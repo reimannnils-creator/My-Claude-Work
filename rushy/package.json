@@ -1,0 +1,11 @@
+{
+  "name": "rushy",
+  "private": true,
+  "description": "Rushy – Endless-Runner als einzelne HTML-Datei",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "three": "0.149.0"
+  }
+}
