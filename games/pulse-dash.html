@@ -290,6 +290,7 @@ const LAUNCH = {
 const PINK = 0.72;
 const PORTALS = { S: 'ship', C: 'cube', O: 'ball', U: 'ufo', W: 'wave', Y: 'flip', N: 'norm', 0: 'sp0', 1: 'sp1', 2: 'sp2', 3: 'sp3' };
 const HALF_PI = Math.PI / 2;
+const BUFFER = 0.1; // a click still counts this long after the button is released
 
 // Level chunks are small grids. Legend:
 // # block  _ low slab  = high slab  ^ spike  v hanging spike  , small spike  ' small hanging spike
@@ -310,6 +311,12 @@ function chunk(w, h, draw) {
 const LEVELS = [
   {
     id: 'pulse-road', name: 'Pulse Road', diff: 'easy', diffLabel: 'Einfach', song: 0, startSpeed: 1,
+    hints: [
+      { x: 17, y: 3.4, text: 'Tippen zum Springen' },
+      { x: 182, y: 4.6, text: 'Gelbe Pads springen von selbst' },
+      { x: 216, y: 5.4, text: 'In der Luft tippen, wenn du eine Kugel berührst' },
+      { x: 257, y: 7.2, text: 'Schiff: halten = steigen, loslassen = sinken' },
+    ],
     palette: [
       { at: 0.00, top: '#2f5bff', bot: '#0d1f8a', ground: '#1a3bd0', line: '#8fd3ff' },
       { at: 0.40, top: '#4b38ff', bot: '#180d78', ground: '#3423cc', line: '#bcaeff' },
@@ -323,7 +330,7 @@ const LEVELS = [
       chunk(36, 3, d => { d.rect(10, 0, 10, 1); d.rect(14, 1, 6, 1); d.rect(18, 2, 2, 1); d.put(31, 0, '^'); }),
       chunk(38, 1, d => { d.row(6, 0, '###^^^###^^^###^^^###'); }),
       chunk(34, 3, d => { d.put(9, 0, '*'); d.rect(12, 2, 9, 1); d.row(11, 0, '^'.repeat(11)); }),
-      chunk(32, 3, d => { d.row(3, 0, '^'.repeat(19)); [6, 10, 14, 18].forEach(x => d.put(x, 1, 'o')); }),
+      chunk(32, 3, d => { d.rect(1, 0, 2, 1); d.row(3, 0, '^'.repeat(19)); [6, 10, 14, 18].forEach(x => d.put(x, 2, 'o')); }),
       chunk(8, 3, d => { d.put(4, 1, 'S'); }),
       chunk(82, 10, d => {
         d.rect(10, 0, 4, 3); d.rect(20, 5, 4, 5); d.rect(30, 0, 4, 4); d.row(30, 4, '^^^^');
@@ -333,13 +340,18 @@ const LEVELS = [
       chunk(62, 3, d => {
         d.row(6, 0, '^^'); d.row(14, 0, '######'); d.row(17, 1, '###');
         d.put(27, 0, '*'); d.row(29, 0, '^^^'); d.put(39, 0, '*'); d.row(41, 0, '^^^');
-        d.row(52, 0, '^^^');
+        d.row(52, 0, '^^');
       }),
       chunk(18, 1),
     ],
   },
   {
     id: 'neon-gravity', name: 'Neon Gravity', diff: 'normal', diffLabel: 'Normal', song: 1, startSpeed: 1,
+    hints: [
+      { x: 60, y: 3.8, text: 'Gelbes Portal: Schwerkraft kippt' },
+      { x: 122, y: 2.8, text: 'Blaue Pads und Kugeln drehen die Schwerkraft' },
+      { x: 203, y: 3.4, text: 'Kugel: tippen wechselt zwischen Boden und Decke' },
+    ],
     palette: [
       { at: 0.00, top: '#d12a9a', bot: '#4a0b5a', ground: '#a5178a', line: '#ffb3ec' },
       { at: 0.30, top: '#8a2be2', bot: '#260a60', ground: '#6118c4', line: '#d9b8ff' },
@@ -348,17 +360,17 @@ const LEVELS = [
     ],
     chunks: [
       chunk(12, 1),
-      chunk(52, 2, d => { d.row(8, 0, '^^'); d.row(17, 0, '#^'); d.row(26, 0, '^^^'); d.row(36, 0, '##^^##'); d.row(47, 0, '^.^'); }),
+      chunk(52, 2, d => { d.row(8, 0, '^^'); d.row(17, 0, '#^'); d.row(26, 0, '^^'); d.row(36, 0, '##^^##'); d.row(47, 0, '^.^'); }),
       chunk(62, 7, d => {
         d.put(3, 1, 'Y'); d.rect(5, 6, 55, 1);
         d.row(10, 0, '^^^^^^'); d.row(28, 0, '^^^^^^'); d.row(46, 0, '^^^^');
-        d.put(14, 5, 'v'); d.row(22, 5, 'vv'); d.rect(30, 5, 4, 1); d.put(40, 5, 'v'); d.row(46, 5, 'vvv');
+        d.put(14, 5, 'v'); d.row(22, 5, 'vv'); d.rect(30, 5, 4, 1); d.put(40, 5, 'v'); d.row(46, 5, 'vv');
         d.put(56, 4, 'N');
       }),
       chunk(36, 6, d => { d.put(4, 0, '~'); d.rect(6, 5, 20, 1); d.row(5, 0, '^'.repeat(18)); d.put(14, 4, 'v'); d.put(24, 4, '~'); }),
-      chunk(40, 5, d => {
-        d.row(3, 0, '^'.repeat(22)); d.put(6, 1, 'o'); d.put(10, 1, 'o'); d.put(14, 2, 'b');
-        d.rect(15, 4, 13, 1); d.put(20, 3, 'v'); d.put(25, 3, 'b');
+      chunk(44, 8, d => {
+        d.rect(1, 0, 2, 1); d.row(3, 0, '^'.repeat(24)); d.put(6, 2, 'o'); d.put(10, 2, 'o'); d.put(14, 2, 'b');
+        d.rect(12, 7, 22, 1); d.put(21, 6, 'v'); d.put(26, 6, 'b'); d.put(31, 6, '~');
       }),
       chunk(70, 10, d => {
         d.put(2, 1, 'O'); d.rect(6, 5, 62, 5);
@@ -389,6 +401,10 @@ const LEVELS = [
   },
   {
     id: 'overdrive', name: 'Overdrive', diff: 'hard', diffLabel: 'Schwer', song: 2, startSpeed: 2,
+    hints: [
+      { x: 82, y: 7.4, text: 'UFO: jedes Tippen ist ein kleiner Sprung' },
+      { x: 166, y: 7.6, text: 'Welle: halten = hoch, loslassen = runter' },
+    ],
     palette: [
       { at: 0.00, top: '#ff4a1c', bot: '#5a0b05', ground: '#c9260f', line: '#ffc59e' },
       { at: 0.28, top: '#ff8a00', bot: '#5c2400', ground: '#d35e00', line: '#ffe0a0' },
@@ -410,27 +426,25 @@ const LEVELS = [
         d.rect(66, 0, 3, 1); d.rect(66, 4, 3, 6); d.rect(70, 4, 14, 6); d.put(80, 2, 'C');
       }),
       chunk(84, 10, d => {
-        d.put(3, 1, 'W'); d.row(6, 0, '^'.repeat(76)); d.row(6, 9, 'v'.repeat(76));
-        d.rect(11, 0, 2, 4); d.row(11, 4, '^^'); d.rect(17, 6, 2, 4); d.row(17, 5, 'vv');
-        d.rect(23, 0, 2, 3); d.row(23, 3, '^^'); d.rect(29, 5, 2, 5); d.row(29, 4, 'vv');
-        d.rect(35, 0, 2, 5); d.row(35, 5, '^^'); d.rect(41, 4, 2, 6); d.row(41, 3, 'vv');
-        d.rect(47, 0, 2, 4); d.row(47, 4, '^^'); d.rect(53, 6, 2, 4); d.row(53, 5, 'vv');
-        d.rect(59, 0, 4, 3); d.row(59, 3, '^^^^'); d.rect(59, 7, 4, 3); d.row(59, 6, 'vvvv');
-        d.rect(68, 5, 16, 5); d.put(78, 2, 'C');
+        d.put(3, 1, 'W'); d.row(8, 0, '^'.repeat(62)); d.row(8, 9, 'v'.repeat(62));
+        d.rect(14, 0, 2, 3); d.row(14, 3, '^^'); d.rect(22, 7, 2, 3); d.row(22, 6, 'vv');
+        d.rect(30, 0, 2, 4); d.row(30, 4, '^^'); d.rect(38, 6, 2, 4); d.row(38, 5, 'vv');
+        d.rect(46, 0, 2, 3); d.row(46, 3, '^^'); d.rect(54, 6, 2, 4); d.row(54, 5, 'vv');
+        d.rect(62, 0, 2, 4); d.row(62, 4, '^^');
+        d.rect(70, 5, 14, 5); d.put(78, 2, 'C');
       }),
       chunk(96, 10, d => {
         d.put(2, 1, '3'); d.put(5, 1, 'S'); d.row(8, 0, '^'.repeat(80)); d.row(8, 9, 'v'.repeat(80));
-        d.rect(16, 0, 3, 4); d.row(16, 4, '^^^'); d.rect(28, 5, 3, 5); d.row(28, 4, 'vvv');
-        d.rect(40, 0, 3, 5); d.row(40, 5, '^^^'); d.rect(40, 9, 3, 1);
-        d.rect(52, 4, 3, 6); d.row(52, 3, 'vvv');
-        d.rect(64, 0, 3, 3); d.row(64, 3, '^^^'); d.rect(64, 8, 3, 2); d.row(64, 7, 'vvv');
+        d.rect(16, 0, 3, 3); d.row(16, 3, '^^^'); d.rect(30, 7, 3, 3); d.row(30, 6, 'vvv');
+        d.rect(44, 0, 3, 4); d.row(44, 4, '^^^'); d.rect(58, 6, 3, 4); d.row(58, 5, 'vvv');
+        d.rect(70, 0, 3, 2); d.row(70, 2, '^^^');
         d.rect(78, 5, 18, 5); d.put(88, 1, '2'); d.put(91, 1, 'C');
       }),
-      chunk(74, 6, d => {
-        d.row(4, 0, '^'.repeat(20)); d.put(6, 1, 'o'); d.put(11, 2, 'b');
-        d.rect(12, 5, 16, 1); d.row(17, 4, 'vv'); d.put(25, 4, 'b');
-        d.row(38, 0, '^^^'); d.rect(46, 0, 2, 1); d.rect(48, 0, 2, 2); d.row(50, 0, '^^^'); d.rect(53, 0, 3, 1);
-        d.row(62, 0, '^^^');
+      chunk(74, 8, d => {
+        d.rect(1, 0, 2, 1); d.row(3, 0, '^'.repeat(22)); d.put(6, 2, 'o'); d.put(11, 2, 'b');
+        d.rect(10, 7, 20, 1); d.row(17, 6, 'vv'); d.put(24, 6, 'b'); d.put(28, 6, '~');
+        d.row(40, 0, '^^^'); d.rect(47, 0, 2, 1); d.rect(49, 0, 2, 2); d.row(51, 0, '^^^'); d.rect(54, 0, 3, 1);
+        d.row(63, 0, '^^^');
       }),
       chunk(18, 1),
     ],
@@ -442,8 +456,8 @@ function makeObj(ch, x, y, above, below) {
     case '#': return { t: 'B', x, y, hx1: x, hx2: x + 1, hy1: y, hy2: y + 1 };
     case '_': return { t: 'B', slab: 1, x, y, hx1: x, hx2: x + 1, hy1: y, hy2: y + 0.5 };
     case '=': return { t: 'B', slab: 1, x, y, hx1: x, hx2: x + 1, hy1: y + 0.5, hy2: y + 1 };
-    case '^': return { t: 'H', k: 'up', x, y, hx1: x + 0.35, hx2: x + 0.65, hy1: y + 0.15, hy2: y + 0.6 };
-    case 'v': return { t: 'H', k: 'down', x, y, hx1: x + 0.35, hx2: x + 0.65, hy1: y + 0.4, hy2: y + 0.85 };
+    case '^': return { t: 'H', k: 'up', x, y, hx1: x + 0.37, hx2: x + 0.63, hy1: y + 0.15, hy2: y + 0.6 };
+    case 'v': return { t: 'H', k: 'down', x, y, hx1: x + 0.37, hx2: x + 0.63, hy1: y + 0.4, hy2: y + 0.85 };
     case ',': return { t: 'H', k: 'sup', x, y, hx1: x + 0.38, hx2: x + 0.62, hy1: y + 0.05, hy2: y + 0.36 };
     case "'": return { t: 'H', k: 'sdown', x, y, hx1: x + 0.38, hx2: x + 0.62, hy1: y + 0.64, hy2: y + 0.95 };
     case '*': case '+': case '~': {
@@ -452,7 +466,7 @@ function makeObj(ch, x, y, above, below) {
       return { t: 'P', k, ceil, x, y, hx1: x + 0.1, hx2: x + 0.9, hy1: ceil ? y + 0.7 : y, hy2: ceil ? y + 1 : y + 0.3 };
     }
     case 'o': case 'p': case 'b':
-      return { t: 'O', k: ch === 'o' ? 'y' : ch, x, y, hx1: x, hx2: x + 1, hy1: y, hy2: y + 1 };
+      return { t: 'O', k: ch === 'o' ? 'y' : ch, x, y, hx1: x - 0.25, hx2: x + 1.25, hy1: y - 0.25, hy2: y + 1.25 };
     default:
       if (PORTALS[ch]) return { t: 'G', k: PORTALS[ch], x, y, hx1: x + 0.1, hx2: x + 0.9, hy1: y - 1.1, hy2: y + 2.1 };
       return null;
@@ -497,7 +511,7 @@ function buildLevel(def, index) {
 function newPlayer(L) {
   return {
     x: 0, y: 0.5, vy: 0, mode: 'cube', grav: 1, speed: L.startSpeed ?? 1,
-    onGround: true, onCeil: false, buf: false, dead: false, won: false, rot: 0, jumps: 0,
+    onGround: true, onCeil: false, buf: false, bufT: 0, dead: false, won: false, rot: 0, jumps: 0,
     used: new Uint8Array(L.objs.length), events: null,
   };
 }
@@ -568,7 +582,7 @@ function portal(p, k) {
 function interact(p, L) {
   const [w, h] = HITBOX[p.mode];
   const x1 = p.x - w / 2, x2 = p.x + w / 2, y1 = p.y - h / 2, y2 = p.y + h / 2;
-  for (let c = Math.floor(x1) - 1; c <= Math.floor(x2); c++) {
+  for (let c = Math.floor(x1) - 1; c <= Math.floor(x2) + 1; c++) {
     const col = L.otherCols[c];
     if (!col) continue;
     for (const i of col) {
@@ -589,12 +603,12 @@ function interact(p, L) {
 // hold: button is down this step. pressed: a new press arrived since the last step.
 function step(p, L, hold, pressed) {
   if (p.dead || p.won) return;
-  if (pressed) p.buf = true;
-  if (!hold) p.buf = false;
+  if (pressed) { p.buf = true; p.bufT = BUFFER; }
+  if (!hold && p.buf) { p.bufT -= DT; if (p.bufT <= 0) p.buf = false; }
   const G = p.grav, v = SPEEDS[p.speed];
   switch (p.mode) {
     case 'cube':
-      if (p.onGround && hold) { p.vy = PHYS.jump * G; p.onGround = false; p.buf = false; p.jumps++; }
+      if (p.onGround && (hold || p.buf)) { p.vy = PHYS.jump * G; p.onGround = false; p.buf = false; p.jumps++; }
       p.vy -= PHYS.g * G * DT;
       if (p.vy * G < -PHYS.fall) p.vy = -PHYS.fall * G;
       break;
@@ -1500,6 +1514,7 @@ function render(dt) {
   if (ca > 0.01) drawGround(pal, pulse, CEIL, true, ca);
   if (!inMenu) {
     if (game.attemptX > cam.x - 8) drawWorldText(`${game.practice ? 'Übung · ' : ''}Versuch ${game.attempts}`, game.attemptX, 5.2, S * 0.85);
+    for (const h of L.hints || []) if (h.x > cam.x - 12 && h.x < cam.x + visW + 12) drawWorldText(h.text, h.x, h.y, S * 0.42);
     if (game.practice) drawCheckpoints();
     if (p.mode === 'wave' && (st === 'play' || st === 'paused')) {
       const lastPt = trail[trail.length - 1];
