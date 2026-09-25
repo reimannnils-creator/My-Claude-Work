@@ -22,6 +22,7 @@
     --teal: #14b8a6;
     --coin: #ffc93c;
     --danger: #e5484d;
+    --good: #0d8a55;
     --focus: #14b8a6;
     --hud: #ffffff;
     --hud-glass: rgba(14, 24, 44, 0.55);
@@ -36,6 +37,7 @@
       --muted: #9fb0c8;
       --chip: #1f2d48;
       --accent-deep: #8a3a00;
+      --good: #3ddc97;
       color-scheme: dark;
     }
   }
@@ -46,6 +48,7 @@
     --muted: #9fb0c8;
     --chip: #1f2d48;
     --accent-deep: #8a3a00;
+    --good: #3ddc97;
     color-scheme: dark;
   }
 
@@ -175,13 +178,6 @@
     padding: 1px 7px; min-width: 24px; text-align: center;
   }
   .touch-help { font-size: 13px; font-weight: 700; color: var(--muted); line-height: 1.4; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px; }
-  .legend span {
-    display: inline-flex; align-items: center; gap: 5px; background: var(--chip); border-radius: 999px;
-    padding: 3px 10px 3px 3px; font-size: 12px; font-weight: 800;
-  }
-  .legend img { width: 22px; height: 22px; }
-  .section-label { font-size: 11px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
   .over-title {
     font-family: "Lilita One", "Arial Black", Impact, sans-serif; font-weight: 400; font-size: clamp(40px, 11vw, 54px);
     line-height: 1; color: var(--danger); text-wrap: balance;
@@ -197,7 +193,81 @@
   }
   #loading .logo { font-size: 48px; }
   #loading p { margin-top: 12px; font-weight: 800; color: #b9c6dc; max-width: 36ch; }
+  /* ---------- Shop ---------- */
+  #shop { align-items: flex-end; justify-content: flex-start; }
+  .shop-card { max-width: 460px; gap: 12px; }
+  .shop-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .shop-head .logo { font-size: clamp(36px, 10vw, 46px); }
+  .wallet {
+    display: inline-flex; align-items: center; gap: 6px; background: var(--chip); border-radius: 999px;
+    padding: 4px 14px 4px 4px; font-family: "Lilita One", "Arial Black", Impact, sans-serif; font-size: 22px;
+    font-variant-numeric: tabular-nums;
+  }
+  .wallet img { width: 30px; height: 30px; }
+  .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: var(--chip); padding: 4px; border-radius: 14px; }
+  .tab {
+    border: 0; background: transparent; color: var(--muted); cursor: pointer; border-radius: 10px; padding: 9px 4px;
+    font-family: "Nunito", system-ui, sans-serif; font-weight: 900; font-size: 14px;
+  }
+  .tab[aria-selected="true"] { background: var(--panel); color: var(--text); box-shadow: 0 2px 0 rgba(20, 33, 61, 0.12); }
+  .tab:focus-visible, .item-main:focus-visible, .buy:focus-visible, .slot:focus-visible, .hslot:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .shop-body { display: flex; flex-direction: column; gap: 8px; overflow: auto; min-height: 0; flex: 1 1 auto; padding: 2px; }
+  .item { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 6px; border-radius: 16px; background: var(--chip); border: 2px solid transparent; }
+  .item.previewing { border-color: var(--teal); }
+  .item-main {
+    flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; background: none; border: 0; padding: 0;
+    color: inherit; text-align: left; cursor: pointer; font: inherit; border-radius: 12px;
+  }
+  .item-ico { width: 50px; height: 50px; border-radius: 12px; flex-shrink: 0; background: var(--panel); display: grid; place-items: center; overflow: hidden; }
+  .item-ico img, .item-ico canvas { width: 44px; height: 44px; }
+  .item-ico .veil-swatch { width: 40px; height: 40px; border-radius: 10px; }
+  .item-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .item-text b { font-size: 15px; font-weight: 900; }
+  .item-text small { font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.3; }
+  .buy {
+    flex-shrink: 0; min-width: 86px; border: 0; cursor: pointer; border-radius: 12px; padding: 8px 10px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    font-family: "Lilita One", "Arial Black", Impact, sans-serif; font-size: 19px; font-variant-numeric: tabular-nums;
+    background: var(--accent); color: var(--accent-ink); box-shadow: 0 3px 0 var(--accent-deep);
+  }
+  .buy img { width: 18px; height: 18px; }
+  .buy.poor { opacity: 0.55; }
+  .buy.pick { background: var(--teal); box-shadow: 0 3px 0 #0b7d71; }
+  .buy[disabled] { background: transparent; color: var(--muted); box-shadow: none; cursor: default; font-size: 16px; }
+  .buy:active:not([disabled]) { transform: translateY(2px); box-shadow: 0 1px 0 var(--accent-deep); }
+  .slots { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; }
+  .slot {
+    position: relative; aspect-ratio: 1; min-width: 0; padding: 0; cursor: pointer; border-radius: 10px;
+    background: var(--chip); border: 2px dashed var(--panel-line); color: var(--muted); display: grid; place-items: center;
+  }
+  .slot.filled { border-style: solid; border-color: transparent; }
+  .slot.sel { border: 2px solid var(--teal); }
+  .slot img { width: 66%; height: 66%; }
+  .slot .k { position: absolute; top: 1px; left: 4px; font: 900 10px "Nunito", system-ui, sans-serif; color: var(--muted); }
+  .slot .n { position: absolute; bottom: 0; right: 3px; font: 900 11px "Nunito", system-ui, sans-serif; color: var(--text); }
+  .slot-help { font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.4; }
+  .shop-msg { min-height: 1.35em; font-weight: 800; font-size: 13px; color: var(--muted); }
+  .shop-msg.bad { color: var(--danger); }
+  .shop-msg.good { color: var(--good); }
+
+  /* Power-up-Slots im Lauf */
+  #slotBar {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+    display: flex; gap: 6px; max-width: calc(100% - 32px); flex-wrap: wrap; justify-content: center;
+  }
+  .hslot {
+    pointer-events: auto; position: relative; width: 52px; height: 52px; border: 0; border-radius: 14px; cursor: pointer;
+    background: var(--hud-glass); display: grid; place-items: center; backdrop-filter: blur(6px);
+  }
+  .hslot img { width: 36px; height: 36px; }
+  .hslot .k { position: absolute; top: 2px; left: 6px; font: 900 11px "Nunito", system-ui, sans-serif; color: #fff; opacity: 0.85; }
+  .hslot .n { position: absolute; bottom: 2px; right: 6px; font: 900 12px "Nunito", system-ui, sans-serif; color: #fff; }
+
   @media (max-width: 520px) {
+    #shop { justify-content: center; }
+    .shop-card { max-height: 64%; padding: 16px 14px 14px; gap: 10px; }
+    .hslot { width: 46px; height: 46px; }
+    .hslot img { width: 32px; height: 32px; }
     #menu { justify-content: center; align-items: flex-end; }
     .card { padding: 18px 16px 16px; gap: 12px; }
     .tag { font-size: 14px; }
@@ -231,6 +301,7 @@
     </div>
   </div>
   <div id="toast"></div>
+  <div id="slotBar"></div>
 </div>
 <div id="count" hidden></div>
 
@@ -244,15 +315,32 @@
       <div class="stat"><small>Läufe</small><b id="runsMenu">0</b></div>
     </div>
     <button class="btn primary" id="btnStart">Los geht's</button>
+    <button class="btn" id="btnShop">Shop</button>
     <div class="help" id="keyHelp">
       <div><kbd>←</kbd><kbd>→</kbd> Spur</div>
       <div><kbd>↑</kbd><kbd>␣</kbd> Springen</div>
       <div><kbd>↓</kbd> Rollen</div>
+      <div><kbd>1</kbd>–<kbd>9</kbd> Power-up</div>
       <div><kbd>P</kbd> Pause · <kbd>M</kbd> Ton</div>
     </div>
-    <p class="touch-help" id="touchHelp">Am Handy: nach links/rechts wischen wechselt die Spur, nach oben springen, nach unten rollen.</p>
-    <div class="section-label">Power-ups</div>
-    <div class="legend" id="legend"></div>
+    <p class="touch-help" id="touchHelp">Am Handy: nach links/rechts wischen wechselt die Spur, nach oben springen, nach unten rollen. Gekaufte Power-ups aktivierst du im Lauf durch Antippen.</p>
+  </div>
+</div>
+
+<div id="shop" class="screen" hidden>
+  <div class="card shop-card">
+    <div class="shop-head">
+      <h2 class="logo">Shop</h2>
+      <div class="wallet" aria-label="Deine Münzen"><img id="walletIcon" alt=""><span id="shopCoins">0</span></div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Shop-Bereiche">
+      <button class="tab" role="tab" id="tab-skins" data-tab="skins" aria-selected="true">Skins</button>
+      <button class="tab" role="tab" id="tab-veils" data-tab="veils" aria-selected="false">Schleier</button>
+      <button class="tab" role="tab" id="tab-powers" data-tab="powers" aria-selected="false">Power-ups</button>
+    </div>
+    <div class="shop-body" id="shopBody" role="tabpanel"></div>
+    <p class="shop-msg" id="shopMsg" aria-live="polite"></p>
+    <button class="btn" id="btnShopBack">Zurück</button>
   </div>
 </div>
 
@@ -279,7 +367,10 @@
       <div class="stat"><small>Rekord</small><b id="overBest">0</b></div>
     </div>
     <button class="btn primary" id="btnRetry">Nochmal</button>
-    <button class="btn" id="btnOverMenu">Menü</button>
+    <div class="btn-row">
+      <button class="btn" id="btnOverShop">Shop</button>
+      <button class="btn" id="btnOverMenu">Menü</button>
+    </div>
   </div>
 </div>
 
@@ -378,6 +469,33 @@ const POWER = {
   jump:   { dur: 12, name: 'Sprungschuhe', short: 'Sprungschuhe', color: '#22c55e', w: 0.2 },
   shield: { dur: 20, name: 'Schutzschild', short: 'Schild', color: '#06b6d4', w: 0.18 },
   jet:    { dur: 7.5, name: 'Jetpack', short: 'Jetpack', color: '#f59e0b', w: 0.12 },
+};
+// Shop: Power-ups für die Tasten 1–9 (wirken beim Einlösen 60 Sekunden)
+const SHOP_POWER_DUR = 60;
+const SHOP_POWER = {
+  magnet: { price: 150, desc: 'Zieht alle Münzen in deiner Nähe an.' },
+  x2:     { price: 200, desc: 'Verdoppelt alle Punkte.' },
+  jump:   { price: 150, desc: 'Viel höhere Sprünge, auch direkt aufs Zugdach.' },
+  shield: { price: 250, desc: 'Fängt einen Zusammenstoß ab.' },
+  jet:    { price: 300, desc: 'Flieg über alles hinweg und sammle Münzen in der Luft.' },
+};
+const SKINS = {
+  normal: { name: 'Flitzi', desc: 'Der normale Läufer mit Kappe und Rucksack.', price: 0 },
+  dog:    { name: 'Hund', desc: 'Schnelle Pfoten und ein wedelnder Schwanz.', price: 600 },
+  bike:   { name: 'Fahrrad', desc: 'Mit Helm und Pedalen über die Schwellen.', price: 900 },
+  car:    { name: 'Auto', desc: 'Kleiner roter Flitzer auf vier Rädern.', price: 1500 },
+  comet:  { name: 'Komet', desc: 'Glühender Brocken mit Feuerschweif.', price: 2500 },
+  claude: { name: 'Claude-Logo', desc: 'Der orange Funke, der sich beim Laufen dreht.', price: 3500 },
+};
+// Schleier: wehendes Band hinter der Figur. color(u, T, i) liefert eine THREE.Color, u = 0 (vorne) … 1 (Ende)
+const VEILS = {
+  none:    { name: 'Kein Schleier', desc: 'Nichts weht hinter dir her.', price: 0, css: 'repeating-linear-gradient(135deg, #c9d2df 0 6px, transparent 6px 12px)' },
+  mist:    { name: 'Nebel', desc: 'Ein weißer, leiser Hauch.', price: 250, alpha: 0.6, css: 'linear-gradient(90deg, #ffffff, #cfd9e6)', color: () => [0.95, 0.97, 1] },
+  neon:    { name: 'Neon', desc: 'Pulsiert zwischen Türkis und Pink.', price: 450, add: true, alpha: 0.9, css: 'linear-gradient(90deg, #22d3ee, #e879f9)', color: (u, T) => { const k = 0.5 + 0.5 * Math.sin(T * 4 - u * 6); return [lerp(0.13, 0.91, k), lerp(0.83, 0.47, k), lerp(0.93, 0.98, k)]; } },
+  rainbow: { name: 'Regenbogen', desc: 'Alle Farben, die durchs Band wandern.', price: 700, alpha: 0.85, css: 'linear-gradient(90deg, #ff4d4d, #ffb84d, #fff04d, #4dff88, #4dc3ff, #9b6bff)', hue: (u, T) => (u * 0.9 + T * 0.35) % 1 },
+  fire:    { name: 'Feuer', desc: 'Lodernde Flammen und Funken.', price: 900, add: true, alpha: 1, sparks: 0xff8a1f, css: 'linear-gradient(90deg, #fff1a8, #ff9f1c, #e5383b, #6a040f)', color: (u) => u < 0.3 ? [1, lerp(0.95, 0.6, u / 0.3), lerp(0.6, 0.1, u / 0.3)] : [lerp(1, 0.7, (u - 0.3) / 0.7), lerp(0.6, 0.05, (u - 0.3) / 0.7), 0.05] },
+  stars:   { name: 'Sternenstaub', desc: 'Violetter Staub, der funkelt.', price: 1200, add: true, alpha: 0.9, twinkle: true, sparks: 0xc4b5fd, css: 'linear-gradient(90deg, #ede9fe, #a78bfa, #4338ca, #1e1b4b)', color: (u) => [lerp(0.9, 0.2, u), lerp(0.85, 0.15, u), 1] },
+  gold:    { name: 'Goldrausch', desc: 'Glänzendes Gold für Münzprofis.', price: 1800, add: true, alpha: 0.9, twinkle: true, sparks: 0xffd23f, css: 'linear-gradient(90deg, #fff7c2, #ffc93c, #b7791f)', color: (u, T) => { const k = 0.5 + 0.5 * Math.sin(T * 6 - u * 10); return [1, lerp(0.62, 0.9, k), lerp(0.05, 0.45, k)]; } },
 };
 
 /* ---------------------------------------------------------------------
@@ -988,18 +1106,18 @@ function emit(n, { x, y, p, color, add = true, spd = 3, life = 0.6, size = 0.35,
 }
 
 /* ---------------------------------------------------------------------
-   Spielfigur „Flitzi“ (Blockfigur mit Kapuzenpulli & Rucksack)
+   Spielfiguren / Skins: Flitzi, Hund, Fahrrad, Auto, Komet, Claude-Logo
    --------------------------------------------------------------------- */
-function buildRunner() {
+// Jedes Modell liefert: group, center (Höhe der Rollachse), rollY, height, lean, airTilt, trailY,
+// Anker für Jetpack/Magnet und anim(mode, dt). Die Hitbox ist für alle Skins gleich.
+function buildKid() {
   const m = {
     skin: Lam(0xf0b98d), hoodie: Lam(0xff7a1a), hoodie2: Lam(0xd9600b), jeans: Lam(0x2d4e8a),
     shoe: Lam(0xf4f4f4), cap: Lam(0x14b8a6), cap2: Lam(0x0f8f82), bag: Lam(0xffd23f), bag2: Lam(0xe0a800),
-    eye: Lam(0x1a1a1a), hair: Lam(0x4a2f1f), metal: Lam(0xb3bcc6), magnet: Lam(0xe5484d),
-    flame: new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.95 }),
+    eye: Lam(0x1a1a1a), hair: Lam(0x4a2f1f),
   };
-  const root = new THREE.Group();
-  const spin = new THREE.Group(); root.add(spin);
-  const body = new THREE.Group(); body.position.y = HIP; spin.add(body);
+  const group = new THREE.Group();
+  const body = new THREE.Group(); body.position.y = HIP; group.add(body);
   const box = (parent, w, h, d, mat, x, y, z) => addBox(parent, mat, w, h, d, x, y, z, true);
 
   box(body, 0.64, 0.74, 0.38, m.hoodie, 0, 0.37, 0);
@@ -1016,7 +1134,6 @@ function buildRunner() {
   box(head, 0.14, 0.04, 0.02, m.hoodie2, 0, -0.12, -0.235);
   box(body, 0.48, 0.52, 0.22, m.bag, 0, 0.4, 0.3);
   box(body, 0.36, 0.18, 0.06, m.bag2, 0, 0.3, 0.42);
-
   const arm = (s) => {
     const g = new THREE.Group(); g.position.set(s * 0.42, 0.68, 0); body.add(g);
     box(g, 0.2, 0.58, 0.22, m.hoodie, 0, -0.27, 0);
@@ -1031,28 +1148,346 @@ function buildRunner() {
   };
   const armL = arm(-1), armR = arm(1), legL = leg(-1), legR = leg(1);
 
-  // Jetpack (nur sichtbar, wenn aktiv)
-  const jet = new THREE.Group(); jet.position.set(0, 0.42, 0.5); body.add(jet); jet.visible = false;
+  return {
+    group, center: 1.2, rollY: 0.55, height: 2.15, lean: 1, airTilt: -0.12, trailY: 0.95,
+    jetParent: body, jetPos: [0, 0.42, 0.5], magnetParent: armR, magnetPos: [0, -0.72, -0.08], hand: true,
+    anim(mode, dt) {
+      let lL = 0, lR = 0, aL = 0, aR = 0, aZ = 0.08, bodyY = HIP, headY = 0, rate = 22;
+      switch (mode) {
+        case 'idle': { const b = Math.sin(T * 2.2); bodyY = HIP + b * 0.012; aL = 0.1 + b * 0.04; aR = -0.1 - b * 0.04; aZ = 0.14; headY = Math.sin(T * 0.6) * 0.4; rate = 6; break; }
+        case 'crash': lL = -0.4; lR = 0.3; aL = -2.6; aR = -2.2; aZ = 0.6; rate = 8; break;
+        case 'caught': aL = aR = -2.9; aZ = 0.35; headY = Math.sin(T * 10) * 0.2; rate = 8; break;
+        case 'jet': lL = 0.3; lR = 0.1; aL = aR = -0.35; bodyY = HIP + Math.sin(T * 6) * 0.04; break;
+        case 'roll': lL = lR = 1.9; aL = aR = 1.2; rate = 40; break;
+        case 'air': lL = 1.0; lR = -0.35; aL = -2.4; aR = -2.1; aZ = 0.5; break;
+        case 'run': { const s = Math.sin(P.phase); lL = s; lR = -s; aL = -s * 0.9; aR = s * 0.9; bodyY = HIP + Math.abs(Math.cos(P.phase)) * 0.07; rate = 30; break; }
+      }
+      body.position.y = damp(body.position.y, bodyY, 25, dt);
+      body.scale.y = 1 - 0.14 * P.squash;
+      setRot(legL, lL, 0, rate, dt); setRot(legR, lR, 0, rate, dt);
+      setRot(armL, aL, -aZ, rate, dt); setRot(armR, aR, aZ, rate, dt);
+      head.rotation.y = damp(head.rotation.y, headY, 6, dt);
+      m.shoe.color.setHex(S.power.jump > 0 ? 0x3ddc84 : 0xf4f4f4);
+      m.shoe.emissive.setHex(S.power.jump > 0 ? 0x0b5a2e : 0x000000);
+    },
+  };
+}
+
+function buildDog() {
+  const fur = Lam(0xc98a4b), light = Lam(0xf3e2c7), dark = Lam(0x5a3a22), black = Lam(0x1a1a1a);
+  const collar = Lam(0xe5484d), tongue = Lam(0xff7b8a), tag = Lam(0xffd23f);
+  const group = new THREE.Group();
+  const body = new THREE.Group(); body.position.y = 0.74; group.add(body);
+  const box = (p, w, h, d, mat, x, y, z) => addBox(p, mat, w, h, d, x, y, z, true);
+  box(body, 0.56, 0.5, 1.1, fur, 0, 0, 0);
+  box(body, 0.44, 0.16, 0.8, light, 0, -0.22, -0.02);
+  box(body, 0.24, 0.22, 0.3, dark, 0.17, 0.16, 0.2);
+  box(body, 0.6, 0.12, 0.16, collar, 0, 0.16, -0.5);
+  box(body, 0.1, 0.1, 0.04, tag, 0, 0.04, -0.6);
+  const head = new THREE.Group(); head.position.set(0, 0.34, -0.66); body.add(head);
+  box(head, 0.5, 0.46, 0.46, fur, 0, 0, 0);
+  box(head, 0.3, 0.22, 0.26, light, 0, -0.1, -0.32);
+  box(head, 0.13, 0.09, 0.06, black, 0, -0.02, -0.46);
+  box(head, 0.08, 0.09, 0.02, black, -0.12, 0.08, -0.235);
+  box(head, 0.08, 0.09, 0.02, black, 0.12, 0.08, -0.235);
+  const tng = box(head, 0.1, 0.03, 0.12, tongue, 0, -0.22, -0.36);
+  const ear = (s) => {
+    const g = new THREE.Group(); g.position.set(s * 0.24, 0.2, 0.02); head.add(g);
+    box(g, 0.12, 0.34, 0.22, dark, 0, -0.14, 0); g.rotation.z = s * 0.3;
+    return g;
+  };
+  const earL = ear(-1), earR = ear(1);
+  const tail = new THREE.Group(); tail.position.set(0, 0.18, 0.55); body.add(tail);
+  box(tail, 0.1, 0.1, 0.45, fur, 0, 0, 0.2);
+  box(tail, 0.11, 0.11, 0.12, light, 0, 0, 0.44);
+  const leg = (sx, sz) => {
+    const g = new THREE.Group(); g.position.set(sx * 0.17, -0.16, sz * 0.38); body.add(g);
+    box(g, 0.16, 0.5, 0.18, fur, 0, -0.25, 0);
+    box(g, 0.2, 0.1, 0.24, light, 0, -0.53, -0.03);
+    return g;
+  };
+  const fl = leg(-1, -1), fr = leg(1, -1), bl = leg(-1, 1), br = leg(1, 1);
+
+  return {
+    group, center: 0.7, rollY: 0.5, height: 1.45, lean: 0.3, airTilt: -0.15, trailY: 0.75,
+    jetParent: body, jetPos: [0, 0.42, 0.12], magnetParent: group, magnetPos: [0, 1.85, 0],
+    anim(mode, dt) {
+      let f1 = 0, f2 = 0, b1 = 0, b2 = 0, bodyY = 0.74, bodyX = 0, headX = 0, earX = 0, rate = 22;
+      let tailX = -0.7, tailY = Math.sin(T * 14) * 0.5;
+      switch (mode) {
+        case 'idle': tailY = Math.sin(T * 16) * 0.7; headX = Math.sin(T * 1.3) * 0.12; bodyY = 0.74 + Math.sin(T * 5) * 0.01; rate = 8; break;
+        case 'run': {
+          const ph = P.phase * 1.1;
+          f1 = Math.sin(ph) * 0.9; f2 = Math.sin(ph + 0.5) * 0.9; b1 = -Math.sin(ph) * 0.9; b2 = -Math.sin(ph + 0.5) * 0.9;
+          bodyY = 0.74 + Math.abs(Math.sin(ph)) * 0.08; bodyX = Math.sin(ph) * 0.08; earX = -0.4 - Math.abs(Math.sin(ph)) * 0.4; rate = 30;
+          break;
+        }
+        case 'air': f1 = f2 = 0.9; b1 = b2 = -0.9; earX = -0.9; break;
+        case 'jet': f1 = f2 = 0.6; b1 = b2 = -0.7; earX = -1.1; tailY = Math.sin(T * 20) * 0.3; break;
+        case 'roll': f1 = f2 = 1.4; b1 = b2 = -1.4; rate = 40; break;
+        case 'crash': f1 = 1.2; f2 = 0.8; b1 = -0.4; b2 = -0.9; tailX = 0; earX = 0.4; rate = 8; break;
+        case 'caught': tailX = 0.4; tailY = 0; earX = 0.5; headX = 0.3; rate = 8; break;
+      }
+      setRot(fl, f1, 0, rate, dt); setRot(fr, f2, 0, rate, dt); setRot(bl, b1, 0, rate, dt); setRot(br, b2, 0, rate, dt);
+      body.position.y = damp(body.position.y, bodyY, 25, dt);
+      body.rotation.x = damp(body.rotation.x, bodyX, 20, dt);
+      body.scale.y = 1 - 0.14 * P.squash;
+      head.rotation.x = damp(head.rotation.x, headX, 10, dt);
+      earL.rotation.x = damp(earL.rotation.x, earX, 14, dt); earR.rotation.x = earL.rotation.x;
+      tail.rotation.x = damp(tail.rotation.x, tailX, 10, dt);
+      tail.rotation.y = tailY;
+      tng.visible = mode === 'idle' || mode === 'run';
+    },
+  };
+}
+
+function buildBike() {
+  const frameM = Lam(0x14b8a6), tire = Lam(0x1b1d21), metal = Lam(0xb3bcc6), black = Lam(0x1a1a1a);
+  const jersey = Lam(0x8b5cf6), jersey2 = Lam(0x6d3fd9), pants = Lam(0x23304a), skin = Lam(0xf0b98d), helmet = Lam(0xffd23f), shoe = Lam(0xf4f4f4);
+  const group = new THREE.Group();
+  const bike = new THREE.Group(); group.add(bike);
+  // Stange zwischen zwei Punkten [y, z] in der Mittelebene
+  const rod = (parent, mat, a, b, t = 0.07) => {
+    const dy = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dy, dz);
+    const r = addBox(parent, mat, t, t, L, 0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, true);
+    r.rotation.x = Math.atan2(-dy, dz);
+    return r;
+  };
+  const R0 = 0.36, AX = R0 + 0.02, WF = -0.58, WB = 0.56;
+  const wheelGeo = new THREE.TorusGeometry(R0, 0.055, 8, 28);
+  const wheels = [];
+  for (const z of [WF, WB]) {
+    const w = new THREE.Group(); w.position.set(0, AX, z); bike.add(w);
+    const t = new THREE.Mesh(wheelGeo, tire); t.rotation.y = Math.PI / 2; t.castShadow = true; w.add(t);
+    for (let i = 0; i < 3; i++) { const s = addBox(w, metal, 0.03, R0 * 2 - 0.06, 0.03, 0, 0, 0); s.rotation.x = (i * Math.PI) / 3; }
+    addBox(w, metal, 0.12, 0.08, 0.08, 0, 0, 0);
+    wheels.push(w);
+  }
+  const crankC = [0.42, 0.02], headP = [1.02, -0.42];
+  rod(bike, frameM, crankC, [1.0, 0.24]);
+  rod(bike, frameM, crankC, headP);
+  rod(bike, frameM, [0.98, 0.2], [0.98, -0.4]);
+  rod(bike, frameM, crankC, [AX, WB]);
+  rod(bike, frameM, [0.98, 0.22], [AX, WB]);
+  rod(bike, metal, headP, [AX, WF], 0.06);
+  rod(bike, metal, headP, [1.18, -0.46], 0.06);
+  addBox(bike, black, 0.62, 0.06, 0.06, 0, 1.18, -0.48, true);
+  addBox(bike, black, 0.18, 0.07, 0.3, 0, 1.06, 0.26, true);
+  const crank = new THREE.Group(); crank.position.set(0, crankC[0], crankC[1]); bike.add(crank);
+  for (const s of [-1, 1]) {
+    const arm = new THREE.Group(); arm.rotation.x = s > 0 ? 0 : Math.PI; crank.add(arm);
+    addBox(arm, metal, 0.04, 0.2, 0.04, s * 0.12, -0.1, 0);
+    addBox(arm, black, 0.14, 0.03, 0.1, s * 0.18, -0.2, 0);
+  }
+  // Fahrer
+  const HIPP = [1.1, 0.22];
+  const rider = new THREE.Group(); rider.position.set(0, HIPP[0], HIPP[1]); bike.add(rider);
+  const torso = new THREE.Group(); torso.rotation.x = -0.75; rider.add(torso);
+  addBox(torso, jersey, 0.52, 0.62, 0.3, 0, 0.31, 0, true);
+  addBox(torso, jersey2, 0.54, 0.1, 0.32, 0, 0.05, 0, true);
+  addBox(torso, jersey2, 0.3, 0.3, 0.05, 0, 0.35, 0.17, true);
+  const head = new THREE.Group(); head.position.set(0, 0.8, -0.02); head.rotation.x = 0.65; torso.add(head);
+  addBox(head, skin, 0.4, 0.38, 0.38, 0, 0, 0, true);
+  addBox(head, helmet, 0.46, 0.2, 0.5, 0, 0.2, 0.02, true);
+  addBox(head, black, 0.07, 0.08, 0.02, -0.1, 0.0, -0.2);
+  addBox(head, black, 0.07, 0.08, 0.02, 0.1, 0.0, -0.2);
+  for (const s of [-1, 1]) {
+    const a = new THREE.Group(); a.position.set(s * 0.3, 0.56, 0); a.rotation.x = 1.5; a.rotation.z = s * -0.12; torso.add(a);
+    addBox(a, jersey, 0.16, 0.5, 0.16, 0, -0.24, 0, true);
+    addBox(a, skin, 0.14, 0.12, 0.14, 0, -0.52, 0, true);
+  }
+  const legs = [-1, 1].map((s) => {
+    const g = new THREE.Group(); g.position.set(s * 0.14, 0, 0); rider.add(g);
+    addBox(g, pants, 0.2, 0.62, 0.22, 0, -0.31, 0, true);
+    addBox(g, shoe, 0.2, 0.12, 0.3, 0, -0.66, -0.04, true);
+    return g;
+  });
+  let crankA = 0;
+
+  return {
+    group, center: 0.9, rollY: 0.55, height: 1.9, lean: 0, airTilt: 0.12, trailY: 0.75,
+    jetParent: torso, jetPos: [0, 0.35, 0.3], magnetParent: group, magnetPos: [0, 2.25, 0],
+    anim(mode, dt) {
+      const moving = mode === 'run' || mode === 'air' || mode === 'jet' || mode === 'roll';
+      if (moving && S.state === 'playing') {
+        for (const w of wheels) w.rotation.x -= (dt * S.speed) / R0;
+        if (mode === 'run') crankA -= dt * S.speed * 0.55;
+      }
+      crank.rotation.x = crankA;
+      legs.forEach((g, i) => {
+        const a = crankA + (i ? 0 : Math.PI);
+        const py = crankC[0] - 0.2 * Math.cos(a), pz = crankC[1] - 0.2 * Math.sin(a);
+        const dy = py - HIPP[0], dz = pz - HIPP[1];
+        g.rotation.x = Math.atan2(-dz, -dy);
+        g.scale.y = Math.hypot(dy, dz) / 0.72;
+      });
+      rider.position.y = HIPP[0] + (mode === 'run' ? Math.sin(crankA * 2) * 0.015 : 0);
+      head.rotation.y = damp(head.rotation.y, mode === 'idle' ? Math.sin(T * 0.7) * 0.5 : 0, 6, dt);
+      bike.scale.y = 1 - 0.1 * P.squash;
+    },
+  };
+}
+
+function buildCar() {
+  const paint = Lam(0xe0473c), white = Lam(0xffffff), glass = Lam(0x1f2c3d), tire = Lam(0x1b1d21), rim = Lam(0xd7dee8), dark = Lam(0x2d3138);
+  const tailLamp = new THREE.MeshBasicMaterial({ color: 0xff2d2d });
+  const group = new THREE.Group();
+  const body = new THREE.Group(); group.add(body);
+  const box = (w, h, d, mat, x, y, z, sh = true) => addBox(body, mat, w, h, d, x, y, z, sh);
+  box(1.24, 0.42, 1.95, paint, 0, 0.52, 0);
+  box(1.04, 0.4, 1.0, paint, 0, 0.92, 0.14);
+  box(1.07, 0.26, 0.82, glass, 0, 0.93, 0.14);
+  box(0.92, 0.26, 1.03, glass, 0, 0.93, 0.14);
+  box(0.28, 0.02, 1.96, white, 0, 0.735, 0, false);
+  box(0.28, 0.02, 1.01, white, 0, 1.125, 0.14, false);
+  box(1.28, 0.14, 0.12, dark, 0, 0.36, -1.0);
+  box(1.28, 0.14, 0.12, dark, 0, 0.36, 1.0);
+  box(0.34, 0.12, 0.03, white, 0, 0.58, 1.0, false);
+  for (const x of [-0.42, 0.42]) { box(0.26, 0.12, 0.03, MAT.headlight, x, 0.6, -0.99, false); box(0.26, 0.12, 0.03, tailLamp, x * 1.05, 0.62, 0.99, false); }
+  const wheelGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.24, 18).rotateZ(Math.PI / 2);
+  const rimGeo = new THREE.CylinderGeometry(0.15, 0.15, 0.26, 12).rotateZ(Math.PI / 2);
+  const wheels = [];
+  for (const [x, z] of [[-0.6, -0.62], [0.6, -0.62], [-0.6, 0.64], [0.6, 0.64]]) {
+    const w = new THREE.Group(); w.position.set(x, 0.3, z); group.add(w);
+    const t = new THREE.Mesh(wheelGeo, tire); t.castShadow = true; w.add(t);
+    const spinner = new THREE.Group(); w.add(spinner);
+    spinner.add(new THREE.Mesh(rimGeo, rim));
+    addBox(spinner, dark, 0.27, 0.05, 0.3, 0, 0, 0);
+    wheels.push({ w, spinner, front: z < 0 });
+  }
+  return {
+    group, center: 0.55, rollY: 0.45, height: 1.2, lean: 0, airTilt: 0.14, trailY: 0.6,
+    jetParent: body, jetPos: [0, 0.8, 1.2], magnetParent: group, magnetPos: [0, 1.75, 0],
+    anim(mode, dt) {
+      const moving = mode !== 'idle' && mode !== 'crash' && mode !== 'caught';
+      for (const wh of wheels) {
+        if (moving && S.state === 'playing') wh.spinner.rotation.x -= (dt * S.speed) / 0.3;
+        if (wh.front) wh.w.rotation.y = damp(wh.w.rotation.y, S.state === 'playing' ? -(LANE_X[P.lane] - P.x) * 0.25 : 0, 12, dt);
+      }
+      body.position.y = mode === 'idle' ? Math.sin(T * 45) * 0.006 : mode === 'run' ? Math.sin(T * 30) * 0.012 : 0;
+      body.scale.y = 1 - 0.12 * P.squash;
+      if (mode === 'run' && S.state === 'playing' && Math.random() < dt * 14) {
+        emit(1, { x: P.x + 0.35, y: P.y + 0.3, p: S.dist - 1.1, color: 0xb8b8b8, add: false, spd: 0.5, life: 0.6, size: 0.4, up: 0.8 });
+      }
+    },
+  };
+}
+
+function buildComet() {
+  const group = new THREE.Group();
+  const holder = new THREE.Group(); holder.position.y = 0.95; group.add(holder);
+  const core = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.52, 1),
+    new THREE.MeshLambertMaterial({ color: 0x5d4f47, emissive: 0xff4d1a, emissiveIntensity: 0.45, flatShading: true }),
+  );
+  core.castShadow = true; holder.add(core);
+  const emberMat = new THREE.MeshBasicMaterial({ color: 0xffb347 });
+  for (let i = 0; i < 6; i++) {
+    const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), emberMat);
+    const a = i * 1.05;
+    b.position.set(Math.cos(a) * 0.45, Math.sin(a * 1.7) * 0.3, Math.sin(a) * 0.45);
+    core.add(b);
+  }
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.spark, color: 0xff8a3c, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.9 }));
+  glow.scale.set(2.8, 2.8, 1); holder.add(glow);
+  const tailGeo = new THREE.ConeGeometry(0.5, 2.6, 18, 1, true).translate(0, 1.3, 0).rotateX(Math.PI / 2);
+  const tailMat = (c, o) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const tail1 = new THREE.Mesh(tailGeo, tailMat(0xff6a1a, 0.5)); holder.add(tail1);
+  const tail2 = new THREE.Mesh(tailGeo, tailMat(0xffc04d, 0.6)); tail2.scale.set(0.55, 0.55, 0.7); holder.add(tail2);
+  return {
+    group, center: 0.95, rollY: 0.95, height: 1.5, lean: 0, airTilt: 0, trailY: 0.95,
+    jetParent: holder, jetPos: [0, 0.1, 0.55], magnetParent: group, magnetPos: [0, 1.95, 0],
+    anim(mode, dt) {
+      const fast = mode === 'run' || mode === 'air' || mode === 'jet';
+      core.rotation.x += dt * (fast ? S.speed * 0.2 : 1.2);
+      core.rotation.y += dt * 0.7;
+      holder.position.y = damp(holder.position.y, 0.95 + Math.sin(T * 3.5) * 0.07, 10, dt);
+      const len = (fast ? 1 : 0.6) + Math.sin(T * 22) * 0.06;
+      tail1.scale.z = damp(tail1.scale.z, len, 8, dt);
+      tail2.scale.z = tail1.scale.z * 0.7;
+      glow.scale.setScalar(2.6 + Math.sin(T * 9) * 0.2);
+      if (S.state === 'playing' && Math.random() < dt * 30) {
+        emit(1, { x: P.x + rand(-0.3, 0.3), y: P.y + 0.95 + rand(-0.3, 0.3), p: S.dist - 0.6, color: pick([0xff8a1f, 0xffc04d, 0xff5a1f]), spd: 0.8, life: 0.5, size: 0.45 });
+      }
+    },
+  };
+}
+
+// Stilisierter oranger Funke (Claude-Logo)
+const SPARK_RAYS = [0.66, 0.5, 0.6, 0.72, 0.52, 0.64, 0.56, 0.7, 0.5, 0.62, 0.68, 0.54];
+function buildSpark() {
+  const group = new THREE.Group();
+  const holder = new THREE.Group(); holder.position.y = 1.0; group.add(holder);
+  const mat = new THREE.MeshLambertMaterial({ color: 0xd97757, emissive: 0x7a2e18, emissiveIntensity: 0.55 });
+  const burst = new THREE.Group(); holder.add(burst);
+  SPARK_RAYS.forEach((L, i) => {
+    const a = (i / SPARK_RAYS.length) * Math.PI * 2 + 0.13;
+    const ray = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, L, 4, 10), mat);
+    ray.rotation.z = a - Math.PI / 2;
+    ray.position.set(Math.cos(a) * (L / 2 + 0.08), Math.sin(a) * (L / 2 + 0.08), 0);
+    ray.scale.z = 0.8; ray.castShadow = true;
+    burst.add(ray);
+  });
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), mat); hub.scale.z = 0.7; burst.add(hub);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.spark, color: 0xffa07a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.45 }));
+  glow.scale.set(3, 3, 1); holder.add(glow);
+  return {
+    group, center: 1.0, rollY: 0.9, height: 1.9, lean: 0, airTilt: 0, trailY: 1.0,
+    jetParent: holder, jetPos: [0, -0.1, 0.35], magnetParent: group, magnetPos: [0, 2.2, 0],
+    anim(mode, dt) {
+      const spd = mode === 'run' ? S.speed * 0.28 : mode === 'air' || mode === 'jet' ? 9 : mode === 'idle' ? 0.9 : 0.4;
+      burst.rotation.z -= dt * spd;
+      holder.position.y = damp(holder.position.y, 1.0 + Math.sin(T * 3) * 0.08, 10, dt);
+      holder.rotation.y = damp(holder.rotation.y, mode === 'idle' ? Math.sin(T * 0.8) * 0.4 : 0, 4, dt);
+      holder.scale.y = 1 - 0.12 * P.squash;
+    },
+  };
+}
+
+function buildRunner() {
+  const root = new THREE.Group();
+  const spin = new THREE.Group(); root.add(spin);
+  const models = { normal: buildKid(), dog: buildDog(), bike: buildBike(), car: buildCar(), comet: buildComet(), claude: buildSpark() };
+  for (const md of Object.values(models)) { md.group.visible = false; spin.add(md.group); }
+  const metal = Lam(0xb3bcc6), red = Lam(0xe5484d);
+  const flameMat = new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.95 });
+
+  // Jetpack (hängt je nach Skin woanders)
+  const jet = new THREE.Group(); jet.visible = false;
   const tankGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.62, 12);
   const flameGeo = new THREE.ConeGeometry(0.11, 0.5, 10).rotateX(Math.PI);
   const flames = [];
   for (const sx of [-0.16, 0.16]) {
-    const t = new THREE.Mesh(tankGeo, m.metal); t.position.x = sx; t.castShadow = true; jet.add(t);
-    const f = new THREE.Mesh(flameGeo, m.flame); f.position.set(sx, -0.56, 0); jet.add(f); flames.push(f);
+    const t = new THREE.Mesh(tankGeo, metal); t.position.x = sx; t.castShadow = true; jet.add(t);
+    const f = new THREE.Mesh(flameGeo, flameMat); f.position.set(sx, -0.56, 0); jet.add(f); flames.push(f);
   }
-  // Magnet in der Hand
-  const magnet = new THREE.Group(); magnet.position.set(0, -0.72, -0.08); armR.add(magnet); magnet.visible = false;
-  const mag = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.055, 8, 16, Math.PI), m.magnet); mag.rotation.z = Math.PI; magnet.add(mag);
-  addBox(magnet, m.metal, 0.11, 0.08, 0.11, -0.14, 0.02, 0); addBox(magnet, m.metal, 0.11, 0.08, 0.11, 0.14, 0.02, 0);
+  // Magnet (in der Hand oder schwebend über dem Skin)
+  const magnet = new THREE.Group(); magnet.visible = false;
+  const mag = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.055, 8, 16, Math.PI), red); mag.rotation.z = Math.PI; magnet.add(mag);
+  addBox(magnet, metal, 0.11, 0.08, 0.11, -0.14, 0.02, 0); addBox(magnet, metal, 0.11, 0.08, 0.11, 0.14, 0.02, 0);
   // Schutzschild-Blase
   const shield = new THREE.Group(); shield.position.y = 1.0; root.add(shield); shield.visible = false;
   const shieldMat = new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.16, depthWrite: false });
   const shieldWire = new THREE.MeshBasicMaterial({ color: 0x99f6e4, transparent: true, opacity: 0.35, wireframe: true, depthWrite: false });
   shield.add(new THREE.Mesh(new THREE.SphereGeometry(1.3, 24, 16), shieldMat));
   shield.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1.32, 1), shieldWire));
+  // Grünes Leuchten unter den Füßen bei Sprungschuhen
+  const springGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.spark, color: 0x3ddc84, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  springGlow.position.y = 0.12; springGlow.visible = false; root.add(springGlow);
 
   scene.add(root);
-  return { root, spin, body, head, armL, armR, legL, legR, jet, flames, magnet, shield, shieldMat, shoe: m.shoe, pushZ: 0 };
+  const R = { root, spin, models, model: null, skinId: '', jet, flames, magnet, shield, shieldMat, springGlow, pushZ: 0 };
+  R.setSkin = (id) => {
+    if (!models[id]) id = 'normal';
+    if (R.skinId === id) return;
+    if (R.model) R.model.group.visible = false;
+    R.model = models[id]; R.skinId = id;
+    R.model.group.visible = true;
+    R.model.group.position.y = 0;
+    R.model.jetParent.add(jet); jet.position.set(...R.model.jetPos);
+    R.model.magnetParent.add(magnet); magnet.position.set(...R.model.magnetPos); magnet.rotation.set(0, 0, 0);
+  };
+  return R;
 }
 const runner = buildRunner();
 
@@ -1188,8 +1623,9 @@ const S = {
   state: 'loading', fresh: true, dist: 0, prevDist: 0, speed: START_SPEED, runTime: 0,
   score: 0, coins: 0, genP: 0, nextPowerP: 0,
   chase: 0, graceLat: 0, invuln: 0, introT: 0, shake: 0, deathT: 0, deathKind: '', countT: 0,
-  camBlend: 0, camX: 0, camY: 0, god: false,
+  camBlend: 0, camX: 0, camY: 0, god: false, banked: true, jetCoinP: 0, jetLane: 1,
   power: { magnet: 0, x2: 0, jump: 0, shield: 0, jet: 0 },
+  powerMax: { magnet: 1, x2: 1, jump: 1, shield: 1, jet: 1 },
 };
 const P = {
   lane: 1, fromLane: 1, x: 0, y: 0, vy: 0, grounded: true, coyote: 0, rollT: 0, rollQueued: false,
@@ -1518,19 +1954,39 @@ function collectCoin(c) {
   Sound.coin();
   emit(3, { x: c.x, y: c.y, p: c.p - S.dist, color: 0xffd23f, spd: 2.2, life: 0.35, size: 0.4, rel: true });
 }
-function activatePower(type) {
+// Eingesammelte Power-ups laufen die normale Zeit, eingelöste Shop-Power-ups verlängern um 60 s.
+function givePower(type, dur, fromShop = false) {
   Sound.power();
-  S.power[type] = POWER[type].dur;
-  toast(POWER[type].name + '!', POWER[type].color);
+  const was = S.power[type];
+  S.power[type] = fromShop ? was + dur : Math.max(was, dur);
+  S.powerMax[type] = was > 0 ? Math.max(S.powerMax[type], S.power[type]) : S.power[type];
+  toast(POWER[type].name + (fromShop ? ' · 60 s' : '!'), POWER[type].color);
   emit(16, { x: P.x, y: P.y + 1, p: 0, color: new THREE.Color(POWER[type].color).getHex(), spd: 5, life: 0.6, size: 0.5, rel: true });
   if (type === 'jet') {
-    P.rollT = 0; P.vy = 0;
-    let lane = P.lane, n = 0;
-    for (let p = S.dist + 16; p < S.dist + S.speed * POWER.jet.dur - 6; p += 2.4) {
-      if (n++ % 14 === 13) lane = clamp(lane + pick([-1, 1]), 0, 2);
-      addCoin(LANE_X[lane], JET_Y + 0.95, p);
-    }
+    P.rollT = 0; P.vy = 0; P.rollQueued = false;
+    if (S.jetCoinP < S.dist + 16) { S.jetCoinP = S.dist + 16; S.jetLane = P.lane; }
   }
+}
+function activatePower(type) { givePower(type, POWER[type].dur); }
+// Münzen in Flughöhe werden fortlaufend vor dem Jetpack verteilt
+function spawnJetCoins() {
+  if (S.power.jet <= 0) return;
+  const end = Math.min(S.dist + 110, S.dist + S.power.jet * S.speed - 6);
+  while (S.jetCoinP < end) {
+    if (Math.random() < 0.07) S.jetLane = clamp(S.jetLane + pick([-1, 1]), 0, 2);
+    addCoin(LANE_X[S.jetLane], JET_Y + 0.95, S.jetCoinP);
+    S.jetCoinP += 2.4;
+  }
+}
+// Setzt Münzen, Rekord und Laufzähler genau einmal pro Lauf gut
+function bankRun() {
+  if (S.banked) return;
+  S.banked = true;
+  const best = store.get('best', 0);
+  S.newRecord = Math.floor(S.score) > best;
+  if (S.newRecord) store.set('best', Math.floor(S.score));
+  store.set('bank', wallet() + S.coins);
+  store.set('runs', store.get('runs', 0) + 1);
 }
 function powerEnded(k) {
   if (k === 'jet') { S.invuln = 1.8; P.vy = 0; P.grounded = false; }
@@ -1542,11 +1998,7 @@ function die(kind) {
   S.shake = kind === 'crash' ? 0.8 : 0.4;
   if (kind === 'crash') Sound.crash(); else Sound.caught();
   Sound.music(false);
-  const best = store.get('best', 0);
-  S.newRecord = Math.floor(S.score) > best;
-  if (S.newRecord) store.set('best', Math.floor(S.score));
-  store.set('bank', store.get('bank', 0) + S.coins);
-  store.set('runs', store.get('runs', 0) + 1);
+  bankRun();
 }
 
 /* ---------------------------------------------------------------------
@@ -1608,6 +2060,7 @@ function update(dt) {
     tickTimers(dt);
     S.score += S.speed * dt * 0.5 * (S.power.x2 > 0 ? 2 : 1);
     updateMagnet(dt);
+    spawnJetCoins();
     for (const o of obstacles) if (o.moving && !o.horn && o.p0 - S.dist < 95) { o.horn = true; Sound.horn(); }
     generate();
     cleanup();
@@ -1686,6 +2139,7 @@ function updateVisuals(dt) {
   }
 
   animateRunner(dt);
+  updateTrail(dt);
   animateDrone(dt);
   updateCamera(dt);
   $('danger').style.opacity = S.state === 'playing' && S.chase > 0 ? String(0.35 + Math.sin(T * 8) * 0.15) : '0';
@@ -1696,65 +2150,133 @@ function setRot(obj, x, z, rate, dt) {
   obj.rotation.z = damp(obj.rotation.z, z, rate, dt);
 }
 
-function animateRunner(dt) {
-  const R = runner;
-  const st = S.state;
-  R.pushZ = st === 'dying' && S.deathKind === 'crash' ? damp(R.pushZ, 0.9, 8, dt) : damp(R.pushZ, 0, 8, dt);
-  R.root.position.set(P.x, P.y, R.pushZ);
-  const tx = LANE_X[P.lane];
-  R.root.rotation.z = damp(R.root.rotation.z, st === 'playing' ? -(tx - P.x) * 0.14 : 0, 12, dt);
+const wrapAngle = (a) => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
+const isIdleState = () => S.state === 'menu' || S.state === 'loading' || S.state === 'shop';
+function runnerMode() {
+  if (isIdleState()) return 'idle';
+  if (S.state === 'dying' || S.state === 'over') return S.deathKind === 'crash' ? 'crash' : 'caught';
+  if (S.power.jet > 0) return 'jet';
+  if (P.rollT > 0) return 'roll';
+  if (!P.grounded) return 'air';
+  return 'run';
+}
 
-  let legL = 0, legR = 0, armL = 0, armR = 0, armZ = 0.08, spinX = 0, spinY = 0, bodyY = HIP, scale = 1, headY = 0;
-  let rate = 22;
-  if (st === 'menu' || st === 'loading') {
-    const b = Math.sin(T * 2.2);
-    bodyY = HIP + b * 0.012; armL = 0.1 + b * 0.04; armR = -0.1 - b * 0.04; armZ = 0.14;
-    headY = Math.sin(T * 0.6) * 0.4; rate = 6;
-  } else if (st === 'dying') {
-    if (S.deathKind === 'crash') { spinX = 1.35; spinY = 0.2; legL = -0.4; legR = 0.3; armL = -2.6; armR = -2.2; armZ = 0.6; }
-    else { armL = armR = -2.9; armZ = 0.35; headY = Math.sin(T * 10) * 0.2; }
-    rate = 8;
-  } else if (S.power.jet > 0) {
-    legL = 0.3; legR = 0.1; armL = armR = -0.35; spinX = -0.35; bodyY = HIP + Math.sin(T * 6) * 0.04;
-  } else if (P.rollT > 0) {
+function animateRunner(dt) {
+  const R = runner, st = S.state, m = R.model;
+  const mode = runnerMode();
+  if (mode === 'run' && st === 'playing') P.phase += dt * S.speed * 0.62;
+  R.pushZ = damp(R.pushZ, mode === 'crash' ? 0.9 : 0, 8, dt);
+  R.root.position.set(P.x, P.y, R.pushZ);
+  R.root.rotation.z = damp(R.root.rotation.z, st === 'playing' ? -(LANE_X[P.lane] - P.x) * 0.14 : 0, 12, dt);
+
+  if (mode === 'roll') {
+    // Rolle: eine volle Umdrehung um die Körpermitte
     const k = 1 - P.rollT / ROLL_TIME;
-    spinX = -k * Math.PI * 2; spinY = 0.55; bodyY = -0.42; scale = 0.8; legL = legR = 1.9; armL = armR = 1.2;
-    rate = 40;
-  } else if (!P.grounded) {
-    legL = 1.0; legR = -0.35; armL = -2.4; armR = -2.1; armZ = 0.5; spinX = -0.12;
-  } else if (st === 'playing' || st === 'countdown' || st === 'paused') {
-    if (st === 'playing') P.phase += dt * S.speed * 0.62;
-    const s = Math.sin(P.phase);
-    legL = s * 1.0; legR = -s * 1.0; armL = -s * 0.9; armR = s * 0.9;
-    bodyY = HIP + Math.abs(Math.cos(P.phase)) * 0.07; spinX = -0.16; rate = 30;
+    R.spin.rotation.x = -k * Math.PI * 2;
+    R.spin.position.y = damp(R.spin.position.y, m.rollY, 20, dt);
+    m.group.position.y = damp(m.group.position.y, -m.center, 25, dt);
+    R.spin.scale.setScalar(damp(R.spin.scale.x, 0.8, 20, dt));
+  } else {
+    let spinX = 0, spinY = 0, rate = 22;
+    if (mode === 'run') { spinX = -0.16 * m.lean; rate = 30; }
+    else if (mode === 'air') spinX = m.airTilt;
+    else if (mode === 'jet') spinX = -0.35 * Math.max(0.4, m.lean);
+    else if (mode === 'crash') { spinX = 1.35; spinY = 0.2; rate = 8; }
+    else rate = 8;
+    R.spin.rotation.x = damp(wrapAngle(R.spin.rotation.x), spinX, rate * 0.6, dt);
+    R.spin.position.y = damp(R.spin.position.y, spinY, 20, dt);
+    m.group.position.y = damp(m.group.position.y, 0, 25, dt);
+    R.spin.scale.setScalar(damp(R.spin.scale.x, 1, 20, dt));
   }
-  const rolling = st === 'playing' && P.rollT > 0;
-  if (rolling) R.spin.rotation.x = spinX; else R.spin.rotation.x = damp(R.spin.rotation.x % (Math.PI * 2), spinX, rate * 0.6, dt);
-  R.spin.position.y = damp(R.spin.position.y, spinY, 20, dt);
   R.spin.rotation.z = P.stumbleT > 0 ? Math.sin(T * 38) * 0.28 * (P.stumbleT / 0.5) : 0;
-  R.spin.scale.setScalar(damp(R.spin.scale.x, scale, 20, dt));
-  R.body.position.y = damp(R.body.position.y, bodyY, 25, dt);
-  R.body.scale.y = 1 - 0.14 * P.squash;
-  setRot(R.legL, legL, 0, rate, dt); setRot(R.legR, legR, 0, rate, dt);
-  setRot(R.armL, armL, -armZ, rate, dt); setRot(R.armR, armR, armZ, rate, dt);
-  R.head.rotation.y = damp(R.head.rotation.y, headY, 6, dt);
+  m.anim(mode, dt);
 
   R.jet.visible = S.power.jet > 0;
   if (R.jet.visible) for (const f of R.flames) f.scale.set(1, rand(0.7, 1.4), 1);
   R.magnet.visible = S.power.magnet > 0;
+  if (R.magnet.visible && !m.hand) {
+    R.magnet.rotation.y = T * 3;
+    R.magnet.position.y = m.magnetPos[1] + Math.sin(T * 4) * 0.08;
+    R.magnet.scale.setScalar(1.8);
+  } else R.magnet.scale.setScalar(1);
   const sh = S.power.shield;
   R.shield.visible = sh > 0 && (sh > 3 || Math.sin(T * 18) > 0);
   if (R.shield.visible) { R.shieldMat.opacity = 0.13 + Math.sin(T * 5) * 0.05; R.shield.rotation.y = T * 0.8; }
-  R.shoe.color.setHex(S.power.jump > 0 ? 0x3ddc84 : 0xf4f4f4);
-  R.shoe.emissive.setHex(S.power.jump > 0 ? 0x0b5a2e : 0x000000);
+  R.springGlow.visible = S.power.jump > 0 && mode !== 'jet';
+  if (R.springGlow.visible) R.springGlow.scale.setScalar(1.4 + Math.sin(T * 10) * 0.2);
   // Blinken während Unverwundbarkeit
   R.root.visible = !(st === 'playing' && S.invuln > 0 && Math.sin(T * 30) > 0.3);
+}
+
+/* Schleier: wehendes Band hinter der Figur ---------------------------- */
+const TRAIL_N = 36, TRAIL_STEP = 0.45;
+const trail = (() => {
+  const pos = new Float32Array(TRAIL_N * 2 * 3);
+  const col = new Float32Array(TRAIL_N * 2 * 4);
+  const idx = [];
+  for (let i = 0; i < TRAIL_N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
+  geo.setIndex(idx);
+  const base = { vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide };
+  const matAdd = new THREE.MeshBasicMaterial({ ...base, blending: THREE.AdditiveBlending });
+  const matNorm = new THREE.MeshBasicMaterial(base);
+  const mesh = new THREE.Mesh(geo, matNorm);
+  mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 2;
+  scene.add(mesh);
+  return { pos, col, geo, mesh, matAdd, matNorm, hist: [] };
+})();
+const tmpColor = new THREE.Color();
+
+function updateTrail(dt) {
+  const id = currentVeil(), v = VEILS[id];
+  if (!v || id === 'none') { trail.mesh.visible = false; trail.hist.length = 0; return; }
+  trail.mesh.visible = true;
+  trail.mesh.material = v.add ? trail.matAdd : trail.matNorm;
+  const baseY = P.rollT > 0 && S.state === 'playing' ? 0.45 : runner.model.trailY;
+  const pts = [];
+  if (isIdleState()) {
+    trail.hist.length = 0;
+    for (let i = 0; i < TRAIL_N; i++) {
+      const u = i / (TRAIL_N - 1);
+      pts.push({ x: P.x + Math.sin(T * 2 + i * 0.35) * 0.35 * u, y: P.y + baseY + Math.sin(T * 2.5 + i * 0.3) * 0.15 * u, z: 0.3 + i * 0.3 });
+    }
+  } else {
+    const head = { x: P.x, y: P.y + baseY, p: S.dist - 0.3 };
+    if (!trail.hist.length || S.dist - 0.3 - trail.hist[0].p >= TRAIL_STEP) {
+      trail.hist.unshift(head);
+      if (trail.hist.length > TRAIL_N - 1) trail.hist.pop();
+    }
+    pts.push({ x: head.x, y: head.y, z: S.dist - head.p });
+    for (const h of trail.hist) pts.push({ x: h.x, y: h.y, z: S.dist - h.p });
+  }
+  const n = pts.length;
+  for (let i = 0; i < TRAIL_N; i++) {
+    const q = pts[Math.min(i, n - 1)];
+    const u = i / (TRAIL_N - 1);
+    const w = 0.42 * Math.pow(1 - u, 0.6);
+    const x = q.x + Math.sin(T * 7 - i * 0.45) * 0.1 * u;
+    const y = q.y + Math.sin(T * 5 - i * 0.35) * 0.06 * u;
+    trail.pos.set([x - w, y, q.z, x + w, y, q.z], i * 6);
+    let rgb;
+    if (v.hue) { tmpColor.setHSL(v.hue(u, T), 0.9, 0.6); rgb = [tmpColor.r, tmpColor.g, tmpColor.b]; }
+    else { const c = v.color(u, T, i); tmpColor.setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace); rgb = [tmpColor.r, tmpColor.g, tmpColor.b]; }
+    let a = v.alpha * Math.pow(1 - u, 1.2) * (i >= n ? 0 : 1);
+    if (v.twinkle) a *= 0.65 + 0.35 * Math.sin(T * 12 + i * 1.7);
+    trail.col.set([...rgb, a, ...rgb, a], i * 8);
+  }
+  trail.geo.attributes.position.needsUpdate = true;
+  trail.geo.attributes.color.needsUpdate = true;
+  if (v.sparks && S.state === 'playing' && Math.random() < dt * 22) {
+    emit(1, { x: P.x + rand(-0.35, 0.35), y: P.y + baseY + rand(-0.1, 0.2), p: S.dist - 0.5, color: v.sparks, spd: 0.7, life: 0.55, size: 0.3 });
+  }
 }
 
 function animateDrone(dt) {
   let tx, ty, tz;
   const st = S.state;
-  if (st === 'menu' || st === 'loading') { tx = 1.5; ty = 2.9 + Math.sin(T * 2) * 0.12; tz = 3.0; }
+  if (isIdleState()) { tx = 1.5; ty = 2.9 + Math.sin(T * 2) * 0.12; tz = 3.0; }
   else if (st === 'dying') { tx = P.x + 0.3; ty = P.y + 2.4; tz = 1.4; }
   else if (S.chase > 0 || S.introT > 0) { tx = P.x + 0.9; ty = P.y * 0.6 + 2.6 + Math.sin(T * 3) * 0.12; tz = 3.4; }
   else { tx = P.x; ty = 7; tz = 20; }
@@ -1772,7 +2294,7 @@ function animateDrone(dt) {
 
 function updateCamera(dt) {
   const cp = camParams();
-  S.camBlend = damp(S.camBlend, S.state === 'menu' || S.state === 'loading' ? 0 : 1, 2.4, dt);
+  S.camBlend = damp(S.camBlend, isIdleState() ? 0 : 1, 2.4, dt);
   S.camX = damp(S.camX, P.x * 0.85, 7, dt);
   S.camY = damp(S.camY, P.y, P.grounded || S.power.jet > 0 ? 5 : 2.2, dt);
   const e = S.camBlend * S.camBlend * (3 - 2 * S.camBlend);
@@ -1798,9 +2320,10 @@ function updateCamera(dt) {
    --------------------------------------------------------------------- */
 const el = {
   hud: $('hud'), score: $('score'), coins: $('coins'), multi: $('multi'), powers: $('powers'), toast: $('toast'),
-  menu: $('menu'), pause: $('pause'), over: $('over'), count: $('count'),
+  menu: $('menu'), pause: $('pause'), over: $('over'), shop: $('shop'), count: $('count'),
 };
 $('coinIcon').src = ICONS.coin.toDataURL();
+$('walletIcon').src = $('coinIcon').src;
 const pwEls = {};
 for (const [k, v] of Object.entries(POWER)) {
   const root = document.createElement('div');
@@ -1812,9 +2335,6 @@ for (const [k, v] of Object.entries(POWER)) {
   const fill = document.createElement('i'); bar.appendChild(fill);
   body.append(label, bar); root.append(img, body); el.powers.appendChild(root);
   pwEls[k] = { root, fill };
-  const chip = document.createElement('span');
-  const cimg = img.cloneNode(); chip.append(cimg, document.createTextNode(v.name));
-  $('legend').appendChild(chip);
 }
 if (isTouch) $('keyHelp').hidden = true; else $('touchHelp').textContent = 'Am Handy: in die gewünschte Richtung wischen.';
 
@@ -1833,7 +2353,7 @@ function updateHUD() {
   for (const k in pwEls) {
     const r = S.power[k], e = pwEls[k];
     e.root.hidden = !(r > 0);
-    if (r > 0) e.fill.style.width = ((r / POWER[k].dur) * 100).toFixed(1) + '%';
+    if (r > 0) e.fill.style.width = (clamp(r / S.powerMax[k], 0, 1) * 100).toFixed(1) + '%';
   }
 }
 function toast(text, color = '#ffffff') {
@@ -1841,16 +2361,19 @@ function toast(text, color = '#ffffff') {
   el.toast.classList.remove('show'); void el.toast.offsetWidth; el.toast.classList.add('show');
 }
 function showOnly(screen) {
-  for (const s of [el.menu, el.pause, el.over]) s.hidden = s !== screen;
+  // Fokus von einem jetzt versteckten Knopf lösen, sonst schluckt er Enter/Leertaste
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest('.screen') !== screen) blurActive();
+  for (const s of [el.menu, el.pause, el.over, el.shop]) s.hidden = s !== screen;
 }
 function refreshMenu() {
   $('bestMenu').textContent = fmt(store.get('best', 0));
-  $('bankMenu').textContent = fmt(store.get('bank', 0));
+  $('bankMenu').textContent = fmt(wallet());
   $('runsMenu').textContent = fmt(store.get('runs', 0));
 }
 function blurActive() { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
 
 function resetWorld() {
+  bankRun();
   for (const o of obstacles) scene.remove(o.mesh);
   for (const u of powerups) scene.remove(u.mesh);
   obstacles.length = 0; coins.length = 0; powerups.length = 0;
@@ -1858,8 +2381,10 @@ function resetWorld() {
   Object.assign(S, {
     dist: 0, prevDist: 0, speed: START_SPEED, runTime: 0, score: 0, coins: 0, genP: 55, nextPowerP: rand(180, 300),
     chase: 0, graceLat: 0, invuln: 0, introT: 0, shake: 0, deathT: 0, deathKind: '', fresh: true, newRecord: false,
+    banked: true, jetCoinP: 0, jetLane: 1,
   });
-  for (const k in S.power) S.power[k] = 0;
+  for (const k in S.power) { S.power[k] = 0; S.powerMax[k] = 1; }
+  trail.hist.length = 0;
   Object.assign(P, { lane: 1, fromLane: 1, x: 0, y: 0, vy: 0, grounded: true, coyote: 0, rollT: 0, rollQueued: false, jumpBuf: 0, phase: 0, stumbleT: 0, squash: 0 });
   runner.pushZ = 0;
   resetSegments();
@@ -1870,8 +2395,10 @@ function resetWorld() {
 function startRun() {
   Sound.init();
   if (!S.fresh) resetWorld();
-  S.fresh = false;
+  S.fresh = false; S.banked = false;
   S.state = 'playing'; S.introT = 2.6;
+  shop.previewSkin = shop.previewVeil = null; runner.setSkin(Inv.skin);
+  renderSlotBar();
   showOnly(null); el.hud.hidden = false; el.count.hidden = true;
   Sound.music(true);
   toast('Los!', '#ffffff');
@@ -1909,6 +2436,290 @@ function showGameOver() {
   showOnly(el.over);
 }
 function toggleMute() { Sound.init(); Sound.setMuted(!Sound.muted); renderMute(); }
+/* ---------------------------------------------------------------------
+   Inventar & Shop (Skins, Schleier, Power-ups auf Tasten 1–9)
+   --------------------------------------------------------------------- */
+const wallet = () => store.get('bank', 0);
+function spend(n) { if (wallet() < n) return false; store.set('bank', wallet() - n); return true; }
+function loadSlots(v) {
+  const a = Array.isArray(v) ? v.slice(0, 9) : [];
+  while (a.length < 9) a.push(null);
+  return a.map((s) => (s && POWER[s.type] && s.count > 0 ? { type: s.type, count: Math.floor(s.count) } : null));
+}
+const Inv = (() => {
+  const o = store.get('owned', null) || {};
+  const skins = Array.isArray(o.skins) ? o.skins.filter((id) => SKINS[id]) : [];
+  const veils = Array.isArray(o.veils) ? o.veils.filter((id) => VEILS[id]) : [];
+  if (!skins.includes('normal')) skins.unshift('normal');
+  if (!veils.includes('none')) veils.unshift('none');
+  const skin = store.get('skin', 'normal'), veil = store.get('veil', 'none');
+  return {
+    owned: { skins, veils },
+    skin: skins.includes(skin) ? skin : 'normal',
+    veil: veils.includes(veil) ? veil : 'none',
+    slots: loadSlots(store.get('slots', null)),
+  };
+})();
+function saveInv() {
+  store.set('owned', Inv.owned); store.set('skin', Inv.skin); store.set('veil', Inv.veil); store.set('slots', Inv.slots);
+}
+const shop = { tab: 'skins', previewSkin: null, previewVeil: null, sel: -1 };
+function currentVeil() { return S.state === 'shop' && shop.previewVeil ? shop.previewVeil : Inv.veil; }
+runner.setSkin(Inv.skin);
+
+const coinUrl = ICONS.coin.toDataURL();
+const iconUrl = {};
+for (const k of Object.keys(POWER)) iconUrl[k] = ICONS[k].toDataURL();
+
+// Kleine Symbole für die Skin-Liste
+function skinIcon(id) {
+  const c = makeCanvas(96, 96), g = c.getContext('2d');
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  switch (id) {
+    case 'normal':
+      g.fillStyle = '#ff7a1a'; rr(g, 24, 62, 48, 28, 8); g.fill();
+      g.fillStyle = '#f0b98d'; rr(g, 28, 24, 40, 38, 6); g.fill();
+      g.fillStyle = '#14b8a6'; rr(g, 24, 14, 48, 14, 5); g.fill(); g.fillStyle = '#0f8f82'; g.fillRect(62, 22, 16, 5);
+      g.fillStyle = '#1a1a1a'; g.fillRect(38, 38, 6, 8); g.fillRect(52, 38, 6, 8);
+      break;
+    case 'dog':
+      g.fillStyle = '#c98a4b'; rr(g, 24, 22, 48, 46, 9); g.fill();
+      g.fillStyle = '#5a3a22'; rr(g, 12, 20, 15, 36, 6); g.fill(); rr(g, 69, 20, 15, 36, 6); g.fill();
+      g.fillStyle = '#f3e2c7'; rr(g, 33, 50, 30, 22, 7); g.fill();
+      g.fillStyle = '#1a1a1a'; rr(g, 41, 52, 14, 8, 3); g.fill(); g.fillRect(36, 36, 6, 7); g.fillRect(54, 36, 6, 7);
+      g.fillStyle = '#ff7b8a'; rr(g, 44, 68, 8, 11, 3); g.fill();
+      break;
+    case 'bike':
+      g.strokeStyle = '#1b1d21'; g.lineWidth = 6;
+      g.beginPath(); g.arc(24, 62, 16, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.arc(72, 62, 16, 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = '#14b8a6'; g.lineWidth = 5; g.beginPath();
+      g.moveTo(24, 62); g.lineTo(44, 40); g.lineTo(66, 40); g.lineTo(72, 62);
+      g.moveTo(24, 62); g.lineTo(50, 62); g.lineTo(66, 40); g.moveTo(44, 40); g.lineTo(50, 62); g.stroke();
+      g.strokeStyle = '#1a1a1a'; g.beginPath(); g.moveTo(38, 33); g.lineTo(50, 33); g.moveTo(66, 40); g.lineTo(70, 28); g.lineTo(78, 28); g.stroke();
+      break;
+    case 'car':
+      g.fillStyle = '#e0473c'; rr(g, 8, 44, 80, 22, 8); g.fill(); rr(g, 26, 28, 42, 22, 8); g.fill();
+      g.fillStyle = '#1f2c3d'; rr(g, 32, 32, 14, 13, 3); g.fill(); rr(g, 49, 32, 14, 13, 3); g.fill();
+      g.fillStyle = '#ffffff'; g.fillRect(8, 52, 80, 4);
+      g.fillStyle = '#1b1d21'; circle(g, 27, 68, 10); circle(g, 69, 68, 10);
+      g.fillStyle = '#d7dee8'; circle(g, 27, 68, 4); circle(g, 69, 68, 4);
+      g.fillStyle = '#fff6c8'; g.fillRect(82, 47, 5, 6);
+      break;
+    case 'comet': {
+      const grd = g.createLinearGradient(8, 88, 60, 36);
+      grd.addColorStop(0, 'rgba(255,106,26,0)'); grd.addColorStop(1, 'rgba(255,170,60,1)');
+      g.fillStyle = grd; g.beginPath(); g.moveTo(4, 92); g.lineTo(50, 28); g.lineTo(74, 52); g.closePath(); g.fill();
+      g.fillStyle = '#ffb347'; circle(g, 62, 38, 21);
+      g.fillStyle = '#5d4f47'; circle(g, 64, 36, 16);
+      g.fillStyle = '#ff7b2e'; circle(g, 58, 42, 4); circle(g, 70, 30, 3); circle(g, 68, 44, 2.5);
+      break;
+    }
+    case 'claude':
+      g.strokeStyle = '#d97757'; g.lineWidth = 7;
+      SPARK_RAYS.forEach((L, i) => {
+        const a = (i / SPARK_RAYS.length) * Math.PI * 2 + 0.13, r = 8 + L * 44;
+        g.beginPath(); g.moveTo(48 + Math.cos(a) * 7, 48 - Math.sin(a) * 7); g.lineTo(48 + Math.cos(a) * r, 48 - Math.sin(a) * r); g.stroke();
+      });
+      g.fillStyle = '#d97757'; circle(g, 48, 48, 8);
+      break;
+  }
+  return c;
+}
+
+function shopMsg(text, kind = '') {
+  const e = $('shopMsg'); e.textContent = text; e.className = 'shop-msg' + (kind ? ' ' + kind : '');
+}
+function lackMsg(price) { shopMsg(`Dir fehlen noch ${fmt(price - wallet())} Münzen.`, 'bad'); }
+function priceButton(id, price, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.id = id; b.className = 'buy' + (wallet() < price ? ' poor' : '');
+  const img = document.createElement('img'); img.src = coinUrl; img.alt = '';
+  b.append(img, document.createTextNode(fmt(price)));
+  b.setAttribute('aria-label', `Für ${fmt(price)} Münzen kaufen`);
+  b.addEventListener('click', onClick);
+  return b;
+}
+function pickButton(id, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.id = id; b.className = 'buy pick'; b.textContent = 'Wählen';
+  b.addEventListener('click', onClick);
+  return b;
+}
+function activeLabel(id) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.id = id; b.className = 'buy'; b.disabled = true; b.textContent = 'Aktiv ✓';
+  return b;
+}
+function itemRow({ id, icon, name, desc, action, onPreview, previewing }) {
+  const row = document.createElement('div');
+  row.className = 'item' + (previewing ? ' previewing' : '');
+  const main = document.createElement('button');
+  main.type = 'button'; main.className = 'item-main'; main.id = 'pv-' + id;
+  const ico = document.createElement('span'); ico.className = 'item-ico'; ico.append(icon);
+  const txt = document.createElement('span'); txt.className = 'item-text';
+  const b = document.createElement('b'); b.textContent = name;
+  const sm = document.createElement('small'); sm.textContent = desc;
+  txt.append(b, sm); main.append(ico, txt);
+  if (onPreview) { main.addEventListener('click', onPreview); main.setAttribute('aria-label', `${name} ansehen`); }
+  else main.tabIndex = -1;
+  row.append(main, action);
+  return row;
+}
+
+function renderShop() {
+  const focusId = document.activeElement && document.activeElement.id;
+  $('shopCoins').textContent = fmt(wallet());
+  for (const t of document.querySelectorAll('.tab')) t.setAttribute('aria-selected', String(t.dataset.tab === shop.tab));
+  const body = $('shopBody');
+  body.setAttribute('aria-labelledby', 'tab-' + shop.tab);
+  body.replaceChildren();
+  if (shop.tab === 'skins') {
+    for (const [id, s] of Object.entries(SKINS)) {
+      const owned = Inv.owned.skins.includes(id);
+      body.append(itemRow({
+        id: 'skin-' + id, icon: skinIcon(id), name: s.name, desc: s.desc,
+        previewing: (shop.previewSkin || Inv.skin) === id,
+        onPreview: () => { shop.previewSkin = id; runner.setSkin(id); shopMsg(owned ? '' : `Vorschau: ${s.name}`); renderShop(); },
+        action: Inv.skin === id ? activeLabel('act-skin-' + id)
+          : owned ? pickButton('act-skin-' + id, () => equipSkin(id))
+          : priceButton('act-skin-' + id, s.price, () => buySkin(id)),
+      }));
+    }
+  } else if (shop.tab === 'veils') {
+    for (const [id, v] of Object.entries(VEILS)) {
+      const owned = Inv.owned.veils.includes(id);
+      const sw = document.createElement('span'); sw.className = 'veil-swatch'; sw.style.background = v.css;
+      body.append(itemRow({
+        id: 'veil-' + id, icon: sw, name: v.name, desc: v.desc,
+        previewing: (shop.previewVeil || Inv.veil) === id,
+        onPreview: () => { shop.previewVeil = id; shopMsg(owned ? '' : `Vorschau: ${v.name}`); renderShop(); },
+        action: Inv.veil === id ? activeLabel('act-veil-' + id)
+          : owned ? pickButton('act-veil-' + id, () => equipVeil(id))
+          : priceButton('act-veil-' + id, v.price, () => buyVeil(id)),
+      }));
+    }
+  } else {
+    const grid = document.createElement('div'); grid.className = 'slots';
+    Inv.slots.forEach((sl, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.id = 'slot-' + i;
+      b.className = 'slot' + (sl ? ' filled' : '') + (shop.sel === i ? ' sel' : '');
+      b.setAttribute('aria-label', sl ? `Taste ${i + 1}: ${POWER[sl.type].name}, ${sl.count} Stück` : `Taste ${i + 1}: leer`);
+      b.setAttribute('aria-pressed', String(shop.sel === i));
+      const kEl = document.createElement('span'); kEl.className = 'k'; kEl.textContent = String(i + 1);
+      b.append(kEl);
+      if (sl) {
+        const img = document.createElement('img'); img.src = iconUrl[sl.type]; img.alt = '';
+        const n = document.createElement('span'); n.className = 'n'; n.textContent = '×' + sl.count;
+        b.append(img, n);
+      }
+      b.addEventListener('click', () => slotClick(i));
+      grid.append(b);
+    });
+    const help = document.createElement('p'); help.className = 'slot-help';
+    help.textContent = shop.sel >= 0
+      ? `Neue Käufe landen auf Taste ${shop.sel + 1}. Tippe einen anderen Slot an, um die beiden zu tauschen.`
+      : 'Gekaufte Power-ups landen auf einer Zahlentaste. Im Lauf aktivierst du sie mit 1–9 oder durch Antippen, danach wirken sie 60 Sekunden und sind verbraucht. Tippe einen Slot an, um ihn als Ziel zu wählen.';
+    body.append(grid, help);
+    for (const [k, v] of Object.entries(SHOP_POWER)) {
+      const img = document.createElement('img'); img.src = iconUrl[k]; img.alt = '';
+      body.append(itemRow({
+        id: 'pow-' + k, icon: img, name: POWER[k].name, desc: v.desc + ' 60 s.',
+        action: priceButton('act-pow-' + k, v.price, () => buyPower(k)),
+      }));
+    }
+  }
+  if (focusId && $(focusId)) $(focusId).focus();
+}
+
+function buySkin(id) {
+  const s = SKINS[id];
+  if (!spend(s.price)) return lackMsg(s.price);
+  Inv.owned.skins.push(id); Inv.skin = id; shop.previewSkin = null;
+  runner.setSkin(id); saveInv(); Sound.power();
+  shopMsg(`${s.name} gekauft und ausgewählt.`, 'good'); renderShop();
+}
+function equipSkin(id) {
+  Inv.skin = id; shop.previewSkin = null; runner.setSkin(id); saveInv(); Sound.click();
+  shopMsg(`${SKINS[id].name} ausgewählt.`, 'good'); renderShop();
+}
+function buyVeil(id) {
+  const v = VEILS[id];
+  if (!spend(v.price)) return lackMsg(v.price);
+  Inv.owned.veils.push(id); Inv.veil = id; shop.previewVeil = null; saveInv(); Sound.power();
+  shopMsg(`${v.name} gekauft und angelegt.`, 'good'); renderShop();
+}
+function equipVeil(id) {
+  Inv.veil = id; shop.previewVeil = null; saveInv(); Sound.click();
+  shopMsg(`${VEILS[id].name} angelegt.`, 'good'); renderShop();
+}
+function targetSlot(type) {
+  if (shop.sel >= 0) { const s = Inv.slots[shop.sel]; return !s || s.type === type ? shop.sel : -2; }
+  const same = Inv.slots.findIndex((s) => s && s.type === type);
+  return same >= 0 ? same : Inv.slots.findIndex((s) => !s);
+}
+function buyPower(type) {
+  const price = SHOP_POWER[type].price;
+  const i = targetSlot(type);
+  if (i === -2) return shopMsg(`Taste ${shop.sel + 1} ist schon mit ${POWER[Inv.slots[shop.sel].type].name} belegt. Wähle einen freien Slot.`, 'bad');
+  if (i < 0) return shopMsg('Alle 9 Tasten sind belegt.', 'bad');
+  if (!spend(price)) return lackMsg(price);
+  const s = Inv.slots[i];
+  Inv.slots[i] = { type, count: s ? s.count + 1 : 1 };
+  saveInv(); Sound.power();
+  shopMsg(`${POWER[type].name} liegt auf Taste ${i + 1} (${Inv.slots[i].count}×).`, 'good'); renderShop();
+}
+function slotClick(i) {
+  if (shop.sel === -1) { shop.sel = i; shopMsg(''); }
+  else if (shop.sel === i) { shop.sel = -1; shopMsg(''); }
+  else {
+    const a = shop.sel;
+    [Inv.slots[a], Inv.slots[i]] = [Inv.slots[i], Inv.slots[a]];
+    shop.sel = -1; saveInv();
+    shopMsg(`Taste ${a + 1} und ${i + 1} getauscht.`, 'good');
+  }
+  Sound.click(); renderShop();
+}
+function openShop() {
+  if (S.state !== 'menu') { resetWorld(); el.hud.hidden = true; el.count.hidden = true; Sound.music(false); }
+  S.state = 'shop';
+  shop.sel = -1; shop.previewSkin = null; shop.previewVeil = null;
+  shopMsg(''); renderShop(); showOnly(el.shop);
+}
+function closeShop() {
+  shop.previewSkin = null; shop.previewVeil = null; shop.sel = -1;
+  runner.setSkin(Inv.skin);
+  S.state = 'menu'; refreshMenu(); showOnly(el.menu);
+}
+
+// Power-up-Slots im Lauf
+function renderSlotBar() {
+  const bar = $('slotBar'); bar.replaceChildren();
+  Inv.slots.forEach((s, i) => {
+    if (!s) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'hslot';
+    b.setAttribute('aria-label', `${POWER[s.type].name} aktivieren, Taste ${i + 1}, noch ${s.count}`);
+    const k = document.createElement('span'); k.className = 'k'; k.textContent = String(i + 1);
+    const img = document.createElement('img'); img.src = iconUrl[s.type]; img.alt = '';
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = String(s.count);
+    b.append(k, img, n);
+    b.addEventListener('click', () => { useSlot(i); blurActive(); });
+    bar.append(b);
+  });
+}
+function useSlot(i) {
+  if (S.state !== 'playing') return;
+  const s = Inv.slots[i];
+  if (!s) { Sound.bump(); return; }
+  s.count -= 1;
+  if (s.count <= 0) Inv.slots[i] = null;
+  saveInv();
+  givePower(s.type, SHOP_POWER_DUR, true);
+  renderSlotBar();
+}
+
 
 $('btnStart').addEventListener('click', () => { Sound.init(); Sound.click(); startRun(); });
 $('btnRetry').addEventListener('click', () => { Sound.click(); startRun(); });
@@ -1918,18 +2729,32 @@ $('btnRestart').addEventListener('click', () => { Sound.click(); S.fresh = false
 $('btnPauseMenu').addEventListener('click', () => { Sound.click(); toMenu(); });
 $('btnPause').addEventListener('click', () => { S.state === 'paused' ? resumeGame() : pauseGame(); blurActive(); });
 $('btnMute').addEventListener('click', () => { toggleMute(); blurActive(); });
+$('btnShop').addEventListener('click', () => { Sound.init(); Sound.click(); openShop(); });
+$('btnOverShop').addEventListener('click', () => { Sound.click(); openShop(); });
+$('btnShopBack').addEventListener('click', () => { Sound.click(); closeShop(); });
+for (const t of document.querySelectorAll('.tab')) {
+  t.addEventListener('click', () => { shop.tab = t.dataset.tab; shop.sel = -1; shopMsg(''); Sound.click(); renderShop(); });
+}
 
 addEventListener('keydown', (e) => {
   const k = e.key;
-  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'].includes(k)) e.preventDefault();
-  if (k === 'Enter' || k === ' ') {
+  const ae = document.activeElement;
+  const onButton = ae && ae.tagName === 'BUTTON' && ae.offsetParent !== null;
+  if (k.startsWith('Arrow') && S.state === 'playing') e.preventDefault();
+  if ((k === 'Enter' || k === ' ') && S.state !== 'playing') {
+    if (onButton || S.state === 'shop') return; // fokussierten Knopf normal auslösen lassen
+    e.preventDefault();
     if (S.state === 'menu') { $('btnStart').click(); return; }
     if (S.state === 'over' && !e.repeat) { $('btnRetry').click(); return; }
     if (S.state === 'paused') { resumeGame(); return; }
+    return;
   }
+  if (S.state === 'shop') { if (k === 'Escape') closeShop(); return; }
   if (k === 'p' || k === 'P' || k === 'Escape') { S.state === 'paused' ? resumeGame() : pauseGame(); return; }
   if (k === 'm' || k === 'M') { toggleMute(); return; }
   if (S.state !== 'playing' || e.repeat) return;
+  if (k.length === 1 && k >= '1' && k <= '9') { useSlot(Number(k) - 1); return; }
+  if (k === ' ') e.preventDefault();
   switch (k) {
     case 'ArrowLeft': case 'a': case 'A': inputLane(-1); break;
     case 'ArrowRight': case 'd': case 'D': inputLane(1); break;
@@ -1974,7 +2799,7 @@ refreshMenu();
 showOnly(el.menu);
 $('loading').hidden = true;
 
-if (DEBUG) window.__gf = { S, P, obstacles, coins, powerups, LANE_X, TRAIN_H, startRun, inputLane, inputJump, inputRoll, update };
+if (DEBUG) window.__gf = { S, P, obstacles, coins, powerups, LANE_X, TRAIN_H, startRun, inputLane, inputJump, inputRoll, update, Inv, shop, runner, openShop, closeShop, useSlot, renderShop, setWallet: (n) => store.set('bank', n) };
 
 let last = performance.now();
 function frame(now) {
