@@ -2255,7 +2255,7 @@ function updateTrail(dt) {
   for (let i = 0; i < TRAIL_N; i++) {
     const q = pts[Math.min(i, n - 1)];
     const u = i / (TRAIL_N - 1);
-    const w = 0.42 * Math.pow(1 - u, 0.6);
+    const w = 0.3 * Math.pow(1 - u, 0.7);
     const x = q.x + Math.sin(T * 7 - i * 0.45) * 0.1 * u;
     const y = q.y + Math.sin(T * 5 - i * 0.35) * 0.06 * u;
     trail.pos.set([x - w, y, q.z, x + w, y, q.z], i * 6);
