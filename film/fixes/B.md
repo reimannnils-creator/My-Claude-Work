@@ -41,3 +41,19 @@
   - after:  `Shot.kf(seg, 'scale', [[f, '1 0.001'], [f + 10, '1 1', 'outBack']]);`
   - and in the CSS: `scale: 1 0;` -> `scale: 1 0.001;`
 - Rule for the rest of scenes 4–5: scale-ins start at 0.001, never 0.
+
+## B3 · 025 · f14–179 · the browser's three window dots are thin vertical bars
+
+- **Seen:** `node tools/stills.js 25 --at=179` — the address bar of the
+  browser window starts with three 2 px vertical strokes instead of three
+  round dots (before: `fixes/B-025-before.png`, after: `fixes/B-025-after.png`).
+- **Cause:** lib/theme.css has `.stage span, .stage b, .stage i, .stage em
+  { position: relative; }` (so inline text styling stays inline). The window
+  dots are `<i>` elements, and `.browser .bar i` (and `.term .bar i`) give them
+  `width/height/top` and a round border but never set `position`. So they are
+  inline boxes: width and height are ignored and only the left and right
+  borders of an empty inline box are drawn — two px wide, one line tall.
+- **Fix** (shots/025.html, local override; reported to the coordinator for theme.css):
+  - before: `#win .url { font-size: 22px; }`
+  - after:  `#win .url { font-size: 22px; }` + `#win .bar i { position: absolute; }`
+  - (the coordinator then fixed it centrally in lib/theme.css, FIXES.md #9; the local override was removed again)

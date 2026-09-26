@@ -100,3 +100,23 @@ checks, test renders) and fixed. Before/after files and stills are in
 - **Cause:** a label fading in at frame 200 with keys `[f + 6, 1], [200, 1]`
   — a key at 206 before a key at 200.
 - **Fix:** labels now fade out after the last one has appeared (keys 212/224).
+
+## #9 — window dots were thin lines (every terminal and browser window)
+
+- **Found:** by builder B in the stills of scene 5 (and reported): the three
+  dots in the title bar of `.term` / `.browser` windows rendered as thin
+  vertical lines, also in the HOME TERMINAL of scenes 1 and 16.
+- **Cause:** lib/theme.css makes every `i` inside the stage
+  `position: relative` (inline), so the dots' width, height and left were
+  ignored.
+- **Fix (lib/theme.css):** `.term .bar i` and `.browser .bar i` get
+  `position: absolute`.
+
+## #10 — hyphenated properties in `Shot.kf` did nothing
+
+- **Found:** shot 087 — the red box that marks the bug never turned green;
+  shot 083's cause lines never got their red background.
+- **Cause:** Web Animations expect camelCase property names in keyframes
+  (`borderColor`); `'border-color'` is silently ignored.
+- **Fix (lib/shot.js):** `Shot.kf` converts hyphenated names to camelCase
+  (custom properties `--x` stay as they are).

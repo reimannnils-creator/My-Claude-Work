@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>072</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 072 — "Three browsers". The browser window 071 shrank into moves to
+     the left and two more slide in: three headless browsers, each recording
+     its own shot. Their pages are the real shots (live miniatures), each
+     window steps through its frames with its own racing counter. Above them,
+     the line of record.js that decides how many browsers there are. */
+  .win { position: absolute; overflow: hidden; border: 2px solid var(--faint); border-radius: 14px; background: var(--bg); }
+  .win .bar { left: 0; right: 0; top: 0; height: 52px; border-bottom: 2px solid var(--faint); background: #121212; }
+  .win .bar i { position: absolute; display: block; top: 19px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #3a3a37; }
+  .win .bar i:nth-child(1) { left: 18px; } .win .bar i:nth-child(2) { left: 42px; } .win .bar i:nth-child(3) { left: 66px; }
+  .win .url { left: 96px; right: 24px; top: 10px; height: 32px; border-radius: 8px; background: #1a1a19; color: var(--dim);
+              font-size: 18px; line-height: 32px; padding: 0 14px; white-space: pre; }
+  .win .page { left: 0; top: 52px; width: 528px; height: 297px; overflow: hidden; }
+  .ctr { top: 672px; width: 532px; font-size: 26px; color: var(--dim); white-space: pre; opacity: 0; }
+  .ctr b { font-weight: normal; color: var(--acc); }
+  .prog { top: 716px; width: 532px; height: 4px; background: var(--faint); opacity: 0; }
+  .prog i { position: absolute; display: block; left: 0; top: 0; height: 4px; width: 0; background: var(--acc); }
+  #src { left: 96px; top: 170px; font-size: 22px; color: var(--dim); white-space: pre; opacity: 0; }
+  #src b { font-weight: normal; color: var(--fg); }
+  #src em { font-style: normal; color: var(--acc); }
+  #lapse { left: 96px; top: 800px; font-size: 20px; color: #5a5a56; white-space: pre; opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="src"></div>
+  <div id="wins"></div>
+  <div id="lapse">(sped up: a real browser takes longer than a frame per frame)</div>
+  <div class="blink idle" id="b" style="--size:80; --bx:2100; --by:298"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script src="../lib/sources.js"></script>
+<script>
+  // three windows: 071 (continuing from the window 071 ended in), and two shots from elsewhere
+  const JOBS = [
+    { id: 71, x: 96, from: 34, rate: 1.62 },
+    { id: 47, x: 696, from: 42, rate: 1.21, pre: 18 },
+    { id: 12, x: 1296, from: 50, rate: 1.44, pre: 6 },
+  ];
+  const done = JOBS.map((j) => Math.round(j.from + (TIMELINE.shots.find((s) => s.id === j.id).frames - 1 - (j.pre || 0)) / j.rate));
+  Shot.init({ id: 72, sfx: [[34, 'shutter', { gain: 0.35 }], [42, 'shutter', { gain: 0.3, pitch: 1.1 }], [50, 'shutter', { gain: 0.3, pitch: 0.9 }],
+    [70, 'jump', { pitch: 1.3, gain: 0.6 }], [86, 'land', { gain: 0.5 }],
+    ...done.filter((d) => d < 180).map((d, i) => [d, 'ok', { gain: 0.45, pitch: 1 + i * 0.12 }])] });
+  const b = document.getElementById('b');
+  const E = Ease;
+
+  // local 0 = F12721. n74 "Then comes the recording." f24-66;
+  // n75 "Three browsers at once, each playing its own shot." f129-216.
+  // The line of record.js that sets the number of browsers, verbatim:
+  const line = SOURCES['record.js'].split('\n').find((l) => l.includes('const WORKERS'));
+  const src = document.getElementById('src');
+  src.innerHTML = '<b></b>\n<em></em>';
+  src.children[0].textContent = 'record.js  ' + line.trim();
+  src.children[1].textContent = '           → 4 cores - 1 = 3 browsers';
+  Shot.kf('#src', 'opacity', [[60, 0], [76, 1, 'outCubic']]);
+  Shot.kf('#lapse', 'opacity', [[90, 0], [110, 1, 'outCubic']]);
+
+  // window geometry: 532 x 353 (bar 52 + page 528 x 297), top 300
+  const wins = JOBS.map((j, n) => {
+    const shot = TIMELINE.shots.find((s) => s.id === j.id);
+    const w = document.createElement('div');
+    w.className = 'win';
+    w.innerHTML = '<div class="bar"><i></i><i></i><i></i><div class="url"></div></div><div class="page"></div>';
+    w.querySelector('.url').textContent = `shots/${String(j.id).padStart(3, '0')}.html?rec`;
+    document.getElementById('wins').appendChild(w);
+    // a few real stills of the shot, preloaded; the window shows the latest one reached
+    const page = w.querySelector('.page');
+    const N = 7;
+    const stills = [];
+    for (let k = 0; k < N; k++) {
+      const fr = Math.round(k * (shot.frames - 1) / (N - 1));
+      const el = Shot.iframe(page, j.id, fr, 'left:0;top:0;width:528px;height:297px;visibility:hidden;');
+      stills.push({ fr, el });
+    }
+    const ctr = document.createElement('div');
+    ctr.className = 'ctr';
+    ctr.style.left = j.x + 'px';
+    const prog = document.createElement('div');
+    prog.className = 'prog';
+    prog.style.left = j.x + 'px';
+    prog.innerHTML = '<i></i>';
+    document.getElementById('wins').append(ctr, prog);
+    Shot.kf(ctr, 'opacity', [[j.from - 6, 0], [j.from + 6, 1, 'outCubic']]);
+    Shot.kf(prog, 'opacity', [[j.from - 6, 0], [j.from + 6, 1, 'outCubic']]);
+    if (n === 0) {
+      // the window 071 ended in: centre, 964 x 596 -> the left slot
+      Shot.kfs(w, {
+        left: [[0, '478px'], [30, j.x + 'px', 'inOutCubic']],
+        top: [[0, '242px'], [30, '300px', 'inOutCubic']],
+        width: [[0, '964px'], [30, '532px', 'inOutCubic']],
+        height: [[0, '596px'], [30, '353px', 'inOutCubic']],
+      });
+    } else {
+      w.style.left = j.x + 'px'; w.style.top = '300px'; w.style.width = '532px'; w.style.height = '353px';
+      Shot.kf(w, 'translate', [[8 + n * 6, '260px 0px'], [34 + n * 6, '0px 0px', 'outCubic']]);
+      Shot.kf(w, 'opacity', [[8 + n * 6, 0], [30 + n * 6, 1, 'outCubic']]);
+    }
+    return { j, shot, stills, ctr, bar: prog.firstChild };
+  });
+
+  Clock.on((f) => {
+    wins.forEach((x) => {
+      const { j, shot } = x;
+      // this browser's frame counter (a counter: linear in time on purpose)
+      const cur = f < j.from ? -1 : Math.min(shot.frames - 1, Math.floor((j.pre || 0) + (f - j.from) * j.rate));
+      let show = null;
+      for (const s of x.stills) if (cur >= s.fr) show = s;
+      x.stills.forEach((s) => { s.el.style.visibility = s === show ? 'visible' : 'hidden'; });
+      const n = Math.max(0, cur);
+      x.ctr.innerHTML = '';
+      const a = document.createElement('span'); a.textContent = 'frame ';
+      const bb = document.createElement('b'); bb.textContent = String(n).padStart(3, ' ');
+      const c = document.createElement('span');
+      c.textContent = ` / ${shot.frames}` + (cur >= shot.frames - 1 ? '   done' : '');
+      x.ctr.append(a, bb, c);
+      x.bar.style.width = (532 * (n + 1) / shot.frames).toFixed(1) + 'px';
+    });
+  });
+  // Blink comes along and sits on the right window, watching the counters race
+  Shot.kf(b, '--bx', [[70, 2100], [86, 1700, 'outSine']]);
+  Shot.kf(b, '--y', [[70, 0], [78, -110, 'outQuad'], [86, 0, 'inQuad']]);
+  Shot.kf(b, '--sy', [[86, 1], [89, 0.84, 'outQuad'], [98, 1, 'outBack']]);
+  Shot.kf(b, '--sx', [[86, 1], [89, 1.14, 'outQuad'], [98, 1, 'outBack']]);
+  Shot.kf(b, '--lx', [[86, -0.3], [100, -0.9, 'inOutSine'], [130, -0.9], [150, -0.2, 'inOutSine'], [179, -0.6, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[86, 0], [100, 0.6, 'inOutSine']]);
+</script>
+</body>
+</html>
