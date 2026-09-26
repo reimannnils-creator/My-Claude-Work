@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>071</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 071 — "Snap". Extreme close-up of the empty subtitle band that 070
+     sank into. Above it a frame counter ticks frame by frame; on exactly the
+     start frame of the next line the subtitle snaps in — no fade — and on
+     its last frame it snaps out again. The camera pulls back to the whole
+     frame, and the frame shrinks into a browser window: it is being recorded
+     (shot 072 continues with that window). This shot draws its subtitle itself
+     (subs: false), in the exact style and place of lib/subs.js. */
+  @property --k { syntax: "<number>"; inherits: true; initial-value: 1; }
+  @property --sc { syntax: "<number>"; inherits: true; initial-value: 2.2; }
+  #frame { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  #world { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 960px 1002px;
+           transform: translateY(calc(var(--k) * -462px)) scale(var(--sc)); }
+  #band { left: 560px; top: 972px; width: 800px; height: 60px; border: 1.5px dashed #3a3a37; border-radius: 6px; }
+  /* same box as .subs in lib/theme.css */
+  #sub { left: 0; right: 0; top: 978px; height: 48px; text-align: center; font-size: 30px; line-height: 48px;
+         color: rgba(216, 216, 208, .82); letter-spacing: .01em; white-space: nowrap; }
+  #sub span { padding: 4px 14px; background: rgba(13, 13, 13, .62); border-radius: 6px; }
+  #counter { left: 0; top: 150px; width: 1920px; height: 240px; }
+  #big { left: 0; width: 1920px; top: 0; text-align: center; font-size: 96px; line-height: 1; color: var(--fg); white-space: pre; }
+  #big span { color: var(--dim); }
+  #cells { left: 0; top: 130px; width: 1920px; height: 90px; }
+  .cell { top: 0; width: 104px; height: 60px; margin-left: -52px; border: 2px solid #2a2a28; border-radius: 6px;
+          font-size: 20px; line-height: 56px; text-align: center; color: var(--dim); }
+  #mark { top: 196px; width: 160px; margin-left: -80px; text-align: center; font-size: 20px; color: var(--acc); white-space: pre; }
+  #chrome { left: 478px; top: 242px; width: 964px; height: 596px; opacity: 0; background: transparent; }
+  #chrome .bar { background: #121212; }
+  /* theme.css leaves these <i> dots position:relative (inline) - make them real dots */
+  #chrome .bar i { position: absolute; display: block; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="browser" id="chrome"><div class="bar"><i></i><i></i><i></i><div class="url">shots/071.html?rec</div></div></div>
+  <div id="frame">
+    <div id="world">
+      <div id="band"></div>
+      <div id="sub"></div>
+    </div>
+    <div id="counter">
+      <div id="big"></div>
+      <div id="cells"></div>
+      <div id="mark"></div>
+    </div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // n73 "The subtitle snaps in on exactly that frame." - its window comes from
+  // lib/subs.js itself (start frame .. voice end + hold), so in and out are exact.
+  const W = Subs.windows().find((w) => w.text === TIMELINE.narration.find((l) => l.id === 'n73').text);
+  const IN = W.from - 12521, OUT = W.to - 12521;      // local frames 24 and 120
+  Shot.init({ id: 71, subs: false, sfx: [[IN, 'snap', { gain: 1.4 }], [OUT, 'tick', { gain: 0.6 }], [64, 'whoosh', { gain: 0.4, pitch: 0.8 }], [126, 'whoosh', { gain: 0.5 }]] });
+  const E = Ease;
+
+  const sub = document.getElementById('sub');
+  const span = document.createElement('span');
+  span.textContent = W.text;
+  const big = document.getElementById('big');
+  const cells = [];
+  for (let i = -4; i <= 4; i++) {
+    const c = document.createElement('div');
+    c.className = 'cell';
+    c.style.left = (960 + i * 124) + 'px';
+    document.getElementById('cells').appendChild(c);
+    cells.push({ c, i });
+  }
+  const mark = document.getElementById('mark');
+  mark.textContent = '▲\nstart ' + W.from;
+
+  // camera: slow push while waiting for the frame, hold, then pull back to the full frame
+  Shot.kf('#world', '--sc', [[0, 2.2], [IN, 2.9, 'inOutSine'], [64, 2.95, 'linear'], [104, 1, 'inOutCubic']]);
+  Shot.kf('#world', '--k', [[64, 1], [104, 0, 'inOutCubic']]);
+  Shot.kf('#band', 'opacity', [[80, 1], [104, 0, 'inOutSine']]);
+  Shot.kf('#band', 'borderColor', [[IN - 1, '#3a3a37'], [IN, '#ff7a1a', 'step'], [IN + 16, '#3a3a37', 'inOutSine']]);
+  Shot.kf('#counter', 'opacity', [[0, 0], [10, 1, 'outCubic'], [62, 1], [80, 0, 'inOutSine']]);
+  // the recorded frame shrinks into a browser window (the content area of 072's first window)
+  Shot.kf('#frame', 'scale', [[124, '1'], [164, '0.5', 'inOutCubic']]);
+  Shot.kf('#frame', 'translate', [[124, '0px 0px'], [164, '480px 296px', 'inOutCubic']]);
+  Shot.kf('#chrome', 'opacity', [[134, 0], [160, 1, 'inOutSine']]);
+
+  Clock.on((f) => {
+    const F = Clock.F(Math.floor(f + 1e-6));
+    // the subtitle: shown exactly when lib/subs.js would show it
+    const on = F >= W.from && F < W.to;
+    if (on && !span.parentNode) sub.appendChild(span);
+    if (!on && span.parentNode) sub.removeChild(span);
+    big.innerHTML = '';
+    const a = document.createElement('span');
+    a.textContent = 'F ';
+    big.append(a, String(F));
+    big.style.color = F >= W.from && F < W.from + 6 ? '#ff7a1a' : '#d8d8d0';
+    // a strip of frames around now, one cell per frame; the start frame is marked
+    cells.forEach(({ c, i }) => {
+      const fr = F + i;
+      c.textContent = String(fr);
+      const now = i === 0;
+      c.style.borderColor = now ? '#ff7a1a' : fr === W.from ? '#7a3c10' : '#2a2a28';
+      c.style.color = now ? '#ff7a1a' : '#7c7c76';
+      c.style.opacity = String(1 - Math.abs(i) * 0.16);
+    });
+    mark.style.left = (960 + (W.from - F) * 124) + 'px';
+    mark.style.opacity = Math.abs(W.from - F) <= 4 ? '1' : '0';
+  });
+</script>
+</body>
+</html>

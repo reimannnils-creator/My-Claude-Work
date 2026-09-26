@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>091</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 091 — "And me". Blink hops to the middle and splits into a row of
+     copies: each one is him with one line of CSS changed, the way other
+     shots drew him. A wave runs through the row, then they merge into one. */
+  @property --push { syntax: "<number>"; inherits: true; initial-value: 1; }
+  #world { inset: 0; transform-origin: 960px 580px; scale: var(--push); }
+  #floor { left: 120px; top: 721px; width: 1680px; height: 2px; background: var(--faint); }
+  .tag { top: 744px; width: 240px; margin-left: -120px; text-align: center; font-size: 22px; line-height: 28px; color: var(--dim); white-space: pre; opacity: 0; }
+  /* the copy made of characters: no body, the glyphs are the body */
+  .glyphy .bk-body { background: transparent; box-shadow: none; }
+  .glyphy .bk-glyph { text-shadow: 0 0 6px rgba(255, 122, 26, .45); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="world">
+    <div id="floor"></div>
+    <div id="row"></div>
+    <div class="blink idle" id="b" style="--size:360; --bx:1400; --by:720"></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // local 0 = F16201. Blink: "That's me. And me. And me." F16230-16273 (f29-72).
+  // Copies split off in pairs on "And me." (f44, f58) and f70; wave f86-130;
+  // merge f128-156; one Blink at (960, 720), size 150, for shot 092.
+  const POPS = [44, 58, 70];
+  const WAVE = 86;
+  Shot.init({ id: 91, sfx: [
+    [6, 'jump', { pitch: 0.9 }], [26, 'land', { gain: 0.8 }],
+    [POPS[0], 'pop'], [POPS[1], 'pop', { pitch: 1.12 }], [POPS[2], 'pop', { pitch: 1.25 }],
+    ...[0, 1, 2, 3, 4, 5, 6].map((k) => [WAVE + 5 * k, 'blip', { pitch: 1 + k * 0.1, gain: 0.7 }]),
+    [130, 'whoosh', { gain: 0.6 }], [154, 'snap', { gain: 1.3 }],
+  ] });
+  const b = document.getElementById('b');
+  const row = document.getElementById('row');
+
+  // 090 ends pushed in by 3 % around (960, 580): start there, settle to 1
+  Shot.kf('#world', '--push', [[0, 1.03], [30, 1, 'inOutCubic']]);
+  // the floor grows from the 090 segment (1120-1680) to the whole row
+  Shot.kf('#floor', 'clipPath', [[0, 'inset(0px 120px 0px 1000px)'], [34, 'inset(0px 0px 0px 0px)', 'inOutCubic']]);
+
+  // Blink hops to the middle and gets small (360 -> 150)
+  Shot.kf(b, '--size', [[6, 360], [26, 150, 'inOutCubic']]);
+  Shot.kf(b, '--bx', [[6, 1400], [26, 960, 'inOutCubic']]);
+  Shot.kf(b, '--y', [[6, 0], [16, -110, 'outQuad'], [26, 0, 'inQuad'],
+                     [WAVE + 15, 0], [WAVE + 21, -60, 'outQuad'], [WAVE + 28, 0, 'inQuad']]);
+  Shot.kf(b, '--sy', [[24, 1], [28, 0.84, 'outQuad'], [38, 1, 'outBack'],
+                      [152, 1], [156, 0.8, 'outQuad'], [168, 1, 'outBack']]);
+  Shot.kf(b, '--sx', [[24, 1], [28, 1.14, 'outQuad'], [38, 1, 'outBack'],
+                      [152, 1], [156, 1.18, 'outQuad'], [168, 1, 'outBack']]);
+  // he looks at each pair as it appears, then at us
+  Shot.kf(b, '--lx', [[0, 0], [10, -0.8, 'inOutSine'], [26, 0, 'inOutSine'], [40, 0], [46, -0.9, 'outCubic'], [56, 0.9, 'inOutCubic'],
+                      [66, -0.9, 'inOutCubic'], [76, 0.9, 'inOutCubic'], [88, 0, 'inOutCubic'], [128, 0], [136, -0.4, 'inOutSine'], [150, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [28, 0], [36, 0.25, 'inOutSine'], [80, 0.25], [90, 0, 'inOutSine']]);
+
+  // the copies: [x, what differs, class, extra keys]
+  const X = (k) => 960 + (k - 3) * 250;
+  const COPIES = [
+    { k: 0, at: POPS[2], tag: '.ghost', cls: 'ghost' },
+    { k: 1, at: POPS[1], tag: '--r:180', keys: { '--r': 180 } },
+    { k: 2, at: POPS[0], tag: '--rot:-12', keys: { '--rot': -12, '--lx': -0.5, '--ly': -0.6 } },
+    { k: 4, at: POPS[0], tag: '--sy:0.7', keys: { '--sy': 0.7, '--sx': 1.3 } },
+    { k: 5, at: POPS[1], tag: '.cursor', cls: 'cursor asleep' },
+    { k: 6, at: POPS[2], tag: 'glyphs', cls: 'glyphy' },
+  ];
+  for (const c of COPIES) {
+    const el = Blink.make(row, { size: 150, bx: X(c.k), by: 720, cls: c.cls || '' });
+    if (c.cls === 'glyphy') Blink.glyphs(el, { n: 6, size: 150, seed: 91 });
+    const tag = document.createElement('div');
+    tag.className = 'tag';
+    tag.style.left = X(c.k) + 'px';
+    tag.textContent = c.tag;
+    row.appendChild(tag);
+    const dx = 960 - X(c.k);
+    const kw = WAVE + 5 * c.k;                   // this copy's hop in the wave
+    // split off Blink (they start where he stands) ... and merge back into him
+    Shot.kf(el, '--x', [[c.at, dx], [c.at + 12, 0, 'outCubic'], [128, 0], [154, dx, 'inOutCubic']]);
+    Shot.kf(el, '--op', [[c.at, 0], [c.at + 4, 1, 'outQuad'], [146, 1], [155, 0, 'inQuad']]);
+    Shot.kf(el, '--y', [[kw, 0], [kw + 6, -60, 'outQuad'], [kw + 13, 0, 'inQuad']]);
+    // its one difference grows in as it splits off and melts away while merging
+    const base = { '--r': 24, '--rot': 0, '--lx': 0, '--ly': 0, '--sy': 1, '--sx': 1 };
+    for (const [prop, v] of Object.entries(c.keys || {})) {
+      Shot.kf(el, prop, [[c.at, base[prop]], [c.at + 14, v, 'outBack'], [128, v], [150, base[prop], 'inOutCubic']]);
+    }
+    if (!c.keys || !c.keys['--sy']) {
+      // grow out of him, then squash and stretch through the wave hop
+      Shot.kf(el, '--sy', [[c.at, 0.5], [c.at + 12, 1, 'outBack'], [kw, 1], [kw + 3, 0.88, 'outQuad'], [kw + 8, 1.08, 'outQuad'], [kw + 16, 1, 'outBack']]);
+      Shot.kf(el, '--sx', [[c.at, 0.5], [c.at + 12, 1, 'outBack'], [kw, 1], [kw + 3, 1.12, 'outQuad'], [kw + 8, 0.92, 'outQuad'], [kw + 16, 1, 'outBack']]);
+    }
+    Shot.kf(tag, 'opacity', [[c.at + 6, 0], [c.at + 16, 1, 'outCubic'], [124, 1], [136, 0, 'inOutSine']]);
+  }
+</script>
+</body>
+</html>

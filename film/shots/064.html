@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>064</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 064 — "Lissajous". The flat sea from 063 pulls in and becomes the
+     trace of an oscilloscope: the 110 Hz root drives x, the fifth (165 Hz)
+     drives y, and the real notes draw the 3:2 figure. Its slow turning is
+     real too: the fifth is doubled by a sine detuned to 165.66 Hz. The drums
+     are noise: their actual samples sparkle around the trace. An inset shows
+     one hi-hat: noise inside its envelope. The figure then collapses to a dot. */
+  @property --push { syntax: "<number>"; inherits: true; initial-value: 1; }
+  #world { inset: 0; transform-origin: 960px 540px; scale: var(--push); }
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  .lab { left: 120px; font-size: 30px; line-height: 1; color: var(--dim); white-space: pre; opacity: 0; }
+  .lab b { font-weight: normal; color: var(--fg); }
+  #lx { top: 380px; } #ly { top: 430px; }
+  #ratio { left: 120px; top: 500px; font-size: 80px; line-height: 1; color: var(--acc); white-space: pre; opacity: 0; }
+  #drift { left: 120px; top: 610px; width: 470px; font-size: 22px; line-height: 1.45; color: var(--dim); opacity: 0; }
+  #env { left: 1420px; top: 640px; width: 380px; height: 170px; opacity: 0; }
+  #env .t { left: 0; top: -44px; font-size: 24px; color: var(--fg); white-space: pre; }
+  #env .t span { color: var(--dim); }
+  #env .f { left: 0; top: 180px; font-size: 20px; color: var(--dim); white-space: pre; }
+  #envcv { left: 0; top: 0; width: 380px; height: 170px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="world">
+    <canvas id="cv" width="1920" height="1080"></canvas>
+    <div class="lab" id="lx">x  <b>110 Hz</b>  1/1</div>
+    <div class="lab" id="ly">y  <b>165 Hz</b>  3/2</div>
+    <div id="ratio">3 : 2</div>
+    <div id="drift">it turns because a second fifth is tuned to 165.66 Hz</div>
+    <div id="env">
+      <div class="t">hi-hat <span>= noise × envelope</span></div>
+      <canvas id="envcv" width="380" height="170"></canvas>
+      <div class="f">e^(−t / 30 ms)</div>
+    </div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script src="../audio/music.js"></script>
+<script>
+  Shot.init({ id: 64, sfx: [[4, 'whoosh', { gain: 0.5 }], [150, 'pop', { gain: 0.6, pitch: 0.8 }]] });
+  const cv = document.getElementById('cv');
+  const g = cv.getContext('2d');
+  const eg = document.getElementById('envcv').getContext('2d');
+  const E = Ease;
+  const tOf = (f) => (Clock.F(f) - 1) / 30;
+
+  // local 0 = F11221. n66 "Drums are noise, shaped by an envelope." f29-112.
+  const CX = 960, CY = 540, R = 250;           // the trace spans ±R (corners inside the bezel, r = 360)
+  const WIN = 2 / Music.ROOT;                  // 18.18 ms: 2 periods of 110 Hz = 3 periods of 165 Hz
+
+  Shot.kf('#world', '--push', [[0, 1], [150, 1.05, 'inOutSine'], [179, 1, 'inOutCubic']]);
+  Shot.kf('#lx', 'opacity', [[30, 0], [42, 1, 'outCubic'], [140, 1], [156, 0, 'inOutSine']]);
+  Shot.kf('#ly', 'opacity', [[36, 0], [48, 1, 'outCubic'], [140, 1], [156, 0, 'inOutSine']]);
+  Shot.kf('#ratio', 'opacity', [[50, 0], [62, 1, 'outCubic'], [140, 1], [156, 0, 'inOutSine']]);
+  Shot.kf('#drift', 'opacity', [[90, 0], [104, 1, 'outCubic'], [140, 1], [156, 0, 'inOutSine']]);
+  Shot.kf('#env', 'opacity', [[32, 0], [46, 1, 'outCubic'], [140, 1], [156, 0, 'inOutSine']]);
+  Shot.kf('#env', 'translate', [[32, '0 18px'], [48, '0 0', 'outCubic']]);
+
+  // the notes that drive the scope, straight from the score
+  const isRoot = (n) => n.kind === 'tone' && n.wave === 'sine' && n.f === Music.ROOT && !n.fn && n.dur > 60;
+  const isFifth = (n) => n.kind === 'tone' && Math.abs(n.f / (Music.ROOT * 1.5) - 1) < 0.01 && n.dur > 60;
+
+  Clock.on((f) => {
+    g.clearRect(0, 0, 1920, 1080);
+    const t = tOf(f);
+    const sounding = Music.notesAt(t);
+    const root = sounding.find((n) => isRoot(n.note));
+    const fifths = sounding.filter((n) => isFifth(n.note));
+    const drums = sounding.filter((n) => n.note.kind === 'hat' || n.note.kind === 'snare');
+    const kick = sounding.find((n) => n.note.kind === 'kick');
+
+    const pull = E.prog(f, 0, 30, 'inOutCubic');           // flat line -> trace width
+    const open = E.prog(f, 22, 60, 'inOutCubic');          // y channel comes in
+    const shut = E.prog(f, 146, 170, 'inOutCubic');        // collapse to a dot
+    const scopeOp = E.prog(f, 8, 36, 'inOutSine') * (1 - E.prog(f, 146, 166, 'inOutSine'));
+    const bezelR = E.lerp(E.lerp(420, 360, E.prog(f, 8, 36, 'outCubic')), 200, E.prog(f, 146, 176, 'inOutCubic'));
+    const kickLvl = kick ? kick.level / kick.note.amp : 0;
+    // the drone's real level includes its ampFn (notesAt reports level without it)
+    const rootLvl = root ? root.level * (root.note.ampFn ? root.note.ampFn(t) : 1) : 1;
+
+    // bezel (stays, shrinks to the ring 065 starts from) and graticule
+    const bezelOp = E.prog(f, 8, 30, 'inOutSine');
+    if (bezelOp > 0) {
+      g.globalAlpha = bezelOp;
+      g.strokeStyle = '#7c7c76'; g.lineWidth = 2;
+      g.beginPath(); g.arc(CX, CY, bezelR, 0, 2 * Math.PI); g.stroke();
+      g.globalAlpha = 1;
+    }
+    if (scopeOp > 0) {
+      g.save();
+      g.beginPath(); g.arc(CX, CY, bezelR - 6, 0, 2 * Math.PI); g.clip();
+      g.globalAlpha = scopeOp;
+      g.strokeStyle = '#2a2a28'; g.lineWidth = 1;
+      for (let k = -4; k <= 4; k++) {
+        g.beginPath(); g.moveTo(CX + k * 75 + 0.5, CY - 360); g.lineTo(CX + k * 75 + 0.5, CY + 360); g.stroke();
+        g.beginPath(); g.moveTo(CX - 360, CY + k * 75 + 0.5); g.lineTo(CX + 360, CY + k * 75 + 0.5); g.stroke();
+      }
+      g.strokeStyle = '#3a3a37';
+      for (let k = -20; k <= 20; k++) {       // small ticks on the centre cross
+        g.beginPath(); g.moveTo(CX + k * 15, CY - 4); g.lineTo(CX + k * 15, CY + 4); g.stroke();
+        g.beginPath(); g.moveTo(CX - 4, CY + k * 15); g.lineTo(CX + 4, CY + k * 15); g.stroke();
+      }
+      g.restore();
+    }
+
+    // the trace: x from the root note, y from the fifth notes, both normalised
+    // (like the gain knobs of a scope). Values from Music.noteValue: the sound itself.
+    const N = 1200;
+    const pts = [];
+    let ymax = 1e-9;
+    const ys = new Float64Array(N + 1);
+    for (let i = 0; i <= N; i++) {
+      let yv = 0;
+      for (const n of fifths) yv += Music.noteValue(n.note, t + i / N * WIN);
+      ys[i] = yv;
+      ymax = Math.max(ymax, Math.abs(yv));
+    }
+    const sx = E.lerp(960, R, pull) * (1 - shut) * (1 + 0.05 * kickLvl);
+    const sy = R * open * (1 - shut) * (1 + 0.05 * kickLvl);
+    for (let i = 0; i <= N; i++) {
+      const xv = root ? Music.noteValue(root.note, t + i / N * WIN) / rootLvl : Music.sin1(Music.ROOT * i / N * WIN);
+      pts.push([CX + sx * xv, CY - sy * ys[i] / ymax]);
+    }
+    const col = open > 0 ? `rgb(${E.lerp(216, 255, open)},${E.lerp(216, 122, open)},${E.lerp(208, 26, open)})` : '#d8d8d0';
+    const path = () => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); };
+    if (shut < 1) {
+      path(); g.globalAlpha = 0.14 * open; g.strokeStyle = '#ff7a1a'; g.lineWidth = 12; g.lineJoin = 'round'; g.stroke();
+      path(); g.globalAlpha = 1; g.strokeStyle = col; g.lineWidth = E.lerp(3, 2.5, open); g.stroke();
+    }
+    // the collapsed figure: one orange dot in the centre (065 grows Blink out of it)
+    const dot = E.prog(f, 156, 170, 'outBack');
+    if (dot > 0) {
+      g.fillStyle = '#ff7a1a';
+      g.beginPath(); g.arc(CX, CY, 7 * dot, 0, 2 * Math.PI); g.fill();
+    }
+
+    // drum sparkles: the drums' own samples, spread along the trace, pushed off it
+    if (open > 0.3 && shut < 0.8) {
+      for (const d of drums) {
+        const M = 360;
+        for (let i = 0; i < M; i++) {
+          const v = Music.noteValue(d.note, t + i / Music.SR);      // consecutive samples
+          const a = Math.min(1, Math.abs(v) / d.note.amp);
+          if (a < 0.08) continue;
+          const j = Math.floor(i / M * N);
+          const [x0, y0] = pts[j], [x1, y1] = pts[Math.min(N, j + 1)];
+          let nx = -(y1 - y0), ny = x1 - x0;
+          const L = Math.hypot(nx, ny) || 1;
+          nx /= L; ny /= L;
+          const off = v / d.note.amp * 46;
+          g.fillStyle = `rgba(255,236,210,${0.85 * a * (1 - shut)})`;
+          g.fillRect(x0 + nx * off - 1.5, y0 + ny * off - 1.5, 3, 3);
+        }
+      }
+    }
+
+    // inset: the latest hi-hat, sample by sample, inside its envelope
+    const envOp = E.prog(f, 32, 46);
+    if (envOp > 0) {
+      eg.clearRect(0, 0, 380, 170);
+      const hats = Music.score().notes.filter((n) => n.kind === 'hat' && n.t0 <= t && n.t0 > t - 0.4);
+      const hat = hats.length ? hats[hats.length - 1] : null;
+      const SPAN = 0.12;                                 // 120 ms of time across the inset
+      eg.strokeStyle = '#2a2a28'; eg.lineWidth = 1;
+      eg.beginPath(); eg.moveTo(0, 85.5); eg.lineTo(380, 85.5); eg.stroke();
+      if (hat) {
+        eg.strokeStyle = 'rgba(216,216,208,.55)';
+        eg.beginPath();
+        for (let px = 0; px < 380; px++) {
+          const tau = px / 380 * SPAN;
+          let mn = 0, mx = 0;
+          for (let s = 0; s < 15; s++) {                 // 15 of the ~15 samples per pixel
+            const v = Music.noteValue(hat, hat.t0 + tau + s / Music.SR) / hat.amp;
+            mn = Math.min(mn, v); mx = Math.max(mx, v);
+          }
+          eg.moveTo(px + 0.5, 85 - 70 * mx); eg.lineTo(px + 0.5, 85 - 70 * mn);
+        }
+        eg.stroke();
+        eg.strokeStyle = '#ff7a1a'; eg.lineWidth = 2;
+        for (const sgn of [1, -1]) {
+          eg.beginPath();
+          for (let px = 0; px < 380; px += 2) {
+            const tau = px / 380 * SPAN;
+            const e = tau < hat.a ? tau / hat.a : Math.exp(-(tau - hat.a) / hat.decay);
+            const y = 85 - sgn * 70 * e;
+            if (px) eg.lineTo(px, y); else eg.moveTo(px, y);
+          }
+          eg.stroke();
+        }
+        // "now" marker: how far into this hat the film is
+        const now = (t - hat.t0) / SPAN * 380;
+        if (now < 380) { eg.fillStyle = '#d8d8d0'; eg.fillRect(now, 6, 2, 158); }
+      }
+    }
+  });
+</script>
+</body>
+</html>

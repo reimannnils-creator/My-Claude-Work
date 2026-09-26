@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>068</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 068 — "Start frames". The script list from 067 flattens and every
+     row drops onto a frame ruler as a block: left edge = its start frame,
+     width = how long the voice speaks. The ruler runs in real film time under
+     a fixed playhead, so each block reaches the playhead exactly when its line
+     is heard. Blink's lines are orange. Then the camera pulls out until the
+     ruler holds the whole film: 18000 frames, every line of the script. */
+  @property --tilt { syntax: "<number>"; inherits: true; initial-value: 0; }
+  #cam { left: 0; top: 0; width: 1920px; height: 1080px; perspective: 2200px; perspective-origin: 960px 540px; }
+  #list { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 960px 540px;
+          transform: rotateX(calc(var(--tilt) * 1deg)); }
+  .row { left: 0; width: 1920px; height: 40px; font-size: 30px; line-height: 40px; white-space: pre; color: var(--dim); }
+  .row span { position: absolute; top: 0; }
+  .row .s { left: 200px; } .row .w { left: 360px; } .row .x { left: 560px; }
+  .row .w.bl { color: var(--acc); }
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #head { left: 200px; top: 150px; font-size: 22px; color: var(--dim); white-space: pre; letter-spacing: .04em; }
+  #total { left: 1440px; top: 150px; width: 400px; text-align: right; font-size: 22px; color: var(--dim); white-space: pre; opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div id="cam"><div id="list"></div></div>
+  <div id="head">timeline.json · narration</div>
+  <div id="total">18000 frames · 10:00</div>
+  <div class="blink idle" id="b" style="--size:30"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script src="../lib/voicedata.js"></script>
+<script>
+  Shot.init({ id: 68, sfx: [[2, 'whoosh', { gain: 0.5 }], [19, 'tick', { gain: 0.9 }], [26, 'land', { gain: 0.5 }], [112, 'whoosh', { gain: 0.5, pitch: 0.8 }]] });
+  const b = document.getElementById('b');
+  const list = document.getElementById('list');
+  const cv = document.getElementById('cv');
+  const g = cv.getContext('2d');
+  const E = Ease;
+
+  // local 0 = F11941. n70 "Each line gets a start frame." F11960 (f19) - its block
+  // reaches the playhead on exactly that frame.
+  const LINES = TIMELINE.narration.slice().sort((a, b) => a.start - b.start);
+  const I70 = LINES.findIndex((l) => l.id === 'n70');
+  document.getElementById('head').textContent = `timeline.json · narration · ${LINES.length} lines`;
+  const PITCH = 56, BASE = 540, CW = 30 * 0.6021;
+  const RULER = 540, BTOP = 554, BH = 36;                // ruler line, blocks hang below it
+  const FILM = TIMELINE.frames;                           // 18000
+  // the same rows 067 ended with (n69 - 7 .. n69 + 7), n70 on the baseline
+  const rows = [];
+  for (let i = I70 - 8; i <= I70 + 6; i++) {
+    const l = LINES[i];
+    if (!l) continue;
+    const r = document.createElement('div');
+    r.className = 'row';
+    r.innerHTML = `<span class="s"></span><span class="w"></span><span class="x"></span>`;
+    r.children[0].textContent = String(l.start);
+    r.children[1].textContent = l.who;
+    if (l.who === 'blink') r.children[1].classList.add('bl');
+    r.children[2].textContent = l.text;
+    const d = i - I70;
+    r.style.top = (BASE - 30 + d * PITCH) + 'px';
+    if (d === 0) { r.children[0].style.color = '#ff7a1a'; r.children[1].style.color = '#d8d8d0'; r.children[2].style.color = '#d8d8d0'; }
+    list.appendChild(r);
+    rows.push({ r, d, l });
+  }
+  Shot.kf(list, '--tilt', [[0, 16], [16, 0, 'inOutCubic']]);
+  Shot.kf('#head', 'opacity', [[100, 1], [116, 0, 'inOutSine']]);
+  Shot.kf('#total', 'opacity', [[150, 0], [166, 1, 'outCubic']]);
+
+  // ruler mapping: close-up (1.4 px per frame, playhead fixed at x 960, the ruler
+  // runs under it at film speed - linear, it is a clock) -> the whole film across 80..1840
+  const S0 = 1.4, S1 = 1760 / FILM;
+  const zoom = (f) => E.prog(f, 112, 168, 'inOutCubic');
+  function mapper(f) {
+    const Fnow = Clock.F(f);
+    const z = zoom(f);
+    const S = Math.exp(E.lerp(Math.log(S0), Math.log(S1), z));
+    const A = E.lerp(960, 80 + (Fnow - 1) * S1, z);
+    return { X: (F) => A + (F - Fnow) * S, S, z, Fnow, A };
+  }
+  const fmt = (F) => { const s = Math.round((F - 1) / 30); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+  Clock.on((f) => {
+    g.clearRect(0, 0, 1920, 1080);
+    const m = mapper(f);
+    const land = (d) => E.prog(f, Math.abs(d) * 0.9, 14 + Math.abs(d) * 1.2, 'inOutCubic');
+    rows.forEach((x) => {
+      const dist = Math.abs(x.d);
+      x.r.style.opacity = (E.clamp(1.15 - dist / 5.5) * (1 - E.prog(f, 0, 10, 'inOutSine'))).toFixed(3);
+    });
+    // 1) ruler, ticks
+    const rulerIn = E.prog(f, 4, 22, 'inOutCubic');
+    g.fillStyle = '#3a3a37';
+    g.fillRect(960 - 960 * rulerIn, RULER, 1920 * rulerIn, 2);
+    const secOp = rulerIn * (1 - E.prog(f, 112, 132, 'inOutSine'));
+    const minOp = E.prog(f, 140, 160, 'inOutSine');
+    g.font = '20px "DejaVu Sans Mono", monospace';
+    g.textAlign = 'center';
+    if (secOp > 0) {
+      const F0 = Math.floor((m.Fnow - 800) / 30) * 30;
+      for (let F = F0; F < m.Fnow + 800; F += 30) {
+        const x = m.X(F);
+        if (x < -20 || x > 1940) continue;
+        const big = F % 300 === 0;
+        g.globalAlpha = secOp;
+        g.fillStyle = big ? '#7c7c76' : '#3a3a37';
+        g.fillRect(x - 1, RULER - (big ? 14 : 8), 2, big ? 14 : 8);
+        if (big) g.fillText(String(F), x, RULER - 24);
+      }
+    }
+    if (minOp > 0) {
+      for (let F = 1; F <= FILM + 1; F += 1800) {
+        const x = m.X(F);
+        g.globalAlpha = minOp;
+        g.fillStyle = '#7c7c76';
+        g.fillRect(x - 1, RULER - 14, 2, 14);
+        g.fillText(fmt(F), x, RULER - 24);
+      }
+    }
+    g.globalAlpha = 1;
+    // 2) blocks: every line of the script at its start frame, as long as its voice
+    const labelOp = 1 - E.prog(f, 112, 128, 'inOutSine');
+    LINES.forEach((l, i) => {
+      const row = rows.find((x) => x.l === l);
+      const x1 = m.X(l.start), w1 = Math.max(2, (l.dur || 30) * m.S);
+      let x = x1, y = BTOP, w = w1, h = BH, op = 1;
+      if (row) {                                  // this block was a row of the list a moment ago
+        const k = land(row.d);
+        const rx = 560, ry = BASE - 30 + row.d * PITCH, rw = l.text.length * CW;
+        x = E.lerp(rx, x1, k); y = E.lerp(ry, BTOP, k); w = E.lerp(rw, w1, k); h = E.lerp(40, BH, k);
+        op = E.prog(f, 0, 6) * E.lerp(E.clamp(1.15 - Math.abs(row.d) / 5.5), 1, k);
+      } else op = E.prog(f, 26, 40, 'inOutSine');
+      if (x + w < -10 || x > 1930 || op <= 0) return;
+      const blink = l.who === 'blink';
+      const speaking = m.Fnow >= l.start && m.Fnow < l.start + (l.dur || 0);
+      g.globalAlpha = op;
+      g.fillStyle = blink ? '#ff7a1a' : (speaking ? '#3a3a37' : '#232322');
+      g.fillRect(x, y, w, h);
+      if (!blink) { g.strokeStyle = speaking ? '#d8d8d0' : '#5a5a56'; g.lineWidth = 1.5; g.strokeRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5); }
+      // while a line is spoken, its loudness fills the block frame by frame
+      if (speaking && m.z < 0.5) {
+        const env = VOICEDATA.env[l.id] || [];
+        for (let j = 0; j <= m.Fnow - l.start && j < env.length; j++) {
+          const hh = (h - 8) * env[j];
+          g.fillStyle = blink ? '#0d0d0d' : '#ff7a1a';
+          g.fillRect(x + j * m.S, y + h / 2 - hh / 2, Math.max(1, m.S - 0.5), hh);
+        }
+      }
+      if (labelOp > 0 && (!row || land(row.d) > 0.8)) {
+        g.globalAlpha = op * labelOp;
+        g.textAlign = 'left';
+        g.fillStyle = speaking ? '#d8d8d0' : '#7c7c76';
+        g.fillText(l.id, x, y + h + 26);
+        const hit = l.id === 'n70' ? E.prog(f, 19, 21) * (1 - E.prog(f, 60, 80)) : 0;
+        g.fillStyle = hit > 0 ? '#ff7a1a' : '#5a5a56';
+        g.fillText(String(l.start), x, y + h + 50);
+        g.textAlign = 'center';
+      }
+      g.globalAlpha = 1;
+    });
+    // 3) the playhead: fixed while close, then it rides along to its place in the film
+    const px = m.X(m.Fnow);
+    const phIn = E.prog(f, 6, 16, 'outCubic');
+    g.globalAlpha = phIn;
+    g.fillStyle = '#ff7a1a';
+    g.fillRect(px - 1, RULER - 60, 2, 150);
+    g.beginPath(); g.moveTo(px - 8, RULER - 68); g.lineTo(px + 8, RULER - 68); g.lineTo(px, RULER - 58); g.fill();
+    g.textAlign = 'left';
+    g.font = '26px "DejaVu Sans Mono", monospace';
+    g.fillText('F ' + m.Fnow, px + 14, RULER - 42);
+    g.globalAlpha = 1;
+    // Blink: from the caret of the list down onto the ruler, left of the playhead
+    const hop = E.prog(f, 8, 26, 'inOutSine');
+    const caretX = 560 + LINES[I70].text.length * CW + 20;
+    const bx = E.lerp(caretX, px - 60, hop);
+    const by = E.lerp(BASE + 6, RULER, hop) - 120 * Math.sin(Math.PI * hop);
+    b.style.setProperty('--bx', bx.toFixed(2));
+    b.style.setProperty('--by', by.toFixed(2));
+    b.style.setProperty('--size', E.lerp(30, 64, hop).toFixed(2));
+  });
+  Shot.kf(b, '--lx', [[0, 0.2], [16, 0.2], [30, 0.9, 'inOutSine'], [100, 0.9], [116, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0.1], [20, 0.5, 'inOutSine'], [100, 0.5], [116, 0.1, 'inOutSine']]);
+</script>
+</body>
+</html>

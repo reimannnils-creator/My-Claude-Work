@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>001</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 001 — "Power on". Pure black; a phosphor dot ignites in the centre,
+     stretches into a bright horizontal line (CRT power-on) and the line opens
+     vertically into the HOME TERMINAL window, cooling from white to --faint.
+     Ends on the empty window; 002 prints the prompt into it. */
+  .stage { background: #000; }
+  /* the window opens around its own centre line, y 490 (= 120 + 740 / 2) */
+  #term { left: 160px; top: 120px; width: 1600px; height: 740px; }
+  #term .bar { clip-path: inset(0 100% 0 0); }
+  #bloom {
+    left: 160px; top: 430px; width: 1600px; height: 120px;
+    background: radial-gradient(50% 50% at 50% 50%, rgba(255, 236, 214, .16), rgba(255, 236, 214, 0));
+    opacity: 0;
+  }
+  #hline {
+    left: 160px; top: 489px; width: 1600px; height: 2px;
+    background: #f6f3ea;
+    box-shadow: 0 0 6px rgba(255, 250, 238, .9), 0 0 22px rgba(255, 190, 140, .35);
+    scale: 0.004 1;
+    opacity: 0;
+  }
+  #dot {
+    left: 955px; top: 485px; width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #fffdf4;
+    box-shadow: 0 0 8px 2px rgba(255, 250, 238, .85), 0 0 36px 8px rgba(255, 170, 110, .22);
+    scale: 0;
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="bloom"></div>
+  <div class="term" id="term"><div class="bar"><i></i><i></i><i></i><div class="title">~/film</div></div></div>
+  <div id="hline"></div>
+  <div id="dot"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 1, sfx: [[24, 'blip', { gain: 0.5, pitch: 0.8 }], [80, 'whoosh', { gain: 0.45 }]] });
+
+  // local 0 = F1. Black f0-23; dot f24; line f44-70; opens f80-108; cools
+  // until f160; the title bar wipes in f128-166. Rest on the empty window.
+  Shot.kf('.stage', 'background-color', [[0, '#000000'], [24, '#000000'], [80, '#060606', 'inOutSine'], [150, '#0d0d0d', 'inOutSine']]);
+
+  // the dot: ignites with a flicker, then feeds the line
+  Shot.kf('#dot', 'scale', [[23, 0], [26, 1.5, 'outExpo'], [32, 1, 'outQuad'], [44, 1], [50, 0.6, 'inQuad']]);
+  Shot.kf('#dot', 'opacity', [[23, 0], [24, 1, 'step'], [26, 0.55, 'linear'], [28, 1, 'linear'], [44, 1], [54, 0, 'outQuad']]);
+
+  // the line: stretches from the dot to full width (fast, like a tube)
+  Shot.kf('#hline', 'opacity', [[43, 0], [45, 1, 'outQuad'], [80, 1], [96, 0, 'outQuad']]);
+  Shot.kf('#hline', 'scale', [[44, '0.004 1'], [70, '1 1', 'outExpo']]);
+  Shot.kf('#bloom', 'opacity', [[44, 0], [66, 1, 'outCubic'], [84, 1], [120, 0, 'inOutSine']]);
+  Shot.kf('#bloom', 'scale', [[44, '0.1 1'], [70, '1 1', 'outExpo'], [84, '1 1'], [108, '1 6', 'outExpo']]);
+
+  // the window: a 4 px line at y 488, opening to 740 px (top 120)
+  Shot.kf('#term', 'top', [[0, '488px'], [80, '488px'], [108, '120px', 'outExpo']]);
+  Shot.kf('#term', 'height', [[0, '4px'], [80, '4px'], [108, '740px', 'outExpo']]);
+  Shot.kf('#term', 'opacity', [[0, 0], [79, 0], [80, 1, 'step']]);
+  // phosphor cooling: white-hot edges and a lit screen settle to the theme
+  Shot.kf('#term', 'border-color', [[80, '#f2efe6'], [100, '#8a8983', 'outCubic'], [160, '#2a2a28', 'inOutSine']]);
+  Shot.kf('#term', 'background-color', [[80, '#2c2b27'], [112, '#161615', 'outCubic'], [160, '#101010', 'inOutSine']]);
+  Shot.kf('#term', 'box-shadow', [[80, '0 0 40px 0 rgba(255, 244, 228, .30)'], [150, '0 0 40px 0 rgba(255, 244, 228, 0)', 'inOutSine']]);
+  // title bar wipes in from the left
+  Shot.kf('#term .bar', 'clip-path', [[128, 'inset(0 100% 0 0)'], [166, 'inset(0 0% 0 0)', 'inOutCubic']]);
+</script>
+</body>
+</html>

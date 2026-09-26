@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>010</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 010 — "The whole sentence". Wide and frontal, a long calm hold: the
+     sentence is complete over three rows, the caret waits at its end on the
+     beat. Blink, in the margin, glances down at the Enter hint when the
+     narrator says one key is left; the return glyph lights up under his look. */
+  #world { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 960px 490px; }
+  #term { left: 160px; top: 120px; width: 1600px; height: 740px; }
+  #term .bar i { position: absolute; }   /* see fixes/A.md A1 */
+  .ln { left: 240px; height: 60px; font-size: 44px; line-height: 60px; white-space: pre; color: var(--fg); }
+  .ln .pr { color: var(--dim); }
+  #l0 { top: 196px; } #l1 { top: 256px; } #l2 { top: 316px; }
+  #caret { width: 4px; height: 46px; background: var(--fg); left: 0; top: 0; }
+  #hint { left: 1560px; top: 790px; width: 140px; font-size: 24px; line-height: 40px; color: var(--dim); text-align: right; white-space: pre; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="world">
+    <div class="term" id="term"><div class="bar"><i></i><i></i><i></i><div class="title">~/film</div></div></div>
+    <div class="ln" id="l0"><span class="pr">&gt; </span><span class="tx"></span></div>
+    <div class="ln" id="l1"><span class="pr">  </span><span class="tx"></span></div>
+    <div class="ln" id="l2"><span class="pr">  </span><span class="tx"></span></div>
+    <div id="caret"></div>
+    <div id="hint"><span id="ret">⏎</span> enter</div>
+    <div class="blink" id="b" style="--size:44; --bx:201; --by:248"></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  /* ---- the sentence (identical in 007–011) -------------------------------- */
+  const S = 'Write a ten-minute film entirely in code, starring a blinking cursor, and show how it was made.';
+  // film frame at which each character appears: 1–3 frames per key (seeded),
+  // a hair longer between some words, tiny pauses at commas, and a few longer
+  // thinking pauses before chosen characters
+  function typeTimes() {
+    const rnd = seeded(1760);
+    const hold = { 0: 1011, 24: 10, 42: 66, 70: 34, 79: 66 };
+    const T = []; let F = hold[0];
+    for (let i = 0; i < S.length; i++) {
+      if (i && hold[i]) F += hold[i];
+      T.push(F);
+      F += 1 + Math.floor(rnd() * 3);
+      if (S[i] === ' ' && rnd() < 0.35) F += 1;
+      if (S[i] === ',') F += 6 + Math.floor(rnd() * 4);
+    }
+    return T;
+  }
+  const T = typeTimes();
+  // the final layout: word wrap at 48 columns ("> " / "  " take 2 of them);
+  // a word that will not fit starts on the next row. pos[i] = [row, col] of
+  // character i, pos[S.length] = the place after the full stop
+  function layout() {
+    const pos = []; let i = 0, row = 0, col = 2;
+    S.split(' ').forEach((w, k) => {
+      if (k > 0) {
+        pos[i++] = [row, col];                        // the space
+        if (col + 1 + w.length > 48) { row++; col = 2; } else col++;
+      }
+      for (let j = 0; j < w.length; j++) pos[i++] = [row, col++];
+    });
+    pos[i] = [row, col];
+    return pos;
+  }
+  const POS = layout();
+  const typedAt = (F) => { let n = 0; while (n < S.length && T[n] <= F) n++; return n; };
+  // the text of each row with the first n characters typed
+  const rowText = (n, r) => { let t = ''; for (let i = 0; i < n; i++) if (POS[i][0] === r) t += S[i]; return t; };
+  /* ------------------------------------------------------------------------- */
+
+  Shot.init({ id: 10 });
+  const b = document.getElementById('b');
+  const caret = document.getElementById('caret');
+  const rows = [0, 1, 2].map((k) => document.querySelector('#l' + k + ' .tx'));
+  const cw = 44 * 0.6021;
+
+  // local 0 = F1521. Everything is typed (last key F1397). n08 "One key is
+  // left." f79-122. A very slow push, 1 -> 1.035, over the whole shot.
+  Shot.kf('#world', 'scale', [[0, 1], [219, 1.035, 'inOutSine']]);
+
+  Clock.on((f) => {
+    const F = Clock.F(Math.floor(f + 1e-6));
+    const n = typedAt(F);
+    rows.forEach((r, k) => { r.textContent = rowText(n, k); });
+    const [row, col] = POS[n];
+    caret.style.left = (240 + col * cw + 1) + 'px';
+    caret.style.top = (196 + row * 60 + 7) + 'px';
+    const last = n ? T[n - 1] : -99;
+    caret.style.opacity = F - last < 12 || ((F - 1) % 40) < 20 ? 1 : 0;
+  });
+
+  // Blink: on the caret (down-right), then the hint (far down-right) on the
+  // narrator's line, then at us, then back at the hint
+  Shot.kf(b, '--lx', [[0, 0.45], [70, 0.45], [80, 1, 'inOutCubic'], [128, 1], [138, 0, 'inOutCubic'], [168, 0], [180, 1, 'inOutCubic']]);
+  Shot.kf(b, '--ly', [[0, 0.55], [70, 0.55], [80, 1, 'inOutCubic'], [128, 1], [138, 0, 'inOutCubic'], [168, 0], [180, 1, 'inOutCubic']]);
+  Shot.kf(b, '--eo', [[0, 1], [36, 1], [39, 0.08, 'inOutSine'], [43, 1, 'inOutSine'], [150, 1], [153, 0.08, 'inOutSine'], [157, 1, 'inOutSine']]);
+  // a small lean towards the hint while looking at it
+  Shot.kf(b, '--rot', [[70, 0], [84, 6, 'inOutSine'], [128, 6], [138, 0, 'inOutSine'], [170, 0], [184, 6, 'inOutSine']]);
+  Shot.kf('#ret', 'color', [[78, '#7c7c76'], [92, '#d8d8d0', 'inOutSine'], [130, '#d8d8d0'], [146, '#7c7c76', 'inOutSine'], [176, '#7c7c76'], [190, '#d8d8d0', 'inOutSine']]);
+</script>
+</body>
+</html>

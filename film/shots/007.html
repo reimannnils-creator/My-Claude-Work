@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>007</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 007 — "A single sentence". The HOME TERMINAL clears, Blink hops off
+     the "$" into the left margin, a '>' prompt appears at the top of the empty
+     page and the first words of the film prompt type themselves in, while the
+     camera settles on the top of the page. Blink watches the caret. */
+  #world { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  #term { left: 160px; top: 120px; width: 1600px; height: 740px; }
+  #term .bar i { position: absolute; }   /* see fixes/A.md A1 */
+  #prompt { left: 240px; top: 460px; font-size: 44px; line-height: 60px; color: var(--dim); white-space: pre; }
+  /* the page of scene 2: rows at 196 / 256 / 316, 44 px, word-wrapped at 48 columns */
+  .ln { left: 240px; height: 60px; font-size: 44px; line-height: 60px; white-space: pre; color: var(--fg); }
+  .ln .pr { color: var(--dim); }
+  #l0 { top: 196px; } #l1 { top: 256px; } #l2 { top: 316px; }
+  #caret { width: 4px; height: 46px; background: var(--fg); left: 0; top: 0; }
+  #hint { left: 1560px; top: 790px; width: 140px; font-size: 24px; line-height: 40px; color: var(--dim); text-align: right; white-space: pre; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="world">
+    <div class="term" id="term"><div class="bar"><i></i><i></i><i></i><div class="title">~/film</div></div></div>
+    <div id="prompt">~/film $</div>
+    <div class="ln" id="l0"><span class="pr">&gt; </span><span class="tx"></span></div>
+    <div class="ln" id="l1"><span class="pr">  </span><span class="tx"></span></div>
+    <div class="ln" id="l2"><span class="pr">  </span><span class="tx"></span></div>
+    <div id="caret"></div>
+    <div id="hint">⏎ enter</div>
+    <div class="blink" id="b" style="--size:44; --bx:439; --by:471"></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  /* ---- the sentence (identical in 007–011) -------------------------------- */
+  const S = 'Write a ten-minute film entirely in code, starring a blinking cursor, and show how it was made.';
+  // film frame at which each character appears: 1–3 frames per key (seeded),
+  // a hair longer between some words, tiny pauses at commas, and a few longer
+  // thinking pauses before chosen characters
+  function typeTimes() {
+    const rnd = seeded(1760);
+    const hold = { 0: 1011, 24: 10, 42: 66, 70: 34, 79: 66 };
+    const T = []; let F = hold[0];
+    for (let i = 0; i < S.length; i++) {
+      if (i && hold[i]) F += hold[i];
+      T.push(F);
+      F += 1 + Math.floor(rnd() * 3);
+      if (S[i] === ' ' && rnd() < 0.35) F += 1;
+      if (S[i] === ',') F += 6 + Math.floor(rnd() * 4);
+    }
+    return T;
+  }
+  const T = typeTimes();
+  // the final layout: word wrap at 48 columns ("> " / "  " take 2 of them);
+  // a word that will not fit starts on the next row. pos[i] = [row, col] of
+  // character i, pos[S.length] = the place after the full stop
+  function layout() {
+    const pos = []; let i = 0, row = 0, col = 2;
+    S.split(' ').forEach((w, k) => {
+      if (k > 0) {
+        pos[i++] = [row, col];                        // the space
+        if (col + 1 + w.length > 48) { row++; col = 2; } else col++;
+      }
+      for (let j = 0; j < w.length; j++) pos[i++] = [row, col++];
+    });
+    pos[i] = [row, col];
+    return pos;
+  }
+  const POS = layout();
+  const typedAt = (F) => { let n = 0; while (n < S.length && T[n] <= F) n++; return n; };
+  // the text of each row with the first n characters typed
+  const rowText = (n, r) => { let t = ''; for (let i = 0; i < n; i++) if (POS[i][0] === r) t += S[i]; return t; };
+  /* ------------------------------------------------------------------------- */
+
+  const info = TIMELINE.shots.find((s) => s.id === 7);
+  const krnd = seeded(95);
+  const keys = [];
+  T.forEach((F, i) => {
+    const pitch = 0.94 + krnd() * 0.12;
+    if (S[i] !== ' ' && F >= info.start && F < info.start + info.frames) keys.push([F - info.start, 'key', { gain: 0.55, pitch }]);
+  });
+  Shot.init({ id: 7, sfx: [[10, 'jump', { gain: 0.6, pitch: 1.3 }], [30, 'land', { gain: 0.5 }], [38, 'tick', { gain: 0.5 }], ...keys] });
+  const b = document.getElementById('b');
+  const world = document.getElementById('world');
+  const caret = document.getElementById('caret');
+  const rows = [0, 1, 2].map((k) => document.querySelector('#l' + k + ' .tx'));
+  const cw = 44 * 0.6021;
+
+  // local 0 = F961. The old prompt scrolls away f8-26, Blink hops into the
+  // margin f10-30, '>' appears f38, typing F1011-1115 (f50-154).
+  // n05 "This entire film starts with a single sentence." f29-111.
+  Shot.kf('#prompt', 'translate', [[8, '0 0'], [26, '0 -60px', 'inOutCubic']]);
+  Shot.kf('#prompt', 'opacity', [[8, 1], [24, 0, 'inOutSine']]);
+  ['#l0', '#hint'].forEach((s) => Shot.kf(s, 'opacity', [[37, 0], [38, 1, 'step']]));
+
+  // Blink: from the "$" into the left margin, standing in row 0 like a cursor
+  // stands in its row (bottom 52 px below the row top): (201, 248)
+  Shot.kf(b, '--bx', [[10, 439], [30, 201, 'inOutSine']]);
+  Shot.kf(b, '--by', [[10, 471], [30, 248, 'inOutSine']]);
+  Shot.kf(b, '--y', [[10, 0], [20, -46, 'outQuad'], [30, 0, 'inQuad']]);
+  const sq = [[4, 1], [10, 0.8, 'outQuad'], [16, 1.14, 'outQuad'], [30, 0.84, 'inQuad'], [40, 1, 'outBack']];
+  Shot.kf(b, '--sy', sq);
+  Shot.kf(b, '--sx', sq.map(([f, v, e]) => [f, 2 - v, e]));
+  Shot.kf(b, '--eo', [[0, 1], [64, 1], [67, 0.08, 'inOutSine'], [71, 1, 'inOutSine'], [128, 1], [131, 0.08, 'inOutSine'], [135, 1, 'inOutSine']]);
+
+  // the camera settles on the top of the page: window corner (160, 120) goes to
+  // (80, 50) at scale 1.35
+  Clock.on((f) => {
+    const p = Ease.prog(f, 24, 110, 'inOutCubic');
+    const s = 1 + 0.35 * p;
+    const x = 160 - 80 * p, y = 120 - 70 * p;
+    world.style.transform = `translate(${x - 160 * s}px, ${y - 120 * s}px) scale(${s})`;
+  });
+
+  // the text, the caret, and Blink's eyes on the caret
+  Clock.on((f) => {
+    const F = Clock.F(Math.floor(f + 1e-6));
+    const n = typedAt(F);
+    rows.forEach((r, k) => { r.textContent = rowText(n, k); });
+    const [row, col] = POS[n];                         // the caret: where the next key lands
+    const cx = 240 + col * cw, cy = 196 + row * 60;
+    caret.style.left = (cx + 1) + 'px';
+    caret.style.top = (cy + 7) + 'px';
+    const last = n ? T[n - 1] : -99;
+    const on = F - last < 12 || ((F - 1) % 40) < 20;   // solid while typing, else on the beat
+    caret.style.opacity = f >= 38 && on ? 1 : 0;
+    if (f >= 36) {
+      const k = Ease.prog(f, 36, 50, 'inOutSine');
+      b.style.setProperty('--lx', (k * Math.min(1, 0.25 + (cx - 201) / 900)).toFixed(3));
+      b.style.setProperty('--ly', (k * (0.12 + 0.4 * row)).toFixed(3));
+    }
+  });
+</script>
+</body>
+</html>

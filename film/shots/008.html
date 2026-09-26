@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>008</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 008 — "Words". A tight, tilted close-up on the page of 007: the
+     camera drifts along the second row with the caret (a little behind it),
+     and every word gives a small pop the moment its last letter lands. */
+  #cam { left: 0; top: 0; width: 1920px; height: 1080px; perspective: 1400px; perspective-origin: 960px 540px; }
+  #plane { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; transform-style: preserve-3d; }
+  #term { left: 160px; top: 120px; width: 1600px; height: 740px; }
+  .ln { left: 240px; height: 60px; font-size: 44px; line-height: 60px; white-space: pre; color: var(--fg); }
+  .ln .pr { color: var(--dim); }
+  .ln .w { display: inline-block; transform-origin: 50% 75%; }
+  #l0 { top: 196px; } #l1 { top: 256px; } #l2 { top: 316px; }
+  #caret { width: 4px; height: 46px; background: var(--fg); left: 0; top: 0; }
+  /* depth haze: the far end of the tilted page sinks into the dark */
+  #haze { inset: 0; background: linear-gradient(90deg, rgba(13, 13, 13, .85), rgba(13, 13, 13, 0) 38%, rgba(13, 13, 13, 0) 80%, rgba(13, 13, 13, .5)); z-index: 5; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="cam">
+    <div id="plane">
+      <div class="term" id="term"></div>
+      <div class="ln" id="l0"><span class="pr">&gt; </span><span class="tx"></span></div>
+      <div class="ln" id="l1"><span class="pr">  </span><span class="tx"></span></div>
+      <div class="ln" id="l2"><span class="pr">  </span><span class="tx"></span></div>
+      <div id="caret"></div>
+    </div>
+  </div>
+  <div id="haze"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  /* ---- the sentence (identical in 007–011) -------------------------------- */
+  const S = 'Write a ten-minute film entirely in code, starring a blinking cursor, and show how it was made.';
+  // film frame at which each character appears: 1–3 frames per key (seeded),
+  // a hair longer between some words, tiny pauses at commas, and a few longer
+  // thinking pauses before chosen characters
+  function typeTimes() {
+    const rnd = seeded(1760);
+    const hold = { 0: 1011, 24: 10, 42: 66, 70: 34, 79: 66 };
+    const T = []; let F = hold[0];
+    for (let i = 0; i < S.length; i++) {
+      if (i && hold[i]) F += hold[i];
+      T.push(F);
+      F += 1 + Math.floor(rnd() * 3);
+      if (S[i] === ' ' && rnd() < 0.35) F += 1;
+      if (S[i] === ',') F += 6 + Math.floor(rnd() * 4);
+    }
+    return T;
+  }
+  const T = typeTimes();
+  // the final layout: word wrap at 48 columns ("> " / "  " take 2 of them);
+  // a word that will not fit starts on the next row. pos[i] = [row, col] of
+  // character i, pos[S.length] = the place after the full stop
+  function layout() {
+    const pos = []; let i = 0, row = 0, col = 2;
+    S.split(' ').forEach((w, k) => {
+      if (k > 0) {
+        pos[i++] = [row, col];                        // the space
+        if (col + 1 + w.length > 48) { row++; col = 2; } else col++;
+      }
+      for (let j = 0; j < w.length; j++) pos[i++] = [row, col++];
+    });
+    pos[i] = [row, col];
+    return pos;
+  }
+  const POS = layout();
+  const typedAt = (F) => { let n = 0; while (n < S.length && T[n] <= F) n++; return n; };
+  // the text of each row with the first n characters typed
+  const rowText = (n, r) => { let t = ''; for (let i = 0; i < n; i++) if (POS[i][0] === r) t += S[i]; return t; };
+  /* ------------------------------------------------------------------------- */
+
+  const info = TIMELINE.shots.find((s) => s.id === 8);
+  const krnd = seeded(95);
+  const keys = [];
+  T.forEach((F, i) => {
+    const pitch = 0.94 + krnd() * 0.12;
+    if (S[i] !== ' ' && F >= info.start && F < info.start + info.frames) keys.push([F - info.start, 'key', { gain: 0.55, pitch }]);
+  });
+  Shot.init({ id: 8, sfx: keys });
+  const plane = document.getElementById('plane');
+  const caret = document.getElementById('caret');
+  const cw = 44 * 0.6021;
+
+  // local 0 = F1161. Typing F1183-1298 (f22-137): "starring a blinking cursor,
+  // and show ". n06 "Somebody typed it into a terminal." f39-95.
+
+  // each row is built from word spans (so a word can pop) and plain spaces
+  const words = [];
+  [0, 1, 2].forEach((r) => {
+    const tx = document.querySelector('#l' + r + ' .tx');
+    let cur = null;
+    for (let i = 0; i < S.length; i++) {
+      if (POS[i][0] !== r) continue;
+      if (S[i] === ' ') { cur = null; tx.appendChild(document.createTextNode(' ')); continue; }
+      if (!cur) {
+        cur = { el: document.createElement('span'), i0: i, i1: i };
+        cur.el.className = 'w';
+        tx.appendChild(cur.el);
+        words.push(cur);
+      }
+      cur.i1 = i;
+    }
+  });
+  // the pop: when the last letter of a word lands
+  for (const w of words) {
+    const fc = T[w.i1] - info.start;
+    if (fc < 1 || fc > info.frames - 14) continue;
+    Shot.kf(w.el, 'scale', [[fc - 1, 1], [fc + 3, 1.12, 'outQuad'], [fc + 13, 1, 'outBack']]);
+    Shot.kf(w.el, 'color', [[fc - 1, '#d8d8d0'], [fc + 1, '#ffffff', 'outQuad'], [fc + 16, '#d8d8d0', 'inOutSine']]);
+  }
+
+  // caret position for any film frame, and the camera focus: a weighted
+  // average of the last 30 frames of caret positions — it drifts behind it
+  const caretAt = (F) => { const [r, c] = POS[typedAt(F)]; return [240 + c * cw, 196 + r * 60]; };
+  function focus(F) {
+    let x = 0, y = 0, wsum = 0;
+    for (let k = 0; k < 30; k++) {
+      const w = (1 - k / 30) * (1 - k / 30);
+      const [cx, cy] = caretAt(F - k);
+      x += w * cx; y += w * cy; wsum += w;
+    }
+    return [x / wsum, y / wsum];
+  }
+
+  Clock.on((f) => {
+    const F = Clock.F(Math.floor(f + 1e-6));
+    const n = typedAt(F);
+    for (const w of words) w.el.textContent = S.slice(w.i0, Math.max(w.i0, Math.min(n, w.i1 + 1)));
+    const [cx, cy] = caretAt(F);
+    caret.style.left = (cx + 1) + 'px';
+    caret.style.top = (cy + 7) + 'px';
+    const last = n ? T[n - 1] : -99;
+    caret.style.opacity = F - last < 12 || ((F - 1) % 40) < 20 ? 1 : 0;
+
+    // the camera: tilted plane, focus a bit left of centre so the caret leads
+    const [px, py] = focus(F);
+    const s = 2.35 + 0.15 * Ease.prog(f, 0, 199, 'inOutSine');
+    const rz = -3.5 + 1.5 * Ease.prog(f, 0, 199, 'inOutSine');
+    plane.style.transform = `translate(820px, 560px) rotateZ(${rz}deg) rotateX(10deg) rotateY(-17deg) scale(${s}) translate(${-px}px, ${-(py + 30)}px)`;
+  });
+</script>
+</body>
+</html>

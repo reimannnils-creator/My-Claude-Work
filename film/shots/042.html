@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>042</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 042 — "translate". The line types itself in; its number glides
+     0 -> 240 on an ease-in-out curve and Blink glides with it. Above him the
+     curve is plotted point by point from the very number Blink is drawn with
+     (x = frames, y = --x, 1 px of plot = 1 px of travel); under his feet a
+     ruler measures the same 240 px. */
+  #floor { left: 0; top: 801px; width: 1920px; height: 2px; background: var(--faint); }
+  #file { left: 120px; top: 418px; }
+  #code { top: 500px; }
+  #plot { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #labels { inset: 0; opacity: 0; }
+  #labels div { font-size: 22px; line-height: 1; color: var(--dim); white-space: pre; }
+  #l240 { left: 1086px; top: 169px; translate: -100% 0; }
+  #l0 { left: 1086px; top: 409px; translate: -100% 0; }
+  #lx { left: 1100px; top: 116px; }
+  #lf0 { left: 1210px; top: 436px; translate: -50% 0; }
+  #lf1 { left: 1650px; top: 436px; translate: -50% 0; }
+  #lfr { left: 1780px; top: 436px; translate: -100% 0; }
+  #ruler { inset: 0; opacity: 0; }
+  #ruler div { font-size: 22px; line-height: 1; color: var(--dim); white-space: pre; translate: -50% 0; }
+  #r0 { left: 1340px; top: 840px; }
+  #r240 { left: 1580px; top: 840px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="floor"></div>
+  <canvas id="plot" width="1920" height="1080"></canvas>
+  <div id="labels">
+    <div id="lx">--x</div>
+    <div id="l240">240</div>
+    <div id="l0">0</div>
+    <div id="lf0">F7381</div>
+    <div id="lf1">F7461</div>
+    <div id="lfr">frames</div>
+  </div>
+  <div id="ruler"><div id="r0">0</div><div id="r240">240</div></div>
+  <div class="live-file" id="file">shots/042.html</div>
+  <code id="code">translate:240px 0;</code>
+  <div class="blink" id="b" style="--size:300; --bx:1340; --by:800"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/livecode.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 42 });
+  const b = document.getElementById('b');
+
+  // local 0 = F7301 (041 pushed in: Blink 300 px at x 1340). Types F7321-7355 (f20-54),
+  // glides F7381-7461 (f80-160), fades F7470-7500 (f169-199).
+  // n42 "That S-shaped curve is called easing." f89-152.
+  const cv = document.getElementById('plot');
+  const g = cv.getContext('2d');
+  // plot: x = film frame (F7361..F7481 -> 1100..1760), y = --x at 1:1 scale (0 -> y 420)
+  const F0 = 7361, F1 = 7481;
+  const X = (F) => 1100 + (F - F0) * 5.5;
+  const Y = (v) => 420 - v;
+
+  LiveCode.mount({
+    id: 'glide', el: '#code', target: b,
+    onFrame(v, F) {
+      // v['--x'] is the number read back from Blink — the one he is drawn with
+      const cur = v['--x'];
+      g.clearRect(0, 0, 1920, 1080);
+      g.globalAlpha = +getComputedStyle(document.getElementById('labels')).opacity;
+      // axes
+      g.fillStyle = '#2a2a28';
+      g.fillRect(1100, 420, 680, 2);
+      g.fillRect(1099, 150, 2, 272);
+      g.fillStyle = '#7c7c76';
+      g.fillRect(X(7381) - 1, 422, 2, 8);
+      g.fillRect(X(7461) - 1, 422, 2, 8);
+      g.setLineDash([6, 8]);
+      g.strokeStyle = '#3a3a37';
+      g.lineWidth = 1;
+      g.beginPath(); g.moveTo(1101, Y(240) + 0.5); g.lineTo(1780, Y(240) + 0.5); g.stroke();
+      g.setLineDash([]);
+      // the ruler under his feet: the same 240 px, ticks every 40
+      const ra = +getComputedStyle(document.getElementById('ruler')).opacity;
+      g.globalAlpha = ra;
+      g.fillStyle = '#3a3a37';
+      g.fillRect(1340, 818, 240, 2);
+      for (let x = 1340; x <= 1580; x += 40) g.fillRect(x - 1, x % 120 === 20 ? 812 : 814, 2, x % 120 === 20 ? 14 : 10);
+      g.fillStyle = '#ff7a1a';
+      g.beginPath();
+      g.moveTo(1340 + cur, 811); g.lineTo(1340 + cur - 8, 825); g.lineTo(1340 + cur + 8, 825);
+      g.closePath(); g.fill();
+      g.globalAlpha = +getComputedStyle(document.getElementById('labels')).opacity;
+      if (F < F0) return;
+      // the curve: earlier frames from the same timeline curve (LiveCode.value gives
+      // exactly what was written to Blink in those frames), this frame from Blink.
+      const last = Math.min(F, F1);
+      g.strokeStyle = '#ff7a1a';
+      g.lineWidth = 4;
+      g.lineJoin = 'round';
+      g.beginPath();
+      for (let k = F0; k <= last; k++) {
+        const val = k === F ? cur : LiveCode.value('glide', '--x', k);
+        if (k === F0) g.moveTo(X(k), Y(val)); else g.lineTo(X(k), Y(val));
+      }
+      g.stroke();
+      const dv = F <= F1 ? cur : LiveCode.value('glide', '--x', F1);
+      g.fillStyle = 'rgba(255,122,26,.3)';
+      g.fillRect(X(last) - 1, Y(dv), 2, 420 - Y(dv));
+      g.fillStyle = '#ff7a1a';
+      g.beginPath(); g.arc(X(last), Y(dv), 8, 0, Math.PI * 2); g.fill();
+    },
+  });
+
+  Shot.kf('#file', 'opacity', [[14, 0], [26, 1, 'outCubic'], [169, 1], [199, 0, 'inOutSine']]);
+  Shot.kf('#labels', 'opacity', [[50, 0], [66, 1, 'inOutSine'], [170, 1], [196, 0, 'inOutSine']]);
+  Shot.kf('#ruler', 'opacity', [[56, 0], [72, 1, 'inOutSine'], [170, 1], [196, 0, 'inOutSine']]);
+  // eyes: at the line while it types, then up at the plot, following the dot
+  Shot.kf(b, '--lx', [[0, 0], [16, -0.9, 'inOutCubic'], [58, -0.9], [70, -0.45, 'inOutCubic'], [80, -0.45], [160, 0.35, 'inOutCubic'], [172, 0.35], [186, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [16, 0.15, 'inOutCubic'], [58, 0.15], [70, -1, 'inOutCubic'], [172, -1], [186, 0, 'inOutSine']]);
+  Shot.kf(b, '--eo', [[0, 1], [100, 1], [102, 0.08, 'inOutSine'], [106, 1, 'inOutSine']]);
+</script>
+</body>
+</html>

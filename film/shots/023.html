@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>023</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 023 — "In all of them". The camera tilts down from the grid of
+     18000 frames to one strip of them. Blink walks on the strip like on a
+     conveyor; every frame cell that passes under him keeps a tiny copy of
+     him in exactly the pose he had at that moment. */
+  #prev { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #world { left: 0; top: 0; width: 1920px; height: 1080px; translate: 0 1080px; }
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="prev"></div>
+  <div id="world">
+    <canvas id="cv" width="1920" height="1080"></canvas>
+    <div class="blink idle" id="b" style="--size:170; --bx:700; --by:470"></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // local 0 = F4001. Blink: "And I'm in all of them." f49-75.
+  // The strip runs at a constant 17.5 px/frame (linear on purpose: a conveyor),
+  // one cell every 16 frames. A cell records Blink when its centre passes x 700.
+  const CW = 256, CH = 144, CP = 280;       // cell 16:9, pitch
+  const SY = 470, SH = 220;                 // strip band
+  const CT = SY + 38;                       // cell top
+  const V = 17.5, X0 = 40, BX = 700;        // speed, left of cell 0 at f0, Blink's x
+  const cellLeft = (k, f) => X0 + CP * k - V * f;
+  const passAt = (k) => (X0 + CP * k + CW / 2 - BX) / V;   // frame when cell k is under him
+  const ticks = [];
+  for (let k = 0; k < 40; k++) { const t = passAt(k); if (t >= 36 && t < 180) ticks.push([Math.round(t), 'tick', { gain: 0.5, pitch: 1 + (k % 4) * 0.06 }]); }
+  Shot.init({ id: 23, sfx: [[2, 'whoosh', { gain: 0.7 }], ...ticks] });
+
+  // shot 022 as it ended, tilting away upwards
+  const prev = Shot.iframe('#prev', 22, 159, 'left:0;top:0;width:1920px;height:1080px;');
+  Shot.kf('#prev', 'translate', [[0, '0 0'], [34, '0 -1080px', 'inOutCubic']]);
+  Shot.kf('#world', 'translate', [[0, '0 1080px'], [34, '0 0', 'inOutCubic']]);
+
+  const b = document.getElementById('b');
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const MONO = '"DejaVu Sans Mono", monospace';
+
+  // where he looks (the same keys drive the CSS and the recorded copies)
+  const LX = [[0, 0.5], [44, 0.5], [54, 0, 'inOutSine'], [84, 0], [96, -0.9, 'inOutSine'], [128, -0.9], [140, 0.6, 'inOutSine']];
+  const LY = [[0, 0.3], [44, 0.3], [54, -0.1, 'inOutSine'], [84, -0.1], [96, 0.4, 'inOutSine'], [128, 0.4], [140, 0.3, 'inOutSine']];
+  Shot.kf(b, '--lx', LX);
+  Shot.kf(b, '--ly', LY);
+  const keysAt = (K, f) => Ease.keys(K.map(([ff, v, e]) => ({ f: ff, v, ease: e })), f);
+
+  // the walk: two steps per 20 frames (on the beat), bob + sway + squash
+  function pose(f) {
+    const ph = f / 10;                                   // one step per 10 frames
+    const s = Math.abs(Math.sin(Math.PI * ph));
+    return {
+      y: -16 * s,
+      rot: 3.5 * Math.sin(Math.PI * ph),
+      sy: 1 + 0.05 * (s - 0.5), lx: keysAt(LX, f), ly: keysAt(LY, f),
+    };
+  }
+
+  // a tiny Blink inside a cell, exactly as he was at the moment it passed
+  function tinyBlink(cx, floorY, size, p) {
+    ctx.save();
+    ctx.translate(cx, floorY + p.y * size / 170);
+    ctx.rotate(p.rot * Math.PI / 180);
+    ctx.scale(2 - p.sy, p.sy);
+    ctx.shadowColor = 'rgba(255,122,26,.28)'; ctx.shadowBlur = size * 0.16;
+    ctx.fillStyle = '#ff7a1a';
+    ctx.beginPath(); ctx.roundRect(-size / 2, -size, size, size, size * 24 / 360); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#fffdf4';
+    const ex = p.lx * size * 0.075, ey = p.ly * size * 0.06;
+    for (const e of [0.33, 0.67]) ctx.fillRect(-size / 2 + size * (e - 0.0525) + ex, -size + size * 0.31 + ey, size * 0.105, size * 0.17);
+    ctx.restore();
+  }
+
+  Clock.on((f) => {
+    ctx.clearRect(0, 0, 1920, 1080);
+    // the strip band and its sprocket holes (they travel with the cells)
+    ctx.fillStyle = '#151514';
+    ctx.fillRect(0, SY, 1920, SH);
+    ctx.fillStyle = '#0d0d0d';
+    const off = ((V * f) % 40 + 40) % 40;
+    for (let x = -off; x < 1940; x += 40) {
+      ctx.beginPath(); ctx.roundRect(x + 10, SY + 10, 20, 16, 3); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(x + 10, SY + SH - 26, 20, 16, 3); ctx.fill();
+    }
+    const kMin = Math.floor((V * f - X0 - CW) / CP), kMax = kMin + 9;
+    for (let k = Math.max(0, kMin); k <= kMax; k++) {
+      const x = cellLeft(k, f);
+      if (x > 1940 || x + CW < -20) continue;
+      const t = passAt(k);
+      // the frame cell: plain background, a faint floor at 760/1080 of its height
+      ctx.fillStyle = '#0d0d0d'; ctx.fillRect(x, CT, CW, CH);
+      const flash = f >= t ? Math.max(0, 1 - (f - t) / 14) : 0;
+      ctx.strokeStyle = flash > 0 ? `rgba(255,122,26,${(0.25 + 0.75 * flash).toFixed(3)})` : '#2a2a28';
+      ctx.lineWidth = 1 + flash; ctx.strokeRect(x - 0.5, CT - 0.5, CW + 1, CH + 1);
+      ctx.fillStyle = '#2a2a28'; ctx.fillRect(x, CT + CH * 760 / 1080, CW, 2 * CW / 1920);
+      if (f >= t) tinyBlink(x + CW / 2, CT + CH * 760 / 1080, CW * 360 / 1920, pose(t));
+      // its frame number
+      ctx.fillStyle = f >= t ? '#d8d8d0' : '#7c7c76';
+      ctx.font = '20px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillText(String(k + 1), x + CW / 2, SY + SH + 12);
+    }
+    // Blink walks on the strip, in place
+    const p = pose(f);
+    b.style.setProperty('--y', p.y.toFixed(2));
+    b.style.setProperty('--rot', p.rot.toFixed(3));
+    b.style.setProperty('--sy', p.sy.toFixed(4));
+    b.style.setProperty('--sx', (2 - p.sy).toFixed(4));
+  });
+</script>
+</body>
+</html>

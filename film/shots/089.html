@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>089</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 089 — "Lock in". Three tracks on one time axis (1.2 px per frame,
+     the playhead is now): the film strip from 088, the real music signal and
+     the voice lines. Music and voice slide in out of sync and lock on the
+     downbeat F15881 — the frame the drums come in. Then all three fold down
+     into the floor line of shot 090. */
+  #tracks { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 1400px 721px; }
+  .cell {
+    left: 0; top: 222px; height: 168px;
+    background:
+      radial-gradient(circle at 12px 15px, #0d0d0d 5px, transparent 5.6px) 0 0 / 24px 168px repeat-x,
+      radial-gradient(circle at 12px 153px, #0d0d0d 5px, transparent 5.6px) 0 0 / 24px 168px repeat-x,
+      #1a1a19;
+    border-left: 1px solid #0d0d0d;
+  }
+  .tile { background: #0d0d0d; outline: 1px solid #2c2c2a; overflow: hidden; }
+  .nested .tile { background: #1c1c1b; }
+  .lab { left: 2px; top: -30px; font-size: 20px; line-height: 24px; color: var(--dim); white-space: pre; }
+  #music { left: 0; top: 460px; width: 1920px; height: 160px; }
+  #voice { left: 0; top: 664px; width: 1920px; height: 96px; }
+  .tname { left: 80px; font-size: 20px; line-height: 24px; color: var(--dim); letter-spacing: .06em; opacity: 0; }
+  #n1 { top: 148px; } #n2 { top: 436px; } #n3 { top: 640px; }
+  #head { left: 959px; top: 176px; width: 2px; height: 590px; background: var(--fg); clip-path: inset(0 0 370px 0); }
+  #flash { left: 954px; top: 176px; width: 12px; height: 590px; background: var(--acc); border-radius: 6px; opacity: 0; }
+  #read { left: 760px; width: 400px; top: 112px; text-align: center; font-size: 26px; line-height: 32px; color: var(--dim); white-space: pre; opacity: 0; }
+  #read b { color: var(--fg); font-weight: normal; }
+  #sync { left: 0; top: 196px; width: 2px; height: 26px; background: var(--acc); }
+  #floor { left: 1120px; top: 721px; width: 560px; height: 2px; background: var(--faint); opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="tracks">
+    <div id="strip"></div>
+    <canvas id="music" width="1920" height="160"></canvas>
+    <canvas id="voice" width="1920" height="96"></canvas>
+    <div class="tname" id="n1">picture</div>
+    <div class="tname" id="n2">music</div>
+    <div class="tname" id="n3">voice</div>
+    <div id="sync"></div>
+    <div id="flash"></div>
+    <div id="head"></div>
+    <div id="read"></div>
+  </div>
+  <div id="floor"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/voicedata.js"></script>
+<script src="../audio/music.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 89, sfx: [[80, 'snap', { gain: 1.5 }], [80, 'thud', { gain: 0.7 }], [162, 'whoosh', { gain: 0.5, pitch: 0.9 }], [182, 'land', { gain: 0.6 }]] });
+
+  const NESTED = window.parent !== window;
+  // missing/broken shot files would block the clock: release them (see 088)
+  function mini(parent, id, f, css) {
+    const fr = Shot.iframe(parent, id, f, css);
+    fr.addEventListener('load', () => {
+      let ok = false;
+      try { ok = !!(fr.contentWindow.Shot && fr.contentWindow.Shot.info); } catch (e) { ok = false; }
+      if (ok) return;
+      fr.remove();
+      window.dispatchEvent(new MessageEvent('message', { data: { shotReady: 'missing' } }));
+    });
+    return fr;
+  }
+  // the recorder's rAF-polled wait would miss a late clock start (fixes/E.md #1)
+  if (Clock.mode === 'rec') {
+    new MutationObserver((l, o) => {
+      if (document.documentElement.dataset.ready !== '1') return;
+      o.disconnect();
+      Clock.render(Clock.t);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ready'] });
+  }
+
+  // one time axis for all three tracks: film frame F at xs(F); the playhead
+  // (x 960) is always the frame being shown, so everything scrolls 1.2 px/frame
+  const K = 1.2;
+  const xs = (F) => (F - 1) * K;
+  const LOCK = 15881;                       // downbeat: hats and snare come in (audio/music.js)
+  const Fa = 14900, Fb = 17900;             // everything that can be on screen in this shot
+
+  // --- picture: the strip of shot 088, frontal (only the cells that can show)
+  const strip = document.getElementById('strip');
+  if (NESTED) strip.classList.add('nested');
+  const cells = TIMELINE.shots.filter((s) => s.start + s.frames > Fa && s.start < 16900).map((s) => {
+    const el = document.createElement('div');
+    el.className = 'cell';
+    const cw = s.frames * K;
+    el.style.width = cw + 'px';
+    const w = Math.min(192, cw - 8), h = w * 9 / 16;
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    tile.style.cssText = `left:${(cw - w) / 2}px; top:${30 + (108 - h) / 2}px; width:${w}px; height:${h}px`;
+    el.appendChild(tile);
+    if (!NESTED) mini(tile, s.id, Math.floor(s.frames / 2), `left:0; top:0; width:${w}px; height:${h}px`);
+    const lab = document.createElement('div');
+    lab.className = 'lab';
+    lab.textContent = String(s.id).padStart(3, '0');
+    el.appendChild(lab);
+    strip.appendChild(el);
+    return { el, x0: xs(s.start) };
+  });
+
+  // --- music: the real signal (Music.mono), min/max per strip pixel, computed once
+  const j0 = Math.floor(xs(Fa)), nJ = Math.ceil(xs(Fb) - xs(Fa));
+  const lo = new Float32Array(nJ), hi = new Float32Array(nJ);
+  const SUB = NESTED ? 6 : 32;
+  for (let j = 0; j < nJ; j++) {
+    let a = 1e9, b = -1e9;
+    for (let s = 0; s < SUB; s++) {
+      const v = Music.mono((j0 + j + (s + 0.5) / SUB) / K / 30);   // t = (F - 1) / 30
+      if (v < a) a = v; if (v > b) b = v;
+    }
+    lo[j] = a; hi[j] = b;
+  }
+  const mc = document.getElementById('music').getContext('2d');
+
+  // --- voice: every narration line as a block from its start frame, dur long,
+  // filled with its real loudness per frame (VOICEDATA.env)
+  const lines = TIMELINE.narration.filter((n) => n.start + n.dur > Fa && n.start < Fb);
+  const vc = document.getElementById('voice').getContext('2d');
+
+  // --- slide into sync: extra offsets (px) of music and voice, 0 from the lock on
+  const K_m = [{ f: 0, v: -1400 }, { f: 50, v: 80, ease: 'outCubic' }, { f: 67, v: -34, ease: 'inOutSine' }, { f: 80, v: 0, ease: 'inOutCubic' }];
+  const K_v = [{ f: 0, v: 1700 }, { f: 56, v: -70, ease: 'outCubic' }, { f: 71, v: 28, ease: 'inOutSine' }, { f: 80, v: 0, ease: 'inOutCubic' }];
+  const K_mo = [{ f: 0, v: 0 }, { f: 30, v: 1, ease: 'outCubic' }];
+  const K_vo = [{ f: 6, v: 0 }, { f: 36, v: 1, ease: 'outCubic' }];
+
+  // local 0 = F15801. Lock f80 (F15881). Fold into the floor line f164-196.
+  Shot.kf('#n1', 'opacity', [[0, 0], [20, 1, 'inOutSine'], [150, 1], [166, 0, 'inOutSine']]);
+  Shot.kf('#n2', 'opacity', [[10, 0], [34, 1, 'inOutSine'], [150, 1], [166, 0, 'inOutSine']]);
+  Shot.kf('#n3', 'opacity', [[16, 0], [40, 1, 'inOutSine'], [150, 1], [166, 0, 'inOutSine']]);
+  Shot.kf('#read', 'opacity', [[0, 0], [16, 1, 'inOutSine'], [150, 1], [166, 0, 'inOutSine']]);
+  // Web Animations only knows camelCase names for normal CSS properties:
+  // 'clip-path' / 'background-color' are silently ignored (fixes/E.md #2)
+  Shot.kf('#head', 'clipPath', [[0, 'inset(0 0 370px 0)'], [44, 'inset(0 0 0px 0)', 'inOutCubic']]);
+  Shot.kf('#head', 'backgroundColor', [[79, '#d8d8d0'], [80, '#ff7a1a', 'step']]);
+  Shot.kf('#flash', 'opacity', [[79, 0], [80, 0.9, 'step'], [104, 0, 'outCubic']]);
+  // fold: first flat onto the floor line (y 721), then in to its length
+  Shot.kf('#tracks', 'scale', [[160, '1 1'], [182, '1 0.003', 'inOutCubic'], [197, '0.2917 0.003', 'inOutCubic']]);
+  Shot.kf('#tracks', 'opacity', [[176, 1], [197, 0, 'inOutSine']]);
+  Shot.kf('#floor', 'opacity', [[174, 0], [192, 1, 'inOutSine']]);
+
+  const read = document.getElementById('read');
+  const sync = document.getElementById('sync');
+  Clock.on((f) => {
+    const fi = Math.floor(f + 1e-6);
+    const F = Clock.F(fi);
+    const p = xs(F);                        // strip coordinate under the playhead
+    const locked = F >= LOCK;
+    read.innerHTML = `F <b>${F}</b>` + (locked ? '  locked' : '');
+
+    for (const c of cells) c.el.style.transform = `translateX(${960 + c.x0 - p}px)`;
+    sync.style.transform = `translateX(${960 + xs(LOCK) - p - 1}px)`;
+
+    // music track
+    const om = Ease.keys(K_m, f);
+    mc.clearRect(0, 0, 1920, 160);
+    mc.globalAlpha = Ease.keys(K_mo, f);
+    for (let x = 0; x < 1920; x++) {
+      const j = Math.round(x - 960 + p - om) - j0;
+      if (j < 0 || j >= nJ) continue;
+      const y1 = 80 - hi[j] * 170, y2 = 80 - lo[j] * 170;
+      mc.fillStyle = x < 960 ? '#b4b4ac' : '#5e5e5a';   // played / still to come
+      mc.fillRect(x, Math.max(0, y1), 1, Math.max(1, Math.min(160, y2) - Math.max(0, y1)));
+    }
+    // the lock downbeat, marked on the music track
+    const xm = 960 + xs(LOCK) - p + om;
+    mc.fillStyle = '#ff7a1a';
+    mc.fillRect(Math.round(xm) - 1, 0, 2, 160);
+
+    // voice track
+    const ov = Ease.keys(K_v, f);
+    vc.clearRect(0, 0, 1920, 96);
+    vc.globalAlpha = Ease.keys(K_vo, f);
+    vc.font = '20px "DejaVu Sans Mono"';
+    vc.textBaseline = 'top';
+    for (const n of lines) {
+      const x0 = 960 + xs(n.start) - p + ov, w = n.dur * K;
+      if (x0 > 1920 || x0 + w < 0) continue;
+      const blink = n.who === 'blink';
+      vc.fillStyle = blink ? '#7a3c10' : '#2a2a28';
+      vc.fillRect(x0, 30, w, 56);
+      const env = VOICEDATA.env[n.id] || [];
+      vc.fillStyle = blink ? '#ff7a1a' : (x0 + w < 960 ? '#d8d8d0' : '#9a9a94');
+      for (let i = 0; i < n.dur; i++) {
+        const e = env[i] || 0, hh = 4 + e * 44;
+        vc.fillRect(x0 + i * K, 58 - hh / 2, K + 0.2, hh);
+      }
+      vc.fillStyle = '#7c7c76';
+      vc.fillText(n.id, x0, 2);
+    }
+    const xv = 960 + xs(LOCK) - p + ov;
+    vc.fillStyle = '#ff7a1a';
+    vc.fillRect(Math.round(xv) - 1, 30, 2, 66);
+  });
+</script>
+</body>
+</html>

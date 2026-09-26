@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>059</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 059 — "One wave". The 41 sample dots the stars left behind get their
+     continuous wave: an orange dot traces 110 Hz through them, left to right.
+     The dots dissolve, the wave is named and measured, then it shrinks into
+     the top row of the ratio stack where shot 060 continues. */
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #axis { left: 0; top: 540px; width: 1920px; height: 1px; background: var(--faint); }
+  .dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--fg); }
+  #hz { left: 160px; top: 176px; font-size: 48px; line-height: 1; color: var(--acc); white-space: pre; }
+  #formula { left: 160px; top: 246px; font-size: 30px; line-height: 1; color: var(--dim); white-space: pre; opacity: 0; }
+  /* one period, measured above the first crest */
+  #period { left: 160px; top: 340px; width: 480px; height: 14px; border: 2px solid var(--dim); border-bottom: 0; opacity: 0; }
+  #period b { left: 0; right: 0; top: -40px; text-align: center; font-weight: normal; font-size: 22px; color: var(--dim); white-space: pre; }
+  /* time ruler under the wave: one tick per period */
+  #ruler { left: 160px; top: 770px; width: 1600px; height: 1px; background: var(--faint); opacity: 0; }
+  #ruler i { top: -6px; width: 1px; height: 13px; background: var(--dim); }
+  #ruler span { position: absolute; top: 16px; font-size: 20px; color: var(--dim); white-space: pre; translate: -50% 0; }
+  /* where 060 continues: the ratio label of the first row */
+  #ratio { left: 120px; top: 228px; font-size: 44px; line-height: 1; color: var(--fg); opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="axis"></div>
+  <div id="dots"></div>
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div id="hz">110 Hz</div>
+  <div id="formula">y = sin(2π · 110 · t)</div>
+  <div id="period"><b>1 period = 1/110 s = 9.09 ms</b></div>
+  <div id="ruler"></div>
+  <div id="ratio">1/1</div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script src="../audio/music.js"></script>
+<script>
+  Shot.init({ id: 59, sfx: [[10, 'swell', { gain: 0.5 }], [110, 'blip'], [138, 'whoosh', { gain: 0.6 }]] });
+  const cv = document.getElementById('cv');
+  const g = cv.getContext('2d');
+  const E = Ease;
+
+  // local 0 = F10321. n59 "Nobody composed this music." f24-73,
+  // n60 "Every note is a wave." f109-154.
+  // Handoff from 058: 41 dots at x = 160 + 40k, y = 540 - 160 sin(2π(x-160)/480).
+  // x is time: 480 px = one period of the 110 Hz root (Music.ROOT), 1600 px = 30.3 ms.
+  const T0 = 10, T1 = 106;                       // the orange dot traces f10-106
+  const passAt = (u) => T0 + (T1 - T0) * Math.acos(1 - 2 * u) / Math.PI;   // inverse of inOutSine
+  const dots = document.getElementById('dots');
+  for (let k = 0; k <= 40; k++) {
+    const x = 160 + 40 * k;
+    const y = 540 - 160 * Math.sin(2 * Math.PI * (x - 160) / 480);
+    const d = document.createElement('div');
+    d.className = 'dot';
+    d.style.left = x + 'px';
+    d.style.top = y + 'px';
+    dots.appendChild(d);
+    const p = passAt(k / 40);
+    // the tracing dot touches it: a small flash; later the samples dissolve
+    Shot.kf(d, 'scale', [[p - 1, '1'], [p + 3, '1.9', 'outCubic'], [p + 14, '1', 'inOutSine'],
+                         [116 + k * 0.5, '1'], [130 + k * 0.5, '0.2', 'inCubic']]);
+    Shot.kf(d, 'backgroundColor', [[p - 1, '#d8d8d0'], [p + 2, '#ff7a1a', 'outCubic'], [p + 20, '#d8d8d0', 'inOutSine']]);
+    Shot.kf(d, 'opacity', [[116 + k * 0.5, 1], [130 + k * 0.5, 0, 'inCubic']]);
+  }
+
+  // time ruler: ticks every period (real numbers: 1/110 s = 9.09 ms)
+  const ruler = document.getElementById('ruler');
+  for (let p = 0; p <= 3; p++) {
+    const i = document.createElement('i');
+    i.style.left = p * 480 + 'px';
+    const s = document.createElement('span');
+    s.style.left = p * 480 + 'px';
+    s.textContent = (p * 1000 / Music.ROOT).toFixed(2).replace(/\.00$/, '') + ' ms';
+    ruler.appendChild(i);
+    ruler.appendChild(s);
+  }
+
+  Shot.kf('#hz', 'opacity', [[108, 0], [118, 1, 'outCubic']]);
+  Shot.kf('#hz', 'translate', [[108, '0 16px'], [120, '0 0', 'outCubic']]);
+  // then the label becomes the first row's frequency label of shot 060
+  Shot.kf('#hz', 'left', [[138, '160px'], [176, '250px', 'inOutCubic']]);
+  Shot.kf('#hz', 'top', [[138, '176px'], [176, '236px', 'inOutCubic']]);
+  Shot.kf('#hz', 'fontSize', [[138, '48px'], [176, '28px', 'inOutCubic']]);
+  Shot.kf('#hz', 'color', [[138, '#ff7a1a'], [176, '#7c7c76', 'inOutCubic']]);
+  Shot.kf('#formula', 'opacity', [[112, 0], [124, 1, 'outCubic'], [138, 1], [150, 0, 'inOutSine']]);
+  Shot.kf('#period', 'opacity', [[114, 0], [126, 1, 'outCubic'], [138, 1], [148, 0, 'inOutSine']]);
+  Shot.kf('#ruler', 'opacity', [[112, 0], [126, 1, 'outCubic'], [138, 1], [148, 0, 'inOutSine']]);
+  Shot.kf('#ratio', 'opacity', [[150, 0], [176, 1, 'inOutSine']]);
+  // the axis becomes the first row's baseline in 060: x 480-1800 at y 250
+  Shot.kfs('#axis', {
+    left: [[140, '0px'], [176, '480px', 'inOutCubic']],
+    width: [[140, '1920px'], [176, '1320px', 'inOutCubic']],
+    top: [[140, '540px'], [176, '250px', 'inOutCubic']],
+  });
+
+  Clock.on((f) => {
+    g.clearRect(0, 0, 1920, 1080);
+    // morph into 060's first row: 4 periods (36.36 ms) over x 480-1800, centre y 250, amplitude 60
+    const k = E.prog(f, 140, 176, 'inOutCubic');
+    const X0 = E.lerp(160, 480, k), W = E.lerp(1600, 1320, k);
+    const CYC = E.lerp(1600 / 480, 4, k), YC = E.lerp(540, 250, k), A = E.lerp(160, 60, k);
+    const WIN = CYC / Music.ROOT;                    // seconds shown across W
+    const head = E.prog(f, T0, T1, 'inOutSine');     // how far the wave is drawn
+    if (head <= 0) return;
+    const y = (u) => YC - A * Music.sin1(Music.ROOT * u * WIN);   // the root's formula
+    const N = Math.ceil(900 * head);
+    g.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const u = head * i / N;
+      const x = X0 + u * W;
+      if (i) g.lineTo(x, y(u)); else g.moveTo(x, y(u));
+    }
+    g.lineWidth = E.lerp(3, 2.5, k);
+    g.strokeStyle = '#d8d8d0';
+    g.lineJoin = 'round';
+    g.stroke();
+    // the orange dot at the pen tip, fading once the wave is complete
+    const op = 1 - E.prog(f, 110, 126, 'inOutSine');
+    if (op > 0) {
+      const hx = X0 + head * W, hy = y(head);
+      g.globalAlpha = op;
+      g.fillStyle = 'rgba(255,122,26,.25)';
+      g.beginPath(); g.arc(hx, hy, 18, 0, 2 * Math.PI); g.fill();
+      g.fillStyle = '#ff7a1a';
+      g.beginPath(); g.arc(hx, hy, 8, 0, 2 * Math.PI); g.fill();
+      g.globalAlpha = 1;
+    }
+  });
+</script>
+</body>
+</html>

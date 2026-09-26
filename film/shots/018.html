@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>018</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 018 — "Sixteen scenes". The real scene table of timeline.json
+     rises out of the ruler, one segment per eighth note, each as wide as its
+     frame range, numbered, with its name slanting up in small type. */
+  #line  { left: 160px; top: 539px; width: 1600px; height: 2px; background: var(--dim); }
+  #minor {
+    left: 159px; top: 541px; width: 1603px; height: 8px;
+    background: repeating-linear-gradient(90deg, #4d4d49 0 2px, transparent 2px 26.6667px);
+  }
+  .tick { top: 541px; width: 2px; height: 18px; margin-left: -1px; background: var(--dim); }
+  .lab  { top: 568px; font-size: 20px; line-height: 24px; color: var(--dim); translate: -50% 0; white-space: pre; }
+  .lab.end { color: var(--fg); }
+  #dot { left: 0; top: 534px; width: 12px; height: 12px; border-radius: 50%; background: var(--acc); z-index: 5; }
+  /* scene segments: grow up from the ruler */
+  .seg {
+    top: 476px; height: 56px;
+    background: #1f1f1d; border: 1px solid #3a3a37; border-radius: 4px;
+    transform-origin: 50% 100%; scale: 1 0.001;
+  }
+  .seg .n {
+    left: 0; right: 0; top: 15px; text-align: center;
+    font-size: 20px; line-height: 24px; color: var(--fg);
+    opacity: 0;
+  }
+  /* the camera cranes up a little while the table fills: the whole ruler
+     group ends centred in the frame (shot 019 starts from here) */
+  #world { left: 0; top: 0; width: 1920px; height: 1080px; }
+  /* scene names, slanted -50deg so all sixteen fit above their segments */
+  .name {
+    top: 442px; height: 24px; font-size: 20px; line-height: 24px;
+    color: var(--dim); white-space: pre;
+    transform-origin: 0 100%; rotate: -50deg;
+    opacity: 0;
+  }
+  #sheet { left: 160px; top: 96px; width: 700px; height: 260px; font-size: 26px; line-height: 44px; }
+  #sheet .row { left: 0; width: 700px; height: 44px; white-space: pre; color: var(--dim); }
+  #sheet .row b { font-weight: normal; color: var(--acc); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="sheet">
+    <div class="row" id="r1" style="top:0">film     <b>10:00</b></div>
+    <div class="row" id="r2" style="top:44px; opacity:0">scenes   <b id="nScenes">0</b></div>
+  </div>
+  <div id="world">
+    <div id="minor"></div>
+    <div id="line"></div>
+    <div id="dot"></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // local 0 = F3041 (on a beat). "Ten minutes, split into sixteen scenes." f9-95.
+  // Segment i pops on the eighth note f = 10 + 10 i (f10 .. f160); the blips
+  // climb the arpeggio of the score: 1, 5/4, 3/2, 2.
+  const SC = TIMELINE.scenes;
+  const popAt = SC.map((s, i) => 10 + 10 * i);
+  const ARP = [1, 5 / 4, 3 / 2, 2];
+  Shot.init({ id: 18, sfx: popAt.map((f, i) => [f, 'blip', { gain: 0.45, pitch: ARP[i % 4] * (i < 8 ? 1 : 1.25) }]) });
+
+  const stage = document.getElementById('world');
+  const K = 1600 / 18000;                 // px per film frame on the ruler
+  const X = (F) => 160 + (F - 1) * K;     // left edge of film frame F
+
+  // the ruler exactly as shot 017 left it
+  for (let m = 0; m <= 10; m++) {
+    const t = document.createElement('div');
+    t.className = 'tick';
+    t.style.left = (160 + 160 * m) + 'px';
+    stage.appendChild(t);
+    const l = document.createElement('div');
+    l.className = 'lab' + (m === 0 || m === 10 ? ' end' : '');
+    l.style.left = (160 + 160 * m) + 'px';
+    l.textContent = m + ':00';
+    stage.appendChild(l);
+  }
+
+  // sixteen segments from TIMELINE.scenes: x and width from their frame ranges
+  SC.forEach((s, i) => {
+    const x0 = X(s.start), x1 = X(s.end + 1);
+    const seg = document.createElement('div');
+    seg.className = 'seg';
+    seg.style.left = (x0 + 1) + 'px';
+    seg.style.width = (x1 - x0 - 2) + 'px';
+    seg.innerHTML = '<div class="n">' + s.id + '</div>';
+    stage.appendChild(seg);
+    const nm = document.createElement('div');
+    nm.className = 'name';
+    nm.style.left = (x0 + 6) + 'px';
+    nm.textContent = s.name;
+    stage.appendChild(nm);
+    const f = popAt[i];
+    // start at 0.001, not 0: from a non-invertible scale(1, 0) Chrome never paints
+    // the number (a child with its own opacity animation) again — see fixes/B.md B2
+    Shot.kf(seg, 'scale', [[f, '1 0.001'], [f + 10, '1 1', 'outBack']]);
+    Shot.kf(seg, 'backgroundColor', [[f, '#ff7a1a'], [f + 26, '#1f1f1d', 'outCubic']]);
+    Shot.kf(seg, 'borderColor', [[f, '#ff7a1a'], [f + 26, '#3a3a37', 'outCubic']]);
+    Shot.kf(seg.firstChild, 'opacity', [[f + 4, 0], [f + 10, 1, 'outCubic']]);
+    Shot.kf(nm, 'opacity', [[f + 3, 0], [f + 14, 1, 'outCubic']]);
+    Shot.kf(nm, 'translate', [[f + 3, '0 10px'], [f + 14, '0 0', 'outCubic']]);
+  });
+
+  Shot.kf('#world', 'translate', [[20, '0 0'], [190, '0 64px', 'inOutSine']]);
+  Shot.kf('#r2', 'opacity', [[6, 0], [16, 1, 'outCubic']]);
+  Shot.kf('#r2', 'translate', [[6, '-20px 0'], [16, '0 0', 'outCubic']]);
+
+  const dot = document.getElementById('dot');
+  const nScenes = document.getElementById('nScenes');
+  Clock.on((f) => {
+    const i = Math.floor(f + 1e-6);
+    // the "now" dot keeps pace with the film
+    dot.style.left = (X(Clock.F(f)) - 6) + 'px';
+    // the sheet counts the segments that are up
+    nScenes.textContent = popAt.filter((p) => i >= p + 3).length;
+  });
+</script>
+</body>
+</html>

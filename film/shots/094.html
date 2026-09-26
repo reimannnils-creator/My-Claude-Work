@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>094</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 094 — "Title". The mosaic steps back in a wave from the middle,
+     tile by tile, until the hundred shots are only a texture; on it the
+     title types itself. The colon is the one orange thing. */
+  .tile { width: 192px; height: 108px; background: #0d0d0d; overflow: hidden; }
+  .tile iframe { left: 0; top: 0; }
+  .nested .tile { background: #1c1c1b; outline: 1px solid #0d0d0d; }
+  .dim { inset: 0; background: #0d0d0d; opacity: 0.38; }
+  #pick { left: 1152px; top: 0; width: 192px; height: 108px; border: 3px solid var(--acc); box-shadow: 0 0 18px rgba(255, 122, 26, .35); }
+  .t { left: 0; width: 1920px; text-align: center; white-space: pre; color: var(--fg); }
+  #t1 { top: 342px; font-size: 112px; line-height: 132px; letter-spacing: -0.01em; }
+  #t2 { top: 494px; font-size: 56px; line-height: 68px; letter-spacing: 0.04em; }
+  #t1 .c { color: var(--acc); }
+  /* the caret takes no width, so the typed line stays centred on its final width */
+  .caret { display: inline-block; width: .56em; height: .9em; vertical-align: -.1em; background: var(--fg); margin-left: .04em; margin-right: -.6em; }
+  .hon { left: 590px; font-size: 30px; line-height: 40px; color: var(--fg); white-space: pre; opacity: 0; }
+  .hon b { font-weight: normal; color: var(--dim); }
+  #h1 { top: 660px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="grid" style="inset:0"></div>
+  <div id="pick"></div>
+  <div class="t" id="t1"></div>
+  <div class="t" id="t2"></div>
+  <div class="hon" id="h1"><b>voice  </b>synthetic (offline text-to-speech)</div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // local 0 = F16741. The mosaic dims f6-80; the title types 1 character per
+  // 2 frames: line 1 from f56, line 2 from f96. "The voice is synthetic."
+  // starts F16880 (f139): the first honest line comes in on "synthetic" (f150).
+  const L1 = 'Frame by Frame:', L2 = 'A Written Movie';
+  const T1 = 56, T2 = 96;
+  const keys = [];
+  for (let i = 0; i < L1.length; i++) if (L1[i] !== ' ') keys.push([T1 + 2 * i, 'key', { gain: 0.5 }]);
+  for (let i = 0; i < L2.length; i++) if (L2[i] !== ' ') keys.push([T2 + 2 * i, 'key', { gain: 0.5 }]);
+  Shot.init({ id: 94, sfx: [...keys, [150, 'blip', { gain: 0.5, pitch: 0.9 }]] });
+
+  const NESTED = window.parent !== window;
+  // missing/broken shot files would block the clock: release them (see 088)
+  function mini(parent, id, f, css) {
+    const fr = Shot.iframe(parent, id, f, css);
+    fr.addEventListener('load', () => {
+      let ok = false;
+      try { ok = !!(fr.contentWindow.Shot && fr.contentWindow.Shot.info); } catch (e) { ok = false; }
+      if (ok) return;
+      fr.remove();
+      window.dispatchEvent(new MessageEvent('message', { data: { shotReady: 'missing' } }));
+    });
+    return fr;
+  }
+  // the recorder's rAF-polled wait would miss a late clock start (fixes/E.md #1)
+  if (Clock.mode === 'rec') {
+    new MutationObserver((l, o) => {
+      if (document.documentElement.dataset.ready !== '1') return;
+      o.disconnect();
+      Clock.render(Clock.t);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ready'] });
+  }
+
+  const grid = document.getElementById('grid');
+  if (NESTED) grid.classList.add('nested');
+  const HUMAN = 6;
+  TIMELINE.shots.forEach((s, i) => {
+    const r = Math.floor(i / 10), c = i % 10;
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    tile.style.left = c * 192 + 'px';
+    tile.style.top = r * 108 + 'px';
+    if (!NESTED) mini(tile, s.id, Math.floor(s.frames / 2), 'width:192px; height:108px');
+    const dim = document.createElement('div');
+    dim.className = 'dim';
+    tile.appendChild(dim);
+    grid.appendChild(tile);
+    // a wave from the middle out: the title's rows go first
+    const d = 6 + Math.abs(r - 4.5) * 7 + Math.abs(c - 4.5) * 2.4;
+    const k = [[0, i === HUMAN ? 0 : 0.38], [d, i === HUMAN ? 0 : 0.38], [d + 22, 0.86, 'inOutSine']];
+    // "voice: synthetic": the shots of the voice scene (067-071) come up a little
+    if (s.scene === 11) k.push([150, 0.86], [168, 0.5, 'inOutSine']);
+    Shot.kf(dim, 'opacity', k);
+  });
+  Shot.kf('#pick', 'opacity', [[0, 1], [24, 0, 'inOutSine']]);
+
+  // the title types itself (same rhythm as the live code lines)
+  const t1 = document.getElementById('t1'), t2 = document.getElementById('t2');
+  const typed = (text, from, f, orangeLast, caretEnd) => {
+    const n = f < from ? 0 : Math.min(text.length, Math.floor((f - from) / 2) + 1);
+    const caretOn = n > 0 && (n < text.length || Math.floor((f - from - 2 * text.length) / 10) % 2 === 0) && f < caretEnd;
+    let s = text.slice(0, n);
+    let html = orangeLast && n === text.length ? s.slice(0, -1) + '<span class="c">' + s.slice(-1) + '</span>' : s;
+    // keep the line centred on its final width: pad with spaces
+    html += '<span class="caret" style="opacity:' + (caretOn ? 1 : 0) + '"></span>' + ' '.repeat(text.length - n);
+    return html;
+  };
+  Clock.on((f) => {
+    const fi = Math.floor(f + 1e-6);
+    t1.innerHTML = typed(L1, T1, fi, true, T2);
+    t2.innerHTML = typed(L2, T2, fi, false, T2 + 2 * L2.length + 20);
+  });
+  Shot.kf('#h1', 'opacity', [[148, 0], [158, 1, 'outCubic']]);
+  Shot.kf('#h1', 'translate', [[148, '-24px 0'], [160, '0 0', 'outCubic']]);
+</script>
+</body>
+</html>

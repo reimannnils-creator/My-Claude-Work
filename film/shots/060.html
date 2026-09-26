@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>060</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 060 — "Ratios". The root becomes the top line of a little score:
+     three more waves are drawn in below it at 3/2, 5/4 and 2/1 of 110 Hz,
+     all on one time axis, so you can see where they meet again. The waves
+     flow slowly to the left (slowed down enormously, same formula). */
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  .base { left: 480px; width: 1320px; height: 1px; background: var(--faint); transform-origin: 0 0; }
+  .ratio { left: 120px; font-size: 44px; line-height: 1; color: var(--fg); white-space: pre; }
+  .hz { left: 250px; font-size: 28px; line-height: 1; color: var(--dim); white-space: pre; }
+  #meet { left: 480px; top: 862px; font-size: 22px; color: var(--dim); white-space: pre; opacity: 0; }
+  #meet i { display: inline-block; position: relative; width: 0; height: 22px; margin-right: 18px; vertical-align: -4px;
+            border-left: 2px dashed rgba(255, 122, 26, .7); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="rows"></div>
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div id="meet"><i></i>every 4/110 s = 36.36 ms all four start together</div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script src="../audio/music.js"></script>
+<script>
+  Shot.init({ id: 60, sfx: [[100, 'blip', { pitch: 1.5 }], [112, 'blip', { pitch: 1.25 }], [124, 'blip', { pitch: 2 }]] });
+  const cv = document.getElementById('cv');
+  const g = cv.getContext('2d');
+  const E = Ease;
+
+  // local 0 = F10501. n61 "A root of one hundred ten hertz." f24-85,
+  // n62 "Above it, simple ratios, like three over two." f99-194.
+  // Every row is Music.sin1(Music.ROOT * ratio * t): the same formula the sound uses.
+  const X0 = 480, W = 1320, A = 60;
+  const WIN = 4 / Music.ROOT;                     // 36.36 ms across the row: 4 periods of the root
+  const ROWS = [
+    { r: '1', label: '1/1', y: 250, from: -1 },
+    { r: '3/2', label: '3/2', y: 420, from: 100 },
+    { r: '5/4', label: '5/4', y: 590, from: 112 },
+    { r: '2', label: '2/1', y: 760, from: 124 },
+  ];
+  const rowsEl = document.getElementById('rows');
+  ROWS.forEach((row, i) => {
+    const hz = Music.ROOT * Music.J[row.r];
+    row.hz = hz;
+    const base = document.createElement('div');
+    base.className = 'base';
+    base.style.top = row.y + 'px';
+    const ra = document.createElement('div');
+    ra.className = 'ratio';
+    ra.style.top = (row.y - 22) + 'px';
+    ra.textContent = row.label;
+    const hl = document.createElement('div');
+    hl.className = 'hz';
+    hl.style.top = (row.y - 14) + 'px';
+    hl.textContent = String(hz) + ' Hz';                 // 110, 165, 137.5, 220
+    rowsEl.append(base, ra, hl);
+    row.ra = ra; row.hl = hl;
+    if (row.from >= 0) {
+      Shot.kf(base, 'scale', [[row.from, '0 1'], [row.from + 30, '1 1', 'inOutSine']]);
+      Shot.kf(ra, 'opacity', [[row.from, 0], [row.from + 12, 1, 'outCubic']]);
+      Shot.kf(ra, 'translate', [[row.from, '-20px 0'], [row.from + 14, '0 0', 'outCubic']]);
+      Shot.kf(hl, 'opacity', [[row.from + 4, 0], [row.from + 16, 1, 'outCubic']]);
+    }
+  });
+  // "a root of one hundred ten hertz": the root's frequency lights up
+  Shot.kf(ROWS[0].hl, 'color', [[26, '#7c7c76'], [36, '#ff7a1a', 'outCubic'], [88, '#ff7a1a'], [102, '#7c7c76', 'inOutSine']]);
+  // "... like three over two": the fifth lights up and stays lit into 061
+  Shot.kf(ROWS[1].ra, 'color', [[156, '#d8d8d0'], [166, '#ff7a1a', 'outCubic']]);
+  Shot.kf(ROWS[1].hl, 'color', [[156, '#7c7c76'], [166, '#ff7a1a', 'outCubic']]);
+  Shot.kf('#meet', 'opacity', [[140, 0], [156, 1, 'inOutSine']]);
+
+  // the time origin flows: it starts from rest (059 ended still) and keeps a
+  // constant speed of one root period per 60 frames (061 continues the formula)
+  const V = (1 / Music.ROOT) / 60;
+  const tau0 = (f) => V * (f < 30 ? f * f / 60 : f - 15);
+
+  Clock.on((f) => {
+    g.clearRect(0, 0, 1920, 1080);
+    const t0 = tau0(f);
+    // guides where all four waves start a period together: t = k * 4/110 s
+    const gop = E.prog(f, 140, 156, 'inOutSine');
+    if (gop > 0) {
+      g.save();
+      g.globalAlpha = gop * 0.7;
+      g.strokeStyle = '#ff7a1a';
+      g.lineWidth = 2;
+      g.setLineDash([8, 10]);
+      for (let k = Math.ceil(t0 / WIN); k * WIN <= t0 + WIN + 1e-9; k++) {
+        const x = X0 + (k * WIN - t0) / WIN * W;
+        g.beginPath(); g.moveTo(x, 180); g.lineTo(x, 830); g.stroke();
+      }
+      g.restore();
+    }
+    ROWS.forEach((row, i) => {
+      const head = row.from < 0 ? 1 : E.prog(f, row.from, row.from + 30, 'inOutSine');
+      if (head <= 0) return;
+      const N = Math.ceil(1100 * head);
+      g.beginPath();
+      for (let n = 0; n <= N; n++) {
+        const u = head * n / N;
+        const x = X0 + u * W;
+        const y = row.y - A * Music.sin1(row.hz * (t0 + u * WIN));
+        if (n) g.lineTo(x, y); else g.moveTo(x, y);
+      }
+      const lit = i === 1 ? E.prog(f, 156, 168, 'outCubic') : 0;
+      g.strokeStyle = lit ? `rgb(${E.lerp(216, 255, lit)},${E.lerp(216, 122, lit)},${E.lerp(208, 26, lit)})` : '#d8d8d0';
+      g.lineWidth = 2.5;
+      g.lineJoin = 'round';
+      g.stroke();
+      if (head < 1) {   // the pen tip, as in 059
+        const x = X0 + head * W, y = row.y - A * Music.sin1(row.hz * (t0 + head * WIN));
+        g.fillStyle = 'rgba(255,122,26,.25)';
+        g.beginPath(); g.arc(x, y, 14, 0, 2 * Math.PI); g.fill();
+        g.fillStyle = '#ff7a1a';
+        g.beginPath(); g.arc(x, y, 6, 0, 2 * Math.PI); g.fill();
+      }
+    });
+  });
+</script>
+</body>
+</html>

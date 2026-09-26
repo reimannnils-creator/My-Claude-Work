@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>019</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 019 — "One hundred shots". The camera tips the ruler over into a
+     table seen from above; the 100 shots of timeline.json drop onto it scene
+     by scene (seeded order), each block as wide as its frame count, and snap
+     into place under their scene. The blocks of this scene (4) stay warm. */
+  @property --tilt { syntax: "<number>"; inherits: true; initial-value: 0; }
+  @property --rz   { syntax: "<number>"; inherits: true; initial-value: 0; }
+  @property --ty   { syntax: "<number>"; inherits: true; initial-value: 0; }
+  @property --zs   { syntax: "<number>"; inherits: true; initial-value: 1; }
+  #cam { left: 0; top: 0; width: 1920px; height: 1080px; perspective: 1500px; perspective-origin: 960px 380px; }
+  #board {
+    left: 0; top: 0; width: 1920px; height: 1080px;
+    transform-style: preserve-3d;
+    transform-origin: 960px 604px;
+    transform: translateY(calc(var(--ty) * 1px)) rotateX(calc(var(--tilt) * 1deg)) rotateZ(calc(var(--rz) * 1deg)) scale(var(--zs));
+  }
+  #line  { left: 160px; top: 603px; width: 1600px; height: 2px; background: var(--dim); }
+  #minor {
+    left: 159px; top: 605px; width: 1603px; height: 8px;
+    background: repeating-linear-gradient(90deg, #4d4d49 0 2px, transparent 2px 26.6667px);
+  }
+  .tick { top: 605px; width: 2px; height: 18px; margin-left: -1px; background: var(--dim); }
+  .lab  { top: 632px; font-size: 20px; line-height: 24px; color: var(--dim); translate: -50% 0; white-space: pre; }
+  .lab.end { color: var(--fg); }
+  #dot { left: 0; top: 598px; width: 12px; height: 12px; border-radius: 50%; background: var(--acc); }
+  .seg {
+    top: 540px; height: 56px;
+    background: #1f1f1d; border: 1px solid #3a3a37; border-radius: 4px;
+  }
+  .seg .n { left: 0; right: 0; top: 15px; text-align: center; font-size: 20px; line-height: 24px; color: var(--fg); }
+  .name {
+    top: 506px; height: 24px; font-size: 20px; line-height: 24px;
+    color: var(--dim); white-space: pre;
+    transform-origin: 0 100%; rotate: -50deg;
+  }
+  /* shot blocks: positioned in the board plane, dropped along its normal */
+  .blk { top: 532px; height: 64px; background: #5c5c57; border-radius: 2px; opacity: 0; }
+  .blk.here { background: var(--acc-dim); }
+  #sheet { left: 160px; top: 96px; width: 700px; height: 260px; font-size: 26px; line-height: 44px; }
+  #sheet .row { left: 0; width: 700px; height: 44px; white-space: pre; color: var(--dim); }
+  #sheet .row b { font-weight: normal; color: var(--acc); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="cam">
+    <div id="board">
+      <div id="minor"></div>
+      <div id="line"></div>
+      <div id="dot"></div>
+    </div>
+  </div>
+  <div id="sheet">
+    <div class="row" style="top:0">film     <b>10:00</b></div>
+    <div class="row" style="top:44px">scenes   <b>16</b></div>
+    <div class="row" id="r3" style="top:88px; opacity:0">shots    <b id="nShots">0</b></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // local 0 = F3241. "One hundred shots, each one snapping into place." f9-99.
+  // The scenes land as groups in a seeded order, one group every 6 frames
+  // (f34 .. f124); inside a group the blocks trail by 0-4 frames. One snap per
+  // group, not per block.
+  const SC = TIMELINE.scenes, SH = TIMELINE.shots;
+  const rnd = seeded(19);
+  const order = SC.map((s) => s.id);
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  const groupLand = {};
+  order.forEach((id, g) => { groupLand[id] = 34 + 6 * g; });
+  Shot.init({ id: 19, sfx: order.map((id, g) => [groupLand[id] + 2, 'snap', { gain: 1.1, pitch: 0.9 + 0.25 * ((g * 5) % 4) / 3 }]) });
+
+  const board = document.getElementById('board');
+  const K = 1600 / 18000;
+  const X = (F) => 160 + (F - 1) * K;
+
+  // the ruler, the table of scenes and their names as shot 018 left them
+  for (let m = 0; m <= 10; m++) {
+    const t = document.createElement('div');
+    t.className = 'tick';
+    t.style.left = (160 + 160 * m) + 'px';
+    board.appendChild(t);
+    const l = document.createElement('div');
+    l.className = 'lab' + (m === 0 || m === 10 ? ' end' : '');
+    l.style.left = (160 + 160 * m) + 'px';
+    l.textContent = m + ':00';
+    board.appendChild(l);
+  }
+  const segs = {};
+  SC.forEach((s) => {
+    const x0 = X(s.start), x1 = X(s.end + 1);
+    const seg = document.createElement('div');
+    seg.className = 'seg';
+    seg.style.left = (x0 + 1) + 'px';
+    seg.style.width = (x1 - x0 - 2) + 'px';
+    seg.innerHTML = '<div class="n">' + s.id + '</div>';
+    board.appendChild(seg);
+    segs[s.id] = seg;
+    const nm = document.createElement('div');
+    nm.className = 'name';
+    nm.style.left = (x0 + 6) + 'px';
+    nm.textContent = s.name;
+    board.appendChild(nm);
+    // names have been read: they fade; the segments lift to make room below
+    Shot.kf(nm, 'opacity', [[0, 1], [18, 0, 'inOutSine']]);
+    Shot.kf(seg, 'translate', [[6, '0 0'], [34, '0 -72px', 'inOutCubic']]);
+    const fl = groupLand[s.id];
+    Shot.kf(seg, 'borderColor', [[fl, '#3a3a37'], [fl + 1, '#ff7a1a', 'linear'], [fl + 24, '#3a3a37', 'outCubic']]);
+  });
+
+  // 100 blocks: x and width from each shot's frames
+  const blocks = SH.map((s) => {
+    const x0 = X(s.start), x1 = X(s.start + s.frames);
+    const el = document.createElement('div');
+    el.className = 'blk' + (s.scene === 4 ? ' here' : '');
+    el.style.left = (x0 + 0.5) + 'px';
+    el.style.width = Math.max(1, x1 - x0 - 1) + 'px';
+    board.appendChild(el);
+    return { el, land: groupLand[s.scene] + Math.floor(rnd() * 5), s };
+  });
+  blocks.forEach((b) => {
+    // flash warm on impact, settle to the block colour
+    const rest = b.s.scene === 4 ? '#7a3c10' : '#5c5c57';
+    Shot.kf(b.el, 'backgroundColor', [[b.land, '#ff7a1a'], [b.land + 20, rest, 'outCubic']]);
+  });
+
+  // camera: tip the table back, then drift slowly while the blocks land
+  Shot.kf(board, '--tilt', [[2, 0], [44, 36, 'inOutCubic'], [179, 42, 'inOutSine']]);
+  Shot.kf(board, '--rz', [[2, 0], [44, -3, 'inOutCubic'], [179, -4.5, 'inOutSine']]);
+  Shot.kf(board, '--ty', [[2, 0], [44, -40, 'inOutCubic'], [179, -50, 'inOutSine']]);
+  Shot.kf(board, '--zs', [[2, 1], [44, 0.9, 'inOutCubic'], [179, 0.92, 'inOutSine']]);
+  Shot.kf('#r3', 'opacity', [[20, 0], [30, 1, 'outCubic']]);
+  Shot.kf('#r3', 'translate', [[20, '-20px 0'], [30, '0 0', 'outCubic']]);
+
+  const FALL = 18;
+  const dot = document.getElementById('dot');
+  const nShots = document.getElementById('nShots');
+  Clock.on((f) => {
+    let landed = 0;
+    for (const b of blocks) {
+      const k = f - (b.land - FALL);
+      let z, y, op;
+      if (k <= 0) { z = 340; y = -60; op = 0; }
+      else if (f < b.land) {
+        const p = Ease.E.inQuad(k / FALL);          // falling: accelerate
+        z = 340 * (1 - p); y = -60 * (1 - p); op = Math.min(1, k / 4);
+      } else {
+        const a = f - b.land;                      // a small bounce after the snap
+        z = a < 8 ? 16 * Math.sin(Math.PI * a / 8) * (1 - a / 8) : 0;
+        y = 0; op = 1;
+        landed++;
+      }
+      b.el.style.transform = `translate3d(0, ${y.toFixed(2)}px, ${z.toFixed(2)}px)`;
+      b.el.style.opacity = op;
+    }
+    nShots.textContent = landed;
+    dot.style.left = (X(Clock.F(f)) - 6) + 'px';
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>012</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 012 — "The answer streams". Inside the terminal page: three columns
+     of real code (verbatim project files) stream upward at three speeds, the
+     rush of 011 settling into a steady flow. A band of light lies across the
+     middle; keywords passing through it catch the light in orange. Blink's
+     loose characters float in the stream. At the end the camera pulls back
+     and the stream is a terminal window again (013 starts there). */
+  #world { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  #term { left: 160px; top: 120px; width: 1600px; height: 740px; }
+  #term .bar i { position: absolute; }   /* see fixes/A.md A1 */
+  #cv { left: 0; top: 44px; width: 1596px; height: 692px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="world">
+    <div class="term" id="term"><div class="bar"><i></i><i></i><i></i><div class="title">~/film</div></div><canvas id="cv"></canvas></div>
+  </div>
+  <div id="tmp" style="display:none"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/sources.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 12, sfx: [[128, 'whoosh', { gain: 0.45, pitch: 0.9 }]] });
+  const world = document.getElementById('world');
+  const cv = document.getElementById('cv');
+  const RES = 2;                                   // canvas pixels per world px (crisp at 1.6x)
+  cv.width = 1596 * RES; cv.height = 692 * RES;
+  const ctx = cv.getContext('2d');
+
+  // local 0 = F1921. n10 "The answer came from Claude Opus 5.5," f29-111,
+  // n11 "a model made by Anthropic." f124-184. Pull back f128-179.
+  // Canvas coordinates = the page area of the window (world x-162, y-166).
+
+  // three columns: front (big, fast), back (small, slow), middle; each starts at
+  // the rush of 011 (about 53 world px per frame) and settles to its cruise speed
+  const COLS = [
+    { x: 40,   w: 640, font: 24, lh: 34, col: [138, 138, 132], cruise: 5.2, src: 'shots/034.html' },
+    { x: 720,  w: 400, font: 14, lh: 21, col: [82, 82, 78],    cruise: 1.9, src: 'lib/blink.css' },
+    { x: 1150, w: 420, font: 18, lh: 26, col: [108, 108, 103], cruise: 3.3, src: 'lib/clock.js' },
+  ];
+  for (const c of COLS) c.lines = SOURCES[c.src].split('\n').concat(['', '']);
+  const TAU = 12;
+  const offset = (c, f) => c.cruise * f + (53 * c.font / 24 - c.cruise) * TAU * (1 - Math.exp(-f / TAU));
+
+  // keywords: JS/CSS words and Blink's custom properties
+  const KW = /\b(const|let|var|function|return|if|else|for|new|this|true|false|window|document|Shot|Clock|Blink|LiveCode|Ease|seeded|calc|animation|transform|syntax|inherits)\b|@property|@keyframes|--[a-z]+/g;
+  const BAND = 346;                                // light band centre (canvas y), half-height ~60
+  const band = (y) => Math.exp(-Math.pow((y - BAND) / 62, 2));
+  const mix = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
+  const FG = [216, 216, 208], ACC = [255, 122, 26];
+
+  // Blink's characters, continuing from where 011 left them on screen
+  // (same glyph set: Blink.glyphs seed 11; same end formula as 011 f179)
+  const G = Blink.glyphs(document.getElementById('tmp'), { n: 5, size: 44, seed: 11 });
+  const drift = seeded(12);
+  for (const g of G) {
+    const x = 408 + (g.r - 0.2) * 1200 + g.gx * 8.8 + 4.4;
+    const y = 286 + (g.r2 - 0.1) * 520 - 83 * (0.3 + 0.5 * g.r3) + g.gy * 8.8 + 4.4;
+    const sx = (x - 820) * 2.05 + 960, sy = (y - 520) * 2.05 + 540;     // 011's last frame
+    g.x0 = (sx - 960) / 1.62 + 960 - 162;                               // -> this canvas
+    g.y0 = (sy - 540) / 1.62 + 512 - 166;
+    g.vx = (drift() - 0.5) * 0.9; g.vy = -0.3 - drift() * 0.6; g.ph = drift() * 6.28;
+    g.ch = g.el.textContent;
+  }
+  const glyphAt = (g, f) => [g.x0 + g.vx * f + 6 * Math.sin(f / 23 + g.ph), g.y0 + g.vy * f + 4 * Math.cos(f / 19 + g.ph)];
+
+  function draw(f) {
+    ctx.setTransform(RES, 0, 0, RES, 0, 0);
+    ctx.fillStyle = '#101010';
+    ctx.fillRect(0, 0, 1596, 692);
+    ctx.textBaseline = 'middle';
+    for (const c of COLS) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(c.x, 0, c.w, 692); ctx.clip();
+      ctx.font = c.font + 'px "DejaVu Sans Mono"';
+      const chw = c.font * 0.6021;
+      const off = offset(c, f);
+      const first = Math.floor((off - 700) / c.lh) - 1;         // the page is full from f0
+      for (let k = first; k < first + Math.ceil(692 / c.lh) + 3; k++) {
+        const y = 700 + k * c.lh - off;                          // lines enter at the bottom
+        if (y < -c.lh || y > 692 + c.lh) continue;
+        const text = c.lines[((k % c.lines.length) + c.lines.length) % c.lines.length];
+        if (!text) continue;
+        const bk = band(y);
+        ctx.fillStyle = mix(c.col, FG, bk * 0.55);
+        ctx.fillText(text, c.x, y);
+        if (bk > 0.03) {                                        // keywords catch the light
+          ctx.fillStyle = mix(c.col, ACC, Math.min(1, bk * 1.25));
+          KW.lastIndex = 0;
+          let m;
+          while ((m = KW.exec(text))) ctx.fillText(m[0], c.x + m.index * chw, y);
+        }
+      }
+      // long lines fade out at the column's right edge
+      const fade = ctx.createLinearGradient(c.x + c.w - 70, 0, c.x + c.w, 0);
+      fade.addColorStop(0, 'rgba(16,16,16,0)'); fade.addColorStop(1, 'rgba(16,16,16,1)');
+      ctx.fillStyle = fade; ctx.fillRect(c.x + c.w - 70, 0, 70, 692);
+      ctx.restore();
+    }
+    // the band of light, very soft, over everything
+    const gr = ctx.createLinearGradient(0, BAND - 90, 0, BAND + 90);
+    gr.addColorStop(0, 'rgba(255,240,220,0)'); gr.addColorStop(0.5, 'rgba(255,240,220,0.035)'); gr.addColorStop(1, 'rgba(255,240,220,0)');
+    ctx.fillStyle = gr; ctx.fillRect(0, BAND - 90, 1596, 180);
+    // Blink's characters: orange, bold, drifting against the stream
+    ctx.fillStyle = '#ff7a1a';
+    ctx.font = 'bold 24px "DejaVu Sans Mono"';
+    ctx.textAlign = 'center';
+    for (const g of G) { const [x, y] = glyphAt(g, f); ctx.fillText(g.ch, x, y); }
+    ctx.textAlign = 'start';
+  }
+
+  // the camera: page-filling (1.62 around the page centre) -> the window (1.0)
+  Clock.on((f) => {
+    draw(f);
+    const p = Ease.prog(f, 128, 179, 'inOutCubic');
+    const s = Math.exp((1 - p) * Math.log(1.62));
+    const wy = 512 + (490 - 512) * p, sy = 540 + (490 - 540) * p;
+    world.style.transform = `translate(${960 - 960 * s}px, ${sy - wy * s}px) scale(${s})`;
+  });
+</script>
+</body>
+</html>

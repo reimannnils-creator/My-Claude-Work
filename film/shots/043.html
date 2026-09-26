@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>043</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 043 — "Onion skin". The camera rises: the floor line opens into a
+     floor plane seen from above. Blink glides back along a lane and leaves a
+     ghost every 4 frames. The ghosts crowd at both ends and spread out in the
+     middle; an animator's spacing chart underneath says the same thing. */
+  @property --tilt { syntax: "<number>"; inherits: false; initial-value: 90; }
+  @property --rise { syntax: "<number>"; inherits: false; initial-value: 0; }
+  #floor { left: 0; top: 801px; width: 1920px; height: 2px; background: var(--faint); }
+  /* world coordinates: the camera rises by 270 px, so world y = screen y + 270 */
+  #world { inset: 0; translate: 0 calc(var(--rise) * -1px); }
+  #cam { left: 0; top: 0; width: 1920px; height: 1080px; perspective: 1400px; perspective-origin: 960px 801px; }
+  /* the floor plane: its rotation axis is the floor line (y 801); 90 = edge-on, 0 = seen from above */
+  #plane {
+    left: -1400px; top: -199px; width: 4720px; height: 1700px;
+    transform-origin: 50% 1000px;
+    transform: rotateX(calc(var(--tilt) * 1deg));
+    background-image: radial-gradient(circle, #2e2e2b 1.6px, transparent 1.8px);
+    background-size: 40px 40px;
+    background-position: 0 0;
+  }
+  .lane { left: 1560px; width: 1600px; height: 2px; background: var(--faint); }
+  #lane1 { top: 910px; } #lane2 { top: 1090px; }
+  #chart { left: 320px; top: 969px; width: 1280px; height: 2px; background: var(--faint); opacity: 0; }
+  .tk { top: 961px; width: 2px; height: 18px; margin-left: -1px; background: var(--dim); opacity: 0; }
+  .say { top: 994px; font-size: 24px; line-height: 1; color: var(--dim); white-space: pre; opacity: 0; }
+  #s-out { left: 1620px; translate: -100% 0; }
+  #s-fast { left: 960px; translate: -50% 0; color: var(--fg); }
+  #s-in { left: 300px; }
+  #cap { left: 120px; top: 120px; font-size: 26px; line-height: 1.5; color: var(--dim); white-space: pre; opacity: 0; }
+  #cap b { font-weight: normal; color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="world">
+    <div id="cam">
+      <div id="plane"><div class="lane" id="lane1"></div><div class="lane" id="lane2"></div></div>
+    </div>
+    <div id="floor"></div>
+    <div id="chart"></div>
+    <div id="ticks"></div>
+    <div class="say" id="s-out">slow out</div>
+    <div class="say" id="s-fast">fast</div>
+    <div class="say" id="s-in">slow in</div>
+    <div id="ghosts"></div>
+    <div class="blink" id="b" style="--size:300; --bx:1580; --by:800"></div>
+  </div>
+  <div id="cap"><b>onion skin</b>
+one ghost every 4 frames</div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 43, sfx: [[2, 'whoosh', { gain: 0.5 }]] });
+  const b = document.getElementById('b');
+
+  // local 0 = F7501 (042's last frame: Blink 300 px at x 1580 on the floor).
+  // n43 BLINK "Slow in, slow out. Very relaxing." f29-105.
+  // 1) the camera rises, f0-40: the floor plane turns from edge-on to top view,
+  //    Blink becomes a 120 px square standing on the lane centre (world y 801).
+  Shot.kf('#plane', '--tilt', [[0, 90], [38, 0, 'inOutCubic']]);
+  Shot.kf('#world', '--rise', [[6, 0], [40, 270, 'inOutCubic']]);
+  Shot.kf('#floor', 'opacity', [[0, 1], [12, 0, 'inOutSine']]);
+  Shot.kf(b, '--size', [[0, 300], [36, 120, 'inOutCubic']]);
+  Shot.kf(b, '--by', [[0, 800], [36, 861, 'inOutCubic']]);
+  Shot.kf(b, '--bx', [[0, 1580], [36, 1600, 'inOutCubic']]);
+  Shot.kf('#cap', 'opacity', [[30, 0], [46, 1, 'inOutSine'], [128, 1], [146, 0, 'inOutSine']]);
+
+  // 2) the glide back, f40-120, ease-in-out: the same curve as the live code in 042
+  const G0 = 40, G1 = 120, X0 = 1600, X1 = 320;
+  Shot.kf(b, '--x', [[G0, 0], [G1, X1 - X0, 'inOutCubic']]);
+  const xAt = (f) => X0 + (X1 - X0) * Ease.E.inOutCubic(Ease.clamp((f - G0) / (G1 - G0)));
+
+  // a ghost every 4 frames, left where he was on that frame; a tick on the chart below
+  const ghosts = document.getElementById('ghosts');
+  const ticks = document.getElementById('ticks');
+  for (let k = 0; k <= 20; k++) {
+    const f = G0 + 4 * k;
+    const x = xAt(f);
+    const gh = Blink.make(ghosts, { size: 120, bx: x, by: 861, cls: 'ghost' });
+    gh.style.setProperty('--lx', -0.8);
+    const out = 124 + k * 1.2;                      // at the end they fold back, first one first
+    Shot.kf(gh, '--op', [[f, 0], [f + 2, 1, 'outCubic'], [out, 1], [out + 8, 0, 'inOutSine']]);
+    const t = document.createElement('div');
+    t.className = 'tk';
+    t.style.left = x + 'px';
+    ticks.appendChild(t);
+    Shot.kf(t, 'opacity', [[f, 0], [f + 2, 1, 'outCubic'], [130, 1], [148, 0, 'inOutSine']]);
+  }
+  Shot.kf('#chart', 'opacity', [[38, 0], [50, 1, 'inOutSine'], [130, 1], [148, 0, 'inOutSine']]);
+  Shot.kf('#s-out', 'opacity', [[44, 0], [54, 1, 'inOutSine'], [130, 1], [148, 0, 'inOutSine']]);
+  Shot.kf('#s-fast', 'opacity', [[74, 0], [84, 1, 'inOutSine'], [130, 1], [148, 0, 'inOutSine']]);
+  Shot.kf('#s-in', 'opacity', [[112, 0], [122, 1, 'inOutSine'], [130, 1], [148, 0, 'inOutSine']]);
+
+  // eyes: the way he's going; relaxed (half closed) on "Very relaxing"; then to the right
+  Shot.kf(b, '--lx', [[0, 0], [24, -0.8, 'inOutSine'], [124, -0.8], [146, 0.6, 'inOutCubic']]);
+  Shot.kf(b, '--eo', [[0, 1], [74, 1], [92, 0.4, 'inOutSine'], [118, 0.4], [132, 1, 'inOutSine']]);
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>045</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 045 — "Overshoot". A tracking shot: the camera follows Blink along a
+     ruled floor. He glides, sails a little past the mark, swings back, past
+     again, less, and settles — his lean comes from his own acceleration, so
+     the wobble is physics, not decoration. Motion lines when he is fast. */
+  @property --cam { syntax: "<number>"; inherits: false; initial-value: 0; }
+  #floor { left: 0; top: 801px; width: 1920px; height: 2px; background: var(--faint); }
+  #world { inset: 0; translate: calc(var(--cam) * -1px) 0; }
+  .tick { top: 812px; width: 2px; height: 12px; margin-left: -1px; background: #333331; }
+  .tick.major { height: 22px; background: #4a4a46; }
+  .num { top: 842px; font-size: 20px; line-height: 1; color: #4f4f4b; white-space: pre; translate: -50% 0; }
+  #mark { left: 2879px; top: 520px; width: 0; height: 281px; border-left: 2px dashed #4a4a46; }
+  #markl { left: 2880px; top: 486px; font-size: 22px; line-height: 1; color: var(--dim); white-space: pre; translate: -50% 0; }
+  .ml { height: 3px; border-radius: 2px; background: var(--fg); opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="floor"></div>
+  <div id="world">
+    <div id="ruler"></div>
+    <div id="mark"></div>
+    <div id="markl">stop</div>
+    <div id="lines"></div>
+    <div class="blink" id="b" style="--size:200; --bx:1680; --by:800; --lx:0.8"></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 45, sfx: [[12, 'whoosh', { gain: 0.6 }], [88, 'chirp', { pitch: 0.7, gain: 0.5 }], [104, 'chirp', { pitch: 0.6, gain: 0.3 }]] });
+  const b = document.getElementById('b');
+
+  // local 0 = F7821 (044's last frame: side view, Blink 200 px at x 1680).
+  // n45 "A little overshoot makes it feel alive." f29-97.
+  // Blink's path in world px: glide 1680 -> past the mark (2880) by 56 px,
+  // back 10 px short, 5 over, 2 short, home. Every swing smaller than the last.
+  const PATH = [
+    { f: 10, v: 1680 }, { f: 88, v: 2936, ease: 'inOutSine' }, { f: 102, v: 2870, ease: 'inOutSine' },
+    { f: 114, v: 2885, ease: 'inOutSine' }, { f: 124, v: 2878, ease: 'inOutSine' }, { f: 134, v: 2880, ease: 'inOutSine' },
+  ];
+  const xAt = (f) => Ease.keys(PATH, f);
+  // the camera follows smoothly and does NOT overshoot: it ends with the mark at the centre
+  Shot.kf('#world', '--cam', [[10, 0], [96, 1920, 'inOutSine']]);
+  Shot.kf('#ruler', 'opacity', [[0, 0], [16, 1, 'inOutSine']]);
+
+  // the ruled floor: a tick every 160 px, numbers every 640 px
+  const ruler = document.getElementById('ruler');
+  for (let x = 0; x <= 4480; x += 160) {
+    const t = document.createElement('div');
+    t.className = 'tick' + (x % 640 === 0 ? ' major' : '');
+    t.style.left = x + 'px';
+    ruler.appendChild(t);
+    if (x % 640 === 0) {
+      const n = document.createElement('div');
+      n.className = 'num';
+      n.style.left = x + 'px';
+      n.textContent = x;
+      ruler.appendChild(n);
+    }
+  }
+  // motion lines behind him: length and opacity follow his speed
+  const lines = document.getElementById('lines');
+  const ML = [[46, 0.9], [92, 1], [138, 0.8], [172, 0.6]].map(([h, w]) => {
+    const d = document.createElement('div');
+    d.className = 'ml';
+    lines.appendChild(d);
+    return { d, h, w };
+  });
+
+  Shot.kf(b, '--lx', [[0, 0.8], [96, 0.8], [104, -0.3, 'inOutSine'], [116, 0.4, 'inOutSine'], [140, 0.4], [156, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [140, 0], [156, 0.1, 'inOutSine']]);
+  Shot.kf(b, '--es', [[10, 1], [40, 1.15, 'inOutSine'], [84, 1.15], [92, 1.3, 'outCubic'], [110, 1, 'inOutSine']]);
+  Shot.kf(b, '--eo', [[0, 1], [136, 1], [146, 0.45, 'inOutSine'], [160, 0.45], [170, 1, 'inOutSine']]);
+
+  const VMAX = 1256 * Math.PI / 2 / 78;           // peak speed of the glide, px/frame
+  Clock.on((f) => {
+    const x = xAt(f);
+    const v = xAt(f + 0.5) - xAt(f - 0.5);
+    const a = xAt(f + 1) - 2 * x + xAt(f - 1);
+    b.style.setProperty('--bx', x);
+    // inertia: speeding up to the right, his top lags behind; slowing down, it leans ahead
+    b.style.setProperty('--rot', Ease.clamp(-a * 4.2, -7, 7));
+    const s = Ease.clamp(Math.abs(v) / VMAX);
+    b.style.setProperty('--sx', 1 + 0.07 * s);
+    b.style.setProperty('--sy', 1 - 0.06 * s);
+    for (const m of ML) {
+      const len = Math.max(0, (v - 6) * 9 * m.w);
+      m.d.style.left = (x - 100 - 24 - len) + 'px';
+      m.d.style.top = (800 - m.h) + 'px';
+      m.d.style.width = len + 'px';
+      m.d.style.opacity = Ease.clamp((v - 6) / 12) * 0.5;
+    }
+  });
+</script>
+</body>
+</html>

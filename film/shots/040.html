@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>040</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 040 — "Like a machine". Blink crosses the whole floor at one
+     constant speed. A metronome ticks on the beat, every tick drops a mark
+     under his feet: the marks are exactly equal, the speed readout is a flat
+     line. Stiff on purpose — this is the one shot that is linear. */
+  #floor { left: 0; top: 801px; width: 1920px; height: 2px; background: var(--faint); }
+  #hud { left: 120px; top: 104px; width: 1680px; height: 180px; opacity: 0; }
+  #hud .lab { left: 0; top: 0; font-size: 24px; color: var(--dim); white-space: pre; }
+  #beat { left: 104px; top: 11px; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); opacity: 0; }
+  #spd { left: 0; top: 36px; width: 156px; text-align: right; font-size: 64px; line-height: 1; color: var(--acc); white-space: pre; }
+  #unit { left: 174px; top: 64px; font-size: 28px; line-height: 1; color: var(--dim); white-space: pre; }
+  #chart { left: 400px; top: 0; width: 1280px; height: 150px; }
+  #chartlab { left: 1680px; top: 142px; font-size: 20px; color: var(--dim); white-space: pre; translate: -100% 0; }
+  .mark { top: 810px; width: 2px; height: 20px; margin-left: -1px; background: var(--dim); opacity: 0; }
+  .gap { top: 836px; width: 220px; margin-left: -110px; text-align: center; font-size: 22px; color: var(--dim); white-space: pre; opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="floor"></div>
+  <div id="marks"></div>
+  <div id="hud">
+    <div class="lab">speed</div>
+    <div id="beat"></div>
+    <div id="spd">0.0</div>
+    <div id="unit">px / frame</div>
+    <canvas id="chart" width="1280" height="150"></canvas>
+    <div id="chartlab">time →</div>
+  </div>
+  <div class="blink" id="b" style="--size:200; --bx:300; --by:800; --lx:0.6"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // metronome: a tick on every beat (20 frames), the glide starts and stops on a beat
+  const ticks = [20, 40, 60, 80, 100, 120, 140, 160].map((f) => [f, 'tick', { gain: 1.2 }]);
+  Shot.init({ id: 40, sfx: [...ticks, [160, 'thud', { gain: 0.35, pitch: 1.4 }]] });
+  const b = document.getElementById('b');
+
+  // local 0 = F6961 (handoff from 039: size 200 at x 300 on the floor, eyes right).
+  // n39 "Now, motion." f29-65; n40 "At constant speed, Blink moves like a machine." f99-188.
+  // The glide: 1320 px in 120 frames = 11 px every frame, f40 -> f160.
+  // LINEAR ON PURPOSE: this shot demonstrates constant speed (no easing at all).
+  const GLIDE = [{ f: 40, v: 0 }, { f: 160, v: 1320, ease: 'linear' }];
+  Shot.kf(b, '--x', GLIDE.map((k) => [k.f, k.v, k.ease]));
+  const xAt = (f) => Ease.keys(GLIDE, f);
+
+  // eyes: a glance up at the readout on "Now, motion.", then locked straight ahead
+  // like a machine; after the dead stop one blink and a look back at the marks.
+  Shot.kf(b, '--lx', [[0, 0.6], [10, 0.25, 'inOutSine'], [30, 0.25], [38, 0.85, 'inOutCubic'], [164, 0.85], [174, -0.6, 'inOutCubic']]);
+  Shot.kf(b, '--ly', [[0, 0], [10, -0.8, 'inOutSine'], [30, -0.8], [38, 0, 'inOutCubic']]);
+  Shot.kf(b, '--eo', [[0, 1], [165, 1], [167, 0.08, 'inOutSine'], [170, 1, 'inOutSine']]);
+  Shot.kf('#hud', 'opacity', [[4, 0], [22, 1, 'inOutSine']]);
+
+  // a mark under his feet on every beat of the glide: all 220 px apart
+  const marks = document.getElementById('marks');
+  for (let k = 0; k <= 6; k++) {
+    const f = 40 + 20 * k;
+    const x = 300 + 220 * k;
+    const m = document.createElement('div');
+    m.className = 'mark';
+    m.style.left = x + 'px';
+    marks.appendChild(m);
+    Shot.kf(m, 'opacity', [[f, 0], [f + 3, 1, 'outCubic']]);
+    Shot.kf(m, 'scale', [[f, '1 0'], [f + 5, '1 1', 'outCubic']]);
+    if (k > 0) {
+      const g = document.createElement('div');
+      g.className = 'gap';
+      g.style.left = (x - 110) + 'px';
+      g.textContent = '220 px';
+      marks.appendChild(g);
+      Shot.kf(g, 'opacity', [[f, 0], [f + 8, 1, 'outCubic']]);
+    }
+  }
+
+  // the readout: speed = distance per frame of the very same curve Blink moves on
+  const spd = document.getElementById('spd');
+  const beat = document.getElementById('beat');
+  const cv = document.getElementById('chart');
+  const g = cv.getContext('2d');
+  const W = 1280, BASE = 132, K = 8;            // 1 px/frame = 8 px of chart height
+  const sx = (f) => f / 179 * W;
+  const speedAt = (f) => (f < 1 ? 0 : xAt(f) - xAt(f - 1));
+  Clock.on((f) => {
+    const n = Math.floor(f + 1e-6);
+    spd.textContent = speedAt(n).toFixed(1);
+    // metronome light: flashes on every beat, decays over 10 frames
+    const ph = n % 20;
+    beat.style.opacity = n >= 20 && n <= 170 ? Math.max(0, 1 - ph / 10) : 0;
+    g.clearRect(0, 0, W, 150);
+    g.fillStyle = '#2a2a28';
+    g.fillRect(0, BASE, W, 2);
+    g.strokeStyle = '#ff7a1a';
+    g.lineWidth = 3;
+    g.lineJoin = 'miter';
+    g.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const y = BASE - speedAt(i) * K;
+      if (i === 0) g.moveTo(sx(i), y); else g.lineTo(sx(i), y);
+    }
+    g.stroke();
+    // write head
+    g.fillStyle = '#ff7a1a';
+    g.beginPath();
+    g.arc(sx(n), BASE - speedAt(n) * K, 5, 0, Math.PI * 2);
+    g.fill();
+  });
+</script>
+</body>
+</html>

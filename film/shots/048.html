@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>048</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 048 — "An equation". The dots of 047 on graph paper get axes; the
+     equation writes itself; its curve is plotted over the dots and passes
+     through every one. Then Blink jumps along it once more, and the numbers of
+     the equation run with him. Finally the camera pushes in on him. */
+  @property --push { syntax: "<number>"; inherits: false; initial-value: 1; }
+  #floor { left: 0; top: 801px; width: 1920px; height: 2px; background: var(--faint); }
+  #floor2 { left: 0; top: 801px; width: 1920px; height: 2px; background: var(--faint); }
+  #world { inset: 0; transform-origin: 1580px 800px; scale: var(--push); }
+  #grid {
+    inset: 0;
+    background-image:
+      linear-gradient(to right, #20201e 1px, transparent 1px),
+      linear-gradient(to bottom, #20201e 1px, transparent 1px),
+      linear-gradient(to right, #161615 1px, transparent 1px),
+      linear-gradient(to bottom, #161615 1px, transparent 1px);
+    background-size: 200px 200px, 200px 200px, 40px 40px, 40px 40px;
+    background-position: 20px 0, 20px 0, 20px 0, 20px 0;
+  }
+  .dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--fg); opacity: 0.9; }
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #axes { inset: 0; opacity: 0; }
+  #axes div { font-size: 22px; line-height: 1; color: var(--dim); white-space: pre; }
+  #yax { left: 419px; top: 430px; width: 2px; height: 370px; background: #5a5a55; }
+  #yarr { left: 413px; top: 422px; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 12px solid #5a5a55; }
+  #tax { left: 420px; top: 801px; width: 1180px; height: 2px; background: #5a5a55; }
+  #tarr { left: 1600px; top: 795px; width: 0; height: 0; border-top: 7px solid transparent; border-bottom: 7px solid transparent; border-left: 12px solid #5a5a55; }
+  #ylab { left: 440px; top: 418px; font-size: 28px !important; color: var(--fg) !important; }
+  #tlab { left: 1600px; top: 760px; font-size: 28px !important; color: var(--fg) !important; }
+  .tt { top: 818px; translate: -50% 0; }
+  .yt { left: 404px; translate: -100% 0; }
+  #eq { left: 120px; top: 112px; opacity: 0; }
+  #eq1 { left: 0; top: 0; font-size: 56px; line-height: 1; color: var(--fg); white-space: pre; }
+  #eq2 { left: 0; top: 84px; font-size: 28px; line-height: 1; color: var(--dim); white-space: pre; }
+  #eq3 { left: 0; top: 134px; font-size: 28px; line-height: 1; color: var(--fg); white-space: pre; opacity: 0; }
+  .n { color: var(--acc); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="floor"></div>
+  <div id="world">
+    <div id="grid"></div>
+    <div id="floor2"></div>
+    <div id="axes">
+      <div id="yax"></div><div id="yarr"></div><div id="tax"></div><div id="tarr"></div>
+      <div id="ylab">y</div><div id="tlab">t</div>
+      <div class="tt" style="left:420px">0</div><div class="tt" style="left:690px">12</div>
+      <div class="tt" style="left:960px">24</div><div class="tt" style="left:1230px">36</div>
+      <div class="tt" style="left:1500px">48</div>
+      <div class="yt" style="top:645px">144</div><div class="yt" style="top:501px">288</div>
+    </div>
+    <div id="dots"></div>
+    <canvas id="cv" width="1920" height="1080"></canvas>
+    <div id="eq">
+      <div id="eq1">y = <span class="n">v</span>·t − <span class="n">g</span>·t²/2</div>
+      <div id="eq2">v = 24 px/frame     g = 1 px/frame²</div>
+      <div id="eq3"></div>
+    </div>
+  </div>
+  <div class="blink" id="b" style="--size:160; --bx:420; --by:800; --lx:0.85; --ly:-0.65"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 48, sfx: [[10, 'pop', { gain: 0.5 }], [24, 'swell', { gain: 0.3 }], [84, 'jump'], [132, 'land', { gain: 0.9 }], [142, 'whoosh', { gain: 0.5 }]] });
+  const b = document.getElementById('b');
+
+  // local 0 = F8321 (047's last frame: the dots, the graph paper, Blink at x 420).
+  // n48 "It's an equation for gravity." runs until f38.
+  // The same numbers as 047: y(t) = v·t − g·t²/2, v = 24 px/frame, g = 1 px/frame², 22.5 px/frame sideways.
+  // Physics runs backwards just as well: the jump from 1500 to 420 and this one from 420 to 1500
+  // lie on the same parabola, so the old dots are exactly the new curve.
+  const V = 24, G = 1, T = 48, VX = 22.5, X0 = 420;
+  const y = (t) => V * t - G * t * t / 2;
+  const P = (t) => [X0 + VX * t, 800 - y(t)];
+
+  const dots = document.getElementById('dots');
+  for (let t = 0; t <= T; t++) {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    const [x, yy] = P(t);
+    d.style.left = x + 'px';
+    d.style.top = yy + 'px';
+    dots.appendChild(d);
+  }
+
+  Shot.kf('#axes', 'opacity', [[0, 0], [18, 1, 'inOutSine'], [136, 1], [156, 0, 'inOutSine']]);
+  Shot.kf('#eq', 'opacity', [[6, 0], [20, 1, 'inOutSine'], [136, 1], [154, 0, 'inOutSine']]);
+  Shot.kf('#eq', 'translate', [[6, '0 12px'], [20, '0 0', 'outCubic']]);
+  Shot.kf('#eq3', 'opacity', [[70, 0], [80, 1, 'inOutSine']]);
+  Shot.kf('#grid', 'opacity', [[136, 1], [158, 0, 'inOutSine']]);
+  Shot.kf('#floor2', 'opacity', [[136, 1], [158, 0, 'inOutSine']]);   // 047's floor lies over the paper
+  Shot.kf('#dots', 'opacity', [[136, 1], [156, 0, 'inOutSine']]);
+  Shot.kf('#cv', 'opacity', [[136, 1], [156, 0, 'inOutSine']]);
+  // the camera pushes in on the landing spot: 160 px at x 1500 -> 360 px at x 1400 (shot 049)
+  Shot.kf('#world', '--push', [[142, 1], [176, 2.25, 'inOutCubic']]);
+
+  // the ride: crouch, then exactly the equation, then land and look up towards 049's line
+  const R0 = 84;
+  const SY = [[0, 1], [72, 1], [82, 0.8, 'inOutSine'], [84, 0.8], [88, 1.22, 'outQuad'], [108, 1, 'inOutSine'],
+              [130, 1.1, 'inQuad'], [132, 1.1], [136, 0.74, 'outQuad'], [152, 1, 'outBack']];
+  Shot.kf(b, '--sy', SY);
+  Shot.kf(b, '--sx', SY.map(([f, v, e]) => [f, v === 1 ? 1 : v > 1 ? 1 - (v - 1) * 0.7 : 1 + (1 - v) * 1.1, e]));
+  Shot.kf(b, '--rot', [[0, 0], [80, 0], [84, -3, 'inOutSine'], [90, 7, 'outCubic'], [112, 0, 'inOutSine'], [131, -3, 'inOutSine'], [138, 2, 'outQuad'], [150, 0, 'outBack']]);
+  Shot.kf(b, '--lx', [[0, 0.85], [60, 0.85], [72, 0.9, 'inOutSine'], [136, 0.9], [150, 0.2, 'inOutSine'], [176, -0.4, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, -0.65], [30, -0.65], [44, -0.9, 'inOutSine'], [60, -0.4, 'inOutSine'], [72, 0, 'inOutSine'], [136, 0], [150, 0.1, 'inOutSine'], [176, 0, 'inOutSine']]);
+
+  const world = document.getElementById('world');
+  const cv = document.getElementById('cv');
+  const g = cv.getContext('2d');
+  const eq3 = document.getElementById('eq3');
+  const fmt = (v) => (Math.round(v * 10) / 10).toFixed(1);
+  Clock.on((f) => {
+    // Blink: y(t) from the equation, nothing else
+    const t = Ease.clamp(f - R0, 0, T);
+    // Blink is NOT inside the scaled #world (an upscaled layer renders his edges soft and
+    // they would snap sharp at the cut): the camera push is applied to his own size and
+    // position with the same numbers — scale k about the point (1580, 800).
+    const k = +getComputedStyle(world).getPropertyValue('--push');
+    b.style.setProperty('--size', 160 * k);
+    b.style.setProperty('--bx', 1580 + k * (X0 - 1580));
+    b.style.setProperty('--x', k * VX * t);
+    b.style.setProperty('--y', -k * y(t));
+    const ti = Math.floor(t + 1e-6);
+    eq3.innerHTML = `t = <span class="n">${ti}</span>    y = 24·${ti} − ${ti}²/2 = <span class="n">${fmt(y(ti))}</span>`;
+
+    // the curve plots itself over the dots, f24-70
+    g.clearRect(0, 0, 1920, 1080);
+    const tip = T * Ease.prog(f, 24, 70, 'inOutSine');
+    if (f < 24) return;
+    g.strokeStyle = '#ff7a1a';
+    g.lineWidth = 3;
+    g.lineJoin = 'round';
+    g.beginPath();
+    for (let s = 0; s <= tip + 1e-6; s += 0.25) {
+      const [x, yy] = P(s);
+      if (s === 0) g.moveTo(x, yy); else g.lineTo(x, yy);
+    }
+    const [tx, ty] = P(tip);
+    g.lineTo(tx, ty);
+    g.stroke();
+    if (f < 74) {
+      g.fillStyle = '#ff7a1a';
+      g.beginPath(); g.arc(tx, ty, 7, 0, Math.PI * 2); g.fill();
+    }
+    // the apex, measured: 288 px at t = 24
+    const a = Ease.prog(f, 60, 72, 'inOutSine');
+    if (a > 0) {
+      g.globalAlpha = a;
+      g.setLineDash([6, 7]);
+      g.strokeStyle = '#5a5a55';
+      g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(421, 512); g.lineTo(960, 512); g.lineTo(960, 800); g.stroke();
+      g.setLineDash([]);
+      g.globalAlpha = 1;
+    }
+  });
+</script>
+</body>
+</html>

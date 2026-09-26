@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>095</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 095 — "Honest". The title holds; the camera drifts in, the text a
+     little faster than the mosaic behind it. Three plain lines say what made
+     the film, and each one lights up the shots it is about: the voice scene,
+     the music scene, and the shot where a person typed the sentence. */
+  @property --zt { syntax: "<number>"; inherits: true; initial-value: 1; }
+  @property --zm { syntax: "<number>"; inherits: true; initial-value: 1; }
+  #grid { inset: 0; transform-origin: 960px 540px; scale: var(--zm); }
+  #text { inset: 0; transform-origin: 960px 560px; scale: var(--zt); }
+  .tile { width: 192px; height: 108px; background: #0d0d0d; overflow: hidden; }
+  .tile iframe { left: 0; top: 0; }
+  .nested .tile { background: #1c1c1b; outline: 1px solid #0d0d0d; }
+  .dim { inset: 0; background: #0d0d0d; opacity: 0.86; }
+  .t { left: 0; width: 1920px; text-align: center; white-space: pre; color: var(--fg); }
+  #t1 { top: 342px; font-size: 112px; line-height: 132px; letter-spacing: -0.01em; }
+  #t2 { top: 494px; font-size: 56px; line-height: 68px; letter-spacing: 0.04em; }
+  #t1 .c { color: var(--acc); }
+  .hon { left: 590px; font-size: 30px; line-height: 40px; color: var(--fg); white-space: pre; }
+  .hon b { font-weight: normal; color: var(--dim); }
+  #h1 { top: 660px; }
+  #h2 { top: 710px; opacity: 0; }
+  #h3 { top: 760px; opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="grid"></div>
+  <div id="text">
+    <div class="t" id="t1">Frame by Frame<span class="c">:</span></div>
+    <div class="t" id="t2">A Written Movie</div>
+    <div class="hon" id="h1"><b>voice  </b>synthetic (offline text-to-speech)</div>
+    <div class="hon" id="h2"><b>music  </b>computed from sine waves</div>
+    <div class="hon" id="h3"><b>idea   </b>a human</div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // local 0 = F16921. "The music is math." F16921-16956 (f0-35), "The idea
+  // came from a person." F17080 (f159). Lines come in on "music" (f4) and
+  // "idea" (f164).
+  const H2 = 4, H3 = 164;
+  Shot.init({ id: 95, sfx: [[H2, 'blip', { gain: 0.5 }], [H3, 'blip', { gain: 0.5, pitch: 1.12 }]] });
+
+  const NESTED = window.parent !== window;
+  // missing/broken shot files would block the clock: release them (see 088)
+  function mini(parent, id, f, css) {
+    const fr = Shot.iframe(parent, id, f, css);
+    fr.addEventListener('load', () => {
+      let ok = false;
+      try { ok = !!(fr.contentWindow.Shot && fr.contentWindow.Shot.info); } catch (e) { ok = false; }
+      if (ok) return;
+      fr.remove();
+      window.dispatchEvent(new MessageEvent('message', { data: { shotReady: 'missing' } }));
+    });
+    return fr;
+  }
+  // the recorder's rAF-polled wait would miss a late clock start (fixes/E.md #1)
+  if (Clock.mode === 'rec') {
+    new MutationObserver((l, o) => {
+      if (document.documentElement.dataset.ready !== '1') return;
+      o.disconnect();
+      Clock.render(Clock.t);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ready'] });
+  }
+
+  const grid = document.getElementById('grid');
+  if (NESTED) grid.classList.add('nested');
+  TIMELINE.shots.forEach((s, i) => {
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    tile.style.left = (i % 10) * 192 + 'px';
+    tile.style.top = Math.floor(i / 10) * 108 + 'px';
+    if (!NESTED) mini(tile, s.id, Math.floor(s.frames / 2), 'width:192px; height:108px');
+    const dim = document.createElement('div');
+    dim.className = 'dim';
+    tile.appendChild(dim);
+    grid.appendChild(tile);
+    // each line lights the shots it is about (voice from 094, then music, then the idea)
+    if (s.scene === 11) Shot.kf(dim, 'opacity', [[0, 0.5], [20, 0.5], [44, 0.86, 'inOutSine']]);
+    if (s.scene === 10) Shot.kf(dim, 'opacity', [[H2 + 2, 0.86], [H2 + 20, 0.5, 'inOutSine'], [130, 0.5], [156, 0.86, 'inOutSine']]);
+    if (s.id === 7) Shot.kf(dim, 'opacity', [[H3, 0.86], [H3 + 14, 0.2, 'inOutSine']]);
+  });
+
+  Shot.kf('#text', '--zt', [[0, 1], [179, 1.05, 'inOutSine']]);
+  Shot.kf('#grid', '--zm', [[0, 1], [179, 1.025, 'inOutSine']]);
+  Shot.kf('#h2', 'opacity', [[H2, 0], [H2 + 10, 1, 'outCubic']]);
+  Shot.kf('#h2', 'translate', [[H2, '-24px 0'], [H2 + 12, '0 0', 'outCubic']]);
+  Shot.kf('#h3', 'opacity', [[H3, 0], [H3 + 10, 1, 'outCubic']]);
+  Shot.kf('#h3', 'translate', [[H3, '-24px 0'], [H3 + 12, '0 0', 'outCubic']]);
+</script>
+</body>
+</html>

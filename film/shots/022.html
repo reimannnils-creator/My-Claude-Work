@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>022</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 022 — "18,000". The camera pulls far back from the one-second
+     strip: it is the first row of a grid of 18000 frame cells — 30 per row
+     (a second), 60 rows per block (a minute), 10 blocks. The counter races
+     as the cells fill, the formula writes itself next to it. */
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #count { left: 120px; top: 250px; width: 700px; font-size: 120px; line-height: 1; color: var(--fg); white-space: pre; opacity: 0; }
+  #countLab { left: 124px; top: 392px; font-size: 30px; color: var(--dim); opacity: 0; }
+  .fx { top: 560px; left: 120px; font-size: 44px; line-height: 60px; color: var(--fg); white-space: pre; opacity: 0; }
+  .fx b { font-weight: normal; color: var(--acc); }
+  #fx2 { top: 626px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div id="count">30</div>
+  <div id="countLab">frames</div>
+  <div class="fx" id="fx1"><b>10:00</b> × <b>30</b> fps</div>
+  <div class="fx" id="fx2">= <b>18000</b> frames</div>
+  <div class="blink" id="b" style="--size:150; --bx:1772; --by:699"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // local 0 = F3841 = the last frame of 021 carried on. "Ten minutes make
+  // eighteen thousand frames." f49-124. Pull back f4-64, count f14-110.
+  Shot.init({ id: 22, sfx: [[4, 'whoosh', { gain: 0.8, pitch: 0.8 }], [40, 'swell', { gain: 0.6 }], [110, 'pop', { gain: 0.7 }]] });
+  const b = document.getElementById('b');
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const MONO = '"DejaVu Sans Mono", monospace';
+  const TOTAL = TIMELINE.frames;              // 18000
+  const PER_ROW = TIMELINE.fps;               // 30 cells = 1 second
+  const ROWS = 60;                            // 60 seconds = 1 minute block
+  const PITCH = 56, BOX = 48, G = 560;        // world units: 021's strip is S = 1
+  const blockX = (m) => (m % 5) * (PER_ROW * PITCH + G);
+  const blockY = (m) => Math.floor(m / 5) * (ROWS * PITCH + G);
+  const W = 5 * PER_ROW * PITCH + 4 * G - (PITCH - BOX), H = 2 * ROWS * PITCH + G - (PITCH - BOX);
+  const S1 = Math.min(940 / W, 680 / H);      // the whole film fits x 860-1800, y 120-800
+  const O1 = [860, 120 + (680 - H * S1) / 2];
+
+  function cam(f) {
+    const u = Ease.prog(f, 4, 64, 'inOutCubic');
+    const S = Math.exp(Math.log(S1) * u);
+    return { S, ox: 124 + (O1[0] - 124) * u, oy: 700 + (O1[1] - 700) * u };
+  }
+  // how many frames are filled: 30 (one second, from 021) -> 18000
+  const countAt = (f) => Math.round(30 + (TOTAL - 30) * Ease.prog(f, 14, 110, 'inOutSine'));
+
+  Shot.kfs('#count', { opacity: [[12, 0], [22, 1, 'outCubic']], translate: [[12, '0 16px'], [22, '0 0', 'outCubic']] });
+  Shot.kf('#countLab', 'opacity', [[16, 0], [26, 1, 'outCubic']]);
+  Shot.kfs('#fx1', { opacity: [[50, 0], [62, 1, 'outCubic']], translate: [[50, '-24px 0'], [62, '0 0', 'outCubic']] });
+  Shot.kfs('#fx2', { opacity: [[108, 0], [120, 1, 'outCubic']], translate: [[108, '-24px 0'], [120, '0 0', 'outCubic']] });
+
+  const count = document.getElementById('count');
+  Clock.on((f) => {
+    const { S, ox, oy } = cam(f);
+    const n = countAt(f);
+    ctx.clearRect(0, 0, 1920, 1080);
+    // cells: outlined boxes while big, small solid tiles once far away
+    const big = Ease.prog(S, 0.25, 0.55, 'inOutSine');   // 1 = boxes, 0 = tiles
+    const gap = Math.max(PITCH - BOX, 1.3 / S);           // keep a visible gap when tiny
+    const cw = (PITCH - gap) * S;
+    const front = 900;                                    // the newest cells glow
+    const rest = Ease.prog(f, 4, 26, 'inOutSine');        // the rest of the film appears as we pull back
+    for (let m = 0; m < 10; m++) {
+      const bx = ox + blockX(m) * S, by = oy + blockY(m) * S;
+      if (bx > 1940 || by > 1100 || bx + PER_ROW * PITCH * S < -20 || by + ROWS * PITCH * S < -20) continue;
+      for (let r = 0; r < ROWS; r++) {
+        const y = by + r * PITCH * S;
+        if (y > 1100 || y + cw < -20) continue;
+        for (let c = 0; c < PER_ROW; c++) {
+          const i = m * ROWS * PER_ROW + r * PER_ROW + c;
+          const x = bx + c * PITCH * S;
+          if (x > 1940 || x + cw < -20) continue;
+          if (i >= PER_ROW && rest <= 0) continue;
+          ctx.globalAlpha = i >= PER_ROW ? rest : 1;
+          if (i < n) {
+            const age = n - i;
+            ctx.fillStyle = age < front && n < TOTAL ? '#ff7a1a' : (big > 0.5 ? '#ff7a1a' : '#b3561a');
+            if (big > 0 && S > 0.2) {
+              ctx.beginPath(); ctx.roundRect(x, y, cw, cw, 4 * S); ctx.fill();
+              ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 2 * S; ctx.stroke();   // as 021 drew them
+            } else ctx.fillRect(x, y, cw, cw);
+          } else if (big > 0) {
+            const a0 = ctx.globalAlpha;
+            ctx.globalAlpha = a0 * big;
+            ctx.strokeStyle = '#7c7c76'; ctx.lineWidth = 2 * Math.max(S, 0.3);
+            ctx.beginPath(); ctx.roundRect(x, y, cw, cw, 4 * S); ctx.stroke();
+            ctx.globalAlpha = a0 * (1 - big);
+            ctx.fillStyle = '#222220'; ctx.fillRect(x, y, cw, cw);
+          } else { ctx.fillStyle = '#222220'; ctx.fillRect(x, y, cw, cw); }
+        }
+      }
+      ctx.globalAlpha = 1;
+      // minute labels once the blocks are small
+      const la = Ease.prog(f, 52, 70, 'inOutSine');
+      if (la > 0) {
+        ctx.globalAlpha = la;
+        ctx.fillStyle = '#7c7c76'; ctx.font = '20px ' + MONO; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        ctx.fillText(m + ':00', bx, by - 10);
+        ctx.globalAlpha = 1;
+      }
+    }
+    // 021's numbers and bracket ride along with the strip and fade
+    const la = 1 - Ease.prog(f, 0, 14, 'inOutSine');
+    if (la > 0) {
+      ctx.globalAlpha = la;
+      ctx.fillStyle = '#7c7c76'; ctx.font = 20 * S + 'px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      for (let c = 0; c < PER_ROW; c++) {
+        ctx.fillStyle = c === 29 ? '#d8d8d0' : '#7c7c76';
+        ctx.fillText(String(c + 1), ox + (c * PITCH + BOX / 2) * S, oy + 60 * S);
+      }
+      ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = 2 * S;
+      const xa = ox, xb = ox + (29 * PITCH + BOX) * S, yb = oy + 100 * S;
+      ctx.beginPath(); ctx.moveTo(xa, yb - 8 * S); ctx.lineTo(xa, yb); ctx.lineTo(xb, yb); ctx.lineTo(xb, yb - 8 * S); ctx.stroke();
+      ctx.font = 26 * S + 'px ' + MONO; ctx.fillStyle = '#d8d8d0';
+      ctx.fillText('1 second = 30 frames', (xa + xb) / 2, oy + 116 * S);
+      ctx.globalAlpha = 1;
+    }
+    count.textContent = String(n);
+    // Blink stays on box 30 of the first second and shrinks with the world
+    b.style.setProperty('--size', (150 * S).toFixed(3));
+    b.style.setProperty('--bx', (ox + (29 * PITCH + BOX / 2) * S).toFixed(2));
+    b.style.setProperty('--by', (oy - S).toFixed(2));
+    b.style.setProperty('--lx', (-0.8 + 0.8 * Ease.prog(f, 0, 30)).toFixed(3));
+    b.style.setProperty('--ly', (0.5 - 1.3 * Ease.prog(f, 0, 30)).toFixed(3));
+  });
+</script>
+</body>
+</html>

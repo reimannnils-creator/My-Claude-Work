@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>090</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 090 — "-framerate 30". Blink drops onto the floor line the tracks
+     folded into. The line types itself; from F16061 its 30 and Blink pulse
+     on every beat from the same --beat value. Under the line, the frames of
+     the current second tick by: 30 per second, a beat every 20. */
+  @property --push { syntax: "<number>"; inherits: true; initial-value: 1; }
+  #world { inset: 0; transform-origin: 960px 580px; scale: var(--push); }
+  #file { left: 120px; top: 418px; }
+  #code { top: 500px; }
+  #floor { left: 1120px; top: 721px; width: 560px; height: 2px; background: var(--faint); }
+  /* --beat is written inline on Blink by the live code (unregistered, so it
+     is only read here with var()): Blink scales and glows with the digits */
+  #b {
+    scale: calc(var(--sx) * (1 + var(--beat, 0) * 0.12)) calc(var(--sy) * (1 + var(--beat, 0) * 0.12));
+  }
+  #b .bk-body {
+    box-shadow: 0 0 calc(var(--size) * (0.16 + var(--beat, 0) * 0.14) * 1px) rgba(255, 122, 26, calc(0.28 + var(--beat, 0) * 0.2));
+  }
+  /* one second of frames */
+  #sec { left: 120px; top: 646px; width: 660px; height: 60px; opacity: 0; }
+  .fr { top: 0; width: 18px; height: 18px; border: 2px solid #3a3a37; border-radius: 3px; }
+  .fr.past { background: #3a3a37; }
+  .fr.now { background: var(--fg); border-color: var(--fg); }
+  .fr.now.beat { background: var(--acc); border-color: var(--acc); }
+  .bt { top: 26px; width: 18px; height: 4px; border-radius: 2px; background: var(--acc); opacity: 0; }
+  #cap { left: 120px; top: 698px; font-size: 22px; line-height: 28px; color: var(--dim); white-space: pre; opacity: 0; }
+  #cap b { font-weight: normal; color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="world">
+    <div class="live-file" id="file">shots/090.html</div>
+    <code id="code">-framerate 30</code>
+    <div id="sec"></div>
+    <div id="cap"><b>30</b> frames = 1 second     <b>20</b> frames = 1 beat</div>
+    <div id="floor"></div>
+    <div class="blink idle" id="b" style="--size:360; --bx:1400; --by:720"></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/livecode.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 90, sfx: [[13, 'land', { gain: 1.1 }]] });
+  const b = document.getElementById('b');
+  // --fr (the 30) and --beat are written to Blink and read back for the digits
+  LiveCode.mount({ id: 'framerate', el: '#code', target: b });
+
+  // local 0 = F16001. Blink drops in f0-13, typing f20-44, beat pulse from
+  // f60 (F16061), line fades f169-199 (timeline).
+  Shot.kf(b, '--y', [[0, -900], [13, 0, 'inQuad']]);
+  Shot.kf(b, '--sy', [[13, 1], [17, 0.8, 'outQuad'], [30, 1, 'outBack']]);
+  Shot.kf(b, '--sx', [[13, 1], [17, 1.16, 'outQuad'], [30, 1, 'outBack']]);
+  Shot.kf(b, '--lx', [[0, 0], [22, -0.85, 'inOutSine'], [52, -0.85], [66, 0, 'inOutCubic'], [140, 0], [160, -0.5, 'inOutSine'], [199, -0.2, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, -0.6], [13, 0, 'outCubic'], [22, 0.3, 'inOutSine'], [52, 0.3], [66, 0, 'inOutCubic']]);
+  Shot.kf('#file', 'opacity', [[16, 0], [30, 1, 'outCubic'], [169, 1], [199, 0, 'inOutSine']]);
+  Shot.kf('#sec', 'opacity', [[44, 0], [58, 1, 'outCubic'], [169, 1], [199, 0, 'inOutSine']]);
+  Shot.kf('#cap', 'opacity', [[50, 0], [64, 1, 'outCubic'], [169, 1], [199, 0, 'inOutSine']]);
+  Shot.kf('#world', '--push', [[0, 1], [199, 1.03, 'inOutSine']]);
+
+  // the frames of the current second: box i = film frame F with (F - 1) % 30 = i.
+  // Constant speed on purpose: this is the clock itself.
+  const sec = document.getElementById('sec');
+  const boxes = [];
+  for (let i = 0; i < 30; i++) {
+    const fr = document.createElement('div');
+    fr.className = 'fr';
+    fr.style.left = i * 22 + 'px';
+    const bt = document.createElement('div');
+    bt.className = 'bt';
+    bt.style.left = i * 22 + 'px';
+    sec.appendChild(fr);
+    sec.appendChild(bt);
+    boxes.push({ fr, bt });
+  }
+  Clock.on((f) => {
+    const F = Clock.F(Math.floor(f + 1e-6));
+    const cur = (F - 1) % 30;
+    boxes.forEach((bx, i) => {
+      const Fi = F - cur + i;                 // the film frame this box stands for
+      const beat = (Fi - 1) % 20 === 0;
+      bx.fr.className = 'fr' + (i < cur ? ' past' : i === cur ? ' now' : '') + (beat ? ' beat' : '');
+      bx.bt.style.opacity = beat ? 1 : 0;
+    });
+  });
+</script>
+</body>
+</html>

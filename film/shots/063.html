@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>063</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 063 — "Surf". The Math.sin tone dies away; out of the band grows a
+     big swell across the whole frame: the notes that are sounding right now,
+     each at its real frequency and current level, added up and slowed down
+     400 times. Blink hops on and surfs it, tilting with the slope; then he
+     jumps off to the right and the sea goes flat (064 opens on that line). */
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #floor { left: 1280px; top: 831px; width: 440px; height: 2px; background: var(--faint); }
+  #hz { left: 120px; top: 872px; font-size: 26px; color: var(--dim); white-space: pre; }
+  #hz b { font-weight: normal; color: var(--acc); }
+  #note { left: 120px; top: 110px; font-size: 24px; color: var(--dim); white-space: pre; opacity: 0; }
+  #note b { font-weight: normal; color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div id="hz">110 · w = <b>440.0</b> Hz</div>
+  <div id="note"><b>the notes sounding now</b>, added up, slowed down 400×</div>
+  <div id="floor"></div>
+  <div class="blink idle" id="b" style="--size:320; --bx:1500; --by:830; --lx:-0.75; --ly:0.45"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script src="../audio/music.js"></script>
+<script>
+  Shot.init({ id: 63, sfx: [[12, 'jump'], [38, 'land', { gain: 0.8 }], [140, 'jump', { pitch: 1.15 }], [142, 'whoosh', { gain: 0.5 }]] });
+  const b = document.getElementById('b');
+  const cv = document.getElementById('cv');
+  const g = cv.getContext('2d');
+  const E = Ease;
+
+  // local 0 = F11041. n65 (Blink) "Surf's up!" f39-60.
+  // The line's 110*w Hz tone ends at F11041 and releases for 0.5 s (audio/music.js).
+  const T_LINE = Music.tOf(10881);
+  const BX = 120, BW = 1060, BY = 720, WIN = 3 / Music.ROOT;
+  const MWIN = 4 / Music.ROOT;
+  const soft = (v, lim) => lim * Math.tanh(v / lim);
+  const tOf = (f) => (Clock.F(f) - 1) / 30;
+  const TA = tOf(0);
+
+  // --- the swell: sum of the tone notes sounding now (fundamentals up to 700 Hz),
+  // each at its current level (averaged over 4 frames, so a bass hit swells
+  // instead of snapping), phases running 400x slower than real time.
+  const SLOW = 400, PXS = 96000;               // 96000 px per second of signal: 20 ms across the frame
+  const YC0 = 640, G = 480;
+  function notesNow(f) {
+    const acc = new Map();
+    for (let k = 0; k < 4; k++) {
+      for (const n of Music.notesAt(tOf(f - k))) {
+        const nt = n.note;
+        if (nt.kind !== 'tone' || nt.fn || n.f > 700) continue;
+        const lvl = n.level * (nt.ampFn ? nt.ampFn(tOf(f - k)) : 1);   // real level (ampFn: the drone)
+        acc.set(nt, (acc.get(nt) || 0) + lvl / 4);
+      }
+    }
+    return [...acc.entries()].map(([nt, lvl]) => ({ f: nt.f, t0: nt.t0, lvl }));
+  }
+  function seaAt(f) {
+    const ns = notesNow(f);
+    const ts = TA + (tOf(f) - TA) / SLOW;         // slowed film time
+    const grow = E.prog(f, 6, 40, 'inOutCubic');
+    const calm = 1 - E.prog(f, 140, 176, 'inOutCubic');
+    const yc = E.lerp(YC0, 540, E.prog(f, 140, 176, 'inOutCubic'));
+    return (x) => {
+      let s = 0;
+      for (const n of ns) s += n.lvl * Music.sin1(n.f * (ts + x / PXS - n.t0));
+      return yc - G * grow * calm * s;
+    };
+  }
+
+  // --- Blink's ride, as a function of the frame (so any frame can be drawn alone)
+  const RIDE_X = (f) => 820 + 70 * Math.sin(2 * Math.PI * (f - 40) / 160) * E.prog(f, 40, 70, 'inOutSine');
+  function blinkAt(f) {
+    const sea = seaAt(f);
+    const hop = E.prog(f, 12, 38, 'inOutSine');
+    const off = E.prog(f, 140, 166, 'inOutSine');
+    // his base is a board 180 px long: tilt = the chord under it, and the board
+    // rests on the surface (touches it, never cuts into it)
+    let x = RIDE_X(f);
+    const m = Math.max(-0.45, Math.min(0.45, (sea(x + 90) - sea(x - 90)) / 180));
+    let y = Infinity;
+    for (let i = -90; i <= 90; i += 10) y = Math.min(y, sea(x + i) - m * i);
+    let rot = Math.atan(m) * 180 / Math.PI;
+    let size = 200;
+    if (f < 38) {                                // hop from the floor onto the swell
+      const arc = -180 * Math.sin(Math.PI * hop);
+      x = E.lerp(1500, x, hop); y = E.lerp(830, y, hop) + arc;
+      rot = E.lerp(0, rot, hop) - 10 * Math.sin(Math.PI * hop);
+      size = E.lerp(320, 200, hop);
+    }
+    if (f > 140) {                               // and off, out of the frame to the right
+      const arc = -220 * Math.sin(Math.PI * Math.min(1, off * 1.25));
+      x = E.lerp(x, 2160, off); y = E.lerp(y, 600, off) + arc;
+      rot = E.lerp(rot, 18, off);
+    }
+    return { x, y, rot, size, sea };
+  }
+
+  Shot.kf('#hz', 'opacity', [[0, 1], [14, 0, 'inOutSine']]);
+  Shot.kf('#floor', 'opacity', [[10, 1], [30, 0, 'inOutSine']]);
+  Shot.kf('#note', 'opacity', [[52, 0], [68, 1, 'outCubic'], [126, 1], [142, 0, 'inOutSine']]);
+  Shot.kf(b, '--lx', [[0, -0.75], [14, 0.2, 'inOutSine'], [40, 0.7, 'inOutSine'], [140, 0.9, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0.45], [14, 0.3, 'inOutSine'], [40, 0.25, 'inOutSine'], [120, 0.2]]);
+
+  Clock.on((f) => {
+    g.clearRect(0, 0, 1920, 1080);
+    const t = tOf(f);
+    // 1) what 062 left in the band: the music (dim) and the dying line tone
+    const bandOp = 1 - E.prog(f, 4, 24, 'inOutSine');
+    if (bandOp > 0) {
+      const tw = Math.floor(t * 55) / 55;
+      g.beginPath();
+      for (let i = 0; i <= 800; i++) {
+        const u = i / 800;
+        const y = BY - 0.5 * soft(600 * Music.mono(tw + u * MWIN), 260);
+        if (i) g.lineTo(BX + u * BW, y); else g.moveTo(BX + u * BW, y);
+      }
+      g.globalAlpha = 0.28 * bandOp;
+      g.strokeStyle = '#7c7c76'; g.lineWidth = 2; g.lineJoin = 'round'; g.stroke();
+      g.globalAlpha = 1;
+      const n = Music.notesAt(t).find((x) => x.note.fn && Math.abs(x.note.t0 - T_LINE) < 1e-6);
+      const amp = n ? 110 * n.level / n.note.amp : 0;
+      if (amp > 0.5) {
+        g.beginPath();
+        for (let i = 0; i <= 1400; i++) {
+          const ph = 2 * Math.PI * Music.ROOT * (i / 1400 * WIN);
+          const y = BY - amp * Math.sin(4 * ph);          // w = 4, as the line left it
+          if (i) g.lineTo(BX + i / 1400 * BW, y); else g.moveTo(BX + i / 1400 * BW, y);
+        }
+        g.strokeStyle = '#d8d8d0'; g.lineWidth = 3; g.stroke();
+      }
+    }
+    // 2) the sea
+    const bk = blinkAt(f);
+    const sea = bk.sea;
+    const pts = [];
+    for (let x = -8; x <= 1928; x += 4) pts.push([x, sea(x)]);
+    const fillOp = E.prog(f, 10, 40, 'inOutSine') * (1 - E.prog(f, 140, 172, 'inOutSine'));
+    if (fillOp > 0) {
+      const gr = g.createLinearGradient(0, 480, 0, 930);
+      gr.addColorStop(0, `rgba(216,216,208,${0.07 * fillOp})`);
+      gr.addColorStop(1, 'rgba(216,216,208,0)');
+      g.beginPath();
+      pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.lineTo(1928, 940); g.lineTo(-8, 940); g.closePath();
+      g.fillStyle = gr; g.fill();
+    }
+    const lineOp = E.prog(f, 6, 22, 'inOutSine');
+    g.beginPath();
+    pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.globalAlpha = lineOp;
+    g.strokeStyle = '#d8d8d0'; g.lineWidth = 3; g.lineJoin = 'round'; g.stroke();
+    g.globalAlpha = 1;
+    // 3) spray off the back of the board: each drop is a function of its birth frame
+    if (f > 40 && f < 150) {
+      for (let s = Math.floor(f) - 14; s <= f; s++) {
+        if (s < 40 || s > 140) continue;
+        const r = seeded(s * 7 + 3);
+        const p = blinkAt(s);
+        const age = f - s;
+        for (let k = 0; k < 3; k++) {
+          const vx = -3 - 5 * r(), vy = -4 - 5 * r();
+          const x = p.x - 90 + vx * age - 8 * age;            // the water moves left under him
+          const y = p.y - 6 + vy * age + 0.45 * age * age;
+          const a = Math.max(0, 1 - age / 14);
+          g.fillStyle = k ? `rgba(216,216,208,${0.7 * a})` : `rgba(255,122,26,${0.8 * a})`;
+          g.beginPath(); g.arc(x, y, 2.2 + 2 * r(), 0, 2 * Math.PI); g.fill();
+        }
+      }
+    }
+    // 4) Blink rides: his feet on the surface, tilted with the slope
+    b.style.setProperty('--bx', bk.x.toFixed(2));
+    b.style.setProperty('--by', (bk.y + 2).toFixed(2));
+    b.style.setProperty('--rot', bk.rot.toFixed(2));
+    b.style.setProperty('--size', bk.size.toFixed(2));
+    const land = E.prog(f, 37, 41, 'outQuad') - E.prog(f, 41, 52, 'outBack');
+    const w4 = 1 - E.prog(f, 0, 14, 'inOutSine');       // 062 left him stretched (w = 4)
+    b.style.setProperty('--sy', (1 - 0.16 * land + 0.06 * w4).toFixed(3));
+    b.style.setProperty('--sx', (1 + 0.16 * land - 0.04 * w4).toFixed(3));
+    b.style.setProperty('--es', (1 + 0.28 * w4 + 0.18 * (E.prog(f, 38, 44) - E.prog(f, 62, 76))).toFixed(3));
+  });
+</script>
+</body>
+</html>

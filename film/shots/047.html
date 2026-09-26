@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>047</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 047 — "The jump". Side view, one jump across the whole stage. Every
+     frame leaves a dot where his feet were: the dots are spaced evenly left to
+     right, but bunch up at the top — together they draw a parabola. Then the
+     graph paper of 048 fades in under them. */
+  #grid {
+    inset: 0; opacity: 0;
+    background-image:
+      linear-gradient(to right, #20201e 1px, transparent 1px),
+      linear-gradient(to bottom, #20201e 1px, transparent 1px),
+      linear-gradient(to right, #161615 1px, transparent 1px),
+      linear-gradient(to bottom, #161615 1px, transparent 1px);
+    background-size: 200px 200px, 200px 200px, 40px 40px, 40px 40px;
+    background-position: 20px 0, 20px 0, 20px 0, 20px 0;
+  }
+  #floor { left: 0; top: 801px; width: 1920px; height: 2px; background: var(--faint); }
+  #tape { left: 1500px; top: 816px; width: 0; height: 0; }
+  #tape div { left: -17px; top: -3px; width: 34px; height: 6px; border-radius: 1px; background: var(--acc); }
+  #tape div:nth-child(1) { rotate: 35deg; } #tape div:nth-child(2) { rotate: -35deg; }
+  .dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--fg); opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="grid"></div>
+  <div id="floor"></div>
+  <div id="tape"><div></div><div></div></div>
+  <div id="dots"></div>
+  <div class="blink" id="b" style="--size:160; --bx:1500; --by:800; --sx:1.18; --sy:0.78; --rot:4; --lx:-0.9; --ly:-0.35; --eo:0.55"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 47, sfx: [[30, 'jump'], [78, 'land'], [128, 'swell', { gain: 0.35 }]] });
+  const b = document.getElementById('b');
+
+  // local 0 = F8161 (046's last frame: crouched on the tape mark at x 1500, size 160).
+  // n47 "When Blink jumps, that's not a drawing." f29-94; n48 "It's an equation for gravity." f139-184.
+  // REAL PHYSICS for his feet: height h(t) = v·t − g·t²/2 with v = 24 px/frame, g = 1 px/frame²,
+  // t = frames since take-off: up for 24 frames to 288 px, down for 24; 22.5 px/frame to the left.
+  const T0 = 30, V = 24, G = 1, T = 2 * V / G, VX = -22.5, X0 = 1500;
+  const h = (t) => V * t - G * t * t / 2;
+  const tOf = (f) => Ease.clamp(f - T0, 0, T);
+  Clock.on((f) => {
+    const t = tOf(f);
+    b.style.setProperty('--x', VX * t);
+    b.style.setProperty('--y', -h(t));
+  });
+
+  // squash & stretch: crouch deeper, release into a stretch, round at the top,
+  // stretched on the way down, squash on contact, recover with a little overshoot
+  const SY = [[0, 0.78], [26, 0.74, 'inOutSine'], [29, 0.74], [33, 1.24, 'outQuad'], [54, 1, 'inOutSine'],
+              [76, 1.1, 'inQuad'], [78, 1.1], [82, 0.72, 'outQuad'], [100, 1, 'outBack']];
+  const SX = [[0, 1.18], [26, 1.22, 'inOutSine'], [29, 1.22], [33, 0.84, 'outQuad'], [54, 1, 'inOutSine'],
+              [76, 0.93, 'inQuad'], [78, 0.93], [82, 1.3, 'outQuad'], [100, 1, 'outBack']];
+  Shot.kf(b, '--sy', SY);
+  Shot.kf(b, '--sx', SX);
+  Shot.kf(b, '--rot', [[0, 4], [26, 4.5, 'inOutSine'], [34, -8, 'outCubic'], [60, 0, 'inOutSine'], [77, 3, 'inOutSine'], [84, -2, 'outQuad'], [98, 0, 'outBack']]);
+  Shot.kf(b, '--eo', [[0, 0.55], [28, 0.5], [32, 1, 'outCubic'], [78, 1], [80, 0.3, 'outQuad'], [90, 1, 'inOutSine']]);
+  Shot.kf(b, '--es', [[30, 1], [36, 1.2, 'outCubic'], [60, 1, 'inOutSine']]);
+  // eyes: where he's going, down at the landing, then back up at his own trail
+  Shot.kf(b, '--lx', [[0, -0.9], [100, -0.9], [112, 0.85, 'inOutCubic']]);
+  Shot.kf(b, '--ly', [[0, -0.35], [40, -0.35], [68, 0.35, 'inOutSine'], [100, 0.35], [112, -0.65, 'inOutCubic']]);
+
+  // one dot per frame where his feet were (drawn under him)
+  const dots = document.getElementById('dots');
+  for (let t = 0; t <= T; t++) {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    d.style.left = (X0 + VX * t) + 'px';
+    d.style.top = (800 - h(t)) + 'px';
+    dots.appendChild(d);
+    const f = T0 + t;
+    const w = 104 + t * 0.6;                        // later: a light runs along the trail
+    Shot.kf(d, 'opacity', [[f, 0], [f + 1, 0.9, 'outCubic']]);
+    Shot.kf(d, 'backgroundColor', [[w, '#d8d8d0'], [w + 3, '#ff7a1a', 'outCubic'], [w + 16, '#d8d8d0', 'inOutSine']]);
+    Shot.kf(d, 'scale', [[w, '1'], [w + 3, '1.6', 'outCubic'], [w + 16, '1', 'inOutSine']]);
+  }
+  Shot.kf('#tape', 'opacity', [[118, 1], [140, 0, 'inOutSine']]);
+  Shot.kf('#grid', 'opacity', [[126, 0], [159, 1, 'inOutSine']]);
+</script>
+</body>
+</html>

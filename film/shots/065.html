@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>065</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 065 — "Climax". Blink pops out of the dot the scope collapsed into.
+     Around him the whole mix: a ring made of this frame's 1600 samples, and a
+     radial spectrum of every note sounding now (each note's partials, the
+     kick's falling pitch, the noise of hats and snare), pulsing on the beat.
+     Left: the sample rate and a racing sample counter. Right: all the voices.
+     At the end Blink drops to the bottom of the ring and the ring unrolls
+     into a flat wave he stands on (066 continues from there). */
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #rate { left: 120px; top: 300px; opacity: 0; }
+  #rate .big { left: 0; top: 0; font-size: 76px; line-height: 1; color: var(--fg); white-space: pre; }
+  #rate .sub { left: 0; top: 90px; font-size: 28px; color: var(--dim); white-space: pre; }
+  #rate .lab { left: 0; top: 180px; font-size: 22px; color: var(--dim); white-space: pre; }
+  #rate .ctr { left: 0; top: 214px; font-size: 44px; line-height: 1; color: var(--acc); white-space: pre; }
+  #rate .per { left: 0; top: 274px; font-size: 22px; color: var(--dim); white-space: pre; }
+  #voices { left: 1440px; top: 330px; width: 380px; height: 400px; opacity: 0; }
+  .v { left: 0; width: 380px; height: 40px; font-size: 24px; line-height: 40px; color: var(--dim); white-space: pre; }
+  .v i { position: absolute; display: block; left: 150px; top: 17px; height: 6px; width: 0; border-radius: 3px; background: var(--acc); }
+  .v u { left: 150px; top: 19px; height: 2px; width: 200px; background: var(--faint); text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div id="rate">
+    <div class="big">48000</div>
+    <div class="sub">samples per second</div>
+    <div class="lab">this frame starts at sample</div>
+    <div class="ctr" id="ctr">0</div>
+    <div class="per">+1600 every frame</div>
+  </div>
+  <div id="voices"></div>
+  <div class="blink" id="b" style="--size:0; --bx:960; --by:540"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script src="../audio/music.js"></script>
+<script>
+  Shot.init({ id: 65, sfx: [[2, 'pop', { gain: 0.8 }], [142, 'jump', { pitch: 0.9, gain: 0.6 }], [150, 'land', { gain: 0.6 }], [152, 'whoosh', { gain: 0.5 }]] });
+  const b = document.getElementById('b');
+  const cv = document.getElementById('cv');
+  const g = cv.getContext('2d');
+  const E = Ease;
+  const ctr = document.getElementById('ctr');
+  const tOf = (f) => (Clock.F(f) - 1) / 30;
+  const CX = 960, CY = 540, R0 = 200;
+
+  // local 0 = F11401. n67 "Forty-eight thousand numbers, every second." f19-89.
+  // Scene 10 starts on a beat (F10321), so beats fall on (F - 1) % 20 === 0.
+  Shot.kf('#rate', 'opacity', [[14, 0], [28, 1, 'outCubic'], [132, 1], [146, 0, 'inOutSine']]);
+  Shot.kf('#rate', 'translate', [[14, '-24px 0'], [30, '0 0', 'outCubic']]);
+  Shot.kf('#voices', 'opacity', [[24, 0], [40, 1, 'outCubic'], [132, 1], [146, 0, 'inOutSine']]);
+  Shot.kf('#voices', 'translate', [[24, '24px 0'], [42, '0 0', 'outCubic']]);
+  // Blink grows out of the dot (centre fixed at y 540), later drops to the ring's floor
+  Shot.kf(b, '--size', [[0, 0], [16, 150, 'outBack']]);
+  Shot.kf(b, '--by', [[0, 540], [16, 615, 'outBack'], [140, 615], [150, 740, 'inQuad']]);
+  Shot.kf(b, '--lx', [[16, 0], [30, -0.8, 'inOutSine'], [70, -0.8], [86, 0.8, 'inOutSine'], [126, 0.8], [140, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[16, 0], [30, -0.2, 'inOutSine'], [126, -0.2], [140, 0.4, 'inOutSine']]);
+
+  // --- the voices of scene 10 (audio/music.js), recognised from their notes
+  const VOICES = [
+    ['drone', (n) => n.kind === 'tone' && n.dur > 60],
+    ['pad', (n) => n.kind === 'tone' && n.wave === 'saw'],
+    ['bass', (n) => n.kind === 'tone' && n.wave === 'tri' && n.decay && n.f < 200],
+    ['arpeggio', (n) => n.kind === 'tone' && n.wave === 'sine' && n.decay],
+    ['lead', (n) => n.kind === 'tone' && n.wave === 'tri' && !n.decay && n.dur < 60],
+    ['kick', (n) => n.kind === 'kick'],
+    ['hats', (n) => n.kind === 'hat'],
+    ['snare', (n) => n.kind === 'snare'],
+  ];
+  const vEl = VOICES.map(([name], i) => {
+    const d = document.createElement('div');
+    d.className = 'v';
+    d.style.top = i * 46 + 'px';
+    d.textContent = name;
+    const u = document.createElement('u');
+    const bar = document.createElement('i');
+    d.append(u, bar);
+    document.getElementById('voices').appendChild(d);
+    return { d, bar };
+  });
+
+  // --- spectrum: 72 log-spaced bins from 40 Hz to 5 kHz, mirrored left/right
+  const NB = 72, FLO = 40, FHI = 5000;
+  const binOf = (hz) => (Math.log(hz / FLO) / Math.log(FHI / FLO)) * NB;
+  function spectrum(t) {
+    const s = new Float64Array(NB);
+    const add = (hz, a, width = 0.7) => {
+      if (hz < FLO || hz > FHI || a <= 0) return;
+      const c = binOf(hz);
+      for (let k = Math.max(0, Math.floor(c - 3)); k <= Math.min(NB - 1, Math.ceil(c + 3)); k++) {
+        s[k] += a * Math.exp(-0.5 * Math.pow((k + 0.5 - c) / width, 2));
+      }
+    };
+    const noise = (lo, hi, a) => { for (let k = Math.floor(binOf(lo)); k < Math.min(NB, binOf(hi)); k++) s[k] += a; };
+    for (const n of Music.notesAt(t)) {
+      const nt = n.note;
+      const lvl = n.level * (nt.ampFn ? nt.ampFn(t) : 1);
+      const tau = t - nt.t0;
+      if (nt.kind === 'tone') for (const [k, a] of nt.parts) add(n.f * k, lvl * Math.abs(a));
+      else if (nt.kind === 'kick') {
+        const f0 = nt.f0 || 150, f1 = nt.f1 || 48, kk = nt.k || 0.045;
+        add(f1 + (f0 - f1) * Math.exp(-tau / kk), lvl, 1.4);            // the kick's falling pitch
+      } else if (nt.kind === 'hat') noise(2500, FHI, lvl * 0.5);
+      else if (nt.kind === 'snare') { noise(200, FHI, lvl * 0.35); add(190, lvl * 0.5); }
+      else if (nt.kind === 'bell') [1, 2.756, 5.404, 8.93].forEach((m, i) => add(nt.f * m, lvl * [0.6, 0.27, 0.13, 0.06][i]));
+    }
+    return s;
+  }
+  const soft = (v, lim) => lim * Math.tanh(v / lim);
+
+  Clock.on((f) => {
+    g.clearRect(0, 0, 1920, 1080);
+    const t = tOf(f);
+    const F = Clock.F(f);
+    ctr.textContent = Math.round(t * Music.SR).toLocaleString('en-US').replace(/,/g, ' ');
+    const ph = (((F - 1) % 20) + 20) % 20 / 20;
+    const beat = Math.pow(1 - ph, 3);                          // decaying pulse on every beat
+
+    // voices: how loud each one is right now
+    const now = Music.notesAt(t);
+    VOICES.forEach(([, test], i) => {
+      let lv = 0;
+      for (const n of now) if (test(n.note)) lv = Math.max(lv, n.level * (n.note.ampFn ? n.note.ampFn(t) : 1) / n.note.amp);
+      vEl[i].bar.style.width = (200 * lv).toFixed(1) + 'px';
+      vEl[i].d.style.color = lv > 0.02 ? '#d8d8d0' : '#7c7c76';
+    });
+
+    const barsIn = E.prog(f, 6, 30, 'outCubic') * (1 - E.prog(f, 136, 150, 'inOutCubic'));
+    const unroll = E.prog(f, 148, 176, 'inOutCubic');
+
+    // 1) spectrum bars, radiating out of the ring
+    if (barsIn > 0) {
+      const s = spectrum(t);
+      g.lineCap = 'round';
+      for (let k = 0; k < NB; k++) {
+        const db = 20 * Math.log10(s[k] + 1e-6);               // -60 dB .. 0 dB
+        const len = barsIn * 165 * E.clamp((db + 62) / 50);
+        if (len < 2) continue;
+        for (const side of [1, -1]) {
+          const th = -Math.PI / 2 + side * Math.PI * (k + 0.5) / NB;
+          const c = Math.cos(th), sn = Math.sin(th);
+          const r0 = R0 + 18;
+          g.strokeStyle = `rgba(${E.lerp(216, 255, beat * 0.9)},${E.lerp(216, 122, beat * 0.9)},${E.lerp(208, 26, beat * 0.9)},${0.35 + 0.65 * E.clamp(len / 140)})`;
+          g.lineWidth = 7;
+          g.beginPath(); g.moveTo(CX + c * r0, CY + sn * r0); g.lineTo(CX + c * (r0 + len), CY + sn * (r0 + len)); g.stroke();
+        }
+      }
+    }
+    // 2) the ring: this frame's 1600 samples (t .. t + 1/30 s) around the circle,
+    //    unrolling at the end into a flat wave, bottom point fixed at (960, 740)
+    const M = 1600;
+    const L = E.lerp(2 * Math.PI * R0, 1600, unroll);
+    const kap = E.lerp(1 / R0, 0, unroll);
+    const ringOp = E.prog(f, 0, 10, 'inOutSine');
+    g.beginPath();
+    for (let i = 0; i <= M; i++) {
+      const v = soft(Music.mono(t + i / Music.SR) * 90, 28) * E.prog(f, 0, 12);
+      const sArc = (i / M - 0.5) * L;                           // arc length from the bottom point
+      const phi = kap * sArc;
+      // point on the (opening) circle, measured from the bottom point, and its inward normal
+      const x = kap > 1e-9 ? CX + Math.sin(phi) / kap : CX + sArc;
+      const y = kap > 1e-9 ? 740 - (1 - Math.cos(phi)) / kap : 740;
+      const nx = -Math.sin(phi), ny = Math.cos(phi);            // outward (down at the bottom)
+      const px = x - nx * v, py = y - ny * v;
+      if (i) g.lineTo(px, py); else g.moveTo(px, py);
+    }
+    g.globalAlpha = ringOp;
+    g.strokeStyle = unroll > 0 ? `rgb(${E.lerp(124, 216, unroll)},${E.lerp(124, 216, unroll)},${E.lerp(118, 208, unroll)})` : '#7c7c76';
+    g.lineWidth = E.lerp(2, 3, unroll);
+    g.lineJoin = 'round';
+    g.stroke();
+    g.globalAlpha = 1;
+
+    // the dot 064 collapsed into, until Blink has grown out of it
+    const dot = 1 - E.prog(f, 0, 8, 'inOutSine');
+    if (dot > 0) { g.fillStyle = '#ff7a1a'; g.beginPath(); g.arc(CX, CY, 7 * dot, 0, 2 * Math.PI); g.fill(); }
+
+    // Blink bounces on the beat (squash on the kick), still once he stands on the floor
+    const bounce = f < 138 ? beat * E.prog(f, 16, 24) : 0;
+    b.style.setProperty('--sy', (1 - 0.13 * bounce).toFixed(3));
+    b.style.setProperty('--sx', (1 + 0.1 * bounce).toFixed(3));
+    b.style.setProperty('--y', (f < 138 ? -26 * Math.sin(Math.PI * ph) * E.prog(f, 16, 24) : 0).toFixed(2));
+  });
+</script>
+</body>
+</html>

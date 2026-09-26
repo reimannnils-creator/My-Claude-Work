@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>061</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 061 — "The sum". The four rows of 060 slide together onto one axis
+     and add up. Their sum then turns into the real thing: the music signal
+     that is playing at this very frame (Music.mono), held still like an
+     oscilloscope. At the end it drops into the band where 062 draws its line. */
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  .base { left: 480px; width: 1320px; height: 1px; background: var(--faint); }
+  .ratio { left: 120px; font-size: 44px; line-height: 1; color: var(--fg); white-space: pre; }
+  .hz { left: 250px; font-size: 28px; line-height: 1; color: var(--dim); white-space: pre; }
+  #meet { left: 480px; top: 862px; font-size: 22px; color: var(--dim); white-space: pre; }
+  #meet i { display: inline-block; position: relative; width: 0; height: 22px; margin-right: 18px; vertical-align: -4px;
+            border-left: 2px dashed rgba(255, 122, 26, .7); }
+  #sum { left: 480px; top: 180px; font-size: 30px; color: var(--dim); white-space: pre; opacity: 0; }
+  #sum b { font-weight: normal; color: var(--fg); }
+  #now { left: 480px; top: 180px; font-size: 30px; color: var(--dim); white-space: pre; opacity: 0; }
+  #now b { font-weight: normal; color: var(--acc); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="rows"></div>
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div id="meet"><i></i>every 4/110 s = 36.36 ms all four start together</div>
+  <div id="sum"><b>1/1 + 3/2 + 5/4 + 2/1</b>   one wave, added up point by point</div>
+  <div id="now">the music, right now:  t = <b id="tnow">0</b> s</div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script src="../audio/music.js"></script>
+<script>
+  Shot.init({ id: 61, sfx: [[10, 'whoosh', { gain: 0.5 }], [96, 'swell', { gain: 0.5 }]] });
+  const cv = document.getElementById('cv');
+  const g = cv.getContext('2d');
+  const E = Ease;
+  const tnow = document.getElementById('tnow');
+
+  // local 0 = F10681. n62 "...like three over two." ends f14,
+  // n63 "Add the waves up, and you hear the sum." f39-98.
+  const X0 = 480, W = 1320, A = 60;
+  const WIN = 4 / Music.ROOT;                     // 36.36 ms across the row (as in 060)
+  const ROWS = [
+    { r: '1', label: '1/1', y: 250 }, { r: '3/2', label: '3/2', y: 420 },
+    { r: '5/4', label: '5/4', y: 590 }, { r: '2', label: '2/1', y: 760 },
+  ];
+  const rowsEl = document.getElementById('rows');
+  ROWS.forEach((row, i) => {
+    row.hz = Music.ROOT * Music.J[row.r];
+    const base = document.createElement('div');
+    base.className = 'base';
+    base.style.top = row.y + 'px';
+    const ra = document.createElement('div');
+    ra.className = 'ratio';
+    ra.style.top = (row.y - 22) + 'px';
+    ra.textContent = row.label;
+    const hl = document.createElement('div');
+    hl.className = 'hz';
+    hl.style.top = (row.y - 14) + 'px';
+    hl.textContent = row.hz + ' Hz';
+    if (i === 1) { ra.style.color = 'var(--acc)'; hl.style.color = 'var(--acc)'; }
+    rowsEl.append(base, ra, hl);
+    // labels leave, baselines slide to the common axis
+    Shot.kf(ra, 'opacity', [[10 + i * 3, 1], [28 + i * 3, 0, 'inOutSine']]);
+    Shot.kf(hl, 'opacity', [[8 + i * 3, 1], [24 + i * 3, 0, 'inOutSine']]);
+    Shot.kf(base, 'top', [[12, row.y + 'px'], [56, '540px', 'inOutCubic']]);
+    Shot.kf(base, 'opacity', [[40, 1], [70, 0, 'inOutSine']]);
+  });
+  Shot.kf('#meet', 'opacity', [[0, 1], [16, 0, 'inOutSine']]);
+  Shot.kf('#sum', 'opacity', [[50, 0], [62, 1, 'outCubic'], [92, 1], [102, 0, 'inOutSine']]);
+  Shot.kf('#now', 'opacity', [[104, 0], [116, 1, 'outCubic'], [140, 1], [152, 0, 'inOutSine']]);
+
+  // the time origin keeps flowing as in 060 (V per frame, 060 ended at 165 V)
+  // and comes to rest by f60, so the sum can be compared with the signal
+  const V = (1 / Music.ROOT) / 60;
+  const tau0 = (f) => V * (165 + (f < 60 ? f - f * f / 120 : 30));
+  // the music signal is shown like a triggered oscilloscope: the window starts
+  // on a multiple of 1/55 s, the common period of the 55/110/165 Hz drone, so the
+  // steady part stands still and only what changes (pad, bass, drums) moves
+  const soft = (v, lim) => lim * Math.tanh(v / lim);
+
+  Clock.on((f) => {
+    g.clearRect(0, 0, 1920, 1080);
+    const F = Clock.F(f);
+    const t = (F - 1) / 30;                               // film time of this frame
+    tnow.textContent = t.toFixed(2);
+    const t0 = tau0(f);
+    const conv = E.prog(f, 12, 56, 'inOutCubic');         // rows slide onto y 540
+    const rowsOp = 1 - E.prog(f, 62, 86, 'inOutSine');    // then leave the sum alone
+    const sumOp = E.prog(f, 44, 76, 'inOutSine');
+    const real = E.prog(f, 98, 132, 'inOutCubic');        // sum -> the actual signal
+    const band = E.prog(f, 146, 178, 'inOutCubic');       // -> the band of shot 062
+    const N = 1100;
+
+    // 1) the four rows
+    if (rowsOp > 0) {
+      ROWS.forEach((row, i) => {
+        const yc = E.lerp(row.y, 540, conv);
+        g.beginPath();
+        for (let n = 0; n <= N; n++) {
+          const u = n / N;
+          const y = yc - A * Music.sin1(row.hz * (t0 + u * WIN));
+          if (n) g.lineTo(X0 + u * W, y); else g.moveTo(X0 + u * W, y);
+        }
+        g.globalAlpha = rowsOp * E.lerp(1, 0.45, conv);
+        g.strokeStyle = i === 1 ? '#ff7a1a' : '#d8d8d0';
+        g.lineWidth = 2.5;
+        g.stroke();
+      });
+      g.globalAlpha = 1;
+    }
+    // 2) the sum, then the real signal, then into the band
+    if (sumOp > 0) {
+      const tw = Math.floor(t * 55) / 55;
+      const x0 = E.lerp(X0, 120, band), w = E.lerp(W, 1060, band), yc = E.lerp(540, 720, band);
+      const gain = E.lerp(1, 0.5, band);
+      g.beginPath();
+      for (let n = 0; n <= N; n++) {
+        const u = n / N;
+        let s = 0;
+        for (const row of ROWS) s += Music.sin1(row.hz * (t0 + u * WIN));
+        let y = A * s;                                              // the sum of the four
+        if (real > 0) y = E.lerp(y, soft(600 * Music.mono(tw + u * WIN), 260), real);  // the music
+        y = yc - gain * y;
+        if (n) g.lineTo(x0 + u * w, y); else g.moveTo(x0 + u * w, y);
+      }
+      g.globalAlpha = sumOp;
+      const c = E.lerp(216, 124, band);
+      g.strokeStyle = `rgb(${c},${c},${E.lerp(208, 118, band)})`;
+      g.lineWidth = E.lerp(3, 2, band);
+      g.lineJoin = 'round';
+      g.stroke();
+      g.globalAlpha = 1;
+    }
+  });
+</script>
+</body>
+</html>

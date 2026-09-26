@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>020</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 020 — "Beats and frames". The table stands back up and the camera
+     zooms along the time axis like an editor: first into scene 6 (its seven
+     real shots with their frame counts, the beat grid pulsing underneath at
+     90 BPM), then into a single beat, until its 20 frames are 20 boxes. */
+  @property --tilt { syntax: "<number>"; inherits: true; initial-value: 0; }
+  @property --rz   { syntax: "<number>"; inherits: true; initial-value: 0; }
+  @property --ty   { syntax: "<number>"; inherits: true; initial-value: 0; }
+  @property --zs   { syntax: "<number>"; inherits: true; initial-value: 1; }
+  #cam { left: 0; top: 0; width: 1920px; height: 1080px; perspective: 1500px; perspective-origin: 960px 380px; }
+  #board {
+    left: 0; top: 0; width: 1920px; height: 1080px;
+    transform-style: preserve-3d;
+    transform-origin: 960px 604px;
+    transform: translateY(calc(var(--ty) * 1px)) rotateX(calc(var(--tilt) * 1deg)) rotateZ(calc(var(--rz) * 1deg)) scale(var(--zs));
+  }
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #sheet { left: 160px; top: 96px; width: 700px; height: 260px; font-size: 26px; line-height: 44px; }
+  #sheet .row { left: 0; width: 700px; height: 44px; white-space: pre; color: var(--dim); }
+  #sheet .row b { font-weight: normal; color: var(--acc); display: inline-block; transform-origin: 0 60%; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="cam">
+    <div id="board"><canvas id="cv" width="1920" height="1080"></canvas></div>
+  </div>
+  <div id="sheet">
+    <div class="row" style="top:0">film     <b>10:00</b></div>
+    <div class="row" style="top:44px">scenes   <b>16</b></div>
+    <div class="row" style="top:88px">shots    <b>100</b></div>
+    <div class="row" id="r4" style="top:132px; opacity:0">tempo    <b id="bpm">90</b> BPM</div>
+    <div class="row" id="r5" style="top:176px; opacity:0">beat     <b>20</b> frames</div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // local 0 = F3421 (on a beat, so every f % 20 == 0 is a beat of the score).
+  // "The music runs at ninety beats per minute." f19-90
+  // "One beat is exactly twenty frames." f114-191
+  // Zoom 1 f2-48: whole film -> scene 6.  Zoom 2 f110-158: scene 6 -> its first beat.
+  Shot.init({ id: 20, sfx: [[2, 'whoosh', { gain: 0.7 }], [110, 'whoosh', { gain: 0.5, pitch: 1.2 }], [152, 'pop', { gain: 0.5 }]] });
+
+  const SC = TIMELINE.scenes, SH = TIMELINE.shots;
+  const FPB = TIMELINE.framesPerBeat;             // 20
+  const S6 = SC.find((s) => s.id === 6);          // F5761 .. F6960
+  const A = S6.start;                             // anchor frame of both zooms
+  const K = 1600 / 18000;                         // px per frame on the full ruler
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const MONO = '"DejaVu Sans Mono", monospace';
+
+  // the table stands back up (019 ended at tilt 42, rz -4.5, ty -50, zs 0.92)
+  const board = document.getElementById('board');
+  Shot.kf(board, '--tilt', [[0, 42], [46, 0, 'inOutCubic']]);
+  Shot.kf(board, '--rz', [[0, -4.5], [46, 0, 'inOutCubic']]);
+  Shot.kf(board, '--ty', [[0, -50], [46, 0, 'inOutCubic']]);
+  Shot.kf(board, '--zs', [[0, 0.92], [46, 1, 'inOutCubic']]);
+  Shot.kf('#r4', 'opacity', [[28, 0], [38, 1, 'outCubic']]);
+  Shot.kf('#r4', 'translate', [[28, '-20px 0'], [38, '0 0', 'outCubic']]);
+  Shot.kf('#r5', 'opacity', [[120, 0], [130, 1, 'outCubic']]);
+  Shot.kf('#r5', 'translate', [[120, '-20px 0'], [130, '0 0', 'outCubic']]);
+  Shot.kf('#sheet', 'opacity', [[150, 1], [172, 0, 'inOutSine']]);
+
+  // mapping film frame -> x: xs(F) = S0 + (F - A) * P. P is zoomed in log space.
+  function cam(f) {
+    const u1 = Ease.prog(f, 2, 48, 'inOutCubic');
+    const u2 = Ease.prog(f, 110, 158, 'inOutCubic');
+    const lp1 = Math.log(K) + (Math.log(4 / 3) - Math.log(K)) * u1;   // scene 6 = 1600 px
+    const lp = lp1 + (Math.log(56) - Math.log(4 / 3)) * u2;           // 1 frame = 56 px
+    const S0 = (160 + (A - 1) * K) + (160 - (160 + (A - 1) * K)) * u1 + (124 - 160) * u2;
+    return { P: Math.exp(lp), S0 };
+  }
+
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, Math.min(r, w / 2)); };
+  const fmtT = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+
+  Clock.on((f) => {
+    const fi = Math.floor(f + 1e-6);
+    const { P, S0 } = cam(f);
+    const xs = (F) => S0 + (F - A) * P;
+    const Fat = (x) => A + (x - S0) / P;          // inverse, for culling
+    const F0 = Fat(-40), F1 = Fat(1960);
+    const up = 1 - Ease.prog(f, 118, 146, 'inOutSine');      // upper layers fade in zoom 2
+    const beatIn = Ease.prog(f, 38, 60, 'inOutSine') * (1 - Ease.prog(f, 118, 150, 'inOutSine'));
+    const pulse = Math.pow(1 - (fi % 20) / 20, 3);             // on every beat of the score
+    ctx.clearRect(0, 0, 1920, 1080);
+
+    // --- scenes (y 468-524): numbers, and names once they are wide enough
+    ctx.globalAlpha = up;
+    for (const s of SC) {
+      if (s.end + 1 < F0 || s.start > F1) continue;
+      const x0 = xs(s.start), x1 = xs(s.end + 1);
+      rr(x0 + 1, 468, x1 - x0 - 2, 56, 4);
+      ctx.fillStyle = '#1f1f1d'; ctx.fill();
+      ctx.strokeStyle = '#3a3a37'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#d8d8d0'; ctx.font = '20px ' + MONO; ctx.textBaseline = 'middle';
+      const w = x1 - x0;
+      const label = s.name + '   ' + (s.end - s.start + 1) + ' frames';
+      const tw = 44 + ctx.measureText(label).width;
+      if (w > tw + 60) {
+        // the label rides along the visible part of its segment, never past its end
+        ctx.textAlign = 'left';
+        const x = Math.min(Math.max(x0 + 20, 180), x1 - tw - 20);
+        ctx.fillText(s.id + '', x, 496);
+        ctx.fillStyle = '#7c7c76';
+        ctx.fillText(label, x + 44, 496);
+      } else { ctx.textAlign = 'center'; ctx.fillText(s.id + '', (x0 + x1) / 2, 496); }
+    }
+    // --- shots (y 532-596): widths from their frame counts, labels when wide
+    for (const s of SH) {
+      if (s.start + s.frames < F0 || s.start > F1) continue;
+      const x0 = xs(s.start), x1 = xs(s.start + s.frames);
+      rr(x0 + 0.5, 532, Math.max(1, x1 - x0 - 1), 64, 2);
+      ctx.fillStyle = s.scene === 4 ? '#7a3c10' : '#5c5c57'; ctx.fill();
+      if (x1 - x0 > 80) {
+        const x = Math.max(x0 + 12, Math.min(180, x1 - 90));
+        ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+        ctx.fillStyle = '#0d0d0d'; ctx.font = '22px ' + MONO;
+        ctx.fillText(String(s.id).padStart(3, '0'), x, 558);
+        ctx.font = '20px ' + MONO; ctx.fillStyle = '#262624';
+        ctx.fillText(s.frames + ' f', x, 584);
+      }
+    }
+    // --- the ruler: line, minute ticks + labels (they fly apart), 10 s ticks
+    ctx.fillStyle = '#7c7c76';
+    ctx.fillRect(Math.max(-10, xs(1)), 603, Math.min(1940, xs(18001)) - Math.max(-10, xs(1)), 2);
+    ctx.fillStyle = '#4d4d49';
+    for (let s = 0; s <= 600; s += 10) {
+      const x = xs(1 + s * 30);
+      if (x < -10 || x > 1930) continue;
+      if (s % 60) ctx.fillRect(x - 1, 605, 2, 8);
+    }
+    const labA = 1 - Ease.prog(f, 4, 26, 'inOutSine');
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.font = '20px ' + MONO;
+    for (let m = 0; m <= 10; m++) {
+      const x = xs(1 + m * 1800);
+      if (x < -60 || x > 1980) continue;
+      ctx.globalAlpha = up;
+      ctx.fillStyle = '#7c7c76'; ctx.fillRect(x - 1, 605, 2, 18);
+      ctx.globalAlpha = up * labA;
+      ctx.fillStyle = m === 0 || m === 10 ? '#d8d8d0' : '#7c7c76';
+      ctx.fillText(m + ':00', x, 634);
+    }
+    // scene 6 in and out, once the zoom has landed
+    ctx.globalAlpha = up * Ease.prog(f, 40, 56, 'inOutSine');
+    ctx.fillStyle = '#7c7c76';
+    ctx.fillText(fmtT(Math.round((S6.start - 1) / 30)), xs(S6.start), 634);
+    ctx.fillText(fmtT(Math.round(S6.end / 30)), xs(S6.end + 1), 634);
+    // "now": the dot keeps pace with the film (it leaves the frame on the left)
+    ctx.globalAlpha = up;
+    ctx.fillStyle = '#ff7a1a';
+    ctx.beginPath(); ctx.arc(xs(Clock.F(f)), 604, 6, 0, Math.PI * 2); ctx.fill();
+
+    // --- the beat grid (y 700-748): one box per 20 frames, pulsing on the beat
+    const bFirst = Math.max(0, Math.floor((F0 - 1) / FPB)), bLast = Math.min(899, Math.ceil((F1 - 1) / FPB));
+    for (let k = bFirst; k <= bLast; k++) {
+      const Fa = 1 + k * FPB, x0 = xs(Fa), x1 = xs(Fa + FPB);
+      const first = Fa === A;                    // the beat we will dive into
+      const a = first ? Ease.prog(f, 38, 60, 'inOutSine') * (1 - Ease.prog(f, 128, 150, 'inOutSine')) : beatIn;
+      if (a <= 0) continue;
+      ctx.globalAlpha = a;
+      const inScene = Fa >= S6.start && Fa <= S6.end;
+      rr(x0 + 2, 700, x1 - x0 - 4, 48, 3);
+      const bar = (k % 4) === 0;
+      ctx.fillStyle = inScene ? `rgba(255,122,26,${(0.08 + 0.5 * pulse * (bar ? 1 : 0.6)).toFixed(3)})` : '#161615';
+      ctx.fill();
+      ctx.strokeStyle = bar ? '#5a5a55' : '#3a3a37'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    // --- the 20 frames of the first beat of scene 6 appear as the zoom lands
+    const cellA = Ease.prog(P, 6, 26, 'inOutSine');
+    if (cellA > 0) {
+      const gap = 8 * Ease.prog(P, 10, 56, 'inOutSine');
+      for (let i = 0; i < FPB; i++) {
+        const x0 = xs(A + i);
+        ctx.globalAlpha = cellA;
+        rr(x0, 700, P - gap, 48, Math.min(4, (P - gap) / 4));
+        ctx.strokeStyle = '#7c7c76'; ctx.lineWidth = 2; ctx.stroke();
+        if (P > 40) {
+          ctx.globalAlpha = cellA * Ease.prog(f, 146, 158, 'inOutSine');
+          ctx.fillStyle = '#7c7c76'; ctx.font = '20px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          ctx.fillText(String(i + 1), x0 + (P - gap) / 2, 760);
+        }
+      }
+    }
+    // --- bracket: 1 beat = 20 frames
+    const brA = Ease.prog(f, 150, 166, 'outCubic');
+    if (brA > 0) {
+      ctx.globalAlpha = brA;
+      const xa = 124, xb = 124 + 19 * 56 + 48;
+      ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(xa, 792); ctx.lineTo(xa, 800); ctx.lineTo(xb, 800); ctx.lineTo(xb, 792); ctx.stroke();
+      ctx.font = '26px ' + MONO; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+      ctx.fillStyle = '#d8d8d0';
+      ctx.fillText('1 beat = 20 frames', (xa + xb) / 2, 816);
+    }
+    ctx.globalAlpha = 1;
+    // the tempo pulses with the score
+    document.getElementById('bpm').style.scale = String(1 + 0.18 * pulse * Ease.prog(f, 30, 40));
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>017</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 017 — "A line". The orange dot left over from scene 3 pulls a line
+     out of itself: the 10-minute ruler of the film (0:00 at x 160, 10:00 at
+     x 1760, 1 px = 11.25 frames). Minute ticks drop onto it the moment the
+     line's head passes them; at the end the dot glides to "now". */
+  #dot {
+    left: 154px; top: 534px; width: 12px; height: 12px;
+    border-radius: 50%; background: var(--acc);
+    z-index: 5;
+  }
+  #ring {
+    left: 136px; top: 516px; width: 48px; height: 48px;
+    border-radius: 50%; border: 2px solid var(--acc);
+    opacity: 0;
+  }
+  #line {
+    left: 160px; top: 539px; width: 1600px; height: 2px;
+    background: var(--dim);
+    transform-origin: 0 50%;
+    scale: 0 1;
+  }
+  /* the line's head: a short orange spark that rides the tip */
+  #head {
+    left: 140px; top: 537px; width: 40px; height: 6px; border-radius: 3px;
+    background: linear-gradient(90deg, rgba(255,122,26,0), var(--acc));
+    opacity: 0;
+  }
+  /* 10-second ticks: one element, revealed by a wipe (Shot.kf needs the
+     camelCase name 'clipPath': a hyphenated 'clip-path' is silently dropped) */
+  #minor {
+    left: 159px; top: 541px; width: 1603px; height: 8px;
+    background: repeating-linear-gradient(90deg, #4d4d49 0 2px, transparent 2px 26.6667px);
+    clip-path: inset(0 100% 0 0);
+  }
+  .tick { top: 541px; width: 2px; height: 18px; margin-left: -1px; background: var(--dim); opacity: 0; }
+  .lab  { top: 568px; font-size: 20px; line-height: 24px; color: var(--dim); translate: -50% 0; opacity: 0; white-space: pre; }
+  .lab.end { color: var(--fg); }
+  /* the plan sheet (top left) — grows row by row through scene 4 */
+  #sheet { left: 160px; top: 96px; width: 700px; height: 260px; font-size: 26px; line-height: 44px; }
+  #sheet .row { left: 0; width: 700px; height: 44px; white-space: pre; color: var(--dim); opacity: 0; }
+  #sheet .row b { font-weight: normal; color: var(--acc); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="sheet">
+    <div class="row" id="r1" style="top:0">film     <b>10:00</b></div>
+  </div>
+  <div id="minor"></div>
+  <div id="line"></div>
+  <div id="head"></div>
+  <div id="ring"></div>
+  <div id="dot"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // local 0 = F2881 (on a beat). "First, a plan." f19-47.
+  // The line draws f20-80 (inOutCubic); each minute tick drops when the head
+  // reaches it, so the ticks bunch up at both ends where the head is slow.
+  const L0 = 20, L1 = 80;
+  const E = Ease.E.inOutCubic;
+  // frame at which the head passes x = 160 + 1600*p (inverse of the ease)
+  const passAt = (p) => {
+    let a = 0, b = 1;
+    for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (E(m) < p) a = m; else b = m; }
+    return L0 + (L1 - L0) * (a + b) / 2;
+  };
+  const tickF = [];
+  for (let m = 0; m <= 10; m++) tickF.push(Math.round(passAt(m / 10)));
+
+  Shot.init({ id: 17, sfx: [[10, 'pop', { gain: 0.6 }], [20, 'whoosh', { gain: 0.5 }],
+    ...tickF.map((f, m) => [f + 6, 'tick', { gain: 0.45, pitch: 1 + m * 0.03 }])] });
+
+  const stage = Shot.stage;
+  const dot = document.getElementById('dot');
+
+  // the dot breathes once on the downbeat, a ring leaves it
+  Shot.kf(dot, 'scale', [[0, '1'], [8, '1.5', 'outCubic'], [18, '1', 'inOutSine']]);
+  Shot.kf('#ring', 'opacity', [[8, 0], [10, 0.8, 'linear'], [30, 0, 'outCubic']]);
+  Shot.kf('#ring', 'scale', [[8, '0.3'], [30, '1.6', 'outCubic']]);
+
+  // the line and its spark
+  Shot.kf('#line', 'scale', [[L0, '0 1'], [L1, '1 1', 'inOutCubic']]);
+  Shot.kf('#head', 'translate', [[L0, '0 0'], [L1, '1600px 0', 'inOutCubic']]);
+  Shot.kf('#head', 'opacity', [[L0, 0], [L0 + 4, 1, 'linear'], [L1 - 4, 1], [L1 + 6, 0, 'outCubic']]);
+  Shot.kf('#minor', 'clipPath', [[70, 'inset(0 100% 0 0)'], [120, 'inset(0 0% 0 0)', 'inOutCubic']]);
+
+  // minute ticks + labels 0:00 .. 10:00: drop from above as the head passes
+  tickF.forEach((f, m) => {
+    const x = 160 + 160 * m;
+    const t = document.createElement('div');
+    t.className = 'tick';
+    t.style.left = x + 'px';
+    stage.appendChild(t);
+    Shot.kf(t, 'translate', [[f, '0 -44px'], [f + 6, '0 0', 'inQuad'], [f + 9, '0 -4px', 'outQuad'], [f + 12, '0 0', 'inQuad']]);
+    Shot.kf(t, 'opacity', [[f, 0], [f + 3, 1, 'linear']]);
+    const l = document.createElement('div');
+    l.className = 'lab' + (m === 0 || m === 10 ? ' end' : '');
+    l.style.left = x + 'px';
+    l.textContent = m + ':00';
+    stage.appendChild(l);
+    Shot.kf(l, 'opacity', [[f + 6, 0], [f + 16, 1, 'outCubic']]);
+    Shot.kf(l, 'translate', [[f + 6, '-50% -8px'], [f + 16, '-50% 0', 'outCubic']]);
+  });
+
+  // the plan sheet starts: film 10:00
+  Shot.kf('#r1', 'opacity', [[96, 0], [112, 1, 'outCubic']]);
+  Shot.kf('#r1', 'translate', [[96, '-20px 0'], [112, '0 0', 'outCubic']]);
+
+  // the dot leaves 0:00 and glides to "now" (this film frame on the ruler),
+  // then keeps pace with the film: 1 frame = 1600/18000 px
+  const K = 1600 / 18000;
+  const nowX = (F) => 160 + (F - 1) * K;
+  Clock.on((f) => {
+    const g = Ease.prog(f, 116, 150, 'inOutCubic');
+    const x = 160 + (nowX(Clock.F(f)) - 160) * g;
+    dot.style.left = (x - 6) + 'px';
+  });
+</script>
+</body>
+</html>

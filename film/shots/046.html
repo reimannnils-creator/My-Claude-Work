@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>046</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 046 — "Watch this". The ruler fades, the camera steps back and
+     leaves a wide, empty stage. A tape mark appears on the floor like on a
+     film set; Blink hops onto it, turns to face all that empty space, and
+     crouches: anticipation before the jump. */
+  @property --cam  { syntax: "<number>"; inherits: false; initial-value: 1920; }
+  @property --zoom { syntax: "<number>"; inherits: false; initial-value: 1; }
+  #floor { left: 0; top: 801px; width: 1920px; height: 2px; background: var(--faint); }
+  #zoomer { inset: 0; transform-origin: 960px 800px; scale: var(--zoom); }
+  #world { inset: 0; translate: calc(var(--cam) * -1px) 0; }
+  .tick { top: 812px; width: 2px; height: 12px; margin-left: -1px; background: #333331; }
+  .tick.major { height: 22px; background: #4a4a46; }
+  .num { top: 842px; font-size: 20px; line-height: 1; color: #4f4f4b; white-space: pre; translate: -50% 0; }
+  #mark { left: 2879px; top: 520px; width: 0; height: 281px; border-left: 2px dashed #4a4a46; }
+  #markl { left: 2880px; top: 486px; font-size: 22px; line-height: 1; color: var(--dim); white-space: pre; translate: -50% 0; }
+  /* the tape mark: two short orange strips crossing on the floor */
+  #tape { left: 1500px; top: 816px; width: 0; height: 0; opacity: 0; }
+  #tape div { left: -17px; top: -3px; width: 34px; height: 6px; border-radius: 1px; background: var(--acc); }
+  #tape div:nth-child(1) { rotate: 35deg; } #tape div:nth-child(2) { rotate: -35deg; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="floor"></div>
+  <div id="tape"><div></div><div></div></div>
+  <div id="zoomer">
+    <div id="world">
+      <div id="ruler"></div>
+      <div id="mark"></div>
+      <div id="markl">stop</div>
+      <div class="blink" id="b" style="--size:200; --bx:2880; --by:800"></div>
+    </div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 46, sfx: [[44, 'pop', { gain: 0.7 }], [66, 'jump', { gain: 0.7, pitch: 1.1 }], [78, 'land', { gain: 0.6 }],
+                            [90, 'jump', { gain: 0.7, pitch: 1.2 }], [102, 'land', { gain: 0.6 }]] });
+  const b = document.getElementById('b');
+
+  // local 0 = F8001 (045's last frame: camera at 1920, Blink at the stop mark, screen centre).
+  // n46 BLINK "Okay. Watch this." f29-61.
+  // the same ruled floor as 045 (it fades now)
+  const ruler = document.getElementById('ruler');
+  for (let x = 0; x <= 4480; x += 160) {
+    const t = document.createElement('div');
+    t.className = 'tick' + (x % 640 === 0 ? ' major' : '');
+    t.style.left = x + 'px';
+    ruler.appendChild(t);
+    if (x % 640 === 0) {
+      const n = document.createElement('div');
+      n.className = 'num';
+      n.style.left = x + 'px';
+      n.textContent = x;
+      ruler.appendChild(n);
+    }
+  }
+  Shot.kf('#ruler', 'opacity', [[4, 1], [30, 0, 'inOutSine']]);
+  Shot.kf('#mark', 'opacity', [[4, 1], [24, 0, 'inOutSine']]);
+  Shot.kf('#markl', 'opacity', [[4, 1], [24, 0, 'inOutSine']]);
+
+  // the camera steps back: 200 px -> 160 px, the floor line stays where it is
+  Shot.kf('#zoomer', '--zoom', [[8, 1], [40, 0.8, 'inOutCubic']]);
+  Shot.kf('#tape', 'opacity', [[42, 0], [48, 1, 'outCubic']]);
+  Shot.kf('#tape', 'scale', [[42, '0.4'], [50, '1', 'outBack']]);
+
+  // two hops to the tape mark at screen x 1500 = world x 2880 + (1500 - 960) / 0.8 = 3555
+  const hop = (f0, x0, x1) => [[f0, x0], [f0 + 6, x0, 'linear'], [f0 + 18, x1, 'inOutSine']];
+  Shot.kf(b, '--bx', [[0, 2880], ...hop(60, 2880, 3217.5), ...hop(84, 3217.5, 3555)]);
+  Shot.kf(b, '--y', [[0, 0], [66, 0], [72, -64, 'outQuad'], [78, 0, 'inQuad'], [90, 0], [96, -64, 'outQuad'], [102, 0, 'inQuad']]);
+  // squash & stretch per hop; then the long, slow crouch (anticipation)
+  const sq = (f) => [[f, 1], [f + 6, 0.86, 'outQuad'], [f + 10, 1.1, 'outQuad'], [f + 18, 0.88, 'inQuad'], [f + 24, 1, 'outBack']];
+  const SY = [[0, 1], [30, 1], [34, 0.94, 'inOutSine'], [40, 1, 'outBack'], ...sq(60), ...sq(84), [116, 1], [150, 0.78, 'inOutSine']];
+  Shot.kf(b, '--sy', SY);
+  Shot.kf(b, '--sx', SY.map(([f, v, e]) => [f, f >= 116 ? (v === 1 ? 1 : 1.18) : 2 - v, e]));
+  Shot.kf(b, '--rot', [[0, 0], [116, 0], [150, 4, 'inOutSine']]);
+  // eyes: into the camera ("Okay."), at the mark, then turning round to the empty stage
+  Shot.kf(b, '--lx', [[0, 0], [44, 0], [52, 0.7, 'inOutSine'], [104, 0.7], [114, -0.9, 'inOutCubic']]);
+  Shot.kf(b, '--ly', [[0, 0.1], [44, 0.1], [52, 0.3, 'inOutSine'], [104, 0.3], [114, -0.35, 'inOutCubic']]);
+  Shot.kf(b, '--eo', [[0, 1], [20, 1], [22, 0.08, 'inOutSine'], [26, 1, 'inOutSine'], [120, 1], [146, 0.55, 'inOutSine']]);
+</script>
+</body>
+</html>
