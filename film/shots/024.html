@@ -117,8 +117,7 @@
 
   Clock.on((g) => {
     const { Z: z, fx, fy } = cam(g);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, 1920, 1080);
+    ctx.reset();                                   // clear AND reset every canvas state (lineCap, dash, alpha, ...): fixes/B.md B4
     // world -> screen: s = f + (w - focusW) * Z
     ctx.setTransform(z, 0, 0, z, fx - focusW.x * z, fy - focusW.y * z);
     const wx0 = focusW.x - fx / z, wx1 = wx0 + 1920 / z;     // visible world x range

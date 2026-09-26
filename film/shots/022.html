@@ -69,7 +69,7 @@
   Clock.on((f) => {
     const { S, ox, oy } = cam(f);
     const n = countAt(f);
-    ctx.clearRect(0, 0, 1920, 1080);
+    ctx.reset();                                   // clear AND reset every canvas state (lineCap, dash, alpha, ...): fixes/B.md B4
     // cells: outlined boxes while big, small solid tiles once far away
     const big = Ease.prog(S, 0.25, 0.55, 'inOutSine');   // 1 = boxes, 0 = tiles
     const gap = Math.max(PITCH - BOX, 1.3 / S);           // keep a visible gap when tiny

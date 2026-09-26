@@ -26,8 +26,8 @@ for (const a of process.argv.slice(2)) { const [x, y] = a.split('-').map(Number)
     page.removeAllListeners('pageerror'); page.removeAllListeners('console');
     page.on('pageerror', (e) => errs.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-    await page.goto('file://' + path.join(ROOT, 'shots', pad(id) + '.html') + '?rec');
-    await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 30000, polling: 50 });
+    await page.goto('file://' + path.join(ROOT, 'shots', pad(id) + '.html') + '?rec', { timeout: 180000 });
+    await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180000, polling: 50 });
     const fr = [0, Math.round(s.frames / 3), Math.round(2 * s.frames / 3), s.frames - 1];
     const files = [];
     // step through the whole shot like the recorder does, grab the four frames

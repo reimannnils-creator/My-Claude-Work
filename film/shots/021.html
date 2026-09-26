@@ -34,7 +34,7 @@
   // local 0 = F3601. Line types F3621-3649 (f20-48), --fps counts 1 -> 30
   // F3661-3777 (f60-176, one step per 4 frames), fades F3810-3840 (f209-239).
   // "Thirty frames make one second." F3785 (f184).
-  Shot.init({ id: 21, sfx: [[10, 'jump', { pitch: 0.8, gain: 0.6 }], [30, 'land', { gain: 0.8 }], [176, 'pop', { gain: 0.6, pitch: 1.5 }], [184, 'ok', { gain: 0.5 }]] });
+  Shot.init({ id: 21, sfx: [[2, 'jump', { pitch: 0.8, gain: 0.6 }], [18, 'land', { gain: 0.8 }], [176, 'pop', { gain: 0.6, pitch: 1.5 }], [184, 'ok', { gain: 0.5 }]] });
   const b = document.getElementById('b');
   const cv = document.getElementById('cv');
   const ctx = cv.getContext('2d');
@@ -42,10 +42,10 @@
   const X0 = 124, PITCH = 56, BOX = 48, TOP = 700;   // the strip, exactly where 020 left the beat
   const boxX = (k) => X0 + (k - 1) * PITCH;             // k = 1..30
 
-  Shot.kf('#file', 'opacity', [[14, 0], [26, 1, 'outCubic'], [209, 1], [239, 0, 'inOutSine']]);
+  Shot.kf('#file', 'opacity', [[20, 0], [30, 1, 'outCubic'], [209, 1], [239, 0, 'inOutSine']]);
   // eyes: up at the line while it types, ahead while he runs, back over the second at the end
-  Shot.kf(b, '--lx', [[30, 0], [40, 0.2, 'inOutSine'], [56, 0.7, 'inOutSine'], [176, 0.7], [186, 0, 'inOutSine'], [206, -0.8, 'inOutSine']]);
-  Shot.kf(b, '--ly', [[30, 0], [40, -0.8, 'inOutSine'], [56, 0.2, 'inOutSine'], [176, 0.2], [186, 0, 'inOutSine'], [206, 0.5, 'inOutSine']]);
+  Shot.kf(b, '--lx', [[18, 0], [40, 0.2, 'inOutSine'], [56, 0.7, 'inOutSine'], [176, 0.7], [186, 0, 'inOutSine'], [206, -0.8, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[18, 0], [40, -0.8, 'inOutSine'], [56, 0.2, 'inOutSine'], [176, 0.2], [186, 0, 'inOutSine'], [206, 0.5, 'inOutSine']]);
 
   const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
 
@@ -57,7 +57,7 @@
       const fps = Math.round(v['--fps']);
       // boxes fill once the number itself is on screen (its digits are typed at F3645)
       const filled = F >= 3645 ? fps : 0;
-      ctx.clearRect(0, 0, 1920, 1080);
+      ctx.reset();                                   // clear AND reset every canvas state (lineCap, dash, alpha, ...): fixes/B.md B4
       // boxes 1..30: 1-20 are the beat from shot 020, 21-30 join it
       for (let k = 1; k <= 30; k++) {
         const a = k <= 20 ? 1 : Ease.prog(f, 4 + (k - 21) * 2, 14 + (k - 21) * 2, 'outCubic');
@@ -90,11 +90,11 @@
       // land (squash) - recover - take off - in the air, then the next box.
       const cx = boxX(fps) + BOX / 2;
       let y = 0, sx = 1, sy = 1;
-      if (f < 30) {                                  // he drops in from above onto box 1
-        const p = Ease.prog(f, 10, 30, 'inQuad');
+      if (f < 18) {                                  // he drops in from above onto box 1,
+        const p = Ease.prog(f, 2, 18, 'inQuad');     // landed before any text appears (f20)
         y = -760 * (1 - p);
-      } else if (f < 42) {                           // landing squash
-        const k = (f - 30) / 12;
+      } else if (f < 30) {                           // landing squash
+        const k = (f - 18) / 12;
         sy = 1 - 0.18 * Math.sin(Math.PI * Math.min(1, k * 1.6)) * (1 - k);
         sx = 2 - sy;
       } else if (F >= 3661 && F < 3777) {

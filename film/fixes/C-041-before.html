@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>041</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 041 — "Speed up, slow down". The same glide back, now eased. On the
+     left a graph of distance over time draws itself: the S-curve, a dot
+     riding it, the stiff straight line of 040 dashed behind it for comparison.
+     One number per frame moves Blink AND the dot. Then the camera pushes in. */
+  #floor { left: 0; top: 801px; width: 1920px; height: 2px; background: var(--faint); }
+  #hud { left: 120px; top: 104px; width: 1680px; height: 180px; }
+  #hud .lab { left: 0; top: 0; font-size: 24px; color: var(--dim); white-space: pre; }
+  #spd { left: 0; top: 36px; width: 156px; text-align: right; font-size: 64px; line-height: 1; color: var(--acc); white-space: pre; }
+  #unit { left: 174px; top: 64px; font-size: 28px; line-height: 1; color: var(--dim); white-space: pre; }
+  #chart { left: 400px; top: 0; width: 1280px; height: 150px; }
+  #chartlab { left: 1680px; top: 142px; font-size: 20px; color: var(--dim); white-space: pre; translate: -100% 0; }
+  .mark { top: 810px; width: 2px; height: 20px; margin-left: -1px; background: var(--dim); }
+  .gap { top: 836px; width: 220px; margin-left: -110px; text-align: center; font-size: 22px; color: var(--dim); white-space: pre; }
+  #graph { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #glab { inset: 0; opacity: 0; }
+  #glab div { font-size: 22px; line-height: 1; color: var(--dim); white-space: pre; }
+  #g600 { left: 186px; top: 289px; translate: -100% 0; }
+  #g0 { left: 186px; top: 689px; translate: -100% 0; }
+  #gy { left: 200px; top: 252px; }
+  #gx { left: 800px; top: 716px; translate: -100% 0; }
+  #le1 { left: 272px; top: 330px; color: var(--acc) !important; }
+  #le2 { left: 272px; top: 368px; }
+  #ls1 { left: 222px; top: 340px; width: 36px; height: 3px; background: var(--acc); }
+  #ls2 { left: 222px; top: 378px; width: 36px; height: 0; border-top: 2px dashed var(--dim); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="floor"></div>
+  <div id="marks"></div>
+  <canvas id="graph" width="1920" height="1080"></canvas>
+  <div id="glab">
+    <div id="gy">distance</div>
+    <div id="g600">600 px</div>
+    <div id="g0">0</div>
+    <div id="gx">frames →</div>
+    <div id="ls1"></div><div id="le1">eased</div>
+    <div id="ls2"></div><div id="le2">constant</div>
+  </div>
+  <div id="hud">
+    <div class="lab">speed</div>
+    <div id="spd">0.0</div>
+    <div id="unit">px / frame</div>
+    <canvas id="chart" width="1280" height="150"></canvas>
+    <div id="chartlab">time →</div>
+  </div>
+  <div class="blink" id="b" style="--size:200; --bx:1620; --by:800; --lx:-0.6"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 41, sfx: [[126, 'whoosh', { gain: 0.5 }]] });
+  const b = document.getElementById('b');
+
+  // local 0 = F7141. Starts on 040's last frame: Blink stopped at x 1620, the
+  // flat speed trace and the seven equal marks still there (they fade first).
+  // n40 ends f22; n41 "Real things speed up, then slow down." f34-107.
+  const G0 = 36, G1 = 116, DIST = 600;           // the glide: 600 px back, f36 -> f116
+  const p = (f) => Ease.E.inOutCubic(Ease.clamp((f - G0) / (G1 - G0)));
+
+  // 040's leftovers: the same seven marks and the same finished flat trace
+  const marks = document.getElementById('marks');
+  for (let k = 0; k <= 6; k++) {
+    const m = document.createElement('div');
+    m.className = 'mark';
+    m.style.left = (300 + 220 * k) + 'px';
+    marks.appendChild(m);
+    if (k > 0) {
+      const g = document.createElement('div');
+      g.className = 'gap';
+      g.style.left = (190 + 220 * k) + 'px';
+      g.textContent = '220 px';
+      marks.appendChild(g);
+    }
+  }
+  const cc = document.getElementById('chart').getContext('2d');
+  cc.fillStyle = '#2a2a28';
+  cc.fillRect(0, 132, 1280, 2);
+  cc.strokeStyle = '#ff7a1a';
+  cc.lineWidth = 3;
+  cc.beginPath();
+  const lin = [{ f: 40, v: 0 }, { f: 160, v: 1320, ease: 'linear' }];
+  for (let i = 0; i <= 179; i++) {
+    const s = i < 1 ? 0 : Ease.keys(lin, i) - Ease.keys(lin, i - 1);
+    const x = i / 179 * 1280, y = 132 - s * 8;
+    if (i === 0) cc.moveTo(x, y); else cc.lineTo(x, y);
+  }
+  cc.stroke();
+  cc.fillStyle = '#ff7a1a';
+  cc.beginPath(); cc.arc(1280, 132, 5, 0, Math.PI * 2); cc.fill();
+  Shot.kf('#marks', 'opacity', [[0, 1], [20, 0, 'inOutSine']]);
+  Shot.kf('#chart', 'opacity', [[0, 1], [18, 0, 'inOutSine']]);
+  Shot.kf('#chartlab', 'opacity', [[0, 1], [18, 0, 'inOutSine']]);
+
+  // the graph: x = frames (f26..f126 -> 200..800 px), y = distance (0..600 px -> 700..300)
+  const X = (f) => 200 + (f - 26) * 6;
+  const Y = (d) => 700 - d * (400 / 600);
+  const cv = document.getElementById('graph');
+  const g = cv.getContext('2d');
+  Shot.kf('#glab', 'opacity', [[10, 0], [30, 1, 'inOutSine'], [118, 1], [138, 0, 'inOutSine']]);
+  Shot.kf('#hud', 'opacity', [[0, 1], [118, 1], [138, 0, 'inOutSine']]);
+  Shot.kf('#graph', 'opacity', [[118, 1], [138, 0, 'inOutSine']]);
+
+  // eyes: along the way, then at the finished graph, then into the camera
+  Shot.kf(b, '--lx', [[0, -0.6], [30, -0.85, 'inOutSine'], [118, -0.85], [124, -0.95, 'inOutSine'], [132, 0, 'inOutCubic']]);
+  Shot.kf(b, '--ly', [[0, 0], [118, 0], [124, -0.45, 'inOutSine'], [132, 0, 'inOutCubic']]);
+  Shot.kf(b, '--eo', [[0, 1], [140, 1], [142, 0.08, 'inOutSine'], [146, 1, 'inOutSine']]);
+  // the camera pushes in on him: scale k = 1 -> 1.5 about the point (380, 800), f126-156:
+  // 200 px at x 1020 becomes 300 px at x 1340 (shot 042). Applied to Blink's own size and
+  // position (not a scaled layer) so his last frame is pixel-identical to 042's first.
+  const push = (f) => 1 + 0.5 * Ease.prog(f, 126, 156, 'inOutCubic');
+
+  const spd = document.getElementById('spd');
+  const vmax = DIST * 1.5 / (G1 - G0);            // peak of inOutCubic' = 1.5
+  Clock.on((f) => {
+    const n = Math.floor(f + 1e-6);
+    // ONE eased number per frame: it moves Blink and places the dot
+    const k = p(f), z = push(f);
+    b.style.setProperty('--size', 200 * z);
+    b.style.setProperty('--bx', 380 + z * (1620 - 380));
+    b.style.setProperty('--x', -DIST * k * z);
+    const v = DIST * (p(f) - p(f - 1));
+    b.style.setProperty('--rot', -2.5 * v / vmax);   // he leans a little into the motion
+    spd.textContent = v.toFixed(1);
+
+    g.clearRect(0, 0, 1920, 1080);
+    const a = Ease.clamp((n - 10) / 20);
+    g.globalAlpha = Ease.E.inOutSine(a);
+    // axes
+    g.fillStyle = '#2a2a28';
+    g.fillRect(200, 700, 610, 2);
+    g.fillRect(199, 290, 2, 412);
+    g.fillStyle = '#1e1e1d';
+    g.fillRect(201, 300, 600, 1);
+    // the machine of shot 040, dashed: same start, same end, constant speed
+    g.strokeStyle = '#7c7c76';
+    g.lineWidth = 2;
+    g.setLineDash([8, 8]);
+    g.beginPath();
+    g.moveTo(X(26), Y(0)); g.lineTo(X(G0), Y(0)); g.lineTo(X(G1), Y(DIST)); g.lineTo(X(126), Y(DIST));
+    g.stroke();
+    g.setLineDash([]);
+    g.globalAlpha = 1;
+    if (n < 26) return;
+    // the S-curve, drawn up to this frame from the same function
+    const end = Math.min(f, 126);
+    g.strokeStyle = '#ff7a1a';
+    g.lineWidth = 4;
+    g.beginPath();
+    for (let i = 26; i <= end + 1e-6; i += 0.5) {
+      const x = X(i), y = Y(DIST * p(i));
+      if (i === 26) g.moveTo(x, y); else g.lineTo(x, y);
+    }
+    g.lineTo(X(end), Y(DIST * p(end)));
+    g.stroke();
+    // playhead + the dot riding the curve
+    g.fillStyle = 'rgba(255,122,26,.35)';
+    g.fillRect(X(end) - 1, Y(DIST * p(end)), 2, 700 - Y(DIST * p(end)));
+    g.fillStyle = '#ff7a1a';
+    g.beginPath();
+    g.arc(X(end), Y(DIST * p(end)), 8, 0, Math.PI * 2);
+    g.fill();
+  });
+</script>
+</body>
+</html>

@@ -120,3 +120,14 @@ checks, test renders) and fixed. Before/after files and stills are in
   (`borderColor`); `'border-color'` is silently ignored.
 - **Fix (lib/shot.js):** `Shot.kf` converts hyphenated names to camelCase
   (custom properties `--x` stay as they are).
+
+## #11 — mosaic shots took almost a minute to load
+
+- **Found:** by builder E: shot 093 (10 × 10 mosaic of all shots) reached
+  "ready" only after 51 s, beyond the recorder's 30 s timeout.
+- **Cause:** miniatures of shots that themselves embed miniatures (028–031,
+  072–087 …) loaded whole chains of pages: a tile of 031 loaded 030, which
+  loaded 029, which loaded 028, which loaded a wall of shots.
+- **Fix (lib/shot.js):** a shot that is itself a miniature does not nest
+  further; `Shot.iframe` draws an empty tile instead. The recorder's load and
+  ready timeouts were raised to 180 s and it polls "ready" every 50 ms.

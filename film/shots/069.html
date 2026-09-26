@@ -54,7 +54,7 @@
   const RY = (f) => E.lerp(540, 780, E.prog(f, 4, 34, 'inOutCubic'));   // the ruler slides down
   const SC = 8;                                   // px per frame when close
   // the panel of 070 that n71's block opens into
-  const PANEL = { x: 120, y: 330, w: 780, h: 200 };
+  const PANEL = { x: 120, y: 600, w: 780, h: 200 };          // (below the fading line; 070 lifts it to y 330)
   const open = (f) => E.prog(f, 166, 196, 'inOutCubic');
 
   let sec = 0;

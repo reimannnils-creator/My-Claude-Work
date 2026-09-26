@@ -97,7 +97,7 @@
     const up = 1 - Ease.prog(f, 118, 146, 'inOutSine');      // upper layers fade in zoom 2
     const beatIn = Ease.prog(f, 38, 60, 'inOutSine') * (1 - Ease.prog(f, 118, 150, 'inOutSine'));
     const pulse = Math.pow(1 - (fi % 20) / 20, 3);             // on every beat of the score
-    ctx.clearRect(0, 0, 1920, 1080);
+    ctx.reset();                                   // clear AND reset every canvas state (lineCap, dash, alpha, ...): fixes/B.md B4
 
     // --- scenes (y 468-524): numbers, and names once they are wide enough
     ctx.globalAlpha = up;

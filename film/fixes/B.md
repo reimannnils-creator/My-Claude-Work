@@ -57,3 +57,24 @@
   - before: `#win .url { font-size: 22px; }`
   - after:  `#win .url { font-size: 22px; }` + `#win .bar i { position: absolute; }`
   - (the coordinator then fixed it centrally in lib/theme.css, FIXES.md #9; the local override was removed again)
+
+## B4 · 027 · f36–179 · a frame looks different when played through than when opened directly
+
+- **Seen:** `node tools/determinism.js 27 85` → `sequential vs still: max diff 11 (582 values) … DIFFERENT`.
+  The difference is one single pixel row, y = 460: the dashed "-90" guide
+  line of the graph (before, played through: `fixes/B-027-before-seq.png`;
+  opened directly: `fixes/B-027-before-jump.png`; after, played through:
+  `fixes/B-027-after-seq.png`).
+- **Cause:** the canvas is redrawn every frame, but a 2D context keeps its
+  *state* between frames. Each frame first draws the dashed guide line, and
+  later sets `ctx.lineCap = 'round'` to draw the orange curve. Played through,
+  frame 85 inherits `lineCap = 'round'` from frame 84, so every 4 px dash gets
+  round caps and grows by 3 px; opened directly (`?f=85`, or jumping there),
+  the context is fresh and the dashes have butt caps. `clearRect` erases the
+  pixels, not the state. So the picture depended on the history of the
+  playback — exactly what the clock design forbids.
+- **Fix** (shots/027.html, and the same line in every canvas shot of scenes
+  4–5: 020, 021, 022, 023, 024, 028, 030):
+  - before: `ctx.clearRect(0, 0, 1920, 1080);`
+  - after:  `ctx.reset();   // clear AND reset every canvas state (lineCap, dash, alpha, ...)`
+- After: `tools/determinism.js 27 85` → `max diff 0 … OK`.

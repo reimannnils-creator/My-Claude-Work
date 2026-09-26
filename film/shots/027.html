@@ -145,7 +145,7 @@
       el.style.lineHeight = (fs * 1.5) + 'px';
     });
 
-    ctx.clearRect(0, 0, 1920, 1080);
+    ctx.reset();                                   // clear AND reset every canvas state (lineCap, dash, alpha, ...): fixes/B.md B4
     const g = gAt(f);
     // key tokens light up while the dot is between them and the next key
     if (u >= 1) {

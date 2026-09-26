@@ -60,7 +60,7 @@
 
   // local 0 = F11221. n66 "Drums are noise, shaped by an envelope." f29-112.
   const CX = 960, CY = 540, R = 250;           // the trace spans ±R (corners inside the bezel, r = 360)
-  const WIN = 2 / Music.ROOT;                  // 18.18 ms: 2 periods of 110 Hz = 3 periods of 165 Hz
+  const WIN = 2 / Music.ROOT * 1.01;           // 18.18 ms: 2 periods of 110 Hz = 3 of 165 Hz (+1 %: the ends overlap, no seam)
 
   Shot.kf('#world', '--push', [[0, 1], [150, 1.05, 'inOutSine'], [179, 1, 'inOutCubic']]);
   Shot.kf('#lx', 'opacity', [[30, 0], [42, 1, 'outCubic'], [140, 1], [156, 0, 'inOutSine']]);

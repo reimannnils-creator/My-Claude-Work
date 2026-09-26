@@ -111,13 +111,24 @@
     return new Promise((res) => { resolveFrames = res; });
   }
   Shot.iframe = function (parent, id, f, css) {
+    const host = typeof parent === 'string' ? document.querySelector(parent) : parent;
+    if (window.parent !== window) {
+      // This shot is itself a miniature inside another shot (film strip, mosaic).
+      // Do not nest further: every level would load whole chains of shots
+      // (FIXES.md). At that size an empty tile reads the same.
+      const d = document.createElement('div');
+      d.className = 'mini-placeholder';
+      d.style.cssText = 'position:absolute;background:#141413;' + (css || '');
+      host.appendChild(d);
+      return d;
+    }
     const fr = document.createElement('iframe');
     // id: a shot number, or a path relative to the film folder (e.g. 'fixes/01-039-before.html')
     fr.src = (typeof id === 'string' ? '../' + id : `../shots/${String(id).padStart(3, '0')}.html`) + `?f=${f}&nosubs`;
     fr.setAttribute('scrolling', 'no');
     fr.style.cssText = 'position:absolute;border:0;background:#0d0d0d;' + (css || '');
     pending.add(fr);
-    (typeof parent === 'string' ? document.querySelector(parent) : parent).appendChild(fr);
+    host.appendChild(fr);
     return fr;
   };
 

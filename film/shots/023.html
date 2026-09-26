@@ -89,7 +89,7 @@
   }
 
   Clock.on((f) => {
-    ctx.clearRect(0, 0, 1920, 1080);
+    ctx.reset();                                   // clear AND reset every canvas state (lineCap, dash, alpha, ...): fixes/B.md B4
     // the strip band and its sprocket holes (they travel with the cells)
     ctx.fillStyle = '#151514';
     ctx.fillRect(0, SY, 1920, SH);

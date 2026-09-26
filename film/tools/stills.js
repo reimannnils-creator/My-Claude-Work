@@ -46,9 +46,9 @@ async function main() {
     page.removeAllListeners('console');
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()); });
-    await page.goto('file://' + path.join(ROOT, 'shots', pad(id) + '.html') + '?rec', { waitUntil: 'load' });
+    await page.goto('file://' + path.join(ROOT, 'shots', pad(id) + '.html') + '?rec', { waitUntil: 'load', timeout: 180000 });
     try {
-      await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 15000, polling: 50 });
+      await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180000, polling: 50 });
     } catch (e) {
       console.log(`shot ${pad(id)}: NOT READY ${errors.join(' | ')}`);
       bad++;

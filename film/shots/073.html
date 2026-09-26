@@ -119,7 +119,8 @@
     d.querySelector('.t').textContent = n.t;
     d.querySelector('.s').textContent = n.s;
     document.getElementById('nodes').appendChild(d);
-    if (i > 0) Shot.kf(d, 'opacity', [[24 + i * 6, 0], [36 + i * 6, 1, 'outCubic']]);
+    // one opacity animation per element: in, and (boxes 2-4) out again at the end
+    if (i > 0) Shot.kf(d, 'opacity', [[24 + i * 6, 0], [36 + i * 6, 1, 'outCubic'], [140, 1], [156, 0, 'inOutSine']]);
     Shot.kf(d, 'scale', [[24 + i * 6, '0.9'], [38 + i * 6, '1', 'outBack']]);
     return d;
   });
@@ -141,7 +142,6 @@
   Shot.kf('#head', 'opacity', [[36, 0], [50, 1, 'outCubic'], [140, 1], [156, 0, 'inOutSine']]);
   Shot.kf('#cv', 'opacity', [[140, 1], [156, 0, 'inOutSine']]);
   // the end: the camera goes into box 1 - it opens up into the frame 074 shows (960 x 540)
-  nodeEls.slice(1).forEach((d) => Shot.kf(d, 'opacity', [[140, 1], [156, 0, 'inOutSine']]));
   const n1 = nodeEls[0];
   Shot.kf(n1, 'opacity', [[24, 0], [36, 1, 'outCubic']]);
   Shot.kfs(n1, {

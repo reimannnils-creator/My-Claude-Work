@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>032</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 032 — "Click". The recording loop, on the beat: set the time (Blink
+     jumps to his next whole frame), take a picture (flash, the frame shrinks
+     into a card on the stack), next frame. Six times, until he stands in the
+     centre; then the stack of pictures flies back into him (shot 033 starts). */
+  .vf { width: 64px; height: 64px; border: 0 solid var(--dim); opacity: 0; z-index: 10; }
+  #v1 { left: 80px; top: 80px; border-top-width: 3px; border-left-width: 3px; }
+  #v2 { right: 80px; top: 80px; border-top-width: 3px; border-right-width: 3px; }
+  #v3 { left: 80px; bottom: 150px; border-bottom-width: 3px; border-left-width: 3px; }
+  #v4 { right: 80px; bottom: 150px; border-bottom-width: 3px; border-right-width: 3px; }
+  #count { z-index: 10; right: 170px; top: 104px; font-size: 26px; color: var(--dim); white-space: pre; opacity: 0; }
+  #count b { font-weight: normal; color: var(--acc); }
+  .card {
+    left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0;
+    background: var(--bg); border: 12px solid #3a3a37; overflow: hidden; opacity: 0;
+  }
+  #flash { left: 0; top: 0; width: 1920px; height: 1080px; background: #fffdf4; opacity: 0; z-index: 30; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="vf" id="v1"></div><div class="vf" id="v2"></div><div class="vf" id="v3"></div><div class="vf" id="v4"></div>
+  <div id="count">frames <b id="n">0</b></div>
+  <div class="blink idle" id="b" style="--size:360; --bx:1640; --by:720"></div>
+  <div id="cards"></div>
+  <div id="flash"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // local 0 = F5581 (on a beat). "Set the time. Take a picture. Next frame." f24-94.
+  // Beat k (k = 0..5): set f10+20k, shutter f16+20k. Blink 1640 -> 960 in six whole steps.
+  // The cards fly back into him f130-160, one every 6 frames.
+  const N = 6, SET = (k) => 10 + 20 * k, SHOT = (k) => 16 + 20 * k, IN = (k) => 130 + 6 * k;
+  const X0 = 1640, X1 = 960, STEPX = (X0 - X1) / N;
+  Shot.init({ id: 32, sfx: [
+    ...Array.from({ length: N }, (_, k) => [SHOT(k), 'shutter', { gain: 0.9 }]),
+    ...Array.from({ length: N }, (_, k) => [IN(k) + 10, 'snap', { gain: 0.6, pitch: 1 + k * 0.08 }]),
+  ] });
+  const b = document.getElementById('b');
+  const bxAt = (f) => { let p = 0; for (let k = 0; k < N; k++) if (f >= SET(k)) p = k + 1; return X0 - STEPX * p; };
+
+  // viewfinder: in, a flash of orange on every shutter, out before the handoff
+  ['#v1', '#v2', '#v3', '#v4'].forEach((v) => {
+    Shot.kf(v, 'opacity', [[0, 0], [12, 1, 'outCubic'], [150, 1], [166, 0, 'inOutSine']]);
+    Shot.kf(v, 'borderColor', [[0, '#7c7c76'], ...Array.from({ length: N }, (_, k) => [[SHOT(k), '#7c7c76'], [SHOT(k) + 1, '#ff7a1a', 'linear'], [SHOT(k) + 10, '#7c7c76', 'outCubic']]).flat()]);
+  });
+  Shot.kf('#count', 'opacity', [[4, 0], [16, 1, 'outCubic'], [150, 1], [166, 0, 'inOutSine']]);
+  Shot.kf('#flash', 'opacity', [[0, 0], ...Array.from({ length: N }, (_, k) => [[SHOT(k), 0], [SHOT(k) + 1, 0.42, 'linear'], [SHOT(k) + 6, 0, 'outCubic']]).flat()]);
+
+  // the pictures: an exact copy of the frame at the shutter, shrinking onto the stack
+  const rnd = seeded(32);
+  const cards = document.getElementById('cards');
+  for (let k = 0; k < N; k++) {
+    const c = document.createElement('div');
+    c.className = 'card';
+    cards.appendChild(c);
+    Blink.make(c, { size: 360, bx: X0 - STEPX * (k + 1), by: 720 });
+    const s = 1 / 6, sx = 150 + 12 * k, sy = 420 - 12 * k, r = (rnd() - 0.5) * 8;
+    const full = 'translate(0px, 0px) scale(1) rotate(0deg)';
+    const slot = `translate(${sx}px, ${sy}px) scale(${s}) rotate(${r.toFixed(2)}deg)`;
+    const t = 0.02, into = `translate(${960 - 960 * t}px, ${540 - 540 * t}px) scale(${t}) rotate(0deg)`;
+    Shot.kf(c, 'transform', [[SHOT(k), full], [SHOT(k) + 16, slot, 'inOutCubic'], [IN(k), slot], [IN(k) + 10, into, 'inCubic']]);
+    Shot.kf(c, 'opacity', [[SHOT(k), 0], [SHOT(k) + 1, 1, 'step'], [IN(k) + 6, 1], [IN(k) + 10, 0, 'inQuad']]);
+    Shot.kf(c, 'borderColor', [[SHOT(k), '#fffdf4'], [SHOT(k) + 12, '#3a3a37', 'outCubic']]);
+  }
+  // Blink swallows each picture with a small bump; eyes follow the stack, then rest
+  const bump = Array.from({ length: N }, (_, k) => [[IN(k) + 10, 1], [IN(k) + 12, 1.05, 'outQuad'], [IN(k) + 16, 1, 'inOutSine']]).flat();
+  Shot.kf(b, '--sx', [[0, 1], ...bump]);
+  Shot.kf(b, '--sy', [[0, 1], ...bump.map(([f, v, e]) => [f, 2 - v, e])]);
+  Shot.kf(b, '--lx', [[0, 0], [118, 0], [128, -0.6, 'inOutSine'], [150, -0.2, 'inOutSine'], [168, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [118, 0], [128, 0.2, 'inOutSine'], [150, 0.1, 'inOutSine'], [168, 0, 'inOutSine']]);
+
+  const n = document.getElementById('n');
+  Clock.on((f) => {
+    // set the time: a whole new position, no in-between (transition:none)
+    b.style.setProperty('--bx', bxAt(Math.floor(f + 1e-6)).toFixed(2));
+    let k = 0; for (let i = 0; i < N; i++) if (f >= SHOT(i)) k = i + 1;
+    n.textContent = String(k);
+  });
+</script>
+</body>
+</html>

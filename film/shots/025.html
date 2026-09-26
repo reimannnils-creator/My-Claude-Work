@@ -75,7 +75,7 @@
 
   // Blink: looks up at the address bar when the narrator says "web page", then at us
   Shot.kf(b, '--lx', [[0, 0], [70, 0], [86, -0.55, 'inOutSine'], [104, -0.55], [118, 0, 'inOutSine']]);
-  Shot.kf(b, '--ly', [[0, 0], [70, 0], [86, -0.9, 'inOutSine'], [104, -0.9], [118, 0.1, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [70, 0], [86, -0.9, 'inOutSine'], [104, -0.9], [118, 0, 'inOutSine']]);
   // the caret in the address bar blinks twice while he looks at it
   Shot.kf('#caret', 'opacity', [[84, 0], [85, 1, 'step'], [95, 0, 'step'], [105, 1, 'step'], [115, 0, 'step']]);
   // inspector: stage, then Blink, then the floor

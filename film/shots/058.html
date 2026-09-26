@@ -114,6 +114,13 @@
     // the chosen 41: star -> falling -> on the axis -> sliding -> rising (DOM dots, exactly 059's)
     for (const p of pick) {
       const s = p.s;
+      // until it starts to fall it is a star like the others (canvas, exactly as in 057);
+      // from then on it is its DOM sample dot
+      if (f < p.fall) {
+        drawStar(g, s.x, s.y, s.b, p.i, F, 1);
+        p.el.style.opacity = 0;
+        continue;
+      }
       const yf = Ease.lerp(s.y, 540, Ease.prog(f, p.fall, p.fall + 22, 'inQuad'));
       const x = Ease.lerp(s.x, p.X, Ease.prog(f, p.slide, p.slide + 30, 'inOutCubic'));
       const y = Ease.lerp(yf, p.Y, Ease.prog(f, p.rise, p.rise + 30, 'inOutCubic'));

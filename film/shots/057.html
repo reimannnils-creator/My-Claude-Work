@@ -165,8 +165,8 @@
       b.style.setProperty('--ly', ly);
       ring.style.left = top.x + 'px';
       ring.style.top = top.y + 'px';
-      ringl.style.left = (top.x + 26) + 'px';
-      ringl.style.top = (top.y + 16) + 'px';
+      ringl.style.left = Math.round(top.x + 26) + 'px';          // whole pixels: the text snaps the same in 055-057
+      ringl.style.top = Math.round(top.y + 16) + 'px';
     },
   });
   Shot.kf('#moved', 'opacity', [[12, 1], [24, 0, 'inOutSine']]);

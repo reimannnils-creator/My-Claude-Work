@@ -150,7 +150,7 @@
     fv.textContent = set >= 0 || f < 24 ? String(Math.round(t / MS)) : (t / MS).toFixed(1);
     tv.textContent = set >= 0 || f < 24 ? t.toFixed(3) : t.toFixed(1);
 
-    ctx.clearRect(0, 0, 1920, 1080);
+    ctx.reset();                                   // clear AND reset every canvas state (lineCap, dash, alpha, ...): fixes/B.md B4
     const a = Ease.prog(f, 6, 26, 'inOutSine');
     ctx.globalAlpha = a;
     ctx.strokeStyle = '#2a2a28'; ctx.lineWidth = 2;

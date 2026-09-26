@@ -96,15 +96,16 @@
     const by = lanes[i] + R + 36;
     const last = i === 4;
     // the original is lane 4 (he moved ease-in-out in 043); copies fade in as they come apart
+    // the four others slide into "back" and are gone (f126-138) before the camera tilts
     Shot.kf(el, '--op', last ? [[6, 0], [12, 1, 'inOutSine']]
-      : i === 3 ? [[0, 1], [136, 1], [146, 0, 'inOutSine']]
-      : [[6, 0], [12, 1, 'inOutSine'], [136, 1], [146, 0, 'inOutSine']]);
+      : i === 3 ? [[0, 1], [128, 1], [138, 0, 'inOutSine']]
+      : [[6, 0], [12, 1, 'inOutSine'], [128, 1], [138, 0, 'inOutSine']]);
     Shot.kf(el, '--size', last
-      ? [[6, 120], [34, 72, 'inOutCubic'], [132, 72], [158, 200, 'inOutCubic']]
+      ? [[6, 120], [34, 72, 'inOutCubic'], [134, 72], [158, 200, 'inOutCubic']]
       : [[6, 120], [34, 72, 'inOutCubic']]);
     Shot.kf(el, '--by', last
-      ? [[6, 861], [34, by, 'inOutCubic'], [132, by], [158, 800, 'inOutCubic']]
-      : [[6, 861], [34, by, 'inOutCubic'], [126, by], [146, lanes[4] + R + 36, 'inOutCubic']]);
+      ? [[6, 861], [34, by, 'inOutCubic'], [134, by], [158, 800, 'inOutCubic']]
+      : [[6, 861], [34, by, 'inOutCubic'], [124, by], [136, lanes[4] + R + 36, 'inOutCubic']]);
     r.x = (f) => {
       if (f <= S0) return 320 + (XA - 320) * Ease.prog(f, 6, 34, 'inOutCubic');
       return XA + (XB - XA) * Ease.E[r.ease](Ease.clamp((f - S0) / (S1 - S0)));
@@ -163,8 +164,8 @@
 
   // 3) the camera tilts back down to the side view: the floor plane turns edge-on,
   //    "back" grows to 200 px on the floor line at x 1680 (shot 045 starts there)
-  Shot.kf('#plane', '--tilt', [[130, 0], [158, 90, 'inOutCubic']]);
-  Shot.kf('#world', '--rise', [[130, R], [158, 0, 'inOutCubic']]);
+  Shot.kf('#plane', '--tilt', [[134, 0], [158, 90, 'inOutCubic']]);
+  Shot.kf('#world', '--rise', [[134, R], [158, 0, 'inOutCubic']]);
   Shot.kf('#floor', 'opacity', [[146, 0], [158, 1, 'inOutSine']]);
 
   Clock.on((f) => {

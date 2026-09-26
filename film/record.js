@@ -102,8 +102,9 @@ async function openShot(page, shot) {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const url = 'file://' + path.join(ROOT, 'shots', pad(shot.id) + '.html') + '?rec';
-  await page.goto(url, { waitUntil: 'load' });
-  await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 30000, polling: 50 });
+  // shots with many miniature iframes (film strip, mosaic) need a while to load
+  await page.goto(url, { waitUntil: 'load', timeout: 180000 });
+  await page.waitForFunction(() => document.documentElement.dataset.ready === '1', null, { timeout: 180000, polling: 50 });
   await page.evaluate(() => document.fonts.ready);
   return errors;
 }

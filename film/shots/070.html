@@ -64,9 +64,9 @@
   const LEFT = { x: 120, y: 330, w: 780, h: 200 }, RIGHT = { x: 1020, y: 330, w: 780, h: 200 };
   const RATIO = Math.pow(2, 3 / 12);              // +3 semitones, as in voice/voice.js
 
-  Shot.kf('#wn', 'opacity', [[0, 0], [12, 1, 'outCubic']]);
+  Shot.kf('#wn', 'opacity', [[10, 0], [22, 1, 'outCubic']]);
   Shot.kf('#wb', 'opacity', [[4, 0], [16, 1, 'outCubic']]);
-  Shot.kf('#sn', 'opacity', [[6, 0], [18, 1, 'outCubic']]);
+  Shot.kf('#sn', 'opacity', [[14, 0], [26, 1, 'outCubic']]);
   Shot.kf('#sb', 'opacity', [[84, 0], [96, 1, 'outCubic']]);
   Shot.kf('.pitch', 'opacity', [[96, 0], [110, 1, 'outCubic']]);
   Shot.kf('#pb', 'opacity', [[104, 0], [118, 1, 'outCubic']]);
@@ -96,8 +96,9 @@
   Clock.on((f) => {
     const F = Clock.F(f);
     g.clearRect(0, 0, 1920, 1080);
-    // left: the narrator's line, as 069 left it
-    panel(LEFT, N71.id, 1e9, '#d8d8d0', '#d8d8d0');
+    // left: the narrator's line, as 069 left it (at y 600), lifted to its place
+    const lift = { ...LEFT, y: E.lerp(600, LEFT.y, E.prog(f, 0, 18, 'inOutCubic')) };
+    panel(lift, N71.id, 1e9, '#d8d8d0', '#d8d8d0');
     // right: Blink's line, faint until he says it, then drawn sample block by sample block
     const pin = E.prog(f, 2, 16, 'outCubic');
     g.globalAlpha = pin;

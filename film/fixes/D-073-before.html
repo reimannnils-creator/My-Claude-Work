@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>073</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 073 — "The pipeline". The three browser windows of 072 fold into
+     the first box of a diagram: browser -> screenshot -> ffmpeg -> segment.
+     Frames travel along the pipe and change shape on the way: a frame number,
+     then JPEG bytes, then an encoded frame that joins the segment's strip.
+     Below, the four lines of record.js that do it, verbatim, each lighting up
+     when a frame passes its box. */
+  .win { position: absolute; overflow: hidden; border: 2px solid var(--faint); border-radius: 14px; background: var(--bg); }
+  .win .bar { left: 0; right: 0; top: 0; height: 52px; border-bottom: 2px solid var(--faint); background: #121212; }
+  .win .bar i { position: absolute; display: block; top: 19px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #3a3a37; }
+  .win .bar i:nth-child(1) { left: 18px; } .win .bar i:nth-child(2) { left: 42px; } .win .bar i:nth-child(3) { left: 66px; }
+  .win .url { left: 96px; right: 24px; top: 10px; height: 32px; border-radius: 8px; background: #1a1a19; color: var(--dim);
+              font-size: 18px; line-height: 32px; padding: 0 14px; white-space: pre; }
+  .win .page { left: 0; top: 52px; width: 528px; height: 297px; overflow: hidden; }
+  .old { font-size: 26px; color: var(--dim); white-space: pre; }
+  .old b { font-weight: normal; color: var(--acc); }
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  .node { top: 385px; width: 240px; height: 110px; margin-left: -120px; border: 2px solid #3a3a37; border-radius: 12px;
+          background: #121212; opacity: 0; }
+  .node .t { left: 0; right: 0; top: 18px; text-align: center; font-size: 30px; color: var(--fg); white-space: pre; }
+  .node .s { left: 0; right: 0; top: 62px; text-align: center; font-size: 20px; color: var(--dim); white-space: pre; }
+  .node em { position: absolute; left: -16px; top: -16px; width: 34px; height: 34px; border-radius: 50%; background: var(--bg);
+             border: 2px solid var(--dim); font-style: normal; font-size: 18px; line-height: 30px; text-align: center; color: var(--fg); }
+  #listing { left: 200px; top: 690px; width: 1560px; opacity: 0; }
+  .ln { left: 0; width: 1560px; height: 38px; font-size: 21px; line-height: 38px; color: var(--dim); white-space: pre; }
+  .ln em { position: relative; display: inline-block; width: 30px; height: 30px; margin-right: 16px; border-radius: 50%;
+           border: 2px solid #3a3a37; font-style: normal; font-size: 16px; line-height: 26px; text-align: center; vertical-align: 2px; }
+  .ln span { color: #5a5a56; }
+  #head { left: 200px; top: 170px; font-size: 22px; color: var(--dim); white-space: pre; letter-spacing: .04em; opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="old"></div>
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div id="nodes"></div>
+  <div id="listing"></div>
+  <div id="head">record.js · the trip of one frame</div>
+  <div class="blink idle" id="b" style="--size:80; --bx:1700; --by:298"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script src="../lib/sources.js"></script>
+<script>
+  Shot.init({ id: 73, sfx: [[8, 'whoosh', { gain: 0.5 }], [30, 'snap'], [36, 'snap', { pitch: 1.1 }], [42, 'snap', { pitch: 1.2 }], [48, 'snap', { pitch: 1.3 }],
+    [58, 'jump', { pitch: 1.2, gain: 0.6 }], [74, 'land', { gain: 0.5 }], [146, 'whoosh', { gain: 0.5 }], [148, 'jump', { pitch: 1.1, gain: 0.5 }], [176, 'land', { gain: 0.5 }]] });
+  const b = document.getElementById('b');
+  const g = document.getElementById('cv').getContext('2d');
+  const E = Ease;
+
+  // local 0 = F12901. n75 "...each playing its own shot." ends F12937 (f36). No other line.
+  // --- 1) 072's last frame, rebuilt: three windows done, the record.js line, Blink on the right one
+  const OLD = [{ id: 71, x: 96, f: 199 }, { id: 47, x: 696, f: 159 }, { id: 12, x: 1296, f: 179 }];
+  const oldEl = document.getElementById('old');
+  const WL = SOURCES['record.js'].split('\n');
+  const src = document.createElement('div');
+  src.className = 'old';
+  src.style.cssText = 'left:96px;top:170px;font-size:22px;';
+  src.innerHTML = '<span style="color:#d8d8d0"></span>\n<b></b>';
+  src.children[0].textContent = 'record.js  ' + WL.find((l) => l.includes('const WORKERS')).trim();
+  src.children[1].textContent = '           → 4 cores - 1 = 3 browsers';
+  oldEl.appendChild(src);
+  const lapse = document.createElement('div');
+  lapse.className = 'old';
+  lapse.style.cssText = 'left:96px;top:800px;font-size:20px;color:#5a5a56;';
+  lapse.textContent = '(sped up: recording one frame takes longer than 1/30 s)';
+  oldEl.appendChild(lapse);
+  Shot.kf(src, 'opacity', [[0, 1], [14, 0, 'inOutSine']]);
+  Shot.kf(lapse, 'opacity', [[0, 1], [14, 0, 'inOutSine']]);
+  OLD.forEach((o, n) => {
+    const shot = TIMELINE.shots.find((s) => s.id === o.id);
+    const w = document.createElement('div');
+    w.className = 'win';
+    w.style.cssText = `left:${o.x}px;top:300px;width:532px;height:353px;transform-origin:50% 50%;`;
+    w.innerHTML = '<div class="bar"><i></i><i></i><i></i><div class="url"></div></div><div class="page"></div>';
+    w.querySelector('.url').textContent = `shots/${String(o.id).padStart(3, '0')}.html?rec`;
+    Shot.iframe(w.querySelector('.page'), o.id, o.f, 'left:0;top:0;width:528px;height:297px;');
+    oldEl.appendChild(w);
+    const ctr = document.createElement('div');
+    ctr.className = 'old';
+    ctr.style.cssText = `left:${o.x}px;top:672px;`;
+    ctr.innerHTML = `frame <b>${o.f}</b> / ${shot.frames}   done`;
+    const bar = document.createElement('div');
+    bar.style.cssText = `left:${o.x}px;top:716px;width:532px;height:4px;background:#ff7a1a;`;
+    oldEl.append(ctr, bar);
+    Shot.kf(ctr, 'opacity', [[0, 1], [12, 0, 'inOutSine']]);
+    Shot.kf(bar, 'opacity', [[0, 1], [12, 0, 'inOutSine']]);
+    // the windows fold into box 1 (centre 330, 440): stack, shrink, fade
+    const dx = 330 - (o.x + 266), dy = 440 - 476;
+    Shot.kf(w, 'translate', [[4 + n * 3, '0px 0px'], [30 + n * 3, `${dx}px ${dy}px`, 'inOutCubic']]);
+    Shot.kf(w, 'scale', [[4 + n * 3, '1'], [30 + n * 3, '0.5', 'inOutCubic']]);
+    Shot.kf(w, 'opacity', [[18 + n * 3, 1], [34 + n * 3, 0, 'inOutSine']]);
+  });
+
+  // --- 2) the diagram
+  const NODES = [
+    { x: 330, t: 'browser', s: '__setFrame(f)' },
+    { x: 790, t: 'screenshot', s: 'JPEG, quality 94' },
+    { x: 1250, t: 'ffmpeg', s: 'reads stdin' },
+    { x: 1690, t: 'segment', s: '' },
+  ];
+  const nodeEls = NODES.map((n, i) => {
+    const d = document.createElement('div');
+    d.className = 'node';
+    d.style.left = n.x + 'px';
+    d.innerHTML = `<em>${i + 1}</em><div class="t"></div><div class="s"></div>`;
+    d.querySelector('.t').textContent = n.t;
+    d.querySelector('.s').textContent = n.s;
+    document.getElementById('nodes').appendChild(d);
+    if (i > 0) Shot.kf(d, 'opacity', [[24 + i * 6, 0], [36 + i * 6, 1, 'outCubic']]);
+    Shot.kf(d, 'scale', [[24 + i * 6, '0.9'], [38 + i * 6, '1', 'outBack']]);
+    return d;
+  });
+  const segLabel = nodeEls[3].querySelector('.s');
+  // the four lines of record.js, verbatim, with their line numbers
+  const KEYS = ['window.__setFrame(fr)', "cdp.send('Page.captureScreenshot'", 'enc.p.stdin.write(buf)', "'libx264'"];
+  const lines = KEYS.map((k, i) => {
+    const idx = WL.findIndex((l) => l.includes(k));
+    const d = document.createElement('div');
+    d.className = 'ln';
+    d.style.top = i * 42 + 'px';
+    d.innerHTML = `<em>${i + 1}</em><span></span>`;
+    d.querySelector('span').textContent = String(idx + 1).padStart(3, ' ') + '  ';
+    d.appendChild(document.createTextNode(WL[idx].trim()));
+    document.getElementById('listing').appendChild(d);
+    return d;
+  });
+  Shot.kf('#listing', 'opacity', [[46, 0], [62, 1, 'outCubic'], [140, 1], [156, 0, 'inOutSine']]);
+  Shot.kf('#head', 'opacity', [[36, 0], [50, 1, 'outCubic'], [140, 1], [156, 0, 'inOutSine']]);
+  Shot.kf('#cv', 'opacity', [[140, 1], [156, 0, 'inOutSine']]);
+  // the end: the camera goes into box 1 - it opens up into the frame 074 shows (960 x 540)
+  nodeEls.slice(1).forEach((d) => Shot.kf(d, 'opacity', [[140, 1], [156, 0, 'inOutSine']]));
+  const n1 = nodeEls[0];
+  Shot.kf(n1, 'opacity', [[24, 0], [36, 1, 'outCubic']]);
+  Shot.kfs(n1, {
+    left: [[146, '330px'], [176, '960px', 'inOutCubic']],
+    top: [[146, '385px'], [176, '200px', 'inOutCubic']],
+    width: [[146, '240px'], [176, '960px', 'inOutCubic']],
+    height: [[146, '110px'], [176, '540px', 'inOutCubic']],
+    marginLeft: [[146, '-120px'], [176, '-480px', 'inOutCubic']],
+  });
+  ['.t', '.s', 'em'].forEach((q) => Shot.kf(n1.querySelector(q), 'opacity', [[140, 1], [152, 0, 'inOutSine']]));
+
+  // frames on the pipe: one leaves the browser every 12 frames; 24 frames per pipe
+  // section, 8 frames inside a box. Frame numbers are those of shot 072.
+  const L = 120, PIPE = 24, BOX = 8, EVERY = 12, FIRST = 40;
+  const tokens = [];
+  for (let k = 0; k < 9; k++) tokens.push({ k, born: FIRST + k * EVERY, fr: 96 + k });
+  function where(tk, f) {
+    const a = f - tk.born;
+    if (a < 0) return null;
+    const leg = PIPE + BOX;
+    const i = Math.floor(a / leg);                 // pipe section 0..2
+    if (i > 2) return { done: true };
+    const r = a - i * leg;
+    if (r >= PIPE) return { inBox: i + 1 };
+    const x0 = NODES[i].x + L, x1 = NODES[i + 1].x - L;
+    return { sec: i, x: E.lerp(x0, x1, r / PIPE) };        // a conveyor: constant speed on purpose
+  }
+
+  Clock.on((f) => {
+    g.clearRect(0, 0, 1920, 1080);
+    // pipes
+    for (let i = 0; i < 3; i++) {
+      const k = E.prog(f, 30 + i * 6, 46 + i * 6, 'inOutCubic');
+      if (k <= 0) continue;
+      const x0 = NODES[i].x + L, x1 = NODES[i + 1].x - L;
+      g.fillStyle = '#2a2a28';
+      g.fillRect(x0, 437, (x1 - x0) * k, 6);
+    }
+    const active = [false, false, false, false];
+    let arrived = 0;
+    tokens.forEach((tk) => {
+      const p = where(tk, f);
+      if (!p) return;
+      if (p.done) { arrived++; return; }
+      if (p.inBox) { active[p.inBox] = true; return; }
+      active[p.sec] = true;
+      const x = p.x, y = 440;
+      g.font = '18px "DejaVu Sans Mono", monospace';
+      g.textAlign = 'center';
+      if (p.sec === 0) {                          // a frame number, nothing more yet
+        g.fillStyle = '#1a1a19'; g.strokeStyle = '#7c7c76'; g.lineWidth = 1.5;
+        g.beginPath(); g.roundRect(x - 36, y - 16, 72, 32, 16); g.fill(); g.stroke();
+        g.fillStyle = '#d8d8d0'; g.fillText('f ' + tk.fr, x, y + 6);
+      } else if (p.sec === 1) {                   // the screenshot: JPEG bytes (FF D8 = start of image)
+        g.fillStyle = '#1a1a19'; g.strokeStyle = '#d8d8d0'; g.lineWidth = 1.5;
+        g.fillRect(x - 44, y - 22, 88, 44); g.strokeRect(x - 44, y - 22, 88, 44);
+        g.fillStyle = '#ff7a1a'; g.fillText('FF D8', x, y - 2);
+        g.fillStyle = '#7c7c76'; g.fillText('FF E0', x, y + 16);
+      } else {                                    // an encoded frame on its way into the segment
+        g.fillStyle = '#ff7a1a';
+        g.fillRect(x - 20, y - 16, 40, 32);
+        g.fillStyle = '#0d0d0d'; g.fillText(String(tk.fr), x, y + 6);
+      }
+    });
+    // the segment: a strip that grows by one cell per arrived frame
+    const segOp = E.prog(f, 42, 54);
+    if (segOp > 0) {
+      g.globalAlpha = segOp;
+      const n = Math.min(arrived, 30);
+      for (let i = 0; i < 18; i++) {
+        const x = 1560 + (i % 9) * 29, y = 520 + Math.floor(i / 9) * 28;
+        g.fillStyle = i < n ? '#ff7a1a' : '#1f1f1e';
+        g.fillRect(x, y, 25, 22);
+      }
+      g.globalAlpha = 1;
+      segLabel.textContent = `072.mp4 · ${arrived} frames`;
+    }
+    nodeEls.forEach((d, i) => { d.style.borderColor = active[i] && f < 140 ? '#ff7a1a' : '#3a3a37'; });
+    lines.forEach((d, i) => {
+      d.style.color = active[i] ? '#d8d8d0' : '#7c7c76';
+      d.firstChild.style.borderColor = active[i] ? '#ff7a1a' : '#3a3a37';
+    });
+  });
+  // Blink hops from the right window onto the segment box and watches it fill
+  Shot.kf(b, '--bx', [[58, 1700], [74, 1760, 'inOutSine'], [148, 1760], [176, 1360, 'inOutCubic']]);
+  Shot.kf(b, '--by', [[58, 298], [74, 385, 'inOutSine'], [148, 385], [176, 200, 'inOutCubic']]);
+  Shot.kf(b, '--y', [[58, 0], [65, -70, 'outQuad'], [74, 0, 'inQuad'], [148, 0], [162, -90, 'outQuad'], [176, 0, 'inQuad']]);
+  Shot.kf(b, '--size', [[58, 80], [74, 64, 'inOutSine']]);
+  Shot.kf(b, '--lx', [[0, -0.6], [40, -0.9, 'inOutSine'], [120, -0.9], [140, -0.2, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0.6], [60, 0.2, 'inOutSine'], [80, 0.3]]);
+</script>
+</body>
+</html>
