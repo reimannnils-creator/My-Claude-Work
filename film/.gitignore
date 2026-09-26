@@ -1,0 +1,8 @@
+node_modules/
+render/
+voice/models/
+voice/raw/
+voice/voice.wav
+audio/*.wav
+*.mp4
+*.zip

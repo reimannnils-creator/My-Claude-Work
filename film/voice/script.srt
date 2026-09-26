@@ -1,0 +1,379 @@
+1
+00:00:11,300 --> 00:00:13,633
+This is a cursor. And it's waiting.
+
+2
+00:00:17,300 --> 00:00:19,667
+It blinks. That's all it can do.
+
+3
+00:00:24,800 --> 00:00:26,767
+Well. Almost all.
+
+4
+00:00:28,300 --> 00:00:29,000
+Hi.
+
+5
+00:00:32,967 --> 00:00:36,200
+This entire film starts with a single sentence.
+
+6
+00:00:39,967 --> 00:00:42,333
+Somebody typed it into a terminal.
+
+7
+00:00:47,300 --> 00:00:49,233
+That's a lot for one sentence.
+
+8
+00:00:53,300 --> 00:00:55,233
+One key is left.
+
+9
+00:00:59,967 --> 00:01:01,100
+Here we go.
+
+10
+00:01:04,967 --> 00:01:08,133
+The answer came from Claude Opus 5.5,
+
+11
+00:01:08,133 --> 00:01:10,633
+a model made by Anthropic.
+
+12
+00:01:11,300 --> 00:01:13,667
+Not as a video. As code.
+
+13
+00:01:16,633 --> 00:01:17,567
+And me.
+
+14
+00:01:19,300 --> 00:01:22,867
+Blink came out of that code. Curious, it seems.
+
+15
+00:01:25,300 --> 00:01:28,367
+One line of CSS tilts his head.
+
+16
+00:01:31,467 --> 00:01:32,867
+So what's the plan?
+
+17
+00:01:36,633 --> 00:01:38,067
+First, a plan.
+
+18
+00:01:41,633 --> 00:01:45,000
+Ten minutes, split into sixteen scenes.
+
+19
+00:01:48,300 --> 00:01:51,800
+One hundred shots, each one snapping into place.
+
+20
+00:01:54,633 --> 00:01:57,500
+The music runs at ninety beats per minute.
+
+21
+00:01:57,800 --> 00:02:00,867
+One beat is exactly twenty frames.
+
+22
+00:02:06,133 --> 00:02:08,400
+Thirty frames make one second.
+
+23
+00:02:09,633 --> 00:02:12,633
+Ten minutes make eighteen thousand frames.
+
+24
+00:02:14,967 --> 00:02:16,333
+And I'm in all of them.
+
+25
+00:02:19,967 --> 00:02:22,133
+But not one of them is a picture.
+
+26
+00:02:24,800 --> 00:02:28,000
+Look closer. This frame is a web page.
+
+27
+00:02:30,800 --> 00:02:33,133
+Next to it is the file that draws it.
+
+28
+00:02:36,800 --> 00:02:39,667
+Each movement is a keyframe and a curve.
+
+29
+00:02:42,967 --> 00:02:46,133
+One hundred files. Each one an animation.
+
+30
+00:02:48,967 --> 00:02:51,967
+And every moment of them is a web page.
+
+31
+00:02:54,800 --> 00:02:57,233
+Recording in real time would stutter.
+
+32
+00:02:58,300 --> 00:03:01,100
+So time is stopped, and set by hand.
+
+33
+00:03:02,300 --> 00:03:04,800
+No transitions. No surprises.
+
+34
+00:03:06,800 --> 00:03:09,633
+Set the time. Take a picture. Next frame.
+
+35
+00:03:12,967 --> 00:03:15,633
+Nobody drew me. Somebody wrote me.
+
+36
+00:03:16,633 --> 00:03:20,067
+A box. A radius. Two eyes. One color.
+
+37
+00:03:29,633 --> 00:03:31,500
+One number. One line.
+
+38
+00:03:36,133 --> 00:03:38,600
+Change the number, change Blink.
+
+39
+00:03:52,967 --> 00:03:54,667
+Now, motion.
+
+40
+00:03:55,300 --> 00:03:58,767
+At constant speed, Blink moves like a machine.
+
+41
+00:03:59,133 --> 00:04:02,067
+Real things speed up, then slow down.
+
+42
+00:04:06,300 --> 00:04:08,900
+That S-shaped curve is called easing.
+
+43
+00:04:10,967 --> 00:04:14,000
+Slow in, slow out. Very relaxing.
+
+44
+00:04:16,300 --> 00:04:19,300
+Five curves. Five different characters.
+
+45
+00:04:21,633 --> 00:04:24,400
+A little overshoot makes it feel alive.
+
+46
+00:04:27,633 --> 00:04:29,200
+Okay. Watch this.
+
+47
+00:04:32,967 --> 00:04:35,633
+When Blink jumps, that's not a drawing.
+
+48
+00:04:36,633 --> 00:04:38,633
+It's an equation for gravity.
+
+49
+00:04:45,800 --> 00:04:49,467
+Up by one hundred sixty pixels. Then gravity wins.
+
+50
+00:04:51,467 --> 00:04:54,967
+Landing, he squashes. Wider, and flatter.
+
+51
+00:04:56,300 --> 00:04:58,400
+It doesn't hurt. It's just math.
+
+52
+00:05:01,467 --> 00:05:04,067
+Every bounce loses a little energy.
+
+53
+00:05:07,633 --> 00:05:09,100
+Whoa. Look up there.
+
+54
+00:05:12,967 --> 00:05:15,400
+These stars look random. They're not.
+
+55
+00:05:21,300 --> 00:05:24,467
+They grow from a seed: the number forty-two.
+
+56
+00:05:26,300 --> 00:05:29,600
+Change it to forty-three, and every star moves.
+
+57
+00:05:31,800 --> 00:05:34,667
+Back to forty-two. Every star comes home.
+
+58
+00:05:37,967 --> 00:05:40,833
+Same seed, same sky. Every time.
+
+59
+00:05:44,800 --> 00:05:46,933
+Nobody composed this music.
+
+60
+00:05:47,633 --> 00:05:49,633
+Every note is a wave.
+
+61
+00:05:50,800 --> 00:05:53,300
+A root of one hundred ten hertz.
+
+62
+00:05:53,300 --> 00:05:56,967
+Above it, simple ratios, like three over two.
+
+63
+00:05:57,300 --> 00:05:59,767
+Add the waves up, and you hear the sum.
+
+64
+00:06:04,467 --> 00:06:07,133
+Raise w, and the pitch goes up.
+
+65
+00:06:09,300 --> 00:06:10,500
+Surf's up!
+
+66
+00:06:14,967 --> 00:06:18,233
+Drums are noise, shaped by an envelope.
+
+67
+00:06:20,633 --> 00:06:23,467
+Forty-eight thousand numbers, every second.
+
+68
+00:06:26,633 --> 00:06:28,067
+And the voice you're hearing?
+
+69
+00:06:32,800 --> 00:06:36,533
+Synthetic, too. Every line is written down first.
+
+70
+00:06:38,633 --> 00:06:40,700
+Each line gets a start frame.
+
+71
+00:06:45,467 --> 00:06:47,967
+Seconds times thirty gives the frame.
+
+72
+00:06:51,300 --> 00:06:53,900
+I get my own voice. A little higher.
+
+73
+00:06:58,133 --> 00:07:01,333
+The subtitle snaps in on exactly that frame.
+
+74
+00:07:04,800 --> 00:07:06,700
+Then comes the recording.
+
+75
+00:07:08,300 --> 00:07:11,700
+Three browsers at once, each playing its own shot.
+
+76
+00:07:16,300 --> 00:07:20,067
+Nothing runs in real time. Each frame waits for its picture.
+
+77
+00:07:23,967 --> 00:07:25,267
+Are we there yet?
+
+78
+00:07:28,633 --> 00:07:31,900
+No frame is ever saved as an image file.
+
+79
+00:07:32,633 --> 00:07:34,967
+They flow straight into the encoder.
+
+80
+00:07:40,633 --> 00:07:43,600
+One hundred segments, joined without loss.
+
+81
+00:07:46,967 --> 00:07:48,767
+Wait. Something looks wrong.
+
+82
+00:07:52,800 --> 00:07:55,200
+Then it looks at its own frames.
+
+83
+00:07:56,300 --> 00:07:58,100
+And finds mistakes.
+
+84
+00:07:59,967 --> 00:08:03,333
+Placeholder: the real bug is described here.
+
+85
+00:08:34,300 --> 00:08:36,767
+Rendered again. Checked again. Green.
+
+86
+00:08:40,800 --> 00:08:43,467
+Now all one hundred shots run together.
+
+87
+00:08:47,300 --> 00:08:50,800
+Music and voice lock in, frame for frame.
+
+88
+00:08:54,300 --> 00:08:56,933
+Thirty frames a second, on the beat.
+
+89
+00:09:00,967 --> 00:09:02,900
+That's me. And me. And me.
+
+90
+00:09:12,967 --> 00:09:14,367
+It isn't perfect.
+
+91
+00:09:16,633 --> 00:09:18,900
+It needed a human with an idea.
+
+92
+00:09:22,633 --> 00:09:25,667
+The voice is synthetic. The music is math.
+
+93
+00:09:29,300 --> 00:09:31,467
+The idea came from a person.
+
+94
+00:09:36,967 --> 00:09:39,433
+Everything started with a blinking cursor.
+
+95
+00:09:45,300 --> 00:09:46,833
+So... what will you type?

@@ -1,0 +1,209 @@
+/* lib/theme.css — the look of the whole film.
+   Terminal aesthetic: near-black, phosphor grey, one accent (orange).
+   Every shot draws on a fixed 1920×1080 stage; the stage is scaled to fit
+   whatever window it is opened in (1.0 when recorded). */
+
+:root {
+  --bg: #0d0d0d;
+  --fg: #d8d8d0;
+  --dim: #7c7c76;       /* fg at ~55% on bg, used for secondary text   */
+  --faint: #2a2a28;     /* fg at ~12% on bg, used for grids and rules  */
+  --line: #1c1c1b;      /* barely visible structure                    */
+  --acc: #ff7a1a;       /* the one accent colour                       */
+  --acc-dim: #7a3c10;   /* accent at ~45% on bg                        */
+  --err: #e5484d;       /* scene 13 only: the bug marker               */
+  --ok: #3fb950;        /* scene 13 only: the green check              */
+  --mono: "DejaVu Sans Mono", "Liberation Mono", "FreeMono", monospace;
+  --ease: cubic-bezier(.65, 0, .35, 1);      /* in-out cubic  */
+  --ease-out: cubic-bezier(.22, 1, .36, 1);  /* out quint     */
+  --ease-in: cubic-bezier(.64, 0, .78, 0);   /* in quint      */
+  --ease-back: cubic-bezier(.34, 1.56, .64, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+body {
+  font-family: var(--mono);
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The 1920×1080 canvas every shot draws on. */
+.stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: var(--bg);
+  transform-origin: 0 0;
+  transform: translate(var(--fit-x, 0px), var(--fit-y, 0px)) scale(var(--fit, 1));
+  font-size: 32px;
+  line-height: 1.35;
+  contain: strict;
+}
+
+/* Everything inside the stage is positioned explicitly. */
+.stage * { position: absolute; }
+.stage .flow, .stage .flow * { position: static; }
+.stage span, .stage b, .stage i, .stage em, .stage br { position: relative; }
+
+.acc { color: var(--acc); }
+.dim { color: var(--dim); }
+.fg  { color: var(--fg); }
+
+/* A centred box helper: place with --cx/--cy (px, centre of the element). */
+.center {
+  left: calc(var(--cx, 960) * 1px);
+  top: calc(var(--cy, 540) * 1px);
+  translate: -50% -50%;
+}
+
+/* Terminal window chrome shared by many shots. */
+.term {
+  border: 2px solid var(--faint);
+  border-radius: 14px;
+  background: #101010;
+  overflow: hidden;
+}
+.term .bar {
+  left: 0; right: 0; top: 0;
+  height: 44px;
+  border-bottom: 2px solid var(--faint);
+}
+.term .bar i {
+  top: 15px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 2px solid #3a3a37;
+}
+.term .bar i:nth-child(1) { left: 18px; }
+.term .bar i:nth-child(2) { left: 42px; }
+.term .bar i:nth-child(3) { left: 66px; }
+.term .bar .title {
+  left: 0; right: 0; top: 8px;
+  text-align: center;
+  font-size: 18px;
+  color: var(--dim);
+}
+
+/* Plain browser window chrome (scenes 5, 12). */
+.browser {
+  border: 2px solid var(--faint);
+  border-radius: 14px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.browser .bar {
+  left: 0; right: 0; top: 0;
+  height: 52px;
+  border-bottom: 2px solid var(--faint);
+  background: #121212;
+}
+.browser .url {
+  left: 96px; right: 24px; top: 10px;
+  height: 32px;
+  border-radius: 8px;
+  background: #1a1a19;
+  color: var(--dim);
+  font-size: 18px;
+  line-height: 32px;
+  padding: 0 14px;
+  white-space: pre;
+}
+.browser .bar i {
+  top: 19px;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  border: 2px solid #3a3a37;
+}
+.browser .bar i:nth-child(1) { left: 18px; }
+.browser .bar i:nth-child(2) { left: 42px; }
+.browser .bar i:nth-child(3) { left: 66px; }
+
+/* Code listings (small). */
+.src {
+  font-size: 22px;
+  line-height: 1.5;
+  white-space: pre;
+  color: var(--dim);
+}
+.src .k { color: var(--fg); }
+.src .n { color: var(--acc); }
+
+/* Subtitles: subtle, bottom centre, snap in and out (no fades). */
+.subs {
+  left: 0;
+  right: 0;
+  bottom: 54px;
+  height: 48px;
+  text-align: center;
+  font-size: 30px;
+  line-height: 48px;
+  color: rgba(216, 216, 208, .82);
+  letter-spacing: .01em;
+  z-index: 50;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.subs span {
+  padding: 4px 14px;
+  background: rgba(13, 13, 13, .62);
+  border-radius: 6px;
+}
+.subs.blink-line span { color: var(--acc); }
+.subs:empty { display: none; }
+
+/* Film grain / scanlines — very light, optional per shot. */
+.scan {
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 4px);
+  z-index: 40;
+}
+
+/* The live code line (lib/livecode.js): large, left half of the frame. */
+.live {
+  left: 120px;
+  top: 470px;
+  font-size: 72px;
+  line-height: 1;
+  white-space: pre;
+  color: var(--fg);
+  font-family: var(--mono);
+}
+.live .num { color: var(--acc); }
+.live .caret {
+  display: inline-block;
+  width: .56em;
+  height: 1em;
+  margin-left: .04em;
+  vertical-align: -.14em;
+  background: var(--fg);
+}
+.live .lc-readout {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 40px);
+  font-size: 36px;
+  color: var(--dim);
+  white-space: pre;
+}
+.live .lc-readout .num { color: var(--acc); }
+.live .lc-readout .extra { color: var(--dim); }
+/* small file label above a live line */
+.live-file {
+  font-size: 22px;
+  color: var(--dim);
+  letter-spacing: .04em;
+}
