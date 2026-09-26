@@ -125,3 +125,22 @@ written down so the choices can be checked or changed.
 
 - One accent (orange #ff7a1a). Scene 13 uses a muted red and a green for the
   bug marker and the check, because the brief asks for "marked red … green".
+
+## Final render (measured)
+
+- `node record.js`: all 100 shots at 1920×1080/30 fps with 3 parallel
+  browsers in **23 min (1377 s wall clock)**; the per-shot times add up to
+  4127 s (mean 41 s, median 17.6 s per shot; every shot's time is in
+  RENDER_TIMES.txt).
+- Typical shots record at 7–14 frames/s per browser. The slowest are the
+  mosaic shots, which show all 100 shots as live miniature pages at once:
+  093–095 ≈ 0.3 frames/s (≈ 9–10 min each), 096 0.6, 092 1.0, 088 1.8.
+- `node build.js`: joining, audio render, mixing, two-pass loudness and muxing
+  in under 2 min.
+- Result `frame-by-frame.mp4`: H.264 High, yuv420p, 1920×1080, 30 fps,
+  exactly 18000 frames, 600.000 s, AAC 48 kHz stereo 256 kb/s, −16.1 LUFS
+  integrated, ≈ 131 MB. tools/check.js: all checks pass (100 gap-free shots,
+  frame count, duration, audio in sync with the voice track at 0 ms offset,
+  digital silence from F17940).
+- A 720p preview (every 3rd frame) was rendered and watched first
+  (`npm run preview`, 11 min).

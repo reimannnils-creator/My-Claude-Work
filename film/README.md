@@ -62,7 +62,7 @@ audio/sfx.js (cues from the shots) ─> audio/sfx.wav ────────�
 ```
 shots/     100 shot files              lib/     shared CSS/JS
 audio/     music.js, sfx.js            voice/   voice.js, tts.py, script.json, script.srt, lines/
-tools/     timeline, stills, determinism, collect, sources, voicedata, brief, check
+tools/     timeline, stills, review, determinism, collect, sources, voicedata, envelope, brief, check
 fixes/     bugs found in review: before/after files and stills
 render/    segments, stills, previews (not in git)
 ```
