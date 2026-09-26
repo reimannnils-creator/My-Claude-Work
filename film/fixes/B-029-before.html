@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>029</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 029 — "?f=120". Out of the wall of 028 the camera flies into one
+     window, shots/033.html, which is playing. A new address is typed:
+     shots/033.html?f=120 — and the page stops on exactly that frame, the
+     real shot 033 at local frame 120. */
+  #back { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  #win { left: 320px; top: 60px; width: 1280px; height: 774px; transform-origin: 0 0; opacity: 0; }
+  #win .url { font-size: 22px; }
+  #sel { left: 96px; top: 10px; width: 0; height: 32px; border-radius: 8px; background: #33332f; opacity: 0; }
+  #load { left: 0; top: 49px; height: 3px; width: 0; background: var(--acc); }
+  #caret { left: 0; top: 15px; width: 2px; height: 22px; background: var(--fg); opacity: 0; }
+  #page { left: 0; top: 52px; width: 1276px; height: 718px; overflow: hidden; background: var(--bg); border-radius: 0 0 12px 12px; }
+  #scrub { left: 320px; top: 862px; width: 1280px; height: 2px; background: #2a2a28; opacity: 0; }
+  .st { top: -5px; width: 2px; height: 12px; background: #3a3a37; }
+  .sl { top: 14px; font-size: 20px; color: var(--dim); translate: -50% 0; }
+  #head { left: 0; top: -12px; width: 4px; height: 26px; margin-left: -2px; background: var(--acc); border-radius: 2px; }
+  #badge {
+    left: 0; top: 880px; height: 48px; padding: 0 18px; border-radius: 24px;
+    border: 2px solid var(--acc); background: #1a1310;
+    font-size: 30px; line-height: 44px; color: var(--fg); white-space: pre;
+    translate: -50% 0; opacity: 0;
+  }
+  #badge b { font-weight: normal; color: var(--acc); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="back"></div>
+  <div class="browser" id="win">
+    <div class="bar"><i></i><i></i><i></i><div id="sel"></div><div class="url" id="url">shots/033.html</div><div id="caret"></div><div id="load"></div></div>
+    <div id="page"></div>
+  </div>
+  <div id="scrub"><div id="head"></div></div>
+  <div id="badge">f = <b>120</b></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // local 0 = F5041 = 028's last frame. "And every moment of them is a web page." f29-104.
+  // Dive f2-40; select + retype the address f44-88 (2 frames per key), Enter f94,
+  // the page stops on frame 120 at f100.
+  const URL2 = 'shots/033.html?f=120';
+  const T0 = 50;                                           // first typed character
+  const keys = [...URL2].map((c, i) => [T0 + 2 * i, 'key']);
+  Shot.init({ id: 29, sfx: [[2, 'whoosh', { gain: 0.8 }], [44, 'key'], ...keys, [94, 'enter'], [104, 'shutter', { gain: 0.6 }]] });
+
+  // 028's last frame, and window 033's place in it (same layout maths as 028)
+  const VW = 1920, VH = 1080, BAR = 125, GAP = 200, PX = VW + GAP, PY = VH + BAR + GAP;
+  const WW = 10 * VW + 9 * GAP, WH = 10 * (VH + BAR) + 9 * GAP;
+  const S1 = Math.min(1700 / WW, 860 / WH), O1 = [(1920 - WW * S1) / 2, 40];
+  const i33 = 32, w33 = { x: O1[0] + (i33 % 10) * PX * S1, y: O1[1] + Math.floor(i33 / 10) * PY * S1, w: (VW) * S1 };
+  Shot.iframe('#back', 28, 179, 'left:0;top:0;width:1920px;height:1080px;');
+
+  // the page: 033 playing (stills every 10 frames from 144, as the wall showed it), then f=120
+  const page = document.getElementById('page');
+  const PLAY = [144, 154, 164, 174, 184, 194, 204, 214, 224, 234];
+  const playing = PLAY.map((g) => Shot.iframe(page, 33, g, 'left:0;top:0;width:1276px;height:718px;opacity:0;'));
+  const frozen = Shot.iframe(page, 33, 120, 'left:0;top:0;width:1276px;height:718px;opacity:0;');
+  const gPlay = (f) => 144 + f;                           // real time, from the wall's frame
+
+  // scrubber: the 240 frames of shot 033
+  const N33 = TIMELINE.shots.find((s) => s.id === 33).frames;
+  const scrub = document.getElementById('scrub');
+  const sx = (g) => g / (N33 - 1) * 1280;
+  for (let g = 0; g < N33; g += 30) {
+    const t = document.createElement('div'); t.className = 'st'; t.style.left = sx(g) - 1 + 'px'; scrub.appendChild(t);
+  }
+  [[0, '0'], [N33 - 1, String(N33 - 1)]].forEach(([g, s]) => {
+    const l = document.createElement('div'); l.className = 'sl'; l.style.left = sx(g) + 'px'; l.textContent = s; scrub.appendChild(l);
+  });
+  document.getElementById('badge').style.left = (320 + sx(120)) + 'px';
+
+  const win = document.getElementById('win'), back = document.getElementById('back');
+  Shot.kf('#win', 'opacity', [[1, 0], [8, 1, 'linear']]);
+  Shot.kf('#back', 'opacity', [[4, 1], [20, 0, 'inOutSine']]);
+  Shot.kf('#scrub', 'opacity', [[34, 0], [46, 1, 'inOutSine']]);
+  Shot.kf('#sel', 'opacity', [[44, 0], [45, 1, 'step'], [48, 0, 'step']]);
+  Shot.kf('#sel', 'width', [[44, '0px'], [46, '190px', 'outCubic']]);
+  Shot.kf('#load', 'width', [[94, '0px'], [104, '1276px', 'outCubic']]);
+  Shot.kf('#load', 'opacity', [[94, 1], [104, 1], [112, 0, 'inOutSine']]);
+  Shot.kfs('#badge', { opacity: [[104, 0], [112, 1, 'outCubic']], scale: [[104, '0.6'], [114, '1', 'outBack']] });
+
+  const url = document.getElementById('url'), caret = document.getElementById('caret'), head = document.getElementById('head');
+  const CH = 22 * 0.6021;
+  Clock.on((f) => {
+    const fi = Math.floor(f + 1e-6);
+    // the dive: window 033 of the wall -> the big window (log-scale zoom)
+    const u = Ease.prog(f, 2, 40, 'inOutCubic');
+    const k0 = w33.w / 1276, k = Math.exp(Math.log(k0) * (1 - u));
+    // the viewport's top-left: from the small window to (322, 114)
+    const vx = (w33.x) + (322 - w33.x) * u, vy = (w33.y + BAR * S1) + (114 - (w33.y + BAR * S1)) * u;
+    win.style.transform = `translate(${vx - 2 * k - 320}px, ${vy - 54 * k - 60}px) scale(${k})`;
+    const m = k / k0;                                      // the backdrop grows with it
+    back.style.transform = `translate(${vx - (w33.x) * m}px, ${vy - (w33.y + BAR * S1) * m}px) scale(${m})`;
+    // address bar: select, clear, type, Enter
+    let text = 'shots/033.html';
+    if (fi >= 48) text = URL2.slice(0, Math.max(0, Math.min(URL2.length, Math.floor((fi - T0) / 2) + 1)));
+    url.textContent = text;
+    caret.style.left = (96 + 14 + text.length * CH + 1) + 'px';
+    caret.style.opacity = fi >= 48 && fi < 100 && (fi < 90 || Math.floor(fi / 8) % 2 === 0) ? 1 : 0;
+    // the page: playing until Enter has loaded, then exactly frame 120
+    const stop = fi >= 100;
+    const g = gPlay(fi);
+    let cur = 0; PLAY.forEach((x, i) => { if (x <= g) cur = i; });
+    playing.forEach((el, i) => { el.style.opacity = !stop && i === cur ? 1 : 0; });
+    frozen.style.opacity = stop ? 1 : 0;
+    // playhead: follows the playing page, then jumps to 120
+    const gh = stop ? 120 + (PLAY[cur] - 120) * (1 - Ease.prog(f, 100, 108, 'outCubic')) : PLAY[cur];
+    head.style.left = sx(Math.min(N33 - 1, gh)) + 'px';
+  });
+</script>
+</body>
+</html>

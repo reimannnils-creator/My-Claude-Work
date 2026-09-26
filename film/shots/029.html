@@ -10,7 +10,13 @@
      window, shots/033.html, which is playing. A new address is typed:
      shots/033.html?f=120 — and the page stops on exactly that frame, the
      real shot 033 at local frame 120. */
-  #back { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  /* 028's wall, redrawn here (a miniature of 028 would lose its own miniatures) */
+  #back { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #wcv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #wall { left: 0; top: 0; width: 1px; height: 1px; transform-origin: 0 0; }
+  #wlab { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  .lab { font-size: 22px; line-height: 28px; color: var(--dim); white-space: pre; }
+  .lab b { font-weight: normal; color: var(--fg); }
   #win { left: 320px; top: 60px; width: 1280px; height: 774px; transform-origin: 0 0; opacity: 0; }
   #win .url { font-size: 22px; }
   #sel { left: 96px; top: 10px; width: 0; height: 32px; border-radius: 8px; background: #33332f; opacity: 0; }
@@ -32,7 +38,11 @@
 </head>
 <body>
 <div class="stage">
-  <div id="back"></div>
+  <div id="back">
+    <canvas id="wcv" width="1920" height="1080"></canvas>
+    <div id="wall"></div>
+    <div id="wlab"><div class="lab" id="l1">shots/<b>001</b>.html</div><div class="lab" id="l2">shots/<b>100</b>.html</div></div>
+  </div>
   <div class="browser" id="win">
     <div class="bar"><i></i><i></i><i></i><div id="sel"></div><div class="url" id="url">shots/033.html</div><div id="caret"></div><div id="load"></div></div>
     <div id="page"></div>
@@ -61,7 +71,79 @@
   const WW = 10 * VW + 9 * GAP, WH = 10 * (VH + BAR) + 9 * GAP;
   const S1 = Math.min(1700 / WW, 860 / WH), O1 = [(1920 - WW * S1) / 2, 40];
   const i33 = 32, w33 = { x: O1[0] + (i33 % 10) * PX * S1, y: O1[1] + Math.floor(i33 / 10) * PY * S1, w: (VW) * S1 };
-  Shot.iframe('#back', 28, 179, 'left:0;top:0;width:1920px;height:1080px;');
+
+  // --- 028's wall at its last frame, rebuilt: same layout, same seeded stand-ins,
+  // the same real miniatures (keep REAL identical to shots/028.html) ---
+  const COLS = 10;
+  const pos = (id) => { const i = id - 1; return { x: (i % COLS) * PX, y: Math.floor(i / COLS) * PY }; };
+  const REAL = [17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 32, 33, 34, 35, 36, 37, 38, 39];
+  const wall = document.getElementById('wall');
+  REAL.forEach((id) => {
+    const info = TIMELINE.shots.find((s) => s.id === id);
+    const fr = id === 27 ? info.frames - 1 : Math.round(info.frames * 0.6);
+    const p = pos(id);
+    Shot.iframe(wall, id, fr, `left:${p.x}px;top:${p.y + BAR}px;width:${VW}px;height:${VH}px;`);
+  });
+  const rnd = seeded(28);
+  const KINDS = ['hop', 'slide', 'tilt', 'grow', 'cursor', 'orbit', 'bounce'];
+  const stand = [];
+  for (let id = 1; id <= 100; id++) {
+    if (REAL.includes(id)) continue;
+    stand.push({ id, kind: KINDS[Math.floor(rnd() * KINDS.length)], size: 260 + rnd() * 200,
+                 x: 500 + rnd() * 920, ph: rnd() * 40, per: 30 + Math.floor(rnd() * 3) * 20, floor: rnd() < 0.7 });
+  }
+  const wcv = document.getElementById('wcv'), ctx = wcv.getContext('2d');
+  const MONO = '"DejaVu Sans Mono", monospace';
+  function block(cx, floorY, size, rot, op) {
+    ctx.save(); ctx.globalAlpha *= op;
+    ctx.translate(cx, floorY); ctx.rotate(rot);
+    ctx.fillStyle = '#ff7a1a';
+    ctx.beginPath(); ctx.roundRect(-size / 2, -size, size, size, size * 24 / 360); ctx.fill();
+    ctx.fillStyle = '#fffdf4';
+    for (const e of [0.33, 0.67]) ctx.fillRect(-size / 2 + size * (e - 0.0525), -size * 0.69, size * 0.105, size * 0.17);
+    ctx.restore();
+  }
+  function drawWall(f28, s, tx, ty) {             // f28 = 028's frame (the stand-ins keep moving)
+    ctx.reset();
+    ctx.setTransform(s, 0, 0, s, tx, ty);
+    for (let id = 1; id <= 100; id++) {
+      const p = pos(id);
+      const X = tx + p.x * s, Y = ty + p.y * s;
+      if (X > 1940 || Y > 1100 || X + VW * s < -20 || Y + (VH + BAR) * s < -20) continue;
+      ctx.fillStyle = '#121212'; ctx.fillRect(p.x, p.y, VW, BAR);
+      ctx.fillStyle = '#0d0d0d'; ctx.fillRect(p.x, p.y + BAR, VW, VH);
+      ctx.fillStyle = '#1a1a19'; ctx.fillRect(p.x + 240, p.y + 26, VW - 300, BAR - 52);
+      for (let d = 0; d < 3; d++) { ctx.beginPath(); ctx.arc(p.x + 60 + d * 60, p.y + BAR / 2, 18, 0, Math.PI * 2); ctx.fillStyle = '#3a3a37'; ctx.fill(); }
+      if (s * 60 > 7) {
+        ctx.font = '60px ' + MONO; ctx.fillStyle = '#7c7c76'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+        ctx.fillText('shots/' + String(id).padStart(3, '0') + '.html', p.x + 280, p.y + BAR / 2 + 2);
+      }
+      ctx.strokeStyle = '#2a2a28'; ctx.lineWidth = 1.5 / s;
+      ctx.beginPath(); ctx.roundRect(p.x, p.y, VW, VH + BAR, 40); ctx.stroke();
+    }
+    for (const st of stand) {
+      const p = pos(st.id);
+      const X = tx + p.x * s, Y = ty + p.y * s;
+      if (X > 1940 || Y > 1100 || X + VW * s < -20 || Y + (VH + BAR) * s < -20) continue;
+      const t = (f28 + st.ph) / st.per * Math.PI * 2;
+      const fy = p.y + BAR + 780;
+      if (st.floor) { ctx.fillStyle = '#2a2a28'; ctx.fillRect(p.x, fy, VW, 8); }
+      let cx = p.x + st.x, y = fy, size = st.size, rot = 0, op = 1;
+      if (st.kind === 'hop') y -= 220 * Math.abs(Math.sin(t / 2));
+      if (st.kind === 'slide') cx += 380 * Math.sin(t / 2);
+      if (st.kind === 'tilt') rot = 0.2 * Math.sin(t);
+      if (st.kind === 'grow') size *= 1 + 0.35 * Math.sin(t / 2);
+      if (st.kind === 'cursor') op = Math.floor((f28 + st.ph) / 20) % 2 ? 0 : 1;
+      if (st.kind === 'orbit') { cx += 260 * Math.cos(t / 2); y -= 160 + 160 * Math.sin(t / 2); }
+      if (st.kind === 'bounce') y -= 300 * Math.pow(Math.abs(Math.cos(t / 2)), 2);
+      block(cx, y, size, rot, op);
+    }
+  }
+  // the two file names, where 028 put them (in 028's screen coordinates)
+  { const a = pos(1), z = pos(100), l1 = document.getElementById('l1'), l2 = document.getElementById('l2');
+    l1.style.left = (O1[0] + a.x * S1 - 16 - 14 * 22 * 0.6021) + 'px'; l1.style.top = (O1[1] + (a.y + BAR + VH / 2) * S1 - 14) + 'px';
+    l2.style.left = (O1[0] + (z.x + VW) * S1 + 16) + 'px'; l2.style.top = (O1[1] + (z.y + BAR + VH / 2) * S1 - 14) + 'px'; }
+  const wlab = document.getElementById('wlab');
 
   // the page: 033 playing (stills every 10 frames from 144, as the wall showed it), then f=120
   const page = document.getElementById('page');
@@ -82,7 +164,7 @@
   });
   document.getElementById('badge').style.left = (320 + sx(120)) + 'px';
 
-  const win = document.getElementById('win'), back = document.getElementById('back');
+  const win = document.getElementById('win');
   Shot.kf('#win', 'opacity', [[1, 0], [8, 1, 'linear']]);
   Shot.kf('#back', 'opacity', [[4, 1], [20, 0, 'inOutSine']]);
   Shot.kf('#scrub', 'opacity', [[34, 0], [46, 1, 'inOutSine']]);
@@ -102,8 +184,14 @@
     // the viewport's top-left: from the small window to (322, 114)
     const vx = (w33.x) + (322 - w33.x) * u, vy = (w33.y + BAR * S1) + (114 - (w33.y + BAR * S1)) * u;
     win.style.transform = `translate(${vx - 2 * k - 320}px, ${vy - 54 * k - 60}px) scale(${k})`;
-    const m = k / k0;                                      // the backdrop grows with it
-    back.style.transform = `translate(${vx - (w33.x) * m}px, ${vy - (w33.y + BAR * S1) * m}px) scale(${m})`;
+    const m = k / k0;                                      // the wall grows with it
+    const tX = vx - w33.x * m, tY = vy - (w33.y + BAR * S1) * m;
+    if (f < 22) {
+      const s = m * S1, ox = tX + m * O1[0], oy = tY + m * O1[1];
+      drawWall(179 + f, s, ox, oy);
+      wall.style.transform = `matrix(${s}, 0, 0, ${s}, ${ox}, ${oy})`;
+      wlab.style.transform = `translate(${tX}px, ${tY}px) scale(${m})`;
+    }
     // address bar: select, clear, type, Enter
     let text = 'shots/033.html';
     if (fi >= 48) text = URL2.slice(0, Math.max(0, Math.min(URL2.length, Math.floor((fi - T0) / 2) + 1)));
