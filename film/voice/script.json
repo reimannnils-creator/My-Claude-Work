@@ -844,9 +844,9 @@
   "scene": 11,
   "who": "narrator",
   "text": "Seconds times thirty gives the frame.",
-  "startFrame": 12165,
+  "startFrame": 12205,
   "frames": 61,
-  "startSec": 405.467,
+  "startSec": 406.8,
   "sec": 2.011,
   "file": "voice/lines/n71.wav",
   "voice": "en-us-ryan-high"

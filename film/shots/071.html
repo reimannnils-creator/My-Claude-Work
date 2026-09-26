@@ -82,9 +82,12 @@
   // camera: slow push while waiting for the frame, hold, then pull back to the full frame
   Shot.kf('#world', '--sc', [[0, 2.2], [IN, 2.9, 'inOutSine'], [64, 2.95, 'linear'], [104, 1, 'inOutCubic']]);
   Shot.kf('#world', '--k', [[64, 1], [104, 0, 'inOutCubic']]);
-  Shot.kf('#band', 'opacity', [[80, 1], [104, 0, 'inOutSine']]);
+  Shot.kf('#band', 'opacity', [[80, 1], [104, 0.45, 'inOutSine']]);
   Shot.kf('#band', 'borderColor', [[IN - 1, '#3a3a37'], [IN, '#ff7a1a', 'step'], [IN + 16, '#3a3a37', 'inOutSine']]);
-  Shot.kf('#counter', 'opacity', [[0, 0], [10, 1, 'outCubic'], [62, 1], [80, 0, 'inOutSine']]);
+  // the counter keeps running while the camera pulls back, so the frame that is
+  // being recorded in 072 is not empty
+  Shot.kf('#counter', 'opacity', [[0, 0], [10, 1, 'outCubic'], [168, 1], [196, 0, 'inOutSine']]);
+  Shot.kf('#band', 'visibility', [[0, 'visible'], [196, 'hidden', 'step']]);
   // the recorded frame shrinks into a browser window (the content area of 072's first window)
   Shot.kf('#frame', 'scale', [[124, '1'], [164, '0.5', 'inOutCubic']]);
   Shot.kf('#frame', 'translate', [[124, '0px 0px'], [164, '480px 296px', 'inOutCubic']]);

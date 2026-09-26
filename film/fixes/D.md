@@ -49,3 +49,27 @@ Real bugs found in the review loop (stills), with before/after.
   - removed: `nodeEls.slice(1).forEach((d) => Shot.kf(d, 'opacity', [[140, 1], [156, 0, 'inOutSine']]));`
 - **Files:** `fixes/D-073-before.html`, `fixes/D-073-before.png` (f10: boxes
   over the windows), `fixes/D-073-after.png` (f10: only the folding windows).
+
+## D3 — 064: the Lissajous figure is squeezed to 40 % of its width (and 063's swell was too big)
+
+- **Shot / frame:** 064 "Lissajous", every frame with the figure (e.g. f80, F11301).
+  Same root cause in 063 "Surf" (the swell Blink rides).
+- **What was wrong:** x is driven by the 110 Hz root, normalised to ±1 so the
+  figure fills the scope. It only reached ±0.40: a tall, thin figure
+  (x 830–1090 instead of 710–1210).
+- **Cause:** the music engine was updated while the shots were being written:
+  the drone note got `ampFn: droneLevel` (0.4 while other voices play), and
+  `Music.noteValue()` multiplies by it — but `Music.notesAt(t).level` does not
+  (`level: env(n, t - n.t0) * n.amp`). Dividing the sample by `level` therefore
+  left a factor 0.4. Measured at F11301: `max |noteValue| / level = 0.40`.
+- **Fix (shots/064.html):** normalise by the real level, including ampFn:
+  - `const xv = root ? Music.noteValue(root.note, t + i / N * WIN) / root.level : ...`
+    → `const xv = root ? Music.noteValue(root.note, t + i / N * WIN) / rootLvl : ...`
+  - added: `const rootLvl = root ? root.level * (root.note.ampFn ? root.note.ampFn(t) : 1) : 1;`
+  - 063: `acc.set(nt, (acc.get(nt) || 0) + n.level / 4);`
+    → `const lvl = n.level * (nt.ampFn ? nt.ampFn(tOf(f - k)) : 1);` … `+ lvl / 4`
+    (the swell's gain was then raised 300 → 480 to keep its size).
+- **Files:** `fixes/D-064-before.html`, `fixes/D-064-before.png` (f80: thin figure),
+  `fixes/D-064-after.png` (f80: full 3:2 figure).
+- **Suggestion for audio/music.js (not changed):** let `notesAt()` include
+  `ampFn` in `level`, so drawing code and sound agree without this workaround.

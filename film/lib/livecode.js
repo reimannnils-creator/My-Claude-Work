@@ -21,10 +21,12 @@
   'use strict';
   const NUM = /(?<![\w.])-?\d+(?:\.\d+)?/g;
 
-  function fmt(v, dp) {
+  // numbers in the code line: integers stay integers (opacity:1, scale:1 1);
+  // readouts under the line always keep their decimals so they never jump in width
+  function fmt(v, dp, fixed) {
     if (!dp) return String(Math.round(v) || 0);
     const q = Math.round(v * Math.pow(10, dp)) / Math.pow(10, dp);
-    return Number.isInteger(q) ? String(q) : q.toFixed(dp);
+    return Number.isInteger(q) && !fixed ? String(q) : q.toFixed(dp);
   }
 
   function tokens(line, hl) {
@@ -104,20 +106,20 @@
         const F = Clock.F(Math.floor(f + 1e-6));
         // 1) value for this frame -> ONE custom property on Blink
         const shown = {};
-        const write = (prop, raw, dp) => {
+        const write = (prop, raw, dp, fixed) => {
           const q = fmt(raw, dp);
           if (target) target.style.setProperty(prop, q);
           // 2) read it back from the element Blink is drawn with
           const back = target ? getComputedStyle(target).getPropertyValue(prop).trim() : q;
           state.values[prop] = parseFloat(back);
-          return fmt(parseFloat(back), dp);
+          return fmt(parseFloat(back), dp, fixed);
         };
         for (const [idx, prop] of Object.entries(bind)) {
           shown[idx] = write(prop, curveAt(spec.keys[prop], F), spec.dp || 0);
         }
         if (spec.readout) {
           const r = spec.readout;
-          const txt = write(r.prop, curveAt(spec.keys[r.prop], F), r.dp || 0);
+          const txt = write(r.prop, curveAt(spec.keys[r.prop], F), r.dp || 0, true);
           readout.innerHTML = '';
           const a = document.createElement('span');
           a.textContent = r.label + ' = ';

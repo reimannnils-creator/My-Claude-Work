@@ -14,7 +14,12 @@
   #file { left: 120px; top: 418px; }
   #code { top: 500px; }
   #floor { left: 860px; top: 721px; width: 1000px; height: 2px; background: var(--faint); opacity: 0; }
-  .blink.ghost { pointer-events: none; }
+  /* ghosts fade by the alpha of their colour, not by element opacity: a per-frame
+     opacity change gets them composited differently when the shot is played
+     through than when a frame is opened directly (fixes/B.md B6) */
+  @property --ga { syntax: "<number>"; inherits: true; initial-value: 0; }
+  .blink.ghost .bk-body { border-color: rgba(122, 60, 16, var(--ga)); }
+  .blink.ghost .bk-eyes i { background: rgba(122, 60, 16, var(--ga)); }
 </style>
 </head>
 <body>
@@ -93,8 +98,9 @@
       ghosts.forEach((g, i) => {
         const age = stepped ? (Math.floor((f - S0) / HOLD) - i) : -1;   // steps since this one was shown
         const fade = 1 - Ease.prog(f, 124, 160, 'inOutSine');
-        const op = age >= 1 && steps[i] < 109 ? Math.max(0, 1 - (age - 1) / 8) * 0.85 * fade : 0;
-        g.style.setProperty('--op', op.toFixed(3));
+        const op = age >= 1 && steps[i] < 104 ? Math.max(0, 1 - (age - 1) / 8) * 0.85 * fade : 0;
+        g.style.setProperty('--ga', op.toFixed(3));
+        g.style.visibility = op > 0 ? 'visible' : 'hidden';
         if (op > 0) apply(g, pose(steps[i]));
       });
     },

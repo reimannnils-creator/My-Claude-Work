@@ -279,7 +279,7 @@ Synthetic, too. Every line is written down first.
 Each line gets a start frame.
 
 71
-00:06:45,467 --> 00:06:47,967
+00:06:46,800 --> 00:06:49,300
 Seconds times thirty gives the frame.
 
 72

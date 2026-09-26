@@ -229,7 +229,7 @@
     {"id":"n68","scene":10,"start":11600,"who":"narrator","text":"And the voice you're hearing?","sec":0.966,"dur":29},
     {"id":"n69","scene":11,"start":11785,"who":"narrator","text":"Synthetic, too. Every line is written down first.","sec":3.264,"dur":98},
     {"id":"n70","scene":11,"start":11960,"who":"narrator","text":"Each line gets a start frame.","sec":1.581,"dur":48},
-    {"id":"n71","scene":11,"start":12165,"who":"narrator","text":"Seconds times thirty gives the frame.","sec":2.011,"dur":61},
+    {"id":"n71","scene":11,"start":12205,"who":"narrator","text":"Seconds times thirty gives the frame.","sec":2.011,"dur":61},
     {"id":"n72","scene":11,"start":12340,"who":"blink","text":"I get my own voice. A little higher.","sec":2.111,"dur":64},
     {"id":"n73","scene":11,"start":12545,"who":"narrator","text":"The subtitle snaps in on exactly that frame.","sec":2.707,"dur":82},
     {"id":"n74","scene":12,"start":12745,"who":"narrator","text":"Then comes the recording.","sec":1.43,"dur":43},

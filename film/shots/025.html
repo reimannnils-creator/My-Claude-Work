@@ -58,7 +58,7 @@
   // local 0 = F4321 = 024's last frame. "Look closer. This frame is a web page." f24-105.
   // Pull back f14-84: camera scale 1.5 -> 1 (the page is drawn at 2/3 inside the
   // window, so at f0 it is exactly 1:1 and fills the screen).
-  Shot.init({ id: 25, sfx: [[14, 'whoosh', { gain: 0.6, pitch: 0.7 }], [112, 'blip'], [126, 'blip', { pitch: 1.25 }], [140, 'blip', { pitch: 1.5 }]] });
+  Shot.init({ id: 25, sfx: [[14, 'whoosh', { gain: 0.6, pitch: 0.7 }], [96, 'blip'], [110, 'blip', { pitch: 1.25 }], [124, 'blip', { pitch: 1.5 }]] });
   const b = document.getElementById('b');
   const cam = document.getElementById('cam');
   const V0 = [320, 152];            // the viewport's top-left on the stage at camera scale 1
@@ -84,9 +84,10 @@
     Shot.kf(tag, 'opacity', [[f + 2, 0], [f + 10, 1, 'outCubic']]);
     Shot.kf(tag, 'translate', [[f + 2, '0 8px'], [f + 10, '0 0', 'outCubic']]);
   };
-  show('#iStage', '#tStage', 112);
-  show('#iBlink', '#tBlink', 126);
-  show('#iFloor', '#tFloor', 140);
+  // on "...a web page" (the line ends ~f105)
+  show('#iStage', '#tStage', 96);
+  show('#iBlink', '#tBlink', 110);
+  show('#iFloor', '#tFloor', 124);
   // the caret sits right after the url text: 14 chars at 22 px
   document.getElementById('caret').style.left = (96 + 14 + 14 * 22 * 0.6021 + 2) + 'px';
 </script>

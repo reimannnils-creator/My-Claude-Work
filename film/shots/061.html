@@ -102,6 +102,18 @@
     const band = E.prog(f, 146, 178, 'inOutCubic');       // -> the band of shot 062
     const N = 1100;
 
+    // 0) 060's guides (all four start together every 4/110 s), fading as the rows move
+    const gop = 1 - E.prog(f, 4, 20, 'inOutSine');
+    if (gop > 0) {
+      g.save();
+      g.globalAlpha = gop * 0.7;
+      g.strokeStyle = '#ff7a1a'; g.lineWidth = 2; g.setLineDash([8, 10]);
+      for (let k = Math.ceil(t0 / WIN); k * WIN <= t0 + WIN + 1e-9; k++) {
+        const x = X0 + (k * WIN - t0) / WIN * W;
+        g.beginPath(); g.moveTo(x, 180); g.lineTo(x, 830); g.stroke();
+      }
+      g.restore();
+    }
     // 1) the four rows
     if (rowsOp > 0) {
       ROWS.forEach((row, i) => {

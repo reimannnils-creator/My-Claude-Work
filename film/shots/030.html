@@ -10,7 +10,15 @@
      In real time the hand stutters: frames are caught unevenly (the orange
      marks). Then the clock is stopped, and code sets the time frame by frame:
      every mark lands exactly on a tick. The lines are the real ones. */
+  /* 029's last frame, rebuilt (a miniature of 029 would lose its own miniature of 033) */
   #back { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #win { left: 320px; top: 60px; width: 1280px; height: 774px; }
+  #win .url { font-size: 22px; }
+  #page { left: 0; top: 52px; width: 1276px; height: 718px; overflow: hidden; background: var(--bg); border-radius: 0 0 12px 12px; }
+  #scrub { left: 320px; top: 862px; width: 1280px; height: 2px; background: #2a2a28; }
+  .st { top: -5px; width: 2px; height: 12px; background: #3a3a37; }
+  .sl { top: 14px; font-size: 20px; color: var(--dim); translate: -50% 0; }
+  #head { top: -12px; width: 4px; height: 26px; margin-left: -2px; background: var(--acc); border-radius: 2px; }
   #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
   #badge {
     left: 0; top: 0; height: 48px; padding: 0 18px; border-radius: 24px;
@@ -31,7 +39,13 @@
 </head>
 <body>
 <div class="stage">
-  <div id="back"></div>
+  <div id="back">
+    <div class="browser" id="win">
+      <div class="bar"><i></i><i></i><i></i><div class="url">shots/033.html?f=120</div></div>
+      <div id="page"></div>
+    </div>
+    <div id="scrub"><div id="head"></div></div>
+  </div>
   <canvas id="cv" width="1920" height="1080"></canvas>
   <div id="status">real time</div>
   <div id="badge">f = <b id="fv">120</b></div>
@@ -49,22 +63,31 @@
 <script>
   // local 0 = F5221 = 029's last frame. "Recording in real time would stutter." f24-82,
   // "So time is stopped, and set by hand." f129-198.
-  // Real time (stuttering) f24-95, stop f95, set by code on the eighths f110-170.
+  // Real time (stuttering) f24-126, stop f126 (just before "So time is stopped"),
+  // then set by code on the eighths f140-170, while the narrator says "set by hand".
+  const STOP = 126;
   const MS = 1000 / 30;
-  const STEP = [110, 120, 130, 140, 150, 160, 170];           // __setFrame(120) .. (126)
-  Shot.init({ id: 30, sfx: [[0, 'whoosh', { gain: 0.4, pitch: 1.3 }], [95, 'thud', { gain: 0.8 }], ...STEP.map((f, i) => [f, 'tick', { gain: 0.8, pitch: 1 + i * 0.04 }])] });
-  Shot.iframe('#back', 29, 179, 'left:0;top:0;width:1920px;height:1080px;');
+  const STEP = [140, 150, 160, 170];                         // __setFrame(120) .. (123)
+  Shot.init({ id: 30, sfx: [[0, 'whoosh', { gain: 0.4, pitch: 1.3 }], [STOP, 'thud', { gain: 0.8 }], ...STEP.map((f, i) => [f, 'tick', { gain: 0.8, pitch: 1 + i * 0.04 }])] });
+  Shot.iframe('#page', 33, 120, 'left:0;top:0;width:1276px;height:718px;');
+  {
+    const N33 = TIMELINE.shots.find((s) => s.id === 33).frames, scrub = document.getElementById('scrub');
+    const sx = (g) => g / (N33 - 1) * 1280;
+    for (let g = 0; g < N33; g += 30) { const t = document.createElement('div'); t.className = 'st'; t.style.left = sx(g) - 1 + 'px'; scrub.appendChild(t); }
+    [[0, '0'], [N33 - 1, String(N33 - 1)]].forEach(([g, txt]) => { const l = document.createElement('div'); l.className = 'sl'; l.style.left = sx(g) + 'px'; l.textContent = txt; scrub.appendChild(l); });
+    document.getElementById('head').style.left = sx(120) + 'px';
+  }
   Shot.kf('#back', 'opacity', [[0, 1], [18, 0, 'inOutSine']]);
 
   // --- real time: captures arrive unevenly (seeded), the hand shows the last one ---
   const rnd = seeded(30);
   const caps = [];                                   // [local frame of capture, t in ms]
-  for (let c = 24; c < 95;) {
+  for (let c = 24; c < STOP;) {
     caps.push([c, 4000 + (c - 24) * MS]);
     const hitch = rnd() < 0.14;
     c += hitch ? 2.2 + rnd() * 2.2 : 0.7 + rnd() * 0.6;
   }
-  const tStop = 4000 + (95 - 24) * MS;               // where real time was when it stopped
+  const tStop = 4000 + (STOP - 24) * MS;               // where real time was when it stopped
 
   // --- the lines of lib/clock.js, verbatim (found by content, numbered as in the file) ---
   const CL = window.SOURCES['lib/clock.js'].split('\n');
@@ -101,7 +124,7 @@
     Shot.kf(b, 'opacity', keys);
   };
   const iPause = at("a.pause()", iSync), iCur = at('a.currentTime = t', iSync), iT = at('window.__t = t', iRender);
-  band(iPause, [[95, 0], [98, 1, 'outCubic'], [106, 1], [114, 0, 'inOutSine']]);
+  band(iPause, [[STOP, 0], [STOP + 3, 1, 'outCubic'], [STOP + 10, 1], [STOP + 16, 0, 'inOutSine']]);
   const pulse = (d) => STEP.flatMap((f) => [[f + d, 0], [f + d + 1, 1, 'linear'], [f + d + 7, 0.25, 'outCubic']]);
   band(iSet, [[0, 0], ...pulse(-2)]);
   band(iCur, [[0, 0], ...pulse(0)]);
@@ -110,7 +133,7 @@
   Shot.kf('#src', 'opacity', [[30, 0], [48, 1, 'inOutSine']]);
   Shot.kf('#tline', 'opacity', [[24, 0], [34, 1, 'outCubic']]);
   Shot.kf('#status', 'opacity', [[20, 0], [30, 1, 'outCubic']]);
-  Shot.kf('#status', 'color', [[94, '#7c7c76'], [96, '#ff7a1a', 'linear']]);
+  Shot.kf('#status', 'color', [[STOP - 1, '#7c7c76'], [STOP + 1, '#ff7a1a', 'linear']]);
 
   // --- the dial ---
   const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
@@ -124,8 +147,9 @@
     const fi = Math.floor(f + 1e-6);
     // the badge from 029 becomes the frame readout
     const u = Ease.prog(f, 4, 34, 'inOutCubic');
-    const w0 = (7 * B0.fs * 0.6021 + 40);             // its width in 029 (7 chars + padding)
-    badge.style.left = (B0.x - w0 / 2 + (B1.x - 20 - (B0.x - w0 / 2)) * u) + 'px';
+    // same anchoring as in 029 (centre + translate -50%) at u = 0, plain left edge at u = 1
+    badge.style.left = (B0.x + (B1.x - 20 - B0.x) * u) + 'px';
+    badge.style.translate = `${(-50 * (1 - u)).toFixed(3)}% 0`;
     badge.style.top = (B0.y + (B1.y - B0.y) * u) + 'px';
     badge.style.fontSize = (B0.fs + (B1.fs - B0.fs) * u) + 'px';
     badge.style.borderColor = `rgba(255,122,26,${(1 - u).toFixed(3)})`;
@@ -133,8 +157,8 @@
 
     // time shown: 4000 (f=120) -> real time with uneven captures -> stopped -> set by code
     let t = 4000, set = -1, tHand;
-    if (f >= 24 && f < 95) { for (const [c, tc] of caps) if (c <= f) t = tc; tHand = t; }
-    else if (f >= 95) {
+    if (f >= 24 && f < STOP) { for (const [c, tc] of caps) if (c <= f) t = tc; tHand = t; }
+    else if (f >= STOP) {
       t = tStop; tHand = tStop;
       STEP.forEach((s, i) => { if (f >= s) set = i; });
       if (set >= 0) {
@@ -146,7 +170,7 @@
         tHand = prev + d * k;
       }
     } else tHand = 4000;
-    status.textContent = f < 95 ? 'real time' : set < 0 ? 'stopped' : 'set by code';
+    status.textContent = f < STOP ? 'real time' : set < 0 ? 'stopped' : 'set by code';
     fv.textContent = set >= 0 || f < 24 ? String(Math.round(t / MS)) : (t / MS).toFixed(1);
     tv.textContent = set >= 0 || f < 24 ? t.toFixed(3) : t.toFixed(1);
 
@@ -166,7 +190,7 @@
     ctx.fillStyle = '#7c7c76'; ctx.fillText('1 second = 30 frames', CX, CY + R + 64);
     // capture marks: uneven in real time, exact once set by code
     const marks = [];
-    if (f >= 24 && f < 110) for (const [c, tc] of caps) if (c <= Math.min(f, 95)) marks.push([tc, Math.max(0, 1 - (Math.min(f, 95) - c) / 22) * (1 - Ease.prog(f, 95, 110))]);
+    if (f >= 24 && f < STOP + 14) for (const [c, tc] of caps) if (c <= Math.min(f, STOP)) marks.push([tc, Math.max(0, 1 - (Math.min(f, STOP) - c) / 22) * (1 - Ease.prog(f, STOP, STOP + 14))]);
     STEP.forEach((s, i) => { if (f >= s) marks.push([(120 + i) * MS, 1]); });
     for (const [tm, op] of marks) {
       if (op <= 0) continue;

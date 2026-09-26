@@ -166,7 +166,7 @@
 
   const win = document.getElementById('win');
   Shot.kf('#win', 'opacity', [[1, 0], [8, 1, 'linear']]);
-  Shot.kf('#back', 'opacity', [[4, 1], [20, 0, 'inOutSine']]);
+  Shot.kf('#back', 'opacity', [[14, 1], [34, 0, 'inOutSine']]);
   Shot.kf('#scrub', 'opacity', [[34, 0], [46, 1, 'inOutSine']]);
   Shot.kf('#sel', 'opacity', [[44, 0], [45, 1, 'step'], [48, 0, 'step']]);
   Shot.kf('#sel', 'width', [[44, '0px'], [46, '190px', 'outCubic']]);
@@ -186,7 +186,7 @@
     win.style.transform = `translate(${vx - 2 * k - 320}px, ${vy - 54 * k - 60}px) scale(${k})`;
     const m = k / k0;                                      // the wall grows with it
     const tX = vx - w33.x * m, tY = vy - (w33.y + BAR * S1) * m;
-    if (f < 22) {
+    if (f < 36) {
       const s = m * S1, ox = tX + m * O1[0], oy = tY + m * O1[1];
       drawWall(179 + f, s, ox, oy);
       wall.style.transform = `matrix(${s}, 0, 0, ${s}, ${ox}, ${oy})`;
