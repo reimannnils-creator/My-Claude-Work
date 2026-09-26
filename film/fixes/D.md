@@ -29,3 +29,23 @@ Real bugs found in the review loop (stills), with before/after.
   itself, so `'font-size'` works too. 059 keeps the camelCase names; the
   reference shot 033 (`'border-color'` in two `Shot.kf` calls) had the same
   silent no-op before the lib fix.
+
+## D2 — 073, f0–30: the diagram boxes are already there on top of the three browser windows
+
+- **Shot / frame:** 073 "The pipeline", f10 (F12911) — and every frame before
+  the boxes were meant to appear (f30–54).
+- **What was wrong:** the three browser windows of 072 are supposed to fold
+  into box 1 first; boxes 2–4 ("screenshot", "ffmpeg", "segment") should
+  then pop in one after the other. Instead the three boxes sat on top of the
+  windows from the very first frame — a visible jump at the cut 072 → 073.
+- **Cause:** two `Shot.kf` calls animated the same property (`opacity`) on the
+  same element: one for the entrance (0 → 1 at f30–54), a later one for the
+  exit (1 → 0 at f140–156). The later animation wins for the whole shot
+  (fill: both), so before f140 it held its first value, 1: the entrance
+  animation never showed. (SHOT_GUIDE §1: one animation per property.)
+- **Fix (shots/073.html):** one animation with all four keys, the second call removed:
+  - `if (i > 0) Shot.kf(d, 'opacity', [[24 + i * 6, 0], [36 + i * 6, 1, 'outCubic']]);`
+    → `if (i > 0) Shot.kf(d, 'opacity', [[24 + i * 6, 0], [36 + i * 6, 1, 'outCubic'], [140, 1], [156, 0, 'inOutSine']]);`
+  - removed: `nodeEls.slice(1).forEach((d) => Shot.kf(d, 'opacity', [[140, 1], [156, 0, 'inOutSine']]));`
+- **Files:** `fixes/D-073-before.html`, `fixes/D-073-before.png` (f10: boxes
+  over the windows), `fixes/D-073-after.png` (f10: only the folding windows).

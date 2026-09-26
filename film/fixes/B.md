@@ -78,3 +78,18 @@
   - before: `ctx.clearRect(0, 0, 1920, 1080);`
   - after:  `ctx.reset();   // clear AND reset every canvas state (lineCap, dash, alpha, ...)`
 - After: `tools/determinism.js 27 85` → `max diff 0 … OK`.
+
+## B5 · 021 · f18–28 · Blink falls through the code line while it is being typed
+
+- **Seen:** `node tools/stills.js 21 --at=24` — Blink (150 px), dropping in
+  from above onto box 1 at x 148, covers the file label `shots/021.html` and
+  the first typed characters `con` (before: `fixes/B-021-before.png`, after:
+  `fixes/B-021-after.png`).
+- **Cause:** box 1 sits straight below the start of the code line (both at
+  x ≈ 120–220), and the drop (f10–30) overlapped the typing, which the timeline
+  fixes at F3621 = f20, and the label fade-in (f14–26).
+- **Fix** (shots/021.html): he lands before any text exists; the label waits for the line.
+  - before: `const p = Ease.prog(f, 10, 30, 'inQuad');` (landing squash from f30)
+  - after:  `const p = Ease.prog(f, 2, 18, 'inQuad');` (landing squash from f18, `land` cue f30 -> f18)
+  - before: `Shot.kf('#file', 'opacity', [[14, 0], [26, 1, 'outCubic'], ...`
+  - after:  `Shot.kf('#file', 'opacity', [[20, 0], [30, 1, 'outCubic'], ...`
