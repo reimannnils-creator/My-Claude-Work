@@ -21,16 +21,21 @@
       radial-gradient(circle at 12px 153px, #0d0d0d 5px, transparent 5.6px) 0 0 / 24px 168px repeat-x,
       #1a1a19;
     border-left: 1px solid #0d0d0d;
+    backface-visibility: hidden;
   }
   .tile { background: #0d0d0d; outline: 1px solid #2c2c2a; overflow: hidden; }
   .nested .tile { background: #1c1c1b; }
   .lab { left: 2px; top: -30px; font-size: 20px; line-height: 24px; color: var(--dim); white-space: pre; }
+  /* the miniatures ride on top in 2D (see the note in the script) */
+  #minis { left: 0; top: 0; width: 1920px; height: 1080px; }
+  .mini { left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: #0d0d0d; }
   #head { left: 959px; top: 176px; width: 2px; height: 220px; background: var(--fg); opacity: 0; }
 </style>
 </head>
 <body>
 <div class="stage">
   <div id="cam"></div>
+  <div id="minis"></div>
   <div id="head"></div>
 </div>
 <script src="../lib/timeline.js"></script>
@@ -68,6 +73,7 @@
   const K = 1.2;
   const xs = (F) => (F - 1) * K;
   const cam = document.getElementById('cam');
+  const minis = document.getElementById('minis');
   if (NESTED) cam.classList.add('nested');
   const cells = TIMELINE.shots.map((s, i) => {
     const el = document.createElement('div');
@@ -79,13 +85,26 @@
     tile.className = 'tile';
     tile.style.cssText = `left:${(cw - w) / 2}px; top:${30 + (108 - h) / 2}px; width:${w}px; height:${h}px`;
     el.appendChild(tile);
-    if (!NESTED) mini(tile, s.id, Math.floor(s.frames / 2), `left:0; top:0; width:${w}px; height:${h}px`);
     const lab = document.createElement('div');
     lab.className = 'lab';
     lab.textContent = String(s.id).padStart(3, '0');
     el.appendChild(lab);
     cam.appendChild(el);
-    return { el, x0: xs(s.start), i };
+    // The miniature is NOT inside the 3D cell: iframes under per-element
+    // perspective transforms went missing in recordings (frame by frame, whole
+    // cells or their film base were not drawn; fixes/E.md #3). It sits in a
+    // flat layer and is placed onto the cell's window with a 2D matrix.
+    let m = null;
+    if (!NESTED) {
+      m = document.createElement('div');
+      m.className = 'mini';
+      m.style.width = w + 'px';
+      m.style.height = h + 'px';
+      minis.appendChild(m);
+      mini(m, s.id, Math.floor(s.frames / 2), `left:0; top:0; width:${w}px; height:${h}px`);
+    }
+    // the window in strip coordinates: s from sL to sL + w, y from yT to yT + h (relative to the cell top)
+    return { el, m, x0: xs(s.start), i, sL: xs(s.start) + (cw - w) / 2, w, h, yT: 30 + (108 - h) / 2 };
   });
 
   // local 0 = F15601. Cells are laid out near -> far (f2-38), the strip runs
@@ -104,21 +123,42 @@
     const th = Ease.keys(K_th, f) * Math.PI / 180;
     const xp = Ease.keys(K_xp, f), y = Ease.keys(K_y, f);
     const c = Math.cos(th), sn = Math.sin(th);
+    // where a point of the strip (strip coordinate s, height yy) lands on screen
+    const proj = (s, yy) => {
+      const d = s - p, X = xp + d * c, Z = -d * sn, k = P / (P - Z);
+      return [960 + (X - 960) * k, 540 + (y + yy - 540) * k];
+    };
     for (const cl of cells) {
       const d = cl.x0 - p;
       const X = xp + d * c, Z = -d * sn;
-      // near edge of the cell: hide cells that reach the camera plane or leave the frame left
+      // right edge of the cell: hide cells that come close to the camera plane or have left the frame
       const dn = d + 240, Xn = xp + dn * c, Zn = -dn * sn;
       const kx = P / (P - Z);
       const sx = 960 + (Xn - 960) * (P / (P - Zn));
       const vis = Z < P - 360 && sx > -40 && 960 + (X - 960) * kx < 2100;
-      if (!vis) { cl.el.style.visibility = 'hidden'; continue; }
+      if (!vis) {
+        cl.el.style.visibility = 'hidden';
+        if (cl.m) cl.m.style.visibility = 'hidden';
+        continue;
+      }
       cl.el.style.visibility = 'visible';
       cl.el.style.transform = `translate3d(${X}px, ${y}px, ${Z}px) rotateY(${th}rad)`;
       // laid out one after the other into the depth; far cells fade a little
       const a = Ease.prog(f, 2 + cl.i * 0.3, 12 + cl.i * 0.3, 'outCubic');
       const far = 1 - 0.55 * Ease.clamp((-Z - 3000) / 15000);
-      cl.el.style.opacity = '1'; void a; void far;
+      const op = (a * far).toFixed(3);
+      cl.el.style.opacity = op;
+      if (!cl.m) continue;
+      // the window's four corners in perspective; the matrix keeps its left
+      // edge exact and its centre line, the clip cuts it to the true shape
+      const [xL, tL] = proj(cl.sL, cl.yT), [, bL] = proj(cl.sL, cl.yT + cl.h);
+      const [xR, tR] = proj(cl.sL + cl.w, cl.yT), [, bR] = proj(cl.sL + cl.w, cl.yT + cl.h);
+      const ma = (xR - xL) / cl.w, mb = ((tR + bR) - (tL + bL)) / 2 / cl.w, md = (bL - tL) / cl.h;
+      const vT = (tR - tL - mb * cl.w) / md, vB = (bR - tL - mb * cl.w) / md;
+      cl.m.style.visibility = 'visible';
+      cl.m.style.opacity = op;
+      cl.m.style.transform = `matrix(${ma}, ${mb}, 0, ${md}, ${xL}, ${tL})`;
+      cl.m.style.clipPath = `polygon(0px 0px, ${cl.w}px ${vT}px, ${cl.w}px ${vB}px, 0px ${cl.h}px)`;
     }
   });
 </script>

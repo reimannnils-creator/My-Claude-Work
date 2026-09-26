@@ -95,7 +95,8 @@ function check() {
   const v = JSON.parse(probe(['-count_packets', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,r_frame_rate,nb_read_packets,pix_fmt,codec_name', '-of', 'json', OUT])).streams[0];
   const a = JSON.parse(probe(['-select_streams', 'a:0', '-show_entries', 'stream=codec_name,sample_rate,channels,duration', '-of', 'json', OUT])).streams[0];
   const dur = parseFloat(probe(['-show_entries', 'format=duration', '-of', 'csv=p=0', OUT]));
-  const want = PREVIEW ? T.frames / 3 : T.frames;
+  // preview: every 3rd frame of each shot (0, 3, 6 ...), so ceil(frames / 3) per shot
+  const want = PREVIEW ? T.shots.reduce((a, s) => a + Math.ceil(s.frames / 3), 0) : T.frames;
   const loud = execFileSync('bash', ['-c', `ffmpeg -nostdin -hide_banner -i "${OUT}" -af ebur128=framelog=quiet -f null - 2>&1 | grep -E "^\\s+I:" | tail -1`]).toString().trim();
   console.log(`\n${path.relative(ROOT, OUT)}: ${v.codec_name} ${v.width}x${v.height} ${v.pix_fmt} ${v.r_frame_rate} fps, ${v.nb_read_packets} frames (expected ${want}), ` +
     `audio ${a.codec_name} ${a.sample_rate} Hz ${a.channels} ch, duration ${dur.toFixed(3)} s, loudness ${loud.replace(/\s+/g, ' ')}`);

@@ -33,6 +33,21 @@ written down so the choices can be checked or changed.
   test found tiny anti-aliasing differences (max 3/255) caused by Chromium's
   partial raster invalidation; `--disable-partial-raster` fixed it
   (tools/determinism.js, FIXES.md).
+- **No animation ever runs freely**: CSS animations start with
+  `animation-play-state: paused`, every Web Animation is paused the moment it
+  is created, only the clock moves them. Two recordings of the same shot are
+  bit-identical, and `?rec` stepping, `?rec` jumping and `?f=` stills give the
+  same pixels (checked with tools/determinism.js on every shot type).
+  Known limit: a handful of canvas pixels (≤ 48 values of 6.2 million, in
+  051 and 059) can differ between the three access paths because of when
+  Chromium rasterises a canvas; the recording itself is reproducible.
+- **Miniature shots inside shots** (film strip, mosaic, browser windows) are
+  real pages (`Shot.iframe`), not pictures. A miniature does not nest further
+  (a shot shown inside another shot draws empty tiles for its own
+  miniatures), otherwise the mosaic loaded chains of pages for a minute.
+- Chromium flags for all capture tools: `--disable-partial-raster`,
+  `--disable-accelerated-2d-canvas`, `--force-color-profile=srgb`,
+  `--font-render-hinting=none`, `--disable-lcd-text`.
 - Shots open from `file://`, where `fetch()` of JSON is blocked, so
   `timeline.json` is published to `lib/timeline.js` (tools/timeline.js), real
   source files to `lib/sources.js` and voice envelopes to `lib/voicedata.js`.
@@ -58,6 +73,18 @@ written down so the choices can be checked or changed.
   `f0 = sec * 30;` shows the running `sec` below.
 - `-framerate 30`: the value stays 30; a beat pulse `--beat` on Blink scales
   both the orange 30 and Blink.
+
+## Building 93 shots in parallel
+
+- After the foundation and scene 6 (the reference) were done and reviewed,
+  the remaining scenes were written by five parallel builders (scenes 1–3,
+  4–5, 7–9, 10–12, 14–16) working from SHOT_GUIDE.md and a per-scene brief
+  generated from timeline.json (briefs/). Scene 13 was written last by hand,
+  because it tells the story of a real bug. Scene borders have fixed handoff
+  states (SHOT_GUIDE.md §5) so cuts match. Every scene was reviewed again
+  centrally with tools/review.js (frames 0, ⅓, ⅔, last of every shot).
+- In scene 4, shot 021, Blink is smaller than in other live code shots (150
+  px) because he stands on box number `--fps` of a 30-box strip.
 
 ## Timeline
 
