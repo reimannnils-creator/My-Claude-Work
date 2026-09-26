@@ -63,18 +63,6 @@
     return fr;
   }
 
-  // The recorder waits for data-ready with requestAnimationFrame polling, and
-  // clock.js turns rAF into a queue that only runs on the next render. With
-  // miniatures the clock starts seconds after load, so the waiting callback
-  // sits in that queue after the one and only render and never runs: the shot
-  // never counts as ready. Render the same frame once more right after ready.
-  if (Clock.mode === 'rec') {
-    new MutationObserver((l, o) => {
-      if (document.documentElement.dataset.ready !== '1') return;
-      o.disconnect();
-      Clock.render(Clock.t);
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ready'] });
-  }
 
   // strip coordinates: film frame F sits at xs(F); the same layout is the
   // picture track of shot 089 (1 beat = 24 px = one sprocket hole)

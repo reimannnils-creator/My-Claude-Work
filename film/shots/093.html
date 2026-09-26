@@ -55,14 +55,6 @@
     });
     return fr;
   }
-  // the recorder's rAF-polled wait would miss a late clock start (fixes/E.md #1)
-  if (Clock.mode === 'rec') {
-    new MutationObserver((l, o) => {
-      if (document.documentElement.dataset.ready !== '1') return;
-      o.disconnect();
-      Clock.render(Clock.t);
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-ready'] });
-  }
 
   const grid = document.getElementById('grid');
   if (NESTED) grid.classList.add('nested');
