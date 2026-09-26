@@ -26,7 +26,7 @@
   #player { position: fixed; inset: 0; background: rgba(0, 0, 0, .92); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; }
   #player.on { display: flex; }
   #player iframe { width: min(92vw, 160vh); aspect-ratio: 16 / 9; border: 1px solid var(--faint); background: #000; }
-  #player .bar { color: var(--dim); }
+  #player .bar { color: var(--dim); max-width: min(92vw, 160vh); padding: 0 8px; text-align: center; }
   #player a { color: var(--acc); }
 </style>
 </head>

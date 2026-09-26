@@ -131,3 +131,49 @@ checks, test renders) and fixed. Before/after files and stills are in
 - **Fix (lib/shot.js):** a shot that is itself a miniature does not nest
   further; `Shot.iframe` draws an empty tile instead. The recorder's load and
   ready timeouts were raised to 180 s and it polls "ready" every 50 ms.
+
+---
+
+# Bugs found by the five shot builders
+
+Each builder reviewed every one of its shots with stills (0 / 25 / 50 /
+100 %), compared the last frame of every shot with the first frame of the
+next, and ran determinism checks. Full write-ups with before/after stills and
+the original files are in `fixes/A.md` … `fixes/E.md` and `fixes/*-before.*`.
+
+| id | shot, frame | what was wrong | cause → fix |
+|---|---|---|---|
+| A1 | 012 f0 | the answer page was empty, code only crept in at the bottom | lines are placed bottom-up but the drawing loop started at the bottom line → `const first = Math.floor((off - 700) / c.lh) - 1;` |
+| A2 | 001 f166 | window dots were thin bars | `.stage i` is inline → fixed centrally (#9) |
+| A3 | 013 f0–60 | flying characters outside the terminal | clipped to the page area |
+| A4 | 001 f128 | title bar never appeared, screen never warmed up | hyphenated names in `Shot.kf` ignored (#10) |
+| B1 | 017 f70 | 10-second ticks never appeared | `'clip-path'` ignored → `'clipPath'` (#10) |
+| B2 | 018 f10 | 12 of 16 scene numbers never showed | a parent animated from `scale: 1 0` left children unpainted → start from `1 0.001` |
+| B3 | 025 | window dots as bars | (#9) |
+| B4 | 027 f36 | played-through frame ≠ opened frame | canvas `lineCap` from the previous frame leaked; `clearRect` erases pixels, not state → `ctx.reset()` in 8 canvas shots |
+| B5 | 021 f18 | Blink fell through the code line while it typed | he now lands before any text appears |
+| B6 | 031 f60 | onion skins composited differently when played through | fade through colour alpha instead of element opacity |
+| B7 | 029/030 f0 | cuts broke after the no-nesting change (#11) | 029 redraws the wall itself, 030 rebuilds 029's browser |
+| C1 | 052 f93 | Blink squashed flat in mid-air | landing and take-off on the same frame → `f0 += T + DW;` (3 frames on the ground) |
+| C2 | 044 f159 | a stray second Blink at the bottom edge | the racer's fade had a single key `[[0, 1]]` → `[[0, 1], [128, 1], [138, 0, 'inOutSine']]` |
+| C3 | 056 f0 | "brightest" ring 2.2× too big from the start | before the first key its value applies → start key `[95, '1']` |
+| C4 | 046 | one bad keyframe list stopped the rest of the shot | overlapping hop keys threw; the second hop moved to f84 |
+| C5 | 041→042, 048→049 | Blink popped sharp at the cut | a camera push scaled a layer containing Blink (blur) → push applied to his own size |
+| C6 | 041 | Blink leaned twice as far as intended | peak slope of inOutCubic is 3, not 1.5 |
+| D1 | 059 f140 | "110 Hz" label never shrank | `'font-size'` ignored (#10) |
+| D2 | 073 f0 | diagram boxes on top of the browser windows from frame 0 | two `Shot.kf` calls animated opacity on one element; the later wins for the whole shot → merged into one |
+| D3 | 064 | Lissajous figure squeezed to 40 % | `notesAt().level` leaves out the drone's level automation → `root.level * root.note.ampFn(t)` |
+| E1 | 089 f80 | the playhead stayed white at the lock | `'background-color'` ignored (#10) |
+| E2 | 088 | film-strip cells vanished when recorded frame by frame | iframes inside per-cell 3D transforms → flat layer with `matrix()` and a trapezoid clip |
+| E3 | 088 | the recorder never saw iframe shots as ready | rAF-polled wait vs. the clock's rAF → fixed centrally (#4, #11) |
+| E4 | 096 f179 | tiles still falling on the last frame | fall ends at f136 |
+
+In review of the builders' work (central pass over all 100 shots):
+
+- **071 f104–164:** after the subtitle snapped out, two seconds of an almost
+  empty frame before it shrank into a browser window → the frame counter and
+  subtitle band stay visible during the pull-back and fade out at the very
+  end, so 071's last frame equals 072's first.
+- **Live code readouts** (`w = 1`, `sec = 408`) dropped their decimals on
+  whole numbers and jumped in width → readouts always keep their decimals
+  (lib/livecode.js).
