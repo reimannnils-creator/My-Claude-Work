@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>084</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 084 — "The fix". Live code: the real fix line of shot 039. Its number
+     goes from the old 60 frames to 24, and on the right the moment from shot
+     039 replays with exactly that value: onion-skin ghosts show every 6th
+     frame of Blink's path — red where he overlaps the code line. */
+  #file { left: 80px; top: 150px; }
+  #code { left: 80px; top: 200px; }
+  /* the replay: shot 039's stage at 0.55 */
+  #panel { left: 784px; top: 320px; width: 1056px; height: 594px; overflow: hidden; border: 2px solid var(--faint); border-radius: 10px; }
+  #mini { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; scale: .55; }
+  #mini .txt { left: 120px; top: 500px; font-size: 72px; line-height: 1; white-space: pre; color: rgba(216, 216, 208, .8); }
+  #mini .txt b { color: var(--acc); font-weight: normal; }
+  #mini .floor { left: 0; top: 801px; width: 1920px; height: 2px; background: var(--faint); }
+  #mini .blink.ghost .bk-body { border-width: 4px; }
+  #mini .blink.ghost.hit .bk-body { border-color: var(--err); background: rgba(229, 72, 77, .12); }
+  #mini .blink.ghost.hit .bk-eyes i { background: var(--err); }
+  #status {
+    right: 80px; top: 262px; height: 42px; padding: 0 18px;
+    font-size: 24px; line-height: 42px; border-radius: 21px; white-space: pre;
+  }
+  #status.bad { color: var(--err); background: rgba(229, 72, 77, .12); }
+  #status.good { color: var(--ok); background: rgba(63, 185, 80, .12); }
+  #cap { left: 1060px; top: 930px; font-size: 20px; color: var(--dim); white-space: pre; }
+  #plot { left: 80px; top: 420px; width: 620px; height: 360px; }
+  #plot .lab { font-size: 20px; color: var(--dim); white-space: pre; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="live-file" id="file">shots/039.html</div>
+  <code id="code">const shrink = 24;</code>
+  <div id="status"></div>
+  <div id="panel"><div id="mini">
+    <div class="txt">border-radius:<b>24</b>px;</div>
+    <div class="floor"></div>
+    <div id="ghosts"></div>
+    <div class="blink" id="rb" style="--size:360; --bx:1400; --by:720"></div>
+  </div></div>
+  <div id="cap">replay of shot 039 · every 6th frame</div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/livecode.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 84, sfx: [[100, 'ok', { gain: 0.6 }]] });
+  const rb = document.getElementById('rb');
+  const ghostsEl = document.getElementById('ghosts');
+  const status = document.getElementById('status');
+
+  // shot 039's motion, with the shrink duration as the only parameter
+  const E = Ease.E;
+  const motion = (f, shrink) => {
+    const g = E.inOutCubic(Ease.clamp((f - 6) / 60));          // glide: frames 6..66
+    const s = E.inOutCubic(Ease.clamp((f - 6) / shrink));      // shrink + drop: frames 6..6+shrink
+    const hop = f < 6 ? 0 : f < 6 + shrink * 0.4
+      ? -46 * E.outQuad(Ease.clamp((f - 6) / (shrink * 0.4)))
+      : -46 * (1 - E.inQuad(Ease.clamp((f - 6 - shrink * 0.4) / (shrink * 0.6))));
+    return { bx: 1400 - 1100 * g, size: 360 - 160 * s, by: 720 + 80 * s, y: hop };
+  };
+  const hits = (m) => m.bx - m.size / 2 < 944 && m.bx + m.size / 2 > 120 && m.by + m.y - m.size < 575 && m.by + m.y > 500;
+  const GF = [];
+  for (let f = 6; f <= 66; f += 6) GF.push(f);
+  const ghosts = GF.map(() => Blink.make(ghostsEl, { cls: 'ghost', size: 360 }));
+
+  // the replay Blink carries --shrink; the digits are read back from it
+  LiveCode.mount({
+    id: 'fix', el: '#code', target: rb,
+    onFrame(v, F, f) {
+      const shrink = v['--shrink'];
+      let n = 0;
+      GF.forEach((gf, i) => {
+        const m = motion(gf, shrink);
+        const el = ghosts[i];
+        el.style.setProperty('--size', m.size);
+        el.style.setProperty('--bx', m.bx);
+        el.style.setProperty('--by', m.by);
+        el.style.setProperty('--y', m.y);
+        const h = hits(m);
+        el.classList.toggle('hit', h);
+        if (h) n++;
+      });
+      // the solid Blink plays the 80 frames of shot 039 in a loop
+      const m = motion(Math.floor(f) % 80, shrink);
+      rb.style.setProperty('--size', m.size);
+      rb.style.setProperty('--bx', m.bx);
+      rb.style.setProperty('--by', m.by);
+      rb.style.setProperty('--y', m.y);
+      status.className = n ? 'bad' : 'good';
+      status.textContent = n ? `✗ overlap in ${n} of ${GF.length} frames` : '✓ no overlap';
+    },
+  });
+  Shot.kf('#panel', 'opacity', [[0, 0], [16, 1, 'outCubic']]);
+  Shot.kf('#status', 'opacity', [[10, 0], [24, 1, 'outCubic']]);
+  Shot.kf('#file', 'opacity', [[16, 0], [28, 1, 'outCubic'], [150, 1], [179, 0, 'inOutSine']]);
+</script>
+</body>
+</html>

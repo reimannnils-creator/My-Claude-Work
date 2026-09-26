@@ -11,6 +11,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const files = [];
 for (const f of fs.readdirSync(path.join(ROOT, 'shots')).sort()) if (f.endsWith('.html')) files.push('shots/' + f);
+if (fs.existsSync(path.join(ROOT, 'fixes'))) for (const f of fs.readdirSync(path.join(ROOT, 'fixes')).sort()) if (f.endsWith('.html')) files.push('fixes/' + f);
 for (const f of ['lib/clock.js', 'lib/livecode.js', 'lib/blink.css', 'lib/theme.css', 'lib/seeded.js', 'lib/ease.js', 'record.js', 'build.js', 'audio/music.js', 'voice/voice.js']) {
   if (fs.existsSync(path.join(ROOT, f))) files.push(f);
 }

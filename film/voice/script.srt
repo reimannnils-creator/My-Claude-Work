@@ -331,49 +331,73 @@ Then it looks at its own frames.
 And finds mistakes.
 
 84
-00:07:59,967 --> 00:08:03,333
-Placeholder: the real bug is described here.
+00:07:59,967 --> 00:08:03,133
+Here, Blink slides straight through a line of code.
 
 85
+00:08:03,133 --> 00:08:04,033
+Oops.
+
+86
+00:08:05,300 --> 00:08:07,633
+He shrank and moved at the same time.
+
+87
+00:08:10,967 --> 00:08:14,067
+Three lines, all starting on the same frame.
+
+88
+00:08:18,300 --> 00:08:22,000
+The fix: shrink in twenty-four frames, not sixty.
+
+89
+00:08:22,967 --> 00:08:25,233
+Then the shot is recorded again.
+
+90
+00:08:28,800 --> 00:08:30,400
+Before. And after.
+
+91
 00:08:34,300 --> 00:08:36,767
 Rendered again. Checked again. Green.
 
-86
+92
 00:08:40,800 --> 00:08:43,467
 Now all one hundred shots run together.
 
-87
+93
 00:08:47,300 --> 00:08:50,800
 Music and voice lock in, frame for frame.
 
-88
+94
 00:08:54,300 --> 00:08:56,933
 Thirty frames a second, on the beat.
 
-89
+95
 00:09:00,967 --> 00:09:02,900
 That's me. And me. And me.
 
-90
+96
 00:09:12,967 --> 00:09:14,367
 It isn't perfect.
 
-91
+97
 00:09:16,633 --> 00:09:18,900
 It needed a human with an idea.
 
-92
+98
 00:09:22,633 --> 00:09:25,667
 The voice is synthetic. The music is math.
 
-93
+99
 00:09:29,300 --> 00:09:31,467
 The idea came from a person.
 
-94
+100
 00:09:36,967 --> 00:09:39,433
 Everything started with a blinking cursor.
 
-95
+101
 00:09:45,300 --> 00:09:46,833
 So... what will you type?

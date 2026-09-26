@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>083</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 083 — "The cause". The original source of shot 039, verbatim (from
+     fixes/01-039-before.html). The camera settles on three lines; they turn
+     red one after another: size, x and y, all from frame 6 to frame 66. */
+  @property --z { syntax: "<number>"; inherits: true; initial-value: 1; }
+  #page { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 300px 489px; scale: var(--z); }
+  #file { left: 150px; top: 70px; font-size: 22px; color: var(--dim); }
+  #src { left: 150px; top: 200px; width: 1700px; }
+  .ln {
+    position: absolute; left: 0; height: 34px; width: 1700px;
+    font-size: 23px; line-height: 34px; white-space: pre; color: var(--dim);
+    border-radius: 4px;
+  }
+  .ln i { font-style: normal; color: #3a3a37; display: inline-block; width: 56px; text-align: right; margin-right: 26px; }
+  .ln.hot { color: var(--fg); }
+  .ln .n { color: var(--acc); }
+  .ln .r { color: var(--err); }
+  #why { left: 150px; top: 830px; font-size: 30px; color: var(--fg); white-space: pre; }
+  #why .r { color: var(--err); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="file">fixes/01-039-before.html — the original shot 039</div>
+  <div id="page">
+    <div id="src"></div>
+  </div>
+  <div id="why">size, x and y: all from frame <span class="r">6</span> to frame <span class="r">66</span></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/sources.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 83, sfx: [[48, 'error', { gain: 0.35 }], [60, 'error', { gain: 0.35 }], [72, 'error', { gain: 0.35 }]] });
+
+  // the real file, verbatim; show lines 33..46 (1-based)
+  const lines = window.SOURCES['fixes/01-039-before.html'].split('\n');
+  const first = 33, last = 46;
+  const src = document.getElementById('src');
+  const hot = [];
+  for (let n = first; n <= last; n++) {
+    const text = lines[n - 1] || '';
+    const d = document.createElement('div');
+    d.className = 'ln';
+    d.style.top = ((n - first) * 34) + 'px';
+    const num = document.createElement('i');
+    num.textContent = n;
+    d.appendChild(num);
+    const cause = /Shot\.kf\(b, '--(size|bx|by)'/.test(text);
+    if (cause) {
+      // mark the two key frames 6 and 66 of these lines
+      text.split(/(\[\[6,|\[66,)/).forEach((part) => {
+        const s = document.createElement('span');
+        if (part === '[[6,' || part === '[66,') {
+          s.innerHTML = part.replace(/(\d+)/, '<b class="r" style="font-weight:normal">$1</b>');
+        } else s.textContent = part;
+        d.appendChild(s);
+      });
+      hot.push(d);
+    } else {
+      d.appendChild(document.createTextNode(text));
+    }
+    src.appendChild(d);
+  }
+
+  // local 0 = F14701; narrator "Three lines, all starting on the same frame." at f29
+  Shot.kf('#page', '--z', [[0, 1], [40, 1.14, 'inOutCubic'], [179, 1.2, 'inOutSine']]);
+  Shot.kf('#src', 'translate', [[0, '0 90px'], [40, '0 0', 'inOutCubic']]);
+  hot.forEach((d, i) => {
+    const f = 46 + i * 12;
+    Shot.kf(d, 'background-color', [[f, 'rgba(229,72,77,0)'], [f + 8, 'rgba(229,72,77,0.2)', 'outCubic']]);
+    Shot.kf(d, 'color', [[f, '#7c7c76'], [f + 8, '#d8d8d0', 'outCubic']]);
+  });
+  Shot.kf('#why', 'opacity', [[96, 0], [112, 1, 'outCubic']]);
+  Shot.kf('#why', 'translate', [[96, '0 14px'], [114, '0 0', 'outCubic']]);
+</script>
+</body>
+</html>

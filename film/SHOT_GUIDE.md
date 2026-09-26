@@ -240,3 +240,13 @@ Do not edit `lib/`, `timeline.json`, `audio/`, `voice/`, `record.js` or other
 scenes' shots. If you need a change there (a new narration timing, a lib
 feature, a live code curve), implement it locally in your shot if possible,
 otherwise describe the change in your report.
+
+## 8. Real miniature shots (film strip, mosaic)
+
+`Shot.iframe(parent, shotId, localFrame, css)` embeds another shot as a
+still (`shots/NNN.html?f=N&nosubs`, no subtitles). The stage inside scales
+itself to the iframe size, so a 192×108 iframe renders cheaply. Create them in
+your script right after `Shot.init` — the clock waits until every iframe has
+drawn its still. They are static: to suggest motion, move/scale the iframes,
+or swap visibility between a few preloaded stills. Keep the count reasonable
+(≤ ~110 per shot). A shot that is not written yet shows an empty frame.

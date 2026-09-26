@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>086</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 086 — "Before / after". The same frame (shot 039, frame 40) twice:
+     the original file underneath, the fixed shot on top, revealed by a slider. */
+  @property --cut { syntax: "<number>"; inherits: true; initial-value: 1920; }
+  #before, #after { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #after { clip-path: inset(0 0 0 calc(var(--cut) * 1px)); }
+  #bar { top: 0; width: 3px; height: 1080px; background: var(--fg); left: calc(var(--cut) * 1px - 1.5px); }
+  #knob { top: 516px; width: 48px; height: 48px; border-radius: 50%; border: 3px solid var(--fg); background: var(--bg); left: calc(var(--cut) * 1px - 24px); }
+  .tag { top: 60px; height: 44px; padding: 0 18px; font-size: 24px; line-height: 44px; border-radius: 22px; white-space: pre; }
+  #tb { left: 60px; color: var(--err); background: rgba(229, 72, 77, .14); }
+  #ta { right: 60px; color: var(--ok); background: rgba(63, 185, 80, .14); }
+  #lab { left: 0; right: 0; top: 130px; text-align: center; font-size: 20px; color: var(--dim); }
+</style>
+</head>
+<body>
+<div class="stage" id="st">
+  <div id="before"></div>
+  <div id="after"></div>
+  <div id="bar"></div>
+  <div id="knob"></div>
+  <div class="tag" id="tb">before</div>
+  <div class="tag" id="ta">after</div>
+  <div id="lab">shot 039 · frame 40</div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 86, sfx: [[12, 'whoosh', { gain: 0.4 }], [72, 'whoosh', { gain: 0.35 }], [112, 'whoosh', { gain: 0.35 }]] });
+  Shot.iframe('#before', 'fixes/01-039-before.html', 40, 'left:0;top:0;width:1920px;height:1080px;');
+  Shot.iframe('#after', 39, 40, 'left:0;top:0;width:1920px;height:1080px;');
+  // local 0 = F15241; narrator "Before. And after." at f24
+  Shot.kf('.stage', '--cut', [[0, 1920], [10, 1920], [44, 1100, 'inOutCubic'], [70, 1100], [104, 380, 'inOutCubic'], [112, 380], [150, 1500, 'inOutCubic'], [160, 1500], [178, 960, 'inOutCubic']]);
+  Shot.kf('.tag', 'opacity', [[4, 0], [18, 1, 'outCubic']]);
+</script>
+</body>
+</html>

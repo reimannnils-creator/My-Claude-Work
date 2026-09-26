@@ -19,25 +19,34 @@
   #file { left: 120px; top: 418px; }
   #code { top: 500px; }
   #floor { left: 1120px; top: 721px; width: 560px; height: 2px; background: var(--faint); }
-  /* magnifier: a round window onto the corner, 3x */
+  /* magnifier: a round window onto the top-left corner at 2x. Everything in
+     it inherits --r from #world: the body (size 720 -> radius 2r) and a dashed
+     guide circle of radius 2r that sits exactly in the rounded corner. */
   #mag {
-    left: 1040px; top: 40px; width: 260px; height: 260px;
+    left: 990px; top: 36px; width: 300px; height: 300px;
     border-radius: 50%;
     overflow: hidden;
     border: 2px solid #3a3a37;
     background: var(--bg);
   }
-  #mag .blink { --bx: 540; --by: 1080; }  /* size 1080: corner radius = r x 3 */
+  #mag .inner { left: 0; top: 0; width: 720px; height: 720px; translate: 96px 96px; }
+  #mag .blink { --bx: 360; --by: 720; }
   #mag .bk-eyes { display: none; }
-  #mag .inner { left: 0; top: 0; width: 1080px; height: 1080px; translate: 70px 70px; }
-  #mag .dim-r {
-    left: 70px; top: 70px; height: 2px;
-    width: calc(var(--r) * 3px);
-    background: var(--fg);
-    opacity: .75;
+  #mag .ring {
+    left: 96px; top: 96px;
+    width: calc(var(--r) * 4px); height: calc(var(--r) * 4px);
+    border: 2px dashed rgba(216, 216, 208, .6);
+    border-radius: 50%;
   }
-  #mag .cap { left: 76px; top: 30px; font-size: 22px; color: var(--fg); white-space: pre; }
-  #lead { left: 1236px; top: 290px; width: 2px; height: 70px; background: #3a3a37; transform-origin: 0 0; rotate: 12deg; }
+  #mag .dim-r {
+    left: calc(96px + var(--r) * 2px); top: calc(96px + var(--r) * 2px);
+    width: calc(var(--r) * 2px); height: 2px;
+    background: var(--fg);
+    transform-origin: 0 50%;
+    rotate: -135deg;
+  }
+  #mag .cap { left: 40px; top: 40px; font-size: 24px; color: var(--fg); }
+  #lead { left: 1150px; top: 330px; width: 2px; height: 40px; background: #3a3a37; transform-origin: 0 0; rotate: 40deg; }
 </style>
 </head>
 <body>
@@ -49,9 +58,10 @@
     <div id="floor"></div>
     <div id="lead"></div>
     <div id="mag">
-      <div class="inner"><div class="blink" id="bm" style="--size:1080"></div></div>
+      <div class="inner"><div class="blink" id="bm" style="--size:720"></div></div>
+      <div class="ring"></div>
       <div class="dim-r"></div>
-      <div class="cap">r</div>
+      <div class="cap">r ×2</div>
     </div>
     <div class="blink" id="b" style="--size:360; --bx:1400; --by:720"></div>
   </div>

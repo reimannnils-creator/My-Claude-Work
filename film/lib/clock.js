@@ -37,6 +37,22 @@
   window.cancelAnimationFrame = (id) => { rafQueue = rafQueue.filter((e) => e[0] !== id); };
   Math.random = () => { throw new Error('Math.random is forbidden in this film. Use seeded(n).'); };
 
+  // No animation may ever run on its own, not even for the first milliseconds
+  // while the page (or its iframes) loads: CSS animations start paused, and every
+  // Web Animation is paused the moment it is created. Only the clock moves them.
+  // (Animations that had started on the compositor sometimes ignored later seeks
+  // for a few frames: FIXES.md.)
+  const hold = document.createElement('style');
+  hold.textContent = '*, *::before, *::after { animation-play-state: paused !important; }';
+  (document.head || document.documentElement).appendChild(hold);
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function () {
+    const a = animate.apply(this, arguments);
+    a.pause();
+    a.currentTime = t;
+    return a;
+  };
+
   function syncAnimations() {
     for (const a of document.getAnimations()) {
       if (a.playState !== 'paused') a.pause();
@@ -71,8 +87,22 @@
       const total = Math.max(1, Clock.frames) * MS;
       if (mode === 'still') {
         const f = Math.max(0, Math.min(Clock.frames - 1, parseFloat(params.get('f')) || 0));
-        Clock.render(f * MS);
-        document.documentElement.dataset.ready = '1';
+        // Same path as recording: first pause everything at 0, then seek to the
+        // frame one real frame later (a seek in the same task as the pause can be
+        // lost for animations already running on the compositor, e.g. while
+        // iframes were loading). Report "ready" once the frame has been painted.
+        Clock.render(0);
+        // a still never changes again: give the page its real requestAnimationFrame
+        // back (tools like Playwright's waitForFunction poll with it)
+        window.requestAnimationFrame = realRAF;
+        realRAF(() => {
+          Clock.render(f * MS);
+          realRAF(() => realRAF(() => {
+            document.documentElement.dataset.ready = '1';
+            // inside another shot (film strip, mosaic): tell the parent this still is drawn
+            if (window.parent !== window) window.parent.postMessage({ shotReady: location.href }, '*');
+          }));
+        });
       } else if (mode === 'rec') {
         window.__setFrame = (f) => { Clock.render(f * MS); return f; };
         Clock.render(0);

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>080</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 080 — "Contact sheet". Twelve real frames of the scene 6 test render
+     (live miniature pages, not pictures). A scanner steps over them and stops
+     on the one that is wrong: shot 039, frame 40, as it was before the fix.
+     Then that frame grows until it fills the screen (-> 081). */
+  #head { left: 100px; top: 58px; font-size: 24px; color: var(--dim); white-space: pre; }
+  #head b { color: var(--fg); font-weight: normal; }
+  .tile { width: 1920px; height: 1080px; transform-origin: 0 0; outline: 2px solid var(--faint); }
+  .lab { font-size: 18px; color: var(--dim); white-space: pre; }
+  #scan {
+    width: 400px; height: 225px;
+    border: 4px solid var(--acc); border-radius: 4px;
+    margin: -4px 0 0 -4px; box-sizing: content-box;
+    z-index: 5;
+  }
+  #scan.bad { border-color: var(--err); }
+</style>
+</head>
+<body>
+<div class="stage" id="st">
+  <div id="head"><b>review</b>  test render · scene 6 · shots 033–039</div>
+  <div id="scan"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // scanner hops: f24 + 10 per tile, stops on tile 10 (the bug) at f124
+  const hops = [];
+  for (let i = 0; i <= 10; i++) hops.push(24 + i * 10);
+  Shot.init({ id: 80, sfx: [...hops.slice(0, 10).map((f) => [f, 'tick', { gain: 0.45 }]), [128, 'error'], [140, 'whoosh', { gain: 0.7 }]] });
+
+  // twelve frames of the test render; tile 10 is the bug, as it was before the fix
+  const frames = [
+    [33, 0], [33, 120], [33, 200], [34, 70],
+    [34, 279], [35, 50], [35, 199], [36, 40],
+    [37, 40], [38, 80], ['fixes/01-039-before.html', 40], ['fixes/01-039-before.html', 79],
+  ];
+  const S = 400 / 1920;
+  const pos = (i) => [100 + (i % 4) * 440, 120 + Math.floor(i / 4) * 275];
+  const st = document.getElementById('st');
+  const tiles = frames.map(([id, f], i) => {
+    const [x, y] = pos(i);
+    const fr = Shot.iframe(st, id, f, `left:0;top:0;`);
+    fr.className = 'tile';
+    const lab = document.createElement('div');
+    lab.className = 'lab';
+    const name = typeof id === 'string' ? '039' : String(id).padStart(3, '0');
+    lab.textContent = `${name} · f${f}`;
+    lab.style.left = x + 'px';
+    lab.style.top = (y + 234) + 'px';
+    st.appendChild(lab);
+    // staggered arrival
+    const a = 2 + i * 2;
+    Shot.kf(fr, 'translate', [[0, `${x}px ${y + 30}px`], [a, `${x}px ${y + 30}px`], [a + 16, `${x}px ${y}px`, 'outCubic']]);
+    Shot.kf(fr, 'opacity', [[a, 0], [a + 12, 1, 'outCubic']]);
+    Shot.kf(lab, 'opacity', [[a + 4, 0], [a + 16, 1, 'outCubic']]);
+    fr.style.scale = S;
+    return { fr, lab, x, y };
+  });
+
+  // the scanner
+  const scan = document.getElementById('scan');
+  const keys = [[0, `${pos(0)[0]}px ${pos(0)[1]}px`]];
+  hops.forEach((f, i) => keys.push([f, `${pos(i)[0]}px ${pos(i)[1]}px`, 'inOutCubic']));
+  Shot.kf(scan, 'translate', keys);
+  Shot.kf(scan, 'opacity', [[18, 0], [26, 1, 'outCubic'], [136, 1], [150, 0, 'inOutSine']]);
+  Clock.on((f) => {
+    scan.classList.toggle('bad', f >= 126);
+    tiles[10].lab.style.color = f >= 126 ? 'var(--err)' : '';
+    tiles[10].lab.textContent = f >= 126 ? '039 · f40 · Blink crosses the code line' : '039 · f40';
+  });
+
+  // everything else steps back; the bad frame grows to fill the screen
+  tiles.forEach((t, i) => {
+    if (i === 10) return;
+    Shot.kf(t.fr, 'filter', [[132, 'brightness(1)'], [150, 'brightness(0.3)', 'inOutSine']]);
+    Shot.kf(t.lab, 'color', [[132, '#7c7c76'], [150, '#2a2a28', 'inOutSine']]);
+  });
+  const bug = tiles[10];
+  const a = 2 + 10 * 2;
+  Shot.kf(bug.fr, 'translate', [[0, `${bug.x}px ${bug.y + 30}px`], [a, `${bug.x}px ${bug.y + 30}px`], [a + 16, `${bug.x}px ${bug.y}px`, 'outCubic'], [140, `${bug.x}px ${bug.y}px`], [176, '0px 0px', 'inOutCubic']]);
+  Shot.kf(bug.fr, 'scale', [[140, S], [176, 1, 'inOutCubic']]);
+  Shot.kf(bug.fr, 'outline-color', [[124, '#2a2a28'], [128, '#e5484d'], [168, '#e5484d'], [176, 'rgba(229,72,77,0)', 'inOutSine']]);
+  bug.fr.style.zIndex = 10;
+  Shot.kf(bug.lab, 'opacity', [[a + 4, 0], [a + 16, 1, 'outCubic'], [140, 1], [150, 0, 'inOutSine']]);
+  Shot.kf('#head', 'opacity', [[0, 0], [16, 1, 'outCubic'], [140, 1], [156, 0, 'inOutSine']]);
+</script>
+</body>
+</html>

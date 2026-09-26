@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>082</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 082 — "The bug". Six frames of the original shot 039 in a row, and
+     below them its three animation tracks on a frame ruler: size, x and y all
+     run from frame 6 to 66. A playhead walks the ruler; wherever Blink and the
+     code line overlap, frame and ruler are red. */
+  .mini { width: 1920px; height: 1080px; transform-origin: 0 0; scale: .15; outline: 8px solid var(--faint); }
+  .mini.bad { outline-color: var(--err); }
+  .flab { font-size: 18px; color: var(--dim); white-space: pre; }
+  #axis { left: 300px; top: 820px; width: 1440px; height: 2px; background: #3a3a37; }
+  .tick { top: 812px; width: 2px; height: 18px; background: #3a3a37; }
+  .tnum { top: 838px; font-size: 18px; color: var(--dim); width: 60px; margin-left: -30px; text-align: center; }
+  .row { left: 80px; font-size: 24px; color: var(--dim); white-space: pre; }
+  .row b { color: var(--fg); font-weight: normal; }
+  .row .n { color: var(--acc); }
+  .bar { height: 4px; background: var(--acc); border-radius: 2px; transform-origin: 0 50%; }
+  .key { width: 16px; height: 16px; margin: -6px 0 0 -8px; background: var(--acc); rotate: 45deg; }
+  #hit { top: 520px; height: 312px; background: rgba(229, 72, 77, .14); border-left: 2px solid rgba(229, 72, 77, .6); border-right: 2px solid rgba(229, 72, 77, .6); }
+  #hitlab { top: 486px; font-size: 20px; color: var(--err); white-space: pre; }
+  #head { left: 80px; top: 50px; font-size: 22px; color: var(--dim); white-space: pre; }
+  #head b { color: var(--fg); font-weight: normal; }
+  #play { top: 510px; width: 2px; height: 330px; background: var(--fg); }
+  #pf { top: 482px; font-size: 20px; color: var(--fg); margin-left: -20px; width: 40px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="stage" id="st">
+  <div id="head"><b>fixes/01-039-before.html</b>  frames 6 · 18 · 30 · 42 · 54 · 66</div>
+  <div id="hit"></div>
+  <div id="hitlab">overlap</div>
+  <div id="axis"></div>
+  <div class="row" style="top:560px"><b>--size</b>  <span class="n">360</span> → <span class="n">200</span></div>
+  <div class="row" style="top:640px"><b>--bx</b>    <span class="n">1400</span> → <span class="n">300</span></div>
+  <div class="row" style="top:720px"><b>--by</b>    <span class="n">720</span> → <span class="n">780</span></div>
+  <div id="play"></div>
+  <div id="pf">0</div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 82, sfx: [[14, 'whoosh', { gain: 0.5 }]] });
+  const st = document.getElementById('st');
+
+  // the original motion of shot 039 (fixes/01-039-before.html), frame by frame
+  const E = Ease.E.inOutCubic;
+  const before = (f) => {
+    const e = E(Ease.clamp((f - 6) / 60));
+    return { size: 360 - 160 * e, bx: 1400 - 1100 * e, by: 720 + 60 * e };
+  };
+  // the code line "border-radius:24px;" occupies x 120-944, y 500-575
+  const hits = (m) => m.bx - m.size / 2 < 944 && m.bx + m.size / 2 > 120 && m.by - m.size < 575 && m.by > 500;
+  const bad = [];
+  for (let f = 0; f < 80; f++) if (hits(before(f))) bad.push(f);
+  const hitFrom = bad[0], hitTo = bad[bad.length - 1];
+
+  // six frames of the original, as live pages
+  const picks = [6, 18, 30, 42, 54, 66];
+  picks.forEach((f, i) => {
+    const x = 56 + i * 304, y = 110;
+    const fr = Shot.iframe(st, 'fixes/01-039-before.html', f, `left:${x}px;top:${y}px;`);
+    fr.className = 'mini' + (hits(before(f)) ? ' bad' : '');
+    const lab = document.createElement('div');
+    lab.className = 'flab';
+    lab.style.cssText = `left:${x}px;top:${y + 170}px`;
+    lab.textContent = 'f' + f + (hits(before(f)) ? '  overlap' : '');
+    if (hits(before(f))) lab.style.color = 'var(--err)';
+    st.appendChild(lab);
+    Shot.kf(fr, 'opacity', [[i * 3, 0], [i * 3 + 14, 1, 'outCubic']]);
+    Shot.kf(fr, 'translate', [[i * 3, '0 -24px'], [i * 3 + 16, '0 0', 'outCubic']]);
+    Shot.kf(lab, 'opacity', [[i * 3 + 6, 0], [i * 3 + 18, 1, 'outCubic']]);
+  });
+
+  // frame ruler 0..80 -> x 300..1740
+  const X = (f) => 300 + f * 18;
+  for (let f = 0; f <= 80; f += 10) {
+    const t = document.createElement('div'); t.className = 'tick'; t.style.left = X(f) + 'px'; st.appendChild(t);
+    const n = document.createElement('div'); n.className = 'tnum'; n.style.left = X(f) + 'px'; n.textContent = f; st.appendChild(n);
+  }
+  // three tracks, all from key 6 to key 66
+  [576, 656, 736].forEach((y, i) => {
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.cssText = `left:${X(6)}px;top:${y}px;width:${X(66) - X(6)}px`;
+    st.appendChild(bar);
+    const k1 = document.createElement('div'); k1.className = 'key'; k1.style.cssText = `left:${X(6)}px;top:${y}px`; st.appendChild(k1);
+    const k2 = document.createElement('div'); k2.className = 'key'; k2.style.cssText = `left:${X(66)}px;top:${y}px`; st.appendChild(k2);
+    Shot.kf(bar, 'scale', [[30 + i * 8, '0 1'], [56 + i * 8, '1 1', 'inOutCubic']]);
+    Shot.kf(k1, 'opacity', [[30 + i * 8, 0], [36 + i * 8, 1]]);
+    Shot.kf(k2, 'opacity', [[52 + i * 8, 0], [58 + i * 8, 1]]);
+  });
+  const hit = document.getElementById('hit');
+  hit.style.left = X(hitFrom) + 'px';
+  hit.style.width = (X(hitTo + 1) - X(hitFrom)) + 'px';
+  const hitlab = document.getElementById('hitlab');
+  hitlab.style.left = X(hitFrom) + 'px';
+  hitlab.textContent = `overlap  f${hitFrom}–f${hitTo}`;
+  Shot.kf(hit, 'opacity', [[96, 0], [116, 1, 'inOutSine']]);
+  Shot.kf(hitlab, 'opacity', [[100, 0], [118, 1, 'inOutSine']]);
+
+  // playhead: frames 0 -> 79 of the original over local 70..170
+  const play = document.getElementById('play'), pf = document.getElementById('pf');
+  Clock.on((f) => {
+    const g = Math.round(Ease.prog(f, 70, 170, 'inOutSine') * 79);
+    play.style.left = X(g) + 'px';
+    pf.style.left = X(g) + 'px';
+    pf.textContent = g;
+    const on = hits(before(g));
+    play.style.background = on ? 'var(--err)' : 'var(--fg)';
+    pf.style.color = on ? 'var(--err)' : 'var(--fg)';
+    const vis = f < 64 ? 0 : Math.min(1, (f - 64) / 8);
+    play.style.opacity = vis;
+    pf.style.opacity = vis;
+  });
+</script>
+</body>
+</html>

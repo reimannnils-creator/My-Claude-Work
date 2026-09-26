@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>081</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 081 — "Found it". The frame from the test render, full size: shot 039,
+     frame 40, as it was before the fix (the original file, still playable in
+     fixes/). The camera moves in; a red box marks where Blink and the code line
+     overlap. */
+  @property --z { syntax: "<number>"; inherits: true; initial-value: 1; }
+  #cam { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 657px 535px; scale: var(--z); }
+  #shot { left: 0; top: 0; width: 1920px; height: 1080px; }
+  /* overlap of Blink (x 531-784, y 508-760) and the text (x 120-944, y 500-575) */
+  #mark {
+    left: 516px; top: 492px; width: 284px; height: 98px;
+    border: 4px solid var(--err); border-radius: 6px;
+    box-shadow: 0 0 0 3000px rgba(13, 13, 13, var(--dark, 0));
+  }
+  @property --dark { syntax: "<number>"; inherits: true; initial-value: 0; }
+  #url {
+    left: 60px; top: 48px; height: 40px; padding: 0 16px;
+    font-size: 22px; line-height: 40px; color: var(--dim);
+    background: rgba(26, 26, 25, .92); border: 1px solid var(--faint); border-radius: 8px; white-space: pre;
+  }
+  #url b { color: var(--fg); font-weight: normal; }
+  #note { left: 900px; top: 640px; font-size: 30px; line-height: 1.5; white-space: pre; color: var(--err); }
+  #note span { color: var(--dim); font-size: 24px; }
+</style>
+</head>
+<body>
+<div class="stage" id="st">
+  <div id="cam">
+    <div id="shot"></div>
+    <div id="mark"></div>
+  </div>
+  <div id="url"><b>fixes/01-039-before.html</b>?f=40</div>
+  <div id="note">✗ Blink overlaps the code line
+<span>shot 039 · frame 40 · film frame 6921</span></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 81, sfx: [[30, 'pop', { pitch: 0.7, gain: 0.8 }], [102, 'blip', { pitch: 0.8 }]] });
+  Shot.iframe('#shot', 'fixes/01-039-before.html', 40, 'left:0;top:0;width:1920px;height:1080px;');
+
+  // local 0 = F14341. Narrator F14400 (f59), Blink "Oops." F14495 (f154).
+  Shot.kf('#cam', '--z', [[8, 1], [96, 1.45, 'inOutCubic'], [179, 1.5, 'inOutSine']]);
+  Shot.kf('#mark', 'opacity', [[24, 0], [34, 1, 'outCubic']]);
+  Shot.kf('#mark', 'scale', [[24, 1.35], [40, 1, 'outBack']]);
+  Shot.kf('#mark', '--dark', [[30, 0], [70, 0.62, 'inOutSine']]);
+  Shot.kf('#url', 'opacity', [[0, 1], [80, 1], [100, 0, 'inOutSine']]);
+  Shot.kf('#note', 'opacity', [[96, 0], [112, 1, 'outCubic']]);
+  Shot.kf('#note', 'translate', [[96, '0 16px'], [114, '0 0', 'outCubic']]);
+</script>
+</body>
+</html>

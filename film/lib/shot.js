@@ -60,8 +60,8 @@
       fit();
       window.addEventListener('resize', fit);
       if (window.Blink) Blink.hydrate(Shot.stage);
-      if (o.subs !== false && window.Subs) Subs.mount(Shot.stage);
-      const go = () => document.fonts.ready.then(() => requestIdle(() => Clock.go()));
+      if (o.subs !== false && !new URLSearchParams(location.search).has('nosubs') && window.Subs) Subs.mount(Shot.stage);
+      const go = () => document.fonts.ready.then(() => framesReady()).then(() => requestIdle(() => Clock.go()));
       if (document.readyState === 'complete') go();
       else window.addEventListener('load', go);
       return info;
@@ -70,6 +70,11 @@
     f(F) { return F - Clock.start; },
     kf(el, prop, keys, opt = {}) {
       if (typeof el === 'string') el = document.querySelector(el);
+      if (!el) throw new Error('Shot.kf: no element for ' + prop);
+      // Web Animations want camelCase names ('borderColor'); a hyphenated name
+      // like 'border-color' would be ignored silently (FIXES.md). Custom
+      // properties (--x) stay as they are.
+      if (!prop.startsWith('--')) prop = prop.replace(/-([a-z])/g, (m, c) => c.toUpperCase());
       const total = Clock.frames;
       const frames = keys.map((k, i) => {
         const o = { offset: Math.max(0, Math.min(1, k[0] / total)) };
@@ -89,6 +94,31 @@
     kfs(el, map) {
       return Object.entries(map).map(([p, k]) => Shot.kf(el, p, k));
     },
+  };
+
+  // Real miniature shots inside a shot (film strip, mosaic): Shot.iframe()
+  // creates an <iframe> of another shot as a still (?f=N&nosubs). The clock only
+  // starts when every such frame has reported that its still is drawn.
+  const pending = new Set();
+  let resolveFrames = null;
+  window.addEventListener('message', (e) => {
+    if (!e.data || !e.data.shotReady) return;
+    for (const fr of pending) if (fr.contentWindow === e.source) pending.delete(fr);
+    if (!pending.size && resolveFrames) resolveFrames();
+  });
+  function framesReady() {
+    if (!pending.size) return Promise.resolve();
+    return new Promise((res) => { resolveFrames = res; });
+  }
+  Shot.iframe = function (parent, id, f, css) {
+    const fr = document.createElement('iframe');
+    // id: a shot number, or a path relative to the film folder (e.g. 'fixes/01-039-before.html')
+    fr.src = (typeof id === 'string' ? '../' + id : `../shots/${String(id).padStart(3, '0')}.html`) + `?f=${f}&nosubs`;
+    fr.setAttribute('scrolling', 'no');
+    fr.style.cssText = 'position:absolute;border:0;background:#0d0d0d;' + (css || '');
+    pending.add(fr);
+    (typeof parent === 'string' ? document.querySelector(parent) : parent).appendChild(fr);
+    return fr;
   };
 
   // helper: run after layout has settled

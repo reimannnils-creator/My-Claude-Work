@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame by Frame — all 100 shots</title>
+<style>
+  :root { --bg: #0d0d0d; --fg: #d8d8d0; --dim: #7c7c76; --faint: #2a2a28; --acc: #ff7a1a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 "DejaVu Sans Mono", "Liberation Mono", monospace; }
+  header { padding: 28px 32px 8px; }
+  h1 { margin: 0; font-size: 22px; font-weight: normal; }
+  h1 b { color: var(--acc); font-weight: normal; }
+  header p { margin: 6px 0 0; color: var(--dim); }
+  .scene { padding: 18px 32px 6px; }
+  .scene h2 { margin: 0 0 10px; font-size: 15px; font-weight: normal; color: var(--dim); }
+  .scene h2 span { color: var(--fg); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .tile { cursor: pointer; border: 1px solid var(--faint); border-radius: 8px; overflow: hidden; background: #111; }
+  .tile:hover { border-color: var(--acc); }
+  .thumb { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+  .thumb iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+  .meta { padding: 7px 10px 8px; font-size: 13px; }
+  .meta b { color: var(--acc); font-weight: normal; }
+  .meta small { color: var(--dim); display: block; }
+  #player { position: fixed; inset: 0; background: rgba(0, 0, 0, .92); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; }
+  #player.on { display: flex; }
+  #player iframe { width: min(92vw, 160vh); aspect-ratio: 16 / 9; border: 1px solid var(--faint); background: #000; }
+  #player .bar { color: var(--dim); }
+  #player a { color: var(--acc); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Frame by Frame: <b>A Written Movie</b></h1>
+  <p>100 shots, each one an animation. Click a tile to play the shot. Every moment is a web page: shots/033.html?f=120</p>
+</header>
+<main id="main"></main>
+<div id="player"><iframe id="pf" title="shot"></iframe><div class="bar"><span id="pinfo"></span> · <a id="popen" target="_blank">open</a> · press Esc to close</div></div>
+<script src="lib/timeline.js"></script>
+<script>
+  const T = window.TIMELINE;
+  const main = document.getElementById('main');
+  const pad = (n) => String(n).padStart(3, '0');
+  const tc = (F) => { const s = (F - 1) / 30; return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+  for (const sc of T.scenes) {
+    const sec = document.createElement('section');
+    sec.className = 'scene';
+    sec.innerHTML = `<h2>scene ${sc.id} · <span>${sc.name}</span> · ${tc(sc.start)}–${tc(sc.end + 1)} · F${sc.start}–F${sc.end}</h2>`;
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    for (const s of T.shots.filter((x) => x.scene === sc.id)) {
+      const t = document.createElement('div');
+      t.className = 'tile';
+      const f = Math.floor(s.frames / 2);
+      t.innerHTML = `<div class="thumb"><iframe loading="lazy" src="shots/${pad(s.id)}.html?f=${f}&nosubs" title="shot ${s.id}"></iframe></div>` +
+        `<div class="meta"><b>${pad(s.id)}</b> ${s.title}<small>F${s.start}–F${s.start + s.frames - 1} · ${s.frames} frames</small></div>`;
+      t.onclick = () => {
+        document.getElementById('pf').src = `shots/${pad(s.id)}.html`;
+        document.getElementById('pinfo').textContent = `${pad(s.id)} · ${s.title} · ${s.idea}`;
+        document.getElementById('popen').href = `shots/${pad(s.id)}.html`;
+        document.getElementById('player').classList.add('on');
+      };
+      grid.appendChild(t);
+    }
+    sec.appendChild(grid);
+    main.appendChild(sec);
+  }
+  const close = () => { document.getElementById('player').classList.remove('on'); document.getElementById('pf').src = 'about:blank'; };
+  document.getElementById('player').onclick = (e) => { if (e.target.id === 'player') close(); };
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+</script>
+</body>
+</html>

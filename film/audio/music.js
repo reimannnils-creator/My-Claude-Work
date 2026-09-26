@@ -171,7 +171,7 @@
       }
       default: v = 0;
     }
-    return v * e * n.amp;
+    return v * e * n.amp * (n.ampFn ? n.ampFn(t) : 1);
   }
 
   // ---------------------------------------------------------------- score
@@ -194,9 +194,12 @@
     const [s1a, s1b] = span(1);
     const [s16a] = span(16);
     // ---- the root drone: scenes 1-15, then alone in 16, fading to silence
-    N({ t0: s1a + 0.3, dur: SILENCE_FROM - s1a - 0.3 - 3.4, f: R, wave: 'sine', amp: 0.22, a: 16, d: 0.1, s: 1, r: 3.4, pan: 0 });
+    // loud while it is alone (scenes 1-2 and 16), a quiet floor underneath everything else
+    const s3a = span(3)[0];
+    const droneLevel = (t) => t < s3a ? 0.75 : t < s3a + 6 ? 0.75 - 0.35 * (t - s3a) / 6 : t < s16a ? 0.4 : t < s16a + 4 ? 0.4 + 0.6 * (t - s16a) / 4 : 1;
+    N({ t0: s1a + 0.3, dur: SILENCE_FROM - s1a - 0.3 - 9, f: R, wave: 'sine', amp: 0.22, a: 16, d: 0.1, s: 1, r: 9, pan: 0, ampFn: droneLevel });
     // a soft octave-below breath under scenes 3-15
-    N({ t0: span(3)[0], dur: s16a - span(3)[0] + 4, f: R / 2, wave: 'tri', amp: 0.12, a: 6, s: 1, r: 8, tilt: 0.3 });
+    N({ t0: span(3)[0], dur: s16a - span(3)[0] + 4, f: R / 2, wave: 'tri', amp: 0.07, a: 6, s: 1, r: 8, tilt: 0.3 });
 
     // ---- scene 2: the fifth joins (165 Hz), slow tremolo via two detuned partials
     {

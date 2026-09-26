@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>087</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 087 — "Green". The fixed frame, checked with the same box that marked
+     the bug: it turns green, a check mark draws itself, then everything fades
+     to an empty frame (-> scene 14). */
+  @property --z { syntax: "<number>"; inherits: true; initial-value: 1.5; }
+  #cam { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 657px 535px; scale: var(--z); }
+  #shot { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #mark {
+    left: 516px; top: 492px; width: 284px; height: 98px;
+    border: 4px solid var(--err); border-radius: 6px;
+    box-shadow: 0 0 0 3000px rgba(13, 13, 13, var(--dark, .62));
+  }
+  @property --dark { syntax: "<number>"; inherits: true; initial-value: .62; }
+  #ok { left: 900px; top: 640px; font-size: 30px; line-height: 1.5; color: var(--ok); white-space: pre; }
+  #ok span { color: var(--dim); font-size: 24px; }
+  #check { left: 1120px; top: 330px; width: 220px; height: 220px; }
+  #check path { fill: none; stroke: var(--ok); stroke-width: 16; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 300; }
+  #check circle { fill: none; stroke: rgba(63, 185, 80, .35); stroke-width: 6; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="cam">
+    <div id="shot"></div>
+    <div id="mark"></div>
+  </div>
+  <svg id="check" viewBox="0 0 220 220"><circle cx="110" cy="110" r="100"/><path d="M60 116 L96 150 L162 76"/></svg>
+  <div id="ok">✓ no overlap
+<span>shot 039 · frame 40 · recorded again</span></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 87, sfx: [[14, 'ok']] });
+  // the fixed shot 039 at the same frame the bug was found on
+  Shot.iframe('#shot', 39, 40, 'left:0;top:0;width:1920px;height:1080px;');
+  // local 0 = F15421; narrator "Rendered again. Checked again. Green." at f9
+  Shot.kf('#mark', 'border-color', [[6, '#e5484d'], [16, '#3fb950', 'inOutSine']]);
+  Shot.kf('#check path', 'stroke-dashoffset', [[14, 300], [40, 0, 'outCubic']]);
+  Shot.kf('#check', 'opacity', [[10, 0], [18, 1, 'outCubic']]);
+  Shot.kf('#check', 'scale', [[10, 0.7], [30, 1, 'outBack']]);
+  Shot.kf('#ok', 'opacity', [[18, 0], [30, 1, 'outCubic']]);
+  // then everything leaves: an empty frame for scene 14
+  Shot.kf('#cam', '--z', [[0, 1.5], [100, 1.5], [150, 1, 'inOutCubic']]);
+  Shot.kf('#mark', '--dark', [[90, 0.62], [130, 0, 'inOutSine']]);
+  Shot.kf('#mark', 'opacity', [[110, 1], [140, 0, 'inOutSine']]);
+  Shot.kf('#check', 'translate', [[100, '0 0'], [130, '0 -20px', 'inOutSine']]);
+  Shot.kf('#ok', 'opacity', [[18, 0], [30, 1, 'outCubic'], [100, 1], [124, 0, 'inOutSine']]);
+  Shot.kf('#check', 'opacity', [[10, 0], [18, 1, 'outCubic'], [100, 1], [124, 0, 'inOutSine']]);
+  Shot.kf('#shot', 'opacity', [[130, 1], [172, 0, 'inOutSine']]);
+</script>
+</body>
+</html>

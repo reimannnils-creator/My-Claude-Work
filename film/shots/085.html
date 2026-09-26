@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>085</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 085 — "Re-render". The fixed shot 039 is recorded again: a browser
+     steps through its 80 frames, every captured frame drops into the segment,
+     the counter runs to 80/80. */
+  #win { left: 110px; top: 150px; width: 1000px; height: 614px; }
+  #vp { left: 0; top: 52px; width: 1000px; height: 562px; overflow: hidden; }
+  .fr { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; scale: calc(1000 / 1920); }
+  #pipe { left: 1110px; top: 455px; width: 180px; height: 4px; background: var(--faint); }
+  #enc { left: 1290px; top: 300px; width: 520px; height: 310px; border: 2px solid var(--faint); border-radius: 12px; }
+  #enc .t { left: 30px; top: 26px; font-size: 26px; color: var(--fg); }
+  #enc .p { left: 30px; top: 74px; font-size: 20px; color: var(--dim); white-space: pre; }
+  #track { left: 30px; top: 150px; width: 460px; height: 26px; border: 2px solid #3a3a37; border-radius: 4px; overflow: hidden; }
+  #fill { left: 0; top: 0; height: 100%; width: 100%; background: var(--acc); transform-origin: 0 50%; }
+  #count { left: 30px; top: 206px; font-size: 44px; color: var(--fg); white-space: pre; }
+  #count b { color: var(--acc); font-weight: normal; }
+  #done { left: 1290px; top: 640px; font-size: 26px; color: var(--ok); white-space: pre; }
+  .fly { width: 48px; height: 27px; border: 2px solid var(--acc); border-radius: 3px; top: 443px; }
+</style>
+</head>
+<body>
+<div class="stage" id="st">
+  <div class="browser" id="win">
+    <div class="bar"><i></i><i></i><i></i><div class="url">shots/039.html?rec</div></div>
+    <div id="vp"></div>
+  </div>
+  <div id="pipe"></div>
+  <div id="enc">
+    <div class="t">ffmpeg · libx264</div>
+    <div class="p">render/segments/039.mp4</div>
+    <div id="track"><div id="fill"></div></div>
+    <div id="count"></div>
+  </div>
+  <div id="done">✓ 80 frames · no overlap</div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // counter: 80 frames captured over local 20..140 (a counter: linear on purpose)
+  const C0 = 20, C1 = 140;
+  const steps = [];
+  for (let k = 0; k < 8; k++) steps.push(Math.round(C0 + (k + 1) * (C1 - C0) / 8) - 1);
+  Shot.init({ id: 85, sfx: [...steps.map((f) => [f, 'shutter', { gain: 0.6 }]), [146, 'ok', { gain: 0.7 }]] });
+
+  // eight real frames of the fixed shot 039 (every 10th); the viewport shows the
+  // one closest to the frame being recorded
+  const vp = document.getElementById('vp');
+  const frs = [];
+  for (let k = 0; k < 8; k++) {
+    const fr = Shot.iframe(vp, 39, k * 10 + 5, '');
+    fr.className = 'fr';
+    frs.push(fr);
+  }
+  const st = document.getElementById('st');
+  const flies = steps.map(() => { const d = document.createElement('div'); d.className = 'fly'; st.appendChild(d); return d; });
+  const count = document.getElementById('count');
+  const fill = document.getElementById('fill');
+
+  Clock.on((f) => {
+    const n = Math.max(0, Math.min(80, Math.floor((f - C0) / (C1 - C0) * 80)));
+    count.innerHTML = `frame <b>${String(n).padStart(2, '0')}</b> / 80`;
+    fill.style.scale = `${n / 80} 1`;
+    const k = Math.min(7, Math.floor(n / 10));
+    frs.forEach((fr, i) => { fr.style.visibility = i === k ? 'visible' : 'hidden'; });
+    // a small frame flies from the browser into the encoder after every tenth frame
+    flies.forEach((d, i) => {
+      const p = Ease.prog(f, steps[i], steps[i] + 12, 'inOutCubic');
+      d.style.opacity = p > 0 && p < 1 ? Math.min(1, (1 - p) * 4) : 0;
+      d.style.left = (1112 + p * 170) + 'px';
+    });
+  });
+  Shot.kf('#win', 'opacity', [[0, 0], [14, 1, 'outCubic']]);
+  Shot.kf('#win', 'translate', [[0, '-30px 0'], [16, '0 0', 'outCubic']]);
+  Shot.kf('#enc', 'opacity', [[6, 0], [20, 1, 'outCubic']]);
+  Shot.kf('#pipe', 'opacity', [[6, 0], [20, 1, 'outCubic']]);
+  Shot.kf('#done', 'opacity', [[144, 0], [156, 1, 'outCubic']]);
+</script>
+</body>
+</html>

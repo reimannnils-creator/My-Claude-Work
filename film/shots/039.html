@@ -30,22 +30,24 @@
 <script src="../lib/subs.js"></script>
 <script src="../lib/shot.js"></script>
 <script>
-  Shot.init({ id: 39, sfx: [[6, 'jump', { pitch: 0.9 }], [30, 'land', { gain: 0.8 }], [36, 'whoosh', { gain: 0.6 }]] });
+  Shot.init({ id: 39, sfx: [[6, 'jump', { pitch: 0.9 }], [30, 'land', { gain: 0.8 }], [20, 'whoosh', { gain: 0.6 }]] });
   const b = document.getElementById('b');
   LiveCode.mount({ id: 'radius', el: '#code', target: b });
 
-  // local 0 = F6881. The line fades F6880-6960 (timeline). Blink first hops down
-  // and shrinks (360 px at y 720 -> 200 px on the floor at y 800), THEN glides
-  // left underneath the fading line to x 300, where shot 040 starts.
-  // (FIXES.md #1: the first version did both at once and slid through the text.)
+  // local 0 = F6881. The line fades F6880-6960 (timeline). Blink glides from x 1400
+  // to x 300 (f6-66) and, at the same time, hops down and shrinks from 360 px at
+  // y 720 to 200 px on the floor at y 800 (shot 040 starts there).
+  // FIXES.md #1: the shrink used to take 60 frames, as long as the glide, so
+  // halfway he was still big and slid straight through the code line.
+  const shrink = 24;
   Shot.kf('#file', 'opacity', [[0, 1], [40, 0, 'inOutSine']]);
-  Shot.kf(b, '--size', [[6, 360], [30, 200, 'inOutCubic']]);
-  Shot.kf(b, '--by', [[6, 720], [30, 800, 'inOutCubic']]);
-  Shot.kf(b, '--y', [[6, 0], [16, -46, 'outQuad'], [30, 0, 'inQuad']]);
-  Shot.kf(b, '--sy', [[28, 1], [32, 0.84, 'outQuad'], [40, 1, 'outBack']]);
-  Shot.kf(b, '--sx', [[28, 1], [32, 1.14, 'outQuad'], [40, 1, 'outBack']]);
-  Shot.kf(b, '--bx', [[6, 1400], [30, 1380, 'inOutCubic'], [34, 1380], [76, 300, 'inOutCubic']]);
-  Shot.kf(b, '--rot', [[34, 0], [46, -5, 'inOutSine'], [66, -4], [78, 0, 'outBack']]);
+  Shot.kf(b, '--bx', [[6, 1400], [66, 300, 'inOutCubic']]);
+  Shot.kf(b, '--size', [[6, 360], [6 + shrink, 200, 'inOutCubic']]);
+  Shot.kf(b, '--by', [[6, 720], [6 + shrink, 800, 'inOutCubic']]);
+  Shot.kf(b, '--y', [[6, 0], [6 + shrink * 0.4, -46, 'outQuad'], [6 + shrink, 0, 'inQuad']]);
+  Shot.kf(b, '--sy', [[4 + shrink, 1], [8 + shrink, 0.84, 'outQuad'], [16 + shrink, 1, 'outBack']]);
+  Shot.kf(b, '--sx', [[4 + shrink, 1], [8 + shrink, 1.14, 'outQuad'], [16 + shrink, 1, 'outBack']]);
+  Shot.kf(b, '--rot', [[30, 0], [44, -5, 'inOutSine'], [60, -4], [74, 0, 'outBack']]);
   Shot.kf(b, '--lx', [[0, -0.6], [14, -1, 'inOutSine'], [60, -1], [76, 0.6, 'inOutSine']]);
   Shot.kf('#floor', 'scale', [[0, '0 1', 'linear'], [60, '1 1', 'inOutCubic']]);
 </script>
