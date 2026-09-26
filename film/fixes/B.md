@@ -93,3 +93,44 @@
   - after:  `const p = Ease.prog(f, 2, 18, 'inQuad');` (landing squash from f18, `land` cue f30 -> f18)
   - before: `Shot.kf('#file', 'opacity', [[14, 0], [26, 1, 'outCubic'], ...`
   - after:  `Shot.kf('#file', 'opacity', [[20, 0], [30, 1, 'outCubic'], ...`
+
+## B6 · 031 · f60–160 · "No surprises" — but the onion skins differ when played through
+
+- **Seen:** `node tools/determinism.js 31 130` → `sequential vs still: max diff 9 (7716 values) … DIFFERENT`
+  (f150: max diff 20). The differing pixels are all inside the fading onion-skin
+  ghosts of Blink's hop; opened directly (`?f=130`) or jumped to, the frame is
+  identical, only the played-through frame differs.
+- **Cause:** each ghost faded by setting its element opacity (`--op`, used by
+  `.blink { opacity: var(--op) }`) to a new value in every frame. After a
+  series of per-frame opacity changes Chrome promotes such elements to their
+  own compositing layers, and a layer with group opacity is blended with
+  slightly different rounding than the same element painted with opacity in
+  one pass. The picture depended on how the frame was reached. (A first guess —
+  that the squash/rotation of Blink himself was the cause — was tested with
+  squash and rotation switched off: the difference stayed, and it was located
+  in the ghosts, not in Blink.)
+- **Fix** (shots/031.html): fade the ghosts through the alpha of their colours,
+  which only repaints; the element's opacity never changes.
+  - before: `g.style.setProperty('--op', op.toFixed(3));`
+  - after:  `g.style.setProperty('--ga', op.toFixed(3)); g.style.visibility = op > 0 ? 'visible' : 'hidden';`
+  - plus CSS: `.blink.ghost .bk-body { border-color: rgba(122, 60, 16, var(--ga)); }` and the same for the eyes.
+- After: `tools/determinism.js 31 80 / 130 / 150` → all `max diff 0 … OK`.
+
+## B7 · 029, 030 · f0 · the cuts from 028 and 029 broke after the miniature change
+
+- **Seen:** after the lib change "a shot shown as a miniature no longer loads
+  its own miniatures" (FIXES.md), my cut check (last frame of N vs first frame
+  of N+1) went from `max diff 0` to `028 f179 -> 029 f0: max diff 235 (22445 values > 16)`
+  and `029 f179 -> 030 f0: max diff 235 (91245 values > 16)`.
+- **Cause:** 029 started on an iframe of 028's last frame, and 030 on an iframe
+  of 029's last frame, as backdrops for their transitions. Inside those
+  iframes, the real miniatures (the wall's 18 shots, the frozen 033) became
+  empty placeholder tiles.
+- **Fix:** no nested backdrops any more. 029 redraws 028's wall itself (same
+  seeded layout, same real miniatures, and now it stays sharp during the dive
+  instead of being a scaled-up screenshot); 030 rebuilds 029's final browser
+  with its own `Shot.iframe('#page', 33, 120, …)`.
+  - before (029): `Shot.iframe('#back', 28, 179, 'left:0;top:0;width:1920px;height:1080px;');`
+  - before (030): `Shot.iframe('#back', 29, 179, 'left:0;top:0;width:1920px;height:1080px;');`
+- After: `028 -> 029: >16: 106 values` (one stand-in tile, anti-aliasing), `029 -> 030: max diff 121` (only the
+  badge's sub-pixel text), both visually identical.
