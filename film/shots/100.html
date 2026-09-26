@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>100</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 100 — "Frame 18000 / 18000". The camera pulls back to the very
+     picture the film began with: the terminal, the prompt, the blinking
+     cursor. From F17940 there is no sound. The cursor blinks a few more
+     times, the terminal goes to black, and the counter is the last thing
+     left: the last frame of the film is frame 18000. */
+  @property --push { syntax: "<number>"; inherits: true; initial-value: 1; }
+  @property --tx { syntax: "<number>"; inherits: true; initial-value: 0; }
+  #world { inset: 0; transform-origin: 500px 490px; scale: var(--push); translate: calc(var(--tx) * 1px) 0; }
+  #term { left: 160px; top: 120px; width: 1600px; height: 740px; }
+  #prompt { left: 240px; top: 460px; font-size: 44px; line-height: 60px; color: var(--dim); white-space: pre; }
+  #ask { left: 240px; top: 540px; font-size: 28px; line-height: 40px; color: #4a4a46; white-space: pre; }
+  #count { left: 240px; top: 596px; font-size: 28px; line-height: 40px; color: var(--dim); white-space: pre; }
+  #count b { font-weight: normal; color: var(--fg); }
+  /* the fade to black covers everything but the counter */
+  #black { left: -400px; top: -400px; width: 2720px; height: 1880px; background: #000; opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="world">
+    <div class="term" id="term"><div class="bar"><i></i><i></i><i></i><div class="title">~/film</div></div></div>
+    <div id="prompt">~/film $</div>
+    <div id="ask">what will you type?</div>
+    <div class="blink cursor asleep" id="cur" style="--size:44; --bx:500; --by:512"></div>
+    <div id="black"></div>
+    <div id="count"></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // No sound cues: the film is silent from F17940 (f119) on, and nothing
+  // before that needs one.
+  Shot.init({ id: 100, sfx: [] });
+  // the cursor blinks on the film's beat grid (on 20 frames from F1, off 20):
+  // here it is on f20-39, f60-79, f100-119, f140-159
+  document.querySelector('#cur .bk-body').style.animationDelay = -(((Shot.info.start - 1) % 40) * 1000 / 30) + 'ms';
+
+  // local 0 = F17821. Pull back to the HOME TERMINAL f0-84 (exact from f84),
+  // the question fades f96-124, silence from f119 (F17940), the picture goes
+  // to black f150-172; the counter stays and reads 18000 on the last frame.
+  Shot.kf('#world', '--push', [[0, 1.45], [84, 1, 'inOutCubic']]);
+  Shot.kf('#world', '--tx', [[0, 250], [84, 0, 'inOutCubic']]);
+  Shot.kf('#ask', 'opacity', [[96, 1], [124, 0, 'inOutSine']]);
+  Shot.kf('#black', 'opacity', [[150, 0], [172, 1, 'inOutSine']]);
+
+  // Frame NNNNN / 18000: the frame being shown (counts linearly on purpose)
+  const count = document.getElementById('count');
+  Clock.on((f) => {
+    count.innerHTML = `Frame <b>${Clock.F(Math.floor(f + 1e-6))}</b> / 18000`;
+  });
+</script>
+</body>
+</html>

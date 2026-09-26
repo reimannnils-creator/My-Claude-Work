@@ -14,9 +14,6 @@
   /* the window opens around its own centre line, y 490 (= 120 + 740 / 2) */
   #term { left: 160px; top: 120px; width: 1600px; height: 740px; }
   #term .bar { clip-path: inset(0 100% 0 0); }
-  /* theme.css makes every <i> in the stage position:relative (inline), so the
-     three window dots would collapse to thin bars: put them back (fixes/A.md A1) */
-  #term .bar i { position: absolute; }
   #bloom {
     left: 160px; top: 430px; width: 1600px; height: 120px;
     background: radial-gradient(50% 50% at 50% 50%, rgba(255, 236, 214, .16), rgba(255, 236, 214, 0));

@@ -102,10 +102,11 @@
   });
 
   // local 0 = F15601. Cells are laid out near -> far (f2-38), the strip runs
-  // from F1 to F15800 (f24-188), then the camera swings round to face it
+  // from F1 to F15800 (f24-199), then the camera swings round to face it
   // (f118-192): frontal, 1.2 px per frame, F15801 at x 960 = shot 089.
   const P = 1600;
-  const K_p = [{ f: 0, v: 0 }, { f: 24, v: 0 }, { f: 188, v: xs(15800), ease: 'inOutSine' }];
+  // (the last 11 frames already roll at 1.2 px per frame, like 089 does)
+  const K_p = [{ f: 0, v: 0 }, { f: 24, v: 0 }, { f: 188, v: xs(15789), ease: 'inOutSine' }, { f: 199, v: xs(15800), ease: 'linear' }];
   const K_th = [{ f: 0, v: 58 }, { f: 118, v: 56 }, { f: 190, v: 0, ease: 'inOutCubic' }];
   const K_xp = [{ f: 0, v: 300 }, { f: 118, v: 330 }, { f: 190, v: 960, ease: 'inOutCubic' }];
   const K_y = [{ f: 0, v: 456 }, { f: 118, v: 456 }, { f: 190, v: 222, ease: 'inOutCubic' }];

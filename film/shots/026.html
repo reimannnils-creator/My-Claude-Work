@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>026</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 026 — "The source". Split screen: the browser moves aside and opens
+     a real shot (037, Blink hopping aside); its real file slides in next to
+     it — verbatim from lib/sources.js — and scrolls down to the lines that
+     move him: the keyframes. */
+  #win { left: 318px; top: 98px; width: 1284px; height: 776px; }
+  #win .url { font-size: 22px; }
+  #sel { left: 96px; top: 10px; width: 0; height: 32px; border-radius: 8px; background: #33332f; opacity: 0; }
+  #load { left: 0; top: 49px; height: 3px; width: 0; background: var(--acc); }
+  #page { left: 0; top: 52px; width: 1280px; height: 720px; overflow: hidden; background: var(--bg); }
+  #scene { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; scale: 0.666667; }
+  #floor { left: 0; top: 760px; width: 1920px; height: 2px; background: var(--faint); }
+  #frames { left: 0; top: 0; width: 704px; height: 396px; opacity: 0; overflow: hidden; border-radius: 0 0 12px 12px; }
+  .ins { border: 2px dashed var(--acc); }
+  .tag {
+    height: 34px; padding: 0 12px; border-radius: 6px;
+    background: #1a1a19; border: 1px solid #3a3a37;
+    font-size: 20px; line-height: 32px; color: var(--fg); white-space: pre;
+  }
+  .tag i { font-style: normal; color: var(--dim); }
+  #insp { left: 0; top: 0; width: 1920px; height: 1080px; }
+  /* the source window */
+  #srcwin { left: 800px; top: 80px; width: 1060px; height: 820px; translate: 1140px 0; }
+  #code { left: 0; top: 54px; right: 0; bottom: 0; overflow: hidden; }
+  #lines { left: 0; top: 0; width: 100%; }
+  .ln { left: 0; width: 100%; height: 30px; font-size: 20px; line-height: 30px; white-space: pre; color: var(--dim); }
+  .ln .no { position: absolute; left: 0; width: 52px; text-align: right; color: #4a4a46; }
+  .ln .tx { position: absolute; left: 76px; }
+  .ln .n { color: var(--acc); }
+  .band { left: 0; width: 100%; height: 30px; background: #1b1b1a; opacity: 0; }
+  .band.key { background: #231a12; }
+  .mark { left: 0; width: 4px; height: 30px; background: var(--acc); opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="browser" id="win">
+    <div class="bar"><i></i><i></i><i></i><div id="sel"></div><div class="url" id="url">shots/025.html</div><div id="load"></div></div>
+    <div id="page">
+      <div id="scene">
+        <div id="floor"></div>
+        <div class="blink idle" id="b" style="--size:360; --bx:960; --by:760"></div>
+      </div>
+      <div id="frames"></div>
+    </div>
+  </div>
+  <div id="insp">
+    <div class="ins" style="left:318px; top:150px; width:1284px; height:724px"></div>
+    <div class="tag" style="left:336px; top:170px">.stage  <i>1920×1080</i></div>
+    <div class="ins" style="left:838px; top:417px; width:244px; height:244px"></div>
+    <div class="tag" style="left:1100px; top:417px">div.blink  <i>360×360</i></div>
+    <div class="ins" style="left:320px; top:655px; width:1280px; height:9px"></div>
+    <div class="tag" style="left:1350px; top:680px">#floor  <i>1920×2</i></div>
+  </div>
+  <div class="term" id="srcwin">
+    <div class="bar"><i></i><i></i><i></i><div class="title">shots/037.html</div></div>
+    <div id="code"><div id="lines"></div></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/sources.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // local 0 = F4501 = 025's last frame. "Next to it is the file that draws it." f24-79.
+  // Window moves aside f6-46, navigates to shots/037.html f40-58, the source
+  // slides in f20-58, scrolls f70-122, the keyframe lines light up f112-150.
+  Shot.init({ id: 26, sfx: [[6, 'whoosh', { gain: 0.5 }], [46, 'enter', { gain: 0.6 }], [72, 'whoosh', { gain: 0.35, pitch: 1.4 }], [114, 'blip'], [132, 'blip', { pitch: 1.5 }]] });
+
+  // --- the browser: from 025's window to the left half ---
+  const win = document.getElementById('win'), page = document.getElementById('page'), scene = document.getElementById('scene');
+  const R0 = [318, 98, 1284], R1 = [60, 262, 708];
+  const rect = (u) => {
+    const w = R0[2] + (R1[2] - R0[2]) * u, vw = w - 4;
+    return { x: R0[0] + (R1[0] - R0[0]) * u, y: R0[1] + (R1[1] - R0[1]) * u, w, vw, vh: vw * 9 / 16 };
+  };
+  // real miniature shots: 037 playing, one still per key pose of its two hops
+  const G = [20, 36, 41, 45, 49, 54, 64, 76, 81, 85, 89, 94, 110, 140];
+  const frames = document.getElementById('frames');
+  const stills = G.map((g) => Shot.iframe(frames, 37, g, 'left:0;top:0;width:704px;height:396px;opacity:0;'));
+  const g037 = (f) => 20 + (f - 56);                       // 037 plays in real time from f56
+
+  Shot.kf('#insp', 'opacity', [[0, 1], [12, 0, 'inOutSine']]);
+  Shot.kf('#sel', 'opacity', [[40, 0], [41, 1, 'step'], [46, 0, 'step']]);
+  Shot.kf('#sel', 'width', [[40, '0px'], [43, '190px', 'outCubic']]);
+  Shot.kf('#load', 'width', [[46, '0px'], [58, '704px', 'outCubic']]);
+  Shot.kf('#load', 'opacity', [[46, 1], [58, 1], [66, 0, 'inOutSine']]);
+  Shot.kf('#frames', 'opacity', [[50, 0], [58, 1, 'inOutSine']]);
+  Shot.kf('#scene', 'opacity', [[50, 1], [58, 0, 'inOutSine']]);
+  Shot.kf('#srcwin', 'translate', [[20, '1140px 0'], [58, '0 0', 'outCubic']]);
+
+  // --- the source: verbatim text of shots/037.html ---
+  const SRC = window.SOURCES['shots/037.html'].replace(/\n$/, '').split('\n');
+  const LH = 30;
+  const lines = document.getElementById('lines');
+  const yIdx = SRC.findIndex((t) => t.includes("Shot.kf(b, '--y'"));
+  const keyRows = [yIdx, yIdx + 1];                        // the --y rule spans two lines
+  const kfRows = SRC.map((t, i) => (t.includes('Shot.kf(b,') || keyRows.includes(i) ? i : -1)).filter((i) => i >= 0);
+  SRC.forEach((t, i) => {
+    const top = i * LH;
+    if (kfRows.includes(i)) {
+      const band = document.createElement('div');
+      band.className = 'band' + (keyRows.includes(i) ? ' key' : '');
+      band.style.top = top + 'px';
+      band.dataset.row = i;
+      lines.appendChild(band);
+    }
+    if (keyRows.includes(i)) {
+      const m = document.createElement('div');
+      m.className = 'mark';
+      m.style.top = top + 'px';
+      lines.appendChild(m);
+    }
+    const ln = document.createElement('div');
+    ln.className = 'ln';
+    ln.style.top = top + 'px';
+    const no = document.createElement('span'); no.className = 'no'; no.textContent = i + 1;
+    const tx = document.createElement('span'); tx.className = 'tx';
+    if (keyRows.includes(i)) {
+      // numbers of the keyframes in orange (the text itself stays verbatim)
+      t.split(/(-?\d+)/).forEach((part, j) => {
+        const s = document.createElement('span');
+        s.textContent = part;
+        if (j % 2) s.className = 'n';
+        tx.appendChild(s);
+      });
+    } else tx.textContent = t;
+    ln.appendChild(no); ln.appendChild(tx);
+    lines.appendChild(ln);
+    ln.dataset.row = i;
+  });
+  // scroll so that the --y rule sits in the middle of the window
+  const VIS = Math.floor((820 - 54) / LH);
+  const target = Math.max(0, Math.min(SRC.length - VIS, yIdx - Math.floor(VIS / 2)));
+  Shot.kf('#lines', 'translate', [[70, '0 0'], [122, `0 ${-target * LH}px`, 'inOutCubic']]);
+  lines.querySelectorAll('.band').forEach((el) => {
+    const key = keyRows.includes(+el.dataset.row);
+    Shot.kf(el, 'opacity', [[key ? 128 : 112, 0], [key ? 140 : 124, 1, 'outCubic']]);
+  });
+  lines.querySelectorAll('.mark').forEach((el) => Shot.kf(el, 'opacity', [[128, 0], [136, 1, 'outCubic']]));
+  lines.querySelectorAll('.ln').forEach((el) => {
+    if (kfRows.includes(+el.dataset.row)) Shot.kf(el, 'color', [[112, '#7c7c76'], [124, '#d8d8d0', 'outCubic']]);
+  });
+
+  const url = document.getElementById('url');
+  Clock.on((f) => {
+    const r = rect(Ease.prog(f, 6, 46, 'inOutCubic'));
+    win.style.left = r.x + 'px'; win.style.top = r.y + 'px';
+    win.style.width = r.w + 'px'; win.style.height = (r.vh + 56) + 'px';
+    page.style.width = r.vw + 'px'; page.style.height = r.vh + 'px';
+    scene.style.scale = String(r.vw / 1920);
+    url.textContent = f >= 46 ? 'shots/037.html' : 'shots/025.html';
+    // show the still of 037 that is current (nearest pose at or before g)
+    const g = g037(Math.floor(f + 1e-6));
+    let cur = 0;
+    G.forEach((x, i) => { if (x <= g) cur = i; });
+    stills.forEach((el, i) => { el.style.opacity = i === cur ? 1 : 0; });
+  });
+</script>
+</body>
+</html>

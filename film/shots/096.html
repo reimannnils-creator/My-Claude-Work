@@ -14,7 +14,6 @@
   @property --zm { syntax: "<number>"; inherits: true; initial-value: 1; }
   /* the HOME TERMINAL, exactly as scene 1 draws it */
   #term { left: 160px; top: 120px; width: 1600px; height: 740px; }
-  #term .bar i { position: absolute; }   /* see fixes/A.md A1 */
   #prompt { left: 240px; top: 460px; font-size: 44px; line-height: 60px; color: var(--dim); white-space: pre; }
   #grid { inset: 0; transform-origin: 960px 540px; scale: var(--zm); }
   #text { inset: 0; transform-origin: 960px 560px; scale: var(--zt); }
@@ -53,9 +52,9 @@
 <script src="../lib/shot.js"></script>
 <script>
   // local 0 = F17101. n93 "The idea came from a person." ends F17130 (f29):
-  // text fades f30-54, the shots come up f34-56, then fall f52-150, the
+  // text fades f30-54, the shots come up f34-56, then fall f52-166, the
   // tiles nearest the empty cursor place (500, 490) first.
-  const FALL0 = 52, FALL1 = 150, DUR = 30;
+  const FALL0 = 52, FALL1 = 136, DUR = 30;
   const rnd = seeded(96);
   const order = TIMELINE.shots.map((s, i) => {
     const cx = (i % 10) * 192 + 96, cy = Math.floor(i / 10) * 108 + 54;

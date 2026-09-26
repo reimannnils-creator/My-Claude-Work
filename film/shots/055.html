@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>055</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 055 — "seeded". The line that makes the sky types itself in. Then
+     the sky is re-grown from its number: a thread runs from the 42 to every
+     star in the order the generator makes them, each star flashing as it is
+     born. Blink carries the seed (--seed is his property) and looks at the
+     brightest star — which the same numbers decide. */
+  @property --seed { syntax: "<number>"; inherits: false; initial-value: 42; }
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #hz { left: 0; top: 901px; width: 1920px; height: 2px; background: var(--faint); }
+  #file { left: 120px; top: 418px; text-shadow: 0 0 8px #0d0d0d, 0 0 3px #0d0d0d; }
+  #code { top: 500px; text-shadow: 0 0 14px #0d0d0d, 0 0 6px #0d0d0d, 0 0 3px #0d0d0d; }
+  #how { left: 120px; top: 624px; font-size: 26px; line-height: 1; color: var(--dim); white-space: pre; opacity: 0;
+         text-shadow: 0 0 8px #0d0d0d, 0 0 3px #0d0d0d; }
+  #how b { font-weight: normal; color: var(--fg); }
+  #ring { width: 36px; height: 36px; margin: -18px 0 0 -18px; border: 2px solid var(--acc); border-radius: 50%; opacity: 0; }
+  #ringl { font-size: 22px; line-height: 1; color: var(--acc); white-space: pre; opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div id="hz"></div>
+  <div id="ring"></div>
+  <div id="ringl">brightest</div>
+  <div class="live-file" id="file">shots/055.html</div>
+  <code id="code">rnd = seeded(42);</code>
+  <div id="how">every star: <b>x</b> = rnd()  <b>y</b> = rnd()  <b>brightness</b> = rnd()</div>
+  <div class="blink" id="b" style="--size:300; --bx:1560; --by:901"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/livecode.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 55, sfx: [[78, 'swell', { gain: 0.3 }], [150, 'blip', { pitch: 1.5, gain: 0.5 }]] });
+  const b = document.getElementById('b');
+
+  // local 0 = F9561 (054's last frame). Types F9601-9633 (f40-72).
+  // n55 "They grow from a seed: the number forty-two." f79-159.
+
+  // --- the sky of scene 9 (the same generator in 053-058) ---
+  const N = 140;
+  function sky(seed) {
+    const rnd = seeded(seed);
+    const stars = [];
+    for (let i = 0; i < N; i++) stars.push({ x: 60 + 1800 * rnd(), y: 50 + 780 * rnd(), b: Math.pow(rnd(), 2.2) });
+    let top = 0;
+    for (let i = 1; i < N; i++) if (stars[i].b > stars[top].b) top = i;
+    return { stars, top };
+  }
+  function drawStar(g, x, y, b, i, F, a, grow) {
+    const tw = 0.85 + 0.15 * Math.sin(F * 0.13 + i * 2.39996);
+    g.globalAlpha = a * (0.35 + 0.65 * b) * tw;
+    g.fillStyle = '#d8d8d0';
+    g.beginPath(); g.arc(x, y, (0.9 + 2.4 * b) * (grow || 1), 0, Math.PI * 2); g.fill();
+    if (b > 0.85) {
+      const l = 5 + 12 * (b - 0.85) / 0.15;
+      g.globalAlpha = a * 0.45 * tw;
+      g.fillRect(x - l, y - 0.5, 2 * l, 1); g.fillRect(x - 0.5, y - l, 1, 2 * l);
+    }
+    g.globalAlpha = 1;
+  }
+  function gazeAt(tx, ty, bx, by, size) {
+    const dx = tx - bx, dy = ty - (by - size * 0.6), d = Math.hypot(dx, dy) || 1;
+    return [dx / d, Ease.clamp(1.8 * dy / d, -1, 1)];            // vertical exaggerated: reads as "up"
+  }
+  const cache = {};
+  const skyOf = (seed) => cache[seed] || (cache[seed] = sky(seed));
+
+  // the digits "42" in the line: 13 characters in, 2 wide, 72 px mono (0.6021 em per char)
+  const CW = 72 * 0.6021, SEEDX = 120 + 13 * CW + CW, SEEDY = 536;
+  const born = (i) => 78 + i * 0.5;                // star i is re-grown at this frame (f78-148)
+
+  const cv = document.getElementById('cv');
+  const g = cv.getContext('2d');
+  const ring = document.getElementById('ring'), ringl = document.getElementById('ringl');
+  LiveCode.mount({
+    id: 'seed', el: '#code', target: b,
+    onFrame(v, F, f) {
+      // the value Blink carries is the seed the sky is generated from
+      const S = skyOf(v['--seed']);
+      g.clearRect(0, 0, 1920, 1080);
+      S.stars.forEach((s, i) => {
+        const t = born(i);
+        const k = Ease.clamp((f - t) / 14);
+        // the thread from the seed to the star as it is made
+        if (f >= t && k < 1) {
+          g.globalAlpha = 0.28 * (1 - Ease.E.inQuad(k));
+          g.strokeStyle = '#ff7a1a';
+          g.lineWidth = 1;
+          g.beginPath(); g.moveTo(SEEDX, SEEDY - 40); g.lineTo(s.x, s.y); g.stroke();
+          g.globalAlpha = 1;
+        }
+        const grow = f >= t ? 1 + 1.4 * (1 - Ease.E.outCubic(Ease.clamp((f - t) / 12))) : 1;
+        drawStar(g, s.x, s.y, s.b, i, F, 1, grow);
+      });
+      // Blink looks at the brightest star; on "forty-two" he glances at the number
+      const top = S.stars[S.top];
+      const [ax, ay] = gazeAt(top.x, top.y, 1560, 901, 300);
+      const [cx, cy] = gazeAt(SEEDX, SEEDY, 1560, 901, 300);
+      const w = Ease.prog(f, 118, 128, 'inOutSine') * (1 - Ease.prog(f, 146, 158, 'inOutSine'));
+      b.style.setProperty('--lx', Ease.lerp(ax, cx, w));
+      b.style.setProperty('--ly', Ease.lerp(ay, cy, w));
+      ring.style.left = top.x + 'px';
+      ring.style.top = top.y + 'px';
+      ringl.style.left = (top.x + 26) + 'px';
+      ringl.style.top = (top.y + 16) + 'px';
+    },
+  });
+  Shot.kf('#file', 'opacity', [[34, 0], [46, 1, 'outCubic']]);
+  Shot.kf('#how', 'opacity', [[84, 0], [100, 1, 'inOutSine']]);
+  Shot.kf(ring, 'opacity', [[148, 0], [156, 1, 'outCubic']]);
+  Shot.kf(ring, 'scale', [[148, '2.2'], [158, '1', 'outCubic']]);
+  Shot.kf(ringl, 'opacity', [[152, 0], [162, 1, 'inOutSine']]);
+  Shot.kf(b, '--eo', [[0, 1], [60, 1], [62, 0.08, 'inOutSine'], [66, 1, 'inOutSine'], [170, 1], [172, 0.08, 'inOutSine'], [176, 1, 'inOutSine']]);
+</script>
+</body>
+</html>

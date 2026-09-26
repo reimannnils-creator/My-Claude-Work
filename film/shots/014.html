@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>014</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 014 — "And me". Wide: an empty floor line, the terminal small in the
+     background left, still streaming, a glowing hole in its right edge. Blink
+     drops in from it and lands, looks back, then at us: "And me." The camera
+     pushes in on him while the narrator talks; on "Curious" he tilts his head
+     to -8 degrees, exactly the size, place and tilt 015 starts from. */
+  #world { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  #floor { left: 0; top: 761px; width: 1920px; height: 2px; background: var(--faint); }
+  #mini { left: 60px; top: 430px; width: 380px; height: 210px; border-radius: 8px; }
+  #mini .bar { height: 22px; }
+  #mini .bar i { top: 6px; width: 8px; height: 8px; border-width: 1px; }
+  #mini .bar i:nth-child(1) { left: 10px; } #mini .bar i:nth-child(2) { left: 23px; } #mini .bar i:nth-child(3) { left: 36px; }
+  #mv { left: 0; top: 22px; width: 376px; height: 184px; }
+  #gap { left: 436px; top: 500px; width: 6px; height: 64px; background: var(--bg); }
+  #ember { left: 437px; top: 504px; width: 3px; height: 56px; background: var(--acc); border-radius: 2px; box-shadow: 0 0 8px rgba(255, 122, 26, .7); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="world">
+    <div class="term" id="mini"><div class="bar"><i></i><i></i><i></i></div><canvas id="mv"></canvas></div>
+    <div id="gap"></div>
+    <div id="ember"></div>
+    <div class="blink" id="b" style="--size:180; --bx:1150; --by:760"></div>
+  </div>
+  <div id="floor"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/sources.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 14, sfx: [[12, 'land', { gain: 1.1 }], [150, 'whoosh', { gain: 0.3, pitch: 0.7 }]] });
+  const b = document.getElementById('b');
+  const world = document.getElementById('world');
+  const floor = document.getElementById('floor');
+
+  // local 0 = F2261. n13 (Blink) "And me." f39-52. n14 "Blink came out of
+  // that code. Curious, it seems." f119-211 ("Curious" at about f155-182).
+
+  // the little terminal keeps streaming code (verbatim, lib/blink.css)
+  const mv = document.getElementById('mv');
+  mv.width = 376 * 2; mv.height = 184 * 2;
+  const mctx = mv.getContext('2d');
+  const ML = SOURCES['lib/blink.css'].split('\n');
+  Clock.on((f) => {
+    mctx.setTransform(2, 0, 0, 2, 0, 0);
+    mctx.fillStyle = '#101010'; mctx.fillRect(0, 0, 376, 184);
+    mctx.font = '9px "DejaVu Sans Mono"'; mctx.fillStyle = '#6a6a65'; mctx.textBaseline = 'top';
+    const off = 40 + f * 1.4;                                   // linear: a steady stream
+    const k0 = Math.floor(off / 13);
+    for (let k = k0; k < k0 + 16; k++) mctx.fillText(ML[k % ML.length], 12, 8 + k * 13 - off);
+  });
+  Shot.kf('#ember', 'opacity', [[0, 0.9], [80, 0.3, 'inOutSine']]);
+
+  // the fall: from the left, still spinning a little from the jump, onto the floor
+  Shot.kf(b, '--bx', [[0, 420], [12, 1150, 'outQuad']]);
+  Shot.kf(b, '--y', [[0, -600], [12, 0, 'inQuad']]);
+  Shot.kf(b, '--rot', [[0, 16], [12, 0, 'outCubic'], [160, 0], [182, -8, 'inOutSine']]);
+  const land = [[11, 1], [14, 0.72, 'outQuad'], [22, 1.08, 'outQuad'], [32, 1, 'outBack'],
+                [40, 1], [44, 0.9, 'outQuad'], [48, 1.06, 'outQuad'], [56, 1, 'outBack']];
+  Shot.kf(b, '--sy', land);
+  Shot.kf(b, '--sx', land.map(([f, v, e]) => [f, 2 - v, e]));
+  Shot.kf(b, '--es', [[0, 1.2], [14, 1.2], [30, 1, 'inOutSine'], [40, 1], [46, 1.15, 'outBack'], [70, 1.15], [90, 1, 'inOutSine']]);
+  // looks back at the terminal, then at us ("And me."), back again, then up-left
+  Shot.kf(b, '--lx', [[0, 0.6], [16, 0.6], [26, -1, 'inOutCubic'], [34, -1], [40, 0, 'inOutCubic'],
+                      [92, 0], [102, -1, 'inOutCubic'], [126, -1], [136, 0, 'inOutCubic'], [160, 0], [178, -0.6, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0.3], [16, 0.3], [26, -0.1, 'inOutCubic'], [34, -0.1], [40, 0, 'inOutCubic'],
+                      [160, 0], [178, -0.3, 'inOutSine']]);
+  Shot.kf(b, '--eo', [[0, 1], [70, 1], [73, 0.08, 'inOutSine'], [77, 1, 'inOutSine'], [140, 1], [143, 0.08, 'inOutSine'], [147, 1, 'inOutSine']]);
+
+  // the camera pushes in on Blink's feet (1150, 760) until he is 360 px at
+  // (1400, 720); the terminal slides out on the left. The floor line is kept in
+  // screen space so it stays 2 px thick.
+  Clock.on((f) => {
+    const p = Ease.prog(f, 108, 192, 'inOutCubic');
+    const s = 1 + p;
+    const sx = 1150 + 250 * p, sy = 760 - 40 * p;
+    world.style.transform = `translate(${sx - 1150 * s}px, ${sy - 760 * s}px) scale(${s})`;
+    floor.style.top = (sy + 1) + 'px';
+  });
+</script>
+</body>
+</html>

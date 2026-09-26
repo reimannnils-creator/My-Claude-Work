@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>028</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 028 — "One hundred files". The picture of 027 was a browser
+     window too: the camera pulls back and it becomes one of a wall of 100,
+     shots/001.html ... shots/100.html, each one moving on its own. Real
+     miniature shots where they exist, small stand-in animations elsewhere. */
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #wall { left: 0; top: 0; width: 1px; height: 1px; transform-origin: 0 0; }
+  .lab { font-size: 22px; line-height: 28px; color: var(--dim); white-space: pre; opacity: 0; }
+  .lab b { font-weight: normal; color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div id="wall"></div>
+  <div class="lab" id="l1">shots/<b>001</b>.html</div>
+  <div class="lab" id="l2">shots/<b>100</b>.html</div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // local 0 = F4861 = 027's last frame. "One hundred files. Each one an animation." f29-109.
+  // Pull back f6-72; the windows answer one after another f84-134.
+  Shot.init({ id: 28, sfx: [[6, 'whoosh', { gain: 0.8, pitch: 0.7 }], [84, 'swell', { gain: 0.5 }]] });
+
+  // world units: a window's viewport is the real 1920 x 1080 page
+  const VW = 1920, VH = 1080, BAR = 125, GAP = 200;
+  const PX = VW + GAP, PY = VH + BAR + GAP;
+  const COLS = 10, ROWS = 10;
+  const WW = COLS * VW + (COLS - 1) * GAP, WH = ROWS * (VH + BAR) + (ROWS - 1) * GAP;
+  const S1 = Math.min(1700 / WW, 860 / WH);                 // the whole wall
+  const O1 = [(1920 - WW * S1) / 2, 40];
+  const pos = (id) => { const i = id - 1; return { x: (i % COLS) * PX, y: Math.floor(i / COLS) * PY }; };
+  const HERO = 27;                                          // we start inside 027
+  const hv = pos(HERO); hv.y += BAR;                        // its viewport, world
+
+  // real shots as stills (frame ~60 % in); 027 is the one we came from (last frame)
+  const REAL = [17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 33, 34, 35, 36, 37, 38, 39];
+  const wall = document.getElementById('wall');
+  REAL.forEach((id) => {
+    const info = TIMELINE.shots.find((s) => s.id === id);
+    const f = id === HERO ? info.frames - 1 : Math.round(info.frames * 0.6);
+    const p = pos(id);
+    Shot.iframe(wall, id, f, `left:${p.x}px;top:${p.y + BAR}px;width:${VW}px;height:${VH}px;`);
+  });
+
+  // stand-ins: a tiny Blink-like block, each with its own seeded motion
+  const rnd = seeded(28);
+  const KINDS = ['hop', 'slide', 'tilt', 'grow', 'cursor', 'orbit', 'bounce'];
+  const stand = [];
+  for (let id = 1; id <= 100; id++) {
+    if (REAL.includes(id)) continue;
+    stand.push({ id, kind: KINDS[Math.floor(rnd() * KINDS.length)], size: 260 + rnd() * 200,
+                 x: 500 + rnd() * 920, ph: rnd() * 40, per: 30 + Math.floor(rnd() * 3) * 20, floor: rnd() < 0.7 });
+  }
+
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const MONO = '"DejaVu Sans Mono", monospace';
+  function cam(f) {
+    const u = Ease.prog(f, 6, 72, 'inOutCubic');
+    const s = Math.exp(Math.log(S1) * u);
+    // the hero viewport's centre: screen centre -> its place in the wall
+    const cw = { x: hv.x + VW / 2, y: hv.y + VH / 2 };
+    const end = { x: O1[0] + cw.x * S1, y: O1[1] + cw.y * S1 };
+    const sx = 960 + (end.x - 960) * u, sy = 540 + (end.y - 540) * u;
+    return { s, tx: sx - cw.x * s, ty: sy - cw.y * s };
+  }
+  function block(cx, floorY, size, rot, op) {      // Blink-like, in world units
+    ctx.save(); ctx.globalAlpha *= op;
+    ctx.translate(cx, floorY); ctx.rotate(rot);
+    ctx.fillStyle = '#ff7a1a';
+    ctx.beginPath(); ctx.roundRect(-size / 2, -size, size, size, size * 24 / 360); ctx.fill();
+    ctx.fillStyle = '#fffdf4';
+    for (const e of [0.33, 0.67]) ctx.fillRect(-size / 2 + size * (e - 0.0525), -size * 0.69, size * 0.105, size * 0.17);
+    ctx.restore();
+  }
+
+  Clock.on((f) => {
+    const { s, tx, ty } = cam(f);
+    wall.style.transform = `matrix(${s}, 0, 0, ${s}, ${tx}, ${ty})`;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, 1920, 1080);
+    ctx.setTransform(s, 0, 0, s, tx, ty);
+    const chrome = Ease.prog(s, 0.9, 0.6, 'linear');          // window frames appear as we leave 027
+    for (let id = 1; id <= 100; id++) {
+      const p = pos(id);
+      const X = tx + p.x * s, Y = ty + p.y * s;
+      if (X > 1940 || Y > 1100 || X + VW * s < -20 || Y + (VH + BAR) * s < -20) continue;
+      // chrome: bar + border (1.5 screen px), flashing in turn after the pull-back
+      const flash = Math.max(0, 1 - Math.abs(f - (84 + (id - 1) * 0.5)) / 8);
+      ctx.globalAlpha = id === HERO ? chrome : 1;
+      ctx.fillStyle = '#121212'; ctx.fillRect(p.x, p.y, VW, BAR);
+      ctx.fillStyle = '#0d0d0d'; ctx.fillRect(p.x, p.y + BAR, VW, VH);
+      ctx.fillStyle = '#1a1a19'; ctx.fillRect(p.x + 240, p.y + 26, VW - 300, BAR - 52);
+      for (let d = 0; d < 3; d++) { ctx.beginPath(); ctx.arc(p.x + 60 + d * 60, p.y + BAR / 2, 18, 0, Math.PI * 2); ctx.fillStyle = '#3a3a37'; ctx.fill(); }
+      if (s * 60 > 7) {
+        ctx.font = '60px ' + MONO; ctx.fillStyle = '#7c7c76'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+        ctx.fillText('shots/' + String(id).padStart(3, '0') + '.html', p.x + 280, p.y + BAR / 2 + 2);
+      }
+      ctx.strokeStyle = flash > 0 ? `rgba(255,122,26,${(0.3 + 0.7 * flash).toFixed(3)})` : '#2a2a28';
+      ctx.lineWidth = (1.5 + 1.5 * flash) / s;
+      ctx.beginPath(); ctx.roundRect(p.x, p.y, VW, VH + BAR, 40); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    // stand-in animations (the real ones are iframes above the canvas)
+    for (const st of stand) {
+      const p = pos(st.id);
+      const X = tx + p.x * s, Y = ty + p.y * s;
+      if (X > 1940 || Y > 1100 || X + VW * s < -20 || Y + (VH + BAR) * s < -20) continue;
+      const t = (f + st.ph) / st.per * Math.PI * 2;
+      const fy = p.y + BAR + 780;
+      if (st.floor) { ctx.fillStyle = '#2a2a28'; ctx.fillRect(p.x, fy, VW, 8); }
+      let cx = p.x + st.x, y = fy, size = st.size, rot = 0, op = 1;
+      if (st.kind === 'hop') y -= 220 * Math.abs(Math.sin(t / 2));
+      if (st.kind === 'slide') cx += 380 * Math.sin(t / 2);
+      if (st.kind === 'tilt') rot = 0.2 * Math.sin(t);
+      if (st.kind === 'grow') size *= 1 + 0.35 * Math.sin(t / 2);
+      if (st.kind === 'cursor') op = Math.floor((f + st.ph) / 20) % 2 ? 0 : 1;   // on the beat
+      if (st.kind === 'orbit') { cx += 260 * Math.cos(t / 2); y -= 160 + 160 * Math.sin(t / 2); }
+      if (st.kind === 'bounce') y -= 300 * Math.pow(Math.abs(Math.cos(t / 2)), 2);
+      block(cx, y, size, rot, op);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  });
+
+  // file names beside the first and the last window
+  const place = () => {
+    const a = pos(1), z = pos(100);
+    const l1 = document.getElementById('l1'), l2 = document.getElementById('l2');
+    l1.style.left = (O1[0] + a.x * S1 - 16 - 14 * 22 * 0.6021) + 'px';
+    l1.style.top = (O1[1] + (a.y + BAR + VH / 2) * S1 - 14) + 'px';
+    l2.style.left = (O1[0] + (z.x + VW) * S1 + 16) + 'px';
+    l2.style.top = (O1[1] + (z.y + BAR + VH / 2) * S1 - 14) + 'px';
+  };
+  place();
+  Shot.kf('#l1', 'opacity', [[70, 0], [84, 1, 'outCubic']]);
+  Shot.kf('#l2', 'opacity', [[118, 0], [134, 1, 'outCubic']]);
+</script>
+</body>
+</html>

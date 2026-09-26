@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>053</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 053 — "Up there". The last ripples of 052 die out. One star appears
+     high above; Blink sees it, crouches and jumps higher than ever. The camera
+     tilts up with him into the black sky, more stars come into view, and he
+     falls back out of the frame below. The stars are the seed-42 sky of scene 9. */
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div class="blink" id="b" style="--size:90; --bx:1160.77; --by:800; --lx:0.1; --ly:-0.3"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 53, sfx: [[8, 'blip', { pitch: 1.5, gain: 0.6 }], [70, 'jump', { pitch: 0.8 }], [74, 'whoosh', { gain: 0.7 }],
+                            [96, 'blip', { pitch: 1.33, gain: 0.35 }], [112, 'blip', { pitch: 1.78, gain: 0.3 }]] });
+  const b = document.getElementById('b');
+
+  // local 0 = F9201 (052's last frame: Blink 90 px resting at x 1160.77, the last ripples fading).
+  // n53 BLINK "Whoa. Look up there." f29-58.
+
+  // --- the sky of scene 9: generated from the seed, never from Math.random ---
+  const N = 140;
+  function sky(seed) {
+    const rnd = seeded(seed);
+    const stars = [];
+    for (let i = 0; i < N; i++) stars.push({ x: 60 + 1800 * rnd(), y: 50 + 780 * rnd(), b: Math.pow(rnd(), 2.2) });
+    let top = 0;
+    for (let i = 1; i < N; i++) if (stars[i].b > stars[top].b) top = i;
+    return { stars, top };
+  }
+  function drawStar(g, x, y, b, i, F, a) {
+    const tw = 0.85 + 0.15 * Math.sin(F * 0.13 + i * 2.39996);          // gentle twinkle, same in every shot
+    g.globalAlpha = a * (0.35 + 0.65 * b) * tw;
+    g.fillStyle = '#d8d8d0';
+    g.beginPath(); g.arc(x, y, 0.9 + 2.4 * b, 0, Math.PI * 2); g.fill();
+    if (b > 0.85) {                                                      // the brightest get a glint
+      const l = 5 + 12 * (b - 0.85) / 0.15;
+      g.globalAlpha = a * 0.45 * tw;
+      g.fillRect(x - l, y - 0.5, 2 * l, 1); g.fillRect(x - 0.5, y - l, 1, 2 * l);
+    }
+    g.globalAlpha = 1;
+  }
+  const SKY = sky(42);
+  // the first stars: the 14 brightest. Scene 9's sky coordinates are the frame of 055;
+  // this shot sees them 260 px lower (054 tilts down the rest of the way).
+  const first = SKY.stars.map((s, i) => ({ s, i })).sort((p, q) => q.s.b - p.s.b).slice(0, 14);
+  const DY = 260 - 800;                                                  // world y of a star = sky y + DY
+  // the one he sees first: the brightest that is already in the frame at the start
+  const lead = first.filter((p) => p.s.y + DY > 60).sort((p, q) => q.s.b - p.s.b)[0];
+  first.forEach((p, n) => { p.at = p === lead ? 8 : 64 + n * 5; });
+
+  // --- 052's landings (film frames): their ripples are still running on the floor ---
+  const LAND = [[9059, 570, 0], [9087.2, 760.51, 1], [9111.368, 894.94, 2], [9132.149, 989.79, 3],
+                [9150.085, 1056.71, 4], [9165.632, 1103.94, 5], [9179.171, 1137.26, 6], [9191.023, 1160.77, 7]];
+  const E = 0.84;
+
+  // --- the big jump: real gravity again, v = 38 px/frame, g = 0.95 px/frame² (760 px high) ---
+  const J0 = 70, V = 38, G = 0.95;
+  const hJ = (f) => { const t = Math.max(0, f - J0); return Math.max(0, V * t - G * t * t / 2); };
+  // the camera tilts up 800 px with him (screen y = world y + cam)
+  const cam = (f) => 800 * Ease.prog(f, 72, 130, 'inOutCubic');
+
+  // his gaze: at the first star (direction from his eyes to it), then straight up for the jump
+  const EYE = [1160.77, 800 - 90 * 0.62];
+  const d = [lead.s.x - EYE[0], lead.s.y + DY - EYE[1]], dl = Math.hypot(d[0], d[1]);
+  const gaze = (f) => {
+    const a = Ease.prog(f, 12, 22, 'inOutCubic'), u = Ease.prog(f, 62, 74, 'inOutSine');
+    const lx = Ease.lerp(Ease.lerp(0.1, d[0] / dl, a), 0, u);
+    const ly = Ease.lerp(Ease.lerp(-0.3, d[1] / dl, a), -1, u);
+    return [lx, ly];
+  };
+  Shot.kf(b, '--es', [[14, 1], [22, 1.3, 'outCubic'], [56, 1.15, 'inOutSine'], [70, 1.3, 'outCubic']]);
+  Shot.kf(b, '--eo', [[0, 1], [40, 1], [42, 0.08, 'inOutSine'], [46, 1, 'inOutSine']]);
+
+  const cv = document.getElementById('cv');
+  const g = cv.getContext('2d');
+  Clock.on((f) => {
+    const F = Clock.F(Math.floor(f + 1e-6));
+    const C = cam(f);
+    // Blink: feet at world y 800 - h, camera offset C
+    b.style.setProperty('--y', -hJ(f) + C);
+    const [lx, ly] = gaze(f);
+    b.style.setProperty('--lx', lx);
+    b.style.setProperty('--ly', ly);
+    // shape: the last landing of 052 settles; the crouch; stretched by speed in the air
+    let sy = 1;
+    const a = F - LAND[7][0];
+    if (a < 10) sy = 1 - 0.32 * Math.pow(E, 7) * Math.sin(Math.PI * a / 10);
+    sy -= 0.2 * Ease.prog(f, 58, 70, 'inOutSine') * (f < J0 ? 1 : 0);
+    if (f >= J0) sy = 1 + 0.2 * Math.abs(V - G * (f - J0)) / V;
+    b.style.setProperty('--sy', sy);
+    b.style.setProperty('--sx', 1 / Math.sqrt(sy));
+
+    g.clearRect(0, 0, 1920, 1080);
+    // stars
+    for (const p of first) {
+      const al = Ease.prog(f, p.at, p.at + 14, 'inOutSine');
+      if (al > 0) drawStar(g, p.s.x, p.s.y + DY + C, p.s.b, p.i, F, al);
+    }
+    // the first star arrives with a small flare, so it is noticed
+    const fl = Ease.prog(f, lead.at, lead.at + 4, 'outCubic') * (1 - Ease.prog(f, lead.at + 4, lead.at + 30, 'inOutSine'));
+    if (fl > 0) {
+      const x = lead.s.x, y = lead.s.y + DY + C;
+      const gr = g.createRadialGradient(x, y, 0, x, y, 40);
+      gr.addColorStop(0, 'rgba(216,216,208,' + (0.35 * fl) + ')');
+      gr.addColorStop(1, 'rgba(216,216,208,0)');
+      g.fillStyle = gr;
+      g.fillRect(x - 40, y - 40, 80, 80);
+    }
+    // the floor (world y 801), with 052's ripples dying out
+    const fy = 802 + C;
+    if (fy > 1100) return;
+    const disp = new Float32Array(481);
+    let any = false;
+    for (const [lf, lx, k] of LAND) {
+      const age = F - lf;
+      if (age < 0 || age > 70) continue;
+      const A = 11 * Math.pow(E, 2 * k) * Math.exp(-age / 26);
+      if (A < 0.02) continue;
+      any = true;
+      for (const side of [-1, 1]) {
+        const c = lx + side * 16 * age;
+        for (let i = 0; i <= 480; i++) {
+          const dx = i * 4 - c;
+          if (Math.abs(dx) > 220) continue;
+          disp[i] += A * Math.exp(-(dx * dx) / (70 * 70)) * Math.sin(dx / 90 * 2 * Math.PI * side);
+        }
+      }
+    }
+    g.fillStyle = '#2a2a28';
+    if (!any) { g.fillRect(0, fy - 1, 1920, 2); return; }
+    g.lineWidth = 2;
+    g.strokeStyle = '#2a2a28';
+    g.beginPath();
+    for (let i = 0; i <= 480; i++) (i ? g.lineTo : g.moveTo).call(g, i * 4, fy + disp[i]);
+    g.stroke();
+    g.strokeStyle = '#7c7c76';
+    for (let i = 0; i < 480; i++) {
+      const m = Math.max(Math.abs(disp[i]), Math.abs(disp[i + 1]));
+      if (m < 0.3) continue;
+      g.globalAlpha = Math.min(1, m / 4);
+      g.beginPath(); g.moveTo(i * 4, fy + disp[i]); g.lineTo(i * 4 + 4, fy + disp[i + 1]); g.stroke();
+    }
+    g.globalAlpha = 1;
+  });
+</script>
+</body>
+</html>

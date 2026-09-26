@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>058</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 058 — "Stars to samples". A thin axis is drawn through the middle of
+     the sky. 41 stars drop onto it (gravity, as in scene 8), the rest of the
+     sky goes out, Blink hops away, and the 41 dots slide into even steps and
+     rise to their heights: the samples of one wave (scene 10 starts there). */
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #hz { left: 0; top: 901px; width: 1920px; height: 2px; background: var(--faint); }
+  #axis { left: 0; top: 540px; width: 1920px; height: 1px; background: var(--faint); transform-origin: 0 0; }
+  /* exactly the sample dots of 059 */
+  .dot { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--fg); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="axis"></div>
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div id="hz"></div>
+  <div id="dots"></div>
+  <div class="blink" id="b" style="--size:300; --bx:1560; --by:901"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 58, sfx: [[60, 'whoosh', { gain: 0.35 }], [84, 'land', { gain: 0.3, pitch: 1.7 }], [100, 'jump', { gain: 0.5 }],
+                            [114, 'land', { gain: 0.35 }], [118, 'jump', { gain: 0.5, pitch: 1.1 }], [146, 'swell', { gain: 0.3 }]] });
+  const b = document.getElementById('b');
+
+  // local 0 = F10121 (057's last frame: the seed-42 sky, Blink on the horizon).
+  // n58 BLINK "Same seed, same sky. Every time." f19-90.
+  // Ends EXACTLY on the 059 handoff: axis 1 px --faint at y 540, 41 dots (8 px, --fg) at
+  // x = 160 + 40k, y = 540 − 160·sin(2π(x − 160)/480), nothing else.
+
+  // --- the sky of scene 9 (the same generator in 053-058) ---
+  const N = 140;
+  function sky(seed) {
+    const rnd = seeded(seed);
+    const stars = [];
+    for (let i = 0; i < N; i++) stars.push({ x: 60 + 1800 * rnd(), y: 50 + 780 * rnd(), b: Math.pow(rnd(), 2.2) });
+    let top = 0;
+    for (let i = 1; i < N; i++) if (stars[i].b > stars[top].b) top = i;
+    return { stars, top };
+  }
+  const tw = (i, F) => 0.85 + 0.15 * Math.sin(F * 0.13 + i * 2.39996);
+  const rad = (b) => 0.9 + 2.4 * b;
+  const alp = (b) => 0.35 + 0.65 * b;
+  function drawStar(g, x, y, b, i, F, a) {
+    g.globalAlpha = a * alp(b) * tw(i, F);
+    g.fillStyle = '#d8d8d0';
+    g.beginPath(); g.arc(x, y, rad(b), 0, Math.PI * 2); g.fill();
+    drawGlint(g, x, y, b, i, F, a);
+    g.globalAlpha = 1;
+  }
+  function drawGlint(g, x, y, b, i, F, a) {
+    if (b <= 0.85) return;
+    const l = 5 + 12 * (b - 0.85) / 0.15;
+    g.globalAlpha = a * 0.45 * tw(i, F);
+    g.fillStyle = '#d8d8d0';
+    g.fillRect(x - l, y - 0.5, 2 * l, 1); g.fillRect(x - 0.5, y - l, 1, 2 * l);
+    g.globalAlpha = 1;
+  }
+  function gazeAt(tx, ty, bx, by, size) {
+    const dx = tx - bx, dy = ty - (by - size * 0.6), d = Math.hypot(dx, dy) || 1;
+    return [dx / d, Ease.clamp(1.8 * dy / d, -1, 1)];
+  }
+  const SKY = sky(42);
+
+  // the 41 samples: the 41 brightest stars above the axis, taken left to right (no crossing)
+  const pick = SKY.stars.map((s, i) => ({ s, i })).filter((p) => p.s.y < 520)
+    .sort((p, q) => q.s.b - p.s.b).slice(0, 41).sort((p, q) => p.s.x - q.s.x);
+  const chosen = new Set(pick.map((p) => p.i));
+  const dotsEl = document.getElementById('dots');
+  pick.forEach((p, k) => {
+    p.k = k;
+    p.X = 160 + 40 * k;
+    p.Y = 540 - 160 * Math.sin(2 * Math.PI * (p.X - 160) / 480);
+    p.fall = 58 + k * 0.5;                          // drop onto the axis (in-quad: gravity), 22 frames
+    p.slide = 102 + k * 0.3;                        // slide into even steps, 30 frames
+    p.rise = 140 + k * 0.35;                        // rise to the sample height, 30 frames (all done by f184)
+    p.el = document.createElement('div');
+    p.el.className = 'dot';
+    dotsEl.appendChild(p.el);
+  });
+
+  Shot.kf('#axis', 'scale', [[22, '0 1'], [56, '1 1', 'inOutCubic']]);
+  Shot.kf('#hz', 'opacity', [[60, 1], [92, 0, 'inOutSine']]);
+  // Blink: talks to us, watches the stars fall, then hops out of the frame to the right
+  Shot.kf(b, '--bx', [[0, 1560], [100, 1560], [114, 1800, 'inOutSine'], [118, 1800], [134, 2160, 'inOutSine']]);
+  Shot.kf(b, '--y', [[0, 0], [100, 0], [107, -70, 'outQuad'], [114, 0, 'inQuad'], [118, 0], [126, -90, 'outQuad'], [134, 0, 'inQuad']]);
+  const SY = [[0, 1], [94, 1], [100, 0.86, 'inOutSine'], [104, 1.1, 'outQuad'], [114, 0.9, 'inQuad'], [118, 0.9], [122, 1.12, 'outQuad'], [134, 1, 'inQuad']];
+  Shot.kf(b, '--sy', SY);
+  Shot.kf(b, '--sx', SY.map(([f, v, e]) => [f, 2 - v, e]));
+  Shot.kf(b, '--eo', [[0, 1], [52, 1], [54, 0.08, 'inOutSine'], [58, 1, 'inOutSine']]);
+
+  const cv = document.getElementById('cv');
+  const g = cv.getContext('2d');
+  Clock.on((f) => {
+    const F = Clock.F(Math.floor(f + 1e-6));
+    g.clearRect(0, 0, 1920, 1080);
+    // the rest of the sky goes out
+    const out = 1 - Ease.prog(f, 62, 104, 'inOutSine');
+    if (out > 0) SKY.stars.forEach((s, i) => { if (!chosen.has(i)) drawStar(g, s.x, s.y, s.b, i, F, out); });
+    // the chosen 41: star -> falling -> on the axis -> sliding -> rising (DOM dots, exactly 059's)
+    for (const p of pick) {
+      const s = p.s;
+      const yf = Ease.lerp(s.y, 540, Ease.prog(f, p.fall, p.fall + 22, 'inQuad'));
+      const x = Ease.lerp(s.x, p.X, Ease.prog(f, p.slide, p.slide + 30, 'inOutCubic'));
+      const y = Ease.lerp(yf, p.Y, Ease.prog(f, p.rise, p.rise + 30, 'inOutCubic'));
+      // it becomes a plain sample: full size (8 px), full brightness, no twinkle, no glint
+      const u = Ease.prog(f, p.fall, p.slide + 30, 'inOutSine');
+      const r = Ease.lerp(rad(s.b), 4, u);
+      const a = Ease.lerp(alp(s.b) * tw(p.i, F), 1, u);
+      p.el.style.left = x + 'px';
+      p.el.style.top = y + 'px';
+      p.el.style.scale = String(r / 4);
+      p.el.style.opacity = a;
+      drawGlint(g, x, y, s.b, p.i, F, 1 - Ease.prog(f, p.fall, p.fall + 12, 'inOutSine'));
+    }
+    // Blink watches: the brightest star, us while he speaks, then the falling stars
+    const top = SKY.stars[SKY.top];
+    const cs = getComputedStyle(b);
+    const [ax, ay] = gazeAt(top.x, top.y, +cs.getPropertyValue('--bx'), 901, 300);
+    const w1 = Ease.prog(f, 14, 24, 'inOutSine') * (1 - Ease.prog(f, 58, 68, 'inOutSine'));
+    const w2 = Ease.prog(f, 58, 68, 'inOutSine') * (1 - Ease.prog(f, 94, 100, 'inOutSine'));
+    const w3 = Ease.prog(f, 94, 100, 'inOutSine');
+    const lx = ax * (1 - w1 - w2 - w3) + 0 * w1 + -0.8 * w2 + 1 * w3;
+    const ly = ay * (1 - w1 - w2 - w3) + 0.1 * w1 + -0.5 * w2 + 0 * w3;
+    b.style.setProperty('--lx', lx);
+    b.style.setProperty('--ly', ly);
+  });
+</script>
+</body>
+</html>
