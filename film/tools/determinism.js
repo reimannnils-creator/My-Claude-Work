@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
 const [id, f] = process.argv.slice(2).map(Number);
 const pad = (n) => String(n).padStart(3, '0');
 (async () => {
-  const browser = await chromium.launch({ args: ['--hide-scrollbars', '--force-color-profile=srgb', '--disable-lcd-text', '--font-render-hinting=none', '--allow-file-access-from-files', '--disable-partial-raster', '--disable-skia-runtime-opts'] });
+  const browser = await chromium.launch({ args: ['--hide-scrollbars', '--force-color-profile=srgb', '--disable-lcd-text', '--font-render-hinting=none', '--allow-file-access-from-files', '--disable-partial-raster', '--disable-accelerated-2d-canvas', '--disable-skia-runtime-opts'] });
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   const base = 'file://' + path.join(__dirname, '..', 'shots', pad(id) + '.html');
   await page.goto(base + '?rec');

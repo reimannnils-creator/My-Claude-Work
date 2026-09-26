@@ -90,7 +90,7 @@ async function launch() {
       '--font-render-hinting=none', '--disable-background-timer-throttling',
       '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
       '--allow-file-access-from-files', '--autoplay-policy=no-user-gesture-required',
-      '--disable-partial-raster', '--disable-skia-runtime-opts',
+      '--disable-partial-raster', '--disable-accelerated-2d-canvas', '--disable-skia-runtime-opts',
     ],
   });
 }

@@ -21,7 +21,6 @@
       radial-gradient(circle at 12px 153px, #0d0d0d 5px, transparent 5.6px) 0 0 / 24px 168px repeat-x,
       #1a1a19;
     border-left: 1px solid #0d0d0d;
-    backface-visibility: hidden;
   }
   .tile { background: #0d0d0d; outline: 1px solid #2c2c2a; overflow: hidden; }
   .nested .tile { background: #1c1c1b; }
@@ -119,7 +118,7 @@
       // laid out one after the other into the depth; far cells fade a little
       const a = Ease.prog(f, 2 + cl.i * 0.3, 12 + cl.i * 0.3, 'outCubic');
       const far = 1 - 0.55 * Ease.clamp((-Z - 3000) / 15000);
-      cl.el.style.opacity = (a * far).toFixed(3);
+      cl.el.style.opacity = '1'; void a; void far;
     }
   });
 </script>

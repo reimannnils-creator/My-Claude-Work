@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>088</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/blink.css">
+<style>
+  /* Shot 088 — "Film strip". The whole film as one strip of real miniature
+     shots, each cell as long as its shot (1.2 px per frame). Seen from the
+     side it recedes into depth; it runs from F1 to here, then the camera
+     swings round to face it: the picture track of shot 089. */
+  #cam { left: 0; top: 0; width: 1920px; height: 1080px; perspective: 1600px; perspective-origin: 960px 540px; }
+  /* one cell per shot: film base with sprocket holes (one hole per beat =
+     24 px), the miniature in the middle, the shot number above */
+  .cell {
+    left: 0; top: 0; height: 168px;
+    transform-origin: 0 0;
+    background:
+      radial-gradient(circle at 12px 15px, #0d0d0d 5px, transparent 5.6px) 0 0 / 24px 168px repeat-x,
+      radial-gradient(circle at 12px 153px, #0d0d0d 5px, transparent 5.6px) 0 0 / 24px 168px repeat-x,
+      #1a1a19;
+    border-left: 1px solid #0d0d0d;
+    backface-visibility: hidden;
+  }
+  .tile { background: #0d0d0d; outline: 1px solid #2c2c2a; overflow: hidden; }
+  .nested .tile { background: #1c1c1b; }
+  .lab { left: 2px; top: -30px; font-size: 20px; line-height: 24px; color: var(--dim); white-space: pre; }
+  #head { left: 959px; top: 176px; width: 2px; height: 220px; background: var(--fg); opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="cam"></div>
+  <div id="head"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/blink.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 88, sfx: [[26, 'whoosh', { gain: 0.9 }], [118, 'whoosh', { gain: 0.5, pitch: 0.8 }], [190, 'snap', { gain: 1.2 }]] });
+
+  // Inside another shot's mosaic this page is itself a miniature: draw the
+  // strip without miniatures (no shots inside shots inside shots).
+  const NESTED = window.parent !== window;
+  // Shot.iframe() waits until every miniature reports its still. A shot file
+  // that is missing (or broken) would never report and the clock would never
+  // start, so such a frame is removed and released with the same message the
+  // library listens for; its tile stays empty.
+  function mini(parent, id, f, css) {
+    const fr = Shot.iframe(parent, id, f, css);
+    fr.addEventListener('load', () => {
+      let ok = false;
+      try { ok = !!(fr.contentWindow.Shot && fr.contentWindow.Shot.info); } catch (e) { ok = false; }
+      if (ok) return;
+      fr.remove();
+      window.dispatchEvent(new MessageEvent('message', { data: { shotReady: 'missing' } }));
+    });
+    return fr;
+  }
+
+
+  // strip coordinates: film frame F sits at xs(F); the same layout is the
+  // picture track of shot 089 (1 beat = 24 px = one sprocket hole)
+  const K = 1.2;
+  const xs = (F) => (F - 1) * K;
+  const cam = document.getElementById('cam');
+  if (NESTED) cam.classList.add('nested');
+  const cells = TIMELINE.shots.map((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'cell';
+    const cw = s.frames * K;
+    el.style.width = cw + 'px';
+    const w = Math.min(192, cw - 8), h = w * 9 / 16;
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    tile.style.cssText = `left:${(cw - w) / 2}px; top:${30 + (108 - h) / 2}px; width:${w}px; height:${h}px`;
+    el.appendChild(tile);
+    if (!NESTED) mini(tile, s.id, Math.floor(s.frames / 2), `left:0; top:0; width:${w}px; height:${h}px`);
+    const lab = document.createElement('div');
+    lab.className = 'lab';
+    lab.textContent = String(s.id).padStart(3, '0');
+    el.appendChild(lab);
+    cam.appendChild(el);
+    return { el, x0: xs(s.start), i };
+  });
+
+  // local 0 = F15601. Cells are laid out near -> far (f2-38), the strip runs
+  // from F1 to F15800 (f24-199), then the camera swings round to face it
+  // (f118-192): frontal, 1.2 px per frame, F15801 at x 960 = shot 089.
+  const P = 1600;
+  // (the last 11 frames already roll at 1.2 px per frame, like 089 does)
+  const K_p = [{ f: 0, v: 0 }, { f: 24, v: 0 }, { f: 188, v: xs(15789), ease: 'inOutSine' }, { f: 199, v: xs(15800), ease: 'linear' }];
+  const K_th = [{ f: 0, v: 58 }, { f: 118, v: 56 }, { f: 190, v: 0, ease: 'inOutCubic' }];
+  const K_xp = [{ f: 0, v: 300 }, { f: 118, v: 330 }, { f: 190, v: 960, ease: 'inOutCubic' }];
+  const K_y = [{ f: 0, v: 456 }, { f: 118, v: 456 }, { f: 190, v: 222, ease: 'inOutCubic' }];
+  Shot.kf('#head', 'opacity', [[176, 0], [196, 1, 'inOutSine']]);
+
+  Clock.on((f) => {
+    const p = Ease.keys(K_p, f);
+    const th = Ease.keys(K_th, f) * Math.PI / 180;
+    const xp = Ease.keys(K_xp, f), y = Ease.keys(K_y, f);
+    const c = Math.cos(th), sn = Math.sin(th);
+    for (const cl of cells) {
+      const d = cl.x0 - p;
+      const X = xp + d * c, Z = -d * sn;
+      // near edge of the cell: hide cells that reach the camera plane or leave the frame left
+      const dn = d + 240, Xn = xp + dn * c, Zn = -dn * sn;
+      const kx = P / (P - Z);
+      const sx = 960 + (Xn - 960) * (P / (P - Zn));
+      const vis = Z < P - 360 && sx > -40 && 960 + (X - 960) * kx < 2100;
+      if (!vis) { cl.el.style.visibility = 'hidden'; continue; }
+      cl.el.style.visibility = 'visible';
+      cl.el.style.transform = `translate3d(${X}px, ${y}px, ${Z}px) rotateY(${th}rad)`;
+      // laid out one after the other into the depth; far cells fade a little
+      const a = Ease.prog(f, 2 + cl.i * 0.3, 12 + cl.i * 0.3, 'outCubic');
+      const far = 1 - 0.55 * Ease.clamp((-Z - 3000) / 15000);
+      cl.el.style.opacity = (a * far).toFixed(3);
+    }
+  });
+</script>
+</body>
+</html>

@@ -47,7 +47,7 @@
   const HOLD = 5, S0 = 59;
   const steps = [];
   for (let f = S0; f <= 109; f += HOLD) steps.push(f);
-  Shot.init({ id: 31, sfx: [[21, 'land', { gain: 0.9 }], ...steps.map((f) => [f, 'tick', { gain: 0.35, pitch: 1.2 }]), [109, 'land', { gain: 0.7 }]] });
+  Shot.init({ id: 31, sfx: [[22, 'land', { gain: 0.9 }], ...steps.map((f) => [f, 'tick', { gain: 0.35, pitch: 1.2 }]), [109, 'land', { gain: 0.7 }]] });
   Shot.iframe('#back', 30, 179, 'left:0;top:0;width:1920px;height:1080px;');
   Shot.kf('#back', 'opacity', [[0, 1], [20, 0, 'inOutSine']]);
   Shot.kf('#floor', 'opacity', [[12, 0], [30, 1, 'inOutSine'], [150, 1], [179, 0, 'inOutSine']]);
