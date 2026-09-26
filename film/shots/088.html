@@ -156,7 +156,9 @@
       const ma = (xR - xL) / cl.w, mb = ((tR + bR) - (tL + bL)) / 2 / cl.w, md = (bL - tL) / cl.h;
       const vT = (tR - tL - mb * cl.w) / md, vB = (bR - tL - mb * cl.w) / md;
       cl.m.style.visibility = 'visible';
-      cl.m.style.opacity = op;
+      // a miniature narrower than 12 px is a speck: leave the window dark and
+      // save the compositor its layers (every drawn miniature costs ~9 ms a frame)
+      cl.m.style.opacity = xR - xL < 12 ? 0 : op;
       cl.m.style.transform = `matrix(${ma}, ${mb}, 0, ${md}, ${xL}, ${tL})`;
       cl.m.style.clipPath = `polygon(0px 0px, ${cl.w}px ${vT}px, ${cl.w}px ${vB}px, 0px ${cl.h}px)`;
     }

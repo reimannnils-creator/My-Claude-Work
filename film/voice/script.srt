@@ -399,5 +399,5 @@ The idea came from a person.
 Everything started with a blinking cursor.
 
 101
-00:09:45,300 --> 00:09:46,833
+00:09:49,333 --> 00:09:50,867
 So... what will you type?

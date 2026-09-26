@@ -1205,9 +1205,9 @@
   "who": "blink",
   "text": "So... what will you type?",
   "say": "So. What will you type?",
-  "startFrame": 17560,
+  "startFrame": 17681,
   "frames": 32,
-  "startSec": 585.3,
+  "startSec": 589.333,
   "sec": 1.046,
   "file": "voice/lines/n95.wav",
   "voice": "en-us-ryan-medium (+3 semitones)"

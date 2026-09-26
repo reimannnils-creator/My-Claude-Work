@@ -259,7 +259,7 @@
     {"id":"n92","scene":15,"start":16880,"who":"narrator","text":"The voice is synthetic. The music is math.","sec":2.545,"dur":77},
     {"id":"n93","scene":15,"start":17080,"who":"narrator","text":"The idea came from a person.","sec":1.697,"dur":51},
     {"id":"n94","scene":16,"start":17310,"who":"narrator","text":"Everything started with a blinking cursor.","sec":1.987,"dur":60},
-    {"id":"n95","scene":16,"start":17560,"who":"blink","text":"So... what will you type?","sec":1.046,"dur":32}
+    {"id":"n95","scene":16,"start":17681,"who":"blink","text":"So... what will you type?","sec":1.046,"dur":32}
   ],
   "music": [
     {"scene":1,"character":"drone","desc":"Only the 110 Hz root, a sine that fades in from silence; a slow breath of vibrato."},
