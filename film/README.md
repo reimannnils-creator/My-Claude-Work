@@ -30,6 +30,12 @@ the shots), `npm run voice` (synthesise the narration), `npm run music`
 Requirements: Node 18+, ffmpeg with libx264, Python 3 with `piper-tts` for
 the voice (models are fetched from the Piper GitHub release on first run).
 
+The large audio stems are not in the project ZIP (file transfers are limited
+to 30 MiB); they are computed, so they come back bit for bit:
+`npm run music` recreates `audio/music.wav` in ~16 s, `node audio/sfx.js`
+recreates `audio/sfx.wav`, `npm run voice` rebuilds `voice/voice.wav` from
+the voice lines in `voice/lines/` (which are included).
+
 ## How it works
 
 ```

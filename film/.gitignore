@@ -6,3 +6,4 @@ voice/voice.wav
 audio/*.wav
 *.mp4
 *.zip
+delivery/
