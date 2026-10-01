@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude, Explained — all 100 shots</title>
+<link rel="stylesheet" href="lib/theme.css">
+<style>
+  html, body { overflow: auto; height: auto; background: #0d0d0d; }
+  body { padding: 28px 32px 60px; font-size: 15px; line-height: 1.4; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: normal; }
+  h1 b { color: var(--acc); font-weight: normal; }
+  p.sub { color: var(--dim); margin: 0 0 22px; }
+  h2 { font-size: 15px; font-weight: normal; color: var(--acc); margin: 30px 0 10px; letter-spacing: .04em; }
+  h2 span { color: var(--dim); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .tile { position: relative; cursor: pointer; border: 1px solid var(--faint); border-radius: 8px; overflow: hidden; background: #101010; }
+  .tile:hover { border-color: var(--acc); }
+  .tile .pic { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0d0d0d; }
+  .tile iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+  .tile .meta { padding: 7px 10px 8px; color: var(--dim); font-size: 13px; }
+  .tile .meta b { color: var(--fg); font-weight: normal; }
+  .tile .meta i { color: var(--acc); font-style: normal; }
+  #player { position: fixed; inset: 0; background: rgba(0, 0, 0, .92); display: none; align-items: center; justify-content: center; z-index: 10; }
+  #player.on { display: flex; }
+  #player iframe { width: min(96vw, 170vh); aspect-ratio: 16 / 9; border: 1px solid var(--faint); background: #0d0d0d; }
+  #player .bar { position: absolute; top: 14px; left: 20px; right: 20px; color: var(--dim); display: flex; gap: 20px; }
+  #player .bar b { color: var(--fg); font-weight: normal; }
+  #player .bar a { color: var(--acc); text-decoration: none; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1><b>Claude</b>, Explained: A Written Movie — all 100 shots</h1>
+<p class="sub">24000 frames · 40 fps · 120 BPM · 13 scenes. Click a tile to play the shot (loops), Esc closes. Every moment is a page: <code>shots/033.html?f=120</code> shows exactly local frame 120.</p>
+<div id="app"></div>
+<div id="player"><div class="bar"></div><iframe></iframe></div>
+<script src="lib/timeline.js"></script>
+<script>
+  const T = window.TIMELINE, pad = (n) => String(n).padStart(3, '0');
+  const mmss = (F) => { const s = (F - 1) / T.fps; return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); };
+  const app = document.getElementById('app');
+  const player = document.getElementById('player');
+  const frame = player.querySelector('iframe');
+  function play(s) {
+    frame.src = `shots/${pad(s.id)}.html`;
+    player.querySelector('.bar').innerHTML = `<b>${pad(s.id)} · ${s.title}</b><span>F${s.start}–F${s.start + s.frames - 1} · ${s.frames} frames · ${(s.frames / T.fps).toFixed(1)} s</span><a id="x">close (Esc)</a>`;
+    player.classList.add('on');
+    document.getElementById('x').onclick = close;
+  }
+  function close() { player.classList.remove('on'); frame.src = 'about:blank'; }
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  for (const sc of T.scenes) {
+    const h = document.createElement('h2');
+    h.innerHTML = `${sc.id} · ${sc.name} <span>— F${sc.start}–F${sc.end}, ${mmss(sc.start)}–${mmss(sc.end + 1)}, shots ${pad(sc.shots[0])}–${pad(sc.shots[1])}</span>`;
+    app.appendChild(h);
+    const g = document.createElement('div');
+    g.className = 'grid';
+    for (const s of T.shots.filter((x) => x.scene === sc.id)) {
+      const t = document.createElement('div');
+      t.className = 'tile';
+      t.innerHTML = `<div class="pic"><iframe loading="lazy" scrolling="no" src="shots/${pad(s.id)}.html?f=${Math.round(s.frames * 0.55)}&nosubs"></iframe></div>` +
+        `<div class="meta"><b>${pad(s.id)}</b> <i>${s.title}</i><br>F${s.start} · ${s.frames} frames</div>`;
+      t.onclick = () => play(s);
+      g.appendChild(t);
+    }
+    app.appendChild(g);
+  }
+</script>
+</body>
+</html>
