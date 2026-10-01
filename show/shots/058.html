@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>058</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 058 — "One engine". A hub-and-spoke picture: the engine (a small box with the prompt >_ and the
+     robot as a block cursor) draws itself in the dark; six empty window outlines draw themselves around it
+     and thin lines connect each of them to the engine; a pulse runs out along every line and lights the window.
+     Then the spokes retract, the windows drift away and only the cursor is left (handoff to 059). */
+  #title { left: 120px; top: 70px; font-size: 44px; line-height: 1; color: var(--fg); white-space: pre; }
+  #eng { left: 800px; top: 392px; width: 320px; height: 216px; border-radius: 22px; background: var(--panel); opacity: 0; }
+  #eng-head { left: 826px; top: 410px; white-space: pre; line-height: 1; opacity: 0; }
+  #eng-head b { font-size: 34px; color: var(--acc); font-weight: normal; }
+  #eng-head span { font-size: 26px; color: var(--dim); margin-left: 14px; }
+  svg.sv { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+  .g { opacity: 0; }
+  .g .fill { left: 0; top: 0; right: 0; bottom: 0; background: var(--panel); }
+  .g .bar { left: 0; right: 0; top: 0; height: 40px; border-bottom: 2px solid var(--faint); }
+  .g .bar i { position: absolute; top: 13px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--edge); }
+  .g .bar i:nth-child(1) { left: 16px; } .g .bar i:nth-child(2) { left: 36px; } .g .bar i:nth-child(3) { left: 56px; }
+  .g .url { left: 92px; right: 18px; top: 9px; height: 22px; border-radius: 6px; background: #1a1a19; }
+  .g .notch { left: 50%; top: 12px; width: 34%; height: 7px; margin-left: -17%; border-radius: 4px; background: var(--edge); }
+  .pulse { left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: #ffc79a; opacity: 0;
+           box-shadow: 0 0 14px 4px rgba(255,150,60,.85), 0 0 34px 10px rgba(255,122,26,.35); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="title"></div>
+  <svg class="sv" id="lines"></svg>
+  <div id="eng"></div>
+  <svg class="sv" id="engsv"></svg>
+  <div id="eng-head"><b>&gt;_</b><span>claude code</span></div>
+  <div class="robot cursor" id="b" style="--size:104; --bx:960; --by:590; --cur:1; --antl:0; --ft:0; --eyes:0; --vis:0; --op:0"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // ---- frames of this shot (n79 is spoken from local 20: "Claude Code" ~56-82, "One engine" ~100-120, "many windows" ~122-146)
+  const START = [112, 116, 120, 124, 128, 132];          // window i starts to draw
+  const KEY0 = 56;                                      // title typing starts
+  const sfx = [[8, 'blip', { gain: 0.5 }], [28, 'pop', { gain: 0.7 }], [100, 'swell', { gain: 0.5 }]];
+  for (let i = 0; i < 11; i++) sfx.push([KEY0 + i * 2, 'key', { gain: 0.45 }]);
+  START.forEach((s, i) => { sfx.push([s + 2, 'tick', { gain: 0.6, pitch: 1 + i * 0.09 }]); sfx.push([s + 22, 'blip', { gain: 0.35, pitch: 1 + i * 0.1 }]); });
+  sfx.push([172, 'whoosh', { gain: 0.35 }]);
+  Shot.init({ id: 58, sfx });
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const stage = Shot.stage;
+  const SVGL = document.getElementById('lines');
+  const SVGE = document.getElementById('engsv');
+  const DASH = 'stroke-dasharray:1 1; fill:none; stroke-linecap:round;';
+
+  // ---- the engine: box draws itself, fill fades in, the head text appears, the cursor starts to blink
+  const eng = document.getElementById('eng');
+  const er = document.createElementNS(NS, 'rect');
+  er.setAttribute('x', 801); er.setAttribute('y', 393); er.setAttribute('width', 318); er.setAttribute('height', 214);
+  er.setAttribute('rx', 21); er.setAttribute('pathLength', 1);
+  er.setAttribute('style', DASH + 'stroke:#3a3a37; stroke-width:3px');
+  SVGE.appendChild(er);
+  Shot.kf(er, 'strokeDashoffset', [[0, 1], [6, 1], [30, 0, 'inOutCubic']]);
+  Shot.kf(er, 'stroke', [[0, '#3a3a37'], [100, '#3a3a37'], [112, '#ff7a1a', 'outCubic'], [160, '#ff7a1a'], [186, '#3a3a37', 'inOutSine']]);
+  Shot.kf(eng, 'opacity', [[0, 0], [14, 0], [34, 1, 'outCubic'], [184, 1], [199, 0, 'inOutSine']]);
+  Shot.kf('#eng-head', 'opacity', [[0, 0], [30, 0], [42, 1, 'outCubic'], [178, 1], [192, 0, 'inOutSine']]);
+  Shot.kf(SVGE, 'opacity', [[0, 1], [184, 1], [199, 0, 'inOutSine']]);
+
+  // ---- six windows around the engine: [x, y, w, h, radius, kind], the spoke from the engine edge to the window edge
+  const WIN = [
+    { x: 230, y: 240, w: 380, h: 210, r: 14, kind: 'win',     a: [800, 450], b: [610, 345] },   // desktop app
+    { x: 780, y: 120, w: 360, h: 190, r: 14, kind: 'win',     a: [960, 392], b: [960, 310] },   // terminal
+    { x: 1310, y: 240, w: 380, h: 210, r: 14, kind: 'win',    a: [1120, 450], b: [1310, 345] }, // editor
+    { x: 1310, y: 550, w: 380, h: 210, r: 14, kind: 'win',    a: [1120, 550], b: [1310, 655] }, // IDE
+    { x: 885, y: 675, w: 150, h: 250, r: 34, kind: 'phone',   a: [960, 608], b: [960, 675] },   // phone
+    { x: 230, y: 550, w: 380, h: 210, r: 14, kind: 'browser', a: [800, 550], b: [610, 655] },   // browser
+  ];
+  const ENG_X = 960, ENG_Y = 500;
+  WIN.forEach((w, i) => {
+    const s = START[i];
+    // spoke
+    const ln = document.createElementNS(NS, 'line');
+    ln.setAttribute('x1', w.a[0]); ln.setAttribute('y1', w.a[1]); ln.setAttribute('x2', w.b[0]); ln.setAttribute('y2', w.b[1]);
+    ln.setAttribute('pathLength', 1);
+    ln.setAttribute('style', DASH + 'stroke:#34342f; stroke-width:2px');
+    SVGL.appendChild(ln);
+    Shot.kf(ln, 'strokeDashoffset', [[0, 1], [s, 1], [s + 10, 0, 'inOutCubic'], [172, 0], [190, 1, 'inOutCubic']]);
+    Shot.kf(ln, 'stroke', [[0, '#34342f'], [s + 24, '#34342f'], [s + 32, '#7a3c10', 'outCubic']]);
+    // window group
+    const g = document.createElement('div');
+    g.className = 'g';
+    g.style.cssText = `left:${w.x}px; top:${w.y}px; width:${w.w}px; height:${w.h}px; border-radius:${w.r}px`;
+    const fill = document.createElement('div'); fill.className = 'fill'; fill.style.borderRadius = w.r + 'px'; g.appendChild(fill);
+    const inner = document.createElement('div');
+    inner.style.cssText = `left:0;top:0;right:0;bottom:0;border-radius:${w.r}px;overflow:hidden`;
+    if (w.kind === 'phone') inner.innerHTML = '<div class="notch"></div>';
+    else inner.innerHTML = '<div class="bar"><i></i><i></i><i></i>' + (w.kind === 'browser' ? '<div class="url"></div>' : '') + '</div>';
+    g.appendChild(inner);
+    const sv = document.createElementNS(NS, 'svg');
+    sv.setAttribute('style', `left:-2px;top:-2px;width:${w.w + 4}px;height:${w.h + 4}px;overflow:visible`);
+    const rc = document.createElementNS(NS, 'rect');
+    rc.setAttribute('x', 1.5); rc.setAttribute('y', 1.5); rc.setAttribute('width', w.w + 1); rc.setAttribute('height', w.h + 1);
+    rc.setAttribute('rx', w.r); rc.setAttribute('pathLength', 1);
+    rc.setAttribute('style', DASH + 'stroke:#3a3a37; stroke-width:3px');
+    sv.appendChild(rc); g.appendChild(sv);
+    stage.insertBefore(g, document.getElementById('eng'));
+    // the window draws itself when the spoke arrives; the fill follows
+    Shot.kf(rc, 'strokeDashoffset', [[0, 1], [s + 6, 1], [s + 22, 0, 'inOutCubic']]);
+    const arrive = s + 22;   // the pulse reaches the window a little later
+    const pulseGo = 150 + i * 2, pulseArr = pulseGo + 14;
+    Shot.kf(rc, 'stroke', [[0, '#3a3a37'], [pulseArr, '#3a3a37'], [pulseArr + 5, '#ff7a1a', 'outCubic'], [pulseArr + 34, '#7a3c10', 'inOutSine']]);
+    Shot.kf(g, 'opacity', [[0, 0], [s + 6, 0], [s + 20, 1, 'outCubic'], [168 + i * 2, 1], [188 + i * 2, 0, 'inOutSine']]);
+    // they drift outwards while they leave
+    const dx = (w.x + w.w / 2 - ENG_X) * 0.07, dy = (w.y + w.h / 2 - ENG_Y) * 0.07;
+    Shot.kf(g, 'translate', [[0, '0px 0px'], [168 + i * 2, '0px 0px'], [190 + i * 2, `${dx.toFixed(1)}px ${dy.toFixed(1)}px`, 'inCubic']]);
+    // the pulse: a bright dot runs from the engine to the window along the spoke
+    const p = document.createElement('div'); p.className = 'pulse';
+    stage.insertBefore(p, document.getElementById('b'));
+    Shot.kf(p, 'translate', [[0, `${w.a[0]}px ${w.a[1]}px`], [pulseGo, `${w.a[0]}px ${w.a[1]}px`], [pulseArr, `${w.b[0]}px ${w.b[1]}px`, 'inOutSine']]);
+    Shot.kf(p, 'opacity', [[0, 0], [pulseGo, 0], [pulseGo + 2, 1, 'outCubic'], [pulseArr - 1, 1], [pulseArr + 3, 0, 'outCubic']]);
+  });
+
+  // ---- the robot as a block cursor inside the engine: appears, blinks on the beat (class cursor), kicks once per pulse
+  const b = document.getElementById('b');
+  Shot.kf(b, '--op', [[0, 0], [26, 0], [30, 1, 'outCubic']]);
+  // one kick when the six pulses leave: squash, stretch, settle; the glow flares with every pulse
+  const sy = [[0, 1], [146, 1], [150, 0.86, 'inOutSine'], [154, 1.1, 'outCubic'], [162, 1, 'inOutSine']];
+  const sx = [[0, 1], [146, 1], [150, 1.1, 'inOutSine'], [154, 0.95, 'outCubic'], [162, 1, 'inOutSine']];
+  const gl = [[0, 1], [96, 1], [108, 2.6, 'outCubic'], [124, 1.6, 'inOutSine'], [146, 1.6], [152, 3, 'outCubic'], [168, 1.7, 'inOutSine'], [180, 1.7], [199, 1.2, 'inOutSine']];
+  Shot.kf(b, '--sy', sy); Shot.kf(b, '--sx', sx); Shot.kf(b, '--glow', gl);
+
+  // ---- the title is typed at the top left while "Claude Code" is spoken
+  const title = document.getElementById('title');
+  Clock.on((f) => {
+    const n = f < KEY0 ? 0 : Math.min(11, Math.floor((f - KEY0) / 2 + 1e-6) + 1);
+    title.textContent = 'Claude Code'.slice(0, n);
+    title.style.opacity = f > 176 ? String(Math.max(0, 1 - (f - 176) / 18)) : '1';
+  });
+</script>
+</body>
+</html>

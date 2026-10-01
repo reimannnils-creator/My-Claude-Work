@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>039</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 039 — "Fable: the most capable". Starts on the last frame of 038 (the walker, the endless track, the sky of
+     day ticks). The track lights up under him as the first ledge of the staircase from shot 031 (four ledges, two
+     rails, now very tall), the other three draw themselves upwards, and the camera TILTS UP the whole tower while he
+     hops up it. At the top the tip glows at full strength and the label types in beside the step.
+     The world layer moves, the robot hops inside it (no scaling). Ends as 040 begins: him on a lit ledge under the sky. */
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #W { left: 0; top: 0; width: 1920px; height: 1080px; }
+  .rail { top: -90px; width: 2px; height: 880px; background: #1c1c1b; transform-origin: 50% 100%; scale: 1 0; }
+  .ledge { left: 250px; width: 460px; height: 4px; background: #2a2a28; border-radius: 2px; scale: 0 1; }
+  .lab { left: 740px; font-size: 28px; line-height: 1; color: var(--dim); white-space: pre; opacity: 0; }
+  #tf { top: -52px; font-size: 30px; color: var(--acc); letter-spacing: .04em; }
+  .desc { left: 740px; font-size: 44px; line-height: 1; white-space: pre; color: var(--fg); }
+  .desc span, #tf span { background: #0d0d0d; padding: 6px 14px 6px 0; }
+  #d1 { top: 26px; } #d2 { top: 88px; }
+  #b { --size: 96; --bx: 480; --by: 760; --es: 1.15; --antl: 1.3; --glow: 1.8; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="cv"></canvas>
+  <div id="W">
+    <div class="rail" id="r1" style="left:250px"></div>
+    <div class="rail" id="r2" style="left:708px"></div>
+    <div class="ledge" id="l1" style="top:760px; background:#ff7a1a"></div>
+    <div class="ledge" id="l2" style="top:500px"></div>
+    <div class="ledge" id="l3" style="top:240px"></div>
+    <div class="ledge" id="l4" style="top:-20px"></div>
+    <div class="lab" id="t1" style="top:746px">Haiku</div>
+    <div class="lab" id="t2" style="top:486px">Sonnet</div>
+    <div class="lab" id="t3" style="top:226px">Opus</div>
+    <div class="lab" id="tf"><span>Fable 5.1</span></div>
+    <div class="desc" id="d1"><span id="d1s"></span></div>
+    <div class="desc" id="d2"><span id="d2s"></span></div>
+    <div class="robot idle" id="b"></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  const prog = Ease.prog;
+  const L1 = 'most capable', L2 = 'widely available', K1 = 74, K2 = 102;
+  const sfx = [[0, 'snap', { gain: 0.6 }], [12, 'tick', { gain: 0.5 }], [18, 'tick', { gain: 0.5, pitch: 1.12 }], [24, 'tick', { gain: 0.5, pitch: 1.26 }], [24, 'whoosh', { gain: 0.3 }], [118, 'ok', { gain: 0.5 }], [120, 'pop', { gain: 0.5 }]];
+  [...L1].forEach((c, i) => { if (c !== ' ') sfx.push([K1 + 2 * i, 'key', { gain: 0.35 }]); });
+  [...L2].forEach((c, i) => { if (c !== ' ') sfx.push([K2 + 2 * i, 'key', { gain: 0.35 }]); });
+  Shot.init({ id: 39, sfx });
+
+  /*WORLD-BEGIN (shared by shots 038, 039, 040: the sky of day ticks, the horizon, the milestones and the track)*/
+  const World = (() => {
+    const cv = document.getElementById('cv');
+    const ctx = cv.getContext('2d');
+    cv.width = 1920; cv.height = 1080;
+    const W = 1920, SP = 28, ROWS = 16;
+    const rnd = seeded(5);
+    const rows = [];
+    for (let r = 0; r < ROWS; r++) rows.push({ r, y: 430 - r * 56, k: 0.06 + 0.032 * r, ph: Math.floor(rnd() * 28), a: Math.max(0.1, 0.5 - r * 0.026) });
+    const MILES = [[1380, 64], [1850, 52], [2350, 42], [2900, 34], [3500, 28]];   // world x, height of the post
+    const mod = (n, m) => ((n % m) + m) % m;
+    /* s = { cam, camY, ha: horizon 0..1, ga: track 0..1, ma: milestones 0..1, rowA(r): sky row alpha 0..1 } */
+    function draw(s) {
+      ctx.reset();
+      const cam = s.cam, cy = s.camY || 0;
+      const hy = 520 + cy;
+      // the sky: rows of day ticks (a tall tick every 7th = week, every 28th = month); higher rows slide faster
+      for (const row of rows) {
+        const a = row.a * (s.rowA ? s.rowA(row.r) : 1);
+        if (a <= 0.004) continue;
+        const y = row.y + cy * 0.35;
+        if (y < -50 || y > hy - 8) continue;
+        const off = cam * row.k;
+        const i0 = Math.floor(off / SP), i1 = Math.ceil((off + W) / SP);
+        const cD = `rgba(124,124,118,${a})`, cW = `rgba(170,170,162,${Math.min(1, a * 1.15)})`, cM = `rgba(216,216,208,${Math.min(1, a * 1.5)})`;
+        for (let i = i0; i <= i1; i++) {
+          const n = mod(i + row.ph, 28);
+          const month = n === 0, week = n % 7 === 0;
+          ctx.fillStyle = month ? cM : week ? cW : cD;
+          const h = month ? 46 : week ? 26 : 12;
+          ctx.fillRect(i * SP - off, y - h, 2, h);
+        }
+      }
+      // the horizon draws itself from the middle
+      if (s.ha > 0) { const w = W * s.ha; ctx.fillStyle = '#34342f'; ctx.fillRect(960 - w / 2, hy, w, 2); }
+      // milestones: posts with an orange flag, far away on the horizon; they grow as they come in from the right
+      if (s.ma > 0) {
+        for (const [X, h] of MILES) {
+          const x = X - cam * 0.7;
+          if (x < -60 || x > W + 60) continue;
+          const g = Ease.prog(x, 1930, 1750, 'outCubic') * s.ma;
+          if (g <= 0) continue;
+          const hh = h * g;
+          ctx.fillStyle = 'rgba(216,216,208,.55)'; ctx.fillRect(x - 1, hy - hh, 2, hh);
+          ctx.fillStyle = `rgba(255,122,26,${0.9 * g})`;
+          ctx.beginPath(); ctx.moveTo(x + 1, hy - hh); ctx.lineTo(x + 1 + h * 0.34 * g, hy - hh + h * 0.12 * g); ctx.lineTo(x + 1, hy - hh + h * 0.26 * g); ctx.fill();
+        }
+      }
+      // the track: a rail with ties, and two faint dashed lines in the foreground that rush past
+      const gy = 760 + cy;
+      if (s.ga > 0 && gy < 1100) {
+        const gw = W * s.ga;
+        ctx.fillStyle = '#7c7c76'; ctx.fillRect(0, gy, gw, 3);
+        ctx.fillStyle = '#34342f'; ctx.fillRect(0, gy + 24, gw, 2);
+        for (let j = Math.floor(cam / 48); j * 48 - cam < gw; j++) ctx.fillRect(j * 48 - cam, gy + 3, 2, 21);
+        const dashes = (dy, per, len, k, a) => {
+          ctx.fillStyle = `rgba(124,124,118,${a})`;
+          const o = cam * k;
+          for (let j = Math.floor(o / per) - 1; j * per - o < gw; j++) { const x = j * per - o; if (x + len > 0) ctx.fillRect(x, dy, Math.min(len, gw - x), 2); }
+        };
+        dashes(gy + 92, 260, 110, 1.7, 0.24);
+        dashes(gy + 160, 420, 170, 2.6, 0.14);
+      }
+    }
+    return { draw };
+  })();
+  /*WORLD-END*/
+
+  const b = document.getElementById('b'), W = document.getElementById('W');
+  // the camera tilts up (and drifts a little to the right so that the tower ends in the middle); afterwards a slow drift
+  const tilt = (f) => prog(f, 26, 132, 'inOutSine');
+  const camY = (f) => 640 * tilt(f), panX = (f) => 480 * tilt(f);
+  const camX = (f) => 672 - panX(f) + 0.5 * Math.max(0, f - 132);        // 040 continues this drift and speeds it up
+
+  // three hops up the tower: --y -260, -520, -780 (the ledges are 260 px apart)
+  Shot.hops(b, { x: 0, y: 0 }, [
+    { f: 28, y: -260, dur: 22, h: 46, pitch: 1.0 },
+    { f: 62, y: -520, dur: 22, h: 46, pitch: 1.12 },
+    { f: 96, y: -780, dur: 22, h: 46, pitch: 1.24 },
+  ]);
+  Shot.kf(b, '--size', [[0, 96], [28, 96], [132, 150, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1.8], [50, 1.8], [56, 2.0, 'outCubic'], [84, 2.0], [90, 2.3, 'outCubic'], [118, 2.3], [126, 2.8, 'outCubic']]);
+  Shot.kf(b, '--lx', [[0, 0], [20, 0], [28, 0.1, 'inOutSine'], [50, 0.1], [62, 0.1], [84, 0.1], [96, 0.1], [122, 0.1], [128, 0, 'inOutSine'], [150, 0, 'inOutSine'], [160, 0.6, 'inOutSine'], [196, 0.6], [210, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [14, 0], [24, -0.7, 'inOutSine'], [50, -0.7], [54, -0.6], [58, -0.8], [84, -0.8], [92, -0.7], [118, -0.7], [128, 0, 'inOutSine']]);   // looks up at the next step, then at us
+  Shot.kf(b, '--ant', [[0, 0], [20, 0], [26, -8, 'outSine'], [50, 6, 'inOutSine'], [60, -4, 'inOutSine'], [84, 6, 'inOutSine'], [94, -4, 'inOutSine'], [118, 8, 'inOutSine'], [136, -4, 'inOutSine'], [160, 0, 'inOutSine']]);
+
+  // ledges: the first one lights up under him (the track becomes it), the others draw themselves, then glow when he lands
+  const draw = (id, f0, f1) => Shot.kf('#' + id, 'scale', [[0, '0 1'], [f0, '0 1'], [f1, '1 1', 'outCubic']]);
+  Shot.kf('#l1', 'scale', [[0, '0 1'], [14, '1 1', 'outCubic']]);
+  draw('l2', 12, 30); draw('l3', 18, 36); draw('l4', 24, 42);
+  Shot.kf('#r1', 'scale', [[0, '1 0'], [8, '1 0'], [34, '1 1', 'outCubic']]);
+  Shot.kf('#r2', 'scale', [[0, '1 0'], [10, '1 0'], [36, '1 1', 'outCubic']]);
+  const lit = (id, f) => {
+    Shot.kf('#' + id, 'backgroundColor', [[0, '#2a2a28'], [f, '#2a2a28'], [f + 8, '#ff7a1a', 'outCubic']]);
+    Shot.kf('#' + id, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [f, '0 0 0 rgba(255,122,26,0)'], [f + 8, '0 0 22px rgba(255,122,26,.55)', 'outCubic'], [f + 46, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  };
+  lit('l2', 50); lit('l3', 84); lit('l4', 118);
+  Shot.kf('#l1', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [6, '0 0 22px rgba(255,122,26,.55)', 'outCubic'], [40, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  // labels: the three lower names appear at the start, the top one pops when he lands on it
+  [['t1', 14], ['t2', 20], ['t3', 26]].forEach(([id, a]) => {
+    Shot.kf('#' + id, 'opacity', [[0, 0], [a, 0], [a + 10, 1, 'outCubic'], [190, 1], [212, 0, 'inOutSine']]);
+  });
+  Shot.kf('#t1', 'color', [[0, '#7c7c76'], [28, '#7c7c76'], [40, '#d8d8d0', 'inOutSine']]);
+  Shot.kf('#t2', 'color', [[0, '#7c7c76'], [62, '#7c7c76'], [72, '#d8d8d0', 'inOutSine']]);
+  Shot.kf('#t3', 'color', [[0, '#7c7c76'], [96, '#7c7c76'], [106, '#d8d8d0', 'inOutSine']]);
+  Shot.kf('#tf', 'opacity', [[0, 0], [118, 0], [126, 1, 'outCubic'], [190, 1], [212, 0, 'inOutSine']]);
+  Shot.kf('#tf', 'translate', [[0, '0 8px'], [118, '0 8px'], [128, '0 0', 'outCubic']]);
+  ['d1', 'd2'].forEach((id) => Shot.kf('#' + id, 'opacity', [[0, 1], [190, 1], [212, 0, 'inOutSine']]));
+  // everything of the tower but the top ledge goes away again at the end (040 starts on one ledge under the sky)
+  ['l1', 'l2', 'l3', 'r1', 'r2'].forEach((id) => Shot.kf('#' + id, 'opacity', [[0, 1], [192, 1], [214, 0, 'inOutSine']]));
+
+  const d1 = document.getElementById('d1s'), d2 = document.getElementById('d2s');
+  const typed = (s, f0, f) => s.slice(0, Math.max(0, Math.min(s.length, Math.floor((f - f0) / 2) + 1)));
+  Clock.on((f) => {
+    const fi = Math.floor(f + 1e-6);
+    W.style.translate = `${panX(f)}px ${camY(f)}px`;
+    World.draw({ cam: camX(f), camY: camY(f), ha: 1, ga: 1, ma: 1 });
+    d1.textContent = typed(L1, K1, fi);
+    d2.textContent = typed(L2, K2, fi);
+    d1.style.display = d1.textContent ? '' : 'none';
+    d2.style.display = d2.textContent ? '' : 'none';
+  });
+</script>
+</body>
+</html>

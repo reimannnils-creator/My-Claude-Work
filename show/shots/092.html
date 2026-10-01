@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>092</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 092 — "A clock set by hand". Every frame of the film is a screenshot of a page, and nobody lets the
+     page run: the clock is SET. Left: a page (a real still of shot 031) in a browser window and the real
+     lines of lib/clock.js that set the time. Right: a scrubber the robot hops along, pushing the playhead;
+     every landing is one shutter click: the page jumps to that frame and a thumbnail flies onto a film strip. */
+  #win { left: 100px; top: 150px; width: 700px; height: 421px; }
+  #win iframe { left: 24px; top: 52px; width: 650px; height: 366px; border: 0; opacity: 0; }
+  #flash { left: 24px; top: 52px; width: 650px; height: 366px; background: #fff; opacity: 0; z-index: 3; }
+  #code { left: 100px; top: 620px; font-size: 22px; line-height: 1.55; color: var(--dim); white-space: pre; }
+  #code .k { color: var(--fg); }
+  #code .hi { color: var(--acc); }
+  #strip { left: 900px; top: 150px; width: 920px; height: 112px; border: 2px solid var(--faint); border-radius: 8px; background: #101010; }
+  .hole { top: 6px; width: 14px; height: 10px; border-radius: 3px; background: #1c1c1b; }
+  .hole.b { top: 96px; }
+  .slot { top: 11px; width: 160px; height: 90px; border: 2px dashed #222221; border-radius: 4px; }
+  .thumb { width: 160px; height: 90px; border: 2px solid #3a3a37; border-radius: 4px; overflow: hidden; opacity: 0; z-index: 4; background: #0d0d0d; }
+  .thumb iframe { left: 0; top: 0; width: 156px; height: 86px; border: 0; }
+  #read { left: 900px; top: 318px; font-size: 96px; line-height: 1; color: var(--fg); white-space: pre; }
+  #read .num { color: var(--acc); }
+  #cap { left: 904px; top: 440px; font-size: 24px; color: var(--dim); }
+  #track { left: 940px; top: 700px; width: 800px; height: 3px; background: #3a3a37; border-radius: 2px; }
+  .tick { top: 696px; width: 2px; height: 11px; background: #3a3a37; }
+  .tl { top: 738px; font-size: 20px; color: var(--dim); width: 80px; margin-left: -40px; text-align: center; }
+  #head { left: 940px; top: 712px; width: 0; height: 0; margin-left: -11px; border-left: 11px solid transparent; border-right: 11px solid transparent; border-bottom: 18px solid var(--acc); filter: drop-shadow(0 0 8px rgba(255,122,26,.6)); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="browser" id="win">
+    <div class="bar"><i></i><i></i><i></i><div class="url" id="url">shots/031.html?f=0</div></div>
+    <div id="flash"></div>
+  </div>
+  <div id="code"></div>
+  <div id="strip"></div>
+  <div id="read">f = <span class="num">0</span></div>
+  <div id="cap">the page is not played, it is set to a frame</div>
+  <div id="track"></div>
+  <div id="head"></div>
+  <div class="robot idle" id="b" style="--size:130; --bx:940; --by:700"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script src="../lib/sources.js"></script>
+<script>
+  // the pages shown (shot 031 at these local frames) and where the robot has to stand to set them
+  const FR = [0, 60, 135, 168, 200];
+  const CAP = [36, 62, 92, 122, 152];                         // shutter clicks (local frames)
+  const HOP = [{ f: 44, dur: 16 }, { f: 74, dur: 16 }, { f: 104, dur: 16, h: 36 }, { f: 134, dur: 16 }];
+  const sfx = CAP.map((f) => [f, 'shutter']);
+  HOP.forEach((h) => sfx.push([h.f + h.dur + 2, 'tick', { gain: 0.5 }]));
+  Shot.init({ id: 92, sfx });
+
+  const stage = Shot.stage, win = document.getElementById('win');
+  // five pages of one shot, only the current one is visible
+  FR.forEach((f, i) => {
+    const fr = Shot.iframe(win, 31, f, '');
+    Shot.kf(fr, 'opacity', [[0, 0], [i === 0 ? 14 : CAP[i], 1, 'step'], ...(i < 4 ? [[CAP[i + 1], 0, 'step']] : [])]);
+  });
+  Shot.kf(win, 'translate', [[0, '-60px 0'], [20, '0px 0', 'outCubic']]);
+  Shot.kf(win, 'opacity', [[0, 0], [14, 1, 'outCubic']]);
+  Shot.kf('#flash', 'opacity', CAP.flatMap((f, i) => [[f - 1, 0, 'step'], [f, 0.22, 'step'], [f + 2, 0, 'outCubic']]).reduce((a, k) => (a.length && k[0] < a[a.length - 1][0] ? a : a.concat([k])), [[0, 0]]));
+
+  // the film strip: sprocket holes, five slots, thumbnails (small real pages) fly in
+  const strip = document.getElementById('strip');
+  for (let i = 0; i < 34; i++) for (const c of ['', ' b']) { const h = document.createElement('div'); h.className = 'hole' + c; h.style.left = 12 + i * 27 + 'px'; strip.appendChild(h); }
+  FR.forEach((f, i) => {
+    const slot = document.createElement('div'); slot.className = 'slot'; slot.style.left = 14 + i * 176 + 'px'; strip.appendChild(slot);
+    const th = document.createElement('div'); th.className = 'thumb';
+    th.style.left = 900 + 14 + i * 176 + 'px'; th.style.top = '161px';
+    stage.appendChild(th);
+    Shot.iframe(th, 31, f, 'left:0;top:0;width:156px;height:86px');
+    const x0 = 100 + 24 + 325 - (900 + 14 + i * 176 + 80), y0 = 150 + 52 + 182 - (161 + 45);   // from the middle of the page
+    Shot.kf(th, 'translate', [[0, `${x0}px ${y0}px`], [CAP[i] + 1, `${x0}px ${y0}px`], [CAP[i] + 22, '0px 0px', 'inOutCubic']]);
+    Shot.kf(th, 'scale', [[0, 3.6], [CAP[i] + 1, 3.6], [CAP[i] + 22, 1, 'inOutCubic']]);
+    Shot.kf(th, 'opacity', [[0, 0], [CAP[i] + 1, 0, 'step'], [CAP[i] + 2, 1, 'step']]);
+    Shot.kf(th, 'borderColor', [[0, '#ff7a1a'], [CAP[i] + 22, '#ff7a1a'], [CAP[i] + 36, '#3a3a37', 'outCubic']]);
+  });
+
+  // the scrubber: ticks every 20 frames of the 0..200 range
+  const stageEl = Shot.stage;
+  for (let i = 0; i <= 10; i++) {
+    const t = document.createElement('div'); t.className = 'tick'; t.style.left = 940 + i * 80 + 'px'; stageEl.appendChild(t);
+    if (i % 5 === 0) { const l = document.createElement('div'); l.className = 'tl'; l.style.left = 940 + i * 80 + 'px'; l.textContent = String(i * 20); stageEl.appendChild(l); }
+  }
+  ['#track', '#head', '#read', '#cap', '#strip'].forEach((sel, i) => Shot.kf(sel, 'opacity', [[0, 0], [8 + i * 3, 0], [22 + i * 3, 1, 'outCubic']]));
+
+  // the robot hops along the track: he IS the hand that sets the clock (x = 800 * f / 200)
+  const b = document.getElementById('b');
+  Shot.hops(b, { x: 0, y: 0 }, HOP.map((h, i) => Object.assign({ x: (FR[i + 1] / 200) * 800 }, h)));
+  Shot.kf(b, '--lx', [[0, 0.7], [40, 0.7], [50, 0.5], [150, 0.5], [170, -0.5, 'inOutSine']]);
+  Shot.kf(b, '--op', [[0, 0], [18, 1, 'outCubic']]);
+  const head = document.getElementById('head'), num = document.querySelector('#read .num'), url = document.getElementById('url');
+  Clock.on((f) => {
+    const x = parseFloat(getComputedStyle(b).getPropertyValue('--x')) || 0;
+    head.style.left = 940 + x + 'px';
+    num.textContent = String(Math.round(x / 4));
+    const fl = Math.floor(f + 1e-6);
+    let k = 0; CAP.forEach((c, i) => { if (fl >= c) k = i; });
+    url.textContent = 'shots/031.html?f=' + FR[k];
+  });
+
+  // the real lines of lib/clock.js that set the time (copied verbatim from the project source)
+  const src = window.SOURCES['lib/clock.js'];
+  const at = src.indexOf('for (const a of document.getAnimations())');
+  const lines = src.slice(at, src.indexOf('}\n  }', at) + 3).split('\n').map((l) => l.replace(/^    /, ''));
+  const code = document.getElementById('code');
+  const text = lines.join('\n');
+  Shot.kf('#code', 'opacity', [[0, 0], [30, 0], [40, 1, 'outCubic']]);
+  Clock.on((f) => {
+    const n = Math.max(0, Math.min(text.length, Math.floor((f - 36) * 1.1)));
+    const shown = text.slice(0, n);
+    code.innerHTML = shown.split('\n').map((l) => (l.includes('currentTime') ? '<span class="hi">' + l.replace(/</g, '&lt;') + '</span>' : l.replace(/</g, '&lt;'))).join('\n');
+  });
+</script>
+</body>
+</html>

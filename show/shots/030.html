@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>030</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 030 — "Sizes". The robot (small, 120) hops onto a floor line that draws itself ahead of him; four
+     outline squares of growing size draw themselves, one per beat (40, 60, 80, 100) and he glances at each
+     new one. Then the squares fold flat into the four ledges of shot 031 while he leaps across the stage,
+     growing to 240, and lands on the first ledge. The LAST frame is the FIRST frame of shot 031 (rails, four
+     ledges, robot --size:240; --bx:1380; --by:880, eyes left, file label of the live-code shot). */
+  #floor { left: 120px; top: 880px; width: 0; height: 2px; background: var(--faint); }
+  #gfx { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #gfx rect { fill: none; stroke-width: 2px; stroke-dasharray: 100; stroke-dashoffset: 100; }
+  .ledge { left: 1150px; width: 460px; height: 4px; border-radius: 2px; background: var(--faint); opacity: 0; }
+  .rail { width: 2px; background: #1c1c1b; top: 920px; height: 0; }
+  #file { left: 120px; top: 418px; opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="floor"></div>
+  <svg id="gfx" viewBox="0 0 1920 1080">
+    <rect id="s1" pathLength="100"/><rect id="s2" pathLength="100"/><rect id="s3" pathLength="100"/><rect id="s4" pathLength="100"/>
+  </svg>
+  <div class="rail" id="r1" style="left:1150px"></div>
+  <div class="rail" id="r2" style="left:1608px"></div>
+  <div class="ledge" id="l1" style="top:880px"></div>
+  <div class="ledge" id="l2" style="top:800px"></div>
+  <div class="ledge" id="l3" style="top:720px"></div>
+  <div class="ledge" id="l4" style="top:640px"></div>
+  <div class="live-file" id="file">shots/031.html</div>
+  <div class="robot idle" id="b" style="--size:120; --bx:1380; --by:880"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // sound: one pop per square (the bigger the square, the lower the pop), a whoosh for the leap, a click per ledge
+  const sfx = [[40, 'pop', { pitch: 1.35 }], [60, 'pop', { pitch: 1.12 }], [80, 'pop', { pitch: 0.92 }], [100, 'pop', { pitch: 0.76 }],
+    [116, 'swell', { gain: 0.5 }], [124, 'whoosh', { gain: 0.45 }],
+    [132, 'snap', { gain: 0.8, pitch: 0.9 }], [136, 'snap', { gain: 0.8, pitch: 1.0 }], [142, 'snap', { gain: 0.8, pitch: 1.1 }]];
+  Shot.init({ id: 30, sfx });
+  const b = document.getElementById('b');
+  // idle phases chosen so that blink and antenna sway are exactly at their phase 0 in the LAST frame (= first frame of 031)
+  b.style.animationDelay = '-2425ms, -25ms';
+  const px = (keys) => keys.map((k) => [k[0], k[1] + 'px', k[2]]);
+  const ledgeLit = '#ff7a1a', faint = '#2a2a28', dim = '#7c7c76';
+
+  /* ---------------------------------------------------------------- the four squares (outer boxes, bottom on the floor y 880) */
+  const W = [60, 100, 150, 220], X = [700, 860, 1060, 1310], FLOOR = 880;
+  const D0 = [40, 60, 80, 100];                                // draw start = the beats
+  const STAG = [134, 128, 122, 118];                           // morph start per square: the tallest folds first, the first square lands under him
+  for (let i = 0; i < 4; i++) {
+    const r = document.getElementById('s' + (i + 1));
+    const bx = X[i] + 1, by = FLOOR - W[i] + 1, bw = W[i] - 2, bh = W[i] - 2;      // stroke sits inside the outer box
+    r.style.x = bx + 'px'; r.style.y = by + 'px'; r.style.width = bw + 'px'; r.style.height = bh + 'px';
+    r.style.stroke = '#ff7a1a';
+    const t0 = D0[i], m = STAG[i], mEnd = m + 14;
+    // the pen: the outline draws itself clockwise from the top-left corner in 16 frames (linear = a pen speed, intentional)
+    Shot.kf(r, 'strokeDashoffset', [[0, 100], [t0, 100], [t0 + 16, 0, 'inOutSine']]);
+    // hot while it is drawn, cooling to dim afterwards; at the fold the first one lights up (it becomes the lit ledge)
+    const col = [[0, '#ff7a1a'], [t0 + 16, '#ff7a1a'], [t0 + 38, dim, 'inOutSine']];
+    if (i === 3) { col.length = 2; col.push([m, '#ff7a1a'], [m + 14, faint, 'inOutSine']); }
+    else if (i === 0) col.push([m, dim], [m + 14, ledgeLit, 'inOutSine']);
+    else col.push([m, dim], [m + 14, faint, 'inOutSine']);
+    Shot.kf(r, 'stroke', col);
+    // the fold: the square slides over its ledge and flattens (outer box -> 1150, 880 - 80 i, 460 x 4)
+    const ly = 880 - 80 * i;
+    Shot.kf(r, 'x', px([[0, bx], [m, bx], [mEnd, 1151, 'inOutCubic']]));
+    Shot.kf(r, 'y', px([[0, by], [m, by], [mEnd, ly + 1, 'inOutCubic']]));
+    Shot.kf(r, 'width', px([[0, bw], [m, bw], [mEnd, 458, 'inOutCubic']]));
+    Shot.kf(r, 'height', px([[0, bh], [m, bh], [mEnd, 2, 'inOutCubic']]));
+    Shot.kf(r, 'rx', px([[0, 0], [m, 0], [mEnd, 1, 'inOutCubic']]));
+    // handover to the real ledge element (identical pixels) once the fold is finished
+    Shot.kf(r, 'opacity', [[0, 1], [mEnd, 1], [mEnd + 1, 0, 'step']]);
+    Shot.kf('#l' + (i + 1), 'opacity', [[0, 0], [mEnd, 0], [mEnd + 1, 1, 'step']]);
+  }
+  Shot.kf('#l1', 'backgroundColor', [[0, ledgeLit]]);
+
+  /* ---------------------------------------------------------------- floor, rails, file label */
+  Shot.kf('#floor', 'width', px([[0, 0], [6, 0], [38, 1680, 'outCubic'], [124, 1680], [150, 0, 'inOutCubic']]));
+  Shot.kf('#floor', 'left', px([[0, 120], [124, 120], [150, 1800, 'inOutCubic']]));
+  for (const id of ['r1', 'r2']) {
+    Shot.kf('#' + id, 'top', px([[0, 920], [128, 920], [152, 560, 'outCubic']]));
+    Shot.kf('#' + id, 'height', px([[0, 0], [128, 0], [152, 360, 'outCubic']]));
+  }
+  // the file label of shot 031 is on screen in its first frame (it does not fade in there)
+  const FILE_LABEL = true;
+  if (FILE_LABEL) Shot.kf('#file', 'opacity', [[0, 0], [152, 0], [159, 1, 'outCubic']]);
+
+  /* ---------------------------------------------------------------- the robot */
+  // hop in from the left (lands at x 300), tiny excited hops at the first three squares, then one big leap
+  // across the stage onto the first ledge, growing from 120 to 240 on the way
+  Shot.hops(b, { x: -1480, y: 0 }, [
+    { f: 6, x: -1080, dur: 16, h: 70, gain: 0.5 },
+    { f: 46, dur: 9, h: 18, sq: 0.1, gain: 0.3 },
+    { f: 66, dur: 9, h: 18, sq: 0.1, gain: 0.3 },
+    { f: 86, dur: 9, h: 18, sq: 0.1, gain: 0.3 },
+    { f: 118, x: 0, y: 0, dur: 30, h: 300, sq: 0.2, gain: 0.9, pitch: 0.9 },
+  ]);
+  Shot.kf(b, '--size', [[0, 120], [118, 120], [138, 240, 'outCubic']]);
+  Shot.kf(b, '--lx', [[0, 0.3], [22, 0.3], [32, 0.85, 'inOutSine'], [100, 0.85], [112, 0.9, 'inOutSine'], [124, 0, 'inOutSine'], [136, -0.3, 'inOutSine'], [148, -0.3], [157, -0.5, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [32, 0], [40, 0, 'inOutSine'], [48, -0.3, 'outCubic'], [66, -0.1, 'inOutSine'], [74, -0.4, 'outCubic'], [90, -0.2, 'inOutSine'], [100, -0.6, 'outCubic'], [116, -0.6], [128, -0.2, 'inOutSine'], [142, 0.4, 'inOutSine'], [152, 0, 'inOutSine']]);
+  const ant = [[0, 0]];
+  D0.forEach((t) => ant.push([t + 2, 0], [t + 6, 12, 'outCubic'], [t + 13, -8, 'inOutSine'], [t + 19, 0, 'inOutSine']));
+  Shot.kf(b, '--ant', ant);
+  Shot.kf(b, '--glow', [[0, 1], [38, 1], [44, 1.5, 'outCubic'], [60, 1, 'inOutSine'], [118, 1], [136, 1.7, 'outCubic'], [156, 1, 'inOutSine']]);
+</script>
+</body>
+</html>

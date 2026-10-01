@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>059</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 059 — "Terminal and editors". A staircase of three windows (terminal, VS Code, JetBrains) that come in
+     one by one as they are named. The block cursor left over from shot 058 hops into the terminal and types
+     "$ claude"; each of the other two windows gets its own small robot-cursor. At the end the whole staircase
+     slides off to the left (the next shot pans in from the right). */
+  .gw, .ent { left: 0; top: 0; width: 1920px; height: 1080px; }
+  .lab { font-size: 24px; line-height: 1; color: var(--dim); white-space: pre; }
+  .win .ln { height: 9px; border-radius: 5px; transform-origin: 0 50%; }
+  .t28 { font-size: 28px; line-height: 34px; white-space: pre; color: var(--fg); }
+  .t28 .o { color: var(--acc); }
+  .vline { width: 2px; background: var(--faint); }
+  .hline { height: 2px; background: var(--faint); }
+  .inbox { border: 2px solid var(--edge); border-radius: 12px; background: #0e0e0e; }
+  .inbox b { left: 16px; top: 0; font-size: 28px; line-height: 58px; color: var(--acc); font-weight: normal; }
+  .cur { --size: 40; --cur: 1; --antl: 0; --ft: 0; --eyes: 0; --vis: 0; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // ---------------------------------------------------------------- frames (n80 is spoken from local 20:
+  // "The terminal." 20-43, "VS Code," 44-60, "and Cursor." 61-77, "JetBrains." ~80-105)
+  const HOP = 6, HOP_DUR = 22;                    // the cursor hops into the terminal, lands at 28
+  const TYPE0 = 30, ENTER = 44;                   // "$ claude" typed at 30..40, Enter
+  const V0 = 40, J0 = 74;                         // VS Code / JetBrains windows come in
+  const CW = 0.6021 * 28;                         // character width of the 28 px prompt text
+  const DY = 60;                                  // the whole staircase sits 60 px lower (optical centre)
+  const sfx = [[V0 + 2, 'tick', { gain: 0.5 }], [J0 + 2, 'tick', { gain: 0.5, pitch: 1.15 }], [ENTER, 'enter', { gain: 0.7 }],
+               [58, 'blip', { gain: 0.7 }], [90, 'blip', { gain: 0.7, pitch: 1.2 }], [166, 'whoosh', { gain: 0.35 }]];
+  for (let i = 0; i < 6; i++) sfx.push([TYPE0 + i * 2, 'key', { gain: 0.5 }]);
+  for (let i = 0; i < 7; i++) sfx.push([V0 + 8 + i * 2, 'key', { gain: 0.3 }]);
+  for (let i = 0; i < 7; i++) sfx.push([63 + i * 2, 'key', { gain: 0.3 }]);
+  for (let i = 0; i < 9; i++) sfx.push([J0 + 8 + i * 2, 'key', { gain: 0.3 }]);
+  Shot.init({ id: 59, sfx });
+
+  const stage = Shot.stage;
+  const el = (parent, cls, css, html) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) d.style.cssText = css; if (html) d.innerHTML = html; parent.appendChild(d); return d; };
+
+  // a window with bar + dots at stage coordinates; the group wrapper g moves the whole thing (exit), e carries the entrance
+  function group(x, y, w, h, enter) {
+    const g = el(stage, 'gw');
+    const e = el(g, 'ent');
+    const win = el(e, 'win', `left:${x}px; top:${y}px; width:${w}px; height:${h}px`, '<div class="bar"><i></i><i></i><i></i></div>');
+    Shot.kf(e, 'opacity', [[0, 0], [enter, 0], [enter + 16, 1, 'outCubic']]);
+    Shot.kf(e, 'translate', [[0, '0px 46px'], [enter, '0px 46px'], [enter + 18, '0px 0px', 'outCubic']]);
+    return { g, e, win, x: x + 3, y: y + 3 };      // x, y = origin of the window's padding box in stage coordinates
+  }
+  // a placeholder line that writes itself from the left
+  function line(win, x, y, w, cls, f0, f1) {
+    const d = el(win, 'ln ' + (cls || ''), `left:${x}px; top:${y}px; width:${w}px`);
+    Shot.kf(d, 'scale', [[0, '0 1'], [f0, '0 1'], [f1, '1 1', 'outCubic']]);
+    return d;
+  }
+  // a window lights up (orange outline) while it is named
+  function lightWin(win, f0, f1, hold) {
+    Shot.kf(win, 'borderColor', [[0, '#3a3a37'], [f0, '#3a3a37'], [f0 + 6, '#ff7a1a', 'outCubic'], [f1, '#ff7a1a'], [f1 + 14, hold || '#3a3a37', 'inOutSine']]);
+    Shot.kf(win, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [f0, '0 0 0 rgba(255,122,26,0)'], [f0 + 6, '0 0 28px rgba(255,122,26,.35)', 'outCubic'], [f1, '0 0 28px rgba(255,122,26,.35)'], [f1 + 14, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  }
+  // a label above a window: typed in two parts, bright orange while named
+  function label(e, x, y, parts, f0, f1) {
+    const d = el(e, 'lab', `left:${x}px; top:${y}px`);
+    Shot.kf(d, 'color', [[0, '#7c7c76'], [f0, '#7c7c76'], [f0 + 4, '#ff7a1a', 'outCubic'], [f1, '#ff7a1a'], [f1 + 16, '#d8d8d0', 'inOutSine']]);
+    d._parts = parts;
+    labels.push(d);
+    return d;
+  }
+  const labels = [];
+  // robot-cursor blink: solid until the beat boundary B (a multiple of 40), then the global beat (on 20 frames, off 20 frames)
+  function blink(B) {
+    const k = [[0, 1]];
+    for (let f = B + 20, v = 0; f < 240; f += 20, v = 1 - v) k.push([f, v, 'step']);
+    return k;
+  }
+  function cursorAt(g, bx, by, size, pop) {
+    const c = el(g, 'robot cur', `--bx:${bx}; --by:${by}; --size:${size}; --op:0`);
+    Robot.build(c);
+    Shot.kf(c, '--op', [[0, 0], [pop, 0], [pop + 1, 1, 'outCubic']]);
+    Shot.kf(c, '--sy', [[0, 1], [pop, 0.5], [pop + 8, 1.12, 'outBack'], [pop + 14, 1, 'inOutSine']]);
+    Shot.kf(c, '--glow', [[0, 1], [pop, 3, 'outCubic'], [pop + 20, 1, 'inOutSine']]);
+    Shot.kf(c, '--cb', blink(Math.ceil((pop + 20) / 40) * 40));
+    return c;
+  }
+  const rnd = seeded(59);
+
+  // ================================================================ 1. terminal
+  const T = group(110, 150 + DY, 560, 380, 2);
+  const tw = T.win;
+  label(T.e, 110, 108 + DY, ['Terminal'], 18, 46);
+  const cmd = el(tw, 't28', 'left:28px; top:62px', '<span class="dim">$ </span><span id="cmd"></span>');
+  line(tw, 28, 119, 300, 'hi', ENTER + 4, ENTER + 16);
+  line(tw, 28, 143, 190, '', ENTER + 8, ENTER + 20);
+  const tbox = el(tw, 'inbox', 'left:28px; top:183px; width:500px; height:62px; opacity:0', '<b>&gt;</b>');
+  Shot.kf(tbox, 'opacity', [[0, 0], [ENTER + 6, 0], [ENTER + 14, 1, 'outCubic']]);
+  line(tw, 28, 350, 230, '', ENTER + 24, ENTER + 40);
+  lightWin(tw, 14, 46, '#2f2f2c');
+
+  // the cursor of shot 058 hops here: bx/by = his landing place, x/y = the offset back to the engine position (960 / 590)
+  const LX = 141 + 2 * CW + 9.6, LY = 249 + DY;
+  const c1 = el(T.g, 'robot cur', `--bx:${LX}; --by:${LY}; --size:104`);
+  Robot.build(c1);
+  Shot.hops(c1, { x: 960 - LX, y: 590 - LY }, [{ f: HOP, x: 0, y: 0, dur: HOP_DUR, h: 150, sq: 0.2 }]);
+  Shot.kf(c1, '--size', [[0, 104], [HOP, 104], [HOP + HOP_DUR, 40, 'inOutCubic']]);
+  Shot.kf(c1, '--glow', [[0, 1], [HOP + HOP_DUR, 1], [HOP + HOP_DUR + 3, 2.4, 'outCubic'], [HOP + HOP_DUR + 20, 1, 'inOutSine']]);
+  // while typing the cursor follows the text, after Enter it moves into the prompt box
+  const bxk = [[0, LX]];
+  for (let i = 1; i <= 6; i++) bxk.push([TYPE0 + (i - 1) * 2, LX + i * CW, 'step']);   // moves on the frame the character appears
+  bxk.push([ENTER + 8, 197.6, 'step']);
+  Shot.kf(c1, '--bx', bxk);
+  Shot.kf(c1, '--by', [[0, LY], [ENTER + 8, LY], [ENTER + 9, 387 + DY, 'step']]);
+  Shot.kf(c1, '--cb', blink(40));
+
+  // ================================================================ 2. VS Code
+  const V = group(680, 260 + DY, 600, 440, V0);
+  const vw = V.win;
+  label(V.e, 680, 218 + DY, ['VS Code', ' (also Cursor)'], V0 + 4, 92);
+  el(vw, 'vline', 'left:128px; top:44px; bottom:0');
+  el(vw, 'vline', 'left:414px; top:44px; bottom:0');
+  [80, 64, 92, 56, 76, 70].forEach((w, i) => line(vw, 18, 70 + i * 34, w, i === 1 ? 'acc' : i === 3 ? 'hi' : '', V0 + 8 + i * 3, V0 + 22 + i * 3));
+  line(vw, 150, 60, 96, 'hi', V0 + 10, V0 + 22);
+  const vind = [0, 24, 24, 48, 48, 24, 24, 0, 0], vwid = [150, 210, 170, 110, 200, 90, 160, 130, 60];
+  vind.forEach((ind, i) => line(vw, 150 + ind, 112 + i * 34, vwid[i], i === 2 || i === 6 ? 'acc' : '', V0 + 16 + i * 4, V0 + 34 + i * 4));
+  line(vw, 434, 70, 120, 'hi', V0 + 20, V0 + 34);
+  line(vw, 434, 96, 92, '', V0 + 24, V0 + 38);
+  line(vw, 434, 122, 138, '', V0 + 28, V0 + 42);
+  const vbox = el(vw, 'inbox', 'left:430px; top:352px; width:152px; height:62px', '<b>&gt;</b>');
+  lightWin(vw, 44, 66, '#2f2f2c');
+  // cursor: inside the prompt box of the side panel
+  const vcx = V.x + 430 + 2 + 16 + CW + 12 + 9.6, vcy = V.y + 352 + 31 + 20;
+  cursorAt(V.g, vcx, vcy, 40, 58);
+
+  // ================================================================ 3. JetBrains
+  const J = group(1290, 370 + DY, 560, 440, J0);
+  const jw = J.win;
+  label(J.e, 1290, 328 + DY, ['JetBrains'], J0 + 6, 106);
+  el(jw, 'vline', 'left:120px; top:44px; height:240px');
+  el(jw, 'hline', 'left:0; right:0; top:284px');
+  [70, 94, 58, 82, 66].forEach((w, i) => line(jw, 16, 70 + i * 34, w, i === 2 ? 'acc' : i === 0 ? 'hi' : '', J0 + 8 + i * 3, J0 + 22 + i * 3));
+  line(jw, 146, 60, 110, 'hi', J0 + 10, J0 + 22);
+  const jind = [0, 24, 48, 24, 0], jwid = [200, 160, 120, 180, 90];
+  jind.forEach((ind, i) => line(jw, 146 + ind, 100 + i * 34, jwid[i], i === 1 ? 'acc' : '', J0 + 16 + i * 4, J0 + 34 + i * 4));
+  line(jw, 16, 306, 110, 'hi', J0 + 26, J0 + 40);
+  line(jw, 140, 306, 60, '', J0 + 28, J0 + 42);
+  const jbox = el(jw, 'inbox', 'left:140px; top:344px; width:400px; height:62px', '<b>&gt;</b>');
+  lightWin(jw, 80, 106, '#2f2f2c');
+  const jcx = J.x + 140 + 2 + 16 + CW + 12 + 9.6, jcy = J.y + 344 + 31 + 20;
+  cursorAt(J.g, jcx, jcy, 40, 90);
+
+  // ================================================================ exit: the staircase slides off to the left
+  [[T, 168], [V, 172], [J, 176]].forEach(([G, f0]) => {
+    Shot.kf(G.g, 'translate', [[0, '0px 0px'], [f0, '0px 0px'], [f0 + 23, '-1920px 0px', 'inCubic']]);
+  });
+
+  // ================================================================ typed text (per frame, deterministic)
+  const cmdEl = document.getElementById('cmd');
+  const typed = (s, f0, per, f) => s.slice(0, f < f0 ? 0 : Math.min(s.length, Math.floor((f - f0) / per + 1e-6) + 1));
+  Clock.on((f) => {
+    cmdEl.textContent = typed('claude', TYPE0, 2, f);
+    labels[0].textContent = typed('Terminal', 18, 1.5, f);
+    const v = labels[1]._parts;
+    labels[1].textContent = typed(v[0], V0 + 8, 2, f) + (f >= 63 ? typed(v[1], 63, 1, f) : '');
+    labels[2].textContent = typed('JetBrains', J0 + 8, 2, f);
+  });
+</script>
+</body>
+</html>

@@ -133,7 +133,7 @@ function assemble() {
     file: `voice/lines/${l.id}.wav`, voice: MODELS[l.who].name + (l.who === 'robot' ? ' (+3 semitones)' : ''),
   }));
   fs.writeFileSync(path.join(VOICE, 'script.json'), JSON.stringify(script, null, 1));
-  const HOLD = 14;
+  const HOLD = 18;
   const srt = script.map((l, i) => {
     const next = script[i + 1];
     let endF = l.startFrame + l.frames + HOLD;

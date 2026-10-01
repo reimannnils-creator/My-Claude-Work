@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  const HOLD = 14; // frames the text stays after the voice has stopped
+  const HOLD = 18; // frames the text stays after the voice has stopped
 
   function windows() {
     const lines = (window.TIMELINE.narration || []).slice().sort((a, b) => a.start - b.start);

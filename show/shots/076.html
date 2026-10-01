@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>076</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 076 — "The timeline". Starts on the last frame of 075 (the word Cowork, the cursor, the robot in the corner).
+     The word shrinks to a heading, a horizontal line draws itself with three dots, and the robot hops along it:
+     he lands on the first dot as "January" is spoken (it lights), then on the second (it lights), the third stays dim.
+     At the end the timeline fades and the word grows back to its big size for shot 077. */
+  #hd { left: 743.2px; top: 478px; font-size: 120px; line-height: 1; white-space: pre; color: var(--fg); }
+  #hd span { display: inline-block; }
+  #cur { left: 743.2px; top: 488px; width: 56px; height: 104px; background: var(--acc); border-radius: 3px;
+         box-shadow: 0 0 26px rgba(255, 122, 26, .35); translate: 433.6px 0; }
+  #b { --size: 120; --bx: 70; --by: 880; --rot: 9; --lx: .9; --ly: -.15; }
+
+  #tl { left: 0; top: 0; width: 1920px; height: 1080px; }
+  .trk { top: 639px; height: 3px; transform-origin: 0 50%; }
+  #t1 { left: 240px; width: 720px; background: #2a2a28; }
+  #t2 { left: 960px; width: 720px; background: repeating-linear-gradient(90deg, #2a2a28 0 16px, transparent 16px 32px); }
+  #bar { left: 240px; width: 720px; background: var(--acc); box-shadow: 0 0 14px rgba(255, 122, 26, .5); scale: 0 1; }
+  .node { top: 625px; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; border: 3px solid #3a3a37; background: #0d0d0d; }
+  .ring { top: 625px; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; border: 3px solid var(--acc); opacity: 0; }
+  .lab { top: 690px; width: 520px; margin-left: -260px; text-align: center; white-space: pre; opacity: 0; }
+  .lab .d { display: block; font-size: 36px; line-height: 1.2; color: var(--dim); }
+  .lab .t { display: block; font-size: 26px; line-height: 1.5; color: #55554f; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="hd"><span>C</span><span>o</span><span>w</span><span>o</span><span>r</span><span>k</span></div>
+  <div id="cur"></div>
+  <div id="tl">
+    <div class="trk" id="t1"></div>
+    <div class="trk" id="t2"></div>
+    <div class="trk" id="bar"></div>
+    <div class="ring" id="r1" style="left:360px"></div>
+    <div class="ring" id="r2" style="left:960px"></div>
+    <div class="node" id="n1" style="left:360px"></div>
+    <div class="node" id="n2" style="left:960px"></div>
+    <div class="node" id="n3" style="left:1560px"></div>
+    <div class="lab" id="l1" style="left:360px"><span class="d">12 Jan 2026</span><span class="t">research preview</span></div>
+    <div class="lab" id="l2" style="left:960px"><span class="d">7 Jul 2026</span><span class="t">web and mobile</span></div>
+    <div class="lab" id="l3" style="left:1560px"><span class="d">16 Sep 2026</span><span class="t">one Claude</span></div>
+  </div>
+  <div class="robot idle" id="b"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // frames (local): the line draws 22-70; the robot lands on dot 1 at 100 ("January"), on dot 2 at 148; dot 3 stays dim
+  const LIT1 = 100, LIT2 = 148;
+  Shot.init({ id: 76, sfx: [[24, 'whoosh', { gain: 0.35 }], [30, 'blip', { gain: 0.6 }], [44, 'blip', { gain: 0.6, pitch: 1.12 }], [60, 'blip', { gain: 0.6, pitch: 1.25 }],
+    [LIT1, 'chirp'], [LIT1 + 2, 'pop'], [LIT2, 'chirp', { pitch: 1.15 }], [LIT2 + 2, 'pop', { pitch: 1.15 }]] });
+  const $ = (id) => document.getElementById(id);
+  const b = $('b');
+
+  // 1. the word becomes a heading (frames 6-38); the cursor goes out first
+  Shot.kf('#cur', 'opacity', [[0, 1], [4, 0, 'step']]);
+  Shot.kf('#hd', 'left', [[0, '743.2px'], [6, '743.2px'], [38, '240px', 'inOutCubic'], [170, '240px'], [199, '743.2px', 'inOutCubic']]);
+  Shot.kf('#hd', 'top', [[0, '478px'], [6, '478px'], [38, '232px', 'inOutCubic'], [170, '232px'], [199, '380px', 'inOutCubic']]);
+  Shot.kf('#hd', 'fontSize', [[0, '120px'], [6, '120px'], [38, '48px', 'inOutCubic'], [170, '48px'], [199, '120px', 'inOutCubic']]);
+
+  // 2. the line draws from left to right, the dots pop where it passes
+  Shot.kf('#t1', 'scale', [[0, '0 1'], [22, '0 1'], [70, '1 1', 'inOutSine']]);
+  Shot.kf('#t2', 'scale', [[0, '0 1'], [44, '0 1'], [76, '1 1', 'inOutSine']]);
+  const pops = [[30, 'n1', 'l1'], [44, 'n2', 'l2'], [60, 'n3', 'l3']];
+  pops.forEach(([f, n, l]) => {
+    Shot.kf('#' + n, 'scale', [[0, 0], [f, 0], [f + 10, 1, 'outBack']]);
+    Shot.kf('#' + l, 'translate', [[0, '0px 10px'], [f + 2, '0px 10px'], [f + 14, '0px 0px', 'outCubic']]);
+  });
+
+  // 3. a dot lights: fill, glow, a ring that expands, the label turns bright
+  const light = (n, r, l, f) => {
+    Shot.kf('#' + n, 'backgroundColor', [[0, '#0d0d0d'], [f, '#0d0d0d'], [f + 6, '#ff7a1a', 'outCubic']]);
+    Shot.kf('#' + n, 'borderColor', [[0, '#3a3a37'], [f, '#3a3a37'], [f + 6, '#ff7a1a', 'outCubic']]);
+    Shot.kf('#' + n, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [f, '0 0 0 rgba(255,122,26,0)'], [f + 8, '0 0 26px rgba(255,122,26,.7)', 'outCubic']]);
+    Shot.kf('#' + r, 'opacity', [[0, 0], [f, 0.9], [f + 22, 0, 'outCubic']]);
+    Shot.kf('#' + r, 'scale', [[0, 1], [f, 1], [f + 22, 3.4, 'outCubic']]);
+    Shot.kf('#' + l + ' .d', 'color', [[0, '#7c7c76'], [f, '#7c7c76'], [f + 10, '#d8d8d0', 'outCubic']]);
+  };
+  light('n1', 'r1', 'l1', LIT1);
+  light('n2', 'r2', 'l2', LIT2);
+  // the orange line follows him: first to dot 1, then on to dot 2 (scale of a 720 px bar: 120 px = .1667, 720 px = 1)
+  Shot.kf('#bar', 'scale', [[0, '0 1'], [LIT1 - 14, '0 1'], [LIT1, '0.1667 1', 'outCubic'], [110, '0.1667 1'], [LIT2, '1 1', 'inOutSine']]);
+
+  // 4. the end: the timeline fades out (the third dot never lit)
+  ['t1', 't2', 'bar', 'n1', 'n2', 'n3', 'l1', 'l2', 'l3'].forEach((id) => {
+    if (id.startsWith('l')) return;      // the labels get their own opacity keys below (appear + fade in one animation)
+    Shot.kf($(id), 'opacity', [[0, 1], [168, 1], [186, 0, 'inOutSine']]);
+  });
+  ['l1', 'l2', 'l3'].forEach((id, i) => {
+    const f = pops[i][0];
+    Shot.kf('#' + id, 'opacity', [[0, 0], [f + 2, 0], [f + 14, 1, 'outCubic'], [168, 1], [186, 0, 'inOutSine']]);
+  });
+
+  // 5. the robot: he rises from the corner into the line's start, hops along it, then drops down to where shot 077 begins
+  const P = (x, y) => ({ x: x - 70, y: y - 880 });          // stage ground point -> --x / --y offset from the anchor
+  const hop = (f, x, y, dur, h) => Object.assign({ f, dur, h }, P(x, y));
+  Shot.hops(b, { x: 0, y: 0 }, [
+    hop(44, 240, 640, 26, 70),             // onto the start of the line
+    hop(LIT1 - 14, 360, 621, 14, 26),      // dot 1, lands as "January" begins
+    hop(LIT1 + 10, 660, 640, 14, 40),
+    hop(LIT2 - 16, 960, 621, 16, 40),      // dot 2
+    hop(172, 960, 830, 16, 40),            // down to the floor of shot 077
+  ]);
+  Shot.kf(b, '--size', [[0, 120], [172, 120], [190, 140, 'inOutSine']]);
+  Shot.kf(b, '--rot', [[0, 9], [40, 9], [60, 0, 'inOutSine'], [168, 0]]);
+  Shot.kf(b, '--lx', [[0, 0.9], [40, 0.9], [60, 0.7, 'inOutSine'], [LIT2 + 4, 0.7], [LIT2 + 12, 1, 'outCubic'], [170, 1], [190, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, -0.15], [40, -0.15], [60, 0, 'inOutSine']]);
+  Shot.kf(b, '--es', [[0, 1], [LIT1 - 2, 1], [LIT1 + 4, 1.25, 'outCubic'], [LIT1 + 18, 1, 'inOutSine'], [LIT2 - 2, 1], [LIT2 + 4, 1.25, 'outCubic'], [LIT2 + 18, 1, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1], [LIT1, 1], [LIT1 + 6, 1.6, 'outCubic'], [LIT1 + 30, 1, 'inOutSine'], [LIT2, 1], [LIT2 + 6, 1.8, 'outCubic'], [LIT2 + 30, 1, 'inOutSine']]);
+</script>
+</body>
+</html>

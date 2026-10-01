@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>003</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 003 — "This is Claude". He stands alone, the word types in under him. Then the camera pulls back
+     (his --size and ground point shrink, the world around him is a canvas that is redrawn at the new zoom, so
+     the robot is never scaled) and a dotted grid ripples out around him: tiny in a vast space. At "orange" the
+     grey world dims and his glow rises: the only orange on the stage. Starts exactly where 002 ends. */
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #word { left: 0; top: 0; white-space: pre; line-height: 1; color: var(--fg); }
+  #word .cr { display: inline-block; width: .5em; height: .95em; margin-left: .06em; vertical-align: top; background: currentColor; }
+  #lab { left: 0; top: 0; font-size: 30px; line-height: 1; white-space: pre; color: var(--acc); }
+  #b { --size: 300; --bx: 960; --by: 660; --glow: 1.2; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="cv" width="1920" height="1080"></canvas>
+  <div id="word"><span id="wt"></span><span class="cr"></span></div>
+  <div id="lab"></div>
+  <div class="robot idle" id="b"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  const WORD = 'Claude', LABEL = '--acc: #ff7a1a;';
+  const W0 = 36, LAB0 = 196;                       // first letter of the word / of the label
+  const sfx = [[100, 'whoosh', { gain: 0.5 }], [152, 'blip', { gain: 0.6 }], [186, 'chirp', { gain: 0.7 }]];
+  for (let i = 0; i < WORD.length; i++) sfx.push([W0 + 2 * i, 'key', { gain: 0.6 }]);
+  for (let i = 0; i < LABEL.length; i++) sfx.push([LAB0 + 2 * i, 'key', { gain: 0.4 }]);
+  Shot.init({ id: 3, sfx });
+  const b = document.getElementById('b');
+
+  // ---- camera: z = zoom (1 -> .3). The robot's size and ground point follow it, the world is redrawn.
+  const ZK = [{ f: 0, v: 1 }, { f: 100, v: 1 }, { f: 152, v: 0.3, ease: 'inOutCubic' }];
+  Shot.kf(b, '--size', ZK.map((k) => [k.f, 300 * k.v, k.ease]));
+  Shot.kf(b, '--by', ZK.map((k) => [k.f, 540 + 120 * k.v, k.ease]));
+
+  // ---- his life
+  Shot.hops(b, { x: 0, y: 0 }, [{ f: 54, dur: 16, h: 26 }, { f: 192, dur: 14, h: 20 }]);
+  Shot.kf(b, '--glow', [[0, 1.2], [30, 1, 'inOutSine'], [184, 1], [204, 2.1, 'outCubic']]);
+  Shot.kf(b, '--ly', [[0, 0], [20, 0], [32, 0.8, 'inOutSine'], [52, 0.8], [62, 0, 'inOutSine'], [104, 0], [116, -0.6, 'outCubic'], [136, -0.6], [150, 0, 'inOutSine']]);
+  Shot.kf(b, '--lx', [[0, 0], [64, 0], [72, -0.7, 'inOutSine'], [86, -0.7], [94, 0.7, 'inOutSine'], [104, 0.7], [112, 0, 'inOutSine'],
+    [156, 0], [164, -0.8, 'inOutSine'], [174, -0.8], [182, 0.8, 'inOutSine'], [190, 0.8], [198, 0, 'inOutSine']]);
+  Shot.kf(b, '--es', [[0, 1], [112, 1], [118, 1.25, 'outCubic'], [140, 1.25], [152, 1, 'inOutSine'], [190, 1], [196, 1.2, 'outCubic'], [214, 1, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [54, 0], [62, -10, 'outSine'], [72, 6, 'inOutSine'], [84, 0, 'inOutSine'], [192, 0], [200, -9, 'outSine'], [210, 5, 'inOutSine'], [222, 0, 'inOutSine']]);
+  Shot.kf(b, '--rot', [[0, 0], [30, 0], [42, -3, 'inOutSine'], [56, 0, 'inOutSine']]);
+
+  // ---- the world
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const word = document.getElementById('word'), wt = document.getElementById('wt'), cr = word.querySelector('.cr'), lab = document.getElementById('lab');
+  const type = (el, s, f0, f) => { el.textContent = s.slice(0, Math.max(0, Math.min(s.length, Math.floor((f - f0) / 2) + 1))); };
+  const SP = 120, HX = 2300, HY = 1250;             // grid spacing and half size of the dotted frame (world px)
+  const E = Ease.E;
+
+  Clock.on((f) => {
+    f = Math.floor(f + 1e-6);
+    const z = Ease.keys(ZK, f);
+    ctx.reset();
+    // the ripple of dots expands from him while the camera pulls back
+    const front = f < 100 ? 0 : 3200 * Ease.prog(f, 102, 190, 'outQuad');
+    const dim = 1 - 0.55 * Ease.prog(f, 182, 204, 'inOutSine');
+    for (let i = -20; i <= 20; i++) {
+      for (let j = -11; j <= 11; j++) {
+        const wx = i * SP, wy = j * SP + 60;              // world offset from the camera centre (960, 540)
+        if (Math.abs(wx) > HX || Math.abs(wy) > HY) continue;
+        const d = Math.hypot(wx, wy - 120);
+        const a = Ease.clamp((front - d) / 380) * dim;
+        if (a <= 0.01) continue;
+        const x = 960 + wx * z, y = 540 + wy * z;
+        if (x < -4 || x > 1924 || y < -4 || y > 1084) continue;
+        ctx.fillStyle = `rgba(170,170,160,${(0.8 * a).toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(x, y, 2.4, 0, 7); ctx.fill();
+      }
+    }
+    // the dotted frame draws itself clockwise from the top left corner
+    const p = Ease.prog(f, 138, 190, 'inOutCubic');
+    if (p > 0) {
+      const L = 960 - HX * z, R = 960 + HX * z;
+      const top = 540 + (-HY + 60) * z, bot = 540 + (HY + 60) * z;
+      const w = R - L, h = bot - top, per = 2 * (w + h), step = 14;
+      ctx.fillStyle = `rgba(200,200,190,${(0.75 * dim).toFixed(3)})`;
+      for (let s = 0; s <= p * per; s += step) {
+        let x, y;
+        if (s < w) { x = L + s; y = top; } else if (s < w + h) { x = R; y = top + (s - w); } else if (s < 2 * w + h) { x = R - (s - w - h); y = bot; } else { x = L; y = bot - (s - 2 * w - h); }
+        ctx.fillRect(x - 2, y - 2, 4, 4);
+      }
+    }
+    // the word follows the world: it sits under him
+    const fs = 96 * z, wy = 540 + 250 * z;
+    type(wt, WORD, W0, f);
+    word.style.fontSize = fs + 'px';
+    word.style.left = (960 - WORD.length * 0.6021 * fs / 2) + 'px';
+    word.style.top = (wy - fs / 2) + 'px';
+    const wc = Ease.prog(f, 180, 204, 'inOutSine');
+    word.style.color = `rgb(${Math.round(216 + (92 - 216) * wc)},${Math.round(216 + (92 - 216) * wc)},${Math.round(208 + (88 - 208) * wc)})`;
+    cr.style.opacity = (f >= 30 && f < 84 && (f < 50 || Math.floor((f - 50) / 10) % 2 === 0)) ? 1 : 0;
+    // the label under the word
+    type(lab, LABEL, LAB0, f);
+    lab.style.left = (960 - LABEL.length * 0.6021 * 30 / 2) + 'px';
+    lab.style.top = (540 + 250 * z + 60) + 'px';
+  });
+</script>
+</body>
+</html>

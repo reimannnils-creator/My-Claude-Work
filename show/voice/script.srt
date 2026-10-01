@@ -199,19 +199,19 @@ Fable.
 Fable 5.1 is the most capable widely available model.
 
 51
-00:03:53,750 --> 00:03:56,925
+00:03:54,125 --> 00:03:57,300
 For the hardest, longest jobs. It takes longer.
 
 52
-00:03:58,500 --> 00:04:01,775
+00:03:59,000 --> 00:04:02,275
 There's also Mythos 5.1. You can't select it.
 
 53
-00:04:02,000 --> 00:04:05,750
+00:04:02,625 --> 00:04:06,375
 Only selected organisations use it. Project Glasswing.
 
 54
-00:04:06,000 --> 00:04:09,425
+00:04:06,500 --> 00:04:09,925
 The point: the right size. Not always the biggest.
 
 55

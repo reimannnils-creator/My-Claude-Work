@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>075</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 075 — "Cowork". An empty stage. A cursor blinks on the beat, then types the word "Cowork" (120 px) in
+     step with the spoken word; the robot (size 120) rises into the bottom-left corner, follows the cursor with his eyes
+     and gives one small hop when the word is complete. The last frame is the first frame of shot 076. */
+  #word { left: 743.2px; top: 478px; font-size: 120px; line-height: 1; white-space: pre; color: var(--fg); }
+  #word span { display: inline-block; opacity: 0; }
+  #cur { left: 743.2px; top: 488px; width: 56px; height: 104px; background: var(--acc); opacity: 0; border-radius: 3px;
+         box-shadow: 0 0 26px rgba(255, 122, 26, .35); }
+  #b { --size: 120; --bx: 70; --by: 880; --rot: 9; --lx: .9; --ly: -.15; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="word"><span>C</span><span>o</span><span>w</span><span>o</span><span>r</span><span>k</span></div>
+  <div id="cur"></div>
+  <div class="robot idle" id="b"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // the word is spoken at local 50-64 ("Cowork" in n100): one letter every 3 frames, the last one lands as the word ends
+  const T0 = 50, STEP = 3, CW = 120 * 0.6021;   // character width of the mono font at 120 px
+  const sfx = [[10, 'tick', { gain: 0.5 }], [24, 'whoosh', { gain: 0.35 }], [46, 'pop', { gain: 0.7 }]];
+  for (let i = 0; i < 6; i++) sfx.push([T0 + i * STEP, 'key', { gain: 0.9 }]);
+  Shot.init({ id: 75, sfx });
+  const b = document.getElementById('b');
+
+  // letters: each one appears on its frame (step: the value jumps on the key)
+  document.querySelectorAll('#word span').forEach((s, i) => {
+    Shot.kf(s, 'opacity', [[0, 0], [T0 + i * STEP, 1, 'step']]);
+    // "you may remember": a wave of orange runs through the letters once the word stands
+    Shot.kf(s, 'color', [[0, '#d8d8d0'], [98 + i * 4, '#d8d8d0'], [106 + i * 4, '#ff7a1a', 'outCubic'], [120 + i * 4, '#d8d8d0', 'inOutSine']]);
+  });
+
+  // the cursor: appears at frame 10 and blinks on the beat (on 1 beat, off 1 beat), stays solid while typing,
+  // jumps one cell to the right with every letter, blinks again afterwards and is lit again at the end
+  const cur = document.getElementById('cur');
+  const op = [[0, 0], [10, 1, 'step'], [30, 0, 'step'], [40, 1, 'step']];
+  op.push([78, 0, 'step'], [98, 1, 'step'], [118, 0, 'step'], [138, 1, 'step']);
+  Shot.kf(cur, 'opacity', op);
+  const tr = [[0, '0px 0px']];
+  for (let i = 0; i < 6; i++) tr.push([T0 + i * STEP, (CW * (i + 1)).toFixed(2) + 'px 0px', 'step']);
+  Shot.kf(cur, 'translate', tr);
+
+  // the robot rises out of the corner (diagonal, overshoot), then looks at the cursor
+  Shot.kf(b, '--rot', [[0, 28], [24, 28], [46, 9, 'outBack'], [100, 9], [112, 3, 'inOutSine'], [136, 9, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0.3], [24, 0.3], [46, -0.15, 'inOutSine']]);
+  Shot.kf(b, '--es', [[0, 1], [64, 1], [70, 1.25, 'outCubic'], [90, 1, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1], [64, 1], [72, 1.7, 'outCubic'], [100, 1, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [66, 0], [74, 14, 'outCubic'], [96, -6, 'inOutSine'], [118, 0, 'inOutSine']]);
+  Shot.kf(b, '--op', [[0, 0], [24, 0], [34, 1, 'outCubic']]);
+  // slide-in and the recognition hop go through the same two properties: --x / --y offsets by hops(), the entrance is a CSS offset on the bx/by anchors
+  Shot.kf(b, '--bx', [[0, -150], [24, -150], [46, 70, 'outBack']]);
+  Shot.kf(b, '--by', [[0, 1040], [24, 1040], [46, 880, 'outBack']]);
+  // one hop in place when the word is complete (take-off 68, landing 84)
+  Shot.hops(b, { x: 0, y: 0 }, [{ f: 68, x: 0, y: 0, dur: 16, h: 36 }]);
+  // after the hop he glances at the cursor and back to the word
+  Shot.kf(b, '--lx', [[0, 0.5], [24, 0.5], [46, 0.9, 'inOutSine'], [100, 0.9], [112, 0.5, 'inOutSine'], [128, 0.9, 'inOutSine']]);
+</script>
+</body>
+</html>

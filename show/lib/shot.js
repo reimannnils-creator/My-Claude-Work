@@ -113,11 +113,12 @@
       const dur = hp.dur || 18, h = hp.h === undefined ? 50 : hp.h, sq = hp.sq === undefined ? 0.18 : hp.sq;
       const nx = hp.x === undefined ? x : hp.x, ny = hp.y === undefined ? y : hp.y;
       const f = hp.f, apex = Math.round(dur * 0.45), top = Math.min(y, ny) - h;
-      if (f - 6 < last) throw new Error('Shot.hops: hop at ' + f + ' starts before the previous one has settled (' + last + ')');
+      if (f <= last) throw new Error('Shot.hops: hop at ' + f + ' starts before the previous one has settled (' + last + ')');
+      const ant = Math.min(6, f - last);                 // anticipation shrinks when hops follow each other closely
       kx.push([f, x], [f + dur, nx, 'inOutSine']);
       ky.push([f, y], [f + apex, top, 'outCubic'], [f + dur, ny, 'inQuad']);
-      ksy.push([f - 6, 1], [f, 1 - sq, 'inOutSine'], [f + 3, 1 + sq * 0.8, 'outCubic'], [f + dur - 3, 1 + sq * 0.25, 'inOutSine'], [f + dur, 1 - sq * 1.1, 'outCubic'], [f + dur + 5, 1, 'outBack']);
-      ksx.push([f - 6, 1], [f, 1 + sq * 0.5, 'inOutSine'], [f + 3, 1 - sq * 0.4, 'outCubic'], [f + dur - 3, 1 - sq * 0.12, 'inOutSine'], [f + dur, 1 + sq * 0.65, 'outCubic'], [f + dur + 5, 1, 'outBack']);
+      ksy.push([f - ant, 1], [f, 1 - sq, 'inOutSine'], [f + 3, 1 + sq * 0.8, 'outCubic'], [f + dur - 3, 1 + sq * 0.25, 'inOutSine'], [f + dur, 1 - sq * 1.1, 'outCubic'], [f + dur + 5, 1, 'outBack']);
+      ksx.push([f - ant, 1], [f, 1 + sq * 0.5, 'inOutSine'], [f + 3, 1 - sq * 0.4, 'outCubic'], [f + dur - 3, 1 - sq * 0.12, 'inOutSine'], [f + dur, 1 + sq * 0.65, 'outCubic'], [f + dur + 5, 1, 'outBack']);
       last = f + dur + 5;
       x = nx; y = ny;
       if (info) {
@@ -163,6 +164,8 @@
     fr.setAttribute('scrolling', 'no');
     fr.style.cssText = 'position:absolute;border:0;background:#0d0d0d;' + (css || '');
     pending.add(fr);
+    // a page that does not exist (yet) or fails never reports ready: release it a few seconds after it loaded
+    fr.addEventListener('load', () => setTimeout(() => { if (pending.delete(fr) && !pending.size && resolveFrames) resolveFrames(); }, 4000));
     host.appendChild(fr);
     return fr;
   };
