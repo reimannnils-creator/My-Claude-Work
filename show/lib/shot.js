@@ -96,6 +96,41 @@
     },
   };
 
+  /* Shot.hops(el, start, hops) — a choreography of hops as ONE set of animations on the robot's
+   * --x --y --sx --sy (do not animate those four again on the same element).
+   *   start: { x, y }                 values of --x/--y before the first hop
+   *   hops:  [{ f, x, y, dur, h, sq }] take off at local frame f, land at --x = x, --y = y after
+   *          dur frames (default 18), arc height h px above the higher end (default 50),
+   *          sq = squash amount (default .18). x / y may be omitted to keep the previous value.
+   * Every hop: anticipation squash (6 frames before f), stretch in the air, landing squash, settle.
+   * Adds 'jump' and 'land' sound cues. Returns the final {x, y}.  */
+  Shot.hops = function (el, start, hops, opt = {}) {
+    const info = Shot.info;
+    let x = start.x || 0, y = start.y || 0;
+    const kx = [[0, x]], ky = [[0, y]], ksx = [[0, 1]], ksy = [[0, 1]];
+    let last = 0;
+    for (const hp of hops) {
+      const dur = hp.dur || 18, h = hp.h === undefined ? 50 : hp.h, sq = hp.sq === undefined ? 0.18 : hp.sq;
+      const nx = hp.x === undefined ? x : hp.x, ny = hp.y === undefined ? y : hp.y;
+      const f = hp.f, apex = Math.round(dur * 0.45), top = Math.min(y, ny) - h;
+      if (f - 6 < last) throw new Error('Shot.hops: hop at ' + f + ' starts before the previous one has settled (' + last + ')');
+      kx.push([f, x], [f + dur, nx, 'inOutSine']);
+      ky.push([f, y], [f + apex, top, 'outCubic'], [f + dur, ny, 'inQuad']);
+      ksy.push([f - 6, 1], [f, 1 - sq, 'inOutSine'], [f + 3, 1 + sq * 0.8, 'outCubic'], [f + dur - 3, 1 + sq * 0.25, 'inOutSine'], [f + dur, 1 - sq * 1.1, 'outCubic'], [f + dur + 5, 1, 'outBack']);
+      ksx.push([f - 6, 1], [f, 1 + sq * 0.5, 'inOutSine'], [f + 3, 1 - sq * 0.4, 'outCubic'], [f + dur - 3, 1 - sq * 0.12, 'inOutSine'], [f + dur, 1 + sq * 0.65, 'outCubic'], [f + dur + 5, 1, 'outBack']);
+      last = f + dur + 5;
+      x = nx; y = ny;
+      if (info) {
+        Shot.sfx.push({ F: info.start + f, type: 'jump', shot: info.id, gain: hp.gain || 0.8, pitch: hp.pitch || 1 });
+        Shot.sfx.push({ F: info.start + f + dur, type: 'land', shot: info.id, gain: hp.gain || 0.9 });
+      }
+    }
+    // keys of one property must not move backwards in time: drop anything that would
+    const clean = (k) => { const out = []; for (const e of k) { if (!out.length || e[0] >= out[out.length - 1][0]) out.push(e); } return out; };
+    Shot.kf(el, '--x', clean(kx)); Shot.kf(el, '--y', clean(ky)); Shot.kf(el, '--sx', clean(ksx)); Shot.kf(el, '--sy', clean(ksy));
+    return { x, y };
+  };
+
   // Real miniature shots inside a shot (film strip, mosaic): Shot.iframe()
   // creates an <iframe> of another shot as a still (?f=N&nosubs). The clock only
   // starts when every such frame has reported that its still is drawn.

@@ -1,0 +1,94 @@
+/* lib/ui.css — the shared look of abstract devices, windows and chat UI.
+   Optional: <link rel="stylesheet" href="../lib/ui.css"> after theme.css.
+   Everything is an OUTLINE (terminal aesthetic), nothing imitates a real product.
+   Give each element left/top/width/height (the stage makes everything absolute).
+   State classes: .lit (orange outline + glow), .dim (faint). Animate them with
+   Shot.kf on borderColor / opacity / boxShadow, or by switching the class in Clock.on. */
+
+:root {
+  --edge: #3a3a37;      /* normal outline colour of devices and windows */
+  --panel: #101010;     /* fill of windows */
+  --panel2: #131312;    /* fill of menus */
+}
+
+/* ---------------------------------------------------------------- devices */
+.phone, .tablet, .laptop-screen, .win {
+  border: 3px solid var(--edge);
+  background: var(--panel);
+  transition: none;
+}
+.phone { border-radius: 36px; }
+.phone::before {                         /* the notch bar */
+  content: ""; position: absolute; left: 50%; top: 12px; width: 22%; height: 7px; margin-left: -11%;
+  border-radius: 4px; background: var(--edge);
+}
+.tablet { border-radius: 26px; }
+.laptop-screen { border-radius: 14px 14px 4px 4px; }
+.laptop-base {                           /* the thin base under a laptop screen: put it 8 px below, wider by 8 % */
+  height: 12px; border: 3px solid var(--edge); border-radius: 0 0 14px 14px; background: var(--panel);
+}
+.lit { border-color: var(--acc) !important; box-shadow: 0 0 28px rgba(255, 122, 26, .35); }
+.faint { border-color: var(--faint) !important; }
+
+/* ---------------------------------------------------------------- windows (term/browser are in theme.css) */
+.win { border-radius: 14px; overflow: hidden; }
+.win > .bar { left: 0; right: 0; top: 0; height: 44px; border-bottom: 2px solid var(--faint); background: #121212; }
+.win > .bar i { position: absolute; top: 15px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--edge); }
+.win > .bar i:nth-child(1) { left: 18px; }
+.win > .bar i:nth-child(2) { left: 42px; }
+.win > .bar i:nth-child(3) { left: 66px; }
+.win > .bar .title { left: 0; right: 0; top: 8px; text-align: center; font-size: 18px; color: var(--dim); }
+
+/* ---------------------------------------------------------------- placeholder text: rows of bars */
+.ln { height: 9px; border-radius: 5px; background: #2a2a28; }
+.ln.hi { background: #4a4a46; }
+.ln.acc { background: var(--acc); }
+
+/* ---------------------------------------------------------------- chat */
+.bubble { border: 2px solid var(--faint); border-radius: 18px; background: #121211; }
+.bubble.me { border-color: #3a3a37; border-radius: 18px 18px 4px 18px; }
+.bubble.ai { border-radius: 18px 18px 18px 4px; }
+.bubble.new { border-color: var(--acc); border-width: 3px; }   /* "from the next reply" */
+
+.inputbox { height: 84px; border: 2px solid var(--edge); border-radius: 22px; background: var(--panel); }
+.send {                                   /* the send button: a rounded square with an up arrow */
+  width: 56px; height: 56px; border: 2px solid var(--edge); border-radius: 16px; background: var(--panel2);
+}
+.send::before {                           /* arrow shaft + head */
+  content: ""; position: absolute; left: 50%; top: 16px; width: 3px; height: 24px; margin-left: -1.5px; background: var(--fg);
+}
+.send::after {
+  content: ""; position: absolute; left: 50%; top: 15px; width: 14px; height: 14px; margin-left: -8px;
+  border-left: 3px solid var(--fg); border-top: 3px solid var(--fg); transform: rotate(45deg);
+}
+/* the model pill NEXT TO the send button: a label and a chevron */
+.pill {
+  height: 56px; padding: 0 44px 0 22px; line-height: 52px; font-size: 24px; color: var(--fg); white-space: nowrap;
+  border: 2px solid var(--edge); border-radius: 28px; background: var(--panel2);
+}
+.pill::after {
+  content: ""; position: absolute; right: 20px; top: 19px; width: 10px; height: 10px;
+  border-right: 3px solid var(--dim); border-bottom: 3px solid var(--dim); transform: rotate(45deg);
+}
+.pill.lit { color: var(--acc); }
+
+/* the menu panel that opens from the pill: rows "Model", "Effort", "Thinking" */
+.menu { border: 2px solid var(--edge); border-radius: 18px; background: var(--panel2); overflow: hidden; }
+.menu .row { left: 0; right: 0; height: 76px; border-bottom: 2px solid var(--faint); padding: 0 28px; font-size: 32px; line-height: 72px; color: var(--fg); }
+.menu .row:last-child { border-bottom: 0; }
+.menu .row .val { position: absolute; right: 28px; top: 0; font-size: 26px; color: var(--dim); }
+.menu .row.lit { color: var(--acc); box-shadow: none; background: rgba(255, 122, 26, .07); }
+
+/* ---------------------------------------------------------------- chips and tags (plain text labels, never logos) */
+.chip {
+  display: inline-block; height: 40px; padding: 0 16px; line-height: 36px; font-size: 22px; color: var(--dim); white-space: nowrap;
+  border: 2px solid var(--faint); border-radius: 20px; background: transparent;
+}
+.chip.lit { color: var(--acc); border-color: var(--acc); }
+.chip.fg { color: var(--fg); border-color: var(--edge); }
+
+/* a toggle switch (Extended, thinking): 92 x 48 */
+.toggle { width: 92px; height: 48px; border: 2px solid var(--edge); border-radius: 24px; background: var(--panel2); }
+.toggle::after { content: ""; position: absolute; left: 6px; top: 6px; width: 32px; height: 32px; border-radius: 50%; background: var(--dim); }
+.toggle.on { border-color: var(--acc); }
+.toggle.on::after { left: 50px; background: var(--acc); }
