@@ -128,3 +128,38 @@ pitch, landing = low sine impulse, switch = click + thump, etc. The cues are dec
 The music sits at −9 dB under a side-chain compressor keyed by the voice (automatic ducking), sound effects on top,
 voice on top of everything; the whole mix is normalised to −16 LUFS (two-pass `loudnorm`) and gated to digital
 silence from F23921.
+
+## How the 100 shots were built
+
+- Foundation first (toolchain, robot, plan, narration, voice, music, SHOT_GUIDE), then three reference shots by the
+  lead (001, 002 the wake-up; 031 the live-code staircase) to prove robot, hops, live code, recording and determinism
+  end to end (`tools/determinism.js 31 150`: 0 differing values).
+- Nine parallel builder agents (A scenes 1, 2, 13; B scene 3; C scenes 4 + 7; D scene 5 first half; E scene 5 second
+  half + scene 9; F scene 6; G scene 8; H scene 10; I scene 11) worked from SHOT_GUIDE.md, a per-scene brief generated
+  from `timeline.json` (`node tools/brief.js N`) and fixed handoff states between scenes (every scene starts and ends on
+  an empty stage; 005→006 is a robot match cut; 030→031→032 is fixed pixel by pixel). The lead built scene 12
+  (091-097) from the real bug log. Scene 5 was split between two builders on purpose: every model has its own look.
+- Central review of all 100 shots: `tools/review.js` (5 frames per shot, 20 sheets), `tools/lint.js` (page errors,
+  subtitle band, text under 20 px, margins), `tools/boundaries.js` (PSNR between the last frame of a shot and the first
+  of the next: every boundary ≥ 28 dB; the only hard cuts, inside scene 12, got a short dip to the background colour),
+  `tools/determinism.js` (played-through frame == directly opened frame).
+- Bugs: ~60 real bugs were logged (FIXES.md, fixes/). The one told in scene 12 is E-071 (the number moved but the robot's
+  eyes did not: his own CSS declaration beat the inherited value) — a bug against the film's own central rule. Its
+  live line is trimmed to `#b { --cg: 77; }` (16 characters) because the real changed line is 52 characters long; the full
+  real diff is shown in shot 096.
+- Honest notes: where a builder fixed a bug in place before saving the old file, the "before" file was rebuilt from the
+  finished shot by putting the faulty lines back (said in each log). `fixes/E-071-before.html` is the original.
+
+## Final render (measured)
+
+- `node record.js`: all 100 shots at 1920×1080 / 40 fps with 3 parallel browsers in **1024 s (17 min)**; the per-shot
+  times add up to 3058 s (mean 30.6 s, median 28.1 s per shot; every shot's time is in RENDER_TIMES.txt). Typical shots
+  record at 8-15 frames/s per browser; the slowest are the quiz shots 083-090 with a JS camera (4.2-4.5 frames/s). No
+  quality reduction was needed (resolution and frame rate were never lowered).
+- `node build.js`: join, audio render, mix, two-pass loudness and mux in 127 s.
+- Result `claude-explained.mp4`: H.264 High, yuv420p, 1920×1080, **40 fps constant, exactly 24000 frames, 600.000 s**,
+  AAC 48 kHz stereo 256 kb/s, −16.1 LUFS integrated, 95 MB. `tools/check.js`: all checks pass (100 gap-free shots, frame
+  count, duration, audio in sync with the voice track at 0 ms offset, silence from F23921).
+- The silent tail: the mix is gated to exact zeros from F23921 (598.000 s). After the AAC encode the first 20 ms still
+  carry ≤ 5/32768 (codec overlap), then every sample is exactly 0 until the end.
+- A 720p preview (every 4th frame, 10 fps) was rendered first (187 s) and reviewed (`npm run preview`).
