@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>041</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 041 — "Mythos". MYTHOS = locked, eerie. Starts on the last frame of 040 (the floor line, him on the left at
+     size 200). The model menu builds up on the floor (the four he can pick light up under his gaze one by one); below
+     it a dimmed, hatched row flickers in: "Mythos 5.1" with a padlock. He dashes at it twice and bounces off (the row
+     jolts, the lock rattles, a low buzz). Then, slowly, a ring of abstract building outlines turns in the dark to
+     the right: "selected organisations", "Project Glasswing". Everything fades, he hops back: the first frame of 042. */
+  #floor { left: 140px; top: 620px; width: 1640px; height: 2px; background: #2a2a28; }
+  #menu { left: 520px; top: 222px; width: 520px; height: 308px; }
+  #menu .row { padding-left: 62px; }
+  #menu .row .dot { left: 28px; top: 31px; width: 14px; height: 14px; border-radius: 3px; border: 2px solid var(--acc-dim); }
+  #lock { left: 520px; top: 544px; width: 520px; height: 76px; border: 2px solid #34342f; border-radius: 18px; background:
+          repeating-linear-gradient(135deg, rgba(255,255,255,.028) 0 5px, transparent 5px 12px), #0e0e0d; }
+  #lock .nm { left: 84px; top: 0; font-size: 32px; line-height: 72px; color: #4a4a46; white-space: pre; }
+  #lock .ic { left: 24px; top: 14px; width: 40px; height: 46px; transform-origin: 50% 80%; }
+  #lock .sh { left: 8px; top: 0; width: 24px; height: 24px; border: 3px solid #6a6a64; border-bottom: 0; border-radius: 12px 12px 0 0; }
+  #lock .bd { left: 0; top: 20px; width: 40px; height: 26px; border: 3px solid #6a6a64; border-radius: 6px; background: #121211; }
+  #lock .bd::after { content: ""; position: absolute; left: 50%; top: 6px; width: 4px; height: 8px; margin-left: -2px; background: #6a6a64; border-radius: 2px; }
+  #lockglow { left: 520px; top: 544px; width: 520px; height: 76px; border-radius: 18px; box-shadow: 0 0 34px rgba(255,122,26,.0); }
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  .tx { white-space: pre; line-height: 1; }
+  #ts { left: 1225px; top: 688px; font-size: 34px; color: var(--fg); }
+  #tp { left: 1174px; top: 748px; font-size: 54px; color: var(--acc); text-shadow: 0 0 26px rgba(255,122,26,.35); }
+  #vg { inset: 0; background: radial-gradient(ellipse at 50% 52%, rgba(0,0,0,0) 38%, rgba(0,0,0,.72) 100%); z-index: 30; pointer-events: none; opacity: 0; }
+  #sc { opacity: 0; }
+  #b { --size: 200; --bx: 330; --by: 620; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="floor"></div>
+  <div class="menu" id="menu">
+    <div class="row" style="top:0"><div class="dot"></div>Haiku 4.5</div>
+    <div class="row" style="top:76px"><div class="dot"></div>Sonnet 5.5</div>
+    <div class="row" style="top:152px"><div class="dot"></div>Opus 5.5</div>
+    <div class="row" style="top:228px"><div class="dot"></div>Fable 5.1</div>
+  </div>
+  <div id="lockglow"></div>
+  <div id="lock"><div class="ic"><div class="sh"></div><div class="bd"></div></div><div class="nm">Mythos 5.1</div></div>
+  <canvas id="cv"></canvas>
+  <div class="tx" id="ts"></div>
+  <div class="tx" id="tp"></div>
+  <div class="robot idle" id="b"></div>
+  <div class="scan" id="sc"></div>
+  <div id="vg"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  const prog = Ease.prog;
+  const TS = 'selected organisations', TP = 'Project Glasswing', KS = 176, KP = 250;
+  const sfx = [[0, 'snap', { gain: 0.4 }], [8, 'tick', { gain: 0.4 }], [14, 'tick', { gain: 0.4, pitch: 1.12 }], [20, 'tick', { gain: 0.4, pitch: 1.26 }], [26, 'tick', { gain: 0.4, pitch: 1.5 }],
+    [40, 'swell', { gain: 0.5, pitch: 0.6 }], [46, 'error', { gain: 0.12 }],
+    [80, 'jump', { gain: 0.5, pitch: 0.8 }], [94, 'thud', { gain: 0.8 }], [94, 'error', { gain: 0.22 }], [98, 'snap', { gain: 0.5, pitch: 0.7 }], [101, 'snap', { gain: 0.4, pitch: 0.6 }], [106, 'land', { gain: 0.6 }],
+    [110, 'jump', { gain: 0.5, pitch: 0.85 }], [122, 'thud', { gain: 1 }], [122, 'error', { gain: 0.32, pitch: 0.9 }], [127, 'snap', { gain: 0.5, pitch: 0.7 }], [131, 'snap', { gain: 0.4, pitch: 0.6 }], [146, 'land', { gain: 0.8 }],
+    [266, 'jump', { gain: 0.5 }], [286, 'land', { gain: 0.7 }], [168, 'swell', { gain: 0.35, pitch: 0.5 }], [284, 'ok', { gain: 0.25, pitch: 0.5 }]];
+  for (let i = 0; i < 7; i++) sfx.push([172 + 6 * i, 'pop', { gain: 0.3, pitch: 0.55 + i * 0.03 }]);
+  [204, 216, 228].forEach((f, i) => sfx.push([f, 'blip', { gain: 0.45, pitch: 0.7 + i * 0.1 }]));
+  [...TS].forEach((c, i) => { if (c !== ' ') sfx.push([KS + 2 * i, 'key', { gain: 0.3 }]); });
+  [...TP].forEach((c, i) => { if (c !== ' ') sfx.push([KP + 2 * i, 'key', { gain: 0.35 }]); });
+  Shot.init({ id: 41, sfx });
+
+  const b = document.getElementById('b');
+  // ---- the menu builds up: each row is revealed from the left, then the four models light up one by one under his gaze
+  const rows = [...document.querySelectorAll('#menu .row')];
+  Shot.kf('#menu', 'opacity', [[0, 0], [2, 0], [10, 1, 'outCubic'], [158, 1], [190, 0.38, 'inOutSine'], [270, 0.38], [296, 0, 'inOutSine']]);
+  rows.forEach((r, i) => {
+    Shot.kf(r, 'clipPath', [[0, 'inset(0 100% 0 0)'], [2 + i * 4, 'inset(0 100% 0 0)'], [18 + i * 4, 'inset(0 0% 0 0)', 'outCubic']]);
+    const t = 8 + i * 6;
+    Shot.kf(r, 'backgroundColor', [[0, 'rgba(255,122,26,0)'], [t, 'rgba(255,122,26,0)'], [t + 3, 'rgba(255,122,26,.10)', 'outCubic'], [t + 8, 'rgba(255,122,26,0)', 'inOutSine']]);
+    Shot.kf(r, 'color', [[0, '#d8d8d0'], [t, '#d8d8d0'], [t + 3, '#ff7a1a', 'outCubic'], [t + 8, '#d8d8d0', 'inOutSine']]);
+  });
+  // ---- the locked row: a flicker, then it stays dim; the lock's faint glow breathes
+  Shot.kf('#lock', 'opacity', [[0, 0], [42, 0], [43, 0.9, 'step'], [46, 0.1, 'step'], [49, 0.7, 'step'], [51, 0.2, 'step'], [54, 0.9, 'step'], [58, 1, 'inOutSine'], [190, 1], [220, 0.6, 'inOutSine'], [270, 0.6], [296, 0, 'inOutSine']]);
+  Shot.kf('#lock', 'translate', [[0, '0px 0px'], [94, '0px 0px'], [97, '14px 0px', 'outCubic'], [106, '0px 0px', 'inOutSine'], [122, '0px 0px'], [125, '22px 0px', 'outCubic'], [134, '-4px 0px', 'inOutSine'], [142, '0px 0px', 'inOutSine']]);
+  Shot.kf('#lockglow', 'translate', [[0, '0px 0px'], [94, '0px 0px'], [97, '14px 0px', 'outCubic'], [106, '0px 0px', 'inOutSine'], [122, '0px 0px'], [125, '22px 0px', 'outCubic'], [134, '-4px 0px', 'inOutSine'], [142, '0px 0px', 'inOutSine']]);
+  Shot.kf('#lockglow', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [58, '0 0 0 rgba(255,122,26,0)'], [94, '0 0 30px rgba(255,122,26,.16)', 'inOutSine'], [97, '0 0 46px rgba(255,122,26,.5)', 'outCubic'], [112, '0 0 22px rgba(255,122,26,.12)', 'inOutSine'], [125, '0 0 52px rgba(255,122,26,.6)', 'outCubic'], [160, '0 0 24px rgba(255,122,26,.14)', 'inOutSine'], [200, '0 0 34px rgba(255,122,26,.22)', 'inOutSine'], [240, '0 0 24px rgba(255,122,26,.12)', 'inOutSine'], [270, '0 0 24px rgba(255,122,26,.12)'], [296, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf('#lockglow', 'opacity', [[0, 0], [43, 0], [58, 1, 'outCubic']]);
+  Shot.kf('#lock .ic', 'rotate', [[0, '0deg'], [94, '0deg'], [97, '-12deg', 'outCubic'], [100, '9deg', 'inOutSine'], [103, '-5deg', 'inOutSine'], [106, '0deg', 'inOutSine'], [122, '0deg'], [125, '-18deg', 'outCubic'], [129, '14deg', 'inOutSine'], [133, '-8deg', 'inOutSine'], [137, '4deg', 'inOutSine'], [142, '0deg', 'inOutSine']]);
+  Shot.kf('#lock .sh', 'borderColor', [[0, '#6a6a64'], [97, '#6a6a64'], [99, '#ff7a1a', 'outCubic'], [112, '#6a6a64', 'inOutSine'], [125, '#6a6a64'], [127, '#ff7a1a', 'outCubic'], [150, '#6a6a64', 'inOutSine']]);
+  Shot.kf('#lock .bd', 'borderColor', [[0, '#6a6a64'], [97, '#6a6a64'], [99, '#ff7a1a', 'outCubic'], [112, '#6a6a64', 'inOutSine'], [125, '#6a6a64'], [127, '#ff7a1a', 'outCubic'], [150, '#6a6a64', 'inOutSine']]);
+  // ---- the mood: the stage darkens a little at the edges, faint scanlines
+  Shot.kf('#vg', 'opacity', [[0, 0], [40, 0], [70, 1, 'inOutSine'], [270, 1], [299, 0, 'inOutSine']]);
+  Shot.kf('#sc', 'opacity', [[0, 0], [40, 0], [70, 0.9, 'inOutSine'], [270, 0.9], [299, 0, 'inOutSine']]);
+
+  // ---- the robot: looks at the menu, dashes at the locked row twice and is thrown back, sits, watches the ring, hops home
+  Shot.kf(b, '--x', [[0, 0], [80, 0], [94, 90, 'inCubic'], [97, 122, 'outCubic'], [106, -30, 'inOutSine'], [110, -30], [122, 90, 'inCubic'], [125, 138, 'outCubic'], [146, -110, 'inOutSine'], [266, -110], [286, 0, 'inOutSine']]);
+  Shot.kf(b, '--y', [[0, 0], [80, 0], [87, -22, 'outQuad'], [94, 0, 'inQuad'], [97, 0], [101, -34, 'outCubic'], [106, 0, 'inQuad'], [110, 0], [116, -22, 'outQuad'], [122, 0, 'inQuad'], [125, 0], [134, -70, 'outCubic'], [146, 0, 'inQuad'], [266, 0], [276, -42, 'outCubic'], [286, 0, 'inQuad']]);
+  Shot.kf(b, '--rot', [[0, 0], [94, 0], [100, -14, 'outCubic'], [106, 0, 'inOutSine'], [122, 0], [130, -26, 'outCubic'], [144, -3, 'inOutSine'], [152, 0, 'outBack'], [266, 0], [276, 4, 'inOutSine'], [286, 0, 'outBack']]);
+  Shot.kf(b, '--sy', [[0, 1], [72, 1], [79, 0.84, 'inOutSine'], [83, 1.12, 'outCubic'], [92, 1.04, 'inOutSine'], [94, 1.16, 'outCubic'], [99, 1.04, 'inOutSine'], [104, 1, 'inOutSine'], [106, 0.82, 'outCubic'], [110, 0.84, 'inOutSine'], [114, 1.12, 'outCubic'], [120, 1.04, 'inOutSine'], [122, 1.18, 'outCubic'], [134, 1.06, 'inOutSine'], [144, 1, 'inOutSine'], [146, 0.8, 'outCubic'], [154, 0.93, 'outBack'], [262, 0.93], [266, 0.84, 'inOutSine'], [270, 1.12, 'outCubic'], [284, 1.03, 'inOutSine'], [286, 0.82, 'outCubic'], [292, 1, 'outBack']]);
+  Shot.kf(b, '--sx', [[0, 1], [72, 1], [79, 1.1, 'inOutSine'], [83, 0.92, 'outCubic'], [92, 0.97, 'inOutSine'], [94, 0.78, 'outCubic'], [99, 0.98, 'inOutSine'], [104, 1, 'inOutSine'], [106, 1.12, 'outCubic'], [110, 1.1, 'inOutSine'], [114, 0.92, 'outCubic'], [120, 0.97, 'inOutSine'], [122, 0.74, 'outCubic'], [134, 0.96, 'inOutSine'], [144, 1, 'inOutSine'], [146, 1.14, 'outCubic'], [154, 1.04, 'outBack'], [262, 1.04], [266, 1.1, 'inOutSine'], [270, 0.92, 'outCubic'], [284, 0.97, 'inOutSine'], [286, 1.13, 'outCubic'], [292, 1, 'outBack']]);
+  Shot.kf(b, '--lx', [[0, 0], [2, 0.7, 'inOutSine'], [30, 0.7], [44, 0.9, 'inOutSine'], [78, 0.9], [94, 0.9], [100, 0.2, 'inOutSine'], [110, 0.9, 'inOutSine'], [122, 0.9], [134, 0, 'inOutSine'], [150, 0.5, 'inOutSine'], [168, 0.5], [180, 0.9, 'inOutSine'], [262, 0.9], [270, 0.2, 'inOutSine'], [290, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [4, -0.6, 'inOutSine'], [8, -0.6], [28, 0.5, 'inOutSine'], [34, 0, 'inOutSine'], [168, 0], [182, -0.35, 'inOutSine'], [262, -0.35], [274, 0, 'inOutSine']]);   // down the list, then up at the ring
+  Shot.kf(b, '--eo', [[0, 1], [90, 1], [94, 0.35, 'outCubic'], [100, 1, 'inOutSine'], [122, 1], [124, 0.3, 'outCubic'], [136, 0.9, 'inOutSine'], [154, 0.6, 'inOutSine'], [262, 0.6], [276, 1, 'inOutSine']]);
+  Shot.kf(b, '--es', [[0, 1], [100, 1], [108, 1.3, 'outCubic'], [118, 1, 'inOutSine'], [136, 1.3, 'outCubic'], [150, 1, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [94, 0], [100, -16, 'outCubic'], [108, 8, 'inOutSine'], [118, 0, 'inOutSine'], [122, 0], [130, 22, 'outCubic'], [146, -26, 'inOutSine'], [200, -18, 'inOutSine'], [262, -18], [280, 0, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1], [94, 1], [100, 0.6, 'inOutSine'], [154, 0.55, 'inOutSine'], [262, 0.55], [290, 1, 'inOutSine']]);
+
+  // ---- the ring of abstract buildings (canvas): 7 outlines on a turning ellipse, three of them "selected" (lit windows)
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  cv.width = 1920; cv.height = 1080;
+  const BLD = [[64, 150], [50, 108], [76, 172], [58, 96], [68, 136], [48, 124], [64, 104]];
+  const SEL = [1, 3, 6], SEL_T = [200, 212, 224];
+  function ring(f) {
+    ctx.reset();
+    const out = 1 - prog(f, 270, 296, 'inOutSine');
+    const ea = prog(f, 164, 190, 'outCubic') * out;
+    if (ea <= 0.003) return;
+    const cx = 1450, cy = 540, rx = 290, ry = 64, T = Math.PI * 2, rot = 0.3 + f * 0.0045;
+    ctx.strokeStyle = `rgba(124,124,118,${0.45 * ea})`; ctx.lineWidth = 2; ctx.setLineDash([4, 10]);
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, T); ctx.stroke(); ctx.setLineDash([]);
+    const list = BLD.map((d, i) => ({ i, a: i * T / 7 + rot })).sort((p, q) => Math.sin(p.a) - Math.sin(q.a));
+    for (const { i, a } of list) {
+      const s = Math.sin(a), sc = 0.72 + 0.28 * (s + 1) / 2;
+      const x = cx + Math.cos(a) * rx, y = cy + s * ry;
+      const g = prog(f, 168 + 6 * i, 198 + 6 * i, 'outBack') * out;
+      const w = BLD[i][0] * sc, h = BLD[i][1] * sc * g;
+      if (h < 1) continue;
+      const k = SEL.indexOf(i), lit = k >= 0 ? prog(f, SEL_T[k], SEL_T[k] + 12, 'outCubic') : 0;
+      const depth = 0.55 + 0.45 * (s + 1) / 2;
+      ctx.fillStyle = '#0d0d0d'; ctx.fillRect(x - w / 2, y - h, w, h);
+      const line = lit > 0 ? `rgba(255,122,26,${(0.55 + 0.45 * lit) * ea})` : `rgba(216,216,208,${0.5 * depth * ea})`;
+      ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.strokeRect(x - w / 2, y - h, w, h);
+      // windows: a small grid; the lit ones breathe
+      const cols = 2, nr = Math.max(0, Math.floor((h - 18) / 22));
+      for (let r = 0; r < nr; r++) for (let c = 0; c < cols; c++) {
+        const wx = x - w / 2 + w * (c + 0.5) / cols - 4, wy = y - h + 16 + r * 22;
+        const on = lit > 0 && ((r * 3 + c * 5 + i) % 3 !== 0);
+        const pulse = 0.65 + 0.35 * Math.sin(f * 0.08 + r + c * 2 + i);
+        ctx.fillStyle = on ? `rgba(255,122,26,${0.9 * lit * pulse * ea})` : `rgba(124,124,118,${0.3 * depth * ea})`;
+        ctx.fillRect(wx, wy, 8, 8);
+      }
+      if (lit > 0) { ctx.fillStyle = `rgba(255,150,60,${lit * ea})`; ctx.beginPath(); ctx.arc(x, y - h - 12, 4, 0, T); ctx.fill(); ctx.fillRect(x - 1, y - h - 10, 2, 10); }
+    }
+  }
+
+  const ts = document.getElementById('ts'), tp = document.getElementById('tp');
+  const typed = (s, f0, f) => s.slice(0, Math.max(0, Math.min(s.length, Math.floor((f - f0) / 2) + 1)));
+  Shot.kf('#ts', 'opacity', [[0, 1], [270, 1], [290, 0, 'inOutSine']]);
+  Shot.kf('#tp', 'opacity', [[0, 1], [284, 1], [298, 0, 'inOutSine']]);
+  Clock.on((f) => {
+    const fi = Math.floor(f + 1e-6);
+    ring(f);
+    ts.textContent = typed(TS, KS, fi);
+    tp.textContent = typed(TP, KP, fi);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>062</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 062 — "/model". One huge terminal fills the stage (everything in 40 px type). The robot-cursor blinks at the
+     prompt, "/model" is typed, Enter opens the list of models, a highlight band moves down it and picks one,
+     the list closes and the result line is typed. The terminal outline draws itself and un-draws at the end. */
+  svg.sv { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+  #win { left: 160px; top: 110px; width: 1600px; height: 780px; border-radius: 14px; background: var(--panel); overflow: hidden; opacity: 0; }
+  #win .bar { left: 0; right: 0; top: 0; height: 44px; border-bottom: 2px solid var(--faint); background: #121212; }
+  #win .bar i { position: absolute; top: 15px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--edge); }
+  #win .bar i:nth-child(1) { left: 18px; } #win .bar i:nth-child(2) { left: 42px; } #win .bar i:nth-child(3) { left: 66px; }
+  #win .bar .title { left: 0; right: 0; top: 8px; text-align: center; font-size: 20px; color: var(--dim); }
+  .t40 { font-size: 40px; line-height: 52px; white-space: pre; color: var(--fg); }
+  .t40 .o { color: var(--acc); }
+  #menu { left: 60px; top: 170px; width: 1474px; height: 356px; border: 2px solid var(--edge); border-radius: 18px; background: var(--panel2); overflow: hidden; opacity: 0; }
+  .mrow { left: 0; width: 100%; height: 88px; padding: 0 40px; font-size: 40px; line-height: 84px; color: var(--fg); white-space: pre; border-bottom: 2px solid var(--faint); }
+  #band { left: 6px; top: 6px; width: 1458px; height: 76px; border: 2px solid var(--acc); border-radius: 12px; background: rgba(255,122,26,.09); box-shadow: 0 0 24px rgba(255,122,26,.3); opacity: 0; }
+  .cur { --size: 52; --cur: 1; --antl: 0; --ft: 0; --eyes: 0; --vis: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="win">
+    <div class="bar"><i></i><i></i><i></i><div class="title">claude</div></div>
+    <div class="t40" id="p1" style="left:63px; top:80px"><span class="o">&gt;</span> <span id="typed"></span></div>
+    <div id="menu">
+      <div class="mrow" id="r0" style="top:0">Haiku 4.5</div>
+      <div class="mrow" id="r1" style="top:88px">Sonnet 5.5</div>
+      <div class="mrow" id="r2" style="top:176px">Opus 5.5</div>
+      <div class="mrow" id="r3" style="top:264px; border-bottom:0">Fable 5.1</div>
+      <div id="band"></div>
+    </div>
+    <div class="t40" id="res" style="left:63px; top:170px"></div>
+    <div class="t40" id="p2" style="left:63px; top:250px; opacity:0"><span class="o">&gt;</span></div>
+  </div>
+  <svg class="sv" id="sv"></svg>
+  <div class="robot cur" id="b" style="--bx:284; --by:242; --op:0"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // ---------------------------------------------------------------- frames (n84 spoken from local 20: "In Claude Code," 20-58,
+  // "/model" 70-92, "switches the model." 96-142)
+  const POP = 36;                        // the cursor appears at the prompt
+  const TYPE0 = 68, ENTER = 88;          // "/model" typed at 68..78, Enter
+  const MENU = 90;                       // the list opens
+  const SEL = [100, 112, 124];           // the band rests on Haiku, then Sonnet, then Opus (picked)
+  const PICK = 136;
+  const RES0 = 146;                      // the result line is typed
+  const EXIT = 178;
+  const CH = 0.6021 * 40;                // character width at 40 px
+  const sfx = [[4, 'tick', { gain: 0.5 }], [POP, 'blip', { gain: 0.7 }], [ENTER, 'enter', { gain: 0.8 }], [SEL[1], 'tick', { gain: 0.6, pitch: 1.1 }], [SEL[2], 'tick', { gain: 0.6, pitch: 1.25 }],
+               [PICK, 'pop', { gain: 0.8 }], [PICK + 2, 'enter', { gain: 0.6 }], [RES0 + 22, 'blip', { gain: 0.5, pitch: 1.2 }], [EXIT, 'whoosh', { gain: 0.3 }]];
+  for (let i = 0; i < 6; i++) sfx.push([TYPE0 + i * 2, 'key', { gain: 0.5 }]);
+  for (let i = 0; i < 4; i++) sfx.push([MENU + 2 + i * 3, 'tick', { gain: 0.35, pitch: 0.9 + i * 0.08 }]);
+  Shot.init({ id: 62, sfx });
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const win = document.getElementById('win');
+
+  // ---- the window outline draws itself, the fill fades in after it; at the end it un-draws
+  const sv = document.getElementById('sv');
+  const rc = document.createElementNS(NS, 'rect');
+  rc.setAttribute('x', 161.5); rc.setAttribute('y', 111.5); rc.setAttribute('width', 1597); rc.setAttribute('height', 777);
+  rc.setAttribute('rx', 14); rc.setAttribute('pathLength', 1);
+  rc.setAttribute('style', 'stroke-dasharray:1 1; fill:none; stroke-linecap:round; stroke:#3a3a37; stroke-width:3px');
+  sv.appendChild(rc);
+  Shot.kf(rc, 'strokeDashoffset', [[0, 1], [2, 1], [28, 0, 'inOutCubic'], [EXIT + 4, 0], [199, 1, 'inOutCubic']]);
+  Shot.kf(win, 'opacity', [[0, 0], [12, 0], [30, 1, 'outCubic'], [EXIT + 4, 1], [EXIT + 22, 0, 'inOutSine']]);
+
+  // ---- typed text, per frame
+  const typedEl = document.getElementById('typed'), resEl = document.getElementById('res');
+  const typed = (s, f0, per, f) => s.slice(0, f < f0 ? 0 : Math.min(s.length, Math.floor((f - f0) / per + 1e-6) + 1));
+  Clock.on((f) => {
+    typedEl.textContent = typed('/model', TYPE0, 2, f);
+    resEl.textContent = typed('Set model to Opus 5.5', RES0, 1, f);
+  });
+  Shot.kf(resEl, 'color', [[0, '#7c7c76']]);
+
+  // ---- the list: rows pop in one by one, the band moves down and picks Opus 5.5, the others fade
+  const menu = document.getElementById('menu'), band = document.getElementById('band');
+  Shot.kf(menu, 'opacity', [[0, 0], [MENU, 0], [MENU + 8, 1, 'outCubic'], [PICK + 6, 1], [PICK + 16, 0, 'inOutSine']]);
+  ['r0', 'r1', 'r2', 'r3'].forEach((id, i) => {
+    const r = document.getElementById(id);
+    const a = MENU + i * 3;
+    Shot.kf(r, 'translate', [[0, '0px 14px'], [a, '0px 14px'], [a + 10, '0px 0px', 'outCubic']]);
+    Shot.kf(r, 'opacity', [[0, 0], [a, 0], [a + 8, 1, 'outCubic']]);
+    // the text turns orange while the band rests on it
+    const k = [[0, '#d8d8d0']];
+    if (i < 3) { k.push([SEL[i] - 4, '#d8d8d0'], [SEL[i], '#ff7a1a', 'outCubic']);
+      if (i < 2) k.push([SEL[i + 1] - 6, '#ff7a1a'], [SEL[i + 1] - 2, '#d8d8d0', 'inOutSine']); }
+    Shot.kf(r, 'color', k);
+  });
+  Shot.kf(band, 'opacity', [[0, 0], [SEL[0] - 6, 0], [SEL[0], 1, 'outCubic'], [PICK + 6, 1], [PICK + 14, 0, 'inOutSine']]);
+  Shot.kf(band, 'translate', [[0, '0px 0px'], [SEL[0], '0px 0px'], [SEL[0] + 1, '0px 0px'], [SEL[1] - 2, '0px 0px'], [SEL[1] + 10, '0px 88px', 'inOutCubic'], [SEL[2] - 2, '0px 88px'], [SEL[2] + 10, '0px 176px', 'inOutCubic']]
+    .filter((x, i, a) => i === 0 || x[0] >= a[i - 1][0]));
+  // the pick: the band flashes
+  Shot.kf(band, 'boxShadow', [[0, '0 0 24px rgba(255,122,26,.3)'], [PICK - 2, '0 0 24px rgba(255,122,26,.3)'], [PICK + 2, '0 0 54px rgba(255,122,26,.9)', 'outCubic'], [PICK + 14, '0 0 24px rgba(255,122,26,.3)', 'inOutSine']]);
+  Shot.kf(band, 'backgroundColor', [[0, 'rgba(255,122,26,.09)'], [PICK - 2, 'rgba(255,122,26,.09)'], [PICK + 2, 'rgba(255,122,26,.34)', 'outCubic'], [PICK + 14, 'rgba(255,122,26,.09)', 'inOutSine']]);
+
+  // ---- second prompt
+  Shot.kf('#p2', 'opacity', [[0, 0], [RES0 + 22, 0], [RES0 + 26, 1, 'outCubic']]);
+
+  // ---- the robot-cursor: appears at the prompt, blinks, follows the typing, hides while the list is open, comes back at the new prompt
+  const b = document.getElementById('b');
+  Shot.kf(b, '--op', [[0, 0], [POP, 0], [POP + 1, 1, 'outCubic'], [ENTER + 1, 1], [ENTER + 2, 0, 'outCubic'], [RES0 + 26, 0], [RES0 + 27, 1, 'outCubic'], [EXIT + 2, 1], [EXIT + 14, 0, 'inOutSine']]);
+  const bx = [[0, 284]];
+  for (let i = 1; i <= 6; i++) bx.push([TYPE0 + (i - 1) * 2, 284 + i * CH, 'step']);
+  bx.push([ENTER + 2, 284 + 6 * CH], [RES0 + 25, 284 + 6 * CH], [RES0 + 26, 284, 'step']);
+  Shot.kf(b, '--bx', bx);
+  Shot.kf(b, '--by', [[0, 242], [RES0 + 25, 242], [RES0 + 26, 242 + 170, 'step']]);
+  Shot.kf(b, '--cb', [[0, 1], [POP + 24, 1], [POP + 24 + 1, 0, 'step'], [TYPE0, 0], [TYPE0 + 1, 1, 'step'], [RES0 + 26 + 20, 1], [RES0 + 26 + 21, 1, 'step']]
+    .filter((x, i, a) => i === 0 || x[0] >= a[i - 1][0]));
+  Shot.kf(b, '--sy', [[0, 1], [POP, 0.5], [POP + 8, 1.12, 'outBack'], [POP + 14, 1, 'inOutSine'],
+                      [PICK, 1], [PICK + 3, 0.8, 'outCubic'], [PICK + 7, 1, 'outBack'],
+                      [RES0 + 26, 0.5], [RES0 + 34, 1.12, 'outBack'], [RES0 + 40, 1, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1], [POP, 3, 'outCubic'], [POP + 20, 1, 'inOutSine'], [PICK, 1], [PICK + 3, 3.2, 'outCubic'], [PICK + 20, 1, 'inOutSine'], [RES0 + 26, 3, 'outCubic'], [RES0 + 46, 1, 'inOutSine']]);
+</script>
+</body>
+</html>

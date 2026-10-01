@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>034</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 034 — "Sonnet: switch". Starts where 033 ended (the wall of sorted names, small robot, three chips). The names sweep
+     off to the left, the robot grows from 120 to 240 in one big hop and relaxes into a gentle bob. On the word "Sonnet" the
+     pill rolls from "Haiku 4.5" to "Sonnet 5.5" and three warm cards (to-do list, code, email draft) fan out on the desk.
+     "Everyday work": the check boxes tick, the code and the mail fill with lines. "Sonnet." = a friendly hop, the cards glow. */
+  .nm { left: 0; top: 0; font-size: 22px; line-height: 22px; white-space: pre; color: var(--dim); }
+  #floor { left: 120px; top: 880px; width: 1680px; height: 2px; border-radius: 2px; background: #2a2a28; }
+  #pill { left: 120px; top: 76px; width: 215px; border-color: #3a3a37; }
+  #pill .pw { left: 20px; top: 0; width: 160px; height: 52px; overflow: hidden; }
+  #pill .pl { left: 0; top: 0; font-size: 24px; line-height: 52px; white-space: pre; color: #d8d8d0; }
+  #pill .pl2 { left: 0; top: 52px; font-size: 24px; line-height: 52px; white-space: pre; color: #ff7a1a; }
+  .chip { top: 84px; height: 40px; line-height: 36px; font-size: 22px; color: #d8d8d0; border-color: #3a3a37; }
+  /* Sonnet's cards: warm, medium, tidy. 340 x 440, fanned around a pivot on the desk (bottom centre). */
+  .card { width: 340px; height: 440px; border: 2px solid #3a3a37; border-radius: 18px; transform-origin: 50% 100%; scale: 1.14;
+          background: linear-gradient(180deg, #181310 0%, #121110 55%, #101010 100%); box-shadow: inset 0 1px 0 rgba(255,150,60,.10); }
+  .card .bar { height: 10px; border-radius: 5px; background: #2a2a28; overflow: hidden; }
+  .card .bar > .fl { left: 0; top: 0; width: 100%; height: 100%; border-radius: 5px; background: #55554f; transform-origin: 0 50%; }
+  .card .bar.o > .fl { background: #ff7a1a; }
+  .card .bar.w > .fl { background: #8a8a82; }
+  .card .cb { width: 28px; height: 28px; border: 2px solid #4a4a46; border-radius: 7px; }
+  .card .tk { left: 6px; top: 1px; width: 9px; height: 15px; border-right: 3px solid #ff7a1a; border-bottom: 3px solid #ff7a1a; rotate: 45deg; transform-origin: 50% 80%; }
+  .card .dot { width: 12px; height: 12px; border: 2px solid #3a3a37; border-radius: 50%; }
+  .card .rule { height: 2px; background: #2a2a28; }
+  .card .avatar { width: 36px; height: 36px; border: 2px solid #4a4a46; border-radius: 50%; }
+  .card .send { width: 96px; height: 38px; border: 2px solid #ff7a1a; border-radius: 19px; }
+  .card .send::after { content: ""; position: absolute; left: 26px; top: 14px; width: 40px; height: 6px; border-radius: 3px; background: #ff7a1a; }
+  .card.tc, .card.rc { scale: 1; transform-origin: 50% 50%; }
+  .tc { left: 120px; top: 250px; width: 640px; height: 470px; }
+  .rc { left: 1120px; top: 540px; width: 600px; height: 340px; }
+  .tl { left: 36px; font-size: 26px; line-height: 30px; white-space: pre; color: #d8d8d0; }
+  .tlab { left: 36px; top: 28px; font-size: 22px; color: #7c7c76; }
+  .rlab { left: 36px; top: 24px; font-size: 22px; color: #7c7c76; }
+  .al { background: #ff7a1a; }
+  #ah { width: 14px; height: 14px; border-right: 3px solid #ff7a1a; border-bottom: 3px solid #ff7a1a; rotate: 45deg; opacity: 0; }
+  #ok { left: 540px; top: 18px; width: 14px; height: 26px; border-right: 4px solid #ff7a1a; border-bottom: 4px solid #ff7a1a; rotate: 45deg; transform-origin: 50% 80%; }
+
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="names"></div>
+  <div id="floor"></div>
+  <div class="pill" id="pill"><div class="pw"><div class="pl" id="pl">Haiku 4.5</div><div class="pl2" id="pl2">Sonnet 5.5</div></div></div>
+  <div class="chip fg" id="c3" style="left:380px">high volume</div>
+  <div class="chip fg" id="c4" style="left:576px">quick replies</div>
+  <div class="chip fg" id="c5" style="left:798px">helper jobs</div>
+  <div class="robot idle" id="b" style="--size:120; --bx:1380; --by:880; --x:-420; --lx:0; --ly:0; --es:.92; --eo:.62"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  /* ---------------------------------------------------------------- Haiku world (identical in shots 032 and 033)
+     49 filenames; 28 of them ("old") are the loose cloud of 032 and the four sorted columns of 033, the other 21 arrive
+     in 033 ("high volume") and everything is sorted again into seven columns. */
+  const NAMES = ['IMG_0412.jpg', 'IMG_0413.jpg', 'scan(3).png', 'final_FINAL.docx', 'notes copy 2.txt', 'Untitled-1.md', 'invoice_0087.pdf',
+    'resume (old).pdf', 'meeting.txt', 'todo.txt', 'draft3.docx', 'photo_final.jpg', 'report_Q3.pdf', 'backup.zip', 'logo_new.png', 'taxes.pdf',
+    'ideas.md', 'vacation 04.jpg', 'data_export.csv', 'README.txt', 'thesis_v7.docx', 'receipt_391.pdf', 'plan copy.docx', 'song_demo.mp3',
+    'budget_v2.xlsx', 'screenshot.png', 'contract.pdf', 'flyer_v3.png', 'Document1.docx', 'slides_old.pptx', 'holiday.jpg', 'notes.txt',
+    'menu.pdf', 'team_photo.png', 'untitled.txt', 'old_logo.svg', 'cv_final.pdf', 'export(1).csv', 'timeline.xlsx', 'poster_v2.png',
+    'ticket.pdf', 'wedding_01.jpg', 'zoom_notes.txt', 'draft.md', 'invoice_0088.pdf', 'recipe.docx', 'website.zip', 'workout.xlsx', 'yearly_plan.docx'];
+  const CHW = 0.6021 * 22;                                  // one character at 22 px
+  const ALL = NAMES.map((t, i) => ({ t, i, w: t.length * CHW })).sort((a, b) => (a.t.toLowerCase() < b.t.toLowerCase() ? -1 : 1));
+  ALL.forEach((n, r) => { n.rank = r; });
+  {   // which 28 are old: the four named in the brief plus 24 picked with a seeded generator
+    const pr = seeded(31), must = new Set(['IMG_0412.jpg', 'scan(3).png', 'final_FINAL.docx', 'notes copy 2.txt']);
+    const pool = ALL.filter((n) => !must.has(n.t)).map((n) => [pr(), n]).sort((a, b) => a[0] - b[0]).slice(0, 24).map((x) => x[1]);
+    ALL.forEach((n) => { n.old = must.has(n.t) || pool.includes(n); });
+    let k = 0; ALL.forEach((n) => { n.rankOld = n.old ? k++ : -1; });
+  }
+  const OLD = ALL.filter((n) => n.old);                    // sorted, 28 entries
+  // sorted layouts: A = 4 columns x 7 rows (28 names), B = 7 columns x 7 rows (49 names)
+  const ROW0 = 300, PITCH = 44;
+  const layoutA = (n) => [240 + 380 * Math.floor(n.rankOld / 7), ROW0 + PITCH * (n.rankOld % 7)];
+  const layoutB = (n) => [120 + 240 * Math.floor(n.rank / 7), ROW0 + PITCH * (n.rank % 7)];
+  // the loose cloud: seeded positions without overlaps, clear of the pill (top left), the robot (bottom right) and the subtitle band.
+  // A name of sorted column c also keeps clear of the places of the columns 0..c-1 of layout A, so a column that has just snapped
+  // into place never lies on top of a name that is still floating (033 sorts the columns one after the other).
+  const CL = [];
+  {
+    const pr = seeded(5);
+    const robotZone = [1240, 690, 1530, 900];
+    OLD.forEach((n) => {
+      const col = Math.floor(n.rankOld / 7), boxes = [robotZone];
+      for (let j = 0; j < col; j++) boxes.push([240 + 380 * j - 40, ROW0 - 40, 240 + 380 * j + 212 + 40, ROW0 + 6 * PITCH + 22 + 40]);
+      CL.push(null);
+      for (let tr = 0; tr < 600; tr++) {
+        const x = 150 + pr() * (1620 - n.w), y = 190 + pr() * 600;
+        const hit = boxes.some((b) => x - 10 < b[2] && x + n.w + 10 > b[0] && y - 10 < b[3] && y + 22 + 10 > b[1])
+          || CL.some((c, k) => c && x - 38 < c.x + OLD[k].w && x + n.w + 38 > c.x && y - 32 < c.y + 22 && y + 32 + 22 > c.y);
+        if (!hit || tr === 599) { CL[CL.length - 1] = { x, y, px: 14 + pr() * 12, py: 16 + pr() * 12, a: pr() * 6.28, b: pr() * 6.28 }; break; }
+      }
+    });
+  }
+  // nervous jitter: a new offset every 3 frames (stepped on purpose) on top of a slow drift
+  const JT = (() => { const pr = seeded(78); return OLD.map(() => Array.from({ length: 400 }, () => pr() * 2 - 1)); })();
+  function cloudPos(i, f) {                                // i = index in OLD, f = frames since the cloud began (032 f; 033 f + 200)
+    const k = Math.floor(f / 3 + 1e-6) % 190, p = CL[i];
+    return [p.x + 9 * Math.sin(f / p.px + p.a) + 3 * JT[i][2 * k], p.y + 6 * Math.sin(f / p.py + p.b) + 2 * JT[i][2 * k + 1]];
+  }
+
+  /* ---------------------------------------------------------------- Sonnet's three cards (identical in shots 034 and 035)
+     buildCards() returns { todo, code, mail, parts } — every bar has a fill overlay (.fl) and every check box a tick,
+     so a shot can draw the work being done by animating the `scale` of the fills (x 0 -> 1) and of the ticks (0 -> 1). */
+  const CW = 340, CH = 440;
+  function buildCards(stage) {
+    const mk = (cls, css, parent) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) d.style.cssText = css; parent.appendChild(d); return d; };
+    const bar = (parent, x, y, w, kind) => { const b = mk('bar ' + (kind || ''), `left:${x}px;top:${y}px;width:${w}px`, parent); mk('fl', '', b); return b; };
+    const out = { cards: [], fills: [], ticks: [] };
+    const card = (id) => { const c = mk('card', '', stage); c.id = id; out.cards.push(c); return c; };
+    // 1. to-do list: a title bar and five rows, each with a check box
+    const todo = card('todo');
+    out.fills.push({ card: 0, el: bar(todo, 28, 30, 120, 'o'), row: -1 });
+    [200, 150, 232, 170, 118].forEach((w, i) => {
+      const y = 86 + i * 66;
+      mk('cb', `left:28px;top:${y}px`, todo);
+      const tk = mk('tk', '', todo.lastChild); out.ticks.push({ card: 0, el: tk, row: i });
+      out.fills.push({ card: 0, el: bar(todo, 78, y + 9, w, 'w'), row: i });
+    });
+    // 2. code: three window dots and ten lines (a short keyword and a longer part), indented
+    const code = card('code');
+    [0, 1, 2].forEach((i) => mk('dot', `left:${28 + i * 22}px;top:26px`, code));
+    const ind = [0, 1, 1, 2, 2, 1, 0, 1, 2, 0], wid = [150, 120, 190, 80, 140, 170, 90, 150, 110, 70], kw = [1, 0, 0, 1, 0, 1, 1, 0, 1, 1];
+    ind.forEach((n, i) => {
+      const y = 70 + i * 34, x = 28 + n * 26;
+      out.fills.push({ card: 1, el: bar(code, x, y, 44, kw[i] ? 'o' : 'w'), row: i, part: 0 });
+      out.fills.push({ card: 1, el: bar(code, x + 56, y, wid[i], ''), row: i, part: 1 });
+    });
+    // 3. email: avatar, from/subject, a rule, seven body lines and a send button
+    const mail = card('mail');
+    mk('avatar', 'left:28px;top:22px', mail);
+    out.fills.push({ card: 2, el: bar(mail, 78, 26, 140, 'w'), row: 0 }, { card: 2, el: bar(mail, 78, 48, 96, ''), row: 1 });
+    mk('rule', 'left:28px;top:80px;width:284px', mail);
+    [284, 270, 284, 250, 284, 190, 120].forEach((w, i) => out.fills.push({ card: 2, el: bar(mail, 28, 102 + i * 30, w, i === 6 ? 'o' : ''), row: 2 + i }));
+    mk('send', 'left:216px;top:372px', mail);
+    out.todo = todo; out.code = code; out.mail = mail;
+    return out;
+  }
+
+  /* the task card (five precise lines, typed and ticked), the arrow and the result card (a tidy table): shots 035 (animated) and 036 (finished) */
+  const TASK_LINES = ['input: orders.csv', 'drop rows with no email', 'sort by date, newest first', 'write the result to clean.csv', 'do not touch the original'];
+  function buildTaskResult(stage) {
+    const mk = (cls, css, parent) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) d.style.cssText = css; parent.appendChild(d); return d; };
+    const o = { tts: [], tks: [], rfills: [] };
+    o.ah1 = mk('al', 'left:760px; top:480px; width:0; height:3px', stage); o.ah1.id = 'ah1';
+    o.ah2 = mk('al', 'left:1178px; top:480px; width:3px; height:0', stage); o.ah2.id = 'ah2';
+    o.ah = mk('', 'left:1172px; top:521px', stage); o.ah.id = 'ah';
+    const tc = mk('card tc', '', stage); tc.id = 'tc'; o.tc = tc;
+    mk('tlab', '', tc).textContent = 'task';
+    TASK_LINES.forEach((t, i) => {
+      const row = mk('tl', `top:${104 + i * 64}px; width:570px; height:34px`, tc);
+      const cb = mk('cb', 'left:0; top:0; width:32px; height:32px', row);
+      o.tks.push(mk('tk', 'left:7px; top:1px; width:10px; height:17px', cb));
+      o.tts.push(mk('tt', 'left:56px; top:1px', row));
+    });
+    const rc = mk('card rc', '', stage); rc.id = 'rc'; o.rc = rc;
+    mk('rlab', '', rc).textContent = 'clean.csv';
+    o.ok = mk('', '', rc); o.ok.id = 'ok';
+    const cols = [[36, 168], [236, 132], [416, 120]];
+    cols.forEach((c, k) => { const h = mk('bar o', `left:${c[0]}px; top:70px; width:${c[1] * 0.7}px`, rc); mk('fl', '', h); o.rfills.push([h.firstChild, -1, k]); });
+    mk('rule', 'left:36px; top:96px; width:528px', rc);
+    for (let r = 0; r < 6; r++) cols.forEach((c, k) => { const w = c[1] - ((r * 2 + k * 3) % 4) * 6; const h = mk('bar' + (k === 0 ? ' w' : ''), `left:${c[0]}px; top:${118 + r * 36}px; width:${w}px`, rc); mk('fl', '', h); o.rfills.push([h.firstChild, r, k]); });
+    return o;
+  }
+
+
+  const px = (keys) => keys.map((k) => [k[0], k[1] + 'px', k[2]]);
+  const DIM = '#7c7c76', FG = '#d8d8d0', ACC = '#ff7a1a', EDGE = '#3a3a37';
+  const FILM0 = 0;                                         // this shot starts at its own frame 0 (035 continues with f + 260)
+
+  /* sound: the sweep, the leap, the warm chord (E-G#-B as three blips), pops for the cards, ticks for the check boxes */
+  const chord = (f, g) => [[f, 'blip', { pitch: 0.5, gain: g }], [f, 'blip', { pitch: 0.63, gain: g }], [f, 'blip', { pitch: 0.75, gain: g }]];
+  const sfx = [[20, 'whoosh', { gain: 0.35 }], [118, 'pop', { pitch: 0.8, gain: 0.7 }], ...chord(118, 0.5),
+    [124, 'pop', { pitch: 0.7, gain: 0.5 }], [132, 'pop', { pitch: 0.8, gain: 0.5 }], [140, 'pop', { pitch: 0.9, gain: 0.5 }],
+    ...[172, 178, 184, 190, 196].map((f, i) => [f, 'blip', { pitch: 0.8 + i * 0.12, gain: 0.45 }]),
+    [228, 'ok', { pitch: 0.75, gain: 0.4 }], ...chord(228, 0.4)];
+  for (let k = 0; k < 8; k++) sfx.push([176 + k * 3, 'tick', { pitch: 0.8, gain: 0.3 }]);
+  Shot.init({ id: 34, sfx });
+
+  const b = document.getElementById('b');
+  // the idle animation continues where 033 ended (it lasted 7475 ms in total: blink phase 4975 mod 3200 + ..., sway ...):
+  // 033 started with delays 2350/1950 ms and lasted 7500 ms: blink (7500 + 2350) mod 3200 = 250 ms, sway (7500 + 1950) mod 2000 = 1450 ms
+  b.style.animationDelay = '-250ms, -1450ms';
+
+  /* ---------------------------------------------------------------- the wall of names leaves to the left, column by column */
+  const host = document.getElementById('names');
+  const els = ALL.map((n) => { const d = document.createElement('div'); d.className = 'nm'; d.textContent = n.t; host.appendChild(d); return d; });
+  const exitAt = ALL.map((n) => 18 + 3 * Math.floor(n.rank / 7) + (n.rank % 7));
+  Clock.on((f) => {
+    ALL.forEach((n, j) => {
+      const p = layoutB(n), e = Ease.E.inCubic(Math.max(0, Math.min(1, (f - exitAt[j]) / 14)));
+      els[j].style.translate = (p[0] - (p[0] + 400) * e).toFixed(1) + 'px ' + p[1] + 'px';
+      els[j].style.opacity = f > exitAt[j] + 14 ? 0 : 1;
+    });
+  });
+  [['c3', 14], ['c4', 18], ['c5', 22]].forEach(([id, t]) => {
+    Shot.kf('#' + id, 'opacity', [[0, 1], [t, 1], [t + 8, 0, 'inOutSine']]);
+    Shot.kf('#' + id, 'translate', [[0, '0px 0px'], [t, '0px 0px'], [t + 8, '0px -12px', 'inOutSine']]);
+  });
+
+  /* ---------------------------------------------------------------- the robot: grows in one big hop, then relaxes */
+  Shot.hops(b, { x: -420, y: 0 }, [
+    { f: 34, x: -780, dur: 26, h: 150, sq: 0.2, gain: 0.7 },
+    { f: 222, x: -780, dur: 16, h: 46, sq: 0.18, gain: 0.7, pitch: 1.1 },        // "Sonnet."
+  ]);
+  Shot.kf(b, '--size', [[0, 120], [34, 120], [52, 250, 'outCubic'], [62, 240, 'inOutSine']]);
+  Shot.kf(b, '--eo', [[0, 0.62], [34, 0.62], [60, 1, 'inOutSine'], [226, 1], [232, 0.55, 'inOutSine'], [246, 0.55], [254, 1, 'inOutSine']]);
+  Shot.kf(b, '--es', [[0, 0.92], [34, 0.92], [60, 1, 'inOutSine'], [70, 1], [74, 1.2, 'outCubic'], [84, 1, 'inOutSine']]);
+  Shot.kf(b, '--lx', [[0, 0], [12, 0.4, 'inOutSine'], [24, -0.5, 'inOutSine'], [32, -0.5], [38, -0.85, 'outCubic'], [60, -0.85], [68, 0, 'inOutSine'], [76, 0], [100, 0.7, 'inOutSine'], [150, 0.7], [160, 0.3, 'inOutSine'], [200, 0.5, 'inOutSine'], [218, 0, 'inOutSine'], [236, 0]]);
+  Shot.kf(b, '--ly', [[0, 0], [10, -0.3, 'inOutSine'], [34, -0.3], [60, 0, 'inOutSine'], [200, 0], [222, -0.3, 'outCubic'], [242, 0, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [30, 0], [36, -8, 'outCubic'], [60, 4, 'inOutSine'], [70, 0], [73, 12, 'outCubic'], [82, 0, 'inOutSine'], [118, 0], [122, 8, 'outCubic'], [136, 0, 'inOutSine'], [222, 0], [228, 10, 'outCubic'], [244, 0, 'inOutSine']]);
+  Shot.kf(b, '--rot', [[0, 0], [66, 0], [106, -1.2, 'inOutSine'], [146, 0, 'inOutSine'], [186, 1.2, 'inOutSine'], [226, 0, 'inOutSine'], [259, -0.6, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1], [34, 1], [52, 1.5, 'outCubic'], [90, 1.2, 'inOutSine'], [226, 1.2], [232, 1.8, 'outCubic'], [256, 1.2, 'inOutSine']]);
+  // the bob: a slow sine on the ground anchor, faded in after the landing (a function of the frame, so 035 can continue it)
+  const bob = (f) => 880 - 5 * (1 - Math.cos(2 * Math.PI * (f - 66) / 40)) / 2 * Ease.E.inOutSine(Math.max(0, Math.min(1, (f - 62) / 14)));
+  Clock.on((f) => { b.style.setProperty('--by', bob(f).toFixed(3)); });
+
+  /* ---------------------------------------------------------------- the pill rolls from Haiku to Sonnet */
+  Shot.kf('#pl', 'translate', [[0, '0px 0px'], [116, '0px 0px'], [128, '0px -52px', 'inOutCubic']]);
+  Shot.kf('#pl2', 'translate', [[0, '0px 0px'], [116, '0px 0px'], [128, '0px -52px', 'inOutCubic']]);
+  Shot.kf('#pl2', 'color', [[0, ACC], [128, ACC], [150, FG, 'inOutSine']]);
+  Shot.kf('#pill', 'borderColor', [[0, EDGE], [116, EDGE], [122, ACC, 'outCubic'], [146, EDGE, 'inOutSine'], [228, EDGE], [232, ACC, 'outCubic'], [252, EDGE, 'inOutSine']]);
+  Shot.kf('#pill', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [116, '0 0 0 rgba(255,122,26,0)'], [124, '0 0 26px rgba(255,122,26,.4)', 'outCubic'], [146, '0 0 0 rgba(255,122,26,0)', 'inOutSine'], [228, '0 0 0 rgba(255,122,26,0)'], [234, '0 0 22px rgba(255,122,26,.35)', 'outCubic'], [252, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+
+  /* ---------------------------------------------------------------- the three cards fan out on the desk */
+  const C = buildCards(document.querySelector('.stage'));
+  const SET = [  // todo, code, mail
+    { el: C.todo, cx: 1130, rot: -9, z: 1, t: 128 },
+    { el: C.code, cx: 1320, rot: 0, z: 3, t: 120 },
+    { el: C.mail, cx: 1510, rot: 9, z: 2, t: 136 },
+  ];
+  SET.forEach((s) => {
+    s.el.style.left = (s.cx - CW / 2) + 'px'; s.el.style.top = '400px'; s.el.style.zIndex = s.z;
+    Shot.kf(s.el, 'top', px([[0, 520], [s.t, 520], [s.t + 26, 400, 'outCubic']]));
+    Shot.kf(s.el, 'opacity', [[0, 0], [s.t, 0], [s.t + 12, 1, 'outCubic']]);
+    Shot.kf(s.el, 'rotate', [[0, '0deg'], [s.t, '0deg'], [s.t + 30, s.rot + 'deg', 'outCubic']]);
+    Shot.kf(s.el, 'borderColor', [[0, EDGE], [228, EDGE], [232, ACC, 'outCubic'], [252, EDGE, 'inOutSine']]);
+  });
+  // the work: ticks and fills (everything is complete at the end of the shot; 035 starts from the finished cards)
+  C.ticks.forEach((t) => { const s = 172 + t.row * 6; Shot.kf(t.el, 'scale', [[0, 0], [s, 0], [s + 8, 1, 'outBack']]); });
+  C.fills.forEach((fl) => {
+    const f = fl.el.firstChild;
+    let s;
+    if (fl.card === 0) s = fl.row < 0 ? 168 : 172 + fl.row * 6;
+    else if (fl.card === 1) s = 174 + fl.row * 2 + (fl.part || 0);
+    else s = 176 + fl.row * 3;
+    Shot.kf(f, 'scale', [[0, '0 1'], [s, '0 1'], [s + 9, '1 1', 'outCubic']]);
+  });
+  // the cards float gently once they are in place (a function of the frame: continued in 035)
+  const float = (i, f) => 3 * Math.sin(2 * Math.PI * (f / 80 + i / 3)) * Ease.E.inOutSine(Math.max(0, Math.min(1, (f - 150) / 30)));
+  Clock.on((f) => { SET.forEach((s, i) => { s.el.style.translate = '0px ' + float(i, f).toFixed(2) + 'px'; }); });
+</script>
+</body>
+</html>

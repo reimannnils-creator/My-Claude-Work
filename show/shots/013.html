@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>013</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 013 — "The app". From an empty stage a glowing pen draws the outline of the chat window; sidebar bars,
+     two bubbles, the input box, the send button and the model pill appear in turn. The robot hops in from the
+     right edge and watches. Front view; the last frame is where 014 starts. */
+  /* ---- chat-app kit, shared by shots 013-022: ONE abstract chat app, built from lib/ui.css ---- */
+  .k-conv { height: 40px; border-radius: 10px; }
+  .k-conv.sel { background: rgba(255, 122, 26, .09); }
+  .k-conv.sel::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
+  .k-hl { border-radius: 10px; background: rgba(255, 122, 26, .09); }
+  .k-hl::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
+  .k-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--edge); }
+  .k-conv.sel .k-dot { border-color: var(--acc); }
+  .k-ln { height: 9px; border-radius: 5px; background: #333331; }
+  .k-ln.hi { background: #5a5a54; }
+  .k-ln.o { background: var(--acc); }
+  .pill.mini { padding: 0; width: 118px; }
+  .pill.mini::after { right: 20px; }
+  .pill.mini .ln { left: 22px; top: 23px; width: 46px; height: 9px; }
+  .k-keys { font-size: 20px; line-height: 1; color: var(--dim); white-space: pre; }
+  /* the app in its finished state, written out statically: shot 013 builds it up with clip-path / scale animations that
+     end on exactly these values, so 014 (and 021, 022) start on a pixel-identical picture */
+  .k-app .bubble { clip-path: inset(0% 0% 0% 0%); }
+  .k-app .inputbox { clip-path: inset(0% 0% 0% 0% round 22px); }
+  .k-app .pill, .k-app .send, .k-app .k-dot { scale: 1; }
+  .k-app .k-ln { scale: 1 1; }
+
+  #g { left: 410px; top: 190px; width: 1100px; height: 640px; }
+  #frame { left: 0; top: 0; width: 1100px; height: 640px; }
+  #pen { left: 0; top: 0; width: 1100px; height: 640px; overflow: visible; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="g">
+    <div class="win" id="frame"><div class="bar"><i></i><i></i><i></i></div></div>
+    <svg id="pen" viewBox="0 0 1100 640" width="1100" height="640">
+      <rect id="edge" x="1.5" y="1.5" width="1097" height="637" rx="12.5" fill="none" stroke="#ff7a1a" stroke-width="3"/>
+      <circle id="halo" r="15" fill="rgba(255,122,26,.22)"/>
+      <circle id="tip" r="6" fill="#ffc79a"/>
+    </svg>
+  </div>
+  <div class="robot idle" id="b" style="--size:150; --bx:1620; --by:830; --lx:-.7"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 13, sfx: [[4, 'tick', { gain: 0.5 }]] });
+</script>
+<script>
+  /* ---- chat-app kit, shared by shots 013-022 ---- */
+  const K = (() => {
+    const clamp = Ease.clamp, lerp = Ease.lerp;
+    const mk = (p, cls, st, txt) => { const d = document.createElement('div'); if (cls) d.className = cls; if (st) d.style.cssText = st; if (txt != null) d.textContent = txt; p.appendChild(d); return d; };
+    const sfx = (f, type, o) => Shot.sfx.push(Object.assign({ F: Shot.info.start + f, type, shot: Shot.info.id }, o || {}));
+    // idle blink/sway continue in film time, so a robot looks the same on both sides of a cut
+    const idle = (el) => { const d = '-' + ((Shot.info.start - 1) * Shot.MS) + 'ms'; el.style.animationDelay = d + ', ' + d; };
+    // one character per `step` frames from frame f0 (a 'key' cue per character)
+    // step may also be an array with the frame of every character
+    const type = (el, text, f0, step, o) => {
+      o = o || {};
+      const at = Array.isArray(step) ? step : text.split('').map((c, i) => f0 + i * step);
+      if (!o.quiet) for (let i = 0; i < text.length; i++) if (text[i] !== ' ') sfx(at[i], 'key', { gain: o.gain || 0.35 });
+      Clock.on((f) => {
+        let n = 0;
+        while (n < text.length && f + 1e-6 >= at[n]) n++;
+        el.textContent = text.slice(0, n);
+      });
+    };
+    const show = (el, f0, f1, ease) => Shot.kf(el, 'opacity', [[0, 0], [f0, 0], [f1, 1, ease || 'outCubic']]);
+    const hide = (el, f0, f1, ease) => Shot.kf(el, 'opacity', [[0, 1], [f0, 1], [f1, 0, ease || 'inOutSine']]);
+    const grow = (el, f0, f1, ease, axis) => {
+      const a = axis === 'y' ? '1 0' : '0 1';
+      return Shot.kf(el, 'scale', [[0, a], [f0, a], [f1, '1 1', ease || 'outCubic']]);
+    };
+    const pop = (el, f0, f1, ease, from) => Shot.kf(el, 'scale', [[0, String(from || 0)], [f0, String(from || 0)], [f1, '1', ease || 'outBack']]);
+    const wipe = (el, f0, f1, from, ease) => {
+      const a = { right: 'inset(0% 0% 0% 100%)', left: 'inset(0% 100% 0% 0%)', top: 'inset(0% 0% 100% 0%)', bottom: 'inset(100% 0% 0% 0%)' }[from || 'left'];
+      return Shot.kf(el, 'clipPath', [[0, a], [f0, a], [f1, 'inset(0% 0% 0% 0%)', ease || 'outCubic']]);
+    };
+
+    /* ----- the full-size app, content coordinates 1100 x 640 (window outline is separate) ----- */
+    const ROWW = [140, 100, 150, 80, 120];
+    function full(parent, st) {
+      const root = mk(parent, 'k-app', (st || '') + ';width:1100px;height:640px');
+      const m = { root, rows: [], me: null, ai: null };
+      m.divider = mk(root, '', 'left:249px;top:47px;width:2px;height:590px;background:var(--faint);transform-origin:50% 0');
+      m.hl = mk(root, 'k-hl', 'left:14px;top:122px;width:222px;height:40px');      // the highlighted conversation
+      for (let i = 0; i < 5; i++) {
+        const sel = i === 1;
+        const r = mk(root, 'k-conv', `left:14px;top:${66 + i * 56}px;width:222px`);
+        r.dot = mk(r, 'k-dot', 'left:14px;top:15px' + (sel ? ';border-color:var(--acc)' : ''));
+        r.ln = mk(r, 'k-ln' + (sel ? ' hi' : ''), `left:40px;top:15.5px;width:${ROWW[i]}px;transform-origin:0 50%`);
+        m.rows.push(r);
+      }
+      m.me2 = mk(root, 'k-dot', 'left:22px;top:590px;width:30px;height:30px');
+      m.me2l = mk(root, 'k-ln', 'left:64px;top:600px;width:110px;transform-origin:0 50%');
+      m.me = mk(root, 'bubble me', 'left:620px;top:84px;width:400px;height:82px');
+      m.me.l = [mk(m.me, 'k-ln hi', 'left:26px;top:25px;width:300px;transform-origin:0 50%'), mk(m.me, 'k-ln hi', 'left:26px;top:47px;width:190px;transform-origin:0 50%')];
+      m.ai = mk(root, 'bubble ai', 'left:290px;top:196px;width:580px;height:206px');
+      m.ai.l = [500, 520, 430, 300].map((w, i) => mk(m.ai, 'k-ln', `left:26px;top:${34 + i * 32}px;width:${w}px;transform-origin:0 50%`));
+      m.input = mk(root, 'inputbox', 'left:290px;top:536px;width:770px');
+      m.ph = mk(m.input, 'k-ln', 'left:28px;top:36px;width:240px;transform-origin:0 50%');
+      m.send = mk(root, 'send', 'left:990px;top:550px');
+      m.pill = mk(root, 'pill', 'right:124px;top:550px', 'Sonnet 5.5');   // 14 px left of the send button, as in scene 4
+      return m;
+    }
+
+    /* ----- a miniature of the same app for phone / tablet / laptop: layout(m, w, h) can be called
+       every frame, so the layout reflows while a device changes size (shot 017) ----- */
+    function mini(parent, w, h, o) {
+      o = o || {};
+      const m = { o, w, h, rows: [] };
+      m.root = mk(parent, 'k-mini', `left:0;top:0;width:${w}px;height:${h}px;overflow:hidden`);
+      m.div = mk(m.root, '', 'background:var(--faint);width:2px');
+      const n = o.rows || 5;
+      for (let i = 0; i < n; i++) {
+        const sel = i === (o.sel === undefined ? 1 : o.sel);
+        const r = mk(m.root, 'k-conv' + (sel ? ' sel' : ''), '');
+        r.dot = mk(r, 'k-dot', 'width:8px;height:8px');
+        r.ln = mk(r, 'k-ln' + (sel ? ' hi' : ''), 'height:7px;transform-origin:0 50%');
+        r.wf = ROWW[i % 5] / 160;
+        m.rows.push(r);
+      }
+      m.hdr = [mk(m.root, 'k-ln', 'height:7px'), mk(m.root, 'k-ln hi', 'height:7px')];
+      m.me = mk(m.root, 'bubble me', 'border-width:2px');
+      m.me.l = [mk(m.me, 'k-ln hi', 'height:6px;transform-origin:0 50%'), mk(m.me, 'k-ln hi', 'height:6px;transform-origin:0 50%')];
+      m.ai = mk(m.root, 'bubble ai', 'border-width:2px');
+      m.ai.l = [0, 1, 2, 3].map(() => mk(m.ai, 'k-ln', 'height:6px;transform-origin:0 50%'));
+      m.input = mk(m.root, 'inputbox', 'border-radius:14px');
+      m.ph = mk(m.input, 'k-ln', 'height:6px;transform-origin:0 50%');
+      m.send = mk(m.root, 'send', 'transform-origin:0 0');
+      m.pill = mk(m.root, 'pill mini', 'transform-origin:0 0');
+      mk(m.pill, 'ln', '');
+      layout(m, w, h);
+      return m;
+    }
+    function layout(m, w, h) {
+      const s = m.o.side === undefined ? clamp((w - 330) / 170) : m.o.side;     // 0 = phone layout, 1 = sidebar layout
+      const sideW = s * w * 0.27, pad = Math.max(9, w * 0.04);
+      const set = (el, l, t, wd, ht) => { el.style.left = l + 'px'; el.style.top = t + 'px'; if (wd != null) el.style.width = wd + 'px'; if (ht != null) el.style.height = ht + 'px'; };
+      m.w = w; m.h = h;
+      m.root.style.width = w + 'px'; m.root.style.height = h + 'px';
+      const mainX = sideW, mainW = w - sideW;
+      set(m.div, sideW - 1, 0, 2, h); m.div.style.opacity = s;
+      const rowH = clamp(h * 0.075, 20, 36), rg = rowH * 0.3;
+      m.rows.forEach((r, i) => {
+        set(r, pad * 0.5, pad + i * (rowH + rg), Math.max(0, sideW - pad), rowH);
+        r.style.opacity = clamp(s * 2 - .5);
+        set(r.dot, rowH * 0.3, (rowH - 8) / 2);
+        set(r.ln, rowH * 0.3 + 18, (rowH - 7) / 2, Math.max(0, (sideW - pad - 30) * r.wf));
+      });
+      const hdrH = (1 - s) * clamp(h * 0.07, 20, 40);
+      set(m.hdr[0], pad, pad + hdrH * 0.4, 16, 7);
+      set(m.hdr[1], w / 2 - 28, pad + hdrH * 0.4, 56, 7);
+      m.hdr.forEach((e) => { e.style.opacity = 1 - s; });
+      const y0 = pad * 0.9 + hdrH;
+      const mh = clamp(h * 0.12, 34, 80), mw = mainW * 0.56;
+      set(m.me, mainX + mainW - pad - mw, y0, mw, mh);
+      set(m.me.l[0], Math.min(mw * 0.12, 22), (mh - 4) / 2 - 9, mw * 0.72); set(m.me.l[1], Math.min(mw * 0.12, 22), (mh - 4) / 2 + 3, mw * 0.46);
+      const ah = clamp(h * 0.27, 56, 190), aw = mainW * 0.8;
+      const ay = y0 + mh + pad * 0.7;
+      set(m.ai, mainX + pad, ay, aw, ah);
+      const ls = (ah - 16) / 4.4;
+      const lw = [0.84, 0.9, 0.74, 0.5];
+      m.ai.l.forEach((l, i) => set(l, 14, 12 + i * ls, (aw - 28) * lw[i]));
+      const ih = clamp(h * 0.13, 34, 64), iw = mainW - 2 * pad, iy = h - pad * 0.8 - ih;
+      set(m.input, mainX + pad, iy, iw, ih);
+      const sz = ih * 0.64, k = sz / 56;
+      const sl = mainX + pad + iw - sz - ih * 0.17, st = iy + (ih - sz) / 2;
+      set(m.send, sl, st); m.send.style.scale = k;
+      const pw = 118 * k, pl = sl - ih * 0.2 - pw;
+      set(m.pill, pl, st); m.pill.style.scale = k;
+      set(m.ph, ih * 0.38, (ih - 4 - 6) / 2, Math.max(0, Math.min(mainW * 0.22, pl - (mainX + pad) - ih * 0.38 - ih * 0.4)));
+    }
+
+    return { clamp, lerp, mk, sfx, idle, type, show, hide, grow, pop, wipe, full, mini, layout };
+  })();
+
+  const g = document.getElementById('g'), b = document.getElementById('b');
+  const frame = document.getElementById('frame'), edge = document.getElementById('edge');
+  const halo = document.getElementById('halo'), tip = document.getElementById('tip');
+  K.idle(b);
+  const app = K.full(g, 'left:0;top:0');
+  g.insertBefore(app.root, document.getElementById('pen'));
+
+  // 1. the pen draws the outline (4 -> 38), then the stroke settles to the normal window edge colour
+  const L = edge.getTotalLength();
+  edge.style.strokeDasharray = L;
+  Clock.on((f) => {
+    const p = Ease.prog(f, 4, 38, 'inOutCubic');
+    edge.style.strokeDashoffset = L * (1 - p);
+    const pt = edge.getPointAtLength(p * L);
+    for (const c of [halo, tip]) { c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y); c.style.opacity = p > 0 && p < 1 ? 1 : 0; }
+  });
+  Shot.kf(edge, 'stroke', [[0, '#ff7a1a'], [38, '#ff7a1a'], [62, '#3a3a37', 'inOutSine']]);
+  Shot.kf(edge, 'opacity', [[0, 1], [62, 1], [63, 0, 'linear']]);
+  // the real border takes over exactly where the stroke was (same colour, same place)
+  Shot.kf(frame, 'borderColor', [[0, 'rgba(58,58,55,0)'], [62, 'rgba(58,58,55,0)'], [63, '#3a3a37', 'linear'], [72, '#3a3a37'], [80, '#ff7a1a', 'outCubic'], [98, '#ff7a1a'], [126, '#3a3a37', 'inOutSine']]);
+  Shot.kf(frame, 'backgroundColor', [[0, 'rgba(16,16,16,0)'], [34, 'rgba(16,16,16,0)'], [58, '#101010', 'inOutSine']]);
+  Shot.kf(frame, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [72, '0 0 0 rgba(255,122,26,0)'], [82, '0 0 34px rgba(255,122,26,.32)', 'outCubic'], [128, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+
+  // 2. title bar and its three dots
+  const bar = frame.querySelector('.bar'), dots = frame.querySelectorAll('.bar i');
+  K.show(bar, 32, 46);
+  dots.forEach((d, i) => { K.pop(d, 36 + i * 3, 44 + i * 3, 'outBack'); K.sfx(36 + i * 3, 'pop', { gain: 0.3, pitch: 1 + i * 0.18 }); });
+
+  // 3. sidebar: the divider draws downwards, five conversation bars grow one after the other
+  Shot.kf(app.divider, 'scale', [[0, '1 0'], [38, '1 0'], [58, '1 1', 'outCubic']]);
+  app.rows.forEach((r, i) => {
+    const f0 = 42 + i * 4;
+    K.pop(r.dot, f0, f0 + 7, 'outBack');
+    K.grow(r.ln, f0 + 2, f0 + 12, 'outCubic');
+    K.sfx(f0 + 2, 'tick', { gain: 0.3, pitch: 1 + i * 0.1 });
+  });
+  K.show(app.hl, 64, 76);
+  K.pop(app.me2, 60, 68, 'outBack');
+  K.grow(app.me2l, 62, 72, 'outCubic');
+
+  // 4. messages: my bubble wipes in from the right, Claude's reply streams in line by line
+  K.wipe(app.me, 56, 72, 'right');
+  app.me.l.forEach((l, i) => K.grow(l, 66 + i * 5, 76 + i * 5, 'outCubic'));
+  K.sfx(58, 'blip', { gain: 0.35 });
+  K.wipe(app.ai, 70, 88, 'left');
+  K.sfx(72, 'blip', { gain: 0.35, pitch: 1.3 });
+  app.ai.l.forEach((l, i) => { K.grow(l, 80 + i * 5, 92 + i * 5, 'outCubic'); K.sfx(81 + i * 5, 'tick', { gain: 0.25, pitch: 1.3 + i * 0.08 }); });
+
+  // 5. the input box opens from its middle, then the send button and the model pill pop up next to each other
+  Shot.kf(app.input, 'clipPath', [[0, 'inset(0% 50% 0% 50% round 22px)'], [86, 'inset(0% 50% 0% 50% round 22px)'], [104, 'inset(0% 0% 0% 0% round 22px)', 'outCubic']]);
+  K.sfx(86, 'whoosh', { gain: 0.3 });
+  K.grow(app.ph, 100, 112, 'outCubic');
+  K.pop(app.send, 104, 114, 'outBack', 0.2); K.show(app.send, 104, 110);
+  K.pop(app.pill, 110, 122, 'outBack', 0.4); K.show(app.pill, 110, 116);
+  K.sfx(106, 'pop', { gain: 0.6 });
+  K.sfx(112, 'pop', { gain: 0.6, pitch: 1.25 });
+  // the pill pulses once: scene 4 is about it
+  Shot.kf(app.pill, 'color', [[0, '#d8d8d0'], [124, '#d8d8d0'], [132, '#ff7a1a', 'outCubic'], [152, '#d8d8d0', 'inOutSine']]);
+  Shot.kf(app.pill, 'borderColor', [[0, '#3a3a37'], [124, '#3a3a37'], [132, '#ff7a1a', 'outCubic'], [152, '#3a3a37', 'inOutSine']]);
+  Shot.kf(app.pill, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [124, '0 0 0 rgba(255,122,26,0)'], [132, '0 0 26px rgba(255,122,26,.45)', 'outCubic'], [156, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  K.sfx(132, 'blip', { gain: 0.45, pitch: 1.5 });
+
+  // 6. the robot: two hops in from the right edge, then he follows the drawing with his eyes
+  Shot.hops(b, { x: 420, y: 0 }, [{ f: 28, x: 215, dur: 18, h: 70 }, { f: 54, x: 0, dur: 20, h: 50 }]);
+  Shot.kf(b, '--lx', [[0, -0.7], [78, -0.7], [90, -0.95, 'inOutSine'], [104, -0.95], [118, -0.7, 'inOutSine'], [136, -0.75, 'inOutSine'], [152, -0.2, 'inOutSine'], [166, -0.5, 'inOutSine'], [179, -0.5]]);
+  Shot.kf(b, '--ly', [[0, 0], [78, 0], [92, -0.5, 'outCubic'], [108, -0.5], [120, 0.35, 'inOutSine'], [140, 0.35], [158, 0, 'inOutSine']]);
+  Shot.kf(b, '--es', [[0, 1], [128, 1], [133, 1.25, 'outCubic'], [146, 1, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [128, 0], [134, 14, 'outCubic'], [144, -8, 'inOutSine'], [156, 3, 'inOutSine'], [168, 0, 'inOutSine']]);
+</script>
+</body>
+</html>

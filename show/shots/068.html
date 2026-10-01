@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>068</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 068 — "Design". Starts on an empty stage. The four edges of an artboard draw themselves around a faint dot grid, the
+     title "Claude Design" types in, an abstract pointer drags out a rectangle, a circle and a line (each one shows its
+     selection handles for a moment), the robot peeks in from the right and watches. Then the pointer rubber-bands everything
+     and deletes it: a blank artboard is left (first frame of shot 069). All shapes are drawn by the pointer's own position. */
+  .edge { background: #3a3a37; }
+  #eT { left: 360px; top: 230px; width: 1200px; height: 2px; transform-origin: 0 50%; }
+  #eR { left: 1558px; top: 230px; width: 2px; height: 600px; transform-origin: 50% 0; }
+  #eB { left: 360px; top: 828px; width: 1200px; height: 2px; transform-origin: 100% 50%; }
+  #eL { left: 360px; top: 230px; width: 2px; height: 600px; transform-origin: 50% 100%; }
+  #grid { left: 362px; top: 232px; width: 1196px; height: 596px; background-image: radial-gradient(circle at 1.5px 1.5px, #34342f 1.5px, transparent 1.9px); background-size: 40px 40px; background-position: 18px 18px; opacity: 0; }
+  #title { left: 360px; top: 100px; font-size: 72px; line-height: 1; white-space: pre; color: var(--fg); }
+  #date { left: 360px; top: 858px; font-size: 24px; line-height: 1; white-space: pre; color: var(--dim); opacity: 0; }
+  #rect { left: 482px; top: 352px; width: 0; height: 0; border: 3px solid #d8d8d0; border-radius: 10px; }
+  #circ { left: 932px; top: 362px; width: 0; height: 0; border: 3px solid var(--acc); border-radius: 50%; }
+  #line { left: 542px; top: 650px; width: 0; height: 4px; border-radius: 2px; background: #9a9a92; }
+  #shapes { left: 0; top: 0; width: 1920px; height: 1080px; }
+  .hd { width: 12px; height: 12px; margin: -6px 0 0 -6px; border: 2px solid var(--fg); background: #0d0d0d; opacity: 0; }
+  #mq { left: 430px; top: 300px; width: 0; height: 0; border: 2px dashed var(--acc); background: rgba(255, 122, 26, .05); opacity: 0; }
+  #cur { left: 0; top: 0; width: 26px; height: 34px; background: #d8d8d0; clip-path: polygon(0 0, 0 100%, 30% 77%, 52% 100%, 68% 92%, 46% 69%, 82% 69%); transform-origin: 0 0; opacity: 0; z-index: 5; }
+  #b { --size: 140; --bx: 1740; --by: 830; --lx: -.9; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="grid"></div>
+  <div class="edge" id="eT"></div><div class="edge" id="eR"></div><div class="edge" id="eB"></div><div class="edge" id="eL"></div>
+  <div id="title"></div>
+  <div id="date">research preview since 17 April 2026</div>
+  <div id="shapes">
+    <div id="rect"></div><div id="circ"></div><div id="line"></div>
+  </div>
+  <div id="mq"></div>
+  <div id="cur"></div>
+  <div class="robot idle" id="b"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  const TITLE = 'Claude Design', KT = 18;
+  const R = { x: 482, y: 352, w: 300, h: 180 }, CI = { x: 932, y: 362, d: 200 }, LN = { x: 542, y: 652, l: 840 };
+  const sfx = [[0, 'tick', { gain: 0.4, pitch: 0.9 }], [5, 'tick', { gain: 0.4, pitch: 1.0 }], [10, 'tick', { gain: 0.4, pitch: 1.1 }], [15, 'tick', { gain: 0.4, pitch: 1.2 }], [14, 'blip', { gain: 0.22, pitch: 0.7 }],
+    [38, 'snap', { gain: 0.6 }], [60, 'pop', { gain: 0.5 }], [68, 'snap', { gain: 0.6 }], [88, 'pop', { gain: 0.5, pitch: 1.2 }], [98, 'snap', { gain: 0.6 }], [122, 'pop', { gain: 0.5, pitch: 1.4 }],
+    [100, 'whoosh', { gain: 0.25 }], [114, 'blip', { gain: 0.3 }], [134, 'snap', { gain: 0.6 }], [158, 'pop', { gain: 0.6, pitch: 0.8 }], [160, 'snap', { gain: 0.4, pitch: 1.5 }]];
+  [...TITLE].forEach((c, i) => { if (c !== ' ') sfx.push([KT + 2 * i, 'key', { gain: 0.45 }]); });
+  Shot.init({ id: 68, sfx });
+
+  // artboard: four edges draw themselves in turn, then the dot grid fades in
+  Shot.kf('#eT', 'scale', [[0, '0 1'], [14, '1 1', 'outCubic']]);
+  Shot.kf('#eR', 'scale', [[0, '1 0'], [5, '1 0'], [19, '1 1', 'outCubic']]);
+  Shot.kf('#eB', 'scale', [[0, '0 1'], [10, '0 1'], [24, '1 1', 'outCubic']]);
+  Shot.kf('#eL', 'scale', [[0, '1 0'], [15, '1 0'], [29, '1 1', 'outCubic']]);
+  Shot.kf('#grid', 'opacity', [[0, 0], [14, 0], [36, 1, 'inOutSine']]);
+  Shot.kf('#date', 'opacity', [[0, 0], [112, 0], [128, 1, 'outCubic']]);
+  Shot.kf('#date', 'translate', [[0, '0 8px'], [112, '0 8px'], [128, '0 0', 'outCubic']]);
+
+  // the pointer: every drag of a shape uses the SAME keys as the shape's size, so the corner follows the pointer exactly
+  const P = (x, y) => x + 'px ' + y + 'px';
+  Shot.kf('#cur', 'translate', [[0, P(370, 290)], [28, P(370, 290)], [38, P(R.x, R.y), 'inOutCubic'], [60, P(R.x + R.w, R.y + R.h), 'outCubic'],
+    [68, P(CI.x, CI.y), 'inOutCubic'], [88, P(CI.x + CI.d, CI.y + CI.d), 'outCubic'], [98, P(LN.x, LN.y), 'inOutCubic'], [122, P(LN.x + LN.l, LN.y), 'outCubic'],
+    [134, P(430, 300), 'inOutCubic'], [152, P(1480, 740), 'outCubic'], [178, P(1530, 790), 'inOutSine']]);
+  Shot.kf('#cur', 'opacity', [[0, 0], [28, 0], [32, 1, 'outCubic'], [168, 1], [178, 0, 'inOutSine']]);
+  Shot.kf('#cur', 'scale', [[0, 1], [37, 1], [40, 0.8, 'inOutSine'], [44, 1, 'outBack'], [67, 1], [70, 0.8, 'inOutSine'], [74, 1, 'outBack'], [97, 1], [100, 0.8, 'inOutSine'], [104, 1, 'outBack'], [133, 1], [136, 0.8, 'inOutSine'], [140, 1, 'outBack']]);
+  Shot.kf('#rect', 'width', [[0, '0px'], [38, '0px'], [60, R.w + 'px', 'outCubic']]);
+  Shot.kf('#rect', 'height', [[0, '0px'], [38, '0px'], [60, R.h + 'px', 'outCubic']]);
+  Shot.kf('#circ', 'width', [[0, '0px'], [68, '0px'], [88, CI.d + 'px', 'outCubic']]);
+  Shot.kf('#circ', 'height', [[0, '0px'], [68, '0px'], [88, CI.d + 'px', 'outCubic']]);
+  Shot.kf('#line', 'width', [[0, '0px'], [98, '0px'], [122, LN.l + 'px', 'outCubic']]);
+  Shot.kf('#rect', 'opacity', [[0, 0], [38, 0], [39, 1]]);          // border-box: a zero-size box with a border would show as a dot
+  Shot.kf('#circ', 'opacity', [[0, 0], [68, 0], [69, 1]]);
+  // the rubber band around everything, then delete: the shapes shrink away
+  Shot.kf('#mq', 'width', [[0, '0px'], [134, '0px'], [152, '1050px', 'outCubic']]);
+  Shot.kf('#mq', 'height', [[0, '0px'], [134, '0px'], [152, '440px', 'outCubic']]);
+  Shot.kf('#mq', 'opacity', [[0, 0], [134, 0], [136, 1], [160, 1], [166, 0, 'inOutSine']]);
+  [['rect', 'center'], ['circ', 'center'], ['line', 'center']].forEach(([id]) => {
+    Shot.kf('#' + id, 'scale', [[0, 1], [158, 1], [170, 0, 'inBack']]);
+    Shot.kf('#' + id, 'borderColor', [[0, id === 'circ' ? '#ff7a1a' : '#d8d8d0'], [152, id === 'circ' ? '#ff7a1a' : '#d8d8d0'], [156, '#ff7a1a', 'outCubic']]);
+  });
+  Shot.kf('#line', 'backgroundColor', [[0, '#9a9a92'], [152, '#9a9a92'], [156, '#ff7a1a', 'outCubic']]);
+
+  // selection handles after each shape (corners of the rectangle and circle, the ends of the line)
+  const sh = document.getElementById('shapes');
+  const handle = (x, y, t0) => {
+    const d = document.createElement('div'); d.className = 'hd'; d.style.left = x + 'px'; d.style.top = y + 'px'; sh.appendChild(d);
+    Shot.kf(d, 'opacity', [[0, 0], [t0, 0], [t0 + 3, 1, 'outCubic'], [t0 + 15, 1], [t0 + 20, 0, 'inOutSine']]);
+  };
+  [[R.x, R.y], [R.x + R.w, R.y], [R.x, R.y + R.h], [R.x + R.w, R.y + R.h]].forEach(([x, y]) => handle(x, y, 60));
+  [[CI.x, CI.y], [CI.x + CI.d, CI.y], [CI.x, CI.y + CI.d], [CI.x + CI.d, CI.y + CI.d]].forEach(([x, y]) => handle(x, y, 88));
+  [[LN.x, LN.y], [LN.x + LN.l, LN.y]].forEach(([x, y]) => handle(x, y, 122));
+
+  // the robot peeks in from the right at 100 and looks at the board; a small excited hop when everything is deleted
+  const b = document.getElementById('b');
+  Shot.hops(b, { x: 260, y: 0 }, [{ f: 100, x: 0, y: 0, dur: 22, h: 50 }, { f: 160, x: 0, y: 0, dur: 14, h: 24 }]);
+  Shot.kf(b, '--ant', [[0, 0], [118, 0], [126, -12, 'outSine'], [138, 6, 'inOutSine'], [150, 0, 'inOutSine'], [160, 0], [168, -10, 'outSine'], [178, 0, 'inOutSine']]);
+  Shot.kf(b, '--lx', [[0, -0.9], [100, -0.9], [112, -0.9], [124, -0.7, 'inOutSine'], [136, -0.9, 'inOutSine'], [152, -0.6, 'inOutSine'], [166, -0.9, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [124, 0], [134, -0.25, 'inOutSine'], [156, 0.15, 'inOutSine'], [170, 0, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1], [158, 1], [164, 1.5, 'outCubic'], [178, 1, 'inOutSine']]);
+
+  const ti = document.getElementById('title');
+  Clock.on((f) => {
+    const n = Math.max(0, Math.min(TITLE.length, Math.floor((Math.floor(f + 1e-6) - KT) / 2) + 1));
+    ti.innerHTML = n <= 7 ? TITLE.slice(0, n) : TITLE.slice(0, 7) + '<span style="color:#ff7a1a">' + TITLE.slice(7, n) + '</span>';
+  });
+</script>
+</body>
+</html>

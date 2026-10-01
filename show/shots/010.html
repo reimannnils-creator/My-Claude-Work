@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>010</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 010 — "Also in". The map steps back (dims) and plain-text tags pop in around it, one per spoken name, in the
+     empty corners: Chrome extension, Slack, Excel, PowerPoint, Word, Outlook. He stays in the middle, looks at each
+     one as it lands and nods. At "developers" two orange braces open up at the top and a cursor blinks between them
+     (the word API is typed in 011). */
+  
+  /* ---- the map (identical in shots 006-012): six outlines on a ring around (960, 545), left half = devices, right half = places to work */
+  .wrap { left: 0; top: 0; width: 1920px; height: 1080px; }
+  svg { overflow: visible; }
+  .dlab { width: 180px; height: 28px; line-height: 28px; font-size: 22px; text-align: center; color: var(--dim); white-space: pre; text-shadow: 0 0 5px #0d0d0d, 0 0 5px #0d0d0d, 0 0 5px #0d0d0d, 0 0 9px #0d0d0d; }
+  .dev { background: var(--panel); }
+  .dev .cnt { left: 0; top: 0; right: 0; bottom: 0; }
+  .dev .bubble { border-width: 2px; }
+  .dev .ln { height: 8px; transform-origin: 0 50%; }
+  .win > .bar .url { left: 96px; right: 14px; top: 8px; height: 28px; border-radius: 8px; background: #1a1a19; color: var(--dim); font-size: 20px; line-height: 28px; padding: 0 12px; white-space: pre; }
+  .sl { stroke: #3d3d38; stroke-width: 2; stroke-dasharray: 8 10; fill: none; }
+  .sp { stroke: #ff7a1a; stroke-width: 4; stroke-linecap: round; fill: none; stroke-dasharray: 40 1960; stroke-dashoffset: 40; opacity: 0; }
+  .code { font-size: 24px; line-height: 1; white-space: pre; color: var(--dim); }
+  .cr { width: 3px; height: 18px; background: var(--acc); animation: caretblink 1000ms step-end infinite; animation-delay: calc(var(--t0, 0) * -1ms); }
+  .cr.blk { width: 14px; height: 26px; }
+  @keyframes caretblink { 0%, 49.99% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+  .tag { height: 48px; padding: 0 20px; line-height: 44px; font-size: 24px; color: var(--fg); border: 2px solid var(--edge); border-radius: 24px; background: #101010; white-space: pre; translate: -50% -50%; opacity: 0; }
+  #api { left: 0; top: 0; width: 1920px; height: 100px; font-size: 88px; line-height: 100px; white-space: pre; }
+  #api > div { width: 60px; text-align: center; }
+  #b { --size: 120; --bx: 960; --by: 660; animation-delay: calc(var(--t0) * -1ms); }
+  .stage { --t0: 45000; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="wrap" id="cam">
+    <div class="wrap" id="mapw">
+  <svg id="sync" width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0">
+    <line class="sl" id="sl0" x1="250" y1="570" x2="610" y2="320"/>
+    <line class="sl" id="sl1" x1="610" y1="320" x2="1310" y2="320"/>
+    <line class="sl" id="sl2" x1="1310" y1="320" x2="1670" y2="570"/>
+    <line class="sl" id="sl3" x1="1670" y1="570" x2="1310" y2="750"/>
+    <line class="sl" id="sl4" x1="1310" y1="750" x2="610" y2="750"/>
+    <line class="sl" id="sl5" x1="610" y1="750" x2="250" y2="570"/>
+    <line class="sl" id="sl6" x1="250" y1="570" x2="1310" y2="320"/>
+    <line class="sl" id="sl7" x1="1310" y1="320" x2="1310" y2="750"/>
+    <line class="sl" id="sl8" x1="1310" y1="750" x2="250" y2="570"/>
+    <line class="sl" id="sl9" x1="610" y1="320" x2="1670" y2="570"/>
+    <line class="sl" id="sl10" x1="1670" y1="570" x2="610" y2="750"/>
+    <line class="sl" id="sl11" x1="610" y1="750" x2="610" y2="320"/>
+    <line class="sp" id="sp0" pathLength="2000" x1="250" y1="570" x2="610" y2="320"/>
+    <line class="sp" id="sp1" pathLength="2000" x1="610" y1="320" x2="1310" y2="320"/>
+    <line class="sp" id="sp2" pathLength="2000" x1="1310" y1="320" x2="1670" y2="570"/>
+    <line class="sp" id="sp3" pathLength="2000" x1="1670" y1="570" x2="1310" y2="750"/>
+    <line class="sp" id="sp4" pathLength="2000" x1="1310" y1="750" x2="610" y2="750"/>
+    <line class="sp" id="sp5" pathLength="2000" x1="610" y1="750" x2="250" y2="570"/>
+    <line class="sp" id="sp6" pathLength="2000" x1="250" y1="570" x2="1310" y2="320"/>
+    <line class="sp" id="sp7" pathLength="2000" x1="1310" y1="320" x2="1310" y2="750"/>
+    <line class="sp" id="sp8" pathLength="2000" x1="1310" y1="750" x2="250" y2="570"/>
+    <line class="sp" id="sp9" pathLength="2000" x1="610" y1="320" x2="1670" y2="570"/>
+    <line class="sp" id="sp10" pathLength="2000" x1="1670" y1="570" x2="610" y2="750"/>
+    <line class="sp" id="sp11" pathLength="2000" x1="610" y1="750" x2="610" y2="320"/>
+  </svg>
+  
+  <div class="phone dev" id="d-phone" style="left:150px;top:400px;width:200px;height:340px">
+    <div class="cnt" id="c-phone">
+      <div class="bubble me" style="left:56px;top:44px;width:120px;height:40px"><div class="ln hi" style="left:16px;top:15px;width:80px"></div></div>
+      <div class="bubble ai" style="left:14px;top:100px;width:156px;height:96px"><div class="ln " style="left:16px;top:20px;width:112px"></div><div class="ln " style="left:16px;top:42px;width:120px"></div><div class="ln " style="left:16px;top:64px;width:74px"></div></div>
+      <div class="bubble me" style="left:74px;top:212px;width:100px;height:40px"><div class="ln hi" style="left:16px;top:15px;width:62px"></div></div>
+      <div class="inputbox" style="left:14px;top:278px;width:164px;height:40px;border-radius:20px"><div class="ln " style="left:16px;top:15px;width:64px"></div><div class="cr" style="left:86px;top:11px"></div></div>
+    </div>
+  </div>
+  <div class="tablet dev" id="d-tablet" style="left:420px;top:200px;width:380px;height:240px">
+    <div class="cnt" id="c-tablet">
+      <div class="ln hi" style="left:20px;top:30px;width:76px"></div><div class="ln " style="left:20px;top:58px;width:64px"></div><div class="ln " style="left:20px;top:86px;width:80px"></div><div class="ln " style="left:20px;top:114px;width:56px"></div>
+      <div style="left:118px;top:16px;width:2px;height:204px;background:var(--faint)"></div>
+      <div class="bubble me" style="left:190px;top:24px;width:160px;height:40px"><div class="ln hi" style="left:16px;top:15px;width:100px"></div></div>
+      <div class="bubble ai" style="left:138px;top:78px;width:214px;height:84px"><div class="ln " style="left:16px;top:20px;width:150px"></div><div class="ln " style="left:16px;top:42px;width:164px"></div><div class="ln " style="left:16px;top:64px;width:96px"></div></div>
+      <div class="inputbox" style="left:138px;top:178px;width:214px;height:38px;border-radius:19px"><div class="ln " style="left:16px;top:14px;width:70px"></div><div class="cr" style="left:92px;top:10px"></div></div>
+    </div>
+  </div>
+  <div class="laptop-screen dev" id="d-laptop" style="left:420px;top:640px;width:380px;height:196px">
+    <div class="cnt" id="c-laptop">
+      <div class="ln hi" style="left:20px;top:26px;width:70px"></div><div class="ln " style="left:20px;top:52px;width:60px"></div><div class="ln " style="left:20px;top:78px;width:76px"></div>
+      <div style="left:112px;top:14px;width:2px;height:166px;background:var(--faint)"></div>
+      <div class="bubble ai" style="left:132px;top:20px;width:220px;height:70px"><div class="ln " style="left:16px;top:16px;width:150px"></div><div class="ln " style="left:16px;top:38px;width:170px"></div></div>
+      <div class="bubble me" style="left:216px;top:102px;width:136px;height:34px"><div class="ln hi" style="left:16px;top:12px;width:80px"></div></div>
+      <div class="inputbox" style="left:132px;top:146px;width:220px;height:30px;border-radius:15px"><div class="ln " style="left:16px;top:11px;width:60px"></div><div class="cr" style="left:82px;top:5px"></div></div>
+    </div>
+  </div>
+  <div class="laptop-base" id="d-laptop-base" style="left:400px;top:844px;width:420px"></div>
+  <div class="win dev" id="d-browser" style="left:1120px;top:200px;width:380px;height:240px">
+    <div class="bar"><i></i><i></i><i></i><div class="url" id="url"></div></div>
+    <div class="cnt" id="c-browser" style="top:44px">
+      <div class="bubble ai" style="left:22px;top:22px;width:250px;height:76px"><div class="ln " style="left:16px;top:18px;width:170px"></div><div class="ln " style="left:16px;top:40px;width:200px"></div></div>
+      <div class="bubble me" style="left:190px;top:112px;width:150px;height:34px"><div class="ln hi" style="left:16px;top:12px;width:90px"></div></div>
+      <div class="inputbox" style="left:22px;top:154px;width:316px;height:32px;border-radius:16px"><div class="ln " style="left:16px;top:11px;width:70px"></div><div class="cr" style="left:92px;top:7px"></div></div>
+    </div>
+  </div>
+  <div class="win dev" id="d-terminal" style="left:1120px;top:640px;width:380px;height:220px">
+    <div class="bar"><i></i><i></i><i></i></div>
+    <div class="cnt" id="c-terminal" style="top:44px">
+      <div class="code fg" id="prompt" style="left:22px;top:20px"></div><div class="cr blk" id="tcr" style="left:22px;top:18px"></div>
+      <div class="ln " style="left:22px;top:70px;width:170px"></div><div class="ln " style="left:22px;top:94px;width:240px"></div><div class="ln acc" style="left:22px;top:118px;width:120px"></div>
+    </div>
+  </div>
+  <div class="win dev" id="d-editor" style="left:1500px;top:445px;width:340px;height:250px">
+    <div class="bar"><i></i><i></i><i></i></div>
+    <div class="cnt" id="c-editor" style="top:44px">
+      <div class="ln hi" style="left:14px;top:22px;width:44px"></div><div class="ln " style="left:14px;top:46px;width:38px"></div><div class="ln " style="left:14px;top:70px;width:48px"></div><div class="ln " style="left:14px;top:94px;width:34px"></div><div class="ln " style="left:14px;top:118px;width:44px"></div>
+      <div style="left:76px;top:0;width:2px;height:204px;background:var(--faint)"></div>
+      <div class="ln acc" style="left:92px;top:22px;width:90px"></div><div class="ln " style="left:106px;top:46px;width:70px"></div><div class="ln hi" style="left:106px;top:70px;width:100px"></div><div class="ln " style="left:106px;top:94px;width:60px"></div><div class="ln acc" style="left:92px;top:118px;width:40px"></div><div class="ln " style="left:92px;top:142px;width:74px"></div>
+      <div style="left:236px;top:0;width:2px;height:204px;background:var(--faint)"></div>
+      <div class="bubble ai" style="left:246px;top:22px;width:84px;height:76px"><div class="ln " style="left:10px;top:18px;width:56px"></div><div class="ln " style="left:10px;top:40px;width:62px"></div></div>
+      <div class="bubble me" style="left:262px;top:112px;width:68px;height:28px"><div class="ln hi" style="left:10px;top:10px;width:40px"></div></div>
+    </div>
+  </div>
+  <div class="dlab" id="lab-phone" style="left:160px;top:756px">phone</div><div class="dlab" id="lab-tablet" style="left:520px;top:452px">tablet</div><div class="dlab" id="lab-browser" style="left:1220px;top:452px">browser</div><div class="dlab" id="lab-editor" style="left:1580px;top:711px">editor</div><div class="dlab" id="lab-terminal" style="left:1220px;top:872px">terminal</div><div class="dlab" id="lab-laptop" style="left:520px;top:870px">laptop</div></div>
+    <div class="tag" id="tg-chrome" style="left:1310px;top:118px">Chrome extension</div>
+    <div class="tag" id="tg-slack" style="left:610px;top:118px">Slack</div>
+    <div class="tag" id="tg-excel" style="left:250px;top:300px">Excel</div>
+    <div class="tag" id="tg-powerpoint" style="left:1700px;top:300px">PowerPoint</div>
+    <div class="tag" id="tg-word" style="left:250px;top:850px">Word</div>
+    <div class="tag" id="tg-outlook" style="left:1670px;top:810px">Outlook</div>
+    <div id="api"><div id="br1" class="acc">{</div><div id="br2" class="acc">}</div><div id="apit" class="fg"></div><div id="apic" class="cr" style="width:5px;height:64px"></div></div>
+    <div class="robot idle" id="b"></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // one tag per spoken name (n11 starts at local 20: "Also in" 20-50, Slack ~54, Excel ~82, PowerPoint ~118, Word ~148, Outlook ~178)
+  const TAGS = [['chrome', 26, 0.6, -1], ['slack', 54, -0.6, -1], ['excel', 82, -1, -0.7], ['powerpoint', 118, 1, -0.7], ['word', 148, -1, 0.6], ['outlook', 178, 1, 0.6]];
+  const BR = 236;                                             // the braces open ("for developers", n12 starts at local 230)
+  const sfx = [[2, 'swell', { gain: 0.3 }]];
+  TAGS.forEach(([n, f], i) => sfx.push([f, 'pop', { gain: 0.6, pitch: 1 + 0.1 * i }]));
+  sfx.push([BR, 'snap', { gain: 0.7 }], [BR + 4, 'blip', { gain: 0.45, pitch: 1.2 }]);
+  Shot.init({ id: 10, sfx });
+  
+  // ---- map geometry (the same in shots 006-012): ground points on the top edge of every outline, centres, pairs of sync lines
+  const TOP = { phone: [250, 400], tablet: [610, 200], laptop: [610, 640], browser: [1310, 200], terminal: [1310, 640], editor: [1670, 445] };
+  const CEN = {"phone":[250,570],"tablet":[610,320],"browser":[1310,320],"editor":[1670,570],"terminal":[1310,750],"laptop":[610,750]};
+  const PAIRS = [["phone","tablet"],["tablet","browser"],["browser","editor"],["editor","terminal"],["terminal","laptop"],["laptop","phone"],["phone","browser"],["browser","terminal"],["terminal","phone"],["tablet","editor"],["editor","laptop"],["laptop","tablet"]];
+  const REST0 = [960, 660];                                    // where he rests in the middle (the handoff position)
+  const EDGE = '#3a3a37', ACC = '#ff7a1a', REST = '#a85416', DIMT = '#7c7c76', RESTT = '#c4651b';
+  const GLOW0 = '0 0 0 rgba(255,122,26,0)', GLOW1 = '0 0 30px rgba(255,122,26,.5)';
+  const $ = (id) => document.getElementById(id);
+  /* lit track of one outline. start: 'grey' | 'rest'. events: {f, kind: 'hit'|'grey'|'rest'}; a hit flashes orange and settles at "rest" (or grey if after:'grey') */
+  function litTrack(devId, labId, start, events, after = 'rest') {
+    let col = start === 'rest' ? REST : EDGE, lc = start === 'rest' ? RESTT : DIMT;
+    const b = [[0, col]], l = [[0, lc]], s = [[0, GLOW0]];
+    let last = 0;
+    const push = (arr, f, v, e) => { arr.push([Math.max(f, last), v, e]); };
+    for (const ev of events) {
+      const f = ev.f;
+      if (ev.kind === 'hit') {
+        const rc = after === 'rest' ? REST : EDGE, rl = after === 'rest' ? RESTT : DIMT;
+        const e = f + 16 + (ev.dec || 34);                      // end of the decay (ev.dec: frames of fading back)
+        b.push([f, col], [f + 5, ACC, 'outCubic'], [f + 16, ACC], [e, rc, 'inOutSine']);
+        l.push([f, lc], [f + 5, ACC, 'outCubic'], [f + 16, ACC], [e, rl, 'inOutSine']);
+        s.push([f, GLOW0], [f + 5, GLOW1, 'outCubic'], [f + 16, GLOW1], [e, GLOW0, 'inOutSine']);
+        col = rc; lc = rl; last = e;
+      } else if (ev.kind === 'grey' || ev.kind === 'rest') {
+        const rc = ev.kind === 'rest' ? REST : EDGE, rl = ev.kind === 'rest' ? RESTT : DIMT, d = ev.dur || 24;
+        b.push([f, col], [f + d, rc, 'inOutSine']); l.push([f, lc], [f + d, rl, 'inOutSine']);
+        col = rc; lc = rl; last = f + d;
+      }
+    }
+    for (const id of [].concat(devId)) { Shot.kf('#' + id, 'borderColor', b); Shot.kf('#' + id, 'boxShadow', s); }
+    Shot.kf('#' + labId, 'color', l);
+  }
+  const fillText = () => { $('url').textContent = 'claude.ai'; $('prompt').textContent = '$ claude'; $('tcr').style.left = (22 + 8 * 0.6021 * 24) + 'px'; };
+  const type = (el, s, f0, f, fpc = 2) => { el.textContent = s.slice(0, Math.max(0, Math.min(s.length, Math.floor((f - f0) / fpc) + 1))); };
+
+  const b = $('b');
+  fillText();
+  for (const n of ['phone', 'tablet', 'laptop', 'browser', 'terminal', 'editor']) { $('lab-' + n).style.color = RESTT; $('d-' + n).style.borderColor = REST; }
+  $('d-laptop-base').style.borderColor = REST;
+  // sync lines as 009 left them
+  PAIRS.forEach((p, i) => { $('sl' + i).style.opacity = 1; });
+
+  // ---- the map steps back: the outlines go grey, the whole layer dims
+  for (const [d, l] of [['d-phone', 'lab-phone'], ['d-tablet', 'lab-tablet'], [['d-laptop', 'd-laptop-base'], 'lab-laptop'], ['d-browser', 'lab-browser'], ['d-terminal', 'lab-terminal'], ['d-editor', 'lab-editor']]) litTrack(d, l, 'rest', [{ f: 2, kind: 'grey', dur: 26 }]);
+  Shot.kf('#mapw', 'opacity', [[0, 1], [2, 1], [30, 0.42, 'inOutSine']]);
+
+  // ---- the tags
+  TAGS.forEach(([n, f]) => {
+    const t = '#tg-' + n;
+    Shot.kf(t, 'opacity', [[0, 0], [f, 0], [f + 5, 1, 'outCubic']]);
+    Shot.kf(t, 'scale', [[0, '0.5 0.5'], [f, '0.5 0.5'], [f + 10, '1 1', 'outBack']]);
+    Shot.kf(t, 'borderColor', [[0, ACC], [f + 6, ACC], [f + 40, '#5c5c57', 'inOutSine']]);
+    Shot.kf(t, 'color', [[0, '#ffffff'], [f + 6, '#ffffff'], [f + 40, '#d8d8d0', 'inOutSine']]);
+    Shot.kf(t, 'boxShadow', [[0, GLOW0], [f, GLOW0], [f + 6, '0 0 26px rgba(255,122,26,.45)', 'outCubic'], [f + 40, GLOW0, 'inOutSine']]);
+    // when the braces open the tags step back too
+    Shot.kf(t, 'filter', [[0, 'brightness(1)'], [BR - 8, 'brightness(1)'], [BR + 10, 'brightness(0.55)', 'inOutSine']]);
+  });
+
+  // ---- the robot: eyes to every tag, a nod when it lands
+  const lx = [[0, 0], [14, 0]], ly = [[0, 0], [14, 0]], sy = [[0, 1]], ant = [[0, 0]];
+  TAGS.forEach(([n, f, x, y]) => {
+    lx.push([f - 6, lx[lx.length - 1][1], 'inOutSine'], [f + 2, x, 'inOutSine']);
+    ly.push([f - 6, ly[ly.length - 1][1], 'inOutSine'], [f + 2, y, 'inOutSine']);
+    sy.push([f - 1, 1], [f + 4, 0.88, 'outCubic'], [f + 12, 1.04, 'inOutSine'], [f + 18, 1, 'outBack']);
+    ant.push([f, 0], [f + 6, -8, 'outSine'], [f + 16, 3, 'inOutSine'], [f + 26, 0, 'inOutSine']);
+  });
+  lx.push([206, 1, 'inOutSine'], [BR - 6, 1], [BR + 2, 0, 'inOutSine'], [259, 0]);
+  ly.push([206, 0.6, 'inOutSine'], [BR - 6, 0.6], [BR + 2, -1, 'inOutSine'], [259, -1]);
+  sy.push([BR - 1, 1], [BR + 4, 0.88, 'outCubic'], [BR + 12, 1.04, 'inOutSine'], [BR + 18, 1, 'outBack']);
+  Shot.kf(b, '--lx', lx); Shot.kf(b, '--ly', ly); Shot.kf(b, '--sy', sy); Shot.kf(b, '--ant', ant);
+  Shot.kf(b, '--glow', [[0, 1], [BR - 2, 1], [BR + 6, 1.8, 'outCubic'], [259, 1.4, 'inOutSine']]);
+
+  // ---- the braces: "{ }" with a cursor between them
+  const CELL = 0.6021 * 88, X0 = 960 - 3.5 * CELL, Y0 = 82;
+  const api = $('api');
+  api.style.left = '0px';
+  $('br1').style.cssText = `left:${X0}px;top:${Y0}px;width:${CELL}px`;
+  $('br2').style.cssText = `left:${X0 + 6 * CELL}px;top:${Y0}px;width:${CELL}px`;
+  $('apit').style.cssText = `left:${X0 + 2 * CELL}px;top:${Y0}px;width:${3 * CELL}px;text-align:left`;
+  $('apic').style.cssText = `left:${X0 + 2 * CELL + 2}px;top:${Y0 + 18}px;width:5px;height:64px`;
+  Shot.kf('#br1', 'translate', [[0, `${3 * CELL}px 0px`], [BR, `${3 * CELL}px 0px`], [BR + 14, '0px 0px', 'outBack']]);
+  Shot.kf('#br2', 'translate', [[0, `${-3 * CELL}px 0px`], [BR, `${-3 * CELL}px 0px`], [BR + 14, '0px 0px', 'outBack']]);
+  Shot.kf('#br1', 'opacity', [[0, 0], [BR, 0], [BR + 5, 1, 'outCubic']]);
+  Shot.kf('#br2', 'opacity', [[0, 0], [BR, 0], [BR + 5, 1, 'outCubic']]);
+  Shot.kf('#apic', 'visibility', [[0, 'hidden'], [BR + 12, 'hidden'], [BR + 13, 'visible', 'step']]);
+</script>
+</body>
+</html>

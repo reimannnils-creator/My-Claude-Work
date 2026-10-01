@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>054</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 054 — "Live: scale". Starts on 053's last frame. The menu pieces slide out to the left; the line  scale:1.4;
+     is typed. --sc is written on the thought bubble (#bub, which holds only the bubble: the robot is NOT inside it)
+     and the bubble is drawn with scale: var(--sc), pivoting on the tip of its tail: it swells 1 -> 1.4 and falls back
+     with a little overshoot. Meanwhile the three models that always think come in as rows of chips with their
+     toggle locked in the ON position. */
+  svg { overflow: visible; }
+  #file { left: 120px; top: 418px; }
+  #code { top: 500px; }
+  #menu { left: 160px; top: 400px; width: 560px; height: 156px; }
+  #r2 { border-bottom: 0; }
+  .row .chipx { right: 28px; top: 16px; position: absolute; }
+  .dots { right: 28px; top: 0; width: 160px; height: 72px; }
+  .dots .d { top: 27px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #3a3a37; background: transparent; }
+  .dots .trk { left: 8px; top: 35px; width: 144px; height: 2px; background: #2a2a28; border: 0; border-radius: 1px; }
+  .dots .on { background: #ff7a1a; border-color: #ff7a1a; }
+  #tg2 { right: 28px; top: 14px; }
+  #card { left: 820px; top: 310px; width: 420px; height: 80px; }
+  #card .row { top: 0; border-bottom: 0; }
+  @property --sc { syntax: "<number>"; inherits: false; initial-value: 1; }
+  #bubA { left: 1470px; top: 508px; width: 0; height: 0; }
+  #bub { left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; scale: var(--sc); }
+  #bub svg { left: -300px; top: -420px; width: 600px; height: 500px; }
+  .t { transform-box: fill-box; transform-origin: center; }
+
+  /* the three always-on models */
+  .mr { left: 120px; width: 760px; height: 60px; }
+  .mr .chip { left: 0; top: 10px; width: 190px; text-align: center; padding: 0; }
+  .mr .toggle { left: 214px; top: 6px; }
+  .lock { width: 22px; height: 16px; top: 28px; left: 336px; border: 3px solid #7c7c76; border-radius: 4px; background: #0d0d0d; }
+  .lock::before { content: ""; position: absolute; left: 1px; top: -13px; width: 12px; height: 11px; border: 3px solid #7c7c76; border-bottom: 0; border-radius: 7px 7px 0 0; }
+  #brace { left: 516px; top: 700px; width: 18px; height: 170px; border: 3px solid #7c7c76; border-left: 0; border-radius: 0 14px 14px 0; opacity: 0; }
+  #aon { left: 556px; top: 758px; font-size: 32px; color: var(--acc); white-space: pre; opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="live-file" id="file">shots/054.html</div>
+  <code id="code">scale:1.4;</code>
+
+  <div class="menu" id="menu">
+    <div class="row" id="r1" style="top:0">Model<div class="chip fg chipx">Sonnet 5.5</div></div>
+    <div class="row" id="r2" style="top:76px">Effort
+      <div class="dots"><div class="d trk"></div><div class="d on" style="left:0"></div><div class="d on" style="left:35px"></div><div class="d on" style="left:71px"></div><div class="d" style="left:106px"></div><div class="d" style="left:142px"></div></div>
+    </div>
+  </div>
+  <div class="menu" id="card"><div class="row" id="r3">Thinking<div class="toggle on" id="tg2"></div></div></div>
+  <svg id="trail" width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0">
+    <circle cx="1262" cy="346" r="5" fill="none" stroke="#ff7a1a" stroke-width="2.5"/>
+    <circle cx="1284" cy="342" r="7" fill="none" stroke="#ff7a1a" stroke-width="2.5"/>
+    <circle cx="1304" cy="338" r="9" fill="none" stroke="#ff7a1a" stroke-width="2.5"/>
+  </svg>
+
+  <div class="mr" id="m1" style="top:690px"><div class="chip fg">Sonnet 5.5</div><div class="toggle on"></div><div class="lock"></div></div>
+  <div class="mr" id="m2" style="top:758px"><div class="chip fg">Opus 5.5</div><div class="toggle on"></div><div class="lock"></div></div>
+  <div class="mr" id="m3" style="top:826px"><div class="chip fg">Fable 5.1</div><div class="toggle on"></div><div class="lock"></div></div>
+  <div id="brace"></div>
+  <div id="aon">always on</div>
+
+  <div id="bubA"><div id="bub">
+    <svg viewBox="-300 -420 600 500">
+      <g id="tails" fill="#0d0d0d" stroke="#ff7a1a" stroke-width="3">
+        <circle class="t" id="tl3" cx="0" cy="-10" r="6" opacity="0"/>
+        <circle class="t" id="tl2" cx="0" cy="-28" r="9.5" opacity="0"/>
+        <circle class="t" id="tl1" cx="0" cy="-50" r="14" opacity="0"/>
+      </g>
+      <g id="cloud" opacity="0">
+        <g fill="#0d0d0d" stroke="#ff7a1a" stroke-width="6">
+          <circle cx="-105" cy="-170" r="52"/><circle cx="-50" cy="-215" r="60"/><circle cx="25" cy="-228" r="66"/><circle cx="100" cy="-195" r="54"/>
+          <circle cx="-90" cy="-125" r="42"/><circle cx="-20" cy="-108" r="50"/><circle cx="60" cy="-118" r="48"/><circle cx="115" cy="-150" r="40"/>
+        </g>
+        <g fill="#0d0d0d">
+          <circle cx="-105" cy="-170" r="51"/><circle cx="-50" cy="-215" r="59"/><circle cx="25" cy="-228" r="65"/><circle cx="100" cy="-195" r="53"/>
+          <circle cx="-90" cy="-125" r="41"/><circle cx="-20" cy="-108" r="49"/><circle cx="60" cy="-118" r="47"/><circle cx="115" cy="-150" r="39"/>
+          <rect x="-120" y="-190" width="250" height="70"/>
+        </g>
+        <!-- thinking inside: three dots, a tiny decision tree, three logic lines -->
+        <g id="dots" fill="#ff7a1a"><circle id="dt0" cx="-70" cy="-222" r="6.5"/><circle id="dt1" cx="-46" cy="-222" r="6.5"/><circle id="dt2" cx="-22" cy="-222" r="6.5"/></g>
+        <g id="tree" stroke="#3a3a37" stroke-width="3" stroke-linecap="round" fill="none">
+          <path id="e01" d="M-92,-170 L-44,-170"/><path id="e12" d="M-44,-170 L12,-190"/><path id="e13" d="M-44,-170 L12,-146"/><path id="e24" d="M12,-190 L70,-190"/><path id="e35" d="M12,-146 L70,-146"/>
+        </g>
+        <g id="nodes" fill="#0d0d0d" stroke="#3a3a37" stroke-width="3">
+          <circle id="n0" cx="-92" cy="-170" r="7"/><circle id="n1" cx="-44" cy="-170" r="7"/><circle id="n2" cx="12" cy="-190" r="7"/><circle id="n3" cx="12" cy="-146" r="7"/><circle id="n4" cx="70" cy="-190" r="7"/><circle id="n5" cx="70" cy="-146" r="7"/>
+        </g>
+        <g id="lines" fill="#3a3a37"><rect id="l0" x="-92" y="-122" width="70" height="7" rx="3.5"/><rect id="l1" x="-92" y="-106" width="112" height="7" rx="3.5"/><rect id="l2" x="30" y="-122" width="64" height="7" rx="3.5"/></g>
+      </g>
+    </svg>
+  </div></div>
+
+  <div class="robot idle" id="b" style="--size:280; --bx:1470; --by:880; --lx:0; --ly:-1"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/livecode.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 54, sfx: [[2, 'whoosh', { gain: 0.45 }], [44, 'pop', { gain: 0.6 }], [110, 'pop', { gain: 0.6, pitch: 1.15 }], [176, 'pop', { gain: 0.6, pitch: 1.3 }], [60, 'swell', { gain: 0.5 }],
+    [166, 'blip', { gain: 0.4, pitch: 1.3 }], [200, 'whoosh', { gain: 0.25, pitch: 0.8 }], [232, 'snap', { gain: 0.8 }], [236, 'snap', { gain: 0.6, pitch: 1.2 }], [240, 'snap', { gain: 0.6, pitch: 1.4 }]] });
+  const $ = (s) => document.querySelector(s);
+  const b = $('#b'), bub = $('#bub');
+
+  // ---- the live line: --sc on the bubble; the bubble is drawn with scale: var(--sc)
+  LiveCode.mount({ id: 'bubble', el: '#code', target: bub });
+  Shot.kf('#file', 'opacity', [[0, 0], [14, 0], [24, 1, 'outCubic'], [322, 1], [348, 0, 'inOutSine']]);
+
+  // ---- 053's pieces leave to the left
+  ['#menu', '#card'].forEach((id, i) => {
+    Shot.kf(id, 'opacity', [[0, 1], [3 + i * 2, 1], [24 + i * 2, 0, 'inQuad']]);
+    Shot.kf(id, 'translate', [[0, '0px 0px'], [3 + i * 2, '0px 0px'], [26 + i * 2, '-420px 0px', 'inCubic']]);
+  });
+  Shot.kf('#trail', 'opacity', [[0, 1], [4, 1], [16, 0, 'inOutSine']]);
+
+  // ---- the same thinking pulses as in 053 (frames continue where 053 stopped)
+  const dt = [0, 1, 2].map((i) => $('#dt' + i));
+  const nodes = [0, 1, 2, 3, 4, 5].map((i) => $('#n' + i));
+  const edges = ['e01', 'e12', 'e13', 'e24', 'e35'].map((i) => $('#' + i));
+  const lines = [0, 1, 2].map((i) => $('#l' + i));
+  const lit = (p) => Math.max(0, 1 - Math.abs(p));
+  Clock.on((f) => {
+    const t = Math.floor(f + 1e-6) + 200;
+    dt.forEach((d, i) => { const ph = ((t - 100 - i * 6) % 36 + 36) % 36; d.style.opacity = 0.25 + 0.75 * lit((ph - 4) / 6); d.setAttribute('r', 6.5 + 2.5 * lit((ph - 4) / 6)); });
+    const step = Math.floor((t - 100) / 8) % 12;
+    const onN = (i) => ((step < 6 && [0, 1, 2, 4].indexOf(i) >= 0 && [0, 1, 2, 4].indexOf(i) <= step % 6 + (step % 6 > 3 ? 3 : 0)) || (step >= 6 && [0, 1, 3, 5].indexOf(i) >= 0 && [0, 1, 3, 5].indexOf(i) <= (step - 6)));
+    nodes.forEach((n, i) => { const on = onN(i); n.style.stroke = on ? '#ff7a1a' : ''; n.style.fill = on ? '#ff7a1a' : ''; });
+    const edgeOn = [[0, 1], [1, 2], [1, 3], [2, 4], [3, 5]];
+    edges.forEach((e, i) => { e.style.stroke = onN(edgeOn[i][0]) && onN(edgeOn[i][1]) ? '#ff7a1a' : ''; });
+    lines.forEach((l, i) => { const ph = ((t - 100 - i * 14) % 56 + 56) % 56; l.style.fill = ph < 28 ? '#7c7c76' : ''; });
+  });
+
+  // ---- the three models that always think: chip + toggle locked ON, one per model name
+  [['#m1', 44], ['#m2', 110], ['#m3', 176]].forEach(([id, f]) => {
+    Shot.kf(id, 'opacity', [[0, 0], [f, 0], [f + 10, 1, 'outCubic'], [300, 1], [330, 0, 'inOutSine']]);
+    Shot.kf(id, 'translate', [[0, '-24px 0px'], [f, '-24px 0px'], [f + 12, '0px 0px', 'outCubic']]);
+  });
+  document.querySelectorAll('.mr .lock').forEach((l) => {
+    Shot.kf(l, 'opacity', [[0, 0], [230, 0], [232, 1, 'step']]);
+    Shot.kf(l, 'scale', [[0, 0.3], [230, 0.3], [244, 1, 'outBack']]);
+    Shot.kf(l, 'borderColor', [[0, '#7c7c76'], [232, '#7c7c76'], [240, '#ff7a1a', 'outCubic']]);
+  });
+  document.querySelectorAll('.mr .toggle').forEach((tg, i) => {      // "locked": the knob shivers, it cannot move
+    const f = 232 + i * 4;
+    Shot.kf(tg, 'translate', [[0, '0px 0px'], [f, '0px 0px'], [f + 3, '4px 0px', 'outSine'], [f + 6, '-4px 0px', 'inOutSine'], [f + 9, '2px 0px', 'inOutSine'], [f + 12, '0px 0px', 'inOutSine']]);
+  });
+  Shot.kf('#brace', 'opacity', [[0, 0], [226, 0], [238, 1, 'outCubic'], [300, 1], [330, 0, 'inOutSine']]);
+  Shot.kf('#aon', 'opacity', [[0, 0], [228, 0], [240, 1, 'outCubic'], [300, 1], [330, 0, 'inOutSine']]);
+  Shot.kf('#aon', 'translate', [[0, '-12px 0px'], [228, '-12px 0px'], [240, '0px 0px', 'outCubic']]);
+
+  // ---- the robot: glances at each chip row as it appears, strains while the bubble swells, relaxes and hops when it settles
+  Shot.hops(b, { x: 0, y: 0 }, [{ f: 252, x: 0, dur: 16, h: 30, sq: 0.14 }]);
+  const glance = [44, 110, 176];
+  const lx = [[0, 0]], ly = [[0, -1]];
+  glance.forEach((f) => { lx.push([f - 2, 0], [f + 8, -0.9, 'inOutSine'], [f + 36, -0.9], [f + 50, 0, 'inOutSine']); ly.push([f - 2, ly[ly.length - 1][1]], [f + 8, 0.5, 'inOutSine'], [f + 36, 0.5], [f + 50, -1, 'inOutSine']); });
+  lx.push([226, 0], [236, -0.9, 'inOutSine'], [262, -0.9], [276, 0, 'inOutSine'], [359, 0]);
+  ly.push([226, -1], [236, 0.3, 'inOutSine'], [262, 0.3], [276, -0.4, 'inOutSine'], [359, -0.4]);
+  const clean = (k) => { const o = []; for (const e of k) if (!o.length || e[0] >= o[o.length - 1][0]) o.push(e); return o; };
+  Shot.kf(b, '--lx', clean(lx)); Shot.kf(b, '--ly', clean(ly));
+  Shot.kf(b, '--glow', [[0, 1.2], [58, 1.2], [160, 2.2, 'inOutCubic'], [200, 2.2], [262, 1.2, 'inOutSine']]);
+  Shot.kf(b, '--es', [[0, 1], [64, 1], [120, 1.18, 'inOutSine'], [200, 1.18], [250, 1, 'inOutSine']]);
+  Shot.kf(b, '--rot', [[0, 0], [60, 0], [150, -4, 'inOutSine'], [200, -4], [252, 0, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [60, 0], [100, 12, 'inOutSine'], [160, -8, 'inOutSine'], [200, 6, 'inOutSine'], [250, 0, 'inOutSine']]);
+</script>
+</body>
+</html>

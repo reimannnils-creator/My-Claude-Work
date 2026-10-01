@@ -14,24 +14,25 @@
   @property --dial { syntax: "<number>"; inherits: true; initial-value: 0; }
   @property --draw { syntax: "<number>"; inherits: true; initial-value: 270; }
   @property --n0   { syntax: "<number>"; inherits: true; initial-value: 232; }
-  @property --n1   { syntax: "<number>"; inherits: true; initial-value: 308; }
+  @property --n1   { syntax: "<number>"; inherits: true; initial-value: 322; }
   @property --nsc  { syntax: "<number>"; inherits: true; initial-value: 1; }
   @property --hub  { syntax: "<number>"; inherits: true; initial-value: 0; }
+  @property --tw   { syntax: "<number>"; inherits: true; initial-value: 1; }   /* stroke weight multiplier (a small dial needs heavier strokes) */
   .dfx { width: 800px; height: 800px; --R: 330; }
   .dfx .arcs { left: 0; top: 0; width: 800px; height: 800px; overflow: visible; }
   .dfx .arcs circle { fill: none; stroke-linecap: round; }
-  .dfx .gtrack { stroke: #353532; stroke-width: 4; stroke-dasharray: calc(var(--draw) * 1px) 1000px; opacity: clamp(0, var(--draw), 1); }
-  .dfx .gglow { stroke: rgba(255, 122, 26, .16); stroke-width: 20; stroke-dasharray: calc(var(--dial) * 1px) 1000px; opacity: clamp(0, var(--draw), 1); }
-  .dfx .gprog { stroke: #ff7a1a; stroke-width: 6; stroke-dasharray: calc(var(--dial) * 1px) 1000px; opacity: clamp(0, var(--draw), 1); }
+  .dfx .gtrack { stroke: #353532; stroke-width: calc(4px * var(--tw)); stroke-dasharray: calc(var(--draw) * 1px) 1000px; opacity: clamp(0, var(--draw), 1); }
+  .dfx .gglow { stroke: rgba(255, 122, 26, .16); stroke-width: calc(20px * var(--tw)); stroke-dasharray: calc(var(--dial) * 1px) 1000px; opacity: clamp(0, var(--draw), 1); }
+  .dfx .gprog { stroke: #ff7a1a; stroke-width: calc(6px * var(--tw)); stroke-dasharray: calc(var(--dial) * 1px) 1000px; opacity: clamp(0, var(--draw), 1); }
   .dfx .tw { left: 400px; top: 400px; width: 0; height: 0; }
-  .dfx .tk { left: -1.5px; bottom: calc(var(--R) * 1px - 8px); width: 3px; height: 16px; border-radius: 2px; background: #3a3a37; }
-  .dfx .tk.major { left: -2.5px; bottom: calc(var(--R) * 1px - 18px); width: 5px; height: 36px; background: #55554f; }
+  .dfx .tk { left: calc(-1.5px * var(--tw)); bottom: calc(var(--R) * 1px - 8px); width: calc(3px * var(--tw)); height: 16px; border-radius: 2px; background: #3a3a37; }
+  .dfx .tk.major { left: calc(-2.5px * var(--tw)); bottom: calc(var(--R) * 1px - 18px); width: calc(5px * var(--tw)); height: 36px; background: #55554f; }
   .dfx .rotor { left: 400px; top: 400px; width: 0; height: 0; rotate: calc(var(--dial) * 1deg); }
   .dfx .hrot { left: 400px; top: 400px; width: 0; height: 0; rotate: calc(var(--draw) * 1deg); opacity: 0; }
   .dfx .base { left: 0; top: 0; width: 0; height: 0; rotate: -135deg; }
-  .dfx .needle { left: -3.5px; bottom: calc(var(--n0) * 1px); width: 7px; height: calc((var(--n1) - var(--n0)) * 1px); border-radius: 4px;
+  .dfx .needle { left: calc(-3.5px * var(--tw)); bottom: calc(var(--n0) * 1px); width: calc(7px * var(--tw)); height: calc((var(--n1) - var(--n0)) * 1px); border-radius: 4px;
     background: var(--acc); box-shadow: 0 0 16px rgba(255, 122, 26, .55); transform-origin: 50% 100%; scale: 1 var(--nsc); }
-  .dfx .knob { left: -14px; bottom: calc(var(--R) * 1px - 14px); width: 28px; height: 28px; border-radius: 50%; background: var(--acc);
+  .dfx .knob { left: calc(-14px * var(--tw)); bottom: calc(var(--R) * 1px - 14px * var(--tw)); width: calc(28px * var(--tw)); height: calc(28px * var(--tw)); border-radius: 50%; background: var(--acc);
     box-shadow: 0 0 0 6px #0d0d0d, 0 0 26px 4px rgba(255, 122, 26, .5); scale: var(--nsc); }
   .dfx .head { left: -6px; bottom: calc(var(--R) * 1px - 6px); width: 12px; height: 12px; border-radius: 50%; background: #ffc79a;
     box-shadow: 0 0 0 5px #0d0d0d, 0 0 22px 5px rgba(255, 122, 26, .7); }
@@ -39,6 +40,15 @@
     box-shadow: 0 0 0 7px #0d0d0d, 0 0 0 9px #3a3a37, 0 0 26px rgba(255, 122, 26, .5); }
   .dfx .dl { font-size: 28px; line-height: 34px; white-space: pre; color: var(--dim); }
   .dfx .bead { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #ffc79a; box-shadow: 0 0 10px 2px rgba(255, 122, 26, .7); opacity: 0; }
+  /* the robot reacts to the dial: eyes, eye openness and glow follow --dial (mixed in by --lvl: 0 = his own values, 1 = the dial's) */
+  @property --lvl { syntax: "<number>"; inherits: true; initial-value: 0; }
+  @property --pulse { syntax: "<number>"; inherits: true; initial-value: 1; }   /* extra eye scale for one-off reactions */
+  @property --eop { syntax: "<number>"; inherits: true; initial-value: 1; }     /* extra eye openness */
+  @property --gp { syntax: "<number>"; inherits: true; initial-value: 1; }      /* extra glow (flares) */
+  .rx { --es: calc((1 + var(--lvl) * (.8 + var(--dial) * .6 / 270 - 1)) * var(--pulse)); --eo: calc((1 + var(--lvl) * (.78 + var(--dial) * .22 / 270 - 1)) * var(--eop));
+    --glow: calc((1 + var(--lvl) * (.7 + var(--dial) * 2.3 / 270 - 1)) * var(--gp)); }
+  #rig { left: 0; top: 0; width: 1920px; height: 1080px; }
+  .dfx .wave { left: 70px; top: 70px; width: 660px; height: 660px; border-radius: 50%; border: 3px solid var(--acc); opacity: 0; }
   #dfx { --n0: 0; --n1: 322; --draw: 0; --nsc: 0; --hub: 0; }
   #word { left: 0; width: 1920px; top: 628px; text-align: center; font-size: 36px; line-height: 44px; letter-spacing: .1em; color: var(--dim); opacity: 0; }
 </style>
@@ -58,7 +68,7 @@
   /* ---- the dial component (shared by the shots of scene 6) ---- */
   const Dial = (() => {
     const DET = [[0, 'Low'], [68, 'Medium'], [135, 'High'], [203, 'Extra high'], [270, 'Max']];
-    const DIM = [124, 124, 118], ACC = [255, 122, 26], EDGE = [85, 85, 79], MINOR = [58, 58, 55];
+    const FG = [216, 216, 208], DIM = [124, 124, 118], ACC = [255, 122, 26], EDGE = [85, 85, 79], MINOR = [58, 58, 55];
     const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
     const mix = (a, b, t) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
     const mk = (cls, parent) => { const e = document.createElement('div'); e.className = cls; parent.appendChild(e); return e; };
@@ -116,31 +126,46 @@
     }
 
     /* per frame: everything lit by the value v (the number the needle is drawn with) */
-    function update(d, v) {
+    function update(d, v, act = 1) {
       d.labels.forEach((l) => {
-        const t = Math.round(clamp(1 - Math.abs(v - l.v) / 30) * 50) / 50;
-        if (t !== l.t) { l.t = t; l.el.style.color = mix(DIM, ACC, t); }
+        const t = Math.max(Math.round(clamp(1 - Math.abs(v - l.v) / 30) * act * 50) / 50, l.boost || 0);
+        const fg = Math.round((l.fg || 0) * (1 - t) * 50) / 50;
+        const key = t + '/' + fg;
+        if (key !== l.t) { l.t = key; l.el.style.color = mix(fg ? DIM.map((v, i) => v + (FG[i] - v) * fg) : DIM, ACC, t); }
       });
       d.ticks.forEach((k) => {
-        const pass = clamp((v - k.v) / 4 + 0.5);
-        const near = k.major ? clamp(1 - Math.abs(v - k.v) / 30) : 0;
+        const pass = clamp((v - k.v) / 4 + 0.5) * act;
+        const near = k.major ? clamp(1 - Math.abs(v - k.v) / 30) * act : 0;
         const t = Math.round(Math.max(near, pass * (k.major ? 0.55 : 0.6)) * 50) / 50;
         if (t !== k.t) { k.t = t; k.bar.style.background = mix(k.major ? EDGE : MINOR, ACC, t); }
       });
     }
 
-    /* beads flowing along the filled arc: phase (in dial units) comes from the caller, n = how many are shown */
-    function flow(d, v, phase, n) {
+    /* beads flowing along the filled arc: phase (in dial units) comes from the caller; bead i fades in once the value passes i * 24 */
+    function flow(d, v, phase) {
+      const n = d.beads.length;
       d.beads.forEach((b, i) => {
-        if (i >= n || v < 4) { b.style.opacity = 0; return; }
-        const k = ((phase / 270 + i / Math.max(1, n)) % 1 + 1) % 1;
-        const pos = v * k, a = rad(pos);
+        const w = clamp((v - i * 24) / 24);
+        if (w <= 0) { b.style.opacity = 0; return; }
+        const k = ((phase / 270 + i / n) % 1 + 1) % 1;
+        const a = rad(v * k);
         b.style.left = (400 + R * Math.sin(a)) + 'px';
         b.style.top = (400 - R * Math.cos(a)) + 'px';
-        b.style.opacity = Math.sin(Math.PI * k) * 0.95;
+        b.style.opacity = Math.sin(Math.PI * k) * 0.95 * w;
       });
     }
-    return { DET, clamp, mix, mk, build, update, flow, rad, R };
+
+    /* read the value the needle is drawn with (and whether the needle is out) from an element, light everything */
+    function sync(d, src) {
+      const v = parseFloat(getComputedStyle(src || d.dfx).getPropertyValue('--dial'));
+      update(d, v, clamp(parseFloat(getComputedStyle(d.dfx).getPropertyValue('--nsc'))));
+      return v;
+    }
+    /* the idle blink / antenna sway of a robot runs on FILM time, so it carries on across shot borders */
+    function idlePhase(el) { const d = '-' + ((Shot.info.start - 1) * Shot.MS) + 'ms'; el.style.animationDelay = d + ', ' + d; }
+    /* frame at which an eased key list first reaches v (dir > 0 rising, < 0 falling) */
+    function cross(keys, v, dir) { for (let f = keys[0].f; f <= keys[keys.length - 1].f; f++) { const x = Ease.keys(keys, f); if (dir > 0 ? x >= v : x <= v) return f; } return keys[keys.length - 1].f; }
+    return { DET, clamp, mix, mk, build, update, sync, flow, rad, R, idlePhase, cross };
   })();
   // ---- timing (local frames) ----
   const DRAW = [{ f: 6, v: 0 }, { f: 58, v: 270, ease: 'inOutCubic' }];                       // the ring draws itself
@@ -179,7 +204,7 @@
   // 4. one gentle swing, Low -> Max -> Low (the value drives the needle, the arc, the lit ticks)
   Shot.kf(dfx, '--dial', [[0, 0], [UP[0].f, 0], [UP[1].f, 270, 'inOutSine'], [DOWN[0].f, 270], [DOWN[1].f, 0, 'inOutSine']]);
 
-  Clock.on(() => { Dial.update(D, parseFloat(getComputedStyle(dfx).getPropertyValue('--dial'))); });
+  Clock.on(() => { Dial.sync(D); });
 </script>
 </body>
 </html>

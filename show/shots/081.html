@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>081</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 081 — "What comes along". Starts on the last frame of 080 (the robot alone on the stage, size 240).
+     He shrinks and hops from card to card while three cards appear in turn: "recurring work" (calendar + circular arrow),
+     "connectors" (two boxes joined by a plug), "skills" (a stack of pages). Then the cards slide into a column on the
+     right, a node labelled "Claude" appears on the left, a task card enters it and dots branch out along three
+     lines to the cards it needs (a router sketch); a second task goes to another card. The robot follows with his eyes.
+     At the end everything but the robot fades (shot 082 begins with him alone). */
+  #env { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #paths { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #paths path { fill: none; stroke-linecap: round; }
+  .base { stroke: #242422; stroke-width: 3; }
+  .hi { stroke: var(--acc); stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; }
+
+  .card { border: 3px solid #3a3a37; border-radius: 20px; background: #0f0f0e; opacity: 0; }
+  .ico { left: 120px; top: 60px; width: 260px; height: 200px; transform-origin: 0 0; color: var(--dim); fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .lbl { top: 300px; font-size: 36px; line-height: 1; white-space: pre; color: var(--fg); }
+
+  #node { left: 558px; top: 408px; width: 124px; height: 124px; border-radius: 50%; border: 3px solid #3a3a37; background: #0d0d0d; opacity: 0; }
+  #node .nl { left: 0; top: 44px; width: 118px; text-align: center; font-size: 26px; line-height: 1; color: var(--dim); }
+  .tk { left: 170px; top: 415px; width: 190px; height: 110px; border: 3px solid #3a3a37; border-radius: 14px; background: #111110; opacity: 0; }
+  .tk .lab { left: 18px; top: 12px; font-size: 24px; line-height: 1; color: var(--dim); }
+  .tk .ln { left: 18px; }
+  .pk { left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 16px rgba(255, 122, 26, .8); opacity: 0; offset-rotate: 0deg; offset-distance: 0%; }
+  #pk1 { offset-path: path('M 682 470 C 900 470, 1000 480, 1240 480'); }
+  #pk2 { offset-path: path('M 682 470 C 930 470, 960 680, 1240 680'); }
+  #pk3 { offset-path: path('M 682 470 C 930 470, 960 280, 1240 280'); }
+  #b { --size: 240; --bx: 960; --by: 836; }   /* as at the end of shot 080 */
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="env">
+    <svg id="paths" viewBox="0 0 1920 1080">
+      <path class="base" d="M 682 470 C 930 470, 960 280, 1240 280" id="b1"/>
+      <path class="base" d="M 682 470 C 900 470, 1000 480, 1240 480" id="b2"/>
+      <path class="base" d="M 682 470 C 930 470, 960 680, 1240 680" id="b3"/>
+      <path class="hi" pathLength="1" d="M 682 470 C 930 470, 960 280, 1240 280" id="h1"/>
+      <path class="hi" pathLength="1" d="M 682 470 C 900 470, 1000 480, 1240 480" id="h2"/>
+      <path class="hi" pathLength="1" d="M 682 470 C 930 470, 960 680, 1240 680" id="h3"/>
+    </svg>
+
+    <div class="card" id="k1">
+      <svg class="ico" viewBox="0 0 260 200">
+        <rect x="14" y="50" width="110" height="110" rx="14"/><line x1="14" y1="82" x2="124" y2="82"/>
+        <line x1="46" y1="36" x2="46" y2="62"/><line x1="92" y1="36" x2="92" y2="62"/>
+        <rect x="38" y="102" width="12" height="12" rx="3"/><rect x="62" y="102" width="12" height="12" rx="3"/><rect x="86" y="102" width="12" height="12" rx="3"/>
+        <rect x="38" y="128" width="12" height="12" rx="3"/><rect x="62" y="128" width="12" height="12" rx="3"/>
+        <path d="M 222.8 69.1 A 48 48 0 1 1 169.6 54.9"/><polyline points="159.5,68.2 169.6,54.9 153.3,51.2"/>
+      </svg>
+      <div class="lbl">recurring work</div>
+    </div>
+    <div class="card" id="k2">
+      <svg class="ico" viewBox="0 0 260 200">
+        <rect x="10" y="62" width="64" height="76" rx="12"/><circle cx="42" cy="100" r="9"/>
+        <line x1="74" y1="100" x2="96" y2="100"/><rect x="96" y="80" width="40" height="40" rx="8"/>
+        <line x1="136" y1="90" x2="158" y2="90"/><line x1="136" y1="110" x2="158" y2="110"/>
+        <rect x="158" y="74" width="28" height="52" rx="8"/>
+        <rect x="186" y="62" width="64" height="76" rx="12"/><circle cx="218" cy="100" r="9"/>
+      </svg>
+      <div class="lbl">connectors</div>
+    </div>
+    <div class="card" id="k3">
+      <svg class="ico" viewBox="0 0 260 200">
+        <rect x="52" y="64" width="120" height="110" rx="10"/><rect x="72" y="46" width="120" height="110" rx="10" style="fill:#0f0f0e"/>
+        <rect x="92" y="28" width="120" height="110" rx="10" style="fill:#0f0f0e"/>
+        <line x1="112" y1="60" x2="190" y2="60"/><line x1="112" y1="82" x2="176" y2="82"/><line x1="112" y1="104" x2="150" y2="104"/>
+      </svg>
+      <div class="lbl">skills</div>
+    </div>
+
+    <div id="node"><div class="nl">Claude</div></div>
+    <div class="tk" id="tk1"><div class="lab">task</div><div class="ln hi" style="top:52px;width:130px"></div><div class="ln" style="top:74px;width:90px"></div></div>
+    <div class="tk" id="tk2"><div class="lab">task</div><div class="ln hi" style="top:52px;width:110px"></div><div class="ln" style="top:74px;width:140px"></div></div>
+    <div class="pk" id="pk1"></div><div class="pk" id="pk2"></div><div class="pk" id="pk3"></div>
+  </div>
+  <div class="robot idle" id="b"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 81, sfx: [[24, 'pop', { gain: 0.7 }], [58, 'pop', { gain: 0.7, pitch: 1.12 }], [86, 'pop', { gain: 0.7, pitch: 1.25 }],
+    [100, 'blip', { gain: 0.5 }], [106, 'blip', { gain: 0.5, pitch: 1.12 }], [112, 'blip', { gain: 0.5, pitch: 1.25 }],
+    [160, 'whoosh', { gain: 0.3 }], [172, 'pop', { gain: 0.7 }], [182, 'whoosh', { gain: 0.25 }], [190, 'pop', { gain: 0.5 }], [208, 'pop', { gain: 0.8, pitch: 1.2 }],
+    [214, 'chirp', { gain: 0.5 }], [240, 'blip', { gain: 0.6 }], [241, 'blip', { gain: 0.6, pitch: 1.25 }],
+    [236, 'pop', { gain: 0.5 }], [254, 'pop', { gain: 0.8, pitch: 1.2 }], [260, 'chirp', { gain: 0.5, pitch: 0.9 }], [286, 'blip', { gain: 0.6, pitch: 0.9 }]] });
+  // the robot's idle animation (blink, antenna sway) runs on through the whole scene: this shot starts at the phase the last one ended with
+  document.querySelectorAll('.robot.idle').forEach((r) => { r.style.animationDelay = (-1420 * Shot.MS) + 'ms, ' + (-1420 * Shot.MS) + 'ms'; });
+  const $ = (id) => document.getElementById(id);
+  const b = $('b');
+  const CH = 0.6021;                                          // character width in em
+
+  // ---- the cards: big (three across) -> small (a column on the right), each one a little later than the one before
+  const NAMES = ['recurring work', 'connectors', 'skills'];
+  const APPEAR = [24, 58, 86];
+  [1, 2, 3].forEach((k) => {
+    const el = $('k' + k), ico = el.querySelector('.ico'), lbl = el.querySelector('.lbl');
+    const big = { l: 130 + 580 * (k - 1), t: 190, w: 500, h: 390 };
+    const sm = { l: 1240, t: 200 + 200 * (k - 1), w: 560, h: 160 };
+    const m0 = 160 + 4 * (3 - k), m1 = m0 + 32;      // the rightmost card leaves first, so they never run into each other
+    const px = (v) => v + 'px';
+    Shot.kf(el, 'left', [[0, px(big.l)], [m0, px(big.l)], [m1, px(sm.l), 'inOutCubic']]);
+    Shot.kf(el, 'top', [[0, px(big.t)], [m0, px(big.t)], [m1, px(sm.t), 'inOutCubic']]);
+    Shot.kf(el, 'width', [[0, px(big.w)], [m0, px(big.w)], [m1, px(sm.w), 'inOutCubic']]);
+    Shot.kf(el, 'height', [[0, px(big.h)], [m0, px(big.h)], [m1, px(sm.h), 'inOutCubic']]);
+    Shot.kf(ico, 'left', [[0, '120px'], [m0, '120px'], [m1, '24px', 'inOutCubic']]);
+    Shot.kf(ico, 'top', [[0, '60px'], [m0, '60px'], [m1, '30px', 'inOutCubic']]);
+    Shot.kf(ico, 'scale', [[0, 1], [m0, 1], [m1, 0.5, 'inOutCubic']]);
+    const bigLeft = (500 - NAMES[k - 1].length * CH * 36) / 2;
+    Shot.kf(lbl, 'left', [[0, px(bigLeft)], [m0, px(bigLeft)], [m1, '170px', 'inOutCubic']]);
+    Shot.kf(lbl, 'top', [[0, '300px'], [m0, '300px'], [m1, '62px', 'inOutCubic']]);
+    Shot.kf(lbl, 'fontSize', [[0, '36px'], [m0, '36px'], [m1, '32px', 'inOutCubic']]);
+    Shot.kf(lbl, 'opacity', [[0, 1], [m0, 1], [m0 + 5, 0, 'inOutSine'], [m1 - 8, 0], [m1, 1, 'inOutSine']]);   // the label is hidden while the card changes shape
+    // appearing: fade and rise
+    const a = APPEAR[k - 1];
+    Shot.kf(el, 'opacity', [[0, 0], [a, 0], [a + 12, 1, 'outCubic']]);
+    Shot.kf(el, 'translate', [[0, '0px 40px'], [a, '0px 40px'], [a + 16, '0px 0px', 'outCubic']]);
+  });
+
+  // ---- "lit" windows: a card lights up (border, glow, icon, label) for a while, then dims again
+  const wins = { 1: [[100, 150], [286, 318]], 2: [[106, 150], [240, 270]], 3: [[112, 150], [240, 270]] };
+  const litKeys = (list, off, on, lead = 8) => {
+    const k = [[0, off]];
+    list.forEach(([a, z]) => k.push([a, off], [a + lead, on, 'outCubic'], [z, on], [z + 12, off, 'inOutSine']));
+    return k;
+  };
+  [1, 2, 3].forEach((k) => {
+    const el = $('k' + k);
+    Shot.kf(el, 'borderColor', litKeys(wins[k], '#3a3a37', '#ff7a1a'));
+    Shot.kf(el, 'boxShadow', litKeys(wins[k], '0 0 0 rgba(255,122,26,0)', '0 0 34px rgba(255,122,26,.35)'));
+    Shot.kf(el.querySelector('.ico'), 'color', litKeys(wins[k], '#7c7c76', '#ff7a1a'));
+    Shot.kf(el.querySelector('.lbl'), 'color', litKeys(wins[k], '#d8d8d0', '#ff7a1a'));
+  });
+
+  // ---- the router: node, lines, two tasks, three dots
+  Shot.kf('#node', 'opacity', [[0, 0], [172, 0], [180, 1, 'outCubic']]);
+  Shot.kf('#node', 'scale', [[0, 0.4], [172, 0.4], [186, 1, 'outBack']]);
+  // the node answers whenever a task enters (pulse of border and label)
+  const pulses = [[208, 232], [254, 280]];
+  Shot.kf('#node', 'borderColor', litKeys(pulses, '#3a3a37', '#ff7a1a', 4));
+  Shot.kf('#node', 'boxShadow', litKeys(pulses, '0 0 0 rgba(255,122,26,0)', '0 0 40px rgba(255,122,26,.45)', 4));
+  Shot.kf('#node .nl', 'color', litKeys(pulses, '#7c7c76', '#ff7a1a', 4));
+  // base lines draw out of the node, then each highlight line is drawn by the dot that runs along it
+  ['b1', 'b2', 'b3'].forEach((id, i) => Shot.kf('#' + id, 'opacity', [[0, 0], [182 + i * 3, 0], [200 + i * 3, 1, 'outCubic']]));
+  const hiKeys = (f0, f1, f2, f3) => [[0, 1], [f0, 1], [f1, 0, 'inOutSine'], [f2, 0], [f3, 1, 'inOutSine']];   // stroke-dashoffset 1 = not drawn
+  Shot.kf('#h2', 'strokeDashoffset', hiKeys(216, 240, 270, 282));
+  Shot.kf('#h3', 'strokeDashoffset', hiKeys(216, 240, 270, 282));
+  Shot.kf('#h1', 'strokeDashoffset', hiKeys(262, 286, 318, 330));
+  const run = (id, f0, f1) => {
+    Shot.kf('#' + id, 'opacity', [[0, 0], [f0, 0], [f0 + 2, 1, 'outCubic'], [f1, 1], [f1 + 4, 0, 'inOutSine']]);
+    Shot.kf('#' + id, 'offsetDistance', [[0, '0%'], [f0, '0%'], [f1, '100%', 'inOutSine']]);
+    Shot.kf('#' + id, 'scale', [[0, 0.4], [f0, 0.4], [f0 + 4, 1, 'outBack'], [f1, 1], [f1 + 4, 1.8, 'outCubic']]);
+  };
+  run('pk1', 216, 240); run('pk2', 216, 240);
+  run('pk3', 262, 286);
+  // a task enters the node: slides in from the left, is swallowed (shrinks into the node's centre)
+  const task = (id, a, b2, c) => {
+    Shot.kf('#' + id, 'opacity', [[0, 0], [a, 0], [a + 8, 1, 'outCubic'], [b2, 1], [c, 0, 'inQuad']]);
+    Shot.kf('#' + id, 'translate', [[0, '-400px 0px'], [a, '-400px 0px'], [b2, '355px 0px', 'outCubic']]);
+    Shot.kf('#' + id, 'scale', [[0, 1], [b2, 1], [c, 0.15, 'inCubic']]);
+  };
+  task('tk1', 190, 206, 214);
+  task('tk2', 236, 252, 260);
+
+  // ---- the robot: shrinks, hops under each card as it appears, returns to the left of the centre, then follows the tasks and dots with his eyes
+  Shot.hops(b, { x: 0, y: 0 }, [
+    { f: 16, x: -580, y: 0, dur: 22, h: 60 },       // under card 1 (x = 380)
+    { f: 52, x: 0, y: 0, dur: 20, h: 60 },          // under card 2 (x = 960)
+    { f: 84, x: 580, y: 0, dur: 22, h: 60 },        // under card 3 (x = 1540)
+    { f: 130, x: -260, y: 0, dur: 24, h: 70 },      // back to the left of the centre (x = 700), below the node
+    { f: 204, dur: 14, h: 22 },                      // a bump when task 1 reaches the node
+    { f: 256, dur: 14, h: 22 },                      // and task 2
+  ]);
+  Shot.kf(b, '--size', [[0, 240], [14, 170, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [12, -0.4, 'inOutSine'], [38, -0.7], [106, -0.7], [128, -0.2, 'inOutSine'], [186, -0.2], [196, -0.7, 'inOutSine'], [214, -0.8, 'inOutSine'], [236, -0.4, 'inOutSine'], [300, -0.4], [322, 0, 'inOutSine']]);
+  Shot.kf(b, '--lx', [[0, 0], [16, -0.9, 'inOutSine'], [38, 0, 'inOutSine'], [52, 0.3, 'inOutSine'], [72, 0, 'inOutSine'], [84, 0.9, 'inOutSine'], [106, 0, 'inOutSine'],
+    [130, -0.5, 'inOutSine'], [154, 0, 'inOutSine'], [190, -0.9, 'inOutSine'], [212, -0.5, 'inOutSine'], [218, 0.9, 'inOutSine'], [244, 0.9], [252, -0.9, 'inOutSine'], [262, -0.5, 'inOutSine'],
+    [268, 0.9, 'inOutSine'], [296, 0.9], [322, 0, 'inOutSine']]);
+  Shot.kf(b, '--es', [[0, 1], [22, 1], [28, 1.2, 'outCubic'], [40, 1, 'inOutSine'], [58, 1], [64, 1.2, 'outCubic'], [76, 1, 'inOutSine'], [86, 1], [92, 1.2, 'outCubic'], [104, 1, 'inOutSine'],
+    [238, 1], [244, 1.25, 'outCubic'], [258, 1, 'inOutSine'], [284, 1], [290, 1.25, 'outCubic'], [304, 1, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1], [100, 1], [112, 1.6, 'outCubic'], [150, 1, 'inOutSine']]);
+
+  // ---- the end: everything but the robot fades away
+  Shot.kf('#env', 'opacity', [[0, 1], [316, 1], [338, 0, 'inOutSine']]);
+</script>
+</body>
+</html>

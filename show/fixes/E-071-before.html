@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>071</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 071 — "Live: column-gap". The line column-gap:24px; writes --cg on the rig that holds the robot and a design-tool
+     slider. His eyes are a flex row (class flexeyes): the gap between their inner edges is --cg px, a small measuring
+     bracket under them shows it, and the slider handle sits at calc(260px + var(--cg) * 4.75px): number, eyes, bracket and
+     handle are all drawn by the same property. 24 -> 96 ("Eyes apart.") -> 24 ("Eyes together."). Starts on 070's last
+     frame (him alone, 300 px at 1400 / 800, default eye distance), the eyes squeeze to 24 as the line starts to type. */
+  @property --meas { syntax: "<number>"; inherits: true; initial-value: 0; }
+  #rig { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #file { left: 120px; top: 418px; }
+  #code { top: 500px; }
+  #panel { left: 120px; top: 640px; width: 760px; height: 128px; border: 2px solid #2a2a28; border-radius: 14px; background: #101010; }
+  #plab { left: 152px; top: 688px; font-size: 28px; line-height: 1; color: #a8a8a0; }
+  #track { left: 260px; top: 702px; width: 570px; height: 4px; border-radius: 2px; background: #3a3a37; transform-origin: 0 50%; }
+  .tk { top: 722px; width: 2px; height: 10px; background: #34342f; }
+  #fill { left: 260px; top: 702px; height: 4px; border-radius: 2px; width: calc(var(--cg) * 4.75px); background: var(--acc); }
+  #hnd { left: calc(260px + var(--cg) * 4.75px); top: 690px; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: #d8d8d0; border: 3px solid var(--acc); box-shadow: 0 0 18px rgba(255, 122, 26, .45); }
+  .robot .meas { left: 50%; top: 53%; width: calc(var(--cg) * var(--size) / 360 * 1px); height: 5.5%; translate: -50% 0; border: 3px solid rgba(255, 253, 244, .9); border-top: 0; border-radius: 0 0 3px 3px; opacity: var(--meas); }
+  #b { --size: 300; --bx: 1400; --by: 800; --cg: 77; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="rig">
+    <div class="live-file" id="file">shots/071.html</div>
+    <code id="code">column-gap:24px;</code>
+    <div id="panel"></div>
+    <div id="plab">gap</div>
+    <div id="track"></div>
+    <div id="fill"></div>
+    <div id="hnd"></div>
+    <div class="robot idle flexeyes" id="b"></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/livecode.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  const sfx = [[24, 'blip', { gain: 0.3, pitch: 0.9 }], [32, 'tick', { gain: 0.4 }], [38, 'tick', { gain: 0.4, pitch: 1.12 }], [44, 'tick', { gain: 0.4, pitch: 1.26 }], [48, 'pop', { gain: 0.5 }], [100, 'blip', { gain: 0.35, pitch: 1.3 }], [160, 'blip', { gain: 0.35, pitch: 0.9 }]];
+  for (let i = 0; i < 8; i++) { sfx.push([58 + i * 5, 'tick', { gain: 0.2, pitch: 1 + i * 0.08 }]); sfx.push([120 + i * 5, 'tick', { gain: 0.2, pitch: 1.5 - i * 0.07 }]); }
+  Shot.init({ id: 71, sfx });
+  const rig = document.getElementById('rig'), b = document.getElementById('b');
+
+  // the one line: --cg is written on the rig (it contains the robot, the bracket, the slider): everything below draws with var(--cg)
+  LiveCode.mount({ id: 'gap', el: '#code', target: rig });
+  // (before the number is typed the eyes still have 070's default distance: they squeeze to 24 while "column-gap:" is typed)
+  Clock.on((f) => {
+    if (f < 34) b.style.setProperty('--cg', 77 + (24 - 77) * Ease.prog(f, 20, 34, 'inOutCubic'));
+    else b.style.removeProperty('--cg');
+  });
+  // the measuring bracket under the eyes: spans the inner edges of the two eyes (width = --cg at his size)
+  const meas = document.createElement('div'); meas.className = 'meas'; b.appendChild(meas);
+  Shot.kf(b, '--meas', [[0, 0], [50, 0], [60, 1, 'outCubic'], [186, 1], [210, 0, 'inOutSine']]);
+
+  // ---- the slider: panel, track and ticks draw in, the handle pops up at the 24 mark
+  const ticks = [];
+  for (let i = 0; i <= 12; i++) { const t = document.createElement('div'); t.className = 'tk'; t.style.left = (260 + i * 47.5 - 1) + 'px'; rig.appendChild(t); ticks.push(t); }
+  Shot.kf('#panel', 'clipPath', [[0, 'inset(0 100% 0 0)'], [30, 'inset(0 100% 0 0)'], [48, 'inset(0 0% 0 0)', 'outCubic']]);
+  Shot.kf('#plab', 'opacity', [[0, 0], [38, 0], [46, 1, 'outCubic']]);
+  Shot.kf('#track', 'scale', [[0, '0 1'], [34, '0 1'], [52, '1 1', 'outCubic']]);
+  ticks.forEach((t, i) => Shot.kf(t, 'scale', [[0, '1 0'], [40 + i, '1 0'], [50 + i, '1 1', 'outBack']]));
+  Shot.kf('#fill', 'opacity', [[0, 0], [44, 0], [48, 1, 'outCubic']]);
+  Shot.kf('#hnd', 'scale', [[0, 0], [44, 0], [54, 1, 'outBack']]);
+  Shot.kf('#hnd', 'boxShadow', [[0, '0 0 8px rgba(255,122,26,.3)'], [56, '0 0 8px rgba(255,122,26,.3)'], [78, '0 0 30px rgba(255,122,26,.7)', 'inOutSine'], [100, '0 0 30px rgba(255,122,26,.7)'], [120, '0 0 8px rgba(255,122,26,.3)', 'inOutSine'], [160, '0 0 30px rgba(255,122,26,.7)', 'inOutSine'], [176, '0 0 8px rgba(255,122,26,.3)', 'inOutSine']]);
+  Shot.kf('#file', 'opacity', [[0, 0], [14, 0], [20, 1, 'outCubic'], [190, 1], [222, 0, 'inOutSine']]);                      // the whole panel leaves with the line (fade 190-222)
+  ticks.forEach((t) => Shot.kf(t, 'opacity', [[0, 1], [190, 1], [222, 0, 'inOutSine']]));
+  ['#panel', '#plab', '#track', '#fill', '#hnd'].forEach((id) => Shot.kf(id, 'opacity', [[0, id === '#plab' || id === '#fill' ? 0 : 1], [190, 1], [222, 0, 'inOutSine']]));
+
+  // ---- the robot: glances at the line, looks at us; leans and perks up with the eyes; a tiny hop on each of his two lines
+  Shot.hops(b, { x: 0, y: 0 }, [{ f: 78, x: 0, y: 0, dur: 14, h: 18 }, { f: 109, x: 0, y: 0, dur: 14, h: 18 }]);
+  Shot.kf(b, '--lx', [[0, 0], [20, 0], [30, -0.8, 'inOutSine'], [50, -0.8], [58, 0, 'inOutSine'], [190, 0]]);
+  Shot.kf(b, '--rot', [[0, 0], [56, 0], [78, -3, 'inOutSine'], [100, -3], [112, 3, 'inOutSine'], [160, 0, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [56, 0], [66, -10, 'outSine'], [84, 6, 'inOutSine'], [100, -6, 'inOutSine'], [118, 8, 'inOutSine'], [136, -4, 'inOutSine'], [160, 0, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1], [56, 1], [100, 1.5, 'inOutSine'], [118, 1.5], [160, 1, 'inOutSine']]);
+</script>
+</body>
+</html>

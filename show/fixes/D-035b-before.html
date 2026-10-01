@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>035</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 035 — "Sonnet: precise". Starts where 034 ended (desk, three cards, the robot bobbing). Chips pop in on "versatile":
+     everyday work (the to-do card lifts), coding (the code card lifts), agents (the robot hops), business tasks (the mail card
+     lifts). "Fast": the fan flicks open and shut; "capable": a ring pulses out of the robot; "good at code": the code card steps
+     forward and writes itself again. Then the desk is cleared: "describe the task precisely" = a task card whose five checklist
+     lines are typed in and ticked; it clicks, an arrow draws, and a tidy result table fills in; the robot hops onto it, content. */
+  #floor { left: 120px; top: 880px; width: 1680px; height: 2px; border-radius: 2px; background: #2a2a28; }
+  #pill { left: 120px; top: 76px; width: 215px; border-color: #3a3a37; }
+  #pill .pw { left: 20px; top: 0; width: 160px; height: 52px; overflow: hidden; }
+  #pill .pl { left: 0; top: 0; font-size: 24px; line-height: 52px; white-space: pre; color: #d8d8d0; }
+  .chip { top: 84px; height: 40px; line-height: 36px; font-size: 22px; opacity: 0; }
+  #ring { left: 480px; top: 630px; width: 240px; height: 240px; border: 2px solid #ff7a1a; border-radius: 50%; opacity: 0; }
+  /* Sonnet's cards: warm, medium, tidy. 340 x 440, fanned around a pivot on the desk (bottom centre). */
+  .card { width: 340px; height: 440px; border: 2px solid #3a3a37; border-radius: 18px; transform-origin: 50% 100%; scale: 1.14;
+          background: linear-gradient(180deg, #181310 0%, #121110 55%, #101010 100%); box-shadow: inset 0 1px 0 rgba(255,150,60,.10); }
+  .card .bar { height: 10px; border-radius: 5px; background: #2a2a28; overflow: hidden; }
+  .card .bar > .fl { left: 0; top: 0; width: 100%; height: 100%; border-radius: 5px; background: #55554f; transform-origin: 0 50%; }
+  .card .bar.o > .fl { background: #ff7a1a; }
+  .card .bar.w > .fl { background: #8a8a82; }
+  .card .cb { width: 28px; height: 28px; border: 2px solid #4a4a46; border-radius: 7px; }
+  .card .tk { left: 6px; top: 1px; width: 9px; height: 15px; border-right: 3px solid #ff7a1a; border-bottom: 3px solid #ff7a1a; rotate: 45deg; transform-origin: 50% 80%; }
+  .card .dot { width: 12px; height: 12px; border: 2px solid #3a3a37; border-radius: 50%; }
+  .card .rule { height: 2px; background: #2a2a28; }
+  .card .avatar { width: 36px; height: 36px; border: 2px solid #4a4a46; border-radius: 50%; }
+  .card .sendbtn { width: 96px; height: 38px; border: 2px solid #ff7a1a; border-radius: 19px; }
+  .card .sendbtn::after { content: ""; position: absolute; left: 26px; top: 14px; width: 40px; height: 6px; border-radius: 3px; background: #ff7a1a; }
+  .card.tc, .card.rc { scale: 1; transform-origin: 50% 50%; }
+  .tc { left: 120px; top: 250px; width: 640px; height: 470px; }
+  .rc { left: 1120px; top: 540px; width: 600px; height: 340px; }
+  .tl { left: 36px; font-size: 26px; line-height: 30px; white-space: pre; color: #d8d8d0; }
+  .tlab { left: 36px; top: 28px; font-size: 22px; color: #7c7c76; }
+  .rlab { left: 36px; top: 24px; font-size: 22px; color: #7c7c76; }
+  .al { background: #ff7a1a; }
+  #ah { width: 14px; height: 14px; border-right: 3px solid #ff7a1a; border-bottom: 3px solid #ff7a1a; rotate: 45deg; opacity: 0; }
+  #ok { left: 540px; top: 18px; width: 14px; height: 26px; border-right: 4px solid #ff7a1a; border-bottom: 4px solid #ff7a1a; rotate: 45deg; transform-origin: 50% 80%; }
+
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="floor"></div>
+  <div class="pill" id="pill"><div class="pw"><div class="pl" id="pl">Sonnet 5.5</div></div></div>
+  <div class="chip fg" id="c1" style="left:380px">everyday work</div>
+  <div class="chip fg" id="c2" style="left:602px">coding</div>
+  <div class="chip fg" id="c3" style="left:732px">agents</div>
+  <div class="chip fg" id="c4" style="left:862px">business tasks</div>
+  <div id="ring"></div>
+  <div class="robot idle" id="b" style="--size:240; --bx:600; --by:880; --rot:-.6; --glow:1.2"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  /* ---------------------------------------------------------------- Sonnet's three cards (identical in shots 034 and 035)
+     buildCards() returns { todo, code, mail, parts } — every bar has a fill overlay (.fl) and every check box a tick,
+     so a shot can draw the work being done by animating the `scale` of the fills (x 0 -> 1) and of the ticks (0 -> 1). */
+  const CW = 340, CH = 440;
+  function buildCards(stage) {
+    const mk = (cls, css, parent) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) d.style.cssText = css; parent.appendChild(d); return d; };
+    const bar = (parent, x, y, w, kind) => { const b = mk('bar ' + (kind || ''), `left:${x}px;top:${y}px;width:${w}px`, parent); mk('fl', '', b); return b; };
+    const out = { cards: [], fills: [], ticks: [] };
+    const card = (id) => { const c = mk('card', '', stage); c.id = id; out.cards.push(c); return c; };
+    // 1. to-do list: a title bar and five rows, each with a check box
+    const todo = card('todo');
+    out.fills.push({ card: 0, el: bar(todo, 28, 30, 120, 'o'), row: -1 });
+    [200, 150, 232, 170, 118].forEach((w, i) => {
+      const y = 86 + i * 66;
+      mk('cb', `left:28px;top:${y}px`, todo);
+      const tk = mk('tk', '', todo.lastChild); out.ticks.push({ card: 0, el: tk, row: i });
+      out.fills.push({ card: 0, el: bar(todo, 78, y + 9, w, 'w'), row: i });
+    });
+    // 2. code: three window dots and ten lines (a short keyword and a longer part), indented
+    const code = card('code');
+    [0, 1, 2].forEach((i) => mk('dot', `left:${28 + i * 22}px;top:26px`, code));
+    const ind = [0, 1, 1, 2, 2, 1, 0, 1, 2, 0], wid = [150, 120, 190, 80, 140, 170, 90, 150, 110, 70], kw = [1, 0, 0, 1, 0, 1, 1, 0, 1, 1];
+    ind.forEach((n, i) => {
+      const y = 70 + i * 34, x = 28 + n * 26;
+      out.fills.push({ card: 1, el: bar(code, x, y, 44, kw[i] ? 'o' : 'w'), row: i, part: 0 });
+      out.fills.push({ card: 1, el: bar(code, x + 56, y, wid[i], ''), row: i, part: 1 });
+    });
+    // 3. email: avatar, from/subject, a rule, seven body lines and a send button
+    const mail = card('mail');
+    mk('avatar', 'left:28px;top:22px', mail);
+    out.fills.push({ card: 2, el: bar(mail, 78, 26, 140, 'w'), row: 0 }, { card: 2, el: bar(mail, 78, 48, 96, ''), row: 1 });
+    mk('rule', 'left:28px;top:80px;width:284px', mail);
+    [284, 270, 284, 250, 284, 190, 120].forEach((w, i) => out.fills.push({ card: 2, el: bar(mail, 28, 102 + i * 30, w, i === 6 ? 'o' : ''), row: 2 + i }));
+    mk('sendbtn', 'left:216px;top:372px', mail);
+    out.todo = todo; out.code = code; out.mail = mail;
+    return out;
+  }
+
+  /* the task card (five precise lines, typed and ticked), the arrow and the result card (a tidy table): shots 035 (animated) and 036 (finished) */
+  const TASK_LINES = ['input: orders.csv', 'drop rows with no email', 'sort by date, newest first', 'write the result to clean.csv', 'do not touch the original'];
+  function buildTaskResult(stage) {
+    const mk = (cls, css, parent) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) d.style.cssText = css; parent.appendChild(d); return d; };
+    const o = { tts: [], tks: [], rfills: [] };
+    o.ah1 = mk('al', 'left:760px; top:480px; width:0; height:3px', stage); o.ah1.id = 'ah1';
+    o.ah2 = mk('al', 'left:1178px; top:480px; width:3px; height:0', stage); o.ah2.id = 'ah2';
+    o.ah = mk('', 'left:1172px; top:530px', stage); o.ah.id = 'ah';
+    const tc = mk('card tc', '', stage); tc.id = 'tc'; o.tc = tc;
+    mk('tlab', '', tc).textContent = 'task';
+    TASK_LINES.forEach((t, i) => {
+      const row = mk('tl', `top:${104 + i * 64}px; width:570px; height:34px`, tc);
+      const cb = mk('cb', 'left:0; top:0; width:32px; height:32px', row);
+      o.tks.push(mk('tk', 'left:7px; top:1px; width:10px; height:17px', cb));
+      o.tts.push(mk('tt', 'left:56px; top:1px', row));
+    });
+    const rc = mk('card rc', '', stage); rc.id = 'rc'; o.rc = rc;
+    mk('rlab', '', rc).textContent = 'clean.csv';
+    o.ok = mk('', '', rc); o.ok.id = 'ok';
+    const cols = [[36, 168], [236, 132], [416, 120]];
+    cols.forEach((c, k) => { const h = mk('bar o', `left:${c[0]}px; top:70px; width:${c[1] * 0.7}px`, rc); mk('fl', '', h); o.rfills.push([h.firstChild, -1, k]); });
+    mk('rule', 'left:36px; top:96px; width:528px', rc);
+    for (let r = 0; r < 6; r++) cols.forEach((c, k) => { const w = c[1] - ((r * 2 + k * 3) % 4) * 6; const h = mk('bar' + (k === 0 ? ' w' : ''), `left:${c[0]}px; top:${118 + r * 36}px; width:${w}px`, rc); mk('fl', '', h); o.rfills.push([h.firstChild, r, k]); });
+    return o;
+  }
+
+
+  const px = (keys) => keys.map((k) => [k[0], k[1] + 'px', k[2]]);
+  const DIM = '#7c7c76', FG = '#d8d8d0', ACC = '#ff7a1a', EDGE = '#3a3a37';
+  const F0 = 260;                                          // frames of shot 034: the bob and the float continue from there
+
+  /* ---------------------------------------------------------------- the five precise lines */
+  const LINES = TASK_LINES;
+  const L0 = 250, LSTEP = 11, CPS = 2.4;                   // line i starts typing at L0 + LSTEP i, 2.4 characters per frame
+  const lineEnd = LINES.map((t, i) => L0 + i * LSTEP + Math.ceil(t.length / CPS));
+
+  /* ---------------------------------------------------------------- sound */
+  const chord = (f, g) => [[f, 'blip', { pitch: 0.5, gain: g }], [f, 'blip', { pitch: 0.63, gain: g }], [f, 'blip', { pitch: 0.75, gain: g }]];
+  const sfx = [[48, 'pop', { pitch: 0.8, gain: 0.55 }], [58, 'pop', { pitch: 0.9, gain: 0.55 }], [68, 'pop', { pitch: 1.0, gain: 0.55 }], [78, 'pop', { pitch: 1.1, gain: 0.55 }],
+    [96, 'tick', { pitch: 0.9, gain: 0.5 }], [100, 'tick', { pitch: 1.1, gain: 0.5 }], [104, 'tick', { pitch: 1.3, gain: 0.5 }],
+    ...chord(114, 0.4), [114, 'swell', { gain: 0.35 }], [164, 'pop', { pitch: 0.7, gain: 0.5 }],
+    [236, 'pop', { pitch: 0.8, gain: 0.55 }], [320, 'enter', { gain: 0.6 }], [326, 'snap', { gain: 0.7 }], [352, 'ok', { pitch: 0.75, gain: 0.55 }], ...chord(352, 0.4)];
+  for (let k = 0; k < 8; k++) sfx.push([172 + k * 3, 'tick', { pitch: 0.8, gain: 0.3 }]);
+  LINES.forEach((t, i) => {
+    for (let c = 0; c < t.length; c += 3) sfx.push([L0 + i * LSTEP + Math.floor(c / CPS), 'key', { gain: 0.7 }]);
+    sfx.push([lineEnd[i] + 2, 'blip', { pitch: 0.8 + i * 0.12, gain: 0.45 }]);
+  });
+  for (let r = 0; r < 6; r++) sfx.push([330 + r * 3, 'tick', { pitch: 0.9 + r * 0.06, gain: 0.35 }]);
+  Shot.init({ id: 35, sfx });
+
+  const b = document.getElementById('b');
+  // 034 lasted 6500 ms (blink phase 350 ms, sway phase 1950 ms at its end)
+  b.style.animationDelay = '-350ms, -1950ms';
+
+  /* ---------------------------------------------------------------- the three cards (exactly as at the end of 034) and the two new ones */
+  const stage = document.querySelector('.stage');
+  const C = buildCards(stage);
+  const SET = [{ el: C.todo, cx: 1130, rot: -9, z: 1 }, { el: C.code, cx: 1320, rot: 0, z: 3 }, { el: C.mail, cx: 1510, rot: 9, z: 2 }];
+  SET.forEach((s) => { s.el.style.left = (s.cx - CW / 2) + 'px'; s.el.style.top = '400px'; s.el.style.zIndex = s.z; s.el.style.rotate = s.rot + 'deg'; });
+  const float = (i, f) => 3 * Math.sin(2 * Math.PI * ((f + F0) / 80 + i / 3)) * Ease.E.inOutSine(Math.max(0, Math.min(1, ((f + F0) - 150) / 30)));
+  // the task card, the arrow and the result card
+  const R = buildTaskResult(stage);
+  const tc = R.tc, rc = R.rc, tts = R.tts, tks = R.tks, rfills = R.rfills;
+
+  /* ---------------------------------------------------------------- chips */
+  const chip = (id, T, out) => {
+    Shot.kf('#' + id, 'opacity', [[0, 0], [T, 0], [T + 6, 1, 'outCubic'], [out, 1], [out + 8, 0, 'inOutSine']]);
+    Shot.kf('#' + id, 'scale', [[0, 0.7], [T, 0.7], [T + 9, 1, 'outBack']]);
+    Shot.kf('#' + id, 'borderColor', [[0, ACC], [T + 14, ACC], [T + 36, EDGE, 'inOutSine']]);
+    Shot.kf('#' + id, 'color', [[0, ACC], [T + 14, ACC], [T + 36, FG, 'inOutSine']]);
+    Shot.kf('#' + id, 'translate', [[0, '0px 0px'], [out, '0px 0px'], [out + 8, '0px -12px', 'inOutSine']]);
+  };
+  chip('c1', 48, 206); chip('c2', 58, 206); chip('c3', 68, 206); chip('c4', 78, 206);
+  // the chip that is "said" lights up again: coding on "good at code"
+  Shot.kf('#c2', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [164, '0 0 0 rgba(255,122,26,0)'], [170, '0 0 22px rgba(255,122,26,.45)', 'outCubic'], [200, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+
+  /* ---------------------------------------------------------------- the cards react */
+  const lift = (el, t) => Shot.kf(el, 'top', px([[0, 400], [t, 400], [t + 5, 384, 'outCubic'], [t + 16, 400, 'inOutSine']]));
+  // todo lifts on "everyday work", code on "coding", mail on "business tasks"; the code card then steps forward on "good at code"
+  lift(C.todo, 48);
+  Shot.kf(C.code, 'top', px([[0, 400], [58, 400], [63, 384, 'outCubic'], [74, 400, 'inOutSine'], [160, 400], [176, 372, 'outCubic'], [204, 372], [224, 380, 'inOutSine']]));
+  lift(C.mail, 78);
+  Shot.kf(C.code, 'scale', [[0, 1.14], [160, 1.14], [178, 1.3, 'outCubic'], [204, 1.3], [216, 1.14, 'inOutSine']]);
+  Shot.kf(C.code, 'borderColor', [[0, EDGE], [164, EDGE], [172, ACC, 'outCubic'], [206, ACC], [224, EDGE, 'inOutSine']]);
+  [C.todo, C.mail].forEach((el) => Shot.kf(el, 'opacity', [[0, 1], [160, 1], [176, 0.4, 'inOutSine'], [204, 0.4], [218, 1, 'inOutSine']]));
+  // "Fast": the fan flicks open and shut
+  Shot.kf(C.todo, 'rotate', [[0, '-9deg'], [94, '-9deg'], [100, '-17deg', 'outCubic'], [112, '-9deg', 'inOutSine']]);
+  Shot.kf(C.mail, 'rotate', [[0, '9deg'], [94, '9deg'], [100, '17deg', 'outCubic'], [112, '9deg', 'inOutSine']]);
+  // the code writes itself again, line by line, on "good at code"
+  C.fills.forEach((fl) => {
+    if (fl.card !== 1) return;
+    const s = 168 + fl.row * 3 + (fl.part || 0) * 2;
+    Shot.kf(fl.el.firstChild, 'scale', [[0, '1 1'], [162, '1 1'], [168, '0 1', 'inQuad'], [s, '0 1'], [s + 9, '1 1', 'outCubic']]);
+  });
+  // everything leaves to the right to clear the desk: 206 - 232
+  SET.forEach((s, i) => {
+    const t = 208 + i * 5;
+    Shot.kf(s.el, 'left', px([[0, s.cx - CW / 2], [t, s.cx - CW / 2], [t + 16, s.cx - CW / 2 + 900, 'inCubic']]));
+  });
+  Clock.on((f) => { SET.forEach((s, i) => { s.el.style.translate = '0px ' + float(i, f).toFixed(2) + 'px'; }); });
+  // the first four of them keep their places in the code (z) but are invisible once gone
+  SET.forEach((s) => Shot.kf(s.el, 'visibility', [[0, 'visible'], [236, 'visible'], [237, 'hidden', 'step']]));
+
+  /* ---------------------------------------------------------------- the ring ("capable") */
+  Shot.kf('#ring', 'opacity', [[0, 0], [112, 0], [114, 0.7, 'outCubic'], [138, 0, 'inOutSine']]);
+  Shot.kf('#ring', 'scale', [[0, 0.5], [112, 0.5], [138, 1.5, 'outCubic']]);
+
+  /* ---------------------------------------------------------------- the task card */
+  Shot.kf(tc, 'opacity', [[0, 0], [232, 0], [244, 1, 'outCubic']]);
+  Shot.kf(tc, 'top', px([[0, 310], [232, 310], [252, 250, 'outCubic']]));
+  Shot.kf(tc, 'scale', [[0, 1], [320, 1], [323, 0.96, 'inQuad'], [332, 1, 'outBack']]);
+  Shot.kf(tc, 'borderColor', [[0, EDGE], [250, EDGE], [260, '#55554f', 'outCubic'], [318, '#55554f'], [321, ACC, 'outCubic'], [346, EDGE, 'inOutSine']]);
+  Shot.kf(tc, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [318, '0 0 0 rgba(255,122,26,0)'], [322, '0 0 30px rgba(255,122,26,.4)', 'outCubic'], [346, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  tks.forEach((tk, i) => Shot.kf(tk, 'scale', [[0, 0], [lineEnd[i] + 2, 0], [lineEnd[i] + 10, 1, 'outBack']]));
+  Clock.on((f) => {
+    LINES.forEach((t, i) => {
+      const n = Math.max(0, Math.min(t.length, Math.floor((f - (L0 + i * LSTEP)) * CPS + 1e-6)));
+      tts[i].textContent = t.slice(0, n);
+    });
+  });
+
+  /* ---------------------------------------------------------------- arrow and result card */
+  Shot.kf('#ah1', 'width', px([[0, 0], [324, 0], [336, 418, 'inOutCubic']]));
+  Shot.kf('#ah2', 'height', px([[0, 0], [336, 0], [342, 52, 'outCubic']]));
+  Shot.kf('#ah', 'opacity', [[0, 0], [340, 0], [344, 1, 'outCubic']]);
+  Shot.kf(rc, 'opacity', [[0, 0], [326, 0], [334, 1, 'outCubic']]);
+  Shot.kf(rc, 'scale', [[0, 0.9], [326, 0.9], [340, 1, 'outBack']]);
+  rfills.forEach((r, i) => {
+    const s = r[1] < 0 ? 330 + r[2] * 2 : 334 + r[1] * 3 + r[2];
+    Shot.kf(r[0], 'scale', [[0, '0 1'], [s, '0 1'], [s + 9, '1 1', 'outCubic']]);
+  });
+  Shot.kf('#ok', 'scale', [[0, 0], [356, 0], [359, 1, 'outBack']]);
+
+  /* ---------------------------------------------------------------- the robot */
+  Shot.hops(b, { x: 0, y: 0 }, [
+    { f: 66, dur: 12, h: 44, sq: 0.18, gain: 0.6 },                 // "agents"
+    { f: 94, dur: 10, h: 26, sq: 0.14, gain: 0.5, pitch: 1.3 },     // "Fast"
+    { f: 214, x: 340, dur: 18, h: 70, sq: 0.18, gain: 0.6 },        // makes room for the task card
+    { f: 326, x: 820, y: -340, dur: 26, h: 130, sq: 0.2, gain: 0.7 },   // onto the result card
+  ]);
+  Shot.kf(b, '--lx', [[0, 0], [20, 0.5, 'inOutSine'], [44, 0.5], [50, 0.8, 'outCubic'], [60, 0.4], [64, 0, 'inOutSine'], [80, 0.8, 'outCubic'], [92, 0.8], [96, 0.2, 'outCubic'], [130, 0.4, 'inOutSine'], [160, 0.8, 'outCubic'], [204, 0.8], [214, 0.6, 'inOutSine'], [236, 0.6], [244, -0.8, 'outCubic'], [300, -0.8], [310, 0.4, 'inOutSine'], [326, 0.9, 'outCubic'], [350, 0.2, 'inOutSine'], [359, 0.1]]);
+  Shot.kf(b, '--ly', [[0, 0], [60, 0], [66, -0.4, 'outCubic'], [80, 0, 'inOutSine'], [160, 0, 'inOutSine'], [170, -0.3, 'outCubic'], [200, 0], [232, -0.2, 'inOutSine'], [250, 0.2, 'inOutSine'], [300, 0.2], [312, -0.3, 'inOutSine'], [326, -0.6, 'outCubic'], [352, -0.1, 'inOutSine'], [359, 0]]);
+  Shot.kf(b, '--eo', [[0, 1], [346, 1], [356, 0.55, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [48, 0], [52, 8, 'outCubic'], [62, 0, 'inOutSine'], [66, 0], [70, 12, 'outCubic'], [82, -4, 'inOutSine'], [92, 0, 'inOutSine'], [112, 0], [116, 14, 'outCubic'], [130, 0, 'inOutSine'], [166, 0], [170, 10, 'outCubic'], [184, -4, 'inOutSine'], [196, 0, 'inOutSine'], [236, 0], [240, 8, 'outCubic'], [252, 0, 'inOutSine'], [352, 0], [356, 10, 'outCubic'], [359, 6, 'inOutSine']]);
+  Shot.kf(b, '--rot', [[0, -0.6], [40, 0.8, 'inOutSine'], [120, -1, 'inOutSine'], [200, 0.8, 'inOutSine'], [236, 0, 'inOutSine'], [352, 0], [359, 0.8, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1.2], [110, 1.2], [118, 2.2, 'outCubic'], [140, 1.3, 'inOutSine'], [230, 1.3], [240, 1.9, 'outCubic'], [262, 1.3, 'inOutSine'], [350, 1.3], [358, 2, 'outCubic']]);
+  // the bob (function of the frame, as in 034); it stops while he travels and comes back on the card
+  const bob = (f) => {
+    const g = f + F0;
+    const amp = Ease.E.inOutSine(Math.max(0, Math.min(1, (g - 62) / 14)));
+    const env = f < 208 ? 1 : f < 216 ? 1 - (f - 208) / 8 : f < 346 ? 0 : Math.min(1, (f - 346) / 12);
+    return 880 - 5 * (1 - Math.cos(2 * Math.PI * (g - 66) / 40)) / 2 * amp * env;
+  };
+  Clock.on((f) => { b.style.setProperty('--by', bob(f).toFixed(3)); });
+</script>
+</body>
+</html>

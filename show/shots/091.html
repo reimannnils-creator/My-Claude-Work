@@ -28,6 +28,7 @@
 shots/100.html</div>
   <div id="grid"></div>
   <div class="robot idle" id="b" style="--size:80; --bx:574; --by:184"></div>
+  <div id="cut" style="left:0; top:0; width:1920px; height:1080px; background:#0d0d0d; z-index:70; pointer-events:none; opacity:0"></div>
 </div>
 <script src="../lib/timeline.js"></script>
 <script src="../lib/seeded.js"></script>
@@ -83,6 +84,8 @@ shots/100.html</div>
   Shot.kf(b, '--lx', [[0, -0.8], [26, -0.8], [34, 0.8, 'inOutSine'], [120, 0.8], [150, 0, 'inOutSine']]);
   Shot.kf(b, '--ly', [[0, 0], [130, 0], [150, 0.5, 'inOutSine'], [190, 0.5]]);
   Shot.kf(b, '--op', [[0, 0], [14, 1, 'outCubic']]);
+  // a quick dip to the background colour in and out, so that the cuts inside scene 12 are not hard
+  Shot.kf('#cut', 'opacity', [[0, 0], [Shot.info.frames - 12, 0], [Shot.info.frames - 1, 1, 'inCubic']]);
 </script>
 </body>
 </html>

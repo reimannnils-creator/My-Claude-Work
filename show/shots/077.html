@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>077</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 077 — "Just Claude". Starts on the last frame of 076 (the word Cowork, the robot below it).
+     "Cowork" and "Claude" are both six characters wide in the mono font, so the new word assembles exactly in the
+     place of the old one: the letters o-w-o-r-k dissolve into dust (seeded stagger), the C stays, the dust of
+     l-a-u-d-e flies in and sets. Then "new name?" is typed, struck out and replaced by "no new product name". */
+  #word, #cl { left: 743.2px; top: 380px; font-size: 120px; line-height: 1; white-space: pre; }
+  #cl { left: 815.45px; }                      /* one cell (72.25 px) to the right: the letters l-a-u-d-e */
+  #word span, #cl span { display: inline-block; }
+  #word span { color: var(--fg); }
+  #cl span { color: var(--acc); opacity: 0; }
+  .stage .pt { position: absolute; width: 6px; height: 6px; border-radius: 1px; left: 0; top: 0; opacity: 0; }
+  #date { left: 0; top: 292px; width: 1920px; text-align: center; font-size: 36px; line-height: 1; color: var(--dim); opacity: 0; }
+  #ghost { left: 0; top: 292px; width: 1920px; text-align: center; font-size: 44px; line-height: 1; color: var(--dim); opacity: 0; }
+  .q { top: 570px; font-size: 44px; line-height: 1; white-space: pre; }
+  #q1 { left: 841px; color: var(--dim); }
+  #q2 { left: 708.2px; color: var(--fg); }
+  #strike { left: 833px; top: 591px; width: 254px; height: 4px; background: var(--acc); transform-origin: 0 50%; scale: 0 1; border-radius: 2px; }
+  #b { --size: 140; --bx: 960; --by: 830; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="date">16 Sep 2026</div>
+  <div id="ghost">Cowork</div>
+  <div id="word"><span>C</span><span>o</span><span>w</span><span>o</span><span>r</span><span>k</span></div>
+  <div id="cl"><span>l</span><span>a</span><span>u</span><span>d</span><span>e</span></div>
+  <div class="q" id="q1"></div>
+  <div id="strike"></div>
+  <div class="q" id="q2"></div>
+  <div class="robot idle" id="b"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  const CW = 120 * 0.6021;                          // one character cell at 120 px
+  const Q1 = 'new name?', Q2 = 'no new product name';
+  const Q1_AT = 150, Q2_AT = 208, QS = 2;            // typing: one character every 2 frames
+  const sfx = [[50, 'blip', { gain: 0.5 }], [138, 'jump', { gain: 0.8 }], [154, 'land', { gain: 0.9 }], [183, 'snap', { gain: 0.9 }]];
+  for (let i = 0; i < 5; i++) sfx.push([96 + i * 5, 'tick', { gain: 0.45, pitch: 1 + i * 0.05 }]);       // dust leaves
+  for (let j = 0; j < 5; j++) sfx.push([106 + j * 6 + 22, 'pop', { gain: 0.5, pitch: 1 + j * 0.08 }]);  // letters set
+  for (let i = 0; i < Q1.length; i++) sfx.push([Q1_AT + QS * i, 'key', { gain: 0.8 }]);
+  for (let i = 0; i < Q2.length; i++) sfx.push([Q2_AT + QS * i, 'key', { gain: 0.8 }]);
+  Shot.init({ id: 77, sfx });
+  // the robot's idle animation (blink, antenna sway) runs on through the whole scene: this shot starts at the phase the last one ended with
+  document.querySelectorAll('.robot.idle').forEach((r) => { r.style.animationDelay = (-360 * Shot.MS) + 'ms, ' + (-360 * Shot.MS) + 'ms'; });
+  const $ = (id) => document.getElementById(id);
+  const b = $('b');
+  const rnd = seeded(11);
+
+  // the date label ("Since 16 September") comes and goes before the word dissolves
+  Shot.kf('#date', 'opacity', [[0, 0], [44, 0], [56, 1, 'outCubic'], [92, 1], [104, 0, 'inOutSine']]);
+
+  // ---- 1. Cowork dissolves: five letters in a seeded order, C stays and turns orange
+  const order = [0, 1, 2, 3, 4].map((i) => ({ i, r: rnd() })).sort((a, b) => a.r - b.r).map((o) => o.i);   // dissolve order of o,w,o,r,k
+  const letters = [...document.querySelectorAll('#word span')];
+  const word = $('word'), cl = $('cl');
+  order.forEach((li, rank) => {
+    const el = letters[li + 1];
+    const s = 96 + rank * 5;
+    Shot.kf(el, 'opacity', [[0, 1], [s, 1], [s + 14, 0, 'inQuad']]);
+    Shot.kf(el, 'translate', [[0, '0px 0px'], [s, '0px 0px'], [s + 14, (rnd() * 16 - 4).toFixed(1) + 'px -22px', 'inQuad']]);
+    for (let p = 0; p < 7; p++) {
+      const pt = document.createElement('i');
+      pt.className = 'pt';
+      pt.style.background = p % 3 === 0 ? '#ff7a1a' : '#7c7c76';
+      word.appendChild(pt);
+      const x0 = (li + 1) * CW + 8 + rnd() * 54, y0 = 40 + rnd() * 62;
+      const dx = (rnd() * 70 - 20), dy = -(70 + rnd() * 110);
+      const sz = 3 + Math.round(rnd() * 4);
+      pt.style.width = pt.style.height = sz + 'px';
+      Shot.kf(pt, 'translate', [[0, x0.toFixed(1) + 'px ' + y0.toFixed(1) + 'px'], [s, x0.toFixed(1) + 'px ' + y0.toFixed(1) + 'px'], [s + 30, (x0 + dx).toFixed(1) + 'px ' + (y0 + dy).toFixed(1) + 'px', 'outCubic']]);
+      Shot.kf(pt, 'opacity', [[0, 0], [s + 2, 0], [s + 4, 1, 'step'], [s + 12, 1], [s + 30, 0, 'inQuad']]);
+    }
+  });
+  // the C keeps its place and takes on the accent colour: it belongs to the new word
+  Shot.kf(letters[0], 'color', [[0, '#d8d8d0'], [126, '#d8d8d0'], [142, '#ff7a1a', 'inOutSine']]);
+
+  // ---- 2. Claude assembles in the same cells: dust flies in, the letter sets with a flash
+  [...cl.querySelectorAll('span')].forEach((el, j) => {
+    const a = 106 + j * 6;
+    Shot.kf(el, 'opacity', [[0, 0], [a + 16, 0], [a + 26, 1, 'outCubic']]);
+    Shot.kf(el, 'scale', [[0, 0.7], [a + 16, 0.7], [a + 28, 1, 'outBack']]);
+    Shot.kf(el, 'textShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [a + 18, '0 0 0 rgba(255,122,26,0)'], [a + 26, '0 0 34px rgba(255,122,26,.85)', 'outCubic'], [a + 52, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+    for (let p = 0; p < 7; p++) {
+      const pt = document.createElement('i');
+      pt.className = 'pt';
+      pt.style.background = '#ff7a1a';
+      const sz = 3 + Math.round(rnd() * 4);
+      pt.style.width = pt.style.height = sz + 'px';
+      cl.appendChild(pt);
+      const x1 = j * CW + 8 + rnd() * 54, y1 = 40 + rnd() * 62;                   // target (inside the letter)
+      const x0 = x1 + (rnd() * 300 - 150), y0 = y1 - 40 - rnd() * 170;            // where it comes from
+      Shot.kf(pt, 'translate', [[0, x0.toFixed(1) + 'px ' + y0.toFixed(1) + 'px'], [a, x0.toFixed(1) + 'px ' + y0.toFixed(1) + 'px'], [a + 24, x1.toFixed(1) + 'px ' + y1.toFixed(1) + 'px', 'inOutCubic']]);
+      Shot.kf(pt, 'opacity', [[0, 0], [a, 0], [a + 4, 1, 'step'], [a + 20, 1], [a + 28, 0, 'inQuad']]);
+    }
+  });
+
+  // ---- 3. "new name?" is typed, struck out, replaced by "no new product name"
+  Shot.kf('#strike', 'scale', [[0, '0 1'], [183, '0 1'], [192, '1 1', 'outCubic']]);
+  Shot.kf('#q1', 'opacity', [[0, 1], [198, 1], [206, 0, 'inOutSine']]);
+  Shot.kf('#q1', 'translate', [[0, '0px 0px'], [198, '0px 0px'], [206, '0px -8px', 'inOutSine']]);
+  Shot.kf('#strike', 'opacity', [[0, 1], [198, 1], [206, 0, 'inOutSine']]);
+  // the brand ghost: a small dim "Cowork" is what is left of the word; it fades away as the narrator says it will
+  Shot.kf('#ghost', 'opacity', [[0, 0], [128, 0], [142, 0.55, 'outCubic'], [214, 0.55], [272, 0, 'inOutSine']]);
+  Clock.on((f) => {
+    const fr = Math.floor(f + 1e-6);
+    $('q1').textContent = Q1.slice(0, Math.max(0, Math.min(Q1.length, Math.floor((fr - Q1_AT) / QS) + 1)));
+    $('q2').textContent = Q2.slice(0, Math.max(0, Math.min(Q2.length, Math.floor((fr - Q2_AT) / QS) + 1)));
+  });
+
+  // ---- the robot: watches the word, jumps when Claude has set, shakes his head at "new name?", watches the brand fade
+  Shot.hops(b, { x: 0, y: 0 }, [{ f: 138, x: 0, y: 0, dur: 16, h: 44 }]);
+  Shot.kf(b, '--ly', [[0, 0], [30, -0.55, 'inOutSine'], [136, -0.55], [144, -0.8, 'outCubic'], [156, -0.3, 'inOutSine'], [176, -0.3], [186, 0, 'inOutSine'], [206, 0], [220, -0.55, 'inOutSine'], [270, -0.55], [279, 0, 'inOutSine']]);
+  Shot.kf(b, '--lx', [[0, 0], [100, 0], [112, 0.6, 'inOutSine'], [136, 0.6], [150, 0, 'inOutSine'],
+    [184, 0], [190, -0.85, 'inOutSine'], [196, 0.85, 'inOutSine'], [202, -0.85, 'inOutSine'], [208, 0.6, 'inOutSine'], [214, 0, 'inOutSine'], [279, 0]]);
+  Shot.kf(b, '--es', [[0, 1], [150, 1], [156, 1.25, 'outCubic'], [176, 1, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1], [154, 1], [160, 1.8, 'outCubic'], [190, 1, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [214, 0], [236, -12, 'inOutSine'], [262, -12], [279, 0, 'inOutSine']]);
+</script>
+</body>
+</html>

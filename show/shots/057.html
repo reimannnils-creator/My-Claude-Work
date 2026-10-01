@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>057</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 057 — "Defaults, then dials". Starts on 056's last frame. The conversation dissolves while the robot hops left
+     across the empty stage; the three controls rise from the floor in their DEFAULT positions (model pill, effort
+     dial pointing at High, thinking toggle ON) under a bracket labelled "defaults". On "Then turn the dials." he
+     lunges against the dial: its pointer turns one notch (High -> Extra high). Then he folds into a terminal cursor,
+     the controls fade, the cursor blinks out: the last frame is the empty stage. */
+  svg { overflow: visible; }
+  /* --- what is left of 056 (static copies of its last frame) --- */
+  .c { top: 150px; height: 40px; overflow: hidden; padding: 0; border-color: #ff7a1a; color: #ff7a1a; }
+  #c1, #c2 { border-color: #ff7a1a; color: #ff7a1a; }
+  #c3 { border-color: #2a2a28; color: #d8d8d0; }
+  .c .tx { left: 0; right: 0; top: 0; text-align: center; line-height: 36px; white-space: pre; }
+  .c .b { top: 40px; }
+  #c1 .a, #c1 .b, #c2 .a, #c2 .b { translate: 0px -40px; }
+  .sep { top: 148px; width: 36px; text-align: center; font-size: 28px; line-height: 40px; color: var(--dim); }
+  .bubble .ln { left: 24px; }
+  #u1 { left: 620px; top: 250px; width: 620px; height: 84px; }
+  #a1 { left: 420px; top: 360px; width: 700px; height: 140px; }
+  #u2 { left: 700px; top: 530px; width: 540px; height: 84px; }
+  #a2 { left: 420px; top: 690px; width: 700px; height: 140px; box-shadow: 0 0 14px rgba(255,122,26,.25); }
+  #mlab { left: 428px; top: 626px; font-size: 24px; color: var(--acc); white-space: pre; }
+  #old { left: 0; top: 0; width: 1920px; height: 1080px; }
+
+  /* --- the controls: on one floor line (y 880) --- */
+  #floor { left: 200px; top: 879px; width: 1500px; height: 2px; background: #2a2a28; transform-origin: 50% 50%; }
+  #pill { left: 240px; top: 824px; width: 216px; transform-origin: 0 100%; scale: 1.4; opacity: 0; }
+  #knob { left: 820px; top: 600px; width: 280px; height: 280px; border: 3px solid #3a3a37; border-radius: 50%; background: #101010; opacity: 0; }
+  #kc { left: 960px; top: 740px; width: 0; height: 0; transform-origin: 0 0; rotate: 0deg; opacity: 0; }
+  #kp { left: -6px; top: -112px; width: 12px; height: 112px; background: #ff7a1a; border-radius: 6px; }
+  #kh { left: -17px; top: -17px; width: 34px; height: 34px; background: #ff7a1a; border-radius: 50%; }
+  #tg { left: 1300px; top: 765px; transform-origin: 0 100%; scale: 2.4; opacity: 0; }
+  .lbl { top: 892px; width: 300px; text-align: center; font-size: 24px; color: var(--dim); white-space: pre; opacity: 0; }
+  #hdr { left: 560px; width: 800px; top: 462px; text-align: center; font-size: 36px; color: var(--fg); white-space: pre; opacity: 0; }
+  .draw { fill: none; stroke-dasharray: 1000 2000; stroke-dashoffset: 1003; }
+  #val { left: 810px; width: 300px; top: 892px; text-align: center; font-size: 24px; color: var(--dim); white-space: pre; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="old">
+    <div class="chip fg c" id="c1" style="left:536px; width:190px"><div class="tx a">Sonnet 5.5</div><div class="tx b">Opus 5.5</div></div>
+    <div class="sep" style="left:726px">·</div>
+    <div class="chip fg c" id="c2" style="left:762px; width:176px"><div class="tx a">High</div><div class="tx b">Extra high</div></div>
+    <div class="sep" style="left:938px">·</div>
+    <div class="chip fg c" id="c3" style="left:974px; width:150px"><div class="tx a">Thinking</div></div>
+    <div class="bubble me" id="u1"><div class="ln hi" style="top:24px; width:420px"></div><div class="ln" style="top:48px; width:260px"></div></div>
+    <div class="bubble ai" id="a1"><div class="ln hi" style="top:26px; width:560px"></div><div class="ln" style="top:50px; width:620px"></div><div class="ln" style="top:74px; width:590px"></div><div class="ln" style="top:98px; width:380px"></div></div>
+    <div class="bubble me" id="u2"><div class="ln hi" style="top:24px; width:360px"></div><div class="ln" style="top:48px; width:220px"></div></div>
+    <svg width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0"><path d="M526,170 H380 V656 H420" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div id="mlab">from the next reply</div>
+    <div class="bubble ai new" id="a2"><div class="ln acc" style="top:24px; width:130px"></div><div class="ln hi" style="top:50px; width:620px"></div><div class="ln" style="top:74px; width:560px"></div><div class="ln" style="top:98px; width:440px"></div></div>
+  </div>
+
+  <div id="floor"></div>
+  <div class="pill" id="pill">Sonnet 5.5</div>
+  <div id="knob"></div>
+  <svg width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0">
+    <g id="ticks" opacity="0">
+      <circle id="tkL2" cx="814.5" cy="824.0" r="6" fill="#3a3a37"/>
+      <circle id="tkL1" cx="814.5" cy="656.0" r="6" fill="#3a3a37"/>
+      <circle id="tk0" cx="960.0" cy="572.0" r="6" fill="#ff7a1a"/>
+      <circle id="tk1" cx="1105.5" cy="656.0" r="6" fill="#3a3a37"/>
+      <circle id="tk2" cx="1105.5" cy="824.0" r="6" fill="#3a3a37"/>
+    </g>
+    <path id="brk" class="draw" d="M240,556 V536 H1521 V556" pathLength="1000" stroke="#7c7c76" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <div id="kc"><div id="kp"></div><div id="kh"></div></div>
+  <div class="toggle on" id="tg"></div>
+  <div id="hdr">defaults</div>
+  <div class="lbl" id="l1" style="left:241px">model</div>
+  <div class="lbl" id="l3" style="left:1260px">thinking</div>
+  <div id="val" class="lbl"><span id="val1">effort: High</span></div>
+
+  <div class="robot idle" id="b" style="--size:220; --bx:1580; --by:880; --lx:-.7; --ly:.2; --glow:1.4; --es:1.1"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 57, sfx: [[2, 'whoosh', { gain: 0.3 }], [36, 'pop', { gain: 0.6, pitch: 0.9 }], [42, 'pop', { gain: 0.6, pitch: 1.05 }], [48, 'pop', { gain: 0.6, pitch: 1.2 }], [60, 'tick', { gain: 0.5 }], [66, 'chirp', { gain: 0.4 }],
+    [114, 'snap', { gain: 0.9 }], [120, 'tick', { gain: 0.6, pitch: 1.2 }], [128, 'blip', { gain: 0.6, pitch: 1.5 }], [140, 'whoosh', { gain: 0.3, pitch: 0.8 }], [158, 'tick', { gain: 0.5, pitch: 0.7 }], [164, 'tick', { gain: 0.4, pitch: 0.6 }]] });
+  const $ = (s) => document.querySelector(s);
+  const b = $('#b');
+
+  // ---- the conversation dissolves (it slides a little to the left and fades)
+  Shot.kf('#old', 'opacity', [[0, 1], [4, 1], [24, 0, 'inQuad']]);
+  Shot.kf('#old', 'translate', [[0, '0px 0px'], [4, '0px 0px'], [26, '-70px 0px', 'inCubic']]);
+
+  // ---- the controls rise out of the floor, in their default positions
+  Shot.kf('#floor', 'scale', [[0, '0 1'], [28, '0 1'], [52, '1 1', 'outCubic'], [136, '1 1'], [156, '0 1', 'inOutSine']]);
+  const rise = (id, f, out = 136) => {
+    Shot.kf(id, 'opacity', [[0, 0], [f, 0], [f + 8, 1, 'outCubic'], [out, 1], [out + 20, 0, 'inOutSine']]);
+  };
+  Shot.kf('#pill', 'scale', [[0, '0.8 0.8'], [36, '0.8 0.8'], [50, '1.4 1.4', 'outBack']]);
+  Shot.kf('#pill', 'translate', [[0, '0px 30px'], [36, '0px 30px'], [50, '0px 0px', 'outCubic']]);
+  rise('#pill', 36);
+  Shot.kf('#knob', 'scale', [[0, 0.6], [42, 0.6], [56, 1, 'outBack']]);
+  Shot.kf('#knob', 'translate', [[0, '0px 40px'], [42, '0px 40px'], [56, '0px 0px', 'outCubic']]);
+  rise('#knob', 42); rise('#kc', 42); rise('#ticks', 42);
+  Shot.kf('#kc', 'scale', [[0, 0.6], [42, 0.6], [56, 1, 'outBack']]);
+  Shot.kf('#kc', 'translate', [[0, '0px 40px'], [42, '0px 40px'], [56, '0px 0px', 'outCubic']]);
+  Shot.kf('#tg', 'scale', [[0, '1.4 1.4'], [48, '1.4 1.4'], [62, '2.4 2.4', 'outBack']]);
+  rise('#tg', 48);
+  // the bracket and its label: "defaults"
+  Shot.kf('#brk', 'strokeDashoffset', [[0, 1003], [58, 1003], [86, 0, 'inOutCubic']]);
+  Shot.kf('#brk', 'opacity', [[0, 1], [136, 1], [156, 0, 'inOutSine']]);
+  Shot.kf('#hdr', 'opacity', [[0, 0], [58, 0], [68, 1, 'outCubic'], [116, 1], [128, 0.4, 'inOutSine'], [136, 0.4], [156, 0, 'inOutSine']]);
+  Shot.kf('#hdr', 'translate', [[0, '0px 8px'], [58, '0px 8px'], [68, '0px 0px', 'outCubic']]);
+  [['#l1', 70], ['#val', 76], ['#l3', 82]].forEach(([id, f]) => {
+    Shot.kf(id, 'opacity', [[0, 0], [f, 0], [f + 10, 1, 'outCubic'], [136, 1], [156, 0, 'inOutSine']]);
+    Shot.kf(id, 'translate', [[0, '0px 6px'], [f, '0px 6px'], [f + 10, '0px 0px', 'outCubic']]);
+  });
+
+  // ---- the dial turns one notch when the robot hits it (contact f116): pointer 0 -> 60 degrees, tick and value follow
+  Shot.kf('#kc', 'rotate', [[0, '0deg'], [116, '0deg'], [140, '60deg', 'outBack']]);
+  Shot.kf('#tk0', 'fill', [[0, '#ff7a1a'], [118, '#ff7a1a'], [126, '#3a3a37', 'outCubic']]);
+  Shot.kf('#tk1', 'fill', [[0, '#3a3a37'], [124, '#3a3a37'], [132, '#ff7a1a', 'outCubic']]);
+  Shot.kf('#knob', 'borderColor', [[0, '#3a3a37'], [116, '#3a3a37'], [124, '#ff7a1a', 'outCubic']]);
+  Shot.kf('#knob', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [116, '0 0 0 rgba(255,122,26,0)'], [128, '0 0 34px rgba(255,122,26,.5)', 'outCubic']]);
+  Shot.kf('#val1', 'color', [[0, '#7c7c76'], [120, '#7c7c76'], [132, '#ff7a1a', 'outCubic']]);
+  const v1 = $('#val1');
+  Clock.on((f) => { const t = Math.floor(f + 1e-6); v1.textContent = t >= 126 ? 'effort: Extra high' : 'effort: High'; });
+
+  // ---- the robot: hops left across the empty stage, waits, lunges at the dial, folds into a cursor and blinks out
+  Shot.hops(b, { x: 0, y: 0 }, [
+    { f: 2, x: -308, dur: 17, h: 52 }, { f: 25, x: -617, dur: 17, h: 52 }, { f: 48, x: -925, dur: 17, h: 52 },
+    { f: 100, x: -850, dur: 16, h: 22, sq: 0.12 },
+  ]);
+  Shot.kf(b, '--size', [[0, 220], [4, 220], [30, 180, 'inOutCubic'], [140, 180], [160, 76, 'inOutCubic']]);
+  Shot.kf(b, '--lx', [[0, -0.7], [2, -0.9, 'inOutSine'], [70, -0.9], [86, -0.4, 'inOutSine'], [100, 0.9, 'inOutSine'], [136, 0.9], [150, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0.2], [2, 0, 'inOutSine'], [136, 0], [150, 0]]);
+  Shot.kf(b, '--ant', [[0, 0], [30, -10, 'inOutSine'], [60, 8, 'inOutSine'], [100, 14, 'outCubic'], [124, -6, 'inOutSine'], [136, 0, 'inOutSine']]);
+  Shot.kf(b, '--es', [[0, 1.1], [24, 1, 'inOutSine'], [96, 1], [104, 1.25, 'outCubic'], [124, 1, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1.4], [24, 1, 'inOutSine'], [140, 1], [160, 1.6, 'inOutSine']]);
+  // he folds into the terminal cursor (the film's opening motif played backwards) and blinks out
+  Shot.kf(b, '--antl', [[0, 1], [138, 1], [152, 0, 'inQuad']]);
+  Shot.kf(b, '--eyes', [[0, 1], [140, 1], [150, 0, 'inQuad']]);
+  Shot.kf(b, '--vis', [[0, 1], [142, 1], [152, 0, 'inQuad']]);
+  Shot.kf(b, '--ft', [[0, 1], [142, 1], [156, 0, 'inOutSine']]);
+  Shot.kf(b, '--cur', [[0, 0], [142, 0], [160, 1, 'inOutCubic']]);
+  Shot.kf(b, '--cb', [[0, 1], [162, 1], [164, 0, 'step'], [166, 1, 'step'], [168, 0, 'step']]);
+</script>
+</body>
+</html>

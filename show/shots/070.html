@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>070</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 070 — "In conversation". Starts on the last frame of 069 (the prototype on the right, the prompt bar as a chat input
+     on the left, him on its send button). A chat column draws itself above the input. He presses send (a small hop on the
+     button), the instruction lands as a bubble, he hops across to the prototype and its header GROWS under him; back to the
+     button, the second instruction, and a second column appears. The wireframe changes by eased morphs only (em units).
+     At the end the whole UI fades while he hops down and grows to the size of shot 071 (300 px at 1400 / 800). */
+  #ui { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #cc { left: 100px; top: 250px; width: 600px; height: 530px; }
+  #cc > .bar { height: 44px; }
+  #cc .ln { transform-origin: 0 50%; }
+
+  #px { left: 800px; top: 250px; width: 40em; height: 25em; font-size: 25px; }
+  #px > .bar { height: 4.4em; }
+  #px > .bar i { top: 1.5em; width: 1.4em; height: 1.4em; }
+  #px > .bar i:nth-child(1) { left: 1.8em; } #px > .bar i:nth-child(2) { left: 4.2em; } #px > .bar i:nth-child(3) { left: 6.6em; }
+  #px .url { left: 9.4em; right: 2em; top: 1em; height: 2.4em; border-radius: 1.2em; background: #1a1a19; }
+  #px .ln { height: .9em; border-radius: .5em; transform-origin: 0 50%; }
+  #px .hd { left: 0; right: 0; top: 4.4em; height: 5.6em; background: rgba(255, 122, 26, .07); border-bottom: 2px solid #2a2a28; }
+  #px .bd { left: 0; right: 0; top: 10em; bottom: 0; }
+  #px .blk { border: 2px solid #34342f; border-radius: .6em; background: #121211; }
+  #px .col2 { opacity: 0; }
+  #px .pic { left: 21em; top: 1.2em; width: 17em; height: 5em; }
+  #px .sun { left: 2.2em; top: 1em; width: 1.4em; height: 1.4em; border-radius: 50%; border: 2px solid #5a5a54; }
+  #px .mnt { left: 6em; top: 1.6em; width: 6.4em; height: 2.4em; background: #2e2e2b; clip-path: polygon(0 100%, 36% 8%, 58% 62%, 76% 30%, 100% 100%); }
+
+  .bubble .t { left: 24px; top: 0; font-size: 26px; line-height: 62px; color: var(--fg); white-space: pre; }
+  .bubble { opacity: 0; }
+  #pb { left: 100px; top: 796px; width: 600px; }
+  #pbt { left: 30px; top: 0; height: 84px; line-height: 80px; font-size: 32px; color: var(--fg); white-space: pre; }
+  #pb .send { right: 14px; top: 12px; }
+  #b { --size: 140; --bx: 658; --by: 808; --lx: .8; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="ui">
+    <div class="win" id="cc"><div class="bar"><i></i><i></i><i></i><div class="ln" style="left:100px;top:17px;width:140px;height:10px"></div></div></div>
+    <div class="bubble me" id="b1" style="left:272px;top:322px;width:400px;height:66px"><div class="t">make the header bigger</div></div>
+    <div class="bubble ai" id="a1" style="left:128px;top:408px;width:360px;height:84px"><div class="ln hi" style="left:24px;top:28px;width:270px"></div><div class="ln" style="left:24px;top:52px;width:190px"></div></div>
+    <div class="bubble me" id="b2" style="left:312px;top:520px;width:360px;height:66px"><div class="t">add a second column</div></div>
+    <div class="bubble ai" id="a2" style="left:128px;top:606px;width:360px;height:84px"><div class="ln hi" style="left:24px;top:28px;width:230px"></div><div class="ln" style="left:24px;top:52px;width:150px"></div></div>
+
+    <div class="proto win" id="px">
+      <div class="bar"><i></i><i></i><i></i><div class="url"></div></div>
+      <div class="hd" id="hd"><div class="ln acc" id="h1" style="left:2em;top:1.6em;width:13em"></div><div class="ln" id="h2" style="left:2em;top:3.5em;width:8em"></div>
+        <div class="ln hi" style="right:2em;top:2.3em;width:4em"></div><div class="ln hi" style="right:7em;top:2.3em;width:4em"></div><div class="ln hi" style="right:12em;top:2.3em;width:4em"></div></div>
+      <div class="bd" id="bd">
+        <div class="ln" id="c1" style="left:2em;top:1.2em;width:34em"></div>
+        <div class="ln" id="c2" style="left:2em;top:3.4em;width:28em"></div>
+        <div class="ln" id="c3" style="left:2em;top:5.6em;width:31em"></div>
+        <div class="blk" id="c4" style="left:2em;top:7.8em;width:34em;height:2.8em"></div>
+        <div class="blk pic col2" id="pic"><div class="sun"></div><div class="mnt"></div></div>
+        <div class="ln col2" id="r1" style="left:21em;top:7.8em;width:17em"></div>
+        <div class="ln col2" id="r2" style="left:21em;top:9.7em;width:12em"></div>
+      </div>
+    </div>
+
+    <div class="inputbox" id="pb"><div id="pbt"></div><div class="send" id="snd"></div></div>
+  </div>
+  <div class="robot idle" id="b"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  const I1 = 'make the header bigger', I2 = 'add a second column', K1 = 22, K2 = 80, R1 = 1.55, R2 = 1.9;   // typing: frames per character
+  // robot route (x / y relative to his spot on the send button at 658 / 808): press, over to the prototype, back, press, over, down to 071's spot
+  const S = [0, 0], W = [642, -558], EXIT = [742, -8];
+  const HOPS = [{ f: 58, dur: 10, to: S, h: 24, sq: 0.12 }, { f: 74, dur: 22, to: W, h: 70 }, { f: 100, dur: 22, to: S, h: 70 }, { f: 126, dur: 20, to: W, h: 70 }, { f: 152, dur: 24, to: EXIT, h: 60 }];
+  const sfx = [[2, 'tick', { gain: 0.4 }], [10, 'blip', { gain: 0.3, pitch: 0.8 }], [68, 'snap', { gain: 0.7 }], [69, 'pop', { gain: 0.5 }], [78, 'blip', { gain: 0.3 }], [98, 'ok', { gain: 0.35 }],
+    [120, 'snap', { gain: 0.7 }], [121, 'pop', { gain: 0.5, pitch: 1.1 }], [130, 'blip', { gain: 0.3, pitch: 1.2 }], [148, 'ok', { gain: 0.35, pitch: 1.2 }], [156, 'whoosh', { gain: 0.3 }]];
+  [[I1, K1, R1], [I2, K2, R2]].forEach(([s, k, r]) => [...s].forEach((c, i) => { if (c !== ' ') sfx.push([Math.round(k + r * i), 'key', { gain: 0.3 }]); }));
+  HOPS.forEach((h, i) => { sfx.push([h.f, 'jump', { gain: i === 0 ? 0.35 : 0.6, pitch: 1 + 0.06 * i }]); sfx.push([h.f + h.dur, 'land', { gain: i === 0 ? 0.5 : 0.8 }]); });
+  Shot.init({ id: 70, sfx });
+  const $ = (id) => document.getElementById(id);
+
+  // ---- hop choreography (own keys: the pauses between hops are shorter than Shot.hops allows; the landing squash is also the next anticipation)
+  (function () {
+    let x = 0, y = 0;
+    const kx = [[0, 0]], ky = [[0, 0]], ksx = [[0, 1]], ksy = [[0, 1]];
+    HOPS.forEach((hp, i) => {
+      const f = hp.f, dur = hp.dur, sq = hp.sq === undefined ? 0.18 : hp.sq, apex = Math.round(dur * 0.45), top = Math.min(y, hp.to[1]) - hp.h;
+      const prevL = i ? HOPS[i - 1].f + HOPS[i - 1].dur : -99, tight = f - prevL < 11;
+      kx.push([f, x], [f + dur, hp.to[0], 'inOutSine']);
+      ky.push([f, y], [f + apex, top, 'outCubic'], [f + dur, hp.to[1], 'inQuad']);
+      if (!tight) { ksy.push([f - 6, 1]); ksx.push([f - 6, 1]); }
+      ksy.push([f, 1 - sq, 'inOutSine'], [f + 3, 1 + sq * 0.8, 'outCubic'], [f + dur - 3, 1 + sq * 0.25, 'inOutSine'], [f + dur, 1 - sq * 1.1, 'outCubic']);
+      ksx.push([f, 1 + sq * 0.5, 'inOutSine'], [f + 3, 1 - sq * 0.4, 'outCubic'], [f + dur - 3, 1 - sq * 0.12, 'inOutSine'], [f + dur, 1 + sq * 0.65, 'outCubic']);
+      const nextF = i + 1 < HOPS.length ? HOPS[i + 1].f : 9999;
+      if (nextF - (f + dur) >= 11) { ksy.push([f + dur + 5, 1, 'outBack']); ksx.push([f + dur + 5, 1, 'outBack']); }
+      x = hp.to[0]; y = hp.to[1];
+    });
+    const b = $('b');
+    Shot.kf(b, '--x', kx); Shot.kf(b, '--y', ky); Shot.kf(b, '--sx', ksx); Shot.kf(b, '--sy', ksy);
+  })();
+  const b = $('b');
+  Shot.kf(b, '--size', [[0, 140], [152, 140], [190, 300, 'inOutSine']]);
+  Shot.kf(b, '--lx', [[0, 0.8], [8, 0], [16, -0.6, 'inOutSine'], [24, -0.9, 'inOutSine'], [56, -0.9], [66, -0.6, 'inOutSine'], [74, 0.7, 'inOutSine'], [96, 0.5, 'inOutSine'], [106, 0.2, 'inOutSine'], [118, -0.6, 'inOutSine'], [126, 0.7, 'inOutSine'], [146, 0.4, 'inOutSine'], [152, 0, 'inOutSine'], [190, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [20, 0], [26, 0.45, 'inOutSine'], [56, 0.4], [70, 0, 'inOutSine'], [96, 0, 'inOutSine'], [104, 0.5, 'inOutSine'], [118, 0, 'inOutSine'], [124, 0.4, 'inOutSine'], [146, 0.5, 'inOutSine'], [158, 0, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [60, 0], [66, 10, 'outSine'], [80, -8, 'inOutSine'], [98, 6, 'inOutSine'], [110, -4, 'inOutSine'], [124, 8, 'outSine'], [146, -6, 'inOutSine'], [156, 6, 'inOutSine'], [176, 0, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1], [66, 1], [70, 1.7, 'outCubic'], [96, 1.0, 'inOutSine'], [120, 1.0], [124, 1.7, 'outCubic'], [146, 1, 'inOutSine']]);
+
+  // ---- the chat column draws itself; bubbles pop up from the input box
+  Shot.kf('#cc', 'clipPath', [[0, 'inset(0 0 100% 0)'], [2, 'inset(0 0 100% 0)'], [18, 'inset(0 0 0% 0)', 'outCubic']]);
+  const pop = (id, t) => {
+    Shot.kf('#' + id, 'opacity', [[0, 0], [t, 0], [t + 4, 1, 'outCubic']]);
+    Shot.kf('#' + id, 'translate', [[0, '0px 60px'], [t, '0px 60px'], [t + 12, '0px 0px', 'outBack']]);
+  };
+  pop('b1', 68); pop('a1', 78); pop('b2', 120); pop('a2', 130);
+  [['a1', 82], ['a2', 134]].forEach(([id, t]) => [...$(id).querySelectorAll('.ln')].forEach((l, i) => Shot.kf(l, 'scale', [[0, '0 1'], [t + i * 4, '0 1'], [t + i * 4 + 10, '1 1', 'outCubic']])));
+  Shot.kf('#snd', 'borderColor', [[0, '#3a3a37'], [67, '#3a3a37'], [69, '#ff7a1a', 'outCubic'], [84, '#3a3a37', 'inOutSine'], [119, '#3a3a37'], [121, '#ff7a1a', 'outCubic'], [136, '#3a3a37', 'inOutSine']]);
+  Shot.kf('#pbt', 'opacity', [[0, 1], [68, 1], [74, 0, 'inOutSine'], [76, 1, 'step'], [120, 1], [126, 0, 'inOutSine']]);   // the typed text leaves with the send (it re-types for the second instruction)
+
+  // ---- the wireframe: first instruction, the header grows (eased, em units); second one, a second column appears
+  const T1 = 98, T2 = 134;                       // the morphs start when he lands on the window / as he leaves it
+  Shot.kf('#hd', 'height', [[0, '140px'], [T1 - 8, '140px'], [T1 + 18, '240px', 'outBack']]);
+  Shot.kf('#bd', 'top', [[0, '250px'], [T1 - 8, '250px'], [T1 + 18, '350px', 'outBack']]);
+  Shot.kf('#h1', 'width', [[0, '325px'], [T1 - 8, '325px'], [T1 + 18, '520px', 'outBack']]);
+  Shot.kf('#h1', 'height', [[0, '22.5px'], [T1 - 8, '22.5px'], [T1 + 18, '38px', 'outBack']]);
+  Shot.kf('#h2', 'width', [[0, '200px'], [T1 - 8, '200px'], [T1 + 18, '320px', 'outBack']]);
+  Shot.kf('#h2', 'top', [[0, '87.5px'], [T1 - 8, '87.5px'], [T1 + 18, '140px', 'outBack']]);
+  Shot.kf('#px', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [T1 - 8, '0 0 0 rgba(255,122,26,0)'], [T1 + 6, '0 0 36px rgba(255,122,26,.4)', 'outCubic'], [T1 + 30, '0 0 0 rgba(255,122,26,0)', 'inOutSine'],
+    [T2 - 4, '0 0 0 rgba(255,122,26,0)'], [T2 + 10, '0 0 36px rgba(255,122,26,.4)', 'outCubic'], [T2 + 38, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  [['c1', 34, 17], ['c2', 28, 17], ['c3', 31, 17]].forEach(([id, w0, w1]) => Shot.kf('#' + id, 'width', [[0, w0 * 25 + 'px'], [T2 - 4, w0 * 25 + 'px'], [T2 + 22, w1 * 25 + 'px', 'inOutCubic']]));
+  Shot.kf('#c4', 'width', [[0, '850px'], [T2 - 4, '850px'], [T2 + 22, '425px', 'inOutCubic']]);
+  ['pic', 'r1', 'r2'].forEach((id, i) => {
+    Shot.kf('#' + id, 'opacity', [[0, 0], [T2 + 6 + i * 4, 0], [T2 + 14 + i * 4, 1, 'outCubic']]);
+    Shot.kf('#' + id, 'translate', [[0, '30px 0px'], [T2 + 6 + i * 4, '30px 0px'], [T2 + 26 + i * 4, '0px 0px', 'outCubic']]);
+  });
+
+  // ---- the end: the UI fades away, he lands where shot 071 begins
+  Shot.kf('#ui', 'opacity', [[0, 1], [150, 1], [178, 0, 'inOutSine']]);
+
+  const pbt = $('pbt');
+  const typed = (s, f0, f, r) => s.slice(0, Math.max(0, Math.min(s.length, Math.floor((f - f0) / r) + 1)));
+  Clock.on((f) => {
+    const fi = Math.floor(f + 1e-6);
+    pbt.textContent = fi < 76 ? typed(I1, K1, fi, R1) : typed(I2, K2, fi, R2);
+  });
+</script>
+</body>
+</html>

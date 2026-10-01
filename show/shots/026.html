@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>026</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 026 — "Live: rotate". Starts on 025's last frame (pushed-in chat UI, the robot under the pill). The chat
+     dissolves upward while a lever rises out of the floor under the robot's feet and tilts into its rest position
+     (--pre goes 30 -> 0). The line  rotate:-30deg;  writes --rot on the lever rig (= #rig, which contains the robot):
+     the arm, the plate and the robot are all drawn rotated by that number. At "Flip." he leans, the lever swings
+     from -30 to 30 (click), sweeps across four labelled slots (Haiku Sonnet Opus Fable) and lands with a thump. */
+  @property --pre { syntax: "<number>"; inherits: false; initial-value: 0; }     /* intro tilt only, 0 as soon as the line is typed */
+  #world { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; scale: 1.18; translate: -230.4px -164.52px; }
+  svg { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+  #svgwin { -webkit-mask-image: linear-gradient(to bottom, transparent 150px, #000 520px); mask-image: linear-gradient(to bottom, transparent 150px, #000 520px); }
+  #box { left: 360px; top: 500px; width: 1200px; }
+  #send { left: 1490px; top: 514px; }
+  #pill { left: 1260px; top: 514px; width: 216px; color: #ff7a1a; border-color: #ff7a1a; box-shadow: 0 0 14px rgba(255,122,26,.3); }
+  #r1 { color: #ff7a1a; background: rgba(255,122,26,.09); }
+  #menu { left: 1000px; top: 254px; width: 560px; height: 232px; }
+  .row .chipx { right: 28px; top: 16px; position: absolute; }
+  .dots { right: 28px; top: 0; width: 160px; height: 72px; }
+  .dots .d { top: 27px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #3a3a37; background: transparent; }
+  .dots .trk { left: 8px; top: 35px; width: 144px; height: 2px; background: #2a2a28; border: 0; border-radius: 1px; }
+  .dots .on { background: #ff7a1a; border-color: #ff7a1a; }
+  #tg { right: 28px; top: 14px; }
+
+  #file { left: 120px; top: 418px; }
+  #code { top: 500px; }
+
+  /* the lever: a static base + slots, and #rig, a zero-size element at the pivot that rotates by --rot (+ --pre) */
+  #base { left: 1120px; top: 832px; width: 560px; height: 20px; border: 3px solid #3a3a37; border-radius: 10px; background: #101010; }
+  .slot { top: 872px; width: 128px; height: 46px; border: 2px solid #2a2a28; border-radius: 12px; font-size: 22px; line-height: 42px; text-align: center; color: var(--dim); }
+  #rig { left: 1400px; top: 800px; width: 0; height: 0; transform-origin: 0 0; translate: 0px 0px;
+         rotate: calc((var(--rot) + var(--pre)) * 1deg); }
+  #arm { left: -16px; top: -190px; width: 32px; height: 190px; border: 3px solid #3a3a37; border-radius: 12px; background: #101010; }
+  #plate { left: -125px; top: -214px; width: 250px; height: 24px; border: 3px solid #3a3a37; border-radius: 12px; background: #131312; }
+  #disc { left: -34px; top: -34px; width: 68px; height: 68px; border: 3px solid #3a3a37; border-radius: 50%; background: #131312; }
+  #dot { left: -6px; top: -26px; width: 12px; height: 12px; border-radius: 50%; background: #ff7a1a; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="world">
+    <svg id="svgwin" viewBox="0 0 1920 1080">
+      <path d="M320,150 V898 Q320,916 338,916 H1582 Q1600,916 1600,898 V150" fill="none" stroke="#3a3a37" stroke-width="3"/>
+    </svg>
+    <div class="inputbox" id="box"></div>
+    <div class="send" id="send"></div>
+    <div class="menu" id="menu">
+      <div class="row" id="r1" style="top:0">Model<div class="chip fg chipx">Sonnet 5.5</div></div>
+      <div class="row" id="r2" style="top:76px">Effort
+        <div class="dots"><div class="d trk"></div><div class="d on" style="left:0"></div><div class="d on" style="left:35px"></div><div class="d on" style="left:71px"></div><div class="d" style="left:106px"></div><div class="d" style="left:142px"></div></div>
+      </div>
+      <div class="row" id="r3" style="top:152px">Thinking<div class="toggle on" id="tg"></div></div>
+    </div>
+    <div class="pill" id="pill">Sonnet 5.5</div>
+  </div>
+
+  <svg id="arcs" viewBox="0 0 1920 1080">
+    <path d="M1332.9,700.5 A120,120 0 0 1 1467.1,700.5" fill="none" stroke="#2a2a28" stroke-width="3" stroke-dasharray="3 9"/>
+    <path id="sweep" d="M1340.0,696.1 A120,120 0 0 1 1460.0,696.1" pathLength="60" fill="none" stroke="#ff7a1a" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 200"/>
+    <path d="M1372.0,695.7 L1365.8,672.5 M1428.0,695.7 L1434.2,672.5" stroke="#2a2a28" stroke-width="3" stroke-linecap="round"/>
+    <path id="stopL" d="M1348.0,709.9 L1331.0,680.5" stroke="#3a3a37" stroke-width="5" stroke-linecap="round"/>
+    <path id="stopR" d="M1452.0,709.9 L1469.0,680.5" stroke="#3a3a37" stroke-width="5" stroke-linecap="round"/>
+  </svg>
+  <div id="base"></div>
+  <div class="slot" id="s0" style="left:1129px">Haiku</div>
+  <div class="slot" id="s1" style="left:1267px">Sonnet</div>
+  <div class="slot" id="s2" style="left:1405px">Opus</div>
+  <div class="slot" id="s3" style="left:1543px">Fable</div>
+
+  <div class="live-file" id="file">shots/026.html</div>
+  <code id="code">rotate:-30deg;</code>
+
+  <div id="rig">
+    <div id="arm"></div>
+    <div id="plate"></div>
+    <div id="disc"></div>
+    <div id="dot"></div>
+    <div class="robot idle" id="b" style="--size:188.8; --bx:0; --by:-214; --lx:.4; --ly:-.8"></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/livecode.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 26, sfx: [[0, 'whoosh', { gain: 0.45 }], [12, 'pop', { gain: 0.6, pitch: 0.9 }], [16, 'pop', { gain: 0.6, pitch: 1.05 }], [20, 'pop', { gain: 0.6, pitch: 1.2 }], [24, 'pop', { gain: 0.6, pitch: 1.4 }],
+    [100, 'tick', { gain: 0.4 }], [130, 'snap', { gain: 1 }], [140, 'whoosh', { gain: 0.3 }], [158, 'tick', { gain: 0.6 }], [165, 'tick', { gain: 0.6, pitch: 1.2 }], [172, 'tick', { gain: 0.6, pitch: 1.4 }],
+    [200, 'thud', { gain: 1 }], [200, 'land', { gain: 0.6 }], [214, 'blip', { gain: 0.5, pitch: 1.3 }]] });
+  const $ = (s) => document.querySelector(s);
+  const b = $('#b'), rig = $('#rig');
+
+  // ---- the live line: --rot on the rig; the lamp of the slot the lever is pointing at + the swept arc follow the same number
+  const slots = [0, 1, 2, 3].map((i) => $('#s' + i));
+  LiveCode.mount({
+    id: 'lever', el: '#code', target: rig,
+    onFrame(v) {
+      const rot = v['--rot'];
+      const idx = Math.max(0, Math.min(3, Math.floor((rot + 30) / 15 + 1e-6)));
+      slots.forEach((s, i) => {
+        s.style.borderColor = i === idx ? '#ff7a1a' : '';
+        s.style.color = i === idx ? '#ff7a1a' : '';
+        s.style.boxShadow = i === idx ? '0 0 22px rgba(255,122,26,.35)' : '';
+      });
+      $('#sweep').style.strokeDasharray = Math.max(0, rot + 30) + ' 200';
+      $('#stopL').style.stroke = rot <= -29.5 ? '#ff7a1a' : '';
+      $('#stopR').style.stroke = rot >= 29.5 ? '#ff7a1a' : '';
+    },
+  });
+
+  // ---- intro: the chat UI lets go (it floats up and fades), the lever rises out of the floor under the robot's feet
+  Shot.kf('#file', 'opacity', [[0, 0], [16, 0], [26, 1, 'outCubic'], [262, 1], [290, 0, 'inOutSine']]);
+  Shot.kf('#world', 'opacity', [[0, 1], [4, 1], [22, 0, 'inQuad']]);
+  Shot.kf('#world', 'translate', [[0, '-230.4px -164.52px'], [4, '-230.4px -164.52px'], [24, '-230.4px -234px', 'inCubic']]);
+  Shot.kf(rig, 'translate', [[0, '-16.16px 328px'], [4, '-16.16px 328px'], [30, '0px 0px', 'outCubic']]);
+  Shot.kf(rig, '--pre', [[0, 30], [4, 30], [28, 0, 'outBack']]);
+  ['#arm', '#plate', '#disc', '#dot'].forEach((id, i) => Shot.kf(id, 'opacity', [[0, 0], [2, 0], [12 + i, 1, 'outCubic']]));
+  Shot.kf('#plate', 'borderColor', [[0, '#3a3a37'], [126, '#3a3a37'], [132, '#ff7a1a', 'outCubic'], [200, '#ff7a1a'], [226, '#3a3a37', 'inOutSine']]);
+  Shot.kf('#plate', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [126, '0 0 0 rgba(255,122,26,0)'], [134, '0 0 26px rgba(255,122,26,.45)', 'outCubic'], [200, '0 0 26px rgba(255,122,26,.45)'], [226, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  // the base and the four slots appear (pop) one after another
+  Shot.kf('#base', 'opacity', [[0, 0], [8, 0], [20, 1, 'outCubic']]);
+  slots.forEach((s, i) => {
+    const f = 12 + i * 4;
+    Shot.kf(s, 'opacity', [[0, 0], [f, 0], [f + 1, 1, 'step']]);
+    Shot.kf(s, 'scale', [[0, 0.4], [f, 0.4], [f + 12, 1, 'outBack']]);
+  });
+  Shot.kf('#arcs', 'opacity', [[0, 0], [14, 0], [34, 1, 'outCubic']]);
+  // the base plate takes the landing: a small thump at f200
+  Shot.kf('#base', 'translate', [[0, '0px 0px'], [199, '0px 0px'], [202, '0px 5px', 'outCubic'], [216, '0px 0px', 'outBack']]);
+
+  // ---- the robot rides the plate (he is the rig's child, so he leans with it): crouch and lean on "Flip.", push, recover
+  Shot.kf(b, '--size', [[0, 188.8], [6, 188.8], [34, 260, 'outBack']]);
+  Shot.kf(b, '--sy', [[0, 1], [96, 1], [112, 0.84, 'inOutSine'], [124, 0.84], [130, 1.1, 'outCubic'], [150, 1, 'inOutSine'], [199, 1], [201, 0.78, 'outCubic'], [210, 1.04, 'outBack'], [218, 1, 'inOutSine']]);
+  Shot.kf(b, '--sx', [[0, 1], [96, 1], [112, 1.08, 'inOutSine'], [124, 1.08], [130, 0.94, 'outCubic'], [150, 1, 'inOutSine'], [199, 1], [201, 1.14, 'outCubic'], [210, 0.98, 'outBack'], [218, 1, 'inOutSine']]);
+  Shot.kf(b, '--rot', [[0, 0], [100, 0], [122, -9, 'inOutSine'], [128, -9], [140, 12, 'outCubic'], [170, 4, 'inOutSine'], [199, 0, 'inOutSine'], [203, -5, 'outCubic'], [216, 0, 'outBack']]);
+  Shot.kf(b, '--lx', [[0, 0.4], [14, 0.4], [34, -0.8, 'inOutSine'], [64, -0.8], [84, 0.5, 'inOutSine'], [118, 0.9, 'inOutSine'], [199, 0.9], [226, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, -0.8], [14, -0.8], [34, -0.2, 'inOutSine'], [64, -0.2], [84, 0.5, 'inOutSine'], [118, 0.3, 'inOutSine'], [199, 0.3], [226, 0, 'inOutSine']]);
+  Shot.kf(b, '--es', [[0, 1], [116, 1], [122, 1.3, 'outCubic'], [136, 1, 'inOutSine'], [199, 1], [203, 1.25, 'outCubic'], [220, 1, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1], [118, 1], [124, 1.9, 'outCubic'], [140, 1.2, 'inOutSine'], [199, 1.2], [204, 2, 'outCubic'], [236, 1.2, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [34, 0], [44, -14, 'outSine'], [60, 10, 'inOutSine'], [80, -4, 'inOutSine'], [100, 0, 'inOutSine'], [132, 18, 'outCubic'], [170, -8, 'inOutSine'], [199, 0, 'inOutSine'], [206, 14, 'outCubic'], [236, 0, 'inOutSine']]);
+  Shot.kf(b, '--y', [[0, 0], [230, 0], [239, -34, 'outCubic'], [248, 0, 'inQuad']]);
+  Shot.sfx.push({ F: Shot.info.start + 239, type: 'jump', shot: 26, gain: 0.5 }, { F: Shot.info.start + 248, type: 'land', shot: 26, gain: 0.6 });
+</script>
+</body>
+</html>

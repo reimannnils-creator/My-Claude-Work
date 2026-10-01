@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>040</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 040 — "Fable: it takes longer". Starts on the last frame of 039: him on the lit ledge under the sky of day ticks.
+     The ledge stretches into a very long progress bar (the ledge IS the bar, collapsed). Time rushes past: the ticks
+     stream by, a clock ring spins fast, and the bar barely moves. He hops to the beginning of the bar and sits at the
+     end of the fill, patient, blinking, a terminal cursor beside him. At the end everything folds back into one floor line
+     and he hops to the left (size 200), the first frame of shot 041. */
+  #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #bar { left: 730px; top: 620px; width: 460px; height: 4px; border: 2px solid #ff7a1a; background: #ff7a1a; border-radius: 2px; overflow: hidden; }
+  #fill { left: 0; top: 0; bottom: 0; width: 0; background: rgba(255, 122, 26, .20); border-right: 3px solid var(--acc); }
+  #wr { left: 0; top: 0; width: 1920px; height: 1080px; }
+  .tx { white-space: pre; line-height: 1; }
+  #ta { left: 332px; top: 700px; font-size: 28px; color: var(--dim); }
+  #tb { left: 1333px; top: 692px; font-size: 44px; color: var(--acc); }   /* 15 characters x 26.5 px: ends at the right end of the bar (1730) */
+  #b { --size: 150; --bx: 960; --by: 620; --es: 1.15; --antl: 1.3; --glow: 2.8; }
+  #cur { --size: 80; --bx: 532; --by: 620; --cur: 1; --antl: 0; --ft: 0; --eyes: 0; --vis: 0; --op: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <canvas id="cv"></canvas>
+  <div id="bar"><div id="fill"></div></div>
+  <div class="tx" id="ta"></div>
+  <div class="tx" id="tb"></div>
+  <div id="wr">
+    <div class="robot cursor" id="cur"></div>
+    <div class="robot idle" id="b"></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  const prog = Ease.prog;
+  const TA = 'when Opus struggles', TB = 'it takes longer', KA = 24, KB = 86;
+  const sfx = [[0, 'snap', { gain: 0.4 }], [16, 'whoosh', { gain: 0.35 }], [30, 'blip', { gain: 0.4, pitch: 0.8 }], [58, 'thud', { gain: 0.4 }], [146, 'whoosh', { gain: 0.25 }]];
+  for (let f = 60; f < 138; f += 20) sfx.push([f, 'tick', { gain: 0.14, pitch: 1.6 }]);       // the ring ticks on the beat
+  [...TA].forEach((c, i) => { if (c !== ' ') sfx.push([KA + 2 * i, 'key', { gain: 0.3 }]); });
+  [...TB].forEach((c, i) => { if (c !== ' ') sfx.push([KB + 2 * i, 'key', { gain: 0.3 }]); });
+  Shot.init({ id: 40, sfx });
+
+  /*WORLD-BEGIN (shared by shots 038, 039, 040: the sky of day ticks, the horizon, the milestones and the track)*/
+  const World = (() => {
+    const cv = document.getElementById('cv');
+    const ctx = cv.getContext('2d');
+    cv.width = 1920; cv.height = 1080;
+    const W = 1920, SP = 28, ROWS = 16;
+    const rnd = seeded(5);
+    const rows = [];
+    for (let r = 0; r < ROWS; r++) rows.push({ r, y: 430 - r * 56, k: 0.06 + 0.032 * r, ph: Math.floor(rnd() * 28), a: Math.max(0.1, 0.5 - r * 0.026) });
+    const MILES = [[1380, 64], [1850, 52], [2350, 42], [2900, 34], [3500, 28]];   // world x, height of the post
+    const mod = (n, m) => ((n % m) + m) % m;
+    /* s = { cam, camY, ha: horizon 0..1, ga: track 0..1, ma: milestones 0..1, rowA(r): sky row alpha 0..1 } */
+    function draw(s) {
+      ctx.reset();
+      const cam = s.cam, cy = s.camY || 0;
+      const hy = 520 + cy;
+      // the sky: rows of day ticks (a tall tick every 7th = week, every 28th = month); higher rows slide faster
+      for (const row of rows) {
+        const a = row.a * (s.rowA ? s.rowA(row.r) : 1);
+        if (a <= 0.004) continue;
+        const y = row.y + cy * 0.35;
+        if (y < -50 || y > hy - 8) continue;
+        const off = cam * row.k;
+        const i0 = Math.floor(off / SP), i1 = Math.ceil((off + W) / SP);
+        const cD = `rgba(124,124,118,${a})`, cW = `rgba(170,170,162,${Math.min(1, a * 1.15)})`, cM = `rgba(216,216,208,${Math.min(1, a * 1.5)})`;
+        for (let i = i0; i <= i1; i++) {
+          const n = mod(i + row.ph, 28);
+          const month = n === 0, week = n % 7 === 0;
+          ctx.fillStyle = month ? cM : week ? cW : cD;
+          const h = month ? 46 : week ? 26 : 12;
+          ctx.fillRect(i * SP - off, y - h, 2, h);
+        }
+      }
+      // the horizon draws itself from the middle
+      if (s.ha > 0) { const w = W * s.ha; ctx.fillStyle = '#34342f'; ctx.fillRect(960 - w / 2, hy, w, 2); }
+      // milestones: posts with an orange flag, far away on the horizon; they grow as they come in from the right
+      if (s.ma > 0) {
+        for (const [X, h] of MILES) {
+          const x = X - cam * 0.7;
+          if (x < -60 || x > W + 60) continue;
+          const g = Ease.prog(x, 1930, 1750, 'outCubic') * s.ma;
+          if (g <= 0) continue;
+          const hh = h * g;
+          ctx.fillStyle = 'rgba(216,216,208,.55)'; ctx.fillRect(x - 1, hy - hh, 2, hh);
+          ctx.fillStyle = `rgba(255,122,26,${0.9 * g})`;
+          ctx.beginPath(); ctx.moveTo(x + 1, hy - hh); ctx.lineTo(x + 1 + h * 0.34 * g, hy - hh + h * 0.12 * g); ctx.lineTo(x + 1, hy - hh + h * 0.26 * g); ctx.fill();
+        }
+      }
+      // the track: a rail with ties, and two faint dashed lines in the foreground that rush past
+      const gy = 760 + cy;
+      if (s.ga > 0 && gy < 1100) {
+        const gw = W * s.ga;
+        ctx.fillStyle = '#7c7c76'; ctx.fillRect(0, gy, gw, 3);
+        ctx.fillStyle = '#34342f'; ctx.fillRect(0, gy + 24, gw, 2);
+        for (let j = Math.floor(cam / 48); j * 48 - cam < gw; j++) ctx.fillRect(j * 48 - cam, gy + 3, 2, 21);
+        const dashes = (dy, per, len, k, a) => {
+          ctx.fillStyle = `rgba(124,124,118,${a})`;
+          const o = cam * k;
+          for (let j = Math.floor(o / per) - 1; j * per - o < gw; j++) { const x = j * per - o; if (x + len > 0) ctx.fillRect(x, dy, Math.min(len, gw - x), 2); }
+        };
+        dashes(gy + 92, 260, 110, 1.7, 0.24);
+        dashes(gy + 160, 420, 170, 2.6, 0.14);
+      }
+    }
+    return { draw, ctx };
+  })();
+  /*WORLD-END*/
+
+  const b = document.getElementById('b'), wr = document.getElementById('wr'), fill = document.getElementById('fill');
+  // time rushes: the camera of the sky speeds up (it continues 039's slow drift of 0.5 px per frame), then settles again
+  const vel = (f) => 0.5 + 15 * prog(f, 14, 56, 'inOutSine') - 14 * prog(f, 140, 176, 'inOutSine');
+  const camArr = [235.5];
+  for (let f = 1; f < Clock.frames; f++) camArr.push(camArr[f - 1] + vel(f - 1));
+  const camAt = (f) => { const i = Math.max(0, Math.min(Clock.frames - 2, Math.floor(f))); return camArr[i] + (camArr[i + 1] - camArr[i]) * (f - i); };
+  // the bar barely fills: he arrives with 75 px under him, then 160 px more in 70 frames; the wrapper slides him along
+  const slide = (f) => Ease.keys([{ f: 0, v: 0 }, { f: 72, v: 0 }, { f: 140, v: 160, ease: 'inOutSine' }], f);
+  const fillW = (f) => 75 * prog(f, 58, 72, 'outCubic') + slide(f);
+
+  // hops: on to the left, to the beginning of the bar (x relative to 960), later back to the left for 041
+  Shot.hops(b, { x: 0, y: 0 }, [
+    { f: 8, x: -320, dur: 26, h: 80, pitch: 1.0 },
+    { f: 44, x: -553, dur: 26, h: 60, pitch: 0.9 },
+    { f: 146, x: -790, dur: 26, h: 70, pitch: 1.0 },
+  ]);
+  Shot.kf(wr, 'translate', [[0, '0px 0px'], [72, '0px 0px'], [140, '160px 0px', 'inOutSine']]);
+  Shot.kf(fill, 'width', [[0, '0px'], [58, '0px'], [72, '75px', 'outCubic'], [140, '235px', 'inOutSine']]);
+  Shot.kf(b, '--size', [[0, 150], [146, 150], [172, 200, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 2.8], [44, 1.3, 'inOutSine'], [146, 1.3], [172, 1, 'inOutSine']]);
+  Shot.kf(b, '--es', [[0, 1.15], [160, 1.15], [179, 1, 'inOutSine']]);
+  Shot.kf(b, '--antl', [[0, 1.3], [160, 1.3], [179, 1, 'inOutSine']]);
+  // patient: eyes a little lowered, a slow lean, glances at the cursor and up at the clock
+  Shot.kf(b, '--eo', [[0, 1], [70, 1], [90, 0.72, 'inOutSine'], [146, 0.72], [166, 1, 'inOutSine']]);
+  Shot.kf(b, '--rot', [[0, 0], [72, 0], [100, 2.5, 'inOutSine'], [128, -2, 'inOutSine'], [146, 0, 'inOutSine']]);
+  Shot.kf(b, '--lx', [[0, 0], [6, -0.6, 'inOutSine'], [44, -0.7], [70, 0.1, 'inOutSine'], [84, 0.9, 'inOutSine'], [104, 0.9], [118, 0.5, 'inOutSine'], [144, 0.5], [156, -0.3, 'inOutSine'], [172, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [100, 0], [110, -0.6, 'inOutSine'], [128, -0.6], [140, 0, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [8, 8, 'outSine'], [34, -6, 'inOutSine'], [70, 4, 'inOutSine'], [80, -8, 'outSine'], [96, 0, 'inOutSine']]);
+  Shot.kf('#cur', '--op', [[0, 0], [72, 0], [82, 1, 'outCubic'], [138, 1], [150, 0, 'inOutSine']]);
+
+  // the ledge becomes the bar: widen, drop, grey out; at the end it collapses into the floor line of 041 (x 140..1780, 2 px)
+  Shot.kf('#bar', 'left', [[0, '730px'], [8, '730px'], [36, '330px', 'outCubic'], [140, '330px'], [166, '140px', 'inOutCubic']]);
+  Shot.kf('#bar', 'width', [[0, '460px'], [8, '460px'], [36, '1400px', 'outCubic'], [140, '1400px'], [166, '1640px', 'inOutCubic']]);
+  Shot.kf('#bar', 'height', [[0, '4px'], [28, '4px'], [54, '60px', 'outCubic'], [140, '60px'], [164, '2px', 'inOutCubic']]);
+  Shot.kf('#bar', 'borderWidth', [[0, '2px'], [150, '2px'], [166, '1px', 'inOutSine']]);
+  Shot.kf('#bar', 'borderColor', [[0, '#ff7a1a'], [14, '#ff7a1a'], [44, '#3a3a37', 'inOutSine'], [150, '#3a3a37'], [170, '#2a2a28', 'inOutSine']]);
+  Shot.kf('#bar', 'backgroundColor', [[0, 'rgba(255,122,26,1)'], [14, 'rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf('#fill', 'opacity', [[0, 1], [138, 1], [152, 0, 'inOutSine']]);
+  Shot.kf('#ta', 'opacity', [[0, 1], [136, 1], [150, 0, 'inOutSine']]);
+  Shot.kf('#tb', 'opacity', [[0, 1], [136, 1], [150, 0, 'inOutSine']]);
+
+  const C = World.ctx, ta = document.getElementById('ta'), tb = document.getElementById('tb');
+  const typed = (s, f0, f) => s.slice(0, Math.max(0, Math.min(s.length, Math.floor((f - f0) / 2) + 1)));
+  // the clock ring: draws itself, then its hand spins fast (a full turn in 36 frames), a slow second hand beside it
+  function ring(f) {
+    const d = prog(f, 30, 60, 'outCubic'), a = d * (1 - prog(f, 136, 156, 'inOutSine'));
+    if (a <= 0.003) return;
+    const cx = 1500, cy = 390, R = 104, T = Math.PI * 2;
+    C.fillStyle = '#0d0d0d'; C.beginPath(); C.arc(cx, cy, R + 30, 0, T); C.fill();
+    C.lineWidth = 3; C.strokeStyle = `rgba(216,216,208,${0.6 * a})`;
+    C.beginPath(); C.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + T * d); C.stroke();
+    for (let i = 0; i < 60; i++) {
+      if (i / 60 > d) break;
+      const an = -Math.PI / 2 + T * i / 60, len = i % 5 === 0 ? 20 : 9;
+      C.strokeStyle = `rgba(216,216,208,${(i % 5 === 0 ? 0.55 : 0.28) * a})`; C.lineWidth = i % 5 === 0 ? 3 : 2;
+      C.beginPath(); C.moveTo(cx + Math.cos(an) * (R - 8), cy + Math.sin(an) * (R - 8)); C.lineTo(cx + Math.cos(an) * (R - 8 - len), cy + Math.sin(an) * (R - 8 - len)); C.stroke();
+    }
+    // spin-up: quadratic for 20 frames, then one turn per 36 frames (linear on purpose: a clock)
+    const t = f < 40 ? 0 : f < 60 ? (f - 40) * (f - 40) / 40 : 10 + (f - 60);
+    const hand = -Math.PI / 2 + T * t / 36, slow = -Math.PI / 2 + T * t / 360;
+    C.lineCap = 'round';
+    C.strokeStyle = `rgba(216,216,208,${0.7 * a})`; C.lineWidth = 5; C.beginPath(); C.moveTo(cx, cy); C.lineTo(cx + Math.cos(slow) * 52, cy + Math.sin(slow) * 52); C.stroke();
+    C.strokeStyle = `rgba(255,122,26,${a})`; C.lineWidth = 4; C.beginPath(); C.moveTo(cx, cy); C.lineTo(cx + Math.cos(hand) * 78, cy + Math.sin(hand) * 78); C.stroke();
+    C.fillStyle = `rgba(255,122,26,${a})`; C.beginPath(); C.arc(cx, cy, 7, 0, T); C.fill();
+  }
+
+  Clock.on((f) => {
+    const fi = Math.floor(f + 1e-6);
+    World.draw({ cam: camAt(f), camY: 640, ha: 0, ga: 0, ma: 0, rowA: (r) => 1 - prog(f, 126 + r * 2, 156 + r * 2, 'inOutSine') });
+    ring(f);
+    ta.textContent = typed(TA, KA, fi);
+    tb.textContent = typed(TB, KB, fi);
+  });
+</script>
+</body>
+</html>

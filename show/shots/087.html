@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>087</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 087 — "Task four". A heavy card drops onto the robot and flattens him; he strains, loses, strains again, then heaves it up into place
+     (the card rides his antenna tip, so its position is computed from his squash). Then Fable 5.1 and Extra high, from a right-hand close-up.
+     (Scene 11 "The switch quiz": the camera is a JS function of the frame; the world, the robot and the
+     background dots are all drawn through it; the selectors stand at the same world positions in every shot.) */
+  @property --lit   { syntax: "<number>"; inherits: true;  initial-value: 0; }
+  @property --draw  { syntax: "<number>"; inherits: true;  initial-value: 1; }
+  @property --pulse { syntax: "<number>"; inherits: true;  initial-value: 0; }
+  @property --press { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+  /* camera: set per frame from JS (world -> stage), the robot is mapped through the same camera */
+  .stage { --zs: 1; --cs: 1; --sn: 0; --cx: 960; --cy: 540; --cr: 0; }
+  #bg, #world, #world2 { left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+  #bgd { left: -1800px; top: -1800px; width: 5520px; height: 4680px;
+         background-image: radial-gradient(circle, rgba(216,216,208,.085) 0 2px, transparent 2.6px); background-size: 120px 120px; }
+  #b {
+    --rs: 180; --wx: 960; --wy: 740;
+    --size: calc(var(--rs) * var(--zs));
+    --bx: calc(960 + var(--zs) * (var(--cs) * (var(--wx) - var(--cx)) - var(--sn) * (var(--wy) - var(--cy))));
+    --by: calc(540 + var(--zs) * (var(--sn) * (var(--wx) - var(--cx)) + var(--cs) * (var(--wy) - var(--cy))));
+    translate: calc(var(--zs) * (var(--cs) * var(--x) - var(--sn) * var(--y)) * 1px) calc(var(--zs) * (var(--sn) * var(--x) + var(--cs) * var(--y)) * 1px);
+    rotate: calc((var(--rot) + var(--cr)) * 1deg);
+  }
+
+  /* header and progress dots (part of the world: the camera may leave them) */
+  #hdr { left: 120px; top: 48px; font-size: 30px; line-height: 40px; letter-spacing: .2em; color: var(--dim); white-space: pre; transform-origin: 0 0; }
+  #hcur { position: absolute; left: 96.252px; top: 7px; width: 17px; height: 27px; background: var(--acc); }
+  #dots { left: 300px; top: 57px; width: 170px; height: 24px; }
+  #dots .dot { position: absolute; display: block; top: 0; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #3a3a37;
+         background: rgba(255,122,26,calc(var(--lit) * 1));
+         border-color: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #3a3a37);
+         box-shadow: 0 0 calc(var(--lit) * 18px) rgba(255,122,26,calc(var(--lit) * .6)); }
+
+  /* the two selectors (the same in every shot) */
+  #floor { left: -1400px; top: 739px; width: 4720px; height: 2px; background: #1c1c1b; }
+  .rowlab { font-size: 26px; line-height: 1; letter-spacing: .14em; color: var(--dim); white-space: pre; }
+  .slot { height: 88px; border-radius: 22px; opacity: clamp(0, calc(var(--draw) * 4), 1);
+          background: linear-gradient(rgba(255,122,26,calc(var(--lit) * .1)), rgba(255,122,26,calc(var(--lit) * .1))), #101010;
+          box-shadow: 0 0 calc(var(--lit) * 24px + var(--pulse) * 36px) rgba(255,122,26,calc(var(--lit) * .34 + var(--pulse) * .3));
+          translate: 0 calc(var(--press) * 1px); }
+  .slot svg { left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+  .slot rect { fill: none; stroke: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #3a3a37);
+               stroke-width: calc(2px + var(--lit) * 1.5px); stroke-dasharray: 1 2; stroke-dashoffset: calc(1 - var(--draw)); }
+  .slot .t { position: absolute; display: block; left: 0; top: 0; width: 100%; text-align: center; font-size: 32px; line-height: 88px; white-space: pre;
+             color: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #7c7c76);
+             opacity: clamp(0, calc((var(--draw) - .5) * 2.4), 1); }
+
+  /* task card, file chips */
+  .card { background: #121211; border: 2px solid #3a3a37; border-radius: 20px; box-shadow: 0 14px 0 -6px #0b0b0b; }
+  .card .tag { left: 36px; top: 20px; font-size: 22px; line-height: 1; letter-spacing: .16em; color: var(--dim); white-space: pre; }
+  .card .tag i { position: absolute; left: -2px; top: -1px; width: 0; height: 0; }
+  .card .txt { left: 36px; top: 50px; font-size: 48px; line-height: 60px; color: var(--fg); white-space: pre; }
+  .card.heavy { border-width: 4px; border-color: #4a4a46; box-shadow: 0 18px 0 -6px #0b0b0b; }
+  .slot.s { height: 72px; border-radius: 19px; }
+  .slot.s .t { line-height: 72px; font-size: 30px; color: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #d8d8d0); }
+  .slot.s rect { stroke: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #4a4a46); }
+  .blab { width: 380px; text-align: center; font-size: 26px; line-height: 1; letter-spacing: .04em; color: var(--dim); white-space: pre; }
+  .vsep { width: 2px; height: 440px; background: #1c1c1b; }
+  .stage .dot { position: absolute; display: block; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #3a3a37;
+         background: rgba(255,122,26,calc(var(--lit) * 1)); border-color: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #3a3a37);
+         box-shadow: 0 0 calc(var(--lit) * 18px) rgba(255,122,26,calc(var(--lit) * .6)); }
+  @property --ang { syntax: "<number>"; inherits: true; initial-value: 0; }
+  .bcol { left: 0; top: 0; width: 0; height: 0; }
+  .dial { width: 220px; height: 220px; translate: 0 calc(var(--press) * 1px); opacity: clamp(0, calc(var(--draw) * 3), 1); }
+  .dial svg { left: 0; top: 0; width: 220px; height: 220px; overflow: visible; }
+  .dial circle { fill: none; stroke: #4a4a46; stroke-width: 3px; stroke-dasharray: 1 2; stroke-dashoffset: calc(1 - var(--draw)); transform: rotate(-90deg); transform-origin: 110px 110px; }
+  .dial line { stroke-width: 3px; stroke-linecap: round; }
+  .dial .knob { left: 56px; top: 56px; width: 108px; height: 108px; border-radius: 50%; border: 2px solid #4a4a46; background: #131312; }
+  .dial .dlab { left: 56px; top: 118px; width: 108px; text-align: center; font-size: 20px; line-height: 1; color: var(--dim); white-space: pre; }
+  .dial .needle { left: 107px; top: 62px; width: 6px; height: 48px; border-radius: 3px; background: var(--acc); transform-origin: 3px 48px; rotate: calc(var(--ang) * 1deg); }
+  .dial .pivot { left: 102px; top: 102px; width: 16px; height: 16px; border-radius: 50%; background: #131312; border: 3px solid var(--acc); }
+  .step { background: #101010; border: 2px solid #34342f; border-bottom: 0; border-radius: 12px 12px 0 0; transform-origin: 50% 100%; }
+  .step .lip { left: -2px; right: -2px; top: -2px; height: 4px; border-radius: 2px; background: #34342f; }
+  .step .sl { left: 0; top: 16px; width: 100%; text-align: center; font-size: 22px; line-height: 1; color: var(--dim); white-space: pre; }
+  .tl { white-space: pre; }
+  .caret { background: var(--acc); opacity: 0; }
+  .fchip { height: 40px; line-height: 36px; font-size: 22px; text-align: center; color: var(--dim); border: 2px solid #34342f; border-radius: 10px; background: #0f0f0e; white-space: pre; }
+
+  /* verdict stamps, drawn in CSS: a double frame with ink specks */
+  .stamp { height: 112px; border: 7px solid var(--acc); border-radius: 18px; color: var(--acc); font-weight: bold; font-size: 72px; line-height: 96px;
+           letter-spacing: .07em; text-align: center; white-space: pre; background: rgba(255,122,26,.07); opacity: 0;
+           mask-image: radial-gradient(circle at 9% 24%, transparent 0 3px, #000 3.5px), radial-gradient(circle at 31% 82%, transparent 0 4px, #000 4.5px),
+                       radial-gradient(circle at 58% 14%, transparent 0 3px, #000 3.5px), radial-gradient(circle at 83% 71%, transparent 0 5px, #000 5.5px),
+                       radial-gradient(circle at 93% 22%, transparent 0 3px, #000 3.5px), radial-gradient(circle at 47% 58%, transparent 0 2px, #000 2.5px);
+           mask-composite: intersect; }
+  .stamp::after { content: ""; position: absolute; left: 5px; top: 5px; right: 5px; bottom: 5px; border: 2px solid rgba(255,122,26,.5); border-radius: 9px; }
+  .ring { border: 3px solid var(--acc); border-radius: 22px; opacity: 0; }
+  .spark { width: 14px; height: 5px; margin: -3px 0 0 -7px; border-radius: 2px; background: var(--acc); opacity: 0; }
+
+
+  #old { left: 0; top: 0; width: 0; height: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="bg"><div id="bgd"></div></div>
+  <div id="world">
+  <div id="hdr"><span class="hc">Q</span><span class="hc">U</span><span class="hc">I</span><span class="hc">Z</span><i id="hcur"></i></div>
+  <div id="dots"><i class="dot" id="d0" style="left:0"></i><i class="dot" id="d1" style="left:48px"></i><i class="dot" id="d2" style="left:96px"></i><i class="dot" id="d3" style="left:144px"></i></div>
+  <div id="floor"></div>
+  <div class="rowlab" id="labM" style="left:100px;top:766px">MODEL</div>
+  <div class="rowlab" id="labE" style="left:100px;top:399px">EFFORT</div>
+  <div class="slot" id="m0" style="left:310px;top:740px;width:300px"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Haiku 4.5</span></div>
+  <div class="slot" id="m1" style="left:634px;top:740px;width:300px"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Sonnet 5.5</span></div>
+  <div class="slot" id="m2" style="left:958px;top:740px;width:300px"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Opus 5.5</span></div>
+  <div class="slot" id="m3" style="left:1282px;top:740px;width:300px"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Fable 5.1</span></div>
+<div id="old"><div class="card" id="card3" style="left:460px;top:110px;width:1000px;height:200px">
+    <div class="tag">task 3</div>
+    <div class="txt">draft the weekly update</div>
+    <div class="dl" id="dl0" style="left:36px;top:138px;width:640px;height:12px;border-radius:6px;background:#6a6a64;transform-origin:0 50%"></div>
+    <div class="dl" id="dl1" style="left:36px;top:158px;width:540px;height:12px;border-radius:6px;background:#6a6a64;transform-origin:0 50%"></div>
+    <div class="dl" id="dl2" style="left:36px;top:178px;width:400px;height:12px;border-radius:6px;background:#6a6a64;transform-origin:0 50%"></div>
+  </div>
+  <div class="stamp" id="st3" style="left:1215px;top:104px;width:290px;rotate:-4deg;opacity:1">FINE</div></div>
+  </div>
+  <div class="robot idle" id="b" style="--rs:180; --lx:-.2; --ly:-.5; --glow:1.5"></div>
+  <div id="world2">
+    <div class="slot" id="e0" style="left:359px;top:372px;width:242px"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Low</span></div>
+  <div class="slot" id="e1" style="left:621px;top:372px;width:242px"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Medium</span></div>
+  <div class="slot" id="e2" style="left:883px;top:372px;width:242px"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">High</span></div>
+  <div class="slot" id="e3" style="left:1145px;top:372px;width:242px"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Extra high</span></div>
+  <div class="slot" id="e4" style="left:1407px;top:372px;width:242px"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Max</span></div>
+
+  <div class="card heavy" id="card4" style="left:540px;top:100px;width:840px;height:240px">
+    <div class="tag">task 4</div>
+    <div class="txt" style="font-size:52px;line-height:62px">a long, hard job:
+days of agent work</div>
+    <div class="seg" id="sg0" style="left:36px;top:202px;width:103px;height:16px;border-radius:5px;background:#262624"></div>
+    <div class="seg" id="sg1" style="left:147px;top:202px;width:103px;height:16px;border-radius:5px;background:#262624"></div>
+    <div class="seg" id="sg2" style="left:258px;top:202px;width:103px;height:16px;border-radius:5px;background:#262624"></div>
+    <div class="seg" id="sg3" style="left:369px;top:202px;width:103px;height:16px;border-radius:5px;background:#262624"></div>
+    <div class="seg" id="sg4" style="left:480px;top:202px;width:103px;height:16px;border-radius:5px;background:#262624"></div>
+    <div class="seg" id="sg5" style="left:591px;top:202px;width:103px;height:16px;border-radius:5px;background:#262624"></div>
+    <div class="seg" id="sg6" style="left:702px;top:202px;width:103px;height:16px;border-radius:5px;background:#262624"></div>
+  </div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 87, sfx: [] });
+
+  /* ---------- quiz kit (shared by shots 083-090) ---------- */
+  const $ = (id) => document.getElementById(id);
+  const stage = document.querySelector('.stage'), world = $('world'), world2 = $('world2'), bgl = $('bg'), b = $('b');
+  const sfx = (f, type, o) => Shot.sfx.push(Object.assign({ F: Shot.info.start + f, type, shot: Shot.info.id }, o || {}));
+  const REST = [960, 540, 1, 0];
+  let camKeys = [{ f: 0, v: REST }], shakes = [];
+  /* cam([[frame, cx, cy, zoom, roll_deg, ease], ...]): the camera looks at world point (cx, cy); ease belongs to the segment that ends at the key */
+  const cam = (list) => { camKeys = list.map(([f, cx, cy, zs, cr, ease]) => ({ f, v: [cx, cy, zs, cr], ease })); };
+  const shake = (f0, amp, ax) => shakes.push([f0, amp, ax || 'y']);
+  function camAt(f) {
+    const v = Ease.keys(camKeys, f);
+    let cx = v[0], cy = v[1];
+    for (const s of shakes) {
+      const d = f - s[0];
+      if (d >= 0 && d < 40) { const k = s[1] * Math.exp(-d / 5); cx += k * Math.sin(d * 2.3 + 1) * (s[2] === 'x' ? 1 : 0.4); cy += k * Math.cos(d * 2.7) * (s[2] === 'x' ? 0.4 : 1); }
+    }
+    return { cx, cy, zs: v[2], cr: v[3] };
+  }
+  const toStage = (x, y, f) => { const c = camAt(f), t = c.cr * Math.PI / 180, dx = x - c.cx, dy = y - c.cy; return [960 + c.zs * (Math.cos(t) * dx - Math.sin(t) * dy), 540 + c.zs * (Math.sin(t) * dx + Math.cos(t) * dy)]; };
+  Clock.on((f) => {
+    const c = camAt(f), t = c.cr * Math.PI / 180;
+    stage.style.setProperty('--zs', c.zs); stage.style.setProperty('--cs', Math.cos(t)); stage.style.setProperty('--sn', Math.sin(t));
+    stage.style.setProperty('--cx', c.cx); stage.style.setProperty('--cy', c.cy); stage.style.setProperty('--cr', c.cr);
+    const wt = 'translate(960px,540px) rotate(' + c.cr + 'deg) scale(' + c.zs + ') translate(' + (-c.cx) + 'px,' + (-c.cy) + 'px)';
+    world.style.transform = wt; world2.style.transform = wt;
+    const p = 0.4;   // the dotted background is far away: it moves at 40 % of the camera
+    bgl.style.transform = 'translate(960px,540px) rotate(' + (c.cr * 0.6) + 'deg) scale(' + (1 + (c.zs - 1) * 0.5) + ') translate(' + (-c.cx * p) + 'px,' + (-c.cy * p) + 'px)';
+  });
+
+  /* keyframe accumulator: K(el, prop, [f, v, ease], ...) any number of times, flush() once at the end (one animation per property) */
+  const _k = new Map();
+  function K(el, prop, ...keys) { if (typeof el === 'string') el = $(el); let m = _k.get(el); if (!m) _k.set(el, m = {}); (m[prop] = m[prop] || []).push(...keys); }
+  function flush() { for (const [el, m] of _k) for (const [p, ks] of Object.entries(m)) { ks.sort((a, c) => a[0] - c[0]); Shot.kf(el, p, ks); } _k.clear(); }
+
+  /* a pick lights a slot: on at frame f (eased in 6 frames), off at g (optional) */
+  const lit = (id, f, g) => { K(id, '--lit', [0, 0], [f, 0], [f + 6, 1, 'outCubic']); if (g !== undefined) K(id, '--lit', [g, 1], [g + 8, 0, 'inOutSine']); };
+  const litNow = (id, g) => { K(id, '--lit', [0, 1]); if (g !== undefined) K(id, '--lit', [g, 1], [g + 8, 0, 'inOutSine']); };
+  const pulse = (id, f, len = 18) => K(id, '--pulse', [0, 0], [f, 0], [f + 4, 1, 'outCubic'], [f + len, 0, 'inOutSine']);
+  /* the effort slot is hit from below by his head (f = the apex of the hop): it is pushed up and springs back */
+  const bump = (id, f, d = 12) => K(id, '--press', [0, 0], [f - 4, 0], [f, -d, 'outQuad'], [f + 13, 0, 'outBack']);
+
+  /* the robot as plain arrays (same recipe as Shot.hops), for shots that need his values in JS (camera follow, riders) */
+  const clean = (A) => A.reduce((o, k) => { if (!o.length || k[0] >= o[o.length - 1][0]) o.push(k); return o; }, []);
+  function rig(x0, y0) {
+    const R = { X: [[0, x0]], Y: [[0, y0 || 0]], SX: [[0, 1]], SY: [[0, 1]], x: x0, y: y0 || 0 };
+    R.hop = (f, x1, dur, h, sq = 0.18, y1) => {
+      if (y1 === undefined) y1 = R.y;
+      const apex = Math.round(dur * 0.45), top = Math.min(R.y, y1) - h;
+      R.X.push([f, R.x], [f + dur, x1, 'inOutSine']);
+      R.Y.push([f, R.y], [f + apex, top, 'outCubic'], [f + dur, y1, 'inQuad']);
+      R.SY.push([f - 6, 1], [f, 1 - sq, 'inOutSine'], [f + 3, 1 + sq * 0.8, 'outCubic'], [f + dur - 3, 1 + sq * 0.25, 'inOutSine'], [f + dur, 1 - sq * 1.1, 'outCubic'], [f + dur + 5, 1, 'outBack']);
+      R.SX.push([f - 6, 1], [f, 1 + sq * 0.5, 'inOutSine'], [f + 3, 1 - sq * 0.4, 'outCubic'], [f + dur - 3, 1 - sq * 0.12, 'inOutSine'], [f + dur, 1 + sq * 0.65, 'outCubic'], [f + dur + 5, 1, 'outBack']);
+      sfx(f, 'jump', { gain: 0.8 }); sfx(f + dur, 'land', { gain: 0.9 });
+      R.x = x1; R.y = y1;
+    };
+    const ev = (A, f) => Ease.keys(clean(A).map(([ff, v, e]) => ({ f: ff, v, ease: e })), f);
+    R.at = (f) => ({ x: ev(R.X, f), y: ev(R.Y, f), sx: ev(R.SX, f), sy: ev(R.SY, f) });
+    R.done = () => { K(b, '--x', ...clean(R.X)); K(b, '--y', ...clean(R.Y)); K(b, '--sx', ...clean(R.SX)); K(b, '--sy', ...clean(R.SY)); };
+    return R;
+  }
+
+  /* a verdict stamp slams onto its card at frame f (impact), with ring, sparks, shake and the bell */
+  const rng = seeded(1127);
+  function slam(id, f, rot, o) {
+    o = o || {};
+    const el = $(id), cxs = parseFloat(el.style.left) + parseFloat(el.style.width) / 2, cys = parseFloat(el.style.top) + 56;
+    K(el, 'opacity', [0, 0], [f - 4, 0], [f - 1, 1, 'outQuad']);
+    K(el, 'scale', [0, 2.7], [f - 4, 2.7], [f, 1, 'inCubic'], [f + 3, 1.07, 'outCubic'], [f + 9, 1, 'inOutSine']);
+    K(el, 'rotate', [0, (rot - 8) + 'deg'], [f - 4, (rot - 8) + 'deg'], [f, rot + 'deg', 'inCubic'], [f + 3, (rot + 1.6) + 'deg', 'outCubic'], [f + 10, rot + 'deg', 'inOutSine']);
+    const ring = document.createElement('div'); ring.className = 'ring';
+    ring.style.cssText = 'left:' + el.style.left + ';top:' + el.style.top + ';width:' + el.style.width + ';height:112px;rotate:' + rot + 'deg';
+    world.appendChild(ring);
+    K(ring, 'opacity', [0, 0], [f, 0], [f + 1, .75], [f + 16, 0, 'outCubic']);
+    K(ring, 'scale', [0, 1], [f, 1], [f + 16, 1.5, 'outCubic']);
+    for (let i = 0; i < 12; i++) {
+      const a = rng() * Math.PI * 2, d = 120 + rng() * 150, s = document.createElement('div');
+      s.className = 'spark'; s.style.cssText = 'left:' + cxs + 'px;top:' + cys + 'px;rotate:' + Math.round(a * 57.3) + 'deg';
+      world.appendChild(s);
+      K(s, 'translate', [0, '0px 0px'], [f, '0px 0px'], [f + 14, (Math.cos(a) * d).toFixed(1) + 'px ' + (Math.sin(a) * d * 0.7).toFixed(1) + 'px', 'outCubic']);
+      K(s, 'opacity', [0, 0], [f, 0], [f + 1, .95], [f + 14, 0, 'inQuad']);
+    }
+    sfx(f, 'thud'); sfx(f, 'ok');
+    shake(f, o.amp || 9);
+  }
+
+
+  /* ---- the previous task leaves to the right, the picks switch off ---- */
+  K('old', 'translate', [0, '0px 0px'], [5, '0px 0px'], [26, '1700px 0px', 'inCubic']);
+  K('old', 'opacity', [0, 1], [26, 1], [27, 0, 'step']);
+  K('old', 'rotate', [0, '0deg'], [5, '0deg'], [26, '6deg', 'inCubic']);
+  sfx(5, 'whoosh', { gain: 0.8, pitch: 0.9 });
+  litNow('m1', 4); litNow('e1', 4);
+  sfx(6, 'tick', { gain: 0.6 });
+  K('d0', '--lit', [0, 1]); K('d1', '--lit', [0, 1]); K('d2', '--lit', [0, 1]);
+
+  /* ---- the robot, built as plain arrays (the card rides on his antenna, so the card needs his squash) ---- */
+  const X = [[0, -190]], Y = [[0, 0]], SX = [[0, 1]], SY = [[0, 1]];
+  let cx_ = -190, cy_ = 0;
+  function hop(f, x1, dur, h, sq = 0.18) {         // same recipe as Shot.hops
+    const apex = Math.round(dur * 0.45), top = Math.min(cy_, 0) - h;
+    X.push([f, cx_], [f + dur, x1, 'inOutSine']);
+    Y.push([f, cy_], [f + apex, top, 'outCubic'], [f + dur, 0, 'inQuad']);
+    SY.push([f - 6, 1], [f, 1 - sq, 'inOutSine'], [f + 3, 1 + sq * 0.8, 'outCubic'], [f + dur - 3, 1 + sq * 0.25, 'inOutSine'], [f + dur, 1 - sq * 1.1, 'outCubic'], [f + dur + 5, 1, 'outBack']);
+    SX.push([f - 6, 1], [f, 1 + sq * 0.5, 'inOutSine'], [f + 3, 1 - sq * 0.4, 'outCubic'], [f + dur - 3, 1 - sq * 0.12, 'inOutSine'], [f + dur, 1 + sq * 0.65, 'outCubic'], [f + dur + 5, 1, 'outBack']);
+    sfx(f, 'jump', { gain: 0.8 }); sfx(f + dur, 'land', { gain: 0.9 });
+    cx_ = x1; cy_ = 0;
+  }
+  hop(8, 0, 16, 40);                                // to the middle, under where the card will fall
+  // the load: sy is how tall he stands (1 = free). The card sits on his antenna tip.
+  const LOAD = [[44, 1], [48, 0.9, 'inQuad'], [52, 0.58, 'outCubic'], [60, 0.66, 'inOutSine'],
+    [66, 0.66], [74, 0.84, 'outCubic'], [80, 0.62, 'inQuad'], [84, 0.64, 'inOutSine'],              // first try: a little way up, then it wins
+    [90, 0.64], [99, 0.96, 'outCubic'], [106, 0.6, 'inQuad'], [110, 0.64, 'inOutSine'],              // second try: nearly
+    [116, 0.64], [128, 1.1, 'outCubic'], [136, 0.58, 'inQuad'], [141, 0.62, 'inOutSine'],           // third try: almost there
+    [146, 0.5, 'inOutSine'],                                                                         // the crouch
+    [150, 1.2, 'outCubic'], [162, 1.06, 'inOutSine'], [172, 0.8, 'inQuad'], [177, 1, 'outBack']];   // the heave and the landing
+  LOAD.forEach(([f, v, e]) => { SY.push([f, v, e]); SX.push([f, 1 + 0.45 * (1 - v), e]); });
+  Y.push([148, 0], [160, -52, 'outCubic'], [172, 0, 'inQuad']);                                      // he leaves the ground with the heave
+  sfx(148, 'whoosh', { gain: 0.9, pitch: 0.8 }); sfx(150, 'jump', { gain: 0.9, pitch: 0.7 }); sfx(172, 'land', { gain: 1 });
+  hop(186, 380, 19, 46);                            // lands on Fable at 205 ("Fable")
+  hop(216, 380, 16, 79);                            // apex 223: the head hits Extra high
+  const cl = (A) => A.reduce((o, k) => { if (!o.length || k[0] >= o[o.length - 1][0]) o.push(k); return o; }, []);
+  K(b, '--x', ...cl(X)); K(b, '--y', ...cl(Y)); K(b, '--sx', ...cl(SX)); K(b, '--sy', ...cl(SY));
+
+  /* ---- the heavy card: falls (20-48), rides his antenna while he strains, is thrown up at 150, settles at its place ---- */
+  const c4 = $('card4'), TIP = 229.5, CH = 240, CREST = 100;
+  const yk = cl(Y).map(([f, v, e]) => ({ f, v, ease: e })), syk = cl(SY).map(([f, v, e]) => ({ f, v, ease: e }));
+  const tipTop = (f) => 740 + Ease.keys(yk, f) - TIP * Ease.keys(syk, f) + 2;
+  function cardTop(f) {
+    if (f <= 18) return -330;
+    if (f < 48) return Ease.keys([{ f: 18, v: -330 }, { f: 48, v: tipTop(48) - CH, ease: 'inQuad' }], f);
+    if (f < 150) return tipTop(f) - CH;
+    return Ease.keys([{ f: 150, v: tipTop(150) - CH }, { f: 162, v: 52, ease: 'outCubic' }, { f: 172, v: CREST, ease: 'outBounce' }], f);
+  }
+  Clock.on((f) => {
+    c4.style.translate = '0px ' + (cardTop(f) - CREST).toFixed(2) + 'px';
+    c4.style.rotate = (f > 52 && f < 146 ? Math.sin(f * 2.2) * 0.55 : 0).toFixed(2) + 'deg';
+  });
+  sfx(18, 'whoosh', { gain: 0.7, pitch: 0.8 });
+  sfx(48, 'thud', { gain: 1 }); sfx(80, 'thud', { gain: 0.5 }); sfx(106, 'thud', { gain: 0.55 }); sfx(136, 'thud', { gain: 0.65 }); sfx(166, 'thud', { gain: 0.9 });
+  // seven day-segments of the bar light up one after the other: days of agent work
+  [0, 1, 2, 3, 4, 5, 6].forEach((i) => { const s = 70 + i * 26; K('sg' + i, 'backgroundColor', [0, '#262624'], [s, '#262624'], [s + 8, '#b45514', 'outCubic']); sfx(s + 3, 'tick', { gain: 0.35, pitch: 0.8 + 0.06 * i }); });
+
+  /* ---- camera: the sag, a slow tension push-in, follows the card up, then over to the right for Fable ---- */
+  cam([[0, 960, 540, 1, 0], [6, 960, 540, 1, 0],
+       [20, 960, 515, 1.02, 0, 'inOutSine'],
+       [48, 960, 540, 1, 0, 'inQuad'],
+       [56, 960, 585, 1.1, 0, 'outCubic'],
+       [110, 960, 592, 1.2, 0, 'inOutSine'],
+       [142, 960, 602, 1.25, 0, 'inOutSine'],
+       [154, 960, 520, 1.15, 0, 'outCubic'],
+       [166, 960, 440, 1.05, 0, 'inOutSine'],
+       [180, 960, 540, 1, 0, 'inOutCubic'],
+       [202, 1110, 560, 1.12, 0, 'inOutCubic'],
+       [214, 1190, 548, 1.22, 0, 'inOutSine'],
+       [238, 1190, 548, 1.22, 0, 'inOutSine'],
+       [259, 960, 540, 1, 0, 'inOutCubic']]);
+  shake(48, 12); shake(80, 5); shake(106, 6); shake(136, 7); shake(166, 9);
+
+  /* ---- the picks ---- */
+  lit('m3', 205); sfx(205, 'blip', { gain: 0.9, pitch: 1.0 });
+  lit('e3', 223); bump('e3', 223); sfx(223, 'blip', { gain: 0.9, pitch: 1.35 });
+
+  /* ---- his face: braced and squeezed under the card, then wide open for the throw ---- */
+  K(b, '--eo', [0, 1], [44, 1], [49, 0.14, 'outCubic'], [146, 0.14], [152, 1, 'outCubic']);
+  K(b, '--es', [0, 1], [34, 1], [42, 1.3, 'outCubic'], [47, 1.3], [52, 1, 'inOutSine']);
+  K(b, '--lx', [0, -0.2], [8, -0.2], [22, 0, 'inOutSine'], [152, 0], [182, 0.6, 'inOutSine'], [259, 0.3, 'inOutSine']);
+  K(b, '--ly', [0, -0.5], [14, -0.5], [26, -0.95, 'outCubic'], [150, -0.95], [174, -0.7, 'inOutSine'], [190, 0, 'inOutSine'], [208, 0], [216, -0.8, 'outCubic'], [236, -0.8], [259, -0.5, 'inOutSine']);
+  K(b, '--ant', [0, 0], [8, 8, 'inOutSine'], [40, -6, 'inOutSine'], [52, -26, 'outCubic'], [146, -26], [152, 12, 'outCubic'], [162, -10, 'inOutSine'], [178, 8, 'inOutSine'], [200, -8, 'inOutSine'], [226, 6, 'inOutSine'], [259, 0, 'inOutSine']);
+  const rt = [[0, 0], [52, 0]];
+  for (let f = 55, i = 0; f < 146; f += 3, i++) { const a = f < 70 ? 0.8 : (f < 86 ? 1.5 : f < 112 ? 1.8 : 2.2); rt.push([f, (i % 2 ? 1 : -1) * a, 'inOutSine']); }
+  rt.push([148, 0, 'inOutSine'], [259, 0]);
+  K(b, '--rot', ...rt);
+  K(b, '--glow', [0, 1.5], [8, 1.5], [20, 1, 'inOutSine'], [205, 1], [213, 1.3, 'outCubic'], [223, 1.3], [231, 1.7, 'outCubic'], [259, 1.7]);
+
+  flush();
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>005</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 005 — "Same name". The naming joke as a tiny diagram: an outline robot "Claude" -- named after --> an
+     outline chat bubble "Claude". He hops in from the title card, looks from one to the other and tilts his head.
+     At "keep the two apart" a divider is drawn, the two halves slide apart and get their own captions; then
+     everything fades out and he hops to the centre: handoff H1 (size 200 at 960 / 660, idle, nothing else). */
+  .wrap { left: 0; top: 0; width: 1920px; height: 1080px; }
+  svg { overflow: visible; }
+  svg * { fill: none; stroke-linecap: butt; stroke-linejoin: round; }
+  .lab { width: 400px; text-align: left; font-size: 64px; line-height: 1; white-space: pre; }
+  .cap { width: 600px; text-align: left; font-size: 28px; line-height: 1; white-space: pre; color: var(--dim); }
+  #arrow { left: 640px; top: 349px; width: 660px; height: 3px; background: var(--dim); transform-origin: 0 50%; }
+  #head { left: 1288px; top: 340px; width: 22px; height: 22px; border-top: 3px solid var(--dim); border-right: 3px solid var(--dim); transform: rotate(45deg); }
+  #named { left: 861px; width: 300px; top: 296px; text-align: left; font-size: 30px; line-height: 1; white-space: pre; color: var(--dim); }
+  #div { left: 959px; top: 230px; width: 2px; height: 420px; background: #4a4a46; transform-origin: 50% 0; }
+  #b { --size: 150; --bx: 960; --by: 900; --glow: 1.2; animation-delay: -17000ms; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="wrap" id="all">
+    <div class="wrap" id="g1">
+      <svg id="ico1" width="160" height="200" viewBox="0 0 160 200" style="left:400px; top:240px">
+        <path d="M80 50 V22" stroke="#ff7a1a" stroke-width="4" pathLength="1" stroke-dasharray="1" id="p_ant"/>
+        <circle cx="80" cy="15" r="7" stroke="#ff7a1a" stroke-width="4" pathLength="1" stroke-dasharray="1" id="p_tip"/>
+        <rect x="20" y="52" width="120" height="120" rx="18" stroke="#ff7a1a" stroke-width="4" pathLength="1" stroke-dasharray="1" id="p_body"/>
+        <rect x="38" y="76" width="84" height="40" rx="8" stroke="#ff7a1a" stroke-width="3" pathLength="1" stroke-dasharray="1" id="p_vis" opacity=".55"/>
+        <rect x="62" y="84" width="9" height="22" style="fill:#ff7a1a" id="p_e1"/>
+        <rect x="89" y="84" width="9" height="22" style="fill:#ff7a1a" id="p_e2"/>
+        <path d="M46 172 V186 H68 V172" stroke="#ff7a1a" stroke-width="4" pathLength="1" stroke-dasharray="1" id="p_f1"/>
+        <path d="M92 172 V186 H114 V172" stroke="#ff7a1a" stroke-width="4" pathLength="1" stroke-dasharray="1" id="p_f2"/>
+      </svg>
+      <div class="lab acc" id="lab1" style="left:364px; top:470px"></div>
+      <div class="cap" id="cap1" style="left:404px; top:556px"></div>
+    </div>
+    <div class="wrap" id="g2">
+      <svg id="ico2" width="170" height="140" viewBox="0 0 170 140" style="left:1355px; top:272px">
+        <path d="M24 3 H130 a22 22 0 0 1 22 22 V77 a22 22 0 0 1 -22 22 H70 L40 126 L46 99 H24 a22 22 0 0 1 -22 -22 V25 a22 22 0 0 1 22 -22 Z" stroke="#d8d8d0" stroke-width="4" pathLength="1" stroke-dasharray="1" id="q_body"/>
+        <path d="M30 34 H112" stroke="#7c7c76" stroke-width="5" stroke-linecap="round" pathLength="1" stroke-dasharray="1" id="q_l1"/>
+        <path d="M30 56 H92" stroke="#7c7c76" stroke-width="5" stroke-linecap="round" pathLength="1" stroke-dasharray="1" id="q_l2"/>
+      </svg>
+      <div class="lab fg" id="lab2" style="left:1324px; top:470px"></div>
+      <div class="cap" id="cap2" style="left:1263px; top:556px"></div>
+    </div>
+    <div id="arrow"></div><div id="head"></div>
+    <div id="named"></div>
+    <div id="div"></div>
+  </div>
+  <div class="robot idle" id="b"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  const L1 = 30, L2 = 80, NM = 48, C1 = 192, C2 = 192;   // first frame of: left label, right label, "named after", the two captions
+  const sfx = [[22, 'pop', { gain: 0.6 }], [64, 'pop', { gain: 0.6, pitch: 1.2 }], [166, 'whoosh', { gain: 0.5 }], [190, 'snap', { gain: 0.8 }], [194, 'tick', { gain: 0.5 }], [198, 'tick', { gain: 0.5, pitch: 1.3 }]];
+  'Claude'.split('').forEach((c, i) => { sfx.push([L1 + 2 * i, 'key', { gain: 0.5 }], [L2 + 2 * i, 'key', { gain: 0.5 }]); });
+  'named after'.split('').forEach((c, i) => sfx.push([NM + 2 * i, 'key', { gain: 0.35 }]));
+  Shot.init({ id: 5, sfx });
+  const b = document.getElementById('b');
+
+  // ---- he hops in from the title card (600 px to the right), later to the left half and finally to the centre (H1)
+  Shot.hops(b, { x: 600, y: -20 }, [{ f: 8, x: 0, y: 0, dur: 22, h: 60 }, { f: 182, x: -640, y: 0, dur: 18, h: 70 }, { f: 212, x: 0, y: 0, dur: 18, h: 80 }]);
+  Shot.kf(b, '--by', [[0, 900], [212, 900], [230, 660, 'inOutCubic']]);
+  Shot.kf(b, '--size', [[0, 150], [212, 150], [230, 200, 'inOutCubic']]);
+  Shot.kf(b, '--glow', [[0, 1.2], [60, 1, 'inOutSine']]);
+  // eyes and head: left cluster, the arrow, the bubble, then the puzzled left-right-left, then the divider
+  Shot.kf(b, '--lx', [[0, 0], [16, 0], [30, -0.9, 'inOutSine'], [46, -0.9], [66, 0.2, 'inOutSine'], [74, 0.9, 'inOutSine'], [98, 0.9],
+    [104, -0.9, 'inOutSine'], [114, 0.9, 'inOutSine'], [124, -0.9, 'inOutSine'], [136, -0.2, 'inOutSine'], [150, 0, 'inOutSine'],
+    [170, 0], [182, 0.7, 'inOutSine'], [202, 0.7], [210, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [24, 0], [34, -0.5, 'inOutSine'], [74, -0.5], [84, -0.2, 'inOutSine'], [136, -0.2], [150, 0, 'inOutSine'], [162, 0], [172, -0.7, 'inOutSine'], [182, -0.2, 'inOutSine'], [206, 0, 'inOutSine']]);
+  Shot.kf(b, '--rot', [[0, 0], [22, 0], [34, -5, 'inOutSine'], [46, -5], [66, 0, 'inOutSine'], [76, 6, 'inOutSine'], [98, 6],
+    [104, -7, 'inOutSine'], [114, 7, 'inOutSine'], [124, -7, 'inOutSine'], [138, -3, 'inOutSine'], [152, 0, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [100, 0], [128, -14, 'inOutSine'], [152, -14], [166, 0, 'outBack']]);
+  Shot.kf(b, '--es', [[0, 1], [160, 1], [168, 1.2, 'outCubic'], [184, 1, 'inOutSine']]);
+
+  // ---- the diagram draws itself (stroke-dash), outlines first, then the labels type in
+  const draw = (id, a, z) => Shot.kf('#' + id, 'strokeDashoffset', [[0, 1], [a, 1], [z, 0, 'inOutCubic']]);
+  draw('p_body', 22, 40); draw('p_ant', 34, 42); draw('p_tip', 38, 46); draw('p_vis', 30, 44); draw('p_f1', 36, 44); draw('p_f2', 38, 46);
+  Shot.kf('#p_e1', 'opacity', [[0, 0], [42, 0], [46, 1, 'outCubic']]); Shot.kf('#p_e2', 'opacity', [[0, 0], [42, 0], [46, 1, 'outCubic']]);
+  draw('q_body', 62, 86); draw('q_l1', 82, 94); draw('q_l2', 88, 98);
+  Shot.kf('#arrow', 'scale', [[0, '0 1'], [46, '0 1'], [68, '1 1', 'inOutCubic'], [158, '1 1'], [172, '0 1', 'inOutCubic']]);
+  Shot.kf('#head', 'opacity', [[0, 0], [64, 0], [68, 1, 'outCubic'], [158, 1], [166, 0, 'inOutSine']]);
+  Shot.kf('#named', 'opacity', [[0, 1], [158, 1], [168, 0, 'inOutSine']]);
+  // the divider, the halves slide apart, the captions, the exit
+  Shot.kf('#div', 'scale', [[0, '1 0'], [164, '1 0'], [188, '1 1', 'outCubic']]);
+  Shot.kf('#g1', 'translate', [[0, '0px 0px'], [184, '0px 0px'], [206, '-160px 0px', 'inOutCubic']]);
+  Shot.kf('#g2', 'translate', [[0, '0px 0px'], [184, '0px 0px'], [206, '160px 0px', 'inOutCubic']]);
+  Shot.kf('#all', 'opacity', [[0, 1], [218, 1], [232, 0, 'inOutSine']]);
+
+  const type = (el, s, f0, f, fpc = 2) => { el.textContent = s.slice(0, Math.max(0, Math.min(s.length, Math.floor((f - f0) / fpc) + 1))); };
+  const lab1 = document.getElementById('lab1'), lab2 = document.getElementById('lab2'), named = document.getElementById('named');
+  const cap1 = document.getElementById('cap1'), cap2 = document.getElementById('cap2');
+  Clock.on((f) => {
+    f = Math.floor(f + 1e-6);
+    type(lab1, 'Claude', L1, f); type(lab2, 'Claude', L2, f); type(named, 'named after', NM, f);
+    type(cap1, 'the robot', C1, f, 1); type(cap2, 'the thing he explains', C2, f, 1);
+  });
+</script>
+</body>
+</html>

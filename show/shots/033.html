@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>033</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 033 — "Haiku: sorting". Starts on the last frame of 032 (the jittering cloud). The robot leaps along the floor,
+     column after column; every landing snaps the names above him into a sorted column in a fast seeded stagger (tick
+     per name). Chips "smallest" / "fastest" pop in on the words. Then "high volume": the list fills up from the right
+     and re-sorts into seven columns; "quick replies": three tiny replies pop above him; "helper jobs": three ghost
+     helpers hop up and bump a column each. Thin, dim, quick. */
+  .nm { left: 0; top: 0; font-size: 22px; line-height: 22px; white-space: pre; color: var(--dim); }
+  #floor { left: 120px; top: 880px; width: 1680px; height: 2px; border-radius: 2px; background: #2a2a28; }
+  #pill { left: 120px; top: 76px; width: 215px; border-color: #3a3a37; }
+  #pill .pw { left: 20px; top: 0; width: 160px; height: 52px; overflow: hidden; }
+  #pill .pl { left: 0; top: 0; font-size: 24px; line-height: 52px; white-space: pre; color: #d8d8d0; }
+  .chip { top: 84px; height: 40px; line-height: 36px; font-size: 22px; opacity: 0; }
+  #scan { top: 270px; width: 2px; height: 340px; background: #ff7a1a; opacity: 0; box-shadow: 0 0 14px rgba(255,122,26,.6); }
+  .bub { height: 44px; border-radius: 16px 16px 16px 4px; border: 2px solid #3a3a37; background: #101010; font-size: 22px; line-height: 40px; text-align: center; color: #d8d8d0; opacity: 0; white-space: pre; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="names"></div>
+  <div id="floor"></div>
+  <div id="scan"></div>
+  <div class="pill" id="pill"><div class="pw"><div class="pl" id="pl">Haiku<span id="ver"> 4.5</span></div></div></div>
+  <div class="chip fg" id="c1" style="left:380px">smallest</div>
+  <div class="chip fg" id="c2" style="left:536px">fastest</div>
+  <div class="chip fg" id="c3" style="left:380px">high volume</div>
+  <div class="chip fg" id="c4" style="left:576px">quick replies</div>
+  <div class="chip fg" id="c5" style="left:798px">helper jobs</div>
+  <div class="bub" id="u1" style="left:790px; top:672px; width:90px">ok</div>
+  <div class="bub" id="u2" style="left:930px; top:640px; width:104px">done</div>
+  <div class="bub" id="u3" style="left:1084px; top:672px; width:124px">sorted</div>
+  <div class="robot idle" id="b" style="--size:120; --bx:1380; --by:880; --lx:.2; --es:.92; --eo:.62"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  /* ---------------------------------------------------------------- Haiku world (identical in shots 032 and 033)
+     49 filenames; 28 of them ("old") are the loose cloud of 032 and the four sorted columns of 033, the other 21 arrive
+     in 033 ("high volume") and everything is sorted again into seven columns. */
+  const NAMES = ['IMG_0412.jpg', 'IMG_0413.jpg', 'scan(3).png', 'final_FINAL.docx', 'notes copy 2.txt', 'Untitled-1.md', 'invoice_0087.pdf',
+    'resume (old).pdf', 'meeting.txt', 'todo.txt', 'draft3.docx', 'photo_final.jpg', 'report_Q3.pdf', 'backup.zip', 'logo_new.png', 'taxes.pdf',
+    'ideas.md', 'vacation 04.jpg', 'data_export.csv', 'README.txt', 'thesis_v7.docx', 'receipt_391.pdf', 'plan copy.docx', 'song_demo.mp3',
+    'budget_v2.xlsx', 'screenshot.png', 'contract.pdf', 'flyer_v3.png', 'Document1.docx', 'slides_old.pptx', 'holiday.jpg', 'notes.txt',
+    'menu.pdf', 'team_photo.png', 'untitled.txt', 'old_logo.svg', 'cv_final.pdf', 'export(1).csv', 'timeline.xlsx', 'poster_v2.png',
+    'ticket.pdf', 'wedding_01.jpg', 'zoom_notes.txt', 'draft.md', 'invoice_0088.pdf', 'recipe.docx', 'website.zip', 'workout.xlsx', 'yearly_plan.docx'];
+  const CHW = 0.6021 * 22;                                  // one character at 22 px
+  const ALL = NAMES.map((t, i) => ({ t, i, w: t.length * CHW })).sort((a, b) => (a.t.toLowerCase() < b.t.toLowerCase() ? -1 : 1));
+  ALL.forEach((n, r) => { n.rank = r; });
+  {   // which 28 are old: the four named in the brief plus 24 picked with a seeded generator
+    const pr = seeded(31), must = new Set(['IMG_0412.jpg', 'scan(3).png', 'final_FINAL.docx', 'notes copy 2.txt']);
+    const pool = ALL.filter((n) => !must.has(n.t)).map((n) => [pr(), n]).sort((a, b) => a[0] - b[0]).slice(0, 24).map((x) => x[1]);
+    ALL.forEach((n) => { n.old = must.has(n.t) || pool.includes(n); });
+    let k = 0; ALL.forEach((n) => { n.rankOld = n.old ? k++ : -1; });
+  }
+  const OLD = ALL.filter((n) => n.old);                    // sorted, 28 entries
+  // sorted layouts: A = 4 columns x 7 rows (28 names), B = 7 columns x 7 rows (49 names)
+  const ROW0 = 300, PITCH = 44;
+  const layoutA = (n) => [240 + 380 * Math.floor(n.rankOld / 7), ROW0 + PITCH * (n.rankOld % 7)];
+  const layoutB = (n) => [120 + 240 * Math.floor(n.rank / 7), ROW0 + PITCH * (n.rank % 7)];
+  // the loose cloud: seeded positions without overlaps, clear of the pill (top left), the robot (bottom right) and the subtitle band.
+  // A name of sorted column c also keeps clear of the places of the columns 0..c-1 of layout A, so a column that has just snapped
+  // into place never lies on top of a name that is still floating (033 sorts the columns one after the other).
+  const CL = [];
+  {
+    const pr = seeded(5);
+    const robotZone = [1240, 690, 1530, 900];
+    OLD.forEach((n) => {
+      const col = Math.floor(n.rankOld / 7), boxes = [robotZone];
+      for (let j = 0; j < col; j++) boxes.push([240 + 380 * j - 40, ROW0 - 40, 240 + 380 * j + 212 + 40, ROW0 + 6 * PITCH + 22 + 40]);
+      CL.push(null);
+      for (let tr = 0; tr < 600; tr++) {
+        const x = 150 + pr() * (1620 - n.w), y = 190 + pr() * 600;
+        const hit = boxes.some((b) => x - 10 < b[2] && x + n.w + 10 > b[0] && y - 10 < b[3] && y + 22 + 10 > b[1])
+          || CL.some((c, k) => c && x - 38 < c.x + OLD[k].w && x + n.w + 38 > c.x && y - 32 < c.y + 22 && y + 32 + 22 > c.y);
+        if (!hit || tr === 599) { CL[CL.length - 1] = { x, y, px: 14 + pr() * 12, py: 16 + pr() * 12, a: pr() * 6.28, b: pr() * 6.28 }; break; }
+      }
+    });
+  }
+  // nervous jitter: a new offset every 3 frames (stepped on purpose) on top of a slow drift
+  const JT = (() => { const pr = seeded(78); return OLD.map(() => Array.from({ length: 400 }, () => pr() * 2 - 1)); })();
+  function cloudPos(i, f) {                                // i = index in OLD, f = frames since the cloud began (032 f; 033 f + 200)
+    const k = Math.floor(f / 3 + 1e-6) % 190, p = CL[i];
+    return [p.x + 9 * Math.sin(f / p.px + p.a) + 3 * JT[i][2 * k], p.y + 6 * Math.sin(f / p.py + p.b) + 2 * JT[i][2 * k + 1]];
+  }
+
+
+  const px = (keys) => keys.map((k) => [k[0], k[1] + 'px', k[2]]);
+  const DIM = '#7c7c76', FG = '#d8d8d0', ACC = '#ff7a1a';
+  const CT = 200;                                           // cloud time at the start of this shot (032 lasts 200 frames)
+
+  /* ---------------------------------------------------------------- schedule */
+  // the robot's hops: column centres of layout A (names start at x 240 / 620 / 1000 / 1380, 212 px wide) -> --x relative to bx 1380
+  const HOPS = [
+    { f: 14, x: 345 - 1380, dur: 22, h: 170, sq: 0.2, gain: 0.55 },
+    { f: 48, x: 725 - 1380, dur: 14, h: 44, gain: 0.45 },
+    { f: 74, x: 1105 - 1380, dur: 14, h: 44, gain: 0.45 },
+    { f: 100, x: 1485 - 1380, dur: 14, h: 44, gain: 0.45 },
+    { f: 168, x: 960 - 1380, dur: 20, h: 90, sq: 0.2, gain: 0.5 },     // back to the middle for the second half
+  ];
+  const LAND = [36, 62, 88, 114];                            // landings 0..3 = the four columns of layout A
+  // snap A: every old name moves into its column on that landing, in a seeded stagger (2 frames per row, a little jitter)
+  const prA = seeded(41);
+  const sA = OLD.map((n) => LAND[Math.floor(n.rankOld / 7)] + (n.rankOld % 7) * 2 + Math.floor(prA() * 2));
+  const DUR_A = 9;
+  // snap B ("high volume"): the old names re-sort into seven columns, 21 new ones rush in from the right
+  const prB = seeded(43);
+  const sB = ALL.map((n) => 176 + Math.floor(Math.floor(n.rank / 7) * 3.2) + Math.floor(prB() * 6) + (n.old ? 0 : 3));
+  const DUR_B = 12;
+  const swept = (x) => 138 + Math.round((x - 200) / 1500 * 22);                 // the scan line passes x at this frame
+  const HELP = [{ c: 1, f: 252 }, { c: 4, f: 258 }, { c: 6, f: 264 }];            // helper k: column (layout B) and take-off frame
+  const HDUR = 22, HAPEX = Math.round(HDUR * 0.45);
+  const bump = (c) => { const h = HELP.find((x) => x.c === c); return h ? h.f + HAPEX : -1; };
+
+  /* ---------------------------------------------------------------- sound */
+  const sfx = [[12, 'blip', { pitch: 1.3, gain: 0.5 }], [84, 'blip', { pitch: 1.5, gain: 0.8 }], [114, 'blip', { pitch: 2, gain: 0.8 }],
+    [179, 'blip', { pitch: 1.5, gain: 0.8 }], [218, 'blip', { pitch: 1.7, gain: 0.8 }], [248, 'blip', { pitch: 2, gain: 0.8 }],
+    [220, 'pop', { pitch: 1.8, gain: 0.55 }], [228, 'pop', { pitch: 2.0, gain: 0.55 }], [236, 'pop', { pitch: 2.3, gain: 0.55 }],
+    [247, 'pop', { pitch: 1.2, gain: 0.6 }], [253, 'pop', { pitch: 1.3, gain: 0.6 }], [259, 'pop', { pitch: 1.4, gain: 0.6 }],
+    [246, 'snap', { gain: 0.5 }], [249, 'snap', { gain: 0.5, pitch: 1.1 }], [252, 'snap', { gain: 0.5, pitch: 1.2 }]];
+  OLD.forEach((n, i) => sfx.push([sA[i], 'tick', { pitch: 1.2 + (n.rankOld % 7) * 0.12, gain: 0.5 }]));
+  for (let k = 0; k < 5; k++) sfx.push([138 + k * 5, 'tick', { pitch: 1.4 + k * 0.2, gain: 0.7 }]);
+  ALL.forEach((n, j) => { if (j % 2 === 0) sfx.push([sB[j], 'tick', { pitch: 1.3 + (n.rank % 7) * 0.1, gain: 0.4 }]); });
+  HELP.forEach((h, k) => { sfx.push([h.f + HAPEX, 'tick', { pitch: 1.6, gain: 0.8 }], [h.f + HAPEX, 'chirp', { pitch: 1.6 + k * 0.2, gain: 0.45 }]); });
+  Shot.init({ id: 33, sfx });
+
+  const b = document.getElementById('b');
+  // the idle animation continues where 032 ended (it lasted 4975 ms; blink phase 2350 ms, sway phase 1950 ms)
+  b.style.animationDelay = '-2350ms, -1950ms';
+
+  /* ---------------------------------------------------------------- the names */
+  const host = document.getElementById('names');
+  const els = ALL.map((n) => { const d = document.createElement('div'); d.className = 'nm'; d.textContent = n.t; host.appendChild(d); return d; });
+  const aPos = OLD.map((n) => layoutA(n));
+  const c0 = OLD.map((n, i) => cloudPos(i, sA[OLD.indexOf(n)] + CT));          // where the cloud name is when it starts to move
+  const oldIdx = new Map(OLD.map((n, i) => [n, i]));
+  ALL.forEach((n, j) => {
+    const T = sB[j], ev = [];                               // colour events: [start, colour]
+    if (n.old) {
+      const i = oldIdx.get(n);
+      ev.push([sA[i] + 7, FG], [swept(aPos[i][0]), FG]);
+    }
+    ev.push([T + 9, FG]);
+    const col = layoutB(n);
+    const hb = bump(Math.floor(n.rank / 7));
+    if (hb > 0) ev.push([hb + 2 * (6 - (n.rank % 7)), ACC]);
+    const keys = [[0, DIM]];
+    for (const [t, c] of ev) { keys.push([t, DIM], [t + 3, c, 'outCubic'], [t + (c === ACC ? 10 : 14), DIM, 'inOutSine']); }
+    // keep the keys strictly in order (events are far enough apart by design; guard anyway)
+    const clean = []; for (const k of keys) { if (!clean.length || k[0] >= clean[clean.length - 1][0]) clean.push(k); }
+    Shot.kf(els[j], 'color', clean);
+    if (!n.old) Shot.kf(els[j], 'opacity', [[0, 0], [T - 1, 0], [T, 1, 'step']]);
+  });
+  const ease = (x, name) => Ease.E[name](Math.max(0, Math.min(1, x)));
+  Clock.on((f) => {
+    ALL.forEach((n, j) => {
+      let x, y;
+      if (n.old) {
+        const i = oldIdx.get(n), a = aPos[i], bb = layoutB(n);
+        if (f < sB[j]) {
+          if (f < sA[i]) { const p = cloudPos(i, f + CT); x = p[0]; y = p[1]; }
+          else { const e = ease((f - sA[i]) / DUR_A, 'outExpo'); x = c0[i][0] + (a[0] - c0[i][0]) * e; y = c0[i][1] + (a[1] - c0[i][1]) * e; }
+        } else { const e = ease((f - sB[j]) / DUR_B, 'outCubic'); x = a[0] + (bb[0] - a[0]) * e; y = a[1] + (bb[1] - a[1]) * e; }
+      } else {
+        const bb = layoutB(n), e = ease((f - sB[j]) / DUR_B, 'outExpo');
+        x = 1990 + (bb[0] - 1990) * e; y = bb[1];
+      }
+      els[j].style.translate = x.toFixed(1) + 'px ' + y.toFixed(1) + 'px';
+    });
+  });
+
+  /* ---------------------------------------------------------------- the robot */
+  Shot.hops(b, { x: 0, y: 0 }, HOPS);
+  { const lx = [[0, 0.2], [10, 0.2]], ly = [[0, 0], [10, 0]], ant = [[0, 0], [10, 0]];
+    let pl = 0.2, pyy = 0;
+    HOPS.slice(0, 4).forEach((h, k) => {                    // he looks where he is going, then up at the names he is about to sort
+      const dir = k === 0 ? -1 : 1, L = h.f + h.dur;
+      lx.push([h.f - 3, pl], [h.f + 3, dir * 0.85, 'outCubic'], [L, dir * 0.85], [L + 4, dir * 0.2, 'outCubic']);
+      ly.push([h.f - 3, pyy], [h.f + 3, -0.15, 'outCubic'], [L, -0.15], [L + 4, -0.65, 'outCubic'], [k < 3 ? HOPS[k + 1].f - 4 : L + 16, -0.2, 'inOutSine']);
+      ant.push([L, 0], [L + 2, 10, 'outCubic'], [L + 8, -5, 'inOutSine'], [L + 14, 0, 'inOutSine']);
+      pl = dir * 0.2; pyy = -0.2;
+    });
+    // follows the scan line along the sorted list, hops back to the middle, then up at the wall of names, the bubbles, the helpers
+    lx.push([137, 0.2], [140, -0.8, 'outCubic'], [158, 0.8, 'inOutSine'], [165, 0.8], [171, -0.34, 'outCubic'], [188, -0.34], [192, 0, 'outCubic'], [200, 0.1, 'inOutSine'],
+      [206, -0.7, 'outCubic'], [216, 0, 'inOutSine'], [220, -0.6, 'outCubic'], [228, 0, 'outCubic'], [236, 0.6, 'outCubic'], [246, 0, 'inOutSine'], [258, -0.7, 'inOutSine'], [270, 0.7, 'inOutSine'], [282, 0, 'inOutSine']);
+    ly.push([140, -0.2, 'inOutSine'], [160, -0.2], [168, -0.15, 'outCubic'], [188, -0.15], [192, -0.5, 'outCubic'], [206, -0.3, 'inOutSine'], [220, -0.6, 'outCubic'], [246, -0.2, 'inOutSine'], [260, -0.8, 'outCubic'], [282, -0.2, 'inOutSine'], [292, 0, 'inOutSine']);
+    ant.push([176, 0], [180, 12, 'outCubic'], [190, -6, 'inOutSine'], [200, 0, 'inOutSine'], [218, 0], [221, -11, 'outCubic'], [230, 6, 'inOutSine'], [238, 0, 'inOutSine'], [248, 0], [252, 12, 'outCubic'], [262, -6, 'inOutSine'], [272, 0, 'inOutSine']);
+    Shot.kf(b, '--lx', lx); Shot.kf(b, '--ly', ly); Shot.kf(b, '--ant', ant); }
+  Shot.kf(b, '--glow', [[0, 1], [112, 1], [118, 1.5, 'outCubic'], [140, 1, 'inOutSine']]);
+
+  /* ---------------------------------------------------------------- pill and chips */
+  Shot.kf('#pill', 'borderColor', [[0, '#3a3a37'], [10, '#3a3a37'], [14, '#ff7a1a', 'outCubic'], [44, '#3a3a37', 'inOutSine']]);
+  Shot.kf('#pill', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [10, '0 0 0 rgba(255,122,26,0)'], [14, '0 0 22px rgba(255,122,26,.35)', 'outCubic'], [44, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  const chip = (id, T, out) => {
+    const k = [[0, 0], [T, 0], [T + 6, 1, 'outCubic']]; if (out) k.push([out, 1], [out + 8, 0, 'inOutSine']);
+    Shot.kf('#' + id, 'opacity', k);
+    Shot.kf('#' + id, 'scale', [[0, 0.7], [T, 0.7], [T + 9, 1, 'outBack']]);
+    Shot.kf('#' + id, 'borderColor', [[0, ACC], [T + 14, ACC], [T + 36, '#3a3a37', 'inOutSine']]);
+    Shot.kf('#' + id, 'color', [[0, ACC], [T + 14, ACC], [T + 36, FG, 'inOutSine']]);
+    if (out) Shot.kf('#' + id, 'translate', [[0, '0px 0px'], [out, '0px 0px'], [out + 8, '0px -10px', 'inOutSine']]);
+  };
+  chip('c1', 84, 160); chip('c2', 114, 160); chip('c3', 179); chip('c4', 218); chip('c5', 248);
+
+  /* ---------------------------------------------------------------- the scan line (sorted: everything checks out) */
+  Shot.kf('#scan', 'left', px([[0, 200], [138, 200], [160, 1700, 'inOutSine']]));
+  Shot.kf('#scan', 'opacity', [[0, 0], [136, 0], [140, 1, 'outCubic'], [156, 1], [162, 0, 'inOutSine']]);
+
+  /* ---------------------------------------------------------------- quick replies */
+  [['u1', 220, 246], ['u2', 228, 249], ['u3', 236, 252]].forEach(([id, t, out]) => {
+    Shot.kf('#' + id, 'opacity', [[0, 0], [t, 0], [t + 3, 1, 'outCubic'], [out, 1], [out + 3, 0, 'inQuad']]);
+    Shot.kf('#' + id, 'scale', [[0, 0.5], [t, 0.5], [t + 8, 1, 'outBack'], [out, 1], [out + 4, 0.6, 'inQuad']]);
+    Shot.kf('#' + id, 'borderColor', [[0, ACC], [t + 8, ACC], [t + 24, '#3a3a37', 'inOutSine']]);
+  });
+
+  /* ---------------------------------------------------------------- helper jobs: three ghost helpers hop up and bump a column each */
+  HELP.forEach((h, k) => {
+    const cx = 120 + 240 * h.c + 100;
+    const g = Robot.make(document.querySelector('.stage'), { size: 56, bx: 960, by: 880, cls: 'ghost idle' });
+    Shot.kf(g, '--size', [[0, 0], [h.f - 5, 0], [h.f + 3, 56, 'outBack']]);
+    Shot.kf(g, '--op', [[0, 0], [h.f - 5, 0], [h.f - 3, 1, 'outCubic'], [h.f + HDUR + 2, 1], [h.f + HDUR + 10, 0, 'inOutSine']]);
+    Shot.kf(g, '--ly', [[0, -0.4], [h.f + 20, -0.4]]);
+    Shot.hops(g, { x: 0, y: 0 }, [{ f: h.f, x: cx - 960, y: 0, dur: HDUR, h: 240, sq: 0.18, gain: 0.3, pitch: 1.6 + 0.2 * k }]);
+  });
+</script>
+</body>
+</html>

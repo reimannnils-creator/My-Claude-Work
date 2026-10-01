@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>012</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 012 — "Zoom to the app". The map from 011. Light runs along the sync lines towards the phone, he hops onto it,
+     and at "app" he hops into its screen. Then the camera (the map layer scales and moves, he is NOT inside it, he
+     is placed on the screen by the same numbers) dives into the phone until its inside fills the frame; he folds into
+     a cursor and goes out. Last frame: plain #0d0d0d. */
+  
+  /* ---- the map (identical in shots 006-012): six outlines on a ring around (960, 545), left half = devices, right half = places to work */
+  .wrap { left: 0; top: 0; width: 1920px; height: 1080px; }
+  svg { overflow: visible; }
+  .dlab { width: 180px; height: 28px; line-height: 28px; font-size: 22px; text-align: center; color: var(--dim); white-space: pre; text-shadow: 0 0 5px #0d0d0d, 0 0 5px #0d0d0d, 0 0 5px #0d0d0d, 0 0 9px #0d0d0d; }
+  .dev { background: var(--panel); }
+  .dev .cnt { left: 0; top: 0; right: 0; bottom: 0; }
+  .dev .bubble { border-width: 2px; }
+  .dev .ln { height: 8px; transform-origin: 0 50%; }
+  .win > .bar .url { left: 96px; right: 14px; top: 8px; height: 28px; border-radius: 8px; background: #1a1a19; color: var(--dim); font-size: 20px; line-height: 28px; padding: 0 12px; white-space: pre; }
+  .sl { stroke: #3d3d38; stroke-width: 2; stroke-dasharray: 8 10; fill: none; }
+  .sp { stroke: #ff7a1a; stroke-width: 4; stroke-linecap: round; fill: none; stroke-dasharray: 40 1960; stroke-dashoffset: 40; opacity: 0; }
+  .code { font-size: 24px; line-height: 1; white-space: pre; color: var(--dim); }
+  .cr { width: 3px; height: 18px; background: var(--acc); animation: caretblink 1000ms step-end infinite; animation-delay: calc(var(--t0, 0) * -1ms); }
+  .cr.blk { width: 14px; height: 26px; }
+  @keyframes caretblink { 0%, 49.99% { opacity: 1; } 50%, 100% { opacity: 0; } }
+
+  .ring { width: 170px; height: 40px; border: 2px solid var(--acc); border-radius: 50%; opacity: 0; }
+  #cam { transform-origin: 0 0; }
+  #b { --size: 120; --bx: 960; --by: 660; --lx: 0.5; --ly: 0.6; animation-delay: calc(var(--t0) * -1ms); }
+  .stage { --t0: 57500; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="wrap" id="cam">
+    <div class="wrap" id="mapw">
+  <svg id="sync" width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0">
+    <line class="sl" id="sl0" x1="250" y1="570" x2="610" y2="320"/>
+    <line class="sl" id="sl1" x1="610" y1="320" x2="1310" y2="320"/>
+    <line class="sl" id="sl2" x1="1310" y1="320" x2="1670" y2="570"/>
+    <line class="sl" id="sl3" x1="1670" y1="570" x2="1310" y2="750"/>
+    <line class="sl" id="sl4" x1="1310" y1="750" x2="610" y2="750"/>
+    <line class="sl" id="sl5" x1="610" y1="750" x2="250" y2="570"/>
+    <line class="sl" id="sl6" x1="250" y1="570" x2="1310" y2="320"/>
+    <line class="sl" id="sl7" x1="1310" y1="320" x2="1310" y2="750"/>
+    <line class="sl" id="sl8" x1="1310" y1="750" x2="250" y2="570"/>
+    <line class="sl" id="sl9" x1="610" y1="320" x2="1670" y2="570"/>
+    <line class="sl" id="sl10" x1="1670" y1="570" x2="610" y2="750"/>
+    <line class="sl" id="sl11" x1="610" y1="750" x2="610" y2="320"/>
+    <line class="sp" id="sp0" pathLength="2000" x1="250" y1="570" x2="610" y2="320"/>
+    <line class="sp" id="sp1" pathLength="2000" x1="610" y1="320" x2="1310" y2="320"/>
+    <line class="sp" id="sp2" pathLength="2000" x1="1310" y1="320" x2="1670" y2="570"/>
+    <line class="sp" id="sp3" pathLength="2000" x1="1670" y1="570" x2="1310" y2="750"/>
+    <line class="sp" id="sp4" pathLength="2000" x1="1310" y1="750" x2="610" y2="750"/>
+    <line class="sp" id="sp5" pathLength="2000" x1="610" y1="750" x2="250" y2="570"/>
+    <line class="sp" id="sp6" pathLength="2000" x1="250" y1="570" x2="1310" y2="320"/>
+    <line class="sp" id="sp7" pathLength="2000" x1="1310" y1="320" x2="1310" y2="750"/>
+    <line class="sp" id="sp8" pathLength="2000" x1="1310" y1="750" x2="250" y2="570"/>
+    <line class="sp" id="sp9" pathLength="2000" x1="610" y1="320" x2="1670" y2="570"/>
+    <line class="sp" id="sp10" pathLength="2000" x1="1670" y1="570" x2="610" y2="750"/>
+    <line class="sp" id="sp11" pathLength="2000" x1="610" y1="750" x2="610" y2="320"/>
+  </svg>
+  
+  <div class="phone dev" id="d-phone" style="left:150px;top:400px;width:200px;height:340px">
+    <div class="cnt" id="c-phone">
+      <div class="bubble me" style="left:56px;top:44px;width:120px;height:40px"><div class="ln hi" style="left:16px;top:15px;width:80px"></div></div>
+      <div class="bubble ai" style="left:14px;top:100px;width:156px;height:96px"><div class="ln " style="left:16px;top:20px;width:112px"></div><div class="ln " style="left:16px;top:42px;width:120px"></div><div class="ln " style="left:16px;top:64px;width:74px"></div></div>
+      <div class="bubble me" style="left:74px;top:212px;width:100px;height:40px"><div class="ln hi" style="left:16px;top:15px;width:62px"></div></div>
+      <div class="inputbox" style="left:14px;top:278px;width:164px;height:40px;border-radius:20px"><div class="ln " style="left:16px;top:15px;width:64px"></div><div class="cr" style="left:86px;top:11px"></div></div>
+    </div>
+  </div>
+  <div class="tablet dev" id="d-tablet" style="left:420px;top:200px;width:380px;height:240px">
+    <div class="cnt" id="c-tablet">
+      <div class="ln hi" style="left:20px;top:30px;width:76px"></div><div class="ln " style="left:20px;top:58px;width:64px"></div><div class="ln " style="left:20px;top:86px;width:80px"></div><div class="ln " style="left:20px;top:114px;width:56px"></div>
+      <div style="left:118px;top:16px;width:2px;height:204px;background:var(--faint)"></div>
+      <div class="bubble me" style="left:190px;top:24px;width:160px;height:40px"><div class="ln hi" style="left:16px;top:15px;width:100px"></div></div>
+      <div class="bubble ai" style="left:138px;top:78px;width:214px;height:84px"><div class="ln " style="left:16px;top:20px;width:150px"></div><div class="ln " style="left:16px;top:42px;width:164px"></div><div class="ln " style="left:16px;top:64px;width:96px"></div></div>
+      <div class="inputbox" style="left:138px;top:178px;width:214px;height:38px;border-radius:19px"><div class="ln " style="left:16px;top:14px;width:70px"></div><div class="cr" style="left:92px;top:10px"></div></div>
+    </div>
+  </div>
+  <div class="laptop-screen dev" id="d-laptop" style="left:420px;top:640px;width:380px;height:196px">
+    <div class="cnt" id="c-laptop">
+      <div class="ln hi" style="left:20px;top:26px;width:70px"></div><div class="ln " style="left:20px;top:52px;width:60px"></div><div class="ln " style="left:20px;top:78px;width:76px"></div>
+      <div style="left:112px;top:14px;width:2px;height:166px;background:var(--faint)"></div>
+      <div class="bubble ai" style="left:132px;top:20px;width:220px;height:70px"><div class="ln " style="left:16px;top:16px;width:150px"></div><div class="ln " style="left:16px;top:38px;width:170px"></div></div>
+      <div class="bubble me" style="left:216px;top:102px;width:136px;height:34px"><div class="ln hi" style="left:16px;top:12px;width:80px"></div></div>
+      <div class="inputbox" style="left:132px;top:146px;width:220px;height:30px;border-radius:15px"><div class="ln " style="left:16px;top:11px;width:60px"></div><div class="cr" style="left:82px;top:5px"></div></div>
+    </div>
+  </div>
+  <div class="laptop-base" id="d-laptop-base" style="left:400px;top:844px;width:420px"></div>
+  <div class="win dev" id="d-browser" style="left:1120px;top:200px;width:380px;height:240px">
+    <div class="bar"><i></i><i></i><i></i><div class="url" id="url"></div></div>
+    <div class="cnt" id="c-browser" style="top:44px">
+      <div class="bubble ai" style="left:22px;top:22px;width:250px;height:76px"><div class="ln " style="left:16px;top:18px;width:170px"></div><div class="ln " style="left:16px;top:40px;width:200px"></div></div>
+      <div class="bubble me" style="left:190px;top:112px;width:150px;height:34px"><div class="ln hi" style="left:16px;top:12px;width:90px"></div></div>
+      <div class="inputbox" style="left:22px;top:154px;width:316px;height:32px;border-radius:16px"><div class="ln " style="left:16px;top:11px;width:70px"></div><div class="cr" style="left:92px;top:7px"></div></div>
+    </div>
+  </div>
+  <div class="win dev" id="d-terminal" style="left:1120px;top:640px;width:380px;height:220px">
+    <div class="bar"><i></i><i></i><i></i></div>
+    <div class="cnt" id="c-terminal" style="top:44px">
+      <div class="code fg" id="prompt" style="left:22px;top:20px"></div><div class="cr blk" id="tcr" style="left:22px;top:18px"></div>
+      <div class="ln " style="left:22px;top:70px;width:170px"></div><div class="ln " style="left:22px;top:94px;width:240px"></div><div class="ln acc" style="left:22px;top:118px;width:120px"></div>
+    </div>
+  </div>
+  <div class="win dev" id="d-editor" style="left:1500px;top:445px;width:340px;height:250px">
+    <div class="bar"><i></i><i></i><i></i></div>
+    <div class="cnt" id="c-editor" style="top:44px">
+      <div class="ln hi" style="left:14px;top:22px;width:44px"></div><div class="ln " style="left:14px;top:46px;width:38px"></div><div class="ln " style="left:14px;top:70px;width:48px"></div><div class="ln " style="left:14px;top:94px;width:34px"></div><div class="ln " style="left:14px;top:118px;width:44px"></div>
+      <div style="left:76px;top:0;width:2px;height:204px;background:var(--faint)"></div>
+      <div class="ln acc" style="left:92px;top:22px;width:90px"></div><div class="ln " style="left:106px;top:46px;width:70px"></div><div class="ln hi" style="left:106px;top:70px;width:100px"></div><div class="ln " style="left:106px;top:94px;width:60px"></div><div class="ln acc" style="left:92px;top:118px;width:40px"></div><div class="ln " style="left:92px;top:142px;width:74px"></div>
+      <div style="left:236px;top:0;width:2px;height:204px;background:var(--faint)"></div>
+      <div class="bubble ai" style="left:246px;top:22px;width:84px;height:76px"><div class="ln " style="left:10px;top:18px;width:56px"></div><div class="ln " style="left:10px;top:40px;width:62px"></div></div>
+      <div class="bubble me" style="left:262px;top:112px;width:68px;height:28px"><div class="ln hi" style="left:10px;top:10px;width:40px"></div></div>
+    </div>
+  </div>
+  <div class="dlab" id="lab-phone" style="left:160px;top:756px">phone</div><div class="dlab" id="lab-tablet" style="left:520px;top:452px">tablet</div><div class="dlab" id="lab-browser" style="left:1220px;top:452px">browser</div><div class="dlab" id="lab-editor" style="left:1580px;top:711px">editor</div><div class="dlab" id="lab-terminal" style="left:1220px;top:872px">terminal</div><div class="dlab" id="lab-laptop" style="left:520px;top:870px">laptop</div></div>
+    <div class="ring" id="rg-phone" style="left:165px;top:380px"></div>
+    <div class="ring" id="rg-phone2" style="left:165px;top:380px"></div>
+  </div>
+  <div class="robot idle" id="b"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  const ARR = 60, HOP1 = 40, LAND1 = 66, HOP2 = 80, LAND2 = 96, DIVE0 = 98, DIVE1 = 190;   // n14 "Let's start with the app." is spoken at local 60-114
+  const sfx = [[8, 'tick', { gain: 0.3 }], [LAND1, 'pop', { gain: 0.6 }], [LAND2 - 2, 'pop', { gain: 0.6, pitch: 1.3 }], [DIVE0, 'whoosh', { gain: 0.6 }], [120, 'swell', { gain: 0.35 }], [182, 'snap', { gain: 0.5 }], [196, 'tick', { gain: 0.4, pitch: 0.7 }]];
+  Shot.init({ id: 12, sfx });
+  
+  // ---- map geometry (the same in shots 006-012): ground points on the top edge of every outline, centres, pairs of sync lines
+  const TOP = { phone: [250, 400], tablet: [610, 200], laptop: [610, 640], browser: [1310, 200], terminal: [1310, 640], editor: [1670, 445] };
+  const CEN = {"phone":[250,570],"tablet":[610,320],"browser":[1310,320],"editor":[1670,570],"terminal":[1310,750],"laptop":[610,750]};
+  const PAIRS = [["phone","tablet"],["tablet","browser"],["browser","editor"],["editor","terminal"],["terminal","laptop"],["laptop","phone"],["phone","browser"],["browser","terminal"],["terminal","phone"],["tablet","editor"],["editor","laptop"],["laptop","tablet"]];
+  const REST0 = [960, 660];                                    // where he rests in the middle (the handoff position)
+  const EDGE = '#3a3a37', ACC = '#ff7a1a', REST = '#a85416', DIMT = '#7c7c76', RESTT = '#c4651b';
+  const GLOW0 = '0 0 0 rgba(255,122,26,0)', GLOW1 = '0 0 30px rgba(255,122,26,.5)';
+  const $ = (id) => document.getElementById(id);
+  /* lit track of one outline. start: 'grey' | 'rest'. events: {f, kind: 'hit'|'grey'|'rest'}; a hit flashes orange and settles at "rest" (or grey if after:'grey') */
+  function litTrack(devId, labId, start, events, after = 'rest') {
+    let col = start === 'rest' ? REST : EDGE, lc = start === 'rest' ? RESTT : DIMT;
+    const b = [[0, col]], l = [[0, lc]], s = [[0, GLOW0]];
+    let last = 0;
+    const push = (arr, f, v, e) => { arr.push([Math.max(f, last), v, e]); };
+    for (const ev of events) {
+      const f = ev.f;
+      if (ev.kind === 'hit') {
+        const rc = after === 'rest' ? REST : EDGE, rl = after === 'rest' ? RESTT : DIMT;
+        const e = f + 16 + (ev.dec || 34);                      // end of the decay (ev.dec: frames of fading back)
+        b.push([f, col], [f + 5, ACC, 'outCubic'], [f + 16, ACC], [e, rc, 'inOutSine']);
+        l.push([f, lc], [f + 5, ACC, 'outCubic'], [f + 16, ACC], [e, rl, 'inOutSine']);
+        s.push([f, GLOW0], [f + 5, GLOW1, 'outCubic'], [f + 16, GLOW1], [e, GLOW0, 'inOutSine']);
+        col = rc; lc = rl; last = e;
+      } else if (ev.kind === 'grey' || ev.kind === 'rest') {
+        const rc = ev.kind === 'rest' ? REST : EDGE, rl = ev.kind === 'rest' ? RESTT : DIMT, d = ev.dur || 24;
+        b.push([f, col], [f + d, rc, 'inOutSine']); l.push([f, lc], [f + d, rl, 'inOutSine']);
+        col = rc; lc = rl; last = f + d;
+      }
+    }
+    for (const id of [].concat(devId)) { Shot.kf('#' + id, 'borderColor', b); Shot.kf('#' + id, 'boxShadow', s); }
+    Shot.kf('#' + labId, 'color', l);
+  }
+  const fillText = () => { $('url').textContent = 'claude.ai'; $('prompt').textContent = '$ claude'; $('tcr').style.left = (22 + 8 * 0.6021 * 24) + 'px'; };
+  const type = (el, s, f0, f, fpc = 2) => { el.textContent = s.slice(0, Math.max(0, Math.min(s.length, Math.floor((f - f0) / fpc) + 1))); };
+
+  const b = $('b'), cam = $('cam');
+  fillText();
+  PAIRS.forEach((p, i) => { $('sl' + i).style.opacity = 1; });
+
+  // ---- 1. light runs along the sync lines towards the phone (far lines first), the phone lights when he lands on it
+  const DIST = { phone: 0, tablet: 1, browser: 1, terminal: 1, laptop: 1, editor: 2 };
+  PAIRS.forEach(([a, c], i) => {
+    const mx = Math.max(DIST[a], DIST[c]), touch = a === 'phone' || c === 'phone';
+    const t0 = touch ? 34 : mx === 2 ? 12 : 22, t1 = t0 + 24;
+    // line a -> c drawn from a to c: the dash must end at the end that is nearer to the phone
+    const toC = DIST[c] <= DIST[a];
+    Shot.kf('#sp' + i, 'strokeDashoffset', toC ? [[0, 60], [t0, 60], [t1, -1960, 'inOutSine']] : [[0, -1960], [t0, -1960], [t1, 60, 'inOutSine']]);
+    Shot.kf('#sp' + i, 'opacity', [[0, 0], [t0 - 1, 0], [t0, 1, 'step'], [t1, 1], [t1 + 1, 0, 'step']]);
+  });
+  litTrack('d-phone', 'lab-phone', 'grey', [{ f: LAND1, kind: 'hit', dec: 6 }, { f: LAND2 - 2, kind: 'hit', dec: 60 }], 'rest');
+  for (const [id, f] of [['rg-phone', LAND1], ['rg-phone2', LAND2 - 2]]) {
+    Shot.kf('#' + id, 'opacity', [[0, 0], [f, 0.9], [f + 28, 0, 'outCubic']]);
+    Shot.kf('#' + id, 'scale', [[0, '0.3 0.3'], [f, '0.3 0.3'], [f + 28, '1.5 1.5', 'outCubic']]);
+  }
+  // as the camera dives: the chat on the phone empties, the lines and the labels fade, the panel goes to the stage colour
+  Array.from($('c-phone').children).forEach((el, i) => Shot.kf(el, 'opacity', [[0, 1], [DIVE0 + 6 + 3 * i, 1], [DIVE0 + 26 + 3 * i, 0, 'inOutSine']]));
+  Shot.kf('#sync', 'opacity', [[0, 1], [DIVE0, 1], [DIVE0 + 30, 0, 'inOutSine']]);
+  ['phone', 'tablet', 'browser', 'editor', 'terminal', 'laptop'].forEach((n) => Shot.kf('#lab-' + n, 'opacity', [[0, 1], [DIVE0, 1], [DIVE0 + 22, 0, 'inOutSine']]));
+  Shot.kf('#d-phone', 'backgroundColor', [[0, '#101010'], [150, '#101010'], [186, '#0d0d0d', 'inOutSine']]);
+
+  // ---- 2. the robot: two hops (centre -> top edge of the phone -> into its screen), then the camera takes over
+  const IN = [250, 690];                                     // where he stands inside the phone (world)
+  const R1 = [TOP.phone[0] - 960, TOP.phone[1] - 660], R2 = [IN[0] - 960, IN[1] - 660];
+  Shot.hops(b, { x: 0, y: 0 }, [{ f: HOP1, x: R1[0], y: R1[1], dur: LAND1 - HOP1, h: 130, sq: 0.2 }, { f: HOP2, x: R2[0], y: R2[1], dur: LAND2 - HOP2, h: 44, sq: 0.18 }]);
+  Shot.kf(b, '--lx', [[0, 0.5], [6, 0.5], [20, -1, 'inOutSine'], [HOP1 - 2, -1], [HOP1 + 8, -0.6, 'inOutSine'], [LAND1 - 4, -0.2, 'inOutSine'], [LAND1 + 6, 0.3, 'inOutSine'], [HOP2 - 4, 0.3], [HOP2 + 4, -0.2, 'inOutSine'],
+    [LAND2 + 6, 0, 'inOutSine'], [120, 0.6, 'inOutSine'], [140, -0.6, 'inOutSine'], [162, 0, 'inOutSine'], [239, 0]]);
+  Shot.kf(b, '--ly', [[0, 0.6], [6, 0.6], [20, 0.1, 'inOutSine'], [HOP1 - 2, 0.1], [HOP1 + 8, -0.6, 'inOutSine'], [LAND1 - 4, 0.3, 'inOutSine'], [LAND1 + 6, 0.5, 'inOutSine'], [HOP2 - 4, 0.5], [HOP2 + 4, 0.6, 'inOutSine'],
+    [LAND2 + 6, -0.3, 'inOutSine'], [130, -0.6, 'inOutSine'], [162, 0, 'inOutSine'], [239, 0]]);
+  Shot.kf(b, '--ant', [[0, 0], [HOP1 - 4, 0], [HOP1 + 4, 12, 'outCubic'], [LAND1 - 2, -14, 'inOutSine'], [LAND1 + 8, 6, 'outSine'], [HOP2, 0, 'inOutSine'], [HOP2 + 8, -10, 'inOutSine'], [LAND2 + 8, 5, 'outSine'], [LAND2 + 22, 0, 'inOutSine'], [239, 0]]);
+  Shot.kf(b, '--glow', [[0, 1], [LAND1 - 2, 1], [LAND1 + 6, 1.9, 'outCubic'], [LAND1 + 20, 1.1, 'inOutSine'], [LAND2 - 2, 1.1], [LAND2 + 6, 1.9, 'outCubic'], [DIVE0 + 40, 1.2, 'inOutSine']]);
+  // the end: he folds into a terminal cursor and blinks out
+  const F0 = 176, F1 = 196;
+  Shot.kf(b, '--cur', [[0, 0], [F0, 0], [F1, 1, 'inOutCubic']]);
+  Shot.kf(b, '--antl', [[0, 1], [F0, 1], [F0 + 14, 0, 'inOutCubic']]);
+  Shot.kf(b, '--ft', [[0, 1], [F0 + 4, 1], [F0 + 16, 0, 'inOutCubic']]);
+  Shot.kf(b, '--eo', [[0, 1], [F0 - 6, 1], [F0 + 2, 0.08, 'inOutSine']]);
+  Shot.kf(b, '--eyes', [[0, 1], [F0 + 6, 1], [F0 + 16, 0, 'inOutCubic']]);
+  Shot.kf(b, '--vis', [[0, 1], [F0 + 8, 1], [F0 + 18, 0, 'inOutCubic']]);
+  Shot.kf(b, '--size', [[0, 120], [F0, 120], [F1, 76, 'inOutCubic']]);
+  Shot.kf(b, '--op', [[0, 1], [F1 + 2, 1], [F1 + 12, 0, 'inOutSine']]);
+
+  // ---- 3. the camera: zoom about the phone (S grows exponentially, so it feels even) while the phone drifts to the middle of the screen
+  const P0 = CEN.phone, SMAX = 12;
+  const camAt = (f) => {
+    const p = Ease.prog(f, DIVE0, DIVE1, 'inOutCubic'), q = Ease.prog(f, DIVE0, 172, 'inOutCubic');
+    const S = Math.pow(SMAX, p);
+    const px = P0[0] + (960 - P0[0]) * q, py = P0[1] + (540 - P0[1]) * q;
+    return { S, tx: px - P0[0] * S, ty: py - P0[1] * S };
+  };
+  Clock.on((f) => {
+    f = Math.floor(f + 1e-6);
+    const c = camAt(f);
+    cam.style.translate = `${c.tx}px ${c.ty}px`;
+    cam.style.scale = c.S;
+    // after his second landing he is placed by the same camera numbers, and eased towards the middle of the picture
+    if (f >= LAND2) {
+      const k = Ease.prog(f, DIVE0, 150, 'inOutCubic');
+      const wx = c.tx + IN[0] * c.S, wy = c.ty + IN[1] * c.S;
+      const tx = wx + (960 - wx) * k, ty = wy + (700 - wy) * k;
+      b.style.setProperty('--bx', (tx - R2[0]).toFixed(2));
+      b.style.setProperty('--by', (ty - R2[1]).toFixed(2));
+    }
+  });
+</script>
+</body>
+</html>

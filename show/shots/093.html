@@ -24,6 +24,7 @@
 <b>40</b> frames = 1 second</div>
   <div id="boxes"></div>
   <div class="robot idle" id="b" style="--size:110; --bx:1500; --by:880"></div>
+  <div id="cut" style="left:0; top:0; width:1920px; height:1080px; background:#0d0d0d; z-index:70; pointer-events:none; opacity:0"></div>
 </div>
 <script src="../lib/timeline.js"></script>
 <script src="../lib/seeded.js"></script>
@@ -81,6 +82,8 @@
   Shot.kf(b, '--lx', [[0, -1], [30, -1], [60, 0, 'inOutSine'], [100, -1, 'inOutSine'], [139, -1]]);
   Shot.kf(b, '--ly', [[0, -0.4], [139, -0.4]]);
   Shot.kf(b, '--op', [[0, 0], [14, 1, 'outCubic']]);
+  // a quick dip to the background colour in and out, so that the cuts inside scene 12 are not hard
+  Shot.kf('#cut', 'opacity', [[0, 1], [10, 0, 'outCubic'], [Shot.info.frames - 12, 0], [Shot.info.frames - 1, 1, 'inCubic']]);
 </script>
 </body>
 </html>

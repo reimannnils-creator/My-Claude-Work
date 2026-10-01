@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>082</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 082 — "Rollout". Starts on the last frame of 081 (the robot alone, size 170, left of the centre).
+     Plan tags in a row: "Pro" and "Max" appear and light up as they are spoken; three dashed, empty outlines follow
+     for "more plans later" and stay dim. Under the row two brackets with the words "first" and "later".
+     The robot hops to the centre and works in the background beside a small progress ring. At the end the tags
+     fade, the ring goes out and he hops out of the picture: the last frame is the empty stage. */
+  .tag { top: 300px; width: 220px; height: 96px; border: 3px solid #3a3a37; border-radius: 48px; background: #0f0f0e; text-align: center;
+         font-size: 44px; line-height: 88px; color: var(--dim); opacity: 0; }
+  .tag.dash { border-style: dashed; border-color: #34342f; background: transparent; }
+  .brk { top: 424px; height: 14px; border: 2px solid #3a3a37; border-top: 0; border-radius: 0 0 8px 8px; opacity: 0; transform-origin: 50% 0; }
+  .cap { top: 452px; font-size: 26px; line-height: 1; text-align: center; color: var(--dim); opacity: 0; }
+  #ring { left: 1110px; top: 640px; width: 72px; height: 72px; opacity: 0; }
+  #b { --size: 170; --bx: 700; --by: 836; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="tag" id="t1" style="left:330px">Pro</div>
+  <div class="tag" id="t2" style="left:590px">Max</div>
+  <div class="tag dash" id="t3" style="left:850px"></div>
+  <div class="tag dash" id="t4" style="left:1110px"></div>
+  <div class="tag dash" id="t5" style="left:1370px"></div>
+  <div class="brk" id="br1" style="left:330px;width:480px"></div>
+  <div class="cap" id="c1" style="left:330px;width:480px">first</div>
+  <div class="brk" id="br2" style="left:850px;width:740px"></div>
+  <div class="cap" id="c2" style="left:850px;width:740px">later</div>
+  <svg id="ring" viewBox="0 0 72 72">
+    <circle cx="36" cy="36" r="28" fill="none" stroke="#2a2a28" stroke-width="7"/>
+    <circle id="arc" cx="36" cy="36" r="28" fill="none" stroke="#ff7a1a" stroke-width="7" stroke-linecap="round" stroke-dasharray="70 106" style="transform-origin:36px 36px"/>
+  </svg>
+  <div class="robot idle" id="b"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // spoken (local): "Pro" 21-32, "Max" 51-65, "first" 66-88, "More plans later" 93-128; the robot says "Still working." at 150-187
+  const POP = [[18, 't1'], [46, 't2']], DASH = [[93, 't3'], [103, 't4'], [113, 't5']], LIGHT = [[24, 't1'], [53, 't2']];
+  Shot.init({ id: 82, sfx: [[18, 'pop', { gain: 0.6 }], [24, 'chirp', { gain: 0.6 }], [46, 'pop', { gain: 0.6, pitch: 1.12 }], [53, 'chirp', { gain: 0.6, pitch: 1.2 }],
+    [66, 'blip', { gain: 0.4 }], [93, 'tick', { gain: 0.6 }], [103, 'tick', { gain: 0.6 }], [113, 'tick', { gain: 0.6 }], [116, 'blip', { gain: 0.4, pitch: 0.8 }],
+    [34, 'pop', { gain: 0.5 }], [152, 'blip', { gain: 0.5 }], [174 + 12, 'key', { gain: 0.7 }], [162, 'key', { gain: 0.7 }], [100 + 14, 'key', { gain: 0.6 }], [50 + 14, 'key', { gain: 0.6 }],
+    [204, 'whoosh', { gain: 0.35 }]] });
+  // the robot's idle animation (blink, antenna sway) runs on through the whole scene: this shot starts at the phase the last one ended with
+  document.querySelectorAll('.robot.idle').forEach((r) => { r.style.animationDelay = (-1760 * Shot.MS) + 'ms, ' + (-1760 * Shot.MS) + 'ms'; });
+  const $ = (id) => document.getElementById(id);
+  const b = $('b');
+
+  // ---- tags: Pro and Max pop in as outlines and light up with the word; the three dashed ones follow "More plans later"
+  POP.forEach(([f, id]) => {
+    Shot.kf('#' + id, 'opacity', [[0, 0], [f, 0], [f + 10, 1, 'outCubic'], [200 + (id === 't1' ? 0 : 4), 1], [220, 0, 'inOutSine']]);
+    Shot.kf('#' + id, 'translate', [[0, '0px 24px'], [f, '0px 24px'], [f + 14, '0px 0px', 'outBack']]);
+  });
+  DASH.forEach(([f, id], i) => {
+    Shot.kf('#' + id, 'opacity', [[0, 0], [f, 0], [f + 10, 1, 'outCubic'], [204 + 4 * i, 1], [226, 0, 'inOutSine']]);
+    Shot.kf('#' + id, 'translate', [[0, '0px 24px'], [f, '0px 24px'], [f + 14, '0px 0px', 'outBack']]);
+  });
+  LIGHT.forEach(([f, id]) => {
+    Shot.kf('#' + id, 'borderColor', [[0, '#3a3a37'], [f, '#3a3a37'], [f + 8, '#ff7a1a', 'outCubic']]);
+    Shot.kf('#' + id, 'color', [[0, '#7c7c76'], [f, '#7c7c76'], [f + 8, '#ff7a1a', 'outCubic']]);
+    Shot.kf('#' + id, 'backgroundColor', [[0, '#0f0f0e'], [f, '#0f0f0e'], [f + 8, '#1c1209', 'outCubic']]);
+    Shot.kf('#' + id, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [f, '0 0 0 rgba(255,122,26,0)'], [f + 8, '0 0 38px rgba(255,122,26,.4)', 'outCubic']]);
+    Shot.kf('#' + id, 'scale', [[0, 1], [f, 1], [f + 5, 1.1, 'outCubic'], [f + 16, 1, 'inOutSine']]);
+  });
+  // brackets + captions
+  const cap = (br, c, f) => {
+    Shot.kf('#' + br, 'opacity', [[0, 0], [f, 0], [f + 10, 1, 'outCubic'], [196, 1], [214, 0, 'inOutSine']]);
+    Shot.kf('#' + br, 'scale', [[0, '0 1'], [f, '0 1'], [f + 16, '1 1', 'outCubic']]);
+    Shot.kf('#' + c, 'opacity', [[0, 0], [f + 6, 0], [f + 18, 1, 'outCubic'], [196, 1], [214, 0, 'inOutSine']]);
+  };
+  cap('br1', 'c1', 66); cap('br2', 'c2', 112);
+
+  // ---- the progress ring beside the robot: it keeps turning (linear on purpose: a steady spin)
+  Shot.kf('#ring', 'opacity', [[0, 0], [34, 0], [46, 1, 'outCubic'], [200, 1], [214, 0, 'inOutSine']]);
+  Shot.kf('#ring', 'scale', [[0, 0.6], [34, 0.6], [48, 1, 'outBack']]);
+  Shot.kf('#arc', 'rotate', [[0, '0deg'], [240, '1371deg', 'linear']]);
+
+  // ---- the robot: to the centre, small hops (one per beat of work), the last one carries him out of the picture
+  Shot.hops(b, { x: 0, y: 0 }, [
+    { f: 6, x: 260, y: 0, dur: 24, h: 50 },
+    { f: 50, dur: 14, h: 22, sq: 0.14, gain: 0.4 },
+    { f: 96, dur: 14, h: 22, sq: 0.14, gain: 0.4 },
+    { f: 148, dur: 14, h: 22, sq: 0.14, gain: 0.4 },
+    { f: 174, dur: 12, h: 14, sq: 0.12, gain: 0.3 },
+    { f: 204, x: 1460, y: 0, dur: 26, h: 130, gain: 0.7, pitch: 1.1 },
+  ]);
+  Shot.kf(b, '--lx', [[0, 0], [14, -0.4, 'inOutSine'], [22, -0.9, 'inOutSine'], [50, -0.9], [54, -0.6, 'inOutSine'], [72, -0.6], [93, 0.1, 'inOutSine'], [103, 0.5, 'inOutSine'], [113, 0.9, 'inOutSine'], [132, 0.9],
+    [142, 0.5, 'inOutSine'], [196, 0.5], [206, 0.9, 'inOutSine'], [239, 0.9]]);
+  Shot.kf(b, '--ly', [[0, 0], [14, -0.6, 'inOutSine'], [136, -0.6], [146, 0.15, 'inOutSine'], [196, 0.15], [206, -0.3, 'inOutSine'], [239, -0.3]]);
+  Shot.kf(b, '--es', [[0, 1], [20, 1], [26, 1.25, 'outCubic'], [40, 1, 'inOutSine'], [50, 1], [56, 1.25, 'outCubic'], [70, 1, 'inOutSine'], [150, 1], [156, 1.2, 'outCubic'], [186, 1, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1], [150, 1], [158, 1.7, 'outCubic'], [190, 1, 'inOutSine']]);
+  // "Still working." (n111, 150-187): the antenna flares twice, once per word
+  Shot.kf(b, '--ant', [[0, 0], [150, 0], [154, 14, 'outCubic'], [162, -6, 'inOutSine'], [166, 14, 'outCubic'], [178, -4, 'inOutSine'], [188, 0, 'inOutSine']]);
+</script>
+</body>
+</html>

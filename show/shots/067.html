@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>067</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 067 — "Agent SDK". Continues from 066: the robot (100 px, where he landed) hops to the middle and grows. Ghost outlines
+     peel off him one after the other, fly out on arcs, shrink to different sizes and turn into small solid robots; thin lines
+     join them into a little network (a spoke to each one and a ring between them), pulses run along the lines and every agent
+     hops when one arrives. Then they fly back, turn into ghosts again and merge into him; he hops once, folds into a block
+     cursor (the one from the very first shot), it blinks off, and the stage is empty. */
+  svg.sv { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+  #label { left: 120px; top: 70px; font-size: 44px; line-height: 1; white-space: pre; color: var(--fg); }
+  #label span { color: inherit; }
+  #l2 { color: var(--acc) !important; }
+  .pulse { left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; background: #ffc79a; opacity: 0;
+           box-shadow: 0 0 14px 4px rgba(255,150,60,.85), 0 0 34px 10px rgba(255,122,26,.35); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="label"><span id="l1"></span><span id="l2"></span></div>
+  <svg class="sv" id="sv"></svg>
+  <div id="pulses" style="left:0; top:0"></div>
+  <div class="robot idle" id="b0" style="--size:100; --bx:960; --by:650; --x:300; --y:-115; --glow:1.3; animation-delay:-1800ms,-1000ms"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // ---------------------------------------------------------------- frames (n89 spoken from local 20: "And the Agent" 20-59, "SDK" 63-80, "builds your own agents." 81-120)
+  const AG = [
+    { id: 'A', bx: 520,  by: 470, size: 120 },
+    { id: 'E', bx: 960,  by: 310, size: 90 },
+    { id: 'C', bx: 1400, by: 450, size: 100 },
+    { id: 'D', bx: 1340, by: 820, size: 70 },
+    { id: 'B', bx: 620,  by: 800, size: 84 },
+  ];
+  AG.forEach((a) => { a.cx = a.bx; a.cy = a.by - a.size * 0.575; });       // body centre (lines and pulses go from centre to centre)
+  const C0 = { x: 960, y: 650 - 190 * 0.575 };                            // the big robot's body centre
+  const P = (i) => 34 + 6 * i, ARR = (i) => P(i) + 22;                    // peel start, arrival
+  const M = (i) => 226 + 5 * i, Z = (i) => M(i) + 20;                     // merge start, arrival in the big robot
+  const SPOKE = (i) => 98 + 5 * i, RING = (j) => 136 + 8 * j;             // pulse launches (16 frames each)
+  const HOP_SPOKE = (i) => SPOKE(i) + 14, HOP_RING = (i) => RING((i + 4) % 5) + 14; // the agent hops as a pulse reaches it
+  const WAVE = (i) => 206 + 3 * i;
+  const CELEB = 274, FOLD = 296;
+  const sfx = [[4, 'jump', { gain: 0.7 }], [26, 'land', { gain: 0.8 }], [226, 'swell', { gain: 0.4 }], [CELEB, 'jump', { gain: 0.7 }], [CELEB + 18, 'land', { gain: 0.8 }], [FOLD + 4, 'chirp', { gain: 0.6 }], [338, 'tick', { gain: 0.5 }], [348, 'tick', { gain: 0.5 }]];
+  AG.forEach((a, i) => {
+    sfx.push([P(i), 'pop', { gain: 0.6, pitch: 1 + i * 0.08 }], [ARR(i), 'blip', { gain: 0.5, pitch: 1 + i * 0.06 }], [Z(i), 'pop', { gain: 0.6, pitch: 1 + i * 0.06 }]);
+    sfx.push([SPOKE(i), 'tick', { gain: 0.45 }], [RING(i), 'tick', { gain: 0.45, pitch: 1.2 }], [84 + 6 * i, 'tick', { gain: 0.35, pitch: 0.9 }]);
+  });
+  for (let i = 0; i < 9; i++) sfx.push([62 + i * 2, 'key', { gain: 0.45 }]);
+  for (let i = 0; i < 15; i++) sfx.push([100 + Math.round(i * 1.6), 'key', { gain: 0.3 }]);
+  Shot.init({ id: 67, sfx });
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const stage = Shot.stage, b0 = document.getElementById('b0'), sv = document.getElementById('sv'), pulses = document.getElementById('pulses');
+  const mono = (k) => { const o = []; k.forEach((e) => { if (!o.length || e[0] >= o[o.length - 1][0]) o.push(e); }); return o; };   // drop keys that would go back in time
+
+  // ---- lines: a spoke from the big robot to every agent, a ring between the agents (they draw when the agents arrive / settle, retract at the merge)
+  function line(x1, y1, x2, y2, draw0, draw1, ret0, ret1) {
+    const l = document.createElementNS(NS, 'line');
+    l.setAttribute('x1', x1); l.setAttribute('y1', y1); l.setAttribute('x2', x2); l.setAttribute('y2', y2); l.setAttribute('pathLength', 1);
+    l.setAttribute('style', 'stroke:#3a3a37; stroke-width:2px; stroke-dasharray:1 1; stroke-linecap:round');
+    sv.appendChild(l);
+    Shot.kf(l, 'strokeDashoffset', [[0, 1], [draw0, 1], [draw1, 0, 'inOutCubic'], [ret0, 0], [ret1, 1, 'inOutCubic']]);
+    return l;
+  }
+  AG.forEach((a, i) => line(C0.x, C0.y, a.cx, a.cy, ARR(i) - 8, ARR(i) + 6, M(i), M(i) + 14));
+  const RINGS = [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]];                 // A-E, E-C, C-D, D-B, B-A
+  RINGS.forEach(([p, q], j) => line(AG[p].cx, AG[p].cy, AG[q].cx, AG[q].cy, 84 + 6 * j, 100 + 6 * j, 218 + 3 * j, 232 + 3 * j));
+
+  // ---- pulses (computed per frame from the frame number): [from, to, launch]
+  const EV = [];
+  AG.forEach((a, i) => EV.push({ x1: C0.x, y1: C0.y, x2: a.cx, y2: a.cy, a: SPOKE(i) }));
+  RINGS.forEach(([p, q], j) => EV.push({ x1: AG[p].cx, y1: AG[p].cy, x2: AG[q].cx, y2: AG[q].cy, a: RING(j) }));
+  EV.forEach((e) => { e.el = document.createElement('div'); e.el.className = 'pulse'; pulses.appendChild(e.el); });
+  // ---- the label, typed in two parts (the second on "own agents"), fades before the merge
+  const l1 = document.getElementById('l1'), l2 = document.getElementById('l2'), lab = document.getElementById('label');
+  Clock.on((f) => {
+    l1.textContent = 'Agent SDK'.slice(0, f < 62 ? 0 : Math.min(9, Math.floor((f - 62) / 2 + 1e-6) + 1));
+    l2.textContent = ': custom agents'.slice(0, f < 100 ? 0 : Math.min(15, Math.floor((f - 100) / 1.6 + 1e-6) + 1));
+    lab.style.opacity = f < 226 ? '1' : String(Math.max(0, 1 - (f - 226) / 14));
+    EV.forEach((e) => {
+      const p = Ease.prog(f, e.a, e.a + 16, 'inOutSine'), on = f > e.a && f < e.a + 17;
+      e.el.style.opacity = on ? '1' : '0';
+      e.el.style.translate = `${(e.x1 + (e.x2 - e.x1) * p).toFixed(1)}px ${(e.y1 + (e.y2 - e.y1) * p).toFixed(1)}px`;
+    });
+  });
+
+  // ---- the agents: a ghost outline and a solid robot per agent, flying with identical keys (--bx --by --size), so the cross-fade is exact
+  const dirTo = (a) => Math.sign(C0.x - a.bx);
+  AG.forEach((a, i) => {
+    const mk = (cls, id) => { const r = Robot.make(stage, { size: 190, bx: 960, by: 650, cls, id }); r.style.setProperty('--op', 0); stage.insertBefore(r, b0); return r; };
+    const gh = mk('ghost', 'g' + a.id), so = mk('idle', 's' + a.id);
+    so.style.animationDelay = `-${i * 700}ms, -${i * 430}ms`;
+    const p = P(i), ar = ARR(i), m = M(i), z = Z(i);
+    const midY1 = (650 + a.by) / 2 - 80, midY2 = (650 + a.by) / 2 - 90;
+    [gh, so].forEach((r) => {
+      Shot.kf(r, '--bx', [[0, 960], [p, 960], [ar, a.bx, 'inOutCubic'], [m, a.bx], [z, 960, 'inOutCubic']]);
+      Shot.kf(r, '--by', [[0, 650], [p, 650], [p + 10, midY1, 'outSine'], [ar, a.by, 'inSine'], [m, a.by], [m + 9, midY2, 'outSine'], [z, 650, 'inSine']]);
+      Shot.kf(r, '--size', [[0, 190], [p, 190], [ar, a.size, 'inOutCubic'], [m, a.size], [z, 190, 'inOutCubic']]);
+    });
+    // the ghost peels off (a little tilt, like a page), and comes back at the merge
+    const tilt = (i % 2 ? 1 : -1) * (8 + i * 2);
+    Shot.kf(gh, '--rot', [[0, 0], [p, 0], [p + 8, tilt, 'outCubic'], [ar, 0, 'inOutSine'], [m, 0], [m + 8, -tilt, 'outCubic'], [z, 0, 'inOutSine']]);
+    Shot.kf(gh, '--op', [[0, 0], [p, 0], [p + 3, 0.95, 'outCubic'], [ar - 6, 0.95], [ar, 0, 'inOutSine'], [m - 2, 0], [m + 1, 0.95, 'outCubic'], [z - 5, 0.95], [z, 0, 'inOutSine']]);
+    Shot.kf(so, '--op', [[0, 0], [ar - 6, 0], [ar, 1, 'outCubic'], [m, 1], [m + 6, 0, 'inOutSine']]);
+    // the solid agent looks at the big robot, hops when a pulse reaches it, and all of them once together
+    so.style.setProperty('--lx', (dirTo(a) * 0.7).toFixed(2)); so.style.setProperty('--ly', a.by < 400 ? '0.5' : '0');
+    Shot.hops(so, { x: 0, y: 0 }, [
+      { f: HOP_SPOKE(i), x: 0, y: 0, dur: 12, h: 26 + (i % 2) * 8, sq: 0.14, gain: 0.3, pitch: 1.1 + i * 0.1 },
+      { f: HOP_RING(i), x: 0, y: 0, dur: 12, h: 26 + ((i + 1) % 2) * 8, sq: 0.14, gain: 0.3, pitch: 1.1 + i * 0.1 },
+      { f: WAVE(i), x: 0, y: 0, dur: 12, h: 34, sq: 0.16, gain: 0.3, pitch: 1.1 + i * 0.1 },
+    ]);
+    Shot.kf(so, '--glow', [[0, 1], [ar, 3, 'outCubic'], [ar + 20, 1, 'inOutSine']]);
+  });
+  // (the hops add their own jump/land cues; the ring hop of the agent that receives from the previous edge is HOP_RING)
+
+  // ---- the big robot: hops to the middle and grows; pulses with every copy that leaves; merges; hops once; folds into the cursor
+  const sy = [[0, 1], [4, 0.84, 'inOutSine'], [7, 1.14, 'outCubic'], [23, 1.05, 'inOutSine'], [26, 0.82, 'outCubic'], [31, 1, 'outBack']];
+  for (let f = 34, k = 0; f <= 62; f += 3, k++) sy.push([f, k % 2 ? 1.04 : 0.93, 'inOutSine']);        // squeezes out five copies
+  sy.push([66, 1, 'inOutSine']);
+  for (let i = 0; i < 5; i++) sy.push([Z(i) + 1, 0.9, 'outCubic'], [Z(i) + 3, 1.06, 'inOutSine']);       // takes five copies back in
+  sy.push([270, 1, 'inOutSine'], [CELEB, 0.84, 'inOutSine'], [CELEB + 3, 1.14, 'outCubic'], [CELEB + 15, 1.05, 'inOutSine'], [CELEB + 18, 0.82, 'outCubic'], [CELEB + 23, 1, 'outBack']);
+  const syc = mono(sy);
+  Shot.kf(b0, '--sy', syc);
+  Shot.kf(b0, '--sx', syc.map(([f, v, e]) => [f, +(1 + (1 - v) * 0.6).toFixed(3), e]));
+  Shot.kf(b0, '--x', [[0, 300], [4, 300], [26, 0, 'inOutSine']]);
+  Shot.kf(b0, '--y', [[0, -115], [4, -115], [15, -180, 'outCubic'], [26, 0, 'inQuad'], [CELEB, 0], [CELEB + 9, -70, 'outCubic'], [CELEB + 18, 0, 'inQuad']]);
+  const size = [[0, 100], [4, 100], [30, 190, 'outBack'], [Z(0) - 2, 190]];
+  for (let i = 0; i < 5; i++) size.push([Z(i) + 3, 190 + 5 * (i + 1), 'outCubic'], [i < 4 ? Z(i + 1) - 2 : 300, 190 + 5 * (i + 1)]);
+  size.push([326, 76, 'inOutCubic']);
+  Shot.kf(b0, '--size', mono(size));
+  Shot.kf(b0, '--by', [[0, 650], [300, 650], [326, 590, 'inOutCubic']]);
+  Shot.kf(b0, '--cur', [[0, 0], [300, 0], [326, 1, 'inOutCubic']]);
+  Shot.kf(b0, '--ft', [[0, 1], [FOLD, 1], [FOLD + 10, 0, 'inCubic']]);
+  Shot.kf(b0, '--eo', [[0, 1], [FOLD - 6, 1], [FOLD + 2, 0.08, 'inOutSine']]);
+  Shot.kf(b0, '--eyes', [[0, 1], [316, 1], [326, 0, 'inOutSine']]);
+  Shot.kf(b0, '--vis', [[0, 1], [318, 1], [328, 0, 'inOutSine']]);
+  Shot.kf(b0, '--antl', [[0, 1], [324, 1], [338, 0, 'inCubic']]);
+  Shot.kf(b0, '--cb', [[0, 1], [348, 1], [349, 0, 'step']]);                                          // one last blink: the cursor goes out and the stage is empty
+  // eyes follow the pulses, then look at the viewer; wide at the merge
+  const dirs = [[-0.9, -0.3], [0, -0.9], [0.9, -0.3], [0.8, 0.5], [-0.8, 0.5]];                      // A, E, C, D, B
+  const lxk = [[0, 0], [10, 0.5, 'inOutSine'], [26, 0.5], [36, 0, 'inOutSine']], lyk = [[0, 0], [10, 0.3, 'inOutSine'], [26, 0.3], [36, 0, 'inOutSine']];
+  dirs.forEach(([x, y], i) => { const t = SPOKE(i) - 3; lxk.push([t, x, 'inOutSine']); lyk.push([t, y, 'inOutSine']); });
+  [0, 1, 2, 3, 4].forEach((j) => { const t = RING(j) + 4, d = dirs[[1, 2, 3, 4, 0][j]]; lxk.push([t, d[0] * 0.8, 'inOutSine']); lyk.push([t, d[1] * 0.8, 'inOutSine']); });
+  lxk.push([200, 0, 'inOutSine'], [FOLD - 6, 0]); lyk.push([200, 0, 'inOutSine'], [FOLD - 6, 0]);
+  Shot.kf(b0, '--lx', mono(lxk)); Shot.kf(b0, '--ly', mono(lyk));
+  Shot.kf(b0, '--es', mono([[0, 1], [M(0) - 2, 1], [M(0) + 3, 1.25, 'outCubic'], [Z(4) + 10, 1.25], [CELEB, 1, 'inOutSine']]));
+  const glow = [[0, 1.3], [30, 1, 'inOutSine']];
+  for (let i = 0; i < 5; i++) glow.push([P(i), 2.6, 'outCubic'], [P(i) + 5, 1.4, 'inOutSine']);                    // a flare for every copy that leaves
+  glow.push([P(4) + 14, 1.1, 'inOutSine']);
+  for (let i = 0; i < 5; i++) glow.push([Z(i) + 1, 3 + i * 0.3, 'outCubic'], [Z(i) + 4, 1.7, 'inOutSine']);          // and for every copy that returns
+  glow.push([CELEB + 18, 1.6], [CELEB + 22, 3, 'outCubic'], [CELEB + 40, 1.2, 'inOutSine']);
+  Shot.kf(b0, '--glow', mono(glow));
+  // antenna: wobbles when he lands
+  Shot.kf(b0, '--ant', mono([[0, 0], [26, 0], [30, -16, 'outSine'], [38, 9, 'inOutSine'], [46, -3, 'inOutSine'], [56, 0, 'inOutSine'], [CELEB + 18, 0], [CELEB + 22, -16, 'outSine'], [CELEB + 30, 9, 'inOutSine'], [CELEB + 38, 0, 'inOutSine']]));
+</script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>055</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 055 — "Extended". Starts on 054's last frame (robot + thought bubble). The bubble pops; the robot shrinks a
+     little and hops left along a floor line until he is under a big "Extended" toggle (dim label "other models"
+     above it). He jumps and head-butts it from below, like the pill in shot 025: the track is pushed up, the knob slides
+     over and turns orange (ON); a second bump switches it OFF again. Then he leaves to the right: the last frame is the
+     robot alone, where shot 056 begins. */
+  svg { overflow: visible; }
+  @property --sc { syntax: "<number>"; inherits: false; initial-value: 1; }
+  #bubA { left: 1470px; top: 508px; width: 0; height: 0; }
+  #bub { left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; scale: var(--sc); }
+  #bub svg { left: -300px; top: -420px; width: 600px; height: 500px; }
+  .t { transform-box: fill-box; transform-origin: center; }
+  #floor { left: 420px; top: 879px; width: 1280px; height: 2px; background: #2a2a28; transform-origin: 100% 50%; }
+  #hdr { left: 560px; top: 292px; font-size: 28px; color: var(--dim); white-space: pre; opacity: 0; }
+  #rule { left: 560px; top: 338px; width: 561px; height: 2px; background: #2a2a28; transform-origin: 0 50%; }
+  #lbl { left: 480px; width: 390px; top: 415px; text-align: right; font-size: 40px; line-height: 54px; color: var(--fg); opacity: 0; white-space: pre; }
+  #tg { left: 900px; top: 385px; transform-origin: 0 0; scale: 2.4; opacity: 0; }
+  #tg::after { display: none; }
+  #kn { left: 6px; top: 6px; width: 32px; height: 32px; border-radius: 50%; background: #7c7c76; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="floor"></div>
+  <div id="rule"></div>
+  <div id="hdr">other models</div>
+  <div id="lbl">Extended</div>
+  <div class="toggle" id="tg"><div id="kn"></div></div>
+
+<div id="bubA"><div id="bub">
+    <svg viewBox="-300 -420 600 500">
+      <g id="tails" fill="#0d0d0d" stroke="#ff7a1a" stroke-width="3">
+        <circle class="t" id="tl3" cx="0" cy="-10" r="6"/>
+        <circle class="t" id="tl2" cx="0" cy="-28" r="9.5"/>
+        <circle class="t" id="tl1" cx="0" cy="-50" r="14"/>
+      </g>
+      <g id="cloud">
+        <g fill="#0d0d0d" stroke="#ff7a1a" stroke-width="6">
+          <circle cx="-105" cy="-170" r="52"/><circle cx="-50" cy="-215" r="60"/><circle cx="25" cy="-228" r="66"/><circle cx="100" cy="-195" r="54"/>
+          <circle cx="-90" cy="-125" r="42"/><circle cx="-20" cy="-108" r="50"/><circle cx="60" cy="-118" r="48"/><circle cx="115" cy="-150" r="40"/>
+        </g>
+        <g fill="#0d0d0d">
+          <circle cx="-105" cy="-170" r="51"/><circle cx="-50" cy="-215" r="59"/><circle cx="25" cy="-228" r="65"/><circle cx="100" cy="-195" r="53"/>
+          <circle cx="-90" cy="-125" r="41"/><circle cx="-20" cy="-108" r="49"/><circle cx="60" cy="-118" r="47"/><circle cx="115" cy="-150" r="39"/>
+          <rect x="-120" y="-190" width="250" height="70"/>
+        </g>
+        <!-- thinking inside: three dots, a tiny decision tree, three logic lines -->
+        <g id="dots" fill="#ff7a1a"><circle id="dt0" cx="-70" cy="-222" r="6.5"/><circle id="dt1" cx="-46" cy="-222" r="6.5"/><circle id="dt2" cx="-22" cy="-222" r="6.5"/></g>
+        <g id="tree" stroke="#3a3a37" stroke-width="3" stroke-linecap="round" fill="none">
+          <path id="e01" d="M-92,-170 L-44,-170"/><path id="e12" d="M-44,-170 L12,-190"/><path id="e13" d="M-44,-170 L12,-146"/><path id="e24" d="M12,-190 L70,-190"/><path id="e35" d="M12,-146 L70,-146"/>
+        </g>
+        <g id="nodes" fill="#0d0d0d" stroke="#3a3a37" stroke-width="3">
+          <circle id="n0" cx="-92" cy="-170" r="7"/><circle id="n1" cx="-44" cy="-170" r="7"/><circle id="n2" cx="12" cy="-190" r="7"/><circle id="n3" cx="12" cy="-146" r="7"/><circle id="n4" cx="70" cy="-190" r="7"/><circle id="n5" cx="70" cy="-146" r="7"/>
+        </g>
+        <g id="lines" fill="#3a3a37"><rect id="l0" x="-92" y="-122" width="70" height="7" rx="3.5"/><rect id="l1" x="-92" y="-106" width="112" height="7" rx="3.5"/><rect id="l2" x="30" y="-122" width="64" height="7" rx="3.5"/></g>
+      </g>
+    </svg>
+  </div></div>
+
+    <div class="robot idle" id="b" style="--size:280; --bx:1470; --by:880; --lx:0; --ly:-.4"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 55, sfx: [[2, 'pop', { gain: 0.7, pitch: 0.8 }], [8, 'whoosh', { gain: 0.25 }], [36, 'tick', { gain: 0.4 }], [44, 'pop', { gain: 0.5, pitch: 1.2 }], [62, 'tick', { gain: 0.4, pitch: 1.3 }],
+    [84, 'snap', { gain: 1 }], [87, 'blip', { gain: 0.5, pitch: 1.4 }], [111, 'snap', { gain: 0.8 }], [114, 'blip', { gain: 0.4, pitch: 0.8 }], [131, 'whoosh', { gain: 0.25, pitch: 0.8 }]] });
+  const $ = (s) => document.querySelector(s);
+  const b = $('#b');
+
+  // ---- the thought bubble pops away
+  Shot.kf('#bub', 'scale', [[0, 1], [2, 1], [14, 0, 'inBack']]);
+  // the thinking inside keeps its rhythm for the first frames (frames continue from 054)
+  const dt = [0, 1, 2].map((i) => $('#dt' + i));
+  const nodes = [0, 1, 2, 3, 4, 5].map((i) => $('#n' + i));
+  const edges = ['e01', 'e12', 'e13', 'e24', 'e35'].map((i) => $('#' + i));
+  const lines = [0, 1, 2].map((i) => $('#l' + i));
+  const lit = (p) => Math.max(0, 1 - Math.abs(p));
+  Clock.on((f) => {
+    const t = Math.floor(f + 1e-6) + 560;
+    dt.forEach((d, i) => { const ph = ((t - 100 - i * 6) % 36 + 36) % 36; d.style.opacity = 0.25 + 0.75 * lit((ph - 4) / 6); d.setAttribute('r', 6.5 + 2.5 * lit((ph - 4) / 6)); });
+    const step = Math.floor((t - 100) / 8) % 12;
+    const onN = (i) => ((step < 6 && [0, 1, 2, 4].indexOf(i) >= 0 && [0, 1, 2, 4].indexOf(i) <= step % 6 + (step % 6 > 3 ? 3 : 0)) || (step >= 6 && [0, 1, 3, 5].indexOf(i) >= 0 && [0, 1, 3, 5].indexOf(i) <= (step - 6)));
+    nodes.forEach((n, i) => { const on = onN(i); n.style.stroke = on ? '#ff7a1a' : ''; n.style.fill = on ? '#ff7a1a' : ''; });
+    const edgeOn = [[0, 1], [1, 2], [1, 3], [2, 4], [3, 5]];
+    edges.forEach((e, i) => { e.style.stroke = onN(edgeOn[i][0]) && onN(edgeOn[i][1]) ? '#ff7a1a' : ''; });
+    lines.forEach((l, i) => { const ph = ((t - 100 - i * 14) % 56 + 56) % 56; l.style.fill = ph < 28 ? '#7c7c76' : ''; });
+  });
+
+  // ---- the stage: floor line, the dim header "other models" (f26), the toggle (f42), its label "Extended" (f60)
+  Shot.kf('#floor', 'scale', [[0, '0 1'], [6, '0 1'], [30, '1 1', 'outCubic'], [126, '1 1'], [150, '0 1', 'inOutSine']]);
+  Shot.kf('#hdr', 'opacity', [[0, 0], [26, 0], [36, 1, 'outCubic'], [126, 1], [146, 0, 'inOutSine']]);
+  Shot.kf('#hdr', 'translate', [[0, '0px 8px'], [26, '0px 8px'], [36, '0px 0px', 'outCubic']]);
+  Shot.kf('#rule', 'scale', [[0, '0 1'], [30, '0 1'], [52, '1 1', 'outCubic'], [126, '1 1'], [146, '0 1', 'inOutSine']]);
+  Shot.kf('#tg', 'opacity', [[0, 0], [42, 0], [50, 1, 'outCubic'], [128, 1], [148, 0, 'inOutSine']]);
+  Shot.kf('#lbl', 'opacity', [[0, 0], [60, 0], [70, 1, 'outCubic'], [128, 1], [148, 0, 'inOutSine']]);
+  Shot.kf('#lbl', 'translate', [[0, '-12px 0px'], [60, '-12px 0px'], [70, '0px 0px', 'outCubic']]);
+  // the toggle: pushed up by the head-butt (contact f84 and f111), the knob slides, the colours switch
+  Shot.kf('#tg', 'translate', [[0, '0px 0px'], [83, '0px 0px'], [86, '0px -12px', 'outCubic'], [98, '0px 0px', 'outBack'], [110, '0px 0px'], [113, '0px -12px', 'outCubic'], [125, '0px 0px', 'outBack']]);
+  Shot.kf('#tg', 'scale', [[0, '2.4 2.4'], [83, '2.4 2.4'], [86, '2.46 2.3', 'outCubic'], [98, '2.4 2.4', 'outBack'], [110, '2.4 2.4'], [113, '2.46 2.3', 'outCubic'], [125, '2.4 2.4', 'outBack']]);
+  Shot.kf('#kn', 'left', [[0, '6px'], [85, '6px'], [99, '50px', 'outBack'], [112, '50px'], [126, '6px', 'outBack']]);
+  Shot.kf('#kn', 'backgroundColor', [[0, '#7c7c76'], [85, '#7c7c76'], [93, '#ff7a1a', 'outCubic'], [112, '#ff7a1a'], [120, '#7c7c76', 'outCubic']]);
+  Shot.kf('#tg', 'borderColor', [[0, '#3a3a37'], [85, '#3a3a37'], [93, '#ff7a1a', 'outCubic'], [112, '#ff7a1a'], [120, '#3a3a37', 'outCubic']]);
+  Shot.kf('#tg', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [85, '0 0 0 rgba(255,122,26,0)'], [95, '0 0 28px rgba(255,122,26,.5)', 'outCubic'], [112, '0 0 28px rgba(255,122,26,.5)'], [124, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf('#lbl', 'color', [[0, '#d8d8d0'], [85, '#d8d8d0'], [93, '#ff7a1a', 'outCubic'], [112, '#ff7a1a'], [120, '#d8d8d0', 'outCubic']]);
+
+  // ---- the robot: shrinks to 220, two hops to the left (he ends under the toggle), two head-butts, one hop out to the right
+  Shot.hops(b, { x: 0, y: 0 }, [
+    { f: 6, x: -230, dur: 18, h: 50 }, { f: 30, x: -460, dur: 18, h: 50 },
+    { f: 77, x: -460, dur: 16, h: 112, sq: 0.2 }, { f: 104, x: -460, dur: 16, h: 112, sq: 0.2 },
+    { f: 131, x: 110, dur: 20, h: 70 },
+  ]);
+  Shot.kf(b, '--size', [[0, 280], [6, 280], [30, 220, 'inOutCubic']]);
+  Shot.kf(b, '--lx', [[0, 0], [6, -0.8, 'inOutSine'], [48, -0.5], [60, 0, 'inOutSine'], [131, 0.5, 'inOutSine'], [152, -0.6, 'inOutSine'], [159, -0.6]]);
+  Shot.kf(b, '--ly', [[0, -0.4], [6, 0, 'inOutSine'], [50, -0.6, 'inOutSine'], [70, -1, 'inOutSine'], [124, -1], [134, 0, 'inOutSine'], [159, 0]]);
+  Shot.kf(b, '--ant', [[0, 0], [30, -10, 'inOutSine'], [60, 8, 'inOutSine'], [84, 14, 'outCubic'], [100, -6, 'inOutSine'], [111, 14, 'outCubic'], [128, -4, 'inOutSine'], [150, 0, 'inOutSine']]);
+  Shot.kf(b, '--es', [[0, 1], [78, 1], [86, 1.25, 'outCubic'], [100, 1, 'inOutSine'], [106, 1], [113, 1.25, 'outCubic'], [128, 1, 'inOutSine']]);
+</script>
+</body>
+</html>

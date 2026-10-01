@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>065</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 065 — "More automation". A list builds line by line inside a terminal-like panel (44 px type): desktop scheduled
+     tasks, /loop, GitHub Actions, GitLab CI. Each row has a small outline sketch on the right (a calendar, a circular arrow
+     that keeps turning, two pipelines whose boxes light up one after the other). The robot hops down the left margin,
+     one row per hop, and leaves to the left at the end; the rows slide away from the bottom up. */
+  svg.sv { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+  #panel { left: 160px; top: 130px; width: 1600px; height: 760px; border-radius: 14px; background: var(--panel); opacity: 0; overflow: hidden; }
+  #panel .bar { left: 0; right: 0; top: 0; height: 44px; border-bottom: 2px solid var(--faint); background: #121212; }
+  #panel .bar i { position: absolute; top: 15px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--edge); }
+  #panel .bar i:nth-child(1) { left: 18px; } #panel .bar i:nth-child(2) { left: 42px; } #panel .bar i:nth-child(3) { left: 66px; }
+  .row { left: 420px; width: 900px; height: 60px; font-size: 44px; line-height: 60px; color: var(--fg); white-space: pre; }
+  .sep { left: 160px; width: 1600px; height: 2px; background: var(--faint); transform-origin: 0 50%; }
+  .box { border: 3px solid var(--edge); border-radius: 9px; background: #101010; }
+  .link { height: 3px; background: #3a3a37; }
+  .cal { border: 3px solid var(--edge); border-radius: 12px; background: #101010; overflow: hidden; }
+  .cal .hd { left: 0; right: 0; top: 0; height: 28px; border-bottom: 3px solid var(--edge); }
+  .cal .cell { width: 20px; height: 16px; border-radius: 4px; background: #2a2a28; }
+  .ring { width: 8px; height: 20px; border-radius: 4px; background: var(--edge); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="panel"><div class="bar"><i></i><i></i><i></i></div></div>
+  <svg class="sv" id="sv"></svg>
+  <div id="rows"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // ---------------------------------------------------------------- frames (n87 spoken from local 0: "There are scheduled tasks," 0-55 (scheduled tasks 19-55),
+  // "loops," 60-75, "and GitHub Actions." 82-119)
+  const ROWS = [
+    { text: 'desktop scheduled tasks', t0: 12,  per: 1.5, hl: [19, 58],  cy: 290 },
+    { text: '/loop',                   t0: 58,  per: 2,   hl: [60, 78],  cy: 440 },
+    { text: 'GitHub Actions',          t0: 84,  per: 2,   hl: [88, 122], cy: 590 },
+    { text: 'GitLab CI',               t0: 124, per: 2,   hl: [124, 146], cy: 740 },
+  ];
+  const HOPS = [50, 80, 112];                                      // the robot hops down one row each time (18 frames in the air)
+  const EXIT = 170;                                                // he leaves to the left; the rows slide away from the bottom up
+  const leave = (i) => EXIT + 8 + (3 - i) * 5;
+  const sfx = [[2, 'blip', { gain: 0.5 }], [EXIT + 6, 'whoosh', { gain: 0.3 }]];
+  ROWS.forEach((r, i) => { for (let k = 0; k < r.text.length; k++) sfx.push([Math.round(r.t0 + k * r.per), 'key', { gain: 0.28 }]); sfx.push([r.t0 - 2, 'tick', { gain: 0.5, pitch: 1 + i * 0.1 }]); });
+  Shot.init({ id: 65, sfx });
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const stage = Shot.stage, rowsEl = document.getElementById('rows');
+  const el = (parent, cls, css, html) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) d.style.cssText = css; if (html) d.innerHTML = html; parent.appendChild(d); return d; };
+  const svgEl = (parent, tag, attrs, style) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); if (style) e.setAttribute('style', style); parent.appendChild(e); return e; };
+  // appear at t0 (fade in), leave with its row
+  const life = (node, t0, i) => Shot.kf(node, 'opacity', [[0, 0], [t0, 0], [t0 + 12, 1, 'outCubic'], [leave(i), 1], [leave(i) + 14, 0, 'inOutSine']]);
+
+  // ---- panel: outline draws, fill follows; at the end the outline un-draws
+  const panel = document.getElementById('panel'), sv = document.getElementById('sv');
+  const rc = svgEl(sv, 'rect', { x: 161.5, y: 131.5, width: 1597, height: 757, rx: 14, pathLength: 1 }, 'fill:none; stroke:#3a3a37; stroke-width:3px; stroke-dasharray:1 1; stroke-linecap:round');
+  Shot.kf(rc, 'strokeDashoffset', [[0, 1], [1, 1], [24, 0, 'inOutCubic'], [190, 0], [212, 1, 'inOutCubic']]);
+  Shot.kf(panel, 'opacity', [[0, 0], [6, 0], [24, 1, 'outCubic'], [190, 1], [208, 0, 'inOutSine']]);
+  Shot.kf(sv, 'opacity', [[0, 1], [212, 1], [214, 0]]);
+
+  // ---- rows: typed text, separator below it, a sketch on the right
+  ROWS.forEach((r, i) => {
+    r.el = el(rowsEl, 'row', `top:${r.cy - 30}px`);
+    // orange while the voice names it, fg otherwise
+    Shot.kf(r.el, 'color', [[0, '#d8d8d0'], [r.hl[0] - 2, '#d8d8d0'], [r.hl[0] + 3, '#ff7a1a', 'outCubic'], [r.hl[1], '#ff7a1a'], [r.hl[1] + 14, '#d8d8d0', 'inOutSine']]);
+    Shot.kf(r.el, 'translate', [[0, '0px 0px'], [leave(i), '0px 0px'], [leave(i) + 14, '-60px 0px', 'inCubic']]);
+    Shot.kf(r.el, 'opacity', [[0, 1], [leave(i), 1], [leave(i) + 14, 0, 'inOutSine']]);
+    if (i < 3) {
+      const s = el(rowsEl, 'sep', `top:${r.cy + 74}px`);
+      Shot.kf(s, 'scale', [[0, '0 1'], [r.t0 + 6, '0 1'], [r.t0 + 22, '1 1', 'outCubic']]);
+      Shot.kf(s, 'opacity', [[0, 1], [leave(i), 1], [leave(i) + 14, 0, 'inOutSine']]);
+    }
+  });
+
+  // sketch 1: a calendar outline with one marked date
+  const calY = ROWS[0].cy - 54;
+  const cal = el(rowsEl, 'cal', `left:1524px; top:${calY}px; width:132px; height:108px`);
+  el(cal, 'hd', '');
+  [0, 1, 2].forEach((c) => [0, 1].forEach((rw) => el(cal, 'cell', `left:${14 + c * 36}px; top:${40 + rw * 28}px; background:${c === 1 && rw === 1 ? '#ff7a1a' : '#2a2a28'}`)));
+  const rings = [34, 90].map((x) => el(rowsEl, 'ring', `left:${1524 + x}px; top:${calY - 9}px`));
+  [cal, ...rings].forEach((n) => life(n, ROWS[0].t0 + 24, 0));
+  // sketch 2: a circular arrow that keeps turning
+  const loopSv = svgEl(rowsEl, 'svg', { width: 110, height: 110, viewBox: '-55 -55 110 110' }, `position:absolute; left:1535px; top:${ROWS[1].cy - 55}px; overflow:visible; transform-origin:50% 50%`);
+  svgEl(loopSv, 'path', { d: 'M 0 -38 A 38 38 0 1 1 -27 -27' }, 'fill:none; stroke:#ff7a1a; stroke-width:5px; stroke-linecap:round');
+  svgEl(loopSv, 'path', { d: 'M -38 -26 L -22 -42 L -16 -20 Z' }, 'fill:#ff7a1a; stroke:#ff7a1a; stroke-width:3px; stroke-linejoin:round');
+  life(loopSv, ROWS[1].t0 + 8, 1);
+  // sketches 3 and 4: pipelines (boxes joined by lines); the lit box moves along them
+  function pipeline(i, n, size, gap, x0) {
+    const row = ROWS[i], boxes = [];
+    for (let k = 0; k < n; k++) {
+      const x = x0 + k * (size + gap);
+      if (k) life(el(rowsEl, 'link', `left:${x - gap}px; top:${row.cy - 1}px; width:${gap}px`), row.t0 + 12 + k * 3, i);
+      const b = el(rowsEl, 'box', `left:${x}px; top:${row.cy - size / 2}px; width:${size}px; height:${size}px`);
+      life(b, row.t0 + 8 + k * 3, i);
+      boxes.push(b);
+    }
+    return boxes;
+  }
+  const pipes = [[pipeline(2, 3, 52, 38, 1474), ROWS[2].t0 + 24, 9], [pipeline(3, 4, 44, 26, 1463), ROWS[3].t0 + 22, 9]];
+
+  // ---- per frame: typed text, the arrow turns (linear on purpose: a loop), the pipelines run
+  Clock.on((f) => {
+    ROWS.forEach((r) => { r.el.textContent = r.text.slice(0, f < r.t0 ? 0 : Math.min(r.text.length, Math.floor((f - r.t0) / r.per + 1e-6) + 1)); });
+    loopSv.style.rotate = (Math.max(0, f - ROWS[1].t0) * 4.5).toFixed(2) + 'deg';
+    pipes.forEach(([bx, t0, per]) => {
+      const n = bx.length, idx = f < t0 ? -1 : Math.floor((f - t0) / per) % (n + 1);
+      bx.forEach((b, k) => {
+        const on = k === idx;
+        b.style.borderColor = on ? '#ff7a1a' : '#3a3a37';
+        b.style.backgroundColor = on ? 'rgba(255,122,26,.28)' : '#101010';
+        b.style.boxShadow = on ? '0 0 18px rgba(255,122,26,.45)' : 'none';
+      });
+    });
+  });
+
+  // ---- the robot hops down the left margin, one row per hop; he enters from the left and leaves to the left
+  const b = Robot.make(stage, { size: 100, bx: 290, by: ROWS[0].cy + 40, cls: 'idle', id: 'b' });
+  const ys = [0, 150, 300, 450];
+  Shot.hops(b, { x: -440, y: 0 }, [
+    { f: 4, x: 0, y: 0, dur: 20, h: 90, sq: 0.2 },
+    ...HOPS.map((f, i) => ({ f, x: 0, y: ys[i + 1], dur: 18, h: 60 })),
+    { f: EXIT, x: -440, y: ys[3], dur: 24, h: 70 },
+  ]);
+  Shot.sfx = Shot.sfx.filter((c) => !(c.type === 'land' && c.F === Shot.F(EXIT + 24)));     // no landing sound off-screen
+  // eyes: look right at the row he is next to; antenna wobbles after every landing
+  const lx = [[0, 0.2], [26, 0.2], [34, 0.8, 'inOutSine']];
+  HOPS.forEach((f) => lx.push([f - 2, 0.8], [f + 6, 0.2, 'inOutSine'], [f + 22, 0.8, 'inOutSine']));
+  lx.push([EXIT - 6, 0.8], [EXIT, -0.8, 'inOutSine']);
+  Shot.kf(b, '--lx', lx.filter((x, i, a) => i === 0 || x[0] >= a[i - 1][0]));
+  Shot.kf(b, '--ly', [[0, 0], [60, 0], [70, 0.25, 'inOutSine'], [100, 0.4, 'inOutSine'], [134, 0.4], [150, 0, 'inOutSine']]);
+  const ant = [[0, 0]];
+  [24].concat(HOPS.map((f) => f + 18)).forEach((l) => ant.push([l, 0], [l + 4, -16, 'outSine'], [l + 12, 9, 'inOutSine'], [l + 20, -3, 'inOutSine'], [l + 28, 0, 'inOutSine']));
+  Shot.kf(b, '--ant', ant.filter((x, i, a) => i === 0 || x[0] >= a[i - 1][0]));
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>100</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 100 — "What will you ask". The last shot of the film. Continues 099: the terminal grows until it fills the
+     picture, the cursor (the robot in his folded state) blinks on the beat and glows with the robot's voice while he asks
+     "So... what will you ask?". Then "frame" is typed, Enter, and the output is a live counter: it shows the film's own
+     frame number and lands on 24000 / 24000 on the very last frame (local 279 = F24000). Two dim lines (facts date and
+     the credit) come from window.CREDITS. The sound ends at F23921 (local 200): after that only the cursor blinks and
+     the counter counts. */
+  #term { left: 260px; top: 230px; width: 1400px; height: 620px; }
+  #term > .bar .title { font-size: 22px; top: 6px; }
+  .tl { left: 320px; font-size: 48px; line-height: 60px; white-space: pre; color: var(--fg); }
+  #l1 { top: 290px; } #l2 { top: 362px; } #l3 { top: 434px; }
+  .tl .p { color: var(--dim); }
+  .cr1 { left: 320px; font-size: 26px; line-height: 34px; white-space: pre; color: var(--dim); opacity: 0; }
+  #cur { --size: 60; --bx: 392.2; --by: 350; --cur: 1; --antl: 0; --ft: 0; --eyes: 0; --vis: 0; animation: none; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="win" id="term"><div class="bar"><i></i><i></i><i></i><div class="title">~</div></div></div>
+  <div class="tl" id="l1"><span class="p">$ </span><span id="typed"></span></div>
+  <div class="tl" id="l2"><span id="fr"></span><span class="acc" id="num"></span><span class="p" id="of"></span></div>
+  <div class="tl" id="l3"><span class="p" id="p3"></span></div>
+  <div class="cr1" id="cr-facts" style="top:824px"></div>
+  <div class="cr1" id="cr-movie" style="top:866px"></div>
+  <div class="robot cursor" id="cur"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/voicedata.js"></script>
+<script src="../lib/credits.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  const CMD = 'frame', T0 = 98, FPC = 4, ENTER = T0 + FPC * CMD.length + 6;       // typing starts at 98, Enter at 124
+  const SAY0 = 40;                                                               // n137 starts at local 40
+  const sfx = [];
+  for (let i = 0; i < CMD.length; i++) sfx.push([T0 + FPC * i, 'key', { gain: 0.55 }]);
+  sfx.push([ENTER, 'enter', { gain: 0.6 }]);
+  Shot.init({ id: 100, sfx });
+  const cur = document.getElementById('cur');
+
+  // ---- the terminal fills the picture (the prompt and the cursor stay where they are)
+  Shot.kf('#term', 'left', [[0, '260px'], [6, '260px'], [44, '-3px', 'inOutCubic']]);
+  Shot.kf('#term', 'top', [[0, '230px'], [6, '230px'], [44, '-3px', 'inOutCubic']]);
+  Shot.kf('#term', 'width', [[0, '1400px'], [6, '1400px'], [44, '1926px', 'inOutCubic']]);
+  Shot.kf('#term', 'height', [[0, '620px'], [6, '620px'], [44, '1086px', 'inOutCubic']]);
+  Shot.kf('#term', 'borderRadius', [[0, '14px'], [6, '14px'], [44, '0px', 'inOutCubic']]);
+
+  // ---- the cursor: on the beat (1 beat on, 1 beat off), solid while he speaks and types, blinking again after Enter
+  Shot.kf(cur, '--cb', [[0, 1], [20, 0, 'step'], [40, 1, 'step'], [160, 0, 'step'], [180, 1, 'step'], [200, 0, 'step'], [220, 1, 'step'], [240, 0, 'step'], [260, 1, 'step']]);
+
+  // ---- credits: two dim lines, from window.CREDITS
+  const cf = document.getElementById('cr-facts'), cm = document.getElementById('cr-movie');
+  cf.textContent = window.CREDITS.facts; cm.textContent = window.CREDITS.movie;
+  Shot.kf(cf, 'opacity', [[0, 0], [150, 0], [176, 1, 'outCubic']]);
+  Shot.kf(cm, 'opacity', [[0, 0], [162, 0], [188, 1, 'outCubic']]);
+
+  const typed = document.getElementById('typed'), fr = document.getElementById('fr'), num = document.getElementById('num'), of = document.getElementById('of'), p3 = document.getElementById('p3');
+  const env = window.VOICEDATA.env['n137'];
+  const TOTAL = window.TIMELINE.frames, CW = 0.6021 * 48;
+  Clock.on((f) => {
+    f = Math.floor(f + 1e-6);
+    const n = Math.max(0, Math.min(CMD.length, Math.floor((f - T0) / FPC) + 1));
+    typed.textContent = f < ENTER ? CMD.slice(0, n) : CMD;
+    // output: the frame counter is the film frame this very picture belongs to (it is 24000 on the last frame)
+    if (f >= ENTER + 4) { fr.textContent = 'Frame '; num.textContent = String(Clock.F(f)); of.textContent = ' / ' + TOTAL; } else { fr.textContent = ''; num.textContent = ''; of.textContent = ''; }
+    p3.textContent = f >= ENTER ? '$ ' : '';
+    // cursor position: after the typed text on line 1, at the new prompt on line 3 after Enter
+    const onL3 = f >= ENTER;
+    cur.style.setProperty('--bx', (392.2 + (onL3 ? 0 : n) * CW).toFixed(2));
+    cur.style.setProperty('--by', onL3 ? 494 : 350);
+    // his voice: the cursor glows (and swells a little) with the loudness of n137
+    const e = (f >= SAY0 && f - SAY0 < env.length) ? env[f - SAY0] : 0;
+    cur.style.setProperty('--glow', (1 + 1.8 * e).toFixed(3));
+    cur.style.setProperty('--sy', (1 + 0.07 * e).toFixed(3));
+  });
+</script>
+</body>
+</html>

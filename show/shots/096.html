@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>096</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 096 — "Rendered again". The same frame (shot 071, local frame 56) rendered before and after the fix, side by
+     side, both are real pages: left the saved "before" file, right the finished shot. Red marker -> green marker and a
+     check that draws itself. Under them the real diff of the fix. */
+  .pic { top: 150px; width: 764px; height: 432px; border: 2px solid #2a2a28; border-radius: 6px; overflow: hidden; background: #0d0d0d; }
+  .mk { top: 360px; width: 80px; height: 58px; border: 4px solid var(--err); border-radius: 8px; box-shadow: 0 0 0 2px #0d0d0d, 0 0 16px rgba(229, 72, 77, .6); }
+  .lab { top: 606px; font-size: 30px; white-space: pre; }
+  #arrow { left: 900px; top: 360px; width: 100px; height: 4px; background: var(--dim); border-radius: 2px; transform-origin: 0 50%; }
+  #ah { left: 984px; top: 351px; width: 22px; height: 22px; border-right: 4px solid var(--dim); border-top: 4px solid var(--dim); rotate: 45deg; }
+  #arrowLab { left: 876px; top: 392px; width: 150px; text-align: center; font-size: 22px; color: var(--dim); }
+  #chk { left: 1590px; top: 596px; width: 66px; height: 56px; overflow: visible; }
+  #chk polyline { fill: none; stroke: var(--ok); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 120; stroke-dashoffset: 120; position: absolute; }
+  .diff { left: 120px; font-size: 27px; line-height: 1; white-space: pre; }
+  #d1 { top: 700px; color: var(--err); }
+  #d2 { top: 744px; color: var(--ok); }
+  #dcap { left: 120px; top: 800px; font-size: 22px; color: var(--dim); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="pic" id="pa" style="left:120px"></div>
+  <div class="pic" id="pb" style="left:1040px"></div>
+  <div class="mk" id="ma" style="left:636px"></div>
+  <div class="mk" id="mb" style="left:1556px; border-color:#3fb950; box-shadow: 0 0 0 2px #0d0d0d, 0 0 18px rgba(63,185,80,.6)"></div>
+  <div id="arrow"></div><div id="ah"></div><div id="arrowLab">rendered again</div>
+  <div class="lab" id="la" style="left:120px; color:#e5484d">before: eyes 77, line says 24</div>
+  <div class="lab" id="lb" style="left:1040px; color:#3fb950">after: eyes 24, line says 24</div>
+  <svg id="chk" viewBox="0 0 120 100"><polyline points="10,52 46,88 110,10"></polyline></svg>
+  <div class="diff" id="d1">- #b { --size: 300; --bx: 1400; --by: 800; --cg: 77; }</div>
+  <div class="diff" id="d2">+ #b { --size: 300; --bx: 1400; --by: 800; }</div>
+  <div id="dcap">shots/071.html: one declaration deleted</div>
+  <div class="robot idle" id="b" style="--size:100; --bx:1700; --by:905"></div>
+  <div id="cut" style="left:0; top:0; width:1920px; height:1080px; background:#0d0d0d; z-index:70; pointer-events:none; opacity:0"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 96, sfx: [[10, 'whoosh', { gain: 0.5 }], [22, 'pop'], [64, 'ok'], [96, 'tick', { gain: 0.6 }], [110, 'tick', { gain: 0.6 }]] });
+  Shot.iframe(document.getElementById('pa'), 'fixes/E-071-before.html', 56, 'left:0;top:0;width:760px;height:428px');
+  Shot.iframe(document.getElementById('pb'), 71, 56, 'left:0;top:0;width:760px;height:428px');
+
+  const OUT = [150, 176];                                   // everything leaves, so that shot 097 starts clean
+  const fade = (sel, a, b) => Shot.kf(sel, 'opacity', [[0, 0], [a, 0], [b, 1, 'outCubic'], [OUT[0], 1], [OUT[1], 0, 'inOutSine']]);
+  fade('#pa', 2, 16); fade('#pb', 8, 24);
+  fade('#ma', 18, 22); fade('#la', 14, 28);
+  Shot.kf('#pa', 'translate', [[0, '-40px 0px'], [2, '-40px 0px'], [20, '0px 0px', 'outCubic']]);
+  Shot.kf('#pb', 'translate', [[0, '40px 0px'], [8, '40px 0px'], [26, '0px 0px', 'outCubic']]);
+  // the arrow draws, the second picture is the re-render
+  Shot.kf('#arrow', 'scale', [[0, '0 1'], [22, '0 1'], [40, '1 1', 'inOutCubic']]);
+  Shot.kf('#arrow', 'opacity', [[0, 0], [22, 1, 'step'], [OUT[0], 1], [OUT[1], 0, 'inOutSine']]);
+  Shot.kf('#ah', 'opacity', [[0, 0], [38, 0, 'step'], [39, 1, 'step'], [OUT[0], 1], [OUT[1], 0, 'inOutSine']]);
+  Shot.kf('#arrowLab', 'opacity', [[0, 0], [30, 0], [44, 1, 'outCubic'], [OUT[0], 1], [OUT[1], 0, 'inOutSine']]);
+  // green: the marker pops on "Green.", the check draws itself
+  Shot.kf('#mb', 'opacity', [[0, 0], [60, 0, 'step'], [61, 1, 'step'], [OUT[0], 1], [OUT[1], 0, 'inOutSine']]);
+  Shot.kf('#mb', 'scale', [[0, 1.6], [60, 1.6], [72, 1, 'outBack']]);
+  Shot.kf('#lb', 'opacity', [[0, 0], [58, 0], [72, 1, 'outCubic'], [OUT[0], 1], [OUT[1], 0, 'inOutSine']]);
+  Shot.kf('#chk polyline', 'strokeDashoffset', [[0, 120], [66, 120], [86, 0, 'outCubic']]);
+  Shot.kf('#chk', 'opacity', [[0, 0], [66, 0, 'step'], [67, 1, 'step'], [OUT[0], 1], [OUT[1], 0, 'inOutSine']]);
+  // the real diff of the fix
+  const rise = (sel, a) => { Shot.kf(sel, 'opacity', [[0, 0], [a, 0], [a + 12, 1, 'outCubic'], [OUT[0], 1], [OUT[1], 0, 'inOutSine']]); Shot.kf(sel, 'translate', [[0, '0px 14px'], [a, '0px 14px'], [a + 14, '0px 0px', 'outCubic']]); };
+  rise('#d1', 92); rise('#d2', 108); rise('#dcap', 124);
+
+  // the robot hops for joy on the check
+  const b = document.getElementById('b');
+  Shot.hops(b, { x: 0, y: 0 }, [{ f: 68, dur: 16, h: 50 }, { f: 100, dur: 14, h: 30 }]);
+  Shot.kf(b, '--lx', [[0, -0.8], [60, -0.8], [70, -0.2, 'inOutSine'], [OUT[0], -0.2]]);
+  Shot.kf(b, '--ly', [[0, -0.2], [OUT[0], -0.2]]);
+  Shot.kf(b, '--op', [[0, 0], [10, 1, 'outCubic'], [OUT[0], 1], [OUT[1], 0, 'inOutSine']]);
+  // a quick dip to the background colour in and out, so that the cuts inside scene 12 are not hard
+  Shot.kf('#cut', 'opacity', [[0, 1], [10, 0, 'outCubic']]);
+</script>
+</body>
+</html>

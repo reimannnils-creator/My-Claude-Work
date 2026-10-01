@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>063</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 063 — "Hand-off". Four surfaces at the corners of a big rectangle (terminal, phone, web, desktop), joined by
+     dotted routes. A small session card with the robot-cursor on it travels round the loop; the route it travels
+     lights up in orange behind it and its label (Remote Control, Dispatch, claude --teleport, /desktop) lights up
+     as the voice names it. The card, the lit part of each route and the marching dots are all computed from the
+     frame number in one function (Clock.on), so they cannot drift apart. */
+  #all { left: 0; top: 0; width: 1920px; height: 1080px; }
+  .dev { opacity: 0; }
+  .win > .bar .title { font-size: 20px; }
+  .browser .url { font-size: 20px; color: var(--fg); }
+  .pl { height: 9px; border-radius: 5px; background: #2a2a28; }
+  .rt { --c: #3a3a37; background-image: radial-gradient(circle at 3px 3px, var(--c) 2.4px, transparent 3.1px); }
+  .rt.h { height: 6px; background-size: 16px 6px; background-repeat: repeat-x; }
+  .rt.v { width: 6px; background-size: 6px 16px; background-repeat: repeat-y; }
+  .rt.on { --c: #ff7a1a; }
+  .rl { height: 36px; padding: 0 16px; line-height: 36px; font-size: 24px; color: var(--dim); background: var(--bg); white-space: pre; border-radius: 8px; opacity: 0; }
+  #card { left: 0; top: 0; width: 124px; height: 84px; border: 2px solid var(--acc); border-radius: 12px; background: #121211; box-shadow: 0 0 26px rgba(255,122,26,.28); opacity: 0; }
+  #card .pl { background: #3a3a37; }
+  .cur { --size: 30; --cur: 1; --antl: 0; --ft: 0; --eyes: 0; --vis: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="all"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // ---------------------------------------------------------------- frames (n85 spoken from local 20: "Hand a session over:" 20-74,
+  // "Remote Control," 80-118, "Dispatch," 126-143, "or teleport." 147-181)
+  const LEGS = [{ a: 78, b: 116 }, { a: 124, b: 146 }, { a: 150, b: 188 }, { a: 192, b: 216 }];
+  const CARD = 26, EXIT = 222;
+  const sfx = [[0, 'tick', { gain: 0.4 }], [3, 'tick', { gain: 0.4, pitch: 1.1 }], [6, 'tick', { gain: 0.4, pitch: 1.2 }], [9, 'tick', { gain: 0.4, pitch: 1.3 }], [CARD, 'pop', { gain: 0.8 }], [EXIT, 'whoosh', { gain: 0.3 }]];
+  LEGS.forEach((L, i) => sfx.push([L.a - 2, 'whoosh', { gain: 0.3, pitch: 1 + i * 0.1 }], [L.a, 'blip', { gain: 0.6, pitch: 1 + i * 0.12 }], [L.b, 'land', { gain: 0.5 }]));
+  Shot.init({ id: 63, sfx });
+
+  const el = (parent, cls, css, html) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) d.style.cssText = css; if (html) d.innerHTML = html; parent.appendChild(d); return d; };
+  const pl = (parent, x, y, w) => el(parent, 'pl', `left:${x}px; top:${y}px; width:${w}px`);
+  const all = document.getElementById('all');
+  const CW = 0.6021 * 24;
+  Shot.kf(all, 'opacity', [[0, 1], [EXIT, 1], [238, 0, 'inOutSine']]);
+
+  // ---- the four surfaces: terminal (top left), phone (top right), web (bottom right), desktop (bottom left)
+  const SURF = [
+    { id: 'T', cls: 'win',     x: 180,  y: 180, w: 360, h: 220, cx: 360,  cy: 290 },
+    { id: 'P', cls: 'phone',   x: 1505, y: 145, w: 150, h: 290, cx: 1580, cy: 290 },
+    { id: 'W', cls: 'browser', x: 1380, y: 600, w: 400, h: 240, cx: 1580, cy: 720 },
+    { id: 'D', cls: 'win',     x: 160,  y: 600, w: 400, h: 240, cx: 360,  cy: 720 },
+  ];
+  const S = {};
+  SURF.forEach((d, i) => {
+    const bar = '<div class="bar"><i></i><i></i><i></i>' + (d.id === 'T' ? '<div class="title">Terminal</div>' : d.id === 'D' ? '<div class="title">Desktop app</div>' : d.id === 'W' ? '<div class="url">claude.ai/code</div>' : '') + '</div>';
+    const e = el(all, 'dev ' + d.cls, `left:${d.x}px; top:${d.y}px; width:${d.w}px; height:${d.h}px`, d.id === 'P' ? '' : bar);
+    if (d.id === 'P') {
+      el(e, '', 'left:0; right:0; top:36px; text-align:center; font-size:20px; color:#7c7c76', 'Phone');
+      pl(e, 24, 86, 100); pl(e, 24, 110, 70); pl(e, 24, 232, 100);
+    } else if (d.id === 'T') {
+      pl(e, 28, 66, 80); pl(e, 28, 90, 56);
+      el(e, '', 'left:28px; top:146px; font-size:24px; line-height:28px; white-space:pre', '<span class="dim">$ </span>claude');
+    } else if (d.id === 'W') { pl(e, 28, 84, 250); pl(e, 28, 108, 170); pl(e, 28, 132, 210); pl(e, 28, 190, 300); }
+    else { pl(e, 28, 100, 190); pl(e, 28, 124, 120); pl(e, 28, 148, 160); pl(e, 28, 196, 300); }
+    // entrance: fade and rise, staggered
+    const a = i * 3;
+    Shot.kf(e, 'opacity', [[0, 0], [a, 0], [a + 14, 1, 'outCubic']]);
+    Shot.kf(e, 'translate', [[0, '0px 30px'], [a, '0px 30px'], [a + 18, '0px 0px', 'outCubic']]);
+    S[d.id] = { el: e, x: d.cx, y: d.cy };
+  });
+  // a device is lit while the card sits on it (the terminal again at the very end)
+  const sit = { T: [[CARD, LEGS[0].a], [LEGS[3].b, 232]], P: [[LEGS[0].b, LEGS[1].a]], W: [[LEGS[1].b, LEGS[2].a]], D: [[LEGS[2].b, LEGS[3].a]] };
+  Object.keys(sit).forEach((id) => {
+    const o = [[0, '#3a3a37']], sh = [[0, '0 0 0 rgba(255,122,26,0)']];
+    sit[id].forEach(([a, z0]) => {
+      const r = Math.min(6, z0 - a), z = Math.max(z0, a + r);          // short stays (the web: 4 frames) light up faster
+      o.push([a, '#3a3a37'], [a + r, '#ff7a1a', 'outCubic'], [z, '#ff7a1a'], [z + 14, '#3a3a37', 'inOutSine']);
+      sh.push([a, '0 0 0 rgba(255,122,26,0)'], [a + r, '0 0 28px rgba(255,122,26,.35)', 'outCubic'], [z, '0 0 28px rgba(255,122,26,.35)'], [z + 14, '0 0 0 rgba(255,122,26,0)', 'inOutSine']);
+    });
+    Shot.kf(S[id].el, 'borderColor', o); Shot.kf(S[id].el, 'boxShadow', sh);
+  });
+
+  // ---- the four dotted routes: a faint base, an orange overlay revealed behind the card, a label on each route
+  const ROUTES = [
+    { name: 'Remote Control',    h: true,  x: 548,  y: 287, len: 949, dir: 1,  lx: 1022, ly: 290, from: 'T', to: 'P' },
+    { name: 'Dispatch',          h: false, x: 1577, y: 443, len: 149, dir: 1,  lx: 1580, ly: 517, from: 'P', to: 'W' },
+    { name: 'claude --teleport', h: true,  x: 568,  y: 717, len: 804, dir: -1, lx: 970,  ly: 720, from: 'W', to: 'D' },
+    { name: '/desktop',          h: false, x: 357,  y: 408, len: 184, dir: -1, lx: 360,  ly: 500, from: 'D', to: 'T' },
+  ];
+  ROUTES.forEach((r, i) => {
+    const css = r.h ? `left:${r.x}px; top:${r.y}px; width:${r.len}px` : `left:${r.x}px; top:${r.y}px; height:${r.len}px`;
+    r.base = el(all, 'rt ' + (r.h ? 'h' : 'v'), css);
+    r.on = el(all, 'rt on ' + (r.h ? 'h' : 'v'), css);
+    r.lab = el(all, 'rl', '', r.name);
+    const w = r.name.length * CW + 32;
+    r.lab.style.left = (r.lx - w / 2) + 'px'; r.lab.style.top = (r.ly - 18) + 'px';
+    const a = LEGS[i].a, b = LEGS[i].b;
+    Shot.kf(r.base, 'opacity', [[0, 0], [6 + i * 3, 0], [20 + i * 3, 1, 'outCubic']]);
+    Shot.kf(r.lab, 'opacity', [[0, 0], [10 + i * 3, 0], [24 + i * 3, 1, 'outCubic']]);
+    // label: dim, orange while the card travels this route (and a little after), then plain
+    Shot.kf(r.lab, 'color', [[0, '#7c7c76'], [a - 4, '#7c7c76'], [a + 2, '#ff7a1a', 'outCubic'], [b + 14, '#ff7a1a'], [b + 34, '#d8d8d0', 'inOutSine']]);
+    Shot.kf(r.on, 'opacity', [[0, 1], [b, 1], [b + 24, 0.5, 'inOutSine']]);
+  });
+
+  // ---- the session card with the robot-cursor on it
+  const card = el(all, '', '');
+  card.id = 'card';
+  pl(card, 16, 16, 70); pl(card, 16, 30, 44);
+  const b = el(card, 'robot cur', '--bx:26; --by:70; --size:30');
+  Robot.build(b);
+  Shot.kf(card, 'opacity', [[0, 0], [CARD, 0], [CARD + 8, 1, 'outCubic']]);
+  Shot.kf(b, '--glow', [[0, 1], [CARD + 6, 2.8, 'outCubic'], [CARD + 26, 1.2, 'inOutSine']].concat(LEGS.flatMap((L) => [[L.b, 1.2], [L.b + 3, 3, 'outCubic'], [L.b + 22, 1.2, 'inOutSine']])));
+  // squash & stretch: pop on the card, anticipation before every leg, landing squash after it (keys that would go back in time are skipped)
+  const syk = [[0, 1], [CARD + 2, 0.5], [CARD + 10, 1.12, 'outBack'], [CARD + 16, 1, 'inOutSine']];
+  LEGS.forEach((L) => [[L.a - 1, 0.86, 'inOutSine'], [L.a + 4, 1.08, 'outCubic'], [L.b - 2, 1, 'inOutSine'], [L.b + 2, 0.8, 'outCubic'], [L.b + 8, 1, 'outBack']]
+    .forEach((k) => { if (k[0] >= syk[syk.length - 1][0]) syk.push(k); }));
+  Shot.kf(b, '--sy', syk);
+
+  // ---- one function places the card, reveals the lit routes and moves the dots (frame number in, pixels out)
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  function place(f) {
+    let p = S.T, leg = -1, e = 0;
+    for (let i = 0; i < LEGS.length; i++) {
+      const L = LEGS[i], from = S[ROUTES[i].from], to = S[ROUTES[i].to];
+      if (f >= L.b) { p = to; continue; }
+      if (f > L.a) { e = Ease.E.inOutCubic((f - L.a) / (L.b - L.a)); leg = i; return { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e, e, leg }; }
+      p = from; break;
+    }
+    return { x: p.x, y: p.y, e: 0, leg: -1 };
+  }
+  Clock.on((f) => {
+    const q = place(f);
+    const pop = Ease.prog(f, CARD, CARD + 12, 'outCubic');
+    const lift = q.leg >= 0 ? 12 * Math.sin(Math.PI * q.e) : 0;
+    const dir = q.leg >= 0 ? (ROUTES[q.leg].h ? ROUTES[q.leg].dir : 0) : 0;
+    card.style.translate = `${(q.x - 62).toFixed(2)}px ${(q.y - 42 - lift + 16 * (1 - pop)).toFixed(2)}px`;
+    card.style.rotate = `${(dir * 3 * Math.sin(Math.PI * q.e)).toFixed(2)}deg`;
+    ROUTES.forEach((r, i) => {
+      const cx = q.x, cy = q.y;
+      let rev;
+      if (f <= LEGS[i].a) rev = 0;                       // not travelled yet
+      else if (f >= LEGS[i].b) rev = 1;                  // travelled
+      else if (r.h) rev = r.dir > 0 ? clamp((cx - r.x) / r.len) : clamp((r.x + r.len - cx) / r.len);
+      else rev = r.dir > 0 ? clamp((cy - r.y) / r.len) : clamp((r.y + r.len - cy) / r.len);
+      const pct = ((1 - rev) * 100).toFixed(3) + '%';
+      r.on.style.clipPath = r.h ? (r.dir > 0 ? `inset(0 ${pct} 0 0)` : `inset(0 0 0 ${pct})`) : (r.dir > 0 ? `inset(0 0 ${pct} 0)` : `inset(${pct} 0 0 0)`);
+      const m = (r.dir * f * 2.4).toFixed(2);              // the dots march in the direction of travel
+      r.on.style.backgroundPosition = r.h ? `${m}px 0px` : `0px ${m}px`;
+    });
+  });
+</script>
+</body>
+</html>

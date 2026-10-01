@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>073</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 073 — "Inside any conversation". Starts on the last frame of 072 (the terminal, the chip, him as the cursor). The terminal
+     closes, the cursor wakes up into the robot and he drops to the floor. A chat window builds up across the stage and the
+     conversation keeps going (new bubbles, the older ones scroll up) while a Design panel DOCKS into it from the right: the chat
+     narrows to make room. A calendar tag "16 September 2026", a "beta" tag on the panel and a "paid plans" label pop up as
+     they are spoken; he hops at every new thing. At the end the UI leaves; he stands on the floor line (first frame of 074). */
+  #term { left: 1160px; top: 290px; width: 600px; height: 360px; }
+  #term .bar .title { font-size: 20px; top: 9px; }
+  #term .tl { left: 30px; font-size: 24px; line-height: 1; color: var(--dim); white-space: pre; }
+  #prompt { left: 1190px; top: 502px; font-size: 32px; line-height: 1; color: var(--acc); white-space: pre; }
+  #chip { left: 1240px; top: 498px; width: 150px; height: 44px; border: 2px solid var(--acc); border-radius: 8px; background: rgba(255, 122, 26, .08); }
+  #chip .gl { left: 12px; top: 11px; width: 24px; height: 18px; border: 2px solid #d8d8d0; border-radius: 3px; }
+  #chip .gl::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 2px; background: #d8d8d0; }
+  #chip .tx { left: 46px; top: 0; font-size: 24px; line-height: 40px; color: var(--fg); }
+
+  #cw { left: 140px; top: 110px; width: 1640px; height: 490px; }
+  #cw > .bar .title, #dp > .bar .title { font-size: 20px; top: 9px; }
+  #msgs { left: 0; top: 44px; right: 0; bottom: 0; overflow: hidden; }
+  #mi { left: 0; top: 0; width: 100%; height: 100%; }
+  #mi .bubble { opacity: 0; }
+  #mi .ln { transform-origin: 0 50%; }
+  #dp { left: 1180px; top: 110px; width: 600px; height: 490px; translate: 800px 0; }
+  #dg { left: 0; top: 44px; right: 0; bottom: 0; background-image: radial-gradient(circle at 1.5px 1.5px, #34342f 1.5px, transparent 1.9px); background-size: 40px 40px; background-position: 18px 18px; }
+  #dg .sh { opacity: 0; }
+  #beta { right: 16px; top: 5px; height: 32px; line-height: 28px; font-size: 20px; padding: 0 14px; opacity: 0; scale: 0; }
+  #cal { left: 140px; top: 646px; width: 470px; height: 78px; border: 2px solid var(--edge); border-radius: 14px; background: var(--panel); opacity: 0; }
+  #cal .pg { left: 16px; top: 12px; width: 48px; height: 52px; border: 2px solid #d8d8d0; border-radius: 6px; }
+  #cal .pg::before { content: ""; position: absolute; left: -2px; right: -2px; top: -2px; height: 16px; background: var(--acc); border-radius: 6px 6px 0 0; }
+  #cal .pg::after { content: ""; position: absolute; left: 10px; top: 24px; width: 24px; height: 4px; background: #d8d8d0; box-shadow: 0 10px 0 #d8d8d0, 0 20px 0 #6a6a64; }
+  #cal .tx { left: 84px; top: 0; font-size: 30px; line-height: 74px; color: var(--fg); white-space: pre; }
+  #pp { left: 1180px; top: 650px; font-size: 28px; height: 56px; line-height: 52px; padding: 0 24px; border-radius: 28px; opacity: 0; scale: 0; }
+  #floor { left: 140px; top: 830px; width: 1640px; height: 2px; background: #2a2a28; transform-origin: 560px 50%; scale: 0 1; }
+  #b { --size: 56; --bx: 1400; --by: 800; --x: -150; --y: -252; --cur: 1; --antl: 0; --ft: 0; --eyes: 0; --vis: 0; --eo: .08; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="floor"></div>
+  <div class="win" id="cw"><div class="bar"><i></i><i></i><i></i><div class="title">chat</div></div>
+    <div id="msgs"><div id="mi"></div></div></div>
+  <div class="win" id="dp"><div class="bar"><i></i><i></i><i></i><div class="title">Design</div><div class="chip lit" id="beta">beta</div></div>
+    <div id="dg"><div class="sh" id="s1" style="left:40px;top:50px;width:190px;height:120px;border:3px solid #d8d8d0;border-radius:10px"></div>
+      <div class="sh" id="s2" style="left:310px;top:64px;width:130px;height:130px;border:3px solid var(--acc);border-radius:50%"></div>
+      <div class="sh" id="s3" style="left:60px;top:268px;width:470px;height:4px;border-radius:2px;background:#9a9a92"></div></div></div>
+  <div class="term" id="term"><div class="bar"><i></i><i></i><i></i><div class="title">Claude Code</div></div>
+    <div class="tl" style="top:84px">$ claude</div><div class="tl" style="top:124px">ready</div></div>
+  <div id="prompt">&gt;</div>
+  <div id="chip"><div class="gl"></div><div class="tx">design</div></div>
+  <div id="cal"><div class="pg"></div><div class="tx">16 September 2026</div></div>
+  <div class="chip fg" id="pp">paid plans</div>
+  <div id="rw" style="left:0; top:0; width:1920px; height:1080px; translate:160px 0px"><div class="robot idle" id="b"></div></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // conversation: [kind, y, height, time it appears]
+  const MSG = [['me', 24, 56, 30], ['ai', 98, 84, 38], ['me', 200, 56, 48], ['ai', 274, 84, 58], ['me', 376, 56, 112], ['ai', 450, 84, 124], ['me', 552, 56, 150], ['ai', 626, 84, 162]];
+  const HOP = [112, 150, 218, 256];
+  const sfx = [[0, 'swell', { gain: 0.3 }], [30, 'blip', { gain: 0.3 }], [44, 'pop', { gain: 0.5 }], [58, 'whoosh', { gain: 0.3 }], [86, 'snap', { gain: 0.5 }], [142, 'pop', { gain: 0.4, pitch: 1.2 }], [172, 'pop', { gain: 0.4, pitch: 1.4 }],
+    [218, 'pop', { gain: 0.5, pitch: 1.1 }], [256, 'pop', { gain: 0.5, pitch: 0.9 }], [10, 'chirp', { gain: 0.3 }], [20, 'blip', { gain: 0.3, pitch: 1.2 }]];
+  MSG.forEach(([k, y, h, t]) => sfx.push([t, k === 'me' ? 'tick' : 'blip', { gain: 0.3, pitch: k === 'me' ? 1.2 : 0.9 }]));
+  Shot.init({ id: 73, sfx });
+  const $ = (id) => document.getElementById(id);
+
+  // ---- the terminal closes (it is the last frame of 072 at frame 0), the chat window builds
+  Shot.kf('#term', 'clipPath', [[0, 'inset(0 0 0% 0)'], [4, 'inset(0 0 0% 0)'], [22, 'inset(0 0 100% 0)', 'inOutCubic']]);
+  Shot.kf('#term', 'opacity', [[0, 1], [20, 1], [24, 0, 'inOutSine']]);
+  ['#prompt', '#chip'].forEach((id) => Shot.kf(id, 'opacity', [[0, 1], [4, 1], [16, 0, 'inOutSine']]));
+  Shot.kf('#chip', 'scale', [[0, 1], [4, 1], [16, 0.8, 'inOutSine']]);
+  Shot.kf('#cw', 'clipPath', [[0, 'inset(0 100% 100% 0)'], [18, 'inset(0 100% 100% 0)'], [40, 'inset(0 0% 0% 0)', 'outCubic']]);
+  Shot.kf('#cw', 'width', [[0, '1640px'], [56, '1640px'], [88, '1020px', 'outCubic']]);        // the chat narrows as the panel docks into it
+  const mi = $('mi');
+  MSG.forEach(([k, y, h, t], i) => {
+    const d = document.createElement('div');
+    d.className = 'bubble ' + (k === 'me' ? 'me' : 'ai');
+    d.style.cssText = `left:${k === 'me' ? 470 : 30}px; top:${y}px; width:${k === 'me' ? 380 : 440}px; height:${h}px`;
+    const bars = k === 'me' ? [[24, 22, 260]] : [[24, 28, 300], [24, 52, 210]];
+    bars.forEach(([x, yy, w]) => { const l = document.createElement('div'); l.className = 'ln' + (k === 'ai' && yy === 28 ? ' hi' : ''); l.style.cssText = `left:${x}px; top:${yy}px; width:${w}px`; d.appendChild(l); Shot.kf(l, 'scale', [[0, '0 1'], [t + 3, '0 1'], [t + 13, '1 1', 'outCubic']]); });
+    mi.appendChild(d);
+    Shot.kf(d, 'opacity', [[0, 0], [t, 0], [t + 4, 1, 'outCubic']]);
+    Shot.kf(d, 'translate', [[0, '0px 40px'], [t, '0px 40px'], [t + 12, '0px 0px', 'outBack']]);
+  });
+  Shot.kf(mi, 'translate', [[0, '0px 0px'], [124, '0px 0px'], [140, '0px -100px', 'outCubic'], [160, '0px -100px'], [174, '0px -180px', 'outCubic'], [178, '0px -180px'], [188, '0px -270px', 'outCubic']]);
+
+  // ---- the Design panel docks in from the right; its drawing builds while the conversation goes on
+  Shot.kf('#dp', 'translate', [[0, '800px 0px'], [56, '800px 0px'], [88, '0px 0px', 'outCubic']]);
+  [['s1', 80, 'outBack'], ['s2', 142, 'outBack']].forEach(([id, t]) => { Shot.kf('#' + id, 'opacity', [[0, 0], [t, 0], [t + 3, 1, 'outCubic']]); Shot.kf('#' + id, 'scale', [[0, 0], [t, 0], [t + 14, 1, 'outBack']]); });
+  Shot.kf('#s3', 'opacity', [[0, 0], [172, 0], [173, 1]]);
+  Shot.kf('#s3', 'scale', [[0, '0 1'], [172, '0 1'], [190, '1 1', 'outCubic']]);
+  Shot.kf('#dp', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [84, '0 0 0 rgba(255,122,26,0)'], [92, '0 0 38px rgba(255,122,26,.4)', 'outCubic'], [120, '0 0 0 rgba(255,122,26,0)', 'inOutSine'], [218, '0 0 0 rgba(255,122,26,0)'], [224, '0 0 38px rgba(255,122,26,.4)', 'outCubic'], [250, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf('#cal', 'opacity', [[0, 0], [44, 0], [50, 1, 'outCubic'], [268, 1], [288, 0, 'inOutSine']]);
+  Shot.kf('#cal', 'translate', [[0, '0px 16px'], [44, '0px 16px'], [58, '0px 0px', 'outBack']]);
+  Shot.kf('#beta', 'opacity', [[0, 0], [218, 0], [220, 1, 'outCubic']]);
+  Shot.kf('#beta', 'scale', [[0, 0], [218, 0], [230, 1, 'outBack']]);
+  Shot.kf('#pp', 'opacity', [[0, 0], [256, 0], [258, 1, 'outCubic'], [268, 1], [288, 0, 'inOutSine']]);
+  Shot.kf('#pp', 'scale', [[0, 0], [256, 0], [268, 1, 'outBack']]);
+  // the UI leaves at the end (the floor line stays, it is the first frame of 074)
+  Shot.kf('#cw', 'opacity', [[0, 1], [266, 1], [290, 0, 'inOutSine']]);
+  Shot.kf('#dp', 'opacity', [[0, 1], [266, 1], [290, 0, 'inOutSine']]);
+  Shot.kf('#floor', 'scale', [[0, '0 1'], [66, '0 1'], [96, '1 1', 'outCubic']]);
+
+  // ---- the robot wakes up out of the cursor (antenna, visor, eyes, then the body grows), drops to the floor, hops at every new thing
+  const b = $('b');
+  Shot.kf(b, '--antl', [[0, 0], [4, 0], [16, 1, 'outBack']]);
+  Shot.kf(b, '--vis', [[0, 0], [10, 0], [22, 1, 'outCubic']]);
+  Shot.kf(b, '--eyes', [[0, 0], [14, 0], [24, 1, 'outCubic']]);
+  Shot.kf(b, '--eo', [[0, 0.08], [22, 0.08], [34, 1, 'outBack']]);
+  Shot.kf(b, '--cur', [[0, 1], [16, 1], [38, 0, 'inOutCubic']]);
+  Shot.kf(b, '--size', [[0, 56], [16, 56], [42, 150, 'outBack']]);
+  Shot.kf(b, '--ft', [[0, 0], [34, 0], [48, 1, 'outBack']]);
+  Shot.kf(b, '--cb', [[0, 1]]);
+  Shot.kf(b, '--glow', [[0, 1.4], [16, 2.0, 'outCubic'], [60, 1, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [14, 0], [20, -12, 'outSine'], [36, 8, 'inOutSine'], [52, -4, 'inOutSine'], [70, 0, 'inOutSine']]);
+  Shot.hops(b, { x: -150, y: -252 }, [{ f: 46, x: -800, y: 30, dur: 24, h: 40 }, ...HOP.map((f) => ({ f, x: -800, y: 30, dur: 12, h: 24 }))]);
+  Shot.kf(b, '--lx', [[0, 0], [10, -0.6, 'inOutSine'], [22, 0.5, 'inOutSine'], [34, -0.4, 'inOutSine'], [46, -0.8, 'inOutSine'], [96, -0.8], [104, 0.8, 'inOutSine'], [116, -0.7, 'inOutSine'], [150, 0.6, 'inOutSine'], [166, -0.7, 'inOutSine'], [212, 0.8, 'inOutSine'], [232, 0.1, 'inOutSine'], [250, 0.8, 'inOutSine'], [272, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [46, 0], [56, -0.5, 'inOutSine'], [96, -0.3, 'inOutSine'], [200, -0.3], [232, 0.3, 'inOutSine'], [268, 0, 'inOutSine']]);
+</script>
+</body>
+</html>

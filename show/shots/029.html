@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>029</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 029 — "Not on the robot". Starts on 028's last frame. The camera pans on, the lever world slides out of the
+     frame and the robot steps off it onto the floor line next to the chat input: robot, pill and send button in
+     one line. The pointer hovers the send button and the pill (a bracket: "next to send"), then goes for the robot:
+     he shakes his head, hops away to the left, the pointer returns and clicks the pill. The stage empties. */
+  #ui { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #cam { left: 0; top: 0; width: 1920px; height: 1080px; translate: -920px 0px; }
+  #w1 { left: 0; top: 0; width: 1920px; height: 1080px; opacity: .3; }
+  .big { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+  #base { left: 1120px; top: 832px; width: 560px; height: 20px; border: 3px solid #3a3a37; border-radius: 10px; background: #101010; }
+  .slot { top: 872px; width: 128px; height: 46px; border: 2px solid #2a2a28; border-radius: 12px; font-size: 22px; line-height: 42px; text-align: center; color: var(--dim); }
+  #s3 { border-color: #ff7a1a; color: #ff7a1a; box-shadow: 0 0 22px rgba(255,122,26,.35); }
+  #rig { left: 1400px; top: 800px; width: 0; height: 0; transform-origin: 0 0; rotate: 30deg; }
+  #arm { left: -16px; top: -190px; width: 32px; height: 190px; border: 3px solid #3a3a37; border-radius: 12px; background: #101010; }
+  #plate { left: -125px; top: -214px; width: 250px; height: 24px; border: 3px solid #3a3a37; border-radius: 12px; background: #131312; }
+  #disc { left: -34px; top: -34px; width: 68px; height: 68px; border: 3px solid #3a3a37; border-radius: 50%; background: #131312; }
+  #dot { left: -6px; top: -26px; width: 12px; height: 12px; border-radius: 50%; background: #ff7a1a; }
+
+  #right { left: 920px; top: 0; width: 1920px; height: 1080px; }
+  #svgwin { -webkit-mask-image: linear-gradient(to bottom, transparent 150px, #000 520px); mask-image: linear-gradient(to bottom, transparent 150px, #000 520px); }
+  #box { left: 1040px; top: 500px; width: 800px; }
+  #send { left: 1770px; top: 514px; }
+  #pill { left: 1540px; top: 514px; width: 216px; }
+  #menu { left: 1280px; top: 254px; width: 560px; height: 232px; transform-origin: 368px 288px; opacity: 0; clip-path: inset(232px 192px 0px 368px round 18px); }
+  .row .chipx { right: 28px; top: 16px; position: absolute; }
+  .dots { right: 28px; top: 0; width: 160px; height: 72px; }
+  .dots .d { top: 27px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #3a3a37; background: transparent; }
+  .dots .trk { left: 8px; top: 35px; width: 144px; height: 2px; background: #2a2a28; border: 0; border-radius: 1px; }
+  .dots .on { background: #ff7a1a; border-color: #ff7a1a; }
+  #tg { right: 28px; top: 14px; }
+
+  #div { left: 959px; top: 110px; width: 2px; height: 820px; background: #2a2a28; }
+  .cap { top: 130px; font-size: 28px; line-height: 1.2; white-space: pre; color: var(--dim); }
+  .cap .w { display: inline-block; }
+  .cap .fg { color: var(--fg); }
+  .cap .acc { color: var(--acc); }
+  #ground { left: 0; top: 584px; width: 740px; height: 2px; background: #2a2a28; transform-origin: 100% 50%; }
+  #lab { left: 1262px; top: 612px; width: 284px; text-align: center; font-size: 24px; color: var(--acc); white-space: pre; opacity: 0; }
+  .ring { width: 60px; height: 60px; border: 3px solid #ff7a1a; border-radius: 50%; opacity: 0; }
+  #px, #py { left: 0; top: 0; width: 0; height: 0; }
+  #ptr { left: 0; top: 0; width: 40px; height: 60px; transform-origin: 0 0; }
+  #ptr svg { left: 0; top: 0; width: 40px; height: 60px; overflow: visible; }
+  .draw { fill: none; stroke-dasharray: 1000 2000; stroke-dashoffset: 1003; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="ui">
+    <div id="cam">
+      <div id="w1">
+        <svg class="big" viewBox="0 0 1920 1080">
+          <path d="M1332.9,700.5 A120,120 0 0 1 1467.1,700.5" fill="none" stroke="#2a2a28" stroke-width="3" stroke-dasharray="3 9"/>
+          <path d="M1340.0,696.1 A120,120 0 0 1 1460.0,696.1" pathLength="60" fill="none" stroke="#ff7a1a" stroke-width="4" stroke-linecap="round" stroke-dasharray="60 200"/>
+          <path d="M1372.0,695.7 L1365.8,672.5 M1428.0,695.7 L1434.2,672.5" stroke="#2a2a28" stroke-width="3" stroke-linecap="round"/>
+          <path d="M1348.0,709.9 L1331.0,680.5" stroke="#3a3a37" stroke-width="5" stroke-linecap="round"/>
+          <path d="M1452.0,709.9 L1469.0,680.5" stroke="#ff7a1a" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <div id="base"></div>
+        <div class="slot" id="s0" style="left:1129px">Haiku</div>
+        <div class="slot" id="s1" style="left:1267px">Sonnet</div>
+        <div class="slot" id="s2" style="left:1405px">Opus</div>
+        <div class="slot" id="s3" style="left:1543px">Fable</div>
+        <div id="rig"><div id="arm"></div><div id="plate"></div><div id="disc"></div><div id="dot"></div></div>
+      </div>
+      <div id="right">
+        <svg id="svgwin" class="big" viewBox="0 0 1920 1080">
+          <path d="M1010,150 V898 Q1010,916 1028,916 H1852 Q1870,916 1870,898 V150" fill="none" stroke="#3a3a37" stroke-width="3"/>
+        </svg>
+        <div class="inputbox" id="box"></div>
+        <div class="send" id="send"></div>
+        <div class="menu" id="menu">
+          <div class="row" id="r1" style="top:0">Model<div class="chip fg chipx">Sonnet 5.5</div></div>
+          <div class="row" id="r2" style="top:76px">Effort
+            <div class="dots"><div class="d trk"></div><div class="d on" style="left:0"></div><div class="d on" style="left:35px"></div><div class="d on" style="left:71px"></div><div class="d" style="left:106px"></div><div class="d" style="left:142px"></div></div>
+          </div>
+          <div class="row" id="r3" style="top:152px">Thinking<div class="toggle on" id="tg"></div></div>
+        </div>
+        <div class="pill" id="pill">Sonnet 5.5</div>
+      </div>
+    </div>
+    <div id="ground"></div>
+    <div id="div"></div>
+    <div class="cap" id="capL" style="left:120px; opacity:.3"><span style="color:#7c7c76">in this film:</span> <span class="acc">Claude</span> <span class="fg">flips the switches</span></div>
+    <div class="cap" id="capR" style="left:1040px"><span style="color:#d8d8d0">in a real chat</span><span class="w">:</span> <span class="w acc">YOU</span> <span class="w fg">click</span> <span class="w fg">the</span> <span class="w fg">model</span> <span class="w fg">menu</span></div>
+    <svg class="big" viewBox="0 0 1920 1080">
+      <path id="brk" class="draw" d="M1262,596 V610 H1546 V596" pathLength="1000" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div id="lab">next to send</div>
+    <div class="robot idle" id="b" style="--size:260; --bx:587; --by:614.7; --rot:30; --op:.3; --lx:.9; --ly:0; --glow:1.2"></div>
+    <div class="ring" id="ring1" style="left:1322px; top:520px"></div>
+    <div id="px"><div id="py"><div id="ptr"><svg viewBox="0 0 40 60"><path id="ptrp" d="M1.5,1.5 L1.5,41 L11,32.5 L18,48 L25,45 L18,30 L31,30 Z" fill="#0d0d0d" stroke="#d8d8d0" stroke-width="3" stroke-linejoin="round"/></svg></div></div></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 29, sfx: [[2, 'whoosh', { gain: 0.45 }], [42, 'tick', { gain: 0.5 }], [60, 'tick', { gain: 0.5, pitch: 1.2 }], [66, 'chirp', { gain: 0.4, pitch: 1.2 }], [93, 'blip', { gain: 0.5, pitch: 0.9 }], [97, 'blip', { gain: 0.5, pitch: 0.75 }], [101, 'blip', { gain: 0.5, pitch: 0.9 }], [105, 'blip', { gain: 0.5, pitch: 0.75 }],
+    [128, 'snap', { gain: 1 }], [131, 'pop', { gain: 0.8 }], [152, 'whoosh', { gain: 0.3, pitch: 0.7 }]] });
+  const $ = (s) => document.querySelector(s);
+  const b = $('#b');
+
+  // ---- pan on: the lever world and the divider leave, the chat input is left in the middle of the frame
+  Shot.kf('#cam', 'translate', [[0, '-920px 0px'], [4, '-920px 0px'], [30, '-1200px 0px', 'inOutCubic']]);
+  Shot.kf('#w1', 'opacity', [[0, 0.3], [4, 0.3], [24, 0, 'inOutSine']]);
+  Shot.kf('#capL', 'opacity', [[0, 0.3], [4, 0.3], [20, 0, 'inOutSine']]);
+  Shot.kf('#capR', 'opacity', [[0, 1], [10, 1], [28, 0, 'inOutSine']]);
+  Shot.kf('#div', 'opacity', [[0, 1], [4, 1], [24, 0, 'inOutSine']]);
+  Shot.kf('#ground', 'scale', [[0, '0 1'], [12, '0 1'], [34, '1 1', 'outCubic']]);
+
+  // ---- the robot steps off the lever (the lever has gone out of the frame by the time he lands) and wakes up;
+  //      later he shakes his head and hops away to the left, off the stage
+  Shot.hops(b, { x: 0, y: 0 }, [
+    { f: 8, x: 33, y: -30.7, dur: 22, h: 70, sq: 0.2 },
+    { f: 108, x: -300, y: -30.7, dur: 12, h: 46 }, { f: 131, x: -620, y: -30.7, dur: 12, h: 46 }, { f: 154, x: -960, y: -30.7, dur: 12, h: 46 },
+  ]);
+  Shot.kf(b, '--op', [[0, 0.3], [4, 0.3], [20, 1, 'inOutSine']]);
+  Shot.kf(b, '--rot', [[0, 30], [8, 30], [30, 0, 'outBack'], [92, 0], [95, -9, 'inOutSine'], [99, 9, 'inOutSine'], [103, -9, 'inOutSine'], [107, 9, 'inOutSine'], [110, 0, 'inOutSine']]);
+  Shot.kf(b, '--size', [[0, 260], [8, 260], [30, 170, 'inOutCubic']]);
+  Shot.kf(b, '--lx', [[0, 0.9], [8, 0.9], [34, 0.5, 'inOutSine'], [60, 0.8, 'inOutSine'], [84, 0.5, 'inOutSine'], [92, 0.9, 'inOutSine'], [95, -0.9, 'inOutSine'], [99, 0.9, 'inOutSine'], [103, -0.9, 'inOutSine'], [107, 0.9, 'inOutSine'], [118, -0.9, 'inOutSine'], [200, -0.9]]);
+  Shot.kf(b, '--ly', [[0, 0], [30, -0.2, 'inOutSine'], [60, -0.4, 'inOutSine'], [84, -0.3, 'inOutSine'], [92, -0.5, 'inOutSine'], [110, 0, 'inOutSine'], [200, 0]]);
+  Shot.kf(b, '--es', [[0, 1], [84, 1], [92, 1.3, 'outCubic'], [110, 1, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [8, 0], [34, -12, 'outSine'], [52, 6, 'inOutSine'], [70, -3, 'inOutSine'], [90, 0, 'inOutSine'], [96, 18, 'outCubic'], [108, -14, 'inOutSine'], [126, 0, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1.2], [20, 1.2], [34, 1, 'inOutSine']]);
+
+  // ---- the pointer: send (f44), pill (f62), the robot (f92), back to the pill, click at f128
+  const PX = [[0, 1500], [28, 1500], [44, 1516, 'inOutCubic'], [52, 1516], [64, 1352, 'inOutCubic'], [76, 1352], [92, 690, 'inOutCubic'], [108, 690], [128, 1352, 'inOutCubic'], [200, 1352]];
+  const PY = [[0, 650], [28, 650], [44, 550, 'inOutCubic'], [52, 550], [64, 550, 'inOutCubic'], [76, 550], [92, 480, 'inOutCubic'], [108, 480], [128, 550, 'inOutCubic'], [200, 550]];
+  Shot.kf('#px', 'translate', PX.map(([f, v, e]) => [f, v + 'px 0px', e]));
+  Shot.kf('#py', 'translate', PY.map(([f, v, e]) => [f, '0px ' + v + 'px', e]));
+  Shot.kf('#ptr', 'scale', [[0, 1], [127, 1], [130, 0.82, 'inOutSine'], [137, 1, 'outBack']]);
+  Shot.kf('#ptrp', 'stroke', [[0, '#d8d8d0'], [127, '#d8d8d0'], [130, '#ff7a1a', 'outCubic'], [146, '#d8d8d0', 'inOutSine']]);
+  Shot.kf('#ring1', 'opacity', [[0, 0], [128, 0], [129, 0.9, 'step'], [150, 0, 'outQuad']]);
+  Shot.kf('#ring1', 'scale', [[0, 0.3], [128, 0.3], [150, 2.2, 'outCubic']]);
+
+  // ---- "next to send": send and pill light up in turn, a bracket draws under both
+  Shot.kf('#send', 'borderColor', [[0, '#3a3a37'], [42, '#3a3a37'], [48, '#ff7a1a', 'outCubic'], [74, '#ff7a1a'], [86, '#3a3a37', 'inOutSine']]);
+  Shot.kf('#send', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [42, '0 0 0 rgba(255,122,26,0)'], [48, '0 0 24px rgba(255,122,26,.5)', 'outCubic'], [74, '0 0 24px rgba(255,122,26,.5)'], [86, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf('#pill', 'borderColor', [[0, '#3a3a37'], [58, '#3a3a37'], [64, '#ff7a1a', 'outCubic'], [74, '#ff7a1a'], [90, '#3a3a37', 'inOutSine'], [127, '#3a3a37'], [133, '#ff7a1a', 'outCubic'], [200, '#ff7a1a']]);
+  Shot.kf('#pill', 'color', [[0, '#d8d8d0'], [58, '#d8d8d0'], [64, '#ff7a1a', 'outCubic'], [74, '#ff7a1a'], [90, '#d8d8d0', 'inOutSine'], [127, '#d8d8d0'], [133, '#ff7a1a', 'outCubic'], [200, '#ff7a1a']]);
+  Shot.kf('#pill', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [58, '0 0 0 rgba(255,122,26,0)'], [64, '0 0 24px rgba(255,122,26,.5)', 'outCubic'], [74, '0 0 24px rgba(255,122,26,.5)'], [90, '0 0 0 rgba(255,122,26,0)', 'inOutSine'], [127, '0 0 0 rgba(255,122,26,0)'], [133, '0 0 34px rgba(255,122,26,.65)', 'outCubic'], [154, '0 0 14px rgba(255,122,26,.3)', 'inOutSine']]);
+  Shot.kf('#pill', 'scale', [[0, 1], [128, 1], [131, 0.92, 'inOutSine'], [144, 1.03, 'outBack'], [152, 1, 'inOutSine']]);
+  Shot.kf('#brk', 'strokeDashoffset', [[0, 1003], [46, 1003], [66, 0, 'inOutCubic']]);
+  Shot.kf('#brk', 'opacity', [[0, 1], [74, 1], [86, 0, 'inOutSine']]);
+  Shot.kf('#lab', 'opacity', [[0, 0], [58, 0], [68, 1, 'outCubic'], [74, 1], [86, 0, 'inOutSine']]);
+  Shot.kf('#lab', 'translate', [[0, '0px 8px'], [58, '0px 8px'], [68, '0px 0px', 'outCubic']]);
+
+  // ---- the click opens the menu; then the stage empties (the whole UI layer fades; the robot is long gone)
+  Shot.kf('#menu', 'opacity', [[0, 0], [130, 0], [134, 1, 'outCubic']]);
+  Shot.kf('#menu', 'clipPath', [[0, 'inset(232px 192px 0px 368px round 18px)'], [130, 'inset(232px 192px 0px 368px round 18px)'], [154, 'inset(0px 0px 0px 0px round 18px)', 'outBack']]);
+  Shot.kf('#menu', 'translate', [[0, '0px 14px'], [130, '0px 14px'], [154, '0px 0px', 'outCubic']]);
+  Shot.kf('#ui', 'opacity', [[0, 1], [150, 1], [174, 0, 'inOutSine']]);
+</script>
+</body>
+</html>

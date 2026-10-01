@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>083</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 083 — "Quiz". An empty stage; the word QUIZ types itself in, shrinks into the corner as the floor line is drawn, the robot hops in
+     and bounces excitedly while the MODEL and EFFORT selectors draw themselves, then he test-bumps one slot.
+     (Scene 11 "The switch quiz": the camera is a JS function of the frame; the world, the robot and the
+     background dots are all drawn through it; the selectors stand at the same world positions in every shot.) */
+  @property --lit   { syntax: "<number>"; inherits: true;  initial-value: 0; }
+  @property --draw  { syntax: "<number>"; inherits: true;  initial-value: 1; }
+  @property --pulse { syntax: "<number>"; inherits: true;  initial-value: 0; }
+  @property --press { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+  /* camera: set per frame from JS (world -> stage), the robot is mapped through the same camera */
+  .stage { --zs: 1; --cs: 1; --sn: 0; --cx: 960; --cy: 540; --cr: 0; }
+  #bg, #world, #world2 { left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+  #bgd { left: -1800px; top: -1800px; width: 5520px; height: 4680px;
+         background-image: radial-gradient(circle, rgba(216,216,208,.085) 0 2px, transparent 2.6px); background-size: 120px 120px; }
+  #b {
+    --rs: 180; --wx: 960; --wy: 740;
+    --size: calc(var(--rs) * var(--zs));
+    --bx: calc(960 + var(--zs) * (var(--cs) * (var(--wx) - var(--cx)) - var(--sn) * (var(--wy) - var(--cy))));
+    --by: calc(540 + var(--zs) * (var(--sn) * (var(--wx) - var(--cx)) + var(--cs) * (var(--wy) - var(--cy))));
+    translate: calc(var(--zs) * (var(--cs) * var(--x) - var(--sn) * var(--y)) * 1px) calc(var(--zs) * (var(--sn) * var(--x) + var(--cs) * var(--y)) * 1px);
+    rotate: calc((var(--rot) + var(--cr)) * 1deg);
+  }
+
+  /* header and progress dots (part of the world: the camera may leave them) */
+  #hdr { left: 120px; top: 48px; font-size: 30px; line-height: 40px; letter-spacing: .2em; color: var(--dim); white-space: pre; transform-origin: 0 0; }
+  #hcur { position: absolute; left: 96.252px; top: 7px; width: 17px; height: 27px; background: var(--acc); }
+  #dots { left: 300px; top: 57px; width: 170px; height: 24px; }
+  #dots .dot { position: absolute; display: block; top: 0; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #3a3a37;
+         background: rgba(255,122,26,calc(var(--lit) * 1));
+         border-color: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #3a3a37);
+         box-shadow: 0 0 calc(var(--lit) * 18px) rgba(255,122,26,calc(var(--lit) * .6)); }
+
+  /* the two selectors (the same in every shot) */
+  #floor { left: -1400px; top: 739px; width: 4720px; height: 2px; background: #1c1c1b; }
+  .rowlab { font-size: 26px; line-height: 1; letter-spacing: .14em; color: var(--dim); white-space: pre; }
+  .slot { height: 88px; border-radius: 22px; opacity: clamp(0, calc(var(--draw) * 4), 1);
+          background: linear-gradient(rgba(255,122,26,calc(var(--lit) * .1)), rgba(255,122,26,calc(var(--lit) * .1))), #101010;
+          box-shadow: 0 0 calc(var(--lit) * 24px + var(--pulse) * 36px) rgba(255,122,26,calc(var(--lit) * .34 + var(--pulse) * .3));
+          translate: 0 calc(var(--press) * 1px); }
+  .slot svg { left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+  .slot rect { fill: none; stroke: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #3a3a37);
+               stroke-width: calc(2px + var(--lit) * 1.5px); stroke-dasharray: 1 2; stroke-dashoffset: calc(1 - var(--draw)); }
+  .slot .t { left: 0; top: 0; width: 100%; text-align: center; font-size: 32px; line-height: 88px; white-space: pre;
+             color: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #7c7c76);
+             opacity: clamp(0, calc((var(--draw) - .5) * 2.4), 1); }
+
+  /* task card, file chips */
+  .card { background: #121211; border: 2px solid #3a3a37; border-radius: 20px; box-shadow: 0 14px 0 -6px #0b0b0b; }
+  .card .tag { left: 36px; top: 20px; font-size: 22px; line-height: 1; letter-spacing: .16em; color: var(--dim); white-space: pre; }
+  .card .tag i { position: absolute; left: -2px; top: -1px; width: 0; height: 0; }
+  .card .txt { left: 36px; top: 50px; font-size: 48px; line-height: 60px; color: var(--fg); white-space: pre; }
+  .card.heavy { border-width: 4px; border-color: #4a4a46; box-shadow: 0 18px 0 -6px #0b0b0b; }
+  .slot.s { height: 72px; border-radius: 19px; }
+  .slot.s .t { line-height: 72px; font-size: 30px; color: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #d8d8d0); }
+  .slot.s rect { stroke: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #4a4a46); }
+  .blab { width: 380px; text-align: center; font-size: 26px; line-height: 1; letter-spacing: .04em; color: var(--dim); white-space: pre; }
+  .vsep { width: 2px; height: 440px; background: #1c1c1b; }
+  .stage .dot { position: absolute; display: block; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #3a3a37;
+         background: rgba(255,122,26,calc(var(--lit) * 1)); border-color: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #3a3a37);
+         box-shadow: 0 0 calc(var(--lit) * 18px) rgba(255,122,26,calc(var(--lit) * .6)); }
+  @property --ang { syntax: "<number>"; inherits: true; initial-value: 0; }
+  .bcol { left: 0; top: 0; width: 0; height: 0; }
+  .dial { width: 220px; height: 220px; translate: 0 calc(var(--press) * 1px); opacity: clamp(0, calc(var(--draw) * 3), 1); }
+  .dial svg { left: 0; top: 0; width: 220px; height: 220px; overflow: visible; }
+  .dial circle { fill: none; stroke: #4a4a46; stroke-width: 3px; stroke-dasharray: 1 2; stroke-dashoffset: calc(1 - var(--draw)); transform: rotate(-90deg); transform-origin: 110px 110px; }
+  .dial line { stroke-width: 3px; stroke-linecap: round; }
+  .dial .knob { left: 56px; top: 56px; width: 108px; height: 108px; border-radius: 50%; border: 2px solid #4a4a46; background: #131312; }
+  .dial .dlab { left: 56px; top: 118px; width: 108px; text-align: center; font-size: 20px; line-height: 1; color: var(--dim); white-space: pre; }
+  .dial .needle { left: 107px; top: 62px; width: 6px; height: 48px; border-radius: 3px; background: var(--acc); transform-origin: 3px 48px; rotate: calc(var(--ang) * 1deg); }
+  .dial .pivot { left: 102px; top: 102px; width: 16px; height: 16px; border-radius: 50%; background: #131312; border: 3px solid var(--acc); }
+  .step { background: #101010; border: 2px solid #34342f; border-bottom: 0; border-radius: 12px 12px 0 0; transform-origin: 50% 100%; }
+  .step .lip { left: -2px; right: -2px; top: -2px; height: 4px; border-radius: 2px; background: #34342f; }
+  .step .sl { left: 0; top: 16px; width: 100%; text-align: center; font-size: 22px; line-height: 1; color: var(--dim); white-space: pre; }
+  .tl { white-space: pre; }
+  .caret { background: var(--acc); opacity: 0; }
+  .fchip { height: 40px; line-height: 36px; font-size: 22px; text-align: center; color: var(--dim); border: 2px solid #34342f; border-radius: 10px; background: #0f0f0e; white-space: pre; }
+
+  /* verdict stamps, drawn in CSS: a double frame with ink specks */
+  .stamp { height: 112px; border: 7px solid var(--acc); border-radius: 18px; color: var(--acc); font-weight: bold; font-size: 72px; line-height: 96px;
+           letter-spacing: .07em; text-align: center; white-space: pre; background: rgba(255,122,26,.07); opacity: 0;
+           mask-image: radial-gradient(circle at 9% 24%, transparent 0 3px, #000 3.5px), radial-gradient(circle at 31% 82%, transparent 0 4px, #000 4.5px),
+                       radial-gradient(circle at 58% 14%, transparent 0 3px, #000 3.5px), radial-gradient(circle at 83% 71%, transparent 0 5px, #000 5.5px),
+                       radial-gradient(circle at 93% 22%, transparent 0 3px, #000 3.5px), radial-gradient(circle at 47% 58%, transparent 0 2px, #000 2.5px);
+           mask-composite: intersect; }
+  .stamp::after { content: ""; position: absolute; left: 5px; top: 5px; right: 5px; bottom: 5px; border: 2px solid rgba(255,122,26,.5); border-radius: 9px; }
+  .ring { border: 3px solid var(--acc); border-radius: 22px; opacity: 0; }
+  .spark { width: 14px; height: 5px; margin: -3px 0 0 -7px; border-radius: 2px; background: var(--acc); opacity: 0; }
+
+
+  #hdr .hc { opacity: 0; }
+  #dots .dot { opacity: 0; }
+  .rowlab { opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="bg"><div id="bgd"></div></div>
+  <div id="world">
+  <div id="hdr"><span class="hc">Q</span><span class="hc">U</span><span class="hc">I</span><span class="hc">Z</span><i id="hcur"></i></div>
+  <div id="dots"><i class="dot" id="d0" style="left:0"></i><i class="dot" id="d1" style="left:48px"></i><i class="dot" id="d2" style="left:96px"></i><i class="dot" id="d3" style="left:144px"></i></div>
+  <div id="floor"></div>
+  <div class="rowlab" id="labM" style="left:100px;top:766px">MODEL</div>
+  <div class="rowlab" id="labE" style="left:100px;top:399px">EFFORT</div>
+  <div class="slot" id="m0" style="left:310px;top:740px;width:300px"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Haiku 4.5</span></div>
+  <div class="slot" id="m1" style="left:634px;top:740px;width:300px"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Sonnet 5.5</span></div>
+  <div class="slot" id="m2" style="left:958px;top:740px;width:300px"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Opus 5.5</span></div>
+  <div class="slot" id="m3" style="left:1282px;top:740px;width:300px"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Fable 5.1</span></div>
+
+  </div>
+  <div class="robot idle" id="b" style="--rs:180"></div>
+  <div id="world2">
+    <div class="slot" id="e0" style="left:359px;top:372px;width:242px"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Low</span></div>
+  <div class="slot" id="e1" style="left:621px;top:372px;width:242px"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Medium</span></div>
+  <div class="slot" id="e2" style="left:883px;top:372px;width:242px"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">High</span></div>
+  <div class="slot" id="e3" style="left:1145px;top:372px;width:242px"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Extra high</span></div>
+  <div class="slot" id="e4" style="left:1407px;top:372px;width:242px"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Max</span></div>
+
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 83, sfx: [] });
+
+  /* ---------- quiz kit (shared by shots 083-090) ---------- */
+  const $ = (id) => document.getElementById(id);
+  const stage = document.querySelector('.stage'), world = $('world'), world2 = $('world2'), bgl = $('bg'), b = $('b');
+  const sfx = (f, type, o) => Shot.sfx.push(Object.assign({ F: Shot.info.start + f, type, shot: Shot.info.id }, o || {}));
+  const REST = [960, 540, 1, 0];
+  let camKeys = [{ f: 0, v: REST }], shakes = [];
+  /* cam([[frame, cx, cy, zoom, roll_deg, ease], ...]): the camera looks at world point (cx, cy); ease belongs to the segment that ends at the key */
+  const cam = (list) => { camKeys = list.map(([f, cx, cy, zs, cr, ease]) => ({ f, v: [cx, cy, zs, cr], ease })); };
+  const shake = (f0, amp, ax) => shakes.push([f0, amp, ax || 'y']);
+  function camAt(f) {
+    const v = Ease.keys(camKeys, f);
+    let cx = v[0], cy = v[1];
+    for (const s of shakes) {
+      const d = f - s[0];
+      if (d >= 0 && d < 40) { const k = s[1] * Math.exp(-d / 5); cx += k * Math.sin(d * 2.3 + 1) * (s[2] === 'x' ? 1 : 0.4); cy += k * Math.cos(d * 2.7) * (s[2] === 'x' ? 0.4 : 1); }
+    }
+    return { cx, cy, zs: v[2], cr: v[3] };
+  }
+  const toStage = (x, y, f) => { const c = camAt(f), t = c.cr * Math.PI / 180, dx = x - c.cx, dy = y - c.cy; return [960 + c.zs * (Math.cos(t) * dx - Math.sin(t) * dy), 540 + c.zs * (Math.sin(t) * dx + Math.cos(t) * dy)]; };
+  Clock.on((f) => {
+    const c = camAt(f), t = c.cr * Math.PI / 180;
+    stage.style.setProperty('--zs', c.zs); stage.style.setProperty('--cs', Math.cos(t)); stage.style.setProperty('--sn', Math.sin(t));
+    stage.style.setProperty('--cx', c.cx); stage.style.setProperty('--cy', c.cy); stage.style.setProperty('--cr', c.cr);
+    const wt = 'translate(960px,540px) rotate(' + c.cr + 'deg) scale(' + c.zs + ') translate(' + (-c.cx) + 'px,' + (-c.cy) + 'px)';
+    world.style.transform = wt; world2.style.transform = wt;
+    const p = 0.4;   // the dotted background is far away: it moves at 40 % of the camera
+    bgl.style.transform = 'translate(960px,540px) rotate(' + (c.cr * 0.6) + 'deg) scale(' + (1 + (c.zs - 1) * 0.5) + ') translate(' + (-c.cx * p) + 'px,' + (-c.cy * p) + 'px)';
+  });
+
+  /* keyframe accumulator: K(el, prop, [f, v, ease], ...) any number of times, flush() once at the end (one animation per property) */
+  const _k = new Map();
+  function K(el, prop, ...keys) { if (typeof el === 'string') el = $(el); let m = _k.get(el); if (!m) _k.set(el, m = {}); (m[prop] = m[prop] || []).push(...keys); }
+  function flush() { for (const [el, m] of _k) for (const [p, ks] of Object.entries(m)) { ks.sort((a, c) => a[0] - c[0]); Shot.kf(el, p, ks); } _k.clear(); }
+
+  /* a pick lights a slot: on at frame f (eased in 6 frames), off at g (optional) */
+  const lit = (id, f, g) => { K(id, '--lit', [0, 0], [f, 0], [f + 6, 1, 'outCubic']); if (g !== undefined) K(id, '--lit', [g, 1], [g + 8, 0, 'inOutSine']); };
+  const litNow = (id, g) => { K(id, '--lit', [0, 1]); if (g !== undefined) K(id, '--lit', [g, 1], [g + 8, 0, 'inOutSine']); };
+  const pulse = (id, f, len = 18) => K(id, '--pulse', [0, 0], [f, 0], [f + 4, 1, 'outCubic'], [f + len, 0, 'inOutSine']);
+  /* the effort slot is hit from below by his head (f = the apex of the hop): it is pushed up and springs back */
+  const bump = (id, f, d = 12) => K(id, '--press', [0, 0], [f - 4, 0], [f, -d, 'outQuad'], [f + 13, 0, 'outBack']);
+
+  /* the robot as plain arrays (same recipe as Shot.hops), for shots that need his values in JS (camera follow, riders) */
+  const clean = (A) => A.reduce((o, k) => { if (!o.length || k[0] >= o[o.length - 1][0]) o.push(k); return o; }, []);
+  function rig(x0, y0) {
+    const R = { X: [[0, x0]], Y: [[0, y0 || 0]], SX: [[0, 1]], SY: [[0, 1]], x: x0, y: y0 || 0 };
+    R.hop = (f, x1, dur, h, sq = 0.18, y1) => {
+      if (y1 === undefined) y1 = R.y;
+      const apex = Math.round(dur * 0.45), top = Math.min(R.y, y1) - h;
+      R.X.push([f, R.x], [f + dur, x1, 'inOutSine']);
+      R.Y.push([f, R.y], [f + apex, top, 'outCubic'], [f + dur, y1, 'inQuad']);
+      R.SY.push([f - 6, 1], [f, 1 - sq, 'inOutSine'], [f + 3, 1 + sq * 0.8, 'outCubic'], [f + dur - 3, 1 + sq * 0.25, 'inOutSine'], [f + dur, 1 - sq * 1.1, 'outCubic'], [f + dur + 5, 1, 'outBack']);
+      R.SX.push([f - 6, 1], [f, 1 + sq * 0.5, 'inOutSine'], [f + 3, 1 - sq * 0.4, 'outCubic'], [f + dur - 3, 1 - sq * 0.12, 'inOutSine'], [f + dur, 1 + sq * 0.65, 'outCubic'], [f + dur + 5, 1, 'outBack']);
+      sfx(f, 'jump', { gain: 0.8 }); sfx(f + dur, 'land', { gain: 0.9 });
+      R.x = x1; R.y = y1;
+    };
+    const ev = (A, f) => Ease.keys(clean(A).map(([ff, v, e]) => ({ f: ff, v, ease: e })), f);
+    R.at = (f) => ({ x: ev(R.X, f), y: ev(R.Y, f), sx: ev(R.SX, f), sy: ev(R.SY, f) });
+    R.done = () => { K(b, '--x', ...clean(R.X)); K(b, '--y', ...clean(R.Y)); K(b, '--sx', ...clean(R.SX)); K(b, '--sy', ...clean(R.SY)); };
+    return R;
+  }
+
+  /* a verdict stamp slams onto its card at frame f (impact), with ring, sparks, shake and the bell */
+  const rng = seeded(1127);
+  function slam(id, f, rot, o) {
+    o = o || {};
+    const el = $(id), cxs = parseFloat(el.style.left) + parseFloat(el.style.width) / 2, cys = parseFloat(el.style.top) + 56;
+    K(el, 'opacity', [0, 0], [f - 4, 0], [f - 1, 1, 'outQuad']);
+    K(el, 'scale', [0, 2.7], [f - 4, 2.7], [f, 1, 'inCubic'], [f + 3, 1.07, 'outCubic'], [f + 9, 1, 'inOutSine']);
+    K(el, 'rotate', [0, (rot - 8) + 'deg'], [f - 4, (rot - 8) + 'deg'], [f, rot + 'deg', 'inCubic'], [f + 3, (rot + 1.6) + 'deg', 'outCubic'], [f + 10, rot + 'deg', 'inOutSine']);
+    const ring = document.createElement('div'); ring.className = 'ring';
+    ring.style.cssText = 'left:' + el.style.left + ';top:' + el.style.top + ';width:' + el.style.width + ';height:112px;rotate:' + rot + 'deg';
+    world.appendChild(ring);
+    K(ring, 'opacity', [0, 0], [f, 0], [f + 1, .75], [f + 16, 0, 'outCubic']);
+    K(ring, 'scale', [0, 1], [f, 1], [f + 16, 1.5, 'outCubic']);
+    for (let i = 0; i < 12; i++) {
+      const a = rng() * Math.PI * 2, d = 120 + rng() * 150, s = document.createElement('div');
+      s.className = 'spark'; s.style.cssText = 'left:' + cxs + 'px;top:' + cys + 'px;rotate:' + Math.round(a * 57.3) + 'deg';
+      world.appendChild(s);
+      K(s, 'translate', [0, '0px 0px'], [f, '0px 0px'], [f + 14, (Math.cos(a) * d).toFixed(1) + 'px ' + (Math.sin(a) * d * 0.7).toFixed(1) + 'px', 'outCubic']);
+      K(s, 'opacity', [0, 0], [f, 0], [f + 1, .95], [f + 14, 0, 'inQuad']);
+    }
+    sfx(f, 'thud'); sfx(f, 'ok');
+    shake(f, o.amp || 9);
+  }
+
+
+  /* ---- camera: a very small settle (the world is almost empty, so this is only a breath) ---- */
+  cam([[0, 960, 540, 1.04, 0], [199, 960, 540, 1, 0, 'outSine']]);
+
+  /* ---- the title: "QUIZ" types in at the spoken word, then shrinks into the header position ---- */
+  const T0 = [21, 24, 27, 30];
+  document.querySelectorAll('#hdr .hc').forEach((c, i) => { K(c, 'opacity', [0, 0], [T0[i], 1, 'step']); sfx(T0[i], 'key', { gain: 0.9 }); });
+  K('hcur', 'translate', [0, '-96.252px 0px'], [21, '-72.189px 0px', 'step'], [24, '-48.126px 0px', 'step'], [27, '-24.063px 0px', 'step'], [30, '0px 0px', 'step']);
+  K('hcur', 'opacity', [0, 0], [10, 1, 'step'], [15, 0, 'step'], [20, 1, 'step'], [40, 0, 'step'], [48, 1, 'step']);
+  sfx(10, 'tick', { gain: 0.6 });
+  K('hdr', 'scale', [0, 7.3], [58, 7.3], [98, 1, 'inOutCubic']);
+  K('hdr', 'translate', [0, '427px 76px'], [58, '427px 76px'], [98, '0px 0px', 'inOutCubic']);
+  K('hdr', 'color', [0, '#d8d8d0'], [58, '#d8d8d0'], [98, '#7c7c76', 'inOutCubic']);
+  sfx(58, 'whoosh', { gain: 0.45 });
+
+  /* ---- background dots, floor line (drawn left to right, just ahead of the robot) ---- */
+  K('bg', 'opacity', [0, 0], [24, 0], [80, 1, 'inOutSine']);
+  K('floor', 'clipPath', [0, 'inset(0 72.5% 0 0)'], [38, 'inset(0 72.5% 0 0)'], [76, 'inset(0 27.5% 0 0)', 'outCubic'], [80, 'inset(0 0% 0 0)', 'linear']);
+  sfx(38, 'whoosh', { gain: 0.35 });
+
+  /* ---- the two selectors draw themselves: MODEL at "the model", EFFORT at "the effort" ---- */
+  const drawAt = (id, s, from) => {
+    K(id, '--draw', [0, 0], [s, 0], [s + 14, 1, 'outCubic']);
+    K(id, '--press', [0, from], [s, from], [s + 14, 0, 'outCubic']);
+  };
+  [80, 86, 92, 98].forEach((s, i) => { drawAt('m' + i, s, 22); sfx(s, 'pop', { gain: 0.7, pitch: 0.9 + 0.1 * i }); });
+  [108, 113, 118, 123, 128].forEach((s, j) => { drawAt('e' + j, s, -22); sfx(s, 'blip', { gain: 0.6, pitch: 0.9 + 0.1 * j }); });
+  K('labM', 'opacity', [0, 0], [78, 0], [90, 1, 'outCubic']);
+  K('labE', 'opacity', [0, 0], [106, 0], [118, 1, 'outCubic']);
+
+  /* ---- the progress dots appear (they count the four tasks) ---- */
+  [0, 1, 2, 3].forEach((i) => { K('d' + i, 'opacity', [0, 0], [152 + i * 5, 0], [158 + i * 5, 1, 'outCubic']); sfx(152 + i * 5, 'tick', { gain: 0.5 }); });
+
+  /* ---- the robot: hops in from the left (excited, eyes wide), bounces, test-bumps the middle EFFORT slot ---- */
+  Shot.hops(b, { x: -1130, y: 0 }, [
+    { f: 40, x: -710, y: 0, dur: 22, h: 60 },     // lands on "Claude"
+    { f: 68, x: -340, y: 0, dur: 20, h: 46 },     // lands while "the model" is spoken
+    { f: 94, x: 0, y: 0, dur: 20, h: 46 },        // to the middle
+    { f: 125, x: 0, y: 0, dur: 18, h: 79 },       // up to the EFFORT slot: bump at the apex (frame 133)
+    { f: 151, x: 0, y: 0, dur: 12, h: 26, sq: 0.12 },
+    { f: 169, x: 0, y: 0, dur: 12, h: 26, sq: 0.12 },
+  ]);
+  const hl = 133;                                    // the apex of the bump hop: the slot lights for a moment
+  K('e2', '--lit', [0, 0], [hl, 0], [hl + 4, 1, 'outCubic'], [hl + 22, 1], [hl + 34, 0, 'inOutSine']);
+  bump('e2', hl);
+  sfx(hl, 'blip', { gain: 0.8, pitch: 1.4 });
+  K(b, '--es', [0, 1.25], [140, 1.25], [158, 1, 'inOutSine']);
+  K(b, '--lx', [0, 0.8], [60, 0.8], [80, 0, 'inOutSine'], [114, 0], [124, 0.2, 'inOutSine'], [150, 0, 'inOutSine'], [162, -0.7, 'inOutSine'], [176, -0.7], [188, 0.7, 'inOutSine']);
+  K(b, '--ly', [0, 0], [112, 0], [124, -0.8, 'outCubic'], [140, -0.8], [150, 0, 'inOutSine']);
+  K(b, '--ant', [0, 0], [44, -14, 'outSine'], [56, 10, 'inOutSine'], [68, -8, 'inOutSine'], [80, 6, 'inOutSine'], [96, -6, 'inOutSine'], [110, 3, 'inOutSine'], [126, -6, 'inOutSine'], [142, 5, 'inOutSine'], [160, -3, 'inOutSine'], [178, 0, 'inOutSine']);
+
+  flush();
+</script>
+</body>
+</html>

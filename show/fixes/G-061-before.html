@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>061</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 061 — "Live: left". A row of four windows along the bottom (terminal, VS Code, desktop app "Code" tab, web),
+     400 px apart. The robot (240 px) stands on the top edge of a RIG element whose offset is
+     left: calc(var(--lf) * 1px); the line  left:1200px;  writes --lf on that rig, the robot is inside it,
+     so the number is the real offset: 0, 400, 800, 1200. An orange ruler (also drawn with --lf) measures the offset.
+     Each time he lands in a window the same three chips (CLAUDE.md, settings, MCP servers) appear in it. */
+  @property --lf { syntax: "<number>"; inherits: true; initial-value: 0; }
+  #file { left: 120px; top: 60px; }
+  #code { top: 98px; }
+  #row { left: 180px; top: 600px; width: 1560px; height: 340px; }
+  #rig { left: calc(var(--lf) * 1px); top: 0; width: 360px; height: 0; }
+  #rule { left: calc(var(--lf) * -1px); top: -44px; width: calc(var(--lf) * 1px); height: 3px; background: var(--acc); border-radius: 2px; box-shadow: 0 0 12px rgba(255,122,26,.5); }
+  #rule i { position: absolute; top: -9px; width: 3px; height: 21px; background: var(--acc); border-radius: 2px; }
+  #rule i.a { left: 0; }
+  #rule i.z { right: 0; }
+  #guide { left: 0; top: -44px; width: 0; height: 44px; border-left: 2px dotted var(--acc); opacity: .7; }
+  .wcol { width: 360px; height: 340px; }
+  .win > .bar .title { font-size: 20px; }
+  .win .chip { left: 24px; opacity: 0; }
+  .mini { left: 115px; top: 6px; width: 130px; height: 30px; border: 2px solid var(--edge); border-radius: 15px; }
+  .mini span { position: absolute; top: 0; width: 63px; text-align: center; font-size: 20px; line-height: 26px; }
+  .browser .url { font-size: 20px; color: var(--fg); }
+  #w3 .bar { height: 44px; }
+  #w3 .url { top: 6px; }
+  .ln { height: 9px; border-radius: 5px; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="live-file" id="file">shots/061.html</div>
+  <code id="code">left:1200px;</code>
+  <div id="row">
+    <div class="wcol" id="w0" style="left:0"></div>
+    <div class="wcol" id="w1" style="left:400px"></div>
+    <div class="wcol" id="w2" style="left:800px"></div>
+    <div class="wcol" id="w3" style="left:1200px"></div>
+    <div id="rig">
+      <div id="rule"><i class="a"></i><i class="z"></i></div>
+      <div id="guide"></div>
+      <div class="robot idle" id="b" style="--size:240; --bx:180; --by:0"></div>
+    </div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/livecode.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // ---------------------------------------------------------------- frames (see timeline.json livecode "left": hops 60-85, 130-155, 200-225)
+  // n82 "Window hopping." 40-76, n83 spoken from 160: "CLAUDE.md" 169-200, "settings" 212-232, "MCP servers" 241-289, "work everywhere" 293-311
+  const DROP = 6, DROP_DUR = 22;                 // he drops in from above and lands on the first window at 28
+  const HOP = [60, 130, 200], HDUR = 25;
+  const EXIT = 334, EXIT_DUR = 24;
+  const LAND = [DROP + DROP_DUR, HOP[0] + HDUR, HOP[1] + HDUR, HOP[2] + HDUR];   // 28, 85, 155, 225
+  const WORD = [170, 213, 241];                  // CLAUDE.md, settings, MCP servers are spoken
+  const EVERY = 293;                             // "work everywhere"
+  const sfx = [];
+  LAND.forEach((l, k) => [0, 1, 2].forEach((j) => sfx.push([l + 4 + j * 5, 'tick', { gain: 0.45, pitch: 1 + j * 0.14 }])));
+  [0, 1, 2, 3].forEach((k) => sfx.push([k * 3, 'tick', { gain: 0.3, pitch: 0.8 }]));
+  sfx.push([EVERY, 'swell', { gain: 0.45 }], [EXIT + 24, 'whoosh', { gain: 0.3 }]);
+  Shot.init({ id: 61, sfx });
+
+  const stage = Shot.stage;
+  const el = (parent, cls, css, html) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) d.style.cssText = css; if (html) d.innerHTML = html; parent.appendChild(d); return d; };
+  const rig = document.getElementById('rig');
+  const b = document.getElementById('b');
+
+  // ---- the line: --lf is written on the rig, the rig carries left:calc(var(--lf)*1px), the robot is inside it
+  LiveCode.mount({ id: 'left', el: '#code', target: rig });
+
+  // ---- four windows rise from below the stage, one after the other
+  const specs = [
+    { id: 'w0', kind: 'win',     title: 'Terminal' },
+    { id: 'w1', kind: 'win',     title: 'VS Code' },
+    { id: 'w2', kind: 'win',     title: '' },
+    { id: 'w3', kind: 'browser', title: '' },
+  ];
+  const CHIPS = ['CLAUDE.md', 'settings', 'MCP servers'];
+  const wins = [];
+  specs.forEach((s, k) => {
+    const col = document.getElementById(s.id);
+    const w = el(col, s.kind, 'left:0; top:0; width:360px; height:340px');
+    if (s.kind === 'win') w.innerHTML = '<div class="bar"><i></i><i></i><i></i><div class="title">' + s.title + '</div></div>';
+    else w.innerHTML = '<div class="bar"><i></i><i></i><i></i><div class="url">claude.ai/code</div></div>';
+    if (k === 2) {                                     // the desktop app: tab pill "Chat | Code", Code lit
+      const m = el(w.querySelector('.bar'), 'mini', '');
+      m.innerHTML = '<span style="left:0;color:#7c7c76">Chat</span><span style="left:63px;color:#ff7a1a">Code</span>';
+      el(m, '', 'left:61px; top:2px; width:63px; height:22px; border:2px solid #ff7a1a; border-radius:11px');
+    }
+    // placeholder lines below the chips (different per window)
+    const bars = [[250, 220, 'ln'], [274, 150, 'ln'], [298, k === 1 ? 190 : 100, k === 3 ? 'ln acc' : 'ln']];
+    bars.forEach(([y, wd, c]) => el(w, c, `left:24px; top:${y}px; width:${wd}px`));
+    // the three chips
+    const chips = CHIPS.map((t, j) => {
+      const c = el(w, 'chip', `top:${58 + j * 56}px`, t);
+      const a = LAND[k] + 4 + j * 5;                    // appears as he lands
+      Shot.kf(c, 'opacity', [[0, 0], [a, 0], [a + 8, 1, 'outCubic']]);
+      Shot.kf(c, 'translate', [[0, '0px 12px'], [a, '0px 12px'], [a + 10, '0px 0px', 'outBack']]);
+      // colour: dim, orange while its word is spoken (if the chip is there by then), orange again for "everywhere", faded out at the end
+      const hl = Math.max(WORD[j], a + 8), words = WORD[j] + 22 > a + 8;
+      const col = [[0, '#7c7c76'], [a + 8, '#7c7c76']], bc = [[0, '#2a2a28'], [a + 8, '#2a2a28']];
+      if (words) { col.push([hl, '#7c7c76'], [hl + 5, '#ff7a1a', 'outCubic'], [hl + 28, '#d8d8d0', 'inOutSine']); bc.push([hl, '#2a2a28'], [hl + 5, '#ff7a1a', 'outCubic'], [hl + 28, '#3a3a37', 'inOutSine']); }
+      const base = words ? hl + 28 : a + 8;
+      col.push([Math.max(EVERY, base), '#d8d8d0'], [EVERY + 6, '#ff7a1a', 'outCubic'], [330, '#ff7a1a'], [346, '#d8d8d0', 'inOutSine']);
+      bc.push([Math.max(EVERY, base), '#3a3a37'], [EVERY + 6, '#ff7a1a', 'outCubic'], [330, '#ff7a1a'], [346, '#3a3a37', 'inOutSine']);
+      Shot.kf(c, 'color', col);
+      Shot.kf(c, 'borderColor', bc);
+      return c;
+    });
+    // outline: lit while he stands on it, and again for "everywhere" (the last window simply stays lit)
+    const iv = k < 3 ? [[LAND[k], HOP[k], 16], [EVERY, 330, 16]] : [[LAND[k], 330, 16]];
+    const lit = (off, on) => { const o = [[0, off]]; iv.forEach(([a, z, fd]) => o.push([a, off], [a + 6, on, 'outCubic'], [z, on], [z + fd, off, 'inOutSine'])); return o; };
+    Shot.kf(w, 'borderColor', lit('#3a3a37', '#ff7a1a'));
+    Shot.kf(w, 'boxShadow', lit('0 0 0 rgba(255,122,26,0)', '0 0 26px rgba(255,122,26,.32)'));
+    // entrance (rise from below, staggered) and exit (sink and fade)
+    Shot.kf(col, 'translate', [[0, '0px 420px'], [k * 3, '0px 420px'], [k * 3 + 24, '0px 0px', 'outCubic'], [326 + k * 3, '0px 0px'], [346 + k * 3, '0px 120px', 'inCubic']].filter((x, i, a) => i === 0 || x[0] >= a[i - 1][0]));
+    Shot.kf(col, 'opacity', [[0, 0], [k * 3, 0], [k * 3 + 12, 1, 'outCubic'], [326 + k * 3, 1], [346 + k * 3, 0, 'inOutSine']]);
+    wins.push(w);
+  });
+
+  // ---- the rule: grows with --lf (nothing else is written here), fades with the line
+  Shot.kf('#rule', 'opacity', [[0, 0], [58, 0], [64, 1, 'outCubic'], [330, 1], [350, 0, 'inOutSine']]);
+  Shot.kf('#guide', 'opacity', [[0, 0], [58, 0], [64, 0.7, 'outCubic'], [330, 0.7], [350, 0, 'inOutSine']]);
+
+  // ---- the robot: drops in, hops three times (the rig moves under him, his own --x stays 0), hops out to the right
+  Shot.hops(b, { x: 0, y: -480 }, [
+    { f: DROP, x: 0, y: 0, dur: DROP_DUR, h: 0 },
+    { f: HOP[0], x: 0, y: 0, dur: HDUR, h: 70 },
+    { f: HOP[1], x: 0, y: 0, dur: HDUR, h: 70 },
+    { f: HOP[2], x: 0, y: 0, dur: HDUR, h: 70 },
+    { f: EXIT, x: 640, y: 0, dur: EXIT_DUR, h: 90 },
+  ]);
+  // no sound for the take-off of the drop (he is off-screen) and for the landing off-screen at the end
+  Shot.sfx = Shot.sfx.filter((c) => !((c.type === 'jump' && c.F === Shot.F(DROP)) || (c.type === 'land' && c.F === Shot.F(EXIT + EXIT_DUR))));
+
+  // eyes: startled while falling, down at the chips, up at the line, right at the next window
+  const ly = [[0, 0.5], [22, 0.5], [30, 0.7, 'outCubic'], [36, 0.7], [42, -0.5, 'inOutSine'], [52, -0.5], [58, 0, 'inOutSine'],
+              [HOP[0] + 12, -0.3, 'outCubic'], [LAND[1], 0, 'inOutSine'], [LAND[1] + 8, 0.7, 'outCubic'], [HOP[1] - 14, 0.7], [HOP[1] - 6, 0, 'inOutSine'],
+              [HOP[1] + 12, -0.3, 'outCubic'], [LAND[2], 0, 'inOutSine'], [LAND[2] + 8, 0.7, 'outCubic'], [HOP[2] - 14, 0.7], [HOP[2] - 6, 0, 'inOutSine'],
+              [HOP[2] + 12, -0.3, 'outCubic'], [LAND[3], 0, 'inOutSine'], [LAND[3] + 8, 0.7, 'outCubic'], [EVERY - 8, 0.7, 'inOutSine'], [EVERY + 4, 0, 'inOutSine'], [EXIT - 8, 0, 'inOutSine'], [EXIT, -0.3, 'outCubic'], [EXIT + 20, 0, 'inOutSine']];
+  Shot.kf(b, '--ly', ly);
+  const lx = [[0, 0], [30, 0], [38, -0.6, 'inOutSine'], [46, -0.6], [56, 0.8, 'inOutSine'], [LAND[1], 0.8], [LAND[1] + 6, 0, 'inOutSine'],
+              [HOP[1] - 12, 0, 'inOutSine'], [HOP[1] - 4, 0.8, 'inOutSine'], [LAND[2], 0.8], [LAND[2] + 6, 0, 'inOutSine'],
+              [HOP[2] - 12, 0, 'inOutSine'], [HOP[2] - 4, 0.8, 'inOutSine'], [LAND[3], 0.8], [LAND[3] + 6, 0, 'inOutSine'], [EXIT - 10, 0, 'inOutSine'], [EXIT - 2, 0.9, 'inOutSine']];
+  Shot.kf(b, '--lx', lx);
+  Shot.kf(b, '--es', [[0, 1.25], [LAND[0] - 2, 1.25], [LAND[0] + 8, 1, 'outCubic']]);
+  // antenna wobbles after every landing; the glow rises with each window he has lit
+  const ant = [[0, -8]];
+  LAND.forEach((l, i) => ant.push([l, 0], [l + 4, -16, 'outSine'], [l + 12, 9, 'inOutSine'], [l + 20, -4, 'inOutSine'], [l + 30, 0, 'inOutSine']));
+  Shot.kf(b, '--ant', ant.filter((x, i, a) => i === 0 || x[0] >= a[i - 1][0]));
+  Shot.kf(b, '--glow', [[0, 1], [LAND[0] + 4, 1.5, 'outCubic'], [LAND[1] + 4, 1.8, 'outCubic'], [LAND[2] + 4, 2.1, 'outCubic'], [LAND[3] + 4, 2.4, 'outCubic'], [EVERY, 2.4], [EVERY + 8, 3.2, 'outCubic'], [EVERY + 26, 2.2, 'inOutSine']]);
+</script>
+</body>
+</html>

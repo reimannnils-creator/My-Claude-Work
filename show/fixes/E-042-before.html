@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>042</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 042 — "The right size". Starts on the last frame of 041 (floor line, him on the left, size 200). Four jobs of
+     growing size rise out of the floor; to each one a model outline of the matching size DROPS over it and lands with a squash
+     (Haiku, Sonnet, Opus, Fable), the lower the pitch the bigger it is; he nods at every landing. "Not always the biggest":
+     the three big pairs dim and he hops onto the small one, the right one for a small job. Then everything sinks back
+     into the floor, the floor line closes to a point, he leaps out of the top of the frame: plain #0d0d0d. */
+  #floor { left: 140px; top: 620px; width: 1640px; height: 2px; background: #2a2a28; }
+  .job { border: 2px solid #34342f; border-radius: 8px; background: #151514; transform-origin: 50% 100%; scale: 1 0; }
+  .job .ln { left: 16px; height: 6px; border-radius: 3px; background: #2e2e2b; }
+  .mod { border: 3px solid var(--acc); border-radius: 10px; background: rgba(255, 122, 26, .05); transform-origin: 50% 100%; opacity: 0; translate: 0 -520px; box-shadow: 0 0 24px rgba(255, 122, 26, .25); }
+  .nm { top: 646px; width: 200px; margin-left: -100px; text-align: center; font-size: 30px; line-height: 1; color: var(--fg); opacity: 0; }
+  .tx { white-space: pre; line-height: 1; }
+  #t1 { left: 889px; top: 124px; font-size: 56px; color: var(--acc); }
+  #t2 { left: 900px; top: 206px; font-size: 34px; color: var(--dim); }
+  #b { --size: 200; --bx: 330; --by: 620; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="floor"></div>
+  <div id="jobs"></div>
+  <div class="tx" id="t1"></div>
+  <div class="tx" id="t2"></div>
+  <div class="robot idle" id="b"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  const S = [70, 130, 200, 300], C = [675, 865, 1120, 1460], NAMES = ['Haiku', 'Sonnet', 'Opus', 'Fable'];
+  const GROW = [22, 28, 34, 40], LAND = [56, 66, 76, 86];             // the jobs rise, the outlines land (on "the right size")
+  const PITCH = [1.6, 1.25, 0.95, 0.7];                                // the bigger the model, the deeper the thud
+  const T1 = 'the right size', T2 = 'not always the biggest', K1 = 62, K2 = 98;
+  const sfx = [[116, 'ok', { gain: 0.4 }], [98, 'jump', { gain: 0.6 }], [120, 'land', { gain: 0.7 }], [134, 'whoosh', { gain: 0.3 }], [140, 'jump', { gain: 0.7, pitch: 1.3 }], [146, 'snap', { gain: 0.4 }]];
+  GROW.forEach((f, i) => sfx.push([f, 'snap', { gain: 0.5, pitch: 0.8 + 0.1 * i }]));
+  LAND.forEach((f, i) => { sfx.push([f, 'land', { gain: 0.55, pitch: PITCH[i] }]); sfx.push([f + 1, 'blip', { gain: 0.3, pitch: 0.9 + 0.12 * i }]); });
+  [...T1].forEach((c, i) => { if (c !== ' ') sfx.push([K1 + 2 * i, 'key', { gain: 0.3 }]); });
+  [...T2].forEach((c, i) => { if (c !== ' ') sfx.push([K2 + Math.round(1.6 * i), 'key', { gain: 0.25 }]); });
+  Shot.init({ id: 42, sfx });
+
+  const rnd = seeded(42), host = document.getElementById('jobs');
+  const el = (cls, css, parent) => { const d = document.createElement('div'); d.className = cls; d.style.cssText = css; (parent || host).appendChild(d); return d; };
+  const OUT = 138, SINK = 152;                                          // everything sinks into the floor
+  S.forEach((s, i) => {
+    const l = LAND[i];
+    const job = el('job', `left:${C[i] - s / 2}px; top:${620 - s}px; width:${s}px; height:${s}px`);
+    const n = Math.max(1, Math.floor((s - 26) / 20));
+    for (let k = 0; k < n; k++) el('ln', `top:${14 + k * 20}px; width:${Math.round((s - 36) * (0.45 + 0.55 * rnd()))}px`, job);
+    const mod = el('mod', `left:${C[i] - s / 2 - 10}px; top:${620 - s - 10}px; width:${s + 20}px; height:${s + 10}px`);
+    const nm = el('nm', `left:${C[i]}px`); nm.textContent = NAMES[i];
+    const dimK = (v0, v1) => [[0, v0], [104, v0], [120, v1, 'inOutSine']];
+    // the job rises out of the floor, waits, sinks back
+    Shot.kf(job, 'scale', [[0, '1 0'], [GROW[i], '1 0'], [GROW[i] + 16, '1 1', 'outBack'], [OUT, '1 1'], [SINK, '1 0', 'inCubic']]);
+    // the outline drops, lands with a squash, glows once
+    Shot.kf(mod, 'translate', [[0, '0px -520px'], [l - 14, '0px -520px'], [l, '0px 0px', 'inQuad']]);
+    Shot.kf(mod, 'scale', [[0, '1 1'], [l, '1 1'], [l + 3, '1.06 0.9', 'outCubic'], [l + 9, '1 1', 'outBack'], [OUT, '1 1'], [SINK, '1 0', 'inCubic']]);
+    Shot.kf(mod, 'opacity', [[0, 0], [l - 14, 0], [l - 11, 1, 'outCubic'], [104, 1], [118, i === 0 ? 1 : 0.22, 'inOutSine']]);
+    Shot.kf(mod, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [l - 1, '0 0 0 rgba(255,122,26,0)'], [l + 2, '0 0 44px rgba(255,122,26,.75)', 'outCubic'], [l + 24, '0 0 20px rgba(255,122,26,.22)', 'inOutSine'], [118, '0 0 20px rgba(255,122,26,.22)'], [128, i === 0 ? '0 0 46px rgba(255,122,26,.6)' : '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+    if (i > 0) Shot.kf(job, 'opacity', dimK(1, 0.3));
+    Shot.kf(nm, 'opacity', [[0, 0], [l + 2, 0], [l + 8, 1, 'outCubic'], [104, 1], [118, i === 0 ? 1 : 0.25, 'inOutSine'], [OUT, i === 0 ? 1 : 0.25], [SINK - 4, 0, 'inOutSine']]);
+    if (i === 0) Shot.kf(nm, 'color', [[0, '#d8d8d0'], [116, '#d8d8d0'], [124, '#ff7a1a', 'inOutSine']]);
+  });
+  Shot.kf('#floor', 'scale', [[0, '1 1'], [142, '1 1'], [158, '0 1', 'inOutCubic']]);
+  Shot.kf('#t1', 'opacity', [[0, 1], [134, 1], [146, 0, 'inOutSine']]);
+  Shot.kf('#t2', 'opacity', [[0, 1], [134, 1], [146, 0, 'inOutSine']]);
+
+  // the robot: looks at the jobs, nods at every landing, hops onto the small one, leaps out of the top of the frame
+  const b = document.getElementById('b');
+  const merge = (list) => list.sort((p, q) => p[0] - q[0]);
+  const sy = [[0, 1]], sx = [[0, 1]], ly = [[0, 0]], lx = [[0, 0], [4, 0.8, 'inOutSine']];
+  LAND.forEach((l) => {                                                // a nod: squash down and look down, then up
+    sy.push([l - 2, 1], [l + 2, 0.93, 'outCubic'], [l + 8, 1, 'outBack']);
+    sx.push([l - 2, 1], [l + 2, 1.04, 'outCubic'], [l + 8, 1, 'outBack']);
+    ly.push([l - 2, 0], [l + 3, 0.55, 'outCubic'], [l + 9, 0, 'inOutSine']);
+  });
+  sy.push([92, 1], [98, 0.84, 'inOutSine'], [101, 1.12, 'outCubic'], [117, 1.04, 'inOutSine'], [120, 0.8, 'outCubic'], [125, 1, 'outBack'],
+          [127, 1], [130, 0.93, 'outCubic'], [134, 1, 'outBack'], [137, 1], [140, 0.8, 'inOutSine'], [143, 1.25, 'outCubic'], [152, 1.5, 'linear']);
+  sx.push([92, 1], [98, 1.1, 'inOutSine'], [101, 0.92, 'outCubic'], [117, 0.97, 'inOutSine'], [120, 1.14, 'outCubic'], [125, 1, 'outBack'],
+          [127, 1], [130, 1.04, 'outCubic'], [134, 1, 'outBack'], [137, 1], [140, 1.12, 'inOutSine'], [143, 0.8, 'outCubic'], [152, 0.7, 'linear']);
+  ly.push([98, 0], [108, -0.4, 'inOutSine'], [118, 0.5, 'inOutSine'], [126, 0, 'inOutSine'], [128, 0], [132, 0.5, 'outCubic'], [136, 0, 'inOutSine'], [143, -0.8, 'outCubic']);
+  lx.push([54, 0.8], [66, 0.85], [76, 0.9], [86, 0.95], [98, 0.95], [112, 0.3, 'inOutSine'], [122, 0, 'inOutSine'], [150, 0]);
+  Shot.kf(b, '--sy', merge(sy)); Shot.kf(b, '--sx', merge(sx)); Shot.kf(b, '--ly', merge(ly)); Shot.kf(b, '--lx', merge(lx));
+  Shot.kf(b, '--x', [[0, 0], [98, 0], [120, 345, 'inOutSine']]);
+  Shot.kf(b, '--y', [[0, 0], [98, 0], [109, -150, 'outCubic'], [120, -80, 'inQuad'], [143, -80], [153, -1250, 'inQuad']]);
+  Shot.kf(b, '--ant', [[0, 0], [96, 0], [104, -14, 'outSine'], [120, 10, 'inOutSine'], [128, -6, 'inOutSine'], [140, 0, 'inOutSine'], [143, 0], [150, 20, 'outSine']]);
+  Shot.kf(b, '--glow', [[0, 1], [120, 1], [128, 1.8, 'outCubic'], [140, 1.8]]);
+  Shot.kf(b, '--es', [[0, 1], [118, 1], [124, 1.25, 'outCubic'], [136, 1, 'inOutSine'], [140, 1.3, 'outCubic']]);
+
+  const t1 = document.getElementById('t1'), t2 = document.getElementById('t2');
+  const typed = (s, f0, f, rate) => s.slice(0, Math.max(0, Math.min(s.length, Math.floor((f - f0) / rate) + 1)));
+  Clock.on((f) => {
+    const fi = Math.floor(f + 1e-6);
+    t1.textContent = typed(T1, K1, fi, 2);
+    t2.textContent = typed(T2, K2, fi, 1.6);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>072</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 072 — "Export". Starts on the last frame of 071 (him alone, 300 px, eyes close together). He hops to the corner and
+     shrinks to a bystander while the design (a wireframe card) pops up. On "PowerPoint, PDF, or HTML" the card gives up one
+     file tag after the other (a dog-eared tag with its label, plain text) that rise out of it and fly off to the right; then the
+     card folds shut like a lid. "Or hand it to Claude Code": a small copy of the design glides along an arrow into a terminal
+     window, he hops up into it and folds into the block cursor, the design arrives as a chip and pushes the cursor along; from
+     here on the terminal pulses on every beat (the kick). The last frame is the first frame of shot 073. */
+  #art { left: 300px; top: 250px; width: 40em; height: 25em; font-size: 14px; scale: 0 0; }
+  #art > .bar { height: 4.4em; }
+  #art > .bar i { top: 1.5em; width: 1.4em; height: 1.4em; }
+  #art > .bar i:nth-child(1) { left: 1.8em; } #art > .bar i:nth-child(2) { left: 4.2em; } #art > .bar i:nth-child(3) { left: 6.6em; }
+  #art .url { left: 9.4em; right: 2em; top: 1em; height: 2.4em; border-radius: 1.2em; background: #1a1a19; }
+  .proto .ln { height: .9em; border-radius: .5em; }
+  .proto .hd { left: 0; right: 0; top: 4.4em; height: 5.6em; background: rgba(255, 122, 26, .07); border-bottom: 2px solid #2a2a28; }
+  .proto .bd { left: 0; right: 0; top: 10em; bottom: 0; }
+  .proto .blk { border: 2px solid #34342f; border-radius: .6em; background: #121211; }
+  #thumb { left: 330px; top: 470px; width: 40em; height: 25em; font-size: 4px; scale: 0; border-width: 2px; border-radius: 6px; }
+  #thumb > .bar { height: 4.4em; border-bottom-width: 1px; }
+  #thumb > .bar i { display: none; }
+  #thumb .hd { top: 4.4em; height: 5.6em; border-bottom-width: 1px; }
+
+  .ftag { left: 505px; top: 330px; width: 150px; height: 190px; border: 3px solid #3a3a37; border-radius: 10px; background: #141413; opacity: 0; scale: 0; }
+  .ftag::after { content: ""; position: absolute; right: -3px; top: -3px; width: 40px; height: 40px; border-top-right-radius: 10px; background: linear-gradient(225deg, #0d0d0d 50%, #34342f 50%); }
+  .ftag .ln { left: 20px; height: 7px; }
+  .ftag .nm { left: 0; right: 0; top: 118px; text-align: center; font-size: 34px; line-height: 1; color: var(--fg); letter-spacing: .02em; }
+
+  #term { left: 1160px; top: 290px; width: 600px; height: 360px; opacity: 0; }
+  #term .bar .title { font-size: 20px; top: 9px; }
+  #term .tl { left: 30px; font-size: 24px; line-height: 1; color: var(--dim); white-space: pre; }
+  #prompt { left: 1190px; top: 502px; font-size: 32px; line-height: 1; color: var(--acc); white-space: pre; opacity: 0; }
+  #chip { left: 1240px; top: 498px; width: 150px; height: 44px; border: 2px solid var(--acc); border-radius: 8px; background: rgba(255, 122, 26, .08); opacity: 0; scale: 0; }
+  #chip .gl { left: 12px; top: 11px; width: 24px; height: 18px; border: 2px solid #d8d8d0; border-radius: 3px; }
+  #chip .gl::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 2px; background: #d8d8d0; }
+  #chip .tx { left: 46px; top: 0; font-size: 24px; line-height: 40px; color: var(--fg); }
+  #arrow { left: 500px; top: 518px; width: 0; height: 4px; border-radius: 2px; background: var(--acc); }
+  #ah { left: 0; top: 508px; width: 0; height: 0; border-left: 20px solid var(--acc); border-top: 12px solid transparent; border-bottom: 12px solid transparent; opacity: 0; }
+
+  #b { --size: 300; --bx: 1400; --by: 800; --cg: 24; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="proto win" id="art">
+    <div class="bar"><i></i><i></i><i></i><div class="url"></div></div>
+    <div class="hd"><div class="ln acc" style="left:2em;top:1.6em;width:13em"></div><div class="ln" style="left:2em;top:3.5em;width:8em"></div>
+      <div class="ln hi" style="right:2em;top:2.3em;width:4em"></div><div class="ln hi" style="right:7em;top:2.3em;width:4em"></div><div class="ln hi" style="right:12em;top:2.3em;width:4em"></div></div>
+    <div class="bd"><div class="ln" style="left:2em;top:1.2em;width:34em"></div><div class="ln" style="left:2em;top:3.4em;width:28em"></div><div class="ln" style="left:2em;top:5.6em;width:31em"></div>
+      <div class="blk" style="left:2em;top:7.8em;width:34em;height:2.8em"></div></div>
+  </div>
+  <div class="ftag" id="t1"><div class="ln acc" style="top:26px;width:70px"></div><div class="ln" style="top:50px;width:100px"></div><div class="ln" style="top:74px;width:84px"></div><div class="nm">PPTX</div></div>
+  <div class="ftag" id="t2"><div class="ln acc" style="top:26px;width:70px"></div><div class="ln" style="top:50px;width:100px"></div><div class="ln" style="top:74px;width:84px"></div><div class="nm">PDF</div></div>
+  <div class="ftag" id="t3"><div class="ln acc" style="top:26px;width:70px"></div><div class="ln" style="top:50px;width:100px"></div><div class="ln" style="top:74px;width:84px"></div><div class="nm">HTML</div></div>
+
+  <div class="proto win" id="thumb">
+    <div class="bar"><i></i><i></i><i></i></div>
+    <div class="hd"><div class="ln acc" style="left:2em;top:1.6em;width:13em"></div></div>
+    <div class="bd"><div class="ln" style="left:2em;top:1.2em;width:34em"></div><div class="ln" style="left:2em;top:3.4em;width:28em"></div></div>
+  </div>
+  <div id="arrow"></div><div id="ah"></div>
+
+  <div class="term" id="term"><div class="bar"><i></i><i></i><i></i><div class="title">Claude Code</div></div>
+    <div class="tl" style="top:84px">$ claude</div><div class="tl" style="top:124px">ready</div></div>
+  <div id="prompt">&gt;</div>
+  <div id="chip"><div class="gl"></div><div class="tx">design</div></div>
+
+  <div id="rw" style="left:0; top:0; width:1920px; height:1080px"><div class="robot idle flexeyes" id="b"></div></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  const S = [66, 108, 144], D = [88, 124, 166];             // each tag appears when its format is named, leaves a moment later
+  const sfx = [[10, 'pop', { gain: 0.5, pitch: 0.9 }], [198, 'blip', { gain: 0.35 }], [204, 'pop', { gain: 0.5, pitch: 1.2 }], [216, 'whoosh', { gain: 0.25 }], [184, 'snap', { gain: 0.5 }], [250, 'ok', { gain: 0.5 }], [246, 'pop', { gain: 0.5, pitch: 1.4 }]];
+  S.forEach((s, i) => { sfx.push([s, 'pop', { gain: 0.5, pitch: 1 + 0.2 * i }]); sfx.push([D[i], 'whoosh', { gain: 0.3 }]); });
+  Shot.init({ id: 72, sfx });
+  const $ = (id) => document.getElementById(id);
+  const b = $('b');
+
+  // ---- the design card: pops up, gives up three tags (a little squash each time), folds shut like a lid
+  const sc = [[0, '0 0'], [8, '0 0'], [30, '1 1', 'outBack']];
+  S.forEach((s) => sc.push([s, '1 1'], [s + 3, '0.96 0.96', 'outCubic'], [s + 11, '1 1', 'outBack']));
+  sc.push([176, '1 1'], [188, '1 0.03', 'inOutCubic'], [198, '0 0.03', 'inCubic']);
+  Shot.kf('#art', 'scale', sc);
+  Shot.kf('#art', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], ...S.flatMap((s) => [[s - 1, '0 0 0 rgba(255,122,26,0)'], [s + 3, '0 0 40px rgba(255,122,26,.4)', 'outCubic'], [s + 20, '0 0 0 rgba(255,122,26,0)', 'inOutSine']])]);
+  ['t1', 't2', 't3'].forEach((id, i) => {
+    const s = S[i], d = D[i];
+    Shot.kf('#' + id, 'opacity', [[0, 0], [s, 0], [s + 2, 1, 'outCubic']]);
+    Shot.kf('#' + id, 'scale', [[0, 0], [s, 0], [s + 8, 1, 'outBack']]);
+    Shot.kf('#' + id, 'translate', [[0, '0px 0px'], [s, '0px 0px'], [s + 12, '0px -118px', 'outCubic'], [d, '0px -118px', 'inOutSine'], [d + 24, '1700px -170px', 'inCubic']]);
+    Shot.kf('#' + id, 'rotate', [[0, '0deg'], [s, '0deg'], [s + 12, '-6deg', 'outCubic'], [d, '-6deg'], [d + 24, '10deg', 'inCubic']]);
+    Shot.kf('#' + id, 'borderColor', [[0, '#ff7a1a'], [d, '#ff7a1a'], [d + 10, '#3a3a37', 'inOutSine']]);
+  });
+
+  // ---- the robot: steps aside (hop to the corner, shrinks), eyes relax, follows the tags, later hops up into the terminal and folds into the cursor
+  Shot.hops(b, { x: 0, y: 0 }, [{ f: 8, x: 240, y: 60, dur: 16, h: 60 }, { f: 216, x: -150, y: -252, dur: 20, h: 90 }]);
+  Shot.kf(b, '--size', [[0, 300], [8, 300], [24, 130, 'inOutSine'], [226, 130], [246, 56, 'inOutCubic']]);
+  Shot.kf(b, '--cg', [[0, 24], [26, 24], [46, 77, 'inOutCubic']]);
+  Shot.kf(b, '--lx', [[0, 0], [8, -0.5, 'inOutSine'], [26, -0.9, 'inOutSine'], [84, -0.9], [92, 0.8, 'inOutSine'], [106, -0.9, 'inOutSine'], [122, -0.9], [128, 0.8, 'inOutSine'], [142, -0.9, 'inOutSine'], [164, -0.9], [172, 0.8, 'inOutSine'], [190, -0.2, 'inOutSine'], [210, 0.5, 'inOutSine'], [230, -0.4, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [26, 0], [32, -0.3, 'inOutSine'], [84, -0.3], [92, -0.6, 'inOutSine'], [106, -0.3, 'inOutSine'], [128, -0.6, 'inOutSine'], [142, -0.3, 'inOutSine'], [172, -0.6, 'inOutSine'], [190, 0, 'inOutSine'], [230, -0.2, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [66, 0], [72, 10, 'outSine'], [108, -8, 'outSine'], [144, 10, 'outSine'], [180, 0, 'inOutSine'], [214, 0], [222, -14, 'outSine'], [236, 0, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1], [244, 1], [250, 2.2, 'outCubic'], [259, 1.4, 'inOutSine']]);
+  // the fold into a terminal cursor: antenna, feet, eyes, visor go first, then the body slims down
+  Shot.kf(b, '--antl', [[0, 1], [228, 1], [238, 0, 'inOutCubic']]);
+  Shot.kf(b, '--ft', [[0, 1], [232, 1], [242, 0, 'inOutCubic']]);
+  Shot.kf(b, '--eyes', [[0, 1], [234, 1], [242, 0, 'inOutCubic']]);
+  Shot.kf(b, '--vis', [[0, 1], [236, 1], [244, 0, 'inOutCubic']]);
+  Shot.kf(b, '--cur', [[0, 0], [234, 0], [248, 1, 'inOutCubic']]);
+  Shot.kf(b, '--cb', [[0, 1], [249, 1], [252, 0, 'step'], [255, 1, 'step'], [257, 0, 'step'], [258, 1, 'step']]);      // quick blinks as it accepts
+  Shot.kf('#rw', 'translate', [[0, '0px 0px'], [246, '0px 0px'], [256, '160px 0px', 'outBack']]);                      // the chip pushes the cursor along
+
+  // ---- the hand-off: terminal window, the design glides along an arrow into it as a chip
+  Shot.kf('#term', 'clipPath', [[0, 'inset(0 0 100% 0)'], [196, 'inset(0 0 100% 0)'], [214, 'inset(0 0 0% 0)', 'outCubic']]);
+  Shot.kf('#term', 'opacity', [[0, 0], [196, 0], [198, 1, 'outCubic']]);
+  Shot.kf('#term', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], ...[222, 242].flatMap((k) => [[k - 1, '0 0 0 rgba(255,122,26,0)'], [k + 2, '0 0 46px rgba(255,122,26,.5)', 'outCubic'], [k + 18, '0 0 0 rgba(255,122,26,0)', 'inOutSine']])]);    // the kick pulse, on the beat
+  Shot.kf('#prompt', 'opacity', [[0, 0], [214, 0], [218, 1, 'outCubic']]);
+  Shot.kf('#thumb', 'scale', [[0, 0], [204, 0], [214, 1, 'outBack']]);
+  Shot.kf('#thumb', 'translate', [[0, '0px 0px'], [228, '0px 0px'], [246, '910px 0px', 'inOutCubic']]);
+  Shot.kf('#thumb', 'opacity', [[0, 1], [244, 1], [248, 0, 'inOutSine']]);
+  Shot.kf('#arrow', 'width', [[0, '0px'], [214, '0px'], [236, '630px', 'outCubic']]);
+  Shot.kf('#arrow', 'opacity', [[0, 1], [240, 1], [250, 0, 'inOutSine']]);
+  Shot.kf('#ah', 'opacity', [[0, 0], [214, 0], [216, 1], [240, 1], [250, 0, 'inOutSine']]);
+  Shot.kf('#ah', 'translate', [[0, '500px 0px'], [214, '500px 0px'], [236, '1130px 0px', 'outCubic']]);
+  Shot.kf('#chip', 'opacity', [[0, 0], [246, 0], [248, 1, 'outCubic']]);
+  Shot.kf('#chip', 'scale', [[0, 0], [246, 0], [256, 1, 'outBack']]);
+</script>
+</body>
+</html>

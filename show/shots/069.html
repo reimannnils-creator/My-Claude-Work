@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>069</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 069 — "Three things". Starts on the last frame of 068 (blank artboard, title, date line, the robot on the right).
+     The title goes, the artboard lifts to make room for a prompt bar, and three wireframes GROW out of it one by one: a
+     prototype (a window), a slide (16:9), a one-pager (portrait), each labelled when it is named. The prompt bar types
+     "describe it", he hops onto its send button and the artifacts are refined (a fourth bullet, a second column).
+     Then slide and one-pager shrink away, the prototype swells to the right half and the prompt bar slides to the left
+     as a chat input: the first frame of shot 070. The prototype is built in em, so animating its font-size scales it. */
+  .edge { background: #3a3a37; }
+  #eT { left: 360px; top: 230px; width: 1200px; height: 2px; }
+  #eR { left: 1558px; top: 230px; width: 2px; height: 600px; }
+  #eB { left: 360px; top: 828px; width: 1200px; height: 2px; }
+  #eL { left: 360px; top: 230px; width: 2px; height: 600px; }
+  #grid { left: 362px; top: 232px; width: 1196px; height: 596px; background-image: radial-gradient(circle at 1.5px 1.5px, #34342f 1.5px, transparent 1.9px); background-size: 40px 40px; background-position: 18px 18px; }
+  #title { left: 360px; top: 100px; font-size: 72px; line-height: 1; white-space: pre; color: var(--fg); }
+  #title span { color: var(--acc); }
+  #date { left: 360px; top: 858px; font-size: 24px; line-height: 1; white-space: pre; color: var(--dim); }
+
+  /* the prototype (em units: font-size 9px = the small one, 25px = the big one of shot 070) */
+  #px { left: 385px; top: 245px; width: 40em; height: 25em; font-size: 9px; scale: 0; }
+  #px > .bar { height: 4.4em; }
+  #px > .bar i { top: 1.5em; width: 1.4em; height: 1.4em; }
+  #px > .bar i:nth-child(1) { left: 1.8em; } #px > .bar i:nth-child(2) { left: 4.2em; } #px > .bar i:nth-child(3) { left: 6.6em; }
+  #px .url { left: 9.4em; right: 2em; top: 1em; height: 2.4em; border-radius: 1.2em; background: #1a1a19; }
+  #px .ln { height: .9em; border-radius: .5em; transform-origin: 0 50%; }
+  #px .hd { left: 0; right: 0; top: 4.4em; height: 5.6em; background: rgba(255, 122, 26, .07); border-bottom: 2px solid #2a2a28; }
+  #px .bd { left: 0; right: 0; top: 10em; bottom: 0; }
+  #px .blk { border: 2px solid #34342f; border-radius: .6em; background: #121211; }
+
+  /* the slide */
+  #sl { left: 785px; top: 258px; width: 400px; height: 225px; border: 3px solid var(--edge); border-radius: 10px; background: var(--panel); scale: 0; }
+  #sl .ln { transform-origin: 0 50%; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #4a4a46; }
+  /* the one-pager */
+  #op { left: 1245px; top: 238px; width: 200px; height: 280px; border: 3px solid var(--edge); border-radius: 8px; background: var(--panel); scale: 0; }
+  #op .ln { transform-origin: 0 50%; }
+  .lab { top: 566px; width: 300px; margin-left: -150px; text-align: center; font-size: 28px; line-height: 1; color: var(--dim); white-space: pre; }
+
+  /* the prompt bar */
+  #pb { left: 360px; top: 810px; width: 1200px; opacity: 0; translate: 0 70px; }
+  #pbt { left: 30px; top: 0; height: 84px; line-height: 80px; font-size: 32px; color: var(--fg); white-space: pre; }
+  #pb .send { right: 14px; top: 12px; }
+  #b { --size: 140; --bx: 1740; --by: 830; --lx: -.9; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="grid"></div>
+  <div class="edge" id="eT"></div><div class="edge" id="eR"></div><div class="edge" id="eB"></div><div class="edge" id="eL"></div>
+  <div id="title">Claude <span>Design</span></div>
+  <div id="date">research preview since 17 April 2026</div>
+
+  <div class="proto win" id="px">
+    <div class="bar"><i></i><i></i><i></i><div class="url"></div></div>
+    <div class="hd" id="hd"><div class="ln acc" style="left:2em;top:1.6em;width:13em"></div><div class="ln" style="left:2em;top:3.5em;width:8em"></div>
+      <div class="ln hi" style="right:2em;top:2.3em;width:4em"></div><div class="ln hi" style="right:7em;top:2.3em;width:4em"></div><div class="ln hi" style="right:12em;top:2.3em;width:4em"></div></div>
+    <div class="bd" id="bd">
+      <div class="ln" style="left:2em;top:1.2em;width:34em"></div>
+      <div class="ln" style="left:2em;top:3.4em;width:28em"></div>
+      <div class="ln" style="left:2em;top:5.6em;width:31em"></div>
+      <div class="blk" style="left:2em;top:7.8em;width:34em;height:2.8em"></div>
+    </div>
+  </div>
+  <div id="sl">
+    <div class="ln acc" style="left:28px;top:30px;width:190px;height:12px"></div>
+    <div class="ln" style="left:28px;top:58px;width:120px"></div>
+    <div class="dot" style="left:28px;top:98px"></div><div class="ln" style="left:50px;top:97px;width:230px"></div>
+    <div class="dot" style="left:28px;top:128px"></div><div class="ln" style="left:50px;top:127px;width:190px"></div>
+    <div class="dot" style="left:28px;top:158px"></div><div class="ln" style="left:50px;top:157px;width:250px"></div>
+    <div class="dot" id="d4" style="left:28px;top:188px"></div><div class="ln acc" id="l4" style="left:50px;top:187px;width:170px"></div>
+  </div>
+  <div id="op">
+    <div class="ln acc" style="left:20px;top:22px;width:120px;height:12px"></div>
+    <div class="ln" style="left:20px;top:46px;width:160px;height:3px"></div>
+    <div id="opl"></div>
+  </div>
+  <div class="lab" id="la" style="left:565px"></div>
+  <div class="lab" id="lb" style="left:985px"></div>
+  <div class="lab" id="lc" style="left:1345px"></div>
+
+  <div class="inputbox" id="pb"><div id="pbt"></div><div class="send" id="snd"></div></div>
+  <div id="rw" style="left:0; top:0; width:1920px; height:1080px"><div class="robot idle" id="b"></div></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  const LA = 'prototype', LB = 'slides', LC = 'one-pager', KA = 26, KB = 40, KC = 54;     // labels typed as each one is named
+  const PT = 'describe it', KP = 94;
+  const sfx = [[18, 'pop', { gain: 0.5 }], [32, 'pop', { gain: 0.5, pitch: 1.2 }], [46, 'pop', { gain: 0.5, pitch: 1.4 }], [84, 'whoosh', { gain: 0.25 }], [124, 'snap', { gain: 0.7 }], [125, 'ok', { gain: 0.4 }],
+    [140, 'blip', { gain: 0.4 }], [162, 'blip', { gain: 0.4, pitch: 1.25 }], [190, 'whoosh', { gain: 0.3 }]];
+  [[LA, KA], [LB, KB], [LC, KC], [PT, KP]].forEach(([s, k]) => [...s].forEach((c, i) => { if (c !== ' ') sfx.push([k + 2 * i, 'key', { gain: 0.3 }]); }));
+  Shot.init({ id: 69, sfx });
+  const $ = (id) => document.getElementById(id);
+
+  // the one-pager's single text column (7 lines); the second column joins in at the refinement
+  const op = $('opl'), rnd = seeded(69), opLines = [];
+  for (let k = 0; k < 7; k++) { const d = document.createElement('div'); d.className = 'ln'; d.style.cssText = `left:20px;top:${70 + k * 26}px;width:${k === 6 ? 90 : 160}px`; $('op').appendChild(d); opLines.push(d); }
+  const col2 = [];
+  for (let k = 0; k < 7; k++) { const d = document.createElement('div'); d.className = 'ln'; d.style.cssText = `left:106px;top:${70 + k * 26}px;width:${k === 6 ? 40 : 74}px`; $('op').appendChild(d); col2.push(d); }
+
+  // ---- the title and the date line leave; the artboard lifts (top 230 -> 150, height 600 -> 560) and the grid with it
+  Shot.kf('#title', 'opacity', [[0, 1], [4, 1], [16, 0, 'inOutSine']]);
+  Shot.kf('#date', 'opacity', [[0, 1], [2, 1], [14, 0, 'inOutSine']]);
+  const lift = (id, prop, a, b) => Shot.kf('#' + id, prop, [[0, a + 'px'], [6, a + 'px'], [30, b + 'px', 'inOutCubic']]);
+  lift('eT', 'top', 230, 150); lift('eR', 'top', 230, 150); lift('eL', 'top', 230, 150); lift('eB', 'top', 828, 708);
+  lift('eR', 'height', 600, 560); lift('eL', 'height', 600, 560); lift('grid', 'top', 232, 152); lift('grid', 'height', 596, 556);
+  // at the end the artboard fades away, the two other artifacts shrink, the prototype takes the right half
+  ['eT', 'eR', 'eB', 'eL', 'grid'].forEach((id) => Shot.kf('#' + id, 'opacity', [[0, 1], [190, 1], [212, 0, 'inOutSine']]));
+
+  // ---- three artifacts grow out of the board, one by one (scale from the middle, then their lines draw in)
+  const grow = (id, t0) => Shot.kf('#' + id, 'scale', [[0, 0], [t0, 0], [t0 + 18, 1, 'outBack'], [190, 1], [208, 0, 'inBack']]);
+  grow('sl', 32); grow('op', 46);          // (the prototype has its own keys below: it stays)
+  const drawIn = (root, t0, step) => [...root.querySelectorAll('.ln')].forEach((l, i) => Shot.kf(l, 'scale', [[0, '0 1'], [t0 + i * step, '0 1'], [t0 + i * step + 12, '1 1', 'outCubic']]));
+  drawIn($('px'), 30, 2); drawIn($('sl'), 44, 3);
+  opLines.forEach((l, i) => Shot.kf(l, 'scale', [[0, '0 1'], [58 + i * 2, '0 1'], [70 + i * 2, '1 1', 'outCubic']]));
+  // refine it: the slide gets a fourth bullet, the one-pager a second column
+  Shot.kf('#d4', 'scale', [[0, 0], [140, 0], [150, 1, 'outBack']]);
+  Shot.kf('#l4', 'scale', [[0, '0 1'], [146, '0 1'], [158, '1 1', 'outCubic']]);
+  opLines.forEach((l, i) => Shot.kf(l, 'width', [[0, (i === 6 ? 90 : 160) + 'px'], [162, (i === 6 ? 90 : 160) + 'px'], [178, (i === 6 ? 40 : 74) + 'px', 'inOutCubic']]));
+  col2.forEach((l, i) => Shot.kf(l, 'scale', [[0, '0 1'], [170 + i, '0 1'], [182 + i, '1 1', 'outCubic']]));
+  // every artifact breathes once when the prompt is sent
+  ['px', 'sl', 'op'].forEach((id, i) => Shot.kf('#' + id, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [126, '0 0 0 rgba(255,122,26,0)'], [134 + i * 4, '0 0 34px rgba(255,122,26,.35)', 'outCubic'], [156 + i * 4, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]));
+  Shot.kf('#sl', 'borderColor', [[0, '#3a3a37'], [140, '#3a3a37'], [146, '#ff7a1a', 'outCubic'], [164, '#3a3a37', 'inOutSine']]);
+  Shot.kf('#op', 'borderColor', [[0, '#3a3a37'], [166, '#3a3a37'], [172, '#ff7a1a', 'outCubic'], [190, '#3a3a37', 'inOutSine']]);
+
+  // the prototype swells (font-size 10 -> 25px, em units) and moves to the right half; the prompt bar becomes the chat input
+  Shot.kf('#px', 'scale', [[0, 0], [18, 0], [36, 1, 'outBack']]);                 // it grows, and (unlike the others) stays
+  Shot.kf('#px', 'fontSize', [[0, '9px'], [192, '9px'], [232, '25px', 'inOutCubic']]);
+  Shot.kf('#px', 'left', [[0, '385px'], [192, '385px'], [232, '800px', 'inOutCubic']]);
+  Shot.kf('#px', 'top', [[0, '245px'], [192, '245px'], [232, '250px', 'inOutCubic']]);
+  Shot.kf('#pb', 'opacity', [[0, 0], [84, 0], [96, 1, 'outCubic']]);
+  Shot.kf('#pb', 'translate', [[0, '0px 70px'], [84, '0px 70px'], [98, '0px 0px', 'outCubic']]);
+  Shot.kf('#pb', 'left', [[0, '360px'], [194, '360px'], [232, '100px', 'inOutCubic']]);
+  Shot.kf('#pb', 'width', [[0, '1200px'], [194, '1200px'], [232, '600px', 'inOutCubic']]);
+  Shot.kf('#pb', 'top', [[0, '810px'], [194, '810px'], [232, '796px', 'inOutCubic']]);
+  Shot.kf('#snd', 'borderColor', [[0, '#3a3a37'], [123, '#3a3a37'], [126, '#ff7a1a', 'outCubic'], [150, '#3a3a37', 'inOutSine']]);
+  Shot.kf('#pbt', 'opacity', [[0, 1], [124, 1], [136, 0, 'inOutSine']]);
+  Shot.kf('#pbt', 'translate', [[0, '0px 0px'], [124, '0px 0px'], [136, '0px -26px', 'inOutSine']]);
+  ['la', 'lb', 'lc'].forEach((id) => Shot.kf('#' + id, 'opacity', [[0, 1], [186, 1], [200, 0, 'inOutSine']]));
+  Shot.kf('#la', 'color', [[0, '#7c7c76'], [KA + 2, '#7c7c76'], [KA + 12, '#d8d8d0', 'inOutSine']]);
+  Shot.kf('#lb', 'color', [[0, '#7c7c76'], [KB + 2, '#7c7c76'], [KB + 12, '#d8d8d0', 'inOutSine']]);
+  Shot.kf('#lc', 'color', [[0, '#7c7c76'], [KC + 2, '#7c7c76'], [KC + 12, '#d8d8d0', 'inOutSine']]);
+
+  // ---- the robot: drops to the level of the prompt bar, looks at each artifact in turn, presses the send button, then hops over to the prototype
+  const b = $('b');
+  Shot.hops(b, { x: 0, y: 0 }, [
+    { f: 4, x: 0, y: 64, dur: 14, h: 22 },
+    { f: 108, x: -222, y: -8, dur: 16, h: 70 },
+  ]);
+  // he rides the send button: the wrapper moves with the prompt bar (same keys, same ease) while it slides to the left and up
+  Shot.kf('#rw', 'translate', [[0, '0px 0px'], [194, '0px 0px'], [232, '-860px -14px', 'inOutCubic']]);
+  Shot.kf(b, '--lx', [[0, -0.9], [18, -0.9], [26, -1, 'inOutSine'], [34, -0.85, 'inOutSine'], [48, -0.5, 'inOutSine'], [84, -0.3, 'inOutSine'], [100, 0, 'inOutSine'], [126, 0], [132, -0.8, 'inOutSine'], [146, -0.85, 'inOutSine'], [170, -0.5, 'inOutSine'], [196, 0.2, 'inOutSine'], [232, 0.8, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [18, 0], [26, -0.3, 'inOutSine'], [60, -0.2, 'inOutSine'], [90, 0.4, 'inOutSine'], [118, 0.3], [128, 0.5, 'outCubic'], [140, -0.3, 'inOutSine'], [190, -0.1, 'inOutSine'], [232, 0, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [18, 0], [24, 8, 'outSine'], [40, -6, 'inOutSine'], [56, 6, 'inOutSine'], [70, 0, 'inOutSine'], [126, 0], [132, -14, 'outSine'], [150, 4, 'inOutSine'], [170, 0, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1], [124, 1], [128, 1.8, 'outCubic'], [160, 1, 'inOutSine']]);
+
+  const typed = (s, f0, f) => s.slice(0, Math.max(0, Math.min(s.length, Math.floor((f - f0) / 2) + 1)));
+  Clock.on((f) => {
+    const fi = Math.floor(f + 1e-6);
+    $('la').textContent = typed(LA, KA, fi); $('lb').textContent = typed(LB, KB, fi); $('lc').textContent = typed(LC, KC, fi);
+    $('pbt').textContent = typed(PT, KP, fi);
+  });
+</script>
+</body>
+</html>

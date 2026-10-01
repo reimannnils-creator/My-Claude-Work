@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>037</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 037 — "Opus: digging". Continues 036 (the dark listing, the lens at the top right). "Reasons deeper": the magnifier
+     searches the file, hesitates, doubles back, and stops on ONE character: the "=" of "<=" in a loop, an off-by-one. It
+     turns orange and is circled; the robot narrows his eyes and nods twice. The listing then dissolves, in a ripple from the
+     find, into a blueprint that draws itself: boxes and arrows (architecture), three boxes with unfamiliar glyphs (domains: physics,
+     chemistry, law). The path of a decision lights up. Chips on the three phrases. Then everything draws itself back, the
+     robot hops out to the right and the stage is empty. */
+  #floor { left: 120px; top: 880px; width: 1680px; height: 2px; border-radius: 2px; background: #2a2a28; }
+  #pill { left: 120px; top: 76px; width: 215px; border-color: #3a3a37; }
+  #pill .pw { left: 20px; top: 0; width: 160px; height: 52px; overflow: hidden; }
+  #pill .pl { left: 0; top: 0; font-size: 24px; line-height: 52px; white-space: pre; color: #d8d8d0; }
+  .chip { top: 84px; height: 40px; line-height: 36px; font-size: 22px; opacity: 0; }
+  /* Opus's world: deep, dark, dense. A long listing in a dim 20 px mono (never meant to be read) scrolls slowly under a
+     vignette; a far layer on the left moves at 60 % of the speed. */
+  .cl { left: 0; font-size: 20px; line-height: 27px; white-space: pre; color: #55554f; }
+  .cl .bug { color: inherit; }
+  #lstw { left: 700px; top: 130px; width: 1180px; height: 820px; overflow: hidden;
+          -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 130px, #000 640px, transparent 800px);
+                  mask-image: linear-gradient(180deg, transparent 0, #000 130px, #000 640px, transparent 800px); }
+  #lst { left: 40px; top: 40px; width: 1100px; height: 1800px; }
+  #farw { left: 100px; top: 130px; width: 620px; height: 820px; overflow: hidden;
+          -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 150px, #000 600px, transparent 800px);
+                  mask-image: linear-gradient(180deg, transparent 0, #000 150px, #000 600px, transparent 800px); }
+  #far { left: 20px; top: 40px; width: 600px; height: 1800px; }
+  #far .cl { color: #2f2f2c; }
+  #vig { left: 0; top: 0; width: 1920px; height: 1080px; background: radial-gradient(ellipse 62% 70% at 40% 60%, rgba(0,0,0,0) 0%, rgba(0,0,0,.28) 55%, rgba(0,0,0,.72) 100%); opacity: 0; }
+  #pool { left: 120px; top: 780px; width: 800px; height: 200px; background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(255,122,26,.10) 0%, rgba(255,122,26,0) 100%); opacity: 0; }
+  /* the magnifier: a glass (clipped circle with a magnified copy of the listing), a rim and a handle */
+  #lens { left: 0; top: 0; width: 260px; height: 260px; opacity: 0; }
+  #glass { left: 0; top: 0; width: 260px; height: 260px; border-radius: 50%; overflow: hidden; background: #10100f; }
+  #lensIn { left: 0; top: 0; width: 1100px; height: 1800px; transform-origin: 0 0; }
+  #lensIn .cl { color: #b4b4aa; }
+  #rim { left: 0; top: 0; width: 260px; height: 260px; border-radius: 50%; border: 5px solid #9a9a92; box-shadow: 0 0 40px rgba(0,0,0,.6), inset 0 0 30px rgba(0,0,0,.5); }
+  #handle { left: 190px; top: 190px; width: 130px; height: 18px; border-radius: 9px; background: #9a9a92; transform-origin: 0 50%; rotate: 45deg; }
+  #lring { width: 48px; height: 48px; border: 3px solid #ff7a1a; border-radius: 50%; opacity: 0; }
+  #bring { width: 28px; height: 28px; border: 2px solid #ff7a1a; border-radius: 50%; opacity: 0; box-shadow: 0 0 14px rgba(255,122,26,.5); }
+
+  #grid { left: 740px; top: 150px; width: 1120px; height: 790px; opacity: 0;
+          background-image: linear-gradient(#1a1a18 1px, transparent 1px), linear-gradient(90deg, #1a1a18 1px, transparent 1px); background-size: 60px 60px;
+          -webkit-mask-image: radial-gradient(ellipse 52% 52% at 50% 50%, #000 30%, transparent 100%); mask-image: radial-gradient(ellipse 52% 52% at 50% 50%, #000 30%, transparent 100%); }
+  #bp { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #bp path, #bp rect { fill: none; stroke: #6a6a64; stroke-width: 2px; stroke-dasharray: 100; stroke-dashoffset: 100; stroke-linecap: round; stroke-linejoin: round; }
+  #bp .hot { stroke: #ff7a1a; stroke-width: 3px; }
+  #bp .dash { stroke-dasharray: 100; }
+  .bl { font-size: 24px; text-align: center; color: #d8d8d0; white-space: pre; opacity: 0; }
+  .bl .tag { left: 0; width: 100%; font-size: 20px; color: #7c7c76; }
+  #bchar { left: 0; top: 0; font-size: 20px; line-height: 27px; color: #ff7a1a; opacity: 0; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div id="floor"></div>
+  <div class="pill" id="pill"><div class="pw"><div class="pl" id="pl">Opus 5.5</div></div></div>
+  <div class="chip fg" id="c1" style="left:380px">subtle bugs</div>
+  <div class="chip fg" id="c2" style="left:576px">unfamiliar domains</div>
+  <div class="chip fg" id="c3" style="left:864px">architecture decisions</div>
+  <div class="robot idle" id="b" style="--size:267; --bx:520; --by:880; --lx:.4; --ly:.3; --eo:.5; --ant:14; --rot:-4; --glow:1.2"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  /* ---------------------------------------------------------------- Opus's listing, the magnifier and the scroll (identical in shots 036 and 037) */
+  const LST_X = 740, LST_Y0 = 170, LH = 27, CW20 = 0.6021 * 20;
+  const CODE = [
+    "'use strict';",
+    "const express = require('express');",
+    "const { readFile, writeFile } = require('fs/promises');",
+    "const { parseOrder } = require('./orders');",
+    "const app = express();",
+    "const cache = new Map();",
+    "const TAX = { DE: 0.19, FR: 0.2, ES: 0.21, default: 0.1 };",
+    "// TODO: handle orders without a currency code",
+    "const LIMIT = 500;",
+    "let hits = 0;",
+    "function formatMoney(value, currency = 'EUR') {",
+    "  return new Intl.NumberFormat('en', { style: 'currency', currency }).format(value);",
+    "}",
+    "function slug(text) {",
+    "  return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');",
+    "}",
+    "function sumPrices(items) {",
+    "  let total = 0;",
+    "  for (let i = 0; i <= items.length; i++) {",
+    "    total += items[i].price;",
+    "  }",
+    "  return total;",
+    "}",
+    "async function loadOrders(path) {",
+    "  const raw = await readFile(path, 'utf8');",
+    "  return raw.split('\\n').filter(Boolean).map(parseOrder);",
+    "}",
+    "function withTax(order) {",
+    "  const rate = TAX[order.country] ?? TAX.default;",
+    "  return { ...order, tax: order.total * rate, gross: order.total * (1 + rate) };",
+    "}",
+    "app.get('/orders/:id', async (req, res) => {",
+    "  const key = 'order:' + req.params.id;",
+    "  if (cache.has(key)) return res.json(cache.get(key));",
+    "  const orders = await loadOrders('data/orders.csv');",
+    "  const order = orders.find((o) => o.id === Number(req.params.id));",
+    "  if (!order) return res.status(404).json({ error: 'not found' });",
+    "  const result = withTax(order);",
+    "  cache.set(key, result);",
+    "  res.json(result);",
+    "});",
+    "app.post('/orders', express.json(), async (req, res) => {",
+    "  const { email, items } = req.body;",
+    "  if (!email || !items?.length) return res.status(400).end();",
+    "  const total = sumPrices(items);",
+    "  await writeFile('data/last.json', JSON.stringify({ email, total }));",
+    "  res.status(201).json({ total: formatMoney(total) });",
+    "});",
+    "function retry(fn, times = 3, delay = 200) {",
+    "  return fn().catch((err) => {",
+    "    if (times <= 1) throw err;",
+    "    return sleep(delay).then(() => retry(fn, times - 1, delay * 2));",
+    "  });",
+    "}",
+    "process.on('unhandledRejection', (err) => { console.error(err); process.exit(1); });",
+    "app.listen(process.env.PORT || 3000, () => console.log('listening'));",
+    "module.exports = { app, sumPrices, formatMoney, withTax, slug, retry };",
+    "// end of file",
+  ];
+  const KB = 18, KBX = 21;                                  // the line with the off-by-one and the index of its wrong "="
+  const S_STOP = 134, G_STOP = 376;                         // scroll distance and the frame (since the start of 036) where it comes to rest
+  const scrollS = (g) => S_STOP * Ease.E.inOutSine(Math.max(0, Math.min(1, g / G_STOP)));
+  const bugXY = (g) => [LST_X + (KBX + 0.5) * CW20, LST_Y0 + KB * LH + LH / 2 - scrollS(g)];
+  const LENS_R = 130, LENS_K = 2.4;
+  // the heavy robot breathes: the ground anchor rises and falls by 2.5 px every 72 frames (a function of g; faded in after he has landed)
+  const breathe = (g) => 2.5 * (1 - Math.cos(2 * Math.PI * g / 72)) / 2 * Ease.E.inOutSine(Math.max(0, Math.min(1, (g - 56) / 24)));
+
+  function buildOpus(stage) {
+    const mk = (cls, css, parent) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) d.style.cssText = css; parent.appendChild(d); return d; };
+    const O = { lines: [], far: [], lensLines: [], bugEls: [] };
+    // far layer (left, dimmer, slower): the same file, cut off at 48 characters
+    const farw = mk('', '', stage); farw.id = 'farw'; O.far.el = mk('', '', farw); O.far.el.id = 'far';
+    CODE.forEach((t, k) => { const d = mk('cl', `top:${LH * ((k + 9) % CODE.length)}px`, O.far.el); d.textContent = t.slice(0, 48); O.far.push(d); });
+    // the main listing
+    const lstw = mk('', '', stage); lstw.id = 'lstw'; O.lst = mk('', '', lstw); O.lst.id = 'lst';
+    const addLine = (parent, k, t) => {
+      const d = mk('cl', `top:${LH * k}px`, parent);
+      if (k === KB) {
+        d.appendChild(document.createTextNode(t.slice(0, KBX)));
+        const s = document.createElement('span'); s.className = 'bug'; s.textContent = t[KBX]; d.appendChild(s); O.bugEls.push(s);
+        d.appendChild(document.createTextNode(t.slice(KBX + 1)));
+      } else d.textContent = t;
+      return d;
+    };
+    CODE.forEach((t, k) => O.lines.push(addLine(O.lst, k, t)));
+    O.vig = mk('', '', stage); O.vig.id = 'vig';
+    O.pool = mk('', '', stage); O.pool.id = 'pool';
+    // the magnifier
+    const lens = mk('', '', stage); lens.id = 'lens'; O.lens = lens;
+    const glass = mk('', '', lens); glass.id = 'glass';
+    O.lensIn = mk('', '', glass); O.lensIn.id = 'lensIn';
+    CODE.forEach((t, k) => O.lensLines.push(addLine(O.lensIn, k, t)));
+    O.lring = mk('', 'left:106px; top:106px', glass); O.lring.id = 'lring';
+    mk('', '', lens).id = 'rim'; mk('', '', lens).id = 'handle';
+    O.bring = mk('', '', stage); O.bring.id = 'bring';
+    return O;
+  }
+  /* per frame: g = frames since the start of 036, lens = { x, y, o, s } (centre on the stage, opacity, scale) */
+  function opusFrame(O, g, lens) {
+    const S = scrollS(g);
+    O.lst.style.translate = '0px ' + (-S).toFixed(2) + 'px';
+    O.far.el.style.translate = '0px ' + (-S * 0.6).toFixed(2) + 'px';
+    O.lens.style.opacity = lens.o;
+    O.lens.style.translate = (lens.x - LENS_R).toFixed(2) + 'px ' + (lens.y - LENS_R).toFixed(2) + 'px';
+    O.lens.style.scale = lens.s;
+    // the glass shows the listing magnified around the point under its centre
+    const u = lens.x - LST_X, v = lens.y - (LST_Y0 - S);
+    O.lensIn.style.transform = `translate(${LENS_R}px, ${LENS_R}px) scale(${LENS_K}) translate(${(-u).toFixed(2)}px, ${(-v).toFixed(2)}px)`;
+    const bxy = bugXY(g);
+    O.bring.style.translate = (bxy[0] - 14).toFixed(2) + 'px ' + (bxy[1] - 14).toFixed(2) + 'px';
+  }
+
+
+  const px = (keys) => keys.map((k) => [k[0], k[1] + 'px', k[2]]);
+  const DIM = '#7c7c76', FG = '#d8d8d0', ACC = '#ff7a1a', EDGE = '#3a3a37';
+  const G0 = 240;                                          // frames of shot 036: the scroll and the lens continue from there
+
+  /* ---------------------------------------------------------------- the blueprint (stage coordinates) */
+  const BOXES = [   // id, x, y, w, h, label, tag
+    ['client', 1200, 196, 200, 72, 'client'], ['gw', 1200, 330, 200, 72, 'gateway'],
+    ['A', 1000, 650, 250, 92, '∇·B = 0', 'physics'], ['B', 1350, 650, 250, 92, 'C₆H₁₂O₆', 'chemistry'],
+    ['law', 1560, 330, 230, 92, '§ 4(2)(b)', 'law'], ['store', 1200, 800, 200, 72, 'store'],
+  ];
+  const T_BOX = { client: 166, gw: 172, dec: 178, A: 186, B: 192, law: 198, store: 204 };
+  const ARROWS = [  // id, path, head, start frame
+    ['a1', 'M1300 268 V330', 'M1292 320 L1300 330 L1308 320', 176],
+    ['a2', 'M1300 402 V441', 'M1292 431 L1300 441 L1308 431', 182],
+    ['a3', 'M1236 505 H1125 V650', 'M1117 640 L1125 650 L1133 640', 190],
+    ['a4', 'M1364 505 H1475 V650', 'M1467 640 L1475 650 L1483 640', 196],
+    ['a5', 'M1400 366 H1560', 'M1550 358 L1560 366 L1550 374', 202],
+    ['a6', 'M1125 742 V836 H1200', 'M1190 828 L1200 836 L1190 844', 210],
+    ['a7', 'M1475 742 V836 H1400', 'M1410 828 L1400 836 L1410 844', 214],
+  ];
+  const HOT = [  // the decision path: gateway -> diamond -> A -> store (orange overlay, drawn one after the other while "architecture" is said)
+    ['M1300 402 V441', 218, 6], ['M1300 441 L1364 505 L1300 569 L1236 505 Z', 223, 9], ['M1236 505 H1125 V650', 231, 8],
+    ['M1000 650 H1250 V742 H1000 Z', 238, 9], ['M1125 742 V836 H1200', 246, 7], ['M1200 800 H1400 V872 H1200 Z', 252, 8],
+  ];
+  const END = 264;                                         // everything draws back from here
+
+  /* ---------------------------------------------------------------- sound */
+  const sfx = [[130, 'blip', { pitch: 0.45, gain: 0.6 }], [140, 'pop', { pitch: 0.5, gain: 0.7 }], [140, 'chirp', { pitch: 0.5, gain: 0.4 }],
+    [124, 'pop', { pitch: 0.6, gain: 0.5 }], [172, 'pop', { pitch: 0.65, gain: 0.5 }], [220, 'pop', { pitch: 0.7, gain: 0.5 }],
+    [158, 'whoosh', { gain: 0.25 }], [END - 6, 'whoosh', { gain: 0.3 }]];
+  Object.values(T_BOX).forEach((t, i) => sfx.push([t, 'tick', { pitch: 0.7 + (i % 3) * 0.12, gain: 0.55 }]));
+  ARROWS.forEach((a) => sfx.push([a[3], 'tick', { pitch: 1.0, gain: 0.35 }]));
+  HOT.forEach((h, i) => sfx.push([h[1], 'blip', { pitch: 0.5 * Math.pow(2, i / 6), gain: 0.4 }]));
+  Shot.init({ id: 37, sfx });
+
+  const b = document.getElementById('b');
+  const stage = document.getElementById('stage');
+  // 036 lasted 6000 ms; its delays were 2950 ms / 950 ms: blink (6000 + 2950) mod 3200 = 2550 ms, sway (6000 + 950) mod 2000 = 950 ms
+  b.style.animationDelay = '-2550ms, -950ms';
+
+  /* ---------------------------------------------------------------- the listing, the lens (as at the end of 036) */
+  const O = buildOpus(stage);
+  O.vig.style.opacity = 1; O.pool.style.opacity = 1;
+  const bchar = document.createElement('div'); bchar.id = 'bchar'; bchar.className = 'cl'; bchar.textContent = '='; stage.appendChild(bchar);
+  Shot.kf(O.vig, 'opacity', [[0, 1], [262, 1], [292, 0, 'inOutSine']]);
+  Shot.kf(O.pool, 'opacity', [[0, 1], [262, 1], [292, 0, 'inOutSine']]);
+
+  // the lens: scripted search, then it settles on the wrong "="
+  const lx = [{ f: 0, v: 1700 }, { f: 30, v: 1380, ease: 'inOutSine' }, { f: 54, v: 1150, ease: 'inOutSine' }, { f: 76, v: 1340, ease: 'inOutSine' }, { f: 98, v: 1110, ease: 'inOutSine' }, { f: 116, v: 1260, ease: 'inOutSine' }];
+  const ly = [{ f: 0, v: 250 }, { f: 30, v: 320, ease: 'inOutSine' }, { f: 54, v: 372, ease: 'inOutSine' }, { f: 76, v: 462, ease: 'inOutSine' }, { f: 98, v: 600, ease: 'inOutSine' }, { f: 116, v: 575, ease: 'inOutSine' }];
+  const lensAt = (f) => {
+    const g = f + G0;
+    const sx = Ease.keys(lx, Math.min(f, 116)), sy = Ease.keys(ly, Math.min(f, 116));
+    const bug = bugXY(g), e = Ease.E.outCubic(Math.max(0, Math.min(1, (f - 116) / 20)));
+    const tremor = (1 - Ease.E.inOutSine(Math.max(0, Math.min(1, (f - 112) / 28)))) * Math.min(1, f / 10);      // the hand shakes a little until it settles
+    const x = sx + (bug[0] - sx) * e + 3.2 * Math.sin(f * 0.37) * tremor, y = sy + (bug[1] - sy) * e + 2.6 * Math.sin(f * 0.29 + 1) * tremor;
+    const out = Ease.E.inOutSine(Math.max(0, Math.min(1, (f - 160) / 12)));
+    return { x, y, o: 1 - out, s: 1 - 0.1 * out };
+  };
+  Clock.on((f) => {
+    opusFrame(O, f + G0, lensAt(f));
+    const bxy = bugXY(f + G0);
+    bchar.style.translate = (bxy[0] - CW20 / 2).toFixed(2) + 'px ' + (bxy[1] - LH / 2).toFixed(2) + 'px';
+  });
+  // the wrong character turns orange (in the glass, then as a marker on the stage) and is circled
+  Shot.kf(O.bugEls[1], 'color', [[0, '#b4b4aa'], [134, '#b4b4aa'], [140, ACC, 'outCubic']]);
+  Shot.kf(O.lring, 'opacity', [[0, 0], [134, 0], [140, 1, 'outCubic'], [158, 1]]);
+  Shot.kf(O.lring, 'scale', [[0, 1.8], [134, 1.8], [144, 1, 'outBack']]);
+  Shot.kf(bchar, 'opacity', [[0, 0], [150, 0], [152, 1, 'step'], [236, 1], [250, 0, 'inOutSine']]);
+  Shot.kf(O.bring, 'opacity', [[0, 0], [154, 0], [162, 1, 'outCubic'], [236, 1], [250, 0, 'inOutSine']]);
+  Shot.kf(O.bring, 'scale', [[0, 2.4], [154, 2.4], [168, 1, 'outBack']]);
+
+  // the dissolve: a ripple of fading lines out of the find, then the far layer
+  O.lines.forEach((l, k) => { const t = 160 + Math.abs(k - KB) * 0.9; Shot.kf(l, 'opacity', [[0, 1], [t, 1], [t + 10, 0, 'inQuad']]); });
+  O.far.forEach((l, k) => { const t = 176 + (k % 24) * 0.8; Shot.kf(l, 'opacity', [[0, 1], [t, 1], [t + 12, 0, 'inQuad']]); });
+
+  /* ---------------------------------------------------------------- the blueprint draws itself */
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg'); svg.id = 'bp'; svg.setAttribute('viewBox', '0 0 1920 1080'); stage.appendChild(svg);
+  const grid = document.createElement('div'); grid.id = 'grid'; stage.insertBefore(grid, svg);
+  Shot.kf(grid, 'opacity', [[0, 0], [160, 0], [196, 1, 'inOutSine'], [END, 1], [END + 16, 0, 'inOutSine']]);
+  const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); svg.appendChild(e); return e; };
+  const draw = (e, t, dur, ease, hot) => {
+    // in: stroke-dashoffset 100 -> 0; out: 0 -> -100 (it draws back along the same path)
+    Shot.kf(e, 'strokeDashoffset', [[0, 100], [t, 100], [t + dur, 0, ease || 'inOutCubic'], [END + (hot ? 0 : 4), 0], [END + (hot ? 12 : 22), -100, 'inOutCubic']]);
+  };
+  const shapes = {};
+  BOXES.forEach(([id, x, y, w, h]) => { const r = el('rect', { x, y, width: w, height: h, rx: 10, pathLength: 100 }); draw(r, T_BOX[id], 12); shapes[id] = r; });
+  { const d = el('path', { d: 'M1300 441 L1364 505 L1300 569 L1236 505 Z', pathLength: 100 }); draw(d, T_BOX.dec, 12); }
+  ARROWS.forEach(([id, p, head, t], i) => {
+    const a = el('path', { d: p, pathLength: 100, class: id === 'a5' ? 'dash' : '' }); draw(a, t, 10);
+    const h = el('path', { d: head, pathLength: 100 }); draw(h, t + 8, 4);
+  });
+  HOT.forEach(([p, t, dur]) => { const h = el('path', { d: p, pathLength: 100, class: 'hot' }); draw(h, t, dur, 'inOutSine', true); });
+  // labels
+  const lab = (x, y, w, h, text, tag, t) => {
+    const d = document.createElement('div'); d.className = 'bl'; d.style.cssText = `left:${x}px; top:${y}px; width:${w}px; height:${h}px; line-height:${tag ? 54 : h}px`;
+    d.textContent = text;
+    if (tag) { const g = document.createElement('div'); g.className = 'tag'; g.style.cssText = `top:${h - 40}px; line-height:20px`; g.textContent = tag; d.appendChild(g); }
+    stage.appendChild(d);
+    Shot.kf(d, 'opacity', [[0, 0], [t + 6, 0], [t + 14, 1, 'outCubic'], [END, 1], [END + 8, 0, 'inOutSine']]);
+  };
+  BOXES.forEach(([id, x, y, w, h, text, tag]) => lab(x, y, w, h, text, tag, T_BOX[id]));
+  lab(1236, 485, 128, 40, '?', '', T_BOX.dec);
+  stage.appendChild(document.getElementById('pill'));
+  ['c1', 'c2', 'c3'].forEach((id) => stage.appendChild(document.getElementById(id)));
+  stage.appendChild(b);
+
+  /* ---------------------------------------------------------------- pill, chips, floor */
+  Shot.kf('#pill', 'opacity', [[0, 1], [END - 6, 1], [END + 8, 0, 'inOutSine']]);
+  const chip = (id, T) => {
+    Shot.kf('#' + id, 'opacity', [[0, 0], [T, 0], [T + 6, 1, 'outCubic'], [END - 6, 1], [END + 4, 0, 'inOutSine']]);
+    Shot.kf('#' + id, 'scale', [[0, 0.7], [T, 0.7], [T + 9, 1, 'outBack']]);
+    Shot.kf('#' + id, 'borderColor', [[0, ACC], [T + 14, ACC], [T + 36, EDGE, 'inOutSine']]);
+    Shot.kf('#' + id, 'color', [[0, ACC], [T + 14, ACC], [T + 36, FG, 'inOutSine']]);
+  };
+  chip('c1', 124); chip('c2', 172); chip('c3', 220);
+  Shot.kf('#floor', 'width', px([[0, 1680], [END + 6, 1680], [END + 28, 0, 'inOutCubic']]));
+  Shot.kf('#floor', 'left', px([[0, 120], [END + 6, 120], [END + 28, 1800, 'inOutCubic']]));
+
+  /* ---------------------------------------------------------------- the robot: watches, narrows his eyes at the find, nods twice; hops out at the end */
+  Shot.hops(b, { x: 0, y: 0 }, [
+    { f: 140, dur: 10, h: 6, sq: 0.16, gain: 0.55, pitch: 0.6 },       // nod
+    { f: 158, dur: 10, h: 6, sq: 0.16, gain: 0.55, pitch: 0.6 },       // nod
+    { f: END - 2, x: 1500, dur: 30, h: 110, sq: 0.2, gain: 0.7, pitch: 0.7 },
+  ]);
+  Clock.on((f) => { b.style.setProperty('--by', (880 - breathe(f + G0) * (1 - Ease.E.inOutSine(Math.max(0, Math.min(1, (f - 246) / 12))))).toFixed(3)); });
+  Shot.kf(b, '--size', [[0, 267], [250, 276, 'inOutSine']]);
+  Shot.kf(b, '--lx', [[0, 0.4], [24, 0.9, 'inOutSine'], [60, 0.7, 'inOutSine'], [100, 0.9, 'inOutSine'], [128, 0.9], [136, 0.5, 'outCubic'], [156, 0.7, 'inOutSine'], [176, 0.9, 'inOutSine'], [230, 0.7, 'inOutSine'], [END - 8, 0.8], [END, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0.3], [24, -0.2, 'inOutSine'], [60, -0.3, 'inOutSine'], [100, -0.1, 'inOutSine'], [136, 0.1, 'outCubic'], [160, -0.1, 'inOutSine'], [230, -0.2, 'inOutSine'], [END, 0, 'inOutSine']]);
+  Shot.kf(b, '--eo', [[0, 0.5], [90, 0.5], [128, 0.4, 'inOutSine'], [136, 0.28, 'outCubic'], [170, 0.45, 'inOutSine'], [END - 10, 0.45], [END, 0.9, 'inOutSine']]);
+  Shot.kf(b, '--es', [[0, 1], [134, 1], [140, 1.1, 'outCubic'], [160, 1, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 14], [136, 14], [140, 4, 'outCubic'], [156, 14, 'inOutSine'], [END - 6, 14], [END, 0, 'inOutSine']]);
+  Shot.kf(b, '--rot', [[0, -4], [136, -4], [142, -2, 'outCubic'], [170, -4, 'inOutSine'], [END - 6, -4], [END, 0, 'inOutSine']]);
+  Shot.kf(b, '--glow', [[0, 1.2], [136, 1.2], [142, 1.8, 'outCubic'], [170, 1.2, 'inOutSine'], [END, 1.2], [END + 10, 1.5, 'outCubic']]);
+</script>
+</body>
+</html>

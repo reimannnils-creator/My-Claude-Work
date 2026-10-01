@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>064</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 064 — "Routines". A diagonal composition: a cloud outline top right with a clock ring inside and a small robot
+     working beside it, a laptop bottom left that is switched off while the clock keeps ticking. Every quarter turn of the
+     clock hand a routine fires: the dot flashes, the robot hops and a small result card drops out of the cloud into a tray
+     (the laptop is dark and says "off"). */
+  svg.sv { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+  #all { left: 0; top: 0; width: 1920px; height: 1080px; }
+  #title { left: 120px; top: 70px; font-size: 44px; line-height: 1; color: var(--fg); white-space: pre; }
+  .dot { border-radius: 50%; background: #3a3a37; }
+  #hand { left: 1223.5px; top: 240px; width: 3px; height: 60px; background: var(--acc); border-radius: 2px; transform-origin: 50% 100%; opacity: 0; box-shadow: 0 0 10px rgba(255,122,26,.5); }
+  #hub { left: 1217px; top: 292px; width: 16px; height: 16px; border-radius: 50%; background: var(--acc); opacity: 0; }
+  .rcard { left: 0; top: 0; width: 104px; height: 68px; border: 2px solid var(--edge); border-radius: 10px; background: #111; opacity: 0; }
+  .rcard .ln { height: 9px; border-radius: 5px; background: #3a3a37; }
+  .rcard .ck { left: 14px; top: 20px; width: 20px; height: 11px; border-left: 4px solid var(--acc); border-bottom: 4px solid var(--acc); rotate: -45deg; }
+  #tray { left: 930px; top: 842px; width: 560px; height: 2px; background: var(--faint); }
+  #lap { left: 160px; top: 520px; width: 480px; height: 300px; }
+  #lapbase { left: 130px; top: 830px; width: 540px; height: 12px; }
+  #off { left: 160px; top: 650px; width: 480px; text-align: center; font-size: 36px; line-height: 40px; color: var(--dim); opacity: 0; }
+  #lap .ln { height: 9px; border-radius: 5px; transform-origin: 0 50%; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="title"></div>
+  <div id="all">
+    <div id="tray"></div>
+    <div id="lap" class="laptop-screen"></div>
+    <div id="lapbase" class="laptop-base"></div>
+    <div id="off">off</div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  // ---------------------------------------------------------------- frames (n86 spoken from local 20: "Routines" 21-32, "run in the cloud," 40-72,
+  // "even when your computer" 81-118, "is off." 119-135)
+  const TITLE0 = 20;
+  const CLOUD0 = 38, RING0 = 58, HAND0 = 72, HAND1 = 162;        // the hand sweeps one full turn (linear on purpose: a clock)
+  const LAP0 = 78, OFF = 116;                                    // the laptop appears switched on, then goes dark on "is off"
+  const FIRE = [95, 117, 140, 162];                              // quarter turns: 3, 6, 9 and 12 o'clock
+  const FALL = 22;
+  const EXIT = 206;
+  const CX = 1160, CY = 280;                                     // cloud centre
+  const KX = 1225, KY = 300, KR = 82;                            // clock centre and radius
+  const sfx = [[CLOUD0, 'whoosh', { gain: 0.3 }], [RING0, 'tick', { gain: 0.5 }], [LAP0, 'blip', { gain: 0.6 }], [OFF + 4, 'thud', { gain: 0.7 }], [EXIT, 'whoosh', { gain: 0.3 }]];
+  for (let i = 0; i < 8; i++) sfx.push([TITLE0 + i * 2, 'key', { gain: 0.45 }]);
+  for (let k = 0; k <= 12; k++) { const t = Math.round(HAND0 + (HAND1 - HAND0) * k / 12); if (k % 3) sfx.push([t, 'tick', { gain: 0.28 }]); }
+  FIRE.forEach((f, i) => sfx.push([f, 'blip', { gain: 0.7, pitch: 1 + i * 0.12 }], [f + 3 + FALL, 'land', { gain: 0.55 }]));
+  Shot.init({ id: 64, sfx });
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const stage = Shot.stage, all = document.getElementById('all');
+  const el = (parent, cls, css, html) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) d.style.cssText = css; if (html) d.innerHTML = html; parent.appendChild(d); return d; };
+  Shot.kf(all, 'opacity', [[0, 1], [EXIT, 1], [218, 0, 'inOutSine']]);
+
+  // ---- title typed at the top left
+  const title = document.getElementById('title');
+  Clock.on((f) => { title.textContent = 'Routines'.slice(0, f < TITLE0 ? 0 : Math.min(8, Math.floor((f - TITLE0) / 2 + 1e-6) + 1)); title.style.opacity = f > EXIT ? String(Math.max(0, 1 - (f - EXIT) / 12)) : '1'; });
+
+  // ---- the cloud: a union of three circles and a capsule, its outline found by casting rays from the middle (signed distance field)
+  const circles = [[-130, -20, 110], [60, -60, 135], [200, 5, 90]], cap = [[-250, 70], [250, 70], 85];
+  function sdf(x, y) {
+    let d = 1e9;
+    circles.forEach(([cx, cy, r]) => { d = Math.min(d, Math.hypot(x - cx, y - cy) - r); });
+    const [a, b, r] = cap, px = x - a[0], py = y - a[1], bx = b[0] - a[0], by = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, (px * bx + py * by) / (bx * bx + by * by)));
+    return Math.min(d, Math.hypot(px - t * bx, py - t * by) - r);
+  }
+  const pts = [];
+  for (let a = 0; a < 360; a += 1) {
+    const dx = Math.cos(a * Math.PI / 180), dy = Math.sin(a * Math.PI / 180);
+    let t = 0;
+    for (let s = 0; s < 600; s += 1) if (sdf(dx * s, dy * s) <= 0) t = s;
+    let lo = t, hi = t + 1;
+    for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (sdf(dx * m, dy * m) <= 0) lo = m; else hi = m; }
+    pts.push([CX + dx * lo, CY + dy * lo]);
+  }
+  const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('class', 'sv');
+  all.appendChild(sv);
+  const cloud = document.createElementNS(NS, 'path');
+  cloud.setAttribute('d', 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L') + ' Z');
+  cloud.setAttribute('pathLength', 1);
+  cloud.setAttribute('style', 'fill:#0d0d0d; stroke:#3a3a37; stroke-width:3px; stroke-dasharray:1 1; stroke-linejoin:round; stroke-linecap:round');
+  sv.appendChild(cloud);
+  Shot.kf(cloud, 'strokeDashoffset', [[0, 1], [CLOUD0, 1], [CLOUD0 + 32, 0, 'inOutCubic']]);
+  Shot.kf(cloud, 'fillOpacity', [[0, 0], [CLOUD0 + 10, 0], [CLOUD0 + 30, 1, 'outCubic']]);
+  // the cloud edge flashes with every fire
+  const cs = [[0, '#3a3a37'], [CLOUD0 + 32, '#3a3a37']];
+  FIRE.forEach((f) => cs.push([f, '#3a3a37'], [f + 3, '#ff7a1a', 'outCubic'], [f + 20, '#3a3a37', 'inOutSine']));
+  Shot.kf(cloud, 'stroke', cs);
+
+  // ---- the clock ring (draws itself), twelve dots, the hand
+  const ring = document.createElementNS(NS, 'circle');
+  ring.setAttribute('cx', KX); ring.setAttribute('cy', KY); ring.setAttribute('r', KR); ring.setAttribute('pathLength', 1);
+  ring.setAttribute('style', 'fill:none; stroke:#3a3a37; stroke-width:3px; stroke-dasharray:1 1; stroke-linecap:round; transform-origin:' + KX + 'px ' + KY + 'px; rotate:-90deg');
+  sv.appendChild(ring);
+  Shot.kf(ring, 'strokeDashoffset', [[0, 1], [RING0, 1], [RING0 + 18, 0, 'inOutCubic']]);
+  const rs = [[0, '#3a3a37'], [RING0 + 18, '#3a3a37']];
+  FIRE.forEach((f) => rs.push([f, '#3a3a37'], [f + 2, '#ff7a1a', 'outCubic'], [f + 16, '#3a3a37', 'inOutSine']));
+  Shot.kf(ring, 'stroke', rs);
+  for (let k = 0; k < 12; k++) {
+    const th = k * Math.PI / 6, big = k % 3 === 0, sz = big ? 20 : 12;
+    const x = KX + KR * Math.sin(th), y = KY - KR * Math.cos(th);
+    const d = el(all, 'dot', `left:${(x - sz / 2).toFixed(1)}px; top:${(y - sz / 2).toFixed(1)}px; width:${sz}px; height:${sz}px; opacity:0`);
+    const pop = RING0 + 10 + k;
+    Shot.kf(d, 'opacity', [[0, 0], [pop, 0], [pop + 6, 1, 'outCubic']]);
+    const t = Math.round(HAND0 + (HAND1 - HAND0) * k / 12);          // the hand passes this dot at frame t
+    const bg = [[0, '#3a3a37'], [t - 1, '#3a3a37'], [t, '#ff7a1a', 'outCubic'], [t + 14, '#7a3c10', 'inOutSine']];
+    const sh = [[0, '0 0 0 rgba(255,122,26,0)'], [t - 1, '0 0 0 rgba(255,122,26,0)'], [t, '0 0 16px 4px rgba(255,122,26,.8)', 'outCubic'], [t + 14, '0 0 0 rgba(255,122,26,0)', 'inOutSine']];
+    if (k === 0) { bg.push([HAND1 - 1, '#7a3c10'], [HAND1, '#ff7a1a', 'outCubic'], [HAND1 + 14, '#7a3c10', 'inOutSine']); sh.push([HAND1 - 1, '0 0 0 rgba(255,122,26,0)'], [HAND1, '0 0 16px 4px rgba(255,122,26,.8)', 'outCubic'], [HAND1 + 14, '0 0 0 rgba(255,122,26,0)', 'inOutSine']); }
+    Shot.kf(d, 'backgroundColor', bg); Shot.kf(d, 'boxShadow', sh);
+    Shot.kf(d, 'scale', [[0, 1], [t - 1, 1], [t + 1, big ? 1.5 : 1.3, 'outCubic'], [t + 12, 1, 'inOutSine']]);
+  }
+  const hand = el(all, '', ''); hand.id = 'hand';
+  const hub = el(all, '', ''); hub.id = 'hub';
+  Shot.kf(hand, 'opacity', [[0, 0], [HAND0 - 6, 0], [HAND0, 1, 'outCubic']]);
+  Shot.kf(hub, 'opacity', [[0, 0], [HAND0 - 6, 0], [HAND0, 1, 'outCubic']]);
+  Shot.kf(hand, 'rotate', [[0, '0deg'], [HAND0, '0deg'], [HAND1, '360deg', 'linear']]);   // linear on purpose: the clock hand
+
+  // ---- the result cards: they fall out from behind the cloud into the tray
+  const CARD_X = [990, 1120, 1250, 1380];
+  FIRE.forEach((f, i) => {
+    const c = el(all, 'rcard', '');
+    el(c, 'ck', '');
+    el(c, 'ln', 'left:46px; top:18px; width:40px'); el(c, 'ln', 'left:46px; top:34px; width:28px');
+    c.style.transformOrigin = '50% 100%';            // lands on its bottom edge
+    all.insertBefore(c, sv);                         // behind the cloud
+    const x0 = CARD_X[i] - 52, yTop = 774, y0 = 340, t0 = f + 3, t1 = t0 + FALL;
+    Shot.kf(c, 'translate', [[0, `${x0}px ${y0}px`], [t0, `${x0}px ${y0}px`], [t1, `${x0}px ${yTop}px`, 'inQuad']]);
+    Shot.kf(c, 'opacity', [[0, 0], [t0 - 1, 0], [t0, 1]]);
+    Shot.kf(c, 'scale', [[0, '1 1'], [t1, '1 1'], [t1 + 3, '1.1 0.84', 'outCubic'], [t1 + 10, '1 1', 'outBack']]);
+    Shot.kf(c, 'borderColor', [[0, '#3a3a37'], [t1 - 1, '#3a3a37'], [t1 + 1, '#ff7a1a', 'outCubic'], [t1 + 24, '#3a3a37', 'inOutSine']]);
+  });
+  Shot.kf('#tray', 'opacity', [[0, 0], [CLOUD0 + 20, 0], [CLOUD0 + 36, 1, 'outCubic']]);
+
+  // ---- the laptop: appears switched on (orange outline, text lines), goes dark on "is off", the label "off" appears
+  const lap = document.getElementById('lap'), base = document.getElementById('lapbase'), off = document.getElementById('off');
+  [[40, 60, 240], [40, 90, 320], [40, 118, 200], [40, 160, 280], [40, 188, 150]].forEach(([x, y, w], i) => {
+    const l = el(lap, 'ln', `left:${x}px; top:${y}px; width:${w}px; background:${i === 3 ? '#ff7a1a' : '#3a3a37'}`);
+    Shot.kf(l, 'scale', [[0, '0 1'], [LAP0 + 6 + i * 3, '0 1'], [LAP0 + 20 + i * 3, '1 1', 'outCubic'], [OFF - 2, '1 1'], [OFF + 2, '1 1'], [OFF + 4, '0 1', 'inQuad']]);
+  });
+  Shot.kf(lap, 'opacity', [[0, 0], [LAP0, 0], [LAP0 + 14, 1, 'outCubic']]);
+  Shot.kf(base, 'opacity', [[0, 0], [LAP0, 0], [LAP0 + 14, 1, 'outCubic']]);
+  Shot.kf(lap, 'borderColor', [[0, '#3a3a37'], [LAP0 + 6, '#3a3a37'], [LAP0 + 16, '#ff7a1a', 'outCubic'], [OFF, '#ff7a1a'], [OFF + 8, '#2a2a28', 'outCubic']]);
+  Shot.kf(lap, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [LAP0 + 16, '0 0 24px rgba(255,122,26,.3)', 'outCubic'], [OFF, '0 0 24px rgba(255,122,26,.3)'], [OFF + 8, '0 0 0 rgba(255,122,26,0)', 'outCubic']]);
+  Shot.kf(lap, 'backgroundColor', [[0, '#101010'], [OFF, '#101010'], [OFF + 8, '#080808', 'outCubic']]);
+  Shot.kf(off, 'opacity', [[0, 0], [OFF + 6, 0], [OFF + 14, 1, 'outCubic']]);
+  Shot.kf(off, 'translate', [[0, '0px 8px'], [OFF + 6, '0px 8px'], [OFF + 16, '0px 0px', 'outCubic']]);
+
+  // ---- the robot: grows out of the cloud next to the clock, works (looks at the hand, hops at every fire)
+  const b = Robot.make(all, { size: 84, bx: 970, by: 415, cls: 'idle', id: 'b' });
+  b.style.setProperty('--op', 0);
+  Shot.kf(b, '--op', [[0, 0], [RING0 - 4, 0], [RING0 + 4, 1, 'outCubic']]);
+  Shot.kf(b, '--size', [[0, 40], [RING0 - 4, 40], [RING0 + 14, 84, 'outBack']]);
+  Shot.hops(b, { x: 0, y: 0 }, FIRE.map((f) => ({ f: f - 2, x: 0, y: 0, dur: 10, h: 24, sq: 0.14 })));
+  Shot.kf(b, '--lx', [[0, 0.9], [EXIT, 0.9], [EXIT + 10, 0, 'inOutSine']]);
+  Shot.kf(b, '--ly', [[0, 0], [OFF - 6, 0], [OFF + 2, 0.5, 'inOutSine'], [OFF + 18, 0.5], [OFF + 28, 0, 'inOutSine']]);   // a glance down at the dark laptop
+  Shot.kf(b, '--glow', [[0, 1], ...FIRE.flatMap((f) => [[f - 1, 1.2], [f + 2, 3, 'outCubic'], [f + 16, 1.2, 'inOutSine']])]);
+  Shot.kf(b, '--ant', [[0, 0], ...FIRE.flatMap((f) => [[f + 4, 0], [f + 8, -14, 'outSine'], [f + 16, 8, 'inOutSine'], [f + 24, 0, 'inOutSine']])].filter((x, i, a) => i === 0 || x[0] >= a[i - 1][0]));
+</script>
+</body>
+</html>

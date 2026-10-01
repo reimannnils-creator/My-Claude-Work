@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>049</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<style>
+  /* Shot 049 — "Usage limit". Starts on 048's last frame (small dial on top, robot below). The dial slides to the left and
+     grows, a wide battery outline draws itself, the usage drains slowly at Medium; the dial is turned to Max and the same
+     meter runs dry in a fraction of the time: the limit is reached sooner. The drain rate is a function of the dial value
+     (--dial on the rig): the robot's eyes follow the level. At the end the dial dives into him and the stage is his again. */
+  /* ---- the dial (shared look of scene 6). Value 0 = Low (needle lower-left), 135 = High (up), 270 = Max (lower-right);
+     the needle is drawn with rotate: calc(var(--dial) * 1deg) on top of a base angle of -135deg. Art units: ring radius 330. ---- */
+  @property --dial { syntax: "<number>"; inherits: true; initial-value: 0; }
+  @property --draw { syntax: "<number>"; inherits: true; initial-value: 270; }
+  @property --n0   { syntax: "<number>"; inherits: true; initial-value: 232; }
+  @property --n1   { syntax: "<number>"; inherits: true; initial-value: 322; }
+  @property --nsc  { syntax: "<number>"; inherits: true; initial-value: 1; }
+  @property --hub  { syntax: "<number>"; inherits: true; initial-value: 0; }
+  @property --tw   { syntax: "<number>"; inherits: true; initial-value: 1; }   /* stroke weight multiplier (a small dial needs heavier strokes) */
+  .dfx { width: 800px; height: 800px; --R: 330; }
+  .dfx .arcs { left: 0; top: 0; width: 800px; height: 800px; overflow: visible; }
+  .dfx .arcs circle { fill: none; stroke-linecap: round; }
+  .dfx .gtrack { stroke: #353532; stroke-width: calc(4px * var(--tw)); stroke-dasharray: calc(var(--draw) * 1px) 1000px; opacity: clamp(0, var(--draw), 1); }
+  .dfx .gglow { stroke: rgba(255, 122, 26, .16); stroke-width: calc(20px * var(--tw)); stroke-dasharray: calc(var(--dial) * 1px) 1000px; opacity: clamp(0, var(--draw), 1); }
+  .dfx .gprog { stroke: #ff7a1a; stroke-width: calc(6px * var(--tw)); stroke-dasharray: calc(var(--dial) * 1px) 1000px; opacity: clamp(0, var(--draw), 1); }
+  .dfx .tw { left: 400px; top: 400px; width: 0; height: 0; }
+  .dfx .tk { left: calc(-1.5px * var(--tw)); bottom: calc(var(--R) * 1px - 8px); width: calc(3px * var(--tw)); height: 16px; border-radius: 2px; background: #3a3a37; }
+  .dfx .tk.major { left: calc(-2.5px * var(--tw)); bottom: calc(var(--R) * 1px - 18px); width: calc(5px * var(--tw)); height: 36px; background: #55554f; }
+  .dfx .rotor { left: 400px; top: 400px; width: 0; height: 0; rotate: calc(var(--dial) * 1deg); }
+  .dfx .hrot { left: 400px; top: 400px; width: 0; height: 0; rotate: calc(var(--draw) * 1deg); opacity: 0; }
+  .dfx .base { left: 0; top: 0; width: 0; height: 0; rotate: -135deg; }
+  .dfx .needle { left: calc(-3.5px * var(--tw)); bottom: calc(var(--n0) * 1px); width: calc(7px * var(--tw)); height: calc((var(--n1) - var(--n0)) * 1px); border-radius: 4px;
+    background: var(--acc); box-shadow: 0 0 16px rgba(255, 122, 26, .55); transform-origin: 50% 100%; scale: 1 var(--nsc); }
+  .dfx .knob { left: calc(-14px * var(--tw)); bottom: calc(var(--R) * 1px - 14px * var(--tw)); width: calc(28px * var(--tw)); height: calc(28px * var(--tw)); border-radius: 50%; background: var(--acc);
+    box-shadow: 0 0 0 6px #0d0d0d, 0 0 26px 4px rgba(255, 122, 26, .5); scale: var(--nsc); }
+  .dfx .head { left: -6px; bottom: calc(var(--R) * 1px - 6px); width: 12px; height: 12px; border-radius: 50%; background: #ffc79a;
+    box-shadow: 0 0 0 5px #0d0d0d, 0 0 22px 5px rgba(255, 122, 26, .7); }
+  .dfx .hub { left: 384px; top: 384px; width: 32px; height: 32px; border-radius: 50%; background: var(--acc); scale: var(--hub);
+    box-shadow: 0 0 0 7px #0d0d0d, 0 0 0 9px #3a3a37, 0 0 26px rgba(255, 122, 26, .5); }
+  .dfx .dl { font-size: 28px; line-height: 34px; white-space: pre; color: var(--dim); }
+  .dfx .bead { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #ffc79a; box-shadow: 0 0 10px 2px rgba(255, 122, 26, .7); opacity: 0; }
+  /* the robot reacts to the dial: eyes, eye openness and glow follow --dial (mixed in by --lvl: 0 = his own values, 1 = the dial's) */
+  @property --lvl { syntax: "<number>"; inherits: true; initial-value: 0; }
+  @property --pulse { syntax: "<number>"; inherits: true; initial-value: 1; }   /* extra eye scale for one-off reactions */
+  @property --eop { syntax: "<number>"; inherits: true; initial-value: 1; }     /* extra eye openness */
+  @property --gp { syntax: "<number>"; inherits: true; initial-value: 1; }      /* extra glow (flares) */
+  .rx { --es: calc((1 + var(--lvl) * (.8 + var(--dial) * .6 / 270 - 1)) * var(--pulse)); --eo: calc((1 + var(--lvl) * (.78 + var(--dial) * .22 / 270 - 1)) * var(--eop));
+    --glow: calc((1 + var(--lvl) * (.7 + var(--dial) * 2.3 / 270 - 1)) * var(--gp)); }
+  #rig { left: 0; top: 0; width: 1920px; height: 1080px; }
+  .dfx .wave { left: 70px; top: 70px; width: 660px; height: 660px; border-radius: 50%; border: 3px solid var(--acc); opacity: 0; }
+  #dfx { --n0: 232; --n1: 322; --tw: 2.6; }
+  #b { --size: 240; --bx: 960; --by: 840; --lvl: 1; }
+  #bat { left: 520px; top: 330px; width: 1080px; height: 140px; border: 4px solid var(--edge); border-radius: 28px; background: #101010; overflow: hidden; }
+  #bfill { left: 8px; top: 8px; height: 116px; width: 1056px; border-radius: 20px; background: var(--acc); }
+  #bseg { left: 0; top: 0; right: 0; bottom: 0; background: repeating-linear-gradient(90deg, transparent 0 51px, #101010 51px 55px); }
+  #nub { left: 1600px; top: 375px; width: 30px; height: 50px; border: 4px solid var(--edge); border-left: 0; border-radius: 0 14px 14px 0; background: #101010; }
+  #bat2 { left: 520px; top: 330px; width: 1080px; height: 140px; border: 4px solid var(--acc); border-radius: 28px; opacity: 0; box-shadow: 0 0 36px rgba(255, 122, 26, .55); }
+  .lab { font-size: 28px; line-height: 34px; color: var(--dim); white-space: pre; letter-spacing: .04em; }
+  #lim { left: 520px; top: 486px; }
+  #lim i { position: absolute; display: block; left: 6px; top: 0; width: 4px; height: 20px; background: var(--dim); }
+  #lim .lab { left: 0; top: 28px; }
+  .dn { left: 90px; width: 400px; top: 566px; text-align: center; font-size: 32px; line-height: 38px; color: var(--acc); opacity: 0; white-space: pre; }
+  #tag { left: 1120px; top: 590px; opacity: 0; }
+  #wire { left: 440px; top: 399px; width: 80px; height: 3px; background: repeating-linear-gradient(90deg, #3a3a37 0 8px, transparent 8px 16px); }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div id="rig">
+    <div id="wire"></div>
+    <div id="bat"><div id="bfill"></div><div id="bseg"></div></div>
+    <div id="nub"></div>
+    <div id="bat2"></div>
+    <div class="lab" id="lu" style="left:520px; top:282px">usage</div>
+    <div id="lim"><i></i><div class="lab">limit</div></div>
+    <div class="chip lit" id="tag" style="font-size:28px; height:54px; line-height:48px; padding:0 22px">Medium stretches your usage</div>
+    <div class="robot idle rx" id="b"></div>
+  </div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  /* ---- the dial component (shared by the shots of scene 6) ---- */
+  const Dial = (() => {
+    const DET = [[0, 'Low'], [68, 'Medium'], [135, 'High'], [203, 'Extra high'], [270, 'Max']];
+    const FG = [216, 216, 208], DIM = [124, 124, 118], ACC = [255, 122, 26], EDGE = [85, 85, 79], MINOR = [58, 58, 55];
+    const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+    const mix = (a, b, t) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
+    const mk = (cls, parent) => { const e = document.createElement('div'); e.className = cls; parent.appendChild(e); return e; };
+    const R = 330;
+    const rad = (v) => (v - 135) * Math.PI / 180;
+
+    /* build(parent, {id, cx, cy, scale, labels, fs, head, beads}) -> refs; the box is 800 x 800 art units, centred on (cx, cy) */
+    function build(parent, o = {}) {
+      o = Object.assign({ cx: 960, cy: 540, scale: 1, labels: true, fs: 28, head: false, beads: 0 }, o);
+      const dfx = mk('dfx', parent);
+      if (o.id) dfx.id = o.id;
+      dfx.style.left = (o.cx - 400) + 'px';
+      dfx.style.top = (o.cy - 400) + 'px';
+      if (o.scale !== 1) dfx.style.scale = String(o.scale);
+      const arc = '<circle class="CLS" cx="400" cy="400" r="330" pathLength="360" transform="rotate(135 400 400)"/>';
+      dfx.insertAdjacentHTML('beforeend', '<svg class="arcs" viewBox="0 0 800 800">' + ['gtrack', 'gglow', 'gprog'].map((c) => arc.replace('CLS', c)).join('') + '</svg>');
+      // ticks: a major tick on every detent, three minor ticks between
+      const ticks = [];
+      for (let i = 0; i < DET.length; i++) {
+        const v0 = DET[i][0], v1 = i + 1 < DET.length ? DET[i + 1][0] : v0;
+        for (let s = 0; s < (i + 1 < DET.length ? 4 : 1); s++) {
+          const v = v0 + (v1 - v0) * s / 4, major = s === 0;
+          const tw = mk('tw', dfx);
+          tw.style.rotate = (v - 135) + 'deg';
+          const bar = mk('tk' + (major ? ' major' : ''), tw);
+          ticks.push({ v, major, tw, bar, t: -1 });
+        }
+      }
+      // needle + knob (they rotate by --dial), the drawing head (rotates by --draw), the hub
+      const rotor = mk('rotor', dfx); const base = mk('base', rotor); mk('needle', base); mk('knob', base);
+      let head = null;
+      if (o.head) { const h = mk('hrot', dfx); const hb = mk('base', h); mk('head', hb); head = h; }
+      const hub = mk('hub', dfx);
+      // detent labels
+      const labels = [];
+      if (o.labels) {
+        DET.forEach(([v, name]) => {
+          const el = mk('dl', dfx);
+          el.textContent = name;
+          el.style.fontSize = o.fs + 'px';
+          el.style.lineHeight = Math.round(o.fs * 1.22) + 'px';
+          const w = name.length * 0.6021 * o.fs, h = o.fs * 1.22, a = rad(v);
+          const px = 400 + (R + 30) * Math.sin(a), py = 400 - (R + 30) * Math.cos(a);
+          const cx = px + Math.sin(a) * (w / 2 + 4), cy = py - Math.cos(a) * (h / 2 + 4);
+          el.style.left = (cx - w / 2) + 'px';
+          el.style.top = (cy - h / 2) + 'px';
+          el.style.width = w + 'px';
+          el.style.textAlign = 'center';
+          labels.push({ v, el, t: -1, w, h, cx, cy });
+        });
+      }
+      const beads = [];
+      for (let i = 0; i < o.beads; i++) beads.push(mk('bead', dfx));
+      return { dfx, ticks, labels, beads, head, hub, rotor };
+    }
+
+    /* per frame: everything lit by the value v (the number the needle is drawn with) */
+    function update(d, v, act = 1) {
+      d.labels.forEach((l) => {
+        const t = Math.max(Math.round(clamp(1 - Math.abs(v - l.v) / 30) * act * 50) / 50, l.boost || 0);
+        const fg = Math.round((l.fg || 0) * (1 - t) * 50) / 50;
+        const key = t + '/' + fg;
+        if (key !== l.t) { l.t = key; l.el.style.color = mix(fg ? DIM.map((v, i) => v + (FG[i] - v) * fg) : DIM, ACC, t); }
+      });
+      d.ticks.forEach((k) => {
+        const pass = clamp((v - k.v) / 4 + 0.5) * act;
+        const near = k.major ? clamp(1 - Math.abs(v - k.v) / 30) * act : 0;
+        const t = Math.round(Math.max(near, pass * (k.major ? 0.55 : 0.6)) * 50) / 50;
+        if (t !== k.t) { k.t = t; k.bar.style.background = mix(k.major ? EDGE : MINOR, ACC, t); }
+      });
+    }
+
+    /* beads flowing along the filled arc: phase (in dial units) comes from the caller; bead i fades in once the value passes i * 24 */
+    function flow(d, v, phase) {
+      const n = d.beads.length;
+      d.beads.forEach((b, i) => {
+        const w = clamp((v - i * 24) / 24);
+        if (w <= 0) { b.style.opacity = 0; return; }
+        const k = ((phase / 270 + i / n) % 1 + 1) % 1;
+        const a = rad(v * k);
+        b.style.left = (400 + R * Math.sin(a)) + 'px';
+        b.style.top = (400 - R * Math.cos(a)) + 'px';
+        b.style.opacity = Math.sin(Math.PI * k) * 0.95 * w;
+      });
+    }
+
+    /* read the value the needle is drawn with (and whether the needle is out) from an element, light everything */
+    function sync(d, src) {
+      const v = parseFloat(getComputedStyle(src || d.dfx).getPropertyValue('--dial'));
+      update(d, v, clamp(parseFloat(getComputedStyle(d.dfx).getPropertyValue('--nsc'))));
+      return v;
+    }
+    /* the idle blink / antenna sway of a robot runs on FILM time, so it carries on across shot borders */
+    function idlePhase(el) { const d = '-' + ((Shot.info.start - 1) * Shot.MS) + 'ms'; el.style.animationDelay = d + ', ' + d; }
+    /* frame at which an eased key list first reaches v (dir > 0 rising, < 0 falling) */
+    function cross(keys, v, dir) { for (let f = keys[0].f; f <= keys[keys.length - 1].f; f++) { const x = Ease.keys(keys, f); if (dir > 0 ? x >= v : x <= v) return f; } return keys[keys.length - 1].f; }
+    return { DET, clamp, mix, mk, build, update, sync, flow, rad, R, idlePhase, cross };
+  })();
+  // dial value: Medium, then Max ("limit": 58..76), back to High after the limit has been hit
+  const DK = [[0, 68], [58, 68], [76, 270, 'outBack'], [128, 270], [158, 135, 'inOutCubic']];
+  const dKeys = DK.map(([f, v, e]) => ({ f, v, ease: e }));
+  const dialAt = (f) => Ease.keys(dKeys, f);
+  // the usage drains at a rate that depends on the dial (about ten times faster at Max than at Medium); it starts to drain at frame 36
+  const RATE = (v) => Math.exp((v - 68) * 0.01125);
+  const CUM = [0];
+  for (let f = 1; f < 200; f++) CUM.push(CUM[f - 1] + (f - 1 >= 36 ? RATE(dialAt(f - 1)) : 0));
+  const EMPTY_AT = 93, C = 1 / CUM[EMPTY_AT];                      // the meter is empty on the last word ("sooner")
+  const left = (f) => Math.max(0, 1 - C * CUM[Math.max(0, Math.min(199, f))]);
+  const cueTicks = [];
+  for (let k = 1; k <= 20; k++) { const q = 1 - k / 20; for (let f = 36; f <= EMPTY_AT; f++) if (left(f) <= q) { cueTicks.push([f, 'tick', { gain: 0.22 + 0.01 * k, pitch: 1.6 - 0.04 * k }]); break; } }
+  const sfx = [[2, 'whoosh', { gain: 0.3, pitch: 1.0 }], [10, 'swell', { gain: 0.3, pitch: 0.9 }], [24, 'blip', { gain: 0.4, pitch: 1.0 }], [30, 'blip', { gain: 0.4, pitch: 1.3 }], [40, 'pop', { gain: 0.4, pitch: 1.0 }],
+    [64, 'snap', { gain: 0.8, pitch: 1.3 }], [EMPTY_AT, 'thud', { gain: 0.7 }], [EMPTY_AT + 1, 'chirp', { gain: 0.35, pitch: 0.6 }], [160, 'swell', { gain: 0.3, pitch: 0.7 }], [176, 'pop', { gain: 0.4, pitch: 1.5 }]].concat(cueTicks);
+  Shot.init({ id: 49, sfx });
+  const stage = Shot.stage, rig = document.getElementById('rig'), b = document.getElementById('b');
+  Dial.idlePhase(b);
+  const D = Dial.build(rig, { id: 'dfx', cx: 960, cy: 230, scale: 0.34, labels: false });
+  rig.insertBefore(D.dfx, document.getElementById('b'));
+  const dfx = D.dfx;
+  // dial -> level names under it: one word at a time, from the value
+  const names = Dial.DET.map(([v, n]) => { const el = document.createElement('div'); el.className = 'dn'; el.textContent = n; rig.insertBefore(el, b); return { v, el }; });
+  // 1. the dial slides to the left and grows; the wire to the meter draws
+  Shot.kf(dfx, 'translate', [[0, '0px 0px'], [4, '0px 0px'], [30, '-670px 170px', 'inOutCubic'], [160, '-670px 170px'], [184, '0px 482px', 'inCubic']]);
+  Shot.kf(dfx, 'scale', [[0, 0.34], [4, 0.34], [30, 0.424, 'inOutCubic'], [160, 0.424], [184, 0.03, 'inCubic']]);
+  Shot.kf(dfx, 'opacity', [[0, 1], [176, 1], [186, 0, 'inSine']]);
+  Shot.kf(dfx, '--tw', [[0, 2.6], [4, 2.6], [30, 2.2, 'inOutCubic']]);
+  Shot.kf(rig, '--dial', DK);
+  Shot.kf('#wire', 'clipPath', [[0, 'inset(0 100% 0 0)'], [26, 'inset(0 100% 0 0)'], [38, 'inset(0 0% 0 0)', 'outCubic'], [168, 'inset(0 0% 0 0)'], [180, 'inset(0 0% 0 100%)', 'inOutCubic']]);
+  // 2. the battery outline draws from the left, its fill sweeps in, the labels follow; at the end it wipes away to the left
+  Shot.kf('#bat', 'clipPath', [[0, 'inset(0 100% 0 0 round 28px)'], [8, 'inset(0 100% 0 0 round 28px)'], [34, 'inset(0 0% 0 0 round 28px)', 'outCubic'], [164, 'inset(0 0% 0 0 round 28px)'], [186, 'inset(0 100% 0 0 round 28px)', 'inOutCubic']]);
+  Shot.kf('#nub', 'opacity', [[0, 0], [30, 0], [38, 1, 'outCubic'], [168, 1], [180, 0, 'inOutSine']]);
+  Shot.kf('#lu', 'opacity', [[0, 0], [20, 0], [32, 1, 'outCubic'], [168, 1], [180, 0, 'inOutSine']]);
+  Shot.kf('#lim', 'opacity', [[0, 0], [26, 0], [38, 1, 'outCubic'], [168, 1], [180, 0, 'inOutSine']]);
+  Shot.kf('#tag', 'opacity', [[0, 0], [38, 0], [46, 1, 'outCubic'], [54, 1], [62, 0, 'inOutSine']]);
+  Shot.kf('#tag', 'translate', [[0, '0px 10px'], [38, '0px 10px'], [48, '0px 0px', 'outCubic']]);
+  // limit reached: the outline flares twice, the word "limit" lights up
+  Shot.kf('#bat2', 'opacity', [[0, 0], [EMPTY_AT - 1, 0], [EMPTY_AT + 1, 1, 'outCubic'], [EMPTY_AT + 12, 0.15, 'inOutSine'], [EMPTY_AT + 20, 1, 'outCubic'], [EMPTY_AT + 40, 0, 'inOutSine'], [164, 0], [180, 0]]);
+  Shot.kf('#lim .lab', 'color', [[0, '#7c7c76'], [EMPTY_AT - 2, '#7c7c76'], [EMPTY_AT + 2, '#ff7a1a', 'outCubic'], [150, '#ff7a1a'], [170, '#7c7c76', 'inOutSine']]);
+  Shot.kf('#lim i', 'backgroundColor', [[0, '#7c7c76'], [EMPTY_AT - 2, '#7c7c76'], [EMPTY_AT + 2, '#ff7a1a', 'outCubic'], [150, '#ff7a1a'], [170, '#7c7c76', 'inOutSine']]);
+  Shot.kf('#lim .lab', 'scale', [[0, 1], [EMPTY_AT - 2, 1], [EMPTY_AT + 6, 1.18, 'outBack'], [EMPTY_AT + 20, 1, 'inOutSine']]);
+
+  // 3. the robot: stays under the meter, his eyes follow the end of the level; he is startled when it runs dry
+  Shot.hops(b, { x: 0, y: 0 }, [{ f: EMPTY_AT + 1, dur: 16, h: 44, sq: 0.18, gain: 0.5 }]);
+  Shot.kf(b, '--pulse', [[0, 1], [EMPTY_AT - 4, 1], [EMPTY_AT, 1.35, 'outCubic'], [EMPTY_AT + 30, 1, 'inOutSine']]);
+  Shot.kf(b, '--gp', [[0, 1], [EMPTY_AT - 2, 1], [EMPTY_AT + 2, 1.3, 'outCubic'], [EMPTY_AT + 36, 1, 'inOutSine']]);
+  Shot.kf(b, '--ant', [[0, 0], [EMPTY_AT, 0], [EMPTY_AT + 8, 16, 'outSine'], [EMPTY_AT + 20, -10, 'inOutSine'], [EMPTY_AT + 34, 5, 'inOutSine'], [EMPTY_AT + 50, 0, 'inOutSine']]);
+  Shot.kf(b, '--rot', [[0, 0], [EMPTY_AT + 14, 0], [EMPTY_AT + 24, -3, 'inOutSine'], [EMPTY_AT + 40, 2, 'inOutSine'], [EMPTY_AT + 58, 0, 'inOutSine']]);
+  Shot.kf(b, '--eop', [[0, 1], [EMPTY_AT + 40, 1], [EMPTY_AT + 50, 0.45, 'inOutSine'], [EMPTY_AT + 58, 1, 'inOutSine']]);   // a slow tired blink after the shock
+
+  const bfill = document.getElementById('bfill');
+  Clock.on((f) => {
+    const v = Dial.sync(D, rig), fi = Math.max(0, Math.min(199, Math.floor(f + 1e-6)));
+    const l = left(fi), full = 1056;
+    const fill = fi < 8 ? 0 : Math.min(l, Ease.prog(fi, 14, 36, 'outCubic'));         // the meter fills up first, then it drains
+    bfill.style.width = Math.max(0, fill * full).toFixed(1) + 'px';
+    names.forEach((n) => {
+      const lit = Dial.clamp(1 - Math.abs(v - n.v) / 30), ap = Ease.prog(fi, 20, 32, 'outCubic') * (1 - Ease.prog(fi, 164, 176, 'inOutSine'));
+      n.el.style.opacity = (lit * lit * ap).toFixed(3);
+    });
+    // eyes: follow the right end of the level (it runs left as the usage drains), looking up at the meter
+    const edge = 520 + 8 + fill * full, k = Ease.prog(fi, 10, 30, 'inOutSine');
+    b.style.setProperty('--lx', (k * Math.max(-0.95, Math.min(0.95, (edge - 960) / 560))).toFixed(3));
+    b.style.setProperty('--ly', (-0.55 * k * (1 - Ease.prog(fi, 164, 184, 'inOutSine'))).toFixed(3));
+  });
+</script>
+</body>
+</html>

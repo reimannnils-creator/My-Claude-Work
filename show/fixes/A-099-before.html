@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>099</title>
+<link rel="stylesheet" href="../lib/theme.css">
+<link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
+<style>
+  /* Shot 099 — "Live: opacity". Continues 098: the same terminal, the robot (large, he hops to the right to make room).
+     The line  opacity:1;  is typed in the terminal; its number is the robot's --op, so he fades exactly as the number
+     falls from 1 to 0 -- while he folds himself into a terminal cursor (antenna, feet, eyes, visor, then the body
+     shrinks and slides to the prompt). A separate real cursor (class cursor, the robot in his folded state) fades in
+     there as he fades out and takes over, blinking on the beat. */
+  #term { left: 260px; top: 230px; width: 1400px; height: 620px; }
+  #term > .bar .title { font-size: 22px; top: 6px; }
+  #prompt { left: 320px; top: 290px; font-size: 48px; line-height: 60px; white-space: pre; color: var(--dim); }
+  #file { left: 320px; top: 498px; }
+  #code { left: 320px; top: 530px; }
+  #b { --size: 300; --bx: 1240; --by: 780; }
+  #cur { --size: 60; --bx: 392.2; --by: 350; --cur: 1; --antl: 0; --ft: 0; --eyes: 0; --vis: 0; --op: 0; animation: none; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="win" id="term"><div class="bar"><i></i><i></i><i></i><div class="title">~</div></div></div>
+  <div id="prompt">$</div>
+  <div class="live-file" id="file">shots/099.html</div>
+  <code id="code">opacity:1;</code>
+  <div class="robot idle" id="b"></div>
+  <div class="robot cursor" id="cur"></div>
+</div>
+<script src="../lib/timeline.js"></script>
+<script src="../lib/seeded.js"></script>
+<script src="../lib/ease.js"></script>
+<script src="../lib/clock.js"></script>
+<script src="../lib/robot.js"></script>
+<script src="../lib/livecode.js"></script>
+<script src="../lib/subs.js"></script>
+<script src="../lib/shot.js"></script>
+<script>
+  Shot.init({ id: 99, sfx: [[112, 'whoosh', { gain: 0.35 }], [126, 'blip', { gain: 0.35, pitch: 0.8 }], [176, 'snap', { gain: 0.7 }], [200, 'tick', { gain: 0.3 }], [220, 'tick', { gain: 0.3 }], [240, 'tick', { gain: 0.3 }]] });
+  const b = document.getElementById('b'), cur = document.getElementById('cur');
+
+  // the live line: LiveCode writes --op on the robot every frame; he is drawn with it (.robot opacity = --op * --cb) and the digits are read back from it
+  LiveCode.mount({ id: 'fade', el: '#code', target: b });
+  Shot.kf('#file', 'opacity', [[0, 0], [14, 0], [24, 1, 'outCubic'], [200, 1], [236, 0, 'inOutSine']]);
+
+  // ---- before the morph: he steps right to make room, looks at the line, says "Okay." (n136 at local 40)
+  Shot.hops(b, { x: -500, y: 0 }, [{ f: 6, x: 0, y: 0, dur: 22, h: 60 }]);
+  Shot.kf(b, '--lx', [[0, -1], [6, -1], [14, 0.5, 'inOutSine'], [28, 0.5], [38, -0.9, 'inOutSine'], [88, -0.9], [100, -1, 'inOutSine'], [116, -1], [124, 0, 'inOutSine'], [239, 0]]);
+  Shot.kf(b, '--ly', [[0, -0.1], [6, -0.1], [38, 0.1, 'inOutSine'], [88, 0.1], [100, -0.7, 'inOutSine'], [112, -0.7], [124, 0, 'inOutSine'], [239, 0]]);
+  Shot.kf(b, '--rot', [[0, -0], [38, 0], [42, -5, 'outCubic'], [52, 4, 'inOutSine'], [62, 0, 'outBack'], [239, 0]]);
+  Shot.kf(b, '--ant', [[0, 0], [38, 0], [46, -12, 'outSine'], [58, 5, 'inOutSine'], [70, 0, 'inOutSine'], [239, 0]]);
+  Shot.kf(b, '--glow', [[0, 1], [40, 1], [48, 1.8, 'outCubic'], [72, 1, 'inOutSine'], [110, 1], [150, 1.6, 'inOutSine'], [190, 1]]);
+
+  // ---- the morph into a cursor (110-190), the same numbers as the intro in reverse: antenna, feet, eyes, visor, body
+  Shot.kf(b, '--antl', [[0, 1], [112, 1], [132, 0, 'inOutCubic']]);
+  Shot.kf(b, '--ft', [[0, 1], [118, 1], [138, 0, 'inOutCubic']]);
+  Shot.kf(b, '--eo', [[0, 1], [118, 1], [126, 0.08, 'inOutSine']]);
+  Shot.kf(b, '--eyes', [[0, 1], [130, 1], [146, 0, 'inOutCubic']]);
+  Shot.kf(b, '--vis', [[0, 1], [128, 1], [146, 0, 'inOutCubic']]);
+  Shot.kf(b, '--cur', [[0, 0], [122, 0], [172, 1, 'inOutCubic']]);
+  Shot.kf(b, '--size', [[0, 300], [112, 300], [176, 60, 'inOutCubic']]);
+  Shot.kf(b, '--bx', [[0, 1240], [112, 1240], [176, 392.2, 'inOutCubic']]);
+  Shot.kf(b, '--by', [[0, 780], [112, 780], [176, 350, 'inOutCubic']]);
+
+  // ---- the real cursor at the prompt: fades in as he fades out, solid, then it blinks on the beat (1 beat on, 1 beat off)
+  Shot.kf(cur, '--op', [[0, 0], [150, 0], [182, 1, 'inOutSine']]);
+  Shot.kf(cur, '--cb', [[0, 1], [200, 1], [200, 0, 'step'], [220, 1, 'step'], [240, 0, 'step']]);
+</script>
+</body>
+</html>

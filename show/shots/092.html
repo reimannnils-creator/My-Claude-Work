@@ -44,6 +44,7 @@
   <div id="track"></div>
   <div id="head"></div>
   <div class="robot idle" id="b" style="--size:130; --bx:940; --by:700"></div>
+  <div id="cut" style="left:0; top:0; width:1920px; height:1080px; background:#0d0d0d; z-index:70; pointer-events:none; opacity:0"></div>
 </div>
 <script src="../lib/timeline.js"></script>
 <script src="../lib/seeded.js"></script>
@@ -123,6 +124,8 @@
     const shown = text.slice(0, n);
     code.innerHTML = shown.split('\n').map((l) => (l.includes('currentTime') ? '<span class="hi">' + l.replace(/</g, '&lt;') + '</span>' : l.replace(/</g, '&lt;'))).join('\n');
   });
+  // a quick dip to the background colour in and out, so that the cuts inside scene 12 are not hard
+  Shot.kf('#cut', 'opacity', [[0, 1], [10, 0, 'outCubic'], [Shot.info.frames - 12, 0], [Shot.info.frames - 1, 1, 'inCubic']]);
 </script>
 </body>
 </html>

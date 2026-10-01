@@ -17,7 +17,7 @@
   #send { left: 1490px; top: 514px; }
   #pill { left: 1260px; top: 514px; width: 216px; color: #ff7a1a; border-color: #ff7a1a; }
   #lab { left: 1040px; top: 372px; width: 300px; text-align: right; font-size: 28px; color: var(--acc); white-space: pre; }
-  #menu { left: 1000px; top: 254px; width: 560px; height: 232px; transform-origin: 368px 288px; opacity: 0; scale: .15; }
+  #menu { left: 1000px; top: 254px; width: 560px; height: 232px; transform-origin: 368px 288px; opacity: 0; clip-path: inset(232px 192px 0px 368px round 18px); }
   .row .ctl { right: 28px; top: 0; }
   .row .chipx { right: 28px; top: 16px; position: absolute; }          /* the model chip sketch */
   .dots { right: 28px; top: 0; width: 160px; height: 72px; }
@@ -76,7 +76,8 @@
   Shot.kf('#pill', 'scale', [[0, 1], [6, 1], [9, 0.9, 'inOutSine'], [20, 1.03, 'outBack'], [28, 1, 'inOutSine']]);
   Shot.kf('#pill', 'translate', [[0, '0px 0px'], [6, '0px 0px'], [9, '0px 3px', 'inOutSine'], [20, '0px 0px', 'outBack']]);
   const pulse = [[0, '0 0 10px rgba(255,122,26,.25)'], [9, '0 0 6px rgba(255,122,26,.2)', 'inOutSine'], [14, '0 0 34px rgba(255,122,26,.7)', 'outCubic'], [40, '0 0 14px rgba(255,122,26,.3)', 'inOutSine']];
-  Shot.kf('#menu', 'scale', [[0, 0.15], [9, 0.15], [32, 1, 'outBack'], [196, 1], [224, 0.15, 'inQuart']]);
+  Shot.kf('#menu', 'clipPath', [[0, 'inset(232px 192px 0px 368px round 18px)'], [9, 'inset(232px 192px 0px 368px round 18px)'], [32, 'inset(0px 0px 0px 0px round 18px)', 'outBack'], [196, 'inset(0px 0px 0px 0px round 18px)'], [224, 'inset(232px 192px 0px 368px round 18px)', 'inQuart']]);
+  Shot.kf('#menu', 'translate', [[0, '0px 14px'], [9, '0px 14px'], [32, '0px 0px', 'outCubic'], [196, '0px 0px'], [224, '0px 14px', 'inQuart']]);
   Shot.kf('#menu', 'opacity', [[0, 0], [9, 0], [13, 1, 'outCubic'], [200, 1], [224, 0, 'inQuart']]);
 
   // rows light up with the voice: Model (22), Effort (49), Thinking (59)
