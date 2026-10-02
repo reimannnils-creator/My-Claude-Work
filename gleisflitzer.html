@@ -386,7 +386,7 @@
 <script type="module">
 /* =====================================================================
    Gleisflitzer – ein 3-Spur-Endlos-Runner in einer einzigen HTML-Datei.
-   Grafik: three.js (per CDN), Sound: WebAudio (synthetisiert),
+   Grafik: three.js (per CDN oder lokal), Sound: WebAudio (synthetisiert),
    alle Texturen werden zur Laufzeit auf <canvas> gezeichnet.
    ===================================================================== */
 const $ = (id) => document.getElementById(id);
@@ -399,9 +399,14 @@ function fatal(msg) {
 
 let THREE;
 try {
-  THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+  // Versuche zuerst, Three.js lokal zu laden (für Offline-Modus)
+  THREE = await import('./three.min.js').catch(async () => {
+    // Fallback: Lade von CDN
+    loadingText.textContent = 'Lade 3D-Engine…';
+    return import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+  });
 } catch (e) {
-  fatal('Die 3D-Engine (three.js) konnte nicht geladen werden. Prüfe die Internetverbindung und lade die Seite neu.');
+  fatal('Die 3D-Engine (three.js) konnte nicht geladen werden.\n\nOffline-Modus: Lade drei.min.js herunter und speichere sie im gleichen Verzeichnis wie diese HTML-Datei.\n\nOder nutze: setup-offline.sh (bei Internet) oder einfach online spielen.');
   throw e;
 }
 
