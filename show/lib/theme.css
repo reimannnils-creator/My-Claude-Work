@@ -62,18 +62,14 @@ body {
 /* The scene background (lib/shot.js adds it as the first child of the stage): two soft colour glows that drift slowly
    (driven by the global film frame, so they continue across shots) and a very faint tinted dot grid. It fades in over the
    first 36 frames of a scene and out over the last 36, so scene borders still start and end on the plain stage. */
-.bgfx { left: 0; top: 0; width: 1920px; height: 1080px; z-index: 0; pointer-events: none;
+.bgfx { left: 0; top: 0; width: 480px; height: 270px; z-index: 0; pointer-events: none; transform: scale(4); transform-origin: 0 0;
+  /* drawn at 1/4 resolution and scaled up: soft gradients cost almost nothing in the recorder this way */
   background:
-    radial-gradient(1250px 900px at var(--gx1, 16%) var(--gy1, 20%), color-mix(in srgb, var(--bg-a) 25%, transparent), transparent 72%),
-    radial-gradient(1150px 860px at var(--gx2, 86%) var(--gy2, 88%), color-mix(in srgb, var(--bg-b) 21%, transparent), transparent 72%); }
-.bgfx::before { content: ""; position: absolute; inset: 0; z-index: 1; opacity: .055;   /* a fine static grain: dithers the dark gradients so they do not band in the video */
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .95 0'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>");
-  background-size: 256px 256px; }
-.bgfx::after { content: ""; position: absolute; inset: 0;
-  background-image: radial-gradient(color-mix(in srgb, var(--acc) 34%, transparent) 1.2px, transparent 1.7px);
-  background-size: 64px 64px; background-position: 32px 32px; opacity: .22;
-  -webkit-mask-image: radial-gradient(900px 700px at var(--gx1, 16%) var(--gy1, 20%), #000, transparent 75%), radial-gradient(900px 700px at var(--gx2, 86%) var(--gy2, 88%), #000, transparent 75%);
-  -webkit-mask-composite: source-over; mask-composite: add; }
+    radial-gradient(312px 225px at var(--gx1, 16%) var(--gy1, 20%), color-mix(in srgb, var(--bg-a) 25%, transparent), transparent 72%),
+    radial-gradient(288px 215px at var(--gx2, 86%) var(--gy2, 88%), color-mix(in srgb, var(--bg-b) 21%, transparent), transparent 72%); }
+.bgfx::after { content: ""; position: absolute; inset: 0; opacity: .16;
+  background-image: radial-gradient(color-mix(in srgb, var(--acc) 40%, transparent) .35px, transparent .55px);
+  background-size: 16px 16px; background-position: 8px 8px; }
 
 /* The 1920×1080 canvas every shot draws on. */
 .stage {

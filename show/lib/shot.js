@@ -159,14 +159,7 @@
     else if (first) keys.push([Math.min(36, N - 1), 1, 'inOutSine']);
     if (last) { keys.push([Math.max(N - 37, keys[keys.length - 1][0]), 1]); keys.push([N - 1, 0, 'inOutSine']); }
     if (keys.length > 1) Shot.kf(bg, 'opacity', keys);
-    // slow drift, driven by the GLOBAL film frame so it continues across shots
-    Clock.on((f) => {
-      const F = Clock.F(f);
-      bg.style.setProperty('--gx1', (16 + 9 * Math.sin(F / 410)).toFixed(2) + '%');
-      bg.style.setProperty('--gy1', (20 + 8 * Math.cos(F / 530)).toFixed(2) + '%');
-      bg.style.setProperty('--gx2', (86 + 8 * Math.cos(F / 470)).toFixed(2) + '%');
-      bg.style.setProperty('--gy2', (88 + 7 * Math.sin(F / 590)).toFixed(2) + '%');
-    });
+    // (the drift was dropped: animating the glow position repainted the whole stage every frame and made the recording 3x slower)
   };
 
 
