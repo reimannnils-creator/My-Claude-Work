@@ -1,0 +1,12 @@
+{
+  "name": "gleisflitzer-build",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": {
+    "@fontsource/lilita-one": "^5.0.0",
+    "@fontsource/nunito": "^5.0.0",
+    "esbuild": "^0.25.0",
+    "three": "0.160.0"
+  }
+}
