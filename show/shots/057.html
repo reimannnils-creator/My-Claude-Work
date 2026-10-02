@@ -14,8 +14,8 @@
      the controls fade, the cursor blinks out: the last frame is the empty stage. */
   svg { overflow: visible; }
   /* --- what is left of 056 (static copies of its last frame) --- */
-  .c { top: 150px; height: 40px; overflow: hidden; padding: 0; border-color: #ff7a1a; color: #ff7a1a; }
-  #c1, #c2 { border-color: #ff7a1a; color: #ff7a1a; }
+  .c { top: 150px; height: 40px; overflow: hidden; padding: 0; border-color: var(--acc); color: var(--acc); }
+  #c1, #c2 { border-color: var(--acc); color: var(--acc); }
   #c3 { border-color: #2a2a28; color: #d8d8d0; }
   .c .tx { left: 0; right: 0; top: 0; text-align: center; line-height: 36px; white-space: pre; }
   .c .b { top: 40px; }
@@ -25,7 +25,7 @@
   #u1 { left: 620px; top: 250px; width: 620px; height: 84px; }
   #a1 { left: 420px; top: 360px; width: 700px; height: 140px; }
   #u2 { left: 700px; top: 530px; width: 540px; height: 84px; }
-  #a2 { left: 420px; top: 690px; width: 700px; height: 140px; box-shadow: 0 0 14px rgba(255,122,26,.25); }
+  #a2 { left: 420px; top: 690px; width: 700px; height: 140px; box-shadow: 0 0 14px color-mix(in srgb, var(--acc) 25%, transparent); }
   #mlab { left: 428px; top: 626px; font-size: 24px; color: var(--acc); white-space: pre; }
   #old { left: 0; top: 0; width: 1920px; height: 1080px; }
 
@@ -34,8 +34,8 @@
   #pill { left: 240px; top: 824px; width: 216px; transform-origin: 0 100%; scale: 1.4; opacity: 0; }
   #knob { left: 820px; top: 600px; width: 280px; height: 280px; border: 3px solid #3a3a37; border-radius: 50%; background: #101010; opacity: 0; }
   #kc { left: 960px; top: 740px; width: 0; height: 0; transform-origin: 0 0; rotate: 0deg; opacity: 0; }
-  #kp { left: -6px; top: -112px; width: 12px; height: 112px; background: #ff7a1a; border-radius: 6px; }
-  #kh { left: -17px; top: -17px; width: 34px; height: 34px; background: #ff7a1a; border-radius: 50%; }
+  #kp { left: -6px; top: -112px; width: 12px; height: 112px; background: linear-gradient(135deg, var(--acc), var(--acc2)); border-radius: 6px; }
+  #kh { left: -17px; top: -17px; width: 34px; height: 34px; background: linear-gradient(135deg, var(--acc), var(--acc2)); border-radius: 50%; }
   #tg { left: 1300px; top: 765px; transform-origin: 0 100%; scale: 2.4; opacity: 0; }
   .lbl { top: 892px; width: 300px; text-align: center; font-size: 24px; color: var(--dim); white-space: pre; opacity: 0; }
   #hdr { left: 560px; width: 800px; top: 462px; text-align: center; font-size: 36px; color: var(--fg); white-space: pre; opacity: 0; }
@@ -54,7 +54,7 @@
     <div class="bubble me" id="u1"><div class="ln hi" style="top:24px; width:420px"></div><div class="ln" style="top:48px; width:260px"></div></div>
     <div class="bubble ai" id="a1"><div class="ln hi" style="top:26px; width:560px"></div><div class="ln" style="top:50px; width:620px"></div><div class="ln" style="top:74px; width:590px"></div><div class="ln" style="top:98px; width:380px"></div></div>
     <div class="bubble me" id="u2"><div class="ln hi" style="top:24px; width:360px"></div><div class="ln" style="top:48px; width:220px"></div></div>
-    <svg width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0"><path d="M526,170 H380 V656 H420" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0"><path d="M526,170 H380 V656 H420" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <div id="mlab">from the next reply</div>
     <div class="bubble ai new" id="a2"><div class="ln acc" style="top:24px; width:130px"></div><div class="ln hi" style="top:50px; width:620px"></div><div class="ln" style="top:74px; width:560px"></div><div class="ln" style="top:98px; width:440px"></div></div>
   </div>
@@ -66,7 +66,7 @@
     <g id="ticks" opacity="0">
       <circle id="tkL2" cx="814.5" cy="824.0" r="6" fill="#3a3a37"/>
       <circle id="tkL1" cx="814.5" cy="656.0" r="6" fill="#3a3a37"/>
-      <circle id="tk0" cx="960.0" cy="572.0" r="6" fill="#ff7a1a"/>
+      <circle id="tk0" cx="960.0" cy="572.0" r="6" fill="var(--acc)"/>
       <circle id="tk1" cx="1105.5" cy="656.0" r="6" fill="#3a3a37"/>
       <circle id="tk2" cx="1105.5" cy="824.0" r="6" fill="#3a3a37"/>
     </g>
@@ -125,11 +125,11 @@
 
   // ---- the dial turns one notch when the robot hits it (contact f116): pointer 0 -> 60 degrees, tick and value follow
   Shot.kf('#kc', 'rotate', [[0, '0deg'], [116, '0deg'], [140, '60deg', 'outBack']]);
-  Shot.kf('#tk0', 'fill', [[0, '#ff7a1a'], [118, '#ff7a1a'], [126, '#3a3a37', 'outCubic']]);
-  Shot.kf('#tk1', 'fill', [[0, '#3a3a37'], [124, '#3a3a37'], [132, '#ff7a1a', 'outCubic']]);
-  Shot.kf('#knob', 'borderColor', [[0, '#3a3a37'], [116, '#3a3a37'], [124, '#ff7a1a', 'outCubic']]);
-  Shot.kf('#knob', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [116, '0 0 0 rgba(255,122,26,0)'], [128, '0 0 34px rgba(255,122,26,.5)', 'outCubic']]);
-  Shot.kf('#val1', 'color', [[0, '#7c7c76'], [120, '#7c7c76'], [132, '#ff7a1a', 'outCubic']]);
+  Shot.kf('#tk0', 'fill', [[0, 'var(--acc)'], [118, 'var(--acc)'], [126, '#3a3a37', 'outCubic']]);
+  Shot.kf('#tk1', 'fill', [[0, '#3a3a37'], [124, '#3a3a37'], [132, 'var(--acc)', 'outCubic']]);
+  Shot.kf('#knob', 'borderColor', [[0, '#3a3a37'], [116, '#3a3a37'], [124, 'var(--acc)', 'outCubic']]);
+  Shot.kf('#knob', 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [116, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [128, '0 0 34px color-mix(in srgb, var(--acc) 50%, transparent)', 'outCubic']]);
+  Shot.kf('#val1', 'color', [[0, '#7c7c76'], [120, '#7c7c76'], [132, 'var(--acc)', 'outCubic']]);
   const v1 = $('#val1');
   Clock.on((f) => { const t = Math.floor(f + 1e-6); v1.textContent = t >= 126 ? 'effort: Extra high' : 'effort: High'; });
 

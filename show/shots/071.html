@@ -20,7 +20,7 @@
   #track { left: 260px; top: 702px; width: 570px; height: 4px; border-radius: 2px; background: #3a3a37; transform-origin: 0 50%; }
   .tk { top: 722px; width: 2px; height: 10px; background: #34342f; }
   #fill { left: 260px; top: 702px; height: 4px; border-radius: 2px; width: calc(var(--cg) * 4.75px); background: var(--acc); }
-  #hnd { left: calc(260px + var(--cg) * 4.75px); top: 690px; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: #d8d8d0; border: 3px solid var(--acc); box-shadow: 0 0 18px rgba(255, 122, 26, .45); }
+  #hnd { left: calc(260px + var(--cg) * 4.75px); top: 690px; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: #d8d8d0; border: 3px solid var(--acc); box-shadow: 0 0 18px color-mix(in srgb, var(--acc) 45%, transparent); }
   .robot .meas { left: 50%; top: 53%; width: calc(var(--cg) * var(--size) / 360 * 1px); height: 5.5%; translate: -50% 0; border: 3px solid rgba(255, 253, 244, .9); border-top: 0; border-radius: 0 0 3px 3px; opacity: var(--meas); }
   #b { --size: 300; --bx: 1400; --by: 800; }          /* (no --cg here: his own declaration would hide the one inherited from the rig) */
 </style>
@@ -72,7 +72,7 @@
   ticks.forEach((t, i) => Shot.kf(t, 'scale', [[0, '1 0'], [40 + i, '1 0'], [50 + i, '1 1', 'outBack']]));
   Shot.kf('#fill', 'opacity', [[0, 0], [44, 0], [48, 1, 'outCubic']]);
   Shot.kf('#hnd', 'scale', [[0, 0], [44, 0], [54, 1, 'outBack']]);
-  Shot.kf('#hnd', 'boxShadow', [[0, '0 0 8px rgba(255,122,26,.3)'], [56, '0 0 8px rgba(255,122,26,.3)'], [78, '0 0 30px rgba(255,122,26,.7)', 'inOutSine'], [100, '0 0 30px rgba(255,122,26,.7)'], [120, '0 0 8px rgba(255,122,26,.3)', 'inOutSine'], [160, '0 0 30px rgba(255,122,26,.7)', 'inOutSine'], [176, '0 0 8px rgba(255,122,26,.3)', 'inOutSine']]);
+  Shot.kf('#hnd', 'boxShadow', [[0, '0 0 8px color-mix(in srgb, var(--acc) 30%, transparent)'], [56, '0 0 8px color-mix(in srgb, var(--acc) 30%, transparent)'], [78, '0 0 30px color-mix(in srgb, var(--acc) 70%, transparent)', 'inOutSine'], [100, '0 0 30px color-mix(in srgb, var(--acc) 70%, transparent)'], [120, '0 0 8px color-mix(in srgb, var(--acc) 30%, transparent)', 'inOutSine'], [160, '0 0 30px color-mix(in srgb, var(--acc) 70%, transparent)', 'inOutSine'], [176, '0 0 8px color-mix(in srgb, var(--acc) 30%, transparent)', 'inOutSine']]);
   Shot.kf('#file', 'opacity', [[0, 0], [14, 0], [20, 1, 'outCubic'], [190, 1], [222, 0, 'inOutSine']]);                      // the whole panel leaves with the line (fade 190-222)
   ticks.forEach((t) => Shot.kf(t, 'opacity', [[0, 1], [190, 1], [222, 0, 'inOutSine']]));
   ['#panel', '#plab', '#track', '#fill', '#hnd'].forEach((id) => Shot.kf(id, 'opacity', [[0, id === '#plab' || id === '#fill' ? 0 : 1], [190, 1], [222, 0, 'inOutSine']]));

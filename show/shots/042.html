@@ -14,7 +14,7 @@
   #floor { left: 140px; top: 620px; width: 1640px; height: 2px; background: #2a2a28; }
   .job { border: 2px solid #34342f; border-radius: 8px; background: #151514; transform-origin: 50% 100%; scale: 1 0; }
   .job .ln { left: 16px; height: 6px; border-radius: 3px; background: #2e2e2b; }
-  .mod { border: 3px solid var(--acc); border-radius: 10px; background: rgba(255, 122, 26, .05); transform-origin: 50% 100%; opacity: 0; translate: 0 -520px; box-shadow: 0 0 24px rgba(255, 122, 26, .25); }
+  .mod { border: 3px solid var(--acc); border-radius: 10px; background: color-mix(in srgb, var(--acc) 5%, transparent); transform-origin: 50% 100%; opacity: 0; translate: 0 -520px; box-shadow: 0 0 24px color-mix(in srgb, var(--acc) 25%, transparent); }
   .nm { top: 646px; width: 200px; margin-left: -100px; text-align: center; font-size: 30px; line-height: 1; color: var(--fg); opacity: 0; }
   .tx { white-space: pre; line-height: 1; }
   #t1 { left: 140px; top: 84px; font-size: 56px; color: var(--acc); }
@@ -66,10 +66,10 @@
     Shot.kf(mod, 'translate', [[0, '0px -520px'], [l - 14, '0px -520px'], [l, '0px 0px', 'inQuad']]);
     Shot.kf(mod, 'scale', [[0, '1 1'], [l, '1 1'], [l + 3, '1.06 0.9', 'outCubic'], [l + 9, '1 1', 'outBack'], [OUT, '1 1'], [SINK, '1 0', 'inCubic']]);
     Shot.kf(mod, 'opacity', [[0, 0], [l - 14, 0], [l - 11, 1, 'outCubic'], [104, 1], [118, i === 0 ? 1 : 0.22, 'inOutSine']]);
-    Shot.kf(mod, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [l - 1, '0 0 0 rgba(255,122,26,0)'], [l + 2, '0 0 44px rgba(255,122,26,.75)', 'outCubic'], [l + 24, '0 0 20px rgba(255,122,26,.22)', 'inOutSine'], [118, '0 0 20px rgba(255,122,26,.22)'], [128, i === 0 ? '0 0 46px rgba(255,122,26,.6)' : '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+    Shot.kf(mod, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [l - 1, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [l + 2, '0 0 44px color-mix(in srgb, var(--acc) 75%, transparent)', 'outCubic'], [l + 24, '0 0 20px color-mix(in srgb, var(--acc) 22%, transparent)', 'inOutSine'], [118, '0 0 20px color-mix(in srgb, var(--acc) 22%, transparent)'], [128, i === 0 ? '0 0 46px color-mix(in srgb, var(--acc) 60%, transparent)' : '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
     if (i > 0) Shot.kf(job, 'opacity', dimK(1, 0.3));
     Shot.kf(nm, 'opacity', [[0, 0], [l + 2, 0], [l + 8, 1, 'outCubic'], [104, 1], [118, i === 0 ? 1 : 0.25, 'inOutSine'], [OUT, i === 0 ? 1 : 0.25], [SINK - 4, 0, 'inOutSine']]);
-    if (i === 0) Shot.kf(nm, 'color', [[0, '#d8d8d0'], [116, '#d8d8d0'], [124, '#ff7a1a', 'inOutSine']]);
+    if (i === 0) Shot.kf(nm, 'color', [[0, '#d8d8d0'], [116, '#d8d8d0'], [124, 'var(--acc)', 'inOutSine']]);
   });
   Shot.kf('#floor', 'scale', [[0, '1 1'], [142, '1 1'], [158, '0 1', 'inOutCubic']]);
   Shot.kf('#t1', 'opacity', [[0, 1], [134, 1], [146, 0, 'inOutSine']]);

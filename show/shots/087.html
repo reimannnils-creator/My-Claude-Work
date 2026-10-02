@@ -14,12 +14,17 @@
   @property --draw  { syntax: "<number>"; inherits: true;  initial-value: 1; }
   @property --pulse { syntax: "<number>"; inherits: true;  initial-value: 0; }
   @property --press { syntax: "<number>"; inherits: false; initial-value: 0; }
+  @property --ang   { syntax: "<number>"; inherits: true;  initial-value: 0; }
 
   /* camera: set per frame from JS (world -> stage), the robot is mapped through the same camera */
   .stage { --zs: 1; --cs: 1; --sn: 0; --cx: 960; --cy: 540; --cr: 0; }
   #bg, #world, #world2 { left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
-  #bgd { left: -1800px; top: -1800px; width: 5520px; height: 4680px;
-         background-image: radial-gradient(circle, rgba(216,216,208,.085) 0 2px, transparent 2.6px); background-size: 120px 120px; }
+  /* a second, far layer of soft accent dust that moves at 40 % of the camera (parallax); the scene glow and the fine
+     dot grid come from Shot.init (.bgfx). The mask keeps the layer out of the subtitle band. */
+  #bgw { left: 0; top: 0; width: 1920px; height: 1080px; -webkit-mask-image: linear-gradient(180deg, #000 0, #000 800px, transparent 920px); mask-image: linear-gradient(180deg, #000 0, #000 800px, transparent 920px); }
+  #bgd { left: -1800px; top: -1800px; width: 5520px; height: 4680px; opacity: .6;
+         background-image: radial-gradient(circle, color-mix(in srgb, var(--acc2) 34%, transparent) 0 2.6px, transparent 3.4px), radial-gradient(circle, color-mix(in srgb, var(--acc) 30%, transparent) 0 1.8px, transparent 2.6px);
+         background-size: 240px 240px, 240px 240px; background-position: 0 0, 120px 120px; }
   #b {
     --rs: 180; --wx: 960; --wy: 740;
     --size: calc(var(--rs) * var(--zs));
@@ -29,70 +34,104 @@
     rotate: calc((var(--rot) + var(--cr)) * 1deg);
   }
 
-  /* header and progress dots (part of the world: the camera may leave them) */
+  /* header and progress dots (part of the world: the camera may leave them); the dots take the colour of their verdict */
   #hdr { left: 120px; top: 48px; font-size: 30px; line-height: 40px; letter-spacing: .2em; color: var(--dim); white-space: pre; transform-origin: 0 0; }
-  #hcur { position: absolute; left: 96.252px; top: 7px; width: 17px; height: 27px; background: var(--acc); }
+  #hcur { position: absolute; left: 96.252px; top: 7px; width: 17px; height: 27px; background: var(--acc); box-shadow: 0 0 14px color-mix(in srgb, var(--acc) 55%, transparent); }
   #dots { left: 300px; top: 57px; width: 170px; height: 24px; }
-  #dots .dot { position: absolute; display: block; top: 0; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #3a3a37;
-         background: rgba(255,122,26,calc(var(--lit) * 1));
-         border-color: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #3a3a37);
-         box-shadow: 0 0 calc(var(--lit) * 18px) rgba(255,122,26,calc(var(--lit) * .6)); }
+  #dots .dot, .stage .dot { --c: var(--acc); position: absolute; display: block; width: 24px; height: 24px; border-radius: 50%;
+         border: 2px solid color-mix(in srgb, var(--c) calc(30% + var(--lit) * 70%), #2c2c2a);
+         background: color-mix(in srgb, var(--c) calc(var(--lit) * 100%), transparent);
+         box-shadow: 0 0 calc(var(--lit) * 20px) color-mix(in srgb, var(--c) calc(var(--lit) * 60%), transparent); }
+  #dots .dot { top: 0; }
 
-  /* the two selectors (the same in every shot) */
-  #floor { left: -1400px; top: 739px; width: 4720px; height: 2px; background: #1c1c1b; }
+  /* the floor (the robot's ground) and the labels of the two selectors, each with a small colour legend */
+  .floorline { left: -1400px; width: 4720px; height: 2px;
+         background: linear-gradient(90deg, transparent 22%, color-mix(in srgb, var(--acc) 42%, #1c1c1b) 33%, color-mix(in srgb, var(--acc2) 42%, #1c1c1b) 67%, transparent 78%); }
   .rowlab { font-size: 26px; line-height: 1; letter-spacing: .14em; color: var(--dim); white-space: pre; }
-  .slot { height: 88px; border-radius: 22px; opacity: clamp(0, calc(var(--draw) * 4), 1);
-          background: linear-gradient(rgba(255,122,26,calc(var(--lit) * .1)), rgba(255,122,26,calc(var(--lit) * .1))), #101010;
-          box-shadow: 0 0 calc(var(--lit) * 24px + var(--pulse) * 36px) rgba(255,122,26,calc(var(--lit) * .34 + var(--pulse) * .3));
+  .rowlab .leg { left: 0; top: 40px; width: 74px; height: 4px; border-radius: 2px; }
+
+  /* the selectors: every slot has a colour (--c: the model, or the effort ramp); lit = tinted gradient fill, outline and glow */
+  .slot { --c: var(--acc); --sb: color-mix(in srgb, var(--c) 34%, #2c2c2a);
+          height: 88px; border-radius: 22px; opacity: clamp(0, calc(var(--draw) * 4), 1);
+          background: linear-gradient(135deg, color-mix(in srgb, var(--c) calc(var(--lit) * 26%), #121211), color-mix(in srgb, var(--c) calc(var(--lit) * 7%), #0f0f0e));
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 10px 22px -12px rgba(0,0,0,.75),
+                      0 0 calc(var(--lit) * 28px + var(--pulse) * 38px) color-mix(in srgb, var(--c) calc(var(--lit) * 40% + var(--pulse) * 32%), transparent);
           translate: 0 calc(var(--press) * 1px); }
   .slot svg { left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
-  .slot rect { fill: none; stroke: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #3a3a37);
+  .slot rect { fill: none; stroke: color-mix(in srgb, var(--c) calc(var(--lit) * 100%), var(--sb));
                stroke-width: calc(2px + var(--lit) * 1.5px); stroke-dasharray: 1 2; stroke-dashoffset: calc(1 - var(--draw)); }
-  .slot .t { position: absolute; display: block; left: 0; top: 0; width: 100%; text-align: center; font-size: 32px; line-height: 88px; white-space: pre;
-             color: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #7c7c76);
+  .slot .t { position: absolute; display: block; left: 0; top: 0; width: 100%; text-align: center; font-size: 32px; line-height: 84px; white-space: pre;
+             color: color-mix(in srgb, #fff calc(var(--lit) * 22%), color-mix(in srgb, var(--c) calc(46% + var(--lit) * 54%), #8c8c86));
              opacity: clamp(0, calc((var(--draw) - .5) * 2.4), 1); }
-
-  /* task card, file chips */
-  .card { background: #121211; border: 2px solid #3a3a37; border-radius: 20px; box-shadow: 0 14px 0 -6px #0b0b0b; }
-  .card .tag { left: 36px; top: 20px; font-size: 22px; line-height: 1; letter-spacing: .16em; color: var(--dim); white-space: pre; }
-  .card .tag i { position: absolute; left: -2px; top: -1px; width: 0; height: 0; }
-  .card .txt { left: 36px; top: 50px; font-size: 48px; line-height: 60px; color: var(--fg); white-space: pre; }
-  .card.heavy { border-width: 4px; border-color: #4a4a46; box-shadow: 0 18px 0 -6px #0b0b0b; }
+  .slot .cb { left: 26px; right: 26px; bottom: 11px; height: 4px; border-radius: 2px; opacity: calc(.34 + var(--lit) * .66);
+              background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 30%, transparent)); }
   .slot.s { height: 72px; border-radius: 19px; }
-  .slot.s .t { line-height: 72px; font-size: 30px; color: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #d8d8d0); }
-  .slot.s rect { stroke: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #4a4a46); }
-  .blab { width: 380px; text-align: center; font-size: 26px; line-height: 1; letter-spacing: .04em; color: var(--dim); white-space: pre; }
-  .vsep { width: 2px; height: 440px; background: #1c1c1b; }
-  .stage .dot { position: absolute; display: block; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #3a3a37;
-         background: rgba(255,122,26,calc(var(--lit) * 1)); border-color: color-mix(in srgb, #ff7a1a calc(var(--lit) * 100%), #3a3a37);
-         box-shadow: 0 0 calc(var(--lit) * 18px) rgba(255,122,26,calc(var(--lit) * .6)); }
-  @property --ang { syntax: "<number>"; inherits: true; initial-value: 0; }
-  .bcol { left: 0; top: 0; width: 0; height: 0; }
-  .dial { width: 220px; height: 220px; translate: 0 calc(var(--press) * 1px); opacity: clamp(0, calc(var(--draw) * 3), 1); }
-  .dial svg { left: 0; top: 0; width: 220px; height: 220px; overflow: visible; }
-  .dial circle { fill: none; stroke: #4a4a46; stroke-width: 3px; stroke-dasharray: 1 2; stroke-dashoffset: calc(1 - var(--draw)); transform: rotate(-90deg); transform-origin: 110px 110px; }
-  .dial line { stroke-width: 3px; stroke-linecap: round; }
-  .dial .knob { left: 56px; top: 56px; width: 108px; height: 108px; border-radius: 50%; border: 2px solid #4a4a46; background: #131312; }
-  .dial .dlab { left: 56px; top: 118px; width: 108px; text-align: center; font-size: 20px; line-height: 1; color: var(--dim); white-space: pre; }
-  .dial .needle { left: 107px; top: 62px; width: 6px; height: 48px; border-radius: 3px; background: var(--acc); transform-origin: 3px 48px; rotate: calc(var(--ang) * 1deg); }
-  .dial .pivot { left: 102px; top: 102px; width: 16px; height: 16px; border-radius: 50%; background: #131312; border: 3px solid var(--acc); }
-  .step { background: #101010; border: 2px solid #34342f; border-bottom: 0; border-radius: 12px 12px 0 0; transform-origin: 50% 100%; }
-  .step .lip { left: -2px; right: -2px; top: -2px; height: 4px; border-radius: 2px; background: #34342f; }
-  .step .sl { left: 0; top: 16px; width: 100%; text-align: center; font-size: 22px; line-height: 1; color: var(--dim); white-space: pre; }
-  .tl { white-space: pre; }
-  .caret { background: var(--acc); opacity: 0; }
-  .fchip { height: 40px; line-height: 36px; font-size: 22px; text-align: center; color: var(--dim); border: 2px solid #34342f; border-radius: 10px; background: #0f0f0e; white-space: pre; }
+  .slot.s .t { line-height: 68px; font-size: 30px; }
+  .slot.s .cb { bottom: 9px; left: 22px; right: 22px; }
 
-  /* verdict stamps, drawn in CSS: a double frame with ink specks */
-  .stamp { height: 112px; border: 7px solid var(--acc); border-radius: 18px; color: var(--acc); font-weight: bold; font-size: 72px; line-height: 96px;
-           letter-spacing: .07em; text-align: center; white-space: pre; background: rgba(255,122,26,.07); opacity: 0;
+  /* task card: glass panel, a coloured left edge (--tc = the colour of the task), tag in that colour */
+  .card { --tc: var(--acc); overflow: hidden; border-radius: 20px;
+          background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 9%, rgba(23,23,22,.94)), rgba(16,16,15,.93));
+          border: 1px solid color-mix(in srgb, var(--tc) calc(26% + var(--pulse) * 74%), rgba(255,255,255,.08));
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 24px 44px -14px rgba(0,0,0,.75), 0 0 calc(var(--pulse) * 40px) color-mix(in srgb, var(--tc) calc(var(--pulse) * 45%), transparent); }
+  .card .edge { left: 0; top: 0; width: 7px; height: 100%; background: linear-gradient(180deg, var(--tc), color-mix(in srgb, var(--tc) 30%, transparent)); }
+  .card .tag { left: 36px; top: 20px; font-size: 22px; line-height: 1; letter-spacing: .16em; color: color-mix(in srgb, var(--tc) 78%, #999); white-space: pre; text-transform: uppercase; }
+  .card .txt { left: 36px; top: 50px; font-size: 48px; line-height: 60px; color: var(--fg); white-space: pre; }
+  .card.heavy { border-width: 2px; border-color: color-mix(in srgb, var(--tc) 38%, #34342f); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 28px 50px -14px rgba(0,0,0,.8), 0 0 36px -10px color-mix(in srgb, var(--tc) 35%, transparent); }
+  .card.heavy .edge { width: 9px; }
+  .fchip { --fc: var(--c-mint); height: 40px; line-height: 36px; font-size: 22px; text-align: center; white-space: pre; border-radius: 10px;
+           color: color-mix(in srgb, var(--fc) calc(58% + var(--lit) * 42%), #8c8c86);
+           border: 2px solid color-mix(in srgb, var(--fc) calc(28% + var(--lit) * 47%), #2a2a27);
+           background: color-mix(in srgb, var(--fc) calc(4% + var(--lit) * 13%), #0f0f0e); }
+  .code2 .kw { color: color-mix(in srgb, var(--c-violet) 85%, #aaa); } .code2 .fn { color: color-mix(in srgb, var(--c-blue) 80%, #aaa); }
+  #op2 { color: color-mix(in srgb, var(--c-pink) calc(var(--lit) * 100%), var(--dim)); }
+  #lens { box-shadow: 0 0 calc(var(--pulse) * 22px) color-mix(in srgb, var(--c-pink) calc(var(--pulse) * 70%), transparent); }
+  .dl { background: linear-gradient(90deg, color-mix(in srgb, var(--c-blue) calc(var(--lit) * 100%), #3a3a37), color-mix(in srgb, var(--c-cyan) calc(var(--lit) * 100%), #3a3a37)); }
+  .seg { background: color-mix(in srgb, var(--sg) calc(var(--lit) * 100%), #262624); box-shadow: 0 0 calc(var(--lit) * 12px) color-mix(in srgb, var(--sg) calc(var(--lit) * 45%), transparent); }
+
+  /* the answer sheet (088/089): four glass columns in the colour of their verdict */
+  .bcol { left: 0; top: 0; width: 0; height: 0; }
+  .bpanel { --vc: var(--acc); width: 380px; height: 470px; border-radius: 18px;
+            background: linear-gradient(180deg, color-mix(in srgb, var(--vc) 13%, rgba(22,22,21,.7)), rgba(14,14,13,.5));
+            border: 1px solid color-mix(in srgb, var(--vc) 26%, rgba(255,255,255,.07));
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 26px 44px -22px rgba(0,0,0,.8); }
+  .bpanel::before { content: ""; position: absolute; left: 20px; right: 20px; top: -1px; height: 4px; border-radius: 0 0 4px 4px;
+            background: linear-gradient(90deg, var(--vc), color-mix(in srgb, var(--vc) 25%, transparent)); }
+  .blab { --tc: var(--acc); width: 380px; text-align: center; font-size: 26px; line-height: 1; letter-spacing: .04em; color: color-mix(in srgb, var(--tc) 72%, #c4c4bc); white-space: pre; }
+
+  /* dials: ticks in the colours of the scale, a needle that turns with --ang */
+  .dial { --dc: var(--acc); width: 220px; height: 220px; translate: 0 calc(var(--press) * 1px); opacity: clamp(0, calc(var(--draw) * 3), 1); }
+  .dial svg { left: 0; top: 0; width: 220px; height: 220px; overflow: visible; }
+  .dial circle { fill: none; stroke: color-mix(in srgb, var(--dc) 30%, #3c3c39); stroke-width: 3px; stroke-dasharray: 1 2; stroke-dashoffset: calc(1 - var(--draw)); transform: rotate(-90deg); transform-origin: 110px 110px; }
+  .dial line { stroke: color-mix(in srgb, var(--tk) calc(32% + var(--lit) * 68%), #3a3a37); stroke-width: 3px; stroke-linecap: round; }
+  .dial .knob { left: 56px; top: 56px; width: 108px; height: 108px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--dc) 40%, #3c3c39);
+                background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--dc) 14%, #1a1a19), #111110); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 18px -8px rgba(0,0,0,.8); }
+  .dial .dlab { left: 56px; top: 120px; width: 108px; text-align: center; font-size: 20px; line-height: 1; color: color-mix(in srgb, var(--dc) 60%, #8c8c86); white-space: pre; }
+  .dial .needle { left: 107px; top: 62px; width: 6px; height: 48px; border-radius: 3px; background: var(--nc); transform-origin: 3px 48px; rotate: calc(var(--ang) * 1deg); box-shadow: 0 0 10px color-mix(in srgb, var(--nc) 50%, transparent); }
+  .dial .pivot { left: 102px; top: 102px; width: 16px; height: 16px; border-radius: 50%; background: #131312; border: 3px solid var(--nc); }
+  #dialE { --nc: color-mix(in srgb, var(--e4) clamp(0%, calc(var(--ang) * 1.2346%), 100%), var(--e3)); }
+  #dialM { --nc: color-mix(in srgb, var(--m-opus) 50%, var(--m-sonnet)); }
+
+  /* the model steps: one colour per model; the one he stands on lights up */
+  .step { --c: var(--acc); border: 2px solid color-mix(in srgb, var(--c) calc(26% + var(--lit) * 40%), #2c2c2a); border-bottom: 0; border-radius: 12px 12px 0 0; transform-origin: 50% 100%;
+          background: linear-gradient(180deg, color-mix(in srgb, var(--c) calc(11% + var(--lit) * 12%), #121211), #0f0f0e);
+          box-shadow: 0 -8px calc(var(--lit) * 34px) -8px color-mix(in srgb, var(--c) calc(var(--lit) * 60%), transparent); }
+  .step .lip { left: -2px; right: -2px; top: -2px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--c) calc(40% + var(--lit) * 60%), #34342f); }
+  .step .sl { left: 0; top: 16px; width: 100%; text-align: center; font-size: 22px; line-height: 1; color: color-mix(in srgb, var(--c) calc(55% + var(--lit) * 45%), #8c8c86); white-space: pre; }
+  .tl { white-space: pre; }
+  .caret { background: var(--acc); box-shadow: 0 0 14px color-mix(in srgb, var(--acc) 50%, transparent); opacity: 0; }
+
+  /* verdict stamps, drawn in CSS: a double frame with ink specks; the wrapper carries the soft glow (the mask would cut it) */
+  .stampw { --sc: var(--acc); height: 112px; border-radius: 18px; opacity: 0; box-shadow: 0 0 46px -8px color-mix(in srgb, var(--sc) 48%, transparent); }
+  .stampw .stamp { left: 0; top: 0; width: 100%; height: 100%; border: 7px solid var(--sc); border-radius: 18px; color: color-mix(in srgb, #fff 10%, var(--sc)); font-weight: bold; font-size: 72px; line-height: 96px;
+           letter-spacing: .07em; text-align: center; white-space: pre; background: color-mix(in srgb, var(--sc) 11%, rgba(13,13,13,.62));
            mask-image: radial-gradient(circle at 9% 24%, transparent 0 3px, #000 3.5px), radial-gradient(circle at 31% 82%, transparent 0 4px, #000 4.5px),
                        radial-gradient(circle at 58% 14%, transparent 0 3px, #000 3.5px), radial-gradient(circle at 83% 71%, transparent 0 5px, #000 5.5px),
                        radial-gradient(circle at 93% 22%, transparent 0 3px, #000 3.5px), radial-gradient(circle at 47% 58%, transparent 0 2px, #000 2.5px);
            mask-composite: intersect; }
-  .stamp::after { content: ""; position: absolute; left: 5px; top: 5px; right: 5px; bottom: 5px; border: 2px solid rgba(255,122,26,.5); border-radius: 9px; }
-  .ring { border: 3px solid var(--acc); border-radius: 22px; opacity: 0; }
-  .spark { width: 14px; height: 5px; margin: -3px 0 0 -7px; border-radius: 2px; background: var(--acc); opacity: 0; }
+  .stampw .stamp::after { content: ""; position: absolute; left: 5px; top: 5px; right: 5px; bottom: 5px; border: 2px solid color-mix(in srgb, var(--sc) 50%, transparent); border-radius: 9px; }
+  .ring { border: 3px solid var(--sc); border-radius: 22px; opacity: 0; box-shadow: 0 0 22px color-mix(in srgb, var(--sc) 50%, transparent); }
+  .spark { width: 14px; height: 5px; margin: -3px 0 0 -7px; border-radius: 2px; background: var(--sc); opacity: 0; }
 
 
   #old { left: 0; top: 0; width: 0; height: 0; }
@@ -100,45 +139,45 @@
 </head>
 <body>
 <div class="stage">
-  <div id="bg"><div id="bgd"></div></div>
+  <div id="bgw"><div id="bg"><div id="bgd"></div></div></div>
   <div id="world">
   <div id="hdr"><span class="hc">Q</span><span class="hc">U</span><span class="hc">I</span><span class="hc">Z</span><i id="hcur"></i></div>
-  <div id="dots"><i class="dot" id="d0" style="left:0"></i><i class="dot" id="d1" style="left:48px"></i><i class="dot" id="d2" style="left:96px"></i><i class="dot" id="d3" style="left:144px"></i></div>
-  <div id="floor"></div>
-  <div class="rowlab" id="labM" style="left:100px;top:766px">MODEL</div>
-  <div class="rowlab" id="labE" style="left:100px;top:399px">EFFORT</div>
-  <div class="slot" id="m0" style="left:310px;top:740px;width:300px"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Haiku 4.5</span></div>
-  <div class="slot" id="m1" style="left:634px;top:740px;width:300px"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Sonnet 5.5</span></div>
-  <div class="slot" id="m2" style="left:958px;top:740px;width:300px"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Opus 5.5</span></div>
-  <div class="slot" id="m3" style="left:1282px;top:740px;width:300px"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Fable 5.1</span></div>
-<div id="old"><div class="card" id="card3" style="left:460px;top:110px;width:1000px;height:200px">
-    <div class="tag">task 3</div>
+  <div id="dots"><i class="dot" id="d0" style="left:0px;--c:var(--ok)"></i><i class="dot" id="d1" style="left:48px;--c:var(--c-blue)"></i><i class="dot" id="d2" style="left:96px;--c:var(--c-gold)"></i><i class="dot" id="d3" style="left:144px;--c:var(--c-pink)"></i></div>
+  <div id="floor" class="floorline" style="top:739px"></div>
+  <div class="rowlab" id="labM" style="left:100px;top:762px">MODEL<div class="leg" style="background:linear-gradient(90deg, var(--m-haiku), var(--m-sonnet), var(--m-opus), var(--m-fable))"></div></div>
+  <div class="rowlab" id="labE" style="left:100px;top:395px">EFFORT<div class="leg" style="background:linear-gradient(90deg, var(--e1), var(--e2), var(--e3), var(--e4), var(--e5))"></div></div>
+  <div class="slot" id="m0" style="left:310px;top:740px;width:300px;--c:var(--m-haiku)"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Haiku 4.5</span><div class="cb"></div></div>
+  <div class="slot" id="m1" style="left:634px;top:740px;width:300px;--c:var(--m-sonnet)"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Sonnet 5.5</span><div class="cb"></div></div>
+  <div class="slot" id="m2" style="left:958px;top:740px;width:300px;--c:var(--m-opus)"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Opus 5.5</span><div class="cb"></div></div>
+  <div class="slot" id="m3" style="left:1282px;top:740px;width:300px;--c:var(--m-fable)"><svg viewBox="0 0 300 88"><rect x="1.5" y="1.5" width="297" height="85" rx="21" pathLength="1"/></svg><span class="t">Fable 5.1</span><div class="cb"></div></div>
+<div id="old"><div class="card" id="card3" style="left:460px;top:110px;width:1000px;height:200px;--tc:var(--c-blue)">
+    <div class="edge"></div><div class="tag">task 3</div>
     <div class="txt">draft the weekly update</div>
-    <div class="dl" id="dl0" style="left:36px;top:138px;width:640px;height:12px;border-radius:6px;background:#6a6a64;transform-origin:0 50%"></div>
-    <div class="dl" id="dl1" style="left:36px;top:158px;width:540px;height:12px;border-radius:6px;background:#6a6a64;transform-origin:0 50%"></div>
-    <div class="dl" id="dl2" style="left:36px;top:178px;width:400px;height:12px;border-radius:6px;background:#6a6a64;transform-origin:0 50%"></div>
+    <div class="dl" id="dl0" style="left:36px;top:138px;width:640px;height:12px;border-radius:6px;transform-origin:0 50%;--lit:1"></div>
+    <div class="dl" id="dl1" style="left:36px;top:158px;width:540px;height:12px;border-radius:6px;transform-origin:0 50%;--lit:1"></div>
+    <div class="dl" id="dl2" style="left:36px;top:178px;width:400px;height:12px;border-radius:6px;transform-origin:0 50%;--lit:1"></div>
   </div>
-  <div class="stamp" id="st3" style="left:1215px;top:104px;width:290px;rotate:-4deg;opacity:1">FINE</div></div>
+  <div class="stampw" id="st3" style="left:1215px;top:104px;width:290px;rotate:-4deg;--sc:var(--c-gold);opacity:1"><div class="stamp">FINE</div></div></div>
   </div>
   <div class="robot idle" id="b" style="--rs:180; --lx:-.2; --ly:-.5; --glow:1.5"></div>
   <div id="world2">
-    <div class="slot" id="e0" style="left:359px;top:372px;width:242px"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Low</span></div>
-  <div class="slot" id="e1" style="left:621px;top:372px;width:242px"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Medium</span></div>
-  <div class="slot" id="e2" style="left:883px;top:372px;width:242px"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">High</span></div>
-  <div class="slot" id="e3" style="left:1145px;top:372px;width:242px"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Extra high</span></div>
-  <div class="slot" id="e4" style="left:1407px;top:372px;width:242px"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Max</span></div>
+    <div class="slot" id="e0" style="left:359px;top:372px;width:242px;--c:var(--e1)"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Low</span><div class="cb"></div></div>
+  <div class="slot" id="e1" style="left:621px;top:372px;width:242px;--c:var(--e2)"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Medium</span><div class="cb"></div></div>
+  <div class="slot" id="e2" style="left:883px;top:372px;width:242px;--c:var(--e3)"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">High</span><div class="cb"></div></div>
+  <div class="slot" id="e3" style="left:1145px;top:372px;width:242px;--c:var(--e4)"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Extra high</span><div class="cb"></div></div>
+  <div class="slot" id="e4" style="left:1407px;top:372px;width:242px;--c:var(--e5)"><svg viewBox="0 0 242 88"><rect x="1.5" y="1.5" width="239" height="85" rx="21" pathLength="1"/></svg><span class="t">Max</span><div class="cb"></div></div>
 
-  <div class="card heavy" id="card4" style="left:540px;top:100px;width:840px;height:240px">
-    <div class="tag">task 4</div>
+  <div class="card heavy" id="card4" style="left:540px;top:100px;width:840px;height:240px;--tc:var(--c-gold)">
+    <div class="edge"></div><div class="tag">task 4</div>
     <div class="txt" style="font-size:52px;line-height:62px">a long, hard job:
 days of agent work</div>
-    <div class="seg" id="sg0" style="left:36px;top:202px;width:103px;height:16px;border-radius:5px;background:#262624"></div>
-    <div class="seg" id="sg1" style="left:147px;top:202px;width:103px;height:16px;border-radius:5px;background:#262624"></div>
-    <div class="seg" id="sg2" style="left:258px;top:202px;width:103px;height:16px;border-radius:5px;background:#262624"></div>
-    <div class="seg" id="sg3" style="left:369px;top:202px;width:103px;height:16px;border-radius:5px;background:#262624"></div>
-    <div class="seg" id="sg4" style="left:480px;top:202px;width:103px;height:16px;border-radius:5px;background:#262624"></div>
-    <div class="seg" id="sg5" style="left:591px;top:202px;width:103px;height:16px;border-radius:5px;background:#262624"></div>
-    <div class="seg" id="sg6" style="left:702px;top:202px;width:103px;height:16px;border-radius:5px;background:#262624"></div>
+    <div class="seg" id="sg0" style="left:36px;top:202px;width:103px;height:16px;border-radius:5px;--sg:color-mix(in srgb, var(--c-pink) 0%, var(--c-gold))"></div>
+    <div class="seg" id="sg1" style="left:147px;top:202px;width:103px;height:16px;border-radius:5px;--sg:color-mix(in srgb, var(--c-pink) 17%, var(--c-gold))"></div>
+    <div class="seg" id="sg2" style="left:258px;top:202px;width:103px;height:16px;border-radius:5px;--sg:color-mix(in srgb, var(--c-pink) 33%, var(--c-gold))"></div>
+    <div class="seg" id="sg3" style="left:369px;top:202px;width:103px;height:16px;border-radius:5px;--sg:color-mix(in srgb, var(--c-pink) 50%, var(--c-gold))"></div>
+    <div class="seg" id="sg4" style="left:480px;top:202px;width:103px;height:16px;border-radius:5px;--sg:color-mix(in srgb, var(--c-pink) 67%, var(--c-gold))"></div>
+    <div class="seg" id="sg5" style="left:591px;top:202px;width:103px;height:16px;border-radius:5px;--sg:color-mix(in srgb, var(--c-pink) 83%, var(--c-gold))"></div>
+    <div class="seg" id="sg6" style="left:702px;top:202px;width:103px;height:16px;border-radius:5px;--sg:color-mix(in srgb, var(--c-pink) 100%, var(--c-gold))"></div>
   </div>
   </div>
 </div>
@@ -222,13 +261,14 @@ days of agent work</div>
     K(el, 'scale', [0, 2.7], [f - 4, 2.7], [f, 1, 'inCubic'], [f + 3, 1.07, 'outCubic'], [f + 9, 1, 'inOutSine']);
     K(el, 'rotate', [0, (rot - 8) + 'deg'], [f - 4, (rot - 8) + 'deg'], [f, rot + 'deg', 'inCubic'], [f + 3, (rot + 1.6) + 'deg', 'outCubic'], [f + 10, rot + 'deg', 'inOutSine']);
     const ring = document.createElement('div'); ring.className = 'ring';
-    ring.style.cssText = 'left:' + el.style.left + ';top:' + el.style.top + ';width:' + el.style.width + ';height:112px;rotate:' + rot + 'deg';
+    const sc = el.style.getPropertyValue('--sc');
+    ring.style.cssText = 'left:' + el.style.left + ';top:' + el.style.top + ';width:' + el.style.width + ';height:112px;rotate:' + rot + 'deg;--sc:' + sc;
     world.appendChild(ring);
     K(ring, 'opacity', [0, 0], [f, 0], [f + 1, .75], [f + 16, 0, 'outCubic']);
     K(ring, 'scale', [0, 1], [f, 1], [f + 16, 1.5, 'outCubic']);
     for (let i = 0; i < 12; i++) {
       const a = rng() * Math.PI * 2, d = 120 + rng() * 150, s = document.createElement('div');
-      s.className = 'spark'; s.style.cssText = 'left:' + cxs + 'px;top:' + cys + 'px;rotate:' + Math.round(a * 57.3) + 'deg';
+      s.className = 'spark'; s.style.cssText = 'left:' + cxs + 'px;top:' + cys + 'px;rotate:' + Math.round(a * 57.3) + 'deg;--sc:' + sc;
       world.appendChild(s);
       K(s, 'translate', [0, '0px 0px'], [f, '0px 0px'], [f + 14, (Math.cos(a) * d).toFixed(1) + 'px ' + (Math.sin(a) * d * 0.7).toFixed(1) + 'px', 'outCubic']);
       K(s, 'opacity', [0, 0], [f, 0], [f + 1, .95], [f + 14, 0, 'inQuad']);
@@ -292,7 +332,7 @@ days of agent work</div>
   sfx(18, 'whoosh', { gain: 0.7, pitch: 0.8 });
   sfx(48, 'thud', { gain: 1 }); sfx(80, 'thud', { gain: 0.5 }); sfx(106, 'thud', { gain: 0.55 }); sfx(136, 'thud', { gain: 0.65 }); sfx(166, 'thud', { gain: 0.9 });
   // seven day-segments of the bar light up one after the other: days of agent work
-  [0, 1, 2, 3, 4, 5, 6].forEach((i) => { const s = 70 + i * 26; K('sg' + i, 'backgroundColor', [0, '#262624'], [s, '#262624'], [s + 8, '#b45514', 'outCubic']); sfx(s + 3, 'tick', { gain: 0.35, pitch: 0.8 + 0.06 * i }); });
+  [0, 1, 2, 3, 4, 5, 6].forEach((i) => { const s = 70 + i * 26; K('sg' + i, '--lit', [0, 0], [s, 0], [s + 8, 1, 'outCubic']); sfx(s + 3, 'tick', { gain: 0.35, pitch: 0.8 + 0.06 * i }); });
 
   /* ---- camera: the sag, a slow tension push-in, follows the card up, then over to the right for Fable ---- */
   cam([[0, 960, 540, 1, 0], [6, 960, 540, 1, 0],

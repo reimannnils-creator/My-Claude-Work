@@ -17,30 +17,30 @@
   #pill .pw { left: 20px; top: 0; width: 160px; height: 52px; overflow: hidden; }
   #pill .pl { left: 0; top: 0; font-size: 24px; line-height: 52px; white-space: pre; color: #d8d8d0; }
   .chip { top: 84px; height: 40px; line-height: 36px; font-size: 22px; opacity: 0; }
-  #ring { left: 480px; top: 630px; width: 240px; height: 240px; border: 2px solid #ff7a1a; border-radius: 50%; opacity: 0; }
+  #ring { left: 480px; top: 630px; width: 240px; height: 240px; border: 2px solid var(--acc); border-radius: 50%; opacity: 0; }
   /* Sonnet's cards: warm, medium, tidy. 340 x 440, fanned around a pivot on the desk (bottom centre). */
   .card { width: 340px; height: 440px; border: 2px solid #3a3a37; border-radius: 18px; transform-origin: 50% 100%; scale: 1.14;
           background: linear-gradient(180deg, #181310 0%, #121110 55%, #101010 100%); box-shadow: inset 0 1px 0 rgba(255,150,60,.10); }
   .card .bar { height: 10px; border-radius: 5px; background: #2a2a28; overflow: hidden; }
   .card .bar > .fl { left: 0; top: 0; width: 100%; height: 100%; border-radius: 5px; background: #55554f; transform-origin: 0 50%; }
-  .card .bar.o > .fl { background: #ff7a1a; }
+  .card .bar.o > .fl { background: linear-gradient(135deg, var(--acc), var(--acc2)); }
   .card .bar.w > .fl { background: #8a8a82; }
   .card .cb { width: 28px; height: 28px; border: 2px solid #4a4a46; border-radius: 7px; }
-  .card .tk { left: 6px; top: 1px; width: 9px; height: 15px; border-right: 3px solid #ff7a1a; border-bottom: 3px solid #ff7a1a; rotate: 45deg; transform-origin: 50% 80%; }
+  .card .tk { left: 6px; top: 1px; width: 9px; height: 15px; border-right: 3px solid var(--acc); border-bottom: 3px solid var(--acc); rotate: 45deg; transform-origin: 50% 80%; }
   .card .dot { width: 12px; height: 12px; border: 2px solid #3a3a37; border-radius: 50%; }
   .card .rule { height: 2px; background: #2a2a28; }
   .card .avatar { width: 36px; height: 36px; border: 2px solid #4a4a46; border-radius: 50%; }
-  .card .sendbtn { width: 96px; height: 38px; border: 2px solid #ff7a1a; border-radius: 19px; }
-  .card .sendbtn::after { content: ""; position: absolute; left: 26px; top: 14px; width: 40px; height: 6px; border-radius: 3px; background: #ff7a1a; }
+  .card .sendbtn { width: 96px; height: 38px; border: 2px solid var(--acc); border-radius: 19px; }
+  .card .sendbtn::after { content: ""; position: absolute; left: 26px; top: 14px; width: 40px; height: 6px; border-radius: 3px; background: linear-gradient(135deg, var(--acc), var(--acc2)); }
   .card.tc, .card.rc { scale: 1; transform-origin: 50% 50%; }
   .tc { left: 120px; top: 250px; width: 640px; height: 470px; }
   .rc { left: 1120px; top: 540px; width: 600px; height: 340px; }
   .tl { left: 36px; font-size: 26px; line-height: 30px; white-space: pre; color: #d8d8d0; }
   .tlab { left: 36px; top: 28px; font-size: 22px; color: #7c7c76; }
   .rlab { left: 36px; top: 24px; font-size: 22px; color: #7c7c76; }
-  .al { background: #ff7a1a; }
-  #ah { width: 14px; height: 14px; border-right: 3px solid #ff7a1a; border-bottom: 3px solid #ff7a1a; rotate: 45deg; opacity: 0; }
-  #ok { left: 540px; top: 18px; width: 14px; height: 26px; border-right: 4px solid #ff7a1a; border-bottom: 4px solid #ff7a1a; rotate: 45deg; transform-origin: 50% 80%; }
+  .al { background: linear-gradient(135deg, var(--acc), var(--acc2)); }
+  #ah { width: 14px; height: 14px; border-right: 3px solid var(--acc); border-bottom: 3px solid var(--acc); rotate: 45deg; opacity: 0; }
+  #ok { left: 540px; top: 18px; width: 14px; height: 26px; border-right: 4px solid var(--acc); border-bottom: 4px solid var(--acc); rotate: 45deg; transform-origin: 50% 80%; }
 
 </style>
 </head>
@@ -129,7 +129,7 @@
 
 
   const px = (keys) => keys.map((k) => [k[0], k[1] + 'px', k[2]]);
-  const DIM = '#7c7c76', FG = '#d8d8d0', ACC = '#ff7a1a', EDGE = '#3a3a37';
+  const DIM = '#7c7c76', FG = '#d8d8d0', ACC = 'var(--acc)', EDGE = '#3a3a37';
   const F0 = 260;                                          // frames of shot 034: the bob and the float continue from there
 
   /* ---------------------------------------------------------------- the five precise lines */
@@ -175,7 +175,7 @@
   };
   chip('c1', 48, 206); chip('c2', 58, 206); chip('c3', 68, 206); chip('c4', 78, 206);
   // the chip that is "said" lights up again: coding on "good at code"
-  Shot.kf('#c2', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [164, '0 0 0 rgba(255,122,26,0)'], [170, '0 0 22px rgba(255,122,26,.45)', 'outCubic'], [200, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf('#c2', 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [164, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [170, '0 0 22px color-mix(in srgb, var(--acc) 45%, transparent)', 'outCubic'], [200, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
 
   /* ---------------------------------------------------------------- the cards react */
   const lift = (el, t) => Shot.kf(el, 'top', px([[0, 400], [t, 400], [t + 5, 384, 'outCubic'], [t + 16, 400, 'inOutSine']]));
@@ -213,7 +213,7 @@
   Shot.kf(tc, 'top', px([[0, 310], [232, 310], [252, 250, 'outCubic']]));
   Shot.kf(tc, 'scale', [[0, 1], [320, 1], [323, 0.96, 'inQuad'], [332, 1, 'outBack']]);
   Shot.kf(tc, 'borderColor', [[0, EDGE], [250, EDGE], [260, '#55554f', 'outCubic'], [318, '#55554f'], [321, ACC, 'outCubic'], [346, EDGE, 'inOutSine']]);
-  Shot.kf(tc, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [318, '0 0 0 rgba(255,122,26,0)'], [322, '0 0 30px rgba(255,122,26,.4)', 'outCubic'], [346, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf(tc, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [318, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [322, '0 0 30px color-mix(in srgb, var(--acc) 40%, transparent)', 'outCubic'], [346, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
   tks.forEach((tk, i) => Shot.kf(tk, 'scale', [[0, 0], [lineEnd[i] + 2, 0], [lineEnd[i] + 10, 1, 'outBack']]));
   Clock.on((f) => {
     LINES.forEach((t, i) => {

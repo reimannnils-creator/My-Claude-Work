@@ -69,11 +69,14 @@
 
   // the ledges light up as he lands on them; the first one is lit from the start (handoff from shot 030)
   const names = ['t1', 't2', 't3', 't4'];
-  const lit = (id, f) => Shot.kf('#' + id, 'backgroundColor', f === 0 ? [[0, '#ff7a1a']] : [[0, '#2a2a28'], [f, '#2a2a28'], [f + 8, '#ff7a1a', 'outCubic']]);
-  lit('l1', 0); lit('l2', HOPS[0] + 18); lit('l3', HOPS[1] + 18); lit('l4', HOPS[2] + 18);
+  // v2: every step has its model's colour (Haiku mint, Sonnet blue, Opus violet, Fable gold)
+  const COL = ['#4be0a0', '#5a9bff', '#a58bff', '#ffc542'];
+  const glow = (c, a) => `0 0 22px color-mix(in srgb, ${c} ${a}%, transparent)`;
+  const lit = (id, f, c) => Shot.kf('#' + id, 'backgroundColor', f === 0 ? [[0, c]] : [[0, '#2a2a28'], [f, '#2a2a28'], [f + 8, c, 'outCubic']]);
+  lit('l1', 0, COL[0]); lit('l2', HOPS[0] + 18, COL[1]); lit('l3', HOPS[1] + 18, COL[2]); lit('l4', HOPS[2] + 18, COL[3]);
   ['l1', 'l2', 'l3', 'l4'].forEach((id, i) => {
     const f = i === 0 ? 0 : HOPS[i - 1] + 18;
-    Shot.kf('#' + id, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [f, '0 0 0 rgba(255,122,26,0)'], [f + 8, '0 0 22px rgba(255,122,26,.55)', 'outCubic'], [f + 40, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+    Shot.kf('#' + id, 'boxShadow', [[0, glow(COL[i], 0)], [f, glow(COL[i], 0)], [f + 8, glow(COL[i], 60), 'outCubic'], [f + 40, glow(COL[i], 0), 'inOutSine']]);
   });
   // the labels appear one by one at the start, each one is bright while he stands on it
   names.forEach((id, i) => {
@@ -82,8 +85,8 @@
     const appear = 10 + i * 6;
     Shot.kf('#' + id, 'opacity', [[0, 0], [appear, 0], [appear + 10, 1, 'outCubic']]);
     const cols = [[0, '#7c7c76'], [Math.max(appear + 10, on), '#7c7c76']];
-    if (on > 0) cols.push([on + 6, '#ff7a1a', 'outCubic']); else cols.push([appear + 20, '#ff7a1a', 'outCubic']);
-    if (i < 3) cols.push([off, '#ff7a1a'], [off + 14, '#d8d8d0', 'inOutSine']);
+    if (on > 0) cols.push([on + 6, COL[i], 'outCubic']); else cols.push([appear + 20, COL[i], 'outCubic']);
+    if (i < 3) cols.push([off, COL[i]], [off + 14, '#d8d8d0', 'inOutSine']);
     Shot.kf('#' + id, 'color', cols);
   });
   Shot.kf('#cap', 'opacity', [[0, 0], [70, 0], [90, 1, 'outCubic'], [250, 1], [276, 0, 'inOutSine']]);

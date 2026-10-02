@@ -13,9 +13,9 @@
      and the orange track it leaves behind (the track is as long as --x). So the digits are the distance. */
   /* ---- chat-app kit, shared by shots 013-022: ONE abstract chat app, built from lib/ui.css ---- */
   .k-conv { height: 40px; border-radius: 10px; }
-  .k-conv.sel { background: rgba(255, 122, 26, .09); }
+  .k-conv.sel { background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-conv.sel::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
-  .k-hl { border-radius: 10px; background: rgba(255, 122, 26, .09); }
+  .k-hl { border-radius: 10px; background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-hl::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
   .k-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--edge); }
   .k-conv.sel .k-dot { border-color: var(--acc); }
@@ -37,11 +37,11 @@
   #code { top: 304px; font-size: 68px; }
   #ph { left: 940px; top: 330px; width: 240px; height: 500px; }
   #rig { left: 0; top: 0; width: 0; height: 0; translate: calc(var(--x) * 1px) 0; }
-  #card { left: 910px; top: 545px; width: 300px; height: 190px; border: 3px solid var(--acc); border-radius: 18px; background: #151412; box-shadow: 0 0 40px rgba(255, 122, 26, .32); }
+  #card { left: 910px; top: 545px; width: 300px; height: 190px; border: 3px solid var(--acc); border-radius: 18px; background: #151412; box-shadow: 0 0 40px color-mix(in srgb, var(--acc) 32%, transparent); }
   #card .dot { left: 20px; top: 21px; width: 12px; height: 12px; border-radius: 50%; background: var(--acc); }
   #card .rule { left: 0; top: 54px; width: 294px; height: 2px; background: var(--faint); }
   .trail { --x: inherit; height: 3px; border-radius: 2px;
-    background: repeating-linear-gradient(90deg, rgba(255, 122, 26, .75) 0 26px, transparent 26px 46px);
+    background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--acc) 75%, transparent) 0 26px, transparent 26px 46px);
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%); mask-image: linear-gradient(90deg, transparent, #000 70%); }
   #lid { left: 1520px; top: 587px; width: 360px; height: 235px; transform-origin: 50% 100%; }
   #base { left: 1506px; top: 830px; width: 388px; }
@@ -236,9 +236,9 @@
   Shot.kf(lid, 'opacity', [[0, 0], [12, 0], [22, 1, 'outCubic']]);
   Shot.kf(lm.root, 'opacity', [[0, 0], [262, 0], [292, 1, 'outCubic']]);
   // it lights up when the card arrives
-  Shot.kf(lid, 'borderColor', [[0, '#3a3a37'], [216, '#3a3a37'], [236, '#ff7a1a', 'outCubic']]);
-  Shot.kf(lid, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [216, '0 0 0 rgba(255,122,26,0)'], [236, '0 0 34px rgba(255,122,26,.36)', 'outCubic']]);
-  Shot.kf(base, 'borderColor', [[0, '#3a3a37'], [216, '#3a3a37'], [236, '#7a3c10', 'outCubic']]);
+  Shot.kf(lid, 'borderColor', [[0, '#3a3a37'], [216, '#3a3a37'], [236, 'var(--acc)', 'outCubic']]);
+  Shot.kf(lid, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [216, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [236, '0 0 34px color-mix(in srgb, var(--acc) 36%, transparent)', 'outCubic']]);
+  Shot.kf(base, 'borderColor', [[0, '#3a3a37'], [216, '#3a3a37'], [236, 'color-mix(in srgb, var(--acc) 45%, #0d0d0d)', 'outCubic']]);
 
   // ---- the card docks into the laptop screen: it sinks a little, shrinks and becomes the conversation ----
   Shot.kf(card, 'translate', [[0, '0px 0px'], [258, '0px 0px'], [288, '0px 66px', 'inOutCubic']]);

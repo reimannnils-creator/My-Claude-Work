@@ -40,6 +40,7 @@
     stage.style.setProperty('--fit-y', (innerHeight - 1080 * s) / 2 + 'px');
   }
 
+
   const Shot = {
     info: null,
     sfx: [],
@@ -59,6 +60,7 @@
       document.title = String(o.id).padStart(3, '0') + ' · ' + info.title;
       fit();
       window.addEventListener('resize', fit);
+      Shot.applyTheme(info, o);
       if (window.Robot) Robot.hydrate(Shot.stage);
       if (o.subs !== false && !new URLSearchParams(location.search).has('nosubs') && window.Subs) Subs.mount(Shot.stage);
       const go = () => document.fonts.ready.then(() => framesReady()).then(() => requestIdle(() => Clock.go()));
@@ -95,6 +97,78 @@
       return Object.entries(map).map(([p, k]) => Shot.kf(el, p, k));
     },
   };
+
+  // ------------------------------------------------------------------ colour system (v2)
+  // Every scene has a theme (timeline.json "theme", shots may override it): its accent (--acc, --acc2) and the two
+  // background glow colours (--bg-a, --bg-b) are written on the stage. The robot (--bot) and the live numbers (--num)
+  // stay orange. When a shot of the same scene has a different theme than the shot before it (scene 5: one theme per
+  // model), the colours cross-fade during the first frames, so the cut stays continuous.
+  const THEMES = {
+    orange: { acc: '#ff7a1a', acc2: '#ffb347', a: '#ff7a1a', b: '#ff3d7f' },
+    map:    { acc: '#35d4e6', acc2: '#5a9bff', a: '#35d4e6', b: '#7c8cff' },
+    chat:   { acc: '#5a9bff', acc2: '#35d4e6', a: '#5a9bff', b: '#a58bff' },
+    menu:   { acc: '#7c8cff', acc2: '#a58bff', a: '#7c8cff', b: '#35d4e6' },
+    haiku:  { acc: '#4be0a0', acc2: '#b8e65a', a: '#4be0a0', b: '#35d4e6' },
+    sonnet: { acc: '#5a9bff', acc2: '#35d4e6', a: '#5a9bff', b: '#4be0a0' },
+    opus:   { acc: '#a58bff', acc2: '#ff5ca8', a: '#7c5cff', b: '#ff5ca8' },
+    fable:  { acc: '#ffc542', acc2: '#ff8a3d', a: '#ffc542', b: '#ff5ca8' },
+    mythos: { acc: '#ff5b6e', acc2: '#a58bff', a: '#ff5b6e', b: '#7c5cff' },
+    models: { acc: '#a58bff', acc2: '#4be0a0', a: '#5a9bff', b: '#ffc542' },
+    effort: { acc: '#ffc542', acc2: '#ff5ca8', a: '#35d4e6', b: '#ff5ca8' },
+    think:  { acc: '#b79cff', acc2: '#5a9bff', a: '#b79cff', b: '#35d4e6' },
+    code:   { acc: '#46e08a', acc2: '#35d4e6', a: '#46e08a', b: '#35d4e6' },
+    design: { acc: '#ff5ca8', acc2: '#ffc542', a: '#ff5ca8', b: '#a58bff' },
+    cowork: { acc: '#2dd4bf', acc2: '#5a9bff', a: '#2dd4bf', b: '#5a9bff' },
+    quiz:   { acc: '#ffd23f', acc2: '#ff5ca8', a: '#ffd23f', b: '#ff5ca8' },
+    making: { acc: '#35d4e6', acc2: '#a58bff', a: '#35d4e6', b: '#a58bff' },
+    prompt: { acc: '#ff7a1a', acc2: '#ffb347', a: '#ff7a1a', b: '#ff3d7f' },
+    bug:    { acc: '#ff5b6e', acc2: '#ff8a3d', a: '#ff5b6e', b: '#7c5cff' },
+    ok:     { acc: '#3fb950', acc2: '#35d4e6', a: '#3fb950', b: '#35d4e6' },
+  };
+  Shot.THEMES = THEMES;
+  function setThemeVars(el, t) {
+    el.style.setProperty('--acc', t.acc); el.style.setProperty('--acc2', t.acc2);
+    el.style.setProperty('--bg-a', t.a); el.style.setProperty('--bg-b', t.b);
+  }
+  Shot.applyTheme = function (info, o) {
+    const stage = Shot.stage;
+    const T = window.TIMELINE;
+    const name = o.theme || info.theme || 'orange';
+    const t = THEMES[name] || THEMES.orange;
+    setThemeVars(stage, t);
+    Shot.themeName = name;
+    // cross-fade from the previous shot's theme when it differs (same scene)
+    const prev = T.shots.find((s) => s.id === info.id - 1);
+    const prevName = o.themeFrom || (prev && prev.scene === info.scene ? (prev.theme || (T.scenes.find((s) => s.id === prev.scene) || {}).theme) : null);
+    if (prevName && prevName !== name && THEMES[prevName]) {
+      const p = THEMES[prevName], n = o.themeFade || 30;
+      Shot.kf(stage, '--acc', [[0, p.acc], [n, t.acc, 'inOutCubic']]);
+      Shot.kf(stage, '--acc2', [[0, p.acc2], [n, t.acc2, 'inOutCubic']]);
+      Shot.kf(stage, '--bg-a', [[0, p.a], [n, t.a, 'inOutCubic']]);
+      Shot.kf(stage, '--bg-b', [[0, p.b], [n, t.b, 'inOutCubic']]);
+    }
+    if (o.bg === false) return;
+    // the background glows: fade in over the first 36 frames of a scene, out over the last 36
+    const bg = document.createElement('div');
+    bg.className = 'bgfx';
+    stage.insertBefore(bg, stage.firstChild);
+    const sc = T.scenes.find((s) => s.id === info.scene);
+    const N = info.frames, first = sc && sc.shots[0] === info.id, last = sc && sc.shots[1] === info.id;
+    const keys = [[0, first || o.bgIn ? 0 : 1]];
+    if (o.bgIn) keys.push([o.bgIn[0], 0], [o.bgIn[1], 1, 'inOutSine']);   // bgIn: [from, to] local frames of a slow fade-in inside this shot
+    else if (first) keys.push([Math.min(36, N - 1), 1, 'inOutSine']);
+    if (last) { keys.push([Math.max(N - 37, keys[keys.length - 1][0]), 1]); keys.push([N - 1, 0, 'inOutSine']); }
+    if (keys.length > 1) Shot.kf(bg, 'opacity', keys);
+    // slow drift, driven by the GLOBAL film frame so it continues across shots
+    Clock.on((f) => {
+      const F = Clock.F(f);
+      bg.style.setProperty('--gx1', (16 + 9 * Math.sin(F / 410)).toFixed(2) + '%');
+      bg.style.setProperty('--gy1', (20 + 8 * Math.cos(F / 530)).toFixed(2) + '%');
+      bg.style.setProperty('--gx2', (86 + 8 * Math.cos(F / 470)).toFixed(2) + '%');
+      bg.style.setProperty('--gy2', (88 + 7 * Math.sin(F / 590)).toFixed(2) + '%');
+    });
+  };
+
 
   /* Shot.hops(el, start, hops) — a choreography of hops as ONE set of animations on the robot's
    * --x --y --sx --sy (do not animate those four again on the same element).

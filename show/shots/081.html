@@ -16,19 +16,25 @@
   #env { left: 0; top: 0; width: 1920px; height: 1080px; }
   #paths { left: 0; top: 0; width: 1920px; height: 1080px; }
   #paths path { fill: none; stroke-linecap: round; }
-  .base { stroke: #242422; stroke-width: 3; }
-  .hi { stroke: var(--acc); stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .base { stroke-width: 3; }
+  .hi { stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  #b1 { stroke: color-mix(in srgb, var(--c-gold) 30%, #242422); } #b2 { stroke: color-mix(in srgb, var(--c-cyan) 30%, #242422); } #b3 { stroke: color-mix(in srgb, var(--c-violet) 30%, #242422); }
+  #h1 { stroke: var(--c-gold); } #h2 { stroke: var(--c-cyan); } #h3 { stroke: var(--c-violet); }
 
-  .card { border: 3px solid #3a3a37; border-radius: 20px; background: #0f0f0e; opacity: 0; }
-  .ico { left: 120px; top: 60px; width: 260px; height: 200px; transform-origin: 0 0; color: var(--dim); fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  /* three capabilities, three hues: recurring work gold, connectors cyan, skills violet (--c) */
+  .card { border: 3px solid color-mix(in srgb, var(--c) 40%, #34342f); border-radius: 20px; background: color-mix(in srgb, var(--c) 6%, rgba(16, 16, 16, .88)); opacity: 0;
+          box-shadow: 0 0 0 transparent, 0 18px 40px rgba(0, 0, 0, .4); }
+  .ico { left: 120px; top: 60px; width: 260px; height: 200px; transform-origin: 0 0; color: color-mix(in srgb, var(--c) 62%, #7c7c76); fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
   .lbl { top: 300px; font-size: 36px; line-height: 1; white-space: pre; color: var(--fg); }
 
-  #node { left: 558px; top: 408px; width: 124px; height: 124px; border-radius: 50%; border: 3px solid #3a3a37; background: #0d0d0d; opacity: 0; }
-  #node .nl { left: 0; top: 44px; width: 118px; text-align: center; font-size: 26px; line-height: 1; color: var(--dim); }
-  .tk { left: 170px; top: 415px; width: 190px; height: 110px; border: 3px solid #3a3a37; border-radius: 14px; background: #111110; opacity: 0; }
-  .tk .lab { left: 18px; top: 12px; font-size: 24px; line-height: 1; color: var(--dim); }
+  #node { left: 558px; top: 408px; width: 124px; height: 124px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--acc) 40%, #34342f); background: color-mix(in srgb, var(--acc) 6%, rgba(13, 13, 13, .9)); opacity: 0; }
+  #node .nl { left: 0; top: 44px; width: 118px; text-align: center; font-size: 26px; line-height: 1; color: color-mix(in srgb, var(--acc) 55%, #7c7c76); }
+  .tk { left: 170px; top: 415px; width: 190px; height: 110px; border: 3px solid color-mix(in srgb, var(--acc2) 42%, #3a3a37); border-radius: 14px; background: color-mix(in srgb, var(--acc2) 7%, #111110); opacity: 0;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .06); }
+  .tk .lab { left: 18px; top: 12px; font-size: 24px; line-height: 1; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--acc2) 55%, var(--dim)); }
   .tk .ln { left: 18px; }
-  .pk { left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 16px rgba(255, 122, 26, .8); opacity: 0; offset-rotate: 0deg; offset-distance: 0%; }
+  .tk .ln.hi { background: color-mix(in srgb, var(--acc2) 38%, #4a4a46); }
+  .pk { left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; background: var(--c); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 80%, transparent); opacity: 0; offset-rotate: 0deg; offset-distance: 0%; }
   #pk1 { offset-path: path('M 682 470 C 900 470, 1000 480, 1240 480'); }
   #pk2 { offset-path: path('M 682 470 C 930 470, 960 680, 1240 680'); }
   #pk3 { offset-path: path('M 682 470 C 930 470, 960 280, 1240 280'); }
@@ -47,7 +53,7 @@
       <path class="hi" pathLength="1" d="M 682 470 C 930 470, 960 680, 1240 680" id="h3"/>
     </svg>
 
-    <div class="card" id="k1">
+    <div class="card c-gold" id="k1">
       <svg class="ico" viewBox="0 0 260 200">
         <rect x="14" y="50" width="110" height="110" rx="14"/><line x1="14" y1="82" x2="124" y2="82"/>
         <line x1="46" y1="36" x2="46" y2="62"/><line x1="92" y1="36" x2="92" y2="62"/>
@@ -57,7 +63,7 @@
       </svg>
       <div class="lbl">recurring work</div>
     </div>
-    <div class="card" id="k2">
+    <div class="card c-cyan" id="k2">
       <svg class="ico" viewBox="0 0 260 200">
         <rect x="10" y="62" width="64" height="76" rx="12"/><circle cx="42" cy="100" r="9"/>
         <line x1="74" y1="100" x2="96" y2="100"/><rect x="96" y="80" width="40" height="40" rx="8"/>
@@ -67,7 +73,7 @@
       </svg>
       <div class="lbl">connectors</div>
     </div>
-    <div class="card" id="k3">
+    <div class="card c-violet" id="k3">
       <svg class="ico" viewBox="0 0 260 200">
         <rect x="52" y="64" width="120" height="110" rx="10"/><rect x="72" y="46" width="120" height="110" rx="10" style="fill:#0f0f0e"/>
         <rect x="92" y="28" width="120" height="110" rx="10" style="fill:#0f0f0e"/>
@@ -79,7 +85,7 @@
     <div id="node"><div class="nl">Claude</div></div>
     <div class="tk" id="tk1"><div class="lab">task</div><div class="ln hi" style="top:52px;width:130px"></div><div class="ln" style="top:74px;width:90px"></div></div>
     <div class="tk" id="tk2"><div class="lab">task</div><div class="ln hi" style="top:52px;width:110px"></div><div class="ln" style="top:74px;width:140px"></div></div>
-    <div class="pk" id="pk1"></div><div class="pk" id="pk2"></div><div class="pk" id="pk3"></div>
+    <div class="pk c-cyan" id="pk1"></div><div class="pk c-violet" id="pk2"></div><div class="pk c-gold" id="pk3"></div>
   </div>
   <div class="robot idle" id="b"></div>
 </div>
@@ -138,10 +144,10 @@
   };
   [1, 2, 3].forEach((k) => {
     const el = $('k' + k);
-    Shot.kf(el, 'borderColor', litKeys(wins[k], '#3a3a37', '#ff7a1a'));
-    Shot.kf(el, 'boxShadow', litKeys(wins[k], '0 0 0 rgba(255,122,26,0)', '0 0 34px rgba(255,122,26,.35)'));
-    Shot.kf(el.querySelector('.ico'), 'color', litKeys(wins[k], '#7c7c76', '#ff7a1a'));
-    Shot.kf(el.querySelector('.lbl'), 'color', litKeys(wins[k], '#d8d8d0', '#ff7a1a'));
+    Shot.kf(el, 'borderColor', litKeys(wins[k], 'color-mix(in srgb, var(--c) 40%, #34342f)', 'var(--c)'));
+    Shot.kf(el, 'boxShadow', litKeys(wins[k], '0 0 0 transparent, 0 18px 40px rgba(0,0,0,.4)', '0 0 34px color-mix(in srgb, var(--c) 38%, transparent), 0 18px 40px rgba(0,0,0,.4)'));
+    Shot.kf(el.querySelector('.ico'), 'color', litKeys(wins[k], 'color-mix(in srgb, var(--c) 62%, #7c7c76)', 'var(--c)'));
+    Shot.kf(el.querySelector('.lbl'), 'color', litKeys(wins[k], '#d8d8d0', 'color-mix(in srgb, var(--c) 55%, #f4f4ec)'));
   });
 
   // ---- the router: node, lines, two tasks, three dots
@@ -149,9 +155,9 @@
   Shot.kf('#node', 'scale', [[0, 0.4], [172, 0.4], [186, 1, 'outBack']]);
   // the node answers whenever a task enters (pulse of border and label)
   const pulses = [[208, 232], [254, 280]];
-  Shot.kf('#node', 'borderColor', litKeys(pulses, '#3a3a37', '#ff7a1a', 4));
-  Shot.kf('#node', 'boxShadow', litKeys(pulses, '0 0 0 rgba(255,122,26,0)', '0 0 40px rgba(255,122,26,.45)', 4));
-  Shot.kf('#node .nl', 'color', litKeys(pulses, '#7c7c76', '#ff7a1a', 4));
+  Shot.kf('#node', 'borderColor', litKeys(pulses, 'color-mix(in srgb, var(--acc) 40%, #34342f)', 'var(--acc)', 4));
+  Shot.kf('#node', 'boxShadow', litKeys(pulses, '0 0 0 transparent', '0 0 40px color-mix(in srgb, var(--acc) 45%, transparent)', 4));
+  Shot.kf('#node .nl', 'color', litKeys(pulses, 'color-mix(in srgb, var(--acc) 55%, #7c7c76)', 'var(--acc)', 4));
   // base lines draw out of the node, then each highlight line is drawn by the dot that runs along it
   ['b1', 'b2', 'b3'].forEach((id, i) => Shot.kf('#' + id, 'opacity', [[0, 0], [182 + i * 3, 0], [200 + i * 3, 1, 'outCubic']]));
   const hiKeys = (f0, f1, f2, f3) => [[0, 1], [f0, 1], [f1, 0, 'inOutSine'], [f2, 0], [f3, 1, 'inOutSine']];   // stroke-dashoffset 1 = not drawn

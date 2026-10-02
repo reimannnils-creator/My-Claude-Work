@@ -15,7 +15,7 @@
   #svgwin { -webkit-mask-image: linear-gradient(to bottom, transparent 150px, #000 520px); mask-image: linear-gradient(to bottom, transparent 150px, #000 520px); }
   #box { left: 360px; top: 500px; width: 1200px; }
   #send { left: 1490px; top: 514px; }
-  #pill { left: 1260px; top: 514px; width: 216px; color: #ff7a1a; border-color: #ff7a1a; }
+  #pill { left: 1260px; top: 514px; width: 216px; color: var(--acc); border-color: var(--acc); }
   #lab { left: 1040px; top: 372px; width: 300px; text-align: right; font-size: 28px; color: var(--acc); white-space: pre; }
   #menu { left: 1000px; top: 254px; width: 560px; height: 232px; transform-origin: 368px 288px; opacity: 0; clip-path: inset(232px 192px 0px 368px round 18px); }
   .row .ctl { right: 28px; top: 0; }
@@ -47,8 +47,8 @@
     <div class="row" id="r3" style="top:152px">Thinking<div class="toggle on" id="tg"></div></div>
   </div>
   <svg viewBox="0 0 1920 1080">
-    <path id="arrow" d="M1342,408 C1392,414 1396,452 1370,486" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round"/>
-    <path id="head" d="M1360,468 L1370,490 L1384,472" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="arrow" d="M1342,408 C1392,414 1396,452 1370,486" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round"/>
+    <path id="head" d="M1360,468 L1370,490 L1384,472" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>
   <div id="lab">model menu</div>
   <div class="robot idle" id="b" style="--size:160; --bx:520; --by:914; --lx:.7; --ly:-.7"></div>
@@ -75,20 +75,20 @@
   // the click: the pill is pressed in and the menu springs out of it
   Shot.kf('#pill', 'scale', [[0, 1], [6, 1], [9, 0.9, 'inOutSine'], [20, 1.03, 'outBack'], [28, 1, 'inOutSine']]);
   Shot.kf('#pill', 'translate', [[0, '0px 0px'], [6, '0px 0px'], [9, '0px 3px', 'inOutSine'], [20, '0px 0px', 'outBack']]);
-  const pulse = [[0, '0 0 10px rgba(255,122,26,.25)'], [9, '0 0 6px rgba(255,122,26,.2)', 'inOutSine'], [14, '0 0 34px rgba(255,122,26,.7)', 'outCubic'], [40, '0 0 14px rgba(255,122,26,.3)', 'inOutSine']];
+  const pulse = [[0, '0 0 10px color-mix(in srgb, var(--acc) 25%, transparent)'], [9, '0 0 6px color-mix(in srgb, var(--acc) 20%, transparent)', 'inOutSine'], [14, '0 0 34px color-mix(in srgb, var(--acc) 70%, transparent)', 'outCubic'], [40, '0 0 14px color-mix(in srgb, var(--acc) 30%, transparent)', 'inOutSine']];
   Shot.kf('#menu', 'clipPath', [[0, 'inset(232px 192px 0px 368px round 18px)'], [9, 'inset(232px 192px 0px 368px round 18px)'], [32, 'inset(0px 0px 0px 0px round 18px)', 'outBack'], [196, 'inset(0px 0px 0px 0px round 18px)'], [224, 'inset(232px 192px 0px 368px round 18px)', 'inQuart']]);
   Shot.kf('#menu', 'translate', [[0, '0px 14px'], [9, '0px 14px'], [32, '0px 0px', 'outCubic'], [196, '0px 0px'], [224, '0px 14px', 'inQuart']]);
   Shot.kf('#menu', 'opacity', [[0, 0], [9, 0], [13, 1, 'outCubic'], [200, 1], [224, 0, 'inQuart']]);
 
   // rows light up with the voice: Model (22), Effort (49), Thinking (59)
   const lit = (id, a, z) => {
-    Shot.kf(id, 'color', [[0, '#d8d8d0'], [a, '#d8d8d0'], [a + 5, '#ff7a1a', 'outCubic'], [z, '#ff7a1a'], [z + 8, '#d8d8d0', 'inOutSine']]);
-    Shot.kf(id, 'backgroundColor', [[0, 'rgba(255,122,26,0)'], [a, 'rgba(255,122,26,0)'], [a + 5, 'rgba(255,122,26,.09)', 'outCubic'], [z, 'rgba(255,122,26,.09)'], [z + 8, 'rgba(255,122,26,0)', 'inOutSine']]);
+    Shot.kf(id, 'color', [[0, '#d8d8d0'], [a, '#d8d8d0'], [a + 5, 'var(--acc)', 'outCubic'], [z, 'var(--acc)'], [z + 8, '#d8d8d0', 'inOutSine']]);
+    Shot.kf(id, 'backgroundColor', [[0, 'color-mix(in srgb, var(--acc) 0%, transparent)'], [a, 'color-mix(in srgb, var(--acc) 0%, transparent)'], [a + 5, 'color-mix(in srgb, var(--acc) 9%, transparent)', 'outCubic'], [z, 'color-mix(in srgb, var(--acc) 9%, transparent)'], [z + 8, 'color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
   };
   lit('#r1', 22, 44);
   // the effort row is lit twice: once while it is named, once while its dots sweep
-  Shot.kf('#r2', 'color', [[0, '#d8d8d0'], [49, '#d8d8d0'], [54, '#ff7a1a', 'outCubic'], [60, '#ff7a1a'], [68, '#d8d8d0', 'inOutSine'], [96, '#d8d8d0'], [101, '#ff7a1a', 'outCubic'], [144, '#ff7a1a'], [152, '#d8d8d0', 'inOutSine']]);
-  Shot.kf('#r2', 'backgroundColor', [[0, 'rgba(255,122,26,0)'], [49, 'rgba(255,122,26,0)'], [54, 'rgba(255,122,26,.09)', 'outCubic'], [60, 'rgba(255,122,26,.09)'], [68, 'rgba(255,122,26,0)', 'inOutSine'], [96, 'rgba(255,122,26,0)'], [101, 'rgba(255,122,26,.09)', 'outCubic'], [144, 'rgba(255,122,26,.09)'], [152, 'rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf('#r2', 'color', [[0, '#d8d8d0'], [49, '#d8d8d0'], [54, 'var(--acc)', 'outCubic'], [60, 'var(--acc)'], [68, '#d8d8d0', 'inOutSine'], [96, '#d8d8d0'], [101, 'var(--acc)', 'outCubic'], [144, 'var(--acc)'], [152, '#d8d8d0', 'inOutSine']]);
+  Shot.kf('#r2', 'backgroundColor', [[0, 'color-mix(in srgb, var(--acc) 0%, transparent)'], [49, 'color-mix(in srgb, var(--acc) 0%, transparent)'], [54, 'color-mix(in srgb, var(--acc) 9%, transparent)', 'outCubic'], [60, 'color-mix(in srgb, var(--acc) 9%, transparent)'], [68, 'color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine'], [96, 'color-mix(in srgb, var(--acc) 0%, transparent)'], [101, 'color-mix(in srgb, var(--acc) 9%, transparent)', 'outCubic'], [144, 'color-mix(in srgb, var(--acc) 9%, transparent)'], [152, 'color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
   lit('#r3', 59, 84);
   // the three dim captions on the beat
   [['#c1', 84], ['#c2', 104], ['#c3', 124]].forEach(([id, f]) => {
@@ -98,16 +98,16 @@
   // the five effort dots: High (3) is selected; they sweep up to 5 and back to 3
   const sel = [[0, 3], [96, 3], [100, 4], [108, 5], [132, 5], [136, 4], [140, 3]];
   for (let i = 1; i <= 5; i++) {
-    const on = '#ff7a1a', off = 'rgba(255,122,26,0)', col = (v) => (v >= i ? on : off);
+    const on = 'var(--acc)', off = 'color-mix(in srgb, var(--acc) 0%, transparent)', col = (v) => (v >= i ? on : off);
     const keys = [[0, col(3)]];
     for (let k = 1; k < sel.length; k++) if (col(sel[k][1]) !== col(sel[k - 1][1])) keys.push([sel[k][0] - 3, col(sel[k - 1][1])], [sel[k][0], col(sel[k][1]), 'outCubic']);
     Shot.kf('#d' + i, 'backgroundColor', keys);
     Shot.kf('#d' + i, 'borderColor', keys.map((k) => [k[0], k[1] === on ? on : '#3a3a37', k[2]]));
   }
   // the pill goes back to normal when the menu folds
-  Shot.kf('#pill', 'color', [[0, '#ff7a1a'], [200, '#ff7a1a'], [228, '#d8d8d0', 'inOutSine']]);
-  Shot.kf('#pill', 'borderColor', [[0, '#ff7a1a'], [200, '#ff7a1a'], [228, '#3a3a37', 'inOutSine']]);
-  Shot.kf('#pill', 'boxShadow', pulse.concat([[200, '0 0 14px rgba(255,122,26,.3)'], [228, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]));
+  Shot.kf('#pill', 'color', [[0, 'var(--acc)'], [200, 'var(--acc)'], [228, '#d8d8d0', 'inOutSine']]);
+  Shot.kf('#pill', 'borderColor', [[0, 'var(--acc)'], [200, 'var(--acc)'], [228, '#3a3a37', 'inOutSine']]);
+  Shot.kf('#pill', 'boxShadow', pulse.concat([[200, '0 0 14px color-mix(in srgb, var(--acc) 30%, transparent)'], [228, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]));
 
   // the robot follows the rows with his eyes, hops when "Thinking" lights up, and watches the menu fold
   Shot.hops(b, { x: 0, y: 0 }, [{ f: 66, x: 0, dur: 16, h: 30 }, { f: 102, x: 0, dur: 12, h: 16, sq: 0.1 }, { f: 134, x: 0, dur: 12, h: 14, sq: 0.1 }]);

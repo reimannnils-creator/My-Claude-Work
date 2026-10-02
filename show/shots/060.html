@@ -7,20 +7,40 @@
 <link rel="stylesheet" href="../lib/robot.css">
 <link rel="stylesheet" href="../lib/ui.css">
 <style>
-  /* Shot 060 — "Desktop, web, mobile". A bento layout: the desktop app takes the left half and shows its tab row
-     "Chat | Code" (the orange marker slides over to Code when it is named), the web (claude.ai/code) is top right,
-     the phone below it. Each one lights up as it is named and gets its own small robot-cursor.
-     The windows pan in from the right and leave upwards. */
+  /* Shot 060 — "Desktop, web, mobile". A bento layout: the desktop app (violet) takes the left half and shows its tab row
+     "Chat | Code" (the violet marker slides over to Code when it is named), the web (claude.ai/code, cyan) is top right,
+     the phone (gold) below it. Each one lights up in its own colour as it is named and gets its own small robot-cursor.
+     Code is syntax-coloured. The windows pan in from the right and leave upwards. */
   .gw, .ent { left: 0; top: 0; width: 1920px; height: 1080px; }
-  .lab { font-size: 24px; line-height: 1; color: var(--dim); white-space: pre; }
-  .ln { height: 9px; border-radius: 5px; transform-origin: 0 50%; }
-  .vline { width: 2px; background: var(--faint); }
-  .hline { height: 2px; background: var(--faint); }
-  .inbox { border: 2px solid var(--edge); border-radius: 14px; background: #0e0e0e; }
-  .inbox b { position: absolute; left: 16px; top: 50%; margin-top: -18px; font-size: 28px; line-height: 34px; color: var(--acc); font-weight: normal; }
-  .tabs { border: 2px solid var(--edge); border-radius: 23px; background: #0e0e0e; }
-  .tabs .hl { left: 3px; top: 3px; width: 111px; height: 36px; border-radius: 18px; border: 2px solid var(--acc); box-shadow: 0 0 16px rgba(255,122,26,.3); }
-  .browser .url { font-size: 20px; color: var(--fg); }
+  .lab { font-size: 24px; line-height: 1; color: var(--dim); white-space: pre; letter-spacing: .02em; }
+  /* window kit: surface hue --h tints outline, title bar and glass */
+  .wnd { --h: var(--acc); border: 2px solid color-mix(in srgb, var(--h) 48%, #1f1f1f); border-radius: 14px; overflow: hidden;
+         background: linear-gradient(180deg, color-mix(in srgb, var(--h) 7%, rgba(19,19,19,.94)), rgba(13,13,13,.92));
+         box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 24px 54px rgba(0,0,0,.5); }
+  .wnd > .bar { left: 0; right: 0; top: 0; height: 44px; border-bottom: 2px solid color-mix(in srgb, var(--h) 30%, #1c1c1b);
+         background: linear-gradient(180deg, color-mix(in srgb, var(--h) 26%, #171717), color-mix(in srgb, var(--h) 9%, #121212)); }
+  .wnd > .bar i { position: absolute; width: 13px; height: 13px; top: 16px; border-radius: 50%; }
+  .wnd > .bar i:nth-child(1) { left: 18px; background: color-mix(in srgb, var(--c-red) 82%, #101010); }
+  .wnd > .bar i:nth-child(2) { left: 40px; background: color-mix(in srgb, var(--c-gold) 82%, #101010); }
+  .wnd > .bar i:nth-child(3) { left: 62px; background: color-mix(in srgb, var(--c-mint) 82%, #101010); }
+  .wnd > .bar .url { left: 96px; right: 20px; top: 8px; height: 28px; border-radius: 8px; background: color-mix(in srgb, var(--h) 14%, #151515);
+         font-size: 20px; line-height: 28px; padding: 0 14px; white-space: pre; color: var(--fg); }
+  .phone2 { --h: var(--acc); border: 2px solid color-mix(in srgb, var(--h) 52%, #1f1f1f); border-radius: 36px; overflow: hidden;
+         background: linear-gradient(180deg, color-mix(in srgb, var(--h) 8%, rgba(19,19,19,.94)), rgba(13,13,13,.92));
+         box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 24px 54px rgba(0,0,0,.5); }
+  .phone2::before { content: ""; position: absolute; left: 50%; top: 12px; width: 22%; height: 7px; margin-left: -11%; border-radius: 4px; background: color-mix(in srgb, var(--h) 50%, #2a2a28); }
+  .vline { width: 2px; background: color-mix(in srgb, var(--h) 18%, #1c1c1b); }
+  .inbox { border: 2px solid color-mix(in srgb, var(--h) 55%, #222); border-radius: 14px; background: color-mix(in srgb, var(--h) 8%, #0e0e0e);
+           box-shadow: 0 0 22px color-mix(in srgb, var(--h) 14%, transparent); }
+  .inbox b { position: absolute; left: 16px; top: 50%; margin-top: -18px; font-size: 28px; line-height: 34px; color: var(--h); font-weight: bold; }
+  .tabs { border: 2px solid color-mix(in srgb, var(--h) 40%, #222); border-radius: 23px; background: color-mix(in srgb, var(--h) 8%, #0e0e0e); }
+  .tabs .hl { left: 3px; top: 3px; width: 111px; height: 36px; border-radius: 18px; border: 2px solid var(--h);
+              background: color-mix(in srgb, var(--h) 22%, transparent); box-shadow: 0 0 18px color-mix(in srgb, var(--h) 40%, transparent); }
+  .cl { height: 9px; transform-origin: 0 50%; }
+  .cl .row { display: flex; gap: 7px; }
+  .tk { height: 9px; border-radius: 5px; opacity: .9; }
+  .ico { width: 12px; height: 12px; border-radius: 3px; }
+  .bub { border: 2px solid color-mix(in srgb, var(--h) 40%, #1f1f1f); background: color-mix(in srgb, var(--h) 9%, #111); }
   .cur { --size: 40; --cur: 1; --antl: 0; --ft: 0; --eyes: 0; --vis: 0; }
 </style>
 </head>
@@ -46,33 +66,40 @@
 
   const stage = Shot.stage;
   const el = (parent, cls, css, html) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) d.style.cssText = css; if (html) d.innerHTML = html; parent.appendChild(d); return d; };
+  const cv = (n) => getComputedStyle(stage).getPropertyValue(n).trim();
+  const HUE = { desk: cv('--c-violet'), web: cv('--c-cyan'), mob: cv('--c-gold') };
+  const TOK = { kw: cv('--c-violet'), str: cv('--c-mint'), num: cv('--c-gold'), fn: cv('--c-cyan'), cmd: cv('--acc'), cm: '#4d4d48', id: '#8c8c84', op: '#62625c' };
+  const mix = (c, p, base) => `color-mix(in srgb, ${c} ${p}%, ${base || '#2a2a28'})`;
 
   // window group: g (full stage) carries the exit, e the entrance (slides in from the right)
-  function group(kind, x, y, w, h, enter) {
+  function group(kind, x, y, w, h, enter, hue) {
     const g = el(stage, 'gw');
     const e = el(g, 'ent');
     let bar = '<div class="bar"><i></i><i></i><i></i></div>';
-    if (kind === 'browser') bar = '<div class="bar"><i></i><i></i><i></i><div class="url"></div></div>';
-    if (kind === 'phone') bar = '';
-    const win = el(e, kind, `left:${x}px; top:${y}px; width:${w}px; height:${h}px`, bar);
+    if (kind === 'wnd web') bar = '<div class="bar"><i></i><i></i><i></i><div class="url"></div></div>';
+    if (kind === 'phone2') bar = '';
+    const win = el(e, kind, `left:${x}px; top:${y}px; width:${w}px; height:${h}px; --h:${hue}`, bar);
     Shot.kf(e, 'opacity', [[0, 0], [enter, 0], [enter + 14, 1, 'outCubic']]);
     Shot.kf(e, 'translate', [[0, '260px 0px'], [enter, '260px 0px'], [enter + 22, '0px 0px', 'outCubic']]);
-    const bw = kind === 'win' || kind === 'phone' ? 3 : 2;
-    return { g, e, win, x: x + bw, y: y + bw };      // origin of the padding box in stage coordinates
+    return { g, e, win, hue, x: x + 2, y: y + 2 };      // origin of the padding box in stage coordinates
   }
-  function line(win, x, y, w, cls, f0, f1) {
-    const d = el(win, 'ln ' + (cls || ''), `left:${x}px; top:${y}px; width:${w}px`);
-    Shot.kf(d, 'scale', [[0, '0 1'], [f0, '0 1'], [f1, '1 1', 'outCubic']]);
-    return d;
+  function code(win, x, y, segs, f0, f1) {
+    const o = el(win, 'cl', `left:${x}px; top:${y}px`);
+    const row = el(o, 'flow row', '');
+    segs.forEach(([t, w]) => el(row, 'tk', `width:${w}px; background:${TOK[t]}`));
+    Shot.kf(o, 'scale', [[0, '0 1'], [f0, '0 1'], [f1, '1 1', 'outCubic']]);
+    return o;
   }
-  function lightWin(win, f0, f1, hold) {
-    Shot.kf(win, 'borderColor', [[0, '#3a3a37'], [f0, '#3a3a37'], [f0 + 6, '#ff7a1a', 'outCubic'], [f1, '#ff7a1a'], [f1 + 14, hold || '#3a3a37', 'inOutSine']]);
-    Shot.kf(win, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [f0, '0 0 0 rgba(255,122,26,0)'], [f0 + 6, '0 0 28px rgba(255,122,26,.35)', 'outCubic'], [f1, '0 0 28px rgba(255,122,26,.35)'], [f1 + 14, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  function lightWin(G, f0, f1) {
+    const h = G.hue, edge = mix(h, G.win.classList.contains('phone2') ? 52 : 48, '#1f1f1f'), base = 'inset 0 1px 0 rgba(255,255,255,.08), 0 24px 54px rgba(0,0,0,.5)';
+    Shot.kf(G.win, 'borderColor', [[0, edge], [f0, edge], [f0 + 6, h, 'outCubic'], [f1, h], [f1 + 14, mix(h, 62, '#1f1f1f'), 'inOutSine']]);
+    Shot.kf(G.win, 'boxShadow', [[0, base + ', 0 0 0 transparent'], [f0, base + ', 0 0 0 transparent'], [f0 + 6, base + `, 0 0 34px ${mix(h, 42, 'transparent')}`, 'outCubic'],
+      [f1, base + `, 0 0 34px ${mix(h, 42, 'transparent')}`], [f1 + 14, base + `, 0 0 22px ${mix(h, 16, 'transparent')}`, 'inOutSine']]);
   }
-  function label(e, x, y, text, f0, f1) {
-    const d = el(e, 'lab', `left:${x}px; top:${y}px`, text);
+  function label(G, x, y, text, f0, f1) {
+    const d = el(G.e, 'lab', `left:${x}px; top:${y}px`, text);
     Shot.kf(d, 'opacity', [[0, 0], [f0 - 8, 0], [f0, 1, 'outCubic']]);
-    Shot.kf(d, 'color', [[0, '#7c7c76'], [f0, '#7c7c76'], [f0 + 4, '#ff7a1a', 'outCubic'], [f1, '#ff7a1a'], [f1 + 16, '#d8d8d0', 'inOutSine']]);
+    Shot.kf(d, 'color', [[0, '#7c7c76'], [f0, '#7c7c76'], [f0 + 4, G.hue, 'outCubic'], [f1, G.hue], [f1 + 16, mix(G.hue, 40, '#d8d8d0'), 'inOutSine']]);
     return d;
   }
   // global beat: solid until boundary B (a multiple of 40), then on 20 frames / off 20 frames
@@ -91,53 +118,69 @@
     return c;
   }
 
-  // ================================================================ 1. desktop app
-  const D = group('win', 110, 150, 900, 640, D0);
+  // ================================================================ 1. desktop app (violet)
+  const D = group('wnd', 110, 150, 900, 640, D0, HUE.desk);
   const dw = D.win;
-  label(D.e, 110, 106, 'Desktop app', 20, 92);
+  label(D, 110, 106, 'Desktop app', 20, 92);
   const tabs = el(dw, 'tabs', 'left:332px; top:56px; width:234px; height:46px');
   const hl = el(tabs, 'hl');
   const tChat = el(tabs, '', 'left:0; width:117px; text-align:center; font-size:24px; line-height:42px', 'Chat');
   const tCode = el(tabs, '', 'left:117px; width:117px; text-align:center; font-size:24px; line-height:42px', 'Code');
   Shot.kf(hl, 'translate', [[0, '0px 0px'], [26, '0px 0px'], [34, '114px 0px', 'inOutCubic']]);
   Shot.kf(tChat, 'color', [[0, '#d8d8d0'], [26, '#d8d8d0'], [34, '#7c7c76', 'inOutCubic']]);
-  Shot.kf(tCode, 'color', [[0, '#7c7c76'], [26, '#7c7c76'], [34, '#ff7a1a', 'inOutCubic']]);
+  Shot.kf(tCode, 'color', [[0, '#7c7c76'], [26, '#7c7c76'], [34, HUE.desk, 'inOutCubic']]);
   el(dw, 'vline', 'left:230px; top:112px; bottom:0');
-  [150, 110, 160, 90, 130, 120, 100].forEach((w, i) => line(dw, 22, 138 + i * 40, w, i === 0 ? 'hi' : i === 2 ? 'acc' : '', 30 + i * 3, 46 + i * 3));
-  const b1 = el(dw, 'bubble me', 'left:470px; top:140px; width:380px; height:66px');
-  line(b1, 22, 20, 250, 'hi', 40, 54); line(b1, 22, 38, 150, '', 44, 58);
-  const b2 = el(dw, 'bubble ai', 'left:258px; top:228px; width:560px; height:150px');
-  line(b2, 22, 24, 400, 'hi', 52, 68); line(b2, 22, 50, 470, '', 56, 72); line(b2, 22, 76, 330, '', 60, 76); line(b2, 22, 102, 420, '', 64, 80);
-  const dind = [0, 24, 24, 0], dwid = [240, 320, 180, 260];
-  dind.forEach((ind, i) => line(dw, 282 + ind, 412 + i * 28, dwid[i], i === 1 ? 'acc' : '', 66 + i * 4, 84 + i * 4));
+  // session list: coloured squares + bars (the open session is marked)
+  const dact = el(dw, '', `left:10px; top:122px; width:208px; height:34px; border-radius:8px; background:${mix(HUE.desk, 22, 'transparent')}; opacity:0`);
+  Shot.kf(dact, 'opacity', [[0, 0], [60, 0], [72, 1, 'outCubic']]);
+  [[150, 'violet'], [110, 'cyan'], [160, 'gold'], [90, 'mint'], [130, 'violet'], [120, 'cyan'], [100, 'gold']].forEach(([w, k], i) => {
+    const col = { violet: HUE.desk, cyan: TOK.fn, gold: TOK.num, mint: TOK.str }[k];
+    const ic = el(dw, 'ico', `left:22px; top:${139 + i * 40}px; background:${col}; opacity:0`);
+    Shot.kf(ic, 'opacity', [[0, 0], [30 + i * 3, 0], [40 + i * 3, 0.9, 'outCubic']]);
+    code(dw, 46, 138 + i * 40, [[i === 0 ? 'fn' : 'id', w - 24]], 30 + i * 3, 46 + i * 3);
+  });
+  const b1 = el(dw, 'bub', 'left:470px; top:140px; width:380px; height:66px; border-radius:18px 18px 4px 18px');
+  code(b1, 22, 20, [['fn', 90], ['id', 150]], 40, 54); code(b1, 22, 38, [['id', 150]], 44, 58);
+  const b2 = el(dw, 'bub', 'left:258px; top:228px; width:560px; height:150px; border-radius:18px 18px 18px 4px');
+  code(b2, 22, 24, [['kw', 60], ['id', 150], ['str', 140]], 52, 68); code(b2, 22, 50, [['id', 190], ['op', 12], ['num', 40], ['cm', 150]], 56, 72);
+  code(b2, 22, 76, [['fn', 120], ['id', 80], ['str', 100]], 60, 76); code(b2, 22, 102, [['cm', 220]], 64, 80);
+  // the code the tab shows: syntax-coloured
+  const dsegs = [[['kw', 56], ['id', 80], ['kw', 40], ['str', 120]], [['fn', 90], ['op', 12], ['id', 70], ['op', 12], ['num', 40]], [['kw', 50], ['id', 90], ['str', 110]], [['cm', 260]]];
+  const dind = [0, 24, 24, 0];
+  dsegs.forEach((s, i) => code(dw, 282 + dind[i], 412 + i * 28, s, 66 + i * 4, 84 + i * 4));
   el(dw, 'inbox', 'left:258px; top:546px; width:610px; height:70px', '<b>&gt;</b>');
-  lightWin(dw, 24, 92, '#2f2f2c');
+  lightWin(D, 24, 92);
   cursorAt(D.g, D.x + 258 + 2 + 16 + CW + 12 + 9.6, D.y + 546 + 35 + 20, 40, 42);
 
-  // ================================================================ 2. web
-  const B = group('browser', 1080, 140, 730, 330, B0);
+  // ================================================================ 2. web (cyan)
+  const B = group('wnd web', 1080, 140, 730, 330, B0, HUE.web);
   const bw = B.win;
-  label(B.e, 1080, 106, 'Web', B0 + 8, 112);
+  label(B, 1080, 106, 'Web', B0 + 8, 112);
   const url = bw.querySelector('.url');
-  el(bw, 'vline', 'left:190px; top:52px; bottom:0');
-  [120, 150, 96, 130, 110].forEach((w, i) => line(bw, 18, 80 + i * 36, w, i === 0 ? 'hi' : '', B0 + 14 + i * 3, B0 + 28 + i * 3));
-  const bind = [0, 24, 24, 0, 24, 0], bwid = [200, 280, 190, 150, 250, 120];
-  bind.forEach((ind, i) => line(bw, 222 + ind, 82 + i * 26, bwid[i], i === 1 || i === 4 ? 'acc' : '', B0 + 16 + i * 3, B0 + 32 + i * 3));
+  el(bw, 'vline', 'left:190px; top:44px; bottom:0');
+  [[120, 'cyan'], [150, 'id'], [96, 'id'], [130, 'id'], [110, 'id']].forEach(([w, k], i) => {
+    const ic = el(bw, 'ico', `left:18px; top:${73 + i * 36}px; background:${i === 0 ? HUE.web : mix(HUE.web, 45, '#2a2a28')}; opacity:0; border-radius:6px`);
+    Shot.kf(ic, 'opacity', [[0, 0], [B0 + 14 + i * 3, 0], [B0 + 24 + i * 3, 0.95, 'outCubic']]);
+    code(bw, 40, 74 + i * 36, [[i === 0 ? 'fn' : 'id', w - 20]], B0 + 14 + i * 3, B0 + 28 + i * 3);
+  });
+  const bind = [0, 24, 24, 0, 24, 0];
+  const bsegs = [[['kw', 50], ['id', 70], ['kw', 30]], [['fn', 90], ['op', 12], ['str', 120]], [['id', 60], ['op', 12], ['num', 40]], [['cm', 150]], [['fn', 70], ['id', 50], ['str', 90]], [['kw', 40], ['id', 60]]];
+  bsegs.forEach((s, i) => code(bw, 222 + bind[i], 76 + i * 26, s, B0 + 16 + i * 3, B0 + 32 + i * 3));
   el(bw, 'inbox', 'left:218px; top:246px; width:488px; height:62px', '<b>&gt;</b>');
-  lightWin(bw, 96, 114, '#2f2f2c');
+  lightWin(B, 96, 114);
   cursorAt(B.g, B.x + 218 + 2 + 16 + CW + 12 + 9.6, B.y + 246 + 31 + 20, 40, B0 + 20);
 
-  // ================================================================ 3. phone
-  const P = group('phone', 1350, 560, 190, 340, P0);
+  // ================================================================ 3. phone (gold)
+  const P = group('phone2', 1350, 560, 190, 340, P0, HUE.mob);
   const pw = P.win;
-  label(P.e, 1350, 524, 'Mobile app', P0 + 10, 144);
-  line(pw, 24, 44, 90, 'hi', P0 + 10, P0 + 22);
-  const pb = el(pw, 'bubble me', 'left:24px; top:80px; width:130px; height:48px');
-  line(pb, 14, 14, 80, '', P0 + 14, P0 + 26); line(pb, 14, 28, 50, '', P0 + 16, P0 + 28);
-  const pa = el(pw, 'bubble ai', 'left:16px; top:144px; width:150px; height:96px');
-  line(pa, 14, 16, 110, 'hi', P0 + 18, P0 + 30); line(pa, 14, 36, 90, '', P0 + 20, P0 + 32); line(pa, 14, 56, 100, 'acc', P0 + 22, P0 + 34);
+  label(P, 1350, 524, 'Mobile app', P0 + 10, 144);
+  code(pw, 24, 44, [['fn', 90]], P0 + 10, P0 + 22);
+  const pb = el(pw, 'bub', 'left:24px; top:80px; width:130px; height:48px; border-radius:12px 12px 4px 12px');
+  code(pb, 14, 14, [['id', 80]], P0 + 14, P0 + 26); code(pb, 14, 28, [['cm', 50]], P0 + 16, P0 + 28);
+  const pa = el(pw, 'bub', 'left:16px; top:144px; width:150px; height:96px; border-radius:12px 12px 12px 4px');
+  code(pa, 14, 16, [['kw', 40], ['id', 60]], P0 + 18, P0 + 30); code(pa, 14, 36, [['id', 90]], P0 + 20, P0 + 32); code(pa, 14, 56, [['str', 50], ['num', 30]], P0 + 22, P0 + 34);
   el(pw, 'inbox', 'left:14px; top:262px; width:156px; height:56px', '<b>&gt;</b>');
-  lightWin(pw, 116, 146, '#2f2f2c');
+  lightWin(P, 116, 146);
   cursorAt(P.g, P.x + 14 + 2 + 16 + CW + 12 + 9.6, P.y + 262 + 28 + 20, 40, P0 + 22);
 
   // ================================================================ exit: everything leaves upwards (the next shot rises from below)
@@ -145,11 +188,12 @@
     Shot.kf(G.g, 'translate', [[0, '0px 0px'], [f0, '0px 0px'], [f0 + 22, '0px -1200px', 'inCubic']]);
   });
 
-  // ================================================================ the url types itself (per frame)
+  // ================================================================ the url types itself (per frame): the host in white, the path in the web colour
   Clock.on((f) => {
     const s = 'claude.ai/code';
     const n = f < B0 + 10 ? 0 : Math.min(s.length, Math.floor(f - (B0 + 10)) + 1);
-    url.textContent = s.slice(0, n);
+    const t = s.slice(0, n);
+    url.innerHTML = t.slice(0, 9) + (n > 9 ? '<span style="color:var(--c-cyan)">' + t.slice(9) + '</span>' : '');
   });
 </script>
 </body>

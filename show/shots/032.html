@@ -7,20 +7,31 @@
 <link rel="stylesheet" href="../lib/robot.css">
 <link rel="stylesheet" href="../lib/ui.css">
 <style>
+  /* v2: the model pill (top left) in the colour of its model, chips tinted by --c */
+  @property --pc { syntax: "<color>"; inherits: true; initial-value: #4be0a0; }
+  #pill { left: 120px; top: 76px; width: 236px; --pc: var(--m-haiku); border-color: color-mix(in srgb, var(--pc) 45%, #3a3a37);
+          background: color-mix(in srgb, var(--pc) 9%, rgba(16, 16, 16, .86)); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 10px 26px rgba(0,0,0,.35); }
+  #pill .dot { left: 20px; top: 18px; width: 12px; height: 12px; border-radius: 50%; background: var(--pc); box-shadow: 0 0 10px color-mix(in srgb, var(--pc) 70%, transparent); }
+  #pill .pw { left: 42px; top: 0; width: 160px; height: 52px; overflow: hidden; }
+  #pill .pl, #pill .pl2 { left: 0; top: 0; font-size: 24px; line-height: 52px; white-space: pre; color: color-mix(in srgb, var(--pc) 70%, #fff); }
+  #pill .pl2 { top: 52px; }
+  .chip { top: 84px; height: 40px; line-height: 36px; font-size: 22px; opacity: 0; }
+
   /* Shot 032 — "Haiku: switch". Starts on the last frame of 031 (the lit column, the robot on the top step).
      "Claude, switch to Haiku": he hears his name, then bounces DOWN the column, shrinking with every hop; each step
      snaps shut behind him. On the bottom step the label "Haiku" flies up into the model pill and the step stretches
      into a thin floor. Haiku's world: light, thin, quick. Dim filenames in a loose cloud that jitters nervously,
      a small robot with narrowed, darting eyes and a twitchy antenna. "Haiku." = a tiny hop and a ripple through the names. */
   .rail { top: 560px; width: 2px; height: 360px; background: #1c1c1b; }
-  .ledge { left: 1150px; width: 460px; height: 4px; border-radius: 2px; background: #ff7a1a; }
+  .ledge { left: 1150px; width: 460px; height: 4px; border-radius: 2px; }
   .lab { left: 1640px; font-size: 28px; line-height: 1; white-space: pre; color: #d8d8d0; }
   #file { left: 120px; top: 418px; }
   .nm { left: 0; top: 0; font-size: 22px; line-height: 22px; white-space: pre; color: var(--dim); opacity: 0; }
-  #pill { left: 120px; top: 76px; width: 215px; opacity: 0; }
-  #pill .pw { left: 20px; top: 0; width: 160px; height: 52px; overflow: hidden; }
-  #pill .pl { left: 0; top: 0; font-size: 24px; line-height: 52px; white-space: pre; color: #ff7a1a; }
+  #pill { opacity: 0; }
   #pill .ver { opacity: 0; }
+  #floor { left: 120px; top: 880px; width: 1680px; height: 2px; border-radius: 1px; opacity: 0;
+           background: linear-gradient(90deg, transparent 0, color-mix(in srgb, var(--m-haiku) 70%, transparent) 12%, color-mix(in srgb, var(--m-haiku) 70%, transparent) 88%, transparent 100%); }
+  .brk { opacity: 0; }
   #fly { left: 1640px; top: 866px; font-size: 28px; line-height: 28px; white-space: pre; color: #d8d8d0; }
 </style>
 </head>
@@ -29,15 +40,16 @@
   <div id="names"></div>
   <div class="rail" id="r1" style="left:1150px"></div>
   <div class="rail" id="r2" style="left:1608px"></div>
-  <div class="ledge" id="l1" style="top:880px"></div>
-  <div class="ledge" id="l2" style="top:800px"></div>
-  <div class="ledge" id="l3" style="top:720px"></div>
-  <div class="ledge" id="l4" style="top:640px"></div>
+  <div id="floor"></div>
+  <div class="ledge" id="l1" style="top:880px; background:var(--m-haiku)"></div>
+  <div class="ledge" id="l2" style="top:800px; background:var(--m-sonnet)"></div>
+  <div class="ledge" id="l3" style="top:720px; background:var(--m-opus)"></div>
+  <div class="ledge" id="l4" style="top:640px; background:var(--m-fable)"></div>
   <div class="lab" id="t2" style="top:786px">Sonnet</div>
   <div class="lab" id="t3" style="top:706px">Opus</div>
-  <div class="lab" id="t4" style="top:626px; color:#ff7a1a">Fable</div>
+  <div class="lab" id="t4" style="top:626px; color:var(--m-fable)">Fable</div>
   <div class="live-file" id="file">shots/031.html</div>
-  <div class="pill" id="pill"><div class="pw"><div class="pl" id="pl">Haiku<span class="ver" id="ver"> 4.5</span></div></div></div>
+  <div class="pill" id="pill"><div class="dot"></div><div class="pw"><div class="pl" id="pl">Haiku<span class="ver" id="ver"> 4.5</span></div></div></div>
   <div class="lab" id="fly">Haiku</div>
   <div class="robot idle" id="b" style="--size:240; --bx:1380; --by:880; --y:-240; --lx:.7; --glow:2.35"></div>
 </div>
@@ -49,6 +61,38 @@
 <script src="../lib/subs.js"></script>
 <script src="../lib/shot.js"></script>
 <script>
+  /* ---------------------------------------------------------------- v2 colour helpers (identical in shots 032-037) */
+  const FG = '#d8d8d0', DIM = '#7c7c76', EDGE = '#3a3a37';
+  const MIX = (c, p, o = 'transparent') => `color-mix(in srgb, ${c} ${p}%, ${o})`;     // c at p % over o
+  const TINT = (c, p = 78) => `color-mix(in srgb, ${c} ${p}%, #fff)`;                // a bright tint of c
+  const HAIKU = 'var(--m-haiku)', SONNET = 'var(--m-sonnet)', OPUS = 'var(--m-opus)';
+  const SH0 = (c) => `0 0 0 0 ${MIX(c, 0)}`, SHG = (c, r, a) => `0 0 ${r}px 0 ${MIX(c, a)}`;     // box-shadows of the same shape (they interpolate)
+  // text colour of the model pill: a bright tint of the model colour
+  const PTX = (c) => TINT(c, 70);
+  // the pill's box-shadow (3 layers, so the glow part interpolates)
+  const PSH = (c, r, a) => 'inset 0 1px 0 rgba(255,255,255,.07), 0 10px 26px rgba(0,0,0,.35), ' + (r ? SHG(c, r, a) : SH0(c));
+  // shots 032-037 override the theme of the shot and cross-fade the scene accent when the model is NAMED (not at the first frame)
+  function themeFade(from, to, f0, f1) {
+    const p = Shot.THEMES[from], t = Shot.THEMES[to];
+    [['--acc', 'acc'], ['--acc2', 'acc2'], ['--bg-a', 'a'], ['--bg-b', 'b']].forEach(([prop, k]) => Shot.kf(Shot.stage, prop, [[0, p[k]], [f0, p[k]], [f1, t[k], 'inOutCubic']]));
+  }
+  // chips next to the pill: left edges from the text widths (22 px mono, 16 px padding, 2 px border, 14 px gap)
+  function layoutChips(ids, x0) {
+    let x = x0;
+    ids.forEach((id) => { const e = document.getElementById(id); e.style.left = x + 'px'; x += e.textContent.length * 0.6021 * 22 + 36 + 14; });
+  }
+  // a chip pops in (scale, opacity), flashes in its colour and settles; optionally leaves at `out`
+  function chipFx(id, mc, T, out) {
+    const e = '#' + id;
+    const op = [[0, 0], [T, 0], [T + 6, 1, 'outCubic']]; if (out) op.push([out, 1], [out + 8, 0, 'inOutSine']);
+    Shot.kf(e, 'opacity', op);
+    Shot.kf(e, 'scale', [[0, 0.7], [T, 0.7], [T + 9, 1, 'outBack']]);
+    Shot.kf(e, 'borderColor', [[0, mc], [T + 14, mc], [T + 36, MIX(mc, 55), 'inOutSine']]);
+    Shot.kf(e, 'color', [[0, TINT(mc, 55)], [T + 14, TINT(mc, 55)], [T + 36, TINT(mc, 80), 'inOutSine']]);
+    Shot.kf(e, 'boxShadow', [[0, SH0(mc)], [T, SH0(mc)], [T + 8, SHG(mc, 22, 45), 'outCubic'], [T + 36, SH0(mc), 'inOutSine']]);
+    if (out) Shot.kf(e, 'translate', [[0, '0px 0px'], [out, '0px 0px'], [out + 8, '0px -12px', 'inOutSine']]);
+  }
+
   /* ---------------------------------------------------------------- Haiku world (identical in shots 032 and 033)
      49 filenames; 28 of them ("old") are the loose cloud of 032 and the four sorted columns of 033, the other 21 arrive
      in 033 ("high volume") and everything is sorted again into seven columns. */
@@ -58,9 +102,16 @@
     'budget_v2.xlsx', 'screenshot.png', 'contract.pdf', 'flyer_v3.png', 'Document1.docx', 'slides_old.pptx', 'holiday.jpg', 'notes.txt',
     'menu.pdf', 'team_photo.png', 'untitled.txt', 'old_logo.svg', 'cv_final.pdf', 'export(1).csv', 'timeline.xlsx', 'poster_v2.png',
     'ticket.pdf', 'wedding_01.jpg', 'zoom_notes.txt', 'draft.md', 'invoice_0088.pdf', 'recipe.docx', 'website.zip', 'workout.xlsx', 'yearly_plan.docx'];
+  // v2: the filenames are tinted by type (csv mint, md cyan, png/jpg pink, svg teal, xlsx lime, pdf red, docx blue, pptx/zip gold, mp3 violet, txt dim)
+  const EXTC = { csv: 'var(--c-mint)', md: 'var(--c-cyan)', png: 'var(--c-pink)', jpg: 'var(--c-pink)', svg: 'var(--c-teal)', xlsx: 'var(--c-lime)', pdf: 'var(--c-red)', docx: 'var(--c-blue)', pptx: 'var(--c-gold)', zip: 'var(--c-gold)', mp3: 'var(--c-violet)', txt: null };
   const CHW = 0.6021 * 22;                                  // one character at 22 px
   const ALL = NAMES.map((t, i) => ({ t, i, w: t.length * CHW })).sort((a, b) => (a.t.toLowerCase() < b.t.toLowerCase() ? -1 : 1));
-  ALL.forEach((n, r) => { n.rank = r; });
+  ALL.forEach((n, r) => {
+    n.rank = r;
+    const c = EXTC[n.t.split('.').pop()];
+    n.tint = c ? `color-mix(in srgb, ${c} 60%, #8a8a84)` : '#7c7c76';     // at rest: a quiet tint of the type colour
+    n.hi = c ? `color-mix(in srgb, ${c} 72%, #fff)` : '#d8d8d0';         // when it snaps / is checked: bright
+  });
   {   // which 28 are old: the four named in the brief plus 24 picked with a seeded generator
     const pr = seeded(31), must = new Set(['IMG_0412.jpg', 'scan(3).png', 'final_FINAL.docx', 'notes copy 2.txt']);
     const pool = ALL.filter((n) => !must.has(n.t)).map((n) => [pr(), n]).sort((a, b) => a[0] - b[0]).slice(0, 24).map((x) => x[1]);
@@ -98,6 +149,18 @@
     return [p.x + 9 * Math.sin(f / p.px + p.a) + 3 * JT[i][2 * k], p.y + 6 * Math.sin(f / p.py + p.b) + 2 * JT[i][2 * k + 1]];
   }
 
+  // v2: thin mint corner brackets around the field (a viewfinder); returns the four elements
+  function buildBrackets(stage) {
+    const L = { l: 120, t: 168, r: 1800, b: 836, s: 40 };
+    return [[L.l, L.t, 'border-left:2px solid; border-top:2px solid'], [L.r - L.s, L.t, 'border-right:2px solid; border-top:2px solid'],
+            [L.l, L.b - L.s, 'border-left:2px solid; border-bottom:2px solid'], [L.r - L.s, L.b - L.s, 'border-right:2px solid; border-bottom:2px solid']].map(([x, y, bd], i) => {
+      const d = document.createElement('div');
+      d.className = 'brk';
+      d.style.cssText = `left:${x}px; top:${y}px; width:${L.s}px; height:${L.s}px; ${bd}; border-color: color-mix(in srgb, var(--m-haiku) 55%, transparent)`;
+      stage.appendChild(d); return d;
+    });
+  }
+
 
   // ---------------------------------------------------------------- the hop chain (own version of Shot.hops: the three
   // descending hops flow into each other, the landing squash is the crouch of the next take-off)
@@ -120,7 +183,9 @@
   const appear = [];
   order.forEach((o, k) => { appear[o[1]] = T0 + Math.round(k * TSPAN / (OLD.length - 1)); });
   OLD.forEach((n, i) => { sfx.push([appear[i], 'tick', { pitch: 1.5 + (i % 5) * 0.14, gain: 0.45 }]); });
-  Shot.init({ id: 32, sfx });
+  // the scene accent cross-fades to Haiku's mint when he is NAMED (frames 76-108), not at the first frame
+  Shot.init({ id: 32, sfx, theme: 'models' });
+  themeFade('models', 'haiku', 76, 108);
 
   const b = document.getElementById('b');
   // the idle animation continues exactly where shot 031 ended (blink 3200 ms, sway 2000 ms; 031 ended at t = 6975 ms)
@@ -182,26 +247,31 @@
   Shot.kf('#file', 'opacity', [[0, FILE_LABEL ? 1 : 0], [2, FILE_LABEL ? 1 : 0], [14, 0, 'inOutSine']]);
 
   /* ---------------------------------------------------------------- "Haiku" flies into the pill; the step stretches into a thin floor */
-  Shot.kf('#fly', 'color', [[0, '#d8d8d0'], [82, '#d8d8d0'], [88, '#ff7a1a', 'outCubic']]);   // he stands on it: it lights up
-  Shot.kf('#fly', 'left', px([[0, 1640], [90, 1640], [108, 142, 'inOutCubic']]));
+  Shot.kf('#fly', 'color', [[0, '#d8d8d0'], [82, '#d8d8d0'], [88, PTX(HAIKU), 'outCubic']]);   // he stands on it: it lights up
+  Shot.kf('#fly', 'left', px([[0, 1640], [90, 1640], [108, 164, 'inOutCubic']]));
   Shot.kf('#fly', 'top', px([[0, 866], [90, 866], [108, 78, 'inOutSine']]));
   Shot.kf('#fly', 'fontSize', px([[0, 28], [90, 28], [108, 24, 'inOutCubic']]));
   Shot.kf('#fly', 'lineHeight', px([[0, 28], [90, 28], [108, 52, 'inOutCubic']]));
   Shot.kf('#fly', 'opacity', [[0, 1], [108, 1], [109, 0, 'step']]);
   Shot.kf('#pill', 'opacity', [[0, 0], [98, 0], [106, 1, 'outCubic']]);
   Shot.kf('#pill', 'scale', [[0, 0.9], [98, 0.9], [110, 1, 'outBack']]);
-  Shot.kf('#pill', 'borderColor', [[0, '#3a3a37'], [100, '#3a3a37'], [106, '#ff7a1a', 'outCubic'], [134, '#3a3a37', 'inOutSine']]);
-  Shot.kf('#pill', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [100, '0 0 0 rgba(255,122,26,0)'], [108, '0 0 26px rgba(255,122,26,.4)', 'outCubic'], [134, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf('#pill', 'borderColor', [[0, MIX(HAIKU, 45, EDGE)], [100, MIX(HAIKU, 45, EDGE)], [106, HAIKU, 'outCubic'], [134, MIX(HAIKU, 45, EDGE), 'inOutSine']]);
+  Shot.kf('#pill', 'boxShadow', [[0, PSH(HAIKU, 0)], [100, PSH(HAIKU, 0)], [108, PSH(HAIKU, 26, 45), 'outCubic'], [134, PSH(HAIKU, 0), 'inOutSine']]);
   Shot.kf('#pl', 'opacity', [[0, 0], [108, 0], [109, 1, 'step']]);
-  Shot.kf('#pl', 'color', [[0, '#ff7a1a'], [112, '#ff7a1a'], [134, '#d8d8d0', 'inOutSine']]);
   Shot.kf('#ver', 'opacity', [[0, 0], [108, 0], [118, 1, 'outCubic']]);
-  // the pill pulses once when the robot says "Haiku."
-  // (nothing else on the pill: it stays calm)
   // the lit step becomes the floor
   Shot.kf('#l1', 'height', px([[0, 4], [92, 4], [108, 2, 'outCubic']]));
   Shot.kf('#l1', 'left', px([[0, 1150], [92, 1150], [112, 120, 'outExpo']]));
   Shot.kf('#l1', 'width', px([[0, 460], [92, 460], [112, 1680, 'outExpo']]));
-  Shot.kf('#l1', 'backgroundColor', [[0, '#ff7a1a'], [92, '#ff7a1a'], [120, '#2a2a28', 'inOutSine']]);
+  // the bright mint step is a bright mint hairline across the whole stage for a moment, then it settles into a thin floor that fades out towards both ends
+  Shot.kf('#l1', 'opacity', [[0, 1], [110, 1], [126, 0, 'inOutSine']]);
+  Shot.kf('#floor', 'opacity', [[0, 0], [106, 0], [126, 1, 'inOutSine']]);
+  // thin mint corner brackets frame the field (a viewfinder), drawn in while the names appear
+  const BR = buildBrackets(Shot.stage);
+  BR.forEach((d, i) => {
+    Shot.kf(d, 'opacity', [[0, 0], [100 + i * 3, 0], [112 + i * 3, 1, 'outCubic']]);
+    Shot.kf(d, 'scale', [[0, 0.6], [100 + i * 3, 0.6], [116 + i * 3, 1, 'outBack']]);
+  });
 
   /* ---------------------------------------------------------------- the cloud of filenames */
   const host = document.getElementById('names');
@@ -212,7 +282,7 @@
     Shot.kf(d, 'opacity', [[0, 0], [T, 0], [T + 4, 1, 'outCubic']]);
     Shot.kf(d, 'scale', [[0, 0.85], [T, 0.85], [T + 5, 1, 'outBack']]);
     // bright when it arrives; a quick ripple left -> right through all of them when the robot says "Haiku."
-    Shot.kf(d, 'color', [[0, '#7c7c76'], [T, '#d8d8d0'], [T + 10, '#7c7c76', 'inOutSine'], [172 + dl, '#7c7c76'], [175 + dl, '#d8d8d0', 'outCubic'], [186 + dl, '#7c7c76', 'inOutSine']]);
+    Shot.kf(d, 'color', [[0, OLD[i].tint], [T, OLD[i].hi], [T + 10, OLD[i].tint, 'inOutSine'], [172 + dl, OLD[i].tint], [175 + dl, OLD[i].hi, 'outCubic'], [186 + dl, OLD[i].tint, 'inOutSine']]);
     return d;
   });
   Clock.on((f) => {

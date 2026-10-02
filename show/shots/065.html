@@ -73,7 +73,7 @@
   ROWS.forEach((r, i) => {
     r.el = el(rowsEl, 'row', `top:${r.cy - 30}px`);
     // orange while the voice names it, fg otherwise
-    Shot.kf(r.el, 'color', [[0, '#d8d8d0'], [r.hl[0] - 2, '#d8d8d0'], [r.hl[0] + 3, '#ff7a1a', 'outCubic'], [r.hl[1], '#ff7a1a'], [r.hl[1] + 14, '#d8d8d0', 'inOutSine']]);
+    Shot.kf(r.el, 'color', [[0, '#d8d8d0'], [r.hl[0] - 2, '#d8d8d0'], [r.hl[0] + 3, 'var(--acc)', 'outCubic'], [r.hl[1], 'var(--acc)'], [r.hl[1] + 14, '#d8d8d0', 'inOutSine']]);
     Shot.kf(r.el, 'translate', [[0, '0px 0px'], [leave(i), '0px 0px'], [leave(i) + 14, '-60px 0px', 'inCubic']]);
     Shot.kf(r.el, 'opacity', [[0, 1], [leave(i), 1], [leave(i) + 14, 0, 'inOutSine']]);
     if (i < 3) {
@@ -87,13 +87,13 @@
   const calY = ROWS[0].cy - 54;
   const cal = el(rowsEl, 'cal', `left:1524px; top:${calY}px; width:132px; height:108px`);
   el(cal, 'hd', '');
-  [0, 1, 2].forEach((c) => [0, 1].forEach((rw) => el(cal, 'cell', `left:${14 + c * 36}px; top:${40 + rw * 28}px; background:${c === 1 && rw === 1 ? '#ff7a1a' : '#2a2a28'}`)));
+  [0, 1, 2].forEach((c) => [0, 1].forEach((rw) => el(cal, 'cell', `left:${14 + c * 36}px; top:${40 + rw * 28}px; background:${c === 1 && rw === 1 ? 'var(--acc)' : '#2a2a28'}`)));
   const rings = [34, 90].map((x) => el(rowsEl, 'ring', `left:${1524 + x}px; top:${calY - 9}px`));
   [cal, ...rings].forEach((n) => life(n, ROWS[0].t0 + 24, 0));
   // sketch 2: a circular arrow that keeps turning
   const loopSv = svgEl(rowsEl, 'svg', { width: 110, height: 110, viewBox: '-55 -55 110 110' }, `position:absolute; left:1535px; top:${ROWS[1].cy - 55}px; overflow:visible; transform-origin:50% 50%`);
-  svgEl(loopSv, 'path', { d: 'M 0 -38 A 38 38 0 1 1 -27 -27' }, 'fill:none; stroke:#ff7a1a; stroke-width:5px; stroke-linecap:round');
-  svgEl(loopSv, 'path', { d: 'M -38 -26 L -22 -42 L -16 -20 Z' }, 'fill:#ff7a1a; stroke:#ff7a1a; stroke-width:3px; stroke-linejoin:round');
+  svgEl(loopSv, 'path', { d: 'M 0 -38 A 38 38 0 1 1 -27 -27' }, 'fill:none; stroke:var(--acc); stroke-width:5px; stroke-linecap:round');
+  svgEl(loopSv, 'path', { d: 'M -38 -26 L -22 -42 L -16 -20 Z' }, 'fill:var(--acc); stroke:var(--acc); stroke-width:3px; stroke-linejoin:round');
   life(loopSv, ROWS[1].t0 + 8, 1);
   // sketches 3 and 4: pipelines (boxes joined by lines); the lit box moves along them
   function pipeline(i, n, size, gap, x0) {
@@ -117,9 +117,9 @@
       const n = bx.length, idx = f < t0 ? -1 : Math.floor((f - t0) / per) % (n + 1);
       bx.forEach((b, k) => {
         const on = k === idx;
-        b.style.borderColor = on ? '#ff7a1a' : '#3a3a37';
-        b.style.backgroundColor = on ? 'rgba(255,122,26,.28)' : '#101010';
-        b.style.boxShadow = on ? '0 0 18px rgba(255,122,26,.45)' : 'none';
+        b.style.borderColor = on ? 'var(--acc)' : '#3a3a37';
+        b.style.backgroundColor = on ? 'color-mix(in srgb, var(--acc) 28%, transparent)' : '#101010';
+        b.style.boxShadow = on ? '0 0 18px color-mix(in srgb, var(--acc) 45%, transparent)' : 'none';
       });
     });
   });

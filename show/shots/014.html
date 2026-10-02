@@ -13,9 +13,9 @@
      At the end the window lowers like an elevator, the robot steps off on the floor line, the window leaves. */
   /* ---- chat-app kit, shared by shots 013-022: ONE abstract chat app, built from lib/ui.css ---- */
   .k-conv { height: 40px; border-radius: 10px; }
-  .k-conv.sel { background: rgba(255, 122, 26, .09); }
+  .k-conv.sel { background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-conv.sel::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
-  .k-hl { border-radius: 10px; background: rgba(255, 122, 26, .09); }
+  .k-hl { border-radius: 10px; background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-hl::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
   .k-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--edge); }
   .k-conv.sel .k-dot { border-color: var(--acc); }
@@ -223,8 +223,8 @@
 
   // ---- 2. the address, magnified into a big pill ----
   K.wipe(pill, 44, 62, 'left');
-  Shot.kf(pill, 'borderColor', [[0, '#3a3a37'], [90, '#3a3a37'], [96, '#ff7a1a', 'outCubic'], [124, '#3a3a37', 'inOutSine']]);
-  Shot.kf(pill, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [90, '0 0 0 rgba(255,122,26,0)'], [96, '0 0 30px rgba(255,122,26,.35)', 'outCubic'], [130, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf(pill, 'borderColor', [[0, '#3a3a37'], [90, '#3a3a37'], [96, 'var(--acc)', 'outCubic'], [124, '#3a3a37', 'inOutSine']]);
+  Shot.kf(pill, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [90, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [96, '0 0 30px color-mix(in srgb, var(--acc) 35%, transparent)', 'outCubic'], [130, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
   Shot.kf(pill, 'translate', [[0, '0px 0px'], [206, '0px 0px'], [228, '0px -180px', 'inCubic']]);
   Shot.kf(pill, 'opacity', [[0, 1], [210, 1], [228, 0, 'inSine']]);
   K.type(document.getElementById('url'), 'claude.ai', 0, [61, 64, 67, 70, 73, 76, 82, 86, 90], { gain: 0.4 });

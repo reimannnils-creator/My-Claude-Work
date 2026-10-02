@@ -1,5 +1,7 @@
 /* lib/theme.css — the look of the whole film.
-   Terminal aesthetic: near-black, phosphor grey, one accent (orange).
+   Terminal aesthetic: near-black, phosphor grey, orange for the robot and the live numbers, and (v2) a colour
+   system on top: every scene has its own accent hue (--acc, --acc2, --bg-a, --bg-b, set automatically by
+   Shot.init from timeline.json "theme"), the four models and the five effort levels have fixed colours.
    Every shot draws on a fixed 1920×1080 stage; the stage is scaled to fit
    whatever window it is opened in (1.0 when recorded). */
 
@@ -8,9 +10,24 @@
   --fg: #d8d8d0;
   --dim: #7c7c76;       /* fg at ~55% on bg, used for secondary text   */
   --faint: #2a2a28;     /* fg at ~12% on bg, used for grids and rules  */
+  --acc-dim: color-mix(in srgb, var(--acc) 45%, #0d0d0d);   /* accent at ~45% on bg (follows --acc) */
   --line: #1c1c1b;      /* barely visible structure                    */
-  --acc: #ff7a1a;       /* the one accent colour                       */
-  --acc-dim: #7a3c10;   /* accent at ~45% on bg                        */
+  --bot: #ff7a1a;       /* the robot's orange (never changes) and the colour of his subtitles        */
+  --num: #ff7a1a;       /* live code numbers: orange in every scene (the "live" signature)           */
+  --acc: #ff7a1a;       /* the SCENE accent: highlights, lit outlines, chips (animatable <color>)    */
+  --acc2: #ffb347;      /* second hue of the scene (gradients)                                       */
+  --bg-a: #ff7a1a;      /* background glow colours of the scene                                      */
+  --bg-b: #ff3d7f;
+  /* named colours (use these, not hex literals) */
+  --c-cyan: #35d4e6;  --c-blue: #5a9bff;  --c-indigo: #7c8cff;  --c-violet: #a58bff;  --c-pink: #ff5ca8;
+  --c-gold: #ffc542;  --c-mint: #4be0a0;  --c-teal: #2dd4bf;    --c-red: #ff5b6e;     --c-lime: #b8e65a;
+  /* the models */
+  --m-haiku: #4be0a0;  --m-sonnet: #5a9bff;  --m-opus: #a58bff;  --m-fable: #ffc542;  --m-mythos: #ff5b6e;
+  /* effort: Low, Medium, High, Extra high, Max (cool to hot) */
+  --e1: #35d4e6;  --e2: #4be0a0;  --e3: #ffc542;  --e4: #ff5ca8;  --e5: #b06bff;
+  /* translucent panels */
+  --glass: linear-gradient(160deg, rgba(255, 255, 255, .055), rgba(255, 255, 255, .018));
+  --glass-edge: rgba(255, 255, 255, .09);
   --err: #e5484d;       /* scene 12 only: the bug marker               */
   --ok: #3fb950;        /* scene 12 only: the green check              */
   --mono: "DejaVu Sans Mono", "Liberation Mono", "FreeMono", monospace;
@@ -19,6 +36,11 @@
   --ease-in: cubic-bezier(.64, 0, .78, 0);   /* in quint      */
   --ease-back: cubic-bezier(.34, 1.56, .64, 1);
 }
+
+@property --acc  { syntax: "<color>"; inherits: true; initial-value: #ff7a1a; }
+@property --acc2 { syntax: "<color>"; inherits: true; initial-value: #ffb347; }
+@property --bg-a { syntax: "<color>"; inherits: true; initial-value: #ff7a1a; }
+@property --bg-b { syntax: "<color>"; inherits: true; initial-value: #ff3d7f; }
 
 * { box-sizing: border-box; }
 
@@ -37,6 +59,22 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* The scene background (lib/shot.js adds it as the first child of the stage): two soft colour glows that drift slowly
+   (driven by the global film frame, so they continue across shots) and a very faint tinted dot grid. It fades in over the
+   first 36 frames of a scene and out over the last 36, so scene borders still start and end on the plain stage. */
+.bgfx { left: 0; top: 0; width: 1920px; height: 1080px; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(1250px 900px at var(--gx1, 16%) var(--gy1, 20%), color-mix(in srgb, var(--bg-a) 25%, transparent), transparent 72%),
+    radial-gradient(1150px 860px at var(--gx2, 86%) var(--gy2, 88%), color-mix(in srgb, var(--bg-b) 21%, transparent), transparent 72%); }
+.bgfx::before { content: ""; position: absolute; inset: 0; z-index: 1; opacity: .055;   /* a fine static grain: dithers the dark gradients so they do not band in the video */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='256' height='256'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .95 0'/></filter><rect width='256' height='256' filter='url(%23n)'/></svg>");
+  background-size: 256px 256px; }
+.bgfx::after { content: ""; position: absolute; inset: 0;
+  background-image: radial-gradient(color-mix(in srgb, var(--acc) 34%, transparent) 1.2px, transparent 1.7px);
+  background-size: 64px 64px; background-position: 32px 32px; opacity: .22;
+  -webkit-mask-image: radial-gradient(900px 700px at var(--gx1, 16%) var(--gy1, 20%), #000, transparent 75%), radial-gradient(900px 700px at var(--gx2, 86%) var(--gy2, 88%), #000, transparent 75%);
+  -webkit-mask-composite: source-over; mask-composite: add; }
+
 /* The 1920×1080 canvas every shot draws on. */
 .stage {
   position: absolute;
@@ -51,6 +89,7 @@ body {
   font-size: 32px;
   line-height: 1.35;
   contain: strict;
+  --acc-dim: color-mix(in srgb, var(--acc) 45%, #0d0d0d);   /* re-evaluated here, so it follows the scene accent */
 }
 
 /* Everything inside the stage is positioned explicitly. */
@@ -163,7 +202,7 @@ body {
   background: rgba(13, 13, 13, .62);
   border-radius: 6px;
 }
-.subs.robot-line span { color: var(--acc); }
+.subs.robot-line span { color: var(--bot); }
 .subs:empty { display: none; }
 
 /* Film grain / scanlines — very light, optional per shot. */
@@ -184,7 +223,7 @@ body {
   color: var(--fg);
   font-family: var(--mono);
 }
-.live .num { color: var(--acc); }
+.live .num { color: var(--num); }
 .live .caret {
   display: inline-block;
   width: .56em;
@@ -201,7 +240,7 @@ body {
   color: var(--dim);
   white-space: pre;
 }
-.live .lc-readout .num { color: var(--acc); }
+.live .lc-readout .num { color: var(--num); }
 .live .lc-readout .extra { color: var(--dim); }
 /* small file label above a live line */
 .live-file {

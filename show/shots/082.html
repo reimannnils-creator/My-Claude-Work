@@ -33,7 +33,7 @@
   <div class="cap" id="c2" style="left:850px;width:740px">later</div>
   <svg id="ring" viewBox="0 0 72 72">
     <circle cx="36" cy="36" r="28" fill="none" stroke="#2a2a28" stroke-width="7"/>
-    <circle id="arc" cx="36" cy="36" r="28" fill="none" stroke="#ff7a1a" stroke-width="7" stroke-linecap="round" stroke-dasharray="70 106" style="transform-origin:36px 36px"/>
+    <circle id="arc" cx="36" cy="36" r="28" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="70 106" style="transform-origin:36px 36px"/>
   </svg>
   <div class="robot idle" id="b"></div>
 </div>
@@ -66,10 +66,10 @@
     Shot.kf('#' + id, 'translate', [[0, '0px 24px'], [f, '0px 24px'], [f + 14, '0px 0px', 'outBack']]);
   });
   LIGHT.forEach(([f, id]) => {
-    Shot.kf('#' + id, 'borderColor', [[0, '#3a3a37'], [f, '#3a3a37'], [f + 8, '#ff7a1a', 'outCubic']]);
-    Shot.kf('#' + id, 'color', [[0, '#7c7c76'], [f, '#7c7c76'], [f + 8, '#ff7a1a', 'outCubic']]);
+    Shot.kf('#' + id, 'borderColor', [[0, '#3a3a37'], [f, '#3a3a37'], [f + 8, 'var(--acc)', 'outCubic']]);
+    Shot.kf('#' + id, 'color', [[0, '#7c7c76'], [f, '#7c7c76'], [f + 8, 'var(--acc)', 'outCubic']]);
     Shot.kf('#' + id, 'backgroundColor', [[0, '#0f0f0e'], [f, '#0f0f0e'], [f + 8, '#1c1209', 'outCubic']]);
-    Shot.kf('#' + id, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [f, '0 0 0 rgba(255,122,26,0)'], [f + 8, '0 0 38px rgba(255,122,26,.4)', 'outCubic']]);
+    Shot.kf('#' + id, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [f, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [f + 8, '0 0 38px color-mix(in srgb, var(--acc) 40%, transparent)', 'outCubic']]);
     Shot.kf('#' + id, 'scale', [[0, 1], [f, 1], [f + 5, 1.1, 'outCubic'], [f + 16, 1, 'inOutSine']]);
   });
   // brackets + captions

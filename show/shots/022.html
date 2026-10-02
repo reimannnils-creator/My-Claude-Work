@@ -15,9 +15,9 @@
      fades to the empty stage: the first frame of scene 4. */
   /* ---- chat-app kit, shared by shots 013-022: ONE abstract chat app, built from lib/ui.css ---- */
   .k-conv { height: 40px; border-radius: 10px; }
-  .k-conv.sel { background: rgba(255, 122, 26, .09); }
+  .k-conv.sel { background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-conv.sel::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
-  .k-hl { border-radius: 10px; background: rgba(255, 122, 26, .09); }
+  .k-hl { border-radius: 10px; background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-hl::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
   .k-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--edge); }
   .k-conv.sel .k-dot { border-color: var(--acc); }
@@ -197,16 +197,16 @@
 
   // ---- the beat: the pill pulses orange on every beat (120 BPM = every 20 frames), then stays lit ----
   const BEATS = [28, 48, 68, 88];
-  const bc = [[0, '#3a3a37']], tc = [[0, '#d8d8d0']], sh = [[0, '0 0 0 rgba(255,122,26,0)']], sc = [[0, '1']];
+  const bc = [[0, '#3a3a37']], tc = [[0, '#d8d8d0']], sh = [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)']], sc = [[0, '1']];
   BEATS.forEach((t) => {
-    bc.push([t - 1, '#3a3a37'], [t + 2, '#ff7a1a', 'outCubic'], [t + 14, '#7a3c10', 'inOutSine']);
-    tc.push([t - 1, '#d8d8d0'], [t + 2, '#ff7a1a', 'outCubic'], [t + 14, '#d8d8d0', 'inOutSine']);
-    sh.push([t - 1, '0 0 0 rgba(255,122,26,0)'], [t + 2, '0 0 30px rgba(255,122,26,.55)', 'outCubic'], [t + 16, '0 0 4px rgba(255,122,26,.12)', 'inOutSine']);
+    bc.push([t - 1, '#3a3a37'], [t + 2, 'var(--acc)', 'outCubic'], [t + 14, 'color-mix(in srgb, var(--acc) 45%, #0d0d0d)', 'inOutSine']);
+    tc.push([t - 1, '#d8d8d0'], [t + 2, 'var(--acc)', 'outCubic'], [t + 14, '#d8d8d0', 'inOutSine']);
+    sh.push([t - 1, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [t + 2, '0 0 30px color-mix(in srgb, var(--acc) 55%, transparent)', 'outCubic'], [t + 16, '0 0 4px color-mix(in srgb, var(--acc) 12%, transparent)', 'inOutSine']);
     sc.push([t - 1, '1'], [t + 3, '1.07', 'outCubic'], [t + 12, '1', 'inOutSine']);
   });
-  bc.push([107, '#3a3a37'], [114, '#ff7a1a', 'outCubic']);
-  tc.push([107, '#d8d8d0'], [114, '#ff7a1a', 'outCubic']);
-  sh.push([107, '0 0 0 rgba(255,122,26,0)'], [114, '0 0 34px rgba(255,122,26,.6)', 'outCubic'], [124, '0 0 34px rgba(255,122,26,.6)'], [138, '0 0 0 rgba(255,122,26,0)', 'inOutSine']);   // (the glow is gone before the big zoom: a huge blur would show raster tiles)
+  bc.push([107, '#3a3a37'], [114, 'var(--acc)', 'outCubic']);
+  tc.push([107, '#d8d8d0'], [114, 'var(--acc)', 'outCubic']);
+  sh.push([107, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [114, '0 0 34px color-mix(in srgb, var(--acc) 60%, transparent)', 'outCubic'], [124, '0 0 34px color-mix(in srgb, var(--acc) 60%, transparent)'], [138, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']);   // (the glow is gone before the big zoom: a huge blur would show raster tiles)
   Shot.kf(pill, 'borderColor', bc); Shot.kf(pill, 'color', tc); Shot.kf(pill, 'boxShadow', sh); Shot.kf(pill, 'scale', sc);
 
   // ---- the camera: window coordinates -> stage, zoom S and translation T about the target point P0 (inside the pill, near its left end) ----

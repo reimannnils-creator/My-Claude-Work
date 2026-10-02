@@ -23,7 +23,7 @@
   #line { left: 542px; top: 650px; width: 0; height: 4px; border-radius: 2px; background: #9a9a92; }
   #shapes { left: 0; top: 0; width: 1920px; height: 1080px; }
   .hd { width: 12px; height: 12px; margin: -6px 0 0 -6px; border: 2px solid var(--fg); background: #0d0d0d; opacity: 0; }
-  #mq { left: 430px; top: 300px; width: 0; height: 0; border: 2px dashed var(--acc); background: rgba(255, 122, 26, .05); opacity: 0; }
+  #mq { left: 430px; top: 300px; width: 0; height: 0; border: 2px dashed var(--acc); background: color-mix(in srgb, var(--acc) 5%, transparent); opacity: 0; }
   #cur { left: 0; top: 0; width: 26px; height: 34px; background: #d8d8d0; clip-path: polygon(0 0, 0 100%, 30% 77%, 52% 100%, 68% 92%, 46% 69%, 82% 69%); transform-origin: 0 0; opacity: 0; z-index: 5; }
   #b { --size: 140; --bx: 1740; --by: 830; --lx: -.9; }
 </style>
@@ -86,9 +86,9 @@
   Shot.kf('#mq', 'opacity', [[0, 0], [134, 0], [136, 1], [160, 1], [166, 0, 'inOutSine']]);
   [['rect', 'center'], ['circ', 'center'], ['line', 'center']].forEach(([id]) => {
     Shot.kf('#' + id, 'scale', [[0, 1], [158, 1], [170, 0, 'inBack']]);
-    Shot.kf('#' + id, 'borderColor', [[0, id === 'circ' ? '#ff7a1a' : '#d8d8d0'], [152, id === 'circ' ? '#ff7a1a' : '#d8d8d0'], [156, '#ff7a1a', 'outCubic']]);
+    Shot.kf('#' + id, 'borderColor', [[0, id === 'circ' ? 'var(--acc)' : '#d8d8d0'], [152, id === 'circ' ? 'var(--acc)' : '#d8d8d0'], [156, 'var(--acc)', 'outCubic']]);
   });
-  Shot.kf('#line', 'backgroundColor', [[0, '#9a9a92'], [152, '#9a9a92'], [156, '#ff7a1a', 'outCubic']]);
+  Shot.kf('#line', 'backgroundColor', [[0, '#9a9a92'], [152, '#9a9a92'], [156, 'var(--acc)', 'outCubic']]);
 
   // selection handles after each shape (corners of the rectangle and circle, the ends of the line)
   const sh = document.getElementById('shapes');
@@ -111,7 +111,7 @@
   const ti = document.getElementById('title');
   Clock.on((f) => {
     const n = Math.max(0, Math.min(TITLE.length, Math.floor((Math.floor(f + 1e-6) - KT) / 2) + 1));
-    ti.innerHTML = n <= 7 ? TITLE.slice(0, n) : TITLE.slice(0, 7) + '<span style="color:#ff7a1a">' + TITLE.slice(7, n) + '</span>';
+    ti.innerHTML = n <= 7 ? TITLE.slice(0, n) : TITLE.slice(0, 7) + '<span style="color:var(--acc)">' + TITLE.slice(7, n) + '</span>';
   });
 </script>
 </body>

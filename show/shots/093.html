@@ -9,7 +9,7 @@
   /* Shot 093 — "Forty times a second". One box per frame: a row of 40 boxes is one second of film.
      The fill runs at exactly one box per frame (LINEAR on purpose: it is a counter, not a movement),
      three rows = three seconds. The big number counts the frames of the current second. */
-  #big { left: 100px; top: 120px; font-size: 168px; line-height: 1; color: var(--acc); width: 330px; text-align: right; }
+  #big { left: 100px; top: 120px; font-size: 168px; line-height: 1; width: 330px; text-align: right; background: linear-gradient(90deg, #35d4e6, #a58bff 55%, #ff5ca8); -webkit-background-clip: text; background-clip: text; color: transparent; }
   #of { left: 460px; top: 188px; font-size: 40px; line-height: 1.35; color: var(--dim); white-space: pre; }
   #of b { color: var(--fg); font-weight: normal; }
   .box { width: 32px; height: 76px; border: 2px solid #2a2a28; border-radius: 4px; background: #101010; }
@@ -35,6 +35,7 @@
 <script src="../lib/shot.js"></script>
 <script>
   const ROW0 = 10, PER = 40, X0 = 100, PITCH = 40, Y = [400, 500, 600];
+  const RC = ['#35d4e6', '#a58bff', '#ff5ca8'];                 // one hue per second
   const sfx = [];
   for (let r = 0; r < 3; r++) { for (let j = 4; j < PER; j += 8) sfx.push([ROW0 + r * PER + j, 'tick', { gain: 0.35, pitch: 1.2 + r * 0.15 }]); sfx.push([ROW0 + (r + 1) * PER, 'blip', { gain: 0.8, pitch: 0.8 + r * 0.25 }]); }
   Shot.init({ id: 93, sfx });
@@ -51,8 +52,8 @@
       row.push(d);
       const f = ROW0 + r * PER + j;                        // the frame on which this box lights (1 box per frame)
       // lights orange at once, then rests as a dim-orange "done" box; linear on purpose
-      Shot.kf(d, 'backgroundColor', [[0, '#101010'], [f, '#101010', 'step'], [f + 1, '#ff7a1a', 'linear'], [f + 7, '#4a2a12', 'outCubic']]);
-      Shot.kf(d, 'borderColor', [[0, '#2a2a28'], [f, '#2a2a28', 'step'], [f + 1, '#ff7a1a', 'linear'], [f + 7, '#7a3c10', 'outCubic']]);
+      Shot.kf(d, 'backgroundColor', [[0, '#101010'], [f, '#101010', 'step'], [f + 1, RC[r], 'linear'], [f + 7, `color-mix(in srgb, ${RC[r]} 26%, #101010)`, 'outCubic']]);
+      Shot.kf(d, 'borderColor', [[0, '#2a2a28'], [f, '#2a2a28', 'step'], [f + 1, RC[r], 'linear'], [f + 7, `color-mix(in srgb, ${RC[r]} 55%, #1a1a1a)`, 'outCubic']]);
     }
     boxes.push(row);
     const lab = document.createElement('div');

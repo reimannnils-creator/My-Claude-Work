@@ -163,3 +163,37 @@ silence from F23921.
 - The silent tail: the mix is gated to exact zeros from F23921 (598.000 s). After the AAC encode the first 20 ms still
   carry ≤ 5/32768 (codec overlap), then every sample is exactly 0 until the end.
 - A 720p preview (every 4th frame, 10 fps) was rendered first (187 s) and reviewed (`npm run preview`).
+
+## Design v2: more colour (requested after the first delivery)
+
+The first cut followed the brief literally (one orange accent). On request the film got a **colour system** and a richer
+design (full rules in DESIGN_V2.md); this deliberately replaces the "exactly one accent colour" rule:
+
+- The robot (`--bot`) and the live code numbers (`--num`) stay orange in every scene: the two constants of the film.
+- Every scene has its own accent hue (`timeline.json` `scene.theme`, shots may override with `shot.theme`): map cyan, chat
+  blue, menu indigo, models per model, effort gold + a cool-to-hot ramp, thinking lavender, Claude Code terminal green,
+  Design pink, Cowork teal, quiz yellow, making-of cyan, prompt orange. `Shot.init` writes `--acc`, `--acc2`, `--bg-a`,
+  `--bg-b` on the stage (registered `<color>` properties, so they can be animated); a shot whose theme differs from the
+  previous shot of the same scene cross-fades the colours during its first 30 frames (scene 5: one theme per model).
+- Fixed colours: Haiku mint, Sonnet blue, Opus violet, Fable gold, Mythos crimson; effort Low cyan, Medium green, High
+  gold, Extra high pink, Max violet; named colours `--c-*`; tints always via `color-mix`.
+- Every scene gets two soft drifting colour glows and a faint tinted dot grid behind the content (`.bgfx`, driven by the
+  global film frame so it continues across shots, fading in over the first 36 frames of a scene and out over the last 36 so
+  scene borders still start and end on the plain stage).
+- Scene 12: the 100-tile grid is a colour map of the film (each tile in the colour of its scene), the bug scene is red
+  (`bug` theme), turns green with the fix (`ok`), voice cyan, music violet.
+- No hex literal of the old orange remains outside the robot and the live numbers (checked with grep).
+
+### Design v2 — how it was done (and what was lost)
+
+- The nine builder agents were started on the colour rework but stopped by the user (usage limit) after about half of
+  the shots. The rest was converted centrally with `tools/recolor.js` (the old orange highlight literals become
+  `var(--acc)` / `color-mix` tints, CSS backgrounds become an accent gradient), plus targeted hue overrides: scene 2
+  devices (phone pink, tablet violet, laptop blue, browser cyan, terminal green, editor gold), scene 3 platforms and panels,
+  scene 6 follows the effort ramp live (the stage accent and the background glow take the colour of the current dial
+  value: cyan, green, gold, pink, violet), scene 12 red turning green with the fix.
+- Files left half-edited by the stopped agents were rolled back to the last working version and recoloured by script
+  (shots 006-010, 013, 014, 023-027, 033), so their richer v2 redesign is not in this cut. Everything else keeps the
+  builders' redesign (scenes 5, 6, 8, 9, 10, 11 and the Haiku/Sonnet/Opus worlds).
+- Checks after the rework: 0 page errors in the 100-shot review, `tools/boundaries.js`: no hard cut at any shot boundary,
+  scene borders still plain.

@@ -7,30 +7,45 @@
 <link rel="stylesheet" href="../lib/robot.css">
 <link rel="stylesheet" href="../lib/ui.css">
 <style>
-  /* Shot 061 — "Live: left". A row of four windows along the bottom (terminal, VS Code, desktop app "Code" tab, web),
-     400 px apart. The robot (240 px) stands on the top edge of a RIG element whose offset is
-     left: calc(var(--lf) * 1px); the line  left:1200px;  writes --lf on that rig, the robot is inside it,
-     so the number is the real offset: 0, 400, 800, 1200. An orange ruler (also drawn with --lf) measures the offset.
-     Each time he lands in a window the same three chips (CLAUDE.md, settings, MCP servers) appear in it. */
+  /* Shot 061 — "Live: left". A row of four windows along the bottom, each in its surface colour (terminal green, VS Code blue,
+     desktop app "Code" tab violet, web cyan), 400 px apart. The robot (240 px) stands on the top edge of a RIG element
+     whose offset is  left: calc(var(--lf) * 1px);  the line  left:1200px;  writes --lf on that rig, the robot is inside it,
+     so the number is the real offset: 0, 400, 800, 1200. An orange ruler (the live-value colour, also drawn with --lf)
+     measures the offset. Each time he lands in a window the same three chips (CLAUDE.md gold, settings cyan,
+     MCP servers violet) appear in it: the same ones everywhere = one engine. */
   @property --lf { syntax: "<number>"; inherits: true; initial-value: 0; }
-  #file { left: 120px; top: 60px; }
+  #file { left: 120px; top: 60px; color: color-mix(in srgb, var(--acc) 70%, #7c7c76); letter-spacing: .04em; }
   #code { top: 98px; }
+  /* the live line in syntax colours: the property in cyan, the unit and the semicolon dim, the number stays orange (the live value) */
+  .live > span:first-child { color: var(--c-cyan); }
+  .live > span:nth-child(3) { color: #8f8fa0; }
   #row { left: 180px; top: 600px; width: 1560px; height: 340px; }
   #rig { left: calc(var(--lf) * 1px); top: 0; width: 360px; height: 0; }
-  #rule { left: calc(var(--lf) * -1px); top: -44px; width: calc(var(--lf) * 1px); height: 3px; background: var(--acc); border-radius: 2px; box-shadow: 0 0 12px rgba(255,122,26,.5); }
-  #rule i { position: absolute; top: -9px; width: 3px; height: 21px; background: var(--acc); border-radius: 2px; }
+  #rule { left: calc(var(--lf) * -1px); top: -44px; width: calc(var(--lf) * 1px); height: 3px; background: var(--num); border-radius: 2px; box-shadow: 0 0 14px color-mix(in srgb, var(--num) 55%, transparent); }
+  #rule i { position: absolute; top: -9px; width: 3px; height: 21px; background: var(--num); border-radius: 2px; }
   #rule i.a { left: 0; }
   #rule i.z { right: 0; }
-  #guide { left: 0; top: -44px; width: 0; height: 44px; border-left: 2px dotted var(--acc); opacity: .7; }
+  #guide { left: 0; top: -44px; width: 0; height: 44px; border-left: 2px dotted var(--num); opacity: .7; }
   .wcol { width: 360px; height: 340px; }
-  .win > .bar .title { font-size: 20px; }
-  .win .chip { left: 24px; opacity: 0; }
-  .mini { left: 115px; top: 6px; width: 130px; height: 30px; border: 2px solid var(--edge); border-radius: 15px; }
+  /* window kit: surface hue --h tints outline, title bar and glass */
+  .wnd { --h: var(--acc); border: 2px solid color-mix(in srgb, var(--h) 48%, #1f1f1f); border-radius: 14px; overflow: hidden;
+         background: linear-gradient(180deg, color-mix(in srgb, var(--h) 8%, rgba(19,19,19,.94)), rgba(13,13,13,.92));
+         box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 24px 54px rgba(0,0,0,.5); }
+  .wnd > .bar { left: 0; right: 0; top: 0; height: 44px; border-bottom: 2px solid color-mix(in srgb, var(--h) 30%, #1c1c1b);
+         background: linear-gradient(180deg, color-mix(in srgb, var(--h) 26%, #171717), color-mix(in srgb, var(--h) 9%, #121212)); }
+  .wnd > .bar i { position: absolute; width: 13px; height: 13px; top: 16px; border-radius: 50%; }
+  .wnd > .bar i:nth-child(1) { left: 16px; background: color-mix(in srgb, var(--c-red) 82%, #101010); }
+  .wnd > .bar i:nth-child(2) { left: 36px; background: color-mix(in srgb, var(--c-gold) 82%, #101010); }
+  .wnd > .bar i:nth-child(3) { left: 56px; background: color-mix(in srgb, var(--c-mint) 82%, #101010); }
+  .wnd > .bar .title { left: 0; right: 0; top: 8px; text-align: center; font-size: 20px; color: color-mix(in srgb, var(--h) 40%, #a8a8a0); letter-spacing: .02em; }
+  .wnd > .bar .url { left: 92px; right: 18px; top: 8px; height: 28px; border-radius: 8px; background: color-mix(in srgb, var(--h) 14%, #151515);
+         font-size: 20px; line-height: 28px; padding: 0 12px; white-space: pre; color: var(--fg); }
+  .wnd .chip { left: 24px; opacity: 0; }
+  .mini { left: 115px; top: 7px; width: 130px; height: 30px; border: 2px solid color-mix(in srgb, var(--h) 40%, #222); border-radius: 15px; background: color-mix(in srgb, var(--h) 8%, #0e0e0e); }
   .mini span { position: absolute; top: 0; width: 63px; text-align: center; font-size: 20px; line-height: 26px; }
-  .browser .url { font-size: 20px; color: var(--fg); }
-  #w3 .bar { height: 44px; }
-  #w3 .url { top: 6px; }
-  .ln { height: 9px; border-radius: 5px; }
+  .cl { height: 9px; transform-origin: 0 50%; }
+  .cl .row { display: flex; gap: 7px; }
+  .tk { height: 9px; border-radius: 5px; opacity: .9; }
 </style>
 </head>
 <body>
@@ -81,49 +96,61 @@
   LiveCode.mount({ id: 'left', el: '#code', target: rig });
 
   // ---- four windows rise from below the stage, one after the other
+  const cv = (n) => getComputedStyle(stage).getPropertyValue(n).trim();
+  const HUE = [cv('--acc'), cv('--c-blue'), cv('--c-violet'), cv('--c-cyan')];           // terminal, VS Code, desktop, web
+  const CHUE = [cv('--c-gold'), cv('--c-cyan'), cv('--c-violet')];                          // CLAUDE.md, settings, MCP servers
+  const TOK = { kw: cv('--c-violet'), str: cv('--c-mint'), num: cv('--c-gold'), fn: cv('--c-cyan'), cmd: cv('--acc'), cm: '#4d4d48', id: '#8c8c84', op: '#62625c' };
+  const mix = (c, p, base) => `color-mix(in srgb, ${c} ${p}%, ${base || '#2a2a28'})`;
+  const SH = 'inset 0 1px 0 rgba(255,255,255,.08), 0 24px 54px rgba(0,0,0,.5)';
+  const code = (p, x, y, segs, f0, f1) => {
+    const o = el(p, 'cl', `left:${x}px; top:${y}px`);
+    const row = el(o, 'flow row', '');
+    segs.forEach(([t, w]) => el(row, 'tk', `width:${w}px; background:${TOK[t]}`));
+    Shot.kf(o, 'scale', [[0, '0 1'], [f0, '0 1'], [f1, '1 1', 'outCubic']]);
+  };
   const specs = [
-    { id: 'w0', kind: 'win',     title: 'Terminal' },
-    { id: 'w1', kind: 'win',     title: 'VS Code' },
-    { id: 'w2', kind: 'win',     title: '' },
-    { id: 'w3', kind: 'browser', title: '' },
+    { id: 'w0', title: 'Terminal' },
+    { id: 'w1', title: 'VS Code' },
+    { id: 'w2', title: '' },
+    { id: 'w3', title: '', web: true },
   ];
   const CHIPS = ['CLAUDE.md', 'settings', 'MCP servers'];
   const wins = [];
   specs.forEach((s, k) => {
     const col = document.getElementById(s.id);
-    const w = el(col, s.kind, 'left:0; top:0; width:360px; height:340px');
-    if (s.kind === 'win') w.innerHTML = '<div class="bar"><i></i><i></i><i></i><div class="title">' + s.title + '</div></div>';
-    else w.innerHTML = '<div class="bar"><i></i><i></i><i></i><div class="url">claude.ai/code</div></div>';
-    if (k === 2) {                                     // the desktop app: tab pill "Chat | Code", Code lit
+    const h = HUE[k];
+    const w = el(col, 'wnd', `left:0; top:0; width:360px; height:340px; --h:${h}`);
+    if (s.web) w.innerHTML = '<div class="bar"><i></i><i></i><i></i><div class="url">claude.ai<span style="color:var(--c-cyan)">/code</span></div></div>';
+    else w.innerHTML = '<div class="bar"><i></i><i></i><i></i><div class="title">' + s.title + '</div></div>';
+    if (k === 2) {                                     // the desktop app: tab pill "Chat | Code", Code lit in violet
       const m = el(w.querySelector('.bar'), 'mini', '');
-      m.innerHTML = '<span style="left:0;color:#7c7c76">Chat</span><span style="left:63px;color:#ff7a1a">Code</span>';
-      el(m, '', 'left:61px; top:2px; width:63px; height:22px; border:2px solid #ff7a1a; border-radius:11px');
+      m.innerHTML = `<span style="left:0;color:#7c7c76">Chat</span><span style="left:63px;color:${h}">Code</span>`;
+      el(m, '', `left:61px; top:2px; width:63px; height:22px; border:2px solid ${h}; border-radius:11px; background:${mix(h, 22, 'transparent')}`);
     }
-    // placeholder lines below the chips (different per window)
-    const bars = [[250, 220, 'ln'], [274, 150, 'ln'], [298, k === 1 ? 190 : 100, k === 3 ? 'ln acc' : 'ln']];
-    bars.forEach(([y, wd, c]) => el(w, c, `left:24px; top:${y}px; width:${wd}px`));
-    // the three chips
-    const chips = CHIPS.map((t, j) => {
-      const c = el(w, 'chip', `top:${58 + j * 56}px`, t);
+    // syntax-coloured code lines below the chips (different per window)
+    const lines = [[['kw', 40], ['id', 70], ['str', 90]], [['fn', 70], ['op', 12], ['num', 34], ['cm', 70]], k === 0 ? [['cmd', 40], ['cm', 100]] : k === 1 ? [['kw', 30], ['fn', 80], ['id', 50]] : k === 2 ? [['id', 60], ['str', 80]] : [['fn', 50], ['id', 70], ['kw', 40]]];
+    lines.forEach((sg, i) => code(w, 24, 250 + i * 24, sg, LAND[k] + 12 + i * 3, LAND[k] + 26 + i * 3));
+    // the three chips, each in its own colour (the same ones in every window)
+    CHIPS.forEach((t, j) => {
+      const ch = CHUE[j], c = el(w, `chip`, `top:${58 + j * 56}px; color:${ch}; border-color:${mix(ch, 60, 'transparent')}; background:${mix(ch, 10, 'transparent')}`, t);
       const a = LAND[k] + 4 + j * 5;                    // appears as he lands
       Shot.kf(c, 'opacity', [[0, 0], [a, 0], [a + 8, 1, 'outCubic']]);
       Shot.kf(c, 'translate', [[0, '0px 12px'], [a, '0px 12px'], [a + 10, '0px 0px', 'outBack']]);
-      // colour: dim, orange while its word is spoken (if the chip is there by then), orange again for "everywhere", faded out at the end
+      // glow while its word is spoken (if the chip is there by then) and for "everywhere"; rests in its own colour
+      const rest = { color: ch, borderColor: mix(ch, 60, 'transparent'), backgroundColor: mix(ch, 10, 'transparent'), boxShadow: `0 0 0 transparent` };
+      const hot = { color: mix(ch, 35, '#ffffff'), borderColor: ch, backgroundColor: mix(ch, 32, 'transparent'), boxShadow: `0 0 22px ${mix(ch, 55, 'transparent')}` };
       const hl = Math.max(WORD[j], a + 8), words = WORD[j] + 22 > a + 8;
-      const col = [[0, '#7c7c76'], [a + 8, '#7c7c76']], bc = [[0, '#2a2a28'], [a + 8, '#2a2a28']];
-      if (words) { col.push([hl, '#7c7c76'], [hl + 5, '#ff7a1a', 'outCubic'], [hl + 28, '#d8d8d0', 'inOutSine']); bc.push([hl, '#2a2a28'], [hl + 5, '#ff7a1a', 'outCubic'], [hl + 28, '#3a3a37', 'inOutSine']); }
+      const K = {}; Object.keys(rest).forEach((p) => { K[p] = [[0, rest[p]], [a + 8, rest[p]]]; });
+      if (words) Object.keys(rest).forEach((p) => K[p].push([hl, rest[p]], [hl + 5, hot[p], 'outCubic'], [hl + 28, rest[p], 'inOutSine']));
       const base = words ? hl + 28 : a + 8;
-      col.push([Math.max(EVERY, base), '#d8d8d0'], [EVERY + 6, '#ff7a1a', 'outCubic'], [330, '#ff7a1a'], [346, '#d8d8d0', 'inOutSine']);
-      bc.push([Math.max(EVERY, base), '#3a3a37'], [EVERY + 6, '#ff7a1a', 'outCubic'], [330, '#ff7a1a'], [346, '#3a3a37', 'inOutSine']);
-      Shot.kf(c, 'color', col);
-      Shot.kf(c, 'borderColor', bc);
-      return c;
+      Object.keys(rest).forEach((p) => K[p].push([Math.max(EVERY, base), rest[p]], [EVERY + 6, hot[p], 'outCubic'], [330, hot[p]], [346, rest[p], 'inOutSine']));
+      Object.keys(rest).forEach((p) => Shot.kf(c, p, K[p]));
     });
-    // outline: lit while he stands on it, and again for "everywhere" (the last window simply stays lit)
+    // outline: lit in its own colour while he stands on it, and again for "everywhere" (the last window simply stays lit)
     const iv = k < 3 ? [[LAND[k], HOP[k], 16], [EVERY, 330, 16]] : [[LAND[k], 330, 16]];
     const lit = (off, on) => { const o = [[0, off]]; iv.forEach(([a, z, fd]) => o.push([a, off], [a + 6, on, 'outCubic'], [z, on], [z + fd, off, 'inOutSine'])); return o; };
-    Shot.kf(w, 'borderColor', lit('#3a3a37', '#ff7a1a'));
-    Shot.kf(w, 'boxShadow', lit('0 0 0 rgba(255,122,26,0)', '0 0 26px rgba(255,122,26,.32)'));
+    Shot.kf(w, 'borderColor', lit(mix(h, 48, '#1f1f1f'), h));
+    Shot.kf(w, 'boxShadow', lit(`${SH}, 0 0 0 transparent`, `${SH}, 0 0 34px ${mix(h, 40, 'transparent')}`));
     // entrance (rise from below, staggered) and exit (sink and fade)
     Shot.kf(col, 'translate', [[0, '0px 420px'], [k * 3, '0px 420px'], [k * 3 + 24, '0px 0px', 'outCubic'], [326 + k * 3, '0px 0px'], [346 + k * 3, '0px 120px', 'inCubic']].filter((x, i, a) => i === 0 || x[0] >= a[i - 1][0]));
     Shot.kf(col, 'opacity', [[0, 0], [k * 3, 0], [k * 3 + 12, 1, 'outCubic'], [326 + k * 3, 1], [346 + k * 3, 0, 'inOutSine']]);

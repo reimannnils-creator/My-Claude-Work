@@ -120,8 +120,8 @@
     const l = L[i];
     Shot.kf('#m' + n, 'opacity', [[0, 0], [l - 3, 0], [l - 1, 1, 'outCubic'], [134 + i * 4, 1], [140 + i * 4, 0, 'inOutSine']]);
     Shot.kf('#m' + n, 'scale', [[0, 1.7], [l - 3, 1.7], [l, 1, 'inQuad'], [l + 3, 0.94, 'outCubic'], [l + 9, 1, 'outBack']]);
-    Shot.kf('#m' + n, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [l - 1, '0 0 0 rgba(255,122,26,0)'], [l + 1, '0 0 40px rgba(255,122,26,.7)', 'outCubic'], [l + 22, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
-    Shot.kf('#c' + n, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [l - 1, '0 0 0 rgba(255,122,26,0)'], [l + 2, '0 0 36px rgba(255,122,26,.4)', 'outCubic'], [l + 22, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+    Shot.kf('#m' + n, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [l - 1, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [l + 1, '0 0 40px color-mix(in srgb, var(--acc) 70%, transparent)', 'outCubic'], [l + 22, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
+    Shot.kf('#c' + n, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [l - 1, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [l + 2, '0 0 36px color-mix(in srgb, var(--acc) 40%, transparent)', 'outCubic'], [l + 22, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
   });
 
   const typed = (s, f0, f) => s.slice(0, Math.max(0, Math.min(s.length, Math.floor((f - f0) / 2) + 1)));

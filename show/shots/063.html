@@ -20,9 +20,9 @@
   .rt { --c: #3a3a37; background-image: radial-gradient(circle at 3px 3px, var(--c) 2.4px, transparent 3.1px); }
   .rt.h { height: 6px; background-size: 16px 6px; background-repeat: repeat-x; }
   .rt.v { width: 6px; background-size: 6px 16px; background-repeat: repeat-y; }
-  .rt.on { --c: #ff7a1a; }
+  .rt.on { --c: var(--acc); }
   .rl { height: 36px; padding: 0 16px; line-height: 36px; font-size: 24px; color: var(--dim); background: var(--bg); white-space: pre; border-radius: 8px; opacity: 0; }
-  #card { left: 0; top: 0; width: 124px; height: 84px; border: 2px solid var(--acc); border-radius: 12px; background: #121211; box-shadow: 0 0 26px rgba(255,122,26,.28); opacity: 0; }
+  #card { left: 0; top: 0; width: 124px; height: 84px; border: 2px solid var(--acc); border-radius: 12px; background: #121211; box-shadow: 0 0 26px color-mix(in srgb, var(--acc) 28%, transparent); opacity: 0; }
   #card .pl { background: #3a3a37; }
   .cur { --size: 30; --cur: 1; --antl: 0; --ft: 0; --eyes: 0; --vis: 0; }
 </style>
@@ -81,11 +81,11 @@
   // a device is lit while the card sits on it (the terminal again at the very end)
   const sit = { T: [[CARD, LEGS[0].a], [LEGS[3].b, 232]], P: [[LEGS[0].b, LEGS[1].a]], W: [[LEGS[1].b, LEGS[2].a]], D: [[LEGS[2].b, LEGS[3].a]] };
   Object.keys(sit).forEach((id) => {
-    const o = [[0, '#3a3a37']], sh = [[0, '0 0 0 rgba(255,122,26,0)']];
+    const o = [[0, '#3a3a37']], sh = [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)']];
     sit[id].forEach(([a, z0]) => {
       const r = Math.min(6, z0 - a), z = Math.max(z0, a + r);          // short stays (the web: 4 frames) light up faster
-      o.push([a, '#3a3a37'], [a + r, '#ff7a1a', 'outCubic'], [z, '#ff7a1a'], [z + 14, '#3a3a37', 'inOutSine']);
-      sh.push([a, '0 0 0 rgba(255,122,26,0)'], [a + r, '0 0 28px rgba(255,122,26,.35)', 'outCubic'], [z, '0 0 28px rgba(255,122,26,.35)'], [z + 14, '0 0 0 rgba(255,122,26,0)', 'inOutSine']);
+      o.push([a, '#3a3a37'], [a + r, 'var(--acc)', 'outCubic'], [z, 'var(--acc)'], [z + 14, '#3a3a37', 'inOutSine']);
+      sh.push([a, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [a + r, '0 0 28px color-mix(in srgb, var(--acc) 35%, transparent)', 'outCubic'], [z, '0 0 28px color-mix(in srgb, var(--acc) 35%, transparent)'], [z + 14, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']);
     });
     Shot.kf(S[id].el, 'borderColor', o); Shot.kf(S[id].el, 'boxShadow', sh);
   });
@@ -108,7 +108,7 @@
     Shot.kf(r.base, 'opacity', [[0, 0], [6 + i * 3, 0], [20 + i * 3, 1, 'outCubic']]);
     Shot.kf(r.lab, 'opacity', [[0, 0], [10 + i * 3, 0], [24 + i * 3, 1, 'outCubic']]);
     // label: dim, orange while the card travels this route (and a little after), then plain
-    Shot.kf(r.lab, 'color', [[0, '#7c7c76'], [a - 4, '#7c7c76'], [a + 2, '#ff7a1a', 'outCubic'], [b + 14, '#ff7a1a'], [b + 34, '#d8d8d0', 'inOutSine']]);
+    Shot.kf(r.lab, 'color', [[0, '#7c7c76'], [a - 4, '#7c7c76'], [a + 2, 'var(--acc)', 'outCubic'], [b + 14, 'var(--acc)'], [b + 34, '#d8d8d0', 'inOutSine']]);
     Shot.kf(r.on, 'opacity', [[0, 1], [b, 1], [b + 24, 0.5, 'inOutSine']]);
   });
 

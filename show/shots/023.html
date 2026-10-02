@@ -15,7 +15,7 @@
   .draw { fill: none; stroke-dasharray: 1000 2000; stroke-dashoffset: 1003; }
   #box { left: 360px; top: 500px; width: 1200px; opacity: 0; }
   #send { left: 1490px; top: 514px; opacity: 0; }
-  #pill { left: 1260px; top: 514px; width: 216px; opacity: 0; box-shadow: 0 0 0 rgba(255,122,26,0); }
+  #pill { left: 1260px; top: 514px; width: 216px; opacity: 0; box-shadow: 0 0 0 color-mix(in srgb, var(--acc) 0%, transparent); }
   #lab { left: 1040px; top: 372px; width: 300px; text-align: right; font-size: 28px; color: var(--acc); opacity: 0; white-space: pre; }
 </style>
 </head>
@@ -26,8 +26,8 @@
   </svg>
   <svg viewBox="0 0 1920 1080">
     <rect id="boxdraw" class="draw" x="361" y="501" width="1198" height="82" rx="21" pathLength="1000" stroke="#3a3a37" stroke-width="2"/>
-    <path id="arrow" class="draw" d="M1342,408 C1392,414 1396,452 1370,486" pathLength="1000" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round"/>
-    <path id="head" d="M1360,468 L1370,490 L1384,472" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
+    <path id="arrow" class="draw" d="M1342,408 C1392,414 1396,452 1370,486" pathLength="1000" stroke="var(--acc)" stroke-width="3" stroke-linecap="round"/>
+    <path id="head" d="M1360,468 L1370,490 L1384,472" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
   </svg>
   <div class="inputbox" id="box"></div>
   <div class="send" id="send"></div>
@@ -56,7 +56,7 @@
   // 3. the send button pops in on "send", the pill on "button"
   Shot.kf('#send', 'opacity', [[0, 0], [46, 0], [47, 1, 'step']]);
   Shot.kf('#send', 'translate', [[0, '0px 14px'], [46, '0px 14px'], [58, '0px 0px', 'outBack']]);
-  Shot.kf('#send', 'borderColor', [[0, '#3a3a37'], [48, '#3a3a37'], [52, '#ff7a1a', 'outCubic'], [72, '#3a3a37', 'inOutSine']]);
+  Shot.kf('#send', 'borderColor', [[0, '#3a3a37'], [48, '#3a3a37'], [52, 'var(--acc)', 'outCubic'], [72, '#3a3a37', 'inOutSine']]);
   Shot.kf('#pill', 'opacity', [[0, 0], [68, 0], [69, 1, 'step']]);
   Shot.kf('#pill', 'scale', [[0, 0.3], [68, 0.3], [82, 1, 'outBack']]);
   // 4. "small menu": the bracket arrow draws, the pill lights up and pulses with the beat
@@ -64,10 +64,10 @@
   Shot.kf('#lab', 'translate', [[0, '0px 8px'], [84, '0px 8px'], [94, '0px 0px', 'outCubic']]);
   Shot.kf('#arrow', 'strokeDashoffset', [[0, 1003], [86, 1003], [102, 0, 'inOutCubic']]);
   Shot.kf('#head', 'opacity', [[0, 0], [100, 0], [102, 1, 'step']]);
-  Shot.kf('#pill', 'color', [[0, '#d8d8d0'], [96, '#d8d8d0'], [102, '#ff7a1a', 'outCubic']]);
-  Shot.kf('#pill', 'borderColor', [[0, '#3a3a37'], [96, '#3a3a37'], [102, '#ff7a1a', 'outCubic']]);
-  const pulse = [[0, '0 0 0 rgba(255,122,26,0)'], [96, '0 0 0 rgba(255,122,26,0)']];
-  for (let f = 100; f <= 180; f += 20) pulse.push([f, '0 0 10px rgba(255,122,26,.25)'], [f + 4, '0 0 30px rgba(255,122,26,.6)', 'outCubic'], [f + 19, '0 0 10px rgba(255,122,26,.25)', 'inOutSine']);
+  Shot.kf('#pill', 'color', [[0, '#d8d8d0'], [96, '#d8d8d0'], [102, 'var(--acc)', 'outCubic']]);
+  Shot.kf('#pill', 'borderColor', [[0, '#3a3a37'], [96, '#3a3a37'], [102, 'var(--acc)', 'outCubic']]);
+  const pulse = [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [96, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)']];
+  for (let f = 100; f <= 180; f += 20) pulse.push([f, '0 0 10px color-mix(in srgb, var(--acc) 25%, transparent)'], [f + 4, '0 0 30px color-mix(in srgb, var(--acc) 60%, transparent)', 'outCubic'], [f + 19, '0 0 10px color-mix(in srgb, var(--acc) 25%, transparent)', 'inOutSine']);
   Shot.kf('#pill', 'boxShadow', pulse);
 
   // the robot hops in from the left (three hops, he lands left of the middle of the window) and looks up at the pill

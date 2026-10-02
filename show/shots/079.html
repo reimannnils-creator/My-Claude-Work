@@ -15,46 +15,54 @@
      task card and becomes solid; it hops and "types" on the card while the lid closes. */
   @property --lid { syntax: "<number>"; inherits: true; initial-value: 0; }
 
-  #file { left: 120px; top: 418px; opacity: 0; }
+  @property --h { syntax: "<color>"; inherits: true; initial-value: #3a3a37; }
+  #file { left: 120px; top: 418px; opacity: 0; color: color-mix(in srgb, var(--acc) 55%, var(--dim)); }
   #code { top: 500px; }
-  #floor { left: 1000px; top: 836px; width: 900px; height: 2px; background: #1c1c1b; opacity: 0; }
+  #floor { left: 1000px; top: 836px; width: 900px; height: 2px; background: color-mix(in srgb, var(--acc) 18%, #1c1c1b); opacity: 0; }
 
   /* the window of shot 078 that becomes the base of the laptop (not .lit: its !important border-color would beat the borderColor animation) */
-  #mf { left: 320px; top: 390px; width: 1280px; height: 440px; border-color: var(--acc); box-shadow: 0 0 28px rgba(255, 122, 26, .35); }
-  #mf .bar .title { color: var(--acc); font-size: 24px; top: 7px; }
-  /* its contents (as in the last frame of 078) */
+  #mf { left: 320px; top: 390px; width: 1280px; height: 440px; border-color: var(--acc); background: color-mix(in srgb, var(--acc) 4%, #101010);
+        box-shadow: 0 0 28px color-mix(in srgb, var(--acc) 38%, transparent), 0 22px 50px rgba(0, 0, 0, .45); }
+  #mf > .bar { background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 20%, #151515), #121212); border-bottom-color: color-mix(in srgb, var(--acc) 34%, #2a2a28); }
+  #mf > .bar i { border-color: color-mix(in srgb, var(--acc) 55%, #3a3a37); }
+  #mf .title { font-size: 24px; top: 7px; color: transparent; background: linear-gradient(90deg, var(--acc), var(--acc2)); -webkit-background-clip: text; background-clip: text; left: 540px; right: 540px; }
+  /* its contents (as in the last frame of 078: the left half teal, the right half blue) */
   .grp { top: 390px; width: 640px; height: 440px; }
-  .bubble { border-radius: 16px; }
+  .bubble { border-radius: 16px; border-color: color-mix(in srgb, var(--h) 42%, #2a2a28); background: color-mix(in srgb, var(--h) 5%, #121211); }
   .bubble .ln { left: 22px; }
-  .task { left: 30px; width: 580px; height: 92px; border: 2px solid var(--faint); border-radius: 14px; background: #121211; }
-  .task .ring { left: 20px; top: 26px; width: 36px; height: 36px; border-radius: 50%; border: 3px solid #3a3a37; }
+  .bubble .ln.hi, .task .ln.hi { background: color-mix(in srgb, var(--h) 40%, #4a4a46); }
+  .task { left: 30px; width: 580px; height: 92px; border: 2px solid color-mix(in srgb, var(--h) 40%, #2a2a28); border-radius: 14px; background: color-mix(in srgb, var(--h) 5%, #121211); }
+  .task .ring { left: 20px; top: 26px; width: 36px; height: 36px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--h) 62%, #3a3a37); }
   .task .ln { left: 78px; }
   .task .trk { left: 78px; top: 68px; width: 470px; height: 6px; border-radius: 3px; background: #2a2a28; }
-  .task .fill { left: 78px; top: 68px; width: 470px; height: 6px; border-radius: 3px; background: var(--acc); transform-origin: 0 50%; }
-  #cur { left: 30px; top: 382px; width: 580px; height: 38px; border: 2px solid var(--faint); border-radius: 19px; }
+  .task .fill { left: 78px; top: 68px; width: 470px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--h), color-mix(in srgb, var(--h) 50%, #ffffff)); }
+  #cur { left: 30px; top: 382px; width: 580px; height: 38px; border: 2px solid color-mix(in srgb, var(--h) 34%, #2a2a28); border-radius: 19px; }
 
   /* the lid rig: everything in it turns about the hinge H = (1770, 800); the clip hides what sinks below the base */
   #clip { left: 0; top: 0; width: 1920px; height: 800px; overflow: hidden; }
   #rig { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 1770px 800px; rotate: calc(var(--lid) * 1deg); }
   #lean { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 1770px 800px; rotate: -10deg; }   /* the open lid leans 10 deg: so -80 deg shuts it flat */
-  #slab { left: 1770px; top: 800px; width: 30px; height: 0; border: 3px solid var(--edge); border-left-color: var(--acc); background: #101010; border-radius: 8px 8px 4px 4px;
-          box-shadow: -8px 0 30px rgba(255, 122, 26, .22); }
+  /* the lid: a dark slab whose inner (screen) face carries a 4 px lit edge, a gradient from blue at the far end to teal at the hinge */
+  #slab { left: 1770px; top: 800px; width: 30px; height: 0; border: 3px solid color-mix(in srgb, var(--acc2) 40%, #3a3a37); border-left-color: transparent; border-radius: 8px 8px 4px 4px;
+          background: linear-gradient(180deg, var(--acc2), var(--acc)) left top / 4px 100% no-repeat border-box, color-mix(in srgb, var(--acc2) 5%, #101010);
+          box-shadow: -8px 0 30px color-mix(in srgb, var(--acc) 26%, transparent); }
   #beamfade { left: 0; top: 0; width: 1920px; height: 1080px; opacity: 0; }
-  /* the screen light fades with the lid angle: --lid is inherited from the rig, nothing is copied */
+  /* the screen light (teal) fades with the lid angle: --lid is inherited from the rig, nothing is copied */
   #beam { left: 1420px; top: 360px; width: 350px; height: 440px; opacity: clamp(0, calc(1 + var(--lid) / 70), 1);
-          background: linear-gradient(to left, rgba(255, 122, 26, .22), rgba(255, 122, 26, 0));
+          background: linear-gradient(to left, color-mix(in srgb, var(--acc) 30%, transparent), color-mix(in srgb, var(--acc2) 4%, transparent));
           clip-path: polygon(100% 0, 100% 100%, 0 100%, 0 22%); }
-  #pin { left: 1761px; top: 791px; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--edge); background: #131312; opacity: 0; }
+  #pin { left: 1761px; top: 791px; width: 18px; height: 18px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--acc2) 45%, #3a3a37); background: #131312; opacity: 0; }
   #flash { left: 1330px; top: 530px; width: 300px; height: 300px; border-radius: 50%; border: 3px solid var(--acc); opacity: 0; }
 
   /* the floating task card with the copy on top */
   #cardwrap { left: 0; top: 0; width: 1920px; height: 1080px; }
-  #card { left: 960px; top: 470px; width: 300px; height: 230px; border: 3px solid var(--edge); border-radius: 18px; background: #111110; opacity: 0;
-          box-shadow: 0 18px 40px rgba(0, 0, 0, .5); }
-  #card .lab { left: 20px; top: 12px; font-size: 24px; line-height: 1; color: var(--dim); }
-  #card .sep { left: 20px; top: 100px; width: 256px; height: 2px; background: #2a2a28; }
+  #card { left: 960px; top: 470px; width: 300px; height: 230px; border: 3px solid color-mix(in srgb, var(--acc2) 40%, #3a3a37); border-radius: 18px; background: color-mix(in srgb, var(--acc2) 5%, #111110); opacity: 0;
+          box-shadow: 0 18px 40px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .06); }
+  #card .lab { left: 20px; top: 12px; font-size: 24px; line-height: 1; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--acc2) 55%, var(--dim)); }
+  #card .sep { left: 20px; top: 100px; width: 256px; height: 2px; background: color-mix(in srgb, var(--acc2) 22%, #2a2a28); }
   #card .ln { left: 20px; }
-  #card .fill { height: 9px; border-radius: 5px; background: var(--acc); transform-origin: 0 50%; scale: 0 1; }
+  #card .ln.hi { background: color-mix(in srgb, var(--acc2) 38%, #4a4a46); }
+  #card .fill { height: 9px; border-radius: 5px; background: linear-gradient(90deg, var(--acc), var(--acc2)); clip-path: inset(0 100% 0 0 round 5px); }
   #g { --size: 240; --bx: 1480; --by: 800; --op: 0; }
   #c { --size: 240; --bx: 1110; --by: 470; --op: 0; }
 </style>
@@ -65,16 +73,16 @@
 
   <div class="win" id="mf"><div class="bar"><i></i><i></i><i></i><div class="title">Claude</div></div></div>
   <div id="oldc">
-    <div class="grp" style="left:320px">
+    <div class="grp" style="left:320px;--h:var(--acc)">
       <div class="bubble ai" style="left:30px;top:74px;width:400px;height:84px"><div class="ln hi" style="top:24px;width:300px"></div><div class="ln" style="top:48px;width:210px"></div></div>
       <div class="bubble me" style="left:200px;top:176px;width:410px;height:64px"><div class="ln hi" style="top:28px;width:320px"></div></div>
       <div class="bubble ai" style="left:30px;top:258px;width:440px;height:104px"><div class="ln hi" style="top:24px;width:340px"></div><div class="ln" style="top:48px;width:380px"></div><div class="ln" style="top:72px;width:190px"></div></div>
       <div id="cur"></div>
     </div>
-    <div class="grp" style="left:960px">
-      <div class="task" style="top:74px"><div class="ring" style="border-color:#ff7a1a;background:rgba(255,122,26,.9)"></div><div class="ln hi" style="top:22px;width:300px"></div><div class="ln" style="top:44px;width:210px"></div><div class="trk"></div><div class="fill" style="scale:1 1"></div></div>
-      <div class="task" style="top:182px"><div class="ring"></div><div class="ln hi" style="top:22px;width:260px"></div><div class="ln" style="top:44px;width:330px"></div><div class="trk"></div><div class="fill" style="scale:.8 1"></div></div>
-      <div class="task" style="top:290px"><div class="ring"></div><div class="ln hi" style="top:22px;width:320px"></div><div class="ln" style="top:44px;width:150px"></div><div class="trk"></div><div class="fill" style="scale:.4 1"></div></div>
+    <div class="grp" style="left:960px;--h:var(--acc2)">
+      <div class="task" style="top:74px"><div class="ring" style="border-color:var(--h);background:color-mix(in srgb, var(--h) 90%, transparent)"></div><div class="ln hi" style="top:22px;width:300px"></div><div class="ln" style="top:44px;width:210px"></div><div class="trk"></div><div class="fill" style="clip-path:inset(0 0% 0 0 round 3px)"></div></div>
+      <div class="task" style="top:182px"><div class="ring"></div><div class="ln hi" style="top:22px;width:260px"></div><div class="ln" style="top:44px;width:330px"></div><div class="trk"></div><div class="fill" style="clip-path:inset(0 20% 0 0 round 3px)"></div></div>
+      <div class="task" style="top:290px"><div class="ring"></div><div class="ln hi" style="top:22px;width:320px"></div><div class="ln" style="top:44px;width:150px"></div><div class="trk"></div><div class="fill" style="clip-path:inset(0 60% 0 0 round 3px)"></div></div>
     </div>
   </div>
 
@@ -135,8 +143,11 @@
   Shot.kf('#mf', 'width', [[0, '1280px'], [4, '1280px'], [26, '560px', 'inOutCubic']]);
   Shot.kf('#mf', 'height', [[0, '440px'], [4, '440px'], [26, '34px', 'inOutCubic']]);
   Shot.kf('#mf', 'borderRadius', [[0, '14px'], [4, '14px'], [26, '6px 6px 16px 16px', 'inOutCubic']]);
-  Shot.kf('#mf', 'borderColor', [[0, '#ff7a1a'], [4, '#ff7a1a'], [30, '#3a3a37', 'inOutSine']]);
-  Shot.kf('#mf', 'boxShadow', [[0, '0 0 28px rgba(255,122,26,.35)'], [4, '0 0 28px rgba(255,122,26,.35)'], [30, '0 0 0 rgba(255,122,26,0)', 'inOutSine'], [228, '0 0 0 rgba(255,122,26,0)'], [231, '0 0 30px rgba(255,122,26,.5)', 'outCubic'], [250, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  const SH_A = '0 0 28px color-mix(in srgb, var(--acc) 38%, transparent), 0 22px 50px rgba(0,0,0,.45)', SH_B = '0 0 0 transparent, 0 10px 24px rgba(0,0,0,.5)';
+  const DECK = 'color-mix(in srgb, var(--acc2) 40%, #3a3a37)';
+  Shot.kf('#mf', 'borderColor', [[0, 'var(--acc)'], [4, 'var(--acc)'], [30, DECK, 'inOutSine']]);
+  Shot.kf('#mf', 'backgroundColor', [[0, 'color-mix(in srgb, var(--acc) 4%, #101010)'], [4, 'color-mix(in srgb, var(--acc) 4%, #101010)'], [30, 'color-mix(in srgb, var(--acc2) 7%, #101010)', 'inOutSine']]);
+  Shot.kf('#mf', 'boxShadow', [[0, SH_A], [4, SH_A], [30, SH_B, 'inOutSine'], [228, SH_B], [231, '0 0 30px color-mix(in srgb, var(--acc) 50%, transparent), 0 10px 24px rgba(0,0,0,.5)', 'outCubic'], [250, SH_B, 'inOutSine']]);
   Shot.kf('#mf', 'translate', [[0, '0px 0px'], [228, '0px 0px'], [231, '0px 3px', 'outCubic'], [238, '0px 0px', 'outBack']]);
   Shot.kf('#floor', 'opacity', [[0, 0], [20, 0], [34, 1, 'outCubic']]);
   Shot.kf('#slab', 'opacity', [[0, 0], [11, 0], [12, 1, 'step']]);
@@ -166,20 +177,21 @@
   Shot.kf('#card', 'opacity', [[0, 0], [34, 0], [44, 1, 'outCubic']]);
   Shot.kf('#card', 'translate', [[0, '640px 90px'], [34, '640px 90px'], [45, '330px -140px', 'outCubic'], [58, '0px 0px', 'inOutSine']]);   // an arc over the robot's head
   Shot.kf('#card', 'scale', [[0, 0.25], [34, 0.25], [58, 1, 'outBack']]);
-  Shot.kf('#card', 'borderColor', [[0, '#3a3a37'], [66, '#3a3a37'], [76, '#ff7a1a', 'outCubic'], [100, '#ff7a1a'], [140, '#3a3a37', 'inOutSine']]);
+  Shot.kf('#card', 'borderColor', [[0, DECK], [66, DECK], [76, 'var(--acc2)', 'outCubic'], [100, 'var(--acc2)'], [140, DECK, 'inOutSine']]);
   Shot.kf('#d1', 'scale', [[0, '0 1'], [52, '0 1'], [64, '1 1', 'outCubic']]);
   Shot.kf('#d2', 'scale', [[0, '0 1'], [60, '0 1'], [70, '1 1', 'outCubic']]);
   // the copy's typing: every landing fills the work rows a bit more (cumulative, row after row), the card dips under his feet
   const rows = ['w1', 'w2', 'w3', 'w4'];
   rows.forEach((id, r) => {
-    const k = [[0, '0 1']];
+    const clip = (v) => 'inset(0 ' + ((1 - v) * 100).toFixed(2) + '% 0 0 round 5px)';
+    const k = [[0, clip(0)]];
     TYPE_LAND.forEach((L, i) => {
       const P = (i + 1) * rows.length / TYPE_LAND.length;           // total rows' worth of text after this landing
       const prev = i * rows.length / TYPE_LAND.length;
       const v = Math.max(0, Math.min(1, P - r)), pv = Math.max(0, Math.min(1, prev - r));
-      k.push([L, pv + ' 1'], [L + 8, v + ' 1', 'outCubic']);
+      k.push([L, clip(pv)], [L + 8, clip(v), 'outCubic']);
     });
-    Shot.kf('#' + id, 'scale', k);
+    Shot.kf('#' + id, 'clipPath', k);
   });
   const dip = [[0, '0px 0px']];
   TYPE_LAND.forEach((L) => dip.push([L - 1, '0px 0px'], [L + 2, '0px 5px', 'outCubic'], [L + 9, '0px 0px', 'inOutSine']));

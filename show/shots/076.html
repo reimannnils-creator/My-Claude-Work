@@ -5,45 +5,58 @@
 <title>076</title>
 <link rel="stylesheet" href="../lib/theme.css">
 <link rel="stylesheet" href="../lib/robot.css">
+<link rel="stylesheet" href="../lib/ui.css">
 <style>
   /* Shot 076 — "The timeline". Starts on the last frame of 075 (the word Cowork, the cursor, the robot in the corner).
      The word shrinks to a heading, a horizontal line draws itself with three dots, and the robot hops along it:
      he lands on the first dot as "January" is spoken (it lights), then on the second (it lights), the third stays dim.
      At the end the timeline fades and the word grows back to its big size for shot 077. */
-  #hd { left: 743.2px; top: 478px; font-size: 120px; line-height: 1; white-space: pre; color: var(--fg); }
+  .stage { --cow: #8da2c2; }
+  #hd { left: 743.2px; top: 478px; font-size: 120px; line-height: 1; white-space: pre; color: var(--cow); }
   #hd span { display: inline-block; }
-  #cur { left: 743.2px; top: 488px; width: 56px; height: 104px; background: var(--acc); border-radius: 3px;
-         box-shadow: 0 0 26px rgba(255, 122, 26, .35); translate: 433.6px 0; }
+  #cur { left: 743.2px; top: 488px; width: 56px; height: 104px; background: linear-gradient(180deg, var(--acc), var(--acc2)); border-radius: 3px;
+         box-shadow: 0 0 26px color-mix(in srgb, var(--acc) 45%, transparent); translate: 433.6px 0; }
+  .cb { width: 34px; height: 34px; border: 0 solid color-mix(in srgb, var(--cow) 55%, transparent); }
+  #cb1 { left: 670px; top: 436px; border-left-width: 3px; border-top-width: 3px; border-top-left-radius: 8px; }
+  #cb2 { left: 1216px; top: 436px; border-right-width: 3px; border-top-width: 3px; border-top-right-radius: 8px; }
+  #cb3 { left: 670px; top: 606px; border-left-width: 3px; border-bottom-width: 3px; border-bottom-left-radius: 8px; }
+  #cb4 { left: 1216px; top: 606px; border-right-width: 3px; border-bottom-width: 3px; border-bottom-right-radius: 8px; }
   #b { --size: 120; --bx: 70; --by: 880; --rot: 9; --lx: .9; --ly: -.15; }
 
+  /* three milestones, three hues: research preview gold, web and mobile blue, one Claude teal (the scene accent) */
   #tl { left: 0; top: 0; width: 1920px; height: 1080px; }
-  .trk { top: 639px; height: 3px; transform-origin: 0 50%; }
-  #t1 { left: 240px; width: 720px; background: #2a2a28; }
-  #t2 { left: 960px; width: 720px; background: repeating-linear-gradient(90deg, #2a2a28 0 16px, transparent 16px 32px); }
-  #bar { left: 240px; width: 720px; background: var(--acc); box-shadow: 0 0 14px rgba(255, 122, 26, .5); scale: 0 1; }
-  .node { top: 625px; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; border: 3px solid #3a3a37; background: #0d0d0d; }
-  .ring { top: 625px; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; border: 3px solid var(--acc); opacity: 0; }
+  .trk { top: 639px; height: 3px; border-radius: 2px; clip-path: inset(0 100% 0 0); }
+  #t1 { left: 240px; width: 720px; background: linear-gradient(90deg, color-mix(in srgb, var(--c-gold) 24%, #2a2a28), color-mix(in srgb, var(--c-blue) 24%, #2a2a28)); }
+  #t2 { left: 960px; width: 720px; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--c-blue) 40%, transparent) 0 16px, transparent 16px 32px);
+        -webkit-mask-image: linear-gradient(90deg, #000, rgba(0,0,0,.5)); mask-image: linear-gradient(90deg, #000, rgba(0,0,0,.5)); }
+  #bar { left: 240px; width: 720px; background: linear-gradient(90deg, var(--c-gold) 0, var(--c-gold) 16.7%, var(--c-blue) 100%);
+         box-shadow: 0 0 14px color-mix(in srgb, var(--c-blue) 40%, transparent); }
+  #ticks { left: 240px; top: 654px; width: 1440px; height: 8px; background: repeating-linear-gradient(90deg, #34342f 0 2px, transparent 2px 48px); clip-path: inset(0 100% 0 0); }
+  .node { top: 625px; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--h) 34%, #2a2a28); background: #0d0d0d; }
+  .ring { top: 625px; width: 30px; height: 30px; margin-left: -15px; border-radius: 50%; border: 3px solid var(--h); opacity: 0; }
   .lab { top: 690px; width: 520px; margin-left: -260px; text-align: center; white-space: pre; opacity: 0; }
   .lab .d { display: block; font-size: 36px; line-height: 1.2; color: var(--dim); }
-  .lab .t { display: block; font-size: 26px; line-height: 1.5; color: #6a6a64; }
+  .lab .chip { margin-top: 10px; opacity: .5; }
 </style>
 </head>
 <body>
 <div class="stage">
   <div id="hd"><span>C</span><span>o</span><span>w</span><span>o</span><span>r</span><span>k</span></div>
   <div id="cur"></div>
+  <div class="cb" id="cb1"></div><div class="cb" id="cb2"></div><div class="cb" id="cb3"></div><div class="cb" id="cb4"></div>
   <div id="tl">
+    <div id="ticks"></div>
     <div class="trk" id="t1"></div>
     <div class="trk" id="t2"></div>
     <div class="trk" id="bar"></div>
-    <div class="ring" id="r1" style="left:360px"></div>
-    <div class="ring" id="r2" style="left:960px"></div>
-    <div class="node" id="n1" style="left:360px"></div>
-    <div class="node" id="n2" style="left:960px"></div>
-    <div class="node" id="n3" style="left:1560px"></div>
-    <div class="lab" id="l1" style="left:360px"><span class="d">12 Jan 2026</span><span class="t">research preview</span></div>
-    <div class="lab" id="l2" style="left:960px"><span class="d">7 Jul 2026</span><span class="t">web and mobile</span></div>
-    <div class="lab" id="l3" style="left:1560px"><span class="d">16 Sep 2026</span><span class="t">one Claude</span></div>
+    <div class="ring" id="r1" style="left:360px;--h:var(--c-gold)"></div>
+    <div class="ring" id="r2" style="left:960px;--h:var(--c-blue)"></div>
+    <div class="node" id="n1" style="left:360px;--h:var(--c-gold)"></div>
+    <div class="node" id="n2" style="left:960px;--h:var(--c-blue)"></div>
+    <div class="node" id="n3" style="left:1560px;--h:var(--c-teal)"></div>
+    <div class="lab" id="l1" style="left:360px;--h:var(--c-gold)"><span class="d">12 Jan 2026</span><span class="chip c-gold">research preview</span></div>
+    <div class="lab" id="l2" style="left:960px;--h:var(--c-blue)"><span class="d">7 Jul 2026</span><span class="chip c-blue">web and mobile</span></div>
+    <div class="lab" id="l3" style="left:1560px;--h:var(--c-teal)"><span class="d">16 Sep 2026</span><span class="chip c-teal">one Claude</span></div>
   </div>
   <div class="robot idle" id="b"></div>
 </div>
@@ -66,13 +79,14 @@
 
   // 1. the word becomes a heading (frames 6-38); the cursor goes out first
   Shot.kf('#cur', 'opacity', [[0, 1], [4, 0, 'step']]);
+  ['cb1', 'cb2', 'cb3', 'cb4'].forEach((id) => Shot.kf('#' + id, 'opacity', [[0, 1], [10, 0, 'inOutSine']]));
   Shot.kf('#hd', 'left', [[0, '743.2px'], [6, '743.2px'], [38, '240px', 'inOutCubic'], [170, '240px'], [199, '743.2px', 'inOutCubic']]);
   Shot.kf('#hd', 'top', [[0, '478px'], [6, '478px'], [38, '232px', 'inOutCubic'], [170, '232px'], [199, '380px', 'inOutCubic']]);
   Shot.kf('#hd', 'fontSize', [[0, '120px'], [6, '120px'], [38, '48px', 'inOutCubic'], [170, '48px'], [199, '120px', 'inOutCubic']]);
 
   // 2. the line draws from left to right, the dots pop where it passes
-  Shot.kf('#t1', 'scale', [[0, '0 1'], [22, '0 1'], [70, '1 1', 'inOutSine']]);
-  Shot.kf('#t2', 'scale', [[0, '0 1'], [44, '0 1'], [76, '1 1', 'inOutSine']]);
+  const reveal = (id, f0, f1) => Shot.kf('#' + id, 'clipPath', [[0, 'inset(0 100% 0 0)'], [f0, 'inset(0 100% 0 0)'], [f1, 'inset(0 0% 0 0)', 'inOutSine']]);
+  reveal('t1', 22, 70); reveal('t2', 44, 76); reveal('ticks', 24, 74);
   const pops = [[30, 'n1', 'l1'], [44, 'n2', 'l2'], [60, 'n3', 'l3']];
   pops.forEach(([f, n, l]) => {
     Shot.kf('#' + n, 'scale', [[0, 0], [f, 0], [f + 10, 1, 'outBack']]);
@@ -81,20 +95,22 @@
 
   // 3. a dot lights: fill, glow, a ring that expands, the label turns bright
   const light = (n, r, l, f) => {
-    Shot.kf('#' + n, 'backgroundColor', [[0, '#0d0d0d'], [f, '#0d0d0d'], [f + 6, '#ff7a1a', 'outCubic']]);
-    Shot.kf('#' + n, 'borderColor', [[0, '#3a3a37'], [f, '#3a3a37'], [f + 6, '#ff7a1a', 'outCubic']]);
-    Shot.kf('#' + n, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [f, '0 0 0 rgba(255,122,26,0)'], [f + 8, '0 0 26px rgba(255,122,26,.7)', 'outCubic']]);
+    const dim = 'color-mix(in srgb, var(--h) 34%, #2a2a28)';
+    Shot.kf('#' + n, 'backgroundColor', [[0, '#0d0d0d'], [f, '#0d0d0d'], [f + 6, 'var(--h)', 'outCubic']]);
+    Shot.kf('#' + n, 'borderColor', [[0, dim], [f, dim], [f + 6, 'var(--h)', 'outCubic']]);
+    Shot.kf('#' + n, 'boxShadow', [[0, '0 0 0 transparent'], [f, '0 0 0 transparent'], [f + 8, '0 0 26px color-mix(in srgb, var(--h) 70%, transparent)', 'outCubic']]);
     Shot.kf('#' + r, 'opacity', [[0, 0], [f, 0.9], [f + 22, 0, 'outCubic']]);
     Shot.kf('#' + r, 'scale', [[0, 1], [f, 1], [f + 22, 3.4, 'outCubic']]);
-    Shot.kf('#' + l + ' .d', 'color', [[0, '#7c7c76'], [f, '#7c7c76'], [f + 10, '#d8d8d0', 'outCubic']]);
+    Shot.kf('#' + l + ' .d', 'color', [[0, '#7c7c76'], [f, '#7c7c76'], [f + 10, 'color-mix(in srgb, var(--h) 45%, #f0f0e8)', 'outCubic']]);
+    Shot.kf('#' + l + ' .chip', 'opacity', [[0, 0.5], [f, 0.5], [f + 10, 1, 'outCubic']]);
   };
   light('n1', 'r1', 'l1', LIT1);
   light('n2', 'r2', 'l2', LIT2);
-  // the orange line follows him: first to dot 1, then on to dot 2 (scale of a 720 px bar: 120 px = .1667, 720 px = 1)
-  Shot.kf('#bar', 'scale', [[0, '0 1'], [LIT1 - 14, '0 1'], [LIT1, '0.1667 1', 'outCubic'], [110, '0.1667 1'], [LIT2, '1 1', 'inOutSine']]);
+  // the gradient line (gold -> blue) follows him: first to dot 1, then on to dot 2 (a 720 px bar: 120 px = 16.7 %, 720 px = 100 %)
+  Shot.kf('#bar', 'clipPath', [[0, 'inset(0 100% 0 0)'], [LIT1 - 14, 'inset(0 100% 0 0)'], [LIT1, 'inset(0 83.3% 0 0)', 'outCubic'], [110, 'inset(0 83.3% 0 0)'], [LIT2, 'inset(0 0% 0 0)', 'inOutSine']]);
 
   // 4. the end: the timeline fades out (the third dot never lit)
-  ['t1', 't2', 'bar', 'n1', 'n2', 'n3', 'l1', 'l2', 'l3'].forEach((id) => {
+  ['ticks', 't1', 't2', 'bar', 'n1', 'n2', 'n3', 'l1', 'l2', 'l3'].forEach((id) => {
     if (id.startsWith('l')) return;      // the labels get their own opacity keys below (appear + fade in one animation)
     Shot.kf($(id), 'opacity', [[0, 1], [168, 1], [186, 0, 'inOutSine']]);
   });

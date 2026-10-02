@@ -22,7 +22,7 @@
   .dev .ln { height: 8px; transform-origin: 0 50%; }
   .win > .bar .url { left: 96px; right: 14px; top: 8px; height: 28px; border-radius: 8px; background: #1a1a19; color: var(--dim); font-size: 20px; line-height: 28px; padding: 0 12px; white-space: pre; }
   .sl { stroke: #34342f; stroke-width: 2; stroke-dasharray: 8 10; fill: none; }
-  .sp { stroke: #ff7a1a; stroke-width: 4; stroke-linecap: round; fill: none; stroke-dasharray: 40 1960; stroke-dashoffset: 40; opacity: 0; }
+  .sp { stroke: var(--acc); stroke-width: 4; stroke-linecap: round; fill: none; stroke-dasharray: 40 1960; stroke-dashoffset: 40; opacity: 0; }
   .code { font-size: 24px; line-height: 1; white-space: pre; color: var(--dim); }
   .cr { width: 3px; height: 18px; background: var(--acc); animation: caretblink 1000ms step-end infinite; animation-delay: calc(var(--t0, 0) * -1ms); }
   .cr.blk { width: 14px; height: 26px; }
@@ -146,11 +146,16 @@
   const CEN = {"phone":[250,570],"tablet":[610,320],"browser":[1310,320],"editor":[1670,570],"terminal":[1310,750],"laptop":[610,750]};
   const PAIRS = [["phone","tablet"],["tablet","browser"],["browser","editor"],["editor","terminal"],["terminal","laptop"],["laptop","phone"],["phone","browser"],["browser","terminal"],["terminal","phone"],["tablet","editor"],["editor","laptop"],["laptop","tablet"]];
   const REST0 = [960, 660];                                    // where he rests in the middle (the handoff position)
-  const EDGE = '#3a3a37', ACC = '#ff7a1a', REST = '#a85416', DIMT = '#7c7c76', RESTT = '#c4651b';
-  const GLOW0 = '0 0 0 rgba(255,122,26,0)', GLOW1 = '0 0 30px rgba(255,122,26,.5)';
+  const EDGE = '#3a3a37', ACC = 'var(--acc)', REST = 'color-mix(in srgb, var(--acc) 65%, #0d0d0d)', DIMT = '#7c7c76', RESTT = 'color-mix(in srgb, var(--acc) 78%, #0d0d0d)';
+  const GLOW0 = '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', GLOW1 = '0 0 30px color-mix(in srgb, var(--acc) 50%, transparent)';
   const $ = (id) => document.getElementById(id);
   /* lit track of one outline. start: 'grey' | 'rest'. events: {f, kind: 'hit'|'grey'|'rest'}; a hit flashes orange and settles at "rest" (or grey if after:'grey') */
   function litTrack(devId, labId, start, events, after = 'rest') {
+    // v2: every device in its own hue (identical in all shots of the scene): phone pink, tablet violet, laptop blue, browser cyan, terminal green, editor gold
+    const HUES = { phone: '#ff5ca8', tablet: '#a58bff', laptop: '#5a9bff', browser: '#35d4e6', terminal: '#46e08a', editor: '#ffc542' };
+    const hk = Object.keys(HUES).find((k) => String([].concat(devId)[0]).includes(k)) || 'browser', HC = HUES[hk];
+    const ACC = HC, REST = `color-mix(in srgb, ${HC} 65%, #0d0d0d)`, RESTT = `color-mix(in srgb, ${HC} 78%, #0d0d0d)`;
+    const GLOW1 = `0 0 30px color-mix(in srgb, ${HC} 55%, transparent)`;
     let col = start === 'rest' ? REST : EDGE, lc = start === 'rest' ? RESTT : DIMT;
     const b = [[0, col]], l = [[0, lc]], s = [[0, GLOW0]];
     let last = 0;
@@ -195,7 +200,7 @@
     const z = a + DUR;
     const boxes = n === 'laptop' ? ['laptop', 'base'] : [n];
     boxes.forEach((bx) => {
-      const g = mkPath('g-' + bx, bx, '#3a3a37', 3, '1 1'), h = mkPath('h-' + bx, bx, '#ff7a1a', 4, '0.05 1.2');
+      const g = mkPath('g-' + bx, bx, '#3a3a37', 3, '1 1'), h = mkPath('h-' + bx, bx, 'var(--acc)', 4, '0.05 1.2');
       Shot.kf(g, 'strokeDashoffset', [[0, 1], [a, 1], [z, 0, 'inOutCubic']]);
       Shot.kf(g, 'opacity', [[0, 1], [z + 8, 1], [z + 9, 0, 'step']]);
       Shot.kf(h, 'strokeDashoffset', [[0, 0.05], [a, 0.05], [z, -0.95, 'inOutCubic']]);

@@ -79,7 +79,7 @@
 .robot .bk-body {
   position: absolute;
   inset: 0;
-  background: var(--acc);
+  background: var(--bot);
   border-radius: calc((var(--r) * (1 - var(--cur)) + 3 * var(--cur)) * var(--size) / 360 * 1px);
   box-shadow: 0 0 calc(var(--size) * .16px * var(--glow)) rgba(255, 122, 26, .28);
 }
@@ -129,7 +129,7 @@
   width: calc(var(--size) * .024px);
   height: calc(var(--size) * .17px);
   margin-left: calc(var(--size) * -.012px);
-  background: var(--acc);
+  background: var(--bot);
   transform-origin: 50% 100%;
   rotate: calc((var(--ant) + var(--antsw)) * 1deg);
   scale: 1 var(--antl);
@@ -155,7 +155,7 @@
   top: calc(100% - var(--size) * .012px);
   width: 17%;
   height: calc(var(--size) * .087px);
-  background: var(--acc);
+  background: var(--bot);
   border-radius: 0 0 calc(var(--size) * .035px) calc(var(--size) * .035px);
   transform-origin: 50% 0;
   scale: 1 var(--ft);
@@ -184,11 +184,11 @@
 .robot.cursor.idle { animation: bk-cursor 1000ms step-end infinite, bk-eyeblink 3200ms var(--ease) infinite, bk-sway 2000ms var(--ease) infinite; }
 
 /* Copies/ghosts share the look but not the fill. */
-.robot.ghost .bk-body { background: transparent; border: 3px solid var(--acc-dim); box-shadow: none; }
+.robot.ghost .bk-body { background: transparent; border: 3px solid color-mix(in srgb, var(--bot) 45%, #0d0d0d); box-shadow: none; }
 .robot.ghost .bk-visor { display: none; }
-.robot.ghost .bk-eyes i { background: var(--acc-dim); box-shadow: none; }
-.robot.ghost .bk-ant, .robot.ghost .bk-foot { background: var(--acc-dim); }
-.robot.ghost .bk-tip { background: var(--acc-dim); box-shadow: none; }
+.robot.ghost .bk-eyes i { background: color-mix(in srgb, var(--bot) 45%, #0d0d0d); box-shadow: none; }
+.robot.ghost .bk-ant, .robot.ghost .bk-foot { background: color-mix(in srgb, var(--bot) 45%, #0d0d0d); }
+.robot.ghost .bk-tip { background: color-mix(in srgb, var(--bot) 45%, #0d0d0d); box-shadow: none; }
 
 /* Eyes laid out like a flex row with column-gap: var(--cg) px (at 360 px size).
    The distance between the two eyes' inner edges is exactly --cg. */

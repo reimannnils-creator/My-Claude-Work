@@ -11,44 +11,53 @@
      Two window outlines, "chat" and "Cowork", accelerate in from both sides, hit the robot standing between them
      and squeeze him (his width is exactly the gap between the windows), he is shot upwards out of the closing gap,
      the two frames melt into ONE window labelled "Claude" and he lands on its top edge. */
-  /* the word exactly as shot 077 ends: a C, five invisible letters, and the five letters l-a-u-d-e in the next cells (same DOM = same pixels) */
+  @property --h { syntax: "<color>"; inherits: true; initial-value: #3a3a37; }
+  /* the word exactly as shot 077 ends: the blue-grey letters o-w-o-r-k gone, the six gradient letters C-l-a-u-d-e standing (same DOM = same pixels) */
+  .stage { --cow: #8da2c2; }
   #word, #cl { left: 743.2px; top: 380px; font-size: 120px; line-height: 1; white-space: pre; }
-  #cl { left: 815.45px; }
-  #word span, #cl span { display: inline-block; color: var(--acc); }
-  #word span:nth-child(n+2) { opacity: 0; }
-  #q2 { left: 708.2px; top: 570px; font-size: 44px; line-height: 1; white-space: pre; color: var(--fg); }
+  #word span, #cl span { display: inline-block; }
+  #word span { color: var(--cow); opacity: 0; }
+  #cl span { color: transparent; background-image: linear-gradient(90deg, var(--acc), var(--acc2)); background-size: 433.5px 100%; -webkit-background-clip: text; background-clip: text; }
+  #q2 { left: 708.2px; top: 570px; font-size: 44px; line-height: 1; white-space: pre; color: color-mix(in srgb, var(--acc) 62%, #ecece4); }
+  /* the two windows: "chat" blue, "Cowork" violet (--h); after the merge they turn teal and blue, the colours of the scene */
   .grp { top: 390px; width: 640px; height: 440px; }
-  .grp > .win { left: 0; top: 0; width: 640px; height: 440px; }
-  .grp > .win > .bar .title { font-size: 22px; top: 9px; }      /* ui.css gives window titles 18 px: nothing may be smaller than 20 */
-  #mf { left: 320px; top: 390px; width: 1280px; height: 440px; opacity: 0; border-color: var(--acc); }
-  #mf .title { color: var(--acc); font-size: 24px; top: 7px; }
-  .bubble { border-radius: 16px; }
+  .grp > .win { left: 0; top: 0; width: 640px; height: 440px; border-color: color-mix(in srgb, var(--h) 58%, #34342f); background: color-mix(in srgb, var(--h) 4%, #101010);
+                box-shadow: 0 22px 50px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .06); }
+  .grp > .win > .bar { background: linear-gradient(180deg, color-mix(in srgb, var(--h) 18%, #151515), #121212); border-bottom-color: color-mix(in srgb, var(--h) 30%, #2a2a28); }
+  .grp > .win > .bar i { border-color: color-mix(in srgb, var(--h) 55%, #3a3a37); }
+  .grp > .win > .bar .title { font-size: 22px; top: 9px; color: color-mix(in srgb, var(--h) 70%, #d8d8d0); }      /* ui.css gives window titles 18 px: nothing may be smaller than 20 */
+  #mf { left: 320px; top: 390px; width: 1280px; height: 440px; opacity: 0; border-color: var(--acc); background: color-mix(in srgb, var(--acc) 4%, #101010); }
+  #mf > .bar { background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 20%, #151515), #121212); border-bottom-color: color-mix(in srgb, var(--acc) 34%, #2a2a28); }
+  #mf > .bar i { border-color: color-mix(in srgb, var(--acc) 55%, #3a3a37); }
+  #mf .title { font-size: 24px; top: 7px; color: transparent; background: linear-gradient(90deg, var(--acc), var(--acc2)); -webkit-background-clip: text; background-clip: text; left: 540px; right: 540px; }
+  .bubble { border-radius: 16px; border-color: color-mix(in srgb, var(--h) 42%, #2a2a28); background: color-mix(in srgb, var(--h) 5%, #121211); }
   .bubble .ln { left: 22px; }
-  .task { left: 30px; width: 580px; height: 92px; border: 2px solid var(--faint); border-radius: 14px; background: #121211; }
-  .task .ring { left: 20px; top: 26px; width: 36px; height: 36px; border-radius: 50%; border: 3px solid #3a3a37; }
+  .bubble .ln.hi, .task .ln.hi { background: color-mix(in srgb, var(--h) 40%, #4a4a46); }
+  .task { left: 30px; width: 580px; height: 92px; border: 2px solid color-mix(in srgb, var(--h) 40%, #2a2a28); border-radius: 14px; background: color-mix(in srgb, var(--h) 5%, #121211); }
+  .task .ring { left: 20px; top: 26px; width: 36px; height: 36px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--h) 62%, #3a3a37); }
   .task .ln { left: 78px; }
   .task .trk { left: 78px; top: 68px; width: 470px; height: 6px; border-radius: 3px; background: #2a2a28; }
-  .task .fill { left: 78px; top: 68px; width: 470px; height: 6px; border-radius: 3px; background: var(--acc); transform-origin: 0 50%; }
-  #cur { left: 30px; top: 382px; width: 580px; height: 38px; border: 2px solid var(--faint); border-radius: 19px; }
+  .task .fill { left: 78px; top: 68px; width: 470px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--h), color-mix(in srgb, var(--h) 50%, #ffffff)); }
+  #cur { left: 30px; top: 382px; width: 580px; height: 38px; border: 2px solid color-mix(in srgb, var(--h) 34%, #2a2a28); border-radius: 19px; }
   #b { --size: 140; --bx: 960; --by: 830; }
 </style>
 </head>
 <body>
 <div class="stage">
   <div id="word"><span>C</span><span>o</span><span>w</span><span>o</span><span>r</span><span>k</span></div>
-  <div id="cl"><span>l</span><span>a</span><span>u</span><span>d</span><span>e</span></div>
+  <div id="cl"><span style="background-position:0 0">C</span><span style="background-position:-72.25px 0">l</span><span style="background-position:-144.5px 0">a</span><span style="background-position:-216.75px 0">u</span><span style="background-position:-289px 0">d</span><span style="background-position:-361.25px 0">e</span></div>
   <div id="q2">no new product name</div>
 
   <div class="win" id="mf"><div class="bar"><i></i><i></i><i></i><div class="title">Claude</div></div></div>
 
-  <div class="grp" id="gl" style="left:320px">
+  <div class="grp" id="gl" style="left:320px;--h:var(--c-blue)">
     <div class="win" id="fl"><div class="bar"><i></i><i></i><i></i><div class="title">chat</div></div></div>
     <div class="bubble ai" style="left:30px;top:74px;width:400px;height:84px"><div class="ln hi" style="top:24px;width:300px"></div><div class="ln" style="top:48px;width:210px"></div></div>
     <div class="bubble me" style="left:200px;top:176px;width:410px;height:64px"><div class="ln hi" style="top:28px;width:320px"></div></div>
     <div class="bubble ai" style="left:30px;top:258px;width:440px;height:104px"><div class="ln hi" style="top:24px;width:340px"></div><div class="ln" style="top:48px;width:380px"></div><div class="ln" style="top:72px;width:190px"></div></div>
     <div id="cur"></div>
   </div>
-  <div class="grp" id="gr" style="left:960px">
+  <div class="grp" id="gr" style="left:960px;--h:var(--c-violet)">
     <div class="win" id="fr"><div class="bar"><i></i><i></i><i></i><div class="title">Cowork</div></div></div>
     <div class="task" style="top:74px"><div class="ring" id="k1"></div><div class="ln hi" style="top:22px;width:300px"></div><div class="ln" style="top:44px;width:210px"></div><div class="trk"></div><div class="fill" id="p1"></div></div>
     <div class="task" style="top:182px"><div class="ring" id="k2"></div><div class="ln hi" style="top:22px;width:260px"></div><div class="ln" style="top:44px;width:330px"></div><div class="trk"></div><div class="fill" id="p2"></div></div>
@@ -90,7 +99,10 @@
   Shot.kf('#fl', 'opacity', [[0, 1], [78, 1], [90, 0, 'inOutSine']]);
   Shot.kf('#fr', 'opacity', [[0, 1], [78, 1], [90, 0, 'inOutSine']]);
   Shot.kf('#mf .title', 'scale', [[0, 1], [90, 1], [96, 1.35, 'outCubic'], [110, 1, 'inOutSine']]);
-  Shot.kf('#mf', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [88, '0 0 0 rgba(255,122,26,0)'], [96, '0 0 46px rgba(255,122,26,.55)', 'outCubic'], [130, '0 0 28px rgba(255,122,26,.35)', 'inOutSine']]);
+  Shot.kf('#mf', 'boxShadow', [[0, '0 0 0 transparent, 0 22px 50px rgba(0,0,0,.45)'], [88, '0 0 0 transparent, 0 22px 50px rgba(0,0,0,.45)'], [96, '0 0 46px color-mix(in srgb, var(--acc) 55%, transparent), 0 22px 50px rgba(0,0,0,.45)', 'outCubic'], [130, '0 0 28px color-mix(in srgb, var(--acc) 38%, transparent), 0 22px 50px rgba(0,0,0,.45)', 'inOutSine']]);
+  // inside the one window the two halves take on the scene's colours: chat blue -> teal, Cowork violet -> blue
+  Shot.kf('#gl', '--h', [[0, 'var(--c-blue)'], [86, 'var(--c-blue)'], [112, 'var(--acc)', 'inOutSine']]);
+  Shot.kf('#gr', '--h', [[0, 'var(--c-violet)'], [86, 'var(--c-violet)'], [112, 'var(--acc2)', 'inOutSine']]);
 
   // ---- 2. the robot: squeezed (width = the gap), shot out of the gap, lands on top, then hops about on the edge
   const kx = [[0, 0]], ky = [[0, 0]], ksx = [[0, 1], [52, 1], [66, 0.5, 'outCubic'], [70, 0.46, 'inOutSine'], [74, 0.78, 'outCubic'], [84, 0.92, 'inOutSine'], [90, 0.96, 'inOutSine'], [92, 1.18, 'outCubic'], [98, 1, 'outBack']];
@@ -119,12 +131,13 @@
   Shot.kf(b, '--glow', [[0, 1], [90, 1], [96, 1.8, 'outCubic'], [130, 1, 'inOutSine']]);
 
   // ---- 3. the work goes on inside the one window: the task bars fill, a ring closes
-  const fill = (id, keys) => Shot.kf('#' + id, 'scale', keys.map(([f, v, e]) => [f, v + ' 1', e]));
+  const fill = (id, keys) => Shot.kf('#' + id, 'clipPath', keys.map(([f, v, e]) => [f, 'inset(0 ' + ((1 - v) * 100).toFixed(2) + '% 0 0 round 3px)', e]));
   fill('p1', [[0, 0.35], [20, 0.35], [52, 0.5, 'inOutSine'], [100, 0.55, 'inOutSine'], [134, 1, 'inOutSine']]);
   fill('p2', [[0, 0.15], [30, 0.15], [100, 0.3, 'inOutSine'], [178, 0.8, 'inOutSine']]);
   fill('p3', [[0, 0.05], [60, 0.05], [110, 0.1, 'inOutSine'], [178, 0.4, 'inOutSine']]);
-  Shot.kf('#k1', 'borderColor', [[0, '#3a3a37'], [134, '#3a3a37'], [142, '#ff7a1a', 'outCubic']]);
-  Shot.kf('#k1', 'backgroundColor', [[0, 'rgba(255,122,26,0)'], [134, 'rgba(255,122,26,0)'], [142, 'rgba(255,122,26,.9)', 'outCubic']]);
+  const ringDim = 'color-mix(in srgb, var(--h) 62%, #3a3a37)';
+  Shot.kf('#k1', 'borderColor', [[0, ringDim], [134, ringDim], [142, 'var(--h)', 'outCubic']]);
+  Shot.kf('#k1', 'backgroundColor', [[0, 'transparent'], [134, 'transparent'], [142, 'color-mix(in srgb, var(--h) 90%, transparent)', 'outCubic']]);
 </script>
 </body>
 </html>

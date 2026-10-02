@@ -13,9 +13,9 @@
      start of 019. */
   /* ---- chat-app kit, shared by shots 013-022: ONE abstract chat app, built from lib/ui.css ---- */
   .k-conv { height: 40px; border-radius: 10px; }
-  .k-conv.sel { background: rgba(255, 122, 26, .09); }
+  .k-conv.sel { background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-conv.sel::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
-  .k-hl { border-radius: 10px; background: rgba(255, 122, 26, .09); }
+  .k-hl { border-radius: 10px; background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-hl::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
   .k-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--edge); }
   .k-conv.sel .k-dot { border-color: var(--acc); }
@@ -198,8 +198,8 @@
 
   // ---- 1. the phone rises like a filling level, the content follows ----
   Shot.kf(ph, 'clipPath', [[0, 'inset(100% 0% 0% 0% round 36px)'], [8, 'inset(100% 0% 0% 0% round 36px)'], [36, 'inset(0% 0% 0% 0% round 36px)', 'outCubic']]);
-  Shot.kf(ph, 'borderColor', [[0, '#3a3a37'], [96, '#3a3a37'], [104, '#ff7a1a', 'outCubic'], [124, '#3a3a37', 'inOutSine']]);
-  Shot.kf(ph, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [96, '0 0 0 rgba(255,122,26,0)'], [104, '0 0 30px rgba(255,122,26,.3)', 'outCubic'], [130, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf(ph, 'borderColor', [[0, '#3a3a37'], [96, '#3a3a37'], [104, 'var(--acc)', 'outCubic'], [124, '#3a3a37', 'inOutSine']]);
+  Shot.kf(ph, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [96, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [104, '0 0 30px color-mix(in srgb, var(--acc) 30%, transparent)', 'outCubic'], [130, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
   [m.hdr[0], m.hdr[1]].forEach((h, i) => K.show(h, 24 + i * 4, 34 + i * 4));
   K.show(m.input, 28, 38); K.show(m.send, 30, 40); K.show(m.pill, 32, 42); K.show(m.ph, 34, 44);
 
@@ -215,7 +215,7 @@
   Shot.kf(card, 'opacity', [[0, 0], [138, 0], [146, 1, 'outCubic']]);
   Shot.kf(card, 'translate', [[0, "0px 90px"], [138, "0px 90px"], [176, "0px 0px", "outBack"]]);
   Shot.kf(card, 'scale', [[0, '0.8'], [138, '0.8'], [176, '1', 'outBack']]);
-  Shot.kf(card, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [138, '0 0 0 rgba(255,122,26,0)'], [176, '0 0 40px rgba(255,122,26,.32)', 'outCubic']]);
+  Shot.kf(card, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [138, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [176, '0 0 40px color-mix(in srgb, var(--acc) 32%, transparent)', 'outCubic']]);
   // the chat behind it calms down
   Shot.kf(m.root, 'opacity', [[0, 1], [140, 1], [180, 0.45, 'inOutSine']]);
 

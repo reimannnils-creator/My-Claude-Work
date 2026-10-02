@@ -16,12 +16,12 @@
   .big { left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
   #base { left: 1120px; top: 832px; width: 560px; height: 20px; border: 3px solid #3a3a37; border-radius: 10px; background: #101010; }
   .slot { top: 872px; width: 128px; height: 46px; border: 2px solid #2a2a28; border-radius: 12px; font-size: 22px; line-height: 42px; text-align: center; color: var(--dim); }
-  #s3 { border-color: #ff7a1a; color: #ff7a1a; box-shadow: 0 0 22px rgba(255,122,26,.35); }
+  #s3 { border-color: var(--acc); color: var(--acc); box-shadow: 0 0 22px color-mix(in srgb, var(--acc) 35%, transparent); }
   #rig { left: 1400px; top: 800px; width: 0; height: 0; transform-origin: 0 0; rotate: 30deg; }
   #arm { left: -16px; top: -190px; width: 32px; height: 190px; border: 3px solid #3a3a37; border-radius: 12px; background: #101010; }
   #plate { left: -125px; top: -214px; width: 250px; height: 24px; border: 3px solid #3a3a37; border-radius: 12px; background: #131312; }
   #disc { left: -34px; top: -34px; width: 68px; height: 68px; border: 3px solid #3a3a37; border-radius: 50%; background: #131312; }
-  #dot { left: -6px; top: -26px; width: 12px; height: 12px; border-radius: 50%; background: #ff7a1a; }
+  #dot { left: -6px; top: -26px; width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(135deg, var(--acc), var(--acc2)); }
 
   #right { left: 920px; top: 0; width: 1920px; height: 1080px; opacity: .3; }
   #svgwin { -webkit-mask-image: linear-gradient(to bottom, transparent 150px, #000 520px); mask-image: linear-gradient(to bottom, transparent 150px, #000 520px); }
@@ -33,7 +33,7 @@
   .dots { right: 28px; top: 0; width: 160px; height: 72px; }
   .dots .d { top: 27px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #3a3a37; background: transparent; }
   .dots .trk { left: 8px; top: 35px; width: 144px; height: 2px; background: #2a2a28; border: 0; border-radius: 1px; }
-  .dots .on { background: #ff7a1a; border-color: #ff7a1a; }
+  .dots .on { background: linear-gradient(135deg, var(--acc), var(--acc2)); border-color: var(--acc); }
   #tg { right: 28px; top: 14px; }
 
   #div { left: 959px; top: 110px; width: 2px; height: 820px; background: #2a2a28; }
@@ -41,7 +41,7 @@
   .cap .w { display: inline-block; }
   .cap .fg { color: var(--fg); }
   .cap .acc { color: var(--acc); }
-  .ring { width: 60px; height: 60px; border: 3px solid #ff7a1a; border-radius: 50%; opacity: 0; }
+  .ring { width: 60px; height: 60px; border: 3px solid var(--acc); border-radius: 50%; opacity: 0; }
   #px, #py { left: 0; top: 0; width: 0; height: 0; }
   #ptr { left: 0; top: 0; width: 40px; height: 60px; transform-origin: 0 0; }
   #ptr svg { left: 0; top: 0; width: 40px; height: 60px; overflow: visible; }
@@ -53,10 +53,10 @@
     <div id="w1">
       <svg class="big" viewBox="0 0 1920 1080">
         <path d="M1332.9,700.5 A120,120 0 0 1 1467.1,700.5" fill="none" stroke="#2a2a28" stroke-width="3" stroke-dasharray="3 9"/>
-        <path d="M1340.0,696.1 A120,120 0 0 1 1460.0,696.1" pathLength="60" fill="none" stroke="#ff7a1a" stroke-width="4" stroke-linecap="round" stroke-dasharray="60 200"/>
+        <path d="M1340.0,696.1 A120,120 0 0 1 1460.0,696.1" pathLength="60" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-dasharray="60 200"/>
         <path d="M1372.0,695.7 L1365.8,672.5 M1428.0,695.7 L1434.2,672.5" stroke="#2a2a28" stroke-width="3" stroke-linecap="round"/>
         <path d="M1348.0,709.9 L1331.0,680.5" stroke="#3a3a37" stroke-width="5" stroke-linecap="round"/>
-        <path d="M1452.0,709.9 L1469.0,680.5" stroke="#ff7a1a" stroke-width="5" stroke-linecap="round"/>
+        <path d="M1452.0,709.9 L1469.0,680.5" stroke="var(--acc)" stroke-width="5" stroke-linecap="round"/>
       </svg>
       <div id="base"></div>
       <div class="slot" id="s0" style="left:1129px">Haiku</div>
@@ -124,7 +124,7 @@
   Shot.kf('#py', 'translate', PY.map(([f, v, e]) => [f, '0px ' + v + 'px', e]));
   Shot.kf('#ptr', 'opacity', [[0, 0], [10, 0], [20, 1, 'outCubic']]);
   Shot.kf('#ptr', 'scale', [[0, 1], [72, 1], [75, 0.82, 'inOutSine'], [82, 1, 'outBack'], [170, 1], [173, 0.82, 'inOutSine'], [180, 1, 'outBack']]);
-  Shot.kf('#ptrp', 'stroke', [[0, '#d8d8d0'], [72, '#d8d8d0'], [75, '#ff7a1a', 'outCubic'], [90, '#d8d8d0', 'inOutSine'], [170, '#d8d8d0'], [173, '#ff7a1a', 'outCubic'], [188, '#d8d8d0', 'inOutSine']]);
+  Shot.kf('#ptrp', 'stroke', [[0, '#d8d8d0'], [72, '#d8d8d0'], [75, 'var(--acc)', 'outCubic'], [90, '#d8d8d0', 'inOutSine'], [170, '#d8d8d0'], [173, 'var(--acc)', 'outCubic'], [188, '#d8d8d0', 'inOutSine']]);
   // click ripples
   [['#ring1', 74], ['#ring2', 172]].forEach(([id, f]) => {
     Shot.kf(id, 'opacity', [[0, 0], [f - 1, 0], [f, 0.9, 'step'], [f + 20, 0, 'outQuad']]);
@@ -132,17 +132,17 @@
   });
 
   // ---- the pill: hovered, pressed (f74), lit while the menu is open; the menu springs out of it (f76) and folds again (f174)
-  Shot.kf('#pill', 'borderColor', [[0, '#3a3a37'], [62, '#3a3a37'], [72, '#7c7c76', 'outCubic'], [74, '#7c7c76'], [80, '#ff7a1a', 'outCubic'], [176, '#ff7a1a'], [196, '#3a3a37', 'inOutSine']]);
-  Shot.kf('#pill', 'color', [[0, '#d8d8d0'], [74, '#d8d8d0'], [80, '#ff7a1a', 'outCubic'], [176, '#ff7a1a'], [196, '#d8d8d0', 'inOutSine']]);
+  Shot.kf('#pill', 'borderColor', [[0, '#3a3a37'], [62, '#3a3a37'], [72, '#7c7c76', 'outCubic'], [74, '#7c7c76'], [80, 'var(--acc)', 'outCubic'], [176, 'var(--acc)'], [196, '#3a3a37', 'inOutSine']]);
+  Shot.kf('#pill', 'color', [[0, '#d8d8d0'], [74, '#d8d8d0'], [80, 'var(--acc)', 'outCubic'], [176, 'var(--acc)'], [196, '#d8d8d0', 'inOutSine']]);
   Shot.kf('#pill', 'scale', [[0, 1], [73, 1], [76, 0.92, 'inOutSine'], [90, 1.03, 'outBack'], [98, 1, 'inOutSine']]);
-  const sh = [[0, '0 0 0 rgba(255,122,26,0)'], [74, '0 0 0 rgba(255,122,26,0)'], [80, '0 0 34px rgba(255,122,26,.65)', 'outCubic'], [110, '0 0 14px rgba(255,122,26,.3)', 'inOutSine'], [176, '0 0 14px rgba(255,122,26,.3)'], [196, '0 0 0 rgba(255,122,26,0)', 'inOutSine']];
-  for (let f = 200; f <= 220; f += 20) sh.push([f, '0 0 0 rgba(255,122,26,0)'], [f + 4, '0 0 22px rgba(255,122,26,.5)', 'outCubic'], [f + 19, '0 0 0 rgba(255,122,26,0)', 'inOutSine']);
+  const sh = [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [74, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [80, '0 0 34px color-mix(in srgb, var(--acc) 65%, transparent)', 'outCubic'], [110, '0 0 14px color-mix(in srgb, var(--acc) 30%, transparent)', 'inOutSine'], [176, '0 0 14px color-mix(in srgb, var(--acc) 30%, transparent)'], [196, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']];
+  for (let f = 200; f <= 220; f += 20) sh.push([f, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [f + 4, '0 0 22px color-mix(in srgb, var(--acc) 50%, transparent)', 'outCubic'], [f + 19, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']);
   Shot.kf('#pill', 'boxShadow', sh);
   Shot.kf('#menu', 'opacity', [[0, 0], [76, 0], [80, 1, 'outCubic'], [176, 1], [196, 0, 'inQuart']]);
   Shot.kf('#menu', 'clipPath', [[0, 'inset(232px 192px 0px 368px round 18px)'], [76, 'inset(232px 192px 0px 368px round 18px)'], [100, 'inset(0px 0px 0px 0px round 18px)', 'outBack'], [176, 'inset(0px 0px 0px 0px round 18px)'], [198, 'inset(232px 192px 0px 368px round 18px)', 'inQuart']]);
   Shot.kf('#menu', 'translate', [[0, '0px 14px'], [76, '0px 14px'], [100, '0px 0px', 'outCubic'], [176, '0px 0px'], [198, '0px 14px', 'inQuart']]);
-  Shot.kf('#r1', 'color', [[0, '#d8d8d0'], [122, '#d8d8d0'], [128, '#ff7a1a', 'outCubic']]);
-  Shot.kf('#r1', 'backgroundColor', [[0, 'rgba(255,122,26,0)'], [122, 'rgba(255,122,26,0)'], [128, 'rgba(255,122,26,.09)', 'outCubic']]);
+  Shot.kf('#r1', 'color', [[0, '#d8d8d0'], [122, '#d8d8d0'], [128, 'var(--acc)', 'outCubic']]);
+  Shot.kf('#r1', 'backgroundColor', [[0, 'color-mix(in srgb, var(--acc) 0%, transparent)'], [122, 'color-mix(in srgb, var(--acc) 0%, transparent)'], [128, 'color-mix(in srgb, var(--acc) 9%, transparent)', 'outCubic']]);
 </script>
 </body>
 </html>

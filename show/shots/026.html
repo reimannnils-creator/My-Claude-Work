@@ -18,14 +18,14 @@
   #svgwin { -webkit-mask-image: linear-gradient(to bottom, transparent 150px, #000 520px); mask-image: linear-gradient(to bottom, transparent 150px, #000 520px); }
   #box { left: 360px; top: 500px; width: 1200px; }
   #send { left: 1490px; top: 514px; }
-  #pill { left: 1260px; top: 514px; width: 216px; color: #ff7a1a; border-color: #ff7a1a; box-shadow: 0 0 14px rgba(255,122,26,.3); }
-  #r1 { color: #ff7a1a; background: rgba(255,122,26,.09); }
+  #pill { left: 1260px; top: 514px; width: 216px; color: var(--acc); border-color: var(--acc); box-shadow: 0 0 14px color-mix(in srgb, var(--acc) 30%, transparent); }
+  #r1 { color: var(--acc); background: color-mix(in srgb, var(--acc) 9%, transparent); }
   #menu { left: 1000px; top: 254px; width: 560px; height: 232px; }
   .row .chipx { right: 28px; top: 16px; position: absolute; }
   .dots { right: 28px; top: 0; width: 160px; height: 72px; }
   .dots .d { top: 27px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #3a3a37; background: transparent; }
   .dots .trk { left: 8px; top: 35px; width: 144px; height: 2px; background: #2a2a28; border: 0; border-radius: 1px; }
-  .dots .on { background: #ff7a1a; border-color: #ff7a1a; }
+  .dots .on { background: linear-gradient(135deg, var(--acc), var(--acc2)); border-color: var(--acc); }
   #tg { right: 28px; top: 14px; }
 
   #file { left: 120px; top: 418px; }
@@ -39,7 +39,7 @@
   #arm { left: -16px; top: -190px; width: 32px; height: 190px; border: 3px solid #3a3a37; border-radius: 12px; background: #101010; }
   #plate { left: -125px; top: -214px; width: 250px; height: 24px; border: 3px solid #3a3a37; border-radius: 12px; background: #131312; }
   #disc { left: -34px; top: -34px; width: 68px; height: 68px; border: 3px solid #3a3a37; border-radius: 50%; background: #131312; }
-  #dot { left: -6px; top: -26px; width: 12px; height: 12px; border-radius: 50%; background: #ff7a1a; }
+  #dot { left: -6px; top: -26px; width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(135deg, var(--acc), var(--acc2)); }
 </style>
 </head>
 <body>
@@ -62,7 +62,7 @@
 
   <svg id="arcs" viewBox="0 0 1920 1080">
     <path d="M1332.9,700.5 A120,120 0 0 1 1467.1,700.5" fill="none" stroke="#2a2a28" stroke-width="3" stroke-dasharray="3 9"/>
-    <path id="sweep" d="M1340.0,696.1 A120,120 0 0 1 1460.0,696.1" pathLength="60" fill="none" stroke="#ff7a1a" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 200"/>
+    <path id="sweep" d="M1340.0,696.1 A120,120 0 0 1 1460.0,696.1" pathLength="60" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 200"/>
     <path d="M1372.0,695.7 L1365.8,672.5 M1428.0,695.7 L1434.2,672.5" stroke="#2a2a28" stroke-width="3" stroke-linecap="round"/>
     <path id="stopL" d="M1348.0,709.9 L1331.0,680.5" stroke="#3a3a37" stroke-width="5" stroke-linecap="round"/>
     <path id="stopR" d="M1452.0,709.9 L1469.0,680.5" stroke="#3a3a37" stroke-width="5" stroke-linecap="round"/>
@@ -107,13 +107,13 @@
       const rot = v['--rot'];
       const idx = Math.max(0, Math.min(3, Math.floor((rot + 30) / 15 + 1e-6)));
       slots.forEach((s, i) => {
-        s.style.borderColor = i === idx ? '#ff7a1a' : '';
-        s.style.color = i === idx ? '#ff7a1a' : '';
-        s.style.boxShadow = i === idx ? '0 0 22px rgba(255,122,26,.35)' : '';
+        s.style.borderColor = i === idx ? 'var(--acc)' : '';
+        s.style.color = i === idx ? 'var(--acc)' : '';
+        s.style.boxShadow = i === idx ? '0 0 22px color-mix(in srgb, var(--acc) 35%, transparent)' : '';
       });
       $('#sweep').style.strokeDasharray = Math.max(0, rot + 30) + ' 200';
-      $('#stopL').style.stroke = rot <= -29.5 ? '#ff7a1a' : '';
-      $('#stopR').style.stroke = rot >= 29.5 ? '#ff7a1a' : '';
+      $('#stopL').style.stroke = rot <= -29.5 ? 'var(--acc)' : '';
+      $('#stopR').style.stroke = rot >= 29.5 ? 'var(--acc)' : '';
     },
   });
 
@@ -124,8 +124,8 @@
   Shot.kf(rig, 'translate', [[0, '-16.16px 328px'], [4, '-16.16px 328px'], [30, '0px 0px', 'outCubic']]);
   Shot.kf(rig, '--pre', [[0, 30], [4, 30], [28, 0, 'outBack']]);
   ['#arm', '#plate', '#disc', '#dot'].forEach((id, i) => Shot.kf(id, 'opacity', [[0, 0], [2, 0], [12 + i, 1, 'outCubic']]));
-  Shot.kf('#plate', 'borderColor', [[0, '#3a3a37'], [126, '#3a3a37'], [132, '#ff7a1a', 'outCubic'], [200, '#ff7a1a'], [226, '#3a3a37', 'inOutSine']]);
-  Shot.kf('#plate', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [126, '0 0 0 rgba(255,122,26,0)'], [134, '0 0 26px rgba(255,122,26,.45)', 'outCubic'], [200, '0 0 26px rgba(255,122,26,.45)'], [226, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf('#plate', 'borderColor', [[0, '#3a3a37'], [126, '#3a3a37'], [132, 'var(--acc)', 'outCubic'], [200, 'var(--acc)'], [226, '#3a3a37', 'inOutSine']]);
+  Shot.kf('#plate', 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [126, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [134, '0 0 26px color-mix(in srgb, var(--acc) 45%, transparent)', 'outCubic'], [200, '0 0 26px color-mix(in srgb, var(--acc) 45%, transparent)'], [226, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
   // the base and the four slots appear (pop) one after another
   Shot.kf('#base', 'opacity', [[0, 0], [8, 0], [20, 1, 'outCubic']]);
   slots.forEach((s, i) => {

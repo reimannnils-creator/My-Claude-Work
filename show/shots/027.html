@@ -22,7 +22,7 @@
   #arm { left: -16px; top: -190px; width: 32px; height: 190px; border: 3px solid #3a3a37; border-radius: 12px; background: #101010; }
   #plate { left: -125px; top: -214px; width: 250px; height: 24px; border: 3px solid #3a3a37; border-radius: 12px; background: #131312; }
   #disc { left: -34px; top: -34px; width: 68px; height: 68px; border: 3px solid #3a3a37; border-radius: 50%; background: #131312; }
-  #dot { left: -6px; top: -26px; width: 12px; height: 12px; border-radius: 50%; background: #ff7a1a; }
+  #dot { left: -6px; top: -26px; width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(135deg, var(--acc), var(--acc2)); }
 
   /* the right half is a copy of the chat input, 920 px to the right in the world; after the pan it sits at x 1010-1870 */
   #right { left: 920px; top: 0; width: 1920px; height: 1080px; opacity: .3; }
@@ -44,10 +44,10 @@
     <div id="w1">
       <svg id="arcs" viewBox="0 0 1920 1080">
         <path d="M1332.9,700.5 A120,120 0 0 1 1467.1,700.5" fill="none" stroke="#2a2a28" stroke-width="3" stroke-dasharray="3 9"/>
-        <path id="sweep" d="M1340.0,696.1 A120,120 0 0 1 1460.0,696.1" pathLength="60" fill="none" stroke="#ff7a1a" stroke-width="4" stroke-linecap="round" stroke-dasharray="60 200"/>
+        <path id="sweep" d="M1340.0,696.1 A120,120 0 0 1 1460.0,696.1" pathLength="60" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-dasharray="60 200"/>
         <path d="M1372.0,695.7 L1365.8,672.5 M1428.0,695.7 L1434.2,672.5" stroke="#2a2a28" stroke-width="3" stroke-linecap="round"/>
         <path id="stopL" d="M1348.0,709.9 L1331.0,680.5" stroke="#3a3a37" stroke-width="5" stroke-linecap="round"/>
-        <path id="stopR" d="M1452.0,709.9 L1469.0,680.5" stroke="#ff7a1a" stroke-width="5" stroke-linecap="round"/>
+        <path id="stopR" d="M1452.0,709.9 L1469.0,680.5" stroke="var(--acc)" stroke-width="5" stroke-linecap="round"/>
       </svg>
       <div id="base"></div>
       <div class="slot" id="s0" style="left:1129px">Haiku</div>
@@ -96,23 +96,23 @@
     const rot = parseFloat(getComputedStyle(rig).getPropertyValue('--rot'));
     const idx = Math.max(0, Math.min(3, Math.floor((rot + 30) / 15 + 1e-6)));
     slots.forEach((s, i) => {
-      s.style.borderColor = i === idx ? '#ff7a1a' : '';
-      s.style.color = i === idx ? '#ff7a1a' : '';
-      s.style.boxShadow = i === idx ? '0 0 22px rgba(255,122,26,.35)' : '';
+      s.style.borderColor = i === idx ? 'var(--acc)' : '';
+      s.style.color = i === idx ? 'var(--acc)' : '';
+      s.style.boxShadow = i === idx ? '0 0 22px color-mix(in srgb, var(--acc) 35%, transparent)' : '';
     });
     $('#sweep').style.strokeDasharray = Math.max(0, rot + 30) + ' 200';
-    $('#stopL').style.stroke = rot <= -29.5 ? '#ff7a1a' : '';
-    $('#stopR').style.stroke = rot >= 29.5 ? '#ff7a1a' : '#3a3a37';
+    $('#stopL').style.stroke = rot <= -29.5 ? 'var(--acc)' : '';
+    $('#stopR').style.stroke = rot >= 29.5 ? 'var(--acc)' : '#3a3a37';
   });
 
   // ---- the camera pans left: the lever world slides to the left half, the dark chat arrives on the right
   Shot.kf('#cam', 'translate', [[0, '0px 0px'], [4, '0px 0px'], [40, '-920px 0px', 'inOutCubic']]);
   Shot.kf('#div', 'scale', [[0, '1 0'], [16, '1 0'], [46, '1 1', 'outCubic']]);
-  Shot.kf('#div', 'backgroundColor', [[0, '#ff7a1a'], [16, '#ff7a1a'], [60, '#2a2a28', 'inOutSine']]);
+  Shot.kf('#div', 'backgroundColor', [[0, 'var(--acc)'], [16, 'var(--acc)'], [60, '#2a2a28', 'inOutSine']]);
 
   // ---- the lever flips twice, each time the robot lands on the plate (landing = f106 and f160)
   Shot.kf(rig, '--rot', [[0, 30], [106, 30], [138, -30, 'inOutCubic'], [160, -30], [192, 30, 'inOutCubic']]);
-  Shot.kf('#plate', 'borderColor', [[0, '#3a3a37'], [102, '#3a3a37'], [108, '#ff7a1a', 'outCubic'], [138, '#ff7a1a'], [150, '#3a3a37', 'inOutSine'], [156, '#3a3a37'], [162, '#ff7a1a', 'outCubic'], [192, '#ff7a1a'], [206, '#3a3a37', 'inOutSine']]);
+  Shot.kf('#plate', 'borderColor', [[0, '#3a3a37'], [102, '#3a3a37'], [108, 'var(--acc)', 'outCubic'], [138, 'var(--acc)'], [150, '#3a3a37', 'inOutSine'], [156, '#3a3a37'], [162, 'var(--acc)', 'outCubic'], [192, 'var(--acc)'], [206, '#3a3a37', 'inOutSine']]);
   Shot.kf('#base', 'translate', [[0, '0px 0px'], [137, '0px 0px'], [140, '0px 5px', 'outCubic'], [152, '0px 0px', 'outBack'], [191, '0px 0px'], [194, '0px 5px', 'outCubic'], [206, '0px 0px', 'outBack']]);
 
   // ---- the robot (child of the rig, so he leans with it): hop, land, the lever flips; hop, land, it flips back
@@ -130,7 +130,7 @@
     Shot.kf(id, 'translate', [[0, '0px ' + y0 + 'px'], [f, '0px ' + y0 + 'px'], [f + 10, '0px 0px', 'outCubic']]);
   };
   show('#l1', 58); show('#l2', 100); show('#l3', 112); show('#l4', 127); show('#r1', 84);
-  Shot.kf('#l1', 'color', [[0, '#7c7c76'], [58, '#7c7c76'], [66, '#ff7a1a', 'outCubic'], [100, '#ff7a1a'], [120, '#7c7c76', 'inOutSine']]);
+  Shot.kf('#l1', 'color', [[0, '#7c7c76'], [58, '#7c7c76'], [66, 'var(--acc)', 'outCubic'], [100, 'var(--acc)'], [120, '#7c7c76', 'inOutSine']]);
   // the dark half stirs once, as if it were waiting
   Shot.kf('#right', 'opacity', [[0, 0.3], [196, 0.3], [212, 0.42, 'inOutSine'], [228, 0.3, 'inOutSine']]);
 </script>

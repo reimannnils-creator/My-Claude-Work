@@ -24,7 +24,7 @@
 <script src="../lib/subs.js"></script>
 <script src="../lib/shot.js"></script>
 <script>
-  Shot.init({ id: 1, sfx: [[40, 'tick', { gain: 0.5 }], [80, 'tick', { gain: 0.5 }], [120, 'tick', { gain: 0.5 }], [160, 'tick', { gain: 0.5 }], [200, 'tick', { gain: 0.7 }]] });
+  Shot.init({ id: 1, bg: false, sfx: [[40, 'tick', { gain: 0.5 }], [80, 'tick', { gain: 0.5 }], [120, 'tick', { gain: 0.5 }], [160, 'tick', { gain: 0.5 }], [200, 'tick', { gain: 0.7 }]] });
   const c = document.getElementById('c');
   // blink on the beat: --cb flips every 20 frames (step easing: the value holds, then jumps on the key)
   const cb = [[0, 0]];

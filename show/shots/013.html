@@ -12,9 +12,9 @@
      right edge and watches. Front view; the last frame is where 014 starts. */
   /* ---- chat-app kit, shared by shots 013-022: ONE abstract chat app, built from lib/ui.css ---- */
   .k-conv { height: 40px; border-radius: 10px; }
-  .k-conv.sel { background: rgba(255, 122, 26, .09); }
+  .k-conv.sel { background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-conv.sel::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
-  .k-hl { border-radius: 10px; background: rgba(255, 122, 26, .09); }
+  .k-hl { border-radius: 10px; background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-hl::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
   .k-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--edge); }
   .k-conv.sel .k-dot { border-color: var(--acc); }
@@ -42,9 +42,9 @@
   <div id="g">
     <div class="win" id="frame"><div class="bar"><i></i><i></i><i></i></div></div>
     <svg id="pen" viewBox="0 0 1100 640" width="1100" height="640">
-      <rect id="edge" x="1.5" y="1.5" width="1097" height="637" rx="12.5" fill="none" stroke="#ff7a1a" stroke-width="3"/>
-      <circle id="halo" r="15" fill="rgba(255,122,26,.22)"/>
-      <circle id="tip" r="6" fill="#ffc79a"/>
+      <rect id="edge" x="1.5" y="1.5" width="1097" height="637" rx="12.5" fill="none" stroke="var(--acc)" stroke-width="3"/>
+      <circle id="halo" r="15" fill="color-mix(in srgb, var(--acc) 22%, transparent)"/>
+      <circle id="tip" r="6" fill="color-mix(in srgb, var(--acc) 40%, #ffffff)"/>
     </svg>
   </div>
   <div class="robot idle" id="b" style="--size:150; --bx:1620; --by:830; --lx:-.7"></div>
@@ -205,12 +205,12 @@
     const pt = edge.getPointAtLength(p * L);
     for (const c of [halo, tip]) { c.setAttribute('cx', pt.x); c.setAttribute('cy', pt.y); c.style.opacity = p > 0 && p < 1 ? 1 : 0; }
   });
-  Shot.kf(edge, 'stroke', [[0, '#ff7a1a'], [38, '#ff7a1a'], [62, '#3a3a37', 'inOutSine']]);
+  Shot.kf(edge, 'stroke', [[0, 'var(--acc)'], [38, 'var(--acc)'], [62, '#3a3a37', 'inOutSine']]);
   Shot.kf(edge, 'opacity', [[0, 1], [62, 1], [63, 0, 'linear']]);
   // the real border takes over exactly where the stroke was (same colour, same place)
-  Shot.kf(frame, 'borderColor', [[0, 'rgba(58,58,55,0)'], [62, 'rgba(58,58,55,0)'], [63, '#3a3a37', 'linear'], [72, '#3a3a37'], [80, '#ff7a1a', 'outCubic'], [98, '#ff7a1a'], [126, '#3a3a37', 'inOutSine']]);
+  Shot.kf(frame, 'borderColor', [[0, 'rgba(58,58,55,0)'], [62, 'rgba(58,58,55,0)'], [63, '#3a3a37', 'linear'], [72, '#3a3a37'], [80, 'var(--acc)', 'outCubic'], [98, 'var(--acc)'], [126, '#3a3a37', 'inOutSine']]);
   Shot.kf(frame, 'backgroundColor', [[0, 'rgba(16,16,16,0)'], [34, 'rgba(16,16,16,0)'], [58, '#101010', 'inOutSine']]);
-  Shot.kf(frame, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [72, '0 0 0 rgba(255,122,26,0)'], [82, '0 0 34px rgba(255,122,26,.32)', 'outCubic'], [128, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf(frame, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [72, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [82, '0 0 34px color-mix(in srgb, var(--acc) 32%, transparent)', 'outCubic'], [128, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
 
   // 2. title bar and its three dots
   const bar = frame.querySelector('.bar'), dots = frame.querySelectorAll('.bar i');
@@ -246,9 +246,9 @@
   K.sfx(106, 'pop', { gain: 0.6 });
   K.sfx(112, 'pop', { gain: 0.6, pitch: 1.25 });
   // the pill pulses once: scene 4 is about it
-  Shot.kf(app.pill, 'color', [[0, '#d8d8d0'], [124, '#d8d8d0'], [132, '#ff7a1a', 'outCubic'], [152, '#d8d8d0', 'inOutSine']]);
-  Shot.kf(app.pill, 'borderColor', [[0, '#3a3a37'], [124, '#3a3a37'], [132, '#ff7a1a', 'outCubic'], [152, '#3a3a37', 'inOutSine']]);
-  Shot.kf(app.pill, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [124, '0 0 0 rgba(255,122,26,0)'], [132, '0 0 26px rgba(255,122,26,.45)', 'outCubic'], [156, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf(app.pill, 'color', [[0, '#d8d8d0'], [124, '#d8d8d0'], [132, 'var(--acc)', 'outCubic'], [152, '#d8d8d0', 'inOutSine']]);
+  Shot.kf(app.pill, 'borderColor', [[0, '#3a3a37'], [124, '#3a3a37'], [132, 'var(--acc)', 'outCubic'], [152, '#3a3a37', 'inOutSine']]);
+  Shot.kf(app.pill, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [124, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [132, '0 0 26px color-mix(in srgb, var(--acc) 45%, transparent)', 'outCubic'], [156, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
   K.sfx(132, 'blip', { gain: 0.45, pitch: 1.5 });
 
   // 6. the robot: two hops in from the right edge, then he follows the drawing with his eyes

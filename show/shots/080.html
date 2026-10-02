@@ -16,39 +16,44 @@
   @property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
 
   #env { left: 0; top: 0; width: 1920px; height: 1080px; }
-  #floor { left: 1000px; top: 836px; width: 900px; height: 2px; background: #1c1c1b; }
+  #floor { left: 1000px; top: 836px; width: 900px; height: 2px; background: color-mix(in srgb, var(--acc) 18%, #1c1c1b); }
 
   /* the closed laptop of shot 079, as it ends there: same elements, --lid fixed at -80 */
   #lap { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 1250px 834px; }
-  #deck { left: 1250px; top: 800px; width: 560px; height: 34px; border-radius: 6px 6px 16px 16px; }
+  #deck { left: 1250px; top: 800px; width: 560px; height: 34px; border-radius: 6px 6px 16px 16px; border-color: color-mix(in srgb, var(--acc2) 40%, #3a3a37);
+          background: color-mix(in srgb, var(--acc2) 7%, #101010); box-shadow: 0 0 0 transparent, 0 10px 24px rgba(0, 0, 0, .5); }
   #clip { left: 0; top: 0; width: 1920px; height: 800px; overflow: hidden; }
   #rig { --lid: -80; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 1770px 800px; rotate: calc(var(--lid) * 1deg); }
   #lean { left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 1770px 800px; rotate: -10deg; }
-  #slab { left: 1770px; top: 280px; width: 30px; height: 520px; border: 3px solid var(--edge); border-left-color: var(--acc); background: #101010; border-radius: 8px 8px 4px 4px;
-          box-shadow: -8px 0 30px rgba(255, 122, 26, .22); }
-  #pin { left: 1761px; top: 791px; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--edge); background: #131312; }
+  #slab { left: 1770px; top: 280px; width: 30px; height: 520px; border: 3px solid color-mix(in srgb, var(--acc2) 40%, #3a3a37); border-left-color: transparent; border-radius: 8px 8px 4px 4px;
+          background: color-mix(in srgb, var(--acc2) 5%, #101010); box-shadow: -8px 0 30px color-mix(in srgb, var(--acc) 26%, transparent); }
+  #edge { left: 1770px; top: 280px; width: 4px; height: 520px; border-radius: 6px 0 0 4px; background: linear-gradient(180deg, var(--acc2), var(--acc)); }   /* the lit edge of the lid (it was the slab's background in 079) */
+  #pin { left: 1761px; top: 791px; width: 18px; height: 18px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--acc2) 45%, #3a3a37); background: #131312; }
 
   /* the conveyor: a belt with moving tread marks (linear motion on purpose: a belt runs at constant speed) */
-  #belt { left: 500px; top: 790px; width: 1340px; height: 30px; border: 3px solid #3a3a37; border-radius: 15px; background-color: #101010;
-          background-image: repeating-linear-gradient(90deg, #2a2a28 0 3px, transparent 3px 24px); clip-path: inset(-4px 100% -4px 0); }
-  .bc { width: 170px; height: 120px; top: 670px; border: 2px solid #3a3a37; border-radius: 12px; background: #111110; opacity: 0; }
+  #belt { left: 500px; top: 790px; width: 1340px; height: 30px; border: 3px solid color-mix(in srgb, var(--acc2) 38%, #3a3a37); border-radius: 15px; background-color: color-mix(in srgb, var(--acc2) 6%, #101010);
+          background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--acc2) 30%, #2a2a28) 0 3px, transparent 3px 24px); clip-path: inset(-4px 100% -4px 0); }
+  .bc { width: 170px; height: 120px; top: 670px; border: 2px solid #3b4254; border-radius: 12px; background: color-mix(in srgb, var(--acc2) 6%, #111110); opacity: 0;
+        box-shadow: 0 10px 22px rgba(0, 0, 0, .35); }
   .bc .ln { left: 20px; }
+  .bc .ln.hi { background: color-mix(in srgb, var(--acc2) 38%, #4a4a46); }
   .bc .trk { left: 20px; top: 84px; width: 130px; height: 6px; border-radius: 3px; background: #2a2a28; }
-  .bc .fl { left: 20px; top: 84px; width: 130px; height: 6px; border-radius: 3px; background: var(--acc); transform-origin: 0 50%; scale: var(--p) 1; }
-  .bc .dn { left: 136px; top: 20px; width: 14px; height: 14px; border-radius: 50%; background: var(--acc); opacity: var(--p); }
+  .bc .fl { left: 20px; top: 84px; width: 130px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--acc), var(--acc2)); clip-path: inset(0 calc((1 - var(--p)) * 100%) 0 0 round 3px); }
+  .bc .dn { left: 136px; top: 20px; width: 14px; height: 14px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 10px color-mix(in srgb, var(--acc) 70%, transparent); opacity: var(--p); }
 
   /* the task card of shot 079 (same elements, same look) that drops onto the belt */
-  #card { left: 960px; top: 470px; width: 300px; height: 230px; border: 3px solid var(--edge); border-radius: 18px; background: #111110; transform-origin: 50% 100%;
-          box-shadow: 0 18px 40px rgba(0, 0, 0, .5); }
-  #card .lab { left: 20px; top: 12px; font-size: 24px; line-height: 1; color: var(--dim); }
-  #card .sep { left: 20px; top: 100px; width: 256px; height: 2px; background: #2a2a28; }
+  #card { left: 960px; top: 470px; width: 300px; height: 230px; border: 3px solid color-mix(in srgb, var(--acc2) 40%, #3a3a37); border-radius: 18px; background: color-mix(in srgb, var(--acc2) 5%, #111110); transform-origin: 50% 100%;
+          box-shadow: 0 18px 40px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .06); }
+  #card .lab { left: 20px; top: 12px; font-size: 24px; line-height: 1; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in srgb, var(--acc2) 55%, var(--dim)); }
+  #card .sep { left: 20px; top: 100px; width: 256px; height: 2px; background: color-mix(in srgb, var(--acc2) 22%, #2a2a28); }
   #card .ln { left: 20px; }
-  #card .fill { height: 9px; border-radius: 5px; background: var(--acc); }
+  #card .ln.hi { background: color-mix(in srgb, var(--acc2) 38%, #4a4a46); }
+  #card .fill { height: 9px; border-radius: 5px; background: linear-gradient(90deg, var(--acc), var(--acc2)); }
 
   #ring { left: 1210px; top: 430px; width: 80px; height: 80px; opacity: 0; }
   #cloud { left: 790px; top: 100px; width: 340px; height: 200px; opacity: 0; }
   #cloudtxt .t { left: 0; width: 340px; text-align: center; font-size: 30px; line-height: 1; color: var(--dim); }
-  #link { left: 959px; top: 296px; width: 0; height: 226px; border-left: 3px dashed #4a2a12; transform-origin: 50% 0; scale: 1 0; }
+  #link { left: 959px; top: 296px; width: 0; height: 226px; border-left: 3px dashed color-mix(in srgb, var(--acc) 34%, transparent); transform-origin: 50% 0; scale: 1 0; }
   #b { --size: 240; --bx: 1110; --by: 470; }
 </style>
 </head>
@@ -61,7 +66,7 @@
 
     <div id="lap">
       <div class="win" id="deck"></div>
-      <div id="clip"><div id="rig"><div id="lean"><div id="slab"></div></div></div></div>
+      <div id="clip"><div id="rig"><div id="lean"><div id="slab"></div><div id="edge"></div></div></div></div>
       <div id="pin"></div>
     </div>
 
@@ -76,11 +81,12 @@
     </div>
 
     <svg id="ring" viewBox="0 0 80 80">
-      <circle cx="40" cy="40" r="32" fill="none" stroke="#2a2a28" stroke-width="7"/>
-      <circle id="arc" cx="40" cy="40" r="32" fill="none" stroke="#ff7a1a" stroke-width="7" stroke-linecap="round" stroke-dasharray="80 121" style="transform-origin:40px 40px"/>
+      <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--acc)"/><stop offset="1" style="stop-color:var(--acc2)"/></linearGradient></defs>
+      <circle cx="40" cy="40" r="32" fill="none" style="stroke:color-mix(in srgb, var(--acc2) 18%, #222220)" stroke-width="7"/>
+      <circle id="arc" cx="40" cy="40" r="32" fill="none" stroke="url(#rg)" stroke-width="7" stroke-linecap="round" stroke-dasharray="80 121" style="transform-origin:40px 40px"/>
     </svg>
     <svg id="cloud" viewBox="0 0 340 200">
-      <path id="cp" d="M 92 168 C 36 168, 22 104, 76 90 C 66 34, 146 14, 172 58 C 200 8, 286 24, 276 84 C 338 80, 346 168, 286 168 Z" fill="#0d0d0d" stroke="#7a3c10" stroke-width="4" stroke-linejoin="round"/>
+      <path id="cp" d="M 92 168 C 36 168, 22 104, 76 90 C 66 34, 146 14, 172 58 C 200 8, 286 24, 276 84 C 338 80, 346 168, 286 168 Z" style="fill:color-mix(in srgb, var(--acc) 5%, #0d0d0d);stroke:color-mix(in srgb, var(--acc) 38%, #0d0d0d)" stroke-width="4" stroke-linejoin="round"/>
     </svg>
     <div id="cloudtxt" style="left:790px;top:100px;width:340px;height:200px;opacity:0"><div class="t" style="top:106px;left:14px">background</div></div>
     <div id="link"></div>
@@ -115,8 +121,6 @@
   cards.forEach((c) => {
     c.el.innerHTML = '<div class="ln hi" style="top:22px;width:100px"></div><div class="ln" style="top:44px;width:74px"></div><div class="trk"></div><div class="fl"></div><div class="dn"></div>';
   });
-  const mix = (a, b2, t) => a.map((v, i) => Math.round(v + (b2[i] - v) * t));
-  const GREY = [58, 58, 55], ORG = [255, 122, 26];
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   Clock.on((f) => {
     // belt tread marks and the progress ring's arc are driven by the frame (linear)
@@ -130,7 +134,7 @@
       c.el.style.opacity = op.toFixed(3);
       c.el.style.scale = (0.75 + 0.25 * clamp(age / 8, 0, 1)).toFixed(3);
       c.el.style.setProperty('--p', p.toFixed(3));
-      c.el.style.borderColor = 'rgb(' + mix(GREY, ORG, p).join(',') + ')';
+      c.el.style.borderColor = 'color-mix(in srgb, var(--acc) ' + (p * 100).toFixed(1) + '%, #3b4254)';       // blue-grey while waiting, teal when done
     }
   });
 
@@ -138,8 +142,8 @@
   Shot.kf('#lap', 'translate', [[0, '0px 0px'], [4, '0px 0px'], [44, '-1140px 2px', 'inOutCubic']]);
   Shot.kf('#lap', 'scale', [[0, 1], [4, 1], [44, 0.62, 'inOutCubic']]);
   Shot.kf('#lap', 'opacity', [[0, 1], [30, 1], [60, 0.55, 'inOutSine']]);
-  Shot.kf('#slab', 'borderLeftColor', [[0, '#ff7a1a'], [6, '#ff7a1a'], [36, '#3a3a37', 'inOutSine']]);
-  Shot.kf('#slab', 'boxShadow', [[0, '-8px 0 30px rgba(255,122,26,.22)'], [6, '-8px 0 30px rgba(255,122,26,.22)'], [36, '-8px 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf('#edge', 'opacity', [[0, 1], [6, 1], [36, 0.35, 'inOutSine']]);
+  Shot.kf('#slab', 'boxShadow', [[0, '-8px 0 30px color-mix(in srgb, var(--acc) 26%, transparent)'], [6, '-8px 0 30px color-mix(in srgb, var(--acc) 26%, transparent)'], [36, '-8px 0 0 transparent', 'inOutSine']]);
   Shot.kf('#floor', 'left', [[0, '1000px'], [10, '1000px'], [44, '80px', 'inOutCubic']]);
   Shot.kf('#floor', 'width', [[0, '900px'], [10, '900px'], [44, '1760px', 'inOutCubic']]);
   Shot.kf('#belt', 'clipPath', [[0, 'inset(-4px 100% -4px 0)'], [8, 'inset(-4px 100% -4px 0)'], [34, 'inset(-4px 0% -4px 0)', 'inOutCubic']]);
@@ -168,8 +172,8 @@
   Shot.kf('#cloud', 'opacity', [[0, 0], [62, 0], [78, 1, 'outCubic']]);
   Shot.kf('#cloud', 'scale', [[0, 0.6], [62, 0.6], [80, 1, 'outBack']]);
   Shot.kf('#cloudtxt', 'opacity', [[0, 0], [68, 0], [80, 1, 'outCubic']]);
-  Shot.kf('#cloudtxt .t', 'color', [[0, '#7c7c76'], [70, '#7c7c76'], [78, '#ff7a1a', 'outCubic'], [100, '#7c7c76', 'inOutSine']]);
-  Shot.kf('#cp', 'stroke', [[0, '#7a3c10'], [70, '#7a3c10'], [78, '#ff7a1a', 'outCubic'], [110, '#7a3c10', 'inOutSine']]);
+  Shot.kf('#cloudtxt .t', 'color', [[0, 'color-mix(in srgb, var(--acc) 40%, #7c7c76)'], [70, 'color-mix(in srgb, var(--acc) 40%, #7c7c76)'], [78, 'var(--acc)', 'outCubic'], [100, 'color-mix(in srgb, var(--acc) 40%, #7c7c76)', 'inOutSine']]);
+  Shot.kf('#cp', 'stroke', [[0, 'color-mix(in srgb, var(--acc) 38%, #0d0d0d)'], [70, 'color-mix(in srgb, var(--acc) 38%, #0d0d0d)'], [78, 'var(--acc)', 'outCubic'], [110, 'color-mix(in srgb, var(--acc) 38%, #0d0d0d)', 'inOutSine']]);
   Shot.kf('#link', 'scale', [[0, '1 0'], [78, '1 0'], [98, '1 1', 'outCubic']]);
   // the cloud bobs a little (a slow float): both layers share the keys
   ['#cloud', '#cloudtxt'].forEach((s) => Shot.kf(s, 'translate', [[0, '0px 0px'], [80, '0px 0px'], [120, '0px -7px', 'inOutSine'], [160, '0px 3px', 'inOutSine'], [200, '0px -5px', 'inOutSine'], [239, '0px 0px', 'inOutSine']]));

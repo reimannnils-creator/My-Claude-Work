@@ -23,7 +23,7 @@
   #px > .bar i:nth-child(1) { left: 1.8em; } #px > .bar i:nth-child(2) { left: 4.2em; } #px > .bar i:nth-child(3) { left: 6.6em; }
   #px .url { left: 9.4em; right: 2em; top: 1em; height: 2.4em; border-radius: 1.2em; background: #1a1a19; }
   #px .ln { height: .9em; border-radius: .5em; transform-origin: 0 50%; }
-  #px .hd { left: 0; right: 0; top: 4.4em; height: 5.6em; background: rgba(255, 122, 26, .07); border-bottom: 2px solid #2a2a28; }
+  #px .hd { left: 0; right: 0; top: 4.4em; height: 5.6em; background: color-mix(in srgb, var(--acc) 7%, transparent); border-bottom: 2px solid #2a2a28; }
   #px .bd { left: 0; right: 0; top: 10em; bottom: 0; }
   #px .blk { border: 2px solid #34342f; border-radius: .6em; background: #121211; }
   #px .col2 { opacity: 0; }
@@ -120,7 +120,7 @@
   };
   pop('b1', 68); pop('a1', 78); pop('b2', 120); pop('a2', 130);
   [['a1', 82], ['a2', 134]].forEach(([id, t]) => [...$(id).querySelectorAll('.ln')].forEach((l, i) => Shot.kf(l, 'scale', [[0, '0 1'], [t + i * 4, '0 1'], [t + i * 4 + 10, '1 1', 'outCubic']])));
-  Shot.kf('#snd', 'borderColor', [[0, '#3a3a37'], [67, '#3a3a37'], [69, '#ff7a1a', 'outCubic'], [84, '#3a3a37', 'inOutSine'], [119, '#3a3a37'], [121, '#ff7a1a', 'outCubic'], [136, '#3a3a37', 'inOutSine']]);
+  Shot.kf('#snd', 'borderColor', [[0, '#3a3a37'], [67, '#3a3a37'], [69, 'var(--acc)', 'outCubic'], [84, '#3a3a37', 'inOutSine'], [119, '#3a3a37'], [121, 'var(--acc)', 'outCubic'], [136, '#3a3a37', 'inOutSine']]);
   Shot.kf('#pbt', 'opacity', [[0, 1], [68, 1], [74, 0, 'inOutSine'], [76, 1, 'step'], [120, 1], [126, 0, 'inOutSine']]);   // the typed text leaves with the send (it re-types for the second instruction)
 
   // ---- the wireframe: first instruction, the header grows (eased, em units); second one, a second column appears
@@ -131,8 +131,8 @@
   Shot.kf('#h1', 'height', [[0, '22.5px'], [T1 - 8, '22.5px'], [T1 + 18, '38px', 'outBack']]);
   Shot.kf('#h2', 'width', [[0, '200px'], [T1 - 8, '200px'], [T1 + 18, '320px', 'outBack']]);
   Shot.kf('#h2', 'top', [[0, '87.5px'], [T1 - 8, '87.5px'], [T1 + 18, '140px', 'outBack']]);
-  Shot.kf('#px', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [T1 - 8, '0 0 0 rgba(255,122,26,0)'], [T1 + 6, '0 0 36px rgba(255,122,26,.4)', 'outCubic'], [T1 + 30, '0 0 0 rgba(255,122,26,0)', 'inOutSine'],
-    [T2 - 4, '0 0 0 rgba(255,122,26,0)'], [T2 + 10, '0 0 36px rgba(255,122,26,.4)', 'outCubic'], [T2 + 38, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf('#px', 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [T1 - 8, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [T1 + 6, '0 0 36px color-mix(in srgb, var(--acc) 40%, transparent)', 'outCubic'], [T1 + 30, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine'],
+    [T2 - 4, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [T2 + 10, '0 0 36px color-mix(in srgb, var(--acc) 40%, transparent)', 'outCubic'], [T2 + 38, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
   [['c1', 34, 17], ['c2', 28, 17], ['c3', 31, 17]].forEach(([id, w0, w1]) => Shot.kf('#' + id, 'width', [[0, w0 * 25 + 'px'], [T2 - 4, w0 * 25 + 'px'], [T2 + 22, w1 * 25 + 'px', 'inOutCubic']]));
   Shot.kf('#c4', 'width', [[0, '850px'], [T2 - 4, '850px'], [T2 + 22, '425px', 'inOutCubic']]);
   ['pic', 'r1', 'r2'].forEach((id, i) => {

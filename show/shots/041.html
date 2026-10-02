@@ -11,24 +11,26 @@
      size 200). The model menu builds up on the floor (the four he can pick light up under his gaze one by one); below
      it a dimmed, hatched row flickers in: "Mythos 5.1" with a padlock. He dashes at it twice and bounces off (the row
      jolts, the lock rattles, a low buzz). Then, slowly, a ring of abstract building outlines turns in the dark to
-     the right: "selected organisations", "Project Glasswing". Everything fades, he hops back: the first frame of 042. */
-  #floor { left: 140px; top: 620px; width: 1640px; height: 2px; background: #2a2a28; }
-  #menu { left: 520px; top: 222px; width: 520px; height: 308px; }
+     the right: "selected organisations", "Project Glasswing". Everything fades, he hops back: the first frame of 042.
+     Colours: theme "mythos" (--acc crimson, --acc2 violet): the four selectable rows carry their model colours (mint, blue,
+     violet, gold), the locked row, the padlock and its glow are crimson, the building ring is cold violet, the robot is orange. */
+  #floor { left: 140px; top: 620px; width: 1640px; height: 2px; background: color-mix(in srgb, var(--acc) 22%, #2a2a28); }
+  #menu { left: 520px; top: 222px; width: 520px; height: 308px; background: linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.015)), rgba(15,14,16,.86); border-color: color-mix(in srgb, var(--acc2) 28%, #3a3a37); box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 18px 40px rgba(0,0,0,.35); }
   #menu .row { padding-left: 62px; }
-  #menu .row .dot { left: 28px; top: 31px; width: 14px; height: 14px; border-radius: 3px; border: 2px solid var(--acc-dim); }
-  #lock { left: 520px; top: 544px; width: 520px; height: 76px; border: 2px solid #34342f; border-radius: 18px; background:
-          repeating-linear-gradient(135deg, rgba(255,255,255,.028) 0 5px, transparent 5px 12px), #0e0e0d; }
-  #lock .nm { left: 84px; top: 0; font-size: 32px; line-height: 72px; color: #4a4a46; white-space: pre; }
+  #menu .row .dot { left: 28px; top: 31px; width: 14px; height: 14px; border-radius: 3px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 35%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 45%, transparent); }
+  #lock { left: 520px; top: 544px; width: 520px; height: 76px; border: 2px solid color-mix(in srgb, var(--acc) 48%, #34342f); border-radius: 18px; background:
+          repeating-linear-gradient(135deg, color-mix(in srgb, var(--acc) 10%, transparent) 0 5px, transparent 5px 12px), color-mix(in srgb, var(--acc) 5%, #0e0e0d); }
+  #lock .nm { left: 84px; top: 0; font-size: 32px; line-height: 72px; color: color-mix(in srgb, var(--acc) 42%, #4a4a46); white-space: pre; }
   #lock .ic { left: 24px; top: 14px; width: 40px; height: 46px; transform-origin: 50% 80%; }
-  #lock .sh { left: 8px; top: 0; width: 24px; height: 24px; border: 3px solid #6a6a64; border-bottom: 0; border-radius: 12px 12px 0 0; }
-  #lock .bd { left: 0; top: 20px; width: 40px; height: 26px; border: 3px solid #6a6a64; border-radius: 6px; background: #121211; }
-  #lock .bd::after { content: ""; position: absolute; left: 50%; top: 6px; width: 4px; height: 8px; margin-left: -2px; background: #6a6a64; border-radius: 2px; }
-  #lockglow { left: 520px; top: 544px; width: 520px; height: 76px; border-radius: 18px; box-shadow: 0 0 34px rgba(255,122,26,.0); }
+  #lock .sh { left: 8px; top: 0; width: 24px; height: 24px; border: 3px solid color-mix(in srgb, var(--acc) 70%, #6a6a64); border-bottom: 0; border-radius: 12px 12px 0 0; }
+  #lock .bd { left: 0; top: 20px; width: 40px; height: 26px; border: 3px solid color-mix(in srgb, var(--acc) 70%, #6a6a64); border-radius: 6px; background: color-mix(in srgb, var(--acc) 8%, #121211); }
+  #lock .bd::after { content: ""; position: absolute; left: 50%; top: 6px; width: 4px; height: 8px; margin-left: -2px; background: color-mix(in srgb, var(--acc) 70%, #6a6a64); border-radius: 2px; }
+  #lockglow { left: 520px; top: 544px; width: 520px; height: 76px; border-radius: 18px; }
   #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
   .tx { white-space: pre; line-height: 1; }
-  #ts { left: 1225px; top: 688px; font-size: 34px; color: var(--fg); }
-  #tp { left: 1174px; top: 748px; font-size: 54px; color: var(--acc); text-shadow: 0 0 26px rgba(255,122,26,.35); }
-  #vg { inset: 0; background: radial-gradient(ellipse at 50% 52%, rgba(0,0,0,0) 38%, rgba(0,0,0,.72) 100%); z-index: 30; pointer-events: none; opacity: 0; }
+  #ts { left: 1225px; top: 688px; font-size: 34px; color: color-mix(in srgb, var(--acc2) 38%, var(--fg)); }
+  #tp { left: 1174px; top: 748px; font-size: 54px; color: var(--acc); text-shadow: 0 0 28px color-mix(in srgb, var(--acc) 50%, transparent); }
+  #vg { inset: 0; background: radial-gradient(ellipse at 50% 52%, rgba(0,0,0,0) 38%, color-mix(in srgb, var(--acc2) 14%, rgba(0,0,0,.76)) 100%); z-index: 30; pointer-events: none; opacity: 0; }
   #sc { opacity: 0; }
   #b { --size: 200; --bx: 330; --by: 620; }
 </style>
@@ -37,10 +39,10 @@
 <div class="stage">
   <div id="floor"></div>
   <div class="menu" id="menu">
-    <div class="row" style="top:0"><div class="dot"></div>Haiku 4.5</div>
-    <div class="row" style="top:76px"><div class="dot"></div>Sonnet 5.5</div>
-    <div class="row" style="top:152px"><div class="dot"></div>Opus 5.5</div>
-    <div class="row" style="top:228px"><div class="dot"></div>Fable 5.1</div>
+    <div class="row m-haiku" style="top:0"><div class="dot"></div>Haiku 4.5</div>
+    <div class="row m-sonnet" style="top:76px"><div class="dot"></div>Sonnet 5.5</div>
+    <div class="row m-opus" style="top:152px"><div class="dot"></div>Opus 5.5</div>
+    <div class="row m-fable" style="top:228px"><div class="dot"></div>Fable 5.1</div>
   </div>
   <div id="lockglow"></div>
   <div id="lock"><div class="ic"><div class="sh"></div><div class="bd"></div></div><div class="nm">Mythos 5.1</div></div>
@@ -73,24 +75,31 @@
   Shot.init({ id: 41, sfx });
 
   const b = document.getElementById('b');
+  const CSSS = getComputedStyle(Shot.stage), HEX = (n) => CSSS.getPropertyValue(n).trim();
+  const parse = (v) => { v = v.trim(); let m = v.match(/^#([0-9a-f]{6})$/i); if (m) return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)]; const n = (v.match(/-?[\d.]+/g) || [0, 0, 0]).map(Number); return v.startsWith('color(') ? n.slice(0, 3).map((x) => x * 255) : n.slice(0, 3); };
+  const rgba = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
+  const MCOL = ['--m-haiku', '--m-sonnet', '--m-opus', '--m-fable'].map((n) => HEX(n));          // the four selectable models
+  const CRIM = HEX('--m-mythos'), CR = parse(CRIM);                                              // Mythos: crimson
+  const glow = (a, px) => `0 0 ${px}px ${rgba(CR, a)}`;
   // ---- the menu builds up: each row is revealed from the left, then the four models light up one by one under his gaze
   const rows = [...document.querySelectorAll('#menu .row')];
   Shot.kf('#menu', 'opacity', [[0, 0], [2, 0], [10, 1, 'outCubic'], [158, 1], [190, 0.38, 'inOutSine'], [270, 0.38], [296, 0, 'inOutSine']]);
   rows.forEach((r, i) => {
     Shot.kf(r, 'clipPath', [[0, 'inset(0 100% 0 0)'], [2 + i * 4, 'inset(0 100% 0 0)'], [18 + i * 4, 'inset(0 0% 0 0)', 'outCubic']]);
     const t = 8 + i * 6;
-    Shot.kf(r, 'backgroundColor', [[0, 'rgba(255,122,26,0)'], [t, 'rgba(255,122,26,0)'], [t + 3, 'rgba(255,122,26,.10)', 'outCubic'], [t + 8, 'rgba(255,122,26,0)', 'inOutSine']]);
-    Shot.kf(r, 'color', [[0, '#d8d8d0'], [t, '#d8d8d0'], [t + 3, '#ff7a1a', 'outCubic'], [t + 8, '#d8d8d0', 'inOutSine']]);
+    const mc = MCOL[i], mr = parse(mc);                                                              // each row lights up in its own model colour
+    Shot.kf(r, 'backgroundColor', [[0, rgba(mr, 0)], [t, rgba(mr, 0)], [t + 3, rgba(mr, 0.16), 'outCubic'], [t + 8, rgba(mr, 0), 'inOutSine']]);
+    Shot.kf(r, 'color', [[0, '#d8d8d0'], [t, '#d8d8d0'], [t + 3, mc, 'outCubic'], [t + 8, '#d8d8d0', 'inOutSine']]);
   });
   // ---- the locked row: a flicker, then it stays dim; the lock's faint glow breathes
   Shot.kf('#lock', 'opacity', [[0, 0], [42, 0], [43, 0.9, 'step'], [46, 0.1, 'step'], [49, 0.7, 'step'], [51, 0.2, 'step'], [54, 0.9, 'step'], [58, 1, 'inOutSine'], [190, 1], [220, 0.6, 'inOutSine'], [270, 0.6], [296, 0, 'inOutSine']]);
   Shot.kf('#lock', 'translate', [[0, '0px 0px'], [94, '0px 0px'], [97, '14px 0px', 'outCubic'], [106, '0px 0px', 'inOutSine'], [122, '0px 0px'], [125, '22px 0px', 'outCubic'], [134, '-4px 0px', 'inOutSine'], [142, '0px 0px', 'inOutSine']]);
   Shot.kf('#lockglow', 'translate', [[0, '0px 0px'], [94, '0px 0px'], [97, '14px 0px', 'outCubic'], [106, '0px 0px', 'inOutSine'], [122, '0px 0px'], [125, '22px 0px', 'outCubic'], [134, '-4px 0px', 'inOutSine'], [142, '0px 0px', 'inOutSine']]);
-  Shot.kf('#lockglow', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [58, '0 0 0 rgba(255,122,26,0)'], [94, '0 0 30px rgba(255,122,26,.16)', 'inOutSine'], [97, '0 0 46px rgba(255,122,26,.5)', 'outCubic'], [112, '0 0 22px rgba(255,122,26,.12)', 'inOutSine'], [125, '0 0 52px rgba(255,122,26,.6)', 'outCubic'], [160, '0 0 24px rgba(255,122,26,.14)', 'inOutSine'], [200, '0 0 34px rgba(255,122,26,.22)', 'inOutSine'], [240, '0 0 24px rgba(255,122,26,.12)', 'inOutSine'], [270, '0 0 24px rgba(255,122,26,.12)'], [296, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf('#lockglow', 'boxShadow', [[0, glow(0, 0)], [58, glow(0, 0)], [94, glow(0.2, 30), 'inOutSine'], [97, glow(0.6, 46), 'outCubic'], [112, glow(0.16, 22), 'inOutSine'], [125, glow(0.7, 52), 'outCubic'], [160, glow(0.2, 24), 'inOutSine'], [200, glow(0.3, 34), 'inOutSine'], [240, glow(0.16, 24), 'inOutSine'], [270, glow(0.16, 24)], [296, glow(0, 0), 'inOutSine']]);
   Shot.kf('#lockglow', 'opacity', [[0, 0], [43, 0], [58, 1, 'outCubic']]);
   Shot.kf('#lock .ic', 'rotate', [[0, '0deg'], [94, '0deg'], [97, '-12deg', 'outCubic'], [100, '9deg', 'inOutSine'], [103, '-5deg', 'inOutSine'], [106, '0deg', 'inOutSine'], [122, '0deg'], [125, '-18deg', 'outCubic'], [129, '14deg', 'inOutSine'], [133, '-8deg', 'inOutSine'], [137, '4deg', 'inOutSine'], [142, '0deg', 'inOutSine']]);
-  Shot.kf('#lock .sh', 'borderColor', [[0, '#6a6a64'], [97, '#6a6a64'], [99, '#ff7a1a', 'outCubic'], [112, '#6a6a64', 'inOutSine'], [125, '#6a6a64'], [127, '#ff7a1a', 'outCubic'], [150, '#6a6a64', 'inOutSine']]);
-  Shot.kf('#lock .bd', 'borderColor', [[0, '#6a6a64'], [97, '#6a6a64'], [99, '#ff7a1a', 'outCubic'], [112, '#6a6a64', 'inOutSine'], [125, '#6a6a64'], [127, '#ff7a1a', 'outCubic'], [150, '#6a6a64', 'inOutSine']]);
+  const LK = '#' + [0, 1, 2].map((i) => Math.round([106, 106, 100][i] + (CR[i] - [106, 106, 100][i]) * 0.7).toString(16).padStart(2, '0')).join('');   // = color-mix(--acc 70%, #6a6a64), the padlock at rest
+  ['#lock .sh', '#lock .bd'].forEach((q) => Shot.kf(q, 'borderColor', [[0, LK], [97, LK], [99, CRIM, 'outCubic'], [112, LK, 'inOutSine'], [125, LK], [127, CRIM, 'outCubic'], [150, LK, 'inOutSine']]));       // it flares when he hits it
   // ---- the mood: the stage darkens a little at the edges, faint scanlines
   Shot.kf('#vg', 'opacity', [[0, 0], [40, 0], [70, 1, 'inOutSine'], [270, 1], [299, 0, 'inOutSine']]);
   Shot.kf('#sc', 'opacity', [[0, 0], [40, 0], [70, 0.9, 'inOutSine'], [270, 0.9], [299, 0, 'inOutSine']]);
@@ -118,8 +127,12 @@
     const out = 1 - prog(f, 270, 296, 'inOutSine');
     const ea = prog(f, 164, 190, 'outCubic') * out;
     if (ea <= 0.003) return;
+    const V = parse(HEX('--acc2')), FG = [216, 216, 208], CV = [V[0] * 0.55 + FG[0] * 0.45, V[1] * 0.55 + FG[1] * 0.45, V[2] * 0.55 + FG[2] * 0.45];   // cold violet, cold white-violet
     const cx = 1450, cy = 540, rx = 290, ry = 64, T = Math.PI * 2, rot = 0.3 + f * 0.0045;
-    ctx.strokeStyle = `rgba(124,124,118,${0.45 * ea})`; ctx.lineWidth = 2; ctx.setLineDash([4, 10]);
+    const eg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx);                                  // a cold glow on the ground of the ring
+    eg.addColorStop(0, rgba(V, 0.16 * ea)); eg.addColorStop(1, rgba(V, 0));
+    ctx.save(); ctx.translate(0, cy); ctx.scale(1, ry / rx); ctx.translate(0, -cy); ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(cx, cy, rx, 0, T); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = rgba(V, 0.6 * ea); ctx.lineWidth = 2; ctx.setLineDash([4, 10]);
     ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, T); ctx.stroke(); ctx.setLineDash([]);
     const list = BLD.map((d, i) => ({ i, a: i * T / 7 + rot })).sort((p, q) => Math.sin(p.a) - Math.sin(q.a));
     for (const { i, a } of list) {
@@ -130,19 +143,20 @@
       if (h < 1) continue;
       const k = SEL.indexOf(i), lit = k >= 0 ? prog(f, SEL_T[k], SEL_T[k] + 12, 'outCubic') : 0;
       const depth = 0.55 + 0.45 * (s + 1) / 2;
-      ctx.fillStyle = '#0d0d0d'; ctx.fillRect(x - w / 2, y - h, w, h);
-      const line = lit > 0 ? `rgba(255,122,26,${(0.55 + 0.45 * lit) * ea})` : `rgba(216,216,208,${0.5 * depth * ea})`;
-      ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.strokeRect(x - w / 2, y - h, w, h);
+      ctx.fillStyle = `rgba(16,10,30,${0.94 * ea})`; ctx.fillRect(x - w / 2, y - h, w, h);       // violet-black body, hides what is behind it
+      ctx.strokeStyle = lit > 0 ? rgba(CV, (0.6 + 0.4 * lit) * ea) : rgba(V, 0.55 * depth * ea); ctx.lineWidth = 2;
+      if (lit > 0) { ctx.shadowColor = rgba(V, 0.9 * lit * ea); ctx.shadowBlur = 22; }            // the selected ones glow cold
+      ctx.strokeRect(x - w / 2, y - h, w, h); ctx.shadowBlur = 0;
       // windows: a small grid; the lit ones breathe
       const cols = 2, nr = Math.max(0, Math.floor((h - 18) / 22));
       for (let r = 0; r < nr; r++) for (let c = 0; c < cols; c++) {
         const wx = x - w / 2 + w * (c + 0.5) / cols - 4, wy = y - h + 16 + r * 22;
         const on = lit > 0 && ((r * 3 + c * 5 + i) % 3 !== 0);
         const pulse = 0.65 + 0.35 * Math.sin(f * 0.08 + r + c * 2 + i);
-        ctx.fillStyle = on ? `rgba(255,122,26,${0.9 * lit * pulse * ea})` : `rgba(124,124,118,${0.3 * depth * ea})`;
+        ctx.fillStyle = on ? rgba([226, 216, 255], 0.9 * lit * pulse * ea) : rgba(V, 0.3 * depth * ea);
         ctx.fillRect(wx, wy, 8, 8);
       }
-      if (lit > 0) { ctx.fillStyle = `rgba(255,150,60,${lit * ea})`; ctx.beginPath(); ctx.arc(x, y - h - 12, 4, 0, T); ctx.fill(); ctx.fillRect(x - 1, y - h - 10, 2, 10); }
+      if (lit > 0) { ctx.fillStyle = rgba(CR, lit * ea); ctx.shadowColor = rgba(CR, 0.9 * ea); ctx.shadowBlur = 14; ctx.beginPath(); ctx.arc(x, y - h - 12, 4, 0, T); ctx.fill(); ctx.shadowBlur = 0; ctx.fillRect(x - 1, y - h - 10, 2, 10); }   // a crimson beacon on top
     }
   }
 

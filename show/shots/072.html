@@ -19,7 +19,7 @@
   #art > .bar i:nth-child(1) { left: 1.8em; } #art > .bar i:nth-child(2) { left: 4.2em; } #art > .bar i:nth-child(3) { left: 6.6em; }
   #art .url { left: 9.4em; right: 2em; top: 1em; height: 2.4em; border-radius: 1.2em; background: #1a1a19; }
   .proto .ln { height: .9em; border-radius: .5em; }
-  .proto .hd { left: 0; right: 0; top: 4.4em; height: 5.6em; background: rgba(255, 122, 26, .07); border-bottom: 2px solid #2a2a28; }
+  .proto .hd { left: 0; right: 0; top: 4.4em; height: 5.6em; background: color-mix(in srgb, var(--acc) 7%, transparent); border-bottom: 2px solid #2a2a28; }
   .proto .bd { left: 0; right: 0; top: 10em; bottom: 0; }
   .proto .blk { border: 2px solid #34342f; border-radius: .6em; background: #121211; }
   #thumb { left: 330px; top: 470px; width: 40em; height: 25em; font-size: 4px; scale: 0; border-width: 2px; border-radius: 6px; }
@@ -36,7 +36,7 @@
   #term .bar .title { font-size: 20px; top: 9px; }
   #term .tl { left: 30px; font-size: 24px; line-height: 1; color: var(--dim); white-space: pre; }
   #prompt { left: 1190px; top: 502px; font-size: 32px; line-height: 1; color: var(--acc); white-space: pre; opacity: 0; }
-  #chip { left: 1240px; top: 498px; width: 150px; height: 44px; border: 2px solid var(--acc); border-radius: 8px; background: rgba(255, 122, 26, .08); opacity: 0; scale: 0; }
+  #chip { left: 1240px; top: 498px; width: 150px; height: 44px; border: 2px solid var(--acc); border-radius: 8px; background: color-mix(in srgb, var(--acc) 8%, transparent); opacity: 0; scale: 0; }
   #chip .gl { left: 12px; top: 11px; width: 24px; height: 18px; border: 2px solid #d8d8d0; border-radius: 3px; }
   #chip .gl::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 2px; background: #d8d8d0; }
   #chip .tx { left: 46px; top: 0; font-size: 24px; line-height: 40px; color: var(--fg); }
@@ -93,14 +93,14 @@
   S.forEach((s) => sc.push([s, '1 1'], [s + 3, '0.96 0.96', 'outCubic'], [s + 11, '1 1', 'outBack']));
   sc.push([176, '1 1'], [188, '1 0.03', 'inOutCubic'], [198, '0 0.03', 'inCubic']);
   Shot.kf('#art', 'scale', sc);
-  Shot.kf('#art', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], ...S.flatMap((s) => [[s - 1, '0 0 0 rgba(255,122,26,0)'], [s + 3, '0 0 40px rgba(255,122,26,.4)', 'outCubic'], [s + 20, '0 0 0 rgba(255,122,26,0)', 'inOutSine']])]);
+  Shot.kf('#art', 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], ...S.flatMap((s) => [[s - 1, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [s + 3, '0 0 40px color-mix(in srgb, var(--acc) 40%, transparent)', 'outCubic'], [s + 20, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']])]);
   ['t1', 't2', 't3'].forEach((id, i) => {
     const s = S[i], d = D[i];
     Shot.kf('#' + id, 'opacity', [[0, 0], [s, 0], [s + 2, 1, 'outCubic']]);
     Shot.kf('#' + id, 'scale', [[0, 0], [s, 0], [s + 8, 1, 'outBack']]);
     Shot.kf('#' + id, 'translate', [[0, '0px 0px'], [s, '0px 0px'], [s + 12, '0px -118px', 'outCubic'], [d, '0px -118px', 'inOutSine'], [d + 24, '1700px -170px', 'inCubic']]);
     Shot.kf('#' + id, 'rotate', [[0, '0deg'], [s, '0deg'], [s + 12, '-6deg', 'outCubic'], [d, '-6deg'], [d + 24, '10deg', 'inCubic']]);
-    Shot.kf('#' + id, 'borderColor', [[0, '#ff7a1a'], [d, '#ff7a1a'], [d + 10, '#3a3a37', 'inOutSine']]);
+    Shot.kf('#' + id, 'borderColor', [[0, 'var(--acc)'], [d, 'var(--acc)'], [d + 10, '#3a3a37', 'inOutSine']]);
   });
 
   // ---- the robot: steps aside (hop to the corner, shrinks), eyes relax, follows the tags, later hops up into the terminal and folds into the cursor
@@ -123,7 +123,7 @@
   // ---- the hand-off: terminal window, the design glides along an arrow into it as a chip
   Shot.kf('#term', 'clipPath', [[0, 'inset(0 0 100% 0)'], [196, 'inset(0 0 100% 0)'], [214, 'inset(0 0 0% 0)', 'outCubic']]);
   Shot.kf('#term', 'opacity', [[0, 0], [196, 0], [198, 1, 'outCubic']]);
-  Shot.kf('#term', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], ...[222, 242].flatMap((k) => [[k - 1, '0 0 0 rgba(255,122,26,0)'], [k + 2, '0 0 46px rgba(255,122,26,.5)', 'outCubic'], [k + 18, '0 0 0 rgba(255,122,26,0)', 'inOutSine']])]);    // the kick pulse, on the beat
+  Shot.kf('#term', 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], ...[222, 242].flatMap((k) => [[k - 1, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [k + 2, '0 0 46px color-mix(in srgb, var(--acc) 50%, transparent)', 'outCubic'], [k + 18, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']])]);    // the kick pulse, on the beat
   Shot.kf('#prompt', 'opacity', [[0, 0], [214, 0], [218, 1, 'outCubic']]);
   Shot.kf('#thumb', 'scale', [[0, 0], [204, 0], [214, 1, 'outBack']]);
   Shot.kf('#thumb', 'translate', [[0, '0px 0px'], [228, '0px 0px'], [246, '910px 0px', 'inOutCubic']]);

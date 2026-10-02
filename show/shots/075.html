@@ -9,10 +9,17 @@
   /* Shot 075 — "Cowork". An empty stage. A cursor blinks on the beat, then types the word "Cowork" (120 px) in
      step with the spoken word; the robot (size 120) rises into the bottom-left corner, follows the cursor with his eyes
      and gives one small hop when the word is complete. The last frame is the first frame of shot 076. */
-  #word { left: 743.2px; top: 478px; font-size: 120px; line-height: 1; white-space: pre; color: var(--fg); }
+  .stage { --cow: #8da2c2; }                       /* "Cowork" in a muted blue-grey: the old name, already a little faded */
+  #word { left: 743.2px; top: 478px; font-size: 120px; line-height: 1; white-space: pre; color: var(--cow); }
   #word span { display: inline-block; opacity: 0; }
-  #cur { left: 743.2px; top: 488px; width: 56px; height: 104px; background: var(--acc); opacity: 0; border-radius: 3px;
-         box-shadow: 0 0 26px rgba(255, 122, 26, .35); }
+  #cur { left: 743.2px; top: 488px; width: 56px; height: 104px; background: linear-gradient(180deg, var(--acc), var(--acc2)); opacity: 0; border-radius: 3px;
+         box-shadow: 0 0 26px color-mix(in srgb, var(--acc) 45%, transparent); }
+  /* four corner brackets frame the word (they close in as it is typed) */
+  .cb { width: 34px; height: 34px; border: 0 solid color-mix(in srgb, var(--cow) 55%, transparent); opacity: 0; }
+  #cb1 { left: 670px; top: 436px; border-left-width: 3px; border-top-width: 3px; border-top-left-radius: 8px; }
+  #cb2 { left: 1216px; top: 436px; border-right-width: 3px; border-top-width: 3px; border-top-right-radius: 8px; }
+  #cb3 { left: 670px; top: 606px; border-left-width: 3px; border-bottom-width: 3px; border-bottom-left-radius: 8px; }
+  #cb4 { left: 1216px; top: 606px; border-right-width: 3px; border-bottom-width: 3px; border-bottom-right-radius: 8px; }
   #b { --size: 120; --bx: 70; --by: 880; --rot: 9; --lx: .9; --ly: -.15; }
 </style>
 </head>
@@ -20,6 +27,7 @@
 <div class="stage">
   <div id="word"><span>C</span><span>o</span><span>w</span><span>o</span><span>r</span><span>k</span></div>
   <div id="cur"></div>
+  <div class="cb" id="cb1"></div><div class="cb" id="cb2"></div><div class="cb" id="cb3"></div><div class="cb" id="cb4"></div>
   <div class="robot idle" id="b"></div>
 </div>
 <script src="../lib/timeline.js"></script>
@@ -41,7 +49,7 @@
   document.querySelectorAll('#word span').forEach((s, i) => {
     Shot.kf(s, 'opacity', [[0, 0], [T0 + i * STEP, 1, 'step']]);
     // "you may remember": a wave of orange runs through the letters once the word stands
-    Shot.kf(s, 'color', [[0, '#d8d8d0'], [98 + i * 4, '#d8d8d0'], [106 + i * 4, '#ff7a1a', 'outCubic'], [120 + i * 4, '#d8d8d0', 'inOutSine']]);
+    Shot.kf(s, 'color', [[0, 'var(--cow)'], [98 + i * 4, 'var(--cow)'], [106 + i * 4, 'var(--acc)', 'outCubic'], [120 + i * 4, 'var(--cow)', 'inOutSine']]);
   });
 
   // the cursor: appears at frame 10 and blinks on the beat (on 1 beat, off 1 beat), stays solid while typing,
@@ -53,6 +61,13 @@
   const tr = [[0, '0px 0px']];
   for (let i = 0; i < 6; i++) tr.push([T0 + i * STEP, (CW * (i + 1)).toFixed(2) + 'px 0px', 'step']);
   Shot.kf(cur, 'translate', tr);
+
+  // the brackets close in on the word while it is typed
+  ['cb1', 'cb2', 'cb3', 'cb4'].forEach((id, i) => {
+    const dx = i % 2 ? 26 : -26, dy = i < 2 ? -20 : 20;
+    Shot.kf('#' + id, 'opacity', [[0, 0], [44 + i * 2, 0], [60 + i * 2, 1, 'outCubic']]);
+    Shot.kf('#' + id, 'translate', [[0, dx + 'px ' + dy + 'px'], [44 + i * 2, dx + 'px ' + dy + 'px'], [66 + i * 2, '0px 0px', 'outCubic']]);
+  });
 
   // the robot rises out of the corner (diagonal, overshoot), then looks at the cursor
   Shot.kf(b, '--rot', [[0, 28], [24, 28], [46, 9, 'outBack'], [100, 9], [112, 3, 'inOutSine'], [136, 9, 'inOutSine']]);

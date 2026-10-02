@@ -10,10 +10,10 @@ scene 5 (030-042) are the reference scene. Read them first.
 - Everything on screen is HTML/CSS/JS (canvas 2D is fine). No images, no
   video, no external files, no web fonts, no emoji. Font: the system mono font
   (`var(--mono)` = DejaVu Sans Mono). Character width = 0.6021 em.
-- Colours: background `#0d0d0d`, text `#d8d8d0` (`--fg`), secondary `--dim`
-  `#7c7c76`, structure `--faint` `#2a2a28`, ONE accent `--acc` `#ff7a1a`
-  (tints of it are fine: `--acc-dim`, rgba of it). `--err`/`--ok` (muted
-  red/green) exist for scene 12 only (bug marker and check mark).
+- Colours (**v2, read DESIGN_V2.md first**): background `#0d0d0d`, text `#d8d8d0` (`--fg`), secondary `--dim`
+  `#7c7c76`, structure `--faint` `#2a2a28`. The robot (`--bot`) and live numbers (`--num`) stay orange; everything else
+  uses the scene accent `--acc`/`--acc2` (set automatically per scene/shot), the model colours `--m-*`, the effort ramp
+  `--e1..--e5` and the named colours `--c-*`. Derive tints with `color-mix`. `--err`/`--ok` = red/green.
 - **No brand logos or marks of any company.** Product and company names appear
   only as plain text in the mono font (VS Code, Slack, Excel, ...). Devices are
   abstract CSS outlines (a rounded rectangle is a tablet; a phone is a tall

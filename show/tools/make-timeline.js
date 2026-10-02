@@ -47,10 +47,10 @@ for (const sc of plan.scenes) {
   const start = F;
   for (const sh of sc.shots) {
     id++;
-    T.shots.push({ id, scene: sc.id, start: F, frames: sh.frames, title: sh.title, idea: sh.idea });
+    T.shots.push({ id, scene: sc.id, start: F, frames: sh.frames, title: sh.title, theme: plan.SHOT_THEME[id] || plan.SCENE_THEME[sc.id], idea: sh.idea });
     F += sh.frames;
   }
-  T.scenes.push({ id: sc.id, start, end: F - 1, shots: [first, id], name: sc.name, content: sc.content });
+  T.scenes.push({ id: sc.id, start, end: F - 1, shots: [first, id], name: sc.name, theme: plan.SCENE_THEME[sc.id], content: sc.content });
   T.music.push({ scene: sc.id, character: sc.name, desc: sc.music });
 }
 

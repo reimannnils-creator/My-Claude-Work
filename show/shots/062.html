@@ -20,7 +20,7 @@
   .t40 .o { color: var(--acc); }
   #menu { left: 60px; top: 170px; width: 1474px; height: 356px; border: 2px solid var(--edge); border-radius: 18px; background: var(--panel2); overflow: hidden; opacity: 0; }
   .mrow { left: 0; width: 100%; height: 88px; padding: 0 40px; font-size: 40px; line-height: 84px; color: var(--fg); white-space: pre; border-bottom: 2px solid var(--faint); }
-  #band { left: 6px; top: 6px; width: 1458px; height: 76px; border: 2px solid var(--acc); border-radius: 12px; background: rgba(255,122,26,.09); box-shadow: 0 0 24px rgba(255,122,26,.3); opacity: 0; }
+  #band { left: 6px; top: 6px; width: 1458px; height: 76px; border: 2px solid var(--acc); border-radius: 12px; background: color-mix(in srgb, var(--acc) 9%, transparent); box-shadow: 0 0 24px color-mix(in srgb, var(--acc) 30%, transparent); opacity: 0; }
   .cur { --size: 52; --cur: 1; --antl: 0; --ft: 0; --eyes: 0; --vis: 0; }
 </style>
 </head>
@@ -99,16 +99,16 @@
     Shot.kf(r, 'opacity', [[0, 0], [a, 0], [a + 8, 1, 'outCubic']]);
     // the text turns orange while the band rests on it
     const k = [[0, '#d8d8d0']];
-    if (i < 3) { k.push([SEL[i] - 4, '#d8d8d0'], [SEL[i], '#ff7a1a', 'outCubic']);
-      if (i < 2) k.push([SEL[i + 1] - 6, '#ff7a1a'], [SEL[i + 1] - 2, '#d8d8d0', 'inOutSine']); }
+    if (i < 3) { k.push([SEL[i] - 4, '#d8d8d0'], [SEL[i], 'var(--acc)', 'outCubic']);
+      if (i < 2) k.push([SEL[i + 1] - 6, 'var(--acc)'], [SEL[i + 1] - 2, '#d8d8d0', 'inOutSine']); }
     Shot.kf(r, 'color', k);
   });
   Shot.kf(band, 'opacity', [[0, 0], [SEL[0] - 6, 0], [SEL[0], 1, 'outCubic'], [PICK + 6, 1], [PICK + 14, 0, 'inOutSine']]);
   Shot.kf(band, 'translate', [[0, '0px 0px'], [SEL[0], '0px 0px'], [SEL[0] + 1, '0px 0px'], [SEL[1] - 2, '0px 0px'], [SEL[1] + 10, '0px 88px', 'inOutCubic'], [SEL[2] - 2, '0px 88px'], [SEL[2] + 10, '0px 176px', 'inOutCubic']]
     .filter((x, i, a) => i === 0 || x[0] >= a[i - 1][0]));
   // the pick: the band flashes
-  Shot.kf(band, 'boxShadow', [[0, '0 0 24px rgba(255,122,26,.3)'], [PICK - 2, '0 0 24px rgba(255,122,26,.3)'], [PICK + 2, '0 0 54px rgba(255,122,26,.9)', 'outCubic'], [PICK + 14, '0 0 24px rgba(255,122,26,.3)', 'inOutSine']]);
-  Shot.kf(band, 'backgroundColor', [[0, 'rgba(255,122,26,.09)'], [PICK - 2, 'rgba(255,122,26,.09)'], [PICK + 2, 'rgba(255,122,26,.34)', 'outCubic'], [PICK + 14, 'rgba(255,122,26,.09)', 'inOutSine']]);
+  Shot.kf(band, 'boxShadow', [[0, '0 0 24px color-mix(in srgb, var(--acc) 30%, transparent)'], [PICK - 2, '0 0 24px color-mix(in srgb, var(--acc) 30%, transparent)'], [PICK + 2, '0 0 54px color-mix(in srgb, var(--acc) 90%, transparent)', 'outCubic'], [PICK + 14, '0 0 24px color-mix(in srgb, var(--acc) 30%, transparent)', 'inOutSine']]);
+  Shot.kf(band, 'backgroundColor', [[0, 'color-mix(in srgb, var(--acc) 9%, transparent)'], [PICK - 2, 'color-mix(in srgb, var(--acc) 9%, transparent)'], [PICK + 2, 'color-mix(in srgb, var(--acc) 34%, transparent)', 'outCubic'], [PICK + 14, 'color-mix(in srgb, var(--acc) 9%, transparent)', 'inOutSine']]);
 
   // ---- second prompt
   Shot.kf('#p2', 'opacity', [[0, 0], [RES0 + 22, 0], [RES0 + 26, 1, 'outCubic']]);

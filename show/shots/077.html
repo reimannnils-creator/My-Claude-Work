@@ -10,18 +10,20 @@
      "Cowork" and "Claude" are both six characters wide in the mono font, so the new word assembles exactly in the
      place of the old one: the letters o-w-o-r-k dissolve into dust (seeded stagger), the C stays, the dust of
      l-a-u-d-e flies in and sets. Then "new name?" is typed, struck out and replaced by "no new product name". */
+  .stage { --cow: #8da2c2; }
   #word, #cl { left: 743.2px; top: 380px; font-size: 120px; line-height: 1; white-space: pre; }
-  #cl { left: 815.45px; }                      /* one cell (72.25 px) to the right: the letters l-a-u-d-e */
   #word span, #cl span { display: inline-block; }
-  #word span { color: var(--fg); }
-  #cl span { color: var(--acc); opacity: 0; }
+  #word span { color: var(--cow); }
+  /* the new word: a teal-to-blue gradient across the six cells (each letter shows its own slice of one 433 px gradient) */
+  #cl span { color: transparent; opacity: 0; background-image: linear-gradient(90deg, var(--acc), var(--acc2)); background-size: 433.5px 100%;
+             -webkit-background-clip: text; background-clip: text; }
   .stage .pt { position: absolute; width: 6px; height: 6px; border-radius: 1px; left: 0; top: 0; opacity: 0; }
-  #date { left: 0; top: 292px; width: 1920px; text-align: center; font-size: 36px; line-height: 1; color: var(--dim); opacity: 0; }
-  #ghost { left: 0; top: 292px; width: 1920px; text-align: center; font-size: 44px; line-height: 1; color: var(--dim); opacity: 0; }
+  #date { left: 0; top: 292px; width: 1920px; text-align: center; font-size: 36px; line-height: 1; letter-spacing: .12em; color: var(--acc); opacity: 0; }
+  #ghost { left: 0; top: 292px; width: 1920px; text-align: center; font-size: 44px; line-height: 1; color: var(--cow); opacity: 0; }
   .q { top: 570px; font-size: 44px; line-height: 1; white-space: pre; }
   #q1 { left: 841px; color: var(--dim); }
-  #q2 { left: 708.2px; color: var(--fg); }
-  #strike { left: 833px; top: 591px; width: 254px; height: 4px; background: var(--acc); transform-origin: 0 50%; scale: 0 1; border-radius: 2px; }
+  #q2 { left: 708.2px; color: color-mix(in srgb, var(--acc) 62%, #ecece4); }
+  #strike { left: 833px; top: 591px; width: 254px; height: 4px; background: var(--c-red); transform-origin: 0 50%; scale: 0 1; border-radius: 2px; box-shadow: 0 0 12px color-mix(in srgb, var(--c-red) 55%, transparent); }
   #b { --size: 140; --bx: 960; --by: 830; }
 </style>
 </head>
@@ -30,7 +32,7 @@
   <div id="date">16 Sep 2026</div>
   <div id="ghost">Cowork</div>
   <div id="word"><span>C</span><span>o</span><span>w</span><span>o</span><span>r</span><span>k</span></div>
-  <div id="cl"><span>l</span><span>a</span><span>u</span><span>d</span><span>e</span></div>
+  <div id="cl"><span style="background-position:0 0">C</span><span style="background-position:-72.25px 0">l</span><span style="background-position:-144.5px 0">a</span><span style="background-position:-216.75px 0">u</span><span style="background-position:-289px 0">d</span><span style="background-position:-361.25px 0">e</span></div>
   <div class="q" id="q1"></div>
   <div id="strike"></div>
   <div class="q" id="q2"></div>
@@ -74,7 +76,7 @@
     for (let p = 0; p < 7; p++) {
       const pt = document.createElement('i');
       pt.className = 'pt';
-      pt.style.background = p % 3 === 0 ? '#ff7a1a' : '#7c7c76';
+      pt.style.background = p % 3 === 0 ? 'var(--acc2)' : 'var(--cow)';
       word.appendChild(pt);
       const x0 = (li + 1) * CW + 8 + rnd() * 54, y0 = 40 + rnd() * 62;
       const dx = (rnd() * 70 - 20), dy = -(70 + rnd() * 110);
@@ -84,19 +86,20 @@
       Shot.kf(pt, 'opacity', [[0, 0], [s + 2, 0], [s + 4, 1, 'step'], [s + 12, 1], [s + 30, 0, 'inQuad']]);
     }
   });
-  // the C keeps its place and takes on the accent colour: it belongs to the new word
-  Shot.kf(letters[0], 'color', [[0, '#d8d8d0'], [126, '#d8d8d0'], [142, '#ff7a1a', 'inOutSine']]);
+  // the C keeps its place and changes from blue-grey to the gradient: it belongs to the new word (cross-fade of two Cs)
+  Shot.kf(letters[0], 'opacity', [[0, 1], [126, 1], [142, 0, 'inOutSine']]);
 
   // ---- 2. Claude assembles in the same cells: dust flies in, the letter sets with a flash
   [...cl.querySelectorAll('span')].forEach((el, j) => {
-    const a = 106 + j * 6;
+    if (j === 0) { Shot.kf(el, 'opacity', [[0, 0], [126, 0], [142, 1, 'inOutSine']]); return; }          // the C: cross-fade with the blue-grey C
+    const a = 106 + (j - 1) * 6;
     Shot.kf(el, 'opacity', [[0, 0], [a + 16, 0], [a + 26, 1, 'outCubic']]);
     Shot.kf(el, 'scale', [[0, 0.7], [a + 16, 0.7], [a + 28, 1, 'outBack']]);
-    Shot.kf(el, 'textShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [a + 18, '0 0 0 rgba(255,122,26,0)'], [a + 26, '0 0 34px rgba(255,122,26,.85)', 'outCubic'], [a + 52, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+    Shot.kf(el, 'textShadow', [[0, '0 0 0 transparent'], [a + 18, '0 0 0 transparent'], [a + 26, '0 0 34px color-mix(in srgb, var(--acc) 85%, transparent)', 'outCubic'], [a + 52, '0 0 0 transparent', 'inOutSine']]);
     for (let p = 0; p < 7; p++) {
       const pt = document.createElement('i');
       pt.className = 'pt';
-      pt.style.background = '#ff7a1a';
+      pt.style.background = p % 2 ? 'var(--acc)' : 'var(--acc2)';
       const sz = 3 + Math.round(rnd() * 4);
       pt.style.width = pt.style.height = sz + 'px';
       cl.appendChild(pt);

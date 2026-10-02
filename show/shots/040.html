@@ -6,18 +6,23 @@
 <link rel="stylesheet" href="../lib/theme.css">
 <link rel="stylesheet" href="../lib/robot.css">
 <style>
-  /* Shot 040 — "Fable: it takes longer". Starts on the last frame of 039: him on the lit ledge under the sky of day ticks.
-     The ledge stretches into a very long progress bar (the ledge IS the bar, collapsed). Time rushes past: the ticks
-     stream by, a clock ring spins fast, and the bar barely moves. He hops to the beginning of the bar and sits at the
-     end of the fill, patient, blinking, a terminal cursor beside him. At the end everything folds back into one floor line
-     and he hops to the left (size 200), the first frame of shot 041. */
+  /* Shot 040 — "Fable: it takes longer". Starts on the last frame of 039: him on the lit gold ledge under the sky of day ticks.
+     The ledge stretches into a very long progress bar (the ledge IS the bar, collapsed) whose fill is a gold-to-pink gradient.
+     Time rushes past: the golden ticks stream by, a clock ring (gold-pink) spins fast, and the bar barely moves. He hops to the
+     beginning of the bar and sits at the end of the fill, patient, blinking, a terminal cursor beside him. "when Opus struggles"
+     (Opus in its violet), "it takes longer" in gold-pink. At the end everything folds back into one floor line and he hops to
+     the left (size 200), the first frame of shot 041. */
   #cv { left: 0; top: 0; width: 1920px; height: 1080px; }
-  #bar { left: 730px; top: 620px; width: 460px; height: 4px; border: 2px solid #ff7a1a; background: #ff7a1a; border-radius: 2px; overflow: hidden; }
-  #fill { left: 0; top: 0; bottom: 0; width: 0; background: rgba(255, 122, 26, .20); border-right: 3px solid var(--acc); }
+  #bar { left: 730px; top: 620px; width: 460px; height: 4px; border: 2px solid var(--m-fable); background: var(--m-fable); border-radius: 2px; overflow: hidden; }
+  #fill { left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, var(--m-fable), var(--c-pink)); background-size: 520px 100%; border-right: 3px solid #ffe3ee;
+          box-shadow: 0 0 26px color-mix(in srgb, var(--m-fable) 45%, transparent); }
+  #trk { left: 0; top: 0; right: 0; bottom: 0; opacity: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--m-fable) 13%, transparent), color-mix(in srgb, var(--c-pink) 13%, transparent)); }
   #wr { left: 0; top: 0; width: 1920px; height: 1080px; }
   .tx { white-space: pre; line-height: 1; }
   #ta { left: 332px; top: 700px; font-size: 28px; color: var(--dim); }
-  #tb { left: 1333px; top: 692px; font-size: 44px; color: var(--acc); }   /* 15 characters x 26.5 px: ends at the right end of the bar (1730) */
+  #ta b { font-weight: normal; color: var(--m-opus); }
+  #tb { left: 1333px; top: 692px; font-size: 44px; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--c-pink) 40%, transparent)); }   /* 15 characters x 26.5 px: ends at the right end of the bar (1730) */
+  #tb span { background: linear-gradient(90deg, var(--m-fable), var(--c-pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   #b { --size: 150; --bx: 960; --by: 620; --es: 1.15; --antl: 1.3; --glow: 2.8; }
   #cur { --size: 80; --bx: 532; --by: 620; --cur: 1; --antl: 0; --ft: 0; --eyes: 0; --vis: 0; --op: 0; }
 </style>
@@ -25,9 +30,9 @@
 <body>
 <div class="stage">
   <canvas id="cv"></canvas>
-  <div id="bar"><div id="fill"></div></div>
+  <div id="bar"><div id="trk"></div><div id="fill"></div></div>
   <div class="tx" id="ta"></div>
-  <div class="tx" id="tb"></div>
+  <div class="tx" id="tb"><span id="tbs"></span></div>
   <div id="wr">
     <div class="robot cursor" id="cur"></div>
     <div class="robot idle" id="b"></div>
@@ -49,7 +54,7 @@
   [...TB].forEach((c, i) => { if (c !== ' ') sfx.push([KB + 2 * i, 'key', { gain: 0.3 }]); });
   Shot.init({ id: 40, sfx });
 
-  /*WORLD-BEGIN (shared by shots 038, 039, 040: the sky of day ticks, the horizon, the milestones and the track)*/
+  /*WORLD-BEGIN (shared by shots 038, 039, 040: the golden sky of day ticks, the dawn glow, the horizon, the milestones and the track; colours are read from the stage's theme variables every frame)*/
   const World = (() => {
     const cv = document.getElementById('cv');
     const ctx = cv.getContext('2d');
@@ -57,34 +62,71 @@
     const W = 1920, SP = 28, ROWS = 16;
     const rnd = seeded(5);
     const rows = [];
-    for (let r = 0; r < ROWS; r++) rows.push({ r, y: 430 - r * 56, k: 0.06 + 0.032 * r, ph: Math.floor(rnd() * 28), a: Math.max(0.1, 0.5 - r * 0.026) });
+    for (let r = 0; r < ROWS; r++) rows.push({ r, y: 430 - r * 56, k: 0.06 + 0.032 * r, ph: Math.floor(rnd() * 28), a: Math.max(0.14, 0.62 - r * 0.03) });
     const MILES = [[1380, 64], [1850, 52], [2350, 42], [2900, 34], [3500, 28]];   // world x, height of the post
     const mod = (n, m) => ((n % m) + m) % m;
-    /* s = { cam, camY, ha: horizon 0..1, ga: track 0..1, ma: milestones 0..1, rowA(r): sky row alpha 0..1 } */
+    const CSS = getComputedStyle(document.querySelector('.stage'));
+    const parse = (v) => {                       // '#ffc542' | 'rgb(255, 197, 66)' | 'color(srgb 1 .77 .26)' -> [r, g, b]
+      v = v.trim();
+      let m = v.match(/^#([0-9a-f]{6})$/i);
+      if (m) return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)];
+      const n = (v.match(/-?[\d.]+(?:e-?\d+)?/g) || [0, 0, 0]).map(Number);
+      return v.startsWith('color(') ? [n[0] * 255, n[1] * 255, n[2] * 255] : n.slice(0, 3);
+    };
+    const rgbOf = (name) => parse(CSS.getPropertyValue(name));
+    const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    const rgba = (c, a) => `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${a})`;
+    /* s = { cam, camY, ha: horizon 0..1, ga: track 0..1, ma: milestones 0..1, gl: dawn glow 0..1, rowA(r): sky row alpha 0..1,
+             trail: x of the walker (the track behind him glows) or undefined, ta: its alpha, holes: [{x0,y0,x1,y1,k}] (ticks fade out inside) } */
     function draw(s) {
       ctx.reset();
-      const cam = s.cam, cy = s.camY || 0;
-      const hy = 520 + cy;
-      // the sky: rows of day ticks (a tall tick every 7th = week, every 28th = month); higher rows slide faster
+      const A = rgbOf('--acc'), B = rgbOf('--acc2'), P = rgbOf('--bg-b'), FG = [216, 216, 208];
+      const cam = s.cam, cy = s.camY || 0, hy = 520 + cy, gl = s.gl === undefined ? 1 : s.gl;
+      // the dawn: a wide warm glow on the horizon, a haze band above it and a faint reflection below it
+      if (gl > 0 && hy > -40) {
+        const gx = 1180 - cam * 0.04;
+        const g = ctx.createRadialGradient(gx, hy, 0, gx, hy, 860);
+        g.addColorStop(0, rgba(A, 0.30 * gl)); g.addColorStop(0.45, rgba(B, 0.10 * gl)); g.addColorStop(1, rgba(B, 0));
+        ctx.fillStyle = g; ctx.fillRect(0, Math.max(0, hy - 860), W, Math.min(hy, 860));
+        const h = ctx.createLinearGradient(0, hy - 150, 0, hy);
+        h.addColorStop(0, rgba(B, 0)); h.addColorStop(1, rgba(A, 0.12 * gl));
+        ctx.fillStyle = h; ctx.fillRect(0, hy - 150, W, 150);
+        const r = ctx.createLinearGradient(0, hy, 0, hy + 210);
+        r.addColorStop(0, rgba(A, 0.07 * gl)); r.addColorStop(1, rgba(A, 0));
+        ctx.fillStyle = r; ctx.fillRect(0, hy, W, 210);
+      }
+      // the sky: rows of day ticks (a tall tick every 7th = week, every 28th = month); higher rows slide faster and shade from gold to orange to pink
+      const holes = s.holes || [];
       for (const row of rows) {
         const a = row.a * (s.rowA ? s.rowA(row.r) : 1);
         if (a <= 0.004) continue;
         const y = row.y + cy * 0.35;
         if (y < -50 || y > hy - 8) continue;
+        const t = row.r / (ROWS - 1);
+        const c = t < 0.45 ? mix(A, B, t / 0.45) : mix(B, P, (t - 0.45) / 0.55);
         const off = cam * row.k;
         const i0 = Math.floor(off / SP), i1 = Math.ceil((off + W) / SP);
-        const cD = `rgba(124,124,118,${a})`, cW = `rgba(170,170,162,${Math.min(1, a * 1.15)})`, cM = `rgba(216,216,208,${Math.min(1, a * 1.5)})`;
+        const cD = rgba(c, a), cW = rgba(mix(c, FG, 0.3), Math.min(1, a * 1.2)), cM = rgba(mix(c, FG, 0.75), Math.min(1, a * 1.6));
         for (let i = i0; i <= i1; i++) {
           const n = mod(i + row.ph, 28);
           const month = n === 0, week = n % 7 === 0;
+          const h = month ? 46 : week ? 26 : 12, x = i * SP - off;
+          let k = 1;
+          for (const o of holes) if (x > o.x0 && x < o.x1 && y > o.y0 && y - h < o.y1) k = Math.min(k, 1 - o.k);
+          if (k < 0.99) { if (k <= 0.02) continue; ctx.globalAlpha = k; }
           ctx.fillStyle = month ? cM : week ? cW : cD;
-          const h = month ? 46 : week ? 26 : 12;
-          ctx.fillRect(i * SP - off, y - h, 2, h);
+          ctx.fillRect(x, y - h, 2, h);
+          if (k < 0.99) ctx.globalAlpha = 1;
         }
       }
-      // the horizon draws itself from the middle
-      if (s.ha > 0) { const w = W * s.ha; ctx.fillStyle = '#34342f'; ctx.fillRect(960 - w / 2, hy, w, 2); }
-      // milestones: posts with an orange flag, far away on the horizon; they grow as they come in from the right
+      // the horizon draws itself from the middle, brightest in the middle
+      if (s.ha > 0) {
+        const w = W * s.ha, x0 = 960 - w / 2;
+        const g = ctx.createLinearGradient(x0, 0, x0 + w, 0);
+        g.addColorStop(0, rgba(A, 0)); g.addColorStop(0.5, rgba(mix(A, FG, 0.25), 0.95)); g.addColorStop(1, rgba(A, 0));
+        ctx.fillStyle = g; ctx.fillRect(x0, hy, w, 2);
+      }
+      // milestones: posts with a gold flag, far away on the horizon; they grow as they come in from the right
       if (s.ma > 0) {
         for (const [X, h] of MILES) {
           const x = X - cam * 0.7;
@@ -92,32 +134,46 @@
           const g = Ease.prog(x, 1930, 1750, 'outCubic') * s.ma;
           if (g <= 0) continue;
           const hh = h * g;
-          ctx.fillStyle = 'rgba(216,216,208,.55)'; ctx.fillRect(x - 1, hy - hh, 2, hh);
-          ctx.fillStyle = `rgba(255,122,26,${0.9 * g})`;
+          ctx.fillStyle = rgba(mix(FG, A, 0.5), 0.7); ctx.fillRect(x - 1, hy - hh, 2, hh);
+          ctx.shadowColor = rgba(A, 0.9); ctx.shadowBlur = 16 * g;
+          ctx.fillStyle = rgba(A, 0.95 * g);
           ctx.beginPath(); ctx.moveTo(x + 1, hy - hh); ctx.lineTo(x + 1 + h * 0.34 * g, hy - hh + h * 0.12 * g); ctx.lineTo(x + 1, hy - hh + h * 0.26 * g); ctx.fill();
+          ctx.shadowBlur = 0;
         }
       }
-      // the track: a rail with ties, and two faint dashed lines in the foreground that rush past
+      // the track: a rail with ties, a light trail behind the walker, and two dashed lines in the foreground that rush past
       const gy = 760 + cy;
       if (s.ga > 0 && gy < 1100) {
         const gw = W * s.ga;
-        ctx.fillStyle = '#7c7c76'; ctx.fillRect(0, gy, gw, 3);
-        ctx.fillStyle = '#34342f'; ctx.fillRect(0, gy + 24, gw, 2);
+        ctx.fillStyle = rgba(mix(FG, A, 0.4), 0.85); ctx.fillRect(0, gy, gw, 3);
+        ctx.fillStyle = rgba(A, 0.3); ctx.fillRect(0, gy + 24, gw, 2);
+        ctx.fillStyle = rgba(A, 0.26);
         for (let j = Math.floor(cam / 48); j * 48 - cam < gw; j++) ctx.fillRect(j * 48 - cam, gy + 3, 2, 21);
-        const dashes = (dy, per, len, k, a) => {
-          ctx.fillStyle = `rgba(124,124,118,${a})`;
+        if (s.trail !== undefined && s.ta > 0) {                    // the distance he has walked glows behind him
+          const tg = ctx.createLinearGradient(0, 0, s.trail, 0);
+          tg.addColorStop(0, rgba(A, 0)); tg.addColorStop(1, rgba(mix(A, FG, 0.35), 0.95 * s.ta));
+          ctx.fillStyle = tg; ctx.fillRect(0, gy - 1, Math.min(gw, s.trail), 5);
+          const tg2 = ctx.createLinearGradient(0, 0, s.trail, 0);
+          tg2.addColorStop(0, rgba(A, 0)); tg2.addColorStop(1, rgba(A, 0.22 * s.ta));
+          ctx.fillStyle = tg2; ctx.fillRect(0, gy - 14, Math.min(gw, s.trail), 14);
+        }
+        const dashes = (dy, per, len, k, col) => {
+          ctx.fillStyle = col;
           const o = cam * k;
           for (let j = Math.floor(o / per) - 1; j * per - o < gw; j++) { const x = j * per - o; if (x + len > 0) ctx.fillRect(x, dy, Math.min(len, gw - x), 2); }
         };
-        dashes(gy + 92, 260, 110, 1.7, 0.24);
-        dashes(gy + 160, 420, 170, 2.6, 0.14);
+        dashes(gy + 92, 260, 110, 1.7, rgba(B, 0.3));
+        dashes(gy + 160, 420, 170, 2.6, rgba(P, 0.22));
       }
     }
-    return { draw, ctx };
+    return { draw, ctx, rgbOf, mix, rgba, parse };
   })();
   /*WORLD-END*/
 
   const b = document.getElementById('b'), wr = document.getElementById('wr'), fill = document.getElementById('fill');
+  const HEX = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const GOLD = HEX('--m-fable'), GOLDC = World.parse(GOLD);
+  const FLOOR = '#' + [0, 1, 2].map((i) => Math.round([42, 42, 40][i] + (GOLDC[i] - [42, 42, 40][i]) * 0.22).toString(16).padStart(2, '0')).join('');   // = color-mix(--acc 22%, #2a2a28), the floor line of 041
   // time rushes: the camera of the sky speeds up (it continues 039's slow drift of 0.5 px per frame), then settles again
   const vel = (f) => 0.5 + 15 * prog(f, 14, 56, 'inOutSine') - 14 * prog(f, 140, 176, 'inOutSine');
   const camArr = [235.5];
@@ -152,43 +208,51 @@
   Shot.kf('#bar', 'width', [[0, '460px'], [8, '460px'], [36, '1400px', 'outCubic'], [140, '1400px'], [166, '1640px', 'inOutCubic']]);
   Shot.kf('#bar', 'height', [[0, '4px'], [28, '4px'], [54, '60px', 'outCubic'], [140, '60px'], [164, '2px', 'inOutCubic']]);
   Shot.kf('#bar', 'borderWidth', [[0, '2px'], [150, '2px'], [166, '1px', 'inOutSine']]);
-  Shot.kf('#bar', 'borderColor', [[0, '#ff7a1a'], [14, '#ff7a1a'], [44, '#3a3a37', 'inOutSine'], [150, '#3a3a37'], [170, '#2a2a28', 'inOutSine']]);
-  Shot.kf('#bar', 'backgroundColor', [[0, 'rgba(255,122,26,1)'], [14, 'rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf('#bar', 'borderColor', [[0, GOLD], [14, GOLD], [44, '#4a4a44', 'inOutSine'], [150, '#4a4a44'], [170, FLOOR, 'inOutSine']]);
+  Shot.kf('#bar', 'backgroundColor', [[0, GOLD], [14, World.rgba(GOLDC, 0), 'inOutSine']]);
+  Shot.kf('#bar', 'boxShadow', [[0, '0 0 0 rgba(0,0,0,0)'], [8, World.rgba(GOLDC, 0.55).replace(/^/, '0 0 22px '), 'outCubic'], [48, World.rgba(GOLDC, 0.14).replace(/^/, '0 0 36px '), 'inOutSine'], [140, World.rgba(GOLDC, 0.14).replace(/^/, '0 0 36px ')], [166, '0 0 0 rgba(0,0,0,0)', 'inOutSine']]);
   Shot.kf('#fill', 'opacity', [[0, 1], [138, 1], [152, 0, 'inOutSine']]);
+  Shot.kf('#trk', 'opacity', [[0, 0], [30, 0], [54, 1, 'inOutSine'], [138, 1], [152, 0, 'inOutSine']]);       // the whole bar is faintly gold-to-pink: the fill is the bright start of it
   Shot.kf('#ta', 'opacity', [[0, 1], [136, 1], [150, 0, 'inOutSine']]);
   Shot.kf('#tb', 'opacity', [[0, 1], [136, 1], [150, 0, 'inOutSine']]);
 
-  const C = World.ctx, ta = document.getElementById('ta'), tb = document.getElementById('tb');
+  const C = World.ctx, ta = document.getElementById('ta'), $tbs = document.getElementById('tbs');
   const typed = (s, f0, f) => s.slice(0, Math.max(0, Math.min(s.length, Math.floor((f - f0) / 2) + 1)));
+  const typedA = (f0, f) => { const s = typed(TA, f0, f); return s.slice(0, 5) + (s.length > 5 ? '<b>' + s.slice(5, 9) + '</b>' + s.slice(9) : ''); };   // "Opus" in its own violet
   // the clock ring: draws itself, then its hand spins fast (a full turn in 36 frames), a slow second hand beside it
   function ring(f) {
     const d = prog(f, 30, 60, 'outCubic'), a = d * (1 - prog(f, 136, 156, 'inOutSine'));
     if (a <= 0.003) return;
     const cx = 1500, cy = 390, R = 104, T = Math.PI * 2;
-    C.fillStyle = '#0d0d0d'; C.beginPath(); C.arc(cx, cy, R + 30, 0, T); C.fill();
-    C.lineWidth = 3; C.strokeStyle = `rgba(216,216,208,${0.6 * a})`;
-    C.beginPath(); C.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + T * d); C.stroke();
+    const G = GOLDC, PK = World.rgbOf('--c-pink'), FG = [216, 216, 208], A2 = World.rgbOf('--acc2');
+    C.fillStyle = `rgba(255,255,255,${0.035 * a})`; C.beginPath(); C.arc(cx, cy, R + 30, 0, T); C.fill();
+    const cg = C.createConicGradient(-Math.PI / 2, cx, cy);                                   // gold all the way round into pink and back
+    cg.addColorStop(0, World.rgba(G, a)); cg.addColorStop(0.5, World.rgba(PK, a)); cg.addColorStop(1, World.rgba(G, a));
+    C.lineWidth = 4; C.strokeStyle = cg; C.shadowColor = World.rgba(G, 0.7 * a); C.shadowBlur = 14;
+    C.beginPath(); C.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + T * d); C.stroke(); C.shadowBlur = 0;
     for (let i = 0; i < 60; i++) {
       if (i / 60 > d) break;
       const an = -Math.PI / 2 + T * i / 60, len = i % 5 === 0 ? 20 : 9;
-      C.strokeStyle = `rgba(216,216,208,${(i % 5 === 0 ? 0.55 : 0.28) * a})`; C.lineWidth = i % 5 === 0 ? 3 : 2;
+      C.strokeStyle = World.rgba(World.mix(G, PK, i / 60), (i % 5 === 0 ? 0.8 : 0.4) * a); C.lineWidth = i % 5 === 0 ? 3 : 2;
       C.beginPath(); C.moveTo(cx + Math.cos(an) * (R - 8), cy + Math.sin(an) * (R - 8)); C.lineTo(cx + Math.cos(an) * (R - 8 - len), cy + Math.sin(an) * (R - 8 - len)); C.stroke();
     }
     // spin-up: quadratic for 20 frames, then one turn per 36 frames (linear on purpose: a clock)
     const t = f < 40 ? 0 : f < 60 ? (f - 40) * (f - 40) / 40 : 10 + (f - 60);
     const hand = -Math.PI / 2 + T * t / 36, slow = -Math.PI / 2 + T * t / 360;
     C.lineCap = 'round';
-    C.strokeStyle = `rgba(216,216,208,${0.7 * a})`; C.lineWidth = 5; C.beginPath(); C.moveTo(cx, cy); C.lineTo(cx + Math.cos(slow) * 52, cy + Math.sin(slow) * 52); C.stroke();
-    C.strokeStyle = `rgba(255,122,26,${a})`; C.lineWidth = 4; C.beginPath(); C.moveTo(cx, cy); C.lineTo(cx + Math.cos(hand) * 78, cy + Math.sin(hand) * 78); C.stroke();
-    C.fillStyle = `rgba(255,122,26,${a})`; C.beginPath(); C.arc(cx, cy, 7, 0, T); C.fill();
+    C.strokeStyle = World.rgba(FG, 0.75 * a); C.lineWidth = 5; C.beginPath(); C.moveTo(cx, cy); C.lineTo(cx + Math.cos(slow) * 52, cy + Math.sin(slow) * 52); C.stroke();
+    C.strokeStyle = World.rgba(A2, a); C.lineWidth = 4; C.beginPath(); C.moveTo(cx, cy); C.lineTo(cx + Math.cos(hand) * 78, cy + Math.sin(hand) * 78); C.stroke();
+    C.fillStyle = World.rgba(G, a); C.beginPath(); C.arc(cx, cy, 7, 0, T); C.fill();
   }
 
   Clock.on((f) => {
     const fi = Math.floor(f + 1e-6);
-    World.draw({ cam: camAt(f), camY: 640, ha: 0, ga: 0, ma: 0, rowA: (r) => 1 - prog(f, 126 + r * 2, 156 + r * 2, 'inOutSine') });
+    const rk = prog(f, 30, 60, 'outCubic') * (1 - prog(f, 136, 156, 'inOutSine'));
+    World.draw({ cam: camAt(f), camY: 640, ha: 0, ga: 0, ma: 0, gl: 1 - prog(f, 126, 172, 'inOutSine'), rowA: (r) => 1 - prog(f, 126 + r * 2, 156 + r * 2, 'inOutSine'),
+      holes: [{ x0: 1340, x1: 1662, y0: 215, y1: 565, k: rk }] });
     ring(f);
-    ta.textContent = typed(TA, KA, fi);
-    tb.textContent = typed(TB, KB, fi);
+    ta.innerHTML = typedA(KA, fi);
+    $tbs.textContent = typed(TB, KB, fi);
   });
 </script>
 </body>

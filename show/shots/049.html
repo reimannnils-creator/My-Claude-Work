@@ -24,8 +24,8 @@
   .dfx .arcs { left: 0; top: 0; width: 800px; height: 800px; overflow: visible; }
   .dfx .arcs circle { fill: none; stroke-linecap: round; }
   .dfx .gtrack { stroke: #353532; stroke-width: calc(4px * var(--tw)); stroke-dasharray: calc(var(--draw) * 1px) 1000px; opacity: clamp(0, var(--draw), 1); }
-  .dfx .gglow { stroke: rgba(255, 122, 26, .16); stroke-width: calc(20px * var(--tw)); stroke-dasharray: calc(var(--dial) * 1px) 1000px; opacity: clamp(0, var(--draw), 1); }
-  .dfx .gprog { stroke: #ff7a1a; stroke-width: calc(6px * var(--tw)); stroke-dasharray: calc(var(--dial) * 1px) 1000px; opacity: clamp(0, var(--draw), 1); }
+  .dfx .gglow { stroke: color-mix(in srgb, var(--acc) 16%, transparent); stroke-width: calc(20px * var(--tw)); stroke-dasharray: calc(var(--dial) * 1px) 1000px; opacity: clamp(0, var(--draw), 1); }
+  .dfx .gprog { stroke: var(--acc); stroke-width: calc(6px * var(--tw)); stroke-dasharray: calc(var(--dial) * 1px) 1000px; opacity: clamp(0, var(--draw), 1); }
   .dfx .tw { left: 400px; top: 400px; width: 0; height: 0; }
   .dfx .tk { left: calc(-1.5px * var(--tw)); bottom: calc(var(--R) * 1px - 8px); width: calc(3px * var(--tw)); height: 16px; border-radius: 2px; background: #3a3a37; }
   .dfx .tk.major { left: calc(-2.5px * var(--tw)); bottom: calc(var(--R) * 1px - 18px); width: calc(5px * var(--tw)); height: 36px; background: #55554f; }
@@ -33,15 +33,15 @@
   .dfx .hrot { left: 400px; top: 400px; width: 0; height: 0; rotate: calc(var(--draw) * 1deg); opacity: 0; }
   .dfx .base { left: 0; top: 0; width: 0; height: 0; rotate: -135deg; }
   .dfx .needle { left: calc(-3.5px * var(--tw)); bottom: calc(var(--n0) * 1px); width: calc(7px * var(--tw)); height: calc((var(--n1) - var(--n0)) * 1px); border-radius: 4px;
-    background: var(--acc); box-shadow: 0 0 16px rgba(255, 122, 26, .55); transform-origin: 50% 100%; scale: 1 var(--nsc); }
+    background: var(--acc); box-shadow: 0 0 16px color-mix(in srgb, var(--acc) 55%, transparent); transform-origin: 50% 100%; scale: 1 var(--nsc); }
   .dfx .knob { left: calc(-14px * var(--tw)); bottom: calc(var(--R) * 1px - 14px * var(--tw)); width: calc(28px * var(--tw)); height: calc(28px * var(--tw)); border-radius: 50%; background: var(--acc);
-    box-shadow: 0 0 0 6px #0d0d0d, 0 0 26px 4px rgba(255, 122, 26, .5); scale: var(--nsc); }
-  .dfx .head { left: -6px; bottom: calc(var(--R) * 1px - 6px); width: 12px; height: 12px; border-radius: 50%; background: #ffc79a;
-    box-shadow: 0 0 0 5px #0d0d0d, 0 0 22px 5px rgba(255, 122, 26, .7); }
+    box-shadow: 0 0 0 6px #0d0d0d, 0 0 26px 4px color-mix(in srgb, var(--acc) 50%, transparent); scale: var(--nsc); }
+  .dfx .head { left: -6px; bottom: calc(var(--R) * 1px - 6px); width: 12px; height: 12px; border-radius: 50%; background: color-mix(in srgb, var(--acc) 40%, #ffffff);
+    box-shadow: 0 0 0 5px #0d0d0d, 0 0 22px 5px color-mix(in srgb, var(--acc) 70%, transparent); }
   .dfx .hub { left: 384px; top: 384px; width: 32px; height: 32px; border-radius: 50%; background: var(--acc); scale: var(--hub);
-    box-shadow: 0 0 0 7px #0d0d0d, 0 0 0 9px #3a3a37, 0 0 26px rgba(255, 122, 26, .5); }
+    box-shadow: 0 0 0 7px #0d0d0d, 0 0 0 9px #3a3a37, 0 0 26px color-mix(in srgb, var(--acc) 50%, transparent); }
   .dfx .dl { font-size: 28px; line-height: 34px; white-space: pre; color: var(--dim); }
-  .dfx .bead { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #ffc79a; box-shadow: 0 0 10px 2px rgba(255, 122, 26, .7); opacity: 0; }
+  .dfx .bead { width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: color-mix(in srgb, var(--acc) 40%, #ffffff); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--acc) 70%, transparent); opacity: 0; }
   /* the robot reacts to the dial: eyes, eye openness and glow follow --dial (mixed in by --lvl: 0 = his own values, 1 = the dial's) */
   @property --lvl { syntax: "<number>"; inherits: true; initial-value: 0; }
   @property --pulse { syntax: "<number>"; inherits: true; initial-value: 1; }   /* extra eye scale for one-off reactions */
@@ -57,7 +57,7 @@
   #bfill { left: 8px; top: 8px; height: 116px; width: 1056px; border-radius: 20px; background: var(--acc); }
   #bseg { left: 0; top: 0; right: 0; bottom: 0; background: repeating-linear-gradient(90deg, transparent 0 51px, #101010 51px 55px); }
   #nub { left: 1600px; top: 375px; width: 30px; height: 50px; border: 4px solid var(--edge); border-left: 0; border-radius: 0 14px 14px 0; background: #101010; }
-  #bat2 { left: 520px; top: 330px; width: 1080px; height: 140px; border: 4px solid var(--acc); border-radius: 28px; opacity: 0; box-shadow: 0 0 36px rgba(255, 122, 26, .55); }
+  #bat2 { left: 520px; top: 330px; width: 1080px; height: 140px; border: 4px solid var(--acc); border-radius: 28px; opacity: 0; box-shadow: 0 0 36px color-mix(in srgb, var(--acc) 55%, transparent); }
   .lab { font-size: 28px; line-height: 34px; color: var(--dim); white-space: pre; letter-spacing: .04em; }
   #lim { left: 520px; top: 486px; }
   #lim i { position: absolute; display: block; left: 6px; top: 0; width: 4px; height: 20px; background: var(--dim); }
@@ -93,6 +93,8 @@
     const DET = [[0, 'Low'], [68, 'Medium'], [135, 'High'], [203, 'Extra high'], [270, 'Max']];
     const FG = [216, 216, 208], DIM = [124, 124, 118], ACC = [255, 122, 26], EDGE = [85, 85, 79], MINOR = [58, 58, 55];
     const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+    const RAMP = [[0, [53, 212, 230]], [68, [75, 224, 160]], [135, [255, 197, 66]], [203, [255, 92, 168]], [270, [176, 107, 255]]];   // effort ramp: Low cyan, Medium green, High gold, Extra high pink, Max violet
+    const ramp = (v) => { v = Math.max(0, Math.min(270, v)); let i = 0; while (i < RAMP.length - 2 && v > RAMP[i + 1][0]) i++; const [v0, c0] = RAMP[i], [v1, c1] = RAMP[i + 1], t = (v - v0) / (v1 - v0); return c0.map((c, k) => Math.round(c + (c1[k] - c) * t)); };
     const mix = (a, b, t) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',') + ')';
     const mk = (cls, parent) => { const e = document.createElement('div'); e.className = cls; parent.appendChild(e); return e; };
     const R = 330;
@@ -117,7 +119,7 @@
           const tw = mk('tw', dfx);
           tw.style.rotate = (v - 135) + 'deg';
           const bar = mk('tk' + (major ? ' major' : ''), tw);
-          ticks.push({ v, major, tw, bar, t: -1 });
+          ticks.push({ v, major, tw, bar, t: -1, col: ramp(v) });
         }
       }
       // needle + knob (they rotate by --dial), the drawing head (rotates by --draw), the hub
@@ -140,7 +142,7 @@
           el.style.top = (cy - h / 2) + 'px';
           el.style.width = w + 'px';
           el.style.textAlign = 'center';
-          labels.push({ v, el, t: -1, w, h, cx, cy });
+          labels.push({ v, el, t: -1, w, h, cx, cy, col: ramp(v) });
         });
       }
       const beads = [];
@@ -150,17 +152,18 @@
 
     /* per frame: everything lit by the value v (the number the needle is drawn with) */
     function update(d, v, act = 1) {
+      { const hx = 'rgb(' + ramp(v).join(',') + ')'; const st = Shot.stage.style; st.setProperty('--acc', hx); st.setProperty('--acc2', hx); st.setProperty('--bg-a', hx); }   // the whole picture takes the colour of the current level
       d.labels.forEach((l) => {
         const t = Math.max(Math.round(clamp(1 - Math.abs(v - l.v) / 30) * act * 50) / 50, l.boost || 0);
         const fg = Math.round((l.fg || 0) * (1 - t) * 50) / 50;
         const key = t + '/' + fg;
-        if (key !== l.t) { l.t = key; l.el.style.color = mix(fg ? DIM.map((v, i) => v + (FG[i] - v) * fg) : DIM, ACC, t); }
+        if (key !== l.t) { l.t = key; l.el.style.color = mix(fg ? DIM.map((v, i) => v + (FG[i] - v) * fg) : DIM, l.col, t); }
       });
       d.ticks.forEach((k) => {
         const pass = clamp((v - k.v) / 4 + 0.5) * act;
         const near = k.major ? clamp(1 - Math.abs(v - k.v) / 30) * act : 0;
         const t = Math.round(Math.max(near, pass * (k.major ? 0.55 : 0.6)) * 50) / 50;
-        if (t !== k.t) { k.t = t; k.bar.style.background = mix(k.major ? EDGE : MINOR, ACC, t); }
+        if (t !== k.t) { k.t = t; k.bar.style.background = mix(k.major ? EDGE : MINOR, k.col, t); }
       });
     }
 
@@ -182,13 +185,15 @@
     function sync(d, src) {
       const v = parseFloat(getComputedStyle(src || d.dfx).getPropertyValue('--dial'));
       update(d, v, clamp(parseFloat(getComputedStyle(d.dfx).getPropertyValue('--nsc'))));
+      const rc = ramp(v), hx = 'rgb(' + rc.join(',') + ')';          // the whole picture takes the colour of the current level
+      Shot.stage.style.setProperty('--acc', hx); Shot.stage.style.setProperty('--acc2', hx); Shot.stage.style.setProperty('--bg-a', hx);
       return v;
     }
     /* the idle blink / antenna sway of a robot runs on FILM time, so it carries on across shot borders */
     function idlePhase(el) { const d = '-' + ((Shot.info.start - 1) * Shot.MS) + 'ms'; el.style.animationDelay = d + ', ' + d; }
     /* frame at which an eased key list first reaches v (dir > 0 rising, < 0 falling) */
     function cross(keys, v, dir) { for (let f = keys[0].f; f <= keys[keys.length - 1].f; f++) { const x = Ease.keys(keys, f); if (dir > 0 ? x >= v : x <= v) return f; } return keys[keys.length - 1].f; }
-    return { DET, clamp, mix, mk, build, update, sync, flow, rad, R, idlePhase, cross };
+    return { DET, clamp, mix, mk, build, update, sync, flow, rad, R, idlePhase, cross, ramp };
   })();
   // dial value: Medium, then Max ("limit": 58..76), back to High after the limit has been hit
   const DK = [[0, 68], [58, 68], [76, 270, 'outBack'], [128, 270], [158, 135, 'inOutCubic']];
@@ -228,8 +233,8 @@
   Shot.kf('#tag', 'translate', [[0, '0px 10px'], [38, '0px 10px'], [48, '0px 0px', 'outCubic']]);
   // limit reached: the outline flares twice, the word "limit" lights up
   Shot.kf('#bat2', 'opacity', [[0, 0], [EMPTY_AT - 1, 0], [EMPTY_AT + 1, 1, 'outCubic'], [EMPTY_AT + 12, 0.15, 'inOutSine'], [EMPTY_AT + 20, 1, 'outCubic'], [EMPTY_AT + 40, 0, 'inOutSine'], [164, 0], [180, 0]]);
-  Shot.kf('#lim .lab', 'color', [[0, '#7c7c76'], [EMPTY_AT - 2, '#7c7c76'], [EMPTY_AT + 2, '#ff7a1a', 'outCubic'], [150, '#ff7a1a'], [170, '#7c7c76', 'inOutSine']]);
-  Shot.kf('#lim i', 'backgroundColor', [[0, '#7c7c76'], [EMPTY_AT - 2, '#7c7c76'], [EMPTY_AT + 2, '#ff7a1a', 'outCubic'], [150, '#ff7a1a'], [170, '#7c7c76', 'inOutSine']]);
+  Shot.kf('#lim .lab', 'color', [[0, '#7c7c76'], [EMPTY_AT - 2, '#7c7c76'], [EMPTY_AT + 2, 'var(--acc)', 'outCubic'], [150, 'var(--acc)'], [170, '#7c7c76', 'inOutSine']]);
+  Shot.kf('#lim i', 'backgroundColor', [[0, '#7c7c76'], [EMPTY_AT - 2, '#7c7c76'], [EMPTY_AT + 2, 'var(--acc)', 'outCubic'], [150, 'var(--acc)'], [170, '#7c7c76', 'inOutSine']]);
   Shot.kf('#lim .lab', 'scale', [[0, 1], [EMPTY_AT - 2, 1], [EMPTY_AT + 6, 1.18, 'outBack'], [EMPTY_AT + 20, 1, 'inOutSine']]);
 
   // 3. the robot: stays under the meter, his eyes follow the end of the level; he is startled when it runs dry

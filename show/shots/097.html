@@ -14,11 +14,11 @@
   .sub { font-size: 26px; color: var(--dim); white-space: pre; }
   canvas { background: transparent; }
   #formula { left: 160px; top: 806px; font-size: 24px; color: var(--dim); white-space: pre; }
-  #formula b { color: var(--acc); font-weight: normal; }
+  #formula b { color: #a58bff; font-weight: normal; }
   #term { left: 360px; top: 330px; width: 1200px; height: 330px; }
   #term .bar .title { color: var(--dim); }
   #typed { left: 44px; top: 130px; font-size: 44px; line-height: 1; white-space: pre; color: var(--fg); }
-  #typed .p { color: var(--acc); }
+  #typed .p { color: #46e08a; }
   #caret { left: 0; top: 126px; width: 26px; height: 52px; background: var(--fg); }
   #human { left: 360px; top: 262px; font-size: 30px; color: var(--dim); }
 </style>
@@ -26,12 +26,12 @@
 <body>
 <div class="stage">
   <div id="A">
-    <div class="tag" id="tagA" style="left:160px; top:150px">voice</div>
+    <div class="tag" id="tagA" style="left:160px; top:150px; color:#35d4e6">voice</div>
     <div class="sub" id="subA" style="left:160px; top:214px">synthetic: an offline text-to-speech model</div>
     <canvas id="cA" width="1600" height="200" style="left:160px; top:270px"></canvas>
   </div>
   <div id="B">
-    <div class="tag" id="tagB" style="left:160px; top:520px">music</div>
+    <div class="tag" id="tagB" style="left:160px; top:520px; color:#a58bff">music</div>
     <div class="sub" id="subB" style="left:160px; top:584px">math: a saw wave built from sine waves, added one by one</div>
     <canvas id="cB" width="1600" height="150" style="left:160px; top:628px"></canvas>
     <div id="formula">sin(2π · 110 · t)</div>
@@ -84,7 +84,7 @@
     for (let i = 0; i < pairs; i++) {
       const x = i * step + step / 2;
       const lo = cy - wave[i * 2 + 1] * sc, hi = cy - wave[i * 2] * sc;
-      xA.strokeStyle = i < upTo ? '#ff7a1a' : '#34342f';
+      xA.strokeStyle = i < upTo ? '#35d4e6' : '#34342f';
       xA.lineWidth = Math.max(1.5, step * 0.7);
       xA.beginPath(); xA.moveTo(x, Math.min(lo, hi - 1)); xA.lineTo(x, Math.max(hi, lo + 1)); xA.stroke();
     }
@@ -104,7 +104,7 @@
       xB.strokeStyle = '#4a4a46'; xB.lineWidth = 2; xB.beginPath();
       for (let x = 0; x <= WB; x += 3) { const ph = (x / WB) * 3; const k = parts[newest]; const y = cyB - k[1] * Music.sin1(k[0] * ph) * ampB * 0.95 * (newest === K ? frac || 1 : 1); x ? xB.lineTo(x, y) : xB.moveTo(x, y); }
       xB.stroke();
-      xB.strokeStyle = '#ff7a1a'; xB.lineWidth = 4; xB.beginPath();
+      xB.strokeStyle = '#a58bff'; xB.lineWidth = 4; xB.beginPath();
       for (let x = 0; x <= WB; x += 2) {
         const ph = (x / WB) * 3;
         let s = 0;

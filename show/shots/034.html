@@ -16,31 +16,31 @@
   #pill { left: 120px; top: 76px; width: 215px; border-color: #3a3a37; }
   #pill .pw { left: 20px; top: 0; width: 160px; height: 52px; overflow: hidden; }
   #pill .pl { left: 0; top: 0; font-size: 24px; line-height: 52px; white-space: pre; color: #d8d8d0; }
-  #pill .pl2 { left: 0; top: 52px; font-size: 24px; line-height: 52px; white-space: pre; color: #ff7a1a; }
+  #pill .pl2 { left: 0; top: 52px; font-size: 24px; line-height: 52px; white-space: pre; color: var(--acc); }
   .chip { top: 84px; height: 40px; line-height: 36px; font-size: 22px; color: #d8d8d0; border-color: #3a3a37; }
   /* Sonnet's cards: warm, medium, tidy. 340 x 440, fanned around a pivot on the desk (bottom centre). */
   .card { width: 340px; height: 440px; border: 2px solid #3a3a37; border-radius: 18px; transform-origin: 50% 100%; scale: 1.14;
           background: linear-gradient(180deg, #181310 0%, #121110 55%, #101010 100%); box-shadow: inset 0 1px 0 rgba(255,150,60,.10); }
   .card .bar { height: 10px; border-radius: 5px; background: #2a2a28; overflow: hidden; }
   .card .bar > .fl { left: 0; top: 0; width: 100%; height: 100%; border-radius: 5px; background: #55554f; transform-origin: 0 50%; }
-  .card .bar.o > .fl { background: #ff7a1a; }
+  .card .bar.o > .fl { background: linear-gradient(135deg, var(--acc), var(--acc2)); }
   .card .bar.w > .fl { background: #8a8a82; }
   .card .cb { width: 28px; height: 28px; border: 2px solid #4a4a46; border-radius: 7px; }
-  .card .tk { left: 6px; top: 1px; width: 9px; height: 15px; border-right: 3px solid #ff7a1a; border-bottom: 3px solid #ff7a1a; rotate: 45deg; transform-origin: 50% 80%; }
+  .card .tk { left: 6px; top: 1px; width: 9px; height: 15px; border-right: 3px solid var(--acc); border-bottom: 3px solid var(--acc); rotate: 45deg; transform-origin: 50% 80%; }
   .card .dot { width: 12px; height: 12px; border: 2px solid #3a3a37; border-radius: 50%; }
   .card .rule { height: 2px; background: #2a2a28; }
   .card .avatar { width: 36px; height: 36px; border: 2px solid #4a4a46; border-radius: 50%; }
-  .card .sendbtn { width: 96px; height: 38px; border: 2px solid #ff7a1a; border-radius: 19px; }
-  .card .sendbtn::after { content: ""; position: absolute; left: 26px; top: 14px; width: 40px; height: 6px; border-radius: 3px; background: #ff7a1a; }
+  .card .sendbtn { width: 96px; height: 38px; border: 2px solid var(--acc); border-radius: 19px; }
+  .card .sendbtn::after { content: ""; position: absolute; left: 26px; top: 14px; width: 40px; height: 6px; border-radius: 3px; background: linear-gradient(135deg, var(--acc), var(--acc2)); }
   .card.tc, .card.rc { scale: 1; transform-origin: 50% 50%; }
   .tc { left: 120px; top: 250px; width: 640px; height: 470px; }
   .rc { left: 1120px; top: 540px; width: 600px; height: 340px; }
   .tl { left: 36px; font-size: 26px; line-height: 30px; white-space: pre; color: #d8d8d0; }
   .tlab { left: 36px; top: 28px; font-size: 22px; color: #7c7c76; }
   .rlab { left: 36px; top: 24px; font-size: 22px; color: #7c7c76; }
-  .al { background: #ff7a1a; }
-  #ah { width: 14px; height: 14px; border-right: 3px solid #ff7a1a; border-bottom: 3px solid #ff7a1a; rotate: 45deg; opacity: 0; }
-  #ok { left: 540px; top: 18px; width: 14px; height: 26px; border-right: 4px solid #ff7a1a; border-bottom: 4px solid #ff7a1a; rotate: 45deg; transform-origin: 50% 80%; }
+  .al { background: linear-gradient(135deg, var(--acc), var(--acc2)); }
+  #ah { width: 14px; height: 14px; border-right: 3px solid var(--acc); border-bottom: 3px solid var(--acc); rotate: 45deg; opacity: 0; }
+  #ok { left: 540px; top: 18px; width: 14px; height: 26px; border-right: 4px solid var(--acc); border-bottom: 4px solid var(--acc); rotate: 45deg; transform-origin: 50% 80%; }
 
 </style>
 </head>
@@ -177,7 +177,7 @@
 
 
   const px = (keys) => keys.map((k) => [k[0], k[1] + 'px', k[2]]);
-  const DIM = '#7c7c76', FG = '#d8d8d0', ACC = '#ff7a1a', EDGE = '#3a3a37';
+  const DIM = '#7c7c76', FG = '#d8d8d0', ACC = 'var(--acc)', EDGE = '#3a3a37';
   const FILM0 = 0;                                         // this shot starts at its own frame 0 (035 continues with f + 260)
 
   /* sound: the sweep, the leap, the warm chord (E-G#-B as three blips), pops for the cards, ticks for the check boxes */
@@ -232,7 +232,7 @@
   Shot.kf('#pl2', 'translate', [[0, '0px 0px'], [116, '0px 0px'], [128, '0px -52px', 'inOutCubic']]);
   Shot.kf('#pl2', 'color', [[0, ACC], [128, ACC], [150, FG, 'inOutSine']]);
   Shot.kf('#pill', 'borderColor', [[0, EDGE], [116, EDGE], [122, ACC, 'outCubic'], [146, EDGE, 'inOutSine'], [228, EDGE], [232, ACC, 'outCubic'], [252, EDGE, 'inOutSine']]);
-  Shot.kf('#pill', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [116, '0 0 0 rgba(255,122,26,0)'], [124, '0 0 26px rgba(255,122,26,.4)', 'outCubic'], [146, '0 0 0 rgba(255,122,26,0)', 'inOutSine'], [228, '0 0 0 rgba(255,122,26,0)'], [234, '0 0 22px rgba(255,122,26,.35)', 'outCubic'], [252, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf('#pill', 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [116, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [124, '0 0 26px color-mix(in srgb, var(--acc) 40%, transparent)', 'outCubic'], [146, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine'], [228, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [234, '0 0 22px color-mix(in srgb, var(--acc) 35%, transparent)', 'outCubic'], [252, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
 
   /* ---------------------------------------------------------------- the three cards fan out on the desk */
   const C = buildCards(document.querySelector('.stage'));

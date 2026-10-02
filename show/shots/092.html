@@ -16,7 +16,7 @@
   #code { left: 100px; top: 620px; font-size: 22px; line-height: 1.55; color: var(--dim); white-space: pre; }
   #code .k { color: var(--fg); }
   #code .hi { color: var(--acc); }
-  #strip { left: 900px; top: 150px; width: 920px; height: 112px; border: 2px solid var(--faint); border-radius: 8px; background: #101010; }
+  #strip { left: 900px; top: 150px; width: 920px; height: 112px; border: 2px solid color-mix(in srgb, var(--acc) 30%, #2a2a28); border-radius: 8px; background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 10%, #101010), color-mix(in srgb, var(--acc2) 10%, #101010)); }
   .hole { top: 6px; width: 14px; height: 10px; border-radius: 3px; background: #1c1c1b; }
   .hole.b { top: 96px; }
   .slot { top: 11px; width: 160px; height: 90px; border: 2px dashed #222221; border-radius: 4px; }
@@ -25,10 +25,10 @@
   #read { left: 900px; top: 318px; font-size: 96px; line-height: 1; color: var(--fg); white-space: pre; }
   #read .num { color: var(--acc); }
   #cap { left: 904px; top: 440px; font-size: 24px; color: var(--dim); }
-  #track { left: 940px; top: 700px; width: 800px; height: 3px; background: #3a3a37; border-radius: 2px; }
+  #track { left: 940px; top: 700px; width: 800px; height: 3px; background: linear-gradient(90deg, #35d4e6, #4be0a0, #ffc542, #ff5ca8, #b06bff); border-radius: 2px; opacity: .8; }
   .tick { top: 696px; width: 2px; height: 11px; background: #3a3a37; }
   .tl { top: 738px; font-size: 20px; color: var(--dim); width: 80px; margin-left: -40px; text-align: center; }
-  #head { left: 940px; top: 712px; width: 0; height: 0; margin-left: -11px; border-left: 11px solid transparent; border-right: 11px solid transparent; border-bottom: 18px solid var(--acc); filter: drop-shadow(0 0 8px rgba(255,122,26,.6)); }
+  #head { left: 940px; top: 712px; width: 0; height: 0; margin-left: -11px; border-left: 11px solid transparent; border-right: 11px solid transparent; border-bottom: 18px solid var(--acc); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--acc) 60%, transparent)); }
 </style>
 </head>
 <body>
@@ -57,6 +57,7 @@
 <script>
   // the pages shown (shot 031 at these local frames) and where the robot has to stand to set them
   const FR = [0, 60, 135, 168, 200];
+  const CAPCOL = ['#35d4e6', '#4be0a0', '#ffc542', '#ff5ca8', '#b06bff'];   // one colour per captured frame (the effort ramp)
   const CAP = [36, 62, 92, 122, 152];                         // shutter clicks (local frames)
   const HOP = [{ f: 44, dur: 16 }, { f: 74, dur: 16 }, { f: 104, dur: 16, h: 36 }, { f: 134, dur: 16 }];
   const sfx = CAP.map((f) => [f, 'shutter']);
@@ -86,7 +87,8 @@
     Shot.kf(th, 'translate', [[0, `${x0}px ${y0}px`], [CAP[i] + 1, `${x0}px ${y0}px`], [CAP[i] + 22, '0px 0px', 'inOutCubic']]);
     Shot.kf(th, 'scale', [[0, 3.6], [CAP[i] + 1, 3.6], [CAP[i] + 22, 1, 'inOutCubic']]);
     Shot.kf(th, 'opacity', [[0, 0], [CAP[i] + 1, 0, 'step'], [CAP[i] + 2, 1, 'step']]);
-    Shot.kf(th, 'borderColor', [[0, '#ff7a1a'], [CAP[i] + 22, '#ff7a1a'], [CAP[i] + 36, '#3a3a37', 'outCubic']]);
+    Shot.kf(th, 'borderColor', [[0, CAPCOL[i]], [CAP[i] + 22, CAPCOL[i]], [CAP[i] + 36, `color-mix(in srgb, ${CAPCOL[i]} 55%, #2a2a28)`, 'outCubic']]);
+    slot.style.borderColor = `color-mix(in srgb, ${CAPCOL[i]} 35%, #1c1c1b)`;
   });
 
   // the scrubber: ticks every 20 frames of the 0..200 range
@@ -107,6 +109,8 @@
     const x = parseFloat(getComputedStyle(b).getPropertyValue('--x')) || 0;
     head.style.left = 940 + x + 'px';
     num.textContent = String(Math.round(x / 4));
+    const fl0 = Math.floor(f + 1e-6); let kc = 0; CAP.forEach((c, i) => { if (fl0 >= c) kc = i; });
+    num.style.color = CAPCOL[kc]; head.style.borderBottomColor = CAPCOL[kc];
     const fl = Math.floor(f + 1e-6);
     let k = 0; CAP.forEach((c, i) => { if (fl >= c) k = i; });
     url.textContent = 'shots/031.html?f=' + FR[k];

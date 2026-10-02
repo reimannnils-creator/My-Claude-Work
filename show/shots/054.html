@@ -21,7 +21,7 @@
   .dots { right: 28px; top: 0; width: 160px; height: 72px; }
   .dots .d { top: 27px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #3a3a37; background: transparent; }
   .dots .trk { left: 8px; top: 35px; width: 144px; height: 2px; background: #2a2a28; border: 0; border-radius: 1px; }
-  .dots .on { background: #ff7a1a; border-color: #ff7a1a; }
+  .dots .on { background: linear-gradient(135deg, var(--acc), var(--acc2)); border-color: var(--acc); }
   #tg2 { right: 28px; top: 14px; }
   #card { left: 820px; top: 310px; width: 420px; height: 80px; }
   #card .row { top: 0; border-bottom: 0; }
@@ -54,9 +54,9 @@
   </div>
   <div class="menu" id="card"><div class="row" id="r3">Thinking<div class="toggle on" id="tg2"></div></div></div>
   <svg id="trail" width="1920" height="1080" viewBox="0 0 1920 1080" style="left:0;top:0">
-    <circle cx="1262" cy="346" r="5" fill="none" stroke="#ff7a1a" stroke-width="2.5"/>
-    <circle cx="1284" cy="342" r="7" fill="none" stroke="#ff7a1a" stroke-width="2.5"/>
-    <circle cx="1304" cy="338" r="9" fill="none" stroke="#ff7a1a" stroke-width="2.5"/>
+    <circle cx="1262" cy="346" r="5" fill="none" stroke="var(--acc)" stroke-width="2.5"/>
+    <circle cx="1284" cy="342" r="7" fill="none" stroke="var(--acc)" stroke-width="2.5"/>
+    <circle cx="1304" cy="338" r="9" fill="none" stroke="var(--acc)" stroke-width="2.5"/>
   </svg>
 
   <div class="mr" id="m1" style="top:690px"><div class="chip fg">Sonnet 5.5</div><div class="toggle on"></div><div class="lock"></div></div>
@@ -67,13 +67,13 @@
 
   <div id="bubA"><div id="bub">
     <svg viewBox="-300 -420 600 500">
-      <g id="tails" fill="#0d0d0d" stroke="#ff7a1a" stroke-width="3">
+      <g id="tails" fill="#0d0d0d" stroke="var(--acc)" stroke-width="3">
         <circle class="t" id="tl3" cx="0" cy="-10" r="6"/>
         <circle class="t" id="tl2" cx="0" cy="-28" r="9.5"/>
         <circle class="t" id="tl1" cx="0" cy="-50" r="14"/>
       </g>
       <g id="cloud">
-        <g fill="#0d0d0d" stroke="#ff7a1a" stroke-width="6">
+        <g fill="#0d0d0d" stroke="var(--acc)" stroke-width="6">
           <circle cx="-105" cy="-170" r="52"/><circle cx="-50" cy="-215" r="60"/><circle cx="25" cy="-228" r="66"/><circle cx="100" cy="-195" r="54"/>
           <circle cx="-90" cy="-125" r="42"/><circle cx="-20" cy="-108" r="50"/><circle cx="60" cy="-118" r="48"/><circle cx="115" cy="-150" r="40"/>
         </g>
@@ -83,7 +83,7 @@
           <rect x="-120" y="-190" width="250" height="70"/>
         </g>
         <!-- thinking inside: three dots, a tiny decision tree, three logic lines -->
-        <g id="dots" fill="#ff7a1a"><circle id="dt0" cx="-70" cy="-222" r="6.5"/><circle id="dt1" cx="-46" cy="-222" r="6.5"/><circle id="dt2" cx="-22" cy="-222" r="6.5"/></g>
+        <g id="dots" fill="var(--acc)"><circle id="dt0" cx="-70" cy="-222" r="6.5"/><circle id="dt1" cx="-46" cy="-222" r="6.5"/><circle id="dt2" cx="-22" cy="-222" r="6.5"/></g>
         <g id="tree" stroke="#3a3a37" stroke-width="3" stroke-linecap="round" fill="none">
           <path id="e01" d="M-92,-170 L-44,-170"/><path id="e12" d="M-44,-170 L12,-190"/><path id="e13" d="M-44,-170 L12,-146"/><path id="e24" d="M12,-190 L70,-190"/><path id="e35" d="M12,-146 L70,-146"/>
         </g>
@@ -133,9 +133,9 @@
     dt.forEach((d, i) => { const ph = ((t - 100 - i * 6) % 36 + 36) % 36; d.style.opacity = 0.25 + 0.75 * lit((ph - 4) / 6); d.setAttribute('r', 6.5 + 2.5 * lit((ph - 4) / 6)); });
     const step = Math.floor((t - 100) / 8) % 12;
     const onN = (i) => ((step < 6 && [0, 1, 2, 4].indexOf(i) >= 0 && [0, 1, 2, 4].indexOf(i) <= step % 6 + (step % 6 > 3 ? 3 : 0)) || (step >= 6 && [0, 1, 3, 5].indexOf(i) >= 0 && [0, 1, 3, 5].indexOf(i) <= (step - 6)));
-    nodes.forEach((n, i) => { const on = onN(i); n.style.stroke = on ? '#ff7a1a' : ''; n.style.fill = on ? '#ff7a1a' : ''; });
+    nodes.forEach((n, i) => { const on = onN(i); n.style.stroke = on ? 'var(--acc)' : ''; n.style.fill = on ? 'var(--acc)' : ''; });
     const edgeOn = [[0, 1], [1, 2], [1, 3], [2, 4], [3, 5]];
-    edges.forEach((e, i) => { e.style.stroke = onN(edgeOn[i][0]) && onN(edgeOn[i][1]) ? '#ff7a1a' : ''; });
+    edges.forEach((e, i) => { e.style.stroke = onN(edgeOn[i][0]) && onN(edgeOn[i][1]) ? 'var(--acc)' : ''; });
     lines.forEach((l, i) => { const ph = ((t - 100 - i * 14) % 56 + 56) % 56; l.style.fill = ph < 28 ? '#7c7c76' : ''; });
   });
 
@@ -147,7 +147,7 @@
   document.querySelectorAll('.mr .lock').forEach((l) => {
     Shot.kf(l, 'opacity', [[0, 0], [230, 0], [232, 1, 'step']]);
     Shot.kf(l, 'scale', [[0, 0.3], [230, 0.3], [244, 1, 'outBack']]);
-    Shot.kf(l, 'borderColor', [[0, '#7c7c76'], [232, '#7c7c76'], [240, '#ff7a1a', 'outCubic']]);
+    Shot.kf(l, 'borderColor', [[0, '#7c7c76'], [232, '#7c7c76'], [240, 'var(--acc)', 'outCubic']]);
   });
   document.querySelectorAll('.mr .toggle').forEach((tg, i) => {      // "locked": the knob shivers, it cannot move
     const f = 232 + i * 4;

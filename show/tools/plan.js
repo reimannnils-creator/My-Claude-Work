@@ -243,4 +243,9 @@ const livecode = [
     keys: { '--op': [[0, 1], [110, 1], [190, 0, 'inOutCubic']] } },
 ];
 
-module.exports = { scenes, AT, livecode };
+// ------------------------------------------------------------------ colour themes (v2)
+// the accent hue of every scene (see lib/shot.js THEMES); single shots may override it
+const SCENE_THEME = { 1: 'orange', 2: 'map', 3: 'chat', 4: 'menu', 5: 'models', 6: 'effort', 7: 'think', 8: 'code', 9: 'design', 10: 'cowork', 11: 'quiz', 12: 'making', 13: 'prompt' };
+const SHOT_THEME = { 32: 'haiku', 33: 'haiku', 34: 'sonnet', 35: 'sonnet', 36: 'opus', 37: 'opus', 38: 'fable', 39: 'fable', 40: 'fable', 41: 'mythos', 94: 'bug', 95: 'bug', 96: 'ok' };
+
+module.exports = { scenes, AT, livecode, SCENE_THEME, SHOT_THEME };

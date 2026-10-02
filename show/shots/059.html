@@ -7,19 +7,33 @@
 <link rel="stylesheet" href="../lib/robot.css">
 <link rel="stylesheet" href="../lib/ui.css">
 <style>
-  /* Shot 059 — "Terminal and editors". A staircase of three windows (terminal, VS Code, JetBrains) that come in
-     one by one as they are named. The block cursor left over from shot 058 hops into the terminal and types
-     "$ claude"; each of the other two windows gets its own small robot-cursor. At the end the whole staircase
-     slides off to the left (the next shot pans in from the right). */
+  /* Shot 059 — "Terminal and editors". A staircase of three windows, each in the colour of its surface (terminal green,
+     VS Code blue, JetBrains pink), that come in one by one as they are named. The block cursor left over from shot 058
+     hops into the terminal and types "$ claude"; each of the other two windows gets its own small robot-cursor.
+     Code is syntax-coloured (keywords violet, strings mint, numbers gold, functions cyan, comments dim, commands green).
+     At the end the whole staircase slides off to the left (the next shot pans in from the right). */
   .gw, .ent { left: 0; top: 0; width: 1920px; height: 1080px; }
-  .lab { font-size: 24px; line-height: 1; color: var(--dim); white-space: pre; }
-  .win .ln { height: 9px; border-radius: 5px; transform-origin: 0 50%; }
+  .lab { font-size: 24px; line-height: 1; color: var(--dim); white-space: pre; letter-spacing: .02em; }
+  /* the window kit of the scene: a surface hue --h tints the outline, the title bar and the glass */
+  .win { --h: var(--acc); border: 2px solid color-mix(in srgb, var(--h) 48%, #1f1f1f); border-radius: 14px;
+         background: linear-gradient(180deg, color-mix(in srgb, var(--h) 7%, rgba(19,19,19,.94)), rgba(13,13,13,.92));
+         box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 24px 54px rgba(0,0,0,.5); }
+  .win > .bar { height: 44px; border-bottom: 2px solid color-mix(in srgb, var(--h) 30%, #1c1c1b);
+         background: linear-gradient(180deg, color-mix(in srgb, var(--h) 26%, #171717), color-mix(in srgb, var(--h) 9%, #121212)); }
+  .win > .bar i { border: 0; width: 13px; height: 13px; top: 16px; }
+  .win > .bar i:nth-child(1) { background: color-mix(in srgb, var(--c-red) 82%, #101010); }
+  .win > .bar i:nth-child(2) { background: color-mix(in srgb, var(--c-gold) 82%, #101010); }
+  .win > .bar i:nth-child(3) { background: color-mix(in srgb, var(--c-mint) 82%, #101010); }
   .t28 { font-size: 28px; line-height: 34px; white-space: pre; color: var(--fg); }
-  .t28 .o { color: var(--acc); }
-  .vline { width: 2px; background: var(--faint); }
-  .hline { height: 2px; background: var(--faint); }
-  .inbox { border: 2px solid var(--edge); border-radius: 12px; background: #0e0e0e; }
-  .inbox b { left: 16px; top: 0; font-size: 28px; line-height: 58px; color: var(--acc); font-weight: normal; }
+  .vline { width: 2px; background: color-mix(in srgb, var(--h) 18%, #1c1c1b); }
+  .hline { height: 2px; background: color-mix(in srgb, var(--h) 18%, #1c1c1b); }
+  .inbox { border: 2px solid color-mix(in srgb, var(--h) 55%, #222); border-radius: 12px; background: color-mix(in srgb, var(--h) 8%, #0e0e0e);
+           box-shadow: 0 0 22px color-mix(in srgb, var(--h) 14%, transparent); }
+  .inbox b { left: 16px; top: 0; font-size: 28px; line-height: 58px; color: var(--h); font-weight: bold; }
+  .cl { height: 9px; transform-origin: 0 50%; }
+  .cl .row { display: flex; gap: 7px; }
+  .tk { height: 9px; border-radius: 5px; opacity: .9; }
+  .ico { width: 12px; height: 12px; border-radius: 3px; }
   .cur { --size: 40; --cur: 1; --antl: 0; --ft: 0; --eyes: 0; --vis: 0; }
 </style>
 </head>
@@ -51,36 +65,46 @@
 
   const stage = Shot.stage;
   const el = (parent, cls, css, html) => { const d = document.createElement('div'); if (cls) d.className = cls; if (css) d.style.cssText = css; if (html) d.innerHTML = html; parent.appendChild(d); return d; };
+  // colours: the scene accent (terminal green) and the named hues, read from the CSS variables
+  const cv = (n) => getComputedStyle(stage).getPropertyValue(n).trim();
+  const HUE = { term: cv('--acc'), vs: cv('--c-blue'), jb: cv('--c-pink') };
+  const TOK = { kw: cv('--c-violet'), str: cv('--c-mint'), num: cv('--c-gold'), fn: cv('--c-cyan'), cmd: cv('--acc'), cm: '#4d4d48', id: '#8c8c84', op: '#62625c' };
+  const mix = (c, p, base) => `color-mix(in srgb, ${c} ${p}%, ${base || '#2a2a28'})`;
 
   // a window with bar + dots at stage coordinates; the group wrapper g moves the whole thing (exit), e carries the entrance
-  function group(x, y, w, h, enter) {
+  function group(x, y, w, h, enter, hue) {
     const g = el(stage, 'gw');
     const e = el(g, 'ent');
-    const win = el(e, 'win', `left:${x}px; top:${y}px; width:${w}px; height:${h}px`, '<div class="bar"><i></i><i></i><i></i></div>');
+    const win = el(e, 'win', `left:${x}px; top:${y}px; width:${w}px; height:${h}px; --h:${hue}`, '<div class="bar"><i></i><i></i><i></i></div>');
     Shot.kf(e, 'opacity', [[0, 0], [enter, 0], [enter + 16, 1, 'outCubic']]);
     Shot.kf(e, 'translate', [[0, '0px 46px'], [enter, '0px 46px'], [enter + 18, '0px 0px', 'outCubic']]);
-    return { g, e, win, x: x + 3, y: y + 3 };      // x, y = origin of the window's padding box in stage coordinates
+    return { g, e, win, hue, x: x + 2, y: y + 2 };      // x, y = origin of the window's padding box in stage coordinates
   }
-  // a placeholder line that writes itself from the left
-  function line(win, x, y, w, cls, f0, f1) {
-    const d = el(win, 'ln ' + (cls || ''), `left:${x}px; top:${y}px; width:${w}px`);
-    Shot.kf(d, 'scale', [[0, '0 1'], [f0, '0 1'], [f1, '1 1', 'outCubic']]);
-    return d;
+  // a line of code made of coloured token bars; it writes itself from the left
+  function code(win, x, y, segs, f0, f1) {
+    const o = el(win, 'cl', `left:${x}px; top:${y}px`);
+    const row = el(o, 'flow row', '');
+    segs.forEach(([t, w]) => el(row, 'tk', `width:${w}px; background:${TOK[t]}`));
+    Shot.kf(o, 'scale', [[0, '0 1'], [f0, '0 1'], [f1, '1 1', 'outCubic']]);
+    return o;
   }
-  // a window lights up (orange outline) while it is named
-  function lightWin(win, f0, f1, hold) {
-    Shot.kf(win, 'borderColor', [[0, '#3a3a37'], [f0, '#3a3a37'], [f0 + 6, '#ff7a1a', 'outCubic'], [f1, '#ff7a1a'], [f1 + 14, hold || '#3a3a37', 'inOutSine']]);
-    Shot.kf(win, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [f0, '0 0 0 rgba(255,122,26,0)'], [f0 + 6, '0 0 28px rgba(255,122,26,.35)', 'outCubic'], [f1, '0 0 28px rgba(255,122,26,.35)'], [f1 + 14, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  // a window lights up in its own colour while it is named, then rests with a soft glow
+  function lightWin(G, f0, f1) {
+    const h = G.hue, edge = mix(h, 48, '#1f1f1f');
+    Shot.kf(G.win, 'borderColor', [[0, edge], [f0, edge], [f0 + 6, h, 'outCubic'], [f1, h], [f1 + 14, mix(h, 62, '#1f1f1f'), 'inOutSine']]);
+    Shot.kf(G.win, 'boxShadow', [[0, `inset 0 1px 0 rgba(255,255,255,.08), 0 24px 54px rgba(0,0,0,.5), 0 0 0 transparent`], [f0, `inset 0 1px 0 rgba(255,255,255,.08), 0 24px 54px rgba(0,0,0,.5), 0 0 0 transparent`],
+      [f0 + 6, `inset 0 1px 0 rgba(255,255,255,.08), 0 24px 54px rgba(0,0,0,.5), 0 0 34px ${mix(h, 42, 'transparent')}`, 'outCubic'], [f1, `inset 0 1px 0 rgba(255,255,255,.08), 0 24px 54px rgba(0,0,0,.5), 0 0 34px ${mix(h, 42, 'transparent')}`],
+      [f1 + 14, `inset 0 1px 0 rgba(255,255,255,.08), 0 24px 54px rgba(0,0,0,.5), 0 0 22px ${mix(h, 16, 'transparent')}`, 'inOutSine']]);
   }
-  // a label above a window: typed in two parts, bright orange while named
-  function label(e, x, y, parts, f0, f1) {
-    const d = el(e, 'lab', `left:${x}px; top:${y}px`);
-    Shot.kf(d, 'color', [[0, '#7c7c76'], [f0, '#7c7c76'], [f0 + 4, '#ff7a1a', 'outCubic'], [f1, '#ff7a1a'], [f1 + 16, '#d8d8d0', 'inOutSine']]);
+  // a label above a window: typed in two parts, in the window's colour while named, then a tint of white
+  const labels = [];
+  function label(G, x, y, parts, f0, f1) {
+    const d = el(G.e, 'lab', `left:${x}px; top:${y}px`);
+    Shot.kf(d, 'color', [[0, '#7c7c76'], [f0, '#7c7c76'], [f0 + 4, G.hue, 'outCubic'], [f1, G.hue], [f1 + 16, mix(G.hue, 40, '#d8d8d0'), 'inOutSine']]);
     d._parts = parts;
     labels.push(d);
     return d;
   }
-  const labels = [];
   // robot-cursor blink: solid until the beat boundary B (a multiple of 40), then the global beat (on 20 frames, off 20 frames)
   function blink(B) {
     const k = [[0, 1]];
@@ -96,22 +120,21 @@
     Shot.kf(c, '--cb', blink(Math.ceil((pop + 20) / 40) * 40));
     return c;
   }
-  const rnd = seeded(59);
 
-  // ================================================================ 1. terminal
-  const T = group(110, 150 + DY, 560, 380, 2);
+  // ================================================================ 1. terminal (green)
+  const T = group(110, 150 + DY, 560, 380, 2, HUE.term);
   const tw = T.win;
-  label(T.e, 110, 108 + DY, ['Terminal'], 18, 46);
-  const cmd = el(tw, 't28', 'left:28px; top:62px', '<span class="dim">$ </span><span id="cmd"></span>');
-  line(tw, 28, 119, 300, 'hi', ENTER + 4, ENTER + 16);
-  line(tw, 28, 143, 190, '', ENTER + 8, ENTER + 20);
+  label(T, 110, 108 + DY, ['Terminal'], 18, 46);
+  el(tw, 't28', 'left:28px; top:62px', '<span class="dim">$ </span><span id="cmd" style="color:var(--acc); font-weight:bold"></span>');
+  code(tw, 28, 119, [['cmd', 64], ['id', 120], ['cm', 70]], ENTER + 4, ENTER + 16);
+  code(tw, 28, 143, [['cm', 190]], ENTER + 8, ENTER + 20);
   const tbox = el(tw, 'inbox', 'left:28px; top:183px; width:500px; height:62px; opacity:0', '<b>&gt;</b>');
   Shot.kf(tbox, 'opacity', [[0, 0], [ENTER + 6, 0], [ENTER + 14, 1, 'outCubic']]);
-  line(tw, 28, 350, 230, '', ENTER + 24, ENTER + 40);
-  lightWin(tw, 14, 46, '#2f2f2c');
+  code(tw, 28, 350, [['cmd', 36], ['cm', 110], ['num', 30]], ENTER + 24, ENTER + 40);
+  lightWin(T, 14, 46);
 
   // the cursor of shot 058 hops here: bx/by = his landing place, x/y = the offset back to the engine position (960 / 590)
-  const LX = 141 + 2 * CW + 9.6, LY = 249 + DY;
+  const LX = 140 + 2 * CW + 9.6, LY = 248 + DY;
   const c1 = el(T.g, 'robot cur', `--bx:${LX}; --by:${LY}; --size:104`);
   Robot.build(c1);
   Shot.hops(c1, { x: 960 - LX, y: 590 - LY }, [{ f: HOP, x: 0, y: 0, dur: HOP_DUR, h: 150, sq: 0.2 }]);
@@ -120,44 +143,64 @@
   // while typing the cursor follows the text, after Enter it moves into the prompt box
   const bxk = [[0, LX]];
   for (let i = 1; i <= 6; i++) bxk.push([TYPE0 + (i - 1) * 2, LX + i * CW, 'step']);   // moves on the frame the character appears
-  bxk.push([ENTER + 8, 197.6, 'step']);
+  bxk.push([ENTER + 8, 196.6, 'step']);
   Shot.kf(c1, '--bx', bxk);
-  Shot.kf(c1, '--by', [[0, LY], [ENTER + 8, LY], [ENTER + 9, 387 + DY, 'step']]);
+  Shot.kf(c1, '--by', [[0, LY], [ENTER + 8, LY], [ENTER + 9, 386 + DY, 'step']]);
   Shot.kf(c1, '--cb', blink(40));
 
-  // ================================================================ 2. VS Code
-  const V = group(680, 260 + DY, 600, 440, V0);
+  // ================================================================ 2. VS Code (blue)
+  const V = group(680, 260 + DY, 600, 440, V0, HUE.vs);
   const vw = V.win;
-  label(V.e, 680, 218 + DY, ['VS Code', ' (also Cursor)'], V0 + 4, 92);
+  label(V, 680, 218 + DY, ['VS Code', ' (also Cursor)'], V0 + 4, 92);
   el(vw, 'vline', 'left:128px; top:44px; bottom:0');
   el(vw, 'vline', 'left:414px; top:44px; bottom:0');
-  [80, 64, 92, 56, 76, 70].forEach((w, i) => line(vw, 18, 70 + i * 34, w, i === 1 ? 'acc' : i === 3 ? 'hi' : '', V0 + 8 + i * 3, V0 + 22 + i * 3));
-  line(vw, 150, 60, 96, 'hi', V0 + 10, V0 + 22);
-  const vind = [0, 24, 24, 48, 48, 24, 24, 0, 0], vwid = [150, 210, 170, 110, 200, 90, 160, 130, 60];
-  vind.forEach((ind, i) => line(vw, 150 + ind, 112 + i * 34, vwid[i], i === 2 || i === 6 ? 'acc' : '', V0 + 16 + i * 4, V0 + 34 + i * 4));
-  line(vw, 434, 70, 120, 'hi', V0 + 20, V0 + 34);
-  line(vw, 434, 96, 92, '', V0 + 24, V0 + 38);
-  line(vw, 434, 122, 138, '', V0 + 28, V0 + 42);
-  const vbox = el(vw, 'inbox', 'left:430px; top:352px; width:152px; height:62px', '<b>&gt;</b>');
-  lightWin(vw, 44, 66, '#2f2f2c');
+  // file tree: a coloured square and a bar per row (folders gold, files blue), the open file is marked
+  const act = el(vw, '', `left:6px; top:94px; width:114px; height:30px; border-radius:7px; background:${mix(HUE.vs, 24, 'transparent')}; opacity:0`);
+  Shot.kf(act, 'opacity', [[0, 0], [V0 + 18, 0], [V0 + 30, 1, 'outCubic']]);
+  [[80, 'gold'], [64, 'blue'], [92, 'blue'], [56, 'gold'], [76, 'blue'], [70, 'blue']].forEach(([w, k], i) => {
+    const ic = el(vw, 'ico', `left:16px; top:${69 + i * 34}px; background:${k === 'gold' ? TOK.num : HUE.vs}; opacity:0`);
+    Shot.kf(ic, 'opacity', [[0, 0], [V0 + 8 + i * 3, 0], [V0 + 18 + i * 3, 0.9, 'outCubic']]);
+    code(vw, 36, 70 + i * 34, [[i === 1 ? 'fn' : 'id', w - 24]], V0 + 8 + i * 3, V0 + 22 + i * 3);
+  });
+  code(vw, 150, 60, [['id', 20], ['fn', 80]], V0 + 10, V0 + 22);                      // the tab
+  const vind = [0, 0, 24, 24, 48, 24, 0, 0, 0];
+  const vsegs = [[['kw', 34], ['id', 52], ['kw', 28], ['str', 64]], [['kw', 40], ['fn', 64], ['op', 14]], [['id', 40], ['op', 12], ['num', 30], ['cm', 56]],
+                 [['fn', 52], ['id', 30], ['str', 82]], [['kw', 30], ['id', 56], ['op', 12], ['num', 34]], [['id', 70], ['op', 12], ['fn', 54]], [['op', 14]], [['cm', 130]], [['kw', 32], ['fn', 52], ['id', 36]]];
+  vsegs.forEach((s, i) => {
+    el(vw, 'tk', `left:140px; top:${112 + i * 34}px; width:14px; background:#34342f`);       // line numbers
+    code(vw, 168 + vind[i], 112 + i * 34, s, V0 + 16 + i * 4, V0 + 34 + i * 4);
+  });
+  // the side panel: a tinted chat bubble and the prompt box
+  const bub = el(vw, '', `left:430px; top:66px; width:152px; height:84px; border-radius:12px; border:2px solid ${mix(HUE.vs, 45, '#1f1f1f')}; background:${mix(HUE.vs, 10, '#0e0e0e')}; opacity:0`);
+  Shot.kf(bub, 'opacity', [[0, 0], [V0 + 20, 0], [V0 + 34, 1, 'outCubic']]);
+  code(vw, 446, 84, [['fn', 60], ['id', 30]], V0 + 24, V0 + 38);
+  code(vw, 446, 106, [['id', 100]], V0 + 28, V0 + 42);
+  code(vw, 446, 124, [['cm', 70]], V0 + 30, V0 + 44);
+  el(vw, 'inbox', 'left:430px; top:352px; width:152px; height:62px', '<b>&gt;</b>');
+  lightWin(V, 44, 66);
   // cursor: inside the prompt box of the side panel
   const vcx = V.x + 430 + 2 + 16 + CW + 12 + 9.6, vcy = V.y + 352 + 31 + 20;
   cursorAt(V.g, vcx, vcy, 40, 58);
 
-  // ================================================================ 3. JetBrains
-  const J = group(1290, 370 + DY, 560, 440, J0);
+  // ================================================================ 3. JetBrains (pink)
+  const J = group(1290, 370 + DY, 560, 440, J0, HUE.jb);
   const jw = J.win;
-  label(J.e, 1290, 328 + DY, ['JetBrains'], J0 + 6, 106);
+  label(J, 1290, 328 + DY, ['JetBrains'], J0 + 6, 106);
   el(jw, 'vline', 'left:120px; top:44px; height:240px');
   el(jw, 'hline', 'left:0; right:0; top:284px');
-  [70, 94, 58, 82, 66].forEach((w, i) => line(jw, 16, 70 + i * 34, w, i === 2 ? 'acc' : i === 0 ? 'hi' : '', J0 + 8 + i * 3, J0 + 22 + i * 3));
-  line(jw, 146, 60, 110, 'hi', J0 + 10, J0 + 22);
-  const jind = [0, 24, 48, 24, 0], jwid = [200, 160, 120, 180, 90];
-  jind.forEach((ind, i) => line(jw, 146 + ind, 100 + i * 34, jwid[i], i === 1 ? 'acc' : '', J0 + 16 + i * 4, J0 + 34 + i * 4));
-  line(jw, 16, 306, 110, 'hi', J0 + 26, J0 + 40);
-  line(jw, 140, 306, 60, '', J0 + 28, J0 + 42);
-  const jbox = el(jw, 'inbox', 'left:140px; top:344px; width:400px; height:62px', '<b>&gt;</b>');
-  lightWin(jw, 80, 106, '#2f2f2c');
+  [[70, 'gold'], [94, 'id'], [58, 'id'], [82, 'id'], [66, 'id']].forEach(([w, k], i) => {
+    const ic = el(jw, 'ico', `left:14px; top:${69 + i * 34}px; background:${i === 0 ? TOK.num : HUE.jb}; opacity:0; border-radius:${i === 0 ? 3 : 6}px`);
+    Shot.kf(ic, 'opacity', [[0, 0], [J0 + 8 + i * 3, 0], [J0 + 18 + i * 3, 0.9, 'outCubic']]);
+    code(jw, 34, 70 + i * 34, [[i === 2 ? 'fn' : 'id', w - 20]], J0 + 8 + i * 3, J0 + 22 + i * 3);
+  });
+  code(jw, 146, 60, [['fn', 60], ['cm', 50]], J0 + 10, J0 + 22);
+  const jind = [0, 24, 48, 24, 0];
+  const jsegs = [[['kw', 40], ['fn', 70], ['id', 50]], [['id', 54], ['op', 12], ['str', 96]], [['kw', 34], ['id', 60], ['op', 12], ['num', 36]], [['fn', 64], ['id', 40], ['op', 12]], [['cm', 120]]];
+  jsegs.forEach((s, i) => code(jw, 146 + jind[i], 100 + i * 34, s, J0 + 16 + i * 4, J0 + 34 + i * 4));
+  code(jw, 16, 306, [['fn', 70], ['id', 30]], J0 + 26, J0 + 40);
+  code(jw, 140, 306, [['cmd', 40], ['cm', 80]], J0 + 28, J0 + 42);
+  el(jw, 'inbox', 'left:140px; top:344px; width:400px; height:62px', '<b>&gt;</b>');
+  lightWin(J, 80, 106);
   const jcx = J.x + 140 + 2 + 16 + CW + 12 + 9.6, jcy = J.y + 344 + 31 + 20;
   cursorAt(J.g, jcx, jcy, 40, 90);
 

@@ -13,9 +13,9 @@
      within a few frames. The robot, small, stands on the tablet and follows each pulse with his eyes. */
   /* ---- chat-app kit, shared by shots 013-022: ONE abstract chat app, built from lib/ui.css ---- */
   .k-conv { height: 40px; border-radius: 10px; }
-  .k-conv.sel { background: rgba(255, 122, 26, .09); }
+  .k-conv.sel { background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-conv.sel::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
-  .k-hl { border-radius: 10px; background: rgba(255, 122, 26, .09); }
+  .k-hl { border-radius: 10px; background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-hl::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
   .k-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--edge); }
   .k-conv.sel .k-dot { border-color: var(--acc); }
@@ -38,7 +38,7 @@
   .fold { border: 2px solid var(--edge); border-radius: 3px 9px 9px 9px; }
   .fold .tab { left: -2px; top: -9px; width: 34px; height: 8px; border: 2px solid var(--edge); border-bottom: 0; border-radius: 5px 5px 0 0; }
   .rail { background: #1c1c1b; }
-  #dot { left: -7px; top: 229px; width: 14px; height: 14px; border-radius: 50%; background: #ffc79a; box-shadow: 0 0 18px 4px rgba(255, 122, 26, .7); }
+  #dot { left: -7px; top: 229px; width: 14px; height: 14px; border-radius: 50%; background: color-mix(in srgb, var(--acc) 40%, #ffffff); box-shadow: 0 0 18px 4px color-mix(in srgb, var(--acc) 70%, transparent); }
 </style>
 </head>
 <body>
@@ -235,7 +235,7 @@
     { el: document.getElementById('dev1'), W: 494, H: 394, top: 0, cx: 800, kind: 'tablet' },
     { el: document.getElementById('dev2'), W: 554, H: 324, top: 0, cx: 1440, kind: 'laptop' },
   ];
-  DEV.forEach((d) => { d.secs = sync(d.el, d.W, d.H, d.top); });
+  DEV.forEach((d) => { d.secs = sync(d.el, d.W, d.H, d.top); d.el.style.setProperty('--acc', { phone: '#ff5ca8', tablet: '#a58bff', laptop: '#5a9bff' }[d.kind]); });   // v2: one hue per device
 
   // ---- 1. the devices appear: the phone fills up from the floor, the tablet opens from its middle, the laptop lid swings open ----
   Shot.kf(DEV[0].el, 'clipPath', [[0, 'inset(100% 0% 0% 0% round 36px)'], [4, 'inset(100% 0% 0% 0% round 36px)'], [30, 'inset(0% 0% 0% 0% round 36px)', 'outCubic']]);
@@ -285,14 +285,14 @@
     const cols = [[0, '#1c1c1b']], nodes = [[0, '#1c1c1b']];
     PULSE.forEach((t, k) => {
       const tp = t + Math.round(RUN * [0, 0.5, 1][i]);
-      cols.push([tp - 1, '#1c1c1b'], [tp + 2, '#ff7a1a', 'outCubic'], [tp + 18, '#1c1c1b', 'inOutSine']);
-      nodes.push([tp - 1, '#1c1c1b'], [tp + 2, '#ff7a1a', 'outCubic'], [tp + 18, '#1c1c1b', 'inOutSine']);
+      cols.push([tp - 1, '#1c1c1b'], [tp + 2, 'var(--acc)', 'outCubic'], [tp + 18, '#1c1c1b', 'inOutSine']);
+      nodes.push([tp - 1, '#1c1c1b'], [tp + 2, 'var(--acc)', 'outCubic'], [tp + 18, '#1c1c1b', 'inOutSine']);
       // the section of this pulse lights up in this device
       const s = d.secs[k], t0 = tp + 3;
-      Shot.kf(s, 'borderColor', [[0, '#2a2a28'], [t0 - 1, '#2a2a28'], [t0 + 3, '#ff7a1a', 'outCubic'], [t0 + 30, '#ff7a1a'], [t0 + 52, '#2a2a28', 'inOutSine']]);
-      Shot.kf(s, 'backgroundColor', [[0, 'rgba(255,122,26,0)'], [t0 - 1, 'rgba(255,122,26,0)'], [t0 + 3, 'rgba(255,122,26,.1)', 'outCubic'], [t0 + 30, 'rgba(255,122,26,.1)'], [t0 + 52, 'rgba(255,122,26,0)', 'inOutSine']]);
-      Shot.kf(s, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [t0 - 1, '0 0 0 rgba(255,122,26,0)'], [t0 + 3, '0 0 20px rgba(255,122,26,.3)', 'outCubic'], [t0 + 22, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
-      Shot.kf(s.lab, 'color', [[0, '#7c7c76'], [t0 - 1, '#7c7c76'], [t0 + 3, '#ff7a1a', 'outCubic'], [t0 + 30, '#ff7a1a'], [t0 + 52, '#7c7c76', 'inOutSine']]);
+      Shot.kf(s, 'borderColor', [[0, '#2a2a28'], [t0 - 1, '#2a2a28'], [t0 + 3, 'var(--acc)', 'outCubic'], [t0 + 30, 'var(--acc)'], [t0 + 52, '#2a2a28', 'inOutSine']]);
+      Shot.kf(s, 'backgroundColor', [[0, 'color-mix(in srgb, var(--acc) 0%, transparent)'], [t0 - 1, 'color-mix(in srgb, var(--acc) 0%, transparent)'], [t0 + 3, 'color-mix(in srgb, var(--acc) 10%, transparent)', 'outCubic'], [t0 + 30, 'color-mix(in srgb, var(--acc) 10%, transparent)'], [t0 + 52, 'color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
+      Shot.kf(s, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [t0 - 1, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [t0 + 3, '0 0 20px color-mix(in srgb, var(--acc) 30%, transparent)', 'outCubic'], [t0 + 22, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
+      Shot.kf(s.lab, 'color', [[0, '#7c7c76'], [t0 - 1, '#7c7c76'], [t0 + 3, 'var(--acc)', 'outCubic'], [t0 + 30, 'var(--acc)'], [t0 + 52, '#7c7c76', 'inOutSine']]);
     });
     Shot.kf(drops[i].e, 'backgroundColor', cols);
     Shot.kf(drops[i].n, 'backgroundColor', nodes);

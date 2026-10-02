@@ -22,9 +22,9 @@
   .dots { right: 28px; top: 0; width: 160px; height: 72px; }
   .dots .d { top: 27px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #3a3a37; background: transparent; }
   .dots .trk { left: 8px; top: 35px; width: 144px; height: 2px; background: #2a2a28; border: 0; border-radius: 1px; }
-  .dots .on { background: #ff7a1a; border-color: #ff7a1a; }
+  .dots .on { background: linear-gradient(135deg, var(--acc), var(--acc2)); border-color: var(--acc); }
   #tg { right: 28px; top: 14px; }
-  #ring { left: 1348px; top: 550px; width: 40px; height: 40px; border: 3px solid #ff7a1a; border-radius: 50%; opacity: 0; }
+  #ring { left: 1348px; top: 550px; width: 40px; height: 40px; border: 3px solid var(--acc); border-radius: 50%; opacity: 0; }
 </style>
 </head>
 <body>
@@ -75,10 +75,10 @@
   // the bump at f106: the pill is squashed from below, a ring ripples, the menu pops open out of the pill
   Shot.kf('#pill', 'scale', [[0, '1 1'], [104, '1 1'], [107, '1.08 0.78', 'outCubic'], [120, '1 1.04', 'outBack'], [130, '1 1', 'inOutSine']]);
   Shot.kf('#pill', 'translate', [[0, '0px 0px'], [104, '0px 0px'], [107, '0px -4px', 'outCubic'], [120, '0px 0px', 'outBack']]);
-  Shot.kf('#pill', 'color', [[0, '#d8d8d0'], [105, '#d8d8d0'], [110, '#ff7a1a', 'outCubic']]);
-  Shot.kf('#pill', 'borderColor', [[0, '#3a3a37'], [105, '#3a3a37'], [110, '#ff7a1a', 'outCubic']]);
-  const sh = [[0, '0 0 0 rgba(255,122,26,0)'], [105, '0 0 0 rgba(255,122,26,0)'], [109, '0 0 36px rgba(255,122,26,.75)', 'outCubic'], [140, '0 0 14px rgba(255,122,26,.3)', 'inOutSine']];
-  for (let f = 160; f <= 180; f += 20) sh.push([f, '0 0 14px rgba(255,122,26,.3)'], [f + 4, '0 0 30px rgba(255,122,26,.6)', 'outCubic'], [f + 19, '0 0 14px rgba(255,122,26,.3)', 'inOutSine']);
+  Shot.kf('#pill', 'color', [[0, '#d8d8d0'], [105, '#d8d8d0'], [110, 'var(--acc)', 'outCubic']]);
+  Shot.kf('#pill', 'borderColor', [[0, '#3a3a37'], [105, '#3a3a37'], [110, 'var(--acc)', 'outCubic']]);
+  const sh = [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [105, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [109, '0 0 36px color-mix(in srgb, var(--acc) 75%, transparent)', 'outCubic'], [140, '0 0 14px color-mix(in srgb, var(--acc) 30%, transparent)', 'inOutSine']];
+  for (let f = 160; f <= 180; f += 20) sh.push([f, '0 0 14px color-mix(in srgb, var(--acc) 30%, transparent)'], [f + 4, '0 0 30px color-mix(in srgb, var(--acc) 60%, transparent)', 'outCubic'], [f + 19, '0 0 14px color-mix(in srgb, var(--acc) 30%, transparent)', 'inOutSine']);
   Shot.kf('#pill', 'boxShadow', sh);
   Shot.kf('#ring', 'opacity', [[0, 0], [106, 0], [107, 0.9, 'step'], [124, 0, 'outQuad']]);
   Shot.kf('#ring', 'scale', [[0, 0.3], [106, 0.3], [124, 3.2, 'outCubic']]);
@@ -86,8 +86,8 @@
   Shot.kf('#menu', 'clipPath', [[0, 'inset(232px 192px 0px 368px round 18px)'], [106, 'inset(232px 192px 0px 368px round 18px)'], [130, 'inset(0px 0px 0px 0px round 18px)', 'outBack']]);
   Shot.kf('#menu', 'translate', [[0, '0px 14px'], [106, '0px 14px'], [130, '0px 0px', 'outCubic']]);
   // the Model row lights up as the menu settles (it is the next thing he will use)
-  Shot.kf('#r1', 'color', [[0, '#d8d8d0'], [122, '#d8d8d0'], [130, '#ff7a1a', 'outCubic']]);
-  Shot.kf('#r1', 'backgroundColor', [[0, 'rgba(255,122,26,0)'], [122, 'rgba(255,122,26,0)'], [130, 'rgba(255,122,26,.09)', 'outCubic']]);
+  Shot.kf('#r1', 'color', [[0, '#d8d8d0'], [122, '#d8d8d0'], [130, 'var(--acc)', 'outCubic']]);
+  Shot.kf('#r1', 'backgroundColor', [[0, 'color-mix(in srgb, var(--acc) 0%, transparent)'], [122, 'color-mix(in srgb, var(--acc) 0%, transparent)'], [130, 'color-mix(in srgb, var(--acc) 9%, transparent)', 'outCubic']]);
 
   // slow push-in: focal point = the floor under the menu (1280, 914): k = 1 -> 1.18. Everything is affine in the same
   // eased parameter, so the UI layer (scale + translate) and the robot (--size, --bx) stay locked together.

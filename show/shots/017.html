@@ -12,9 +12,9 @@
      Labels "iOS app" and "iPadOS 18 or newer". The robot beside it looks up. At the end the tablet folds away. */
   /* ---- chat-app kit, shared by shots 013-022: ONE abstract chat app, built from lib/ui.css ---- */
   .k-conv { height: 40px; border-radius: 10px; }
-  .k-conv.sel { background: rgba(255, 122, 26, .09); }
+  .k-conv.sel { background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-conv.sel::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
-  .k-hl { border-radius: 10px; background: rgba(255, 122, 26, .09); }
+  .k-hl { border-radius: 10px; background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-hl::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
   .k-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--edge); }
   .k-conv.sel .k-dot { border-color: var(--acc); }
@@ -211,8 +211,8 @@
   Shot.kf(dev, 'borderRadius', [[0, '36px'], [30, '36px'], [90, '26px', 'inOutCubic']]);
   Shot.kf('#notch', 'opacity', [[0, 1], [30, 1], [52, 0, 'inOutSine']]);
   // the outline lights up when the name of the system is spoken
-  Shot.kf(dev, 'borderColor', [[0, '#3a3a37'], [92, '#3a3a37'], [104, '#ff7a1a', 'outCubic']]);
-  Shot.kf(dev, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [92, '0 0 0 rgba(255,122,26,0)'], [104, '0 0 30px rgba(255,122,26,.35)', 'outCubic']]);
+  Shot.kf(dev, 'borderColor', [[0, '#3a3a37'], [92, '#3a3a37'], [104, 'var(--acc)', 'outCubic']]);
+  Shot.kf(dev, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [92, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [104, '0 0 30px color-mix(in srgb, var(--acc) 35%, transparent)', 'outCubic']]);
 
   // ---- the labels are typed ----
   K.type(document.getElementById('l1'), 'iOS app', 98, 3, { gain: 0.35 });

@@ -42,7 +42,7 @@
   const x = 261.5, y = 231.5, w = 1397, h = 617, r = 12.5;
   const d = `M${x + r} ${y} H${x + w - r} A${r} ${r} 0 0 1 ${x + w} ${y + r} V${y + h - r} A${r} ${r} 0 0 1 ${x + w - r} ${y + h} H${x + r} A${r} ${r} 0 0 1 ${x} ${y + h - r} V${y + r} A${r} ${r} 0 0 1 ${x + r} ${y} Z`;
   const mk = (stroke, sw, dash) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('pathLength', '1'); p.setAttribute('stroke', stroke); p.setAttribute('stroke-width', sw); p.setAttribute('stroke-dasharray', dash); pen.appendChild(p); return p; };
-  const g = mk('#3a3a37', 3, '1 1'), hd = mk('#ff7a1a', 4, '0.04 1.2');
+  const g = mk('#3a3a37', 3, '1 1'), hd = mk('var(--acc)', 4, '0.04 1.2');
   Shot.kf(g, 'strokeDashoffset', [[0, 1], [DRAW0, 1], [DRAW1, 0, 'inOutCubic']]);
   Shot.kf(g, 'opacity', [[0, 1], [DRAW1 + 12, 1], [DRAW1 + 13, 0, 'step']]);
   Shot.kf(hd, 'strokeDashoffset', [[0, 0.04], [DRAW0, 0.04], [DRAW1, -0.96, 'inOutCubic']]);

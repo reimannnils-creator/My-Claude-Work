@@ -9,12 +9,12 @@
   /* Shot 091 — "100 pages". The film is 100 web pages: a 10 x 10 grid of numbered tiles fills up row by row
      (one wave per beat-ish), six of the tiles are REAL miniature pages (the shots themselves, as stills),
      a counter climbs 1 to 100 as they appear, the robot hops along the top row. */
-  #count { left: 100px; top: 330px; font-size: 150px; line-height: 1; color: var(--acc); width: 380px; text-align: left; }
+  #count { left: 100px; top: 330px; font-size: 150px; line-height: 1; width: 380px; text-align: left; background: linear-gradient(90deg, var(--acc), var(--acc2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   #unit { left: 106px; top: 490px; font-size: 34px; color: var(--fg); }
   #path { left: 106px; top: 548px; font-size: 22px; color: var(--dim); line-height: 1.5; white-space: pre; }
   .tile { width: 108px; height: 60px; border: 2px solid #2a2a28; border-radius: 6px; background: #101010; overflow: hidden; opacity: 0; }
   .tile span { left: 0; right: 0; top: 17px; text-align: center; font-size: 20px; color: var(--dim); }
-  .tile.live { border-color: #5a3a1c; }
+
   .tile.live span { display: none; }
   #row0 { left: 520px; top: 190px; width: 1200px; height: 2px; background: #1c1c1b; }
 </style>
@@ -50,7 +50,10 @@ shots/100.html</div>
   const tiles = [];
   for (let k = 0; k < 100; k++) {
     const t = document.createElement('div');
+    const sh = TIMELINE.shots[k], sc = TIMELINE.scenes.find((x) => x.id === sh.scene);
+    const th = Shot.THEMES[sh.theme || sc.theme] || Shot.THEMES.orange;      // every tile in the colour of its scene
     t.className = 'tile' + (LIVE[k] !== undefined ? ' live' : '');
+    t.style.background = `linear-gradient(160deg, color-mix(in srgb, ${th.acc} 22%, #101010), color-mix(in srgb, ${th.acc2} 8%, #101010))`;
     t.style.left = X0 + (k % 10) * PX + 'px';
     t.style.top = Y0 + Math.floor(k / 10) * PY + 'px';
     const n = document.createElement('span');
@@ -61,7 +64,8 @@ shots/100.html</div>
     tiles.push(t);
     Shot.kf(t, 'opacity', [[0, 0], [appear(k), 0], [appear(k) + 8, 1, 'outCubic']]);
     Shot.kf(t, 'scale', [[0, 0.6], [appear(k), 0.6], [appear(k) + 12, 1, 'outBack']]);
-    Shot.kf(t, 'borderColor', [[0, '#ff7a1a'], [appear(k), '#ff7a1a'], [appear(k) + 14, LIVE[k] !== undefined ? '#5a3a1c' : '#2a2a28', 'outCubic']]);
+    Shot.kf(t, 'borderColor', [[0, th.acc], [appear(k), th.acc], [appear(k) + 14, `color-mix(in srgb, ${th.acc} 55%, #1a1a1a)`, 'outCubic']]);
+    n.style.color = `color-mix(in srgb, ${th.acc} 70%, #d8d8d0)`;
   }
   // the counter climbs with the tiles
   const count = document.getElementById('count');

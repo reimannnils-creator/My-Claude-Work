@@ -12,9 +12,9 @@
      edge, one hop per system; "Linux (beta)" gets a dashed beta outline. At the end the laptops sink and he hops on. */
   /* ---- chat-app kit, shared by shots 013-022: ONE abstract chat app, built from lib/ui.css ---- */
   .k-conv { height: 40px; border-radius: 10px; }
-  .k-conv.sel { background: rgba(255, 122, 26, .09); }
+  .k-conv.sel { background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-conv.sel::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
-  .k-hl { border-radius: 10px; background: rgba(255, 122, 26, .09); }
+  .k-hl { border-radius: 10px; background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-hl::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
   .k-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--edge); }
   .k-conv.sel .k-dot { border-color: var(--acc); }
@@ -201,6 +201,8 @@
     const base = K.mk(laps, 'laptop-base base', `left:${cx - 227}px`);
     const w = NAMES[i].length * 0.6021 * 26;
     const lab = K.mk(laps, 'lab', `left:${Math.round(cx - w / 2)}px`);
+    const hue = ['#5a9bff', '#7c8cff', '#ffc542'][i];            // v2: macOS blue, Windows indigo, Linux gold
+    [lid, base, lab].forEach((e) => e.style.setProperty('--acc', hue));
     return { cx, lid, mini, base, lab };
   });
 
@@ -214,9 +216,9 @@
     const t = OPEN[i];
     Shot.kf(o.lid, 'transform', [[0, 'perspective(1500px) rotateX(86deg)'], [t, 'perspective(1500px) rotateX(86deg)'], [t + 22, 'perspective(1500px) rotateX(0deg)', 'outBack']]);
     Shot.kf(o.lid, 'opacity', [[0, 0], [f0 + 6, 0], [f0 + 14, 1, 'outCubic']]);
-    Shot.kf(o.lid, 'borderColor', [[0, '#3a3a37'], [t + 14, '#3a3a37'], [t + 26, '#ff7a1a', 'outCubic']]);
-    Shot.kf(o.lid, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [t + 14, '0 0 0 rgba(255,122,26,0)'], [t + 26, '0 0 30px rgba(255,122,26,.34)', 'outCubic']]);
-    Shot.kf(o.base, 'borderColor', [[0, '#3a3a37'], [t + 14, '#3a3a37'], [t + 26, '#7a3c10', 'outCubic']]);
+    Shot.kf(o.lid, 'borderColor', [[0, '#3a3a37'], [t + 14, '#3a3a37'], [t + 26, 'var(--acc)', 'outCubic']]);
+    Shot.kf(o.lid, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [t + 14, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [t + 26, '0 0 30px color-mix(in srgb, var(--acc) 34%, transparent)', 'outCubic']]);
+    Shot.kf(o.base, 'borderColor', [[0, '#3a3a37'], [t + 14, '#3a3a37'], [t + 26, 'color-mix(in srgb, var(--acc) 45%, #0d0d0d)', 'outCubic']]);
     Shot.kf(o.mini.root, 'opacity', [[0, 0], [t + 8, 0], [t + 22, 1, 'outCubic']]);
     K.sfx(t + 2, 'snap', { gain: 0.5, pitch: 0.8 + i * 0.1 });
     K.sfx(t + 20, 'blip', { gain: 0.45, pitch: 1 + i * 0.25 });

@@ -18,7 +18,7 @@
   #pill .pw { left: 20px; top: 0; width: 160px; height: 52px; overflow: hidden; }
   #pill .pl { left: 0; top: 0; font-size: 24px; line-height: 52px; white-space: pre; color: #d8d8d0; }
   .chip { top: 84px; height: 40px; line-height: 36px; font-size: 22px; opacity: 0; }
-  #scan { top: 270px; width: 2px; height: 340px; background: #ff7a1a; opacity: 0; box-shadow: 0 0 14px rgba(255,122,26,.6); }
+  #scan { top: 270px; width: 2px; height: 340px; background: linear-gradient(135deg, var(--acc), var(--acc2)); opacity: 0; box-shadow: 0 0 14px color-mix(in srgb, var(--acc) 60%, transparent); }
   .bub { height: 44px; border-radius: 16px 16px 16px 4px; border: 2px solid #3a3a37; background: #101010; font-size: 22px; line-height: 40px; text-align: center; color: #d8d8d0; opacity: 0; white-space: pre; }
 </style>
 </head>
@@ -97,7 +97,7 @@
 
 
   const px = (keys) => keys.map((k) => [k[0], k[1] + 'px', k[2]]);
-  const DIM = '#7c7c76', FG = '#d8d8d0', ACC = '#ff7a1a';
+  const DIM = '#7c7c76', FG = '#d8d8d0', ACC = 'var(--acc)';
   const CT = 200;                                           // cloud time at the start of this shot (032 lasts 200 frames)
 
   /* ---------------------------------------------------------------- schedule */
@@ -200,8 +200,8 @@
   Shot.kf(b, '--glow', [[0, 1], [112, 1], [118, 1.5, 'outCubic'], [140, 1, 'inOutSine']]);
 
   /* ---------------------------------------------------------------- pill and chips */
-  Shot.kf('#pill', 'borderColor', [[0, '#3a3a37'], [10, '#3a3a37'], [14, '#ff7a1a', 'outCubic'], [44, '#3a3a37', 'inOutSine']]);
-  Shot.kf('#pill', 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [10, '0 0 0 rgba(255,122,26,0)'], [14, '0 0 22px rgba(255,122,26,.35)', 'outCubic'], [44, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf('#pill', 'borderColor', [[0, '#3a3a37'], [10, '#3a3a37'], [14, 'var(--acc)', 'outCubic'], [44, '#3a3a37', 'inOutSine']]);
+  Shot.kf('#pill', 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [10, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [14, '0 0 22px color-mix(in srgb, var(--acc) 35%, transparent)', 'outCubic'], [44, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
   const chip = (id, T, out) => {
     const k = [[0, 0], [T, 0], [T + 6, 1, 'outCubic']]; if (out) k.push([out, 1], [out + 8, 0, 'inOutSine']);
     Shot.kf('#' + id, 'opacity', k);

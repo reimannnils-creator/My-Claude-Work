@@ -12,9 +12,9 @@
      At the end the Android phone sinks and the iOS phone slides to the middle: 017 starts from there. */
   /* ---- chat-app kit, shared by shots 013-022: ONE abstract chat app, built from lib/ui.css ---- */
   .k-conv { height: 40px; border-radius: 10px; }
-  .k-conv.sel { background: rgba(255, 122, 26, .09); }
+  .k-conv.sel { background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-conv.sel::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
-  .k-hl { border-radius: 10px; background: rgba(255, 122, 26, .09); }
+  .k-hl { border-radius: 10px; background: color-mix(in srgb, var(--acc) 9%, transparent); }
   .k-hl::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--acc); }
   .k-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--edge); }
   .k-conv.sel .k-dot { border-color: var(--acc); }
@@ -191,6 +191,7 @@
   ];
   P.forEach((p, i) => {
     p.w = K.mk(ws, 'pw', `left:${p.left}px;transform-origin:50% 50%`);
+    p.w.style.setProperty('--acc', ['#ff5ca8', '#4be0a0'][i]);      // v2: iOS pink, Android mint
     p.ph = K.mk(p.w, 'phone', '');
     p.mini = K.mini(p.ph, 324, 592, { side: 0 });
     p.mini.root.style.top = '32px';
@@ -208,14 +209,14 @@
     Shot.kf(p.ph, 'rotate', [[0, '0deg'], [c, '0deg'], [c + 3, (i ? 1.4 : -1.4) + 'deg', 'outCubic'], [c + 18, '0deg', 'outBack']]);
     Shot.kf(p.flash, 'opacity', [[0, 0], [c, 0], [c + 2, 0.32, 'outCubic'], [c + 20, 0, 'inOutSine']]);
     if (i === 1) {   // (the iOS phone gets its own colour keys below: it calms down again at the end)
-      Shot.kf(p.ph, 'borderColor', [[0, '#3a3a37'], [c, '#3a3a37'], [c + 6, '#ff7a1a', 'outCubic']]);
-      Shot.kf(p.ph, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [c, '0 0 0 rgba(255,122,26,0)'], [c + 6, '0 0 34px rgba(255,122,26,.38)', 'outCubic']]);
+      Shot.kf(p.ph, 'borderColor', [[0, '#3a3a37'], [c, '#3a3a37'], [c + 6, 'var(--acc)', 'outCubic']]);
+      Shot.kf(p.ph, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [c, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [c + 6, '0 0 34px color-mix(in srgb, var(--acc) 38%, transparent)', 'outCubic']]);
     }
     K.sfx(c, 'thud', { gain: 0.55 });
     K.sfx(c + 2, 'blip', { gain: 0.5, pitch: 1.1 + i * 0.3 });
     // 3. the name is typed above the phone and lights up with it
     K.type(p.tag, p.name, p.tx, 3, { gain: 0.35 });
-    Shot.kf(p.tag, 'color', [[0, '#7c7c76'], [p.tx, '#7c7c76'], [c + 8, '#ff7a1a', 'outCubic']]);
+    Shot.kf(p.tag, 'color', [[0, '#7c7c76'], [p.tx, '#7c7c76'], [c + 8, 'var(--acc)', 'outCubic']]);
   });
   // 4. the end: Android sinks, iOS slides to the middle (the tag leaves), the picture is ready for the next shot
   Shot.kf(P[1].w, 'translate', [[0, '0px 0px'], [146, '0px 0px'], [182, '0px 960px', 'inCubic']]);
@@ -225,8 +226,8 @@
   Shot.kf(P[1].tag, 'opacity', [[0, 1], [140, 1], [156, 0, 'inOutSine']]);
   K.sfx(150, 'whoosh', { gain: 0.35, pitch: 0.8 });
   // the iOS phone: lit when bumped, back to the normal edge colour at the end (so 017 starts on a calm phone)
-  Shot.kf(P[0].ph, 'borderColor', [[0, '#3a3a37'], [58, '#3a3a37'], [64, '#ff7a1a', 'outCubic'], [150, '#ff7a1a'], [190, '#3a3a37', 'inOutSine']]);
-  Shot.kf(P[0].ph, 'boxShadow', [[0, '0 0 0 rgba(255,122,26,0)'], [58, '0 0 0 rgba(255,122,26,0)'], [64, '0 0 34px rgba(255,122,26,.38)', 'outCubic'], [150, '0 0 34px rgba(255,122,26,.38)'], [190, '0 0 0 rgba(255,122,26,0)', 'inOutSine']]);
+  Shot.kf(P[0].ph, 'borderColor', [[0, '#3a3a37'], [58, '#3a3a37'], [64, 'var(--acc)', 'outCubic'], [150, 'var(--acc)'], [190, '#3a3a37', 'inOutSine']]);
+  Shot.kf(P[0].ph, 'boxShadow', [[0, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [58, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)'], [64, '0 0 34px color-mix(in srgb, var(--acc) 38%, transparent)', 'outCubic'], [150, '0 0 34px color-mix(in srgb, var(--acc) 38%, transparent)'], [190, '0 0 0 color-mix(in srgb, var(--acc) 0%, transparent)', 'inOutSine']]);
 
   // ---- the robot: hops left into the iOS phone, then right into the Android phone, then steps aside ----
   Shot.hops(b, { x: 0, y: 0 }, [

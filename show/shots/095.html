@@ -50,6 +50,9 @@
   const FIX = 100;                                                   // local frame on which the offending rule is gone
   Shot.init({ id: 95, sfx: [[54, 'error', { gain: 0.7 }], [92, 'snap'], [FIX + 6, 'ok'], [FIX + 28, 'tick', { gain: 0.5 }], [124, 'swell', { gain: 0.5 }]] });
   const rig = document.getElementById('rig'), b = document.getElementById('b');
+  // the whole scene turns from red (bug) to green (fixed) with the fix
+  const T = Shot.THEMES;
+  [['--acc', 'acc'], ['--acc2', 'acc2'], ['--bg-a', 'a'], ['--bg-b', 'b']].forEach(([v, k]) => Shot.kf(Shot.stage, v, [[0, T.bug[k]], [FIX + 2, T.bug[k]], [FIX + 22, T.ok[k], 'inOutCubic']]));
 
   // the one line of code: --cg is written on the rig, the digits are read back from it
   LiveCode.mount({ id: 'fix', el: '#code', target: rig });
@@ -69,7 +72,7 @@
     const nShown = Math.round(rigV), eShown = Math.round(eyesV);
     v1.textContent = String(nShown);
     v2.textContent = String(eShown);
-    v1.style.color = '#ff7a1a';
+    v1.style.color = 'var(--acc)';
     v2.style.color = fl < FIX + 3 && !ok ? '#e5484d' : (ok && fl >= FIX ? '#3fb950' : '#d8d8d0');
     verdict.textContent = fl >= FIX + 4 ? 'number = picture' : (fl >= 56 ? 'number ≠ picture' : '');
     verdict.style.color = fl >= FIX + 4 ? '#3fb950' : '#e5484d';
