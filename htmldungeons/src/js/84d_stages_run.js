@@ -29,6 +29,7 @@ const HERO_LORE = {
 };
 
 const _stM = M4.create(), _stM2 = M4.create(), _stM3 = M4.create();
+const STAGE_STEP = 1.5; // so weit tritt der gewählte Held ans Feuer
 const STAGE_AUR = [[0.35, 1.0, 0.7], [0.35, 0.75, 1.0], [0.75, 0.45, 1.0]];
 class StageRun {
   constructor() {
@@ -93,7 +94,7 @@ class StageRun {
     FX.burst(p[0], h.y + 1.2, p[2], 30, { speed: 3, life: 1.4, size: 0.12, col: [1, 0.9, 0.5], col2: [1, 0.6, 0.2], grav: -1.5, drag: 1.5, shape: 1, up: 0.9 });
     AUDIO.play('levelUp', 0.6);
   }
-  heroPos(h, lift = 0) { const k = 1 - h.sitK, fx = -Math.sin(h.seat.th), fz = -Math.cos(h.seat.th); return [h.seat.x + fx * k * 0.75, h.y + lift, h.seat.z + fz * k * 0.75]; }
+  heroPos(h, lift = 0) { const k = smooth(1 - h.sitK), fx = -Math.sin(h.seat.th), fz = -Math.cos(h.seat.th); return [h.seat.x + fx * k * STAGE_STEP, h.y + lift, h.seat.z + fz * k * STAGE_STEP]; }
   // Kopfposition für Namensschilder
   headPos(i) { const h = this.heroes[i]; const p = this.heroPos(h); return [p[0], h.y + (h.sitK > 0.5 ? 1.75 : 2.35), p[2]]; }
   // ---------- Simulation ----------
@@ -106,7 +107,7 @@ class StageRun {
     for (const h of this.heroes) this.updateHero(h, dt);
     // Funken und Rauch
     if (rnd() < dt * 26) FX.add({ x: rnd.range(-0.35, 0.35), y: 0.5 + rnd() * 0.3, z: rnd.range(-0.35, 0.35), vx: rnd.range(-0.4, 0.4) + 0.25, vy: rnd.range(1.4, 3.2), vz: rnd.range(-0.4, 0.4), life: rnd.range(1.2, 2.6), size: rnd.range(0.07, 0.13), size2: 0.02, col: [1, 0.72, 0.3], col2: [1, 0.22, 0.05], grav: -0.3, drag: 0.5, shape: 1 });
-    if (rnd() < dt * 5) FX.add({ x: rnd.range(-0.2, 0.2), y: 1.3, z: rnd.range(-0.2, 0.2), vx: 0.35, vy: rnd.range(0.6, 1.1), vz: 0.1, life: rnd.range(3, 5), size: 0.5, size2: 2.4, col: [0.32, 0.27, 0.3], a: 0.22, add: false, grav: -0.05, drag: 0.15, shape: 1 });
+    if (this.mode === 'title' && rnd() < dt * 5) FX.add({ x: rnd.range(-0.2, 0.2), y: 1.3, z: rnd.range(-0.2, 0.2), vx: 0.35, vy: rnd.range(0.6, 1.1), vz: 0.1, life: rnd.range(3, 5), size: 0.5, size2: 2.4, col: [0.32, 0.27, 0.3], a: 0.22, add: false, grav: -0.05, drag: 0.15, shape: 1 });
     // Pfeifenrauch (Oskar)
     const osk = this.heroes.find((h) => h.h.id === 'oskar');
     if (osk && osk.sitK > 0.9 && rnd() < dt * 1.2) { const p = boneWorld(osk.rig, 'head', 0.1, 0.12, 0.5); if (p) FX.add({ x: p[0], y: p[1], z: p[2], vx: 0.15, vy: 0.4, vz: 0.05, life: 2.5, size: 0.08, size2: 0.4, col: [0.8, 0.78, 0.8], a: 0.35, add: false, grav: -0.05, drag: 0.4 }); }
@@ -122,7 +123,7 @@ class StageRun {
   updateHero(h, dt) {
     const t = this.t + h.ph;
     const want = h.stand ? 0 : 1;
-    h.sitK = want > h.sitK ? Math.min(1, h.sitK + dt * 2.2) : Math.max(0, h.sitK - dt * 2.6);
+    h.sitK = want > h.sitK ? Math.min(1, h.sitK + dt * 1.8) : Math.max(0, h.sitK - dt * 1.5);
     const k = smooth(h.sitK);
     const drop = h.kneel ? 0.32 : 0.45, leg = h.def.leg || 0.72;
     h.y = h.ground + k * (h.kneel ? 0.03 : h.seatY - (leg - drop));
@@ -138,7 +139,8 @@ class StageRun {
     h.lookY = lerp(h.lookY, ly, Math.min(1, dt * 3));
     if (h.cheerT > 0) h.cheerT -= dt;
     const cheer = h.cheerT > 0 && h.sitK < 0.4;
-    animate(h.rig, { t, walk: 0, phase: 0, atk: null, roll: -1, lookY: h.lookY, cheer, hold: h.stand && !cheer });
+    const moving = h.sitK > 0.02 && h.sitK < 0.75 ? 1 : 0; h.wph = (h.wph || 0) + dt * 9 * moving;
+    animate(h.rig, { t, walk: moving * 0.7, phase: h.wph, atk: null, roll: -1, lookY: h.lookY, cheer, hold: h.stand && !cheer });
     // Sitzen (stufenlos)
     const rig = h.rig, ri = rig.def.idx.root;
     if (k > 0.001) {
@@ -170,15 +172,14 @@ class StageRun {
     const st = this.shot || 0, u = this.shotT;
     if (st === 1) {
       // tief am Feuer, Blick durch die Flammen auf die Helden
-      const a = Math.PI + 0.75 - u * 0.025;
-      out.pos[0] = Math.sin(a) * 6.4; out.pos[2] = Math.cos(a) * 6.4; out.pos[1] = 1.55 + u * 0.01;
-      out.target[0] = 0.4 + (wide ? -1.6 : 0); out.target[1] = 1.15; out.target[2] = 3.0; out.fov = 42;
+      out.pos[0] = 0.9 - u * 0.06; out.pos[1] = 1.45 + u * 0.012; out.pos[2] = -3.5 + u * 0.02;
+      out.target[0] = (wide ? 2.1 : 0.3) - u * 0.03; out.target[1] = 1.05; out.target[2] = 3.6; out.fov = 44;
       return;
     }
     if (st === 2) {
-      // hinter den Helden an der Kante: Blick über das Tal zur Burg
-      out.pos[0] = 3.2 - u * 0.06; out.pos[1] = 2.6 + u * 0.015; out.pos[2] = 1.4 + u * 0.03;
-      out.target[0] = -12 - u * 0.4; out.target[1] = -4; out.target[2] = 140; out.fov = 46;
+      // an der Aussichtskante: Blick über das Tal zur Burg
+      out.pos[0] = 0.4 - u * 0.05; out.pos[1] = 3.1 + u * 0.01; out.pos[2] = 7.6;
+      out.target[0] = (wide ? 52 : 30) - u * 0.5; out.target[1] = -16; out.target[2] = 160; out.fov = 46;
       return;
     }
     const a = Math.PI + 0.2 + Math.sin(t * 0.06) * 0.14, d = 13 + Math.sin(t * 0.045) * 0.8;
@@ -191,17 +192,16 @@ class StageRun {
     // Einstieg: vom Himmel herabschwenken
     if (this.introT < 6) { const k = 1 - easeInOut(clamp(this.introT / 6, 0, 1)); out.target[1] += k * 26; out.pos[1] += k * 3; }
   }
+  // Heldenauswahl: Kamera erhöht jenseits des Feuers, der Held tritt ins Licht
   camSelect(out, dt) {
     const h = this.heroes[this.sel];
     this.selA = this.selA + angDiff(this.selA, h.seat.th) * Math.min(1, dt * 3.2);
-    const a = this.selA, rc = 1.55, wide = innerWidth > innerHeight * 1.2;
-    out.pos[0] = Math.sin(a) * rc; out.pos[2] = Math.cos(a) * rc; out.pos[1] = 1.95;
-    const hx = Math.sin(a) * 4.4, hz = Math.cos(a) * 4.4, fx = hx - out.pos[0], fz = hz - out.pos[2], fl = Math.hypot(fx, fz) || 1;
-    const rx = fz / fl, rz = -fx / fl, off = wide ? 0.95 : 0;
-    out.target[0] = hx + rx * off; out.target[1] = 1.15 + (1 - h.sitK) * 0.3; out.target[2] = hz + rz * off;
-    out.fov = 44;
-    // seitlich etwas aus der Mitte heraus (Feuer nicht im Bild)
-    out.pos[0] -= rx * 0.35; out.pos[2] -= rz * 0.35;
+    const a = this.selA, wide = innerWidth > innerHeight * 1.2, ca = Math.sin(a), sa = Math.cos(a);
+    out.pos[0] = -ca * 1.0; out.pos[2] = -sa * 1.0; out.pos[1] = 3.0;
+    const hr = 4.4 - STAGE_STEP, hx = ca * hr, hz = sa * hr, fx = hx - out.pos[0], fz = hz - out.pos[2], fl = Math.hypot(fx, fz) || 1;
+    const rx = fz / fl, rz = -fx / fl, off = wide ? 1.15 : 0;
+    out.target[0] = hx + rx * off; out.target[1] = 1.2; out.target[2] = hz + rz * off;
+    out.fov = 42;
   }
   camConfirm(out, dt) {
     this.camSelect(out, dt);
@@ -290,8 +290,8 @@ class StageRun {
         const u = i / (N - 1), w = Math.sin(u * Math.PI), sh = 0.55 + 0.45 * Math.sin(t * 0.6 + u * 9 + a.k * 2) * Math.sin(t * 0.23 + u * 4 + a.k);
         const lx = (u - 0.5) * a.L, lz = Math.sin(u * 6.5 + a.k * 2 + t * 0.05) * 24, x = a.x + lx * ca + lz * sa, z = a.z - lx * sa + lz * ca;
         const g = (((u * 2.2 + a.k * 0.7 + t * 0.03) % 3) + 3) % 3, ci = Math.floor(g), f = g - ci, c0 = STAGE_AUR[ci], c1 = STAGE_AUR[(ci + 1) % 3];
-        const r = lerp(c0[0], c1[0], f), gg = lerp(c0[1], c1[1], f), b = lerp(c0[2], c1[2], f), al = 0.34 * w * sh;
-        for (let j = 0; j < 3; j++) R.pushParticle(x, a.y + j * 12 + Math.sin(u * 11 + t * 0.4) * 3, z, 24 - j * 4, r * (1 - j * 0.15), gg * (1 - j * 0.3), b, al * (1 - j * 0.28), true, 1, 0);
+        const r = lerp(c0[0], c1[0], f), gg = lerp(c0[1], c1[1], f), b = lerp(c0[2], c1[2], f), al = 0.5 * w * sh;
+        for (let j = 0; j < 3; j++) R.pushParticle(x, a.y + j * 9 + Math.sin(u * 11 + t * 0.4) * 3, z, 22 - j * 4, r * (1.7 - j * 0.25), gg * (1.7 - j * 0.45), b * 1.7, al * (1 - j * 0.28), true, 1, 0);
       }
     }
     for (const s of L.shards) { M4.identity(_stM); M4.translate(_stM, s.x, s.y + Math.sin(t * 0.3 + s.ph) * 2, s.z); M4.rotateY(_stM, t * 0.05 + s.ph); M4.rotateZ(_stM, Math.sin(t * 0.2 + s.ph) * 0.1); M4.scale(_stM, s.s, s.s, s.s); R.pushMesh('ttl_shard' + s.k, _stM, 1, 1, 1, 0.4 + 0.3 * Math.sin(t * 0.8 + s.ph)); }

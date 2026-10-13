@@ -495,7 +495,7 @@ function stgLayout() {
   for (let i = 0; i < 26; i++) { const x = R0.range(-160, 200), z = R0.range(50, 260); L.mists.push([x, stgH(x, z) + R0.range(3, 7), z, R0.range(28, 52), R0() * 10]); }
   // Himmel: Wolken, Prisma-Leuchten, Splitter
   for (const [x, y, z, k, s] of [[-170, 52, 330, 0, 1.6], [-60, 66, 380, 1, 1.9], [90, 48, 310, 2, 1.5], [200, 70, 360, 0, 1.8], [-250, 34, 260, 1, 1.4], [40, 92, 420, 2, 2.2], [150, 30, 240, 1, 1.1]]) L.clouds.push({ x, y, z, k, s });
-  L.auroras.push({ x: 40, y: 62, z: 260, k: 0, ry: 0.2, L: 300 }, { x: 140, y: 74, z: 300, k: 1, ry: -0.4, L: 220 }, { x: -90, y: 80, z: 320, k: 2, ry: 0.35, L: 260 });
-  L.shards.push({ x: -95, y: 70, z: 290, k: 0, s: 2.2, ph: 0 }, { x: -78, y: 84, z: 300, k: 1, s: 1.3, ph: 2 }, { x: -112, y: 62, z: 280, k: 2, s: 1.0, ph: 4 }, { x: -86, y: 56, z: 268, k: 1, s: 0.7, ph: 1 });
+  L.auroras.push({ x: 10, y: 44, z: 230, k: 0, ry: 0.15, L: 280 }, { x: 110, y: 58, z: 270, k: 1, ry: -0.45, L: 200 }, { x: -80, y: 62, z: 280, k: 2, ry: 0.4, L: 220 });
+  L.shards.push({ x: -34, y: 30, z: 215, k: 0, s: 1.9, ph: 0 }, { x: -22, y: 42, z: 226, k: 1, s: 1.1, ph: 2 }, { x: -48, y: 24, z: 205, k: 2, s: 0.9, ph: 4 }, { x: -28, y: 18, z: 198, k: 1, s: 0.6, ph: 1 });
   return { L, statics: [terr, grass, near, mid, far] };
 }

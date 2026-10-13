@@ -258,7 +258,13 @@ const GAME = {
       try { this.paintPreview(run, el.querySelector('.ld-pv')); el.classList.add('pv'); } catch (e) { console.warn(e); }
       await this.loadStep(el, 1, 'Bereit!');
       el.classList.add('ready');
-    } catch (e) { this.loading = false; throw e; }
+    } catch (e) {
+      // Fehler beim Aufbau: Ladebildschirm schließen und ins Lager zurück (statt hängen zu bleiben)
+      console.error('Level konnte nicht geladen werden:', e);
+      this.loading = false; el.className = 'hidden'; el.innerHTML = '';
+      if (G.profile) { setTimeout(() => UI.toast('Der Ort konnte nicht geladen werden.', 'warn'), 1200); return this.enterHub(); }
+      return this.toTitle();
+    }
     const wait = Math.max(0, 2300 - (performance.now() - t0));
     await new Promise((r) => setTimeout(r, wait));
     AUDIO.setSong(run.bio.song); AUDIO.setIntensity(0.1);
