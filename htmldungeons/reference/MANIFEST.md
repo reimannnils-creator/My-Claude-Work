@@ -51,7 +51,7 @@ Gleiche Motive kommen bei mehreren Quellen vor (Steam, Xbox, PlayStation, Ninten
 
 Rechteklassen: `official-store` = Publisher-Material von Store-Seiten, `official-publisher` = minecraft.net, `press-publisher-supplied` = vom Publisher an die Presse gelieferte Screenshots, `wiki-upload` = Upload auf dem Minecraft Wiki (Uploader und Spielinhalt-Credit siehe `manifest.json`).
 
-## Videos (12 Clips, 17:57 gesamt, davon 17:57 ohne Drittinhalt)
+## Videos (13 Clips, 20:57 gesamt, davon 17:57 ohne Drittinhalt)
 
 Kodierung: H.264 (CRF 29), maximal 720p und 30 fps, AAC 96 kbps. Die Quell-URLs (Streams) können ablaufen; die Seiten-Links bleiben stabil.
 
@@ -69,4 +69,5 @@ Kodierung: H.264 (CRF 29), maximal 720p und 30 fps, AAC 96 kbps. Die Quell-URLs 
 | 10 | [Showcase-Schleife „Ranger“ (minecraft.net, Spielstil-Archetyp)](videos/mdii-vid-10-minecraftnet-showcase-ranger.mp4) | 0:04 | [minecraft.net](https://www.minecraft.net/en-us/about-dungeons-ii) | official-publisher | Kurze Endlos-Schleife ohne Ton, nur auf minecraft.net. |
 | 11 | [Showcase-Schleife „Tank“ (minecraft.net, Spielstil-Archetyp)](videos/mdii-vid-11-minecraftnet-showcase-tank.mp4) | 0:07 | [minecraft.net](https://www.minecraft.net/en-us/about-dungeons-ii) | official-publisher | Kurze Endlos-Schleife ohne Ton, nur auf minecraft.net. |
 | 12 | [Showcase-Schleife „Valorie“ (minecraft.net, Spielstil-Archetyp)](videos/mdii-vid-12-minecraftnet-showcase-valorie.mp4) | 0:05 | [minecraft.net](https://www.minecraft.net/en-us/about-dungeons-ii) | official-publisher | Kurze Endlos-Schleife ohne Ton, nur auf minecraft.net. |
+| 13 | [IGN „First 15 Minutes of Minecraft Dungeons 2“, Ausschnitt 2:00–5:00 (Tutorial-Gameplay mit HUD, Sprung-Hinweisen und Inventar)](videos/third-party/mdii-vid-13-ign-editorial-first-minutes-excerpt.mp4) | 3:00 | [IGN (Redaktionsvideo)](https://www.ign.com/videos/first-15-minutes-of-minecraft-dungeons-2) | third-party-editorial | DRITTINHALT: nicht vom Rechteinhaber des Spiels. Nur Ausschnitt; separater Commit, jederzeit entfernbar. |
 

@@ -4,8 +4,8 @@
  "retrieved": "2026-10-13",
  "summary": {
   "images": 40,
-  "videos": 12,
-  "video_minutes_total": 17.96,
+  "videos": 13,
+  "video_minutes_total": 20.96,
   "video_minutes_without_third_party": 17.96
  },
  "images": [
@@ -1527,6 +1527,39 @@
    },
    "excerpt": null,
    "same_content_elsewhere": "Kurze Endlos-Schleife ohne Ton, nur auf minecraft.net."
+  },
+  {
+   "file": "videos/third-party/mdii-vid-13-ign-editorial-first-minutes-excerpt.mp4",
+   "title": "IGN „First 15 Minutes of Minecraft Dungeons 2“, Ausschnitt 2:00–5:00 (Tutorial-Gameplay mit HUD, Sprung-Hinweisen und Inventar)",
+   "source_site": "IGN (Redaktionsvideo)",
+   "source_url": "https://assets.ign.com/videos/mediaconvert/2026/09/30/1280/77fb113a-cce4-4be7-a66d-3b0a17ca634a-1790807872.mp4",
+   "page_url": "https://www.ign.com/videos/first-15-minutes-of-minecraft-dungeons-2",
+   "credit": "© IGN (Redaktionsvideo) / Mojang Studios (Spielmaterial); Drittinhalt",
+   "rights_class": "third-party-editorial",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1280,
+    "height": 720,
+    "fps": 59.94,
+    "duration_s": 420.04,
+    "bytes": 108968669,
+    "codec": "h264"
+   },
+   "stored": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30.0,
+    "duration_s": 180.0,
+    "bytes": 23651769,
+    "codec": "h264",
+    "sha256": "29f5071e1519927357ff8287c52490ffbd110820d597ca68b8354278cf87521d",
+    "encoding": "H.264 CRF 29 (x264 medium), max. 720p, max. 30 fps, AAC 96 kbps"
+   },
+   "excerpt": {
+    "start_s": 120,
+    "length_s": 180
+   },
+   "same_content_elsewhere": "DRITTINHALT: nicht vom Rechteinhaber des Spiels. Nur Ausschnitt; separater Commit, jederzeit entfernbar."
   }
  ]
 }

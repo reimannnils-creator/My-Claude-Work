@@ -10,9 +10,9 @@ Prüfen: `python3 htmldungeons/reference/verify_media.py` (SHA-256, Maße, Dauer
 | Soll | Ist |
 |---|---|
 | 40 Bilder/Screenshots | **40**, aus 7 Quellen |
-| ca. 20 min Video in 5–30 Clips | **17:58 min in 12 Clips** (nur offizielles Material; das Ziel von 20 min wird um gut 2 min verfehlt) |
+| ca. 20 min Video in 5–30 Clips | **20:58 min in 13 Clips**, davon 17:58 min offizielles Material (12 Clips) und 3:00 min Drittinhalt (1 Clip) |
 
-Umfang: Bilder ca. 16 MB (`images/`), Videos ca. 142 MB (`videos/`).
+Umfang: Bilder ca. 16 MB (`images/`), Videos ca. 165 MB (`videos/`).
 
 ## Quellen
 
@@ -26,6 +26,7 @@ Umfang: Bilder ca. 16 MB (`images/`), Videos ca. 142 MB (`videos/`).
 | Gematsu (Publisher-Screenshots) | 4 | – |
 | Nintendo eShop | 2 | – |
 | IGN, Publisher-Videos von IGN gehostet | – | 4 |
+| IGN, Redaktionsvideo (Drittinhalt) | – | 1 |
 
 Steam, Xbox, PlayStation, Nintendo und Gematsu verwenden dieselben Publisher-Screenshots und -Trailer. Jedes Motiv bzw. jeder Clip liegt nur einmal vor; das Manifest nennt, wo derselbe Inhalt noch zu finden ist.
 
@@ -45,6 +46,8 @@ Steam, Xbox, PlayStation, Nintendo und Gematsu verwenden dieselben Publisher-Scr
 
 **Videos** (`videos/mdii-vid-NN-<quelle>-<titel>.mp4`): Announce, Reveal, Gameplay, Launch, Opening Cinematic, Developer Gameplay Overview, Minecraft-Live-Segment „Get Ready“ (6:21), Accolades und vier Showcase-Schleifen der Spielstil-Archetypen.
 
+**Drittinhalt** (`videos/third-party/`): Nr. 13, ein 3-Minuten-Ausschnitt (2:00–5:00) aus IGNs Redaktionsvideo „First 15 Minutes of Minecraft Dungeons 2“. Er zeigt echtes Tutorial-Gameplay mit HUD, Sprung-/Angriffs-Hinweisen und Inventar und bringt die Gesamtdauer über 20 min. Er gehört nicht dem Spiele-Rechteinhaber und liegt in einem eigenen Commit, damit er sich ohne Folgen entfernen lässt (dann bleiben 17:58 min offizielles Material).
+
 ## Lücken
 
 - **YouTube** sperrt Downloads aus der Cloud-Umgebung per Bot-Prüfung („Sign in to confirm you're not a bot“). Das wurde nicht umgangen. Deshalb fehlen die längsten offiziellen Gameplay-Videos. Empfohlene lokale Ergänzung auf dem eigenen Rechner (mit `yt-dlp`):
@@ -61,4 +64,4 @@ Steam, Xbox, PlayStation, Nintendo und Gematsu verwenden dieselben Publisher-Scr
 - Bilder: JPEG Q93, Breiten über 2560 px verkleinert. Videos: H.264 (CRF 29), höchstens 720p und 30 fps, AAC 96 kbps, jede Datei unter 100 MB (GitHub-Limit).
 - Neue Dateien nur mit Eintrag im Manifest ablegen und `verify_media.py` laufen lassen.
 - Das Repo bleibt privat (am 2026-10-13 ist es privat), solange hier Mojang-/Microsoft-Material liegt. Nichts davon gehört ins Spiel.
-- Git LFS wird nicht verwendet. Die Medien belegen ca. 158 MB und machen jeden frischen Klon entsprechend größer; vor einem Merge nach `main` entscheiden, ob LFS oder ein eigenes Medien-Repo besser passt.
+- Git LFS wird nicht verwendet. Die Medien belegen ca. 181 MB und machen jeden frischen Klon entsprechend größer; vor einem Merge nach `main` entscheiden, ob LFS oder ein eigenes Medien-Repo besser passt.

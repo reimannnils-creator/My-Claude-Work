@@ -4,7 +4,7 @@ Browserbasierter Dungeon-Crawler (HTML/JS), inspiriert von *Minecraft Dungeons I
 
 > Annahme: Ziel ist ein eigenständiger Nachbau des Spielprinzips, kein Port. Bitte korrigieren, falls anders gedacht.
 
-Status: Projektstart. Recherche und Referenzmaterial (40 Screenshots, ca. 18 min Video) sind vorhanden, Spielcode ist noch nicht begonnen.
+Status: Projektstart. Recherche und Referenzmaterial (40 Screenshots, ca. 21 min Video) sind vorhanden, Spielcode ist noch nicht begonnen.
 
 | Was | Wo |
 |---|---|
