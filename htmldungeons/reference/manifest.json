@@ -4,9 +4,9 @@
  "retrieved": "2026-10-13",
  "summary": {
   "images": 40,
-  "videos": 0,
-  "video_minutes_total": 0.0,
-  "video_minutes_without_third_party": 0.0
+  "videos": 12,
+  "video_minutes_total": 17.96,
+  "video_minutes_without_third_party": 17.96
  },
  "images": [
   {
@@ -324,7 +324,7 @@
   {
    "file": "images/mdii-img-12-ui-hud-quest-minimap.jpg",
    "category": "ui",
-   "title": "In-Game-HUD: Hotbar, Lebensherzen, Minimap, Quest-Tracker",
+   "title": "In-Game-HUD mit 4-Spieler-Leiste (Herz, Items, Level), Minimap und Quest-Tracker",
    "source_site": "Minecraft Wiki",
    "source_url": "https://minecraft.wiki/images/MCD2_The_Deep_Dark_screenshot_1.jpg?0bcb4",
    "page_url": "https://minecraft.wiki/w/File:MCD2_The_Deep_Dark_screenshot_1.jpg",
@@ -792,7 +792,7 @@
   {
    "file": "images/mdii-img-28-gebiet-sift-ambiente.jpg",
    "category": "gebiet",
-   "title": "Sift-Biom mit Echo-Golems",
+   "title": "Sift-Biom (Ambiente) mit Kreaturen",
    "source_site": "Minecraft Wiki",
    "source_url": "https://minecraft.wiki/images/MCD2_Sift_ambience_1.png?8f112",
    "page_url": "https://minecraft.wiki/w/File:MCD2_Sift_ambience_1.png",
@@ -906,7 +906,7 @@
   {
    "file": "images/mdii-img-32-gegner-boss-lebensleiste.jpg",
    "category": "gegner",
-   "title": "Bosskampf (Twisted Warden) mit Boss-Lebensleiste im HUD",
+   "title": "Bosskampf gegen den Twisted Warden: Boss-Lebensleiste, Schadenszahlen, 4-Spieler-HUD",
    "source_site": "Minecraft Wiki",
    "source_url": "https://minecraft.wiki/images/MCD2_The_Deep_Dark_screenshot_5.jpg?46e6c",
    "page_url": "https://minecraft.wiki/w/File:MCD2_The_Deep_Dark_screenshot_5.jpg",
@@ -990,7 +990,7 @@
   {
    "file": "images/mdii-img-35-hub-haendler-stand.jpg",
    "category": "hub",
-   "title": "Brave Haven: Stand des Händlers",
+   "title": "Stand des Händlers (Town Merchant)",
    "source_site": "Minecraft Wiki",
    "source_url": "https://minecraft.wiki/images/MCD2_Town_Merchant_Stall_Screenshot.png?88aa6",
    "page_url": "https://minecraft.wiki/w/File:MCD2_Town_Merchant_Stall_Screenshot.png",
@@ -1018,7 +1018,7 @@
   {
    "file": "images/mdii-img-36-hub-verzauberer-stand.jpg",
    "category": "hub",
-   "title": "Brave Haven: Stand des Verzauberers",
+   "title": "Stand des Verzauberers (Enchantsmith)",
    "source_site": "Minecraft Wiki",
    "source_url": "https://minecraft.wiki/images/MCD2_Enchantsmith_Stall_Screenshot.png?abcd7",
    "page_url": "https://minecraft.wiki/w/File:MCD2_Enchantsmith_Stall_Screenshot.png",
@@ -1167,5 +1167,366 @@
    ]
   }
  ],
- "videos": []
+ "videos": [
+  {
+   "file": "videos/mdii-vid-01-steam-announce-trailer.mp4",
+   "title": "Announce Trailer (Ankündigung, Minecraft Live März 2026)",
+   "source_site": "Steam-Store",
+   "source_url": "https://video.akamai.steamstatic.com/store_trailers/1912410/514382835/703483083fd4fd02a19834a85848b9b56029f466/1774001653/hls_264_master.m3u8?t=1774112404",
+   "page_url": "https://store.steampowered.com/app/1912410/Minecraft_Dungeons_II/",
+   "credit": "© Mojang Studios / Xbox Game Studios",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1280,
+    "height": 720,
+    "fps": 60.0,
+    "duration_s": 42.27,
+    "bytes": 13728435,
+    "codec": "h264"
+   },
+   "stored": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30.0,
+    "duration_s": 42.27,
+    "bytes": 6077065,
+    "codec": "h264",
+    "sha256": "c1cb6c788ff15b04574ca6b6e08865931a9c1ed7cd5addac5c7dcf2f655c9c65",
+    "encoding": "H.264 CRF 29 (x264 medium), max. 720p, max. 30 fps, AAC 96 kbps"
+   },
+   "excerpt": null,
+   "same_content_elsewhere": "Gleicher Titel/gleiche Dauer (±3 s) auch bei YouTube Minecraft fjI_Akk5z8Y, Xbox-CDN (45 s), Nintendo tH_06EjW8l0; nicht visuell abgeglichen."
+  },
+  {
+   "file": "videos/mdii-vid-02-steam-reveal-trailer.mp4",
+   "title": "Reveal-/Release-Date-Trailer (Xbox Games Showcase, 7. Juni 2026)",
+   "source_site": "Steam-Store",
+   "source_url": "https://video.akamai.steamstatic.com/store_trailers/1912410/1798710726/6cccac9cda1aab81cb14fb177771dc9c80b65799/1786456703/hls_264_master.m3u8?t=1787237977",
+   "page_url": "https://store.steampowered.com/app/1912410/Minecraft_Dungeons_II/",
+   "credit": "© Mojang Studios / Xbox Game Studios",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1280,
+    "height": 720,
+    "fps": 24.0,
+    "duration_s": 112.71,
+    "bytes": 37644536,
+    "codec": "h264"
+   },
+   "stored": {
+    "width": 1280,
+    "height": 720,
+    "fps": 24.0,
+    "duration_s": 112.71,
+    "bytes": 16276749,
+    "codec": "h264",
+    "sha256": "8d203e1e26def3c211e509d9c1a2bf4df17dc415726bce478fd9adb39dfa7778",
+    "encoding": "H.264 CRF 29 (x264 medium), max. 720p, max. 30 fps, AAC 96 kbps"
+   },
+   "excerpt": null,
+   "same_content_elsewhere": "Gleiche Dauer (±1 s) bei IGN (Release Date Trailer, 113 s) und YouTube Minecraft VyZKYhM0Kv4; nicht visuell abgeglichen."
+  },
+  {
+   "file": "videos/mdii-vid-03-xbox-gameplay-trailer.mp4",
+   "title": "Official Gameplay Trailer (Sift, neue Waffe, Bosskämpfe)",
+   "source_site": "Xbox-Store (Microsoft-CDN)",
+   "source_url": "https://cdn.trailers.xboxservices.com/trailers/00000000-0000-0000-0000-000000000000/xbox/prod/videos/mainprofile/14578966298260124/eb7b047e-04b5-440f-b523-d1b522b2724b/manifest.m3u8",
+   "page_url": "https://www.xbox.com/en-US/games/store/-/9P5786PJB9RP",
+   "credit": "© Mojang Studios / Xbox Game Studios",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1280,
+    "height": 720,
+    "fps": 59.94,
+    "duration_s": 89.88,
+    "bytes": 35295590,
+    "codec": "h264"
+   },
+   "stored": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30.0,
+    "duration_s": 89.88,
+    "bytes": 18209174,
+    "codec": "h264",
+    "sha256": "27a16ebc502b877b26dbec5f4978235ec36e0722dfd3b9a95536598c87a35f10",
+    "encoding": "H.264 CRF 29 (x264 medium), max. 720p, max. 30 fps, AAC 96 kbps"
+   },
+   "excerpt": null,
+   "same_content_elsewhere": "Gleiche Dauer (89 s) bei Steam; YouTube Minecraft vBNE3bKMpu8 (1:35) und XBOX 1tINxp9ZPZA (1:30) sind ähnliche Schnitte; nicht visuell abgeglichen."
+  },
+  {
+   "file": "videos/mdii-vid-04-playstation-launch-trailer.mp4",
+   "title": "Official Launch Trailer",
+   "source_site": "PlayStation-Store",
+   "source_url": "https://vulcan.dl.playstation.net/img/rnd/202609/3007/7cf98f0b31c89ec186728c8e195ea3c2a3c34bb9ca7896e0.mp4",
+   "page_url": "https://www.playstation.com/en-us/games/minecraft-dungeons-ii/",
+   "credit": "© Mojang Studios / Xbox Game Studios",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 60.0,
+    "duration_s": 81.0,
+    "bytes": 67752157,
+    "codec": "h264"
+   },
+   "stored": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30.0,
+    "duration_s": 81.0,
+    "bytes": 14877021,
+    "codec": "h264",
+    "sha256": "15b0e652475bf4c89643372121c404ce23ef192ac41270b7c4901bc1c25ac6e2",
+    "encoding": "H.264 CRF 29 (x264 medium), max. 720p, max. 30 fps, AAC 96 kbps"
+   },
+   "excerpt": null,
+   "same_content_elsewhere": "Per Einzelbildabgleich (3 Zeitpunkte, Hamming 5–7/256) identisch mit dem Xbox-CDN-Launch-Trailer; gleiche Dauer bei Steam, IGN, YouTube nHW7oH_kZd4."
+  },
+  {
+   "file": "videos/mdii-vid-05-ign-hosted-opening-cinematic.mp4",
+   "title": "Official Opening Cinematic",
+   "source_site": "IGN (Publisher-Video)",
+   "source_url": "https://assets.ign.com/videos/mediaconvert/2026/09/21/1280/e0ce75d4-22d5-414c-86cc-54605d2ec402-1790017384.mp4",
+   "page_url": "https://www.ign.com/videos/minecraft-dungeons-2-official-opening-cinematic",
+   "credit": "© Mojang Studios / Xbox Game Studios (Publisher-Video, gehostet von IGN)",
+   "rights_class": "publisher-video-hosted-by-press",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1280,
+    "height": 720,
+    "fps": 60.0,
+    "duration_s": 132.58,
+    "bytes": 29899157,
+    "codec": "h264"
+   },
+   "stored": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30.0,
+    "duration_s": 132.6,
+    "bytes": 15675436,
+    "codec": "h264",
+    "sha256": "9b648dd410fa4400d0b78b8d1f4fbbe2203ac5bc2705b7336cf324eebd4f165e",
+    "encoding": "H.264 CRF 29 (x264 medium), max. 720p, max. 30 fps, AAC 96 kbps"
+   },
+   "excerpt": null,
+   "same_content_elsewhere": "Auch auf YouTube (Minecraft WD9GtlgU8_c, 2:13)."
+  },
+  {
+   "file": "videos/mdii-vid-06-ign-hosted-developer-gameplay-overview.mp4",
+   "title": "Official Developer Gameplay Overview Trailer",
+   "source_site": "IGN (Publisher-Video)",
+   "source_url": "https://assets.ign.com/videos/mediaconvert/2026/06/10/1280/e86f5b7d-b5ba-4b5d-9dd8-021504ed7f5c-1781109103.mp4",
+   "page_url": "https://www.ign.com/videos/minecraft-dungeons-2-official-developer-gameplay-overview-trailer",
+   "credit": "© Mojang Studios / Xbox Game Studios (Publisher-Video, gehostet von IGN)",
+   "rights_class": "publisher-video-hosted-by-press",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1280,
+    "height": 720,
+    "fps": 25.0,
+    "duration_s": 183.64,
+    "bytes": 42816245,
+    "codec": "h264"
+   },
+   "stored": {
+    "width": 1280,
+    "height": 720,
+    "fps": 25.0,
+    "duration_s": 183.64,
+    "bytes": 23604274,
+    "codec": "h264",
+    "sha256": "fefa0ae94a0b997074c737234745b138953d1d618de43425a7ee7fba68d9d143",
+    "encoding": "H.264 CRF 29 (x264 medium), max. 720p, max. 30 fps, AAC 96 kbps"
+   },
+   "excerpt": null,
+   "same_content_elsewhere": "Auch auf YouTube (IGN tK-T3DiyH1Q, 3:04; Minecraft gvL3EEG2O_4)."
+  },
+  {
+   "file": "videos/mdii-vid-07-ign-hosted-minecraft-live-get-ready.mp4",
+   "title": "Minecraft Live (Sept. 2026): Get Ready for Minecraft Dungeons II",
+   "source_site": "IGN (Publisher-Video)",
+   "source_url": "https://assets.ign.com/videos/mediaconvert/2026/09/26/1280/a24f3f1d-d375-4dd5-82bd-c89e3918778a-1790447914.mp4",
+   "page_url": "https://www.ign.com/videos/minecraft-dungeons-2-official-get-ready-trailer",
+   "credit": "© Mojang Studios / Xbox Game Studios (Publisher-Video, gehostet von IGN)",
+   "rights_class": "publisher-video-hosted-by-press",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1280,
+    "height": 720,
+    "fps": 60.0,
+    "duration_s": 381.1,
+    "bytes": 99948775,
+    "codec": "h264"
+   },
+   "stored": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30.0,
+    "duration_s": 381.1,
+    "bytes": 48212080,
+    "codec": "h264",
+    "sha256": "6dcd51e05eebdb35e86559fed3aed6126b3e086b7d6cf1a3d6a7d070f9c613b0",
+    "encoding": "H.264 CRF 29 (x264 medium), max. 720p, max. 30 fps, AAC 96 kbps"
+   },
+   "excerpt": null,
+   "same_content_elsewhere": "Auch auf YouTube (Minecraft KnoVeyzpnek, 6:22)."
+  },
+  {
+   "file": "videos/mdii-vid-08-ign-hosted-accolades-trailer.mp4",
+   "title": "Accolades Trailer (Review-Zitate)",
+   "source_site": "IGN (Publisher-Video)",
+   "source_url": "https://assets.ign.com/videos/mediaconvert/2026/10/09/1280/50ea0f54-cad9-49b5-9279-5955030af60b-1791563175.mp4",
+   "page_url": "https://www.ign.com/videos/minecraft-dungeons-2-official-accolades-trailer",
+   "credit": "© Mojang Studios / Xbox Game Studios (Publisher-Video, gehostet von IGN)",
+   "rights_class": "publisher-video-hosted-by-press",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1280,
+    "height": 720,
+    "fps": 60.0,
+    "duration_s": 30.15,
+    "bytes": 8609223,
+    "codec": "h264"
+   },
+   "stored": {
+    "width": 1280,
+    "height": 720,
+    "fps": 30.0,
+    "duration_s": 30.17,
+    "bytes": 5918133,
+    "codec": "h264",
+    "sha256": "f00ef027d9dbb22aaedf240f590e4044eb73c2439b00191d13d0beb882e6f6cd",
+    "encoding": "H.264 CRF 29 (x264 medium), max. 720p, max. 30 fps, AAC 96 kbps"
+   },
+   "excerpt": null,
+   "same_content_elsewhere": "Auch auf YouTube (Minecraft 3ND7Vf2Aeco, 0:31)."
+  },
+  {
+   "file": "videos/mdii-vid-09-minecraftnet-showcase-caster.mp4",
+   "title": "Showcase-Schleife „Caster“ (minecraft.net, Spielstil-Archetyp)",
+   "source_site": "minecraft.net",
+   "source_url": "https://www.minecraft.net/content/dam/minecraftnet/games/spicewood/videos/Spicewood_tabshowcase_Caster_888x500_2x.mp4",
+   "page_url": "https://www.minecraft.net/en-us/about-dungeons-ii",
+   "credit": "© Mojang Studios / Microsoft (minecraft.net)",
+   "rights_class": "official-publisher",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1776,
+    "height": 1200,
+    "fps": 29.97,
+    "duration_s": 7.51,
+    "bytes": 4697093,
+    "codec": "h264"
+   },
+   "stored": {
+    "width": 1066,
+    "height": 720,
+    "fps": 29.97,
+    "duration_s": 7.51,
+    "bytes": 95811,
+    "codec": "h264",
+    "sha256": "7ed211a21b576553d2f77a9a12197952e1c0ca5a81240955e6ee6b816697f3ce",
+    "encoding": "H.264 CRF 29 (x264 medium), max. 720p, max. 30 fps, AAC 96 kbps"
+   },
+   "excerpt": null,
+   "same_content_elsewhere": "Kurze Endlos-Schleife ohne Ton, nur auf minecraft.net."
+  },
+  {
+   "file": "videos/mdii-vid-10-minecraftnet-showcase-ranger.mp4",
+   "title": "Showcase-Schleife „Ranger“ (minecraft.net, Spielstil-Archetyp)",
+   "source_site": "minecraft.net",
+   "source_url": "https://www.minecraft.net/content/dam/minecraftnet/games/spicewood/videos/Spicewood_tabshowcase_Ranger_888x500_2x.mp4",
+   "page_url": "https://www.minecraft.net/en-us/about-dungeons-ii",
+   "credit": "© Mojang Studios / Microsoft (minecraft.net)",
+   "rights_class": "official-publisher",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1776,
+    "height": 1200,
+    "fps": 29.97,
+    "duration_s": 4.17,
+    "bytes": 2692886,
+    "codec": "h264"
+   },
+   "stored": {
+    "width": 1066,
+    "height": 720,
+    "fps": 29.97,
+    "duration_s": 4.17,
+    "bytes": 153719,
+    "codec": "h264",
+    "sha256": "087a8ba9e08fb954f08de3ca43718b4a189983da50760f2f0aabf40ca88e5667",
+    "encoding": "H.264 CRF 29 (x264 medium), max. 720p, max. 30 fps, AAC 96 kbps"
+   },
+   "excerpt": null,
+   "same_content_elsewhere": "Kurze Endlos-Schleife ohne Ton, nur auf minecraft.net."
+  },
+  {
+   "file": "videos/mdii-vid-11-minecraftnet-showcase-tank.mp4",
+   "title": "Showcase-Schleife „Tank“ (minecraft.net, Spielstil-Archetyp)",
+   "source_site": "minecraft.net",
+   "source_url": "https://www.minecraft.net/content/dam/minecraftnet/games/spicewood/videos/Spicewood_tabshowcase_Tank_888x500_2x.mp4",
+   "page_url": "https://www.minecraft.net/en-us/about-dungeons-ii",
+   "credit": "© Mojang Studios / Microsoft (minecraft.net)",
+   "rights_class": "official-publisher",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1776,
+    "height": 1200,
+    "fps": 29.97,
+    "duration_s": 7.47,
+    "bytes": 4755739,
+    "codec": "h264"
+   },
+   "stored": {
+    "width": 1066,
+    "height": 720,
+    "fps": 29.97,
+    "duration_s": 7.47,
+    "bytes": 69016,
+    "codec": "h264",
+    "sha256": "992ab942904cc7e755aff5b7790922ad455e46eb367af5ced4fc483a11908031",
+    "encoding": "H.264 CRF 29 (x264 medium), max. 720p, max. 30 fps, AAC 96 kbps"
+   },
+   "excerpt": null,
+   "same_content_elsewhere": "Kurze Endlos-Schleife ohne Ton, nur auf minecraft.net."
+  },
+  {
+   "file": "videos/mdii-vid-12-minecraftnet-showcase-valorie.mp4",
+   "title": "Showcase-Schleife „Valorie“ (minecraft.net, Spielstil-Archetyp)",
+   "source_site": "minecraft.net",
+   "source_url": "https://www.minecraft.net/content/dam/minecraftnet/games/spicewood/videos/Spicewood_tabshowcase_Valorie_888x500_2x.mp4",
+   "page_url": "https://www.minecraft.net/en-us/about-dungeons-ii",
+   "credit": "© Mojang Studios / Microsoft (minecraft.net)",
+   "rights_class": "official-publisher",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1776,
+    "height": 1200,
+    "fps": 29.97,
+    "duration_s": 5.0,
+    "bytes": 3137092,
+    "codec": "h264"
+   },
+   "stored": {
+    "width": 1066,
+    "height": 720,
+    "fps": 29.97,
+    "duration_s": 5.0,
+    "bytes": 120775,
+    "codec": "h264",
+    "sha256": "440d3258f2f96ded28355d22d3bfb0d2f08cb4e79f4142d5994be95dba17274c",
+    "encoding": "H.264 CRF 29 (x264 medium), max. 720p, max. 30 fps, AAC 96 kbps"
+   },
+   "excerpt": null,
+   "same_content_elsewhere": "Kurze Endlos-Schleife ohne Ton, nur auf minecraft.net."
+  }
+ ]
 }

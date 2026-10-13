@@ -2,58 +2,63 @@
 
 Anschauungsmaterial für das Design von htmldungeons (HUD, Gegner-Archetypen, Biome, Kampfgefühl). **Kein Bestandteil des Spiels.**
 
+Einzelnachweise je Datei (Quelle, Seite, Credit, Rechteklasse, Hashes): [`MANIFEST.md`](MANIFEST.md) und maschinenlesbar `manifest.json`.
+Prüfen: `python3 htmldungeons/reference/verify_media.py` (SHA-256, Maße, Dauern; Pillow und ffprobe sind optional).
+
 ## Status (2026-10-13)
 
 | Soll | Ist |
 |---|---|
-| 40 Bilder/Screenshots | **0** |
-| ca. 20 min Video in 5–30 Clips | **0 min / 0 Clips** |
+| 40 Bilder/Screenshots | **40**, aus 7 Quellen |
+| ca. 20 min Video in 5–30 Clips | **17:58 min in 12 Clips** (nur offizielles Material; das Ziel von 20 min wird um gut 2 min verfehlt) |
 
-Es wurde nichts geladen. Die Cloud-Umgebung blockiert per Egress-Policy alle dafür nötigen Hosts (Shell: HTTP 403 beim Verbindungsaufbau, WebFetch: DNS-Fehler); nur GitHub, PyPI und npm sind erreichbar. Es gibt bewusst keine Platzhalter- oder Ersatzdateien.
+Umfang: Bilder ca. 16 MB (`images/`), Videos ca. 142 MB (`videos/`).
 
-## Voraussetzung: Netzwerkzugriff freischalten
+## Quellen
 
-In den Umgebungseinstellungen (Cloud-Umgebungs-Menü in der Titelleiste der Session → Edit → Network access, siehe https://code.claude.com/docs/en/cloud-environments#network-access) entweder ein breiteres Level wählen oder unter „Allowed domains“ ergänzen:
+| Quelle | Bilder | Videos |
+|---|---|---|
+| minecraft.net (Artikel „Gameplay Systems“, „Co-op“, Spielseite) | 9 | 4 Showcase-Schleifen (zusammen 24 s) |
+| Minecraft Wiki (In-Game-Screenshots von Nutzern) | 14 | – |
+| Xbox Store (Microsoft-CDN) | 4 | 1 |
+| PlayStation Store | 4 | 1 |
+| Steam Store | 3 | 2 |
+| Gematsu (Publisher-Screenshots) | 4 | – |
+| Nintendo eShop | 2 | – |
+| IGN, Publisher-Videos von IGN gehostet | – | 4 |
 
-| Zweck | Hosts |
-|---|---|
-| Steam-Store: Screenshots und Trailer-MP4 (Store-API `appdetails?appids=1912410`) | `store.steampowered.com`, Steam-CDN `*.steamstatic.com` (Hostnamen können variieren) |
-| Offizielle Seiten | `www.minecraft.net`, `news.xbox.com`, `www.xbox.com`, `store-images.s-microsoft.com`, `www.playstation.com`, `www.nintendo.com` |
-| Wiki/Metadaten | `minecraft.wiki`, `en.wikipedia.org`, `upload.wikimedia.org` |
-| YouTube (nur falls nötig) | `www.youtube.com`, `i.ytimg.com`, `*.googlevideo.com` |
-| Review-/Guide-Texte | Hosts aus Abschnitt 14 von `docs/research/minecraft-dungeons-ii.md` |
+Steam, Xbox, PlayStation, Nintendo und Gematsu verwenden dieselben Publisher-Screenshots und -Trailer. Jedes Motiv bzw. jeder Clip liegt nur einmal vor; das Manifest nennt, wo derselbe Inhalt noch zu finden ist.
 
-Welche weiteren CDN-Hosts noch fehlen, zeigt `curl -sS "$HTTPS_PROXY/__agentproxy/status"` unter `recentRelayFailures`.
+## Inhalt
 
-## Plan
+**Bilder** (`images/mdii-img-NN-<kategorie>-<motiv>.jpg`):
 
-### Bilder (40)
-Vorgeschlagene Verteilung, ausgerichtet auf das, was htmldungeons braucht:
+| Nr | Kategorie | Anzahl |
+|---|---|---|
+| 01–12 | UI/HUD und Menüs: Inventar, Blacksmith, Verzauberung, Quest-Log, Karte, Lobby, Party, Schnellmenü, HUD mit 4-Spieler-Leiste | 12 |
+| 13–20 | Kampf: Nahkampf, Telegraphen, Schadenszahlen, Co-op | 8 |
+| 21–28 | Gebiete: Sift, Dörfer, Canyon, Deep Dark | 8 |
+| 29–33 | Gegner und Bosse mit Boss-Lebensleiste | 5 |
+| 34–36 | Hub: Stände von Schmied, Händler, Verzauberer | 3 |
+| 37–39 | Co-op und Charaktere | 3 |
+| 40 | Key Art | 1 |
 
-| Kategorie | Anzahl |
-|---|---|
-| Hub Brave Haven, NPCs | 5 |
-| Kampf (Nah/Fern, Combos, Sprung/Rolle) | 8 |
-| Gebiete/Biome (Honeycomb Fields, Howling Woods, Deep Dark, Rainy Plains, Frozen Highlands, Sift) | 8 |
-| Gegner und Bosse | 6 |
-| UI/HUD und Menüs (Hotbar, Seelenleiste, Mini-Inventar, Effects & Enchantments, Blacksmith/Enchantsmith, Karte) | 7 |
-| Co-op, Rifts, Soul Storm | 4 |
-| Key Art, Helden/Skins, Pets | 2 |
+**Videos** (`videos/mdii-vid-NN-<quelle>-<titel>.mp4`): Announce, Reveal, Gameplay, Launch, Opening Cinematic, Developer Gameplay Overview, Minecraft-Live-Segment „Get Ready“ (6:21), Accolades und vier Showcase-Schleifen der Spielstil-Archetypen.
 
-Quellenreihenfolge nach Rechteklarheit: Steam-Store (Originalauflösung), Xbox-/PlayStation-/Nintendo-Stores, Minecraft.net und Xbox Wire, Presse-Galerien mit Publisher-Material (Gematsu, AOL/IGN). Ein offizielles Presskit wurde nicht gefunden.
+## Lücken
 
-### Videos (ca. 20 min, 5–30 Clips)
-Offizielle Quellen liefern voraussichtlich nur grob 5–15 min (Ankündigungs-Teaser, Showcase-Trailer 1:48, Gameplay-Trailer vom August, gamescom-Demo ca. 10 min; Schätzung aus Presseberichten). Für die Restzeit gibt es drei Wege, die Entscheidung ist offen:
-1. Eigene Aufnahmen (z. B. Game Pass, Xbox Game Bar): rechtlich am einfachsten und exakt auf das Design zugeschnitten.
-2. Gameplay-Videos Dritter (Presse, Creator): Urheberrecht liegt bei diesen; ein YouTube-Download widerspricht den YouTube-Nutzungsbedingungen.
-3. Weniger als 20 min akzeptieren.
+- **YouTube** sperrt Downloads aus der Cloud-Umgebung per Bot-Prüfung („Sign in to confirm you're not a bot“). Das wurde nicht umgangen. Deshalb fehlen die längsten offiziellen Gameplay-Videos. Empfohlene lokale Ergänzung auf dem eigenen Rechner (mit `yt-dlp`):
+  - `Pa2wDvumUoQ`: Minecraft Live „Exploring the Sift in Minecraft Dungeons II“ (10:17)
+  - `DE7Z6uIz8Pg`: XBOX ON „Minecraft Dungeons II Exploration Gameplay“ (13:24)
 
-Technik: `ffmpeg`/`ffprobe` sind vorhanden. `yt-dlp` ist nicht installiert (per `pip` möglich); YouTube blockiert Cloud-IPs häufig per Bot-Prüfung. Bevorzugt die Trailer-MP4s des Steam-Stores nehmen.
+  Beispiel: `yt-dlp -f "bv*[height<=720]+ba" --merge-output-format mp4 "https://www.youtube.com/watch?v=Pa2wDvumUoQ"`
+- Einen offiziellen Presskit-Download gibt es nach Suche nicht.
+- Die Lizenz der einzelnen Wiki-Datei-Seiten wurde nicht geprüft; Uploader und Spielinhalt-Credit stehen im Manifest.
 
-## Ablage-Regeln
-- `images/mdii-img-NN-<thema>.jpg|png`, NN = 01–40, unverändert in Originalauflösung.
-- `videos/mdii-vid-NN-<titel>.mp4`, H.264/AAC, höchstens 720p, jede Datei unter 90 MB; Gesamtdauer per `ffprobe` mindestens 20:00.
-- `manifest.json` mit je Datei: `file`, `source_url`, `page_url`, `credit` (z. B. „© Mojang Studios / Xbox Game Studios“), `retrieved`, `sha256`, bei Bildern `width`/`height`, bei Videos `duration_s`/`codec`.
-- Alles Heruntergeladene ist unvertrauenswürdig: zuerst in ein leeres Arbeitsverzeichnis außerhalb des Repos laden, mit PIL (`verify`) bzw. `ffprobe` prüfen, erst dann kopieren und committen.
-- GitHub lehnt Dateien über 100 MB ab und empfiehlt Repos unter 1 GB (Stand meines Wissens). Git LFS hat ein Gratis-Kontingent von 1 GiB; ob LFS genutzt wird, vor dem ersten Binär-Commit entscheiden, weil die Git-Historie nicht schrumpft.
-- Das Repo bleibt privat (am 2026-10-13 ist es privat), solange hier Mojang-/Microsoft-Material liegt.
+## Regeln
+
+- Alles Heruntergeladene ist unvertrauenswürdig: erst in leere Arbeitsverzeichnisse außerhalb des Repos laden, mit PIL (`verify`) bzw. `ffprobe` prüfen, dann kopieren und committen (so geschehen).
+- Bilder: JPEG Q93, Breiten über 2560 px verkleinert. Videos: H.264 (CRF 29), höchstens 720p und 30 fps, AAC 96 kbps, jede Datei unter 100 MB (GitHub-Limit).
+- Neue Dateien nur mit Eintrag im Manifest ablegen und `verify_media.py` laufen lassen.
+- Das Repo bleibt privat (am 2026-10-13 ist es privat), solange hier Mojang-/Microsoft-Material liegt. Nichts davon gehört ins Spiel.
+- Git LFS wird nicht verwendet. Die Medien belegen ca. 158 MB und machen jeden frischen Klon entsprechend größer; vor einem Merge nach `main` entscheiden, ob LFS oder ein eigenes Medien-Repo besser passt.

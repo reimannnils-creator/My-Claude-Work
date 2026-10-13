@@ -2,7 +2,7 @@
 
 Stand: 2026-10-13 (zwei Wochen nach Release). Grundlage für das Projekt **htmldungeons** (browserbasierter Dungeon-Crawler im Stil des Spiels).
 
-> Hinweis: Alle Angaben stammen aus der Websuche (Treffer-Zusammenfassungen und Trefferlisten). Die Einzelseiten selbst (minecraft.net, Xbox Wire, Steam, Wikis, Review-Seiten, YouTube) waren aus der Arbeitsumgebung nicht abrufbar (Egress-Policy: HTTP 403 bzw. DNS-Fehler). Darum enthält dieses Dokument **keine Volltexte** von Reviews oder Guides, sondern eigene Zusammenfassungen mit Quellenlink, und es wurden **keine Bilder/Videos** heruntergeladen (siehe `htmldungeons/reference/README.md`).
+> Hinweis: Alle Angaben stammen aus der Websuche (Treffer-Zusammenfassungen und Trefferlisten). Die Einzelseiten selbst (minecraft.net, Xbox Wire, Steam, Wikis, Review-Seiten, YouTube) waren zum Zeitpunkt dieser Recherche aus der Arbeitsumgebung nicht abrufbar (Egress-Policy: HTTP 403 bzw. DNS-Fehler). Darum enthält dieses Dokument **keine Volltexte** von Reviews oder Guides, sondern eigene Zusammenfassungen mit Quellenlink. Die Medien (Screenshots, Videos) wurden nach Freischaltung des Netzwerks separat geladen, siehe `htmldungeons/reference/`; Abschnitt 11 ist darauf abgestimmt.
 > Angaben, die nur aus einer Quelle stammen, sind mit „(eine Quelle)“ markiert, sich widersprechende mit „(widersprüchlich)“. Zahlen aus Drittseiten-Guides (Metabot, Beebom, games.gg, Mobalytics, KeenGamer, PowerUpGaming …) sind nicht gegen das Spiel geprüft und können sich mit Patches ändern.
 
 ---
@@ -297,23 +297,33 @@ Sturm in der Welt ansteuern → 3 Storm Generators zerstören (ein Schild-Genera
 
 ## 11. Medien & Rechte
 
-### 11.1 Offizielles Videomaterial (laut Presse; Videos selbst nicht abgerufen)
-| Datum | Material | Länge | Quelle |
+### 11.1 Offizielles Videomaterial (Stand 2026-10-13; Dauern aus Seitenmetadaten bzw. ffprobe)
+| Datum | Material | Länge | Abrufbar bei |
 |---|---|---|---|
-| März 2026 | Ankündigungs-Teaser (Minecraft Live), kein Gameplay | k. A. | CGM, Shacknews, Gematsu |
-| 7. Juni 2026 | Showcase-/Reveal-Trailer: animiertes Intro, Top-Down-Gameplay, großer Geist-Boss, Release-Datum | 1:48 (Minecraft Wiki) | Minecraft Wiki, TheSixthAxis |
-| 20. Aug. 2026 | Offizieller Gameplay-Trailer: Sift, neue Waffe, Bosskämpfe | k. A. | PlayDay, RPGSite |
-| 26. Aug. 2026 | gamescom-2026-Demo (Brave Haven, Schmiede-NPCs, Copper Monstrosity) | ca. 10 min (eine Quelle) | Xbox Wire, rutab |
-| Sep. 2026 | Launch-Trailer / Dev-Diary / „Inside Minecraft“ | – | nicht gefunden |
+| März 2026 | Announce Trailer (Minecraft Live), kein Gameplay | 0:42 | Steam, Xbox-CDN (0:45), YouTube |
+| 7. Juni 2026 | Reveal-/Release-Date-Trailer (Xbox Games Showcase) | 1:53 | Steam, IGN, YouTube |
+| 10. Juni 2026 | Official Developer Gameplay Overview Trailer | 3:04 | IGN, YouTube |
+| Aug. 2026 | Official Gameplay Trailer (Sift, neue Waffe, Bosskämpfe) | 1:29 | Steam, Xbox-CDN, YouTube |
+| 21. Sep. 2026 | Opening Cinematic | 2:13 | IGN, YouTube |
+| 26. Sep. 2026 | Minecraft Live: Get Ready for Minecraft Dungeons II | 6:21 | IGN, YouTube |
+| 29. Sep. 2026 | Official Launch Trailer | 1:21 | Steam, Xbox-CDN, PlayStation, IGN, YouTube |
+| 9. Okt. 2026 | Accolades Trailer (Review-Zitate) | 0:30 | IGN, YouTube |
+| Sep. 2026 | Minecraft Live: Exploring the Sift in Minecraft Dungeons II | 10:17 | nur YouTube |
+| Datum unbekannt | XBOX ON: Minecraft Dungeons II Exploration Gameplay | 13:24 | nur YouTube |
 
-Belegte offizielle Gesamtlaufzeit: grob **5–15 Minuten** (Schätzung). **20 Minuten reine Offiziell-Videos sind daher unsicher**; der Rest müsste aus Pressematerial Dritter oder eigenen Aufnahmen kommen.
+Ohne Duplikate waren rund **18 Minuten** offizielles Material außerhalb von YouTube abrufbar. YouTube sperrt Downloads aus der Cloud-Umgebung per Bot-Prüfung („Sign in to confirm you're not a bot“); das wurde nicht umgangen, dort liegen die beiden langen Gameplay-Videos (letzte zwei Zeilen). Dieselben Trailer sind bei Steam, Xbox, PlayStation und IGN gespiegelt; PlayStation und Xbox-CDN zeigen den Launch Trailer per Bildabgleich identisch. Die gamescom-Demo (ca. 10 min laut Presse) liegt auch bei Dritten auf YouTube (z. B. SpottinGames 14:05), nicht heruntergeladen.
 
-### 11.2 Bildquellen (Kandidaten)
-- Steam-Store-Seite (Screenshots + Trailer; der Wiki-Upload-Log führt Steam-Screenshots mit Mojang-Lizenzvorlage): https://store.steampowered.com/app/1912410/Minecraft_Dungeons_II/
-- Xbox Store: https://www.xbox.com/en-US/games/store/-/9P5786PJB9RP · PlayStation: https://playstation.com/games/minecraft-dungeons-ii · Nintendo: https://nintendo.com/us/store/products/minecraft-dungeons-ii-deluxe-edition-switch-2
-- Minecraft.net-Artikel (u. a. Co-op-Artikel), Xbox Wire (gamescom-Artikel vom 26.08.2026).
-- Presse-Galerien mit Publisher-Screenshots: Gematsu (Showcase-Set), AOL/IGN (ca. 14 Screenshots zum Minecraft-Live-Trailer), ActuGaming (4 „Official Screenshots“). Rechte liegen bei Mojang/Xbox; Presse veröffentlicht solche Bilder üblicherweise mit Genehmigung des Rechteinhabers (Annahme).
-- Einen offiziellen Presskit-Download haben die Suchergebnisse **nicht** bestätigt.
+### 11.2 Bild- und Videoquellen (genutzt; Einzelnachweise in `htmldungeons/reference/MANIFEST.md`)
+- Steam-Store: 8 Screenshots (1920×1080) und 4 Trailer als HLS-Stream. App `1912410`, Daten über `store.steampowered.com/api/appdetails`.
+- Xbox/Microsoft Store (Display-Catalog-API): dieselben 8 Motive in 3840×2160, dazu Key Art und 3 Trailer.
+- PlayStation Store: 8 Screenshots (über Scene7-Größenparameter bis 3200 px), davon 3 nur hier (Dorf bei Tag, brennendes Dorf, Canyon); 1 Trailer als MP4.
+- Nintendo eShop: dieselben Motive plus Dorf bei Nacht.
+- minecraft.net: Artikel „Gameplay Systems“ und „Co-op“ mit 21 Screenshots samt UI (Inventar, Blacksmith, Verzauberung, Quests, Karte, Party); Spielseite `about-dungeons-ii` mit 4 Showcase-Schleifen.
+- Gematsu: Showcase-Galerie mit Publisher-Screenshots (u. a. zweiter Inventar-Screen).
+- IGN: hostet mehrere Publisher-Videos als direkte MP4 (`assets.ign.com`) und Redaktionsvideos.
+- Minecraft Wiki: In-Game-Screenshots von Nutzern (Blacksmith-Menüs, Schnellmenü, HUD, Brave-Haven-Stände, Bosse). Abruf nur mit `curl`; ein Python-Client wurde mit 403 abgewiesen, ohne dass das umgangen wurde.
+- Nicht genutzt: Presse-Galerien AOL/IGN und ActuGaming. Ein offizieller Presskit-Download wurde nicht gefunden.
+- Rechte der Presse-/Wiki-Kopien: liegen bei Mojang/Xbox bzw. den Uploadern; Presse veröffentlicht Publisher-Bilder üblicherweise mit Genehmigung (Annahme); Lizenz der einzelnen Wiki-Datei-Seiten nicht geprüft.
 
 ### 11.3 Nutzungsrechte
 - Die offiziellen Usage Guidelines (https://www.minecraft.net/en-us/usage-guidelines) waren nicht abrufbar. Drittzusammenfassungen (ConductAtlas) sagen: Sie sind **keine Lizenz**, sondern eine Zusage, nicht zu klagen, wenn man sich daran hält; „kommerziell“ meint jede öffentliche Nutzung von Name/Marke/Assets (auch kostenlos); Screenshots und Aufnahmen sind erfasst; Verkauf von Minecraft-Inhalten ist untersagt.
@@ -367,8 +377,8 @@ Belegte offizielle Gesamtlaufzeit: grob **5–15 Minuten** (Schätzung). **20 Mi
 | USK, Engine, DLC-Inhalte | nicht ermittelt | – | Store / Mojang |
 
 **Nächste Schritte:**
-1. Netzwerkzugriff der Umgebung erweitern (siehe `htmldungeons/reference/README.md`), dann Bilder/Videos und Seitentexte tatsächlich laden.
-2. Mit offenem Netz Wiki-Seiten (Lizenz beachten) und Guide-Seiten gezielt auswerten; Dokumente nur aus echten Quellen erweitern, nicht auffüllen.
+1. Medien sind geladen (siehe `htmldungeons/reference/`); die beiden langen YouTube-Gameplay-Videos fehlen und müssten lokal geholt werden.
+2. Mit offenem Netz können Wiki-Seiten (Lizenz beachten) und Guide-Seiten gezielt ausgewertet werden; dieses Dokument nur aus echten Quellen erweitern, nicht auffüllen.
 
 ---
 
