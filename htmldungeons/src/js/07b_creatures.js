@@ -1,25 +1,42 @@
 // Kreatur-Baupläne (Vierbeiner, Insekten, Flieger, Schleime, Geister, Golems, Drachen, Baumwesen) und ihre Animationen.
+// Die Körper sind echte Modelle (Meshes aus 12b_mesh_creatures*.js, je Farbvariante einmal gebaut und instanziert).
+// Ruhepose = alle Gelenkdrehungen 0. Teilnamen sind Vertrag (Animationen anderer Pakete greifen darauf zu); neue Teile sind ergänzt.
 
-// ---------- Vierbeiner (Wolf, Eber) ----------
+// Gelenkposition skalieren / spiegeln
+function crV(v, sc, mx = 1) { return [v[0] * sc * mx, v[1] * sc, v[2] * sc]; }
+// Pro-Figur-Zufallsversatz (damit Rudel nicht im Gleichtakt atmen/wedeln)
+function crSeed(rig) { if (rig._cs === undefined) rig._cs = Math.random() * 20; return rig._cs; }
+// Glatte Angriffsphasen aus p (0..1): Ausholen bis a, Schlag bis b, Erholung danach
+function crPhase(p, a = 0.5, b = 0.7) { const wind = smooth(clamp(p / a, 0, 1)), hit = smooth(clamp((p - a) / Math.max(0.01, b - a), 0, 1)), rec = smooth(clamp((p - b) / Math.max(0.01, 1 - b), 0, 1)); return [wind * (1 - hit), hit * (1 - rec), rec]; }
+
+// ---------- Vierbeiner (Wolf, Hund, Fuchs, Eber, Lama) ----------
+// o: {col, col2, eyes, eyeEm, tusks, scale, species: 'hund'|'fuchs'|'eber'|'lama' (ohne: Hauer -> Eber, sonst Hund), maneEm}
 function quadDef(o = {}) {
-  const sc = o.scale || 1, c = o.col || '#8a8a90', c2 = o.col2 || c;
-  const legH = 0.42 * sc, bl = 0.95 * sc, bw = 0.42 * sc, bh = 0.4 * sc;
+  const sc = o.scale || 1, M = crQuadMeshes(o), S = M.S, mir = [-sc, sc, sc];
   const P = [
-    { n: 'root', piv: [0, legH + bh / 2, 0] },
-    { n: 'body', p: 'root', off: [0, 0, 0], s: [bw, bh, bl], c },
-    { n: 'mane', p: 'root', piv: [0, 0.04, bl * 0.25], off: [0, 0, 0], s: [bw * 1.2, bh * 1.2, bl * 0.35], c: c2 },
-    { n: 'head', p: 'root', piv: [0, bh * 0.35, bl / 2 + 0.05 * sc], off: [0, 0.02, 0.14 * sc], s: [0.36 * sc, 0.32 * sc, 0.34 * sc], c },
-    { n: 'snout', p: 'head', piv: [0, -0.04 * sc, 0.3 * sc], off: [0, 0, 0.06 * sc], s: [0.2 * sc, 0.16 * sc, 0.18 * sc], c: c2 },
-    { n: 'earL', p: 'head', piv: [-0.11 * sc, 0.18 * sc, 0.08 * sc], off: [0, 0.06 * sc, 0], s: [0.08 * sc, 0.14 * sc, 0.06 * sc], c },
-    { n: 'earR', p: 'head', piv: [0.11 * sc, 0.18 * sc, 0.08 * sc], off: [0, 0.06 * sc, 0], s: [0.08 * sc, 0.14 * sc, 0.06 * sc], c },
-    { n: 'eyeL', p: 'head', piv: [-0.1 * sc, 0.06 * sc, 0.31 * sc], s: [0.06 * sc, 0.05 * sc, 0.02], c: o.eyes || '#202020', em: o.eyeEm || 0 },
-    { n: 'eyeR', p: 'head', piv: [0.1 * sc, 0.06 * sc, 0.31 * sc], s: [0.06 * sc, 0.05 * sc, 0.02], c: o.eyes || '#202020', em: o.eyeEm || 0 },
-    { n: 'tail', p: 'root', piv: [0, bh * 0.3, -bl / 2], off: [0, 0, -0.18 * sc], s: [0.1 * sc, 0.1 * sc, 0.4 * sc], c: c2 },
+    { n: 'root', piv: [0, S.rootY * sc, 0] },
+    { n: 'body', p: 'root', mesh: M.body, ms: sc },
+    { n: 'mane', p: 'root', mesh: M.mane, ms: sc },
+    { n: 'head', p: 'root', piv: crV(S.neckPiv, sc), mesh: M.head, ms: sc },
+    { n: 'snout', p: 'head', piv: crV(S.snoutPiv, sc), mesh: M.snout, ms: sc },
+    { n: 'jaw', p: 'snout', piv: [0, -0.03 * S.snoutW * S.headS * sc, 0.01 * sc], mesh: M.jaw, ms: sc },
+    { n: 'earL', p: 'head', piv: crV(S.earPiv, sc, -1), mesh: M.ear, ms: mir },
+    { n: 'earR', p: 'head', piv: crV(S.earPiv, sc), mesh: M.ear, ms: sc },
+    { n: 'eyeL', p: 'head', piv: crV(S.eyePiv, sc, -1), mesh: M.eye, ms: mir, mr: [0, -0.42, 0] },
+    { n: 'eyeR', p: 'head', piv: crV(S.eyePiv, sc), mesh: M.eye, ms: sc, mr: [0, 0.42, 0] },
+    { n: 'tail', p: 'root', piv: crV(S.tailPiv, sc), mesh: M.tail, ms: sc },
   ];
-  for (const [nm, x, z] of [['lFL', -1, 1], ['lFR', 1, 1], ['lBL', -1, -1], ['lBR', 1, -1]])
-    P.push({ n: nm, p: 'root', piv: [x * bw * 0.32, -bh / 2, z * bl * 0.36], off: [0, -legH / 2, 0], s: [0.13 * sc, legH, 0.13 * sc], c });
-  if (o.tusks) P.push({ n: 'tuskL', p: 'snout', piv: [-0.1 * sc, -0.02, 0.06], off: [0, 0.05, 0], s: [0.04, 0.14, 0.04], c: o.tusks }, { n: 'tuskR', p: 'snout', piv: [0.1 * sc, -0.02, 0.06], off: [0, 0.05, 0], s: [0.04, 0.14, 0.04], c: o.tusks });
-  const def = mkDef(P); def.height = legH + bh + 0.3 * sc; def.kind = 'quad'; def.sc = sc; return def;
+  const legs = [];
+  for (const [nm, x, front, tro, gal] of [['lFL', -1, true, 0, 0], ['lFR', 1, true, Math.PI, 0.55], ['lBL', -1, false, Math.PI, Math.PI], ['lBR', 1, false, 0, Math.PI + 0.55]]) {
+    const pv = front ? S.legF : S.legB, g = crQuadLegGeo(S, front);
+    P.push({ n: nm, p: 'root', piv: [x * pv[0] * sc, pv[1] * sc, pv[2] * sc], mesh: front ? M.legF : M.legB, ms: x < 0 ? mir : sc });
+    P.push({ n: nm + '2', p: nm, piv: [0, -g.U * sc, g.ux * sc], mesh: front ? M.legF2 : M.legB2, ms: x < 0 ? mir : sc });
+    legs.push({ n: nm, n2: nm + '2', front, tro, gal, side: x });
+  }
+  if (M.tusk) { const w = S.snoutW * S.headS; P.push({ n: 'tuskL', p: 'snout', piv: [-0.05 * w * sc, -0.03 * sc, S.snoutL * 0.62 * sc], mesh: M.tusk, ms: mir }, { n: 'tuskR', p: 'snout', piv: [0.05 * w * sc, -0.03 * sc, S.snoutL * 0.62 * sc], mesh: M.tusk, ms: sc }); }
+  const def = mkDef(P);
+  def.height = (S.rootY + S.neckPiv[1] + S.hy + S.cr[1]) * sc; def.kind = 'quad'; def.sc = sc; def.species = M.sp; def.rootY = S.rootY; def.qLegs = legs;
+  return def;
 }
 
 // ---------- Spinne / Käfer (viele Beine) ----------
