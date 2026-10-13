@@ -225,7 +225,11 @@ const GAME = {
     if (text && sp) sp.textContent = text;
   },
   // Fortschritt zeigen und den Browser einmal zeichnen lassen
-  async loadStep(el, p, text) { this.loadProgress(el, p, text); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); },
+  async loadStep(el, p, text) {
+    this.loadProgress(el, p, text);
+    // zwei Bilder abwarten (Anzeige aktualisieren); Zeitgrenze, falls der Tab im Hintergrund liegt
+    await new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => requestAnimationFrame(f)); setTimeout(f, 150); });
+  },
   async startLevel(spec, threat = 1, snapshot = null) {
     UI.closeAll(); this.titleCam = null;
     await UI.fadeTo(1, 0.45);
@@ -288,7 +292,8 @@ const GAME = {
     const end = run.endRoom();
     const cam = G.cam;
     const dx = end.x - mid.x, dz = end.z - mid.z, dl = Math.hypot(dx, dz) || 1;
-    cam.pos = [mid.x - dx / dl * 12 + 8, mid.h + 14, mid.z - dz / dl * 12 + 10]; cam.target = [lerp(mid.x, end.x, 0.35), mid.h + 1, lerp(mid.z, end.z, 0.35)]; cam.fov = 52 * Math.PI / 180;
+    // erhöhte Schrägsicht (über Baumkronen und Deko hinweg)
+    cam.pos = [mid.x - dx / dl * 13 + 7, mid.h + 23, mid.z - dz / dl * 13 + 9]; cam.target = [lerp(mid.x, end.x, 0.3), mid.h, lerp(mid.z, end.z, 0.3)]; cam.fov = 50 * Math.PI / 180;
     // Kamera aus Wänden heben
     for (let i = 0; i < 20 && !run.world.clearAt(cam.pos[0], cam.pos[2], cam.pos[1] - 1, 2); i++) cam.pos[1] += 2;
     R.post.paint = 1; R.time = 1;
