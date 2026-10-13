@@ -1,0 +1,1171 @@
+{
+ "project": "htmldungeons",
+ "subject": "Minecraft Dungeons II – Referenzmaterial (nur interne Anschauung)",
+ "retrieved": "2026-10-13",
+ "summary": {
+  "images": 40,
+  "videos": 0,
+  "video_minutes_total": 0.0,
+  "video_minutes_without_third_party": 0.0
+ },
+ "images": [
+  {
+   "file": "images/mdii-img-01-ui-inventar-level21.jpg",
+   "category": "ui",
+   "title": "Inventar-Screen: Level 21, Gear-Power 29, Slots für Waffen, Rüstung, Artefakte und Talismane",
+   "source_site": "minecraft.net",
+   "source_url": "https://www.minecraft.net/content/dam/minecraftnet/games/spicewood/screenshots/d2_systems_Gear0.jpg",
+   "page_url": "https://www.minecraft.net/en-us/article/minecraft-dungeons-ii-gameplay-systems",
+   "credit": "© Mojang Studios / Microsoft (minecraft.net)",
+   "rights_class": "official-publisher",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1280,
+    "height": 720,
+    "format": "JPEG",
+    "bytes": 132815,
+    "sha256": "abe966ebc20371205e3415c9f5f45c83cafc0fcf8091f09ad8ded8a8dbbbc776"
+   },
+   "stored": {
+    "width": 1280,
+    "height": 720,
+    "format": "JPEG q93",
+    "bytes": 149315,
+    "sha256": "ab61f8c68b5482653a27a9c9395331af05368e6302ae739bcd90d4050e393f91",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-02-ui-inventar-tornado-blade.jpg",
+   "category": "ui",
+   "title": "Inventar-Screen mit Unique-Waffe Tornado Blade und Effekte-Anzeige",
+   "source_site": "Gematsu",
+   "source_url": "https://www.gematsu.com/wp-content/uploads/2026/06/Minecraft-Dungeons-II_2026_06-07-26_005.jpg",
+   "page_url": "https://www.gematsu.com/2026/06/minecraft-dungeons-ii-launches-september-29",
+   "credit": "© Mojang Studios / Xbox Game Studios (Publisher-Screenshot, via Gematsu)",
+   "rights_class": "press-publisher-supplied",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 3840,
+    "height": 2160,
+    "format": "JPEG",
+    "bytes": 484192,
+    "sha256": "b899cb15d829ad003a1635744c3ceb8cefd450270c76e49caf7be27a652e217e"
+   },
+   "stored": {
+    "width": 2560,
+    "height": 1440,
+    "format": "JPEG q93",
+    "bytes": 484718,
+    "sha256": "4e22b497480ce1466b9cb41ff407ab1b2aa251bda795fd8ff6ff28934210ecb0",
+    "recompressed": true,
+    "downscaled": true
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-03-ui-inventar-twisted-tooth.jpg",
+   "category": "ui",
+   "title": "Inventar-Screen mit ausgerüstetem Talisman Twisted Tooth",
+   "source_site": "Xbox-Store",
+   "source_url": "https://store-images.s-microsoft.com/image/apps.18340.14305479850136392.1d44bfb9-b43e-4fae-a421-d6f972529d66.1c3c456e-aa2a-496c-aec3-0c9c8b1c5b16?format=jpg&q=90",
+   "page_url": "https://www.xbox.com/en-US/games/store/-/9P5786PJB9RP",
+   "credit": "© Mojang Studios / Xbox Game Studios (Store-Material, Microsoft Store)",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 3840,
+    "height": 2160,
+    "format": "JPEG",
+    "bytes": 641670,
+    "sha256": "d1d83b9b7a19ca12496aa09df64c4b02594800a4b39bef8018cbd477466d3b4d"
+   },
+   "stored": {
+    "width": 2560,
+    "height": 1440,
+    "format": "JPEG q93",
+    "bytes": 440565,
+    "sha256": "16af507907c4a63dcb983acf08637ace21f9bf79e161526ad2aee28cc8ecb5ae",
+    "recompressed": true,
+    "downscaled": true
+   },
+   "same_motif_also_found_at": [
+    "steam:steam_ss08.jpg"
+   ]
+  },
+  {
+   "file": "images/mdii-img-04-ui-schmied-upgrade.jpg",
+   "category": "ui",
+   "title": "Blacksmith: Item-Upgrade mit Kostenanzeige",
+   "source_site": "minecraft.net",
+   "source_url": "https://www.minecraft.net/content/dam/minecraftnet/games/spicewood/screenshots/d2_systems_gear1.jpg",
+   "page_url": "https://www.minecraft.net/en-us/article/minecraft-dungeons-ii-gameplay-systems",
+   "credit": "© Mojang Studios / Microsoft (minecraft.net)",
+   "rights_class": "official-publisher",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1280,
+    "height": 720,
+    "format": "AVIF",
+    "bytes": 28253,
+    "sha256": "e311d2cf5314ebc767bd16c88ea5f4f24263707468ffb94cce4a734ee6af91f6"
+   },
+   "stored": {
+    "width": 1280,
+    "height": 720,
+    "format": "JPEG q93",
+    "bytes": 113636,
+    "sha256": "f010123adce4e5ac40f852fa0049c9bec20ca8ed31edff127bb694d03236469f",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-05-ui-schmied-reroll.jpg",
+   "category": "ui",
+   "title": "Blacksmith: Effekt neu würfeln (Re-Roll) mit Kosten",
+   "source_site": "Minecraft Wiki",
+   "source_url": "https://minecraft.wiki/images/MCD2_Blacksmith_menu_reroll.png?f4526",
+   "page_url": "https://minecraft.wiki/w/File:MCD2_Blacksmith_menu_reroll.png",
+   "credit": "Minecraft Wiki, File:MCD2 Blacksmith menu reroll.png (Upload: BD); Spielinhalt © Mojang Studios / Microsoft",
+   "rights_class": "wiki-upload",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1893,
+    "height": 999,
+    "format": "PNG",
+    "bytes": 638542,
+    "sha256": "e64f15351d18b8f5942b5b749abd7510627094a9f65be5f044c7299383fd03d1"
+   },
+   "stored": {
+    "width": 1893,
+    "height": 999,
+    "format": "JPEG q93",
+    "bytes": 175728,
+    "sha256": "f5fe0f24d39ddbda87e89e90bd0c819eb16f9835c79ac75c366d1aca051bc608",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-06-ui-verzauberungstisch.jpg",
+   "category": "ui",
+   "title": "Verzauberungstisch: Auswahl und Vorschau einer Verzauberung",
+   "source_site": "minecraft.net",
+   "source_url": "https://www.minecraft.net/content/dam/minecraftnet/games/spicewood/screenshots/d2_systems_enchant2.jpg",
+   "page_url": "https://www.minecraft.net/en-us/article/minecraft-dungeons-ii-gameplay-systems",
+   "credit": "© Mojang Studios / Microsoft (minecraft.net)",
+   "rights_class": "official-publisher",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1280,
+    "height": 720,
+    "format": "JPEG",
+    "bytes": 157979,
+    "sha256": "a55e7b853535e3d5caa026a85df301a4fdb2fd40418543a4ed712dec23655912"
+   },
+   "stored": {
+    "width": 1280,
+    "height": 720,
+    "format": "JPEG q93",
+    "bytes": 148728,
+    "sha256": "f16a225d7ff657daab08f9f55bc062ad6b45009f9db146d6b912a67a6042f31e",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-07-ui-questlog.jpg",
+   "category": "ui",
+   "title": "Quest-Log mit Beschreibung und Belohnung",
+   "source_site": "minecraft.net",
+   "source_url": "https://www.minecraft.net/content/dam/minecraftnet/games/spicewood/screenshots/d2_systems_quests.jpg",
+   "page_url": "https://www.minecraft.net/en-us/article/minecraft-dungeons-ii-gameplay-systems",
+   "credit": "© Mojang Studios / Microsoft (minecraft.net)",
+   "rights_class": "official-publisher",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1280,
+    "height": 720,
+    "format": "WEBP",
+    "bytes": 63840,
+    "sha256": "e576e15fec25bed2bf4634a8771bf222b49ddcf2d943f68c1de7cdc54cc5afb7"
+   },
+   "stored": {
+    "width": 1280,
+    "height": 720,
+    "format": "JPEG q93",
+    "bytes": 197103,
+    "sha256": "bf5f7b4b2edbafb4d8b29c2b7fa17571e7be559b46b83e37b58b5eec2668c5df",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-08-ui-weltkarte.jpg",
+   "category": "ui",
+   "title": "Weltkarte mit Gebietsmarkern",
+   "source_site": "minecraft.net",
+   "source_url": "https://www.minecraft.net/content/dam/minecraftnet/games/spicewood/screenshots/d2_systems_world.jpg",
+   "page_url": "https://www.minecraft.net/en-us/article/minecraft-dungeons-ii-gameplay-systems",
+   "credit": "© Mojang Studios / Microsoft (minecraft.net)",
+   "rights_class": "official-publisher",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1280,
+    "height": 720,
+    "format": "AVIF",
+    "bytes": 67000,
+    "sha256": "36c68e4c05ee2a96c95853bc03528fdce2b07eaf965b13824475e3a59758ef2a"
+   },
+   "stored": {
+    "width": 1280,
+    "height": 720,
+    "format": "JPEG q93",
+    "bytes": 175538,
+    "sha256": "facb8dc2572575e2cdd8bfff984916b9007b36cd47d8165625c8c21283aab321",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": [
+    "wiki:wiki_MCD2_Map.png"
+   ]
+  },
+  {
+   "file": "images/mdii-img-09-ui-camp-lobby.jpg",
+   "category": "ui",
+   "title": "Camp-Menü: Play, Join a Party, Heroes, DLC",
+   "source_site": "minecraft.net",
+   "source_url": "https://www.minecraft.net/content/dam/minecraftnet/games/spicewood/screenshots/d2-coop-3.jpg",
+   "page_url": "https://www.minecraft.net/en-us/article/dungeons-ii-co-op",
+   "credit": "© Mojang Studios / Microsoft (minecraft.net)",
+   "rights_class": "official-publisher",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1920,
+    "height": 1080,
+    "format": "AVIF",
+    "bytes": 67071,
+    "sha256": "a33833cfc64dc65d5b9a07f16a4f9df1a14f53ddce7ca6391768115f7ff29c74"
+   },
+   "stored": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG q93",
+    "bytes": 248200,
+    "sha256": "9818c74472fef6d3ebbc71a6294712f3e22c09b5a1de441d8d582e2a9f20908d",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-10-ui-party-beitreten.jpg",
+   "category": "ui",
+   "title": "Party beitreten: Code eingeben oder Matchmaking",
+   "source_site": "minecraft.net",
+   "source_url": "https://www.minecraft.net/content/dam/minecraftnet/games/spicewood/screenshots/d2-coop-4.jpg",
+   "page_url": "https://www.minecraft.net/en-us/article/dungeons-ii-co-op",
+   "credit": "© Mojang Studios / Microsoft (minecraft.net)",
+   "rights_class": "official-publisher",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1920,
+    "height": 1080,
+    "format": "WEBP",
+    "bytes": 198226,
+    "sha256": "d4c3b5c062538e72c57451031a79f1c4e997521c5339956b06a880a18d3d420c"
+   },
+   "stored": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG q93",
+    "bytes": 295307,
+    "sha256": "650c184de132d8a3bbe3d22ccecb505de7fd1829dc7d685ed3aa80e6c542d802",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-11-ui-schnellmenue.jpg",
+   "category": "ui",
+   "title": "Radiales Schnellmenü",
+   "source_site": "Minecraft Wiki",
+   "source_url": "https://minecraft.wiki/images/MCD2_Quickmenu.png?2a035",
+   "page_url": "https://minecraft.wiki/w/File:MCD2_Quickmenu.png",
+   "credit": "Minecraft Wiki, File:MCD2 Quickmenu.png (Upload: Bucket of Bubbles); Spielinhalt © Mojang Studios / Microsoft",
+   "rights_class": "wiki-upload",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 986,
+    "height": 943,
+    "format": "PNG",
+    "bytes": 520014,
+    "sha256": "607458d2ebc787cae5fb34d1c16840210991f2073f95ded21057c8703348331c"
+   },
+   "stored": {
+    "width": 986,
+    "height": 943,
+    "format": "JPEG q93",
+    "bytes": 96296,
+    "sha256": "568edb8e2171c1931b791163379e70e83a03accb2bc3e4473c57d2ceaa892d67",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-12-ui-hud-quest-minimap.jpg",
+   "category": "ui",
+   "title": "In-Game-HUD: Hotbar, Lebensherzen, Minimap, Quest-Tracker",
+   "source_site": "Minecraft Wiki",
+   "source_url": "https://minecraft.wiki/images/MCD2_The_Deep_Dark_screenshot_1.jpg?0bcb4",
+   "page_url": "https://minecraft.wiki/w/File:MCD2_The_Deep_Dark_screenshot_1.jpg",
+   "credit": "Minecraft Wiki, File:MCD2 The Deep Dark screenshot 1.jpg (Upload: BD); Spielinhalt © Mojang Studios / Microsoft",
+   "rights_class": "wiki-upload",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG",
+    "bytes": 265177,
+    "sha256": "74f78d50b73e8c81a3e98c46e7137a015fc223c5d96de61c591610a983f4d818"
+   },
+   "stored": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG q93",
+    "bytes": 309497,
+    "sha256": "4dd166a939e6b4c38686951fddc74840c3d8f47abd103ae6986117384892314e",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-13-kampf-orange-biom.jpg",
+   "category": "kampf",
+   "title": "Nahkampf-Schwung gegen mehrere Gegner im orangen Biom",
+   "source_site": "Xbox-Store",
+   "source_url": "https://store-images.s-microsoft.com/image/apps.30775.14305479850136392.1d44bfb9-b43e-4fae-a421-d6f972529d66.2ff28c9d-5487-4105-9966-c7fde91ab92e?format=jpg&q=90",
+   "page_url": "https://www.xbox.com/en-US/games/store/-/9P5786PJB9RP",
+   "credit": "© Mojang Studios / Xbox Game Studios (Store-Material, Microsoft Store)",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 3840,
+    "height": 2160,
+    "format": "JPEG",
+    "bytes": 1180453,
+    "sha256": "77171b4386a257b848193db432da4c9b8aafcf0822c9f026bfb97985b7f71014"
+   },
+   "stored": {
+    "width": 2560,
+    "height": 1440,
+    "format": "JPEG q93",
+    "bytes": 869132,
+    "sha256": "a5ce56951b2559a7cb138dc8f64563a114555ea8e8ae394cb7956e4947d3cfb9",
+    "recompressed": true,
+    "downscaled": true
+   },
+   "same_motif_also_found_at": [
+    "nintendo:nintendo_gallery02.jpg",
+    "psn:psn_minecraft-dungeons-ii-screenshot-01-en-1sep26.jpg",
+    "steam:steam_ss02.jpg"
+   ]
+  },
+  {
+   "file": "images/mdii-img-14-kampf-wirbel-angriff.jpg",
+   "category": "kampf",
+   "title": "Top-Down-Kampf mit Wirbel-Effekten (Gruppe)",
+   "source_site": "PlayStation-Store",
+   "source_url": "https://gmedia.playstation.com/is/image/SIEPDC/minecraft-dungeons-ii-screenshot-02-en-11jun26",
+   "page_url": "https://www.playstation.com/en-us/games/minecraft-dungeons-ii/",
+   "credit": "© Mojang Studios / Xbox Game Studios (Store-Material, PlayStation)",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 3200,
+    "height": 1800,
+    "format": "JPEG",
+    "bytes": 1818542,
+    "sha256": "c84d817fcfe3ef04fa3af614570763c6211a3c5a10460db57a9e07770b647a19"
+   },
+   "stored": {
+    "width": 2560,
+    "height": 1440,
+    "format": "JPEG q93",
+    "bytes": 601336,
+    "sha256": "ff104edb34604709abbf7c22a48fb824af618808fe236a537814e25b758ce79d",
+    "recompressed": true,
+    "downscaled": true
+   },
+   "same_motif_also_found_at": [
+    "gematsu:gematsu_showcase_003.jpg",
+    "nintendo:nintendo_gallery05.jpg",
+    "steam:steam_ss05.jpg",
+    "xbox:xbox_ss05.jpg"
+   ]
+  },
+  {
+   "file": "images/mdii-img-15-kampf-golem-telegraph.jpg",
+   "category": "kampf",
+   "title": "Kampf gegen großen Gegner mit Boden-Telegraphen (Ringe)",
+   "source_site": "Nintendo eShop",
+   "source_url": "https://assets.nintendo.com/image/upload/f_jpg,q_90/store/software/switch2/70070000036386/d5708b150ad987bd6ee4288d2ddefe65d959d161dd4c0dbe92cc0bb7ad591d54",
+   "page_url": "https://www.nintendo.com/us/store/products/minecraft-dungeons-ii-deluxe-edition-switch-2/",
+   "credit": "© Mojang Studios / Xbox Game Studios (Store-Material, Nintendo)",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG",
+    "bytes": 310007,
+    "sha256": "269c702c1dfebae38bf1d2f208f2777ea946d88a8dfa6ef6aed62cf9e627e2bf"
+   },
+   "stored": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG q93",
+    "bytes": 397942,
+    "sha256": "06f8c315749eb389c3c6c28c04efa662a12a882f4daf4ce554ffc3d60d023ead",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": [
+    "steam:steam_ss06.jpg",
+    "xbox:xbox_ss06.jpg"
+   ]
+  },
+  {
+   "file": "images/mdii-img-16-kampf-tiefen-dunkel.jpg",
+   "category": "kampf",
+   "title": "Kampf in dunkler Höhle mit Schadenszahlen",
+   "source_site": "Steam-Store",
+   "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1912410/c06011b4f0de3c3f945f0b59f68e81903c9e130f/ss_c06011b4f0de3c3f945f0b59f68e81903c9e130f.1920x1080.jpg?t=1791536987",
+   "page_url": "https://store.steampowered.com/app/1912410/Minecraft_Dungeons_II/",
+   "credit": "© Mojang Studios / Xbox Game Studios (Store-Material, Steam)",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG",
+    "bytes": 493856,
+    "sha256": "0a2812a2d1f7e9bfb111cde0dcd2819c1befbbb3d14c47ed8a5cbe2087c50dac"
+   },
+   "stored": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG q93",
+    "bytes": 436298,
+    "sha256": "fc56ee60d7b6a0dae1e1562f1fa53a4bb92c422f403417c753989f7e3add86dc",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": [
+    "xbox:xbox_ss07.jpg"
+   ]
+  },
+  {
+   "file": "images/mdii-img-17-kampf-blaue-nacht.jpg",
+   "category": "kampf",
+   "title": "Gruppenkampf in blauem Nachtbiom",
+   "source_site": "Gematsu",
+   "source_url": "https://www.gematsu.com/wp-content/uploads/2026/06/Minecraft-Dungeons-II_2026_06-07-26_002.jpg",
+   "page_url": "https://www.gematsu.com/2026/06/minecraft-dungeons-ii-launches-september-29",
+   "credit": "© Mojang Studios / Xbox Game Studios (Publisher-Screenshot, via Gematsu)",
+   "rights_class": "press-publisher-supplied",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 3840,
+    "height": 2160,
+    "format": "JPEG",
+    "bytes": 680670,
+    "sha256": "2f3d918a85829d47f1b6ce1366f65d2123f10583cebbb64aac17314e02a6d9db"
+   },
+   "stored": {
+    "width": 2560,
+    "height": 1440,
+    "format": "JPEG q93",
+    "bytes": 636703,
+    "sha256": "15603c97cded8e178db2afdaf9830fd155cc6686ab59ec88dbe45ee5f48d050b",
+    "recompressed": true,
+    "downscaled": true
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-18-kampf-dungeon-hiebe.jpg",
+   "category": "kampf",
+   "title": "Kampf in dunklem Dungeon mit blauen Hieb-Effekten",
+   "source_site": "Gematsu",
+   "source_url": "https://www.gematsu.com/wp-content/uploads/2026/06/Minecraft-Dungeons-II_2026_06-07-26_007.jpg",
+   "page_url": "https://www.gematsu.com/2026/06/minecraft-dungeons-ii-launches-september-29",
+   "credit": "© Mojang Studios / Xbox Game Studios (Publisher-Screenshot, via Gematsu)",
+   "rights_class": "press-publisher-supplied",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 3840,
+    "height": 2160,
+    "format": "JPEG",
+    "bytes": 785860,
+    "sha256": "7ca49314a5b985e60740b3f4131724e07f7740588d51d61d15bf2859c62b4e43"
+   },
+   "stored": {
+    "width": 2560,
+    "height": 1440,
+    "format": "JPEG q93",
+    "bytes": 783849,
+    "sha256": "b63f853142ac2116ae763c688bee69c608ceeff8fc3014bc3452ffb06506cec6",
+    "recompressed": true,
+    "downscaled": true
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-19-kampf-schadenszahlen.jpg",
+   "category": "kampf",
+   "title": "Gegner-Lebensbalken, Schadenszahlen und Multiplikator",
+   "source_site": "Minecraft Wiki",
+   "source_url": "https://minecraft.wiki/images/MCD2_Dartback_screenshot_4.png?35dee",
+   "page_url": "https://minecraft.wiki/w/File:MCD2_Dartback_screenshot_4.png",
+   "credit": "Minecraft Wiki, File:MCD2 Dartback screenshot 4.png (Upload: TheBlub... Idk); Spielinhalt © Mojang Studios / Microsoft",
+   "rights_class": "wiki-upload",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1600,
+    "height": 720,
+    "format": "PNG",
+    "bytes": 907186,
+    "sha256": "c326e098c40e8958d334b907f3e0a3c2678bddfb86962c7aa6b358703826566e"
+   },
+   "stored": {
+    "width": 1600,
+    "height": 720,
+    "format": "JPEG q93",
+    "bytes": 136962,
+    "sha256": "89b26081140cc33cfddcf9b9b890556f7b3c38637b24997edd9e83e95762a339",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-20-kampf-coop-illager.jpg",
+   "category": "kampf",
+   "title": "Mehrere Spieler kämpfen gegen Illager in den Badlands",
+   "source_site": "Minecraft Wiki",
+   "source_url": "https://minecraft.wiki/images/MCD2_players_fighting_illagers.png?049e9",
+   "page_url": "https://minecraft.wiki/w/File:MCD2_players_fighting_illagers.png",
+   "credit": "Minecraft Wiki, File:MCD2 players fighting illagers.png (Upload: Endy); Spielinhalt © Mojang Studios / Microsoft",
+   "rights_class": "wiki-upload",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 2559,
+    "height": 1439,
+    "format": "PNG",
+    "bytes": 3586902,
+    "sha256": "501a7f43755b0e628226578bdc9c7443beb7fb44522a49201f6cbd39110964d0"
+   },
+   "stored": {
+    "width": 2559,
+    "height": 1439,
+    "format": "JPEG q93",
+    "bytes": 534710,
+    "sha256": "33bc57480955df05ea2502fca1232e6e07e6afadae34adaf7357f19e1bb46880",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-21-gebiet-sift-portal.jpg",
+   "category": "gebiet",
+   "title": "Großes Portal auf einer Mesa-Plattform mit Echo-Golems",
+   "source_site": "Steam-Store",
+   "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1912410/06b50826a23eb7a0aebc5ba3f2d78a798b416b25/ss_06b50826a23eb7a0aebc5ba3f2d78a798b416b25.1920x1080.jpg?t=1791536987",
+   "page_url": "https://store.steampowered.com/app/1912410/Minecraft_Dungeons_II/",
+   "credit": "© Mojang Studios / Xbox Game Studios (Store-Material, Steam)",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG",
+    "bytes": 638326,
+    "sha256": "6f4f594596af7ac7f69948dc66b904c29d481ba3913e2f1f45a39b4555d7dbb9"
+   },
+   "stored": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG q93",
+    "bytes": 515568,
+    "sha256": "02e7ea282589223cf4f9d1a21462e65b10e5fbd92840e6b828d2f1087a7b32b4",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": [
+    "nintendo:nintendo_gallery01.jpg",
+    "psn:psn_minecraft-dungeons-ii-screenshot-01-en-21sep26.jpg",
+    "xbox:xbox_ss04.jpg"
+   ]
+  },
+  {
+   "file": "images/mdii-img-22-gebiet-dorf-tag.jpg",
+   "category": "gebiet",
+   "title": "Dorf mit Villagern und Ruinen bei Tag",
+   "source_site": "PlayStation-Store",
+   "source_url": "https://gmedia.playstation.com/is/image/SIEPDC/minecraft-dungeons-ii-screenshot-02-en-29may26",
+   "page_url": "https://www.playstation.com/en-us/games/minecraft-dungeons-ii/",
+   "credit": "© Mojang Studios / Xbox Game Studios (Store-Material, PlayStation)",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 3200,
+    "height": 1800,
+    "format": "JPEG",
+    "bytes": 1689746,
+    "sha256": "e1cc145be3dcb45175766895f1235c5e69f39810ed37e21f3cbadb5e7504eea2"
+   },
+   "stored": {
+    "width": 2560,
+    "height": 1440,
+    "format": "JPEG q93",
+    "bytes": 586056,
+    "sha256": "326ca5ede23257ccabaa5aa53bd2daf10f3c131d9fd27e7e5d15c6f1c9bb9505",
+    "recompressed": true,
+    "downscaled": true
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-23-gebiet-canyon.jpg",
+   "category": "gebiet",
+   "title": "Roter Canyon mit Eis und Brücke",
+   "source_site": "PlayStation-Store",
+   "source_url": "https://gmedia.playstation.com/is/image/SIEPDC/minecraft-dungeons-ii-screenshot-04-en-11jun26",
+   "page_url": "https://www.playstation.com/en-us/games/minecraft-dungeons-ii/",
+   "credit": "© Mojang Studios / Xbox Game Studios (Store-Material, PlayStation)",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 3200,
+    "height": 1800,
+    "format": "JPEG",
+    "bytes": 1918427,
+    "sha256": "9f563f558cf5cd4ee09762b49c19228ab8205b3d6e40923c435289522a678af8"
+   },
+   "stored": {
+    "width": 2560,
+    "height": 1440,
+    "format": "JPEG q93",
+    "bytes": 667098,
+    "sha256": "3113d06e9cf3921b00426a16e2fe75b0576bcc69fc2933ba770e9a272fee8fb9",
+    "recompressed": true,
+    "downscaled": true
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-24-gebiet-dorf-nacht.jpg",
+   "category": "gebiet",
+   "title": "Dorf bei Nacht mit Lichtstrahlen und Brunnen",
+   "source_site": "Nintendo eShop",
+   "source_url": "https://assets.nintendo.com/image/upload/f_jpg,q_90/Microsites/minecraft-dungeons-ii/Activity_04_3840x2160",
+   "page_url": "https://www.nintendo.com/us/store/products/minecraft-dungeons-ii-deluxe-edition-switch-2/",
+   "credit": "© Mojang Studios / Xbox Game Studios (Store-Material, Nintendo)",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 3840,
+    "height": 2160,
+    "format": "JPEG",
+    "bytes": 722226,
+    "sha256": "a6ecc70d6df7181227c565eed0ea35651e36f6b85ce8a3e2afb927226854a7c8"
+   },
+   "stored": {
+    "width": 2560,
+    "height": 1440,
+    "format": "JPEG q93",
+    "bytes": 366382,
+    "sha256": "a35fb85fa7405b7896271a9e502020d7ca602f44bbb84dddc8ceaaf92a750736",
+    "recompressed": true,
+    "downscaled": true
+   },
+   "same_motif_also_found_at": [
+    "wiki:wiki_MCD2_Night_forest_village.jpg"
+   ]
+  },
+  {
+   "file": "images/mdii-img-25-gebiet-dorf-brand.jpg",
+   "category": "gebiet",
+   "title": "Brennendes Dorf bei Nacht",
+   "source_site": "PlayStation-Store",
+   "source_url": "https://gmedia.playstation.com/is/image/SIEPDC/minecraft-dungeons-ii-screenshot-01-en-29may26",
+   "page_url": "https://www.playstation.com/en-us/games/minecraft-dungeons-ii/",
+   "credit": "© Mojang Studios / Xbox Game Studios (Store-Material, PlayStation)",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 3200,
+    "height": 1800,
+    "format": "JPEG",
+    "bytes": 1793295,
+    "sha256": "77c6747f31795e63d0346c93807e7829393985d4ac1c755e14da066bfe0971e2"
+   },
+   "stored": {
+    "width": 2560,
+    "height": 1440,
+    "format": "JPEG q93",
+    "bytes": 631216,
+    "sha256": "d6080c3b9bc48acca8829d7a11d34df848b0c1db813493a104f01f67ff0ecbcc",
+    "recompressed": true,
+    "downscaled": true
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-26-gebiet-bruecke-regen.jpg",
+   "category": "gebiet",
+   "title": "Gruppe auf einer Brücke im Regen",
+   "source_site": "Gematsu",
+   "source_url": "https://www.gematsu.com/wp-content/uploads/2026/06/Minecraft-Dungeons-II_2026_06-07-26_004.jpg",
+   "page_url": "https://www.gematsu.com/2026/06/minecraft-dungeons-ii-launches-september-29",
+   "credit": "© Mojang Studios / Xbox Game Studios (Publisher-Screenshot, via Gematsu)",
+   "rights_class": "press-publisher-supplied",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 3840,
+    "height": 2160,
+    "format": "JPEG",
+    "bytes": 828925,
+    "sha256": "f3403cfd6b1babc914385908dfa93f4a0e5309588f64e53f2d5e2a9d954c954a"
+   },
+   "stored": {
+    "width": 2560,
+    "height": 1440,
+    "format": "JPEG q93",
+    "bytes": 776058,
+    "sha256": "270eb83f749a2f91fd5cdd2cbbeb01cfd5254c11c92790718f43fcfa62a9ed5b",
+    "recompressed": true,
+    "downscaled": true
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-27-gebiet-deep-dark-eingang.jpg",
+   "category": "gebiet",
+   "title": "Eingang zur Deep-Dark-Höhle",
+   "source_site": "Minecraft Wiki",
+   "source_url": "https://minecraft.wiki/images/MCD2_Deep_Dark_entrance.png?8188e",
+   "page_url": "https://minecraft.wiki/w/File:MCD2_Deep_Dark_entrance.png",
+   "credit": "Minecraft Wiki, File:MCD2 Deep Dark entrance.png (Upload: Zamburger); Spielinhalt © Mojang Studios / Microsoft",
+   "rights_class": "wiki-upload",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1920,
+    "height": 1080,
+    "format": "PNG",
+    "bytes": 2609429,
+    "sha256": "6effa3ca19baad86fb0338fea3a4a04775bd17d35b0b353ece223d3dc9d1a3f1"
+   },
+   "stored": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG q93",
+    "bytes": 426695,
+    "sha256": "adfa9a6a8a6f1aa3ccc0ae8c0e505dc8a8b811d0188fe7f3c86c6df7dca39315",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-28-gebiet-sift-ambiente.jpg",
+   "category": "gebiet",
+   "title": "Sift-Biom mit Echo-Golems",
+   "source_site": "Minecraft Wiki",
+   "source_url": "https://minecraft.wiki/images/MCD2_Sift_ambience_1.png?8f112",
+   "page_url": "https://minecraft.wiki/w/File:MCD2_Sift_ambience_1.png",
+   "credit": "Minecraft Wiki, File:MCD2 Sift ambience 1.png (Upload: Zamburger); Spielinhalt © Mojang Studios / Microsoft",
+   "rights_class": "wiki-upload",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 3840,
+    "height": 2160,
+    "format": "PNG",
+    "bytes": 6757169,
+    "sha256": "6adf7927b5ee4e10b33aff57066c6cb3a715a521e6afd2b4463db2167f456167"
+   },
+   "stored": {
+    "width": 2560,
+    "height": 1440,
+    "format": "JPEG q93",
+    "bytes": 696938,
+    "sha256": "13e7fe12a2de2c7c8aa46bf802527eda20cb10ac5b7ff8119f7292e5340d02e4",
+    "recompressed": true,
+    "downscaled": true
+   },
+   "same_motif_also_found_at": [
+    "wiki:wiki_MCD2_Sift_ambience_3.png"
+   ]
+  },
+  {
+   "file": "images/mdii-img-29-gegner-kupfer-monstrosity.jpg",
+   "category": "gegner",
+   "title": "Kupfer-Boss mit Blitz in blauer Arena",
+   "source_site": "Minecraft Wiki",
+   "source_url": "https://minecraft.wiki/images/MCD2_copper_monstrosity_and_players.png?211ed",
+   "page_url": "https://minecraft.wiki/w/File:MCD2_copper_monstrosity_and_players.png",
+   "credit": "Minecraft Wiki, File:MCD2 copper monstrosity and players.png (Upload: PotatoMan3525463); Spielinhalt © Mojang Studios / Microsoft",
+   "rights_class": "wiki-upload",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1920,
+    "height": 1080,
+    "format": "PNG",
+    "bytes": 1676122,
+    "sha256": "683d88325601d809a66efd0c7c15638688acea1ff2042c0c975af733345b3ed0"
+   },
+   "stored": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG q93",
+    "bytes": 380575,
+    "sha256": "d5ec76642391e04780647d18ebf22786f8447a74fa70937efa8cb1d7974277a4",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-30-gegner-redstone-monstrosity.jpg",
+   "category": "gegner",
+   "title": "Redstone-Boss mit Feuer-Explosion",
+   "source_site": "Minecraft Wiki",
+   "source_url": "https://minecraft.wiki/images/MCD2_redstone_monstrosity_and_players.png?701f2",
+   "page_url": "https://minecraft.wiki/w/File:MCD2_redstone_monstrosity_and_players.png",
+   "credit": "Minecraft Wiki, File:MCD2 redstone monstrosity and players.png (Upload: PotatoMan3525463); Spielinhalt © Mojang Studios / Microsoft",
+   "rights_class": "wiki-upload",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1920,
+    "height": 1080,
+    "format": "PNG",
+    "bytes": 1504927,
+    "sha256": "eca7c97f2014a8546b3bf7eec8b443e6b70c834061c39c30e7183aa8dcdfb072"
+   },
+   "stored": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG q93",
+    "bytes": 354021,
+    "sha256": "225ffc24a9814912b2adf8f1c4cee643723f4a9ba13f1f0f251cec20bf65ae63",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-31-gegner-grand-illusioner.jpg",
+   "category": "gegner",
+   "title": "Illager-Anführer beschwört einen Rift",
+   "source_site": "Minecraft Wiki",
+   "source_url": "https://minecraft.wiki/images/MCD2_Grand_Illusioner_summoning_rift.png?e7483",
+   "page_url": "https://minecraft.wiki/w/File:MCD2_Grand_Illusioner_summoning_rift.png",
+   "credit": "Minecraft Wiki, File:MCD2 Grand Illusioner summoning rift.png (Upload: Retrac860616); Spielinhalt © Mojang Studios / Microsoft",
+   "rights_class": "wiki-upload",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1919,
+    "height": 1079,
+    "format": "PNG",
+    "bytes": 1058144,
+    "sha256": "ade163f222ad1a8f0cdb54c4b1532a3c38043adc4f148fc9a3c2e2d5447a5ec2"
+   },
+   "stored": {
+    "width": 1919,
+    "height": 1079,
+    "format": "JPEG q93",
+    "bytes": 233151,
+    "sha256": "390c69b092b55a5e44f24b709b1364a3cf0fafa9d72cfb2ee5c9dbbfdf5aa733",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-32-gegner-boss-lebensleiste.jpg",
+   "category": "gegner",
+   "title": "Bosskampf (Twisted Warden) mit Boss-Lebensleiste im HUD",
+   "source_site": "Minecraft Wiki",
+   "source_url": "https://minecraft.wiki/images/MCD2_The_Deep_Dark_screenshot_5.jpg?46e6c",
+   "page_url": "https://minecraft.wiki/w/File:MCD2_The_Deep_Dark_screenshot_5.jpg",
+   "credit": "Minecraft Wiki, File:MCD2 The Deep Dark screenshot 5.jpg (Upload: BD); Spielinhalt © Mojang Studios / Microsoft",
+   "rights_class": "wiki-upload",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG",
+    "bytes": 274276,
+    "sha256": "1b266830c93694221c3b8a0185121e7b521eb975b49ef1a5e8b4f26ddc01f0f3"
+   },
+   "stored": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG q93",
+    "bytes": 320892,
+    "sha256": "c13279e358d8812b53725e70216a6a1c5f9a10d4696b360802ea7f8dfd19f90b",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-33-gegner-grosser-gegner-coop.jpg",
+   "category": "gegner",
+   "title": "Großer Gegner im Kampf gegen mehrere Spieler",
+   "source_site": "minecraft.net",
+   "source_url": "https://www.minecraft.net/content/dam/minecraftnet/games/spicewood/screenshots/d2_systems_coop.jpg",
+   "page_url": "https://www.minecraft.net/en-us/article/minecraft-dungeons-ii-gameplay-systems",
+   "credit": "© Mojang Studios / Microsoft (minecraft.net)",
+   "rights_class": "official-publisher",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1280,
+    "height": 720,
+    "format": "WEBP",
+    "bytes": 77236,
+    "sha256": "77de458b9f8932bf3883a44a3ec54f01d7171c1b1854bf52b92bfbd84d705a4a"
+   },
+   "stored": {
+    "width": 1280,
+    "height": 720,
+    "format": "JPEG q93",
+    "bytes": 167212,
+    "sha256": "cc07c90bd6ca7cf20a5ff231be731a6febf7e3f599d4701d5758f8b7fb9e2bf9",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-34-hub-schmiede-stand.jpg",
+   "category": "hub",
+   "title": "Brave Haven: Stand des Schmieds",
+   "source_site": "Minecraft Wiki",
+   "source_url": "https://minecraft.wiki/images/MCD2_Brave_Haven_Blacksmith_Shop.png?6cc92",
+   "page_url": "https://minecraft.wiki/w/File:MCD2_Brave_Haven_Blacksmith_Shop.png",
+   "credit": "Minecraft Wiki, File:MCD2 Brave Haven Blacksmith Shop.png (Upload: ChefVindicator); Spielinhalt © Mojang Studios / Microsoft",
+   "rights_class": "wiki-upload",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1688,
+    "height": 977,
+    "format": "PNG",
+    "bytes": 1602089,
+    "sha256": "1ecbba90dd044a5e8bb3bd31118fa902031cc9577e7ff9b8fd2e9ba261cd1e69"
+   },
+   "stored": {
+    "width": 1688,
+    "height": 977,
+    "format": "JPEG q93",
+    "bytes": 341722,
+    "sha256": "cbe446ae7c73783ea45dd0a8718f9da737f62675e540dc97fff806040d40ac31",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-35-hub-haendler-stand.jpg",
+   "category": "hub",
+   "title": "Brave Haven: Stand des Händlers",
+   "source_site": "Minecraft Wiki",
+   "source_url": "https://minecraft.wiki/images/MCD2_Town_Merchant_Stall_Screenshot.png?88aa6",
+   "page_url": "https://minecraft.wiki/w/File:MCD2_Town_Merchant_Stall_Screenshot.png",
+   "credit": "Minecraft Wiki, File:MCD2 Town Merchant Stall Screenshot.png (Upload: ChefVindicator); Spielinhalt © Mojang Studios / Microsoft",
+   "rights_class": "wiki-upload",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1647,
+    "height": 1020,
+    "format": "PNG",
+    "bytes": 2126769,
+    "sha256": "74db6c047d867aa6983d585e63a023a9557dc8a9061c11df8d34e0daa9cb497f"
+   },
+   "stored": {
+    "width": 1647,
+    "height": 1020,
+    "format": "JPEG q93",
+    "bytes": 305047,
+    "sha256": "fb2e05031e38456e3df218d5d3617df4b1636a8618decbabd81f5063ec37ca41",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-36-hub-verzauberer-stand.jpg",
+   "category": "hub",
+   "title": "Brave Haven: Stand des Verzauberers",
+   "source_site": "Minecraft Wiki",
+   "source_url": "https://minecraft.wiki/images/MCD2_Enchantsmith_Stall_Screenshot.png?abcd7",
+   "page_url": "https://minecraft.wiki/w/File:MCD2_Enchantsmith_Stall_Screenshot.png",
+   "credit": "Minecraft Wiki, File:MCD2 Enchantsmith Stall Screenshot.png (Upload: ChefVindicator); Spielinhalt © Mojang Studios / Microsoft",
+   "rights_class": "wiki-upload",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1662,
+    "height": 1010,
+    "format": "PNG",
+    "bytes": 2224292,
+    "sha256": "79fe880b8f1c20f83ad7283e7da16fdc84fde9ddd2a398839539078d9656836e"
+   },
+   "stored": {
+    "width": 1662,
+    "height": 1010,
+    "format": "JPEG q93",
+    "bytes": 329306,
+    "sha256": "034fc62cba2b6176485c99950b2c7d242e25c515cf63a34e4c3bed16f5d215f6",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-37-coop-szene.jpg",
+   "category": "coop",
+   "title": "Co-op-Szene mit mehreren Spielern",
+   "source_site": "minecraft.net",
+   "source_url": "https://www.minecraft.net/content/dam/minecraftnet/games/spicewood/screenshots/d2-coop-2b.jpg",
+   "page_url": "https://www.minecraft.net/en-us/article/dungeons-ii-co-op",
+   "credit": "© Mojang Studios / Microsoft (minecraft.net)",
+   "rights_class": "official-publisher",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG",
+    "bytes": 373201,
+    "sha256": "26241fda2bafe7d879ec763fe06796f598934b7c0038ccdd2f7a3c353a26cd80"
+   },
+   "stored": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG q93",
+    "bytes": 526913,
+    "sha256": "fd7d97f4a5cbe5e4a876182de03cee5dcca623f203aefb9d341bb471ae4a6da5",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": []
+  },
+  {
+   "file": "images/mdii-img-38-coop-ruestungs-buehne.jpg",
+   "category": "coop",
+   "title": "Spielerfiguren mit Rüstungen auf einer Bühne",
+   "source_site": "Xbox-Store",
+   "source_url": "https://store-images.s-microsoft.com/image/apps.1395.14305479850136392.1d44bfb9-b43e-4fae-a421-d6f972529d66.013cfa34-8762-4c5f-96f2-04980eccc03f?format=jpg&q=90",
+   "page_url": "https://www.xbox.com/en-US/games/store/-/9P5786PJB9RP",
+   "credit": "© Mojang Studios / Xbox Game Studios (Store-Material, Microsoft Store)",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 3840,
+    "height": 2160,
+    "format": "JPEG",
+    "bytes": 842896,
+    "sha256": "442f3e4c9cfbad1427faa36a5c613f11980d480e48860169ff528e395ce7fd9f"
+   },
+   "stored": {
+    "width": 2560,
+    "height": 1440,
+    "format": "JPEG q93",
+    "bytes": 573807,
+    "sha256": "a954928091dd7b54d5199de57a68e3e9568bdb395796024935b8b574022e52c9",
+    "recompressed": true,
+    "downscaled": true
+   },
+   "same_motif_also_found_at": [
+    "nintendo:nintendo_gallery04.jpg",
+    "psn:psn_minecraft-dungeons-ii-screenshot-01-en-11jun26.jpg",
+    "steam:steam_ss03.jpg"
+   ]
+  },
+  {
+   "file": "images/mdii-img-39-coop-helden-leuchtend.jpg",
+   "category": "coop",
+   "title": "Leuchtend blaue Heldenfiguren im Wald",
+   "source_site": "Steam-Store",
+   "source_url": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1912410/d6dde427b695492ec7b36c2bcf1d49c38143a017/ss_d6dde427b695492ec7b36c2bcf1d49c38143a017.1920x1080.jpg?t=1791536987",
+   "page_url": "https://store.steampowered.com/app/1912410/Minecraft_Dungeons_II/",
+   "credit": "© Mojang Studios / Xbox Game Studios (Store-Material, Steam)",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG",
+    "bytes": 447451,
+    "sha256": "5b167809c8660ec5fcfdaf92dfb401996d334d155a3228fca5aa9861ae47624b"
+   },
+   "stored": {
+    "width": 1920,
+    "height": 1080,
+    "format": "JPEG q93",
+    "bytes": 362205,
+    "sha256": "a8d26670ea45d538e53a4b9b4764ab46cd1f15e52cc3fbf44bba44343fea8a14",
+    "recompressed": true,
+    "downscaled": false
+   },
+   "same_motif_also_found_at": [
+    "nintendo:nintendo_gallery03.jpg",
+    "psn:psn_minecraft-dungeons-ii-screenshot-03-en-11jun26.jpg",
+    "xbox:xbox_ss01.jpg"
+   ]
+  },
+  {
+   "file": "images/mdii-img-40-keyart-superhero.jpg",
+   "category": "keyart",
+   "title": "Key Art: Helden im Kampf, Logo",
+   "source_site": "Xbox-Store",
+   "source_url": "https://store-images.s-microsoft.com/image/apps.52340.14305479850136392.1d44bfb9-b43e-4fae-a421-d6f972529d66.0f08e1c6-ec15-4afe-957f-8e79d1ed0712?format=jpg&q=90",
+   "page_url": "https://www.xbox.com/en-US/games/store/-/9P5786PJB9RP",
+   "credit": "© Mojang Studios / Xbox Game Studios (Store-Material, Microsoft Store)",
+   "rights_class": "official-store",
+   "retrieved": "2026-10-13",
+   "original": {
+    "width": 3840,
+    "height": 2160,
+    "format": "JPEG",
+    "bytes": 1020187,
+    "sha256": "61183e67763597df29a0aa1ea6851037c91380b71215720d0091301574ba8163"
+   },
+   "stored": {
+    "width": 2560,
+    "height": 1440,
+    "format": "JPEG q93",
+    "bytes": 711792,
+    "sha256": "7f486d0940a18510cb3d5bccbe9a3376aaf6c88a7ca6e2cbfda26c2dab2b3f7c",
+    "recompressed": true,
+    "downscaled": true
+   },
+   "same_motif_also_found_at": [
+    "gematsu:gematsu_keyart_date.jpg",
+    "gematsu:gematsu_showcase_009.jpg"
+   ]
+  }
+ ],
+ "videos": []
+}
