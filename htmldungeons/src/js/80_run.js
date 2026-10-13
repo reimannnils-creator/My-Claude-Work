@@ -61,6 +61,10 @@ class Run {
     this.staticLights = this.L.lights.slice();
     for (const f of this.L.fires) this.fires = (this.fires || []).concat([f]);
     this.fires = this.fires || [];
+    // Modell-Deko (35_dress.js, Biom-Kits) in statische Batches backen
+    if (typeof dressLevel === 'function') this.dressInfo = dressLevel(this);
+    // Umgebungsleben (Vögel, Falter, Fische …), falls definiert
+    if (typeof spawnWildlife === 'function') { try { spawnWildlife(this); } catch (e) { console.error('Wildlife: ' + e.message); } }
   }
   endRoom() { return this.L.rooms.find((r) => r.kind === 'end') || this.L.rooms[this.L.rooms.length - 1]; }
   isExplored(o) { const k = Math.floor(o.z) * this.L.W + Math.floor(o.x); return k >= 0 && k < this.explored.length && this.explored[k]; }
@@ -447,7 +451,9 @@ class Run {
     e.bossName = B.name; this.bossBar = e; this.bossActive = true; e.roomId = room.id;
     e.maxHp *= 1 + this.threat * 0.05; e.hp = e.maxHp;
     AUDIO.setSong(B.song || 'boss'); AUDIO.setIntensity(1);
-    CUTSCENE.play('bossIntro', { boss: e, def: B });
+    // Boss-spezifische Szene 'boss_<bossId>' falls registriert, sonst die allgemeine
+    const bi = CUTSCENE.scripts['boss_' + this.spec.boss] ? 'boss_' + this.spec.boss : 'bossIntro';
+    CUTSCENE.play(bi, { boss: e, def: B, run: this, room });
   }
   // ---------- Spielstand ----------
   snapshot() {

@@ -287,8 +287,24 @@ class MB {
     }
     return this;
   }
-  // Ein anderes Mesh (Builder) mit aktueller Transformation einfügen
-  add(other) { const n = other.count; for (let i = 0; i < n; i++) { const t = this.col; this.col = [other.C[i * 4], other.C[i * 4 + 1], other.C[i * 4 + 2]]; const em = this.em; this.em = other.C[i * 4 + 3]; const ml = this.matL; this.matL = other.X[i * 3]; this.v(other.P[i * 3], other.P[i * 3 + 1], other.P[i * 3 + 2], other.N[i * 3], other.N[i * 3 + 1], other.N[i * 3 + 2], other.U[i * 2] / this.uvScale, other.U[i * 2 + 1] / this.uvScale, other.X[i * 3 + 2], null, other.X[i * 3 + 1]); this.col = t; this.em = em; this.matL = ml; } return this; }
+  // Ein anderes Mesh (Builder) mit aktueller Transformation einfügen; tint [r,g,b] multipliziert die Farben
+  add(other, tint = null) {
+    const n = other.count, m = this.m, q = this.normalMat(), P = this.P, N = this.N, U = this.U, C = this.C, X = this.X;
+    const oP = other.P, oN = other.N, oU = other.U, oC = other.C, oX = other.X, us = 1;
+    const tr = tint ? tint[0] : 1, tg = tint ? tint[1] : 1, tb = tint ? tint[2] : 1;
+    for (let i = 0; i < n; i++) {
+      const x = oP[i * 3], y = oP[i * 3 + 1], z = oP[i * 3 + 2];
+      P.push(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]);
+      const nx = oN[i * 3], ny = oN[i * 3 + 1], nz = oN[i * 3 + 2];
+      const tx = q[0] * nx + q[3] * ny + q[6] * nz, ty = q[1] * nx + q[4] * ny + q[7] * nz, tz = q[2] * nx + q[5] * ny + q[8] * nz;
+      const l = Math.hypot(tx, ty, tz) || 1;
+      N.push(tx / l, ty / l, tz / l);
+      U.push(oU[i * 2] * us, oU[i * 2 + 1] * us);
+      C.push(oC[i * 4] * tr, oC[i * 4 + 1] * tg, oC[i * 4 + 2] * tb, oC[i * 4 + 3]);
+      X.push(oX[i * 3], oX[i * 3 + 1], oX[i * 3 + 2]);
+    }
+    return this;
+  }
   // Vertexfarben nach Höhe abdunkeln (unten dunkler)
   shadeByHeight(y0, y1, k = 0.35) { for (let i = 0; i < this.count; i++) { const y = this.P[i * 3 + 1]; const f = 1 - k * (1 - clamp((y - y0) / (y1 - y0 || 1), 0, 1)); this.X[i * 3 + 2] *= f; } return this; }
   // Zufällige Farbvariation pro Dreieck
@@ -326,8 +342,7 @@ function bakeInto(target, id, x, y, z, ry = 0, sc = 1, o = {}) {
   target.save().t(x, y, z).ry(ry);
   if (o.rx) target.rx(o.rx); if (o.rz) target.rz(o.rz);
   if (Array.isArray(sc)) target.s(sc[0], sc[1], sc[2]); else target.s(sc);
-  if (o.tint) { const start = target.count; target.add(src); for (let i = start; i < target.count; i++) { target.C[i * 4] *= o.tint[0]; target.C[i * 4 + 1] *= o.tint[1]; target.C[i * 4 + 2] *= o.tint[2]; } }
-  else target.add(src);
+  target.add(src, o.tint || null);
   target.restore();
 }
 bakeInto.cache = {};

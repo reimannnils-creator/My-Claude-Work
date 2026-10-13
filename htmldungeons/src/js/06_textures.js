@@ -1,7 +1,9 @@
 // Prozedurale Pixeltexturen (32x32) für Blöcke und Materialien. Werden zur Laufzeit gemalt – keine Bilddateien.
 
 const TEX_SIZE = 32;
-const MATERIALS = ['cloth', 'leather', 'chain', 'plate', 'wood', 'fur', 'bone', 'skin', 'stone', 'leaf', 'scale', 'crystal', 'robe', 'gold', 'hair', 'bark', 'glow', 'feather', 'slime', 'rune'];
+// Materialien (Graustufen-Muster, Farbe kommt vom Modell). Namen sind ein fester Vertrag – nur ergänzen, nie umbenennen.
+const MATERIALS = ['cloth', 'leather', 'chain', 'plate', 'wood', 'fur', 'bone', 'skin', 'stone', 'leaf', 'scale', 'crystal', 'robe', 'gold', 'hair', 'bark', 'glow', 'feather', 'slime', 'rune',
+  'brick', 'thatch', 'moss', 'ice', 'sand', 'metal', 'gem', 'paper', 'rope', 'shingle', 'plank', 'cobble', 'marble', 'dirt', 'snow', 'lava', 'smooth', 'fabric', 'wicker', 'ornate'];
 const MAT = {}; MATERIALS.forEach((m, i) => { MAT[m] = i; });
 
 const TEX = {
@@ -160,6 +162,26 @@ const MATPAINT = {
   feather: (x, y, s) => { const ly = y % 8; return (Math.abs(x % 8 - 4) < 1 ? 0.8 : 1.0) * (1 - ly * 0.02) + px(x, y, s) * 0.05; },
   slime: (x, y, s) => 0.9 + tn(x, y, 8, s) * 0.25 + (px(x, y, s) > 0.95 ? 0.3 : 0),
   rune: (x, y, s) => { const g = (x % 8 === 4 && y % 3 !== 0) || (y % 8 === 4 && x % 3 !== 0); return g ? 1.5 : 0.85 + tn(x, y, 8, s) * 0.1; },
+  brick: (x, y, s) => { const row = Math.floor(y / 8), bx2 = (x + (row % 2) * 8) % 16; return (y % 8 === 0 || bx2 === 0) ? 0.55 : 0.88 + tn(Math.floor((x + (row % 2) * 8) / 16), row, 1, s) * 0.18 + tn(x, y, 4, s) * 0.08; },
+  thatch: (x, y, s) => 0.7 + px(x, Math.floor(y / 6) + Math.floor(x / 2) * 7, s) * 0.35 + (y % 6 === 0 ? -0.15 : 0),
+  moss: (x, y, s) => 0.78 + tfbm(x, y, s) * 0.3 + (px(x, y, s) > 0.9 ? 0.15 : 0),
+  ice: (x, y, s) => { const [d1, d2] = tvor(x, y, 6, s + 4); return (d2 - d1 < 0.7 ? 1.35 : 0.95) + tn(x, y, 8, s) * 0.08; },
+  sand: (x, y, s) => 0.9 + px(x, y, s) * 0.12 + Math.sin(y * 0.6 + tn(x, 0, 8, s) * 4) * 0.05,
+  metal: (x, y, s) => 0.92 + Math.sin(x * 0.4 + y * 0.15) * 0.04 + tn(x, y, 8, s) * 0.06 + (px(x, y, s) > 0.97 ? -0.2 : 0),
+  gem: (x, y, s) => { const [d1, d2, id] = tvor(x, y, 4, s + 9); return d2 - d1 < 0.6 ? 1.45 : 0.8 + hash3(id, 5, 0, s) * 0.5; },
+  paper: (x, y, s) => 0.95 + tn(x, y, 8, s) * 0.06 + (y % 5 === 0 ? -0.05 : 0),
+  rope: (x, y, s) => 0.78 + Math.abs(Math.sin((x + y) * 0.8)) * 0.3,
+  shingle: (x, y, s) => { const row = Math.floor(y / 6), lx = (x + (row % 2) * 4) % 8; return (y % 6 === 5 ? 0.6 : 0.9 - (y % 6) * 0.03) * (lx === 0 ? 0.75 : 1) * (0.94 + tn(Math.floor((x + (row % 2) * 4) / 8), row, 1, s) * 0.14); },
+  plank: (x, y, s) => (y % 8 === 0 ? 0.6 : 1) * (0.84 + Math.sin(x * 0.35 + tn(x, y, 8, s) * 4 + Math.floor(y / 8) * 2) * 0.08 + tn(x, y, 4, s) * 0.08) * ((x + Math.floor(y / 8) * 11) % 32 === 6 && y % 8 === 4 ? 0.6 : 1),
+  cobble: (x, y, s) => { const [d1, d2, id] = tvor(x, y, 9, s + 2); return d2 - d1 < 1.1 ? 0.5 : 0.8 + hash3(id, 1, 0, s) * 0.3 - d1 * 0.02; },
+  marble: (x, y, s) => 1.0 + Math.sin(x * 0.2 + tfbm(x, y, s) * 6) * 0.06 - (Math.abs(Math.sin(x * 0.15 + y * 0.1 + tfbm(x, y, s + 1) * 5)) < 0.05 ? 0.25 : 0),
+  dirt: (x, y, s) => 0.82 + tfbm(x, y, s) * 0.2 + (px(x, y, s) > 0.93 ? -0.18 : 0),
+  snow: (x, y, s) => 1.0 + tn(x, y, 8, s) * 0.05 + (px(x, y, s) > 0.97 ? 0.12 : 0),
+  lava: (x, y, s) => { const [d1, d2] = tvor(x, y, 7, s + 5); return d2 - d1 < 1.2 ? 1.6 : 0.55 + tn(x, y, 8, s) * 0.2; },
+  smooth: (x, y, s) => 0.98 + tn(x, y, 8, s) * 0.04,
+  fabric: (x, y, s) => ((x % 2) ^ (y % 2) ? 1.03 : 0.95) * (0.95 + tn(x, y, 8, s) * 0.07),
+  wicker: (x, y, s) => { const a = (Math.floor(x / 4) + Math.floor(y / 4)) % 2; return (a ? (x % 4 === 0 ? 0.6 : 1.0) : (y % 4 === 0 ? 0.6 : 0.92)); },
+  ornate: (x, y, s) => { const cx = (x % 16) - 8, cy = (y % 16) - 8, d = Math.hypot(cx, cy); return (Math.abs(d - 5) < 0.8 || (Math.abs(cx) < 1 && d < 4) || (Math.abs(cy) < 1 && d < 4)) ? 1.35 : 0.9 + tn(x, y, 8, s) * 0.06; },
 };
 
 // Welche Malfunktion für welchen Block/welche Fläche (0 oben, 1 Seite, 2 unten)

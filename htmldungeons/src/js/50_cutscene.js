@@ -45,6 +45,7 @@ const CUTSCENE = {
   isPlaying() { return !!this.active; },
   async play(id, params = {}) {
     const S = this.scripts[id]; if (!S) { console.warn('Cutscene fehlt', id); return; }
+    if (G.noCutscenes && !params.force) return; // Testmodus (tools/shot.cjs)
     if (this.active) await this.active.promise;
     const C = this.makeCtx(id, params);
     this.active = C; G.cutscene = true; UI.syncBlock(); INPUT.exitLock();

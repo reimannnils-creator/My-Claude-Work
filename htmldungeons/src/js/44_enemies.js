@@ -7,7 +7,8 @@ function regEnemy(o) {
   return ENEMIES[o.id];
 }
 const _defCache = {};
-function enemyRigDef(type) { if (!_defCache[type.id]) _defCache[type.id] = type.model(); return _defCache[type.id]; }
+// ENEMY_MODELS[id] (07_models.js) überschreibt type.model – so können Modell-Dateien Gegner neu gestalten, ohne die Datendateien zu ändern.
+function enemyRigDef(type) { if (!_defCache[type.id]) _defCache[type.id] = (ENEMY_MODELS[type.id] || type.model)(); return _defCache[type.id]; }
 
 // Elite-Eigenschaften (Verderbte)
 const AFFIXES = {

@@ -284,3 +284,23 @@ const ICON = {
     const url = this.get(fake); this.cache[key] = url; return url;
   },
 };
+
+// Gemeinsamer Item-Slot (für Inventar, Händler, Ergebnisse)
+function itemSlot(it, o = {}) {
+  const s = document.createElement('div'); s.className = 'slot r' + it.rarity + (it.rift ? ' rift' : '') + (o.sel ? ' sel' : '');
+  const im = document.createElement('img'); im.src = ICON.get(it); s.appendChild(im);
+  if (it.kind !== 'talisman' && it.kind !== 'book') { const l = document.createElement('span'); l.className = 'lvl'; l.textContent = it.kind === 'artifact' ? ROMAN[(it.tier || 1) - 1] : itemPower(it); s.appendChild(l); }
+  else if (it.kind === 'talisman') { const l = document.createElement('span'); l.className = 'lvl'; l.textContent = ROMAN[(it.tier || 1) - 1]; s.appendChild(l); }
+  if (it.isNew && o.showNew !== false) { const n = document.createElement('span'); n.className = 'new'; s.appendChild(n); }
+  if (o.equipped) { const e = document.createElement('span'); e.className = 'eq'; e.textContent = 'E'; s.appendChild(e); }
+  s.onmouseenter = (ev) => { AUDIO.play('uiHover', 0.25); const cmp = o.compare !== false ? equippedFor(it) : null; UI.showTip(UI.itemTipHTML(it, cmp && cmp !== it ? cmp : null), ev.clientX, ev.clientY); };
+  s.onmouseleave = () => UI.hideTip();
+  if (o.onClick) s.onclick = () => { AUDIO.play('uiClick', 0.4); o.onClick(it); };
+  if (o.onDbl) s.ondblclick = () => o.onDbl(it);
+  return s;
+}
+function equippedFor(it) {
+  const eq = G.profile && G.profile.equip; if (!eq) return null;
+  if (SLOT_KINDS.includes(it.kind)) return eq[it.kind];
+  return null;
+}

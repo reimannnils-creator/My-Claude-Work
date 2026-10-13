@@ -82,6 +82,8 @@ const BIOMES = {
     lights: 2, ambient: 'sparkles',
   },
 };
+// Jedes Biom kennt seine ID (für Deko-Register, Kits usw.)
+for (const k of Object.keys(BIOMES)) BIOMES[k].id = k;
 const BIOME_ORDER = ['auen', 'nebelforst', 'glutschlucht', 'frostgipfel', 'moorgrund', 'kristallhoehlen', 'prismawelt', 'aschenzitadelle'];
 
 // ---------- Deko-Generatoren (setzen Blöcke direkt in die Welt) ----------

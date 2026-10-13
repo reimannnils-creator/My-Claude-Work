@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baut htmldungeons.html: fügt src/style.css und src/js/*.js (in Namensreihenfolge) zu EINER Datei zusammen.
+"""Baut htmldungeons.html: fügt src/style.css, src/css/*.css und src/js/*.js (in Namensreihenfolge) zu EINER Datei zusammen.
 
 Nur Python-Standardbibliothek. Prüft am Ende, dass die Datei keine Links/URLs und keine externen Ressourcen enthält.
 Aufruf:  python3 htmldungeons/build.py
@@ -15,6 +15,8 @@ OUT = ROOT / "htmldungeons.html"
 
 def main():
     css = (SRC / "style.css").read_text(encoding="utf-8")
+    for f in sorted((SRC / "css").glob("*.css")):
+        css += f"\n/* ---- {f.name} ---- */\n" + f.read_text(encoding="utf-8")
     parts = []
     for f in sorted((SRC / "js").glob("*.js")):
         parts.append(f"// ---- {f.name} ----\n" + f.read_text(encoding="utf-8"))
@@ -49,6 +51,15 @@ def main():
             print("  ", p)
         sys.exit(1)
     OUT.write_text(html, encoding="utf-8")
+    import shutil, subprocess, tempfile
+    if shutil.which("node"):
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
+            tf.write("\"use strict\";\n(function(){\n" + js + "\n})();\n")
+        r = subprocess.run(["node", "--check", tf.name], capture_output=True, text=True)
+        Path(tf.name).unlink()
+        if r.returncode != 0:
+            print("SYNTAXFEHLER im JS-Bündel:\n" + r.stderr[:2000])
+            sys.exit(2)
     print(f"OK: {OUT.name} geschrieben, {len(html.encode('utf-8')) / 1024:.0f} KB, {html.count(chr(10))} Zeilen")
 
 

@@ -174,6 +174,9 @@ const GAME = {
     UI.syncBlock();
     await UI.fadeTo(0, 0.8);
     if (first && CUTSCENE.scripts.intro && !G.profile.flags.cut_intro) await CUTSCENE.play('intro');
+    // Rückkehr-Szene nach einem Level: 'hub_<levelId>' (einmalig)
+    const ld = G.profile.lastDone; G.profile.lastDone = null;
+    if (ld && CUTSCENE.scripts['hub_' + ld] && !G.profile.flags['cut_hub_' + ld]) await CUTSCENE.play('hub_' + ld, { run });
     if (run.onEnter) run.onEnter();
   },
   showLoading(spec, threat) {
@@ -257,6 +260,7 @@ const GAME = {
     SAVE.autosave();
     AUDIO.setSong('victory'); AUDIO.setIntensity(0.4);
     G.player.cheer = true; G.player.invuln = 999;
+    prof.lastDone = spec.id;
     const outro = CUTSCENE.scripts['out_' + spec.id] ? 'out_' + spec.id : null;
     if (outro && !prof.flags['cut_' + outro]) await CUTSCENE.play(outro, { spec, run });
     UI.open('results', { run, rewards, bonusGold, first });
