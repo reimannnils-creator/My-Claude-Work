@@ -289,6 +289,18 @@ regMesh('ttl_mushrooms', (m) => {
   const r = RNG(45);
   for (let i = 0; i < 5; i++) { const x = r.range(-0.2, 0.2), z = r.range(-0.2, 0.2), h = r.range(0.06, 0.16), s = r.range(0.05, 0.1); m.save().t(x, 0, z).rz(r.range(-0.2, 0.2)); m.color('#efe4c8').mat(-1); m.cyl(s * 0.3, s * 0.25, h, 6, { caps: false }); m.t(0, h, 0); m.color(i % 2 ? '#d8452e' : '#c88a3a'); m.sphere(s, { seg: 8, rings: 4, hemi: true, sy: 0.7 }); m.color('#fff6e0', 0.05); for (let k = 0; k < 3; k++) { m.save().t(r.range(-s * 0.5, s * 0.5), s * 0.55, r.range(-s * 0.5, s * 0.5)); m.sphere(s * 0.14, { seg: 4, rings: 2 }); m.restore(); } m.emissive(0); m.restore(); }
 });
+regMesh('ttl_stepstone', (m) => {
+  const r = RNG(47); m.color(stgHex([0.56, 0.53, 0.5])).mat('stone');
+  m.save().s(1, 0.28, 0.8); m.sphere(0.32, { seg: 9, rings: 4, hemi: true, noise: 0.25, seed: 5, flat: true }); m.restore();
+  m.color('#6f8a3e').mat('moss'); m.save().t(0.18, 0.05, 0.1).s(1, 0.3, 1); m.sphere(0.08, { seg: 5, rings: 3, noise: 0.3, seed: 2 }); m.restore();
+  m.jitter(0.06, 3);
+});
+regMesh('ttl_ash', (m) => {
+  // Ascheschicht und verkohlte Reste um die Feuerstelle (flach, unregelmäßig)
+  const r = RNG(49), N = 20;
+  for (let i = 0; i < N; i++) { const a0 = i / N * TAU, a1 = (i + 1) / N * TAU, r0 = 1.55 + Math.sin(i * 1.7) * 0.18, r1 = 1.55 + Math.sin((i + 1) * 1.7) * 0.18; m.color(stgHex([0.25 + r() * 0.05, 0.22, 0.2])).mat('dirt'); m.triFlat([0, 0.012, 0], [Math.cos(a1) * r1, 0.008, Math.sin(a1) * r1], [Math.cos(a0) * r0, 0.008, Math.sin(a0) * r0]); }
+  m.color('#1c1714').mat(-1); for (let i = 0; i < 9; i++) { const a = r() * TAU, d = r.range(0.9, 1.4); m.save().t(Math.cos(a) * d, 0.03, Math.sin(a) * d).ry(r() * 3); m.box(r.range(0.08, 0.2), 0.04, 0.05, { bevel: 0.01 }); m.restore(); }
+});
 // Kleines Fachwerkhaus (Ferne) und Bauernhof
 for (let k = 0; k < 3; k++) {
   regMesh('ttl_house' + k, (m) => {
@@ -371,7 +383,10 @@ function stgLayout() {
   // Fluss, Felder
   stgBuildRiver(far); stgBuildFields(far);
   // Lagerfeuer-Stelle
+  bake(near, 'ttl_ash', 0, 0, 0, 1);
   bake(near, 'ttl_firepit', 0, 0, 0.3, 1.1);
+  // Trittsteine auf den Wegen
+  for (const P of STG_PATHS) for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = 0.9; d < l; d += 1.1 + R0() * 0.6) { const t = d / l, x = lerp(a[0], b[0], t) + R0.range(-0.25, 0.25), z = lerp(a[1], b[1], t) + R0.range(-0.25, 0.25); if (Math.hypot(x, z) < 6.2) continue; bake(near, 'ttl_stepstone', x, z, R0() * TAU, R0.range(0.8, 1.2), { dy: -0.02 }); } }
   bake(near, 'ttl_tripod', 0, 0, 0.5, 1.0);
   // Sitzplätze + persönliche Gegenstände (Reihenfolge = HEROES: liora brann kaito mira tamsin oskar nia fenn)
   const S = STG_SEATS, seatY = [];

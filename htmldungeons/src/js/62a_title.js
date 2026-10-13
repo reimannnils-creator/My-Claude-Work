@@ -138,11 +138,18 @@ UI.reg('title', {
     inst.sel = local ? 0 : 1; this.mark(inst);
     // Karte des Spielstands
     if (local) {
-      const done = Object.keys(local.progress.done || {}).length, ch = CHAPTERS[Math.min(CHAPTERS.length - 1, Math.max(0, (local.progress.chapter || 1) - 1))];
+      const dn = local.progress.done || {}, done = Object.keys(dn).length;
+      const next = LEVELS.find((l) => !l.secret && !l.rift && !dn[l.id]), ch = CHAPTERS[Math.max(0, Math.min(CHAPTERS.length - 1, (next ? next.chapter : CHAPTERS.length) - 1))];
       const sv = el.querySelector('.ttl-save'); sv.classList.remove('hidden');
-      sv.innerHTML = `<div class="sv-k">Letzter Spielstand</div><div class="sv-n">${hero.name}</div><div class="sv-d">${hero.desc}</div>
+      sv.innerHTML = `<canvas class="sv-p" width="20" height="20"></canvas><div class="sv-k">Letzter Spielstand</div><div class="sv-n">${hero.name}</div><div class="sv-d">${hero.desc}</div>
         <div class="sv-row"><span>Stufe</span><b>${local.level}</b></div><div class="sv-row"><span>Kapitel</span><b>${ch ? ch.n + ' · ' + ch.name : '–'}</b></div>
         <div class="sv-row"><span>Gemeistert</span><b>${done} Orte</b></div><div class="sv-row"><span>Spielzeit</span><b>${fmtTime(local.stats.playtime || 0)}</b></div>`;
+      // kleines Porträt (Pixelbüste)
+      const pg = sv.querySelector('.sv-p').getContext('2d'), px = (x, y, w, h, c) => { pg.fillStyle = c; pg.fillRect(x, y, w, h); };
+      px(0, 0, 20, 20, '#2a2018'); px(0, 14, 20, 6, hero.shirt); px(2, 15, 16, 1, '#0003');
+      px(5, 3, 10, 10, '#140b06'); px(6, 4, 8, 9, hero.skin); px(6, 4, 8, 2, hero.hair); if (hero.longHair) { px(5, 4, 2, 9, hero.hair); px(13, 4, 2, 9, hero.hair); }
+      px(7, 8, 2, 1, hero.eyes || '#222'); px(11, 8, 2, 1, hero.eyes || '#222'); if (hero.beard) px(7, 10, 6, 3, hero.beard); else px(9, 11, 2, 1, '#00000040');
+      px(6, 4, 8, 1, '#ffffff30');
     }
   },
   mark(inst) { inst.btns.forEach((b, i) => b.classList.toggle('sel', i === inst.sel)); },

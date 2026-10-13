@@ -19,6 +19,14 @@ const TIPS = [
   'Talismane wirken immer – ganz ohne Essenz.',
   'Die <b>Splitterflut</b> öffnet Risse, aus denen Verderbte mit Splittern kommen.',
   'Zerlege überflüssige Gegenstände im Inventar für Gold und Splitter.',
+  'Mit <b>M</b> öffnest du die Karte des Ortes – Ziele und Truhen sind dort markiert.',
+  'Ein voller <b>Köcher</b> entscheidet manchen Kampf – sammle Pfeilbündel unterwegs ein.',
+  'Wer nach einem Treffer sofort <b>rollt</b>, entkommt den meisten Folgeangriffen.',
+  'Bosse kündigen ihre stärksten Angriffe an – achte auf Leuchten, Brüllen und Bodenzeichen.',
+  'Im Lager <b>Lichtwacht</b> warten Händler, Schmiedin und Runenschmied auf deine Rückkehr.',
+  'Geheime Orte findest du, wenn du bestimmte Level abschließt – halte die Augen offen.',
+  'Truhen hinter Rissen in der Wand enthalten oft seltene Beute.',
+  'Höhere Bedrohung lohnt sich erst, wenn deine Ausrüstung mithält.',
 ];
 
 const STUDIO_ENV = { sunDir: V3.norm([0.4, 0.8, 0.6]), sunCol: [1.2, 1.1, 1.0], skyCol: [0.35, 0.3, 0.28], groundCol: [0.12, 0.1, 0.08], fogCol: [0.06, 0.05, 0.04], fogDen: 0.0, zenith: [0.05, 0.04, 0.03], horizon: [0.16, 0.12, 0.09], stars: 0, shadowExtent: 6 };
@@ -370,7 +378,7 @@ function paintLoadingArt(cv, bio, seed) {
       const x = r() * W, y = ridge(x) + 2, s = (0.5 + r() * 0.6) * (0.5 + L * 0.42);
       g.fillStyle = dcol;
       switch (A.deco) {
-        case 'trees': g.fillRect(x - 3 * s, y - 26 * s, 6 * s, 28 * s); for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + (k - 1) * 12 * s, y - 36 * s - (k === 1 ? 10 * s : 0), 17 * s, 0, TAU); g.fill(); } g.fillStyle = rgba(A.sun, 0.16); g.beginPath(); g.arc(x + 8 * s, y - 46 * s, 9 * s, 0, TAU); g.fill(); break;
+        case 'trees': g.fillRect(x - 3 * s, y - 26 * s, 6 * s, 28 * s); for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + (k - 1) * 12 * s, y - 36 * s - (k === 1 ? 10 * s : 0), 17 * s, 0, TAU); g.fill(); } g.fillStyle = rgba(A.sun, 0.07); g.beginPath(); g.ellipse(x + 9 * s, y - 44 * s, 11 * s, 7 * s, -0.5, 0, TAU); g.fill(); break;
         case 'pines': case 'peaks': for (let k = 0; k < 4; k++) { const w = (20 - k * 4) * s, yy = y - k * 14 * s; g.beginPath(); g.moveTo(x - w, yy); g.lineTo(x, yy - 26 * s); g.lineTo(x + w, yy); g.fill(); } g.fillRect(x - 2 * s, y - 4 * s, 4 * s, 8 * s); break;
         case 'mesa': if (r() < 0.5) { g.fillRect(x - 2 * s, y - 34 * s, 5 * s, 36 * s); g.fillRect(x - 10 * s, y - 24 * s, 8 * s, 4 * s); g.fillRect(x - 10 * s, y - 32 * s, 4 * s, 10 * s); g.fillRect(x + 3 * s, y - 20 * s, 8 * s, 4 * s); g.fillRect(x + 7 * s, y - 28 * s, 4 * s, 10 * s); } else { g.beginPath(); g.ellipse(x, y, 16 * s, 8 * s, 0, Math.PI, 0); g.fill(); } break;
         case 'swamp': g.strokeStyle = dcol; g.lineWidth = 3 * s; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 3 * s, y - 50 * s); g.lineTo(x - 14 * s, y - 70 * s); g.moveTo(x + 2 * s, y - 34 * s); g.lineTo(x + 18 * s, y - 56 * s); g.lineTo(x + 26 * s, y - 58 * s); g.stroke(); break;
