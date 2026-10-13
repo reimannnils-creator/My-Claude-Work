@@ -9,7 +9,7 @@ const LG_STYLE = {
     roomR: [7, 10.5], gap: [7, 12], meander: 0.17,
     cliff: [[1.6, 2], [3.6, 5], [7, 8], [99, 10]], cliffFar: 0.25,
     rock: B.STONE, rock2: B.COBBLE, rock3: B.MOSS, rockMix: [0.1, 0.16],
-    mat: { wall: B.BRICK, wall2: B.MOSS, trim: B.STONE, pave: [B.PATH, B.COBBLE], pillar: B.BRICK, cap: B.STONE, accent: B.LANTERN, wood: B.WOOD, plank: B.PLANKS, roof: B.ROOF, stair: B.COBBLE, metal: B.METAL, banner: B.CLOTH2, glow: B.LANTERN },
+    mat: { wall: B.BRICK, wall2: B.MOSS, trim: B.STONE, pave: [B.COBBLE, B.PATH], pillar: B.BRICK, cap: B.STONE, accent: B.LANTERN, wood: B.WOOD, plank: B.PLANKS, roof: B.ROOF, stair: B.COBBLE, metal: B.METAL, banner: B.CLOTH2, glow: B.LANTERN },
     marks: { steinkreis: 1.2, bogen: 1.5, saeulen: 1, mauer: 1.5, sockel: 1, brunnen: 0.8, obelisk: 0.4, felsen: 1.2, laterne: 0.5 },
     cliffMarks: { turm: 1.2, mauer: 1, obelisk: 0.4, felsnadel: 0.4 },
     river: { kind: 'wasser', chance: 0.55, max: 2 }, falls: { kind: 'wasser', chance: 0.55 }, chasm: 0,
@@ -89,7 +89,7 @@ const LG_STYLE = {
   },
   aschenzitadelle: {
     forms: { hof: 2.5, halle: 2, arena: 1.2, platz: 1, terrasse: 1 }, sideForms: { hof: 1.5, halle: 1, platz: 1 },
-    startForm: 'platz', endForm: ['hof', 'halle', 'arena'], bossForm: 'arena', corrStyle: 'winkel',
+    startForm: 'platz', endForm: ['hof', 'halle', 'arena'], bossForm: 'arena', corrStyle: 'winkel', wallTop: B.ASH, ground2: B.ASH,
     roomR: [7.5, 11], gap: [7, 12], meander: 0.1,
     cliff: [[1.6, 3], [3.4, 6], [5.8, 8], [99, 11]], cliffFar: 0.3,
     rock: B.DARK, rock2: B.ASH, rock3: B.BRICK, rockMix: [0.12, 0.2],

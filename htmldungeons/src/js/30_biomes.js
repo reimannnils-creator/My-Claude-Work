@@ -3,7 +3,8 @@
 const BIOMES = {
   auen: {
     name: 'Grünwacht-Auen', song: 'meadow', ground: B.GRASS, ground2: B.FLOWERS, path: B.PATH, wall: B.STONE, wallTop: B.GRASS, under: B.DIRT, deep: B.STONE, liquid: B.WATER,
-    pal: { [B.GRASS]: { top: '#76c043' }, [B.LEAVES]: { side: '#58a83a' }, [B.FLOWERS]: { top: '#82c84c' } },
+    pal: { [B.GRASS]: { top: '#76c043' }, [B.LEAVES]: { side: '#58a83a' }, [B.FLOWERS]: { top: '#82c84c' }, [B.BRICK]: { side: '#a8a293' }, [B.STONE]: { side: '#8f9296' }, [B.COBBLE]: { side: '#7f8186' },
+      [B.MOSS]: { top: '#6aa047', side: '#7a8470' }, [B.PATH]: { top: '#b39467' }, [B.SAND]: { side: '#dcc690' }, [B.PLANKS]: { side: '#a7804f' }, [B.CLOTH2]: { side: '#3a64b8' } },
     env: { sunDir: [0.45, 0.78, 0.35], sunCol: [1.75, 1.55, 1.25], skyCol: [0.42, 0.55, 0.78], groundCol: [0.3, 0.27, 0.2], fogCol: [0.72, 0.84, 0.98], fogDen: 0.0085, zenith: [0.22, 0.48, 0.9], horizon: [0.72, 0.86, 1.0], stars: 0 },
     deco: ['tree', 'tree', 'bush', 'rock', 'flowers', 'flowers', 'tallgrass', 'tallgrass', 'fence', 'stump'], trees: 0.022, tint: [1.02, 1.0, 0.96],
     enemies: ['moderling', 'moderling', 'knochenschuetze', 'zuendkaefer', 'wildschwein', 'springspinne'], elite: 'steinbrecher',
@@ -11,7 +12,8 @@ const BIOMES = {
   },
   nebelforst: {
     name: 'Nebelforst', song: 'forest', ground: B.DARKGRASS, ground2: B.MOSS, path: B.MUD, wall: B.STONE, wallTop: B.DARKGRASS, under: B.DIRT, deep: B.STONE, liquid: B.WATER,
-    pal: { [B.LEAVES]: { side: '#2f6a3a' }, [B.WOOD]: { side: '#4a3324' }, [B.STONE]: { side: '#6a6e6a' }, [B.WATER]: { side: '#2a5a6a' } },
+    pal: { [B.LEAVES]: { side: '#2f6a3a' }, [B.WOOD]: { side: '#4a3324' }, [B.STONE]: { side: '#6a6e6a' }, [B.WATER]: { side: '#2a5a6a' }, [B.MOSS]: { top: '#4f7f3c', side: '#5f6b5a' },
+      [B.COBBLE]: { side: '#62665f' }, [B.GLOWMOSS]: { top: '#5ce0b0', side: '#3f5f55', em: 0.45 }, [B.MUD]: { side: '#4d3f30' }, [B.BRICK]: { side: '#6f7268' }, [B.PLANKS]: { side: '#7d6446' } },
     env: { sunDir: [0.3, 0.6, -0.5], sunCol: [0.9, 0.95, 1.0], skyCol: [0.3, 0.4, 0.45], groundCol: [0.12, 0.14, 0.12], fogCol: [0.36, 0.44, 0.46], fogDen: 0.022, fogHeight: 6, zenith: [0.25, 0.32, 0.38], horizon: [0.4, 0.48, 0.5], stars: 0 },
     deco: ['darktree', 'darktree', 'darktree', 'mushroom', 'bigmushroom', 'rock', 'log', 'glowshroom', 'tallgrass', 'web'], trees: 0.05, tint: [0.92, 1.0, 1.02],
     enemies: ['moderling', 'springspinne', 'springspinne', 'knochenschuetze', 'nachtfalter', 'pilzling'], elite: 'waldschrat',
@@ -19,23 +21,26 @@ const BIOMES = {
   },
   glutschlucht: {
     name: 'Glutschlucht', song: 'canyon', ground: B.SAND, ground2: B.REDROCK, path: B.SANDSTONE, wall: B.REDROCK, wallTop: B.REDROCK, under: B.SANDSTONE, deep: B.REDROCK, liquid: B.LAVA,
-    pal: { [B.WOOD]: { side: '#8a6a3a' } },
-    env: { sunDir: [0.6, 0.62, 0.2], sunCol: [2.0, 1.55, 1.1], skyCol: [0.6, 0.55, 0.5], groundCol: [0.4, 0.25, 0.15], fogCol: [0.95, 0.78, 0.6], fogDen: 0.008, zenith: [0.35, 0.55, 0.85], horizon: [1.0, 0.82, 0.6], stars: 0 },
+    pal: { [B.WOOD]: { side: '#8a6a3a' }, [B.SAND]: { side: '#d6ae76' }, [B.SANDSTONE]: { top: '#dcbc8a', side: '#cfa56c' }, [B.REDROCK]: { top: '#c97c4c', side: '#a9532f' },
+      [B.BRICK]: { side: '#c08a5a' }, [B.GOLD]: { side: '#e2b33c' }, [B.CLOTH]: { side: '#c8423a' }, [B.ROOF]: { side: '#b03a2e' }, [B.PLANKS]: { side: '#a07a4c' } },
+    env: { sunDir: [0.6, 0.62, 0.2], sunCol: [1.75, 1.38, 1.0], skyCol: [0.58, 0.52, 0.48], groundCol: [0.35, 0.22, 0.14], fogCol: [0.92, 0.76, 0.6], fogDen: 0.009, zenith: [0.35, 0.55, 0.85], horizon: [1.0, 0.82, 0.6], stars: 0 },
     deco: ['cactus', 'cactus', 'rock', 'bones', 'deadbush', 'pillar', 'ruin', 'skull'], trees: 0.012, tint: [1.06, 1.0, 0.92],
     enemies: ['sandling', 'knochenschuetze', 'zuendkaefer', 'zuendkaefer', 'skorpion', 'aschenpriester'], elite: 'steinbrecher',
     lights: 0, ambient: 'dust',
   },
   frostgipfel: {
     name: 'Frostgipfel', song: 'frost', ground: B.SNOW, ground2: B.ICE, path: B.COBBLE, wall: B.STONE, wallTop: B.SNOW, under: B.STONE, deep: B.STONE, liquid: B.ICE,
-    pal: { [B.LEAVES]: { side: '#e8f0f8' }, [B.WOOD]: { side: '#4a3a30' }, [B.STONE]: { side: '#8a96a8' } },
-    env: { sunDir: [0.35, 0.55, 0.6], sunCol: [1.45, 1.55, 1.75], skyCol: [0.55, 0.65, 0.85], groundCol: [0.4, 0.45, 0.55], fogCol: [0.82, 0.88, 0.98], fogDen: 0.016, zenith: [0.35, 0.5, 0.85], horizon: [0.85, 0.9, 1.0], stars: 0 },
+    pal: { [B.LEAVES]: { side: '#e8f0f8' }, [B.WOOD]: { side: '#4a3a30' }, [B.STONE]: { side: '#8a96a8' }, [B.BRICK]: { side: '#7e8a9c' }, [B.COBBLE]: { side: '#7a8494' },
+      [B.ICE]: { side: '#a8dcf4' }, [B.ROOF]: { side: '#4a5a7a' }, [B.PLANKS]: { side: '#8a6a4a' }, [B.CLOTH2]: { side: '#3a6ac8' } },
+    env: { sunDir: [0.35, 0.55, 0.6], sunCol: [1.35, 1.45, 1.65], skyCol: [0.5, 0.6, 0.8], groundCol: [0.36, 0.4, 0.5], fogCol: [0.74, 0.82, 0.94], fogDen: 0.011, zenith: [0.35, 0.5, 0.85], horizon: [0.85, 0.9, 1.0], stars: 0 },
     deco: ['pine', 'pine', 'pine', 'icespike', 'rock', 'snowpile', 'crystal'], trees: 0.035, tint: [0.95, 1.0, 1.08],
     enemies: ['frostling', 'frostling', 'eisschuetze', 'wolf', 'wolf', 'nachtfalter'], elite: 'eisgolem',
     lights: 0, ambient: 'snow',
   },
   moorgrund: {
     name: 'Moorgrund', song: 'swamp', ground: B.SWAMPGRASS, ground2: B.MUD, path: B.PLANKS, wall: B.MOSS, wallTop: B.SWAMPGRASS, under: B.MUD, deep: B.STONE, liquid: B.WATER,
-    pal: { [B.WATER]: { side: '#4a6a3a' }, [B.LEAVES]: { side: '#4a6a2a' }, [B.WOOD]: { side: '#3a3024' } },
+    pal: { [B.WATER]: { side: '#4a6a3a' }, [B.LEAVES]: { side: '#4a6a2a' }, [B.WOOD]: { side: '#3a3024' }, [B.MOSS]: { top: '#5f7a38', side: '#556049' }, [B.MUD]: { side: '#4a3e2c' },
+      [B.PLANKS]: { side: '#7a6040' }, [B.STONE]: { side: '#6a6e5e' }, [B.BONE]: { side: '#d8d2b8' } },
     env: { sunDir: [-0.3, 0.55, 0.4], sunCol: [1.05, 1.1, 0.8], skyCol: [0.35, 0.42, 0.32], groundCol: [0.15, 0.18, 0.1], fogCol: [0.42, 0.5, 0.36], fogDen: 0.024, fogHeight: 5, zenith: [0.3, 0.38, 0.32], horizon: [0.48, 0.56, 0.42], stars: 0 },
     deco: ['willow', 'willow', 'reed', 'reed', 'mushroom', 'lilypad', 'log', 'glowshroom', 'hut'], trees: 0.03, tint: [0.98, 1.02, 0.9],
     enemies: ['moorleiche', 'moorleiche', 'giftspucker', 'schleim', 'schleim', 'nachtfalter'], elite: 'moorhexe_min',
@@ -43,7 +48,8 @@ const BIOMES = {
   },
   kristallhoehlen: {
     name: 'Kristallhöhlen', song: 'caves', ground: B.STONE, ground2: B.GLOWMOSS, path: B.COBBLE, wall: B.DARK, wallTop: B.DARK, under: B.STONE, deep: B.DARK, liquid: B.WATER, cave: true,
-    pal: { [B.STONE]: { side: '#5a5a6e' }, [B.WATER]: { side: '#2a6aa0' }, [B.DARK]: { side: '#2e2a3e' } },
+    pal: { [B.STONE]: { side: '#5a5a6e' }, [B.WATER]: { side: '#2a6aa0' }, [B.DARK]: { side: '#2e2a3e' }, [B.COBBLE]: { side: '#555366' }, [B.CRYSTAL]: { side: '#8fe0ff', em: 1.0 },
+      [B.WOOD]: { side: '#5a3f28' }, [B.PLANKS]: { side: '#8a6a44' }, [B.METAL]: { side: '#7a7f8a' } },
     env: { sunDir: [0.2, 0.9, 0.3], sunCol: [0.25, 0.25, 0.4], skyCol: [0.12, 0.12, 0.22], groundCol: [0.05, 0.05, 0.1], fogCol: [0.05, 0.05, 0.1], fogDen: 0.03, zenith: [0.02, 0.02, 0.06], horizon: [0.06, 0.05, 0.12], stars: 0.6 },
     deco: ['crystal', 'crystal', 'crystal', 'stalagmite', 'stalagmite', 'glowshroom', 'rock', 'minecart'], trees: 0.0, tint: [0.98, 0.98, 1.06],
     enemies: ['kristallkaefer', 'hoehlenspinne', 'knochenschuetze', 'fledermaus', 'fledermaus', 'splitterling'], elite: 'kristallgolem',
@@ -51,7 +57,8 @@ const BIOMES = {
   },
   prismawelt: {
     name: 'Prismawelt', song: 'prism', ground: B.PRISMGRASS, ground2: B.PINKLEAVES, path: B.PRISMSTONE, wall: B.PRISMSTONE, wallTop: B.PRISMGRASS, under: B.PRISMSTONE, deep: B.PRISMSTONE, liquid: B.WATER,
-    pal: { [B.WATER]: { side: '#c070ff', em: 0.3 }, [B.LEAVES]: { side: '#f0a0d8' }, [B.WOOD]: { side: '#5a4a9a' }, [B.CRYSTAL]: { side: '#ff90f0' } },
+    pal: { [B.WATER]: { side: '#c070ff', em: 0.3 }, [B.LEAVES]: { side: '#f0a0d8' }, [B.WOOD]: { side: '#5a4a9a' }, [B.CRYSTAL]: { side: '#ff90f0' },
+      [B.PATH]: { top: '#c9a8e8', side: '#8a6ab0' }, [B.RUNE]: { side: '#6a5aa8', em: 0.25 }, [B.GOLD]: { side: '#ffd27a' }, [B.STONE]: { side: '#9a8ab8' }, [B.PLANKS]: { side: '#8a78c0' } },
     env: { sunDir: [0.4, 0.7, -0.3], sunCol: [1.6, 1.3, 1.7], skyCol: [0.6, 0.45, 0.8], groundCol: [0.3, 0.2, 0.4], fogCol: [0.85, 0.7, 0.95], fogDen: 0.012, zenith: [0.45, 0.3, 0.85], horizon: [1.0, 0.72, 0.9], stars: 0.3 },
     deco: ['prismtree', 'prismtree', 'crystal', 'floatrock', 'bigmushroom', 'flowers', 'spiral'], trees: 0.028, tint: [1.04, 0.98, 1.06],
     enemies: ['prismling', 'prismling', 'irrlicht', 'splitterling', 'hueter', 'springspinne'], elite: 'prismawaechter',
@@ -59,7 +66,8 @@ const BIOMES = {
   },
   aschenzitadelle: {
     name: 'Aschenzitadelle', song: 'citadel', ground: B.BRICK, ground2: B.ASH, path: B.COBBLE, wall: B.DARK, wallTop: B.BRICK, under: B.STONE, deep: B.DARK, liquid: B.LAVA,
-    pal: { [B.BRICK]: { side: '#5a545a' }, [B.STONE]: { side: '#4a4448' }, [B.DARK]: { side: '#2a2228' } },
+    pal: { [B.BRICK]: { side: '#5a545a' }, [B.STONE]: { side: '#4a4448' }, [B.DARK]: { side: '#2a2228' }, [B.COBBLE]: { side: '#4f4a4e' }, [B.METAL]: { side: '#6f6a6a' },
+      [B.ROOF]: { side: '#9a2a22' }, [B.LANTERN]: { side: '#ffb050' } },
     env: { sunDir: [-0.4, 0.5, 0.5], sunCol: [1.4, 0.7, 0.5], skyCol: [0.35, 0.18, 0.18], groundCol: [0.2, 0.08, 0.06], fogCol: [0.32, 0.14, 0.12], fogDen: 0.018, zenith: [0.18, 0.06, 0.1], horizon: [0.6, 0.22, 0.12], stars: 0.15 },
     deco: ['pillar', 'brazier', 'brazier', 'banner', 'chains', 'rock', 'bones', 'cage', 'ruin'], trees: 0.0, tint: [1.08, 0.95, 0.92],
     enemies: ['aschenritter', 'aschenpriester', 'knochenschuetze', 'zuendkaefer', 'glutling', 'aschenritter'], elite: 'hoellenhund',
@@ -75,7 +83,7 @@ const BIOMES = {
   },
   riss: {
     name: 'Splitterriss', song: 'rift', ground: B.PRISMSTONE, ground2: B.DARK, path: B.RUNE, wall: B.DARK, wallTop: B.PRISMSTONE, under: B.DARK, deep: B.DARK, liquid: B.LAVA,
-    pal: { [B.LAVA]: { side: '#c040ff', em: 1.3 }, [B.PRISMSTONE]: { side: '#4a3a7a' }, [B.DARK]: { side: '#1a1428' }, [B.RUNE]: { side: '#3a2a5a', em: 0.15 } },
+    pal: { [B.LAVA]: { side: '#c040ff', em: 1.3 }, [B.PRISMSTONE]: { side: '#4a3a7a' }, [B.DARK]: { side: '#1a1428' }, [B.RUNE]: { side: '#3a2a5a', em: 0.25 }, [B.CRYSTAL]: { side: '#c070ff' } },
     env: { sunDir: [0.2, 0.8, 0.3], sunCol: [0.9, 0.6, 1.4], skyCol: [0.3, 0.15, 0.45], groundCol: [0.1, 0.04, 0.15], fogCol: [0.15, 0.05, 0.25], fogDen: 0.02, zenith: [0.08, 0.02, 0.18], horizon: [0.45, 0.15, 0.6], stars: 1.0 },
     deco: ['crystal', 'floatrock', 'spiral', 'pillar', 'crystal'], trees: 0, tint: [1.02, 0.95, 1.1],
     enemies: ['prismling', 'splitterling', 'aschenritter', 'irrlicht', 'hoehlenspinne', 'glutling', 'frostling', 'moderling'], elite: 'prismawaechter',
@@ -86,7 +94,8 @@ const BIOMES = {
 for (const k of Object.keys(BIOMES)) BIOMES[k].id = k;
 const BIOME_ORDER = ['auen', 'nebelforst', 'glutschlucht', 'frostgipfel', 'moorgrund', 'kristallhoehlen', 'prismawelt', 'aschenzitadelle'];
 
-// ---------- Deko-Generatoren (setzen Blöcke direkt in die Welt) ----------
+// ---------- Alte Block-Deko (nur noch fürs Lager 82_hub.js) ----------
+// Der Levelgenerator setzt KEINE Block-Vegetation mehr: Pflanzen, Felsen und Kristalle streuen die Mesh-Kits (35_dress.js).
 // Rückgabe: optionale Lichtquellen/Partikelpunkte
 const DECO = {
   tree(w, x, y, z, r) { const h = r.int(3, 5); for (let i = 0; i < h; i++) w.set(x, y + i, z, B.WOOD); blob(w, x, y + h, z, r.int(2, 3), B.LEAVES, r, 0.25); },

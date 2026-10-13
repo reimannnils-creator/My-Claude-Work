@@ -369,6 +369,7 @@ function lgCliffs(C) {
   const far = st ? st.cliffFar : 0.25;
   const island = st && st.island;
   const seats = [[1.6, 2], [2.6, 3], [3.6, 4], [4.6, 5], [6, 7], [99, 8]];
+  const last0 = tiers.length > 1 ? tiers[tiers.length - 2][0] : 6;
   for (let k = 0; k < N; k++) {
     if (floor[k] >= 0 || voidM[k]) continue;
     const x = k % W, z = (k / W) | 0, d = dist[k];
@@ -382,8 +383,8 @@ function lgCliffs(C) {
     const tt = ro && ro.form === 'arena' && !st.cave ? seats : tiers;
     let add = 0, last = tt[tt.length - 1], ti = 0;
     for (; ti < tt.length; ti++) { const t = tt[ti]; if (d <= t[0] + (ti ? (n1 - 0.5) * 2.4 : 0)) { add = t[1]; break; } }
-    if (!add) add = last[1] + Math.min((d - 6) * far, 5);
-    if (ti > 0) add += Math.round((n2 - 0.5) * (st && st.cave ? 5 : 2.4));
+    if (!add) add = last[1] + Math.min(Math.floor(Math.max(0, d - last0 + (n1 - 0.5) * 4) / 5) * Math.round(far * 12), 6);
+    if (ti > 1 || (st && st.cave && ti > 0)) add += Math.round((n2 - 0.5) * (st && st.cave ? 5 : 2.6));
     if (d < 2.5) add = Math.max(add, 2);
     wallH[k] = Math.min(C.H - 2, Math.round(base + Math.max(2, add)));
   }

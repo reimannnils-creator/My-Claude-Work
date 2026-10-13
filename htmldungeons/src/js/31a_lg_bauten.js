@@ -294,7 +294,7 @@ const LG_CLIFF = {
 // Innenhof: Zinnenmauern, Torpfosten, Ecktürme
 function lgCourtWalls(C, ro) {
   const { W, D, wdist, wnear, region, floor, voidM, wallH } = C, M = C.st.mat;
-  const top = ro.h + 5, R = ro.r * 1.35 + 4;
+  const top = ro.h + 4, R = ro.r * 1.35 + 4;
   const x0 = Math.max(0, Math.floor(ro.x - R)), x1 = Math.min(W - 1, Math.ceil(ro.x + R)), z0 = Math.max(0, Math.floor(ro.z - R)), z1 = Math.min(D - 1, Math.ceil(ro.z + R));
   for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) {
     const k = z * W + x; if (floor[k] >= 0 || voidM[k]) continue;

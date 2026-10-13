@@ -134,8 +134,8 @@ const LG_FORMS = {
       lgEachCell(C, ro, (k, x, z, d, a) => {
         const e = ro.r * lgEdge(ro, a), rel = d / e;
         if (rel > 0.94) return;
-        const ring = Math.floor(d / 2.3), spoke = Math.abs(((a - ro.rot) % (TAU / 8) + TAU) % (TAU / 8) - TAU / 16) * d < 0.6;
-        surf[k] = rel > 0.8 ? M.trim : spoke ? M.pave[1] : ring % 2 ? M.pave[1] : M.pave[0];
+        const spoke = Math.abs(((a - ro.rot + TAU / 16) % (TAU / 8) + TAU) % (TAU / 8) - TAU / 16) * d < 0.55;
+        surf[k] = rel > 0.84 ? M.trim : rel < 0.2 ? M.pave[1] : rel < 0.27 ? M.trim : (spoke || Math.abs(rel - 0.6) < 0.05) ? M.pave[1] : M.pave[0];
       });
       // Mittelstück
       if ((ro.kind === 'room' || ro.kind === 'side')) {
