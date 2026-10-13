@@ -223,8 +223,8 @@ class Pickup {
 function drawItemModel(R, it, x, y, z, rot) {
   const b = itemBase(it) || {};
   const base = M4.create(); M4.identity(base); M4.translate(base, x, y, z); M4.rotateY(base, rot);
-  const pushBoxes = (boxes, m0) => { for (const bb of boxes) { const m = M4.create(); M4.copy(m, m0); M4.translate(m, bb.o[0], bb.o[1], bb.o[2]); if (bb.r) M4.rotateZ(m, bb.r); M4.scale(m, bb.s[0], bb.s[1], bb.s[2]); R.pushBox(m, bb.rgb[0], bb.rgb[1], bb.rgb[2], bb.em || 0, 0, 1, bb.m ?? -1); } };
-  if (it.kind === 'melee' || it.kind === 'ranged') { const m0 = M4.create(); M4.copy(m0, base); M4.rotateX(m0, -Math.PI / 2); M4.translate(m0, 0, 0, -0.45); M4.scale(m0, 0.8, 0.8, 0.8); pushBoxes(weaponBoxes(b.model, b.col || {}), m0); }
+  const pushBoxes = (boxes, m0) => pushParts(R, boxes, m0);
+  if (it.kind === 'melee' || it.kind === 'ranged') { const m0 = M4.create(); M4.copy(m0, base); M4.rotateX(m0, -Math.PI / 2); M4.translate(m0, 0, 0, -0.45); M4.scale(m0, 0.8, 0.8, 0.8); pushBoxes(weaponBoxes(b.model, Object.assign({ variant: b.variant || 0, id: b.id }, b.col || {})), m0); }
   else if (ARMOR_KINDS.includes(it.kind)) {
     const L = (b.look && b.look[it.kind]) || {};
     const col = hexRGB(L.col || L.shirt || L.pants || L.shoes || '#888888');

@@ -85,6 +85,24 @@ function drawRig(R, rig, root, opts = {}) {
 function boneWorld(rig, name, lx = 0, ly = 0, lz = 0) { const i = rig.def.idx[name]; if (i === undefined) return null; return M4.transformPoint(rig.world[i], lx, ly, lz); }
 
 function bx(o, s, c, em = 0, r = 0, m) { return { o, s, c, rgb: hexRGB(c), em, r, m: m === undefined ? -1 : (typeof m === 'string' ? MAT[m] : m) }; }
+// Liste aus bx(...)/mx(...) mit Basismatrix zeichnen (Waffen am Boden, verstaute Waffen, Vorschauen)
+const _pm = M4.create();
+function pushParts(R, parts, m0, o = {}) {
+  const flash = o.flash || 0, alpha = o.alpha ?? 1, emB = o.emBoost || 0;
+  for (const b of parts) {
+    M4.copy(_pm, m0); M4.translate(_pm, b.o[0], b.o[1], b.o[2]);
+    const c = b.rgb;
+    if (b.mesh) {
+      if (b.rot) { M4.rotateY(_pm, b.rot[1]); M4.rotateX(_pm, b.rot[0]); M4.rotateZ(_pm, b.rot[2]); }
+      if (Array.isArray(b.ms)) M4.scale(_pm, b.ms[0], b.ms[1], b.ms[2]); else if (b.ms !== 1) M4.scale(_pm, b.ms, b.ms, b.ms);
+      R.pushMesh(b.mesh, _pm, c[0], c[1], c[2], (b.em || 0) + emB, flash, alpha);
+    } else {
+      if (b.r) M4.rotateZ(_pm, b.r);
+      M4.scale(_pm, b.s[0], b.s[1], b.s[2]);
+      R.pushBox(_pm, c[0], c[1], c[2], (b.em || 0) + emB, flash, alpha, b.m ?? -1);
+    }
+  }
+}
 // Modell-Anhang (statt Box): mesh-ID, Versatz o, Skalierung ms (Zahl|[x,y,z]), Drehung rot [x,y,z], Tönung c, Leuchten em
 function mx(mesh, o = [0, 0, 0], ms = 1, rot = null, c = '#ffffff', em = 0) { return { mesh, o, ms, rot, c, rgb: hexRGB(c), em }; }
 

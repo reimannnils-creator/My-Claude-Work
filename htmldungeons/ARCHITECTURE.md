@@ -30,8 +30,8 @@ node htmldungeons/tools/shot.cjs --out=/pfad/bild.png --steps="level:c1l1;;shot:
 
 * Die Container-GPU ist **SwiftShader (Software)**: ~1–5 Bilder/s. Für Tests `--q=0` oder `--q=1` und kleine Fenster (Standard 960×540).
   `shot.cjs` überspringt Zwischensequenzen automatisch (`G.noCutscenes = true`); mit `--cut` laufen sie (langsam!).
-* Mehrere Agenten teilen sich **4 CPU-Kerne**: Browser-Läufe immer über die Sperre starten:
-  `flock /tmp/hd-chromium.lock node htmldungeons/tools/shot.cjs …` (gilt auch für smoke.cjs).
+* Mehrere Agenten teilen sich **4 CPU-Kerne**: Browser-Läufe immer über die Platzvergabe (max. 2 gleichzeitig) starten:
+  `htmldungeons/tools/browser.sh node htmldungeons/tools/shot.cjs …` (gilt auch für smoke.cjs). Timeout großzügig (5–10 min).
 * Schritte von `shot.cjs`: `hub`, `title`, `level:<id>` (z. B. `level:c3l2`), `rift:<tiefe>`, `wait:<ms>`, `frames:<n>`, `key:<Code>`,
   `shot:<datei>`, `js:<Ausdruck>` (Seitenkontext: `g = window.__game`, `G = g.G`). Beispiel: `js:G.player.x+=4`.
 * Screenshots **ansehen** (Read-Werkzeug auf die PNG) und visuell iterieren. Ziel ist Qualität, nicht nur „läuft“.
@@ -95,13 +95,15 @@ gold hair bark glow feather slime rune brick thatch moss ice sand metal gem pape
     (+ Zubehör wie `eyeL eyeR nose hair hairBack beard hood helmet crown cape robe pack padL padR belt chest core`; siehe `humanoidDef`).
     Animationen und Anhänge greifen darüber zu (`handR` Waffe, `handL` Schild/Bogen). Neue Teile dürfen hinzukommen.
 * Anhänge: `rig.attach[key] = { bone, boxes:[bx(...)|mx(...)], off, rot, scale, em }`. `mx(meshId, o, ms, rot, c, em)` = Mesh-Anhang.
+  Listen aus `bx`/`mx` mit beliebiger Matrix zeichnen: `pushParts(R, liste, mat4, {flash, alpha, emBoost})`.
 * **Überschreib-Register** (Daten bleiben unverändert, Modelle werden ersetzt):
   * `ENEMY_MODELS[gegnerId] = () => rigDef` (auch Bosse: Gegner-ID `boss_<bossId>`, z. B. `boss_dornenwaechter`).
   * `NPC_MODELS[schlüssel] = (o) => rigDef` (Dorfbewohner/Begleiter, vom Tier-/NPC-Paket definiert).
   * `WEAPON_MODELS[art] = (col, it?) => [bx|mx, …]` (07c_weapons.js), `ICON_PAINT[art] = (P) => …` (Symbole, 60_ui_core.js).
-* Waffenarten: `schwert axt hammer dolche speer sense stab klauen keule faust bogen armbrust langbogen schild fackel`.
-  Optional `it.model = { kind, variant: 0..3, col: { metal, wood, acc, glow, em } }` an Waffen-Definitionen (Item-Pakete) –
-  das Waffenmodell-Paket wertet `variant`/`col` aus.
+* Waffenarten (`def.model` der Waffen-Definition): `schwert axt hammer dolche speer sense stab klauen keule faust bogen armbrust langbogen schild fackel`.
+  Waffen-Definitionen (Item-Pakete) haben `model` (Art), `col: { metal, wood, acc, glow, em }` und optional `variant: 0..3`.
+  `weaponBoxes(art, col)` bekommt in `col` zusätzlich `variant` und `id` (Definitions-ID) – das Waffenmodell-Paket kann damit
+  Varianten und Sondermodelle für einzigartige Waffen bauen (`WEAPON_MODELS[art](col)` → Liste aus `bx`/`mx`).
 * Rüstungs-Aussehen (`DB.sets[id].look`): `helm{style,col,col2,crest,mat,em,feather,tip}`, `chest{shirt,sleeve,mat,shoulders,cape,robe,plate,belt,glow,pack}`,
   `legs{pants,mat}`, `boots{shoes,mat}`. helm.style ∈ `helm hood hat cap crown horns mask band visor antlers` (+ neue Stile, die das
   Humanoid-Paket dokumentiert und mit Rückfall auf `helm` behandelt). Unbekannte Felder werden ignoriert.

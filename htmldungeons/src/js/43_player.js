@@ -64,7 +64,8 @@ function weaponAttach(it, side = 'R') {
   if (!it) return null;
   const b = itemBase(it); if (!b) return null;
   const col = b.col || {};
-  return { bone: 'hand' + side, boxes: weaponBoxes(b.model, col), off: [0, -0.04, 0.02], rot: [0, 0, 0] };
+  // col erhält zusätzlich variant (0..3) und id der Waffen-Definition – das Waffenmodell-Paket wertet beides aus
+  return { bone: 'hand' + side, boxes: weaponBoxes(b.model, Object.assign({ variant: b.variant || 0, id: b.id }, col)), off: [0, -0.04, 0.02], rot: [0, 0, 0] };
 }
 
 class Player extends Entity {
@@ -346,7 +347,7 @@ class Player extends Entity {
       // Bogen auf dem Rücken
       const ti = this.rig.def.idx.torso, W = this.rig.world[ti];
       const bm = M4.create(); M4.copy(bm, W); M4.translate(bm, 0.05, this.rig.def.torsoH * 0.55, -0.24); M4.rotateZ(bm, 0.7); M4.rotateY(bm, Math.PI / 2);
-      for (const b of this.stowedBow.boxes) { const m2 = M4.create(); M4.copy(m2, bm); M4.translate(m2, b.o[0], b.o[1], b.o[2]); M4.scale(m2, b.s[0], b.s[1], b.s[2]); R.pushBox(m2, b.rgb[0], b.rgb[1], b.rgb[2], b.em, 0, 1, b.m); }
+      pushParts(R, this.stowedBow.boxes, bm);
     }
     R.pushDecal(this.x, this.y + 0.03, this.z, 0.55, 0, 0, 0, 0, 0.5);
     // Zielkreis im Iso-Modus
