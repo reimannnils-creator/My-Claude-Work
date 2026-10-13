@@ -140,7 +140,14 @@ class StageRun {
     if (h.cheerT > 0) h.cheerT -= dt;
     const cheer = h.cheerT > 0 && h.sitK < 0.4;
     const moving = h.sitK > 0.02 && h.sitK < 0.75 ? 1 : 0; h.wph = (h.wph || 0) + dt * 9 * moving;
-    animate(h.rig, { t, walk: moving * 0.7, phase: h.wph, atk: null, roll: -1, lookY: h.lookY, cheer, hold: h.stand && !cheer });
+    // stehender Held posiert ab und zu mit dem Schwert (Schwung, Hieb von oben)
+    let atk = null;
+    if (h.stand && h.sitK < 0.05 && !cheer) {
+      h.poseT = (h.poseT ?? 2.2) - dt;
+      if (h.poseT < 0) { h.poseK = ((h.poseK || 0) + 1) % 2; h.poseT = 4.5; h.poseP = 0; }
+      if (h.poseP !== undefined && h.poseP < 1) { h.poseP += dt / 0.75; atk = { kind: h.poseK ? 'overhead' : 'slash', p: Math.min(1, h.poseP), combo: 0, side: 1 }; if (h.poseP >= 0.45 && h.poseP - dt / 0.75 < 0.45) AUDIO.play('swing', 0.25); }
+    } else { h.poseT = 2.2; h.poseP = 1; }
+    animate(h.rig, { t, walk: moving * 0.7, phase: h.wph, atk, roll: -1, lookY: h.lookY, cheer, hold: h.stand && !cheer });
     // Sitzen (stufenlos)
     const rig = h.rig, ri = rig.def.idx.root;
     if (k > 0.001) {
@@ -197,7 +204,7 @@ class StageRun {
     const h = this.heroes[this.sel];
     this.selA = this.selA + angDiff(this.selA, h.seat.th) * Math.min(1, dt * 3.2);
     const a = this.selA, wide = innerWidth > innerHeight * 1.2, ca = Math.sin(a), sa = Math.cos(a);
-    out.pos[0] = -ca * 1.0; out.pos[2] = -sa * 1.0; out.pos[1] = 3.0;
+    out.pos[0] = -ca * 2.3; out.pos[2] = -sa * 2.3; out.pos[1] = 3.3;
     const hr = 4.4 - STAGE_STEP, hx = ca * hr, hz = sa * hr, fx = hx - out.pos[0], fz = hz - out.pos[2], fl = Math.hypot(fx, fz) || 1;
     const rx = fz / fl, rz = -fx / fl, off = wide ? 1.15 : 0;
     out.target[0] = hx + rx * off; out.target[1] = 1.2; out.target[2] = hz + rz * off;
