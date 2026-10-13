@@ -63,11 +63,11 @@ for e in man["videos"]:
         official += e["stored"]["duration_s"]
 
 n_img, n_vid = len(man["images"]), len(man["videos"])
-print(f"Bilder: {n_img} (Soll 40) | Videos: {n_vid} Clips (Soll 5-30) | "
+print(f"Bilder: {n_img} (Soll mind. 40) | Videos: {n_vid} Clips (Soll 5-30) | "
       f"Gesamt {total / 60:.1f} min, davon ohne Drittinhalt {official / 60:.1f} min (Soll ca. 20)")
 # Soll-Werte sind nur Hinweise; Fehler gibt es nur bei Integritätsproblemen.
-if n_img != 40:
-    notes.append("Bildanzahl weicht vom Soll (40) ab")
+if n_img < 40:
+    notes.append("Weniger als 40 Bilder")
 if not 5 <= n_vid <= 30:
     notes.append("Clipanzahl liegt außerhalb von 5-30")
 if total < 1200:
