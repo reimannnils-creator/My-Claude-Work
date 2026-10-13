@@ -225,9 +225,10 @@ function hubAusstattung(C, D) {
   // --- Gelehrtenturm-Umfeld: Lesepult, Bücher, Kristalle, Menhir ---
   put('hub_pult', 18.6, -3.3, 0.2); hk(18.6, -3.3, 0.35);
   put('hub_buecher2', 19.6, -3.0, 0.5); put('hub_buecher1', 15.1, -4.2, -0.3);
-  put('hub_kristall', 23.9, -3.4, 0.3, 1.1); hk(23.9, -3.4, 0.45); put('hub_kristall_violett', 14.6, -9.4, 1.1, 0.9);
+  put('hub_kristall', 25.4, -4.4, 0.3, 1.0); hk(25.4, -4.4, 0.45);
+  put('hub_buecherregal', 15.6, -4.62, 0); hr(15.6, -4.62, 0.72, 0.22);
+  put('hub_runensockel', 24.0, -2.6, 0.4); hk(24.0, -2.6, 0.55); C.schwebe = [HUB_CX + 24.0, base + 1.55, HUB_CZ - 2.6]; put('hub_kristall_violett', 14.6, -9.4, 1.1, 0.9);
   put('hub_menhir', 25.6, -8.6, 0.4, 0.9); hk(25.6, -8.6, 0.55);
-  licht(23.9, 1.0, -3.4, 5, 0.6, 1.2, 2.0);
   // --- Markt: Kisten, Fässer, Säcke, Karren ---
   put('hub_karren', 11.2, -9.2, 0.6); hr(11.4, -9.1, 1.0, 0.65, 0.6);
   put('hub_fass', 15.9, -12.4, 0.3); put('hub_fass', 16.0, -13.2, 1.1, 0.9); hr(15.95, -12.8, 0.35, 0.8);
@@ -278,10 +279,10 @@ function hubAusstattung(C, D) {
   // --- Bach: Steg, Boot, Schilf, Seerosen, Steine ---
   const sx = C.steg.x - HUB_CX, sz = C.steg.z - HUB_CZ;
   D.mesh('hub_steg', C.steg.x, base + 0.02, C.steg.z + 0.3, 0, 1);
-  D.mesh('hub_boot', C.steg.x + 2.0, base - 1.08, C.steg.z + 3.2, 0.25, 1);
-  D.mesh('hub_boot', HUB_CX - 18, base - 1.08, hubFlussZ(HUB_CX - 18) + 0.6, 1.6, 0.9);
+  D.mesh('hub_boot', C.steg.x + 2.0, base - 1.2, C.steg.z + 3.2, 0.25, 1);
+  D.mesh('hub_boot', HUB_CX - 18, base - 1.2, hubFlussZ(HUB_CX - 18) + 0.6, 1.6, 0.9);
   D.scatter({ ids: ['hub_schilf'], on: 'any', density: 0.32, scale: [0.7, 1.15], avoid: 0, area: (x, z) => C.ufer[z * C.W + x] && !C.deck[z * C.W + x] && hash3(x, z, 2) < 0.75, noQ: true });
-  D.scatter({ ids: ['hub_seerose'], on: 'water', density: 0.08, scale: [0.8, 1.3], avoid: 0, yOff: -0.12, area: (x, z) => !C.deck[z * C.W + x], noQ: true });
+  D.scatter({ ids: ['hub_seerose'], on: 'water', density: 0.08, scale: [0.8, 1.3], avoid: 0, yOff: -0.165, area: (x, z) => !C.deck[z * C.W + x], noQ: true });
   D.scatter({ ids: ['hub_kiesel'], on: 'any', density: 0.15, scale: [0.8, 1.6], avoid: 0, area: (x, z) => C.ufer[z * C.W + x] === 1 });
   // --- Felder: Weizen, Vogelscheuche, Heuballen ---
   D.scatter({ ids: ['hub_weizen'], on: 'walk', density: 1, scale: [0.95, 1.1], avoid: 0, jitter: 0.08, area: (x, z) => C.feld[z * C.W + x] && z >= HUB_CZ + 20 && x >= HUB_CX + 3 && x < HUB_CX + 12, noQ: true });
@@ -361,11 +362,17 @@ class HubBelebung extends Prop {
     const t = G.time + this.t * 0;
     if (this.art === 'flamme') {
       const p1 = 1 + Math.sin(t * 7.3) * 0.06 + Math.sin(t * 11.1) * 0.04, p2 = 1 + Math.sin(t * 9.7 + 1) * 0.08;
-      R.pushMeshAt('hub_flamme', this.x, this.y, this.z, t * 0.6, [p1, p2 * 1.05, p1], 1, 1, 1, 0.5);
-      R.pushMeshAt('hub_flamme', this.x, this.y + 0.05, this.z, -t * 0.9 + 1.3, [p2 * 0.75, p1 * 1.25, p2 * 0.75], 1, 0.9, 0.8, 0.6);
-      R.pushMeshAt('hub_flamme_kern', this.x, this.y, this.z, t * 1.3, [p1, p2, p1], 1, 1, 1, 0.8);
+      R.pushMeshAt('hub_flamme', this.x, this.y, this.z, t * 0.5, [p1, p2 * 1.1, p1]);
+      R.pushMeshAt('hub_flamme', this.x, this.y + 0.04, this.z, -t * 0.8 + 1.3, [p2 * 0.72, p1 * 1.35, p2 * 0.72], 1, 0.95, 0.85);
+      R.pushMeshAt('hub_flamme_kern', this.x, this.y + 0.02, this.z, t * 1.2, [p1, p2 * 1.15, p1]);
       const fl = 0.85 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.7) * 0.07;
       R.addLight(this.x, this.y + 2.2, this.z, 24 * fl, 3.2 * fl, 1.8 * fl, 0.75 * fl);
+    } else if (this.art === 'kristall') {
+      const y = this.y + Math.sin(t * 1.6) * 0.12;
+      R.pushMeshAt('hub_schwebekristall', this.x, y, this.z, t * 0.7, 1, 1, 1, 1, 0.3 + Math.sin(t * 3) * 0.15);
+      R.pushMeshAt('hub_runenring', this.x, this.y - 0.35, this.z, -t * 0.5, 1, 1, 1, 1, 0.2, 0, 1, 0.25, 0);
+      R.addLight(this.x, y + 0.3, this.z, 6, 0.5, 1.0, 1.8);
+      if (rnd() < 0.08) FX.add({ x: this.x + rnd.range(-0.4, 0.4), y: y + rnd.range(-0.3, 0.5), z: this.z + rnd.range(-0.4, 0.4), vy: 0.4, life: 1.2, size: 0.06, col: [0.5, 0.85, 1], shape: 1, drag: 0 });
     } else if (this.art === 'muehle') {
       R.pushMeshAt('hub_muehle_fluegel', this.x, this.y, this.z, this.yaw, 1, 1, 1, 1, 0, 0, 1, 0, -t * 0.55);
     }
@@ -376,7 +383,9 @@ class HubBelebung extends Prop {
 function hubBaueWelt(run, titleMode) {
   const W = HUB_W, D = HUB_D, base = HUB_BASE;
   const bio = BIOMES.lager;
-  const world = new VoxelWorld(W, HUB_H, D, bio.pal); world.seed = 4242;
+  // Eigene Palette: grasgrüne Seitenflächen, damit Hänge und Ufer nicht als braune Stufen wirken
+  const pal = Object.assign({}, bio.pal, { [B.GRASS]: { top: '#7cc44a', side: '#62903c' }, [B.PATH]: { top: '#c8a874', side: '#9a7a50' } });
+  const world = new VoxelWorld(W, HUB_H, D, pal); world.seed = 4242;
   const N = W * D;
   const C = { W, D, base, world, floor: new Int16Array(N).fill(-1), walk: new Uint8Array(N), hmap: new Int16Array(N), region: new Int16Array(N).fill(-1), isCorr: new Uint8Array(N) };
   C.ob = new HubHindernis(W, D, base);
@@ -392,6 +401,7 @@ function hubBaueWelt(run, titleMode) {
   const L = { spec: run.spec, bio, world, W, D, H: HUB_H, rooms: [{ id: 0, x: HUB_CX, z: HUB_CZ, r: 34, h: base, main: true, kind: 'start' }], corr: [], floor: C.floor, region: C.region, isCorr: C.isCorr, walk: C.walk, hmap: C.hmap, lights: [], fires: [], props: [], pools: [], rng: RNG(4242) };
   run.L = L; run.bio = bio; run.world = world;
   run.env = JSON.parse(JSON.stringify(bio.env)); run.env.sunDir = V3.norm(run.env.sunDir);
+  run.env.fogDen = Math.min(run.env.fogDen ?? 0.009, 0.0065);
   run.explored = new Uint8Array(N).fill(1);
   run.roomState = [{ id: 0, cleared: true, entered: true }];
   run.flowT = 0; run.fires = [];
@@ -415,10 +425,19 @@ function hubBaueWelt(run, titleMode) {
   for (const f of C.feuer) add(new HubBelebung(f[0], f[1], f[2], { art: 'feuer', s: f[3] || 0.5, gross: (f[3] || 0) > 1 }));
   for (const s of C.rauch) add(new HubBelebung(s[0], s[1], s[2], { art: 'rauch' }));
   for (const g of C.glut) add(new HubBelebung(g[0], g[1], g[2], { art: 'glut' }));
+  if (C.schwebe) add(new HubBelebung(C.schwebe[0], C.schwebe[1], C.schwebe[2], { art: 'kristall' }));
   const mu = HUB_GEB.find((b) => b.id === 'hub_muehle'), mf = HUB_BAU.hub_muehle.fluegel, mp = hubXf(mu, mf[0], mf[2]);
   add(new HubBelebung(HUB_CX + mp[0], base + mf[1], HUB_CZ + mp[1], { art: 'muehle', yaw: mu.ry }));
   run.hubC = C;
   return C;
 }
 // Freizuhaltende Plätze (Requisiten/Figuren): [x, z, r]
+// Lager-Stimmung: Pollen, Löwenzahnflug, vereinzelt treibende Blätter (ersetzt den eingebauten 'pollen'-Effekt)
+AMBIENT_FX.lichtwacht = (run, p, dt) => {
+  const c = p || (G.cam ? { x: G.cam.target[0], y: G.cam.target[1], z: G.cam.target[2] } : null); if (!c) return;
+  if (rnd() < dt * 9) FX.add({ x: c.x + rnd.range(-12, 12), y: c.y + rnd.range(0.4, 3.5), z: c.z + rnd.range(-12, 12), vx: rnd.range(0.1, 0.4), vy: rnd.range(-0.05, 0.12), vz: rnd.range(-0.1, 0.2), life: 4, size: 0.045, col: [1, 0.97, 0.75], shape: 1, drag: 0 });
+  if (rnd() < dt * 1.2) FX.add({ x: c.x + rnd.range(-10, 10), y: c.y + rnd.range(1, 4), z: c.z + rnd.range(-10, 10), vx: rnd.range(0.3, 0.7), vy: rnd.range(-0.02, 0.1), vz: rnd.range(0, 0.3), life: 6, size: 0.08, col: [1, 1, 1], a: 0.7, add: false, shape: 1, drag: 0 });
+  if (rnd() < dt * 0.8) { const herbst = rnd() < 0.5; FX.add({ x: c.x + rnd.range(-9, 9), y: c.y + rnd.range(3, 6), z: c.z + rnd.range(-9, 9), vx: rnd.range(0.2, 0.6), vy: -0.45, vz: rnd.range(-0.2, 0.2), life: 7, size: 0.1, col: herbst ? [0.95, 0.55, 0.15] : [1, 0.75, 0.85], a: 0.9, add: false, shape: 0, spin: rnd.range(-3, 3), drag: 0 }); }
+};
+BIOMES.lager.ambient = 'lichtwacht';
 const HUB_FREI = [[0, 10, 1.5], [5.5, -13, 1.6], [0, -27, 2.2], [-6.6, 3.9, 1.0], [-9.5, -9.5, 1.0], [-14, 5.5, 1.2], [-10, -12.3, 0.8], [13.5, -13.4, 0.8], [3.6, -10.6, 0.8], [17.5, -2.6, 0.8], [-13.6, -7.2, 0.8]];

@@ -583,17 +583,22 @@ regMesh('hub_leuchtfeuer', (m) => {
   m.jitter(0.035, 101).shadeByHeight(0, 1.5, 0.3);
 });
 HUB_BAU.hub_leuchtfeuer = { obstKreis: [[0, 0, 2.25]], licht: [[0, 6.2, 0, 22, 3.0, 1.75, 0.75], [0, 1.6, 0, 7, 1.2, 0.8, 0.4]], flamme: [0, 4.4, 0] };
-// Flammenschichten (werden pro Bild animiert gezeichnet)
+// Flammenschichten (werden pro Bild animiert gezeichnet): Zungen aus Drehkörpern
+HK.zunge = (h, r) => [[r * 0.45, 0], [r, h * 0.16], [r * 0.92, h * 0.36], [r * 0.6, h * 0.58], [r * 0.26, h * 0.8], [r * 0.06, h * 0.95], [0, h]];
 regMesh('hub_flamme', (m) => {
-  const prof = (r, h) => [[r * 0.6, 0], [r, h * 0.18], [r * 0.85, h * 0.45], [r * 0.45, h * 0.75], [0.0, h]];
-  HK.c(m, '#ff6a1a', -1, 2.2); m.wind(0.3); m.lathe(prof(1.0, 2.4), 10);
-  for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; m.save().t(Math.cos(a) * 0.55, 0.1, Math.sin(a) * 0.55).rz(Math.cos(a) * 0.25).rx(-Math.sin(a) * 0.25); m.lathe(prof(0.4, 1.5 + (i % 2) * 0.4), 7); m.restore(); }
+  m.wind(0.3);
+  HK.c(m, '#ff5a14', -1, 1.25); m.lathe(HK.zunge(1.25, 0.95), 10);
+  for (let i = 0; i < 7; i++) {
+    const a = i / 7 * TAU + 0.3, d = 0.62 + (i % 2) * 0.18, h = 0.65 + ((i * 37) % 5) * 0.13;
+    HK.c(m, i % 2 ? '#ff6a18' : '#ff8a24', -1, 1.4);
+    m.save().t(Math.cos(a) * d, 0, Math.sin(a) * d).rz(-Math.cos(a) * 0.32).rx(Math.sin(a) * 0.32); m.lathe(HK.zunge(h, 0.3), 6); m.restore();
+  }
   m.wind(0);
 });
 regMesh('hub_flamme_kern', (m) => {
-  const prof = (r, h) => [[r * 0.6, 0], [r, h * 0.2], [r * 0.8, h * 0.5], [r * 0.35, h * 0.8], [0, h]];
-  HK.c(m, '#ffd25a', -1, 3.2); m.lathe(prof(0.62, 1.7), 9);
-  HK.c(m, '#fff6d0', -1, 4.0); m.save().t(0, 0.05, 0); m.lathe(prof(0.32, 1.0), 7); m.restore();
+  HK.c(m, '#ffb030', -1, 1.9); m.lathe(HK.zunge(1.05, 0.62), 8);
+  for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; HK.c(m, '#ffc848', -1, 2.0); m.save().t(Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3); m.lathe(HK.zunge(0.7, 0.25), 6); m.restore(); }
+  HK.c(m, '#fff0b0', -1, 2.6); m.save().t(0, 0.02, 0); m.lathe(HK.zunge(0.55, 0.32), 6); m.restore();
 });
 
 // ---------- Windmühle ----------
@@ -790,3 +795,15 @@ regMesh('hub_waescheleine', (m) => {
   }
 });
 for (let v = 0; v < 4; v++) HUB_BAU['hub_stand' + v] = { obst: [[0, 0.45, 1.4, 0.3], [-1.34, -0.55, 0.12, 0.12], [1.34, -0.55, 0.12, 0.12]].concat(v === 0 ? [[1.0, 1.1, 0.3, 0.3], [-1.6, 0.9, 0.45, 0.35]] : v === 1 ? [[-1.65, 0.6, 0.35, 0.35]] : v === 2 ? [[-1.7, 0.9, 0.3, 0.3], [1.75, 0.75, 0.35, 0.35]] : [[1.75, 0.6, 0.4, 0.35]]) };
+// ---------- Oswins Runensockel mit schwebendem Kristall ----------
+regMesh('hub_runensockel', (m) => {
+  HK.c(m, '#8c877e', 'cobble'); m.save().ry(Math.PI / 6); m.cyl(0.55, 0.5, 0.2, 6); m.restore();
+  HK.c(m, '#a39d92', 'marble'); m.save().t(0, 0.2, 0).ry(Math.PI / 6); m.cyl(0.36, 0.28, 0.75, 6, { caps: false }); m.t(0, 0.75, 0); m.cyl(0.32, 0.42, 0.16, 6); m.restore();
+  HK.c(m, '#7ad8ff', 'rune', 1.0); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + Math.PI / 6; m.save().ry(-a).t(0, 0.55, 0.3); m.box(0.08, 0.22, 0.02); m.restore(); }
+  HK.c(m, '#6a9a44', 'moss'); m.save().t(0.1, 0.18, 0.1); m.sphere(0.3, { seg: 6, rings: 3, hemi: true, sy: 0.3, noise: 0.4, seed: 3 }); m.restore();
+});
+regMesh('hub_schwebekristall', (m) => {
+  HK.c(m, '#9ae6ff', 'crystal', 1.1); m.crystal(0.16, 0.55, { seg: 6 }); m.save().s(1, -1, 1); m.crystal(0.16, 0.35, { seg: 6 }); m.restore();
+  HK.c(m, '#c8f4ff', 'crystal', 1.4); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; m.save().t(Math.cos(a) * 0.32, 0.15 + i * 0.08, Math.sin(a) * 0.32).rz(0.4).rx(0.3 * i); m.crystal(0.05, 0.18, { seg: 4 }); m.restore(); }
+});
+regMesh('hub_runenring', (m) => { HK.c(m, '#7ad8ff', 'rune', 1.2); m.torus(0.48, 0.02, 20, 3); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; m.save().ry(-a).t(0, 0, 0.48); m.box(0.07, 0.07, 0.015); m.restore(); } });
