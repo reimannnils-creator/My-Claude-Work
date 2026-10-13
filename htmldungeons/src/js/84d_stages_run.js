@@ -74,7 +74,7 @@ class StageRun {
     this.from = { pos: this.cam.pos.slice(), target: this.cam.target.slice(), fov: this.cam.fov };
     this.blendT = 0; this.blendDur = o.dur || 1.6; this.mode = mode; this.modeT = 0;
     if (mode === 'select') { this.selA = this.camAngle(); this.select(o.sel ?? this.sel, true); }
-    if (mode === 'title') { for (const h of this.heroes) h.stand = false; }
+    if (mode === 'title') { for (const h of this.heroes) h.stand = false; this.shot = 0; this.shotT = 0; }
   }
   camAngle() { const p = this.cam.pos; return Math.atan2(p[0], p[2]); }
   select(i, quiet) {
@@ -90,7 +90,7 @@ class StageRun {
     this.from = { pos: this.cam.pos.slice(), target: this.cam.target.slice(), fov: this.cam.fov }; this.blendT = 0; this.blendDur = 1.8;
     const p = this.heroPos(h, 1.0);
     FX.ring(p[0], h.y + 0.1, p[2], 0.6, 28, { out: 2.4, vy: 2.5, life: 1.1, size: 0.16, col: [1, 0.85, 0.4], col2: [1, 0.5, 0.2], drag: 1.2 });
-    FX.burst(p[0], h.y + 1.2, p[2], 30, { speed: 3, life: 1.4, size: 0.12, col: [1, 0.9, 0.5], col2: [1, 0.6, 0.2], grav: -1.5, drag: 1.5, shape: 0, up: 0.9 });
+    FX.burst(p[0], h.y + 1.2, p[2], 30, { speed: 3, life: 1.4, size: 0.12, col: [1, 0.9, 0.5], col2: [1, 0.6, 0.2], grav: -1.5, drag: 1.5, shape: 1, up: 0.9 });
     AUDIO.play('levelUp', 0.6);
   }
   heroPos(h, lift = 0) { const k = 1 - h.sitK, fx = -Math.sin(h.seat.th), fz = -Math.cos(h.seat.th); return [h.seat.x + fx * k * 0.75, h.y + lift, h.seat.z + fz * k * 0.75]; }
@@ -101,7 +101,8 @@ class StageRun {
     this.t += dt; this.modeT += dt; this.introT += dt;
     const t = this.t;
     // Gespräch am Feuer: wechselnde Sprecher, Köpfe drehen sich
-    this.speakT -= dt; if (this.speakT <= 0) { this.speaker = (this.speaker + 1 + Math.floor(rnd() * 6)) % 8; this.speakT = 3 + rnd() * 4; }
+    if (this.mode === 'select' || this.mode === 'confirm') this.speaker = this.sel; // alle schauen zum gewählten Helden
+    else { this.speakT -= dt; if (this.speakT <= 0) { this.speaker = (this.speaker + 1 + Math.floor(rnd() * 6)) % 8; this.speakT = 3 + rnd() * 4; } }
     for (const h of this.heroes) this.updateHero(h, dt);
     // Funken und Rauch
     if (rnd() < dt * 26) FX.add({ x: rnd.range(-0.35, 0.35), y: 0.5 + rnd() * 0.3, z: rnd.range(-0.35, 0.35), vx: rnd.range(-0.4, 0.4) + 0.25, vy: rnd.range(1.4, 3.2), vz: rnd.range(-0.4, 0.4), life: rnd.range(1.2, 2.6), size: rnd.range(0.07, 0.13), size2: 0.02, col: [1, 0.72, 0.3], col2: [1, 0.22, 0.05], grav: -0.3, drag: 0.5, shape: 1 });
@@ -112,6 +113,8 @@ class StageRun {
     // Runenglimmer (Nia)
     const nia = this.heroes.find((h) => h.h.id === 'nia');
     if (nia && rnd() < dt * 6) { const p = this.niaBook(nia); FX.add({ x: p[0] + rnd.range(-0.2, 0.2), y: p[1], z: p[2] + rnd.range(-0.2, 0.2), vy: rnd.range(0.3, 0.7), life: 1.4, size: 0.1, size2: 0.02, col: [0.5, 0.85, 1], col2: [0.8, 0.5, 1], grav: -0.2, shape: 1 }); }
+    // fallende Blätter (Eichen)
+    if (rnd() < dt * 1.6) { const o = rnd() < 0.6 ? [-13.5, 6.2] : [19.5, 4.5]; FX.add({ x: o[0] + rnd.range(-3, 3), y: stgH(o[0], o[1]) + rnd.range(4, 7), z: o[1] + rnd.range(-3, 3), vx: rnd.range(0.3, 0.9), vy: -0.6, vz: rnd.range(-0.3, 0.3), life: 6, size: 0.09, size2: 0.08, col: rnd.pick([[0.95, 0.55, 0.15], [1, 0.75, 0.2], [0.8, 0.35, 0.12]]), a: 0.9, add: false, grav: 0.02, drag: 0.2, shape: 1 }); }
     // Glühwürmchen
     if (rnd() < dt * 3) { const a = rnd() * TAU, d = rnd.range(7, 16), x = Math.sin(a) * d, z = Math.cos(a) * d * 0.8 - 2; if (z < stgEdgeZ(x) - 1) FX.add({ x, y: stgH(x, z) + rnd.range(0.4, 1.6), z, vx: rnd.range(-0.3, 0.3), vy: rnd.range(-0.1, 0.15), vz: rnd.range(-0.3, 0.3), life: rnd.range(3, 5), size: 0.14, size2: 0.1, col: [0.85, 1, 0.45], grav: 0, drag: 0.1, shape: 1 }); }
   }
@@ -155,12 +158,34 @@ class StageRun {
     if (rig.attach.weapon) rig.attach.weapon.scale = h.sitK < 0.5 ? 1 : 0.0001;
   }
   // ---------- Kamera ----------
-  camTitle(out) {
-    const t = this.t, a = Math.PI + 0.2 + Math.sin(t * 0.06) * 0.14, d = 13 + Math.sin(t * 0.045) * 0.8;
+  // Titel: wechselnde, langsame Kameraeinstellungen (Hauptbild, Feuer-Nahaufnahme, Klippenblick)
+  camTitle(out, dt) {
+    const t = this.t, wide = innerWidth > innerHeight * 1.2;
+    this.shotT = (this.shotT || 0) + (dt || 0);
+    const dur = [30, 15, 15][this.shot || 0];
+    if (this.shotT > dur && this.introT > 8 && this.blendT >= 1) {
+      this.shot = ((this.shot || 0) + 1) % 3; this.shotT = 0;
+      this.from = { pos: this.cam.pos.slice(), target: this.cam.target.slice(), fov: this.cam.fov }; this.blendT = 0; this.blendDur = 3.2;
+    }
+    const st = this.shot || 0, u = this.shotT;
+    if (st === 1) {
+      // tief am Feuer, Blick durch die Flammen auf die Helden
+      const a = Math.PI + 0.75 - u * 0.025;
+      out.pos[0] = Math.sin(a) * 6.4; out.pos[2] = Math.cos(a) * 6.4; out.pos[1] = 1.55 + u * 0.01;
+      out.target[0] = 0.4 + (wide ? -1.6 : 0); out.target[1] = 1.15; out.target[2] = 3.0; out.fov = 42;
+      return;
+    }
+    if (st === 2) {
+      // hinter den Helden an der Kante: Blick über das Tal zur Burg
+      out.pos[0] = 3.2 - u * 0.06; out.pos[1] = 2.6 + u * 0.015; out.pos[2] = 1.4 + u * 0.03;
+      out.target[0] = -12 - u * 0.4; out.target[1] = -4; out.target[2] = 140; out.fov = 46;
+      return;
+    }
+    const a = Math.PI + 0.2 + Math.sin(t * 0.06) * 0.14, d = 13 + Math.sin(t * 0.045) * 0.8;
     out.pos[0] = Math.sin(a) * d; out.pos[2] = Math.cos(a) * d; out.pos[1] = 4.8 + Math.sin(t * 0.05 + 1) * 0.4;
     // Blickpunkt rechts der Bildmitte (links liegt das Menü)
     const px = 0.6, py = 2.6, pz = 4.2, fx = px - out.pos[0], fz = pz - out.pos[2], fl = Math.hypot(fx, fz) || 1, rx = fz / fl, rz = -fx / fl;
-    const off = (innerWidth > innerHeight * 1.2) ? 3.4 : 0.6;
+    const off = wide ? 3.4 : 0.6;
     out.target[0] = px + rx * off; out.target[1] = py; out.target[2] = pz + rz * off;
     out.fov = 50;
     // Einstieg: vom Himmel herabschwenken
@@ -186,7 +211,7 @@ class StageRun {
   }
   camera(dt, cam) {
     const want = this._want || (this._want = { pos: [0, 0, 0], target: [0, 0, 0], fov: 50 });
-    if (this.mode === 'select') this.camSelect(want, dt); else if (this.mode === 'confirm') this.camConfirm(want, dt); else this.camTitle(want);
+    if (this.mode === 'select') this.camSelect(want, dt); else if (this.mode === 'confirm') this.camConfirm(want, dt); else this.camTitle(want, dt);
     const c = this.cam;
     if (this.from && this.blendT < 1) {
       this.blendT = Math.min(1, this.blendT + dt / this.blendDur);
@@ -234,6 +259,12 @@ class StageRun {
       drawRig(R, h.rig, _stM, {});
       if (h.sitK < 0.95) R.pushDecal(p[0], h.ground + 0.03, p[2], 0.55, 0, 0, 0, 0, 0.4 * (1 - h.sitK));
     }
+    // Hervorhebung des gewählten Helden: Lichtkegel und Leuchtring
+    if (this.mode === 'select' || this.mode === 'confirm') {
+      const h = this.heroes[this.sel], p = this.heroPos(h), k = 1 - h.sitK, pu = 0.85 + Math.sin(t * 3) * 0.15;
+      R.addLight(p[0] - Math.sin(h.seat.th) * 1.2, h.ground + 2.6, p[2] - Math.cos(h.seat.th) * 1.2, 5.5, 1.6 * k, 1.25 * k, 0.7 * k);
+      if (k > 0.05) R.pushDecal(p[0], h.ground + 0.04, p[2], 0.95, 4, 1, 0.78 * pu, 0.35, 0.9 * k);
+    }
     // Runenbuch schwebt vor Nia
     if (nia) { const b = this.niaBook(nia); M4.identity(_stM); M4.translate(_stM, b[0], b[1], b[2]); M4.rotateY(_stM, nia.yaw + Math.PI); M4.rotateX(_stM, -0.5 + Math.sin(t * 1.1) * 0.05); R.pushMesh('ttl_runebook', _stM, 1, 1, 1, 0.2); R.pushParticle(b[0], b[1] + 0.05, b[2], 0.7, 0.4, 0.8, 1, 0.35, true, 1, 0); }
     // Windmühle
@@ -247,6 +278,9 @@ class StageRun {
       M4.copy(_stM2, _stM); M4.rotateZ(_stM2, flap); R.pushMesh('ttl_bird_wing', _stM2, 0.9, 0.9, 0.95);
       M4.copy(_stM3, _stM); M4.scale(_stM3, -1, 1, 1); M4.rotateZ(_stM3, flap); R.pushMesh('ttl_bird_wing', _stM3, 0.9, 0.9, 0.95);
     }
+    // Kaminrauch in den Dörfern, Talnebel
+    for (const sm of L.smokes) for (let j = 0; j < 4; j++) { const k = ((t * 0.12 + sm[3] + j * 0.25) % 1); R.pushParticle(sm[0] + k * 3.5, sm[1] + k * 9, sm[2] + k * 1.2, 1.2 + k * 3.2, 0.62, 0.56, 0.6, 0.32 * (1 - k) * Math.min(1, k * 6), false, 1, 0); }
+    for (const mi of L.mists) R.pushParticle(mi[0] + Math.sin(t * 0.03 + mi[4]) * 8, mi[1], mi[2], mi[3], 0.95, 0.7, 0.7, 0.16, false, 1, 0);
     // Himmel: Wolken treiben, Prisma-Leuchten wabern, Splitter schweben
     for (const c of L.clouds) R.pushMeshAt('ttl_cloud' + c.k, c.x + Math.sin(t * 0.01 + c.z) * 6 + t * 0.25, c.y, c.z, 0, c.s);
     // Prisma-Leuchten: Vorhänge aus additiven Lichtschleiern

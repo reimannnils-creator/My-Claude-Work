@@ -94,3 +94,13 @@
 .hs-hint b{color:var(--gold2)}
 .hs-screen.hs-leave .hs-card,.hs-screen.hs-leave .hs-bar,.hs-screen.hs-leave .hs-btns,.hs-screen.hs-leave .hs-top,.hs-screen.hs-leave .hs-hint{opacity:0;transition:opacity .5s}
 @media (max-width:760px){.hs-card{top:auto;bottom:24vh;width:92vw;left:4vw;max-height:40vh}.ttl-left{width:100vw}.ttl-menu{width:86vw}.ttl-logo{width:86vw}.ttl-save{display:none}}
+/* Start-Splash (body.html), bis die Titelbühne steht */
+#boot{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 60%,#3a1f2a 0%,#140a14 55%,#07040a 100%);transition:opacity .9s ease;pointer-events:none}
+#boot.off{opacity:0}
+#boot .bt-in{text-align:center;animation:btIn 1s ease both}
+@keyframes btIn{from{opacity:0;transform:scale(.96)}}
+#boot .bt-k{font:bold 13px "Trebuchet MS",sans-serif;letter-spacing:6px;text-transform:uppercase;color:#e8b84a}
+#boot .bt-n{font-family:Impact,"Arial Black",sans-serif;font-size:clamp(34px,6vw,72px);letter-spacing:4px;color:#fff1cc;text-shadow:0 4px 0 #2a1406,0 0 30px #ff9a3a66;margin:4px 0 14px}
+#boot .bt-gem{width:20px;height:20px;margin:0 auto 14px;transform:rotate(45deg);background:linear-gradient(135deg,#bff4ff,#5ab8ff 45%,#a070ff);box-shadow:0 0 18px #8ad8ff;animation:btGem 1.4s ease-in-out infinite}
+@keyframes btGem{50%{transform:rotate(225deg) scale(1.2)}}
+#boot .bt-s{font:14px "Trebuchet MS",sans-serif;color:#cbbfa8;letter-spacing:1px}

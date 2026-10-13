@@ -275,6 +275,20 @@ regMesh('ttl_fallenlog', (m) => {
   for (const [x, z] of [[-0.3, 0.33], [-0.1, 0.36], [0.9, 0.3]]) { m.save().t(x, 0.3, z).rx(1.2); m.color('#e8dcc0').mat(-1); m.cyl(0.02, 0.018, 0.06, 5, { caps: false }); m.t(0, 0.06, 0); m.color('#d8a03a'); m.sphere(0.05, { seg: 6, rings: 3, hemi: true }); m.restore(); }
   m.jitter(0.05, 4);
 });
+regMesh('ttl_leaves', (m) => {
+  // herabgefallenes Laub (flache Karten am Boden)
+  const r = RNG(41); m.mat('leaf');
+  for (let i = 0; i < 22; i++) { const a = r() * TAU, d = Math.sqrt(r()) * 1.4; m.save().t(Math.cos(a) * d, 0.015 + r() * 0.02, Math.sin(a) * d).ry(r() * TAU).rx(-Math.PI / 2 + r.range(-0.2, 0.2)); m.color(r.pick(['#e8902c', '#f2b83a', '#c85a24', '#d8a03a', '#a8502a'])); m.card(0.12, 0.16, { bend: 0.02, windTop: 0 }); m.restore(); }
+});
+regMesh('ttl_twigs', (m) => {
+  const r = RNG(43); m.color('#5e4330').mat('bark');
+  for (let i = 0; i < 5; i++) { const a = r() * TAU, x = r.range(-0.5, 0.5), z = r.range(-0.5, 0.5), l = r.range(0.25, 0.55); m.tube([[x, 0.03, z], [x + Math.cos(a) * l * 0.5, 0.05, z + Math.sin(a) * l * 0.5], [x + Math.cos(a + 0.4) * l, 0.03, z + Math.sin(a + 0.4) * l]], 0.018, 4); }
+  for (let i = 0; i < 4; i++) { m.save().t(r.range(-0.5, 0.5), 0, r.range(-0.5, 0.5)).ry(r() * 3); m.color(stgHex([0.5 + r() * 0.1, 0.48, 0.44])).mat('stone'); m.rock(r.range(0.05, 0.1), { seed: i + 9, sy: 0.6, seg: 6, rings: 4 }); m.restore(); }
+});
+regMesh('ttl_mushrooms', (m) => {
+  const r = RNG(45);
+  for (let i = 0; i < 5; i++) { const x = r.range(-0.2, 0.2), z = r.range(-0.2, 0.2), h = r.range(0.06, 0.16), s = r.range(0.05, 0.1); m.save().t(x, 0, z).rz(r.range(-0.2, 0.2)); m.color('#efe4c8').mat(-1); m.cyl(s * 0.3, s * 0.25, h, 6, { caps: false }); m.t(0, h, 0); m.color(i % 2 ? '#d8452e' : '#c88a3a'); m.sphere(s, { seg: 8, rings: 4, hemi: true, sy: 0.7 }); m.color('#fff6e0', 0.05); for (let k = 0; k < 3; k++) { m.save().t(r.range(-s * 0.5, s * 0.5), s * 0.55, r.range(-s * 0.5, s * 0.5)); m.sphere(s * 0.14, { seg: 4, rings: 2 }); m.restore(); } m.emissive(0); m.restore(); }
+});
 // Kleines Fachwerkhaus (Ferne) und Bauernhof
 for (let k = 0; k < 3; k++) {
   regMesh('ttl_house' + k, (m) => {
@@ -349,7 +363,7 @@ function stgBuildFields(m) {
 const STG_SEATS = [];   // Sitzplätze der Helden (Bogen um das Feuer, zur Klippe hin)
 (function () { const r = 4.4; for (let i = 0; i < 8; i++) { const th = (-98 + i * 28) * Math.PI / 180; STG_SEATS.push({ th, x: Math.sin(th) * r, z: Math.cos(th) * r }); } })();
 function stgLayout() {
-  const L = { banners: [], lanterns: [], pennants: [], lights: [], mills: [], shards: [], clouds: [], auroras: [], items: [] };
+  const L = { banners: [], lanterns: [], pennants: [], lights: [], mills: [], shards: [], clouds: [], auroras: [], items: [], smokes: [], mists: [] };
   const R0 = RNG(1234);
   const near = new MB(), mid = new MB(), far = new MB(), terr = new MB(), grass = new MB();
   const bake = (mb, id, x, z, ry = 0, sc = 1, o = {}) => { const y = (o.y ?? stgH(x, z)) + (o.dy || 0); bakeInto(mb, id, x, y, z, ry, sc, o); return y; };
@@ -436,6 +450,12 @@ function stgLayout() {
     else if (pick < 0.78) bake(mid, 'ttl_flowers' + R0.int(0, 2), x, z, R0() * TAU, R0.range(0.8, 1.4));
     else bake(mid, 'ttl_rock' + R0.int(0, 3), x, z, R0() * TAU, R0.range(0.35, 0.9), { dy: -0.15 });
   }
+  // Laub unter den Eichen, Zweige, Pilze
+  for (let i = 0; i < 9; i++) bake(mid, 'ttl_leaves', -13.5 + R0.range(-3, 3), 6.2 + R0.range(-3, 3), R0() * TAU, R0.range(0.8, 1.3), { dy: 0.0 });
+  for (let i = 0; i < 6; i++) bake(mid, 'ttl_leaves', 19.5 + R0.range(-3, 3), 4.5 + R0.range(-3, 3), R0() * TAU, R0.range(0.8, 1.3));
+  for (let i = 0; i < 4; i++) bake(near, 'ttl_leaves', R0.range(-7, 7), R0.range(-8, 2), R0() * TAU, R0.range(0.5, 0.8));
+  for (let i = 0; i < 14; i++) { const a = R0() * TAU, d = R0.range(5.6, 8.5), x = Math.sin(a) * d, z = Math.cos(a) * d * 0.9; if (z > stgEdgeZ(x) - 1) continue; bake(near, 'ttl_twigs', x, z, R0() * TAU, R0.range(0.8, 1.3)); }
+  for (const [x, z] of [[-14.2, 4.6], [-12.4, 7.8], [-11, -3.2], [12.6, -3.4], [18.4, 3.0], [-9.6, 1.0], [-6.2, -5.4]]) bake(near, 'ttl_mushrooms', x, z, R0() * TAU, R0.range(0.9, 1.4));
   // Grasbüschel (dicht)
   for (let i = 0; i < 1500; i++) {
     const x = R0.range(-30, 30), z = R0.range(-28, 12); if (avoid(x, z) && !(Math.hypot(x, z * 1.1) > 5.8 && R0() < 0.25)) continue;
@@ -445,7 +465,7 @@ function stgLayout() {
   // ---- Tal: Burg, Dörfer, Mühle, Wälder ----
   bake(far, 'ttl_castle', 28, 165, -0.25, 0.85, { dy: -1.5 });
   for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, x = 28 + Math.cos(a) * 15, z = 165 + Math.sin(a) * 11; bake(far, 'ttl_crag' + (i % 3), x, z, a, R0.range(2.4, 3.4), { dy: -3 }); }
-  const houses = (cx, cz, n, rad, seed) => { const r = RNG(seed); for (let i = 0; i < n; i++) { const a = r() * TAU, d = Math.sqrt(r()) * rad, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (stgRiverDist(x, z) < 7) continue; bake(far, 'ttl_house' + r.int(0, 2), x, z, r() * TAU, r.range(0.9, 1.2), { dy: -0.3 }); } };
+  const houses = (cx, cz, n, rad, seed) => { const r = RNG(seed); for (let i = 0; i < n; i++) { const a = r() * TAU, d = Math.sqrt(r()) * rad, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; if (stgRiverDist(x, z) < 7) continue; const k = r.int(0, 2), ry = r() * TAU, sc = r.range(0.9, 1.2), y = bake(far, 'ttl_house' + k, x, z, ry, sc, { dy: -0.3 }); if (r() < 0.45) { const w = [3.6, 4.4, 3.0][k], d = [3.0, 3.4, 2.6][k], h = [2.6, 3.2, 2.3][k], lx = w * 0.28 * sc, lz = -d * 0.15 * sc; L.smokes.push([x + lx * Math.cos(ry) + lz * Math.sin(ry), y + (h + 1.4) * sc, z - lx * Math.sin(ry) + lz * Math.cos(ry), r() * 10]); } } };
   houses(-52, 122, 14, 16, 5); houses(78, 210, 12, 15, 6); houses(10, 190, 10, 14, 7); houses(-110, 175, 8, 12, 8); houses(48, 82, 6, 9, 9);
   const my = bake(far, 'ttl_mill', -34, 96, 0.2, 1.0, { dy: -0.4 }); L.mills.push({ x: -34 - Math.sin(0.2) * 1.95, y: my + 6.6, z: 96 - Math.cos(0.2) * 1.95, ry: 0.2 });
   for (let i = 0; i < 1100; i++) {
@@ -456,6 +476,8 @@ function stgLayout() {
     const y = stgH(x, z); if (y > 20) continue;
     bake(far, R0() < 0.55 ? 'ttl_ftree0' : 'ttl_ftree1', x, z, R0() * TAU, R0.range(1.1, 2.0), { dy: -0.5 });
   }
+  // Talnebel (große, weiche Schwaden)
+  for (let i = 0; i < 26; i++) { const x = R0.range(-160, 200), z = R0.range(50, 260); L.mists.push([x, stgH(x, z) + R0.range(3, 7), z, R0.range(28, 52), R0() * 10]); }
   // Himmel: Wolken, Prisma-Leuchten, Splitter
   for (const [x, y, z, k, s] of [[-170, 52, 330, 0, 1.6], [-60, 66, 380, 1, 1.9], [90, 48, 310, 2, 1.5], [200, 70, 360, 0, 1.8], [-250, 34, 260, 1, 1.4], [40, 92, 420, 2, 2.2], [150, 30, 240, 1, 1.1]]) L.clouds.push({ x, y, z, k, s });
   L.auroras.push({ x: 40, y: 62, z: 260, k: 0, ry: 0.2, L: 300 }, { x: 140, y: 74, z: 300, k: 1, ry: -0.4, L: 220 }, { x: -90, y: 80, z: 320, k: 2, ry: 0.35, L: 260 });
