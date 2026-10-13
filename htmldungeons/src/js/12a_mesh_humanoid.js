@@ -175,8 +175,8 @@ const HUM_B = {
     // Nase (klein; große Dorfnasen sind ein eigenes Teil)
     if (p.nose) {
       const nt = humFace(0, -0.24, 0.006, jaw);
-      humC(m, cMix(skin, blush, 0.25));
-      m.save().t(nt.p[0], nt.p[1], nt.p[2]).s(1.05, 0.92, 0.95); m.sphere(0.046, { seg: 8, rings: 5 }); m.restore();
+      humC(m, cMix(skin, blush, 0.12));
+      m.save().t(nt.p[0], nt.p[1], nt.p[2]).s(1.0, 0.85, 0.85); m.sphere(0.04, { seg: 8, rings: 5 }); m.restore();
       const nb = humFace(0, -0.05, -0.012, jaw);
       humC(m, skin); m.tube([nb.p, [0, (nb.p[1] + nt.p[1]) / 2, nt.p[2] - 0.005], [0, nt.p[1] + 0.02, nt.p[2] + 0.005]], [0.022, 0.03, 0.035], 7, { caps: false });
       humC(m, cMul(skin, 0.45));
@@ -225,11 +225,13 @@ const HUM_B = {
   lid(m, p) {
     const skin = hrgb(p.skin);
     m.mat(p.mat || 'skin'); humC(m, cMul(skin, 0.95));
-    m.save().s(1.13, 1.05, 0.66); m.sphere(0.064, { seg: 12, rings: 3, hemi: true }); m.restore();
+    m.save().rx(-0.78); // Ruhelage: offen (Blinzeln dreht um +2.3 rad)
+    m.save().t(0, 0, -0.008).s(1.12, 1.08, 0.9); m.sphere(0.068, { seg: 12, rings: 3, hemi: true }); m.restore();
     humC(m, [0.08, 0.06, 0.06]).mat(-1);
-    const lp = []; for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI; lp.push([Math.cos(a) * 0.0725, 0.0, Math.sin(a) * 0.042]); }
+    const lp = []; for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI; lp.push([Math.cos(a) * 0.076, 0.0, Math.sin(a) * 0.053 - 0.008]); }
     m.tube(lp, (t) => 0.0055 * (0.6 + Math.sin(t * Math.PI) * 0.5), 3);
-    if (p.fem) for (const k of [0, 1, 2]) { const a = 0.12 + k * 0.18; m.save().t(Math.cos(a) * 0.07, 0, Math.sin(a) * 0.04).rz(-0.9 - k * 0.15).ry(-0.4); m.cone(0.008, 0.035, 4); m.restore(); }
+    if (p.fem) for (const k of [0, 1, 2]) { const a = 0.12 + k * 0.18; m.save().t(Math.cos(a) * 0.074, 0, Math.sin(a) * 0.05 - 0.008).rz(-0.9 - k * 0.15).ry(-0.4); m.cone(0.008, 0.035, 4); m.restore(); }
+    m.restore();
   },
   // Augenbraue (rechte Seite, Innenende bei -X). p: {col, w}
   brow(m, p) {
@@ -317,7 +319,7 @@ function humHairMin(st, a) {
   if (f > 0) return lerp(side, front, smooth(clamp((f - 0.5) / 0.42, 0, 1)));
   return lerp(side, back, smooth(clamp(-f / 0.75, 0, 1)));
 }
-function humStrand(c, a, v, seed = 0) { const s = 0.86 + 0.2 * (0.5 + 0.5 * Math.sin(a * 17 + seed + Math.sin(a * 5) * 2)) + (v > 0.6 ? 0.08 : 0); return cMul(c, s); }
+function humStrand(c, a, v, seed = 0) { const s = 0.8 + 0.3 * (0.5 + 0.5 * Math.sin(a * 17 + seed + Math.sin(a * 5) * 2)) + (v > 0.55 && v < 0.8 ? 0.12 : 0); return cMul(c, s); }
 function humHairCap(m, p) {
   const st = p.style, c = hrgb(p.col);
   m.mat('hair');
@@ -338,6 +340,15 @@ function humHairCap(m, p) {
   }, 22, 10, { t0f: (a) => Math.acos(-humHairMin(st, a)), col: (u, v, P) => humStrand(capC, u * TAU, v), ao: (u, v) => (v < 0.08 ? 0.75 : 1) });
   const hp = (az, el, s) => humHP(az, el, s);
   humC(m, c);
+  // Strähnen auf der Kappe (zurückgekämmt nach hinten bzw. vom Wirbel aus)
+  if (st !== 'irokese' && st !== 'locken') {
+    const back = st === 'pony' || st === 'dutt' || st === 'knoten' || st === 'zopf';
+    for (let i = 0; i < (back ? 9 : 6); i++) {
+      const az = (i / (back ? 8 : 5) - 0.5) * (back ? 2.2 : 3.6) + (back ? 0 : Math.PI);
+      const pts = []; for (let k = 0; k <= 4; k++) { const el = back ? lerp(humHairMin(st, Math.PI / 2 - az) + 0.25, 1.35, k / 4) : lerp(1.3, 0.2, k / 4); const q = humHP(back ? az * (1 - k * 0.12) : az, el, (st === 'bob' ? 1.1 : 1.085) + 0.035 * Math.min(1, el / 1.2) + 0.004); pts.push(q); }
+      humC(m, cMul(c, i % 2 ? 0.78 : 1.18)); m.tube(pts, (t) => 0.014 * (1 - t * 0.6), 3, { caps: false });
+    }
+  }
   if (st === 'kurz' || st === 'stachel' || st === 'locken' || st === 'lang' || st === 'bob' || st === 'seite' || st === 'zopf' || st === 'puffs') {
     // Pony/Stirnfransen
     if (st === 'bob') { for (let k = -3; k <= 3; k++) { const az = k * 0.17; humC(m, humStrand(c, k, 0.5)); humLock(m, [hp(az, 0.78, 1.08), hp(az * 1.05, 0.55, 1.1), hp(az * 1.08, 0.32, 1.06)], 0.05, 0.02, 5); } }
@@ -472,6 +483,17 @@ function humTorso(m, p) {
   if (neck === 'schnur') { humC(m, cMul(c, 0.55)).mat('leather'); for (let k = 0; k < 3; k++) { const y = (0.32 + k * 0.14) * th; m.save().t(0, y, 0.172 * B.bd / 0.34 + (k === 1 ? 0.012 : 0.006)); m.box(0.12 * B.bw / 0.6, 0.028, 0.015, { bevel: 0.006 }); humC(m, [0.75, 0.68, 0.5]).mat('metal'); m.t(0.035, 0, 0.008); m.box(0.032, 0.036, 0.01, { bevel: 0.004 }); m.restore(); humC(m, cMul(c, 0.55)).mat('leather'); } }
   if (mat === 'scale' || mat === 'chain') { humC(m, mat === 'scale' ? [0.85, 0.66, 0.25] : cMul(trim, 0.8)).mat(mat === 'scale' ? 'gold' : 'leather'); m.save().t(0, -0.13 * th, 0).s(secs[0].rx / 0.28, 1, secs[0].rz / 0.18); m.torus(0.28, 0.014, 18, 4); m.restore(); }
   if (mat === 'robe' || mat === 'fabric') { humC(m, cMul(trim, 0.9)).mat('cloth'); m.save().t(0, 0.42 * th, 0.02).rz(0.55).s(1, 0.32, 0.62); m.torus(0.27 * B.bw / 0.6, 0.03, 16, 4); m.restore(); }
+  // Schürze (Schmied) mit Nackenband
+  if (p.apron) {
+    const ac = hrgb(p.apron), hw = 0.2 * B.bw / 0.6;
+    m.mat('leather'); humC(m, ac);
+    const ap = (u, v) => { const y = lerp(0.6, -0.36, v) * th, x = (u - 0.5) * 2 * hw * (y < 0.25 ? 1.12 : 0.9 + 0.22 * (0.6 - y) / 0.35); const zt = humTorsoZ(B, Math.max(-0.02, Math.min(0.75, y))); const z = (y > 0 ? zt : humTorsoZ(B, -0.02) - y * 0.12) + 0.014 - Math.abs(u - 0.5) * 0.03 * (y > 0.2 ? 1 : 0); return [x, y, z]; };
+    humSurf(m, 6, 8, ap, { col: (u, v) => (v > 0.96 || u < 0.04 || u > 0.96 ? cMul(ac, 0.7) : cMul(ac, 0.95 + 0.08 * Math.sin(v * 9))), wind: (u, v) => Math.max(0, v - 0.6) * 0.3 });
+    const tl = ap(0, 0), tr = ap(1, 0);
+    humC(m, cMul(ac, 0.6)); m.tube([tl, [tl[0] * 0.7, 0.79 * th, 0.06], [0, 0.82 * th, -0.08], [tr[0] * 0.7, 0.79 * th, 0.06], tr], 0.011, 4);
+    humC(m, [0.6, 0.6, 0.62]).mat('metal'); m.save().t(hw * 0.5, 0.18 * th, humTorsoZ(B, 0.18) + 0.03); m.cyl(0.012, 0.012, 0.16, 6); m.restore();
+    humC(m, [0.4, 0.28, 0.18]).mat('wood'); m.save().t(hw * 0.5, 0.33 * th, humTorsoZ(B, 0.33) + 0.03); m.cyl(0.02, 0.02, 0.08, 6); m.restore();
+  }
   // Umhang-Schulterteil + Spangen
   if (p.cape) {
     const cc = hrgb(p.cape), em = p.capeEm || 0, xs = B.bw / 0.6, zs = B.bd / 0.34;

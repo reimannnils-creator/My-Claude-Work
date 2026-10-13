@@ -33,6 +33,8 @@ const NPC_MODELS = {};
 function drawRig(R, rig, root, opts = {}) {
   const def = rig.def, P = def.parts;
   const flash = opts.flash || 0, alpha = opts.alpha ?? 1, tint = opts.tint, emB = opts.emBoost || 0;
+  // Lage + Blickrichtung merken (Nachschwingen von Umhang/Haaren in animHumanoid)
+  const sec = rig.sec; if (sec) { sec.rx = root[12]; sec.ry = root[13]; sec.rz = root[14]; sec.hx = root[8]; sec.hz = root[10]; sec.drawn = true; }
   for (let i = 0; i < P.length; i++) {
     const pt = P[i], W = rig.world[i];
     M4.copy(W, pt.p >= 0 ? rig.world[pt.p] : root);
@@ -111,7 +113,7 @@ function mx(mesh, o = [0, 0, 0], ms = 1, rot = null, c = '#ffffff', em = 0) { re
 //   skin, shirt, sleeve, pants, shoes, hair, longHair, beard, scale, head, thin, bulky, longArms, robe, hood, hoodOpen, hoodFace, hoodMat,
 //   hat ('spitz'|'kappe'|'krone'), hatCol, horns, cape, capeEm, eyes, eyeEm, nose, shoulders(+Mat/Em), belt, armor(+Mat/Em), helmet(+Mat/Em),
 //   crest, pack, ribs, glowCore, skinMat, shirtMat, sleeveMat, pantsMat, shoesMat, extra (zusätzliche Teile wie bisher)
-// Neu (optional): hairStyle (kurz lang zopf pony dutt knoten irokese glatze kranz locken stachel bob puffs seite), beardStyle (voll lang kinn schnurr),
+// Neu (optional): slim (schlanke Statur), hairStyle (kurz lang zopf pony dutt knoten irokese glatze kranz locken stachel bob puffs seite), beardStyle (voll lang kinn schnurr),
 //   fem, ears ('rund'|'spitz'|false), jaw, mouth (laecheln ernst grimmig), age, stubble (Farbe), browW, sleeves ('lang'|'kurz'), gloves, glovesMat,
 //   bracers, bracersMat, neck ('v'|'schnur'|'rund'), trim, apron, pendant, helmStyle (siehe 12a_mesh_humanoid_gear.js), helmCol2, feather,
 //   hoodTip, hoodRim, capeLining, capeTrim, robeTrim, robeMat, pouch, buckle, packRoll, hornKind (stier widder teufel), hatStar, hatBand,
@@ -125,8 +127,8 @@ const HUM_TALL_HAIR = { dutt: 1, knoten: 1, puffs: 1, irokese: 1, stachel: 1, lo
 function humanoidDef(o = {}) {
   const sc = o.scale || 1;
   const leg = 0.72 * sc, torsoH = 0.78 * sc, headS = (o.head || 0.56) * sc, hsF = headS / 0.56;
-  const bw0 = o.bulky ? 0.82 : o.thin ? 0.42 : 0.6, bd0 = o.bulky ? 0.48 : o.thin ? 0.26 : 0.34;
-  const lw0 = o.thin ? 0.14 : o.bulky ? 0.3 : 0.24, aw0 = o.thin ? 0.13 : o.bulky ? 0.32 : 0.22, arm0 = o.longArms ? 0.92 : 0.72;
+  const bw0 = o.bulky ? 0.82 : o.thin ? 0.42 : o.slim ? 0.52 : 0.6, bd0 = o.bulky ? 0.48 : o.thin ? 0.26 : o.slim ? 0.3 : 0.34;
+  const lw0 = o.thin ? 0.14 : o.bulky ? 0.3 : o.slim ? 0.21 : 0.24, aw0 = o.thin ? 0.13 : o.bulky ? 0.32 : o.slim ? 0.19 : 0.22, arm0 = o.longArms ? 0.92 : 0.72;
   const fem = !!(o.fem ?? (o.longHair && !o.beard && !o.thin && !o.bulky));
   const B = { bw: bw0, bd: bd0, lw: lw0, aw: aw0, arm: arm0, leg: 0.72, th: 1, elb: Math.round(arm0 * 0.46 * 1000) / 1000, fem, thin: !!o.thin, bulky: !!o.bulky };
   const kind = o.skeleton || o.skinMat === 'bone' ? 'skelett' : o.skinMat === 'crystal' ? 'kristall' : o.skinMat === 'cloth' ? 'puppe' : 'mensch';
@@ -279,86 +281,247 @@ function animate(rig, s) {
   else if (k === 'dragon') animDragon(rig, s);
 }
 
+// Nachschwingen (Umhang, Haare, Kopf): Bewegung des Rigs aus den Weltmatrizen der letzten Bilder (drawRig merkt sich Lage + Blickrichtung)
+const _humSpring = (S, key, target, k, d, dt) => {
+  // gedämpfte Feder, in kleinen Schritten integriert (stabil auch bei niedriger Bildrate)
+  let x = S[key], v = S[key + 'v'];
+  let n = Math.min(6, Math.ceil(dt / 0.02)); const h = dt / (n || 1);
+  while (n-- > 0) { v += ((target - x) * k - v * d) * h; x += v * h; }
+  S[key] = x; S[key + 'v'] = v; return x;
+};
+function humSecondary(rig, s, t) {
+  let S = rig.sec;
+  if (!S) S = rig.sec = { t, seed: Math.random() * 100, has: false, drawn: false, rx: 0, ry: 0, rz: 0, hx: 0, hz: 1, ax: 0, ay: 0, az: 0, ah: 0, fwd: 0, side: 0, yr: 0, vy: 0, cl: 0, clv: 0, cs: 0, csv: 0, hl: 0, hlv: 0, hs: 0, hsv: 0, hy: 0, hyv: 0, bb: 0, bbv: 0 };
+  const dt = clamp(t - S.t, 0, 0.25); S.t = t;
+  if (S.drawn && dt > 1e-4) {
+    const h = Math.atan2(S.hx, S.hz);
+    if (S.has) {
+      const dx = S.rx - S.ax, dz = S.rz - S.az, dy = S.ry - S.ay, sn = Math.sin(h), cs = Math.cos(h);
+      const k = 1 - Math.exp(-dt * 12);
+      S.fwd = lerp(S.fwd, clamp((dx * sn + dz * cs) / dt, -12, 12), k); S.side = lerp(S.side, clamp((dx * cs - dz * sn) / dt, -12, 12), k);
+      S.vy = lerp(S.vy, clamp(dy / dt, -15, 15), k); S.yr = lerp(S.yr, s.roll >= 0 && s.roll <= 1 ? 0 : clamp(angDiff(S.ah, h) / dt, -12, 12), k);
+    }
+    S.ax = S.rx; S.ay = S.ry; S.az = S.rz; S.ah = h; S.has = true;
+  }
+  const w = s.walk || 0, ph = s.phase || 0, air = s.air ? 1 : 0;
+  const lift = clamp(S.fwd * 0.12, -0.25, 0.95) + air * 0.35 + Math.min(0.4, Math.abs(S.yr) * 0.05) + clamp(-S.vy * 0.03, 0, 0.4);
+  _humSpring(S, 'cl', lift, 55, 7, dt);
+  _humSpring(S, 'cs', clamp(-S.side * 0.07 - S.yr * 0.07, -0.6, 0.6), 45, 6, dt);
+  _humSpring(S, 'hl', clamp(S.fwd * 0.08, -0.2, 0.6) + air * 0.25 + clamp(-S.vy * 0.03, -0.2, 0.3), 70, 6, dt);
+  _humSpring(S, 'hs', clamp(-S.side * 0.06 - S.yr * 0.06, -0.5, 0.5), 60, 5, dt);
+  _humSpring(S, 'hy', clamp(-S.yr * 0.045, -0.35, 0.35), 90, 12, dt);
+  _humSpring(S, 'bb', Math.abs(Math.cos(ph)) * w * 0.4 + air * 0.2, 120, 8, dt);
+  return S;
+}
+
 function animHumanoid(rig, s) {
-  const t = s.t || 0, w = s.walk || 0, ph = s.phase || 0;
-  const sw = Math.sin(ph) * 0.85 * w;
-  // Atmen
-  const br = Math.sin(t * 2.2) * 0.025 * (1 - w);
-  setRot(rig, 'legL', sw, 0, 0); setRot(rig, 'legR', -sw, 0, 0);
-  setRot(rig, 'armL', -sw * 0.8 + br, 0, -0.06); setRot(rig, 'armR', sw * 0.8 - br, 0, 0.06);
-  setPos(rig, 'root', 0, Math.abs(Math.cos(ph)) * 0.06 * w + br * 0.5, 0);
-  setRot(rig, 'torso', w * 0.08, 0, 0);
-  setRot(rig, 'head', -w * 0.06 + (s.look || 0), s.lookY || 0, 0);
-  if (s.zombie) { setRot(rig, 'armL', -1.45 + Math.sin(t * 3) * 0.08, 0, 0.1); setRot(rig, 'armR', -1.45 + Math.cos(t * 3) * 0.08, 0, -0.1); }
-  if (s.hold) { setRot(rig, 'armR', -0.35 + sw * 0.4, 0, 0.08); }
-  if (s.bowHold) { setRot(rig, 'armL', -0.25 + sw * 0.4, 0, 0); }
-  // Angriff
+  const t = s.t || 0, ph = s.phase || 0, H = rig.def.hum || {};
+  const w = clamp(s.walk || 0, 0, 1.4), wl = Math.min(1, w), idle = 1 - wl;
+  const S = humSecondary(rig, s, t);
+  const sn = Math.sin(ph), cs = Math.cos(ph);
+  // ---- Fortbewegung ----
+  const A = (H.robe ? 0.48 : 0.78) * wl * (s.zombie ? 0.6 : 1);
+  const legL = sn * A, legR = -sn * A;
+  const kneeL = (0.12 + Math.max(0, -cs) * 1.05) * A + 0.04, kneeR = (0.12 + Math.max(0, cs) * 1.05) * A + 0.04;
+  setRot(rig, 'legL', legL, 0, -0.02); setRot(rig, 'legR', legR, 0, 0.02);
+  setRot(rig, 'shinL', kneeL, 0, 0); setRot(rig, 'shinR', kneeR, 0, 0);
+  setRot(rig, 'footL', -(legL + kneeL) * 0.85 + Math.max(0, sn) * 0.35 * A, 0, 0); setRot(rig, 'footR', -(legR + kneeR) * 0.85 + Math.max(0, -sn) * 0.35 * A, 0, 0);
+  const br = Math.sin(t * 2.1 + S.seed), sway = Math.sin(t * 0.7 + S.seed) * idle;
+  const bob = (Math.abs(cs) * 0.065 - 0.035) * wl;
+  setPos(rig, 'root', sway * 0.012, bob + br * 0.004 * idle - 0.012 * idle, 0);
+  setRot(rig, 'root', 0, sn * 0.1 * A, sn * 0.035 * A + sway * 0.02);
+  const lean = 0.04 + 0.13 * w * w + (s.zombie ? 0.18 : 0);
+  setRot(rig, 'torso', lean + br * 0.014 * idle, -sn * 0.16 * A, -sway * 0.015);
+  setRot(rig, 'hips', 0, 0, 0);
+  // Arme pendeln gegengleich, Ellbogen leicht gebeugt
+  const armA = 0.85 * wl;
+  setRot(rig, 'armL', -sn * armA + br * 0.02, 0, -0.07 - br * 0.015 * idle);
+  setRot(rig, 'armR', sn * armA - br * 0.02, 0, 0.07 + br * 0.015 * idle);
+  setRot(rig, 'elbowL', -0.18 - 0.45 * wl - Math.max(0, sn) * 0.5 * wl, 0, 0);
+  setRot(rig, 'elbowR', -0.18 - 0.45 * wl - Math.max(0, -sn) * 0.5 * wl, 0, 0);
+  setRot(rig, 'handL', 0, 0, 0.1); setRot(rig, 'handR', 0, 0, -0.1);
+  // Kopf: stabilisiert gegen Rumpfdrehung, schaut im Stand umher, Nachschwingen bei Drehungen
+  const lookA = idle * (Math.sin(t * 0.37 + S.seed) * 0.16 + Math.sin(t * 0.83 + S.seed * 2) * 0.06);
+  setRot(rig, 'head', -lean * 0.6 - br * 0.012 * idle + (s.look || 0), sn * 0.12 * A + lookA + (s.lookY || 0) + S.hy, sway * 0.03);
+  // Gesicht: Blinzeln, Brauen
+  const bl = ((t * 0.29 + S.seed) % 1), blink = bl < 0.025 ? Math.sin(bl / 0.025 * Math.PI) : 0;
+  let lid = blink, brow = 0, browUp = 0;
+  // ---- Haltungen ----
+  if (s.zombie) {
+    setRot(rig, 'armL', -1.45 + Math.sin(t * 3) * 0.08, 0.1, 0.12); setRot(rig, 'armR', -1.4 + Math.cos(t * 3) * 0.08, -0.1, -0.12);
+    setRot(rig, 'elbowL', -0.12, 0, 0); setRot(rig, 'elbowR', -0.2, 0, 0);
+    addRot(rig, 'head', 0.1, 0, 0.22 + Math.sin(t * 1.3) * 0.08); brow = -0.25;
+  }
+  if (s.hold) { setRot(rig, 'armR', -0.28 + sn * armA * 0.35, 0.05, 0.12); setRot(rig, 'elbowR', -0.6 - 0.2 * wl, 0, 0); setRot(rig, 'handR', 0, 0, -0.15); }
+  if (s.bowHold) { setRot(rig, 'armL', -0.22 + sn * armA * 0.35, 0, -0.1); setRot(rig, 'elbowL', -0.45, 0, 0); }
+  // ---- Angriffe ----
   const a = s.atk;
-  if (a && a.p >= 0 && a.p <= 1) {
-    const p = a.p;
-    const wind = p < 0.35 ? p / 0.35 : 1, strike = p < 0.35 ? 0 : p < 0.6 ? (p - 0.35) / 0.25 : 1, rec = p > 0.6 ? (p - 0.6) / 0.4 : 0;
-    const e = easeOut(strike);
-    switch (a.kind) {
-      case 'slash': { // seitlicher Hieb, abwechselnd
-        const dir = a.combo % 2 === 0 ? 1 : -1;
-        const yaw = lerp(1.2 * dir * wind, -1.1 * dir, e) * (1 - rec);
-        setRot(rig, 'armR', lerp(-0.4, -1.5, wind) * (1 - rec) + (-1.4 * e * (1 - rec)) * 0.2, 0, lerp(0, 1.1, wind) * (1 - e) * (1 - rec));
-        setRot(rig, 'torso', 0.1, yaw * 0.6, 0);
-        addRot(rig, 'armR', 0, yaw * 0.7, 0);
-        break;
-      }
-      case 'overhead': { // von oben
-        const ang = lerp(-2.9 * wind, -0.6, e) * (1 - rec) + (-0.3) * rec;
-        setRot(rig, 'armR', ang, 0, 0.1); setRot(rig, 'armL', ang * 0.9, 0, -0.1);
-        setRot(rig, 'torso', lerp(-0.2 * wind, 0.45, e) * (1 - rec), 0, 0);
-        break;
-      }
-      case 'thrust': { // Stich
-        const ext = e * (1 - rec);
-        setRot(rig, 'armR', -1.55, 0, 0); setPos(rig, 'armR', 0, 0, lerp(-0.25 * wind, 0.35, ext));
-        setRot(rig, 'torso', 0.15 * ext, -0.2 * ext, 0);
-        setRot(rig, 'armL', -0.8 * ext, 0, 0);
-        break;
-      }
-      case 'spin': { // Rundumschlag
-        setRot(rig, 'armR', -1.5 * (1 - rec), 0, 0.3); setRot(rig, 'armL', -1.2 * (1 - rec), 0, -0.3);
-        setRot(rig, 'root', 0, -strike * TAU * (1 - rec * 0) + wind * 0.6, 0);
-        break;
-      }
-      case 'stab2': { // Doppeldolche, schnell
-        const side = a.combo % 2 === 0;
-        setRot(rig, side ? 'armR' : 'armL', lerp(-0.6, -1.6, e) * (1 - rec), 0, 0);
-        setPos(rig, side ? 'armR' : 'armL', 0, 0, 0.25 * e * (1 - rec));
-        setRot(rig, 'torso', 0, (side ? -0.3 : 0.3) * e * (1 - rec), 0);
-        break;
-      }
-      case 'shoot': { // Bogen ziehen/schießen
-        setRot(rig, 'armL', -1.55, 0.05, 0); setRot(rig, 'armR', -1.5, -0.25 - 0.3 * (s.draw || 0), 0);
-        setPos(rig, 'armR', 0, 0, -0.18 * (s.draw || 0));
-        setRot(rig, 'torso', 0, -0.25, 0);
-        break;
-      }
-      case 'cast': { // Zauber
-        const up = Math.sin(p * Math.PI);
-        setRot(rig, 'armL', -2.6 * up, 0, -0.4 * up); setRot(rig, 'armR', -2.6 * up, 0, 0.4 * up);
-        setRot(rig, 'head', -0.3 * up, 0, 0);
-        break;
-      }
-      case 'punch': {
-        setRot(rig, 'armR', lerp(-0.3, -1.6, e) * (1 - rec), 0, 0); setPos(rig, 'armR', 0, 0, 0.2 * e * (1 - rec));
-        break;
-      }
+  if (a && a.p >= 0 && a.p <= 1) humAttack(rig, a, s);
+  if (s.aim > 0) humBowPose(rig, s.aim, s);
+  if (s.cast > 0) { const up = s.cast, sh = Math.sin(t * 9) * 0.05 * up; setRot(rig, 'armL', -2.45 * up, 0, -0.5 * up + sh); setRot(rig, 'armR', -2.45 * up, 0, 0.5 * up - sh); setRot(rig, 'elbowL', -0.35 * up, 0, 0); setRot(rig, 'elbowR', -0.35 * up, 0, 0); addRot(rig, 'head', -0.25 * up, 0, 0); addRot(rig, 'torso', -0.12 * up, 0, 0); brow = Math.max(brow, 0.25); }
+  if (s.air && !(s.roll >= 0 && s.roll <= 1)) {
+    setRot(rig, 'legL', -0.75, 0, -0.06); setRot(rig, 'shinL', 1.15, 0, 0); setRot(rig, 'legR', 0.25, 0, 0.06); setRot(rig, 'shinR', 0.55, 0, 0);
+    setRot(rig, 'footL', -0.3, 0, 0); setRot(rig, 'footR', 0.2, 0, 0);
+    if (!(a && a.p >= 0 && a.p <= 1)) { addRot(rig, 'armL', -0.5, 0, -0.45); addRot(rig, 'elbowL', -0.3, 0, 0); }
+  }
+  if (s.roll >= 0 && s.roll <= 1) {
+    const r = s.roll, tuck = Math.sin(r * Math.PI);
+    setRot(rig, 'root', r * TAU, 0, 0); setPos(rig, 'root', 0, -0.38 * tuck, 0.1 * tuck);
+    setRot(rig, 'legL', -1.7 * tuck - 0.2, 0, -0.08); setRot(rig, 'legR', -1.5 * tuck - 0.2, 0, 0.08); setRot(rig, 'shinL', 2.1 * tuck, 0, 0); setRot(rig, 'shinR', 2.0 * tuck, 0, 0);
+    setRot(rig, 'armL', -1.1, 0, -0.2); setRot(rig, 'armR', -1.1, 0, 0.2); setRot(rig, 'elbowL', -1.3, 0, 0); setRot(rig, 'elbowR', -1.3, 0, 0);
+    setRot(rig, 'torso', 0.5 * tuck, 0, 0); setRot(rig, 'head', 0.5 * tuck, 0, 0); lid = Math.max(lid, 0.6 * tuck);
+  }
+  if (s.hurt > 0) { const h = s.hurt; addRot(rig, 'torso', -0.38 * h, 0, 0.08 * h); addRot(rig, 'head', -0.32 * h, 0, -0.1 * h); addRot(rig, 'armL', 0, 0, -0.45 * h); addRot(rig, 'armR', 0, 0, 0.45 * h); addRot(rig, 'elbowL', -0.4 * h, 0, 0); addRot(rig, 'elbowR', -0.4 * h, 0, 0); lid = Math.max(lid, 0.55 * h); browUp = Math.max(browUp, h); }
+  if (s.dead > 0) {
+    const d = easeOut(Math.min(s.dead * 2, 1)), dd = easeOut(clamp(s.dead * 2 - 0.3, 0, 1));
+    setRot(rig, 'root', -1.5 * d, 0, 0.2 * d); setPos(rig, 'root', 0, -0.55 * d, -0.2 * d);
+    setRot(rig, 'armL', -0.4 * dd, 0, -1.1 * dd); setRot(rig, 'armR', -0.6 * dd, 0, 1.0 * dd); setRot(rig, 'elbowL', -0.5 * dd, 0, 0); setRot(rig, 'elbowR', -0.3 * dd, 0, 0);
+    setRot(rig, 'legL', -0.25 * dd, 0, -0.2 * dd); setRot(rig, 'legR', 0.1 * dd, 0, 0.15 * dd); setRot(rig, 'shinL', 0.5 * dd, 0, 0); setRot(rig, 'shinR', 0.15 * dd, 0, 0);
+    setRot(rig, 'head', -0.3 * dd, 0.5 * dd, 0.2 * dd); setRot(rig, 'torso', -0.1 * dd, 0, 0); lid = Math.max(lid, d);
+  }
+  if (s.cheer) {
+    const c = Math.abs(Math.sin(t * 6)), j = Math.max(0, Math.sin(t * 6));
+    setRot(rig, 'armL', -2.75, 0, -0.35 - c * 0.25); setRot(rig, 'armR', -2.75, 0, 0.35 + c * 0.25); setRot(rig, 'elbowL', -0.35 - c * 0.3, 0, 0); setRot(rig, 'elbowR', -0.35 - c * 0.3, 0, 0);
+    setPos(rig, 'root', 0, j * 0.2, 0); setRot(rig, 'shinL', 0.3 * j, 0, 0); setRot(rig, 'shinR', 0.3 * j, 0, 0); setRot(rig, 'legL', -0.15 * j, 0, -0.05); setRot(rig, 'legR', -0.15 * j, 0, 0.05);
+    addRot(rig, 'head', -0.2, 0, 0); browUp = 0.6;
+  }
+  if (s.sit) {
+    setRot(rig, 'legL', -1.5, 0.1, -0.12); setRot(rig, 'legR', -1.5, -0.1, 0.12); setRot(rig, 'shinL', 1.45, 0, 0); setRot(rig, 'shinR', 1.45, 0, 0); setRot(rig, 'footL', 0, 0, 0); setRot(rig, 'footR', 0, 0, 0);
+    setPos(rig, 'root', 0, -0.42, 0); setRot(rig, 'root', 0, 0, 0); setRot(rig, 'torso', -0.08 + br * 0.015, 0, 0);
+    setRot(rig, 'armL', -0.55, 0, -0.08); setRot(rig, 'armR', -0.55, 0, 0.08); setRot(rig, 'elbowL', -0.55, 0, 0); setRot(rig, 'elbowR', -0.55, 0, 0);
+  }
+  if (s.kneel) {
+    setRot(rig, 'legL', -1.45, 0, -0.08); setRot(rig, 'shinL', 1.5, 0, 0); setRot(rig, 'footL', 0, 0, 0);
+    setRot(rig, 'legR', 0.12, 0, 0.06); setRot(rig, 'shinR', 1.55, 0, 0); setRot(rig, 'footR', 0.5, 0, 0);
+    setPos(rig, 'root', 0, -0.34, 0); setRot(rig, 'root', 0, 0, 0); setRot(rig, 'torso', 0.12, 0, 0); setRot(rig, 'head', 0.42, 0, 0);
+    setRot(rig, 'armL', -0.75, 0, -0.15); setRot(rig, 'elbowL', -0.5, 0, 0); setRot(rig, 'armR', -0.1, 0, 0.12); setRot(rig, 'elbowR', -0.35, 0, 0);
+  }
+  if (s.wave) { const k = Math.sin(t * 9); setRot(rig, 'armR', -2.55, 0, 0.35 + k * 0.25); setRot(rig, 'elbowR', -0.55 + k * 0.35, 0, 0); setRot(rig, 'handR', 0, 0, -0.3); addRot(rig, 'head', -0.05, 0, -0.08); browUp = Math.max(browUp, 0.3); }
+  if (s.point) { setRot(rig, 'armR', -1.62, 0.32, 0.05); setRot(rig, 'elbowR', -0.05, 0, 0); addRot(rig, 'torso', 0, 0.12, 0); addRot(rig, 'head', 0, 0.25, 0); }
+  // neue Haltungen (optional): talk, think, salute, crouch, fear, dance
+  if (s.talk) { const k = Math.sin(t * 3.1), k2 = Math.sin(t * 2.3 + 1); setRot(rig, 'armR', -0.65 + k * 0.2, 0.1, 0.2); setRot(rig, 'elbowR', -1.1 + k2 * 0.25, 0, 0); setRot(rig, 'armL', -0.4 + k2 * 0.15, 0, -0.2); setRot(rig, 'elbowL', -0.9, 0, 0); addRot(rig, 'head', Math.sin(t * 4.3) * 0.05, k * 0.08, 0); browUp = Math.max(browUp, 0.2 + 0.2 * Math.max(0, k)); }
+  if (s.think) { setRot(rig, 'armR', -0.9, 0.35, 0.1); setRot(rig, 'elbowR', -2.1, 0, 0); setRot(rig, 'armL', -0.35, 0.4, -0.05); setRot(rig, 'elbowL', -1.3, 0, 0); addRot(rig, 'head', 0.15, -0.15, 0.12); brow = -0.15; }
+  if (s.salute) { setRot(rig, 'armR', -2.0, 0.6, 0.6); setRot(rig, 'elbowR', -2.2, 0, 0); setRot(rig, 'torso', 0.0, 0, 0); addRot(rig, 'head', -0.08, 0, 0); }
+  if (s.crouch) { setPos(rig, 'root', 0, -0.22 + bob * 0.5, 0); addRot(rig, 'legL', -0.55, 0, 0); addRot(rig, 'legR', -0.55, 0, 0); addRot(rig, 'shinL', 1.0, 0, 0); addRot(rig, 'shinR', 1.0, 0, 0); addRot(rig, 'footL', -0.45, 0, 0); addRot(rig, 'footR', -0.45, 0, 0); addRot(rig, 'torso', 0.3, 0, 0); addRot(rig, 'head', -0.25, 0, 0); }
+  if (s.fear) { const tr = Math.sin(t * 30) * 0.02; setRot(rig, 'armL', -1.6, 0.5, -0.2 + tr); setRot(rig, 'armR', -1.6, -0.5, 0.2 - tr); setRot(rig, 'elbowL', -1.6, 0, 0); setRot(rig, 'elbowR', -1.6, 0, 0); addRot(rig, 'torso', -0.2, 0, 0); addRot(rig, 'head', 0.25, 0, 0); browUp = 1; setPos(rig, 'root', tr, -0.08, 0); addRot(rig, 'shinL', 0.25, 0, 0); addRot(rig, 'shinR', 0.25, 0, 0); }
+  if (s.dance) { const k = Math.sin(t * 7), k2 = Math.cos(t * 3.5); setPos(rig, 'root', k2 * 0.06, Math.abs(k) * 0.1, 0); setRot(rig, 'root', 0, k2 * 0.4, k * 0.06); setRot(rig, 'armL', -1.2 - k * 0.6, 0, -0.6); setRot(rig, 'armR', -1.2 + k * 0.6, 0, 0.6); setRot(rig, 'elbowL', -1.0, 0, 0); setRot(rig, 'elbowR', -1.0, 0, 0); setRot(rig, 'legL', -0.3 * Math.max(0, k), 0, -0.1); setRot(rig, 'shinL', 0.6 * Math.max(0, k), 0, 0); setRot(rig, 'legR', -0.3 * Math.max(0, -k), 0, 0.1); setRot(rig, 'shinR', 0.6 * Math.max(0, -k), 0, 0); addRot(rig, 'head', 0, 0, k * 0.15); browUp = 0.5; }
+  // Mimik bei Angriffen
+  if (a && a.p >= 0 && a.p <= 1) brow = Math.max(brow, 0.35);
+  setRot(rig, 'lidL', lid * 2.3, 0, 0); setRot(rig, 'lidR', lid * 2.3, 0, 0);
+  const bu = browUp * 0.012;
+  setRot(rig, 'browL', 0, 0, -brow * 0.5 - browUp * 0.25); setRot(rig, 'browR', 0, 0, brow * 0.5 + browUp * 0.25);
+  setPos(rig, 'browL', 0, bu - brow * 0.006, 0); setPos(rig, 'browR', 0, bu - brow * 0.006, 0);
+  // ---- Nachschwingen: Umhang, Haare, Hutspitze, Feder, Busch, Robe ----
+  const sw2 = Math.sin(ph) * 0.06 * wl, idleW = Math.sin(t * 1.3 + S.seed) * 0.03 * idle;
+  const torsoLean = rig.rot[rig.def.idx.torso * 3] || 0;
+  if (H.cape) {
+    const cl = Math.max(-0.15, S.cl), cs2 = S.cs;
+    setRot(rig, 'cape', 0.1 + cl * 0.55 + Math.max(0, torsoLean) * 0.6 + idleW, cs2 * 0.3, cs2 * 0.25);
+    setRot(rig, 'cape2', 0.04 + cl * 0.32 + sw2 + idleW * 1.5, cs2 * 0.2, cs2 * 0.2);
+    setRot(rig, 'cape3', 0.03 + cl * 0.22 - sw2 * 1.2 + idleW * 2 + Math.sin(t * 2.7 + S.seed) * 0.05 * wl, 0, cs2 * 0.15);
+  }
+  setRot(rig, 'hairBack', 0.05 + Math.max(-0.1, S.hl) * 0.55 + idleW, 0, S.hs * 0.6);
+  setRot(rig, 'hatTip', -0.08 + S.hl * 0.25 + S.bb * 0.4, 0, S.hs * 0.5);
+  setRot(rig, 'hatTop', S.hl * 0.05, 0, S.hs * 0.08);
+  setRot(rig, 'feather', S.hl * 0.4 + S.bb * 0.3, 0, S.hs * 0.4);
+  setRot(rig, 'crest', S.hl * 0.12 + S.bb * 0.15, 0, S.hs * 0.2);
+  setRot(rig, 'bandTail', 0.25 + S.hl * 0.9, 0, S.hs * 0.8);
+  if (H.robe) setRot(rig, 'robe', -Math.min(0.25, Math.max(0, S.fwd) * 0.035) + sn * 0.05 * wl, 0, -S.hs * 0.1);
+  setPos(rig, 'pack', 0, -S.bb * 0.025, 0);
+}
+
+// Angriffsposen: Ausholen (wind) → Schlag (strike, mit Nachschwung) → Erholung (rec)
+function humAttack(rig, a, s) {
+  const p = a.p;
+  const wind = smooth(clamp(p / 0.32, 0, 1)), strike = clamp((p - 0.32) / 0.22, 0, 1), e = easeOut(strike), rec = smooth(clamp((p - 0.6) / 0.4, 0, 1)), k = 1 - rec;
+  const lunge = (amt) => { // Ausfallschritt + Gewichtsverlagerung
+    const L = amt * e * k;
+    setRot(rig, 'legL', -0.45 * L, 0, -0.05); setRot(rig, 'shinL', 0.35 * L, 0, 0); setRot(rig, 'footL', 0.1 * L, 0, 0);
+    setRot(rig, 'legR', 0.35 * L, 0, 0.05); setRot(rig, 'shinR', 0.3 * L, 0, 0); setRot(rig, 'footR', -0.5 * L, 0, 0);
+    setPos(rig, 'root', 0, -0.07 * L, 0.06 * L);
+  };
+  switch (a.kind) {
+    case 'slash': { // seitlicher Hieb, abwechselnd Vorhand/Rückhand
+      const dir = (a.combo || 0) % 2 === 0 ? 1 : -1;
+      const yaw = lerp(lerp(0, 1.15 * dir, wind), -1.15 * dir, e) * k;
+      setRot(rig, 'torso', 0.1 * k, yaw * 0.55, -0.08 * dir * wind * (1 - e));
+      setRot(rig, 'armR', lerp(lerp(-0.3, -1.25, wind), -1.45, e) * k - 0.3 * rec, yaw * 0.75, lerp(0, 0.9 * Math.max(0, dir), wind) * (1 - e) * k + 0.1);
+      setRot(rig, 'elbowR', lerp(lerp(-0.6, -1.3, wind), -0.15, e) * k - 0.6 * rec, 0, 0);
+      setRot(rig, 'handR', 0, 0, lerp(-0.4 * dir * wind, 0.5 * dir, e) * k);
+      setRot(rig, 'armL', lerp(-0.2, -0.6, wind) * k, 0, -0.35 * e * k); setRot(rig, 'elbowL', -0.9 * k, 0, 0);
+      addRot(rig, 'head', 0, -yaw * 0.35, 0);
+      lunge(1);
+      break;
+    }
+    case 'overhead': { // Schlag von oben, beidhändig
+      const ang = lerp(lerp(-0.4, -2.85, wind), -0.55, e) * k - 0.3 * rec;
+      setRot(rig, 'armR', ang, 0, 0.12); setRot(rig, 'armL', ang * 0.92, 0, -0.12);
+      setRot(rig, 'elbowR', lerp(lerp(-0.5, -1.0, wind), -0.1, e) * k - 0.5 * rec, 0, 0); setRot(rig, 'elbowL', lerp(-1.0 * wind, -0.15, e) * k, 0, 0);
+      setRot(rig, 'torso', lerp(-0.28 * wind, 0.5, e) * k + 0.04, 0, 0);
+      addRot(rig, 'head', lerp(-0.25 * wind, -0.2, e) * k, 0, 0);
+      setPos(rig, 'root', 0, (0.05 * wind * (1 - e) - 0.16 * e) * k, 0.08 * e * k);
+      setRot(rig, 'legL', -0.55 * e * k, 0, -0.08); setRot(rig, 'shinL', 0.7 * e * k, 0, 0); setRot(rig, 'footL', -0.15 * e * k, 0, 0);
+      setRot(rig, 'legR', 0.3 * e * k, 0, 0.08); setRot(rig, 'shinR', 0.55 * e * k, 0, 0); setRot(rig, 'footR', -0.6 * e * k, 0, 0);
+      break;
+    }
+    case 'thrust': { // Stich
+      const ext = e * k;
+      setRot(rig, 'armR', lerp(-0.7 * wind, -1.5, e) * k - 0.25 * rec, 0.1 * ext, 0.1);
+      setRot(rig, 'elbowR', lerp(-1.7 * wind, -0.05, e) * k - 0.6 * rec, 0, 0);
+      setPos(rig, 'armR', 0, 0, lerp(-0.14 * wind, 0.3, e) * k);
+      setRot(rig, 'torso', 0.18 * ext, lerp(0.45 * wind, -0.35, e) * k, 0);
+      setRot(rig, 'armL', lerp(-0.4, -0.9, ext), 0, -0.3 * ext); setRot(rig, 'elbowL', -0.6 * k, 0, 0);
+      addRot(rig, 'head', 0, lerp(-0.3 * wind, 0.3, e) * k, 0);
+      lunge(1.25);
+      break;
+    }
+    case 'spin': { // Rundumschlag mit ausgestreckten Armen
+      setRot(rig, 'armR', -1.45 * k, 0, 0.35 + 0.4 * wind * k); setRot(rig, 'armL', -1.2 * k, 0, -0.35 - 0.4 * wind * k);
+      setRot(rig, 'elbowR', -0.15, 0, 0); setRot(rig, 'elbowL', -0.3, 0, 0);
+      setRot(rig, 'root', 0, -strike * TAU + wind * 0.7 * (1 - strike), 0);
+      setPos(rig, 'root', 0, -0.12 * Math.sin(p * Math.PI), 0);
+      setRot(rig, 'legL', -0.25, 0, -0.2); setRot(rig, 'legR', 0.15, 0, 0.2); setRot(rig, 'shinL', 0.45, 0, 0); setRot(rig, 'shinR', 0.45, 0, 0);
+      setRot(rig, 'torso', 0.2 * k, -0.3 * wind * (1 - strike), 0);
+      break;
+    }
+    case 'stab2': { // Doppeldolche, schnell abwechselnd
+      const side = (a.combo || 0) % 2 === 0, A = side ? 'R' : 'L', O = side ? 'L' : 'R', sg = side ? 1 : -1;
+      setRot(rig, 'arm' + A, lerp(-0.5 - 0.3 * wind, -1.6, e) * k, 0, sg * 0.1); setRot(rig, 'elbow' + A, lerp(-1.6 * wind, -0.1, e) * k - 0.4 * rec, 0, 0);
+      setPos(rig, 'arm' + A, 0, 0, 0.24 * e * k);
+      setRot(rig, 'arm' + O, -0.6 * k, 0, -sg * 0.2); setRot(rig, 'elbow' + O, -1.5 * k, 0, 0);
+      setRot(rig, 'torso', 0.12 * k, -sg * 0.35 * e * k + sg * 0.2 * wind * (1 - e), 0);
+      lunge(0.7);
+      break;
+    }
+    case 'shoot': humBowPose(rig, s.draw || 0.3 + 0.7 * (1 - p), s); break;
+    case 'cast': { // Zauber: Arme hoch, dann nach vorn stoßen
+      const up = Math.sin(p * Math.PI), push = e * k;
+      setRot(rig, 'armL', lerp(-2.6 * up, -1.5, push), 0, -0.4 * up * (1 - push)); setRot(rig, 'armR', lerp(-2.6 * up, -1.5, push), 0, 0.4 * up * (1 - push));
+      setRot(rig, 'elbowL', -0.4 * up * (1 - push), 0, 0); setRot(rig, 'elbowR', -0.4 * up * (1 - push), 0, 0);
+      addRot(rig, 'head', -0.3 * up, 0, 0); setRot(rig, 'torso', lerp(-0.15 * wind, 0.2, push), 0, 0);
+      setPos(rig, 'root', 0, 0.05 * up, 0);
+      break;
+    }
+    case 'punch': {
+      setRot(rig, 'armR', lerp(-0.35 * wind - 0.2, -1.6, e) * k, 0, 0.1); setRot(rig, 'elbowR', lerp(-2.1 * wind, -0.08, e) * k - 0.5 * rec, 0, 0);
+      setPos(rig, 'armR', 0, 0, lerp(-0.08 * wind, 0.22, e) * k);
+      setRot(rig, 'armL', -0.7 * k, 0, -0.15); setRot(rig, 'elbowL', -1.8 * k, 0, 0);
+      setRot(rig, 'torso', 0.12 * k, lerp(0.35 * wind, -0.45, e) * k, 0);
+      lunge(0.9);
+      break;
+    }
+    default: { // unbekannt: einfacher Hieb
+      setRot(rig, 'armR', lerp(-0.4, -1.5, e) * k, 0, 0.1); setRot(rig, 'elbowR', -0.5 * (1 - e), 0, 0);
     }
   }
-  if (s.aim > 0) { setRot(rig, 'armL', -1.55, 0.05, 0); setRot(rig, 'armR', -1.5, -0.25 - 0.3 * s.aim, 0); setPos(rig, 'armR', 0, 0, -0.18 * s.aim); setRot(rig, 'torso', 0, -0.2, 0); }
-  if (s.cast > 0) { const up = s.cast; setRot(rig, 'armL', -2.5 * up, 0, -0.5 * up); setRot(rig, 'armR', -2.5 * up, 0, 0.5 * up); }
-  if (s.air) { setRot(rig, 'legL', -0.5, 0, 0); setRot(rig, 'legR', 0.3, 0, 0); addRot(rig, 'armL', -0.4, 0, -0.3); }
-  if (s.roll >= 0 && s.roll <= 1) { setRot(rig, 'root', s.roll * TAU, 0, 0); setPos(rig, 'root', 0, -0.35 * Math.sin(s.roll * Math.PI), 0); setRot(rig, 'legL', -1.2, 0, 0); setRot(rig, 'legR', -1.2, 0, 0); setRot(rig, 'armL', -1.0, 0, 0); setRot(rig, 'armR', -1.0, 0, 0); }
-  if (s.hurt > 0) { addRot(rig, 'torso', -0.35 * s.hurt, 0, 0); addRot(rig, 'head', -0.3 * s.hurt, 0, 0); }
-  if (s.dead > 0) { const d = easeOut(Math.min(s.dead * 2, 1)); setRot(rig, 'root', -1.5 * d, 0, 0.2 * d); setPos(rig, 'root', 0, -0.55 * d, -0.2 * d); }
-  if (s.cheer) { const c = Math.abs(Math.sin(t * 6)); setRot(rig, 'armL', -2.8, 0, -0.3 - c * 0.2); setRot(rig, 'armR', -2.8, 0, 0.3 + c * 0.2); setPos(rig, 'root', 0, c * 0.2, 0); }
-  if (s.sit) { setRot(rig, 'legL', -1.5, 0, -0.1); setRot(rig, 'legR', -1.5, 0, 0.1); setPos(rig, 'root', 0, -0.45, 0); }
-  if (s.kneel) { setRot(rig, 'legL', -1.5, 0, 0); setRot(rig, 'legR', 0.2, 0, 0); setPos(rig, 'root', 0, -0.32, 0); setRot(rig, 'head', 0.4, 0, 0); }
-  if (s.wave) { setRot(rig, 'armR', -2.6, 0, 0.3 + Math.sin(t * 9) * 0.35); }
-  if (s.point) { setRot(rig, 'armR', -1.6, 0.3, 0); }
+}
+// Bogen spannen: Bogenarm gestreckt nach vorn (Bogen aufrecht), Zugarm zieht die Sehne bis zur Wange, Körper seitlich.
+// Bogenhand links (Spieler: s.bowL bzw. kein Waffenanhang rechts), sonst rechts (Gegner mit Bogen als Hauptwaffe).
+function humBowPose(rig, draw, s = {}) {
+  const d = clamp(draw, 0, 1), left = s.bowL || !(rig.attach && rig.attach.weapon && rig.attach.weapon.bone === 'handR');
+  const B = left ? 'L' : 'R', D = left ? 'R' : 'L', g = left ? 1 : -1;
+  setRot(rig, 'arm' + B, -1.5, -0.38 * g, -0.04 * g); setRot(rig, 'elbow' + B, -0.06, 0, 0); setRot(rig, 'hand' + B, 1.5, 0, 0.1 * g);
+  setRot(rig, 'arm' + D, -1.5, -(0.5 + 0.25 * d) * g, 0.05 * g); setRot(rig, 'elbow' + D, -0.35 - 1.7 * d, 0, 0); setRot(rig, 'hand' + D, 0.4, 0, -0.3 * g);
+  setRot(rig, 'torso', 0.05, 0.42 * g, 0); setRot(rig, 'head', -0.02, -0.4 * g, 0.04 * g);
+  setRot(rig, 'leg' + B, -0.22, 0, -0.08 * g); setRot(rig, 'leg' + D, 0.18, 0, 0.1 * g); setRot(rig, 'shin' + D, 0.15, 0, 0);
 }
