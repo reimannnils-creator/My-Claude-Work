@@ -113,7 +113,7 @@ regMesh('cut_turm', (m) => {
   m.save().t(0, gy + 4.62, 0); m.rz(Math.PI / 4); m.color('#ffe9a0', 1.2); m.box(0.16, 0.16, 0.04); m.restore();
   // Feuerschale (der Prismastein sitzt darüber, eigenes Modell)
   m.color('#d8a840', 0.1).mat('gold'); m.save().t(0, gy + 0.55, 0); m.lathe([[0.08, 0], [0.32, 0.06], [0.55, 0.32], [0.66, 0.5], [0.58, 0.52], [0.42, 0.34]], 12); m.restore();
-  m.color('#ffb050', 1.4).mat(-1); m.save().t(0, gy + 0.9, 0); m.disc(0.48, 12); m.restore();
+  m.color('#ffb050', 0.7).mat(-1); m.save().t(0, gy + 0.9, 0); m.disc(0.48, 12); m.restore();
   m.color('#c89838', 0).mat('gold');
   for (let i = 0; i < 3; i++) { const a = i / 3 * TAU; m.save().ry(a).t(0, gy + 0.95, 0.42); m.rx(-0.35); m.cyl(0.04, 0.025, 0.55, 5); m.restore(); }
   // Banner von der Galerie (Wind am unteren Ende)
@@ -130,13 +130,13 @@ regMesh('cut_turm', (m) => {
 });
 // Prismastein: geschliffener Doppelkristall mit Begleitkristallen (Farbe über Tönung/Leuchten des Requisits)
 regMesh('cut_prisma', (m) => {
-  m.color('#effcff', 1.25).mat('crystal');
+  m.color('#effcff', 0.55).mat('crystal');
   m.cyl(0.0001, 0.42, 0.55, 6, { flat: true, caps: false });
   m.save().t(0, 0.55, 0); m.cyl(0.42, 0.37, 0.72, 6, { flat: true, caps: false }); m.restore();
   m.save().t(0, 1.27, 0); m.cyl(0.37, 0.0001, 0.6, 6, { flat: true, caps: false }); m.restore();
-  m.color('#c8f2ff', 1.0);
+  m.color('#c8f2ff', 0.4);
   for (let i = 0; i < 4; i++) { m.save().ry(i * TAU / 4 + 0.4).t(0.3, 0.32, 0).rz(-0.55 - (i % 2) * 0.2); m.crystal(0.08, 0.5 + (i % 2) * 0.15); m.restore(); }
-  m.color('#ffd8f8', 1.1); m.save().t(0, 0.62, 0); m.sphere(0.2, { seg: 6, rings: 4, flat: true }); m.restore();
+  m.color('#ffd8f8', 0.7); m.save().t(0, 0.62, 0); m.sphere(0.2, { seg: 6, rings: 4, flat: true }); m.restore();
 });
 // Verderbnis-Dornen um das Herz (wird beim Heilen ausgeblendet)
 regMesh('cut_herzdornen', (m) => {

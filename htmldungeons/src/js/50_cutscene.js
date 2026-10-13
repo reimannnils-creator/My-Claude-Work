@@ -453,7 +453,8 @@ function cutHero() { const id = (G.profile && G.profile.hero) || (G.player && G.
 function cutFmt(text) {
   if (!text || text.indexOf('{') < 0) return text;
   const h = cutHero(), f = !!HERO_FEMALE[h.id];
-  return text.replace(/\{name\}/g, h.name).replace(/\{Held\}/g, f ? 'Heldin' : 'Held').replace(/\{held\}/g, f ? 'heldin' : 'held').replace(/\{ein\}/g, f ? 'eine' : 'ein').replace(/\{Ein\}/g, f ? 'Eine' : 'Ein');
+  return text.replace(/\{name\}/g, h.name).replace(/\{Held\}/g, f ? 'Heldin' : 'Held').replace(/\{held\}/g, f ? 'heldin' : 'held').replace(/\{ein\}/g, f ? 'eine' : 'ein').replace(/\{Ein\}/g, f ? 'Eine' : 'Ein')
+    .replace(/\{den\}/g, f ? 'die' : 'den').replace(/\{der\}/g, f ? 'die' : 'der').replace(/\{Hüter\}/g, f ? 'Hüterin' : 'Hüter').replace(/\{sie\}/g, f ? 'sie' : 'er').replace(/\{ihr\}/g, f ? 'ihr' : 'ihm');
 }
 function cutResolveSpeaker(who) {
   if (who && typeof who === 'object') return who;
@@ -763,6 +764,15 @@ const CUTSCENE = {
         if (o.pause !== 0) await C.wait(o.pause ?? (sp.narr ? 0.45 : 0.12));
       },
       narrate(text, dur, o = {}) { return C.say(null, text, dur, o); },
+      // Erzähltext ohne Warten (läuft parallel zu Kamerafahrten), verschwindet nach dur Sekunden
+      caption(text, dur = 4, o = {}) {
+        if (C.skipped) return;
+        const tok = (C._capTok = (C._capTok || 0) + 1);
+        CUTUI.dialog(null); CUTUI.narr(cutFmt(text), o);
+        C.at(dur, () => { if (C._capTok === tok) CUTUI.narr(null); });
+      },
+      // Hintergrund-Versprechen (Kamerafahrt, Gang …) ohne Warten starten – Abbruch beim Überspringen wird geschluckt
+      go(pr) { if (pr && pr.catch) pr.catch(() => { }); return pr; },
       sayNoWait(who, text) { const sp = cutResolveSpeaker(who); text = cutFmt(text); if (!text) { CUTUI.narr(null); CUTUI.dialog(null); return; } if (sp.narr) CUTUI.narr(text); else CUTUI.dialog(sp, text); },
       hideText() { CUTUI.narr(null); CUTUI.dialog(null); },
       async title(k, n, s, dur = 3.2, o = {}) { CUTUI.title(cutFmt(k), cutFmt(n), cutFmt(s), o); await C.wait(dur); CUTUI.title(null); await C.wait(0.6); },
