@@ -1,1 +1,155 @@
-/* Kino: Untertitel, Titelkarten, Letterbox, Dialoge in Zwischensequenzen */
+/* Kino: Untertitel, Titelkarten, Letterbox, Dialoge, Boss-Banner, Epilog, Abspann (Ebene #cut, 50_cutscene.js) */
+#cut{position:absolute;inset:0;pointer-events:none;--lb:0vh;--serif:"Palatino Linotype","Book Antiqua",Palatino,Georgia,"Times New Roman",serif;opacity:0;transition:opacity .25s}
+#cut.active{opacity:1}
+#cut>div{position:absolute}
+/* Farbkorrektur / Filmvignette */
+#cut .cut-grade{inset:0;opacity:0;transition:opacity 1.2s;background:radial-gradient(ellipse 75% 70% at 50% 48%,transparent 55%,#0a0610aa 100%),linear-gradient(180deg,#2a183808,transparent 30%,transparent 70%,#1a0a0414)}
+#cut.active .cut-grade{opacity:1}
+#cut .cut-black{inset:0;background:#000;opacity:0}
+#cut .cut-flash{inset:0;background:#fff;opacity:0;mix-blend-mode:screen}
+/* Letterbox: animierte Balken mit feiner Goldkante */
+#cut .cut-bars{inset:0}
+#cut .cb{position:absolute;left:0;right:0;height:var(--lb);background:#000;transition:height .9s cubic-bezier(.65,0,.25,1)}
+#cut .cb.t{top:0}#cut .cb.b{bottom:0}
+#cut .cb::after{content:"";position:absolute;left:12%;right:12%;height:1px;opacity:0;transition:opacity .8s .4s;background:linear-gradient(90deg,transparent,#e8b84a66 30%,#ffd77a99 50%,#e8b84a66 70%,transparent)}
+#cut .cb.t::after{bottom:-1px}#cut .cb.b::after{top:-1px}
+#cut.lbon .cb::after{opacity:1}
+
+/* ---------- Erzähltext ---------- */
+#cut .cut-narr{left:50%;bottom:calc(var(--lb) + 5vh);transform:translateX(-50%);width:min(980px,86vw);text-align:center;opacity:0;transition:opacity .5s}
+#cut .cut-narr.on{opacity:1}
+#cut .cut-narr.big{bottom:auto;top:50%;transform:translate(-50%,-50%)}
+#cut .cut-narr.top{bottom:auto;top:calc(var(--lb) + 5vh)}
+#cut .cut-narr .nt{font-family:var(--serif);font-style:italic;font-size:clamp(18px,2.35vw,30px);line-height:1.45;color:#f6efdd;letter-spacing:.3px;text-shadow:0 2px 3px #000,0 0 18px #000c,0 0 2px #000}
+#cut .cut-narr.big .nt{font-size:clamp(22px,3vw,40px);line-height:1.4}
+#cut .cut-narr .nt span{display:inline-block;opacity:0;filter:blur(6px);transform:translateY(7px)}
+#cut .cut-narr.on .nt span{animation:cutWord .9s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes cutWord{to{opacity:1;filter:blur(0);transform:none}}
+#cut .cut-narr::before,#cut .cut-narr::after{content:"";display:block;height:1px;margin:0 auto;width:0;background:linear-gradient(90deg,transparent,#e8b84aaa,transparent);transition:width 1.2s .2s cubic-bezier(.2,.7,.3,1)}
+#cut .cut-narr::before{margin-bottom:12px}#cut .cut-narr::after{margin-top:12px}
+#cut .cut-narr.on::before,#cut .cut-narr.on::after{width:46%}
+
+/* ---------- Titelkarte ---------- */
+#cut .cut-title{left:0;right:0;top:50%;transform:translateY(-56%);text-align:center;opacity:0;transition:opacity .8s ease;--tc:#ffd77a}
+#cut .cut-title.on{opacity:1}
+#cut .cut-title .emb{display:none;margin:0 auto 14px;width:64px;height:64px;position:relative}
+#cut .cut-title.hasemb .emb{display:block}
+#cut .cut-title .emb::before{content:"";position:absolute;inset:8px;transform:rotate(45deg) scale(.4);opacity:0;border:2px solid var(--tc);background:radial-gradient(circle,#2a1e10ee 40%,#120c06ee);box-shadow:0 0 22px color-mix(in srgb,var(--tc) 55%,transparent),inset 0 0 12px #000}
+#cut .cut-title .emb span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-weight:bold;font-size:24px;color:var(--tc);text-shadow:0 2px 0 #000,0 0 10px color-mix(in srgb,var(--tc) 70%,transparent);opacity:0}
+#cut .cut-title.on .emb::before{animation:cutEmb .9s cubic-bezier(.2,1.4,.4,1) forwards}
+#cut .cut-title.on .emb span{animation:cutFade .6s .45s forwards}
+@keyframes cutEmb{to{transform:rotate(45deg) scale(1);opacity:1}}
+@keyframes cutFade{to{opacity:1}}
+#cut .cut-title .k{display:flex;align-items:center;justify-content:center;gap:16px;font-family:var(--serif);font-size:clamp(12px,1.45vw,18px);letter-spacing:7px;text-transform:uppercase;color:var(--tc);text-shadow:0 2px 0 #000,0 0 8px #000}
+#cut .cut-title.nok .k{display:none}
+#cut .cut-title .k::before,#cut .cut-title .k::after{content:"";height:1px;width:0;background:linear-gradient(90deg,transparent,var(--tc));transition:width 1.1s .3s cubic-bezier(.2,.7,.3,1)}
+#cut .cut-title .k::after{background:linear-gradient(270deg,transparent,var(--tc))}
+#cut .cut-title.on .k::before,#cut .cut-title.on .k::after{width:min(150px,14vw)}
+#cut .cut-title .n{margin-top:6px;font-family:var(--fontH);font-size:clamp(34px,6vw,84px);line-height:1.02;letter-spacing:2px;color:#fff;background:linear-gradient(180deg,#ffffff 0%,#fff3d0 45%,color-mix(in srgb,var(--tc) 85%,#fff) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 4px 0 #000) drop-shadow(0 0 18px #000a);opacity:0;transform:scale(1.08);letter-spacing:10px}
+#cut .cut-title.on .n{animation:cutName 1.4s .15s cubic-bezier(.16,.8,.3,1) forwards}
+@keyframes cutName{to{opacity:1;transform:none;letter-spacing:2px}}
+#cut .cut-title .s{margin-top:8px;font-family:var(--serif);font-style:italic;font-size:clamp(14px,1.6vw,21px);color:#efe4cc;text-shadow:0 2px 2px #000,0 0 10px #000;opacity:0}
+#cut .cut-title.on .s{animation:cutFade 1s .8s forwards}
+#cut .cut-title .o{display:none;margin:14px auto 0;padding:5px 18px;width:max-content;max-width:86vw;font-size:clamp(12px,1.2vw,15px);font-weight:bold;letter-spacing:1px;color:#f3ead6;background:linear-gradient(90deg,transparent,#120c08cc 18%,#120c08cc 82%,transparent);border-top:1px solid color-mix(in srgb,var(--tc) 50%,transparent);border-bottom:1px solid color-mix(in srgb,var(--tc) 50%,transparent);text-shadow:0 1px 0 #000;opacity:0}
+#cut .cut-title.hasobj .o{display:block}
+#cut .cut-title.on .o{animation:cutFade .8s 1.3s forwards}
+/* Varianten */
+#cut .cut-title.v-level{top:auto;bottom:calc(var(--lb) + 4vh);transform:none}
+#cut .cut-title.v-level .n{font-size:clamp(30px,4.6vw,64px)}
+#cut .cut-title.v-prolog .n{font-family:var(--serif);font-weight:bold;letter-spacing:4px}
+#cut .cut-title.v-place{top:calc(var(--lb) + 6vh);transform:none}
+#cut .cut-title.v-place .n{font-size:clamp(28px,4.2vw,58px)}
+#cut .cut-title.v-chapter .n{font-size:clamp(40px,7vw,96px)}
+
+/* ---------- Boss-Banner ---------- */
+#cut .cut-boss{left:0;right:0;bottom:calc(var(--lb) + 7vh);height:clamp(110px,19vh,170px);opacity:0;--bc:#ff5a5a}
+#cut .cut-boss.on{opacity:1}
+#cut .cut-boss .band{position:absolute;left:-5%;right:30%;top:18%;bottom:6%;transform:skewX(-14deg) translateX(-110%);background:linear-gradient(90deg,#000d 0%,#0a0608e6 55%,transparent 100%);border-top:2px solid var(--bc);border-bottom:1px solid color-mix(in srgb,var(--bc) 40%,transparent);box-shadow:0 0 40px color-mix(in srgb,var(--bc) 30%,transparent)}
+#cut .cut-boss .band::after{content:"";position:absolute;left:0;right:0;top:-2px;height:2px;background:linear-gradient(90deg,#fff,var(--bc) 30%,transparent);animation:cutSheen 2.6s linear infinite;background-size:200% 100%}
+@keyframes cutSheen{from{background-position:100% 0}to{background-position:-100% 0}}
+#cut .cut-boss.on .band{animation:cutBand .7s cubic-bezier(.2,.9,.25,1) forwards}
+@keyframes cutBand{to{transform:skewX(-14deg) translateX(0)}}
+#cut .cut-boss .bt,#cut .cut-boss .bn,#cut .cut-boss .bs{position:absolute;left:7vw;white-space:nowrap;opacity:0}
+#cut .cut-boss .bt{top:0;font-family:var(--serif);font-style:italic;font-size:clamp(14px,1.7vw,22px);letter-spacing:3px;color:color-mix(in srgb,var(--bc) 60%,#fff);text-shadow:0 2px 2px #000}
+#cut .cut-boss .bn{top:22%;font-family:var(--fontH);font-size:clamp(34px,5.6vw,80px);line-height:1.05;letter-spacing:2px;color:#fff;text-shadow:0 4px 0 #000,0 0 26px var(--bc),0 0 4px var(--bc)}
+#cut .cut-boss .bs{bottom:4%;font-size:clamp(11px,1.15vw,14px);font-weight:bold;letter-spacing:5px;text-transform:uppercase;color:#d8ccb4;text-shadow:0 1px 0 #000}
+#cut .cut-boss.on .bt{animation:cutSlide .6s .25s cubic-bezier(.2,.9,.25,1) forwards}
+#cut .cut-boss.on .bn{animation:cutSlam .55s .35s cubic-bezier(.2,1.3,.4,1) forwards}
+#cut .cut-boss.on .bs{animation:cutSlide .7s .8s cubic-bezier(.2,.9,.25,1) forwards}
+@keyframes cutSlide{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+@keyframes cutSlam{from{opacity:0;transform:scale(1.6) translateX(-30px);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
+
+/* ---------- Epilog ---------- */
+#cut .cut-epi{left:50%;top:50%;transform:translate(-50%,-50%);width:min(820px,84vw);text-align:center;opacity:0;transition:opacity 1.1s ease}
+#cut .cut-epi.on{opacity:1}
+#cut .cut-epi .et{font-family:var(--serif);font-size:clamp(18px,2.2vw,28px);line-height:1.6;color:#f3ead6;text-shadow:0 2px 4px #000,0 0 22px #000}
+#cut .cut-epi .et::first-letter{font-size:1.9em;line-height:1;color:var(--gold2);float:left;margin:2px 8px 0 0;text-shadow:0 0 12px #e8b84a88,0 2px 0 #000}
+#cut .cut-epi::after{content:"✦";display:block;margin-top:16px;color:var(--gold);font-size:16px;opacity:.8;text-shadow:0 0 8px #e8b84a}
+
+/* ---------- Logo ---------- */
+#cut .cut-logo{left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;opacity:0;transition:opacity 1.6s ease}
+#cut .cut-logo.on{opacity:1}
+#cut .cut-logo .lg canvas{display:block;margin:0 auto;max-width:82vw;height:auto;image-rendering:pixelated;filter:drop-shadow(0 6px 0 #000) drop-shadow(0 0 30px #ffb84a55)}
+#cut .cut-logo.on .lg{animation:cutLogo 3.5s cubic-bezier(.2,.7,.3,1) both}
+@keyframes cutLogo{from{transform:scale(.86);filter:blur(8px)}to{transform:none;filter:blur(0)}}
+#cut .cut-logo .ls{margin-top:16px;font-family:var(--serif);font-size:clamp(14px,1.9vw,24px);letter-spacing:9px;color:var(--gold2);text-shadow:0 0 14px #e8b84a99,0 2px 0 #000;opacity:0}
+#cut .cut-logo.on .ls{animation:cutFade 1.6s 1.4s forwards}
+
+/* ---------- Dialog mit Porträt ---------- */
+#cut .cut-dlg{left:50%;bottom:calc(var(--lb) * .35 + 2.2vh);width:min(1000px,92vw);transform:translate(-50%,24px);opacity:0;transition:opacity .3s,transform .4s cubic-bezier(.2,.9,.3,1);--sc:#c8a050;display:flex;align-items:flex-end;gap:0}
+#cut .cut-dlg.on{opacity:1;transform:translate(-50%,0)}
+#cut .cut-dlg.right{flex-direction:row-reverse}
+#cut .cut-dlg .pf{flex:0 0 auto;width:clamp(84px,13vh,132px);height:clamp(84px,13vh,132px);position:relative;z-index:2;margin-bottom:6px;border-radius:10px;padding:3px;background:linear-gradient(145deg,color-mix(in srgb,var(--sc) 90%,#fff),color-mix(in srgb,var(--sc) 55%,#000));box-shadow:0 6px 0 #0009,0 0 24px color-mix(in srgb,var(--sc) 40%,transparent);transform:rotate(-2deg)}
+#cut .cut-dlg.right .pf{transform:rotate(2deg)}
+#cut .cut-dlg .pf img{display:block;width:100%;height:100%;border-radius:7px;border:2px solid #0008}
+#cut .cut-dlg .pf i{position:absolute;inset:3px;border-radius:7px;background:linear-gradient(160deg,#ffffff30,transparent 40%);pointer-events:none}
+#cut .cut-dlg.noport .pf{display:none}
+#cut .cut-dlg.pop .pf{animation:cutPop .35s cubic-bezier(.2,1.5,.4,1)}
+@keyframes cutPop{from{transform:scale(.85) rotate(-6deg)}}
+#cut .cut-dlg .bx{flex:1 1 auto;position:relative;min-height:clamp(88px,15vh,128px);margin-left:-14px;padding:22px 30px 16px 34px;background:linear-gradient(180deg,#1f1912f2,#130f0bf2);border:2px solid #6a5438;border-radius:6px;box-shadow:0 6px 0 #0008,inset 0 0 0 1px #0008,inset 0 2px 0 #ffffff14,0 0 30px #0007}
+#cut .cut-dlg.right .bx{margin-left:0;margin-right:-14px;padding:22px 34px 16px 30px}
+#cut .cut-dlg.noport .bx{margin:0}
+#cut .cut-dlg .bx::before{content:"";position:absolute;left:8px;right:8px;top:5px;bottom:5px;border:1px solid #e8b84a22;border-radius:3px;pointer-events:none}
+#cut .cut-dlg .np{position:absolute;left:30px;top:-17px;display:flex;align-items:baseline;gap:10px;padding:4px 16px 5px;border-radius:4px;background:linear-gradient(180deg,color-mix(in srgb,var(--sc) 85%,#fff),color-mix(in srgb,var(--sc) 70%,#000));border:2px solid #0009;box-shadow:0 3px 0 #0008;white-space:nowrap}
+#cut .cut-dlg.right .np{left:auto;right:30px}
+#cut .cut-dlg .np b{font-family:var(--fontH);font-weight:normal;font-size:clamp(15px,1.6vw,20px);letter-spacing:1px;color:#fff;text-shadow:0 2px 0 #0009}
+#cut .cut-dlg .np span{font-size:clamp(10px,1vw,13px);font-weight:bold;font-style:italic;color:#fff;opacity:.85;text-shadow:0 1px 0 #0008}
+#cut .cut-dlg .np span:empty{display:none}
+#cut .cut-dlg .tx{font-size:clamp(15px,1.75vw,21px);line-height:1.45;color:#f3ead6;text-shadow:0 1px 0 #000}
+#cut .cut-dlg .tx .h{color:transparent;text-shadow:none}
+#cut .cut-dlg .nx{position:absolute;right:14px;bottom:8px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-top:9px solid var(--gold2);opacity:0;filter:drop-shadow(0 0 4px #e8b84a)}
+#cut .cut-dlg .nx.on{opacity:1;animation:cutNx .8s ease-in-out infinite}
+@keyframes cutNx{50%{transform:translateY(4px)}}
+
+/* ---------- Abspann ---------- */
+#cut .cut-cred{inset:0;opacity:0;transition:opacity 1.4s;overflow:hidden;background:radial-gradient(ellipse 60% 80% at 50% 50%,#1a1224f0,#07050af8 70%,#000)}
+#cut .cut-cred.on{opacity:1}
+#cut .cut-cred::before,#cut .cut-cred::after{content:"";position:absolute;left:0;right:0;height:22%;z-index:2;pointer-events:none}
+#cut .cut-cred::before{top:0;background:linear-gradient(#000,transparent)}
+#cut .cut-cred::after{bottom:0;background:linear-gradient(transparent,#000)}
+#cut .cut-cred .roll{position:absolute;left:0;right:0;top:100%;text-align:center;will-change:transform}
+#cut .cr-logo canvas{max-width:70vw;height:auto;image-rendering:pixelated;filter:drop-shadow(0 5px 0 #000) drop-shadow(0 0 24px #ffb84a55)}
+#cut .cr-sub{margin:12px 0 4px;font-family:var(--serif);font-size:clamp(15px,1.9vw,24px);letter-spacing:8px;color:var(--gold2);text-shadow:0 0 12px #e8b84a88}
+#cut .cr-note{font-family:var(--serif);font-style:italic;font-size:clamp(13px,1.4vw,18px);color:#c9bda2;margin-bottom:12vh}
+#cut .cr-sec{margin:0 auto 9vh;width:min(720px,86vw)}
+#cut .cr-sec h3{margin:0 0 18px;font-family:var(--fontH);font-weight:normal;font-size:clamp(18px,2.3vw,30px);letter-spacing:4px;color:var(--gold2);text-shadow:0 3px 0 #000,0 0 14px #e8b84a55}
+#cut .cr-sec h3::before,#cut .cr-sec h3::after{content:"✦";margin:0 14px;font-size:.6em;vertical-align:middle;color:var(--gold);opacity:.8}
+#cut .cr-row{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:baseline;padding:4px 0;font-size:clamp(14px,1.55vw,19px)}
+#cut .cr-row .r{text-align:right;font-family:var(--serif);font-style:italic;color:#bcae92}
+#cut .cr-row .p{text-align:left;font-weight:bold;color:#f6efdd;text-shadow:0 1px 0 #000}
+#cut .cr-one{padding:4px 0;font-size:clamp(14px,1.55vw,19px);color:#f0e6d0;font-family:var(--serif)}
+#cut .cr-quote{margin:0 auto 10vh;width:min(640px,82vw);font-family:var(--serif);font-style:italic;font-size:clamp(16px,2vw,25px);line-height:1.55;color:#f3ead6;text-shadow:0 0 16px #000}
+#cut .cr-end{padding-bottom:30vh;font-family:var(--fontH);font-size:clamp(34px,5vw,70px);letter-spacing:6px;color:#fff;text-shadow:0 4px 0 #000,0 0 30px #ffd77a77}
+#cut .cr-end small{display:block;margin-top:10px;font-family:var(--serif);font-size:clamp(14px,1.6vw,20px);letter-spacing:3px;color:var(--gold2);font-style:italic}
+#cut .cr-gem{display:block;margin:0 auto 18px;width:44px;height:44px;transform:rotate(45deg);background:linear-gradient(135deg,#fff,#9fe8ff 30%,#c27bff 60%,#ff8ad8);box-shadow:0 0 30px #c27bffaa,0 0 60px #9fe8ff66;border:2px solid #fff8}
+
+/* ---------- Überspringen ---------- */
+#cut .cut-skip{right:22px;bottom:calc(var(--lb) * .5 + 1.4vh);display:flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border-radius:20px;background:#0008;font-size:12px;color:#e8dcc4;text-shadow:0 1px 0 #000;opacity:0;transform:translateY(6px);transition:opacity .4s,transform .4s}
+#cut .cut-skip.on{opacity:.9;transform:none}
+#cut .cut-skip svg{width:26px;height:26px;transform:rotate(-90deg)}
+#cut .cut-skip circle{fill:none;stroke-width:3.2}
+#cut .cut-skip .bg{stroke:#ffffff2a}
+#cut .cut-skip .fg{stroke:var(--gold2);stroke-dasharray:94.25;stroke-dashoffset:94.25;stroke-linecap:round;filter:drop-shadow(0 0 3px #e8b84a)}
+#cut .cut-skip b{color:var(--gold2)}
+#cut .cut-skip i{font-style:normal;display:none}
+#cut .cut-skip.dlg i{display:inline}
