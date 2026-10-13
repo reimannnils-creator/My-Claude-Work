@@ -4,11 +4,13 @@ Browserbasierter Dungeon-Crawler (HTML/JS), inspiriert von *Minecraft Dungeons I
 
 > Annahme: Ziel ist ein eigenständiger Nachbau des Spielprinzips, kein Port. Bitte korrigieren, falls anders gedacht.
 
-Status: Projektstart. Recherche und Referenzmaterial (40 Screenshots, ca. 21 min Video) sind vorhanden, Spielcode ist noch nicht begonnen.
+Status: Projektstart. Recherche und Referenzmaterial (290 Screenshots, ca. 21 min Video, Wiki-Korpus mit 670 Seiten) sind vorhanden, Spielcode ist noch nicht begonnen.
 
 | Was | Wo |
 |---|---|
-| Recherche: Fakten, Reviews, Community-Feedback, Guides, Design-Ableitung | [`docs/research/minecraft-dungeons-ii.md`](../docs/research/minecraft-dungeons-ii.md) |
+| Recherche: Fakten, Reviews, Community-Feedback, Guides, Design-Ableitung; Teil II mit Zahlen aus dem Wiki (Schwierigkeit, Beute, Effekte, Bosse) | [`docs/research/minecraft-dungeons-ii.md`](../docs/research/minecraft-dungeons-ii.md) |
+| Design, UI, Ladescreens, Cutscenes, Musik (mit Bildnummern) | [`docs/research/minecraft-dungeons-ii-design.md`](../docs/research/minecraft-dungeons-ii-design.md) |
+| Wiki-Korpus „Dungeons II“ (1,7 MB Markdown, CC BY-NC-SA 3.0, nur Referenz) | [`docs/research/dungeons-ii/`](../docs/research/dungeons-ii/README.md) |
 | Referenzmaterial (Screenshots/Videos): Status, Quellen, Regeln | [`reference/README.md`](reference/README.md), Einzelnachweise in [`reference/MANIFEST.md`](reference/MANIFEST.md) |
 
 ## Leitplanken

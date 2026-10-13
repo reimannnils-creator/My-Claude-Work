@@ -2,7 +2,7 @@
 
 Stand: 2026-10-13 (zwei Wochen nach Release). Grundlage für das Projekt **htmldungeons** (browserbasierter Dungeon-Crawler im Stil des Spiels).
 
-> Hinweis: Alle Angaben stammen aus der Websuche (Treffer-Zusammenfassungen und Trefferlisten). Die Einzelseiten selbst (minecraft.net, Xbox Wire, Steam, Wikis, Review-Seiten, YouTube) waren zum Zeitpunkt dieser Recherche aus der Arbeitsumgebung nicht abrufbar (Egress-Policy: HTTP 403 bzw. DNS-Fehler). Darum enthält dieses Dokument **keine Volltexte** von Reviews oder Guides, sondern eigene Zusammenfassungen mit Quellenlink. Die Medien (Screenshots, Videos) wurden nach Freischaltung des Netzwerks separat geladen, siehe `htmldungeons/reference/`; Abschnitt 11 ist darauf abgestimmt.
+> Hinweis zur Quellenlage: **Teil I** (Abschnitte 1–14) entstand zuerst aus der Websuche (Trefferzusammenfassungen), als die Einzelseiten noch gesperrt waren; er enthält eigene Zusammenfassungen mit Quellenlink, keine Volltexte. **Teil II** (Abschnitte 15–25) stützt sich auf die später abrufbaren Primärtexte: die offiziellen Artikel von minecraft.net und Xbox Wire sowie den vollständigen Namensraum „Dungeons II“ des Minecraft Wiki (670 Seiten, abgelegt unter [`dungeons-ii/`](dungeons-ii/README.md), CC BY-NC-SA 3.0). Wo Teil II Teil I widerspricht, gilt Teil II (Wiki-Stand 2026-10-13; das Wiki ist Freiwilligenarbeit und kann selbst veraltet sein). Design, UI, Ladescreens und Cutscenes stehen in [`minecraft-dungeons-ii-design.md`](minecraft-dungeons-ii-design.md). Die Medien (Screenshots, Videos) wurden nach Freischaltung des Netzwerks beschafft, siehe Abschnitt 11.
 > Angaben, die nur aus einer Quelle stammen, sind mit „(eine Quelle)“ markiert, sich widersprechende mit „(widersprüchlich)“. Zahlen aus Drittseiten-Guides (Metabot, Beebom, games.gg, Mobalytics, KeenGamer, PowerUpGaming …) sind nicht gegen das Spiel geprüft und können sich mit Patches ändern.
 
 ---
@@ -27,7 +27,7 @@ Stand: 2026-10-13 (zwei Wochen nach Release). Grundlage für das Projekt **htmld
 | Spieler | solo oder bis 4 (lokal, online, gemischt); Crossplay |
 | Steam-App-ID | `1912410` |
 | Xbox-Store-IDs | Standard `9P5786PJB9RP`, Deluxe `9NFDXGJ16M47` |
-| Engine | nicht ermittelt |
+| Engine | **Unreal Engine 5** (Hands-on-Preview, 28.09.2026: „now powered by Unreal Engine 5“); Teil 1 lief ebenfalls auf Unreal |
 | Datenstand der Guide-Datenbanken | Build **1.1.1.0** (Metabot, eine Quelle) |
 
 ---
@@ -363,22 +363,22 @@ Ohne Duplikate waren rund **18 Minuten** offizielles Material außerhalb von You
 | Thema | Variante A | Variante B | Prüfen bei |
 |---|---|---|---|
 | Split-Screen | nur PC (co-op.gg) | lokal auf allen Plattformen (Co-optimus) | Store-Seiten |
-| Equipment-Slots | 12 (mehrere) | „4 Rüstung + 3 Talismane“ (Press Start) | im Spiel |
-| Artefakte | 40 (Metabot) / 3 Slots | 51 (games.gg) / 2 Slots bis Level 10 (Wiki-Treffer) | Minecraft Wiki |
-| Talismane | 17 | 24 | Destructoid-Tabelle |
-| Verzauberungen | 32 | 34 | im Spiel |
-| Bosse | 10 + 2 | 10 + 6 | Metabot-Bosse |
+| Equipment-Slots | 12 (mehrere) – **bestätigt** durch Wiki „Inventory“ (6 Ausrüstung + 3 Artefakte + 3 Talismane) | „4 Rüstung + 3 Talismane“ (Press Start) ist damit kein Widerspruch, sondern ein Teil der 12 | erledigt |
+| Artefakte | **40** (Metabot und Wiki-Korpus: 40 Seiten) / 3 Slots | 51 (games.gg) bleibt ungestützt | erledigt: 40 |
+| Talismane | 17 (ältere Zählung) | **24** (Wiki-Korpus: 24 Seiten) | erledigt: 24 |
+| Verzauberungen | 32 | 34; das Wiki führt **29** Seiten (unvollständig oder anders gezählt) | im Spiel |
+| Bosse | 10 + 2 | 10 + 6; Wiki: **11 Bosse** (Storm Generator als einer) + **6 Mini-Bosse** | erledigt: 11 + 6 |
 | OpenCritic | 85 | 74 / 76 | opencritic.com/game/20797 |
-| Soul-Storm-Timing | 20 aktiv / 40 Zyklus | 40 aktiv / ca. 60 Zyklus | im Spiel |
+| Soul-Storm-Timing | **20 min aktiv / alle 40 min** (Wiki „Soul Storm“) | 40 aktiv / ca. 60 Zyklus | erledigt (Wiki) |
 | Drops der Soul-Corrupted | Enchantsmith-Währung | Echo Shards / Seelen | im Spiel |
-| Skill-Baum | existiert (ein Guide) | nur Enchantment-Punkte | im Spiel |
+| Skill-Baum | existiert (ein Guide) | nur Enchantment-Punkte (Wiki, Enchantsmith-Kosten) | erledigt: kein Skill-Baum belegt |
 | Release | 29.09. | 28.09. (Zeitzone) | Store |
 | PS4 | ja (Narcosis) | nein (TrueAchievements) | PlayStation Store |
-| USK, Engine, DLC-Inhalte | nicht ermittelt | – | Store / Mojang |
+| USK, DLC-Inhalte | nicht ermittelt (DLC 1 geschätzt 31.12.2026, DLC 2 geschätzt März/April 2027 laut Wiki) | – | Store / Mojang |
 
 **Nächste Schritte:**
-1. Medien sind geladen (siehe `htmldungeons/reference/`); die beiden langen YouTube-Gameplay-Videos fehlen und müssten lokal geholt werden.
-2. Mit offenem Netz können Wiki-Seiten (Lizenz beachten) und Guide-Seiten gezielt ausgewertet werden; dieses Dokument nur aus echten Quellen erweitern, nicht auffüllen.
+1. Medien sind geladen (siehe `htmldungeons/reference/`: 290 Bilder, 13 Clips); die beiden langen YouTube-Gameplay-Videos fehlen und müssten lokal geholt werden.
+2. Wiki-Korpus ist abgelegt (`dungeons-ii/`) und in Teil II ausgewertet. Offen: Guide-Seiten (Metabot, Mobalytics, Beebom …) gezielt gegen das Wiki prüfen; Enchantment-Zahl (29 vs. 32/34) im Spiel zählen.
 
 ---
 
@@ -480,3 +480,332 @@ Ohne Duplikate waren rund **18 Minuten** offizielles Material außerhalb von You
 - ConductAtlas (Drittzusammenfassung Usage Guidelines): https://conductatlas.com/platform/minecraft/minecraft-usage-guidelines/
 - Mojang Usage Guidelines (offiziell, nicht abgerufen): https://www.minecraft.net/en-us/usage-guidelines
 - Mojang Accessibility (Teil 1): https://www.minecraft.net/accessibility/dungeons
+
+---
+
+# Teil II – Vertiefung aus Primärquellen (Stand 2026-10-13)
+
+Grundlage: offizielle Artikel (minecraft.net, Xbox Wire), Hands-on-Previews und der Wiki-Korpus [`dungeons-ii/`](dungeons-ii/README.md). Die Zahlen unten sind dort nachprüfbar (Seite je Eintrag); Namen sind **Marken von Mojang/Microsoft** und dienen nur der Dokumentation. Für htmldungeons gilt: Struktur und Größenordnungen übernehmen, Namen und Texte ersetzen.
+
+## 15. Zählung der Spielinhalte (Wiki, 670 Seiten)
+
+| Kategorie | Anzahl Seiten | Hinweis |
+|---|---|---|
+| Nahkampfwaffen | 60 | 32 mit Rarität „Unique“ laut Infobox (die Rarity-Seite nennt nur 20, siehe 17.3) |
+| Fernkampfwaffen | 22 | 11 Unique laut Infobox (Rarity-Seite: 6) |
+| Rüstungssets | 38 (je 4 Teile) | 19 Unique-Sets laut Infobox (Rarity-Seite: 11); dazu 152 Einzelteil-Seiten, davon 76 Unique-Teile |
+| Artefakte | 40 | Cooldown 4–27 s, Seelenkosten 15–65 (Tabelle in [`00-uebersicht.md`](dungeons-ii/00-uebersicht.md)) |
+| Talismane | 24 | alle Rarität „Common“, 3 Stufen |
+| Verzauberungen | 29 | für Waffen, Rüstung, Fernkampf |
+| Effekte (zufällig würfelbar) | 61 | plus 11 Effekte, die nur fest an Unique-Items hängen (Text der Wiki-Seite nennt 10, die Tabelle führt 11) |
+| Gegner-/Entitätsseiten | 111 | inklusive Statuseffekte, NPC-Stände, Begleiter |
+| Bosse | 11 | plus 6 Mini-Bosse |
+| Charaktere | 25 | |
+| Gebiete/Orte | 27 | |
+| Kosmetik | 10 | plus Hero-Liste, Capes, Pets |
+| Hauptquests | 15 | dazu 27 Nebenquests (inkl. „Revived“-Bosskämpfe und „Encore“) laut Quest-Liste |
+| Minecart-Stationen | 27 | 18 in der Overworld, 9 im Sift laut Stationsliste |
+
+## 16. Schwierigkeit, Bedrohungsstufe, Beute (Wiki „Difficulty“, Werte aus den Spieldateien)
+
+### 16.1 Schwierigkeitsgrade
+Jederzeit im Menü wechselbar; sie ändern nur Schaden (und auf Easy die Belohnung).
+
+| Stufe | Schaden des Spielers | erlittener Schaden | Beute | Skalar |
+|---|---|---|---|---|
+| Easy | ×1,5 | ×0,5 | **keine** Special/Unique-Drops | −1 |
+| Normal (empfohlen) | ×1 | ×1 | normal | 0 |
+| Hard | ×0,6 | ×1,25 | normal | +1 |
+
+Der Skalar wird zur Bedrohungsstufe addiert. Beschreibungen für „Very Low“ und „Very High“ existieren in den Texten, die Stufen selbst sind nicht definiert.
+
+### 16.2 Bedrohungsstufe (Threat Level)
+- Start bei 1, **+1 je 5 Charakterstufen, Maximum 20** (Level 100). Jeder Sprung zeigt ein Banner „Milestone Reached“: Mobs schwerer, Beute besser, höhere Unique-Chance.
+- Mobs: Royal Guards und Spider Jockeys ab Stufe 2, Ravager und Vanguards ab 3, Soul-Corrupted-Mini-Bosse ab 4.
+- **Der Spieler wird mit der Stufe relativ schwächer** (Schaden und Resistenz sinken):
+
+| Threat | Schaden | Schadensresistenz |
+|---|---|---|
+| 1 | 100 % | 100 % |
+| 5 | 77 % | 71 % |
+| 10 | 56 % | 53 % |
+| 15 | 43 % | 46 % |
+| 20 | 36 % | 41 % |
+
+### 16.3 Raritätsverteilung gedroppter Items nach Threat
+
+| Threat | Common | Rare | Special | Unique |
+|---|---|---|---|---|
+| 0–1 | 76,9 % | 23,1 % | 0 % | 0 % |
+| 2 | 69,8 % | 27,1 % | 3,1 % | 0 % |
+| 3 | 62,5 % | 31,2 % | 6,2 % | 0 % |
+| 4 | 54,7 % | 35,2 % | 9,4 % | 0,8 % |
+| 5 | 46,9 % | 39,1 % | 12,5 % | 1,6 % |
+| 6 | 40,7 % | 40,7 % | 16,3 % | 2,4 % |
+| 7 | 39,1 % | 39,1 % | 18,8 % | 3,1 % |
+| 8 | 37,6 % | 37,6 % | 21,1 % | 3,8 % |
+| 9 | 36,2 % | 36,2 % | 23,2 % | 4,3 % |
+| 10 | 35,0 % | 35,0 % | 25,2 % | 4,9 % |
+| 11 | 35,0 % | 31,5 % | 28,0 % | 5,6 % |
+| 12 | 36,0 % | 28,8 % | 28,8 % | 6,5 % |
+| 13 | 37,0 % | 25,9 % | 29,6 % | 7,4 % |
+| 14 | 38,5 % | 23,1 % | 30,8 % | 7,7 % |
+| 15+ | 40,0 % | 20,0 % | 32,0 % | 8,0 % |
+
+Kisten und Bosse verschieben die Quoten. Soul-Storm-Kisten: keine Commons, 1 % Rare, 79,2 % Special, 19,8 % Unique.
+
+### 16.4 Effektstufen nach Threat
+Jedes Item merkt sich den Threat bei seiner Entstehung (inklusive Schwierigkeits-Skalar); ein Re-Roll beim Blacksmith nutzt diesen Wert, nicht den aktuellen. Alte Ausrüstung kann daher weiter Stufe-I-Effekte würfeln.
+
+| Threat | Stufe I | II | III |
+|---|---|---|---|
+| 0–2 | 100 % | 0 % | 0 % |
+| 3 | 90,9 % | 9,1 % | 0 % |
+| 4 | 83,3 % | 16,7 % | 0 % |
+| 5 | 76,9 % | 23,1 % | 0 % |
+| 6 | 66,7 % | 26,7 % | 6,7 % |
+| 8 | 52,6 % | 31,6 % | 15,8 % |
+| 10 | 43,5 % | 34,8 % | 21,7 % |
+| 12 | 32,0 % | 40,0 % | 28,0 % |
+| 15 | 20,0 % | 40,0 % | 40,0 % |
+| 18 | 9,1 % | 45,5 % | 45,5 % |
+| 20 | 0 % | 50,0 % | 50,0 % |
+
+(Die übrigen Threat-Stufen stehen auf der Wiki-Seite „Difficulty“.)
+
+## 17. Raritäten, Effekte, Händlerkosten
+
+### 17.1 Raritäten (Wiki „Rarity“, „Effect“)
+
+| Rarität | Zufällige Effekte | Fester Effekt | Blacksmith-Level für Re-Roll |
+|---|---|---|---|
+| Common | 0 | 0 | – |
+| Rare | 1 | 0 | 1 |
+| Special | 2 | 0 | 2 |
+| Unique | 1 | 1 | 3 |
+
+Jedes Item kann Common, Rare oder Special sein; **Unique** sind eigene Varianten mit Namen, Optik und festem Effekt, die *nur* als Unique droppen. Die Infoboxen führen mehr Unique-Items (32 Nahkampf, 11 Fernkampf, 19 Sets) als die Liste auf der Rarity-Seite (20/6/11) – letztere ist veraltet oder unvollständig.
+
+### 17.2 Händler
+- **Blacksmith:** Upgrade gegen **Emeralds** (hebt die Item-Power je nach Heldenlevel), Re-Roll *eines* zufälligen Effekts gegen **Echo Shards**. Erster Re-Roll 1 Shard, jeder weitere teurer, **Maximum 20 Shards**. Nur Gear mit Effekten lässt sich neu würfeln.
+- **Enchantsmith:** wendet Verzauberungsbücher an. Preis je Stufe in Echo Shards und Verzauberungspunkten; vier Preisstaffeln je nach Item (Wiki: „Rarität des Items“) mit 1/2/3, 1/3/5, 2/4/6 oder 3/5/7 Punkten für die Stufen I/II/III (jeweils plus 1 Echo Shard; welche Staffel zu welcher Rarität gehört, nennt das Wiki nicht). Verzauberungen lassen sich auf **Stufe III** ausbauen.
+- **Town Merchant:** verkauft Items gegen Emeralds.
+- Händler stehen in Brave Haven, Frozen Fortress, Little Howl Hamlet, Puddle Pond Village und Woodcutter's Outpost; je Dorf eigener Stand und Karten-Icon.
+- Emerald-Obergrenze: 9 999, ab Patch 1.1.1.0 (Steam, 01.10.2026; serverseitig für alle) **99 999**.
+
+### 17.3 Unique-Items (Liste der Wiki-Seite „Rarity“, unvollständig)
+- **Nahkampf (20):** Awesomeaxe, The Burning Blade, Cacaphonous Cleaver, The Prospector's Pick, Diamond Shovel, Elemental Staff, Emerald Hammer, Heartbreaker, Mob Mallet, Pride of the Plains, Prime Enchanter's Gauntlets, Redstone Wrecker, Sculker Claws, Sculker's Bane, Sift Sickles, Soul Reaper, Spectral Spear, Stormcaller, Tidal Sickle, Tornado Blade.
+- **Fernkampf (6):** Creaking's Reach, Phantom Wing, The Shackler, Shooting Star, Paragon, Ranger's Promise.
+- **Rüstungssets (11):** Fly Agaric, Hivemind, Rimefrost, Mad Sifter, Monarch, Oracle, Rover, Sharpshooter, Soul Corruptor, Twisted Warden, Woodsprite. Zusätzlich markieren die Infoboxen Alchemist, Dauntless, Dreamruler, Humbler, Monstrosity, Packleader, Sage und Scoundrel als Unique (19 Sets insgesamt).
+
+### 17.4 Zufällige Effekte (61)
+Jeder Effekt hat feste Werte je Stufe (zwei Kopien derselben Stufe sind identisch); Unique-Items tragen oft einen höheren eigenen Wert. Jede Item-Art hat einen eigenen Pool kompatibler Effekte.
+
+| Effekt | Wirkung (X = Stufenwert) | Stufe I/II/III | Unique-Wert | Passt auf |
+|---|---|---|---|---|
+| Acrobat | Reduces rolling cooldown time by X%. | 10%/15%/25% | 40% | Armor |
+| Aim | Increases chance of critical hits from ranged attacks by X%. | 10%/15%/20% | 25% | Bow, Crossbow, Quiver |
+| Ally | Positive statuses the player applies to themselves and allies last X% longer. | 15%/30%/50% | 70% | Armor, Artifact |
+| Assassin | Grants an X% chance to stay in Shadowcloaking when attacking. | 10%/15%/20% | 25% | Armor |
+| Bounty Hunter | Deal X% more damage to wounded enemies. | 20%/25%/30% | 40% | Melee, Bow, Crossbow |
+| Bowyer | Grants an X% chance to gain an additional arrow when ammo is regained. | 20%/25%/30% | 50% | Armor |
+| Brawler | Melee attacks deal X% more damage to secondary targets. | 20%/30%/40% | 50% | Melee |
+| Bully | Deal X% more damage to enemies affected by a negative status. | 25%/35%/50% | 50% | Melee, Crossbow |
+| Cooldown | Reduces artifact cooldown time by X%. | 10%/15%/20% | 30% | Armor, Artifact, Quiver |
+| Critical Edge | All critical hits deal X% more damage. | 10%/20%/30% | — | Melee, Bow, Crossbow |
+| Critical Hit | Increases chance of critical hits by X%. | 5%/10%/15% | — | Melee, Bow, Crossbow |
+| Cryomancer | Frost attacks deal X% more damage. | 10%/15%/20% | 30% | Armor, Artifact, Quiver |
+| Deflection | Grants an X% chance to deflect enemy projectiles. | 10%/15%/20% | 25% | Armor |
+| Duelist | Melee attacks deal X% more damage to primary targets. | 20%/25%/30% | 40% | Melee |
+| Electromancer | Lightning attacks deal X% more damage. | 10%/15%/20% | 25% | Armor, Artifact, Quiver |
+| Elemental Protection | Reduces damage taken from elemental attacks by X%. | 10%/15%/20% | 25% | Armor |
+| Evasion | Grants an X% chance to evade melee damage. | 10%/15%/20% | 20% | Armor |
+| Finesse | Increases attack damage by X% when jumping or rolling. | 15%/25%/35% | 35% | Melee |
+| Fletcher | Reduces ranged ammo cooldown time by X%. | 15%/20%/25% | 35% | Armor |
+| Healer | Increases healing given to the player and allies by X%. | 25%/35%/50% | 50% | Armor, Artifact |
+| Impact | Ranged attacks deal X% more damage. | 10%/20%/30% | 30% | Bow, Crossbow |
+| Knockback | Attacks do X% more knockback. | 15%/20%/30% | 40% | Melee, Bow, Crossbow |
+| Looter | Grants an X% chance to get additional loot drops. | 20%/40%/60% | 80% | Melee, Bow, Crossbow |
+| Luck | Grants an X% chance to drop duplicate variations of items. | 10%/15%/20% | — | Armor |
+| Marksman | Critical hits with ranged weapons deal X% more damage. | 15%/20%/25% | 45% | Bow, Crossbow, Quiver |
+| Momentum | Increases chance to stagger enemies on hit by X%. | 20%/30%/40% | 60% | Melee, Bow, Crossbow |
+| Pack Leader | Companions deal X% more damage. | 20%/25%/30% | 40% | Melee, Crossbow |
+| Persistence | Increases damage dealt by X% of player's total missing health. | 10%/15%/20% | 25% | Melee, Bow, Crossbow |
+| Point Blank | Ranged attacks deal X% more damage at close range. | 25%/50%/75% | 100% | Bow, Crossbow |
+| Potion Maker | Reduces potion cooldown time by X%. | 5%/10%/20% | — | Armor |
+| Precision | Increases chance of critical hits with melee attacks by X%. | 10%/15%/20% | 25% | Melee |
+| Prickly | Deals X% of received damage back to the attacker. | 50%/65%/80% | 100% | Armor |
+| Projectile Protection | Take X% less damage from ranged attacks. | 10%/15%/20% | 25% | Armor |
+| Prospector | Grants an X% chance to receive additional emeralds. | 5%/10%/15% | 20% | Armor |
+| Protection | Take X% less damage. | 10%/15%/20% | 25% | Armor |
+| Prowler | Increases movement speed by X% while Shadowcloaking. | 15%/20%/30% | 40% | Armor |
+| Pyromancer | Fire attacks deal X% more damage. | 10%/15%/20% | 20% | Armor, Artifact, Quiver |
+| Quiver | Carry X% more ammo. | 10%/15%/20% | 45% | Quiver |
+| Raider | Grants an X% chance of higher rarity loot drops. | 1%/2%/3% | 5% | Melee, Bow, Crossbow |
+| Ranger | Grants an X% chance to fire additional projectiles. | 20%/30%/40% | 60% | Bow, Crossbow, Quiver |
+| Reaper | Increases souls gained by X%. | 25%/35%/45% | 60% | Melee, Crossbow |
+| Recovery | Increases all healing received by X%. | 10%/20%/30% | 40% | Armor |
+| Regeneration | Restores health by X% per second after 5 seconds out of combat. | 10%/15%/20% | 30% | Armor |
+| Resilience | Recover from negative statuses X% faster. | 20%/25%/30% | 50% | Armor |
+| Shackler | Attacks have an X% chance to inflict the Chained status on hits. | 10%/15%/25% | 30% | Melee, Crossbow |
+| Sharpness | Melee attacks deal X% more damage. | 10%/20%/30% | — | Melee |
+| Sharpshooter | Charged ranged attacks deal X% more damage. | 30%/35%/40% | 60% | Bow, Quiver |
+| Shepherd | Companions take X% less damage. | 5%/10%/15% | 20% | Armor, Artifact |
+| Sniper | Ranged attacks deal X% more damage from far away. | 25%/50%/75% | 100% | Bow, Crossbow, Quiver |
+| Sorcerer | Artifact attacks deal X% more damage. | 10%/15%/20% | 25% | Armor, Artifact, Quiver |
+| Soulmancer | Soul attacks deal X% more damage. | 10%/15%/20% | 20% | Armor, Artifact, Quiver |
+| Speed | Increases movement speed by X%. | 5%/10%/15% | — | Armor |
+| Spiritual | Increases Soul capacity by X%. | 25%/30%/35% | 50% | Armor, Artifact, Quiver |
+| Stealth | Shadowcloaking lasts X% longer. | 20%/25%/35% | 45% | Armor |
+| Strength | Critical hits with melee weapons deal X% more damage. | 15%/20%/25% | 45% | Melee |
+| Swiftness | Increases melee attack speed by X%. | 10%/15%/20% | 30% | Armor |
+| Tainted | Increases duration of negative statuses on enemies by X%. | 40%/60%/80% | 100% | Armor |
+| Totem Radius | Increases the area of all positive status effects by X%. | 20%/30%/40% | 55% | Armor, Artifact |
+| Vanguard | Deal X% more damage to enemies who are at full health. | 20%/35%/50% | 60% | Melee, Bow, Crossbow |
+| Venomancer | Poison attacks deal X% more damage. | 10%/15%/20% | 20% | Armor, Artifact, Quiver |
+| Veterinarian | Defeated companions come back X% faster. | 5%/10%/15% | 20% | Armor, Artifact |
+
+### 17.5 Effekte, die nur an Unique-Items hängen (11)
+
+| Effekt (nur fest an Unique-Items) | Wirkung | Wert | Beispiel-Item |
+|---|---|---|---|
+| Alchemist | Restores X% of max health for each soul gathered. | 7% | Cacaphonous Cleaver |
+| Boost | Increases the duration of positive statuses applied to the player by X%. | 20% | Mad Sifter Slacks |
+| Constitution | Increases the player's maximum health by X%. | 30% | Woodsprite Barkpiece |
+| Jumpshot (Code prüfen) | Increases jump shot damage dealt by X%. | 6% | Phantom Wing |
+| Pyrotechnics | Hits with this weapon explode on impact! | — | Heartbreaker |
+| Randomancer | Chance to grant random elemental melee buff when defeating an enemy. | — | Elemental Staff |
+| Relic | Restores X% of max health when activating an artifact. | 6% | Alchemist Trousers |
+| Reload | Reduces time between shots with ranged weapons by X%. | 40% | Scoundrel Chaps The Cross Pollinator |
+| Soul Cursed | Applies Soulsick status to enemies on hit. | — | Lullaby Blade |
+| Spectral Wave | Wave deals X% of weapon damage and deals additional soul damage for a short time. | — | Spectral Spear |
+| Strengthening Hit | Attacks have an X% chance to grant the Strength status on hit. | 70% | Awesomeaxe |
+
+## 18. Ausrüstung im Überblick
+
+### 18.1 Slots und Kampfwerte
+- 12 Slots: 6 Ausrüstung (Nahkampf, Fernkampf, 4 Rüstungsteile), 3 Artefakte, 3 Talismane. Anzeige im Inventar: Echo Shards, Emeralds, Verzauberungspunkte, Level und die **Summe der Power aller 12 Items** (Gear-Power).
+- **Munition/Köcher:** Pfeile liegen im Quiver; die Größe hängt von der Waffe ab, Quiver-Artefakte und TNT belegen ebenfalls den Köcher.
+
+### 18.2 Waffen
+- Nahkampf-Familien (Auszug, je Waffe Variantenseiten): Axt, Battle Hammer, Battlestaff, Claymore, Clobberer, Cookiecutter, Double Daggers, Double Sickles, Gauntlets, Glaive … (vollständige Liste in [`00-uebersicht.md`](dungeons-ii/00-uebersicht.md)).
+- Nahkampf läuft als **Combo**: Dauerschläge ohne Pause lösen den verstärkten Abschluss-Hit aus; eine Waffe hat Reichweite, Tempo und Muster (Beispiel Awesomeaxe).
+- Fernkampf: Bögen und Armbrüste; „Quiver“-Effekte wirken zusätzlich.
+
+### 18.3 Artefakte (40)
+Aktive Fähigkeiten, bezahlt in Seelen, mit Abklingzeit. Spannweite laut Tabelle: Cooldown 4–27 s, Kosten 15–65 Seelen. Gruppen:
+- **Elementarreifen (Bangles)** – Feuer, Gift, Frost, Elektro (je 6 s / 35 Seelen): imprägnieren die Angriffe.
+- **Köcher (Quivers)** – Feuer, Frost, Gift, Blitz, Feuerwerk (je 5 s / 20 Seelen).
+- **Beutel (Pouches)** – Ember, Frost, Poison, Thunder (5 s / 40): Flächeneffekt um den Spieler.
+- **Pilze** – Death Cap, Fighting Fungus, Tempo Truffle (4–5 s / 20): Angriffs- bzw. Lauftempo.
+- **Totems** – Casting (Cooldown senken), Regeneration (27 s / 65, Heilfeld), Shielding (Projektilschutz).
+- **Instrumente** – Fighter's Flute (Crits), Humbling Horn (Umwerfen), Echo Ocarina (Fernkampfschutz), Turtle Master's Mandolin (Resistenz).
+- **Support/Beschwörung** – Battle Banner (Stärke-Kreis, 9 s, danach 5 s Nachwirkung), Honey Dipper (Bienen), Picnic Basket (Heilung), Ender Fog (Schatten).
+- **Aufladen/Halten** – Cinder Scepter, Corrupted Beacon, Lightning Rod, Soul Harvester.
+- **Sprengstoff** – Creeper Candle, Redstone Mine Launcher, Powershaker.
+
+### 18.4 Talismane (24)
+Passiv, drei Stufen, Rarität „Common“. Gruppen: Schadensboni (Fist of Iron: Nahkampf, Amethyst Lens: Fernkampf, Ocelot's Paw: Sprungangriffe, Tendrils of the Sprout: bei über 95 % Leben, Thrifty Pendant: nach Emerald-Besitz), Ressourcen (Soul Chip: Seelenkapazität, Twisted Tooth: Seelengewinn, Essence of Efficiency: Artefakt-Cooldown, Glowstone Flask: Trank-Cooldown, Twig of Dark Oak: Munition), Beute (Looter's Charm, Lucky Clover, Emerald of Good Fortune, The Eye of Experience: Erfahrung), Überleben (Healing Heart: Regeneration nach 5 s ohne Kampf, Sigil of Beeswax: Maximalleben, Medallion of Momentum: Tempo, Armadillo Amulet: Rollen-Cooldown, Sculk Badge: positive Status länger) und **Begleiter** (Golem Kit → Eisengolem, Prickle's Mark → Prickle, Tasty Bone → Wolf, Wobblestone → Wobble, Wonderful Wheat → Llama).
+
+### 18.5 Verzauberungen (29)
+Anwendbar auf Waffen, Rüstung oder Fernkampf; Stufen I–III; Fundort: Verzauberungsbücher aus Gebieten, Rifts und Dungeons. Beispiele (Wirkung laut Wiki):
+- **Waffen (Wellen bei Sprung- und Abschlussschlägen):** Fire Aspect, Frost Crescent, Lightning Surge, Poison Fog, Shockwave, Soul Blast.
+- **Waffen allgemein:** Chain Reaction (zusätzliche Projektile bei Fernkampftreffern), Crash Landing, Critical Quiver, Ender Mines, Healing Smite (Heilkreis nach Kill), Piercing, Shadowcloak, Swirling, Thundering, Tumbleshot (Rolle feuert Pfeilsalve).
+- **Rüstung:** Ancient Alchemy, Barrier Brew, Buddy Brew, Bottomless Brew (Trank-Varianten), Artifact Amplifier, Gravity Pulse, Health Synergy, Springload (Artefakt-Synergien), Cow Stampede, Dynamo, Somersault, Shadowclaw.
+
+### 18.6 Rüstungssets (38)
+Je Set Helm, Brustpanzer, Hose, Stiefel. Common/Rare/Special-Sets (z. B. Beekeeper, Bounty Hunter, Mystic, Nomad, Ranger, Redstone, Sorcerer, Wolfpack) und Unique-Sets mit **festem Effekt je Teil** (Beispiel Alchemist-Set: Totem Radius 55 % am Hut, Sorcerer 25 % am Mantel, Relic 6 % an der Hose, Spiritual 50 % an den Schuhen). Alle 38 Sets in [`00-uebersicht.md`](dungeons-ii/00-uebersicht.md).
+
+## 19. Gegner, Bosse, Status, Seelen
+
+### 19.1 Kategorien (Wiki „Mob“)
+- **Freundlich:** Charaktere (Beekeeper, Candlemaker, Cartographer, Cleric, Farmer, Inventor, Singer, Villager, Woodcutter), Händler, Begleiter, Pets, Ambiente-Tiere (Cat, Chicken, Cow, Fox, Frog, Goat, Pig, Sheep, Squid …).
+- **Feinde:** Creeper (auch Charged), Spinnen (Cave Spider, Spider, Spider Jockey), Slimes/Würfel (Copper, Moss, Redstone, Sculk, Witch Slime), Ravager, Vex, Roamroot, Fusefly, Hurler, Bloombud, Flame Construct, Shield Generator.
+- **Untote:** Zombie (Baby, Husk, Frozen, Mucked, Chicken Jockey), Skeleton (Stray, Bogged), Vanguard.
+- **Illager:** Enchanter, Evoker, Excavator, Geomancer, Pillager, Royal Guard, Vindicator; Anführer-Figuren Prime Enchanter, Supreme Evoker, Grand Illusioner.
+- **Sifter** (Sift-Bewohner): Harmonizer, Nester, Pollinator, Seedling, Sentinel, Sprout.
+- **Sculker:** Hunter, Monarch, Scavenger, Stalker, Trapper.
+- Nur in Cutscenes/Texten: Armadillo, Creaking, Grand Illusioner, Illusioner, Ocelot, Salmon. Ungenutzt in den Dateien: Charred, Scorched, Necromancer (siehe Wiki „Unused features“).
+
+### 19.2 Bosse und Mini-Bosse (Wiki „Boss“)
+- **11 Bosse**, jeder mit Boss-Lebensleiste mit Name, wertvoller Beute, meist eigener Arena, Gefolge und Lore-Bedeutung; **Wiederholung** über das Boss-Totem im Gebiet:
+  Copper Monstrosity, Monarch (mit Monarch Echo), Monstrous Opus, Mosstrosity, Prime Enchanter, Redstone Monstrosity, Sculk Monstrosity, Soul Corrupted Witch, Storm Generator (×3), Supreme Evoker, Twisted Warden.
+- **6 Mini-Bosse:** Dartback, Enderman, Evoker, Harmonizer, Warden, Witch – mit Leiste, weniger Leben, ohne eigene Arena, mehrfach pro Spiel, können Soul Corrupted rufen.
+- Der **Grand Illusioner** ist als einziges Council-Mitglied kein Boss (nur Cutscenes; ungenutzte Boss-Assets in den Dateien).
+
+### 19.3 Statuseffekte (12)
+Positiv: Artificing, Fortifying, Regenerating, Shadowcloaking, Strength. Negativ: Burning, Chained, Poisoned, Soulsick, Speed Down, Webbed, Zapped. Aktive Status erscheinen unten im HUD mit schrumpfendem Zeitring; **Form = Polarität** (positive Status zeigen nach oben, negative nach unten). Derselbe Status stapelt nicht.
+
+### 19.4 Seelen
+Ressource für Artefakte. Start-Kapazität **100**. Jeder Held, der Schaden an einem Mob verursacht hat, erhält beim Kill **1 Seele**; Sculk-Mobs (inkl. Warden, Twisted Warden) geben 1 Seele **pro Treffer**, der Twisted Warden zusätzlich viele beim Besiegen. Artefakte sind unter ihrem Minimum nicht nutzbar.
+
+### 19.5 Begleiter und Pets
+- Begleiter (Bee, Iron Golem, Llama, Prickle, Wobble, Wolf): per Talisman beschworen folgen sie dem Spieler, haben Lebensbalken in Spielerfarbe und werden hinter den Spieler teleportiert, wenn sie vom Bildschirm laufen; Artefakt-/Verzauberungs-Begleiter haben kein Leben und verschwinden nach kurzer Zeit.
+- Pets (rein kosmetisch): Blub (Deluxe Edition), Twisted Chicken (Vorbesteller-Paket).
+
+## 20. Welt
+
+### 20.1 Dimensionen und Gebiete
+- Zwei Dimensionen: **Overworld** und **Sift**; Übergang über das **Deep-Dark-Portal** (Ancient City, auch „Ancient Portal“, verbunden mit dem Singer's Portal) oder temporäre **Rifts**.
+- Overworld: Brave Haven (Hub), Honeycomb Fields, Frozen Highlands (Frozen Fortress, Library Towers), Howling Woods (Deep Dark, Little Howl Hamlet, Woodcutter's Outpost), Rainy Plains (Puddle Pond Village, Supreme Evoker's Tower), Spider Caves, Squid Coast.
+- Sift: Singer's Meadow, Humbler Huskland (Ichor Ponds, Echo Den), Lullaby Hills (Illager Stronghold).
+- „The Rift“-Orte aus dem Roman: Harlow's Village, Ancient City, Undercity.
+
+### 20.2 Schnellreise
+- **27 Minecart-Stationen** (18 Overworld, 9 Sift), die erst bei Annäherung aktiv werden und dann alle verbinden; Erfolg „Track Record“ (alle aktivieren, 60 G). Haven Station in Brave Haven, ferner z. B. Honeycomb Farm, Honeybrook Bridge, Hidden Grove, Frozen Shipyard, White/Orange/Red Tower (Rainy Plains), Choral Glen, Wild Meadows, Sifter Canyon, Lullaby Hilltop.
+- **Respawn-Schreine** und **Teleport-Statuen** (siehe Hands-on): Tod bringt nach Brave Haven, die Statue führt zum letzten besuchten Schrein.
+
+### 20.3 Sift-Gezeiten
+Zyklus **Flow → Endure → Thrive → Flow …**: Flow = wie Overworld; Endure = stärkere Mobs, keine passive Seelen-Regeneration; Thrive = schnellere Seelen-Regeneration und kürzere Artefakt-Cooldowns. Mit Patch 1.1.1.0 hinzugefügt; erscheint als Tutorial-Eintrag.
+
+### 20.4 Soul Storm (Endgame, nach der Hauptgeschichte)
+- Dauer **20 min**, Takt **alle 40 min**; wandert in fester Reihenfolge durch sieben Gebiete: Howling Woods → Singer's Meadow → Rainy Plains → Humbler Huskland → Lullaby Hills → Frozen Highlands → Honeycomb Fields, dann wieder von vorn (**ein Gebiet alle 4 h 40 min**).
+- **Storm Generators** rufen Mobs aus Overworld *und* Sift; Tier II ruft Witch, Enderman, Warden, Evoker, Dartback oder Harmonizer, Tier III Copper-, Redstone- oder Sculk-Monstrosity.
+- Zerstörter Generator = Kiste; Loot mit Soul-Symbol und **einem Extra-Effekt-Slot**; alle drei in 20 min = bessere Kiste (Quoten siehe 16.3).
+
+### 20.5 Quests
+- **15 Hauptquests:** Escape From Squid Coast, The Illagers from the Rift, The Lost Merchant, The Silence in Little Howl, Training with the Enchantsmith, Corruption in the Woods, Down Into The Deep Dark, The Missing Note Blocks, Wading Rainy Plains, Hiking Frozen Highlands, Returning the Note Blocks, Lost Harmonies, A Monstrosity in the Meadow, Wrath of the Sculkers, The Final Souldown.
+- **Nebenquests (27 laut Liste, Auswahl):** Part of the Pack, The Cleric's Apprentice, Illager Intelligence, Gone Fishing, Wobble Run, The Creeper Candle Conspiracy, Keeper of the Bees, Recycling Your Monstrosity, Wildflower Warrior, Illegal Illager Trials, Breaking Camps, A Dip in Ichor Springs, A Friend Till the End, Lonesome in Lullaby Hills, vier „Golem“-Quests (Freezing, Trembling, Sneezing, Rusting), The Witch Revived.
+- **Questbelohnungen sind häufig Talismane oder Artefakte** (z. B. Tasty Bone, Twisted Tooth, Fist of Iron, Wobblestone, Prickle's Mark, Looter's Charm) – der Kern der Build-Vielfalt ist so an Erkundung gekoppelt.
+
+## 21. Figuren und Story (Wiki-Stand, Spoiler)
+- **Helden** (Auswahl): Valorie, Kellen, Flores, Ren (die vier Hauptfiguren im Marketing; Valorie als erste benannte und aus Teil 1 zurückkehrend), dazu Hero-Skin-Pack mit u. a. Esperanza, Eshe, Qamar, Javier, Edson, Tula, Pim, Raven, Stella, Riggs, Gaston, Gubbis, Mats; Deluxe: „Fancy“-Varianten von Valorie, Kellen, Flores, Ren; Vorbesteller: Adventure Steve und Adventure Alex.
+- **Gegenspieler:** Illager High Council – Prime Enchanter, Grand Illusioner, Supreme Evoker –, die sich laut Opening Cinematic aus drei Illagern zu Seelenmächten entwickelten. Der Arch-Illager (Teil 1) wird erwähnt.
+- **Weitere Figuren:** der Singer, Echo-Golems (laut Opening Cinematic Quelle der Seelenkraft) und die Charakterseiten Harlow, Fergus, Bubbles, Lucky, Mr. Ochoa, Pizza Cook u. a. – Rollen im Korpus ([`10-characters.md`](dungeons-ii/10-characters.md)). Nuru, Violet und Greta führt die Hero-Liste als wiederkehrende Helden.
+- **Medien:** Roman *The Rift* (Random House Worlds), LEGO-Set 21591 „The Twisted Warden Battle“, Soundtrack, Action-Figuren, Plüsch (Wiki-Seiten in Datei 13/14).
+
+## 22. Editionen, DLC, Kosmetik
+- **Standard** 29,99 $, **Deluxe** 49,99 $ (Release-Tag 29.09.2026, 08:00 UTC): vier „Fancy“-Skins, Soul Cape, Blub-Pet, DLC 1 und DLC 2.
+- **Hero Pack** (Vorbestellung): Twisted Cape, Adventure Steve/Alex, Twisted Chicken. **Soul Pack:** Teil der Deluxe-Edition.
+- **DLC 1:** „Neue Items, Orte und Gegner“, geschätzt 31.12.2026. **DLC 2:** geschätzt März oder April 2027 (Wiki, Nintendo-Store-Angaben).
+- Capes in der Spielwelt: Corrupted Creeper Cape (Gamescom-Besucher), Mojang Cape (Ankündigung), Hero-Cape-Claim-Screen (Bilder 047, 049).
+
+## 23. Versionen und Patches (Wiki „Version history“)
+
+| Version | Datum | Inhalt |
+|---|---|---|
+| 1.1.1.0 (50349472) | 29.09.2026 | Release-Fassung |
+| 1.1.1.0 (52099637) | 01.10.2026, nur Steam | Steam-Deck-Unterstützung (teilweise); Emerald-Cap serverseitig **9 999 → 99 999** für alle Plattformen |
+| 1.1.2.0 (52301090) | 07.10.2026 | Hotfix: Abstürze (Client/Server, Beenden eines Online-Spiels, Prime Enchanter + TNT-Explosion), verschwommene Darstellung bei Grafik „Ultra“ |
+
+Interne Pre-Release-Versionen laut Wiki: 0.0.1.0, 0.2.0.0, 0.2.1.0, 0.3.10.0, 0.3.12.0, 0.3.13.0, 0.4.0.0, 1.0.0.0, 1.0.1.0, 1.1.0.0 (Datenquelle: Xbox-Live-Paketnamen). Offizielle Notizen: Feedback-Portal (Steam-Deck-Update, 1.1.2.0-Hotfix).
+
+## 24. Marketing- und Eventzeitleiste (Wiki, Auswahl)
+- 13.03.2026 erstes ARG-Video („TJG KIF RDE LSRD“), 21.03.2026 Announce Trailer, 20.05. zweites ARG-Video, 28.05. Social-Teaser, **30.05. Bonus-Minecraft-Live** (Deep-Dark-Gegner), 07.06. Xbox Games Showcase mit Reveal Trailer und Release-Datum, 10.06. Dev Diaries „A New Threat Approaching…“, 11.06. Gameplay-Vorschauen, 27.07. Trailer-Score-Album, 20.08. Gameplay-Trailer, **25.–30.08. Gamescom** (Köln), 26.08. Gameplay-Showcase, 31.08. Gameplay-Artikel, 21.09. Opening Cinematic, 24.–26.09. Hands-ons und Minecraft-Live-Recap, ab 26.09. Werbefläche in Shinjuku (Creeper aus einem Rift), **29.09. Release**.
+- Das **ARG** („What stirs in the Deep Dark?“, „The mask is off“, „The Conclusion“) arbeitet mit Notenfolgen und Portal-Öffnung im Launcher; die Wiki-Seite dazu ist die größte Einzelseite des Korpus.
+
+## 25. Daten und Technik, soweit im Wiki sichtbar
+- Das Wiki führt Blueprint-Namen (`BP_Villager_Old_Blacksmith_C`), Übersetzungsschlüssel (`SW_NPC_…_SW_TextEntry_Name`) und Sound-IDs (`sfx_mob_babyZombieIdle`) – Hinweis auf eine **datengetriebene Unreal-Architektur** (Raritätsverteilung als Datentabelle `DT_RarityChanceDefinition` mit Tags wie `SW.Difficulty.Low`, `SW.Rarity.Special`).
+- Für htmldungeons übernehmbar: Loot-, Threat- und Effekt-Tabellen als **JSON-Daten** statt Code, Tags statt Enums, Sprachschlüssel für Texte, Sound-IDs nach Schema `sfx_<kategorie>_<name><Ereignis>`.
+
+### 25.1 Konkrete Zahlen für den Prototyp (eigene Werte daraus ableiten)
+| Parameter | Wert im Original | Vorschlag htmldungeons |
+|---|---|---|
+| Rarität | 4 Stufen, 0/1/2/1+1 Effekte | übernehmen (Struktur), eigene Namen |
+| Threat | 1–20, +1 je 5 Level, Spieler relativ schwächer (bis 36 % Schaden) | Skalierung als Kurve in JSON |
+| Effektstufen | I–III, Wahrscheinlichkeiten nach Threat | gleiche Mechanik, eigene Werte |
+| Seelen | Kapazität 100, 1 pro Kill, Artefakte 15–65 | gleiches Verhältnis |
+| Artefakt-Cooldown | 4–27 s | Bereich 4–30 s |
+| Slots | 6 + 3 + 3 | 6 + 3 + 3 oder reduziert (4 + 2 + 2) für den Prototyp |
+| Soul Storm | 20 min / 40 min Takt | als Beispiel für zeitgesteuerte Weltevents |
+| Beutekisten-Boni | +1 Effekt-Slot | als Belohnungsform |
