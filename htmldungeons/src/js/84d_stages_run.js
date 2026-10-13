@@ -29,6 +29,10 @@ const HERO_LORE = {
 };
 
 const _stM = M4.create(), _stM2 = M4.create(), _stM3 = M4.create();
+// vorberechnete Mesh-IDs (keine Zeichenketten pro Bild)
+const STAGE_IDS = { pennant: [], cloud: [0, 1, 2].map((k) => 'ttl_cloud' + k), shard: [0, 1, 2].map((k) => 'ttl_shard' + k) };
+for (const c of ['r', 'b', 'g']) STAGE_IDS['banner_' + c] = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => 'ttl_banner_' + c + k);
+for (let k = 0; k < 8; k++) STAGE_IDS.pennant.push('ttl_pennant' + k);
 const STAGE_STEP = 1.5; // so weit tritt der gewählte Held ans Feuer
 const STAGE_AUR = [[0.35, 1.0, 0.7], [0.35, 0.75, 1.0], [0.75, 0.45, 1.0]];
 class StageRun {
@@ -230,7 +234,7 @@ class StageRun {
       if (this.blendT >= 1) this.from = null;
     } else { for (let i = 0; i < 3; i++) { c.pos[i] = want.pos[i]; c.target[i] = want.target[i]; } c.fov = want.fov; }
     cam.pos = c.pos; cam.target = c.target; cam.fov = c.fov * Math.PI / 180; cam.roll = 0; cam.far = 650; cam.near = 0.2;
-    if (G.camCtl) { G.camCtl.cine = null; G.camCtl.pos = c.pos.slice(); G.camCtl.tgt = c.target.slice(); }
+    if (G.camCtl) G.camCtl.cine = null;
   }
   // ---------- Zeichnen ----------
   draw(R) {
@@ -256,9 +260,9 @@ class StageRun {
     for (const b of L.banners) {
       const fr = Math.floor(t * 7 + b.ph) & 7;
       M4.identity(_stM); M4.translate(_stM, b.x, b.y + 6.12, b.z); M4.rotateY(_stM, b.ry);
-      R.pushMesh('ttl_banner_' + b.c + fr, _stM);
+      R.pushMesh(STAGE_IDS['banner_' + b.c][fr], _stM);
     }
-    for (const p of L.pennants) { const fr = Math.floor(t * 9) & 7; R.pushMeshAt('ttl_pennant' + fr, p.x, p.y, p.z, p.ry, 1); }
+    for (const p of L.pennants) { const fr = Math.floor(t * 9) & 7; R.pushMeshAt(STAGE_IDS.pennant[fr], p.x, p.y, p.z, p.ry, 1); }
     // Helden
     for (const h of this.heroes) {
       const p = this.heroPos(h);
@@ -291,7 +295,7 @@ class StageRun {
     for (const sm of L.smokes) for (let j = 0; j < 4; j++) { const k = ((t * 0.12 + sm[3] + j * 0.25) % 1); R.pushParticle(sm[0] + k * 3.5, sm[1] + k * 9, sm[2] + k * 1.2, 1.2 + k * 3.2, 0.62, 0.56, 0.6, 0.32 * (1 - k) * Math.min(1, k * 6), false, 1, 0); }
     for (const mi of L.mists) R.pushParticle(mi[0] + Math.sin(t * 0.03 + mi[4]) * 8, mi[1], mi[2], mi[3], 0.95, 0.7, 0.7, 0.16, false, 1, 0);
     // Himmel: Wolken treiben, Prisma-Leuchten wabern, Splitter schweben
-    for (const c of L.clouds) R.pushMeshAt('ttl_cloud' + c.k, c.x + Math.sin(t * 0.01 + c.z) * 6 + t * 0.25, c.y, c.z, 0, c.s);
+    for (const c of L.clouds) R.pushMeshAt(STAGE_IDS.cloud[c.k], c.x + Math.sin(t * 0.01 + c.z) * 6 + t * 0.25, c.y, c.z, 0, c.s);
     // Prisma-Leuchten: Vorhänge aus additiven Lichtschleiern
     for (const a of L.auroras) {
       const ca = Math.cos(a.ry), sa = Math.sin(a.ry), N = 30;
@@ -303,6 +307,6 @@ class StageRun {
         for (let j = 0; j < 3; j++) R.pushParticle(x, a.y + j * 9 + Math.sin(u * 11 + t * 0.4) * 3, z, 22 - j * 4, r * (1.7 - j * 0.25), gg * (1.7 - j * 0.45), b * 1.7, al * (1 - j * 0.28), true, 1, 0);
       }
     }
-    for (const s of L.shards) { M4.identity(_stM); M4.translate(_stM, s.x, s.y + Math.sin(t * 0.3 + s.ph) * 2, s.z); M4.rotateY(_stM, t * 0.05 + s.ph); M4.rotateZ(_stM, Math.sin(t * 0.2 + s.ph) * 0.1); M4.scale(_stM, s.s, s.s, s.s); R.pushMesh('ttl_shard' + s.k, _stM, 1, 1, 1, 0.4 + 0.3 * Math.sin(t * 0.8 + s.ph)); }
+    for (const s of L.shards) { M4.identity(_stM); M4.translate(_stM, s.x, s.y + Math.sin(t * 0.3 + s.ph) * 2, s.z); M4.rotateY(_stM, t * 0.05 + s.ph); M4.rotateZ(_stM, Math.sin(t * 0.2 + s.ph) * 0.1); M4.scale(_stM, s.s, s.s, s.s); R.pushMesh(STAGE_IDS.shard[s.k], _stM, 1, 1, 1, 0.4 + 0.3 * Math.sin(t * 0.8 + s.ph)); }
   }
 }
