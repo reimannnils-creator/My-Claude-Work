@@ -147,7 +147,7 @@ function humanoidDef(o = {}) {
   const fullHelm = !!(helmStyle && HUM_FULL_HELMS[helmStyle]);
   const hatLike = !!hat || !!(helmStyle && { turban: 1, federhut: 1, muetze: 1 }[helmStyle]);
   // Frisur
-  let hairStyle = o.hair ? (o.hairStyle || (o.longHair ? 'lang' : pick(['kurz', 'kurz', 'seite', 'stachel', 'kurz', 'locken'], 1))) : null;
+  let hairStyle = o.hair ? (o.hairStyle || (o.longHair ? 'lang' : pick(['kurz', 'seite', 'kurz', 'locken', 'kurz', 'stachel', 'seite'], 1))) : null;
   if (kind === 'puppe' || kind === 'kristall' || kind === 'skelett') hairStyle = null;
   if (hairStyle && hatLike && HUM_TALL_HAIR[hairStyle]) hairStyle = hairStyle === 'locken' ? 'bob' : 'kurz';
   const hairCap = !!hairStyle && !hood && !fullHelm;

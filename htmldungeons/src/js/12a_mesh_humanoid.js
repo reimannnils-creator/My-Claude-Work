@@ -100,6 +100,15 @@ function humBlob(m, fn, nu, nv, o = {}) {
   }, Object.assign({ closeU: a1 - a0 >= TAU - 1e-6 }, o));
   return m;
 }
+// Flache, leicht gewölbte Haarsträhne entlang eines Pfades (breiter als eine Röhre, wirkt wie fallendes Haar)
+function humRibbon(m, pts, wf, c, seed = 0) {
+  const P = (v) => splinePoint(pts, clamp(v, 0, 1));
+  humSurf(m, 4, 6, (u, v) => {
+    const p = P(v), q = P(v + 0.02), t = V3.norm([q[0] - p[0], q[1] - p[1], q[2] - p[2]]);
+    const out = V3.norm([p[0], 0, p[2] + 0.02]), side = V3.norm(V3.cross(t, out)), w = wf(v), b = Math.sin(u * Math.PI) * 0.022 * (1 - v * 0.5);
+    return [p[0] + side[0] * (u - 0.5) * w + out[0] * b, p[1] + side[1] * (u - 0.5) * w, p[2] + side[2] * (u - 0.5) * w + out[2] * b];
+  }, { col: (u, v) => humStrand(c, u * 9 + seed, 1 - v), wind: (u, v) => v * 0.35 });
+}
 // Sich verjüngende Strähne/Röhre mit Spitze
 function humLock(m, pts, r0, r1 = 0.004, seg = 5) { m.tube(pts, (t) => lerp(r0, r1, t * t * 0.4 + t * 0.6), seg); return m; }
 
@@ -368,7 +377,7 @@ function humHairCap(m, p) {
     m.mat('hair');
     for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) {
       const az = sx * (1.05 + k * 0.2), q0 = hp(az, 0.25, 1.06);
-      humC(m, humStrand(c, sx * 3 + k, 0.4)); humLock(m, [q0, [q0[0] * 1.05, q0[1] - 0.2, q0[2] - 0.01], [q0[0] * 1.1, q0[1] - 0.42, q0[2] - 0.05 * k], [q0[0] * 1.12 + sx * 0.02, q0[1] - 0.6, q0[2] - 0.06]], 0.06 - k * 0.01, 0.015, 6);
+      humRibbon(m, [q0, [q0[0] * 1.05, q0[1] - 0.2, q0[2] - 0.01], [q0[0] * 1.1, q0[1] - 0.42, q0[2] - 0.05 * k], [q0[0] * 1.12 + sx * 0.02, q0[1] - 0.6, q0[2] - 0.06]], (t) => (0.13 - k * 0.025) * (1 - t * 0.55), c, sx * 3 + k);
     }
   }
 }
