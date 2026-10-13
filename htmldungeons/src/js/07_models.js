@@ -107,54 +107,157 @@ function pushParts(R, parts, m0, o = {}) {
 function mx(mesh, o = [0, 0, 0], ms = 1, rot = null, c = '#ffffff', em = 0) { return { mesh, o, ms, rot, c, rgb: hexRGB(c), em }; }
 
 // ---------- Humanoide ----------
-// o: {skin, shirt, pants, shoes, hair, scale, head, thin, bulky, robe, hood, hat, cape, eyes, eyeEm, beard, shoulders, belt, armor, helmet}
+// Echte Mesh-Figur (Teile in 12a_mesh_humanoid*.js, je Aussehen einmal gebaut). Alle alten Optionen bleiben gültig:
+//   skin, shirt, sleeve, pants, shoes, hair, longHair, beard, scale, head, thin, bulky, longArms, robe, hood, hoodOpen, hoodFace, hoodMat,
+//   hat ('spitz'|'kappe'|'krone'), hatCol, horns, cape, capeEm, eyes, eyeEm, nose, shoulders(+Mat/Em), belt, armor(+Mat/Em), helmet(+Mat/Em),
+//   crest, pack, ribs, glowCore, skinMat, shirtMat, sleeveMat, pantsMat, shoesMat, extra (zusätzliche Teile wie bisher)
+// Neu (optional): hairStyle (kurz lang zopf pony dutt knoten irokese glatze kranz locken stachel bob puffs seite), beardStyle (voll lang kinn schnurr),
+//   fem, ears ('rund'|'spitz'|false), jaw, mouth (laecheln ernst grimmig), age, stubble (Farbe), browW, sleeves ('lang'|'kurz'), gloves, glovesMat,
+//   bracers, bracersMat, neck ('v'|'schnur'|'rund'), trim, apron, pendant, helmStyle (siehe 12a_mesh_humanoid_gear.js), helmCol2, feather,
+//   hoodTip, hoodRim, capeLining, capeTrim, robeTrim, robeMat, pouch, buckle, packRoll, hornKind (stier widder teufel), hatStar, hatBand,
+//   crownEm, crownVelvet, hairLen, skeleton
+// Gelenke (Vertrag): root hips torso head eyeL eyeR lidL lidR browL browR nose hair hairBack beard armL elbowL handL armR elbowR handR
+//   legL shinL footL legR shinR footR + Zubehör (hood hoodFace helmet crest visor hornL hornR mask band bandTail antL antR feather
+//   hatBrim hatTop hatTip cap crown cape cape2 cape3 robe padL padR belt chest pack core).
+const HUM_HELM_STYLES = { helm: 1, horns: 1, visor: 1, fluegel: 1, schaedel: 1, kapuzenhelm: 1, turban: 1, federhut: 1, kranz: 1, tiara: 1, muetze: 1, mask: 1, band: 1, antlers: 1 };
+const HUM_FULL_HELMS = { helm: 1, horns: 1, visor: 1, fluegel: 1, schaedel: 1, kapuzenhelm: 1 };
+const HUM_TALL_HAIR = { dutt: 1, knoten: 1, puffs: 1, irokese: 1, stachel: 1, locken: 1 };
 function humanoidDef(o = {}) {
   const sc = o.scale || 1;
-  const leg = 0.72 * sc, torsoH = 0.78 * sc, headS = (o.head || 0.56) * sc;
-  const bw = (o.bulky ? 0.82 : o.thin ? 0.42 : 0.6) * sc, bd = (o.bulky ? 0.48 : o.thin ? 0.26 : 0.34) * sc;
-  const lw = (o.thin ? 0.14 : o.bulky ? 0.3 : 0.24) * sc, aw = (o.thin ? 0.13 : o.bulky ? 0.32 : 0.22) * sc;
-  const armL = (o.longArms ? 0.92 : 0.72) * sc;
-  const P = [
-    { n: 'root', piv: [0, leg, 0] },
-    { n: 'torso', p: 'root', piv: [0, 0, 0], off: [0, torsoH / 2, 0], s: [bw, torsoH, bd], c: o.shirt || '#4a7ac8', m: o.shirtMat || 'cloth' },
-    { n: 'head', p: 'torso', piv: [0, torsoH, 0], off: [0, headS / 2, 0], s: [headS, headS, headS], c: o.skin || '#e0b090', m: o.skinMat || 'skin' },
-    { n: 'armL', p: 'torso', piv: [-(bw / 2 + aw / 2), torsoH - 0.08 * sc, 0], off: [0, -armL / 2 + 0.06 * sc, 0], s: [aw, armL, aw], c: o.sleeve || o.shirt || '#4a7ac8', m: o.sleeveMat || o.shirtMat || 'cloth' },
-    { n: 'armR', p: 'torso', piv: [(bw / 2 + aw / 2), torsoH - 0.08 * sc, 0], off: [0, -armL / 2 + 0.06 * sc, 0], s: [aw, armL, aw], c: o.sleeve || o.shirt || '#4a7ac8', m: o.sleeveMat || o.shirtMat || 'cloth' },
-    { n: 'handL', p: 'armL', piv: [0, -armL + 0.1 * sc, 0], off: [0, 0, 0], s: [aw * 1.02, 0.14 * sc, aw * 1.02], c: o.skin || '#e0b090' },
-    { n: 'handR', p: 'armR', piv: [0, -armL + 0.1 * sc, 0], off: [0, 0, 0], s: [aw * 1.02, 0.14 * sc, aw * 1.02], c: o.skin || '#e0b090' },
-    { n: 'legL', p: 'root', piv: [-bw / 4, 0, 0], off: [0, -leg / 2, 0], s: [lw, leg, lw * 1.05], c: o.pants || '#3a3f55', m: o.pantsMat || 'cloth' },
-    { n: 'legR', p: 'root', piv: [bw / 4, 0, 0], off: [0, -leg / 2, 0], s: [lw, leg, lw * 1.05], c: o.pants || '#3a3f55', m: o.pantsMat || 'cloth' },
-    { n: 'footL', p: 'legL', piv: [0, -leg + 0.07 * sc, 0.03 * sc], off: [0, 0, 0], s: [lw * 1.08, 0.14 * sc, lw * 1.3], c: o.shoes || '#3a2a20', m: o.shoesMat || 'leather' },
-    { n: 'footR', p: 'legR', piv: [0, -leg + 0.07 * sc, 0.03 * sc], off: [0, 0, 0], s: [lw * 1.08, 0.14 * sc, lw * 1.3], c: o.shoes || '#3a2a20', m: o.shoesMat || 'leather' },
-  ];
-  const hs = headS;
-  // Augen
-  const eyeC = o.eyes || '#20242c';
-  P.push({ n: 'eyeL', p: 'head', piv: [-hs * 0.2, hs * 0.5, hs / 2 + 0.005], off: [0, 0, 0], s: [hs * 0.16, hs * 0.13, 0.03], c: eyeC, em: o.eyeEm || 0 });
-  P.push({ n: 'eyeR', p: 'head', piv: [hs * 0.2, hs * 0.5, hs / 2 + 0.005], off: [0, 0, 0], s: [hs * 0.16, hs * 0.13, 0.03], c: eyeC, em: o.eyeEm || 0 });
-  if (o.hair) {
-    P.push({ n: 'hair', p: 'head', piv: [0, hs, 0], off: [0, -hs * 0.12, -hs * 0.06], s: [hs * 1.06, hs * 0.3, hs * 0.96], c: o.hair, m: 'hair' });
-    P.push({ n: 'hairBack', p: 'head', piv: [0, hs * 0.5, -hs / 2], off: [0, 0.02, -0.02], s: [hs * 1.04, hs * (o.longHair ? 1.1 : 0.7), 0.08], c: o.hair, m: 'hair' });
+  const leg = 0.72 * sc, torsoH = 0.78 * sc, headS = (o.head || 0.56) * sc, hsF = headS / 0.56;
+  const bw0 = o.bulky ? 0.82 : o.thin ? 0.42 : 0.6, bd0 = o.bulky ? 0.48 : o.thin ? 0.26 : 0.34;
+  const lw0 = o.thin ? 0.14 : o.bulky ? 0.3 : 0.24, aw0 = o.thin ? 0.13 : o.bulky ? 0.32 : 0.22, arm0 = o.longArms ? 0.92 : 0.72;
+  const fem = !!(o.fem ?? (o.longHair && !o.beard && !o.thin && !o.bulky));
+  const B = { bw: bw0, bd: bd0, lw: lw0, aw: aw0, arm: arm0, leg: 0.72, th: 1, elb: Math.round(arm0 * 0.46 * 1000) / 1000, fem, thin: !!o.thin, bulky: !!o.bulky };
+  const kind = o.skeleton || o.skinMat === 'bone' ? 'skelett' : o.skinMat === 'crystal' ? 'kristall' : o.skinMat === 'cloth' ? 'puppe' : 'mensch';
+  const skin = o.skin || '#e0b090', shirt = o.shirt || '#4a7ac8', sleeve = o.sleeve || shirt, pants = o.pants || '#3a3f55', shoes = o.shoes || '#3a2a20';
+  const shirtMat = o.shirtMat || 'cloth', sleeveMat = o.sleeveMat || shirtMat, pantsMat = o.pantsMat || 'cloth', shoesMat = o.shoesMat || 'leather';
+  const bone = kind === 'skelett' ? skin : null;
+  const seed = parseInt(humHash(String(skin) + shirt + (o.hair || '') + pants), 36) || 7;
+  const pick = (arr, k = 0) => arr[Math.floor(seed / Math.pow(3, k)) % arr.length];
+  // Kopfbedeckung bestimmen (alte Optionen helmet/hat/hood + neuer helmStyle)
+  let helmStyle = o.helmStyle || (o.helmet ? 'helm' : null);
+  let hat = o.hat || (helmStyle === 'hat' ? 'spitz' : helmStyle === 'cap' ? 'kappe' : helmStyle === 'crown' ? 'krone' : null);
+  const hatCol = o.hatCol || o.helmet;
+  let hood = o.hood || (helmStyle === 'hood' ? (o.helmet || '#4a5a3a') : null);
+  if (helmStyle === 'hat' || helmStyle === 'cap' || helmStyle === 'crown' || helmStyle === 'hood') helmStyle = null;
+  if (helmStyle && !HUM_HELM_STYLES[helmStyle]) helmStyle = 'helm'; // unbekannter Stil → Helm
+  const fullHelm = !!(helmStyle && HUM_FULL_HELMS[helmStyle]);
+  const hatLike = !!hat || !!(helmStyle && { turban: 1, federhut: 1, muetze: 1 }[helmStyle]);
+  // Frisur
+  let hairStyle = o.hair ? (o.hairStyle || (o.longHair ? 'lang' : pick(['kurz', 'kurz', 'seite', 'stachel', 'kurz', 'locken'], 1))) : null;
+  if (kind === 'puppe' || kind === 'kristall' || kind === 'skelett') hairStyle = null;
+  if (hairStyle && hatLike && HUM_TALL_HAIR[hairStyle]) hairStyle = hairStyle === 'locken' ? 'bob' : 'kurz';
+  const hairCap = !!hairStyle && !hood && !fullHelm;
+  const backStyle = hairStyle && { lang: 1, pony: 1, zopf: 1 }[hairStyle] && !hood && helmStyle !== 'visor' ? hairStyle : null;
+  const ears = kind === 'mensch' && o.ears !== false && !(hairCap && { lang: 1, bob: 1 }[hairStyle]) ? (o.ears || 'rund') : null;
+  const beardStyle = o.beard && kind === 'mensch' ? (o.beardStyle || (hat === 'spitz' ? 'lang' : pick(['voll', 'voll', 'kinn', 'schnurr'], 2))) : null;
+  const skinMat = kind === 'kristall' ? 'crystal' : (o.skinMat || 'skin');
+  const shortSleeve = o.sleeves === 'kurz';
+
+  const P = [];
+  const at = (s) => [s[0] * hsF, s[1] * hsF, s[2] * hsF];
+  P.push({ n: 'root', piv: [0, leg, 0] });
+  P.push({ n: 'hips', p: 'root', mesh: humMesh('hips', { B, pants, mat: pantsMat, kind, bone }), ms: sc });
+  P.push({ n: 'torso', p: 'root', mesh: humMesh('torso', { B, shirt, mat: shirtMat, skin, neck: o.neck || null, cape: o.cape || null, capeEm: o.capeEm || 0, kind, bone, trim: o.trim || null, apron: o.apron || null, rag: kind === 'skelett' && pants !== skin ? pants : null }), ms: sc });
+  // Kopf + Gesicht
+  const jaw = o.jaw ?? (fem ? 0.24 : o.bulky ? 0.1 : 0.17);
+  P.push({ n: 'head', p: 'torso', piv: [0, torsoH, 0], mesh: humMesh('head', { skin, mat: skinMat, jaw, ears, nose: !o.nose, kind, fem, mouth: o.mouth || null, age: o.age ? 1 : 0, stubble: o.stubble || null }), ms: hsF });
+  const hoodShade = !!hood && !o.hoodOpen;
+  if (kind !== 'skelett' || o.eyeEm) {
+    const eyeMesh = humMesh('eye', { iris: o.eyes || '#20242c', em: o.eyeEm || 0, kind: kind === 'puppe' ? 'knopf' : '' });
+    for (const sx of [-1, 1]) {
+      const f = humFace(sx * HUM_FACE.eyeAz, HUM_FACE.eyeEl, hoodShade ? 0.035 : kind === 'skelett' ? -0.035 : 0.0, jaw);
+      P.push({ n: sx < 0 ? 'eyeL' : 'eyeR', p: 'head', piv: at(f.p), mesh: eyeMesh, ms: hsF * (kind === 'skelett' ? 0.75 : 1), mr: [f.rx, f.ry, 0] });
+    }
   }
-  if (o.beard) P.push({ n: 'beard', p: 'head', piv: [0, hs * 0.2, hs / 2], off: [0, -0.04, 0.03], s: [hs * 0.8, hs * 0.45, 0.08], c: o.beard });
-  if (o.nose) P.push({ n: 'nose', p: 'head', piv: [0, hs * 0.38, hs / 2], off: [0, -0.04, 0.05], s: [hs * 0.18, hs * 0.32, 0.12], c: o.nose });
-  if (o.hood) P.push({ n: 'hood', p: 'head', piv: [0, hs / 2, 0], off: [0, 0.04, -0.03], s: [hs * 1.14, hs * 1.12, hs * 1.12], c: o.hood, m: o.hoodMat || 'cloth' }, { n: 'hoodFace', p: 'head', piv: [0, hs * 0.45, hs * 0.5], off: [0, 0, 0.01], s: [hs * 0.82, hs * 0.66, 0.06], c: o.hoodFace || '#1a1418', hide: !!o.hoodOpen });
-  if (o.helmet) P.push({ n: 'helmet', p: 'head', piv: [0, hs * 0.62, 0], off: [0, 0.06, 0], s: [hs * 1.12, hs * 0.56, hs * 1.12], c: o.helmet, m: o.helmetMat || 'plate', em: o.helmetEm || 0 }, { n: 'crest', p: 'head', piv: [0, hs * 0.95, 0], off: [0, 0.08, 0], s: [0.08, 0.16, hs * 0.9], c: o.crest || o.helmet });
-  if (o.hat === 'spitz') P.push({ n: 'hatBrim', p: 'head', piv: [0, hs, 0], off: [0, 0.02, 0], s: [hs * 1.6, 0.06, hs * 1.6], c: o.hatCol || '#3a2a5a' }, { n: 'hatTop', p: 'head', piv: [0, hs + 0.05, 0], off: [0, 0.22, -0.05], s: [hs * 0.8, 0.44, hs * 0.8], c: o.hatCol || '#3a2a5a' }, { n: 'hatTip', p: 'head', piv: [0, hs + 0.5, -0.1], off: [0, 0.1, -0.06], s: [hs * 0.4, 0.24, hs * 0.4], c: o.hatCol || '#3a2a5a' });
-  if (o.hat === 'kappe') P.push({ n: 'cap', p: 'head', piv: [0, hs, 0], off: [0, 0.05, 0.02], s: [hs * 1.1, 0.14, hs * 1.15], c: o.hatCol || '#a33' });
-  if (o.hat === 'krone') P.push({ n: 'crown', p: 'head', piv: [0, hs, 0], off: [0, 0.08, 0], s: [hs * 1.05, 0.18, hs * 1.05], c: o.hatCol || '#e8b830', em: 0.3 });
-  if (o.horns) P.push({ n: 'hornL', p: 'head', piv: [-hs * 0.5, hs * 0.85, 0], off: [-0.08, 0.12, 0], s: [0.1, 0.32, 0.1], c: o.horns }, { n: 'hornR', p: 'head', piv: [hs * 0.5, hs * 0.85, 0], off: [0.08, 0.12, 0], s: [0.1, 0.32, 0.1], c: o.horns });
-  if (o.robe) P.push({ n: 'robe', p: 'root', piv: [0, 0.02, 0], off: [0, -leg * 0.45, 0], s: [bw * 1.12, leg * 0.92, bd * 1.25], c: o.robe, m: 'robe' });
-  if (o.cape) P.push({ n: 'cape', p: 'torso', piv: [0, torsoH - 0.02, -bd / 2 - 0.02], off: [0, -(torsoH + leg * 0.7) / 2, -0.02], s: [bw * 0.98, torsoH + leg * 0.7, 0.05], c: o.cape, em: o.capeEm || 0, m: 'cloth' });
-  if (o.shoulders) P.push({ n: 'padL', p: 'armL', piv: [0, 0.02, 0], off: [-0.03, 0.02, 0], s: [aw * 1.5, 0.16, aw * 1.5], c: o.shoulders, m: o.shouldersMat || 'plate', em: o.shouldersEm || 0 }, { n: 'padR', p: 'armR', piv: [0, 0.02, 0], off: [0.03, 0.02, 0], s: [aw * 1.5, 0.16, aw * 1.5], c: o.shoulders, m: o.shouldersMat || 'plate', em: o.shouldersEm || 0 });
-  if (o.belt) P.push({ n: 'belt', p: 'torso', piv: [0, 0.08, 0], off: [0, 0, 0], s: [bw * 1.04, 0.1, bd * 1.08], c: o.belt, m: 'leather' });
-  if (o.armor) P.push({ n: 'chest', p: 'torso', piv: [0, torsoH * 0.55, bd / 2], off: [0, 0, 0.01], s: [bw * 0.8, torsoH * 0.6, 0.06], c: o.armor, m: o.armorMat || 'plate', em: o.armorEm || 0 });
-  if (o.pack) P.push({ n: 'pack', p: 'torso', piv: [0, torsoH * 0.5, -bd / 2], off: [0, 0, -0.1], s: [bw * 0.7, torsoH * 0.6, 0.2], c: o.pack });
-  if (o.ribs) P.push({ n: 'ribs', p: 'torso', piv: [0, torsoH * 0.5, bd / 2], off: [0, 0, 0.005], s: [bw * 0.7, torsoH * 0.5, 0.03], c: o.ribs });
-  if (o.glowCore) P.push({ n: 'core', p: 'torso', piv: [0, torsoH * 0.55, bd / 2], off: [0, 0, 0.02], s: [0.2 * sc, 0.2 * sc, 0.05], c: o.glowCore, em: 1.5 });
+  if (kind === 'mensch' && !(o.eyeEm > 0)) {
+    const lidMesh = humMesh('lid', { skin, mat: skinMat, fem });
+    for (const sx of [-1, 1]) { const f = humFace(sx * HUM_FACE.eyeAz, HUM_FACE.eyeEl, 0.0, jaw); P.push({ n: sx < 0 ? 'lidL' : 'lidR', p: 'head', piv: at(f.p), mesh: lidMesh, ms: hsF, mr: [f.rx, f.ry, 0] }); }
+  }
+  if (kind === 'mensch' && !hoodShade) {
+    const browMesh = humMesh('brow', { col: o.hair && o.hair !== skin ? (o.beard && o.age ? o.beard : o.hair) : '#3a2a20', w: o.browW || (o.age ? 1.5 : fem ? 0.75 : 1) });
+    for (const sx of [-1, 1]) { const f = humFace(sx * HUM_FACE.browAz, HUM_FACE.browEl, 0.004, jaw); P.push({ n: sx < 0 ? 'browL' : 'browR', p: 'head', piv: at(f.p), mesh: browMesh, ms: sx < 0 ? [-hsF, hsF, hsF] : hsF, mr: [f.rx, f.ry, 0] }); }
+  }
+  if (o.nose && kind === 'mensch' && helmStyle !== 'mask') { const f = humFace(0, -0.12, -0.012, jaw); P.push({ n: 'nose', p: 'head', piv: at(f.p), mesh: humMesh('bignose', { col: o.nose }), ms: hsF }); }
+  if (hairCap) P.push({ n: 'hair', p: 'head', mesh: humMesh('hair', { col: o.hair, style: hairStyle, skin }), ms: hsF });
+  if (backStyle) P.push({ n: 'hairBack', p: 'head', piv: at(HUM_HAIRBACK[backStyle]), mesh: humMesh('hairback', { col: o.hair, style: backStyle, len: o.hairLen || null }), ms: hsF });
+  if (beardStyle && helmStyle !== 'mask') P.push({ n: 'beard', p: 'head', mesh: humMesh('beard', { col: o.beard, style: beardStyle, jaw }), ms: hsF });
+  // Kapuze
+  if (hood) {
+    P.push({ n: 'hood', p: 'head', mesh: humMesh('hood', { col: hood, mat: o.hoodMat || 'cloth', tip: !!o.hoodTip, rim: o.hoodRim || null }), ms: hsF });
+    P.push({ n: 'hoodFace', p: 'head', mesh: humMesh('hoodface', { col: o.hoodFace || '#1a1418' }), ms: hsF, hide: !hoodShade });
+  }
+  // Hüte
+  if (hat === 'spitz') {
+    const hc = hatCol || '#3a2a5a';
+    P.push({ n: 'hatBrim', p: 'head', piv: at([0, 0.53, -0.01]), mesh: humMesh('hat', { col: hc, part: 'brim', band: o.hatBand || null }), ms: hsF });
+    P.push({ n: 'hatTop', p: 'head', piv: at([0, 0.535, -0.01]), mesh: humMesh('hat', { col: hc, part: 'top', star: o.hatStar || null }), ms: hsF });
+    P.push({ n: 'hatTip', p: 'hatTop', piv: at([0, 0.33, 0]), mesh: humMesh('hat', { col: hc, part: 'tip' }), ms: hsF });
+  } else if (hat === 'kappe') P.push({ n: 'cap', p: 'head', mesh: humMesh('cap', { col: hatCol || '#a33' }), ms: hsF });
+  else if (hat === 'krone') P.push({ n: 'crown', p: 'head', mesh: humMesh('crown', { col: hatCol || '#e8b830', em: o.crownEm ?? 0.3, gem: o.helmCol2 || null, velvet: o.crownVelvet || null }), ms: hsF });
+  // Helme und andere Kopfbedeckungen
+  let horns = o.horns;
+  if (helmStyle) {
+    const hcol = o.helmet || hatCol || '#a0a4ac', hm = o.helmetMat || 'plate', hem = o.helmetEm || 0;
+    if (helmStyle === 'mask') P.push({ n: 'mask', p: 'head', mesh: humMesh('mask', { col: hcol, col2: o.helmCol2 || null, mat: o.helmetMat || 'cloth', em: hem }), ms: hsF });
+    else if (helmStyle === 'band') {
+      P.push({ n: 'band', p: 'head', mesh: humMesh('band', { col: hcol, em: hem, gem: o.helmCol2 || null }), ms: hsF });
+      P.push({ n: 'bandTail', p: 'head', piv: at(humHP(Math.PI, 0.48, 1.08)), mesh: humMesh('band', { col: hcol, part: 'tail' }), ms: hsF });
+    } else if (helmStyle === 'antlers') {
+      P.push({ n: 'band', p: 'head', mesh: humMesh('band', { col: o.helmCol2 || '#6a4a2a', em: hem }), ms: hsF });
+      const am = humMesh('antler', { col: hcol });
+      for (const sx of [-1, 1]) P.push({ n: sx < 0 ? 'antL' : 'antR', p: 'head', piv: at(humHP(sx * 0.5, 0.95, 1.05)), mesh: am, ms: sx < 0 ? [-hsF, hsF, hsF] : hsF });
+    } else P.push({ n: 'helmet', p: 'head', mesh: humMesh('helm', { style: helmStyle, col: hcol, col2: o.helmCol2 || null, mat: hm, em: hem }), ms: hsF });
+    if (helmStyle === 'visor') P.push({ n: 'visor', p: 'head', mesh: humMesh('visor', { col: o.helmCol2 || '#141414', em: hem }), ms: hsF });
+    if (helmStyle === 'kapuzenhelm' && !hood) P.push({ n: 'hood', p: 'head', mesh: humMesh('hood', { col: o.helmCol2 || '#4a3a2a', mat: 'cloth', tip: false }), ms: hsF * 1.06 });
+    if ((helmStyle === 'helm' || helmStyle === 'horns' || helmStyle === 'fluegel') && o.crest && o.crest !== hcol) P.push({ n: 'crest', p: 'head', piv: at([0, 0.62, 0]), mesh: humMesh('crest', { col: o.crest }), ms: hsF });
+    if (helmStyle === 'horns' && !horns) horns = o.helmCol2 || '#e8e0d0';
+  }
+  if (horns) { const big = helmStyle === 'horns', hk = o.hornKind || (big ? 'stier' : 'teufel'); const hm = humMesh('horn', { col: horns, kind: hk }); for (const sx of [-1, 1]) P.push({ n: sx < 0 ? 'hornL' : 'hornR', p: 'head', piv: at(humHP(sx * (big ? 1.2 : 0.7), big ? 0.42 : 0.75, big ? 1.15 : 1.0)), mesh: hm, ms: sx < 0 ? [-hsF, hsF, hsF] : hsF }); }
+  const feather = o.feather || (helmStyle === 'federhut' ? '#c84a30' : null);
+  if (feather) {
+    const fp = hat === 'spitz' ? [0.21, 0.58, -0.06] : helmStyle === 'federhut' ? [0.22, 0.6, -0.05] : hat === 'krone' ? [0.18, 0.66, -0.12] : humHP(0.95, 0.55, 1.17);
+    P.push({ n: 'feather', p: 'head', piv: at(fp), mesh: humMesh('feather', { col: feather, len: 0.42 }), ms: hsF, mr: [-0.55, 0, -0.35] });
+  }
+  // Arme
+  const sw = bw0 * sc / 2 + aw0 * sc / 2 - 0.015 * sc;
+  const armorArm = sleeveMat === 'plate' || sleeveMat === 'gold';
+  const gloves = o.gloves || (armorArm ? sleeve : null), glovesMat = o.glovesMat || (armorArm ? sleeveMat : 'leather');
+  const bracers = o.bracers || (armorArm ? sleeve : null), bracersMat = o.bracersMat || (armorArm ? sleeveMat : 'leather');
+  const smat2 = skinMat === 'crystal' ? 'crystal' : skinMat === 'cloth' ? 'cloth' : 'skin';
+  const uarm = humMesh('uarm', { B, sleeve, mat: sleeveMat, skin, short: shortSleeve, kind, bone });
+  const farm = humMesh('farm', { B, sleeve, mat: sleeveMat, skin, short: shortSleeve, bracer: bracers, bmat: bracersMat, smat: smat2, kind, bone });
+  const hand = humMesh('hand', { skin, glove: gloves, gmat: glovesMat, s: Math.round(Math.pow(aw0 / 0.22, 0.55) * 100) / 100, smat: smat2, kind });
+  for (const sx of [-1, 1]) {
+    const S = sx < 0 ? 'L' : 'R', ms = sx < 0 ? [-sc, sc, sc] : sc;
+    P.push({ n: 'arm' + S, p: 'torso', piv: [sx * sw, torsoH - 0.08 * sc, 0], mesh: uarm, ms });
+    P.push({ n: 'elbow' + S, p: 'arm' + S, piv: [0, -B.elb * sc, 0], mesh: farm, ms });
+    P.push({ n: 'hand' + S, p: 'elbow' + S, piv: [0, -(arm0 - 0.1 - B.elb) * sc, 0], mesh: hand, ms });
+  }
+  // Beine
+  const thigh = humMesh('thigh', { B, pants, mat: pantsMat, kind, bone }), shin = humMesh('shin', { B, pants, mat: pantsMat, shoes, smat: shoesMat, kind, bone }), foot = humMesh('foot', { B, shoes, smat: shoesMat, kind, bone });
+  for (const sx of [-1, 1]) {
+    const S = sx < 0 ? 'L' : 'R', ms = sx < 0 ? [-sc, sc, sc] : sc;
+    P.push({ n: 'leg' + S, p: 'root', piv: [sx * bw0 * sc / 4, 0, 0], mesh: thigh, ms });
+    P.push({ n: 'shin' + S, p: 'leg' + S, piv: [0, -leg * 0.5, 0], mesh: shin, ms });
+    P.push({ n: 'foot' + S, p: 'shin' + S, piv: [0, -(leg * 0.5 - 0.07 * sc), 0.03 * sc], mesh: foot, ms });
+  }
+  // Kleidungsschichten
+  if (o.robe) P.push({ n: 'robe', p: 'root', piv: [0, 0.02 * sc, 0], mesh: humMesh('robe', { B, col: o.robe, mat: o.robeMat || 'robe', trim: o.robeTrim || null }), ms: sc });
+  if (o.cape) {
+    const L = [0.42, 0.45, 0.44], Wd = [bw0 * 0.92, bw0 * 1.04, bw0 * 1.14, bw0 * 1.24], cz = -(0.205 * bd0 / 0.34 + 0.012) * sc;
+    for (let k = 0; k < 3; k++) P.push({ n: k ? 'cape' + (k + 1) : 'cape', p: k === 0 ? 'torso' : (k === 1 ? 'cape' : 'cape2'), piv: k === 0 ? [0, 0.73 * sc, cz] : [0, -L[k - 1] * sc, 0], mesh: humMesh('cape', { col: o.cape, lin: o.capeLining || null, trim: o.capeTrim || null, em: o.capeEm || 0, w0: Wd[k], w1: Wd[k + 1], len: L[k], k, last: k === 2 }), ms: sc });
+  }
+  if (o.shoulders) { const pm = humMesh('pad', { col: o.shoulders, mat: o.shouldersMat || 'plate', em: o.shouldersEm || 0, B }); for (const sx of [-1, 1]) P.push({ n: sx < 0 ? 'padL' : 'padR', p: sx < 0 ? 'armL' : 'armR', mesh: pm, ms: sx < 0 ? [-sc, sc, sc] : sc }); }
+  if (o.armor) P.push({ n: 'chest', p: 'torso', mesh: humMesh('chest', { B, col: o.armor, mat: o.armorMat || 'plate', em: o.armorEm || 0 }), ms: sc });
+  if (o.belt) P.push({ n: 'belt', p: 'torso', piv: [0, 0.08 * sc, 0], mesh: humMesh('belt', { B, col: o.belt, buckle: o.buckle || null, pouch: o.pouch || null }), ms: sc });
+  if (o.pack) P.push({ n: 'pack', p: 'torso', piv: [0, torsoH * 0.5, -bd0 * sc / 2], mesh: humMesh('pack', { B, col: o.pack, roll: o.packRoll || null }), ms: sc });
+  if (o.glowCore || o.pendant) { const g = !!o.glowCore, y = g ? 0.55 : 0.62; P.push({ n: 'core', p: 'torso', piv: [0, y * sc, (humTorsoZ(B, y) + (g ? 0.012 : 0.02)) * sc], mesh: humMesh('core', { col: o.glowCore || o.pendant }), ms: sc * (g ? 1 : 0.42) }); }
   if (o.extra) for (const e of o.extra) P.push(e);
   const def = mkDef(P);
   def.height = leg + torsoH + headS; def.kind = 'humanoid'; def.sc = sc; def.leg = leg; def.torsoH = torsoH;
+  def.hum = { robe: !!o.robe, cape: !!o.cape, fem, bulky: !!o.bulky, thin: !!o.thin, kind, hsF };
   return def;
 }
 
