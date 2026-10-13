@@ -19,6 +19,10 @@ Sprache im Spiel: **Deutsch**. Kommentare im Code: Deutsch, knapp.
 7. Ladereihenfolge: Dateien werden alphabetisch zusammengefügt. `function`-Deklarationen sind überall nutzbar (Hoisting),
    `const`/`class` erst **nach** ihrer Datei. Top-Level-Code darf nur auf Dinge aus **früheren** Dateien zugreifen.
    Register (`regMesh`, `regEnemy`, `CUTSCENE.reg`, `UI.reg`, `regDress`, `ENEMY_MODELS[...] = …`) sind in späteren Dateien problemlos.
+   **Achtung TDZ:** `regMesh(...)`/`new MB()` auf oberster Ebene nur in Dateien, die **nach `11_mesh.js`** sortiert sind (Nummer ≥ 12);
+   `CUTSCENE.reg` nur **nach `50_cutscene.js`**; `UI.reg` nur **nach `60_ui_core.js`**; `regDress`/`AMBIENT_FX` nur **nach `35_dress.js`**.
+   In früheren Dateien (z. B. 07_models.js) Meshes nur *innerhalb* von Funktionen registrieren, die zur Laufzeit laufen,
+   oder die Registrierungen in eine eigene spätere Datei legen (z. B. `12a_mesh_humanoid.js`).
 
 ## 2. Bauen & Testen
 
