@@ -37,11 +37,21 @@ function drawRig(R, rig, root, opts = {}) {
     const ry = rig.rot[i * 3 + 1], rx = rig.rot[i * 3], rz = rig.rot[i * 3 + 2];
     if (ry) M4.rotateY(W, ry); if (rx) M4.rotateX(W, rx); if (rz) M4.rotateZ(W, rz);
     if (rig.scl[i] !== 1) M4.scale(W, rig.scl[i], rig.scl[i], rig.scl[i]);
-    if (!pt.s || pt.hide) continue;
-    M4.copy(_bm, W); M4.translate(_bm, pt.off[0], pt.off[1], pt.off[2]); M4.scale(_bm, pt.s[0], pt.s[1], pt.s[2]);
+    if (pt.hide) continue;
     let c = pt.rgb;
     if (opts.colors && opts.colors[pt.n]) c = opts.colors[pt.n];
     if (tint) c = [c[0] * tint[0], c[1] * tint[1], c[2] * tint[2]];
+    if (pt.mesh) {
+      // Echtes Modell: mesh = Mesh-ID (oder Liste), ms = Skalierung (Zahl|[x,y,z]), mr = Drehung [x,y,z], c = Tönung
+      M4.copy(_bm, W); M4.translate(_bm, pt.off[0], pt.off[1], pt.off[2]);
+      if (pt.mr) { M4.rotateY(_bm, pt.mr[1]); M4.rotateX(_bm, pt.mr[0]); M4.rotateZ(_bm, pt.mr[2]); }
+      if (pt.ms !== undefined) { if (Array.isArray(pt.ms)) M4.scale(_bm, pt.ms[0], pt.ms[1], pt.ms[2]); else M4.scale(_bm, pt.ms, pt.ms, pt.ms); }
+      if (Array.isArray(pt.mesh)) { for (const id of pt.mesh) R.pushMesh(id, _bm, c[0], c[1], c[2], pt.em + emB, flash, alpha); }
+      else R.pushMesh(pt.mesh, _bm, c[0], c[1], c[2], pt.em + emB, flash, alpha);
+      if (!pt.s) continue;
+    }
+    if (!pt.s) continue;
+    M4.copy(_bm, W); M4.translate(_bm, pt.off[0], pt.off[1], pt.off[2]); M4.scale(_bm, pt.s[0], pt.s[1], pt.s[2]);
     R.pushBox(_bm, c[0], c[1], c[2], pt.em + emB, flash, alpha, pt.mat);
   }
   // Anhänge (Waffen usw.) an Gelenken
@@ -55,9 +65,15 @@ function drawRig(R, rig, root, opts = {}) {
       if (a.rot) { M4.rotateY(_bm, a.rot[1]); M4.rotateX(_bm, a.rot[0]); M4.rotateZ(_bm, a.rot[2]); }
       if (a.scale) M4.scale(_bm, a.scale, a.scale, a.scale);
       M4.translate(_bm, b.o[0], b.o[1], b.o[2]);
+      const c = b.rgb;
+      if (b.mesh) { // Modell-Anhang (mx): rot [x,y,z], ms Skalierung
+        if (b.rot) { M4.rotateY(_bm, b.rot[1]); M4.rotateX(_bm, b.rot[0]); M4.rotateZ(_bm, b.rot[2]); }
+        if (Array.isArray(b.ms)) M4.scale(_bm, b.ms[0], b.ms[1], b.ms[2]); else if (b.ms !== 1) M4.scale(_bm, b.ms, b.ms, b.ms);
+        R.pushMesh(b.mesh, _bm, c[0], c[1], c[2], (b.em || 0) + (a.em || 0) + emB, flash, alpha);
+        continue;
+      }
       if (b.r) M4.rotateZ(_bm, b.r);
       M4.scale(_bm, b.s[0], b.s[1], b.s[2]);
-      const c = b.rgb;
       R.pushBox(_bm, c[0], c[1], c[2], (b.em || 0) + (a.em || 0), flash, alpha, b.m ?? -1);
     }
   }
@@ -66,9 +82,15 @@ function drawRig(R, rig, root, opts = {}) {
 function boneWorld(rig, name, lx = 0, ly = 0, lz = 0) { const i = rig.def.idx[name]; if (i === undefined) return null; return M4.transformPoint(rig.world[i], lx, ly, lz); }
 
 function bx(o, s, c, em = 0, r = 0, m) { return { o, s, c, rgb: hexRGB(c), em, r, m: m === undefined ? -1 : (typeof m === 'string' ? MAT[m] : m) }; }
+// Modell-Anhang (statt Box): mesh-ID, Versatz o, Skalierung ms (Zahl|[x,y,z]), Drehung rot [x,y,z], Tönung c, Leuchten em
+function mx(mesh, o = [0, 0, 0], ms = 1, rot = null, c = '#ffffff', em = 0) { return { mesh, o, ms, rot, c, rgb: hexRGB(c), em }; }
 
 // ---------- Waffen (in Handkoordinaten: Griff am Ursprung, Klinge entlang +Z) ----------
+// Erweiterbar: WEAPON_MODELS[kind] = (col) => [bx(...), ...]; ICON_PAINT[kind] = (P) => {...} (P: px, line, rect, col, metal, wood, acc, glow, dark)
+const WEAPON_MODELS = {};
+const ICON_PAINT = {};
 function weaponBoxes(kind, col = {}) {
+  if (WEAPON_MODELS[kind]) return WEAPON_MODELS[kind](col);
   const metal = col.metal || '#cfd6de', wood = col.wood || '#6b4a2b', acc = col.acc || '#e0b040', em = col.em || 0, glow = col.glow || metal;
   switch (kind) {
     case 'schwert': return [bx([0, 0, 0], [0.09, 0.09, 0.28], wood), bx([0, 0, 0.17], [0.34, 0.08, 0.07], acc), bx([0, 0, 0.62], [0.12, 0.05, 0.84], metal, em), bx([0, 0, 1.06], [0.08, 0.05, 0.1], metal, em)];

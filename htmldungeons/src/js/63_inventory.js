@@ -48,7 +48,7 @@ UI.reg('inventory', {
   dim: false,
   build(el, data, inst) {
     inst.filter = inst.filter || 'alle'; inst.sel = null; inst.selSlot = null;
-    el.style.background = 'linear-gradient(90deg,#000a 0%,#0005 30%,#0000 46%,#000b 58%)';
+    el.style.background = 'radial-gradient(ellipse at 34% 55%,#0000 0%,#0000 18%,#0007 40%,#000b 75%)';
     el.innerHTML = `
       <div style="position:absolute;left:2vw;top:3vh;bottom:3vh;width:min(470px,40vw);display:flex;flex-direction:column;gap:8px">
         <div class="ptitle" style="font-size:32px">Ausrüstung</div>
@@ -77,10 +77,11 @@ UI.reg('inventory', {
     this.refresh(el, inst);
     INPUT.exitLock();
   },
-  close(inst) { window.removeEventListener('mouseup', inst._up); window.removeEventListener('mousemove', inst._mv); if (G.camCtl) G.camCtl.endCine(); if (G.player) G.player.yaw = inst.yaw0 ?? G.player.yaw; },
+  close(inst) { window.removeEventListener('mouseup', inst._up); window.removeEventListener('mousemove', inst._mv); G.studio = false; if (G.camCtl) { G.camCtl.endCine(); G.camCtl.blend = 0; } if (G.player) G.player.yaw = inst.yaw0 ?? G.player.yaw; },
   onKey(code, inst) { if (code === 'KeyI' || code === 'Tab') UI.close('inventory'); },
   update(dt, inst) {
     const p = G.player; if (!p) return;
+    G.studio = true;
     if (inst.yaw0 === undefined) inst.yaw0 = p.yaw;
     p.animate(dt, 0);
     inst.rot += dt * 0.0;

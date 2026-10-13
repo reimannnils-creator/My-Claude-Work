@@ -219,7 +219,10 @@ const ICON = {
     const dark = '#1a1410';
     const outline = () => { const d = g.getImageData(0, 0, 16, 16); const o = g.createImageData(16, 16); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const i = (y * 16 + x) * 4; if (d.data[i + 3]) { o.data.set(d.data.slice(i, i + 4), i); continue; } let n = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < 16 && yy < 16 && d.data[(yy * 16 + xx) * 4 + 3]) n = true; } if (n) { o.data[i] = 16; o.data[i + 1] = 12; o.data[i + 2] = 8; o.data[i + 3] = 255; } } g.putImageData(o, 0, 0); };
     const model = b.model || '';
-    if (it.kind === 'melee') {
+    const P = { px, line, rect, col, metal, wood, acc, glow, dark, g, b };
+    const custom = (it.kind === 'melee' || it.kind === 'ranged') ? ICON_PAINT[model] : it.kind === 'artifact' ? ICON_PAINT['art:' + (b.icon || '')] : it.kind === 'talisman' ? ICON_PAINT['tal:' + (b.icon || '')] : null;
+    if (custom) custom(P);
+    else if (it.kind === 'melee') {
       switch (model) {
         case 'axt': line(4, 13, 10, 3, wood); rect(9, 2, 4, 5, metal); px(13, 3, metal); px(13, 4, metal); px(8, 3, dark); break;
         case 'hammer': line(4, 13, 9, 5, wood); rect(7, 1, 6, 5, metal); rect(8, 2, 4, 1, acc); break;

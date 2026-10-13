@@ -138,6 +138,96 @@ void main() {
   outCol = vec4(applyFog(c, vWP), 1.0);
 }`,
   },
+  // Echte Modelle (MeshBuilder 11_mesh.js): Vertex 0 pos, 1 normal, 2 uv, 3 farbe(rgb, leuchten), 4 extra(material+1, wind, ao)
+  // Instanz 5..8 Matrix, 9 tint rgb + leuchten, 10 blitz, alpha, frei, frei. Statische Batches nutzen konstante Attribute.
+  mesh: {
+    vs: `#version 300 es
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNor;
+layout(location=2) in vec2 aUV;
+layout(location=3) in vec4 aCol;
+layout(location=4) in vec4 aExtra;
+layout(location=5) in vec4 iM0;
+layout(location=6) in vec4 iM1;
+layout(location=7) in vec4 iM2;
+layout(location=8) in vec4 iM3;
+layout(location=9) in vec4 iTint;
+layout(location=10) in vec4 iExt;
+uniform mat4 uViewProj;
+uniform float uTime;
+uniform float uWind;
+uniform float uMatBase;
+out vec3 vWP; out vec3 vN; out vec3 vCol; out float vEm; out vec2 vUV; out float vAO; out vec2 vExt; flat out float vMat;
+void main() {
+  mat4 M = mat4(iM0, iM1, iM2, iM3);
+  vec4 wp = M * vec4(aPos, 1.0);
+  float w = aExtra.y;
+  if (w > 0.0) {
+    float ph = uTime * 1.9 + wp.x * 0.45 + wp.z * 0.37;
+    wp.xyz += vec3(sin(ph) + 0.4 * sin(ph * 2.7 + 1.3), 0.0, cos(ph * 0.8) + 0.3 * sin(ph * 3.1)) * w * 0.09 * uWind;
+  }
+  vWP = wp.xyz;
+  vN = normalize(mat3(M) * aNor);
+  vCol = pow(aCol.rgb * 1.275 * iTint.rgb, vec3(2.2));
+  vEm = aCol.a * 2.55 + iTint.a;
+  vUV = aUV * 2.0;
+  vAO = aExtra.z;
+  vExt = iExt.xy;
+  float m = floor(aExtra.x * 255.0 + 0.5) - 1.0;
+  vMat = m >= 0.0 ? uMatBase + m : -1.0;
+  gl_Position = uViewProj * wp;
+}`,
+    fs: `#version 300 es
+precision highp float;
+precision highp sampler2DArray;
+${GLSL_LIGHT}
+uniform sampler2DArray uTex;
+in vec3 vWP; in vec3 vN; in vec3 vCol; in float vEm; in vec2 vUV; in float vAO; in vec2 vExt; flat in float vMat;
+out vec4 outCol;
+void main() {
+  if (vExt.y < 0.999 && vExt.y < bayer4(gl_FragCoord.xy)) discard;
+  vec3 n = normalize(vN);
+  if (!gl_FrontFacing && dot(n, uCamPos - vWP) < 0.0) n = -n;
+  vec3 alb = vCol;
+  if (vMat > -0.5) { vec3 t = texture(uTex, vec3(vUV, vMat)).rgb; alb *= t * t * 2.6; }
+  float em = vEm;
+  if (em > 0.0) em *= 0.9 + 0.1 * sin(uTime * 2.3 + vWP.x * 0.9 + vWP.y * 0.6);
+  vec3 c = shade(alb, n, vWP, vAO, em);
+  vec3 v = normalize(uCamPos - vWP);
+  float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+  c += uSkyCol * alb * rim * 0.35 * vAO;
+  c = mix(c, vec3(2.4, 2.2, 2.0), vExt.x);
+  outCol = vec4(applyFog(c, vWP), 1.0);
+}`,
+  },
+  shadowMesh: {
+    vs: `#version 300 es
+layout(location=0) in vec3 aPos;
+layout(location=4) in vec4 aExtra;
+layout(location=5) in vec4 iM0;
+layout(location=6) in vec4 iM1;
+layout(location=7) in vec4 iM2;
+layout(location=8) in vec4 iM3;
+layout(location=10) in vec4 iExt;
+uniform mat4 uViewProj;
+uniform float uTime;
+uniform float uWind;
+out float vA;
+void main() {
+  vec4 wp = mat4(iM0, iM1, iM2, iM3) * vec4(aPos, 1.0);
+  float w = aExtra.y;
+  if (w > 0.0) {
+    float ph = uTime * 1.9 + wp.x * 0.45 + wp.z * 0.37;
+    wp.xyz += vec3(sin(ph) + 0.4 * sin(ph * 2.7 + 1.3), 0.0, cos(ph * 0.8) + 0.3 * sin(ph * 3.1)) * w * 0.09 * uWind;
+  }
+  vA = iExt.y;
+  gl_Position = uViewProj * wp;
+}`,
+    fs: `#version 300 es
+precision mediump float;
+in float vA;
+out vec4 o; void main() { if (vA < 0.5) discard; o = vec4(1.0); }`,
+  },
   water: {
     vs: `#version 300 es
 layout(location=0) in vec3 aPos;

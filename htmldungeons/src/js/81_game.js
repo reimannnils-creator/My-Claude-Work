@@ -21,6 +21,7 @@ const TIPS = [
   'Zerlege überflüssige Gegenstände im Inventar für Gold und Splitter.',
 ];
 
+const STUDIO_ENV = { sunDir: V3.norm([0.4, 0.8, 0.6]), sunCol: [1.2, 1.1, 1.0], skyCol: [0.35, 0.3, 0.28], groundCol: [0.12, 0.1, 0.08], fogCol: [0.06, 0.05, 0.04], fogDen: 0.0, zenith: [0.05, 0.04, 0.03], horizon: [0.16, 0.12, 0.09], stars: 0, shadowExtent: 6 };
 const GAME = {
   last: 0, acc: 0, fpsT: 0, frames: 0, fps: 60,
   boot() {
@@ -34,7 +35,7 @@ const GAME = {
     this.last = performance.now();
     requestAnimationFrame((t) => this.loop(t));
     this.toTitle();
-    window.__game = { G, GAME, UI, CUTSCENE, SAVE, LEVEL_BY_ID, LEVELS, riftSpec, DB, ENEMIES, spawnEnemy, genItem, RNG, BIOMES, HUD, INPUT };
+    window.__game = { G, GAME, UI, CUTSCENE, SAVE, LEVEL_BY_ID, LEVELS, riftSpec, DB, ENEMIES, spawnEnemy, genItem, RNG, BIOMES, HUD, INPUT, MB, MESHES, MESH_INFO, regMesh, buildMesh, bakeInto, MAT, M4, FX };
   },
   globalKeys(e) {
     if (G.mode !== 'level' && G.mode !== 'hub') return;
@@ -97,15 +98,29 @@ const GAME = {
     const R = G.R;
     R.time = G.time;
     R.beginFrame();
+    if (G.studio && G.player) {
+      // Studioansicht (Inventar): nur der Held vor dunklem Hintergrund
+      const p = G.player;
+      p.draw(R);
+      R.pushCube(p.x, p.y - 0.2, p.z, 2.6, 0.4, 2.6, 0.32, 0.27, 0.22, 0, 0.2, 1, 0, MAT.stone);
+      R.pushCube(p.x, p.y - 0.55, p.z, 3.0, 0.4, 3.0, 0.26, 0.22, 0.18, 0, 0.2, 1, 0, MAT.stone);
+      R.pushDecal(p.x, p.y + 0.02, p.z, 1.6, 5, 1, 0.8, 0.4, 0.5);
+      R.addLight(p.x + 2, p.y + 3, p.z + 2, 9, 1.6, 1.3, 1.0);
+      R.addLight(p.x - 2.5, p.y + 1.5, p.z - 1, 7, 0.4, 0.6, 1.3);
+      R.render({ chunks: [], water: null }, G.cam, STUDIO_ENV, [p.x, p.y, p.z]);
+      return;
+    }
     if (G.run && G.run.world) {
       G.run.world.remesh(R, 4);
       G.run.draw(R);
+      if (G.drawHooks) for (const f of G.drawHooks) f(R);
       if (G.player && !G.player.hiddenCine && (G.mode !== 'title')) { /* Spieler ist Teil der Entitäten */ }
       FX.draw(R);
       const env = G.run.env;
       const focus = G.player ? [G.player.x, G.player.y, G.player.z] : G.cam.target;
       R.render(G.run.world, G.cam, env, focus);
     } else {
+      if (G.drawHooks) for (const f of G.drawHooks) f(R);
       R.render({ chunks: [], water: null }, G.cam, BIOMES.auen.env, [0, 0, 0]);
     }
   },

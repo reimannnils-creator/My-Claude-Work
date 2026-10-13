@@ -4,6 +4,7 @@ const MAX_BOXES = 6000, BOX_STRIDE = 24;
 const MAX_PARTS = 6000, PART_STRIDE = 12;
 const MAX_DECALS = 600, DECAL_STRIDE = 12;
 const MAX_LIGHTS = 16;
+const MESH_INST = 24; // Floats je Mesh-Instanz: Matrix(16), tint rgb + leuchten(4), blitz, alpha, frei, frei
 
 class Camera {
   constructor() {
@@ -75,7 +76,13 @@ class Renderer {
     this.post = { bloom: 0.9, exposure: 1.0, sat: 1.1, vignette: 0.9, tint: [1, 1, 1], hurt: 0, gray: 0, flash: 0, paint: 0, threshold: 1.0 };
     this.time = 0;
     buildTextures(gl, new VoxelWorld(16, 4, 16, {}).pal, 1);
-    this.stats = { draws: 0, boxes: 0, chunks: 0 };
+    this.stats = { draws: 0, boxes: 0, chunks: 0, meshes: 0, tris: 0 };
+    // Echte Modelle: GPU-Register, Instanz-Warteschlangen je Mesh, gemeinsamer Instanzpuffer
+    this.meshGPU = {}; this.meshQ = {}; this.meshOrder = [];
+    this.meshAll = new Float32Array(8192 * MESH_INST); this.meshInstBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.meshInstBuf); gl.bufferData(gl.ARRAY_BUFFER, this.meshAll.byteLength, gl.DYNAMIC_DRAW);
+    this.meshInstCap = this.meshAll.length;
+    this.wind = 1;
   }
 
   initGeometry() {
@@ -133,6 +140,93 @@ class Renderer {
     return { vao, vb, count };
   }
   freeMesh(m) { if (!m) return; const gl = this.gl; gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); }
+
+  // ---- Echte Modelle (11_mesh.js) ----
+  // GPU-Mesh aus MB.pack() (Stride 32). instanced: Instanzattribute 5..10 aus dem gemeinsamen Puffer, sonst konstante Attribute.
+  createMesh32(buf, count, instanced = false) {
+    const gl = this.gl;
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, buf, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.BYTE, true, 32, 12);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 32, 16);
+    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, 32, 24);
+    gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, 32, 28);
+    if (instanced) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.meshInstBuf);
+      for (let i = 0; i < 6; i++) { gl.enableVertexAttribArray(5 + i); gl.vertexAttribPointer(5 + i, 4, gl.FLOAT, false, MESH_INST * 4, i * 16); gl.vertexAttribDivisor(5 + i, 1); }
+    }
+    gl.bindVertexArray(null);
+    return { vao, vb, count };
+  }
+  // Registriertes Mesh (regMesh) holen, beim ersten Mal bauen und hochladen. null wenn unbekannt/leer.
+  getMesh(id) {
+    let g = this.meshGPU[id];
+    if (g !== undefined) return g;
+    g = null;
+    try {
+      const mb = buildMesh(id);
+      if (mb && mb.count) { const { buf, count } = mb.pack(); g = this.createMesh32(buf, count, true); g.info = MESH_INFO[id]; }
+    } catch (e) { console.error('Mesh ' + id + ': ' + e.message); }
+    this.meshGPU[id] = g;
+    return g;
+  }
+  // Mesh neu bauen lassen (z. B. nach Änderung der Baufunktion)
+  dropMesh(id) { const g = this.meshGPU[id]; if (g) this.freeMesh(g); delete this.meshGPU[id]; delete this.meshQ[id]; if (typeof bakeInto !== 'undefined') delete bakeInto.cache[id]; }
+  // Eine Instanz eines Modells zeichnen. m: Weltmatrix (Float32Array 16). tint multipliziert die Vertexfarben.
+  pushMesh(id, m, r = 1, g = 1, b = 1, emis = 0, flash = 0, alpha = 1) {
+    let q = this.meshQ[id];
+    if (!q) { const gpu = this.getMesh(id); if (!gpu) return false; q = this.meshQ[id] = { id, gpu, data: new Float32Array(32 * MESH_INST), n: 0, start: 0 }; }
+    if (q.n === 0) this.meshOrder.push(q);
+    if ((q.n + 1) * MESH_INST > q.data.length) { const nd = new Float32Array(q.data.length * 2); nd.set(q.data); q.data = nd; }
+    const o = q.n++ * MESH_INST, d = q.data;
+    d.set(m, o);
+    d[o + 16] = r; d[o + 17] = g; d[o + 18] = b; d[o + 19] = emis;
+    d[o + 20] = flash; d[o + 21] = alpha; d[o + 22] = 0; d[o + 23] = 0;
+    return true;
+  }
+  // Bequem: Position, Drehung um Y, Skalierung (Zahl oder [x,y,z])
+  pushMeshAt(id, x, y, z, ry = 0, sc = 1, r = 1, g = 1, b = 1, emis = 0, flash = 0, alpha = 1, rx = 0, rz = 0) {
+    const m = this.tmpM; M4.identity(m); M4.translate(m, x, y, z); if (ry) M4.rotateY(m, ry); if (rx) M4.rotateX(m, rx); if (rz) M4.rotateZ(m, rz);
+    if (Array.isArray(sc)) M4.scale(m, sc[0], sc[1], sc[2]); else if (sc !== 1) M4.scale(m, sc, sc, sc);
+    return this.pushMesh(id, m, r, g, b, emis, flash, alpha);
+  }
+  // Statischer Batch (gebackene Deko) aus einem MB: { vao, vb, count, cx, cy, cz, r }. In world.statics eintragen.
+  createStatic(mb) {
+    if (!mb || !mb.count) return null;
+    const { buf, count } = mb.pack(); const g = this.createMesh32(buf, count, false); const bb = mb.bounds();
+    g.cx = bb.c[0]; g.cy = bb.c[1]; g.cz = bb.c[2]; g.r = bb.r + 1;
+    return g;
+  }
+  setStaticAttribs() {
+    const gl = this.gl;
+    gl.vertexAttrib4f(5, 1, 0, 0, 0); gl.vertexAttrib4f(6, 0, 1, 0, 0); gl.vertexAttrib4f(7, 0, 0, 1, 0); gl.vertexAttrib4f(8, 0, 0, 0, 1);
+    gl.vertexAttrib4f(9, 1, 1, 1, 0); gl.vertexAttrib4f(10, 0, 1, 0, 0);
+  }
+  // Alle Mesh-Instanzen in einen Puffer packen und hochladen
+  uploadMeshInstances() {
+    let total = 0; for (const q of this.meshOrder) total += q.n;
+    if (!total) return 0;
+    if (total * MESH_INST > this.meshAll.length) {
+      let cap = this.meshAll.length; while (cap < total * MESH_INST) cap *= 2;
+      this.meshAll = new Float32Array(cap);
+    }
+    let o = 0;
+    for (const q of this.meshOrder) { q.start = o; this.meshAll.set(q.data.subarray(0, q.n * MESH_INST), o * MESH_INST); o += q.n; }
+    const gl = this.gl;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.meshInstBuf);
+    if (this.meshAll.length > this.meshInstCap) { gl.bufferData(gl.ARRAY_BUFFER, this.meshAll.byteLength, gl.DYNAMIC_DRAW); this.meshInstCap = this.meshAll.length; }
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.meshAll, 0, total * MESH_INST);
+    return total;
+  }
+  drawMeshInstances() {
+    const gl = this.gl;
+    for (const q of this.meshOrder) {
+      gl.bindVertexArray(q.gpu.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.meshInstBuf);
+      for (let i = 0; i < 6; i++) gl.vertexAttribPointer(5 + i, 4, gl.FLOAT, false, MESH_INST * 4, q.start * MESH_INST * 4 + i * 16);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, q.gpu.count, q.n); this.stats.draws++; this.stats.tris += q.gpu.count / 3 * q.n;
+    }
+  }
 
   setQuality(q) {
     this.quality = q;
@@ -197,7 +291,7 @@ class Renderer {
     this.targets = t;
   }
 
-  beginFrame() { this.boxN = 0; this.partAddN = 0; this.partAlphaN = 0; this.decalN = 0; this.lights.length = 0; }
+  beginFrame() { this.boxN = 0; this.partAddN = 0; this.partAlphaN = 0; this.decalN = 0; this.lights.length = 0; for (const q of this.meshOrder) q.n = 0; this.meshOrder.length = 0; }
 
   pushBox(m, r, g, b, emis = 0, flash = 0, alpha = 1, mat = -1) {
     if (this.boxN >= MAX_BOXES) return;
@@ -253,7 +347,7 @@ class Renderer {
     this.lightN = n;
   }
 
-  // world: { chunks:[{mesh, cx,cy,cz, r}], water: mesh|null }
+  // world: { chunks:[{mesh, cx,cy,cz, r}], water: mesh|null, statics?: [createStatic(...)] }
   render(world, cam, env, focus) {
     const gl = this.gl, P = this.progs;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -263,11 +357,13 @@ class Renderer {
     this.ensureTargets(w, h);
     cam.update(cw / ch);
     this.selectLights(focus[0], focus[1], focus[2]);
-    this.stats.draws = 0; this.stats.boxes = this.boxN; this.stats.chunks = 0;
+    this.stats.draws = 0; this.stats.boxes = this.boxN; this.stats.chunks = 0; this.stats.tris = 0;
+    const statics = world.statics || [];
 
     // Instanzdaten hochladen
     gl.bindBuffer(gl.ARRAY_BUFFER, this.boxInst);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.boxData, 0, this.boxN * BOX_STRIDE);
+    this.stats.meshes = this.uploadMeshInstances();
 
     // ---- Schattenpass ----
     if (this.shadowSize > 1) {
@@ -294,6 +390,21 @@ class Renderer {
         gl.bindVertexArray(c.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, c.mesh.count); this.stats.draws++;
       }
       if (this.boxN) { const pb = P.shadowBox.use(); pb.m4('uViewProj', this.shadowMat); gl.bindVertexArray(this.cubeVAO); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, this.boxN); this.stats.draws++; }
+      if (this.meshOrder.length || statics.length) {
+        gl.disable(gl.CULL_FACE);
+        const pm = P.shadowMesh.use(); pm.m4('uViewProj', this.shadowMat); pm.f1('uTime', this.time); pm.f1('uWind', this.wind);
+        if (statics.length) {
+          this.setStaticAttribs();
+          for (const st of statics) {
+            if (!st || !st.count) continue;
+            const dx = st.cx - focus[0], dz = st.cz - focus[2];
+            if (dx * dx + dz * dz > (ext + st.r + 10) ** 2) continue;
+            gl.bindVertexArray(st.vao); gl.drawArrays(gl.TRIANGLES, 0, st.count); this.stats.draws++;
+          }
+        }
+        this.drawMeshInstances();
+        gl.enable(gl.CULL_FACE);
+      }
       gl.disable(gl.POLYGON_OFFSET_FILL);
     }
 
@@ -327,6 +438,22 @@ class Renderer {
     if (this.boxN) {
       const pb = P.box.use(); pb.m4('uViewProj', cam.viewProj); this.setLightUniforms(pb, env, cam);
       gl.bindVertexArray(this.cubeVAO); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, this.boxN); this.stats.draws++;
+    }
+    // Echte Modelle: statische Batches und Instanzen (beidseitig)
+    if (this.meshOrder.length || statics.length) {
+      gl.disable(gl.CULL_FACE);
+      const pm = P.mesh.use(); pm.m4('uViewProj', cam.viewProj); this.setLightUniforms(pm, env, cam);
+      pm.f1('uWind', this.wind * (env.wind ?? 1)); pm.f1('uMatBase', TEX.matBase);
+      if (statics.length) {
+        this.setStaticAttribs();
+        for (const st of statics) {
+          if (!st || !st.count) continue;
+          if (!cam.sphereVisible(st.cx, st.cy, st.cz, st.r)) continue;
+          gl.bindVertexArray(st.vao); gl.drawArrays(gl.TRIANGLES, 0, st.count); this.stats.draws++; this.stats.tris += st.count / 3;
+        }
+      }
+      this.drawMeshInstances();
+      gl.enable(gl.CULL_FACE);
     }
     // Bodenmarkierungen
     gl.disable(gl.CULL_FACE);

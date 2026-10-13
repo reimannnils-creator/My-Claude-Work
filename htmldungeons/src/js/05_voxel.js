@@ -61,6 +61,7 @@ class VoxelWorld {
       this.chunks.push({ x0: cx * CHUNK, z0: cz * CHUNK, mesh: null, dirty: true, cx: cx * CHUNK + CHUNK / 2, cy: H / 2, cz: cz * CHUNK + CHUNK / 2, r: Math.hypot(CHUNK / 2, H / 2, CHUNK / 2) });
     }
     this.water = null; this.waterDirty = true;
+    this.statics = []; // gebackene Modell-Batches (Renderer.createStatic)
     this.setPalette(palette);
     this.seed = 1;
   }
@@ -255,5 +256,5 @@ class VoxelWorld {
     }
     return done;
   }
-  dispose(renderer) { for (const ch of this.chunks) renderer.freeMesh(ch.mesh); renderer.freeMesh(this.water); }
+  dispose(renderer) { for (const ch of this.chunks) renderer.freeMesh(ch.mesh); renderer.freeMesh(this.water); for (const st of this.statics) renderer.freeMesh(st); this.statics.length = 0; }
 }
