@@ -1,27 +1,40 @@
 // Held: Aussehen (Helden + Rüstungsoptik), Steuerung, Combos, Fernkampf, Rolle, Sprung, Trank, Artefakte, Tod.
 
-// Spielbare Helden (eigene Figuren)
+// Spielbare Helden (eigene Figuren). Grundfarben (skin hair shirt pants shoes …) nutzt auch die Heldenauswahl;
+// 'look' enthält die Mesh-Details (Frisur, Statur, Gesicht, Grundkleidung) für humanoidDef.
 const HEROES = [
-  { id: 'liora', name: 'Liora', desc: 'Kundschafterin aus Lichtwacht', skin: '#e8b48e', hair: '#c4552a', longHair: true, eyes: '#2a3a2a', shirt: '#3f7a5a', pants: '#4a3a2a', shoes: '#3a2a1a' },
-  { id: 'brann', name: 'Brann', desc: 'Schmiedesohn mit großem Herz', skin: '#c88a64', hair: '#3a2418', beard: '#3a2418', eyes: '#1a1a1a', shirt: '#7a4a2a', pants: '#3a3a4a', shoes: '#2a1a10' },
-  { id: 'kaito', name: 'Kaito', desc: 'Wanderer aus den Ostlanden', skin: '#e0b896', hair: '#141418', eyes: '#1a1a1a', shirt: '#2a4a8a', pants: '#2a2a3a', shoes: '#1a1a1a' },
-  { id: 'mira', name: 'Mira', desc: 'Kräuterkundige mit flinken Händen', skin: '#8a5a3e', hair: '#1a1210', longHair: true, eyes: '#2a1a10', shirt: '#8a3a6a', pants: '#3a2a3a', shoes: '#2a1a20' },
-  { id: 'tamsin', name: 'Tamsin', desc: 'Ehemalige Wache der Westmark', skin: '#f0c8a8', hair: '#e8d070', eyes: '#3a5a8a', shirt: '#6a6a7a', pants: '#3a4a5a', shoes: '#2a2a2a' },
-  { id: 'oskar', name: 'Oskar', desc: 'Alter Abenteurer mit Hut', skin: '#d8a888', hair: '#c8c8c8', beard: '#d8d8d8', eyes: '#2a2a2a', shirt: '#5a4a3a', pants: '#4a3a2a', shoes: '#2a1a10' },
-  { id: 'nia', name: 'Nia', desc: 'Junge Runenleserin', skin: '#6a4430', hair: '#e070a0', eyes: '#2a1a2a', shirt: '#3a6a8a', pants: '#2a3a4a', shoes: '#3a2a2a' },
-  { id: 'fenn', name: 'Fenn', desc: 'Fährtenleser aus dem Nebelforst', skin: '#d0a080', hair: '#6a8a3a', eyes: '#2a3a1a', shirt: '#4a5a2a', pants: '#3a3020', shoes: '#2a2010' },
+  { id: 'liora', name: 'Liora', desc: 'Kundschafterin aus Lichtwacht', skin: '#e8b48e', hair: '#c4552a', longHair: true, eyes: '#2f7a4a', shirt: '#3f7a5a', pants: '#4a3a2a', shoes: '#3a2a1a',
+    look: { fem: true, hairStyle: 'pony', neck: 'v', trim: '#2a5a3e', bracers: '#7a5232', belt: '#5a3a22', mouth: 'laecheln', cheekFreckle: true } },
+  { id: 'brann', name: 'Brann', desc: 'Schmiedesohn mit großem Herz', skin: '#c88a64', hair: '#3a2418', beard: '#3a2418', eyes: '#4a3020', shirt: '#7a4a2a', pants: '#3a3a4a', shoes: '#2a1a10',
+    look: { bulky: true, hairStyle: 'kurz', beardStyle: 'voll', sleeves: 'kurz', apron: '#5a4030', belt: '#2e1e12', jaw: 0.06, browW: 1.35, mouth: 'laecheln', neck: 'rund' } },
+  { id: 'kaito', name: 'Kaito', desc: 'Wanderer aus den Ostlanden', skin: '#e0b896', hair: '#141418', eyes: '#3a2a1a', shirt: '#2a4a8a', pants: '#2a2a3a', shoes: '#1a1a1a',
+    look: { hairStyle: 'knoten', slim: true, neck: 'rund', trim: '#d8b860', belt: '#a83030', bracers: '#1e2a48', mouth: 'ernst', jaw: 0.2 } },
+  { id: 'mira', name: 'Mira', desc: 'Kräuterkundige mit flinken Händen', skin: '#8a5a3e', hair: '#1a1210', longHair: true, eyes: '#5a3a1a', shirt: '#8a3a6a', pants: '#3a2a3a', shoes: '#2a1a20',
+    look: { fem: true, hairStyle: 'locken', sleeves: 'kurz', neck: 'v', trim: '#d0a040', belt: '#5a3a22', pouch: '#6a7a3a', mouth: 'laecheln' } },
+  { id: 'tamsin', name: 'Tamsin', desc: 'Ehemalige Wache der Westmark', skin: '#f0c8a8', hair: '#e8d070', eyes: '#3a5a8a', shirt: '#6a6a7a', pants: '#3a4a5a', shoes: '#2a2a2a',
+    look: { fem: true, hairStyle: 'bob', shirtMat: 'leather', neck: 'schnur', gloves: '#4a3a2a', bracers: '#4a3a2a', belt: '#2e2a26', mouth: 'ernst' } },
+  { id: 'oskar', name: 'Oskar', desc: 'Alter Abenteurer mit Hut', skin: '#d8a888', hair: '#c8c8c8', beard: '#d8d8d8', eyes: '#3a4a5a', shirt: '#5a4a3a', pants: '#4a3a2a', shoes: '#2a1a10',
+    look: { hairStyle: 'kranz', beardStyle: 'voll', age: true, helmStyle: 'federhut', helmet: '#6a4a2a', helmCol2: '#3a2a1a', feather: '#c8402a', belt: '#4a3020', pack: '#7a5a3a', neck: 'schnur', shirtMat: 'leather' } },
+  { id: 'nia', name: 'Nia', desc: 'Junge Runenleserin', skin: '#6a4430', hair: '#e070a0', eyes: '#3a2a4a', shirt: '#3a6a8a', pants: '#2a3a4a', shoes: '#3a2a2a',
+    look: { fem: true, hairStyle: 'puffs', pendant: '#60e8ff', neck: 'rund', trim: '#e0c060', bracers: '#e0c060', bracersMat: 'gold', belt: '#2a3a50', mouth: 'laecheln', scale: 0.96 } },
+  { id: 'fenn', name: 'Fenn', desc: 'Fährtenleser aus dem Nebelforst', skin: '#d0a080', hair: '#6a8a3a', eyes: '#3a6a2a', shirt: '#4a5a2a', pants: '#3a3020', shoes: '#2a2010',
+    look: { hairStyle: 'seite', ears: 'spitz', slim: true, shirtMat: 'leather', neck: 'schnur', bracers: '#3e2e1c', belt: '#3a2a18', mouth: 'laecheln', stubble: '#4a5a2a' } },
 ];
 
-// Aussehen aus Held + Rüstungsteilen zusammensetzen
+// Aussehen aus Held + Rüstungsteilen zusammensetzen (Optionen für humanoidDef, siehe 07_models.js)
 function heroLookOpts(hero, eq) {
-  const o = { skin: hero.skin, hair: hero.hair, longHair: hero.longHair, beard: hero.beard, eyes: hero.eyes, shirt: hero.shirt, pants: hero.pants, shoes: hero.shoes, sleeve: hero.shirt, nose: null, extra: [] };
-  const hs = 0.56;
+  const o = Object.assign({ skin: hero.skin, hair: hero.hair, longHair: hero.longHair, beard: hero.beard, eyes: hero.eyes, shirt: hero.shirt, pants: hero.pants, shoes: hero.shoes, sleeve: hero.shirt, nose: null }, hero.look || {});
+  delete o.cheekFreckle;
   const lookOf = (k) => { const it = eq && eq[k]; if (!it) return null; const set = DB.sets[it.ref]; return set && set.look ? set.look[k] || null : null; };
   const H = lookOf('helm'), C = lookOf('chest'), Lg = lookOf('legs'), Bt = lookOf('boots');
   if (C) {
+    // Rüstung ersetzt die Grundkleidung des Rumpfes
+    delete o.apron; delete o.trim; delete o.neck; if (!C.sleeves) delete o.sleeves;
     if (C.shirt) o.shirt = C.shirt; o.sleeve = C.sleeve || C.shirt || o.shirt; o.shirtMat = C.mat || 'cloth'; o.sleeveMat = C.sleeveMat || C.mat || 'cloth';
+    if (C.sleeves) o.sleeves = C.sleeves;
+    if (o.sleeveMat === 'plate' || o.sleeveMat === 'gold') { delete o.bracers; delete o.bracersMat; delete o.gloves; }
     if (C.shoulders) { o.shoulders = C.shoulders; o.shouldersMat = C.shouldersMat || 'plate'; o.shouldersEm = C.em || 0; }
-    if (C.cape) { o.cape = C.cape; o.capeEm = C.capeEm || 0; }
+    if (C.cape) { o.cape = C.cape; o.capeEm = C.capeEm || 0; if (C.capeLining) o.capeLining = C.capeLining; }
     if (C.robe) o.robe = C.robe;
     if (C.plate) { o.armor = C.plate; o.armorMat = C.plateMat || 'plate'; o.armorEm = C.em || 0; }
     if (C.belt) o.belt = C.belt;
@@ -31,25 +44,20 @@ function heroLookOpts(hero, eq) {
   if (Lg) { if (Lg.pants) o.pants = Lg.pants; o.pantsMat = Lg.mat || 'cloth'; }
   if (Bt) { if (Bt.shoes) o.shoes = Bt.shoes; o.shoesMat = Bt.mat || 'leather'; }
   if (H) {
+    // Grund-Kopfbedeckung des Helden weicht dem Helm
+    delete o.helmStyle; delete o.helmet; delete o.helmCol2; delete o.feather;
     const st = H.style || 'helm';
-    if (st === 'helm') { o.helmet = H.col; o.helmetMat = H.mat || 'plate'; o.helmetEm = H.em || 0; if (H.crest) o.crest = H.crest; else o.crest = H.col; }
-    else if (st === 'hood') {
-      const c = H.col;
-      o.extra.push({ n: 'hoodTop', p: 'head', piv: [0, hs, 0], off: [0, 0.03, -0.02], s: [hs * 1.18, 0.1, hs * 1.16], c, m: H.mat || 'cloth' });
-      o.extra.push({ n: 'hoodBack', p: 'head', piv: [0, hs / 2, -hs / 2], off: [0, 0.02, -0.04], s: [hs * 1.18, hs * 1.12, 0.08], c, m: H.mat || 'cloth' });
-      o.extra.push({ n: 'hoodL', p: 'head', piv: [-hs / 2, hs / 2, 0], off: [-0.04, 0.03, -0.02], s: [0.08, hs * 1.1, hs * 1.12], c, m: H.mat || 'cloth' });
-      o.extra.push({ n: 'hoodR', p: 'head', piv: [hs / 2, hs / 2, 0], off: [0.04, 0.03, -0.02], s: [0.08, hs * 1.1, hs * 1.12], c, m: H.mat || 'cloth' });
-      if (H.tip) o.extra.push({ n: 'hoodTip', p: 'head', piv: [0, hs, -hs / 2], off: [0, 0.05, -0.12], s: [hs * 0.4, 0.14, 0.26], c, m: H.mat || 'cloth' });
-      o.hair = null;
-    } else if (st === 'hat') { o.hat = 'spitz'; o.hatCol = H.col; }
+    if (st === 'hood') { o.hood = H.col; o.hoodOpen = true; o.hoodMat = H.mat || 'cloth'; o.hoodTip = !!H.tip; if (H.col2) o.hoodRim = H.col2; }
+    else if (st === 'hat') { o.hat = 'spitz'; o.hatCol = H.col; if (H.col2) o.hatBand = H.col2; }
     else if (st === 'cap') { o.hat = 'kappe'; o.hatCol = H.col; }
-    else if (st === 'crown') { o.hat = 'krone'; o.hatCol = H.col; }
-    else if (st === 'horns') { o.helmet = H.col; o.helmetMat = H.mat || 'plate'; o.horns = H.col2 || '#e8e0d0'; o.crest = H.col; }
-    else if (st === 'mask') { o.extra.push({ n: 'mask', p: 'head', piv: [0, hs * 0.3, hs / 2], off: [0, 0, 0.03], s: [hs * 1.02, hs * 0.42, 0.06], c: H.col, m: H.mat || 'cloth', em: H.em || 0 }); }
-    else if (st === 'band') { o.extra.push({ n: 'band', p: 'head', piv: [0, hs * 0.78, 0], off: [0, 0, 0], s: [hs * 1.06, 0.1, hs * 1.06], c: H.col, m: 'cloth', em: H.em || 0 }); }
-    else if (st === 'visor') { o.helmet = H.col; o.helmetMat = 'plate'; o.extra.push({ n: 'visor', p: 'head', piv: [0, hs * 0.5, hs / 2], off: [0, 0, 0.04], s: [hs * 1.04, hs * 0.18, 0.06], c: H.col2 || '#202020', em: H.em || 0 }); }
-    else if (st === 'antlers') { o.extra.push({ n: 'antL', p: 'head', piv: [-hs * 0.4, hs, 0], off: [-0.1, 0.2, 0], s: [0.06, 0.4, 0.06], c: H.col, m: 'wood' }, { n: 'antR', p: 'head', piv: [hs * 0.4, hs, 0], off: [0.1, 0.2, 0], s: [0.06, 0.4, 0.06], c: H.col, m: 'wood' }, { n: 'antL2', p: 'head', piv: [-hs * 0.4, hs + 0.25, 0], off: [-0.16, 0.06, 0], s: [0.2, 0.05, 0.05], c: H.col, m: 'wood' }, { n: 'antR2', p: 'head', piv: [hs * 0.4, hs + 0.25, 0], off: [0.16, 0.06, 0], s: [0.2, 0.05, 0.05], c: H.col, m: 'wood' }); }
-    if (H.feather) o.extra.push({ n: 'feather', p: 'head', piv: [hs * 0.3, hs + 0.05, -0.05], off: [0, 0.18, -0.08], s: [0.05, 0.38, 0.12], c: H.feather, m: 'feather' });
+    else if (st === 'crown') { o.hat = 'krone'; o.hatCol = H.col; o.crownEm = H.em ?? 0.3; if (H.col2) o.helmCol2 = H.col2; }
+    else { // helm horns mask band visor antlers + neue Stile (12a_mesh_humanoid_gear.js); Unbekanntes → Helm
+      o.helmStyle = st; o.helmet = H.col; o.helmetMat = H.mat || (st === 'mask' || st === 'band' || st === 'turban' || st === 'muetze' ? 'cloth' : st === 'antlers' ? 'wood' : 'plate'); o.helmetEm = H.em || 0;
+      if (H.col2) o.helmCol2 = H.col2;
+      if (H.crest) o.crest = H.crest;
+      if (st === 'horns') o.horns = H.col2 || '#e8e0d0';
+    }
+    if (H.feather) o.feather = H.feather;
   }
   return o;
 }
@@ -68,6 +76,7 @@ function weaponAttach(it, side = 'R') {
   return { bone: 'hand' + side, boxes: weaponBoxes(b.model, Object.assign({ variant: b.variant || 0, id: b.id }, col)), off: [0, -0.04, 0.02], rot: [0, 0, 0] };
 }
 
+const _bowBackM = M4.create();
 class Player extends Entity {
   constructor(prof, x, y, z) {
     super({ x, y, z, team: TEAM.HERO, hp: 100, radius: 0.38, height: 1.85 });
@@ -331,7 +340,7 @@ class Player extends Entity {
     const rbAim = this.aiming;
     animate(this.rig, {
       t: this.t, walk: this.walkAmt, phase: this.walkPh, atk: st, roll: this.rollT, air: !this.onGround && this.rollT < 0, hurt: Math.max(0, this.hurtT / 0.25),
-      dead: this.alive ? 0 : this.deadT, aim: rbAim ? 0.4 + this.charge * 0.6 : 0, hold: !rbAim, cheer: this.cheer,
+      dead: this.alive ? 0 : this.deadT, aim: rbAim ? 0.4 + this.charge * 0.6 : 0, hold: !rbAim, cheer: this.cheer, bowL: true,
     });
     // Waffenwechsel-Optik: beim Zielen Bogen in der linken Hand
     this.rig.attach.bow = rbAim ? this.stowedBow : null;
@@ -346,7 +355,7 @@ class Player extends Entity {
     if (!this.aiming && this.stowedBow) {
       // Bogen auf dem Rücken
       const ti = this.rig.def.idx.torso, W = this.rig.world[ti];
-      const bm = M4.create(); M4.copy(bm, W); M4.translate(bm, 0.05, this.rig.def.torsoH * 0.55, -0.24); M4.rotateZ(bm, 0.7); M4.rotateY(bm, Math.PI / 2);
+      const bm = _bowBackM; M4.copy(bm, W); M4.translate(bm, 0.05, this.rig.def.torsoH * 0.55, -0.24 - (this.rig.def.idx.pack !== undefined ? 0.2 : this.rig.def.idx.cape !== undefined ? 0.04 : 0)); M4.rotateZ(bm, 0.7); M4.rotateY(bm, Math.PI / 2);
       pushParts(R, this.stowedBow.boxes, bm);
     }
     R.pushDecal(this.x, this.y + 0.03, this.z, 0.55, 0, 0, 0, 0, 0.5);
