@@ -59,6 +59,7 @@ class CineActor extends Entity {
     if (o.pose) this.pose(o.pose);
   }
   update(dt) {
+    dt *= CUTSCENE.ffMul;
     this.t += dt;
     let wk = 0;
     if (this.walk) {
@@ -95,6 +96,7 @@ class CineActor extends Entity {
     if (s.atk) { s.atk.t += dt; const p = s.atk.t / s.atk.dur; if (p > 1) s.atk = null; else { const a = this._atk; a.kind = s.atk.kind; a.p = p; a.combo = s.atk.combo || 0; atk = a; } }
     as.t = this.t; as.walk = this.walkAmt; as.phase = this.walkPh; as.atk = atk; as.roll = -1; as.look = this.lookX + (s.lookAdd || 0); as.lookY = this.lookY;
     animate(this.rig, as);
+    if (s.flags && this.def.kind === 'humanoid') cutPoseExtra(this.rig, s.flags, this.t, this.walkAmt);
     if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 2.5);
     const sc = this.scale;
     if (this.aura && this.alpha > 0.05 && rnd() < this.auraRate) FX.add({ x: this.x + rnd.range(-0.5, 0.5) * sc, y: this.y + this.hover + rnd.range(0, this.height * sc), z: this.z + rnd.range(-0.5, 0.5) * sc, vy: 1, life: 0.8, size: 0.15, col: this.aura, shape: 1 });
@@ -143,6 +145,36 @@ class CineActor extends Entity {
   }
 }
 
+// Zusätzliche Kino-Haltungen für Humanoide (nach der Grundanimation). Werte true oder 0..1 (Stärke):
+// bow (Verbeugung), talk (Gesten beim Sprechen), armsCross, raise (rechter Arm hoch), reach (beide Arme vor), pray, float (Schweben),
+// headDown, lookUp, shield (Arme vors Gesicht), offer (Hände geöffnet), armsOut (weit ausgebreitet), stagger (taumeln), slump (erschöpft)
+function cutPoseExtra(rig, f, t, walk) {
+  const v = (n) => (f[n] === true ? 1 : +f[n] || 0);
+  let k;
+  if ((k = v('bow'))) { addRot(rig, 'torso', 0.55 * k, 0, 0); addRot(rig, 'head', 0.35 * k, 0, 0); addRot(rig, 'armL', 0.25 * k, 0, 0); addRot(rig, 'armR', 0.25 * k, 0, 0); }
+  if ((k = v('talk')) && walk < 0.3) {
+    const a = Math.sin(t * 3.1) * 0.5 + 0.5, b = Math.sin(t * 2.3 + 1.3) * 0.5 + 0.5;
+    setRot(rig, 'armR', -0.35 - 0.45 * k * a, 0.25 * k * (b - 0.5), 0.12); setRot(rig, 'armL', -0.15 - 0.3 * k * b, 0, -0.1);
+    addRot(rig, 'head', 0.06 * Math.sin(t * 4.3) * k, 0.1 * Math.sin(t * 1.7) * k, 0);
+  }
+  if ((k = v('armsCross'))) { setRot(rig, 'armL', -1.15 * k, 0, 0.95 * k); setRot(rig, 'armR', -1.05 * k, 0, -0.95 * k); }
+  if ((k = v('raise'))) { setRot(rig, 'armR', -2.95 * k, 0, 0.12 * k); addRot(rig, 'head', -0.25 * k, 0, 0); addRot(rig, 'torso', -0.08 * k, 0, 0); }
+  if ((k = v('reach'))) { setRot(rig, 'armL', -1.5 * k, 0, 0.18 * k); setRot(rig, 'armR', -1.5 * k, 0, -0.18 * k); addRot(rig, 'torso', 0.08 * k, 0, 0); }
+  if ((k = v('pray'))) { setRot(rig, 'armL', -1.25 * k, 0, 0.62 * k); setRot(rig, 'armR', -1.25 * k, 0, -0.62 * k); addRot(rig, 'head', 0.38 * k, 0, 0); }
+  if ((k = v('float'))) {
+    const s = Math.sin(t * 1.9);
+    setRot(rig, 'legL', 0.22 * k + s * 0.05, 0, -0.08 * k); setRot(rig, 'legR', 0.38 * k - s * 0.05, 0, 0.08 * k);
+    addRot(rig, 'armL', 0, 0, -0.45 * k - s * 0.06); addRot(rig, 'armR', 0, 0, 0.45 * k + s * 0.06);
+  }
+  if ((k = v('headDown'))) addRot(rig, 'head', 0.48 * k, 0, 0);
+  if ((k = v('lookUp'))) addRot(rig, 'head', -0.6 * k, 0, 0);
+  if ((k = v('shield'))) { setRot(rig, 'armL', -2.05 * k, 0, 0.62 * k); setRot(rig, 'armR', -1.75 * k, 0, -0.5 * k); addRot(rig, 'torso', -0.18 * k, 0, 0); addRot(rig, 'head', 0.25 * k, 0, 0); }
+  if ((k = v('offer'))) { setRot(rig, 'armL', -1.25 * k, 0, -0.08 * k); setRot(rig, 'armR', -1.25 * k, 0, 0.08 * k); addRot(rig, 'head', 0.22 * k, 0, 0); }
+  if ((k = v('armsOut'))) { const s = Math.sin(t * 2) * 0.05; setRot(rig, 'armL', -0.35 * k, 0, -1.25 * k - s); setRot(rig, 'armR', -0.35 * k, 0, 1.25 * k + s); addRot(rig, 'head', -0.2 * k, 0, 0); }
+  if ((k = v('stagger'))) { addRot(rig, 'torso', -0.28 * k, 0, 0.08 * k); addRot(rig, 'head', -0.22 * k, 0, 0); }
+  if ((k = v('slump'))) { addRot(rig, 'torso', 0.35 * k, 0, 0); addRot(rig, 'head', 0.4 * k, 0, 0); setRot(rig, 'armL', 0.1 * k, 0, -0.05); setRot(rig, 'armR', 0.15 * k, 0, 0.05); }
+}
+
 // ---------- Requisiten (bewegliche Modelle in Szenen) ----------
 // o: {x,y,z, ry, rx, rz, scale (Zahl|[x,y,z]), tint [r,g,b], em, alpha, spin (rad/s), bob, light [r,g,b,radius,yOff], h (Höhe für Sichtprüfung), update(p, dt)}
 class CineProp extends Entity {
@@ -155,6 +187,7 @@ class CineProp extends Entity {
   }
   get scaleN() { return Array.isArray(this.sc) ? this.sc[1] : this.sc; }
   update(dt) {
+    dt *= CUTSCENE.ffMul;
     this.t += dt; this.ry += this.spin * dt;
     const gl = this.glide;
     if (gl) {
@@ -387,10 +420,11 @@ const CUTUI = {
       }
     }
   },
-  credits(html) {
+  credits(html, build) {
     const E = this.e; if (!E) return;
     if (!html) { E.cred.classList.remove('on'); this.credits = null; return; }
     E.roll.innerHTML = html; E.roll.style.transform = 'translate3d(0,0,0)';
+    if (build) { try { build(E.roll); } catch (e) { console.warn('Abspann: ' + e.message); } }
     E.cred.classList.add('on');
     this.credits = { y: 0, h: E.roll.scrollHeight, vh: E.cred.clientHeight || window.innerHeight };
   },
@@ -556,7 +590,7 @@ Object.assign(SONGS, {
 
 // ---------- Steuerung ----------
 const CUTSCENE = {
-  scripts: {}, active: null, waits: [], tweens: [], skipHold: 0, actors: [], seen: {}, holdT: 0,
+  scripts: {}, active: null, waits: [], tweens: [], skipHold: 0, actors: [], seen: {}, holdT: 0, ffMul: 1, ffTo: 0,
   reg(id, fn, o = {}) { this.scripts[id] = { fn, o }; },
   isPlaying() { return !!this.active; },
   async play(id, params = {}) {
@@ -567,6 +601,7 @@ const CUTSCENE = {
     const C = this.makeCtx(id, params);
     this.active = C; G.cutscene = true; UI.syncBlock(); INPUT.exitLock();
     HUD.show(false); UI.setPrompt(null); CUTUI.setActive(true); this.startT = 0;
+    this.ffTo = +params.ff || 0; this.ffMul = 1; // Test: params.ff = Sekunden im Schnellvorlauf (x10)
     const po = G.R ? G.R.post : {};
     C.saved = { post: { exposure: po.exposure, sat: po.sat, bloom: po.bloom, vignette: po.vignette, threshold: po.threshold }, hidden: G.player ? !!G.player.hiddenCine : false, intensity: AUDIO.targetIntensity };
     const prevSong = AUDIO.song ? AUDIO.song.name : null;
@@ -592,7 +627,7 @@ const CUTSCENE = {
     if (C.musicFaded && AUDIO.ctx) { try { AUDIO.music.gain.cancelScheduledValues(AUDIO.now()); } catch (e) { /* egal */ } AUDIO.applyVolume(); }
     if (C.skipped) { UI.fadeSet(1); CUTUI.clearAll(); await UI.fadeTo(0, 0.4); }
     else { CUTUI.clearAll(); if (C.fadedOut) await UI.fadeTo(0, 0.6); }
-    this.active = null; this.waits = []; G.cutscene = false;
+    this.active = null; this.waits = []; G.cutscene = false; this.ffMul = 1; this.ffTo = 0;
     if (G.mode === 'level' || G.mode === 'hub') HUD.show(true);
     if (o.restoreSong !== false && prevSong && C.changedSong) AUDIO.setSong(prevSong);
     if (C.changedIntensity) AUDIO.setIntensity(C.saved.intensity);
@@ -601,6 +636,7 @@ const CUTSCENE = {
   update(dt) {
     if (!this.active) return;
     const C = this.active;
+    this.ffMul = this.ffTo > 0 && this.startT < this.ffTo ? 10 : 1; dt *= this.ffMul;
     this.startT += dt;
     // Überspringen (Halten) bzw. Weiter (Tippen)
     const holding = INPUT.down('skip') || INPUT.keys.has('Mouse0');
@@ -737,11 +773,12 @@ const CUTSCENE = {
       async epilog(text, dur = 5) { CUTUI.epi(cutFmt(text)); await C.wait(dur); CUTUI.epi(null); await C.wait(0.9); },
       logo(on, sub) { CUTUI.logo(on, sub); },
       // Abspann: html-Inhalt rollt mit speed px/s; wartet bis zum Ende (oder Überspringen)
-      credits(html, speed = 48) {
+      // o.build(rollEl): nach dem Einsetzen des HTML aufrufen (z. B. Logo-Canvas einhängen); endet, wenn das letzte Element mittig steht
+      credits(html, speed = 48, o = {}) {
         if (C.skipped) return Promise.reject(CUT_SKIP);
-        CUTUI.credits(html);
-        const cr = CUTUI.credits; let y = -(cr.vh * 0.92);
-        return new Promise((res) => { C.creditsRes = res; C.creditsAnim = (dt) => { const fast = INPUT.down('confirm') || INPUT.down('attack') ? 4 : 1; y += dt * speed * fast; CUTUI.creditsY(y); if (y > cr.h - cr.vh * 0.42) { C.creditsAnim = null; C.creditsRes = null; res(); } }; }).then(() => { C.creditsAnim = null; C.check(); });
+        CUTUI.credits(html, o.build);
+        const cr = CUTUI.credits; let y = -(cr.vh * 0.98);
+        return new Promise((res) => { C.creditsRes = res; C.creditsAnim = (dt) => { const fast = INPUT.down('confirm') || INPUT.down('attack') ? 4 : 1; y += dt * speed * fast; CUTUI.creditsY(y); if (y > cr.h - cr.vh * 0.62) { C.creditsAnim = null; C.creditsRes = null; res(); } }; }).then(() => { C.creditsAnim = null; C.check(); });
       },
       letterbox(on) { CUTUI.bars(on); },
       bars(on, h) { CUTUI.bars(on, h); },
@@ -788,6 +825,8 @@ const CUTSCENE = {
       hero(o = {}) { const p = G.player; const prof = G.profile; const hero = p ? p.hero : cutHero(); const a = C.actor(heroDef(hero, prof ? prof.equip : {}), Object.assign({ x: p ? p.x : 0, z: p ? p.z : 0, yaw: p ? p.yaw : 0 }, o)); if (prof && prof.equip.melee) a.rig.attach.weapon = weaponAttach(prof.equip.melee, 'R'); a.isHero = true; return a; },
       prop(mesh, o = {}) { const p = new CineProp(mesh, o); if (G.run) { if (o.y === undefined) p.y = G.run.world.groundAt(p.x, p.z, 40); G.run.entities.push(p); } C.actors.push(p); return p; },
       hidePlayer(h = true) { if (G.player) G.player.hiddenCine = h; },
+      // Entität der aktuellen Welt für die Dauer der Szene ausblenden (z. B. echten NPC durch Schauspieler ersetzen)
+      stash(e) { const run = G.run; if (!e || !run) return; run.entities = run.entities.filter((x) => x !== e); C.restores.push(() => { if (!run.entities.includes(e)) run.entities.push(e); }); },
       remove(a) { a.remove = true; if (G.run) G.run.entities = G.run.entities.filter((e) => e !== a); },
       ground(x, z, y = 40) { return G.run ? G.run.world.groundAt(x, z, y) : 0; },
       groundTop(x, z) { return G.run ? G.run.world.columnTop(Math.floor(x), Math.floor(z)) : 0; },
