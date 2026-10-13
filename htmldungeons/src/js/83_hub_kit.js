@@ -48,7 +48,7 @@ const HK = {
   sag(a, b, s, n = 8) { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n; pts.push([lerp(a[0], b[0], t), lerp(a[1], b[1], t) - Math.sin(t * Math.PI) * s, lerp(a[2], b[2], t)]); } return pts; },
   // Ring aus kleinen Steinen (Brunnen, Feuerstelle, Beeteinfassung)
   stoneRing(m, R, n, sz, seed, col = '#8e8a80') {
-    for (let i = 0; i < n; i++) { const a = i / n * TAU, f = 0.85 + hash3(i, seed, 1) * 0.3; HK.c(m, HK.shade(col, 0.85 + hash3(i, seed, 2) * 0.3), 'stone'); m.save().t(Math.cos(a) * R, sz * 0.35, Math.sin(a) * R).ry(-a); m.rock(sz * f, { seed: seed + i, sy: 0.75 }); m.restore(); }
+    for (let i = 0; i < n; i++) { const a = i / n * TAU, f = 0.85 + hash3(i, seed, 1) * 0.3; HK.c(m, HK.shade(col, 0.85 + hash3(i, seed, 2) * 0.3), 'stone'); m.save().t(Math.cos(a) * R, sz * 0.35, Math.sin(a) * R).ry(-a); m.rock(sz * f, { seed: seed + i, sy: 0.75, seg: 5, rings: 3 }); m.restore(); }
     return m;
   },
 };
@@ -64,20 +64,20 @@ const HUB_COL = {
 HK.tree = function (m, o) {
   const r = RNG(o.seed * 7919 + 3), H = o.h, R = o.r, cr = o.crown;
   HK.c(m, o.bark, 'bark'); m.wind(0);
-  m.cyl(R, R * 0.6, H, 9, { rings: 4, noise: 0.22, seed: o.seed, caps: false });
-  for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + r() * 0.6, c = Math.cos(a), s = Math.sin(a); m.tube([[c * R * 0.45, 0.6, s * R * 0.45], [c * R * 1.05, 0.16, s * R * 1.05], [c * R * 1.75, -0.06, s * R * 1.75]], (t) => R * 0.42 * (1 - t) + 0.03, 5, { caps: false }); }
+  m.cyl(R, R * 0.6, H, o.lite ? 6 : 9, { rings: o.lite ? 2 : 4, noise: 0.22, seed: o.seed, caps: false });
+  if (!o.lite) for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + r() * 0.6, c = Math.cos(a), s = Math.sin(a); m.tube([[c * R * 0.45, 0.6, s * R * 0.45], [c * R * 1.05, 0.16, s * R * 1.05], [c * R * 1.75, -0.06, s * R * 1.75]], (t) => R * 0.42 * (1 - t) + 0.03, 5, { caps: false }); }
   const blobs = [[0, H + cr * 0.45, 0, cr * 0.72]];
   const n = o.blobs || 6;
   for (let i = 0; i < n - 1; i++) { const a = i / (n - 1) * TAU + r() * 0.7, d = cr * (0.5 + r() * 0.25); blobs.push([Math.cos(a) * d, H + cr * (-0.05 + r() * 0.45), Math.sin(a) * d, cr * (0.42 + r() * 0.2)]); }
   // Äste
-  for (let i = 1; i < blobs.length; i += 1) { const b = blobs[i]; if (i % 2 === 0 && n > 4) continue; m.tube([[0, H * 0.72, 0], [b[0] * 0.45, H * 0.9 + (b[1] - H) * 0.3, b[2] * 0.45], [b[0] * 0.8, b[1] - b[3] * 0.3, b[2] * 0.8]], (t) => R * 0.42 * (1 - t * 0.7), 5, { caps: false }); }
+  if (!o.lite) for (let i = 1; i < blobs.length; i += 1) { const b = blobs[i]; if (i % 2 === 0 && n > 4) continue; m.tube([[0, H * 0.72, 0], [b[0] * 0.45, H * 0.9 + (b[1] - H) * 0.3, b[2] * 0.45], [b[0] * 0.8, b[1] - b[3] * 0.3, b[2] * 0.8]], (t) => R * 0.42 * (1 - t * 0.7), 5, { caps: false }); }
   m.mat('leaf');
   blobs.forEach((b, i) => {
     const col = hexRGB(o.leaves[(i + o.seed) % o.leaves.length]);
     m.color(col, 0).wind(o.wind ?? 0.35);
     m.save().t(b[0], b[1], b[2]);
-    m.sphere(b[3], { seg: 8, rings: 6, noise: 0.38, seed: o.seed * 13 + i, sy: o.sy || 0.82 });
-    m.color(scaleRGB(col, 1.08), 0); m.foliage(b[3] * 1.02, o.cards || 9, { seed: o.seed * 7 + i, size: b[3] * 0.62, wind: 0.7 });
+    m.sphere(b[3], { seg: o.lite ? 6 : 8, rings: o.lite ? 4 : 6, noise: 0.38, seed: o.seed * 13 + i, sy: o.sy || 0.82 });
+    if (!o.lite) m.color(scaleRGB(col, 1.08), 0), m.foliage(b[3] * 1.02, o.cards || 9, { seed: o.seed * 7 + i, size: b[3] * 0.62, wind: 0.7 });
     if (o.dots) { HK.c(m, o.dots[i % o.dots.length], 'leaf'); for (let k = 0; k < 5; k++) { const u = hash3(i, k, o.seed), v = hash3(k, i, o.seed + 1); const th = u * TAU, ph = 0.3 + v * 1.2; m.save().t(Math.cos(th) * Math.sin(ph) * b[3] * 0.9, Math.cos(ph) * b[3] * 0.72, Math.sin(th) * Math.sin(ph) * b[3] * 0.9); m.sphere(b[3] * 0.11, { seg: 4, rings: 3 }); m.restore(); } m.mat('leaf'); }
     m.restore();
   });
@@ -100,6 +100,9 @@ HK.pine = function (m, o) {
 [[0, 2.6, 0.34, 2.3, 6], [1, 3.0, 0.38, 2.6, 7], [2, 2.2, 0.3, 2.0, 5]].forEach(([v, h, r, cr, bl]) => {
   regMesh('hub_eiche' + v, (m) => HK.tree(m, { seed: 11 + v * 5, h, r, crown: cr, blobs: bl, bark: '#5e4430', leaves: HUB_COL.laub }));
   regMesh('hub_herbst' + v, (m) => HK.tree(m, { seed: 31 + v * 7, h: h * 0.95, r, crown: cr * 0.95, blobs: bl, bark: '#5a3e2c', leaves: HUB_COL.herbst }));
+  // Fern-Varianten (Hügelwald): wenige Dreiecke
+  regMesh('hub_eiche_f' + v, (m) => HK.tree(m, { seed: 11 + v * 5, h, r, crown: cr, blobs: Math.min(bl, 5), bark: '#5e4430', leaves: HUB_COL.laub, lite: true }));
+  regMesh('hub_herbst_f' + v, (m) => HK.tree(m, { seed: 31 + v * 7, h: h * 0.95, r, crown: cr * 0.95, blobs: Math.min(bl, 5), bark: '#5a3e2c', leaves: HUB_COL.herbst, lite: true }));
 });
 [0, 1].forEach((v) => {
   regMesh('hub_kirsche' + v, (m) => HK.tree(m, { seed: 51 + v * 9, h: 2.0 + v * 0.4, r: 0.26, crown: 1.9 + v * 0.3, blobs: 5 + v, bark: '#4a3028', leaves: HUB_COL.kirsch, dots: ['#ffffff', '#ffe0ec'], sy: 0.75 }));
@@ -113,8 +116,8 @@ regMesh('hub_linde', (m) => HK.tree(m, { seed: 7, h: 3.3, r: 0.75, crown: 4.4, b
 for (let v = 0; v < 3; v++) regMesh('hub_busch' + v, (m) => {
   const r = RNG(200 + v); m.mat('leaf');
   const n = 3 + v;
-  for (let i = 0; i < n; i++) { const a = i / n * TAU + r(), d = i ? 0.35 + r() * 0.2 : 0, s = 0.42 + r() * 0.22; const col = hexRGB(HUB_COL.laub[(i + v) % 4]); m.color(col, 0).wind(0.3); m.save().t(Math.cos(a) * d, s * 0.7, Math.sin(a) * d); m.sphere(s, { seg: 7, rings: 5, noise: 0.4, seed: v * 9 + i, sy: 0.85 }); m.color(scaleRGB(col, 1.1), 0); m.foliage(s, 6, { seed: v * 5 + i, size: s * 0.6, wind: 0.6 }); m.restore(); }
-  if (v === 2) { for (let k = 0; k < 9; k++) { HK.c(m, k % 2 ? '#f05a7a' : '#ffffff', 'leaf'); const a = k * 2.3, h = 0.45 + hash3(k, 3, 1) * 0.45; m.save().t(Math.cos(a) * 0.5, h, Math.sin(a) * 0.5); m.sphere(0.07, { seg: 4, rings: 3 }); m.restore(); } }
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + r(), d = i ? 0.35 + r() * 0.2 : 0, s = 0.42 + r() * 0.22; const col = hexRGB(HUB_COL.laub[(i + v) % 4]); m.color(col, 0).wind(0.3); m.save().t(Math.cos(a) * d, s * 0.7, Math.sin(a) * d); m.sphere(s, { seg: 6, rings: 4, noise: 0.4, seed: v * 9 + i, sy: 0.85 }); m.color(scaleRGB(col, 1.1), 0); m.foliage(s, 4, { seed: v * 5 + i, size: s * 0.6, wind: 0.6 }); m.restore(); }
+  if (v === 2) { for (let k = 0; k < 9; k++) { HK.c(m, k % 2 ? '#f05a7a' : '#ffffff', 'leaf'); const a = k * 2.3, h = 0.45 + hash3(k, 3, 1) * 0.45; m.save().t(Math.cos(a) * 0.5, h, Math.sin(a) * 0.5); m.sphere(0.07, { seg: 4, rings: 2 }); m.restore(); } }
   m.wind(0); m.jitter(0.06, v).shadeByHeight(0, 1.0, 0.45);
 });
 // Blumen (Farbvarianten)
@@ -122,11 +125,11 @@ const HUB_BLUMEN = [['#ff5a5a', '#ffd040'], ['#ffd23a', '#fff4a0'], ['#8a6aff', 
 HUB_BLUMEN.forEach((cc, v) => regMesh('hub_blumen' + v, (m) => {
   const r = RNG(300 + v);
   m.color('#4f8f3a', 0).mat('leaf');
-  for (let i = 0; i < 9; i++) { const a = r() * TAU, d = r() * 0.28; m.save().t(Math.cos(a) * d, 0, Math.sin(a) * d).ry(r() * TAU); m.blade(0.07, 0.18 + r() * 0.12, 0.05); m.restore(); }
-  for (let i = 0; i < 6; i++) {
-    const a = r() * TAU, d = r() * 0.25, h = 0.22 + r() * 0.2, x = Math.cos(a) * d, z = Math.sin(a) * d;
+  for (let i = 0; i < 6; i++) { const a = r() * TAU, d = r() * 0.26; m.save().t(Math.cos(a) * d, 0, Math.sin(a) * d).ry(r() * TAU); m.blade(0.08, 0.16 + r() * 0.12, 0.05); m.restore(); }
+  for (let i = 0; i < 5; i++) {
+    const a = r() * TAU, d = r() * 0.24, h = 0.2 + r() * 0.2, x = Math.cos(a) * d, z = Math.sin(a) * d;
     m.color('#5a9a40', 0).mat('leaf'); m.save().t(x, 0, z).ry(r() * TAU); m.blade(0.035, h, 0.04); m.restore();
-    m.wind(0.5); HK.c(m, cc[0], 'leaf', 0.05); m.save().t(x + 0.02, h, z + 0.02).ry(r() * TAU); m.sphere(0.06, { seg: 5, rings: 3, sy: 0.55 }); HK.c(m, cc[1], -1, 0.1); m.t(0, 0.025, 0); m.sphere(0.022, { seg: 4, rings: 2 }); m.restore(); m.wind(0);
+    m.wind(0.5); HK.c(m, i % 3 === 2 ? cc[1] : cc[0], 'leaf', 0.06); m.save().t(x + 0.02, h, z + 0.02).ry(r() * TAU); m.sphere(0.065, { seg: 5, rings: 2, sy: 0.5 }); m.restore(); m.wind(0);
   }
 }));
 // Grasbüschel (hoch)
@@ -140,12 +143,12 @@ for (let v = 0; v < 3; v++) regMesh('hub_stein' + v, (m) => {
   HK.c(m, '#6a9a44', 'moss'); m.save().t(-0.1, 0.28 + v * 0.06, 0); m.sphere(0.32, { seg: 6, rings: 3, hemi: true, sy: 0.35, noise: 0.3, seed: v }); m.restore();
   m.jitter(0.08, v).shadeByHeight(0, 0.8, 0.4);
 });
-regMesh('hub_kiesel', (m) => { for (let i = 0; i < 4; i++) { HK.c(m, HK.shade('#9a958c', 0.8 + i * 0.08), 'stone'); m.save().t(Math.cos(i * 2.1) * 0.22, 0, Math.sin(i * 2.1) * 0.2); m.rock(0.09 + i * 0.03, { seed: 450 + i }); m.restore(); } });
+regMesh('hub_kiesel', (m) => { for (let i = 0; i < 4; i++) { HK.c(m, HK.shade('#9a958c', 0.8 + i * 0.08), 'stone'); m.save().t(Math.cos(i * 2.1) * 0.22, 0, Math.sin(i * 2.1) * 0.2); m.rock(0.09 + i * 0.03, { seed: 450 + i, seg: 5, rings: 3 }); m.restore(); } });
 // Schilf mit Rohrkolben
 regMesh('hub_schilf', (m) => {
   const r = RNG(77);
-  for (let i = 0; i < 14; i++) { const a = r() * TAU, d = r() * 0.3; m.color(r() < 0.5 ? '#6a8a3a' : '#7e9a46', 0).mat('leaf'); m.save().t(Math.cos(a) * d, 0, Math.sin(a) * d).ry(r() * TAU); m.blade(0.06, 0.8 + r() * 0.6, 0.15); m.restore(); }
-  for (let i = 0; i < 4; i++) { const a = i * 1.7, d = 0.12 + i * 0.05, h = 1.0 + i * 0.15; HK.c(m, '#7a9a4a', 'leaf'); m.save().t(Math.cos(a) * d, 0, Math.sin(a) * d); m.cyl(0.012, 0.01, h, 3, { caps: false }); HK.c(m, '#6a4028', 'fur'); m.wind(0.4); m.t(0, h - 0.05, 0); m.capsule(0.04, 0.24, 5); m.wind(0); m.restore(); }
+  for (let i = 0; i < 10; i++) { const a = r() * TAU, d = r() * 0.3; m.color(r() < 0.5 ? '#6a8a3a' : '#7e9a46', 0).mat('leaf'); m.save().t(Math.cos(a) * d, 0, Math.sin(a) * d).ry(r() * TAU); m.blade(0.06, 0.8 + r() * 0.6, 0.15); m.restore(); }
+  for (let i = 0; i < 3; i++) { const a = i * 1.7, d = 0.12 + i * 0.05, h = 1.0 + i * 0.15; HK.c(m, '#7a9a4a', 'leaf'); m.save().t(Math.cos(a) * d, 0, Math.sin(a) * d); m.cyl(0.012, 0.01, h, 3, { caps: false }); HK.c(m, '#6a4028', 'fur'); m.wind(0.4); m.t(0, h - 0.05, 0); m.cyl(0.04, 0.035, 0.24, 5, { caps: true }); m.wind(0); m.restore(); }
 });
 // Seerose
 regMesh('hub_seerose', (m) => {
@@ -204,7 +207,7 @@ regMesh('hub_saecke', (m) => {
 regMesh('hub_zaun', (m) => {
   const r = RNG(5);
   HK.c(m, HUB_COL.holz, 'wood');
-  for (const x of [-1, 1]) { m.save().t(x, 0, 0).rz((r() - 0.5) * 0.08); m.box(0.001, 0.001, 0.001); HK.b(m, 0, -0.1, 0, 0.13, 1.1, 0.13, 0.02); HK.c(m, '#8a6440', 'wood'); m.save().t(0, 1.0, 0); m.cone(0.09, 0.1, 4); m.restore(); HK.c(m, HUB_COL.holz, 'wood'); m.restore(); }
+  for (const x of [-1, 1]) { m.save().t(x, 0, 0).rz((r() - 0.5) * 0.08); HK.b(m, 0, -0.1, 0, 0.13, 1.1, 0.13); HK.c(m, '#8a6440', 'wood'); m.save().t(0, 1.0, 0); m.cone(0.09, 0.1, 4); m.restore(); HK.c(m, HUB_COL.holz, 'wood'); m.restore(); }
   HK.c(m, '#8a6038', 'wood');
   HK.beamXY(m, -1.05, 0.42, 1.05, 0.45, 0.07, 0.1, 0.06); HK.beamXY(m, -1.05, 0.78, 1.05, 0.76, 0.07, 0.1, 0.06);
   m.jitter(0.06, 7).shadeByHeight(0, 1, 0.3);
@@ -241,8 +244,8 @@ regMesh('hub_laterne_wand', (m) => {
 // Bank mit Lehne
 regMesh('hub_bank', (m) => {
   HK.c(m, '#9a6a3e', 'plank');
-  for (let i = 0; i < 3; i++) HK.b(m, 0, 0.4, -0.12 + i * 0.13, 1.6, 0.05, 0.12, 0.01);
-  for (let i = 0; i < 2; i++) { m.save().t(0, 0.62 + i * 0.16, -0.24 - i * 0.03).rx(-0.18); m.box(1.6, 0.1, 0.04, { bevel: 0.01 }); m.restore(); }
+  for (let i = 0; i < 3; i++) HK.b(m, 0, 0.4, -0.12 + i * 0.13, 1.6, 0.05, 0.12);
+  for (let i = 0; i < 2; i++) { m.save().t(0, 0.62 + i * 0.16, -0.24 - i * 0.03).rx(-0.18); m.box(1.6, 0.1, 0.04); m.restore(); }
   HK.c(m, '#6a4628', 'wood');
   for (const x of [-0.65, 0.65]) { HK.b(m, x, 0, 0.12, 0.08, 0.42, 0.08); HK.beamXY(m, x, 0, x, 0.9, -0.24, 0.08, 0.08); m.save().t(x, 0.42, -0.06); m.box(0.08, 0.06, 0.44); m.restore(); m.save().t(x, 0.62, -0.02); m.box(0.07, 0.05, 0.42); m.restore(); HK.b(m, x, 0.42, 0.14, 0.06, 0.2, 0.06); }
   m.jitter(0.05, 4).shadeByHeight(0, 0.9, 0.3);
@@ -364,7 +367,7 @@ regMesh('hub_feuerstelle', (m) => {
   HK.stoneRing(m, 0.62, 10, 0.2, 31);
   HK.c(m, '#2a2422', 'dirt'); m.save().t(0, 0.02, 0); m.disc(0.55, 10); m.restore();
   for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + 0.4; HK.c(m, '#4a3424', 'bark'); HK.beam(m, [Math.cos(a) * 0.45, 0.05, Math.sin(a) * 0.45], [Math.cos(a) * 0.05, 0.32, Math.sin(a) * 0.05], 0.09); }
-  HK.c(m, '#ff7a2a', 'lava', 1.2); for (let i = 0; i < 5; i++) { m.save().t(Math.cos(i * 1.3) * 0.15, 0.06, Math.sin(i * 1.3) * 0.15); m.rock(0.08, { seed: i }); m.restore(); }
+  HK.c(m, '#ff7a2a', 'lava', 1.2); for (let i = 0; i < 5; i++) { m.save().t(Math.cos(i * 1.3) * 0.15, 0.06, Math.sin(i * 1.3) * 0.15); m.rock(0.08, { seed: i, seg: 5, rings: 3 }); m.restore(); }
 });
 // Kleines Abenteurerzelt (offen nach +z)
 regMesh('hub_zelt', (m) => {
@@ -479,7 +482,7 @@ regMesh('hub_kuerbisse', (m) => {
   [[0, 0, 0.26], [0.38, 0.1, 0.2], [-0.1, 0.36, 0.17]].forEach(([x, z, s], i) => {
     HK.c(m, i === 2 ? '#e8b030' : '#e07820', 'smooth'); m.save().t(x, s * 0.75, z);
     const p = []; for (let k = 0; k <= 6; k++) { const t = k / 6; p.push([Math.sin(t * Math.PI) * s * 1.15 + 0.01, (t - 0.5) * s * 1.5]); }
-    for (let k = 0; k < 8; k++) { m.save().ry(k / 8 * TAU).t(s * 0.25, 0, 0).s(0.55, 1, 0.75); m.lathe(p, 7); m.restore(); }
+    for (let k = 0; k < 6; k++) { m.save().ry(k / 6 * TAU).t(s * 0.22, 0, 0).s(0.6, 1, 0.8); m.lathe(p, 5); m.restore(); }
     HK.c(m, '#4a6a2a', 'wood'); m.t(0, s * 0.7, 0); m.cyl(0.03, 0.02, 0.1, 5); m.restore();
   });
 });
@@ -518,14 +521,14 @@ regMesh('hub_weizen', (m) => {
   for (let i = 0; i < 16; i++) {
     const x = (r() - 0.5) * 0.95, z = (r() - 0.5) * 0.95, h = 0.75 + r() * 0.25;
     m.color(r() < 0.5 ? '#d8b850' : '#e4c860', 0).mat('thatch'); m.save().t(x, 0, z).ry(r() * TAU); m.blade(0.05, h, 0.06);
-    m.wind(1); HK.c(m, '#e8c868', 'thatch'); m.save().t(0.0, h - 0.02, 0.06).rx(0.25); m.capsule(0.025, 0.14, 4); m.restore(); m.wind(0); m.restore();
+    m.wind(1); HK.c(m, '#e8c868', 'thatch'); m.save().t(0.0, h - 0.04, 0.06).rx(0.25); m.cyl(0.022, 0.008, 0.17, 4, { caps: false }); m.restore(); m.wind(0); m.restore();
   }
 });
 // Seilwinde-Brunnen
 regMesh('hub_brunnen', (m) => {
   HK.c(m, '#9a958a', 'cobble');
   m.lathe([[1.0, 0], [1.04, 0.08], [1.0, 0.8], [0.96, 0.86], [0.78, 0.86], [0.74, 0.8], [0.74, 0.3]], 16);
-  HK.c(m, '#a8a398', 'stone'); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; m.save().t(Math.cos(a) * 0.88, 0.86, Math.sin(a) * 0.88).ry(-a); m.box(0.3, 0.12, 0.44, { bevel: 0.04 }); m.restore(); }
+  HK.c(m, '#a8a398', 'stone'); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; m.save().t(Math.cos(a) * 0.88, 0.86, Math.sin(a) * 0.88).ry(-a); m.box(0.3, 0.12, 0.44); m.restore(); }
   HK.c(m, '#2a5a8a', 'smooth', 0.18); m.save().t(0, 0.42, 0); m.disc(0.76, 14); m.restore();
   HK.c(m, '#5a3e28', 'wood'); for (const s of [-1, 1]) { HK.b(m, s * 0.92, 0.6, 0, 0.16, 1.9, 0.16, 0.02); HK.beamXY(m, s * 0.92, 2.0, s * 0.5, 2.45, 0, 0.08, 0.1); }
   // Dach

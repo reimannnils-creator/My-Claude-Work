@@ -10,7 +10,13 @@ HK.put = function (m, id, x, y, z, ry = 0, s = 1, tint = null) {
   m.save().t(x, y, z).ry(ry); if (Array.isArray(s)) m.s(s[0], s[1], s[2]); else if (s !== 1) m.s(s);
   m.add(src, tint); m.restore(); return m;
 };
-const HUB_BAU = {}; // id -> { w, d, core:[[x0,z0,x1,z1]...] lokal, rauch:[[x,y,z]], licht:[[x,y,z,r,cr,cg,cb]], glut:[[x,y,z]] }
+const HUB_BAU = {};
+// Günstiger Fenster-Blumenkasten (viele Instanzen in Häusern)
+regMesh('hub_blumenkasten_k', (m) => {
+  HK.c(m, '#7a5232', 'plank'); HK.b(m, 0, 0, 0, 0.9, 0.18, 0.2);
+  m.color('#4f9a3a', 0).mat('leaf'); for (let i = 0; i < 7; i++) { m.save().t(-0.36 + i * 0.12, 0.17, (i % 2 - 0.5) * 0.06).ry(i * 1.3); m.blade(0.1, 0.2, 0.08); m.restore(); }
+  for (let i = 0; i < 6; i++) { HK.c(m, ['#ff5a6a', '#ffd040', '#ffffff', '#c870ff'][i % 4], 'leaf', 0.05); m.save().t(-0.3 + i * 0.12, 0.24 + (i % 2) * 0.05, (i % 3 - 1) * 0.04); m.sphere(0.05, { seg: 4, rings: 2 }); m.restore(); }
+}); // id -> { w, d, core:[[x0,z0,x1,z1]...] lokal, rauch:[[x,y,z]], licht:[[x,y,z,r,cr,cg,cb]], glut:[[x,y,z]] }
 
 // ---------- Fassadenteile ----------
 HK.fenster = function (m, x, y, w, h, zf, o) {
@@ -19,7 +25,7 @@ HK.fenster = function (m, x, y, w, h, zf, o) {
   HK.b(m, x, y, zf - 0.01, w, h, 0.03);
   if (!lit) { HK.c(m, '#9ab8d0', -1, 0.08); m.save().t(x - w * 0.2, y + h * 0.62, zf + 0.008).rz(0.7); m.box(0.05, h * 0.5, 0.004); m.restore(); }
   HK.c(m, o.rahmen || '#3c281a', 'wood');
-  HK.b(m, x, y - 0.075, zf + 0.04, w + 0.24, 0.075, 0.17, 0.015);
+  HK.b(m, x, y - 0.075, zf + 0.04, w + 0.24, 0.075, 0.17);
   HK.b(m, x, y + h, zf + 0.02, w + 0.18, 0.09, 0.1);
   for (const s of [-1, 1]) HK.b(m, x + s * (w / 2 + 0.035), y, zf + 0.02, 0.07, h, 0.1);
   HK.b(m, x, y, zf + 0.01, 0.04, h, 0.05); HK.b(m, x, y + h * 0.56, zf + 0.01, w, 0.04, 0.05);
@@ -31,11 +37,11 @@ HK.fenster = function (m, x, y, w, h, zf, o) {
       HK.c(m, HK.shade(lc, 0.72), 'plank');
       for (const yy of [0.14, 0.78]) HK.b(m, s * w / 4, h * yy, 0.025, w / 2 - 0.05, 0.07, 0.02);
       HK.beamXY(m, s * 0.05, h * 0.22, s * (w / 2 - 0.05), h * 0.76, 0.025, 0.055, 0.02);
-      HK.c(m, '#2a1a12', -1); m.save().t(s * w / 4, h * 0.47, 0.022).rx(Math.PI / 2); m.cyl(0.035, 0.035, 0.012, 6); m.restore();
+      HK.c(m, '#2a1a12', -1); m.save().t(s * w / 4, h * 0.47, 0.022).rz(Math.PI / 4); m.box(0.05, 0.05, 0.012); m.restore();
       m.restore();
     }
   }
-  if (o.kasten && y > 0.6 && hash3(Math.round(x * 7), 3, o.seed || 1) < o.kasten) HK.put(m, 'hub_blumenkasten', x, y - 0.3, zf + 0.13, 0, [Math.max(0.6, (w + 0.15) / 0.9), 1, 1]);
+  if (o.kasten && y > 0.6 && hash3(Math.round(x * 7), 3, o.seed || 1) < o.kasten) HK.put(m, 'hub_blumenkasten_k', x, y - 0.3, zf + 0.13, 0, [Math.max(0.6, (w + 0.15) / 0.9), 1, 1]);
 };
 HK.tuer = function (m, x, y0, w, h, zf, o) {
   HK.c(m, '#22150e', -1); HK.b(m, x, y0, zf - 0.01, w, h, 0.03);
@@ -114,7 +120,7 @@ HK.dach = function (m, o) {
     m.save().t(0, ym + ny * T / 2, zm + nz * T / 2).rx(s * a);
     if (stroh) {
       HK.c(m, col, 'thatch'); m.box(Lx, T, Ls, { bevel: 0.13 });
-      for (const f of [0.3, 0.62]) { HK.c(m, HK.shade(col, 0.93 + f * 0.1), 'thatch'); m.save().t(0, T / 2 - 0.02, s * (Ls / 2 - Ls * f)); m.box(Lx + 0.05, 0.14, 0.34, { bevel: 0.06 }); m.restore(); }
+      for (const f of [0.45]) { HK.c(m, HK.shade(col, 0.93 + f * 0.1), 'thatch'); m.save().t(0, T / 2 - 0.02, s * (Ls / 2 - Ls * f)); m.box(Lx + 0.05, 0.14, 0.34, { bevel: 0.06 }); m.restore(); }
       HK.c(m, HK.shade(col, 0.8), 'thatch'); m.save().t(0, -0.02, s * (Ls / 2 - 0.12)); m.box(Lx + 0.08, T + 0.08, 0.3, { bevel: 0.1 }); m.restore();
       if (o.moos) { HK.c(m, HUB_COL.moos, 'moss'); for (let i = 0; i < 3; i++) { const u = hash3(i, s, o.seed || 2); m.save().t((u - 0.5) * Lx * 0.8, T / 2, s * (Ls * (0.1 + hash3(s, i, 3) * 0.25))); m.sphere(0.35 + u * 0.25, { seg: 6, rings: 3, hemi: true, sy: 0.25, noise: 0.4, seed: i }); m.restore(); } }
     } else {
@@ -183,17 +189,18 @@ HK.haus = function (m, o) {
     for (const s of [-1, 1]) for (let x = -w / 2 + 0.2; x <= w / 2 - 0.15; x += 0.48) HK.b(m, x, h1 - 0.14, s * (d / 2 + 0.05 + jt / 2), 0.12, 0.15, jt + 0.06);
     HK.b(m, 0, h1 - 0.02, 0, w + 0.14, 0.16, d + 0.16 + 2 * jt);
   }
-  const fo = Object.assign({}, o);
   const faces = [['v', 0, w, d], ['h', Math.PI, w, d], ['r', Math.PI / 2, d, w], ['l', -Math.PI / 2, d, w]];
   for (const [fn, ry, L, D] of faces) {
     m.save().ry(ry);
-    const holes1 = o.loecher1 && o.loecher1[fn] ? o.loecher1[fn] : HK.loecher(L, h1 - sock, true, fn === 'v' ? (o.tuerX ?? 0) : undefined, { abst: fn === 'v' || fn === 'h' ? 1.65 : 1.9 });
+    // Läden und Blumenkästen nur an der Schauseite, Rückseite/Giebelseiten schlichter
+    const fo = Object.assign({}, o, fn === 'v' ? {} : { laden: fn === 'h' ? null : o.laden, kasten: 0 });
+    const holes1 = o.loecher1 && o.loecher1[fn] ? o.loecher1[fn] : HK.loecher(L, h1 - sock, true, fn === 'v' ? (o.tuerX ?? 0) : undefined, { abst: fn === 'v' ? 1.9 : fn === 'h' ? 2.3 : 2.7 });
     if (!o.steinEG) HK.fachwerk(m, L, sock, h1 - sock, D / 2 + 0.05, holes1, fo);
     else for (const h of holes1) if (h.k === 'w') HK.fenster(m, h.x, sock + h.y, h.w, h.h, D / 2 + 0.07, fo); else HK.tuer(m, h.x, sock, h.w, h.h, D / 2 + 0.07, fo);
     if (h2) {
       const side = fn === 'r' || fn === 'l';
       const L2 = side ? L + 2 * jt : L, z2 = D / 2 + 0.05 + (side ? 0 : jt);
-      HK.fachwerk(m, L2, h1 + 0.14, h2 - 0.14, z2, HK.loecher(L2, h2, false, undefined, { abst: side ? 2.0 : 1.55 }), fo);
+      HK.fachwerk(m, L2, h1 + 0.14, h2 - 0.14, z2, HK.loecher(L2, h2, false, undefined, { abst: side ? 2.6 : fn === 'v' ? 1.8 : 2.2 }), Object.assign({}, fo, { laden: fn === 'v' ? o.laden : null }));
     }
     m.restore();
   }
@@ -260,7 +267,7 @@ regMesh('hub_aeltestenhaus', (m) => {
   for (const s of [-1, 1]) HK.put(m, 'hub_laterne_haengend', s * 1.5, 2.15, pz - 0.05);
   m.shadeByHeight(0, 1.0, 0.25);
 });
-HUB_BAU.hub_aeltestenhaus = { w: 8, d: 6, core: [[-4, -3, 4, 3]], rauch: [[-2.6, 2.9 + 2.5 + (3.05 + 0.32) * 0.95 + 1.3, -0.8]], licht: [[-1.5, 2.0, 4.8, 6, 1.6, 1.1, 0.5], [1.5, 2.0, 4.8, 6, 1.6, 1.1, 0.5]] };
+HUB_BAU.hub_aeltestenhaus = { w: 8, d: 6, core: [[-4, -3, 4, 3]], stufe: [[0, 3.95, 2.1, 0.9, 0.35]], obstKreis: [[-1.8, 4.8, 0.2], [1.8, 4.8, 0.2]], rauch: [[-2.6, 2.9 + 2.5 + (3.05 + 0.32) * 0.95 + 1.3, -0.8]], licht: [[-1.5, 2.0, 4.8, 6, 1.6, 1.1, 0.5], [1.5, 2.0, 4.8, 6, 1.6, 1.1, 0.5]] };
 
 // ---------- Schmiede (Hilde): Werkstatt mit offenem Vordach, Esse, Kamin ----------
 regMesh('hub_amboss', (m) => {
@@ -674,7 +681,7 @@ HUB_BAU.hub_stall = { w: 10, d: 5, core: [[-5, -2.5, 5, -0.5]], obst: [[-5, 1.0,
 
 // ---------- Brücke (über den Bach, entlang z) ----------
 regMesh('hub_bruecke', (m) => {
-  const L = 8.6, Wd = 3.4;
+  const L = 8.6, Wd = 3.9;
   // Bohlen
   const n = Math.round(L / 0.32);
   for (let i = 0; i < n; i++) { HK.c(m, HK.shade('#9a6a3e', 0.84 + hash3(i, 1, 5) * 0.3), 'plank'); m.save().t((hash3(i, 2, 5) - 0.5) * 0.06, 0.0, -L / 2 + (i + 0.5) * L / n).rx((hash3(i, 3, 5) - 0.5) * 0.03); m.box(Wd + 0.15, 0.08, L / n - 0.025); m.restore(); }
@@ -700,7 +707,7 @@ HUB_BAU.hub_bruecke = { licht: [[1.3, 1.6, -4.0, 6, 1.5, 1.05, 0.5], [-1.3, 1.6,
 
 // ---------- Steg mit Boot ----------
 regMesh('hub_steg', (m) => {
-  const L = 4.6, Wd = 1.8;
+  const L = 4.6, Wd = 2.05;
   for (let i = 0; i < 14; i++) { HK.c(m, HK.shade('#8a6038', 0.82 + hash3(i, 1, 7) * 0.32), 'plank'); HK.b(m, 0, -0.06, -0.3 + (i + 0.5) * L / 14, Wd + (hash3(i, 2, 7) - 0.5) * 0.12, 0.08, L / 14 - 0.03); }
   HK.c(m, '#4a3020', 'wood'); for (const s of [-1, 1]) { HK.b(m, s * (Wd / 2 - 0.1), -0.25, L / 2 - 0.3, 0.14, 0.18, L); for (const z of [0.6, 2.2, 3.9]) { m.save().t(s * (Wd / 2), -1.6, z); m.cyl(0.11, 0.1, 2.0, 7, { noise: 0.1, seed: z * 10 }); m.restore(); } }
   HK.c(m, '#5a3a22', 'wood'); m.save().t(Wd / 2, 0, 3.9); m.cyl(0.11, 0.1, 0.7, 7); m.restore();
@@ -746,11 +753,40 @@ regMesh('hub_feuerschale', (m) => {
   HK.c(m, '#ff8a2a', 'lava', 1.6); for (let i = 0; i < 5; i++) { m.save().t(Math.cos(i * 1.3) * 0.18, 1.48, Math.sin(i * 1.3) * 0.18); m.rock(0.12, { seed: 150 + i }); m.restore(); }
 });
 regMesh('hub_portalplatz', (m) => {
-  HK.c(m, '#9a948a', 'cobble'); m.save().ry(Math.PI / 12); m.cyl(4.3, 4.3, 0.12, 12, { caps: true }); m.restore();
-  HK.c(m, '#b0aa9e', 'marble'); m.save().ry(Math.PI / 12); m.cyl(3.3, 3.3, 0.18, 12, { caps: true }); m.restore();
-  HK.c(m, '#e8b84a', 'rune', 0.9); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; m.save().ry(-a).t(0, 0.185, 2.85); m.box(0.5, 0.01, 0.08); m.restore(); }
+  HK.c(m, '#9a948a', 'cobble'); m.save().ry(Math.PI / 12); m.cyl(4.3, 4.3, 0.05, 12, { caps: true }); m.restore();
+  HK.c(m, '#b0aa9e', 'marble'); m.save().ry(Math.PI / 12); m.cyl(3.3, 3.3, 0.1, 12, { caps: true }); m.restore();
+  HK.c(m, '#e8b84a', 'rune', 0.9); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; m.save().ry(-a).t(0, 0.105, 2.85); m.box(0.5, 0.01, 0.08); m.restore(); }
   // Steinkreis-Menhire
   for (const a of [-2.3, -1.6, 1.6, 2.3]) { m.save().ry(a).t(0, 0, 3.9); HK.put(m, 'hub_menhir', 0, 0, 0, 0, 0.75); m.restore(); }
   m.jitter(0.04, 161);
 });
 HUB_BAU.hub_portalplatz = { obstKreis: [-2.3, -1.6, 1.6, 2.3].map((a) => [Math.sin(a) * 3.9, Math.cos(a) * 3.9, 0.5]) };
+
+// ---------- Rundbank um die Dorflinde ----------
+regMesh('hub_rundbank', (m) => {
+  const n = 8, r0 = 0.95, r1 = 1.4;
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU;
+    m.save().ry(-a);
+    HK.c(m, HK.shade('#9a6a3e', 0.9 + hash3(i, 1, 3) * 0.2), 'plank'); HK.b(m, 0, 0.42, (r0 + r1) / 2, 2 * Math.tan(Math.PI / n) * r1 * 0.98, 0.06, r1 - r0);
+    HK.c(m, '#6a4628', 'wood'); HK.b(m, 0, 0, r1 - 0.12, 0.08, 0.42, 0.08); HK.b(m, 0, 0, r0 + 0.1, 0.08, 0.42, 0.08);
+    HK.c(m, '#8a5a34', 'plank'); m.save().t(0, 0.62, r1 + 0.02).rx(-0.15); m.box(2 * Math.tan(Math.PI / n) * r1, 0.28, 0.05); m.restore();
+    m.restore();
+  }
+  m.jitter(0.04, 171);
+});
+// ---------- Wäscheleine (4 m entlang x) mit Wäsche im Wind ----------
+regMesh('hub_waescheleine', (m) => {
+  HK.c(m, '#6a4628', 'wood');
+  for (const x of [-1.9, 1.9]) { HK.b(m, x, 0, 0, 0.1, 2.05, 0.1); HK.b(m, x, 1.95, 0, 0.08, 0.06, 0.5); }
+  HK.c(m, '#d8d0bc', 'rope');
+  const pts = HK.sag([-1.9, 1.98, 0], [1.9, 1.98, 0], 0.18, 10);
+  m.tube(pts, 0.012, 3);
+  const teile = [[-1.3, '#e8e4da', 0.55, 0.75], [-0.6, '#4a6aa8', 0.45, 0.55], [0.05, '#c85a4a', 0.5, 0.7], [0.75, '#f0e8c8', 0.7, 0.9], [1.4, '#6a9a5a', 0.38, 0.5]];
+  for (const [x, c, w, h] of teile) {
+    const t = (x + 1.9) / 3.8, y = 1.98 - Math.sin(t * Math.PI) * 0.18;
+    m.save().t(x, y, 0.0); HK.cloth(m, w, h, { col: c, rows: 3, colsN: 2, windK: 0.9, tail: 'gerade' }); m.restore();
+    HK.c(m, '#a07a4a', 'wood'); for (const s of [-1, 1]) { m.save().t(x + s * w * 0.35, y + 0.02, 0.01); m.box(0.025, 0.08, 0.03); m.restore(); }
+  }
+});
+for (let v = 0; v < 4; v++) HUB_BAU['hub_stand' + v] = { obst: [[0, 0.45, 1.4, 0.3], [-1.34, -0.55, 0.12, 0.12], [1.34, -0.55, 0.12, 0.12]].concat(v === 0 ? [[1.0, 1.1, 0.3, 0.3], [-1.6, 0.9, 0.45, 0.35]] : v === 1 ? [[-1.65, 0.6, 0.35, 0.35]] : v === 2 ? [[-1.7, 0.9, 0.3, 0.3], [1.75, 0.75, 0.35, 0.35]] : [[1.75, 0.6, 0.4, 0.35]]) };
