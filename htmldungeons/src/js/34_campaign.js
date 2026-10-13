@@ -55,5 +55,7 @@ function levelUnlocked(prof, lv) {
 // Gegnerstufe/Skalierung für eine Mission
 function levelScaling(lv, threat) {
   const base = lv.baseLevel + (threat - 1) * 2.2;
-  return { enemyLevel: base, enemyHp: powerMult(base * 1.25) * (0.95 + threat * 0.06), enemyDmg: Math.pow(1.045, base) * (0.9 + threat * 0.05), lootPower: Math.max(1, Math.round(base * 1.25 + rnd.range(-1, 2))), threatTier: Math.min(20, Math.ceil(threat + lv.baseLevel / 6)) };
+  // Schwierigkeit aus den Einstellungen (Entspannt / Normal / Hart)
+  const dif = G.settings && G.settings.difficulty === 'easy' ? [0.75, 0.7] : G.settings && G.settings.difficulty === 'hard' ? [1.3, 1.3] : [1, 1];
+  return { enemyLevel: base, enemyHp: powerMult(base * 1.25) * (0.95 + threat * 0.06) * dif[0], enemyDmg: Math.pow(1.045, base) * (0.9 + threat * 0.05) * dif[1], lootPower: Math.max(1, Math.round(base * 1.25 + rnd.range(-1, 2))), threatTier: Math.min(20, Math.ceil(threat + lv.baseLevel / 6)) };
 }
