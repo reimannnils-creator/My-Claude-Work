@@ -7,7 +7,7 @@ const CUT_ENV = {
   tag: { sunDir: [0.55, 0.5, 0.42], sunCol: [1.95, 1.62, 1.18], skyCol: [0.46, 0.57, 0.78], groundCol: [0.32, 0.28, 0.2], fogCol: [0.86, 0.85, 0.88], fogDen: 0.0068, zenith: [0.24, 0.46, 0.88], horizon: [0.98, 0.87, 0.74], stars: 0 },
   abend: { sunDir: [0.8, 0.2, 0.3], sunCol: [2.1, 1.2, 0.7], skyCol: [0.5, 0.38, 0.5], groundCol: [0.25, 0.16, 0.14], fogCol: [0.95, 0.62, 0.5], fogDen: 0.009, zenith: [0.2, 0.22, 0.48], horizon: [1.0, 0.55, 0.35], stars: 0.1 },
   nacht: { sunDir: [-0.35, 0.62, 0.45], sunCol: [0.42, 0.5, 0.88], skyCol: [0.13, 0.16, 0.32], groundCol: [0.05, 0.05, 0.08], fogCol: [0.1, 0.12, 0.24], fogDen: 0.012, zenith: [0.02, 0.03, 0.1], horizon: [0.13, 0.15, 0.32], stars: 1.0 },
-  verderbt: { sunDir: [-0.3, 0.55, 0.5], sunCol: [0.95, 0.38, 1.0], skyCol: [0.32, 0.09, 0.3], groundCol: [0.1, 0.03, 0.1], fogCol: [0.3, 0.08, 0.27], fogDen: 0.015, zenith: [0.07, 0.01, 0.11], horizon: [0.55, 0.12, 0.4], stars: 0.5 },
+  verderbt: { sunDir: [-0.3, 0.55, 0.5], sunCol: [0.85, 0.42, 0.95], skyCol: [0.24, 0.1, 0.26], groundCol: [0.08, 0.03, 0.08], fogCol: [0.16, 0.06, 0.16], fogDen: 0.013, zenith: [0.025, 0.01, 0.06], horizon: [0.24, 0.06, 0.2], stars: 0.7 },
   morgen: { sunDir: [0.75, 0.3, 0.28], sunCol: [2.15, 1.5, 0.98], skyCol: [0.5, 0.53, 0.72], groundCol: [0.3, 0.24, 0.2], fogCol: [1.0, 0.83, 0.72], fogDen: 0.0075, zenith: [0.28, 0.46, 0.86], horizon: [1.0, 0.74, 0.54], stars: 0 },
   fest: { sunDir: [-0.3, 0.6, 0.5], sunCol: [0.55, 0.58, 0.98], skyCol: [0.17, 0.19, 0.38], groundCol: [0.08, 0.06, 0.08], fogCol: [0.15, 0.15, 0.3], fogDen: 0.009, zenith: [0.03, 0.04, 0.15], horizon: [0.26, 0.21, 0.42], stars: 1.0 },
   thron: { sunDir: [0.2, 0.85, 0.35], sunCol: [1.05, 0.55, 1.0], skyCol: [0.3, 0.12, 0.3], groundCol: [0.12, 0.04, 0.1], fogCol: [0.22, 0.07, 0.2], fogDen: 0.018, zenith: [0.05, 0.01, 0.09], horizon: [0.45, 0.1, 0.34], stars: 0.8 },
@@ -87,7 +87,7 @@ function cutBuildAldenmark(S, o = {}) {
     const [sx, sz] = lay.square;
     for (const [dx, dz] of [[-6.2, -3.5], [6.2, -3.5], [-6.2, 4.2], [6.2, 4.2]]) { Dr.mesh('cut_laterne', sx + dx, P, sz + dz, dx < 0 ? 0 : Math.PI, 1); S.light(sx + dx + (dx < 0 ? 0.5 : -0.5), P + 2.2, sz + dz, 7, 1.9, 1.3, 0.6); }
     Dr.mesh('cut_brunnen', lay.well[0], P, lay.well[1], 0.4, 1); Dr.block(lay.well[0], lay.well[1], 1.6);
-    for (const dx of [-2.2, 2.2]) Dr.mesh('cut_fahne', sx + dx, gy(sx + dx, sz + 6.2), sz + 6.2, dx < 0 ? Math.PI : 0, 1);
+    for (const dx of [-3.6, 3.6]) Dr.mesh('cut_fahne', sx + dx, gy(sx + dx, sz + 6.4), sz + 6.4, dx < 0 ? Math.PI : 0, 1);
     // Windmühle
     const [mx, mz] = lay.mill, my = gy(mx, mz); info.mill = [mx, my, mz, 0.6];
     Dr.mesh('cut_muehle', mx, my, mz, 0.6, 1); Dr.block(mx, mz, 3);

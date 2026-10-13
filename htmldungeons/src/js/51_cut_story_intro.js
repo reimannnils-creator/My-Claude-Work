@@ -43,28 +43,29 @@ CUTSCENE.reg('intro', async (C, params) => {
     await C.move(C.safe([cx + 3.5, P + 1.2, cz + 15]), [cx, py, cz + 2], 5, { fov: 46, ease: 'sine' });
     C.go(C.env(cutEnv('verderbt'), 3)); C.sfx('dark', 0.8);
     // --- Einstellung 4: Morvaine erscheint ---
-    const mz = cz + 7.5, my = py - 3.3;
+    const mz = cz + 10.5, my = py - 3.3;
     const morv = C.actor(cutMorvaineDef, { x: cx, y: my, z: mz, yaw: Math.PI, fly: true, ground: false, alpha: 0, scale: 0.6, aura: [1, 0.3, 0.75], auraRate: 0.8, hover: 0, bob: 0.12, light: [1.6, 0.4, 1.3, 9], weapon: 'stab', weaponCol: { glow: '#ff60d0', wood: '#2a1a3a', em: 0.6 }, pose: { float: 1 } });
     C.flash('#ff60c0', 0.75, 0.9); C.sfx('boom', 0.8); C.kick(0.35, 1.2);
     for (let i = 0; i < 40; i++) { const a = i / 40 * TAU * 3, r = 2.4 - i * 0.05; FX.add({ x: cx + Math.cos(a) * r, y: my + i * 0.09, z: mz + Math.sin(a) * r, vx: -Math.sin(a) * 2, vy: 0.6, vz: Math.cos(a) * 2, life: 1.6, size: 0.35, size2: 0.05, col: [0.35, 0.3, 0.38], add: false, a: 0.7, drag: 1 }); }
     FXK.magic(cx, my + 2, mz, [1, 0.35, 0.85], 30);
     C.go(morv.fadeTo(1, 1.4)); C.go(morv.scaleTo(1, 1.6, 'outBack'));
-    C.cam(C.safe([cx + 3.2, P + 0.9, cz + 17.5]), [cx, my + 2.6, mz], 44);
-    await C.move(C.safe([cx + 2.4, P + 0.7, cz + 16.5]), [cx, my + 3.1, mz], 2.6, { fov: 40, ease: 'outQuint' });
+    C.cam(C.safe([cx + 0.6, P + 0.8, cz + 19.5]), [cx, my + 2.4, mz], 50);
+    await C.move(C.safe([cx + 0.4, P + 0.6, cz + 18.4]), [cx, my + 2.9, mz - 1], 2.6, { fov: 46, ease: 'outQuint' });
     // Gesicht der Königin (Kamera zwischen Turm und Königin)
-    C.cam([cx + 1.6, my + 3.3, mz - 3.8], [cx, my + 3.1, mz], 40);
-    morv.lookAt(cx + 1.6, my + 3.3, mz - 3.8); morv.pose({ float: 1, talk: 0.6 });
-    C.go(C.move([cx + 1.0, my + 3.25, mz - 3.2], [cx, my + 3.15, mz], 7, { fov: 36, ease: 'sine' }));
+    C.cam([cx + 4.2, my + 3.0, mz - 5.6], [cx, my + 2.7, mz], 42);
+    morv.lookAt(cx + 4.2, my + 3.0, mz - 5.6); morv.pose({ float: 1, talk: 0.6 });
+    C.go(C.move([cx + 3.4, my + 3.1, mz - 4.6], [cx, my + 2.9, mz], 7, { fov: 38, ease: 'sine' }));
     await C.say('Morvaine', 'So viel Licht … verschwendet an Bauern, Schafe und Laternen.', 3.4);
     await C.say('Morvaine', 'Von heute an leuchtet es nur noch für mich.', 2.8);
     // --- Einstellung 5: Der Strahl – der Stein zerbricht ---
     morv.lookAt(cx, py + 0.6, cz); morv.pose({ float: 1, raise: 1 });
-    C.cam(C.safe([cx - 5.5, py - 1.2, cz + 6.5]), [cx, py + 0.4, cz + 3], 48);
+    C.cam([cx + 2.8, my + 4.6, mz + 3.4], [cx, py + 0.5, cz], 46);
+    C.go(C.move([cx + 2.0, my + 4.4, mz + 2.0], [cx, py + 0.6, cz], 3.4, { fov: 42, ease: 'sine' }));
     C.sfx('riser', 0.9, 3.4); C.sfx('dark', 0.6);
     await C.wait(0.5);
     S.beam = [cx + 0.35 * 2, my + 4.2 * 1.0, mz - 0.4, cx, py + 0.8, cz];
     C.go(C.tween(2.6, (k) => { prism.tint[0] = 1; prism.tint[1] = lerp(1, 0.35, k); prism.tint[2] = lerp(1, 0.85, k); prism.em = k * 1.1; prism.spin = 0.45 + k * 6; if (prism.light) { prism.light[0] = lerp(1.3, 2.4, k); prism.light[1] = lerp(1.2, 0.5, k); prism.light[2] = lerp(1.0, 1.9, k); } }, 'in'));
-    C.go(C.move(C.safe([cx - 3.4, py + 0.2, cz + 3.6]), [cx, py + 0.7, cz], 2.8, { fov: 38, ease: 'inQuint' }));
+    C.at(1.3, () => { C.cam([cx - 4.6, py + 0.1, cz + 4.4], [cx, py + 0.7, cz], 44); C.go(C.move([cx - 3.2, py + 0.3, cz + 3.2], [cx, py + 0.7, cz], 1.6, { fov: 36, ease: 'inQuint' })); });
     prism.onUpdate = (p) => { const s = S.beam ? p.em * 0.05 : 0; p.x = cx + rnd.range(-s, s); p.z = cz + rnd.range(-s, s); };
     C.at(1.2, () => C.kick(0.12, 0.5)); C.at(2.0, () => C.kick(0.2, 0.6));
     await C.wait(2.9);
@@ -93,28 +94,28 @@ CUTSCENE.reg('intro', async (C, params) => {
     });
     C.cam([cx - 22, 42, cz + 46], [cx + 2, 12, cz - 2], 54);
     C.go(C.move([cx - 30, 47, cz + 52], [cx + 4, 10, cz], 7, { fov: 58, ease: 'sine' }));
-    C.go(C.env(cutEnv('verderbt', { fogDen: 0.02 }), 4)); C.go(C.tintEnv([1.08, 0.86, 1.12], 4));
+    C.go(C.env(cutEnv('verderbt', { fogDen: 0.02 }), 4)); C.go(C.tintEnv([1.04, 0.92, 1.06], 4));
     C.at(0.6, () => C.caption('Der Prismastein zerbrach. Seine Splitter regneten über ganz Aldenmark –', 4));
     C.at(4.8, () => C.caption('und wo sie einschlugen, erwachte die Verderbnis.', 3.6));
     await C.wait(5.6);
     // --- Einstellung 6: Das Herz des Prismas ---
     const heart = C.prop('cut_prisma', { x: cx, y: py + 4, z: cz, scale: 0.5, spin: 3, tint: [1, 0.35, 0.85], em: 1.4, light: [2, 0.4, 1.5, 7, 0.5], trail: { col: [1, 0.4, 0.9], size: 0.3, life: 0.6, rate: 1 } });
     heart.hidden = false;
-    morv.lookAt(cx + 1.4, my + 4.2, mz + 0.6);
+    morv.lookAt(cx + 0.5, my + 3.4, mz - 1.2);
     morv.pose({ float: 1, reach: 0.7 });
-    C.cam([cx + 4.2, my + 3.2, mz + 4.2], [cx + 0.3, my + 3.5, mz - 0.5], 44);
-    C.go(heart.glideTo(cx + 0.5, my + 3.4, mz + 0.55, 1.4, 'inOut', 1.2));
-    C.go(C.move([cx + 3.4, my + 3.3, mz + 3.4], [cx + 0.3, my + 3.4, mz], 6, { fov: 38, ease: 'sine' }));
+    C.cam([cx + 5.2, my + 3.6, mz - 5.0], [cx + 0.3, my + 3.0, mz - 0.5], 46);
+    C.go(heart.glideTo(cx + 0.3, my + 3.2, mz - 1.1, 1.4, 'inOut', 1.2));
+    C.go(C.move([cx + 4.2, my + 3.5, mz - 4.2], [cx + 0.2, my + 3.1, mz - 0.6], 6, { fov: 40, ease: 'sine' }));
     await C.wait(1.3);
-    heart.trail = null; heart.onUpdate = (p) => { p.x = morv.x + 0.5; p.y = morv.y + morv.hover + 3.4 + Math.sin(p.t * 2) * 0.05; p.z = morv.z + 0.55; };
-    morv.pose({ float: 1, offer: 0.6, talk: 0.3 }); morv.lookAt(cx + 3.4, my + 3.3, mz + 3.4);
+    heart.trail = null; heart.onUpdate = (p) => { p.x = morv.x + 0.3; p.y = morv.y + 3.2 + Math.sin(p.t * 2) * 0.05; p.z = morv.z - 1.1; };
+    morv.pose({ float: 1, offer: 0.6, talk: 0.3 }); morv.lookAt(cx + 4.2, my + 3.5, mz - 4.2);
     await C.say('Morvaine', 'Sucht sie nur, eure Splitter. Das Herz gehört mir.', 3.2);
     // Verschwinden nach Osten
     C.sfx('whoosh', 0.9); C.sfx('dark', 0.5); C.flash('#ff60c0', 0.4, 0.7);
     FXK.magic(morv.x, morv.y + 2, morv.z, [1, 0.35, 0.85], 40);
     for (let i = 0; i < 30; i++) FX.add({ x: morv.x + rnd.range(-1, 1), y: morv.y + rnd.range(0, 3.5), z: morv.z + rnd.range(-1, 1), vx: rnd.range(2, 6), vy: rnd.range(0, 1.5), vz: rnd.range(-1, 1), life: 2, size: 0.4, size2: 0.1, col: [0.3, 0.26, 0.32], add: false, a: 0.7, drag: 0.6 });
     C.go(morv.glideTo(cx + 40, my + 8, mz - 6, 2.4, 'in')); C.go(morv.fadeTo(0, 1.4)); C.go(heart.fadeTo(0, 1.4));
-    C.go(C.move([cx + 6, my + 3.0, mz + 5], [cx + 20, my + 5, mz - 2], 3.4, { fov: 46, ease: 'sine' }));
+    C.go(C.move([cx + 6.5, my + 3.0, mz - 7], [cx + 10, my + 4.5, mz - 3], 3.4, { fov: 50, ease: 'sine' }));
     C.caption('Mit dem Herzen des Prismas floh sie in ihre Aschenzitadelle, weit im Osten.', 4.6);
     await C.wait(3.6);
     await C.black(1, 1.2);
