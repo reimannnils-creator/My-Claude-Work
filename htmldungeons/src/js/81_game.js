@@ -52,7 +52,7 @@ const GAME = {
   // ---------- Hauptschleife ----------
   loop(now) {
     requestAnimationFrame((t) => this.loop(t));
-    let rdt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
+    let rdt = clamp((now - this.last) / 1000, 0, 0.05); this.last = now; // rAF-Zeit kann anfangs vor performance.now() liegen
     G.realDt = rdt;
     this.frames++; this.fpsT += rdt; if (this.fpsT >= 1) { this.fps = this.frames / this.fpsT; this.frames = 0; this.fpsT = 0; }
     INPUT.pollPad();
@@ -133,15 +133,23 @@ const GAME = {
   async toTitle() {
     G.mode = 'title'; UI.closeAll(); this.clearScene();
     UI.fadeSet(1);
-    // Titelszene: das Lager als Kulisse
-    const run = buildHubRun(true);
-    G.run = run; G.player = null;
-    buildTextures(G.R.gl, run.world.pal, 3); run.world.remesh(G.R);
-    let a = 0;
-    this.titleCam = (dt) => { a += dt * 0.05; const c = run.hubCenter; G.camCtl.startCine({ pos: [c[0] + Math.sin(a) * 26, c[1] + 11, c[2] + Math.cos(a) * 26], target: [c[0], c[1] + 3, c[2]], fov: 48 }); G.camCtl.update(dt, null, run.world); };
+    // Titelszene: eigene 3D-Bühne (Heldenlager auf der Klippe, 84c/84d). Rückfall: das Lager als Kulisse.
+    let run = null;
+    try { if (typeof StageRun === 'function') run = new StageRun(); } catch (e) { console.error('Titelbühne:', e); run = null; }
+    if (run) {
+      G.run = run; G.player = null;
+      buildTextures(G.R.gl, run.world.pal, 3);
+      this.titleCam = (dt) => run.camera(dt, G.cam);
+    } else {
+      run = buildHubRun(true);
+      G.run = run; G.player = null;
+      buildTextures(G.R.gl, run.world.pal, 3); run.world.remesh(G.R);
+      let a = 0;
+      this.titleCam = (dt) => { a += dt * 0.05; const c = run.hubCenter; G.camCtl.startCine({ pos: [c[0] + Math.sin(a) * 26, c[1] + 11, c[2] + Math.cos(a) * 26], target: [c[0], c[1] + 3, c[2]], fov: 48 }); G.camCtl.update(dt, null, run.world); };
+    }
     AUDIO.setSong('title');
     UI.open('title');
-    await UI.fadeTo(0, 1.2);
+    await UI.fadeTo(0, 1.6);
   },
   async newGame(heroId) {
     G.profile = newProfile(heroId);

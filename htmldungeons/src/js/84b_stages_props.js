@@ -84,17 +84,22 @@ function stgOakInto(m, seed, crown) {
   }
   const cols = crown.map(hexRGB);
   m.mat('leaf').wind(0.35);
+  // wolkige Krone aus vielen Ballen, außen heller
   for (let i = 0; i < tips.length; i++) {
-    const p = tips[i], s = (i % 2 ? 1.5 : 1.9) * r.range(0.85, 1.15), c = cols[i % cols.length];
-    m.save().t(p[0], p[1] + 0.3, p[2]); m.color(c); m.sphere(s, { seg: 9, rings: 6, noise: 0.45, seed: seed + i, flat: true, sy: 0.78 }); m.restore();
+    const p = tips[i], s = (i % 2 ? 1.3 : 1.7) * r.range(0.85, 1.15);
+    for (let q = 0; q < 3; q++) {
+      const c = cols[(i + q) % cols.length], f = 0.9 + q * 0.12;
+      m.save().t(p[0] + r.range(-0.7, 0.7), p[1] + 0.2 + q * 0.35, p[2] + r.range(-0.7, 0.7)); m.color([c[0] * f, c[1] * f, c[2] * f]);
+      m.sphere(s * (1 - q * 0.18), { seg: 8, rings: 6, noise: 0.5, seed: seed + i * 5 + q, flat: true, sy: 0.72 }); m.restore();
+    }
   }
-  m.save().t(0, 6.4, 0); m.color(cols[0]); m.sphere(2.4, { seg: 10, rings: 7, noise: 0.4, seed: seed + 50, flat: true, sy: 0.8 }); m.restore();
-  // Blätter-Fransen (Karten)
-  for (let i = 0; i < tips.length; i += 2) { const p = tips[i]; m.save().t(p[0], p[1] - 0.2, p[2]); m.color(cols[(i + 1) % cols.length]); m.foliage(1.6, 7, { seed: seed + i * 3, size: 0.9 }); m.restore(); }
+  m.save().t(0, 6.6, 0); m.color(cols[1]); m.sphere(2.2, { seg: 10, rings: 7, noise: 0.45, seed: seed + 50, flat: true, sy: 0.75 }); m.restore();
+  // Blätter-Fransen (Karten), hell und farbig
+  for (let i = 0; i < tips.length; i++) { const p = tips[i], c = cols[(i + 2) % cols.length]; m.save().t(p[0], p[1] + 0.1, p[2]); m.color([c[0] * 1.15, c[1] * 1.15, c[2] * 1.1]); m.foliage(1.9, 9, { seed: seed + i * 3, size: 0.85 }); m.restore(); }
   m.wind(0);
 }
-regMesh('ttl_oak', (m) => { stgOakInto(m, 21, ['#c98a2c', '#d9a23a', '#b9652a', '#a8802a']); m.jitter(0.07, 9); m.shadeByHeight(-0.3, 5, 0.3); });
-regMesh('ttl_oak_green', (m) => { stgOakInto(m, 33, ['#5d8f3a', '#6e9e3e', '#4f7f36', '#7aa646']); m.jitter(0.07, 11); m.shadeByHeight(-0.3, 5, 0.3); });
+regMesh('ttl_oak', (m) => { stgOakInto(m, 21, ['#f0a632', '#ffc845', '#e0702c', '#d8952e']); m.jitter(0.08, 9); m.shadeByHeight(-0.3, 5, 0.3); });
+regMesh('ttl_oak_green', (m) => { stgOakInto(m, 33, ['#6aa83e', '#86bc48', '#5a9a3a', '#a8c050']); m.jitter(0.07, 11); m.shadeByHeight(-0.3, 5, 0.3); });
 // Busch
 for (let k = 0; k < 2; k++) {
   regMesh('ttl_bush' + k, (m) => {
