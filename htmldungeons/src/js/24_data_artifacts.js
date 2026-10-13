@@ -1,0 +1,13 @@
+// Artefakte: aktive Fähigkeiten (Essenz-Kosten, Abklingzeit). use(ctx): ctx = {G, p (Spieler), it, tier, dmg, S, aim:{x,y,z,ent}, slot}
+regArtifact({ id: 'wurfbeutel', name: 'Glutbeutel', icon: 'pouch', col: '#ff7a2a', cost: 30, cd: 9, tags: ['schaden', 'feuer'], desc: 'Entfacht einen Feuerring um dich, der Gegner in Brand setzt.',
+  use(c) { const p = c.p; FX.ring(p.x, p.y + 0.3, p.z, 0.5, 30, { out: 9, life: 0.5, size: 0.35, col: [1, 0.6, 0.2], col2: [1, 0.2, 0.05] }); AUDIO.play('fire', 1); for (const e of enemiesNear(p.x, p.z, 4.5)) { dealDamage(e, c.dmg * 0.8, { src: p, kind: 'artifact', knock: 4, status: [['burn', 4, c.dmg * 0.2]] }); } } });
+regArtifact({ id: 'frostkristall', name: 'Frostkristall', icon: 'orb', col: '#7ad8ff', cost: 35, cd: 12, tags: ['kontrolle', 'frost'], desc: 'Lässt nahe Gegner gefrieren.',
+  use(c) { const p = c.p; FX.ring(p.x, p.y + 0.3, p.z, 0.5, 30, { out: 9, life: 0.5, size: 0.3, col: [0.7, 0.9, 1] }); AUDIO.play('ice', 1); for (const e of enemiesNear(p.x, p.z, 5)) { dealDamage(e, c.dmg * 0.4, { src: p, kind: 'artifact', status: [['freeze', 2.5, 1], ['slow', 5, 1]] }); } } });
+regArtifact({ id: 'lebenstotem', name: 'Lebenstotem', icon: 'totem', col: '#7aff8a', cost: 45, cd: 22, tags: ['heilung'], desc: 'Stellt ein Totem auf, das dich und Begleiter heilt.',
+  use(c) { const p = c.p; AUDIO.play('heal', 1); spawnZone({ x: p.x, y: p.y, z: p.z, r: 4, life: 8, team: TEAM.HERO, tick: 0.5, decal: { type: 5, col: [0.5, 1, 0.5], a: 0.7 }, onTick: (e) => e.heal(e.maxHp * 0.03 * c.tier), particles: (z) => { if (rnd() < 0.4) FX.add({ x: z.x + rnd.range(-3, 3), y: z.y + 0.2, z: z.z + rnd.range(-3, 3), vy: 1.5, life: 1, size: 0.15, col: [0.5, 1, 0.5] }); } }); } });
+regArtifact({ id: 'donnerkeil', name: 'Donnerkeil', icon: 'scepter', col: '#d0e0ff', cost: 30, cd: 8, tags: ['schaden', 'blitz'], desc: 'Ein Kettenblitz springt zwischen Gegnern.',
+  use(c) { const p = c.p; const t = c.aim && c.aim.ent && c.aim.ent.alive ? c.aim.ent : nearestEnemy(p.x, p.z, 12); if (!t) { UI.toast('Kein Ziel in Reichweite'); return false; } chainLightning(p, t, c.dmg * 1.2, 4 + c.tier, { src: p, noHooks: true }); } });
+regArtifact({ id: 'wolfspfeife', name: 'Wolfspfeife', icon: 'horn', col: '#c0c0c8', cost: 50, cd: 25, tags: ['beschwörung'], desc: 'Ruft zwei Wölfe herbei, die an deiner Seite kämpfen.',
+  use(c) { for (let i = 0; i < 2; i++) summonCompanion('wolf', { life: 20, power: 1 + (c.tier - 1) * 0.4 }); } });
+regArtifact({ id: 'schildkuppel', name: 'Schildkuppel', icon: 'lantern', col: '#ffe080', cost: 30, cd: 16, tags: ['schutz'], desc: 'Eine Kuppel blockt alle Geschosse.',
+  use(c) { const p = c.p; G.run.domes.push({ x: p.x, y: p.y, z: p.z, r: 4, t: 6 + c.tier }); AUDIO.play('shield', 1); } });

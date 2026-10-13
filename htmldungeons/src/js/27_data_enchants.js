@@ -1,0 +1,7 @@
+// Verzauberungen (Runenbücher, beim Runenschmied einsetzbar). gear: 'melee'|'ranged'|'armor'. tiers: Werte I/II/III. Hooks wie bei Effekten.
+regEnchant({ id: 'flammenwelle', name: 'Flammenwelle', gear: 'melee', tiers: [40, 70, 100], desc: 'Letzter Comboschlag sendet eine Feuerwelle ({v}% Schaden).',
+  onFinal: (c) => { const p = c.p; const f = p.fwd(); for (let i = 1; i <= 5; i++) { const x = p.x + f[0] * i * 1.1, z = p.z + f[1] * i * 1.1; FX.burst(x, p.y + 0.3, z, 4, { speed: 2, life: 0.4, size: 0.3, col: [1, 0.6, 0.2], col2: [1, 0.2, 0.05], up: 1 }); for (const e of enemiesNear(x, z, 1.4)) dealDamage(e, c.dmg * c.v / 100 * 0.5, { src: p, kind: 'artifact', noHooks: true, status: [['burn', 3, c.dmg * 0.1]] }); } AUDIO.play('fire', 0.6); } });
+regEnchant({ id: 'kettenpfeil', name: 'Kettenpfeil', gear: 'ranged', tiers: [20, 35, 50], desc: '{v}% Chance, dass Treffer auf weitere Gegner überspringen.',
+  onHit: (c) => { if (c.kind === 'ranged' && rnd() < c.v / 100) chainLightning(c.src, c.target, c.dmg * 0.5, 2, { src: c.src, col: [1, 0.9, 0.6] }); } });
+regEnchant({ id: 'doppelrolle', name: 'Doppelrolle', gear: 'armor', tiers: [1, 1, 2], desc: '+{v} zusätzliche Rolle(n) direkt hintereinander.', stat: (S, v) => { S.rollCharges += v; } });
+regEnchant({ id: 'schattenrolle', name: 'Schattenrolle', gear: 'armor', tiers: [1, 1.5, 2], desc: 'Rollen hüllt dich {v} s in Schatten (unsichtbar für Gegner).', onRoll: (c) => { c.p.addStatus('invis', c.v, 1); } });
