@@ -276,7 +276,7 @@ UI.reg('heroselect', {
     }
   },
   close(inst) {
-    const title = UI.stack.find((s) => s.id === 'title'); if (title) title.el.classList.remove('ttl-away');
+    const title = UI.stack.find((s) => s.id === 'title'); if (title && !inst.going) title.el.classList.remove('ttl-away');
     if (inst.st && !inst.going) inst.st.setMode('title', { dur: 1.8 });
   },
 });
