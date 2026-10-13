@@ -14,6 +14,8 @@
 // 'shore' (begehbar, neben Wasser), 'room' (in einem Raum), 'corr' (Gang), 'any' (alles außer Lava/Wasser)
 
 const BIOME_DRESS = {};
+// Ambient-Effekte je Name (BIOMES[id].ambient): AMBIENT_FX[name] = (run, player, dt) => { FX.add(...) } – ersetzt die eingebauten
+const AMBIENT_FX = {};
 function regDress(id, fn) { BIOME_DRESS[id] = fn; }
 const DRESS_REGION = 24;
 

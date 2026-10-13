@@ -120,6 +120,7 @@ gold hair bark glow feather slime rune brick thatch moss ice sand metal gem pape
   `D.mesh(id,x,y,z,ry,sc,{rx,rz,tint})`, `D.custom(x,z,(mb)=>…)`, Abfragen `D.topAt(x,z)`, `D.kindAt`, `D.groundY`, `D.wallDist[k]`,
   `D.free/ block(x,z,r)`, `D.rng`, `D.q` (Qualitätsfaktor 0.35/0.65/1). Filter `on`: `walk edge open wall wallEdge wallDeep blocked water
   shore lava lavaEdge room corr any` oder Funktion. Deko hat **keine Kollision** → große Objekte nie auf `walk`, außer bewusst am Rand.
+* Ambient-Partikel je Biom: `BIOMES[id].ambient = 'name'` + `AMBIENT_FX[name] = (run, player, dt) => { FX.add(…) }` (35_dress.js).
 * Umgebungsleben: `spawnWildlife(run)` (falls definiert) wird nach der Deko aufgerufen (Level) – das Lager ruft es selbst auf.
 * Requisiten (32_props.js): `Prop`-Unterklassen mit `draw(R)`/`update(dt)`/`interact()`; Gegenstände am Boden `Pickup`.
 

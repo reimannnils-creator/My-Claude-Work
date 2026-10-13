@@ -385,6 +385,8 @@ class Run {
   ambient(dt) {
     const p = G.player; if (!p) return;
     const a = this.bio.ambient;
+    // Eigene Ambient-Effekte je Biom (AMBIENT_FX in 35_dress.js), z. B. AMBIENT_FX.blaetter = (run, p, dt) => {...}
+    if (AMBIENT_FX[a]) { AMBIENT_FX[a](this, p, dt); return; }
     const n = rnd() < dt * 20 ? 1 : 0;
     for (let i = 0; i < n; i++) {
       const x = p.x + rnd.range(-14, 14), z = p.z + rnd.range(-14, 14), y = p.y + rnd.range(0, 6);
