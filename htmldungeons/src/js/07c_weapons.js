@@ -1,11 +1,22 @@
 // Waffenmodelle (Handkoordinaten) – Boxen oder echte Meshes (mx).
 
 // ---------- Waffen (in Handkoordinaten: Griff am Ursprung, Klinge entlang +Z) ----------
-// Erweiterbar: WEAPON_MODELS[kind] = (col) => [bx(...), ...]; ICON_PAINT[kind] = (P) => {...} (P: px, line, rect, col, metal, wood, acc, glow, dark)
+// Erweiterbar: WEAPON_MODELS[kind] = (col) => [bx(...)|mx(...), ...] überschreibt eine Art komplett (Register für andere Pakete).
+// Standard: echte Meshes aus 12c_mesh_weapons*.js (weaponMeshParts). col: {metal, wood, acc, glow, em, variant, id}.
+// ICON_PAINT[kind] = (P) => {...} (P: px, line, rect, col, metal, wood, acc, glow, dark)
 const WEAPON_MODELS = {};
 const ICON_PAINT = {};
 function weaponBoxes(kind, col = {}) {
   if (WEAPON_MODELS[kind]) return WEAPON_MODELS[kind](col);
+  if (typeof weaponMeshParts === 'function') {
+    try { const parts = weaponMeshParts(kind, col); if (parts && parts.length) return parts; } catch (e) { console.warn('Waffenmodell ' + kind + ': ' + e.message); }
+  }
+  return weaponBoxesLegacy(kind, col);
+}
+// Drehung der Waffe in der Hand beim Zielen (Bogen/Armbrust): Sehne/Schaft zeigen dann richtig nach vorn.
+function weaponAimRot(kind) { return kind === 'bogen' || kind === 'langbogen' || kind === 'armbrust' ? [Math.PI / 2, 0, 0] : [0, 0, 0]; }
+// Alte Boxmodelle (Rückfall, falls die Mesh-Waffen fehlen)
+function weaponBoxesLegacy(kind, col = {}) {
   const metal = col.metal || '#cfd6de', wood = col.wood || '#6b4a2b', acc = col.acc || '#e0b040', em = col.em || 0, glow = col.glow || metal;
   switch (kind) {
     case 'schwert': return [bx([0, 0, 0], [0.09, 0.09, 0.28], wood), bx([0, 0, 0.17], [0.34, 0.08, 0.07], acc), bx([0, 0, 0.62], [0.12, 0.05, 0.84], metal, em), bx([0, 0, 1.06], [0.08, 0.05, 0.1], metal, em)];
