@@ -2,7 +2,7 @@
 // GAME.toTitle() erzeugt eine StageRun als G.run (Modus 'title'). Schnittstelle wie Run: world, env, update(dt), draw(R).
 
 const TITLE_ENV = {
-  sunDir: V3.norm([0.42, 0.17, 0.9]), sunCol: [2.0, 1.08, 0.58], skyCol: [0.36, 0.34, 0.6], groundCol: [0.28, 0.18, 0.15],
+  sunDir: V3.norm([0.1, 0.13, 0.99]), sunCol: [1.8, 0.98, 0.52], skyCol: [0.36, 0.34, 0.6], groundCol: [0.28, 0.18, 0.15],
   fogCol: [0.86, 0.46, 0.44], fogDen: 0.0018, fogHeight: -42, zenith: [0.09, 0.07, 0.3], horizon: [1.15, 0.5, 0.4], stars: 0.35, shadowExtent: 16, wind: 1.2,
 };
 // Persönliche Gesten je Held (sitzend). k = Sitzanteil 0..1, t = Zeit, h = Heldenobjekt
@@ -172,8 +172,8 @@ class StageRun {
     const st = this.shot || 0, u = this.shotT;
     if (st === 1) {
       // tief am Feuer, Blick durch die Flammen auf die Helden
-      out.pos[0] = 0.9 - u * 0.06; out.pos[1] = 1.45 + u * 0.012; out.pos[2] = -3.5 + u * 0.02;
-      out.target[0] = (wide ? 2.1 : 0.3) - u * 0.03; out.target[1] = 1.05; out.target[2] = 3.6; out.fov = 44;
+      out.pos[0] = -1.4 + u * 0.08; out.pos[1] = 1.95 + u * 0.01; out.pos[2] = -7.2 + u * 0.05;
+      out.target[0] = (wide ? 2.3 : 0.3) - u * 0.03; out.target[1] = 1.25; out.target[2] = 3.4; out.fov = 40;
       return;
     }
     if (st === 2) {
@@ -265,6 +265,8 @@ class StageRun {
       R.addLight(p[0] - Math.sin(h.seat.th) * 1.2, h.ground + 2.6, p[2] - Math.cos(h.seat.th) * 1.2, 5.5, 1.6 * k, 1.25 * k, 0.7 * k);
       if (k > 0.05) R.pushDecal(p[0], h.ground + 0.04, p[2], 0.95, 4, 1, 0.78 * pu, 0.35, 0.9 * k);
     }
+    // Lagerhund schläft am Feuer (Atmen)
+    { const br = 1 + Math.sin(t * 1.7) * 0.035; M4.identity(_stM); M4.translate(_stM, -0.15, stgH(-0.15, 2.3) + 0.01, 2.3); M4.rotateY(_stM, 1.9); M4.scale(_stM, 1.05, 1.05 * br, 1.05); R.pushMesh('ttl_dog', _stM); }
     // Runenbuch schwebt vor Nia
     if (nia) { const b = this.niaBook(nia); M4.identity(_stM); M4.translate(_stM, b[0], b[1], b[2]); M4.rotateY(_stM, nia.yaw + Math.PI); M4.rotateX(_stM, -0.5 + Math.sin(t * 1.1) * 0.05); R.pushMesh('ttl_runebook', _stM, 1, 1, 1, 0.2); R.pushParticle(b[0], b[1] + 0.05, b[2], 0.7, 0.4, 0.8, 1, 0.35, true, 1, 0); }
     // Windmühle

@@ -301,6 +301,36 @@ regMesh('ttl_ash', (m) => {
   for (let i = 0; i < N; i++) { const a0 = i / N * TAU, a1 = (i + 1) / N * TAU, r0 = 1.55 + Math.sin(i * 1.7) * 0.18, r1 = 1.55 + Math.sin((i + 1) * 1.7) * 0.18; m.color(stgHex([0.25 + r() * 0.05, 0.22, 0.2])).mat('dirt'); m.triFlat([0, 0.012, 0], [Math.cos(a1) * r1, 0.008, Math.sin(a1) * r1], [Math.cos(a0) * r0, 0.008, Math.sin(a0) * r0]); }
   m.color('#1c1714').mat(-1); for (let i = 0; i < 9; i++) { const a = r() * TAU, d = r.range(0.9, 1.4); m.save().t(Math.cos(a) * d, 0.03, Math.sin(a) * d).ry(r() * 3); m.box(r.range(0.08, 0.2), 0.04, 0.05, { bevel: 0.01 }); m.restore(); }
 });
+// Lagerhund, eingerollt am Feuer (atmet, wird dynamisch gezeichnet)
+regMesh('ttl_dog', (m) => {
+  m.color('#a8743a').mat('fur');
+  m.save().t(0, 0.17, 0).s(1.35, 0.6, 0.95); m.sphere(0.28, { seg: 12, rings: 8 }); m.restore();
+  m.color('#e8d8c0'); m.save().t(0.12, 0.13, 0.14).s(1.2, 0.6, 0.6); m.sphere(0.16, { seg: 10, rings: 6 }); m.restore();
+  // Kopf auf den Pfoten
+  m.color('#a8743a'); m.save().t(0.34, 0.14, 0.12); m.sphere(0.13, { seg: 10, rings: 7 }); m.restore();
+  m.color('#e8d8c0'); m.save().t(0.45, 0.1, 0.16).rz(-0.2).s(1.3, 0.75, 0.85); m.sphere(0.07, { seg: 8, rings: 5 }); m.restore();
+  m.color('#1a1210').mat(-1); m.save().t(0.53, 0.115, 0.17); m.sphere(0.022, { seg: 6, rings: 4 }); m.restore();
+  for (const z of [0.07, 0.19]) { m.save().t(0.42, 0.18, z); m.box(0.045, 0.008, 0.02); m.restore(); }
+  m.color('#6a4422').mat('fur'); for (const z of [0.03, 0.22]) { m.save().t(0.3, 0.24, z).rx(z < 0.1 ? -0.5 : 0.5).rz(0.5); m.extrude([[-0.05, 0], [0.05, 0], [0, 0.11]], 0.025); m.restore(); }
+  // Vorderpfoten
+  m.color('#e8d8c0'); for (const z of [0.08, 0.2]) { m.save().t(0.5, 0.04, z).s(1.6, 0.7, 1); m.sphere(0.045, { seg: 7, rings: 4 }); m.restore(); }
+  // Schwanz um den Körper gelegt
+  m.color('#a8743a'); m.tube([[-0.34, 0.12, 0], [-0.32, 0.08, 0.22], [-0.1, 0.06, 0.3], [0.15, 0.05, 0.28]], (t) => lerp(0.06, 0.035, t), 7);
+  m.color('#f2ead8'); m.save().t(0.17, 0.05, 0.28); m.sphere(0.04, { seg: 7, rings: 4 }); m.restore();
+  m.jitter(0.04, 5);
+});
+// Steinbrücke (Bogen) für den Fluss im Tal
+regMesh('ttl_bridge', (m) => {
+  const N = 10, L = 14, W = 3.2, H = 2.2;
+  for (let i = 0; i < N; i++) {
+    const u0 = i / N, u1 = (i + 1) / N, x0 = (u0 - 0.5) * L, x1 = (u1 - 0.5) * L, y0 = Math.sin(u0 * Math.PI) * H, y1 = Math.sin(u1 * Math.PI) * H;
+    m.color(i % 2 ? '#9a9084' : '#8a8276').mat('cobble');
+    m.quadFlat([x0, y0 + 0.5, -W / 2], [x0, y0 + 0.5, W / 2], [x1, y1 + 0.5, W / 2], [x1, y1 + 0.5, -W / 2]);
+    m.mat('stone').color('#7a7268');
+    for (const z of [-W / 2, W / 2]) { m.quadFlat([x0, y0 + 0.5, z], [x1, y1 + 0.5, z], [x1, y1 - 0.9, z], [x0, y0 - 0.9, z]); m.quadFlat([x0, y0 + 0.5, z], [x0, y0 + 1.1, z], [x1, y1 + 1.1, z], [x1, y1 + 0.5, z]); }
+  }
+  m.color('#6a6258').mat('stone'); for (const x of [-L / 2 - 0.4, L / 2 + 0.4]) { m.save().t(x, -1.5, 0); m.box(1.6, 3, W + 0.4, { bevel: 0.1 }); m.restore(); }
+});
 // Kleines Fachwerkhaus (Ferne) und Bauernhof
 for (let k = 0; k < 3; k++) {
   regMesh('ttl_house' + k, (m) => {
@@ -493,6 +523,19 @@ function stgLayout() {
   }
   // Talnebel (große, weiche Schwaden)
   for (let i = 0; i < 26; i++) { const x = R0.range(-160, 200), z = R0.range(50, 260); L.mists.push([x, stgH(x, z) + R0.range(3, 7), z, R0.range(28, 52), R0() * 10]); }
+  // Wege im Tal (Dorf - Burg - Klippenfuß) und Brücke
+  const road = (pts, w) => {
+    const P = []; for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < 8; k++) P.push([lerp(pts[i][0], pts[i + 1][0], k / 8), lerp(pts[i][1], pts[i + 1][1], k / 8)]);
+    P.push(pts[pts.length - 1]); far.color('#a88a62').mat(-1);
+    for (let i = 0; i < P.length - 1; i++) {
+      const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * w / 2, nz = dx / l * w / 2;
+      if (stgRiverDist(a[0], a[1]) < 5 || stgRiverDist(b[0], b[1]) < 5) continue;
+      const q = (x, z) => [x, stgH(x, z) + 0.3, z];
+      far.quadFlat(q(a[0] + nx, a[1] + nz), q(a[0] - nx, a[1] - nz), q(b[0] - nx, b[1] - nz), q(b[0] + nx, b[1] + nz));
+    }
+  };
+  road([[-52, 122], [-30, 133], [0, 150], [28, 165]], 2.6); road([[28, 165], [60, 190], [78, 210]], 2.4); road([[-52, 122], [-40, 80], [-10, 40]], 2.2);
+  { const ang = Math.atan2(150 - 122, 0 + 52); bakeInto(far, 'ttl_bridge', -30, -42.6, 133, -ang, 1); }
   // Himmel: Wolken, Prisma-Leuchten, Splitter
   for (const [x, y, z, k, s] of [[-170, 52, 330, 0, 1.6], [-60, 66, 380, 1, 1.9], [90, 48, 310, 2, 1.5], [200, 70, 360, 0, 1.8], [-250, 34, 260, 1, 1.4], [40, 92, 420, 2, 2.2], [150, 30, 240, 1, 1.1]]) L.clouds.push({ x, y, z, k, s });
   L.auroras.push({ x: 10, y: 44, z: 230, k: 0, ry: 0.15, L: 280 }, { x: 110, y: 58, z: 270, k: 1, ry: -0.45, L: 200 }, { x: -80, y: 62, z: 280, k: 2, ry: 0.4, L: 220 });

@@ -293,7 +293,9 @@ const GAME = {
     for (let i = 0; i < 20 && !run.world.clearAt(cam.pos[0], cam.pos[2], cam.pos[1] - 1, 2); i++) cam.pos[1] += 2;
     R.post.paint = 1; R.time = 1;
     R.beginFrame(); run.draw(R); FX.draw(R);
-    R.render(run.world, cam, run.env, cam.target);
+    // etwas klarere Sicht als im Spiel (weniger Nebel), damit das Vorschaubild trägt
+    const env = Object.assign({}, run.env, { fogDen: (run.env.fogDen || 0.01) * 0.6 });
+    R.render(run.world, cam, env, cam.target);
     canvas.width = R.canvas.width; canvas.height = R.canvas.height;
     canvas.getContext('2d').drawImage(R.canvas, 0, 0);
     R.post.paint = 0;
