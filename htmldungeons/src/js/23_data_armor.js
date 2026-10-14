@@ -8,7 +8,7 @@
 
 regSet({ id: 'wanderer', name: 'Wanderkleidung', weight: 3, tags: ['bewegung'], base: { red: 0.1, hp: 8 },
   pieces: { helm: { name: 'Wanderkappe' }, chest: { name: 'Wanderjacke' }, legs: { name: 'Wanderhose' }, boots: { name: 'Wanderstiefel' } },
-  look: { helm: { style: 'cap', col: '#6a4a2a' }, chest: { shirt: '#5a7a4a', sleeve: '#6a8a5a', mat: 'cloth', belt: '#4a3020', pack: '#7a5a3a' }, legs: { pants: '#4a3a2a', mat: 'cloth' }, boots: { shoes: '#3a2a1a', mat: 'leather' } },
+  look: { helm: { style: 'cap', col: '#8a4a2a' }, chest: { shirt: '#b8905a', sleeve: '#a07a48', mat: 'cloth', belt: '#4a3020', pack: '#7a5a3a' }, legs: { pants: '#4a5a7a', mat: 'cloth' }, boots: { shoes: '#3a2a1a', mat: 'leather' } },
   desc: 'Bequem für lange Wege.', bonus4: { desc: '+8% Lauftempo', v: 8, stat: (S, v) => { S.speed *= 1 + v / 100; } } });
 
 regSet({ id: 'kundschafter', name: 'Kundschafterkluft', weight: 2, tags: ['jaeger', 'bewegung'], base: { red: 0.14, hp: 10, speed: 0.04 },

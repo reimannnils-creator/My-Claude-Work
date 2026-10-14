@@ -136,6 +136,7 @@ function drawProjectiles(R) {
   for (const p of G.run.projectiles) {
     const yaw = Math.atan2(p.vx, p.vz), pitch = -Math.atan2(p.vy, Math.hypot(p.vx, p.vz));
     const m = R.tmpM;
+    if (typeof drawProjMesh === 'function' && drawProjMesh(R, p, yaw, pitch)) continue; // Geschossmeshes (12c_mesh_weapons_b.js)
     if (p.kind === 'arrow' || p.kind === 'bolt') {
       M4.identity(m); M4.translate(m, p.x, p.y, p.z); M4.rotateY(m, yaw); M4.rotateX(m, pitch);
       const _b = M4.create(); M4.copy(_b, m); M4.scale(_b, 0.05, 0.05, p.kind === 'bolt' ? 0.6 : 0.8);
@@ -152,7 +153,9 @@ function drawProjectiles(R) {
   // steckende Pfeile
   for (const s of G.run.stuck) {
     const yaw = Math.atan2(s.vx, s.vz), pitch = -Math.atan2(s.vy, Math.hypot(s.vx, s.vz));
-    const m = R.tmpM; M4.identity(m); M4.translate(m, s.x, s.y, s.z); M4.rotateY(m, yaw); M4.rotateX(m, pitch); M4.translate(m, 0, 0, -0.3); M4.scale(m, 0.05, 0.05, 0.6);
+    const m = R.tmpM; M4.identity(m); M4.translate(m, s.x, s.y, s.z); M4.rotateY(m, yaw); M4.rotateX(m, pitch); M4.translate(m, 0, 0, -0.3);
+    if (typeof PROJ_MESH !== 'undefined' && R.pushMesh(PROJ_MESH.pfeil, m, 1, 1, 1, 0, 0, s.t > 8 ? 1 - (s.t - 8) / 2 : 1)) continue; // Pfeilmesh
+    M4.scale(m, 0.05, 0.05, 0.6);
     R.pushBox(m, 0.55, 0.4, 0.25, 0, 0, s.t > 8 ? 1 - (s.t - 8) / 2 : 1);
   }
 }

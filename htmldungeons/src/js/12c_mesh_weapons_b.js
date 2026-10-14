@@ -46,8 +46,8 @@ function wmBow(m, P, v, A, o) {
   A.wrap = { z0: -0.1, z1: 0.1, r: 0.03 };
 }
 function wmRing2(m, p, r, col) { m.save().t(p[0], p[1], p[2]).rx(Math.PI / 2).color(col).mat('metal'); m.torus(r, 0.007, 8, 4); m.restore(); }
-WPN.B.bogen = (m, P, v, A) => wmBow(m, P, v, A, { H: 0.6, depth: 0.17, r: 0.026, recK: 1 });
-WPN.B.langbogen = (m, P, v, A) => wmBow(m, P, v, A, { H: 0.86, depth: 0.2, r: 0.03, recK: 1.1 });
+WPN.B.bogen = (m, P, v, A) => wmBow(m, P, v, A, { H: 0.6, depth: 0.17, r: 0.034, recK: 1 });
+WPN.B.langbogen = (m, P, v, A) => wmBow(m, P, v, A, { H: 0.86, depth: 0.2, r: 0.038, recK: 1.1 });
 
 // ---------- Armbrust ----------
 WPN.B.armbrust = (m, P, v, A) => {
