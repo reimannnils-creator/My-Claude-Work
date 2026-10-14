@@ -435,7 +435,7 @@ class Run {
   }
   // ---------- Abschluss ----------
   onPlayerDeath() {
-    if (G.stats && G.stats.flags.phoenix && !this.phoenixUsed) { this.phoenixUsed = true; setTimeout(() => { const p = G.player; p.revive(p.x, p.y, p.z); p.hp = p.maxHp * 0.3; UI.toast('Aus der Asche erhoben!', 'gold'); FXK.explosion(p.x, p.y, p.z, 3, [1, 0.6, 0.2]); }, 900); return; }
+    if (G.stats && G.stats.flags.phoenix && !this.phoenixUsed) { this.phoenixUsed = true; setTimeout(() => { const p = G.player; p.revive(p.x, p.y, p.z); p.hp = p.maxHp * 0.3; UI.toast('Aus der Asche erhoben!', 'gold'); for (const c of [[1,.4,.5],[1,.85,.3],[.4,.8,1],[.6,1,.5],[.8,.5,1]]) FXK.explosion(p.x, p.y + 1, p.z, 1.6, c); }, 900); return; }
     this.stats.deaths++; G.profile.stats.deaths = (G.profile.stats.deaths || 0) + 1;
     if (this.kind !== 'level') { setTimeout(() => { const c = this.checkpoint; G.player.revive(c.x + 1.5, c.y, c.z); }, 1500); return; }
     if (this.revives > 0) {
