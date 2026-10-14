@@ -43,7 +43,7 @@ const GAME = {
     this.last = performance.now();
     requestAnimationFrame((t) => this.loop(t));
     this.toTitle();
-    window.__game = { G, GAME, UI, CUTSCENE, SAVE, LEVEL_BY_ID, LEVELS, riftSpec, DB, ENEMIES, spawnEnemy, genItem, RNG, BIOMES, HUD, INPUT, MB, MESHES, MESH_INFO, regMesh, buildMesh, bakeInto, MAT, M4, FX };
+    window.__game = { G, GAME, UI, CUTSCENE, SAVE, LEVEL_BY_ID, LEVELS, riftSpec, DB, ENEMIES, spawnEnemy, genItem, RNG, BIOMES, HUD, INPUT, MB, MESHES, MESH_INFO, regMesh, buildMesh, bakeInto, MAT, M4, FX, HEROES, heroDef, mkRig, drawRig, animate, weaponAttach };
   },
   globalKeys(e) {
     if (G.mode !== 'level' && G.mode !== 'hub') return;

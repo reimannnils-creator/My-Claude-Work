@@ -256,6 +256,8 @@ function humanoidDef(o = {}) {
   if (o.belt) P.push({ n: 'belt', p: 'torso', piv: [0, 0.08 * sc, 0], mesh: humMesh('belt', { B, col: o.belt, buckle: o.buckle || null, pouch: o.pouch || null }), ms: sc });
   if (o.pack) P.push({ n: 'pack', p: 'torso', piv: [0, torsoH * 0.5, -bd0 * sc / 2], mesh: humMesh('pack', { B, col: o.pack, roll: o.packRoll || null }), ms: sc });
   if (o.glowCore || o.pendant) { const g = !!o.glowCore, y = g ? 0.55 : 0.62; P.push({ n: 'core', p: 'torso', piv: [0, y * sc, (humTorsoZ(B, y) + (g ? 0.012 : 0.02)) * sc], mesh: humMesh('core', { col: o.glowCore || o.pendant }), ms: sc * (g ? 1 : 0.42) }); }
+  // Lustige Kleidungsdetails (12a_mesh_humanoid_spass.js): look.fun = ['schal', 'flicken', …]
+  if (o.fun && typeof humFun === 'function') for (const e of humFun(o.fun, { sc, hsF, torsoH, leg, B, fullHelm, hatLike, hood: !!hood, armor: !!o.armor, robe: !!o.robe })) P.push(e);
   if (o.extra) for (const e of o.extra) P.push(e);
   const def = mkDef(P);
   def.height = leg + torsoH + headS; def.kind = 'humanoid'; def.sc = sc; def.leg = leg; def.torsoH = torsoH;

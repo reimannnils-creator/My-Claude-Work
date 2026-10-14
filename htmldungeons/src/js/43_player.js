@@ -4,21 +4,21 @@
 // 'look' enthält die Mesh-Details (Frisur, Statur, Gesicht, Grundkleidung) für humanoidDef.
 const HEROES = [
   { id: 'liora', name: 'Liora', desc: 'Kundschafterin aus Lichtwacht', skin: '#e8b48e', hair: '#c4552a', longHair: true, eyes: '#2f7a4a', shirt: '#3f7a5a', pants: '#4a3a2a', shoes: '#3a2a1a',
-    look: { fem: true, hairStyle: 'pony', neck: 'v', trim: '#2a5a3e', bracers: '#7a5232', belt: '#5a3a22', mouth: 'laecheln', cheekFreckle: true } },
+    look: { fun: ['blume', { k: 'flicken', col: '#e8708c' }], fem: true, hairStyle: 'pony', neck: 'v', trim: '#2a5a3e', bracers: '#7a5232', belt: '#5a3a22', mouth: 'laecheln', cheekFreckle: true } },
   { id: 'brann', name: 'Brann', desc: 'Schmiedesohn mit großem Herz', skin: '#c88a64', hair: '#3a2418', beard: '#3a2418', eyes: '#4a3020', shirt: '#7a4a2a', pants: '#3a3a4a', shoes: '#2a1a10',
-    look: { bulky: true, hairStyle: 'kurz', beardStyle: 'voll', sleeves: 'kurz', apron: '#5a4030', belt: '#2e1e12', jaw: 0.06, browW: 1.35, mouth: 'laecheln', neck: 'rund' } },
+    look: { fun: ['loeffel', 'pilz'], bulky: true, hairStyle: 'kurz', beardStyle: 'voll', sleeves: 'kurz', apron: '#5a4030', belt: '#2e1e12', jaw: 0.06, browW: 1.35, mouth: 'laecheln', neck: 'rund' } },
   { id: 'kaito', name: 'Kaito', desc: 'Wanderer aus den Ostlanden', skin: '#e0b896', hair: '#141418', eyes: '#3a2a1a', shirt: '#2a4a8a', pants: '#2a2a3a', shoes: '#1a1a1a',
-    look: { hairStyle: 'knoten', slim: true, neck: 'rund', trim: '#d8b860', belt: '#a83030', bracers: '#1e2a48', mouth: 'ernst', jaw: 0.2 } },
+    look: { fun: [{ k: 'schal', col: '#c8382c', col2: '#f4ecd8' }, 'glocken'], hairStyle: 'knoten', slim: true, neck: 'rund', trim: '#d8b860', belt: '#a83030', bracers: '#1e2a48', mouth: 'ernst', jaw: 0.2 } },
   { id: 'mira', name: 'Mira', desc: 'Kräuterkundige mit flinken Händen', skin: '#8a5a3e', hair: '#1a1210', longHair: true, eyes: '#5a3a1a', shirt: '#8a3a6a', pants: '#3a2a3a', shoes: '#2a1a20',
-    look: { fem: true, hairStyle: 'locken', sleeves: 'kurz', neck: 'v', trim: '#d0a040', belt: '#5a3a22', pouch: '#6a7a3a', mouth: 'laecheln' } },
+    look: { fun: [{ k: 'blume', col: '#f8c0d8', col2: '#ffcc33', side: -1 }, { k: 'pilz', side: -1 }], fem: true, hairStyle: 'locken', sleeves: 'kurz', neck: 'v', trim: '#d0a040', belt: '#5a3a22', pouch: '#6a7a3a', mouth: 'laecheln' } },
   { id: 'tamsin', name: 'Tamsin', desc: 'Ehemalige Wache der Westmark', skin: '#f0c8a8', hair: '#e8d070', eyes: '#3a5a8a', shirt: '#6a6a7a', pants: '#3a4a5a', shoes: '#2a2a2a',
-    look: { fem: true, hairStyle: 'bob', shirtMat: 'leather', neck: 'schnur', gloves: '#4a3a2a', bracers: '#4a3a2a', belt: '#2e2a26', mouth: 'ernst' } },
+    look: { fun: ['baer', { k: 'flicken', col: '#f0c040' }], fem: true, hairStyle: 'bob', shirtMat: 'leather', neck: 'schnur', gloves: '#4a3a2a', bracers: '#4a3a2a', belt: '#2e2a26', mouth: 'ernst' } },
   { id: 'oskar', name: 'Oskar', desc: 'Alter Abenteurer mit Hut', skin: '#d8a888', hair: '#c8c8c8', beard: '#d8d8d8', eyes: '#3a4a5a', shirt: '#5a4a3a', pants: '#4a3a2a', shoes: '#2a1a10',
-    look: { hairStyle: 'kranz', beardStyle: 'voll', age: true, helmStyle: 'federhut', helmet: '#6a4a2a', helmCol2: '#3a2a1a', feather: '#c8402a', belt: '#4a3020', pack: '#7a5a3a', neck: 'schnur', shirtMat: 'leather' } },
+    look: { fun: ['socken', { k: 'flicken', col: '#6aa0d8' }], hairStyle: 'kranz', beardStyle: 'voll', age: true, helmStyle: 'federhut', helmet: '#6a4a2a', helmCol2: '#3a2a1a', feather: '#c8402a', belt: '#4a3020', pack: '#7a5a3a', neck: 'schnur', shirtMat: 'leather' } },
   { id: 'nia', name: 'Nia', desc: 'Junge Runenleserin', skin: '#6a4430', hair: '#e070a0', eyes: '#3a2a4a', shirt: '#3a6a8a', pants: '#2a3a4a', shoes: '#3a2a2a',
-    look: { fem: true, hairStyle: 'puffs', pendant: '#60e8ff', neck: 'rund', trim: '#e0c060', bracers: '#e0c060', bracersMat: 'gold', belt: '#2a3a50', mouth: 'laecheln', scale: 0.96 } },
+    look: { fun: ['brille', { k: 'pilz', col: '#a070e0' }], fem: true, hairStyle: 'puffs', pendant: '#60e8ff', neck: 'rund', trim: '#e0c060', bracers: '#e0c060', bracersMat: 'gold', belt: '#2a3a50', mouth: 'laecheln', scale: 0.96 } },
   { id: 'fenn', name: 'Fenn', desc: 'Fährtenleser aus dem Nebelforst', skin: '#d0a080', hair: '#6a8a3a', eyes: '#3a6a2a', shirt: '#4a5a2a', pants: '#3a3020', shoes: '#2a2010',
-    look: { hairStyle: 'seite', ears: 'spitz', slim: true, shirtMat: 'leather', neck: 'schnur', bracers: '#3e2e1c', belt: '#3a2a18', mouth: 'laecheln', stubble: '#4a5a2a' } },
+    look: { fun: [{ k: 'schal', col: '#4a8a4a', col2: '#e8d8a0' }, { k: 'flicken', col: '#d8a040' }], hairStyle: 'seite', ears: 'spitz', slim: true, shirtMat: 'leather', neck: 'schnur', bracers: '#3e2e1c', belt: '#3a2a18', mouth: 'laecheln', stubble: '#4a5a2a' } },
 ];
 
 // Aussehen aus Held + Rüstungsteilen zusammensetzen (Optionen für humanoidDef, siehe 07_models.js)

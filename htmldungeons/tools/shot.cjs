@@ -1,6 +1,7 @@
 // Screenshot-/Szenen-Werkzeug für HTML Dungeons (Entwicklung, nicht Teil des Spiels).
 // Aufruf: node htmldungeons/tools/shot.cjs [--html=pfad] [--out=bild.png] [--w=960] [--h=540] [--q=1] [--cut] [--wait=1500] [--steps="..."]
 // Schritte (getrennt durch ';;'):  hub | level:c1l1 | rift:3 | title | wait:ms | frames:n | shot:datei.png | key:KeyE | js:<Ausdruck>
+//   (oder --stepsfile=datei, ein Schritt je Zeile)
 //   'frames:n' wartet n gerenderte Bilder (Software-GPU ist langsam!). Ohne --cut werden Zwischensequenzen übersprungen (G.noCutscenes).
 //   js: Ausdruck läuft im Seitenkontext mit g = window.__game, G = g.G (z. B. js:G.player.x+=3).
 // Gibt Konsolenfehler, Seitenfehler und Render-Statistik aus. Exit 1 bei Fehlern.
@@ -22,7 +23,9 @@ const flag = (k) => process.argv.includes('--' + k);
   await page.evaluate(([q, cut]) => { const G = window.__game.G; G.R.setQuality(q); if (G.settings) G.settings.quality = q; if (!cut) G.noCutscenes = true; }, [Q, flag('cut')]);
   const frames = async (n) => { const f0 = await page.evaluate(() => window.__game.GAME.frames + window.__game.GAME.fpsT * 0 + (window.__game.__fc || 0)); await page.evaluate((n) => new Promise((res) => { let k = 0; const tick = () => { if (++k >= n) res(); else requestAnimationFrame(tick); }; requestAnimationFrame(tick); }), n); };
   const settle = async () => { await page.evaluate(() => { const G = window.__game.G; if (G.camCtl) G.camCtl.blend = 0; }); await frames(3); };
-  const steps = (arg('steps', 'hub') || '').split(';;').map((s) => s.trim()).filter(Boolean);
+  // --stepsfile=datei: ein Schritt je Zeile (praktisch für lange js:-Ausdrücke); sonst --steps="a;;b"
+  const sf = arg('stepsfile', ''); const stepSrc = sf ? require('fs').readFileSync(sf, 'utf8').split('\n') : (arg('steps', 'hub') || '').split(';;');
+  const steps = stepSrc.map((s) => s.trim()).filter(Boolean);
   let shots = 0;
   for (const st of steps) {
     try {
@@ -39,13 +42,13 @@ const flag = (k) => process.argv.includes('--' + k);
       else if (st.startsWith('wait:')) await page.waitForTimeout(+st.slice(5));
       else if (st.startsWith('frames:')) await frames(+st.slice(7));
       else if (st.startsWith('key:')) { await page.keyboard.down(st.slice(4)); await frames(2); await page.keyboard.up(st.slice(4)); }
-      else if (st.startsWith('shot:')) { await frames(2); await page.screenshot({ path: st.slice(5) }); shots++; }
+      else if (st.startsWith('shot:')) { await frames(2); await page.screenshot({ path: st.slice(5), timeout: 150000 }); shots++; }
       else if (st.startsWith('js:')) { const r = await page.evaluate((src) => { const g = window.__game, G = g.G; const v = (0, eval)('(function(g,G){return (' + src + ');})')(g, G); return v && v.then ? v.then((x) => JSON.stringify(x)) : JSON.stringify(v); }, st.slice(3)); if (r !== undefined) console.log('js>', String(r).slice(0, 2000)); }
       else console.log('Unbekannter Schritt:', st);
     } catch (e) { errs.push('[schritt ' + st + '] ' + e.message.split('\n')[0]); }
   }
   await page.waitForTimeout(+arg('wait', 600));
-  if (!shots) { await frames(2); await page.screenshot({ path: out }); }
+  if (!shots) { await frames(2); await page.screenshot({ path: out, timeout: 150000 }); }
   const stats = await page.evaluate(() => { const G = window.__game.G; return G.R ? G.R.stats : null; });
   console.log('stats', JSON.stringify(stats));
   const uniq = Array.from(new Set(errs));
