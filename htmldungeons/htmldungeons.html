@@ -186,88 +186,60 @@ body.playing #gl{cursor:none}
 #crosshair.full .ch{border-color:#ffd77a;box-shadow:0 0 10px #ffc84a}
 #crosshair.full i{background:#ffd77a}
 
-/* ---------- Unten Mitte: Zustände, Essenz, Aktionsleiste, EP ---------- */
-#hud-bottom{position:absolute;left:50%;bottom:8px;transform:translateX(-50%) scale(var(--hs));transform-origin:50% 100%;display:flex;flex-direction:column;align-items:center;gap:6px}
-#status{position:static;transform:none;display:flex;gap:6px;min-height:0}
-.st{position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:16px;background:none;border:0;clip-path:none;color:var(--c)}
-.st .sr{position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--c) var(--a,360deg),#0000 0);-webkit-mask:radial-gradient(circle,#0000 12px,#000 13px);mask:radial-gradient(circle,#0000 12px,#000 13px)}
-.st span{position:relative;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 40% 35%,#3a3026,#120d08);box-shadow:inset 0 0 0 1px #ffffff22;text-shadow:0 0 6px currentColor}
-.st.bad span{background:radial-gradient(circle at 40% 35%,#4a1a14,#140806)}
-.st small{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);font-size:10px;font-weight:bold;color:#fff;text-shadow:0 1px 0 #000,0 0 3px #000}
-.st em{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;white-space:nowrap;color:#fff;background:#000c;padding:1px 6px;border-radius:3px;opacity:0;transition:opacity .2s}
-.st:hover em{opacity:1}
+/* ---------- Unten Mitte: kompakte Pixel-Leiste ---------- */
+#hud-bottom canvas,#hud-bottom img{image-rendering:pixelated;image-rendering:crisp-edges}
+#hud-bottom{position:absolute;left:50%;bottom:10px;transform:translateX(-50%) scale(var(--hs));transform-origin:50% 100%;display:flex;flex-direction:column;align-items:center;gap:7px}
+/* Zustände */
+#status{position:static;transform:none;display:flex;gap:7px;min-height:0}
+.st{position:relative;width:27px;height:27px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#241a12;color:var(--c);font-size:14px;
+  box-shadow:0 -3px 0 #0b0705,0 3px 0 #0b0705,-3px 0 0 #0b0705,3px 0 0 #0b0705,inset 3px 3px 0 #54402a,inset -3px -3px 0 #120c07;clip-path:none}
+.st.bad{background:#3a1710;box-shadow:0 -3px 0 #0b0705,0 3px 0 #0b0705,-3px 0 0 #0b0705,3px 0 0 #0b0705,inset 3px 3px 0 #8a3a2a,inset -3px -3px 0 #240a06}
+.st span{margin-top:-1px;text-shadow:0 0 5px currentColor}
+.st i{position:absolute;left:3px;right:3px;bottom:3px;height:3px;background:#0b0705}
+.st i b{display:block;height:100%;background:var(--c)}
 .st.ending{animation:stBlink .4s steps(2) infinite}
 @keyframes stBlink{50%{opacity:.45}}
-
-#essbar{position:relative;left:auto;bottom:auto;transform:none;width:380px;height:13px;background:#06100fd8;border:2px solid #1a3a38;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px #000,inset 0 2px 4px #000}
-#essbar .fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#a8fff4,#2ec8b4 55%,#14786c);box-shadow:0 0 10px #4ff0e0;transition:width .15s}
-#essbar.full .fill{animation:essFull 1.2s ease-in-out infinite}
-@keyframes essFull{50%{filter:brightness(1.3);box-shadow:0 0 16px #8ffff0}}
-#essbar .ticks{position:absolute;inset:0;display:flex;justify-content:space-evenly}
-#essbar .ticks i{width:1px;background:#0006}
-#essbar span{position:absolute;inset:0;font-size:10px;font-weight:bold;letter-spacing:.5px;text-align:center;line-height:10px;color:#e8fffc;text-shadow:0 1px 0 #000,0 0 3px #000}
-
-#hotbar{position:relative;left:auto;bottom:auto;transform:none;display:flex;align-items:flex-end;gap:8px;padding:4px 18px 2px;background:radial-gradient(ellipse 50% 70% at 50% 100%,#0e0a0699,#0e0a0600)}
-.hb{position:relative;width:60px;height:60px;margin-bottom:6px;background:radial-gradient(circle at 50% 35%,#3a2e22,#14100b);border:0;border-radius:12px;box-shadow:0 4px 0 #000a,0 6px 12px #0008;display:flex;align-items:center;justify-content:center}
-.hb .hb-frame{position:absolute;inset:-3px;border-radius:14px;padding:3px;background:linear-gradient(160deg,var(--gold-a),var(--gold-b) 45%,var(--gold-c));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);pointer-events:none}
-.hb img{width:44px;height:44px;image-rendering:pixelated;filter:drop-shadow(0 2px 0 #000)}
-#hb-pot img{display:none}
-.hb .potion{width:46px;height:46px;filter:drop-shadow(0 2px 0 #000)}
-.hb .k{position:absolute;z-index:4;left:50%;bottom:-11px;top:auto;transform:translateX(-50%);min-width:22px;height:19px;line-height:17px;padding:0 5px;font-family:var(--fontH);font-size:12px;text-align:center;background:linear-gradient(#f6eedc,#c9bda2);color:#1a140c;border-radius:4px;border:1px solid #1a140c;border-bottom-width:3px;box-shadow:0 2px 3px #0008}
-#hud.pad .hb .k{background:linear-gradient(#5a6a7a,#2a3440);color:#fff;border-radius:9px}
-.hb .cd{position:absolute;inset:0;z-index:2;border-radius:12px;background:conic-gradient(#000000c8 var(--a,0deg),transparent 0)}
-.hb .cdt{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;font-family:var(--fontH);font-size:21px;color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000}
-.hb.noess img{filter:grayscale(.9) brightness(.55) drop-shadow(0 2px 0 #000)}
-.hb.noess .cost{color:#ff8a7a}
-.hb.empty .hb-frame{opacity:.45}
-.hb.empty::after{content:"";position:absolute;inset:16px;border:2px dashed #ffffff1c;border-radius:8px}
-.hb .cost{position:absolute;z-index:4;right:-4px;top:-6px;min-width:20px;height:18px;padding:0 4px;line-height:16px;text-align:center;font-size:11px;font-weight:bold;color:#bffff6;background:radial-gradient(circle at 40% 30%,#1e5c58,#0a2422);border:1px solid #4ff0e0aa;border-radius:9px;text-shadow:0 1px 0 #000}
-.hb .cost:empty{display:none}
-.hb .ready{position:absolute;inset:-4px;border-radius:15px;pointer-events:none;opacity:0}
-.hb.flash .ready{animation:hbReady .55s ease-out}
-@keyframes hbReady{0%{opacity:1;box-shadow:0 0 0 0 #ffe8a0,inset 0 0 18px #fff6d0}100%{opacity:0;box-shadow:0 0 0 12px #ffe8a000,inset 0 0 0 #fff0}}
-.hb.cooling img{filter:brightness(.7) drop-shadow(0 2px 0 #000)}
-
-#heart{position:relative;width:110px;height:104px;margin:0 6px 0}
-#heart svg{position:relative;width:100%;height:100%;filter:drop-shadow(0 5px 0 #000a) drop-shadow(0 0 calc(var(--heal,0) * 18px) #7aff7a)}
-#heart .halo{position:absolute;inset:8px;border-radius:50%;background:radial-gradient(circle,#ff40301f,#ff403000 70%);pointer-events:none}
-#heart.low{animation:hbeat 0.9s ease-in-out infinite}
-#heart.low .halo{background:radial-gradient(circle,#ff2a1a66,#ff2a1a00 70%)}
-@keyframes hbeat{0%,100%{transform:scale(1)}12%{transform:scale(1.07)}24%{transform:scale(.98)}36%{transform:scale(1.04)}}
-#heart .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:6px;line-height:.95;pointer-events:none}
-#heart .num b{font-family:var(--fontH);font-size:25px;color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000,1px 0 0 #000,-1px 0 0 #000}
-#heart .num small{font-size:10.5px;font-weight:bold;color:#ffd0c8;text-shadow:0 1px 0 #000}
-
-#roll{position:relative;left:auto;bottom:auto;display:flex;flex-direction:column-reverse;gap:4px;margin:0 2px 10px 0}
-#roll i{display:block;width:24px;height:24px;padding:3px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3a6a8a,#122838);border:2px solid #9ad8ff;box-shadow:0 0 8px #7ad0ff88,0 2px 0 #000;transition:all .2s}
-#roll i svg{display:block;width:100%;height:100%}
-#roll i.off{background:#1a1612;border-color:#4a4036;box-shadow:0 2px 0 #000;opacity:.7}
-#roll i.off svg{opacity:.25}
-
-#ammo{position:relative;left:auto;bottom:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:56px;margin:0 0 10px 4px;font-family:var(--fontH);text-shadow:0 2px 0 #000}
-#ammo svg{width:30px;height:30px;filter:drop-shadow(0 2px 0 #000)}
-#ammo b{font-size:22px;line-height:1;color:#fff}
-#ammo small{font-family:var(--font);font-size:9px;letter-spacing:1px;color:var(--ink3);font-weight:bold}
-#ammo.low b{color:#ff8a6a;animation:stBlink .6s steps(2) infinite}
-#ammo.pop b{animation:hudBump .4s ease-out}
-
+/* Essenz */
+#essrow{display:flex;align-items:center;gap:8px;position:relative}
+#essrow.full #essbar{animation:essFull 1s steps(2) infinite}
+@keyframes essFull{50%{filter:brightness(1.5)}}
+/* Aktionsleiste */
+#hotbar{position:relative;left:auto;bottom:auto;transform:none;display:flex;align-items:flex-end;gap:9px;padding:0 6px;background:none}
+.hb{position:relative;width:46px;height:46px;margin-bottom:3px;background:#1e160f;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 -3px 0 #0b0705,0 3px 0 #0b0705,-3px 0 0 #0b0705,3px 0 0 #0b0705,inset 3px 3px 0 #f0d078,inset -3px -3px 0 #7a521c,0 9px 0 -3px #0007}
+.hb::before{content:"";position:absolute;inset:3px;background:linear-gradient(#2e2318,#1a120b);z-index:0}
+.hb img{position:relative;z-index:1;width:32px;height:32px;filter:drop-shadow(2px 2px 0 #000a)}
+.hb .cd{position:absolute;left:3px;right:3px;top:3px;height:0;background:#000000c0;z-index:2;border-bottom:2px solid #ffffff30}
+.hb .pxt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4}
+.hb .pxk{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);z-index:5}
+.hb .pxc{position:absolute;right:-6px;top:-8px;z-index:5}
+.hb.noess img{filter:grayscale(1) brightness(.5) drop-shadow(2px 2px 0 #000a)}
+.hb.empty::before{background:#17110b}
+.hb.empty img{display:none}
+.hb.empty::after{content:"";position:absolute;inset:14px;border:3px dotted #ffffff22;z-index:1}
+.hb .ready{position:absolute;inset:-3px;pointer-events:none;opacity:0;z-index:6}
+.hb.flash .ready{animation:hbReady .5s steps(5) forwards}
+@keyframes hbReady{0%{opacity:1;box-shadow:inset 0 0 0 4px #fff6c8,0 0 0 4px #fff6c8}100%{opacity:0;box-shadow:inset 0 0 0 0 #fff6c800,0 0 0 10px #fff6c800}}
+.hb.cooling img{filter:brightness(.65) drop-shadow(2px 2px 0 #000a)}
+/* Herz */
+#heart{position:relative;width:75px;height:66px;margin:0 2px;filter:drop-shadow(0 4px 0 #0008)}
+#heart canvas{width:75px;height:66px;display:block;filter:drop-shadow(0 0 calc(var(--heal,0) * 7px) #7aff7a)}
+#heart.low{animation:hbeatPx .9s steps(1) infinite}
+@keyframes hbeatPx{0%{transform:scale(1)}15%{transform:scale(1.08)}30%{transform:scale(1)}45%{transform:scale(1.04)}60%,100%{transform:scale(1)}}
+/* Rolle, Pfeile */
+#roll{position:relative;left:auto;bottom:auto;display:flex;flex-direction:column-reverse;gap:4px;margin:0 3px 6px 0}
+#roll canvas{display:block}
+#ammo{position:relative;left:auto;bottom:auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:30px;margin:0 0 5px 3px}
+#ammo.low{animation:stBlink .6s steps(2) infinite}
+/* EP-Zeile */
 #xprow{display:flex;align-items:center;gap:8px}
-#lvl{position:relative;left:auto;bottom:auto;width:42px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,var(--gold-a),var(--gold-b) 50%,var(--gold-c));clip-path:polygon(50% 0,100% 18%,100% 72%,50% 100%,0 72%,0 18%);line-height:1}
-#lvl::before{content:"";position:absolute;inset:3px;background:linear-gradient(#3a2c1c,#140e08);clip-path:polygon(50% 0,100% 18%,100% 72%,50% 100%,0 72%,0 18%)}
-#lvl b{position:relative;font-family:var(--fontH);font-size:19px;color:var(--gold2);text-shadow:0 2px 0 #000;margin-top:2px}
-#lvl small{position:relative;font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--ink2)}
-#lvl.up{animation:lvlUp 1.4s ease-out}
-@keyframes lvlUp{0%{transform:scale(1.6);filter:brightness(2) drop-shadow(0 0 14px #ffd77a)}100%{transform:none}}
-#xpbar{position:relative;left:auto;bottom:auto;transform:none;width:420px;height:12px;background:#0c0905d8;border:2px solid #3a2c1a;border-radius:7px;overflow:hidden;box-shadow:0 0 0 1px #000,inset 0 2px 4px #000}
-#xpbar .fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#fff2b0,#e8b84a 55%,#9a6a18);box-shadow:0 0 8px #ffc84a;transition:width .3s}
-#xpbar .ticks{position:absolute;inset:0;display:flex;justify-content:space-evenly}
-#xpbar .ticks i{width:1px;background:#0007}
-#xpbar span{position:absolute;inset:0;font-size:9px;font-weight:bold;letter-spacing:.5px;text-align:center;line-height:8px;color:#fff6dc;text-shadow:0 1px 0 #000,0 0 3px #000}
-#revives{position:relative;left:auto;bottom:auto;display:flex;align-items:center;gap:4px;min-width:42px;font-size:12px;color:#ffd0c8;text-shadow:0 1px 0 #000}
-#revives svg{width:17px;height:17px}
-#revives b{font-family:var(--fontH);font-size:17px;color:#fff}
-#revives small{display:none}
-#revives.none svg{filter:grayscale(1) brightness(.6)}
+#lvl{position:relative;left:auto;bottom:auto;width:auto;height:auto;background:none;clip-path:none;display:block;line-height:0}
+#lvl::before{content:none}
+#lvl.up{animation:lvlUpPx 1s steps(8)}
+@keyframes lvlUpPx{0%,100%{filter:none;transform:none}30%{filter:brightness(2);transform:scale(1.6)}60%{filter:brightness(1.4);transform:scale(1.2)}}
+#xpbar{position:relative;left:auto;bottom:auto;transform:none;width:198px;height:12px;background:none;border:0;border-radius:0;overflow:visible;box-shadow:none}
+#revives{position:relative;left:auto;bottom:auto;display:flex;align-items:center;gap:4px;min-width:0;font-size:0}
+#revives.none canvas.ri{filter:grayscale(1) brightness(.5)}
 
 /* ---------- Bildschirmränder ---------- */
 #hurtv{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 55%,#c0100890 100%);box-shadow:none;opacity:0}
@@ -17242,6 +17214,87 @@ const HUD_ICONS = {
   check: '<svg viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.5" stroke="#9cf07a" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
+// ---------- Pixel-Darstellung für die untere Leiste ----------
+// 3×5-Pixelschrift: 15 Zeichen je Glyphe (3 Spalten, 5 Zeilen).
+const PXF = {
+  '0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111', '4': '101101111001001', '5': '111100111001111', '6': '111100111101111', '7': '111001010010010', '8': '111101111101111', '9': '111101111001111',
+  A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111', M: '101111111101101',
+  N: '110101101101101', O: '010101101101010', P: '110101110100100', Q: '111101101111001', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', Z: '111001010100111',
+  '/': '001001010100100', ':': '000010000010000', '+': '000010111010000', '-': '000000111000000', '.': '000000000000010', '%': '101001010100101', ' ': '000000000000000',
+};
+const pxW = (t) => Math.max(0, t.length * 4 - 1);
+function pxGlyphs(g, t, x, y, col) { g.fillStyle = col; for (let i = 0; i < t.length; i++) { const gl = PXF[t[i].toUpperCase()] || PXF[' ']; for (let k = 0; k < 15; k++) if (gl[k] === '1') g.fillRect(x + i * 4 + (k % 3), y + ((k / 3) | 0), 1, 1); } }
+// Beschriftung in ein Canvas (Pixel-Schrift, Schatten, optional Plakette). Zeichnet nur bei Änderung neu.
+function pxLabel(cv, text, o = {}) {
+  text = String(text); const key = text + '|' + (o.col || '') + (o.plate || '') + (o.sc || 2);
+  if (cv._k === key) return; cv._k = key;
+  const pad = o.plate ? 2 : 0, sh = o.noShadow || o.plate ? 0 : 1, w = pxW(text) + pad * 2 + sh, h = 5 + pad * 2 + sh;
+  const sc = o.sc || 2; cv.width = w; cv.height = h; cv.style.width = w * sc + 'px'; cv.style.height = h * sc + 'px';
+  const g = cv.getContext('2d'); g.clearRect(0, 0, w, h);
+  if (o.plate) { g.fillStyle = o.edge || '#0b0705'; g.fillRect(0, 0, w, h); g.fillStyle = o.plate; g.fillRect(1, 1, w - 2, h - 2); g.clearRect(0, 0, 1, 1); g.clearRect(w - 1, 0, 1, 1); g.clearRect(0, h - 1, 1, 1); g.clearRect(w - 1, h - 1, 1, 1); }
+  if (sh) pxGlyphs(g, text, pad + 1, pad + 1, o.shadow || '#000');
+  pxGlyphs(g, text, pad, pad, o.col || '#fff');
+}
+// Pixel-Symbole (Zeichenketten: . leer, Buchstaben = Farbe aus Palette)
+function pxIcon(cv, rows, pal, sc = 2) { const h = rows.length, w = rows[0].length; cv.width = w; cv.height = h; cv.style.width = w * sc + 'px'; cv.style.height = h * sc + 'px'; const g = cv.getContext('2d'); g.clearRect(0, 0, w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = pal[rows[y][x]]; if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } } }
+const PX_ARROW = ['.......dd', '......dwd', '.....dwd.', '....dwd..', '.r.dwd...', 'rrdwd....', '.rrd.....', 'rr.rr....', 'r...r....'];
+const PX_HEARTS = ['.dd.dd.', 'drrdrrd', 'drrrrrd', '.drrrd.', '..drd..', '...d...'];
+const PX_ROLL = ['..ddd..', '.dccwd.', 'dcccwcd', 'dcccccd', 'dcccccd', '.dcccd.', '..ddd..'];
+// Pixel-Leiste (Essenz / EP): Rahmen, Segmente, Glanzzeile
+function pxBar(cv, frac, th, w = 60, h = 5, sc = 3, segs = 10) {
+  const q = Math.round(clamp(frac, 0, 1) * (w - 2)), key = q + '|' + th.a + w;
+  if (cv._k === key) return; cv._k = key;
+  cv.width = w; cv.height = h; cv.style.width = w * sc + 'px'; cv.style.height = h * sc + 'px';
+  const g = cv.getContext('2d'); g.clearRect(0, 0, w, h);
+  g.fillStyle = '#0b0705'; g.fillRect(0, 0, w, h); g.clearRect(0, 0, 1, 1); g.clearRect(w - 1, 0, 1, 1); g.clearRect(0, h - 1, 1, 1); g.clearRect(w - 1, h - 1, 1, 1);
+  g.fillStyle = th.back; g.fillRect(1, 1, w - 2, h - 2);
+  g.fillStyle = th.a; g.fillRect(1, 1, q, h - 2);
+  g.fillStyle = th.hi; g.fillRect(1, 1, q, 1);
+  g.fillStyle = th.lo; g.fillRect(1, h - 2, q, 1);
+  g.fillStyle = th.seg; for (let i = 1; i < segs; i++) { const x = Math.round(i * (w - 2) / segs); g.fillRect(x, 1, 1, h - 2); }
+}
+const PX_ESS = { a: '#36c8b8', hi: '#a8fff2', lo: '#177a70', back: '#0e2624', seg: '#0b0705aa' };
+const PX_XP = { a: '#e8b84a', hi: '#fff0a8', lo: '#9a6a18', back: '#2a1e0e', seg: '#0b0705aa' };
+// Pixel-Herz: Maske per Herzkurve (einmal), Füllung je Bild
+const PXH = { W: 25, H: 22, ready: false };
+function pxHeartInit() {
+  const { W, H } = PXH, m = new Uint8Array(W * H); let yt = 99, yb = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const nx = (x + 0.5 - W / 2) / (W / 2) * 1.22, ny = -((y + 0.5 - H / 2) / (H / 2) * 1.2) + 0.1;
+    const a = nx * nx + ny * ny - 1; if (a * a * a - nx * nx * ny * ny * ny <= 0) { m[y * W + x] = 1; yt = Math.min(yt, y); yb = Math.max(yb, y); }
+  }
+  const at = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : m[y * W + x];
+  const kind = new Uint8Array(W * H); // 1 innen, 2 Rand innen (Gold), 3 Außenlinie
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (at(x, y)) { kind[y * W + x] = (!at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1)) ? 2 : 1; }
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!at(x, y) && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1))) kind[y * W + x] = 3;
+  PXH.kind = kind; PXH.yt = yt; PXH.yb = yb; PXH.ready = true;
+}
+function pxHeartDraw(cv, f, lagF, t, text, low) {
+  if (!PXH.ready) pxHeartInit();
+  const { W, H, kind, yt, yb } = PXH;
+  if (cv.width !== W) { cv.width = W; cv.height = H; cv._img = cv.getContext('2d').createImageData(W, H); }
+  const img = cv._img, d = img.data, rows = yb - yt + 1;
+  const line = yb + 1 - f * rows, lagLine = yb + 1 - Math.max(lagF, f) * rows;
+  const set = (i, hex) => { d[i * 4] = parseInt(hex.substr(1, 2), 16); d[i * 4 + 1] = parseInt(hex.substr(3, 2), 16); d[i * 4 + 2] = parseInt(hex.substr(5, 2), 16); d[i * 4 + 3] = 255; };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, k = kind[i]; if (!k) { d[i * 4 + 3] = 0; continue; }
+    if (k === 3) { set(i, '#0b0504'); continue; }
+    if (k === 2) { set(i, (x + y < W * 0.62 && y < H * 0.6) ? '#ffe08a' : (y > H * 0.5 ? '#8a5a1a' : '#d8a040')); continue; }
+    const wv = Math.sin(x * 0.8 + t * 3.2) > 0.35 ? -1 : 0, ly = line + wv;
+    if (y + 0.5 >= ly && f > 0.003) { const top = y + 0.5 < ly + 1.3; set(i, top ? '#ff9a80' : (y > yt + rows * 0.62 ? '#a5201c' : '#d8382c')); if (!top && ((x * 7 + y * 3) % 11) === 0) set(i, '#e85446'); }
+    else if (y + 0.5 >= lagLine && lagF > f) set(i, '#ffd2a8');
+    else set(i, ((x + y) & 1) ? '#2e0e0c' : '#3a1210');
+  }
+  // Glanzpunkte im linken Lappen
+  for (const [gx, gy] of [[4, 5], [5, 5], [4, 6], [8, 4]]) { const i = gy * W + gx; if (kind[i] === 1) set(i, '#fff2ea'); }
+  const g = cv.getContext('2d'); g.putImageData(img, 0, 0);
+  // Zahl in der Mitte (Pixel-Schrift mit Schatten)
+  const tw = pxW(text), tx = Math.round((W - tw) / 2), ty = Math.round(H * 0.4);
+  pxGlyphs(g, text, tx + 1, ty + 1, '#000'); pxGlyphs(g, text, tx, ty, low ? '#ffd8d0' : '#fff');
+}
+
 // Herzform (Umriss, 100×100)
 const HUD_HEART = 'M50 93 L13 56 C-5 38 5 8 29 8 C41 8 47 15 50 23 C53 15 59 8 71 8 C95 8 105 38 87 56 Z';
 
@@ -17250,7 +17303,7 @@ const HUD = {
   hpLag: 1, hpPrev: -1, healGlow: 0, waveT: 0, statusMax: {}, cdPrev: [0, 0, 0, 0], money: null, qPrev: {},
   init() {
     const h = this.el = $('#hud');
-    const slot = (id, key, extra = '') => `<div class="hb" id="${id}"><div class="hb-frame"></div><img alt=""><div class="cd"></div><div class="cdt"></div><span class="k">${key}</span>${extra}<div class="ready"></div></div>`;
+    const slot = (id) => `<div class="hb" id="${id}"><img alt=""><div class="cd"></div><canvas class="pxt"></canvas><canvas class="pxk"></canvas><canvas class="pxc"></canvas><div class="ready"></div></div>`;
     h.innerHTML = `
       <div id="hud-tl">
         <div id="topinfo"><div class="ti-title"><span class="ti-name"></span><span class="ti-sub"></span></div>
@@ -17274,108 +17327,89 @@ const HUD = {
       <div id="crosshair" class="hidden"><i class="t"></i><i class="r"></i><i class="b"></i><i class="l"></i><div class="dot"></div><div class="ch"></div></div>
       <div id="hud-bottom">
         <div id="status"></div>
-        <div id="essbar"><div class="fill"></div><div class="ticks"></div><span></span></div>
+        <div id="essrow"><canvas id="essbar"></canvas><canvas id="esstxt"></canvas></div>
         <div id="hotbar">
           <div id="roll"></div>
-          ${slot('hb-pot', 'Q', '<svg class="potion" viewBox="0 0 40 40"><path d="M16 4h8v4h-8z" fill="#8a5a34"/><path d="M17 8h6v6c5 1.5 9 5.4 9 11 0 6.6-5.4 11-12 11S8 31.6 8 25c0-5.6 4-9.5 9-11Z" fill="#dfe8f0" fill-opacity=".35" stroke="#e8f0f6" stroke-width="1.6"/><path d="M10.3 24c3-1.6 6.5 1.6 9.7 0s6.7-1.6 9.7 0c.2 5.2-4.3 9.6-9.7 9.6S10.1 29.2 10.3 24Z" fill="#e2483c"/><ellipse cx="15" cy="20" rx="2" ry="4" fill="#fff" fill-opacity=".55" transform="rotate(25 15 20)"/></svg>')}
-          ${slot('hb-a0', '1', '<span class="cost"></span>')}
-          <div id="heart"><div class="halo"></div>
-            <svg viewBox="-8 -6 116 112"><defs>
-              <clipPath id="hc"><path d="${HUD_HEART}"/></clipPath>
-              <linearGradient id="hliq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a62"/><stop offset=".45" stop-color="#e2382c"/><stop offset="1" stop-color="#7a0e0c"/></linearGradient>
-              <linearGradient id="hrim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".35" stop-color="#e2b04a"/><stop offset=".7" stop-color="#8a5a1c"/><stop offset="1" stop-color="#f0c86a"/></linearGradient>
-              <radialGradient id="hglass" cx=".35" cy=".25" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
-              <path d="${HUD_HEART}" fill="#1a0606" stroke="#000" stroke-width="12" stroke-linejoin="round"/>
-              <g clip-path="url(#hc)"><rect x="-10" y="0" width="120" height="100" fill="#2c0a0a"/>
-                <rect id="hlag" x="-10" y="100" width="120" height="100" fill="#ffb0a0" fill-opacity=".55"/>
-                <path id="hwave2" d="" fill="#a01a14"/><path id="hwave" d="" fill="url(#hliq)"/>
-                <g id="hbub"></g>
-                <rect x="-10" y="0" width="120" height="100" fill="url(#hglass)"/></g>
-              <path d="${HUD_HEART}" fill="none" stroke="url(#hrim)" stroke-width="5" stroke-linejoin="round"/>
-              <path d="${HUD_HEART}" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="1.2" transform="translate(50 50) scale(.9) translate(-50 -50)"/>
-              <path d="M24 18c-6 2-9 9-7 15" stroke="#fff" stroke-opacity=".7" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-            </svg><div class="num"><b></b><small></small></div></div>
-          ${slot('hb-a1', '2', '<span class="cost"></span>')}
-          ${slot('hb-a2', '3', '<span class="cost"></span>')}
-          <div id="ammo">${HUD_ICONS.arrow}<b></b><small></small></div>
+          ${slot('hb-pot')}
+          ${slot('hb-a0')}
+          <div id="heart"><canvas></canvas></div>
+          ${slot('hb-a1')}
+          ${slot('hb-a2')}
+          <div id="ammo"><canvas class="ai"></canvas><canvas class="an"></canvas></div>
         </div>
-        <div id="xprow"><div id="lvl"><b></b><small>Stufe</small></div><div id="xpbar"><div class="fill"></div><div class="ticks"></div><span></span></div><div id="revives"></div></div>
+        <div id="xprow"><div id="lvl"><canvas></canvas></div><canvas id="xpbar"></canvas><canvas id="xptxt"></canvas><div id="revives"><canvas class="ri"></canvas><canvas class="rn"></canvas></div></div>
       </div>
       <div id="hurtv"></div><div id="lowhp"></div>`;
-    // Das SVG nutzt nur dokumentinterne Referenzen (#hc, #hliq …) – keine externen Links.
     this.mm = $('#minimap canvas'); this.mmCtx = this.mm.getContext('2d');
-    $('#essbar .ticks').innerHTML = '<i></i>'.repeat(9);
-    $('#xpbar .ticks').innerHTML = '<i></i>'.repeat(19);
-    this.bub = $('#hbub');
-    this.bub.innerHTML = '<circle fill="#ffb0a0" fill-opacity=".5"/>'.repeat(6); // Bläschen in der Flüssigkeit
-    this.bubs = Array.from({ length: 6 }, (_, i) => ({ x: 25 + i * 10, y: 100 + i * 13, r: 1 + (i % 3), s: 8 + (i % 4) * 4 }));
+    this.potImg = this.potionIcon(); $('#hb-pot img').src = this.potImg;
+    pxIcon($('#ammo .ai'), PX_ARROW, { d: '#2a1a10', w: '#e8eef4', r: '#e85a4a' }, 3);
+    pxIcon($('#revives .ri'), PX_HEARTS, { d: '#2a0a08', r: '#e2483c' }, 2);
     const fit = () => { const s = clamp(Math.min(innerHeight / 940, innerWidth / 1500), 0.62, 1.6); document.documentElement.style.setProperty('--hs', s.toFixed(3)); };
     fit(); addEventListener('resize', fit);
     this.mmFog = this.makeFog();
   },
   // Gesprenkeltes Muster für Unerkundetes
   makeFog() { const c = document.createElement('canvas'); c.width = c.height = 168; const g = c.getContext('2d'); const id = g.createImageData(168, 168); for (let i = 0; i < 168 * 168; i++) { const v = 14 + hash3(i % 168, (i / 168) | 0, 7) * 10; id.data[i * 4] = v; id.data[i * 4 + 1] = v * 0.85; id.data[i * 4 + 2] = v * 0.7; id.data[i * 4 + 3] = 235; } g.putImageData(id, 0, 0); return id; },
-  potionIcon() { return ''; },
+  potionIcon() {
+    const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
+    const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    r(6, 1, 4, 2, '#8a5a34'); r(6, 3, 4, 2, '#dfe8f0'); r(4, 5, 8, 9, '#dfe8f0'); r(5, 7, 6, 6, '#e2483c'); r(6, 8, 2, 2, '#ff9a8a'); r(4, 14, 8, 1, '#9aa');
+    r(5, 6, 6, 1, '#ffb0a0'); r(3, 6, 1, 7, '#0b0705'); r(12, 6, 1, 7, '#0b0705');
+    const b = document.createElement('canvas'); b.width = b.height = 64; const bg = b.getContext('2d'); bg.imageSmoothingEnabled = false; bg.drawImage(c, 0, 0, 64, 64); return b.toDataURL();
+  },
   show(on) { this.el.classList.toggle('hidden', !on); this.shown = on; },
   update(dt) {
     const p = G.player, run = G.run, S = G.stats;
     if (!p || !run || !this.shown) return;
     const pad = INPUT.usingPad;
     this.el.classList.toggle('pad', pad);
-    // ---- Herz ----
+    // ---- Herz (Pixel) ----
     const f = clamp(p.hp / p.maxHp, 0, 1);
     if (this.hpPrev >= 0 && f > this.hpPrev + 0.005) this.healGlow = 1;
     if (f >= this.hpLag) { this.hpLag = f; this.lagHold = 0.45; } else if ((this.lagHold -= dt) <= 0) this.hpLag = Math.max(f, this.hpLag - dt * 0.7);
-    this.hpPrev = f;
-    this.healGlow = Math.max(0, this.healGlow - dt * 1.5);
-    this.waveT += dt;
-    const top = 8, bot = 93, lvl = top + (1 - f) * (bot - top) + (f >= 0.999 ? -4 : 0);
-    const wave = (amp, ph, sp) => { let d = `M-10 ${lvl}`; for (let x = -10; x <= 110; x += 6) d += ` L${x} ${(lvl + Math.sin(x * 0.09 + this.waveT * sp + ph) * amp).toFixed(2)}`; return d + ' L110 110 L-10 110 Z'; };
-    const amp = f > 0.02 && f < 0.995 ? 2.2 : 0.4;
-    $('#hwave').setAttribute('d', wave(amp, 0, 3.2)); $('#hwave2').setAttribute('d', wave(amp * 1.3, 2.1, 2.1));
-    $('#hlag').setAttribute('y', String(top + (1 - this.hpLag) * (bot - top)));
-    for (let i = 0; i < this.bubs.length; i++) {
-      const b = this.bubs[i]; b.y -= dt * b.s; if (b.y < lvl + 3) { b.y = 96; b.x = 20 + Math.random() * 60; }
-      const c = this.bub.children[i]; c.setAttribute('cx', (b.x + Math.sin(this.waveT * 2 + i) * 2).toFixed(1)); c.setAttribute('cy', b.y.toFixed(1)); c.setAttribute('r', f > 0.05 ? b.r : 0);
-    }
+    this.hpPrev = f; this.healGlow = Math.max(0, this.healGlow - dt * 1.5); this.waveT += dt;
     const ht = $('#heart'); ht.classList.toggle('low', f < 0.3 && p.alive); ht.style.setProperty('--heal', this.healGlow.toFixed(2));
-    const hn = Math.ceil(p.hp), hb = $('#heart .num b'); if (hb._v !== hn) { hb.textContent = hn; hb._v = hn; }
-    const mx = '/' + Math.ceil(p.maxHp), hs = $('#heart .num small'); if (hs._v !== mx) { hs.textContent = mx; hs._v = mx; }
+    ht.title = Math.ceil(p.hp) + ' / ' + Math.ceil(p.maxHp) + ' Leben';
+    pxHeartDraw($('canvas', ht), f, this.hpLag, this.waveT, String(Math.ceil(p.hp)), f < 0.3);
     // ---- Trank & Artefakte ----
     this.cd(0, '#hb-pot', p.potionCd, S.potionCd * S.potionCdMult);
-    $('#hb-pot .k').textContent = pad ? '▼' : 'Q';
+    pxLabel($('#hb-pot .pxk'), pad ? '↓' : 'Q', { plate: '#f2e8d0', col: '#1a140c', edge: '#1a140c', sc: 2 });
     const padKeys = ['LB', 'RB', 'LT'];
     for (let i = 0; i < 3; i++) {
       const it = G.profile.equip['art' + i], el = $('#hb-a' + i), img = $('img', el);
-      $('.k', el).textContent = pad ? padKeys[i] : String(i + 1);
+      pxLabel($('.pxk', el), pad ? padKeys[i] : String(i + 1), { plate: pad ? '#9fb0c0' : '#f2e8d0', col: '#1a140c', edge: '#1a140c', sc: 2 });
+      const cost = $('.pxc', el);
       if (it) {
         const url = ICON.get(it); if (img._u !== url) { img.src = url; img._u = url; } img.style.visibility = '';
-        const d = DB.artifacts[it.ref]; const c = $('.cost', el); if (c._v !== d.cost) { c.textContent = d.cost ? d.cost : ''; c._v = d.cost; }
+        const d = DB.artifacts[it.ref];
+        if (d.cost) { pxLabel(cost, String(d.cost), { plate: p.ess < d.cost ? '#7a2a22' : '#17625a', col: p.ess < d.cost ? '#ffb0a0' : '#c8fff6', edge: '#0b0705', sc: 2 }); cost.style.display = ''; } else cost.style.display = 'none';
         el.classList.toggle('noess', p.ess < d.cost); el.classList.remove('empty');
         this.cd(i + 1, '#hb-a' + i, p.artCd[i], d.cd * (1 - S.cd));
-      } else { img.style.visibility = 'hidden'; $('.cost', el).textContent = ''; el.classList.remove('noess'); el.classList.add('empty'); this.cd(i + 1, '#hb-a' + i, 0, 1); }
+      } else { img.style.visibility = 'hidden'; cost.style.display = 'none'; el.classList.remove('noess'); el.classList.add('empty'); this.cd(i + 1, '#hb-a' + i, 0, 1); }
     }
     // ---- Essenz ----
     const ef = clamp(p.ess / S.essMax, 0, 1);
-    $('#essbar .fill').style.width = (ef * 100).toFixed(1) + '%';
-    $('#essbar').classList.toggle('full', ef >= 0.999);
-    const et = Math.floor(p.ess) + ' / ' + S.essMax, es = $('#essbar span'); if (es._v !== et) { es.textContent = et; es._v = et; }
-    // ---- Rolle ----
+    pxBar($('#essbar'), ef, PX_ESS, 66, 5, 3, 10);
+    $('#essrow').classList.toggle('full', ef >= 0.999);
+    pxLabel($('#esstxt'), Math.floor(p.ess) + '/' + S.essMax, { col: '#a8fff2', sc: 2 });
+    // ---- Rolle (Pixel-Rauten) ----
     const rl = $('#roll'), want = S.rollCharges;
-    if (rl.children.length !== want) { rl.innerHTML = ''; for (let i = 0; i < want; i++) { const d = document.createElement('i'); d.innerHTML = HUD_ICONS.roll; rl.appendChild(d); } }
-    for (let i = 0; i < want; i++) rl.children[i].classList.toggle('off', i >= p.rollCharges);
+    if (rl.children.length !== want) { rl.innerHTML = ''; for (let i = 0; i < want; i++) { const c = document.createElement('canvas'); rl.appendChild(c); } rl._on = null; }
+    for (let i = 0; i < want; i++) { const on = i < p.rollCharges, c = rl.children[i]; if (c._on !== on) { c._on = on; pxIcon(c, PX_ROLL, on ? { d: '#0b0705', c: '#5ec8f0', w: '#d8f6ff' } : { d: '#0b0705', c: '#3a3a3e', w: '#4a4a50' }, 2); } }
     // ---- Pfeile ----
     const rb = p.rangedBase(), am = $('#ammo');
     am.classList.toggle('hidden', !rb);
-    if (rb) { const ab = $('b', am); if (ab._v !== p.ammo) { if (ab._v !== undefined && p.ammo > ab._v) am.classList.remove('pop'), void am.offsetWidth, am.classList.add('pop'); ab.textContent = p.ammo; ab._v = p.ammo; } am.classList.toggle('low', p.ammo <= 3); $('small', am).textContent = pad ? 'RT' : 'Pfeile'; }
+    if (rb) { pxLabel($('.an', am), String(p.ammo), { col: p.ammo <= 3 ? '#ff9a80' : '#fff', sc: 3 }); am.classList.toggle('low', p.ammo <= 3); }
     // ---- Wiederbelebungen ----
     const rv = run.revives !== undefined && run.kind === 'level' ? run.revives : null, rve = $('#revives');
-    if (rve._v !== rv) { rve.innerHTML = rv === null ? '' : HUD_ICONS.heartSmall + `<b>${rv}</b><small>Wiederbelebungen</small>`; rve._v = rv; rve.classList.toggle('none', rv === 0); }
+    rve.classList.toggle('hidden', rv === null); if (rv !== null) { pxLabel($('.rn', rve), String(rv), { col: rv ? '#fff' : '#8a7060', sc: 2 }); rve.classList.toggle('none', rv === 0); }
     // ---- Erfahrung ----
     const prof = G.profile, need = xpForLevel(prof.level);
-    $('#xpbar .fill').style.width = clamp(prof.xp / need * 100, 0, 100).toFixed(2) + '%';
-    const lv = $('#lvl b'); if (lv._v !== prof.level) { if (lv._v !== undefined) { const l = $('#lvl'); l.classList.remove('up'); void l.offsetWidth; l.classList.add('up'); } lv.textContent = prof.level; lv._v = prof.level; }
-    const xt = `${fmt(Math.floor(prof.xp))} / ${fmt(need)} EP`, xs = $('#xpbar span'); if (xs._v !== xt) { xs.textContent = xt; xs._v = xt; }
+    pxBar($('#xpbar'), clamp(prof.xp / need, 0, 1), PX_XP, 66, 4, 3, 10);
+    pxLabel($('#lvl canvas'), String(prof.level), { plate: '#e8b84a', col: '#2a1a06', edge: '#2a1a06', sc: 3 });
+    if (this.lvPrev !== undefined && prof.level > this.lvPrev) { const l = $('#lvl'); l.classList.remove('up'); void l.offsetWidth; l.classList.add('up'); }
+    this.lvPrev = prof.level;
+    pxLabel($('#xptxt'), `${Math.floor(prof.xp)}/${need}`, { col: '#ffe3a0', sc: 2 });
     // ---- Oben links ----
     const nm = $('#topinfo .ti-name'), title = run.title || '';
     if (nm._v !== title) { nm.textContent = title; nm._v = title; const sub = $('#topinfo .ti-sub'); sub.textContent = run.kind === 'level' ? (run.spec && run.spec.rift ? 'Splitterriss · Tiefe ' + run.spec.depth : run.spec && run.spec.chapter ? 'Kapitel ' + run.spec.chapter + ' · Mission ' + run.spec.idx : 'Geheimer Ort') : 'Sicherer Hafen'; }
@@ -17391,16 +17425,16 @@ const HUD = {
     if (run.kind === 'level') { const t = fmtTime(run.time), tb = $('b', tc); if (tb._v !== t) { tb.textContent = t; tb._v = t; } }
     const th = run.kind === 'level' ? `<span class="tl">${HUD_ICONS.skull}<b>Bedrohung ${run.threat}</b></span>${run.event ? `<span class="ev">${run.event.name}</span>` : ''}` : '';
     const the = $('#threat'); if (the._h !== th) { the.innerHTML = th; the._h = th; the.classList.toggle('hidden', !th); }
-    // ---- Zustände ----
+    // ---- Zustände (Pixel-Kacheln mit Restzeit-Balken) ----
     const st = $('#status'); let keys = [];
-    for (const k in p.status) { const s = p.status[k]; if (!STATUS[k] || !s || s.t <= 0) continue; keys.push(k); if (!this.statusMax[k] || s.t > this.statusMax[k]) this.statusMax[k] = s.t; }
+    for (const k in p.status) { const s2 = p.status[k]; if (!STATUS[k] || !s2 || s2.t <= 0) continue; keys.push(k); if (!this.statusMax[k] || s2.t > this.statusMax[k]) this.statusMax[k] = s2.t; }
     for (const k in this.statusMax) if (!keys.includes(k)) delete this.statusMax[k];
     const sig = keys.join(',');
     if (st._sig !== sig) {
-      st.innerHTML = keys.map((k) => { const d = STATUS[k]; return `<div class="st${d.bad ? ' bad' : ''}" data-k="${k}" style="--c:${rgbCss(d.col)}"><div class="sr"></div><span>${d.icon}</span><em>${d.name}</em><small></small></div>`; }).join('');
+      st.innerHTML = keys.map((k) => { const d = STATUS[k]; return `<div class="st${d.bad ? ' bad' : ''}" data-k="${k}" style="--c:${rgbCss(d.col)}" title="${d.name}"><span>${d.icon}</span><i><b></b></i></div>`; }).join('');
       st._sig = sig;
     }
-    for (const n of st.children) { const k = n.dataset.k, s = p.status[k]; if (!s) continue; const fr = clamp(s.t / (this.statusMax[k] || 1), 0, 1); n.style.setProperty('--a', (fr * 360).toFixed(0) + 'deg'); const tt = s.t < 99 ? Math.ceil(s.t) + 's' : ''; const sm = $('small', n); if (sm._v !== tt) { sm.textContent = tt; sm._v = tt; } n.classList.toggle('ending', s.t < 2); }
+    for (const n of st.children) { const k = n.dataset.k, s2 = p.status[k]; if (!s2) continue; const fr = clamp(s2.t / (this.statusMax[k] || 1), 0, 1); $('i b', n).style.width = (Math.round(fr * 8) / 8 * 100).toFixed(0) + '%'; n.classList.toggle('ending', s2.t < 2); }
     // ---- Bossleiste ----
     const bb = $('#bossbar'), boss = run.bossBar;
     if (boss && boss.alive && run.bossVisible !== false && !G.cutscene) {
@@ -17429,11 +17463,12 @@ const HUD = {
     this.mmT -= dt; if (this.mmT <= 0) { this.mmT = 0.1; this.drawMinimap(); }
   },
   // Abklingzeit: Kegel + Zahl; kurzes Aufleuchten, wenn wieder bereit
+  // Abklingzeit: Abdunkelung von oben nach unten in 1/12-Schritten + Pixel-Zahl; Aufleuchten, wenn wieder bereit
   cd(idx, sel, t, max) {
-    const el = $(sel), a = max > 0 ? clamp(t / max, 0, 1) * 360 : 0;
-    $('.cd', el).style.setProperty('--a', a.toFixed(1) + 'deg');
-    const txt = t > 0.05 ? (t >= 10 ? Math.ceil(t) : t.toFixed(1)) : '';
-    const e2 = $('.cdt', el); if (e2.textContent !== String(txt)) e2.textContent = txt;
+    const el = $(sel), fr = max > 0 ? clamp(t / max, 0, 1) : 0;
+    $('.cd', el).style.height = (Math.ceil(fr * 12) / 12 * 100).toFixed(1) + '%';
+    const cdt = $('.pxt', el);
+    if (t > 0.05) { pxLabel(cdt, t >= 10 ? String(Math.ceil(t)) : t.toFixed(1), { col: '#fff', sc: 2 }); cdt.style.display = ''; } else cdt.style.display = 'none';
     el.classList.toggle('cooling', t > 0.05);
     if (this.cdPrev[idx] > 0.05 && t <= 0.05) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
     this.cdPrev[idx] = t;
