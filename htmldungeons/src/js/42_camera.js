@@ -62,7 +62,7 @@ class CameraController {
       this.pitch = clamp(this.pitch, -0.35, 1.25);
       if (INPUT.wheel) this.distT = clamp(this.distT + INPUT.wheel * 0.8, 3.5, 13);
       this.aim = lerp(this.aim, player.aiming ? 1 : 0, 1 - Math.exp(-dt * 10));
-      const dist = lerp(this.distT, 3.6, this.aim);
+      const dist = lerp(this.distT * (S.camDist || 1), 3.6, this.aim);
       this.dist = lerp(this.dist, dist, 1 - Math.exp(-dt * 8));
       const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
       const back = [Math.sin(this.yaw) * cp, sp, Math.cos(this.yaw) * cp];
@@ -80,7 +80,7 @@ class CameraController {
       this.pos = [this.tgt[0] + back[0] * d, this.tgt[1] + back[1] * d, this.tgt[2] + back[2] * d];
       cam.pos = this.pos.slice();
       cam.target = [this.tgt[0] - back[0] * 4, this.tgt[1] - back[1] * 4 + 0.2, this.tgt[2] - back[2] * 4];
-      cam.fov = lerp(S.fov || 62, 48, this.aim) * Math.PI / 180;
+      cam.fov = lerp(S.fov || 72, (S.fov || 72) * 0.78, this.aim) * Math.PI / 180;
     } else {
       if (INPUT.wheel) this.isoDist = clamp(this.isoDist + INPUT.wheel * 1.2, 10, 28);
       const cp = Math.cos(this.isoPitch), sp = Math.sin(this.isoPitch);
@@ -89,8 +89,9 @@ class CameraController {
       const k = 1 - Math.exp(-dt * 7);
       this.tgt = [lerp(this.tgt[0], tx, k), lerp(this.tgt[1], ty, k), lerp(this.tgt[2], tz, k)];
       if (Math.hypot(this.tgt[0] - tx, this.tgt[2] - tz) > 10) this.tgt = [tx, ty, tz];
-      this.pos = [this.tgt[0] + back[0] * this.isoDist, this.tgt[1] + back[1] * this.isoDist, this.tgt[2] + back[2] * this.isoDist];
-      cam.pos = this.pos.slice(); cam.target = this.tgt.slice(); cam.fov = 38 * Math.PI / 180;
+      const idist = this.isoDist * (S.camDist || 1);
+      this.pos = [this.tgt[0] + back[0] * idist, this.tgt[1] + back[1] * idist, this.tgt[2] + back[2] * idist];
+      cam.pos = this.pos.slice(); cam.target = this.tgt.slice(); cam.fov = (S.fov ? S.fov * 0.55 : 38) * Math.PI / 180;
     }
     // Übergang aus Cutscene (Position, Blickpunkt und Sichtfeld weich zurückblenden)
     if (this.blend > 0 && this.blendFrom) {

@@ -190,7 +190,7 @@ void main() {
   vec4 mp = texelFetch(uLayerP, li, 0);
   vec4 mf = texelFetch(uLayerP, li + ivec2(0, 1), 0);
   float em = vEm;
-  vec3 f = fract(vWP + 0.0001);
+  vec3 f = fract(vWP * ${VOX}.0 + 0.0001);
   vec2 uv = abs(n.y) > 0.5 ? vec2(f.x, f.z) : (abs(n.x) > 0.5 ? vec2(f.z, 1.0 - f.y) : vec2(f.x, 1.0 - f.y));
   if (n.x < -0.5 || n.z > 0.5) uv.x = 1.0 - uv.x;
   vec3 t = texture(uTex, vec3(uv, vLayer)).rgb;

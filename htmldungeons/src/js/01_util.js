@@ -1,5 +1,8 @@
 // Hilfsfunktionen: Zufall, Rauschen, Interpolation, Farben. Alles eigener Code.
 
+// Blockdichte: Zellen je Welteinheit. Die Spiellogik (Level, Kollision, Koordinaten) bleibt in Einheiten;
+// nur Darstellung und Texturen nutzen die feineren Blöcke (2 → ein Block ist eine halbe Einheit, 4 Blöcke je Spielerhöhe).
+const VOX = 2, VOX_SH = 1;
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;

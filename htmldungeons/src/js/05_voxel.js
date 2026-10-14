@@ -144,13 +144,15 @@ class VoxelWorld {
 
   // ---- Meshing ----
   buildChunk(ch, out) {
+    // Meshing in feinen Zellen (VOX je Einheit): jede grobe Zelle ergibt VOX³ kleine Blöcke. Daten bleiben grob.
     const { W, H, D } = this;
     const x0 = ch.x0, z0 = ch.z0, x1 = Math.min(W, x0 + CHUNK), z1 = Math.min(D, z0 + CHUNK);
     const f32 = out.f32, i8 = out.i8, u8 = out.u8;
+    const SH = VOX_SH, FW = W << SH, FH = H << SH, FD = D << SH, INV = 1 / VOX;
     let n = 0; // Anzahl Vertices
     const pal = this.pal, data = this.data;
     const seed = this.seed;
-    const occ = (x, y, z) => { if (y < 0) return 1; if (y >= H) return 0; if (x < 0 || z < 0 || x >= W || z >= D) return 1; const b = data[(y * D + z) * W + x]; return b && BLOCK_DEF[b].opaque ? 1 : 0; };
+    const occ = (x, y, z) => { if (y < 0) return 1; if (y >= FH) return 0; if (x < 0 || z < 0 || x >= FW || z >= FD) return 1; const b = data[((y >> SH) * D + (z >> SH)) * W + (x >> SH)]; return b && BLOCK_DEF[b].opaque ? 1 : 0; };
     const emit = (px, py, pz, nx, ny, nz, r, g, b, em, ao, layer) => {
       const o = n * 6; // 24 Byte = 6 floats
       f32[o] = px; f32[o + 1] = py; f32[o + 2] = pz;
@@ -161,7 +163,6 @@ class VoxelWorld {
       n++;
     };
     const AO = [110, 160, 210, 255];
-    // Flächen: Normale, 4 Ecken (relativ), Achsen für AO
     const FACES = [
       { n: [1, 0, 0], c: [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]] },
       { n: [-1, 0, 0], c: [[0, 0, 1], [0, 1, 1], [0, 1, 0], [0, 0, 0]] },
@@ -171,18 +172,19 @@ class VoxelWorld {
       { n: [0, 0, -1], c: [[0, 0, 0], [0, 1, 0], [1, 1, 0], [1, 0, 0]] },
     ];
     let ymax = 0;
-    for (let y = 0; y < H; y++) for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) {
-      const bid = data[(y * D + z) * W + x];
+    const fx0 = x0 << SH, fx1 = x1 << SH, fz0 = z0 << SH, fz1 = z1 << SH;
+    for (let y = 0; y < FH; y++) for (let z = fz0; z < fz1; z++) for (let x = fx0; x < fx1; x++) {
+      const bid = data[((y >> SH) * D + (z >> SH)) * W + (x >> SH)];
       if (!bid || bid === B.WATER) continue;
       const P = pal[bid];
       const isLiquid = bid === B.LAVA;
       ymax = Math.max(ymax, y + 1);
       const hv = hash3(x, y, z, seed);
-      const hv2 = hash3(x >> 1, y >> 1, z >> 1, seed + 7);
+      const hv2 = hash3(x >> 2, y >> 2, z >> 2, seed + 7);
       for (let fi = 0; fi < 6; fi++) {
         const F = FACES[fi];
         const nx = x + F.n[0], ny = y + F.n[1], nz = z + F.n[2];
-        if (isLiquid) { if (fi !== 2) continue; if (occ(nx, ny, nz) || data[(Math.min(ny, H - 1) * D + nz) * W + nx] === B.LAVA) continue; }
+        if (isLiquid) { if (fi !== 2) continue; if (occ(nx, ny, nz) || (ny < FH && data[((ny >> SH) * D + (nz >> SH)) * W + (nx >> SH)] === B.LAVA)) continue; }
         else if (occ(nx, ny, nz)) continue;
         if (n + 6 > out.max) return n;
         let vv = 1 + (hv - 0.5) * 2 * P.v * 0.6 + (hv2 - 0.5) * P.v * 0.4;
@@ -190,7 +192,6 @@ class VoxelWorld {
         const cv = clamp(vv * 128, 0, 255);
         const em = Math.round(clamp(P.em * (0.8 + hv * 0.4), 0, 2) * 120);
         const layer = TEX.blockLayer[bid * 3 + (fi === 2 ? 0 : fi === 3 ? 2 : 1)];
-        // AO je Ecke
         const aos = [0, 0, 0, 0];
         for (let k = 0; k < 4; k++) {
           const c = F.c[k];
@@ -201,13 +202,14 @@ class VoxelWorld {
           else { s1 = occ(x + tx, y, nz); s2 = occ(x, y + ty, nz); cc = occ(x + tx, y + ty, nz); }
           aos[k] = (s1 && s2) ? 0 : 3 - (s1 + s2 + cc);
         }
-        const topOff = isLiquid ? -0.18 : 0;
-        const V = F.c.map((c) => [x + c[0], y + c[1] + (c[1] ? topOff : 0), z + c[2]]);
+        const topOff = isLiquid ? -0.18 * VOX : 0;
+        const V = F.c.map((c) => [(x + c[0]) * INV, (y + c[1] + (c[1] ? topOff : 0)) * INV, (z + c[2]) * INV]);
         const order = (aos[0] + aos[2] > aos[1] + aos[3]) ? [1, 2, 3, 1, 3, 0] : [0, 1, 2, 0, 2, 3];
         for (const k of order) emit(V[k][0], V[k][1], V[k][2], F.n[0], F.n[1], F.n[2], cv, cv, cv, em, AO[aos[k]], layer);
       }
     }
-    ch.cy = ymax / 2; ch.r = Math.hypot(CHUNK / 2, ymax / 2 + 1, CHUNK / 2);
+    const yh = ymax * INV;
+    ch.cy = yh / 2; ch.r = Math.hypot(CHUNK / 2, yh / 2 + 1, CHUNK / 2);
     return n;
   }
   buildWater(out) {
@@ -235,7 +237,7 @@ class VoxelWorld {
   // Baut alle schmutzigen Chunks (max. maxPerFrame) neu
   remesh(renderer, maxPerFrame = 999) {
     if (!VoxelWorld.scratch) {
-      const max = 140000; const buf = new ArrayBuffer(max * 24);
+      const max = 480000; const buf = new ArrayBuffer(max * 24); // feine Blöcke: ca. 4× so viele Flächen wie früher
       VoxelWorld.scratch = { buf, f32: new Float32Array(buf), i8: new Int8Array(buf), u8: new Uint8ClampedArray(buf), max };
     }
     const S = VoxelWorld.scratch;

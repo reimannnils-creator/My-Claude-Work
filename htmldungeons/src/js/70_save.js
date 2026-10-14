@@ -1,7 +1,7 @@
 // Spielstand: Profil, Autosave (Browser), Export/Import als Textdatei „.spielstand“.
 
 const SAVE_VERSION = 1;
-const DEFAULT_SETTINGS = { quality: 2, camera: 'third', master: 0.8, music: 0.55, sfx: 0.8, sens: 1, invertY: false, fov: 62, dmgNumbers: true, shake: true, telegraphSound: true, autosave: true, difficulty: 'normal' };
+const DEFAULT_SETTINGS = { quality: 2, camera: 'third', master: 0.8, music: 0.55, sfx: 0.8, sens: 1, invertY: false, fov: 72, camDist: 1.2, dmgNumbers: true, shake: true, telegraphSound: true, autosave: true, difficulty: 'normal' };
 
 function newProfile(heroId, name) {
   const r = RNG((Math.random() * 1e9) | 0);

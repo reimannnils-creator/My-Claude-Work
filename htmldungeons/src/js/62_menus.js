@@ -144,7 +144,8 @@ UI.reg('pause', {
 const SETTINGS_TABS = [
   { id: 'gfx', t: 'Grafik', ic: 'gear', rows: [
     { k: 'quality', t: 'Grafikqualität', d: 'Schatten, Kantenglättung, Detaildichte. Niedrig für schwache Rechner.', opts: [[0, 'Niedrig'], [1, 'Mittel'], [2, 'Hoch']] },
-    { k: 'fov', t: 'Sichtfeld', d: 'Blickwinkel der Schulterkamera in Grad.', range: [50, 85, 1], fmt: (v) => v + '°' },
+    { k: 'fov', t: 'Sichtfeld', d: 'Blickwinkel der Kamera in Grad – höher zeigt mehr von der Umgebung.', range: [45, 110, 1], fmt: (v) => v + '°' },
+    { k: 'camDist', t: 'Kameraabstand', d: 'Wie weit die Kamera hinter dem Helden schwebt (Zoom). Mausrad zoomt zusätzlich.', range: [0.6, 2, 0.05], fmt: (v) => Math.round(v * 100) + ' %' },
     { k: 'shake', t: 'Bildschirmwackeln', d: 'Kamerastöße bei Explosionen und schweren Treffern.', opts: [[true, 'An'], [false, 'Aus']] },
   ] },
   { id: 'snd', t: 'Ton', ic: 'scroll', rows: [
