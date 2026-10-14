@@ -50,7 +50,7 @@ CUTSCENE.reg('finale', async (C, params) => {
     C.cam(v[0], v[1], 42);
     morv.pose({ kneel: 1, slump: 0.3, lookUp: 0.4, talk: 0.25 });
     await C.say('Morvaine', 'Unmöglich … Ich hielt das Licht von acht Ländern in meinen Händen.', 3.8);
-    v = ovr(morv, hero, -0.9, 2.6, 1.4, 1.5);
+    v = ovr(morv, hero, -2.9, 1.2, 1.5, 1.5);
     C.cam(v[0], v[1], 40); hero.pose({ talk: 0.4 });
     await C.say('{name}', 'Du hast es nicht gehalten, Morvaine. Du hast es eingesperrt.', 3.4);
     hero.pose(null);
@@ -58,7 +58,7 @@ CUTSCENE.reg('finale', async (C, params) => {
     C.cam(v[0], v[1], 36); C.go(C.move([v[0][0] + 0.2, v[0][1] - 0.1, v[0][2] - 0.3], v[1], 6, { fov: 33 }));
     morv.pose({ kneel: 1, slump: 0.55, headDown: 0.3, talk: 0.2 });
     await C.say('Morvaine', 'Weißt du, wie kalt es in der Asche ist, {Held}? Ich wollte nur … nie wieder frieren.', 3.8);
-    v = ovr(morv, hero, 0.9, 2.6, 1.4, 1.5);
+    v = ovr(morv, hero, 2.9, 1.2, 1.5, 1.5);
     C.cam(v[0], v[1], 40); hero.pose({ talk: 0.5 });
     await C.say('{name}', 'Dann setz dich ans Feuer, wie alle anderen. Aber das Herz geht nach Hause.', 3.2);
     hero.pose(null);

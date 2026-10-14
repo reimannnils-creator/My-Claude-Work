@@ -96,30 +96,30 @@ function cutChapterStart(n) {
     C.go(C.black(0, 1.4));
     C.go(C.post({ sat: (C.saved.post.sat || 1) * D.mood.sat, vignette: (C.saved.post.vignette || 0.5) * D.mood.vignette }, 2));
     // 1) Ankunft: Kamera steigt vom Boden über den Helden und zeigt das Land
-    C.at(0.9, () => C.titleShow(`Kapitel ${n} · ${ch.name}`, ch.sub, '', { variant: 'level', emblem: ROM[n - 1] }));
-    C.at(6.2, () => C.titleHide());
-    C.caption(D.arrive, 7);
+    C.at(0.6, () => C.titleShow(`Kapitel ${n} · ${ch.name}`, ch.sub, '', { variant: 'level', emblem: ROM[n - 1] }));
+    C.at(3.6, () => C.titleHide());
+    C.at(3.9, () => C.caption(D.arrive, 3.3));
     if (D.style === 'crane') {
       await C.path([S(px + rx * 1.1 + fx * 2.6, py + 0.35, pz + rz * 1.1 + fz * 2.6, 0.3), S(px + rx * 2.4 - fx * 1.2, py + 1.6, pz + rz * 2.4 - fz * 1.2), S(px - fx * 3.4 + rx * 0.8, py + 3.4, pz - fz * 3.4 + rz * 0.8)],
-        [[px, py + 1.0, pz], [px + fx * 4, py + 1.5, pz + fz * 4], [px + fx * 12, py + 2.4, pz + fz * 12]], 7, { ease: 'sine', fov: [54, 50, 48] });
+        [[px, py + 1.0, pz], [px + fx * 4, py + 1.5, pz + fz * 4], [px + fx * 12, py + 2.4, pz + fz * 12]], 7.2, { ease: 'sine', fov: [54, 50, 48] });
     } else if (D.style === 'orbit') {
       const a0 = Math.atan2(rx * 1.6 + fx * 2.2, rz * 1.6 + fz * 2.2);
-      await C.orbit([px, py, pz], [3.2, 4.4], [0.9, 2.0], a0, a0 - 1.25, 7, { lookY: 1.1, fov: [46, 50], ease: 'sine' });
+      await C.orbit([px, py, pz], [3.2, 4.4], [0.9, 2.0], a0, a0 - 1.25, 7.2, { lookY: 1.1, fov: [46, 50], ease: 'sine' });
     } else { // push: langsames Heranfahren von hinten, Blick nach vorn
       C.cam(S(px - fx * 6.5 + rx * 0.5, py + 2.6, pz - fz * 6.5 + rz * 0.5), [px + fx * 3, py + 1.4, pz + fz * 3], 56);
-      await C.move(S(px - fx * 3.2 + rx * 0.9, py + 1.5, pz - fz * 3.2 + rz * 0.9), [px + fx * 5, py + 1.7, pz + fz * 5], 7, { fov: 44, ease: 'sine' });
+      await C.move(S(px - fx * 3.2 + rx * 0.9, py + 1.5, pz - fz * 3.2 + rz * 0.9), [px + fx * 5, py + 1.7, pz + fz * 5], 7.2, { fov: 44, ease: 'sine' });
     }
     C.titleHide();
     // 2) Stimme aus Lichtwacht – Nahaufnahme des Helden von vorn
-    C.cam(S(px + fx * 2.1 + rx * 0.5, py + 1.5, pz + fz * 2.1 + rz * 0.5), [px, py + 1.4, pz], 40);
-    C.go(C.move(S(px + fx * 1.7 + rx * 0.4, py + 1.45, pz + fz * 1.7 + rz * 0.4), [px, py + 1.45, pz], 6, { fov: 34, ease: 'sine' }));
-    await C.say(D.voice, D.brief, 4.2);
-    await C.say('{name}', D.line, 3.0);
+    C.cam(S(px + fx * 3.2 - rx * 1.1, py + 1.5, pz + fz * 3.2 - rz * 1.1), [px, py + 1.45, pz], 38);
+    C.go(C.move(S(px + fx * 2.7 - rx * 0.8, py + 1.55, pz + fz * 2.7 - rz * 0.8), [px, py + 1.5, pz], 6, { fov: 34, ease: 'sine' }));
+    await C.say(D.voice, D.brief, 3.2, { pause: 0 });
+    await C.say('{name}', D.line, 2.4, { pause: 0 });
     // 3) Ziel einblenden, Rückfahrt hinter den Helden
     const goal = cutGoalLine(run) || (spec.name ? 'Ort: ' + spec.name : '');
     if (goal) C.titleShow(spec.name || '', goal, spec.desc || '', { variant: 'place' });
     C.sfx('chime', 0.35);
-    await C.move(S(px - fx * 6.5, py + 3.2, pz - fz * 6.5), [px + fx * 3, py + 1.3, pz + fz * 3], 2.2, { fov: 56, ease: 'inOut' });
+    await C.move(S(px - fx * 6.5, py + 3.2, pz - fz * 6.5), [px + fx * 3, py + 1.3, pz + fz * 3], 1.6, { fov: 56, ease: 'inOut' });
     C.titleHide();
     C.handheld(0);
     G.camCtl.yaw = pl.yaw + Math.PI; G.camCtl.pitch = 0.42;
@@ -146,12 +146,12 @@ function cutChapterEnd(n) {
     const a0 = Math.atan2(fx * 1.4 + rx * 2.4, fz * 1.4 + rz * 2.4);
     C.cam(S(px + fx * 1.4 + rx * 2.4, py + 0.5, pz + fz * 1.4 + rz * 2.4, 0.3), [px, py + 1.2, pz], 46);
     // 2) Der Splitter erscheint hoch über dem Helden und sinkt herab
-    const shard = C.prop('cut_splitter', { x: px + fx * 0.2, y: py + 9, z: pz + fz * 0.2, scale: 0.001, spin: 3, tint: D.col, em: 0.9, light: [D.col[0] * 1.4, D.col[1] * 1.4, D.col[2] * 1.4, 7, 0.3], trail: { col: D.col, size: 0.35, life: 0.6, rate: 1 } });
-    C.go(shard.scaleTo(1.7, 1.2, 'outBack'));
+    const shard = C.prop('cut_splitter', { x: px + fx * 0.2, y: py + 6, z: pz + fz * 0.2, scale: 0.001, spin: 3, tint: D.col, em: 0.9, light: [D.col[0] * 1.4, D.col[1] * 1.4, D.col[2] * 1.4, 7, 0.3], trail: { col: D.col, size: 0.35, life: 0.6, rate: 1 } });
+    C.go(shard.scaleTo(2.4, 1.2, 'outBack'));
     C.go(shard.glideTo(px + fx * 0.15, py + 2.3, pz + fz * 0.15, 4.2, 'inOut', 0.4));
     C.at(0.2, () => C.caption(D.shard ? `Der ${D.shard} – das Licht von ${ch.name}.` : 'Das Tor zum Herz des Prismas steht offen.', 5.2));
     C.at(1.2, () => FX.burst(px, py + 2, pz, 22, { speed: 3, life: 1.2, size: 0.25, col: D.col, grav: -0.6, drag: 1.4 }));
-    await C.orbit([px, py, pz], [3.2, 3.6], [0.5, 1.6], a0, a0 - 1.0, 4.4, { lookY: 1.5, fov: [48, 40], ease: 'sine' });
+    await C.orbit([px, py, pz], [4.6, 4.2], [0.6, 1.2], a0, a0 - 1.0, 4.4, { lookY: 2.5, fov: [50, 46], ease: 'sine' });
     // 3) Splitter verschmilzt mit dem Helden
     C.flash(rgbCss(D.col), 0.6, 0.9); C.sfx('sparkle', 0.7); C.sfx('heal', 0.5); C.kick(0.15, 1.2);
     shard.hidden = true; shard.trail = null; shard.light = null;
@@ -161,9 +161,10 @@ function cutChapterEnd(n) {
     C.go(C.move(S(px + fx * 2.9, py + 1.9, pz + fz * 2.9), [px, py + 1.6, pz], 4, { fov: 46, ease: 'sine' }));
     // 4) Ausblick
     C.titleShow(D.shard ? `Splitter ${n} von 7` : 'Das Ende naht', D.shard || 'Morvaine', '', { variant: 'place' });
-    await C.wait(2.4);
+    C.caption(D.out, 6.4);
+    await C.wait(2.2);
     C.titleHide();
-    await C.say(null, D.out, 5.6);
+    await C.wait(4.2);
     await C.wait(0.2);
     C.handheld(0);
     C.letterbox(false);
