@@ -2,12 +2,13 @@
 
 const BINDINGS = {
   up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-  jump: ['Space'], roll: ['ShiftLeft', 'ShiftRight'], attack: ['Mouse0', 'KeyJ'], ranged: ['Mouse2', 'KeyK'],
-  relic1: ['Digit1'], relic2: ['Digit2'], relic3: ['Digit3'], potion: ['KeyQ'], interact: ['KeyE', 'KeyF'],
-  inventory: ['KeyI', 'Tab'], map: ['KeyM'], pause: ['Escape', 'KeyP'], camera: ['KeyV'], quests: ['KeyL'],
+  jump: ['KeyC', 'T_jump'], roll: ['Space', 'ShiftLeft', 'ShiftRight', 'T_roll'], attack: ['Mouse0', 'KeyJ', 'T_attack'], ranged: ['Mouse2', 'KeyK', 'T_ranged'],
+  relic1: ['Digit1', 'T_relic1'], relic2: ['Digit2', 'T_relic2'], relic3: ['Digit3', 'T_relic3'], potion: ['KeyQ', 'T_potion'], interact: ['KeyE', 'KeyF', 'T_interact'],
+  inventory: ['KeyI', 'Tab', 'T_inventory'], map: ['KeyM'], pause: ['Escape', 'KeyP', 'T_pause'], camera: ['KeyV'], quests: ['KeyL'],
   quicksave: ['F5'], quickload: ['F9'], skip: ['Space', 'Enter', 'Escape'], confirm: ['Enter'],
 };
-const PAD_MAP = { jump: 0, roll: 1, attack: 2, interact: 3, relic1: 4, relic2: 5, ranged: 7, relic3: 6, inventory: 8, pause: 9, potion: 12, map: 13 };
+// Wie Minecraft Dungeons (Xbox): A Rolle/Interagieren, X Nahkampf, RT Fernkampf, Y/B/RB Artefakte, LB Heiltrank, LT Sprung
+const PAD_MAP = { roll: 0, interact: 0, attack: 2, ranged: 7, relic1: 3, relic2: 1, relic3: 5, potion: 4, jump: 6, inventory: 8, pause: 9, map: 13 };
 
 const INPUT = {
   keys: new Set(), pressed: new Set(), released: new Set(),
@@ -70,6 +71,7 @@ const INPUT = {
     if (this.down('left')) x -= 1; if (this.down('right')) x += 1;
     if (this.down('up')) y -= 1; if (this.down('down')) y += 1;
     x += this.padMove[0]; y += this.padMove[1];
+    if (typeof TOUCH !== 'undefined') { x += TOUCH.move[0]; y += TOUCH.move[1]; }
     const l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
     return [x, y];

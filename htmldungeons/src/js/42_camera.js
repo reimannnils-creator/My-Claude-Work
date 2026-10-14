@@ -55,7 +55,7 @@ class CameraController {
     if (!player) return;
     const sens = (S.sens || 1) * 0.0026;
     if (this.mode === 'third') {
-      if (INPUT.locked || INPUT.usingPad) {
+      if (INPUT.locked || INPUT.usingPad || INPUT.touchMode) {
         this.yaw -= INPUT.dx * sens; this.pitch += INPUT.dy * sens * (S.invertY ? -1 : 1);
         this.yaw -= INPUT.padLook[0] * dt * 2.6 * (S.sens || 1); this.pitch += INPUT.padLook[1] * dt * 1.8 * (S.sens || 1) * (S.invertY ? -1 : 1);
       }

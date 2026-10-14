@@ -164,7 +164,7 @@ class Player extends Entity {
     }
     if (this.combo >= 0) this.updateAttack(dt, aimPt);
     // Rolle
-    if (INPUT.hit('roll') && this.rollCharges > 0 && this.canAct() && this.rollT < 0) this.startRoll(moving ? [wx / Math.max(ml, 0.01), wz / Math.max(ml, 0.01)] : this.fwd());
+    if (INPUT.hit('roll') && !(this.interactTgt && INPUT.usingPad) && this.rollCharges > 0 && this.canAct() && this.rollT < 0) this.startRoll(moving ? [wx / Math.max(ml, 0.01), wz / Math.max(ml, 0.01)] : this.fwd());
     if (this.rollT >= 0) {
       this.rollT += dt / 0.38;
       speed = 0;
