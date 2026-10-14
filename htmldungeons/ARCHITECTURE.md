@@ -173,3 +173,11 @@ Kapitel/Level-Namen: `CHAPTERS`, `LEVELS` (34_campaign.js). Lager heißt **Licht
 * Commit-Nachricht auf Deutsch, Zeilen am Ende:
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` und `Claude-Session: https://claude.ai/code/session_011udUdXiKj7BJwdfZ1GHKZi`.
 * Vor dem Commit: `python3 htmldungeons/build.py` muss OK sein; mindestens ein `shot.cjs`-Lauf ohne Fehler im eigenen Bereich.
+
+## 9. Blockgröße und Umfang (Stand Oktober)
+
+* **Feine Blöcke:** Konstante `VOX = 2` (01_util.js). Die Spiellogik – Level-Gitter `L.*`, Kollision (`groundAt/clearAt/raycast`), `world.get/set`, Koordinaten – bleibt in **Welteinheiten** (1 Einheit = 1 grobe Zelle).
+  Nur das Meshen (`buildChunk` in 05_voxel.js) und die Texturkoordinaten (Voxel-Shader: `fract(vWP*VOX)`) arbeiten mit der halben Kantenlänge → 4 Blöcke je Spielerhöhe (≈ 2,06 Einheiten).
+* **Kamera/Sichtfeld:** Einstellungen `fov` (45–110°, Standard 72) und `camDist` (Kameraabstand 0,6–2×, Standard 1,2).
+* **Umfang bewusst schlank (Zielzahlen):** Effekte 28 (+4 nur einzigartig), Verzauberungen 10, Talismane 10, Artefakte 14, Nahkampfwaffen 24 (8 einzigartig), Fernkampf 10 (3 einzigartig), Rüstungs-Sets 10 (3 einzigartig); Zwischensequenzen: Prolog, Finale, 8 Kapitelanfänge, 7 Kapitelenden, 8 Boss-Auftritte.
+* **Untere HUD-Leiste:** Pixel-Darstellung (61_hud.js): Pixel-Schrift 3×5 (`PXF`, `pxLabel`), Pixel-Herz (`pxHeartDraw`), Pixel-Balken (`pxBar`), Symbole (`pxIcon`).
