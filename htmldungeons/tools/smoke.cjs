@@ -76,7 +76,8 @@ try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = requ
   const res = { levels: {} };
   for (const id of levels) {
     await ev('start ' + id, (id) => { const g = window.__game; g.UI.closeAll(); (g.GAME.startLevel(id.startsWith('riss') ? g.riftSpec(parseInt(id.slice(4), 10)) : g.LEVEL_BY_ID[id], 3)); return true; }, id);
-    await page.waitForTimeout(4200);
+    await page.waitForFunction(() => window.__game.G.player && window.__game.G.run, null, { timeout: 120000 }).catch(() => {});
+    await page.waitForTimeout(1500);
     await ev('skipcut', () => { if (window.__game.CUTSCENE.isPlaying()) window.__game.CUTSCENE.skip(); return true; });
     await page.waitForTimeout(1500);
     // Gegner des Bioms + alle Artefakte
