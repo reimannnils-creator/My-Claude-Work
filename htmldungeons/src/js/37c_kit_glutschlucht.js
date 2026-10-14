@@ -10,10 +10,9 @@ regMesh('glut_kaktus', (m) => {
   m.tube([[0, 0, 0], [0.02, 1.0, 0], [-0.02, 2.0, 0.02], [0, 2.7, 0]], (t) => 0.27 - t * 0.04, 8, { caps: true });
   m.color('#5aa854'); gtArm(m, 1.2, 0.2, 0.65, 0.9, 0.15); gtArm(m, 1.7, 3.3, 0.55, 0.7, 0.13);
   // Rippen als helle Streifen
-  m.color('#78c470').mat('smooth'); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; m.save().t(Math.cos(a) * 0.255, 0.05, Math.sin(a) * 0.255).ry(-a); m.box(0.015, 2.5, 0.02); m.restore(); }
   // Stacheln-Pünktchen
   m.color('#f4ecc8').mat('smooth'); const R = RNG(4);
-  for (let i = 0; i < 14; i++) { const a = R() * TAU, y = R.range(0.3, 2.5); m.save().t(Math.cos(a) * 0.26, y, Math.sin(a) * 0.26).ry(-a); m.box(0.02, 0.02, 0.06); m.restore(); }
+  for (let i = 0; i < 6; i++) { const a = R() * TAU, y = R.range(0.3, 2.5); m.save().t(Math.cos(a) * 0.26, y, Math.sin(a) * 0.26).ry(-a); m.cone(0.025, 0.07, 3); m.restore(); }
   // Blüte
   m.color('#ff6aa8').mat('cloth'); for (let i = 0; i < 5; i++) { m.save().t(0, 2.72, 0).ry(i / 5 * TAU).rz(-Math.PI / 2 + 0.7); m.card(0.1, 0.14, { windTop: 0.2 }); m.restore(); }
   m.color('#ffe27a', 0.3).mat('smooth'); m.save().t(0, 2.74, 0); m.disc(0.05, 5); m.restore();
@@ -167,7 +166,7 @@ regDress('glutschlucht', (D) => {
   D.scatter({ ids: ['glut_glutkristall'], on: 'lavaEdge', density: 0.25, scale: [0.9, 1.4], avoid: 0.8, reserve: 0.6 });
   D.scatter({ ids: ['glut_lavariss'], on: 'walk', density: 0.015, scale: [0.9, 1.4], avoid: 1.5, jitter: 0.3, area: (x, z) => D.wallDist[z * D.W + x] >= 2 });
   // Felsen und Türme auf den Mauern
-  D.scatter({ ids: ['glut_felsturm'], on: 'wallEdge', density: 0.05, scale: [0.8, 1.5], avoid: 0, reserve: 1.6, tint: 0.07 });
+  D.scatter({ ids: ['glut_felsturm'], on: 'wallEdge', density: 0.035, scale: [0.8, 1.5], avoid: 0, reserve: 1.6, tint: 0.07 });
   D.scatter({ ids: ['glut_felsturm'], on: 'wallDeep', density: 0.015, scale: [1, 1.8], avoid: 0, reserve: 1.6, tint: 0.07 });
   D.scatter({ ids: ['glut_kaktus', 'glut_kugelkaktus', 'glut_dornbusch'], on: 'wall', density: 0.03, scale: [1, 1.5], avoid: 0, tint: 0.07 });
   D.scatter({ ids: ['glut_findling'], on: 'wall', density: 0.012, scale: [1, 1.8], avoid: 0 });

@@ -19,7 +19,7 @@ function kxFlower(m, x, z, h, petal, center, o = {}) {
   const n = o.petals || 5, ps = o.size || 0.11, R = RNG(o.seed || 1), lean = o.lean ?? R.range(-0.12, 0.12);
   m.save().t(x, 0, z);
   m.color(o.stem || '#4e8f3a').mat('leaf').wind(0.5);
-  m.tube([[0, 0, 0], [lean, h, 0]], 0.014, 3);
+  m.save().ry(R() * 3); m.card(0.03, h, { bend: lean, windTop: 0.5 }); m.restore();
   if (o.leaf !== false) { m.save().t(0, h * 0.3, 0).ry(R() * TAU).rz(-0.9); m.card(0.12, 0.16, { bend: 0.03, windTop: 0.5 }); m.restore(); }
   m.save().t(lean, h, 0).ry(R() * TAU).rx(o.tilt ?? -0.35);
   m.color(petal).wind(0.5).mat('cloth');
@@ -94,7 +94,7 @@ function auenEiche(m, k) {
   kxKrone(m, big ? 2.1 : 1.8, big ? 6 : 5, ['#4f9a38', '#5fae42', '#3f8a32'], 11 + k, { lift: 0.3 });
   m.restore();
   // kleine Äpfel
-  if (big) { m.color('#d83a30').mat('smooth'); for (let i = 0; i < 5; i++) { const a = R() * TAU, d = R.range(0.7, 1.5); m.save().t(Math.cos(a) * d, H + R.range(0.1, 0.9), Math.sin(a) * d); m.sphere(0.07, { seg: 5, rings: 4 }); m.restore(); } }
+  if (big) { m.color('#d83a30').mat('smooth'); for (let i = 0; i < 3; i++) { const a = R() * TAU, d = R.range(0.7, 1.5); m.save().t(Math.cos(a) * d, H + R.range(0.1, 0.9), Math.sin(a) * d); m.sphere(0.07, { seg: 5, rings: 4 }); m.restore(); } }
   m.shadeByHeight(0, 2.2, 0.35).jitter(0.05, 3);
 }
 regMesh('auen_eiche1', (m) => auenEiche(m, 1));
@@ -118,11 +118,11 @@ regMesh('auen_birke', (m) => {
 regMesh('auen_busch', (m) => {
   m.color('#478f34').mat('leaf').wind(0.25);
   const R = RNG(31), cols = ['#4a9436', '#5aa642', '#3d8230'];
-  for (let i = 0; i < 3; i++) { m.color(cols[i % 3]); m.save().t(R.range(-0.35, 0.35), 0.3 + R() * 0.1, R.range(-0.3, 0.3)); m.sphere(R.range(0.34, 0.46), { seg: 7, rings: 4, noise: 0.35, seed: 3 + i, sy: 0.85 }); m.restore(); }
+  for (let i = 0; i < 3; i++) { m.color(cols[i % 3]); m.save().t(R.range(-0.35, 0.35), 0.3 + R() * 0.1, R.range(-0.3, 0.3)); m.sphere(R.range(0.34, 0.46), { seg: 6, rings: 3, noise: 0.35, seed: 3 + i, sy: 0.85 }); m.restore(); }
   m.color('#5aa642'); m.save().t(0, 0.35, 0); m.foliage(0.6, 5, { seed: 8, size: 0.34 }); m.restore();
   // Beeren
   m.color('#c4263a').mat('smooth').wind(0);
-  for (let i = 0; i < 5; i++) { const a = R() * TAU, ph = R.range(0.2, 1.2); m.save().t(Math.cos(a) * Math.sin(ph) * 0.5, 0.3 + Math.cos(ph) * 0.4, Math.sin(a) * Math.sin(ph) * 0.5); m.sphere(0.04, { seg: 4, rings: 3 }); m.restore(); }
+  for (let i = 0; i < 5; i++) { const a = R() * TAU, ph = R.range(0.2, 1.2); m.save().t(Math.cos(a) * Math.sin(ph) * 0.5, 0.3 + Math.cos(ph) * 0.4, Math.sin(a) * Math.sin(ph) * 0.5); m.sphere(0.04, { seg: 4, rings: 2 }); m.restore(); }
   m.shadeByHeight(0, 0.8, 0.4).jitter(0.05, 2);
 });
 function auenBlumen(m, pal, seed, n) {
@@ -143,9 +143,9 @@ regMesh('auen_sonnenblume', (m) => {
   for (let i = 0; i < 3; i++) { m.save().t(0.03 * i, 0.3 + i * 0.28, 0).ry(i * 2.1).rz(-0.8); m.card(0.3, 0.32, { bend: 0.1, windTop: 0.6 }); m.restore(); }
   m.save().t(0.12, 1.2, 0).rz(-1.2).rx(0).ry(0);
   m.color('#ffc82a').mat('cloth').wind(0.4);
-  for (let i = 0; i < 14; i++) { m.save().ry(i / 14 * TAU).rz(0).t(0.22, 0, 0).s(1, 0.4, 0.55); m.sphere(0.1, { seg: 6, rings: 4 }); m.restore(); }
+  for (let i = 0; i < 12; i++) { m.save().ry(i / 12 * TAU).t(0.12, 0, 0).rz(-Math.PI / 2 + 0.1); m.card(0.14, 0.24, { windTop: 0.4 }); m.restore(); }
   m.color('#5a3416').mat('smooth').wind(0);
-  m.save().t(0, 0.02, 0).s(1, 0.55, 1); m.sphere(0.2, { seg: 10, rings: 6 }); m.restore();
+  m.save().t(0, 0.02, 0).s(1, 0.55, 1); m.sphere(0.2, { seg: 7, rings: 4 }); m.restore();
   m.restore();
   m.shadeByHeight(0, 1.2, 0.25);
 });
@@ -161,12 +161,12 @@ regMesh('auen_hochgras', (m) => {
 // ---------- Findling, Zaun, Heu, Wegweiser, Bienenstock, Stumpf ----------
 regMesh('auen_findling', (m) => {
   m.color('#8e9094').mat('stone');
-  m.save().t(0, 0.28, 0); m.rock(0.62, { seed: 5, sy: 0.78, seg: 8, rings: 5 }); m.restore();
+  m.save().t(0, 0.28, 0); m.rock(0.62, { seed: 5, sy: 0.78, seg: 7, rings: 4 }); m.restore();
   m.color('#9a9ca0'); m.save().t(0.62, 0.12, 0.2); m.rock(0.28, { seed: 8, sy: 0.7 }); m.restore();
   m.save().t(-0.5, 0.1, -0.3); m.rock(0.2, { seed: 2 }); m.restore();
   // Moos-Haube
   m.color('#5f9a3c').mat('moss').wind(0);
-  m.save().t(0.02, 0.5, 0); m.sphere(0.42, { seg: 9, rings: 4, hemi: true, noise: 0.5, seed: 4, sy: 0.35 }); m.restore();
+  m.save().t(0.02, 0.5, 0); m.sphere(0.42, { seg: 7, rings: 3, hemi: true, noise: 0.5, seed: 4, sy: 0.35 }); m.restore();
   m.save().t(0.55, 0.2, 0.2); m.sphere(0.2, { seg: 6, rings: 3, hemi: true, noise: 0.5, seed: 6, sy: 0.4 }); m.restore();
   // Blümchen auf dem Moos
   kxFlower(m, -0.12, 0.1, 0.1, '#ffffff', '#f6c630', { size: 0.05, leaf: false, seed: 3 }); m.save().t(0, 0.55, 0); m.restore();
@@ -285,12 +285,12 @@ regDress('auen', (D) => {
   D.grass({ density: 7, colors: ['#5fa83e', '#76bc48', '#6aae44', '#86c850'], h: [0.25, 0.6], tip: '#a8dc62' });
   // Blumenwiesen in Flecken (Rauschen)
   const patch = (sc, th, off) => (x, z) => valueNoise2(x * sc + off, z * sc, 7) > th;
-  D.scatter({ ids: ['auen_blumen_bunt'], on: 'walk', density: 0.16, scale: [1.0, 1.7], avoid: 0, area: patch(0.11, 0.62, 0), jitter: 0.45 });
-  D.scatter({ ids: ['auen_blumen_blau'], on: 'walk', density: 0.16, scale: [1.0, 1.7], avoid: 0, area: patch(0.11, 0.64, 40), jitter: 0.45 });
+  D.scatter({ ids: ['auen_blumen_bunt'], on: 'walk', density: 0.1, scale: [1.0, 1.7], avoid: 0, area: patch(0.11, 0.62, 0), jitter: 0.45 });
+  D.scatter({ ids: ['auen_blumen_blau'], on: 'walk', density: 0.1, scale: [1.0, 1.7], avoid: 0, area: patch(0.11, 0.64, 40), jitter: 0.45 });
   D.scatter({ ids: ['auen_hochgras'], on: 'walk', density: 0.1, scale: [0.8, 1.3], avoid: 0, tint: 0.1 });
   D.scatter({ ids: ['auen_sonnenblume'], on: 'edge', density: 0.06, scale: [0.9, 1.3], avoid: 0.8, reserve: 0.5 });
-  D.scatter({ ids: ['auen_busch'], on: 'edge', density: 0.04, scale: [0.8, 1.3], avoid: 1, reserve: 1, tint: 0.08 });
-  D.scatter({ ids: ['auen_findling'], on: 'edge', density: 0.025, scale: [0.7, 1.3], avoid: 1.5, reserve: 1.2 });
+  D.scatter({ ids: ['auen_busch'], on: 'edge', density: 0.03, scale: [0.8, 1.3], avoid: 1, reserve: 1, tint: 0.08 });
+  D.scatter({ ids: ['auen_findling'], on: 'edge', density: 0.01, scale: [0.7, 1.3], avoid: 1.5, reserve: 1.2 });
   D.scatter({ ids: ['auen_stumpf'], on: 'edge', density: 0.015, scale: [0.8, 1.2], avoid: 1.5, reserve: 1 });
   D.scatter({ ids: ['auen_heuballen'], on: 'edge', density: 0.012, scale: [0.9, 1.1], avoid: 2, reserve: 1.4 });
   D.scatter({ ids: ['auen_bienenstock'], on: 'edge', density: 0.007, scale: [0.9, 1.1], avoid: 2.5, reserve: 1.5 });
@@ -298,8 +298,8 @@ regDress('auen', (D) => {
   // Zaunstücke entlang der Wand
   D.scatter({ on: 'edge', density: 0.025, avoid: 1.5, reserve: 1.4, jitter: 0.1, fn: (d, x, y, z, r) => { d.mesh('auen_zaun', x, d.groundY(x, z), z, r() < 0.5 ? 0 : Math.PI / 2, 1); } });
   // Bäume: an Wänden, auf den Kuppen
-  D.scatter({ ids: ['auen_eiche1', 'auen_eiche2', 'auen_birke'], on: 'wallEdge', density: 0.11, scale: [0.85, 1.35], avoid: 0, reserve: 1.6, tint: 0.08, jitter: 0.3 });
-  D.scatter({ ids: ['auen_eiche1', 'auen_eiche2', 'auen_birke', 'auen_birke'], on: 'wallDeep', density: 0.03, scale: [0.9, 1.5], avoid: 0, reserve: 1.4, tint: 0.1 });
+  D.scatter({ ids: ['auen_eiche1', 'auen_eiche2', 'auen_birke'], on: 'wallEdge', density: 0.07, scale: [0.85, 1.35], avoid: 0, reserve: 1.6, tint: 0.08, jitter: 0.3 });
+  D.scatter({ ids: ['auen_eiche1', 'auen_eiche2', 'auen_birke', 'auen_birke'], on: 'wallDeep', density: 0.02, scale: [0.9, 1.5], avoid: 0, reserve: 1.4, tint: 0.1 });
   D.scatter({ ids: ['auen_busch'], on: 'wall', density: 0.015, scale: [0.9, 1.5], avoid: 0, tint: 0.08 });
   D.scatter({ ids: ['auen_blumen_bunt', 'auen_blumen_blau', 'auen_hochgras'], on: 'wall', density: 0.07, scale: [1, 1.5], avoid: 0, jitter: 0.45 });
   D.scatter({ ids: ['auen_findling'], on: 'wall', density: 0.01, scale: [1, 1.8], avoid: 0 });

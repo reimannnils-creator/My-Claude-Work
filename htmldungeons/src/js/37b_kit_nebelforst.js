@@ -196,7 +196,7 @@ regDress('nebelforst', (D) => {
   // Bäume: Riesen dünn gesät, Fichten und Tote dazwischen
   D.scatter({ ids: ['nebel_riesenbaum'], on: 'wallEdge', density: 0.012, scale: [0.9, 1.4], avoid: 0, reserve: 3, tint: 0.08 });
   D.scatter({ ids: ['nebel_riesenbaum'], on: 'wallDeep', density: 0.004, scale: [1, 1.6], avoid: 0, reserve: 3 });
-  D.scatter({ ids: ['nebel_fichte', 'nebel_fichte', 'nebel_fichte', 'nebel_fichte', 'nebel_totbaum'], on: 'wallEdge', density: 0.1, scale: [0.9, 1.4], avoid: 0, reserve: 1.2, tint: 0.08 });
+  D.scatter({ ids: ['nebel_fichte', 'nebel_fichte', 'nebel_fichte', 'nebel_fichte', 'nebel_fichte', 'nebel_totbaum'], on: 'wallEdge', density: 0.1, scale: [0.9, 1.4], avoid: 0, reserve: 1.2, tint: 0.08 });
   D.scatter({ ids: ['nebel_fichte', 'nebel_fichte', 'nebel_fichte', 'nebel_totbaum'], on: 'wallDeep', density: 0.04, scale: [1, 1.6], avoid: 0, reserve: 1.2, tint: 0.08 });
   D.scatter({ ids: ['nebel_riesenpilz'], on: 'wallEdge', density: 0.004, scale: [0.9, 1.3], avoid: 0, reserve: 2 });
   D.scatter({ ids: ['nebel_farn', 'nebel_leuchtpilz', 'nebel_pilzfamilie'], on: 'wall', density: 0.008, scale: [1, 1.5], avoid: 0, jitter: 0.45 });

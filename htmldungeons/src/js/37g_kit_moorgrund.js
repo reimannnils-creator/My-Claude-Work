@@ -205,7 +205,7 @@ regDress('moorgrund', (D) => {
     if (L && L.lights && L.lights.length < 30) L.lights.push([x + 0.45, gy + 1.3, z, 7, 0.6, 1.5, 0.7]);
   } });
   // Bäume
-  D.scatter({ ids: ['moor_weide', 'moor_knorrenbaum', 'moor_weide'], on: 'wallEdge', density: 0.05, scale: [0.9, 1.4], avoid: 0, reserve: 2, tint: 0.08 });
+  D.scatter({ ids: ['moor_weide', 'moor_knorrenbaum', 'moor_weide'], on: 'wallEdge', density: 0.035, scale: [0.9, 1.4], avoid: 0, reserve: 2, tint: 0.08 });
   D.scatter({ ids: ['moor_weide', 'moor_knorrenbaum'], on: 'wallDeep', density: 0.02, scale: [1, 1.6], avoid: 0, reserve: 2, tint: 0.08 });
   D.scatter({ ids: ['moor_weide', 'moor_knorrenbaum'], on: 'blocked', density: 0.02, scale: [0.9, 1.3], avoid: 0, reserve: 1.5 });
   D.scatter({ ids: ['moor_huette'], on: 'wallDeep', density: 0.006, scale: 1, avoid: 0, reserve: 4, max: 2 });
