@@ -326,6 +326,7 @@ class Player extends Entity {
     super.die(src);
     this.aiming = false; this.combo = -1;
     AUDIO.play('enemyDie', 0.8, 0.7);
+    if (typeof confettiBurst === 'function') confettiBurst(this.x, this.y + 1, this.z, 6, 1.2);
     G.run.onPlayerDeath();
   }
   onDeath() { }
@@ -351,7 +352,7 @@ class Player extends Entity {
     if (this.hiddenCine) return;
     const m = this.rootMatrix(_rootM);
     const hidden = this.has('invis');
-    drawRig(R, this.rig, m, { flash: this.flash > 0 ? 0.6 : 0, alpha: this.alive ? (hidden ? 0.45 : 1) : 1 - clamp((this.deadT - 1.5) / 1, 0, 1) });
+    drawRig(R, this.rig, m, { flash: this.flash > 0 ? 0.6 : 0, alpha: this.alive ? (hidden ? 0.45 : 1) : 1 - clamp(this.deadT / 0.12, 0, 1) });
     if (!this.aiming && this.stowedBow) {
       // Bogen auf dem Rücken
       const ti = this.rig.def.idx.torso, W = this.rig.world[ti];

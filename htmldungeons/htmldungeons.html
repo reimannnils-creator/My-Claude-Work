@@ -16164,6 +16164,7 @@ class Player extends Entity {
     super.die(src);
     this.aiming = false; this.combo = -1;
     AUDIO.play('enemyDie', 0.8, 0.7);
+    if (typeof confettiBurst === 'function') confettiBurst(this.x, this.y + 1, this.z, 6, 1.2);
     G.run.onPlayerDeath();
   }
   onDeath() { }
@@ -16189,7 +16190,7 @@ class Player extends Entity {
     if (this.hiddenCine) return;
     const m = this.rootMatrix(_rootM);
     const hidden = this.has('invis');
-    drawRig(R, this.rig, m, { flash: this.flash > 0 ? 0.6 : 0, alpha: this.alive ? (hidden ? 0.45 : 1) : 1 - clamp((this.deadT - 1.5) / 1, 0, 1) });
+    drawRig(R, this.rig, m, { flash: this.flash > 0 ? 0.6 : 0, alpha: this.alive ? (hidden ? 0.45 : 1) : 1 - clamp(this.deadT / 0.12, 0, 1) });
     if (!this.aiming && this.stowedBow) {
       // Bogen auf dem Rücken
       const ti = this.rig.def.idx.torso, W = this.rig.world[ti];
@@ -16229,6 +16230,8 @@ const AFFIXES = {
   vampir: { name: 'Blutdurstig', apply(e) { e.vamp = 0.5; e.auraCol = [0.9, 0.2, 0.3]; } },
 };
 
+const CONFETTI_COLS = [[1, .35, .5], [1, .85, .3], [.4, .8, 1], [.55, 1, .5], [.8, .5, 1], [1, .6, .25]];
+function confettiBurst(x, y, z, n, sc) { for (const c of CONFETTI_COLS) FX.debris(x, y, z, n, c, { speed: 4.5, s: 0.09 * sc }); }
 class Enemy extends Entity {
   constructor(type, x, y, z, o = {}) {
     const run = G.run || {};
@@ -16257,7 +16260,7 @@ class Enemy extends Entity {
   update(dt) {
     this.t += dt;
     if (this.flash > 0) this.flash -= dt; if (this.hurtT > 0) this.hurtT -= dt; if (this.invuln > 0) this.invuln -= dt;
-    if (!this.alive) { this.deadT += dt; if (this.deadT > 1.6) this.remove = true; if (!this.fly) this.physics(dt, 0, 0); else this.y -= dt * 3; return; }
+    if (!this.alive) { this.deadT += dt; if (this.deadT > (this.boss ? 1.6 : 0.2)) this.remove = true; if (!this.fly) this.physics(dt, 0, 0); else this.y -= dt * 3; return; }
     if (this.spawnT > 0) { this.spawnT -= dt; this.physics(dt, 0, 0); this.animateE(dt, 0); return; }
     this.tickStatus(dt);
     if (this.regen) this.heal(this.regen * dt);
@@ -16348,8 +16351,7 @@ class Enemy extends Entity {
   }
   onDeath(src) {
     AUDIO.play('enemyDie', posVol(this), this.type.pitch || 1);
-    FXK.smoke(this.x, this.y + this.height * 0.5, this.z, 6, [0.6, 0.6, 0.65], 0.4 * this.scale);
-    FX.debris(this.x, this.y + this.height * 0.5, this.z, 5 + (this.boss ? 30 : 0), this.type.debris || [0.5, 0.5, 0.5], { speed: 3, s: 0.12 * this.scale });
+    confettiBurst(this.x, this.y + this.height * 0.5, this.z, this.boss ? 14 : 4, Math.max(1, this.scale));
     if (this.onDeathExtra) this.onDeathExtra();
     if (this.type.onDeath) this.type.onDeath(this, src);
     this.run.onEnemyKilled(this, src);
@@ -16369,7 +16371,7 @@ class Enemy extends Entity {
   draw(R) {
     const m = this.rootMatrix(_rootM, this.type.yOff || 0);
     const spawnA = this.spawnT > 0 ? 1 - this.spawnT / 0.6 : 1;
-    const deathA = this.alive ? 1 : 1 - clamp((this.deadT - 0.9) / 0.7, 0, 1);
+    const deathA = this.alive ? 1 : (this.boss ? 1 - clamp((this.deadT - 0.9) / 0.7, 0, 1) : 1 - clamp(this.deadT / 0.12, 0, 1));
     drawRig(R, this.rig, m, { flash: this.flash > 0 ? 0.8 : (this.fuse > 0 && Math.sin(this.t * 30) > 0 ? 0.7 : 0), alpha: Math.min(spawnA, deathA), emBoost: this.elite ? 0.12 : 0 });
     if (this.alive) R.pushDecal(this.x, this.world.groundAt(this.x, this.z, this.y + 0.5) + 0.03, this.z, this.radius * 1.4, 0, 0, 0, 0, this.fly ? 0.3 : 0.45);
     if (this.alive && this.auraCol) {
