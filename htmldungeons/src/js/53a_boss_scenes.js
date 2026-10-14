@@ -124,7 +124,11 @@
   // 5) Moorhexe – beginnt am brodelnden Kessel, richtet sich kichernd auf
   reg('moorhexe', 'cackle', 7.4, async (C, X) => {
     const { e, H } = X;
-    const kes = () => BS1.bone(e, 'cauldron', 0, 0.5, 0) || [e.x, e.y + 2, e.z];
+    const kes = () => {
+      const b = BS1.bone(e, 'cauldron', 0, 0.5, 0);
+      if (b && Math.hypot(b[0] - e.x, b[2] - e.z) < 6 && b[1] > e.y) return b;
+      const c = Math.cos(e.yaw), sn = Math.sin(e.yaw); return [e.x - 2.0 * c + 0.8 * sn, e.y + 2.6, e.z + 2.0 * sn + 0.8 * c]; // Ruheposition des Kessels
+    };
     const k0 = kes();
     C.cam(C.safe([k0[0] + X.ux * 2.6 + X.rx * 1.4, k0[1] + 0.9, k0[2] + X.uz * 2.6 + X.rz * 1.4]), k0, 44);
     C.handheld(0.04);
