@@ -36,6 +36,8 @@ const RENV_BLOCK = {
   DARK: [0.1, 20, 0, 0.2, 0, 0, 0], ASH: [0.03, 8, 0, 0.2, 0, 0, 0], REDROCK: [0.06, 12, 0, 0.2, 0, 0, 0],
   PATH: [0.04, 10, 0, 0.2, 0, 0, 0], DIRT: [0.03, 8, 0, 0.2, 0, 0, 0],
 };
+// Blöcke mit Vorzugsrichtung der Textur (Planken, Ziegel, Dach …): in der Zelle nur spiegeln, nicht drehen
+const RENV_NOROT = { PLANKS: 1, BRICK: 1, ROOF: 1, WOOD: 1, RUNE: 1, GOLD: 1, METAL: 1, BARRIER: 1, LANTERN: 1, CLOTH: 1, CLOTH2: 1, BONE: 1, SANDSTONE: 1, REDROCK: 1 };
 const RENV_BLOCK_DEF = [0.06, 12, 0, 0.2, 0, 0, 0];
 
 const RENV = {
@@ -106,14 +108,14 @@ const RENV = {
   layerData: null,
   buildLayerData() {
     const d = RENV.layerData || (RENV.layerData = new Uint8Array(256 * 2 * 4));
-    const put = (layer, p) => {
+    const put = (layer, p, noRot) => {
       if (layer < 0 || layer > 255) return;
       const o = layer * 4, o2 = (256 + layer) * 4;
       d[o] = Math.round(clamp(p[0], 0, 1) * 255);
       d[o + 1] = Math.round(clamp((Math.log2(Math.max(p[1], 2)) - 1) / 11, 0, 1) * 255);
       d[o + 2] = Math.round(clamp(p[2], 0, 1) * 255);
       d[o + 3] = Math.round(clamp(p[3], 0, 1) * 255);
-      d[o2] = p[4] ? 255 : 0; d[o2 + 1] = p[5] ? 255 : 0; d[o2 + 2] = Math.round(clamp(p[6], 0, 1) * 255); d[o2 + 3] = 0;
+      d[o2] = p[4] ? 255 : 0; d[o2 + 1] = p[5] ? 255 : 0; d[o2 + 2] = Math.round(clamp(p[6], 0, 1) * 255); d[o2 + 3] = noRot ? 255 : 0; // frei -> Vorzugsrichtung: Textur in der Zelle nicht drehen
     };
     for (let i = 0; i < 256; i++) put(i, RENV_BLOCK_DEF);
     if (typeof B !== 'undefined') {
@@ -121,7 +123,8 @@ const RENV = {
         if (!id || id === B.WATER) continue;
         const p = RENV_BLOCK[name] || RENV_BLOCK_DEF;
         const grassy = name === 'GRASS' || name === 'FLOWERS' || name === 'DARKGRASS' || name === 'SWAMPGRASS' || name === 'PRISMGRASS';
-        for (let f = 0; f < 3; f++) put(TEX.blockLayer[id * 3 + f], grassy && f !== 0 ? RENV_BLOCK.DIRT : p);
+        const nr = RENV_NOROT[name] ? 1 : 0;
+        for (let f = 0; f < 3; f++) put(TEX.blockLayer[id * 3 + f], grassy && f !== 0 ? RENV_BLOCK.DIRT : p, nr);
       }
     }
     if (typeof MATERIALS !== 'undefined') MATERIALS.forEach((m, i) => put(TEX.matBase + i, RENV_MAT[m] || RENV_MAT_DEF));
