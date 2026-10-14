@@ -2,6 +2,8 @@
 // Enthält auch gemeinsame Bauhelfer (kx…) für die anderen Biom-Kits (37b/37c/37g). Meshes: auen_*
 
 // ---------- Gemeinsame Bauhelfer ----------
+// Entwicklungshilfe: zählt gesetzte Meshes (nur mit window.__DBG)
+function kxDbg(D) { if (typeof window !== 'undefined' && window.__DBG) { const om = D.mesh.bind(D); window.__tally = {}; D.mesh = (id, ...a) => { window.__tally[id] = (window.__tally[id] || 0) + 1; om(id, ...a); }; } }
 // Halmbüschel: n Halme in Kreis r, Höhe h
 function kxTuft(m, n, r, h, seed, w = 0.07, lean = 0.12) {
   const R = RNG(seed);
@@ -279,7 +281,7 @@ BIOMES.auen.ambient = 'auen_leben';
 Object.assign(BIOMES.auen.env, { sunCol: [1.85, 1.62, 1.3], fogDen: 0.0075 });
 
 regDress('auen', (D) => {
-  if (window.__DBG) { const om = D.mesh.bind(D); window.__tally = {}; D.mesh = (id, ...a) => { window.__tally[id] = (window.__tally[id] || 0) + 1; om(id, ...a); }; } // DBG
+  kxDbg(D);
   D.grass({ density: 7, colors: ['#5fa83e', '#76bc48', '#6aae44', '#86c850'], h: [0.25, 0.6], tip: '#a8dc62' });
   // Blumenwiesen in Flecken (Rauschen)
   const patch = (sc, th, off) => (x, z) => valueNoise2(x * sc + off, z * sc, 7) > th;
