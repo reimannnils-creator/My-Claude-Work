@@ -33,10 +33,23 @@ const BS2 = {
     for (let k = 0; k < rows - 1; k++) for (let i = 0; i < cols - 1; i++) { V(k, i); V(k, i + 1); V(k + 1, i + 1); V(k, i); V(k + 1, i + 1); V(k + 1, i); }
     return m;
   },
+  // gefurchtes Drehgewand: prof = [[r, y], …]; folds Falten, amp Tiefe
+  flute(m, prof, seg, folds, amp, seed, colA, colB) {
+    const P = [], rc = [], ca = hexRGB(colA), cb = hexRGB(colB);
+    prof.forEach(([r, y], k) => {
+      const row = []; for (let i = 0; i < seg; i++) { const a = i / seg * TAU, f = 1 + Math.sin(a * folds + k * 0.4 + seed) * amp * (0.4 + k / prof.length) + (noise3(Math.cos(a) * 2, k * 0.5, Math.sin(a) * 2, seed) - 0.5) * 0.06; row.push([Math.cos(a) * r * f, y, Math.sin(a) * r * f]); }
+      P.push(row); rc.push(mixRGB(ca, cb, k / (prof.length - 1)));
+    });
+    BS1.grid(m, P, true, (k, i, p) => [p[0], 0.15, p[2]], (k, i) => [i / seg * 4, k * 0.6], rc);
+  },
   // Kristallsplitter (sechskantig, spitz) von p in Richtung d
   shard(m, p, d, len, r, seg = 5) { m.save().t(p[0], p[1], p[2]); BS1.alignY(m, d[0], d[1], d[2]); m.cyl(r, r * 0.85, len * 0.7, seg, { caps: false, flat: true }); m.save().t(0, len * 0.7, 0); m.cyl(r * 0.85, 0.0001, len * 0.3, seg, { caps: false, flat: true }); m.restore(); m.restore(); return m; },
   // Punkt auf einer Ellipsoid-Oberseite (Halbachsen rx,ry,rz) über (x,z) – für Leuchtmuster
   top(rx, ry, rz, x, z, k = 1.0) { const q = 1 - (x / rx) ** 2 - (z / rz) ** 2; return [x * k, ry * Math.sqrt(Math.max(0.02, q)) * k, z * k]; },
+  // Regenbogenfarbe (h 0..1) als RGB, optional heller (k > 1) für Leuchtendes
+  hue(h, k = 1, sat = 0.75) { h = ((h % 1) + 1) % 1; const f = (n) => { const q = (n + h * 6) % 6; return 1 - sat * Math.max(0, Math.min(q, 4 - q, 1)); }; return [Math.min(1.6, f(5) * k), Math.min(1.6, f(3) * k), Math.min(1.6, f(1) * k)]; },
+  // Tönung eines Rig-Teils zur Laufzeit setzen (Definition wird geteilt; nur ein Boss pro Szene)
+  tint(rig, name, c) { const i = rig.def.idx[name]; if (i !== undefined) { const r = rig.def.parts[i].rgb; r[0] = c[0]; r[1] = c[1]; r[2] = c[2]; } },
   // Rig-Teil verstecken/zeigen (Skalierung)
   show(rig, name, v) { setScl(rig, name, Math.max(0.001, v)); },
   // Tod: normierter Fortschritt 0..1 aus s.dead (verlangsamte Todeszeit bis ca. 1.6)
