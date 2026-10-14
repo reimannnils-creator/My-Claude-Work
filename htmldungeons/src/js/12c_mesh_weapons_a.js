@@ -179,7 +179,7 @@ WPN.B.hammer = (m, P, v, A) => {
     wmRing(m, 0.5, 0.036, 0.012, P.iron, 'metal');
   } else {
     // Donnerhammer: Trommelkopf mit Ringen, Leuchtkern
-    m.save().t(0, 0, hz).rz(Math.PI / 2).color(P.metal).mat('metal').emissive(0); m.cyl(0.15, 0.15, 0.5, 10, {}); m.restore();
+    m.save().t(0.25, 0, hz).rz(Math.PI / 2).color(P.metal).mat('metal').emissive(0); m.cyl(0.15, 0.15, 0.5, 10, {}); m.restore();
     for (const s of [-1, 1]) { m.save().t(s * 0.25, 0, hz).rz(-s * Math.PI / 2).color(P.dark).mat('metal'); m.cyl(0.18, 0.15, 0.07, 10, {}); m.restore(); wGem(m, [s * 0.335, 0, hz], 0.075, 0.06, P.gem, P.gemEm + 0.7, { axis: s > 0 ? 'x' : '-x' }); }
     for (const dx of [-0.1, 0.1]) { wmRingX(m, dx, hz, 0.165, 0.016, P.acc, gm); }
     wmCyl(m, hz - 0.28, hz - 0.16, 0.05, 0.04, P.iron, 'metal');
@@ -297,23 +297,23 @@ WPN.B.sense = (m, P, v, A) => {
     m.restore();
   };
   if (v === 0) {
-    blade(-1, 0.66, 0.026, 0.1);
+    blade(-1, 0.66, 0.026, 0.14);
     wmBox(m, [-0.02, 0, top + 0.1], [0.07, 0.04, 0.08], P.iron, 'metal', { bevel: 0.01 });
     wmFocus(A, [-0.4, 0, top - 0.05], [-1, 0, 0], 0.12);
   } else if (v === 1) {
-    blade(-1, 0.58, 0.028, 0.09); blade(1, 0.58, 0.028, 0.09);
+    blade(-1, 0.58, 0.028, 0.12); blade(1, 0.58, 0.028, 0.12);
     wmBall(m, [0, 0, top + 0.12], 0.045, P.acc, gm); wSpike(m, [0, 0, top + 0.14], [0, 0, 1], 0.22, 0.02, P.metal, { seg: 5 });
     wmFocus(A, [0, 0, top + 0.1], [0, 1, 0], 0.18);
   } else if (v === 2) {
-    blade(-1, 0.72, 0.03, 0.12, P.dark);
+    blade(-1, 0.72, 0.03, 0.17, P.dark);
     // Schädel am Schaftkopf, Fetzen im Wind
     m.save().t(0, 0, top + 0.1).color(P.bone).mat('bone'); m.sphere(0.055, { seg: 8, rings: 5, sy: 0.9 }); m.restore();
     wmBox(m, [0, 0.0, top + 0.055], [0.05, 0.05, 0.03], P.bone, 'bone', { bevel: 0.01 });
     for (const s of [-1, 1]) wGem(m, [s * 0.024, 0.036, top + 0.115], 0.014, 0.012, P.gem, 2.2, { axis: 'y', seg: 4 });
-    for (let i = 0; i < 3; i++) { m.save().t((i - 1) * 0.03, 0.0, top - 0.1).color(wcMix(P.dark, [0.15, 0.1, 0.2], 0.5)).mat('cloth').wind(0.9); m.card(0.05, 0.3 + i * 0.05, {}); m.restore(); }
+    for (let i = 0; i < 3; i++) { m.save().t((i - 1) * 0.03, 0.0, top - 0.1).color(wcMix(P.dark, [0.15, 0.1, 0.2], 0.5)).mat('cloth').wind(0.9); m.rx(-Math.PI / 2).card(0.06, 0.3 + i * 0.05, {}); m.restore(); }
     wmFocus(A, [-0.45, 0, top - 0.1], [-1, 0, 0], 0.14);
   } else {
-    blade(-1, 0.7, 0.03, 0.13);
+    blade(-1, 0.7, 0.03, 0.17);
     wmRing(m, top + 0.05, 0.075, 0.011, P.acc, gm, 14);
     wGem(m, [0, 0.0, top + 0.05], 0.04, 0.04, P.gem, P.gemEm + 0.8, { axis: 'y' });
     wmRunes(m, P, 0.4, 1.0, 0.026, 0.045, 0.0);
