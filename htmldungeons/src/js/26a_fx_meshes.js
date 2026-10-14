@@ -39,7 +39,7 @@ regMesh('fx_ranke', (m) => { // Ranken, die einen Gegner umschlingen
 });
 regMesh('fx_kette', (m) => { // Kettenring aus Gliedern
   m.color('#9aa2ac').mat('metal');
-  const n = 14;
+  const n = 10;
   for (let i = 0; i < n; i++) { const a = i / n * TAU; m.save().t(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55).ry(-a); if (i % 2) m.rx(Math.PI / 2); m.torus(0.1, 0.028, 8, 5); m.restore(); }
   m.color('#e0b040').mat('gold'); m.save().t(0, 0.0, 0.55); m.sphere(0.07, {}); m.restore();
 });
