@@ -1,4 +1,4 @@
-// Prozedurale Pixeltexturen (32x32) für Blöcke und Materialien. Werden zur Laufzeit gemalt – keine Bilddateien.
+// Prozedurale Pixeltexturen (32x32) für Blöcke und Materialien (je Zelle des feinen Geländes eine Kachel; der Voxel-Shader spiegelt/dreht sie je Zelle). Keine Bilddateien.
 
 const TEX_SIZE = 32;
 // Materialien (Graustufen-Muster, Farbe kommt vom Modell). Namen sind ein fester Vertrag – nur ergänzen, nie umbenennen.
@@ -318,8 +318,8 @@ function paintBlock(img, id, face, pal, s) {
     case B.STONE: case B.PRISMSTONE: return PAINT.stone(img, face === 0 ? top : side, s);
     case B.COBBLE: return PAINT.cobble(img, side, s);
     case B.SAND: return PAINT.sand(img, side, s);
-    case B.SANDSTONE: return face === 1 ? PAINT.layered(img, side, s, 4) : PAINT.sandstoneTop(img, top, s);
-    case B.REDROCK: return face === 1 ? PAINT.layered(img, side, s, 6) : PAINT.sand(img, top, s);
+    case B.SANDSTONE: return face === 1 ? PAINT.layered(img, side, s, 2) : PAINT.sandstoneTop(img, top, s);
+    case B.REDROCK: return face === 1 ? PAINT.layered(img, side, s, 2) : PAINT.sand(img, top, s);
     case B.ICE: return PAINT.ice(img, side, s);
     case B.WOOD: return face === 1 ? PAINT.barkSide(img, side, s) : PAINT.woodTop(img, top, s, side);
     case B.LEAVES: case B.LEAVES2: case B.PINKLEAVES: return PAINT.leaves(img, side, s);

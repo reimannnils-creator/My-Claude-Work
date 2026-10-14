@@ -3,6 +3,8 @@
 // bis zu 16 Punktlichter, Transluzenz (Blätter/Stoff im Wind), Metall-Spiegelung, Randlicht, Wolkenschatten.
 // Schatten: Kaskaden-Schattenkarte (Texture-Array, 1–2 Ebenen) mit gedrehtem Poisson-PCF.
 // Nebel: Entfernungsnebel + Höhennebel (Integral entlang des Sehstrahls) + Lichtstreuung in Sonnenrichtung.
+// Voxel: Zellen-Variation (Spiegeln/Drehen je Zelle, außer Muster mit Vorzugsrichtung -> 04a RENV_NOROT) und weiche Kantenfase, blendet in der Ferne aus.
+// Partikel-Formen 0..5 (siehe 08_particles.js).
 
 const GLSL_COMMON = `
 float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
