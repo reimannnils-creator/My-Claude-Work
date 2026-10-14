@@ -3,6 +3,8 @@
 // bis zu 16 Punktlichter, Transluzenz (Blätter/Stoff im Wind), Metall-Spiegelung, Randlicht, Wolkenschatten.
 // Schatten: Kaskaden-Schattenkarte (Texture-Array, 1–2 Ebenen) mit gedrehtem Poisson-PCF.
 // Nebel: Entfernungsnebel + Höhennebel (Integral entlang des Sehstrahls) + Lichtstreuung in Sonnenrichtung.
+// Voxel: Zellen-Variation (Spiegeln/Drehen je Zelle, außer Muster mit Vorzugsrichtung -> 04a RENV_NOROT) und weiche Kantenfase, blendet in der Ferne aus.
+// Partikel-Formen 0..5 (siehe 08_particles.js).
 
 const GLSL_COMMON = `
 float hash12(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -193,8 +195,27 @@ void main() {
   vec3 f = fract(vWP * ${VOX}.0 + 0.0001);
   vec2 uv = abs(n.y) > 0.5 ? vec2(f.x, f.z) : (abs(n.x) > 0.5 ? vec2(f.z, 1.0 - f.y) : vec2(f.x, 1.0 - f.y));
   if (n.x < -0.5 || n.z > 0.5) uv.x = 1.0 - uv.x;
-  vec3 t = texture(uTex, vec3(uv, vLayer)).rgb;
+  // Zellen-Variation: jede Zelle spiegelt/dreht ihre Textur zufällig (bricht Kachelmuster); Muster mit Vorzugsrichtung (mf.w) nur gespiegelt
+  vec3 cell = floor(vWP * ${VOX}.0 - n * 0.5 + 0.0001);
+  float ch = hash12(cell.xz * 1.37 + cell.y * 17.31 + 3.7);
+  vec2 uvT = uv;
+  if (ch > 0.5) uvT.x = 1.0 - uvT.x;
+  if (mf.w < 0.5 && abs(n.y) > 0.5) { float q = floor(fract(ch * 7.13) * 4.0); if (q > 2.5) uvT = vec2(1.0 - uvT.y, uvT.x); else if (q > 1.5) uvT = 1.0 - uvT; else if (q > 0.5) uvT = vec2(uvT.y, 1.0 - uvT.x); }
+  vec3 t = texture(uTex, vec3(uvT, vLayer)).rgb;
   vec3 alb = t * t * vCol;
+  alb *= 0.93 + 0.14 * fract(ch * 31.7);
+  // Weiche Block-Kanten: Fase mit Licht oben/links und Schatten unten/rechts, blendet in der Ferne aus
+  {
+    vec2 ed = min(uv, 1.0 - uv);
+    float w = max(fwidth(uv.x), fwidth(uv.y));
+    float fade = 1.0 - smoothstep(0.12, 0.3, w);
+    float e = min(ed.x, ed.y);
+    float rimW = 0.09;
+    float bev = (1.0 - smoothstep(0.0, rimW, e)) * fade;
+    float lit = abs(n.y) > 0.5 ? 0.0 : ((ed.y == uv.y) ? 0.5 : -0.5); // Seitenflächen: obere Kante hell, untere dunkel
+    alb *= 1.0 - bev * 0.2 + bev * lit * 0.16 * (abs(n.y) > 0.5 ? 0.0 : 1.0);
+    if (abs(n.y) > 0.5) alb *= 1.0 + bev * 0.06;
+  }
   // Großflächige Farbvariation gegen den Kachel-Eindruck
   vec2 mz = vWP.xz + vWP.y * vec2(0.37, 0.61);
   float mv = vnoise(mz * 0.13) * 0.65 + vnoise(mz * 0.47) * 0.35;
@@ -507,8 +528,9 @@ layout(location=2) in vec4 iCol;   // rgba (linear-ish)
 layout(location=3) in vec4 iExt;   // shape, rot, glow, unused
 uniform mat4 uViewProj;
 uniform vec3 uCamRight; uniform vec3 uCamUp;
-out vec2 vUV; out vec4 vCol; out float vShape; out float vZ; out float vSize;
+out vec2 vUV; out vec4 vCol; out float vShape; out float vZ; out float vSize; out float vRot; out float vSeed;
 void main() {
+  vRot = iExt.y; vSeed = fract(dot(iPos.xyz, vec3(12.9898, 78.233, 37.719)) * 0.137);
   float c = cos(iExt.y), s = sin(iExt.y);
   vec2 q = vec2(aCorner.x * c - aCorner.y * s, aCorner.x * s + aCorner.y * c);
   vec3 p = iPos.xyz + (uCamRight * q.x + uCamUp * q.y) * iPos.w;
@@ -520,11 +542,22 @@ void main() {
 precision mediump float;
 uniform highp sampler2D uDepthTex;
 uniform vec4 uSoftP; // x an, y nah, z fern
-in vec2 vUV; in vec4 vCol; in float vShape; in float vZ; in float vSize;
+in vec2 vUV; in vec4 vCol; in float vShape; in float vZ; in float vSize; in float vRot; in float vSeed;
 out vec4 o;
+float ph(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(ph(i), ph(i + vec2(1.0, 0.0)), f.x), mix(ph(i + vec2(0.0, 1.0)), ph(i + vec2(1.0, 1.0)), f.x), f.y); }
 void main() {
-  float a = 1.0;
-  if (vShape > 0.5 && vShape < 1.5) { float d = length(vUV); a = smoothstep(1.0, 0.0, d); a *= a; }
+  // Formen: 0 Splitter (Quadrat), 1 weicher Punkt, 2 Ring, 3 Funkenstern, 4 Wolke/Rauch (unregelmäßig), 5 Blatt/Raute
+  float a = 1.0; vec3 tintK = vec3(1.0);
+  if (vShape > 0.5 && vShape < 1.5) { float d = length(vUV); a = smoothstep(1.0, 0.0, d); a *= a; a += 0.35 * pow(max(1.0 - d, 0.0), 6.0); }
+  else if (vShape > 4.5) { vec2 q = abs(vUV); float d = q.x * 0.8 + q.y * 1.5; a = smoothstep(1.0, 0.82, d); tintK = vec3(1.0 - 0.28 * smoothstep(0.0, 1.0, vUV.x * 0.6 + 0.5 - q.y * 0.3)); }
+  else if (vShape > 3.5) {
+    float cr = cos(vRot), sr = sin(vRot); vec2 q = vec2(vUV.x * cr + vUV.y * sr, -vUV.x * sr + vUV.y * cr);
+    float d = length(vUV); float n = pn(q * 2.3 + vSeed * 40.0) * 0.6 + pn(q * 5.1 + vSeed * 17.0) * 0.4;
+    a = smoothstep(1.0, 0.25, d + (n - 0.5) * 0.7); a *= 0.55 + 0.45 * n;
+    tintK = vec3(1.15 - 0.3 * smoothstep(-0.8, 0.8, q.y + (n - 0.5) * 0.6)); // Oberseite heller, Unterseite schattiger
+  }
+  else if (vShape > 2.5) { vec2 q = vUV; float d = length(q); float cross = 1.0 / (1.0 + 30.0 * abs(q.x * q.y)); a = smoothstep(1.0, 0.0, d) * (0.3 + 0.7 * cross) + pow(max(1.0 - d, 0.0), 5.0) * 0.9; }
   else if (vShape > 1.5) { float d = length(vUV); a = smoothstep(1.0, 0.6, d) * smoothstep(0.3, 0.75, d); }
   else { vec2 e = abs(vUV); a = step(max(e.x, e.y), 0.85); }
   if (uSoftP.x > 0.5 && vShape > 0.5) {
@@ -532,7 +565,7 @@ void main() {
     float sz = 2.0 * uSoftP.y * uSoftP.z / (uSoftP.z + uSoftP.y - d * (uSoftP.z - uSoftP.y));
     a *= clamp((sz - vZ) / max(vSize * 0.6, 0.12), 0.0, 1.0);
   }
-  o = vec4(vCol.rgb * vCol.a * a, vCol.a * a);
+  o = vec4(vCol.rgb * tintK * vCol.a * a, vCol.a * a);
 }`,
   },
   decal: {
