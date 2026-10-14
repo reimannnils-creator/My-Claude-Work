@@ -43,7 +43,7 @@ function riftSpec(depth) {
   const objs = ['portal', 'kristalle', 'arena', 'sammeln', 'jagd', 'befreien', 'schalter', 'flucht'];
   const r = RNG(77777 + depth * 131);
   const boss = depth % 5 === 0 ? r.pick(Object.keys(BOSS_DEFS).filter((b) => b !== 'morvaine')) : null;
-  return { id: 'riss' + depth, rift: true, depth, name: `Splitterriss – Tiefe ${depth}`, biome: depth % 3 === 0 ? 'riss' : r.pick(biomes), obj: boss ? 'boss' : r.pick(objs), rooms: 5 + Math.min(4, Math.floor(depth / 3)), boss, seed: 90000 + depth * 977, baseLevel: 6 + depth * 3, desc: 'Je tiefer, desto gefährlicher – und lohnender.' };
+  return { id: 'riss' + depth, rift: true, depth, chapter: Math.min(8, 3 + Math.floor(depth / 2)), name: `Splitterriss – Tiefe ${depth}`, biome: depth % 3 === 0 ? 'riss' : r.pick(biomes), obj: boss ? 'boss' : r.pick(objs), rooms: 5 + Math.min(4, Math.floor(depth / 3)), boss, seed: 90000 + depth * 977, baseLevel: 6 + depth * 3, desc: 'Je tiefer, desto gefährlicher – und lohnender.' };
 }
 function levelUnlocked(prof, lv) {
   if (lv.rift) return !!prof.progress.done.c1l6;
