@@ -169,13 +169,13 @@ regMesh('cs_wl_torso', (m) => { // Ursprung Hüfte, Höhe 1.6 (vor Skalierung)
     return ebMul(c, 0.6 + 0.4 * ebSS(0, 0.3, v));
   }, ao: (u, v) => 0.6 + 0.4 * ebSS(0, 0.35, v) });
   // Gesicht: dunkle Höhle, Augen, Brauenäste, Maul mit Holzzähnen
-  m.color('#160e08').mat(-1); m.save().t(0, 1.08, 0.38); ebEllip(m, 0.3, 0.22, 0.12, { seg: 12, rings: 8 }); m.restore();
-  m.save().t(0, 0.78, 0.4); ebEllip(m, 0.2, 0.12, 0.1, { seg: 10, rings: 6 }); m.restore();
+  m.color('#160e08').mat(-1); m.save().t(0, 1.08, 0.43); ebEllip(m, 0.32, 0.22, 0.12, { seg: 12, rings: 8 }); m.restore();
+  m.save().t(0, 0.78, 0.45); ebEllip(m, 0.2, 0.12, 0.1, { seg: 10, rings: 6 }); m.restore();
   for (const s2 of [-1, 1]) {
-    m.color(CS_WL.glow, 2.6).mat(-1); m.save().t(s2 * 0.15, 1.12, 0.47).rz(s2 * -0.25); ebEllip(m, 0.08, 0.04, 0.03, { seg: 8, rings: 4 }); m.restore();
-    m.color(CS_WL.bark2).mat('bark'); m.save().t(s2 * 0.03, 1.27, 0.44).rz(-s2 * 0.5).ry(s2 * 0.2); m.tube([[0, 0, 0], [s2 * 0.12, 0.03, 0.02], [s2 * 0.26, -0.03, 0]], (t) => 0.035 * (1 - t * 0.6), 5); m.restore();
+    m.color(CS_WL.glow, 2.6).mat(-1); m.save().t(s2 * 0.15, 1.12, 0.53).rz(s2 * -0.25); ebEllip(m, 0.08, 0.04, 0.03, { seg: 8, rings: 4 }); m.restore();
+    m.color(CS_WL.bark2).mat('bark'); m.save().t(s2 * 0.03, 1.27, 0.5).rz(-s2 * 0.5).ry(s2 * 0.2); m.tube([[0, 0, 0], [s2 * 0.12, 0.03, 0.02], [s2 * 0.26, -0.03, 0]], (t) => 0.035 * (1 - t * 0.6), 5); m.restore();
   }
-  m.color('#d8c8a0').mat('wood'); for (let i = -2; i <= 2; i++) { m.save().t(i * 0.075, 0.87, 0.48).rx(Math.PI + 0.1); m.cone(0.016, 0.07 + (i & 1) * 0.03, 4); m.restore(); }
+  m.color('#d8c8a0').mat('wood'); for (let i = -2; i <= 2; i++) { m.save().t(i * 0.075, 0.87, 0.52).rx(Math.PI + 0.1); m.cone(0.016, 0.07 + (i & 1) * 0.03, 4); m.restore(); }
   // Astlöcher, Pilze, Moos, Wurzelfuss
   m.color('#241608').mat(-1); for (const [x, y, z] of [[-0.42, 0.4, 0.28], [0.4, 0.55, -0.3]]) { m.save().t(x, y, z).ry(Math.atan2(x, z)); ebEllip(m, 0.08, 0.1, 0.04, { seg: 8, rings: 5 }); m.restore(); }
   m.save().t(-0.5, 0.45, 0.1).ry(-1.4).rx(0.1); ebBracket(m, 0.22, { col: '#b8885a', rim: '#f0dcb0' }); m.restore();
@@ -195,8 +195,8 @@ regMesh('cs_wl_crown', (m) => { // Ursprung Stammspitze
   m.color(CS_WL.bark).mat('bark');
   for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.3; m.tube([[0, -0.1, 0], [Math.cos(a) * 0.4, 0.2, Math.sin(a) * 0.4], [Math.cos(a) * 0.8, 0.5 + (i & 1) * 0.2, Math.sin(a) * 0.8]], (t) => 0.13 * (1 - t * 0.6) + 0.02, 6); }
   m.mat('leaf').wind(0.85);
-  const cl = [[0, 0.7, 0, 0.8], [0.8, 0.6, 0.7, 0.6], [-0.75, 0.55, 0.5, 0.65], [0.1, 0.5, -0.9, 0.6], [-0.7, 0.6, -0.7, 0.55], [0.4, 1.15, 0.2, 0.55]];
-  cl.forEach((q, i) => { m.color(i & 1 ? CS_WL.leaf : '#3f7a3a'); m.save().t(q[0], q[1], q[2]); m.foliage(q[3], 24, { seed: i + 3, size: 0.42, sy: 0.7, wind: 0.9 }); m.restore(); m.color(CS_WL.leaf2); m.save().t(q[0], q[1] + 0.1, q[2]); m.foliage(q[3] * 0.7, 10, { seed: i + 13, size: 0.34, sy: 0.7, wind: 0.9 }); m.restore(); });
+  const cl = [[0, 0.85, 0, 0.8], [0.75, 0.5, 0.6, 0.6], [-0.7, 0.45, 0.45, 0.65], [0.1, 0.4, -0.8, 0.6], [-0.65, 0.5, -0.6, 0.55], [0.3, 1.3, 0.1, 0.55], [-0.3, 1.2, -0.2, 0.5]];
+  cl.forEach((q, i) => { m.color(i & 1 ? CS_WL.leaf : '#3f7a3a'); m.save().t(q[0], q[1], q[2]); m.foliage(q[3], 34, { seed: i + 3, size: 0.3, sy: 0.9, wind: 0.9 }); m.restore(); m.color(CS_WL.leaf2); m.save().t(q[0], q[1] + 0.1, q[2]); m.foliage(q[3] * 0.7, 14, { seed: i + 13, size: 0.26, sy: 0.9, wind: 0.9 }); m.restore(); });
   // leuchtende Waldbeeren
   m.wind(0.2).color('#d8ff70', 1.6).mat(-1);
   for (let i = 0; i < 8; i++) { const a = i * 2.1, r2 = 0.5 + (i % 3) * 0.35; m.save().t(Math.cos(a) * r2, 0.5 + (i % 4) * 0.2, Math.sin(a) * r2); m.sphere(0.05, { seg: 6, rings: 4 }); m.restore(); }
