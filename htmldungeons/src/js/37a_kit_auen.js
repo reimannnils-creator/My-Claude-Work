@@ -23,7 +23,7 @@ function kxFlower(m, x, z, h, petal, center, o = {}) {
   if (o.leaf !== false) { m.save().t(0, h * 0.3, 0).ry(R() * TAU).rz(-0.9); m.card(0.12, 0.16, { bend: 0.03, windTop: 0.5 }); m.restore(); }
   m.save().t(lean, h, 0).ry(R() * TAU).rx(o.tilt ?? -0.35);
   m.color(petal).wind(0.5).mat('cloth');
-  for (let i = 0; i < n; i++) { m.save().ry(i / n * TAU).t(0.008, 0, 0).rz(-Math.PI / 2 + 0.45); m.card(ps * 0.95, ps * 1.15, { bend: 0.02, windTop: 0.5 }); m.restore(); }
+  for (let i = 0; i < n; i++) { m.save().ry(i / n * TAU).t(0.008, 0, 0).rz(-Math.PI / 2 + 0.45); m.card(ps * 1.4, ps * 1.5, { bend: 0.03, windTop: 0.5 }); m.restore(); }
   m.color(center, o.glow || 0).mat('smooth'); m.save().t(0, 0.012, 0); m.disc(ps * 0.4, 5); m.restore();
   m.restore();
   m.restore();
