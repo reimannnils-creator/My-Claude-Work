@@ -145,9 +145,9 @@ regDress('frostgipfel', (D) => {
   D.grass({ density: 1.6, colors: ['#dbe8f6', '#c4d8ee', '#eaf2fb'], h: [0.12, 0.28], w: 0.06, tip: [0.95, 0.98, 1] });
   D.scatter({ ids: ['frost_schneehaufen'], on: 'walk', density: 0.02, scale: [0.5, 1.0], avoid: 0 });
   // Tannenwald an Rändern und in den Wänden
-  D.scatter({ ids: ['frost_tanne1', 'frost_tanne2', 'frost_tanne3'], on: 'wallEdge', density: 0.22, scale: [0.85, 1.25], reserve: 1.2, avoid: 0.8, tint: 0.08 });
+  D.scatter({ ids: ['frost_tanne1', 'frost_tanne2', 'frost_tanne3'], on: 'wallEdge', density: 0.14, scale: [0.85, 1.25], reserve: 1.2, avoid: 0.8, tint: 0.08 });
   D.scatter({ ids: ['frost_tanne2', 'frost_tanne3'], on: 'edge', density: 0.045, scale: [0.7, 1.0], reserve: 1.2, avoid: 1.2, tint: 0.08 });
-  D.scatter({ ids: ['frost_tanne3', 'frost_tanne1'], on: 'wallDeep', density: 0.08, scale: [1.0, 1.5], avoid: 0, tint: 0.1 });
+  D.scatter({ ids: ['frost_tanne3', 'frost_tanne1'], on: 'wallDeep', density: 0.025, scale: [1.0, 1.5], avoid: 0, tint: 0.1 });
   D.scatter({ ids: ['frost_fels'], on: 'wallEdge', density: 0.05, scale: [0.8, 1.5], avoid: 1, reserve: 1, tilt: 0.08 });
   D.scatter({ ids: ['frost_eisspitzen'], on: 'wallEdge', density: 0.06, scale: [0.8, 1.4], avoid: 1, reserve: 1 });
   D.scatter({ ids: ['frost_eisspitzen'], on: 'water', density: 0.012, scale: [0.9, 1.3], avoid: 2 });
