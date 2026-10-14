@@ -50,33 +50,29 @@ CUTSCENE.reg('finale', async (C, params) => {
     C.cam(v[0], v[1], 42);
     morv.pose({ kneel: 1, slump: 0.3, lookUp: 0.4, talk: 0.25 });
     await C.say('Morvaine', 'Unmöglich … Ich hielt das Licht von acht Ländern in meinen Händen.', 3.8);
-    v = ovr(morv, hero, -0.9, 2.6, 1.4, 1.5);
+    v = ovr(morv, hero, -2.9, 1.2, 1.5, 1.5);
     C.cam(v[0], v[1], 40); hero.pose({ talk: 0.4 });
     await C.say('{name}', 'Du hast es nicht gehalten, Morvaine. Du hast es eingesperrt.', 3.4);
     hero.pose(null);
     v = ovr(hero, morv, -0.7, 1.6, 1.7, 1.9);
-    C.cam(v[0], v[1], 36); C.go(C.move([v[0][0] + 0.2, v[0][1] - 0.1, v[0][2] - 0.3], v[1], 8, { fov: 33 }));
+    C.cam(v[0], v[1], 36); C.go(C.move([v[0][0] + 0.2, v[0][1] - 0.1, v[0][2] - 0.3], v[1], 6, { fov: 33 }));
     morv.pose({ kneel: 1, slump: 0.55, headDown: 0.3, talk: 0.2 });
-    await C.say('Morvaine', 'Weißt du, wie kalt es in der Asche ist, {Held}? Ich wollte nur … nie wieder frieren.', 4.4);
-    v = ovr(morv, hero, 0.9, 2.6, 1.4, 1.5);
+    await C.say('Morvaine', 'Weißt du, wie kalt es in der Asche ist, {Held}? Ich wollte nur … nie wieder frieren.', 3.8);
+    v = ovr(morv, hero, 2.9, 1.2, 1.5, 1.5);
     C.cam(v[0], v[1], 40); hero.pose({ talk: 0.5 });
-    await C.say('{name}', 'Dann setz dich ans Feuer, wie alle anderen. Aber das Herz geht nach Hause.', 3.8);
+    await C.say('{name}', 'Dann setz dich ans Feuer, wie alle anderen. Aber das Herz geht nach Hause.', 3.2);
     hero.pose(null);
-    v = ovr(hero, morv, 0.6, 1.8, 1.8, 1.8);
-    C.cam(v[0], v[1], 38);
-    morv.pose({ kneel: 1, lookUp: 0.5 });
-    await C.say('Morvaine', 'Vielleicht … in einem anderen Licht.', 3.2);
     // Sie zerfällt zu Asche
     C.sfx('wind', 0.6, 4); C.sfx('dark', 0.4);
     const ashT = { on: 1 };
     S.emit((st, dt) => { if (ashT.on > 0 && morv.alpha > 0.02) for (let i = 0; i < 3; i++) FX.add({ x: morv.x + rnd.range(-0.7, 0.7), y: morv.y + rnd.range(0.2, 3.2), z: morv.z + rnd.range(-0.5, 0.5), vx: rnd.range(-0.3, 0.6), vy: rnd.range(0.8, 2), vz: rnd.range(-0.3, 0.3), life: 2.4, size: 0.16, size2: 0.03, col: rnd() < 0.3 ? [1, 0.45, 0.85] : [0.5, 0.45, 0.5], add: rnd() < 0.3, a: 0.8, drag: 0.6, shape: 0, spin: 3 }); });
     C.go(C.move([cx + 3.2, F + 2.2, mz + 4.6], [cx, F + 1.8, mz], 4, { fov: 44, ease: 'sine' }));
-    await morv.fadeTo(0, 3.2);
+    await morv.fadeTo(0, 2.6);
     ashT.on = 0; morv.aura = null; morv.light = null;
     const flower = C.prop('cut_blumen', { x: cx, z: mz, scale: 0.001, tint: [1.3, 1.1, 1.4], em: 0.6, light: [1.2, 0.9, 1.4, 3, 0.3] });
     C.go(flower.scaleTo(1.6, 2.2, 'outBack'));
     C.sfx('sparkle', 0.4);
-    await C.wait(1.4);
+    await C.wait(0.8);
     // 3) Die sieben Splitter
     C.caption('Sieben Splitter hatte {name} durch ganz Aldenmark getragen. Der achte war das Herz.', 5.5);
     hero.lookAt(heart);
@@ -94,7 +90,7 @@ CUTSCENE.reg('finale', async (C, params) => {
     C.sfx('chime', 0.6);
     C.cam([cx + 3.6, F + 3.4, 23], [cx, F + 2.6, 17], 46);
     C.go(C.orbit([cx, F, 19.2], [4.4, 5.6], [2.2, 3.0], 0.9, -0.7, 8, { lookY: 2.4, fov: [46, 50], ease: 'sine' }));
-    await C.wait(1.6);
+    await C.wait(1.0);
     for (let i = 0; i < shards.length; i++) {
       const s = shards[i]; s.orb.on = false; s.trail = { col: CUT_SHARD_COLS[i], size: 0.3, life: 0.6, rate: 1 };
       s.glideTo(heart.x, heart.y + 0.6, heart.z, 0.9, 'in', 1.5).then(() => {
@@ -104,9 +100,9 @@ CUTSCENE.reg('finale', async (C, params) => {
         FX.burst(heart.x, heart.y + 0.6, heart.z, 14, { speed: 3, life: 0.8, size: 0.25, col: c, grav: 0, drag: 2 });
         C.sfx('sparkle', 0.5);
       });
-      await C.wait(0.55);
+      await C.wait(0.4);
     }
-    await C.wait(1.0);
+    await C.wait(0.6);
     // 4) Heilung
     C.musicFade('cut_heil', 2);
     C.cam([cx + 2.2, F + 0.9, 23.5], [cx, hy + 0.2, hz], 50);
@@ -205,7 +201,7 @@ CUTSCENE.reg('finale', async (C, params) => {
     C.go(C.black(0, 1.4));
     C.go(C.move([sx + 6, P + 4.2, sz + 10], [sx, P + 1.6, sz + 0.5], 5, { fov: 46, ease: 'sine' }));
     C.at(0.8, () => launch(2)); C.at(2.4, () => launch(1)); C.at(3.6, () => launch(2));
-    await C.wait(4.6);
+    await C.wait(3.4);
     // Reden am Feuer
     const shot = (a, dist = 2.6, up = 1.6, side = 0.5) => { const dx = a.x - sx, dz = a.z - (sz + 0.5), l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l; C.cam(C.safe([a.x - ux * dist + uz * side, a.y + up, a.z - uz * dist - ux * side]), [a.x, a.y + 1.5, a.z], 40); };
     const line = async (a, who, text, dur, pose) => { shot(a); a.pose(pose || { talk: 0.6 }); await C.say(who, text, dur); a.pose(null); };
@@ -220,10 +216,8 @@ CUTSCENE.reg('finale', async (C, params) => {
     await C.wait(2.6);
     for (const v of [hilde, oswin, mara, wenna]) v.pose(null);
     folk.forEach((v, i) => v.pose(i % 3 === 0 ? { cheer: true } : { talk: 0.3 }));
-    await line(hilde, 'Hilde', 'Ich schmiede dir eine Rüstung aus Splitterglas. Na gut – einen Helm. Einen kleinen.', 3.8);
-    await line(oswin, 'Oswin', 'Ich habe alles aufgeschrieben. Drei Bände! Mit Fußnoten!', 3.2);
-    await line(mara, 'Mara', 'Und ich verkaufe sie. Signiert, versteht sich.', 2.8);
-    await line(wenna, 'Wenna', 'Auf meiner Karte gibt es keine dunklen Flecken mehr – nur weiße. Und die warten auf dich.', 3.8);
+    await line(hilde, 'Hilde', 'Ich schmiede dir eine Rüstung aus Splitterglas. Na gut – einen Helm. Einen kleinen.', 3.4);
+    await line(wenna, 'Wenna', 'Auf meiner Karte gibt es keine dunklen Flecken mehr – nur weiße. Und die warten auf dich.', 3.4);
     const dx = hero.x - sx, dz = hero.z - (sz + 0.5);
     C.cam(C.safe([hero.x - dx * 0.9 + 0.6, hero.y + 1.7, hero.z - dz * 0.9]), [hero.x, hero.y + 1.5, hero.z], 40);
     hero.pose({ talk: 0.5 });
@@ -233,23 +227,23 @@ CUTSCENE.reg('finale', async (C, params) => {
     for (const v of [...folk, ida, hilde, oswin, mara, wenna, hero]) v.pose({ cheer: true });
     launch(4); C.at(0.7, () => launch(3)); C.at(1.6, () => launch(4)); C.at(2.6, () => launch(3)); C.at(3.8, () => launch(4));
     C.cam([sx + 1, P + 1.4, sz + 9], [sx, P + 2.5, sz], 50);
-    C.go(C.move([sx + 4, P + 13, sz + 22], [cx, py - 1, cz], 7.5, { fov: 56, ease: 'sine' }));
-    await C.wait(6.4);
+    C.go(C.move([sx + 4, P + 13, sz + 22], [cx, py - 1, cz], 5.5, { fov: 56, ease: 'sine' }));
+    await C.wait(4.6);
     // ===== Epilog =====
     C.go(C.black(0.78, 2));
-    C.go(C.move([sx + 5, P + 15, sz + 25], [cx, py + 2, cz], 30, { fov: 56, ease: 'linear' }));
+    C.go(C.move([sx + 5, P + 15, sz + 25], [cx, py + 2, cz], 22, { fov: 56, ease: 'linear' }));
     C.at(2.6, () => launch(2)); C.at(9, () => launch(2)); C.at(15, () => launch(2));
     await C.wait(1.4);
-    await C.epilog('Der Prismastein leuchtet wieder über Lichtwacht – heller als je zuvor.', 4.6);
-    await C.epilog('Die Splitterrisse aber schlossen sich nie ganz. Wer mutig ist, wagt sich noch heute hinein.', 5.2);
-    await C.epilog('Und tief im Osten, wo die Asche langsam erkaltet, blüht seit jener Nacht eine einzelne, leuchtende Blume.', 5.6);
+    await C.epilog('Der Prismastein leuchtet wieder über Lichtwacht – heller als je zuvor.', 3.8);
+    await C.epilog('Die Splitterrisse aber schlossen sich nie ganz. Wer mutig ist, wagt sich noch heute hinein.', 4.2);
+    await C.epilog('Und tief im Osten, wo die Asche langsam erkaltet, blüht seit jener Nacht eine einzelne, leuchtende Blume.', 4.6);
   } else if (!heartFlew) await C.black(1, 0.4);
   // ===== Abspann =====
   await C.black(1, 1.2);
   C.unstage();
   C.handheld(0);
   C.music('cut_abspann');
-  await C.credits(cutCreditsHTML(), 44, { build: (el) => { const box = el.querySelector('.cr-logo'); if (box && typeof drawPixelLogo === 'function') { try { box.appendChild(drawPixelLogo('HTML DUNGEONS', 6)); } catch (e) { box.textContent = 'HTML DUNGEONS'; } } } });
+  await C.credits(cutCreditsHTML(), 56, { build: (el) => { const box = el.querySelector('.cr-logo'); if (box && typeof drawPixelLogo === 'function') { try { box.appendChild(drawPixelLogo('HTML DUNGEONS', 6)); } catch (e) { box.textContent = 'HTML DUNGEONS'; } } } });
   await C.wait(3.2);
   await C.fade(1, 1.4);
   CUTUI.credits(null);

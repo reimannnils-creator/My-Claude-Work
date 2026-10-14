@@ -27,20 +27,20 @@ CUTSCENE.reg('intro', async (C, params) => {
     C.cam([cx + 34, 31, 95], [cx + 4, 16, cz + 4], 50);
     C.handheld(0.05); C.sfx('wind', 0.45, 8);
     C.go(C.black(0, 2.4));
-    C.at(1.2, () => C.caption('Seit hundert Jahren wacht das Leuchtfeuer von Lichtwacht über Aldenmark.', 5.2));
-    C.at(7.0, () => C.caption('In seinem Herzen ruht der Prismastein. Er bündelt das Licht aller Länder – und hält die Dunkelheit fern.', 6.5));
-    await C.path([[cx + 34, 31, 95], [cx + 22, 27, 80], [cx + 10, 23, 66], [cx + 7, 20.5, cz + 14]], [[cx + 4, 15, cz + 4], [cx + 2, 16, cz + 2], [cx, py - 2, cz], [cx, py - 0.5, cz]], 9.5, { ease: 'sine', fov: [50, 48, 45, 42] });
+    C.at(0.8, () => C.caption('Seit hundert Jahren wacht das Leuchtfeuer von Lichtwacht über Aldenmark.', 3.4));
+    C.at(4.4, () => C.caption('In seinem Herzen ruht der Prismastein – er hält die Dunkelheit fern.', 3.6));
+    await C.path([[cx + 34, 31, 95], [cx + 22, 27, 80], [cx + 10, 23, 66], [cx + 7, 20.5, cz + 14]], [[cx + 4, 15, cz + 4], [cx + 2, 16, cz + 2], [cx, py - 2, cz], [cx, py - 0.5, cz]], 8, { ease: 'sine', fov: [50, 48, 45, 42] });
     // --- Einstellung 2: Nah am Prismastein ---
     C.sfx('chime', 0.6); S.glow = 1.6;
     const a0 = Math.atan2(7, 14);
-    await C.orbit([cx, py - 0.2, cz], [7.2, 6.0], [-0.6, -0.2], a0, a0 + 1.1, 5.6, { lookY: 0.9, fov: [38, 32], ease: 'sine' });
+    await C.orbit([cx, py - 0.2, cz], [7.2, 6.0], [-0.6, -0.2], a0, a0 + 0.7, 3.2, { lookY: 0.9, fov: [38, 32], ease: 'sine' });
     // --- Einstellung 3: Die Nacht bricht herein ---
     S.glow = 1; S.motes = 'gluehen';
     C.cam(C.safe([cx + 5, P + 1.6, cz + 17]), [cx, py - 1, cz], 50);
-    C.go(C.env(cutEnv('nacht'), 4.5));
+    C.go(C.env(cutEnv('nacht'), 3));
     C.musicFade('cut_morvaine', 3);
-    C.caption('Doch in einer Nacht ohne Sterne kam sie – aus der Asche des Ostens.', 5.5);
-    await C.move(C.safe([cx + 3.5, P + 1.2, cz + 15]), [cx, py, cz + 2], 5, { fov: 46, ease: 'sine' });
+    C.caption('Doch in einer Nacht ohne Sterne kam sie – aus der Asche des Ostens.', 3.8);
+    await C.move(C.safe([cx + 3.5, P + 1.2, cz + 15]), [cx, py, cz + 2], 3.6, { fov: 46, ease: 'sine' });
     C.go(C.env(cutEnv('verderbt'), 3)); C.sfx('dark', 0.8);
     // --- Einstellung 4: Morvaine erscheint ---
     const mz = cz + 10.5, my = py - 3.3;
@@ -54,9 +54,8 @@ CUTSCENE.reg('intro', async (C, params) => {
     // Gesicht der Königin (Kamera zwischen Turm und Königin)
     C.cam([cx + 4.2, my + 3.0, mz - 5.6], [cx, my + 2.7, mz], 42);
     morv.lookAt(cx + 4.2, my + 3.0, mz - 5.6); morv.pose({ float: 1, talk: 0.6 });
-    C.go(C.move([cx + 3.4, my + 3.1, mz - 4.6], [cx, my + 2.9, mz], 7, { fov: 38, ease: 'sine' }));
-    await C.say('Morvaine', 'So viel Licht … verschwendet an Bauern, Schafe und Laternen.', 3.4);
-    await C.say('Morvaine', 'Von heute an leuchtet es nur noch für mich.', 2.8);
+    C.go(C.move([cx + 3.4, my + 3.1, mz - 4.6], [cx, my + 2.9, mz], 5, { fov: 38, ease: 'sine' }));
+    await C.say('Morvaine', 'So viel Licht … verschwendet an Schafe und Laternen. Von heute an leuchtet es nur für mich.', 4.6);
     // --- Einstellung 5: Der Strahl – der Stein zerbricht ---
     morv.lookAt(cx, py + 0.6, cz); morv.pose({ float: 1, raise: 1 });
     C.cam([cx + 2.8, my + 4.6, mz + 3.4], [cx, py + 0.5, cz], 46);
@@ -95,39 +94,39 @@ CUTSCENE.reg('intro', async (C, params) => {
     C.cam([cx - 22, 42, cz + 46], [cx + 2, 12, cz - 2], 54);
     C.go(C.move([cx - 30, 47, cz + 52], [cx + 4, 10, cz], 7, { fov: 58, ease: 'sine' }));
     C.go(C.env(cutEnv('verderbt', { fogDen: 0.02 }), 4)); C.go(C.tintEnv([1.04, 0.92, 1.06], 4));
-    C.at(0.6, () => C.caption('Der Prismastein zerbrach. Seine Splitter regneten über ganz Aldenmark –', 4));
-    C.at(4.8, () => C.caption('und wo sie einschlugen, erwachte die Verderbnis.', 3.6));
-    await C.wait(5.6);
+    C.at(0.6, () => C.caption('Der Prismastein zerbrach. Seine Splitter regneten über ganz Aldenmark –', 3.4));
+    C.at(3.9, () => C.caption('und wo sie einschlugen, erwachte die Verderbnis.', 3.2));
+    await C.wait(4.6);
     // --- Einstellung 6: Das Herz des Prismas ---
     const heart = C.prop('cut_prisma', { x: cx, y: py + 4, z: cz, scale: 0.5, spin: 3, tint: [1, 0.35, 0.85], em: 1.4, light: [2, 0.4, 1.5, 7, 0.5], trail: { col: [1, 0.4, 0.9], size: 0.3, life: 0.6, rate: 1 } });
     heart.hidden = false;
     morv.lookAt(cx + 0.5, my + 3.4, mz - 1.2);
     morv.pose({ float: 1, reach: 0.7 });
     C.cam([cx + 5.2, my + 3.6, mz - 5.0], [cx + 0.3, my + 3.0, mz - 0.5], 46);
-    C.go(heart.glideTo(cx + 0.3, my + 3.2, mz - 1.1, 1.4, 'inOut', 1.2));
+    C.go(heart.glideTo(cx + 0.3, my + 3.2, mz - 1.1, 1.0, 'inOut', 1.2));
     C.go(C.move([cx + 4.2, my + 3.5, mz - 4.2], [cx + 0.2, my + 3.1, mz - 0.6], 6, { fov: 40, ease: 'sine' }));
-    await C.wait(1.3);
+    await C.wait(0.9);
     heart.trail = null; heart.onUpdate = (p) => { p.x = morv.x + 0.3; p.y = morv.y + 3.2 + Math.sin(p.t * 2) * 0.05; p.z = morv.z - 1.1; };
     morv.pose({ float: 1, offer: 0.6, talk: 0.3 }); morv.lookAt(cx + 4.2, my + 3.5, mz - 4.2);
-    await C.say('Morvaine', 'Sucht sie nur, eure Splitter. Das Herz gehört mir.', 3.2);
+    await C.say('Morvaine', 'Sucht sie nur, eure Splitter. Das Herz gehört mir.', 2.6);
     // Verschwinden nach Osten
     C.sfx('whoosh', 0.9); C.sfx('dark', 0.5); C.flash('#ff60c0', 0.4, 0.7);
     FXK.magic(morv.x, morv.y + 2, morv.z, [1, 0.35, 0.85], 40);
     for (let i = 0; i < 30; i++) FX.add({ x: morv.x + rnd.range(-1, 1), y: morv.y + rnd.range(0, 3.5), z: morv.z + rnd.range(-1, 1), vx: rnd.range(2, 6), vy: rnd.range(0, 1.5), vz: rnd.range(-1, 1), life: 2, size: 0.4, size2: 0.1, col: [0.3, 0.26, 0.32], add: false, a: 0.7, drag: 0.6 });
     C.go(morv.glideTo(cx + 40, my + 8, mz - 6, 2.4, 'in')); C.go(morv.fadeTo(0, 1.4)); C.go(heart.fadeTo(0, 1.4));
     C.go(C.move([cx + 6.5, my + 3.0, mz - 7], [cx + 10, my + 4.5, mz - 3], 3.4, { fov: 50, ease: 'sine' }));
-    C.caption('Mit dem Herzen des Prismas floh sie in ihre Aschenzitadelle, weit im Osten.', 4.6);
-    await C.wait(3.6);
-    await C.black(1, 1.2);
+    C.caption('Mit dem Herzen des Prismas floh sie in ihre Aschenzitadelle, weit im Osten.', 3.6);
+    await C.wait(2.8);
+    await C.black(1, 0.9);
     C.hideText();
   } else { await C.black(1, 0.3); }
   // ===== Titel =====
   C.unstage();
   C.handheld(0);
   C.logo(true, 'DIE SPLITTER VON ALDENMARK'); C.sfx('gong', 0.8);
-  await C.wait(4.6);
+  await C.wait(3.4);
   C.logo(false);
-  await C.wait(1.0);
+  await C.wait(0.6);
 
   // ===== Lichtwacht am Morgen: der Held erwacht =====
   C.music('hub'); C.intensity(0.15);
@@ -143,36 +142,36 @@ CUTSCENE.reg('intro', async (C, params) => {
   // Liegend: Blick von oben auf den Helden
   C.cam(C.safe([hx + rx * 0.4 - fx * 0.2, hy + 3.4, hz + rz * 0.4 - fz * 0.2]), [hx + fx * 0.6, hy + 0.3, hz + fz * 0.6], 42, 0.25);
   await C.black(0, 1.6);
-  C.go(C.move(C.safe([hx + rx * 0.6 - fx * 0.3, hy + 2.6, hz + rz * 0.6 - fz * 0.3]), [hx + fx * 0.6, hy + 0.3, hz + fz * 0.6], 5, { fov: 38, roll: 0.05, ease: 'sine' }));
+  C.go(C.move(C.safe([hx + rx * 0.6 - fx * 0.3, hy + 2.6, hz + rz * 0.6 - fz * 0.3]), [hx + fx * 0.6, hy + 0.3, hz + fz * 0.6], 4, { fov: 38, roll: 0.05, ease: 'sine' }));
   C.sfx('heartbeat', 0.5);
-  await C.say('Älteste Ida', '{name}? … {name}! Wach auf, Kind – die Druckwelle hat dich glatt von den Füßen gerissen.', 3.6);
+  await C.say('Älteste Ida', '{name}? … {name}! Wach auf, Kind – die Druckwelle hat dich von den Füßen gerissen.', 3.0);
   // Aufstehen
-  C.go(C.tween(1.6, (k) => { hero._as.dead = 0.6 * (1 - k); }, 'inOut'));
+  C.go(C.tween(1.2, (k) => { hero._as.dead = 0.6 * (1 - k); }, 'inOut'));
   C.at(0.6, () => ida.pose(null));
   C.cam(C.safe([hx + rx * 3.2 + fx * 2.4, hy + 1.5, hz + rz * 3.2 + fz * 2.4]), [hx + fx * 0.8, hy + 1.1, hz + fz * 0.8], 46);
-  await C.move(C.safe([hx + rx * 3.0 + fx * 2.0, hy + 1.6, hz + rz * 3.0 + fz * 2.0]), [hx + fx * 0.8, hy + 1.4, hz + fz * 0.8], 1.8, { fov: 44 });
+  await C.move(C.safe([hx + rx * 3.0 + fx * 2.0, hy + 1.6, hz + rz * 3.0 + fz * 2.0]), [hx + fx * 0.8, hy + 1.4, hz + fz * 0.8], 1.2, { fov: 44 });
   hero.pose(null); hero.faceNow(ix, iz); hero.lookAt(ida); ida.lookAt(hero); ida.pose({ talk: 0.6 });
   // Über die Schulter von Ida auf den Helden
   const ovr = (from, to, side, dist = 1.9, up = 1.75) => { const dx = to.x - from.x, dz = to.z - from.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l; return C.safe([from.x - ux * dist + uz * side, from.y + up, from.z - uz * dist - ux * side]); };
   C.cam(ovr(ida, hero, 0.7), [hero.x, hero.y + 1.55, hero.z], 40);
   hero.pose({ headDown: 0.3, lookUp: 0 });
-  await C.say('{name}', 'Das Leuchtfeuer … es ist dunkel.', 2.6);
+  await C.say('{name}', 'Das Leuchtfeuer … es ist dunkel.', 2.0);
   hero.pose(null);
   C.cam(ovr(hero, ida, -0.7), [ida.x, ida.y + 1.5, ida.z], 40);
-  await C.say('Älteste Ida', 'Morvaine hat den Prismastein zerschlagen. Ohne seine Splitter frisst die Verderbnis Aldenmark – Dorf für Dorf.', 4.4);
+  await C.say('Älteste Ida', 'Morvaine hat den Prismastein zerschlagen. Ohne seine Splitter frisst die Verderbnis Aldenmark – Dorf für Dorf.', 3.8);
   C.cam(ovr(ida, hero, 0.7), [hero.x, hero.y + 1.55, hero.z], 38);
   hero.pose({ raise: 0.85 }); C.sfx('sparkle', 0.4);
-  await C.say('{name}', 'Dann hole ich sie zurück. Splitter für Splitter.', 2.6);
+  await C.say('{name}', 'Dann hole ich sie zurück. Splitter für Splitter.', 2.2);
   hero.pose(null); ida.pose({ talk: 0.5 });
   C.cam(ovr(hero, ida, -0.7), [ida.x, ida.y + 1.5, ida.z], 40);
-  await C.say('Älteste Ida', 'Der erste fiel in die Grünwacht-Auen. Am Kartentisch findest du den Weg – und Lichtwacht ist ab heute dein Lager. Komm immer wieder heim.', 5.2);
+  await C.say('Älteste Ida', 'Der erste fiel in die Grünwacht-Auen. Am Kartentisch findest du den Weg – und Lichtwacht ist ab heute dein Lager. Komm immer wieder heim.', 4.2);
   ida.pose(null);
   // Kran nach oben über das Lager
   const c0 = hub.hubCenter || [hx, hy, hz];
   C.sfx('chime', 0.5);
-  C.go(C.move(C.safe([hx - fx * 7 + rx * 5, hy + 9, hz - fz * 7 + rz * 5]), [lerp(hx, c0[0], 0.5), hy + 1.5, lerp(hz, c0[2], 0.5)], 6, { fov: 54, ease: 'sine' }));
-  C.at(0.8, () => C.titleShow('Dein Lager', 'Lichtwacht', 'Schmiede, Händlerin und Runenschmied helfen dir zwischen den Missionen.', { variant: 'place' }));
-  await C.wait(5.2);
+  C.go(C.move(C.safe([hx - fx * 7 + rx * 5, hy + 9, hz - fz * 7 + rz * 5]), [lerp(hx, c0[0], 0.5), hy + 1.5, lerp(hz, c0[2], 0.5)], 4.4, { fov: 54, ease: 'sine' }));
+  C.at(0.6, () => C.titleShow('Dein Lager', 'Lichtwacht', 'Schmiede, Händlerin und Runenschmied helfen dir zwischen den Missionen.', { variant: 'place' }));
+  await C.wait(3.8);
   C.titleHide();
   // Zurück in die Spielansicht hinter dem Helden
   await C.move(C.safe([hx - fx * 6.5, hy + 3.2, hz - fz * 6.5]), [hx + fx * 3, hy + 1.3, hz + fz * 3], 1.4, { fov: 56, ease: 'inOut' });

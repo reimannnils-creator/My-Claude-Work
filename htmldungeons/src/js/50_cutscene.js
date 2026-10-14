@@ -422,11 +422,11 @@ const CUTUI = {
   },
   credits(html, build) {
     const E = this.e; if (!E) return;
-    if (!html) { E.cred.classList.remove('on'); this.credits = null; return; }
+    if (!html) { E.cred.classList.remove('on'); this.crd = null; return; }
     E.roll.innerHTML = html; E.roll.style.transform = 'translate3d(0,0,0)';
     if (build) { try { build(E.roll); } catch (e) { console.warn('Abspann: ' + e.message); } }
     E.cred.classList.add('on');
-    this.credits = { y: 0, h: E.roll.scrollHeight, vh: E.cred.clientHeight || window.innerHeight };
+    this.crd = { y: 0, h: E.roll.scrollHeight, vh: E.cred.clientHeight || window.innerHeight };
   },
   creditsY(y) { if (this.e) this.e.roll.style.transform = `translate3d(0,${(-y).toFixed(1)}px,0)`; },
   skip(p, show, dialog) {
@@ -437,7 +437,7 @@ const CUTUI = {
   clearAll() {
     const E = this.e; if (!E) return;
     for (const k of ['narr', 'title', 'boss', 'epi', 'logo', 'cred', 'dlg', 'skip']) E[k].classList.remove('on');
-    this.ty = null; this.credits = null; this.bars(false);
+    this.ty = null; this.crd = null; this.bars(false);
     E.black.style.transition = 'none'; E.black.style.opacity = 0; E.flash.style.transition = 'none'; E.flash.style.opacity = 0; E.grade.style.opacity = '';
     this.setActive(false);
   },
@@ -787,7 +787,7 @@ const CUTSCENE = {
       credits(html, speed = 48, o = {}) {
         if (C.skipped) return Promise.reject(CUT_SKIP);
         CUTUI.credits(html, o.build);
-        const cr = CUTUI.credits; let y = -(cr.vh * 0.98);
+        const cr = CUTUI.crd; let y = -(cr.vh * 0.98);
         return new Promise((res) => { C.creditsRes = res; C.creditsAnim = (dt) => { const fast = INPUT.down('confirm') || INPUT.down('attack') ? 4 : 1; y += dt * speed * fast; CUTUI.creditsY(y); if (y > cr.h - cr.vh * 0.62) { C.creditsAnim = null; C.creditsRes = null; res(); } }; }).then(() => { C.creditsAnim = null; C.check(); });
       },
       letterbox(on) { CUTUI.bars(on); },
@@ -882,7 +882,12 @@ CUTSCENE.reg('bossIntro', async (C, p) => {
   // 1) Über die Schulter des Helden auf den Boss
   C.cam(C.safe([pl.x + ux * 3.4 - rx * 1.3, pl.y + 2.3, pl.z + uz * 3.4 - rz * 1.3]), [e.x, e.y + H * 0.55, e.z], 58);
   C.handheld(0.12);
+  C.sfx('dark', 0.5); C.intensity(0.55);
+  C.go(C.post({ vignette: (C.saved.post.vignette || 0.5) * 1.35, sat: (C.saved.post.sat || 1) * 0.92 }, 1.2));
   await C.wait(0.35);
+  // Der Boden bebt, bevor der Boss sich zeigt
+  C.shake(0.18); C.sfx('boom', 0.35);
+  await C.move(C.safe([pl.x + ux * 2.2 + rx * 1.6, pl.y + 1.5, pl.z + uz * 2.2 + rz * 1.6]), [pl.x - ux * 0.2, pl.y + 1.55, pl.z - uz * 0.2], 0.8, { fov: 38, ease: 'quad' });
   // 2) Schnelle Fahrt vor das Gesicht des Bosses
   const near = 3.2 + H * 0.85;
   await C.move(C.safe([e.x + ux * near + rx * near * 0.32, e.y + H * 0.42, e.z + uz * near + rz * near * 0.32]), [e.x, e.y + H * 0.78, e.z], 1.5, { fov: 40, ease: 'quint' });
@@ -897,6 +902,7 @@ CUTSCENE.reg('bossIntro', async (C, p) => {
   const a0 = Math.atan2(ux + rx * 0.32, uz + rz * 0.32);
   await C.orbit([e.x, e.y, e.z], near * 1.12, H * 0.38, a0, a0 + 0.42, 2.4, { lookY: H * 0.72, fov: 42, ease: 'sine' });
   CUTUI.boss(null);
+  C.go(C.post({ vignette: C.saved.post.vignette, sat: C.saved.post.sat }, 0.8));
   // 5) Zurück in die Spielansicht (hinter den Helden)
   C.handheld(0);
   const back = [pl.x + ux * 6.5, pl.y + 3.6, pl.z + uz * 6.5];
@@ -932,6 +938,8 @@ CUTSCENE.reg('levelIntro', async (C, p) => {
   await C.fade(0, 0.01);
   C.cam(pts[0], tg[0], 54);
   C.handheld(0.05);
+  C.sfx('wind', 0.3, 7);
+  C.go(C.black(1, 0.01).then(() => C.black(0, 1.1)));
   let kick = p.kicker || '', emb = '';
   if (spec.rift) { kick = 'Splitterriss'; emb = String(spec.depth || ''); }
   else if (ch) { kick = `Kapitel ${ch.n} · ${ch.name}`; emb = ROM[ch.n - 1] || String(ch.n); }
