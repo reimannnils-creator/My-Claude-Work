@@ -430,7 +430,7 @@ class NGramLM:
         self.meta = meta or {}
         self.word2id = {w: i for i, w in enumerate(vocab)}
         self._cache: dict[tuple[int, int, int], float] = {}
-        self._cache_max = 2_000_000
+        self._cache_max = 300_000
         self._sorted: list[str] | None = None
 
     # ---------------------------------------------------------------- Eigenschaften ----

@@ -23,7 +23,10 @@ import torch
 import torch.nn.functional as F
 
 from stimme import config as C
+from stimme.tts.extract_durations import NEG, DeriveConfig, ctc_viterbi, derive_durations, token_spans
 from stimme.tts.aligner import (
+    KIND_NORMAL,
+    symbol_kinds,
     DEFAULT_CONFIG,
     BLANK,
     build_aligner,
@@ -126,6 +129,26 @@ def collate(data: AlignData, batch: list[int]):
             torch.tensor(tgt, dtype=torch.long), torch.tensor(tl, dtype=torch.long))
 
 
+@torch.no_grad()
+def dense_labels(logits: torch.Tensor, lens: torch.Tensor, ids_list: list[list[int]], kinds: np.ndarray) -> torch.Tensor:
+    """Dichte Frame-Ziele (Token-ID je Frame, -100 = ignorieren) aus dem Viterbi-Alignment des aktuellen CTC-Zustands.
+
+    Dauern per Lückenmitte zwischen den CTC-Spitzen (ohne Mel); Betonungszeichen 1 Frame. Nicht ausrichtbar -> ignoriert.
+    """
+    lp = F.log_softmax(logits.detach().float(), dim=-1).numpy()
+    out = np.full(logits.shape[:2], -100, dtype=np.int64)
+    cfg = DeriveConfig(method="mid", collapse_pauses=False)
+    for b, ids in enumerate(ids_list):
+        n_f = int(lens[b])
+        path, score = ctc_viterbi(lp[b, :n_f], ids)
+        if score < NEG / 2:
+            continue
+        first, last = token_spans(path, len(ids))
+        dur = derive_durations(first, last, n_f, kinds[np.asarray(ids)], None, cfg)
+        out[b, :n_f] = np.repeat(np.asarray(ids), dur)
+    return torch.from_numpy(out)
+
+
 def ctc_loss_per_token(logits: torch.Tensor, lens, tgt, tl) -> torch.Tensor:
     lp = F.log_softmax(logits.float(), dim=-1).transpose(0, 1)
     loss = F.ctc_loss(lp, tgt, lens, tl, blank=BLANK, reduction="sum", zero_infinity=True)
@@ -197,6 +220,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--c-front", type=int, default=DEFAULT_CONFIG["c_front"])
     ap.add_argument("--stride", type=int, default=DEFAULT_CONFIG["stride"])
     ap.add_argument("--dropout", type=float, default=DEFAULT_CONFIG["dropout"])
+    ap.add_argument("--aux-ce", type=float, default=0.0,
+                    help="Gewicht des dichten Hilfsverlusts (Frame-Klassifikator mit Zielen aus dem eigenen Viterbi-Alignment)")
     args = ap.parse_args(argv)
 
     torch.set_num_threads(args.threads)
@@ -230,7 +255,8 @@ def main(argv: list[str] | None = None) -> int:
         f"{lengths[data.idx_train].sum() / 86.13 / 3600:.2f} h Train, n_symbols={n_symbols}, <sp>={sp_id()}")
 
     cfg = dict(DEFAULT_CONFIG, n_symbols=n_symbols, d_model=args.d_model, n_layers=args.layers,
-               n_heads=args.heads, c_front=args.c_front, stride=args.stride, dropout=args.dropout)
+               n_heads=args.heads, c_front=args.c_front, stride=args.stride, dropout=args.dropout,
+               aux_head=args.aux_ce > 0)
     model = build_aligner(cfg)
     stats = load_mel_stats(data.meta)
     stats_src = "meta.json"
@@ -249,8 +275,13 @@ def main(argv: list[str] | None = None) -> int:
     state = {"step": 0, "epoch": 0, "bpos": 0, "elapsed": 0.0, "best_per": 9.9, "frames_epoch": 0}
     if args.resume and (run / "ckpt_last.pt").exists():
         ck = torch.load(run / "ckpt_last.pt", map_location="cpu", weights_only=False)
-        model.load_state_dict(ck["state_dict"])
-        opt.load_state_dict(ck["opt"])
+        miss = model.load_state_dict(ck["state_dict"], strict=False)
+        if miss.missing_keys or miss.unexpected_keys:
+            log(f"Resume: Gewichte teilweise geladen (fehlend {miss.missing_keys}, überzählig {miss.unexpected_keys})")
+        try:
+            opt.load_state_dict(ck["opt"])
+        except ValueError:
+            log("Resume: Optimizer-State passt nicht (neue Parameter) -> Adam neu initialisiert")
         state.update(ck["train_state"])
         log(f"Resume: Schritt {state['step']}, Epoche {state['epoch']}, Batch {state['bpos']}, "
             f"{state['elapsed'] / 60:.1f} min bereits trainiert")
@@ -273,7 +304,8 @@ def main(argv: list[str] | None = None) -> int:
     model.train()
     t_start = time.time() - state["elapsed"]
     last_log = last_eval = last_ckpt = time.time()
-    run_loss, run_n, run_frames, run_gn = 0.0, 0, 0, 0.0
+    run_loss, run_n, run_frames, run_gn, run_aux = 0.0, 0, 0, 0.0, 0.0
+    kinds = symbol_kinds(api.SYMBOLS, n_symbols)
     done = False
     while not done:
         ep = state["epoch"]
@@ -297,8 +329,16 @@ def main(argv: list[str] | None = None) -> int:
                 g["lr"] = lr
             x, lens, tgt, tl = collate(data, batches[bi])
             with torch.autocast("cpu", dtype=torch.bfloat16):
-                logits = model(x, lens)
+                if args.aux_ce > 0:
+                    logits, aux = model(x, lens, return_aux=True)
+                else:
+                    logits, aux = model(x, lens), None
             loss = ctc_loss_per_token(logits, lens, tgt, tl)
+            if aux is not None:
+                labels = dense_labels(logits, lens, [data.ids[i] for i in batches[bi]], kinds)
+                aux_loss = F.cross_entropy(aux.float().reshape(-1, aux.shape[-1]), labels.reshape(-1), ignore_index=-100)
+                run_aux += float(aux_loss.detach())
+                loss = loss + args.aux_ce * aux_loss
             opt.zero_grad(set_to_none=True)
             loss.backward()
             gn = float(torch.nn.utils.clip_grad_norm_(model.parameters(), args.clip))
@@ -307,7 +347,7 @@ def main(argv: list[str] | None = None) -> int:
             state["step"] += 1
             state["bpos"] = bi + 1
             state["frames_epoch"] = state["frames_epoch"] + int(lens.sum()) if bi > 0 else int(lens.sum())
-            run_loss += float(loss.detach())
+            run_loss += float(loss.detach()) - (args.aux_ce * float(aux_loss.detach()) if aux is not None else 0.0)
             run_gn += gn if math.isfinite(gn) else 0.0
             run_n += 1
             run_frames += int(lens.sum())
@@ -315,13 +355,13 @@ def main(argv: list[str] | None = None) -> int:
             if now - last_log >= args.log_every_s:
                 dt = now - last_log
                 rec = {"step": state["step"], "epoch": ep, "loss": run_loss / run_n, "lr": lr, "gnorm": run_gn / run_n,
-                       "frames_per_s": run_frames / dt, "elapsed_min": elapsed / 60}
+                       "frames_per_s": run_frames / dt, "elapsed_min": elapsed / 60, "aux_ce": run_aux / run_n}
                 metrics.write(json.dumps(rec) + "\n")
                 metrics.flush()
                 eta = max(total_s - elapsed, 0) / 60
                 log(f"ep {ep} step {state['step']} batch {bi + 1}/{len(batches)} loss {rec['loss']:.3f} "
-                    f"lr {lr:.2e} gn {rec['gnorm']:.2f} {rec['frames_per_s']:.0f} fr/s, Rest {eta:.1f} min")
-                run_loss, run_n, run_frames, run_gn, last_log = 0.0, 0, 0, 0.0, now
+                    f"lr {lr:.2e} gn {rec['gnorm']:.2f} aux {rec['aux_ce']:.2f} {rec['frames_per_s']:.0f} fr/s, Rest {eta:.1f} min")
+                run_loss, run_n, run_frames, run_gn, run_aux, last_log = 0.0, 0, 0, 0.0, 0.0, now
             if now - last_eval >= args.eval_every_s:
                 ev = evaluate(model, data, data.idx_val)
                 state["last_per"] = ev["val_per"]

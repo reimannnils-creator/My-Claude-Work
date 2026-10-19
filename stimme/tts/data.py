@@ -88,8 +88,25 @@ def _symbols_sha1() -> str:
         return "unknown"
 
 
+def _frontend_hash() -> str:
+    """Prüfsumme des Text-Frontends (Quellen + Lexika): ändert sich g2p/normalize, wird der ID-Cache neu gebaut."""
+    h = hashlib.sha1()
+    try:
+        import stimme.text as txt
+
+        base = Path(txt.__file__).parent
+        for f in sorted(list(base.glob("*.py")) + list((base / "data").glob("*"))):
+            if f.is_file() and f.name not in ("stt_norm.py", "bpe.py"):
+                h.update(f.name.encode())
+                h.update(f.read_bytes())
+    except Exception:  # noqa: BLE001
+        return "unknown"
+    return h.hexdigest()
+
+
 def _text_hash(rows: list[dict]) -> str:
     h = hashlib.sha1()
+    h.update(_frontend_hash().encode())
     for r in rows:
         h.update(r["id"].encode())
         h.update(b"\0")

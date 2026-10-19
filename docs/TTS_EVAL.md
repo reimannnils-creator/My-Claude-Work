@@ -26,6 +26,7 @@ Alle Mel-Werte sind **roh** (natürlicher Logarithmus des Betrags-Mel, 80 Bände
 | `voiced_acc` | Übereinstimmung stimmhaft/stimmlos je Frame | |
 | `gv_ratio_*` | Global-Variance-Verhältnis: mittlere zeitliche Varianz je Mel-Band (generiert) / (echt); `gtdur` = mit Referenz-Dauern, `free` = frei laufend; `_perbin` = Mittel der Verhältnisse je Band | **< 1 = Über-Glättung** (dumpfer Klang); um 1 ist gut, > 1 deutet auf Rauschen |
 | `f0_{real,gtdur,free}_*` | je Äußerung: geometrisches Mittel [Hz], Std [Halbtöne], Std der Frame-zu-Frame-Änderung (`delta_std_st`, Konturlebendigkeit), stimmhafter Anteil; gemittelt über Äußerungen | Vorhersage-Kontur sollte Std/Delta-Std des Sprechers erreichen; zu glatte Kontur klingt monoton |
+| Prosodie-Rauschen (`--noise-sweep`) | frei laufende F0-Std und Delta-Std sowie Längenverhältnis für `pitch_noise` ∈ {0; 0,1; 0,2; 0,3} (`dur_noise` = Hälfte) neben den echten Werten | Wert wählen, bei dem Std/Delta-Std dem Sprecher nahekommen (Standard im Synthesizer: 0) |
 | Echtzeitfaktor | Rechenzeit / Audiodauer bei **1 Thread** (20 Prompts): Akustikmodell, Vokoder, gesamt | < 1 = schneller als Echtzeit |
 | Round-Trip-WER | Prompt → TTS → `stimme.stt.recognizer.Recognizer` → WER/CER gegen `normalize_transcript(Prompt)` | nur wenn Recognizer **und** Gewichte existieren, sonst im Bericht als „übersprungen" mit Grund; mischt Fehler von TTS und STT |
 

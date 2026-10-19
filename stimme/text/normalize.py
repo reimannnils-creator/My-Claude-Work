@@ -264,6 +264,7 @@ def _load_abbreviations() -> tuple[dict[str, tuple[str, str]], int]:
     return table, maxparts
 
 
+_AMBIGUOUS_LC = {"max.", "min."}
 _ABBR_CAND_RE = re.compile(r"(?<![^\W_])(?:[^\W\d_]{1,6}\.[ ]?){1,4}")
 _PART_RE = re.compile(r"[^\W\d_]+\.")
 _STR_SUFFIX_RE = re.compile(r"(?<=[^\W\d_])str\.(?![^\W\d_])")
@@ -297,9 +298,8 @@ def _abbr_callback(m: re.Match) -> str:
             nxt_ch = nxt.group(1) if nxt else ""
             if "C" in flags and not (nxt_ch[:1].isupper()):
                 continue
-            if "E" not in flags and key[:1].islower() and key.count(".") == 1 \
-                    and not (nxt_ch[:1].islower() or nxt_ch[:1].isdigit()):
-                continue  # "max." am Satzende ist ein Name, "ca. 5" eine Abkürzung
+            if key in _AMBIGUOUS_LC and not (nxt_ch[:1].islower() or nxt_ch[:1].isdigit()):
+                continue  # "max." am Satzende ist ein Name, "max. 5" eine Abkürzung
             if "N" in flags and not (nxt_ch[:1].isdigit()):
                 continue
             before = s[max(0, m.start() + spans[i][0] - 3):m.start() + spans[i][0]]
@@ -579,12 +579,12 @@ def _match_unit(s: str, end: int):
         return None, None
     key = um.group("unit")
     gap = um.group("gap")
-    if len(key) == 1 and key.isalpha() and key.isupper() and gap:
+    if len(key) == 1 and key.isalpha() and key.isupper() and gap and key not in ("V", "W"):
         return None, None  # "5 A", "3 N": zu mehrdeutig, nur ohne Leerzeichen
     if key in ("K",) and gap:
         return None, None
     nxt = s[um.end():um.end() + 1]
-    if key[-1].isalpha() and (nxt.isalpha() or nxt in "²³" or nxt.isdigit()):
+    if key[-1].isalpha() and nxt and (nxt.isalpha() or nxt in "²³" or nxt.isdigit()):
         return None, None
     if key[-1].isalpha() and nxt == "/" and not _PER_AFTER_RE.match(s, um.end()):
         return None, None
@@ -766,15 +766,30 @@ def _range_cb(m: re.Match) -> str:
     return m.group()
 
 
+_NEUT_UNITS = {"Kilo", "Pfund", "Jahr", "Glas", "Brot", "Stück", "Dutzend", "Gramm", "Kilogramm", "Prozent", "Mal"} | _NEUT_NOUNS
+
+
+def _halb_form(m: re.Match, end: int) -> str:
+    nxt = _next_word(m.string, end)
+    if nxt and nxt[0].isupper():
+        if nxt in _FEM_ONE or nxt.lower().endswith(("e", "ung", "heit", "keit", "schaft", "ion")) and nxt not in _NEUT_UNITS:
+            return "eine halbe"
+        if nxt in _NEUT_UNITS:
+            return "ein halbes"
+        return "ein halber"
+    return "ein halb"
+
+
 def _frac_cb(m: re.Match) -> str:
     whole, num, den = m.group(1), int(m.group(2)), int(m.group(3))
     if den in (2, 3, 4, 5, 6, 8, 10, 100, 1000) and 0 < num < den:
-        f = N.fraction(num, den)
         if whole:
             if num == 1 and den == 2:
-                return N.cardinal(int(whole), "ein") + "einhalb"
-            return N.cardinal(int(whole)) + " und " + f
-        return f
+                return _cap(N.cardinal(int(whole), "ein") + "einhalb", m.string, m.start())
+            return _cap(N.cardinal(int(whole)) + " und " + N.fraction(num, den), m.string, m.start())
+        if num == 1 and den == 2:
+            return _cap(_halb_form(m, m.end()), m.string, m.start())
+        return _cap(N.fraction(num, den), m.string, m.start())
     return m.group()
 
 
@@ -783,23 +798,25 @@ def _unifrac_cb(m: re.Match) -> str:
     num, den = N.UNICODE_FRACTIONS[m.group(2)]
     if whole:
         if (num, den) == (1, 2):
-            return N.cardinal(int(whole), "ein") + "einhalb"
-        return N.cardinal(int(whole)) + " und " + N.fraction(num, den)
-    return N.fraction(num, den)
+            return _cap(N.cardinal(int(whole), "ein") + "einhalb", m.string, m.start())
+        return _cap(N.cardinal(int(whole)) + " und " + N.fraction(num, den), m.string, m.start())
+    if (num, den) == (1, 2):
+        return _cap(_halb_form(m, m.end()), m.string, m.start())
+    return _cap(N.fraction(num, den), m.string, m.start())
 
 
 def _decade_cb(m: re.Match) -> str:
     n = int(m.group(1))
     w = N.year(n) if len(m.group(1)) == 4 else N.cardinal(n)
     sep = " " if m.group().endswith("-") else ""
-    return w + "er" + sep
+    return _cap(w + "er" + sep, m.string, m.start())
 
 
 def _numhyph_cb(m: re.Match) -> str:
     # "3-jährig" -> "dreijährig" (Suffix klein), "5-Euro-Schein" -> "fünf-Euro-Schein"
     n = int(m.group(1))
     nxt = m.string[m.end():m.end() + 1]
-    w = N.cardinal(n, "ein")
+    w = _cap(N.cardinal(n, "ein"), m.string, m.start())
     if nxt.islower():
         return w
     return w + "-"
@@ -807,7 +824,7 @@ def _numhyph_cb(m: re.Match) -> str:
 
 def _times_cb(m: re.Match) -> str:
     n = int(m.group(1))
-    return N.cardinal(n, "ein") + "mal" if n != 1 else "einmal"
+    return _cap(N.cardinal(n, "ein") + "mal" if n != 1 else "einmal", m.string, m.start())
 
 
 def _letterdigit_cb(m: re.Match) -> str:
@@ -826,11 +843,11 @@ def _version_cb(m: re.Match) -> str:
     a, b, c = m.groups()
     if len(b) == 3 and len(c) == 3 and len(a) <= 3:
         return m.group()  # 1.234.567: Tausenderpunkte
-    return " Punkt ".join(N.cardinal(int(g)) for g in m.groups())
+    return _cap(" Punkt ".join(N.cardinal(int(g)) for g in m.groups()), m.string, m.start())
 
 
 def _endec_cb(m: re.Match) -> str:
-    return N.decimal(m.group(1), m.group(2))
+    return _cap(N.decimal(m.group(1), m.group(2)), m.string, m.start())
 
 
 def _regnal_cb(m: re.Match) -> str:
@@ -988,7 +1005,7 @@ def _handle_newlines(s: str) -> str:
     return s
 
 
-_NEEDS_RE = re.compile(r"[\d&+=@#§%°²³/\\|*<>~©®™†‰$€£¥…()\[\]{}\n^·•×÷±≈≤≥∞µμΩ_]|\.{2,}|[A-Za-z]\.[A-Za-z]|www\.|://|@")
+_NEEDS_RE = re.compile(r"[\d&+=@#§%°²³/\\|*<>~©®™†‰$€£¥…()\[\]{}\n^·•×÷±≈≤≥∞µμΩ_½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]|\.{2,}|[A-Za-z]\.[A-Za-z]|www\.|://|@")
 
 
 def normalize(text: str) -> str:
@@ -1007,6 +1024,10 @@ def normalize(text: str) -> str:
         s = _handle_newlines(s)
         s = s.replace("\n", " ")
     heavy = _NEEDS_RE.search(s) is not None
+    if heavy and "[" in s:
+        s = _BRACKET_CITE_RE.sub(" ", s)
+    if heavy and "#" in s:
+        s = re.sub(r"(?<![\w])#(?=\d)", "Nummer ", s)
     if heavy or "." in s:
         s = _EMAIL_RE.sub(_web_callback, s)
         s = _URL_RE.sub(_web_callback, s)

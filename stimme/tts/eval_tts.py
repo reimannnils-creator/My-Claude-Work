@@ -144,6 +144,25 @@ def eval_corpus(model: M.AcousticModel, corpus: D.Corpus, indices: list[int], wi
     return s, per
 
 
+@torch.inference_mode()
+def noise_sweep(model: M.AcousticModel, corpus: D.Corpus, indices: list[int], values: list[float]) -> list[dict]:
+    """Frei laufende F0-Statistik in Abhängigkeit vom Pitch-/Dauer-Rauschen (Kalibrierhilfe für ``pitch_noise``/``dur_noise``)."""
+    real = [f0_semitone_stats(corpus.raw_item(i)["f0"]) for i in indices]
+    out = []
+    for v in values:
+        st = []
+        lens = []
+        for i in indices:
+            r = corpus.raw_item(i)
+            _, aux = model.infer(torch.from_numpy(r["ids"])[None], pitch_noise=v, dur_noise=v / 2, seed=i, return_aux=True)
+            st.append(f0_semitone_stats(aux["f0_hz"].numpy()))
+            lens.append(float(aux["durations"].sum()) / float(r["dur"].sum()))
+        out.append(dict(pitch_noise=v, dur_noise=v / 2, f0_std_st=_mean([x["std_st"] for x in st]),
+                        f0_delta_std_st=_mean([x["delta_std_st"] for x in st]), len_ratio=float(np.mean(lens)),
+                        real_f0_std_st=_mean([x["std_st"] for x in real]), real_f0_delta_std_st=_mean([x["delta_std_st"] for x in real])))
+    return out
+
+
 def _pause_ids() -> list[int]:
     try:
         from stimme.text import phonemes
@@ -260,6 +279,12 @@ def write_report(out: Path, res: dict) -> None:
             if f"f0_{name}_mean_hz" in s:
                 lines.append(f"| {name} | {fmt(s[f'f0_{name}_mean_hz'])} | {fmt(s[f'f0_{name}_std_st'])} | {fmt(s[f'f0_{name}_delta_std_st'])} | {fmt(s[f'f0_{name}_voiced_ratio'])} |")
         lines.append(f"\nTrain global: Mittel {fmt(s['f0_train_global_mean_hz'])} Hz, Std {fmt(s['f0_train_global_std_st'])} st.")
+    if "noise_sweep" in res:
+        lines += ["", "## Prosodie-Rauschen (frei laufend, `pitch_noise` / `dur_noise = pitch_noise/2`)", "",
+                  "| pitch_noise | F0-Std [st] | Delta-Std [st] | Längenverhältnis | echt: Std / Delta-Std |", "|---|---|---|---|---|"]
+        for r in res["noise_sweep"]:
+            lines.append(f"| {r['pitch_noise']} | {fmt(r['f0_std_st'])} | {fmt(r['f0_delta_std_st'])} | {fmt(r['len_ratio'])} | "
+                         f"{fmt(r['real_f0_std_st'])} / {fmt(r['real_f0_delta_std_st'])} |")
     if "rtf" in res:
         r = res["rtf"]
         lines += ["", "## Echtzeitfaktor (1 Thread)", "", f"Akustikmodell {fmt(r['rtf_am'])}, Vokoder ({r['vocoder']}) {fmt(r['rtf_vocoder'])}, gesamt {fmt(r['rtf_total'])} "
@@ -286,6 +311,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--out", default=None)
     ap.add_argument("--skip-wer", action="store_true")
+    ap.add_argument("--noise-sweep", default="0,0.1,0.2,0.3", help="Komma-Liste von pitch_noise-Werten ('' = aus)")
+    ap.add_argument("--sweep-n", type=int, default=30)
     a = ap.parse_args(argv)
     torch.set_num_threads(a.threads)
     model = M.load_acoustic_model(a.am)
@@ -299,6 +326,8 @@ def main(argv: list[str] | None = None) -> int:
         stride = max(1, len(idx) // a.n)
         idx = idx[::stride][: a.n]
         res["corpus"], per = eval_corpus(model, corpus, idx)
+        if a.noise_sweep.strip():
+            res["noise_sweep"] = noise_sweep(model, corpus, idx[: a.sweep_n], [float(x) for x in a.noise_sweep.split(",")])
         for j, it in enumerate(per[: a.plots]):
             plot_pair(out / f"{a.split}_{j:02d}.png", f"{it['id'][-12:]}: {it['text']}",
                       [("echt", it["mel_gt"]), ("GT-Dauern", it["mel_gtdur"]), ("frei", it["mel_free"])],

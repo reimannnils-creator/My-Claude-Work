@@ -116,3 +116,54 @@ python -m stimme.tts.synth "Guten Morgen, ich hoffe, Sie haben gut geschlafen." 
 6. Eingaben ohne sprechbaren Inhalt (leer, `!!!`, Emoji) liefern 0,1 s Stille und nie eine Ausnahme. `speed` ∈ [0,5; 2], `pitch_shift` ∈ [−12; 12] werden begrenzt.
 7. Fehlen Gewichte: `ModelNotFoundError` (Unterklasse von `FileNotFoundError`) mit deutscher Meldung und Trainingsbefehl, getrennt für Akustikmodell
    (`models/tts/am.pt`) und Vokoder (`models/tts/vocoder.pt`; `vocoder="griffinlim"` als Notfall).
+
+## 6. Benchmark (Schrittzeit, Zufallsdaten)
+
+`python -m stimme.tts.train_am bench --config configs/tts_am_<name>.json --threads 1 --frames 8000 --steps 8`
+(28 Äußerungen × 280 Frames, bf16-Autocast, Vorwärts + Rückwärts + AdamW; Mittel ± Std über 8 Schritte nach 3 Aufwärmschritten).
+**Die Maschine war während der Messung durch andere Läufe ca. 3× überbucht (Load 11–14 auf 4 Kernen)**: die Wanduhrzeit ist deshalb um
+den Faktor ~2–2,7 aufgebläht und streut stark; die CPU-Zeit (`process_time`) ist der ungestörte Wert.
+
+| Konfig | Parameter | Schritt, Wanduhr [s] | CPU-Zeit/Schritt [s] | Frames/s (Wanduhr) | Frames/s (CPU-Zeit) |
+|---|---|---|---|---|---|
+| `fast` (4+4, k3, FFN 768) | 9,30 M | 2,22 ± 0,11 | 1,06 | 3530 | 7400 |
+| **`main`** (Enc k5/1024, Dec k3/768) | 12,45 M | 2,43 ± 0,13 | 1,15 | 3230 (3060–3420) | 6830 |
+| `large` (Enc/Dec k5/1024 + Postnet) | 15,78 M | 4,10 ± 0,29 | 1,45 | 1910 | 5400 |
+| `main` mit r = 4 (nicht als Konfig abgelegt) | 12,62 M | 2,66 ± 0,15 | 0,87 | 2950 | 9000 |
+
+`large` und `r = 4` stammen aus einem Lauf mit der Modellversion ohne Positionsmerkmale (ca. 3 % billiger).
+
+* **2 Threads** ließen sich unter dieser Überbuchung nicht sinnvoll messen: `fast` brauchte 16,5 s/Schritt (Standard-OpenMP) bzw. 8,3 s mit
+  `OMP_WAIT_POLICY=PASSIVE`, gegenüber 2,4 s mit 1 Thread. Mehr Threads als freie Kerne sind schädlich; die Skalierung 1 → 2 Threads ist **nicht gemessen**.
+* Wirkung der CPU-Optimierungen (Mikro-Benchmark, 4 Blöcke, 42 × 140 Token, CPU-Zeit Vorwärts + Rückwärts): SDPA + Maske + Dropout 0,05 +
+  Vollmaskierung 1,77 s → ohne Dropout und mit minimaler Maskierung 1,16 s → eigene Attention 1,00 s (−44 %). Conv-FFN k3/768 statt k5/1024: 0,71 s statt 1,00 s.
+  `conv1d` und `unfold + Linear` waren gleich schnell.
+* Hochrechnung (nicht gemessen): `main` ≈ 6800 Frames/s je ungestörtem Kern ⇒ bei 2 exklusiven Kernen und ~85 % Skalierung ≈ 11 600 Frames/s ⇒
+  5 h ≈ 2,1·10⁸ Frames ≈ 60 Epochen (≈ 26 000 Schritte à 8000 Frames); mit 1 Kern ≈ 35 Epochen. Auf einer überbuchten Maschine entsprechend weniger.
+* Inferenz (1 Thread, unbelastet nicht gemessen): Akustikmodell RTF ≈ 0,035 (4 Prompts, Load ~12) – der Vokoder dominiert die Synthesezeit.
+
+## 7. Empfehlung
+
+`main` für ~5 h: 12,4 M Parameter, Epochenzahl vs. Kapazität ausgewogen; `fast` (+9 % Durchsatz, kleinerer Encoder) ist die Rückfallebene, wenn weniger als
+ca. 3 h oder nur 1 Kern zur Verfügung stehen; `large` (+Postnet, k5-Decoder) kostet ~25 % Durchsatz und ist bei diesem Budget nicht zu empfehlen.
+
+```bash
+OMP_WAIT_POLICY=PASSIVE scripts/run_bg.sh am_main 2 /home/user/.venv-stimme/bin/python -m stimme.tts.train_am \
+    --config configs/tts_am_main.json --run am_main --threads 2 --max-hours 5
+# Fortsetzen nach Abbruch: dasselbe Kommando mit --resume
+python -m stimme.tts.train_am export --run am_main        # -> models/tts/am.pt
+python -m stimme.tts.eval_tts --am models/tts/am.pt --split val --n 100 --tag am_main
+```
+
+`--threads` muss der Zahl **reservierter** Kerne entsprechen (siehe oben). `OMP_WAIT_POLICY=PASSIVE` ist nur bei geteilter Maschine nötig.
+
+## 8. Grenzen und offene Punkte
+
+* **Natürlichkeit ist nicht gehört, nur objektiv gemessen.** Ob die Stimme gut klingt, entscheiden Dauern des Aligners, Vokoder und Training – nicht dieses Dokument.
+* Ungetestet (nur implementiert): Wirkung des GV-Verlusts (Gewicht 0,1), der Positionsmerkmale, des Prosodie-Rauschens und des Postnets auf die Klangqualität.
+  Das Pitch-/Energie-Modell regrediert auf den bedingten Mittelwert und liefert glattere Konturen als die echten Daten (Teacher-Forcing sieht verrauschte Werte);
+  `eval_tts` gibt dafür eine Rauschkalibrierung (`--noise-sweep`) aus.
+* Die Qualität der Dauern (Aligner) begrenzt den Decoder direkt: falsche Phonemgrenzen werden als unscharfe Übergänge gelernt.
+* Einzelsprecher, kein Sprecher-/Stil-Embedding, keine Betonungssteuerung über die Phonemsymbole hinaus.
+* Pausenlängen (`PAUSE_MS`) und Lautheitsziel sind Heuristiken, nicht aus Daten gelernt; Absatz- und Klauselpausen sind fest, der Satzrhythmus innerhalb
+  eines Chunks kommt vom Dauer-Prädiktor.

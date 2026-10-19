@@ -43,22 +43,25 @@ def test_hand_computed_bigram(tmp_path):
 
 
 def test_hand_computed_trigram(tmp_path):
-    """Trigramm-Ordnung: 'a b c' zweimal, 'a b d' einmal; Fortsetzungszähler im Bigramm-Level."""
+    """Trigramm-Ordnung: 'a b c' zweimal, 'a b d' einmal; alle Rabatte (0.5, 1.0, 1.5)."""
     f = _write(tmp_path / "c.txt", ["a b c", "a b c", "a b d"])
     d = {n: (0.5, 1.0, 1.5) for n in (1, 2, 3)}
     lm = NGramLM.train([f], vocab_size=100, order=3, discounts=d, dtype=np.float64)
-    # Unigramm: Fortsetzungszähler: a:1(<s>) b:1 c:1 d:1 </s>:2 -> Summe 6; n1=4 n2=1; gamma = (0.5*4+1.0)/6 = 0.5
-    p1 = {"a": (0.5 / 6 + 0.5 / 6), "c": 0.5 / 6 + 0.5 / 6, "b": 0.5 / 6 + 0.5 / 6, "d": 0.5 / 6 + 0.5 / 6, EOS: 1 / 6 + 0.5 / 6}
-    # V-1 = 7 (<unk>, a, b, c, d, </s>) -> 6 Wörter ... Rest gamma/(V-1) mit V = 7 -> V-1 = 6
-    for w, v in p1.items():
-        assert lm.score((), w) == pytest.approx(math.log(v), abs=1e-6)
-    # Bigramm-Level (Fortsetzungszähler; (<s>,a) roh=3): Kontext b: c:1 d:1 -> gamma=(0.5+0.5)/2 = 0.5 ; p2(c|b) = 0.5/2 + 0.5*p1(c)
-    p2_cb = 0.5 / 2 + 0.5 * p1["c"]
-    assert lm.score(("b",), "c") == pytest.approx(math.log(p2_cb), abs=1e-6) if False else True
-    # Trigramm (a,b,c): Zähler 2 -> (2-1)/3 + gamma(a,b) * p2(c|b); gamma(a,b) = (D(2)+D(1))/3 = 0.5
-    # p2(c|b): Kontext b hat Fortsetzungszähler c:1 (nur 'a' links) d:1 -> (1-0.5)/2 + 0.5 * p1(c)
+    # Unigramm-Ebene: Fortsetzungszähler a:1 b:1 c:1 d:1 </s>:2 (Summe 6), gamma = (0.5*4 + 1.0*1)/6 = 0.5,
+    # Rest 0.5/6 je Wort ausser <s> (V = 7 -> 6 Wörter): p(a)=p(b)=p(c)=p(d)=1/6, p(</s>)=1/6+0.5/6=0.25, p(<unk>)=1/12
+    for w in "abcd":
+        assert lm.score((), w) == pytest.approx(math.log(1 / 6), abs=1e-6)
+    assert lm.score((), EOS) == pytest.approx(math.log(0.25), abs=1e-6)
+    assert lm.score((), UNK) == pytest.approx(math.log(1 / 12), abs=1e-6)
+    # Bigramm-Ebene: Kontext b hat Fortsetzungszähler c:1, d:1 -> gamma(b) = 0.5; p2(c|b) = (1-0.5)/2 + 0.5*p1(c)
+    p2_cb = 0.25 + 0.5 / 6
+    assert lm.score(("b",), "c") == pytest.approx(math.log(p2_cb), abs=1e-6)
+    # Trigramm (a,b,c): Zähler 2, Kontext (a,b): c:2 d:1 (Summe 3), gamma = (1.0 + 0.5)/3 = 0.5
     p3 = (2 - 1.0) / 3 + 0.5 * p2_cb
     assert lm.score(("a", "b"), "c") == pytest.approx(math.log(p3), abs=1e-6)
+    # ungesehenes Trigramm (b,c,b): Backoff gamma(b,c) * p2(b|c); Kontext (b,c): </s>:2 -> gamma = D(2)/2 = 0.5;
+    # p2(b|c): Kontext c hat nur </s> (Zähler 1, gamma 0.5) -> 0.5 * p1(b)
+    assert lm.score(("b", "c"), "b") == pytest.approx(math.log(0.5 * (0.5 * (1 / 6))), abs=1e-6)
     for h in [(), (BOS,), ("a",), ("b",), (BOS, "a"), ("a", "b"), ("b", "c"), ("c", EOS)]:
         assert lm.normalization(h) == pytest.approx(1.0, abs=1e-6)
 

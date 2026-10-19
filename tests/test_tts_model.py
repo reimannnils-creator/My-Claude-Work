@@ -360,3 +360,17 @@ def test_bench_runs_with_small_config():
     cfg["model"].update(SMALL)
     r = T.bench(cfg, 1, frames=600, utt_frames=100, steps=2, warm=1)
     assert r["frames_per_s"] > 0 and r["params_m"] > 0 and r["cpu_s"] > 0
+
+
+def test_eval_cli_on_toy_corpus(tmp_path):
+    from stimme.tts import eval_tts as E
+
+    d = D.write_toy_corpus(tmp_path / "tts", n_utts=14, seed=3)
+    m = small_model()
+    meta = dict(mel_mean=[-7.0] * 80, mel_std=[2.0] * 80, f0_mean=4.8, f0_std=0.25, energy_mean=1.5, energy_std=1.0)
+    am = M.export_inference({"config": {"model": dict(SMALL)}, "state_dict": m.state_dict(), "meta": meta}, tmp_path / "am.pt")
+    out = tmp_path / "ev"
+    assert E.main(["--am", str(am), "--data", str(d), "--n", "4", "--plots", "2", "--vocoder", "none", "--tag", "t", "--out", str(out)]) == 0
+    res = json.loads((out / "metrics.json").read_text())
+    assert res["corpus"]["n_utts"] == 4 and np.isfinite(res["corpus"]["mel_l1"])
+    assert (out / "report.md").is_file() and len(list(out.glob("val_*.png"))) == 2

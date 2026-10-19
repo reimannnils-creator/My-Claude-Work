@@ -48,7 +48,7 @@ def _fix_r(ph: tuple[str, ...]) -> tuple[str, ...]:
         j = i + 1
         while j < n and out[j] in ("ˈ", "ˌ"):
             j += 1
-        if j >= n or out[j] not in P.VOWELS:
+        if j >= n or (out[j] not in P.VOWELS and out[j] != "j"):
             out[i] = "ɐ"
     return tuple(out)
 
@@ -66,7 +66,8 @@ def _lexicon() -> dict[str, tuple[str, ...]]:
             cols = line.split("\t")
             if len(cols) < 2:
                 continue
-            word = cols[0].strip().lower()
+            raw = cols[0].strip()
+            word = raw if raw != raw.lower() else raw  # Schlüssel mit Großbuchstaben sind groß-/kleinschreibungsabhängig
             ph = _fix_r(_parse_phon(cols[1].strip(), f"{fname}:{ln}"))
             lex[word] = ph
     # Inhaltswörter ohne Betonungsmarke bekommen die Hauptbetonung auf der ersten Silbe
@@ -345,7 +346,6 @@ _STRESS_RULES: list[tuple[re.Pattern, int]] = [
     (re.compile(rf"{_C}(?P<s>ö)s(?:e|en|er|es)?$"), 2),
     (re.compile(rf"{_C}(?P<s>i)v(?:e|en|er|es|em)?$"), 2),
     (re.compile(rf"{_C}(?P<s>a)l(?:e|en|er|es|em)?$"), 2),
-    (re.compile(rf"{_C}(?P<s>a)ll$"), 2),
     (re.compile(r"[^aeiouäöüyb](?P<s>[aä])r(?:e|en|er|es)?$"), 2),
     (re.compile(rf"{_C}(?P<s>o)n(?:e|en)$"), 3),
     (re.compile(rf"{_C}(?P<s>ä)n$"), 2),
@@ -683,8 +683,10 @@ def _syllable_count(ph: tuple[str, ...] | list[str]) -> int:
 @lru_cache(maxsize=200_000)
 def word_to_phonemes(word: str) -> tuple[str, ...]:
     """Aussprache eines einzelnen Wortes (ohne Pausen); Cache-fähig."""
-    w = word.lower().replace("'", "").replace("’", "")
     lex = _lexicon()
+    if word in lex and word != word.lower():  # Lexikoneintrag mit Großbuchstaben: nur bei exakt gleicher Schreibung
+        return lex[word]
+    w = word.lower().replace("'", "").replace("’", "")
     if w in lex:
         return lex[w]
     if w in _function_words():
@@ -802,6 +804,7 @@ _NO_PART = {"und", "der", "die", "das", "den", "dem", "des", "ein", "eine", "ein
             "hier", "dort", "weil", "über", "unter", "zwischen", "durch", "gegen", "ver", "ent", "gen", "ten", "ern",
             "ung", "lich", "isch", "keit", "heit", "ter", "der", "ler", "ner", "men", "sen", "ren", "gen", "ben", "len",
             "ber", "ger", "ist"}
+_NO_SPLIT_RE = re.compile(r"[aeiouyä]tisch(?:e|en|er|es|em)?$|[aeiou]tät(?:en)?$")
 _PART_END = set("aeiouäöüybdfghklmnprstxzß")
 _SUFFIX_PARTS = {"bar", "sam", "los", "weise", "haft", "voll", "reich", "arm", "frei", "fähig", "mäßig", "artig", "förmig",
                  "gemäß", "wert", "würdig", "zeit", "tag", "mal", "land", "stadt", "haus", "werk", "schaft", "heit", "keit",
@@ -833,6 +836,8 @@ def _decompound(w: str) -> tuple[str, ...] | None:
         return None
     if n == 6 and not w.startswith(_SEP_PREFIXES):
         return None
+    if _NO_SPLIT_RE.search(w):
+        return None
     maxc = _max_count()
     best: list[tuple[float, int, int] | None] = [None] * (n + 1)  # (Kosten, Vorgänger, Anzahl Teile)
     best[0] = (0.0, -1, 0)
@@ -860,7 +865,7 @@ def _decompound(w: str) -> tuple[str, ...] | None:
                 short_ok = False
                 if i == 0 and core in _SEP_PREFIXES and not link:
                     short_ok = True
-                if core in _NO_PART and not (core in _SEP_STRESS_OK and (i == 0 or last)):
+                if core in _NO_PART and not (core in _SEP_STRESS_OK and (i == 0 or (last and w[:i] in _SEP_PREFIXES))):
                     continue
                 suffix_ok = last and not link and core in _SUFFIX_PARTS and c >= 1
                 if c < 4 and not short_ok and not suffix_ok:
@@ -990,7 +995,7 @@ def _word_rules(w: str) -> list[str]:
         return _simple(w)
     out: list[str] = []
     for i, part in enumerate(parts):
-        ph = _with_stress(_simple(part))
+        ph = _with_stress(_word_rules(part) if len(part) >= 6 else _simple(part))
         if i > 0:
             if part in ("und",):
                 ph = [p_ for p_ in ph if p_ not in ("ˈ", "ˌ")]

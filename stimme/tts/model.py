@@ -476,7 +476,7 @@ def acoustic_loss(
     losses: dict[str, torch.Tensor] = {}
     losses["mel"] = ((pred - tgt).abs() * mw * fvf).sum() / denom
     post = out["mel_post"].float()
-    if post is not out["mel"]:
+    if out["mel_post"] is not out["mel"]:
         losses["mel_post"] = ((post - tgt).abs() * mw * fvf).sum() / denom
     tv = out["token_valid"].float()
     tdur = torch.log1p(batch["dur"].float())

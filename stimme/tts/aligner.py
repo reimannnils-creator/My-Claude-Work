@@ -37,6 +37,7 @@ DEFAULT_CONFIG: dict = dict(
     conv_kernel=15,
     stride=2,  # 1 = Conformer bei voller Rate, 2 = bei halber Rate (Standard)
     dropout=0.05,
+    aux_head=False,  # zusätzlicher blank-freier Frame-Klassifikator (dichte Ziele aus dem CTC-Alignment)
 )
 
 
@@ -221,6 +222,7 @@ class AlignerModel(nn.Module):
         self.head2 = nn.Conv1d(cf, cf, 5, padding=2)
         self.norm_head = nn.LayerNorm(cf)
         self.out = nn.Linear(cf, self.n_symbols)
+        self.aux = nn.Linear(cf, self.n_symbols) if c["aux_head"] else None
         self.d_head = d // c["n_heads"]
 
     def set_stats(self, mean, std) -> None:
@@ -231,7 +233,7 @@ class AlignerModel(nn.Module):
     def _valid(lengths: torch.Tensor, t: int) -> torch.Tensor:
         return (torch.arange(t, device=lengths.device)[None, :] < lengths[:, None])
 
-    def forward(self, x: torch.Tensor, lengths: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, lengths: torch.Tensor, return_aux: bool = False):
         b, t, _ = x.shape
         valid = self._valid(lengths, t)  # [B,T]
         x = (x - self.feat_mean) / self.feat_std
@@ -263,7 +265,19 @@ class AlignerModel(nn.Module):
         u = (u + skip) * vt
         u = F.gelu(self.head1(u)) * vt
         u = F.gelu(self.head2(u)) + u
-        return self.out(self.norm_head(u.transpose(1, 2)))
+        hn = self.norm_head(u.transpose(1, 2))
+        if return_aux:
+            return self.out(hn), (self.aux(hn) if self.aux is not None else None)
+        return self.out(hn)
+
+    @torch.no_grad()
+    def log_probs_both(self, mel: torch.Tensor | np.ndarray) -> tuple[torch.Tensor, torch.Tensor | None]:
+        """Einzelne Äußerung: (CTC-Log-Wahrscheinlichkeiten[T,V], Aux-Frame-Log-Wahrscheinlichkeiten[T,V] oder None)."""
+        m = torch.as_tensor(np.asarray(mel), dtype=torch.float32)[None]
+        lens = torch.tensor([m.shape[1]])
+        with torch.autocast("cpu", dtype=torch.bfloat16):
+            lg, ax = self(m, lens, return_aux=True)
+        return F.log_softmax(lg.float(), dim=-1)[0], (F.log_softmax(ax.float(), dim=-1)[0] if ax is not None else None)
 
     @torch.no_grad()
     def log_probs(self, mel: torch.Tensor | np.ndarray) -> torch.Tensor:

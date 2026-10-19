@@ -100,6 +100,41 @@ def ctc_viterbi(logp: np.ndarray, target, blank: int = BLANK) -> tuple[np.ndarra
     return _ctc_viterbi(lp, y, int(blank))
 
 
+@njit(cache=True)
+def _seq_viterbi(lp, y):
+    t_n = lp.shape[0]
+    l_n = y.shape[0]
+    alpha = np.full((t_n, l_n), NEG)
+    bp = np.zeros((t_n, l_n), dtype=np.int8)
+    alpha[0, 0] = lp[0, y[0]]
+    for t in range(1, t_n):
+        for i in range(l_n):
+            best = alpha[t - 1, i]
+            arg = 0
+            if i >= 1 and alpha[t - 1, i - 1] > best:
+                best = alpha[t - 1, i - 1]
+                arg = 1
+            if best > NEG / 2:
+                alpha[t, i] = best + lp[t, y[i]]
+            bp[t, i] = arg
+    path = np.full(t_n, -1, dtype=np.int32)
+    score = alpha[t_n - 1, l_n - 1]
+    if score < NEG / 2:
+        return path, score
+    i = l_n - 1
+    for t in range(t_n - 1, -1, -1):
+        path[t] = i
+        i -= bp[t, i]
+    return path, score
+
+
+def seq_viterbi(logp: np.ndarray, target) -> tuple[np.ndarray, float]:
+    """Blank-freies monotones Alignment (jedes Token >= 1 Frame, Stay/Advance) auf Frame-Log-Wahrscheinlichkeiten.
+
+    Rückgabe: Token-Index je Frame[T] (oder -1) und Score."""
+    return _seq_viterbi(np.ascontiguousarray(logp, dtype=np.float64), np.ascontiguousarray(target, dtype=np.int64))
+
+
 def token_spans(path: np.ndarray, n_tokens: int) -> tuple[np.ndarray, np.ndarray]:
     """Erster/letzter Emissions-Frame je Token aus dem Zustandspfad."""
     first = np.full(n_tokens, -1, dtype=np.int64)
@@ -182,6 +217,15 @@ def derive_durations(first: np.ndarray, last: np.ndarray, n_frames: int, kinds: 
                 score = fn[cand] - cfg.mid_prior * ((cand - mid) / half) ** 2
                 b[i] = cand[int(np.argmax(score))]
     bounds = np.concatenate([[0], b, [n_frames]]).astype(np.int64)  # Token i = [bounds[i], bounds[i+1])
+    return postprocess_bounds(bounds, kinds, mel, cfg)
+
+
+def postprocess_bounds(bounds: np.ndarray, kinds: np.ndarray | None, mel: np.ndarray | None,
+                       cfg: DeriveConfig) -> np.ndarray:
+    """Grenzen (Token i = [bounds[i], bounds[i+1])) -> Dauern; Pausen ohne Stille und Marker auf 1 Frame stauchen."""
+    n = len(bounds) - 1
+    n_frames = int(bounds[-1])
+    bounds = bounds.astype(np.int64).copy()
     kinds = np.zeros(n, dtype=np.int8) if kinds is None else np.asarray(kinds).astype(np.int8)
     pause, marker = kinds == KIND_PAUSE, kinds == KIND_MARKER
 
@@ -309,11 +353,12 @@ class ExtractOpts:
     min_conf: float = 0.35  # mittlere Spitzenwahrscheinlichkeit, darunter -> Warnung "unsicher"
     max_per: float = 0.35  # Greedy-PER, darüber -> Text/Audio passen nicht
     long_token: int = 100  # Frames (1,16 s): Nicht-Pausen-Token darüber -> Warnung
+    source: str = "ctc"  # "ctc" (Spitzen + Mel-Fluss) | "aux" (blank-freies Viterbi auf dem dichten Hilfskopf)
     derive: DeriveConfig = field(default_factory=DeriveConfig)
 
 
 def align_utterance(logp: np.ndarray, ids: list[int], mel: np.ndarray, kinds: np.ndarray,
-                    opts: ExtractOpts) -> dict:
+                    opts: ExtractOpts, aux_logp: np.ndarray | None = None) -> dict:
     """Eine Äußerung: Viterbi -> Dauern -> Plausibilität. Rückgabe-Dict mit ``dur``, ``ok``, ``issues`` (Liste)."""
     n_frames, n = logp.shape[0], len(ids)
     out: dict = {"issues": [], "ok": True}
@@ -332,6 +377,19 @@ def align_utterance(logp: np.ndarray, ids: list[int], mel: np.ndarray, kinds: np
     out["spike_p"] = spike_p
     dur = derive_durations(first, last, n_frames, kinds[np.asarray(ids)], mel, opts.derive)
     out.update(dur=dur, spans=(first, last))
+    if aux_logp is not None:
+        apath, ascore = seq_viterbi(aux_logp, ids)
+        if ascore > NEG / 2:
+            adur = postprocess_bounds(np.concatenate([[0], np.cumsum(np.bincount(apath, minlength=n))]),
+                                      kinds[np.asarray(ids)], mel, opts.derive)
+            b_aux = np.concatenate([[0], np.cumsum(adur)])
+            mid = (first + last) / 2.0
+            inside = (mid >= b_aux[:-1] - 0.5) & (mid < b_aux[1:] + 0.5)
+            out["aux_agree"] = float(inside.mean())
+            if opts.source == "aux":
+                out["dur"] = adur
+        elif opts.source == "aux":
+            out["issues"].append({"severity": "warnung", "reason": "Aux-Alignment nicht möglich, CTC-Dauern verwendet", "detail": ""})
     if out["conf"] < opts.min_conf:
         out["ok"] = False
         out["issues"].append({"severity": "error", "reason": "niedrige Konfidenz",
@@ -424,11 +482,15 @@ def extract_all(ckpt: Path, data_dir: Path, out_dir: Path, opts: ExtractOpts, li
             mels.append(m)
         lens = torch.tensor([len(m) for m in mels])
         with torch.autocast("cpu", dtype=torch.bfloat16):
-            logits = model(torch.from_numpy(x), lens)
+            logits, aux = model(torch.from_numpy(x), lens, return_aux=True)
         lp_all = F.log_softmax(logits.float(), dim=-1).numpy()
+        aux_all = F.log_softmax(aux.float(), dim=-1).numpy() if aux is not None else None
+        if opts.source == "aux" and aux_all is None:
+            raise RuntimeError("--source aux verlangt ein Modell mit Aux-Kopf (Training mit --aux-ce)")
         for b, i in enumerate(batch):
             lp = lp_all[b, : len(mels[b])]
-            results[i] = align_utterance(lp, ids_all[i], mels[b], kinds, opts)
+            results[i] = align_utterance(lp, ids_all[i], mels[b], kinds, opts,
+                                         aux_all[b, : len(mels[b])] if aux_all is not None else None)
             if results[i].get("spans") is not None:
                 results[i]["spans"] = tuple(a.astype(np.int32) for a in results[i]["spans"])
             sp_p = results[i].pop("spike_p", None)
@@ -717,6 +779,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--method", default="flux", choices=["flux", "mid"])
     ap.add_argument("--no-collapse", action="store_true", help="Pausen-Token ohne Stille nicht auf 1 Frame stauchen")
     ap.add_argument("--sil-thr", type=float, default=None, help="Lautheitsschwelle (ln) für 'still'; Standard pro Äußerung")
+    ap.add_argument("--source", default="ctc", choices=["ctc", "aux"],
+                    help="ctc: Spitzen + Mel-Fluss; aux: blank-freies Viterbi auf dem dichten Hilfskopf (falls trainiert)")
     ap.add_argument("--min-conf", type=float, default=0.35)
     ap.add_argument("--max-per", type=float, default=0.35)
     ap.add_argument("--validate-only", action="store_true")
@@ -726,7 +790,7 @@ def main(argv: list[str] | None = None) -> int:
     torch.set_num_threads(args.threads)
     data_dir = Path(args.data_dir)
     out_dir = Path(args.out_dir) if args.out_dir else data_dir
-    opts = ExtractOpts(min_conf=args.min_conf, max_per=args.max_per,
+    opts = ExtractOpts(min_conf=args.min_conf, max_per=args.max_per, source=args.source,
                        derive=DeriveConfig(method=args.method, collapse_pauses=not args.no_collapse, sil_thr=args.sil_thr))
     if not args.validate_only:
         extract_all(Path(args.ckpt), data_dir, out_dir, opts, limit=args.limit)
