@@ -10,7 +10,6 @@ import io
 import json
 import threading
 import time
-from math import gcd
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -19,7 +18,6 @@ import pytest
 import torch
 
 from stimme.config import RAW, RUNS
-from stimme.stt import vad as vadmod
 from stimme.stt.recognizer import (
     ModelNotFoundError,
     Recognizer,
@@ -32,7 +30,7 @@ from stimme.stt.recognizer import (
     to_mono_float32,
 )
 from stimme.stt.streaming import IncrementalResampler, Partial
-from stimme.stt.vad import SR, Segmenter, SegmenterConfig, VADConfig, detect_speech
+from stimme.stt.vad import SR, Segmenter, detect_speech
 
 torch.set_num_threads(1)
 pytest.importorskip("stimme.audio.stt_features")
@@ -283,7 +281,7 @@ def test_incremental_resampler_matches_offline(sr):
         i += k
     out.append(rs.flush())
     y = np.concatenate(out)
-    assert len(y) == len(ref) == -(-n * 16000 // sr) or len(y) == len(ref)
+    assert len(y) == len(ref) == -(-n * 16000 // sr)
     assert np.max(np.abs(y - ref)) < 2e-6
 
 
@@ -324,8 +322,8 @@ def test_transcribe_basic_structure(rec_fake):
         assert w.start <= w.end and w.end <= w2.start + 1e-9
     assert all(0.0 <= w.confidence <= 1.0 for w in r.words)
     assert r.words[0].start >= r.segments[0].start_s - 1e-6 and r.words[-1].end <= r.duration_s + 0.1
-    t, (a, b, c, d) = r.words[0].text, r.words[0]
-    assert (a, b, c, d) == tuple(r.words[0])  # NamedTuple: (wort, start, ende, konfidenz)
+    a, b, c, d = r.words[0]  # NamedTuple: (wort, start, ende, konfidenz)
+    assert (a, b, c, d) == tuple(r.words[0]) and isinstance(a, str) and b <= c and 0 <= d <= 1
     json.dumps(r.to_dict())
 
 
@@ -555,7 +553,7 @@ def test_streaming_lifecycle():
     with pytest.raises(ValueError):
         s.feed(x[:100], 8000)  # Abtastrate wechselt
     r1 = s.finalize()
-    assert s.finalize() is not r1 or True
+    assert s.finalize().text == r1.text  # idempotent
     assert s.flush() == []
     with pytest.raises(RuntimeError):
         s.feed(x[:100], SR)
@@ -716,7 +714,7 @@ def test_random_real_model_plumbing(tmp_path):
 
 
 def test_load_rejects_vocab_mismatch(tmp_path):
-    tok = _random_real_model(tmp_path)
+    _random_real_model(tmp_path)
     (tmp_path / "bpe.json").unlink()
     pytest.importorskip("stimme.text.bpe").BPETokenizer.train(["ein kleiner test satz"] * 4, 40).save(tmp_path / "bpe.json")
     from stimme.stt.recognizer import ModelLoadError

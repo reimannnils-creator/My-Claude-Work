@@ -12,12 +12,17 @@
 """
 from __future__ import annotations
 
+import os
+
+# Vor dem Import von torch (libgomp liest die Variable beim Laden): wartende OpenMP-Threads schlafen statt zu
+# spinnen. Bei überbuchten Kernen (andere Jobs) bricht der Durchsatz mit Spin-Wait um das 4-5-Fache ein.
+os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
+
 import argparse
 import copy
 import dataclasses
 import json
 import math
-import os
 import signal
 import sys
 import time
@@ -315,7 +320,7 @@ def train(cfg: dict, run: str, threads: int, max_hours: float, resume: bool = Fa
             dt = now - win["t"]
             n = max(1, win["n"])
             rem_h = max(0.0, total_s - elapsed) / 3600
-            log(f"step {state['step']} ep {state['epoch']}.{state['batch_idx']} | loss {win['loss']/n:.3f} "
+            log(f"step {state['step']} ep {state['epoch']}:{state['batch_idx']}/{loader.batches_per_epoch(state['epoch'])} | loss {win['loss']/n:.3f} "
                 f"(ctc {win['ctc']/n:.3f} inter {win['inter']/n:.3f}) | lr {lr:.2e} gn {win['gn']/n:.2f} | "
                 f"{win['audio']/dt:.0f} aud-s/s | wait {100*win['wait']/dt:.0f}% | "
                 f"{elapsed/3600:.2f}/{max_hours:.2f} h, Rest {rem_h:.2f} h | Dev-CER {last_dev.get('cer', float('nan'))*100:.1f}%")

@@ -51,7 +51,7 @@ Designentscheidungen (begründet, bitte nicht stillschweigend ändern – bei Ab
 ## 4. Konstanten (nur aus `stimme/config.py` importieren!)
 
 * TTS-Audio: `sr=22050, n_fft=win=1024, hop=256, n_mels=80, fmin=0, fmax=11025`.
-  Log-Mel = `ln(clamp(mel_magnitude, 1e-5))` (HiFi-GAN-Stil: Betrags-Spektrogramm, Slaney-Mel, Reflect-Padding `(n_fft-hop)/2`).
+  Log-Mel = `ln(clamp(mel_magnitude, 1e-5))` (Betrags-Spektrogramm, Slaney-Mel mit Flächennormierung, `center=True` mit Reflect-Padding `n_fft//2` → `n_frames = n_samples//hop + 1`).
   Der Vokoder konsumiert **rohe** Log-Mels (keine Dataset-Normalisierung); das Akustikmodell normalisiert intern und denormalisiert am Ausgang.
 * STT-Audio: `sr=16000, n_fft=512, win=400, hop=160, n_mels=80, fmin=20, fmax=7600`, natürlicher Log (+Floor 1e-6).
 * CTC-Konvention überall: **Blank-ID = 0**, echte Token ab 1.

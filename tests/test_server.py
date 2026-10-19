@@ -555,6 +555,34 @@ def test_ws_bad_control_messages_do_not_kill_session(client):
         assert ws.receive_json()["type"] == "final"
 
 
+def test_ws_audio_arriving_during_slow_feed_is_not_lost(synth):
+    """Rechnet die Erkennung langsamer als Echtzeit, werden Frames gebündelt – und beim Ende restlos verarbeitet."""
+    class SlowSession(FakeSession):
+        def feed(self, chunk, sr=16000):
+            time.sleep(0.05)
+            return super().feed(chunk, sr)
+
+    class SlowRec(FakeRec):
+        def stream(self):
+            s = SlowSession()
+            self.sessions.append(s)
+            return s
+
+    rec = SlowRec()
+    with TestClient(create_app(rec, synth, api_key="")) as c, c.websocket_connect("/v1/realtime/stt") as ws:
+        ws.receive_json()
+        for _ in range(40):  # 4 s Audio in 100-ms-Frames, ohne auf Antworten zu warten
+            ws.send_bytes(pcm_bytes(0.1))
+        ws.send_text('{"type": "end"}')
+        msgs = []
+        with pytest.raises(WebSocketDisconnect):
+            while True:
+                msgs.append(ws.receive_json())
+    sess = rec.sessions[0]
+    assert sum(n for n, _ in sess.fed) == 64000 and len(sess.fed) < 40  # gebündelt, aber vollständig
+    assert msgs[-1]["type"] == "final"
+
+
 def test_ws_client_disconnect_is_clean(client, rec):
     with client.websocket_connect("/v1/realtime/stt") as ws:
         ws.receive_json()
@@ -799,6 +827,72 @@ def test_missing_module_is_reported_as_error(tmp_path, monkeypatch):
         r = c.post("/v1/audio/speech", json={"input": "Hallo"})
         e = err_of(r)
         assert r.status_code == 503 and e["code"] == "tts_error" and "stimme.tts.synth" in e["message"]
+
+
+def test_real_recognizer_class_with_fake_model_plumbing():
+    """Echte Recognizer-/StreamingSession-Klassen (Fake-Modell aus den STT-Tests): Events-Listen, flush, Segmente, Wörter."""
+    helpers = pytest.importorskip("test_stt_inference", reason="STT-Testhelfer nicht verfügbar")
+    real, _, _ = helpers.make_rec()
+    x, _ = helpers.scene()
+    mgr = eng.EngineManager(recognizer=real)
+    with TestClient(create_app(engines=mgr, api_key="")) as c:
+        wav16 = make_wav_from(x)
+        x, _sr = sf.read(io.BytesIO(wav16), dtype="float32")  # exakt dieselben Samples wie der Server nach dem Dekodieren
+        r = post_file(c, wav16, response_format="verbose_json")
+        j = r.json()
+        assert r.status_code == 200 and len(j["segments"]) == 2 and j["words"] and j["segments"][0]["start"] < 1.2
+        assert j["text"] == " ".join(s["text"] for s in j["segments"])
+        pcm = np.rint(x * 32768).astype("<i2").tobytes()
+        with c.websocket_connect("/v1/realtime/stt") as ws:
+            assert ws.receive_json()["type"] == "ready"
+            for i in range(0, len(pcm), 3200):
+                ws.send_bytes(pcm[i:i + 3200])
+            ws.send_text('{"type": "end"}')
+            msgs = []
+            with pytest.raises(WebSocketDisconnect):
+                while True:
+                    msgs.append(ws.receive_json())
+        finals = [m for m in msgs if m["type"] == "final"]
+        assert [f["text"] for f in finals] == [s["text"] for s in j["segments"]]  # Streaming == Offline
+        assert all(f["words"] and f["start"] < f["end"] for f in finals)
+        assert finals[1]["start"] > finals[0]["end"]
+
+
+@pytest.mark.skipif(not _importable("stimme.tts.synth"), reason="stimme.tts.synth fehlt")
+def test_real_synthesizer_class_with_random_weights_plumbing():
+    """Echte Synthesizer-Klasse (zufälliges Mini-Akustikmodell + Griffin-Lim): HTTP-Pfad, Streaming == synthesize, Tempo."""
+    import torch
+
+    from stimme.tts import model as M
+    from stimme.tts import synth as S
+    from stimme.tts.vocoder import GriffinLimVocoder
+
+    torch.manual_seed(0)
+    am = M.build_acoustic_model(dict(n_symbols=64, d_model=32, n_heads=2, enc_layers=1, dec_layers=1, enc_ff=64, dec_ff=64,
+                                      dur_hidden=16, var_hidden=16))
+    am.set_stats(np.full(80, -7.0), np.full(80, 2.0), 4.8, 0.25, 1.5, 1.0)
+    real = S.Synthesizer.from_components(am, GriffinLimVocoder(n_iter=2), ids_fn=lambda t: [3 + ord(c) % 50 for c in t if c != " "] or [3],
+                                         normalize=lambda t: t)
+    text = "Hallo Welt. Das ist ein Test, mit Komma! Und noch einer?"
+    with TestClient(create_app(synthesizer=real, api_key="")) as c:
+        r = c.post("/v1/audio/speech", json={"input": text, "response_format": "pcm"})
+        assert r.status_code == 200 and r.headers["x-audio-sample-rate"] == "22050"
+        full = np.frombuffer(r.content, "<i2")
+        assert len(full) > 22050 and np.abs(full).max() > 1000
+        with c.stream("POST", "/v1/audio/speech/stream", json={"input": text}) as rs:
+            streamed = np.frombuffer(b"".join(rs.iter_bytes()), "<i2")
+        assert len(streamed) == len(full) and np.max(np.abs(streamed.astype(int) - full.astype(int))) <= 2
+        fast = c.post("/v1/audio/speech", json={"input": text, "response_format": "pcm", "speed": 2.0}).content
+        assert len(fast) / 2 < 0.75 * len(full)
+        assert c.post("/v1/audio/speech", json={"input": text, "pitch": 4.0, "response_format": "pcm"}).status_code == 200
+        wavr = c.post("/v1/audio/speech", json={"input": text})
+        assert sf.read(io.BytesIO(wavr.content))[1] == 22050 and float(wavr.headers["x-rtf"]) > 0
+
+
+def make_wav_from(x: np.ndarray, sr: int = 16000) -> bytes:
+    buf = io.BytesIO()
+    sf.write(buf, x, sr, format="WAV", subtype="PCM_16")
+    return buf.getvalue()
 
 
 # --------------------------------------------------------------------------- Engine-Verwaltung

@@ -66,6 +66,16 @@ def test_length_regulate_gradient_flows():
     assert torch.equal(x.grad[0, :, 0], torch.tensor([2.0, 1.0, 3.0]))
 
 
+def test_position_features():
+    f = M.position_features(torch.tensor([[3, 1, 0, 2]]), multiple=2)
+    assert f.shape == (1, 6, M.N_POS)
+    rel = f[0, :, 0]
+    assert torch.allclose(rel[:6], torch.tensor([0.5 / 3, 1.5 / 3, 2.5 / 3, 0.5, 0.25, 0.75]))
+    assert torch.allclose(f[0, :, 2], torch.tensor([0, 1, 2, 0, 0, 1]) / 8.0)  # Frames seit Beginn
+    assert torch.allclose(f[0, :, 3], torch.tensor([2, 1, 0, 0, 1, 0]) / 8.0)  # Frames bis Ende
+    assert f[0, 5].abs().sum() > 0 and M.position_features(torch.tensor([[1, 1]]), multiple=4)[0, 2:].abs().sum() == 0  # Pad = 0
+
+
 def test_round_durations_keeps_total():
     d = torch.tensor([[0.4, 0.4, 0.4, 0.4, 0.4, 0.0]])
     v = torch.tensor([[True] * 5 + [False]])
@@ -291,3 +301,38 @@ def test_sigterm_saves_checkpoint(tmp_path):
     assert p.returncode == 0, out[-2000:]
     assert (tmp_path / "sd" / "runs" / "sig" / "ckpt_last.pt").is_file()
     assert "Signal empfangen" in out
+
+
+# --------------------------------------------------------------------------------------------------
+# Evaluation
+# --------------------------------------------------------------------------------------------------
+def test_eval_metric_helpers():
+    from stimme.tts import eval_tts as E
+
+    rng = np.random.default_rng(0)
+    a = rng.normal(size=(50, 80)).astype(np.float32)
+    assert E.mcd_db(a, a) == 0.0
+    assert E.mcd_db(a, a + 0.7) < 1e-4  # konstanter Offset über alle Bänder = nur c0 (ausgeschlossen)
+    assert E.mcd_db(a, rng.normal(size=(50, 80))) > 1.0
+    m = a * 0.5
+    assert abs(E.global_variance(m).mean() / E.global_variance(a).mean() - 0.25) < 1e-3
+    f0 = np.concatenate([np.zeros(5), 100 * 2 ** (np.arange(20) / 12.0), np.zeros(3)])
+    st = E.f0_semitone_stats(f0)
+    assert abs(st["delta_std_st"]) < 1e-6 and 5.0 < st["std_st"] < 6.5 and abs(st["voiced_ratio"] - 20 / 28) < 1e-6
+
+
+def test_eval_corpus_and_report_on_toy(toy, tmp_path):
+    from stimme.tts import eval_tts as E
+
+    m = small_model().eval()
+    s, per = E.eval_corpus(m, toy, toy.split("val"))
+    for k in ("mel_l1", "mcd_db", "dur_mae", "len_ratio", "gv_ratio_gtdur", "gv_ratio_free", "f0_rmse_st", "voiced_acc"):
+        assert k in s and np.isfinite(s[k]), k
+    assert s["n_utts"] == 4 and len(per) == 4
+    E.plot_pair(tmp_path / "x.png", "t", [("echt", per[0]["mel_gt"]), ("gen", per[0]["mel_gtdur"])], [("echt", per[0]["f0_gt"])])
+    assert (tmp_path / "x.png").stat().st_size > 1000
+    E.write_report(tmp_path, dict(tag="t", am="x", split="val", n_params_m=1.0, time="now", corpus=s,
+                                  rtf=dict(rtf_am=0.1, rtf_vocoder=0.2, rtf_total=0.3, vocoder="V", n_prompts=1, audio_s=1.0, threads=1),
+                                  wer=dict(skipped=True, reason="kein Recognizer")))
+    txt = (tmp_path / "report.md").read_text()
+    assert "mel_l1" in txt and "übersprungen" in txt.lower() and json.loads((tmp_path / "metrics.json").read_text())["tag"] == "t"

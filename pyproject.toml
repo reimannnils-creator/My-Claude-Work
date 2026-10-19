@@ -12,7 +12,7 @@ dependencies = [
   "fastapi", "uvicorn", "websockets", "python-multipart",
 ]
 [project.optional-dependencies]
-data = ["pyarrow", "tqdm"]
+data = ["pyarrow", "tqdm", "numba"]
 dev = ["pytest", "pytest-timeout", "httpx", "matplotlib", "numba"]
 [project.scripts]
 stimme = "stimme.cli:main"

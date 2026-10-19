@@ -755,7 +755,7 @@ async def _realtime_stt(ws: WebSocket) -> None:
                     if fed / STT_SR > cfg.max_stream_seconds:
                         state["end"] = True
                         await send({"type": "error", "code": "session_too_long", "message": "Die maximale Sitzungsdauer wurde erreicht."})
-            if state["end"] or (state["closed"] and not state["buf"]):
+            if (state["end"] or state["closed"]) and not state["buf"]:  # erst den Rest verarbeiten, der während feed() ankam
                 break
         if not state.get("disconnected"):
             if state.get("error"):

@@ -38,6 +38,21 @@ def _parse_phon(s: str, where: str = "") -> tuple[str, ...]:
         raise ValueError(f"{where}: {exc}") from None
 
 
+def _fix_r(ph: tuple[str, ...]) -> tuple[str, ...]:
+    """Vokalisiertes r: ``ʁ`` nicht vor Vokal (Koda) wird zu ``ɐ`` – einheitliche Konvention mit den Regeln."""
+    out = list(ph)
+    n = len(out)
+    for i, p_ in enumerate(out):
+        if p_ != "ʁ":
+            continue
+        j = i + 1
+        while j < n and out[j] in ("ˈ", "ˌ"):
+            j += 1
+        if j >= n or out[j] not in P.VOWELS:
+            out[i] = "ɐ"
+    return tuple(out)
+
+
 @lru_cache(maxsize=1)
 def _lexicon() -> dict[str, tuple[str, ...]]:
     lex: dict[str, tuple[str, ...]] = {}
@@ -52,7 +67,7 @@ def _lexicon() -> dict[str, tuple[str, ...]]:
             if len(cols) < 2:
                 continue
             word = cols[0].strip().lower()
-            lex[word] = _parse_phon(cols[1].strip(), f"{fname}:{ln}")
+            lex[word] = _fix_r(_parse_phon(cols[1].strip(), f"{fname}:{ln}"))
     return lex
 
 
@@ -69,10 +84,21 @@ def _vocab() -> dict[str, int]:
     return vocab
 
 
+@lru_cache(maxsize=1)
+def _function_words() -> frozenset[str]:
+    path = _DATA / "function_words_de.txt"
+    if not path.exists():
+        return frozenset()
+    return frozenset(
+        ln.strip().lower() for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.startswith("#"))
+
+
 def reload_lexicon() -> None:
     """Lexika neu einlesen (nach Änderung der TSV-Dateien, z. B. in Tests)."""
     _lexicon.cache_clear()
     _vocab.cache_clear()
+    _function_words.cache_clear()
+    _decompound.cache_clear()
     word_to_phonemes.cache_clear()
 
 
@@ -628,6 +654,8 @@ def word_to_phonemes(word: str) -> tuple[str, ...]:
     """Aussprache eines einzelnen Wortes (ohne Pausen); Cache-fähig."""
     w = word.lower().replace("'", "").replace("’", "")
     lex = _lexicon()
+    if w in _function_words():
+        return tuple(p_ for p_ in (lex[w] if w in lex else _word_rules(w)) if p_ not in ("ˈ", "ˌ"))
     if w in lex:
         return lex[w]
     if "-" in w:
@@ -795,7 +823,7 @@ _NUMW = {"null": "nʊl", "eins": "aɪns", "ein": "aɪn", "eine": "aɪnə", "zwei
          "siebzehn": "ziːptseːn", "vierzehn": "fɪʁtseːn", "minus": "miːnʊs", "komma": "kɔma", "million": "mɪˈljoːn",
          "millionen": "mɪˈljoːnən", "milliarde": "mɪˈljaʁdə", "milliarden": "mɪˈljaʁdən", "billion": "bɪˈljoːn",
          "billionen": "bɪˈljoːnən", "halb": "halp", "viertel": "fɪʁtəl", "drittel": "dʁɪtəl"}
-_NUMW_PARSED = {k: list(P.parse_ipa(v)) for k, v in _NUMW.items()}
+_NUMW_PARSED = {k: list(_fix_r(tuple(P.parse_ipa(v)))) for k, v in _NUMW.items()}
 _NUMW_SORTED = sorted(_NUMW, key=len, reverse=True)
 _NUM_START = re.compile(r"^(?:null|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|zwan|dreiß|hundert|tausend|"
                         r"million|milliard|billion|minus|komma|halb|viert|dritt)")
@@ -884,7 +912,7 @@ def _word_rules(w: str) -> list[str]:
         return _simple(w)
     out: list[str] = []
     for i, part in enumerate(parts):
-        ph = _simple(part)
+        ph = _with_stress(_simple(part))
         if i > 0:
             if part in ("und",):
                 ph = [p_ for p_ in ph if p_ not in ("ˈ", "ˌ")]

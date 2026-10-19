@@ -135,6 +135,12 @@ class FFTStack(nn.Module):
         return self.ln(x) * m
 
 
+def fp32_linear(lin: nn.Linear, x: torch.Tensor) -> torch.Tensor:
+    """Linearer Kopf in fp32 (auch unter bf16-Autocast): die Ausgänge (Mel, Dauer, Pitch, Energie) behalten volle Genauigkeit."""
+    with torch.autocast("cpu", enabled=False):
+        return F.linear(x.float(), lin.weight.float(), None if lin.bias is None else lin.bias.float())
+
+
 class ConvPredictor(nn.Module):
     """Conv1d(k)-ReLU-LN-Dropout-Stapel + Linear-Kopf; arbeitet kanalletzt ``[B, T, C]`` mit Pad-Maske."""
 
@@ -156,7 +162,7 @@ class ConvPredictor(nn.Module):
         for conv, ln in zip(self.convs, self.lns):
             x = F.relu(conv(x.transpose(1, 2)).transpose(1, 2))
             x = self.drop(ln(x)) * m
-        return self.out(x) * m
+        return fp32_linear(self.out, x) * m.float()
 
 
 class Postnet(nn.Module):
@@ -186,22 +192,45 @@ class Postnet(nn.Module):
 # --------------------------------------------------------------------------------------------------
 # Längenregulierer
 # --------------------------------------------------------------------------------------------------
+def expand_index(dur: torch.Tensor, multiple: int = 1) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Frame -> Symbolindex: ``idx [B, T]`` (Symbol je Frame), ``valid bool[B, T]``, ``t [B, T]`` (Frame-Nummer)."""
+    b, n = dur.shape
+    cum = dur.cumsum(1)
+    total = cum[:, -1]
+    t_max = int(total.max().item()) if b else 0
+    t_max = max(multiple, -(-t_max // multiple) * multiple)
+    t = torch.arange(t_max, device=dur.device)[None, :].expand(b, t_max).contiguous()
+    idx = torch.searchsorted(cum.contiguous(), t, right=True).clamp_(max=n - 1)
+    return idx, t < total[:, None], t
+
+
 def length_regulate(x: torch.Tensor, dur: torch.Tensor, multiple: int = 1) -> tuple[torch.Tensor, torch.Tensor]:
     """Wiederholt ``x[b, i]`` genau ``dur[b, i]``-mal (batch-fähig, ohne Python-Schleife).
 
     ``x`` ``[B, N, D]``, ``dur`` ``int64[B, N]`` (Pad = 0). Rückgabe: ``(out [B, T, D], frame_valid bool[B, T])`` mit
     ``T = max(sum(dur))`` aufgerundet auf ein Vielfaches von ``multiple``; Pad-Frames sind null. Gradienten laufen zu ``x``.
     """
-    b, n, d = x.shape
-    cum = dur.cumsum(1)
-    total = cum[:, -1]
-    t_max = int(total.max().item()) if b else 0
-    t_max = max(multiple, -(-t_max // multiple) * multiple)
-    t = torch.arange(t_max, device=x.device)[None, :].expand(b, t_max).contiguous()
-    idx = torch.searchsorted(cum.contiguous(), t, right=True).clamp_(max=n - 1)
-    valid = t < total[:, None]
-    out = x.gather(1, idx.unsqueeze(-1).expand(b, t_max, d)) * valid.unsqueeze(-1).to(x.dtype)
+    idx, valid, _ = expand_index(dur, multiple)
+    b, t_max = idx.shape
+    out = x.gather(1, idx.unsqueeze(-1).expand(b, t_max, x.shape[2])) * valid.unsqueeze(-1).to(x.dtype)
     return out, valid
+
+
+N_POS = 4  # Anzahl Positionsmerkmale je Frame
+
+
+def position_features(dur: torch.Tensor, multiple: int = 1) -> torch.Tensor:
+    """Frame-Merkmale ``[B, T, 4]`` zur Position im Symbol: relative Position, log-Dauer, Frames seit Beginn/bis Ende (je auf 8 begrenzt).
+
+    Der Decoder sieht sonst nur wiederholte Symbolvektoren und könnte lange Laute nicht von kurzen unterscheiden (Anlaut/Auslaut).
+    """
+    idx, valid, t = expand_index(dur, multiple)
+    cum = dur.cumsum(1)
+    start = (cum - dur).gather(1, idx)
+    d = dur.gather(1, idx).clamp_min(1)
+    k = (t - start).clamp_min(0)
+    feats = torch.stack([(k + 0.5) / d, torch.log1p(d.float()) / 3.0, k.clamp(max=8) / 8.0, (d - 1 - k).clamp(0, 8) / 8.0], dim=-1)
+    return feats.float() * valid.unsqueeze(-1)
 
 
 def round_durations(dur_float: torch.Tensor, token_valid: torch.Tensor) -> torch.Tensor:
@@ -235,7 +264,7 @@ class AcousticModel(nn.Module):
         self.embed = nn.Embedding(c["n_symbols"], d, padding_idx=PAD)
         self.encoder = FFTStack(c["enc_layers"], d, c["n_heads"], c["enc_ff"], c["enc_kernel"], c["dropout"])
         self.dur_pred = ConvPredictor(d, c["dur_hidden"], c["dur_layers"], c["dur_kernel"], 1, c["dur_dropout"])
-        self.merge = nn.Linear(r * d, d) if r > 1 else nn.Identity()
+        self.merge = nn.Linear(r * (d + N_POS), d)
         self.pitch_pred = ConvPredictor(d, c["var_hidden"], c["var_layers"], c["var_kernel"], 2 * r, c["var_dropout"])
         self.energy_pred = ConvPredictor(d, c["var_hidden"], c["var_layers"], c["var_kernel"], r, c["var_dropout"])
         self.pitch_emb = nn.Conv1d(2 * r, d, 3, padding=1)
@@ -252,6 +281,7 @@ class AcousticModel(nn.Module):
         self.register_buffer("mel_std", torch.ones(n))
         self.register_buffer("stats", torch.tensor([0.0, 1.0, 0.0, 1.0]))  # f0_mean, f0_std, energy_mean, energy_std
         self.meta: dict = {}
+        self.dur_pred.out.bias.data.fill_(math.log1p(4.7))  # Start bei der mittleren Dauer (~4,7 Frames je Symbol)
 
     # -- Statistiken -------------------------------------------------------------------------------
     def set_stats(self, mel_mean, mel_std, f0_mean: float, f0_std: float, energy_mean: float, energy_std: float) -> None:
@@ -269,11 +299,13 @@ class AcousticModel(nn.Module):
         x = self.embed(ids) + sinusoid(ids.shape[1], self.d_model, ids.device)[None]
         return self.encoder(x, valid), valid
 
-    def _reduce(self, h: torch.Tensor, frame_valid: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    def _reduce(self, h: torch.Tensor, frame_valid: torch.Tensor, pos: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """r Frames -> 1 Decoder-Schritt: Konkatenation (Symbolvektor + Positionsmerkmale je Frame) + Linear."""
         b, t, d = h.shape
         r = self.r
         dec_valid = frame_valid.view(b, t // r, r)[:, :, 0]
-        hd = self.merge(h.reshape(b, t // r, r * d)) if r > 1 else h
+        x = torch.cat([h, pos.to(h.dtype)], dim=-1).reshape(b, t // r, r * (d + N_POS))
+        hd = self.merge(x)
         return hd * dec_valid.unsqueeze(-1).to(hd.dtype), dec_valid
 
     @staticmethod
@@ -297,7 +329,7 @@ class AcousticModel(nn.Module):
         x = hd + self.pitch_emb(pv).transpose(1, 2) + self.energy_emb(energy.transpose(1, 2).to(hd.dtype)).transpose(1, 2)
         x = x + sinusoid(ts, self.d_model, hd.device)[None]
         x = self.decoder(x, dec_valid)
-        return self.mel_out(x).reshape(b, ts * self.r, self.n_mels)
+        return fp32_linear(self.mel_out, x).reshape(b, ts * self.r, self.n_mels)
 
     # -- Training / Evaluation mit gegebenen Dauern ------------------------------------------------
     def forward(
@@ -318,7 +350,7 @@ class AcousticModel(nn.Module):
         enc, tok_valid = self.encode(ids)
         log_dur = self.dur_pred(enc, tok_valid).squeeze(-1)
         h, frame_valid = length_regulate(enc, dur, self.r)
-        hd, dec_valid = self._reduce(h, frame_valid)
+        hd, dec_valid = self._reduce(h, frame_valid, position_features(dur, self.r))
         t, r = h.shape[1], self.r
         p_out = self.pitch_pred(hd, dec_valid)
         p_pred, v_logit = p_out[..., :r], p_out[..., r:]
@@ -377,7 +409,7 @@ class AcousticModel(nn.Module):
             if int(dur.sum()) < 2:  # degenerierte Eingabe: wenigstens 2 Frames
                 dur = torch.where(tok_valid, torch.ones_like(dur), torch.zeros_like(dur))
             h, frame_valid = length_regulate(enc, dur, self.r)
-            hd, dec_valid = self._reduce(h, frame_valid)
+            hd, dec_valid = self._reduce(h, frame_valid, position_features(dur, self.r))
             r = self.r
             p_out = self.pitch_pred(hd, dec_valid).float()
             p_pred, v_logit = p_out[..., :r], p_out[..., r:]

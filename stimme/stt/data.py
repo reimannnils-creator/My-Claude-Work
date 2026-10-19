@@ -259,6 +259,7 @@ class TrainLoader:
         self.aug, self.jitter, self.pad_to, self.max_utts = aug, jitter, pad_to, max_utts
         self.epoch, self.batch_idx = epoch, batch_idx
         self._plan_cache: dict[int, list[np.ndarray]] = {}
+        self._nb: dict[int, int] = {}
         self.q: queue.Queue = queue.Queue(maxsize=max(1, prefetch))
         self._stop = threading.Event()
         self._err: BaseException | None = None
@@ -272,7 +273,11 @@ class TrainLoader:
         return self._plan_cache[epoch]
 
     def batches_per_epoch(self, epoch: int = 0) -> int:
-        return len(self.plan(epoch))
+        """Batch-Anzahl der Epoche (eigener Memo, stört den Plan-Cache des Daten-Threads nicht)."""
+        if epoch not in self._nb:
+            self._nb[epoch] = len(make_plan(
+                self.c.n_frames, self.max_frames, np.random.default_rng([self.seed, epoch]), self.jitter, self.max_utts))
+        return self._nb[epoch]
 
     def _run(self):
         try:
