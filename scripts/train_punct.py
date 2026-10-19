@@ -166,7 +166,8 @@ def load_train():
     return z, words
 
 
-def make_batch(rng: np.random.Generator, z, emb_map, feats, n_words_emb: int, bs: int, p_th: float, noise: bool):
+def make_batch(rng: np.random.Generator, z, emb_map, feats, n_words_emb: int, bs: int, p_th: float, noise: bool,
+               q_starts: dict | None = None, q_boost: float = 0.0):
     srcs = []
     Ls = rng.integers(12, P.WINDOW + 1, size=bs)
     T = int(Ls.max())
@@ -179,7 +180,12 @@ def make_batch(rng: np.random.Generator, z, emb_map, feats, n_words_emb: int, bs
         w, c, p, st = z[pre + "_wid"], z[pre + "_case"], z[pre + "_punct"], z[pre + "_starts"]
         N = len(w)
         L = int(Ls[b])
-        s = int(st[rng.integers(len(st))]) if rng.random() < 0.7 else int(rng.integers(0, N - L))
+        if q_boost and rng.random() < q_boost and len(q_starts[pre]):
+            s = int(q_starts[pre][rng.integers(len(q_starts[pre]))])  # Satz mit ? oder ! (selten in Wikipedia)
+        elif rng.random() < 0.7:
+            s = int(st[rng.integers(len(st))])
+        else:
+            s = int(rng.integers(0, N - L))
         e = min(s + L, N)
         n = e - s
         wid[b, :n] = w[s:e]
@@ -221,6 +227,14 @@ def cmd_train(a) -> None:
     opt = torch.optim.AdamW([{"params": decay, "weight_decay": 0.01}, {"params": other, "weight_decay": 0.0}],
                             lr=a.lr, betas=(0.9, 0.98))
     step, spent = 0, 0.0
+    q_starts = {}
+    for pre in ("wiki", "th"):
+        st_, pu = z[pre + "_starts"], z[pre + "_punct"]
+        ends = np.append(st_[1:] - 1, len(pu) - 1)
+        q_starts[pre] = st_[pu[ends] >= P.P_QUESTION]
+    if a.init:
+        model.load_state_dict(torch.load(a.init, map_location="cpu", weights_only=False)["model"])
+        log(f"Gewichte aus {a.init}")
     ck = run / "ckpt_last.pt"
     if a.resume and ck.is_file():
         st = torch.load(ck, map_location="cpu", weights_only=False)
@@ -248,9 +262,9 @@ def cmd_train(a) -> None:
     t_prev = time.time()
     while spent < budget:
         rng = np.random.default_rng(1000 + step)
-        ids, ft, mask, case, punct = make_batch(rng, z, emb_map, feats, n_emb, a.bs, a.p_thorsten, True)
+        ids, ft, mask, case, punct = make_batch(rng, z, emb_map, feats, n_emb, a.bs, a.p_thorsten, True, q_starts, a.q_boost)
         frac = spent / budget
-        lr = a.lr * min(1.0, (step + 1) / 300) * (0.03 + 0.97 * 0.5 * (1 + math.cos(math.pi * frac)))
+        lr = a.lr * min(1.0, (step + 1) / a.warmup) * (0.03 + 0.97 * 0.5 * (1 + math.cos(math.pi * frac)))
         for g in opt.param_groups:
             g["lr"] = lr
         ids_t, ft_t, mask_t = torch.from_numpy(ids), torch.from_numpy(ft), torch.from_numpy(mask)
@@ -464,6 +478,9 @@ def main() -> None:
     s.add_argument("--p-thorsten", type=float, default=0.08)
     s.add_argument("--bf16", action=argparse.BooleanOptionalAction, default=True)
     s.add_argument("--resume", action="store_true")
+    s.add_argument("--init", default=None, help="Gewichte eines Checkpoints übernehmen (Feintuning, neuer Optimizer)")
+    s.add_argument("--warmup", type=int, default=300)
+    s.add_argument("--q-boost", type=float, default=0.0, help="Anteil der Beispiele, die an einem ?/!-Satz beginnen")
     s = sub.add_parser("eval")
     s.add_argument("--run", default="punct1")
     s.add_argument("--path", default=None, help="punct.pt statt Lauf-Checkpoint")
