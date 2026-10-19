@@ -4,9 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+import re
+import warnings
+
 import numpy as np
 
-from . import audio_io, prosody, textproc
+from . import audio_io, prosody, speech as neural, textproc, vocoder
 from .gestures import paint_unit, unit_duration
 from .synth import render
 from .tracks import Tracks
@@ -56,7 +59,7 @@ class VillagerTTS:
 
     def __init__(self, voice: "str | Voice" = "villager", sr: int = DEFAULT_SR, lang: str = "auto",
                  seed: int = 0, speed: float = 1.0, pitch: float = 0.0, volume: float = 1.0,
-                 lofi: float = 0.0, peak_db: float = -1.5):
+                 lofi: float = 0.0, peak_db: float = -1.5, mode: str = "auto"):
         self.voice = get_voice(voice)
         self.sr = int(sr)
         self.lang = lang
@@ -66,15 +69,27 @@ class VillagerTTS:
         self.volume = volume
         self.lofi = lofi
         self.peak_db = peak_db
+        self.mode = mode          # "speech" (neural TTS in the villager's voice), "mumble", or "auto"
 
     # ------------------------------------------------------------------ API
     def synthesize(self, text: str, **overrides) -> Speech:
         """Render ``text``. Keyword overrides: voice, lang, seed, speed, pitch, volume, lofi."""
         o = {"voice": self.voice, "lang": self.lang, "seed": self.seed, "speed": self.speed,
-             "pitch": self.pitch, "volume": self.volume, "lofi": self.lofi}
+             "pitch": self.pitch, "volume": self.volume, "lofi": self.lofi, "mode": self.mode}
         o.update(overrides)
         voice = get_voice(o["voice"])
         lang = textproc.detect_lang(text) if o["lang"] == "auto" else o["lang"]
+        mode = o["mode"]
+        if mode in ("auto", "speech") and not _has_phrase_only_events(text):
+            if neural.available():
+                try:
+                    return self._synthesize_speech(text, voice, lang, o)
+                except RuntimeError as e:                 # model missing and no network
+                    if mode == "speech":
+                        raise
+                    warnings.warn(f"{e} - falle auf mode='mumble' zurück", stacklevel=2)
+            elif mode == "speech":
+                raise RuntimeError("mode='speech' braucht Piper: pip install piper-tts")
         items = textproc.parse(text, lang)
         units = prosody.plan(items, voice, lang, seed=o["seed"], pitch=o["pitch"], volume=1.0)
         return self._render_units(units, voice, lang, text, o)
@@ -88,6 +103,73 @@ class VillagerTTS:
         sp = self.synthesize(text, **overrides)
         sp.play()
         return sp
+
+    # ---------------------------------------------------- speech mode (neural TTS)
+    def _synthesize_speech(self, text: str, voice: Voice, lang: str, o: dict) -> Speech:
+        """Real speech from a neural TTS, converted to the villager's voice (see ``vocoder``)."""
+        items = textproc.parse(text, lang)
+        speed = max(0.25, voice.speed * o["speed"])
+        pitch, vol, st_speed = o["pitch"], 1.0, 1.0
+        parts: list[np.ndarray] = []
+        timeline: list[tuple[str, float, float]] = []
+        t = 0.0
+        sr = self.sr
+
+        def add(y: np.ndarray, labels: list[tuple[str, float, float]] | None = None) -> None:
+            nonlocal t
+            if labels:
+                timeline.extend((w, t + a, t + b) for w, a, b in labels)
+            parts.append(y)
+            t += len(y) / sr
+
+        def level(y: np.ndarray, target: float = 0.12) -> np.ndarray:
+            act = np.abs(y) > 0.05 * np.max(np.abs(y) + 1e-12)
+            rms = np.sqrt(np.mean(y[act] ** 2)) if act.any() else 1.0
+            return y * (target / (rms + 1e-12))
+
+        add(np.zeros(int(0.05 * sr)))
+        for k, item in enumerate(items):
+            if item.kind == "mod":
+                if item.name == "reset":
+                    pitch, vol, st_speed = o["pitch"], 1.0, 1.0
+                elif item.name == "pitch":
+                    pitch = o["pitch"] + item.value
+                elif item.name == "speed":
+                    st_speed = max(0.3, item.value) if item.value else 1.0
+                elif item.name in ("volume", "energy"):
+                    vol = item.value if item.value else 1.0
+            elif item.kind == "pause":
+                add(np.zeros(int(item.value * sr)))
+            elif item.kind == "event":
+                ev = self.synthesize(f"[{item.name} {int(item.value) if item.value >= 0 else k}]",
+                                     mode="mumble", voice=voice, lang=lang, seed=o["seed"], volume=1.0,
+                                     lofi=0.0, speed=o["speed"] * st_speed, pitch=pitch)
+                add(level(ev.samples.astype(np.float64), 0.14) * vol)
+                add(np.zeros(int(0.12 * sr)))
+            else:
+                words = [(w.text.lower() if w.caps else w.text) + w.punct for w in item.words]
+                if not words:
+                    continue
+                txt = " ".join(words) + (item.end if item.end and not words[-1][-1:] in ".!?…,;:" else "")
+                x, sr_in = neural.speak(txt, lang, speed * st_speed)
+                y = vocoder.convert(x, sr_in, voice, seed=self._seed32(text, o["seed"], voice.name, k),
+                                    shift_st=pitch, out_sr=sr, variety=voice.variety)
+                y = level(y) * vol * (1.2 if item.end == "!" else 1.0)
+                # words spread over the segment by length (Piper gives no timings here)
+                tot = sum(len(w) for w in words)
+                lab, pos = [], 0.0
+                dur = len(y) / sr
+                for w in words:
+                    a = dur * pos / tot
+                    pos += len(w)
+                    lab.append((w, a, dur * pos / tot))
+                add(y, lab)
+                add(np.zeros(int({".": 0.16, "!": 0.14, "?": 0.18, "…": 0.3}.get(item.end, 0.05) * sr)))
+        y = np.concatenate(parts)
+        if not timeline:
+            return Speech(np.zeros(int(sr * 0.1), dtype=np.float32), sr, text, lang, [], [])
+        y = self._post(y, sr, len(y) / sr, o)
+        return Speech(y, sr, text, lang, timeline, [])
 
     # -------------------------------------------------------------- internals
     def _render_units(self, units: list[Unit], voice: Voice, lang: str, text: str, o: dict) -> Speech:
@@ -162,6 +244,11 @@ class VillagerTTS:
         return np.clip(y, -1.0, 1.0).astype(np.float32)
 
 
+def _has_phrase_only_events(text: str) -> bool:
+    """True when the text has nothing to speak (only event/pause tags), which mumble mode handles."""
+    return not re.sub(r"\[[^\]]*\]", " ", text).strip()
+
+
 def _split_chunks(units: list[Unit], voice: Voice, rate: float, max_s: float = 14.0) -> list[list[Unit]]:
     """Cut long input at pauses so rendering memory stays bounded."""
     chunks: list[list[Unit]] = [[]]
@@ -189,5 +276,5 @@ def _lofi(y: np.ndarray, sr: int, amount: float) -> np.ndarray:
 def synthesize(text: str, **kw) -> Speech:
     """One-shot convenience: ``villagertts.synthesize("Hallo")``."""
     ctor = {k: kw.pop(k) for k in list(kw) if k in ("voice", "sr", "lang", "seed", "speed", "pitch",
-                                                      "volume", "lofi", "peak_db")}
+                                                      "volume", "lofi", "peak_db", "mode")}
     return VillagerTTS(**ctor).synthesize(text, **kw)

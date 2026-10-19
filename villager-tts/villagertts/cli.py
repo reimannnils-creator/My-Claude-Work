@@ -44,6 +44,9 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--seed", type=int, default=0, help="Variation (gleicher Seed = gleicher Klang)")
     ap.add_argument("--sr", type=int, default=44100, help="Abtastrate in Hz")
     ap.add_argument("--lofi", type=float, default=0.0, help="Retro-Crunch 0..1")
+    ap.add_argument("--mode", default="auto", choices=["auto", "speech", "mumble"],
+                    help="speech = echtes (neuronales) Sprechen in Villager-Stimme, mumble = reines Gemurmel; "
+                         "auto nimmt speech, wenn Piper verfügbar ist")
     ap.add_argument("--event", choices=EVENT_LIST, help="statt Text ein Villager-Geräusch erzeugen")
     ap.add_argument("--variant", type=int, default=0, help="Variante des Geräuschs (ambient/yes/no/trade 0-2, hurt 0-3, celebrate 0-1)")
     ap.add_argument("--set", action="append", default=[], metavar="FELD=WERT",
@@ -85,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
 
     voice = _parse_set(a.set, get_voice(a.voice))
     tts = VillagerTTS(voice=voice, sr=a.sr, lang=a.lang, seed=a.seed, speed=a.speed,
-                      pitch=a.pitch, volume=a.volume, lofi=a.lofi)
+                      pitch=a.pitch, volume=a.volume, lofi=a.lofi, mode=a.mode)
     speech = tts.synthesize(text)
 
     if a.timeline:

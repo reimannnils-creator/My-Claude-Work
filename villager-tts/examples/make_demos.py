@@ -35,7 +35,7 @@ def save(name: str, x: np.ndarray) -> None:
 
 
 def main() -> None:
-    tts = VillagerTTS(sr=SR)
+    tts = VillagerTTS(sr=SR, mode="speech")
 
     save("01_hallo.wav", tts.synthesize(
         "Hallo Reisender! Ich habe frische Smaragde für dich. Möchtest du handeln?").samples)
@@ -46,6 +46,9 @@ def main() -> None:
         ("Das ist ein Brot.", "Das ist ein Brot?", "Das ist ein Brot!", "Das ist ein Brot...",
          "Das ist ein Brot, sagte er.")], 0.6))
 
+    save("07_gemurmel.wav", VillagerTTS(sr=SR, mode="mumble").synthesize(
+        "Hallo Reisender! Ich habe frische Smaragde für dich. Möchtest du handeln?").samples)
+
     evs = []
     for name in EVENT_LIST:
         for v in range(VARIANTS[name]):
@@ -54,7 +57,7 @@ def main() -> None:
 
     voices = []
     for name in ("villager", "tief", "hoch", "trader", "elder", "nitwit", "baby", "zombie"):
-        voices.append(VillagerTTS(voice=name, sr=SR).synthesize(
+        voices.append(VillagerTTS(voice=name, sr=SR, mode="speech").synthesize(
             "Hallo Reisender! Hast du Brot für mich?").samples)
     save("05_stimmen.wav", join(voices, 0.7))
 

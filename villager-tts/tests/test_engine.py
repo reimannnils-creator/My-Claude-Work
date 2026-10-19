@@ -24,7 +24,7 @@ def f0_of(sp, lo=0.0, hi=None):
 
 class BasicTests(unittest.TestCase):
     def setUp(self):
-        self.tts = VillagerTTS()
+        self.tts = VillagerTTS(mode="mumble")
 
     def test_returns_valid_audio(self):
         sp = self.tts.synthesize("Hallo Reisender! Ich habe frische Smaragde für dich.")
@@ -38,7 +38,7 @@ class BasicTests(unittest.TestCase):
 
     def test_deterministic(self):
         a = self.tts.synthesize("Hallo Reisender!").samples
-        b = VillagerTTS().synthesize("Hallo Reisender!").samples
+        b = VillagerTTS(mode="mumble").synthesize("Hallo Reisender!").samples
         np.testing.assert_array_equal(a, b)
 
     def test_seed_changes_sound(self):
@@ -90,10 +90,10 @@ class BasicTests(unittest.TestCase):
         self.assertLess(abs(float(x[-1])), 1e-3)
 
     def test_sample_rate_option(self):
-        sp = VillagerTTS(sr=22050).synthesize("Hallo Reisender!")
+        sp = VillagerTTS(mode="mumble", sr=22050).synthesize("Hallo Reisender!")
         self.assertEqual(sp.sr, 22050)
         self.assertTrue(np.isfinite(sp.samples).all())
-        sp16 = VillagerTTS(sr=16000).synthesize("Hallo")
+        sp16 = VillagerTTS(mode="mumble", sr=16000).synthesize("Hallo")
         self.assertEqual(sp16.sr, 16000)
 
     def test_volume(self):
@@ -102,7 +102,7 @@ class BasicTests(unittest.TestCase):
         self.assertAlmostEqual(float(np.abs(quiet).max() / np.abs(loud).max()), 0.25, places=2)
 
     def test_one_shot_function(self):
-        sp = synthesize("Hallo", voice="baby", seed=3)
+        sp = synthesize("Hallo", voice="baby", seed=3, mode="mumble")
         self.assertGreater(sp.duration, 0.3)
 
     def test_lofi_changes_signal_but_stays_valid(self):
@@ -115,7 +115,7 @@ class BasicTests(unittest.TestCase):
 
 class TimelineTests(unittest.TestCase):
     def test_timeline_is_ordered_and_inside_audio(self):
-        sp = VillagerTTS().synthesize("Hallo Reisender! Hast du Brot?")
+        sp = VillagerTTS(mode="mumble").synthesize("Hallo Reisender! Hast du Brot?")
         last_end = 0.0
         for _label, s, e in sp.timeline:
             self.assertGreaterEqual(s, last_end - 1e-9)
@@ -125,7 +125,7 @@ class TimelineTests(unittest.TestCase):
         self.assertTrue(all(label for label, _, _ in sp.timeline))
 
     def test_timeline_matches_audio_activity(self):
-        sp = VillagerTTS().synthesize("Hallo [pause 800ms] Reisender")
+        sp = VillagerTTS(mode="mumble").synthesize("Hallo [pause 800ms] Reisender")
         regions = active_regions(sp.samples.astype(float), sp.sr, thresh_db=-35, min_gap_s=0.3)
         self.assertEqual(len(regions), 2)
         first_end = max(e for l, s, e in sp.timeline if l == "Hallo")
@@ -134,8 +134,8 @@ class TimelineTests(unittest.TestCase):
         self.assertAlmostEqual(regions[1][0], second_start, delta=0.12)
 
     def test_pause_markup_adds_time(self):
-        a = VillagerTTS().synthesize("Hallo Reisender").duration
-        b = VillagerTTS().synthesize("Hallo [pause 1000ms] Reisender").duration
+        a = VillagerTTS(mode="mumble").synthesize("Hallo Reisender").duration
+        b = VillagerTTS(mode="mumble").synthesize("Hallo [pause 1000ms] Reisender").duration
         self.assertAlmostEqual(b - a, 1.0, delta=0.15)
 
 
@@ -143,7 +143,7 @@ class ProsodyTests(unittest.TestCase):
     """The villager must at least get intonation right."""
 
     def setUp(self):
-        self.tts = VillagerTTS(seed=0)
+        self.tts = VillagerTTS(mode="mumble", seed=0)
 
     def _final_slope(self, text):
         sp = self.tts.synthesize(text)
@@ -198,31 +198,31 @@ class VoiceTests(unittest.TestCase):
     def test_pitch_order_of_voices(self):
         med = {}
         for v in ("zombie", "villager", "baby"):
-            med[v] = np.median(f0_of(VillagerTTS(voice=v).synthesize("Hallo Reisender, hast du Brot")))
+            med[v] = np.median(f0_of(VillagerTTS(mode="mumble", voice=v).synthesize("Hallo Reisender, hast du Brot")))
         self.assertLess(med["zombie"], med["villager"])
         self.assertLess(med["villager"], med["baby"])
 
     def test_median_pitch_close_to_base_f0(self):
-        tts = VillagerTTS(voice="villager")
+        tts = VillagerTTS(mode="mumble", voice="villager")
         m = np.median(f0_of(tts.synthesize("Hallo Reisender, ich habe frische Smaragde für dich")))
         self.assertAlmostEqual(float(m), tts.voice.base_f0, delta=0.12 * tts.voice.base_f0)
 
     def test_all_voices_render(self):
         from villagertts import VOICES
         for name in VOICES:
-            sp = VillagerTTS(voice=name).synthesize("Hallo Reisender! Hast du Brot? [hurt]")
+            sp = VillagerTTS(mode="mumble", voice=name).synthesize("Hallo Reisender! Hast du Brot? [hurt]")
             self.assertTrue(np.isfinite(sp.samples).all(), name)
 
     def test_unknown_voice_raises(self):
         with self.assertRaises(ValueError):
-            VillagerTTS(voice="creeper")
+            VillagerTTS(mode="mumble", voice="creeper")
 
     def test_spectral_fingerprint_matches_the_original_villager(self):
         """Measured on the game's sounds: energy plateau 500-2500 Hz, noise floor ~25 dB below it,
         less energy between f0 and F1 (150-400 Hz). Checked on spoken text, i.e. the voice itself."""
         for text in ("Hallo Reisender! Ich habe frische Smaragde für dich. Möchtest du handeln?",
                      "Hello traveler! Would you like to trade?"):
-            sp = VillagerTTS().synthesize(text)
+            sp = VillagerTTS(mode="mumble").synthesize(text)
             x = sp.samples.astype(float)
             plateau = band_energy_db(x, sp.sr, 500, 2500) - 10 * np.log10(2000)
             floor = band_energy_db(x, sp.sr, 5000, 9000) - 10 * np.log10(4000)
@@ -233,8 +233,8 @@ class VoiceTests(unittest.TestCase):
 
     def test_baby_is_the_villager_sped_up_by_1_5(self):
         """The game plays baby sounds 1.5x faster, which shifts pitch, formants and tempo."""
-        a = VillagerTTS(voice="villager").synthesize("Hallo Reisender, hast du Brot?")
-        b = VillagerTTS(voice="baby").synthesize("Hallo Reisender, hast du Brot?")
+        a = VillagerTTS(mode="mumble", voice="villager").synthesize("Hallo Reisender, hast du Brot?")
+        b = VillagerTTS(mode="mumble", voice="baby").synthesize("Hallo Reisender, hast du Brot?")
         self.assertAlmostEqual(a.duration / b.duration, 1.5, delta=0.15)
         fa, fb = np.median(f0_of(a)), np.median(f0_of(b))
         self.assertAlmostEqual(float(fb / fa), 1.5, delta=0.15)
@@ -243,7 +243,7 @@ class VoiceTests(unittest.TestCase):
 class LongInputTests(unittest.TestCase):
     def test_long_text_is_chunked_without_artifacts(self):
         text = "Hallo Reisender! Ich habe frische Smaragde für dich. " * 12
-        sp = VillagerTTS().synthesize(text)
+        sp = VillagerTTS(mode="mumble").synthesize(text)
         x = sp.samples.astype(float)
         self.assertGreater(sp.duration, 30)
         self.assertTrue(np.isfinite(x).all())

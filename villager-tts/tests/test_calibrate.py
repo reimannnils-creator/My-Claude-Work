@@ -27,7 +27,7 @@ class VoiceFileTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "v.json")
             VILLAGER.with_(name="mine", base_f0=140.0).save(p)
-            sp = VillagerTTS(voice=p).synthesize("Hallo")
+            sp = VillagerTTS(mode="mumble", voice=p).synthesize("Hallo")
             self.assertGreater(sp.duration, 0.3)
 
 

@@ -1,7 +1,16 @@
 # Villager-TTS
 
-Eine Text-to-Speech-Engine, die spricht wie ein **Minecraft-Villager**: tiefes, heiseres „Uhh – Hrrh – Huh?"
-mit fallenden Tonhöhen-Gleitern, Satzmelodie und den typischen Geräuschen (idle, ja, nein, aua, Handel, Tod).
+Eine Text-to-Speech-Engine, die **den Text wirklich spricht – mit der Stimme eines Minecraft-Villagers**: tief,
+heiser, mit fallenden Tonhöhen-Gleitern, dazu die typischen Geräusche (idle, ja, nein, aua, Handel, Tod).
+
+Zwei Modi:
+
+* **`speech` (Standard, wenn Piper da ist):** Ein neuronales TTS (Piper, deutsch/englisch) spricht den Text. Ein Vocoder
+  (`villagertts/vocoder.py`) tauscht Stimmbildung gegen die Villager-Stimme: Tonhöhe ins Villager-Register mit
+  Gleitern, Spektrum/Timbre, Rauigkeit und Rauschboden der gemessenen Original-Sounds. Wörter bleiben verständlich
+  (Spracherkennung versteht ≈ 80–85 % der Wörter; reines Piper ≈ 94 %).
+* **`mumble`:** Das Gemurmel ohne Wörter (Silbenmuster aus dem Text), komplett ohne neuronale Modelle; so läuft auch
+  die Browser-Version.
 
 * **Reine Synthese, keine Samples.** Glottis-Pulse → Formantfilter → Rauschboden, alles in Python
   (`numpy` + `scipy`). Es wird nichts abgespielt, was aus dem Spiel stammt.
@@ -10,7 +19,7 @@ mit fallenden Tonhöhen-Gleitern, Satzmelodie und den typischen Geräuschen (idl
   optimiert (Details: [docs/akustik.md](docs/akustik.md)).
 * **Deutsch und Englisch.** Silben, Vokalfarbe, Betonung, Zahlen und Satzzeichen werden aus dem Text
   abgeleitet – derselbe Text klingt immer gleich, anderer Text anders.
-* **Ehrlich zur Grenze:** Das ist *kein* verständliches Sprechen, sondern Dorfbewohner-Gemurmel nach Text.
+* **Ehrlich zur Grenze:** Beim Bauen konnte ich nicht hören; Qualität und Verständlichkeit sind gemessen (Spektrum, Tonhöhe, Spracherkennung), nicht gehört.
 
 > **Wichtig:** Beim Bauen konnte ich die Ergebnisse nicht anhören – die Qualität wurde mit Messungen
 > (Spektrum, Tonhöhenverlauf, Rauigkeit, Dauer) gegen die Originale abgesichert, nicht mit dem Ohr.
@@ -21,11 +30,13 @@ mit fallenden Tonhöhen-Gleitern, Satzmelodie und den typischen Geräuschen (idl
 
 ```bash
 cd villager-tts
-pip install -e .            # oder: pip install numpy scipy   (dann direkt aus diesem Ordner starten)
+pip install -e '.[speech]'  # Sprechen braucht piper-tts; ohne: pip install -e .  (dann nur Gemurmel)
+                            # Sprachmodelle (je ~60 MB) werden beim ersten Start nach ~/.cache/villager-tts geladen
 
 python -m villagertts "Hallo Reisender! Ich habe frische Smaragde für dich." -o hallo.wav
 python -m villagertts "Hello there, traveler!" --play          # abspielen, wenn ein Player da ist
 python -m villagertts --event no -o nein.wav                    # nur ein Geräusch
+python -m villagertts "Hallo" --mode mumble -o murmel.wav        # Gemurmel statt Sprache
 python -m villagertts "Hast du Brot?" -o brot.ogg               # .ogg/.mp3/.flac über ffmpeg
 ```
 
@@ -150,7 +161,9 @@ das spektrale Profil gegen die gemessenen Original-Werte.
 
 ## Grenzen
 
-* Kein verständliches Sprechen – nur Rhythmus, Melodie und Gemurmel, abgeleitet vom Text.
+* Im Modus `mumble` gibt es kein verständliches Sprechen, nur Rhythmus, Melodie und Gemurmel.
+* Im Modus `speech` ist die Sprache etwas weniger verständlich als normales TTS (Villager-Stimme!); `speech` braucht
+  Piper und beim ersten Mal Internet für das Modell. Die Browser-Version kann nur `mumble`.
 * Deutsch/Englisch haben Silbenregeln; andere Sprachen laufen über die englischen Regeln (klingt trotzdem „villagerig").
 * „Genau wie das Original" heißt hier: spektral, in Tonhöhe, Rauigkeit und Dauer an den Originalen
   gemessen. Ob es *klingt* wie das Original, entscheidet dein Ohr – dafür gibt es die Regler und `fit_voice`.

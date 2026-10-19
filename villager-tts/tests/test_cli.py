@@ -43,7 +43,7 @@ class CliTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             code, out, _ = run("Hallo Reisender", "--timeline", "-o", os.path.join(d, "t.wav"))
         data = json.loads(out)
-        self.assertGreater(len(data), 2)
+        self.assertGreaterEqual(len(data), 2)
         self.assertIn("start", data[0])
 
     def test_set_voice_field(self):

@@ -25,21 +25,21 @@ class WavTests(unittest.TestCase):
         self.assertEqual(list(pcm), [32767, -32768, 0])
 
     def test_speech_save_adds_extension(self):
-        sp = VillagerTTS().synthesize("Hallo")
+        sp = VillagerTTS(mode="mumble").synthesize("Hallo")
         with tempfile.TemporaryDirectory() as d:
             path = sp.save(os.path.join(d, "hallo"))
             self.assertTrue(path.endswith(".wav"))
             self.assertTrue(os.path.getsize(path) > 1000)
 
     def test_unknown_format(self):
-        sp = VillagerTTS().synthesize("Hallo")
+        sp = VillagerTTS(mode="mumble").synthesize("Hallo")
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises((ValueError, RuntimeError)):
                 sp.save(os.path.join(d, "x.xyz"))
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg nicht installiert")
     def test_ogg_export(self):
-        sp = VillagerTTS().synthesize("Hallo Reisender")
+        sp = VillagerTTS(mode="mumble").synthesize("Hallo Reisender")
         with tempfile.TemporaryDirectory() as d:
             p = sp.save(os.path.join(d, "a.ogg"))
             with open(p, "rb") as fh:

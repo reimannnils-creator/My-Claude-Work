@@ -10,7 +10,7 @@ from villagertts.units import Unit
 
 class EventTests(unittest.TestCase):
     def test_every_event_and_variant_renders(self):
-        tts = VillagerTTS()
+        tts = VillagerTTS(mode="mumble")
         for name in EVENT_LIST:
             for v in range(VARIANTS[name]):
                 sp = tts.event(name, v)
@@ -30,7 +30,7 @@ class EventTests(unittest.TestCase):
 
     def test_original_durations(self):
         """Measured on the game's files (active part): death is the longest, hit the shortest."""
-        tts = VillagerTTS()
+        tts = VillagerTTS(mode="mumble")
         dur = {n: np.mean([tts.event(n, v).duration for v in range(VARIANTS[n])]) for n in EVENT_LIST}
         self.assertLess(dur["hurt"], dur["no"])
         self.assertLess(dur["hurt"], dur["ambient"])
@@ -61,12 +61,12 @@ class EventTests(unittest.TestCase):
 
 class MelMetricTests(unittest.TestCase):
     def test_identical_is_zero(self):
-        t = VillagerTTS().event("yes", 0)
+        t = VillagerTTS(mode="mumble").event("yes", 0)
         x = t.samples.astype(float)
         self.assertAlmostEqual(mel_distance(x, x, t.sr), 0.0, places=6)
 
     def test_distinguishes_sounds_and_ignores_leading_silence(self):
-        tts = VillagerTTS()
+        tts = VillagerTTS(mode="mumble")
         a = tts.event("ambient", 0)
         b = tts.event("hurt", 0)
         x, y = a.samples.astype(float), b.samples.astype(float)

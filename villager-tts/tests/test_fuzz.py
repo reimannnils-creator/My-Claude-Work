@@ -33,7 +33,7 @@ class FuzzTests(unittest.TestCase):
         voices = sorted(VOICES)
         for i in range(60):
             text = random_text(rng)
-            tts = VillagerTTS(voice=rng.choice(voices), seed=rng.randint(0, 9), sr=rng.choice([16000, 22050, 44100]),
+            tts = VillagerTTS(mode="mumble", voice=rng.choice(voices), seed=rng.randint(0, 9), sr=rng.choice([16000, 22050, 44100]),
                               speed=rng.choice([0.5, 1.0, 2.0]), pitch=rng.choice([-6.0, 0.0, 5.0]))
             sp = tts.synthesize(text)
             x = sp.samples
