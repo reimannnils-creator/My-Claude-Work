@@ -257,3 +257,29 @@ def test_real_model_smoke():
     wps = n / (time.perf_counter() - t)
     print(f"Punctuator: {wps:.0f} Wörter/s")
     assert wps > 200
+
+
+# ------------------------------------------------------------------------------------------- Server-Parameter
+def test_server_form_bool_and_transcribe_fallback():
+    from contextlib import nullcontext
+
+    from stimme.server.app import _form_bool, _transcribe
+
+    assert [_form_bool(v) for v in ("true", "1", "FALSE", "off", "vielleicht", None)] == [True, True, False, False, None, None]
+
+    class Mgr:
+        def inference(self, rec):
+            return nullcontext()
+
+    class WithFlag:
+        def transcribe(self, wav, sr, punctuate=True):
+            return f"flag={punctuate}"
+
+    class NoFlag:
+        def transcribe(self, wav, sr):
+            return "plain"
+
+    w = np.zeros(10, np.float32)
+    assert _transcribe(Mgr(), WithFlag(), w) == "flag=True"  # ohne Angabe: Standard der Engine
+    assert _transcribe(Mgr(), WithFlag(), w, False) == "flag=False"
+    assert _transcribe(Mgr(), NoFlag(), w, False) == "plain"  # Engine ohne Parameter
