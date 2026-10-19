@@ -137,7 +137,7 @@ Resynthese (`vocoder_preview.py`, 8 Val-Äusserungen, Ground-Truth-Mel, Mittel):
 `$STIMME_DATA/preview/vocoder_t10*/` gut zu erkennen), die **Obertonstruktur ist noch nicht gelernt**: Im 0–4-kHz-Zoom zeigen alle Varianten einen **gleichmässigen Kamm konstanten Abstands**
 (feste „Brumm“-Tonhöhe) statt der F0-Kontur des Originals; F0-Korrelation ~0, Harmonik-Überschuss < 1 dB (Original 3,9 dB). Auch die Stille am Anfang (digitale Stille im Original) wird noch
 mit Restrauschen gefüllt. Griffin-Lim ist bei allen Betragsmetriken weit besser – erwartbar. Die drei Varianten (`direct`/`if`/`if`+F0) sind bei dieser Schrittzahl **nicht zu unterscheiden**
-(Unterschiede liegen im Rauschen); der Kurzlauf kann die Frage „lernt das Netz F0-kohärente Obertöne?“ **nicht** beantworten (Vocos-artige Netze brauchen dafür typischerweise
+(Unterschiede liegen im Rauschen); der Kurzlauf kann die Frage „lernt das Netz F0-kohärente Obertöne?“ **nicht** beantworten (Erwartung, nicht gemessen: Vocos-artige Netze brauchen dafür
 Zehntausende Schritte). Die Pipeline (Daten, Ausrichtung, Verluste, Val, Checkpoints, Resume, Vorschau) ist damit end-to-end auf den echten Daten verifiziert; die Qualität des Vokoders ist es nicht.
 
 **Memorier-Test (kann die Architektur Obertöne überhaupt erzeugen?)** – 8 feste echte Val-Segmente (16384 Samples), kleines Modell (Breite 192, 4 Blöcke), nur Rekonstruktionsverlust
@@ -154,7 +154,11 @@ die Reihenfolge kippt also mit der Schrittzahl; belastbar ist nur der Befund, da
 ungesehenen Äusserungen keine Tonhöhe zeigen, ist daher eine Frage von Schrittzahl und Generalisierung (aus dem Mel auf F0-kohärente Harmonische schliessen), nicht der Ausdrucksfähigkeit.
 Ob 3 h CPU-Training dafür reichen, ist **offen** und wird mit der Zwischenkontrolle in Abschnitt 9 entschieden. `if` wird deshalb nicht Standard.
 
-PLATZHALTER_GAN
+**GAN-Stufe (Rauchtest, 4,2 min, 2 Threads, ab dem 10-min-mel-Checkpoint)**: 110 GAN-Schritte (~0,44 it/s unter Last; die mel-Stufe lief unter gleicher Last mit ~0,9 it/s).
+Hinge-D-Verlust 2,0 -> 1,7–1,9, G-Adversarial 1,0–1,2 -> 0,6, Feature-Matching 0,07 -> 0,18–0,26 (wächst mit dem lernenden D). Val: `val_mel_l1` 0,257 -> 0,303 (schlechter, bei GAN
+erwartbar), MR-STFT (sc+mag) 1,267 -> 1,222 (besser), `val_mel_l1_noisy` 0,266 -> 0,309. Die Stufe läuft auf den echten Daten stabil (keine verworfenen Schritte); 110 Schritte sind
+viel zu wenig, um Qualität zu beurteilen – das ist nur ein Funktionsnachweis. **Rechenzeit-Verhältnis** (Bench, 1 Thread, 384/8, Batch 16, `d_batch` 8): GAN-Schritt 1,04 CPU-s (Wand 1,5–1,7 s)
+gegen Mel-Schritt 0,52 CPU-s (Wand 0,7–0,8 s) = **~2,0x**; 1 h GAN-Stufe entspricht daher ~30 min Mel-Rechenzeit bzw. ~1/2 der Schritte.
 
 
 ## 6. Benchmark und Konfigurationswahl
@@ -174,12 +178,14 @@ unbrauchbar (256/6: 1,31 s Wandzeit bei 1,02 s CPU-Zeit; 384/8: 3,5 s) – Busy-
 | 512/10 | 16,8 M | 0,86 s (0,75–1,01) | 0,75 s | 13,9 |
 | 384/8, Batch 8 | 7,9 M | 0,30 s (0,27–0,37) | 0,28 s | 20,1 |
 | 384/8, Batch 32 | 7,9 M | 1,08 s (0,95–1,32) | 1,00 s | 22,1 |
-| GAN-Stufe 384/8, Batch 16 (D: 16 Kanäle, hop n/4, d_batch 8) | 7,9 M + D | 2,44 s (1,89–2,75) | 1,66 s | 4,9 |
-| GAN-Stufe 256/6, Batch 16 | 2,9 M + D | 2,04 s (1,75–2,26) | 1,49 s | 5,8 |
+| GAN-Stufe 384/8, Batch 16, erste D-Version (D-hop n/4) | 7,9 M + D | 2,44 s (1,89–2,75) | 1,66 s | 4,9 |
+| GAN-Stufe 256/6, Batch 16, erste D-Version | 2,9 M + D | 2,04 s (1,75–2,26) | 1,49 s | 5,8 |
+| **GAN-Stufe 384/8, Batch 16, aktuelle D-Version** (D-hop n/2, keine D-Gewichtsgradienten im G-Schritt) | 7,9 M + 0,2 M D | 1,53–1,70 s (1,28–1,92) | **1,04 s** | ~7,4 |
+| (Gegenprobe Mel-Stufe, gleiche Sitzung) | 7,9 M | 0,72–0,83 s (0,63–0,98) | 0,51–0,55 s | ~15 |
 
 (Parameterzahlen mit dem Standard-`direct`-Kopf; der `if`-Kopf hat 2 statt 3 Ausgabegruppen: 384/8 = 7,74 M.) Batchgrösse ändert den Durchsatz je Audiosekunde kaum
-(B8 -> B32: 20 -> 22 Audio-s/s), kleine Batches liefern mehr Updates je Zeit -> **Batch 16**. Die GAN-Stufe kostete mit der ersten Diskriminator-Version ~3-4x einen Mel-Schritt
-(Conv2d mit 16 Kanälen ist für AMX ineffizient); danach wurde die D-Zeitauflösung halbiert (hop = n/2: D fwd+bwd 0,65 -> 0,34 s bei B8) und beim G-Schritt auf D-Gewichtsgradienten verzichtet.
+(B8 -> B32: 20 -> 22 Audio-s/s), kleine Batches liefern mehr Updates je Zeit -> **Batch 16**. Die GAN-Stufe kostete mit der ersten Diskriminator-Version ~3x einen Mel-Schritt
+(Conv2d mit 16 Kanälen ist für AMX ineffizient); danach wurde die D-Zeitauflösung halbiert (hop = n/2: D fwd+bwd 0,65 -> 0,34 s bei B8) und beim G-Schritt auf D-Gewichtsgradienten verzichtet -> ~2x.
 
 **Inferenz** (Echtzeitfaktor = Audiosekunden / Rechensekunde, 1 Thread, 6 s Audio, Median (min–max) aus 4 Läufen; gemessen mit dem `if`-Kopf, der `direct`-Kopf ist um ~1 % langsamer):
 
@@ -196,10 +202,10 @@ unbrauchbar (256/6: 1,31 s Wandzeit bei 1,02 s CPU-Zeit; 384/8: 3,5 s) – Busy-
 Alle Konfigurationen liegen weit über der geforderten Schwelle (5x); die Inferenz ist **nicht** der limitierende Faktor – das Trainingsbudget ist es. bf16 ist ~2,2x schneller als fp32.
 
 **Empfehlung für einen ~4-h-Lauf auf 2 Threads: Breite 384, 8 Blöcke, Batch 16 x 16384 Samples** (`configs/vocoder_main.json`).
-Begründung: 7,7 M Parameter genügen für eine Stimme; ein Schritt kostet ~0,55 CPU-s (bei 2 Threads ungestört ~0,3 s, unter Last ~1,1 s) -> ~30 k Schritte in 3 h Stufe `mel`
+Begründung: 7,9 M Parameter genügen für eine Stimme; ein Schritt kostet ~0,55 CPU-s (bei 2 Threads ungestört geschätzt ~0,3 s – nicht ungestört gemessen –, unter Last gemessen ~1,1 s) -> ~30 k Schritte in 3 h Stufe `mel`
 (unter Last ~10 k). 512/8 bräuchte 1,3x je Schritt, 256/6 liefert 1,6x mehr Schritte, aber weniger Kapazität; ohne Zeit für einen Gleich-Rechenzeit-Vergleich über Stunden
 ist 384/8 der Mittelweg (bei ausreichender CPU wäre 512/8 der nächste Kandidat). Zeitaufteilung: **3 h Stufe `mel`, danach 1 h Stufe `gan`**
-(GAN-Schritte sind ~2-3x teurer -> ~1/3 der Schritte; reicht nur für ein Feintuning, siehe Abschnitt 8).
+(GAN-Schritte sind ~2x teurer -> 1 h GAN ≈ 1/2 h Mel-Rechenzeit; reicht nur für ein Feintuning, siehe Abschnitt 8).
 
 ## 7. Tests
 
