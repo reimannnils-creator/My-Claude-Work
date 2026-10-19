@@ -15,7 +15,7 @@ from .voice import Voice, get_voice
 
 DEFAULT_SR = 44100
 LEAD_IN = 0.05
-TAIL = 0.22
+TAIL = 0.12
 
 
 @dataclass

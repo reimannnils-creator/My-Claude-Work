@@ -1,81 +1,104 @@
-"""The villager's non-verbal repertoire: "hmm", "hm-hm!", "hrrh", "hoh!", ...
+"""The villager's non-verbal repertoire: idle mumbling, yes, no, hurt, death, haggling.
 
-Each event is a short list of ``Unit`` objects with hand-shaped pitch contours
-(semitones relative to the voice's base pitch).
+The shapes below were derived from measurements of the original game sounds
+(f0 contour, duration, amplitude envelope, noisiness) - nothing is played back
+from samples, every take is synthesized. Pitch is in semitones relative to the
+voice's base pitch (the villager rests at ~100 Hz, so +12 st is ~200 Hz).
 """
 
 from __future__ import annotations
 
 from .units import Unit
-from .util import hash01, hash_pm
+from .util import hash_pm
 
 
-def _hum(contour, dur, onset="h", v1="@", v2=None, **kw):
-    return Unit(onset=onset, v1=v1, v2=v2, coda="", dur=dur, contour=contour,
-                hum_coda=True, **kw)
+def _u(contour, dur, onset="h", v1="@", v2=None, coda="", **kw) -> Unit:
+    return Unit(onset=onset, v1=v1, v2=v2, coda=coda, dur=dur, contour=contour, **kw)
 
 
 def event_units(name: str, variant: int = 0, seed: int = 0) -> list[Unit]:
     """Return the units for event ``name``; ``variant`` picks one of several takes."""
+    n_var = VARIANTS.get(name)
+    if n_var is None:
+        raise ValueError(f"Unbekanntes Ereignis {name!r}")
+    v = variant % n_var
     h = lambda tag: hash_pm(name, variant, seed, tag)           # noqa: E731
-    stretch = 1.0 + 0.07 * h("dur")
-    lift = 0.9 * h("pitch")
-    v = variant % 3
+    stretch = 1.0 + 0.06 * h("dur")
+    lift = 0.7 * h("pitch")
 
-    if name == "ambient":                                      # idle mumbling: "hmm" / "hrm" / "huh-hm"
-        if v == 0:
-            units = [_hum([(0, 0.0), (0.22, 2.6), (0.55, 1.4), (1, -1.8)], 0.36 * stretch,
-                          v1="@", tag="hmm")]
-        elif v == 1:
-            units = [Unit(onset="hr", v1="@", v2="u", coda="", dur=0.32 * stretch, hum_coda=True,
-                          contour=[(0, -1.0), (0.35, 1.6), (0.7, 0.2), (1, -3.2)], growl=0.28,
-                          tag="hrm")]
-        else:
-            units = [Unit(onset="h", v1="u", coda="", dur=0.11 * stretch,
-                          contour=[(0, -0.5), (0.5, 1.8), (1, 0.6)], energy=0.85, tag="huh"),
-                     _hum([(0, 1.2), (0.3, 3.0), (0.7, 2.2), (1, -0.8)], 0.30 * stretch,
-                          energy=0.95, tag="hm")]
+    if name == "ambient":
+        if v == 0:      # one long "uuuh": falls from ~190 Hz to rest, then settles
+            units = [_u([(0, 11.5), (0.2, 7.5), (0.4, 3.0), (0.6, 1.3), (0.85, 1.0), (1, -0.6)],
+                        0.32 * stretch, creak=0.3, final=True, tag="uh")]
+        elif v == 1:    # breathy "huh" lead-in, then a long fall to a very low rest
+            units = [_u([(0, 12.0), (0.15, 8.5), (0.35, 2.5), (0.5, -0.3), (1, -1.0)],
+                        0.50 * stretch, breath=0.5, creak=0.3, final=True, tag="huh")]
+            units[0].onset_dur = 0.12
+        else:           # short high "uh", pause, low "uh-" with a growly tail
+            units = [_u([(0, 12.7), (1, 10.9)], 0.05 * stretch, energy=0.9, tag="uh"),
+                     _u([(0, 0.6), (1, -1.4)], 0.06 * stretch, onset="", energy=0.8, growl=0.5,
+                        creak=0.4, final=True, tag="uh")]
+            units[0].gap_after = 0.04
+    elif name == "yes":
+        if v == 0:      # high falling "UH", low "uh"
+            units = [_u([(0, 15.5), (1, 12.1)], 0.11 * stretch, energy=1.0, tag="UH"),
+                     _u([(0, 1.5), (0.5, -0.7), (1, 2.5)], 0.10 * stretch, onset="", energy=0.8,
+                        creak=0.3, final=True, tag="uh")]
+            units[0].gap_after = 0.14
+        elif v == 1:    # low "uh", high arch "HUH", low fall
+            units = [_u([(0, 1.5), (1, 1.0)], 0.18 * stretch, onset="", energy=0.75, tag="uh"),
+                     _u([(0, 12.4), (0.4, 15.7), (1, 11.8)], 0.17 * stretch, energy=1.0, tag="HUH"),
+                     _u([(0, 0.8), (1, -1.6)], 0.14 * stretch, onset="", energy=0.8, creak=0.4,
+                        final=True, tag="uh")]
+            units[0].gap_after = 0.02
+            units[1].gap_after = 0.08
+        else:           # short, low, a bit breathy
+            units = [_u([(0, 1.5), (1, 0.6)], 0.05 * stretch, energy=0.9, breath=0.4, tag="uh"),
+                     _u([(0, 3.0), (1, -0.5)], 0.04 * stretch, onset="", energy=0.7, final=True,
+                        tag="uh")]
+            units[0].gap_after = 0.02
+    elif name == "no":
+        if v == 0:      # grunt falling from ~160 Hz to ~88 Hz, creaky tail
+            units = [_u([(0, 7.0), (0.08, 6.5), (0.25, 1.5), (0.55, -0.5), (1, -2.4)],
+                        0.26 * stretch, energy=1.0, growl=0.25, creak=0.5, final=True, tag="hrrh")]
+        elif v == 1:    # flat rough "oh"
+            units = [_u([(0, 1.4), (0.5, 0.6), (1, 0.0)], 0.20 * stretch, onset="", energy=1.0,
+                        growl=0.4, creak=0.4, final=True, tag="oh")]
+        else:           # breathy lead-in then falling grunt
+            units = [_u([(0, 5.5), (0.4, 1.2), (1, -2.0)], 0.20 * stretch, breath=0.8, energy=1.0,
+                        growl=0.3, creak=0.5, final=True, tag="hnnh")]
+            units[0].onset_dur = 0.14
+    elif name == "hurt":
+        shapes = [[(0, 11.0), (1, 9.7)], [(0, 14.0), (0.5, 14.2), (1, 13.7)],
+                  [(0, 15.9), (1, 14.2)], [(0, 14.7), (1, 13.4)]]
+        units = [_u(shapes[v], 0.06 * stretch, v1="O", v2="@", energy=1.35, growl=0.2,
+                    breath=0.5, final=True, tag="hoh")]
+        units[0].onset_dur = 0.04
+    elif name == "death":                                      # shrieky breath, falling groan
+        units = [_u([(0, 17.0), (0.3, 14.0), (1, 4.0)], 0.12 * stretch, v1="a", v2="@",
+                    energy=1.25, growl=0.5, breath=0.8, creak=0.4, tag="aaah"),
+                 _u([(0, 3.0), (1, -3.0)], 0.06 * stretch, onset="", energy=0.45, growl=0.6,
+                    creak=0.8, final=True, tag="uhh")]
+        units[0].onset_dur = 0.07
+    elif name == "trade":                                      # haggling: short rising "huh?"
+        shapes = [[(0, 8.7), (0.3, 9.0), (1, 15.2)], [(0, 2.4), (1, 6.5)], [(0, -0.7), (1, -1.9)]]
+        units = [_u(shapes[v], 0.12 * stretch, energy=0.95, final=True, tag="huh?")]
+    elif name == "celebrate":                                  # two bright "yes" takes in a row
+        a = event_units("yes", 0 if v == 0 else 1, seed)
+        b = event_units("yes", 1 if v == 0 else 0, seed + 1)
+        for u in a + b:
+            u.contour = [(f, p + 1.5) for f, p in u.contour]
+            u.final = False
+        a[-1].gap_after = 0.12
+        units = a + b
         units[-1].final = True
-    elif name == "yes":                                        # "mm-HM!" rising, bright
-        units = [Unit(onset="h", v1="@", coda="m", dur=0.11 * stretch, energy=0.85,
-                      contour=[(0, 0.8), (0.6, 2.8), (1, 2.4)], tag="mm"),
-                 _hum([(0, 3.2), (0.4, 5.8), (1, 6.4)], 0.2 * stretch, v1="E", energy=1.1,
-                      tag="HM")]
-        units[0].gap_after = 0.035
-    elif name == "no":                                         # "hrrrh" low, falling, grunty
-        units = [Unit(onset="hr", v1="@", v2="u", coda="stop", dur=0.30 * stretch,
-                      contour=[(0, 0.0), (0.25, 0.8), (1, -6.0)], growl=0.48, creak=0.4,
-                      energy=1.1, nasal=0.45, final=True, tag="hrrh")]
-    elif name == "hurt":                                       # "HOH!" short and sharp
-        units = [Unit(onset="h", v1="O", v2="a" if v != 1 else "o", coda="", dur=0.14 * stretch,
-                      contour=[(0, 4.5), (0.25, 7.2), (1, 0.6)], energy=1.35, growl=0.25,
-                      nasal=0.3, creak=0.2, final=True, tag="hoh")]
-    elif name == "death":                                      # long, falling "hrrraaah..."
-        units = [Unit(onset="hr", v1="a", v2="u", coda="", dur=0.62 * stretch,
-                      contour=[(0, 3.0), (0.15, 4.2), (0.6, -3.0), (1, -11.0)], energy=1.25,
-                      growl=0.55, creak=0.55, nasal=0.4, final=True, hum_coda=False, tag="hrraah")]
-    elif name == "trade":                                      # haggling: "hm-hm?"
-        units = [_hum([(0, 0.0), (0.4, 1.6), (1, -0.8)], 0.17 * stretch, energy=0.9, tag="hm"),
-                 _hum([(0, 0.6), (0.5, 2.6), (1, 6.0)], 0.22 * stretch, v1="E", energy=1.0,
-                      tag="hm?")]
-        units[0].gap_after = 0.05
-    elif name == "celebrate":                                  # happy "hee-hee-hmm!"
-        units = [Unit(onset="h", v1="i", coda="", dur=0.10 * stretch,
-                      contour=[(0, 2.0), (0.5, 5.0), (1, 4.0)], energy=0.95, tag="hee"),
-                 Unit(onset="h", v1="i", coda="", dur=0.11 * stretch,
-                      contour=[(0, 3.6), (0.5, 7.0), (1, 5.2)], energy=1.05, tag="hee"),
-                 _hum([(0, 6.0), (0.35, 6.8), (1, 1.5)], 0.30 * stretch, energy=1.1,
-                      tag="hmm!")]
-        units[0].gap_after = 0.045
-        units[1].gap_after = 0.045
-        units[-1].final = True
-    else:
+    else:                                                      # pragma: no cover
         raise ValueError(f"Unbekanntes Ereignis {name!r}")
 
-    # small per-take pitch drift keeps repeated events from sounding copied
     for u in units:
         u.contour = [(f, p + lift) for f, p in u.contour]
     return units
 
 
+VARIANTS = {"ambient": 3, "yes": 3, "no": 3, "hurt": 4, "death": 1, "trade": 3, "celebrate": 2}
 EVENT_LIST = ["ambient", "yes", "no", "hurt", "death", "trade", "celebrate"]

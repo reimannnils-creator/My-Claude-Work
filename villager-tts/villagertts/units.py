@@ -29,5 +29,6 @@ class Unit:
     pause: float = 0.0           # for kind == "pause": seconds
     gap_after: float = 0.0       # extra silence after this unit, seconds (before speed)
     nasal: float | None = None   # override the voice's vowel nasality
+    onset_dur: float | None = None  # override the onset gesture length, seconds
     rate: float = 1.0            # local speed multiplier (on top of the global rate)
     tag: str = ""                # debug label (word / event name)

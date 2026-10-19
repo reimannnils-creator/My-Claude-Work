@@ -20,7 +20,7 @@ from .voice import Voice
 # pause after a phrase, by its terminal punctuation (seconds, before speed)
 PHRASE_PAUSE = {".": 0.36, "!": 0.32, "?": 0.40, "…": 0.55, ",": 0.17, ";": 0.24, ":": 0.24, "": 0.0}
 
-NUCLEUS_DUR = {2: 0.150, 1: 0.112, 0: 0.078}
+NUCLEUS_DUR = {2: 0.170, 1: 0.120, 0: 0.075}
 ENERGY = {2: 1.0, 1: 0.82, 0: 0.62}
 
 
@@ -84,15 +84,15 @@ def _plan_phrase(item: Item, voice: Voice, lang: str, seed: int, st: _State, pre
     if n == 0:
         return [], prev_off
 
-    register = st.pitch + (1.6 if ex else 0.9 if q else 0.0)
-    rng_range = (1.5 if ex else 1.0) * voice.melody * emphasis
-    decl_total = 2.8 * min(1.0, n / 7.0) * (1.0 if not ex else 0.5)
+    register = st.pitch + (1.5 if ex else 0.5 if q else 0.0)
+    mel = voice.melody * emphasis
+    decl_total = 2.5 * min(1.0, n / 7.0) * (1.0 if not ex else 0.4)
 
     # word-level melody: a random walk (so neighbours stay related), centred per phrase
     offs: list[float] = []
     for k, (wi, w, s) in enumerate(sylls):
         if s.word_initial:
-            prev_off = 0.4 * prev_off + 0.6 * hash_pm(w.text.lower(), seed, "melody") * 4.0
+            prev_off = 0.4 * prev_off + 0.6 * hash_pm(w.text.lower(), seed, "melody") * 2.4
         offs.append(prev_off)
     centre = sum(offs) / n
     offs = [o - 0.7 * centre for o in offs]
@@ -101,13 +101,20 @@ def _plan_phrase(item: Item, voice: Voice, lang: str, seed: int, st: _State, pre
     for k, (wi, w, s) in enumerate(sylls):
         frac = k / max(1, n - 1)
         key = (w.text.lower(), seed)
-        off = offs[k]
-        syl_j = hash_pm(*key, k, "syl") * 1.0
+        syl_j = hash_pm(*key, k, "syl") * 0.8
 
-        accent = {2: 1.25, 1: 0.2, 0: -0.9}[s.stress] * voice.melody
+        # The original villager falls from ~190 Hz to ~100 Hz within each sound, so the accent
+        # of a syllable is the *height of its glide start*, the plateau only drifts slowly.
+        glide = {2: 9.0, 1: 5.0, 0: 2.6}[s.stress]
+        if not s.word_initial and s.stress == 2:
+            glide *= 0.8
         if w.caps or w.emph:
-            accent += 2.4
-        p = register + (off * rng_range) + accent + syl_j * voice.melody - decl_total * (frac - 0.5)
+            glide += 3.0
+        if ex:
+            glide *= 1.25
+        glide *= mel * (0.85 + 0.3 * hash01(*key, k, "g"))
+        plateau = (register + offs[k] * mel + syl_j * mel - decl_total * (frac - 0.5)
+                   + (0.6 if s.stress == 2 else 0.0))
 
         # --- duration / energy
         dur = NUCLEUS_DUR[s.stress] * (1.2 if s.long else 0.92)
@@ -129,74 +136,68 @@ def _plan_phrase(item: Item, voice: Voice, lang: str, seed: int, st: _State, pre
             onset = "hr"
         coda = s.coda
 
-        # --- nasal hum at syllable end ("hmm")
+        # optional nasal murmur at syllable end (off for the default villager)
         p_hum = voice.coda_hum * (0.95 if s.stress == 2 else 0.35 if s.stress == 1 else 0.15)
-        if k == n - 1:
-            p_hum = min(1.0, p_hum + 0.4)
         hum_coda = coda == "" and hash01(*key, k, "hum") < p_hum
 
         u = Unit(onset=onset, v1=s.v1, v2=s.v2, coda=coda, dur=dur, energy=energy,
                  hum_coda=hum_coda, tag=w.text)
         if w.caps or ex:
-            u.growl = 0.25 if w.caps else 0.12
-        u.contour = [(0.0, p - 0.7), (0.30, p + 0.5 + (0.5 if s.stress == 2 else 0.0)),
-                     (0.65, p + 0.2), (1.0, p - 0.8)]
+            u.growl = 0.3 if w.caps else 0.15
+        u.creak = 0.15 if s.stress == 0 else 0.0
+        u.contour = [(0.0, plateau + glide), (0.18, plateau + 0.72 * glide),
+                     (0.42, plateau + 0.2 * glide), (0.7, plateau), (1.0, plateau - 0.7)]
 
         # inter-word gap
         if s.word_final and k < n - 1:
-            u.gap_after = 0.028 + 0.030 * hash01(*key, "gap")
+            u.gap_after = 0.020 + 0.030 * hash01(*key, "gap")
             if w.punct and w.punct[0] in ",;:":
                 u.gap_after += 0.05
         units.append(u)
 
     _shape_phrase_end(units, end, voice)
     pause = PHRASE_PAUSE.get(end, 0.0)
-    if end == "":
-        pause = 0.0
     if pause:
         units.append(Unit(kind="pause", pause=pause))
     return units, prev_off
 
 
 def _shape_phrase_end(units: list[Unit], end: str, voice: Voice) -> None:
+    """Final-syllable intonation: statements sink, questions rise like the original "haggle"."""
     syl = [u for u in units if u.kind == "syl"]
     last = syl[-1]
     last.final = True
     mel = voice.melody
-
-    def shift(u: Unit, d: float) -> None:
-        u.contour = [(f, p + d) for f, p in u.contour]
+    plateau = last.contour[3][1]                       # where the glide settles
 
     if end == "?":
+        # haggle1 rises ~+7 st in 0.1 s, haggle2 ~+4 st: rise from a low start
+        last.dur *= 1.3
+        last.contour = [(0.0, plateau + 1.0), (0.3, plateau + 1.5 * mel),
+                        (0.7, plateau + 5.0 * mel), (1.0, plateau + 8.0 * mel)]
         if len(syl) >= 2:
-            shift(syl[-2], 0.6)
-            syl[-2].contour = [(f, p + 0.8 * f) for f, p in syl[-2].contour]
-        p0 = last.contour[0][1]
-        last.dur *= 1.35
-        last.hum_coda = True
-        last.contour = [(0.0, p0 - 0.2), (0.35, p0 + 1.2 * mel), (0.75, p0 + 4.0 * mel),
-                        (1.0, p0 + 6.0 * mel)]
+            syl[-2].contour = [(f, p - 1.0 * f) for f, p in syl[-2].contour]
     elif end == "!":
-        p0 = last.contour[0][1]
-        last.dur *= 1.15
+        last.dur *= 1.2
         last.energy *= 1.15
-        last.growl = max(last.growl, 0.22)
-        last.contour = [(0.0, p0 + 1.5), (0.3, p0 + 3.2 * mel), (0.7, p0 + 0.4), (1.0, p0 - 3.0)]
+        last.growl = max(last.growl, 0.2)
+        last.contour = [(0.0, plateau + 11.0 * mel), (0.2, plateau + 8.0 * mel),
+                        (0.6, plateau + 1.0), (1.0, plateau - 2.0)]
     elif end in (",", ";", ":"):
-        p0 = last.contour[0][1]
-        last.dur *= 1.15
+        last.dur *= 1.1
         last.final = False
-        last.contour = [(f, p + 1.8 * mel * f) for f, p in last.contour]
-        last.hum_coda = last.hum_coda or bool(hash01(len(units), "c") < 0.5)
+        last.contour = [(0.0, plateau + 6.0 * mel), (0.3, plateau + 3.0 * mel),
+                        (1.0, plateau + 2.5 * mel)]       # hangs in the air: continuation
     elif end == "…":
-        last.dur *= 1.7
+        last.dur *= 1.6
         last.energy *= 0.8
-        last.hum_coda = True
-        last.rate = 0.82
-        last.contour = [(f, p - 3.5 * f) for f, p in last.contour]
-        last.creak = 0.6
-    else:                                                      # statement
-        last.dur *= 1.4
-        last.hum_coda = True if last.coda == "" else last.hum_coda
-        last.energy *= 0.92
-        last.contour = [(f, p - 3.6 * f * f) for f, p in last.contour]
+        last.rate = 0.85
+        last.contour = [(0.0, plateau + 7.0 * mel), (0.4, plateau + 1.0), (1.0, plateau - 4.0)]
+        last.creak = 0.7
+        last.growl = max(last.growl, 0.3)
+    else:                                                      # statement: sink into creak
+        last.dur *= 1.3
+        last.energy *= 0.95
+        last.contour = [(0.0, plateau + 9.0 * mel), (0.2, plateau + 6.0 * mel),
+                        (0.5, plateau + 1.0), (1.0, plateau - 2.6)]
+        last.creak = max(last.creak, 0.5)

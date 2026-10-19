@@ -17,7 +17,6 @@ from .voice import Voice
 
 PEAK = 1.0
 BASE_TILT = 3600.0
-GROWL_RATE = 38.0
 
 
 def unit_duration(u: Unit, voice: Voice, rate: float) -> float:
@@ -25,7 +24,7 @@ def unit_duration(u: Unit, voice: Voice, rate: float) -> float:
     rate = rate * u.rate
     if u.kind == "pause":
         return u.pause / rate
-    on = ONSETS[u.onset].dur
+    on = ONSETS[u.onset].dur if u.onset_dur is None else u.onset_dur
     co = CODAS[_coda_class(u)].dur
     return (on + u.dur + co) / rate
 
@@ -47,7 +46,7 @@ def paint_unit(tr: Tracks, u: Unit, t0: float, voice: Voice, rate: float,
     on = ONSETS[u.onset]
     cc = _coda_class(u)
     co = CODAS[cc]
-    d_on = on.dur / rate
+    d_on = (on.dur if u.onset_dur is None else u.onset_dur) / rate
     d_nuc = u.dur / rate
     d_co = co.dur / rate
 
@@ -63,16 +62,16 @@ def paint_unit(tr: Tracks, u: Unit, t0: float, voice: Voice, rate: float,
     tr.poly("pitch", times, vals)
 
     # --------------------------------------------------------- formants
-    f_v1 = np.array(vowel_formants(u.v1, voice.hum))
-    f_v2 = np.array(vowel_formants(u.v2 or u.v1, voice.hum))
-    hum = np.array(HUM_SHAPE)
+    f_v1 = np.array(vowel_formants(u.v1, voice.hum, voice.shape))
+    f_v2 = np.array(vowel_formants(u.v2 or u.v1, voice.hum, voice.shape))
+    hum = np.array(voice.shape or HUM_SHAPE)
     murmur = np.array(MURMUR_SHAPE)
 
     start_f = f_v1.copy()
     if u.onset == "j":
-        start_f = np.array(vowel_formants("i", voice.hum))
+        start_f = np.array(vowel_formants("i", voice.hum, voice.shape))
     elif u.onset == "w":
-        start_f = np.array(vowel_formants("u", voice.hum))
+        start_f = np.array(vowel_formants("u", voice.hum, voice.shape))
     elif u.onset == "r":
         start_f = f_v1.copy()
         start_f[2] = 1750.0          # the typical rhotic F3 dip
@@ -101,8 +100,8 @@ def paint_unit(tr: Tracks, u: Unit, t0: float, voice: Voice, rate: float,
             tr.ramp(name, t0, t0 + 0.7 * d_on, murmur[k])
             tr.ramp(name, t0 + 0.7 * d_on, tn0 + 0.20 * d_nuc, murmur[k], f_v1[k])
 
-    tr.hold("b1", t0, te, 78.0)
-    tr.hold("b2", t0, te, 105.0)
+    tr.hold("b1", t0, te, voice.bw1)
+    tr.hold("b2", t0, te, voice.bw2)
 
     # ------------------------------------------------------------ nasality
     vn = voice.nasality if u.nasal is None else u.nasal
@@ -183,9 +182,10 @@ def paint_unit(tr: Tracks, u: Unit, t0: float, voice: Voice, rate: float,
         av_t += [tn1 + 0.02, te - 0.01, te + 0.005]
         av_v += [peak * 0.85, peak * 0.45, 0.0]
     else:
-        tail = 0.040 if u.final else 0.022
-        av_t += [tn1 + 0.45 * d_co, te + tail]
-        av_v += [peak * 0.6, 0.0]
+        # the sound fades rather than stops: ~100 ms for phrase-final units
+        tail = min(0.10, 0.30 * d_nuc + 0.03) if u.final else 0.022
+        av_t += [tn1 + 0.45 * d_co, te + 0.45 * tail, te + tail]
+        av_v += [peak * 0.6, peak * 0.2, 0.0]
     tr.poly("av", av_t, av_v)
 
     # ------------------------------------------------- aspiration / frication
@@ -237,7 +237,7 @@ def paint_unit(tr: Tracks, u: Unit, t0: float, voice: Voice, rate: float,
         tr.ramp("growl", tn0 + 0.15 * d_nuc, tn1 - 0.05 * d_nuc, g)
     if g_co > 0:
         tr.poly("growl", [tn1 - 0.2 * d_nuc, tn1 + 0.2 * d_co, te], [g, g_co, g_co * 0.4])
-    rate_hz = GROWL_RATE * (0.85 + 0.3 * rng.random())
+    rate_hz = voice.growl_rate * (0.85 + 0.3 * rng.random())
     tr.hold("growl_rate", t0, te, rate_hz)
 
     # ----------------------------------------------------------------- creak

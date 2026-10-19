@@ -5,42 +5,67 @@ from __future__ import annotations
 import numpy as np
 
 
-def pitch_track(x: np.ndarray, sr: int, fmin: float = 70.0, fmax: float = 450.0,
-                hop_s: float = 0.010, win_s: float = 0.040, thresh: float = 0.35):
-    """Autocorrelation pitch tracker. Returns (times, f0) with 0 for unvoiced frames."""
+def pitch_track(x: np.ndarray, sr: int, fmin: float = 60.0, fmax: float = 450.0,
+                hop_s: float = 0.010, win_s: float = 0.040, thresh: float = 0.30):
+    """Autocorrelation pitch tracker with continuity. Returns (times, f0), 0 for unvoiced.
+
+    Each frame offers a few autocorrelation peaks; the one closest to the previous
+    frame's pitch wins (within +/-30 %), which suppresses octave jumps.
+    """
     x = np.asarray(x, dtype=np.float64)
     hop = int(hop_s * sr)
     win = int(win_s * sr)
     lag_min = int(sr / fmax)
     lag_max = min(int(sr / fmin), win - 1)
+    gate = 0.04 * (np.max(np.abs(x)) + 1e-12)
     times, f0 = [], []
-    gate = 0.06 * (np.max(np.abs(x)) + 1e-12)
+    prev = 0.0
+    miss = 0
     for start in range(0, max(1, len(x) - win), hop):
         seg = x[start:start + win]
         times.append((start + win / 2) / sr)
         if np.max(np.abs(seg)) < gate:
             f0.append(0.0)
+            prev = 0.0
             continue
         seg = seg - seg.mean()
         spec = np.fft.rfft(seg, 2 * win)
-        ac = np.fft.irfft(spec * np.conj(spec))[:lag_max + 1]
+        ac = np.fft.irfft(spec * np.conj(spec))[:lag_max + 2]
         if ac[0] <= 0:
             f0.append(0.0)
+            prev = 0.0
             continue
         ac = ac / ac[0]
-        # first strong local maximum after the zero-crossing region
-        seg_ac = ac[lag_min:lag_max + 1]
-        peak = int(np.argmax(seg_ac))
-        if seg_ac[peak] < thresh:
+        cands = []
+        for lag in range(max(lag_min, 1), lag_max + 1):
+            if ac[lag] >= thresh and ac[lag] >= ac[lag - 1] and ac[lag] > ac[lag + 1]:
+                a, b, c = ac[lag - 1], ac[lag], ac[lag + 1]
+                den = a - 2 * b + c
+                ref = lag + (0.5 * (a - c) / den if den != 0 else 0.0)
+                cands.append((float(ac[lag]), sr / ref))
+        if not cands:
             f0.append(0.0)
+            miss += 1
+            if miss > 4:
+                prev = 0.0
+                miss = 0
             continue
-        lag = peak + lag_min
-        if 1 <= lag < len(ac) - 1:      # parabolic refinement
-            a, b, c = ac[lag - 1], ac[lag], ac[lag + 1]
-            den = a - 2 * b + c
-            if den != 0:
-                lag = lag + 0.5 * (a - c) / den
-        f0.append(sr / lag)
+        cands.sort(reverse=True)
+        best = cands[0]
+        if prev > 0:
+            near = [c for c in cands if abs(np.log2(c[1] / prev)) < 0.38 and c[0] > 0.5 * best[0]]
+            if near:
+                best = max(near, key=lambda c: c[0])
+            else:                                    # an implausible jump (octave error): skip frame
+                miss += 1
+                f0.append(0.0)
+                if miss > 4:                         # ...unless it persists: accept the new pitch
+                    prev = 0.0
+                    miss = 0
+                continue
+        f0.append(best[1])
+        prev = best[1]
+        miss = 0
     return np.array(times), np.array(f0)
 
 

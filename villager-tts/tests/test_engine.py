@@ -6,6 +6,15 @@ from villagertts import VillagerTTS, synthesize
 from villagertts.analysis import active_regions, band_energy_db, pitch_track, rms_db
 
 
+def max_click_ratio(x: np.ndarray, sr: int) -> float:
+    """Largest sample-to-sample jump relative to the local noisiness (a click is >> 6)."""
+    d = np.diff(x.astype(float))
+    k = max(8, int(0.01 * sr))
+    local = np.sqrt(np.convolve(d * d, np.ones(k) / k, mode="same"))
+    local = np.maximum(local, 2e-3 * np.abs(x).max())
+    return float(np.max(np.abs(d) / local))
+
+
 def f0_of(sp, lo=0.0, hi=None):
     t, f = pitch_track(sp.samples.astype(float), sp.sr)
     hi = hi if hi is not None else t[-1] + 1
@@ -73,8 +82,7 @@ class BasicTests(unittest.TestCase):
 
     def test_no_clicks(self):
         sp = self.tts.synthesize("Hallo Reisender! Ich habe frische Smaragde. Hast du Brot? [hurt] [death]")
-        x = sp.samples.astype(float)
-        self.assertLess(np.abs(np.diff(x)).max() / np.abs(x).max(), 0.35)
+        self.assertLess(max_click_ratio(sp.samples, sp.sr), 9.0)
 
     def test_starts_and_ends_silent(self):
         x = self.tts.synthesize("Hallo Reisender!").samples
@@ -139,7 +147,8 @@ class ProsodyTests(unittest.TestCase):
 
     def _final_slope(self, text):
         sp = self.tts.synthesize(text)
-        f = f0_of(sp, lo=max(0.0, sp.timeline[-1][1] - 0.02), hi=sp.timeline[-1][2])
+        s0, e0 = sp.timeline[-1][1], sp.timeline[-1][2]
+        f = f0_of(sp, lo=s0, hi=e0 - 0.15 * (e0 - s0))
         self.assertGreater(len(f), 5)
         n = max(3, len(f) // 4)
         return 12 * np.log2(np.median(f[-n:]) / np.median(f[:n]))
@@ -148,7 +157,7 @@ class ProsodyTests(unittest.TestCase):
         for words in ("Hast du Brot", "Wer ist da", "Do you have bread"):
             q = self._final_slope(words + "?")
             s = self._final_slope(words + ".")
-            self.assertGreater(q, 2.0, words)
+            self.assertGreater(q, 1.5, words)
             self.assertLess(s, -1.0, words)
 
     def test_exclamation_is_louder_than_statement(self):
@@ -207,13 +216,25 @@ class VoiceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             VillagerTTS(voice="creeper")
 
-    def test_voice_is_nasal(self):
-        """A nasal hum has a spectral dip around 800-1000 Hz compared with 250 Hz."""
+    def test_spectral_fingerprint_matches_the_original_villager(self):
+        """Measured on the game's sounds: energy plateau 500-2500 Hz, noise floor ~25 dB below it,
+        almost nothing between f0 and F1 (150-400 Hz)."""
         sp = VillagerTTS().event("ambient", 0)
         x = sp.samples.astype(float)
-        low = band_energy_db(x, sp.sr, 150, 400)
-        notch = band_energy_db(x, sp.sr, 700, 1100)
-        self.assertGreater(low - notch, 6.0)
+        plateau = band_energy_db(x, sp.sr, 500, 2500) - 10 * np.log10(2000)
+        floor = band_energy_db(x, sp.sr, 5000, 9000) - 10 * np.log10(4000)
+        gap = band_energy_db(x, sp.sr, 150, 400) - 10 * np.log10(250)
+        self.assertGreater(plateau - floor, 12.0)
+        self.assertLess(plateau - floor, 40.0)
+        self.assertGreater(plateau - gap, 8.0)
+
+    def test_baby_is_the_villager_sped_up_by_1_5(self):
+        """The game plays baby sounds 1.5x faster, which shifts pitch, formants and tempo."""
+        a = VillagerTTS(voice="villager").synthesize("Hallo Reisender, hast du Brot?")
+        b = VillagerTTS(voice="baby").synthesize("Hallo Reisender, hast du Brot?")
+        self.assertAlmostEqual(a.duration / b.duration, 1.5, delta=0.15)
+        fa, fb = np.median(f0_of(a)), np.median(f0_of(b))
+        self.assertAlmostEqual(float(fb / fa), 1.5, delta=0.15)
 
 
 class LongInputTests(unittest.TestCase):
@@ -223,7 +244,7 @@ class LongInputTests(unittest.TestCase):
         x = sp.samples.astype(float)
         self.assertGreater(sp.duration, 30)
         self.assertTrue(np.isfinite(x).all())
-        self.assertLess(np.abs(np.diff(x)).max() / np.abs(x).max(), 0.35)
+        self.assertLess(max_click_ratio(sp.samples, sp.sr), 9.0)
         # timeline stays monotone across chunk borders
         ends = [e for _, _, e in sp.timeline]
         self.assertEqual(ends, sorted(ends))

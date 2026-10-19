@@ -22,15 +22,18 @@ VOWELS: dict[str, tuple[float, float, float, float]] = {
     "@": (500.0, 1450.0, 2550.0, 3400.0),     # schwa
 }
 
-# What a villager "hmm" does to any vowel: small mouth opening, throat tension.
-HUM_SHAPE = (420.0, 1250.0, 2350.0, 3300.0)
+# The villager's one resting vowel, an open, slightly pinched "uh" (fitted to the
+# original sounds: median F1-F4 over all voiced frames).
+HUM_SHAPE = (805.0, 1617.0, 2488.0, 3368.0)
 # Mouth closed ("mm"): the sound leaves through the nose.
 MURMUR_SHAPE = (250.0, 1000.0, 2300.0, 3300.0)
 
 
-def vowel_formants(v: str, hum: float) -> tuple[float, float, float, float]:
+def vowel_formants(v: str, hum: float, shape=None) -> tuple[float, float, float, float]:
+    """Formants of vowel ``v`` blended towards the voice's resting vowel (``shape``)."""
     base = VOWELS.get(v, VOWELS["@"])
-    return tuple((1.0 - hum) * b + hum * h for b, h in zip(base, HUM_SHAPE))  # type: ignore[return-value]
+    shape = shape or HUM_SHAPE
+    return tuple((1.0 - hum) * b + hum * h for b, h in zip(base, shape))  # type: ignore[return-value]
 
 
 @dataclass(frozen=True)

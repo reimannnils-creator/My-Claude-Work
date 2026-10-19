@@ -73,7 +73,7 @@ def _smooth_noise(rng, n, sr, cutoff):
 def glottal_derivative(f0, oq, creak, jitter, rng, sr):
     """Rosenberg-style glottal flow derivative with jitter and vocal fry.
 
-    ``f0``/``oq``/``creak`` are per-sample arrays.
+    ``f0``/``oq``/``creak`` are per-sample arrays. Returns ``(derivative, flow, phase)``.
     """
     n = len(f0)
     j_slow = _smooth_noise(rng, n, sr, 6.0) * 0.004          # intonation micro-drift
@@ -93,7 +93,7 @@ def glottal_derivative(f0, oq, creak, jitter, rng, sr):
     d = np.diff(flow, prepend=flow[0]) * sr / np.maximum(f, 1.0)   # per-cycle units
     # vocal fry: alternate cycles weaker (period doubling)
     d *= 1.0 - 0.55 * creak * (cyc % 2)
-    return d
+    return d, flow, phase
 
 
 # ------------------------------------------------------------------- the render
@@ -115,8 +115,10 @@ def render(tr: Tracks, voice: Voice, sr: int, seed: int = 0) -> np.ndarray:
     pitch = per_sample("pitch")
     f0 = voice.base_f0 * np.power(2.0, pitch / 12.0)
     creak = np.clip(per_sample("creak") + voice.creak, 0.0, 1.0)
-    oq = np.clip(per_sample("oq") * (voice.open_quotient / 0.62), 0.3, 0.95)
-    src = glottal_derivative(f0, oq, creak, voice.jitter, rng, sr)
+    oq = np.clip(per_sample("oq") * (voice.open_quotient / 0.62), 0.3, 1.0)
+    src, flow, phase = glottal_derivative(f0, oq, creak, voice.jitter, rng, sr)
+    if voice.source_hp > 0.0:
+        src = sosfilt(_highpass2(voice.source_hp * voice.base_f0, sr), src)
 
     av = per_sample("av")
     growl = np.clip(per_sample("growl") + voice.growl, 0.0, 0.95)
@@ -125,12 +127,14 @@ def render(tr: Tracks, voice: Voice, sr: int, seed: int = 0) -> np.ndarray:
     am = 1.0 - growl * (0.5 + 0.5 * np.cos(2.0 * np.pi * gphase))
     shim = 1.0 + voice.shimmer * _smooth_noise(rng, n, sr, 40.0)
     voiced = src * av * am * shim
+    if voice.h1 > 0.0:
+        voiced = voiced + voice.h1 * np.sin(2.0 * np.pi * phase) * av * am * shim
 
     breath = voice.breathiness
     noise = rng.standard_normal(n)
     ah = per_sample("ah")
     # aspiration: bursts of breath plus a little steady breath under the voicing
-    asp = noise * (ah * 1.3 + av * breath * 0.12)
+    asp = noise * (ah * 1.3 + av * breath * 0.12 * (0.4 + 0.6 * flow))
     exc = voiced + asp
 
     # -- vocal tract (cascade, per frame) ----------------------------------
@@ -150,9 +154,9 @@ def render(tr: Tracks, voice: Voice, sr: int, seed: int = 0) -> np.ndarray:
         _lowpass1(tilt, sr),
         _res(f1, b1, sr),
         _res(f2, b2, sr),
-        _res(f3, 110.0 + 0 * f3, sr),
-        _res(f4, 190.0 + 0 * f4, sr),
-        _res(np.full(nf, F5 * t), np.full(nf, 330.0), sr),
+        _res(f3, voice.bw3 + 0 * f3, sr),
+        _res(f4, voice.bw4 + 0 * f4, sr),
+        _res(np.full(nf, voice.f5 * t), np.full(nf, voice.bw5), sr),
         _anti(np.full(nf, NOTCH_F * t), notch_bz, sr),
         _res(np.full(nf, NOTCH_F * t), np.full(nf, NOTCH_BW), sr),
     ], axis=1)                                                 # (nf, 8, 6)
@@ -189,12 +193,23 @@ def render(tr: Tracks, voice: Voice, sr: int, seed: int = 0) -> np.ndarray:
     gf = np.interp(sample_pos, fr, af)
     y = y_main * gm + y_nas * gn * 0.5 + y_fric * gf * 0.72
 
+    # broadband noise floor under all voiced/breathy activity (recording grit)
+    if voice.floor > 0.0:
+        act = np.clip(np.interp(sample_pos, fr, ch["av"] + ch["ah"] + ch["af"]), 0.0, 1.0)
+        y = y + voice.floor * act * rng.standard_normal(n)
+
     # DC / rumble removal
     y = sosfilt(_dcblock(sr), y)
 
     if voice.chorus > 0.0:
         y = _chorus(y, sr, voice.chorus, rng)
     return y
+
+
+def _highpass2(fc, sr):
+    """Second-order Butterworth high-pass as one SOS row."""
+    from scipy.signal import butter
+    return butter(2, min(fc, 0.45 * sr) / (sr / 2.0), btype="highpass", output="sos")
 
 
 def _dcblock(sr):
