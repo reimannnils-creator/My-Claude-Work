@@ -23,6 +23,7 @@ import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from villagertts import VillagerTTS  # noqa: E402
+from villagertts.analysis import active_duration  # noqa: E402
 from villagertts.audio_io import read_wav  # noqa: E402
 from villagertts.events import event_units  # noqa: E402
 from villagertts.melmetric import mel_distance  # noqa: E402
@@ -47,11 +48,26 @@ def start_values(u, last: bool) -> dict:
     return d
 
 
+def praat_features(x, sr):
+    """(mean HNR in dB, median f0 in Hz) with Praat; the mel distance alone happily fills the
+    spectrum with noise, so periodicity and pitch are anchored by these two numbers."""
+    import parselmouth
+    from parselmouth.praat import call
+    s = parselmouth.Sound(np.asarray(x, dtype=np.float64), sampling_frequency=sr)
+    hnr = call(s.to_harmonicity_cc(time_step=0.01, minimum_pitch=70), "Get mean", 0, 0)
+    f0 = s.to_pitch_ac(time_step=0.01, pitch_floor=70, pitch_ceiling=450, very_accurate=False,
+                       octave_jump_cost=0.6, voicing_threshold=0.45).selected_array["frequency"]
+    f0 = f0[f0 > 0]
+    return (float(hnr) if np.isfinite(hnr) else 0.0), (float(np.median(f0)) if len(f0) else 0.0)
+
+
 def fit_one(job):
     name, variant, ref_path, maxiter = job
     from scipy.optimize import minimize
 
     ref, sr_ref = read_wav(ref_path)
+    ref_hnr, ref_f0 = praat_features(ref, sr_ref)
+    ref_dur = active_duration(ref, sr_ref)
     tts = VillagerTTS()
     base_units = event_units(name, variant, 0, overrides=[])
     layout = []                                  # (unit index, key) per parameter
@@ -81,6 +97,13 @@ def fit_one(job):
     def cost(x):
         y, sr = synth(x)
         d = mel_distance(ref, y, sr_ref, sr)
+        hnr, f0 = praat_features(y, sr)
+        d += 0.7 * abs(hnr - ref_hnr)                                   # keep the original's roughness
+        if f0 > 0 and ref_f0 > 0:
+            d += 0.4 * abs(12 * np.log2(f0 / ref_f0))                   # keep the pitch
+        dur = active_duration(y, sr)
+        if dur > 0 and ref_dur > 0:
+            d += 6.0 * abs(np.log2(dur / ref_dur))                      # keep the length
         return d + 0.8 * float(np.mean(((x - x0) / span) ** 2))
 
     c0 = cost(x0)

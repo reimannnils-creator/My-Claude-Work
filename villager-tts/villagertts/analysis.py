@@ -112,3 +112,12 @@ def active_regions(x: np.ndarray, sr: int, thresh_db: float = -40.0, min_gap_s: 
         else:
             i += 1
     return regions
+
+
+def active_duration(x: np.ndarray, sr: int, thresh_db: float = -30.0) -> float:
+    """Seconds between the first and last 5 ms-RMS value within ``thresh_db`` of the peak."""
+    x = np.asarray(x, dtype=np.float64)
+    k = max(1, int(0.01 * sr))
+    env = np.sqrt(np.convolve(x * x, np.ones(k) / k, mode="same"))
+    on = np.flatnonzero(env > env.max() * 10 ** (thresh_db / 20)) if env.max() > 0 else []
+    return float((on[-1] - on[0]) / sr) if len(on) else 0.0
