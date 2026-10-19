@@ -60,7 +60,7 @@ class VillagerTTS:
     def __init__(self, voice: "str | Voice" = "villager", sr: int = DEFAULT_SR, lang: str = "auto",
                  seed: int = 0, speed: float = 1.0, pitch: float = 0.0, volume: float = 1.0,
                  lofi: float = 0.0, peak_db: float = -1.5, mode: str = "auto",
-                 villager: float = 0.7):
+                 villager: float = 0.82):
         self.voice = get_voice(voice)
         self.sr = int(sr)
         self.lang = lang

@@ -47,7 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--mode", default="auto", choices=["auto", "speech", "mumble"],
                     help="speech = echtes (neuronales) Sprechen in Villager-Stimme, mumble = reines Gemurmel; "
                          "auto nimmt speech, wenn Piper verfügbar ist")
-    ap.add_argument("--villager", type=float, default=0.7,
+    ap.add_argument("--villager", type=float, default=0.82,
                     help="Speech-Modus: 0 = klar verständlich, 1 = sehr Villager (schwerer zu verstehen)")
     ap.add_argument("--event", choices=EVENT_LIST, help="statt Text ein Villager-Geräusch erzeugen")
     ap.add_argument("--variant", type=int, default=0, help="Variante des Geräuschs (ambient/yes/no/trade 0-2, hurt 0-3, celebrate 0-1)")
