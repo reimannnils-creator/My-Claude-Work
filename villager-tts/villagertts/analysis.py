@@ -1,0 +1,89 @@
+"""Small signal-analysis helpers used by the tests and the tuning tools."""
+
+from __future__ import annotations
+
+import numpy as np
+
+
+def pitch_track(x: np.ndarray, sr: int, fmin: float = 70.0, fmax: float = 450.0,
+                hop_s: float = 0.010, win_s: float = 0.040, thresh: float = 0.35):
+    """Autocorrelation pitch tracker. Returns (times, f0) with 0 for unvoiced frames."""
+    x = np.asarray(x, dtype=np.float64)
+    hop = int(hop_s * sr)
+    win = int(win_s * sr)
+    lag_min = int(sr / fmax)
+    lag_max = min(int(sr / fmin), win - 1)
+    times, f0 = [], []
+    gate = 0.06 * (np.max(np.abs(x)) + 1e-12)
+    for start in range(0, max(1, len(x) - win), hop):
+        seg = x[start:start + win]
+        times.append((start + win / 2) / sr)
+        if np.max(np.abs(seg)) < gate:
+            f0.append(0.0)
+            continue
+        seg = seg - seg.mean()
+        spec = np.fft.rfft(seg, 2 * win)
+        ac = np.fft.irfft(spec * np.conj(spec))[:lag_max + 1]
+        if ac[0] <= 0:
+            f0.append(0.0)
+            continue
+        ac = ac / ac[0]
+        # first strong local maximum after the zero-crossing region
+        seg_ac = ac[lag_min:lag_max + 1]
+        peak = int(np.argmax(seg_ac))
+        if seg_ac[peak] < thresh:
+            f0.append(0.0)
+            continue
+        lag = peak + lag_min
+        if 1 <= lag < len(ac) - 1:      # parabolic refinement
+            a, b, c = ac[lag - 1], ac[lag], ac[lag + 1]
+            den = a - 2 * b + c
+            if den != 0:
+                lag = lag + 0.5 * (a - c) / den
+        f0.append(sr / lag)
+    return np.array(times), np.array(f0)
+
+
+def rms_db(x: np.ndarray) -> float:
+    return 20 * np.log10(np.sqrt(np.mean(np.square(x))) + 1e-12)
+
+
+def band_energy_db(x: np.ndarray, sr: int, lo: float, hi: float) -> float:
+    spec = np.abs(np.fft.rfft(x * np.hanning(len(x)))) ** 2
+    f = np.fft.rfftfreq(len(x), 1 / sr)
+    m = (f >= lo) & (f < hi)
+    return 10 * np.log10(spec[m].sum() + 1e-18)
+
+
+def spectral_centroid(x: np.ndarray, sr: int) -> float:
+    spec = np.abs(np.fft.rfft(x * np.hanning(len(x))))
+    f = np.fft.rfftfreq(len(x), 1 / sr)
+    return float((spec * f).sum() / (spec.sum() + 1e-12))
+
+
+def active_regions(x: np.ndarray, sr: int, thresh_db: float = -40.0, min_gap_s: float = 0.03):
+    """Return [(start_s, end_s)] of stretches louder than ``thresh_db`` below the peak."""
+    env = np.abs(x)
+    k = max(1, int(0.005 * sr))
+    env = np.convolve(env, np.ones(k) / k, mode="same")
+    on = env > np.max(env) * 10 ** (thresh_db / 20)
+    regions = []
+    i = 0
+    n = len(on)
+    while i < n:
+        if on[i]:
+            j = i
+            gap = 0
+            end = i
+            while j < n and gap < min_gap_s * sr:
+                if on[j]:
+                    gap = 0
+                    end = j
+                else:
+                    gap += 1
+                j += 1
+            regions.append((i / sr, end / sr))
+            i = j
+        else:
+            i += 1
+    return regions

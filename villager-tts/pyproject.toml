@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "villager-tts"
+version = "0.1.0"
+description = "Text-to-Speech engine that talks like a Minecraft villager (source-filter synthesis, no samples)."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.22", "scipy>=1.8"]
+
+[project.optional-dependencies]
+dev = ["pytest", "matplotlib"]
+
+[project.scripts]
+villager-tts = "villagertts.cli:main"
+
+[tool.setuptools]
+packages = ["villagertts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
