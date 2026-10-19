@@ -1,11 +1,13 @@
 {
+  "_doc": "Hauptlauf (docs/STT_BENCH.md): Conformer-CTC d=256/L=12, 6x-Subsampling, BPE 256, ohne InterCTC (Proxy-Experimente: InterCTC verzoegert das Verlassen des Blank-Plateaus).",
   "model": {
     "d_model": 256, "n_layers": 12, "n_heads": 4, "ffn_mult": 4, "conv_kernel": 15,
-    "dropout": 0.05, "stochastic_depth": 0.0, "strides": [2, 2, 2], "pos": "rope", "conv_norm": "layer",
-    "inter_ctc_layer": 6, "inter_ctc_feedback": false
+    "dropout": 0.05, "stochastic_depth": 0.0, "strides": [2, 3], "pos": "rope", "conv_norm": "layer",
+    "inter_ctc_layer": 0, "inter_ctc_feedback": false
   },
-  "data": { "bpe": "bpe_512.json", "max_frames": 16000, "min_utt_frames": 100, "max_utt_frames": 2000 },
+  "data": { "bpe": "bpe_256.json", "max_frames": 12000, "min_utt_frames": 100, "max_utt_frames": 2000 },
   "augment": { "freq_masks": 2, "freq_width": 10, "time_masks": 2, "time_width": 40, "strength_start": 0.3, "ramp": 0.3 },
-  "optim": { "lr": 2e-3, "warmup_frac": 0.03, "final_lr_frac": 0.02, "grad_clip": 5.0, "accum": 1, "ema_decay": 0.999, "inter_weight": 0.3 },
-  "train": { "seed": 1, "bf16": true }
+  "optim": { "lr": 1.5e-3, "warmup_frac": 0.03, "final_lr_frac": 0.02, "grad_clip": 5.0, "accum": 1, "ema_decay": 0.999,
+             "inter_weight": 0.3, "inter_start_frac": 0.0 },
+  "train": { "seed": 1, "bf16": true, "eval_every_min": 10, "eval_first_min": 8, "ckpt_every_min": 10 }
 }
