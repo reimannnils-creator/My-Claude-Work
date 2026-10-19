@@ -158,25 +158,30 @@ class EnergyVAD:
             self._floor = float(floor[-1])
         return flags
 
+    def _step(self, db: np.ndarray, warm_batch: bool):
+        fl = self._floors(db, np.zeros(0, np.float32) if warm_batch else self._hist, warm_batch)
+        flags = self._decide(db, fl)
+        self._hist = np.concatenate([self._hist, db])[-(self._W - 1) :]
+        self._n_frames += len(db)
+        return flags
+
     def _emit(self, db: np.ndarray):
-        W = self._W
+        """Anlaufphase: die ersten ``warm`` Rahmen werden gehalten und gemeinsam bewertet; danach rahmenweise."""
+        first = self._n_frames
+        empty = (np.zeros(0, bool), np.zeros(0, np.float32), first)
         if not self._warmed:
             self._held = np.concatenate([self._held, db])
             if len(self._held) < self._warm and not self._flushed:
-                return np.zeros(0, bool), np.zeros(0, np.float32), self._n_frames
-            db = self._held
-            self._held = np.zeros(0, np.float32)
+                return empty
+            held, self._held = self._held, np.zeros(0, np.float32)
             self._warmed = True
-            fl = self._floors(db, np.zeros(0, np.float32), True)
-        else:
-            if len(db) == 0:
-                return np.zeros(0, bool), np.zeros(0, np.float32), self._n_frames
-            fl = self._floors(db, self._hist, False)
-        first = self._n_frames
-        flags = self._decide(db, fl)
-        self._hist = np.concatenate([self._hist, db])[-(W - 1) :]
-        self._n_frames += len(db)
-        return flags, db, first
+            fl0 = self._step(held[: self._warm], True)
+            rest = held[self._warm :]
+            fl1 = self._step(rest, False) if len(rest) else np.zeros(0, bool)
+            return np.concatenate([fl0, fl1]), held, first
+        if len(db) == 0:
+            return empty
+        return self._step(db, False), db, first
 
     def process(self, samples: np.ndarray):
         """Verarbeitet Samples (float32 @16 kHz). Gibt ``(flags, db, first_index)`` der neu abgeschlossenen
@@ -194,163 +199,6 @@ class EnergyVAD:
             x = np.concatenate([self._tail, np.zeros(max(0, FRAME - len(self._tail)), np.float32)])
             db = self._frame_db(x[:FRAME])
         self._tail = np.zeros(0, np.float32)
-        return self._emit(db)
-
-
-class SegmenterConfig:
-    endpoint_silence_s: float = 0.7  # Segment endet nach so viel Stille
-    min_speech_s: float = 0.12  # Mindest-Sprachdauer, bevor ein Segment geöffnet wird
-    onset_window_s: float = 0.25  # ... innerhalb dieses Fensters
-    pre_pad_s: float = 0.15
-    post_pad_s: float = 0.20
-    max_segment_s: float | None = 18.0  # harte Grenze (None = unbegrenzt)
-    cut_search_s: float = 4.0  # Schnittpunkt-Suche in den letzten Sekunden vor der harten Grenze
-
-
-@dataclass
-class Segment:
-    start: int  # Samples @16 kHz (absolut ab Strombeginn)
-    end: int
-    reason: str  # "silence" | "max_len" | "flush"
-    n_speech_frames: int = 0
-
-    @property
-    def start_s(self) -> float:
-        return self.start / SR
-
-    @property
-    def end_s(self) -> float:
-        return self.end / SR
-
-    @property
-    def duration_s(self) -> float:
-        return (self.end - self.start) / SR
-
-
-def frame_span(i: int) -> tuple[int, int]:
-    """Sample-Abschnitt, der Rahmen ``i`` zugeschrieben wird."""
-    s = i * HOP + _ATTR_OFF
-    return s, s + HOP
-
-
-class EnergyVAD:
-    """Rahmenweise Sprachaktivität; zustandsbehaftet, beliebig große Eingabestücke."""
-
-    def __init__(self, config: VADConfig | None = None):
-        self.cfg = config or VADConfig()
-        c = self.cfg
-        self._win = np.hanning(FRAME + 1)[:-1].astype(np.float32)  # periodisches Hann
-        self._wsq = float(np.sum(self._win.astype(np.float64) ** 2))
-        k = np.arange(_NFFT // 2 + 1) * (SR / _NFFT)
-        self._band = (k >= c.band_hz[0]) & (k <= c.band_hz[1])
-        self._W = max(10, int(round(c.floor_window_s * SR / HOP)))
-        self._warm = max(2, int(round(c.warmup_s * SR / HOP)))
-        self.reset()
-
-    def reset(self) -> None:
-        self._tail = np.zeros(0, np.float32)
-        self._n_frames = 0  # bereits zurückgegebene Rahmen
-        self._hist = np.zeros(0, np.float32)  # dB-Verlauf (letzte W-1 Rahmen, plus ggf. gehaltene Warm-up-Rahmen)
-        self._held = np.zeros(0, np.float32)  # Warm-up: gehaltene Rahmen-dB
-        self._warmed = False
-        self._active = False
-        self._floor = float("nan")
-        self._flushed = False
-
-    @property
-    def floor_db(self) -> float:
-        """Aktueller Rauschboden-Schätzwert (NaN vor Ende der Anlaufphase)."""
-        return self._floor
-
-    @property
-    def n_frames(self) -> int:
-        return self._n_frames
-
-    def _frame_db(self, x: np.ndarray) -> np.ndarray:
-        n = (len(x) - FRAME) // HOP + 1
-        if n <= 0:
-            return np.zeros(0, np.float32)
-        fr = np.lib.stride_tricks.sliding_window_view(x, FRAME)[::HOP][:n] * self._win
-        p = np.abs(np.fft.rfft(fr, n=_NFFT, axis=1)) ** 2
-        ms = 2.0 * p[:, self._band].sum(axis=1) / (_NFFT * self._wsq)
-        return (10.0 * np.log10(ms + 1e-12)).astype(np.float32)
-
-    def _floors(self, db: np.ndarray, hist: np.ndarray, warm_batch: bool) -> np.ndarray:
-        """Rauschboden je Rahmen in ``db``; ``hist`` = vorausgehende Rahmen-dB (höchstens W-1, beginnt bei Rahmen 0,
-        solange weniger als W Rahmen vergangen sind). Das Fenster eines Rahmens endet bei ihm (kein Lookahead);
-        nur die Anlaufphase nutzt ein gemeinsames Fenster über die gehaltenen Rahmen."""
-        c = self.cfg
-        n = len(db)
-        W = self._W
-        if warm_batch:
-            f = float(np.percentile(db, c.floor_percentile))
-            return np.full(n, min(f, c.floor_cap_db), np.float32)
-        k = int(round(c.floor_percentile / 100.0 * (W - 1)))
-        allv = np.concatenate([hist, db])
-        h = len(hist)
-        out = np.empty(n, np.float32)
-        n_part = min(n, max(0, W - 1 - h))  # Rahmen mit noch unvollständigem Fenster
-        for j in range(n_part):
-            out[j] = min(float(np.percentile(allv[: h + j + 1], c.floor_percentile)), c.floor_cap_db)
-        if n_part < n:
-            wv = np.lib.stride_tricks.sliding_window_view(allv[h + n_part - W + 1 :], W)  # [n-n_part, W]
-            for s in range(0, len(wv), 4096):
-                blk = wv[s : s + 4096]
-                out[n_part + s : n_part + s + len(blk)] = np.partition(blk, k, axis=1)[:, k]
-        return out
-
-    def _decide(self, db: np.ndarray, floor: np.ndarray) -> np.ndarray:
-        c = self.cfg
-        flags = np.zeros(len(db), bool)
-        act = self._active
-        for i in range(len(db)):
-            score = db[i] - floor[i]
-            act = (score > (c.off_db if act else c.on_db)) and db[i] > c.min_speech_db
-            flags[i] = act
-        self._active = act
-        if len(db):
-            self._floor = float(floor[-1])
-        return flags
-
-    def _emit(self, db: np.ndarray):
-        W = self._W
-        if not self._warmed:
-            self._held = np.concatenate([self._held, db])
-            if len(self._held) < self._warm and not self._flushed:
-                return np.zeros(0, bool), np.zeros(0, np.float32), self._n_frames
-            db = self._held
-            self._held = np.zeros(0, np.float32)
-            self._warmed = True
-            fl = self._floors(db, np.zeros(0, np.float32), True)
-        else:
-            if len(db) == 0:
-                return np.zeros(0, bool), np.zeros(0, np.float32), self._n_frames
-            fl = self._floors(db, self._hist, False)
-        first = self._n_frames
-        flags = self._decide(db, fl)
-        self._hist = np.concatenate([self._hist, db])[-(W - 1) :]
-        self._n_frames += len(db)
-        return flags, db, first
-
-    def process(self, samples: np.ndarray):
-        """Verarbeitet Samples (float32 @16 kHz). Gibt ``(flags, db, first_index)`` der neu abgeschlossenen
-        Rahmen zurück (zu Beginn bis zu ``warmup_s`` verzögert, danach lückenlos)."""
-        x = np.concatenate([self._tail, np.asarray(samples, np.float32)])
-        n = (len(x) - FRAME) // HOP + 1 if len(x) >= FRAME else 0
-        self._tail = x[n * HOP :] if n > 0 else x
-        return self._emit(self._frame_db(x[: (n - 1) * HOP + FRAME]) if n > 0 else np.zeros(0, np.float32))
-
-    def flush(self):
-        """Stromende: Rest mit Nullen zu vollständigen Rahmen auffüllen und Anlaufphase beenden."""
-        self._flushed = True
-        pieces = []
-        if len(self._tail) >= HOP // 2 or (self._n_frames == 0 and len(self._tail) > 0 and not self._warmed):
-            pad = np.zeros(FRAME - len(self._tail) if len(self._tail) < FRAME else 0, np.float32)
-            x = np.concatenate([self._tail, pad])
-            n = (len(x) - FRAME) // HOP + 1
-            pieces.append(self._frame_db(x[: (n - 1) * HOP + FRAME]))
-        self._tail = np.zeros(0, np.float32)
-        db = np.concatenate(pieces) if pieces else np.zeros(0, np.float32)
         return self._emit(db)
 
 

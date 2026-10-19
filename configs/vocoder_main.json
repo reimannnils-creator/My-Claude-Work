@@ -1,0 +1,4 @@
+{
+  "model": {"dim": 384, "intermediate_mult": 3, "num_layers": 8, "kernel_size": 7},
+  "train": {"segment_samples": 16384, "batch_size": 16, "seed": 1234}
+}
