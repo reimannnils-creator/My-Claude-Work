@@ -123,8 +123,9 @@ def quantize_fbank(logmel: np.ndarray | torch.Tensor) -> np.ndarray:
 
 def dequantize_fbank(q: np.ndarray | torch.Tensor) -> torch.Tensor:
     """uint8 -> float32-Tensor in Log-Mel-Einheiten."""
-    t = torch.from_numpy(np.ascontiguousarray(q)) if isinstance(q, np.ndarray) else q
-    return t.to(torch.float32) * Q_STEP + Q_MIN
+    if isinstance(q, np.ndarray):  # astype kopiert -> auch für schreibgeschützte Memmaps ohne Warnung
+        return torch.from_numpy(q.astype(np.float32)) * Q_STEP + Q_MIN
+    return q.to(torch.float32) * Q_STEP + Q_MIN
 
 
 def quant_meta() -> dict:
