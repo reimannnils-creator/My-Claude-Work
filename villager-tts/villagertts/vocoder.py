@@ -23,8 +23,11 @@ from .voice import Voice
 WORK_SR = 22050
 FRAME_MS = 5.0
 NFFT_SP = 1024
-REF_F0 = 238.0            # register of the villager voice, a little below the measured 260 Hz median (taste)
-REF_MELODY = 1.75         # their pitch range relative to plain speech
+REF_F0 = 275.0            # register of the villager voice (median of the reference lines ~260 Hz after pitch tracking)
+REF_MELODY = 2.0          # their pitch range relative to plain speech
+# extra aperiodicity (breathiness) of the reference voice above 2 kHz, measured against plain Piper speech
+AP_BANDS = ((0.0, 0.01), (1000.0, 0.01), (2000.0, 0.08), (4000.0, 0.11), (6000.0, 0.10), (8000.0, 0.05))
+AP_STRENGTH = 0.6
 EQ_LIMIT = 1.0            # max EQ gain (log amplitude, ~8.7 dB)
 
 _REF = None
@@ -98,7 +101,11 @@ def convert(speech: np.ndarray, sr_in: int, voice: Voice, seed: int = 0, shift_s
     # ---- spectrum: towards the reference voice's long-term envelope
     sp2 = sp * np.exp(2.0 * _eq_gain(sp, voiced, min(1.0, v)))[None, :]
 
-    y = pw.synthesize(np.ascontiguousarray(f0), np.ascontiguousarray(sp2), np.ascontiguousarray(ap), sr, FRAME_MS)
+    freq = np.arange(n_bins := ap.shape[1]) / (n_bins - 1) * (sr / 2)
+    delta = np.interp(freq, [b[0] for b in AP_BANDS], [b[1] for b in AP_BANDS])
+    ap2 = np.clip(ap + delta[None, :] * AP_STRENGTH * min(1.0, v), 0.0, 0.999)
+
+    y = pw.synthesize(np.ascontiguousarray(f0), np.ascontiguousarray(sp2), np.ascontiguousarray(ap2), sr, FRAME_MS)
     if out_sr != sr:
         g = np.gcd(out_sr, sr)
         y = resample_poly(y, out_sr // g, sr // g)
