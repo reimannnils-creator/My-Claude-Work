@@ -200,6 +200,11 @@ class Synthesizer:
         return self._ids_fn
 
     def plan(self, text: str) -> list[TS.Chunk]:
+        # Eingaben ohne Schlusszeichen bekommen einen Punkt (sonst fällt die Prosodie am Ende nicht ab)
+        if isinstance(text, str):
+            text = text.rstrip()
+            if text and text[-1].isalnum():
+                text += "."
         return TS.plan_text(text, self.normalize, self.opt.max_words, self.opt.first_max_words)
 
     # -- Bausteine ---------------------------------------------------------------------------------

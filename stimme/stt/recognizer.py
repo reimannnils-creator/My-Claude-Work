@@ -31,7 +31,8 @@ from stimme.stt.vad import FRAME, HOP, SR, Segmenter, SegmenterConfig, VADConfig
 log = logging.getLogger("stimme.stt")
 
 MODEL_FILES = ("model.pt", "ckpt_best.pt", "ckpt_last.pt")
-DEFAULT_DECODE = {"beam_size": 24, "lm_weight": 0.5, "word_bonus": 1.0, "token_prune": -10.0}
+DEFAULT_DECODE = {"beam_size": 24, "lm_weight": 0.5, "word_bonus": 1.0, "token_prune": -10.0,
+                  "top_k": 20, "oov_penalty": -5.0, "oov_char_penalty": 0.0}  # wie Defaults von CTCBeamSearch
 DEFAULT_TARGET_DBFS = -25.0  # aktiver Sprachpegel der MLS-Dev-Äußerungen (Median -25,2 dBFS, gemessen)
 MAX_GAIN_DB = 30.0
 MIN_GAIN_DB = -20.0
@@ -509,13 +510,15 @@ class Recognizer:
         for k, v in (("beam_size", beam_size), ("lm_weight", lm_weight), ("word_bonus", word_bonus)):
             if v is not None:
                 p[k] = v
-        key = (p["beam_size"], p["lm_weight"], p["word_bonus"], p["token_prune"])
+        key = tuple(p[k] for k in DEFAULT_DECODE)
         with self._beam_lock:
             dec = self._beams.get(key)
             if dec is None:
                 dec = self._dec.CTCBeamSearch(
                     self.tokenizer, lm, beam_size=int(p["beam_size"]), lm_weight=float(p["lm_weight"]),
                     word_bonus=float(p["word_bonus"]), token_prune=float(p["token_prune"]),
+                    top_k=int(p["top_k"]), oov_penalty=float(p["oov_penalty"]),
+                    oov_char_penalty=float(p["oov_char_penalty"]),
                 )
                 self._beams[key] = dec
         return dec

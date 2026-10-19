@@ -167,8 +167,7 @@ def _pause_ids() -> list[int]:
     try:
         from stimme.text import phonemes
 
-        return [i for i, sym in enumerate(phonemes.SYMBOLS) if sym == "<sp>" or (not sym.startswith("<") and not any(ch.isalnum() for ch in sym)
-                                                                                 and sym not in ("ˈ", "ˌ", "ʔ"))]
+        return sorted(phonemes.PAUSE_IDS)
     except Exception:  # noqa: BLE001
         return [2, 3, 4, 5, 6, 7, 8, 9]
 
