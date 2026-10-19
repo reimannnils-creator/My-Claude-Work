@@ -21,3 +21,8 @@ Stand: siehe letzter Git-Commit. Dieses Dokument erlaubt, nach Unterbrechung/Kon
 * `Recognizer` soll alle `decode.json`-Schlüssel an `CTCBeamSearch` durchreichen (oov_penalty, oov_char_penalty, top_k).
 * `eval_tts.py`: Pausen-IDs über `phonemes.PAUSE_IDS`/`STRESS_IDS` statt `not alnum`.
 * Dekoder-Parameter (lm_weight, word_bonus, oov_*) erst am echten Modell mit `scripts/tune_decoder.py` abstimmen.
+
+## Update 14:15
+* Maschine wird im Leerlauf angehalten/neu gestartet → Läufe laufen nur, solange die Sitzung aktiv ist (Monitor-Keepalive nutzen: Schleife `sleep 600; scripts/resume_all.sh`).
+* Aligner fertig (PER 19 %), Dauern neu extrahiert (12 395 ok). `am_main` läuft (1 Thread, 4,5 h). Vokoder `vocoder_mel` lernt Tonhöhe (F0-Korr. 0,991 nach 50 min), kein Quelle-Filter-Vokoder nötig.
+* Nächste Schritte: STT-Dev-Eval, LM v2 (`text_v2/lm.bin`) beim Export verwenden, Vokoder-Feintuning auf AM-Mels, Review, Doku.
