@@ -149,6 +149,7 @@ class ProsodyTests(unittest.TestCase):
         sp = self.tts.synthesize(text)
         s0, e0 = sp.timeline[-1][1], sp.timeline[-1][2]
         f = f0_of(sp, lo=s0, hi=e0 - 0.15 * (e0 - s0))
+        f = f[np.abs(np.log2(f / np.median(f))) < 0.45]       # drop octave-error frames of the tracker
         self.assertGreater(len(f), 5)
         n = max(3, len(f) // 4)
         return 12 * np.log2(np.median(f[-n:]) / np.median(f[:n]))

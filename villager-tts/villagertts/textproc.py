@@ -47,7 +47,7 @@ def parse(text: str, lang: str = "auto") -> list[Item]:
         arg = (m.group(2) or "").strip()
         if name in EVENT_NAMES:
             items.append(Item("event", name=_EVENT_ALIASES.get(name, name),
-                              value=_num(arg, 0.0)))
+                              value=_num(arg, -1.0)))
         elif name in ("pause", "pausa"):
             items.append(Item("pause", value=_duration(arg, 0.4)))
         elif name in ("pitch", "speed", "tempo", "volume", "energy", "ton", "tonhöhe"):
@@ -64,9 +64,10 @@ def parse(text: str, lang: str = "auto") -> list[Item]:
 
 def _num(s: str, default: float) -> float:
     try:
-        return float(s.replace(",", ".").replace("+", ""))
+        v = float(s.replace(",", ".").replace("+", ""))
     except ValueError:
         return default
+    return v if v == v and abs(v) != float("inf") else default
 
 
 def _duration(s: str, default: float) -> float:

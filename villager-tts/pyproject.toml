@@ -19,5 +19,8 @@ villager-tts = "villagertts.cli:main"
 [tool.setuptools]
 packages = ["villagertts"]
 
+[tool.setuptools.package-data]
+villagertts = ["event_fit.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

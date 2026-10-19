@@ -52,6 +52,10 @@ def pitch_track(x: np.ndarray, sr: int, fmin: float = 60.0, fmax: float = 450.0,
             continue
         cands.sort(reverse=True)
         best = cands[0]
+        for c in cands[1:]:                          # a strong peak an octave up beats a subharmonic
+            if abs(np.log2(c[1] / (2 * best[1]))) < 0.1 and c[0] >= 0.8 * best[0]:
+                best = c
+                break
         if prev > 0:
             near = [c for c in cands if abs(np.log2(c[1] / prev)) < 0.38 and c[0] > 0.5 * best[0]]
             if near:

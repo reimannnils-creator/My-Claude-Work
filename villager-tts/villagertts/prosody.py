@@ -52,7 +52,7 @@ def plan(items: list[Item], voice: Voice, lang: str, seed: int = 0, pitch: float
         elif item.kind == "pause":
             units.append(Unit(kind="pause", pause=item.value))
         elif item.kind == "event":
-            for u in event_units(item.name, int(item.value) if item.value else event_count, seed):
+            for u in event_units(item.name, int(item.value) if item.value >= 0 else event_count, seed):
                 u.contour = [(f, p + st.pitch) for f, p in u.contour]
                 u.energy *= st.volume
                 u.rate = st.speed
@@ -62,6 +62,9 @@ def plan(items: list[Item], voice: Voice, lang: str, seed: int = 0, pitch: float
         elif item.kind == "phrase":
             new_units, prev_off = _plan_phrase(item, voice, lang, seed, st, prev_off, first_phrase,
                                                emphasis)
+            for u in new_units:
+                if u.kind == "syl":
+                    u.rate *= st.speed                      # [speed] also applies to spoken text
             units += new_units
             first_phrase = False
     return units
@@ -116,10 +119,14 @@ def _plan_phrase(item: Item, voice: Voice, lang: str, seed: int, st: _State, pre
         plateau = (register + offs[k] * mel + syl_j * mel - decl_total * (frac - 0.5)
                    + (0.6 if s.stress == 2 else 0.0))
 
+        # --- contour shape: the originals do not repeat one sound; a falling "uh", an arch like
+        # "HUH", a low flat grunt and a long drawl all occur
+        shape = _pick_shape(s.stress, hash01(*key, k, "shape"), voice.variety)
+
         # --- duration / energy
         dur = NUCLEUS_DUR[s.stress] * (1.2 if s.long else 0.92)
-        dur *= 1.0 + 0.13 * hash_pm(*key, k, "dur")
-        energy = ENERGY[s.stress] * st.volume
+        dur *= 1.0 + (0.13 + 0.15 * voice.variety) * hash_pm(*key, k, "dur")
+        energy = ENERGY[s.stress] * st.volume * (1.0 + 0.12 * voice.variety * hash_pm(*key, k, "en"))
         if w.caps or w.emph:
             dur *= 1.12
             energy *= 1.22
@@ -140,19 +147,39 @@ def _plan_phrase(item: Item, voice: Voice, lang: str, seed: int, st: _State, pre
         p_hum = voice.coda_hum * (0.95 if s.stress == 2 else 0.35 if s.stress == 1 else 0.15)
         hum_coda = coda == "" and hash01(*key, k, "hum") < p_hum
 
+        if shape == "drawl":
+            dur *= 1.55
+        elif shape == "low":
+            dur *= 0.9
+            energy *= 0.85
         u = Unit(onset=onset, v1=s.v1, v2=s.v2, coda=coda, dur=dur, energy=energy,
                  hum_coda=hum_coda, tag=w.text)
         if w.caps or ex:
             u.growl = 0.3 if w.caps else 0.15
         u.creak = 0.15 if s.stress == 0 else 0.0
-        u.contour = [(0.0, plateau + glide), (0.18, plateau + 0.72 * glide),
-                     (0.42, plateau + 0.2 * glide), (0.7, plateau), (1.0, plateau - 0.7)]
+        if shape == "arch":
+            u.contour = [(0.0, plateau + 0.55 * glide), (0.22, plateau + 1.1 * glide),
+                         (0.55, plateau + 0.35 * glide), (0.8, plateau), (1.0, plateau - 0.7)]
+        elif shape == "low":
+            u.creak = max(u.creak, 0.3)
+            u.contour = [(0.0, plateau + 0.3 * glide), (0.25, plateau + 0.15 * glide),
+                         (0.5, plateau + 0.05 * glide), (0.75, plateau), (1.0, plateau - 0.8)]
+        elif shape == "drawl":
+            u.creak = max(u.creak, 0.25)
+            u.contour = [(0.0, plateau + glide), (0.3, plateau + 0.8 * glide),
+                         (0.6, plateau + 0.3 * glide), (0.85, plateau), (1.0, plateau - 1.0)]
+        else:
+            u.contour = [(0.0, plateau + glide), (0.18, plateau + 0.72 * glide),
+                         (0.42, plateau + 0.2 * glide), (0.7, plateau), (1.0, plateau - 0.7)]
 
         # inter-word gap
         if s.word_final and k < n - 1:
             u.gap_after = 0.020 + 0.030 * hash01(*key, "gap")
             if w.punct and w.punct[0] in ",;:":
                 u.gap_after += 0.05
+            # now and then the villager hesitates
+            if hash01(*key, k, "hesitate") < 0.12 * voice.variety:
+                u.gap_after += 0.10 + 0.12 * hash01(*key, k, "hesitate2")
         units.append(u)
 
     _shape_phrase_end(units, end, voice)
@@ -160,6 +187,22 @@ def _plan_phrase(item: Item, voice: Voice, lang: str, seed: int, st: _State, pre
     if pause:
         units.append(Unit(kind="pause", pause=pause))
     return units, prev_off
+
+
+def _pick_shape(stress: int, r: float, variety: float) -> str:
+    """Deterministic choice of a syllable's pitch shape; ``variety`` 0 keeps the plain falling glide."""
+    if stress == 2:
+        probs = (("arch", 0.30), ("drawl", 0.15))
+    elif stress == 1:
+        probs = (("arch", 0.20), ("low", 0.30))
+    else:
+        probs = (("low", 0.55),)
+    acc = 0.0
+    for name, p in probs:
+        acc += p * min(variety, 1.5)
+        if r < acc:
+            return name
+    return "fall"
 
 
 def _shape_phrase_end(units: list[Unit], end: str, voice: Voice) -> None:

@@ -19,6 +19,7 @@ class Voice:
     # --- pitch -----------------------------------------------------------
     base_f0: float = 102.0       # Hz, resting pitch (measured on the original sounds: ~95-110 Hz)
     melody: float = 1.0          # scales random "mumble melody" and accents
+    variety: float = 1.0         # 0 = every syllable falls the same way, 1 = mixed shapes, lengths, hesitations
     # --- vocal tract -----------------------------------------------------
     tract: float = 1.0           # formant scale (<1 = bigger head, >1 = smaller)
     nasality: float = 0.012      # 0..1 nasal coupling during vowels

@@ -45,7 +45,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--sr", type=int, default=44100, help="Abtastrate in Hz")
     ap.add_argument("--lofi", type=float, default=0.0, help="Retro-Crunch 0..1")
     ap.add_argument("--event", choices=EVENT_LIST, help="statt Text ein Villager-Geräusch erzeugen")
-    ap.add_argument("--variant", type=int, default=0, help="Variante des Geräuschs (0-2)")
+    ap.add_argument("--variant", type=int, default=0, help="Variante des Geräuschs (ambient/yes/no/trade 0-2, hurt 0-3, celebrate 0-1)")
     ap.add_argument("--set", action="append", default=[], metavar="FELD=WERT",
                     help="Stimmenfeld überschreiben, z.B. --set nasality=0.9 (mehrfach möglich)")
     ap.add_argument("--play", action="store_true", help="Abspielen, wenn ein Player gefunden wird")
