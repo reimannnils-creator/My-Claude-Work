@@ -174,7 +174,7 @@ def spectral_flux(mel: np.ndarray, w: int = 2) -> np.ndarray:
 
 @dataclass
 class DeriveConfig:
-    method: str = "flux"  # "flux" | "mid"
+    method: str = "dp"  # "dp" (Spitzen-verankerte Segmentierung) | "flux" | "mid"
     flux_win: int = 2
     mid_prior: float = 0.5  # Gewicht des Abstands zur Lückenmitte (in normiertem Mel-Fluss)
     collapse_pauses: bool = True
@@ -536,7 +536,7 @@ def align_utterance(logp: np.ndarray, ids: list[int], mel: np.ndarray, kinds: np
         out["issues"].append({"severity": "warnung", "reason": "sehr langes Sprach-Token",
                               "detail": f"Token {longs[:5].tolist()} mit {dur[longs[:5]].tolist()} Frames"})
     low = np.nonzero(spike_p < 0.1)[0]
-    if len(low) > max(2, 0.1 * n):
+    if len(low) > max(3, 0.3 * n):
         out["issues"].append({"severity": "warnung", "reason": "viele unsichere Token",
                               "detail": f"{len(low)}/{n} Token mit Spitzenwahrscheinlichkeit < 0.1"})
     return out
@@ -698,6 +698,8 @@ def extract_all(ckpt: Path, data_dir: Path, out_dir: Path, opts: ExtractOpts, li
     summary = {"n_utts": len(recs), "n_ok": int(n_ok), "n_flagged_error": int(n_err), "n_warnings": int(n_warn),
                "n_elements": int(offset), "seconds": round(time.time() - t0, 1), "ckpt": str(ckpt),
                "derive": vars(opts.derive), "sp_id": sp_id(), "thresholds": thr, "source": opts.source}
+    summary["written"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    json.dump(summary, open(out_dir / "dur_meta.json", "w"), indent=1)
     log(f"Dauern geschrieben: {summary}")
     return summary
 

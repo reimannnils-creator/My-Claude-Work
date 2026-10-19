@@ -60,21 +60,25 @@ scripts/run_bg.sh aligner1 2 env OMP_WAIT_POLICY=PASSIVE nice -n 10 /home/user/.
 
 1. **Viterbi-Forced-Alignment** (eigene numba-Implementierung, CTC-Topologie mit Blanks, Zustände `2L+1`) über die ganze Äußerung.
    Getestet gegen Brute-Force-Aufzählung aller Pfade (`test_viterbi_entspricht_brute_force`, inkl. wiederholter Token).
-2. **CTC ist spitzig.** Jedes Token hat im Pfad ein Spitzen-Intervall `[s_i, e_i]` (meist 1-2 Frames), dazwischen Blank. Die Dauer ist **nicht**
-   die Länge der Emission. Ableitung:
-   * Die Grenze zwischen Token i und i+1 liegt zwingend in der Lücke zwischen den Spitzen: `e_i < b_i <= s_{i+1}` (damit ist jedes Token >= 1 Frame, die Reihenfolge monoton und die Summe exakt).
-   * Innerhalb der Lücke wird der Frame mit der größten **spektralen Änderung** gewählt (Mittel der |Mel-Differenz| zwischen den 2 Frames links/rechts),
-     mit schwachem Prior zur Lückenmitte (`mid_prior=0,5`). Ohne Mel/Variante `mid`: Lückenmitte (= "Mitte zwischen den Spitzen").
-   * Begründung: Die Spitzenlage relativ zum Phonem ist beliebig (Beginn/Mitte/Ende); die Lückenmitte glättet nur zwischen Nachbardauern.
-     Echte Phonemgrenzen sind spektrale Sprünge. Der Vergleich ist unüberwacht messbar (Abschnitt 6).
-3. **Anfangs-/Endstille** gehören dem `<sp>` des Wrappers (erstes Token beginnt bei Frame 0, letztes endet bei `n_frames`).
-4. **Pausen ohne Klang:** `<sp>` zwischen Wörtern und Interpunktion haben oft keine hörbare Pause (Fließtext). CTC muss sie trotzdem irgendwo "emittieren",
-   die Lückenmitte würde den Nachbarn ~halbe Phonemlängen stehlen. Läufe pausenartiger Token ohne mindestens 3 stille Frames
-   (Lautheit < Schwelle: 5. + 30 % zum 90. Perzentil der Äußerung) werden deshalb auf je **1 Frame** gestaucht; die frei werdenden Frames gehen an die Nachbarn.
-   Echte Pausen behalten ihre stillen Frames.
-5. **Betonungszeichen `ˈ ˌ`** (stehen vor jedem Wort in `text_to_ids`) haben keine eigene Akustik: genau **1 Frame**, Rest an die Nachbarn.
-6. **Plausibilität/Fehlerprotokoll:** nicht ausrichtbar (zu wenige Frames), mittlere Spitzenwahrscheinlichkeit < 0,35, Greedy-PER > 0,35 (Text passt nicht zum Audio)
-   -> `ok = False` (+ Notnagel-Dauern). Warnungen (`ok` bleibt True): Sprach-Token > 1,16 s, viele Token mit Spitzenwahrscheinlichkeit < 0,1.
-   Alles steht mit Ursache in `dur_errors.jsonl`; nichts wird stillschweigend verworfen.
+2. **CTC ist spitzig – und bei einem noch jungen Modell "bündelig".** Jedes Token hat im Pfad ein Spitzen-Intervall `[s_i, e_i]` (meist 1-2 Frames),
+   dazwischen Blank. Die Dauer ist **nicht** die Länge der Emission. Die naive Ableitung (Grenze = Mitte zwischen zwei Spitzen) und auch die Variante
+   "Grenze mit größtem Mel-Fluss innerhalb der Spitzenlücke" (`--method flux`) scheitern an Spitzenbündeln: das Modell emittiert mehrere Token auf
+   2-3 aufeinanderfolgenden Frames, die Lücken sind 0-1 Frame breit, und 30 % aller Sprach-Token bekamen <= 3 Frames (35 ms), 7,6 % genau 1 Frame.
+3. **Standard: spitzen-verankerte Segmentierung (`--method dp`).** Ein DP (numba, ~4 ms je Äußerung) wählt alle Grenzen gemeinsam so, dass
+   `Σ w_f·Fluss(Grenze) − Σ Dauerstrafe − Σ w_s·Abstand(Spitze, eigenes Segment) − Σ Stillestrafen` maximal wird:
+   * **Mel-Fluss** (normiert, Mittel der |Mel-Differenz| der 2 Frames links/rechts): Phonemgrenzen sind spektrale Sprünge.
+   * **Dauer-Prior** je Symbol (Log-Normal, sigma 0,55; Erwartungswerte aus der Phonetik gesetzt: lange Vokale 100 ms, kurze 65, Diphthonge 110, Plosive 70,
+     Affrikaten 95, Frikative 85, Nasale 65, Liquide 60, Schwa 45, ʔ 35; **je Äußerung auf die Sprechdauer skaliert**, also relativ). Harte Mindestdauer 2 Frames.
+     **Das ist Vorwissen, kein Messwert** – das Verhältnis lange/kurze Vokale in den Ergebnissen (Abschnitt 6) folgt deshalb zum Teil dem Prior und ist keine Bestätigung durch die Daten.
+   * **Spitzen-Anker:** Abstand der CTC-Spitze vom eigenen Segment kostet `w_s = 0,12` je Frame (weich, nicht hart wie in der Lückenmethode) – das bindet die Segmente an die vom Modell
+     erkannte Tokenidentität und -position und löst gleichzeitig die Bündel auf.
+   * **Stille:** Stille Frames in Sprach-Token kosten (Plosive/Affrikaten ausgenommen: Verschlusslaut), nicht-stille Frames in Pausen-Token kosten. "Still" = Lautheit
+     (ln Σ Mel-Beträge) unter 5. Perzentil + 30 % zum 90. Perzentil der Äußerung.
+   * **Marker** (`ˈ ˌ`, stehen vor jedem Wort, keine eigene Akustik): genau 1 Frame. **Pausenartige Token** (`<sp>`, Interpunktion) ohne Stille: 1 Frame (kostet nichts, nimmt den Nachbarn fast nichts weg);
+     mit Stille behalten sie die stillen Frames. **Anfangs-/Endstille** gehören dem `<sp>` des Wrappers (erstes Token beginnt bei Frame 0, letztes endet bei `n_frames`).
+   * Garantiert: `sum == n_frames`, jede Dauer >= 1 (Sprach-Token >= 2), Reihenfolge monoton.
+4. **Plausibilität/Fehlerprotokoll:** nicht ausrichtbar (zu wenige Frames) -> `ok = False` (+ gleichverteilter Notnagel); mittlere Spitzenwahrscheinlichkeit bzw. Greedy-PER einer Äußerung
+   als **Ausreißer** (Median -/+ 3,5 robuste Sigma, nie schärfer als die absoluten Grenzen 0,35) -> `ok = False`; Warnungen (`ok` bleibt True): Sprach-Token > 1,16 s, > 30 % der Token mit Spitzenwahrscheinlichkeit < 0,1.
+   Alles steht mit Ursache in `dur_errors.jsonl`; nichts wird stillschweigend verworfen. `dur_diag.json` listet Konfidenz je Symbol und die unsichersten Wörter (Phonemfolgen) als Hinweis auf G2P-Fehler.
 
 @@ERGEBNISSE@@
