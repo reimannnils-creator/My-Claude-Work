@@ -1,0 +1,118 @@
+# TTS: Akustikmodell und Synthesizer
+
+Text → Phonem-IDs → **FastSpeech2-artiges Akustikmodell** → rohe Log-Mel (22,05 kHz, 80 Bänder) → Vokoder → Wellenform.
+Alles selbst implementiert und von Grund auf trainiert (keine vortrainierten Gewichte). Dateien:
+
+| Datei | Inhalt |
+|---|---|
+| `stimme/tts/model.py` | `AcousticModel`, `build_acoustic_model`, `load_acoustic_model`, Längenregulierer, Verlust |
+| `stimme/tts/data.py` | Dataset, Normierung, ID-Cache, Bucket-Batches, Hintergrund-Thread, Toy-Korpus für Tests |
+| `stimme/tts/train_am.py` | Training (`train`), Export (`export`), Benchmark (`bench`) |
+| `stimme/tts/synth.py` | `Synthesizer` (`load`, `from_components`, `synthesize`, `stream`), `ModelNotFoundError`, CLI |
+| `stimme/tts/textsplit.py` | Absätze/Sätze/Klauseln, Pausen aus Interpunktion |
+| `stimme/tts/eval_tts.py` | objektive Evaluation (siehe `docs/TTS_EVAL.md`) |
+| `configs/tts_am_{main,fast,large}.json` | Modell-/Trainingskonfigurationen |
+
+## 1. Konventionen
+
+* **Eingabe** des Modells: `wrap_ids(text_to_ids(text))` = `<sp> … <sp>` (`stimme.tts.aligner.wrap_ids`), `PAD = 0`.
+  Satzzeichen (`, . ? ! ; : -`) und `<sp>` sind eigene Symbole mit **gelernten Dauern** – so steuern sie die Pausen.
+* **Dauern** (Aligner): ganze Mel-Frames (11,6 ms) je Symbol, Summe = Frames der Äußerung (`tts/dur.u16`, `dur_index.jsonl`).
+  Der Dauer-Prädiktor arbeitet in `ln(1+Dauer)`; Inferenz: `expm1`, durch `speed` geteilt, **kumulativ gerundet**
+  (Gesamtlänge und Rhythmus bleiben erhalten, kein Symbol fällt durch Runden auf 0 weg).
+* **Normierung** (aus den Train-Frames, im Checkpoint-`meta` und als Buffer im Modell): Mel je Band z-normiert (`meta.json` des
+  Daten-Agenten), Pitch = `ln(F0 [Hz])` z-normiert über stimmhafte Frames (stimmlos = 0 plus Stimmhaft-Flag), Energie = `ln(1+E)`
+  z-normiert (E = L2-Norm des Betragsspektrums). `infer` gibt **rohe** Log-Mel zurück (denormalisiert) – der Vokoder erwartet das.
+* **Checkpoint**: `{"config", "state_dict", "meta"}`; `load_acoustic_model` baut das Modell nur aus `config`. Trainings-Checkpoints
+  tragen zusätzlich `train_state` (Rohgewichte, Optimizer, Schritt, Datenposition, Laufzeit); ihr `state_dict` sind die **EMA-Gewichte**,
+  also direkt ladbar. Export: fp16-Matrizen, ca. 25 MB (`main`).
+
+## 2. Architektur (`configs/tts_am_main.json`, 12,4 M Parameter)
+
+```
+ids ─ Embedding(64→256) + Sinus-Position ─ Encoder: 4 × FFT-Block (Pre-LN, 4 Köpfe, Conv-FFN k=5, 256→1024→256)
+      │
+      ├─ Dauer-Prädiktor (2 × Conv k=3 / 256, Linear) → ln(1+d)                       Verlust: MSE(ln(1+d))
+      ▼
+   Längenregulierer (searchsorted + gather, batch-fähig)  + Positionsmerkmale je Frame (rel. Position im Symbol, ln-Dauer,
+      │                                                     Frames seit Beginn / bis Ende, je ≤ 8)
+      ▼
+   Reduktion r=2: zwei Frames → ein Decoder-Schritt (Konkatenation + Linear)   ⇒ Decoder arbeitet mit halber Sequenzlänge
+      ├─ Pitch-Prädiktor  (2 × Conv k=3 / 128) → r × (ln-F0, Stimmhaft-Logit)     Verlust: MSE (nur stimmhaft) + BCE
+      ├─ Energie-Prädiktor (2 × Conv k=3 / 128) → r × Energie                      Verlust: MSE
+      │   Pitch/Energie auf Frame-Ebene, Einbettung per Conv k=3; Training: Teacher-Forcing, Inferenz: Vorhersage
+      ▼
+   Decoder: 4 × FFT-Block (Conv-FFN k=3, 256→768→256) → Linear(256→r·80) → [optional Postnet: 3 × Conv k=5]   Verlust: L1
+```
+
+* **Pre-LN, kein Dropout** in den FFT-Blöcken (nur in den kleinen Prädiktoren): Dropout kostete auf der CPU durch `bernoulli_`
+  ~16 % der Schrittzeit und bringt bei ~11 h Daten und < 100 Epochen nichts.
+* **Padding-Invarianz** (getestet): Pad-Positionen sind in Attention (Bias) und Faltung (maskierte Eingabe) wirkungslos; das Ergebnis einer
+  Äußerung ist im Batch identisch mit dem Einzelaufruf (Abweichung ~1e-6).
+* **Ausgabeköpfe in fp32** (auch unter bf16-Autocast): Mel-, Dauer-, Pitch- und Energie-Ausgänge behalten volle Genauigkeit.
+* `infer(ids, speed, pitch_shift, durations=None, dur_noise, pitch_noise, energy_noise, seed, return_aux)`:
+  `speed` teilt die Dauern; `pitch_shift` addiert Halbtöne auf stimmhaften Frames (+12 = F0 ×2, getestet); `durations` erzwingt
+  Referenzdauern (für Evaluation); `*_noise` = zeitlich geglättetes Rauschen (Hann ~16 Frames) auf ln-Dauer / Pitch / Energie
+  für lebendigere Prosodie (Standard 0, **nicht auf Natürlichkeit geprüft**).
+
+### Gegen Über-Glättung
+L1 statt L2 (Median statt Mittel), Mel-L1 im **rohen** Log-Raum (Bandgewicht = Std_Band / Mittel-Std, damit der Fehler in ln-Einheiten
+zählt, nicht in z-Einheiten), optionales Postnet (`tts_am_large.json`), optionaler **GV-Verlust** (`gv`: |Std_zeit(gen) − Std_zeit(echt)|
+je Band und Äußerung, Gewicht 0,05 in den Konfigurationen). Die Wirkung ist hier nur über das GV-Verhältnis (`docs/TTS_EVAL.md`)
+messbar, nicht über das Gehör.
+
+## 3. Daten (`data.py`)
+
+* Eingaben: `manifest.jsonl`, `mel.f16`, `f0.f16`, `energy.f16` (Memmaps), `dur.u16` + `dur_index.jsonl`, Split laut Manifest
+  (train / val 120 / test 120).
+* **ID-Cache** `tts/ids.jsonl` (+ `ids_meta.json` mit Symbol-Prüfsumme und Text-Hash): einmal `text_to_ids` + `wrap_ids` für alle
+  Texte (17 s), danach nur Lesen; veraltet der Cache (Symbole/Texte geändert), wird er neu gebaut.
+* **Prüfungen beim Laden** (nichts wird stillschweigend verworfen, der Bericht nennt jede Ursache): Dauern vorhanden und `ok`, `len(ids) == n`,
+  `sum(dur) == n_frames`, Länge 24–1100 Frames, ≤ 400 Symbole.
+* **Batches**: je Epoche deterministisch (Seed, Epoche) gemischt, in Blöcken von 600 Äußerungen nach Länge sortiert, gefüllt bis
+  `Batchgröße × längste Äußerung ≤ max_frames` (Padding eingerechnet; Standard 8000 Frames ≈ 28 Äußerungen), Batches gemischt.
+  Ein Hintergrund-Thread bereitet 3 Batches vor. Resume setzt exakt an (Epoche, Batch) fort.
+
+## 4. Training (`train_am.py`)
+
+```bash
+scripts/run_bg.sh am_main 2 /home/user/.venv-stimme/bin/python -m stimme.tts.train_am \
+    --config configs/tts_am_main.json --run am_main --threads 2 --max-hours 5            # [--resume]
+python -m stimme.tts.train_am export --run am_main                                       # -> models/tts/am.pt (fp16)
+python -m stimme.tts.train_am bench --config configs/tts_am_main.json --threads 1        # Schrittzeit mit Zufallsdaten
+```
+
+* Verlust: `1·Mel-L1 (+1·Postnet) + 1·Dauer + 0,5·Pitch + 0,1·Stimmhaft-BCE + 0,5·Energie + 0,05·GV`.
+* AdamW (β = 0,9/0,98, Weight-Decay 0,01 ohne Bias/Norm), Spitzen-LR 1e-3, Grad-Clip 1,0, **zeitbasierter LR-Plan**: 500 Schritte
+  Warmup, danach Cosine über den Anteil `verstrichene Zeit / (max-hours·3600)` bis 2 % der Spitze; Laufzeit inkl. Evaluation und
+  Checkpoints zählt. EMA der Gewichte (Decay 0,999, mit Anlauf `(1+t)/(10+t)`).
+* bf16-Autocast im Vorwärtslauf, Gewichte/Optimizer/Verluste fp32. Nicht endliche Gradienten überspringen den Schritt (Warnung im Log).
+* Atomare Checkpoints (tmp + `os.replace`) alle 8 min und bei Ende; **SIGTERM/SIGINT**: Schritt beenden, Checkpoint, Export, Exit 0
+  (getestet per Unterprozess). `--resume` stellt Rohgewichte, EMA, Optimizer, Schrittzähler, Datenposition und verbrauchte Zeit wieder her.
+* Log alle ~30 s (`log.txt`, `metrics.jsonl`): Schritt, Epoche, Einzelverluste, LR, Grad-Norm, Frames/s, Rest; alle 6 min **Val**
+  (60 Äußerungen, EMA-Gewichte): Mel-L1 (roh, ln) mit Teacher-Forcing und mit vorhergesagtem Pitch/Energie, Dauer-MAE, Längenverhältnis,
+  F0-RMSE (Halbtöne), F0-Korrelation, Stimmhaft-Genauigkeit. `ckpt_best.pt` = bestes Val-Mel-L1 (Synthesepfad).
+
+## 5. Synthesizer (`synth.py`, `textsplit.py`)
+
+```bash
+python -m stimme.tts.synth "Guten Morgen, ich hoffe, Sie haben gut geschlafen." -o out.wav [--speed 1.0] [--pitch 0] [--vocoder neural|griffinlim]
+```
+
+1. `split_paragraphs` (Leerzeile = Absatz; Zeilenumbruch ohne Satzzeichen vor Großbuchstaben = Punkt) → je Absatz `normalize` →
+   Sätze (`split_sentences`) → Klauseln.
+2. **Sätze**: Satzzeichenfolge `. ! ? …` gefolgt von Großbuchstabe/Ziffer/Öffner. Kein Satzende nach Abkürzungen (`z. B.`, `Dr.`, `ca.`, `usw.` nur vor
+   Großbuchstabe), Initialen (`A. Merkel`), Ordnungszahlen/Datum (`3. Oktober`; `1989. Dann` trennt), Dezimal-/Uhrzeit-/URL-Punkten;
+   Schlussanführungszeichen bleiben beim Satz, `?"` + Kleinbuchstabe setzt den Satz fort.
+3. **Klauseln**: > 25 Wörter werden rekursiv an `, ; : –` balanciert geteilt (mind. 3 Wörter je Seite), sonst hart nahe der Mitte
+   (bevorzugt vor Konjunktionen; Komma wird angehängt). Der **erste** Chunk ist auf 14 Wörter begrenzt (geringe Latenz bis zum ersten Audio).
+   Fehlt am Chunk-Ende ein Satzzeichen, wird `.` angehängt (Intonation).
+4. Je Chunk: IDs (`g2p.to_phonemes` → `phonemes.encode` → `wrap_ids`) → Akustikmodell → Vokoder → NaN/Inf bereinigen, Mittelwert abziehen + Hochpass 20 Hz,
+   Randstille wegschneiden (Schwelle −45 dB re. lautestem 5-ms-Frame), **Lautheit** (RMS über aktive Frames −23 dBFS, Verstärkung so
+   begrenzt, dass der Spitzenwert ≤ 0,95 bleibt: kein Clipping), 6-ms-Halb-Cosinus-Fades.
+5. **Zusammensetzen**: 80 ms Stille vorn und hinten; Pause nach dem Chunk aus dem Satzzeichen: `.`/`!` 380 ms, `?` 400 ms, `:`/`;` 260 ms, `,` 170 ms,
+   harte Teilung 100 ms, Absatz 800 ms (geteilt durch `speed`). Es gibt keine Überlappung, daher gilt exakt
+   **`concat(stream(text)) == synthesize(text)`** (getestet; beide benutzen dieselbe Chunk-Planung).
+6. Eingaben ohne sprechbaren Inhalt (leer, `!!!`, Emoji) liefern 0,1 s Stille und nie eine Ausnahme. `speed` ∈ [0,5; 2], `pitch_shift` ∈ [−12; 12] werden begrenzt.
+7. Fehlen Gewichte: `ModelNotFoundError` (Unterklasse von `FileNotFoundError`) mit deutscher Meldung und Trainingsbefehl, getrennt für Akustikmodell
+   (`models/tts/am.pt`) und Vokoder (`models/tts/vocoder.pt`; `vocoder="griffinlim"` als Notfall).

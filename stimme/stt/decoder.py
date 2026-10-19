@@ -100,6 +100,8 @@ class CTCBeamSearch:
     beam_size: Anzahl behaltener Präfixe je Frame. token_prune: Tokens mit ln p <= Schwelle werden nicht expandiert.
     top_k: höchstens so viele Tokens je Frame expandieren (die wahrscheinlichsten). lm_weight/word_bonus/oov_penalty: siehe Modul.
     use_bos/use_eos: ``<s>`` als Kontext des ersten Wortes bzw. ``</s>`` am Ende bewerten.
+    early_oov: verlässt das offene Wort den Präfixbaum des LM-Vokabulars, wird ``oov_penalty`` sofort (nicht erst beim Wortende)
+    verbucht, ``oov_char_penalty`` je weiteres Zeichen. Das hält Verwechslungs-/Verschmelzungs-Hypothesen aus dem Beam.
     """
 
     def __init__(
@@ -111,10 +113,11 @@ class CTCBeamSearch:
         word_bonus: float = 1.0,
         token_prune: float = -10.0,
         top_k: int = 20,
-        oov_penalty: float = -3.0,
+        oov_penalty: float = -5.0,
         use_bos: bool = True,
         use_eos: bool = True,
         early_oov: bool = True,
+        oov_char_penalty: float = 0.0,
     ):
         self.tokenizer = tokenizer
         self.lm = lm
@@ -126,6 +129,7 @@ class CTCBeamSearch:
         self.oov_penalty = float(oov_penalty)
         self.use_bos, self.use_eos = use_bos, use_eos
         self.early_oov = early_oov
+        self.oov_char_penalty = float(oov_char_penalty)
         self.pieces = token_strings(tokenizer)
         # je Token: Teile zwischen Wortmarkern; Teil 0 setzt das aktuelle Wort fort, jeder weitere beginnt ein neues
         self._parts = [p.split(WORD_MARK) for p in self.pieces]
@@ -180,9 +184,13 @@ class CTCBeamSearch:
                 hist, nw = hist2, nw + 1
             cur = parts[i]
             paid = False
-        if self._has_prefix is not None and cur and not paid and not self._has_prefix(cur):
-            lm_acc += self.oov_penalty  # Wort hat das Lexikon verlassen: Strafe sofort, damit die Beam-Auswahl sie sieht
-            paid = True
+        if self._has_prefix is not None and cur:
+            if not paid:
+                if not self._has_prefix(cur):
+                    lm_acc += self.oov_penalty  # Wort hat das Lexikon verlassen: Strafe sofort, damit die Beam-Auswahl sie sieht
+                    paid = True
+            elif len(parts) == 1:
+                lm_acc += self.oov_char_penalty * len(parts[0])  # weitere Zeichen ausserhalb des Lexikons (gegen Wort-Verschmelzung)
         ch = _Node(node, tok, cur, hist, lm_acc, nw, words, paid)
         node.children[tok] = ch
         return ch

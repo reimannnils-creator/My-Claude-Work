@@ -223,3 +223,10 @@ def test_real_text_frontend_plumbing():
     assert w.dtype == np.float32 and np.isfinite(w).all() and len(w) > 22050 * 0.5
     ids = S._wrap(s.ids_fn("hallo, welt."))
     assert ids[0] == ids[-1] == phonemes.SP
+
+
+def test_bf16_inference_option_and_prosody_noise(syn):
+    s = S.Synthesizer.from_components(syn.am, syn.vocoder, ids_fn=_ids_fn, normalize=lambda x: x, am_bf16=True,
+                                      dur_noise=0.05, pitch_noise=0.1, energy_noise=0.1)
+    w = s.synthesize("Hallo Welt, das ist ein Test.")
+    assert w.dtype == np.float32 and np.isfinite(w).all() and np.abs(w).max() <= 0.95 + 1e-6

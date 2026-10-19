@@ -447,7 +447,7 @@ def create_app(recognizer: Any = None, synthesizer: Any = None, *, demo: bool | 
     @app.get("/v1/models", dependencies=[api])
     async def models() -> dict:
         st = manager.status()
-        tts_f, stt_f = manager.engine_features("tts"), manager.engine_features("stt")
+        tts_f = manager.engine_features("tts")
         return {"object": "list", "data": [
             {"id": "stimme-tts", "object": "model", "created": 0, "owned_by": "stimme", "type": "tts", "voices": ["thorsten"],
              "sample_rate": tts_f["sample_rate"], "capabilities": {"speed": True, "pitch": tts_f["pitch"], "streaming": True},

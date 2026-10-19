@@ -336,3 +336,27 @@ def test_eval_corpus_and_report_on_toy(toy, tmp_path):
                                   wer=dict(skipped=True, reason="kein Recognizer")))
     txt = (tmp_path / "report.md").read_text()
     assert "mel_l1" in txt and "übersprungen" in txt.lower() and json.loads((tmp_path / "metrics.json").read_text())["tag"] == "t"
+
+
+@pytest.mark.skipif(not (C.TTS_DATA / "dur.u16").is_file() or not (C.TTS_DATA / "dur_index.jsonl").is_file(),
+                    reason="echte Dauern (Aligner) noch nicht vorhanden")
+def test_real_data_smoke():
+    c = D.load_corpus(verbose=False)
+    assert c.report["n_used"] > 10000, c.report
+    idx = c.split("train")[:6]
+    b = c.collate(idx)
+    assert torch.equal(b["dur"].sum(1), b["mel_len"])
+    m = M.build_acoustic_model(dict(SMALL))
+    n = c.norm
+    m.set_stats(n.mel_mean, n.mel_std, n.f0_mean, n.f0_std, n.energy_mean, n.energy_std)
+    out = m(b["ids"], b["dur"], b["f0"], b["voiced"], b["energy"])
+    loss, st = M.acoustic_loss(out, b, M.mel_bin_weights(m.mel_std))
+    assert torch.isfinite(loss) and st["mel"] < 3.0
+    assert 0.3 < float(b["voiced"].mean()) < 0.8
+
+
+def test_bench_runs_with_small_config():
+    cfg = T.load_config(None)
+    cfg["model"].update(SMALL)
+    r = T.bench(cfg, 1, frames=600, utt_frames=100, steps=2, warm=1)
+    assert r["frames_per_s"] > 0 and r["params_m"] > 0 and r["cpu_s"] > 0

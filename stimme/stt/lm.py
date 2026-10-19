@@ -542,14 +542,14 @@ class NGramLM:
         vocab: Sequence[str] | str | os.PathLike | None = None,
         min_count: int = 1,
         discounts: dict[int, tuple[float, float, float]] | None = None,
-        discount_source: str = "first",
+        discount_source: str = "weighted",
         block_lines: int = 300_000,
         verbose: bool = False,
     ) -> _FullModel:
         """Zählen + Kneser-Ney-Schätzung ohne Pruning. ``corpus_files``: Pfade oder ``(Pfad, ganzzahliges Gewicht)``.
         ``vocab``: fertige Wortliste/Datei (``Wort<TAB>Zähler``) statt Zählen; ``discounts``: feste Rabatte je Ordnung (Tests).
-        ``discount_source``: "first" = Rabatte aus den ungewichteten Zählern der ersten Quelle (robust bei Gewichten, die die
-        Zähler-Zähler verzerren), "weighted" = aus den gewichteten Zählern."""
+        ``discount_source``: "weighted" (Standard) = Rabatte aus den gewichteten Zählern; "first" = aus den ungewichteten Zählern
+        der ersten Quelle (Messung: MLS-Held-out-Perplexität 993 vs 1008, deshalb "weighted")."""
         if not 1 <= order <= 3:
             raise ValueError("order muss 1..3 sein")
         files = [(f, 1) if isinstance(f, (str, os.PathLike)) else (f[0], int(f[1])) for f in corpus_files]

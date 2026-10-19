@@ -152,10 +152,15 @@ CPU-Zeiten (`time.process_time`) sind verlässlicher. Modell: Conformer-CTC d=25
 
 Einordnung: Zwischenergebnisse kommen alle ~0,55 s Audio (152 in 88,7 s); ihre Rechenzeit liegt bei ~10-15 % des Intervalls (CPU-Zeit) und
 bleibt damit deutlich unter der Chunk-/Intervalldauer; unter Last (Wandzeit) stieg das einzelne `feed` mit Zwischenergebnis bis 0,4 s.
-Die Latenz bis zum Final eines Satzes ist die Endpoint-Stille (0,7 s) + Nachlauf-Rechnung (~0,1-0,2 s) = ~0,8-0,9 s nach Sprachende.
 Offline-RTF auf 20 MLS-Dev-Äußerungen mit dem 7-Schritt-Checkpoint (greedy): 0,028 (Wand, unter Last).
-**Nicht gemessen:** Beam-Search-Zeit mit echtem LM und trainiertem Modell (kein trainiertes Modell/LM zum Messzeitpunkt vorhanden); das
-Zwischenergebnis ist greedy, die Beam-Search läuft nur je Final (<= 16 s Audio).
+
+**Beam-Search + LM (der größte Posten je Final):** reine Python-Beam-Search (`CTCBeamSearch`, beam 24) mit dem echten 3-Gramm-LM
+`text/lm_w2.bin` (200 000 Wörter, 54 MB; Laden 8,8 s, ~540 MB RSS), 1 Thread, Last ~10, auf synthetischen Posteriors aus 8 echten
+MLS-Dev-Transkripten (8-15 s, 49-96 BPE-Token): 365-1229 ms je Segment, Mittel 590-740 ms (zwei Läufe), **RTF 0,04-0,12**. Greedy auf
+denselben Posteriors: < 7 ms. Die Latenz bis zum Final eines Satzes ist damit Endpoint-Stille (0,7 s) + Forward (0,1-0,2 s) + Beam-Search
+(0,4-1,2 s) = **~1,2-2,1 s nach Sprachende** (unter Last, ohne LM ~0,85 s); `feed` blockiert während dieser Rechnung. Zwischenergebnisse sind
+greedy ohne LM und kosten nur den Forward.
+**Nicht gemessen:** Beam-Search-Zeit auf Posteriors eines *trainierten* Modells (zum Messzeitpunkt gab es nur einen 7-Schritt-Checkpoint).
 
 ## VAD: gemessene Robustheit (54 MLS-Dev-Äußerungen aus 18 Row-Groups; 24 davon mit Rauschen)
 

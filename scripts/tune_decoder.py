@@ -119,7 +119,8 @@ DEFAULT_GRID = {
     "lm_weight": [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.3],
     "word_bonus": [-1.0, 0.0, 0.5, 1.0, 1.5, 2.0, 3.0],
     "beam_size": [24],
-    "oov_penalty": [-3.0],
+    "oov_penalty": [-3.0, -5.0, -7.0],
+    "oov_char_penalty": [0.0, -0.5, -1.0],
 }
 
 
@@ -127,7 +128,8 @@ def tune(logps, refs, tokenizer, lm, grid: dict | None = None, search: str = "co
          rounds: int = 2, verbose: bool = True) -> dict:
     """Gitter-/Koordinatensuche. Rückgabe: {"best": {...}, "wer": float, "table": [...], "greedy_wer": float}."""
     grid = {**DEFAULT_GRID, **(grid or {})}
-    cur = {"beam_size": grid["beam_size"][-1], "lm_weight": 0.5, "word_bonus": 1.0, "oov_penalty": -3.0, "token_prune": -10.0, "top_k": 20}
+    cur = {"beam_size": grid["beam_size"][-1], "lm_weight": 0.5, "word_bonus": 1.0, "oov_penalty": -5.0, "oov_char_penalty": -0.5,
+           "token_prune": -10.0, "top_k": 20}
     cur.update(base or {})
     table: list[dict] = []
     seen: dict[tuple, float] = {}
@@ -140,7 +142,7 @@ def tune(logps, refs, tokenizer, lm, grid: dict | None = None, search: str = "co
             table.append({**p, "wer": round(w, 5), "sec_per_utt": round(sec, 4)})
             if verbose:
                 print(f"  beam={p['beam_size']:<3} lm_w={p['lm_weight']:<4} bonus={p['word_bonus']:<4} oov={p['oov_penalty']:<5} "
-                      f"WER={w * 100:6.2f} %  ({sec * 1000:.0f} ms/Äusserung)", flush=True)
+                      f"oov_char={p['oov_char_penalty']:<5} WER={w * 100:6.2f} %  ({sec * 1000:.0f} ms/Äusserung)", flush=True)
         return seen[key]
 
     greedy = wer(refs, [greedy_decode(lp, tokenizer).text for lp in logps])
@@ -150,7 +152,7 @@ def tune(logps, refs, tokenizer, lm, grid: dict | None = None, search: str = "co
         print(f"greedy WER = {greedy * 100:.2f} %\nBeam ohne LM WER = {no_lm * 100:.2f} % ({no_lm_sec * 1000:.0f} ms/Äusserung)", flush=True)
     if lm is None:
         return {"best": no_lm_params, "wer": no_lm, "table": table, "greedy_wer": greedy, "beam_no_lm_wer": no_lm}
-    keys = ["lm_weight", "word_bonus", "oov_penalty", "beam_size"]
+    keys = ["lm_weight", "word_bonus", "oov_penalty", "oov_char_penalty", "beam_size"]
     if search == "grid":
         best_w, best = float("inf"), dict(cur)
         for combo in itertools.product(*(grid[k] for k in keys)):
@@ -194,7 +196,7 @@ def selftest(verbose: bool = True, n_utts: int = 40) -> dict:
         lm = NGramLM.train([str(f)], vocab_size=100, order=3, dtype=np.float32)
     refs = [" ".join(rng.choice(templ)) for _ in range(n_utts)]
     logps = [synth_logp(tok.encode(r), tok.n_vocab, rng, boost=4.0, noise=0.7, p_swap=0.2, margin=0.8) for r in refs]
-    return tune(logps, refs, tok, lm, grid={"lm_weight": [0.0, 0.4, 0.8, 1.2], "word_bonus": [0.0, 1.0, 2.0], "beam_size": [24], "oov_penalty": [-3.0]},
+    return tune(logps, refs, tok, lm, grid={"lm_weight": [0.0, 0.4, 0.8, 1.2], "word_bonus": [0.0, 1.0, 2.0], "beam_size": [24], "oov_penalty": [-5.0], "oov_char_penalty": [-0.5]},
                 verbose=verbose)
 
 
@@ -210,6 +212,7 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--word-bonuses", type=float, nargs="+")
     ap.add_argument("--beams", type=int, nargs="+")
     ap.add_argument("--oov-penalties", type=float, nargs="+")
+    ap.add_argument("--oov-char-penalties", type=float, nargs="+")
     ap.add_argument("--token-prune", type=float, default=-10.0)
     ap.add_argument("--top-k", type=int, default=20)
     ap.add_argument("--out", help="schreibt das beste Parameter-Set als JSON (z. B. decode.json)")
@@ -231,7 +234,8 @@ def main(argv: list[str] | None = None) -> None:
     tok = BPETokenizer.load(a.bpe)
     lm = NGramLM.load(a.lm) if a.lm else None
     grid: dict = {}
-    for key, val in (("lm_weight", a.lm_weights), ("word_bonus", a.word_bonuses), ("beam_size", a.beams), ("oov_penalty", a.oov_penalties)):
+    for key, val in (("lm_weight", a.lm_weights), ("word_bonus", a.word_bonuses), ("beam_size", a.beams), ("oov_penalty", a.oov_penalties),
+                     ("oov_char_penalty", a.oov_char_penalties)):
         if val:
             grid[key] = val
     print(f"{len(logps)} Äusserungen, V={logps[0].shape[1]}, LM={'ja' if lm else 'nein'}", flush=True)

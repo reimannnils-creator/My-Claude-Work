@@ -45,6 +45,9 @@ DEFAULT_MODEL_CFG: dict[str, Any] = {
     # entsteht per cumsum über die Zeit (harmonische Phasenkohärenz ist dann Architektur statt Lernaufgabe);
     # "direct" = absolute Phase als (Re, Im)-Paar je Frame (Vocos).
     "phase": "if",
+    # Optionale F0-Konditionierung (3 zusätzliche Eingangskanäle: ln(f0/125)/0,25 | stimmhaft | bekannt). Fehlt F0 (None/NaN), ist
+    # "bekannt"=0 und die Kanäle sind 0; das Training würfelt F0 zufällig weg, damit der Vokoder auch ohne F0 funktioniert.
+    "f0_cond": False,
 }
 
 
@@ -97,7 +100,8 @@ class VocoderNet(nn.Module):
         self.register_buffer("in_mean", torch.tensor(float(c["in_mean"])), persistent=False)
         self.register_buffer("in_std", torch.tensor(float(c["in_std"])), persistent=False)
         self.register_buffer("window", torch.hann_window(self.n_fft, periodic=True), persistent=False)
-        self.embed = nn.Conv1d(int(c["n_mels"]), dim, k, padding=k // 2)
+        self.f0_cond = bool(c["f0_cond"])
+        self.embed = nn.Conv1d(int(c["n_mels"]) + (3 if self.f0_cond else 0), dim, k, padding=k // 2)
         self.norm_in = nn.LayerNorm(dim, eps=1e-6)
         self.blocks = nn.ModuleList(
             [ConvNeXtBlock1d(dim, int(c["intermediate_mult"]) * dim, k, ls) for _ in range(L)]
@@ -124,18 +128,31 @@ class VocoderNet(nn.Module):
         """Frames je Seite, von denen ein Ausgabe-Frame des Backbones abhängt (Embedding + alle Depthwise-Convs)."""
         return (1 + self.num_layers) * (self.kernel_size // 2)
 
-    def backbone(self, logmel: torch.Tensor) -> torch.Tensor:
-        """``[B, T, 80]`` -> ``[B, T, dim]`` (Autocast-fähig)."""
+    @staticmethod
+    def f0_features(f0: torch.Tensor | None, like: torch.Tensor) -> torch.Tensor:
+        """``f0`` ``[B, T]`` in Hz (0 = stimmlos, NaN = unbekannt) -> ``[B, T, 3]``; ``None`` = überall unbekannt."""
+        if f0 is None:
+            return like.new_zeros(like.shape[0], like.shape[1], 3)
+        f0 = f0.to(like.dtype)
+        known = (~torch.isnan(f0)).to(like.dtype)
+        voiced = (f0 > 0).to(like.dtype)
+        lf0 = torch.where(f0 > 0, torch.log(f0.clamp_min(30.0) / 125.0) / 0.25, torch.zeros_like(f0))
+        return torch.stack((lf0, voiced, known), dim=-1)
+
+    def backbone(self, logmel: torch.Tensor, f0: torch.Tensor | None = None) -> torch.Tensor:
+        """``[B, T, 80]`` (+ optional ``f0 [B, T]``) -> ``[B, T, dim]`` (Autocast-fähig)."""
         x = (logmel - self.in_mean) / self.in_std
+        if self.f0_cond:
+            x = torch.cat([x, self.f0_features(f0, x)], dim=-1)
         x = self.embed(x.transpose(1, 2)).transpose(1, 2)
         x = self.norm_in(x)
         for blk in self.blocks:
             x = blk(x)
         return self.norm_out(x)
 
-    def frame_params(self, logmel: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
+    def frame_params(self, logmel: torch.Tensor, f0: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
         """``[B, T, 80]`` -> ``(log-Betrag, a, b)`` je ``[B, T, F]`` (fp32; b nur im Modus ``direct``). Rein lokal (endlicher Empfangsbereich)."""
-        h = self.backbone(logmel)
+        h = self.backbone(logmel, f0)
         with torch.autocast("cpu", enabled=False):
             o = self.head(h.float())
         F_ = self.n_bins
@@ -166,17 +183,17 @@ class VocoderNet(nn.Module):
             spec = torch.complex(mag * cos, mag * sin)
         return spec.transpose(1, 2)
 
-    def spectrum(self, logmel: torch.Tensor) -> torch.Tensor:
+    def spectrum(self, logmel: torch.Tensor, f0: torch.Tensor | None = None) -> torch.Tensor:
         """``[B, T, 80]`` -> komplexes STFT ``[B, n_bins, T]`` (fp32; Backbone unter dem äusseren Autocast-Kontext)."""
-        return self.compose(*self.frame_params(logmel))
+        return self.compose(*self.frame_params(logmel, f0))
 
     def istft(self, spec: torch.Tensor) -> torch.Tensor:
         """Komplexes STFT ``[B, n_bins, T]`` -> Wellenform ``[B, (T-1)*hop]`` (fp32, ``center=True``)."""
         with torch.autocast("cpu", enabled=False):
             return torch.istft(spec, self.n_fft, self.hop, self.n_fft, self.window, center=True)
 
-    def forward(self, logmel: torch.Tensor) -> torch.Tensor:
-        return self.istft(self.spectrum(logmel))
+    def forward(self, logmel: torch.Tensor, f0: torch.Tensor | None = None) -> torch.Tensor:
+        return self.istft(self.spectrum(logmel, f0))
 
 
 def build_vocoder(cfg: dict | None = None) -> VocoderNet:
@@ -219,30 +236,34 @@ class Vocoder:
         self.meta = meta or {}
 
     @torch.inference_mode()
-    def _spec_chunked(self, mel: torch.Tensor) -> torch.Tensor:
+    def _spec_chunked(self, mel: torch.Tensor, f0: torch.Tensor | None) -> torch.Tensor:
         T = mel.shape[0]
         r = self.net.receptive_radius
         use_bf16 = self.precision == "bf16"
         core = max(self.chunk_frames, 1)
 
-        def run(m: torch.Tensor) -> tuple[torch.Tensor, ...]:
+        def run(lo: int, hi: int) -> tuple[torch.Tensor, ...]:
+            f = None if f0 is None else f0[lo:hi].unsqueeze(0)
             with torch.autocast("cpu", dtype=torch.bfloat16, enabled=use_bf16):
-                return tuple(None if x is None else x[0] for x in self.net.frame_params(m.unsqueeze(0)))
+                return tuple(None if x is None else x[0] for x in self.net.frame_params(mel[lo:hi].unsqueeze(0), f))
 
         if T <= core + 2 * r:
-            parts = [run(mel)]
+            parts = [run(0, T)]
         else:
             parts = []
             for a in range(0, T, core):
                 b = min(a + core, T)
                 lo, hi = max(a - r, 0), min(b + r, T)
-                parts.append(tuple(None if x is None else x[a - lo:b - lo] for x in run(mel[lo:hi])))
+                parts.append(tuple(None if x is None else x[a - lo:b - lo] for x in run(lo, hi)))
         cat = [None if parts[0][i] is None else torch.cat([p[i] for p in parts], dim=0).unsqueeze(0) for i in range(3)]
         return self.net.compose(*cat)[0]  # [F, T]
 
     @torch.inference_mode()
-    def mel_to_wav(self, logmel: np.ndarray | torch.Tensor) -> np.ndarray:
-        """Log-Mel ``[T, 80]`` (roh, ln) -> ``np.float32[(T-1)*256]`` in [-1, 1]."""
+    def mel_to_wav(self, logmel: np.ndarray | torch.Tensor, f0: np.ndarray | torch.Tensor | None = None) -> np.ndarray:
+        """Log-Mel ``[T, 80]`` (roh, ln) -> ``np.float32[(T-1)*256]`` in [-1, 1].
+
+        ``f0`` (optional, nur für Modelle mit ``f0_cond``): ``[T]`` in Hz je Mel-Frame, 0 = stimmlos; ohne F0 arbeitet auch ein
+        F0-konditioniertes Modell (schlechter, siehe docs/TTS_VOKODER.md)."""
         mel = torch.as_tensor(logmel, dtype=torch.float32)
         if mel.dim() == 3 and mel.shape[0] == 1:
             mel = mel[0]
@@ -251,7 +272,13 @@ class Vocoder:
         if mel.shape[0] < 2:
             return np.zeros(0, dtype=np.float32)
         mel = mel.to(self.device)
-        spec = self._spec_chunked(mel).unsqueeze(0)
+        f0t = None
+        if f0 is not None and self.net.f0_cond:
+            f0t = torch.as_tensor(np.asarray(f0, dtype=np.float32)).reshape(-1).to(self.device)
+            if abs(f0t.shape[0] - mel.shape[0]) > 2:
+                raise ValueError(f"f0 hat {f0t.shape[0]} Frames, das Mel {mel.shape[0]}")
+            f0t = torch.nn.functional.pad(f0t, (0, max(0, mel.shape[0] - f0t.shape[0])))[:mel.shape[0]]
+        spec = self._spec_chunked(mel, f0t).unsqueeze(0)
         wav = self.net.istft(spec)[0]
         return wav.clamp(-1.0, 1.0).cpu().numpy().astype(np.float32)
 
@@ -269,7 +296,7 @@ class GriffinLimVocoder:
     def __init__(self, n_iter: int = 60):
         self.n_iter = n_iter
 
-    def mel_to_wav(self, logmel: np.ndarray | torch.Tensor) -> np.ndarray:
+    def mel_to_wav(self, logmel: np.ndarray | torch.Tensor, f0: np.ndarray | None = None) -> np.ndarray:
         try:
             from stimme.audio.features import griffin_lim
         except ImportError as e:  # pragma: no cover - nur wenn auch das Audio-Modul fehlt

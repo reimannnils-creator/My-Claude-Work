@@ -63,6 +63,10 @@ class Word(NamedTuple):
     end: float
     confidence: float  # 0..1, geometrisches Mittel der Token-Posteriors
 
+    @property
+    def word(self) -> str:  # Alias (Server-Konvention: ``w.word``)
+        return self.text
+
 
 @dataclass
 class SegmentResult:

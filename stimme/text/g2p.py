@@ -67,7 +67,14 @@ def _lexicon() -> dict[str, tuple[str, ...]]:
             if len(cols) < 2:
                 continue
             word = cols[0].strip().lower()
-            lex[word] = _fix_r(_parse_phon(cols[1].strip(), f"{fname}:{ln}"))
+            ph = _fix_r(_parse_phon(cols[1].strip(), f"{fname}:{ln}"))
+            lex[word] = ph
+    # Inhaltswörter ohne Betonungsmarke bekommen die Hauptbetonung auf der ersten Silbe
+    fw = _function_words()
+    for word, ph in list(lex.items()):
+        if word not in fw and "ˈ" not in ph and "ˌ" not in ph and P.SP_TOKEN not in ph \
+                and sum(1 for x in ph if x in P.VOWELS) >= 1:
+            lex[word] = tuple(_with_stress(list(ph)))
     return lex
 
 
@@ -327,6 +334,7 @@ _STRESS_RULES: list[tuple[re.Pattern, int]] = [
     (re.compile(rf"{_C}(?P<s>a)l(?:e|en|er|es|em)?$"), 2),
     (re.compile(rf"{_C}(?P<s>a)ll$"), 2),
     (re.compile(rf"{_C}(?P<s>[aä])r(?:e|en|er|es)?$"), 2),
+    (re.compile(rf"{_C}(?P<s>ä)n$"), 2),
     (re.compile(r"(?P<s>eu)r(?:e|en)?$"), 2),
     (re.compile(rf"{_C}(?P<s>i)n(?:e|en)$"), 3),
     (re.compile(r"(?P<s>o)s(?:e|en)$"), 3),
@@ -362,6 +370,12 @@ def _pick_stress(word: str, sylls: list[Syl]) -> int:
             si = _char_to_syll(sylls, m.start("s"))
             if si is not None:
                 return si
+    # -isch: Silbe vor der -isch-Silbe (politisch, elektrisch), nicht bei -erisch
+    m_isch = re.search(r"isch(?:e|en|er|es|em)?$", word)
+    if m_isch and n >= 3 and not re.search(r"erisch(?:e|en|er|es|em)?$", word):
+        si = _char_to_syll(sylls, m_isch.start())
+        if si is not None and si >= 1:
+            return si - 1
     # -ik / -ien / -ium : Gleitlaut-Silbe oder Fremdwort-Suffix
     if n >= 3 and re.search(r"ik(?:en|er)?$", word):
         for si in range(n - 1, -1, -1):
@@ -660,7 +674,18 @@ def word_to_phonemes(word: str) -> tuple[str, ...]:
     if w in lex:
         return lex[w]
     if w in _function_words():
-        return tuple(p_ for p_ in _word_rules(w) if p_ not in ("ˈ", "ˌ"))
+        ph = list(_word_rules(w))
+        if ph and ph[0] == "ˈ":
+            ph = ph[1:]
+        elif len(ph) > 1 and ph[0] == "ʔ" and ph[1] == "ˈ":
+            ph = [ph[0]] + ph[2:]
+        elif len(ph) > 2 and ph[0] in P.CONSONANTS and ph[1] in P.CONSONANTS and ph[2] == "ˈ":
+            ph = ph[:2] + ph[3:]
+        return tuple(ph)
+    if len(w) == 1 and w.isalpha():
+        return tuple(spell_letters(w))
+    if len(w) >= 2 and w.isalpha() and not any(c in "aeiouäöüyéèà" for c in w):
+        return tuple(spell_letters(w))
     if "-" in w:
         parts = [p_ for p_ in w.split("-") if p_]
         out: list[str] = []
@@ -781,7 +806,7 @@ def _decompound(w: str) -> tuple[str, ...] | None:
     best: list[tuple[float, int, int] | None] = [None] * (n + 1)  # (Kosten, Vorgänger, Anzahl Teile)
     best[0] = (0.0, -1, 0)
     for pre in _SHORT_PREFIXES:  # zweibuchstabige Präfixe (unmöglich, anwalt, abfall)
-        if w.startswith(pre) and n - 2 >= 5 and v.get(w[2:], 0) >= 8:
+        if w.startswith(pre) and n - 2 >= 4 and v.get(w[2:], 0) >= (8 if n - 2 >= 5 else 25):
             best[2] = (1.6, 0, 1)
             break
     for i in range(n):
@@ -874,7 +899,7 @@ def _number_word(w: str) -> list[str] | None:
 
 
 def _simple(w: str) -> list[str]:
-    """Aussprache eines Gliedes: Lexikon (auch flektiert), Zahlwort, unbetontes Präfix, Regeln."""
+    """Aussprache eines Gliedes: Lexikon (auch flektiert), unbetontes Präfix, Regeln."""
     lex = _lexicon()
     if w in lex:
         return list(lex[w])
@@ -885,7 +910,12 @@ def _simple(w: str) -> list[str]:
             add = list(ph)
             if base and base[-1] == "ə" and add and add[0] == "ə":
                 add = add[1:]
+            elif base and base[-1] == "ɐ" and add and add[0] == "ə":
+                base[-1] = "ʁ"
             return base + add
+    pre = _unstressed_prefix(w)
+    if pre is not None:
+        return list(_PREFIX_PH[pre]) + _with_stress(_simple(w[len(pre):]))
     return _rules_word(w)
 
 

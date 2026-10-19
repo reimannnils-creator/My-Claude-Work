@@ -34,10 +34,15 @@ ST = 12.0 / math.log(2.0)  # ln-Einheit -> Halbtöne
 # Einzelmetriken
 # --------------------------------------------------------------------------------------------------
 def mcd_db(mel_a: np.ndarray, mel_b: np.ndarray, n_coef: int = 24) -> float:
-    """Mel-Cepstral-Distortion zwischen zwei gleich langen Log-Mels (ln-Betrag): DCT-II (ortho), c1..cK, in dB (ln-Leistung = 2*ln-Betrag)."""
+    """Mel-Cepstral-Distortion zwischen zwei gleich langen Log-Mels (ln-Betrag).
+
+    Cepstrum = Kosinusreihe der Log-Mel (``c_m = DCT-II(x)_m / N``, m = 1..24, ``c_0`` ausgeschlossen), dann die übliche Formel
+    ``(10/ln 10) * sqrt(2 * sum (dc_m)^2)`` je Frame, gemittelt. Größenordnung wie die Literatur-MCD, aber auf Mel- statt WORLD-Cepstren.
+    """
     t = min(len(mel_a), len(mel_b))
-    ca = sfft.dct(2.0 * mel_a[:t], type=2, norm="ortho", axis=1)[:, 1 : n_coef + 1]
-    cb = sfft.dct(2.0 * mel_b[:t], type=2, norm="ortho", axis=1)[:, 1 : n_coef + 1]
+    n = mel_a.shape[1]
+    ca = sfft.dct(mel_a[:t], type=2, axis=1)[:, 1 : n_coef + 1] / n
+    cb = sfft.dct(mel_b[:t], type=2, axis=1)[:, 1 : n_coef + 1] / n
     return float(np.mean((10.0 / LN10) * np.sqrt(2.0 * np.sum((ca - cb) ** 2, axis=1))))
 
 
@@ -303,7 +308,7 @@ def main(argv: list[str] | None = None) -> int:
     prompts = load_prompts(a.prompts)
     syn = None
     if a.vocoder != "none":
-        from stimme.tts.synth import Synthesizer, SynthOptions
+        from stimme.tts.synth import Synthesizer
         from stimme.tts.vocoder import GriffinLimVocoder, load_vocoder
 
         vp = C.MODELS / "tts" / "vocoder.pt"

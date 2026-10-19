@@ -60,7 +60,7 @@ def start_server(extra_env: dict[str, str], *args: str) -> tuple[subprocess.Pope
             return proc, base
         except OSError:
             if proc.poll() is not None:
-                raise RuntimeError("Server ist beendet worden")
+                raise RuntimeError("Server ist beendet worden") from None
             time.sleep(0.2)
     proc.kill()
     raise RuntimeError("Server wurde nicht erreichbar")

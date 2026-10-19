@@ -246,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
     opt = torch.optim.AdamW([{"params": decay, "weight_decay": args.weight_decay},
                              {"params": no_decay, "weight_decay": 0.0}], lr=args.lr, betas=(0.9, 0.98))
 
-    state = {"step": 0, "epoch": 0, "bpos": 0, "elapsed": 0.0, "best_per": 9.9}
+    state = {"step": 0, "epoch": 0, "bpos": 0, "elapsed": 0.0, "best_per": 9.9, "frames_epoch": 0}
     if args.resume and (run / "ckpt_last.pt").exists():
         ck = torch.load(run / "ckpt_last.pt", map_location="cpu", weights_only=False)
         model.load_state_dict(ck["state_dict"])
@@ -279,6 +279,12 @@ def main(argv: list[str] | None = None) -> int:
         ep = state["epoch"]
         batches = make_batches(lengths, data.idx_train, args.batch_frames,
                                np.random.default_rng(args.seed + 1000 * ep), ascending=(ep == 0))
+        if state["bpos"] and state.get("frames_epoch"):  # Resume auch bei geänderter Batchgröße: Position über Frames
+            acc, k = 0, 0
+            while k < len(batches) and acc < state["frames_epoch"]:
+                acc += int(lengths[batches[k]].sum())
+                k += 1
+            state["bpos"] = k
         for bi in range(state["bpos"], len(batches)):
             elapsed = time.time() - t_start
             state["elapsed"] = elapsed
@@ -300,6 +306,7 @@ def main(argv: list[str] | None = None) -> int:
                 opt.step()
             state["step"] += 1
             state["bpos"] = bi + 1
+            state["frames_epoch"] = state["frames_epoch"] + int(lens.sum()) if bi > 0 else int(lens.sum())
             run_loss += float(loss.detach())
             run_gn += gn if math.isfinite(gn) else 0.0
             run_n += 1
@@ -331,6 +338,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             state["epoch"] += 1
             state["bpos"] = 0
+            state["frames_epoch"] = 0
             log(f"Epoche {ep} beendet (Schritt {state['step']})")
 
     ev = evaluate(model, data, data.idx_val)

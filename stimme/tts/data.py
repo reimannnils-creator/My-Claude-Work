@@ -214,7 +214,8 @@ def compute_norm(d: Path, items: list[Item], mel: np.ndarray, f0: np.ndarray, en
     """Normierungsstatistik über die Train-Frames (Mel aus ``meta.json``, sonst berechnet); gecacht in ``am_stats.json``."""
     cache = d / "am_stats.json"
     train = [it for it in items if it.split == "train"]
-    key = f"{len(train)}:{sum(it.n_frames for it in train)}:{f0.shape[0]}"
+    stamp = "".join(str((d / n).stat().st_mtime_ns) for n in ("f0.f16", "energy.f16", "meta.json") if (d / n).is_file())
+    key = f"{len(train)}:{sum(it.n_frames for it in train)}:{f0.shape[0]}:{stamp}"
     if cache.is_file():
         c = json.loads(cache.read_text())
         if c.get("key") == key:

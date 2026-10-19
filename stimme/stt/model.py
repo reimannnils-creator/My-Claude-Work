@@ -52,26 +52,41 @@ class FastDropout(nn.Module):
 
     ``F.dropout`` (bernoulli_) kostet auf der CPU ~35 % der Schrittzeit; das Slicing eines Pools
     ~100x weniger. Masken sind nicht i.i.d. über Schritte hinweg, für Regularisierung reicht das.
+    ``residual(x, y, alpha)`` = ``x + alpha * dropout(y)`` in einem fusionierten Durchgang (addcmul).
     """
 
     def __init__(self, p: float):
         super().__init__()
         self.p = float(p)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        if not self.training or self.p <= 0.0:
-            return x
-        n = x.numel()
+    def _mask(self, y: torch.Tensor) -> torch.Tensor | None:
+        n = y.numel()
         if n > _POOL_SIZE // 2:
-            return F.dropout(x, self.p, True)
-        key = (x.dtype, self.p)
+            return None
+        key = (y.dtype, self.p)
         pool = _POOLS.get(key)
         if pool is None:
             g = torch.Generator().manual_seed(1234)
-            pool = ((torch.rand(_POOL_SIZE, generator=g) >= self.p).to(x.dtype) / (1.0 - self.p))
+            pool = ((torch.rand(_POOL_SIZE, generator=g) >= self.p).to(y.dtype) / (1.0 - self.p))
             _POOLS[key] = pool
         off = int(torch.randint(0, _POOL_SIZE - n, ()))
-        return x * pool[off:off + n].view(x.shape)
+        return pool[off:off + n].view(y.shape)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if not self.training or self.p <= 0.0:
+            return x
+        m = self._mask(x)
+        return F.dropout(x, self.p, True) if m is None else x * m
+
+    def residual(self, x: torch.Tensor, y: torch.Tensor, alpha: float = 1.0) -> torch.Tensor:
+        if y.dtype != x.dtype:
+            y = y.to(x.dtype)
+        if self.training and self.p > 0.0:
+            m = self._mask(y)
+            if m is None:
+                return torch.add(x, F.dropout(y, self.p, True), alpha=alpha)
+            return torch.addcmul(x, y, m, value=alpha)
+        return torch.add(x, y, alpha=alpha)
 
 
 def _model_cfg(cfg: dict) -> dict:
@@ -122,14 +137,13 @@ class Subsampling(nn.Module):
 
 
 class FeedForward(nn.Module):
-    def __init__(self, d: int, mult: int, dropout: float):
+    def __init__(self, d: int, mult: int):
         super().__init__()
         self.w1 = nn.Linear(d, d * mult)
         self.w2 = nn.Linear(d * mult, d)
-        self.drop = FastDropout(dropout)
 
     def forward(self, x):
-        return self.drop(self.w2(self.drop(F.silu(self.w1(x)))))
+        return self.w2(F.silu(self.w1(x)))
 
 
 def _rope_tables(T: int, dh: int, device, base: float = 10000.0):
@@ -146,14 +160,13 @@ def _apply_rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.
 
 
 class SelfAttention(nn.Module):
-    def __init__(self, d: int, heads: int, dropout: float, attn_dropout: float, impl: str = "auto", auto_T: int = 256):
+    def __init__(self, d: int, heads: int, attn_dropout: float, impl: str = "auto", auto_T: int = 256):
         super().__init__()
         assert d % heads == 0
         self.impl, self.auto_T = impl, auto_T
         self.h, self.dh = heads, d // heads
         self.qkv = nn.Linear(d, 3 * d)
         self.out = nn.Linear(d, d)
-        self.drop = FastDropout(dropout)
         self.attn_drop = attn_dropout
 
     def forward(self, x, attn_mask, rope):
@@ -174,7 +187,7 @@ class SelfAttention(nn.Module):
             o = F.scaled_dot_product_attention(
                 q, k, v, attn_mask=attn_mask, dropout_p=self.attn_drop if self.training else 0.0
             )
-        return self.drop(self.out(o.transpose(1, 2).reshape(B, T, -1)))
+        return self.out(o.transpose(1, 2).reshape(B, T, -1))
 
 
 class MaskedBatchNorm1d(nn.Module):
@@ -205,7 +218,7 @@ class MaskedBatchNorm1d(nn.Module):
 
 
 class ConvModule(nn.Module):
-    def __init__(self, d: int, kernel: int, norm: str, dropout: float):
+    def __init__(self, d: int, kernel: int, norm: str):
         super().__init__()
         assert kernel % 2 == 1
         self.pw1 = nn.Linear(d, 2 * d)
@@ -220,7 +233,6 @@ class ConvModule(nn.Module):
         else:
             raise ValueError(f"conv_norm: {norm}")
         self.pw2 = nn.Linear(d, d)
-        self.drop = FastDropout(dropout)
 
     def forward(self, x, mask_bt):  # x [B,T,d], mask_bt [B,T] bool
         y = F.glu(self.pw1(x), dim=-1)
@@ -231,7 +243,7 @@ class ConvModule(nn.Module):
         elif self.norm_kind == "batch":
             y = self.norm(y, mask_bt[:, None, :].to(y.dtype))
         y = F.silu(y).transpose(1, 2)
-        return self.drop(self.pw2(y))
+        return self.pw2(y)
 
 
 class ConformerBlock(nn.Module):
@@ -239,19 +251,21 @@ class ConformerBlock(nn.Module):
         super().__init__()
         d = c["d_model"]
         self.ln_ff1 = nn.LayerNorm(d)
-        self.ff1 = FeedForward(d, c["ffn_mult"], c["dropout"])
+        self.ff1 = FeedForward(d, c["ffn_mult"])
         self.ln_att = nn.LayerNorm(d)
-        self.att = SelfAttention(d, c["n_heads"], c["dropout"], c["attn_dropout"], c["attn_impl"], c["attn_auto_T"])
+        self.att = SelfAttention(d, c["n_heads"], c["attn_dropout"], c["attn_impl"], c["attn_auto_T"])
         self.ln_conv = nn.LayerNorm(d)
-        self.conv = ConvModule(d, c["conv_kernel"], c["conv_norm"], c["dropout"])
+        self.conv = ConvModule(d, c["conv_kernel"], c["conv_norm"])
         self.ln_ff2 = nn.LayerNorm(d)
-        self.ff2 = FeedForward(d, c["ffn_mult"], c["dropout"])
+        self.ff2 = FeedForward(d, c["ffn_mult"])
+        self.drop = FastDropout(c["dropout"])
 
     def forward(self, x, mask_bt, attn_mask, rope):
-        x = x + 0.5 * self.ff1(self.ln_ff1(x))
-        x = x + self.att(self.ln_att(x), attn_mask, rope)
-        x = x + self.conv(self.ln_conv(x), mask_bt)
-        x = x + 0.5 * self.ff2(self.ln_ff2(x))
+        r = self.drop.residual
+        x = r(x, self.ff1(self.ln_ff1(x)), 0.5)
+        x = r(x, self.att(self.ln_att(x), attn_mask, rope))
+        x = r(x, self.conv(self.ln_conv(x), mask_bt))
+        x = r(x, self.ff2(self.ln_ff2(x)), 0.5)
         return x
 
 

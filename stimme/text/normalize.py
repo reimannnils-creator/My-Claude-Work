@@ -121,7 +121,8 @@ for _k, _v in _CUR.items():
 _SCALE_KEYS = {"Mio", "Mio.", "Mrd", "Mrd.", "Tsd", "Tsd."}
 
 _UNIT_ALT = "|".join(re.escape(k) for k in sorted(_U, key=len, reverse=True))
-_UNIT_AFTER_RE = re.compile(rf"(?P<gap>[ ]?)(?P<unit>{_UNIT_ALT})(?![^\W\d_]|[²³/\d])")
+_UNIT_AFTER_RE = re.compile(rf"(?P<gap>[ ]?)(?P<unit>{_UNIT_ALT})")
+_PER_AFTER_RE = re.compile(r"/(?P<u>[^\W\d_]+\.?)(?![^\W\d_])")
 _CUR_BEFORE_RE = re.compile(r"(?P<cur>€|\$|£|¥|EUR|USD|CHF|GBP)[ ]?$")
 
 # Kontextlisten für Ordinalendungen u. a.
@@ -185,6 +186,11 @@ _TRANS[ord("−")] = "-"
 _TRANS[ord("‑")] = "-"
 _TRANS[ord("…")] = "..."
 _TRANS[ord("×")] = "×"
+for _c, _n in {"α": "Alpha", "β": "Beta", "γ": "Gamma", "δ": "Delta", "ε": "Epsilon", "λ": "Lambda", "π": "Pi",
+               "σ": "Sigma", "Σ": "Sigma", "Ω": "Omega", "ω": "Omega", "Δ": "Delta", "θ": "Theta", "φ": "Phi"}.items():
+    _TRANS[ord(_c)] = " " + _n + " "
+for _c in "µμ":
+    _TRANS[ord(_c)] = "µ"
 for _i in range(0, 32):
     if _i not in (9, 10, 13) and _i not in (1, 2, 3):
         _TRANS[_i] = " "
@@ -291,7 +297,15 @@ def _abbr_callback(m: re.Match) -> str:
             nxt_ch = nxt.group(1) if nxt else ""
             if "C" in flags and not (nxt_ch[:1].isupper()):
                 continue
+            if "E" not in flags and key[:1].islower() and key.count(".") == 1 \
+                    and not (nxt_ch[:1].islower() or nxt_ch[:1].isdigit()):
+                continue  # "max." am Satzende ist ein Name, "ca. 5" eine Abkürzung
             if "N" in flags and not (nxt_ch[:1].isdigit()):
+                continue
+            before = s[max(0, m.start() + spans[i][0] - 3):m.start() + spans[i][0]]
+            if "D" in flags and re.search(r"\d[ ]?$", before):
+                continue  # "3 Mio." läuft über die Einheitenlogik
+            if "P" in flags and not re.search(r"\d[ ]?$", before):
                 continue
             # Text vor dem Treffer (nicht verarbeiteter Teil des Kandidaten unverändert lassen)
             out.append(group[consumed_to:spans[i][0]])
@@ -301,6 +315,8 @@ def _abbr_callback(m: re.Match) -> str:
                 # Satzende nur, wenn danach ein Großbuchstabe/Textende folgt und kein Folgewort klein beginnt
                 if at_end:
                     tail = exp + "."
+            elif "e" in flags and nxt_ch == "":
+                tail = exp + "."
             out.append(tail)
             consumed_to = spans[j - 1][1]
             i = j
@@ -405,7 +421,7 @@ def _date_iso_cb(m: re.Match) -> str:
 
 
 _TIME_UHR_RE = re.compile(r"(?<![\d.,:])(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?[ ]?Uhr\b")
-_TIME_RE = re.compile(r"(?<![\d.,:])(\d{1,2}):([0-5]\d)(?::([0-5]\d))?(?![\d:])(?:[ ]?Uhr\b)?")
+_TIME_RE = re.compile(r"(?<![\d.,:])(\d{1,2}):([0-5]\d)(?::([0-5]\d))?(?![\d:])(?:[ ]?Uhr\b|[ ]?(?:h\b|Std\b\.?))?")
 _RATIO_RE = re.compile(r"(?<![\d.,:])(\d{1,3}):(\d{1,3})(?![\d:])")
 
 
@@ -423,7 +439,16 @@ def _time_words(h: int, mi: int, sec: int | None) -> str | None:
 def _time_cb(m: re.Match) -> str:
     h, mi = int(m.group(1)), int(m.group(2))
     sec = int(m.group(3)) if m.group(3) else None
-    has_uhr = m.group().rstrip().endswith("Uhr")
+    tail = m.group().rstrip()
+    has_uhr = tail.endswith("Uhr")
+    if tail.endswith(("h", "Std", "Std.")) and not has_uhr:
+        # Dauer: "1:30 h" -> "eine Stunde dreißig Minuten"
+        res = N.cardinal(h, "eine") + (" Stunde" if h == 1 else " Stunden")
+        if mi:
+            res += " " + N.cardinal(mi, "eine") + (" Minute" if mi == 1 else " Minuten")
+        if sec:
+            res += " " + N.cardinal(sec, "eine") + (" Sekunde" if sec == 1 else " Sekunden")
+        return _cap(res, m.string, m.start())
     if not has_uhr and h > 24:
         return m.group()
     # Ohne "Uhr": nur zweistellige Minuten und Stunde <= 24, sonst Spielstand/Verhältnis
@@ -485,8 +510,8 @@ _FRAC_RE = re.compile(r"(?<![\w.,/])(?:(\d+)[ ])?(\d{1,3})/(\d{1,4})(?![\w/]|\.\
 _UNI_FRAC_RE = re.compile("(?:(\\d+)[ ]?)?([" + "".join(N.UNICODE_FRACTIONS) + "])")
 _DECADE_RE = re.compile(r"(?<![\w.,])(\d{2}|\d{4})er(?![^\W\d_]{2})(?:-(?=[A-ZÄÖÜ]))?")
 _NUM_HYPH_RE = re.compile(r"(?<![\w.,])(\d+)-(?=[^\W\d_])")
-_TIMES_RE = re.compile(r"(?<![\w.,])(\d+)[ ]?[x×](?![^\W\d_]|\d)")
-_MULT_RE = re.compile(r"(?<=\d)[ ]?[×·*][ ]?(?=\d)")
+_TIMES_RE = re.compile(r"(?<![\w.,])(\d+)[x×](?![^\W\d_]|\d)")
+_MULT_RE = re.compile(r"(?<=\d)[ ]?[×·*x][ ]?(?=\d)")
 _LETTERDIGIT_RE = re.compile(r"(?<![\w])([A-Za-zÄÖÜäöü]{1,5})(\d{1,4})(?![\w])")
 _LETTERDIGITLETTER_RE = re.compile(r"(?<![\w])([A-Z])(\d)([A-Z])(?![\w])")
 _PHONE_REST_RE = re.compile(r"(?:[ /\-–]\d+)+")
@@ -498,22 +523,27 @@ _PLUS_RE = re.compile(r"(?<=\d)[ ]?\+[ ]?(?=\d)")
 _EQ_RE = re.compile(r"[ ]?=[ ]?")
 
 
+_FEM_ONE = {"Frau", "Woche", "Stunde", "Minute", "Sekunde", "Million", "Milliarde", "Mark", "Sache", "Katze", "Person",
+            "Zeit", "Hand", "Nacht", "Stadt", "Welt", "Frage", "Reise", "Nummer", "Zahl", "Uhr", "Maus", "Kuh", "Mutter",
+            "Tochter", "Schwester", "Mannschaft", "Gruppe", "Familie", "Firma", "Antwort", "Bank", "Wand", "Kraft"}
+_FEM_ONE_END = ("ung", "heit", "keit", "schaft", "ion", "tät", "ik", "ur", "anz", "enz", "age", "ei", "ie", "e")
+_NOT_YEAR_PRE = {"seite", "nummer", "nr", "platz", "gleis", "zimmer", "raum", "paragraf", "kapitel", "artikel", "band",
+                 "buch", "haus", "straße", "kilometer", "linie", "bus", "zug", "gate", "block", "halle", "etage",
+                 "stock", "größe", "gr", "preis", "betrag", "summe", "gesamt", "insgesamt", "kosten", "zahl"}
+
+
 def _one_form(nxt: str | None, prev: list[str]) -> str:
-    """Form von „1“ vor dem Folgewort: ein/eine/eins."""
+    """Form von „1“ vor dem Folgewort: ein / eine / eins."""
     if not nxt:
         return "eins"
     if nxt == "Uhr":
         return "ein"
     if nxt[0].isupper():
-        low = nxt.lower()
-        if nxt in {"Frau", "Woche", "Stunde", "Minute", "Sekunde", "Million", "Milliarde", "Mark", "Sache", "Katze",
-                   "Person", "Zeit", "Hand", "Nacht", "Stadt", "Welt", "Frage", "Reise", "Nummer", "Zahl"}:
+        if nxt in _FEM_ONE:
             return "eine"
-        if low.endswith(_NONFEM_E_ENDINGS) and not low.endswith(("in", "ei")) or low.endswith(("e", "ung", "heit", "keit", "schaft", "ion", "tät")):
-            if low.endswith(("er", "el", "en", "chen", "lein")) and not low.endswith(("ung", "heit", "keit")):
-                return "ein"
-            if low.endswith(("e", "ung", "heit", "keit", "schaft", "ion", "tät", "ik", "ur", "anz", "enz", "age")):
-                return "eine"
+        low = nxt.lower()
+        if low.endswith(_FEM_ONE_END) and not low.endswith(("ge", "ke", "re")) or low.endswith(("ung", "heit", "keit")):
+            return "eine"
         return "ein"
     low = nxt.lower()
     if len(low) >= 5 and low.endswith(("es", "er")) and low not in _NOT_ADJ:
@@ -521,47 +551,64 @@ def _one_form(nxt: str | None, prev: list[str]) -> str:
     return "eins"
 
 
-def _decide_year(s: str, start: int, end: int, val: int, nxt: str | None, prev: list[str]) -> bool:
+def _decide_year(val: int, nxt: str | None, prev_l: list[str], prev_w: list[str] | None = None) -> bool:
+    """Jahreszahl (True) oder Menge (False) für 4-stellige Zahlen 1100–2099 ohne Tausenderpunkt."""
     if not 1100 <= val <= 2099:
         return False
-    p1 = prev[-1].lower() if prev else ""
-    if nxt and (nxt in _U or nxt in _CUR or nxt.lower() in ("prozent", "euro", "cent", "dollar", "meter", "kilometer", "mal")):
+    if prev_w and len(prev_w[-1]) >= 2 and prev_w[-1].isupper():
+        return False  # "ICE 1234", "Typ A 1500"
+    p1 = prev_l[-1] if prev_l else ""
+    if nxt and (nxt in _U or nxt in _CUR or nxt.lower() in ("prozent", "euro", "cent", "dollar", "meter", "kilometer", "mal",
+                                                            "grad", "stück", "personen", "menschen", "mark")):
         return False
-    if p1 in _QTY_PRE and p1 not in ("bis", "zu") or (len(prev) > 1 and prev[-2].lower() == "mehr" and p1 == "als"):
+    if p1 in _NOT_YEAR_PRE:
+        return False
+    if p1 in _QTY_PRE and p1 not in ("bis", "zu") or (len(prev_l) > 1 and prev_l[-2] == "mehr" and p1 == "als"):
         return False
     if p1 in _YEAR_PRE:
         return True
     if nxt is None:
         return True
-    if nxt[0].islower():
-        return True
-    return False
+    return nxt[0].islower()
 
 
-def _apply_one(words: str, one: str) -> str:
-    return words
+def _match_unit(s: str, end: int):
+    """Einheit direkt hinter einer Zahl (mit höchstens einem Leerzeichen). Gibt (Schlüssel, Match) oder (None, None)."""
+    um = _UNIT_AFTER_RE.match(s, end, min(len(s), end + 48))
+    if um is None:
+        return None, None
+    key = um.group("unit")
+    gap = um.group("gap")
+    if len(key) == 1 and key.isalpha() and key.isupper() and gap:
+        return None, None  # "5 A", "3 N": zu mehrdeutig, nur ohne Leerzeichen
+    if key in ("K",) and gap:
+        return None, None
+    nxt = s[um.end():um.end() + 1]
+    if key[-1].isalpha() and (nxt.isalpha() or nxt in "²³" or nxt.isdigit()):
+        return None, None
+    if key[-1].isalpha() and nxt == "/" and not _PER_AFTER_RE.match(s, um.end()):
+        return None, None
+    return key, um
 
 
-def _number_words(n: int, one: str) -> str:
-    return N.cardinal(n, one)
-
-
-def _unit_phrase(count_words: str, is_one: bool, key: str) -> str:
-    sing, plur, _fem = _U[key]
-    return count_words + " " + (sing if is_one else plur)
-
-
-def _money_words(whole: int, cents: int | None, cur: str, one_form: str = "ein") -> str:
-    name = _CUR[cur] if cur in _CUR else cur
-    if cents is None or cents == 0:
+def _money_words(whole: int, cents: int | None, cur: str) -> str:
+    name = _CUR.get(cur, cur)
+    if not cents:
         return N.cardinal(whole, "ein") + " " + name
     if whole == 0:
         return N.cardinal(cents, "ein") + " " + _SUBUNIT.get(name, "Cent")
     return N.cardinal(whole, "ein") + " " + name + " " + N.cardinal(cents, "eins")
 
 
-def _clean_int(num: str) -> str:
-    return num.replace(".", "")
+def _convert_money(digits_only: str, frac: str | None, cur: str, tail_dash: bool) -> str:
+    whole = int(digits_only)
+    name = _CUR[cur]
+    if frac is not None and len(frac) > 2:
+        return N.decimal(digits_only, frac) + " " + name
+    cents = None
+    if frac is not None:
+        cents = int(frac) * (10 if len(frac) == 1 else 1)
+    return _money_words(whole, None if tail_dash else cents, cur)
 
 
 def _process_numbers(s: str) -> str:
@@ -569,127 +616,109 @@ def _process_numbers(s: str) -> str:
     last = 0
     consumed = 0
     for m in _NUM_RE.finditer(s):
-        start, end = m.start(), m.end()
+        start, end = m.span()
         if start < consumed:
             continue
         sign = m.group("sign")
         num = m.group("num")
         frac = m.group("frac")
-        digits_only = _clean_int(num)
+        digits_only = num.replace(".", "")
+        sign_word = "" if not sign else ("minus " if sign == "-" else "plus ")
         prev_words = _words_before(s, start, 3)
         prev_l = [w.lower() for w in prev_words]
-        cur_before = None
         pre_start = start
+        cur_before = None
         if not sign:
-            cm = _CUR_BEFORE_RE.search(s[max(last, start - 6):start])
+            cm = _CUR_BEFORE_RE.search(s, max(last, start - 6), start)
             if cm:
                 cur_before = cm.group("cur")
-                pre_start = start - (len(s[max(last, start - 6):start]) - cm.start())
+                pre_start = cm.start()
         out.append(s[last:pre_start])
-        rest = s[end:end + 48]
-        # --- Einheit/Währung dahinter ---
-        um = _UNIT_AFTER_RE.match(rest)
-        unit_key = um.group("unit") if um else None
-        if unit_key is not None and len(unit_key) == 1 and unit_key.isalpha() and unit_key not in ("m", "l", "g", "s", "h", "t", "W", "V", "A", "N", "K") \
-                and unit_key != "%":
-            unit_key = None
-        # einbuchstabige Einheiten nur direkt hinter der Zahl (höchstens ein Leerzeichen) und vor Wortgrenze
-        if um and unit_key and len(unit_key) <= 2 and unit_key.isalpha() and um.group("gap") == " ":
-            nxt_after = s[end + um.end():end + um.end() + 2]
-            if nxt_after[:1].isalpha():
-                unit_key = None
-        repl: str | None = None
+        unit_key, um = _match_unit(s, end)
         new_end = end
-        sign_word = ""
-        if sign:
-            sign_word = "minus " if sign == "-" else "plus "
-        if unit_key is not None and unit_key in _CUR or (cur_before and unit_key is None):
-            cur = cur_before if cur_before else unit_key
-            if cur_before and unit_key in _CUR:
-                unit_key = None
-            # Betrag
-            tail_dash = re.match(r",[-–]", rest) if frac is None else None
-            if tail_dash and not unit_key:
-                new_end = end + tail_dash.end()
-                um = None
-            elif tail_dash and unit_key is None:
-                pass
-            whole = int(digits_only)
-            cents = None
-            if frac is not None:
-                if len(frac) <= 2:
-                    cents = int(frac) * (10 if len(frac) == 1 else 1)
-                else:
-                    cents = -1
-            if cents == -1:
-                repl = N.decimal(digits_only, frac) + " " + _CUR[cur]
-            elif tail_dash and unit_key is not None:
-                # "5,- €"
-                m2 = _UNIT_AFTER_RE.match(rest[tail_dash.end():])
-                if m2 and m2.group("unit") in _CUR:
-                    new_end = end + tail_dash.end() + m2.end()
-                    repl = _money_words(whole, None, m2.group("unit"))
-                else:
-                    repl = _money_words(whole, None, cur)
-                    new_end = end + tail_dash.end()
-            else:
-                repl = _money_words(whole, cents, cur)
-                if um and unit_key in _CUR:
-                    new_end = end + um.end()
-            if sign_word:
-                repl = sign_word + repl
-            # "3,5 Mio. €": Skalen werden unten behandelt
+        repl: str
+        tail_dash = re.match(r",[-–]", s[end:end + 3]) if frac is None else None
+        if cur_before is not None or (unit_key in _CUR) or (tail_dash and unit_key is None
+                                                           and _match_unit(s, end + 2)[0] in _CUR):
+            cur = cur_before
+            if unit_key in _CUR:
+                cur = cur or unit_key
+                new_end = um.end()
+            elif tail_dash:
+                k2, um2 = _match_unit(s, end + 2)
+                if k2 in _CUR:
+                    cur = cur or k2
+                    new_end = um2.end()
+            elif cur_before is not None and unit_key in _SCALE_KEYS:
+                # "€ 3 Mio." -> "drei Millionen Euro"
+                cnt = N.decimal(digits_only, frac) if frac is not None else N.cardinal(int(digits_only), "eine")
+                phrase = _unit_phrase(cnt, frac is None and int(digits_only) == 1, unit_key) + " " + _CUR[cur_before]
+                out.append(_cap(sign_word + phrase, s, pre_start))
+                last = consumed = um.end()
+                continue
+            if tail_dash and unit_key in _CUR:
+                new_end = max(new_end, end + 2)
+            repl = sign_word + _convert_money(digits_only, frac, cur, bool(tail_dash))
         elif unit_key is not None:
-            count: str
             is_one = False
             if frac is not None:
                 count = N.decimal(digits_only, frac)
             else:
                 val = int(digits_only)
                 is_one = val == 1
-                fem = _U[unit_key][2]
-                count = N.cardinal(val, "eine" if fem else "ein")
-            if sign_word:
-                count = sign_word + count
-            # Zwei Einheiten hintereinander: "3,5 Mrd. €"
-            new_end = end + um.end()
-            phrase = _unit_phrase(count, is_one and not sign_word, unit_key)
+                count = N.cardinal(val, "eine" if _U[unit_key][2] else "ein")
+            new_end = um.end()
+            phrase = _unit_phrase(sign_word + count, is_one and not sign_word, unit_key)
             if unit_key in _SCALE_KEYS:
-                m3 = _UNIT_AFTER_RE.match(s[new_end:new_end + 12])
-                if m3 and m3.group("unit") in _CUR:
-                    phrase += " " + _CUR[m3.group("unit")]
-                    new_end += m3.end()
-                elif m3 is None:
-                    m4 = re.match(r"[ ]?([A-ZÄÖÜ][a-zäöüß]+)", s[new_end:new_end + 20])
-                    # "2 Mio. Menschen"
-            if cur_before:
-                phrase = phrase  # unerwartet: "€ 5 Mio." -> Währung hinten anhängen
-                phrase += " " + _CUR[cur_before]
+                k2, um2 = _match_unit(s, new_end)
+                if k2 in _CUR:
+                    phrase += " " + _CUR[k2]
+                    new_end = um2.end()
             repl = phrase
         else:
-            repl = _bare_number(s, m, start, end, sign_word, num, digits_only, frac, prev_words, prev_l)
-            if isinstance(repl, tuple):
-                repl, new_end = repl
-        if repl is None:
-            out.append(s[pre_start:new_end])
-        else:
-            out.append(_cap(repl, s, pre_start) if repl[:1].islower() else repl)
-        last = new_end
-        consumed = new_end
+            r = _bare_number(s, start, end, sign_word, num, digits_only, frac, prev_words, prev_l)
+            repl, new_end = r
+        if unit_key is not None or cur_before is not None:
+            pm = _PER_AFTER_RE.match(s, new_end)
+            if pm:
+                u = pm.group("u")
+                word = _U[u][0] if u in _U else u
+                repl += " pro " + word
+                new_end = pm.end()
+        out.append(_cap(repl, s, pre_start) if repl[:1].islower() else repl)
+        last = consumed = new_end
     out.append(s[last:])
     return "".join(out)
 
 
-def _bare_number(s, m, start, end, sign_word, num, digits_only, frac, prev_words, prev_l):
+def _unit_phrase(count_words: str, is_one: bool, key: str) -> str:
+    sing, plur, _fem = _U[key]
+    return count_words + " " + (sing if is_one else plur)
+
+
+def _is_ordinal_context(prev_l: list[str], nw: str | None, after: str) -> bool:
+    if nw is not None:
+        if nw in _ORD_NOUNS or nw in _MONTH_SET:
+            return True
+        if prev_l and (prev_l[-1] in _ORD_EN_DET or prev_l[-1] in _ORD_E_DET or prev_l[-1] in _ORD_ER_DET
+                       or prev_l[-1] in _ORD_DER_DET or prev_l[-1] in _PREP_DAT
+                       or prev_l[-1] in ("bis", "und", "oder", "erst")):
+            return nw[0].isupper() or nw.lower() in ("und", "bis", "oder", "mal", "von")
+        return False
+    if re.match(r"[ ]+\d", after) or after.strip() == "" or after.lstrip()[:1] in ",;:!?":
+        return bool(prev_l) and (prev_l[-1] in _ORD_EN_DET or prev_l[-1] in _PREP_DAT)
+    return False
+
+
+def _bare_number(s, start, end, sign_word, num, digits_only, frac, prev_words, prev_l):
     nxt = _next_word(s, end)
     rest = s[end:end + 60]
-    # Telefon/Kennziffern: führende Null (>= 3 Stellen) oder +Ländercode
+    # Telefon/Kennziffern: führende Null (>= 3 Stellen), +Ländercode, sehr lange Ziffernfolgen, PLZ
     if frac is None and (
-        (digits_only.startswith("0") and len(digits_only) >= 3 and "." not in num)
-        or (sign_word == "plus " and 1 <= len(digits_only) <= 3 and _PHONE_REST_RE.match(rest))
-        or len(digits_only) >= 10
-        or (prev_l and prev_l[-1] in ("plz", "postleitzahl") and len(digits_only) == 5)
-    ):
+            (digits_only.startswith("0") and len(digits_only) >= 3 and "." not in num)
+            or (sign_word == "plus " and 1 <= len(digits_only) <= 3 and _PHONE_REST_RE.match(rest))
+            or len(digits_only) >= 10
+            or (prev_l and prev_l[-1] in ("plz", "postleitzahl") and len(digits_only) == 5)):
         if sign_word == "plus " and len(digits_only) <= 3:
             head = "plus " + N.cardinal(int(digits_only))
         else:
@@ -701,39 +730,21 @@ def _bare_number(s, m, start, end, sign_word, num, digits_only, frac, prev_words
             for g in re.findall(r"\d+", pm.group()):
                 groups.append(N.digits(g))
             new_end = end + pm.end()
-        return ", ".join(groups) if len(groups) > 1 else groups[0], new_end
-    # Dezimalzahl
+        return (", ".join(groups) if len(groups) > 1 else groups[0]), new_end
     if frac is not None:
         return sign_word + N.decimal(digits_only, frac), end
     val = int(digits_only)
-    # Ordnungszahl: "3." vor Monat/Nomen oder nach Artikel/Präposition
-    if rest.startswith(".") and "." not in num and len(digits_only) <= 3 and val > 0:
+    # Ordnungszahl
+    if rest.startswith(".") and "." not in num and len(digits_only) <= 3 and val > 0 and not sign_word:
         after = rest[1:]
         wm = re.match(r"[ ]+([^\W\d_]+)", after)
         nw = wm.group(1) if wm else None
-        is_ord = False
-        if nw is not None:
-            if nw in _ORD_NOUNS or nw.lower() in {x.lower() for x in _MONTH_SET}:
-                is_ord = True
-            elif prev_l and (prev_l[-1] in _ORD_EN_DET or prev_l[-1] in _ORD_E_DET or prev_l[-1] in _ORD_ER_DET
-                             or prev_l[-1] in _ORD_DER_DET or prev_l[-1] in _PREP_DAT or prev_l[-1] in ("bis", "und", "oder", "erst")):
-                is_ord = nw[0].isupper() or nw.lower() in ("und", "bis", "oder", "mal", "von")
-            elif nw[0].islower() and nw.lower() in ("und", "bis", "oder") and re.match(r"[ ]+\w+\.", after[len(wm.group()):][:0] or ""):
-                is_ord = False
-        elif re.match(r"[ ]+\d", after):
-            is_ord = bool(prev_l and (prev_l[-1] in _ORD_EN_DET or prev_l[-1] in _PREP_DAT))
-        if is_ord:
-            ending = _ordinal_ending(prev_l, nw)
-            return sign_word + N.ordinal(val, ending), end + 1
-    # Zahlwort mit Suffix: 1920er, 90er
-    # (wird in separater Vorstufe behandelt)
-    if _decide_year(s, start, end, val, nxt, prev_words) and not sign_word and "." not in num:
+        if _is_ordinal_context(prev_l, nw, after):
+            return N.ordinal(val, _ordinal_ending(prev_l, nw)), end + 1
+    if "." not in num and not sign_word and _decide_year(val, nxt, prev_l, prev_words):
         return N.year(val), end
     one = _one_form(nxt, prev_l) if val % 10 == 1 and val % 100 != 11 else "eins"
-    if val % 100 == 1 and val >= 100:
-        one = one
-    words = N.cardinal(val, one)
-    return sign_word + words, end
+    return sign_word + N.cardinal(val, one), end
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -946,7 +957,9 @@ def _run_cb(m: re.Match) -> str:
         return ""
     if sym in ("\x01",):
         sym = ""
-    return sym + (" " if not at_end and sym else (" " if not at_end else ""))
+    if sym == "-":
+        return " - "
+    return sym + ("" if at_end else " ")
 
 
 def _finalize(s: str) -> str:
@@ -988,9 +1001,9 @@ def normalize(text: str) -> str:
     s = _THIN_THOUSANDS_RE.sub("", s)
     s = s.translate(_TRANS)
     if "\n" in s:
+        s = re.sub(r"[ ]*\n[ ]*(?=(?:[•●▪■◦‣▸►*]|[-–][ ]))", ", ", s)
         s = _BULLET_LINE_RE.sub("", s)
         s = _NUM_LIST_RE.sub("", s)
-        s = re.sub(r"[ ]*\n[ ]*(?=[•●▪■◦‣▸►])", ", ", s)
         s = _handle_newlines(s)
         s = s.replace("\n", " ")
     heavy = _NEEDS_RE.search(s) is not None

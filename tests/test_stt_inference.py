@@ -323,6 +323,7 @@ def test_transcribe_basic_structure(rec_fake):
     assert all(0.0 <= w.confidence <= 1.0 for w in r.words)
     assert r.words[0].start >= r.segments[0].start_s - 1e-6 and r.words[-1].end <= r.duration_s + 0.1
     a, b, c, d = r.words[0]  # NamedTuple: (wort, start, ende, konfidenz)
+    assert r.words[0].word == r.words[0].text
     assert (a, b, c, d) == tuple(r.words[0]) and isinstance(a, str) and b <= c and 0 <= d <= 1
     json.dumps(r.to_dict())
 

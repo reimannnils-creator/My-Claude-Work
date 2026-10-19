@@ -19,7 +19,7 @@ Alle Mel-Werte sind **roh** (natürlicher Logarithmus des Betrags-Mel, 80 Bände
 |---|---|---|
 | `mel_l1` | mittlere \|Mel_gen − Mel_echt\| (ln-Einheiten) mit **Referenz-Dauern**, Pitch/Energie vorhergesagt (= Synthesepfad) | kleiner = besser; Stille und Sprache zählen gleich |
 | `val_mel_l1_tf` (nur Training) | wie oben, aber Pitch/Energie aus den Referenzdaten (Teacher-Forcing) | Obergrenze dessen, was der Decoder bei perfekter Prosodie könnte |
-| `mcd_db` | Mel-Cepstral-Distortion: DCT-II (ortho) der Log-Mel, Koeffizienten 1..24, `(10/ln10)·sqrt(2·Σ Δc²)` mit ln-Leistung = 2·ln-Betrag | **nicht** identisch mit WORLD-MCD (Mel- statt Mel-Cepstrum-Analyse); nur zum Vergleich zwischen eigenen Läufen |
+| `mcd_db` | Mel-Cepstral-Distortion: Kosinusreihe der Log-Mel (`c_m = DCT-II/N`), m = 1..24, `(10/ln10)·sqrt(2·Σ Δc_m²)` je Frame | Größenordnung wie Literatur-MCD, aber **nicht** identisch mit WORLD-MCD (Mel- statt Mel-Cepstrum-Analyse); nur zum Vergleich zwischen eigenen Läufen |
 | `dur_mae` / `_phone` / `_pause` | mittlerer absoluter Fehler der vorhergesagten (gerundeten) Dauern in Frames (1 Frame = 11,6 ms); getrennt für Phoneme und Pausensymbole (`<sp>`, Satzzeichen) | Pausendauern sind schwer vorhersagbar (große Streuung) |
 | `len_ratio` | Gesamtdauer frei vorhergesagt / echt | ideal 1,0 |
 | `f0_rmse_st`, `f0_corr` | RMSE in Halbtönen und Korrelation (ln-F0) auf Frames, die in Vorhersage **und** Referenz stimmhaft sind (GT-Dauern) | |

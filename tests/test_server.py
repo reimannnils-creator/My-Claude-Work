@@ -1024,6 +1024,51 @@ def test_demo_recognizer_offline_and_streaming():
     assert sess.finalize().text == events[-1].text
 
 
+# --------------------------------------------------------------------------- AudioWorklet (Resampler der Oberfläche) in Node
+
+_WORKLET_RUNNER = r"""
+const fs = require('fs'), vm = require('vm');
+const [path, srStr, freqStr] = process.argv.slice(1);
+const SR = Number(srStr), F = Number(freqStr), out = [];
+global.sampleRate = SR;
+global.AudioWorkletProcessor = class { constructor() { this.port = { postMessage: (m) => { if (m.type === 'pcm') out.push(Buffer.from(m.buffer)); } }; } };
+let Cls; global.registerProcessor = (n, c) => { Cls = c; };
+vm.runInThisContext(fs.readFileSync(path, 'utf8'));
+const p = new Cls({ processorOptions: { targetRate: 16000 } });
+const n = SR * 2;
+for (let i = 0; i < n; i += 128) {
+  const q = new Float32Array(128);
+  for (let j = 0; j < 128; j++) q[j] = 0.5 * Math.sin(2 * Math.PI * F * (i + j) / SR);
+  p.process([[q]], [[]], {});
+}
+p.flush();
+process.stdout.write(Buffer.concat(out));
+"""
+
+
+@pytest.mark.skipif(__import__("shutil").which("node") is None, reason="node nicht installiert")
+@pytest.mark.parametrize("sr", [48000, 44100, 16000])
+def test_worklet_resamples_to_16k_without_aliasing(sr, tmp_path):
+    import subprocess
+
+    from stimme.server.app import STATIC_DIR
+
+    def run_tone(freq):
+        r = subprocess.run(["node", "-e", _WORKLET_RUNNER, "--", str(STATIC_DIR / "worklet.js"), str(sr), str(freq)], capture_output=True, timeout=60)
+        assert r.returncode == 0, r.stderr.decode()
+        return np.frombuffer(r.stdout, "<i2").astype(np.float64) / 32768
+
+    y = run_tone(440)
+    assert abs(len(y) - 32000) < 1200  # 2 s, minus Filterverzögerung am Ende
+    seg = y[2000:2000 + 8192]
+    spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg))))
+    assert abs(np.argmax(spec) * 16000 / len(seg) - 440) < 5
+    assert 0.47 < np.abs(y[2000:-2000]).max() < 0.53  # Pegel bleibt erhalten (0,5)
+    if sr > 16000:
+        alias = run_tone(12000 if sr == 48000 else 11000)  # oberhalb der neuen Nyquist-Frequenz: muss verschwinden
+        assert np.abs(alias[2000:-2000]).max() < 0.02
+
+
 # --------------------------------------------------------------------------- Audio-Codec
 
 def test_codec_wav_and_pcm_without_ffmpeg(monkeypatch):

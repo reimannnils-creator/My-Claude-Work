@@ -265,3 +265,37 @@ class Synthesizer:
     def info(self) -> dict:
         return dict(sr=self.sr, am_params=sum(p.numel() for p in self.am.parameters()),
                     vocoder=type(self.vocoder).__name__, options=self.opt.__dict__)
+
+
+def _main(argv: list[str] | None = None) -> int:
+    import argparse
+    import sys
+
+    ap = argparse.ArgumentParser(prog="python -m stimme.tts.synth", description="Text -> WAV (22,05 kHz)")
+    ap.add_argument("text", nargs="?", help="Text (sonst --file oder stdin)")
+    ap.add_argument("--file", help="Textdatei (UTF-8)")
+    ap.add_argument("-o", "--out", default="out.wav")
+    ap.add_argument("--speed", type=float, default=1.0)
+    ap.add_argument("--pitch", type=float, default=0.0, help="Tonhöhenverschiebung in Halbtönen")
+    ap.add_argument("--vocoder", default="neural", choices=["neural", "griffinlim"])
+    ap.add_argument("--model-dir", default=None)
+    ap.add_argument("--prosody-noise", type=float, default=0.0, help="Rauschen auf Dauer/Pitch (z. B. 0.05) für lebendigere Prosodie")
+    a = ap.parse_args(argv)
+    text = a.text if a.text is not None else (Path(a.file).read_text(encoding="utf-8") if a.file else sys.stdin.read())
+    try:
+        syn = Synthesizer.load(a.model_dir, vocoder=a.vocoder, dur_noise=a.prosody_noise, pitch_noise=2 * a.prosody_noise)
+    except ModelNotFoundError as e:
+        print(f"Fehler: {e}", file=sys.stderr)
+        return 2
+    t0 = time.perf_counter()
+    wav = syn.synthesize(text, a.speed, a.pitch)
+    dt = time.perf_counter() - t0
+    from stimme.audio.io import save_wav
+
+    save_wav(a.out, wav, syn.sr)
+    print(f"{a.out}: {len(wav) / syn.sr:.2f} s Audio in {dt:.2f} s (RTF {dt / max(len(wav) / syn.sr, 1e-9):.2f})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(_main())
