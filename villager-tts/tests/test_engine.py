@@ -117,7 +117,7 @@ class TimelineTests(unittest.TestCase):
     def test_timeline_is_ordered_and_inside_audio(self):
         sp = VillagerTTS().synthesize("Hallo Reisender! Hast du Brot?")
         last_end = 0.0
-        for label, s, e in sp.timeline:
+        for _label, s, e in sp.timeline:
             self.assertGreaterEqual(s, last_end - 1e-9)
             self.assertGreater(e, s)
             last_end = e

@@ -24,7 +24,7 @@ VOWELS: dict[str, tuple[float, float, float, float]] = {
 
 # The villager's one resting vowel, an open, slightly pinched "uh" (fitted to the
 # original sounds: median F1-F4 over all voiced frames).
-HUM_SHAPE = (805.0, 1617.0, 2488.0, 3368.0)
+HUM_SHAPE = (850.1, 1669.0, 2495.2, 3433.8)
 # Mouth closed ("mm"): the sound leaves through the nose.
 MURMUR_SHAPE = (250.0, 1000.0, 2300.0, 3300.0)
 

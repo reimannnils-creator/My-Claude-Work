@@ -38,7 +38,7 @@ FUNCTION_WORDS = {
            "und", "oder", "aber", "ich", "du", "er", "sie", "es", "wir", "ihr", "mich", "dich",
            "mir", "dir", "ist", "bin", "bist", "sind", "war", "hat", "habe", "hast", "zu", "zum",
            "zur", "von", "vom", "mit", "bei", "auf", "in", "im", "an", "am", "aus", "für", "nach",
-           "so", "da", "dass", "ob", "wie", "wo", "was", "mein", "dein", "sein", "ihr", "nicht",
+           "so", "da", "dass", "ob", "wie", "wo", "was", "mein", "dein", "sein", "nicht",
            "auch", "nur", "noch", "dann", "wenn"},
     "en": {"the", "a", "an", "and", "or", "but", "i", "you", "he", "she", "it", "we", "they", "me",
            "him", "her", "us", "them", "is", "am", "are", "was", "were", "be", "to", "of", "in",

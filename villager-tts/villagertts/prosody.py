@@ -71,7 +71,7 @@ def _plan_phrase(item: Item, voice: Voice, lang: str, seed: int, st: _State, pre
                  first_phrase: bool, emphasis: float) -> tuple[list[Unit], float]:
     func_words = FUNCTION_WORDS.get(lang, FUNCTION_WORDS["en"])
     end = item.end
-    q, ex, ell = end == "?", end == "!", end == "…"
+    q, ex = end == "?", end == "!"
 
     # --- syllabify ---------------------------------------------------------
     sylls: list[tuple[int, Word, Syllable]] = []
@@ -90,7 +90,7 @@ def _plan_phrase(item: Item, voice: Voice, lang: str, seed: int, st: _State, pre
 
     # word-level melody: a random walk (so neighbours stay related), centred per phrase
     offs: list[float] = []
-    for k, (wi, w, s) in enumerate(sylls):
+    for _, w, s in sylls:
         if s.word_initial:
             prev_off = 0.4 * prev_off + 0.6 * hash_pm(w.text.lower(), seed, "melody") * 2.4
         offs.append(prev_off)
@@ -98,7 +98,7 @@ def _plan_phrase(item: Item, voice: Voice, lang: str, seed: int, st: _State, pre
     offs = [o - 0.7 * centre for o in offs]
 
     units: list[Unit] = []
-    for k, (wi, w, s) in enumerate(sylls):
+    for k, (_, w, s) in enumerate(sylls):
         frac = k / max(1, n - 1)
         key = (w.text.lower(), seed)
         syl_j = hash_pm(*key, k, "syl") * 0.8

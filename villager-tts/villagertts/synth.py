@@ -118,7 +118,7 @@ def render(tr: Tracks, voice: Voice, sr: int, seed: int = 0) -> np.ndarray:
     oq = np.clip(per_sample("oq") * (voice.open_quotient / 0.62), 0.3, 1.0)
     src, flow, phase = glottal_derivative(f0, oq, creak, voice.jitter, rng, sr)
     if voice.source_hp > 0.0:
-        src = sosfilt(_highpass2(voice.source_hp * voice.base_f0, sr), src)
+        src = sosfilt(_highpass2(voice.source_hp * voice.base_f0, sr, order=6), src)
 
     av = per_sample("av")
     growl = np.clip(per_sample("growl") + voice.growl, 0.0, 0.95)
@@ -134,7 +134,7 @@ def render(tr: Tracks, voice: Voice, sr: int, seed: int = 0) -> np.ndarray:
     noise = rng.standard_normal(n)
     ah = per_sample("ah")
     # aspiration: bursts of breath plus a little steady breath under the voicing
-    asp = noise * (ah * 1.3 + av * breath * 0.12 * (0.4 + 0.6 * flow))
+    asp = noise * (ah * 1.0 + av * breath * 0.12 * (0.4 + 0.6 * flow))
     exc = voiced + asp
 
     # -- vocal tract (cascade, per frame) ----------------------------------
@@ -191,12 +191,14 @@ def render(tr: Tracks, voice: Voice, sr: int, seed: int = 0) -> np.ndarray:
     gm = np.interp(sample_pos, fr, main_gain)
     gn = np.interp(sample_pos, fr, nasal_gain)
     gf = np.interp(sample_pos, fr, af)
-    y = y_main * gm + y_nas * gn * 0.5 + y_fric * gf * 0.72
+    y = y_main * gm + y_nas * gn * 0.5 + y_fric * gf * 0.6
 
     # broadband noise floor under all voiced/breathy activity (recording grit)
     if voice.floor > 0.0:
         act = np.clip(np.interp(sample_pos, fr, ch["av"] + ch["ah"] + ch["af"]), 0.0, 1.0)
-        y = y + voice.floor * act * rng.standard_normal(n)
+        grit = per_sample("grit")
+        floor_noise = sosfilt(_highpass2(350.0 * voice.tract, sr), rng.standard_normal(n))
+        y = y + voice.floor * grit * act * floor_noise
 
     # DC / rumble removal
     y = sosfilt(_dcblock(sr), y)
@@ -206,10 +208,10 @@ def render(tr: Tracks, voice: Voice, sr: int, seed: int = 0) -> np.ndarray:
     return y
 
 
-def _highpass2(fc, sr):
-    """Second-order Butterworth high-pass as one SOS row."""
+def _highpass2(fc, sr, order=2):
+    """Butterworth high-pass as SOS rows."""
     from scipy.signal import butter
-    return butter(2, min(fc, 0.45 * sr) / (sr / 2.0), btype="highpass", output="sos")
+    return butter(order, min(fc, 0.45 * sr) / (sr / 2.0), btype="highpass", output="sos")
 
 
 def _dcblock(sr):

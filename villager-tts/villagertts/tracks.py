@@ -34,6 +34,7 @@ CHANNELS: dict[str, tuple[str, float]] = {
     "growl_rate": ("hold", 0.020),  # Hz
     "creak": ("zero", 0.008),     # 0..1 vocal fry
     "oq": ("hold", 0.010),        # glottal open quotient
+    "grit": ("hold", 0.020),      # scales the voice's broadband noise floor
 }
 
 

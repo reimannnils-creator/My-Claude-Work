@@ -54,6 +54,7 @@ def paint_unit(tr: Tracks, u: Unit, t0: float, voice: Voice, rate: float,
     tn1 = tn0 + d_nuc
     te = tn1 + d_co
     peak = PEAK * u.energy
+    vpeak = peak * u.voicing          # periodic part only
 
     # ------------------------------------------------------------- pitch
     span = te - t0
@@ -141,6 +142,7 @@ def paint_unit(tr: Tracks, u: Unit, t0: float, voice: Voice, rate: float,
         pass
 
     # ------------------------------------------------------- glottal quality
+    tr.hold("grit", t0, te, u.grit)
     tr.hold("oq", t0, te, 0.62 + 0.14 * u.breath)
     if on.kind in ("breath", "growl_breath"):
         tr.ramp("oq", t0, tn0 + 0.15 * d_nuc, 0.82, 0.62 + 0.14 * u.breath)
@@ -153,39 +155,39 @@ def paint_unit(tr: Tracks, u: Unit, t0: float, voice: Voice, rate: float,
     av_v = [0.0]
     if on.kind in ("breath", "growl_breath", "fric"):
         av_t += [start_voice, tn0 + 0.20 * d_nuc]
-        av_v += [0.0, peak * 0.95]
+        av_v += [0.0, vpeak * 0.95]
     elif on.kind == "stop":
         # voicing leaks through the closure, then restarts with the release
         av_t = [t0, t0 + 0.004, tn0 - 0.004, tn0 + 0.014, tn0 + 0.22 * d_nuc]
-        av_v = [0.0, on.voiced * peak * 0.6, on.voiced * peak * 0.6, peak * 0.85, peak * 0.95]
+        av_v = [0.0, on.voiced * vpeak * 0.6, on.voiced * vpeak * 0.6, vpeak * 0.85, vpeak * 0.95]
     elif on.kind == "nasal":
         av_t += [t0 + 0.012, t0 + 0.70 * d_on, tn0 + 0.20 * d_nuc]
-        av_v += [on.voiced * peak, on.voiced * peak, peak * 0.95]
+        av_v += [on.voiced * vpeak, on.voiced * vpeak, vpeak * 0.95]
     else:
         # vowel-initial / liquid / glide: soft glottal onset
         av_t += [tn0 + 0.20 * d_nuc + 0.012]
-        av_v += [peak * 0.9]
+        av_v += [vpeak * 0.9]
         if d_on > 0:
             av_t.insert(1, t0 + 0.008)
-            av_v.insert(1, 0.30 * peak)
+            av_v.insert(1, 0.30 * vpeak)
     # gentle arch over the nucleus
     av_t += [tn0 + 0.55 * d_nuc, tn1 - 0.15 * d_nuc]
-    av_v += [peak * 1.0, peak * 0.9]
+    av_v += [vpeak * 1.0, vpeak * 0.9]
     # release
     if nasal_coda:
         av_t += [tn1 + 0.04 / rate, te - 0.01, te + 0.006]
-        av_v += [peak * co.voiced * 0.95, peak * co.voiced * 0.62, 0.0]
+        av_v += [vpeak * co.voiced * 0.95, vpeak * co.voiced * 0.62, 0.0]
     elif co.kind in ("fric", "breath", "stop"):
         av_t += [tn1 + 0.015, tn1 + 0.04]
-        av_v += [peak * 0.55, 0.0]
+        av_v += [vpeak * 0.55, 0.0]
     elif co.kind == "rhotic":
         av_t += [tn1 + 0.02, te - 0.01, te + 0.005]
-        av_v += [peak * 0.85, peak * 0.45, 0.0]
+        av_v += [vpeak * 0.85, vpeak * 0.45, 0.0]
     else:
         # the sound fades rather than stops: ~100 ms for phrase-final units
         tail = min(0.10, 0.30 * d_nuc + 0.03) if u.final else 0.022
         av_t += [tn1 + 0.45 * d_co, te + 0.45 * tail, te + tail]
-        av_v += [peak * 0.6, peak * 0.2, 0.0]
+        av_v += [vpeak * 0.6, vpeak * 0.2, 0.0]
     tr.poly("av", av_t, av_v)
 
     # ------------------------------------------------- aspiration / frication
@@ -198,7 +200,7 @@ def paint_unit(tr: Tracks, u: Unit, t0: float, voice: Voice, rate: float,
         tr.poly("ah", [t0, t0 + 0.008, tn0 - 0.01, tn0 + 0.03],
                 [0.0, lvl, lvl * 0.7, 0.0])
     if u.breath > 0:
-        tr.ramp("ah", tn0, tn1, 0.10 * u.breath * peak)
+        tr.ramp("ah", tn0, tn1, 0.30 * u.breath * peak)
     if co.kind == "breath":
         lvl = co.noise * (0.5 + 0.5 * art) * min(peak, 1.2)
         tr.poly("ah", [tn1, tn1 + 0.015, te - 0.01, te],

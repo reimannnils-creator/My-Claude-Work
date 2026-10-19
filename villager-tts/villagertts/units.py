@@ -22,7 +22,9 @@ class Unit:
     contour: list[tuple[float, float]] = field(default_factory=lambda: [(0.0, 0.0), (1.0, 0.0)])
     energy: float = 1.0
     growl: float = 0.0           # extra roughness 0..1
-    breath: float = 0.0          # extra breathiness 0..1
+    breath: float = 0.0          # extra breath noise during the vowel (1 = clearly audible hiss)
+    grit: float = 1.0            # scales the broadband noise floor (hit/death are grittier, haggle cleaner)
+    voicing: float = 1.0         # scales the periodic part (low = whispery / noise-dominated)
     creak: float = 0.0           # extra vocal fry 0..1
     final: bool = False          # last unit of a phrase: slower release
     hum_coda: bool = False       # force a nasal "mm" tail

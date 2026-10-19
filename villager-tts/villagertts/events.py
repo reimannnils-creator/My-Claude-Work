@@ -63,7 +63,7 @@ def event_units(name: str, variant: int = 0, seed: int = 0) -> list[Unit]:
                         0.26 * stretch, energy=1.0, growl=0.25, creak=0.5, final=True, tag="hrrh")]
         elif v == 1:    # flat rough "oh"
             units = [_u([(0, 1.4), (0.5, 0.6), (1, 0.0)], 0.20 * stretch, onset="", energy=1.0,
-                        growl=0.4, creak=0.4, final=True, tag="oh")]
+                        growl=0.5, creak=0.5, breath=0.8, voicing=0.7, final=True, tag="oh")]
         else:           # breathy lead-in then falling grunt
             units = [_u([(0, 5.5), (0.4, 1.2), (1, -2.0)], 0.20 * stretch, breath=0.8, energy=1.0,
                         growl=0.3, creak=0.5, final=True, tag="hnnh")]
@@ -76,13 +76,14 @@ def event_units(name: str, variant: int = 0, seed: int = 0) -> list[Unit]:
         units[0].onset_dur = 0.04
     elif name == "death":                                      # shrieky breath, falling groan
         units = [_u([(0, 17.0), (0.3, 14.0), (1, 4.0)], 0.12 * stretch, v1="a", v2="@",
-                    energy=1.25, growl=0.5, breath=0.8, creak=0.4, tag="aaah"),
+                    energy=1.25, growl=0.5, breath=1.6, voicing=0.35, creak=0.4, tag="aaah"),
                  _u([(0, 3.0), (1, -3.0)], 0.06 * stretch, onset="", energy=0.45, growl=0.6,
                     creak=0.8, final=True, tag="uhh")]
         units[0].onset_dur = 0.07
     elif name == "trade":                                      # haggling: short rising "huh?"
         shapes = [[(0, 8.7), (0.3, 9.0), (1, 15.2)], [(0, 2.4), (1, 6.5)], [(0, -0.7), (1, -1.9)]]
-        units = [_u(shapes[v], 0.12 * stretch, energy=0.95, final=True, tag="huh?")]
+        units = [_u(shapes[v], 0.12 * stretch, energy=0.95, final=True, tag="huh?",
+                    breath=0.8 if v == 0 else 0.3, voicing=0.65 if v == 0 else 0.9)]
     elif name == "celebrate":                                  # two bright "yes" takes in a row
         a = event_units("yes", 0 if v == 0 else 1, seed)
         b = event_units("yes", 1 if v == 0 else 0, seed + 1)
@@ -95,10 +96,14 @@ def event_units(name: str, variant: int = 0, seed: int = 0) -> list[Unit]:
     else:                                                      # pragma: no cover
         raise ValueError(f"Unbekanntes Ereignis {name!r}")
 
+    grit = GRIT.get(name, 1.0)
     for u in units:
         u.contour = [(f, p + lift) for f, p in u.contour]
+        u.grit *= grit
     return units
 
 
+# broadband noise floor per event, relative to the idle sounds (measured on the originals)
+GRIT = {"yes": 0.9, "no": 0.4, "hurt": 3.0, "trade": 0.2, "death": 3.0}
 VARIANTS = {"ambient": 3, "yes": 3, "no": 3, "hurt": 4, "death": 1, "trade": 3, "celebrate": 2}
 EVENT_LIST = ["ambient", "yes", "no", "hurt", "death", "trade", "celebrate"]
