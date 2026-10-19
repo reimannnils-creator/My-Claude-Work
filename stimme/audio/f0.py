@@ -9,7 +9,8 @@ Ablauf (alles für alle Frames vektorisiert, kein gelerntes Modell):
    größer als ``max_jump_octaves`` je Frame sind nur über einen stimmlosen Frame möglich (unterdrückt Oktavsprünge);
    ``voiced_unvoiced_cost`` beim Wechsel stimmhaft/stimmlos.
 4. Verfeinerung: lokales Maximum von ``r`` nahe dem Gitterpunkt + parabolische Interpolation (Teilabtastwert).
-5. Nachbearbeitung: zu kurze stimmhafte Inseln entfernen, Median-Glättung innerhalb stimmhafter Abschnitte.
+5. Nachbearbeitung: stimmhafte Inseln < 6 Frames (70 ms) entfernen (auf echten Daten fast immer Fehlschätzungen), Median-Glättung
+   innerhalb stimmhafter Abschnitte.
 
 ``n_frames = len(wav) // hop + 1`` (identisch zu ``tts_mel``); stimmlos = 0.
 """
@@ -19,7 +20,7 @@ import numpy as np
 import scipy.fft as sfft
 from scipy import ndimage, signal
 
-F0_VERSION = 3
+F0_VERSION = 4
 
 try:  # optional: schneller Viterbi; ohne numba läuft eine (langsamere) numpy-Variante
     from numba import njit
@@ -162,7 +163,7 @@ def extract_f0(
     octave_jump_cost: float = 0.5,
     max_jump_octaves: float = 0.2,
     voiced_unvoiced_cost: float = 0.14,
-    min_voiced_frames: int = 3,
+    min_voiced_frames: int = 6,
     median_size: int = 5,
     return_strength: bool = False,
 ):

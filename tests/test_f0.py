@@ -179,3 +179,12 @@ def test_real_data_smoke():
     assert 85 < np.median(allv) < 160  # männlicher Sprecher
     assert 0.40 < np.mean(ratios) < 0.75
     assert allv.min() >= 54 and allv.max() <= 410
+
+
+def test_numpy_fallback_gives_same_track(monkeypatch):
+    x, _ = harmonic(lambda t: 110 * (1 + 0.2 * np.sin(2 * np.pi * 2 * t)), 1.0)
+    x = (x + 0.005 * np.random.default_rng(3).standard_normal(len(x))).astype(np.float32)
+    a = extract_f0(x)
+    monkeypatch.setattr(f0mod, "_HAVE_NUMBA", False)
+    b = extract_f0(x)
+    assert np.mean(np.isclose(a, b, rtol=1e-4)) > 0.98

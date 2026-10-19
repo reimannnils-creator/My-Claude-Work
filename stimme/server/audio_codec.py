@@ -189,7 +189,8 @@ def _decode_soundfile(data: bytes, target_sr: int, max_seconds: float | None) ->
         sr, frames = int(f.samplerate), int(f.frames)
         if sr <= 0:
             raise AudioDecodeError("Die Datei hat eine ungültige Abtastrate.")
-        if frames > 0 and max_seconds is not None and frames / sr > max_seconds:
+        # Streaming-FLAC/Ogg ohne Längenangabe melden 0 oder Unsinn (2^63-1): dann zählt nur die Prüfung beim Lesen
+        if 0 < frames < (1 << 40) and max_seconds is not None and frames / sr > max_seconds:
             raise AudioTooLong(frames / sr, max_seconds)
         parts: list[np.ndarray] = []
         total = 0

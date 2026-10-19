@@ -741,6 +741,68 @@ def test_load_corrupt_checkpoint(tmp_path):
         Recognizer.load(tmp_path)
 
 
+# ---------------------------------------------------------- echter Decoder + echtes LM (sobald vorhanden)
+def _tiny_lm(tmp_path: Path):
+    lm_mod = pytest.importorskip("stimme.stt.lm")
+    corpus = tmp_path / "c.txt"
+    corpus.write_text("\n".join(["ein kleines haus", "ein großes haus", "das kleine haus steht hier", "ein haus"] * 5) + "\n",
+                      encoding="utf-8")
+    lm = lm_mod.NGramLM.train([str(corpus)], vocab_size=50, order=3)
+    lm.save(tmp_path / "lm.bin")
+    return lm
+
+
+def _clean_logp(tok, text: str, every: int = 3, p: float = 0.95, pad: int = 4) -> tuple[np.ndarray, list[int]]:
+    ids = tok.encode(text)
+    T = pad + every * len(ids) + pad
+    lp = np.full((T, len(tok)), np.log((1 - p) / (len(tok) - 1)), np.float32)
+    lp[:, 0] = np.log(0.9)
+    frames = []
+    for k, t in enumerate(ids):
+        f = pad + k * every
+        lp[f, :] = np.log((1 - p) / (len(tok) - 1))
+        lp[f, t] = np.log(p)
+        frames.append(f)
+    return lp, frames
+
+
+def test_real_decoder_words_on_clean_posteriors(tmp_path):
+    pytest.importorskip("stimme.stt.decoder")
+    bpe = pytest.importorskip("stimme.text.bpe")
+    tok = bpe.CharTokenizer()
+    lm = _tiny_lm(tmp_path)
+    rec = Recognizer(FakeModel(), tok, dict(META), lm=lm)  # echter Decoder + echtes LM
+    assert rec.has_lm
+    lp, frames = _clean_logp(tok, "ein kleines haus")
+    for final in (False, True):  # greedy bzw. Beam-Search + LM
+        res = rec.decode_logp(lp, final=final)
+        assert res.text == "ein kleines haus" and res.frames == frames
+        ws = rec._words(res, lp, offset_s=2.0)
+        assert [w.text for w in ws] == ["ein", "kleines", "haus"]
+        assert all(w.confidence > 0.9 for w in ws)
+        assert abs(ws[0].start - (2.0 + frames[0] * 0.08)) < 1e-9  # Wortbeginn = Frame des Wortmarkers ▁
+        assert ws[0].start < ws[1].start < ws[2].start and all(w.start < w.end for w in ws)
+
+
+def test_real_decoder_and_lm_loaded_from_directory(tmp_path):
+    pytest.importorskip("stimme.stt.decoder")
+    _random_real_model(tmp_path)
+    _tiny_lm(tmp_path)
+    rec = Recognizer.load(tmp_path, use_lm=True, beam_size=6, lm_weight=0.3)
+    assert rec.has_lm and rec.decode_params["beam_size"] == 6 and rec.decode_params["lm_weight"] == 0.3
+    x, _ = scene()
+    r = rec.transcribe(x, SR)  # Beam-Search über Zufallsmodell: nur Fehlerfreiheit/Struktur
+    assert isinstance(r.text, str) and r.duration_s > 0
+    s = rec.stream()
+    for c in _chunks(x, np.random.default_rng(0)):
+        s.feed(c, SR)
+    assert s.finalize().text == r.text
+    assert not Recognizer.load(tmp_path, use_lm=False).has_lm
+    (tmp_path / "decode.json").write_text(json.dumps({"beam_size": 11, "word_bonus": 2.5}))
+    rec2 = Recognizer.load(tmp_path)
+    assert rec2.decode_params["beam_size"] == 11 and rec2.decode_params["word_bonus"] == 2.5
+
+
 # ------------------------------------------------------------------------- echte Daten (skipif)
 DEV = RAW / "mls_de" / "dev.parquet"
 

@@ -480,7 +480,7 @@ _NUM_RE = re.compile(
     r"(?<![\w.,/'])(?P<sign>[-+](?=\d))?(?P<num>\d{1,3}(?:\.\d{3})+(?!\d)|\d+)(?:,(?P<frac>\d+)(?!\d))?")
 _EN_DEC_RE = re.compile(r"(?<![\w.,])(\d+)\.(\d{1,2}|\d{4,})(?![\d.]|\.\d)")
 _VERSION_RE = re.compile(r"(?<![\w.,])(\d+)\.(\d+)\.(\d+)(?![\d])")
-_RANGE_RE = re.compile(r"(?<![\w.,/:])(\d+(?:,\d+)?)[ ]?[-–][ ]?(\d+(?:,\d+)?)(?![\d,:/]|\.\d)")
+_RANGE_RE = re.compile(r"(?<![\w.,/:])(\d+(?:,\d+)?)([ ]?[-–][ ]?)(\d+(?:,\d+)?)(?!\d|,\d|:|/|\.\d)")
 _FRAC_RE = re.compile(r"(?<![\w.,/])(?:(\d+)[ ])?(\d{1,3})/(\d{1,4})(?![\w/]|\.\d)")
 _UNI_FRAC_RE = re.compile("(?:(\\d+)[ ]?)?([" + "".join(N.UNICODE_FRACTIONS) + "])")
 _DECADE_RE = re.compile(r"(?<![\w.,])(\d{2}|\d{4})er(?![^\W\d_]{2})(?:-(?=[A-ZÄÖÜ]))?")
@@ -490,7 +490,7 @@ _MULT_RE = re.compile(r"(?<=\d)[ ]?[×·*][ ]?(?=\d)")
 _LETTERDIGIT_RE = re.compile(r"(?<![\w])([A-Za-zÄÖÜäöü]{1,5})(\d{1,4})(?![\w])")
 _LETTERDIGITLETTER_RE = re.compile(r"(?<![\w])([A-Z])(\d)([A-Z])(?![\w])")
 _PHONE_REST_RE = re.compile(r"(?:[ /\-–]\d+)+")
-_REGNAL_RE = re.compile(r"(?<![\w])([A-ZÄÖÜ][a-zäöüß]+)[ ]([IVX]{1,5})(?:\.(?![ ]?[a-zäöüß])|(?![\w.]))")
+_REGNAL_RE = re.compile(r"(?<![\w])([A-ZÄÖÜ][a-zäöüß]+)[ ]([IVX]{1,5})(\.?)(?![\w])")
 _ROMAN_CUE_RE = re.compile(r"(?<![\w])(" + "|".join(sorted(_ROMAN_CUES)) + r")[ ]([IVXLC]{1,6})(?![\w])")
 _ROMAN_ORD_RE = re.compile(r"(?<![\w])([IVXLC]{1,6})\.[ ](?=(?:Weltkrieg|Jahrhundert|Jahrtausend|Reich|Republik|Klasse|Liga|Symphonie|Sinfonie|Platz|Dynastie|Legislaturperiode|Kreuzzug|Bundesliga|Internationale))")
 _MINUS_RE = re.compile(r"(?<=\d)[ ]-[ ](?=\d)")
@@ -740,16 +740,16 @@ def _bare_number(s, m, start, end, sign_word, num, digits_only, frac, prev_words
 # Vorstufen für Zahlen
 # ----------------------------------------------------------------------------------------------------------------
 def _range_cb(m: re.Match) -> str:
-    a, b = m.group(1), m.group(2)
+    a, sep, b = m.group(1), m.group(2), m.group(3)
     try:
         fa = float(a.replace(",", "."))
         fb = float(b.replace(",", "."))
     except ValueError:
         return m.group()
-    s = m.string
-    pw = _words_before(s, m.start(), 1)
     if fa < fb:
         return f"{a} bis {b}"
+    if " " in sep:
+        return f"{a} minus {b}" if fa > fb else m.group()
     if fa == fb or (len(a) <= 2 and len(b) <= 2):
         return f"{a} zu {b}"
     return m.group()
@@ -812,6 +812,9 @@ def _ldl_cb(m: re.Match) -> str:
 
 
 def _version_cb(m: re.Match) -> str:
+    a, b, c = m.groups()
+    if len(b) == 3 and len(c) == 3 and len(a) <= 3:
+        return m.group()  # 1.234.567: Tausenderpunkte
     return " Punkt ".join(N.cardinal(int(g)) for g in m.groups())
 
 
@@ -820,16 +823,18 @@ def _endec_cb(m: re.Match) -> str:
 
 
 def _regnal_cb(m: re.Match) -> str:
-    name, rom = m.group(1), m.group(2)
+    name, rom, dot = m.group(1), m.group(2), m.group(3)
     if name not in _REGNAL:
         return m.group()
     v = N.roman_to_int(rom)
     if v is None or v > 39:
         return m.group()
-    suffix = " der " + N.capitalize_first(N.ordinal(v, "e"))
-    if v == 1 and name in ("Wilhelm",):
-        pass
-    return name + suffix
+    res = name + " der " + N.capitalize_first(N.ordinal(v, "e"))
+    if dot:
+        rest = m.string[m.end():m.end() + 4].lstrip(" ")
+        if rest == "" or rest[0].isupper():
+            res += "."
+    return res
 
 
 def _roman_cue_cb(m: re.Match) -> str:

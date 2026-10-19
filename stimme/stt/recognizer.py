@@ -451,7 +451,8 @@ class Recognizer:
                 params.update(json.loads(dj.read_text(encoding="utf-8")))
             except Exception as e:  # noqa: BLE001
                 log.warning("decode.json nicht lesbar: %s", e)
-        params.update({"beam_size": beam_size, "lm_weight": lm_weight, "word_bonus": word_bonus})
+        params.update({k: v for k, v in (("beam_size", beam_size), ("lm_weight", lm_weight), ("word_bonus", word_bonus))
+                       if v is not None})
         rec = cls(
             model, tokenizer, meta, lm=lm, use_lm=use_lm, decode_params=params, device=device, bf16=bf16,
             source=str(ckpt), **kwargs,

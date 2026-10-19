@@ -1,4 +1,12 @@
 {
+  "_kommentar": "Hauptkonfiguration Vokoder (siehe docs/TTS_VOKODER.md). Start: scripts/run_bg.sh vocoder_mel 2 python -m stimme.tts.train_vocoder --run vocoder_mel --threads 2 --max-hours 3 --stage mel",
   "model": {"dim": 384, "intermediate_mult": 3, "num_layers": 8, "kernel_size": 7},
-  "train": {"segment_samples": 16384, "batch_size": 16, "seed": 1234}
+  "train": {"segment_samples": 16384, "batch_size": 16, "seed": 1234},
+  "aug": {"p_noise": 0.8, "noise_max": 0.12, "p_blur": 0.35, "blur_max": 0.3, "tilt_max": 0.05, "mel_source_mix": 0.5},
+  "loss": {"w_mel": 15.0, "w_stft": 1.0, "stft_fft": [512, 1024, 2048], "w_adv": 1.0, "w_fm": 2.0, "adv": "hinge"},
+  "optim": {"lr": 6e-4, "min_lr_frac": 0.02, "warmup_steps": 300, "betas": [0.9, 0.99], "weight_decay": 0.01, "grad_clip": 10.0, "ema_decay": 0.999},
+  "gan": {"lr": 2e-4, "lr_d": 2e-4, "min_lr_frac": 0.1, "warmup_steps": 100, "betas": [0.8, 0.99], "d_channels": 16, "d_batch": 8, "d_bf16": true},
+  "val": {"every_s": 300, "n_segments": 32, "segment_samples": 32768},
+  "ckpt_minutes": 8,
+  "log_seconds": 30
 }

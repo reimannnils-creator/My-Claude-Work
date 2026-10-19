@@ -249,7 +249,7 @@ async def read_json_body(request: Request) -> dict:
     except (ValueError, UnicodeDecodeError) as exc:
         raise APIError(400, "Die Anfrage enthält kein gültiges JSON.", code="invalid_json") from exc
     if not isinstance(data, dict):
-        raise APIError(400, "Erwartet wird ein JSON-Objekt.", code="invalid_json")
+        raise APIError(400, "Die Anfrage muss ein JSON-Objekt sein.", code="invalid_json")
     return data
 
 
@@ -321,6 +321,16 @@ def words_json(words: Any) -> list[dict[str, Any]]:
         if prob is not None:
             item["probability"] = round(float(prob), 3)
         out.append(item)
+    return out
+
+
+def _segments_from_result(result: Any) -> list[dict[str, Any]]:
+    out = []
+    for i, seg in enumerate(getattr(result, "segments", None) or []):
+        text = (getattr(seg, "text", "") or "").strip()
+        if text:
+            out.append({"id": i, "start": round(float(getattr(seg, "start_s", getattr(seg, "start", 0.0))), 3),
+                        "end": round(float(getattr(seg, "end_s", getattr(seg, "end", 0.0))), 3), "text": text})
     return out
 
 
@@ -496,7 +506,7 @@ def create_app(recognizer: Any = None, synthesizer: Any = None, *, demo: bool | 
             it = iter(synth.stream(p.text, speed=p.speed, pitch_shift=p.pitch))
 
             def _next() -> np.ndarray | None:
-                with manager.inference():
+                with manager.inference(synth):
                     chunk = next(it, None)
                 return None if chunk is None else _as_float_audio(chunk)
 
@@ -575,8 +585,9 @@ def create_app(recognizer: Any = None, synthesizer: Any = None, *, demo: bool | 
         if fmt == "json":
             return JSONResponse({"text": text}, headers=headers)
         words = words_json(getattr(result, "words", None))
+        segments = _segments_from_result(result)
         return JSONResponse({"task": "transcribe", "language": "de", "duration": round(duration, 3), "text": text,
-                             "segments": segments_json(words, text), "words": words}, headers=headers)
+                             "segments": segments if segments else segments_json(words, text), "words": words}, headers=headers)
 
     # ---- WebSocket
     @app.websocket("/v1/realtime/stt")
@@ -587,19 +598,28 @@ def create_app(recognizer: Any = None, synthesizer: Any = None, *, demo: bool | 
 
 
 def _synthesize(manager: EngineManager, synth: Any, p: SpeechParams) -> np.ndarray:
-    with manager.inference():
+    with manager.inference(synth):
         wav = synth.synthesize(p.text, speed=p.speed, pitch_shift=p.pitch)
     return _as_float_audio(wav)
 
 
 def _transcribe(manager: EngineManager, rec: Any, wav: np.ndarray) -> Any:
-    with manager.inference():
+    with manager.inference(rec):
         return rec.transcribe(wav, STT_SR)
 
 
 # --------------------------------------------------------------------------- WebSocket-STT
 
 MAX_PENDING_SECONDS = 60
+
+
+@dataclass
+class _FinalEvent:
+    text: str
+    start: float
+    end: float
+    words: Any = None
+    is_final: bool = True
 
 
 async def _realtime_stt(ws: WebSocket) -> None:
@@ -678,21 +698,38 @@ async def _realtime_stt(ws: WebSocket) -> None:
     resamplers: dict[int, codec.StreamResampler] = {}
 
     def feed(samples: np.ndarray) -> Any:
-        with manager.inference():
+        with manager.inference(session):
             return session.feed(samples, STT_SR)
 
-    async def emit(part: Any) -> None:
-        text = (getattr(part, "text", "") or "").strip()
-        now = fed / STT_SR
-        if text and not last["text"]:
-            last["start"] = max(0.0, getattr(part, "start", None) if getattr(part, "start", None) is not None else now - 0.1)
-        if bool(getattr(part, "is_final", False)):
-            if text:
-                await send({"type": "final", "text": text, "start": round(last["start"], 3), "end": round(getattr(part, "end", None) or now, 3)})
-            last["text"] = ""
-        elif text and text != last["text"]:
-            last["text"] = text
-            await send({"type": "partial", "text": text, "start": round(last["start"], 3), "end": round(now, 3)})
+    def flush_session() -> Any:
+        with manager.inference(session):
+            if callable(getattr(session, "flush", None)):
+                return session.flush()
+            return session.finalize()
+
+    async def emit(events: Any) -> None:
+        """Ereignisse einer feed-/flush-Antwort senden: Liste von Partials, ein einzelnes Partial oder ``None``."""
+        if events is None:
+            return
+        for part in (list(events) if isinstance(events, (list, tuple)) else [events]):
+            text = (getattr(part, "text", "") or "").strip()
+            now = fed / STT_SR
+            start = getattr(part, "start", None)
+            end = getattr(part, "end", None)
+            if text and not last["text"]:
+                last["start"] = max(0.0, start if start is not None else now - 0.1)
+            if bool(getattr(part, "is_final", False)):
+                if text:
+                    msg = {"type": "final", "text": text, "start": round(start if start is not None else last["start"], 3),
+                           "end": round(end if end is not None else now, 3)}
+                    words = words_json(getattr(part, "words", None))
+                    if words:
+                        msg["words"] = words
+                    await send(msg)
+                last["text"] = ""
+            elif text and text != last["text"]:
+                last["text"] = text
+                await send({"type": "partial", "text": text, "start": round(last["start"], 3), "end": round(now, 3)})
 
     reader_task = asyncio.create_task(reader())
     try:
@@ -724,11 +761,11 @@ async def _realtime_stt(ws: WebSocket) -> None:
             if state.get("error"):
                 await _safe_close(ws, 1011, "Server überlastet")
             else:
-                result = await run_in_threadpool(session.finalize)
-                text = (getattr(result, "text", "") or "").strip()
-                if text:
-                    await send({"type": "final", "text": text, "start": round(last["start"], 3), "end": round(fed / STT_SR, 3),
-                                "words": words_json(getattr(result, "words", None))})
+                rest = await run_in_threadpool(flush_session)
+                if not callable(getattr(session, "flush", None)):  # nur finalize(): Ergebnis ist der Rest der Sitzung
+                    text = (getattr(rest, "text", "") or "").strip()
+                    rest = [_FinalEvent(text, last["start"], fed / STT_SR, getattr(rest, "words", None))] if text else []
+                await emit(rest)
                 await _safe_close(ws, 1000, "Sitzung beendet")
     except Exception:
         log.exception("WS-STT-Sitzung fehlgeschlagen")

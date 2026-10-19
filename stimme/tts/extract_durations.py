@@ -352,6 +352,42 @@ def align_utterance(logp: np.ndarray, ids: list[int], mel: np.ndarray, kinds: np
     return out
 
 
+def _collect_diag(ids, spike_p, kinds, text, sym_conf, word_stats) -> None:
+    """Sammelt Spitzenwahrscheinlichkeiten je Symbol und je Wort (Phonemfolge) – Hinweise auf G2P-Fehler."""
+    kk = kinds[np.asarray(ids)]
+    word: list[int] = []
+    ps: list[float] = []
+
+    def flush():
+        if word:
+            e = word_stats.setdefault(tuple(word), [0, 0.0, text])
+            e[0] += 1
+            e[1] += float(np.mean(ps))
+        word.clear()
+        ps.clear()
+
+    for t, i in enumerate(ids):
+        if kk[t] == KIND_PAUSE:
+            flush()
+            continue
+        if kk[t] == KIND_NORMAL:
+            sym_conf.setdefault(int(i), []).append(float(spike_p[t]))
+            word.append(int(i))
+            ps.append(float(spike_p[t]))
+    flush()
+
+
+def _write_diag(path: Path, sym_conf, word_stats, symbols) -> None:
+    name = (lambda i: symbols[i]) if symbols is not None else str
+    per_sym = {name(i): {"n": len(v), "mean_spike_p": round(float(np.mean(v)), 3)} for i, v in sorted(sym_conf.items())}
+    words = [(k, v) for k, v in word_stats.items() if v[0] >= 5]
+    words.sort(key=lambda kv: kv[1][1] / kv[1][0])
+    worst = [{"phonemes": " ".join(name(i) for i in k), "n": v[0], "mean_spike_p": round(v[1] / v[0], 3), "beispieltext": v[2][:120]}
+             for k, v in words[:60]]
+    json.dump({"je_symbol": per_sym, "unsicherste_woerter_n>=5": worst}, open(path, "w", encoding="utf-8"), indent=1,
+              ensure_ascii=False)
+
+
 @torch.no_grad()
 def extract_all(ckpt: Path, data_dir: Path, out_dir: Path, opts: ExtractOpts, limit: int = 0,
                 batch_frames: int = 30000, log=print) -> dict:
@@ -374,6 +410,8 @@ def extract_all(ckpt: Path, data_dir: Path, out_dir: Path, opts: ExtractOpts, li
     if cur:
         batches.append(cur)
     results: list[dict | None] = [None] * len(recs)
+    sym_conf: dict[int, list[float]] = {}
+    word_stats: dict[tuple, list] = {}
     t0 = time.time()
     done = 0
     for bi, batch in enumerate(batches):
@@ -393,7 +431,9 @@ def extract_all(ckpt: Path, data_dir: Path, out_dir: Path, opts: ExtractOpts, li
             results[i] = align_utterance(lp, ids_all[i], mels[b], kinds, opts)
             if results[i].get("spans") is not None:
                 results[i]["spans"] = tuple(a.astype(np.int32) for a in results[i]["spans"])
-            results[i].pop("spike_p", None)
+            sp_p = results[i].pop("spike_p", None)
+            if sp_p is not None:
+                _collect_diag(ids_all[i], sp_p, kinds, recs[i].get("text", ""), sym_conf, word_stats)
         done += len(batch)
         if bi % 20 == 0:
             log(f"  {done}/{len(recs)} Äußerungen, {time.time() - t0:.0f}s")
@@ -421,6 +461,7 @@ def extract_all(ckpt: Path, data_dir: Path, out_dir: Path, opts: ExtractOpts, li
                                      "conf": round(res.get("conf", 0.0), 4), "per": round(res["per"], 4)},
                                     ensure_ascii=False) + "\n")
             n_ok += bool(res["ok"])
+    _write_diag(out_dir / "dur_diag.json", sym_conf, word_stats, api.SYMBOLS)
     for name in ("dur.u16", "dur_index.jsonl", "dur_errors.jsonl"):
         (out_dir / (name + ".tmp")).replace(out_dir / name)
     summary = {"n_utts": len(recs), "n_ok": int(n_ok), "n_flagged_error": int(n_err), "n_warnings": int(n_warn),
@@ -621,7 +662,7 @@ def make_plots(ckpt: Path, data_dir: Path, out_dir: Path, n_plots: int = 5, seco
     model, _ = load_aligner(ckpt) if ckpt else (None, None)
     pm = symbol_kinds(syms, model.n_symbols if model else 64) != KIND_NORMAL
     rng = np.random.default_rng(7)
-    cand = [i for i, r in enumerate(dv.records) if r.get("split") in ("val", "test")] or list(range(len(dv.records)))
+    cand = [i for i, r in enumerate(dv.records[: len(idx)]) if r.get("split") in ("val", "test")] or list(range(len(idx)))
     picks = rng.choice(cand, size=min(n_plots, len(cand)), replace=False)
     plot_dir = out_dir / "dur_plots"
     plot_dir.mkdir(exist_ok=True)

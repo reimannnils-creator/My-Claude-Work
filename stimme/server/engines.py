@@ -123,6 +123,7 @@ class DemoPartial:
     is_final: bool = False
     start: float | None = None
     end: float | None = None
+    words: list[tuple[str, float, float, float]] = field(default_factory=list)
 
 
 @dataclass
@@ -250,7 +251,11 @@ class DemoRecognizer:
 
 
 class DemoStreamingSession:
-    """Teiltext wächst mit der Sprechdauer; nach 0,6 s Stille wird der Satz final."""
+    """Teiltext wächst mit der Sprechdauer; nach 0,6 s Stille wird der Satz final.
+
+    Spiegelt die Form der echten ``StreamingSession``: ``feed``/``flush`` liefern Listen von Ereignissen,
+    ``finalize`` das Gesamtergebnis der ganzen Sitzung.
+    """
 
     def __init__(self) -> None:
         self._sentence_idx = 0
@@ -258,14 +263,26 @@ class DemoStreamingSession:
         self._silence = 0.0
         self._total = 0.0
         self._seg_start = 0.0
+        self._last_text = ""
         self._pending = np.zeros(0, np.float32)
+        self._words: list[tuple[str, float, float, float]] = []
+        self._flushed = False
 
-    def _current_words(self) -> tuple[str, int]:
+    def _current(self) -> tuple[str, list[tuple[str, float, float, float]]]:
         sentence = DEMO_SENTENCES[self._sentence_idx % len(DEMO_SENTENCES)]
         n = min(int(self._active * _WORDS_PER_SEC), len(sentence.split()))
-        return sentence, n
+        words = _demo_words(sentence, n, self._seg_start)
+        return " ".join(sentence.split()[:n]), words
 
-    def feed(self, chunk: np.ndarray, sr: int = 16000) -> DemoPartial:
+    def _close_segment(self, text: str, words: list) -> DemoPartial:
+        self._words += words
+        ev = DemoPartial(text, True, self._seg_start, self._total, list(words))
+        self._sentence_idx += 1
+        self._active = self._silence = 0.0
+        self._last_text = ""
+        return ev
+
+    def feed(self, chunk: np.ndarray, sr: int = 16000) -> list[DemoPartial]:
         chunk = np.asarray(chunk)
         if chunk.dtype == np.int16:
             chunk = chunk.astype(np.float32) / 32768.0
@@ -273,7 +290,7 @@ class DemoStreamingSession:
         n = max(int(_FRAME_S * sr), 1)
         usable = (len(buf) // n) * n
         self._pending = buf[usable:]
-        final = False
+        events: list[DemoPartial] = []
         for frame in buf[:usable].reshape(-1, n):
             self._total += _FRAME_S
             if float(np.sqrt(np.mean(frame.astype(np.float64) ** 2))) > _SPEECH_RMS:
@@ -283,24 +300,25 @@ class DemoStreamingSession:
                 self._silence = 0.0
             elif self._active > 0.0:
                 self._silence += _FRAME_S
-        sentence, n_words = self._current_words()
-        text = " ".join(sentence.split()[:n_words])
-        if self._active >= 0.4 and self._silence >= _END_SILENCE_S and text:
-            final = True
-        part = DemoPartial(text, final, self._seg_start if text else None, self._total)
-        if final:
-            self._sentence_idx += 1
-            self._active = 0.0
-            self._silence = 0.0
-        return part
+                text, words = self._current()
+                if self._silence >= _END_SILENCE_S and text and self._active >= 0.4:
+                    events.append(self._close_segment(text, words))
+        text, _ = self._current() if self._active > 0 else ("", [])
+        if text and text != self._last_text:
+            self._last_text = text
+            events.append(DemoPartial(text, False, self._seg_start, self._total))
+        return events
+
+    def flush(self) -> list[DemoPartial]:
+        if self._flushed:
+            return []
+        self._flushed = True
+        text, words = self._current() if self._active > 0 else ("", [])
+        return [self._close_segment(text, words)] if text else []
 
     def finalize(self) -> DemoResult:
-        sentence, n_words = self._current_words()
-        words = _demo_words(sentence, n_words, self._seg_start) if n_words else []
-        text = " ".join(w[0] for w in words)
-        self._active = 0.0
-        self._silence = 0.0
-        return DemoResult(text, words, self._total)
+        self.flush()
+        return DemoResult(" ".join(w[0] for w in self._words), list(self._words), self._total)
 
 
 def make_demo_engines() -> tuple[DemoRecognizer, DemoSynthesizer]:
@@ -496,8 +514,17 @@ class EngineManager:
         return {"sample_rate": 16000}
 
     # -- Serialisierung der Inferenz
+    @staticmethod
+    def is_self_locking(engine: Any) -> bool:
+        """Engines, die ihren Modell-Forward selbst serialisieren (z. B. der echte Recognizer), brauchen den globalen Lock nicht."""
+        return bool(getattr(engine, "thread_safe", False) or hasattr(engine, "_model_lock"))
+
     @contextmanager
-    def inference(self) -> Iterator[None]:
+    def inference(self, engine: Any = None) -> Iterator[None]:
+        """Serialisiert die Inferenz (torch nicht ungeschützt parallel); ``engine`` = benutzte Engine (optional)."""
+        if engine is not None and self.is_self_locking(engine):
+            yield
+            return
         with self._infer_lock:
             yield
 

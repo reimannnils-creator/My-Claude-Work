@@ -1,0 +1,267 @@
+"""Synthesizer: Text -> Wellenform (float32, mono, 22050 Hz).
+
+Ablauf je Eingabe: Absätze -> ``normalize`` -> Sätze/Klauseln (``textsplit``, max. ~25 Wörter) -> g2p/IDs (``wrap_ids``) ->
+Akustikmodell (Log-Mel) -> Vokoder -> je Chunk: DC entfernen, Randstille wegschneiden, Lautheit normieren (RMS-Ziel,
+Peak-Grenze ohne Clipping), kurze Fades -> Zusammensetzen mit Pausen aus der Interpunktion (Satzende ~380 ms, Komma ~170 ms,
+Absatz ~800 ms), vorn/hinten je ~80 ms Stille. ``stream`` liefert dieselben Stücke einzeln (Konkatenation == ``synthesize``).
+"""
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Callable, Iterator
+
+import numpy as np
+import torch
+from scipy import signal
+
+from stimme import config as C
+from stimme.tts import textsplit as TS
+
+SR = C.TTS.sr
+HOP = C.TTS.hop
+
+
+class ModelNotFoundError(FileNotFoundError):
+    """Gewichte fehlen (Akustikmodell oder Vokoder)."""
+
+
+@dataclass
+class SynthOptions:
+    target_rms_dbfs: float = -23.0  # RMS über aktive (nicht stille) Frames
+    peak_limit: float = 0.95  # Spitzenwert nach der Lautheitsnormierung (kein Clipping)
+    lead_ms: int = 80  # Stille am Anfang
+    trail_ms: int = 80  # Stille am Ende
+    fade_ms: float = 6.0  # Halb-Cosinus-Fade an jedem Chunk-Rand
+    trim_db: float = -45.0  # Frames unter (Maximum - 45 dB) gelten als Stille
+    max_words: int = 25
+    first_max_words: int | None = 14  # kurzer erster Chunk -> geringe Latenz bis zum ersten Audio
+    dur_noise: float = 0.0  # Prosodie-Rauschen (siehe AcousticModel.infer)
+    pitch_noise: float = 0.0
+    energy_noise: float = 0.0
+    am_bf16: bool = False
+    pauses: dict = field(default_factory=lambda: dict(TS.PAUSE_MS))
+
+
+# --------------------------------------------------------------------------------------------------
+# Signalverarbeitung je Chunk
+# --------------------------------------------------------------------------------------------------
+def remove_dc(wav: np.ndarray, sr: int = SR, cutoff_hz: float = 20.0) -> np.ndarray:
+    """Mittelwert abziehen und sanft hochpassfiltern (Butterworth 2. Ordnung, nullphasig)."""
+    if len(wav) == 0:
+        return wav
+    wav = wav - wav.mean()
+    sos = signal.butter(2, cutoff_hz / (sr / 2), btype="highpass", output="sos")
+    if len(wav) > 3 * (2 * sos.shape[0] + 1) + 8:
+        wav = signal.sosfiltfilt(sos, wav)
+    return wav.astype(np.float32)
+
+
+def trim_silence(wav: np.ndarray, thresh_db: float = -45.0, hop: int = 110) -> np.ndarray:
+    """Schneidet Anfangs-/Endstille ab (Schwelle relativ zum lautesten 5-ms-Frame); rein stille Eingabe -> leeres Array."""
+    n = len(wav) // hop
+    if n == 0:
+        return wav[:0]
+    rms = np.sqrt(np.mean(wav[: n * hop].reshape(n, hop) ** 2, axis=1))
+    ref = float(rms.max())
+    if ref < 1e-7:
+        return wav[:0]
+    idx = np.nonzero(rms > ref * 10 ** (thresh_db / 20))[0]
+    return wav[idx[0] * hop : min(len(wav), (idx[-1] + 1) * hop)]
+
+
+def normalize_loudness(wav: np.ndarray, target_dbfs: float, peak_limit: float, thresh_db: float = -45.0, hop: int = 110) -> np.ndarray:
+    """RMS (über aktive Frames) auf ``target_dbfs``; die Verstärkung wird so begrenzt, dass der Spitzenwert ``peak_limit`` nicht übersteigt."""
+    n = len(wav) // hop
+    if n == 0:
+        return wav
+    fr = wav[: n * hop].reshape(n, hop)
+    rms = np.sqrt(np.mean(fr ** 2, axis=1))
+    ref = float(rms.max())
+    if ref < 1e-7:
+        return wav
+    active = rms > ref * 10 ** (thresh_db / 20)
+    act_rms = float(np.sqrt(np.mean(fr[active] ** 2)))
+    gain = 10 ** (target_dbfs / 20) / max(act_rms, 1e-9)
+    peak = float(np.abs(wav).max())
+    gain = min(gain, peak_limit / max(peak, 1e-9))
+    return (wav * gain).astype(np.float32)
+
+
+def fade_edges(wav: np.ndarray, fade_samples: int) -> np.ndarray:
+    n = min(fade_samples, len(wav) // 2)
+    if n <= 0:
+        return wav
+    ramp = (0.5 - 0.5 * np.cos(np.pi * (np.arange(n) + 0.5) / n)).astype(np.float32)
+    wav = wav.copy()
+    wav[:n] *= ramp
+    wav[-n:] *= ramp[::-1]
+    return wav
+
+
+# --------------------------------------------------------------------------------------------------
+# Text-Frontend-Anbindung
+# --------------------------------------------------------------------------------------------------
+def _default_normalize() -> Callable[[str], str]:
+    try:
+        from stimme.text.normalize import normalize
+
+        return normalize
+    except Exception:  # noqa: BLE001
+        return lambda s: s
+
+
+def _default_ids_fn() -> Callable[[str], list[int]]:
+    """Normalisierten Text -> Symbol-IDs (ohne zweite Normalisierung, ohne <sp>-Rahmen)."""
+    try:
+        from stimme.text import g2p, phonemes
+
+        if hasattr(g2p, "to_phonemes") and hasattr(phonemes, "encode"):
+            return lambda s: phonemes.encode(g2p.to_phonemes(s))
+        return g2p.text_to_ids
+    except Exception as e:  # noqa: BLE001
+        raise RuntimeError(f"Text-Frontend (stimme.text.g2p) nicht verfügbar: {e}") from e
+
+
+def _wrap(ids: list[int]) -> list[int]:
+    try:
+        from stimme.tts.aligner import wrap_ids
+
+        return wrap_ids(ids)
+    except Exception:  # noqa: BLE001
+        return [2] + list(ids) + [2]
+
+
+# --------------------------------------------------------------------------------------------------
+# Synthesizer
+# --------------------------------------------------------------------------------------------------
+class Synthesizer:
+    sr = SR
+
+    def __init__(self, am, vocoder, options: SynthOptions | None = None, normalize: Callable[[str], str] | None = None,
+                 ids_fn: Callable[[str], list[int]] | None = None):
+        self.am = am.eval()
+        self.vocoder = vocoder
+        self.opt = options or SynthOptions()
+        self._normalize = normalize
+        self._ids_fn = ids_fn
+        self.last_timing: dict[str, float] = {}
+
+    # -- Konstruktion ------------------------------------------------------------------------------
+    @classmethod
+    def from_components(cls, am, vocoder, **kw) -> "Synthesizer":
+        """Aus fertigen Komponenten (z. B. zufällig initialisiertes Modell + Griffin-Lim für Plumbing-Tests)."""
+        opt_keys = SynthOptions.__dataclass_fields__.keys()
+        opts = SynthOptions(**{k: kw.pop(k) for k in list(kw) if k in opt_keys})
+        return cls(am, vocoder, opts, **kw)
+
+    @classmethod
+    def load(cls, model_dir: str | Path | None = None, vocoder: str = "neural", device: str = "cpu", **opts) -> "Synthesizer":
+        """Lädt ``<model_dir>/am.pt`` (+ ``vocoder.pt``); Standard ``MODELS/tts``. Fehlende Gewichte -> ``ModelNotFoundError``."""
+        from stimme.tts.model import load_acoustic_model
+        from stimme.tts.vocoder import GriffinLimVocoder, load_vocoder
+
+        d = Path(model_dir) if model_dir is not None else C.MODELS / "tts"
+        am_path = d / "am.pt"
+        if not am_path.is_file():
+            raise ModelNotFoundError(
+                f"Kein Akustikmodell gefunden: {am_path}. Zuerst trainieren und exportieren: "
+                "python -m stimme.tts.train_am --config configs/tts_am_main.json --run am_main --threads 2 --max-hours 5; "
+                "python -m stimme.tts.train_am export --run am_main"
+            )
+        am = load_acoustic_model(am_path, device)
+        if vocoder == "griffinlim":
+            voc = GriffinLimVocoder()
+        elif vocoder == "neural":
+            v_path = d / "vocoder.pt"
+            try:
+                voc = load_vocoder(v_path, device, allow_fallback=False)
+            except FileNotFoundError as e:
+                raise ModelNotFoundError(
+                    f"Kein neuronaler Vokoder gefunden: {v_path}. Trainieren (python -m stimme.tts.train_vocoder ...) "
+                    "oder mit vocoder='griffinlim' den Notfall-Fallback benutzen."
+                ) from e
+        else:
+            raise ValueError("vocoder muss 'neural' oder 'griffinlim' sein")
+        return cls(am, voc, SynthOptions(**opts))
+
+    # -- Text -> Chunks ----------------------------------------------------------------------------
+    @property
+    def normalize(self) -> Callable[[str], str]:
+        if self._normalize is None:
+            self._normalize = _default_normalize()
+        return self._normalize
+
+    @property
+    def ids_fn(self) -> Callable[[str], list[int]]:
+        if self._ids_fn is None:
+            self._ids_fn = _default_ids_fn()
+        return self._ids_fn
+
+    def plan(self, text: str) -> list[TS.Chunk]:
+        return TS.plan_text(text, self.normalize, self.opt.max_words, self.opt.first_max_words)
+
+    # -- Bausteine ---------------------------------------------------------------------------------
+    def text_to_mel(self, chunk_text: str, speed: float = 1.0, pitch_shift: float = 0.0, seed: int | None = None) -> torch.Tensor:
+        """Ein bereits normalisierter Chunk -> rohe Log-Mel ``[T, 80]``."""
+        ids = torch.tensor([_wrap(self.ids_fn(chunk_text))], dtype=torch.long)
+        o = self.opt
+        kw = dict(speed=speed, pitch_shift=pitch_shift, dur_noise=o.dur_noise, pitch_noise=o.pitch_noise,
+                  energy_noise=o.energy_noise, seed=seed)
+        if o.am_bf16:
+            with torch.autocast("cpu", dtype=torch.bfloat16):
+                return self.am.infer(ids, **kw)
+        return self.am.infer(ids, **kw)
+
+    def _chunk_wave(self, chunk: TS.Chunk, speed: float, pitch_shift: float) -> np.ndarray:
+        t0 = time.perf_counter()
+        mel = self.text_to_mel(chunk.text, speed, pitch_shift)
+        t1 = time.perf_counter()
+        wav = np.asarray(self.vocoder.mel_to_wav(mel), dtype=np.float32) if mel.shape[0] >= 2 else np.zeros(0, np.float32)
+        t2 = time.perf_counter()
+        self.last_timing["am_s"] = self.last_timing.get("am_s", 0.0) + (t1 - t0)
+        self.last_timing["vocoder_s"] = self.last_timing.get("vocoder_s", 0.0) + (t2 - t1)
+        o = self.opt
+        wav = np.nan_to_num(wav, nan=0.0, posinf=0.0, neginf=0.0)
+        wav = remove_dc(wav, self.sr)
+        wav = trim_silence(wav, o.trim_db)
+        wav = normalize_loudness(wav, o.target_rms_dbfs, o.peak_limit, o.trim_db)
+        return fade_edges(wav, int(o.fade_ms * self.sr / 1000))
+
+    def _ms(self, ms: float) -> int:
+        return int(round(ms * self.sr / 1000))
+
+    def pieces(self, text: str, speed: float = 1.0, pitch_shift: float = 0.0) -> Iterator[np.ndarray]:
+        """Zusammenhängende Teilstücke (je Chunk: Stille davor [nur erstes], Sprache, Pause danach bzw. Endstille)."""
+        speed = float(min(max(speed, 0.5), 2.0))
+        pitch_shift = float(min(max(pitch_shift, -12.0), 12.0))
+        self.last_timing = {"am_s": 0.0, "vocoder_s": 0.0, "audio_s": 0.0}
+        chunks = self.plan(text) if isinstance(text, str) else []
+        if not chunks:
+            yield np.zeros(self._ms(100), np.float32)  # nichts Sprechbares: 0,1 s Stille, nie eine Ausnahme
+            return
+        for i, ch in enumerate(chunks):
+            wav = self._chunk_wave(ch, speed, pitch_shift)
+            last = i == len(chunks) - 1
+            tail = self._ms(self.opt.trail_ms) if last else self._ms(ch.pause_ms / speed)
+            parts = []
+            if i == 0:
+                parts.append(np.zeros(self._ms(self.opt.lead_ms), np.float32))
+            parts += [wav, np.zeros(tail, np.float32)]
+            piece = np.concatenate(parts).astype(np.float32)
+            self.last_timing["audio_s"] += len(piece) / self.sr
+            yield piece
+
+    # -- Öffentliche API ---------------------------------------------------------------------------
+    def synthesize(self, text: str, speed: float = 1.0, pitch_shift: float = 0.0) -> np.ndarray:
+        """Text -> ``float32``-Mono bei 22050 Hz (Peak <= ``peak_limit``, kein Clipping)."""
+        return np.concatenate(list(self.pieces(text, speed, pitch_shift))).astype(np.float32)
+
+    def stream(self, text: str, speed: float = 1.0, pitch_shift: float = 0.0, **_kw) -> Iterator[np.ndarray]:
+        """Satzweise Chunks (``np.float32``); die Konkatenation entspricht ``synthesize`` (gleiche Chunk-Planung)."""
+        yield from self.pieces(text, speed, pitch_shift)
+
+    def info(self) -> dict:
+        return dict(sr=self.sr, am_params=sum(p.numel() for p in self.am.parameters()),
+                    vocoder=type(self.vocoder).__name__, options=self.opt.__dict__)

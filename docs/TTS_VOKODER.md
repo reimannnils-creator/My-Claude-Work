@@ -111,4 +111,17 @@ Training + Resume + Stufe gan + Stufen-Mismatch, Bench-Modus.
 
 ## 8. Bekannte Grenzen / offene Punkte
 
-PLATZHALTER_GRENZEN
+* **Hören ist nicht möglich.** Alle Aussagen zur Qualität stützen sich auf Metriken und Spektrogramme. Griffin-Lim ist bei reinen Betragsmetriken (Mel-L1, MR-STFT)
+  ein starker Gegner, weil es genau diese direkt optimiert; seine Schwäche (Phasenkohärenz -> „metallisch/phasig“) bildet keine dieser Metriken gut ab.
+  Ein Vergleich nur über Mel-L1 unterschätzt daher den Vorteil eines (GAN-)trainierten Vokoders und überschätzt GL.
+* **Wenig Rechenzeit**: ein 3-h-Lauf auf 2 Threads sind je nach Kernverfügbarkeit nur ~10 k (unter Last) bis ~30 k Schritte (Vocos: 1 M). Die Qualität hängt stark an der
+  tatsächlich verfügbaren CPU; der LR-Plan ist zeitbasiert und bleibt auch bei wenigen Schritten konsistent.
+* **OpenMP-Wartepolitik**: Bei überbelegten Kernen ist Busy-Waiting fatal (2 Threads: 0,29 it/s mit Standard-Spin vs. 0,95 it/s mit `OMP_WAIT_POLICY=PASSIVE`, gleiche Last).
+  `train_vocoder.py` setzt `PASSIVE` per `setdefault` vor dem Laden von torch. Andere Trainer/Benchmarks sollten das ebenfalls tun, solange mehrere Agenten rechnen.
+* **Kein Anregungs-/F0-Prior**: Das Netz muss F0 und Phasenkohärenz allein aus dem Mel ableiten. Falls Obertöne nach dem Training noch verschmiert sind, wäre die
+  naheliegendste Erweiterung ein F0-Kanal (liegt als `tts/f0.f16` vor; das Akustikmodell sagt F0 ohnehin vorher) als zusätzliche Eingabe.
+* **GAN-Stufe**: `ckpt_best.pt` wählt nach Mel-L1; ein GAN-Feintuning verschlechtert Mel-L1 typischerweise leicht, obwohl es besser klingen soll (Phase/Rauschboden). Für Stufe gan daher
+  **`ckpt_last.pt`** (EMA-Gewichte am Ende) exportieren, nicht `ckpt_best.pt`.
+* **Streaming**: `mel_to_wav` ist zustandslos; für niedrige Latenz satzweise/Chunk-weise aufrufen (die Chunk-Logik ist exakt, ein zustandsbehafteter Frame-Stream ist nicht implementiert).
+* **Vorhergesagte Mels** (Akustikmodell) sind der eigentliche Ernstfall: bis dahin kennt der Vokoder nur künstliche Störungen (Rauschen/Glättung/Tilt). Das Feintuning mit `--mel-source`
+  ist die wichtigste noch ausstehende Qualitätsmassnahme.

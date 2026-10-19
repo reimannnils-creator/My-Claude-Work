@@ -95,9 +95,31 @@ Frames auf dem Log-Floor gelten als Stille.
 
 ## 6. Datenhinweise (für Text-, Aligner-, Akustik- und Vokoder-Agenten)
 
-@@HINWEISE@@
+* **Texte sind überwiegend klein geschrieben.** 93,3 % der Transkripte beginnen mit einem Kleinbuchstaben, nur 6,8 % enthalten überhaupt Großbuchstaben
+  (das Teilset ist so veröffentlicht). Interpunktion ist vorhanden (Satzende `.` 90 %, `?` 6,5 %, `!` 2,3 %, innen `, ; - – —`). Zahlen, Uhrzeiten und Abkürzungen stehen
+  schon **in Wortform** ("zwanzig uhr fünfzehn", "a r d"). Text-Frontend und G2P dürfen sich nicht auf Großschreibung stützen; für Inferenz muss
+  Eingabetext nach `normalize()` zu derselben Form kommen. Typografische Zeichen: `„ “ ‘ ’ – — ‒ é`.
+* **Kurze Äußerungen.** 0,83–8,72 s (Median 3,17 s, 99 % ≤ 6,1 s); die 20-s-Grenze greift nie. Lange Sätze werden zur Inferenzzeit satzweise gesprochen.
+* **Dauer ≈ 0,0564 · Zeichen + 0,22 s** (Korrelation 0,968, Reststreuung 0,28 s). Ausreißer sind buchstabierte Abkürzungen ("a r d", "t s m c") und Wiederholungen.
+* **Pegel ist konstant und niedrig:** RMS im Mittel −34,1 dBFS (p5 −35,4, p95 −32,3), Spitze im Median 0,19, kein Clipping. Der Datensatz ist offenbar auf festen Pegel
+  normiert; es wurde nichts zusätzlich normalisiert. Log-Mel liegt zwischen −11,51 (Floor) und etwa 0.
+* **Digitale Stille:** 2,66 % aller Frames (92 288 Frames in 10 212 Äußerungen) haben in allen 80 Bändern exakt den Floor −11,513, meist am Äußerungsanfang/-ende
+  (Noise-Gate bzw. Nullen). Der Vokoder sieht dort harte Sprünge auf den Floor; das Akustikmodell lernt sie als Pausen.
+* **Mikrofon:** 467 Äußerungen (0,36 h) stammen vom `bad_usbHeadset`. Pegel und mittleres Mel unterscheiden sich kaum von `good_rodePodcaster`
+  (mittlere ln-Mel-Differenz über die Bänder 0,02, größter Bandunterschied 0,16); sie bleiben in `train`, sind aber nie in `val`/`test`. Wer sie ausschließen will: `microphone` im Manifest filtern
+  (oder Neuaufbau mit `--exclude-mics bad_usbHeadset`, dann `split = "excluded"`).
+* **Verworfen** wurden nur 10 Äußerungen: 8 kürzer als 0,8 s ("ja.", "bitte!", "was?", …) und 2 mit < 5 Zeichen/s ("mhm?", "aha."). Kein defektes Audio, keine leeren Texte, kein Clipping.
+* **Fenster-Zuordnung für Crops** (Vokoder-Training): Mel-Frames `[a, a+T)` gehören zu den Samples `[a·256, (a+T−1)·256)` (Länge `(T−1)·256`, wie die Vokoder-Ausgabe).
+  `tts_mel` auf einem herausgeschnittenen Crop weicht nur in den Randframes ab (Reflect-Padding statt echter Nachbarsamples).
+* **F0 ist nicht fehlerfrei** (keine Ground-Truth vorhanden): Validierung gegen Synthetik (Abschnitt 7) und gegen ein einfaches YIN. Kurze stimmhafte Inseln (< 6 Frames) sind
+  entfernt; an Stimmhaft-Rändern weicht F0 etwas stärker ab (Median 0,13 Oktaven Onset bzw. 0,09 Offset gegenüber 0,08 im Inneren). Für das Akustikmodell empfiehlt sich
+  Interpolation über stimmlose Frames plus separates Voicing-Flag (`f0 > 0`).
 
-## 7. Neuaufbau und Prüfung
+## 7. Qualitätsprüfung (Ergebnisse)
+
+@@QUALITAET@@
+
+## 8. Neuaufbau und Prüfung
 
 ```bash
 cd /home/user/My-Claude-Work

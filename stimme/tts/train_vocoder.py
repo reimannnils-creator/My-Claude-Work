@@ -415,8 +415,10 @@ def train(args: argparse.Namespace) -> dict:
             opt_d.zero_grad(set_to_none=True)
             ld.backward()
             opt_d.step()
+            disc.requires_grad_(False)  # beim G-Schritt keine D-Gewichtsgradienten berechnen (spart Rechenzeit)
             with torch.autocast("cpu", dtype=torch.bfloat16, enabled=bool(gcfg["d_bf16"])):
                 fo, ff = disc(y[:db])
+            disc.requires_grad_(True)
             adv = g_adv_loss(fo, lcfg["adv"])
             fm = feature_matching(rf, ff)
             loss = loss + lcfg["w_adv"] * adv + lcfg["w_fm"] * fm
