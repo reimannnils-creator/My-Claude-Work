@@ -179,6 +179,8 @@ class DemoSynthesizer:
 
     def synthesize(self, text: str, speed: float = 1.0, pitch_shift: float = 0.0) -> np.ndarray:
         words = re.findall(r"[\w\-äöüÄÖÜß]+|[.,;:!?…]", text)
+        if not any(w not in ",;:.!?…" for w in words):
+            return np.zeros(0, np.float32)  # nur Satzzeichen: nichts Sprechbares
         pieces: list[np.ndarray] = []
         gap = int(0.05 / max(speed, 0.1) * self.sr)
         for w in words:

@@ -85,10 +85,11 @@ def _lse(a: float, b: float) -> float:
 class _Node:
     """Token-Präfix (Trie-Knoten) samt Wortzustand für die LM-Fusion."""
 
-    __slots__ = ("parent", "tok", "cur", "hist", "lm", "nw", "comp", "children", "words")
+    __slots__ = ("parent", "tok", "cur", "hist", "lm", "nw", "comp", "children", "words", "paid")
 
-    def __init__(self, parent, tok, cur, hist, lm, nw, words):
+    def __init__(self, parent, tok, cur, hist, lm, nw, words, paid=False):
         self.parent, self.tok, self.cur, self.hist, self.lm, self.nw, self.words = parent, tok, cur, hist, lm, nw, words
+        self.paid = paid  # OOV-Strafe für das offene Wort schon verbucht (Wort hat das Lexikon verlassen)
         self.comp = None  # (delta, neue_hist) beim Abschluss des offenen Wortes, träge berechnet
         self.children: dict[int, _Node] = {}
 
@@ -113,6 +114,7 @@ class CTCBeamSearch:
         oov_penalty: float = -3.0,
         use_bos: bool = True,
         use_eos: bool = True,
+        early_oov: bool = True,
     ):
         self.tokenizer = tokenizer
         self.lm = lm
@@ -123,21 +125,23 @@ class CTCBeamSearch:
         self.top_k = int(top_k)
         self.oov_penalty = float(oov_penalty)
         self.use_bos, self.use_eos = use_bos, use_eos
+        self.early_oov = early_oov
         self.pieces = token_strings(tokenizer)
         # je Token: Teile zwischen Wortmarkern; Teil 0 setzt das aktuelle Wort fort, jeder weitere beginnt ein neues
         self._parts = [p.split(WORD_MARK) for p in self.pieces]
         order = getattr(lm, "order", 3) if lm is not None else 3
         self._ctx_len = max(int(order) - 1, 0)
         self._has_word = getattr(lm, "has_word", None) if lm is not None else None
+        self._has_prefix = getattr(lm, "has_prefix", None) if (lm is not None and early_oov) else None
 
     # ---------------------------------------------------------------- LM-Anteile ----
-    def _word_delta(self, hist: tuple, word: str) -> float:
-        """lm_weight * ln p(wort | hist) + word_bonus (+ oov_penalty)."""
+    def _word_delta(self, hist: tuple, word: str, paid: bool = False) -> float:
+        """lm_weight * ln p(wort | hist) + word_bonus (+ oov_penalty, falls nicht schon früh verbucht)."""
         lm = self.lm
         if lm is None:
             return self.word_bonus
         if self._has_word is not None and not self._has_word(word):
-            return self.lm_weight * lm.score(hist, "<unk>") + self.oov_penalty + self.word_bonus
+            return self.lm_weight * lm.score(hist, "<unk>") + (0.0 if paid else self.oov_penalty) + self.word_bonus
         return self.lm_weight * lm.score(hist, word) + self.word_bonus
 
     def _push(self, hist: tuple, word: str) -> tuple:
@@ -149,7 +153,7 @@ class CTCBeamSearch:
         """Abschluss des offenen Wortes von ``node``: (Delta, neuer Verlauf); gecacht je Knoten."""
         c = node.comp
         if c is None:
-            c = (self._word_delta(node.hist, node.cur), self._push(node.hist, node.cur))
+            c = (self._word_delta(node.hist, node.cur, node.paid), self._push(node.hist, node.cur))
             node.comp = c
         return c
 
@@ -163,19 +167,23 @@ class CTCBeamSearch:
         if ch is not None:
             return ch
         parts = self._parts[tok]
-        hist, lm_acc, nw, words = node.hist, node.lm, node.nw, node.words
+        hist, lm_acc, nw, words, paid = node.hist, node.lm, node.nw, node.words, node.paid
         cur = node.cur + parts[0]
         for i in range(1, len(parts)):  # jeder Wortmarker schliesst das offene Wort ab
             if cur:
                 if i == 1 and not parts[0]:
                     delta, hist2 = self._complete(node)  # gecacht: gleiches Wort wie node.cur
                 else:
-                    delta, hist2 = self._word_delta(hist, cur), self._push(hist, cur)
+                    delta, hist2 = self._word_delta(hist, cur, paid), self._push(hist, cur)
                 lm_acc += delta
                 words = words + (cur,)
                 hist, nw = hist2, nw + 1
             cur = parts[i]
-        ch = _Node(node, tok, cur, hist, lm_acc, nw, words)
+            paid = False
+        if self._has_prefix is not None and cur and not paid and not self._has_prefix(cur):
+            lm_acc += self.oov_penalty  # Wort hat das Lexikon verlassen: Strafe sofort, damit die Beam-Auswahl sie sieht
+            paid = True
+        ch = _Node(node, tok, cur, hist, lm_acc, nw, words, paid)
         node.children[tok] = ch
         return ch
 

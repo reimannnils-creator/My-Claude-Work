@@ -15,6 +15,7 @@ Aufbau (Ordnung <= 3, Wort-IDs 18 Bit -> jedes 3-Gramm exakt in einem uint64):
 """
 from __future__ import annotations
 
+import bisect
 import json
 import math
 import os
@@ -430,6 +431,7 @@ class NGramLM:
         self.word2id = {w: i for i, w in enumerate(vocab)}
         self._cache: dict[tuple[int, int, int], float] = {}
         self._cache_max = 2_000_000
+        self._sorted: list[str] | None = None
 
     # ---------------------------------------------------------------- Eigenschaften ----
     @property
@@ -440,6 +442,14 @@ class NGramLM:
         return self.word2id.get(word, UNK_ID) > EOS_ID
 
     has_word = __contains__
+
+    def has_prefix(self, prefix: str) -> bool:
+        """Ist ``prefix`` Anfang (oder ganzes Wort) mindestens eines Vokabularworts? (Lexikon-Präfixbaum per Bisektion)"""
+        s = self._sorted
+        if s is None:
+            s = self._sorted = sorted(w for w in self.vocab[N_SPECIAL:])
+        i = bisect.bisect_left(s, prefix)
+        return i < len(s) and s[i].startswith(prefix)
 
     def word_id(self, word: str) -> int:
         return self.word2id.get(word, UNK_ID)

@@ -756,7 +756,7 @@ def test_demo_mode_end_to_end():
         assert r.status_code == 200 and len(wav) / sr > 1.0
         r = post_file(c, make_wav(2.0, sr=16000))
         assert r.status_code == 200 and r.json()["text"].startswith("Dies ist")
-        r = post_file(c, np.zeros(1, np.float32).tobytes() and make_wav(2.0, freq=0.0001))  # Stille -> kein Text
+        r = post_file(c, make_wav(2.0, freq=0.0))  # Stille -> kein Text
         assert r.json()["text"] == ""
 
 
