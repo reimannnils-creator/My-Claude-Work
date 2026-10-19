@@ -1,0 +1,2 @@
+// Start
+GAME.boot();
