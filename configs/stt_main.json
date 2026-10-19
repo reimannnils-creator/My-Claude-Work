@@ -9,5 +9,5 @@
   "augment": { "freq_masks": 2, "freq_width": 10, "time_masks": 2, "time_width": 40, "strength_start": 0.3, "ramp": 0.3 },
   "optim": { "lr": 1.5e-3, "warmup_frac": 0.03, "final_lr_frac": 0.02, "grad_clip": 5.0, "accum": 1, "ema_decay": 0.999,
              "inter_weight": 0.3, "inter_start_frac": 0.0 },
-  "train": { "seed": 1, "bf16": true, "eval_every_min": 10, "eval_first_min": 8, "ckpt_every_min": 10 }
+  "train": { "seed": 1, "bf16": true, "eval_every_min": 10, "eval_first_min": 8, "ckpt_every_min": 4 }
 }
