@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Villager-Sprecher</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232e7d4f'/%3E%3Cpath d='M16 5l8 11-8 11-8-11z' fill='%23c7f5dc'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #f4f3ee;
+  --card: #ffffff;
+  --fg: #1c2a20;
+  --muted: #566559;
+  --accent: #2a7a4b;
+  --accent-fg: #ffffff;
+  --accent-soft: #dcefe3;
+  --border: #d6d3c8;
+  --track: #e6e3d9;
+  --danger: #b3261e;
+  --focus: #1a64d6;
+  --canvas-bg: #fbfaf6;
+  --wave: #2a7a4b;
+  --grid: rgba(0, 0, 0, 0.12);
+  --syl: #cfe6d8;
+  --syl-active: #2a7a4b;
+  --syl-active-fg: #ffffff;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121618;
+    --card: #1b2224;
+    --fg: #e4ebe6;
+    --muted: #96a79c;
+    --accent: #4fc48b;
+    --accent-fg: #07160d;
+    --accent-soft: #223a2d;
+    --border: #324044;
+    --track: #2a3437;
+    --danger: #ff8a80;
+    --focus: #7ab0ff;
+    --canvas-bg: #0e1214;
+    --wave: #4fc48b;
+    --grid: rgba(255, 255, 255, 0.14);
+    --syl: #2b4538;
+    --syl-active: #4fc48b;
+    --syl-active-fg: #07160d;
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
+h1 { font-size: 1.6rem; margin: 0 0 2px; line-height: 1.2; }
+h2 { font-size: 1.05rem; margin: 0 0 10px; }
+.lead { margin: 0 0 18px; color: var(--muted); }
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  margin: 0 0 14px;
+  box-shadow: var(--shadow);
+}
+label, .label { display: block; font-weight: 600; font-size: 0.93rem; margin: 0 0 4px; }
+textarea, select, input[type="number"] {
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+textarea { resize: vertical; min-height: 96px; }
+textarea:focus-visible, select:focus-visible, input:focus-visible, button:focus-visible, summary:focus-visible, .timeline:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.hint { color: var(--muted); font-size: 0.88rem; margin: 6px 0 0; }
+details { margin-top: 8px; }
+summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+code { font: 0.86rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--accent-soft); border-radius: 5px; padding: 1px 5px; }
+.grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 560px) { .grid.two { grid-template-columns: 1fr 1fr; } }
+.slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.slider-head output { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+input[type="range"] { width: 100%; height: 32px; margin: 0; accent-color: var(--accent); }
+.seedrow { display: flex; gap: 8px; }
+.seedrow input { flex: 1; min-width: 0; }
+.btn {
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--fg);
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
+.btn.small { min-height: 44px; padding: 6px 12px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.row.actions .btn.primary { flex: 1 1 150px; }
+.events .btn { flex: 1 1 96px; display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.events .btn small { font-weight: 400; color: var(--muted); font-size: 0.75rem; }
+.status { min-height: 1.5em; margin: 12px 0 0; color: var(--muted); font-size: 0.93rem; }
+.status.error { color: var(--danger); font-weight: 600; }
+progress { width: 100%; height: 8px; margin-top: 8px; accent-color: var(--accent); }
+progress[hidden] { display: none; }
+.tabs { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 10px; }
+.tabs input { position: absolute; opacity: 0; pointer-events: none; }
+.tabs label { margin: 0; padding: 8px 14px; font-weight: 600; cursor: pointer; background: var(--bg); min-height: 40px; display: flex; align-items: center; }
+.tabs input:checked + label { background: var(--accent); color: var(--accent-fg); }
+.tabs input:focus-visible + label { outline: 3px solid var(--focus); outline-offset: -3px; }
+.viz { position: relative; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--canvas-bg); touch-action: pan-y; }
+.viz canvas { display: block; width: 100%; height: 190px; }
+.viz:not(.empty) { cursor: pointer; }
+.playhead { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--accent); pointer-events: none; display: none; }
+.viz.empty::after { content: "Noch nichts erzeugt – auf „Sprechen“ drücken."; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 0.9rem; }
+.timeline { position: relative; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); height: 62px; }
+.timeline .inner { position: relative; height: 100%; }
+.syl { position: absolute; top: 10px; height: 34px; border-radius: 6px; background: var(--syl); font-size: 0.78rem; line-height: 34px; padding: 0 5px; overflow: hidden; white-space: nowrap; border: 0; color: var(--fg); text-align: left; cursor: pointer; }
+.syl.active { background: var(--syl-active); color: var(--syl-active-fg); }
+.timeline .playhead { top: 0; bottom: 0; display: none; }
+.timeline-empty { color: var(--muted); font-size: 0.9rem; padding: 18px 12px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border); }
+.footer { color: var(--muted); font-size: 0.85rem; margin-top: 18px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Villager-Sprecher</h1>
+  <p class="lead">Aus Text wird Dorfbewohner-Gemurmel – komplett im Browser berechnet, ohne Samples und ohne Server.</p>
+  <noscript><p class="status error">Diese Seite braucht JavaScript.</p></noscript>
+
+  <section class="card" aria-labelledby="h-text">
+    <h2 id="h-text">Text</h2>
+    <label for="text" class="sr-only">Text zum Sprechen</label>
+    <textarea id="text" rows="4" spellcheck="false">Hallo Reisender! Ich habe frische Smaragde für dich. Möchtest du handeln?</textarea>
+    <p class="hint">Mit <kbd>Strg</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> sprechen.</p>
+    <details>
+      <summary>Markup im Text</summary>
+      <p class="hint">
+        Geräusche: <code>[ambient]</code> <code>[yes]</code> <code>[no]</code> <code>[hurt]</code> <code>[death]</code> <code>[trade]</code> <code>[celebrate]</code>
+        (auch <code>[ja]</code> <code>[nein]</code> <code>[aua]</code> <code>[tod]</code> <code>[handel]</code>), mit Variante: <code>[yes 2]</code>.<br>
+        Steuerung: <code>[pause 300ms]</code> <code>[pitch +3]</code> <code>[speed 1.3]</code> <code>[volume 0.6]</code> <code>[reset]</code>.<br>
+        GROSSBUCHSTABEN werden gerufen, <code>!</code> und <code>?</code> ändern die Satzmelodie, Zahlen werden ausgeschrieben.
+      </p>
+    </details>
+  </section>
+
+  <section class="card" aria-labelledby="h-voice">
+    <h2 id="h-voice">Stimme</h2>
+    <div class="grid two">
+      <div>
+        <label for="voice">Stimme</label>
+        <select id="voice"></select>
+      </div>
+      <div>
+        <label for="lang">Sprache des Textes</label>
+        <select id="lang">
+          <option value="auto">Automatisch erkennen</option>
+          <option value="de">Deutsch</option>
+          <option value="en">Englisch</option>
+        </select>
+      </div>
+      <div>
+        <div class="slider-head"><label for="speed">Tempo</label><output id="speed-out" for="speed"></output></div>
+        <input id="speed" type="range" min="0.5" max="2" step="0.05" value="1">
+      </div>
+      <div>
+        <div class="slider-head"><label for="pitch">Tonhöhe</label><output id="pitch-out" for="pitch"></output></div>
+        <input id="pitch" type="range" min="-12" max="12" step="0.5" value="0">
+      </div>
+      <div>
+        <div class="slider-head"><label for="volume">Lautstärke</label><output id="volume-out" for="volume"></output></div>
+        <input id="volume" type="range" min="0" max="2" step="0.05" value="1">
+      </div>
+      <div>
+        <div class="slider-head"><label for="lofi">Retro-Crunch (Lo-Fi)</label><output id="lofi-out" for="lofi"></output></div>
+        <input id="lofi" type="range" min="0" max="1" step="0.05" value="0">
+      </div>
+      <div>
+        <label for="seed">Seed (Variation)</label>
+        <div class="seedrow">
+          <input id="seed" type="number" inputmode="numeric" step="1" min="0" max="999999" value="0">
+          <button type="button" class="btn small" id="dice" title="Zufälligen Seed würfeln">Würfeln</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-play">
+    <h2 id="h-play">Abspielen</h2>
+    <div class="row actions">
+      <button type="button" class="btn primary" id="speak">Sprechen</button>
+      <button type="button" class="btn" id="replay" disabled>Nochmal</button>
+      <button type="button" class="btn" id="stop" disabled>Stopp</button>
+      <button type="button" class="btn" id="save" disabled>WAV speichern</button>
+    </div>
+    <progress id="progress" max="1" value="0" hidden aria-label="Fortschritt der Berechnung"></progress>
+    <p class="status" id="status" role="status" aria-live="polite">Bereit.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-ev">
+    <h2 id="h-ev">Geräusche</h2>
+    <div class="row events" id="events"></div>
+    <p class="hint">Jeder Klick spielt die nächste Variante des Geräuschs – mit den Einstellungen von oben.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-viz">
+    <h2 id="h-viz">Ansicht</h2>
+    <div class="tabs" role="radiogroup" aria-label="Darstellung">
+      <input type="radio" name="view" id="view-spec" value="spec" checked><label for="view-spec">Spektrogramm</label>
+      <input type="radio" name="view" id="view-wave" value="wave"><label for="view-wave">Wellenform</label>
+    </div>
+    <div class="viz empty" id="viz" title="Klick: ab dieser Stelle abspielen">
+      <canvas id="canvas" role="img" aria-label="Spektrogramm oder Wellenform des zuletzt erzeugten Audios"></canvas>
+      <div class="playhead" id="playhead"></div>
+    </div>
+    <h2 style="margin-top:16px">Silben-Timeline</h2>
+    <div class="timeline" id="timeline" tabindex="0" aria-label="Silben auf der Zeitachse"><div class="timeline-empty">Noch keine Silben.</div></div>
+    <details>
+      <summary>Silben als Liste</summary>
+      <table id="syltable" aria-label="Silben mit Zeiten"><thead><tr><th>#</th><th>Wort</th><th>von (s)</th><th>bis (s)</th></tr></thead><tbody></tbody></table>
+    </details>
+  </section>
+
+  <p class="footer">Alles läuft lokal in diesem Tab (Quelle-Filter-Synthese: Glottis-Pulse und Formantfilter). Es werden keine Daten gesendet.</p>
+</main>
+<script type="module" src="./src/app.js"></script>
+</body>
+</html>

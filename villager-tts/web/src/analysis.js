@@ -107,12 +107,11 @@ function nextPow2(n) {
   return p;
 }
 
-const median = (a) => {
+export const median = (a) => {
   const s = Array.from(a).sort((p, q) => p - q);
   const m = s.length >> 1;
   return s.length % 2 ? s[m] : 0.5 * (s[m - 1] + s[m]);
 };
-export { median };
 
 /**
  * Autocorrelation pitch tracker with continuity. Returns {times, f0} (0 = unvoiced). Each frame
