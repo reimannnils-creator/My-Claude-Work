@@ -186,7 +186,7 @@ def _tokenize(w: str) -> list[U]:
             i += 1
             continue
         if c == "h":
-            if units and units[-1].k == "V" and i > 0:
+            if units and units[-1].k == "V" and i > 0 and not w.startswith(("heit", "haft", "heim"), i):
                 units[-1].long = True
                 units.append(U("H", "h", i, 0))
             else:
@@ -210,6 +210,9 @@ def _tokenize(w: str) -> list[U]:
         elif three == "sch":
             units.append(U("C", "sch", i, 2))
             i += 3
+        elif two == "rh" and i > 0:
+            units.append(U("C", "r", i, 1))
+            i += 1
         elif two in _C_DIGRAPHS2:
             w_ = _HEAVY_W.get(two, 2 if two[0] == two[1] else 1)
             units.append(U("C", two, i, w_))
@@ -308,7 +311,7 @@ _C = "[^aeiouäöüy]"
 _STRESS_RULES: list[tuple[re.Pattern, int]] = [
     (re.compile(rf"{_C}(?P<s>io)n(?:en|s)?$"), 2),
     (re.compile(r"t(?P<s>ä)t(?:en)?$"), 2),
-    (re.compile(r"(?P<s>ie)r(?:en|e|es|er|em|t|te|ten|tet|st|end|ung|ungen)?$"), 3),
+    (re.compile(r"(?P<s>ie)r(?:en|e|es|er|em|t|te|ten|tet|st|end|ung|ungen)?$"), 2),
     (re.compile(r"(?P<s>ei)(?:en)?$"), 2),
     (re.compile(r"(?P<s>ee)n?$"), 2),
     (re.compile(r"(?:g|ph|f|th|p|n|r|s|z|m|b|x|krat)(?P<s>ie)$"), 2),
@@ -654,10 +657,10 @@ def word_to_phonemes(word: str) -> tuple[str, ...]:
     """Aussprache eines einzelnen Wortes (ohne Pausen); Cache-fähig."""
     w = word.lower().replace("'", "").replace("’", "")
     lex = _lexicon()
-    if w in _function_words():
-        return tuple(p_ for p_ in (lex[w] if w in lex else _word_rules(w)) if p_ not in ("ˈ", "ˌ"))
     if w in lex:
         return lex[w]
+    if w in _function_words():
+        return tuple(p_ for p_ in _word_rules(w) if p_ not in ("ˈ", "ˌ"))
     if "-" in w:
         parts = [p_ for p_ in w.split("-") if p_]
         out: list[str] = []
@@ -744,7 +747,9 @@ _NO_PART = {"und", "der", "die", "das", "den", "dem", "des", "ein", "eine", "ein
             "sein", "seine", "ihre", "mein", "dein", "nicht", "kein", "doch", "dann", "denn", "also", "eben", "oder",
             "hier", "dort", "weil", "über", "unter", "zwischen", "durch", "gegen", "ver", "ent", "gen", "ten", "ern",
             "ung", "lich", "isch", "keit", "heit", "ter", "der", "ler", "ner", "men", "sen", "ren", "gen", "ben", "len",
-            "ber", "ger", "mal", "tag", "ist"}
+            "ber", "ger", "ist"}
+_PART_END = set("aeiouäöüybdfghklmnprstxzß")
+_SHORT_PREFIXES = ("un", "an", "ab", "zu", "um")
 _SEP_PREFIXES = ("an", "ab", "auf", "aus", "bei", "ein", "mit", "nach", "vor", "zu", "um", "hin", "her", "weg", "fort",
                  "los", "hoch", "nieder", "wieder", "zurück", "voran", "vorbei", "heraus", "herein", "hinaus", "hinein",
                  "herab", "herauf", "zusammen", "zwischen", "durch", "über", "unter", "dar", "empor", "gegen", "voraus",
@@ -767,12 +772,18 @@ def _decompound(w: str) -> tuple[str, ...] | None:
     """Zerlegt ``w`` in Kompositumglieder (Fugenelemente bleiben am vorderen Glied) oder gibt ``None`` zurück."""
     v = _vocab()
     n = len(w)
-    if n < 7 or not v:
+    if n < 6 or not v:
+        return None
+    if n == 6 and not w.startswith(_SEP_PREFIXES):
         return None
     maxc = max(v.values())
     INF = 1e9
     best: list[tuple[float, int, int] | None] = [None] * (n + 1)  # (Kosten, Vorgänger, Anzahl Teile)
     best[0] = (0.0, -1, 0)
+    for pre in _SHORT_PREFIXES:  # zweibuchstabige Präfixe (unmöglich, anwalt, abfall)
+        if w.startswith(pre) and n - 2 >= 5 and v.get(w[2:], 0) >= 8:
+            best[2] = (1.6, 0, 1)
+            break
     for i in range(n):
         if best[i] is None:
             continue
@@ -793,13 +804,15 @@ def _decompound(w: str) -> tuple[str, ...] | None:
                 short_ok = False
                 if i == 0 and core in _SEP_PREFIXES and not link:
                     short_ok = True
-                if core in _NO_PART and not (i == 0 and core in _SEP_STRESS_OK):
+                if core in _NO_PART and not (core in _SEP_STRESS_OK and (i == 0 or last)):
                     continue
                 if c < 4 and not short_ok:
                     continue
                 if len(core) < 4 and c < 40 and not short_ok:
                     continue
-                cost = base_cost + 1.0 + 0.12 * math.log10(maxc / max(c, 1))
+                if core[-1] not in _PART_END:
+                    continue
+                cost = base_cost + 1.0 + 0.2 * math.log10(maxc / max(c, 1))
                 if best[j] is None or cost < best[j][0]:  # type: ignore[index]
                     best[j] = (cost, i, cnt + 1)
     if best[n] is None or best[n][2] < 2:  # type: ignore[index]
@@ -866,8 +879,9 @@ def _simple(w: str) -> list[str]:
     if w in lex:
         return list(lex[w])
     for suf, ph in _INFL:
-        if w.endswith(suf) and len(w) - len(suf) >= 3 and w[:-len(suf)] in lex:
-            base = list(lex[w[:-len(suf)]])
+        stem = w[:-len(suf)]
+        if w.endswith(suf) and len(stem) >= 4 and stem in lex and stem not in _function_words():
+            base = list(lex[stem])
             add = list(ph)
             if base and base[-1] == "ə" and add and add[0] == "ə":
                 add = add[1:]
@@ -901,7 +915,7 @@ def _word_rules(w: str) -> list[str]:
         return nw
     pre = _unstressed_prefix(w)
     if pre is not None:
-        return list(_PREFIX_PH[pre]) + _word_rules(w[len(pre):])
+        return list(_PREFIX_PH[pre]) + _with_stress(_word_rules(w[len(pre):]))
     for sp_ in _SEP_PARTICIPLE:
         if w.startswith(sp_ + "ge") and len(w) >= len(sp_) + 6:
             rest = w[len(sp_):]

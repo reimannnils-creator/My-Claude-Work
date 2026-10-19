@@ -335,6 +335,17 @@ def test_speech_stream_chunks(client, synth):
     assert np.max(np.abs(got / 32768.0 - expected)) < 1e-3
 
 
+def test_speech_stream_client_abort_releases_slot(client):
+    with client.stream("POST", "/v1/audio/speech/stream", json={"input": "Satz eins. " * 40}) as r:
+        assert next(r.iter_bytes())
+    for _ in range(40):
+        if client.get("/health").json()["pending"] == 0:
+            break
+        time.sleep(0.05)
+    assert client.get("/health").json()["pending"] == 0
+    assert client.post("/v1/audio/speech", json={"input": "Hallo"}).status_code == 200
+
+
 def test_speech_stream_validation_and_empty(client):
     assert client.post("/v1/audio/speech/stream", json={"input": ""}).status_code == 400
     r = client.post("/v1/audio/speech/stream", json={"input": "..."})

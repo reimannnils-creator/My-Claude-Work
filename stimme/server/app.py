@@ -21,6 +21,7 @@ import numpy as np
 from fastapi import Depends, FastAPI, Request, WebSocket
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
+from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -502,6 +503,20 @@ def create_app(recognizer: Any = None, synthesizer: Any = None, *, demo: bool | 
         except ServerBusy:
             raise _busy_error() from None
         it: Any = None
+        released = False
+
+        def release() -> None:  # idempotent: Slot frei, Generator schließen (auch wenn der Client früh geht)
+            nonlocal released
+            if released:
+                return
+            released = True
+            ctx.__exit__(None, None, None)
+            if it is not None and hasattr(it, "close"):
+                try:
+                    it.close()
+                except Exception:  # noqa: BLE001
+                    log.debug("Generator konnte nicht geschlossen werden", exc_info=True)
+
         try:
             it = iter(synth.stream(p.text, speed=p.speed, pitch_shift=p.pitch))
 
@@ -516,9 +531,7 @@ def create_app(recognizer: Any = None, synthesizer: Any = None, *, demo: bool | 
             if first is None:
                 raise APIError(400, "Der Text enthält nichts Sprechbares. Bitte Wörter eingeben.", param="input", code="empty_audio")
         except BaseException:
-            ctx.__exit__(None, None, None)
-            if it is not None and hasattr(it, "close"):
-                it.close()
+            release()
             raise
 
         async def body() -> AsyncIterator[bytes]:
@@ -535,12 +548,10 @@ def create_app(recognizer: Any = None, synthesizer: Any = None, *, demo: bool | 
             except Exception:
                 log.exception("Streaming-Synthese abgebrochen")
             finally:
-                ctx.__exit__(None, None, None)
-                if hasattr(it, "close"):
-                    it.close()
+                release()
                 log.info("TTS-Stream %d Zeichen -> %.2f s Audio in %.2f s", len(p.text), n_samples / out_sr, time.perf_counter() - t0)
 
-        return StreamingResponse(body(), media_type="audio/pcm", headers={
+        return StreamingResponse(body(), media_type="audio/pcm", background=BackgroundTask(release), headers={
             "X-Sample-Rate": str(out_sr), "X-Audio-Sample-Rate": str(out_sr), "X-Audio-Format": "pcm_s16le",
             "Cache-Control": "no-store", "X-Accel-Buffering": "no", "X-Voice": "thorsten"})
 

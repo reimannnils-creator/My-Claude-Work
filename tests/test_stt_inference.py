@@ -723,7 +723,10 @@ def test_load_rejects_vocab_mismatch(tmp_path):
         Recognizer.load(tmp_path)
 
 
-def test_load_missing_bpe_gives_clear_error(tmp_path):
+def test_load_missing_bpe_gives_clear_error(tmp_path, monkeypatch):
+    import stimme.stt.recognizer as R
+
+    monkeypatch.setattr(R, "STT_DATA", tmp_path / "leer")  # hermetisch: kein bpe.json aus $STIMME_DATA/stt
     _random_real_model(tmp_path)
     (tmp_path / "bpe.json").unlink()
     with pytest.raises(ModelNotFoundError) as ei:
