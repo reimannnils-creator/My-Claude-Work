@@ -6,6 +6,7 @@ import { VillagerTTS } from "./engine.js";
 import { EVENT_LIST, VARIANTS } from "./events.js";
 import { VOICES } from "./voice.js";
 import { encodeWav } from "./wav.js";
+import { makeZip } from "./zip.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -304,9 +305,32 @@ function stopAll() {
   setStatus("Gestoppt.");
 }
 
-function download() {
+/** The viewer's own save dialog, when this page runs inside a host that offers one (else null). */
+async function hostDownloads() {
+  try {
+    return window.claude && typeof window.claude.use === "function" ? await window.claude.use("downloads") : null;
+  } catch {
+    return null;
+  }
+}
+
+async function download() {
   if (!state.speech) return;
   const bytes = encodeWav(state.speech.samples, state.speech.sr);
+  const kb = `${fmtNum(bytes.length / 1024, 0)} KB, 16 Bit, ${state.speech.sr} Hz`;
+  const host = await hostDownloads();
+  if (host) {
+    // Hosted pages may only save a fixed set of file types; .wav is not among them, .zip is.
+    try {
+      const zip = makeZip([{ name: `villager_${state.label}.wav`, data: bytes }]);
+      await host.save({ filename: `villager_${state.label}.zip`, data: new Blob([zip], { type: "application/zip" }) });
+      setStatus(`${state.statusText}. ZIP mit WAV gespeichert (${kb}).`);
+    } catch (e) {
+      const code = e && e.code;
+      setStatus(code === "declined" ? "Speichern abgebrochen." : `Speichern hier nicht möglich (${code || "Fehler"}).`, code !== "declined");
+    }
+    return;
+  }
   const url = URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
   const a = document.createElement("a");
   a.href = url;
@@ -315,7 +339,7 @@ function download() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  setStatus(`${state.statusText}. WAV gespeichert (${fmtNum(bytes.length / 1024, 0)} KB, 16 Bit, ${state.speech.sr} Hz).`);
+  setStatus(`${state.statusText}. WAV gespeichert (${kb}).`);
 }
 
 // --------------------------------------------------------------- visualisation

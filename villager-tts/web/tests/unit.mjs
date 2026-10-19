@@ -18,6 +18,7 @@ import { CHANNELS, FRAME_S, Tracks, hanning } from "../src/tracks.js";
 import { Unit } from "../src/units.js";
 import { Rng, hash01, hash32, hash_pm, pyMod, pySum, roundHalfEven } from "../src/util.js";
 import { VOICES, get_voice, makeVoice, withVoice } from "../src/voice.js";
+import { crc32, makeZip } from "../src/zip.js";
 import { decodeWav, encodeWav, toInt16 } from "../src/wav.js";
 import { Report, deepDiff, maxAbsDiff } from "./lib.mjs";
 
@@ -581,6 +582,25 @@ export async function runUnit(R = new Report("unit")) {
   R.test("analysis: Spektrogramm-Form", () => {
     const sp = spectrogram(new Float64Array(8000).map((_, i) => Math.sin(i / 3)), 16000, 512, 128, 4000);
     return sp.bins === 129 && sp.frames === 1 + Math.floor((8000 - 512) / 128) && sp.data.length === sp.frames * sp.bins && sp.data.every(Number.isFinite);
+  });
+  // ========================================================================== zip
+  R.test("zip: CRC-32-Prüfwert, gültiges Archiv (lokaler Header, Zentralverzeichnis, Endsatz)", () => {
+    if (crc32(new TextEncoder().encode("123456789")) !== 0xcbf43926) return false;
+    const data = encodeWav(new Float32Array(4410).map((_, i) => 0.3 * Math.sin(i / 7)), 44100);
+    const zip = makeZip([{ name: "villager_äö.wav", data }]);
+    const dv = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+    const nameLen = new TextEncoder().encode("villager_äö.wav").length;
+    const eocd = zip.length - 22;
+    const ok =
+      dv.getUint32(0, true) === 0x04034b50 &&
+      dv.getUint16(8, true) === 0 &&                       // stored
+      dv.getUint32(14, true) === crc32(data) &&
+      dv.getUint32(18, true) === data.length && dv.getUint32(22, true) === data.length &&
+      dv.getUint32(eocd, true) === 0x06054b50 && dv.getUint16(eocd + 10, true) === 1 &&
+      dv.getUint32(dv.getUint32(eocd + 16, true), true) === 0x02014b50 &&   // central dir where promised
+      dv.getUint32(dv.getUint32(eocd + 16, true) + 42, true) === 0 &&       // its entry points at offset 0
+      zip.slice(30 + nameLen, 30 + nameLen + data.length).every((b, i) => b === data[i]);
+    return { ok, info: `${zip.length} Bytes` };
   });
   return R;
 }

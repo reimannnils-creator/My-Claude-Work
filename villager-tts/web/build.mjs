@@ -81,12 +81,33 @@ export function build() {
   mkdirSync(join(here, "dist"), { recursive: true });
   const file = join(here, "dist", "villager-tts.html");
   writeFileSync(file, out);
-  return { file, bytes: statSync(file).size, modules, fitEntries: fit.entries };
+  const artifactFile = join(here, "dist", "villager-tts.artifact.html");
+  writeFileSync(artifactFile, toArtifactPage(out));
+  return { file, artifactFile, bytes: statSync(file).size, modules, fitEntries: fit.entries };
+}
+
+/**
+ * The same page without the document skeleton (<!doctype>, <html>, <head>, <body>): the artifact host
+ * wraps the file itself, so only <title>, <meta>, <style>, the body content and the script remain.
+ */
+export function toArtifactPage(html) {
+  const title = /<title>([\s\S]*?)<\/title>/.exec(html);
+  const style = /<style>([\s\S]*?)<\/style>/.exec(html);
+  const body = /<body>([\s\S]*)<\/body>/.exec(html);
+  if (!title || !style || !body) throw new Error("index.html: title/style/body nicht gefunden");
+  return [
+    `<title>${title[1]}</title>`,
+    '<meta name="claude:viewport-fit-sides" content="cover">',
+    `<style>${style[1]}</style>`,
+    body[1].trim(),
+    "",
+  ].join("\n");
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const r = build();
   console.log(`geschrieben: ${r.file}`);
+  console.log(`geschrieben: ${r.artifactFile} (ohne Dokument-Gerüst, für Artifact-Hosts)`);
   console.log(`  ${(r.bytes / 1024).toFixed(1)} KB, Module: ${r.modules.join(", ")}`);
   if (r.fitEntries) console.log(`  Event-Feinabstimmung: ${r.fitEntries} Einträge eingebettet`);
 }
