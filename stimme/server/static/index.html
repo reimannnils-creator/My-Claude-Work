@@ -85,10 +85,12 @@
 <div class="banner banner-error" id="error-banner" data-testid="error-banner" role="alert" hidden>
   <svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>
   <p id="error-text" data-testid="error-text"></p>
-  <button type="button" class="btn btn-small" id="error-action" data-testid="error-action" hidden></button>
-  <button type="button" class="icon-btn icon-btn-small" id="error-close" data-testid="error-close" aria-label="Meldung schließen">
-    <span aria-hidden="true">×</span>
-  </button>
+  <div class="banner-actions">
+    <button type="button" class="btn btn-small" id="error-action" data-testid="error-action" hidden></button>
+    <button type="button" class="icon-btn icon-btn-small" id="error-close" data-testid="error-close" aria-label="Meldung schließen">
+      <span aria-hidden="true">×</span>
+    </button>
+  </div>
 </div>
 
 <main id="main">
@@ -165,7 +167,7 @@
         <p class="status-line" id="tts-status" data-testid="tts-status" data-state="idle" role="status" aria-live="polite">Bereit. Text eingeben und „Sprechen“ drücken.</p>
         <dl class="metrics" data-testid="tts-metrics">
           <div class="metric"><dt>Dauer</dt><dd id="m-duration" data-testid="metric-duration">–</dd></div>
-          <div class="metric" title="Rechenzeit geteilt durch Audiodauer. Unter 1 ist schneller als Echtzeit."><dt>Echtzeitfaktor</dt><dd id="m-rtf" data-testid="metric-rtf">–</dd></div>
+          <div class="metric" title="Rechenzeit geteilt durch Audiodauer. Unter 1 ist schneller als Echtzeit."><dt>Echtzeit&shy;faktor</dt><dd id="m-rtf" data-testid="metric-rtf">–</dd></div>
           <div class="metric" title="Zeit von „Sprechen“ bis zum ersten hörbaren Ton."><dt>Latenz</dt><dd id="m-latency" data-testid="metric-latency">–</dd></div>
         </dl>
         <figure class="viz">

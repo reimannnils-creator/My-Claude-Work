@@ -92,26 +92,39 @@ def greedy_ids(logits: torch.Tensor, out_len: torch.Tensor) -> list[list[int]]:
 
 
 @torch.no_grad()
-def transcribe_batches(model, batches: list[dict], tokenizer, bf16: bool = True) -> list[tuple[int, str]]:
-    """Greedy-Hypothesen je Batch; Rückgabe: (Korpus-Index, Text)."""
+def _run_batches(model, batches: list[dict], tokenizer, bf16: bool):
+    from stimme.stt.model import ctc_loss_sum
+
     was_training = model.training
     model.eval()
     out: list[tuple[int, str]] = []
+    loss_sum, n_tok = 0.0, 0
     for b in batches:
         with torch.autocast("cpu", dtype=torch.bfloat16, enabled=bf16):
             logits, ol = model(b["x"], b["x_len"])
-        for idx, ids in zip(b["idx"].tolist(), greedy_ids(logits.float(), ol)):
+        logits = logits.float()
+        if "y" in b:
+            loss_sum += float(ctc_loss_sum(logits, ol, b["y"], b["y_len"]))
+            n_tok += int(b["y_len"].sum())
+        for idx, ids in zip(b["idx"].tolist(), greedy_ids(logits, ol)):
             out.append((idx, tokenizer.decode(ids)))
     model.train(was_training)
-    return out
+    return out, (loss_sum / n_tok if n_tok else float("nan"))
+
+
+def transcribe_batches(model, batches: list[dict], tokenizer, bf16: bool = True) -> list[tuple[int, str]]:
+    """Greedy-Hypothesen je Batch; Rückgabe: (Korpus-Index, Text)."""
+    return _run_batches(model, batches, tokenizer, bf16)[0]
 
 
 def evaluate(model, corpus, batches: list[dict], tokenizer, bf16: bool = True) -> dict:
-    hyp = dict(transcribe_batches(model, batches, tokenizer, bf16))
+    out, ctc_per_tok = _run_batches(model, batches, tokenizer, bf16)
+    hyp = dict(out)
     idxs = sorted(hyp)
     refs = [corpus.text[i] for i in idxs]
     hyps = [hyp[i] for i in idxs]
-    return {"cer": cer(refs, hyps), "wer": wer(refs, hyps), "n": len(idxs), "idx": idxs, "refs": refs, "hyps": hyps}
+    return {"cer": cer(refs, hyps), "wer": wer(refs, hyps), "ctc": ctc_per_tok, "n": len(idxs), "idx": idxs,
+            "refs": refs, "hyps": hyps}
 
 
 def per_speaker(corpus, res: dict) -> dict[str, dict]:

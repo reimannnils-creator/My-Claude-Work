@@ -229,11 +229,11 @@ def train(cfg: dict, run: str, threads: int, max_hours: float, resume: bool = Fa
         t = time.time()
         res = evaluate(ema_model, dev_c, dev_batches, tok, bf16=t_cfg["bf16"])
         dt = time.time() - t
-        last_dev = {"cer": res["cer"], "wer": res["wer"], "n": res["n"], "step": state["step"]}
+        last_dev = {"cer": res["cer"], "wer": res["wer"], "ctc": res["ctc"], "n": res["n"], "step": state["step"]}
         metric({"type": "eval", "step": state["step"], "train_h": state["train_seconds"] / 3600, "cer": res["cer"],
-                "wer": res["wer"], "eval_s": dt, "t": time.time()})
+                "wer": res["wer"], "ctc": res["ctc"], "eval_s": dt, "t": time.time()})
         ex = " | ".join(f"'{h[:60]}'" for h in res["hyps"][:2])
-        log(f"EVAL (EMA) Schritt {state['step']}: CER {res['cer']*100:.2f}%  WER {res['wer']*100:.2f}%  ({dt:.1f}s)  {ex}")
+        log(f"EVAL (EMA) Schritt {state['step']}: CER {res['cer']*100:.2f}%  WER {res['wer']*100:.2f}%  CTC/Tok {res['ctc']:.3f}  ({dt:.1f}s)  {ex}")
         if res["cer"] < state["best_cer"]:
             state["best_cer"] = res["cer"]
             save_ckpt(best_path, full=False)

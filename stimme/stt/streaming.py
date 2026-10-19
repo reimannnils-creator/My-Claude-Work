@@ -2,7 +2,7 @@
 
 * ``feed(chunk, sr)`` nimmt beliebig große PCM-Stücke an (int16-Bytes, int16-/float-Arrays), puffert und
   resampelt inkrementell (exakt wie das Offline-Resampling), segmentiert per VAD-Endpointing (Segment endet nach
-  ~0,7 s Stille, harte Grenze bei ~18 s) und liefert eine Liste von ``Partial``-Ereignissen:
+  ~0,7 s Stille, harte Grenze bei 16 s, die Trainingsäußerungen sind <= 17 s lang) und liefert eine Liste von ``Partial``-Ereignissen:
   Zwischenergebnisse (greedy, etwa alle 0,5 s Audio, solange ein Segment offen ist) und Finals (Beam-Search + LM)
   für jedes abgeschlossene Segment.
 * Die Segmentierung ist dieselbe wie offline (``Recognizer.segment``): gleiches Audio ergibt unabhängig von den
@@ -302,7 +302,7 @@ def main(argv: list[str] | None = None) -> int:
     sess = rec.stream()
     n = max(1, int(a.chunk_ms / 1000 * sr))
     call_s: list[float] = []
-    t_all = time.perf_counter()
+    t_all, cpu0 = time.perf_counter(), time.process_time()
     for i in range(0, len(wav), n):
         t0 = time.perf_counter()
         events = sess.feed(wav[i : i + n], sr)
@@ -315,11 +315,12 @@ def main(argv: list[str] | None = None) -> int:
         if not a.quiet:
             print(f"[{e.start_s:7.2f}-{e.end_s:7.2f}] FINAL   {e.text}")
     call_s.append(time.perf_counter() - t0)
-    wall = time.perf_counter() - t_all
+    wall, cpu = time.perf_counter() - t_all, time.process_time() - cpu0
     res = sess.finalize()
     dur = len(wav) / sr
     st = sess.stats
-    print(f"\nAudio {dur:.1f} s in {wall:.2f} s -> Gesamt-RTF {wall / dur:.3f} (Chunk {a.chunk_ms:.0f} ms)")
+    print(f"\nAudio {dur:.1f} s in {wall:.2f} s -> Gesamt-RTF {wall / dur:.3f} (CPU-Zeit-RTF {cpu / dur:.3f}, "
+          f"Chunk {a.chunk_ms:.0f} ms)")
     print(f"feed-Aufruf: Median {statistics.median(call_s) * 1000:.1f} ms, max {max(call_s) * 1000:.0f} ms")
     if st["partial_calls"]:
         print(f"Zwischenergebnisse: {st['partial_calls']}x, Ø {st['partial_compute_s'] / st['partial_calls'] * 1000:.0f} ms, "

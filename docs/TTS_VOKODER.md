@@ -12,14 +12,21 @@ Dateien: `stimme/tts/vocoder.py` (Modell + Inferenz), `stimme/tts/losses.py`, `s
 ```
 Log-Mel [B,T,80] -> feste Normierung (x+7)/2,5 -> Conv1d(80->D, k=7) -> LayerNorm
   -> N x ConvNeXt-1D-Block: Depthwise-Conv(k=7) -> LayerNorm -> Linear(D->3D) -> GELU -> Linear(3D->D) -> Layer-Scale(1/N) -> Residual
-  -> LayerNorm -> Linear(D -> 3*513)   [log-Betrag | Re | Im], fp32
-  -> Betrag = exp(min(.., ln 1000));  Phase = (Re, Im)/|(Re, Im)|  (== cos/sin(atan2(Im, Re)))
+  -> LayerNorm -> Linear(D -> 2*513)   [log-Betrag | Phasenvorschub u], fp32            (Kopf, lokal je Frame)
+  -> Betrag = exp(min(.., ln 1000))
+  -> Phase[t,k] = pi*k + 2*pi*((k*t*hop) mod n_fft)/n_fft + cumsum_t u[t,k]            (Modus "if", Standard)
   -> iSTFT (n_fft 1024, hop 256, Hann, center=True)  -> Wellenform [B, (T-1)*256]
 ```
 
+* **Phasen-Parametrisierung `model.phase`** (Abweichung/Erweiterung gegenüber der Vorgabe, begründet):
+  * `"direct"` (Vocos): je Frame ein (Re, Im)-Paar, Phase = `atan2(Im, Re)` (technisch als Normierung `(Re, Im)/|(Re, Im)|` = `cos/sin(atan2)`, ohne `atan2`-Kosten und -Sprung bei ±pi).
+  * `"if"` (**Standard**): das Netz sagt den **Phasenvorschub je Frame** voraus (Abweichung von der Bin-Mittenfrequenz, d. h. die Momentanfrequenz), die Phase entsteht
+    per `cumsum` über die Zeit; der Vorschub der Bin-Mittenfrequenz wird exakt per Ganzzahlarithmetik addiert (Test: Betrag nur in Bin 40, u=0 -> stationärer Sinus bei exakt 40*sr/1024).
+    Begründung: Die absolute Phase einer Harmonischen ist ein Integral über den F0-Verlauf – ein Faltungsnetz mit endlichem Empfangsbereich kann sie nicht lokal berechnen, den
+    Phasenvorschub (= Frequenz) dagegen schon. Harmonische Phasenkohärenz über Frames wird so Architektur statt Lernaufgabe (Idee aus GANSynth). A/B-Messung: Abschnitt 5.
+    Die Kumulation geschieht in `compose()` **nach** dem Zusammensetzen der Chunks (Chunking bleibt exakt). Checkpoints ohne Feld `phase` gelten als `"direct"`.
+
 * **Längenkonvention**: `n_frames = len//256 + 1` (`tts_mel`) <-> Ausgabelänge `(T-1)*256`. Rundlauf STFT -> iSTFT ist bis 2e-5 identisch (Test).
-* **Phase**: statt `atan2` + `cos/sin` wird das (Re, Im)-Paar normiert. Mathematisch dasselbe, ohne die Kosten von `atan2` und ohne
-  Phasen-Sprung bei ±pi im Netzausgang. Abweichung von der Vorgabe nur in der Berechnung, nicht im Ergebnis.
 * **Präzision**: Backbone unter bf16-Autocast (AMX). Der Residualstrom bleibt fp32 (Layer-Scale-Parameter sind fp32 -> Promotion).
   Kopf (Linear), exp, Normierung, iSTFT und alle Verluste laufen in fp32 (bf16-Rundung des Log-Betrags wäre ~0,04 nepers).
 * **Eingangsnormierung**: fester Skalar-Shift/Skalierung (`in_mean=-7`, `in_std=2.5`; Mittel der echten Thorsten-Log-Mels ~ -7). Das ist keine

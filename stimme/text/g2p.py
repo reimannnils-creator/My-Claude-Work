@@ -110,6 +110,7 @@ _C_DIGRAPHS2 = ("ch", "ck", "ph", "pf", "qu", "th", "tz", "dt", "ng", "ss", "rh"
 _HEAVY_W = {"ch": 2, "ck": 2, "pf": 2, "qu": 2, "tz": 2, "dt": 2, "ng": 2, "ss": 2, "sch": 2, "tsch": 2, "dsch": 2,
             "chs": 3, "x": 2}
 _GLIDE_RE = {"ion": "io", "ial": "ia", "ium": "iu", "ius": "iu"}
+_STRESSED_IE = ("gie", "phie", "fie", "thie", "pie", "nie", "rie", "sie", "zie", "mie", "kratie", "bie", "xie")
 
 
 def _tokenize(w: str) -> list[U]:
@@ -128,13 +129,26 @@ def _tokenize(w: str) -> list[U]:
                     units.append(u)
                     i += 2
                     continue
-                if w[i:i + 3] == "ien" and i + 3 == n and n >= 5 and not (
-                        len(units) >= 1 and units[-1].g in ("w", "r") and n <= 5):
+                if w[i:i + 3] == "ien" and i + 3 == n and n >= 5 and any(x.k == "V" for x in units):
                     u = U("V", "ie", i)
                     u.glide = True
                     units.append(u)
                     i += 2
                     continue
+                if two == "ie" and i + 2 == n and n >= 5 and any(x.k == "V" for x in units) \
+                        and not w.endswith(_STRESSED_IE):
+                    u = U("V", "ie", i)
+                    u.glide = True
+                    units.append(u)
+                    i += 2
+                    continue
+            if two == "ee" and w[i:i + 3] == "een" and i + 3 == n and units:
+                u = U("V", "ee", i)
+                u.long = True
+                units.append(u)
+                units.append(U("V", "e", i + 1))
+                i += 2
+                continue
             if two in _V_DIGRAPHS:
                 u = U("V", two, i)
                 if two in ("aa", "ee", "oo", "ie"):
@@ -196,7 +210,7 @@ _ONSET3 = {("s", "t", "r"), ("s", "p", "r"), ("s", "p", "l"), ("s", "k", "r"), (
 
 
 class Syl:
-    __slots__ = ("onset", "nuc", "coda", "wt", "stress", "init", "hiatus")
+    __slots__ = ("onset", "nuc", "coda", "wt", "stress", "init", "hiatus", "cluster")
 
     def __init__(self) -> None:
         self.onset: list[U] = []
@@ -204,6 +218,7 @@ class Syl:
         self.coda: list[U] = []
         self.wt = 0          # Gewicht der folgenden Konsonantengruppe
         self.stress = 0
+        self.cluster: list[U] = []  # alle Konsonanten bis zum nächsten Vokal
         self.init = False    # erste Silbe des Morphems
         self.hiatus = False  # direkt hinter einem anderen Vokal
 
@@ -237,7 +252,12 @@ def _syllabify(units: list[U]) -> list[Syl]:
         j = nuclei[k + 1] if k + 1 < len(nuclei) else len(units)
         between = units[i + 1:j]
         cc = [u for u in between if u.k == "C"]
-        sylls[k].wt = sum(u.w for u in cc)
+        sylls[k].cluster = cc
+        names = [u.g for u in cc]
+        if names in (["g", "t"], ["b", "t"], ["g", "d"], ["g", "s", "t"], ["b", "s", "t"], ["d", "t"][:0] or ["g", "s"]):
+            sylls[k].wt = 1  # sagte, lebt, Jagd: Stamm mit langem Vokal + Endung
+        else:
+            sylls[k].wt = sum(u.w for u in cc)
         if k + 1 == len(nuclei):
             sylls[k].coda = cc
             continue
@@ -264,6 +284,8 @@ _STRESS_RULES: list[tuple[re.Pattern, int]] = [
     (re.compile(r"t(?P<s>ä)t(?:en)?$"), 2),
     (re.compile(r"(?P<s>ie)r(?:en|e|es|er|em|t|te|ten|tet|st|end|ung|ungen)?$"), 3),
     (re.compile(r"(?P<s>ei)(?:en)?$"), 2),
+    (re.compile(r"(?P<s>ee)n?$"), 2),
+    (re.compile(r"(?:g|ph|f|th|p|n|r|s|z|m|b|x|krat)(?P<s>ie)$"), 2),
     (re.compile(rf"{_C}(?P<s>u)r(?:en)?$"), 2),
     (re.compile(r"(?P<s>e)ll(?:e|en|er|es|em)?$"), 2),
     (re.compile(rf"{_C}(?P<s>i)st(?:en|e|in|innen)?$"), 3),
@@ -338,6 +360,7 @@ _UNSTRESSED_OPEN = {"a": "a", "e": "e", "i": "i", "o": "o", "u": "u", "ä": "ɛ"
 _UNSTRESSED_CLOSED = {"a": "a", "e": "ɛ", "i": "ɪ", "o": "ɔ", "u": "ʊ", "ä": "ɛ", "ö": "œ", "ü": "ʏ", "y": "ʏ",
                       "é": "e", "è": "ɛ", "ou": "ʊ"}
 _DIPH = {"ei": "aɪ", "ai": "aɪ", "ey": "aɪ", "ay": "aɪ", "eu": "ɔʏ", "äu": "ɔʏ", "au": "aʊ", "oy": "ɔʏ"}
+_AMBI = {"bb", "dd", "ff", "gg", "kk", "ll", "mm", "nn", "pp", "rr", "tt", "zz", "ss", "ck", "tz"}
 _NATIVE_V_INIT = ("vor", "ver", "vie", "voll", "von", "vol", "vat", "vet", "vei", "vög", "völ", "vorn")
 
 
@@ -461,8 +484,19 @@ def _cons_ph(u: U, units: list[U], idx: int, sylls: list[Syl], pos_in_onset: boo
 _DEVOICE = {"b": "p", "d": "t", "g": "k", "v": "f", "ʒ": "ʃ", "dʒ": "tʃ", "z": "s"}
 
 
+_OLD_SS = re.compile(r"(?<![aeiouäöüy])([aeiouäöü])ß(?=$|t|e)")
+
+
+def _old_spelling(w: str) -> str:
+    """Alte Rechtschreibung (muß, wußte, schloß, gewiß): ß nach kurzem Vokal wie ss behandeln."""
+    if "ß" in w and _OLD_SS.search(w) and w.replace("ß", "ss") in _vocab():
+        return w.replace("ß", "ss")
+    return w
+
+
 def _rules_word(w: str, *, init: bool = True, stress_default: bool = True) -> list[str]:
     """Regelbasierte Aussprache eines Morphems (Kleinbuchstaben). Enthält ˈ vor der betonten Silbe."""
+    w = _old_spelling(w)
     for a, b in _FOLD.items():
         if a in w:
             w = w.replace(a, b)
@@ -493,7 +527,8 @@ def _rules_word(w: str, *, init: bool = True, stress_default: bool = True) -> li
             ph = _cons_ph(ou, units, idx, sylls, True, init and si == 0 and oi == 0, False, onset_ph[-1] if onset_ph else prev_ph, nxt)
             onset_ph.extend(ph)
         # Quantität
-        closed = bool(s.coda) or (not final_syl and s.wt > 0)
+        closed = bool(s.coda) or (not final_syl and bool(sylls[si + 1].onset) and (
+            sylls[si + 1].onset[0].g in _AMBI or (u.g == "i" and sylls[si + 1].onset[0].g == "g")))
         wt = s.wt
         long_ = False
         if stressed:
@@ -503,17 +538,9 @@ def _rules_word(w: str, *, init: bool = True, stress_default: bool = True) -> li
                     long_ = True
                 elif wt == 1:
                     long_ = True
-                elif wt == 2:
-                    # uch: lang (Buch, Tuch, suchen)
-                    nxt_c = None
-                    idx_u = units.index(u)
-                    for q in units[idx_u + 1:]:
-                        if q.k == "C":
-                            nxt_c = q
-                            break
-                        if q.k == "V":
-                            break
-                    long_ = bool(nxt_c is not None and nxt_c.g == "ch" and u.g == "u")
+                elif u.g == "u" and s.cluster and s.cluster[0].g == "ch":
+                    # uch: lang (Buch, Tuch, suchen, suchte); Sucht/Frucht kurz
+                    long_ = len(s.cluster) == 1 or (len(s.cluster) == 2 and s.cluster[1].g == "t" and not final_syl)
         vph = _vowel_ph(u, stressed, long_, closed, post_tonic, final_syl)
         # Silbe zusammensetzen
         syl_ph: list[str] = []
@@ -702,6 +729,11 @@ _SEP_STRESS_OK = {"an", "ab", "auf", "aus", "bei", "ein", "mit", "nach", "vor", 
                   "zuvor", "zurecht", "wieder", "teil", "statt", "fest", "frei", "voll", "um", "gegen"}
 
 
+_SEP_PARTICIPLE = ("zusammen", "zurück", "heraus", "herein", "hinaus", "hinein", "voran", "vorbei", "wieder", "durch",
+                   "nieder", "empor", "hoch", "fort", "weg", "los", "auf", "aus", "bei", "ein", "mit", "nach", "vor",
+                   "her", "hin", "an", "ab", "zu", "um")
+
+
 @lru_cache(maxsize=100_000)
 def _decompound(w: str) -> tuple[str, ...] | None:
     """Zerlegt ``w`` in Kompositumglieder (Fugenelemente bleiben am vorderen Glied) oder gibt ``None`` zurück."""
@@ -754,8 +786,54 @@ def _decompound(w: str) -> tuple[str, ...] | None:
     return tuple(parts)
 
 
+# ---- Zahlwörter -------------------------------------------------------------------------------------
+_NUMW = {"null": "nʊl", "eins": "aɪns", "ein": "aɪn", "eine": "aɪnə", "zwei": "tsvaɪ", "drei": "dʁaɪ", "vier": "fiːɐ",
+         "fünf": "fʏnf", "sechs": "zɛks", "sieben": "ziːbən", "acht": "axt", "neun": "nɔʏn", "zehn": "tseːn",
+         "elf": "ɛlf", "zwölf": "tsvœlf", "zwanzig": "tsvantsɪç", "dreißig": "dʁaɪsɪç", "vierzig": "fiːɐtsɪç",
+         "fünfzig": "fʏnftsɪç", "sechzig": "zɛçtsɪç", "siebzig": "ziːptsɪç", "achtzig": "axtsɪç",
+         "neunzig": "nɔʏntsɪç", "hundert": "hʊndɐt", "tausend": "taʊzənt", "und": "ʊnt", "sechzehn": "zɛçtseːn",
+         "siebzehn": "ziːptseːn", "vierzehn": "fɪʁtseːn", "minus": "miːnʊs", "komma": "kɔma", "million": "mɪˈljoːn",
+         "millionen": "mɪˈljoːnən", "milliarde": "mɪˈljaʁdə", "milliarden": "mɪˈljaʁdən", "billion": "bɪˈljoːn",
+         "billionen": "bɪˈljoːnən", "halb": "halp", "viertel": "fɪʁtəl", "drittel": "dʁɪtəl"}
+_NUMW_PARSED = {k: list(P.parse_ipa(v)) for k, v in _NUMW.items()}
+_NUMW_SORTED = sorted(_NUMW, key=len, reverse=True)
+_NUM_START = re.compile(r"^(?:null|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|zwan|dreiß|hundert|tausend|"
+                        r"million|milliard|billion|minus|komma|halb|viert|dritt)")
+
+
+def _number_word(w: str) -> list[str] | None:
+    """Zerlegt zusammengesetzte Zahlwörter (dreiundzwanzig, zweihunderttausend ...) in Zahlmorpheme."""
+    if not _NUM_START.match(w):
+        return None
+    pos = 0
+    pieces: list[str] = []
+    while pos < len(w):
+        for k in _NUMW_SORTED:
+            if w.startswith(k, pos):
+                if k == "eins" and pos + 4 != len(w):
+                    continue
+                pieces.append(k)
+                pos += len(k)
+                break
+        else:
+            return None
+    out: list[str] = []
+    first = True
+    for k in pieces:
+        ph = [p_ for p_ in _NUMW_PARSED[k] if p_ != "ˈ"]
+        if ph and ph[0] in P.VOWELS:
+            ph.insert(0, "ʔ")
+        if k == "und":
+            out.extend(ph)
+            continue
+        out.append("ˈ" if first else "ˌ")
+        out.extend(ph)
+        first = False
+    return out
+
+
 def _simple(w: str) -> list[str]:
-    """Aussprache eines Gliedes: Lexikon (auch flektiert), unbetontes Präfix, Regeln."""
+    """Aussprache eines Gliedes: Lexikon (auch flektiert), Zahlwort, unbetontes Präfix, Regeln."""
     lex = _lexicon()
     if w in lex:
         return list(lex[w])
@@ -766,11 +844,20 @@ def _simple(w: str) -> list[str]:
             if base and base[-1] == "ə" and add and add[0] == "ə":
                 add = add[1:]
             return base + add
-    pre = _unstressed_prefix(w)
-    if pre is not None:
-        rest = w[len(pre):]
-        return list(_PREFIX_PH[pre]) + _simple(rest)
     return _rules_word(w)
+
+
+def _with_stress(ph: list[str], mark: str = "ˈ") -> list[str]:
+    """Setzt eine Betonungsmarke vor die erste Silbe, falls das Lexikon keine enthält (z. B. Präfixe)."""
+    if "ˈ" in ph or "ˌ" in ph:
+        return ph
+    for i, p_ in enumerate(ph):
+        if p_ in P.VOWELS:
+            j = i
+            while j > 0 and ph[j - 1] in P.CONSONANTS:
+                j -= 1
+            return ph[:j] + [mark] + ph[j:]
+    return ph
 
 
 def _secondary(ph: list[str]) -> list[str]:
@@ -778,6 +865,20 @@ def _secondary(ph: list[str]) -> list[str]:
 
 
 def _word_rules(w: str) -> list[str]:
+    lex = _lexicon()
+    if w in lex:
+        return list(lex[w])
+    nw = _number_word(w)
+    if nw is not None:
+        return nw
+    pre = _unstressed_prefix(w)
+    if pre is not None:
+        return list(_PREFIX_PH[pre]) + _word_rules(w[len(pre):])
+    for sp_ in _SEP_PARTICIPLE:
+        if w.startswith(sp_ + "ge") and len(w) >= len(sp_) + 6:
+            rest = w[len(sp_):]
+            if _unstressed_prefix(rest) == "ge":
+                return _with_stress(_simple(sp_)) + _secondary(_word_rules(rest))
     parts = _decompound(w)
     if parts is None:
         return _simple(w)
@@ -785,7 +886,10 @@ def _word_rules(w: str) -> list[str]:
     for i, part in enumerate(parts):
         ph = _simple(part)
         if i > 0:
-            ph = [p_ for p_ in _secondary(ph)]
+            if part in ("und",):
+                ph = [p_ for p_ in ph if p_ not in ("ˈ", "ˌ")]
+            else:
+                ph = _secondary(ph)
         out.extend(ph)
     return out
 

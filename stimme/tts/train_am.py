@@ -204,7 +204,8 @@ def train(args: argparse.Namespace) -> int:
     torch.manual_seed(tr["seed"])
     np.random.seed(tr["seed"])
 
-    corpus = D.load_corpus(args.data or cfg["data"].get("dir"), max_frames=cfg["data"].get("max_utt_frames", 1100))
+    corpus = D.load_corpus(args.data or cfg["data"].get("dir"), min_frames=cfg["data"].get("min_frames", 24),
+                           max_frames=cfg["data"].get("max_utt_frames", 1100))
     norm = corpus.norm
     train_idx = corpus.split("train")
     val_all = corpus.split("val")

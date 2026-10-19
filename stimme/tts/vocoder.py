@@ -41,6 +41,10 @@ DEFAULT_MODEL_CFG: dict[str, Any] = {
     "in_mean": -7.0,  # feste Eingangs-Normierung der rohen Log-Mel (nur Konditionierung, keine Datensatzstatistik)
     "in_std": 2.5,
     "layer_scale_init": None,  # None -> 1/num_layers
+    # Phasen-Parametrisierung: "if" = Netz sagt den Phasenvorschub je Frame (Momentanfrequenz-Abweichung) voraus, die Phase
+    # entsteht per cumsum über die Zeit (harmonische Phasenkohärenz ist dann Architektur statt Lernaufgabe);
+    # "direct" = absolute Phase als (Re, Im)-Paar je Frame (Vocos).
+    "phase": "if",
 }
 
 
@@ -48,8 +52,13 @@ def model_cfg(cfg: dict | None) -> dict:
     """Modell-Konfiguration aus einem Checkpoint-``config`` (``{"model": {...}}``) oder einem flachen Dict; füllt Standardwerte."""
     out = dict(DEFAULT_MODEL_CFG)
     if cfg:
-        out.update(cfg.get("model", cfg))
+        sub = cfg.get("model", cfg)
+        out.update(sub)
+        if "model" in cfg and "phase" not in sub:  # Checkpoints vor Einführung des Feldes: direkte Phase
+            out["phase"] = "direct"
     out = {k: out[k] for k in DEFAULT_MODEL_CFG}
+    if out["phase"] not in ("if", "direct"):
+        raise ValueError(f"model.phase muss 'if' oder 'direct' sein, nicht {out['phase']!r}")
     return out
 
 
@@ -94,7 +103,9 @@ class VocoderNet(nn.Module):
             [ConvNeXtBlock1d(dim, int(c["intermediate_mult"]) * dim, k, ls) for _ in range(L)]
         )
         self.norm_out = nn.LayerNorm(dim, eps=1e-6)
-        self.head = nn.Linear(dim, 3 * self.n_bins)  # [log-Betrag | Re | Im]
+        self.phase_mode = c["phase"]
+        # direct: [log-Betrag | Re | Im];  if: [log-Betrag | Phasenvorschub u]
+        self.head = nn.Linear(dim, (3 if self.phase_mode == "direct" else 2) * self.n_bins)
         self.mag_log_max = math.log(float(c["mag_max"]))
         self.apply(self._init)
         with torch.no_grad():
@@ -122,17 +133,42 @@ class VocoderNet(nn.Module):
             x = blk(x)
         return self.norm_out(x)
 
-    def spectrum(self, logmel: torch.Tensor) -> torch.Tensor:
-        """``[B, T, 80]`` -> komplexes STFT ``[B, n_bins, T]`` (fp32; Backbone unter dem äusseren Autocast-Kontext)."""
+    def frame_params(self, logmel: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
+        """``[B, T, 80]`` -> ``(log-Betrag, a, b)`` je ``[B, T, F]`` (fp32; b nur im Modus ``direct``). Rein lokal (endlicher Empfangsbereich)."""
         h = self.backbone(logmel)
         with torch.autocast("cpu", enabled=False):
-            o = self.head(h.float())  # [B, T, 3F]
-            F_ = self.n_bins
-            mag = torch.exp(o[..., :F_].clamp(max=self.mag_log_max))
-            ri = torch.stack((o[..., F_:2 * F_], o[..., 2 * F_:]), dim=-1)  # [B, T, F, 2]
-            ri = ri / ri.norm(dim=-1, keepdim=True).clamp_min(1e-6)  # == (cos, sin)(atan2(Im, Re))
-            spec = torch.complex(mag * ri[..., 0], mag * ri[..., 1])
+            o = self.head(h.float())
+        F_ = self.n_bins
+        if self.phase_mode == "direct":
+            return o[..., :F_], o[..., F_:2 * F_], o[..., 2 * F_:]
+        return o[..., :F_], o[..., F_:], None
+
+    def compose(self, logmag: torch.Tensor, a: torch.Tensor, b: torch.Tensor | None = None) -> torch.Tensor:
+        """Frame-Parameter (über die **gesamte** Sequenz) -> komplexes STFT ``[B, n_bins, T]``.
+
+        ``direct``: Phase = Winkel von ``(a, b)``. ``if``: ``phase[t,k] = pi*k + 2*pi*(k*t*hop mod n_fft)/n_fft + cumsum_t(a)``
+        (Bin-Mittenfrequenz-Vorschub exakt per Ganzzahlarithmetik, Netz liefert nur die Abweichung ``a``); die Zeit-Kumulation
+        erfolgt hier, nicht im Backbone -> beim Chunking erst nach dem Zusammensetzen.
+        """
+        with torch.autocast("cpu", enabled=False):
+            mag = torch.exp(logmag.clamp(max=self.mag_log_max))
+            if self.phase_mode == "direct":
+                ri = torch.stack((a, b), dim=-1)
+                ri = ri / ri.norm(dim=-1, keepdim=True).clamp_min(1e-6)  # == (cos, sin)(atan2(Im, Re))
+                cos, sin = ri[..., 0], ri[..., 1]
+            else:
+                T = a.shape[1]
+                t = torch.arange(T, device=a.device, dtype=torch.int64)[:, None]
+                k = torch.arange(self.n_bins, device=a.device, dtype=torch.int64)[None, :]
+                theta = (2 * math.pi / self.n_fft) * ((k * t * self.hop) % self.n_fft).to(torch.float32) + math.pi * (k % 2).to(torch.float32)
+                ph = theta.unsqueeze(0) + torch.cumsum(a, dim=1)
+                cos, sin = torch.cos(ph), torch.sin(ph)
+            spec = torch.complex(mag * cos, mag * sin)
         return spec.transpose(1, 2)
+
+    def spectrum(self, logmel: torch.Tensor) -> torch.Tensor:
+        """``[B, T, 80]`` -> komplexes STFT ``[B, n_bins, T]`` (fp32; Backbone unter dem äusseren Autocast-Kontext)."""
+        return self.compose(*self.frame_params(logmel))
 
     def istft(self, spec: torch.Tensor) -> torch.Tensor:
         """Komplexes STFT ``[B, n_bins, T]`` -> Wellenform ``[B, (T-1)*hop]`` (fp32, ``center=True``)."""
@@ -189,18 +225,20 @@ class Vocoder:
         use_bf16 = self.precision == "bf16"
         core = max(self.chunk_frames, 1)
 
-        def run(m: torch.Tensor) -> torch.Tensor:
+        def run(m: torch.Tensor) -> tuple[torch.Tensor, ...]:
             with torch.autocast("cpu", dtype=torch.bfloat16, enabled=use_bf16):
-                return self.net.spectrum(m.unsqueeze(0))[0]  # [F, t]
+                return tuple(None if x is None else x[0] for x in self.net.frame_params(m.unsqueeze(0)))
 
         if T <= core + 2 * r:
-            return run(mel)
-        parts = []
-        for a in range(0, T, core):
-            b = min(a + core, T)
-            lo, hi = max(a - r, 0), min(b + r, T)
-            parts.append(run(mel[lo:hi])[:, a - lo:b - lo])
-        return torch.cat(parts, dim=1)
+            parts = [run(mel)]
+        else:
+            parts = []
+            for a in range(0, T, core):
+                b = min(a + core, T)
+                lo, hi = max(a - r, 0), min(b + r, T)
+                parts.append(tuple(None if x is None else x[a - lo:b - lo] for x in run(mel[lo:hi])))
+        cat = [None if parts[0][i] is None else torch.cat([p[i] for p in parts], dim=0).unsqueeze(0) for i in range(3)]
+        return self.net.compose(*cat)[0]  # [F, T]
 
     @torch.inference_mode()
     def mel_to_wav(self, logmel: np.ndarray | torch.Tensor) -> np.ndarray:

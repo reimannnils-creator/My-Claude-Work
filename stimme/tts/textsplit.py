@@ -12,7 +12,7 @@ from dataclasses import dataclass
 # Pause NACH dem Chunk in ms, nach dem letzten Satzzeichen des Chunks
 PAUSE_MS: dict[str, int] = {".": 380, "!": 380, "?": 400, ":": 260, ";": 260, ",": 170, "": 100, "paragraph": 800}
 
-_CLOSERS = "\"'”’»«)]›"
+_CLOSERS = "\"'”’“‘»«)]›"  # „…“ schließt im Deutschen mit “ (steht direkt nach dem Satzzeichen)
 _OPENERS = "\"'„“‚‘»«([›"
 _TERMINAL = ".!?…"
 

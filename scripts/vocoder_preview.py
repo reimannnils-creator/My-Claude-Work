@@ -15,7 +15,8 @@ Metriken je Äusserung (Mittel im Summary):
                  stimmhaft/stimmlos-Entscheidungen; ``f0_err_cent`` mittlerer absoluter F0-Fehler in Cent
 * ``harm_contrast_orig/resyn`` Harmonik-Kontrast in dB: mittlere Log-Amplitude an den Harmonischen k*f0 (<4 kHz) minus an den
                  Mitten (k+0,5)*f0 über stimmhafte Frames (FFT 2048, F0 des Originals); ``harm_contrast_diff`` = resyn - orig
-                 (negativ = verschmierte/verrauschte Obertöne, ~0 = gut)
+                 (negativ = verschmierte/verrauschte Obertöne, ~0 = gut). ``harm_null_*``: dieselbe Messung bei falschem F0 (1,37*f0) =
+                 Grundniveau der Metrik; ``harm_excess_*`` = Kontrast minus Nullreferenz (echte Obertonstruktur; resyn ~ orig = gut)
 * ``gv_ratio``   Verhältnis der zeitlichen Std der Log-Mel (Resynthese/Original, Mittel über Bänder; <1 = überglättet)
 """
 from __future__ import annotations
@@ -157,6 +158,11 @@ def main(argv: list[str] | None = None) -> dict:
         m["harm_contrast_orig"] = harmonic_contrast(ref, f0)
         m["harm_contrast_resyn"] = harmonic_contrast(syn, f0)
         m["harm_contrast_diff"] = m["harm_contrast_resyn"] - m["harm_contrast_orig"]
+        # Nullreferenz: gleiche Messung bei falschem F0 (1,37*f0) -> Grundrauschen der Metrik (Maximum über 3 Bins vs. 1 Bin ist positiv verzerrt)
+        m["harm_null_orig"] = harmonic_contrast(ref, f0 * 1.37)
+        m["harm_null_resyn"] = harmonic_contrast(syn, f0 * 1.37)
+        m["harm_excess_orig"] = m["harm_contrast_orig"] - m["harm_null_orig"]
+        m["harm_excess_resyn"] = m["harm_contrast_resyn"] - m["harm_null_resyn"]
         m["rtf"] = n / TTS.sr / dt
         m["id"] = r["id"]
         rows.append(m)

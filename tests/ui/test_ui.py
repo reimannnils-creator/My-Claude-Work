@@ -378,7 +378,8 @@ def test_missing_weights_state(make_session, empty_server):
     s.tid("tab-listen").click()
     s.tid("mic-button").click()
     expect(s.tid("error-banner")).to_be_visible(timeout=ACTION_TIMEOUT)
-    assert "Gewichte" in s.text("error-text") and s.tid("mic-status").get_attribute("role") == "status"
+    assert "Gewichte" in s.text("error-text") and "siehe Statusleiste" in s.text("mic-status")
+    assert s.tid("error-banner").bounding_box()["height"] < 200  # Text bricht nicht in eine schmale Spalte
     expect(s.tid("mic-button")).to_have_attribute("aria-pressed", "false")
     assert not [e for e in s.errors if e.startswith("pageerror")], s.errors
 

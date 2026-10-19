@@ -132,17 +132,43 @@ def test_checkpoint_roundtrip(tmp_path):
     assert np.abs(w3 - w1).max() <= 0.03 * (np.abs(w1).max() + 1e-6) + 1e-4
 
 
-def test_chunking_consistency():
-    net = _randomize(V.build_vocoder({"dim": 48, "num_layers": 3}))
+@pytest.mark.parametrize("phase", ["if", "direct"])
+def test_chunking_consistency(phase):
+    net = _randomize(V.build_vocoder({"dim": 48, "num_layers": 3, "phase": phase}))
     mel = torch.randn(333, 80) * 2 - 5
     full = V.Vocoder(net, precision="fp32", chunk_frames=10_000).mel_to_wav(mel)
     for chunk in (40, 64, 100):
         ch = V.Vocoder(net, precision="fp32", chunk_frames=chunk).mel_to_wav(mel)
         assert ch.shape == full.shape == (332 * 256,)
-        assert np.abs(ch - full).max() <= 1e-4 * (np.abs(full).max() + 1e-6), chunk
-    # bf16 grob gleich (Rundung hängt von der Blockform ab)
+        assert np.abs(ch - full).max() <= 1e-4 * (np.abs(full).max() + 1e-6), (phase, chunk)
+    # bf16: nur grobe Übereinstimmung der Energie (im Modus "if" integriert die Phase Rundungsrauschen -> absolute Phase driftet,
+    # lokale Kohärenz nicht; ein Wellenform-Vergleich wäre dort nicht aussagekräftig)
     bf = V.Vocoder(net, precision="bf16", chunk_frames=64).mel_to_wav(mel)
-    assert np.sqrt(np.mean((bf - full) ** 2)) <= 0.1 * np.sqrt(np.mean(full ** 2)) + 1e-6
+    assert bf.shape == full.shape and np.isfinite(bf).all()
+    assert abs(np.sqrt(np.mean(bf ** 2)) / np.sqrt(np.mean(full ** 2)) - 1) < 0.3
+
+
+def test_if_phase_bin_center_sinusoid():
+    """Phasenvorschub u=0 und Betrag nur in Bin k0 -> stationärer Sinus exakt bei k0*sr/n_fft (prüft die cumsum-/Vorschub-Formel)."""
+    net = V.build_vocoder(TINY)
+    assert net.phase_mode == "if"
+    T, k0 = 60, 40
+    lm = torch.full((1, T, 513), -30.0)
+    lm[0, :, k0] = float(np.log(100.0))
+    w = net.istft(net.compose(lm, torch.zeros(1, T, 513)))
+    assert w.shape == (1, (T - 1) * 256)
+    S = torch.stft(w, 1024, 256, 1024, net.window, center=True, return_complex=True).abs()[0]
+    frac = (S[k0 - 1:k0 + 2, 5:-5] ** 2).sum() / (S[:, 5:-5] ** 2).sum()
+    assert frac > 0.999
+    blocks = [float(w[0, i:i + 1000].pow(2).mean().sqrt()) for i in range(1000, 13000, 2000)]
+    assert max(blocks) - min(blocks) < 0.01 * max(blocks)  # konstante Amplitude: keine Phasensprünge
+
+
+def test_legacy_checkpoint_config_is_direct_phase():
+    assert V.build_vocoder({"model": {"dim": 32, "num_layers": 1}}).phase_mode == "direct"  # Checkpoint ohne Feld
+    assert V.build_vocoder({"dim": 32, "num_layers": 1}).phase_mode == "if"  # neue Standardkonfiguration
+    with pytest.raises(ValueError):
+        V.build_vocoder({"phase": "x"})
 
 
 def test_mel_to_wav_input_validation():

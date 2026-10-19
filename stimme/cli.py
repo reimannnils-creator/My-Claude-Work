@@ -146,7 +146,10 @@ def _engine_error(exc: Exception, kind: str) -> UserError:
     from stimme.server.engines import EngineUnavailable
 
     if isinstance(exc, EngineUnavailable):
-        return UserError(exc.message, EXIT_NO_MODEL if exc.state == "missing" else EXIT_ERROR)
+        text = exc.message
+        if exc.detail and exc.state == "missing":
+            text += f"\nDetail: {exc.detail}"
+        return UserError(text, EXIT_NO_MODEL if exc.state == "missing" else EXIT_ERROR)
     return UserError(f"{kind}: {exc}", EXIT_ERROR)
 
 

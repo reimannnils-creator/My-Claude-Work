@@ -107,6 +107,15 @@ $('key-form').addEventListener('submit', () => {
   toast(apiKey ? 'API-Schlüssel gespeichert.' : 'API-Schlüssel entfernt.');
 });
 
+function friendlyError(e) {
+  if (e instanceof ApiError || (e && e.code)) {
+    const m = /^(tts|stt)_missing$/.exec(e.code || '');
+    if (m) return `${KIND_NAME[m[1]]}: Es liegen noch keine trainierten Gewichte vor. Erklärung und Abhilfe stehen oben in der Statusleiste.`;
+    return e.message;
+  }
+  return `Unerwarteter Fehler: ${e && e.message}`;
+}
+
 /* ------------------------------------------------------------------ Status */
 const STATE_VIEW = {
   loaded: ['ok', 'Bereit'], available: ['ok', 'Bereit'], demo: ['ok', 'Demo'], loading: ['loading', 'Wird geladen …'],
@@ -128,7 +137,11 @@ function renderHealth(h) {
   const problems = ['tts', 'stt'].filter((k) => !h.engines[k].ready);
   for (const k of problems) {
     const e = h.engines[k];
-    detail.append(el('strong', { text: `${KIND_NAME[k]}: ${STATE_VIEW[e.state] ? STATE_VIEW[e.state][1] : e.state}` }), el('p', { text: e.message }));
+    detail.append(el('strong', { text: `${KIND_NAME[k]}: ${STATE_VIEW[e.state] ? STATE_VIEW[e.state][1] : e.state}` }),
+      el('p', { text: e.state === 'missing' ? (e.hint || e.message) : e.message }));
+  }
+  if (problems.some((k) => h.engines[k].state === 'missing')) {
+    detail.append(el('p', { class: 'callout-note', text: 'Stimme wird komplett selbst trainiert und liefert keine vortrainierten Modelle mit. Die Gewichte entstehen durch eigenes Training (docs/ARCHITEKTUR.md, Abschnitt 7) und liegen unter models/tts bzw. models/stt (oder $STIMME_MODELS). Zum Ausprobieren der Oberfläche ohne Modelle: stimme serve --demo.' }));
   }
   detail.hidden = problems.length === 0;
   document.querySelector('[data-testid="demo-banner"]').hidden = !h.demo;
@@ -541,7 +554,7 @@ async function speak() {
     if (run !== tts.run) return;
     tts.busy = false; tts.streamDone = true;
     endPlayback(false);
-    setTtsStatus(e instanceof ApiError ? e.message : `Unerwarteter Fehler: ${e && e.message}`, 'err');
+    setTtsStatus(friendlyError(e), 'err');
     if (e instanceof ApiError && (e.status === 503 || e.status === 0)) refreshHealth();
     updateTtsButtons();
   }
@@ -707,7 +720,7 @@ function onServerMessage(ev) {
   else if (msg.type === 'partial') setPartial(msg.text);
   else if (msg.type === 'final') { setPartial(''); addItem({ kind: 'text', text: msg.text, start: msg.start, end: msg.end, words: msg.words }); }
   else if (msg.type === 'error') {
-    if (mic.ready) mic.ready.reject(new Error(msg.message));
+    if (mic.ready) mic.ready.reject(Object.assign(new Error(msg.message), { code: msg.code }));
     else { mic.serverError = msg.message; }
   }
 }
@@ -727,10 +740,11 @@ function teardownAudio() {
   if (mic.ctx && mic.ctx.state !== 'closed') mic.ctx.close().catch(() => {});
   mic.node = null; mic.stream = null; mic.ctx = null; mic.target = 0;
 }
-function micFail(text, action) {
+function micFail(text, opts = {}) {
+  const action = opts.action;
   teardownAudio();
   if (mic.ws) { mic.userStop = true; try { mic.ws.close(); } catch { /* egal */ } mic.ws = null; }
-  setMic('error', text);
+  setMic('error', opts.short || text);
   showError(text, action || { label: 'Erneut versuchen', run: startMic });
 }
 async function startMic() {
@@ -769,8 +783,9 @@ async function startMic() {
     mic.raf = mic.raf || requestAnimationFrame(levelLoop);
   } catch (e) {
     mic.ready = null;
-    const msg = e && e.message ? e.message : 'Unbekannter Fehler beim Starten der Aufnahme.';
-    micFail(msg);
+    const missing = e && /^stt_missing$/.test(e.code || '');
+    micFail(e && (e.code || e.message) ? friendlyError(e) : 'Unbekannter Fehler beim Starten der Aufnahme.',
+      { short: missing ? 'Spracherkennung nicht verfügbar – siehe Statusleiste.' : undefined });
     refreshHealth();
   }
 }
@@ -821,7 +836,7 @@ async function transcribeFile(file) {
     }
     setUploadStatus(`„${file.name}“: ${fmtSeconds(j.duration)} Audio in ${fmtSeconds(wall)} erkannt.`, 'ok');
   } catch (e) {
-    setUploadStatus(e instanceof ApiError ? e.message : `Unerwarteter Fehler: ${e && e.message}`, 'err');
+    setUploadStatus(friendlyError(e), 'err');
     if (e instanceof ApiError && (e.status === 503 || e.status === 0)) refreshHealth();
   }
 }

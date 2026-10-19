@@ -180,6 +180,7 @@ def test_tts_missing_weights_exit_3(monkeypatch, tmp_path, capsys):
     assert cli.main(["tts", "Hallo", "-o", str(tmp_path / "x.wav")]) == 3
     err = capsys.readouterr().err
     assert "Gewichte" in err and "models/tts" in err and "Traceback" not in err
+    assert "Detail: keine Gewichte" in err  # Originalmeldung der Engine bleibt sichtbar (lokale Bedienung)
     assert not (tmp_path / "x.wav").exists()
 
 

@@ -229,7 +229,7 @@ def test_segmenter_forced_cut_contiguous_and_bounded():
         assert b.start - a.end <= 1  # nahtlos (Schnitt)
     for s in segs:
         assert 0 <= s.start < s.end <= len(x)
-        assert s.duration_s <= 18.0 + 0.3
+        assert s.duration_s <= 16.0 + 0.3
     assert segs[-1].end > len(x) - SR // 2
 
 
@@ -381,7 +381,7 @@ def test_long_audio_is_split_into_short_segments(rec_fake):
 def test_vad_disabled_uses_fixed_chunks(rec_fake):
     x = np.concatenate([speechlike(30, seed=1) + noise(30, -55, 1)])
     r = rec_fake.transcribe(x, SR, vad=False)
-    assert len(r.segments) == 2 and all(s.end_s - s.start_s <= 18.0 + 1e-6 for s in r.segments)
+    assert len(r.segments) == 2 and all(s.end_s - s.start_s <= 16.0 + 1e-6 for s in r.segments)
     bounds = rec_fake._fixed_chunks(x)
     assert bounds[0][0] == 0 and bounds[-1][1] == len(x) and bounds[0][1] == bounds[1][0]
 
@@ -489,7 +489,7 @@ def test_streaming_equals_offline_with_random_chunks(sr):
                           speechlike(1.5, f0=170, seed=7) + noise(1.5, -55, 8), noise(1, -55, 9)])
     x = x16 if sr == 16000 else np.asarray(__import__("scipy.signal", fromlist=["x"]).resample_poly(x16, 441, 160), np.float32)
     off = rec.transcribe(x, sr)
-    assert len(off.segments) >= 4  # inkl. harter 18-s-Grenze
+    assert len(off.segments) >= 4  # inkl. harter 16-s-Grenze
     for seed in (0, 1, 2):
         s, events = _stream(rec, x, sr, np.random.default_rng(seed))
         res = s.finalize()
@@ -586,7 +586,7 @@ def test_streaming_buffer_stays_bounded():
     for c in _chunks(x, np.random.default_rng(0), 100, 3000):
         s.feed(c, SR)
         worst = max(worst, len(s._buf))
-    assert worst < SR * 21  # offenes Segment (<= 18 s) + Vorlauf
+    assert worst < SR * 18  # offenes Segment (<= 16 s) + Vorlauf
 
 
 def test_events_behave_like_list_and_single_partial():
@@ -839,8 +839,9 @@ def _latest_ckpt():
     for p in reversed(c):
         try:
             ck = torch.load(p, map_location="cpu", weights_only=False)
-            if "feat_mean" in ck.get("meta", {}):
-                return p
+            m = ck.get("meta", {})
+            if "feat_mean" in m and ("bpe_src" in m or "bpe_file" in m) and m.get("arch", "conformer-ctc") == "conformer-ctc":
+                return p  # echter STT-Lauf (nicht z. B. der TTS-Aligner, der ebenfalls feat_mean führt)
         except Exception:  # noqa: BLE001
             continue
     return None

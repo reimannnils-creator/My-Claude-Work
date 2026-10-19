@@ -34,12 +34,13 @@ RETRY_AFTER_ERROR_S = 30.0
 class EngineUnavailable(RuntimeError):
     """Engine kann nicht benutzt werden. ``state``: ``missing`` | ``error``. Meldung ist deutsch."""
 
-    def __init__(self, kind: str, state: str, message: str, hint: str = ""):
+    def __init__(self, kind: str, state: str, message: str, hint: str = "", detail: str = ""):
         super().__init__(message)
         self.kind = kind
         self.state = state
         self.message = message
         self.hint = hint
+        self.detail = detail  # Originalmeldung der Engine (kann lokale Pfade enthalten: nur für CLI/Log, nie in API-Antworten)
 
 
 class ServerBusy(RuntimeError):
@@ -358,6 +359,7 @@ class _Slot:
     state: str = "unloaded"  # unloaded | loading | loaded | demo | missing | error
     message: str = ""
     hint: str = ""
+    detail: str = ""
     fail_sig: tuple | None = None
     fail_time: float = 0.0
     load_seconds: float | None = None
@@ -429,7 +431,7 @@ class EngineManager:
             sig = self._signature(kind)
             if slot.state in ("missing", "error") and slot.fail_sig == sig:
                 if slot.state == "missing" or time.monotonic() - slot.fail_time < RETRY_AFTER_ERROR_S:
-                    raise EngineUnavailable(kind, slot.state, slot.message, slot.hint)
+                    raise EngineUnavailable(kind, slot.state, slot.message, slot.hint, slot.detail)
             slot.state = "loading"
             self.threads = apply_threads() or self.threads
             t0 = time.perf_counter()
@@ -443,7 +445,7 @@ class EngineManager:
                 if _is_model_not_found(exc):
                     msg, hint = missing_texts(kind)
                     log.warning("%s: Gewichte fehlen (%s)", kind, exc)
-                    self._fail(slot, "missing", msg, hint, sig)
+                    self._fail(slot, "missing", msg, hint, sig, str(exc))
                 log.exception("%s: Laden fehlgeschlagen", kind)
                 msg = f"Die {KIND_NAMES[kind]} konnte nicht geladen werden (siehe Server-Log)."
                 self._fail(slot, "error", msg, "Die Gewichtsdateien könnten beschädigt oder inkompatibel sein.", sig)
@@ -452,10 +454,10 @@ class EngineManager:
             log.info("%s geladen in %.1f s", KIND_NAMES[kind], slot.load_seconds)
             return inst
 
-    def _fail(self, slot: _Slot, state: str, message: str, hint: str, sig: tuple) -> None:
-        slot.state, slot.message, slot.hint = state, message, hint
+    def _fail(self, slot: _Slot, state: str, message: str, hint: str, sig: tuple, detail: str = "") -> None:
+        slot.state, slot.message, slot.hint, slot.detail = state, message, hint, detail
         slot.fail_sig, slot.fail_time = sig, time.monotonic()
-        raise EngineUnavailable(slot.kind, state, message, hint)
+        raise EngineUnavailable(slot.kind, state, message, hint, detail)
 
     def is_loaded(self, kind: str) -> bool:
         return self._slots[kind].instance is not None

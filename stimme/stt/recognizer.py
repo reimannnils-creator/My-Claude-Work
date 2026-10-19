@@ -333,7 +333,7 @@ class Recognizer:
         decoder_module=None,
         target_dbfs: float | None = None,
         normalize: bool = True,
-        max_segment_s: float = 18.0,
+        max_segment_s: float | None = None,
         endpoint_silence_s: float = 0.7,
         vad_config: VADConfig | None = None,
         quantize_features: bool | None = None,
@@ -348,7 +348,7 @@ class Recognizer:
         inf = self.meta.get("inference", {}) if isinstance(self.meta.get("inference"), dict) else {}
         self.bf16 = bool(bf16 if bf16 is not None else inf.get("bf16", _auto_bf16()))
         self.target_dbfs = float(target_dbfs if target_dbfs is not None else inf.get("target_dbfs", DEFAULT_TARGET_DBFS))
-        self.max_segment_s = float(max_segment_s)
+        self.max_segment_s = float(max_segment_s if max_segment_s is not None else inf.get("max_segment_s", 16.0))
         self.endpoint_silence_s = float(endpoint_silence_s)
         self.vad_config = vad_config
         self.source = source
@@ -363,7 +363,7 @@ class Recognizer:
             log.warning("Checkpoint-Meta ohne feat_mean/feat_std: Merkmale werden NICHT normalisiert.")
             mean, std = [0.0] * STT.n_mels, [1.0] * STT.n_mels
         self._mean = torch.tensor(mean, dtype=torch.float32)
-        self._std = torch.tensor(std, dtype=torch.float32).clamp_min(1e-5)
+        self._std = torch.tensor(std, dtype=torch.float32).clamp_min(1e-3)
         qm, qs = self.meta.get("q_min"), self.meta.get("q_step")
         self._quant = (float(qm), float(qs)) if (qm is not None and qs is not None and quantize_features is not False) else None
         self._fbank = fbank or _import_attr(
@@ -386,8 +386,6 @@ class Recognizer:
         self._model_lock = threading.Lock()
         ws = getattr(tokenizer, "word_start", None)
         self._word_start = list(ws) if ws is not None else None
-        self._stats_lock = threading.Lock()
-        self.n_calls = 0
 
     # --------------------------------------------------------------------------------- Laden
     @classmethod

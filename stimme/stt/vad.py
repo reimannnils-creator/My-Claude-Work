@@ -50,7 +50,7 @@ class SegmenterConfig:
     onset_window_s: float = 0.25  # ... innerhalb dieses Fensters
     pre_pad_s: float = 0.15
     post_pad_s: float = 0.20
-    max_segment_s: float | None = 18.0  # harte Grenze (None = unbegrenzt)
+    max_segment_s: float | None = 16.0  # harte Grenze (None = unbegrenzt); Trainingsäußerungen sind <= 17 s
     cut_search_s: float = 4.0  # Schnittpunkt-Suche in den letzten Sekunden vor der harten Grenze
 
 
