@@ -1,6 +1,6 @@
 """Phonemdauern aus dem CTC-Aligner: Viterbi-Forced-Alignment -> robuste Dauern in Mel-Frames.
 
-    python -m stimme.tts.extract_durations --ckpt $STIMME_DATA/runs/aligner1/ckpt_best.pt [--threads 2]
+    python -m stimme.tts.extract_durations --ckpt $STIMME_DATA/runs/aligner2/ckpt_best.pt [--threads 2]
     python -m stimme.tts.extract_durations --ckpt ... --validate-only --plots 5
 
 Ausgabe in ``<data-dir>`` (Standard ``$STIMME_DATA/tts``):
@@ -10,11 +10,11 @@ Ausgabe in ``<data-dir>`` (Standard ``$STIMME_DATA/tts``):
 * ``dur_errors.jsonl`` jede Äußerung mit Fehler/Warnung und Ursache (nichts wird stillschweigend verworfen)
 * ``dur_report.json`` Validierungszahlen, ``dur_plots/*.png`` Mel + Phonemgrenzen
 
-Dauerableitung (Begründung in docs/TTS_ALIGNER.md): CTC ist spitzig. Aus dem Viterbi-Pfad folgt je Token ein Spitzen-Intervall
-[s_i, e_i]. Die Grenze zwischen Token i und i+1 liegt zwingend zwischen den Spitzen (e_i < b_i <= s_{i+1}); innerhalb dieser
-Lücke wird der Frame mit der größten spektralen Änderung gewählt (Mel-Fluss, mit schwachem Mittelwert-Prior), ersatzweise die
-Lückenmitte. Pausenartige Token (``<sp>``/Interpunktion) ohne hörbare Stille werden auf 1 Frame gestaucht, die frei
-werdenden Frames gehen an die Nachbarn. Anfangs-/Endstille gehören dem ``<sp>`` des Wrappers.
+Dauerableitung (Begründung in docs/TTS_ALIGNER.md): CTC ist spitzig und bei jungen Modellen bündelig. Aus dem Viterbi-Pfad folgt
+je Token ein Spitzen-Intervall [s_i, e_i]. Standard (``--method dp``): ein DP wählt alle Grenzen gemeinsam (Mel-Fluss-Gewinn,
+Log-Normal-Dauerprior je Symbol relativ zum Sprechtempo, weiche Spitzen-Anker, Stillestrafen); Betonungszeichen und klanglose
+Pausen-Token bekommen 1 Frame, Anfangs-/Endstille gehört dem ``<sp>`` des Wrappers. ``flux``/``mid`` sind die einfachen Ableitungen
+innerhalb der Spitzenlücke (zum Vergleich, ``--compare``).
 """
 from __future__ import annotations
 

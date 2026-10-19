@@ -13,7 +13,7 @@ dependencies = [
 ]
 [project.optional-dependencies]
 data = ["pyarrow", "tqdm", "numba"]
-dev = ["pytest", "pytest-timeout", "httpx", "matplotlib", "numba"]
+dev = ["pytest", "pytest-timeout", "httpx", "matplotlib", "numba", "playwright"]
 [project.scripts]
 stimme = "stimme.cli:main"
 

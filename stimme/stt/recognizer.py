@@ -321,6 +321,7 @@ class Recognizer:
     """Geladenes STT-System. Direkt konstruierbar (Tests mit Fake-Modell) oder per ``Recognizer.load``."""
 
     sample_rate = SR
+    thread_safe = True  # Forward ist per _model_lock serialisiert; der Server braucht keinen globalen Lock
 
     def __init__(
         self,
