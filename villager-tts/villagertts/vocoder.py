@@ -84,16 +84,17 @@ def convert(speech: np.ndarray, sr_in: int, voice: Voice, seed: int = 0, shift_s
         for pk in _syllable_peaks(x, sr, frame_s, len(f0)):
             start = max(0, pk - 3)
             for i in range(start, min(len(f0), start + int(0.5 / frame_s))):
-                glide[i] = max(glide[i], 12.0 * variety * v * np.exp(-(i - start) * frame_s / 0.15))
-        target = voice.base_f0 * 1.0 * 2.0 ** (7.0 * squeak / 12.0)       # ~150 Hz: a small, squeaky villager
+                glide[i] = max(glide[i], 7.0 * variety * v * np.exp(-(i - start) * frame_s / 0.13))
+        target = voice.base_f0 * 1.0 * 2.0 ** (5.0 * squeak / 12.0)       # ~150 Hz: a small, squeaky villager
         reg = np.exp((1 - min(1.0, 1.2 * v)) * np.log(med) + min(1.0, 1.2 * v) * np.log(target))
         melody = (1.0 - 0.45 * v) * voice.melody
         f0_new = reg * 2.0 ** ((melody * st + glide + shift_st) / 12.0)
-        f0 = np.where(voiced, f0_new, 0.0)
+        sm = np.convolve(np.pad(f0_new, 3, mode="edge"), np.ones(7) / 7, mode="valid")   # smooth: no 'bubbling'
+        f0 = np.where(voiced, sm, 0.0)
 
     # ---- vocal tract: formants down, spectrum towards the villager's
     n_bins = sp.shape[1]
-    alpha = 1.0 + 0.16 * v * squeak                          # > 1 raises all formants: small head, no 'underwater'
+    alpha = 1.0 + 0.07 * v * squeak                          # > 1 raises all formants: small head, no 'underwater'
     src = np.arange(n_bins) / alpha
     warped = np.empty_like(sp)
     for i in range(len(sp)):
