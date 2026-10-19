@@ -34,6 +34,7 @@ def run(args) -> dict:
         d_model=args.d_model, n_layers=args.layers, n_heads=args.heads, conv_kernel=args.kernel,
         strides=[int(s) for s in args.strides.split(",")], vocab_size=args.vocab, ffn_mult=args.ffn_mult,
         inter_ctc_layer=args.inter, conv_norm=args.conv_norm, dropout=args.dropout,
+        pos=args.pos, attn_impl=args.attn, fp32_residual=bool(args.fp32res),
     )
     model = build_model(cfg)
     model.train()
@@ -60,12 +61,13 @@ def run(args) -> dict:
     warm = time.time() - t0
     for _ in range(max(0, args.warmup - 1)):
         step()
-    times = []
+    times, cpus = [], []
     t_end = time.time() + args.max_seconds
     for _ in range(args.iters):
-        t = time.time()
+        t, c = time.time(), time.process_time()
         step()
         times.append(time.time() - t)
+        cpus.append(time.process_time() - c)
         if time.time() > t_end and len(times) >= 2:
             break
     if args.profile:
@@ -86,7 +88,8 @@ def run(args) -> dict:
         audio_s_per_s=round(audio_s / med, 1), audio_s_per_s_best=round(audio_s / ts[0], 1),
         peak_rss_gb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6, 2),
         warmup_s=round(warm, 1), n_iter=len(times), inter=args.inter, conv_norm=args.conv_norm,
-        kernel=args.kernel, heads=args.heads,
+        kernel=args.kernel, heads=args.heads, pos=args.pos, attn=args.attn, fp32res=args.fp32res,
+        dropout=args.dropout, cpu_s_med=round(sorted(cpus)[len(cpus) // 2], 3),
     )
 
 
@@ -102,6 +105,9 @@ def main():
     p.add_argument("--inter", type=int, default=0)
     p.add_argument("--conv_norm", default="layer")
     p.add_argument("--dropout", type=float, default=0.1)
+    p.add_argument("--pos", default="rope")
+    p.add_argument("--attn", default="auto")
+    p.add_argument("--fp32res", type=int, default=0)
     p.add_argument("--threads", type=int, default=2)
     p.add_argument("--bf16", type=int, default=1)
     p.add_argument("--compile", type=int, default=0)

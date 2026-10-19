@@ -183,8 +183,9 @@ def griffin_lim(
         def istft(spec: torch.Tensor) -> torch.Tensor:
             return torch.istft(spec, TTS.n_fft, TTS.hop, TTS.win, window, center=True, length=n_out)
 
-        def stft(x: torch.Tensor) -> torch.Tensor:
-            return torch.stft(x, TTS.n_fft, TTS.hop, TTS.win, window, center=True, pad_mode="reflect", return_complex=True)
+        def stft(x: torch.Tensor) -> torch.Tensor:  # = center=True/Reflect, auch für Signale kürzer als n_fft//2
+            xp = _reflect_pad(x.unsqueeze(0), TTS.n_fft // 2)
+            return torch.stft(xp, TTS.n_fft, TTS.hop, TTS.win, window, center=False, return_complex=True)[0]
 
         gen = torch.Generator().manual_seed(seed)
         phase = torch.rand(mag_t.shape, generator=gen) * (2.0 * np.pi) - np.pi

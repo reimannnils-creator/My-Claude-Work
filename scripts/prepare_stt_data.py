@@ -474,6 +474,45 @@ def prepare(
     return meta
 
 
+def refresh_text(raw_dir: Path, out_dir: Path, train_shards=TRAIN_SHARDS) -> dict[str, int]:
+    """Berechnet nur die ``text``-Felder der Manifeste neu (z. B. nach Änderung von ``normalize_transcript``); Audio bleibt unberührt.
+
+    Äußerungen, deren neuer Text leer wäre, behalten den alten Text (wird gezählt). Danach BPE neu lernen!
+    """
+    import pyarrow.parquet as pq
+
+    from stimme.text.stt_norm import normalize_transcript
+
+    global _LOG_PATH
+    _LOG_PATH = out_dir / "prepare.log"
+    raw_by_id: dict[str, str] = {}
+    for stem in [*train_shards, *SPLIT_FILES]:
+        t = pq.read_table(raw_dir / f"{stem}.parquet", columns=["id", "transcript"]).to_pydict()
+        raw_by_id.update(zip(t["id"], t["transcript"]))
+    stats = {"changed": 0, "kept_old_empty": 0, "total": 0}
+    for split in ("train", "dev", "test"):
+        path = out_dir / f"{split}.jsonl"
+        rows = [json.loads(line) for line in open(path, encoding="utf-8")]
+        for r in rows:
+            new = normalize_transcript(raw_by_id[r["id"]])
+            stats["total"] += 1
+            if not new:
+                stats["kept_old_empty"] += 1
+            elif new != r["text"]:
+                stats["changed"] += 1
+                r["text"] = new
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+        os.replace(tmp, path)
+    meta_path = out_dir / "meta.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    meta["normalizer"] = normalizer_fingerprint()
+    meta["text_refreshed"] = datetime.now().isoformat(timespec="seconds")
+    meta_path.write_text(json.dumps(meta, indent=1, ensure_ascii=False), encoding="utf-8")
+    log(f"Texte neu normalisiert: {stats}")
+    return stats
+
+
 def main(argv: list[str] | None = None) -> None:
     from stimme.config import RAW, STT_DATA
 
@@ -484,11 +523,15 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--rg-per-unit", type=int, default=5, help="Row-Groups pro Arbeitseinheit")
     ap.add_argument("--n-eval", type=int, default=N_EVAL, help="Äußerungen für Dev und Test")
     ap.add_argument("--max-units-per-file", type=int, default=None, help="nur Rauchtest: höchstens so viele Einheiten je Parquet-Datei")
+    ap.add_argument("--refresh-text", action="store_true", help="nur die Texte der Manifeste neu normalisieren (kein Audio)")
     ap.add_argument("--keep-parts", action="store_true", help="Teildateien nach dem Merge behalten")
     ap.add_argument("--force", action="store_true", help="auch bei vorhandener meta.json neu mergen/aufbauen")
     a = ap.parse_args(argv)
     if a.workers > 2:
         sys.exit("Fehler: höchstens 2 Prozesse erlaubt.")
+    if a.refresh_text:
+        refresh_text(a.raw, a.out)
+        return
     prepare(a.raw, a.out, n_eval=a.n_eval, workers=a.workers, rg_per_unit=a.rg_per_unit, keep_parts=a.keep_parts, force=a.force, max_units_per_file=a.max_units_per_file)
 
 

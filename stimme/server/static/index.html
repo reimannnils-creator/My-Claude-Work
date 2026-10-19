@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Deutsche Sprachausgabe und Spracherkennung – lokal, offline, komplett selbst trainiert.">
+  <title>Stimme – Sprechen und Zuhören</title>
+  <link rel="icon" href="static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="static/style.css">
+  <script type="module" src="static/app.js"></script>
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4.8v14.4a.8.8 0 0 0 1.2.7l11.5-7.2a.8.8 0 0 0 0-1.4L8.2 4.1A.8.8 0 0 0 7 4.8Z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect fill="currentColor" stroke="none" x="6" y="6" width="12" height="12" rx="2.5"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></symbol>
+    <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4.5v4h4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5v-1a2.5 2.5 0 0 0-2.5-2.5H7A2.5 2.5 0 0 0 4.5 7.5V13A2.5 2.5 0 0 0 7 15.5h1.5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 4h4M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5M5 19.5h14"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.100l1.8-1.8"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
+    <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="3.5"/><path d="m10.5 12.5 8-8M15.5 7.5l2 2M13.5 9.5l2 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4L12 4ZM12 10v4.5M12 17v.1"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3.5H7.5A2 2 0 0 0 5.5 5.5v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8l-4.5-4.5ZM14 3.5V8h4.5"/></symbol>
+  </defs>
+</svg>
+
+<a class="skip" href="#main">Zum Inhalt springen</a>
+
+<header class="top">
+  <a class="brand" href="./" aria-label="Stimme – Startseite">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="16" class="logo-bg"/>
+      <g class="logo-bars">
+        <rect x="9" y="26" width="6" height="12" rx="3"/>
+        <rect x="18.5" y="18" width="6" height="28" rx="3"/>
+        <rect x="28" y="10" width="6" height="44" rx="3"/>
+        <rect x="37.5" y="20" width="6" height="24" rx="3"/>
+        <rect x="47" y="25" width="6" height="14" rx="3"/>
+      </g>
+    </svg>
+    <span class="brand-text">
+      <span class="wordmark">Stimme</span>
+      <span class="tagline">Deutsche Sprache, lokal und offline</span>
+    </span>
+  </a>
+  <div class="top-actions">
+    <button type="button" class="icon-btn" id="key-button" data-testid="key-button" hidden aria-label="API-Schlüssel eingeben" title="API-Schlüssel">
+      <svg class="ico" aria-hidden="true"><use href="#i-key"/></svg>
+    </button>
+    <button type="button" class="icon-btn" id="theme-toggle" data-testid="theme-toggle" aria-label="Darstellung: automatisch" title="Darstellung wechseln">
+      <svg class="ico" aria-hidden="true"><use id="theme-icon" href="#i-auto"/></svg>
+    </button>
+  </div>
+</header>
+
+<section class="statusbar" data-testid="status-bar" aria-label="Modellstatus">
+  <div class="status-row">
+    <div class="chip" id="status-tts" data-testid="status-tts" data-state="loading">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="chip-name">Sprachausgabe</span>
+      <span class="chip-state" data-testid="status-tts-text">Prüfe …</span>
+    </div>
+    <div class="chip" id="status-stt" data-testid="status-stt" data-state="loading">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="chip-name">Spracherkennung</span>
+      <span class="chip-state" data-testid="status-stt-text">Prüfe …</span>
+    </div>
+    <span class="status-extra" data-testid="status-extra"></span>
+  </div>
+  <div class="callout" id="status-detail" data-testid="status-detail" hidden></div>
+</section>
+
+<div class="banner banner-demo" data-testid="demo-banner" hidden>
+  <svg class="ico" aria-hidden="true"><use href="#i-info"/></svg>
+  <p><strong>Demo-Modus.</strong> Es werden Platzhalter-Töne und Platzhaltertext erzeugt – keine echte Sprache und keine Modelle.</p>
+</div>
+<div class="banner banner-error" id="error-banner" data-testid="error-banner" role="alert" hidden>
+  <svg class="ico" aria-hidden="true"><use href="#i-alert"/></svg>
+  <p id="error-text" data-testid="error-text"></p>
+  <button type="button" class="btn btn-small" id="error-action" data-testid="error-action" hidden></button>
+  <button type="button" class="icon-btn icon-btn-small" id="error-close" data-testid="error-close" aria-label="Meldung schließen">
+    <span aria-hidden="true">×</span>
+  </button>
+</div>
+
+<main id="main">
+  <div class="tabs" role="tablist" aria-label="Bereiche">
+    <button type="button" role="tab" id="tab-speak" class="tab" aria-selected="true" aria-controls="panel-speak" data-testid="tab-speak">
+      <svg class="ico" aria-hidden="true"><use href="#i-play"/></svg>Sprechen
+    </button>
+    <button type="button" role="tab" id="tab-listen" class="tab" aria-selected="false" aria-controls="panel-listen" tabindex="-1" data-testid="tab-listen">
+      <svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg>Zuhören
+    </button>
+  </div>
+
+  <!-- ===================== Sprechen ===================== -->
+  <section role="tabpanel" id="panel-speak" class="panel" aria-labelledby="tab-speak" data-testid="panel-speak">
+    <div class="grid grid-speak">
+      <div class="card" aria-labelledby="h-text">
+        <h2 id="h-text" class="card-title">Text</h2>
+        <label class="sr-only" for="tts-text">Text, der gesprochen werden soll</label>
+        <textarea id="tts-text" data-testid="tts-text" rows="6" maxlength="5000" spellcheck="true" lang="de"
+                  placeholder="Schreibe hier einen deutschen Text – oder wähle unten einen Beispielsatz."></textarea>
+        <div class="field-foot">
+          <span class="hint">Strg + Eingabe startet die Ausgabe.</span>
+          <span class="counter" id="tts-count" data-testid="tts-count" aria-live="off">0 / 5000</span>
+        </div>
+
+        <div class="examples" role="group" aria-label="Beispielsätze">
+          <span class="examples-label">Beispiele</span>
+          <button type="button" class="chip-btn" data-testid="example-1" data-text="Guten Morgen! Heute ist ein wunderbarer Tag zum Spazierengehen.">Begrüßung</button>
+          <button type="button" class="chip-btn" data-testid="example-2" data-text="Der Intercity nach Hamburg fährt um 14:35 Uhr von Gleis 7 ab. Bitte beachten Sie die Wagenreihung.">Zugansage</button>
+          <button type="button" class="chip-btn" data-testid="example-3" data-text="Am 3. Oktober 1990 kostete ein Brötchen 0,25 Euro, heute zahlt man 1,20 Euro.">Zahlen &amp; Daten</button>
+          <button type="button" class="chip-btn" data-testid="example-4" data-text="Fischers Fritz fischt frische Fische, frische Fische fischt Fischers Fritz.">Zungenbrecher</button>
+          <button type="button" class="chip-btn" data-testid="example-5" data-text="Es war einmal ein kleines Dorf am Rande eines großen Waldes. Dort lebte ein alter Uhrmacher, der jeden Morgen die Glocken des Kirchturms aufzog. Niemand wusste, wie alt er wirklich war.">Märchen</button>
+        </div>
+
+        <div class="controls">
+          <div class="slider">
+            <div class="slider-head">
+              <label for="tts-speed">Geschwindigkeit</label>
+              <output id="tts-speed-value" data-testid="speed-value" for="tts-speed">1,00×</output>
+            </div>
+            <input type="range" id="tts-speed" data-testid="speed" min="0.5" max="2" step="0.05" value="1">
+          </div>
+          <div class="slider" id="pitch-wrap">
+            <div class="slider-head">
+              <label for="tts-pitch">Tonhöhe</label>
+              <output id="tts-pitch-value" data-testid="pitch-value" for="tts-pitch">±0 Halbtöne</output>
+            </div>
+            <input type="range" id="tts-pitch" data-testid="pitch" min="-6" max="6" step="0.5" value="0">
+            <p class="slider-note" id="pitch-note" hidden>Wird von der geladenen Stimme nicht unterstützt.</p>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="speak-button" data-testid="speak-button">
+            <svg class="ico" aria-hidden="true"><use href="#i-play"/></svg><span>Sprechen</span>
+          </button>
+          <button type="button" class="btn" id="stop-button" data-testid="stop-button" disabled>
+            <svg class="ico" aria-hidden="true"><use href="#i-stop"/></svg><span>Stopp</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="card card-output" aria-labelledby="h-out">
+        <div class="card-head">
+          <h2 id="h-out" class="card-title">Ausgabe</h2>
+          <div class="card-tools">
+            <button type="button" class="btn btn-small" id="replay-button" data-testid="replay-button" disabled>
+              <svg class="ico" aria-hidden="true"><use href="#i-replay"/></svg><span>Erneut</span>
+            </button>
+            <button type="button" class="btn btn-small" id="download-button" data-testid="download-button" disabled>
+              <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span>WAV speichern</span>
+            </button>
+          </div>
+        </div>
+        <p class="status-line" id="tts-status" data-testid="tts-status" data-state="idle" role="status" aria-live="polite">Bereit. Text eingeben und „Sprechen“ drücken.</p>
+        <dl class="metrics" data-testid="tts-metrics">
+          <div class="metric"><dt>Dauer</dt><dd id="m-duration" data-testid="metric-duration">–</dd></div>
+          <div class="metric" title="Rechenzeit geteilt durch Audiodauer. Unter 1 ist schneller als Echtzeit."><dt>Echtzeitfaktor</dt><dd id="m-rtf" data-testid="metric-rtf">–</dd></div>
+          <div class="metric" title="Zeit von „Sprechen“ bis zum ersten hörbaren Ton."><dt>Latenz</dt><dd id="m-latency" data-testid="metric-latency">–</dd></div>
+        </dl>
+        <figure class="viz">
+          <figcaption>Wellenform</figcaption>
+          <div class="canvas-wrap canvas-wave"><canvas id="cv-wave" data-testid="waveform" role="img" aria-label="Wellenform der Ausgabe (noch leer)"></canvas></div>
+        </figure>
+        <figure class="viz">
+          <figcaption>Spektrogramm <span class="muted">(Frequenz über Zeit)</span></figcaption>
+          <div class="canvas-wrap canvas-spec"><canvas id="cv-spec" data-testid="spectrogram" role="img" aria-label="Spektrogramm der Ausgabe (noch leer)"></canvas></div>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== Zuhören ===================== -->
+  <section role="tabpanel" id="panel-listen" class="panel" aria-labelledby="tab-listen" data-testid="panel-listen" hidden>
+    <div class="grid grid-listen">
+      <div class="card card-mic" aria-labelledby="h-mic">
+        <h2 id="h-mic" class="card-title">Mikrofon</h2>
+        <div class="mic-stage" id="mic-stage" data-state="idle">
+          <button type="button" class="mic-btn" id="mic-button" data-testid="mic-button" aria-pressed="false" aria-describedby="mic-status">
+            <svg class="ico ico-mic" aria-hidden="true"><use href="#i-mic" id="mic-icon"/></svg>
+            <span class="sr-only" id="mic-label">Aufnahme starten</span>
+          </button>
+          <p class="mic-status" id="mic-status" data-testid="mic-status" role="status" aria-live="polite">Zum Starten auf das Mikrofon tippen.</p>
+          <div class="meter" id="level-meter" data-testid="level-meter" role="meter" aria-label="Eingangspegel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="opt-timestamps" data-testid="timestamps-toggle">
+          <span class="switch-ui" aria-hidden="true"></span>
+          <span>Zeitstempel anzeigen</span>
+        </label>
+        <p class="hint">Das Mikrofonsignal wird im Browser auf 16 kHz Mono gebracht und per WebSocket an den Server gesendet – nichts verlässt dein Netzwerk.</p>
+      </div>
+
+      <div class="card card-transcript" aria-labelledby="h-tr">
+        <div class="card-head">
+          <h2 id="h-tr" class="card-title">Transkript</h2>
+          <div class="card-tools">
+            <button type="button" class="btn btn-small" id="copy-button" data-testid="copy-button" disabled>
+              <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg><span>Kopieren</span>
+            </button>
+            <button type="button" class="btn btn-small" id="clear-button" data-testid="clear-button" disabled>
+              <svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg><span>Löschen</span>
+            </button>
+          </div>
+        </div>
+        <div class="transcript" id="transcript" data-testid="transcript" tabindex="0" aria-label="Transkript">
+          <p class="empty" id="transcript-empty" data-testid="transcript-empty">Hier erscheint, was du sagst – grau, solange der Satz noch läuft, danach in Schwarz.</p>
+          <div id="final-list" data-testid="final-list" role="log" aria-live="polite" aria-relevant="additions"></div>
+          <p class="partial" id="live-partial" data-testid="live-partial" aria-live="off"></p>
+        </div>
+        <p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="card card-upload" aria-labelledby="h-up">
+        <h2 id="h-up" class="card-title">Audiodatei</h2>
+        <label class="dropzone" id="dropzone" data-testid="dropzone" for="file-input">
+          <input type="file" id="file-input" data-testid="file-input" accept="audio/*,.wav,.mp3,.flac,.ogg,.opus,.m4a,.webm" multiple>
+          <svg class="ico ico-lg" aria-hidden="true"><use href="#i-upload"/></svg>
+          <span class="dz-title">Datei hierher ziehen</span>
+          <span class="dz-sub">oder <u>auswählen</u> · WAV, FLAC, MP3, OGG/Opus · bis <span id="limit-mb">50</span> MB und <span id="limit-min">10</span> Minuten</span>
+        </label>
+        <p class="status-line" id="upload-status" data-testid="upload-status" data-state="idle" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Stimme <span id="version" data-testid="version"></span> · komplett selbst trainiert, ohne vorgefertigte Modelle</span>
+  <span class="foot-links"><a href="v1/models" target="_blank" rel="noopener">API</a></span>
+</footer>
+
+<dialog id="key-dialog" data-testid="key-dialog" aria-labelledby="key-title">
+  <form method="dialog" id="key-form">
+    <h2 id="key-title">API-Schlüssel</h2>
+    <p>Dieser Server ist mit einem Schlüssel geschützt. Er wird nur in diesem Browsertab gespeichert.</p>
+    <label for="key-input">Schlüssel</label>
+    <input type="password" id="key-input" data-testid="key-input" autocomplete="off" spellcheck="false">
+    <div class="actions">
+      <button type="button" class="btn" id="key-cancel">Abbrechen</button>
+      <button type="submit" class="btn btn-primary" data-testid="key-save">Speichern</button>
+    </div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" data-testid="toast" hidden></div>
+</body>
+</html>

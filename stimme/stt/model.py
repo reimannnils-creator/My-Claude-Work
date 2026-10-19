@@ -33,6 +33,9 @@ DEFAULT_MODEL_CFG: dict[str, Any] = dict(
     frontend_kernel=3,
     frontend_channels=0,    # 0 = d_model
     pos="rope",             # "rope" | "none"
+    attn_impl="auto",       # "sdpa" | "manual" | "auto" (manual bis auto_T Frames, darüber sdpa)
+    attn_auto_T=256,
+    fp32_residual=False,    # Residual-Strom in fp32 halten (genauer, langsamer)
     conv_norm="layer",      # "layer" | "batch" | "none"
     inter_ctc_layer=0,      # 0 = aus; sonst nach diesem Block (1-basiert)
     inter_ctc_feedback=False,
@@ -143,9 +146,10 @@ def _apply_rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.
 
 
 class SelfAttention(nn.Module):
-    def __init__(self, d: int, heads: int, dropout: float, attn_dropout: float):
+    def __init__(self, d: int, heads: int, dropout: float, attn_dropout: float, impl: str = "auto", auto_T: int = 256):
         super().__init__()
         assert d % heads == 0
+        self.impl, self.auto_T = impl, auto_T
         self.h, self.dh = heads, d // heads
         self.qkv = nn.Linear(d, 3 * d)
         self.out = nn.Linear(d, d)
@@ -159,9 +163,17 @@ class SelfAttention(nn.Module):
             cos, sin = rope
             q = _apply_rope(q, cos.to(q.dtype), sin.to(q.dtype))
             k = _apply_rope(k, cos.to(k.dtype), sin.to(k.dtype))
-        o = F.scaled_dot_product_attention(
-            q, k, v, attn_mask=attn_mask, dropout_p=self.attn_drop if self.training else 0.0
-        )
+        if self.impl == "manual" or (self.impl == "auto" and T <= self.auto_T):
+            # kurze Sequenzen: explizite bmm-Variante ist auf der CPU schneller als der Flash-Kernel
+            a = torch.matmul(q * (self.dh ** -0.5), k.transpose(-1, -2)).masked_fill(~attn_mask, float("-inf"))
+            a = F.softmax(a, dim=-1)
+            if self.training and self.attn_drop > 0:
+                a = F.dropout(a, self.attn_drop, True)
+            o = torch.matmul(a, v)
+        else:
+            o = F.scaled_dot_product_attention(
+                q, k, v, attn_mask=attn_mask, dropout_p=self.attn_drop if self.training else 0.0
+            )
         return self.drop(self.out(o.transpose(1, 2).reshape(B, T, -1)))
 
 
@@ -229,7 +241,7 @@ class ConformerBlock(nn.Module):
         self.ln_ff1 = nn.LayerNorm(d)
         self.ff1 = FeedForward(d, c["ffn_mult"], c["dropout"])
         self.ln_att = nn.LayerNorm(d)
-        self.att = SelfAttention(d, c["n_heads"], c["dropout"], c["attn_dropout"])
+        self.att = SelfAttention(d, c["n_heads"], c["dropout"], c["attn_dropout"], c["attn_impl"], c["attn_auto_T"])
         self.ln_conv = nn.LayerNorm(d)
         self.conv = ConvModule(d, c["conv_kernel"], c["conv_norm"], c["dropout"])
         self.ln_ff2 = nn.LayerNorm(d)
@@ -291,6 +303,8 @@ class ConformerCTC(nn.Module):
         B, T, _ = h.shape
         mask_bt = length_mask(out_len, T)
         h = h * mask_bt.unsqueeze(-1).to(h.dtype)
+        if self.cfg["fp32_residual"]:
+            h = h.float()
         attn_mask = mask_bt[:, None, None, :]
         rope = _rope_tables(T, self.cfg["d_model"] // self.cfg["n_heads"], h.device) if self.rope_on else None
         aux = {}

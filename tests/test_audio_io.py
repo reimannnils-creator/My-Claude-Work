@@ -251,7 +251,7 @@ def test_mini_f0_stage_and_complete_meta(mini_dataset):
     entries = [json.loads(line) for line in (out / "manifest.jsonl").read_text(encoding="utf-8").splitlines()]
     f0 = np.memmap(out / "f0.f16", dtype=np.float16, mode="r")
     assert f0.size == sum(e["n_frames"] for e in entries)
-    assert 80 < meta["f0"]["median"] < 200  # Testsignale: 100-170 Hz
+    assert 80 < meta["f0"]["p50"] < 200  # Testsignale: 100-170 Hz
     assert 0.5 < meta["f0"]["voiced_ratio_all"] <= 1.0
     assert prep.verify(out, n_check=3) == []
     assert os.path.exists(out / "meta.json")

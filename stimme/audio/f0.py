@@ -5,8 +5,9 @@ Ablauf (alles für alle Frames vektorisiert, kein gelerntes Modell):
 2. Je Frame (46 ms, Hann, mittelwertfrei): FFT-Autokorrelation, durch die Fenster-Autokorrelation geteilt (Boersma) ->
    normierte Autokorrelation ``r(tau)`` in ``[-1, 1]``; Abtastung auf einem logarithmischen F0-Gitter (``55-400 Hz``).
 3. Viterbi (Maximierung): Zustände = F0-Gitterpunkte + "stimmlos". Stärke stimmhaft ``r + 0,01*log2(f/fmin)``, stimmlos
-   ``voicing_threshold`` (steigt bei leisen Frames); Übergangskosten ``octave_jump_cost*|log2(f1/f2)|`` (unterdrückt
-   Oktavsprünge) bzw. ``voiced_unvoiced_cost`` beim Wechsel stimmhaft/stimmlos.
+   ``voicing_threshold`` (steigt bei leisen Frames); Übergangskosten ``octave_jump_cost*|log2(f1/f2)|``, Sprünge
+   größer als ``max_jump_octaves`` je Frame sind nur über einen stimmlosen Frame möglich (unterdrückt Oktavsprünge);
+   ``voiced_unvoiced_cost`` beim Wechsel stimmhaft/stimmlos.
 4. Verfeinerung: lokales Maximum von ``r`` nahe dem Gitterpunkt + parabolische Interpolation (Teilabtastwert).
 5. Nachbearbeitung: zu kurze stimmhafte Inseln entfernen, Median-Glättung innerhalb stimmhafter Abschnitte.
 
@@ -18,7 +19,7 @@ import numpy as np
 import scipy.fft as sfft
 from scipy import ndimage, signal
 
-F0_VERSION = 1
+F0_VERSION = 2
 
 try:  # optional: schneller Viterbi; ohne numba läuft eine (langsamere) numpy-Variante
     from numba import njit
@@ -38,57 +39,33 @@ except Exception:  # pragma: no cover
 # Viterbi
 # --------------------------------------------------------------------------------------------------
 @njit(cache=True)
-def _viterbi_nb(score: np.ndarray, unv: np.ndarray, jump_cost: float, vu_cost: float) -> np.ndarray:  # pragma: no cover
+def _viterbi_nb(score: np.ndarray, unv: np.ndarray, jump_tab: np.ndarray, vu_cost: float) -> np.ndarray:  # pragma: no cover
     """Maximiert die Summe der Stärken minus Übergangskosten. ``score [T, K]`` stimmhaft, ``unv [T]`` stimmlos.
 
-    Rückgabe: Zustandsfolge ``[T]`` (0..K-1 = F0-Gitterindex, K = stimmlos). Übergang in O(K) je Frame (Distanztransformation
-    der linearen Kosten ``jump_cost * |dk|``, ``jump_cost`` bereits je Gitterschritt).
+    ``jump_tab[d]`` = Kosten eines Sprungs um ``d`` Gitterschritte (``d = 0..B``); größere Sprünge sind nur über einen
+    stimmlosen Frame möglich (Kosten ``2*vu_cost``). Rückgabe: Zustandsfolge ``[T]`` (``0..K-1`` = Gitterindex, ``K`` = stimmlos).
     """
     T, K = score.shape
+    B = jump_tab.shape[0] - 1
     delta = np.empty(K + 1)
-    back = np.empty((T, K + 1), dtype=np.int16)
-    f = np.empty(K)
-    fi = np.empty(K, dtype=np.int64)
-    b = np.empty(K)
-    bi = np.empty(K, dtype=np.int64)
     new = np.empty(K + 1)
+    back = np.empty((T, K + 1), dtype=np.int16)
     for k in range(K):
         delta[k] = score[0, k]
     delta[K] = unv[0]
     for t in range(1, T):
-        f[0] = delta[0]
-        fi[0] = 0
-        for k in range(1, K):
-            c = f[k - 1] - jump_cost
-            if c > delta[k]:
-                f[k] = c
-                fi[k] = fi[k - 1]
-            else:
-                f[k] = delta[k]
-                fi[k] = k
-        b[K - 1] = delta[K - 1]
-        bi[K - 1] = K - 1
-        for k in range(K - 2, -1, -1):
-            c = b[k + 1] - jump_cost
-            if c > delta[k]:
-                b[k] = c
-                bi[k] = bi[k + 1]
-            else:
-                b[k] = delta[k]
-                bi[k] = k
         best_v = -1e30
         best_v_i = 0
         for k in range(K):
-            if f[k] >= b[k]:
-                best = f[k]
-                arg = fi[k]
-            else:
-                best = b[k]
-                arg = bi[k]
-            cu = delta[K] - vu_cost
-            if cu > best:
-                best = cu
-                arg = K
+            best = delta[K] - vu_cost
+            arg = K
+            lo = max(0, k - B)
+            hi = min(K - 1, k + B)
+            for j in range(lo, hi + 1):
+                c = delta[j] - jump_tab[abs(j - k)]
+                if c > best:
+                    best = c
+                    arg = j
             new[k] = best + score[t, k]
             back[t, k] = arg
             if delta[k] > best_v:
@@ -114,14 +91,18 @@ def _viterbi_nb(score: np.ndarray, unv: np.ndarray, jump_cost: float, vu_cost: f
     return path
 
 
-def _viterbi_np(score: np.ndarray, unv: np.ndarray, jump_cost: float, vu_cost: float) -> np.ndarray:
+def _viterbi_np(score: np.ndarray, unv: np.ndarray, jump_tab: np.ndarray, vu_cost: float) -> np.ndarray:
     """Referenzimplementierung (K x K je Frame, langsam); gleiche Semantik wie ``_viterbi_nb``."""
     T, K = score.shape
-    trans = np.zeros((K + 1, K + 1))
+    B = len(jump_tab) - 1
+    trans = np.full((K + 1, K + 1), -np.inf)
     kk = np.arange(K)
-    trans[:K, :K] = -jump_cost * np.abs(kk[:, None] - kk[None, :])
+    d = np.abs(kk[:, None] - kk[None, :])
+    inband = d <= B
+    trans[:K, :K][inband] = -np.asarray(jump_tab)[d[inband]]
     trans[:K, K] = -vu_cost
     trans[K, :K] = -vu_cost
+    trans[K, K] = 0.0
     delta = np.concatenate([score[0], [unv[0]]]).astype(np.float64)
     back = np.zeros((T, K + 1), dtype=np.int64)
     for t in range(1, T):
@@ -136,10 +117,10 @@ def _viterbi_np(score: np.ndarray, unv: np.ndarray, jump_cost: float, vu_cost: f
     return path
 
 
-def _viterbi(score: np.ndarray, unv: np.ndarray, jump_cost: float, vu_cost: float) -> np.ndarray:
+def _viterbi(score: np.ndarray, unv: np.ndarray, jump_tab: np.ndarray, vu_cost: float) -> np.ndarray:
     if _HAVE_NUMBA:
-        return _viterbi_nb(score.astype(np.float64), unv.astype(np.float64), float(jump_cost), float(vu_cost))
-    return _viterbi_np(score, unv, jump_cost, vu_cost)
+        return _viterbi_nb(score.astype(np.float64), unv.astype(np.float64), np.asarray(jump_tab, dtype=np.float64), float(vu_cost))
+    return _viterbi_np(score, unv, jump_tab, vu_cost)
 
 
 # --------------------------------------------------------------------------------------------------
@@ -179,6 +160,7 @@ def extract_f0(
     silence_threshold: float = 0.012,
     octave_cost: float = 0.01,
     octave_jump_cost: float = 0.35,
+    max_jump_octaves: float = 0.25,
     voiced_unvoiced_cost: float = 0.14,
     min_voiced_frames: int = 3,
     median_size: int = 5,
@@ -242,8 +224,9 @@ def extract_f0(
     sil = silence_threshold / (1.0 + voicing_threshold)
     unv = voicing_threshold + np.maximum(0.0, 2.0 - ratio / sil)
     voiced_score = obs + octave_cost * np.log2(grid_f / fmin)[None, :]
-    jump_step = octave_jump_cost / bins_per_octave
-    path = _viterbi(voiced_score, unv, jump_step, voiced_unvoiced_cost)
+    n_band = max(1, int(round(max_jump_octaves * bins_per_octave)))
+    jump_tab = octave_jump_cost * np.arange(n_band + 1) / bins_per_octave
+    path = _viterbi(voiced_score, unv, jump_tab, voiced_unvoiced_cost)
     voiced = path < K
 
     # --- 4. Verfeinerung: lokales Maximum + parabolische Interpolation ---

@@ -175,6 +175,8 @@ class EnergyVAD:
                 return empty
             held, self._held = self._held, np.zeros(0, np.float32)
             self._warmed = True
+            if len(held) == 0:
+                return empty
             fl0 = self._step(held[: self._warm], True)
             rest = held[self._warm :]
             fl1 = self._step(rest, False) if len(rest) else np.zeros(0, bool)

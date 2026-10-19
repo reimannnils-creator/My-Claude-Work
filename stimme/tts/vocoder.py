@@ -38,8 +38,8 @@ DEFAULT_MODEL_CFG: dict[str, Any] = {
     "n_fft": TTS.n_fft,
     "hop": TTS.hop,
     "mag_max": 1000.0,  # Obergrenze des vorhergesagten STFT-Betrags (ungenormtes Hann-STFT: Sinus der Amplitude 1 -> 512)
-    "in_mean": -5.0,  # feste Eingangs-Normierung der rohen Log-Mel (nur Konditionierung, keine Datensatzstatistik)
-    "in_std": 3.0,
+    "in_mean": -7.0,  # feste Eingangs-Normierung der rohen Log-Mel (nur Konditionierung, keine Datensatzstatistik)
+    "in_std": 2.5,
     "layer_scale_init": None,  # None -> 1/num_layers
 }
 

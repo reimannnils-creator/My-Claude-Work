@@ -35,8 +35,11 @@ from stimme.tts.aligner import (
     BLANK,
     edit_distance,
     greedy_collapse,
+    KIND_MARKER,
+    KIND_NORMAL,
+    KIND_PAUSE,
     load_aligner,
-    pause_symbol_mask,
+    symbol_kinds,
     sp_id,
     text_api,
     wrap_ids,
@@ -140,6 +143,7 @@ class DeriveConfig:
     flux_win: int = 2
     mid_prior: float = 0.5  # Gewicht des Abstands zur Lückenmitte (in normiertem Mel-Fluss)
     collapse_pauses: bool = True
+    collapse_markers: bool = True  # Betonungszeichen ˈ ˌ auf 1 Frame
     sil_min_frames: int = 3  # so viele stille Frames braucht ein Pausen-Token, um mehr als 1 Frame zu behalten
     sil_thr: float | None = None  # Lautheitsschwelle (ln), None = pro Äußerung geschätzt
 
@@ -149,12 +153,13 @@ def silence_threshold_utt(loud: np.ndarray) -> float:
     return float(lo + 0.3 * (hi - lo))
 
 
-def derive_durations(first: np.ndarray, last: np.ndarray, n_frames: int, pause: np.ndarray | None = None,
+def derive_durations(first: np.ndarray, last: np.ndarray, n_frames: int, kinds: np.ndarray | None = None,
                      mel: np.ndarray | None = None, cfg: DeriveConfig | None = None) -> np.ndarray:
     """Dauern[N] (int, >=1, Summe == n_frames) aus Spitzen-Intervallen.
 
-    ``first/last``: Emissions-Frames je Token (monoton, ``last[i] < first[i+1]``); ``pause``: bool[N] Pausenklasse;
-    ``mel``: Log-Mel[T,80] für die Grenzwahl (ohne Mel: Lückenmitte).
+    ``first/last``: Emissions-Frames je Token (monoton, ``last[i] < first[i+1]``); ``kinds``: int8[N] (0 Phonem,
+    1 Pause, 2 Marker ohne Akustik; bool wird als Pause gelesen); ``mel``: Log-Mel[T,80] für Grenzwahl und
+    Stille-Erkennung (ohne Mel: Lückenmitte, keine Stauchung).
     """
     cfg = cfg or DeriveConfig()
     n = len(first)
@@ -166,10 +171,9 @@ def derive_durations(first: np.ndarray, last: np.ndarray, n_frames: int, pause: 
     hi = first[1:]
     b = (lo + hi + 1) // 2  # Lückenmitte (aufgerundet)
     use_flux = cfg.method == "flux" and mel is not None
-    flux = spectral_flux(mel, cfg.flux_win) if use_flux else None
     if use_flux and n > 1:
-        scale = float(np.percentile(flux, 90)) + 1e-6
-        fn = flux / scale
+        flux = spectral_flux(mel, cfg.flux_win)
+        fn = flux / (float(np.percentile(flux, 90)) + 1e-6)
         for i in range(n - 1):
             if hi[i] > lo[i]:
                 cand = np.arange(lo[i], hi[i] + 1)
@@ -178,8 +182,10 @@ def derive_durations(first: np.ndarray, last: np.ndarray, n_frames: int, pause: 
                 score = fn[cand] - cfg.mid_prior * ((cand - mid) / half) ** 2
                 b[i] = cand[int(np.argmax(score))]
     bounds = np.concatenate([[0], b, [n_frames]]).astype(np.int64)  # Token i = [bounds[i], bounds[i+1])
+    kinds = np.zeros(n, dtype=np.int8) if kinds is None else np.asarray(kinds).astype(np.int8)
+    pause, marker = kinds == KIND_PAUSE, kinds == KIND_MARKER
 
-    if cfg.collapse_pauses and pause is not None and mel is not None and n > 2:
+    if cfg.collapse_pauses and mel is not None and n > 2 and pause[1:-1].any():
         loud = loudness(mel)
         thr = cfg.sil_thr if cfg.sil_thr is not None else silence_threshold_utt(loud)
         silent = loud < thr
@@ -200,6 +206,26 @@ def derive_durations(first: np.ndarray, last: np.ndarray, n_frames: int, pause: 
                 bounds[j + 1] = start + r
             i = j + 1
     dur = np.diff(bounds)
+    # Marker (Betonungszeichen) haben keine eigene Akustik: genau 1 Frame, Rest an die Nachbarn
+    if cfg.collapse_markers and marker.any():
+        for k in np.nonzero(marker)[0]:
+            free = int(dur[k]) - 1
+            if free <= 0:
+                continue
+            lt = k > 0 and kinds[k - 1] == KIND_NORMAL
+            rt = k < n - 1 and kinds[k + 1] == KIND_NORMAL
+            if lt and rt:
+                dur[k - 1] += free // 2
+                dur[k + 1] += free - free // 2
+            elif rt:
+                dur[k + 1] += free
+            elif lt:
+                dur[k - 1] += free
+            elif k > 0:
+                dur[k - 1] += free
+            else:
+                dur[k + 1] += free
+            dur[k] = 1
     assert dur.sum() == n_frames and dur.min() >= 1, "Dauerableitung verletzt Summe/Mindestdauer"
     return dur.astype(np.int64)
 
@@ -286,7 +312,7 @@ class ExtractOpts:
     derive: DeriveConfig = field(default_factory=DeriveConfig)
 
 
-def align_utterance(logp: np.ndarray, ids: list[int], mel: np.ndarray, pause_mask: np.ndarray,
+def align_utterance(logp: np.ndarray, ids: list[int], mel: np.ndarray, kinds: np.ndarray,
                     opts: ExtractOpts) -> dict:
     """Eine Äußerung: Viterbi -> Dauern -> Plausibilität. Rückgabe-Dict mit ``dur``, ``ok``, ``issues`` (Liste)."""
     n_frames, n = logp.shape[0], len(ids)
@@ -304,7 +330,7 @@ def align_utterance(logp: np.ndarray, ids: list[int], mel: np.ndarray, pause_mas
     out["conf"] = float(spike_p.mean())
     out["min_conf"] = float(spike_p.min())
     out["spike_p"] = spike_p
-    dur = derive_durations(first, last, n_frames, pause_mask[np.asarray(ids)], mel, opts.derive)
+    dur = derive_durations(first, last, n_frames, kinds[np.asarray(ids)], mel, opts.derive)
     out.update(dur=dur, spans=(first, last))
     if out["conf"] < opts.min_conf:
         out["ok"] = False
@@ -314,7 +340,7 @@ def align_utterance(logp: np.ndarray, ids: list[int], mel: np.ndarray, pause_mas
         out["ok"] = False
         out["issues"].append({"severity": "error", "reason": "Greedy-Dekodierung weicht stark vom Text ab",
                               "detail": f"PER {out['per']:.2f} > {opts.max_per} (Text/Audio passen nicht oder G2P-Fehler)"})
-    npause = ~pause_mask[np.asarray(ids)]
+    npause = kinds[np.asarray(ids)] == KIND_NORMAL
     longs = np.nonzero((dur > opts.long_token) & npause)[0]
     if len(longs):
         out["issues"].append({"severity": "warnung", "reason": "sehr langes Sprach-Token",
@@ -333,7 +359,7 @@ def extract_all(ckpt: Path, data_dir: Path, out_dir: Path, opts: ExtractOpts, li
     dv = DataView(data_dir)
     api = text_api()
     n_sym = model.n_symbols
-    pause_mask = pause_symbol_mask(api.SYMBOLS, n_sym)
+    kinds = symbol_kinds(api.SYMBOLS, n_sym)
     recs = dv.records[: limit] if limit else dv.records
     ids_all = [utt_ids(r) for r in recs]
     lengths = np.array([r["n_frames"] for r in recs])
@@ -364,7 +390,7 @@ def extract_all(ckpt: Path, data_dir: Path, out_dir: Path, opts: ExtractOpts, li
         lp_all = F.log_softmax(logits.float(), dim=-1).numpy()
         for b, i in enumerate(batch):
             lp = lp_all[b, : len(mels[b])]
-            results[i] = align_utterance(lp, ids_all[i], mels[b], pause_mask, opts)
+            results[i] = align_utterance(lp, ids_all[i], mels[b], kinds, opts)
             if results[i].get("spans") is not None:
                 results[i]["spans"] = tuple(a.astype(np.int32) for a in results[i]["spans"])
             results[i].pop("spike_p", None)
@@ -419,7 +445,7 @@ def validate(data_dir: Path, out_dir: Path, ckpt: Path | None = None, log=print)
     api = text_api()
     syms = api.SYMBOLS
     n_sym = max(max(utt_ids(r)) for r in dv.records[:200]) + 1 if syms is None else len(syms)
-    pause_mask = pause_symbol_mask(syms, n_sym)
+    kinds = symbol_kinds(syms, n_sym)
     sp = sp_id()
     rep: dict = {}
     # (e) Konsistenz
@@ -442,6 +468,7 @@ def validate(data_dir: Path, out_dir: Path, ckpt: Path | None = None, log=print)
     cls_dur: dict[str, list[int]] = {}
     sym_dur: dict[int, list[int]] = {}
     word_dur, dur1_pause, dur1_speech, n_pause, n_speech = [], 0, 0, 0, 0
+    n_marker = dur1_marker = 0
     utt_dur = [r["n_frames"] * C.TTS.hop / C.TTS.sr for r in dv.records[: len(idx)]]
     # Frame-Ebene nur auf einer Stichprobe (Geschwindigkeit): jede 4. Äußerung
     for k in range(0, len(idx), 4):
@@ -453,7 +480,8 @@ def validate(data_dir: Path, out_dir: Path, ckpt: Path | None = None, log=print)
         loud = loudness(mel)
         en = dv.energy_of(k)
         en = en if en is not None else loud
-        isp = pause_mask[ids]
+        isp = kinds[ids] == KIND_PAUSE
+        ismk = kinds[ids] == KIND_MARKER
         for t_i in range(len(ids)):
             seg = slice(int(starts[t_i]), int(starts[t_i] + d[t_i]))
             if isp[t_i]:
@@ -464,6 +492,9 @@ def validate(data_dir: Path, out_dir: Path, ckpt: Path | None = None, log=print)
                 elif d[t_i] > 1:
                     e_pause_real.append(float(en[seg].mean())); loud_pause_real.append(float(loud[seg].mean()))
                 e_pause_all.append(float(en[seg].mean()))
+            elif ismk[t_i]:
+                n_marker += 1
+                dur1_marker += d[t_i] == 1
             else:
                 n_speech += 1
                 dur1_speech += d[t_i] == 1
@@ -472,9 +503,10 @@ def validate(data_dir: Path, out_dir: Path, ckpt: Path | None = None, log=print)
     for r, e in zip(dv.records, idx):
         ids = np.asarray(utt_ids(r))
         d = np.asarray(dur[e["offset"] : e["offset"] + e["n"]], dtype=np.int64)
-        isp = pause_mask[ids]
+        isp = kinds[ids] == KIND_PAUSE
+        ismk = kinds[ids] == KIND_MARKER
         for t_i in range(len(ids)):
-            if not isp[t_i] and syms is not None:
+            if not isp[t_i] and not ismk[t_i] and syms is not None:
                 cls_dur.setdefault(symbol_class(syms[ids[t_i]]), []).append(int(d[t_i]))
                 sym_dur.setdefault(int(ids[t_i]), []).append(int(d[t_i]))
         # Wortdauern: Segmente zwischen Pausensymbolen
@@ -484,7 +516,7 @@ def validate(data_dir: Path, out_dir: Path, ckpt: Path | None = None, log=print)
                 if cur:
                     word_dur.append(cur)
                 cur = 0
-            else:
+            elif not ismk[t_i]:
                 cur += int(d[t_i])
         if cur:
             word_dur.append(cur)
@@ -513,7 +545,8 @@ def validate(data_dir: Path, out_dir: Path, ckpt: Path | None = None, log=print)
     rep["wortdauer_ms"] = q(np.array(word_dur) * ms)
     rep["aeusserungsdauer_s"] = q(utt_dur)
     rep["dauer1_anteil"] = {"sprach_token": dur1_speech / max(n_speech, 1), "pausen_token": dur1_pause / max(n_pause, 1),
-                            "n_sprach": n_speech, "n_pause": n_pause, "stichprobe": "jede 4. Äußerung"}
+                            "marker_token": dur1_marker / max(n_marker, 1), "n_sprach": n_speech, "n_pause": n_pause,
+                            "n_marker": n_marker, "stichprobe": "jede 4. Äußerung"}
     flags = [e for e in idx if not e["ok"]]
     rep["flags"] = {"nicht_ok": len(flags), "anteil": len(flags) / max(len(idx), 1)}
     for split in ("train", "val", "test"):
@@ -538,7 +571,7 @@ def make_plots(ckpt: Path, data_dir: Path, out_dir: Path, n_plots: int = 5, seco
     api = text_api()
     syms = api.SYMBOLS
     model, _ = load_aligner(ckpt) if ckpt else (None, None)
-    pm = pause_symbol_mask(syms, model.n_symbols if model else 64)
+    pm = symbol_kinds(syms, model.n_symbols if model else 64) != KIND_NORMAL
     rng = np.random.default_rng(7)
     cand = [i for i, r in enumerate(dv.records) if r.get("split") in ("val", "test")] or list(range(len(dv.records)))
     picks = rng.choice(cand, size=min(n_plots, len(cand)), replace=False)

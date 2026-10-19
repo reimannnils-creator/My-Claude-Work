@@ -1,0 +1,283 @@
+"""Tests für den Vokoder (stimme.tts.vocoder / losses / train_vocoder). Schnell, deterministisch, ohne Netz."""
+from __future__ import annotations
+
+import json
+import time
+import warnings
+
+import numpy as np
+import pytest
+import torch
+
+from stimme.audio.features import tts_mel
+from stimme.config import TTS, TTS_DATA
+from stimme.tts import losses as L
+from stimme.tts import train_vocoder as TV
+from stimme.tts import vocoder as V
+
+TINY = {"dim": 48, "num_layers": 2}
+
+
+@pytest.fixture(autouse=True)
+def _one_thread():
+    old = torch.get_num_threads()
+    torch.set_num_threads(1)
+    yield
+    torch.set_num_threads(old)
+
+
+@pytest.fixture(scope="module")
+def syn_data(tmp_path_factory):
+    d = tmp_path_factory.mktemp("syn_tts")
+    return TV.make_synthetic_data(d, n_utts=8, seconds=(1.5, 2.5), seed=3)
+
+
+def _harmonic(n: int, f0: float = 140.0, seed: int = 0) -> torch.Tensor:
+    t = torch.arange(n) / TTS.sr
+    g = torch.Generator().manual_seed(seed)
+    w = sum(torch.sin(2 * np.pi * f0 * k * t) / k for k in range(1, 30)) * 0.15
+    return (w + 0.003 * torch.randn(n, generator=g)).float()
+
+
+def _randomize(net: V.VocoderNet, std: float = 0.1, seed: int = 0) -> V.VocoderNet:
+    g = torch.Generator().manual_seed(seed)
+    with torch.no_grad():
+        for m in net.modules():
+            if isinstance(m, (torch.nn.Conv1d, torch.nn.Linear)):
+                m.weight.copy_(torch.randn(m.weight.shape, generator=g) * std)
+        net.head.bias[:net.n_bins].fill_(-4.0)
+    return net
+
+
+# --------------------------------------------------------------------------------------------------
+def test_istft_length_and_roundtrip():
+    n = 256 * 40
+    wav = _harmonic(n)
+    spec = torch.stft(wav[None], 1024, 256, 1024, torch.hann_window(1024), center=True, return_complex=True)
+    assert spec.shape[-1] == n // 256 + 1 == tts_mel(wav).shape[0]
+    net = V.build_vocoder(TINY)
+    y = net.istft(spec)
+    assert y.shape == (1, (spec.shape[-1] - 1) * 256) == (1, n)
+    assert torch.allclose(y[0], wav, atol=2e-5)  # STFT -> iSTFT == Identität (Hann, 75 % Überlappung)
+
+
+def test_model_shapes_and_finite():
+    net = V.build_vocoder({"model": TINY})
+    for T in (2, 9, 33):
+        mel = torch.randn(3, T, 80) * 2 - 5
+        with torch.autocast("cpu", dtype=torch.bfloat16):
+            spec = net.spectrum(mel)
+        assert spec.shape == (3, 513, T) and spec.dtype == torch.complex64
+        assert net(mel).shape == (3, (T - 1) * 256)
+    assert torch.isfinite(net(mel)).all()
+    assert net.receptive_radius == 3 * (1 + TINY["num_layers"])
+    assert V.build_vocoder(None).cfg["dim"] == V.DEFAULT_MODEL_CFG["dim"]
+
+
+def test_phase_is_unit_magnitude_independent():
+    """Betrag kommt nur aus dem Log-Betrags-Kanal; die (Re, Im)-Paare werden auf Länge 1 normiert."""
+    net = V.build_vocoder(TINY)
+    mel = torch.randn(1, 12, 80) * 2 - 5
+    h = net.backbone(mel)
+    o = net.head(h)
+    mag = torch.exp(o[..., :513].clamp(max=net.mag_log_max))
+    spec = net.spectrum(mel)[0].T  # [T, F]
+    assert torch.allclose(spec.abs(), mag[0], rtol=1e-4, atol=1e-7)
+
+
+def test_overfit_tiny_dataset():
+    """Winziger Datensatz: der Rekonstruktionsverlust fällt deutlich in < 1 min."""
+    torch.manual_seed(0)
+    S = 24
+    wav = torch.stack([_harmonic(S * 256, 120, 1), _harmonic(S * 256, 170, 2)])
+    mel = tts_mel(wav)  # [2, S+1, 80]
+    net = V.build_vocoder({"dim": 64, "num_layers": 2})
+    opt = torch.optim.AdamW(net.parameters(), lr=3e-3)
+    st = L.MultiResSTFTLoss((256, 512))
+    t0 = time.time()
+    first = last = None
+    for i in range(90):
+        with torch.autocast("cpu", dtype=torch.bfloat16):
+            spec = net.spectrum(mel)
+        y = net.istft(spec)
+        loss = 15 * L.mel_l1(y, mel) + st(y, wav)["loss"]
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        if i == 0:
+            first = loss.item()
+        last = loss.item()
+    assert time.time() - t0 < 60
+    assert last < 0.5 * first, (first, last)
+
+
+def test_checkpoint_roundtrip(tmp_path):
+    net = _randomize(V.build_vocoder(TINY))
+    mel = torch.randn(40, 80) * 2 - 5
+    p = tmp_path / "v.pt"
+    V.save_checkpoint(p, net, {"stage": "mel", "step": 5})
+    assert not (tmp_path / "v.pt.tmp").exists()
+    ck = torch.load(p, weights_only=True)
+    assert set(ck) >= {"config", "state_dict", "meta"} and ck["config"]["model"]["dim"] == 48
+    v1 = V.Vocoder(net, precision="fp32")
+    v2 = V.load_vocoder(p, precision="fp32")
+    assert not v2.is_fallback and v2.meta["step"] == 5
+    w1, w2 = v1.mel_to_wav(mel), v2.mel_to_wav(mel)
+    assert w2.dtype == np.float32 and w2.shape == ((40 - 1) * 256,)
+    assert np.array_equal(w1, w2)
+    # fp16-Export (Release-Format): kleiner, Ausgabe nahezu gleich
+    q = V.export_inference(p, tmp_path / "v16.pt", fp16=True)
+    assert q.stat().st_size < 0.7 * p.stat().st_size
+    w3 = V.load_vocoder(q, precision="fp32").mel_to_wav(mel)
+    assert np.abs(w3 - w1).max() <= 0.03 * (np.abs(w1).max() + 1e-6) + 1e-4
+
+
+def test_chunking_consistency():
+    net = _randomize(V.build_vocoder({"dim": 48, "num_layers": 3}))
+    mel = torch.randn(333, 80) * 2 - 5
+    full = V.Vocoder(net, precision="fp32", chunk_frames=10_000).mel_to_wav(mel)
+    for chunk in (40, 64, 100):
+        ch = V.Vocoder(net, precision="fp32", chunk_frames=chunk).mel_to_wav(mel)
+        assert ch.shape == full.shape == (332 * 256,)
+        assert np.abs(ch - full).max() <= 1e-4 * (np.abs(full).max() + 1e-6), chunk
+    # bf16 grob gleich (Rundung hängt von der Blockform ab)
+    bf = V.Vocoder(net, precision="bf16", chunk_frames=64).mel_to_wav(mel)
+    assert np.sqrt(np.mean((bf - full) ** 2)) <= 0.1 * np.sqrt(np.mean(full ** 2)) + 1e-6
+
+
+def test_mel_to_wav_input_validation():
+    voc = V.Vocoder(V.build_vocoder(TINY))
+    assert voc.mel_to_wav(np.zeros((1, 80), np.float32)).shape == (0,)
+    assert voc.mel_to_wav(np.full((30, 80), -11.5, np.float32)).shape == (29 * 256,)
+    with pytest.raises(ValueError):
+        voc.mel_to_wav(np.zeros((10, 79), np.float32))
+
+
+def test_fallback_griffin_lim(tmp_path):
+    mel = tts_mel(_harmonic(256 * 20))
+    with pytest.warns(RuntimeWarning, match="Griffin-Lim"):
+        v = V.load_vocoder(tmp_path / "gibt_es_nicht.pt")
+    assert v.is_fallback
+    w = v.mel_to_wav(mel)
+    assert w.dtype == np.float32 and w.shape == ((mel.shape[0] - 1) * 256,) and np.isfinite(w).all()
+    with pytest.raises(FileNotFoundError):
+        V.load_vocoder(tmp_path / "gibt_es_nicht.pt", allow_fallback=False)
+
+
+# --------------------------------------------------------------------------------------------------
+def test_losses_basic():
+    wav = torch.stack([_harmonic(8192, 120, 1), _harmonic(8192, 150, 2)])
+    st = L.MultiResSTFTLoss()
+    same = st(wav, wav)
+    assert float(same["sc"]) < 1e-4 and float(same["mag"]) < 1e-4
+    other = st(wav, wav.flip(0))
+    assert float(other["loss"]) > 0.1
+    y = wav.clone().requires_grad_(True)
+    assert float(L.mel_l1(y, tts_mel(wav)).detach()) < 1e-5
+    L.mel_l1(y * 0.5, tts_mel(wav)).backward()
+    assert y.grad is not None and torch.isfinite(y.grad).all()
+
+
+@pytest.mark.parametrize("kind", ["hinge", "lsgan"])
+def test_discriminator_and_gan_losses(kind):
+    d = L.MultiResDiscriminator((256, 512), channels=8)
+    real = torch.stack([_harmonic(8192, 120, 1), _harmonic(8192, 150, 2)])
+    fake = (real + 0.05 * torch.randn_like(real)).requires_grad_(True)
+    ro, rf = d(real)
+    fo, ff = d(fake)
+    assert len(ro) == 2 and all(o.dim() == 4 for o in ro)
+    ld = L.d_loss(ro, fo, kind)
+    lg = L.g_adv_loss(fo, kind) + L.feature_matching(rf, ff)
+    (ld + lg).backward()
+    assert torch.isfinite(ld) and torch.isfinite(lg) and fake.grad is not None
+    assert all(p.grad is not None for p in d.parameters())
+
+
+def test_augment_and_schedule():
+    cfg = TV.DEFAULT_CFG["aug"]
+    mel = torch.randn(4, 20, 80)
+    a1 = TV.augment_mel(mel, cfg, torch.Generator().manual_seed(1))
+    a2 = TV.augment_mel(mel, cfg, torch.Generator().manual_seed(1))
+    assert a1.shape == mel.shape and torch.equal(a1, a2) and not torch.equal(a1, mel)
+    assert (a1 - mel).abs().mean() < 0.5
+    lrs = [TV.lr_at(1e-3, 1000, f, 100, 0.05) for f in np.linspace(0, 1, 11)]
+    assert lrs[0] == pytest.approx(1e-3) and lrs[-1] == pytest.approx(5e-5) and all(np.diff(lrs) <= 1e-12)
+    assert TV.lr_at(1e-3, 0, 0.0, 100, 0.05) < 2e-5  # Warmup
+
+
+def test_segment_alignment(syn_data):
+    """Eingabe-Mel-Frames ``k..k+S`` == Mel des Wellenform-Segments (Rand-Frames ausgenommen): exakte Ausrichtung."""
+    data = TV.TTSData(syn_data)
+    sp = TV.SegmentSampler(data, "train", 8192, seed=1)
+    mel, wav, is_pred = sp.batch(6)
+    assert mel.shape == (6, 33, 80) and wav.shape == (6, 8192) and not is_pred.any()
+    ref = tts_mel(wav)
+    assert (mel[:, 2:-2] - ref[:, 2:-2]).abs().max() < 0.02  # nur float16-Rundung
+    # um 1 Frame verschobene Wellenform würde deutlich abweichen -> Test hat Aussagekraft
+    assert (mel[:, 2:-2, :] - tts_mel(torch.roll(wav, 256, 1))[:, 2:-2]).abs().mean() > 0.05
+    fm, fw = sp.fixed(2)
+    assert fm.shape == (2, 33, 80) and fw.shape == (2, 8192)
+
+
+def test_mel_source_layout(syn_data, tmp_path):
+    """--mel-source: gleiches Layout wie mel.f16; mit mix=1 werden ausschliesslich vorhergesagte Mels benutzt."""
+    mel = np.fromfile(syn_data / "mel.f16", dtype=np.float16)
+    ms = tmp_path / "pred"
+    ms.mkdir()
+    (mel + np.float16(1.0)).tofile(ms / "mel.f16")
+    data = TV.TTSData(syn_data, ms)
+    sp = TV.SegmentSampler(data, "train", 8192, seed=1)
+    m_pred, w, ip = sp.batch(4, pred_mix=1.0)
+    assert ip.all()
+    # vorhergesagtes Mel = echtes Mel + 1 (hier konstruiert) -> Differenz zum Mel der Wellenform ~ 1
+    assert (m_pred[:, 2:-2] - tts_mel(w)[:, 2:-2]).mean() == pytest.approx(1.0, abs=0.01)
+    m_gt, _, ip0 = sp.batch(4, pred_mix=0.0)
+    assert not ip0.any()
+
+
+def test_train_resume_and_gan_stage(syn_data, tmp_path):
+    small = ["model.dim=32", "model.num_layers=2", "train.batch_size=4", "train.segment_samples=8192", "val.n_segments=1",
+             "val.segment_samples=8192", "log_seconds=100", "val.every_s=1000", "gan.d_channels=4", "gan.d_batch=2",
+             'loss.stft_fft=[256,512]']
+    run = tmp_path / "run"
+    base = ["--run-dir", str(run), "--data", str(syn_data), "--threads", "1", "--set", *small]
+    r1 = TV.train(TV.parse_args(["--max-hours", "0.0012", *base]))
+    assert r1["step"] > 3 and (run / "ckpt_last.pt").is_file() and (run / "ckpt_best.pt").is_file()
+    assert not list(run.glob("*.tmp"))
+    ck = torch.load(run / "ckpt_last.pt", weights_only=True)
+    assert ck["train_state"]["step"] == r1["step"] and ck["meta"]["stage"] == "mel"
+    r2 = TV.train(TV.parse_args(["--max-hours", "0.0024", "--resume", *base]))
+    assert r2["step"] > r1["step"] and r2["elapsed"] > r1["elapsed"]
+    lines = [json.loads(x) for x in (run / "metrics.jsonl").read_text().splitlines()]
+    assert any(x.get("final") for x in lines)
+    # Inferenz aus dem Trainings-Checkpoint (EMA-Gewichte)
+    v = V.load_vocoder(run / "ckpt_best.pt")
+    assert v.mel_to_wav(torch.randn(20, 80) - 5).shape == (19 * 256,)
+    # GAN-Stufe ab --init
+    gan = tmp_path / "gan"
+    r3 = TV.train(TV.parse_args(["--run-dir", str(gan), "--data", str(syn_data), "--threads", "1", "--max-hours", "0.0015",
+                                 "--stage", "gan", "--init", str(run / "ckpt_best.pt"), "--set", *small]))
+    assert r3["step"] > 1
+    ckg = torch.load(gan / "ckpt_last.pt", weights_only=True)
+    assert "disc" in ckg["train_state"] and ckg["meta"]["stage"] == "gan"
+    with pytest.raises(SystemExit):  # Stufe passt nicht zum Resume-Checkpoint
+        TV.train(TV.parse_args(["--run-dir", str(gan), "--data", str(syn_data), "--threads", "1", "--max-hours", "0.001",
+                                "--stage", "mel", "--resume", "--set", *small]))
+
+
+def test_bench_mode_runs():
+    r = TV.train(TV.parse_args(["--bench-steps", "2", "--threads", "1", "--set", "model.dim=32", "model.num_layers=2",
+                                "train.batch_size=2", "train.segment_samples=4096"]))
+    assert r["step_median_s"] > 0 and r["stage"] == "mel"
+
+
+@pytest.mark.skipif(not (TTS_DATA / "manifest.jsonl").is_file() or not (TTS_DATA / "mel.f16").is_file(),
+                    reason="echte TTS-Daten nicht vorhanden")
+def test_real_data_alignment():
+    data = TV.TTSData(TTS_DATA)
+    sp = TV.SegmentSampler(data, "train", 16384, seed=5)
+    mel, wav, _ = sp.batch(8)
+    ref = tts_mel(wav)
+    diff = (mel[:, 2:-2] - ref[:, 2:-2]).abs()
+    assert diff.median() < 0.05, float(diff.median())
+    assert (mel[:, 2:-2] - tts_mel(torch.roll(wav, 256, 1))[:, 2:-2]).abs().mean() > diff.mean() * 2

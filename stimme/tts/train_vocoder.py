@@ -378,8 +378,7 @@ def train(args: argparse.Namespace) -> dict:
 
     def save(path: Path, best: bool = False, val_metrics: dict | None = None) -> None:
         meta = {"stage": stage, "step": step, "elapsed_s": elapsed, "val": val_metrics or {}, "best_val": best_val,
-                "params_M": count_params(net) / 1e6}
-        cfg_save = {"train": cfg}
+                "params_M": count_params(net) / 1e6, "train_cfg": cfg}
         extra = {}
         if not best:
             ts = {"stage": stage, "model": net.state_dict(), "opt": opt.state_dict(), "step": step, "elapsed": elapsed,
@@ -420,9 +419,13 @@ def train(args: argparse.Namespace) -> dict:
             out.update(d=ld.item(), adv=adv.item(), fm=fm.item())
         opt.zero_grad(set_to_none=True)
         loss.backward()
-        gn = torch.nn.utils.clip_grad_norm_(net.parameters(), ocfg["grad_clip"])
-        opt.step()
-        out["loss"], out["gn"] = loss.item(), float(gn)
+        gn = float(torch.nn.utils.clip_grad_norm_(net.parameters(), ocfg["grad_clip"]))
+        out["loss"], out["gn"] = loss.item(), gn
+        if math.isfinite(gn) and math.isfinite(out["loss"]):
+            opt.step()
+        else:  # nicht-endlicher Gradient/Verlust: Schritt verwerfen (schützt lange Läufe)
+            opt.zero_grad(set_to_none=True)
+            out["skipped"] = 1.0
         return out
 
     if bench:
@@ -431,17 +434,18 @@ def train(args: argparse.Namespace) -> dict:
         mel_in = torch.randn(B, S + 1, TTS.n_mels, generator=g) * 2 - 5
         t_ = torch.arange(seg) / TTS.sr
         wav = (0.1 * torch.sin(2 * math.pi * 140 * t_) + 0.01 * torch.randn(B, seg, generator=g)).clamp(-1, 1)
-        ts_ = []
+        ts_, cs_ = [], []
         for i in range(args.bench_steps + 2):
-            t0 = time.perf_counter()
+            t0, c0 = time.perf_counter(), time.process_time()
             mi = augment_mel(mel_in, acfg, gen)
             one_step(mi, wav, 1e-5)
             ema_update(ema, net, 0.999)
             if i >= 2:
                 ts_.append(time.perf_counter() - t0)
+                cs_.append(time.process_time() - c0)
         return {"stage": stage, "dim": net.cfg["dim"], "layers": net.cfg["num_layers"], "batch": B, "seg": seg,
                 "threads": args.threads, "step_median_s": float(np.median(ts_)), "step_min_s": float(min(ts_)),
-                "step_max_s": float(max(ts_)), "audio_s_per_s": B * seg / TTS.sr / float(np.median(ts_)),
+                "step_max_s": float(max(ts_)), "step_cpu_median_s": float(np.median(cs_)), "audio_s_per_s": B * seg / TTS.sr / float(np.median(ts_)),
                 "params_M": count_params(net) / 1e6}
 
     # --- Hauptschleife ---
@@ -453,6 +457,7 @@ def train(args: argparse.Namespace) -> dict:
     n_seg_acc = 0
     last_val_metrics: dict = {}
     first_val = True
+    n_skipped = 0
     while True:
         elapsed = elapsed0 + (time.time() - t_loop0)
         frac = elapsed / total_s
@@ -462,6 +467,13 @@ def train(args: argparse.Namespace) -> dict:
         aug = augment_mel(mel_in, acfg, gen)
         mel_in = torch.where(is_pred.view(-1, 1, 1), mel_in, aug)
         m = one_step(mel_in, wav, lr_at(base_lr, step, frac, warmup, min_frac))
+        if m.get("skipped"):
+            n_skipped += 1
+            log.line(f"WARNUNG: nicht-endlicher Verlust/Gradient bei Schritt {step} verworfen (gesamt {n_skipped})")
+            if n_skipped > 100:
+                save(run_dir / "ckpt_diverged.pt")
+                raise SystemExit("Training divergiert (>100 verworfene Schritte); letzter Stand in ckpt_diverged.pt, ckpt_last.pt unverändert")
+            continue
         step += 1
         ema_update(ema, net, min(ocfg["ema_decay"], (1 + step) / (10 + step)))
         for k_, v_ in m.items():

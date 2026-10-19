@@ -110,18 +110,11 @@ def to_mono_float32(wav, *, allow_channels_first: bool = True) -> np.ndarray:
     return np.ascontiguousarray(x, dtype=np.float32)
 
 
-def resample_filter(up: int, down: int):
-    """Filter von ``stimme.audio.io`` (identisch zur Trainingsdaten-Pipeline); None -> scipy-Standard."""
-    try:
-        from stimme.audio.io import _resample_filter
-
-        return _resample_filter(up, down)
-    except Exception:  # noqa: BLE001
-        return None
-
-
 def resample_to_16k(x: np.ndarray, sr: int) -> np.ndarray:
-    """Resampling auf 16 kHz (Polyphasen-FIR, ``scipy.signal.resample_poly``), float32."""
+    """Resampling auf 16 kHz (Polyphasen-FIR, ``scipy.signal.resample_poly`` mit Standard-Kaiser-Filter), float32.
+
+    Bewusst nicht ``stimme.audio.io.resample``: dessen Filter wird dort doppelt mit ``up`` skaliert (scipy wendet
+    ``h *= up`` auch auf Array-Fenster an) -> Pegelfehler bei ``up > 1`` (z. B. 44,1 kHz -> 16 kHz: +44 dB)."""
     sr = int(sr)
     if sr <= 0:
         raise ValueError(f"Ungültige Abtastrate: {sr}")
@@ -131,9 +124,7 @@ def resample_to_16k(x: np.ndarray, sr: int) -> np.ndarray:
 
     g = math.gcd(sr, SR)
     up, down = SR // g, sr // g
-    win = resample_filter(up, down)
-    y = resample_poly(x.astype(np.float64), up, down, **({"window": win} if win is not None else {}))
-    return y.astype(np.float32)
+    return resample_poly(x.astype(np.float64), up, down).astype(np.float32)
 
 
 def active_level_db(wav: np.ndarray) -> float:
@@ -214,6 +205,29 @@ def _import_attr(candidates: list[tuple[str, str]]):
     raise ImportError(f"Benötigtes Modul fehlt: {candidates} ({last})")
 
 
+@dataclass
+class _Decoded:
+    text: str
+    tokens: list[int]
+    frames: list[int]
+    score: float = 0.0
+
+
+class _FallbackDecoder:
+    """Minimaler Greedy-CTC-Decoder, falls ``stimme.stt.decoder`` nicht importierbar ist (nur Notnagel)."""
+
+    @staticmethod
+    def greedy_decode(logp: np.ndarray, tokenizer) -> _Decoded:
+        best = logp.argmax(axis=1)
+        toks, frames, prev = [], [], 0
+        for t, k in enumerate(best):
+            if k != 0 and k != prev:
+                toks.append(int(k))
+                frames.append(t)
+            prev = int(k)
+        return _Decoded(tokenizer.decode(toks), toks, frames, float(logp.max(axis=1).sum()))
+
+
 # ----------------------------------------------------------------------------------------- Recognizer
 class Recognizer:
     """Geladenes STT-System. Direkt konstruierbar (Tests mit Fake-Modell) oder per ``Recognizer.load``."""
@@ -271,7 +285,14 @@ class Recognizer:
         self._fbank = fbank or _import_attr(
             [("stimme.audio.features", "stt_fbank"), ("stimme.audio.stt_features", "stt_fbank")]
         )
-        self._dec = decoder_module or importlib.import_module("stimme.stt.decoder")
+        if decoder_module is None:
+            try:
+                decoder_module = importlib.import_module("stimme.stt.decoder")
+            except ImportError:
+                log.warning("stimme.stt.decoder fehlt – einfacher eingebauter Greedy-Decoder, kein LM/Beam-Search.")
+                decoder_module = _FallbackDecoder()
+                self.lm = None
+        self._dec = decoder_module
         params = dict(DEFAULT_DECODE)
         params.update({k: v for k, v in (self.meta.get("decode") or {}).items() if k in DEFAULT_DECODE})
         params.update({k: v for k, v in (decode_params or {}).items() if v is not None and k in DEFAULT_DECODE})
@@ -322,8 +343,7 @@ class Recognizer:
             raise ModelLoadError(f"Checkpoint '{ckpt}' ist nicht ladbar: {e}") from e
         bpe_path = _find_bpe(d, meta)
         try:
-            tok_loader = _import_attr([("stimme.text.bpe", "load_tokenizer"), ("stimme.text.bpe", "BPETokenizer")])
-            tokenizer = tok_loader(bpe_path) if tok_loader.__name__ == "load_tokenizer" else tok_loader.load(bpe_path)
+            tokenizer = _import_attr([("stimme.text.bpe", "BPETokenizer")]).load(bpe_path)
         except ImportError as e:
             raise ModelLoadError(f"Tokenizer-Modul nicht verfügbar: {e}") from e
         v_model = int(getattr(model, "vocab_size", meta.get("vocab_size", len(tokenizer))))

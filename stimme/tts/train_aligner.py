@@ -300,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
                 opt.step()
             state["step"] += 1
             state["bpos"] = bi + 1
-            run_loss += float(loss)
+            run_loss += float(loss.detach())
             run_gn += gn if math.isfinite(gn) else 0.0
             run_n += 1
             run_frames += int(lens.sum())

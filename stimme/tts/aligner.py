@@ -86,18 +86,32 @@ def wrap_ids(ids, sp: int | None = None) -> list[int]:
     return [s] + [int(i) for i in ids] + [s]
 
 
-def pause_symbol_mask(symbols: list[str] | None, n: int) -> np.ndarray:
-    """bool[n]: Pausenklasse = ``<sp>`` und reine Interpunktionssymbole (kein Buchstabe/Ziffer, kein <unk>/<pad>)."""
-    mask = np.zeros(n, dtype=bool)
+STRESS_MARKS = "ˈˌ"
+KIND_NORMAL, KIND_PAUSE, KIND_MARKER = 0, 1, 2
+
+
+def symbol_kinds(symbols: list[str] | None, n: int) -> np.ndarray:
+    """int8[n]: 0 = Phonem, 1 = Pausenklasse (``<sp>`` und Interpunktion), 2 = Marker ohne eigene Akustik (Betonungszeichen).
+
+    ``<pad>``/``<unk>`` zählen als normal. Ohne SYMBOLS (Text-Frontend fehlt) ist nur ``<sp>`` (Notnagel-ID) eine Pause.
+    """
+    kinds = np.zeros(n, dtype=np.int8)
     if symbols is None:
-        mask[DEFAULT_SP_ID] = True
-        return mask
+        kinds[DEFAULT_SP_ID] = KIND_PAUSE
+        return kinds
     for i, s in enumerate(symbols[:n]):
         if s == "<sp>":
-            mask[i] = True
-        elif not s.startswith("<") and len(s) > 0 and not any(ch.isalnum() for ch in s):
-            mask[i] = True
-    return mask
+            kinds[i] = KIND_PAUSE
+        elif s and all(ch in STRESS_MARKS for ch in s):
+            kinds[i] = KIND_MARKER
+        elif s and not s.startswith("<") and not any(ch.isalnum() for ch in s):
+            kinds[i] = KIND_PAUSE
+    return kinds
+
+
+def pause_symbol_mask(symbols: list[str] | None, n: int) -> np.ndarray:
+    """bool[n]: Pausenklasse (``<sp>`` und reine Interpunktionssymbole)."""
+    return symbol_kinds(symbols, n) == KIND_PAUSE
 
 
 # --------------------------------------------------------------------------------------------------
@@ -223,8 +237,9 @@ class AlignerModel(nn.Module):
         x = (x - self.feat_mean) / self.feat_std
         x = x * valid[:, :, None]
         h = x.transpose(1, 2)  # [B,80,T]
-        h = F.gelu(self.front1(h))
-        h = F.gelu(self.front2(h)) * valid[:, None, :]
+        vt = valid[:, None, :]
+        h = F.gelu(self.front1(h)) * vt
+        h = F.gelu(self.front2(h)) * vt
         skip = h
         t2 = t
         if self.stride == 2 and t % 2 == 1:
@@ -245,8 +260,8 @@ class AlignerModel(nn.Module):
         for blk in self.blocks:
             z = blk(z, cos, sin, key_mask, vmask)
         u = self.up(z.transpose(1, 2))[:, :, :t]  # [B,cf,T]
-        u = (u + skip) * valid[:, None, :]
-        u = F.gelu(self.head1(u))
+        u = (u + skip) * vt
+        u = F.gelu(self.head1(u)) * vt
         u = F.gelu(self.head2(u)) + u
         return self.out(self.norm_head(u.transpose(1, 2)))
 

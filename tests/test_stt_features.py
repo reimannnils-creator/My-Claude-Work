@@ -141,8 +141,9 @@ def test_quantization_error_small():
     err = (dequantize_fbank(q) - f).abs()
     assert float(err.mean()) < 0.05
     assert float(err.max()) <= Q_STEP / 2 + 1e-5
-    # Fehler gegenüber der float16-Speicherung zum Vergleich: gleiche Größenordnung (float16 ~ 1e-3 relativ)
-    assert float(err.mean()) < 0.05
+    # Fehler gegenüber der float16-Speicherung (Alternative zu uint8): ebenfalls im Mittel < 0,05
+    err16 = (dequantize_fbank(q) - f.half().float()).abs()
+    assert float(err16.mean()) < 0.05
 
 
 def test_quantization_clipping_and_idempotence():
@@ -283,6 +284,11 @@ def test_mini_pipeline(synthetic_raw, tmp_path):
     # Hunderte Sekunden Audio -> Stunden stimmen größenordnungsmäßig
     hrs = meta["splits"]["train"]["frames"] / 100 / 3600
     assert abs(meta["splits"]["train"]["hours"] - hrs) < 1e-3
+
+    # Text-Refresh ändert nichts, solange der Normalisierer gleich bleibt
+    before_txt = (out / "train.jsonl").read_text(encoding="utf-8")
+    st = prep.refresh_text(synthetic_raw, out, train_shards=["train-a", "train-b"])
+    assert st["changed"] == 0 and (out / "train.jsonl").read_text(encoding="utf-8") == before_txt
 
     # Dev/Test: deterministische Auswahl
     dev_ids = [json.loads(l)["id"] for l in open(out / "dev.jsonl", encoding="utf-8")]
