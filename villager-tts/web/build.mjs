@@ -22,7 +22,7 @@ const EXPORT_RE = /^export\s+(async\s+function\*?|function\*?|class|const|let|va
 
 function parseModule(name) {
   let code = readFileSync(join(srcDir, name), "utf-8");
-  for (const bad of [/^export\s+default\b/m, /^export\s*\{/m, /^export\s*\*/m, /^import\s*["']/m, /\bimport\.meta\b/, /\bimport\s*\(/, /^\s*await\b/m]) {
+  for (const bad of [/^export\s+default\b/m, /^export\s*\{/m, /^export\s*\*/m, /^import\s*["']/m, /\bimport\.meta\b/, /\bimport\s*\(/]) {
     if (bad.test(code)) throw new Error(`${name}: nicht unterstützte Modul-Syntax (${bad})`);
   }
   const deps = [];
@@ -65,7 +65,9 @@ export function buildBundle() {
     const ret = m.exports.length ? `\n  return { ${m.exports.join(", ")} };` : "";
     parts.push(`// ---- ${m.name}\n__modules[${JSON.stringify(m.name)}] = (() => {\n${m.code}${ret}\n})();`);
   }
-  return { js: parts.join("\n\n"), modules: mods.map((m) => m.name) };
+  const js = parts.join("\n\n");
+  new Function(js); // syntax check (also catches a top-level `await` that slipped into a module)
+  return { js, modules: mods.map((m) => m.name) };
 }
 
 export function build() {
