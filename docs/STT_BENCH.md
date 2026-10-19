@@ -57,9 +57,13 @@ Erkenntnisse:
 * **Threads (CPU-Zeit-Effizienz bei Last)**: 1 Thread 79, 2 Threads 66 (0,83), 4 Threads 50 (0,63) Audio-s/CPU-s -> entspräche einem Speed-up von ca. 1,7x (2T) bzw. 2,5x (4T) bei freien Kernen.
   Bei etwas ruhigerer Maschine (loadavg 3,5, Hauptkonfiguration 6x, 12 000 Frames): 1 Thread 72 (Spitze 82), 2 Threads 97 (Spitze 109), 4 Threads 91 Audio-s/s
   (Wand) – mehr als 2 Threads lohnen bei geteilter Maschine nicht.
-* **OpenMP-Spin-Wait unter Last** (wichtig!): Bei loadavg 14 auf 4 Kernen lieferte 2 Threads mit Standard-Spin-Wait **7 Audio-s/s**,
-  mit `OMP_WAIT_POLICY=PASSIVE` **31 Audio-s/s** (1 Thread: 27). `train.py` setzt PASSIVE deshalb vor dem torch-Import selbst; bei freier
-  Maschine kostet das nach Schätzung wenige Prozent (nicht isoliert gemessen).
+* **OpenMP-Wartepolitik unter Last** (wichtig!): Bei loadavg 14 auf 4 Kernen lieferte 2 Threads mit Standard-Politik **7 Audio-s/s**, mit `OMP_WAIT_POLICY=PASSIVE`
+  **31** (1 Thread: 27). Wiederholung bei loadavg ~5-6 (Hauptkonfiguration, 12 000 Frames, 2 Threads): Standard **21,3 s/Schritt = 6 Audio-s/s**,
+  `GOMP_SPINCOUNT=20000` 4,0 s/Schritt (30 Audio-s/s), `PASSIVE` **1,8-1,9 s/Schritt (62-66 Audio-s/s)**. `train.py` setzt PASSIVE deshalb vor dem
+  torch-Import selbst (per Umgebungsvariable überschreibbar). Bei wirklich freien Kernen kostet PASSIVE etwas Latenz je parallelem Bereich (nicht isoliert gemessen).
+* **Überbuchung**: Bei insgesamt ca. 7 lauffähigen Threads auf 4 Kernen bekommt ein „2-Thread“-Prozess nur ca. **1,0 Kerne** (gemessen: CPU-Zeit/Wand-Zeit 0,97-0,99,
+  `ps`: 100 %). Dann ist 2 Threads kaum schneller als 1 Thread (62-66 vs. 72-82 Audio-s/s bei 1 Thread, loadavg ~4). Der Hauptlauf profitiert von 2 Threads nur, wenn der
+  Orchestrator ihm 2 Kerne tatsächlich freihält.
 * **torch.compile**: Statische Form (Dropout 0): 225 s Kompilierzeit, danach 77 Audio-s/CPU-s, also **kein Gewinn** gegenüber eager (79).
   Mit dynamischen Formen (`dynamic=True`, Frame-Budget-Batches haben je Schritt andere B und T) war nach ~14 Minuten (1 Thread, belastet) noch kein erster
   Schritt fertig. Nicht verwendet (Messung wiederholbar mit `bench.py --compile 1`).
@@ -68,9 +72,10 @@ Erkenntnisse:
 
 ### Reale Schleife
 
-`train.py` mit der Hauptkonfiguration (6x, d=256, L=12, 12 000 Frames, 1 Thread, loadavg ~4): 57-73 Audio-s/s in den ersten 14 Schritten (Warmup,
-einschließlich Datenvorbereitung und EMA); Daten-Wartezeit 0 % (Prefetch-Thread reicht). Spitzen-RSS des Modells ca. 1,3 GB zuzüglich Page-Cache für das
-Memmap (`fbank.u8` ca. 3 GB, evictierbar).
+`train.py` mit der Hauptkonfiguration (6x, d=256, L=12, 12 000 Frames, **2 Threads**, loadavg 5-6, Prozess bekam ca. 1,0 Kerne): **54-67 Audio-s/s** über 10 Minuten
+(inkl. EMA, Daten-Prefetch, Dev-Eval), Daten-Wartezeit 0 % (Prefetch-Thread reicht). Das entspricht ca. 55-65 Audio-s je CPU-s und passt zur Mikrobenchmark-Effizienz.
+Während dieses 12-Minuten-Versuchs (Seed 1, LR-Plan auf 12 min gestaucht) blieb das Vollmodell erwartungsgemäß auf dem Blank-Plateau (CTC/Token 5,2, Dev-CER 100 %),
+ohne Instabilität (Grad-Norm 1-2,5, kein NaN). Spitzen-RSS ca. 3,0 GB inkl. Memmap-Seiten (Modell/Aktivierungen ca. 1,3 GB).
 
 ### AMX-Auslastung (Operator-Mikrobenchmarks, 1 Thread, bester von 3 Läufen; `python -m stimme.stt.bench --probe`)
 
@@ -143,9 +148,10 @@ scripts/run_bg.sh stt_main 2 /home/user/.venv-stimme/bin/python -m stimme.stt.tr
 # nach Abbruch/Neustart: denselben Befehl mit --resume anhängen (Daten-Konfiguration dabei nicht ändern)
 ```
 
-* **Erwartung**: ca. 100 Audio-s/s bei 2 Threads unter moderater Last (gemessen 97, Spitze 109; unbelastet 120-130 erwartet) -> 6 h ≈ 2,2-2,8 M Audio-Sekunden
-  ≈ **6-8 Epochen** über 97 h Trainingsmaterial (ca. 3300 Batches je Epoche, 20 000-26 000 Schritte). Bei starker Last entsprechend weniger; die Zeit-basierte Planung
-  beendet den Lauf trotzdem pünktlich.
+* **Erwartung**: abhängig von der Kernzuteilung. Mit 2 tatsächlich freien Kernen ca. **105 Audio-s/s** (abgeleitet: Mikrobenchmark 6x, 2 Threads: 97-109 bei loadavg 3,5;
+  8x-Messung bei fast leerer Maschine: 128) -> 6 h ≈ 2,3 M Audio-Sekunden ≈ **6-7 Epochen** über 97 h (3279 Batches je Epoche, ca. 19 000 Schritte).
+  Bei Überbuchung wie während dieser Messungen (loadavg 5-6) real nur **55-65 Audio-s/s** -> 6 h ≈ 1,3 M s ≈ **3,5-4 Epochen**. Die zeitbasierte Planung beendet den Lauf in
+  beiden Fällen pünktlich; mit weniger Epochen sollte `--max-hours` eher größer gewählt werden.
 * **Speicher**: ca. 1,3-1,5 GB RSS (Modell, Aktivierungen) + bis 3 GB evictierbarer Page-Cache (Memmap). Checkpoints: `ckpt_last` ca. 300 MB, `ckpt_best` ca. 76 MB.
 * **Kontrollpunkte** (Log `runs/stt_main/log.txt`, `metrics.jsonl`): Das Blank-Plateau (Dev-CTC/Token ≈ 5,2, CER 100 %) muss nach spätestens ca. 40-60 Minuten verlassen
   sein (Dev-CER < 99 %, CTC/Token klar < 5). Falls nicht: Lauf stoppen und mit `--set optim.lr=0.0008` (oder `--set data.max_frames=8000`) neu starten.
