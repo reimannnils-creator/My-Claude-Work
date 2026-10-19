@@ -49,7 +49,7 @@ class LtasTests(unittest.TestCase):
 class FitTests(unittest.TestCase):
     def test_fit_recovers_a_known_voice(self):
         """Render with a deliberately different voice, fit from the villager, expect a close match."""
-        truth = VILLAGER.with_(hum=1.0, floor=0.08, brightness=1.4, h1=0.3, breathiness=1.6)
+        truth = VILLAGER.with_(hum=1.0, floor=0.12, brightness=2.0, h1=0.5, breathiness=2.0)
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "t.wav")
             y = probe_signal(truth)
@@ -57,7 +57,7 @@ class FitTests(unittest.TestCase):
             target, f0 = reference_profile([p])
             before = np.sqrt(np.mean((ltas_bands(probe_signal(VILLAGER), 22050)[5:] - target[5:]) ** 2))
             res = fit_voice([p], start=VILLAGER, free=["floor", "brightness", "h1", "breathiness"],
-                            rounds=1, maxiter=120)
+                            rounds=2, maxiter=200)
             self.assertGreater(before, 2.0)
             self.assertLess(res.rms_db, 1.5)
             self.assertLess(res.rms_db, before * 0.6)

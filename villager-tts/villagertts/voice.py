@@ -34,7 +34,7 @@ class Voice:
     lf_notch_bw: float = 56.0    # its bandwidth, Hz
     shape: tuple | None = None   # (F1..F4) of the resting vowel; None = the villager's
     # --- voice quality ---------------------------------------------------
-    breathiness: float = 0.101   # aspiration noise during voicing
+    breathiness: float = 4.0     # aspiration noise during voicing (HNR matched to the originals)
     growl: float = 0.0           # 0..1 base roughness (amplitude modulation)
     growl_rate: float = 38.0     # Hz, pulse rate of the growl
     creak: float = 0.0           # 0..1 base vocal fry
@@ -92,7 +92,7 @@ VOICES: dict[str, Voice] = {
     "baby": VILLAGER.with_(name="baby", base_f0=VILLAGER.base_f0 * _BABY, tract=_BABY,
                            speed=_BABY, brightness=VILLAGER.brightness * _BABY,
                            growl_rate=VILLAGER.growl_rate * _BABY),
-    # Zombie villager (fitted to the original groans): ~60 Hz rumble, very noisy, long sounds
+    # Zombie villager (fitted to the original groans): ~80 Hz rumble, very noisy, long sounds
     "zombie": VILLAGER.with_(name="zombie", base_f0=79, shape=(601, 1669, 2750, 3957),
                              hum=0.9, bw1=730, bw2=899, bw3=379, bw4=224, f5=3996,
                              bw5=303, lf_notch=183, lf_notch_bw=33, open_quotient=0.747,
