@@ -4,8 +4,44 @@
 // duration, amplitude envelope, noisiness) - nothing is played back from samples, every take is
 // synthesized. Pitch is in semitones relative to the voice's base pitch.
 
+import { EVENT_FIT } from "./event_fit.js";
 import { Unit } from "./units.js";
 import { hash_pm } from "./util.js";
+
+// Per-take refinements found by tools/fit_events.py (log-mel match to the originals). The data
+// lives in villagertts/event_fit.json; `node web/sync_fit.mjs` copies it into event_fit.js
+// (empty object if the file does not exist).
+let fit = EVENT_FIT;
+
+/** Replace the refinement table (tests, experiments); `setEventFit(null)` restores the embedded one. */
+export function setEventFit(table) {
+  fit = table ?? EVENT_FIT;
+}
+
+export function load_fit() {
+  return fit;
+}
+
+/** Apply one override object per unit (see tools/fit_events.py for the meaning of the keys). */
+export function apply_overrides(units, ov) {
+  const n = Math.min(units.length, ov.length);
+  for (let i = 0; i < n; i++) {
+    const u = units[i];
+    const o = ov[i];
+    if ("dur" in o) u.dur *= o.dur;
+    if ("gap" in o) u.gap_after = o.gap;
+    if ("onset_dur" in o) u.onset_dur = o.onset_dur;
+    if ("pitch" in o || "glide" in o) {
+      const last = u.contour[u.contour.length - 1][1];
+      const g = "glide" in o ? o.glide : 1.0;
+      const pitch = "pitch" in o ? o.pitch : 0.0;
+      u.contour = u.contour.map(([f, p]) => [f, last + g * (p - last) + pitch]);
+    }
+    if ("energy" in o) u.energy *= o.energy;
+    for (const k of ["voicing", "breath", "growl", "creak"]) if (k in o) u[k] = o[k];
+    if ("grit" in o) u.grit *= o.grit;
+  }
+}
 
 function u(contour, dur, { onset = "h", v1 = "@", v2 = null, coda = "", ...kw } = {}) {
   return new Unit({ onset, v1, v2, coda, dur, contour, ...kw });
@@ -19,8 +55,9 @@ export const EVENT_LIST = ["ambient", "yes", "no", "hurt", "death", "trade", "ce
 /**
  * Units for event `name`; `variant` picks one of several takes (Python's modulo, so negative
  * variants wrap around; BigInt variants are accepted for huge `[yes 1e30]` style input).
+ * `overrides` (an array with one object per unit) replaces the stored per-take refinements.
  */
-export function event_units(name, variant = 0, seed = 0) {
+export function event_units(name, variant = 0, seed = 0, overrides = null) {
   const nVar = Object.hasOwn(VARIANTS, name) ? VARIANTS[name] : undefined;
   if (nVar === undefined) throw new Error(`Unbekanntes Ereignis ${JSON.stringify(name)}`);
   let v;
@@ -109,6 +146,8 @@ export function event_units(name, variant = 0, seed = 0) {
     throw new Error(`Unbekanntes Ereignis ${JSON.stringify(name)}`);
   }
 
+  const ov = overrides !== null ? overrides : fit[`${name}:${v}`];
+  if (ov && ov.length) apply_overrides(units, ov);
   const grit = GRIT[name] ?? 1.0;
   for (const un of units) {
     un.contour = un.contour.map(([f, p]) => [f, p + lift]);

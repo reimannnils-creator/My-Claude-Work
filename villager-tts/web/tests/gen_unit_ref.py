@@ -139,6 +139,32 @@ for name, nv in VARIANTS.items():
             out["events"].append({"name": name, "variant": variant, "seed": seed,
                                   "units": [unit_dict(u) for u in event_units(name, variant, seed)]})
 
+# ------------------------------------------------- event refinements (events.event_fit.json)
+from villagertts import events as _events  # noqa: E402
+
+FIT = {
+    "ambient:0": [{"dur": 1.2, "gap": 0.05, "onset_dur": 0.08, "pitch": -1.5, "glide": 1.3, "energy": 0.7,
+                   "voicing": 0.8, "breath": 0.9, "growl": 0.2, "creak": 0.1, "grit": 2.0}],
+    "yes:1": [{"pitch": 1.0}, {"glide": 0.7, "dur": 0.8}, {"energy": 1.4, "gap": 0.2, "grit": 0.5}],
+    "celebrate:0": [{"dur": 1.1}, {"pitch": 0.5}, {"onset_dur": 0.1}, {"creak": 0.3}],
+    "hurt:3": [{"voicing": 0.4, "breath": 1.5}],
+    "no:2": [{"pitch": 2.0, "glide": 1.0}],
+    "death:0": [{"dur": 0.9}],
+}
+_events._FIT = FIT
+out["events_fit"] = {"fit": FIT, "units": []}
+for key in FIT:
+    name, v = key.split(":")
+    for variant in (int(v), int(v) + VARIANTS[name]):
+        out["events_fit"]["units"].append(
+            {"name": name, "variant": variant, "seed": 3,
+             "units": [unit_dict(u) for u in event_units(name, variant, 3)]})
+out["events_fit"]["explicit"] = {
+    "name": "yes", "variant": 0, "seed": 0, "overrides": [{"dur": 1.5}, {"gap": 0.3}],
+    "units": [unit_dict(u) for u in event_units("yes", 0, 0, overrides=[{"dur": 1.5}, {"gap": 0.3}])]}
+out["events_fit"]["explicit_empty"] = [unit_dict(u) for u in event_units("yes", 0, 0, overrides=[])]
+_events._FIT = {}
+
 # ---------------------------------------------------------------------- plans / layout
 PLANS = [
     ("Rrr, ich rieche Rauch... Brr; wirklich: genau!", "zombie", {}), ("Ich rieche Rauch", "zombie-baby", {}),

@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CENTERS, fft, ltasBands, pitchTrack, spectrogram } from "../src/analysis.js";
 import { VillagerTTS, lofi, runAsync, runSync } from "../src/engine.js";
-import { event_units, EVENT_LIST, VARIANTS } from "../src/events.js";
+import { event_units, EVENT_LIST, VARIANTS, setEventFit } from "../src/events.js";
 import {
   anti, butterHighpassSos, dcblock, flattenSos, lowpass1, res, sosBlock, sosfilt,
 } from "../src/filters.js";
@@ -206,6 +206,21 @@ export async function runUnit(R = new Report("unit")) {
       if (d) return { ok: false, info: `${r.name} v${r.variant} s${r.seed}${d}` };
     }
     return { ok: true, info: `${ref.events.length} Fälle auf 1e-12` };
+  });
+  R.test("events: Feinabstimmung (event_fit.json-Overrides) == Python, explizite/leere Overrides", () => {
+    setEventFit(ref.events_fit.fit);
+    try {
+      for (const r of ref.events_fit.units) {
+        const d = deepDiff(event_units(r.name, r.variant, r.seed).map(unitFields), r.units, 1e-12);
+        if (d) return { ok: false, info: `${r.name} v${r.variant}${d}` };
+      }
+    } finally {
+      setEventFit(null);
+    }
+    const e = ref.events_fit.explicit;
+    let d = deepDiff(event_units(e.name, e.variant, e.seed, e.overrides).map(unitFields), e.units, 1e-12);
+    if (!d) d = deepDiff(event_units("yes", 0, 0, []).map(unitFields), ref.events_fit.explicit_empty, 1e-12);
+    return { ok: !d, info: d || `${ref.events_fit.units.length} Fälle mit Overrides, ${Object.keys(ref.events_fit.fit).length} Takes` };
   });
   R.test("events: unbekanntes Ereignis wirft Fehler, Listen stimmen", () => {
     let threw = false;
