@@ -59,7 +59,8 @@ class VillagerTTS:
 
     def __init__(self, voice: "str | Voice" = "villager", sr: int = DEFAULT_SR, lang: str = "auto",
                  seed: int = 0, speed: float = 1.0, pitch: float = 0.0, volume: float = 1.0,
-                 lofi: float = 0.0, peak_db: float = -1.5, mode: str = "auto"):
+                 lofi: float = 0.0, peak_db: float = -1.5, mode: str = "auto",
+                 villager: float = 0.7):
         self.voice = get_voice(voice)
         self.sr = int(sr)
         self.lang = lang
@@ -69,6 +70,7 @@ class VillagerTTS:
         self.volume = volume
         self.lofi = lofi
         self.peak_db = peak_db
+        self.villager = villager  # speech mode: 0 = clear speech, 1 = very villager (less intelligible)
         self.mode = mode          # "speech" (neural TTS in the villager's voice), "mumble", or "auto"
 
     # ------------------------------------------------------------------ API
@@ -153,7 +155,8 @@ class VillagerTTS:
                 txt = " ".join(words) + (item.end if item.end and not words[-1][-1:] in ".!?…,;:" else "")
                 x, sr_in = neural.speak(txt, lang, speed * st_speed)
                 y = vocoder.convert(x, sr_in, voice, seed=self._seed32(text, o["seed"], voice.name, k),
-                                    shift_st=pitch, out_sr=sr, variety=voice.variety)
+                                    shift_st=pitch, out_sr=sr, variety=voice.variety,
+                                    strength=float(np.clip(1.3 - 0.9 * self.villager, 0.2, 1.2)))
                 y = level(y) * vol * (1.2 if item.end == "!" else 1.0)
                 # words spread over the segment by length (Piper gives no timings here)
                 tot = sum(len(w) for w in words)
@@ -276,5 +279,5 @@ def _lofi(y: np.ndarray, sr: int, amount: float) -> np.ndarray:
 def synthesize(text: str, **kw) -> Speech:
     """One-shot convenience: ``villagertts.synthesize("Hallo")``."""
     ctor = {k: kw.pop(k) for k in list(kw) if k in ("voice", "sr", "lang", "seed", "speed", "pitch",
-                                                      "volume", "lofi", "peak_db", "mode")}
+                                                      "volume", "lofi", "peak_db", "mode", "villager")}
     return VillagerTTS(**ctor).synthesize(text, **kw)

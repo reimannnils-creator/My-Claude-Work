@@ -65,9 +65,26 @@ def _target_envelope(voice: Voice) -> np.ndarray:
     return _cepstral_envelope(mag[loud]).mean(axis=0)
 
 
+def syllable_onsets(x: np.ndarray, sr: int, hop_s: float, n_frames: int) -> np.ndarray:
+    """Frame indices of syllable peaks (loudness maxima of the smoothed envelope)."""
+    k = int(0.02 * sr)
+    env = np.sqrt(np.convolve(x * x, np.ones(k) / k, mode="same"))
+    step = int(hop_s * sr)
+    e = np.array([env[i * step:(i + 1) * step].mean() if i * step < len(env) else 0.0 for i in range(n_frames)])
+    sm = np.convolve(e, np.hanning(9) / np.hanning(9).sum(), mode="same")
+    thr = 0.25 * sm.max()
+    peaks = [i for i in range(2, len(sm) - 2) if sm[i] > thr and sm[i] == sm[max(0, i - 3):i + 4].max()]
+    return np.array(peaks, dtype=int)
+
+
 def remap_pitch(f0: np.ndarray, voiced: np.ndarray, hop_s: float, voice: Voice, shift_st: float = 0.0,
-                variety: float = 1.0) -> np.ndarray:
-    """Speech f0 -> villager f0 (Hz per frame): same melody, villager register, falling glides."""
+                variety: float = 1.0, peaks: np.ndarray | None = None, glide_st: float = 9.0) -> np.ndarray:
+    """Speech f0 -> villager f0 (Hz per frame).
+
+    The villager does not intone, it *sinks*: every sound starts ~9 semitones above its resting pitch and
+    falls to it within ~0.2 s (measured on the original sounds). So each syllable peak of the speech
+    gets such a glide; the speech's own melody is only kept in a small amount.
+    """
     out = np.full(len(f0), voice.base_f0)
     if not voiced.any():
         return out
@@ -76,21 +93,16 @@ def remap_pitch(f0: np.ndarray, voiced: np.ndarray, hop_s: float, voice: Voice, 
     st = np.where(voiced, st, np.nan)
     good = np.flatnonzero(voiced)
     st = np.interp(np.arange(len(f0)), good, st[good])           # hold through unvoiced gaps
-    # a villager sound starts high and sinks to its resting pitch: add that glide at each voiced start
     glide = np.zeros(len(f0))
-    last_on = -10**9
-    prev = False
-    for i, v in enumerate(voiced):
-        if v and not prev and (i - last_on) * hop_s > 0.25:
-            last_on = i
-        prev = bool(v)
-        if (i - last_on) * hop_s < 0.6:
-            glide[i] = 3.0 * variety * np.exp(-(i - last_on) * hop_s / 0.16)
-    return voice.base_f0 * 2.0 ** ((1.35 * voice.melody * st + glide + shift_st) / 12.0)
+    for pk in (peaks if peaks is not None else []):
+        start = max(0, pk - 4)                                   # glide begins just before the peak
+        for i in range(start, min(len(f0), start + int(0.5 / hop_s))):
+            glide[i] = max(glide[i], glide_st * variety * np.exp(-(i - start) * hop_s / 0.15))
+    return voice.base_f0 * 2.0 ** ((0.6 * voice.melody * st + glide + shift_st) / 12.0)
 
 
 def convert(speech: np.ndarray, sr_in: int, voice: Voice, seed: int = 0, shift_st: float = 0.0,
-            out_sr: int = 44100, strength: float = 0.95, variety: float = 1.0) -> np.ndarray:
+            out_sr: int = 44100, strength: float = 0.7, variety: float = 1.0) -> np.ndarray:
     """Return the villager version of ``speech`` (float64, at ``out_sr``, not normalised).
 
     ``strength`` (0..1.2) is how much of the speech's own spectral detail is kept: 1 = full
@@ -115,7 +127,8 @@ def convert(speech: np.ndarray, sr_in: int, voice: Voice, seed: int = 0, shift_s
         if not voiced[i] and voiced[i - 1] and voiced[i + 1]:
             voiced[i] = True
             f0[i] = 0.5 * (f0[i - 1] + f0[i + 1])
-    vf0 = remap_pitch(f0, voiced, hop_s, voice, shift_st, variety)
+    peaks = syllable_onsets(x, sr, hop_s, len(f0))
+    vf0 = remap_pitch(f0, voiced, hop_s, voice, shift_st, variety, peaks)
     pos = (np.arange(n) / sr - tt[0]) / hop_s
     f0_s = np.exp(np.interp(pos, np.arange(len(vf0)), np.log(vf0)))
     vm = np.interp(pos, np.arange(len(voiced)), voiced.astype(float))
@@ -130,7 +143,9 @@ def convert(speech: np.ndarray, sr_in: int, voice: Voice, seed: int = 0, shift_s
         pulse = sosfilt(_highpass2(voice.source_hp * voice.base_f0, sr, order=6), pulse)
     breath = rng.standard_normal(n)
     voiced_exc = pulse + 0.18 * voice.breathiness * 0.25 * breath
-    exc = vm * voiced_exc + (1.0 - vm) * 0.35 * breath
+    # villager roughness: irregular amplitude (shimmer) on top of the jittery pulses
+    shim = 1.0 + voice.shimmer * 2.0 * np.convolve(rng.standard_normal(n), np.hanning(int(sr / 40)) / np.hanning(int(sr / 40)).sum(), mode="same") * 3.0
+    exc = vm * voiced_exc * shim + (1.0 - vm) * 0.35 * breath
 
     # ---- spectral shaping in the STFT domain
     spec_s, _ = _stft(x)
