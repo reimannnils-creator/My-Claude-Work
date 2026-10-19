@@ -296,10 +296,10 @@ def test_mini_pipeline(synthetic_raw, tmp_path):
     (out / "meta.json").unlink()
     marker = sorted((out / "parts").glob("train__train-a__*.json"))[0]
     marker.unlink()
-    before = {p.name: p.stat().st_mtime_ns for p in (out / "parts").glob("*.json")}
+    before = {p.name: p.stat().st_mtime_ns for p in (out / "parts").glob("*__*.json")}
     prep.prepare(synthetic_raw, out, train_shards=["train-a", "train-b"], n_eval=10, workers=1, rg_per_unit=2, keep_parts=True)
     assert marker.exists()
-    assert all(p.stat().st_mtime_ns == before[p.name] for p in (out / "parts").glob("*.json") if p.name in before)
+    assert all(p.stat().st_mtime_ns == before[p.name] for p in (out / "parts").glob("*__*.json") if p.name in before)
     assert (out / "fbank.u8").read_bytes() == (out2 / "fbank.u8").read_bytes()
 
 

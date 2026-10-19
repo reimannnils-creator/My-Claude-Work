@@ -430,6 +430,9 @@ class EngineManager:
         slot.fail_sig, slot.fail_time = sig, time.monotonic()
         raise EngineUnavailable(slot.kind, state, message, hint)
 
+    def is_loaded(self, kind: str) -> bool:
+        return self._slots[kind].instance is not None
+
     def recognizer(self) -> Any:
         return self.get("stt")
 

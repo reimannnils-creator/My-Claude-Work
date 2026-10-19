@@ -90,6 +90,42 @@ def resample(wav: np.ndarray, orig_sr: int, target_sr: int) -> np.ndarray:
     return out.astype(np.float32)
 
 
+class StreamResampler:
+    """Zustandsbehaftetes Resampling für Chunk-Streams (Überlappung statt Kantenartefakten an Chunk-Grenzen).
+
+    Gibt erst Ausgabewerte aus, deren Filterfenster vollständig bekannt ist (Verzögerung wenige Millisekunden).
+    """
+
+    def __init__(self, orig_sr: int, target_sr: int):
+        g = math.gcd(int(orig_sr), int(target_sr))
+        self.up, self.down = int(target_sr) // g, int(orig_sr) // g
+        half = 10 * max(self.up, self.down)  # Halbfilterlänge von resample_poly (Standardfenster)
+        self.margin = -(-half // self.up) + 2
+        self._buf = np.zeros(0, np.float32)
+        self._buf_start = 0  # globaler Eingangsindex von _buf[0]; immer Vielfaches von ``down``
+        self._emitted = 0  # global ausgegebene Ausgabewerte
+        self.identity = self.up == self.down
+
+    def process(self, x: np.ndarray) -> np.ndarray:
+        x = np.asarray(x, dtype=np.float32)
+        if self.identity:
+            return x
+        self._buf = np.concatenate([self._buf, x])
+        total_in = self._buf_start + len(self._buf)
+        valid_end = max(0, (total_in - self.margin) * self.up // self.down)
+        if valid_end <= self._emitted:
+            return np.zeros(0, np.float32)
+        y = signal.resample_poly(self._buf, self.up, self.down)
+        base = self._buf_start // self.down * self.up
+        out = y[self._emitted - base: valid_end - base].astype(np.float32)
+        self._emitted = valid_end
+        next_in = self._emitted * self.down // self.up
+        new_start = max(self._buf_start, (next_in - self.margin) // self.down * self.down)
+        self._buf = self._buf[new_start - self._buf_start:]
+        self._buf_start = new_start
+        return out
+
+
 def _ffmpeg_encode(pcm: bytes, sr: int, fmt: str) -> bytes:
     exe = ffmpeg_path()
     if exe is None:

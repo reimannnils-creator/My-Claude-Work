@@ -146,9 +146,10 @@ def _viterbi(score: np.ndarray, unv: np.ndarray, jump_cost: float, vu_cost: floa
 # Autokorrelation
 # --------------------------------------------------------------------------------------------------
 def _frame_matrix(x: np.ndarray, centers: np.ndarray, win: int) -> np.ndarray:
-    """Frames ``[len(centers), win]`` mittig um ``centers`` (Nullauffüllung am Rand)."""
+    """Frames ``[len(centers), win]`` mittig um ``centers`` (Spiegelung am Rand, bei sehr kurzem Signal Nullen)."""
     pad = win // 2
-    xp = np.pad(x, (pad, win - pad))
+    mode = "reflect" if x.shape[0] > win else "constant"
+    xp = np.pad(x, (pad, win - pad), mode=mode)
     idx = centers[:, None] + np.arange(win)[None, :]
     return xp[idx]
 
