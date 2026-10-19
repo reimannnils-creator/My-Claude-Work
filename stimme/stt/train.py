@@ -24,7 +24,6 @@ import dataclasses
 import json
 import math
 import signal
-import sys
 import time
 from pathlib import Path
 

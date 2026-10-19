@@ -9,7 +9,7 @@
     "postnet_layers": 3, "postnet_channels": 128, "postnet_kernel": 5
   },
   "train": {
-    "max_frames": 8000, "max_utts": 64,
+    "max_frames": 5000, "max_utts": 64,
     "lr": 1.0e-3, "min_lr_ratio": 0.02, "warmup_steps": 500, "betas": [0.9, 0.98], "weight_decay": 0.01,
     "grad_clip": 1.0, "ema_decay": 0.999, "seed": 1,
     "mel_weight_mode": "raw",

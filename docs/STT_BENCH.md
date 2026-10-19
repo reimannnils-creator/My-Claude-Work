@@ -128,7 +128,7 @@ Kurven (Dev-CER und Dev-CTC über CPU-Minuten): ![Kurven](stt_bench_curves.png)
    `optim.inter_start_frac` erlaubt später einen verzögerten Start (nicht getestet).
 3. **6x/BPE 256 schlägt 8x/BPE 512 bei gleicher CPU-Zeit klar** (58,5 % vs. 69,9 % Dev-CER), obwohl es pro Audiosekunde ca. 20 % mehr kostet
    (es sah 11 % weniger Audio). **12x/BPE 1024** ist ungefähr gleichauf mit 8x/512 (67,5 % vs. 69,9 %) bei 46 % mehr gesehenem Audio, bringt also
-   keinen Vorteil pro Rechenzeit. Einschränkung: gemessen ist frühes Lernen eines kleinen Modells; die Langzeit-Rangfolge kann abweichen.
+   keinen Vorteil pro Rechenzeit. Einschränkung: Einzelläufe (der Zeitpunkt des Plateau-Ausstiegs ist zufallsbehaftet), gemessen ist das frühe Lernen eines kleinen Modells; die Langzeit-Rangfolge kann abweichen.
 4. **Tief und schmal (d=112, 16 Layer) startet deutlich langsamer** (Plateau nach 12 min nicht verlassen) – nicht empfehlenswert. Zusammen mit dem Benchmark
    (breite Matmuls sind effizienter) spricht alles für wenige breite Layer.
 5. **Breite vs. Tiefe im Hauptmodell** (d=320/8 Layer vs. d=256/12 vs. d=192/16) wurde **nicht** trainiert (zu teuer); nur der Durchsatz ist gemessen (Tabelle).
@@ -153,9 +153,9 @@ scripts/run_bg.sh stt_main 2 /home/user/.venv-stimme/bin/python -m stimme.stt.tr
   Bei Überbuchung wie während dieser Messungen (loadavg 5-6) real nur **55-65 Audio-s/s** -> 6 h ≈ 1,3 M s ≈ **3,5-4 Epochen**. Die zeitbasierte Planung beendet den Lauf in
   beiden Fällen pünktlich; mit weniger Epochen sollte `--max-hours` eher größer gewählt werden.
 * **Speicher**: ca. 1,3-1,5 GB RSS (Modell, Aktivierungen) + bis 3 GB evictierbarer Page-Cache (Memmap). Checkpoints: `ckpt_last` ca. 300 MB, `ckpt_best` ca. 76 MB.
-* **Kontrollpunkte** (Log `runs/stt_main/log.txt`, `metrics.jsonl`): Das Blank-Plateau (Dev-CTC/Token ≈ 5,2, CER 100 %) muss nach spätestens ca. 40-60 Minuten verlassen
-  sein (Dev-CER < 99 %, CTC/Token klar < 5). Falls nicht: Lauf stoppen und mit `--set optim.lr=0.0008` (oder `--set data.max_frames=8000`) neu starten.
-  Nach ca. 2 h sollte die Dev-CER (greedy) deutlich unter 50 % liegen; Endwerte sind nicht vorhergesagt (siehe Offene Punkte im Bericht).
+* **Kontrollpunkte** (Log `runs/stt_main/log.txt`, `metrics.jsonl`): Das Blank-Plateau (Dev-CTC/Token ≈ 5,2, CER 100 %) sollte nach spätestens ca. 40-60 Minuten verlassen
+  sein (Schätzung aus den Proxy-Läufen; Dev-CER < 99 %, CTC/Token klar < 5). Falls nicht: Lauf stoppen und mit `--set optim.lr=0.0008` (oder `--set data.max_frames=8000`) neu starten.
+  Eine Erwartung für spätere Dev-CER-Werte ist nicht belegt (nur Proxy-Läufe); der Verlauf in `metrics.jsonl` ist maßgeblich.
 * Dev-CER wird alle 10 Minuten auf 200 festen Dev-Äußerungen (EMA, greedy) geschrieben (`eval` in `metrics.jsonl`); Export: `python -m stimme.stt.export --ckpt runs/stt_main/ckpt_best.pt`.
 
 ## 4. Reproduktion

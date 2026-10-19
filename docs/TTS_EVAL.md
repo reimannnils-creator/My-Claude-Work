@@ -48,3 +48,19 @@ des Trackers begrenzt damit auch die F0-Metriken.
 * Mel-Abstände sagen wenig über Natürlichkeit; ein sehr niedriger Mel-L1 mit GV-Verhältnis ≪ 1 bedeutet „sicher, aber dumpf".
 * Es gibt keinen Hörtest. Das Urteil „natürlich" bleibt ungeprüft, bis jemand das Ergebnis anhört.
 * Val/Test haben je 120 Äußerungen desselben Sprechers; Streuung zwischen Äußerungen ist erheblich, Unterschiede < ~2 % sind nicht belastbar.
+
+## Referenzwerte: Probelauf (15 min, 578 Schritte ≈ 1,3 Epochen, `main`, 100 Val-Äußerungen)
+
+Zum Einordnen der Skala – **kein** Qualitätsziel; ein ausgetrainiertes Modell (~5 h) sollte deutlich darunter (Mel-L1, MCD) bzw. darüber (F0-Korrelation) liegen.
+
+| Metrik | Probelauf |
+|---|---|
+| Mel-L1 (GT-Dauern) | 0,735 |
+| MCD | 5,50 dB |
+| F0-RMSE / -Korrelation | 2,85 st / 0,66 |
+| GV-Verhältnis (GT-Dauern / frei) | 0,885 / 0,887 |
+| Dauer-MAE (alle / Phoneme / Pausen) | 1,18 / 1,25 / 0,82 Frames |
+| Längenverhältnis frei/echt | 0,955 |
+| F0 echt: Std / Delta-Std | 3,7 / 1,3 st |
+| F0 vorhergesagt: Std / Delta-Std | 2,7 / 0,86 st |
+| RTF Akustikmodell (1 Thread) | 0,0115 |

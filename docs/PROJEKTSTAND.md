@@ -1,0 +1,23 @@
+# Projektstand (laufend gepflegt vom Orchestrator)
+
+Stand: siehe letzter Git-Commit. Dieses Dokument erlaubt, nach Unterbrechung/Kontextverlust nahtlos weiterzumachen.
+
+## Umgebung
+* venv `/home/user/.venv-stimme/bin/python`, Daten `$STIMME_DATA=/home/user/stimme-data` (nicht im Repo), Hardware 4 Kerne AMX-bf16, keine GPU.
+* Lange Jobs nur über `scripts/run_bg.sh <name> <threads> <cmd…>`; Logs `runs/<name>/stdout.log|log.txt|metrics.jsonl`.
+* Auto-Commit-Hintergrundschleife sichert WIP alle 5 min (Skript im Scratchpad); Feature-Branch `claude/amazing-ptolemy-1evvm6`.
+
+## Daten (fertig)
+* TTS: Thorsten TV-2022.10-Neutral → 12 441 Äußerungen, 11,19 h (`tts/`). STT: MLS-DE 97,2 h Train/52 Sprecher, Dev/Test je 1000 (`stt/`, sprecherdisjunkt).
+* LM-Korpus v1 (alter Normalisierer) `text/`, v2 (finaler Normalisierer) wird in `text_v2/` gebaut (Lauf `lm_v2`) → danach `text_v2/lm.bin` statt `text/lm_w2.bin` verwenden.
+
+## Läufe
+| Lauf | Start | Threads | Zweck |
+|---|---|---|---|
+| `stt_main` | 09:30 | 2 | Conformer-CTC d=256/L12, 6×, BPE-256, 7,5 h (endet ~17:00). Kontrolle: Plateau (Dev-CER<99 %) nach 40–60 min, sonst Neustart mit `--set optim.lr=0.0008` |
+
+## Offene Integrationspunkte (aus Agenten-Berichten)
+* Server-WS: am Sitzungsende `session.flush()` statt `finalize().text` senden (sonst doppelter Text).
+* `Recognizer` soll alle `decode.json`-Schlüssel an `CTCBeamSearch` durchreichen (oov_penalty, oov_char_penalty, top_k).
+* `eval_tts.py`: Pausen-IDs über `phonemes.PAUSE_IDS`/`STRESS_IDS` statt `not alnum`.
+* Dekoder-Parameter (lm_weight, word_bonus, oov_*) erst am echten Modell mit `scripts/tune_decoder.py` abstimmen.

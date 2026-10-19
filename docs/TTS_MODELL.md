@@ -71,7 +71,7 @@ messbar, nicht über das Gehör.
 * **Prüfungen beim Laden** (nichts wird stillschweigend verworfen, der Bericht nennt jede Ursache): Dauern vorhanden und `ok`, `len(ids) == n`,
   `sum(dur) == n_frames`, Länge 24–1100 Frames, ≤ 400 Symbole.
 * **Batches**: je Epoche deterministisch (Seed, Epoche) gemischt, in Blöcken von 600 Äußerungen nach Länge sortiert, gefüllt bis
-  `Batchgröße × längste Äußerung ≤ max_frames` (Padding eingerechnet; Standard 8000 Frames ≈ 28 Äußerungen), Batches gemischt.
+  `Batchgröße × längste Äußerung ≤ max_frames` (Padding eingerechnet; `main`: 5000 Frames ≈ 17 Äußerungen), Batches gemischt.
   Ein Hintergrund-Thread bereitet 3 Batches vor. Resume setzt exakt an (Epoche, Batch) fort.
 
 ## 4. Training (`train_am.py`)
@@ -122,8 +122,10 @@ python -m stimme.tts.synth "Guten Morgen, ich hoffe, Sie haben gut geschlafen." 
 
 `python -m stimme.tts.train_am bench --config configs/tts_am_<name>.json --threads 1 --frames 8000 --steps 8`
 (28 Äußerungen × 280 Frames, bf16-Autocast, Vorwärts + Rückwärts + AdamW; Mittel ± Std über 8 Schritte nach 3 Aufwärmschritten).
-**Die Maschine war während der Messung durch andere Läufe ca. 3× überbucht (Load 11–14 auf 4 Kernen)**: die Wanduhrzeit ist deshalb um
-den Faktor ~2–2,7 aufgebläht und streut stark; die CPU-Zeit (`process_time`) ist der ungestörte Wert.
+Die Maschine wurde von anderen Läufen mitbenutzt (Load 11–14 auf 4 Kernen während der ersten Messreihe, ~2,7 bei der zweiten): die Wanduhrzeit
+der ersten Reihe ist um den Faktor ~2–2,7 aufgebläht und streut stark, die CPU-Zeit (`process_time`) ist der ungestörte Wert.
+
+**Konfigurationen, 1 Thread, Last 11–14** (`large` und `r = 4` mit der Modellversion ohne Positionsmerkmale, ca. 3 % billiger):
 
 | Konfig | Parameter | Schritt, Wanduhr [s] | CPU-Zeit/Schritt [s] | Frames/s (Wanduhr) | Frames/s (CPU-Zeit) |
 |---|---|---|---|---|---|
@@ -132,39 +134,77 @@ den Faktor ~2–2,7 aufgebläht und streut stark; die CPU-Zeit (`process_time`) 
 | `large` (Enc/Dec k5/1024 + Postnet) | 15,78 M | 4,10 ± 0,29 | 1,45 | 1910 | 5400 |
 | `main` mit r = 4 (nicht als Konfig abgelegt) | 12,62 M | 2,66 ± 0,15 | 0,87 | 2950 | 9000 |
 
-`large` und `r = 4` stammen aus einem Lauf mit der Modellversion ohne Positionsmerkmale (ca. 3 % billiger).
+**Threads und Batchgröße, `main`, Last ~2,7** (zweite Messreihe, gleiche Methode):
 
-* **2 Threads** ließen sich unter dieser Überbuchung nicht sinnvoll messen: `fast` brauchte 16,5 s/Schritt (Standard-OpenMP) bzw. 8,3 s mit
-  `OMP_WAIT_POLICY=PASSIVE`, gegenüber 2,4 s mit 1 Thread. Mehr Threads als freie Kerne sind schädlich; die Skalierung 1 → 2 Threads ist **nicht gemessen**.
+| Threads | Frames/Batch | Schritt [s] | Frames/s |
+|---|---|---|---|
+| 1 | 2800 | 0,49 ± 0,03 | 5770 |
+| 1 | 4760 | 0,67 ± 0,03 | 7080 |
+| 1 | 7840 | 1,02 ± 0,06 | 7690 |
+| 2 | 7840 | 0,71 ± 0,13 | 10 980 (1,43×) |
+| 3 | 7840 | 0,50 ± 0,04 | 15 720 (2,04×) |
+
+* **Überbuchung ist teuer.** Bei Last ~13 brauchte `fast` mit 2 Threads 16,5 s/Schritt (Standard-OpenMP), 8,3 s mit `OMP_WAIT_POLICY=PASSIVE`, aber nur 2,4 s mit
+  1 Thread. Im Probelauf fiel der Durchsatz mit 2 Threads von ~8100 auf 400–600 Frames/s, sobald zwei weitere Trainings anliefen; 1 Thread schaffte unter derselben Last 6150–6400 Frames/s.
+  `--threads` darf deshalb nur so groß sein wie die Zahl **freier/reservierter** Kerne.
+* Batchgröße: 4760 statt 7840 Frames kostet nur ~8 % Durchsatz, liefert aber 1,65× mehr Updates je Rechenzeit; `main` nimmt deshalb 5000 Frames/Batch
+  (≈ 17 Äußerungen). Dass das schneller konvergiert, ist eine Annahme (kleine Batches sind bei knappem Rechenbudget üblicherweise effizienter), **nicht gemessen**.
 * Wirkung der CPU-Optimierungen (Mikro-Benchmark, 4 Blöcke, 42 × 140 Token, CPU-Zeit Vorwärts + Rückwärts): SDPA + Maske + Dropout 0,05 +
   Vollmaskierung 1,77 s → ohne Dropout und mit minimaler Maskierung 1,16 s → eigene Attention 1,00 s (−44 %). Conv-FFN k3/768 statt k5/1024: 0,71 s statt 1,00 s.
   `conv1d` und `unfold + Linear` waren gleich schnell.
-* Hochrechnung (nicht gemessen): `main` ≈ 6800 Frames/s je ungestörtem Kern ⇒ bei 2 exklusiven Kernen und ~85 % Skalierung ≈ 11 600 Frames/s ⇒
-  5 h ≈ 2,1·10⁸ Frames ≈ 60 Epochen (≈ 26 000 Schritte à 8000 Frames); mit 1 Kern ≈ 35 Epochen. Auf einer überbuchten Maschine entsprechend weniger.
-* Inferenz (1 Thread, unbelastet nicht gemessen): Akustikmodell RTF ≈ 0,035 (4 Prompts, Load ~12) – der Vokoder dominiert die Synthesezeit.
+* Hochrechnung (nicht gemessen): `main`, 5000-Frame-Batches, ~7000 Frames/s je Kern ⇒ 5 h mit 1 Kern ≈ 1,3·10⁸ Frames ≈ 37 Epochen (≈ 25 000 Schritte);
+  mit 2 freien Kernen (≈ 11 000 Frames/s) ≈ 58 Epochen. Auf einer überbuchten Maschine entsprechend weniger.
+* Inferenz (1 Thread, Last ~2): Akustikmodell RTF ≈ 0,012 (4 Prompts); der Vokoder dominiert die Synthesezeit.
 
-## 7. Empfehlung
+## 7. Probelauf auf echten Dauern (15 min)
 
-`main` für ~5 h: 12,4 M Parameter, Epochenzahl vs. Kapazität ausgewogen; `fast` (+9 % Durchsatz, kleinerer Encoder) ist die Rückfallebene, wenn weniger als
-ca. 3 h oder nur 1 Kern zur Verfügung stehen; `large` (+Postnet, k5-Decoder) kostet ~25 % Durchsatz und ist bei diesem Budget nicht zu empfehlen.
+`configs/tts_am_probe.json` (= `main` mit Warmup 60, 8000-Frame-Batches), Aligner-Dauern von 09:12, 12 173 Train-Äußerungen (28 von 12 441 Äußerungen hatte der Aligner als
+`nicht ok` markiert, sie werden verworfen und im Log genannt). Wanduhr 0,25 h = **578 Schritte ≈ 1,3 Epochen**. Die ersten 192 Schritte liefen mit 2 Threads (Durchsatz einbrechend, siehe oben), dann
+SIGTERM (Checkpoint + Export sauber geschrieben) und `--resume` mit 1 Thread – das zeigt Resume und SIGTERM-Sicherheit auch am echten Lauf.
+
+Val (60 Äußerungen, EMA-Gewichte, Referenz-Dauern; Mel-L1 roh in ln-Einheiten):
+
+| Schritt | Min | Mel-L1 (Teacher-Forcing) | **Mel-L1 (Synthesepfad)** | Dauer-MAE [Frames] | F0-RMSE [st] | F0-Korr. | Stimmhaft-Acc. |
+|---|---|---|---|---|---|---|---|
+| 123 | 3,0 | 0,726 | 0,921 | 1,33 | 3,29 | 0,54 | 0,825 |
+| 190 | 6,2 | 0,652 | 0,845 | 1,27 | 3,14 | 0,60 | 0,841 |
+| 342 | 9,9 | 0,589 | 0,776 | 1,22 | 3,07 | 0,62 | 0,852 |
+| 483 | 13,0 | 0,571 | 0,753 | 1,19 | 3,01 | 0,64 | 0,857 |
+| 578 | 15,0 | 0,566 | **0,746** | 1,18 | 3,01 | 0,64 | 0,858 |
+
+Volle Evaluation (`eval_tts`, 100 Val-Äußerungen, EMA/fp16-Export; `$STIMME_DATA/eval/tts/am_probe/`): Mel-L1 0,735, **MCD 5,50 dB**, F0-RMSE 2,85 st, F0-Korrelation 0,66,
+**GV-Verhältnis 0,885** (generiert/echt), Dauer-MAE 1,18 Frames (13,7 ms; Phoneme 1,25, Pausen 0,82), Längenverhältnis frei/echt 0,955. F0 (Mittel je Äußerung):
+echt 125 Hz, Std 3,7 st, Delta-Std 1,3 st; vorhergesagt 124 Hz, Std 2,7 st, Delta-Std 0,86 st – die Kontur ist (wie erwartet) glatter und schmaler als beim Sprecher.
+`pitch_noise` 0 → 0,3 hebt die F0-Std nur von 2,66 auf 2,91 st (Delta-Std 0,90 → 1,01); für die Std des Sprechers wären ~0,6 nötig.
+Echtzeitfaktor Akustikmodell 0,0115, Ende-zu-Ende mit Griffin-Lim (30 Iterationen, kein neuronaler Vokoder vorhanden) 0,059. Round-Trip-WER: übersprungen (kein STT-Modell).
+
+Spektrogramme (`val_*.png`): grobe Formant- und Energiestruktur, Wortgrenzen und Pausen stimmen mit dem Original überein, die F0-Kontur folgt der echten
+Form; **harmonische Feinstruktur fehlt noch** (unscharfe Bänder in den unteren Frequenzen). Das ist nach 1,3 Epochen zu erwarten; die Zahlen belegen, dass die Pipeline
+(Daten → Training → Export → Synthese → Evaluation) auf echten Daten lernt – **nicht**, wie der fertige Lauf klingt.
+
+## 8. Empfehlung
+
+`main` für ~5 h: 12,4 M Parameter, Epochenzahl und Kapazität ausgewogen; `fast` (+8 % Durchsatz, kleinerer Encoder) ist die Rückfallebene bei weniger als
+ca. 3 h; `large` (+Postnet, k5-Decoder) kostet ~25 % Durchsatz und ist bei diesem Budget nicht zu empfehlen.
 
 ```bash
-OMP_WAIT_POLICY=PASSIVE scripts/run_bg.sh am_main 2 /home/user/.venv-stimme/bin/python -m stimme.tts.train_am \
-    --config configs/tts_am_main.json --run am_main --threads 2 --max-hours 5
+# 1 Thread ist unter geteilter Last die robuste Wahl (~7000 Frames/s, ≈ 37 Epochen in 5 h); mit 2 freien Kernen --threads 2 (≈ 58 Epochen)
+OMP_WAIT_POLICY=PASSIVE scripts/run_bg.sh am_main 1 /home/user/.venv-stimme/bin/python -m stimme.tts.train_am \
+    --config configs/tts_am_main.json --run am_main --threads 1 --max-hours 5
 # Fortsetzen nach Abbruch: dasselbe Kommando mit --resume
 python -m stimme.tts.train_am export --run am_main        # -> models/tts/am.pt
 python -m stimme.tts.eval_tts --am models/tts/am.pt --split val --n 100 --tag am_main
 ```
 
-`--threads` muss der Zahl **reservierter** Kerne entsprechen (siehe oben). `OMP_WAIT_POLICY=PASSIVE` ist nur bei geteilter Maschine nötig.
-
-## 8. Grenzen und offene Punkte
+## 9. Grenzen und offene Punkte
 
 * **Natürlichkeit ist nicht gehört, nur objektiv gemessen.** Ob die Stimme gut klingt, entscheiden Dauern des Aligners, Vokoder und Training – nicht dieses Dokument.
-* Ungetestet (nur implementiert): Wirkung des GV-Verlusts (Gewicht 0,1), der Positionsmerkmale, des Prosodie-Rauschens und des Postnets auf die Klangqualität.
-  Das Pitch-/Energie-Modell regrediert auf den bedingten Mittelwert und liefert glattere Konturen als die echten Daten (Teacher-Forcing sieht verrauschte Werte);
-  `eval_tts` gibt dafür eine Rauschkalibrierung (`--noise-sweep`) aus.
-* Die Qualität der Dauern (Aligner) begrenzt den Decoder direkt: falsche Phonemgrenzen werden als unscharfe Übergänge gelernt.
+* Ungetestet (nur implementiert): Wirkung des GV-Verlusts (Gewicht 0,1; im Probelauf liegt sein Wert bei ~0,04, also nur ein kleiner Beitrag), der Positionsmerkmale, des
+  Prosodie-Rauschens, des Postnets und der kleineren Batches auf die Klangqualität. Das Pitch-/Energie-Modell regrediert auf den bedingten Mittelwert und liefert glattere
+  Konturen als die echten Daten (Teacher-Forcing sieht verrauschte Werte); `eval_tts --noise-sweep` kalibriert das Rauschen.
+* Die Dauern des Aligners sind der schwächste Teil der Kette (CTC-PER auf Val ~0,40, 79 % der Pausensymbole auf 1 Frame gestaucht); falsche Phonemgrenzen werden als
+  unscharfe Übergänge gelernt und begrenzen den Decoder direkt.
 * Einzelsprecher, kein Sprecher-/Stil-Embedding, keine Betonungssteuerung über die Phonemsymbole hinaus.
 * Pausenlängen (`PAUSE_MS`) und Lautheitsziel sind Heuristiken, nicht aus Daten gelernt; Absatz- und Klauselpausen sind fest, der Satzrhythmus innerhalb
   eines Chunks kommt vom Dauer-Prädiktor.
+* Der ID-Cache hängt vom Text-Frontend ab; er wurde während der Entwicklung einmal ungültig (Frontend-Änderung). Dauern und IDs müssen vom selben Frontend-Stand stammen.
