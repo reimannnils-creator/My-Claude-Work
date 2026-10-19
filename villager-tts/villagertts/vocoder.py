@@ -23,7 +23,7 @@ from .voice import Voice
 WORK_SR = 22050
 FRAME_MS = 5.0
 NFFT_SP = 1024
-REF_F0 = 275.0            # median pitch of the reference villager voice lines (Hz)
+REF_F0 = 238.0            # register of the villager voice, a little below the measured 260 Hz median (taste)
 REF_MELODY = 1.75         # their pitch range relative to plain speech
 EQ_LIMIT = 1.0            # max EQ gain (log amplitude, ~8.7 dB)
 
