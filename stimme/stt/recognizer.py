@@ -76,6 +76,11 @@ class SegmentResult:
     text: str
     words: list[Word] = field(default_factory=list)
     compute_s: float = 0.0
+    text_raw: str = ""  # Original der STT (klein, ohne Satzzeichen); ``text`` ist nach der Nachbearbeitung formatiert
+
+    def __post_init__(self) -> None:
+        if not self.text_raw:
+            self.text_raw = self.text
 
     def to_dict(self) -> dict:
         return {"start": self.start_s, "end": self.end_s, "text": self.text}
@@ -89,16 +94,46 @@ class TranscribeResult:
     rtf: float  # Rechenzeit / Audiodauer
     segments: list[SegmentResult] = field(default_factory=list)
     compute_s: float = 0.0
+    text_raw: str = ""  # Original der STT; ``text`` hat Groß-/Kleinschreibung + Interpunktion, falls ``punct.pt`` vorhanden
+    punctuated: bool = False
+
+    def __post_init__(self) -> None:
+        if not self.text_raw:
+            self.text_raw = self.text
 
     def to_dict(self) -> dict:
         """JSON-fähig (für ``verbose_json`` im Server)."""
         return {
             "text": self.text,
+            "text_raw": self.text_raw,
             "duration": self.duration_s,
             "rtf": self.rtf,
             "words": [{"word": w.text, "start": w.start, "end": w.end, "confidence": w.confidence} for w in self.words],
             "segments": [s.to_dict() for s in self.segments],
         }
+
+
+def punctuate_result(res: TranscribeResult, punctuator) -> TranscribeResult:
+    """Setzt Groß-/Kleinschreibung und Interpunktion (in place). ``text_raw`` und ``Word``-Zeitstempel bleiben unverändert.
+
+    Der Gesamttext wird in einem Zug formatiert (Kontext über Segmentgrenzen); die Segmenttexte werden anhand der
+    Wortzahlen aus dem Ergebnis zurückgeschnitten. Das Modell ändert nie die Wortzahl."""
+    raw = res.text_raw or res.text
+    words = raw.split()
+    if not words:
+        return res
+    out = punctuator.restore_words(words)
+    if len(out) != len(words):  # defensiv: nie Wörter verlieren
+        return res
+    res.text_raw, res.text, res.punctuated = raw, " ".join(out), True
+    counts = [len((s.text_raw or s.text).split()) for s in res.segments]
+    if res.segments and sum(counts) == len(out):
+        i = 0
+        for seg, n in zip(res.segments, counts):
+            seg.text_raw = seg.text_raw or seg.text
+            seg.text = " ".join(out[i : i + n])
+            i += n
+    return res
 
 
 # ------------------------------------------------------------------------------------ Audio-Helfer
@@ -266,6 +301,19 @@ def resolve_model_files(model_dir: str | Path | None) -> tuple[Path, Path]:
     )
 
 
+def _load_punctuator(path: Path):
+    """Lädt das Interpunktionsmodell, falls vorhanden; Fehler führen nie zum Abbruch der STT (nur Warnung)."""
+    if not path.is_file():
+        return None
+    try:
+        from stimme.stt.punct import Punctuator
+
+        return Punctuator.load(path)
+    except Exception as e:  # noqa: BLE001
+        log.warning("Interpunktionsmodell %s nicht ladbar (%s) – Text bleibt klein/ohne Satzzeichen.", path, e)
+        return None
+
+
 def _find_bpe(model_dir: Path, meta: dict) -> Path:
     cands = [model_dir / "bpe.json"]
     bf = meta.get("bpe_file")
@@ -344,6 +392,7 @@ class Recognizer:
         vad_config: VADConfig | None = None,
         quantize_features: bool | None = None,
         source: str = "",
+        punctuator=None,
     ):
         self.model = model
         self.tokenizer = tokenizer
@@ -358,6 +407,7 @@ class Recognizer:
         self.endpoint_silence_s = float(endpoint_silence_s)
         self.vad_config = vad_config
         self.source = source
+        self.punctuator = punctuator  # stimme.stt.punct.Punctuator oder None (dann bleibt der Text unverändert)
         import torch
 
         self._torch = torch
@@ -407,6 +457,7 @@ class Recognizer:
         lm_weight: float | None = None,
         word_bonus: float | None = None,
         lm_path: str | Path | None = None,
+        punct_path: str | Path | None = None,
         **kwargs,
     ) -> "Recognizer":
         """Lädt Modell (``model.pt``/``ckpt_best.pt``/``ckpt_last.pt``), ``bpe.json`` und optional ``lm.bin``.
@@ -457,6 +508,8 @@ class Recognizer:
                 log.warning("decode.json nicht lesbar: %s", e)
         params.update({k: v for k, v in (("beam_size", beam_size), ("lm_weight", lm_weight), ("word_bonus", word_bonus))
                        if v is not None})
+        if "punctuator" not in kwargs:
+            kwargs["punctuator"] = _load_punctuator(Path(punct_path) if punct_path else d / "punct.pt")
         rec = cls(
             model, tokenizer, meta, lm=lm, use_lm=use_lm, decode_params=params, device=device, bf16=bf16,
             source=str(ckpt), **kwargs,
@@ -475,6 +528,7 @@ class Recognizer:
             "vocab_size": len(self.tokenizer), "subsampling": self.subsampling, "stride_s": self.stride_s,
             "bf16": self.bf16, "target_dbfs": self.target_dbfs, "max_segment_s": self.max_segment_s,
             "dev": self.meta.get("dev"),
+            "punct": self.punctuator is not None,
         }
 
     # ----------------------------------------------------------------------------------- Forward
@@ -641,9 +695,25 @@ class Recognizer:
         segs = sg.push(wav16) + sg.flush()
         return [(s.start, s.end) for s in segs]
 
+    def punctuate(self, res: TranscribeResult) -> TranscribeResult:
+        """Formatiert ``res.text`` (Groß-/Kleinschreibung, Interpunktion), falls ein Interpunktionsmodell geladen ist."""
+        if self.punctuator is None:
+            return res
+        t0 = time.perf_counter()
+        punctuate_result(res, self.punctuator)
+        dt = time.perf_counter() - t0
+        res.compute_s += dt
+        if res.duration_s > 0:
+            res.rtf = res.compute_s / res.duration_s
+        return res
+
     def transcribe(self, wav, sr: int = SR, *, vad: bool = True, use_lm: bool | None = None, beam_size=None,
-                   lm_weight=None, word_bonus=None) -> TranscribeResult:
-        """Erkennt beliebig langes Audio (float/int16, Mono oder Mehrkanal, beliebige Abtastrate)."""
+                   lm_weight=None, word_bonus=None, punctuate: bool = True) -> TranscribeResult:
+        """Erkennt beliebig langes Audio (float/int16, Mono oder Mehrkanal, beliebige Abtastrate).
+
+        ``punctuate=True`` (Standard): ``text`` bekommt Groß-/Kleinschreibung und Interpunktion, **sofern** ein
+        Interpunktionsmodell geladen ist (``models/stt/punct.pt``); ``text_raw`` bleibt das Original, die Wortzeitstempel
+        bleiben auf den Originalwörtern. ``punctuate=False`` oder ohne Modell: unverändert."""
         t0 = time.perf_counter()
         x = resample_to_16k(to_mono_float32(wav), sr)
         dur = len(x) / SR
@@ -651,7 +721,8 @@ class Recognizer:
         for a, b in self.segment(x, vad=vad):
             res_segs.append(self.transcribe_segment(x[a:b], a / SR, use_lm=use_lm, beam_size=beam_size,
                                                     lm_weight=lm_weight, word_bonus=word_bonus))
-        return self._assemble(res_segs, dur, time.perf_counter() - t0)
+        res = self._assemble(res_segs, dur, time.perf_counter() - t0)
+        return self.punctuate(res) if punctuate else res
 
     @staticmethod
     def _assemble(segs: list[SegmentResult], dur: float, compute_s: float) -> TranscribeResult:

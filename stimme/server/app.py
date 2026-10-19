@@ -569,6 +569,9 @@ def create_app(recognizer: Any = None, synthesizer: Any = None, *, demo: bool | 
             if fmt not in TRANSCRIPTION_FORMATS:
                 raise APIError(400, f"Ungültiges response_format. Erlaubt: {', '.join(TRANSCRIPTION_FORMATS)}.", param="response_format", code="invalid_format")
             data = await upload.read()
+            punctuate = _form_bool(form.get("punctuate"))
+            if form.get("punctuate") not in (None, "") and punctuate is None:
+                raise APIError(400, "Ungültiger Wert für „punctuate“ (erlaubt: true oder false).", param="punctuate", code="invalid_punctuate")
         finally:
             await form.close()
         if len(data) > cfg.max_upload_bytes:
@@ -584,7 +587,7 @@ def create_app(recognizer: Any = None, synthesizer: Any = None, *, demo: bool | 
         try:
             with manager.request_slot():
                 t0 = time.perf_counter()
-                result = await run_in_threadpool(_transcribe, manager, recognizer_, wav)
+                result = await run_in_threadpool(_transcribe, manager, recognizer_, wav, punctuate)
                 elapsed = time.perf_counter() - t0
         except ServerBusy:
             raise _busy_error() from None
@@ -597,8 +600,12 @@ def create_app(recognizer: Any = None, synthesizer: Any = None, *, demo: bool | 
             return JSONResponse({"text": text}, headers=headers)
         words = words_json(getattr(result, "words", None))
         segments = _segments_from_result(result)
-        return JSONResponse({"task": "transcribe", "language": "de", "duration": round(duration, 3), "text": text,
-                             "segments": segments if segments else segments_json(words, text), "words": words}, headers=headers)
+        body = {"task": "transcribe", "language": "de", "duration": round(duration, 3), "text": text,
+                "segments": segments if segments else segments_json(words, text), "words": words}
+        raw_text = (getattr(result, "text_raw", "") or "").strip()
+        if raw_text and raw_text != text:
+            body["text_raw"] = raw_text
+        return JSONResponse(body, headers=headers)
 
     # ---- WebSocket
     @app.websocket("/v1/realtime/stt")
@@ -614,9 +621,24 @@ def _synthesize(manager: EngineManager, synth: Any, p: SpeechParams) -> np.ndarr
     return _as_float_audio(wav)
 
 
-def _transcribe(manager: EngineManager, rec: Any, wav: np.ndarray) -> Any:
+def _form_bool(v: Any) -> bool | None:
+    """Formularfeld -> bool; ``None`` = nicht angegeben/ungültig."""
+    if not isinstance(v, str):
+        return None
+    t = v.strip().lower()
+    return True if t in ("1", "true", "yes", "on", "ja") else False if t in ("0", "false", "no", "off", "nein") else None
+
+
+def _transcribe(manager: EngineManager, rec: Any, wav: np.ndarray, punctuate: bool | None = None) -> Any:
     with manager.inference(rec):
-        return rec.transcribe(wav, STT_SR)
+        if punctuate is None:  # Standard der Engine (Recognizer: an, sobald punct.pt vorhanden)
+            return rec.transcribe(wav, STT_SR)
+        try:
+            return rec.transcribe(wav, STT_SR, punctuate=punctuate)
+        except TypeError as exc:  # Engine ohne Interpunktions-Unterstützung (z. B. Demo-Erkenner)
+            if "punctuate" not in str(exc):
+                raise
+            return rec.transcribe(wav, STT_SR)
 
 
 # --------------------------------------------------------------------------- WebSocket-STT
