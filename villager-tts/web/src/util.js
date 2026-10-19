@@ -63,6 +63,14 @@ export function pySum(values) {
   return s;
 }
 
+/** Run a generator to completion and return its result (the synchronous driver of the *Steps generators). */
+export function drain(gen) {
+  for (;;) {
+    const r = gen.next();
+    if (r.done) return r.value;
+  }
+}
+
 export function clip(x, lo, hi) {
   return x < lo ? lo : x > hi ? hi : x;
 }

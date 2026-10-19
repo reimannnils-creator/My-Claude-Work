@@ -13,7 +13,7 @@ import {
   antiInto, butterHighpassSos, dcblock, flattenSos, lowpass1Into, resInto, sosBlock, sosfilt,
 } from "./filters.js";
 import { FRAME_S } from "./tracks.js";
-import { Rng, clip, roundHalfEven } from "./util.js";
+import { Rng, clip, drain, roundHalfEven } from "./util.js";
 
 // Fixed upper formants / nasal tract (adult male reference, Hz)
 export const F5 = 4300.0;
@@ -45,9 +45,24 @@ export function interpFrames(arr, hop, n) {
 }
 
 // --------------------------------------------------------------- glottal source
+// Heavy loops hand control back every SLICE samples (`yield NaN` = "no progress change"), so the
+// async driver can keep a page responsive even for 14-second chunks.
+const SLICE = 1 << 16;
+const MASK = SLICE - 1;
+
+/** `rng.standardNormal(n)` in slices. */
+function* normalSteps(rng, n) {
+  const out = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    out[i] = rng.normal();
+    if ((i & MASK) === MASK) yield NaN;
+  }
+  return out;
+}
+
 /** Unit-variance low-pass noise (one-pole) for jitter/shimmer. */
-export function smoothNoise(rng, n, sr, cutoff) {
-  const y = rng.standardNormal(n);
+export function* smoothNoiseSteps(rng, n, sr, cutoff) {
+  const y = yield* normalSteps(rng, n);
   const p = Math.exp((-2.0 * Math.PI * cutoff) / sr);
   const g = 1 - p;
   let prev = 0;
@@ -68,14 +83,18 @@ export function smoothNoise(rng, n, sr, cutoff) {
   return y;
 }
 
+export function smoothNoise(rng, n, sr, cutoff) {
+  return drain(smoothNoiseSteps(rng, n, sr, cutoff));
+}
+
 /**
  * Rosenberg-style glottal flow derivative with jitter and vocal fry. `f0`/`oq`/`creak` are
  * per-sample arrays. Returns {d, flow, phase}.
  */
-export function glottalDerivative(f0, oq, creak, jitter, rng, sr) {
+export function* glottalDerivativeSteps(f0, oq, creak, jitter, rng, sr) {
   const n = f0.length;
-  const jSlow = smoothNoise(rng, n, sr, 6.0);
-  const jFast = smoothNoise(rng, n, sr, 90.0);
+  const jSlow = yield* smoothNoiseSteps(rng, n, sr, 6.0);
+  const jFast = yield* smoothNoiseSteps(rng, n, sr, 90.0);
   const f = new Float64Array(n);
   for (let i = 0; i < n; i++) {
     f[i] = f0[i] * (1.0 + jSlow[i] * 0.004 + jFast[i] * jitter * (1.0 + 5.0 * creak[i]));
@@ -98,6 +117,7 @@ export function glottalDerivative(f0, oq, creak, jitter, rng, sr) {
     if (p < tp) flow[i] = 0.5 * (1.0 - Math.cos((Math.PI * p) / tp));
     else if (p < tp + tn) flow[i] = Math.cos((0.5 * Math.PI * (p - tp)) / tn);
     else flow[i] = 0.0;
+    if ((i & MASK) === MASK) yield NaN;
   }
   for (let i = 0; i < n; i++) {
     const diff = i === 0 ? 0.0 : flow[i] - flow[i - 1];
@@ -108,6 +128,10 @@ export function glottalDerivative(f0, oq, creak, jitter, rng, sr) {
     d[i] = v;
   }
   return { d, flow, phase };
+}
+
+export function glottalDerivative(f0, oq, creak, jitter, rng, sr) {
+  return drain(glottalDerivativeSteps(f0, oq, creak, jitter, rng, sr));
 }
 
 function highpass(fc, sr, order = 2) {
@@ -132,12 +156,14 @@ export function* renderSteps(tr, voice, sr, seed = 0) {
   const pitch = perSample("pitch");
   const f0 = new Float64Array(n);
   for (let i = 0; i < n; i++) f0[i] = voice.base_f0 * Math.pow(2.0, pitch[i] / 12.0);
+  yield 0.01;
   const creak = perSample("creak");
   for (let i = 0; i < n; i++) creak[i] = clip(creak[i] + voice.creak, 0.0, 1.0);
   const oq = perSample("oq");
   const oqScale = voice.open_quotient / 0.62;
   for (let i = 0; i < n; i++) oq[i] = clip(oq[i] * oqScale, 0.3, 1.0);
-  const { d: src, flow, phase } = glottalDerivative(f0, oq, creak, voice.jitter, rng, sr);
+  yield 0.02;
+  const { d: src, flow, phase } = yield* glottalDerivativeSteps(f0, oq, creak, voice.jitter, rng, sr);
   yield 0.08;
   // the originals have almost nothing between f0 and ~500 Hz: pulses *and* noise are
   // high-passed steeply, only the tone at f0 (h1) stays below
@@ -148,7 +174,8 @@ export function* renderSteps(tr, voice, sr, seed = 0) {
   const growl = perSample("growl");
   for (let i = 0; i < n; i++) growl[i] = clip(growl[i] + voice.growl, 0.0, 0.95);
   const grate = perSample("growl_rate");
-  const shim = smoothNoise(rng, n, sr, 40.0);
+  yield 0.09;
+  const shim = yield* smoothNoiseSteps(rng, n, sr, 40.0);
   // voiced = src * av * am * shim ; am = 1 - growl * (0.5 + 0.5 cos(2 pi gphase))
   const voiced = new Float64Array(n);
   const h1On = voice.h1 > 0.0;
@@ -165,16 +192,18 @@ export function* renderSteps(tr, voice, sr, seed = 0) {
       v += voice.h1 * h1Gain * Math.sin(2.0 * Math.PI * phase[i]) * av[i] * am * sh;
     }
     voiced[i] = v;
+    if ((i & MASK) === MASK) yield NaN;
   }
   yield 0.14;
 
   const breath = voice.breathiness;
   const ah = perSample("ah");
   // aspiration: bursts of breath plus a little steady breath under the voicing
-  const asp = rng.standardNormal(n);
+  const asp = yield* normalSteps(rng, n);
   for (let i = 0; i < n; i++) {
     asp[i] *= ah[i] * 1.0 + av[i] * breath * 0.12 * (0.4 + 0.6 * flow[i]);
   }
+  yield 0.16;
   if (hpSos) sosfilt(hpSos, asp, true);
   const exc = asp; // exc = voiced + asp
   for (let i = 0; i < n; i++) exc[i] += voiced[i];
@@ -205,6 +234,7 @@ export function* renderSteps(tr, voice, sr, seed = 0) {
       const cur = rng.normal();
       yFric[i] = cur - prev;
       prev = cur;
+      if ((i & MASK) === MASK) yield NaN;
     }
   }
   yield 0.26;
@@ -249,8 +279,10 @@ export function* renderSteps(tr, voice, sr, seed = 0) {
   const gm = interpFrames(mainGain, hop, n);
   const gn = interpFrames(nasalGain, hop, n);
   const gf = interpFrames(af, hop, n);
+  yield 0.91;
   const y = yMain;
   for (let i = 0; i < n; i++) y[i] = y[i] * gm[i] + yNas[i] * gn[i] * 0.5 + yFric[i] * gf[i] * 0.6;
+  yield 0.92;
 
   // broadband noise floor under all voiced/breathy activity (recording grit)
   if (voice.floor > 0.0) {
@@ -258,7 +290,7 @@ export function* renderSteps(tr, voice, sr, seed = 0) {
     for (let i = 0; i < nf; i++) sum[i] = ch.av[i] + ch.ah[i] + ch.af[i];
     const act = interpFrames(sum, hop, n);
     const grit = perSample("grit");
-    const floorNoise = rng.standardNormal(n);
+    const floorNoise = yield* normalSteps(rng, n);
     sosfilt(hpSos ?? flattenSos(highpass(350.0 * voice.tract, sr)), floorNoise, true);
     for (let i = 0; i < n; i++) y[i] += voice.floor * grit[i] * clip(act[i], 0.0, 1.0) * floorNoise[i];
   }

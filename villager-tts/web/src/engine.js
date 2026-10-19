@@ -12,7 +12,7 @@ import * as prosody from "./prosody.js";
 import { renderSteps } from "./synth.js";
 import { Tracks } from "./tracks.js";
 import * as textproc from "./textproc.js";
-import { clip, hash32, pySum, roundHalfEven } from "./util.js";
+import { clip, drain, hash32, pySum, roundHalfEven } from "./util.js";
 import { get_voice } from "./voice.js";
 
 export const DEFAULT_SR = 44100;
@@ -235,19 +235,16 @@ export function synthesize(text, kw = {}) {
 // -------------------------------------------------------------- generator drivers
 /** Re-scale a render generator's 0..1 progress into [lo, hi] while delegating its result. */
 function* scaledSteps(gen, lo, hi) {
+  let last = lo;
   for (;;) {
     const r = gen.next();
     if (r.done) return r.value;
-    yield lo + (hi - lo) * r.value;
+    if (Number.isFinite(r.value)) last = Math.max(last, lo + (hi - lo) * r.value); // NaN = keep progress
+    yield last;
   }
 }
 
-export function runSync(gen) {
-  for (;;) {
-    const r = gen.next();
-    if (r.done) return r.value;
-  }
-}
+export const runSync = drain;
 
 /** Hand control back to the event loop (setImmediate/MessageChannel are not clamped or
  *  throttled in background tabs the way setTimeout is). */

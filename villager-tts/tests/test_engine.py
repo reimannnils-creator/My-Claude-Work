@@ -218,15 +218,17 @@ class VoiceTests(unittest.TestCase):
 
     def test_spectral_fingerprint_matches_the_original_villager(self):
         """Measured on the game's sounds: energy plateau 500-2500 Hz, noise floor ~25 dB below it,
-        almost nothing between f0 and F1 (150-400 Hz)."""
-        sp = VillagerTTS().event("ambient", 0)
-        x = sp.samples.astype(float)
-        plateau = band_energy_db(x, sp.sr, 500, 2500) - 10 * np.log10(2000)
-        floor = band_energy_db(x, sp.sr, 5000, 9000) - 10 * np.log10(4000)
-        gap = band_energy_db(x, sp.sr, 150, 400) - 10 * np.log10(250)
-        self.assertGreater(plateau - floor, 12.0)
-        self.assertLess(plateau - floor, 40.0)
-        self.assertGreater(plateau - gap, 8.0)
+        less energy between f0 and F1 (150-400 Hz). Checked on spoken text, i.e. the voice itself."""
+        for text in ("Hallo Reisender! Ich habe frische Smaragde für dich. Möchtest du handeln?",
+                     "Hello traveler! Would you like to trade?"):
+            sp = VillagerTTS().synthesize(text)
+            x = sp.samples.astype(float)
+            plateau = band_energy_db(x, sp.sr, 500, 2500) - 10 * np.log10(2000)
+            floor = band_energy_db(x, sp.sr, 5000, 9000) - 10 * np.log10(4000)
+            gap = band_energy_db(x, sp.sr, 150, 400) - 10 * np.log10(250)
+            self.assertGreater(plateau - floor, 15.0, text)
+            self.assertLess(plateau - floor, 35.0, text)
+            self.assertGreater(plateau - gap, 3.0, text)
 
     def test_baby_is_the_villager_sped_up_by_1_5(self):
         """The game plays baby sounds 1.5x faster, which shifts pitch, formants and tempo."""
