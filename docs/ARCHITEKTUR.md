@@ -105,6 +105,36 @@ CLI: stimme tts "Text" -o out.wav | stimme stt datei.wav | stimme serve --port 8
 ```
 Server und CLI müssen **ohne trainierte Gewichte starten** (klare deutsche Fehlermeldung bzw. Fallback), damit sie unabhängig testbar sind.
 
+## 5b. Schnittstellen zwischen den Trainings-/Inferenz-Modulen (verbindlich)
+
+### STT
+```python
+# stimme/stt/model.py  (Besitzer: STT-Modell-Agent)
+build_model(cfg: dict) -> torch.nn.Module        # Conformer-CTC; .subsampling:int (=8), .vocab_size:int
+model(x: Tensor[B,T,80], x_len: LongTensor[B]) -> (logits: Tensor[B,T',V], out_len: LongTensor[B])   # x bereits mit feat_mean/std normalisiert; log_softmax macht der Aufrufer
+load_inference(path, device="cpu") -> (model.eval(), meta: dict)      # meta: feat_mean[80], feat_std[80], vocab_size, subsampling, bpe_file, git/Trainingsinfo
+# Checkpoint: {"config": {"model": {...}, "features": {...}}, "state_dict": ..., "meta": {...}}
+# stimme/stt/decoder.py  (Besitzer: LM/Decoder-Agent)
+@dataclass DecodeResult: text: str; tokens: list[int]; frames: list[int]  # Frame-Index (Encoder-Frames) des ersten Emissions-Frames je Token; score: float
+greedy_decode(logp: np.ndarray[T,V], tokenizer) -> DecodeResult
+CTCBeamSearch(tokenizer, lm: NGramLM | None=None, beam_size=24, lm_weight=0.5, word_bonus=1.0, token_prune=-10.0).decode(logp) -> DecodeResult
+# stimme/stt/lm.py
+NGramLM.load(path) / .save(path) / NGramLM.train(corpus_files, vocab_size, order=3, prune=...) ; .score(history: tuple[str,...], word: str) -> float (ln)
+```
+### TTS
+```python
+# stimme/tts/vocoder.py  (Besitzer: Vokoder-Agent)
+build_vocoder(cfg) -> nn.Module   # forward(logmel[B,T,80]) -> wav[B,(T-1)*256]
+load_vocoder(path=None, device="cpu") -> Vocoder;  Vocoder.mel_to_wav(logmel: np.ndarray|Tensor[T,80]) -> np.ndarray(float32)[(T-1)*256]
+# stimme/tts/model.py  (Besitzer: TTS-AM-Agent)
+build_acoustic_model(cfg) -> nn.Module;   load_acoustic_model(path, device="cpu") -> AcousticModel
+AcousticModel.infer(ids: LongTensor[1,N], speed=1.0, pitch_shift=0.0, ...) -> logmel: Tensor[T,80]   # rohe Log-Mel (denormalisiert)
+# Dauer-Format (Besitzer: Aligner-Agent), 1:1 zu text_to_ids(manifest.text), Summe == n_frames der Äußerung:
+tts/dur.u16 (flaches uint16-Memmap)  +  tts/dur_index.jsonl: {"id", "offset", "n"}
+tts/f0.f16 / tts/energy.f16: float16-Memmaps [Σ n_frames], an mel_offset ausgerichtet (Besitzer: Audio/Daten-Agent)
+```
+Länge der Vokoder-Ausgabe: `(T-1)*hop` (iSTFT mit center=True-Konvention, passend zu `tts_mel`: `n_frames = n_samples//hop + 1`).
+
 ## 6. Datenformate (`$STIMME_DATA`)
 
 * `tts/manifest.jsonl`: `{id, text, split: train|val|test, n_samples, wav_offset, n_frames, mel_offset}`
