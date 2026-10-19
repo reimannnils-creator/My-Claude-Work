@@ -42,6 +42,9 @@ FREE_PARAMS: dict[str, tuple[str, object, float, float]] = {
     "nasality": ("field", "nasality", 0.0, 1.0),
     "h1": ("field", "h1", 0.0, 6.0),
     "source_hp": ("field", "source_hp", 0.5, 8.0),
+    "h1_cut": ("field", "h1_cut", 0.8, 4.0),
+    "lf_notch": ("field", "lf_notch", 150.0, 350.0),
+    "lf_notch_bw": ("field", "lf_notch_bw", 20.0, 300.0),
 }
 
 

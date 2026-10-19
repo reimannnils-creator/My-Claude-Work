@@ -117,8 +117,11 @@ def render(tr: Tracks, voice: Voice, sr: int, seed: int = 0) -> np.ndarray:
     creak = np.clip(per_sample("creak") + voice.creak, 0.0, 1.0)
     oq = np.clip(per_sample("oq") * (voice.open_quotient / 0.62), 0.3, 1.0)
     src, flow, phase = glottal_derivative(f0, oq, creak, voice.jitter, rng, sr)
-    if voice.source_hp > 0.0:
-        src = sosfilt(_highpass2(voice.source_hp * voice.base_f0, sr, order=6), src)
+    # the originals have almost nothing between f0 and ~500 Hz: pulses *and* noise are
+    # high-passed steeply, only the tone at f0 (h1) stays below
+    hp_sos = _highpass2(voice.source_hp * voice.base_f0, sr, order=6) if voice.source_hp > 0.0 else None
+    if hp_sos is not None:
+        src = sosfilt(hp_sos, src)
 
     av = per_sample("av")
     growl = np.clip(per_sample("growl") + voice.growl, 0.0, 0.95)
@@ -128,13 +131,17 @@ def render(tr: Tracks, voice: Voice, sr: int, seed: int = 0) -> np.ndarray:
     shim = 1.0 + voice.shimmer * _smooth_noise(rng, n, sr, 40.0)
     voiced = src * av * am * shim
     if voice.h1 > 0.0:
-        voiced = voiced + voice.h1 * np.sin(2.0 * np.pi * phase) * av * am * shim
+        # the tone only exists near the resting pitch: steep roll-off above ``h1_cut * base_f0``
+        h1_gain = 1.0 / np.sqrt(1.0 + (f0 / (voice.h1_cut * voice.base_f0)) ** 6)
+        voiced = voiced + voice.h1 * h1_gain * np.sin(2.0 * np.pi * phase) * av * am * shim
 
     breath = voice.breathiness
     noise = rng.standard_normal(n)
     ah = per_sample("ah")
     # aspiration: bursts of breath plus a little steady breath under the voicing
     asp = noise * (ah * 1.0 + av * breath * 0.12 * (0.4 + 0.6 * flow))
+    if hp_sos is not None:
+        asp = sosfilt(hp_sos, asp)
     exc = voiced + asp
 
     # -- vocal tract (cascade, per frame) ----------------------------------
@@ -150,8 +157,14 @@ def render(tr: Tracks, voice: Voice, sr: int, seed: int = 0) -> np.ndarray:
     tilt = ch["tilt"] * voice.brightness * (1.0 - 0.72 * clo)
 
     notch_bz = NOTCH_BW * (1.0 - nas) + 45.0 * nas
+    if voice.lf_notch > 0.0:
+        lf = [_anti(np.full(nf, voice.lf_notch * t), np.full(nf, voice.lf_notch_bw), sr),
+              _res(np.full(nf, voice.lf_notch * t), np.full(nf, 3.0 * voice.lf_notch_bw + 60.0), sr)]
+    else:
+        lf = []
     sos_main = np.stack([
         _lowpass1(tilt, sr),
+        *lf,
         _res(f1, b1, sr),
         _res(f2, b2, sr),
         _res(f3, voice.bw3 + 0 * f3, sr),
@@ -197,7 +210,9 @@ def render(tr: Tracks, voice: Voice, sr: int, seed: int = 0) -> np.ndarray:
     if voice.floor > 0.0:
         act = np.clip(np.interp(sample_pos, fr, ch["av"] + ch["ah"] + ch["af"]), 0.0, 1.0)
         grit = per_sample("grit")
-        floor_noise = sosfilt(_highpass2(350.0 * voice.tract, sr), rng.standard_normal(n))
+        floor_noise = rng.standard_normal(n)
+        floor_noise = sosfilt(hp_sos if hp_sos is not None else _highpass2(350.0 * voice.tract, sr),
+                              floor_noise)
         y = y + voice.floor * grit * act * floor_noise
 
     # DC / rumble removal
