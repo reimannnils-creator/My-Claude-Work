@@ -2,6 +2,7 @@
 // Exit code 1 if anything fails.
 
 import { Report } from "./lib.mjs";
+import { syncFit } from "../sync_fit.mjs";
 import { runGolden } from "./golden.mjs";
 import { runUnit } from "./unit.mjs";
 
@@ -11,6 +12,17 @@ const wantUnit = args.has("--unit") || !args.has("--golden");
 
 const t0 = performance.now();
 const reports = [];
+
+// The Python side keeps per-take event refinements in villagertts/event_fit.json; the port embeds
+// a copy (src/event_fit.js). A stale copy would make every event comparison fail confusingly.
+{
+  console.log("=== Synchronisation ===");
+  const r = new Report("sync");
+  const stale = syncFit({ check: true });
+  r.check("event_fit.js entspricht villagertts/event_fit.json", !stale.changed,
+    stale.changed ? "VERALTET - `node web/sync_fit.mjs` ausführen" : `${stale.entries} Takes mit Overrides`);
+  reports.push(["Synchronisation", r]);
+}
 if (wantUnit) {
   console.log("=== Unit-Tests ===");
   reports.push(["Unit-Tests", await runUnit(new Report("unit"))]);

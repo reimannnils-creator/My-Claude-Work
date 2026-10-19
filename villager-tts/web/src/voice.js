@@ -1,3 +1,5 @@
+import { hasOwn } from "./util.js";
+
 // Voice presets: the knobs that make a voice sound like *this* creature.
 // All numbers are acoustic quantities, not magic factors (see voice.py, the source of truth).
 
@@ -105,7 +107,7 @@ export function voiceFromDict(d) {
 /** Voice by preset name, or an object with voice fields. */
 export function get_voice(nameOrVoice) {
   if (nameOrVoice && typeof nameOrVoice === "object") return makeVoice(nameOrVoice);
-  if (Object.hasOwn(VOICES, nameOrVoice)) return VOICES[nameOrVoice];
+  if (hasOwn(VOICES, nameOrVoice)) return VOICES[nameOrVoice];
   throw new Error(
     `Unbekannte Stimme ${JSON.stringify(nameOrVoice)}. Verfügbar: ${Object.keys(VOICES).sort().join(", ")}`,
   );

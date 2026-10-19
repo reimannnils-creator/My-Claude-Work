@@ -45,7 +45,9 @@ export async function runUnit(R = new Report("unit")) {
     }
     return { ok: true, info: `${ref.hash.length} Werte exakt` };
   });
-  R.test("util: Hash-Beispielwerte (fest eingetragen)", () => hash32("") === 0x1e2a1ed3 || hash32("") >= 0, );
+  R.test("util: Hash-Beispielwerte (fest eingetragen, aus Python)", () =>
+    hash32("") === 2872998923 && hash32("Hallo", 0, "melody") === 3266037837 && hash32("ä") === 519959299 &&
+    hash32("yes", 1, 0, "dur") === 2787460407 && hash01("") === 0.6689221884589642 && hash01("Hallo", 0, "melody") === 0.7604336917866021);
   R.test("util: roundHalfEven == Pythons round()", () => {
     const cases = [[0.5, 0], [1.5, 2], [2.5, 2], [3.5, 4], [-0.5, -0], [-1.5, -2], [-2.5, -2], [2.4999, 2], [2.5001, 3],
       [0, 0], [7, 7], [-7.2, -7], [1e15 + 0.5, 1e15]];
@@ -81,7 +83,7 @@ export async function runUnit(R = new Report("unit")) {
   });
 
   // ===================================================================== text front end
-  R.test("textproc: Zahlwörter de/en == Python (48 Zahlen bis 10^30)", () => {
+  R.test("textproc: Zahlwörter de/en == Python (Zahlen bis 10^30)", () => {
     for (const r of ref.numbers) {
       const n = BigInt(r.n);
       const de = textproc.number_to_words(n, true);
@@ -98,7 +100,15 @@ export async function runUnit(R = new Report("unit")) {
       t(12345678901, false).split(" ")[0] === "one" && t(-5, true) === "minus fünf" && t(1000000, true) === "eine Million" &&
       t(2000000, true) === "zwei Millionen";
   });
-  R.test("textproc: Parse-Markup == Python (48 Texte: Events, Pausen, Modifier, Zahlen, URLs, Umlaute ...)", () => {
+  R.test("textproc: Dezimalziffern aller Schriften (Nd) == Python int()", () => {
+    const nd = Object.entries(ref.digits.nd);
+    for (const [cp, v] of nd) {
+      const ch = String.fromCodePoint(+cp);
+      if (!/^\p{Nd}$/u.test(ch) || textproc.digitValue(ch) !== v) return { ok: false, info: `U+${(+cp).toString(16)}: ${textproc.digitValue(ch)} != ${v}` };
+    }
+    return { ok: textproc.asciiDigits("a٣b१०") === "a3b10", info: `${nd.length} Ziffern (Python: Unicode ${ref.digits.unicode})` };
+  });
+  R.test("textproc: Parse-Markup == Python (Events, Pausen, Modifier, Zahlen, URLs, Umlaute, Unicode-Ziffern ...)", () => {
     for (const r of ref.parse) {
       const got = textproc.parse(r.text, r.lang).map(itemJson);
       const d = deepDiff(got, r.items, 1e-12);
@@ -133,7 +143,7 @@ export async function runUnit(R = new Report("unit")) {
   });
 
   // ==================================================================== phonology
-  R.test("phonology: g2p und Silben == Python (115 Wörter x 2 Sprachen, mit/ohne Funktionswort)", () => {
+  R.test("phonology: g2p und Silben == Python (alle Testwörter x 2 Sprachen, mit/ohne Funktionswort)", () => {
     for (const r of ref.syllabify) {
       const p = g2p(r.word, r.lang);
       let d = deepDiff(p, r.g2p, 0);
@@ -227,7 +237,7 @@ export async function runUnit(R = new Report("unit")) {
     try { event_units("foo"); } catch { threw = true; }
     return threw && EVENT_LIST.join() === "ambient,yes,no,hurt,death,trade,celebrate" && VARIANTS.hurt === 4;
   });
-  R.test("prosody/layout: 18 Pläne (Stimmen, Zeichensetzung, Modifier, Chunks) == Python", () => {
+  R.test("prosody/layout: Pläne (Stimmen, Zeichensetzung, Modifier, Chunks) == Python", () => {
     let nUnits = 0;
     let nChunks = 0;
     for (const r of ref.plans) {
@@ -262,6 +272,26 @@ export async function runUnit(R = new Report("unit")) {
       nChunks += chunks.length;
     }
     return { ok: true, info: `${ref.plans.length} Pläne, ${nUnits} Units, ${nChunks} Chunks; Kanalsummen/-maxima exakt` };
+  });
+
+  R.test("Differentialtest: Zufallstexte (Markup, Zahlen, Satzzeichen, Symbole) -> items, units, Layout == Python", () => {
+    let nUnits = 0;
+    for (const [k, r] of ref.fuzz.entries()) {
+      const tts = new VillagerTTS({ voice: r.voice, seed: r.seed, speed: r.opts.speed, pitch: r.opts.pitch });
+      const lang = textproc.detect_lang(r.text);
+      const fail = (what, d) => ({ ok: false, info: `#${k} ${JSON.stringify(r.text.slice(0, 60))} ${what}${d}` });
+      if (lang !== r.lang) return fail("Sprache", "");
+      const items = textproc.parse(r.text, lang);
+      let d = deepDiff(items.map(itemJson), r.items, 1e-12);
+      if (d) return fail("items", d);
+      const units = prosody.plan(items, tts.voice, lang, r.seed, r.opts.pitch, 1.0);
+      d = deepDiff(units.map(unitFields), r.units, 1e-9);
+      if (d) return fail("units", d);
+      const chunks = VillagerTTS.layout(units, tts.voice, Math.max(0.25, tts.voice.speed * r.opts.speed));
+      if (chunks.map((c) => c[0].n).join() !== r.n.join() || chunks.some((c, i) => Math.abs(c[1] - r.end[i]) > 1e-9)) return fail("Layout", "");
+      nUnits += units.length;
+    }
+    return { ok: true, info: `${ref.fuzz.length} Texte, ${nUnits} Units, alle Voice-Presets` };
   });
 
   // ===================================================================== voices

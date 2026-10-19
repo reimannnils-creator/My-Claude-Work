@@ -6,7 +6,7 @@
 
 import { EVENT_FIT } from "./event_fit.js";
 import { Unit } from "./units.js";
-import { hash_pm } from "./util.js";
+import { hasOwn, hash_pm } from "./util.js";
 
 // Per-take refinements found by tools/fit_events.py (log-mel match to the originals). The data
 // lives in villagertts/event_fit.json; `node web/sync_fit.mjs` copies it into event_fit.js
@@ -58,7 +58,7 @@ export const EVENT_LIST = ["ambient", "yes", "no", "hurt", "death", "trade", "ce
  * `overrides` (an array with one object per unit) replaces the stored per-take refinements.
  */
 export function event_units(name, variant = 0, seed = 0, overrides = null) {
-  const nVar = Object.hasOwn(VARIANTS, name) ? VARIANTS[name] : undefined;
+  const nVar = hasOwn(VARIANTS, name) ? VARIANTS[name] : undefined;
   if (nVar === undefined) throw new Error(`Unbekanntes Ereignis ${JSON.stringify(name)}`);
   let v;
   if (typeof variant === "bigint") {

@@ -130,9 +130,10 @@ progress[hidden] { display: none; }
 .viz:not(.empty) { cursor: pointer; }
 .playhead { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--accent); pointer-events: none; display: none; }
 .viz.empty::after { content: "Noch nichts erzeugt – auf „Sprechen“ drücken."; position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 0.9rem; }
-.timeline { position: relative; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); height: 62px; }
+.timeline { position: relative; overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); height: 80px; }
 .timeline .inner { position: relative; height: 100%; }
-.syl { position: absolute; top: 10px; height: 34px; border-radius: 6px; background: var(--syl); font-size: 0.78rem; line-height: 34px; padding: 0 5px; overflow: hidden; white-space: nowrap; border: 0; color: var(--fg); text-align: left; cursor: pointer; }
+.word { position: absolute; top: 8px; height: 22px; font-size: 0.8rem; font-weight: 600; line-height: 22px; padding: 0 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--fg); pointer-events: none; }
+.syl { position: absolute; top: 34px; height: 32px; border-radius: 6px; background: var(--syl); padding: 0; border: 0; cursor: pointer; }
 .syl.active { background: var(--syl-active); color: var(--syl-active-fg); }
 .timeline .playhead { top: 0; bottom: 0; display: none; }
 .timeline-empty { color: var(--muted); font-size: 0.9rem; padding: 18px 12px; }

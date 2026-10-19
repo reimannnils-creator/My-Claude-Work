@@ -43,12 +43,30 @@ export function pyStrip(s) {
   return s.replace(STRIP_RE, "");
 }
 
+const ND_RE = /\p{Nd}/u;
+const ND_RUN_RE = /\p{Nd}+/gu;
+
+/** Value (0-9) of a decimal digit of any script (Python's int()/float() accept them all). */
+export function digitValue(ch) {
+  const cp = ch.codePointAt(0);
+  if (cp >= 48 && cp <= 57) return cp - 48;
+  // decimal digits come in runs of ten starting at the zero: count back to the start of the run
+  let start = cp;
+  while (start > 0 && ND_RE.test(String.fromCodePoint(start - 1))) start--;
+  return (cp - start) % 10;
+}
+
+/** Replace every decimal digit of any script by its ASCII digit. */
+export function asciiDigits(s) {
+  return s.replace(ND_RUN_RE, (run) => [...run].map((c) => String(digitValue(c))).join(""));
+}
+
 const FLOAT_RE =
   /^[+-]?(?:(?:\d+(?:_\d+)*)(?:\.(?:\d+(?:_\d+)*)?)?|\.\d+(?:_\d+)*)(?:[eE][+-]?\d+(?:_\d+)*)?$/;
 
 /** float(s) as Python parses it (underscores, inf/nan, surrounding whitespace); NaN on failure. */
 export function pyFloat(s) {
-  const t = pyStrip(s);
+  const t = asciiDigits(pyStrip(s));
   const low = t.toLowerCase();
   if (/^[+-]?(inf|infinity)$/.test(low)) return low.startsWith("-") ? -Infinity : Infinity;
   if (/^[+-]?nan$/.test(low)) return NaN;
@@ -154,8 +172,30 @@ function punctClass(tok) {
 }
 
 const SYMBOL_RE = /["“”„«»()[\]{}<>*_~`^|\\/#]/g;
-const DECIMAL_RE = /(?<=\d)[.,](?=\d)/g;
-const NUMBER_RE = /(?<![\p{L}\p{N}_])-?\d+(?:§\d+)?/gu;
+// No lookbehind here (Safari < 16.4 cannot even parse it): the Python patterns
+//   (?<=\d)[.,](?=\d)            and            (?<!\w)-?\d+(?:§\d+)?
+// are emulated by a capturing group / a manual look at the previous character.
+const DECIMAL_RE = /(\p{Nd})[.,](?=\p{Nd})/gu; // Python's \d is Unicode-aware, so is \p{Nd}
+const NUMBER_RE = /-?\p{Nd}+(?:§\p{Nd}+)?/gu;
+const WORD_CHAR_RE = /^[\p{L}\p{N}_]$/u;
+
+/** Python's re.sub(r"(?<!\w)-?\d+(?:§\d+)?", fn, text): a candidate directly after a word character is skipped. */
+function replaceNumbers(text, fn) {
+  const re = new RegExp(NUMBER_RE.source, "gu");
+  let out = "";
+  let last = 0;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const prev = [...text.slice(Math.max(0, m.index - 2), m.index)].pop();
+    if (prev !== undefined && WORD_CHAR_RE.test(prev)) {
+      re.lastIndex = m.index + 1; // Python tries the next start position
+      continue;
+    }
+    out += text.slice(last, m.index) + fn(m[0]);
+    last = m.index + m[0].length;
+  }
+  return out + text.slice(last);
+}
 
 export function normalize(text, lang = "auto") {
   text = text.normalize("NFC");
@@ -166,8 +206,8 @@ export function normalize(text, lang = "auto") {
   text = text.replaceAll("+", " plus ").replaceAll("=", " ");
   text = text.replace(SYMBOL_RE, " ");
   const de = isDe(text, lang);
-  text = text.replace(DECIMAL_RE, "§");
-  text = text.replace(NUMBER_RE, (m) => expandNumber(m, de));
+  text = text.replace(DECIMAL_RE, "$1§");
+  text = replaceNumbers(text, (m) => expandNumber(m, de));
   text = text.replaceAll("§", " ");
   text = text.replace(/[ \t\r\f\v]+/g, " ");
   return text;
@@ -279,6 +319,7 @@ export function number_to_words(n, de) {
 }
 
 function expandNumber(tok, de) {
+  tok = asciiDigits(tok);
   let sign = "";
   if (tok.startsWith("-")) {
     sign = "minus ";

@@ -442,20 +442,31 @@ function buildTimeline(speech) {
   const inner = document.createElement("div");
   inner.className = "inner";
   inner.style.width = `${Math.ceil(speech.duration * pxPerSec) + 8}px`;
-  let prev = null;
-  speech.timeline.forEach(([label, s, e], i) => {
+  // word row: one label per run of syllables that share a label (a word), spanning the whole run
+  const tl = speech.timeline;
+  for (let i = 0; i < tl.length;) {
+    let j = i;
+    while (j + 1 < tl.length && tl[j + 1][0] === tl[i][0]) j++;
+    const w = document.createElement("div");
+    w.className = "word";
+    w.setAttribute("aria-hidden", "true");
+    w.style.left = `${tl[i][1] * pxPerSec}px`;
+    w.style.width = `${Math.max(8, (tl[j][2] - tl[i][1]) * pxPerSec - 2)}px`;
+    w.textContent = tl[i][0];
+    inner.appendChild(w);
+    i = j + 1;
+  }
+  tl.forEach(([label, s, e], i) => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "syl";
     b.style.left = `${s * pxPerSec}px`;
     b.style.width = `${Math.max(6, (e - s) * pxPerSec - 2)}px`;
     b.title = `${label}: ${fmtNum(s, 2)}–${fmtNum(e, 2)} s`;
-    b.textContent = label !== prev ? label : "";
     b.setAttribute("aria-label", `${label}, ${fmtNum(s, 2)} Sekunden`);
     b.addEventListener("click", () => play(Math.max(0, s - 0.02)));
     inner.appendChild(b);
     state.sylEls.push(b);
-    prev = label;
     if (i < 400) {
       const tr = tbody.insertRow();
       for (const v of [String(i + 1), label, fmtNum(s, 3), fmtNum(e, 3)]) tr.insertCell().textContent = v;

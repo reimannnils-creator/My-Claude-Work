@@ -59,6 +59,10 @@ NUMS = [0, 1, 2, 7, 11, 12, 13, 16, 17, 19, 20, 21, 30, 31, 70, 99, 100, 101, 11
 out["numbers"] = [{"n": str(n), "de": textproc.number_to_words(n, True), "en": textproc.number_to_words(n, False)}
                   for n in NUMS]
 
+import sys as _sys, unicodedata as _ud  # noqa: E402,E401
+out["digits"] = {"unicode": _ud.unidata_version, "nd": {str(cp): int(chr(cp)) for cp in range(_sys.maxunicode + 1)
+                                                         if _ud.category(chr(cp)) == "Nd"}}
+
 # ------------------------------------------------------------------------------- parse
 PARSE_CASES = [
     ("Ich habe 21 Smaragde", "de"), ("3,5 und -2", "de"), ("5-6", "de"), ("Hallo.", "de"),
@@ -75,6 +79,9 @@ PARSE_CASES = [
     ("Wort1 wort 2 x3 4x -7 a-5 (5) 007", "de"), ("Preis: 3,50 Euro; super!", "de"),
     ("hello... world?! ok.", "en"), ("1000000 und 1234567890123", "de"), ("[normal] Ende", "de"),
     ("end,… then;: x", "en"), ("tab\tseparated\r\nlines", "en"), ("日本語のテキスト Привет", "de"),
+    ("abc55 -5 a-5 x-5y 5-6 --5 _5 ä5 5ä 1.2.3 1,5,5 a1.5 3.x .5 5. 1§2 𝐀5 5𝐀 -0 007.0500", "de"),
+    ("abc55 -5 a-5 x-5y 5-6 --5 _5 ä5 5ä 1.2.3 1,5,5 a1.5 3.x .5 5. 1§2 𝐀5 5𝐀 -0 007.0500", "en"),
+    ("Zahl ٣ x ١٢ y ２ z १०.५ und -٣ ١,٥", "de"), ("[pitch ١٢] x [pause ١٢ms] [yes ٢] [speed ٢.٥] y", "en"),
     ("[[[[]]]] [yes yes]", "en"), ("Hallo [pause 800ms] Reisender", "auto"), ("Das ist ein Haus", "auto"),
     ("This is a house", "auto"), ("Grüße 3 & 4", "auto"), ("ABC def GHI jk", "en"),
 ]
@@ -163,7 +170,7 @@ out["events_fit"]["explicit"] = {
     "name": "yes", "variant": 0, "seed": 0, "overrides": [{"dur": 1.5}, {"gap": 0.3}],
     "units": [unit_dict(u) for u in event_units("yes", 0, 0, overrides=[{"dur": 1.5}, {"gap": 0.3}])]}
 out["events_fit"]["explicit_empty"] = [unit_dict(u) for u in event_units("yes", 0, 0, overrides=[])]
-_events._FIT = {}
+_events._FIT = None  # back to lazily loading villagertts/event_fit.json
 
 # ---------------------------------------------------------------------- plans / layout
 PLANS = [
@@ -197,6 +204,42 @@ for text, voice, kw in PLANS:
                               "sums": {k: float(np.sum(v)) for k, v in ch.items()},
                               "maxabs": {k: float(np.max(np.abs(v))) for k, v in ch.items()}})
     out["plans"].append(ent)
+
+# ------------------------------------------------------------ random texts (differential fuzzing)
+import random  # noqa: E402
+
+_rng = random.Random(20261019)
+_WORDS = ["Hallo", "Welt", "Smaragde", "Brot", "Äpfel", "über", "Straße", "SEHR", "gut", "I", "a", "the", "and",
+          "hello", "villager", "trade", "emerald", "night", "Zombie", "Dorf", "ich", "du", "habe", "nicht", "ja",
+          "nein", "yes", "no", "x", "Zzz", "hm", "mmm", "pst", "brr", "Schmied", "Bibliothekar", "naïve", "café",
+          "don't", "l'été", "Ñandú", "Œuvre", "ÉCOLE", "ÄÖÜ", "ß", "Quatsch", "knight", "whale", "write",
+          "weigh", "Freund", "Geschäft", "Müller", "Frühstück", "Yacht", "Xylophon", "Rhythmus", "über-",
+          "co-op", "e-mail", "ok", "OK", "ABC", "a1", "x2y", "3D", "B2B"]
+_PUNCT = [".", ",", "!", "?", "...", ";", ":", "—", "–", "!?", "?!", "…", "!!!", "\n", "\n\n", " - ", "(", ")", '"', "«", "»"]
+_NUMS = ["0", "7", "21", "100", "1999", "12345", "3,5", "2.75", "-4", "-0,5", "1000000", "007", "12.5.2024", "1,000", "99999999999"]
+_TAGS = ["[yes]", "[no 2]", "[hurt]", "[death]", "[trade 1]", "[celebrate]", "[ambient]", "[pause 200ms]", "[pause 1.5s]",
+         "[pause]", "[pitch +4]", "[pitch -3]", "[speed 1.4]", "[speed 0.6]", "[volume 0.5]", "[volume 1.5]", "[reset]",
+         "[ja]", "[aua]", "[wat]", "[ yes ]", "[YES 1]", "[tempo 2]", "[ton 3]", "[energy 0.7]"]
+_SYMS = ["&", "%", "+", "=", "*stark*", "_u_", "#tag", "https://x.y/z", "a@b.de", "www.test.de/x", "😀", "日本", "Привет", "\t", "  "]
+out["fuzz"] = []
+for i in range(130):
+    parts = []
+    for _ in range(_rng.randint(1, 14)):
+        r = _rng.random()
+        parts.append(_rng.choice(_WORDS) if r < 0.5 else _rng.choice(_PUNCT) if r < 0.65 else _rng.choice(_NUMS) if r < 0.75
+                     else _rng.choice(_TAGS) if r < 0.9 else _rng.choice(_SYMS))
+    text = _rng.choice([" ", " ", "", "  "]).join(parts) if _rng.random() < 0.15 else " ".join(parts)
+    voice = _rng.choice(list(VOICES))
+    seed = _rng.choice([0, 0, 1, 7, 42])
+    kw = {"pitch": _rng.choice([0.0, 0.0, 3.0, -4.5]), "speed": _rng.choice([1.0, 1.0, 1.5, 0.7])}
+    tts = VillagerTTS(voice=voice, seed=seed, speed=kw["speed"], pitch=kw["pitch"])
+    lang = textproc.detect_lang(text)
+    items = textproc.parse(text, lang)
+    units = prosody.plan(items, tts.voice, lang, seed=seed, pitch=kw["pitch"], volume=1.0)
+    chunks = Engine.layout(units, tts.voice, max(0.25, tts.voice.speed * kw["speed"]))
+    out["fuzz"].append({"text": text, "voice": voice, "seed": seed, "opts": kw, "lang": lang,
+                        "items": [item_dict(i) for i in items], "units": [unit_dict(u) for u in units],
+                        "n": [tr.n for tr, _, _ in chunks], "end": [e for _, e, _ in chunks]})
 
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "unit_ref.json"), "w", encoding="utf-8") as fh:
     json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))

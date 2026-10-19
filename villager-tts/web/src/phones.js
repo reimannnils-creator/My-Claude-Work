@@ -1,3 +1,5 @@
+import { hasOwn } from "./util.js";
+
 // Static phonetic data: vowel formants and consonant gesture classes.
 // Formants are adult-male reference values in Hz; the voice's `tract` factor rescales them at
 // render time.
@@ -24,7 +26,7 @@ export const MURMUR_SHAPE = [250.0, 1000.0, 2300.0, 3300.0];
 
 /** Formants of vowel `v` blended towards the voice's resting vowel (`shape`). */
 export function vowel_formants(v, hum, shape = null) {
-  const base = Object.hasOwn(VOWELS, v) ? VOWELS[v] : VOWELS["@"];
+  const base = hasOwn(VOWELS, v) ? VOWELS[v] : VOWELS["@"];
   const sh = shape || HUM_SHAPE;
   return base.map((b, k) => (1.0 - hum) * b + hum * sh[k]);
 }

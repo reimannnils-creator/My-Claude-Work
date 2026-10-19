@@ -71,6 +71,11 @@ export function drain(gen) {
   }
 }
 
+/** Object.hasOwn (Safari < 15.4 lacks it). */
+export function hasOwn(obj, key) {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
 export function clip(x, lo, hi) {
   return x < lo ? lo : x > hi ? hi : x;
 }
