@@ -26,7 +26,7 @@ from villagertts import VillagerTTS  # noqa: E402
 from villagertts.analysis import active_duration  # noqa: E402
 from villagertts.audio_io import read_wav  # noqa: E402
 from villagertts.events import event_units  # noqa: E402
-from villagertts.melmetric import mel_distance  # noqa: E402
+from villagertts.melmetric import _onset, log_mel, mel_distance  # noqa: E402
 from villagertts.phones import ONSETS  # noqa: E402
 from tools.measure import MAPPING  # noqa: E402
 
@@ -49,16 +49,28 @@ def start_values(u, last: bool) -> dict:
 
 
 def praat_features(x, sr):
-    """(mean HNR in dB, median f0 in Hz) with Praat; the mel distance alone happily fills the
-    spectrum with noise, so periodicity and pitch are anchored by these two numbers."""
+    """(mean HNR in dB, f0 contour from the onset on, Praat, 10 ms steps).
+
+    The mel distance alone happily fills the spectrum with noise and flattens pitch glides, so
+    periodicity and the pitch contour are anchored with these two.
+    """
     import parselmouth
     from parselmouth.praat import call
     s = parselmouth.Sound(np.asarray(x, dtype=np.float64), sampling_frequency=sr)
     hnr = call(s.to_harmonicity_cc(time_step=0.01, minimum_pitch=70), "Get mean", 0, 0)
     f0 = s.to_pitch_ac(time_step=0.01, pitch_floor=70, pitch_ceiling=450, very_accurate=False,
                        octave_jump_cost=0.6, voicing_threshold=0.45).selected_array["frequency"]
-    f0 = f0[f0 > 0]
-    return (float(hnr) if np.isfinite(hnr) else 0.0), (float(np.median(f0)) if len(f0) else 0.0)
+    return (float(hnr) if np.isfinite(hnr) else 0.0), f0[_onset(log_mel(x, sr)):]
+
+
+def contour_error(f_ref, f_syn):
+    """RMS difference in semitones over frames that are voiced in both (0 if too few overlap)."""
+    n = min(len(f_ref), len(f_syn))
+    a, b = f_ref[:n], f_syn[:n]
+    ok = (a > 0) & (b > 0)
+    if ok.sum() < 4:
+        return 0.0
+    return float(np.sqrt(np.mean((12 * np.log2(a[ok] / b[ok])) ** 2)))
 
 
 def fit_one(job):
@@ -99,8 +111,7 @@ def fit_one(job):
         d = mel_distance(ref, y, sr_ref, sr)
         hnr, f0 = praat_features(y, sr)
         d += 0.7 * abs(hnr - ref_hnr)                                   # keep the original's roughness
-        if f0 > 0 and ref_f0 > 0:
-            d += 0.4 * abs(12 * np.log2(f0 / ref_f0))                   # keep the pitch
+        d += 1.2 * contour_error(ref_f0, f0)                            # keep the pitch contour
         dur = active_duration(y, sr)
         if dur > 0 and ref_dur > 0:
             d += 6.0 * abs(np.log2(dur / ref_dur))                      # keep the length
