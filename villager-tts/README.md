@@ -41,6 +41,11 @@ python -m villagertts "Hallo" --mode mumble -o murmel.wav        # Gemurmel stat
 python -m villagertts "Hast du Brot?" -o brot.ogg               # .ogg/.mp3/.flac über ffmpeg
 ```
 
+**Im Browser:** [`web/dist/villager-sprache.html`](web/dist/villager-sprache.html) öffnen (Doppelklick genügt, braucht
+Internet). Die Seite spricht mit derselben Villager-Stimme (Piper läuft im Browser, die Umwandlung als JavaScript-Port).
+Dort lassen sich Wörter per Klick **betonen**, **laut** oder **leise** machen, dazu Tonlage, „Hmm“, Melodie, Tempo und
+Lautstärke regeln und das Ergebnis als WAV speichern. Neu bauen: `node web/speech/build.mjs`.
+
 Fertige Hörproben liegen in [`examples/`](examples) (`python examples/make_demos.py` erzeugt sie neu).
 
 ### Python

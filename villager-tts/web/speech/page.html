@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Villager-Sprache</title>
+<style>
+:root {
+  --bg: #f3efe6; --panel: #fffdf8; --ink: #2b2620; --muted: #6f665a; --line: #d9d0c0;
+  --accent: #3f7d3a; --accent-ink: #fff; --emph: #b8741a; --loud: #c0392b; --quiet: #4a78a8;
+  --wave: #3f7d3a; --chip: #f0ebe0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1c1a17; --panel: #262420; --ink: #ece6da; --muted: #a59c8e; --line: #3c3832;
+    --accent: #6fb565; --accent-ink: #12200f; --emph: #e0a046; --loud: #ef6a5a; --quiet: #7fa9d6;
+    --wave: #6fb565; --chip: #312e29;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1c1a17; --panel: #262420; --ink: #ece6da; --muted: #a59c8e; --line: #3c3832;
+  --accent: #6fb565; --accent-ink: #12200f; --emph: #e0a046; --loud: #ef6a5a; --quiet: #7fa9d6;
+  --wave: #6fb565; --chip: #312e29;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+.sub { color: var(--muted); margin: 0 0 20px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+.card h2 { font-size: 15px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+textarea { width: 100%; min-height: 110px; resize: vertical; font: 16px/1.5 inherit; font-family: inherit; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button, select { font: inherit; color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+button:disabled { opacity: .5; cursor: default; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 36px; }
+.chip { border: 1px solid var(--line); background: var(--chip); border-radius: 999px; padding: 4px 11px; cursor: pointer; user-select: none; font-size: 15px; }
+.chip.betont { border-color: var(--emph); color: var(--emph); font-weight: 700; }
+.chip.laut { border-color: var(--loud); color: var(--loud); font-weight: 800; text-transform: uppercase; }
+.chip.leise { border-color: var(--quiet); color: var(--quiet); font-style: italic; opacity: .85; }
+.chip.tag { cursor: default; color: var(--muted); font-family: ui-monospace, monospace; font-size: 13px; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--muted); font-size: 13px; margin-top: 8px; }
+.legend b.betont { color: var(--emph); } .legend b.laut { color: var(--loud); } .legend b.leise { color: var(--quiet); }
+.sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; }
+.sl label { display: flex; justify-content: space-between; font-size: 14px; }
+.sl label span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.sl input { width: 100%; accent-color: var(--accent); }
+.sl small { color: var(--muted); font-size: 12px; }
+#status { color: var(--muted); font-size: 14px; min-height: 21px; }
+progress { width: 100%; height: 8px; accent-color: var(--accent); }
+canvas { width: 100%; height: 90px; display: block; background: var(--bg); border-radius: 8px; border: 1px solid var(--line); }
+details { color: var(--muted); font-size: 14px; }
+details code { background: var(--chip); padding: 1px 5px; border-radius: 4px; color: var(--ink); }
+.err { color: var(--loud); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Villager-Sprache</h1>
+  <p class="sub">Text eingeben, Wörter betonen oder leiser machen, abspielen. Eine neuronale Stimme (Piper) spricht den Text,
+    danach wird daraus die Villager-Stimme. Beim ersten Mal lädt das Sprachmodell (~60 MB), danach geht es schneller.</p>
+
+  <section class="card">
+    <h2>Text</h2>
+    <textarea id="text" spellcheck="false">Hello, Player. I have *green*, fresh emeralds for you. _Only for you._</textarea>
+    <div class="row" style="margin-top:10px">
+      <label>Sprache
+        <select id="lang">
+          <option value="auto">automatisch</option>
+          <option value="en">Englisch</option>
+          <option value="de">Deutsch</option>
+        </select>
+      </label>
+      <button id="speak" class="primary">▶ Sprechen</button>
+      <button id="stop" disabled>■ Stopp</button>
+      <button id="download" disabled>WAV herunterladen</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Betonung &amp; laut/leise pro Wort</h2>
+    <div class="chips" id="chips"></div>
+    <div class="legend">
+      <span>Wort anklicken: normal → <b class="betont">betont</b> → <b class="laut">laut</b> → <b class="leise">leise</b> → normal</span>
+    </div>
+    <details style="margin-top:8px">
+      <summary>Oder direkt im Text markieren</summary>
+      <p><code>*Wort*</code> betont (höher und etwas lauter) · <code>**Wort**</code> laut ·
+        <code>_Wort_</code> leise · auch über mehrere Wörter: <code>_ganz leise hier_</code><br>
+        <code>[pause 300ms]</code> Pause · <code>[volume 0.5]</code> Lautstärke ab hier · <code>[pitch +2]</code> Tonhöhe ab hier ·
+        <code>[speed 1.3]</code> Tempo ab hier · <code>[reset]</code> zurücksetzen</p>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2>Stimme</h2>
+    <div class="sliders">
+      <div class="sl"><label for="villager">Villager-Stärke <span id="villager_v"></span></label>
+        <input id="villager" type="range" min="0" max="1.2" step="0.02" value="0.82"><small>0 = normale Stimme</small></div>
+      <div class="sl"><label for="squeak">Tonlage <span id="squeak_v"></span></label>
+        <input id="squeak" type="range" min="0" max="2" step="0.05" value="1"><small>1 = wie die echten Villager (≈ 260 Hz)</small></div>
+      <div class="sl"><label for="hm">„Hmm“-Färbung <span id="hm_v"></span></label>
+        <input id="hm" type="range" min="0" max="1.5" step="0.05" value="0.6"><small>nasal und leicht rau</small></div>
+      <div class="sl"><label for="variety">Melodie <span id="variety_v"></span></label>
+        <input id="variety" type="range" min="0" max="2" step="0.05" value="1"><small>wie stark die Tonhöhe auf und ab geht</small></div>
+      <div class="sl"><label for="speed">Tempo <span id="speed_v"></span></label>
+        <input id="speed" type="range" min="0.5" max="2" step="0.05" value="1"></div>
+      <div class="sl"><label for="volume">Lautstärke gesamt <span id="volume_v"></span></label>
+        <input id="volume" type="range" min="0" max="1.5" step="0.05" value="1"></div>
+      <div class="sl"><label for="emph">Stärke der Betonung <span id="emph_v"></span></label>
+        <input id="emph" type="range" min="0" max="2" step="0.05" value="1"><small>wirkt auf betont/laut/leise</small></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button id="resetVoice">Standard</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Ausgabe</h2>
+    <div id="status">Bereit.</div>
+    <progress id="prog" max="1" value="0" hidden></progress>
+    <canvas id="wave" width="1600" height="180" style="margin-top:8px"></canvas>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/ort.min.js"></script>
+<script type="module">
+/*__DSP__*/
+
+const ORT_WASM = "https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/";
+const PHONEMIZE_JS = "https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/dist/piper-DeOu3H9E.js";
+const PHONEMIZE_BASE = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize";
+const HF = "https://huggingface.co/rhasspy/piper-voices/resolve/main/";
+const VOICES = {
+  en: { path: "en/en_US/ryan/medium/en_US-ryan-medium", eq: __EQ_EN__ },
+  de: { path: "de/de_DE/thorsten/medium/de_DE-thorsten-medium", eq: __EQ_DE__ },
+};
+const STATES = ["normal", "betont", "laut", "leise"];
+// per state: pitch (semitones), gain (dB)   (scaled by the "Stärke der Betonung" slider)
+const STYLE = { normal: [0, 0, 1], betont: [3.5, 4, 1], laut: [2, 8, 1], leise: [-1.5, -11, 1] };
+
+const $ = (id) => document.getElementById(id);
+const statusEl = $("status"), prog = $("prog");
+const setStatus = (msg, err = false) => { statusEl.textContent = msg; statusEl.className = err ? "err" : ""; };
+
+// ------------------------------------------------------------ sliders
+const SLIDERS = { villager: (v) => v.toFixed(2), squeak: (v) => v.toFixed(2), hm: (v) => v.toFixed(2),
+  variety: (v) => v.toFixed(2), speed: (v) => v.toFixed(2) + "×", volume: (v) => Math.round(v * 100) + " %",
+  emph: (v) => v.toFixed(2) };
+const DEFAULTS = {};
+for (const [id, fmt] of Object.entries(SLIDERS)) {
+  const el = $(id);
+  DEFAULTS[id] = el.value;
+  const upd = () => { $(id + "_v").textContent = fmt(+el.value); };
+  el.addEventListener("input", upd);
+  upd();
+}
+$("resetVoice").onclick = () => { for (const id in SLIDERS) { $(id).value = DEFAULTS[id]; $(id).dispatchEvent(new Event("input")); } };
+
+// ------------------------------------------------------------ text model: tokens with emphasis state
+// token: {type:"word", text, state, after}  or  {type:"tag", text, after}
+function parse(src) {
+  const tokens = [];
+  const re = /\[[^\]]*\]|\*\*|\*|_|[^\s*_\[]+|\s+/g;
+  let state = "normal";
+  const stack = [];
+  let m;
+  while ((m = re.exec(src))) {
+    const t = m[0];
+    if (/^\s+$/.test(t)) { if (tokens.length) tokens[tokens.length - 1].after += t; continue; }
+    if (t === "**" || t === "*" || t === "_") {
+      const st = t === "**" ? "laut" : t === "*" ? "betont" : "leise";
+      if (stack.length && stack[stack.length - 1] === st) stack.pop(); else stack.push(st);
+      state = stack.length ? stack[stack.length - 1] : "normal";
+      continue;
+    }
+    if (t.startsWith("[")) { tokens.push({ type: "tag", text: t, after: "" }); continue; }
+    const prev = tokens[tokens.length - 1];
+    if (/^[^\p{L}\p{N}]+$/u.test(t) && prev && prev.type === "word" && !prev.after) { prev.punct += t; continue; }
+    const pm = t.match(/^(.*?[\p{L}\p{N}'’])([^\p{L}\p{N}'’]*)$/u);
+    tokens.push({ type: "word", text: pm ? pm[1] : t, punct: pm ? pm[2] : "", state, after: "" });
+  }
+  return tokens;
+}
+function serialize(tokens) {
+  const mark = { normal: "", betont: "*", laut: "**", leise: "_" };
+  let out = "", i = 0;
+  while (i < tokens.length) {
+    const t = tokens[i];
+    if (t.type === "tag" || t.state === "normal") { out += t.text + (t.punct || "") + t.after; i++; continue; }
+    let j = i;           // run of words with the same state
+    while (j + 1 < tokens.length && tokens[j + 1].type === "word" && tokens[j + 1].state === t.state) j++;
+    let inner = "";
+    for (let k = i; k <= j; k++) inner += tokens[k].text + (k < j ? tokens[k].punct + tokens[k].after : "");
+    out += mark[t.state] + inner + mark[t.state] + tokens[j].punct + tokens[j].after;
+    i = j + 1;
+  }
+  return out;
+}
+function renderChips() {
+  const tokens = parse($("text").value);
+  const box = $("chips");
+  box.innerHTML = "";
+  tokens.forEach((t, idx) => {
+    const c = document.createElement("span");
+    c.className = "chip " + (t.type === "tag" ? "tag" : t.state);
+    c.textContent = t.text + (t.punct || "");
+    if (t.type === "word") {
+      c.title = t.state;
+      c.onclick = () => {
+        t.state = STATES[(STATES.indexOf(t.state) + 1) % STATES.length];
+        $("text").value = serialize(tokens);
+        renderChips();
+      };
+    }
+    box.appendChild(c);
+  });
+}
+$("text").addEventListener("input", renderChips);
+renderChips();
+
+// ------------------------------------------------------------ segments for synthesis
+function detectLang(text) {
+  const t = " " + text.toLowerCase() + " ";
+  if (/[äöüß]/.test(t)) return "de";
+  const de = (t.match(/ (der|die|das|und|ich|du|nicht|ist|ein|eine|hast|habe|für|mit|hier|was|wie) /g) || []).length;
+  const en = (t.match(/ (the|and|you|is|are|have|for|with|what|this|that|here|i|my|of) /g) || []).length;
+  return de > en ? "de" : "en";
+}
+// -> sentences [{words: [{text, state}], pitch, volume, speed, pauseAfter}]
+function segments(tokens) {
+  const segs = [];
+  let pitch = 0, volume = 1, speed = 1, cur = null;
+  const flush = () => { if (cur && cur.words.length) segs.push(cur); cur = null; };
+  for (const t of tokens) {
+    if (t.type === "tag") {
+      const m = t.text.slice(1, -1).trim().toLowerCase().match(/^(\w+)\s*([-+]?[\d.]+)?\s*(ms|s)?$/);
+      if (!m) continue;
+      const [, k, num, unit] = m;
+      const val = num !== undefined ? parseFloat(num) : NaN;
+      if (k === "pause") {
+        flush();
+        const s = isNaN(val) ? 0.4 : unit === "ms" || (!unit && val > 20) ? val / 1000 : val;
+        if (segs.length) segs[segs.length - 1].pauseAfter += s; else segs.push({ words: [], pitch, volume, speed, pauseAfter: s });
+      } else if (k === "pitch" && !isNaN(val)) { flush(); pitch = val; }
+      else if (k === "volume" && !isNaN(val)) { flush(); volume = val; }
+      else if (k === "speed" && !isNaN(val) && val > 0) { flush(); speed = val; }
+      else if (k === "reset") { flush(); pitch = 0; volume = 1; speed = 1; }
+      continue;
+    }
+    cur = cur || { words: [], pitch, volume, speed, pauseAfter: 0 };
+    cur.words.push({ text: t.text + t.punct, state: t.state });
+    // a sentence end closes the segment so long texts are synthesised in pieces
+    if (/[.!?…]/.test(t.punct)) { cur.pauseAfter += 0.22; flush(); }
+    else if (/[,;:]/.test(t.punct) && cur.words.length > 25) { cur.pauseAfter += 0.12; flush(); }
+  }
+  flush();
+  return segs;
+}
+
+// ------------------------------------------------------------ model loading (cached)
+async function fetchCached(url, onProgress) {
+  let cache = null;
+  try { cache = await caches.open("villager-sprache-v1"); const hit = await cache.match(url); if (hit) return hit.arrayBuffer(); } catch { cache = null; }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Download fehlgeschlagen (${res.status}): ${url}`);
+  const total = +(res.headers.get("Content-Length") || 0);
+  const reader = res.body.getReader();
+  const parts = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    onProgress && onProgress(got, total);
+  }
+  const blob = new Blob(parts);
+  try { if (cache) await cache.put(url, new Response(blob)); } catch { /* storage full or blocked: fine */ }
+  return blob.arrayBuffer();
+}
+
+const models = {};
+async function loadVoice(lang) {
+  if (models[lang]) return models[lang];
+  const v = VOICES[lang];
+  setStatus(`Lade Sprachmodell (${lang === "de" ? "Deutsch" : "Englisch"}) …`);
+  prog.hidden = false; prog.value = 0;
+  const cfg = JSON.parse(new TextDecoder().decode(await fetchCached(HF + v.path + ".onnx.json")));
+  const onnx = await fetchCached(HF + v.path + ".onnx", (got, total) => {
+    if (total) prog.value = got / total;
+    setStatus(`Lade Sprachmodell … ${(got / 1e6).toFixed(1)}${total ? " / " + (total / 1e6).toFixed(1) : ""} MB`);
+  });
+  prog.hidden = true;
+  setStatus("Starte Modell …");
+  ort.env.wasm.wasmPaths = ORT_WASM;
+  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+  const session = await ort.InferenceSession.create(onnx);
+  models[lang] = { cfg, session, eq: v.eq };
+  return models[lang];
+}
+
+let phonemizeMod = null;
+async function phonemize(texts, espeakVoice) {
+  phonemizeMod = phonemizeMod || await import(PHONEMIZE_JS);
+  const lines = [];
+  await new Promise((resolve, reject) => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
+    phonemizeMod.createPiperPhonemize({
+      print: (l) => { try { lines.push(JSON.parse(l).phoneme_ids); } catch { /* not JSON */ } if (lines.length >= texts.length) finish(); },
+      printErr: (l) => { if (!done && /error/i.test(l)) { done = true; reject(new Error(l)); } },
+      locateFile: (f) => (f.endsWith(".wasm") ? PHONEMIZE_BASE + ".wasm" : f.endsWith(".data") ? PHONEMIZE_BASE + ".data" : f),
+    }).then((m) => {
+      m.callMain(["-l", espeakVoice, "--input", JSON.stringify(texts.map((t) => ({ text: t }))), "--espeak_data", "/espeak-ng-data"]);
+      setTimeout(finish, 50);
+    }, reject);
+  });
+  return lines;
+}
+
+async function piper(model, text, lengthScale) {
+  const [ids] = await phonemize([text], model.cfg.espeak.voice);
+  if (!ids || !ids.length) return new Float64Array(0);
+  const feeds = {
+    input: new ort.Tensor("int64", BigInt64Array.from(ids.map(BigInt)), [1, ids.length]),
+    input_lengths: new ort.Tensor("int64", BigInt64Array.from([BigInt(ids.length)]), [1]),
+    scales: new ort.Tensor("float32", Float32Array.from([0.0, lengthScale, 0.0]), [3]),
+  };
+  if (Object.keys(model.cfg.speaker_id_map || {}).length) feeds.sid = new ort.Tensor("int64", BigInt64Array.from([0n]), [1]);
+  const out = await model.session.run(feeds);
+  return Float64Array.from(out.output.data);
+}
+
+/** Cut leading/trailing silence (keeps 15 ms), fade the edges. */
+function trim(x, sr) {
+  let peak = 0;
+  for (const v of x) peak = Math.max(peak, Math.abs(v));
+  const thr = 0.02 * peak, pad = Math.round(0.015 * sr);
+  let a = 0, b = x.length - 1;
+  while (a < x.length && Math.abs(x[a]) < thr) a++;
+  while (b > a && Math.abs(x[b]) < thr) b--;
+  const y = x.slice(Math.max(0, a - pad), Math.min(x.length, b + pad));
+  const f = Math.min(Math.round(0.01 * sr), y.length >> 1);
+  for (let i = 0; i < f; i++) { y[i] *= i / f; y[y.length - 1 - i] *= i / f; }
+  return y;
+}
+
+// ------------------------------------------------------------ synthesis
+let lastWav = null, lastSamples = null, lastSr = 22050, player = null;
+
+async function synthesize() {
+  const text = $("text").value;
+  const tokens = parse(text);
+  const segs = segments(tokens);
+  if (!segs.some((s) => s.words.length)) { setStatus("Kein Text."); return; }
+  const lang = $("lang").value === "auto" ? detectLang(tokens.filter((t) => t.type === "word").map((t) => t.text).join(" ")) : $("lang").value;
+  const model = await loadVoice(lang);
+  const sr = model.cfg.audio.sample_rate;
+  const emph = +$("emph").value, speed = +$("speed").value;
+  const baseLen = model.cfg.inference.length_scale ?? 1;
+  const lenScale = (s) => baseLen / (speed * s.speed);
+  const style = (state) => STYLE[state].map((v, k) => (k === 2 ? 1 + (v - 1) * emph : v * emph));
+  const items = [];
+  for (let i = 0; i < segs.length; i++) {
+    const s = segs[i];
+    if (!s.words.length) { items.push({ x: new Float64Array(0), runs: [], seg: s }); continue; }
+    setStatus(`Spreche Satz ${i + 1} von ${segs.length} …`);
+    const text = s.words.map((w) => w.text).join(" ");
+    const full = await piper(model, text, lenScale(s));
+    const on = onset(full, sr);
+    const x = trim(full, sr);
+    const offset = Math.max(0, on - Math.round(0.015 * sr));     // trim() keeps 15 ms before the onset
+    // runs of words with the same state; boundaries from the length of the spoken prefix
+    const runs = [];
+    for (let k = 0; k < s.words.length; k++) {
+      if (k === 0 || s.words[k].state !== s.words[k - 1].state) runs.push({ state: s.words[k].state, from: k, start: 0, end: x.length });
+    }
+    for (let r = 1; r < runs.length; r++) {
+      const prefix = s.words.slice(0, runs[r].from).map((w) => w.text).join(" ");
+      const px = await piper(model, prefix, lenScale(s));
+      let b = (offEnd(px, sr) - onset(px, sr)) + on - offset;
+      b = snapToQuiet(x, sr, b);
+      runs[r].start = b;
+      runs[r - 1].end = b;
+    }
+    items.push({ x, runs, seg: s });
+  }
+  setStatus("Villager-Stimme …");
+  await new Promise((r) => setTimeout(r, 10));
+  const hop = Math.round(0.005 * sr);
+  const conv = convertSegments(items.map((it) => {
+    const n = it.x.length;
+    const shiftArr = new Float64Array(Math.ceil(n / hop) + 1), gainArr = new Float64Array(n).fill(1);
+    for (const r of it.runs) {
+      const [st, db] = style(r.state);
+      if (!st && !db) continue;
+      paint(shiftArr, r.start / hop, r.end / hop, st, 0.04 * sr / hop);
+      paint(gainArr, r.start, r.end, 10 ** (db / 20) - 1, 0.03 * sr, 1);
+    }
+    return { x: it.x, shiftSt: it.seg.pitch, gainDb: 0, shiftArr, gainArr };
+  }), sr, model.eq, { villager: +$("villager").value, squeak: +$("squeak").value, hm: +$("hm").value, variety: +$("variety").value, seed: 0 });
+  // level: normalise on the voice without the loud/quiet weighting, then apply it
+  let peak = 1e-9;
+  conv.forEach((y, i) => {
+    const g = items[i].x.length ? 1 : 0;
+    for (let k = 0; k < y.length; k++) peak = Math.max(peak, Math.abs(y[k]) * g / gainAt(items[i], k, style));
+  });
+  const norm = 0.6 / peak, vol = +$("volume").value;
+  const parts = [], marks = [];
+  let pos = 0;
+  for (let i = 0; i < items.length; i++) {
+    const g = norm * vol * Math.max(0, items[i].seg.volume);
+    const y = conv[i].map((v) => v * g);
+    const gap = Math.round(sr * (items[i].seg.pauseAfter || (i < items.length - 1 ? 0.06 : 0)));
+    for (const r of items[i].runs) marks.push({ start: pos + r.start, end: pos + r.end, state: r.state });
+    parts.push(y, new Float64Array(gap));
+    pos += y.length + gap;
+  }
+  const lead = Math.round(0.05 * sr);
+  const out = new Float64Array(lead + pos + lead);
+  let o = lead;
+  for (const p of parts) { out.set(p, o); o += p.length; }
+  for (let i = 0; i < out.length; i++) {        // soft limiter for "laut" + high volume
+    const v = out[i], a = Math.abs(v);
+    if (a > 0.9) out[i] = Math.sign(v) * (0.9 + 0.1 * Math.tanh((a - 0.9) / 0.1));
+  }
+  lastSamples = out; lastSr = sr;
+  lastWav = encodeWav(out, sr);
+  drawWave(out, marks.map((m) => ({ ...m, start: m.start + lead, end: m.end + lead })));
+  setStatus(`Fertig: ${(out.length / sr).toFixed(1)} s, ${lang === "de" ? "Deutsch" : "Englisch"}.`);
+  $("download").disabled = false;
+  play();
+}
+
+/** Add `value` on [a, b) with raised-cosine ramps of length `ramp` (indices may be fractional). */
+function paint(arr, a, b, value, ramp, base = 0) {
+  for (let i = Math.max(0, Math.floor(a - ramp)); i < Math.min(arr.length, Math.ceil(b + ramp)); i++) {
+    let w = 1;
+    if (i < a) w = 0.5 + 0.5 * Math.cos(Math.PI * (a - i) / ramp);
+    else if (i >= b) w = 0.5 + 0.5 * Math.cos(Math.PI * (i - b) / ramp);
+    arr[i] += value * w;
+  }
+}
+function gainAt(item, k, style) {
+  for (const r of item.runs) if (k >= r.start && k < r.end) return Math.max(1e-3, 10 ** (style(r.state)[1] / 20));
+  return 1;
+}
+function envelope(x, sr) {
+  const k = Math.round(0.01 * sr), e = new Float64Array(Math.ceil(x.length / k));
+  for (let i = 0; i < e.length; i++) { let s = 0; for (let j = i * k; j < Math.min(x.length, (i + 1) * k); j++) s += x[j] * x[j]; e[i] = Math.sqrt(s / k); }
+  return { e, k };
+}
+function onset(x, sr) {
+  let p = 0; for (const v of x) p = Math.max(p, Math.abs(v));
+  let i = 0; while (i < x.length && Math.abs(x[i]) < 0.02 * p) i++;
+  return i;
+}
+function offEnd(x, sr) {
+  let p = 0; for (const v of x) p = Math.max(p, Math.abs(v));
+  let i = x.length - 1; while (i > 0 && Math.abs(x[i]) < 0.02 * p) i--;
+  return i;
+}
+/** Move a boundary (sample) to the quietest 10 ms within +-90 ms. */
+function snapToQuiet(x, sr, b) {
+  const { e, k } = envelope(x, sr);
+  const c = Math.round(b / k), r = Math.round(0.09 * sr / k);
+  let best = Math.min(e.length - 1, Math.max(0, c)), bv = Infinity;
+  for (let i = Math.max(0, c - r); i <= Math.min(e.length - 1, c + r); i++) {
+    const v = e[i] * (1 + 0.3 * Math.abs(i - c) / r);
+    if (v < bv) { bv = v; best = i; }
+  }
+  return Math.max(0, Math.min(x.length, best * k + (k >> 1)));
+}
+
+function encodeWav(x, sr) {
+  const n = x.length, buf = new ArrayBuffer(44 + n * 2), dv = new DataView(buf);
+  const tag = (o, s) => { for (let i = 0; i < 4; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  tag(0, "RIFF"); dv.setUint32(4, 36 + n * 2, true); tag(8, "WAVE"); tag(12, "fmt ");
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+  tag(36, "data"); dv.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) dv.setInt16(44 + i * 2, Math.max(-32768, Math.min(32767, Math.round(x[i] * 32767))), true);
+  return new Blob([buf], { type: "audio/wav" });
+}
+
+let audioCtx = null;
+function play() {
+  stop();
+  audioCtx = audioCtx || new AudioContext();
+  const b = audioCtx.createBuffer(1, lastSamples.length, lastSr);
+  b.getChannelData(0).set(Float32Array.from(lastSamples));
+  player = audioCtx.createBufferSource();
+  player.buffer = b;
+  player.connect(audioCtx.destination);
+  player.onended = () => { $("stop").disabled = true; };
+  player.start();
+  $("stop").disabled = false;
+}
+function stop() { if (player) { try { player.stop(); } catch { /* already stopped */ } player = null; } $("stop").disabled = true; }
+
+function drawWave(x, marks) {
+  const cv = $("wave"), ctx = cv.getContext("2d");
+  const css = getComputedStyle(document.documentElement);
+  const col = { normal: css.getPropertyValue("--wave"), betont: css.getPropertyValue("--emph"), laut: css.getPropertyValue("--loud"), leise: css.getPropertyValue("--quiet") };
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const W = cv.width, H = cv.height, step = x.length / W;
+  for (let px = 0; px < W; px++) {
+    const a = Math.floor(px * step), b = Math.floor((px + 1) * step);
+    let mx = 0;
+    for (let i = a; i < b; i++) mx = Math.max(mx, Math.abs(x[i]));
+    const m = marks.find((mm) => a >= mm.start && a < mm.end);
+    ctx.fillStyle = m ? col[m.state] : col.normal;
+    const h = Math.max(1, mx * H * 0.95);
+    ctx.fillRect(px, (H - h) / 2, 1, h);
+  }
+}
+
+$("speak").onclick = async () => {
+  $("speak").disabled = true;
+  try { await synthesize(); } catch (e) { console.error(e); setStatus("Fehler: " + (e.message || e), true); prog.hidden = true; }
+  $("speak").disabled = false;
+};
+$("stop").onclick = stop;
+$("download").onclick = () => {
+  if (!lastWav) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(lastWav);
+  a.download = "villager.wav";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+window.__villager = { synthesize, parse, serialize, segments, get samples() { return lastSamples; }, get sr() { return lastSr; } };
+</script>
+</body>
+</html>
