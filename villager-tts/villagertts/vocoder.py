@@ -51,10 +51,12 @@ def _villager_envelope(voice: Voice, n_bins: int) -> np.ndarray:
 
 
 def convert(speech: np.ndarray, sr_in: int, voice: Voice, seed: int = 0, shift_st: float = 0.0,
-            out_sr: int = 44100, villager: float = 0.82, variety: float = 1.0) -> np.ndarray:
+            out_sr: int = 44100, villager: float = 0.82, variety: float = 1.0,
+            squeak: float = 1.0) -> np.ndarray:
     """Villager version of ``speech`` (float64 at ``out_sr``, not normalised).
 
     ``villager`` 0..1: 0 = the speech unchanged, 1 = as villager as it gets.
+    ``squeak`` scales how high/small the voice is (pitch register, formants, brightness).
     """
     v = float(np.clip(villager, 0.0, 1.2))
     x = np.asarray(speech, dtype=np.float64)
@@ -82,24 +84,25 @@ def convert(speech: np.ndarray, sr_in: int, voice: Voice, seed: int = 0, shift_s
         for pk in _syllable_peaks(x, sr, frame_s, len(f0)):
             start = max(0, pk - 3)
             for i in range(start, min(len(f0), start + int(0.5 / frame_s))):
-                glide[i] = max(glide[i], 9.0 * variety * v * np.exp(-(i - start) * frame_s / 0.15))
-        reg = np.exp((1 - min(1.0, 1.2 * v)) * np.log(med) + min(1.0, 1.2 * v) * np.log(voice.base_f0))
+                glide[i] = max(glide[i], 12.0 * variety * v * np.exp(-(i - start) * frame_s / 0.15))
+        target = voice.base_f0 * 1.0 * 2.0 ** (7.0 * squeak / 12.0)       # ~150 Hz: a small, squeaky villager
+        reg = np.exp((1 - min(1.0, 1.2 * v)) * np.log(med) + min(1.0, 1.2 * v) * np.log(target))
         melody = (1.0 - 0.45 * v) * voice.melody
         f0_new = reg * 2.0 ** ((melody * st + glide + shift_st) / 12.0)
         f0 = np.where(voiced, f0_new, 0.0)
 
     # ---- vocal tract: formants down, spectrum towards the villager's
     n_bins = sp.shape[1]
-    alpha = 1.0 - 0.14 * v                                   # < 1 lowers all formants
+    alpha = 1.0 + 0.16 * v * squeak                          # > 1 raises all formants: small head, no 'underwater'
     src = np.arange(n_bins) / alpha
     warped = np.empty_like(sp)
     for i in range(len(sp)):
         warped[i] = np.interp(src, np.arange(n_bins), sp[i], right=sp[i, -1])
-    target = _villager_envelope(voice, n_bins)
-    ltas = np.log(warped[voiced] + 1e-12).mean(axis=0) if voiced.any() else np.log(warped + 1e-12).mean(axis=0)
-    ltas_s = np.convolve(np.pad(ltas, 7, mode="edge"), np.ones(15) / 15, mode="valid")
-    eq = np.clip(0.6 * v * (target - target.mean() - (ltas_s - ltas_s.mean())), -1.6, 1.6)   # <= ~14 dB
-    sp2 = warped * np.exp(eq)[None, :]
+    # brightness and nasal mid range instead of the villager's dark long-term spectrum
+    freq = np.arange(n_bins) / n_bins * (sr / 2)
+    lift = 0.9 * v * squeak * np.clip((freq - 1500.0) / 2500.0, 0.0, 1.0)                  # up to ~8 dB above 4 kHz
+    nasal = 0.45 * v * np.exp(-0.5 * ((freq - 1300.0) / 450.0) ** 2)                      # ~4 dB around 1.3 kHz
+    sp2 = warped * np.exp(lift + nasal)[None, :]
 
     y = pw.synthesize(np.ascontiguousarray(f0), np.ascontiguousarray(sp2), np.ascontiguousarray(ap), sr, FRAME_MS)
     if out_sr != sr:

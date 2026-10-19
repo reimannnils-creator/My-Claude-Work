@@ -49,6 +49,8 @@ def build_parser() -> argparse.ArgumentParser:
                          "auto nimmt speech, wenn Piper verfügbar ist")
     ap.add_argument("--villager", type=float, default=0.82,
                     help="Speech-Modus: 0 = klar verständlich, 1 = sehr Villager (schwerer zu verstehen)")
+    ap.add_argument("--squeak", type=float, default=1.0,
+                    help="Speech-Modus: höher/kleiner/heller (1 = Standard, 1.5 = sehr quietschig, 0 = tief)")
     ap.add_argument("--event", choices=EVENT_LIST, help="statt Text ein Villager-Geräusch erzeugen")
     ap.add_argument("--variant", type=int, default=0, help="Variante des Geräuschs (ambient/yes/no/trade 0-2, hurt 0-3, celebrate 0-1)")
     ap.add_argument("--set", action="append", default=[], metavar="FELD=WERT",
@@ -90,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
 
     voice = _parse_set(a.set, get_voice(a.voice))
     tts = VillagerTTS(voice=voice, sr=a.sr, lang=a.lang, seed=a.seed, speed=a.speed,
-                      pitch=a.pitch, volume=a.volume, lofi=a.lofi, mode=a.mode, villager=a.villager)
+                      pitch=a.pitch, volume=a.volume, lofi=a.lofi, mode=a.mode, villager=a.villager, squeak=a.squeak)
     speech = tts.synthesize(text)
 
     if a.timeline:
