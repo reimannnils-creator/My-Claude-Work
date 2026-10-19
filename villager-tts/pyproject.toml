@@ -11,8 +11,8 @@ requires-python = ">=3.9"
 dependencies = ["numpy>=1.22", "scipy>=1.8"]
 
 [project.optional-dependencies]
-speech = ["piper-tts"]
-dev = ["pytest", "matplotlib", "piper-tts"]
+speech = ["piper-tts", "pyworld"]
+dev = ["pytest", "matplotlib", "piper-tts", "pyworld"]
 
 [project.scripts]
 villager-tts = "villagertts.cli:main"

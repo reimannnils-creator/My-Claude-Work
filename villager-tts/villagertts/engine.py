@@ -156,7 +156,7 @@ class VillagerTTS:
                 x, sr_in = neural.speak(txt, lang, speed * st_speed)
                 y = vocoder.convert(x, sr_in, voice, seed=self._seed32(text, o["seed"], voice.name, k),
                                     shift_st=pitch, out_sr=sr, variety=voice.variety,
-                                    strength=float(np.clip(1.3 - 0.9 * self.villager, 0.2, 1.2)))
+                                    villager=self.villager)
                 y = level(y) * vol * (1.2 if item.end == "!" else 1.0)
                 # words spread over the segment by length (Piper gives no timings here)
                 tot = sum(len(w) for w in words)

@@ -5,10 +5,10 @@ heiser, mit fallenden Tonhöhen-Gleitern, dazu die typischen Geräusche (idle, j
 
 Zwei Modi:
 
-* **`speech` (Standard, wenn Piper da ist):** Ein neuronales TTS (Piper, deutsch/englisch) spricht den Text. Ein Vocoder
-  (`villagertts/vocoder.py`) tauscht Stimmbildung gegen die Villager-Stimme: Tonhöhe ins Villager-Register mit
-  Gleitern, Spektrum/Timbre, Rauigkeit und Rauschboden der gemessenen Original-Sounds. Wörter bleiben verständlich
-  (Spracherkennung versteht ≈ 80–85 % der Wörter; reines Piper ≈ 94 %).
+* **`speech` (Standard, wenn Piper da ist):** Ein neuronales TTS (Piper, deutsch/englisch) spricht den Text. Ein sauberer
+  WORLD-Vocoder (`villagertts/vocoder.py`, ohne zusätzliches Rauschen) macht daraus die Villager-Stimme: tiefes Register
+  (≈ 100 Hz) mit dem fallenden Gleiter jeder Silbe, tiefere Formanten und das Spektrum der Original-Sounds. Die Wörter
+  bleiben voll verständlich (Spracherkennung: gleiche Wortfehlerrate wie das unveränderte Piper).
 * **`mumble`:** Das Gemurmel ohne Wörter (Silbenmuster aus dem Text), komplett ohne neuronale Modelle; so läuft auch
   die Browser-Version.
 
@@ -30,7 +30,7 @@ Zwei Modi:
 
 ```bash
 cd villager-tts
-pip install -e '.[speech]'  # Sprechen braucht piper-tts; ohne: pip install -e .  (dann nur Gemurmel)
+pip install -e '.[speech]'  # Sprechen braucht piper-tts + pyworld; ohne: pip install -e .  (dann nur Gemurmel)
                             # Sprachmodelle (je ~60 MB) werden beim ersten Start nach ~/.cache/villager-tts geladen
 
 python -m villagertts "Hallo Reisender! Ich habe frische Smaragde für dich." -o hallo.wav
