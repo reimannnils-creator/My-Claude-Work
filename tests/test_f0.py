@@ -157,7 +157,7 @@ def test_speed_single_thread():
     t0 = time.perf_counter()
     extract_f0(x)
     dt = time.perf_counter() - t0
-    assert 10.0 / dt > 40  # gemessen ~150-300x auf einem freien Kern; Schwelle großzügig wegen geteilter CPU
+    assert 10.0 / dt > 20  # gemessen ~150-300x auf einem freien Kern (70-80x bei Last); Schwelle großzügig wegen geteilter CPU
 
 
 @pytest.mark.skipif(not (TTS_DATA / "meta.json").exists(), reason="aufbereiteter TTS-Datensatz nicht vorhanden")

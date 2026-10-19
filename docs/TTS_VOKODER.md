@@ -1,0 +1,114 @@
+# TTS-Vokoder (Log-Mel -> Wellenform)
+
+Neuronaler Vokoder, **komplett von Grund auf auf der CPU trainiert** (kein vortrainiertes Modell, nichts heruntergeladen).
+Er wandelt rohe Log-Mels (`stimme.audio.features.tts_mel`-Konvention, 22,05 kHz, 80 Bänder, hop 256) in eine Wellenform um und ist
+die Komponente mit dem grössten Einfluss auf „klingt natürlich“.
+
+Dateien: `stimme/tts/vocoder.py` (Modell + Inferenz), `stimme/tts/losses.py`, `stimme/tts/train_vocoder.py`,
+`scripts/vocoder_preview.py`, `configs/vocoder_main.json`, `tests/test_tts_vocoder.py`.
+
+## 1. Architektur (Vocos-artig)
+
+```
+Log-Mel [B,T,80] -> feste Normierung (x+7)/2,5 -> Conv1d(80->D, k=7) -> LayerNorm
+  -> N x ConvNeXt-1D-Block: Depthwise-Conv(k=7) -> LayerNorm -> Linear(D->3D) -> GELU -> Linear(3D->D) -> Layer-Scale(1/N) -> Residual
+  -> LayerNorm -> Linear(D -> 3*513)   [log-Betrag | Re | Im], fp32
+  -> Betrag = exp(min(.., ln 1000));  Phase = (Re, Im)/|(Re, Im)|  (== cos/sin(atan2(Im, Re)))
+  -> iSTFT (n_fft 1024, hop 256, Hann, center=True)  -> Wellenform [B, (T-1)*256]
+```
+
+* **Längenkonvention**: `n_frames = len//256 + 1` (`tts_mel`) <-> Ausgabelänge `(T-1)*256`. Rundlauf STFT -> iSTFT ist bis 2e-5 identisch (Test).
+* **Phase**: statt `atan2` + `cos/sin` wird das (Re, Im)-Paar normiert. Mathematisch dasselbe, ohne die Kosten von `atan2` und ohne
+  Phasen-Sprung bei ±pi im Netzausgang. Abweichung von der Vorgabe nur in der Berechnung, nicht im Ergebnis.
+* **Präzision**: Backbone unter bf16-Autocast (AMX). Der Residualstrom bleibt fp32 (Layer-Scale-Parameter sind fp32 -> Promotion).
+  Kopf (Linear), exp, Normierung, iSTFT und alle Verluste laufen in fp32 (bf16-Rundung des Log-Betrags wäre ~0,04 nepers).
+* **Eingangsnormierung**: fester Skalar-Shift/Skalierung (`in_mean=-7`, `in_std=2.5`; Mittel der echten Thorsten-Log-Mels ~ -7). Das ist keine
+  Datensatznormierung im Sinne von ARCHITEKTUR.md §4 – der Vokoder bekommt weiterhin **rohe** Log-Mels.
+* **Empfangsbereich**: `(1+N)*3` Frames je Seite (N=8: 27 Frames = 313 ms). Das macht das Chunking exakt (siehe unten).
+* Wahl `dim=384, N=8` -> 7,93 M Parameter (Begründung/Messungen: Abschnitt 6).
+
+## 2. Inferenz-API
+
+```python
+from stimme.tts.vocoder import load_vocoder
+voc = load_vocoder()                     # Standard: models/tts/vocoder.pt; fehlt sie: RuntimeWarning + Griffin-Lim-Fallback
+wav = voc.mel_to_wav(logmel)             # [T,80] ndarray|Tensor (roh, ln) -> float32[(T-1)*256] in [-1,1]
+voc.is_fallback, voc.sr (22050), voc.hop (256), voc.meta (Trainingsinfo)
+load_vocoder(path, device="cpu", precision="bf16"|"fp32", chunk_frames=400, allow_fallback=True)
+build_vocoder(cfg)                       # cfg = Checkpoint-config oder flaches Dict -> nn.Module, forward([B,T,80]) -> [B,(T-1)*256]
+```
+
+* **Chunking ohne Nähte**: Lange Mels werden in Kernstücke (`chunk_frames`=400, ~4,6 s) mit je `receptive_radius` Kontext-Frames zerlegt;
+  nur die Kern-Spektren werden übernommen, zusammengesetzt und **einmal** invertiert. Wegen des endlichen Empfangsbereichs ist das Ergebnis
+  gleich der Verarbeitung am Stück (fp32: Abweichung <= 1e-4 relativ, getestet für Chunk 40/64/100; bf16: nur Rundung). Kein Überblenden nötig.
+* **Fallback**: ohne Checkpoint `GriffinLimVocoder` (`stimme.audio.features.griffin_lim`, 60 Iterationen), gleiche Schnittstelle, mit klarer
+  deutscher Warnung (`RuntimeWarning`). `allow_fallback=False` wirft `FileNotFoundError`.
+* **Checkpoint** (ARCHITEKTUR.md §6): `{"config": {"model": {...}, "features": {...}}, "state_dict": ..., "meta": {...}}`; die Inferenz baut das
+  Modell nur aus `config`. `state_dict` enthält die **EMA-Gewichte**. Trainings-Checkpoints (`ckpt_last.pt`) enthalten zusätzlich `train_state`
+  (Rohgewichte, Optimizer, Schritt, Zeit). Release: `python -m stimme.tts.vocoder export runs/NAME/ckpt_best.pt` -> `models/tts/vocoder.pt` (fp16, ~16 MB).
+
+## 3. Verluste (`losses.py`)
+
+| Verlust | Definition |
+|---|---|
+| Mel-L1 | L1 zwischen `tts_mel(y)` und `tts_mel(x)` (importiert, differenzierbar; 2 Randframes ausgelassen: dort wirkt das Segment-Padding) |
+| MR-STFT | je FFT 512/1024/2048 (hop = n/4, Hann): spektrale Konvergenz `‖|X|-|Y|‖/‖|X|‖` + L1 der Log-Beträge, Mittel über die Auflösungen |
+| Diskriminator (nur Stufe gan) | 3 Spektrogramm-Diskriminatoren (FFT 512/1024/2048, hop = n/2) auf dem Log-Betrag, je 5x Conv2d(3x9 / 3x3, 16 Kanäle, 3x Frequenz-Stride) + Ausgabe-Conv; Hinge (Standard) oder LSGAN; Feature-Matching (L1 über alle Zwischenschichten) |
+
+Gesamtverlust Stufe `mel`: `15*MelL1 + 1*(sc+mag)`. Stufe `gan`: zusätzlich `1*adv + 2*fm` (Gewichte in `configs`, `loss.*`).
+Es gibt bewusst **keinen** Wellenform-L1: Das Mel legt die Phase nicht fest, ein Wellenform-Loss würde zu gemittelter (dumpfer) Ausgabe führen.
+
+## 4. Training (`python -m stimme.tts.train_vocoder`)
+
+```
+python -m stimme.tts.train_vocoder --run NAME --threads 2 --max-hours 3 [--resume] [--stage mel|gan] [--init CKPT]
+        [--mel-source DIR] [--config configs/vocoder_main.json] [--set train.batch_size=32 model.dim=512 ...]
+        [--data DIR] [--bench-steps N]        # N Schritte mit Zufallsdaten messen, JSON ausgeben
+```
+
+* **Daten/Ausrichtung**: `tts/{manifest.jsonl, wav22k.i16, mel.f16}` per Memmap. Segment bei Frame `k`: Wellenform-Samples
+  `[k*256, (k+S)*256)` (S = 16384/256 = 64) mit den Mel-Frames `k..k+S` (S+1 Stück, Frame `t` ist auf Sample `t*256` zentriert). Das ist exakt die
+  `n_frames = len//256+1`-Konvention; die Ränder sehen echten Kontext. Test + echte Daten: |Mel_aus_Wellenform - mel.f16| im Innern im Mittel 0,0012
+  (nur float16-Rundung), bei 1 Frame Versatz > 0,3. Das Laden eines Batches (16 Segmente) kostet ~1 ms (inline, kein Worker nötig).
+* **Mel-Störungen (Augmentation)** am Eingangs-Mel (Ziel bleibt die echte Wellenform): Gauss-Rauschen (Std je Segment U(0, 0,12), p=0,8), Glättung entlang
+  Frequenz und Zeit (`[a, 1-2a, a]`, a <= 0,3, p=0,35; simuliert die Überglättung eines FS2-Akustikmodells), schwacher Tilt (±0,05). Die Validierung misst
+  sauber **und** mit fester Störung (Rauschen 0,08 + Glättung 0,15): `val_mel_l1`, `val_mel_l1_noisy`.
+* **Zeitbasierter LR-Plan**: linearer Warmup (150–300 Schritte), danach Cosine über den Wall-Clock-Anteil `elapsed/(max-hours*3600)` auf 2 % (Stufe gan: 10 %).
+  AdamW (6e-4, betas 0,9/0,99), Grad-Clip 10, EMA 0,999 (mit Aufwärmen). Nicht-endliche Schritte werden verworfen (>100 -> Abbruch mit `ckpt_diverged.pt`).
+* **Läufe** (`runs/NAME/`): `log.txt`, `metrics.jsonl` (Zeile je ~30 s + Val), `ckpt_last.pt` (alle 8 min, atomar tmp+rename, SIGTERM-sicher, `--resume`:
+  Optimizer, Schritt, verbrauchte Zeit, Datenposition über Seed+Schritt), `ckpt_best.pt` (bester `val_mel_l1 + 0,5*val_mel_l1_noisy`, nur EMA-Gewichte).
+* **Stufe gan**: `--stage gan --init runs/mel/ckpt_best.pt`. Generator wie oben + Diskriminator (D-Update und G-Update mit den ersten `gan.d_batch`=8 Segmenten des Batches;
+  D und G je lr 2e-4, betas 0,8/0,99). Nur sinnvoll nach Stufe mel (sonst lernt D gegen Rauschen).
+* **`--mel-source DIR`** (Feintuning auf Mels des Akustikmodells): `DIR/mel.f16` hat **dasselbe Layout wie `tts/mel.f16`** (float16 `[Σ n_frames, 80]`, gleiche `manifest.jsonl`,
+  gleiche `mel_offset`/`n_frames`, d. h. mit Referenzdauern/Teacher-Forcing erzeugt, rohe denormalisierte Log-Mel), optional `DIR/valid.u8` (1 Byte je Manifest-Zeile, 1 = vorhanden).
+  Je Segment wird mit Wahrscheinlichkeit `aug.mel_source_mix` (0,5) das vorhergesagte statt des gestörten echten Mels benutzt; das Ziel bleibt die echte Wellenform.
+  Empfohlen: Stufe mel -> Akustikmodell trainieren -> Mels vorhersagen -> `--stage mel|gan --init ... --mel-source ... ` für 30–60 min.
+
+## 5. Evaluation (`scripts/vocoder_preview.py`)
+
+```
+python scripts/vocoder_preview.py --ckpt runs/NAME/ckpt_best.pt --n 8        # -> $STIMME_DATA/preview/vocoder/
+python scripts/vocoder_preview.py --griffinlim --n 8                         # Baseline Griffin-Lim
+```
+
+Resynthese aus Ground-Truth-Mel (Val-Split) -> `<id>_orig.wav`, `<id>_resyn.wav`, `<id>.png` (0–11 kHz FFT 1024 und 0–4 kHz FFT 2048 für die Obertonstruktur; Original | Resynthese | Differenz in dB)
+und `summary.json`. Metriken: `mel_l1`, `stft_sc`/`stft_mag` (MR-STFT), `f0_corr` (Pearson log-F0, `stimme.audio.f0`), `f0_vuv_agree`, `f0_err_cent`,
+`harm_contrast_*` (mittlerer Pegelabstand Harmonische k·f0 zu Zwischenräumen, dB; `diff` = Resynthese - Original, ~0 gut, negativ = verschmierte Obertöne),
+`gv_ratio` (Std der Log-Mel über die Zeit, Resynthese/Original; < 1 = überglättet), `rtf`.
+
+PLATZHALTER_ERGEBNISSE
+
+## 6. Benchmark und Konfigurationswahl
+
+PLATZHALTER_BENCH
+
+## 7. Tests
+
+`tests/test_tts_vocoder.py` (17 Tests, ~25 s auf 1 Thread): iSTFT-Länge/Rundlauf, Modellformen/Endlichkeit, Phase = Einheitsvektor, Overfit auf 2 Segmenten
+(Verlust < 50 % in 90 Schritten, ~3 s), Checkpoint-Rundlauf + fp16-Export, Chunking-Konsistenz, Eingabeprüfung, Griffin-Lim-Fallback, Verluste/Diskriminator (Hinge, LSGAN),
+Augmentation + LR-Plan, Segment-Ausrichtung (synthetisch und – falls vorhanden – echte Daten, `skipif`), `--mel-source`-Layout,
+Training + Resume + Stufe gan + Stufen-Mismatch, Bench-Modus.
+
+## 8. Bekannte Grenzen / offene Punkte
+
+PLATZHALTER_GRENZEN

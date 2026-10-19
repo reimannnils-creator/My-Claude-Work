@@ -118,19 +118,19 @@ def ordinal(n: int, ending: str = "e") -> str:
     if n < 20:
         return _ORD_STEM[n] + ending
     if n > MAX_CARDINAL:
-        return cardinal(n) + "ste"[:0] + ending
+        return digits(str(n)) + ending
     if n >= 1_000_000:
         r = n % 1_000_000
         head = n - r
         if r:
             return cardinal(head) + " " + ordinal(r, ending)
         millions = head // 1_000_000
-        return (cardinal(millions, "ein") if millions != 1 else "ein").replace(" ", "") + "millionst" + ending
+        return (cardinal(millions, "ein").replace(" ", "") if millions != 1 else "") + "millionst" + ending
     # < 1 000 000
     r = n % 100
     if 1 <= r < 20:
         head = n - r
-        return (_below_million(head, "ein") if head else "") + _ORD_STEM[r] + ending
+        return _strip_leading_ein((_below_million(head, "ein") if head else "") + _ORD_STEM[r]) + ending
     word = _strip_leading_ein(_below_million(n, "ein"))
     return word + "st" + ending
 

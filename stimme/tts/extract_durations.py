@@ -560,6 +560,54 @@ def validate(data_dir: Path, out_dir: Path, ckpt: Path | None = None, log=print)
     return rep
 
 
+@torch.no_grad()
+def compare_methods(ckpt: Path, data_dir: Path, n: int = 150, log=print) -> dict:
+    """Vergleicht Dauerableitungen auf Val/Test-Äußerungen (unüberwacht): Mel-Varianz innerhalb der Token (kleiner = besser),
+    Mel-Fluss an den Grenzen (Fenster 1, unabhängig vom Auswahlfenster 2) und Anteil gestauchter Pausen."""
+    model, _ = load_aligner(ckpt)
+    dv = DataView(data_dir)
+    kinds = symbol_kinds(text_api().SYMBOLS, model.n_symbols)
+    sel = [i for i, r in enumerate(dv.records) if r.get("split") in ("val", "test")][:n]
+    variants = {
+        "mid_ohne_stauchung": DeriveConfig(method="mid", collapse_pauses=False, collapse_markers=False),
+        "mid": DeriveConfig(method="mid"),
+        "flux": DeriveConfig(method="flux"),
+        "flux_prior0": DeriveConfig(method="flux", mid_prior=0.0),
+        "flux_prior1": DeriveConfig(method="flux", mid_prior=1.0),
+    }
+    acc = {k: {"var_sum": 0.0, "var_n": 0, "flux_sum": 0.0, "flux_n": 0, "pause1": 0, "pause_n": 0} for k in variants}
+    for i in sel:
+        ids = utt_ids(dv.records[i])
+        mel = dv.mel_of(i)
+        lp = model.log_probs(mel).numpy()
+        path, score = ctc_viterbi(lp, ids)
+        if score < NEG / 2:
+            continue
+        first, last = token_spans(path, len(ids))
+        flux1 = spectral_flux(mel, 1)
+        kk = kinds[np.asarray(ids)]
+        for name, cfg in variants.items():
+            d = derive_durations(first, last, len(mel), kk, mel, cfg)
+            b = np.concatenate([[0], np.cumsum(d)])
+            a_ = acc[name]
+            for t in range(len(ids)):
+                seg = mel[b[t] : b[t + 1]]
+                if kk[t] == KIND_NORMAL and len(seg) >= 2:
+                    a_["var_sum"] += float(seg.var(axis=0).mean()) * len(seg)
+                    a_["var_n"] += len(seg)
+                if kk[t] == KIND_PAUSE:
+                    a_["pause_n"] += 1
+                    a_["pause1"] += d[t] == 1
+            inner = b[1:-1]
+            inner = inner[(inner > 0) & (inner < len(mel))]
+            a_["flux_sum"] += float(flux1[inner].sum())
+            a_["flux_n"] += len(inner)
+    rep = {k: {"mel_varianz_in_token": v["var_sum"] / max(v["var_n"], 1), "mel_fluss_an_grenzen": v["flux_sum"] / max(v["flux_n"], 1),
+               "pause_token_auf_1_frame": v["pause1"] / max(v["pause_n"], 1)} for k, v in acc.items()}
+    log(json.dumps(rep, indent=1))
+    return rep
+
+
 def make_plots(ckpt: Path, data_dir: Path, out_dir: Path, n_plots: int = 5, seconds: float = 3.5, log=print) -> list[Path]:
     import matplotlib
 
@@ -632,6 +680,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--max-per", type=float, default=0.35)
     ap.add_argument("--validate-only", action="store_true")
     ap.add_argument("--plots", type=int, default=0)
+    ap.add_argument("--compare", action="store_true", help="Dauerableitungen auf Val/Test vergleichen (unüberwacht)")
     args = ap.parse_args(argv)
     torch.set_num_threads(args.threads)
     data_dir = Path(args.data_dir)
@@ -643,6 +692,8 @@ def main(argv: list[str] | None = None) -> int:
     validate(data_dir, out_dir, Path(args.ckpt))
     if args.plots:
         make_plots(Path(args.ckpt), data_dir, out_dir, args.plots)
+    if args.compare:
+        compare_methods(Path(args.ckpt), data_dir)
     return 0
 
 

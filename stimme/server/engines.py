@@ -162,14 +162,19 @@ class DemoSynthesizer:
         glide = 1.0 + 0.18 * np.sin(np.pi * t / dur) + (0.06 if h % 2 else -0.06) * (t / dur)
         phase = 2 * np.pi * np.cumsum(base * glide) / sr
         wave = np.zeros(n)
-        for k, amp in enumerate((1.0, 0.5, 0.33, 0.2, 0.12), start=1):
-            wave += amp * np.sin(k * phase + 0.4 * k)
+        for k in range(1, 31):  # Obertonreihe mit grob sprachähnlichen Formanten (500/1500/2500 Hz)
+            f = base * k
+            if f > 6500:
+                break
+            gain = sum(a * np.exp(-0.5 * ((f - c) / w) ** 2) for a, c, w in ((1.0, 500, 250), (0.6, 1500, 350), (0.35, 2500, 450)))
+            wave += (gain + 0.04) / k ** 0.6 * np.sin(k * phase + 0.4 * k)
         wave *= 0.5 + 0.5 * np.sin(2 * np.pi * syllables / dur * t - np.pi / 2) ** 2  # Silbenrhythmus
+        wave += 0.05 * np.random.default_rng(h).standard_normal(n) * np.exp(-t / 0.05)  # kurzes Anhauchen am Wortanfang
         fade = max(int(0.012 * sr), 1)
         env = np.ones(n)
         env[:fade] = np.linspace(0.0, 1.0, fade)
         env[-fade:] = np.minimum(env[-fade:], np.linspace(1.0, 0.0, fade))
-        return (0.22 * wave / 1.9 * env).astype(np.float32)
+        return (0.45 * wave / max(float(np.max(np.abs(wave))), 1e-6) * env * 0.6).astype(np.float32)
 
     def synthesize(self, text: str, speed: float = 1.0, pitch_shift: float = 0.0) -> np.ndarray:
         words = re.findall(r"[\w\-äöüÄÖÜß]+|[.,;:!?…]", text)
@@ -308,13 +313,15 @@ def make_demo_engines() -> tuple[DemoRecognizer, DemoSynthesizer]:
 
 # --------------------------------------------------------------------------- Manager
 
-def _default_stt_loader(model_dir_: Path | None, use_lm: bool) -> Any:
+def load_recognizer(model_dir_: Path | None = None, use_lm: bool = True) -> Any:
+    """Echten Recognizer laden (``ImportError``/``ModelNotFoundError`` wandern zum Aufrufer)."""
     from stimme.stt.recognizer import Recognizer
 
     return Recognizer.load(model_dir_, use_lm=use_lm)
 
 
-def _default_tts_loader(model_dir_: Path | None, vocoder: str) -> Any:
+def load_synthesizer(model_dir_: Path | None = None, vocoder: str = "neural") -> Any:
+    """Echten Synthesizer laden (``ImportError``/``ModelNotFoundError`` wandern zum Aufrufer)."""
     from stimme.tts.synth import Synthesizer
 
     return Synthesizer.load(model_dir_, vocoder=vocoder)
@@ -381,11 +388,11 @@ class EngineManager:
     # -- Standard-Lader
     def _load_stt(self) -> Any:
         d = model_dir("stt", self.model_root) if self.model_root is not None else None
-        return _default_stt_loader(d, self.use_lm)
+        return load_recognizer(d, self.use_lm)
 
     def _load_tts(self) -> Any:
         d = model_dir("tts", self.model_root) if self.model_root is not None else None
-        return _default_tts_loader(d, self.vocoder)
+        return load_synthesizer(d, self.vocoder)
 
     # -- Signatur der Gewichtsdateien: neu laden, sobald sich etwas ändert
     def _signature(self, kind: str) -> tuple:

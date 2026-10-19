@@ -31,10 +31,14 @@ import sys
 import time
 from pathlib import Path
 
-import numpy as np
-import torch
+# Bei überbelegten Kernen (mehrere Agenten/Trainings) bremsen wartende OpenMP-Threads durch Busy-Waiting alle aus
+# (gemessen: 2 Threads unter Last 0,29 it/s mit Standard-Spin vs. 0,95 it/s mit PASSIVE) -> vor dem Laden von torch setzen.
+os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
 
-from stimme.audio.features import tts_mel
+import numpy as np  # noqa: E402
+import torch  # noqa: E402
+
+from stimme.audio.features import tts_mel  # noqa: E402
 from stimme.config import RUNS, TTS, TTS_DATA
 from stimme.tts.losses import (MultiResDiscriminator, MultiResSTFTLoss, d_loss, feature_matching, g_adv_loss,
                                mel_l1)

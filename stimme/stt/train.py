@@ -45,7 +45,7 @@ DEFAULTS: dict = {
               "final_lr_frac": 0.02, "grad_clip": 5.0, "accum": 1, "ema_decay": 0.999, "inter_weight": 0.3},
     "train": {"seed": 1, "log_every_s": 30, "ckpt_every_min": 10, "eval_every_min": 10, "eval_first_min": 4,
               "eval_utts": 200, "eval_max_frames": 40000, "bf16": True, "compile": False, "ckpt_every_steps": 0,
-              "eval_every_steps": 0, "schedule_steps": 0},
+              "eval_every_steps": 0, "schedule_steps": 0, "clock": "wall"},
 }
 
 
@@ -240,7 +240,13 @@ def train(cfg: dict, run: str, threads: int, max_hours: float, resume: bool = Fa
         return res
 
     # ---- Trainingsschleife ---------------------------------------------------------------------
-    t_start = time.monotonic()
+    # clock="cpu": Fortschritt = Prozess-CPU-Zeit/Threads (fair vergleichbar, auch wenn andere Jobs die Kerne belasten)
+    use_cpu_clock = t_cfg["clock"] == "cpu"
+
+    def clock() -> float:
+        return time.process_time() / threads if use_cpu_clock else time.monotonic()
+
+    t_start = clock()
     base_s = state["train_seconds"]
     last_log = last_ckpt = last_eval = time.monotonic()
     first_eval_done = state["step"] > 0
@@ -250,7 +256,7 @@ def train(cfg: dict, run: str, threads: int, max_hours: float, resume: bool = Fa
     inter_w = o["inter_weight"]
     accum = int(o["accum"])
     while True:
-        elapsed = base_s + (time.monotonic() - t_start)
+        elapsed = base_s + (clock() - t_start)
         state["train_seconds"] = elapsed
         progress = state["step"] / sched_steps if sched_steps else elapsed / total_s
         if Stop.flag:
@@ -329,13 +335,13 @@ def train(cfg: dict, run: str, threads: int, max_hours: float, resume: bool = Fa
         due_ckpt = (t_cfg["ckpt_every_steps"] and state["step"] % t_cfg["ckpt_every_steps"] == 0) or (
             not t_cfg["ckpt_every_steps"] and time.monotonic() - last_ckpt >= 60 * t_cfg["ckpt_every_min"])
         if due_ckpt:
-            state["train_seconds"] = base_s + (time.monotonic() - t_start)
+            state["train_seconds"] = base_s + (clock() - t_start)
             save_ckpt(last_path, full=True)
             last_ckpt = time.monotonic()
 
     # ---- Abschluss -----------------------------------------------------------------------------
     loader.close()
-    state["train_seconds"] = base_s + (time.monotonic() - t_start)
+    state["train_seconds"] = base_s + (clock() - t_start)
     res = do_eval() if stop_reason != "signal" else None
     save_ckpt(last_path, full=True)
     summary = {"stop": stop_reason, "step": state["step"], "train_h": state["train_seconds"] / 3600,

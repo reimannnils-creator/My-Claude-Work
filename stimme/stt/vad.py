@@ -27,6 +27,7 @@ FRAME = STT.win  # 400
 HOP = STT.hop  # 160
 _NFFT = 512
 _ATTR_OFF = (FRAME - HOP) // 2  # 120
+_BLOCK = 60 * SR  # interne Blockgröße für lange Eingaben (Speicher)
 
 
 @dataclass
@@ -257,10 +258,16 @@ class Segmenter:
 
     # --- Verarbeitung ---------------------------------------------------------------------------
     def push(self, samples: np.ndarray) -> list[Segment]:
+        """Verarbeitet Samples (float32 @16 kHz). Große Eingaben werden intern blockweise (60 s) bearbeitet,
+        das Ergebnis hängt nicht von der Blockgröße ab."""
         samples = np.asarray(samples, np.float32)
-        self.total_samples += len(samples)
-        flags, db, first = self.vad.process(samples)
-        return self._consume(flags, db, first)
+        out: list[Segment] = []
+        for i in range(0, max(len(samples), 1), _BLOCK):
+            blk = samples[i : i + _BLOCK]
+            self.total_samples += len(blk)
+            flags, db, first = self.vad.process(blk)
+            out += self._consume(flags, db, first)
+        return out
 
     def flush(self) -> list[Segment]:
         flags, db, first = self.vad.flush()

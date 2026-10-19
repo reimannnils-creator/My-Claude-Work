@@ -33,10 +33,20 @@ log = logging.getLogger("stimme.stt")
 MODEL_FILES = ("model.pt", "ckpt_best.pt", "ckpt_last.pt")
 DEFAULT_DECODE = {"beam_size": 24, "lm_weight": 0.5, "word_bonus": 1.0, "token_prune": -10.0}
 DEFAULT_TARGET_DBFS = -25.0  # aktiver Sprachpegel der MLS-Dev-Äußerungen (Median -25,2 dBFS, gemessen)
-MAX_GAIN_DB = 24.0
+MAX_GAIN_DB = 30.0
 MIN_GAIN_DB = -20.0
-SILENCE_DBFS = -62.0  # Segmente mit geringerem aktivem Pegel werden nicht dekodiert (nur Rauschen/Stille)
+SILENCE_DBFS = -58.0  # Segmente mit geringerem aktivem Pegel werden nicht dekodiert (nur Rauschen/Stille)
 MIN_DECODE_S = 0.5  # kürzere Segmente werden mit Nullen aufgefüllt (Subsampling/Faltung brauchen etwas Kontext)
+
+
+def _auto_bf16() -> bool:
+    """bf16-Autocast nur dort, wo die CPU es nativ beschleunigt (AMX/AVX512-bf16); sonst wäre es langsamer."""
+    try:
+        import torch
+
+        return bool(torch.cpu._is_amx_tile_supported() or torch.cpu._is_avx512_bf16_supported())
+    except Exception:  # noqa: BLE001
+        return False
 
 
 class ModelNotFoundError(FileNotFoundError):
@@ -110,21 +120,94 @@ def to_mono_float32(wav, *, allow_channels_first: bool = True) -> np.ndarray:
     return np.ascontiguousarray(x, dtype=np.float32)
 
 
-def resample_to_16k(x: np.ndarray, sr: int) -> np.ndarray:
+_BLOCKWISE_FROM_S = 600.0  # ab dieser Eingabedauer wird blockweise resampelt (Speicher)
+
+
+def resample_to_16k(x: np.ndarray, sr: int, blockwise: bool | None = None) -> np.ndarray:
     """Resampling auf 16 kHz (Polyphasen-FIR, ``scipy.signal.resample_poly`` mit Standard-Kaiser-Filter), float32.
 
     Bewusst nicht ``stimme.audio.io.resample``: dessen Filter wird dort doppelt mit ``up`` skaliert (scipy wendet
-    ``h *= up`` auch auf Array-Fenster an) -> Pegelfehler bei ``up > 1`` (z. B. 44,1 kHz -> 16 kHz: +44 dB)."""
+    ``h *= up`` auch auf Array-Fenster an) -> Pegelfehler bei ``up > 1`` (z. B. 44,1 kHz -> 16 kHz: +44 dB).
+    Lange Signale (> 10 min) werden blockweise verarbeitet (``IncrementalResampler``, gleiches Ergebnis)."""
     sr = int(sr)
     if sr <= 0:
         raise ValueError(f"Ungültige Abtastrate: {sr}")
     if sr == SR or x.size == 0:
         return x.astype(np.float32, copy=False)
+    if blockwise is None:
+        blockwise = len(x) > _BLOCKWISE_FROM_S * sr
+    if blockwise:
+        rs = IncrementalResampler(sr)
+        step = 30 * sr
+        parts = [rs.process(x[i : i + step]) for i in range(0, len(x), step)]
+        parts.append(rs.flush())
+        return np.concatenate(parts).astype(np.float32, copy=False)
     from scipy.signal import resample_poly
 
     g = math.gcd(sr, SR)
-    up, down = SR // g, sr // g
-    return resample_poly(x.astype(np.float64), up, down).astype(np.float32)
+    return resample_poly(x.astype(np.float64), SR // g, sr // g).astype(np.float32)
+
+
+class IncrementalResampler:
+    """Blockweises ``resample_poly`` mit Kontext, bit-genau (bis auf Rundung) gleich dem Ganzsignal-Resampling.
+
+    Blöcke beginnen an Vielfachen von ``down`` (Phasenlage) und tragen links/rechts ``hin`` Eingabesamples Kontext;
+    nur Ausgaben, deren Filterträger vollständig bekannt ist, werden freigegeben."""
+
+    def __init__(self, sr_in: int):
+        sr_in = int(sr_in)
+        if sr_in <= 0:
+            raise ValueError(f"Ungültige Abtastrate: {sr_in}")
+        self.sr_in = sr_in
+        g = math.gcd(sr_in, SR)
+        self.up, self.down = SR // g, sr_in // g
+        self.passthrough = sr_in == SR
+        half = 10 * max(self.up, self.down)  # Halblänge des scipy-Standardfilters (Eingabe-Taps = half / up)
+        self.hin = math.ceil(half / self.up) + 2
+        self.reset()
+
+    def reset(self) -> None:
+        self._buf = np.zeros(0, np.float64)
+        self._buf_start = 0
+        self._n_in = 0
+        self._n_out = 0
+
+    def _emit(self, n_end: int) -> np.ndarray:
+        from scipy.signal import resample_poly
+
+        up, down, hin = self.up, self.down, self.hin
+        n0 = self._n_out
+        if n_end <= n0:
+            return np.zeros(0, np.float32)
+        m0 = max(0, (n0 * down) // up - hin)
+        m0 -= m0 % down
+        m1 = min(self._n_in, ((n_end - 1) * down) // up + hin + 1)
+        blk = self._buf[m0 - self._buf_start : m1 - self._buf_start]
+        y = resample_poly(blk, up, down)
+        base = (m0 // down) * up
+        out = y[n0 - base : n_end - base].astype(np.float32)
+        self._n_out = n_end
+        keep = max(0, (n_end * down) // up - hin)
+        keep -= keep % down
+        if keep > self._buf_start:
+            self._buf = self._buf[keep - self._buf_start :]
+            self._buf_start = keep
+        return out
+
+    def process(self, x: np.ndarray) -> np.ndarray:
+        if self.passthrough:
+            return np.asarray(x, np.float32)
+        self._buf = np.concatenate([self._buf, np.asarray(x, np.float64)])
+        self._n_in += len(x)
+        m = self._n_in - 1 - self.hin
+        if m < 0:
+            return np.zeros(0, np.float32)
+        return self._emit(((m + 1) * self.up - 1) // self.down + 1)
+
+    def flush(self) -> np.ndarray:
+        if self.passthrough:
+            return np.zeros(0, np.float32)
+        return self._emit(-(-self._n_in * self.up // self.down))  # ceil(n_in * up / down)
 
 
 def active_level_db(wav: np.ndarray) -> float:
@@ -170,10 +253,11 @@ def resolve_model_files(model_dir: str | Path | None) -> tuple[Path, Path]:
     raise ModelNotFoundError(
         f"Kein trainiertes STT-Modell gefunden in '{d}'.\n"
         f"Gesucht wurde:\n  {tried}\n"
-        "Das Modell muss zuerst trainiert werden (keine vortrainierten Gewichte im Projekt): "
-        "`python -m stimme.stt.train --run NAME --threads 4 --max-hours H` (siehe docs/ARCHITEKTUR.md §7, "
-        "docs/STT_TRAINING.md) und anschließend model.pt, bpe.json (optional lm.bin) nach 'models/stt/' exportieren. "
-        "Alternativ ein Verzeichnis/Checkpoint angeben: Recognizer.load('<Lauf-Verzeichnis oder .pt>')."
+        "Es gibt keine vortrainierten Gewichte: das Modell muss zuerst selbst trainiert werden, z. B. "
+        "`python -m stimme.stt.train --run NAME --threads 4 --max-hours H` (docs/ARCHITEKTUR.md §7), danach "
+        "`python -m stimme.stt.export --ckpt <Lauf>/ckpt_best.pt` (schreibt model.pt und bpe.json nach models/stt/; "
+        "optional lm.bin dazulegen). Alternativ ein Trainingslauf-Verzeichnis oder eine .pt-Datei angeben: "
+        "Recognizer.load('<Pfad>')."
     )
 
 
@@ -260,9 +344,9 @@ class Recognizer:
         self.meta = dict(meta or {})
         self.lm = lm if use_lm else None
         self.device = device
-        self.bf16 = bool(bf16)
         self.normalize = normalize
         inf = self.meta.get("inference", {}) if isinstance(self.meta.get("inference"), dict) else {}
+        self.bf16 = bool(bf16 if bf16 is not None else inf.get("bf16", _auto_bf16()))
         self.target_dbfs = float(target_dbfs if target_dbfs is not None else inf.get("target_dbfs", DEFAULT_TARGET_DBFS))
         self.max_segment_s = float(max_segment_s)
         self.endpoint_silence_s = float(endpoint_silence_s)

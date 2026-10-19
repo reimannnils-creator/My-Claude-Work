@@ -39,7 +39,7 @@ DEFAULT_MODEL_CFG: dict[str, Any] = dict(
     dec_ff=1024,
     enc_kernel=5,
     dec_kernel=5,
-    dropout=0.05,
+    dropout=0.0,  # Dropout kostet auf der CPU viel (bernoulli_) und bringt bei diesem Datenumfang/Budget nichts
     reduction=2,  # Decoder-Schritt = r Mel-Frames
     dur_hidden=256,
     dur_layers=2,
@@ -90,31 +90,34 @@ def lengths_to_mask(lengths: torch.Tensor, max_len: int | None = None) -> torch.
 
 
 class FFTBlock(nn.Module):
-    """Pre-LN-Transformer-Block: MHSA (SDPA, Key-Padding-Maske) + Conv1d-FFN (Kernel k, dann 1x1)."""
+    """Pre-LN-Transformer-Block: MHSA (Key-Padding-Bias) + Conv1d-FFN (Kernel k, dann 1x1).
+
+    Pad-Positionen dürfen im Reststrom beliebige Werte haben: Attention ignoriert Pad-Keys (Bias), die einzige
+    positionsübergreifende Faltung (conv1) sieht nur maskierte Eingaben, conv2 ist punktweise. Der Stapel maskiert am Ausgang.
+    Eigene Attention statt SDPA-Maske: auf der CPU in bf16 spürbar schneller.
+    """
 
     def __init__(self, d: int, heads: int, ff: int, kernel: int, dropout: float):
         super().__init__()
         assert d % heads == 0
         self.heads = heads
+        self.scale = (d // heads) ** -0.5
         self.ln1 = nn.LayerNorm(d)
         self.qkv = nn.Linear(d, 3 * d)
         self.proj = nn.Linear(d, d)
         self.ln2 = nn.LayerNorm(d)
         self.conv1 = nn.Conv1d(d, ff, kernel, padding=kernel // 2)
         self.conv2 = nn.Conv1d(ff, d, 1)
-        self.drop = nn.Dropout(dropout)
+        self.drop = nn.Dropout(dropout) if dropout > 0 else nn.Identity()
 
-    def forward(self, x: torch.Tensor, valid: torch.Tensor, attn_mask: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, m: torch.Tensor, bias: torch.Tensor) -> torch.Tensor:
         b, t, d = x.shape
-        h = self.ln1(x)
-        q, k, v = self.qkv(h).view(b, t, 3, self.heads, d // self.heads).permute(2, 0, 3, 1, 4)
-        a = F.scaled_dot_product_attention(q, k, v, attn_mask=attn_mask)
+        q, k, v = self.qkv(self.ln1(x)).view(b, t, 3, self.heads, d // self.heads).permute(2, 0, 3, 1, 4)
+        s = (q @ k.transpose(-1, -2)) * self.scale + bias.to(q.dtype)
+        a = torch.softmax(s, dim=-1) @ v
         x = x + self.drop(self.proj(a.transpose(1, 2).reshape(b, t, d)))
-        m = valid.unsqueeze(-1).to(x.dtype)
-        h = (self.ln2(x) * m).transpose(1, 2)
-        h = F.relu(self.conv1(h)) * m.transpose(1, 2)  # Pad-Positionen null: kein Leck in gültige Frames
-        h = self.conv2(self.drop(h)).transpose(1, 2)
-        return (x + self.drop(h)) * m
+        h = F.relu(self.conv1((self.ln2(x) * m).transpose(1, 2)))
+        return x + self.drop(self.conv2(h).transpose(1, 2))
 
 
 class FFTStack(nn.Module):
@@ -124,11 +127,12 @@ class FFTStack(nn.Module):
         self.ln = nn.LayerNorm(d)
 
     def forward(self, x: torch.Tensor, valid: torch.Tensor) -> torch.Tensor:
-        attn_mask = valid[:, None, None, :]
-        x = x * valid.unsqueeze(-1).to(x.dtype)
+        m = valid.unsqueeze(-1).to(x.dtype)
+        bias = (~valid)[:, None, None, :].to(x.dtype) * -1e4
+        x = x * m
         for blk in self.blocks:
-            x = blk(x, valid, attn_mask)
-        return self.ln(x) * valid.unsqueeze(-1).to(x.dtype)
+            x = blk(x, m, bias)
+        return self.ln(x) * m
 
 
 class ConvPredictor(nn.Module):

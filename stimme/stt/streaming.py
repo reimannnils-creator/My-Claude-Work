@@ -13,6 +13,7 @@
 """
 from __future__ import annotations
 
+import logging
 import math
 import threading
 import time
@@ -20,7 +21,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from stimme.stt.recognizer import (
+from stimme.stt.recognizer import (  # noqa: F401  (IncrementalResampler wird hier mit exportiert)
+    IncrementalResampler,
     Recognizer,
     SegmentResult,
     TranscribeResult,
@@ -28,6 +30,9 @@ from stimme.stt.recognizer import (
     to_mono_float32,
 )
 from stimme.stt.vad import SR, Segmenter, SegmenterConfig, VADConfig
+
+
+log = logging.getLogger("stimme.stt")
 
 
 @dataclass
@@ -39,6 +44,14 @@ class Partial:
     words: list[Word] = field(default_factory=list)  # nur bei Finals
     segment: int = 0  # laufende Nummer des Segments
 
+    @property
+    def start(self) -> float:  # Alias (Server-Konvention)
+        return self.start_s
+
+    @property
+    def end(self) -> float:
+        return self.end_s
+
     def to_dict(self) -> dict:
         d = {"type": "final" if self.is_final else "partial", "text": self.text, "start": self.start_s,
              "end": self.end_s, "segment": self.segment}
@@ -48,66 +61,27 @@ class Partial:
         return d
 
 
-class IncrementalResampler:
-    """Blockweises ``resample_poly`` mit Kontext, bit-genau (bis auf Rundung) gleich dem Ganzsignal-Resampling.
+class Events(list):
+    """Rückgabe von ``feed``/``flush``: Liste von ``Partial`` (meist leer oder ein Element).
 
-    Blöcke beginnen an Vielfachen von ``down`` (Phasenlage) und tragen links/rechts ``hin`` Eingabesamples Kontext;
-    nur Ausgaben, deren Filterträger vollständig bekannt ist, werden freigegeben."""
+    Zusätzlich verhält sie sich wie *ein* ``Partial`` (``.text``, ``.is_final``, ``.start``, ``.end``, ``.words``) –
+    nämlich das wichtigste Ereignis (letztes Final, sonst letztes Zwischenergebnis, sonst leer) – damit Aufrufer, die
+    pro ``feed`` genau ein Ereignis erwarten (Server-Demo-Schnittstelle), unverändert funktionieren."""
 
-    def __init__(self, sr_in: int):
-        sr_in = int(sr_in)
-        if sr_in <= 0:
-            raise ValueError(f"Ungültige Abtastrate: {sr_in}")
-        self.sr_in = sr_in
-        g = math.gcd(sr_in, SR)
-        self.up, self.down = SR // g, sr_in // g
-        self.passthrough = sr_in == SR
-        half = 10 * max(self.up, self.down)  # Halblänge des scipy-Standardfilters (Eingabe-Taps = half / up)
-        self.hin = math.ceil(half / self.up) + 2
-        self.reset()
+    @property
+    def _head(self) -> Partial | None:
+        for e in reversed(self):
+            if e.is_final:
+                return e
+        return self[-1] if self else None
 
-    def reset(self) -> None:
-        self._buf = np.zeros(0, np.float64)
-        self._buf_start = 0
-        self._n_in = 0
-        self._n_out = 0
-
-    def _emit(self, n_end: int) -> np.ndarray:
-        from scipy.signal import resample_poly
-
-        up, down, hin = self.up, self.down, self.hin
-        n0 = self._n_out
-        if n_end <= n0:
-            return np.zeros(0, np.float32)
-        m0 = max(0, (n0 * down) // up - hin)
-        m0 -= m0 % down
-        m1 = min(self._n_in, ((n_end - 1) * down) // up + hin + 1)
-        blk = self._buf[m0 - self._buf_start : m1 - self._buf_start]
-        y = resample_poly(blk, up, down)
-        base = (m0 // down) * up
-        out = y[n0 - base : n_end - base].astype(np.float32)
-        self._n_out = n_end
-        keep = max(0, (n_end * down) // up - hin)
-        keep -= keep % down
-        if keep > self._buf_start:
-            self._buf = self._buf[keep - self._buf_start :]
-            self._buf_start = keep
-        return out
-
-    def process(self, x: np.ndarray) -> np.ndarray:
-        if self.passthrough:
-            return np.asarray(x, np.float32)
-        self._buf = np.concatenate([self._buf, np.asarray(x, np.float64)])
-        self._n_in += len(x)
-        m = self._n_in - 1 - self.hin
-        if m < 0:
-            return np.zeros(0, np.float32)
-        return self._emit(((m + 1) * self.up - 1) // self.down + 1)
-
-    def flush(self) -> np.ndarray:
-        if self.passthrough:
-            return np.zeros(0, np.float32)
-        return self._emit(-(-self._n_in * self.up // self.down))  # ceil(n_in * up / down)
+    text = property(lambda self: self._head.text if self else "")
+    is_final = property(lambda self: bool(self and self._head.is_final))
+    start = property(lambda self: self._head.start_s if self else None)
+    end = property(lambda self: self._head.end_s if self else None)
+    start_s = start
+    end_s = end
+    words = property(lambda self: self._head.words if self else [])
 
 
 class StreamingSession:
@@ -182,7 +156,7 @@ class StreamingSession:
             return to_mono_float32(x)
         return to_mono_float32(chunk)
 
-    def feed(self, chunk, sr: int = SR, *, dtype: str | None = None) -> list[Partial]:
+    def feed(self, chunk, sr: int = SR, *, dtype: str | None = None) -> Events:
         """Nimmt Audio an. ``chunk``: ``bytes`` (int16 LE, mit ``dtype="float32"`` float32) oder numpy-Array
         (int16 skaliert, float erwartet [-1, 1]). Gibt die neuen Ereignisse zurück (meist leer)."""
         with self._lock:
@@ -193,7 +167,7 @@ class StreamingSession:
                 self._rs = IncrementalResampler(sr)
             elif int(sr) != self._rs.sr_in:
                 raise ValueError(f"Abtastrate darf sich innerhalb einer Sitzung nicht ändern ({self._rs.sr_in} -> {sr}).")
-            return self._ingest(self._rs.process(x), partials=True)
+            return Events(self._ingest(self._rs.process(x), partials=True))
 
     def _audio(self, a: int, b: int) -> np.ndarray:
         return self._buf[a - self._buf_start : b - self._buf_start]
@@ -249,7 +223,12 @@ class StreamingSession:
             return None
         a = start if self.partial_max_s is None else max(start, total - int(self.partial_max_s * SR))
         t0 = time.perf_counter()
-        r = self.rec.transcribe_segment(self._audio(a, total), a / SR, final=False)
+        try:
+            r = self.rec.transcribe_segment(self._audio(a, total), a / SR, final=False)
+        except Exception:  # noqa: BLE001  Zwischenergebnisse sind optional; das Final kommt trotzdem
+            log.exception("Zwischenergebnis fehlgeschlagen")
+            self._p_pos = total
+            return None
         cost = time.perf_counter() - t0
         self._p_pos, self._p_cost = total, cost
         self.stats["partial_calls"] += 1
@@ -261,11 +240,11 @@ class StreamingSession:
         return Partial(r.text, False, start / SR, total / SR, [], self._n_final)
 
     # ----------------------------------------------------------------------------------- Ende
-    def flush(self) -> list[Partial]:
+    def flush(self) -> Events:
         """Schließt das offene Segment (Final) und beendet die Eingabe. Gibt die letzten Ereignisse zurück."""
         with self._lock:
             if self._flushed:
-                return []
+                return Events()
             events: list[Partial] = []
             if self._rs is not None:
                 events += self._ingest(self._rs.flush(), partials=False)
@@ -275,8 +254,8 @@ class StreamingSession:
                     events.append(ev)
             self._flushed = True
             self._buf = np.zeros(0, np.float32)
-            self.last_events = events
-            return events
+            self.last_events = Events(events)
+            return self.last_events
 
     def finalize(self) -> TranscribeResult:
         """Beendet die Sitzung (falls nötig mit ``flush``) und liefert das Gesamtergebnis (absolute Zeitstempel).
@@ -286,3 +265,71 @@ class StreamingSession:
         dur = self.audio_seconds
         compute = self.stats["partial_compute_s"] + self.stats["final_compute_s"]
         return Recognizer._assemble(self._results, dur, compute)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Demo/Benchmark: Datei in kleinen Chunks wie von einem Mikrofon einspeisen und Latenz/RTF ausgeben."""
+    import argparse
+    import statistics
+
+    ap = argparse.ArgumentParser(description="Streaming-Erkennung einer Audiodatei (Chunk für Chunk) mit Latenzmessung")
+    ap.add_argument("datei")
+    ap.add_argument("--model-dir", default=None, help="Standard: models/stt")
+    ap.add_argument("--chunk-ms", type=float, default=100.0)
+    ap.add_argument("--no-lm", action="store_true")
+    ap.add_argument("--threads", type=int, default=None)
+    ap.add_argument("--bf16", action="store_true")
+    ap.add_argument("-q", "--quiet", action="store_true", help="nur Statistik")
+    a = ap.parse_args(argv)
+
+    from stimme.stt.recognizer import ModelNotFoundError
+
+    try:
+        rec = Recognizer.load(a.model_dir, use_lm=not a.no_lm, threads=a.threads, bf16=a.bf16)
+    except ModelNotFoundError as e:
+        print(f"Fehler: {e}")
+        return 2
+    try:
+        from stimme.audio.io import load_audio
+
+        wav, sr = load_audio(a.datei)
+    except ImportError:
+        import soundfile as sf
+
+        wav, sr = sf.read(a.datei, dtype="float32")
+    wav = to_mono_float32(wav)
+    rec.warmup()
+    sess = rec.stream()
+    n = max(1, int(a.chunk_ms / 1000 * sr))
+    call_s: list[float] = []
+    t_all = time.perf_counter()
+    for i in range(0, len(wav), n):
+        t0 = time.perf_counter()
+        events = sess.feed(wav[i : i + n], sr)
+        call_s.append(time.perf_counter() - t0)
+        if not a.quiet:
+            for e in events:
+                print(f"[{e.start_s:7.2f}-{e.end_s:7.2f}] {'FINAL  ' if e.is_final else 'partial'} {e.text}")
+    t0 = time.perf_counter()
+    for e in sess.flush():
+        if not a.quiet:
+            print(f"[{e.start_s:7.2f}-{e.end_s:7.2f}] FINAL   {e.text}")
+    call_s.append(time.perf_counter() - t0)
+    wall = time.perf_counter() - t_all
+    res = sess.finalize()
+    dur = len(wav) / sr
+    st = sess.stats
+    print(f"\nAudio {dur:.1f} s in {wall:.2f} s -> Gesamt-RTF {wall / dur:.3f} (Chunk {a.chunk_ms:.0f} ms)")
+    print(f"feed-Aufruf: Median {statistics.median(call_s) * 1000:.1f} ms, max {max(call_s) * 1000:.0f} ms")
+    if st["partial_calls"]:
+        print(f"Zwischenergebnisse: {st['partial_calls']}x, Ø {st['partial_compute_s'] / st['partial_calls'] * 1000:.0f} ms, "
+              f"max {st['partial_max_s'] * 1000:.0f} ms")
+    if st["final_calls"]:
+        print(f"Finals: {st['final_calls']}x, Ø {st['final_compute_s'] / st['final_calls'] * 1000:.0f} ms, "
+              f"max {st['final_max_s'] * 1000:.0f} ms")
+    print(f"Text: {res.text}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

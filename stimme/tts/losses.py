@@ -61,7 +61,7 @@ class MultiResSTFTLoss(nn.Module):
 class _ResDisc(nn.Module):
     """Ein Diskriminator auf dem Log-Betragsspektrogramm einer FFT-Grösse (2-D-Faltungen über Zeit x Frequenz)."""
 
-    def __init__(self, n_fft: int, ch: int, hop_div: int = 4):
+    def __init__(self, n_fft: int, ch: int, hop_div: int = 2):
         super().__init__()
         self.n_fft, self.hop = n_fft, n_fft // hop_div
         self.register_buffer("win", torch.hann_window(n_fft, periodic=True), persistent=False)

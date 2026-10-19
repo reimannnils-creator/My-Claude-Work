@@ -61,7 +61,7 @@
   </div>
 </header>
 
-<section class="statusbar" data-testid="status-bar" aria-label="Modellstatus">
+<section class="statusbar" id="status-bar" data-testid="status-bar" aria-label="Modellstatus">
   <div class="status-row">
     <div class="chip" id="status-tts" data-testid="status-tts" data-state="loading">
       <span class="dot" aria-hidden="true"></span>
@@ -105,12 +105,11 @@
   <section role="tabpanel" id="panel-speak" class="panel" aria-labelledby="tab-speak" data-testid="panel-speak">
     <div class="grid grid-speak">
       <div class="card" aria-labelledby="h-text">
-        <h2 id="h-text" class="card-title">Text</h2>
+        <div class="card-head"><h2 id="h-text" class="card-title">Text</h2><span class="hint hint-inline">Strg + Eingabe startet die Ausgabe</span></div>
         <label class="sr-only" for="tts-text">Text, der gesprochen werden soll</label>
         <textarea id="tts-text" data-testid="tts-text" rows="6" maxlength="5000" spellcheck="true" lang="de"
                   placeholder="Schreibe hier einen deutschen Text – oder wähle unten einen Beispielsatz."></textarea>
         <div class="field-foot">
-          <span class="hint">Strg + Eingabe startet die Ausgabe.</span>
           <span class="counter" id="tts-count" data-testid="tts-count" aria-live="off">0 / 5000</span>
         </div>
 

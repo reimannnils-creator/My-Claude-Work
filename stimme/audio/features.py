@@ -14,6 +14,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
+from stimme.audio.stt_features import stt_fbank  # noqa: F401  (Re-Export laut ARCHITEKTUR.md §5: audio.features.stt_fbank)
 from stimme.config import TTS
 
 _MAG_EPS = 1e-9  # unter der Wurzel (HiFi-GAN-Stil): stabiler Gradient bei Stille

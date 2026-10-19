@@ -93,7 +93,65 @@ def run(args) -> dict:
     )
 
 
+def probe(threads: int, n: int = 8) -> dict:
+    """Operator-Mikrobenchmarks (bf16/AMX-Auslastung): GFLOP/s bzw. GB/s je Operatorklasse."""
+    import torch.nn.functional as F
+
+    torch.set_num_threads(threads)
+    B, T, d = 8, 190, 256
+    M = B * T
+    out: dict = {}
+
+    def tm(f):
+        f(), f()
+        ts = []
+        for _ in range(n):
+            t = time.perf_counter()
+            f()
+            ts.append(time.perf_counter() - t)
+        return sorted(ts)[len(ts) // 2]
+
+    bf = torch.bfloat16
+    for name, k, nn_ in [("matmul 1520x256x1024", 256, 1024), ("matmul 1520x1024x256", 1024, 256), ("matmul 1520x256x256", 256, 256)]:
+        a, w = torch.randn(M, k, dtype=bf), torch.randn(k, nn_, dtype=bf)
+        out[name + " bf16 [GFLOP/s]"] = round(2 * M * k * nn_ / tm(lambda: a @ w) / 1e9)
+        a32, w32 = a.float(), w.float()
+        out[name + " fp32 [GFLOP/s]"] = round(2 * M * k * nn_ / tm(lambda: a32 @ w32) / 1e9)
+    lin = torch.nn.Linear(d, 4 * d)
+    x = torch.randn(M, d, requires_grad=True)
+
+    def lin_fb():
+        with torch.autocast("cpu", dtype=bf):
+            y = lin(x)
+        y.float().sum().backward()
+
+    out["Linear 256->1024 autocast fwd+bwd [GFLOP/s]"] = round(6 * M * d * 4 * d / tm(lin_fb) / 1e9)
+    h = torch.randn(B, T, 4 * d, dtype=bf)
+    out["SiLU bf16 fwd [GB/s]"] = round(2 * h.numel() * 2 / tm(lambda: F.silu(h)) / 1e9, 1)
+    out["Elementwise add bf16 [GB/s]"] = round(3 * h.numel() * 2 / tm(lambda: h + h) / 1e9, 1)
+    xh = torch.randn(B, T, d, dtype=bf)
+    ln = torch.nn.LayerNorm(d)
+    out["LayerNorm bf16 fwd [GB/s]"] = round(2 * xh.numel() * 2 / tm(lambda: ln(xh)) / 1e9, 1)
+    out["cast bf16->fp32 [GB/s]"] = round(xh.numel() * 6 / tm(lambda: xh.float()) / 1e9, 1)
+    for dt_name, dt in [("bf16", bf), ("fp32", torch.float32)]:
+        dw = torch.nn.Conv1d(d, d, 15, padding=7, groups=d).to(dt)
+        xc = torch.randn(B, d, T, dtype=dt)
+        out[f"Depthwise Conv1d k15 {dt_name} fwd [GFLOP/s]"] = round(2 * B * d * T * 15 / tm(lambda: dw(xc)) / 1e9, 1)
+    q = torch.randn(B, 4, T, 64, dtype=bf)
+    out["SDPA flash bf16 fwd [GFLOP/s]"] = round(4 * B * 4 * T * T * 64 / tm(lambda: F.scaled_dot_product_attention(q, q, q)) / 1e9)
+    out["manual attn bf16 fwd [GFLOP/s]"] = round(
+        4 * B * 4 * T * T * 64 / tm(lambda: torch.matmul(F.softmax(torch.matmul(q, q.transpose(-1, -2)), -1), q)) / 1e9)
+    out["dropout F.dropout bf16 [GB/s]"] = round(2 * h.numel() * 2 / tm(lambda: F.dropout(h, 0.1, True)) / 1e9, 2)
+    return out
+
+
 def main():
+    if "--probe" in __import__("sys").argv:
+        thr = 1
+        if "--threads" in __import__("sys").argv:
+            thr = int(__import__("sys").argv[__import__("sys").argv.index("--threads") + 1])
+        print(json.dumps(probe(thr), indent=1))
+        return
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--d_model", type=int, default=256)
     p.add_argument("--layers", type=int, default=12)

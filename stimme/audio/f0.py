@@ -4,7 +4,7 @@ Ablauf (alles für alle Frames vektorisiert, kein gelerntes Modell):
 1. Hochpass (~45 Hz) und Dezimierung auf ~11 kHz (Tiefpass), Frames mittig auf ``t * hop`` (wie ``tts_mel``).
 2. Je Frame (46 ms, Hann, mittelwertfrei): FFT-Autokorrelation, durch die Fenster-Autokorrelation geteilt (Boersma) ->
    normierte Autokorrelation ``r(tau)`` in ``[-1, 1]``; Abtastung auf einem logarithmischen F0-Gitter (``55-400 Hz``).
-3. Viterbi (Maximierung): Zustände = F0-Gitterpunkte + "stimmlos". Stärke stimmhaft ``r + 0,01*log2(f/fmin)``, stimmlos
+3. Viterbi (Maximierung): Zustände = F0-Gitterpunkte + "stimmlos". Stärke stimmhaft ``r + 0,03*log2(f/fmin)``, stimmlos
    ``voicing_threshold`` (steigt bei leisen Frames); Übergangskosten ``octave_jump_cost*|log2(f1/f2)|``, Sprünge
    größer als ``max_jump_octaves`` je Frame sind nur über einen stimmlosen Frame möglich (unterdrückt Oktavsprünge);
    ``voiced_unvoiced_cost`` beim Wechsel stimmhaft/stimmlos.
@@ -19,7 +19,7 @@ import numpy as np
 import scipy.fft as sfft
 from scipy import ndimage, signal
 
-F0_VERSION = 2
+F0_VERSION = 3
 
 try:  # optional: schneller Viterbi; ohne numba läuft eine (langsamere) numpy-Variante
     from numba import njit
@@ -158,9 +158,9 @@ def extract_f0(
     bins_per_octave: int = 48,
     voicing_threshold: float = 0.45,
     silence_threshold: float = 0.012,
-    octave_cost: float = 0.01,
-    octave_jump_cost: float = 0.35,
-    max_jump_octaves: float = 0.25,
+    octave_cost: float = 0.03,
+    octave_jump_cost: float = 0.5,
+    max_jump_octaves: float = 0.2,
     voiced_unvoiced_cost: float = 0.14,
     min_voiced_frames: int = 3,
     median_size: int = 5,

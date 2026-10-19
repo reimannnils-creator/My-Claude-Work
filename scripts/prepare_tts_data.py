@@ -271,6 +271,7 @@ def f0_shard(job: tuple[int, str]) -> dict:
             if (i + 1) % 200 == 0 or i + 1 == len(entries):
                 el = time.time() - t0
                 _log(f"[f0 {idx:02d}] {i + 1}/{len(entries)}, {audio_sec / max(el, 1e-6):.0f}x Echtzeit")
+    state.unlink(missing_ok=True)  # erst ungültig markieren, dann Datei tauschen, dann Zustand schreiben
     os.replace(tmp, out)
     done = {"shard": idx, "f0_version": F0_VERSION, "n_frames": n_frames, "n_voiced": n_voiced, "seconds": round(time.time() - t0, 1)}
     state.write_text(json.dumps(done))
@@ -317,7 +318,6 @@ def merge(out: Path, work: Path, raw: Path, p: dict, exclude_mics: set[str]) -> 
         raise SystemExit(f"Shards fehlen (erst --stage shards laufen lassen): {missing}")
     entries: list[dict] = []
     rejected: list[dict] = []
-    shard_ranges = []
     w_off = f_off = 0
     for s in shards:
         for line in (s / "manifest.jsonl").read_text(encoding="utf-8").splitlines():
@@ -344,12 +344,13 @@ def merge(out: Path, work: Path, raw: Path, p: dict, exclude_mics: set[str]) -> 
     ).hexdigest()
     state_path = work / "merge_state.json"
     state = json.loads(state_path.read_text()) if state_path.exists() else {}
-    have_f0 = all((s / "f0.f16").exists() for s in shards)
     base_ok = (
         state.get("fingerprint") == fingerprint
         and (out / "wav22k.i16").exists()
         and (out / "wav22k.i16").stat().st_size == total_samples * 2
+        and (out / "mel.f16").exists()
         and (out / "mel.f16").stat().st_size == total_frames * N_MELS * 2
+        and (out / "energy.f16").exists()
         and (out / "energy.f16").stat().st_size == total_frames * 2
     )
     if not base_ok:
@@ -357,11 +358,29 @@ def merge(out: Path, work: Path, raw: Path, p: dict, exclude_mics: set[str]) -> 
         _concat([s / "wav.i16" for s in shards], out / "wav22k.i16")
         _concat([s / "mel.f16" for s in shards], out / "mel.f16")
         _concat([s / "energy.f16" for s in shards], out / "energy.f16")
-    f0_ok = have_f0 and (out / "f0.f16").exists() and (out / "f0.f16").stat().st_size == total_frames * 2 and state.get("fingerprint") == fingerprint and state.get("has_f0")
+    # F0 nur, wenn alle Shards fertig sind und dieselbe Tracker-Version haben
+    f0_states = [s / "f0_done.json" for s in shards]
+    have_f0 = all(p_.exists() for p_ in f0_states) and all((s / "f0.f16").exists() for s in shards)
+    f0_fp = None
+    if have_f0:
+        f0_docs = [json.loads(p_.read_text()) for p_ in f0_states]
+        if len({d["f0_version"] for d in f0_docs}) != 1:
+            _log("WARNUNG: Shards mit verschiedenen F0-Versionen -> F0 wird nicht zusammengeführt (erst --stage f0)")
+            have_f0 = False
+        else:
+            f0_fp = hashlib.sha1(json.dumps(f0_docs, sort_keys=True).encode()).hexdigest()
+    f0_ok = (
+        have_f0
+        and state.get("f0_fingerprint") == f0_fp
+        and (out / "f0.f16").exists()
+        and (out / "f0.f16").stat().st_size == total_frames * 2
+    )
     if have_f0 and not f0_ok:
         _log("merge: f0.f16 zusammenführen ...")
         _concat([s / "f0.f16" for s in shards], out / "f0.f16")
-    state_path.write_text(json.dumps({"fingerprint": fingerprint, "has_f0": have_f0}))
+    if not have_f0 and (out / "f0.f16").exists():
+        _log("WARNUNG: f0.f16 im Ausgabeverzeichnis ist nicht aktuell (F0-Stufe unvollständig) -> meta.json: complete=false")
+    state_path.write_text(json.dumps({"fingerprint": fingerprint, "f0_fingerprint": f0_fp}))
     manifest_txt = "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries)
     _atomic_write_text(out / "manifest.jsonl", manifest_txt)
     _atomic_write_text(out / "rejected.jsonl", "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rejected))

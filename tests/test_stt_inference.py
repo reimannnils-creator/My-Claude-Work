@@ -264,7 +264,7 @@ def test_level_normalization_limits():
     y, g = normalize_level(x, -25.0)
     assert abs(active_level_db(y) - (-25.0)) < 1.0 and abs(g - 15.0) < 1.0
     quiet, g2 = normalize_level(noise(2, -90, 1), -25.0)
-    assert g2 <= 24.0 + 1e-6  # Verstärkung begrenzt
+    assert g2 <= 30.0 + 1e-6  # Verstärkung begrenzt (MAX_GAIN_DB)
     loud, g3 = normalize_level(np.clip(speechlike(2, level_db=-3) * 5, -1, 1), -25.0)
     assert np.abs(loud).max() <= 0.98 + 1e-6 and g3 < 0
 
@@ -587,6 +587,98 @@ def test_streaming_buffer_stays_bounded():
         s.feed(c, SR)
         worst = max(worst, len(s._buf))
     assert worst < SR * 21  # offenes Segment (<= 18 s) + Vorlauf
+
+
+def test_events_behave_like_list_and_single_partial():
+    rec, _, _ = make_rec()
+    x, _ = scene()
+    s = rec.stream()
+    seen_single = []
+    for c in _chunks(x, np.random.default_rng(2), 800, 2400):
+        ev = s.feed(c, SR)
+        assert isinstance(ev, list)
+        seen_single.append((ev.text, ev.is_final, ev.start, ev.end))  # wie ein einzelnes Partial benutzbar
+        if not ev:
+            assert ev.text == "" and ev.is_final is False and ev.start is None
+        else:
+            assert ev[-1].start == ev[-1].start_s and ev[-1].end == ev[-1].end_s
+    last = s.flush()
+    assert isinstance(last, list) and (not last or last.is_final)
+    assert any(t for t, *_ in seen_single)
+
+
+def test_streaming_sessions_in_parallel_threads_share_model():
+    rec, model, _ = make_rec(delay=0.002)
+    x, _ = scene()
+    want = rec.transcribe(x, SR).text
+    out, errs = {}, []
+
+    def work(k):
+        try:
+            s = rec.stream()
+            for c in _chunks(x, np.random.default_rng(k), 500, 3000):
+                s.feed(c, SR)
+            out[k] = s.finalize().text
+        except Exception as e:  # noqa: BLE001
+            errs.append(e)
+
+    ths = [threading.Thread(target=work, args=(k,)) for k in range(4)]
+    [t.start() for t in ths]
+    [t.join() for t in ths]
+    assert not errs and set(out.values()) == {want}
+    assert model.max_active == 1
+
+
+def test_partial_failure_does_not_break_session(monkeypatch):
+    rec, _, _ = make_rec()
+    x, _ = scene()
+    want = rec.transcribe(x, SR).text
+    orig = rec.transcribe_segment
+
+    def flaky(wav, offset_s=0.0, *, final=True, **kw):
+        if not final:
+            raise RuntimeError("Zwischenergebnis kaputt")
+        return orig(wav, offset_s, final=final, **kw)
+
+    monkeypatch.setattr(rec, "transcribe_segment", flaky)
+    s = rec.stream()
+    for c in _chunks(x, np.random.default_rng(0)):
+        s.feed(c, SR)
+    assert s.finalize().text == want
+
+
+def test_segmenter_long_single_push_equals_chunked():
+    """> 60 s in einem Push (interne Blockverarbeitung) == kleine Chunks."""
+    parts = []
+    for k in range(9):
+        parts += [speechlike(11, seed=k) + noise(11, -55, k), noise(1.3, -55, 40 + k)]
+    x = np.concatenate(parts)  # ~110 s
+    a = Segmenter()
+    want = [(s.start, s.end, s.reason) for s in a.push(x) + a.flush()]
+    assert len(want) >= 9
+    b, got, i = Segmenter(), [], 0
+    rng = np.random.default_rng(3)
+    while i < len(x):
+        n = int(rng.integers(1000, 200000))
+        got += b.push(x[i : i + n])
+        i += n
+    got += b.flush()
+    assert [(s.start, s.end, s.reason) for s in got] == want
+
+
+def test_blockwise_resampling_equals_direct():
+    x = (np.random.default_rng(0).standard_normal(44100 * 7) * 0.1).astype(np.float32)
+    a = resample_to_16k(x, 44100, blockwise=False)
+    b = resample_to_16k(x, 44100, blockwise=True)
+    assert len(a) == len(b) and np.max(np.abs(a - b)) < 2e-6
+    assert abs(float(a.std()) - 0.1 * (16 / 44.1) ** 0.5) < 0.003  # Pegel bleibt erhalten (kein Verstärkungsfehler)
+
+
+def test_quiet_speech_is_normalized_and_decoded():
+    rec, model, _ = make_rec()
+    x = np.concatenate([noise(1, -90, 1), speechlike(2, level_db=-52) + noise(2, -90, 2), noise(1, -90, 3)])
+    r = rec.transcribe(x, SR)
+    assert r.text and model.calls >= 1  # -52 dBFS wird auf Zielpegel angehoben
 
 
 # --------------------------------------------------------------- echtes (zufälliges) Modell: Plumbing
