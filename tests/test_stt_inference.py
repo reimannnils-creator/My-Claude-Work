@@ -131,9 +131,11 @@ class FakeDecoder(SimpleNamespace):
         outer = self
 
         class CTCBeamSearch:
-            def __init__(self, tokenizer, lm=None, beam_size=24, lm_weight=0.5, word_bonus=1.0, token_prune=-10.0):
+            def __init__(self, tokenizer, lm=None, beam_size=24, lm_weight=0.5, word_bonus=1.0, token_prune=-10.0,
+                         top_k=20, oov_penalty=-5.0, oov_char_penalty=0.0):
                 self.tokenizer, self.lm = tokenizer, lm
-                self.params = dict(beam_size=beam_size, lm_weight=lm_weight, word_bonus=word_bonus)
+                self.params = dict(beam_size=beam_size, lm_weight=lm_weight, word_bonus=word_bonus, top_k=top_k,
+                                   oov_penalty=oov_penalty, oov_char_penalty=oov_char_penalty)
                 outer.beams.append(self.params)
 
             def decode(self, logp):
