@@ -181,6 +181,12 @@ class DeriveConfig:
     collapse_markers: bool = True  # Betonungszeichen ˈ ˌ auf 1 Frame
     sil_min_frames: int = 3  # so viele stille Frames braucht ein Pausen-Token, um mehr als 1 Frame zu behalten
     sil_thr: float | None = None  # Lautheitsschwelle (ln), None = pro Äußerung geschätzt
+    dp_dmax: int = 45  # Segmentierung: längste Sprach-Token-Dauer (Frames)
+    dp_w_flux: float = 1.0  # Gewinn je normiertem Mel-Fluss an einer Grenze
+    dp_w_spike: float = 0.12  # Strafe je Frame Abstand der CTC-Spitze vom eigenen Segment
+    dp_w_sil: float = 0.25  # Strafe je stillem Frame in einem Sprach-Token (Verschlüsse ausgenommen)
+    dp_w_pause: float = 0.4  # Strafe je nicht-stillem Frame in einem Pausen-Token
+    dp_sigma: float = 0.55  # Streuung des Log-Dauer-Priors
 
 
 def silence_threshold_utt(loud: np.ndarray) -> float:
@@ -188,8 +194,134 @@ def silence_threshold_utt(loud: np.ndarray) -> float:
     return float(lo + 0.3 * (hi - lo))
 
 
+_PRIOR_MS = {"vowel_long": 100.0, "vowel_short": 65.0, "diphthong": 110.0, "plosive": 70.0, "affricate": 95.0,
+             "fricative": 85.0, "nasal": 65.0, "liquid": 60.0, "other": 60.0, "special": 60.0, "pause": 60.0}
+_PRIOR_SYM_MS = {"ə": 45.0, "ɐ": 55.0, "ʔ": 35.0, "h": 55.0, "j": 50.0}
+
+
+def build_priors(symbols: list[str] | None, n: int) -> tuple[np.ndarray, np.ndarray]:
+    """Grobe, aus der Phonetik gesetzte Erwartungsdauern (ms) je Symbol + Verschluss-Flag (Plosive/Affrikaten dürfen Stille enthalten).
+
+    Nur Prior für die Segmentierung (relativ zueinander, wird je Äußerung auf die Sprechdauer skaliert) – keine Messwerte."""
+    mu = np.full(n, 60.0)
+    clo = np.zeros(n, dtype=bool)
+    if symbols is None:
+        return mu, clo
+    for i, sym in enumerate(symbols[:n]):
+        cls = symbol_class(sym)
+        mu[i] = _PRIOR_SYM_MS.get(sym, _PRIOR_MS.get(cls, 60.0))
+        clo[i] = cls in ("plosive", "affricate")
+    return mu, clo
+
+
+@njit(cache=True)
+def _segment_dp(f, sil_cum, c, mu_log, kind, closure, logd, dmin, dmax, w_f, w_s, w_sil, w_ns, sigma):
+    """Segmentierung in N Token: Grenzen b_1..b_{N-1} maximieren Mel-Fluss-Gewinn minus Dauer-/Spitzen-/Stillestrafen."""
+    t_n = sil_cum.shape[0] - 1
+    n = c.shape[0]
+    score = np.full((n + 1, t_n + 1), NEG)
+    bp = np.zeros((n + 1, t_n + 1), dtype=np.int32)
+    score[0, 0] = 0.0
+    for i in range(n):
+        k = kind[i]
+        for tp in range(i, t_n):
+            base = score[i, tp]
+            if base < NEG / 2:
+                continue
+            if i == n - 1:
+                dlo = t_n - tp
+                dhi = dlo
+            elif k == 2:
+                dlo = 1
+                dhi = 1
+            elif i == 0:
+                dlo = 1
+                dhi = t_n - tp
+            elif k == 1:
+                dlo = 1
+                dhi = min(t_n - tp, 150)
+            else:
+                dlo = dmin
+                dhi = min(t_n - tp, dmax)
+            if dlo > t_n - tp:
+                dlo = t_n - tp
+            for d in range(dlo, dhi + 1):
+                t = tp + d
+                if i < n - 1 and (t_n - t) < (n - 1 - i):
+                    break
+                sc = sil_cum[t] - sil_cum[tp]
+                ns = d - sc
+                if k == 2:
+                    cost = 0.0
+                elif k == 1:
+                    if i == 0 or i == n - 1:
+                        cost = w_ns * ns
+                    else:
+                        cost = w_ns * max(0, ns - 1)
+                else:
+                    z = (logd[d] - mu_log[i]) / sigma
+                    cost = 0.5 * z * z
+                    cen = c[i]
+                    if cen < tp:
+                        cost += w_s * (tp - cen)
+                    elif cen > t - 1:
+                        cost += w_s * (cen - (t - 1))
+                    if not closure[i]:
+                        cost += w_sil * sc
+                tot = base - cost
+                if i < n - 1:
+                    tot += w_f * f[t]
+                if tot > score[i + 1, t]:
+                    score[i + 1, t] = tot
+                    bp[i + 1, t] = tp
+    bounds = np.zeros(n + 1, dtype=np.int64)
+    t = t_n
+    bounds[n] = t_n
+    if score[n, t_n] < NEG / 2:
+        return bounds, NEG
+    for i in range(n, 0, -1):
+        tp = bp[i, t]
+        bounds[i - 1] = tp
+        t = tp
+    return bounds, score[n, t_n]
+
+
+def dp_durations(first: np.ndarray, last: np.ndarray, n_frames: int, kinds: np.ndarray, mel: np.ndarray,
+                 mu_ms: np.ndarray, closure: np.ndarray, cfg: "DeriveConfig") -> np.ndarray | None:
+    """Spitzen-verankerte Segmentierung (DP). ``None`` wenn nicht lösbar (dann Rückfall auf die Lückenmethode)."""
+    n = len(first)
+    loud = loudness(mel)
+    thr = cfg.sil_thr if cfg.sil_thr is not None else silence_threshold_utt(loud)
+    silent = (loud < thr).astype(np.int64)
+    sil_cum = np.concatenate([[0], np.cumsum(silent)]).astype(np.int64)
+    flux = spectral_flux(mel, cfg.flux_win)
+    fn = np.clip(flux / (float(np.percentile(flux, 90)) + 1e-6), 0.0, 3.0)
+    fn = np.append(fn, 0.0)
+    kinds = np.asarray(kinds).astype(np.int8)
+    frame_ms = 1000.0 * C.TTS.hop / C.TTS.sr
+    mu = np.maximum(mu_ms / frame_ms, 1.0)
+    normal = kinds == KIND_NORMAL
+    n_speech = float(n_frames - silent.sum())
+    if normal.any() and mu[normal].sum() > 0:
+        mu = mu * max(n_speech, float(normal.sum())) / mu[normal].sum()  # Sprechtempo der Äußerung
+    mu = np.clip(mu, 2.0, cfg.dp_dmax * 0.7)
+    centers = (first + last) / 2.0
+    dmin = 2 if (2 * normal.sum() + (~normal).sum()) <= n_frames else 1
+    logd = np.log(np.maximum(np.arange(n_frames + 2, dtype=np.float64), 1.0))
+    bounds, sc = _segment_dp(fn.astype(np.float64), sil_cum, centers.astype(np.float64), np.log(mu), kinds.astype(np.int64),
+                             closure.astype(np.bool_), logd, dmin, cfg.dp_dmax, cfg.dp_w_flux, cfg.dp_w_spike, cfg.dp_w_sil,
+                             cfg.dp_w_pause, cfg.dp_sigma)
+    if sc < NEG / 2:
+        return None
+    dur = np.diff(bounds)
+    if dur.sum() != n_frames or dur.min() < 1:
+        return None
+    return dur.astype(np.int64)
+
+
 def derive_durations(first: np.ndarray, last: np.ndarray, n_frames: int, kinds: np.ndarray | None = None,
-                     mel: np.ndarray | None = None, cfg: DeriveConfig | None = None) -> np.ndarray:
+                     mel: np.ndarray | None = None, cfg: DeriveConfig | None = None,
+                     priors: tuple[np.ndarray, np.ndarray] | None = None) -> np.ndarray:
     """Dauern[N] (int, >=1, Summe == n_frames) aus Spitzen-Intervallen.
 
     ``first/last``: Emissions-Frames je Token (monoton, ``last[i] < first[i+1]``); ``kinds``: int8[N] (0 Phonem,
@@ -201,11 +333,16 @@ def derive_durations(first: np.ndarray, last: np.ndarray, n_frames: int, kinds: 
     if n == 0:
         return np.zeros(0, dtype=np.int64)
     assert n_frames >= n, "weniger Frames als Token"
+    if cfg.method == "dp" and mel is not None and priors is not None and n > 2:
+        dur = dp_durations(first, last, n_frames, kinds if kinds is not None else np.zeros(n, dtype=np.int8), mel,
+                           priors[0], priors[1], cfg)
+        if dur is not None:
+            return dur
     # Schnitt b[i] = erster Frame von Token i+1, e_i < b_i <= s_{i+1}
     lo = last[:-1] + 1
     hi = first[1:]
     b = (lo + hi + 1) // 2  # Lückenmitte (aufgerundet)
-    use_flux = cfg.method == "flux" and mel is not None
+    use_flux = cfg.method in ("flux", "dp") and mel is not None
     if use_flux and n > 1:
         flux = spectral_flux(mel, cfg.flux_win)
         fn = flux / (float(np.percentile(flux, 90)) + 1e-6)
@@ -354,6 +491,7 @@ class ExtractOpts:
     max_per: float = 0.35  # Greedy-PER, darüber -> Text/Audio passen nicht
     long_token: int = 100  # Frames (1,16 s): Nicht-Pausen-Token darüber -> Warnung
     source: str = "ctc"  # "ctc" (Spitzen + Mel-Fluss) | "aux" (blank-freies Viterbi auf dem dichten Hilfskopf)
+    priors: tuple | None = None  # (mu_ms[n_symbols], closure[n_symbols]) für method="dp"
     derive: DeriveConfig = field(default_factory=DeriveConfig)
 
 
@@ -375,7 +513,9 @@ def align_utterance(logp: np.ndarray, ids: list[int], mel: np.ndarray, kinds: np
     out["conf"] = float(spike_p.mean())
     out["min_conf"] = float(spike_p.min())
     out["spike_p"] = spike_p
-    dur = derive_durations(first, last, n_frames, kinds[np.asarray(ids)], mel, opts.derive)
+    ids_a = np.asarray(ids)
+    pri = (opts.priors[0][ids_a], opts.priors[1][ids_a]) if opts.priors is not None else None
+    dur = derive_durations(first, last, n_frames, kinds[ids_a], mel, opts.derive, pri)
     out.update(dur=dur, spans=(first, last))
     if aux_logp is not None:
         apath, ascore = seq_viterbi(aux_logp, ids)
@@ -478,6 +618,8 @@ def extract_all(ckpt: Path, data_dir: Path, out_dir: Path, opts: ExtractOpts, li
     api = text_api()
     n_sym = model.n_symbols
     kinds = symbol_kinds(api.SYMBOLS, n_sym)
+    if opts.derive.method == "dp" and opts.priors is None:
+        opts.priors = build_priors(api.SYMBOLS, n_sym)
     recs = dv.records[: limit] if limit else dv.records
     ids_all = [utt_ids(r) for r in recs]
     lengths = np.array([r["n_frames"] for r in recs])
@@ -698,7 +840,11 @@ def compare_methods(ckpt: Path, data_dir: Path, n: int = 150, log=print) -> dict
     dv = DataView(data_dir)
     kinds = symbol_kinds(text_api().SYMBOLS, model.n_symbols)
     sel = [i for i, r in enumerate(dv.records) if r.get("split") in ("val", "test")][:n]
+    mu_t, clo_t = build_priors(text_api().SYMBOLS, model.n_symbols)
     variants = {
+        "dp": DeriveConfig(method="dp"),
+        "dp_ohne_spitzenstrafe": DeriveConfig(method="dp", dp_w_spike=0.0),
+        "dp_spitze_stark": DeriveConfig(method="dp", dp_w_spike=0.4),
         "mid_ohne_stauchung": DeriveConfig(method="mid", collapse_pauses=False, collapse_markers=False),
         "mid": DeriveConfig(method="mid"),
         "flux": DeriveConfig(method="flux"),
@@ -731,7 +877,8 @@ def compare_methods(ckpt: Path, data_dir: Path, n: int = 150, log=print) -> dict
                 d = postprocess_bounds(np.concatenate([[0], np.cumsum(np.bincount(apath, minlength=len(ids)))]), kk, mel,
                                        DeriveConfig(method="mid"))
             else:
-                d = derive_durations(first, last, len(mel), kk, mel, cfg)
+                ia = np.asarray(ids)
+                d = derive_durations(first, last, len(mel), kk, mel, cfg, (mu_t[ia], clo_t[ia]))
             b = np.concatenate([[0], np.cumsum(d)])
             a_ = acc[name]
             for t in range(len(ids)):
@@ -822,7 +969,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out-dir", default=None, help="Standard: gleich --data-dir")
     ap.add_argument("--threads", type=int, default=2)
     ap.add_argument("--limit", type=int, default=0)
-    ap.add_argument("--method", default="flux", choices=["flux", "mid"])
+    ap.add_argument("--method", default="dp", choices=["dp", "flux", "mid"],
+                    help="dp: spitzen-verankerte Segmentierung (Standard); flux: Grenze in der Spitzenlücke; mid: Lückenmitte")
     ap.add_argument("--no-collapse", action="store_true", help="Pausen-Token ohne Stille nicht auf 1 Frame stauchen")
     ap.add_argument("--sil-thr", type=float, default=None, help="Lautheitsschwelle (ln) für 'still'; Standard pro Äußerung")
     ap.add_argument("--source", default="ctc", choices=["ctc", "aux"],

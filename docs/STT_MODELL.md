@@ -1,7 +1,8 @@
 # STT-Akustikmodell: Conformer-CTC (Training, Export, Schnittstelle)
 
-Stand: Implementierung und Tests fertig; Messwerte und Konfigurationsempfehlung stehen in
-[`STT_BENCH.md`](STT_BENCH.md). Alles ist von Grund auf gebaut (keine Fremdgewichte).
+Stand: Implementierung und Tests fertig. Messwerte, Lernexperimente und die Konfigurationsempfehlung (`configs/stt_main.json`:
+d=256, 12 Layer, **6x-Subsampling, BPE 256, ohne InterCTC**, 18,6 M Parameter) stehen in [`STT_BENCH.md`](STT_BENCH.md). Alles ist von Grund auf
+gebaut (keine Fremdgewichte). Endgüte des Hauptlaufs ist zum Zeitpunkt dieser Doku noch **nicht** gemessen.
 
 ## Überblick
 
@@ -29,11 +30,12 @@ Prefetch-Thread, synthetisches Test-Korpus), `augment.py` (SpecAugment, Tempo), 
   Frames, Laufstatistik für Inferenz) oder `"none"`. Vor der Depthwise-Conv wird das Padding auf 0 gesetzt, damit Randframes
   exakt wie bei einer einzeln verarbeiteten Äußerung gerechnet werden.
 * **Padding-Invarianz** (getestet, fp32 < 1e-4): dieselbe Äußerung allein oder gepaddet im Batch liefert dieselben Logits.
-* **InterCTC** (`inter_ctc_layer=k`): LayerNorm+Linear-Kopf nach Block k; Verlust mit Gewicht `optim.inter_weight` (0,3).
-  `inter_ctc_feedback=true` führt die Zwischen-Posteriors in den Strom zurück (Self-Conditioned CTC).
+* **InterCTC** (`inter_ctc_layer=k`): LayerNorm+Linear-Kopf nach Block k; Verlust mit Gewicht `optim.inter_weight` (0,3), optional erst ab
+  `optim.inter_start_frac` der Trainingszeit. `inter_ctc_feedback=true` führt die Zwischen-Posteriors in den Strom zurück (Self-Conditioned CTC).
+  **Im Hauptlauf aus**: In den Proxy-Experimenten verzögerte InterCTC das Verlassen des Blank-Plateaus (STT_BENCH.md §2).
 * **Stochastic Depth** (`stochastic_depth=p`): Layer-Drop auf Batch-Ebene (spart Rechenzeit), linear steigend bis `p`. Standard 0.
-* **Dropout**: `FastDropout` mit vorberechnetem Masken-Pool. `F.dropout` (bernoulli_) kostete auf der CPU gemessen ~35 % der
-  Schrittzeit, der Pool ~1 %.
+* **Dropout**: `FastDropout` mit vorberechnetem Masken-Pool, im Residual-Add per `addcmul` fusioniert (nur Residual-Dropout, kein innerer
+  FFN-Dropout). `F.dropout` (bernoulli_) kostete auf der CPU gemessen ~35 % der Schrittzeit, der Pool <1 %.
 * **bf16**: Aufrufer nutzt `torch.autocast("cpu", torch.bfloat16)`; Gewichte/Optimizer fp32; CTC-Verlust und Log-Softmax in fp32
   (`ctc_loss_sum`). Kein fp16.
 * Initialisierung: Xavier, Blank-Bias des Kopfs +1.
@@ -103,7 +105,7 @@ python -m stimme.stt.export --ckpt $STIMME_DATA/runs/stt_main/ckpt_best.pt      
 * `stimme.stt.eval`: `wer(refs, hyps)`, `cer(refs, hyps)` (Korpus-Raten; Levenshtein bit-parallel mit Python-Ganzzahlen,
   Wort- und Zeichenebene, gegen DP getestet), `greedy_ids`, `evaluate(...)`. Die Greedy-Dekodierung ist bewusst eigenständig (nur Argmax).
 * `export`: EMA-Gewichte → fp16, Trainings-/Optimizer-Zustand entfällt, `bpe.json` wird kopiert, `model_info.json` mit Größe
-  (Ziel < 90 MB; d=256/L=12 ≈ 38 MB).
+  (Ziel < 90 MB; d=256/L=12 ≈ 37-38 MB).
 
 ## Tests
 
@@ -111,3 +113,12 @@ python -m stimme.stt.export --ckpt $STIMME_DATA/runs/stt_main/ckpt_best.pt      
 Padding-Invarianz (Conv-Norm layer/batch/none, mit/ohne RoPE, mit InterCTC, fp32 und bf16), WER/CER inkl. Zufallsvergleich mit DP,
 Greedy-Kollaps, Datenplan/Resume/Epochengrenze, SpecAugment, **CTC-Overfit** (winzige Daten in ~20 s auf 1 Thread Dev-CER < 10 %),
 **Resume** (Gewichte nach Unterbrechung+Resume = ununterbrochener Lauf), SIGTERM-Checkpoint, Export-Roundtrip.
+
+## Bekannte Grenzen
+
+* Alle Aussagen zur Konfiguration beruhen auf kurzen Proxy-Läufen (kleines Modell, 12 CPU-Minuten, ein Seed je Variante) und Durchsatzmessungen
+  auf einer stark belasteten Maschine; Endwerte (Dev-/Test-CER/WER) des Hauptlaufs sind offen.
+* `torch.compile` brachte keinen Gewinn (statisch) bzw. kompilierte mit dynamischen Formen unbrauchbar lange; nicht verwendet.
+* Die Greedy-Auswertung ist Argmax ohne LM; die Güte mit n-Gram-LM/Beam-Search misst der Decoder-Agent (`stimme.stt.decoder`).
+* `--resume` setzt voraus, dass Daten-Konfiguration (`max_frames`, Seed, BPE, Korpus) unverändert bleibt; bei verlängertem `--max-hours`
+  springt der LR-Plan (Fortschritt = Zeit / max-hours) entsprechend zurück.

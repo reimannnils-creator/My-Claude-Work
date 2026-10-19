@@ -291,6 +291,62 @@ def test_ableitung_trifft_wahre_dauern_bei_mittigen_spitzen():
         assert np.mean(errs["flux"]) <= np.mean(errs["mid"]) + 0.5
 
 
+def test_dp_segmentierung_verteilt_spitzen_buendel_und_bleibt_genau():
+    """CTC-Spitzenbündel (mehrere Token auf 3 Frames) werden über die Lücke zwischen den Ankern verteilt."""
+    t_n = 80
+    rng = np.random.default_rng(0)
+    mel = np.concatenate([np.full((20, 80), -2.0), np.full((20, 80), -5.0), np.full((20, 80), -3.0), np.full((20, 80), -6.0)])
+    mel = (mel + rng.normal(0, 0.05, mel.shape)).astype(np.float32)
+    # 6 Phoneme: Anker bei 10 und 70, dazwischen ein Bündel aus 4 Token auf Frames 38..41 (echte Grenzen bei 20/40/60)
+    first = np.array([10, 38, 39, 40, 41, 70])
+    last = first.copy()
+    kinds = np.zeros(6, dtype=np.int8)
+    mu = np.full(6, 8 * 1000.0 * 256 / 22050)
+    clo = np.zeros(6, dtype=bool)
+    d = X.derive_durations(first, last, t_n, kinds, mel, X.DeriveConfig(method="dp"), (mu, clo))
+    assert d.sum() == t_n and d.min() >= 2, d  # Mindestdauer 2 Frames statt 1-Frame-Bündel
+    d_flux = X.derive_durations(first, last, t_n, kinds, mel, X.DeriveConfig(method="flux"), (mu, clo))
+    assert d.min() > d_flux.min()
+    # Marker und Pausen im DP: Marker genau 1 Frame, stille Anfangs-/Endstille gehört dem <sp>
+    mel2 = np.full((60, 80), -2.0, dtype=np.float32)
+    mel2[:10] = mel2[-10:] = -10.0
+    first2 = np.array([4, 12, 14, 30, 55])
+    kinds2 = np.array([A.KIND_PAUSE, A.KIND_MARKER, A.KIND_NORMAL, A.KIND_NORMAL, A.KIND_PAUSE])
+    d2 = X.derive_durations(first2, first2, 60, kinds2, mel2, X.DeriveConfig(method="dp"), (np.full(5, 70.0), np.zeros(5, bool)))
+    assert d2[1] == 1 and d2.sum() == 60 and d2[0] >= 8 and d2[-1] >= 8, d2
+
+
+def test_dp_ableitung_trifft_wahre_dauern():
+    import tempfile
+
+    rng = np.random.default_rng(6)
+    with tempfile.TemporaryDirectory() as tmp:
+        recs, truth = make_synthetic_dir(Path(tmp), n_utts=25, seed=7, n_val=0)
+        mel_all = np.fromfile(Path(tmp) / "mel.f16", dtype=np.float16).reshape(-1, 80)
+        kinds_tab = np.zeros(12, dtype=np.int8)
+        kinds_tab[2] = A.KIND_PAUSE
+        mu = np.full(12, 8 * 1000.0 * 256 / 22050)
+        clo = np.zeros(12, dtype=bool)
+        errs = {"flux": [], "dp": []}
+        for r, tr in zip(recs, truth):
+            mel = mel_all[r["mel_offset"] : r["mel_offset"] + r["n_frames"]].astype(np.float32)
+            ids = np.asarray(A.wrap_ids(r["ids"], 2))
+            td = np.asarray(tr["dur"])
+            b = np.concatenate([[0], np.cumsum(td)])
+            keep = td > 0
+            c = np.where(keep, (b[:-1] + b[1:] - 1) // 2, b[:-1]).astype(int)
+            c = c + rng.integers(-2, 3, len(c)) * keep  # Spitzen-Jitter +-2 Frames
+            for i in range(1, len(c)):
+                c[i] = max(c[i], c[i - 1] + 1)
+            if c[-1] >= r["n_frames"]:
+                continue
+            for method in ("flux", "dp"):
+                d = X.derive_durations(c, c, r["n_frames"], kinds_tab[ids], mel, X.DeriveConfig(method=method), (mu[ids], clo[ids]))
+                assert d.sum() == r["n_frames"] and d.min() >= 1
+                errs[method].extend(np.abs(np.cumsum(td) - np.cumsum(d))[keep].tolist())
+        assert np.mean(errs["dp"]) < 3.0, np.mean(errs["dp"])
+
+
 # --------------------------------------------------------------------------------------------------
 # Modell
 # --------------------------------------------------------------------------------------------------
