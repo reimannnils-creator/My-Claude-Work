@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pixelklar"
+version = "1.0.0"
+description = "KI-Hintergrundentferner und Objektentferner mit grafischer Oberfläche"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "PySide6>=6.5",
+    "onnxruntime>=1.16",
+    "opencv-python-headless>=4.8",
+    "numpy>=1.24",
+    "Pillow>=10.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+pixelklar-cli = "pixelklar.cli:main"
+
+[project.gui-scripts]
+pixelklar = "pixelklar.ui.app:run"
+
+[tool.setuptools.packages.find]
+include = ["pixelklar*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120

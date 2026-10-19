@@ -1,0 +1,8 @@
+# Oberfläche
+PySide6>=6.5
+# KI-Laufzeit (für NVIDIA-GPUs stattdessen: onnxruntime-gpu, unter Windows für alle GPUs: onnxruntime-directml)
+onnxruntime>=1.16
+# Bildverarbeitung (headless-Variante, damit sie sich nicht mit PySide6 stört)
+opencv-python-headless>=4.8
+numpy>=1.24
+Pillow>=10.0
