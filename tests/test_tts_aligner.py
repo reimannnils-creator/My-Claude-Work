@@ -94,6 +94,28 @@ def test_wrap_ids_hangt_sp_an_beiden_enden_an(fake_text):
     assert A.sp_id() == 2
 
 
+def test_symbol_kinds_betonungszeichen_sind_marker():
+    syms = SYN_SYMBOLS + ["ˈ", "ˌ", ".", "ʔ"]
+    k = A.symbol_kinds(syms, len(syms))
+    assert k[2] == A.KIND_PAUSE and k[3] == A.KIND_PAUSE and k[-2] == A.KIND_PAUSE
+    assert k[len(SYN_SYMBOLS)] == A.KIND_MARKER and k[len(SYN_SYMBOLS) + 1] == A.KIND_MARKER
+    assert k[-1] == A.KIND_NORMAL and k[0] == A.KIND_NORMAL and k[1] == A.KIND_NORMAL
+
+
+def test_marker_bekommen_genau_1_frame():
+    t_n = 60
+    mel = np.full((t_n, 80), -2.0, dtype=np.float32)
+    mel[:5] = mel[-5:] = -10.0
+    # <sp> ˈ a ˈ b <sp>: Marker haben Spitzen dicht an ihrem Phonem
+    first = np.array([2, 12, 14, 30, 32, 56])
+    kinds = np.array([A.KIND_PAUSE, A.KIND_MARKER, A.KIND_NORMAL, A.KIND_MARKER, A.KIND_NORMAL, A.KIND_PAUSE])
+    d = X.derive_durations(first, first, t_n, kinds, mel, X.DeriveConfig(method="mid"))
+    assert d[1] == 1 and d[3] == 1 and d.sum() == t_n and d.min() >= 1
+    d2 = X.derive_durations(first, first, t_n, kinds, mel, X.DeriveConfig(method="mid", collapse_markers=False))
+    assert d2[1] > 1 and d2[3] > 1
+    assert d[2] > d2[2] or d[0] != d2[0]  # freie Frames gingen an die Nachbarn
+
+
 def test_pause_symbol_mask(fake_text):
     m = A.pause_symbol_mask(SYN_SYMBOLS + [".", "-"], len(SYN_SYMBOLS) + 2)
     assert m[2] and m[3] and m[-1] and m[-2]

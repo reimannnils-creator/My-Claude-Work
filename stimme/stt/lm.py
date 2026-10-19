@@ -542,11 +542,14 @@ class NGramLM:
         vocab: Sequence[str] | str | os.PathLike | None = None,
         min_count: int = 1,
         discounts: dict[int, tuple[float, float, float]] | None = None,
+        discount_source: str = "first",
         block_lines: int = 300_000,
         verbose: bool = False,
     ) -> _FullModel:
         """Zählen + Kneser-Ney-Schätzung ohne Pruning. ``corpus_files``: Pfade oder ``(Pfad, ganzzahliges Gewicht)``.
-        ``vocab``: fertige Wortliste/Datei (``Wort<TAB>Zähler``) statt Zählen; ``discounts``: feste Rabatte je Ordnung (Tests)."""
+        ``vocab``: fertige Wortliste/Datei (``Wort<TAB>Zähler``) statt Zählen; ``discounts``: feste Rabatte je Ordnung (Tests).
+        ``discount_source``: "first" = Rabatte aus den ungewichteten Zählern der ersten Quelle (robust bei Gewichten, die die
+        Zähler-Zähler verzerren), "weighted" = aus den gewichteten Zählern."""
         if not 1 <= order <= 3:
             raise ValueError("order muss 1..3 sein")
         files = [(f, 1) if isinstance(f, (str, os.PathLike)) else (f[0], int(f[1])) for f in corpus_files]
@@ -588,10 +591,12 @@ class NGramLM:
         # adjustierte Zähler a_n (Höchstordnung roh, darunter Fortsetzungszähler; <s>-Anfänge roh)
         adj: dict[int, np.ndarray] = {}
         keys: dict[int, np.ndarray] = {}
+        dcounts: dict[int, np.ndarray] = {}  # ungewichtete Zähler der ersten Quelle für die Rabattschätzung
         for n in range(order, 0, -1):
             keys[n], raw_c = _merge_weighted(parts[n])
             if n == order:
                 adj[n] = raw_c
+                dcounts[n] = parts[n][0][1]
             else:
                 dk_parts = []
                 for (hk, _, w_) in parts[n + 1]:
@@ -599,6 +604,7 @@ class NGramLM:
                     suffix.sort()
                     dk, dc = _runs(suffix)
                     dk_parts.append((dk, dc, w_))
+                dcounts[n] = dk_parts[0][1]
                 dk, dc = _merge_weighted(dk_parts)
                 a = raw_c.copy()
                 first = keys[n] >> _U(ID_BITS * (n - 1)) if n > 1 else keys[n]
@@ -619,7 +625,14 @@ class NGramLM:
         del parts
 
         # Rabatte
-        disc = {n: tuple(discounts[n]) if discounts and n in discounts else _estimate_discounts(adj[n][adj[n] > 0]) for n in range(1, order + 1)}
+        def _disc_for(n: int):
+            if discounts and n in discounts:
+                return tuple(discounts[n])
+            src = dcounts[n] if discount_source == "first" else adj[n][adj[n] > 0]
+            return _estimate_discounts(src)
+
+        disc = {n: _disc_for(n) for n in range(1, order + 1)}
+        del dcounts
         log("Rabatte " + ", ".join(f"D{n}=({d[0]:.3f},{d[1]:.3f},{d[2]:.3f})" for n, d in disc.items()))
 
         # Unigramme (dichtes Array über alle IDs)

@@ -615,17 +615,179 @@ def word_to_phonemes(word: str) -> tuple[str, ...]:
     return tuple(_word_rules(w))
 
 
-def _word_rules(w: str) -> list[str]:
+# ---- unbetonte Präfixe -------------------------------------------------------------------------------
+_PREFIX_PH = {"ver": ("f", "ɛ", "ɐ"), "zer": ("ts", "ɛ", "ɐ"), "ent": ("ʔ", "ɛ", "n", "t"), "emp": ("ʔ", "ɛ", "m", "p"),
+              "be": ("b", "ə"), "ge": ("g", "ə"), "er": ("ʔ", "ɛ", "ɐ")}
+_PREFIX_ORDER = ("ver", "zer", "ent", "emp", "be", "ge", "er")
+_VOW = "aeiouäöüy"
+_LEGAL_START_CLUSTERS = {"bl", "br", "dr", "fl", "fr", "gl", "gr", "kl", "kn", "kr", "pl", "pr", "ps", "sc", "sch", "schl",
+                         "schm", "schn", "schr", "schw", "sk", "sl", "sm", "sn", "sp", "spr", "st", "str", "sw", "tr",
+                         "tw", "zw", "pf", "qu", "gn", "ch", "th", "ph", "pfl", "pfr", "chr", "ß"}
+
+
+def _syllables_of(s: str) -> int:
+    return len(re.findall(r"(?:aa|ee|oo|ie|ei|ai|eu|äu|au|[aeiouäöüy])", s))
+
+
+def _plausible_rest(rest: str) -> bool:
+    """Stellt die Frage: kann ``rest`` hinter einem Präfix ein Wortstamm sein (Anlaut, Vokal, Bekanntheit)."""
+    if len(rest) < 3 or not any(c in _VOW for c in rest):
+        return False
+    # Anlaut: Vokal oder legaler Konsonantenanlaut + Vokal
+    m = re.match(r"([^aeiouäöüy]*)", rest)
+    cl = m.group(1)
+    if cl and len(cl) > 1 and cl not in _LEGAL_START_CLUSTERS:
+        return False
+    if cl and len(cl) == 1 and cl in "ß":
+        return False
+    return True
+
+
+def _known(rest: str, strict: bool = False) -> bool:
+    v = _vocab()
+    if v.get(rest, 0) >= 2:
+        return True
+    for suf in ("en", "e", "er", "es", "n", "s", "t", "te", "ten", "st", "ung", "ungen", "lich", "ig", "end"):
+        if rest.endswith(suf) and len(rest) - len(suf) >= 3 and v.get(rest[:-len(suf)], 0) >= 2:
+            return True
+    for suf in ("en", "e", "t", "te", "ten"):  # Verbstamm + Endung (ge-mach-t)
+        if rest.endswith(suf) and len(rest) > len(suf) + 2:
+            stem = rest[:-len(suf)]
+            for inf in (stem + "en", stem + "n"):
+                if v.get(inf, 0) >= 2:
+                    return True
+    return False
+
+
+def _unstressed_prefix(w: str) -> str | None:
+    for pre in _PREFIX_ORDER:
+        if not w.startswith(pre) or len(w) < len(pre) + 3:
+            continue
+        rest = w[len(pre):]
+        if pre in ("be", "ge") and rest[0] in "iu" and (rest[0] == "i" or not _known(rest)):
+            continue  # ei/eu-Digraph: Beitrag, Geist, Beute ...
+        if not _plausible_rest(rest):
+            continue
+        if pre in ("ver", "zer", "ent"):
+            if pre == "ent" and rest.startswith(("e", "i")) and not _known(rest):
+                continue
+            return pre
+        if _known(rest) or (len(rest) >= 6 and _syllables_of(rest) >= 2):
+            return pre
+        if pre == "ge" and len(rest) >= 4 and rest[0] in "bdfghklmnprstvwz" and _syllables_of(rest) >= 1 and not _lexicon().get(w):
+            # ge-Wörter mit Reststück, das selbst kein Wort ist (Gespräch, Gemüse) – plausibel, wenn Silbenstruktur passt
+            return pre
+    return None
+
+
+# ---- Komposita ------------------------------------------------------------------------------------
+_LINKS = ("", "s", "es", "n", "en", "e", "er", "ens", "ns")
+_NO_PART = {"und", "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "eines", "ich",
+            "sie", "wir", "ihr", "ihm", "ihn", "mir", "mich", "dir", "dich", "uns", "euch", "ist", "war", "hat", "sind",
+            "wird", "kann", "auch", "noch", "nur", "aber", "wenn", "dass", "daß", "mit", "von", "für", "auf", "aus",
+            "bei", "nach", "vor", "zum", "zur", "wie", "als", "was", "wer", "wen", "wem", "man", "bis", "ohne", "sich",
+            "sein", "seine", "ihre", "mein", "dein", "nicht", "kein", "doch", "dann", "denn", "also", "eben", "oder",
+            "hier", "dort", "weil", "über", "unter", "zwischen", "durch", "gegen", "ver", "ent", "gen", "ten", "ern",
+            "ung", "lich", "isch", "keit", "heit", "ter", "der", "ler", "ner", "men", "sen", "ren", "gen", "ben", "len",
+            "ber", "ger", "mal", "tag", "ist"}
+_SEP_PREFIXES = ("an", "ab", "auf", "aus", "bei", "ein", "mit", "nach", "vor", "zu", "um", "hin", "her", "weg", "fort",
+                 "los", "hoch", "nieder", "wieder", "zurück", "voran", "vorbei", "heraus", "herein", "hinaus", "hinein",
+                 "herab", "herauf", "zusammen", "zwischen", "durch", "über", "unter", "dar", "empor", "gegen", "voraus",
+                 "umher", "weiter", "frei", "fest", "voll", "teil", "statt", "heim", "dabei", "dafür", "dagegen",
+                 "dazu", "davon", "daran", "darauf", "darin", "darum", "dadurch", "damit", "danach", "zuvor", "zurecht")
+_SEP_STRESS_OK = {"an", "ab", "auf", "aus", "bei", "ein", "mit", "nach", "vor", "zu", "hin", "her", "weg", "fort", "los",
+                  "hoch", "nieder", "zurück", "voran", "vorbei", "heraus", "herein", "hinaus", "hinein", "herab",
+                  "herauf", "zusammen", "dar", "empor", "voraus", "umher", "weiter", "heim", "dabei", "dafür",
+                  "dagegen", "dazu", "davon", "daran", "darauf", "darin", "darum", "dadurch", "damit", "danach",
+                  "zuvor", "zurecht", "wieder", "teil", "statt", "fest", "frei", "voll", "um", "gegen"}
+
+
+@lru_cache(maxsize=100_000)
+def _decompound(w: str) -> tuple[str, ...] | None:
+    """Zerlegt ``w`` in Kompositumglieder (Fugenelemente bleiben am vorderen Glied) oder gibt ``None`` zurück."""
+    v = _vocab()
+    n = len(w)
+    if n < 7 or not v:
+        return None
+    maxc = max(v.values())
+    INF = 1e9
+    best: list[tuple[float, int, int] | None] = [None] * (n + 1)  # (Kosten, Vorgänger, Anzahl Teile)
+    best[0] = (0.0, -1, 0)
+    for i in range(n):
+        if best[i] is None:
+            continue
+        base_cost, _, cnt = best[i]  # type: ignore[misc]
+        for j in range(i + 3, n + 1):
+            if i == 0 and j == n:
+                continue  # das ganze Wort ist kein Kompositum-Glied
+            core_full = w[i:j]
+            last = j == n
+            # Glied = Wort + optionales Fugenelement
+            for link in _LINKS:
+                if link and (last or not core_full.endswith(link)):
+                    continue
+                core = core_full[:len(core_full) - len(link)] if link else core_full
+                if len(core) < 3:
+                    continue
+                c = v.get(core, 0)
+                short_ok = False
+                if i == 0 and core in _SEP_PREFIXES and not link:
+                    short_ok = True
+                if core in _NO_PART and not (i == 0 and core in _SEP_STRESS_OK):
+                    continue
+                if c < 4 and not short_ok:
+                    continue
+                if len(core) < 4 and c < 40 and not short_ok:
+                    continue
+                cost = base_cost + 1.0 + 0.12 * math.log10(maxc / max(c, 1))
+                if best[j] is None or cost < best[j][0]:  # type: ignore[index]
+                    best[j] = (cost, i, cnt + 1)
+    if best[n] is None or best[n][2] < 2:  # type: ignore[index]
+        return None
+    parts: list[str] = []
+    j = n
+    while j > 0:
+        _, i, _ = best[j]  # type: ignore[misc]
+        parts.append(w[i:j])
+        j = i
+    parts.reverse()
+    return tuple(parts)
+
+
+def _simple(w: str) -> list[str]:
+    """Aussprache eines Gliedes: Lexikon (auch flektiert), unbetontes Präfix, Regeln."""
     lex = _lexicon()
-    # flektierte Lexikonwörter
+    if w in lex:
+        return list(lex[w])
     for suf, ph in _INFL:
         if w.endswith(suf) and len(w) - len(suf) >= 3 and w[:-len(suf)] in lex:
             base = list(lex[w[:-len(suf)]])
             add = list(ph)
-            if base and base[-1] in ("ə",) and add and add[0] == "ə":
+            if base and base[-1] == "ə" and add and add[0] == "ə":
                 add = add[1:]
             return base + add
+    pre = _unstressed_prefix(w)
+    if pre is not None:
+        rest = w[len(pre):]
+        return list(_PREFIX_PH[pre]) + _simple(rest)
     return _rules_word(w)
+
+
+def _secondary(ph: list[str]) -> list[str]:
+    return [("ˌ" if p_ == "ˈ" else p_) for p_ in ph]
+
+
+def _word_rules(w: str) -> list[str]:
+    parts = _decompound(w)
+    if parts is None:
+        return _simple(w)
+    out: list[str] = []
+    for i, part in enumerate(parts):
+        ph = _simple(part)
+        if i > 0:
+            ph = [p_ for p_ in _secondary(ph)]
+        out.extend(ph)
+    return out
 
 
 # ====================================================================================================

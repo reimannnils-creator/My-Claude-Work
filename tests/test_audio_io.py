@@ -107,6 +107,20 @@ def test_resample_preserves_tone_energy_and_amplitude():
     assert abs(np.sqrt(np.mean(core**2)) - 0.5 / np.sqrt(2)) < 0.005
 
 
+@pytest.mark.parametrize("sr0,sr1", [(44100, 22050), (16000, 22050), (22050, 16000), (48000, 22050), (22050, 44100), (44100, 16000)])
+def test_resample_gain_is_unity_for_all_ratios(sr0, sr1):
+    # Regression: ``resample_poly`` skaliert den FIR selbst mit ``up``; ein vorskaliertes Filter ergäbe Gain ``up**2``
+    f = 0.1 * min(sr0, sr1)  # Ton deutlich im Durchlassbereich
+    t = np.arange(sr0) / sr0
+    x = (0.5 * np.sin(2 * np.pi * f * t)).astype(np.float32)
+    y = aio.resample(x, sr0, sr1)
+    core = y[len(y) // 10 : -len(y) // 10]
+    assert abs(np.sqrt(np.mean(core**2)) / (0.5 / np.sqrt(2)) - 1) < 0.01
+    # Gleichanteil bleibt ebenfalls erhalten
+    dc = aio.resample(np.full(sr0 // 2, 0.25, np.float32), sr0, sr1)
+    assert abs(float(np.median(dc)) - 0.25) < 0.005
+
+
 def test_resample_suppresses_alias_above_new_nyquist():
     # 14 kHz-Ton bei 44,1 kHz liegt über der neuen Nyquist (11,025 kHz) und muss stark gedämpft werden
     x = _tone(44100, 14000, dur=1.0, amp=0.5)

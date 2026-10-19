@@ -38,11 +38,13 @@ def float_to_pcm16(x: np.ndarray) -> np.ndarray:
 
 @lru_cache(maxsize=32)
 def _resample_filter(up: int, down: int) -> np.ndarray:
-    """Prototyp-Tiefpass für ``resample_poly`` (Verstärkung ``up`` ist schon eingerechnet)."""
+    """Prototyp-Tiefpass (Gleichanteil-Verstärkung 1) für ``resample_poly``.
+
+    Die Skalierung mit ``up`` übernimmt ``resample_poly`` selbst (auch für übergebene FIR-Koeffizienten) - hier nicht vorwegnehmen.
+    """
     half_len = _HALF_LEN_FACTOR * max(up, down)
     cutoff = _CUTOFF_FACTOR / max(up, down)
-    h = signal.firwin(2 * half_len + 1, cutoff, window=("kaiser", _KAISER_BETA))
-    return (h * up).astype(np.float64)
+    return signal.firwin(2 * half_len + 1, cutoff, window=("kaiser", _KAISER_BETA)).astype(np.float64)
 
 
 def resample(wav: np.ndarray, orig_sr: int, target_sr: int) -> np.ndarray:

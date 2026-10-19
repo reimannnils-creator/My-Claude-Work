@@ -67,7 +67,21 @@ pitch = f0[e["mel_offset"]: e["mel_offset"] + e["n_frames"]].astype(np.float32) 
 
 ## 4. Statistik (aus `meta.json`)
 
-@@STATISTIK@@
+| Größe | Wert |
+|---|---|
+| Äußerungen (behalten / verworfen) | 12 441 / 10 (too_short: 8, cps_too_low: 2) |
+| Gesamtdauer | 11,19 h (888 349 036 Samples, 3 476 374 Frames) |
+| Splits | train 12 201 (10,97 h), val 120 (0,11 h), test 120 (0,11 h) |
+| Mikrofone | bad_usbHeadset: 467 (0,36 h), good_rodePodcaster: 11 974 (10,84 h) |
+| Dauer je Äußerung | 0,83–8,72 s, Median 3,17 s, Mittel 3,24 s, p5 1,54 s, p95 5,16 s |
+| Zeichen/s | Mittel 16,5, p5 13,6, p95 19,2, Min 5,0, Max 23,8 |
+| Zeichen | 666 580 gesamt, 76 verschiedene |
+| Pegel (RMS je Äußerung) | Mittel -34,1 dBFS, p5 -35,4, p50 -34,2, p95 -32,3 dBFS |
+| Spitzenwert | Median 0,19, p95 0,30, Max 0,73; Äußerungen mit Clipping-Samples: 0 |
+| Log-Mel (train, über alle Frames) | globaler Mittelwert -7,46, Std 2,41; je Band Mittel -9,60 bis -4,44, Std 1,41 bis 2,71 (`meta["mel_mean"]`, `meta["mel_std"]`) |
+| F0 (stimmhafte train-Frames) | Mittel 128,9 Hz, Std 32,3 Hz, Median 120,1 Hz, p5 91,1, p95 191,2, Min 54,3, Max 407,8; ln-F0 Mittel 4,831, Std 0,233 |
+| Stimmhafter Anteil | 53,4 % aller Frames |
+| Energie (stimmhafte train-Frames) | Mittel 9,39, Std 6,34, Median 8,67, p5 0,92, p95 21,03; ln-Energie Mittel 1,93, Std 0,95 |
 
 ## 5. Merkmale im Detail
 
@@ -83,7 +97,7 @@ Der Test `tests/test_audio_features.py` vergleicht `tts_mel` mit einer unabhäng
 Hochpass 45 Hz, Dezimierung auf 11 025 Hz, Frames (46 ms, Hann) auf `t·hop` zentriert, FFT-Autokorrelation mit Fensterkorrektur für alle Frames
 vektorisiert, Abtastung auf einem log-F0-Gitter (48 Bins/Oktave, 55–400 Hz), Viterbi (numba, O(K·B) je Frame) über Gitterzuständen + "stimmlos"
 mit Oktavkosten, Sprungkosten (höchstens 0,2 Oktaven je Frame, größere Sprünge nur über einen stimmlosen Frame) und Stimmhaft/Stimmlos-Kosten
-(leise Frames werden stimmlos begünstigt), Verfeinerung per lokalem Maximum + parabolischer Interpolation, Entfernen stimmhafter Inseln < 3 Frames,
+(leise Frames werden stimmlos begünstigt), Verfeinerung per lokalem Maximum + parabolischer Interpolation, Entfernen stimmhafter Inseln < 6 Frames,
 Median-Glättung (5) je stimmhaftem Abschnitt. `F0_VERSION` im Modul wird beim Parameterwechsel erhöht (steuert den Resume-Cache der F0-Stufe).
 
 **Griffin-Lim** (`griffin_lim(logmel, n_iter=60) -> float32[(T−1)·256]`): Mel → lineares Betragsspektrum per NNLS (40 multiplikative Updates, Startwert
@@ -117,7 +131,43 @@ Frames auf dem Log-Floor gelten als Stille.
 
 ## 7. Qualitätsprüfung (Ergebnisse)
 
-@@QUALITAET@@
+**Mel / Datensatz**
+* `tts_mel` gegen unabhängige float64-Schleifenrechnung (eigene Filterformeln, DFT je Frame): max. Abweichung 6e-5 (echte Äußerung), Test-Schwelle 5e-4.
+* Gespeicherte Merkmale gegen Neuberechnung aus `wav22k.i16` (30 zufällige Äußerungen): max. Mel-Abweichung 0,0039 (float16-Rundung), Energie rel. 5e-4.
+* Offsets lückenlos, Summen und Dateigrößen konsistent, IDs eindeutig, Split-Zählungen stimmen (`--stage verify`, 12 441 Äußerungen).
+* Dauer gegen Zeichenzahl: Korrelation 0,968 (siehe Abschnitt 6). Spektrogramm-PNGs von 5 Äußerungen (4 val, 1 Headset) ohne Auffälligkeiten.
+
+**Griffin-Lim** (Mel → GL-60 → Mel, 30 val-Äußerungen, 1 Thread): Mel-L1 im Mittel **0,096 ln-Einheiten** (p10 0,090, p90 0,103), Geschwindigkeit 6–11× Echtzeit
+(je nach Maschinenlast; 10 s Audio ≈ 1–1,5 s). NNLS Mel → linear: relativer Fehler 0,3 % nach 40 Updates. Im Spektrogramm-PNG sind Original und Rundlauf praktisch nicht zu unterscheiden,
+Abweichungen nur an Plosiv-Onsets. Das sagt nur etwas über Invertierbarkeit des Mels, nicht über die Hörqualität (Phasenartefakte/"Metallklang" sind für GL zu erwarten).
+
+**F0-Tracker**, Synthetik (Randframes ausgenommen; Fehler gegen die wahre Frequenz):
+
+| Signal | stimmhaft | Median-Fehler [Cent] | p95 [Cent] | Fehler > 50 Cent |
+|---|---|---|---|---|
+| Sinus 60 Hz | 100 % | 2,4 | 2,6 | 0,0 % |
+| Sinus 100 Hz | 100 % | 0,0 | 0,1 | 0,0 % |
+| Sinus 150 Hz | 100 % | 0,0 | 0,0 | 0,0 % |
+| Sinus 300 Hz | 100 % | 0,0 | 0,0 | 0,0 % |
+| Sinus 380 Hz | 100 % | 0,0 | 0,0 | 0,0 % |
+| Obertonreihe 120 Hz (1/h) | 100 % | 0,1 | 0,1 | 0,0 % |
+| starker 2. Oberton, 100 Hz | 100 % | 0,0 | 0,0 | 0,0 % |
+| fehlende Grundwelle, 110 Hz | 100 % | 0,0 | 0,0 | 0,0 % |
+| Glissando 80 -> 250 Hz | 100 % | 0,1 | 0,5 | 0,0 % |
+| Glissando 300 -> 70 Hz | 100 % | 0,1 | 1,0 | 0,0 % |
+| Vibrato 140 Hz, ±0,5 Halbton | 100 % | 1,1 | 6,8 | 0,0 % |
+| 150 Hz + Rauschen, SNR 20 dB | 100 % | 0,5 | 1,4 | 0,0 % |
+| 150 Hz + Rauschen, SNR 10 dB | 100 % | 5,2 | 10,7 | 0,0 % |
+| 150 Hz + Rauschen, SNR 5 dB | 100 % | 9,6 | 26,5 | 0,0 % |
+| 150 Hz + Rauschen, SNR 0 dB | 100 % | 14,3 | 50,2 | 5,4 % |
+| weißes Rauschen | 0 % | - | - | - |
+| Stille | 0 % | - | - | - |
+
+Echte Äußerungen (alle 12 441, Endversion): Median 120,1 Hz, Mittel 128,9 Hz, ln-F0-Std 0,233, stimmhafter Anteil 53,4 % (pro Äußerung p1/p50/p99 = 0,27/0,53/0,69),
+2,7 stimmhafte Abschnitte je Sekunde, Abschnitte ≥ 6 Frames. Sprünge > 0,3 Oktaven zwischen benachbarten stimmhaften Frames: 0,049 % (856 von 1,75 Mio.; ohne Bandbegrenzung
+im Viterbi waren es 0,55 %). Vergleich mit einem einfachen YIN (CMNDF, Schwelle 0,15, 30 Äußerungen, gemessen mit Version 3 des Trackers; Version 4 entfernt nur zusätzlich kurze Inseln):
+bei beidseitig stimmhaften Frames 99,2 % Übereinstimmung (< 6 %), Oktavfehler gegenüber YIN 0,1 %. Visuell (F0 und Vielfache über dem linearen Spektrum 0–1,5 kHz) liegen F0, 2·F0, 3·F0 auf den Oberton-Kämmen.
+Geschwindigkeit: 70–300× Echtzeit je nach Last auf einem Kern (≥ 100× auf freiem Kern); für den kompletten Datensatz 4,5 min mit 2 Prozessen bei Last 10 auf 4 Kernen.
 
 ## 8. Neuaufbau und Prüfung
 
@@ -130,6 +180,6 @@ scripts/run_bg.sh prep_tts 2 nice -n 10 /home/user/.venv-stimme/bin/python scrip
 OMP_NUM_THREADS=1 /home/user/.venv-stimme/bin/python -m pytest tests/test_audio_io.py tests/test_audio_features.py tests/test_f0.py -q
 ```
 
-Gemessene Laufzeit (geteilte Maschine, 2 Prozesse): @@LAUFZEIT@@
+Gemessene Laufzeit (geteilte Maschine, 2 Prozesse): Dekodieren, Resampling, Mel und Energie (Stufe `shards`) 237 s; F0 (Stufe `f0`) 268 s; Zusammenführen und Statistik 13 s; Prüfung 5 s, zusammen rund 9 min für den kompletten Neuaufbau (11,2 h Audio) bei Maschinenlast 10 auf 4 Kernen.
 Ändert sich die Verarbeitung (Filter, Resampling, Mel), `VERSION` im Skript erhöhen; ändert sich der F0-Tracker, `F0_VERSION` in `f0.py` erhöhen,
 dann rechnet die jeweilige Stufe neu. Danach `--stage merge` und `--stage verify`.

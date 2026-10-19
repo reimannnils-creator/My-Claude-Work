@@ -107,7 +107,7 @@ a { color: var(--accent-text); }
 .logo-bg { fill: var(--accent); }
 .logo-bars { fill: var(--accent-ink); }
 .brand-text { display: grid; line-height: 1.1; }
-.wordmark { font: 600 clamp(1.7rem, 4.6vw, 2.2rem)/1 var(--font-display); letter-spacing: -.025em; }
+.wordmark { margin: 0; font: 600 clamp(1.7rem, 4.6vw, 2.2rem)/1 var(--font-display); letter-spacing: -.025em; }
 .tagline { margin-top: .28rem; font-size: .82rem; color: var(--muted); letter-spacing: .01em; }
 .top-actions { display: flex; gap: .5rem; }
 .icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; transition: border-color .15s, transform .15s; }

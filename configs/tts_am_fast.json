@@ -1,0 +1,20 @@
+{
+  "model": {
+    "d_model": 256, "n_heads": 4,
+    "enc_layers": 4, "enc_ff": 768, "enc_kernel": 3,
+    "dec_layers": 4, "dec_ff": 768, "dec_kernel": 3,
+    "reduction": 2, "dropout": 0.0,
+    "dur_hidden": 256, "dur_layers": 2, "dur_kernel": 3, "dur_dropout": 0.1,
+    "var_hidden": 128, "var_layers": 2, "var_kernel": 3, "var_dropout": 0.1,
+    "postnet_layers": 0
+  },
+  "train": {
+    "max_frames": 8000, "max_utts": 64,
+    "lr": 1.0e-3, "min_lr_ratio": 0.02, "warmup_steps": 500, "betas": [0.9, 0.98], "weight_decay": 0.01,
+    "grad_clip": 1.0, "ema_decay": 0.999, "seed": 1,
+    "mel_weight_mode": "raw",
+    "loss_weights": {"mel": 1.0, "mel_post": 1.0, "dur": 1.0, "pitch": 0.5, "voiced": 0.1, "energy": 0.5, "gv": 0.05},
+    "eval_every_min": 6.0, "ckpt_every_min": 8.0, "val_utts": 60, "log_every_s": 30.0, "max_hours": 3.0
+  },
+  "data": {"max_utt_frames": 1100}
+}
