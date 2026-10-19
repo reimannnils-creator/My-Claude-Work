@@ -1,0 +1,9 @@
+{
+ "beam_size": 24,
+ "lm_weight": 0.2,
+ "word_bonus": 0.5,
+ "oov_penalty": -5.0,
+ "oov_char_penalty": -1.0,
+ "token_prune": -10.0,
+ "top_k": 20
+}

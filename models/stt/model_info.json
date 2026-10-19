@@ -1,0 +1,14 @@
+{
+ "path": "/home/user/My-Claude-Work/models/stt/model.pt",
+ "size_mb": 37.33,
+ "n_params": 18610688,
+ "dev": {
+  "cer": 0.12759540367406963,
+  "wer": 0.3699309101832382,
+  "ctc": 0.9038109361434237,
+  "n": 200,
+  "step": 18072
+ },
+ "step": 18072,
+ "train_hours": 5.908070523212777
+}
