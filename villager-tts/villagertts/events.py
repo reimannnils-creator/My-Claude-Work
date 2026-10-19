@@ -8,16 +8,59 @@ voice's base pitch (the villager rests at ~100 Hz, so +12 st is ~200 Hz).
 
 from __future__ import annotations
 
+import json
+import os
+
 from .units import Unit
 from .util import hash_pm
+
+FIT_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "event_fit.json")
+_FIT: dict | None = None
+
+
+def load_fit() -> dict:
+    """Per-take refinements found by ``tools/fit_events.py`` (log-mel match to the originals)."""
+    global _FIT
+    if _FIT is None:
+        try:
+            with open(FIT_FILE, encoding="utf-8") as fh:
+                _FIT = json.load(fh)
+        except (OSError, ValueError):
+            _FIT = {}
+    return _FIT
+
+
+def apply_overrides(units: list[Unit], ov: list[dict]) -> None:
+    """Apply one override dict per unit (see ``tools/fit_events.py`` for the meaning of the keys)."""
+    for u, o in zip(units, ov):
+        if "dur" in o:
+            u.dur *= o["dur"]
+        if "gap" in o:
+            u.gap_after = o["gap"]
+        if "onset_dur" in o:
+            u.onset_dur = o["onset_dur"]
+        if "pitch" in o or "glide" in o:
+            last = u.contour[-1][1]
+            g = o.get("glide", 1.0)
+            u.contour = [(f, last + g * (p - last) + o.get("pitch", 0.0)) for f, p in u.contour]
+        if "energy" in o:
+            u.energy *= o["energy"]
+        for k in ("voicing", "breath", "growl", "creak"):
+            if k in o:
+                setattr(u, k, o[k])
+        if "grit" in o:
+            u.grit *= o["grit"]
 
 
 def _u(contour, dur, onset="h", v1="@", v2=None, coda="", **kw) -> Unit:
     return Unit(onset=onset, v1=v1, v2=v2, coda=coda, dur=dur, contour=contour, **kw)
 
 
-def event_units(name: str, variant: int = 0, seed: int = 0) -> list[Unit]:
-    """Return the units for event ``name``; ``variant`` picks one of several takes."""
+def event_units(name: str, variant: int = 0, seed: int = 0, overrides: list | None = None) -> list[Unit]:
+    """Return the units for event ``name``; ``variant`` picks one of several takes.
+
+    ``overrides`` replaces the stored per-take refinements (used by the fitting tool).
+    """
     n_var = VARIANTS.get(name)
     if n_var is None:
         raise ValueError(f"Unbekanntes Ereignis {name!r}")
@@ -96,6 +139,9 @@ def event_units(name: str, variant: int = 0, seed: int = 0) -> list[Unit]:
     else:                                                      # pragma: no cover
         raise ValueError(f"Unbekanntes Ereignis {name!r}")
 
+    ov = overrides if overrides is not None else load_fit().get(f"{name}:{v}")
+    if ov:
+        apply_overrides(units, ov)
     grit = GRIT.get(name, 1.0)
     for u in units:
         u.contour = [(f, p + lift) for f, p in u.contour]

@@ -112,7 +112,11 @@ nicht ein Plateau. Phrasenenden:
 4. Ergebnis: **1,8 dB RMS** Restfehler des Testsignals (Villager), **1,0 dB** (Zombie).
 
 Anschließend wurden Rauigkeit (Hauch-Pegel → HNR 4,5 dB wie im Original) und die Dauer/Tonhöhenverläufe der
-Geräusche (`events.py`) nachgezogen. Der Rundreise-Test in `tests/test_calibrate.py` prüft, dass bekannte Stimmen
+Geräusche (`events.py`) nachgezogen. Zuletzt hat `tools/fit_events.py` jedes Geräusch einzeln feinjustiert: Dauer, Pausen,
+Onset-Länge, Tonhöhen-Offset und Gleitergröße, Energie, Stimmanteil, Hauch, Growl, Creak und Rauschboden werden
+(begrenzt und mit leichtem Zug zum handgebauten Startpunkt) so optimiert, dass das *onset-ausgerichtete Log-Mel-Spektrogramm*
+(`villagertts/melmetric.py`: 64 Mel-Bänder, 10 ms, mittlere dB-Abweichung) dem Original möglichst gleicht. Das Ergebnis
+liegt als `villagertts/event_fit.json` im Paket und wird von `events.py` über die Handformen gelegt. Der Rundreise-Test in `tests/test_calibrate.py` prüft, dass bekannte Stimmen
 wiedergefunden werden.
 
 ### Bekannte Abweichungen

@@ -110,6 +110,8 @@ Weitere Werkzeuge (brauchen `matplotlib`, teils `praat-parselmouth`):
 | `tools/spectrogram.py a.wav b.wav -o bild.png` | Spektrogramm + Tonhöhenverlauf |
 | `tools/compare.py "ambient:0=idle1.wav" -o v.png` | Original und Synthese übereinander |
 | `tools/ltas_plot.py ref*.wav -o ltas.png` | Langzeitspektrum Original vs. Synthese |
+| `tools/measure.py ORDNER` | Tabelle Original vs. Synthese (Tonhöhe, Formanten, HNR, Spektrum) |
+| `tools/fit_events.py ORDNER` | Geräusche per Log-Mel-Abgleich an die Originale anpassen |
 | `tools/dump_golden.py` | Referenzdaten für Ports (Browser-Version) |
 
 ## Lip-Sync / Timing
