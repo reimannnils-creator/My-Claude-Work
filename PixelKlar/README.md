@@ -53,6 +53,38 @@ heruntergeladen.
 - Voreinstellungen als JSON speichern/laden, auch für die Kommandozeile
 - GPU-Beschleunigung über ONNX Runtime (CUDA, DirectML, CoreML, ROCm), sonst CPU
 
+## Offline-HTML-Version (ohne Installation)
+
+Zusätzlich gibt es PixelKlar als **eine einzige HTML-Datei**, die komplett offline im Browser
+läuft – ohne Python, ohne Installation, ohne Internet. Programm, KI-Laufzeit (ONNX Runtime
+WebAssembly) und Modelle stecken in der Datei selbst:
+
+| Datei | Größe | Enthaltene KI |
+|---|---|---|
+| `web/dist/PixelKlar.html` | 85 MB | ISNet (Freistellen, empfohlen), U²-Net Mini, MobileSAM (Klick-Auswahl), MI-GAN (Objektentfernung) |
+| `web/dist/PixelKlar-Lite.html` | 45 MB | U²-Net Mini, MobileSAM, MI-GAN |
+
+Einfach doppelklicken bzw. in Chrome, Edge, Firefox (ab 114) oder Safari (ab 16.4) öffnen.
+Funktionen: Freistellen mit allen Masken-Einstellungen, Korrekturpinsel, KI-Auswahl per Klick und
+Rechteck, Lasso, Zauberstab, Objektentfernung, alle Hintergrundarten mit Schatten und Kontur,
+Vergleichs-/Masken-/Überlagerungsansicht, Rückgängig, Zuschnitt, Größe ändern, Export (PNG, WebP,
+JPEG), Zwischenablage, Stapelverarbeitung als ZIP und Voreinstellungen.
+
+Größere Modelle lassen sich über **Modelle → ONNX-Modell laden** von der Festplatte nachladen,
+z. B. `lama_fp32.onnx` (beste Objektentfernung) oder `isnet-anime.onnx`. BiRefNet und BRIA RMBG 2.0
+brauchen über 4 GB Arbeitsspeicher und laufen wegen der WebAssembly-Grenze nur in der
+Desktop-Version. Bilder werden zum Bearbeiten auf maximal 4096 px (einstellbar bis 8192 px)
+verkleinert.
+
+Neu bauen (lädt fehlende Teile einmalig herunter, benötigt `pip install onnx onnxruntime`):
+
+```bash
+python web/build.py            # vollständige Version
+python web/build.py --lite     # kleinere Version ohne ISNet
+node web/tests/imgproc.test.js # Tests der Bildverarbeitung
+node web/tests/e2e.mjs web/dist/PixelKlar.html   # Browser-Test (Playwright)
+```
+
 ## Installation & Start
 
 Voraussetzung: **Python 3.10 oder neuer** ([python.org](https://www.python.org/downloads/);
