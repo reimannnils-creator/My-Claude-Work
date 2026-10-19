@@ -53,7 +53,7 @@ def run(args) -> dict:
         opt.zero_grad(set_to_none=True)
         loss.backward()
         opt.step()
-        return float(loss)
+        return float(loss.detach())
 
     t0 = time.time()
     step()  # Warmup (bei compile: Kompilierzeit)

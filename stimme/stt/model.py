@@ -40,6 +40,37 @@ DEFAULT_MODEL_CFG: dict[str, Any] = dict(
 )
 
 
+_POOL_SIZE = 1 << 24
+_POOLS: dict[tuple, torch.Tensor] = {}
+
+
+class FastDropout(nn.Module):
+    """Dropout über einen vorberechneten Masken-Pool mit zufälligem Offset.
+
+    ``F.dropout`` (bernoulli_) kostet auf der CPU ~35 % der Schrittzeit; das Slicing eines Pools
+    ~100x weniger. Masken sind nicht i.i.d. über Schritte hinweg, für Regularisierung reicht das.
+    """
+
+    def __init__(self, p: float):
+        super().__init__()
+        self.p = float(p)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if not self.training or self.p <= 0.0:
+            return x
+        n = x.numel()
+        if n > _POOL_SIZE // 2:
+            return F.dropout(x, self.p, True)
+        key = (x.dtype, self.p)
+        pool = _POOLS.get(key)
+        if pool is None:
+            g = torch.Generator().manual_seed(1234)
+            pool = ((torch.rand(_POOL_SIZE, generator=g) >= self.p).to(x.dtype) / (1.0 - self.p))
+            _POOLS[key] = pool
+        off = int(torch.randint(0, _POOL_SIZE - n, ()))
+        return x * pool[off:off + n].view(x.shape)
+
+
 def _model_cfg(cfg: dict) -> dict:
     """Akzeptiert Vollkonfig ({"model": {...}}) oder nur den Modellteil."""
     if isinstance(cfg.get("model"), dict):
@@ -73,7 +104,7 @@ class Subsampling(nn.Module):
             c_in = channels
         self.convs = nn.ModuleList(convs)
         self.proj = nn.Linear(channels, d_model)
-        self.drop = nn.Dropout(dropout)
+        self.drop = FastDropout(dropout)
 
     def forward(self, x: torch.Tensor, x_len: torch.Tensor):
         x = x.transpose(1, 2)  # [B, mel, T]
@@ -92,7 +123,7 @@ class FeedForward(nn.Module):
         super().__init__()
         self.w1 = nn.Linear(d, d * mult)
         self.w2 = nn.Linear(d * mult, d)
-        self.drop = nn.Dropout(dropout)
+        self.drop = FastDropout(dropout)
 
     def forward(self, x):
         return self.drop(self.w2(self.drop(F.silu(self.w1(x)))))
@@ -118,7 +149,7 @@ class SelfAttention(nn.Module):
         self.h, self.dh = heads, d // heads
         self.qkv = nn.Linear(d, 3 * d)
         self.out = nn.Linear(d, d)
-        self.drop = nn.Dropout(dropout)
+        self.drop = FastDropout(dropout)
         self.attn_drop = attn_dropout
 
     def forward(self, x, attn_mask, rope):
@@ -177,7 +208,7 @@ class ConvModule(nn.Module):
         else:
             raise ValueError(f"conv_norm: {norm}")
         self.pw2 = nn.Linear(d, d)
-        self.drop = nn.Dropout(dropout)
+        self.drop = FastDropout(dropout)
 
     def forward(self, x, mask_bt):  # x [B,T,d], mask_bt [B,T] bool
         y = F.glu(self.pw1(x), dim=-1)
