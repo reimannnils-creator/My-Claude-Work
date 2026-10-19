@@ -65,8 +65,9 @@ messbar, nicht über das Gehör.
 
 * Eingaben: `manifest.jsonl`, `mel.f16`, `f0.f16`, `energy.f16` (Memmaps), `dur.u16` + `dur_index.jsonl`, Split laut Manifest
   (train / val 120 / test 120).
-* **ID-Cache** `tts/ids.jsonl` (+ `ids_meta.json` mit Symbol-Prüfsumme und Text-Hash): einmal `text_to_ids` + `wrap_ids` für alle
-  Texte (17 s), danach nur Lesen; veraltet der Cache (Symbole/Texte geändert), wird er neu gebaut.
+* **ID-Cache** `tts/ids.jsonl` (+ `ids_meta.json` mit Prüfsummen von Symbolliste, Texten und Text-Frontend-Quellen/Lexika): einmal `text_to_ids` + `wrap_ids` für alle
+  Texte (~18 s), danach nur Lesen; ändern sich Symbole, Texte oder das Frontend, wird der Cache neu gebaut. **Achtung:** die Dauern des Aligners gelten
+  für die IDs zum Zeitpunkt seiner Extraktion; weicht das Frontend inzwischen ab, meldet `load_corpus` verworfene Äußerungen (`ids_laenge_ungleich_dauern`).
 * **Prüfungen beim Laden** (nichts wird stillschweigend verworfen, der Bericht nennt jede Ursache): Dauern vorhanden und `ok`, `len(ids) == n`,
   `sum(dur) == n_frames`, Länge 24–1100 Frames, ≤ 400 Symbole.
 * **Batches**: je Epoche deterministisch (Seed, Epoche) gemischt, in Blöcken von 600 Äußerungen nach Länge sortiert, gefüllt bis

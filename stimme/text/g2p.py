@@ -215,7 +215,7 @@ def _tokenize(w: str) -> list[U]:
             i += 1
             continue
         four, three, two = w[i:i + 4], w[i:i + 3], w[i:i + 2]
-        if four in _C_DIGRAPHS4:
+        if four in _C_DIGRAPHS4 and (four != "tsch" or not units or units[-1].k == "V"):
             units.append(U("C", four, i, _HEAVY_W[four]))
             i += 4
         elif three == "chs" and units and units[-1].k == "V":
@@ -347,16 +347,21 @@ _STRESS_RULES: list[tuple[re.Pattern, int]] = [
     (re.compile(r"(?P<s>e)tt(?:e|en)$"), 3),
     (re.compile(r"(?P<s>e)ss(?:e|en)$"), 3),
     (re.compile(rf"{_C}(?P<s>a)nz(?:en)?$"), 2),
+    (re.compile(rf"{_C}(?P<s>i)nz(?:en)?$"), 2),
     (re.compile(rf"{_C}(?P<s>e)nz(?:en)?$"), 2),
     (re.compile(r"(?P<s>a)d(?:e|en)$"), 3),
 ]
 
 
-def _char_to_syll(sylls: list[Syl], idx: int) -> int | None:
+def _char_to_syll(sylls: list[Syl], idx: int, text: str = "") -> int | None:
+    """Silbe, deren Vokalgrapheme den Buchstaben ``idx`` abdeckt. Mit ``text`` muss die Übereinstimmung am Graphemende
+    liegen (``ie`` in „feier“ liegt quer zu ``ei`` + ``er`` und zählt nicht)."""
     for si, s in enumerate(sylls):
         u = s.nuc
         assert u is not None
         if u.pos <= idx < u.pos + len(u.g):
+            if text and not (idx == u.pos or (u.g.endswith(text) and idx + len(text) == u.pos + len(u.g))):
+                return None
             return si
     return None
 
@@ -370,7 +375,7 @@ def _pick_stress(word: str, sylls: list[Syl]) -> int:
             continue
         m = rx.search(word)
         if m:
-            si = _char_to_syll(sylls, m.start("s"))
+            si = _char_to_syll(sylls, m.start("s"), m.group("s"))
             if si is not None:
                 return si
     # -isch: Silbe vor der -isch-Silbe (politisch, elektrisch), nicht bei -erisch
@@ -406,7 +411,7 @@ _UNSTRESSED_OPEN = {"a": "a", "e": "e", "i": "i", "o": "o", "u": "u", "ä": "ɛ"
 _UNSTRESSED_CLOSED = {"a": "a", "e": "ɛ", "i": "ɪ", "o": "ɔ", "u": "ʊ", "ä": "ɛ", "ö": "œ", "ü": "ʏ", "y": "ʏ",
                       "é": "e", "è": "ɛ", "ou": "ʊ"}
 _DIPH = {"ei": "aɪ", "ai": "aɪ", "ey": "aɪ", "ay": "aɪ", "eu": "ɔʏ", "äu": "ɔʏ", "au": "aʊ", "oy": "ɔʏ"}
-_AMBI = {"bb", "dd", "ff", "gg", "kk", "ll", "mm", "nn", "pp", "rr", "tt", "zz", "ss", "ck", "tz", "ng"}
+_AMBI = {"bb", "dd", "ff", "gg", "kk", "ll", "mm", "nn", "pp", "rr", "tt", "zz", "ss", "ck", "tz", "ng", "ch", "sch", "x"}
 _NATIVE_V_INIT = ("vor", "ver", "vie", "voll", "von", "vol", "vat", "vet", "vei", "vög", "völ", "vorn")
 
 
@@ -535,8 +540,11 @@ _OLD_SS = re.compile(r"(?<![aeiouäöüy])([aeiouäöü])ß(?=$|t|e)")
 
 def _old_spelling(w: str) -> str:
     """Alte Rechtschreibung (muß, wußte, schloß, gewiß): ß nach kurzem Vokal wie ss behandeln."""
-    if "ß" in w and _OLD_SS.search(w) and w.replace("ß", "ss") in _vocab():
-        return w.replace("ß", "ss")
+    if "ß" in w and _OLD_SS.search(w):
+        v = _vocab()
+        new = w.replace("ß", "ss")
+        if v.get(w, 0) >= 3 and v.get(new, 0) >= 3:  # beide Schreibungen belegt: alte Rechtschreibung
+            return new
     return w
 
 
@@ -588,6 +596,8 @@ def _rules_word(w: str, *, init: bool = True, stress_default: bool = True) -> li
                     # uch: lang (Buch, Tuch, suchen, suchte); Sucht/Frucht kurz
                     long_ = len(s.cluster) == 1 or (len(s.cluster) == 2 and s.cluster[1].g == "t" and not final_syl)
         vph = _vowel_ph(u, stressed, long_, closed, post_tonic, final_syl)
+        if not stressed and final_syl and u.g == "o" and len(s.coda) == 1 and s.coda[0].g == "r" and n >= 2:
+            vph = ["oː"]  # Doktor, Motor, Pastor, Rektor
         # Silbe zusammensetzen
         syl_ph: list[str] = []
         if s.init and init and not onset_ph and si == 0:
@@ -890,11 +900,16 @@ _NUMW = {"null": "nʊl", "eins": "aɪns", "ein": "aɪn", "eine": "aɪnə", "zwei
          "neunzig": "nɔʏntsɪç", "hundert": "hʊndɐt", "tausend": "taʊzənt", "und": "ʊnt", "sechzehn": "zɛçtseːn",
          "siebzehn": "ziːptseːn", "vierzehn": "fɪʁtseːn", "minus": "miːnʊs", "komma": "kɔma", "million": "mɪˈljoːn",
          "millionen": "mɪˈljoːnən", "milliarde": "mɪˈljaʁdə", "milliarden": "mɪˈljaʁdən", "billion": "bɪˈljoːn",
-         "billionen": "bɪˈljoːnən", "halb": "halp", "viertel": "fɪʁtəl", "drittel": "dʁɪtəl"}
+         "billionen": "bɪˈljoːnən", "halb": "halp", "viertel": "fɪʁtəl", "drittel": "dʁɪtəl",
+         "erst": "eːɐst", "zweit": "tsvaɪt", "dritt": "dʁɪt", "viert": "fiːɐt", "fünft": "fʏnft", "sechst": "zɛkst",
+         "siebt": "ziːpt", "neunt": "nɔʏnt", "zehnt": "tseːnt", "elft": "ɛlft", "zwölft": "tsvœlft"}
+_NUM_ENDINGS = {"": (), "e": ("ə",), "en": ("ə", "n"), "er": ("ɐ",), "es": ("ə", "s"), "em": ("ə", "m"),
+                "st": ("s", "t"), "ste": ("s", "t", "ə"), "sten": ("s", "t", "ə", "n"), "ster": ("s", "t", "ɐ"),
+                "stes": ("s", "t", "ə", "s"), "stem": ("s", "t", "ə", "m")}
 _NUMW_PARSED = {k: list(_fix_r(tuple(P.parse_ipa(v)))) for k, v in _NUMW.items()}
 _NUMW_SORTED = sorted(_NUMW, key=len, reverse=True)
 _NUM_START = re.compile(r"^(?:null|ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|zwan|dreiß|hundert|tausend|"
-                        r"million|milliard|billion|minus|komma|halb|viert|dritt)")
+                        r"million|milliard|billion|minus|komma|halb|viert|dritt|erst|zweit|fünft|sechst|siebt|neunt|zehnt|elft|zwölft)")
 
 
 def _number_word(w: str) -> list[str] | None:
@@ -903,6 +918,7 @@ def _number_word(w: str) -> list[str] | None:
         return None
     pos = 0
     pieces: list[str] = []
+    ending: tuple[str, ...] = ()
     while pos < len(w):
         for k in _NUMW_SORTED:
             if w.startswith(k, pos):
@@ -912,6 +928,10 @@ def _number_word(w: str) -> list[str] | None:
                 pos += len(k)
                 break
         else:
+            tail = w[pos:]
+            if pieces and tail in _NUM_ENDINGS:  # Ordnungs-/Beugungsendung (dritten, zwanzigste)
+                ending = _NUM_ENDINGS[tail]
+                break
             return None
     out: list[str] = []
     first = True
@@ -925,6 +945,7 @@ def _number_word(w: str) -> list[str] | None:
         out.append("ˈ" if first else "ˌ")
         out.extend(ph)
         first = False
+    out.extend(ending)
     return out
 
 

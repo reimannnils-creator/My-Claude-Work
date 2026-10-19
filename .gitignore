@@ -5,6 +5,9 @@ __pycache__/
 .pytest_cache/
 # Daten & Laufzeit-Artefakte liegen ausserhalb des Repos ($STIMME_DATA), nie committen:
 data/
+# ... aber diese beiden Verzeichnisse sind Quellcode/Testdaten (Lexika des Text-Frontends, Test-Prompts):
+!stimme/text/data/
+!tests/data/
 runs/
 *.parquet
 *.npy

@@ -32,7 +32,7 @@ Log-Mel [B,T,80] -> feste Normierung (x+7)/2,5 -> Conv1d(80->D, k=7) -> LayerNor
 * **Eingangsnormierung**: fester Skalar-Shift/Skalierung (`in_mean=-7`, `in_std=2.5`; Mittel der echten Thorsten-Log-Mels ~ -7). Das ist keine
   Datensatznormierung im Sinne von ARCHITEKTUR.md §4 – der Vokoder bekommt weiterhin **rohe** Log-Mels.
 * **Empfangsbereich**: `(1+N)*3` Frames je Seite (N=8: 27 Frames = 313 ms). Das macht das Chunking exakt (siehe unten).
-* Wahl `dim=384, N=8` -> 7,93 M Parameter (Begründung/Messungen: Abschnitt 6).
+* Wahl `dim=384, N=8` -> 7,74 M Parameter (`if`-Kopf; `direct`: 7,93 M) (Begründung/Messungen: Abschnitt 6).
 
 ## 2. Inferenz-API
 
@@ -40,6 +40,7 @@ Log-Mel [B,T,80] -> feste Normierung (x+7)/2,5 -> Conv1d(80->D, k=7) -> LayerNor
 from stimme.tts.vocoder import load_vocoder
 voc = load_vocoder()                     # Standard: models/tts/vocoder.pt; fehlt sie: RuntimeWarning + Griffin-Lim-Fallback
 wav = voc.mel_to_wav(logmel)             # [T,80] ndarray|Tensor (roh, ln) -> float32[(T-1)*256] in [-1,1]
+wav = voc.mel_to_wav(logmel, f0)         # optional f0 [T] in Hz (0 = stimmlos); wirkt nur bei Modellen mit model.f0_cond (siehe unten)
 voc.is_fallback, voc.sr (22050), voc.hop (256), voc.meta (Trainingsinfo)
 load_vocoder(path, device="cpu", precision="bf16"|"fp32", chunk_frames=400, allow_fallback=True)
 build_vocoder(cfg)                       # cfg = Checkpoint-config oder flaches Dict -> nn.Module, forward([B,T,80]) -> [B,(T-1)*256]
@@ -48,11 +49,14 @@ build_vocoder(cfg)                       # cfg = Checkpoint-config oder flaches 
 * **Chunking ohne Nähte**: Lange Mels werden in Kernstücke (`chunk_frames`=400, ~4,6 s) mit je `receptive_radius` Kontext-Frames zerlegt;
   nur die Kern-Spektren werden übernommen, zusammengesetzt und **einmal** invertiert. Wegen des endlichen Empfangsbereichs ist das Ergebnis
   gleich der Verarbeitung am Stück (fp32: Abweichung <= 1e-4 relativ, getestet für Chunk 40/64/100; bf16: nur Rundung). Kein Überblenden nötig.
+* **Optionale F0-Konditionierung** (`model.f0_cond`, Standard **aus**): 3 zusätzliche Eingangskanäle `ln(f0/125)/0,25 | stimmhaft | bekannt` (F0 aus `tts/f0.f16`, an `mel_offset` ausgerichtet).
+  Das Training würfelt F0 je Segment mit p=0,25 weg (`bekannt`=0) und verrauscht es (glatter Jitter ≤ 3 %), damit das Modell auch ohne F0 funktioniert (`mel_to_wav(mel)` ohne `f0`).
+  Gedacht als Rückfallebene, falls der Vokoder die Tonhöhe allein aus dem Mel nicht lernt (siehe Abschnitt 8); das Akustikmodell müsste dafür sein vorhergesagtes F0 mitliefern.
 * **Fallback**: ohne Checkpoint `GriffinLimVocoder` (`stimme.audio.features.griffin_lim`, 60 Iterationen), gleiche Schnittstelle, mit klarer
   deutscher Warnung (`RuntimeWarning`). `allow_fallback=False` wirft `FileNotFoundError`.
 * **Checkpoint** (ARCHITEKTUR.md §6): `{"config": {"model": {...}, "features": {...}}, "state_dict": ..., "meta": {...}}`; die Inferenz baut das
   Modell nur aus `config`. `state_dict` enthält die **EMA-Gewichte**. Trainings-Checkpoints (`ckpt_last.pt`) enthalten zusätzlich `train_state`
-  (Rohgewichte, Optimizer, Schritt, Zeit). Release: `python -m stimme.tts.vocoder export runs/NAME/ckpt_best.pt` -> `models/tts/vocoder.pt` (fp16, ~16 MB).
+  (Rohgewichte, Optimizer, Schritt, Zeit). Release: `python -m stimme.tts.vocoder export runs/NAME/ckpt_last.pt --out models/tts/vocoder.pt` (fp16, ~16 MB; nach Stufe mel `ckpt_best.pt`, nach Stufe gan `ckpt_last.pt`).
 
 ## 3. Verluste (`losses.py`)
 
@@ -88,19 +92,22 @@ python -m stimme.tts.train_vocoder --run NAME --threads 2 --max-hours 3 [--resum
   D und G je lr 2e-4, betas 0,8/0,99). Nur sinnvoll nach Stufe mel (sonst lernt D gegen Rauschen).
 * **`--mel-source DIR`** (Feintuning auf Mels des Akustikmodells): `DIR/mel.f16` hat **dasselbe Layout wie `tts/mel.f16`** (float16 `[Σ n_frames, 80]`, gleiche `manifest.jsonl`,
   gleiche `mel_offset`/`n_frames`, d. h. mit Referenzdauern/Teacher-Forcing erzeugt, rohe denormalisierte Log-Mel), optional `DIR/valid.u8` (1 Byte je Manifest-Zeile, 1 = vorhanden).
+  Optional `DIR/f0.f16` (Layout wie `tts/f0.f16`): vom Akustikmodell vorhergesagtes F0 für F0-konditionierte Modelle.
   Je Segment wird mit Wahrscheinlichkeit `aug.mel_source_mix` (0,5) das vorhergesagte statt des gestörten echten Mels benutzt; das Ziel bleibt die echte Wellenform.
   Empfohlen: Stufe mel -> Akustikmodell trainieren -> Mels vorhersagen -> `--stage mel|gan --init ... --mel-source ... ` für 30–60 min.
 
 ## 5. Evaluation (`scripts/vocoder_preview.py`)
 
 ```
-python scripts/vocoder_preview.py --ckpt runs/NAME/ckpt_best.pt --n 8        # -> $STIMME_DATA/preview/vocoder/
+python scripts/vocoder_preview.py --ckpt runs/NAME/ckpt_best.pt --n 8 [--no-f0]   # -> $STIMME_DATA/preview/vocoder/ (nutzt GT-F0, wenn f0_cond)
 python scripts/vocoder_preview.py --griffinlim --n 8                         # Baseline Griffin-Lim
 ```
 
 Resynthese aus Ground-Truth-Mel (Val-Split) -> `<id>_orig.wav`, `<id>_resyn.wav`, `<id>.png` (0–11 kHz FFT 1024 und 0–4 kHz FFT 2048 für die Obertonstruktur; Original | Resynthese | Differenz in dB)
 und `summary.json`. Metriken: `mel_l1`, `stft_sc`/`stft_mag` (MR-STFT), `f0_corr` (Pearson log-F0, `stimme.audio.f0`), `f0_vuv_agree`, `f0_err_cent`,
 `harm_contrast_*` (mittlerer Pegelabstand Harmonische k·f0 zu Zwischenräumen, dB; `diff` = Resynthese - Original, ~0 gut, negativ = verschmierte Obertöne),
+`harm_null_*` (dieselbe Messung bei falschem F0 = 1,37·f0, Grundniveau der Metrik – Maximum über 3 Bins vs. 1 Bin ist positiv verzerrt) und `harm_excess_*` (= Kontrast - Null;
+die eigentliche Obertonstruktur, Resynthese ≈ Original ist gut),
 `gv_ratio` (Std der Log-Mel über die Zeit, Resynthese/Original; < 1 = überglättet), `rtf`.
 
 ### Ergebnisse (echte Thorsten-Daten; ehrlich: nur Kurzläufe)
@@ -181,10 +188,11 @@ ist 384/8 der Mittelweg (bei ausreichender CPU wäre 512/8 der nächste Kandidat
 
 ## 7. Tests
 
-`tests/test_tts_vocoder.py` (17 Tests, ~25 s auf 1 Thread): iSTFT-Länge/Rundlauf, Modellformen/Endlichkeit, Phase = Einheitsvektor, Overfit auf 2 Segmenten
-(Verlust < 50 % in 90 Schritten, ~3 s), Checkpoint-Rundlauf + fp16-Export, Chunking-Konsistenz, Eingabeprüfung, Griffin-Lim-Fallback, Verluste/Diskriminator (Hinge, LSGAN),
-Augmentation + LR-Plan, Segment-Ausrichtung (synthetisch und – falls vorhanden – echte Daten, `skipif`), `--mel-source`-Layout,
-Training + Resume + Stufe gan + Stufen-Mismatch, Bench-Modus.
+`tests/test_tts_vocoder.py` (23 Tests, ~40 s auf 1 Thread): iSTFT-Länge/Rundlauf, Modellformen/Endlichkeit, Betrag aus dem Log-Betrags-Kanal, Overfit auf 2 Segmenten
+(Verlust < 50 % in 90 Schritten, ~3 s), Checkpoint-Rundlauf + fp16-Export, Chunking-Konsistenz für beide Phasenmodi (`if`/`direct`), Phasenvorschub-Formel
+(Bin-Mitten-Sinus), Legacy-Config = `direct`, F0-Konditionierung (Modell, Chunking, NaN = unbekannt, Fehlerfall), F0-Augmentation, Eingabeprüfung,
+Griffin-Lim-Fallback, Verluste/Diskriminator (Hinge, LSGAN), Augmentation + LR-Plan, Segment-Ausrichtung (synthetisch und – falls vorhanden – echte Daten, `skipif`),
+`--mel-source`-Layout, Training + Resume + Stufe gan + Stufen-Mismatch, Training mit `f0_cond`, Bench-Modus.
 
 ## 8. Bekannte Grenzen / offene Punkte
 
@@ -202,3 +210,25 @@ Training + Resume + Stufe gan + Stufen-Mismatch, Bench-Modus.
 * **Streaming**: `mel_to_wav` ist zustandslos; für niedrige Latenz satzweise/Chunk-weise aufrufen (die Chunk-Logik ist exakt, ein zustandsbehafteter Frame-Stream ist nicht implementiert).
 * **Vorhergesagte Mels** (Akustikmodell) sind der eigentliche Ernstfall: bis dahin kennt der Vokoder nur künstliche Störungen (Rauschen/Glättung/Tilt). Das Feintuning mit `--mel-source`
   ist die wichtigste noch ausstehende Qualitätsmassnahme.
+
+## 9. Betrieb: empfohlener Ablauf (~4 h, 2 Threads)
+
+```bash
+cd /home/user/My-Claude-Work
+# 1) Stufe mel: 3 h (LR-Plan läuft über die Zeit; --resume setzt nach Abbruch fort)
+scripts/run_bg.sh vocoder_mel 2 /home/user/.venv-stimme/bin/python -m stimme.tts.train_vocoder \
+    --run vocoder_mel --threads 2 --max-hours 3 --stage mel --config configs/vocoder_main.json
+tail -f $STIMME_DATA/runs/vocoder_mel/log.txt          # Zeile je ~30 s, VAL alle 5 min
+# Zwischenkontrolle (1 Thread, ~30 s) – Zielwerte siehe unten
+/home/user/.venv-stimme/bin/python scripts/vocoder_preview.py --ckpt $STIMME_DATA/runs/vocoder_mel/ckpt_best.pt --n 8 --out $STIMME_DATA/preview/vocoder_mel
+# 2) Stufe gan: 1 h ab dem besten mel-Checkpoint
+scripts/run_bg.sh vocoder_gan 2 /home/user/.venv-stimme/bin/python -m stimme.tts.train_vocoder \
+    --run vocoder_gan --threads 2 --max-hours 1 --stage gan --init $STIMME_DATA/runs/vocoder_mel/ckpt_best.pt
+# 3) Export der Release-Gewichte (fp16)
+/home/user/.venv-stimme/bin/python -m stimme.tts.vocoder export $STIMME_DATA/runs/vocoder_gan/ckpt_last.pt --out models/tts/vocoder.pt
+```
+
+**Entscheidungsregel nach ~45–60 min Stufe mel** (aus der Zwischenkontrolle): Erwartet werden `f0_corr` deutlich > 0,5 (Ziel > 0,9) und `harm_excess_resyn` > 2 dB (Original 3,9, Griffin-Lim 2,9).
+Bleibt der Vokoder bei Tonhöhe ~0 und gleichmässigem Kamm (wie nach 10 min), ist das Netz mit Mel-Verlusten allein zu langsam: Lauf stoppen und mit `--set model.f0_cond=true`
+(F0-Eingang; das Akustikmodell muss dann sein vorhergesagtes F0 an `mel_to_wav(mel, f0)` liefern) bzw. `model.phase=direct` als Gegenprobe neu starten.
+Nach dem Akustikmodell: Feintuning mit `--mel-source` (Abschnitt 4) für 30–60 min vor oder statt der GAN-Stufe.

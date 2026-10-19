@@ -182,3 +182,13 @@ def test_evaluate_on_untrained_model_runs(syn):
     idx = dev_subset(c, 10)
     res = evaluate(m, c, eval_batches(c, idx), tok, bf16=False)
     assert res["n"] == 10 and res["cer"] > 0.5  # ungelernt -> schlecht, aber läuft
+
+
+def test_inter_ctc_delayed_start_and_overrides(syn, tmp_path):
+    cfg = _cfg(["train.schedule_steps=24", "train.eval_every_steps=1000", "train.ckpt_every_min=100",
+                "optim.inter_start_frac=0.5", "optim.inter_weight=0.3"])
+    assert cfg["optim"]["inter_start_frac"] == 0.5 and cfg["model"]["inter_ctc_layer"] == 2
+    s = train(cfg, "inter", 1, 1.0, data_dir=str(syn), run_dir=tmp_path / "run", quiet=True)
+    assert s["step"] == 24
+    assert s["dev"]["ctc"] == s["dev"]["ctc"]  # nicht NaN
+    assert (tmp_path / "run" / "summary.json").exists()

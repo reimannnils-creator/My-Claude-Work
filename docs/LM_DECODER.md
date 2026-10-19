@@ -19,12 +19,13 @@ Quellen (alles unter `$STIMME_DATA/raw`):
   Danach `normalize_transcript`, 3-40 Wörter, kein Wort > 35 Zeichen, exakte Duplikate raus, höchstens 300 Sätze je Artikel.
 * MLS-**Train**-Shards (`train-*.parquet`, nur Spalten `transcript` und `chapter_id`, kein Audio). Dev/Test werden nie geöffnet.
   Das LM sieht die Transkripte mit Gewicht 2 (Hörbuch-Domäne).
-* Ziffern: `normalize_transcript` schreibt Zahlen derzeit nicht aus (Stub); Sätze mit Ziffern werden deshalb verworfen
-  (automatische Erkennung über eine Testnormalisierung; sobald das Text-Frontend Zahlen ausschreibt, einfach neu laufen lassen).
+* Ziffern: zum Bauzeitpunkt schrieb `normalize_transcript` (damals Stub) Zahlen nicht aus; Sätze mit Ziffern wurden deshalb verworfen
+  (automatische Erkennung über eine Testnormalisierung: schreibt der Normalisierer Zahlen aus, bleiben sie erhalten). Siehe Abschnitt 6.
 
-Held-out (nie im Training): Wikipedia-Artikel mit `crc32(id) % 100 == 0` (ganze Artikel) und drei MLS-Train-Kapitel
-(`crc32(chapter_id) % 8 == 6`: Kapitel 2360, 2430, 5256 – andere Bücher/Sprecher als der Rest, also ein Stellvertreter für das
-buchfremde Dev/Test; die MLS-Train-Shards bestehen nur aus 25 Kapiteln).
+Held-out (nie im Training): Wikipedia-Artikel mit `crc32(id) % 100 == 0` (ganze Artikel) und vier MLS-Train-Kapitel
+(`crc32(chapter_id) % 8 == 6`: Kapitel 2360, 2430, 5256, 8824 – vier Sprecher, andere Bücher als der Rest, also ein Stellvertreter für das
+buchfremde Dev/Test; die MLS-Train-Shards bestehen nur aus 25 Kapiteln, das Held-out kostet das LM ca. 10 % des MLS-Textes).
+Gelesen wird dafür zusätzlich zur Spalte `transcript` die kleine Textspalte `chapter_id` (kein Audio).
 
 Ergebnis (`$STIMME_DATA/text/`):
 
@@ -169,7 +170,7 @@ Alle Zeiten auf einem **stark ausgelasteten** Rechner (Load ~10-12 auf 4 Kernen,
 
 Perplexität (ln-Mittel über Wörter **und** `</s>`, OOV als `<unk>`-Token; je niedriger desto besser). Held-out ist nie im Training:
 
-| Modell (gleiche Daten, gleiches Vokabular) | Wikipedia-Held-out | MLS-Held-out (3 fremde Kapitel) |
+| Modell (gleiche Daten, gleiches Vokabular) | Wikipedia-Held-out | MLS-Held-out (4 fremde Kapitel) |
 |---|---|---|
 | Unigramm (KN) | 2061 | 2170 |
 | Bigramm (KN, ungekürzt) | 547 | 1168 |
@@ -207,16 +208,17 @@ CPU-Zeit eines Kerns, gemessen bei Rechner-Load 12 auf 4 Kernen:
 | Beam 8 + LM | 20,2 % | 81x Echtzeit |
 | **Beam 24 + LM** | 22,2 % | **30x Echtzeit** (10,4 s CPU für 314 s Audio) |
 
-Ziel (>= 3x Echtzeit bei Beam 24) damit um den Faktor 10 übertroffen; deshalb keine numba-/C-Variante. Mit `top_k=40` halbiert sich die
-Geschwindigkeit, Beam 64 bringt ca. 9x Echtzeit. Der LM-Cache ist nicht der Engpass (zweiter Durchlauf mit warmem Cache gleich schnell).
+Ziel (>= 3x Echtzeit bei Beam 24) damit um den Faktor 10 übertroffen; deshalb keine numba-/C-Variante. Vorversuche (200k-LM): `top_k=40`
+halbiert die Geschwindigkeit, Beam 64 bringt ca. 9x Echtzeit. Der LM-Cache ist nicht der Engpass (zweiter Durchlauf mit warmem Cache gleich schnell).
 
 Wirkung von LM und Lexikon-Präfix (synthetisch, nur als Plausibilitätsprüfung):
 
 * `tune_decoder.py --selftest` (Mini-LM, verwechselbare Wortpaare gut/hut, sand/rand): greedy 58,1 %, Beam ohne LM 57,5 %, Beam + LM 0,0 %.
-  Ohne `early_oov` (Strafe erst beim Wortende) lag dieselbe Konfiguration bei 30 %, mit lm_weight >= 0,8 sogar nur bei 30-48 %: das
-  Suchproblem (richtige Hypothesen fallen aus dem Beam, weil das LM zu spät greift) und nicht das LM-Modell war die Ursache
-  (nachgewiesen: Score der Referenz höher als der des Decoder-Ergebnisses, selbst bei Beam 400).
-* Echtes LM + synthetische BPE-Posteriors, Koordinatensuche (`tune`): greedy 28,3 % -> 13,4 % mit lm_weight 0,4 / word_bonus 2 / oov_penalty -5;
+  Ohne `early_oov` (Strafe erst beim Wortende) lagen alle LM-Gewichte > 0 bei 29-32 % WER, schlechter als lm_weight 0 (17 %): ein
+  Suchfehler (richtige Hypothesen fallen aus dem Beam, weil das LM erst beim Wortende greift) und kein Modellfehler – nachgewiesen
+  durch den höheren Score der Referenz gegenüber dem Decoder-Ergebnis, selbst bei Beam 400.
+* Echtes LM (200k-Vorversuch) + synthetische BPE-Posteriors (eigener BPE-512), Beam 16, Koordinatensuche (`tune`): greedy 28,3 % -> 13,4 % mit
+  lm_weight 0,4 / word_bonus 2 / oov_penalty -5;
   `oov_char_penalty` -1,0 -> 11,1 %. Mit ungünstigen Parametern (lm_weight 1,0) steigt die WER auf 47-70 % (Wörter verschmelzen zu langen
   OOV-Zeichenketten). Das Ergebnis zeigt vor allem: die Parameter müssen am echten Modell gesucht werden, und lm_weight über ca. 0,7 ist riskant.
 * Korrektheit: Tests mit bekannter Wahrheit (Wiederholungen, Blanks, Frames), `beam=1`+LM-Gewicht 0 = greedy, LM kippt eine akustisch

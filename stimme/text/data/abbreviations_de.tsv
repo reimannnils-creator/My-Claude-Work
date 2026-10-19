@@ -1,0 +1,145 @@
+# Abkürzungen für das Text-Frontend (stimme/text/normalize.py).
+# Spalten (TAB-getrennt): Abkürzung <TAB> Ausschreibung <TAB> Flags (optional)
+# Leerzeichen in der Abkürzung sind egal ("z. B." == "z.B."); Groß-/Kleinschreibung zählt.
+# Flags: E = darf einen Satz beenden (Punkt bleibt, wenn danach ein Großbuchstabe / Textende folgt),
+#        e = Punkt nur am Textende,  D = nicht hinter einer Ziffer (dort übernimmt die Einheitenlogik),  P = nur hinter einer Ziffer,
+#        C = nur vor Großbuchstaben (Name) auflösen,  N = nur vor einer Ziffer auflösen
+# Erweitern: einfach eine Zeile anhängen; keine Code-Änderung nötig.
+z.B.	zum Beispiel
+z.T.	zum Teil
+z.Zt.	zurzeit
+z.Hd.	zu Händen
+z.B	zum Beispiel
+u.a.	unter anderem
+u.ä.	und ähnliches	E
+o.ä.	oder ähnliches	E
+u.U.	unter Umständen
+u.v.m.	und vieles mehr	E
+u.a.m.	und anderes mehr
+u.Ä.	und Ähnliches	E
+o.Ä.	oder Ähnliches	E
+d.h.	das heißt
+d.i.	das ist
+d.J.	dieses Jahres
+d.Ä.	der Ältere
+d.Jü.	der Jüngere
+i.d.R.	in der Regel
+i.A.	im Auftrag
+i.V.	in Vertretung
+i.H.v.	in Höhe von
+i.S.v.	im Sinne von
+i.S.d.	im Sinne der
+m.E.	meines Erachtens
+v.a.	vor allem
+s.o.	siehe oben	E
+s.u.	siehe unten	E
+s.a.	siehe auch
+a.D.	außer Dienst	E
+a.M.	am Main	E
+a.d.	an der
+e.V.	eingetragener Verein	E
+e.G.	eingetragene Genossenschaft	E
+n.Chr.	nach Christus	E
+v.Chr.	vor Christus	E
+usw.	und so weiter	E
+etc.	et cetera	E
+bzw.	beziehungsweise
+bspw.	beispielsweise
+ca.	circa
+ggf.	gegebenenfalls
+evtl.	eventuell
+inkl.	inklusive
+exkl.	exklusive
+zzgl.	zuzüglich
+abzgl.	abzüglich
+max.	maximal
+mind.	mindestens
+vgl.	vergleiche
+sog.	sogenannte
+Nr.	Nummer
+Nrn.	Nummern
+Str.	Straße
+Dr.	Doktor
+Prof.	Professor
+Dipl.	Diplom
+Ing.	Ingenieur
+Mag.	Magister
+Hr.	Herr	C
+Fr.	Frau	C
+Fa.	Firma
+St.	Sankt	C
+Tel.	Telefon
+Mio.	Millionen	De
+Mrd.	Milliarden	De
+Tsd.	Tausend	De
+Std.	Stunden	De
+Sek.	Sekunden	De
+Jh.	Jahrhundert	E
+Jhd.	Jahrhundert	E
+Abb.	Abbildung
+Tab.	Tabelle
+Anm.	Anmerkung
+Bd.	Band
+Bde.	Bände
+Hrsg.	Herausgeber
+Kap.	Kapitel
+Abs.	Absatz
+Art.	Artikel
+Abt.	Abteilung
+Aufl.	Auflage
+geb.	geboren
+gest.	gestorben
+verh.	verheiratet
+Verf.	Verfasser
+Red.	Redaktion
+Mwst.	Mehrwertsteuer
+MwSt.	Mehrwertsteuer
+USt.	Umsatzsteuer
+Hbf.	Hauptbahnhof
+Bf.	Bahnhof
+Gebr.	Gebrüder
+ehem.	ehemalige
+amtl.	amtlich
+allg.	allgemein
+bes.	besonders
+bez.	bezüglich
+dgl.	dergleichen
+einschl.	einschließlich
+entspr.	entsprechend
+ggü.	gegenüber
+vs.	versus
+ff.	folgende	E
+Mr.	Mister	C
+Mrs.	Missis	C
+Ms.	Miss	C
+Jr.	Junior	E
+Sr.	Senior	E
+Jan.	Januar	N
+Feb.	Februar	N
+Aug.	August	N
+Sept.	September	N
+Okt.	Oktober	N
+Nov.	November	N
+Dez.	Dezember	N
+S.	Seite	N
+Kl.	Klasse	N
+Bsp.	Beispiel
+Dtzd.	Dutzend
+Mitgl.	Mitglied
+Univ.	Universität
+Inh.	Inhaber
+Pfr.	Pfarrer	C
+Hg.	Herausgeber
+Co.	Co	E
+Ltd.	Limited	E
+Inc.	Incorporated	E
+Corp.	Corporation	E
+Dr.med.	Doktor der Medizin
+Dr.rer.nat.	Doktor rerum naturalium
+Dr.jur.	Doktor juris
+Dr.-Ing.	Doktor Ingenieur
+f.	folgende	Pe
+ff.	folgende	Pe
+med.	med
+rer.	rerum
+nat.	naturalium

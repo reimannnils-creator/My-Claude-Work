@@ -164,7 +164,6 @@ _REGNAL = {"Wilhelm", "Friedrich", "Karl", "Ludwig", "Heinrich", "Otto", "Johann
 _ROMAN_CUES = {"Kapitel", "Teil", "Band", "Abschnitt", "Akt", "Artikel", "Anhang", "Typ", "Stufe", "Klasse", "Phase",
                "Gruppe", "Paragraph", "Weltkrieg", "Szene", "Buch", "Satz", "Staffel", "Folge", "Version", "Epoche",
                "Generation", "Kategorie", "Gen", "Faktor", "Sektion", "Block"}
-_NONFEM_E_ENDINGS = ("ung", "heit", "keit", "schaft", "ion", "tät", "ik", "ur", "ei", "ie", "anz", "enz", "age", "in")
 _NOT_ADJ = {"über", "aber", "oder", "unter", "etwas", "sonder", "weder", "jeder", "dieser", "welcher", "wieder", "immer",
             "hier", "der", "mehr", "sehr", "leider", "weiter", "außer", "unser", "euer", "mancher", "jener", "solcher"}
 
@@ -199,7 +198,6 @@ _TRANS[0x7F] = " "
 _BULLET_LINE_RE = re.compile(r"(?m)^[ ]*(?:[•●▪■◦‣▸►*]|[-–](?=[ ]))[ ]+")
 _NUM_LIST_RE = re.compile(r"(?m)^[ ]*\d{1,2}[)][ ]+")
 _THIN_THOUSANDS_RE = re.compile(r"(?<=\d)[   ](?=\d{3}(?!\d))")
-_SPECIAL_RE = re.compile(r"[&+=@#§%°²³/\\|*<>~©®™†‰$€£¥…()\[\]{}\n^·•×÷±≈≤≥∞µμΩ_−–]|\.{2,}")
 _HAS_DIGIT_RE = re.compile(r"\d")
 
 
@@ -380,7 +378,6 @@ def _web_callback(m: re.Match) -> str:
 _DATE_FULL_RE = re.compile(r"(?<![\d.,])(\d{1,2})\.[ ]?(\d{1,2})\.[ ]?(\d{4}|\d{2})(?![\d])")
 _DATE_NOYEAR_RE = re.compile(r"(?<![\d.,])(\d{1,2})\.(\d{1,2})\.(?![\d])")
 _DATE_ISO_RE = re.compile(r"(?<![\d.,-])(\d{4})-(\d{2})-(\d{2})(?![\d])")
-_MONTH_YEAR_RE = re.compile(r"(?<![\d.,])(\d{1,2})/(\d{4})(?![\d/])")
 
 
 def _year2(y: str) -> int:
@@ -519,8 +516,6 @@ _REGNAL_RE = re.compile(r"(?<![\w])([A-ZÄÖÜ][a-zäöüß]+)[ ]([IVX]{1,5})(\.
 _ROMAN_CUE_RE = re.compile(r"(?<![\w])(" + "|".join(sorted(_ROMAN_CUES)) + r")[ ]([IVXLC]{1,6})(?![\w])")
 _ROMAN_ORD_RE = re.compile(r"(?<![\w])([IVXLC]{1,6})\.[ ](?=(?:Weltkrieg|Jahrhundert|Jahrtausend|Reich|Republik|Klasse|Liga|Symphonie|Sinfonie|Platz|Dynastie|Legislaturperiode|Kreuzzug|Bundesliga|Internationale))")
 _MINUS_RE = re.compile(r"(?<=\d)[ ]-[ ](?=\d)")
-_PLUS_RE = re.compile(r"(?<=\d)[ ]?\+[ ]?(?=\d)")
-_EQ_RE = re.compile(r"[ ]?=[ ]?")
 
 
 _FEM_ONE = {"Frau", "Woche", "Stunde", "Minute", "Sekunde", "Million", "Milliarde", "Mark", "Sache", "Katze", "Person",
@@ -997,7 +992,6 @@ def _finalize(s: str) -> str:
 
 
 _NL_RE = re.compile(r"[ ]*\n(?:[ ]*\n)+[ ]*")
-_SINGLE_NL_RE = re.compile(r"(?<=[^\s.,;:!?])[ ]*\n[ ]*(?=[•●▪■◦‣▸►*\-–])")
 
 
 def _handle_newlines(s: str) -> str:

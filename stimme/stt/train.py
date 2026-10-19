@@ -47,7 +47,8 @@ DEFAULTS: dict = {
     "augment": {"freq_masks": 2, "freq_width": 10, "time_masks": 2, "time_width": 40, "time_max_frac": 0.15,
                 "tempo_prob": 0.0, "tempo_range": [0.9, 1.1], "strength_start": 0.3, "ramp": 0.3},
     "optim": {"lr": 2e-3, "weight_decay": 0.01, "betas": [0.9, 0.98], "eps": 1e-8, "warmup_frac": 0.03,
-              "final_lr_frac": 0.02, "grad_clip": 5.0, "accum": 1, "ema_decay": 0.999, "inter_weight": 0.3},
+              "final_lr_frac": 0.02, "grad_clip": 5.0, "accum": 1, "ema_decay": 0.999, "inter_weight": 0.3,
+              "inter_start_frac": 0.0},
     "train": {"seed": 1, "log_every_s": 30, "ckpt_every_min": 10, "eval_every_min": 10, "eval_first_min": 4,
               "eval_utts": 200, "eval_max_frames": 40000, "bf16": True, "compile": False, "ckpt_every_steps": 0,
               "eval_every_steps": 0, "schedule_steps": 0, "clock": "wall"},
@@ -275,6 +276,7 @@ def train(cfg: dict, run: str, threads: int, max_hours: float, resume: bool = Fa
         lr = lr_at(progress, o)
         for g in opt.param_groups:
             g["lr"] = lr
+        inter_w = o["inter_weight"] if progress >= o["inter_start_frac"] else 0.0  # InterCTC erst nach dem Anlauf
         aug.strength = a["strength_start"] + (1.0 - a["strength_start"]) * min(1.0, progress / max(1e-9, a["ramp"]))
 
         tw = time.monotonic()
@@ -285,7 +287,9 @@ def train(cfg: dict, run: str, threads: int, max_hours: float, resume: bool = Fa
         l_ctc = l_int = 0.0
         for _, _, b, _ in micro:
             with torch.autocast("cpu", dtype=torch.bfloat16, enabled=t_cfg["bf16"]):
-                logits, ol, aux = fwd(b["x"], b["x_len"], return_aux=True)
+                out = fwd(b["x"], b["x_len"], return_aux=inter_w > 0)
+            logits, ol = out[0], out[1]
+            aux = out[2] if len(out) > 2 else {}
             loss_c = ctc_loss_sum(logits, ol, b["y"], b["y_len"]) / n_tok
             loss = loss_c
             l_ctc += float(loss_c.detach())

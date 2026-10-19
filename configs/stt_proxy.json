@@ -1,0 +1,11 @@
+{
+  "_doc": "Proxy-Konfiguration der Lernexperimente (docs/STT_BENCH.md): kleines Modell, 12 CPU-Minuten je Lauf. Start: python -m stimme.stt.train --config configs/stt_proxy.json --run NAME --threads 1 --max-hours 0.2 --data-dir <Experimentkorpus> --set model.inter_ctc_layer=0 --set data.bpe=bpe_512.json",
+  "model": {
+    "d_model": 160, "n_layers": 8, "n_heads": 4, "ffn_mult": 4, "conv_kernel": 15,
+    "dropout": 0.05, "strides": [2, 2, 2], "pos": "rope", "conv_norm": "layer", "inter_ctc_layer": 0
+  },
+  "data": { "bpe": "bpe_512.json", "max_frames": 8000, "min_utt_frames": 100, "max_utt_frames": 2000 },
+  "augment": { "freq_masks": 2, "freq_width": 10, "time_masks": 2, "time_width": 40, "strength_start": 0.3, "ramp": 0.3 },
+  "optim": { "lr": 2e-3, "warmup_frac": 0.06, "final_lr_frac": 0.02, "grad_clip": 5.0, "accum": 1, "ema_decay": 0.99, "inter_weight": 0.3 },
+  "train": { "seed": 1, "bf16": true, "clock": "cpu", "eval_first_min": 2, "eval_every_min": 2.5, "log_every_s": 30, "ckpt_every_min": 60 }
+}

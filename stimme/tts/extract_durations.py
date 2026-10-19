@@ -705,19 +705,33 @@ def compare_methods(ckpt: Path, data_dir: Path, n: int = 150, log=print) -> dict
         "flux_prior0": DeriveConfig(method="flux", mid_prior=0.0),
         "flux_prior1": DeriveConfig(method="flux", mid_prior=1.0),
     }
+    if model.aux is not None:
+        variants["aux"] = DeriveConfig(method="mid")
     acc = {k: {"var_sum": 0.0, "var_n": 0, "flux_sum": 0.0, "flux_n": 0, "pause1": 0, "pause_n": 0} for k in variants}
     for i in sel:
         ids = utt_ids(dv.records[i])
         mel = dv.mel_of(i)
-        lp = model.log_probs(mel).numpy()
+        lp_t, aux_t = model.log_probs_both(mel)
+        lp = lp_t.numpy()
         path, score = ctc_viterbi(lp, ids)
         if score < NEG / 2:
             continue
         first, last = token_spans(path, len(ids))
         flux1 = spectral_flux(mel, 1)
         kk = kinds[np.asarray(ids)]
+        apath = None
+        if aux_t is not None:
+            apath, ascore = seq_viterbi(aux_t.numpy(), ids)
+            if ascore < NEG / 2:
+                apath = None
         for name, cfg in variants.items():
-            d = derive_durations(first, last, len(mel), kk, mel, cfg)
+            if name == "aux":
+                if apath is None:
+                    continue
+                d = postprocess_bounds(np.concatenate([[0], np.cumsum(np.bincount(apath, minlength=len(ids)))]), kk, mel,
+                                       DeriveConfig(method="mid"))
+            else:
+                d = derive_durations(first, last, len(mel), kk, mel, cfg)
             b = np.concatenate([[0], np.cumsum(d)])
             a_ = acc[name]
             for t in range(len(ids)):

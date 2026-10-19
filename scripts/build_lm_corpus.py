@@ -149,7 +149,7 @@ def main() -> None:
     ap.add_argument("--max-sent-per-article", type=int, default=300)
     ap.add_argument("--heldout-wiki-mod", type=int, default=100, help="Artikel mit crc32(id) %% N == 0 -> Held-out")
     ap.add_argument("--heldout-mls-mod", type=int, default=8, help="Kapitel mit crc32(chapter_id) %% N == REM -> Held-out")
-    ap.add_argument("--heldout-mls-rem", type=int, default=6, help="(25 Train-Kapitel; 6 von 8 ergibt 3 Kapitel/3 Sprecher, ca. 63k Wörter)")
+    ap.add_argument("--heldout-mls-rem", type=int, default=6, help="(25 Train-Kapitel; 6 von 8 ergibt 4 Kapitel/4 Sprecher, ca. 113k Wörter)")
     ap.add_argument("--heldout-max", type=int, default=30000, help="max. Sätze je Held-out-Datei")
     ap.add_argument("--wiki-shards", nargs="+", default=["wiki-00001.parquet", "wiki-00010.parquet"])
     ap.add_argument("--max-row-groups", type=int, default=0, help="nur zum Testen: Rowgroups begrenzen")

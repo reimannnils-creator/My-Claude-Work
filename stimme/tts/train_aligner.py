@@ -130,21 +130,22 @@ def collate(data: AlignData, batch: list[int]):
 
 
 @torch.no_grad()
-def dense_labels(logits: torch.Tensor, lens: torch.Tensor, ids_list: list[list[int]], kinds: np.ndarray) -> torch.Tensor:
+def dense_labels(logits: torch.Tensor, lens: torch.Tensor, ids_list: list[list[int]], kinds: np.ndarray,
+                 mel: torch.Tensor | None = None) -> torch.Tensor:
     """Dichte Frame-Ziele (Token-ID je Frame, -100 = ignorieren) aus dem Viterbi-Alignment des aktuellen CTC-Zustands.
 
-    Dauern per Lückenmitte zwischen den CTC-Spitzen (ohne Mel); Betonungszeichen 1 Frame. Nicht ausrichtbar -> ignoriert.
+    Dauern wie bei der Extraktion (Mel-Fluss-Grenzen in der Spitzenlücke, Pausen/Marker gestaucht). Nicht ausrichtbar -> ignoriert.
     """
     lp = F.log_softmax(logits.detach().float(), dim=-1).numpy()
     out = np.full(logits.shape[:2], -100, dtype=np.int64)
-    cfg = DeriveConfig(method="mid", collapse_pauses=False)
+    cfg = DeriveConfig(method="flux" if mel is not None else "mid", collapse_pauses=mel is not None)
     for b, ids in enumerate(ids_list):
         n_f = int(lens[b])
         path, score = ctc_viterbi(lp[b, :n_f], ids)
         if score < NEG / 2:
             continue
         first, last = token_spans(path, len(ids))
-        dur = derive_durations(first, last, n_f, kinds[np.asarray(ids)], None, cfg)
+        dur = derive_durations(first, last, n_f, kinds[np.asarray(ids)], mel[b, :n_f].numpy() if mel is not None else None, cfg)
         out[b, :n_f] = np.repeat(np.asarray(ids), dur)
     return torch.from_numpy(out)
 
@@ -335,7 +336,7 @@ def main(argv: list[str] | None = None) -> int:
                     logits, aux = model(x, lens), None
             loss = ctc_loss_per_token(logits, lens, tgt, tl)
             if aux is not None:
-                labels = dense_labels(logits, lens, [data.ids[i] for i in batches[bi]], kinds)
+                labels = dense_labels(logits, lens, [data.ids[i] for i in batches[bi]], kinds, x)
                 aux_loss = F.cross_entropy(aux.float().reshape(-1, aux.shape[-1]), labels.reshape(-1), ignore_index=-100)
                 run_aux += float(aux_loss.detach())
                 loss = loss + args.aux_ce * aux_loss
