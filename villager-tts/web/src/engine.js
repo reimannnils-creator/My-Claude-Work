@@ -56,7 +56,7 @@ export class VillagerTTS {
   }
 
   // ------------------------------------------------------------------ API
-  /** Render `text`. Overrides: voice, lang, seed, speed, pitch, volume, lofi. */
+  /** Render `text`. Overrides: voice, lang, seed, speed, pitch, volume, lofi (noiseVariant: tests). */
   synthesize(text, overrides = {}) {
     return runSync(this.synthesizeSteps(text, overrides));
   }
@@ -103,8 +103,11 @@ export class VillagerTTS {
     for (let ci = 0; ci < chunks.length; ci++) {
       const [tr, t_end, chunkTimeline] = chunks[ci];
       for (const [label, s, e] of chunkTimeline) timeline.push([label, offset + s, offset + e]);
+      // `noiseVariant` (optional, tests) re-rolls only the noise: same plan, other realisation
+      const seedParts = [text, o.seed, voice.name, "noise", ci];
+      if (o.noiseVariant) seedParts.push(o.noiseVariant);
       const y = yield* scaledSteps(
-        renderSteps(tr, voice, sr, VillagerTTS.seed32(text, o.seed, voice.name, "noise", ci)),
+        renderSteps(tr, voice, sr, VillagerTTS.seed32(...seedParts)),
         ci / chunks.length, (ci + 1) / chunks.length);
       const nEnd = Math.min(y.length, Math.trunc((t_end + (ci === chunks.length - 1 ? TAIL : 0.0)) * sr));
       parts.push(y.subarray(0, nEnd));
