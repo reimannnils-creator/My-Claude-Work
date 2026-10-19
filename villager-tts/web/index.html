@@ -225,6 +225,14 @@ th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--bord
         <input id="lofi" type="range" min="0" max="1" step="0.05" value="0">
       </div>
       <div>
+        <div class="slider-head"><label for="melody">Melodie</label><output id="melody-out" for="melody"></output></div>
+        <input id="melody" type="range" min="0" max="2" step="0.05" value="1">
+      </div>
+      <div>
+        <div class="slider-head"><label for="variety">Abwechslung</label><output id="variety-out" for="variety"></output></div>
+        <input id="variety" type="range" min="0" max="1.5" step="0.05" value="1">
+      </div>
+      <div>
         <label for="seed">Seed (Variation)</label>
         <div class="seedrow">
           <input id="seed" type="number" inputmode="numeric" step="1" min="0" max="999999" value="0">

@@ -86,7 +86,7 @@ export function parse(text, lang = "auto") {
     const name = m[1].toLowerCase();
     const arg = pyStrip(m[2] || "");
     if (EVENT_NAMES.has(name)) {
-      items.push(new Item("event", { name: EVENT_ALIASES[name] ?? name, value: num(arg, 0.0) }));
+      items.push(new Item("event", { name: EVENT_ALIASES[name] ?? name, value: num(arg, -1.0) }));
     } else if (name === "pause" || name === "pausa") {
       items.push(new Item("pause", { value: duration(arg, 0.4) }));
     } else if (["pitch", "speed", "tempo", "volume", "energy", "ton", "tonhöhe"].includes(name)) {

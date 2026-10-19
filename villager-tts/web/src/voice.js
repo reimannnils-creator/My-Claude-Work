@@ -8,6 +8,7 @@ const DEFAULTS = {
   // --- pitch
   base_f0: 102.0, // Hz, resting pitch
   melody: 1.0, // scales random "mumble melody" and accents
+  variety: 1.0, // 0 = every syllable falls the same way, 1 = mixed shapes, lengths, hesitations
   // --- vocal tract
   tract: 1.0, // formant scale (<1 = bigger head, >1 = smaller)
   nasality: 0.012, // 0..1 nasal coupling during vowels

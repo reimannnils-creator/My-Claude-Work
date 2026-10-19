@@ -4,7 +4,7 @@
 import { spectrogram } from "./analysis.js";
 import { VillagerTTS } from "./engine.js";
 import { EVENT_LIST, VARIANTS } from "./events.js";
-import { VOICES } from "./voice.js";
+import { VOICES, withVoice } from "./voice.js";
 import { encodeWav } from "./wav.js";
 import { makeZip } from "./zip.js";
 
@@ -57,7 +57,7 @@ const PX_PER_SEC = 130; // horizontal scale of the syllable timeline
 
 // ------------------------------------------------------------------- persistence
 const STORE_KEY = "villager-tts-settings-v1";
-const PERSISTED = ["text", "voice", "lang", "speed", "pitch", "volume", "lofi", "seed"];
+const PERSISTED = ["text", "voice", "lang", "speed", "pitch", "volume", "lofi", "melody", "variety", "seed"];
 
 function loadSettings() {
   try {
@@ -105,6 +105,8 @@ function initForm() {
     pitch: (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmtNum(Math.abs(v), 1)} Halbtöne`,
     volume: (v) => `${Math.round(v * 100)} %`,
     lofi: (v) => (v === 0 ? "aus" : `${Math.round(v * 100)} %`),
+    melody: (v) => `${Math.round(v * 100)} %`,
+    variety: (v) => `${Math.round(v * 100)} %`,
   };
   for (const [id, fmt] of Object.entries(outputs)) {
     const el = $(id);
@@ -113,7 +115,7 @@ function initForm() {
     upd();
   }
   for (const id of PERSISTED) $(id).addEventListener("change", saveSettings);
-  for (const id of ["speed", "pitch", "volume", "lofi", "text"]) $(id).addEventListener("input", saveSettings);
+  for (const id of ["speed", "pitch", "volume", "lofi", "melody", "variety", "text"]) $(id).addEventListener("input", saveSettings);
 }
 
 function seedValue() {
@@ -129,6 +131,8 @@ function currentOptions() {
     pitch: +$("pitch").value,
     volume: +$("volume").value,
     lofi: +$("lofi").value,
+    melody: +$("melody").value,
+    variety: +$("variety").value,
     seed: seedValue(),
   };
 }
@@ -244,7 +248,9 @@ async function render(kind, arg) {
   setStatus("Berechne …");
   const t0 = performance.now();
   try {
-    const tts = new VillagerTTS({ ...o });
+    const { melody, variety, ...rest } = o;
+    const voice = withVoice(VOICES[o.voice], { melody: VOICES[o.voice].melody * melody, variety: VOICES[o.voice].variety * variety });
+    const tts = new VillagerTTS({ ...rest, voice });
     const opts = {
       signal: ac.signal,
       onProgress: (p) => {

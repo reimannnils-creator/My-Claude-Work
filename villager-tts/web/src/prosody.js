@@ -45,7 +45,7 @@ export function plan(items, voice, lang, seed = 0, pitch = 0.0, volume = 1.0, em
     } else if (item.kind === "pause") {
       units.push(new Unit({ kind: "pause", pause: item.value }));
     } else if (item.kind === "event") {
-      const variant = item.value ? BigInt(Math.trunc(item.value)) : event_count;
+      const variant = item.value >= 0 ? BigInt(Math.trunc(item.value)) : event_count;
       for (const u of event_units(item.name, variant, seed)) {
         u.contour = u.contour.map(([f, p]) => [f, p + st.pitch]);
         u.energy *= st.volume;
@@ -57,7 +57,10 @@ export function plan(items, voice, lang, seed = 0, pitch = 0.0, volume = 1.0, em
     } else if (item.kind === "phrase") {
       const [newUnits, off] = planPhrase(item, voice, lang, seed, st, prev_off, first_phrase, emphasis);
       prev_off = off;
-      for (const u of newUnits) units.push(u);
+      for (const u of newUnits) {
+        if (u.kind === "syl") u.rate *= st.speed; // [speed] also applies to spoken text
+        units.push(u);
+      }
       first_phrase = false;
     }
   }
@@ -111,10 +114,13 @@ function planPhrase(item, voice, lang, seed, st, prev_off, first_phrase, emphasi
     const plateau = register + offs[k] * mel + syl_j * mel - decl_total * (frac - 0.5)
       + (s.stress === 2 ? 0.6 : 0.0);
 
+    // contour shape: a falling "uh", an arch like "HUH", a low flat grunt and a long drawl all occur
+    const shape = pickShape(s.stress, hash01(...key, k, "shape"), voice.variety);
+
     // --- duration / energy
     let dur = NUCLEUS_DUR[s.stress] * (s.long ? 1.2 : 0.92);
-    dur *= 1.0 + 0.13 * hash_pm(...key, k, "dur");
-    let energy = ENERGY[s.stress] * st.volume;
+    dur *= 1.0 + (0.13 + 0.15 * voice.variety) * hash_pm(...key, k, "dur");
+    let energy = ENERGY[s.stress] * st.volume * (1.0 + 0.12 * voice.variety * hash_pm(...key, k, "en"));
     if (w.caps || w.emph) {
       dur *= 1.12;
       energy *= 1.22;
@@ -135,16 +141,37 @@ function planPhrase(item, voice, lang, seed, st, prev_off, first_phrase, emphasi
     const p_hum = voice.coda_hum * (s.stress === 2 ? 0.95 : s.stress === 1 ? 0.35 : 0.15);
     const hum_coda = coda === "" && hash01(...key, k, "hum") < p_hum;
 
+    if (shape === "drawl") {
+      dur *= 1.55;
+    } else if (shape === "low") {
+      dur *= 0.9;
+      energy *= 0.85;
+    }
     const u = new Unit({ onset, v1: s.v1, v2: s.v2, coda, dur, energy, hum_coda, tag: w.text });
     if (w.caps || ex) u.growl = w.caps ? 0.3 : 0.15;
     u.creak = s.stress === 0 ? 0.15 : 0.0;
-    u.contour = [[0.0, plateau + glide], [0.18, plateau + 0.72 * glide],
-      [0.42, plateau + 0.2 * glide], [0.7, plateau], [1.0, plateau - 0.7]];
+    if (shape === "arch") {
+      u.contour = [[0.0, plateau + 0.55 * glide], [0.22, plateau + 1.1 * glide],
+        [0.55, plateau + 0.35 * glide], [0.8, plateau], [1.0, plateau - 0.7]];
+    } else if (shape === "low") {
+      u.creak = Math.max(u.creak, 0.3);
+      u.contour = [[0.0, plateau + 0.3 * glide], [0.25, plateau + 0.15 * glide],
+        [0.5, plateau + 0.05 * glide], [0.75, plateau], [1.0, plateau - 0.8]];
+    } else if (shape === "drawl") {
+      u.creak = Math.max(u.creak, 0.25);
+      u.contour = [[0.0, plateau + glide], [0.3, plateau + 0.8 * glide],
+        [0.6, plateau + 0.3 * glide], [0.85, plateau], [1.0, plateau - 1.0]];
+    } else {
+      u.contour = [[0.0, plateau + glide], [0.18, plateau + 0.72 * glide],
+        [0.42, plateau + 0.2 * glide], [0.7, plateau], [1.0, plateau - 0.7]];
+    }
 
     // inter-word gap
     if (s.word_final && k < n - 1) {
       u.gap_after = 0.02 + 0.03 * hash01(...key, "gap");
       if (w.punct && ",;:".includes(w.punct[0])) u.gap_after += 0.05;
+      // now and then the villager hesitates
+      if (hash01(...key, k, "hesitate") < 0.12 * voice.variety) u.gap_after += 0.1 + 0.12 * hash01(...key, k, "hesitate2");
     }
     units.push(u);
   });
@@ -153,6 +180,18 @@ function planPhrase(item, voice, lang, seed, st, prev_off, first_phrase, emphasi
   const pause = PHRASE_PAUSE[end] ?? 0.0;
   if (pause) units.push(new Unit({ kind: "pause", pause }));
   return [units, prev_off];
+}
+
+/** Deterministic choice of a syllable's pitch shape; `variety` 0 keeps the plain falling glide. */
+function pickShape(stress, r, variety) {
+  const probs = stress === 2 ? [["arch", 0.3], ["drawl", 0.15]]
+    : stress === 1 ? [["arch", 0.2], ["low", 0.3]] : [["low", 0.55]];
+  let acc = 0.0;
+  for (const [name, p] of probs) {
+    acc += p * Math.min(variety, 1.5);
+    if (r < acc) return name;
+  }
+  return "fall";
 }
 
 /** Final-syllable intonation: statements sink, questions rise like the original "haggle". */
