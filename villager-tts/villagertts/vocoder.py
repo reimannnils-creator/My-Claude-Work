@@ -62,12 +62,13 @@ def _eq_gain(sp: np.ndarray, voiced: np.ndarray, strength: float) -> np.ndarray:
 
 def convert(speech: np.ndarray, sr_in: int, voice: Voice, seed: int = 0, shift_st: float = 0.0,
             out_sr: int = 44100, villager: float = 0.82, variety: float = 1.0,
-            squeak: float = 1.0) -> np.ndarray:
+            squeak: float = 1.0, hm: float = 0.6) -> np.ndarray:
     """Villager version of ``speech`` (float64 at ``out_sr``, not normalised).
 
     ``villager`` 0..1: 0 = the speech unchanged, 1 = as villager as it gets.
     ``squeak`` scales the register: 1 = the reference villager (~260 Hz), lower = deeper.
     ``variety`` scales the pitch range.
+    ``hm`` adds the villager's nasal 'hmm' colour (closed-mouth murmur resonances) and a slight, steady roughness.
     """
     v = float(np.clip(villager, 0.0, 1.2))
     x = np.asarray(speech, dtype=np.float64)
@@ -96,14 +97,25 @@ def convert(speech: np.ndarray, sr_in: int, voice: Voice, seed: int = 0, shift_s
         gain = 1.0 + (REF_MELODY - 1.0) * w * variety
         f0_new = reg * 2.0 ** ((gain * st + shift_st) / 12.0)
         sm = np.convolve(np.pad(f0_new, 2, mode="edge"), np.ones(5) / 5, mode="valid")
+        if hm > 0:                      # slight, slow-ish pitch roughness (jitter ~1.5 % at hm=1)
+            rng = np.random.default_rng(seed + 7)
+            jit = np.convolve(rng.standard_normal(len(sm) + 4), np.ones(3) / 3, mode="same")[2:-2]
+            sm = sm * (1.0 + 0.02 * hm * min(1.0, v) * jit)
         f0 = np.where(voiced, np.clip(sm, 60.0, 900.0), 0.0)
 
     # ---- spectrum: towards the reference voice's long-term envelope
     sp2 = sp * np.exp(2.0 * _eq_gain(sp, voiced, min(1.0, v)))[None, :]
+    if hm > 0:                          # 'hmm': nasal murmur at ~270 Hz and ~1.1 kHz, anti-resonance near 600 Hz
+        fq = np.arange(sp.shape[1]) / (sp.shape[1] - 1) * (sr / 2)
+        g = (0.55 * np.exp(-0.5 * ((fq - 270.0) / 90.0) ** 2) + 0.4 * np.exp(-0.5 * ((fq - 1100.0) / 280.0) ** 2)
+             - 0.35 * np.exp(-0.5 * ((fq - 650.0) / 120.0) ** 2))
+        sp2 = sp2 * np.exp(2.0 * hm * min(1.0, v) * g)[None, :]
 
     freq = np.arange(n_bins := ap.shape[1]) / (n_bins - 1) * (sr / 2)
     delta = np.interp(freq, [b[0] for b in AP_BANDS], [b[1] for b in AP_BANDS])
     ap2 = np.clip(ap + delta[None, :] * AP_STRENGTH * min(1.0, v), 0.0, 0.999)
+    if hm > 0:                          # a husky edge in the low harmonics
+        ap2 = np.clip(ap2 + (0.10 * hm * min(1.0, v)) * np.exp(-freq / 1500.0)[None, :], 0.0, 0.999)
 
     y = pw.synthesize(np.ascontiguousarray(f0), np.ascontiguousarray(sp2), np.ascontiguousarray(ap2), sr, FRAME_MS)
     if out_sr != sr:
