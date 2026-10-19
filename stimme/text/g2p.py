@@ -1,0 +1,688 @@
+"""Regelbasiertes deutsches Graphem-zu-Phonem-Modul (ohne gelernte Modelle, ohne externe Lexika).
+
+Ablauf pro Wort (``word_to_phonemes``):
+
+1. Ausnahmelexikon (``data/exceptions_de.tsv`` + ``data/foreign_de.tsv``), auch mit flektierten Endungen.
+2. Zerlegung: Bindestrich-Teile, Komposita (Wortliste ``data/wordlist_de.tsv`` aus den Trainingstexten),
+   unbetonte Präfixe (be-, ge-, ver-, er-, zer-, ent-, emp-).
+3. Regeln für ein Morphem: Graphem-Tokenisierung, Silbentrennung (Maximalonset), Betonung (Suffixregeln,
+   sonst erste Silbe), Vokalquantität (Gewicht der Konsonantengruppe), Reduktion (ə, ɐ), Auslautverhärtung,
+   ich-/ach-Laut, r-Vokalisierung, Glottalverschluss.
+
+Die Rückgabe von ``to_phonemes`` ist eine flache Liste von Symbolen aus ``phonemes.SYMBOLS``: Wörter durch ``<sp>``
+getrennt; Interpunktion (``, . ? ! ; : -``) steht direkt hinter dem Wort und **ersetzt** das ``<sp>`` an dieser
+Stelle; kein BOS/EOS.
+"""
+from __future__ import annotations
+
+import math
+import re
+import unicodedata
+from functools import lru_cache
+from pathlib import Path
+
+from stimme.text import phonemes as P
+
+_DATA = Path(__file__).parent / "data"
+
+_VOWEL_CH = set("aeiouäöüyéèàîôûœæ")
+
+
+# ====================================================================================================
+# Lexika
+# ====================================================================================================
+def _parse_phon(s: str, where: str = "") -> tuple[str, ...]:
+    try:
+        return tuple(P.parse_ipa(s))
+    except ValueError as exc:  # Lexikonfehler laut melden
+        raise ValueError(f"{where}: {exc}") from None
+
+
+@lru_cache(maxsize=1)
+def _lexicon() -> dict[str, tuple[str, ...]]:
+    lex: dict[str, tuple[str, ...]] = {}
+    for fname in ("exceptions_de.tsv", "foreign_de.tsv"):
+        path = _DATA / fname
+        if not path.exists():
+            continue
+        for ln, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            cols = line.split("\t")
+            if len(cols) < 2:
+                continue
+            word = cols[0].strip().lower()
+            lex[word] = _parse_phon(cols[1].strip(), f"{fname}:{ln}")
+    return lex
+
+
+@lru_cache(maxsize=1)
+def _vocab() -> dict[str, int]:
+    path = _DATA / "wordlist_de.tsv"
+    vocab: dict[str, int] = {}
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line or line[0] == "#":
+                continue
+            w, _, c = line.partition("\t")
+            vocab[w] = int(c) if c else 1
+    return vocab
+
+
+def reload_lexicon() -> None:
+    """Lexika neu einlesen (nach Änderung der TSV-Dateien, z. B. in Tests)."""
+    _lexicon.cache_clear()
+    _vocab.cache_clear()
+    word_to_phonemes.cache_clear()
+
+
+# ====================================================================================================
+# Graphem-Tokenisierung
+# ====================================================================================================
+class U:
+    """Graphemeinheit: Vokal (V), Konsonant (C) oder stummes h (H)."""
+
+    __slots__ = ("k", "g", "pos", "ph", "w", "long", "glide", "fixed")
+
+    def __init__(self, k: str, g: str, pos: int, w: int = 1):
+        self.k = k
+        self.g = g
+        self.pos = pos
+        self.w = w          # Gewicht für die Vokalquantität (Konsonanten)
+        self.long = False   # Vokal erzwungen lang (ie, aa, Dehnungs-h ...)
+        self.glide = False  # i vor Vokal (ion, ium ...): j + Vokal
+        self.fixed: tuple[str, ...] | None = None
+
+    def __repr__(self) -> str:  # pragma: no cover - Debug
+        return f"{self.k}:{self.g}"
+
+
+_FOLD = {"š": "sch", "č": "tsch", "ž": "ʒ", "ç": "ss", "ñ": "nj", "ł": "l", "đ": "d", "ć": "tsch", "ś": "sch",
+         "ź": "ʒ", "ń": "n", "ř": "rsch", "ø": "ö", "å": "o", "æ": "ä", "œ": "ö", "ÿ": "i", "î": "i", "ï": "i",
+         "í": "i", "ô": "o", "ó": "o", "ò": "o", "û": "u", "ú": "u", "ù": "u", "à": "a", "â": "a", "á": "a",
+         "ê": "è", "ë": "e", "ő": "ö", "ű": "ü", "ă": "a", "ş": "sch", "ğ": "g", "ı": "i", "ý": "i", "ě": "e",
+         "ę": "e", "ą": "a", "ů": "u", "ť": "t", "ď": "d", "ň": "n", "ľ": "l", "š": "sch"}
+_V_DIGRAPHS = ("aa", "ee", "oo", "ie", "ei", "ai", "ey", "ay", "eu", "äu", "au", "ou", "oy")
+_C_DIGRAPHS4 = ("tsch", "dsch")
+_C_DIGRAPHS3 = ("sch", "chs")
+_C_DIGRAPHS2 = ("ch", "ck", "ph", "pf", "qu", "th", "tz", "dt", "ng", "ss", "rh", "bb", "dd", "ff", "gg", "kk", "ll",
+                "mm", "nn", "pp", "rr", "tt", "zz")
+_HEAVY_W = {"ch": 2, "ck": 2, "pf": 2, "qu": 2, "tz": 2, "dt": 2, "ng": 2, "ss": 2, "sch": 2, "tsch": 2, "dsch": 2,
+            "chs": 3, "x": 2}
+_GLIDE_RE = {"ion": "io", "ial": "ia", "ium": "iu", "ius": "iu"}
+
+
+def _tokenize(w: str) -> list[U]:
+    units: list[U] = []
+    i, n = 0, len(w)
+    while i < n:
+        c = w[i]
+        if c in _VOWEL_CH:
+            two = w[i:i + 2]
+            # j-Gleitlaut: tion, lion, ium ...
+            if c == "i" and units and units[-1].k == "C":
+                tri = w[i:i + 3]
+                if tri in _GLIDE_RE and (tri != "ius" or i + 3 == n or True):
+                    u = U("V", _GLIDE_RE[tri], i)
+                    u.glide = True
+                    units.append(u)
+                    i += 2
+                    continue
+                if w[i:i + 3] == "ien" and i + 3 == n and n >= 5 and not (
+                        len(units) >= 1 and units[-1].g in ("w", "r") and n <= 5):
+                    u = U("V", "ie", i)
+                    u.glide = True
+                    units.append(u)
+                    i += 2
+                    continue
+            if two in _V_DIGRAPHS:
+                u = U("V", two, i)
+                if two in ("aa", "ee", "oo", "ie"):
+                    u.long = True
+                units.append(u)
+                i += 2
+                continue
+            units.append(U("V", c, i))
+            i += 1
+            continue
+        if c == "h":
+            if units and units[-1].k == "V" and i > 0:
+                units[-1].long = True
+                units.append(U("H", "h", i, 0))
+            else:
+                units.append(U("C", "h", i, 1))
+            i += 1
+            continue
+        if c == "ʒ":
+            units.append(U("C", "ʒ", i, 1))
+            i += 1
+            continue
+        if not c.isalpha():
+            i += 1
+            continue
+        four, three, two = w[i:i + 4], w[i:i + 3], w[i:i + 2]
+        if four in _C_DIGRAPHS4:
+            units.append(U("C", four, i, _HEAVY_W[four]))
+            i += 4
+        elif three == "chs" and units and units[-1].k == "V":
+            units.append(U("C", "chs", i, 3))
+            i += 3
+        elif three == "sch":
+            units.append(U("C", "sch", i, 2))
+            i += 3
+        elif two in _C_DIGRAPHS2:
+            w_ = _HEAVY_W.get(two, 2 if two[0] == two[1] else 1)
+            units.append(U("C", two, i, w_))
+            i += 2
+        elif c == "x":
+            units.append(U("C", "x", i, 2))
+            i += 1
+        else:
+            units.append(U("C", c, i, 1))
+            i += 1
+    return units
+
+
+# ====================================================================================================
+# Silbentrennung
+# ====================================================================================================
+_ONSET2 = {("p", "l"), ("b", "l"), ("f", "l"), ("k", "l"), ("g", "l"), ("p", "r"), ("b", "r"), ("t", "r"), ("d", "r"),
+           ("f", "r"), ("k", "r"), ("g", "r"), ("s", "p"), ("s", "t"), ("s", "k"), ("s", "l"), ("s", "m"), ("s", "n"),
+           ("s", "w"), ("k", "n"), ("g", "n"), ("p", "s"), ("z", "w"), ("t", "w"), ("sch", "l"), ("sch", "m"),
+           ("sch", "n"), ("sch", "r"), ("sch", "w"), ("pf", "l"), ("pf", "r"), ("ch", "r"), ("ch", "l"), ("th", "r"),
+           ("ph", "r"), ("ph", "l"), ("c", "r"), ("c", "l"), ("v", "r"), ("v", "l"), ("qu", "l"), ("k", "w"),
+           ("k", "v"), ("s", "z"), ("s", "c"), ("c", "k"), ("d", "w"), ("g", "w"), ("t", "s")}
+_ONSET3 = {("s", "t", "r"), ("s", "p", "r"), ("s", "p", "l"), ("s", "k", "r"), ("s", "k", "l"), ("s", "t", "l")}
+
+
+class Syl:
+    __slots__ = ("onset", "nuc", "coda", "wt", "stress", "init", "hiatus")
+
+    def __init__(self) -> None:
+        self.onset: list[U] = []
+        self.nuc: U | None = None
+        self.coda: list[U] = []
+        self.wt = 0          # Gewicht der folgenden Konsonantengruppe
+        self.stress = 0
+        self.init = False    # erste Silbe des Morphems
+        self.hiatus = False  # direkt hinter einem anderen Vokal
+
+
+def _legal_onset(cc: list[U]) -> bool:
+    if len(cc) == 1:
+        return True
+    names = tuple(u.g for u in cc)
+    if len(cc) == 2:
+        return names in _ONSET2
+    if len(cc) == 3:
+        return names in _ONSET3
+    return False
+
+
+def _syllabify(units: list[U]) -> list[Syl]:
+    nuclei = [i for i, u in enumerate(units) if u.k == "V"]
+    if not nuclei:
+        return []
+    sylls: list[Syl] = []
+    for ni, idx in enumerate(nuclei):
+        s = Syl()
+        s.nuc = units[idx]
+        sylls.append(s)
+    # Anlaut
+    first = nuclei[0]
+    sylls[0].onset = [u for u in units[:first] if u.k == "C"]
+    sylls[0].init = True
+    for k in range(len(nuclei)):
+        i = nuclei[k]
+        j = nuclei[k + 1] if k + 1 < len(nuclei) else len(units)
+        between = units[i + 1:j]
+        cc = [u for u in between if u.k == "C"]
+        sylls[k].wt = sum(u.w for u in cc)
+        if k + 1 == len(nuclei):
+            sylls[k].coda = cc
+            continue
+        if not cc:
+            sylls[k + 1].hiatus = True
+            continue
+        split = len(cc) - 1
+        for t in range(len(cc)):
+            if _legal_onset(cc[t:]):
+                split = t
+                break
+        # Doppelkonsonant/ck/tz: gehört zur nächsten Silbe als Onset (ein Phonem), zählt aber im Gewicht
+        sylls[k].coda = cc[:split]
+        sylls[k + 1].onset = cc[split:]
+    return sylls
+
+
+# ====================================================================================================
+# Betonungsregeln (Suffixe)  -> Gruppe "s" markiert den betonten Vokal
+# ====================================================================================================
+_C = "[^aeiouäöüy]"
+_STRESS_RULES: list[tuple[re.Pattern, int]] = [
+    (re.compile(rf"{_C}(?P<s>io)n(?:en|s)?$"), 2),
+    (re.compile(r"t(?P<s>ä)t(?:en)?$"), 2),
+    (re.compile(r"(?P<s>ie)r(?:en|e|es|er|em|t|te|ten|tet|st|end|ung|ungen)?$"), 3),
+    (re.compile(r"(?P<s>ei)(?:en)?$"), 2),
+    (re.compile(rf"{_C}(?P<s>u)r(?:en)?$"), 2),
+    (re.compile(r"(?P<s>e)ll(?:e|en|er|es|em)?$"), 2),
+    (re.compile(rf"{_C}(?P<s>i)st(?:en|e|in|innen)?$"), 3),
+    (re.compile(rf"{_C}(?P<s>e)nt(?:en|e|er|s)?$"), 2),
+    (re.compile(rf"{_C}(?P<s>a)nt(?:en|e|er|s)?$"), 2),
+    (re.compile(rf"{_C}(?P<s>a)t(?:en|e|es)?$"), 2),
+    (re.compile(r"(?P<s>i)smus$"), 3),
+    (re.compile(rf"{_C}(?P<s>ö)s(?:e|en|er|es)?$"), 2),
+    (re.compile(rf"{_C}(?P<s>i)v(?:e|en|er|es|em)?$"), 2),
+    (re.compile(rf"{_C}(?P<s>a)l(?:e|en|er|es|em)?$"), 2),
+    (re.compile(rf"{_C}(?P<s>a)ll$"), 2),
+    (re.compile(rf"{_C}(?P<s>[aä])r(?:e|en|er|es)?$"), 2),
+    (re.compile(r"(?P<s>eu)r(?:e|en)?$"), 2),
+    (re.compile(rf"{_C}(?P<s>i)n(?:e|en)$"), 3),
+    (re.compile(r"(?P<s>o)s(?:e|en)$"), 3),
+    (re.compile(r"(?P<s>e)tt(?:e|en)$"), 3),
+    (re.compile(r"(?P<s>e)ss(?:e|en)$"), 3),
+    (re.compile(rf"{_C}(?P<s>a)nz(?:en)?$"), 2),
+    (re.compile(rf"{_C}(?P<s>e)nz(?:en)?$"), 2),
+    (re.compile(r"(?P<s>a)d(?:e|en)$"), 3),
+]
+
+
+def _char_to_syll(sylls: list[Syl], idx: int) -> int | None:
+    for si, s in enumerate(sylls):
+        u = s.nuc
+        assert u is not None
+        if u.pos <= idx < u.pos + len(u.g):
+            return si
+    return None
+
+
+_SUFFIX_UNSTRESSED_LAST = re.compile(r"(?:ung|heit|keit|schaft|lich|isch|ig|chen|lein|nis|in|er|el|en|e)(?:en|e|es|er|em|s|n)?$")
+
+
+def _pick_stress(word: str, sylls: list[Syl]) -> int:
+    n = len(sylls)
+    if n <= 1:
+        return 0
+    for rx, minsyl in _STRESS_RULES:
+        if n < minsyl:
+            continue
+        m = rx.search(word)
+        if m:
+            si = _char_to_syll(sylls, m.start("s"))
+            if si is not None:
+                return si
+    # -ik / -ien / -ium : Gleitlaut-Silbe oder Fremdwort-Suffix
+    if n >= 3 and re.search(r"ik(?:en|er)?$", word):
+        for si in range(n - 1, -1, -1):
+            u = sylls[si].nuc
+            assert u is not None
+            if word.endswith("ik") and u.g == "i" and si == n - 1:
+                return max(0, si - 1)
+    last = sylls[-1].nuc
+    assert last is not None
+    if last.glide and last.g in ("ie", "iu") and n >= 2:
+        return max(0, n - 2)
+    return 0
+
+
+# ====================================================================================================
+# Phonemzuordnung
+# ====================================================================================================
+_VOICELESS = {"p", "t", "k", "f", "s", "ʃ", "ç", "x", "pf", "ts", "tʃ"}
+_STRESSED_LONG = {"a": "aː", "e": "eː", "i": "iː", "o": "oː", "u": "uː", "ä": "ɛː", "ö": "øː", "ü": "yː", "y": "yː",
+                  "aa": "aː", "ee": "eː", "oo": "oː", "ie": "iː", "é": "eː", "è": "ɛː", "ou": "uː"}
+_STRESSED_SHORT = {"a": "a", "e": "ɛ", "i": "ɪ", "o": "ɔ", "u": "ʊ", "ä": "ɛ", "ö": "œ", "ü": "ʏ", "y": "ʏ",
+                   "aa": "a", "ee": "ɛ", "oo": "ɔ", "ie": "iː", "é": "e", "è": "ɛ", "ou": "ʊ"}
+_UNSTRESSED_OPEN = {"a": "a", "e": "e", "i": "i", "o": "o", "u": "u", "ä": "ɛ", "ö": "ø", "ü": "y", "y": "y", "é": "e",
+                    "è": "ɛ", "ou": "u"}
+_UNSTRESSED_CLOSED = {"a": "a", "e": "ɛ", "i": "ɪ", "o": "ɔ", "u": "ʊ", "ä": "ɛ", "ö": "œ", "ü": "ʏ", "y": "ʏ",
+                      "é": "e", "è": "ɛ", "ou": "ʊ"}
+_DIPH = {"ei": "aɪ", "ai": "aɪ", "ey": "aɪ", "ay": "aɪ", "eu": "ɔʏ", "äu": "ɔʏ", "au": "aʊ", "oy": "ɔʏ"}
+_NATIVE_V_INIT = ("vor", "ver", "vie", "voll", "von", "vol", "vat", "vet", "vei", "vög", "völ", "vorn")
+
+
+def _vowel_ph(u: U, stressed: bool, long_: bool, closed: bool, post_tonic: bool, final: bool) -> list[str]:
+    g = u.g
+    if g in _DIPH:
+        return [_DIPH[g]]
+    if u.glide:
+        base = {"io": "o", "ia": "a", "iu": "u", "ie": "e"}[g]
+        if g == "ie":
+            return ["j", "ə"]
+        if stressed:
+            v = _STRESSED_LONG[base] if long_ else _STRESSED_SHORT[base]
+        else:
+            v = {"o": "o", "a": "a", "u": "ʊ"}.get(base, "a") if not closed else {"o": "ɔ", "a": "a", "u": "ʊ"}.get(base, "a")
+        return ["j", v]
+    if stressed:
+        return [_STRESSED_LONG[g] if long_ else _STRESSED_SHORT[g]]
+    if g == "e":
+        if final or post_tonic:
+            return ["ə"]
+        return ["e"] if not closed else ["ɛ"]
+    if g in ("aa", "ee", "oo", "ie"):
+        return [_STRESSED_LONG[g]]
+    if g == "y" and final:
+        return ["i"]
+    return [(_UNSTRESSED_CLOSED if closed else _UNSTRESSED_OPEN).get(g, "a")]
+
+
+def _cons_ph(u: U, units: list[U], idx: int, sylls: list[Syl], pos_in_onset: bool, init: bool, final_cons: bool,
+             prev_ph: str | None, nxt: U | None) -> list[str]:
+    g = u.g
+    if g in ("b", "d", "f", "j", "k", "l", "m", "p", "t", "n"):
+        if g == "n" and nxt is not None and nxt.g in ("k", "ck") and nxt.k == "C":
+            return ["ŋ"]
+        if g == "t" and nxt is not None and nxt.k == "V" and nxt.glide:
+            return ["ts"]
+        return [g]
+    if g in ("bb", "dd", "ff", "kk", "ll", "mm", "nn", "pp", "tt"):
+        return [g[0]]
+    if g == "gg":
+        return ["g"]
+    if g == "g":
+        return ["g"]
+    if g == "rr" or g == "r" or g == "rh":
+        return ["ʁ"]
+    if g == "h":
+        return ["h"]
+    if g == "s":
+        if nxt is not None and nxt.k == "V":
+            if prev_ph is not None and prev_ph in _VOICELESS:
+                return ["s"]
+            return ["z"]
+        if init and nxt is not None and nxt.g in ("p", "t"):
+            return ["ʃ"]
+        return ["s"]
+    if g in ("ss", "ß"):
+        return ["s"]
+    if g in ("z", "tz", "zz"):
+        return ["ts"]
+    if g == "x":
+        return ["k", "s"]
+    if g == "chs":
+        return ["k", "s"]
+    if g == "ck":
+        return ["k"]
+    if g == "c":
+        if nxt is not None and nxt.k == "V" and nxt.g[0] in "eiyäöé":
+            return ["ts"]
+        return ["k"]
+    if g == "ch":
+        if init:
+            if nxt is not None and nxt.k == "V" and nxt.g[0] in "eiäöüyé":
+                return ["ç"]
+            return ["k"]
+        # nach Vokal: ach-Laut hinter a, o, u, au
+        j = idx - 1
+        while j >= 0 and units[j].k == "H":
+            j -= 1
+        if j >= 0 and units[j].k == "V" and units[j].g in ("a", "o", "u", "au", "aa", "oo", "ou"):
+            return ["x"]
+        return ["ç"]
+    if g == "sch":
+        return ["ʃ"]
+    if g == "tsch":
+        return ["tʃ"]
+    if g == "dsch":
+        return ["dʒ"]
+    if g == "ph":
+        return ["f"]
+    if g == "pf":
+        return ["pf"]
+    if g == "th":
+        return ["t"]
+    if g == "dt":
+        return ["t"]
+    if g == "ng":
+        return ["ŋ"]
+    if g == "qu":
+        return ["k", "v"]
+    if g == "q":
+        return ["k"]
+    if g == "w":
+        return ["v"]
+    if g == "v":
+        if final_cons:
+            return ["f"]
+        if init and (nxt is not None):
+            # nativer Wortanfang: vor-, ver-, vie- ... -> f
+            word = "".join(x.g for x in units[idx:idx + 4])
+            if word.startswith(_NATIVE_V_INIT):
+                return ["f"]
+        return ["v"]
+    if g == "y":
+        return ["j"]
+    if g == "ʒ":
+        return ["ʒ"]
+    return []
+
+
+_DEVOICE = {"b": "p", "d": "t", "g": "k", "v": "f", "ʒ": "ʃ", "dʒ": "tʃ", "z": "s"}
+
+
+def _rules_word(w: str, *, init: bool = True, stress_default: bool = True) -> list[str]:
+    """Regelbasierte Aussprache eines Morphems (Kleinbuchstaben). Enthält ˈ vor der betonten Silbe."""
+    for a, b in _FOLD.items():
+        if a in w:
+            w = w.replace(a, b)
+    units = _tokenize(w)
+    sylls = _syllabify(units)
+    if not sylls:
+        # keine Vokale: Konsonanten einzeln (Kürzel wie "hm", "pst")
+        out: list[str] = []
+        for i, u in enumerate(units):
+            out.extend(_cons_ph(u, units, i, sylls, True, i == 0, i == len(units) - 1, out[-1] if out else None,
+                                units[i + 1] if i + 1 < len(units) else None))
+        return out
+    stress_idx = _pick_stress(w, sylls) if stress_default else -1
+    n = len(sylls)
+    out: list[str] = []
+    prev_ph: str | None = None
+    for si, s in enumerate(sylls):
+        u = s.nuc
+        assert u is not None
+        stressed = si == stress_idx
+        final_syl = si == n - 1
+        post_tonic = stress_idx >= 0 and si > stress_idx
+        # Onset
+        onset_ph: list[str] = []
+        for oi, ou in enumerate(s.onset):
+            idx = units.index(ou)
+            nxt = s.onset[oi + 1] if oi + 1 < len(s.onset) else u
+            ph = _cons_ph(ou, units, idx, sylls, True, init and si == 0 and oi == 0, False, onset_ph[-1] if onset_ph else prev_ph, nxt)
+            onset_ph.extend(ph)
+        # Quantität
+        closed = bool(s.coda) or (not final_syl and s.wt > 0)
+        wt = s.wt
+        long_ = False
+        if stressed:
+            long_ = u.long or u.g in ("ie",)
+            if not long_:
+                if wt == 0:
+                    long_ = True
+                elif wt == 1:
+                    long_ = True
+                elif wt == 2:
+                    # uch: lang (Buch, Tuch, suchen)
+                    nxt_c = None
+                    idx_u = units.index(u)
+                    for q in units[idx_u + 1:]:
+                        if q.k == "C":
+                            nxt_c = q
+                            break
+                        if q.k == "V":
+                            break
+                    long_ = bool(nxt_c is not None and nxt_c.g == "ch" and u.g == "u")
+        vph = _vowel_ph(u, stressed, long_, closed, post_tonic, final_syl)
+        # Silbe zusammensetzen
+        syl_ph: list[str] = []
+        if s.init and init and not onset_ph and si == 0:
+            syl_ph.append("ʔ")
+        elif s.hiatus and not onset_ph and stressed:
+            syl_ph.append("ʔ")
+        syl_ph.extend(onset_ph)
+        syl_ph.extend(vph)
+        # Koda
+        coda_units = list(s.coda)
+        for ci, cu in enumerate(coda_units):
+            idx = units.index(cu)
+            nxt = coda_units[ci + 1] if ci + 1 < len(coda_units) else (sylls[si + 1].onset[0] if si + 1 < n and sylls[si + 1].onset else (sylls[si + 1].nuc if si + 1 < n else None))
+            if cu.g in ("r", "rr", "rh"):
+                # r-Vokalisierung in der Koda
+                if vph and vph[-1] == "ə" and not stressed and cu.g == "r":
+                    syl_ph[-1] = "ɐ"
+                else:
+                    syl_ph.append("ɐ")
+                continue
+            ph = _cons_ph(cu, units, idx, sylls, False, False, ci == len(coda_units) - 1 and final_syl, syl_ph[-1] if syl_ph else None, nxt)
+            for p_ in ph:
+                syl_ph.append(_DEVOICE.get(p_, p_))
+        # -ig: ɪç
+        if (not stressed and u.g == "i" and s.coda and s.coda[0].g == "g"):
+            gi = [i for i, p_ in enumerate(syl_ph) if p_ == "k"]
+            if gi:
+                syl_ph[gi[0]] = "ç"
+            vi = [i for i, p_ in enumerate(syl_ph) if p_ in ("ɪ", "i")]
+            if vi:
+                syl_ph[vi[-1]] = "ɪ"
+        if stressed:
+            out.append("ˈ")
+        out.extend(syl_ph)
+        if syl_ph:
+            prev_ph = syl_ph[-1]
+    # t + s -> ts (innerhalb des Morphems)
+    merged: list[str] = []
+    for p_ in out:
+        if p_ == "s" and merged and merged[-1] == "t":
+            merged[-1] = "ts"
+        else:
+            merged.append(p_)
+    return merged
+
+
+# ====================================================================================================
+# Wort-Ebene
+# ====================================================================================================
+_INFL = (("ern", ("ɐ", "n")), ("en", ("ə", "n")), ("er", ("ɐ",)), ("es", ("ə", "s")), ("em", ("ə", "m")),
+         ("ten", ("t", "ə", "n")), ("te", ("t", "ə")), ("st", ("s", "t")), ("e", ("ə",)), ("n", ("n",)), ("s", ("s",)),
+         ("t", ("t",)))
+
+_LETTER_PH = {"a": ("aː",), "b": ("b", "eː"), "c": ("ts", "eː"), "d": ("d", "eː"), "e": ("eː",), "f": ("ɛ", "f"),
+              "g": ("g", "eː"), "h": ("h", "aː"), "i": ("iː",), "j": ("j", "ɔ", "t"), "k": ("k", "aː"), "l": ("ɛ", "l"),
+              "m": ("ɛ", "m"), "n": ("ɛ", "n"), "o": ("oː",), "p": ("p", "eː"), "q": ("k", "uː"), "r": ("ɛ", "ɐ"),
+              "s": ("ɛ", "s"), "t": ("t", "eː"), "u": ("uː",), "v": ("f", "aʊ"), "w": ("v", "eː"),
+              "x": ("ɪ", "k", "s"), "y": ("ʏ", "p", "s", "i", "l", "ɔ", "n"), "z": ("ts", "ɛ", "t"), "ä": ("ɛː",),
+              "ö": ("øː",), "ü": ("yː",)}
+
+
+def spell_letters(token: str) -> list[str]:
+    """Buchstabiert ein Akronym: ``BMW`` -> be em we (Phoneme, Wortgrenze ``<sp>`` zwischen den Buchstaben)."""
+    out: list[str] = []
+    letters = [c for c in token.lower() if c in _LETTER_PH]
+    for i, c in enumerate(letters):
+        ph = list(_LETTER_PH[c])
+        if ph[0] in P.VOWELS or ph[0] == "ʔ":
+            ph.insert(0, "ʔ")
+        if i == len(letters) - 1:
+            ph.insert(0, "ˈ")
+        out.extend(ph)
+        if i != len(letters) - 1:
+            out.append(P.SP_TOKEN)
+    return out
+
+
+def _syllable_count(ph: tuple[str, ...] | list[str]) -> int:
+    return sum(1 for p_ in ph if p_ in P.VOWELS)
+
+
+@lru_cache(maxsize=200_000)
+def word_to_phonemes(word: str) -> tuple[str, ...]:
+    """Aussprache eines einzelnen Wortes (ohne Pausen); Cache-fähig."""
+    w = word.lower().replace("'", "").replace("’", "")
+    lex = _lexicon()
+    if w in lex:
+        return lex[w]
+    if "-" in w:
+        parts = [p_ for p_ in w.split("-") if p_]
+        out: list[str] = []
+        for i, part in enumerate(parts):
+            ph = list(word_to_phonemes(part))
+            if i > 0:
+                ph = [("ˌ" if p_ == "ˈ" else p_) for p_ in ph]
+            out.extend(ph)
+        return tuple(out)
+    return tuple(_word_rules(w))
+
+
+def _word_rules(w: str) -> list[str]:
+    lex = _lexicon()
+    # flektierte Lexikonwörter
+    for suf, ph in _INFL:
+        if w.endswith(suf) and len(w) - len(suf) >= 3 and w[:-len(suf)] in lex:
+            base = list(lex[w[:-len(suf)]])
+            add = list(ph)
+            if base and base[-1] in ("ə",) and add and add[0] == "ə":
+                add = add[1:]
+            return base + add
+    return _rules_word(w)
+
+
+# ====================================================================================================
+# Text-Ebene
+# ====================================================================================================
+_TOKEN_RE = re.compile(r"[^\W\d_]+(?:['’\-][^\W\d_]+)*|[,.;:!?]|-+|\d+")
+_HAS_DIGIT = re.compile(r"\d")
+_PUNCT = {",": ",", ".": ".", ";": ";", ":": ":", "!": "!", "?": "?", "-": "-"}
+
+
+def _is_acronym(tok: str) -> bool:
+    if len(tok) == 1:
+        return tok.isupper()
+    letters = [c for c in tok if c.isalpha()]
+    if len(letters) < 2 or not tok.isupper() or "-" in tok or "'" in tok:
+        return False
+    low = tok.lower()
+    if low in _lexicon():
+        return False
+    if _vocab().get(low, 0) >= 5 and len(low) > 2:
+        return False
+    return len(letters) <= 6
+
+
+def to_phonemes(normalized_text: str) -> list[str]:
+    """Normalisierter Text → Liste von Phonemsymbolen (siehe Modul-Docstring für das Format)."""
+    text = normalized_text
+    if _HAS_DIGIT.search(text):
+        from stimme.text.normalize import normalize
+
+        text = normalize(text)
+    out: list[str] = []
+    pending_sp = False
+    for m in _TOKEN_RE.finditer(text):
+        tok = m.group()
+        if tok[0] in _PUNCT and (len(tok) == 1 or tok[0] == "-"):
+            if out and out[-1] != P.SP_TOKEN and out[-1] not in P.PUNCT:
+                out.append(_PUNCT[tok[0]])
+            elif out and out[-1] in P.PUNCT:
+                pass  # keine Mehrfach-Pausen
+            pending_sp = False
+            continue
+        if _is_acronym(tok):
+            ph = spell_letters(tok)
+        else:
+            ph = list(word_to_phonemes(tok))
+        if not ph:
+            continue
+        if out and out[-1] not in P.PUNCT and out[-1] != P.SP_TOKEN:
+            out.append(P.SP_TOKEN)
+        out.extend(ph)
+    # Satzzeichen am Anfang entfernen (kommt nicht vor, da oben ``out`` leer geprüft wird)
+    return out
+
+
+def text_to_ids(text: str) -> list[int]:
+    """Rohtext → Phonem-IDs: ``ids(to_phonemes(normalize(text)))``."""
+    from stimme.text.normalize import normalize
+
+    return P.encode(to_phonemes(normalize(text)))
