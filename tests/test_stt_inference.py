@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 import torch
 
-from stimme.config import RAW, RUNS
+from stimme.config import RAW, RUNS, STT_DATA
 from stimme.stt.recognizer import (
     ModelNotFoundError,
     Recognizer,
@@ -834,6 +834,39 @@ def test_vad_on_real_dev_audio_and_streaming_consistency():
             i += n
         got += sg2.flush()
         assert [(s.start, s.end) for s in got] == [(s.start, s.end) for s in segs]
+
+
+@pytest.mark.skipif(not DEV.exists() or not (STT_DATA / "fbank.u8").exists() or not (STT_DATA / "dev.jsonl").exists(),
+                    reason="STT-Datensatz ($STIMME_DATA/stt) fehlt")
+def test_inference_features_equal_training_features():
+    """Merkmalspfad des Recognizers (stt_fbank -> Quantisierungs-Roundtrip -> feat_mean/std) == fbank.u8 des Trainings."""
+    import pyarrow.parquet as pq
+    import soundfile as sf
+
+    meta = json.loads((STT_DATA / "meta.json").read_text())
+    rows = [json.loads(line) for line in (STT_DATA / "dev.jsonl").open()][:2]
+    want = {r["id"]: r for r in rows}
+    fb = np.memmap(STT_DATA / "fbank.u8", dtype=np.uint8, mode="r").reshape(-1, 80)
+    pf = pq.ParquetFile(DEV)
+    audio = {}
+    for rg in range(min(4, pf.metadata.num_row_groups)):
+        for x in pf.read_row_group(rg, columns=["id", "audio"]).to_pylist():
+            if x["id"] in want:
+                audio[x["id"]] = x["audio"]["bytes"]
+    if not audio:
+        pytest.skip("Dev-Äußerungen nicht in den ersten Row-Groups")
+    q = meta["quant"]
+    rec = Recognizer(FakeModel(), FakeTokenizer(), dict(feat_mean=meta["feat_mean"], feat_std=meta["feat_std"],
+                                                        q_min=q["q_min"], q_step=q["q_step"]), decoder_module=FakeDecoder())
+    std = np.maximum(np.asarray(meta["feat_std"], np.float32), 1e-3)
+    for uid, data in audio.items():
+        r = want[uid]
+        wav, sr = sf.read(io.BytesIO(data), dtype="float32")
+        assert sr == SR
+        ref = (fb[r["offset"] : r["offset"] + r["n_frames"]].astype(np.float32) * q["q_step"] + q["q_min"]
+               - np.asarray(meta["feat_mean"], np.float32)) / std
+        got = rec._features(wav).numpy()
+        assert got.shape == ref.shape and np.max(np.abs(got - ref)) < 1e-4
 
 
 def _latest_ckpt():

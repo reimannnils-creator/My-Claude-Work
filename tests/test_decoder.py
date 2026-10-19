@@ -215,3 +215,73 @@ def test_fixed_beam_is_not_worse_than_greedy_score():
         g = greedy_decode(logp, TOK)
         b = CTCBeamSearch(TOK, None, beam_size=24, word_bonus=0.0, top_k=V, token_prune=-30.0).decode(logp)
         assert b.am_score >= g.score - 1e-6
+
+
+# ------------------------------------------------------- Lexikon-Präfix / OOV-Strafe ----
+def test_early_oov_penalty_booked_once(mini_lm):
+    rng = random.Random(12)
+    ids = TOK.encode("qx")
+    logp, _ = make_logp(ids, rng, peak=0.99)
+    lw, wb, oov = 0.5, 1.0, -4.0
+    r = CTCBeamSearch(TOK, mini_lm, beam_size=8, lm_weight=lw, word_bonus=wb, oov_penalty=oov, oov_char_penalty=0.0).decode(logp)
+    assert r.text == "qx" and r.words == ["qx"]
+    want = lw * mini_lm.score(("<s>",), "<unk>") + oov + wb + lw * mini_lm.score(("qx",), "</s>")
+    assert r.lm_score == pytest.approx(want, abs=1e-6)  # Strafe genau einmal (früh verbucht, nicht erneut beim Wortende)
+    # Wort, das Präfix eines Vokabelworts ist, aber selbst keines ('ha' von 'haus'): Strafe erst beim Wortende
+    logp2, _ = make_logp(TOK.encode("ha"), rng, peak=0.99)
+    r2 = CTCBeamSearch(TOK, mini_lm, beam_size=8, lm_weight=lw, word_bonus=wb, oov_penalty=oov, oov_char_penalty=0.0).decode(logp2)
+    assert r2.text == "ha"
+    want2 = lw * mini_lm.score(("<s>",), "<unk>") + oov + wb + lw * mini_lm.score(("ha",), "</s>")
+    assert r2.lm_score == pytest.approx(want2, abs=1e-6)
+    # pro Zeichen ausserhalb des Lexikons
+    r3 = CTCBeamSearch(TOK, mini_lm, beam_size=8, lm_weight=lw, word_bonus=wb, oov_penalty=oov, oov_char_penalty=-0.5).decode(logp)
+    assert r3.lm_score == pytest.approx(want - 0.5, abs=1e-6)  # 'q' verlässt den Baum (Strafe), 'x' kostet ein Zeichen
+
+
+def test_lexicon_prefix_keeps_beam_on_real_words():
+    """Mit LM+Lexikon-Präfix liegt die WER auf verrauschten Posteriors weit unter dem Beam ohne LM (Selbsttest des Tuners)."""
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location("tune_decoder", Path(__file__).resolve().parents[1] / "scripts" / "tune_decoder.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    res = mod.selftest(verbose=False, n_utts=10, beam=12, rounds=1)
+    assert res["greedy_wer"] > 0.3
+    assert res["wer"] < 0.5 * res["beam_no_lm_wer"]
+    assert res["best"]["lm_weight"] > 0
+
+
+def test_logposterior_file_roundtrip(tmp_path):
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location("tune_decoder", Path(__file__).resolve().parents[1] / "scripts" / "tune_decoder.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    rng = random.Random(3)
+    lps = [mod.synth_logp(TOK.encode(t), V, rng) for t in ["das haus", "ein buch"]]
+    mod.save_logposteriors(tmp_path / "x.npz", lps, ["das haus", "ein buch"])
+    got, refs = mod.load_logposteriors(tmp_path / "x.npz")
+    assert refs == ["das haus", "ein buch"] and len(got) == 2
+    assert got[0].shape == lps[0].shape and np.allclose(got[0], lps[0], atol=0.05)
+    assert mod.wer(["a b c", "d e"], ["a b c", "d f"]) == pytest.approx(1 / 5)
+
+
+def test_edge_cases_and_order2_lm(tmp_path):
+    f = tmp_path / "c.txt"
+    f.write_text("\n".join(["das haus ist alt", "das buch ist neu"] * 20) + "\n", encoding="utf-8")
+    lm2 = NGramLM.train([str(f)], vocab_size=50, order=2, dtype=np.float32)
+    bs = CTCBeamSearch(TOK, lm2, beam_size=4)
+    empty = bs.decode(np.zeros((0, V)))
+    assert empty.text == "" and empty.tokens == [] and empty.frames == []
+    rng = random.Random(13)
+    logp, starts = make_logp(TOK.encode("das buch ist neu"), rng, peak=0.97)
+    r = bs.decode(logp)
+    assert r.text == "das buch ist neu" and r.frames == starts
+    with pytest.raises(ValueError):
+        bs.decode(np.zeros((3, V + 1)))
+    # nur Blanks -> leerer Text, auch mit LM
+    lp = np.full((6, V), -12.0)
+    lp[:, 0] = -1e-4
+    assert bs.decode(lp).text == ""

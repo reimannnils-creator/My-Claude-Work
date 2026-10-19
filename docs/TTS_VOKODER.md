@@ -107,7 +107,47 @@ PLATZHALTER_ERGEBNISSE
 
 ## 6. Benchmark und Konfigurationswahl
 
-PLATZHALTER_BENCH
+Messbedingungen (ehrlich): Der Rechner (4 Kerne) war während aller Messungen durch andere Agenten überbelegt (Load Average 6–11). Wandzeiten schwanken daher stark;
+deshalb sind **Median, Min–Max und CPU-Zeit** (`process_time`, bei 1 Thread die verlässlichere Grösse) angegeben. Messungen mit 2 Threads waren unter dieser Last
+unbrauchbar (256/6: 1,31 s Wandzeit bei 1,02 s CPU-Zeit; 384/8: 3,5 s) – Busy-Waiting der OpenMP-Threads (siehe Abschnitt 8). Aussagekräftig ist nur der 2-Thread-Echtlauf
+(Abschnitt 5: ~0,9 it/s für 384/8 B16 unter Last).
+
+**Trainingsschritt** (1 Thread, bf16-Autocast, Segment 16384 Samples, Batch 16, 6 Schritte nach 2 Aufwärmschritten; Verluste, Augmentation, EMA und Optimizer eingeschlossen):
+
+| Konfiguration (Breite/Blöcke) | Parameter | Schritt Wandzeit Median (min–max) | CPU-Zeit/Schritt | Audio-s je s |
+|---|---|---|---|---|
+| 256/6 | 2,9 M | 0,34 s (0,32–0,47) | 0,33 s | 34,9 |
+| **384/8** | 7,9 M | **0,56 s (0,53–0,68)** | 0,55 s | 21,2 |
+| 512/8 | 13,6 M | 0,79 s (0,60–1,04) | 0,71 s | 15,1 |
+| 512/10 | 16,8 M | 0,86 s (0,75–1,01) | 0,75 s | 13,9 |
+| 384/8, Batch 8 | 7,9 M | 0,30 s (0,27–0,37) | 0,28 s | 20,1 |
+| 384/8, Batch 32 | 7,9 M | 1,08 s (0,95–1,32) | 1,00 s | 22,1 |
+| GAN-Stufe 384/8, Batch 16 (D: 16 Kanäle, hop n/4, d_batch 8) | 7,9 M + D | 2,44 s (1,89–2,75) | 1,66 s | 4,9 |
+| GAN-Stufe 256/6, Batch 16 | 2,9 M + D | 2,04 s (1,75–2,26) | 1,49 s | 5,8 |
+
+(Parameterzahlen dieser Messung mit `direct`-Kopf; der Standard-`if`-Kopf hat 2 statt 3 Ausgabegruppen: 384/8 = 7,74 M.) Batchgrösse ändert den Durchsatz je Audiosekunde kaum
+(B8 -> B32: 20 -> 22 Audio-s/s), kleine Batches liefern mehr Updates je Zeit -> **Batch 16**. Die GAN-Stufe kostete mit der ersten Diskriminator-Version ~3-4x einen Mel-Schritt
+(Conv2d mit 16 Kanälen ist für AMX ineffizient); danach wurde die D-Zeitauflösung halbiert (hop = n/2: D fwd+bwd 0,65 -> 0,34 s bei B8) und beim G-Schritt auf D-Gewichtsgradienten verzichtet.
+
+**Inferenz** (Echtzeitfaktor = Audiosekunden / Rechensekunde, 1 Thread, 6 s Audio, Median (min–max) aus 4 Läufen, Standard-Modell `if`):
+
+| Breite/Blöcke | bf16 (AMX) | fp32 |
+|---|---|---|
+| 256/8 | 52 (42–61) | |
+| 384/6 | 50 (41–105) | |
+| **384/8** | **46 (42–48)** | 20,6 (18–23) |
+| 384/10 | 41 (27–42) | |
+| 512/6 | 37 (24–41) | |
+| 512/8 | 27 (22–28) | 13,9 (13–16) |
+| 512/10 | 18,5 (17,7–19,3) | |
+
+Alle Konfigurationen liegen weit über der geforderten Schwelle (5x); die Inferenz ist **nicht** der limitierende Faktor – das Trainingsbudget ist es. bf16 ist ~2,2x schneller als fp32.
+
+**Empfehlung für einen ~4-h-Lauf auf 2 Threads: Breite 384, 8 Blöcke, Batch 16 x 16384 Samples** (`configs/vocoder_main.json`).
+Begründung: 7,7 M Parameter genügen für eine Stimme; ein Schritt kostet ~0,55 CPU-s (bei 2 Threads ungestört ~0,3 s, unter Last ~1,1 s) -> ~30 k Schritte in 3 h Stufe `mel`
+(unter Last ~10 k). 512/8 bräuchte 1,3x je Schritt, 256/6 liefert 1,6x mehr Schritte, aber weniger Kapazität; ohne Zeit für einen Gleich-Rechenzeit-Vergleich über Stunden
+ist 384/8 der Mittelweg (bei ausreichender CPU wäre 512/8 der nächste Kandidat). Zeitaufteilung: **3 h Stufe `mel`, danach 1 h Stufe `gan`**
+(GAN-Schritte sind ~2-3x teurer -> ~1/3 der Schritte; reicht nur für ein Feintuning, siehe Abschnitt 8).
 
 ## 7. Tests
 

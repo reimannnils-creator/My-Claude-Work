@@ -123,6 +123,7 @@ def main(argv: list[str] | None = None) -> dict:
     ap.add_argument("--max-s", type=float, default=7.0, help="Äusserungen auf diese Dauer kürzen")
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--precision", default="bf16", choices=["bf16", "fp32"])
+    ap.add_argument("--no-f0", action="store_true", help="bei F0-konditionierten Modellen das F0 weglassen (Test der Rückfallqualität)")
     a = ap.parse_args(argv)
     torch.set_num_threads(a.threads)
 
@@ -142,8 +143,11 @@ def main(argv: list[str] | None = None) -> dict:
         mel = torch.from_numpy(np.asarray(mel_src[r["mel_offset"]:r["mel_offset"] + n_fr], dtype=np.float32))
         n = (n_fr - 1) * TTS.hop
         ref = np.asarray(data.wav[r["wav_offset"]:r["wav_offset"] + n], dtype=np.float32) / 32768.0
+        f0_in = None
+        if data.f0 is not None and not a.no_f0 and getattr(getattr(voc, "net", None), "f0_cond", False):
+            f0_in = np.asarray(data.f0[r["mel_offset"]:r["mel_offset"] + n_fr], dtype=np.float32)  # Ground-Truth-F0 (Hz)
         t0 = time.perf_counter()
-        syn = voc.mel_to_wav(mel)
+        syn = voc.mel_to_wav(mel, f0_in) if f0_in is not None else voc.mel_to_wav(mel)
         dt = time.perf_counter() - t0
         assert len(syn) == n, (len(syn), n)
         with torch.no_grad():
@@ -173,7 +177,7 @@ def main(argv: list[str] | None = None) -> dict:
         print(json.dumps({k: (round(v, 4) if isinstance(v, float) else v) for k, v in m.items()}), flush=True)
     keys = [k for k in rows[0] if k != "id"]
     summary = {k: float(np.nanmean([r[k] for r in rows])) for k in keys}
-    summary.update({"n": len(rows), "vocoder": "griffinlim" if a.griffinlim else str(a.ckpt or "models/tts/vocoder.pt"),
+    summary.update({"n": len(rows), "f0_input": bool(f0_in is not None), "vocoder": "griffinlim" if a.griffinlim else str(a.ckpt or "models/tts/vocoder.pt"),
                     "mel_source": a.mel_source or "ground_truth"})
     (out / "summary.json").write_text(json.dumps({"summary": summary, "utterances": rows}, indent=1))
     print("SUMMARY", json.dumps({k: (round(v, 4) if isinstance(v, float) else v) for k, v in summary.items()}))

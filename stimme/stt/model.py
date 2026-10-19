@@ -55,13 +55,15 @@ class FastDropout(nn.Module):
     ``residual(x, y, alpha)`` = ``x + alpha * dropout(y)`` in einem fusionierten Durchgang (addcmul).
     """
 
+    native = False  # True: F.dropout (z. B. unter torch.compile, wo der Kernel fusioniert wird)
+
     def __init__(self, p: float):
         super().__init__()
         self.p = float(p)
 
     def _mask(self, y: torch.Tensor) -> torch.Tensor | None:
         n = y.numel()
-        if n > _POOL_SIZE // 2:
+        if self.native or n > _POOL_SIZE // 2:
             return None
         key = (y.dtype, self.p)
         pool = _POOLS.get(key)

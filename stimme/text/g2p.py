@@ -100,10 +100,17 @@ def _function_words() -> frozenset[str]:
         ln.strip().lower() for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.startswith("#"))
 
 
+@lru_cache(maxsize=1)
+def _max_count() -> int:
+    v = _vocab()
+    return max(v.values()) if v else 1
+
+
 def reload_lexicon() -> None:
     """Lexika neu einlesen (nach Änderung der TSV-Dateien, z. B. in Tests)."""
     _lexicon.cache_clear()
     _vocab.cache_clear()
+    _max_count.cache_clear()
     _function_words.cache_clear()
     _decompound.cache_clear()
     word_to_phonemes.cache_clear()
@@ -151,6 +158,10 @@ def _tokenize(w: str) -> list[U]:
     i, n = 0, len(w)
     while i < n:
         c = w[i]
+        if c == "y" and i == 0 and i + 1 < n and w[i + 1] in "aeiouäöü":
+            units.append(U("C", "y", i, 1))  # Yoga, Yacht: j
+            i += 1
+            continue
         if c in _VOWEL_CH:
             two = w[i:i + 2]
             # j-Gleitlaut: tion, lion, ium ...
@@ -204,6 +215,8 @@ def _tokenize(w: str) -> list[U]:
             units.append(U("C", "ʒ", i, 1))
             i += 1
             continue
+        if c == "y" and False:
+            pass
         if not c.isalpha():
             i += 1
             continue
@@ -333,7 +346,8 @@ _STRESS_RULES: list[tuple[re.Pattern, int]] = [
     (re.compile(rf"{_C}(?P<s>i)v(?:e|en|er|es|em)?$"), 2),
     (re.compile(rf"{_C}(?P<s>a)l(?:e|en|er|es|em)?$"), 2),
     (re.compile(rf"{_C}(?P<s>a)ll$"), 2),
-    (re.compile(rf"{_C}(?P<s>[aä])r(?:e|en|er|es)?$"), 2),
+    (re.compile(r"[^aeiouäöüyb](?P<s>[aä])r(?:e|en|er|es)?$"), 2),
+    (re.compile(rf"{_C}(?P<s>o)n(?:e|en)$"), 3),
     (re.compile(rf"{_C}(?P<s>ä)n$"), 2),
     (re.compile(r"(?P<s>eu)r(?:e|en)?$"), 2),
     (re.compile(rf"{_C}(?P<s>i)n(?:e|en)$"), 3),
@@ -733,12 +747,25 @@ def _known(rest: str, strict: bool = False) -> bool:
     for suf in ("en", "e", "er", "es", "n", "s", "t", "te", "ten", "st", "ung", "ungen", "lich", "ig", "end"):
         if rest.endswith(suf) and len(rest) - len(suf) >= 3 and v.get(rest[:-len(suf)], 0) >= 2:
             return True
+    if len(rest) >= 4 and (v.get(rest + "e", 0) >= 3 or v.get(rest + "en", 0) >= 3):
+        return True
     for suf in ("en", "e", "t", "te", "ten"):  # Verbstamm + Endung (ge-mach-t)
         if rest.endswith(suf) and len(rest) > len(suf) + 2:
             stem = rest[:-len(suf)]
             for inf in (stem + "en", stem + "n"):
                 if v.get(inf, 0) >= 2:
                     return True
+    return False
+
+
+def _strong_known(rest: str) -> bool:
+    """Reststück ist ein häufiges Wort (auch flektiert): dann hat die Präfix-Analyse Vorrang vor dem Kompositum."""
+    v = _vocab()
+    if v.get(rest, 0) >= 10:
+        return True
+    for suf in ("en", "e", "er", "es", "n", "s", "t", "te", "ten", "st", "ung", "ungen"):
+        if rest.endswith(suf) and len(rest) - len(suf) >= 3 and v.get(rest[:-len(suf)], 0) >= 10:
+            return True
     return False
 
 
@@ -751,6 +778,8 @@ def _unstressed_prefix(w: str) -> str | None:
             continue  # ei/eu-Digraph: Beitrag, Geist, Beute ...
         if not _plausible_rest(rest):
             continue
+        if rest.startswith("ch") and _vocab().get(rest, 0) < 20:
+            continue  # be|cher, ge|chen ...: kein Präfix
         if pre in ("ver", "zer", "ent"):
             if pre == "ent" and rest.startswith(("e", "i")) and not _known(rest):
                 continue
@@ -774,6 +803,9 @@ _NO_PART = {"und", "der", "die", "das", "den", "dem", "des", "ein", "eine", "ein
             "ung", "lich", "isch", "keit", "heit", "ter", "der", "ler", "ner", "men", "sen", "ren", "gen", "ben", "len",
             "ber", "ger", "ist"}
 _PART_END = set("aeiouäöüybdfghklmnprstxzß")
+_SUFFIX_PARTS = {"bar", "sam", "los", "weise", "haft", "voll", "reich", "arm", "frei", "fähig", "mäßig", "artig", "förmig",
+                 "gemäß", "wert", "würdig", "zeit", "tag", "mal", "land", "stadt", "haus", "werk", "schaft", "heit", "keit",
+                 "lich", "mann", "frau", "kind", "stück", "stelle", "platz", "straße", "weg", "buch", "bild", "wasser"}
 _SHORT_PREFIXES = ("un", "an", "ab", "zu", "um")
 _SEP_PREFIXES = ("an", "ab", "auf", "aus", "bei", "ein", "mit", "nach", "vor", "zu", "um", "hin", "her", "weg", "fort",
                  "los", "hoch", "nieder", "wieder", "zurück", "voran", "vorbei", "heraus", "herein", "hinaus", "hinein",
@@ -801,8 +833,7 @@ def _decompound(w: str) -> tuple[str, ...] | None:
         return None
     if n == 6 and not w.startswith(_SEP_PREFIXES):
         return None
-    maxc = max(v.values())
-    INF = 1e9
+    maxc = _max_count()
     best: list[tuple[float, int, int] | None] = [None] * (n + 1)  # (Kosten, Vorgänger, Anzahl Teile)
     best[0] = (0.0, -1, 0)
     for pre in _SHORT_PREFIXES:  # zweibuchstabige Präfixe (unmöglich, anwalt, abfall)
@@ -831,9 +862,10 @@ def _decompound(w: str) -> tuple[str, ...] | None:
                     short_ok = True
                 if core in _NO_PART and not (core in _SEP_STRESS_OK and (i == 0 or last)):
                     continue
-                if c < 4 and not short_ok:
+                suffix_ok = last and not link and core in _SUFFIX_PARTS and c >= 1
+                if c < 4 and not short_ok and not suffix_ok:
                     continue
-                if len(core) < 4 and c < 40 and not short_ok:
+                if len(core) < 4 and c < 40 and not short_ok and not suffix_ok:
                     continue
                 if core[-1] not in _PART_END:
                     continue
@@ -944,7 +976,7 @@ def _word_rules(w: str) -> list[str]:
     if nw is not None:
         return nw
     pre = _unstressed_prefix(w)
-    if pre is not None:
+    if pre is not None and _strong_known(w[len(pre):]):
         return list(_PREFIX_PH[pre]) + _with_stress(_word_rules(w[len(pre):]))
     for sp_ in _SEP_PARTICIPLE:
         if w.startswith(sp_ + "ge") and len(w) >= len(sp_) + 6:
@@ -953,6 +985,8 @@ def _word_rules(w: str) -> list[str]:
                 return _with_stress(_simple(sp_)) + _secondary(_word_rules(rest))
     parts = _decompound(w)
     if parts is None:
+        if pre is not None:
+            return list(_PREFIX_PH[pre]) + _with_stress(_word_rules(w[len(pre):]))
         return _simple(w)
     out: list[str] = []
     for i, part in enumerate(parts):

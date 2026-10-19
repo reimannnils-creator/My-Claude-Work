@@ -59,6 +59,10 @@ ID_TO_SYMBOL: dict[int, str] = {i: s for i, s in enumerate(SYMBOLS)}
 assert len(SYMBOL_TO_ID) == N_SYMBOLS, "Doppelte Symbole im Inventar"
 
 PUNCT: tuple[str, ...] = (",", ".", "?", "!", ";", ":", "-")
+# IDs der Pausen-/Satzzeichen-Symbole und der Wortgrenze (z. B. für Dauer-/Pausenstatistik)
+PUNCT_IDS: frozenset[int] = frozenset(SYMBOLS.index(p) for p in PUNCT)
+PAUSE_IDS: frozenset[int] = PUNCT_IDS | {SYMBOLS.index(SP_TOKEN)}
+STRESS_IDS: frozenset[int] = frozenset(SYMBOLS.index(p) for p in ("ˈ", "ˌ"))
 STRESS_PRIMARY = "ˈ"
 STRESS_SECONDARY = "ˌ"
 GLOTTAL = "ʔ"

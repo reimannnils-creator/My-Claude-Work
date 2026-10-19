@@ -270,3 +270,13 @@ def test_real_lm_smoke():
     bad = lm.score_sentence("haus schönes sehr ein ist das".split())
     assert good > bad + 3
     assert lm.score(("das", "ist"), "ein") > lm.score(("das", "ist"), "zwölf") + 1
+
+
+def test_vocab_helpers(tmp_path):
+    f = _write(tmp_path / "c.txt", ["haus hof", "haus tor", "hund"])
+    lm = NGramLM.train([f], vocab_size=50, order=2, dtype=np.float32)
+    assert "haus" in lm and "xyz" not in lm and UNK not in lm
+    assert lm.has_prefix("ha") and lm.has_prefix("haus") and lm.has_prefix("h") and not lm.has_prefix("hx") and not lm.has_prefix("z")
+    assert lm.word_id("xyz") == 0
+    # OOV im Verlauf wird wie <unk> behandelt
+    assert lm.score(("xyz",), "haus") == lm.score((UNK,), "haus")

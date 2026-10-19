@@ -42,7 +42,7 @@
    "pitch": 0.5,
    "voiced": 0.1,
    "energy": 0.5,
-   "gv": 0.05
+   "gv": 0.1
   },
   "eval_every_min": 3.0,
   "ckpt_every_min": 5.0,

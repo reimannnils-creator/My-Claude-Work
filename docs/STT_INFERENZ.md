@@ -104,6 +104,17 @@ Chunk-Größen identische Segmentgrenzen (Samples) und denselben Final-Text (get
 * `detect_speech(wav, sr, min_silence_s=0.3, pad_s=0.1) -> [(start_s, end_s)]` für Offline-Splitting.
 * Konfiguration: `VADConfig`, `SegmenterConfig` (über `Recognizer(vad_config=...)` bzw. Konstruktorargumente).
 
+## Hinweise für den Server (`/v1/realtime/stt`, `/v1/audio/transcriptions`)
+
+* `Recognizer.load()` im Start-/Lazy-Pfad aufrufen und `ModelNotFoundError` abfangen (Meldung ist direkt anzeigbar).
+* `session.feed(...)` im Executor/Threadpool aufrufen (synchrone Rechnung, bis ~1 s bei einem Final mit LM).
+* Pro `feed` kommt eine `Events`-Liste: entweder über alle Elemente iterieren (vollständig) oder sie wie *ein* Partial lesen (`.text`,
+  `.is_final`, `.start`, `.end`; liefert nur das wichtigste Ereignis, bei mehreren Ereignissen im selben `feed` gehen die übrigen verloren).
+* **Sitzungsende:** `finalize()` liefert den Text der *ganzen* Sitzung, nicht nur des letzten Segments. Wer die Finals schon während der
+  Sitzung gesendet hat, nimmt für das Ende `events = session.flush()` (nur die Finals des zuletzt offenen Segments) statt `finalize().text`,
+  sonst wird der Gesamttext doppelt gesendet.
+* `Word` hat `.text`/`.word`, `.start`, `.end`, `.confidence` und ist zugleich ein 4-Tupel; `TranscribeResult.to_dict()` ist JSON-fähig.
+
 ## Verhalten im Detail
 
 * **Pegel:** je Segment wird der *aktive* Pegel (RMS der Rahmen innerhalb 25 dB unter dem 95-%-Perzentil) auf -25 dBFS gebracht
@@ -198,12 +209,12 @@ Sprache bei -48 dBFS (Rauschen -75) wird gefunden.
 
 ## Tests
 
-`pytest tests/test_stt_inference.py` (51 Tests, ~25-40 s bei 1 Thread):
+`pytest tests/test_stt_inference.py` (52 Tests, ~25-65 s bei 1 Thread, je nach Last):
 VAD (Stille, Rauschen, Klick, leise Sprache, Sprache ab Sample 0, Boden-Adaption, Chunk-Unabhängigkeit, harte Grenze, Endpoint-Latenz,
 60-s-Blockverarbeitung), Resampler-Exaktheit, Pegelnormierung, Fehlerfälle beim Laden (kein Modell/Tokenizer/Checkpoint, Vokabular-Mismatch),
 Recognizer mit Fake-Modell (Struktur, Eingabevarianten int16/Stereo/44,1 kHz, Lang-Audio, Wortzeiten/Konfidenz auf bekannten Posteriors,
 Parameter-Overrides, Thread-Sicherheit), Streaming (Gleichheit zu Offline bei zufälligen Chunks 16/44,1 kHz, Bytes mit ungeraden Grenzen,
 Lebenszyklus/Reset, parallele Sitzungen, Fehler im Zwischenergebnis, Puffergrenze), zufällig initialisiertes echtes Modell
 (`build_model`, Plumbing inkl. bf16), echter Decoder + echtes LM auf sauberen Posteriors (`test_real_decoder_*`) und, falls vorhanden,
-echte MLS-Dev-Daten (VAD) sowie ein echter Zwischen-Checkpoint unter `$STIMME_DATA/runs/*/ckpt_last.pt` (20 Dev-Äußerungen, gibt WER/CER/RTF aus;
+echte MLS-Dev-Daten (VAD; Merkmale des Recognizers == `fbank.u8` des Trainings, Abweichung 0,0 auf 2 Dev-Äußerungen, 100 % identische Werte) sowie ein echter Zwischen-Checkpoint unter `$STIMME_DATA/runs/*/ckpt_last.pt` (20 Dev-Äußerungen, gibt WER/CER/RTF aus;
 mit dem 7-Schritt-Sanity-Checkpoint `exp_sanity`: WER 1,0 / CER 1,0 = leere Ausgabe, nur Plumbing-Nachweis, **keine** Qualitätsaussage).

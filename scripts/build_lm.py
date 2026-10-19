@@ -6,7 +6,7 @@ Schritte: Zählen/Schätzen (ungekürzt) -> Pruning-Schwelle so wählen, dass di
 -> Protokoll (Parameter, Zeiten, RAM, Grössen, Perplexitäten) nach lm.bin.json.
 
 Aufruf (nice, lange Läufe über scripts/run_bg.sh):
-    python scripts/build_lm.py [--vocab-size 200000] [--order 3] [--max-mb 55] [--mls-weight 2] [--baselines]
+    python scripts/build_lm.py [--vocab-size 250000] [--order 3] [--max-mb 55] [--mls-weight 2] [--baselines]
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--text-dir", default=str(TEXT_DATA))
     ap.add_argument("--out", default=None, help="Standard: <text-dir>/lm.bin")
-    ap.add_argument("--vocab-size", type=int, default=200_000)
+    ap.add_argument("--vocab-size", type=int, default=250_000)
     ap.add_argument("--order", type=int, default=3)
     ap.add_argument("--mls-weight", type=int, default=2, help="Gewicht der MLS-Transkripte (Hörbuch-Domäne)")
     ap.add_argument("--theta", type=float, default=None, help="feste Pruning-Schwelle (nats); sonst Suche nach --max-mb")

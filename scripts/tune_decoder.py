@@ -177,7 +177,7 @@ def tune(logps, refs, tokenizer, lm, grid: dict | None = None, search: str = "co
 
 
 # -------------------------------------------------------------------------- Selbsttest ----
-def selftest(verbose: bool = True, n_utts: int = 40) -> dict:
+def selftest(verbose: bool = True, n_utts: int = 40, beam: int = 24, rounds: int = 2) -> dict:
     """Synthetische Posteriors + Mini-LM mit akustisch verwechselbaren Wortpaaren (gut/hut, sand/rand): das LM muss die WER
     gegenüber dem Beam ohne LM deutlich senken."""
     import tempfile
@@ -196,8 +196,39 @@ def selftest(verbose: bool = True, n_utts: int = 40) -> dict:
         lm = NGramLM.train([str(f)], vocab_size=100, order=3, dtype=np.float32)
     refs = [" ".join(rng.choice(templ)) for _ in range(n_utts)]
     logps = [synth_logp(tok.encode(r), tok.n_vocab, rng, boost=4.0, noise=0.7, p_swap=0.2, margin=0.8) for r in refs]
-    return tune(logps, refs, tok, lm, grid={"lm_weight": [0.0, 0.4, 0.8, 1.2], "word_bonus": [0.0, 1.0, 2.0], "beam_size": [24], "oov_penalty": [-5.0], "oov_char_penalty": [-0.5]},
-                verbose=verbose)
+    return tune(logps, refs, tok, lm, grid={"lm_weight": [0.0, 0.4, 0.8, 1.2], "word_bonus": [0.0, 1.0, 2.0], "beam_size": [beam], "oov_penalty": [-5.0],
+                                 "oov_char_penalty": [-0.5]}, rounds=rounds, verbose=verbose)
+
+
+# ------------------------------------------------------------------------------ Benchmark ----
+def bench(refs_file, bpe_path, lm_path, n: int = 24, boost: float = 7.0, beams: Sequence[int] = (8, 24), params: dict | None = None,
+          seed: int = 1, frame_s: float = 0.08) -> list[dict]:
+    """Echtzeitfaktor (CPU-Zeit) und WER auf *synthetischen* Posteriors aus Referenzsätzen (nur Geschwindigkeitsmessung/Plausibilität;
+    echte Werte erst mit dem trainierten Modell)."""
+    from stimme.stt.lm import NGramLM
+    from stimme.text.bpe import BPETokenizer
+
+    tok = BPETokenizer.load(bpe_path)
+    lm = NGramLM.load(lm_path)
+    lines = [l.strip() for l in open(refs_file, encoding="utf-8") if l.strip()]
+    rng = random.Random(seed)
+    refs = [lines[i] for i in rng.sample(range(len(lines)), min(n, len(lines)))]
+    logps = [synth_logp(tok.encode(r), tok.n_vocab, rng, boost=boost, noise=1.0, p_swap=0.15) for r in refs]
+    audio_s = sum(len(lp) for lp in logps) * frame_s
+    rows = [{"name": "greedy", "wer": wer(refs, [greedy_decode(lp, tok).text for lp in logps])}]
+    base = {"lm_weight": 0.5, "word_bonus": 1.0, "token_prune": -10.0, "top_k": 20}
+    base.update(params or {})
+    for name, use_lm in (("Beam ohne LM", False), ("Beam + LM", True)):
+        for beam in beams:
+            dec = CTCBeamSearch(tok, lm if use_lm else None, beam_size=beam, **({k: v for k, v in base.items() if use_lm or k not in ("lm_weight",)}))
+            t0 = time.process_time()
+            hyps = [dec.decode(lp).text for lp in logps]
+            cpu = time.process_time() - t0
+            rows.append({"name": f"{name}, beam {beam}", "wer": wer(refs, hyps), "cpu_s": cpu, "audio_s": audio_s, "x_realtime": audio_s / cpu})
+    for r in rows:
+        extra = f"  {r['x_realtime']:6.1f}x Echtzeit (CPU {r['cpu_s']:.2f} s für {r['audio_s']:.0f} s Audio)" if "cpu_s" in r else ""
+        print(f"{r['name']:24s} WER {r['wer'] * 100:6.2f} %{extra}", flush=True)
+    return rows
 
 
 # --------------------------------------------------------------------------------- CLI ----
@@ -217,14 +248,20 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--top-k", type=int, default=20)
     ap.add_argument("--out", help="schreibt das beste Parameter-Set als JSON (z. B. decode.json)")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--bench", metavar="REFS.txt", help="Geschwindigkeits-/Plausibilitätsmessung mit synthetischen Posteriors aus diesen Sätzen")
     a = ap.parse_args(argv)
 
     if a.selftest:
         res = selftest()
         print(json.dumps({"best": res["best"], "wer": res["wer"], "greedy_wer": res["greedy_wer"], "beam_no_lm_wer": res["beam_no_lm_wer"]}, indent=1))
         return
+    if a.bench:
+        if not (a.bpe and a.lm):
+            ap.error("--bench braucht --bpe und --lm")
+        bench(a.bench, a.bpe, a.lm, n=a.n or 24)
+        return
     if not (a.logp and a.bpe):
-        ap.error("--logp und --bpe sind nötig (oder --selftest)")
+        ap.error("--logp und --bpe sind nötig (oder --selftest/--bench)")
     from stimme.stt.lm import NGramLM
     from stimme.text.bpe import BPETokenizer
 

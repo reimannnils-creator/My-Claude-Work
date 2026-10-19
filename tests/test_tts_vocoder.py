@@ -171,6 +171,39 @@ def test_legacy_checkpoint_config_is_direct_phase():
         V.build_vocoder({"phase": "x"})
 
 
+def test_f0_conditioning_model_and_chunking():
+    net = _randomize(V.build_vocoder({"dim": 48, "num_layers": 2, "f0_cond": True}))
+    assert net.f0_cond and net.embed.in_channels == 83
+    mel = torch.randn(1, 150, 80) * 2 - 5
+    f0 = torch.full((1, 150), 120.0)
+    f0[0, 40:60] = 0.0  # stimmlos
+    w_f0, w_none = net(mel, f0), net(mel)
+    assert w_f0.shape == w_none.shape == (1, 149 * 256) and not torch.allclose(w_f0, w_none)  # F0 wirkt
+    f_nan = torch.full_like(f0, float("nan"))
+    assert torch.allclose(net(mel, f_nan), w_none)  # NaN == unbekannt == kein F0
+    feats = V.VocoderNet.f0_features(f0, mel)
+    assert feats.shape == (1, 150, 3) and feats[0, 50, 1] == 0 and feats[0, 10, 1] == 1 and torch.all(feats[..., 2] == 1)
+    voc = V.Vocoder(net, precision="fp32", chunk_frames=40)
+    full = V.Vocoder(net, precision="fp32", chunk_frames=10_000)
+    a, b = voc.mel_to_wav(mel[0], f0[0].numpy()), full.mel_to_wav(mel[0], f0[0].numpy())
+    assert np.abs(a - b).max() <= 1e-4 * (np.abs(b).max() + 1e-6)
+    with pytest.raises(ValueError):
+        voc.mel_to_wav(mel[0], np.zeros(100, np.float32))
+    # Modell ohne f0_cond ignoriert F0 stillschweigend
+    plain = V.Vocoder(V.build_vocoder(TINY), precision="fp32")
+    assert np.array_equal(plain.mel_to_wav(mel[0], f0[0].numpy()), plain.mel_to_wav(mel[0]))
+
+
+def test_augment_f0():
+    f0 = torch.full((64, 50), 130.0)
+    f0[:, 20:30] = 0.0
+    out = TV.augment_f0(f0, TV.DEFAULT_CFG["aug"], torch.Generator().manual_seed(0))
+    nan_rows = torch.isnan(out).all(1)
+    assert 0.05 < nan_rows.float().mean() < 0.6 and not torch.isnan(out[~nan_rows]).any()
+    kept = out[~nan_rows]
+    assert torch.all(kept[:, 20:30] == 0) and (kept[:, :20] / 130.0).log().abs().max() < 0.2
+
+
 def test_mel_to_wav_input_validation():
     voc = V.Vocoder(V.build_vocoder(TINY))
     assert voc.mel_to_wav(np.zeros((1, 80), np.float32)).shape == (0,)
@@ -235,14 +268,14 @@ def test_segment_alignment(syn_data):
     """Eingabe-Mel-Frames ``k..k+S`` == Mel des Wellenform-Segments (Rand-Frames ausgenommen): exakte Ausrichtung."""
     data = TV.TTSData(syn_data)
     sp = TV.SegmentSampler(data, "train", 8192, seed=1)
-    mel, wav, is_pred = sp.batch(6)
-    assert mel.shape == (6, 33, 80) and wav.shape == (6, 8192) and not is_pred.any()
+    mel, wav, is_pred, f0 = sp.batch(6)
+    assert mel.shape == (6, 33, 80) and wav.shape == (6, 8192) and not is_pred.any() and f0.shape == (6, 33)
     ref = tts_mel(wav)
     assert (mel[:, 2:-2] - ref[:, 2:-2]).abs().max() < 0.02  # nur float16-Rundung
     # um 1 Frame verschobene Wellenform würde deutlich abweichen -> Test hat Aussagekraft
     assert (mel[:, 2:-2, :] - tts_mel(torch.roll(wav, 256, 1))[:, 2:-2]).abs().mean() > 0.05
-    fm, fw = sp.fixed(2)
-    assert fm.shape == (2, 33, 80) and fw.shape == (2, 8192)
+    fm, fw, ff = sp.fixed(2)
+    assert fm.shape == (2, 33, 80) and fw.shape == (2, 8192) and ff.shape == (2, 33)
 
 
 def test_mel_source_layout(syn_data, tmp_path):
@@ -253,11 +286,11 @@ def test_mel_source_layout(syn_data, tmp_path):
     (mel + np.float16(1.0)).tofile(ms / "mel.f16")
     data = TV.TTSData(syn_data, ms)
     sp = TV.SegmentSampler(data, "train", 8192, seed=1)
-    m_pred, w, ip = sp.batch(4, pred_mix=1.0)
+    m_pred, w, ip, _ = sp.batch(4, pred_mix=1.0)
     assert ip.all()
     # vorhergesagtes Mel = echtes Mel + 1 (hier konstruiert) -> Differenz zum Mel der Wellenform ~ 1
     assert (m_pred[:, 2:-2] - tts_mel(w)[:, 2:-2]).mean() == pytest.approx(1.0, abs=0.01)
-    m_gt, _, ip0 = sp.batch(4, pred_mix=0.0)
+    m_gt, _, ip0, _ = sp.batch(4, pred_mix=0.0)
     assert not ip0.any()
 
 
@@ -291,6 +324,16 @@ def test_train_resume_and_gan_stage(syn_data, tmp_path):
                                 "--stage", "mel", "--resume", "--set", *small]))
 
 
+def test_train_with_f0_cond(syn_data, tmp_path):
+    small = ["model.dim=32", "model.num_layers=2", "model.f0_cond=true", "train.batch_size=4", "train.segment_samples=8192",
+             "val.n_segments=1", "val.segment_samples=8192", "log_seconds=100", "val.every_s=1000"]
+    r = TV.train(TV.parse_args(["--run-dir", str(tmp_path / "f"), "--data", str(syn_data), "--threads", "1", "--max-hours", "0.001",
+                                "--set", *small]))
+    assert r["step"] > 2
+    v = V.load_vocoder(tmp_path / "f" / "ckpt_best.pt")
+    assert v.net.f0_cond and v.mel_to_wav(torch.randn(20, 80) - 5, np.full(20, 120.0)).shape == (19 * 256,)
+
+
 def test_bench_mode_runs():
     r = TV.train(TV.parse_args(["--bench-steps", "2", "--threads", "1", "--set", "model.dim=32", "model.num_layers=2",
                                 "train.batch_size=2", "train.segment_samples=4096"]))
@@ -302,7 +345,7 @@ def test_bench_mode_runs():
 def test_real_data_alignment():
     data = TV.TTSData(TTS_DATA)
     sp = TV.SegmentSampler(data, "train", 16384, seed=5)
-    mel, wav, _ = sp.batch(8)
+    mel, wav, _, _ = sp.batch(8)
     ref = tts_mel(wav)
     diff = (mel[:, 2:-2] - ref[:, 2:-2]).abs()
     assert diff.median() < 0.05, float(diff.median())

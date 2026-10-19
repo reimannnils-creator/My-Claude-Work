@@ -15,7 +15,8 @@ genau ``S*hop`` Samples -> exakte Ausrichtung ohne Versatz; die Ränder sehen ec
 ``--mel-source DIR`` (Feintuning auf vorhergesagten Mels des Akustikmodells): ``DIR/mel.f16`` hat **dasselbe Layout wie**
 ``tts/mel.f16`` (float16 ``[Σ n_frames, 80]``, gleiche ``manifest.jsonl``/``mel_offset``/``n_frames``, Frame-genau gleich lang,
 also mit Referenzdauern erzeugt) und enthält statt des echten das vorhergesagte (rohe, denormalisierte) Log-Mel. Optional
-``DIR/valid.u8`` (uint8 je Manifest-Zeile, 1 = vorhanden) wenn nur eine Teilmenge berechnet wurde.
+``DIR/valid.u8`` (uint8 je Manifest-Zeile, 1 = vorhanden) wenn nur eine Teilmenge berechnet wurde. Optional ``DIR/f0.f16`` (Layout wie
+``tts/f0.f16``) mit dem vom Akustikmodell vorhergesagten F0 (für F0-konditionierte Modelle; sonst das echte F0).
 Ziel bleibt immer die echte Wellenform. Mit Wahrscheinlichkeit ``aug.mel_source_mix`` wird je Segment das vorhergesagte Mel
 statt des gestörten echten benutzt.
 """
@@ -49,7 +50,8 @@ REPO_CONFIG = Path(__file__).resolve().parents[2] / "configs" / "vocoder_main.js
 DEFAULT_CFG: dict = {
     "model": {},  # Standardwerte aus stimme.tts.vocoder.DEFAULT_MODEL_CFG
     "train": {"segment_samples": 16384, "batch_size": 16, "seed": 1234},
-    "aug": {"p_noise": 0.8, "noise_max": 0.12, "p_blur": 0.35, "blur_max": 0.3, "tilt_max": 0.05, "mel_source_mix": 0.5},
+    "aug": {"p_noise": 0.8, "noise_max": 0.12, "p_blur": 0.35, "blur_max": 0.3, "tilt_max": 0.05, "mel_source_mix": 0.5,
+            "f0_drop": 0.25, "f0_jitter": 0.03},
     "loss": {"w_mel": 15.0, "w_stft": 1.0, "stft_fft": [512, 1024, 2048], "w_adv": 1.0, "w_fm": 2.0, "adv": "hinge"},
     "optim": {"lr": 6e-4, "min_lr_frac": 0.02, "warmup_steps": 300, "betas": [0.9, 0.99], "weight_decay": 0.01,
               "grad_clip": 10.0, "ema_decay": 0.999},
@@ -100,13 +102,22 @@ class TTSData:
         self.rows = [json.loads(line) for line in (d / "manifest.jsonl").read_text().splitlines() if line.strip()]
         self.wav = np.memmap(d / "wav22k.i16", dtype=np.int16, mode="r")
         self.mel = np.memmap(d / "mel.f16", dtype=np.float16, mode="r").reshape(-1, TTS.n_mels)
+        f0_path = d / "f0.f16"
+        self.f0 = np.memmap(f0_path, dtype=np.float16, mode="r") if f0_path.is_file() else None  # [Σ n_frames] Hz, 0 = stimmlos
+        if self.f0 is not None and self.f0.shape[0] != self.mel.shape[0]:
+            raise ValueError(f"f0.f16 ({self.f0.shape[0]} Frames) passt nicht zu mel.f16 ({self.mel.shape[0]} Frames)")
         self.pred = None
+        self.pred_f0 = None
         self.pred_valid = np.ones(len(self.rows), dtype=bool)
         if mel_source:
             ms = Path(mel_source)
             self.pred = np.memmap(ms / "mel.f16", dtype=np.float16, mode="r").reshape(-1, TTS.n_mels)
             if self.pred.shape != self.mel.shape:
                 raise ValueError(f"--mel-source: Form {self.pred.shape} passt nicht zu tts/mel.f16 {self.mel.shape}")
+            if (ms / "f0.f16").is_file():  # optional: vom Akustikmodell vorhergesagtes F0 (Layout wie tts/f0.f16)
+                self.pred_f0 = np.memmap(ms / "f0.f16", dtype=np.float16, mode="r")
+                if self.pred_f0.shape != (self.mel.shape[0],):
+                    raise ValueError("--mel-source: f0.f16 passt nicht zu mel.f16")
             if (ms / "valid.u8").is_file():
                 self.pred_valid = np.fromfile(ms / "valid.u8", dtype=np.uint8).astype(bool)
 
@@ -129,43 +140,52 @@ class SegmentSampler:
         self.rng = np.random.default_rng(seed)
         self.pred_idx = np.array([data.pred_valid[i] for i in self.idx])
 
-    def _cut(self, i: int, k: int, use_pred: bool) -> tuple[np.ndarray, np.ndarray]:
+    def _cut(self, i: int, k: int, use_pred: bool) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
         r, S = self.data.rows[i], self.S
         m0 = r["mel_offset"] + k
         src = self.data.pred if (use_pred and self.data.pred is not None) else self.data.mel
         w0 = r["wav_offset"] + k * self.hop
-        return src[m0:m0 + S + 1], self.data.wav[w0:w0 + S * self.hop]
+        f0_src = self.data.pred_f0 if (use_pred and self.data.pred_f0 is not None) else self.data.f0
+        f0 = None if f0_src is None else f0_src[m0:m0 + S + 1]
+        return src[m0:m0 + S + 1], self.data.wav[w0:w0 + S * self.hop], f0
 
-    def batch(self, B: int, pred_mix: float = 0.0) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """-> (mel_in float32 [B, S+1, 80], wav float32 [B, S*hop], is_pred bool [B])."""
+    def batch(self, B: int, pred_mix: float = 0.0) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor | None]:
+        """-> (mel_in float32 [B, S+1, 80], wav float32 [B, S*hop], is_pred bool [B], f0 float32 [B, S+1] | None)."""
         sel = self.rng.choice(len(self.idx), size=B, p=self.p)
         mels = np.empty((B, self.S + 1, TTS.n_mels), dtype=np.float32)
         wavs = np.empty((B, self.S * self.hop), dtype=np.float32)
+        f0s = None if self.data.f0 is None else np.empty((B, self.S + 1), dtype=np.float32)
         is_pred = np.zeros(B, dtype=bool)
         for b, j in enumerate(sel):
             i = int(self.idx[j])
             r = self.data.rows[i]
             k = int(self.rng.integers(0, r["n_frames"] - self.S))
             use_pred = bool(self.data.pred is not None and self.pred_idx[j] and self.rng.random() < pred_mix)
-            m, w = self._cut(i, k, use_pred)
+            m, w, f = self._cut(i, k, use_pred)
             mels[b], wavs[b] = m, w
+            if f0s is not None:
+                f0s[b] = f
             is_pred[b] = use_pred
         wavs *= np.float32(1.0 / 32768.0)
-        return torch.from_numpy(mels), torch.from_numpy(wavs), torch.from_numpy(is_pred)
+        return (torch.from_numpy(mels), torch.from_numpy(wavs), torch.from_numpy(is_pred),
+                None if f0s is None else torch.from_numpy(f0s))
 
-    def fixed(self, n: int, seed: int = 4321) -> tuple[torch.Tensor, torch.Tensor]:
-        """Feste Validierungssegmente (Mitte jeder gewählten Äusserung)."""
+    def fixed(self, n: int, seed: int = 4321) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
+        """Feste Validierungssegmente (Mitte jeder gewählten Äusserung): (Mel, Wellenform, F0 | None)."""
         rng = np.random.default_rng(seed)
         sel = rng.permutation(len(self.idx))[:n]
-        mels, wavs = [], []
+        mels, wavs, f0s = [], [], []
         for j in sorted(sel):
             i = int(self.idx[j])
             r = self.data.rows[i]
             k = (r["n_frames"] - 1 - self.S) // 2
-            m, w = self._cut(i, k, False)
+            m, w, f = self._cut(i, k, False)
             mels.append(np.asarray(m, dtype=np.float32))
             wavs.append(np.asarray(w, dtype=np.float32) / 32768.0)
-        return torch.from_numpy(np.stack(mels)), torch.from_numpy(np.stack(wavs))
+            if f is not None:
+                f0s.append(np.asarray(f, dtype=np.float32))
+        return (torch.from_numpy(np.stack(mels)), torch.from_numpy(np.stack(wavs)),
+                torch.from_numpy(np.stack(f0s)) if f0s else None)
 
 
 def augment_mel(mel: torch.Tensor, cfg: dict, gen: torch.Generator, fixed: bool = False) -> torch.Tensor:
@@ -194,13 +214,25 @@ def augment_mel(mel: torch.Tensor, cfg: dict, gen: torch.Generator, fixed: bool 
     return x
 
 
+def augment_f0(f0: torch.Tensor, cfg: dict, gen: torch.Generator) -> torch.Tensor:
+    """F0-Störungen für das Training: Frequenz-Jitter (glatt, Std je Segment U(0, f0_jitter)) auf stimmhaften Frames und mit
+    Wahrscheinlichkeit ``f0_drop`` je Segment komplettes Weglassen (NaN = unbekannt), damit der Vokoder auch ohne F0 funktioniert."""
+    B, T = f0.shape
+    sig = torch.rand(B, 1, generator=gen) * cfg["f0_jitter"]
+    noise = torch.randn(B, T, generator=gen)
+    noise = torch.nn.functional.avg_pool1d(noise.unsqueeze(1), 5, 1, 2, count_include_pad=False).squeeze(1) * 2.0  # glatt
+    out = torch.where(f0 > 0, f0 * torch.exp(sig * noise), f0)
+    drop = torch.rand(B, 1, generator=gen) < cfg["f0_drop"]
+    return torch.where(drop, torch.full_like(out, float("nan")), out)
+
+
 def make_synthetic_data(out_dir: str | Path, n_utts: int = 12, seconds: tuple[float, float] = (1.5, 3.0), seed: int = 0) -> Path:
     """Synthetische Sprach-ähnliche Daten im ``tts/``-Format (Entwicklung/Tests): Harmonische mit F0-Verlauf, Formanten, Pausen."""
     rng = np.random.default_rng(seed)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     sr, hop = TTS.sr, TTS.hop
-    wavs, mels, rows = [], [], []
+    wavs, mels, rows, f0s = [], [], [], []
     w_off = m_off = 0
     for i in range(n_utts):
         n = int(rng.uniform(*seconds) * sr) // hop * hop + int(rng.integers(0, hop))
@@ -217,6 +249,9 @@ def make_synthetic_data(out_dir: str | Path, n_utts: int = 12, seconds: tuple[fl
         sig = sig * env / (np.abs(sig).max() + 1e-9) * 0.4 + 0.004 * rng.standard_normal(n)
         w16 = np.clip(np.rint(sig * 32768), -32768, 32767).astype(np.int16)
         mel = tts_mel(w16).numpy().astype(np.float16)
+        fr = np.arange(mel.shape[0]) * hop
+        f0_fr = np.where(env[np.minimum(fr, n - 1)] > 0.3, f0[np.minimum(fr, n - 1)], 0.0).astype(np.float16)
+        f0s.append(f0_fr)
         split = "val" if i % 6 == 5 else "train"
         rows.append({"id": f"syn{i:04d}", "text": "synthetisch", "split": split, "n_samples": n, "wav_offset": w_off,
                      "n_frames": mel.shape[0], "mel_offset": m_off})
@@ -226,6 +261,7 @@ def make_synthetic_data(out_dir: str | Path, n_utts: int = 12, seconds: tuple[fl
         m_off += mel.shape[0]
     np.concatenate(wavs).tofile(out / "wav22k.i16")
     np.concatenate(mels).tofile(out / "mel.f16")
+    np.concatenate(f0s).tofile(out / "f0.f16")
     (out / "manifest.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
     (out / "meta.json").write_text(json.dumps({"synthetic": True, "n_utts": n_utts}))
     return out
@@ -273,20 +309,20 @@ class RunLog:
 
 
 @torch.no_grad()
-def evaluate(net: torch.nn.Module, stft_loss: MultiResSTFTLoss, val: tuple[torch.Tensor, torch.Tensor], aug_cfg: dict,
-             chunk: int = 8) -> dict:
+def evaluate(net: torch.nn.Module, stft_loss: MultiResSTFTLoss, val: tuple, aug_cfg: dict, chunk: int = 8) -> dict:
     """Val-Metriken auf festen Segmenten: Mel-L1 und MR-STFT (sc, mag), sauber und mit fester Störung."""
-    mel, wav = val
+    mel, wav, f0v = val
     out = {}
     for tag, noisy in (("", False), ("_noisy", True)):
         gen = torch.Generator().manual_seed(99)
         ml, sc, mg = [], [], []
         for i in range(0, mel.shape[0], chunk):
             m, w = mel[i:i + chunk], wav[i:i + chunk]
+            f = f0v[i:i + chunk] if (f0v is not None and net.f0_cond) else None
             if noisy:
                 m = augment_mel(m, aug_cfg, gen, fixed=True)
             with torch.autocast("cpu", dtype=torch.bfloat16):
-                spec = net.spectrum(m)
+                spec = net.spectrum(m, f)
             y = net.istft(spec)
             ml.append(mel_l1(y, tts_mel(w)).item())
             st = stft_loss(y, w)
@@ -366,7 +402,7 @@ def train(args: argparse.Namespace) -> dict:
         sampler = SegmentSampler(data, "train", seg, tcfg["seed"] + step)
         val_seg = int(vcfg["segment_samples"])
         val = SegmentSampler(data, "val", val_seg, 0).fixed(int(vcfg["n_segments"]))
-        log.line(f"Daten: {len(sampler.idx)} Train-Äusserungen, Val {val[0].shape[0]} x {val_seg} Samples; "
+        log.line(f"Daten: {len(sampler.idx)} Train-Äusserungen (F0: {'ja' if data.f0 is not None else 'nein'}, f0_cond={net.f0_cond}, phase={net.phase_mode}), Val {val[0].shape[0]} x {val_seg} Samples; "
                  f"Modell {count_params(net) / 1e6:.2f} M Parameter; Stufe {stage}; Batch {B} x {seg} Samples; "
                  f"Threads {args.threads}; max {args.max_hours} h")
     gen = torch.Generator().manual_seed(tcfg["seed"] + 7 * step)
@@ -392,11 +428,11 @@ def train(args: argparse.Namespace) -> dict:
             extra["train_state"] = ts
         save_checkpoint(path, ema, meta, extra=extra)
 
-    def one_step(mel_in: torch.Tensor, wav: torch.Tensor, lr_now: float) -> dict:
+    def one_step(mel_in: torch.Tensor, wav: torch.Tensor, lr_now: float, f0: torch.Tensor | None = None) -> dict:
         for g_ in opt.param_groups:
             g_["lr"] = lr_now
         with torch.autocast("cpu", dtype=torch.bfloat16):
-            spec = net.spectrum(mel_in)
+            spec = net.spectrum(mel_in, f0)
         y = net.istft(spec)
         with torch.no_grad():
             mel_t = tts_mel(wav)
@@ -441,10 +477,11 @@ def train(args: argparse.Namespace) -> dict:
         t_ = torch.arange(seg) / TTS.sr
         wav = (0.1 * torch.sin(2 * math.pi * 140 * t_) + 0.01 * torch.randn(B, seg, generator=g)).clamp(-1, 1)
         ts_, cs_ = [], []
+        f0_b = torch.full((B, S + 1), 120.0) if net.f0_cond else None
         for i in range(args.bench_steps + 2):
             t0, c0 = time.perf_counter(), time.process_time()
             mi = augment_mel(mel_in, acfg, gen)
-            one_step(mi, wav, 1e-5)
+            one_step(mi, wav, 1e-5, None if f0_b is None else augment_f0(f0_b, acfg, gen))
             ema_update(ema, net, 0.999)
             if i >= 2:
                 ts_.append(time.perf_counter() - t0)
@@ -469,10 +506,16 @@ def train(args: argparse.Namespace) -> dict:
         frac = elapsed / total_s
         if stop["flag"] or frac >= 1.0:
             break
-        mel_in, wav, is_pred = sampler.batch(B, acfg["mel_source_mix"] if args.mel_source else 0.0)
+        mel_in, wav, is_pred, f0 = sampler.batch(B, acfg["mel_source_mix"] if args.mel_source else 0.0)
         aug = augment_mel(mel_in, acfg, gen)
         mel_in = torch.where(is_pred.view(-1, 1, 1), mel_in, aug)
-        m = one_step(mel_in, wav, lr_at(base_lr, step, frac, warmup, min_frac))
+        if net.f0_cond:
+            if f0 is None:
+                raise SystemExit("model.f0_cond=true, aber tts/f0.f16 fehlt")
+            f0 = augment_f0(f0, acfg, gen)
+        else:
+            f0 = None
+        m = one_step(mel_in, wav, lr_at(base_lr, step, frac, warmup, min_frac), f0)
         if m.get("skipped"):
             n_skipped += 1
             log.line(f"WARNUNG: nicht-endlicher Verlust/Gradient bei Schritt {step} verworfen (gesamt {n_skipped})")

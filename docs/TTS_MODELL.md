@@ -58,7 +58,7 @@ ids ─ Embedding(64→256) + Sinus-Position ─ Encoder: 4 × FFT-Block (Pre-LN
 ### Gegen Über-Glättung
 L1 statt L2 (Median statt Mittel), Mel-L1 im **rohen** Log-Raum (Bandgewicht = Std_Band / Mittel-Std, damit der Fehler in ln-Einheiten
 zählt, nicht in z-Einheiten), optionales Postnet (`tts_am_large.json`), optionaler **GV-Verlust** (`gv`: |Std_zeit(gen) − Std_zeit(echt)|
-je Band und Äußerung, Gewicht 0,05 in den Konfigurationen). Die Wirkung ist hier nur über das GV-Verhältnis (`docs/TTS_EVAL.md`)
+je Band und Äußerung, Gewicht 0,1 in den Konfigurationen; Wirkung ungetestet). Die Wirkung ist hier nur über das GV-Verhältnis (`docs/TTS_EVAL.md`)
 messbar, nicht über das Gehör.
 
 ## 3. Daten (`data.py`)
@@ -82,7 +82,7 @@ python -m stimme.tts.train_am export --run am_main                              
 python -m stimme.tts.train_am bench --config configs/tts_am_main.json --threads 1        # Schrittzeit mit Zufallsdaten
 ```
 
-* Verlust: `1·Mel-L1 (+1·Postnet) + 1·Dauer + 0,5·Pitch + 0,1·Stimmhaft-BCE + 0,5·Energie + 0,05·GV`.
+* Verlust: `1·Mel-L1 (+1·Postnet) + 1·Dauer + 0,5·Pitch + 0,1·Stimmhaft-BCE + 0,5·Energie + 0,1·GV`.
 * AdamW (β = 0,9/0,98, Weight-Decay 0,01 ohne Bias/Norm), Spitzen-LR 1e-3, Grad-Clip 1,0, **zeitbasierter LR-Plan**: 500 Schritte
   Warmup, danach Cosine über den Anteil `verstrichene Zeit / (max-hours·3600)` bis 2 % der Spitze; Laufzeit inkl. Evaluation und
   Checkpoints zählt. EMA der Gewichte (Decay 0,999, mit Anlauf `(1+t)/(10+t)`).
