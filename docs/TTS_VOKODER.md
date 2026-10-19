@@ -12,19 +12,19 @@ Dateien: `stimme/tts/vocoder.py` (Modell + Inferenz), `stimme/tts/losses.py`, `s
 ```
 Log-Mel [B,T,80] -> feste Normierung (x+7)/2,5 -> Conv1d(80->D, k=7) -> LayerNorm
   -> N x ConvNeXt-1D-Block: Depthwise-Conv(k=7) -> LayerNorm -> Linear(D->3D) -> GELU -> Linear(3D->D) -> Layer-Scale(1/N) -> Residual
-  -> LayerNorm -> Linear(D -> 2*513)   [log-Betrag | Phasenvorschub u], fp32            (Kopf, lokal je Frame)
-  -> Betrag = exp(min(.., ln 1000))
-  -> Phase[t,k] = pi*k + 2*pi*((k*t*hop) mod n_fft)/n_fft + cumsum_t u[t,k]            (Modus "if", Standard)
+  -> LayerNorm -> Linear(D -> 3*513)   [log-Betrag | Re | Im], fp32                      (Kopf, lokal je Frame)
+  -> Betrag = exp(min(.., ln 1000));  Phase = (Re, Im)/|(Re, Im)| = cos/sin(atan2(Im, Re))   (Modus "direct", Standard)
   -> iSTFT (n_fft 1024, hop 256, Hann, center=True)  -> Wellenform [B, (T-1)*256]
 ```
 
-* **Phasen-Parametrisierung `model.phase`** (Abweichung/Erweiterung gegenüber der Vorgabe, begründet):
-  * `"direct"` (Vocos): je Frame ein (Re, Im)-Paar, Phase = `atan2(Im, Re)` (technisch als Normierung `(Re, Im)/|(Re, Im)|` = `cos/sin(atan2)`, ohne `atan2`-Kosten und -Sprung bei ±pi).
-  * `"if"` (**Standard**): das Netz sagt den **Phasenvorschub je Frame** voraus (Abweichung von der Bin-Mittenfrequenz, d. h. die Momentanfrequenz), die Phase entsteht
-    per `cumsum` über die Zeit; der Vorschub der Bin-Mittenfrequenz wird exakt per Ganzzahlarithmetik addiert (Test: Betrag nur in Bin 40, u=0 -> stationärer Sinus bei exakt 40*sr/1024).
-    Begründung: Die absolute Phase einer Harmonischen ist ein Integral über den F0-Verlauf – ein Faltungsnetz mit endlichem Empfangsbereich kann sie nicht lokal berechnen, den
-    Phasenvorschub (= Frequenz) dagegen schon. Harmonische Phasenkohärenz über Frames wird so Architektur statt Lernaufgabe (Idee aus GANSynth). A/B-Messung: Abschnitt 5.
-    Die Kumulation geschieht in `compose()` **nach** dem Zusammensetzen der Chunks (Chunking bleibt exakt). Checkpoints ohne Feld `phase` gelten als `"direct"`.
+* **Phasen-Parametrisierung `model.phase`**:
+  * `"direct"` (**Standard**, Vocos): je Frame ein (Re, Im)-Paar, Phase = `atan2(Im, Re)` – technisch als Normierung `(Re, Im)/|(Re, Im)|` (= `cos/sin(atan2)`, ohne `atan2`-Kosten
+    und ohne Sprung bei ±pi im Netzausgang). Mathematisch identisch zur Vorgabe „cos/sin-Paar -> atan2“.
+  * `"if"` (Option, **nicht empfohlen**): das Netz sagt den Phasenvorschub je Frame (Abweichung von der Bin-Mittenfrequenz) voraus, die Phase entsteht per `cumsum` über die Zeit
+    (`phase[t,k] = pi*k + 2*pi*((k*t*hop) mod n_fft)/n_fft + cumsum_t u[t,k]`; Test: Betrag nur in Bin 40, u=0 -> stationärer Sinus exakt bei 40*sr/1024). Idee: die absolute Phase
+    einer Harmonischen ist ein Integral über den F0-Verlauf, das ein lokales Faltungsnetz nicht berechnen kann, der Vorschub (= Frequenz) schon (GANSynth-Argument). **Messung dagegen**
+    (Abschnitt 5, Memorier-Test): `direct` lernte die Harmonischen schneller/besser (Mel-L1 0,067 vs. 0,135; F0-Korrelation 0,99 vs. 0,79 nach ~550 Schritten) -> Standard bleibt `direct`.
+    Die Kumulation geschieht in `compose()` nach dem Zusammensetzen der Chunks (Chunking bleibt exakt); Checkpoints speichern das Feld `phase`.
 
 * **Längenkonvention**: `n_frames = len//256 + 1` (`tts_mel`) <-> Ausgabelänge `(T-1)*256`. Rundlauf STFT -> iSTFT ist bis 2e-5 identisch (Test).
 * **Präzision**: Backbone unter bf16-Autocast (AMX). Der Residualstrom bleibt fp32 (Layer-Scale-Parameter sind fp32 -> Promotion).
@@ -32,7 +32,7 @@ Log-Mel [B,T,80] -> feste Normierung (x+7)/2,5 -> Conv1d(80->D, k=7) -> LayerNor
 * **Eingangsnormierung**: fester Skalar-Shift/Skalierung (`in_mean=-7`, `in_std=2.5`; Mittel der echten Thorsten-Log-Mels ~ -7). Das ist keine
   Datensatznormierung im Sinne von ARCHITEKTUR.md §4 – der Vokoder bekommt weiterhin **rohe** Log-Mels.
 * **Empfangsbereich**: `(1+N)*3` Frames je Seite (N=8: 27 Frames = 313 ms). Das macht das Chunking exakt (siehe unten).
-* Wahl `dim=384, N=8` -> 7,74 M Parameter (`if`-Kopf; `direct`: 7,93 M) (Begründung/Messungen: Abschnitt 6).
+* Wahl `dim=384, N=8` -> 7,93 M Parameter (`if`-Kopf: 7,74 M) (Begründung/Messungen: Abschnitt 6).
 
 ## 2. Inferenz-API
 
@@ -140,7 +140,22 @@ mit Restrauschen gefüllt. Griffin-Lim ist bei allen Betragsmetriken weit besser
 (Unterschiede liegen im Rauschen); der Kurzlauf kann die Frage „lernt das Netz F0-kohärente Obertöne?“ **nicht** beantworten (Vocos-artige Netze brauchen dafür typischerweise
 Zehntausende Schritte). Die Pipeline (Daten, Ausrichtung, Verluste, Val, Checkpoints, Resume, Vorschau) ist damit end-to-end auf den echten Daten verifiziert; die Qualität des Vokoders ist es nicht.
 
-PLATZHALTER_OVERFIT
+**Memorier-Test (kann die Architektur Obertöne überhaupt erzeugen?)** – 8 feste echte Val-Segmente (16384 Samples), kleines Modell (Breite 192, 4 Blöcke), nur Rekonstruktionsverlust
+(15·Mel-L1 + MR-STFT), 300 s Wanduhr auf 1 Thread (überbelegter Rechner -> nur ~540–610 Schritte), Messung auf den trainierten Segmenten (kein Generalisierungstest):
+
+| Phasenmodus | Schritte | mel_l1 | stft_sc | stft_mag | F0-Korr. | F0-Fehler | Harmonik-Überschuss (Orig. 3,70 dB) |
+|---|---|---|---|---|---|---|---|
+| `direct` | 536 | **0,067** | 0,336 | 0,545 | **0,991** | 32 Cent | **2,48 dB** |
+| `if` | 608 | 0,135 | 0,345 | 0,582 | 0,79 | 52 Cent | 1,99 dB |
+
+(Einzelmessung, ein Seed. Eine erste Momentaufnahme nach 150 s/~150 Schritten, 3 Prozesse parallel, sah umgekehrt aus: F0-Korrelation `direct` -0,14, `if` +0,46, `if`+F0 +0,12 –
+die Reihenfolge kippt also mit der Schrittzahl; belastbar ist nur der Befund, dass `direct` nach ~550 Schritten klar vorne liegt.)
+**Schluss:** Architektur und Verluste können Obertonstruktur mit korrekter Tonhöhe erzeugen (F0-Korrelation 0,99 beim Memorieren, nahe Griffin-Lim mit 0,998). Dass die 10-min-Läufe auf
+ungesehenen Äusserungen keine Tonhöhe zeigen, ist daher eine Frage von Schrittzahl und Generalisierung (aus dem Mel auf F0-kohärente Harmonische schliessen), nicht der Ausdrucksfähigkeit.
+Ob 3 h CPU-Training dafür reichen, ist **offen** und wird mit der Zwischenkontrolle in Abschnitt 9 entschieden. `if` wird deshalb nicht Standard.
+
+PLATZHALTER_GAN
+
 
 ## 6. Benchmark und Konfigurationswahl
 
@@ -162,11 +177,11 @@ unbrauchbar (256/6: 1,31 s Wandzeit bei 1,02 s CPU-Zeit; 384/8: 3,5 s) – Busy-
 | GAN-Stufe 384/8, Batch 16 (D: 16 Kanäle, hop n/4, d_batch 8) | 7,9 M + D | 2,44 s (1,89–2,75) | 1,66 s | 4,9 |
 | GAN-Stufe 256/6, Batch 16 | 2,9 M + D | 2,04 s (1,75–2,26) | 1,49 s | 5,8 |
 
-(Parameterzahlen dieser Messung mit `direct`-Kopf; der Standard-`if`-Kopf hat 2 statt 3 Ausgabegruppen: 384/8 = 7,74 M.) Batchgrösse ändert den Durchsatz je Audiosekunde kaum
+(Parameterzahlen mit dem Standard-`direct`-Kopf; der `if`-Kopf hat 2 statt 3 Ausgabegruppen: 384/8 = 7,74 M.) Batchgrösse ändert den Durchsatz je Audiosekunde kaum
 (B8 -> B32: 20 -> 22 Audio-s/s), kleine Batches liefern mehr Updates je Zeit -> **Batch 16**. Die GAN-Stufe kostete mit der ersten Diskriminator-Version ~3-4x einen Mel-Schritt
 (Conv2d mit 16 Kanälen ist für AMX ineffizient); danach wurde die D-Zeitauflösung halbiert (hop = n/2: D fwd+bwd 0,65 -> 0,34 s bei B8) und beim G-Schritt auf D-Gewichtsgradienten verzichtet.
 
-**Inferenz** (Echtzeitfaktor = Audiosekunden / Rechensekunde, 1 Thread, 6 s Audio, Median (min–max) aus 4 Läufen, Standard-Modell `if`):
+**Inferenz** (Echtzeitfaktor = Audiosekunden / Rechensekunde, 1 Thread, 6 s Audio, Median (min–max) aus 4 Läufen; gemessen mit dem `if`-Kopf, der `direct`-Kopf ist um ~1 % langsamer):
 
 | Breite/Blöcke | bf16 (AMX) | fp32 |
 |---|---|---|
@@ -203,8 +218,9 @@ Griffin-Lim-Fallback, Verluste/Diskriminator (Hinge, LSGAN), Augmentation + LR-P
   tatsächlich verfügbaren CPU; der LR-Plan ist zeitbasiert und bleibt auch bei wenigen Schritten konsistent.
 * **OpenMP-Wartepolitik**: Bei überbelegten Kernen ist Busy-Waiting fatal (2 Threads: 0,29 it/s mit Standard-Spin vs. 0,95 it/s mit `OMP_WAIT_POLICY=PASSIVE`, gleiche Last).
   `train_vocoder.py` setzt `PASSIVE` per `setdefault` vor dem Laden von torch. Andere Trainer/Benchmarks sollten das ebenfalls tun, solange mehrere Agenten rechnen.
-* **Kein Anregungs-/F0-Prior**: Das Netz muss F0 und Phasenkohärenz allein aus dem Mel ableiten. Falls Obertöne nach dem Training noch verschmiert sind, wäre die
-  naheliegendste Erweiterung ein F0-Kanal (liegt als `tts/f0.f16` vor; das Akustikmodell sagt F0 ohnehin vorher) als zusätzliche Eingabe.
+* **F0/Tonhöhe ist der Risikopunkt**: Nach 10 min (~500 Schritte) zeigt der Vokoder auf ungesehenen Äusserungen einen festen Kamm statt der F0-Kontur (siehe Abschnitt 5). Der Memorier-Test
+  zeigt, dass die Architektur Tonhöhe kann; ob 3 h reichen, ist ungeprüft. Rückfallebenen sind implementiert, aber nur auf Funktion (Tests, 10-min-Lauf), nicht auf Wirkung geprüft:
+  F0-Eingang (`model.f0_cond`, Daten `tts/f0.f16`) und `model.phase=if`. Weitere naheliegende Hebel: höheres Gewicht auf MR-STFT (`loss.w_stft`), zusätzlich FFT 4096 im MR-STFT.
 * **GAN-Stufe**: `ckpt_best.pt` wählt nach Mel-L1; ein GAN-Feintuning verschlechtert Mel-L1 typischerweise leicht, obwohl es besser klingen soll (Phase/Rauschboden). Für Stufe gan daher
   **`ckpt_last.pt`** (EMA-Gewichte am Ende) exportieren, nicht `ckpt_best.pt`.
 * **Streaming**: `mel_to_wav` ist zustandslos; für niedrige Latenz satzweise/Chunk-weise aufrufen (die Chunk-Logik ist exakt, ein zustandsbehafteter Frame-Stream ist nicht implementiert).

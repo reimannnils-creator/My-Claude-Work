@@ -149,7 +149,7 @@ def test_chunking_consistency(phase):
 
 def test_if_phase_bin_center_sinusoid():
     """Phasenvorschub u=0 und Betrag nur in Bin k0 -> stationärer Sinus exakt bei k0*sr/n_fft (prüft die cumsum-/Vorschub-Formel)."""
-    net = V.build_vocoder(TINY)
+    net = V.build_vocoder({**TINY, "phase": "if"})
     assert net.phase_mode == "if"
     T, k0 = 60, 40
     lm = torch.full((1, T, 513), -30.0)
@@ -163,9 +163,10 @@ def test_if_phase_bin_center_sinusoid():
     assert max(blocks) - min(blocks) < 0.01 * max(blocks)  # konstante Amplitude: keine Phasensprünge
 
 
-def test_legacy_checkpoint_config_is_direct_phase():
+def test_phase_config():
+    assert V.build_vocoder({"dim": 32, "num_layers": 1}).phase_mode == "direct"  # Standard
     assert V.build_vocoder({"model": {"dim": 32, "num_layers": 1}}).phase_mode == "direct"  # Checkpoint ohne Feld
-    assert V.build_vocoder({"dim": 32, "num_layers": 1}).phase_mode == "if"  # neue Standardkonfiguration
+    assert V.build_vocoder({"dim": 32, "num_layers": 1, "phase": "if"}).head.out_features == 2 * 513
     with pytest.raises(ValueError):
         V.build_vocoder({"phase": "x"})
 

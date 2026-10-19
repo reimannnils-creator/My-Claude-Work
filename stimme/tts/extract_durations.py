@@ -752,7 +752,7 @@ def compare_methods(ckpt: Path, data_dir: Path, n: int = 150, log=print) -> dict
     return rep
 
 
-def make_plots(ckpt: Path, data_dir: Path, out_dir: Path, n_plots: int = 5, seconds: float = 3.5, log=print) -> list[Path]:
+def make_plots(ckpt: Path, data_dir: Path, out_dir: Path, n_plots: int = 5, seconds: float = 3.0, log=print) -> list[Path]:
     import matplotlib
 
     matplotlib.use("Agg")
@@ -781,7 +781,7 @@ def make_plots(ckpt: Path, data_dir: Path, out_dir: Path, n_plots: int = 5, seco
         # Fenster ab Äußerungsbeginn (zweites Plot-Fenster aus der Mitte, falls lang genug)
         w0 = 0 if pi % 2 == 0 or t_n <= win else max(0, min(t_n - win, t_n // 2 - win // 2))
         w1 = min(t_n, w0 + win)
-        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(18, 7), gridspec_kw={"height_ratios": [3, 1]}, sharex=True)
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(20, 7), gridspec_kw={"height_ratios": [3, 1]}, sharex=True)
         ax1.imshow(mel[w0:w1].T, origin="lower", aspect="auto", extent=[w0, w1, 0, 80], cmap="magma")
         loud = loudness(mel)
         for ti in range(len(ids)):
@@ -792,12 +792,17 @@ def make_plots(ckpt: Path, data_dir: Path, out_dir: Path, n_plots: int = 5, seco
             lab = syms[ids[ti]] if syms is not None else str(ids[ti])
             if syms is not None and syms[ids[ti]] == "<sp>":
                 lab = "·"
-            ax1.text((max(a, w0) + min(z, w1)) / 2, 78, lab, color="white" if not pm[ids[ti]] else "yellow",
-                     ha="center", va="top", fontsize=9, clip_on=True)
+            ax1.text((max(a, w0) + min(z, w1)) / 2, 78 - 5 * (ti % 3), lab, color="white" if not pm[ids[ti]] else "yellow",
+                     ha="center", va="top", fontsize=11, clip_on=True)
         ax1.set_title(f"{r['id']} [{r.get('split')}]  {r.get('text', '')[:110]}", fontsize=9)
         ax2.plot(np.arange(t_n), loud, color="k", lw=0.8)
         for ti in range(len(ids)):
             ax2.axvline(bounds[ti], color="c", lw=0.6)
+        if model is not None:
+            path, sc = ctc_viterbi(model.log_probs(mel).numpy(), ids)
+            if sc > NEG / 2:
+                fi, la = token_spans(path, len(ids))
+                ax2.plot((fi + la) / 2.0, np.full(len(ids), loud.min()), "g^", ms=4)
         ax2.set_xlim(w0, w1)
         ax2.set_xlabel("Frame (11,6 ms)")
         ax2.set_ylabel("Lautheit (ln)")

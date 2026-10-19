@@ -20,7 +20,7 @@ stimme = "stimme.cli:main"
 [tool.setuptools.packages.find]
 include = ["stimme*"]
 [tool.setuptools.package-data]
-stimme = ["server/static/*"]
+stimme = ["server/static/*", "text/data/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

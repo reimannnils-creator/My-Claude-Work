@@ -41,10 +41,10 @@ DEFAULT_MODEL_CFG: dict[str, Any] = {
     "in_mean": -7.0,  # feste Eingangs-Normierung der rohen Log-Mel (nur Konditionierung, keine Datensatzstatistik)
     "in_std": 2.5,
     "layer_scale_init": None,  # None -> 1/num_layers
-    # Phasen-Parametrisierung: "if" = Netz sagt den Phasenvorschub je Frame (Momentanfrequenz-Abweichung) voraus, die Phase
-    # entsteht per cumsum über die Zeit (harmonische Phasenkohärenz ist dann Architektur statt Lernaufgabe);
-    # "direct" = absolute Phase als (Re, Im)-Paar je Frame (Vocos).
-    "phase": "if",
+    # Phasen-Parametrisierung: "direct" = absolute Phase als (Re, Im)-Paar je Frame (Vocos, Standard);
+    # "if" = Netz sagt den Phasenvorschub je Frame (Momentanfrequenz-Abweichung) voraus, die Phase entsteht per cumsum über die Zeit.
+    # Im Memorier-Test auf echten Daten war "direct" besser (siehe docs/TTS_VOKODER.md) -> Standard "direct".
+    "phase": "direct",
     # Optionale F0-Konditionierung (3 zusätzliche Eingangskanäle: ln(f0/125)/0,25 | stimmhaft | bekannt). Fehlt F0 (None/NaN), ist
     # "bekannt"=0 und die Kanäle sind 0; das Training würfelt F0 zufällig weg, damit der Vokoder auch ohne F0 funktioniert.
     "f0_cond": False,
@@ -57,8 +57,6 @@ def model_cfg(cfg: dict | None) -> dict:
     if cfg:
         sub = cfg.get("model", cfg)
         out.update(sub)
-        if "model" in cfg and "phase" not in sub:  # Checkpoints vor Einführung des Feldes: direkte Phase
-            out["phase"] = "direct"
     out = {k: out[k] for k in DEFAULT_MODEL_CFG}
     if out["phase"] not in ("if", "direct"):
         raise ValueError(f"model.phase muss 'if' oder 'direct' sein, nicht {out['phase']!r}")
