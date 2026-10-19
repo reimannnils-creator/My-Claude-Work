@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+# Daten & Laufzeit-Artefakte liegen ausserhalb des Repos ($STIMME_DATA), nie committen:
+data/
+runs/
+*.parquet
+*.npy
+*.i16
+*.u8
+*.f16
+# Nur bewusst exportierte, kleine Release-Gewichte kommen nach models/ (siehe docs/ARCHITEKTUR.md)

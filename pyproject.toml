@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stimme"
+version = "0.1.0"
+description = "Stimme – deutsches TTS/STT komplett von Grund auf trainiert (keine vortrainierten Modelle)"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy", "scipy", "soundfile", "torch",
+  "fastapi", "uvicorn", "websockets", "python-multipart",
+]
+[project.optional-dependencies]
+data = ["pyarrow", "tqdm"]
+dev = ["pytest", "pytest-timeout", "httpx", "matplotlib", "numba"]
+[project.scripts]
+stimme = "stimme.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["stimme*"]
+[tool.setuptools.package-data]
+stimme = ["server/static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+timeout = 300
