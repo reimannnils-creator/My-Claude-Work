@@ -96,25 +96,11 @@ class VillagerTTS:
         timeline: list[tuple[str, float, float]] = []
         parts: list[np.ndarray] = []
         offset = 0.0
-        chunks = _split_chunks(units, voice, rate)
-        for ci, chunk in enumerate(chunks):
-            first = ci == 0
-            lead = LEAD_IN if first else 0.0
-            total = lead + sum(unit_duration(u, voice, rate) + u.gap_after / (rate * u.rate)
-                               for u in chunk) + TAIL + 0.1
-            tr = Tracks(total)
-            rng = np.random.default_rng(self._seed32(text, o["seed"], voice.name, ci))
-            t = lead
-            for u in chunk:
-                if u.kind == "pause":
-                    t += u.pause / (rate * u.rate)
-                    continue
-                start = t
-                t = paint_unit(tr, u, t, voice, rate, rng)
-                timeline.append((u.tag, offset + start, offset + t))
-                t += u.gap_after / (rate * u.rate)
+        chunks = self.layout(units, voice, rate)
+        for ci, (tr, t_end, chunk_timeline) in enumerate(chunks):
+            timeline += [(label, offset + s, offset + e) for label, s, e in chunk_timeline]
             y = render(tr, voice, sr, seed=self._seed32(text, o["seed"], voice.name, "noise", ci))
-            n_end = min(len(y), int((t + (TAIL if ci == len(chunks) - 1 else 0.0)) * sr))
+            n_end = min(len(y), int((t_end + (TAIL if ci == len(chunks) - 1 else 0.0)) * sr))
             parts.append(y[:n_end])
             offset += n_end / sr
         if not timeline:
@@ -123,6 +109,33 @@ class VillagerTTS:
         y = np.concatenate(parts)
         y = self._post(y, sr, len(y) / sr, o)
         return Speech(y, sr, text, lang, timeline, units)
+
+    @staticmethod
+    def layout(units: list[Unit], voice: Voice, rate: float):
+        """Lay units out in time and paint the control tracks.
+
+        Returns one ``(tracks, end_time, timeline)`` per chunk (long input is cut at pauses).
+        Exposed so other implementations (the browser port) can be checked against it.
+        """
+        out = []
+        chunks = _split_chunks(units, voice, rate)
+        for ci, chunk in enumerate(chunks):
+            lead = LEAD_IN if ci == 0 else 0.0
+            total = lead + sum(unit_duration(u, voice, rate) + u.gap_after / (rate * u.rate)
+                               for u in chunk) + TAIL + 0.1
+            tr = Tracks(total)
+            t = lead
+            timeline: list[tuple[str, float, float]] = []
+            for ui, u in enumerate(chunk):
+                if u.kind == "pause":
+                    t += u.pause / (rate * u.rate)
+                    continue
+                start = t
+                t = paint_unit(tr, u, t, voice, rate, index=1000 * ci + ui)
+                timeline.append((u.tag, start, t))
+                t += u.gap_after / (rate * u.rate)
+            out.append((tr, t, timeline))
+        return out
 
     @staticmethod
     def _seed32(*parts) -> int:

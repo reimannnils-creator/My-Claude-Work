@@ -13,6 +13,7 @@ import numpy as np
 from .phones import CODAS, HUM_SHAPE, MURMUR_SHAPE, ONSETS, vowel_formants
 from .tracks import Tracks
 from .units import Unit
+from .util import hash01
 from .voice import Voice
 
 PEAK = 1.0
@@ -35,9 +36,8 @@ def _coda_class(u: Unit) -> str:
     return u.coda
 
 
-def paint_unit(tr: Tracks, u: Unit, t0: float, voice: Voice, rate: float,
-               rng: np.random.Generator) -> float:
-    """Paint ``u`` starting at ``t0``; returns the end time."""
+def paint_unit(tr: Tracks, u: Unit, t0: float, voice: Voice, rate: float, index: int = 0) -> float:
+    """Paint ``u`` starting at ``t0``; returns the end time. ``index`` seeds its small random choices."""
     rate = rate * u.rate
     if u.kind == "pause":
         return t0 + u.pause / rate
@@ -239,7 +239,7 @@ def paint_unit(tr: Tracks, u: Unit, t0: float, voice: Voice, rate: float,
         tr.ramp("growl", tn0 + 0.15 * d_nuc, tn1 - 0.05 * d_nuc, g)
     if g_co > 0:
         tr.poly("growl", [tn1 - 0.2 * d_nuc, tn1 + 0.2 * d_co, te], [g, g_co, g_co * 0.4])
-    rate_hz = voice.growl_rate * (0.85 + 0.3 * rng.random())
+    rate_hz = voice.growl_rate * (0.85 + 0.3 * hash01(u.tag, index, "growl"))
     tr.hold("growl_rate", t0, te, rate_hz)
 
     # ----------------------------------------------------------------- creak

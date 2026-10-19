@@ -90,11 +90,10 @@ def reference_profile(paths: Sequence[str]) -> tuple[np.ndarray, float]:
 def probe_signal(voice: Voice, sr: int = FIT_SR, seed: int = 1) -> np.ndarray:
     """Two falling-glide "uh" syllables, the test sound the spectrum fit is run on."""
     tr = Tracks(1.3)
-    rng = np.random.default_rng(0)
     t = 0.1
-    for _ in range(2):
+    for k in range(2):
         u = Unit(onset="h", v1="@", dur=0.45, contour=[(0, 11), (0.35, 0.5), (1, -0.5)])
-        t = paint_unit(tr, u, t, voice, 1.0, rng) + 0.05
+        t = paint_unit(tr, u, t, voice, 1.0, index=k) + 0.05
     return render(tr, voice, sr, seed=seed)
 
 
