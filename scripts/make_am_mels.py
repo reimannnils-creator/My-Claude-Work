@@ -36,11 +36,12 @@ from stimme.tts.model import load_acoustic_model  # noqa: E402
 
 
 def plan_buckets(lengths: np.ndarray, order: np.ndarray, max_frames: int, max_items: int) -> list[list[int]]:
-    """Längensortierte Batches mit Obergrenze für ``Batchgrösse * längste Äusserung`` (Padding-Budget)."""
+    """Längensortierte Batches mit Obergrenze für ``Batchgrösse * längste Äusserung`` (Eingabe absteigend sortiert) (Padding-Budget)."""
     batches: list[list[int]] = []
     cur: list[int] = []
     for i in order:
-        if cur and (len(cur) + 1) * int(lengths[i]) > max_frames or len(cur) >= max_items:
+        # absteigend sortiert: die erste Äusserung des Batches ist die längste (= Padding-Länge)
+        if cur and ((len(cur) + 1) * int(lengths[cur[0]]) > max_frames or len(cur) >= max_items):
             batches.append(cur)
             cur = []
         cur.append(int(i))
