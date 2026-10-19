@@ -103,7 +103,37 @@ und `summary.json`. Metriken: `mel_l1`, `stft_sc`/`stft_mag` (MR-STFT), `f0_corr
 `harm_contrast_*` (mittlerer Pegelabstand Harmonische k·f0 zu Zwischenräumen, dB; `diff` = Resynthese - Original, ~0 gut, negativ = verschmierte Obertöne),
 `gv_ratio` (Std der Log-Mel über die Zeit, Resynthese/Original; < 1 = überglättet), `rtf`.
 
-PLATZHALTER_ERGEBNISSE
+### Ergebnisse (echte Thorsten-Daten; ehrlich: nur Kurzläufe)
+
+**Kurzlauf 10 min, 2 Threads, 384/8, Batch 16** (`--max-hours 0.17`, überbelegter Rechner, ~0,8–1 it/s). Val-Mel-L1 (EMA-Gewichte, 32 feste Segmente à 32768 Samples, Ground-Truth-Mel)
+sinkt **stetig**, die Störungs-Variante (`_noisy`) folgt mit ~0,01 Abstand:
+
+| Zeit | Schritt (ca.) | val_mel_l1 | val_mel_l1_noisy | val_sc | val_mag |
+|---|---|---|---|---|---|
+| 2 min | 115 | 0,473 | 0,479 | 0,803 | 0,862 |
+| 4 min | 220 | 0,328 | 0,337 | 0,689 | 0,750 |
+| 6 min | 340 | 0,287 | 0,296 | 0,631 | 0,711 |
+| 8 min | 450 | 0,264 | 0,274 | 0,596 | 0,691 |
+| 10 min | 551 | **0,257** | 0,266 | 0,583 | 0,685 |
+
+Resynthese (`vocoder_preview.py`, 8 Val-Äusserungen, Ground-Truth-Mel, Mittel):
+
+| | Schritte | mel_l1 | stft_sc | stft_mag | F0-Korr. | F0-Fehler (Cent) | stimmhaft-Übereinst. | Harmonik-Überschuss (Orig. 3,88 dB) | GV-Verh. |
+|---|---|---|---|---|---|---|---|---|---|
+| Griffin-Lim (Baseline, 60 Iter.) | – | 0,100 | 0,247 | 0,480 | 0,998 | 15 | 0,97 | 2,90 dB | 0,995 |
+| neuronal `direct`, 10 min | 551 | 0,254 | 0,593 | 0,638 | -0,01 | 445 | 0,71 | 0,94 dB | 0,977 |
+| neuronal `if`, 10 min | 408 | 0,280 | 0,639 | 0,661 | -0,09 | 583 | 0,66 | 0,61 dB | 0,973 |
+| neuronal `if` + F0-Eingang (GT-F0), 10 min | 467 | 0,273 | 0,623 | 0,655 | -0,04 | 500 | 0,70 | 0,56 dB | 0,968 |
+| dasselbe ohne F0 zur Inferenz | 467 | 0,275 | 0,632 | 0,655 | -0,14 | 577 | 0,69 | 0,48 dB | 0,980 |
+
+**Bewertung (ohne Schönfärberei):** Nach 400–550 Schritten (~10 min) ist die **spektrale Hüllkurve plausibel** (Formanten, Frikative, Pausen, Lautstärkeverlauf in den PNGs unter
+`$STIMME_DATA/preview/vocoder_t10*/` gut zu erkennen), die **Obertonstruktur ist noch nicht gelernt**: Im 0–4-kHz-Zoom zeigen alle Varianten einen **gleichmässigen Kamm konstanten Abstands**
+(feste „Brumm“-Tonhöhe) statt der F0-Kontur des Originals; F0-Korrelation ~0, Harmonik-Überschuss < 1 dB (Original 3,9 dB). Auch die Stille am Anfang (digitale Stille im Original) wird noch
+mit Restrauschen gefüllt. Griffin-Lim ist bei allen Betragsmetriken weit besser – erwartbar. Die drei Varianten (`direct`/`if`/`if`+F0) sind bei dieser Schrittzahl **nicht zu unterscheiden**
+(Unterschiede liegen im Rauschen); der Kurzlauf kann die Frage „lernt das Netz F0-kohärente Obertöne?“ **nicht** beantworten (Vocos-artige Netze brauchen dafür typischerweise
+Zehntausende Schritte). Die Pipeline (Daten, Ausrichtung, Verluste, Val, Checkpoints, Resume, Vorschau) ist damit end-to-end auf den echten Daten verifiziert; die Qualität des Vokoders ist es nicht.
+
+PLATZHALTER_OVERFIT
 
 ## 6. Benchmark und Konfigurationswahl
 

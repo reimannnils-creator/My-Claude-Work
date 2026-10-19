@@ -390,14 +390,6 @@ def align_utterance(logp: np.ndarray, ids: list[int], mel: np.ndarray, kinds: np
                 out["dur"] = adur
         elif opts.source == "aux":
             out["issues"].append({"severity": "warnung", "reason": "Aux-Alignment nicht möglich, CTC-Dauern verwendet", "detail": ""})
-    if out["conf"] < opts.min_conf:
-        out["ok"] = False
-        out["issues"].append({"severity": "error", "reason": "niedrige Konfidenz",
-                              "detail": f"mittlere Spitzenwahrscheinlichkeit {out['conf']:.2f} < {opts.min_conf}"})
-    if out["per"] > opts.max_per:
-        out["ok"] = False
-        out["issues"].append({"severity": "error", "reason": "Greedy-Dekodierung weicht stark vom Text ab",
-                              "detail": f"PER {out['per']:.2f} > {opts.max_per} (Text/Audio passen nicht oder G2P-Fehler)"})
     npause = kinds[np.asarray(ids)] == KIND_NORMAL
     longs = np.nonzero((dur > opts.long_token) & npause)[0]
     if len(longs):
@@ -408,6 +400,38 @@ def align_utterance(logp: np.ndarray, ids: list[int], mel: np.ndarray, kinds: np
         out["issues"].append({"severity": "warnung", "reason": "viele unsichere Token",
                               "detail": f"{len(low)}/{n} Token mit Spitzenwahrscheinlichkeit < 0.1"})
     return out
+
+
+def adaptive_thresholds(results: list[dict], opts: ExtractOpts) -> dict:
+    """Schwellen für ``ok``: absolute Grenzen (``min_conf``/``max_per``), aber nie schärfer als ein robuster Ausreißertest
+    (Median -/+ 3,5 robuste Sigma). So wird bei einem noch schwachen Modell nicht *alles* markiert, sondern nur die Ausreißer."""
+    conf = np.array([r.get("conf", 0.0) for r in results if r.get("spans") is not None])
+    per = np.array([r["per"] for r in results if r.get("spans") is not None])
+    if len(conf) < 20:
+        return {"conf_thr": opts.min_conf, "per_thr": opts.max_per}
+
+    def robust(x):
+        med = np.median(x)
+        return med, 1.4826 * np.median(np.abs(x - med)) + 1e-6
+
+    cm, cs = robust(conf)
+    pm, ps = robust(per)
+    return {"conf_thr": float(min(opts.min_conf, cm - 3.5 * cs)), "per_thr": float(max(opts.max_per, pm + 3.5 * ps)),
+            "conf_median": float(cm), "per_median": float(pm)}
+
+
+def apply_flags(results: list[dict], thr: dict) -> None:
+    for r in results:
+        if r.get("spans") is None:
+            continue
+        if r["conf"] < thr["conf_thr"]:
+            r["ok"] = False
+            r["issues"].append({"severity": "error", "reason": "niedrige Konfidenz",
+                                "detail": f"mittlere Spitzenwahrscheinlichkeit {r['conf']:.2f} < {thr['conf_thr']:.2f}"})
+        if r["per"] > thr["per_thr"]:
+            r["ok"] = False
+            r["issues"].append({"severity": "error", "reason": "Greedy-Dekodierung weicht stark vom Text ab",
+                                "detail": f"PER {r['per']:.2f} > {thr['per_thr']:.2f} (Text/Audio passen nicht oder G2P-Fehler)"})
 
 
 def _collect_diag(ids, spike_p, kinds, text, sym_conf, word_stats) -> None:
@@ -499,6 +523,9 @@ def extract_all(ckpt: Path, data_dir: Path, out_dir: Path, opts: ExtractOpts, li
         done += len(batch)
         if bi % 20 == 0:
             log(f"  {done}/{len(recs)} Äußerungen, {time.time() - t0:.0f}s")
+    thr = adaptive_thresholds(results, opts)
+    apply_flags(results, thr)
+    log(f"Schwellen: {thr}")
     # Schreiben
     out_dir.mkdir(parents=True, exist_ok=True)
     offset = 0
@@ -528,7 +555,7 @@ def extract_all(ckpt: Path, data_dir: Path, out_dir: Path, opts: ExtractOpts, li
         (out_dir / (name + ".tmp")).replace(out_dir / name)
     summary = {"n_utts": len(recs), "n_ok": int(n_ok), "n_flagged_error": int(n_err), "n_warnings": int(n_warn),
                "n_elements": int(offset), "seconds": round(time.time() - t0, 1), "ckpt": str(ckpt),
-               "derive": vars(opts.derive), "sp_id": sp_id()}
+               "derive": vars(opts.derive), "sp_id": sp_id(), "thresholds": thr, "source": opts.source}
     log(f"Dauern geschrieben: {summary}")
     return summary
 

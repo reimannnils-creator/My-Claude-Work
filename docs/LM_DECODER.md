@@ -153,15 +153,94 @@ python scripts/tune_decoder.py --bench refs.txt --bpe … --lm …   # Echtzeitf
 
 Alle Zeiten auf einem **stark ausgelasteten** Rechner (Load ~10-12 auf 4 Kernen, geteilt mit Trainings-Läufen), also pessimistisch.
 
-MESSWERTE_PLATZHALTER
+### 5.1 Sprachmodell `lm.bin` (`scripts/build_lm.py`, Quellen: `lm_wiki.txt` Gewicht 1 + `lm_mls.txt` Gewicht 2)
+
+| Grösse | Wert |
+|---|---|
+| Trainingstext | 28,28 Mio gewichtete Wörter (davon 4,4 % `<unk>`), 1 838 376 Sätze |
+| Vokabular | 250 000 IDs (3 Spezial + 249 997 Wörter); OOV-Rate Held-out: Wikipedia 5,9 %, MLS-Kapitel 5,9 %, `stt/dev` 3,7 % |
+| n-Gramme ungekürzt | 7 259 379 Bigramme, 17 199 016 Trigramme |
+| n-Gramme nach Pruning (θ = 3,51 nats) | 5 648 213 Bigramme, 6 525 668 Trigramme |
+| Dateigrösse | **54,38 MB** (komprimiertes npz, Bi-/Trigramm-Tabellen float16) – passt unter die 60-MB-Grenze; ungekürzt wären es > 100 MB |
+| Rabatte (D1, D2, D3+) | Ordnung 1: 0,19 / 0,92 / 1,78; Ordnung 2: 0,72 / 1,29 / 1,41; Ordnung 3: 0,80 / 1,48 / 1,31 |
+| Bauzeit | Zählen + Schätzen 76 s (Peak 1,72 GB RAM); Pruning + Speichern 40 s; kompletter `build_lm.py`-Lauf einschliesslich 7 Probe-Speicherungen für die Schwellensuche, Held-out-Auswertung und Baselines 665 s (Peak 2,95 GB) |
+| Laden / Speicher | 2,8 s, ca. +165 MB RSS |
+| Abfrage | `lm.score`: 19 µs kalt, 2,8 µs mit Cache (Python + `searchsorted`, ein Kern) |
+
+Perplexität (ln-Mittel über Wörter **und** `</s>`, OOV als `<unk>`-Token; je niedriger desto besser). Held-out ist nie im Training:
+
+| Modell (gleiche Daten, gleiches Vokabular) | Wikipedia-Held-out | MLS-Held-out (3 fremde Kapitel) |
+|---|---|---|
+| Unigramm (KN) | 2061 | 2170 |
+| Bigramm (KN, ungekürzt) | 547 | 1168 |
+| Trigramm ungekürzt (θ = 0, 17,2 Mio Trigramme) | 394 | 1100 |
+| Trigramm θ = 2 / 4 / 8 | 403 / 422 / 477 | 1096 / 1091 / 1106 |
+| **Trigramm ausgeliefert (θ = 3,51, float16 aus der Datei)** | **417** | **1092** |
+
+Zusätzlich (nur Bericht, nicht zum Abstimmen benutzt): auf den 1000 `stt/dev`-Sätzen (32 342 Wörter) Perplexität 910 (nur Wörter ohne
+`</s>`: 1043). Der Trigramm-Gewinn gegenüber dem Bigramm ist auf Wikipedia gross (-24 %), auf den MLS-Kapiteln klein (-6,5 %);
+Pruning kostet auf MLS praktisch nichts, auf Wikipedia 6 %.
+Hinweis: Perplexitäten verschiedener Vokabulargrössen sind nicht vergleichbar (ein 200k-Vorversuch hatte MLS 993, weil mehr Wörter
+zu billigen `<unk>`-Treffern wurden; für das Dekodieren zählt die Abdeckung, daher 250k).
+
+Normierung (Summe von p(w|h) über das ganze Vokabular ohne `<s>`, aus der Datei geladen, float16): 1,00000 (leer), 1,00017 (`<s>`),
+1,00002 (`der`), 1,00004 (`in der`), 1,00015 (`<s> ich`), 1,00001 (`und dann`), 1,00003 (`<s> das`), 0,99992 (`es war`);
+Rundungsfehler der float16-Tabellen, Abweichung <= 2·10^-4. In den Tests mit float64 und Pruning: Abweichung < 10^-6.
+
+**Gewicht der MLS-Transkripte** (200k-Vorversuch, θ = 3,4; MLS-Held-out- / Wikipedia-Held-out-Perplexität): MLS-Gewicht 0 (nur Wikipedia)
+1536 / 375; 1: 1090 / 375; **2: 993 / 381**; 3: 1009 / 388; 8: 1186 / 429; 24: 1723 / 542; (Wikipedia doppelt, MLS 1: 1401 / 389).
+Das empfohlene „doppelt gewichten“ liegt am Optimum; deutlich mehr Gewicht überanpasst an die wenigen Trainingsbücher
+(Namen, Themen). Rabatte aus den gewichteten Zählern (993) schlugen Rabatte aus den ungewichteten Zählern der ersten Quelle (1008).
+
+### 5.2 Decoder
+
+Echtzeitfaktor auf **synthetischen** Posteriors (`scripts/tune_decoder.py --bench`): 24 zufällige MLS-Held-out-Sätze, echter
+BPE-Tokenizer (`stt/bpe.json`, 512 Token), schwaches Fehlermodell (Zeichen-Verwechslungen, flache Posteriors), 12,5 Frames/s,
+`lm.bin` oben, Standardparameter (lm_weight 0,5, word_bonus 1,0, oov_penalty -5, oov_char_penalty -0,5, top_k 20, token_prune -10).
+CPU-Zeit eines Kerns, gemessen bei Rechner-Load 12 auf 4 Kernen:
+
+| Konfiguration | WER (synthetisch) | Geschwindigkeit |
+|---|---|---|
+| greedy | 30,5 % | – |
+| Beam 8, ohne LM | 31,1 % | 127x Echtzeit |
+| Beam 24, ohne LM | 31,2 % | 39x Echtzeit |
+| Beam 8 + LM | 20,2 % | 81x Echtzeit |
+| **Beam 24 + LM** | 22,2 % | **30x Echtzeit** (10,4 s CPU für 314 s Audio) |
+
+Ziel (>= 3x Echtzeit bei Beam 24) damit um den Faktor 10 übertroffen; deshalb keine numba-/C-Variante. Mit `top_k=40` halbiert sich die
+Geschwindigkeit, Beam 64 bringt ca. 9x Echtzeit. Der LM-Cache ist nicht der Engpass (zweiter Durchlauf mit warmem Cache gleich schnell).
+
+Wirkung von LM und Lexikon-Präfix (synthetisch, nur als Plausibilitätsprüfung):
+
+* `tune_decoder.py --selftest` (Mini-LM, verwechselbare Wortpaare gut/hut, sand/rand): greedy 58,1 %, Beam ohne LM 57,5 %, Beam + LM 0,0 %.
+  Ohne `early_oov` (Strafe erst beim Wortende) lag dieselbe Konfiguration bei 30 %, mit lm_weight >= 0,8 sogar nur bei 30-48 %: das
+  Suchproblem (richtige Hypothesen fallen aus dem Beam, weil das LM zu spät greift) und nicht das LM-Modell war die Ursache
+  (nachgewiesen: Score der Referenz höher als der des Decoder-Ergebnisses, selbst bei Beam 400).
+* Echtes LM + synthetische BPE-Posteriors, Koordinatensuche (`tune`): greedy 28,3 % -> 13,4 % mit lm_weight 0,4 / word_bonus 2 / oov_penalty -5;
+  `oov_char_penalty` -1,0 -> 11,1 %. Mit ungünstigen Parametern (lm_weight 1,0) steigt die WER auf 47-70 % (Wörter verschmelzen zu langen
+  OOV-Zeichenketten). Das Ergebnis zeigt vor allem: die Parameter müssen am echten Modell gesucht werden, und lm_weight über ca. 0,7 ist riskant.
+* Korrektheit: Tests mit bekannter Wahrheit (Wiederholungen, Blanks, Frames), `beam=1`+LM-Gewicht 0 = greedy, LM kippt eine akustisch
+  knapp falsche Entscheidung („hut“ -> „hat“, „heus“ -> „haus“), OOV-Wort bleibt bei starker Akustik, Streaming = Offline, BPE- und
+  Zeichen-Tokenizer, Determinismus, akustischer Score des Beam >= Greedy-Pfadscore.
+
+### 5.3 Tests
+
+`pytest tests/test_lm.py tests/test_decoder.py`: 26 Tests, ca. 10-15 s (davon 1 mit echtem `lm.bin`, `skipif` ohne Datei).
+LM-Tests: von Hand gerechnete Bigramm- und Trigrammwerte (inkl. Backoff und Normierung), Abgleich aller Wahrscheinlichkeiten gegen eine
+unabhängige dict-Referenzimplementierung (Abweichung < 10^-5 in ln, gewichtete Quellen, OOV), Normierung nach Pruning, Speichern/Laden,
+Perplexität = Satz-für-Satz-Bewertung, Trigramm < Bigramm < Unigramm auf strukturierten Daten.
+
 
 ## 6. Grenzen und offene Punkte
 
 * **Keine echten WER-Werte**: ein trainiertes akustisches Modell lag beim Bau nicht vor. Die synthetischen Posteriors
   (Zeichen-Verwechslungen, kein realistisches Fehlerbild) taugen für Korrektheit, Geschwindigkeit und die Wirkung der Suchmechanik,
   nicht für eine WER-Prognose. `lm_weight`, `word_bonus`, `oov_penalty` müssen am echten Modell gesucht werden.
-* **Ziffern**: wegen des Stub-Normalisierers fehlen ca. 1/3 der Wikipedia-Sätze (alle mit Ziffern). Neu bauen, sobald `normalize_transcript`
-  Zahlen ausschreibt.
+* **Ziffern/Normalisierer**: Korpus und LM wurden mit dem damaligen Stub-Normalisierer gebaut (Ziffernsätze verworfen, ca. 1/3 der
+  Wikipedia-Kandidaten; „z. B.“ wurde zu „z b“). Der verbesserte `normalize_transcript` (Zahlen, Abkürzungen) ist inzwischen da, braucht aber
+  ca. 1 ms je Satz (8x langsamer als der Stub): ein Neubau von `build_lm_corpus.py` dauert voraussichtlich 40-60 min (ein Prozess, `nice`),
+  danach `build_lm.py` ca. 10-15 min. Aufruf: `scripts/run_bg.sh lm_corpus 1 nice -n 10 python scripts/build_lm_corpus.py` und anschliessend
+  `scripts/run_bg.sh lm_build 1 nice -n 10 python scripts/build_lm.py --baselines`. Nicht erfolgt (Zeitbudget).
 * **Domäne**: MLS-Held-out-Perplexität ist deutlich höher als die der Wikipedia (Hörbuch-Literatur, Namen, alte Schreibung, nur 25 Kapitel
   im Trainings-MLS). Mehr Gewicht auf MLS verschlechtert die Held-out-Perplexität wieder (siehe Messwerte).
 * Der Decoder fasst Präfixe nur nach Token-Folge zusammen, nicht nach Text (verschiedene BPE-Segmentierungen desselben Textes belegen
