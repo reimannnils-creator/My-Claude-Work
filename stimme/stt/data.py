@@ -50,7 +50,7 @@ class CharTokenizer:
         return "".join(self.chars[i - 1] for i in ids if 0 < i <= len(self.chars))
 
     def save(self, path) -> None:
-        Path(path).write_text(json.dumps({"type": "char", "chars": self.chars}, ensure_ascii=False))
+        Path(path).write_text(json.dumps({"type": "stt-testchar", "chars": self.chars}, ensure_ascii=False))
 
     @classmethod
     def load(cls, path) -> "CharTokenizer":
@@ -64,7 +64,7 @@ def load_tokenizer(path):
         head = json.loads(path.read_text())
     except Exception:
         head = {}
-    if isinstance(head, dict) and head.get("type") == "char":
+    if isinstance(head, dict) and head.get("type") == "stt-testchar":
         return CharTokenizer.load(path)
     from stimme.text.bpe import BPETokenizer
 

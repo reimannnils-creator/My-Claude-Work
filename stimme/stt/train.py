@@ -45,7 +45,7 @@ DEFAULTS: dict = {
               "final_lr_frac": 0.02, "grad_clip": 5.0, "accum": 1, "ema_decay": 0.999, "inter_weight": 0.3},
     "train": {"seed": 1, "log_every_s": 30, "ckpt_every_min": 10, "eval_every_min": 10, "eval_first_min": 4,
               "eval_utts": 200, "eval_max_frames": 40000, "bf16": True, "compile": False, "ckpt_every_steps": 0,
-              "eval_every_steps": 0},
+              "eval_every_steps": 0, "schedule_steps": 0},
 }
 
 
@@ -202,6 +202,7 @@ def train(cfg: dict, run: str, threads: int, max_hours: float, resume: bool = Fa
     it = iter(loader)
 
     total_s = max_hours * 3600.0
+    sched_steps = int(t_cfg["schedule_steps"])  # >0: schrittbasierter Plan (Tests/deterministische Experimente)
     Stop.flag = False
     try:
         signal.signal(signal.SIGTERM, Stop.handler)
@@ -251,7 +252,7 @@ def train(cfg: dict, run: str, threads: int, max_hours: float, resume: bool = Fa
     while True:
         elapsed = base_s + (time.monotonic() - t_start)
         state["train_seconds"] = elapsed
-        progress = elapsed / total_s
+        progress = state["step"] / sched_steps if sched_steps else elapsed / total_s
         if Stop.flag:
             stop_reason = "signal"
             break

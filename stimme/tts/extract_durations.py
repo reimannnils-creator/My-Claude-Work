@@ -442,14 +442,9 @@ def validate(data_dir: Path, out_dir: Path, ckpt: Path | None = None, log=print)
     cls_dur: dict[str, list[int]] = {}
     sym_dur: dict[int, list[int]] = {}
     word_dur, dur1_pause, dur1_speech, n_pause, n_speech = [], 0, 0, 0, 0
-    utt_dur = []
-    for r, e in zip(dv.records, idx):
-        ids = np.asarray(utt_ids(r))
-        d = np.asarray(dur[e["offset"] : e["offset"] + e["n"]], dtype=np.int64)
-        mel = dv.mel_of(dv.records.index(r)) if False else None
-        utt_dur.append(r["n_frames"] * C.TTS.hop / C.TTS.sr)
+    utt_dur = [r["n_frames"] * C.TTS.hop / C.TTS.sr for r in dv.records[: len(idx)]]
     # Frame-Ebene nur auf einer Stichprobe (Geschwindigkeit): jede 4. Äußerung
-    for k in range(0, len(dv.records), 4):
+    for k in range(0, len(idx), 4):
         r, e = dv.records[k], idx[k]
         ids = np.asarray(utt_ids(r))
         d = np.asarray(dur[e["offset"] : e["offset"] + e["n"]], dtype=np.int64)

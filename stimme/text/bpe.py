@@ -72,13 +72,17 @@ class BPETokenizer:
         if hit is not None:
             return hit
         ids = [self._mark_id]
+        unknown = False
         for ch in word:
             cid = self._char_ids.get(ch)
             if cid is None:
                 if strict:
                     raise ValueError(f"Unbekanntes Zeichen {ch!r} in {word!r} (Text normalisieren!)")
+                unknown = True
                 continue
             ids.append(cid)
+        if len(ids) == 1:  # Wort bestand nur aus unbekannten Zeichen
+            ids = []
         ranks = self._ranks
         while len(ids) > 1:
             best_rank, best_new, best_pair = None, 0, None
@@ -98,7 +102,7 @@ class BPETokenizer:
                     i += 1
             ids = out
         res = tuple(ids)
-        if len(self._cache) < 2_000_000:
+        if not unknown and len(self._cache) < 2_000_000:  # Wörter mit unbekannten Zeichen nie cachen (strict-Prüfung!)
             self._cache[word] = res
         return res
 
@@ -257,13 +261,13 @@ def load_tokenizer(path: str | os.PathLike) -> BPETokenizer:
 
 
 def token_stats(tok: BPETokenizer, rows: list[dict], subsampling: int = 8, ratio_thr: float = 0.6) -> dict:
-    """Token-Statistik über Äußerungen ``{text, n_frames}`` (10-ms-Frames); Encoder-Frames ≈ n_frames // subsampling."""
+    """Token-Statistik über Äußerungen ``{text, n_frames}`` (10-ms-Frames); Encoder-Frames = ceil(n_frames / subsampling)."""
     import numpy as np
 
     n_tok, secs, words, ratio, needed_ratio = [], [], [], [], []
     for r in rows:
         ids = tok.encode(r["text"])
-        t_enc = max(r["n_frames"] // subsampling, 1)
+        t_enc = max(-(-r["n_frames"] // subsampling), 1)  # wie 3x Conv-Stride-2: ceil(n/8)
         repeats = sum(1 for x, y in zip(ids, ids[1:]) if x == y)  # CTC braucht zwischen Wiederholungen ein Blank
         n_tok.append(len(ids))
         secs.append((r["n_frames"] - 1) / 100.0)
