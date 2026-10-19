@@ -46,6 +46,11 @@ Internet). Die Seite spricht mit derselben Villager-Stimme (Piper läuft im Brow
 Dort lassen sich Wörter per Klick **betonen**, **laut** oder **leise** machen, dazu Tonlage, „Hmm“, Melodie, Tempo und
 Lautstärke regeln und das Ergebnis als WAV speichern. Neu bauen: `node web/speech/build.mjs`.
 
+**Offline (auch iPad):** [`web/dist/villager-sprache-offline.html`](web/dist/villager-sprache-offline.html) (~45 MB) enthält
+alles – onnxruntime, Phonemizer (eSpeak, nur de/en) und beide Stimmen (8-Bit-gepackt, `tools/pack_model.py`; gleiche
+Verständlichkeit wie das Original). Kein Netz nötig. Neu bauen:
+`python tools/prepare_offline_assets.py ORDNER && node web/speech/build.mjs --offline ORDNER`.
+
 Fertige Hörproben liegen in [`examples/`](examples) (`python examples/make_demos.py` erzeugt sie neu).
 
 ### Python

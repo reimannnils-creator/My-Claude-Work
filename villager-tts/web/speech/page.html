@@ -29,14 +29,14 @@ h1 { font-size: 26px; margin: 0 0 4px; }
 .sub { color: var(--muted); margin: 0 0 20px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
 .card h2 { font-size: 15px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-textarea { width: 100%; min-height: 110px; resize: vertical; font: 16px/1.5 inherit; font-family: inherit; color: var(--ink);
+textarea { width: 100%; min-height: 110px; resize: vertical; font-family: inherit; font-size: 16px; line-height: 1.5; color: var(--ink);
   background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-button, select { font: inherit; color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+button, select { min-height: 44px; touch-action: manipulation; font: inherit; color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
 button:disabled { opacity: .5; cursor: default; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 36px; }
-.chip { border: 1px solid var(--line); background: var(--chip); border-radius: 999px; padding: 4px 11px; cursor: pointer; user-select: none; font-size: 15px; }
+.chip { min-height: 36px; display: inline-flex; align-items: center; touch-action: manipulation; -webkit-user-select: none; border: 1px solid var(--line); background: var(--chip); border-radius: 999px; padding: 4px 11px; cursor: pointer; user-select: none; font-size: 15px; }
 .chip.betont { border-color: var(--emph); color: var(--emph); font-weight: 700; }
 .chip.laut { border-color: var(--loud); color: var(--loud); font-weight: 800; text-transform: uppercase; }
 .chip.leise { border-color: var(--quiet); color: var(--quiet); font-style: italic; opacity: .85; }
@@ -46,7 +46,7 @@ button:disabled { opacity: .5; cursor: default; }
 .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; }
 .sl label { display: flex; justify-content: space-between; font-size: 14px; }
 .sl label span { color: var(--muted); font-variant-numeric: tabular-nums; }
-.sl input { width: 100%; accent-color: var(--accent); }
+.sl input { width: 100%; height: 32px; accent-color: var(--accent); }
 .sl small { color: var(--muted); font-size: 12px; }
 #status { color: var(--muted); font-size: 14px; min-height: 21px; }
 progress { width: 100%; height: 8px; accent-color: var(--accent); }
@@ -60,7 +60,7 @@ details code { background: var(--chip); padding: 1px 5px; border-radius: 4px; co
 <main>
   <h1>Villager-Sprache</h1>
   <p class="sub">Text eingeben, Wörter betonen oder leiser machen, abspielen. Eine neuronale Stimme (Piper) spricht den Text,
-    danach wird daraus die Villager-Stimme. Beim ersten Mal lädt das Sprachmodell (~60 MB), danach geht es schneller.</p>
+    danach wird daraus die Villager-Stimme. <span id="modeNote"></span></p>
 
   <section class="card">
     <h2>Text</h2>
@@ -75,7 +75,9 @@ details code { background: var(--chip); padding: 1px 5px; border-radius: 4px; co
       </label>
       <button id="speak" class="primary">▶ Sprechen</button>
       <button id="stop" disabled>■ Stopp</button>
-      <button id="download" disabled>WAV herunterladen</button>
+      <button id="replay" disabled>↻ Nochmal</button>
+      <button id="download" disabled>WAV speichern</button>
+      <button id="share" disabled hidden>Teilen</button>
     </div>
   </section>
 
@@ -123,10 +125,12 @@ details code { background: var(--chip); padding: 1px 5px; border-radius: 4px; co
   </section>
 </main>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/ort.min.js"></script>
+<!--__ORT_SCRIPT__-->
+<!--__ASSETS__-->
 <script type="module">
 /*__DSP__*/
 
+const OFFLINE = /*__OFFLINE__*/false;   // true: everything (runtime, phonemizer, voices) is embedded in this file
 const ORT_WASM = "https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/";
 const PHONEMIZE_JS = "https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/dist/piper-DeOu3H9E.js";
 const PHONEMIZE_BASE = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize";
@@ -143,6 +147,9 @@ const $ = (id) => document.getElementById(id);
 const statusEl = $("status"), prog = $("prog");
 const setStatus = (msg, err = false) => { statusEl.textContent = msg; statusEl.className = err ? "err" : ""; };
 
+$("modeNote").textContent = OFFLINE
+  ? "Alles steckt in dieser Datei – es funktioniert ohne Internet. Der erste Satz dauert etwas länger (Modell wird entpackt)."
+  : "Beim ersten Mal lädt das Sprachmodell (~60 MB), danach geht es schneller.";
 // ------------------------------------------------------------ sliders
 const SLIDERS = { villager: (v) => v.toFixed(2), squeak: (v) => v.toFixed(2), hm: (v) => v.toFixed(2),
   variety: (v) => v.toFixed(2), speed: (v) => v.toFixed(2) + "×", volume: (v) => Math.round(v * 100) + " %",
@@ -258,6 +265,55 @@ function segments(tokens) {
   return segs;
 }
 
+// ------------------------------------------------------------ embedded assets (offline build)
+// <script type="application/x-gzip-base64" id="asset-NAME"> blocks, decoded on first use
+const assetCache = {};
+async function asset(name) {
+  if (assetCache[name]) return assetCache[name];
+  const el = document.getElementById("asset-" + name);
+  if (!el) throw new Error("fehlender Baustein: " + name);
+  const b64 = el.textContent.replace(/\s+/g, "");
+  const bin = new Uint8Array(b64.length * 3 / 4 - (b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0));
+  const CH = 1 << 22;                        // decode in 4 MB steps (keeps memory spikes small on iPad)
+  let o = 0;
+  for (let i = 0; i < b64.length; i += CH) {
+    const part = atob(b64.slice(i, i + CH));
+    for (let k = 0; k < part.length; k++) bin[o++] = part.charCodeAt(k);
+  }
+  el.textContent = "";                       // free the text
+  let data = bin;
+  if (el.dataset.gzip === "1") {
+    if (typeof DecompressionStream === "undefined") throw new Error("Dieser Browser ist zu alt (iPad: iPadOS 16.4 oder neuer nötig).");
+    const stream = new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"));
+    data = new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  assetCache[name] = data;
+  return data;
+}
+const assetUrls = {};
+async function assetUrl(name, type) {
+  if (!assetUrls[name]) assetUrls[name] = URL.createObjectURL(new Blob([await asset(name)], { type }));
+  return assetUrls[name];
+}
+/** Rebuild a packed voice (tools/pack_model.py): write the 8-bit weights back as float32 into the zeroed model. */
+function unpackModel(meta, skel, q) {
+  const model = skel;                           // fresh buffer from the decompression, written in place
+  const dv = new DataView(model.buffer, model.byteOffset, model.byteLength);
+  const B = meta.block;
+  const qi = new Int8Array(q.buffer, q.byteOffset, q.byteLength);
+  const qdv = new DataView(q.buffer, q.byteOffset, q.byteLength);
+  for (const t of meta.tensors) {
+    const so = t.q_offset + t.blocks * B;
+    for (let b = 0; b < t.blocks; b++) {
+      const sc = qdv.getFloat32(so + b * 4, true);
+      const qo = t.q_offset + b * B, n = Math.min(B, t.n - b * B);
+      let o = t.file_offset + b * B * 4;
+      for (let k = 0; k < n; k++, o += 4) dv.setFloat32(o, qi[qo + k] * sc, true);
+    }
+  }
+  return model;
+}
+
 // ------------------------------------------------------------ model loading (cached)
 async function fetchCached(url, onProgress) {
   let cache = null;
@@ -282,6 +338,21 @@ const models = {};
 async function loadVoice(lang) {
   if (models[lang]) return models[lang];
   const v = VOICES[lang];
+  if (OFFLINE) {
+    setStatus(`Entpacke Sprachmodell (${lang === "de" ? "Deutsch" : "Englisch"}) …`);
+    await new Promise((r) => setTimeout(r, 30));
+    const dec = (n) => asset(n).then((b) => new TextDecoder().decode(b));
+    const cfg = JSON.parse(await dec(`voice_${lang}.config.json`));
+    const meta = JSON.parse(await dec(`voice_${lang}.json`));
+    const onnx = unpackModel(meta, await asset(`voice_${lang}.skel.onnx`), await asset(`voice_${lang}.q8`));
+    delete assetCache[`voice_${lang}.skel.onnx`]; delete assetCache[`voice_${lang}.q8`];
+    setStatus("Starte Modell …");
+    ort.env.wasm.wasmPaths = { "ort-wasm-simd.wasm": await assetUrl("ort-wasm-simd.wasm", "application/wasm") };
+    ort.env.wasm.numThreads = 1;
+    const session = await ort.InferenceSession.create(onnx);
+    models[lang] = { cfg, session, eq: v.eq };
+    return models[lang];
+  }
   setStatus(`Lade Sprachmodell (${lang === "de" ? "Deutsch" : "Englisch"}) …`);
   prog.hidden = false; prog.value = 0;
   const cfg = JSON.parse(new TextDecoder().decode(await fetchCached(HF + v.path + ".onnx.json")));
@@ -299,8 +370,15 @@ async function loadVoice(lang) {
 }
 
 let phonemizeMod = null;
+const PHONEMIZE_URLS = { wasm: PHONEMIZE_BASE + ".wasm", data: PHONEMIZE_BASE + ".data" };
 async function phonemize(texts, espeakVoice) {
-  phonemizeMod = phonemizeMod || await import(PHONEMIZE_JS);
+  if (!phonemizeMod) {
+    if (OFFLINE) {
+      phonemizeMod = { createPiperPhonemize: self.createPiperPhonemize };
+      PHONEMIZE_URLS.wasm = await assetUrl("piper_phonemize.wasm", "application/wasm");
+      PHONEMIZE_URLS.data = await assetUrl("piper_phonemize.data", "application/octet-stream");
+    } else phonemizeMod = await import(PHONEMIZE_JS);
+  }
   const lines = [];
   await new Promise((resolve, reject) => {
     let done = false;
@@ -308,7 +386,7 @@ async function phonemize(texts, espeakVoice) {
     phonemizeMod.createPiperPhonemize({
       print: (l) => { try { lines.push(JSON.parse(l).phoneme_ids); } catch { /* not JSON */ } if (lines.length >= texts.length) finish(); },
       printErr: (l) => { if (!done && /error/i.test(l)) { done = true; reject(new Error(l)); } },
-      locateFile: (f) => (f.endsWith(".wasm") ? PHONEMIZE_BASE + ".wasm" : f.endsWith(".data") ? PHONEMIZE_BASE + ".data" : f),
+      locateFile: (f) => (f.endsWith(".wasm") ? PHONEMIZE_URLS.wasm : f.endsWith(".data") ? PHONEMIZE_URLS.data : f),
     }).then((m) => {
       m.callMain(["-l", espeakVoice, "--input", JSON.stringify(texts.map((t) => ({ text: t }))), "--espeak_data", "/espeak-ng-data"]);
       setTimeout(finish, 50);
@@ -428,6 +506,7 @@ async function synthesize() {
   drawWave(out, marks.map((m) => ({ ...m, start: m.start + lead, end: m.end + lead })));
   setStatus(`Fertig: ${(out.length / sr).toFixed(1)} s, ${lang === "de" ? "Deutsch" : "Englisch"}.`);
   $("download").disabled = false;
+  $("share").disabled = false;
   play();
 }
 
@@ -483,15 +562,27 @@ function encodeWav(x, sr) {
 }
 
 let audioCtx = null;
+/** iPad/iPhone only allow sound that starts inside a tap: open the audio context right in the click. */
+function unlockAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  audioCtx = audioCtx || new AC();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  const s = audioCtx.createBufferSource();
+  s.buffer = audioCtx.createBuffer(1, 1, 22050);
+  s.connect(audioCtx.destination);
+  s.start();
+}
 function play() {
+  if (!lastSamples) return;
   stop();
-  audioCtx = audioCtx || new AudioContext();
+  unlockAudio();
   const b = audioCtx.createBuffer(1, lastSamples.length, lastSr);
   b.getChannelData(0).set(Float32Array.from(lastSamples));
   player = audioCtx.createBufferSource();
   player.buffer = b;
   player.connect(audioCtx.destination);
   player.onended = () => { $("stop").disabled = true; };
+  $("replay").disabled = false;
   player.start();
   $("stop").disabled = false;
 }
@@ -515,11 +606,18 @@ function drawWave(x, marks) {
 }
 
 $("speak").onclick = async () => {
+  unlockAudio();
   $("speak").disabled = true;
   try { await synthesize(); } catch (e) { console.error(e); setStatus("Fehler: " + (e.message || e), true); prog.hidden = true; }
   $("speak").disabled = false;
 };
 $("stop").onclick = stop;
+$("replay").onclick = play;
+if (navigator.canShare && navigator.canShare({ files: [new File([new Uint8Array(1)], "x.wav", { type: "audio/wav" })] })) $("share").hidden = false;
+$("share").onclick = async () => {
+  if (!lastWav) return;
+  try { await navigator.share({ files: [new File([lastWav], "villager.wav", { type: "audio/wav" })], title: "Villager" }); } catch { /* cancelled */ }
+};
 $("download").onclick = () => {
   if (!lastWav) return;
   const a = document.createElement("a");

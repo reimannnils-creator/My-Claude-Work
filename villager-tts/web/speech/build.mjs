@@ -1,18 +1,50 @@
-// Bundles page.html + villager_dsp.js + the EQ curves into ONE file: web/dist/villager-sprache.html
-//   node web/speech/build.mjs
-// The page loads Piper (onnxruntime-web, phonemizer) from CDNs and the voice models from Hugging Face.
+// Bundles page.html + villager_dsp.js + the EQ curves into ONE file.
+//   node web/speech/build.mjs                    -> web/dist/villager-sprache.html (loads Piper + voices from the internet)
+//   node web/speech/build.mjs --offline FOLDER   -> web/dist/villager-sprache-offline.html (everything embedded, ~55 MB)
+// FOLDER is made by: python tools/prepare_offline_assets.py FOLDER
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 
 const here = dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2);
+const offIdx = args.indexOf("--offline");
+const offline = offIdx >= 0 ? args[offIdx + 1] : null;
+
 const dsp = readFileSync(join(here, "villager_dsp.js"), "utf-8").replace(/^export\s+/gm, "");
 const eq = JSON.parse(readFileSync(join(here, "eq_curves.json"), "utf-8"));
 let html = readFileSync(join(here, "page.html"), "utf-8");
 html = html.replace("/*__DSP__*/", () => dsp)
   .replace("__EQ_EN__", JSON.stringify(eq.en))
   .replace("__EQ_DE__", JSON.stringify(eq.de));
+
+const inlineScript = (code) => "<script>\n" + code.replace(/<\/script/gi, "<\\/script") + "\n</script>";
+let outName;
+if (!offline) {
+  html = html.replace("<!--__ORT_SCRIPT__-->", '<script src="https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/ort.min.js"></script>')
+    .replace("<!--__ASSETS__-->", "");
+  outName = "villager-sprache.html";
+} else {
+  const read = (n) => readFileSync(join(offline, n));
+  const blocks = [];
+  const add = (name, gzip = true) => {
+    const raw = read(name);
+    const data = gzip ? gzipSync(raw, { level: 9 }) : raw;
+    const b64 = data.toString("base64").replace(/.{1,4096}/g, "$&\n");
+    blocks.push(`<script type="application/x-gzip-base64" id="asset-${name}" data-gzip="${gzip ? 1 : 0}">\n${b64}</script>`);
+  };
+  for (const n of ["ort-wasm-simd.wasm", "piper_phonemize.wasm", "piper_phonemize.data"]) add(n);
+  for (const lang of ["en", "de"]) {
+    add(`voice_${lang}.config.json`); add(`voice_${lang}.json`); add(`voice_${lang}.skel.onnx`);
+    add(`voice_${lang}.q8`);
+  }
+  html = html.replace("<!--__ORT_SCRIPT__-->", () => inlineScript(read("ort.min.js").toString("utf-8")) + "\n" + inlineScript(read("piper_phonemize.js").toString("utf-8")))
+    .replace("<!--__ASSETS__-->", () => blocks.join("\n"))
+    .replace("/*__OFFLINE__*/false", "true");
+  outName = "villager-sprache-offline.html";
+}
 mkdirSync(join(here, "..", "dist"), { recursive: true });
-const out = join(here, "..", "dist", "villager-sprache.html");
+const out = join(here, "..", "dist", outName);
 writeFileSync(out, html);
-console.log(out, (html.length / 1024).toFixed(0) + " KB");
+console.log(out, (html.length / 1e6).toFixed(1) + " MB");
