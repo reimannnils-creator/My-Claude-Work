@@ -9,11 +9,21 @@ const blobUrl = (src) => URL.createObjectURL(new Blob([src], { type: 'text/javas
 
 async function handle(m) {
   if (m.type === 'init') {
-    ort = await import(blobUrl(m.ort));
+    // Bevorzugt aus Blob (funktioniert auch als lokale Datei); auf Webseiten mit strenger
+    // Sicherheitsrichtlinie ersatzweise von mitveröffentlichten Dateien (ortUrl/glueUrl).
+    let glue;
+    try {
+      ort = await import(blobUrl(m.ort));
+      glue = blobUrl(m.glue);
+    } catch (err) {
+      if (!m.ortUrl) throw err;
+      ort = await import(m.ortUrl);
+      glue = m.glueUrl;
+    }
     ort.env.wasm.numThreads = 1;
     ort.env.wasm.proxy = false;
     ort.env.wasm.wasmBinary = m.wasm;
-    ort.env.wasm.wasmPaths = { mjs: blobUrl(m.glue), wasm: 'ort-wasm-simd-threaded.wasm' };
+    ort.env.wasm.wasmPaths = { mjs: glue, wasm: 'ort-wasm-simd-threaded.wasm' };
     ort.env.logLevel = 'error';
     return { ok: true };
   }

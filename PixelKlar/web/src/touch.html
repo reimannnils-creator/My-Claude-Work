@@ -1,0 +1,165 @@
+<title>PixelKlar Touch</title>
+<style>
+/* Layout: Foto füllt den Bildschirm, oben eine schmale Leiste, unten große Daumen-Bedienelemente. */
+:root {
+  --ink: #101318;        /* Bühne hinter dem Foto */
+  --panel: #1b1f27;      /* Leisten */
+  --raise: #262b35;      /* Knöpfe */
+  --line: #353b47;
+  --text: #eef1f6;
+  --muted: #a3abba;
+  --accent: #3aa0ff;     /* Hauptaktion */
+  --accent-ink: #ffffff;
+  --remove: #ff5b5b;     /* Objekt-Markierung */
+  --keep: #46d17f;
+  --radius: 14px;
+  --tap: 56px;           /* Mindestgröße für Finger */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; background: var(--ink); color: var(--text); font: 16px/1.35 var(--font);
+  overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button { font: inherit; color: inherit; touch-action: manipulation; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#app { height: 100%; display: flex; flex-direction: column; }
+
+/* ---------- Kopfleiste */
+.bar { display: flex; align-items: center; gap: 10px; background: var(--panel); border-bottom: 1px solid var(--line);
+  padding-block: 8px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+.brand { font-weight: 800; font-size: 19px; letter-spacing: .01em; margin-right: auto; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.brand svg { width: 28px; height: 28px; }
+.btn { min-height: var(--tap); min-width: var(--tap); padding: 0 18px; border-radius: var(--radius); border: 1px solid var(--line);
+  background: var(--raise); display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-weight: 650; font-size: 17px; cursor: pointer; }
+.btn svg { width: 26px; height: 26px; flex: none; }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .4; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.danger { background: var(--remove); border-color: var(--remove); color: #fff; }
+.btn.icononly { padding: 0; }
+.btn.on { outline: 3px solid var(--accent); outline-offset: -3px; background: #20324a; }
+
+/* ---------- Bühne */
+#stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#hintpill { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: rgba(16,19,24,.88); border: 1px solid var(--line);
+  padding: 10px 18px; border-radius: 999px; font-weight: 600; max-width: calc(100% - 32px); text-align: center; pointer-events: none; }
+#beforelab { position: absolute; left: 14px; bottom: 14px; background: rgba(16,19,24,.88); padding: 6px 12px; border-radius: 8px; font-weight: 700; }
+
+/* ---------- Start */
+#start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  padding: 24px max(16px, env(safe-area-inset-left, 0px)); text-align: center; }
+#start h1 { font-size: clamp(28px, 5vw, 44px); margin: 0; text-wrap: balance; font-weight: 800; }
+#start p { color: var(--muted); margin: 0; max-width: 34em; font-size: 17px; }
+#start .btn { min-height: 76px; padding: 0 34px; font-size: 21px; border-radius: 20px; }
+#start .btn svg { width: 34px; height: 34px; }
+.steps { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+.step { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; width: 200px; text-align: left; }
+.step b { display: block; margin-bottom: 4px; }
+.step span { color: var(--muted); font-size: 15px; }
+
+/* ---------- Untere Bedienung */
+#dock { background: var(--panel); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px;
+  padding-top: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.row.scroll > .btn { flex: none; }
+.row.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.row.scroll::-webkit-scrollbar { display: none; }
+.label { color: var(--muted); font-size: 14px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modes .btn { min-height: 64px; font-size: 18px; }
+.swatch { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 4px 2px; cursor: pointer; flex: none; min-width: 64px; }
+.swatch .chip { width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--line); display: block; position: relative; overflow: hidden; }
+.swatch.on .chip { border-color: var(--accent); box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--accent); }
+.swatch small { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.swatch.on small { color: var(--text); font-weight: 650; }
+.swatch input[type=color] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; border: 0; padding: 0; cursor: pointer; }
+.swatches { gap: 8px; }
+.checker { background: repeating-conic-gradient(#c8ccd4 0 25%, #fff 0 50%) 50% / 16px 16px; }
+.sizebox { display: flex; align-items: center; gap: 12px; }
+input[type=range] { flex: 1; height: var(--tap); accent-color: var(--accent); min-width: 120px; }
+input[type=range]::-webkit-slider-thumb { width: 34px; height: 34px; }
+input[type=range]::-moz-range-thumb { width: 30px; height: 30px; }
+.spacer { flex: 1; }
+.dot { width: 22px; height: 22px; border-radius: 50%; background: var(--text); flex: none; }
+
+/* ---------- Überlagerungen */
+.overlay { position: fixed; inset: 0; background: rgba(6,8,12,.72); display: flex; align-items: center; justify-content: center; z-index: 20;
+  padding: 20px max(16px, env(safe-area-inset-left, 0px)); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 26px; width: min(520px, 100%);
+  display: flex; flex-direction: column; gap: 16px; max-height: 100%; overflow: auto; }
+.card h2 { margin: 0; font-size: 22px; text-wrap: balance; }
+.card p { margin: 0; color: var(--muted); }
+.spin { width: 54px; height: 54px; border-radius: 50%; border: 5px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; align-self: center; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+.progress { height: 10px; border-radius: 6px; background: var(--raise); overflow: hidden; }
+.progress div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.savepreview { max-height: 46vh; object-fit: contain; border-radius: 12px; align-self: center; max-width: 100%;
+  -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+.cardbtns { display: flex; gap: 10px; flex-wrap: wrap; }
+.cardbtns .btn { flex: 1 1 240px; white-space: nowrap; min-height: 64px; }
+#toast { position: fixed; left: 50%; top: calc(84px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); background: #2b3240;
+  border: 1px solid var(--line); padding: 12px 20px; border-radius: 12px; font-weight: 600; z-index: 15; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+
+@media (max-width: 640px) {
+  .btn .lbl-wide { display: none; }
+  .brand span { display: none; }
+  .btn { padding: 0 14px; font-size: 16px; }
+}
+</style>
+
+<div id="app">
+  <header class="bar">
+    <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="26" cy="20" r="11" fill="currentColor"/><path d="M5 60c0-24 42-24 42 0z" fill="currentColor"/><path d="M50 3l3.5 9.5L63 16l-9.5 3.5L50 29l-3.5-9.5L37 16l9.5-3.5z" fill="#ffc94a"/></svg><span>PixelKlar</span></div>
+    <button class="btn" id="b-new" hidden><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="12" width="52" height="40" rx="6"/><circle cx="22" cy="27" r="5"/><path d="M8 48l16-14 12 10 8-6 14 12"/></svg><span class="lbl-wide">Neues Foto</span></button>
+    <button class="btn icononly" id="b-undo" hidden aria-label="Rückgängig" title="Rückgängig"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 26h26c16 0 16 26 0 26H26"/><path d="M24 14 12 26l12 12"/></svg></button>
+    <button class="btn" id="b-before" hidden title="Gedrückt halten: Original zeigen"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5"><rect x="6" y="10" width="52" height="44" rx="5"/><path d="M32 10v44" /><rect x="6" y="10" width="26" height="44" fill="currentColor" stroke="none"/></svg><span class="lbl-wide">Vorher</span></button>
+    <button class="btn primary" id="b-save" hidden><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8v32M18 28l14 14 14-14"/><path d="M8 44v10h48V44"/></svg>Speichern</button>
+  </header>
+
+  <main id="stage">
+    <canvas id="view"></canvas>
+    <div id="hintpill" hidden></div>
+    <div id="beforelab" hidden>Original</div>
+    <section id="start">
+      <h1>Hintergrund weg. Störendes weg.</h1>
+      <p>Wähle ein Foto. Die KI arbeitet direkt auf deinem Gerät – nichts wird hochgeladen.</p>
+      <button class="btn primary" id="b-pick"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="12" width="52" height="40" rx="6"/><circle cx="22" cy="27" r="5"/><path d="M8 48l16-14 12 10 8-6 14 12"/></svg>Foto auswählen</button>
+      <div class="steps">
+        <div class="step"><b>1 · Foto wählen</b><span>Der Hintergrund verschwindet automatisch.</span></div>
+        <div class="step"><b>2 · Nachbessern</b><span>Mit dem Finger zurückholen oder wegradieren.</span></div>
+        <div class="step"><b>3 · Speichern</b><span>Durchsichtig, weiß oder mit neuer Farbe.</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="dock" hidden>
+    <div id="panel-bg" class="col"></div>
+    <div id="panel-obj" class="col" hidden></div>
+    <div class="modes">
+      <button class="btn on" id="m-bg"><svg viewBox="0 0 64 64"><circle cx="26" cy="20" r="11" fill="currentColor"/><path d="M5 60c0-24 42-24 42 0z" fill="currentColor"/></svg>Hintergrund weg</button>
+      <button class="btn" id="m-obj"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5"><rect x="6" y="10" width="52" height="44" rx="5"/><circle cx="32" cy="32" r="11" fill="#ff5b5b" stroke="none"/></svg>Objekt weg</button>
+    </div>
+  </footer>
+</div>
+
+<input type="file" id="file" accept="image/*" hidden>
+<div id="toast" hidden></div>
+<div class="overlay" id="busy" hidden><div class="card" role="status" aria-live="polite"><div class="spin"></div><h2 id="busy-title">Einen Moment …</h2><p id="busy-text"></p><div class="progress" id="busy-prog" hidden><div></div></div></div></div>
+<div class="overlay" id="dialog" hidden><div class="card" id="dialog-card"></div></div>
+<!--ASSETS-->
+<script id="src-imgproc">
+/*IMGPROC*/
+</script>
+<script type="text/js-worker" id="src-render">
+/*RENDER*/
+</script>
+<script type="text/js-worker" id="src-ai">
+/*AIWORKER*/
+</script>
+<script>
+/*APP*/
+</script>

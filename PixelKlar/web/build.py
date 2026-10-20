@@ -6,6 +6,9 @@ zwischengespeichert.
 
     python web/build.py                 # vollständige Version (ISNet + U²-Net Mini + MobileSAM + MI-GAN)
     python web/build.py --lite          # ohne ISNet (deutlich kleiner, gröbere Freistellung)
+    python web/build.py --touch         # einfache Touch-Oberfläche (Tablet/Handy) als Offline-Datei
+    python web/build.py --touch --hosted web/dist/hosted   # Touch-Version für einen Webserver:
+                                        # Seite + Bausteine als einzelne Dateien (Laden bei Bedarf)
 
 Benötigt: pip install onnx onnxruntime
 """
@@ -16,6 +19,7 @@ import argparse
 import base64
 import gzip
 import hashlib
+import json
 import re
 import sys
 import tarfile
@@ -108,6 +112,9 @@ def b64gz(data: bytes) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--lite", action="store_true", help="ohne ISNet bauen (kleinere Datei)")
+    ap.add_argument("--touch", action="store_true", help="einfache Touch-Oberfläche statt Profi-Ansicht")
+    ap.add_argument("--hosted", metavar="ORDNER",
+                    help="für einen Webserver bauen: Bausteine als nachladbare Dateien statt eingebettet")
     ap.add_argument("--out", help="Zieldatei (Standard: web/dist/PixelKlar[-Lite].html)")
     ap.add_argument("--cache", default=str(HERE / ".cache"), help="Ordner für Downloads")
     ap.add_argument("--models-dir", action="append", default=[],
@@ -131,26 +138,62 @@ def main() -> None:
         print(f"Modell {k} …")
         assets[k] = prepared_model(k, cache, local)
 
+    app = "touch" if args.touch else "app"
     sources = {name: (SRC / f"{name}.js").read_text(encoding="utf-8")
-               for name in ("imgproc", "render_worker", "ai_worker", "app")}
+               for name in ("imgproc", "render_worker", "ai_worker", app)}
     for name, code in sources.items():
         if re.search(r"</script", code, re.I):
             raise SystemExit(f"{name}.js enthält '</script' – das würde die HTML-Datei zerstören")
 
-    html = (SRC / "template.html").read_text(encoding="utf-8")
-    tags = "\n".join(f'<script type="application/octet-stream" id="asset-{k}">{b64gz(v)}</script>'
-                     for k, v in assets.items())
+    template = SRC / ("touch.html" if args.touch else "template.html")
+    html = template.read_text(encoding="utf-8")
+    hosted = Path(args.hosted) if args.hosted else None
+    if hosted:
+        hosted.mkdir(parents=True, exist_ok=True)
+        for old in hosted.glob("*"):
+            old.unlink()
+        manifest = {"version": hashlib.md5(b"".join(assets[k][:4096] + str(len(assets[k])).encode()
+                                                    for k in sorted(assets))).hexdigest()[:12], "assets": {}}
+        chunk = 12 * 1024 * 1024
+        for k, v in assets.items():
+            text = b64gz(v)
+            parts = []
+            for i in range(0, len(text), chunk):
+                name = f"{k}-{i // chunk}.txt"
+                (hosted / name).write_text(text[i:i + chunk], encoding="ascii")
+                parts.append(name)
+            manifest["assets"][k] = {"parts": parts, "size": len(text)}
+        (hosted / "ort.mjs").write_bytes(assets["ort"])
+        (hosted / "ort-glue.mjs").write_bytes(assets["glue"])
+        tags = f'<script type="application/json" id="files-manifest">{json.dumps(manifest)}</script>'
+    else:
+        tags = "\n".join(f'<script type="application/octet-stream" id="asset-{k}">{b64gz(v)}</script>'
+                         for k, v in assets.items())
     for marker, value in (("<!--ASSETS-->", tags), ("/*IMGPROC*/", sources["imgproc"]),
                           ("/*RENDER*/", sources["render_worker"]), ("/*AIWORKER*/", sources["ai_worker"]),
-                          ("/*APP*/", sources["app"])):
+                          ("/*APP*/", sources[app])):
         if marker not in html:
-            raise SystemExit(f"Platzhalter fehlt in template.html: {marker}")
+            raise SystemExit(f"Platzhalter fehlt in {template.name}: {marker}")
         html = html.replace(marker, value, 1)
+    if args.touch and not hosted:
+        # Touch-Vorlage enthält nur den Seiteninhalt – für die eigenständige Datei einrahmen
+        html = ('<!doctype html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n'
+                '<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, '
+                'user-scalable=no, viewport-fit=cover">\n</head>\n<body>\n' + html + '\n</body>\n</html>\n')
 
-    out = Path(args.out) if args.out else HERE / "dist" / ("PixelKlar-Lite.html" if args.lite else "PixelKlar.html")
+    if hosted:
+        out = hosted / "index.html"
+    elif args.out:
+        out = Path(args.out)
+    else:
+        name = ("PixelKlar-Touch" if args.touch else "PixelKlar") + ("-Lite" if args.lite else "") + ".html"
+        out = HERE / "dist" / name
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"Fertig: {out} ({out.stat().st_size / 1048576:.1f} MB)")
+    if hosted:
+        total = sum(f.stat().st_size for f in hosted.iterdir())
+        print(f"  Ordner {hosted}: {len(list(hosted.iterdir()))} Dateien, {total / 1048576:.1f} MB")
 
 
 if __name__ == "__main__":

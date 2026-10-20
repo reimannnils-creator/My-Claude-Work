@@ -53,6 +53,26 @@ heruntergeladen.
 - Voreinstellungen als JSON speichern/laden, auch für die Kommandozeile
 - GPU-Beschleunigung über ONNX Runtime (CUDA, DirectML, CoreML, ROCm), sonst CPU
 
+## Touch-Version für Tablet und Handy (empfohlen für Einsteiger)
+
+**PixelKlar Touch** ist die supereinfache Variante mit großen Knöpfen:
+
+1. **Foto auswählen** → wählen, ob der Hintergrund oder ein Objekt weg soll.
+2. **Hintergrund weg:** passiert automatisch. Unten neuen Hintergrund antippen (durchsichtig,
+   Farben, unscharf). Fehler mit dem Finger korrigieren: „Zurückholen“ oder „Wegradieren“.
+3. **Objekt weg:** das Störende antippen (es wird rot markiert), dann **Wegmachen**.
+   Kleine Dinge alternativ mit „Übermalen“ markieren.
+4. **Speichern** oben rechts.
+
+Bedienung: ein Finger malt bzw. tippt, **zwei Finger zoomen und verschieben**, doppelt tippen
+(bei „Verschieben“) passt das Bild ein, **„Vorher“ gedrückt halten** zeigt das Original, der
+Pfeil oben macht den letzten Schritt rückgängig.
+
+- Als Datei: `web/dist/PixelKlar-Touch.html` (85 MB, offline; gut für PC und Android)
+- Für Webserver: `python web/build.py --touch --hosted ORDNER` erzeugt eine Seite, die die
+  KI-Dateien erst bei Bedarf lädt und im Browser zwischenspeichert (geeignet für iPad, da
+  iPadOS lokale HTML-Dateien nicht ausführt).
+
 ## Offline-HTML-Version (ohne Installation)
 
 Zusätzlich gibt es PixelKlar als **eine einzige HTML-Datei**, die komplett offline im Browser
