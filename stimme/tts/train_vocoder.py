@@ -48,10 +48,14 @@ REPO_CONFIG = Path(__file__).resolve().parents[2] / "configs" / "vocoder_main.js
 
 DEFAULT_CFG: dict = {
     "model": {},  # Standardwerte aus stimme.tts.vocoder.DEFAULT_MODEL_CFG
-    "train": {"segment_samples": 16384, "batch_size": 16, "seed": 1234},
+    "train": {"segment_samples": 16384, "batch_size": 16, "seed": 1234,
+              "warm_start": None},  # Pfad eines ConvNeXt-Vokoder-Checkpoints: Backbone-Gewichte für model.type='sf' ($STIMME_DATA wird ersetzt)
     "aug": {"p_noise": 0.8, "noise_max": 0.12, "p_blur": 0.35, "blur_max": 0.3, "tilt_max": 0.05, "mel_source_mix": 0.5,
-            "f0_drop": 0.25, "f0_jitter": 0.03},
-    "loss": {"w_mel": 15.0, "w_stft": 1.0, "stft_fft": [512, 1024, 2048], "w_adv": 1.0, "w_fm": 2.0, "adv": "hinge"},
+            "f0_drop": 0.25, "f0_jitter": 0.03,
+            # nur model.type='sf' (augment_f0_sf): glatte relative F0-Verschiebung, Stimmhaft-Fehler (Streifen von ~7 Frames)
+            "f0_shift": 0.01, "f0_vuv_rows": 0.5, "f0_vuv_start": 0.012},
+    "loss": {"w_mel": 15.0, "w_stft": 1.0, "stft_fft": [512, 1024, 2048], "w_adv": 1.0, "w_fm": 2.0, "adv": "hinge",
+             "stft_on_pred": True},  # False: MR-STFT nur auf Segmenten mit echtem Mel/F0 (vorhergesagtes F0 passt nicht zu den Obertönen der Aufnahme)
     "optim": {"lr": 6e-4, "min_lr_frac": 0.02, "warmup_steps": 300, "betas": [0.9, 0.99], "weight_decay": 0.01,
               "grad_clip": 10.0, "ema_decay": 0.999},
     "gan": {"lr": 2e-4, "lr_d": 2e-4, "min_lr_frac": 0.1, "warmup_steps": 100, "betas": [0.8, 0.99], "d_channels": 16,
@@ -225,6 +229,29 @@ def augment_f0(f0: torch.Tensor, cfg: dict, gen: torch.Generator) -> torch.Tenso
     return torch.where(drop, torch.full_like(out, float("nan")), out)
 
 
+def augment_f0_sf(f0: torch.Tensor, cfg: dict, gen: torch.Generator) -> torch.Tensor:
+    """F0-Störungen für den Quelle-Filter-Vokoder (kein NaN): glatte relative Verschiebung (je Segment Amplitude U(0, f0_shift),
+    ~1 % -> Obertöne bei 5 kHz wandern um bis zu 50 Hz) und mit Wahrscheinlichkeit ``f0_vuv_rows`` Stimmhaft-Fehler: zufällige
+    ~7-Frame-Streifen werden stimmlos gesetzt bzw. stimmlose Frames bekommen ein Pseudo-F0 (Segmentmittel der stimmhaften Frames)."""
+    B, T = f0.shape
+    f0 = torch.nan_to_num(f0.float(), nan=0.0)
+    amp = torch.rand(B, 1, generator=gen) * cfg["f0_shift"]
+    sm = torch.randn(B, T, generator=gen)
+    sm = torch.nn.functional.avg_pool1d(sm.unsqueeze(1), 15, 1, 7, count_include_pad=False).squeeze(1)
+    sm = (sm / sm.std(dim=1, keepdim=True).clamp_min(1e-6)).clamp(-2, 2) * 0.5
+    bias = torch.rand(B, 1, generator=gen) * 2 - 1
+    out = torch.where(f0 > 0, f0 * torch.exp(amp * (sm + bias).clamp(-1, 1)), f0)
+    rows = (torch.rand(B, 1, generator=gen) < cfg["f0_vuv_rows"])
+    start = (torch.rand(B, T, generator=gen) < cfg["f0_vuv_start"]).float().unsqueeze(1)
+    region = (torch.nn.functional.max_pool1d(start, 7, 1, 3).squeeze(1) > 0) & rows
+    fill = (out * (out > 0)).sum(1, keepdim=True) / (out > 0).sum(1, keepdim=True).clamp_min(1)
+    fill = torch.where(fill > 0, fill, torch.full_like(fill, 120.0))
+    kind = torch.rand(B, 1, generator=gen) < 0.5  # Zeile: Löcher in stimmhaften Bereichen oder Pseudo-Stimmhaft in stimmlosen
+    out = torch.where(region & kind & (out > 0), torch.zeros_like(out), out)
+    out = torch.where(region & ~kind & (out == 0), fill, out)
+    return out
+
+
 def make_synthetic_data(out_dir: str | Path, n_utts: int = 12, seconds: tuple[float, float] = (1.5, 3.0), seed: int = 0) -> Path:
     """Synthetische Sprach-ähnliche Daten im ``tts/``-Format (Entwicklung/Tests): Harmonische mit F0-Verlauf, Formanten, Pausen."""
     rng = np.random.default_rng(seed)
@@ -320,8 +347,9 @@ def evaluate(net: torch.nn.Module, stft_loss: MultiResSTFTLoss, val: tuple, aug_
             f = f0v[i:i + chunk] if (f0v is not None and net.f0_cond) else None
             if noisy:
                 m = augment_mel(m, aug_cfg, gen, fixed=True)
+            kw = {"generator": torch.Generator().manual_seed(5 + i)} if getattr(net, "is_sf", False) else {}  # reproduzierbares Rauschen
             with torch.autocast("cpu", dtype=torch.bfloat16):
-                spec = net.spectrum(m, f)
+                spec = net.spectrum(m, f, **kw)
             y = net.istft(spec)
             ml.append(mel_l1(y, tts_mel(w)).item())
             st = stft_loss(y, w)
@@ -390,6 +418,14 @@ def train(args: argparse.Namespace) -> dict:
         ema.load_state_dict(sd)
         log.line(f"Gewichte initialisiert aus {args.init} (Stufe {ck.get('meta', {}).get('stage', '?')}, "
                  f"Schritt {ck.get('meta', {}).get('step', '?')})")
+    elif tcfg.get("warm_start") and getattr(net, "is_sf", False):
+        from stimme.config import DATA
+        from stimme.tts.vocoder import warm_start_backbone
+
+        ws = Path(str(tcfg["warm_start"]).replace("$STIMME_DATA", str(DATA)))
+        info = warm_start_backbone(net, ws)
+        ema.load_state_dict(net.state_dict())
+        log.line(f"Warmstart Backbone aus {ws}: {len(info['geladen'])} Tensoren geladen, neu: {', '.join(info['übersprungen'])}")
     elif stage == "gan":
         log.line("WARNUNG: Stufe gan ohne --init/--resume (der Generator sollte vorher in Stufe mel trainiert werden).")
 
@@ -401,7 +437,7 @@ def train(args: argparse.Namespace) -> dict:
         sampler = SegmentSampler(data, "train", seg, tcfg["seed"] + step)
         val_seg = int(vcfg["segment_samples"])
         val = SegmentSampler(data, "val", val_seg, 0).fixed(int(vcfg["n_segments"]))
-        log.line(f"Daten: {len(sampler.idx)} Train-Äusserungen (F0: {'ja' if data.f0 is not None else 'nein'}, f0_cond={net.f0_cond}, phase={net.phase_mode}), Val {val[0].shape[0]} x {val_seg} Samples; "
+        log.line(f"Daten: {len(sampler.idx)} Train-Äusserungen (F0: {'ja' if data.f0 is not None else 'nein'}, f0_cond={net.f0_cond}, type={net.cfg["type"]}), Val {val[0].shape[0]} x {val_seg} Samples; "
                  f"Modell {count_params(net) / 1e6:.2f} M Parameter; Stufe {stage}; Batch {B} x {seg} Samples; "
                  f"Threads {args.threads}; max {args.max_hours} h")
     gen = torch.Generator().manual_seed(tcfg["seed"] + 7 * step)
@@ -427,16 +463,28 @@ def train(args: argparse.Namespace) -> dict:
             extra["train_state"] = ts
         save_checkpoint(path, ema, meta, extra=extra)
 
-    def one_step(mel_in: torch.Tensor, wav: torch.Tensor, lr_now: float, f0: torch.Tensor | None = None) -> dict:
+    is_sf = bool(getattr(net, "is_sf", False))
+
+    def one_step(mel_in: torch.Tensor, wav: torch.Tensor, lr_now: float, f0: torch.Tensor | None = None,
+                 is_pred: torch.Tensor | None = None) -> dict:
         for g_ in opt.param_groups:
             g_["lr"] = lr_now
         with torch.autocast("cpu", dtype=torch.bfloat16):
-            spec = net.spectrum(mel_in, f0)
+            spec = net.spectrum(mel_in, f0, random_phase=True) if is_sf else net.spectrum(mel_in, f0)
         y = net.istft(spec)
         with torch.no_grad():
             mel_t = tts_mel(wav)
         l_mel = mel_l1(y, mel_t)
-        st = stft_loss(y, wav)
+        keep = None
+        if is_pred is not None and not lcfg.get("stft_on_pred", True) and bool(is_pred.any()):
+            keep = ~is_pred  # Segmente mit vorhergesagtem Mel/F0: nur Mel-L1 (die Harmonischen der Aufnahme sind dort nicht vorhersagbar)
+        if keep is not None and bool(keep.any()):
+            st = stft_loss(y[keep], wav[keep])
+        elif keep is not None:
+            z = y.sum() * 0.0
+            st = {"loss": z, "sc": z.detach(), "mag": z.detach()}
+        else:
+            st = stft_loss(y, wav)
         loss = lcfg["w_mel"] * l_mel + lcfg["w_stft"] * st["loss"]
         out = {"mel": l_mel.item(), "sc": st["sc"].item(), "mag": st["mag"].item()}
         if stage == "gan":
@@ -480,7 +528,7 @@ def train(args: argparse.Namespace) -> dict:
         for i in range(args.bench_steps + 2):
             t0, c0 = time.perf_counter(), time.process_time()
             mi = augment_mel(mel_in, acfg, gen)
-            one_step(mi, wav, 1e-5, None if f0_b is None else augment_f0(f0_b, acfg, gen))
+            one_step(mi, wav, 1e-5, None if f0_b is None else (augment_f0_sf if is_sf else augment_f0)(f0_b, acfg, gen))
             ema_update(ema, net, 0.999)
             if i >= 2:
                 ts_.append(time.perf_counter() - t0)
@@ -511,10 +559,10 @@ def train(args: argparse.Namespace) -> dict:
         if net.f0_cond:
             if f0 is None:
                 raise SystemExit("model.f0_cond=true, aber tts/f0.f16 fehlt")
-            f0 = augment_f0(f0, acfg, gen)
+            f0 = augment_f0_sf(f0, acfg, gen) if is_sf else augment_f0(f0, acfg, gen)
         else:
             f0 = None
-        m = one_step(mel_in, wav, lr_at(base_lr, step, frac, warmup, min_frac), f0)
+        m = one_step(mel_in, wav, lr_at(base_lr, step, frac, warmup, min_frac), f0, is_pred)
         if m.get("skipped"):
             n_skipped += 1
             log.line(f"WARNUNG: nicht-endlicher Verlust/Gradient bei Schritt {step} verworfen (gesamt {n_skipped})")
