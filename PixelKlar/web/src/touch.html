@@ -1,162 +1,296 @@
 <title>PixelKlar Touch</title>
 <style>
-/* Layout: Foto füllt den Bildschirm, oben eine schmale Leiste, unten große Daumen-Bedienelemente. */
+/* Gestaltung nach Apples Grundsätzen: Das Foto füllt den ganzen Bildschirm, die Bedienung schwebt als
+ * durchscheinende Ebene darüber. Alles reagiert beim Berühren (nicht erst beim Loslassen), Bewegungen sind
+ * Federn, die man jederzeit wieder greifen kann. */
 :root {
-  --ink: #101318;        /* Bühne hinter dem Foto */
-  --panel: #1b1f27;      /* Leisten */
-  --raise: #262b35;      /* Knöpfe */
-  --line: #353b47;
-  --text: #eef1f6;
-  --muted: #a3abba;
-  --accent: #3aa0ff;     /* Hauptaktion */
-  --accent-ink: #ffffff;
-  --remove: #ff5b5b;     /* Objekt-Markierung */
-  --keep: #46d17f;
-  --radius: 14px;
-  --tap: 56px;           /* Mindestgröße für Finger */
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bg: #000;
+  --label: #fff;
+  --label2: rgba(235, 235, 245, .64);
+  --label3: rgba(235, 235, 245, .34);
+  --fill: rgba(120, 120, 128, .36);
+  --fill2: rgba(120, 120, 128, .26);
+  --fill3: rgba(118, 118, 128, .2);
+  --blue: #0a84ff;
+  --red: #ff453a;
+  --green: #30d158;
+  --yellow: #ffd60a;
+  --glass: rgba(36, 36, 40, .58);
+  --glass-heavy: rgba(30, 30, 33, .74);
+  --edge: rgba(255, 255, 255, .13);
+  --scrim: rgba(0, 0, 0, .46);
+  --vt: 0px;             /* oberer Rand des freien Bildbereichs (von JS gesetzt) */
+  --vb: 0px;             /* Höhe der unteren Bedienung inkl. Abstand (von JS gesetzt) */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --out: cubic-bezier(.2, .9, .25, 1);
+  --sl: env(safe-area-inset-left, 0px);
+  --sr: env(safe-area-inset-right, 0px);
+  --st: env(safe-area-inset-top, 0px);
+  --sb: env(safe-area-inset-bottom, 0px);
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-html, body { height: 100%; margin: 0; background: var(--ink); color: var(--text); font: 16px/1.35 var(--font);
-  overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-button { font: inherit; color: inherit; touch-action: manipulation; }
-button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-#app { height: 100%; display: flex; flex-direction: column; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--label); font: 17px/1.35 var(--font); letter-spacing: -.01em;
+  overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-font-smoothing: antialiased; overflow: hidden; }
+button { font: inherit; color: inherit; letter-spacing: inherit; touch-action: manipulation; border: 0; background: none; padding: 0; cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+svg { display: block; flex: none; }
+.ico { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
-/* ---------- Kopfleiste */
-.bar { display: flex; align-items: center; gap: 10px; background: var(--panel); border-bottom: 1px solid var(--line);
-  padding-block: 8px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
-.brand { font-weight: 800; font-size: 19px; letter-spacing: .01em; margin-right: auto; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.brand svg { width: 28px; height: 28px; }
-.btn { min-height: var(--tap); min-width: var(--tap); padding: 0 18px; border-radius: var(--radius); border: 1px solid var(--line);
-  background: var(--raise); display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-weight: 650; font-size: 17px; cursor: pointer; }
-.btn svg { width: 26px; height: 26px; flex: none; }
-.btn:active { transform: scale(.97); }
-.btn:disabled { opacity: .4; }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.btn.danger { background: var(--remove); border-color: var(--remove); color: #fff; }
-.btn.icononly { padding: 0; }
-.btn.on { outline: 3px solid var(--accent); outline-offset: -3px; background: #20324a; }
+/* ---------- Material: durchscheinende Ebenen. Große Flächen wirken dicker (mehr Unschärfe, tieferer Schatten). */
+.glass { background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 0 0 .5px var(--edge), inset 0 1px 0 rgba(255,255,255,.07), 0 6px 24px rgba(0,0,0,.32); }
+.glass.thick { background: var(--glass-heavy); -webkit-backdrop-filter: blur(40px) saturate(190%); backdrop-filter: blur(40px) saturate(190%);
+  box-shadow: inset 0 0 0 .5px var(--edge), inset 0 1px 0 rgba(255,255,255,.08), 0 18px 60px rgba(0,0,0,.5); }
 
-/* ---------- Bühne */
-#stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+/* ---------- Druck-Rückmeldung sofort beim Berühren */
+.press { transition: transform .32s var(--out), opacity .2s, background-color .2s; }
+.press:active:not(:disabled) { transform: scale(.95); transition-duration: .1s; }
+.press:disabled { opacity: .35; }
+
+#app { position: fixed; inset: 0; }
+#stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-#hintpill { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: rgba(16,19,24,.88); border: 1px solid var(--line);
-  padding: 10px 18px; border-radius: 999px; font-weight: 600; max-width: calc(100% - 32px); text-align: center; pointer-events: none; }
-#beforelab { position: absolute; left: 14px; bottom: 14px; background: rgba(16,19,24,.88); padding: 6px 12px; border-radius: 8px; font-weight: 700; }
+
+/* ---------- Obere Leiste: zwei schwebende Inseln */
+#topbar { position: absolute; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 10px; pointer-events: none;
+  padding: max(10px, var(--st)) max(12px, var(--sr)) 0 max(12px, var(--sl)); }
+#topbar > * { pointer-events: auto; }
+.island { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; }
+.ibtn { height: 48px; min-width: 48px; padding: 0 12px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-size: 16px; font-weight: 600; }
+.ibtn:active:not(:disabled) { background: var(--fill2); }
+.save { height: 56px; padding: 0 24px 0 20px; border-radius: 999px; background: var(--blue); color: #fff; font-weight: 650; font-size: 17px;
+  display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 6px 22px rgba(10,132,255,.38), inset 0 1px 0 rgba(255,255,255,.22); }
+.right { display: flex; align-items: center; gap: 10px; }
+.wide { display: none; }
+@media (min-width: 760px) { .wide { display: inline; } }
+
+/* ---------- Hinweise */
+.pill { position: absolute; left: 50%; transform: translate(-50%, -6px) scale(.96); opacity: 0; padding: 11px 18px; border-radius: 999px;
+  font-size: 15px; font-weight: 600; letter-spacing: -.005em; text-align: center; width: max-content; max-width: calc(100% - 32px); pointer-events: none;
+  transition: opacity .25s, transform .45s var(--out); }
+.pill.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+#hintpill { top: calc(var(--vt) + 4px); }
+#toast { bottom: calc(var(--vb) + 14px); z-index: 15; background: rgba(58,58,62,.82); }
+/* Auf breiten Bildschirmen sitzt der Hinweis in der Kopfzeile zwischen den Inseln – nicht über dem Foto */
+@media (min-width: 980px) { #hintpill { top: calc(max(10px, var(--st)) + 7px); max-width: calc(100% - 640px); } }
+#beforelab { position: absolute; left: max(16px, var(--sl)); top: calc(var(--vt) + 4px); padding: 8px 14px; border-radius: 999px; font-size: 15px; font-weight: 700;
+  pointer-events: none; }
+
+/* ---------- Pinselgröße: senkrechter Regler am rechten Rand */
+#sizer { position: absolute; right: max(12px, var(--sr)); top: calc(var(--vt) + (100% - var(--vt) - var(--vb)) / 2); transform: translateY(-50%);
+  width: 52px; height: min(232px, 38%); border-radius: 26px; display: flex; flex-direction: column; align-items: center; padding: 14px 0; touch-action: none;
+  cursor: ns-resize; transition: transform .35s var(--out); }
+#sizer.active { transform: translateY(-50%) scale(1.06); transition-duration: .12s; }
+#sizer .big, #sizer .small { border-radius: 50%; background: var(--label2); flex: none; }
+#sizer .big { width: 18px; height: 18px; }
+#sizer .small { width: 6px; height: 6px; }
+#sizer .track { position: relative; flex: 1; width: 6px; border-radius: 3px; background: var(--fill); margin: 12px 0; }
+#sizer .fill { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 3px; background: #fff; }
+#sizer .knob { position: absolute; left: 50%; width: 28px; height: 28px; border-radius: 50%; background: #fff; transform: translate(-50%, 50%);
+  box-shadow: 0 2px 10px rgba(0,0,0,.45), 0 0 0 .5px rgba(0,0,0,.1); }
+
+/* ---------- Untere Palette */
+#dock { position: absolute; left: 50%; bottom: max(10px, var(--sb)); width: min(760px, calc(100% - 16px - var(--sl) - var(--sr))); transform: translateX(-50%);
+  border-radius: 30px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+#dock:not([hidden]) { animation: rise .6s var(--out) both; }
+@keyframes rise { from { transform: translate(-50%, 40px); opacity: 0; } }
+.panel { display: flex; flex-direction: column; gap: 10px; }
+.strip { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: -2px -12px; padding: 2px 12px; touch-action: pan-x;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 20px), transparent); }
+.strip::-webkit-scrollbar { display: none; }
+.swatch { flex: none; min-width: 60px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 3px 4px 0; position: relative; }
+.swatch .chip { width: 42px; height: 42px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); position: relative; overflow: hidden;
+  transition: box-shadow .25s var(--out), transform .32s var(--out); }
+.swatch:active .chip { transform: scale(.9); transition-duration: .1s; }
+.swatch.on .chip { box-shadow: 0 0 0 2.5px var(--glass-heavy), 0 0 0 5px #fff; }
+.swatch small { font-size: 12px; letter-spacing: .01em; color: var(--label2); white-space: nowrap; font-weight: 500; }
+.swatch.on small { color: var(--label); font-weight: 650; }
+.swatch input[type=color] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; border: 0; padding: 0; cursor: pointer; }
+.checker { background: repeating-conic-gradient(#c7c7cc 0 25%, #fff 0 50%) 50% / 14px 14px; }
+.tools { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.tool { height: 62px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  font-size: 12.5px; font-weight: 600; letter-spacing: .005em; color: var(--label2); }
+.tool .ico { width: 26px; height: 26px; }
+.tool.on { background: rgba(255,255,255,.14); color: var(--label); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.1); }
+.actions { display: flex; gap: 8px; }
+.cap { height: 52px; border-radius: 999px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font-weight: 650; font-size: 16px; background: var(--fill2); white-space: nowrap; }
+.cap.red { background: var(--red); color: #fff; flex: 1; box-shadow: 0 6px 20px rgba(255,69,58,.3), inset 0 1px 0 rgba(255,255,255,.2); }
+.cap.red:disabled { box-shadow: none; }
+
+/* ---------- Umschalter Hintergrund / Objekt mit gleitendem Daumen */
+.seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; height: 52px; border-radius: 16px; background: var(--fill3); touch-action: none; }
+.seg-thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 13px; background: rgba(99,99,104,.82);
+  box-shadow: 0 3px 10px rgba(0,0,0,.28), inset 0 0 0 .5px rgba(255,255,255,.12); will-change: transform; transition: scale .3s var(--out); }
+.seg.pressing .seg-thumb { scale: .96; transition-duration: .12s; }
+.seg button { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15.5px; font-weight: 600;
+  color: var(--label2); transition: color .25s; border-radius: 13px; }
+.seg button[aria-selected=true] { color: var(--label); }
+.seg .ico { width: 21px; height: 21px; }
 
 /* ---------- Start */
-#start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
-  padding: 24px max(16px, env(safe-area-inset-left, 0px)); text-align: center; }
-#start h1 { font-size: clamp(28px, 5vw, 44px); margin: 0; text-wrap: balance; font-weight: 800; }
-#start p { color: var(--muted); margin: 0; max-width: 34em; font-size: 17px; }
-#start .btn { min-height: 76px; padding: 0 34px; font-size: 21px; border-radius: 20px; }
-#start .btn svg { width: 34px; height: 34px; }
-.steps { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
-.step { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; width: 200px; text-align: left; }
-.step b { display: block; margin-bottom: 4px; }
-.step span { color: var(--muted); font-size: 15px; }
+#start { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; text-align: center; overflow: auto;
+  padding: max(28px, var(--st)) max(20px, var(--sr)) max(28px, var(--sb)) max(20px, var(--sl));
+  background: radial-gradient(60% 50% at 30% 18%, rgba(10,132,255,.20), transparent 70%), radial-gradient(50% 45% at 78% 82%, rgba(191,90,242,.16), transparent 70%), #000; }
+#start > * { animation: enter .8s var(--out) both; }
+#start > :nth-child(2) { animation-delay: .05s; } #start > :nth-child(3) { animation-delay: .1s; } #start > :nth-child(4) { animation-delay: .15s; }
+#start > :nth-child(5) { animation-delay: .2s; } #start > :nth-child(6) { animation-delay: .25s; }
+@keyframes enter { from { opacity: 0; transform: translateY(14px); } }
+.appicon { width: 92px; height: 92px; border-radius: 24px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(145deg, #3d9bff 0%, #5e5ce6 55%, #bf5af2 100%); box-shadow: 0 16px 44px rgba(94,92,230,.4), inset 0 1px 0 rgba(255,255,255,.35); }
+.appicon svg { width: 56px; height: 56px; }
+#start h1 { margin: 0; font: 800 clamp(36px, 6.4vw, 60px)/1.04 var(--display); letter-spacing: -.035em; text-wrap: balance; }
+#start p { margin: 0; color: var(--label2); max-width: 30em; font-size: clamp(17px, 2.1vw, 20px); line-height: 1.4; letter-spacing: -.012em; text-wrap: pretty; }
+.cta { height: 64px; padding: 0 34px 0 28px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 20px; font-weight: 650; letter-spacing: -.015em;
+  display: inline-flex; align-items: center; gap: 12px; box-shadow: 0 12px 36px rgba(10,132,255,.42), inset 0 1px 0 rgba(255,255,255,.25); }
+.cta .ico { width: 28px; height: 28px; }
+.steps { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 720px; }
+.step { display: flex; gap: 12px; align-items: center; text-align: left; padding: 12px 16px 12px 12px; border-radius: 20px; width: 228px; }
+.step i { font-style: normal; flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--fill2); font-weight: 700; font-size: 16px; }
+.step b { display: block; font-size: 15px; font-weight: 650; }
+.step span { display: block; font-size: 13px; color: var(--label2); letter-spacing: 0; line-height: 1.3; margin-top: 1px; }
+.link { color: var(--blue); font-size: 15px; font-weight: 600; padding: 12px 16px; border-radius: 12px; }
 
-/* ---------- Untere Bedienung */
-#dock { background: var(--panel); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px;
-  padding-top: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
-  padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
-.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.row.scroll > .btn { flex: none; }
-.row.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-.row.scroll::-webkit-scrollbar { display: none; }
-.label { color: var(--muted); font-size: 14px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
-.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.modes .btn { min-height: 64px; font-size: 18px; }
-.swatch { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 4px 2px; cursor: pointer; flex: none; min-width: 64px; }
-.swatch .chip { width: 52px; height: 52px; border-radius: 50%; border: 3px solid var(--line); display: block; position: relative; overflow: hidden; }
-.swatch.on .chip { border-color: var(--accent); box-shadow: 0 0 0 3px var(--panel), 0 0 0 6px var(--accent); }
-.swatch small { font-size: 13px; color: var(--muted); white-space: nowrap; }
-.swatch.on small { color: var(--text); font-weight: 650; }
-.swatch input[type=color] { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; border: 0; padding: 0; cursor: pointer; }
-.swatches { gap: 8px; }
-.checker { background: repeating-conic-gradient(#c8ccd4 0 25%, #fff 0 50%) 50% / 16px 16px; }
-.sizebox { display: flex; align-items: center; gap: 12px; }
-input[type=range] { flex: 1; height: var(--tap); accent-color: var(--accent); min-width: 120px; }
-input[type=range]::-webkit-slider-thumb { width: 34px; height: 34px; }
-input[type=range]::-moz-range-thumb { width: 30px; height: 30px; }
-.spacer { flex: 1; }
-.dot { width: 22px; height: 22px; border-radius: 50%; background: var(--text); flex: none; }
+/* ---------- Blätter (Dialoge) von unten: wegwischbar, Federbewegung */
+.overlay { position: fixed; inset: 0; z-index: 20; }
+.scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; }
+.sheet { position: absolute; left: 0; right: 0; margin-inline: auto; bottom: max(8px, var(--sb)); width: min(560px, calc(100% - 16px));
+  max-height: calc(100% - 24px - var(--st)); border-radius: 32px; display: flex; flex-direction: column; touch-action: none; will-change: transform;
+  transform: translateY(110%); }
+.grabber { flex: none; width: 38px; height: 5px; border-radius: 3px; background: var(--label3); margin: 8px auto 0; }
+#dialog-card { padding: 14px 22px 22px; display: flex; flex-direction: column; gap: 14px; overflow: auto; overscroll-behavior: contain; }
+#dialog-card.scrolls { touch-action: pan-y; }
+#dialog-card h2 { margin: 2px 0 0; font: 700 23px/1.2 var(--display); letter-spacing: -.022em; text-align: center; text-wrap: balance; }
+#dialog-card p { margin: 0; color: var(--label2); font-size: 15px; line-height: 1.4; text-align: center; text-wrap: pretty; -webkit-user-select: text; user-select: text; }
+.cardbtns { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.btn { min-height: 56px; border-radius: 18px; padding: 0 18px; display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: var(--fill2); font-size: 17px; font-weight: 600; }
+.btn .ico { width: 24px; height: 24px; }
+.btn.primary { background: var(--blue); color: #fff; }
+.btn.quiet { background: none; color: var(--blue); min-height: 48px; }
+.cardbtns.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.tile { min-height: 132px; flex-direction: column; gap: 6px; border-radius: 22px; padding: 16px; }
+.tile .ico { width: 34px; height: 34px; margin-bottom: 4px; }
+.tile small { font-size: 13.5px; font-weight: 500; opacity: .78; letter-spacing: 0; }
+.savepreview { max-height: 40vh; max-width: 100%; object-fit: contain; border-radius: 16px; align-self: center;
+  box-shadow: 0 8px 30px rgba(0,0,0,.45); -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+.checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.checklist li { display: flex; gap: 12px; align-items: flex-start; font-size: 16px; }
+.checklist .st { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 800; background: var(--fill2); }
+.checklist .ok { background: var(--green); color: #000; }
+.checklist .bad { background: var(--red); color: #fff; }
+.checklist small { display: block; color: var(--label2); font-size: 13px; -webkit-user-select: text; user-select: text; word-break: break-word; }
 
-/* ---------- Überlagerungen */
-.overlay { position: fixed; inset: 0; background: rgba(6,8,12,.72); display: flex; align-items: center; justify-content: center; z-index: 20;
-  padding: 20px max(16px, env(safe-area-inset-left, 0px)); }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 26px; width: min(520px, 100%);
-  display: flex; flex-direction: column; gap: 16px; max-height: 100%; overflow: auto; }
-.card h2 { margin: 0; font-size: 22px; text-wrap: balance; }
-.card p { margin: 0; color: var(--muted); }
-.spin { width: 54px; height: 54px; border-radius: 50%; border: 5px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; align-self: center; }
+/* ---------- Arbeitsanzeige: erscheint erst nach kurzer Pause (kein Flackern bei schnellen Schritten) */
+#busy { z-index: 30; display: grid; place-items: center; padding: 24px; }
+#busy:not(.show) { pointer-events: none; }
+#busy .scrim { transition: opacity .3s; }
+#busy.show .scrim { opacity: 1; transition-delay: .14s; }
+.hud { width: min(320px, 100%); border-radius: 28px; padding: 26px 22px 22px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+  opacity: 0; transform: scale(.9); transition: opacity .22s, transform .5s var(--out); position: relative; }
+#busy.show .hud { opacity: 1; transform: none; transition-delay: .14s; }
+.ring { width: 58px; height: 58px; margin-bottom: 8px; }
+.ring circle { fill: none; stroke-width: 5; stroke-linecap: round; }
+.ring .bgc { stroke: var(--fill); }
+.ring .arc { stroke: #fff; stroke-dasharray: 150.8; stroke-dashoffset: 113; transform-origin: 50% 50%; transform: rotate(-90deg); transition: stroke-dashoffset .4s var(--out); }
+.ring.spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
-.progress { height: 10px; border-radius: 6px; background: var(--raise); overflow: hidden; }
-.progress div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
-.checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.checklist li { display: flex; gap: 10px; align-items: baseline; }
-.checklist .st { width: 22px; flex: none; font-weight: 800; }
-.checklist .ok { color: var(--keep); }
-.checklist .bad { color: var(--remove); }
-.checklist small { display: block; color: var(--muted); -webkit-user-select: text; user-select: text; word-break: break-word; }
-.savepreview { max-height: 46vh; object-fit: contain; border-radius: 12px; align-self: center; max-width: 100%;
-  -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
-.cardbtns { display: flex; gap: 10px; flex-wrap: wrap; }
-.cardbtns .btn { flex: 1 1 240px; white-space: nowrap; min-height: 64px; }
-#toast { position: fixed; left: 50%; top: calc(84px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); background: #2b3240;
-  border: 1px solid var(--line); padding: 12px 20px; border-radius: 12px; font-weight: 600; z-index: 15; pointer-events: none; max-width: calc(100% - 32px); text-align: center; }
+#busy-title { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.015em; }
+#busy-text { margin: 0; font-size: 15px; color: var(--label2); min-height: 1.35em; }
 
-@media (max-width: 640px) {
-  .btn .lbl-wide { display: none; }
-  .brand span { display: none; }
-  .btn { padding: 0 14px; font-size: 16px; }
+/* ---------- Barrierefreiheit */
+@media (prefers-reduced-motion: reduce) {
+  #start > *, #dock:not([hidden]) { animation: none; }
+  .ring.spin { animation-duration: 2.5s; }
+  .pill, .hud { transform: none !important; }
+  .sheet { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass.thick { background: #1c1c1e; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #toast { background: #3a3a3c; }
+}
+@media (prefers-contrast: more) {
+  :root { --label2: rgba(235,235,245,.85); --edge: rgba(255,255,255,.5); --fill2: rgba(120,120,128,.5); }
+  .glass, .glass.thick { background: #1c1c1e; }
+}
+@media (max-width: 520px) {
+  .pill { font-size: 14px; padding: 9px 14px; border-radius: 20px; text-wrap: balance; max-width: calc(100% - 24px); }
+}
+@media (max-width: 420px) {
+  #dock { padding: 10px; border-radius: 26px; }
+  .tool { font-size: 11.5px; }
+  .seg button { font-size: 14.5px; gap: 6px; }
+  .save { padding: 0 20px 0 16px; }
 }
 </style>
 
 <div id="app">
-  <header class="bar">
-    <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="26" cy="20" r="11" fill="currentColor"/><path d="M5 60c0-24 42-24 42 0z" fill="currentColor"/><path d="M50 3l3.5 9.5L63 16l-9.5 3.5L50 29l-3.5-9.5L37 16l9.5-3.5z" fill="#ffc94a"/></svg><span>PixelKlar</span></div>
-    <button class="btn" id="b-new" hidden><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="12" width="52" height="40" rx="6"/><circle cx="22" cy="27" r="5"/><path d="M8 48l16-14 12 10 8-6 14 12"/></svg><span class="lbl-wide">Neues Foto</span></button>
-    <button class="btn icononly" id="b-undo" hidden aria-label="Rückgängig" title="Rückgängig"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 26h26c16 0 16 26 0 26H26"/><path d="M24 14 12 26l12 12"/></svg></button>
-    <button class="btn" id="b-before" hidden title="Gedrückt halten: Original zeigen"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5"><rect x="6" y="10" width="52" height="44" rx="5"/><path d="M32 10v44" /><rect x="6" y="10" width="26" height="44" fill="currentColor" stroke="none"/></svg><span class="lbl-wide">Vorher</span></button>
-    <button class="btn primary" id="b-save" hidden><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 8v32M18 28l14 14 14-14"/><path d="M8 44v10h48V44"/></svg>Speichern</button>
-  </header>
-
   <main id="stage">
-    <canvas id="view"></canvas>
-    <div id="hintpill" hidden></div>
-    <div id="beforelab" hidden>Original</div>
+    <canvas id="view" aria-label="Foto"></canvas>
     <section id="start">
-      <h1>Hintergrund weg. Störendes weg.</h1>
+      <div class="appicon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10" cy="8.2" r="3.4" fill="currentColor"/><path d="M3.2 20.5c.6-4.2 3.4-6.5 6.8-6.5s6.2 2.3 6.8 6.5z" fill="currentColor"/><path d="M19 2.5l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z" fill="#ffd60a"/></svg></div>
+      <h1>Hintergrund weg.<br>Störendes weg.</h1>
       <p>Wähle ein Foto. Die KI arbeitet direkt auf deinem Gerät – nichts wird hochgeladen.</p>
-      <button class="btn primary" id="b-pick"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="12" width="52" height="40" rx="6"/><circle cx="22" cy="27" r="5"/><path d="M8 48l16-14 12 10 8-6 14 12"/></svg>Foto auswählen</button>
+      <button class="cta press" id="b-pick"><svg class="ico" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="15" rx="3.5"/><circle cx="8.5" cy="10" r="1.7"/><path d="M3 17.5l4.6-4 3.4 2.9 3-2.4 6.6 5.4"/></svg>Foto auswählen</button>
       <div class="steps">
-        <div class="step"><b>1 · Foto wählen</b><span>Der Hintergrund verschwindet automatisch.</span></div>
-        <div class="step"><b>2 · Nachbessern</b><span>Mit dem Finger zurückholen oder wegradieren.</span></div>
-        <div class="step"><b>3 · Speichern</b><span>Durchsichtig, weiß oder mit neuer Farbe.</span></div>
+        <div class="step glass"><i>1</i><div><b>Foto wählen</b><span>Der Hintergrund verschwindet von selbst.</span></div></div>
+        <div class="step glass"><i>2</i><div><b>Nachbessern</b><span>Mit dem Finger zurückholen oder wegradieren.</span></div></div>
+        <div class="step glass"><i>3</i><div><b>Speichern</b><span>Durchsichtig, weiß oder in neuer Farbe.</span></div></div>
       </div>
-      <button class="btn" id="b-selftest">Klappt etwas nicht? Selbsttest starten</button>
+      <button class="link press" id="b-selftest">Klappt etwas nicht? Selbsttest starten</button>
     </section>
   </main>
 
-  <footer id="dock" hidden>
-    <div id="panel-bg" class="col"></div>
-    <div id="panel-obj" class="col" hidden></div>
-    <div class="modes">
-      <button class="btn on" id="m-bg"><svg viewBox="0 0 64 64"><circle cx="26" cy="20" r="11" fill="currentColor"/><path d="M5 60c0-24 42-24 42 0z" fill="currentColor"/></svg>Hintergrund weg</button>
-      <button class="btn" id="m-obj"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5"><rect x="6" y="10" width="52" height="44" rx="5"/><circle cx="32" cy="32" r="11" fill="#ff5b5b" stroke="none"/></svg>Objekt weg</button>
+  <header id="topbar" hidden>
+    <div class="island glass">
+      <button class="ibtn press" id="b-new" aria-label="Neues Foto" title="Neues Foto"><svg class="ico" viewBox="0 0 24 24"><rect x="2" y="6" width="15" height="14" rx="3.2"/><circle cx="7.3" cy="10.6" r="1.5"/><path d="M2.5 17.6l4-3.4 2.9 2.4 2.6-2 4.4 3.6"/><path d="M19.6 2.2v6M16.6 5.2h6"/></svg><span class="wide">Neu</span></button>
+      <button class="ibtn press" id="b-undo" aria-label="Rückgängig" title="Rückgängig"><svg class="ico" viewBox="0 0 24 24"><path d="M8.5 14.5 3.5 9.5l5-5"/><path d="M3.5 9.5h11a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    </div>
+    <div class="right">
+      <div class="island glass">
+        <button class="ibtn press" id="b-before" aria-label="Gedrückt halten: Original zeigen" title="Gedrückt halten: Original zeigen"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3.5"/><path d="M12 4v16"/><path d="M6.5 4H12v16H6.5A3.5 3.5 0 0 1 3 16.5v-9A3.5 3.5 0 0 1 6.5 4z" fill="currentColor" stroke="none"/></svg><span class="wide">Vorher</span></button>
+      </div>
+      <button class="save press" id="b-save"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3.5v11.5M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 14.5v2.5a3.5 3.5 0 0 0 3.5 3.5h8a3.5 3.5 0 0 0 3.5-3.5v-2.5"/></svg>Speichern</button>
+    </div>
+  </header>
+
+  <div id="hintpill" class="pill glass" role="status" aria-live="polite" hidden></div>
+  <div id="beforelab" class="glass" hidden>Original</div>
+  <div id="sizer" class="glass" role="slider" tabindex="0" aria-label="Pinselgröße" aria-valuemin="8" aria-valuemax="120" hidden>
+    <span class="big"></span><span class="track"><span class="fill"></span><span class="knob"></span></span><span class="small"></span>
+  </div>
+
+  <footer id="dock" class="glass thick" hidden>
+    <div id="panel-bg" class="panel"></div>
+    <div id="panel-obj" class="panel" hidden></div>
+    <div class="seg" role="tablist" aria-label="Was soll weg?">
+      <span class="seg-thumb"></span>
+      <button id="m-bg" role="tab" aria-selected="true"><svg class="ico" viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="5" stroke-dasharray="2.6 2.6"/><circle cx="12" cy="9.6" r="2.8" fill="currentColor" stroke="none"/><path d="M6.6 18.4c.5-2.9 2.6-4.4 5.4-4.4s4.9 1.5 5.4 4.4z" fill="currentColor" stroke="none"/></svg>Hintergrund weg</button>
+      <button id="m-obj" role="tab" aria-selected="false"><svg class="ico" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3.5"/><circle cx="12" cy="12" r="3.8" fill="#ff453a" stroke="none"/></svg>Objekt weg</button>
     </div>
   </footer>
 </div>
 
 <input type="file" id="file" accept="image/*" hidden>
-<div id="toast" hidden></div>
-<div class="overlay" id="busy" hidden><div class="card" role="status" aria-live="polite"><div class="spin"></div><h2 id="busy-title">Einen Moment …</h2><p id="busy-text"></p><div class="progress" id="busy-prog" hidden><div></div></div></div></div>
-<div class="overlay" id="dialog" hidden><div class="card" id="dialog-card"></div></div>
+<div id="toast" class="pill glass" role="status" aria-live="polite" hidden></div>
+<div class="overlay" id="busy" hidden>
+  <div class="scrim"></div>
+  <div class="hud glass thick" role="status" aria-live="polite">
+    <svg class="ring spin" id="busy-ring" viewBox="0 0 58 58"><circle class="bgc" cx="29" cy="29" r="24"/><circle class="arc" cx="29" cy="29" r="24"/></svg>
+    <h2 id="busy-title">Einen Moment …</h2>
+    <p id="busy-text"></p>
+  </div>
+</div>
+<div class="overlay" id="dialog" hidden>
+  <div class="scrim"></div>
+  <div class="sheet glass thick" id="sheet" role="dialog" aria-modal="true"><div class="grabber"></div><div id="dialog-card"></div></div>
+</div>
 <!--ASSETS-->
 <script id="src-imgproc">
 /*IMGPROC*/

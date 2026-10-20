@@ -1,5 +1,7 @@
 /* PixelKlar Touch – supereinfache Oberfläche für Tablets und Handys.
  * Ein Foto wählen, „Hintergrund weg“ oder „Objekt weg“, mit dem Finger nachbessern, speichern.
+ * Bewegung nach Apples Prinzipien: Rückmeldung beim Berühren, Federn statt fester Animationen,
+ * Schwung wird mitgenommen, Ränder geben gummiartig nach, alles lässt sich mitten in der Bewegung greifen.
  * Bildverarbeitung: imgproc.js (IP); KI: ai_worker.js; Vorschau: render_worker.js. */
 'use strict';
 (function () {
@@ -10,43 +12,202 @@
   const claudeDownloads = window.claude && window.claude.use ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
   const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
+  // ===================================================================== Bewegung: Federn
+  // Zwei Stellgrößen wie bei Apple: Dämpfung (1 = ohne Nachschwingen) und Antwortzeit in Sekunden.
+  // Eine Feder startet immer beim aktuellen Wert und behält ihre Geschwindigkeit, wenn sich das Ziel ändert.
+  const RM = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  const live = new Set();
+  let rafId = 0, rafT = 0;
+  class Spring {
+    constructor(v, onUpdate, eps = 0.001) { Object.assign(this, { v, vel: 0, target: v, onUpdate, eps, k: 1, c: 1, done: null }); }
+    to(target, { damping = 1, response = 0.4, velocity } = {}, done = null) {
+      this.target = target; this.done = done;
+      if (velocity != null) this.vel = velocity;
+      const w = (2 * Math.PI) / response;
+      this.k = w * w; this.c = 2 * damping * w;
+      if (RM.matches) return this.set(target, true);
+      live.add(this);
+      if (!rafId) { rafT = performance.now(); rafId = requestAnimationFrame(springFrame); }
+      return this;
+    }
+    set(v, finish) { const d = finish ? this.done : null; this.stop(); this.v = this.target = v; this.vel = 0; this.onUpdate(v); if (d) d(); return this; }
+    stop() { live.delete(this); this.done = null; return this; }
+    get moving() { return live.has(this); }
+  }
+  function springFrame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - rafT) / 1000));
+    rafT = now;
+    for (const s of [...live]) {
+      for (let t = dt; t > 1e-6; t -= 1 / 240) {
+        const h = Math.min(t, 1 / 240);
+        s.vel += (-s.k * (s.v - s.target) - s.c * s.vel) * h;
+        s.v += s.vel * h;
+      }
+      if (Math.abs(s.v - s.target) < s.eps && Math.abs(s.vel) < s.eps * 30) s.set(s.target, true);
+      else s.onUpdate(s.v);
+    }
+    rafId = live.size ? requestAnimationFrame(springFrame) : 0;
+  }
+  /** Wohin eine Wischbewegung von selbst ausrollen würde (Apples Projektion; v in px/s). */
+  const project = (v, rate = 0.998) => ((v / 1000) * rate) / (1 - rate);
+  /** Gummiband: je weiter über den Rand, desto weniger folgt der Inhalt – und die Umkehrung davon. */
+  const rubber = (over, dim, c = 0.55) => (over * dim * c) / (dim + c * Math.abs(over));
+  const unrubber = (y, dim, c = 0.55) => (y * dim) / (c * Math.max(1e-6, dim - Math.abs(y)));
+  const band = (v, lo, hi, dim) => (v < lo ? lo + rubber(v - lo, dim) : v > hi ? hi + rubber(v - hi, dim) : v);
+  const unband = (v, lo, hi, dim) => (v < lo ? lo + unrubber(v - lo, dim) : v > hi ? hi + unrubber(v - hi, dim) : v);
+  /** Geschwindigkeit aus den letzten ~100 ms einer Bewegung. */
+  function tracker() {
+    const hist = [];
+    return {
+      add(x, y) { const t = performance.now(); hist.push([t, x, y]); while (hist.length > 2 && t - hist[0][0] > 100) hist.shift(); },
+      velocity() {
+        if (hist.length < 2) return [0, 0];
+        const a = hist[0], b = hist[hist.length - 1], dt = (b[0] - a[0]) / 1000;
+        if (dt <= 0 || performance.now() - b[0] > 80) return [0, 0];
+        return [(b[1] - a[1]) / dt, (b[2] - a[2]) / dt];
+      },
+    };
+  }
+  const haptic = (p = 8) => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (_) { /* nicht überall vorhanden */ } };
+  document.addEventListener('touchstart', () => {}, { passive: true }); // aktiviert :active (Druck-Rückmeldung) auf iOS
+
   // ===================================================================== Meldungen
+  const pillTimers = new Map();
+  function pill(el, text) {
+    clearTimeout(pillTimers.get(el));
+    if (text) {
+      el.textContent = text;
+      if (el.hidden) { el.hidden = false; void el.offsetWidth; }
+      el.classList.add('show');
+    } else if (!el.hidden) {
+      el.classList.remove('show');
+      pillTimers.set(el, setTimeout(() => { el.hidden = true; }, 320));
+    }
+  }
   let toastTimer = 0;
-  function toast(text, ms = 3500) {
-    const t = $('#toast');
-    t.textContent = text; t.hidden = false;
+  function toast(text, ms = 3400) {
+    pill($('#toast'), text);
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.hidden = true; }, ms);
+    toastTimer = setTimeout(() => pill($('#toast'), ''), ms);
   }
   const busy = {
-    depth: 0,
-    show(title, text) { this.depth++; $('#busy-title').textContent = title; $('#busy-text').textContent = text || ''; $('#busy-prog').hidden = true; $('#busy').hidden = false; },
+    depth: 0, timer: 0,
+    show(title, text) {
+      this.depth++;
+      $('#busy-title').textContent = title; $('#busy-text').textContent = text || ''; this.progress(null);
+      const el = $('#busy');
+      clearTimeout(this.timer);
+      if (el.hidden) { el.hidden = false; void el.offsetWidth; }
+      el.classList.add('show');
+    },
     text(text) { $('#busy-text').textContent = text; },
-    progress(frac) { $('#busy-prog').hidden = frac == null; if (frac != null) $('#busy-prog div').style.width = Math.round(frac * 100) + '%'; },
-    hide() { this.depth = Math.max(0, this.depth - 1); if (!this.depth) $('#busy').hidden = true; },
+    progress(frac) {
+      const ring = $('#busy-ring');
+      ring.classList.toggle('spin', frac == null);
+      ring.querySelector('.arc').style.strokeDashoffset = frac == null ? '' : String(150.8 * (1 - clamp(frac, 0, 1)));
+    },
+    hide() {
+      this.depth = Math.max(0, this.depth - 1);
+      if (this.depth) return;
+      const el = $('#busy');
+      el.classList.remove('show');
+      this.timer = setTimeout(() => { if (!this.depth) el.hidden = true; }, 280);
+    },
     get active() { return this.depth > 0; },
   };
-  /** Dialog im Seitenstil (alert/confirm funktionieren nicht überall). Rückgabe: Index des Knopfs. */
-  function dialog(title, text, buttons = [{ label: 'OK', cls: 'primary' }]) {
+
+  // ===================================================================== Blätter (Dialoge) von unten
+  // Kommen und gehen auf demselben Weg, folgen dem Finger 1:1 und lassen sich mit Schwung wegwischen.
+  const sheet = { el: $('#dialog'), card: $('#sheet'), body: $('#dialog-card'), scrim: $('#dialog .scrim'), onDismiss: null, open: false, h: 600 };
+  sheet.y = new Spring(0, (v) => {
+    sheet.card.style.transform = `translateY(${v}px)`;
+    sheet.scrim.style.opacity = String(clamp(1 - v / sheet.h, 0, 1));
+  }, 0.5);
+  function refreshSheet() { sheet.body.classList.toggle('scrolls', sheet.body.scrollHeight > sheet.body.clientHeight + 1); }
+  function openSheet(onDismiss) {
+    const wasOpen = !sheet.el.hidden;
+    sheet.onDismiss = onDismiss || null; sheet.open = true;
+    sheet.el.hidden = false;
+    sheet.body.scrollTop = 0;
+    sheet.h = sheet.card.offsetHeight + 40;
+    refreshSheet();
+    if (!wasOpen) sheet.y.set(sheet.h);
+    sheet.y.to(0, { damping: 1, response: 0.42 });
+  }
+  function closeSheet(velocity = 0) {
+    if (!sheet.open) return;
+    sheet.open = false; sheet.onDismiss = null;
+    sheet.h = sheet.card.offsetHeight + 40;
+    sheet.y.to(sheet.h, { damping: 1, response: 0.34, velocity }, () => { sheet.el.hidden = true; sheet.body.innerHTML = ''; });
+  }
+  function dismissSheet(velocity = 0) {
+    if (!sheet.open) return;
+    if (!sheet.onDismiss) { sheet.y.to(0, { damping: 0.5, response: 0.3, velocity: 420 }); return; } // nur nachgeben: hier muss gewählt werden
+    const f = sheet.onDismiss;
+    closeSheet(velocity); f();
+  }
+  (function sheetGestures() {
+    let g = null, suppress = false;
+    sheet.card.addEventListener('pointerdown', (e) => {
+      if (!sheet.open || g) return;
+      const wasMoving = sheet.y.moving;
+      if (wasMoving) sheet.y.stop(); // mitten in der Bewegung greifen
+      g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, start: sheet.y.v, drag: false, wasMoving, tr: tracker(),
+        inScroll: sheet.body.classList.contains('scrolls') && sheet.body.contains(e.target) };
+      g.tr.add(0, e.clientY);
+    });
+    sheet.card.addEventListener('pointermove', (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      const dy = e.clientY - g.y0;
+      if (!g.drag) {
+        if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(e.clientX - g.x0)) return;
+        if (g.inScroll && (dy < 0 || sheet.body.scrollTop > 0)) { if (g.wasMoving) sheet.y.to(0); g = null; return; }
+        g.drag = true; suppress = true; g.y0 = e.clientY;
+        try { sheet.card.setPointerCapture(e.pointerId); } catch (_) { /* egal */ }
+      }
+      let y = g.start + (e.clientY - g.y0);
+      if (y < 0 || !sheet.onDismiss) y = y < 0 ? rubber(y, sheet.h) : rubber(y, sheet.h, 0.3);
+      sheet.y.v = y; sheet.y.onUpdate(y);
+      g.tr.add(0, e.clientY);
+    });
+    const up = (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      const d = g; g = null;
+      setTimeout(() => { suppress = false; }, 0);
+      if (!d.drag) { if (d.wasMoving && sheet.open) sheet.y.to(0, { damping: 1, response: 0.42 }); return; }
+      const vy = d.tr.velocity()[1], end = sheet.y.v + project(vy);
+      if (sheet.onDismiss && sheet.open && (end > sheet.h * 0.45 || (vy > 800 && sheet.y.v > 20))) dismissSheet(vy);
+      else sheet.y.to(0, { damping: 0.82, response: 0.36, velocity: vy });
+    };
+    sheet.card.addEventListener('pointerup', up);
+    sheet.card.addEventListener('pointercancel', up);
+    sheet.card.addEventListener('click', (e) => { if (suppress) { e.stopPropagation(); e.preventDefault(); suppress = false; } }, true);
+    sheet.scrim.addEventListener('click', () => dismissSheet());
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.open) dismissSheet(); });
+  })();
+
+  function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; }
+  function btn(html, onclick, cls = 'btn') { const b = el('button', cls + ' press', html); b.onclick = onclick; return b; }
+  /** Dialog im Seitenstil (alert/confirm funktionieren nicht überall). Rückgabe: Index des Knopfs.
+   *  opts.dismiss: Ergebnis beim Wegwischen (ohne Angabe muss gewählt werden); opts.tiles: große Kacheln. */
+  function dialog(title, text, buttons = [{ label: 'OK', cls: 'primary' }], opts = {}) {
     return new Promise((resolve) => {
-      const card = $('#dialog-card');
+      const card = sheet.body;
       card.innerHTML = '';
-      const h2 = document.createElement('h2'); h2.textContent = title; card.append(h2);
-      if (text) { const p = document.createElement('p'); p.textContent = text; card.append(p); }
-      const row = document.createElement('div'); row.className = 'cardbtns';
+      const h2 = el('h2'); h2.textContent = title; card.append(h2);
+      if (text) { const p = el('p'); p.textContent = text; card.append(p); }
+      const row = el('div', 'cardbtns' + (opts.tiles ? ' tiles' : ''));
       buttons.forEach((b, i) => {
-        const el = document.createElement('button');
-        el.className = 'btn ' + (b.cls || '');
-        el.innerHTML = (b.icon || '') + '<span></span>';
-        el.lastChild.textContent = b.label;
-        el.onclick = () => { $('#dialog').hidden = true; resolve(i); };
-        row.append(el);
+        const e = btn((b.icon || '') + '<span></span>', () => { closeSheet(); resolve(i); }, 'btn ' + (b.cls || '') + (opts.tiles ? ' tile' : ''));
+        e.querySelector('span').textContent = b.label;
+        if (b.sub) { const s = el('small'); s.textContent = b.sub; e.append(s); }
+        row.append(e);
       });
       card.append(row);
-      $('#dialog').hidden = false;
+      openSheet(opts.dismiss != null ? () => resolve(opts.dismiss) : null);
     });
   }
-  const showError = (what, err) => { console.error(err); return dialog(what, (err && err.message) || String(err)); };
+  const showError = (what, err) => { console.error(err); haptic([12, 60, 12]); return dialog(what, (err && err.message) || String(err), undefined, { dismiss: 0 }); };
 
   // ===================================================================== Eingebettete oder mitgelieferte Daten
   function b64ToBytes(b64) {
@@ -203,18 +364,19 @@
   };
   const brushRadiusImg = () => Math.max(1, S.size / view.zoom);
 
+
   // ===================================================================== Anzeige
   const canvas = $('#view'), ctx = canvas.getContext('2d');
-  const view = { zoom: 1, ox: 0, oy: 0, fitted: false };
-  const L = {}; // orig, result, obj
+  const view = { zoom: 1, ox: 0, oy: 0, moved: false };
+  const L = {}; // orig, result, obj, before, prev
   let cache = null, ring = null;
   const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   function layerFrom(rgba, w, h) { const c = mkCanvas(w, h); c.getContext('2d').putImageData(new ImageData(rgba, w, h), 0, 0); return c; }
   function setupLayers() {
     L.orig = layerFrom(doc.work, doc.w, doc.h);
-    L.result = null; L.before = null;
+    L.result = null; L.before = null; L.prev = null;
     L.objBuf = new Uint8ClampedArray(doc.w * doc.h * 4);
-    for (let j = 0; j < L.objBuf.length; j += 4) { L.objBuf[j] = 255; L.objBuf[j + 1] = 60; L.objBuf[j + 2] = 70; }
+    for (let j = 0; j < L.objBuf.length; j += 4) { L.objBuf[j] = 255; L.objBuf[j + 1] = 69; L.objBuf[j + 2] = 58; }
     L.objImg = new ImageData(L.objBuf, doc.w, doc.h);
     L.obj = mkCanvas(doc.w, doc.h);
     updateObjLayer();
@@ -226,50 +388,141 @@
     L.obj.getContext('2d').putImageData(L.objImg, 0, 0, x0, y0, x1 - x0, y1 - y0);
     draw();
   }
-  let checker = null;
+  // Überblendungen: Foto erscheint, Ergebnis löst den Hintergrund auf, Objekt verschwindet, Vorher/Nachher
+  const fx = { appear: new Spring(1, draw), reveal: new Spring(1, draw), swap: new Spring(1, draw), before: new Spring(0, draw) };
+  // Ansicht (Zoom, Verschiebung) als drei unabhängige Federn
+  const VS = {
+    z: new Spring(1, (v) => { view.zoom = v; draw(); }, 1e-4),
+    x: new Spring(0, (v) => { view.ox = v; draw(); }, 0.05),
+    y: new Spring(0, (v) => { view.oy = v; draw(); }, 0.05),
+  };
+  const VKEY = { z: 'zoom', x: 'ox', y: 'oy' };
+  function stopView() { for (const k in VS) { VS[k].stop(); VS[k].v = view[VKEY[k]]; VS[k].vel = 0; } }
+  /** Zur Zielansicht federn – eine laufende Bewegung wird mit ihrer Geschwindigkeit übernommen. */
+  function animateView(z, x, y, { damping = 1, response = 0.45, vx, vy } = {}) {
+    for (const k in VS) if (!VS[k].moving) { VS[k].v = view[VKEY[k]]; VS[k].vel = 0; }
+    VS.z.to(z, { damping, response });
+    VS.x.to(x, { damping, response, velocity: vx });
+    VS.y.to(y, { damping, response, velocity: vy });
+  }
+  const cw = () => canvas.width / (window.devicePixelRatio || 1), ch = () => canvas.height / (window.devicePixelRatio || 1);
+  /** Freier Bildbereich zwischen oberer Leiste und unterer Palette. */
+  function visible() {
+    const H = ch(), bar = $('#topbar'), dock = $('#dock');
+    const y0 = bar.hidden ? 0 : bar.offsetTop + bar.offsetHeight;
+    const y1 = dock.hidden ? H : Math.min(H, dock.offsetTop);
+    return { x0: 0, y0, x1: cw(), y1: Math.max(y0 + 60, y1) };
+  }
+  function layout() {
+    const V = visible(), st = document.documentElement.style;
+    st.setProperty('--vt', Math.round(V.y0) + 'px');
+    st.setProperty('--vb', Math.round(ch() - V.y1) + 'px');
+  }
+  function fitView() {
+    const V = visible(), m = 14;
+    if (cw() < 980 && !$('#topbar').hidden) V.y0 += 44; // Platz für den Hinweis unter der Leiste
+    let z = Math.min((V.x1 - V.x0 - 2 * m) / doc.w, (V.y1 - V.y0 - 2 * m) / doc.h, 3);
+    if (!(z > 0)) z = 0.1;
+    return { z, x: V.x0 + (V.x1 - V.x0 - doc.w * z) / 2, y: V.y0 + (V.y1 - V.y0 - doc.h * z) / 2 };
+  }
+  function fit() {
+    if (!doc) return;
+    const f = fitView();
+    Object.assign(view, { zoom: f.z, ox: f.x, oy: f.y, moved: false });
+    stopView(); draw();
+  }
+  function fitAnimated() { if (!doc) return; const f = fitView(); view.moved = false; animateView(f.z, f.x, f.y); }
+  function bounds(z) {
+    const V = visible(), W = doc.w * z, H = doc.h * z, r = {};
+    if (W <= V.x1 - V.x0) r.minX = r.maxX = V.x0 + (V.x1 - V.x0 - W) / 2; else { r.minX = V.x1 - W; r.maxX = V.x0; }
+    if (H <= V.y1 - V.y0) r.minY = r.maxY = V.y0 + (V.y1 - V.y0 - H) / 2; else { r.minY = V.y1 - H; r.maxY = V.y0; }
+    r.dw = V.x1 - V.x0; r.dh = V.y1 - V.y0;
+    return r;
+  }
+  const zoomLimits = () => { const f = fitView().z; return [f, Math.max(8, f * 2)]; };
+  /** Nach einer Geste: Zoom in die Grenzen holen, an den Rändern einrasten, Schwung mitnehmen. */
+  function settle(anchor, vx = 0, vy = 0) {
+    if (!doc) return;
+    const [zMin, zMax] = zoomLimits(), V = visible();
+    const z = clamp(view.zoom, zMin, zMax), a = anchor || [(V.x0 + V.x1) / 2, (V.y0 + V.y1) / 2];
+    const ix = (a[0] - view.ox) / view.zoom, iy = (a[1] - view.oy) / view.zoom, b = bounds(z);
+    const x = clamp(a[0] - ix * z + project(vx), b.minX, b.maxX), y = clamp(a[1] - iy * z + project(vy), b.minY, b.maxY);
+    const momentum = Math.hypot(vx, vy) > 250;
+    view.moved = z > zMin * 1.001;
+    animateView(z, x, y, { vx, vy, damping: momentum ? 0.86 : 1, response: momentum ? 0.55 : 0.42 });
+  }
+  function needsSettle() {
+    if (!doc) return false;
+    const [zMin, zMax] = zoomLimits(), b = bounds(view.zoom);
+    return view.zoom < zMin * 0.999 || view.zoom > zMax * 1.001 || view.ox < b.minX - 0.5 || view.ox > b.maxX + 0.5 || view.oy < b.minY - 0.5 || view.oy > b.maxY + 0.5;
+  }
+  function doubleTap(p) {
+    const [zMin, zMax] = zoomLimits();
+    if (view.zoom > zMin * 1.05) { fitAnimated(); return; }
+    const z = Math.min(zMax, zMin * 2.5), ix = (p[0] - view.ox) / view.zoom, iy = (p[1] - view.oy) / view.zoom, b = bounds(z);
+    view.moved = true;
+    animateView(z, clamp(p[0] - ix * z, b.minX, b.maxX), clamp(p[1] - iy * z, b.minY, b.maxY));
+  }
+  /** Foto erscheint: wächst sanft auf seine Größe und blendet ein. */
+  function appear() {
+    const f = { z: view.zoom, x: view.ox, y: view.oy }, V = visible(), cx = (V.x0 + V.x1) / 2, cy = (V.y0 + V.y1) / 2, s = 0.92;
+    view.zoom = f.z * s; view.ox = cx - (cx - f.x) * s; view.oy = cy - (cy - f.y) * s;
+    animateView(f.z, f.x, f.y, { response: 0.6 });
+    fx.reveal.set(1); fx.swap.set(1); fx.before.set(0);
+    fx.appear.set(0); fx.appear.to(1, { response: 0.4 });
+  }
   function resize() {
     const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
     canvas.width = Math.max(1, Math.round(r.width * dpr)); canvas.height = Math.max(1, Math.round(r.height * dpr));
-    if (doc && !view.moved) fit(); else draw();
+    layout();
+    if (doc && !view.moved && !VS.z.moving) fit(); else draw();
   }
   new ResizeObserver(resize).observe($('#stage'));
-  const cw = () => canvas.width / (window.devicePixelRatio || 1), ch = () => canvas.height / (window.devicePixelRatio || 1);
-  function fit() {
-    if (!doc) return;
-    const m = 16;
-    view.zoom = Math.min((cw() - 2 * m) / doc.w, (ch() - 2 * m) / doc.h, 3);
-    if (!(view.zoom > 0)) view.zoom = 0.1;
-    view.ox = (cw() - doc.w * view.zoom) / 2; view.oy = (ch() - doc.h * view.zoom) / 2;
-    view.moved = false;
-    draw();
-  }
+  // Ändert sich die Bedienung (Moduswechsel, Drehen), gleitet das Foto in den neuen freien Bereich
+  new ResizeObserver(() => {
+    layout();
+    if (doc && !view.moved && !gesture && !VS.z.moving) fitAnimated();
+  }).observe($('#dock'));
+  let checker = null;
   let drawQueued = false;
   function draw() { if (!drawQueued) { drawQueued = true; requestAnimationFrame(paint); } }
   function paint() {
     drawQueued = false;
     const dpr = window.devicePixelRatio || 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#101318'; ctx.fillRect(0, 0, cw(), ch());
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cw(), ch());
     if (!doc) return;
-    const x = view.ox, y = view.oy, w = doc.w * view.zoom, h = doc.h * view.zoom;
+    const x = view.ox, y = view.oy, w = doc.w * view.zoom, h = doc.h * view.zoom, A = clamp(fx.appear.v, 0, 1);
     ctx.imageSmoothingEnabled = view.zoom < 2; ctx.imageSmoothingQuality = 'high';
-    const showResult = S.mode === 'bg' && !S.before && L.result && doc.raw;
-    if (showResult) {
+    ctx.globalAlpha = A;
+    if (S.mode === 'bg' && L.result && doc.raw) {
       if (!checker) {
         const c = mkCanvas(20, 20), g = c.getContext('2d');
-        g.fillStyle = '#ffffff'; g.fillRect(0, 0, 20, 20); g.fillStyle = '#c9cdd5'; g.fillRect(0, 0, 10, 10); g.fillRect(10, 10, 10, 10);
+        g.fillStyle = '#ffffff'; g.fillRect(0, 0, 20, 20); g.fillStyle = '#c7c7cc'; g.fillRect(0, 0, 10, 10); g.fillRect(10, 10, 10, 10);
         checker = ctx.createPattern(c, 'repeat');
       }
       ctx.fillStyle = checker; ctx.fillRect(x, y, w, h);
       ctx.drawImage(L.result, x, y, w, h);
+      const r = clamp(fx.reveal.v, 0, 1);
+      if (r < 1) { ctx.globalAlpha = A * (1 - r); ctx.drawImage(L.orig, x, y, w, h); }
     } else {
-      if (S.before && !L.before) L.before = layerFrom(doc.original, doc.w, doc.h);
-      ctx.drawImage(S.before ? L.before : L.orig, x, y, w, h);
+      ctx.drawImage(L.orig, x, y, w, h);
+      const s = clamp(fx.swap.v, 0, 1);
+      if (s < 1 && L.prev) { ctx.globalAlpha = A * (1 - s); ctx.drawImage(L.prev, x, y, w, h); }
     }
-    if (S.mode === 'obj' && !S.before) ctx.drawImage(L.obj, x, y, w, h);
+    const b = clamp(fx.before.v, 0, 1);
+    if (S.mode === 'obj' && b < 1) { ctx.globalAlpha = A * (1 - b); ctx.drawImage(L.obj, x, y, w, h); }
+    if (b > 0) {
+      if (!L.before) L.before = layerFrom(doc.original, doc.w, doc.h);
+      ctx.globalAlpha = A * b; ctx.drawImage(L.before, x, y, w, h);
+    }
+    ctx.globalAlpha = 1;
     if (ring) {
-      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.beginPath(); ctx.arc(ring[0], ring[1], S.size, 0, 7); ctx.stroke();
-      ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(ring[0], ring[1], S.size, 0, 7);
+      if (ring[2]) { ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill(); }
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
     }
   }
 
@@ -365,7 +618,9 @@
       d.begin('Hintergrund entfernt');
       d.raw = raw; d.rawVer++; d.segOf = d.workVer;
       await renderNow();
-      toast('Fertig! Fehler mit dem Finger nachbessern – oder direkt speichern.', 5000);
+      fx.reveal.set(0); fx.reveal.to(1, { response: 0.7 }); // der Hintergrund löst sich auf
+      haptic(10);
+      toast('Fertig! Reste mit dem Finger nachbessern oder speichern.', 5000);
     } finally { busy.hide(); updateUI(); }
   }
 
@@ -430,6 +685,7 @@
       doc.begin('Objekt markiert', 'obj');
       for (let i = 0; i < m.length; i++) if (m[i] > doc.obj[i]) doc.obj[i] = m[i];
       updateObjLayer();
+      haptic();
     } catch (err) { showError('Antippen hat nicht geklappt', err); }
     finally { sam.running = false; updateUI(); }
   }
@@ -466,8 +722,10 @@
       if (doc !== d) return;
       d.begin('Objekt entfernt');
       d.work = work; d.workVer++; d.obj = new Uint8Array(w * h);
-      L.orig = layerFrom(d.work, w, h); updateObjLayer(); sam.key = null;
-      toast('Weg ist es! Rückgängig oben mit dem Pfeil.');
+      L.prev = L.orig; L.orig = layerFrom(d.work, w, h); updateObjLayer(); sam.key = null;
+      fx.swap.set(0); fx.swap.to(1, { response: 0.8 }, () => { L.prev = null; }); // das Objekt verblasst
+      haptic(10);
+      toast('Weg ist es! Rückgängig oben links mit dem Pfeil.');
     } catch (err) { showError('Entfernen hat nicht geklappt', err); }
     finally { busy.hide(); updateUI(); }
   }
@@ -525,21 +783,36 @@
     cache = null; R.doc = null; sam.key = null;
     setupLayers();
     $('#start').hidden = true;
-    fit(); updateUI();
-    const choice = await dialog('Was möchtest du machen?', '', [
-      { label: 'Hintergrund entfernen', cls: 'primary', icon: ICON_PERSON },
-      { label: 'Objekt entfernen', icon: ICON_OBJ },
-    ]);
+    updateUI(); fit(); appear();
+    const choice = await dialog('Was möchtest du machen?', 'Du kannst später jederzeit unten umschalten.', [
+      { label: 'Hintergrund entfernen', sub: 'Motiv freistellen', cls: 'primary', icon: ICON_PERSON },
+      { label: 'Objekt entfernen', sub: 'Störendes wegzaubern', icon: ICON_OBJ },
+    ], { tiles: true });
     setMode(choice === 1 ? 'obj' : 'bg');
   }
-  const ICON_PERSON = '<svg viewBox="0 0 64 64"><circle cx="26" cy="20" r="11" fill="currentColor"/><path d="M5 60c0-24 42-24 42 0z" fill="currentColor"/></svg>';
-  const ICON_OBJ = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5"><rect x="6" y="10" width="52" height="44" rx="5"/><circle cx="32" cy="32" r="11" fill="#ff5b5b" stroke="none"/></svg>';
+  const svg = (body) => '<svg class="ico" viewBox="0 0 24 24">' + body + '</svg>';
+  const ICON_PERSON = $('#m-bg svg').outerHTML;
+  const ICON_OBJ = $('#m-obj svg').outerHTML;
+  const ICON_PHOTO = svg('<rect x="2.5" y="5" width="19" height="15" rx="3.5"/><circle cx="8.5" cy="10" r="1.7"/><path d="M3 17.5l4.6-4 3.4 2.9 3-2.4 6.6 5.4"/>');
+  const BRUSH = '<path d="M20.5 3.5l-8.6 8.6"/><path d="M11.4 12.6c-2.4-.9-4.9.6-5.2 3.2-.2 1.6-1 2.6-2.4 3.2 3.6.9 7.4-.2 8.3-2.8.5-1.3.2-2.6-.7-3.6z" fill="FILL" stroke="none"/>';
+  const I = {
+    move: svg('<path d="M12 3v18M3 12h18M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5"/>'),
+    keep: svg(BRUSH.replace('FILL', 'currentColor') + '<circle cx="18" cy="17.6" r="4.6" fill="#30d158" stroke="none"/><path d="M18 15.4v4.4M15.8 17.6h4.4" stroke="#000" stroke-width="1.8"/>'),
+    drop: svg(BRUSH.replace('FILL', 'currentColor') + '<circle cx="18" cy="17.6" r="4.6" fill="#ff453a" stroke="none"/><path d="M15.8 17.6h4.4" stroke="#fff" stroke-width="1.8"/>'),
+    tap: svg('<path d="M10 13.5V5.8a1.6 1.6 0 0 1 3.2 0v5.4l4.3 1a2.2 2.2 0 0 1 1.7 2.5l-.7 4.4a2.4 2.4 0 0 1-2.4 2H12a2.4 2.4 0 0 1-1.9-.9l-3.6-4.6a1.6 1.6 0 0 1 2.4-2.1z"/><path d="M7.2 7.4a4.6 4.6 0 0 1 8.7-1.8" opacity=".5"/>'),
+    paint: svg(BRUSH.replace('FILL', '#ff453a')),
+    erase: svg('<path d="M9 20.5h11"/><path d="M4.6 14.4l8.8-8.8a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8l-7.8 7.8a3.6 3.6 0 0 1-2.5 1.1H8.5a2 2 0 0 1-1.4-.6l-2.5-2.5a2.1 2.1 0 0 1 0-3z"/><path d="M8.6 10.4l5.6 5.6"/>'),
+    wand: svg('<path d="M4 20 14.5 9.5"/><path d="M12.8 7.8l3.4 3.4"/><path d="M18.5 2.8v3.4M16.8 4.5h3.4M20.5 10v2.4M19.3 11.2h2.4M11.5 3.2v2M10.5 4.2h2" stroke="#ffd60a"/>'),
+    trash: svg('<path d="M4 6.5h16M9.5 6.5V4.8a1.3 1.3 0 0 1 1.3-1.3h2.4a1.3 1.3 0 0 1 1.3 1.3v1.7M6.2 6.5l.9 12.4a2 2 0 0 0 2 1.8h5.8a2 2 0 0 0 2-1.8l.9-12.4"/>'),
+  };
 
   // ===================================================================== Modi & Bedienfelder
   async function setMode(m) {
     S.mode = m;
-    $('#m-bg').classList.toggle('on', m === 'bg');
-    $('#m-obj').classList.toggle('on', m === 'obj');
+    const idx = m === 'obj' ? 1 : 0;
+    $('#m-bg').setAttribute('aria-selected', String(m === 'bg'));
+    $('#m-obj').setAttribute('aria-selected', String(m === 'obj'));
+    if (!sd && segSpring.target !== idx) segTo(idx);
     $('#panel-bg').hidden = m !== 'bg';
     $('#panel-obj').hidden = m !== 'obj';
     updateUI(); draw();
@@ -551,88 +824,62 @@
   }
 
   const SWATCHES = [
-    { id: 'transparent', label: 'Durchsichtig', css: '', cls: 'checker' },
-    { id: '#ffffff', label: 'Weiß' }, { id: '#000000', label: 'Schwarz' }, { id: '#8a8f99', label: 'Grau' },
-    { id: '#cfe4ff', label: 'Hellblau' }, { id: '#2f6fe0', label: 'Blau' }, { id: '#1fa35a', label: 'Grün' },
+    { id: 'transparent', label: 'Durchsichtig', cls: 'checker' },
+    { id: '#ffffff', label: 'Weiß' }, { id: '#000000', label: 'Schwarz' }, { id: '#8e8e93', label: 'Grau' },
+    { id: '#cfe4ff', label: 'Hellblau' }, { id: '#2f6fe0', label: 'Blau' }, { id: '#30a14e', label: 'Grün' },
     { id: '#ffe08a', label: 'Gelb' }, { id: '#ffc7d6', label: 'Rosa' },
     { id: 'blur', label: 'Unscharf', css: 'radial-gradient(circle at 35% 40%, #9bb3c9, #4b5a6b 70%)' },
   ];
-  function btn(html, onclick, extra = '') { const b = document.createElement('button'); b.className = 'btn ' + extra; b.innerHTML = html; b.onclick = onclick; return b; }
-  const I = {
-    move: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M32 6v52M6 32h52M24 14l8-8 8 8M24 50l8 8 8-8M14 24l-8 8 8 8M50 24l8 8-8 8"/></svg>',
-    keep: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M44 8 22 34"/><path d="M22 32c-10 0-12 10-16 18 10 0 22-4 22-12z" fill="currentColor" stroke="none"/><circle cx="50" cy="50" r="12" fill="#46d17f" stroke="none"/><path d="M44 50h12M50 44v12" stroke="#101318" stroke-width="4"/></svg>',
-    drop: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M44 8 22 34"/><path d="M22 32c-10 0-12 10-16 18 10 0 22-4 22-12z" fill="currentColor" stroke="none"/><circle cx="50" cy="50" r="12" fill="#ff5b5b" stroke="none"/><path d="M44 50h12" stroke="#101318" stroke-width="4"/></svg>',
-    tap: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M26 34V12a5 5 0 0 1 10 0v18l12 3c4 1 6 5 5 9l-3 14H28L16 40c-2-3 1-7 5-6z"/><path d="M14 10a14 14 0 0 1 24-6" opacity=".6"/></svg>',
-    paint: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M44 8 22 34"/><path d="M22 32c-10 0-12 10-16 18 10 0 22-4 22-12z" fill="#ff5b5b" stroke="none"/></svg>',
-    erase: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"><path d="M10 40 34 14l20 16-22 24H20z"/><path d="M22 28l20 18"/></svg>',
-    wand: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M10 54 38 26"/><path d="M46 6v8M46 22v8M36 18h6M50 18h8" stroke="#ffc94a"/></svg>',
-  };
-  function sizeRow() {
-    const box = document.createElement('div'); box.className = 'sizebox';
-    const lab = document.createElement('span'); lab.className = 'label'; lab.textContent = 'Pinsel';
-    const small = document.createElement('span'); small.className = 'dot'; small.style.width = small.style.height = '10px';
-    const big = document.createElement('span'); big.className = 'dot'; big.style.width = big.style.height = '26px';
-    const r = document.createElement('input'); r.type = 'range'; r.min = 8; r.max = 120; r.value = S.size; r.id = 'size-' + Math.random().toString(36).slice(2, 7);
-    r.setAttribute('aria-label', 'Pinselgröße');
-    r.oninput = () => { S.size = +r.value; document.querySelectorAll('.sizebox input').forEach((x) => { x.value = S.size; }); };
-    box.append(lab, small, r, big);
-    return box;
+  function tools(mode, list) {
+    const row = el('div', 'tools');
+    row.setAttribute('role', 'toolbar');
+    for (const [t, icon, label] of list) {
+      const b = btn(icon + '<span></span>', () => {
+        if (mode === 'bg') S.bgTool = t; else S.objTool = t;
+        updateUI();
+        if (mode === 'obj' && t === 'tap') prepareSam().catch((err) => showError('Die KI-Auswahl ließ sich nicht starten', err));
+      }, 'tool');
+      b.lastChild.textContent = label;
+      b.dataset.tool = mode + ':' + t;
+      row.append(b);
+    }
+    return row;
   }
   function buildPanels() {
-    // ---- Hintergrund
-    const pb = $('#panel-bg'); pb.innerHTML = ''; pb.style.cssText = 'display:flex;flex-direction:column;gap:10px';
-    const sw = document.createElement('div'); sw.className = 'row scroll swatches';
-    const lab = document.createElement('span'); lab.className = 'label'; lab.textContent = 'Hintergrund';
-    sw.append(lab);
+    // ---- Hintergrund: Farbleiste + Werkzeuge
+    const pb = $('#panel-bg'); pb.innerHTML = '';
+    const strip = el('div', 'strip');
     for (const s of SWATCHES) {
-      const b = document.createElement('button');
-      b.className = 'swatch'; b.dataset.bg = s.id;
-      const chip = document.createElement('span'); chip.className = 'chip ' + (s.cls || '');
+      const b = el('button', 'swatch');
+      b.dataset.bg = s.id; b.setAttribute('aria-label', 'Hintergrund: ' + (s.id === 'transparent' ? 'durchsichtig' : s.label));
+      const chip = el('span', 'chip ' + (s.cls || ''));
       if (!s.cls) chip.style.background = s.css || s.id;
-      const small = document.createElement('small'); small.textContent = s.label;
+      const small = el('small'); small.textContent = s.label;
       b.append(chip, small);
       b.onclick = () => setBackground(s.id);
-      sw.append(b);
+      strip.append(b);
     }
-    const pick = document.createElement('label'); pick.className = 'swatch';
-    const chip = document.createElement('span'); chip.className = 'chip';
-    chip.style.background = 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)';
-    const ci = document.createElement('input'); ci.type = 'color'; ci.id = 'own-color'; ci.setAttribute('aria-label', 'Eigene Farbe');
+    const pick = el('label', 'swatch'), chip = el('span', 'chip');
+    chip.style.background = 'conic-gradient(#ff453a, #ffd60a, #30d158, #64d2ff, #0a84ff, #bf5af2, #ff453a)';
+    const ci = el('input'); ci.type = 'color'; ci.id = 'own-color'; ci.setAttribute('aria-label', 'Eigene Farbe');
     ci.oninput = () => setBackground(ci.value);
     chip.append(ci);
-    const small = document.createElement('small'); small.textContent = 'Eigene';
+    const small = el('small'); small.textContent = 'Eigene';
     pick.append(chip, small);
-    sw.append(pick);
-    pb.append(sw);
-    const tools = document.createElement('div'); tools.className = 'row scroll';
-    tools.append(
-      toolBtn('bg', 'move', I.move + '<span class="lbl-wide">Verschieben</span>'),
-      toolBtn('bg', 'keep', I.keep + 'Zurückholen'),
-      toolBtn('bg', 'drop', I.drop + 'Wegradieren'));
-    pb.append(tools, sizeRow());
-    // ---- Objekt
-    const po = $('#panel-obj'); po.innerHTML = ''; po.style.cssText = 'display:flex;flex-direction:column;gap:10px';
-    const t2 = document.createElement('div'); t2.className = 'row scroll';
-    t2.append(
-      toolBtn('obj', 'tap', I.tap + 'Antippen'),
-      toolBtn('obj', 'paint', I.paint + 'Übermalen'),
-      toolBtn('obj', 'erase', I.erase + '<span class="lbl-wide">Radieren</span>'),
-      toolBtn('obj', 'move', I.move + '<span class="lbl-wide">Verschieben</span>'));
-    const t3 = document.createElement('div'); t3.className = 'row';
-    const clr = btn('Markierung löschen', () => { if (!doc) return; doc.begin('Markierung gelöscht', 'obj'); doc.obj.fill(0); updateObjLayer(); updateUI(); });
-    clr.id = 'b-clear';
-    const go = btn(I.wand + 'Wegmachen', removeObjects, 'danger'); go.id = 'b-remove'; go.style.flex = '1';
-    t3.append(clr, go);
-    po.append(t2, sizeRow(), t3);
-  }
-  function toolBtn(mode, t, html) {
-    const b = btn(html, () => {
-      if (mode === 'bg') S.bgTool = t; else S.objTool = t;
-      updateUI();
-      if (mode === 'obj' && t === 'tap') prepareSam().catch((err) => showError('Die KI-Auswahl ließ sich nicht starten', err));
-    });
-    b.dataset.tool = mode + ':' + t;
-    return b;
+    strip.append(pick);
+    pb.append(strip, tools('bg', [['move', I.move, 'Verschieben'], ['keep', I.keep, 'Zurückholen'], ['drop', I.drop, 'Wegradieren']]));
+    // ---- Objekt: Werkzeuge + Aktion
+    const po = $('#panel-obj'); po.innerHTML = '';
+    const acts = el('div', 'actions');
+    const clr = btn(I.trash + '<span class="wide">Markierung</span><span>löschen</span>', () => {
+      if (!doc) return;
+      doc.begin('Markierung gelöscht', 'obj'); doc.obj.fill(0); updateObjLayer(); updateUI();
+    }, 'cap');
+    clr.id = 'b-clear'; clr.setAttribute('aria-label', 'Markierung löschen');
+    const go = btn(I.wand + 'Wegmachen', removeObjects, 'cap red');
+    go.id = 'b-remove';
+    acts.append(clr, go);
+    po.append(tools('obj', [['tap', I.tap, 'Antippen'], ['paint', I.paint, 'Übermalen'], ['erase', I.erase, 'Radieren'], ['move', I.move, 'Verschieben']]), acts);
   }
   function setBackground(id) {
     if (id === 'transparent') S.bg.mode = 'transparent';
@@ -640,33 +887,106 @@
     else { S.bg.mode = 'color'; S.bg.color = id; }
     updateUI(); scheduleRender(0);
   }
-  function hint(text) { const el = $('#hintpill'); el.textContent = text || ''; el.hidden = !text; }
+  const hint = (text) => pill($('#hintpill'), text || '');
   function updateUI() {
     const has = !!doc;
-    for (const id of ['b-new', 'b-undo', 'b-before', 'b-save']) $('#' + id).hidden = !has;
+    $('#topbar').hidden = !has;
     $('#dock').hidden = !has;
     $('#b-undo').disabled = !has || !doc.undoStack.length;
     const cur = S.bg.mode === 'color' ? S.bg.color : S.bg.mode;
-    document.querySelectorAll('.swatch[data-bg]').forEach((b) => b.classList.toggle('on', b.dataset.bg === cur));
-    document.querySelectorAll('[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === 'bg:' + S.bgTool || b.dataset.tool === 'obj:' + S.objTool));
-    const brush = S.mode === 'bg' ? S.bgTool !== 'move' : ['paint', 'erase'].includes(S.objTool);
-    document.querySelectorAll('.sizebox').forEach((b) => { b.hidden = !brush; });
-    if (has) {
-      let marked = false;
-      for (let i = 0; i < doc.obj.length; i += 7) if (doc.obj[i]) { marked = true; break; }
-      const rm = $('#b-remove'); if (rm) rm.disabled = !marked;
-      const cl = $('#b-clear'); if (cl) cl.disabled = !marked;
-    }
+    document.querySelectorAll('.swatch[data-bg]').forEach((b) => { const on = b.dataset.bg === cur; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    document.querySelectorAll('[data-tool]').forEach((b) => {
+      const on = b.dataset.tool === 'bg:' + S.bgTool || b.dataset.tool === 'obj:' + S.objTool;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    });
+    const brush = has && (S.mode === 'bg' ? !!doc.raw && S.bgTool !== 'move' : ['paint', 'erase'].includes(S.objTool));
+    $('#sizer').hidden = !brush;
+    showSize();
+    let marked = false;
+    if (has) for (let i = 0; i < doc.obj.length; i += 7) if (doc.obj[i]) { marked = true; break; }
+    $('#b-remove').disabled = !marked;
+    $('#b-clear').disabled = !marked;
+    const MOVE = 'Ein Finger verschiebt · zwei Finger zoomen';
     if (!has) hint('');
-    else if (S.mode === 'bg') hint(!doc.raw ? '' : { move: 'Zwei Finger: zoomen und verschieben', keep: 'Mit dem Finger über Stellen malen, die bleiben sollen', drop: 'Mit dem Finger über Reste malen, die weg sollen' }[S.bgTool]);
-    else hint({ tap: 'Tippe auf das, was verschwinden soll', paint: 'Male mit dem Finger über das, was weg soll', erase: 'Über die rote Markierung malen, um sie zu löschen', move: 'Zwei Finger: zoomen und verschieben' }[S.objTool]);
-    draw();
+    else if (S.mode === 'bg') hint(!doc.raw ? '' : { move: MOVE, keep: 'Über Stellen malen, die bleiben sollen', drop: 'Über Reste malen, die weg sollen' }[S.bgTool]);
+    else hint({ tap: marked ? 'Mehr antippen – oder „Wegmachen“' : 'Tippe auf das, was verschwinden soll', paint: 'Über das malen, was weg soll', erase: 'Über die rote Markierung malen, um sie zu löschen', move: MOVE }[S.objTool]);
+    layout(); draw();
   }
 
-  // ===================================================================== Gesten
+  // ===================================================================== Umschalter mit gleitendem Daumen
+  const seg = $('.seg'), thumb = $('.seg-thumb');
+  const segSpring = new Spring(0, (v) => { thumb.style.transform = `translateX(${v * 100}%)`; }, 0.001);
+  const segTo = (i, velocity) => segSpring.to(i, { damping: velocity ? 0.8 : 1, response: 0.36, velocity });
+  let sd = null, segSuppress = false;
+  seg.addEventListener('pointerdown', (e) => {
+    const r = seg.getBoundingClientRect(), segW = (r.width - 6) / 2, i = e.clientX - r.left > r.width / 2 ? 1 : 0;
+    seg.classList.add('pressing');
+    sd = { id: e.pointerId, x0: e.clientX, segW, onThumb: i === Math.round(segSpring.v), drag: false, tr: tracker() };
+    sd.tr.add(e.clientX, 0);
+  });
+  seg.addEventListener('pointermove', (e) => {
+    if (!sd || e.pointerId !== sd.id) return;
+    if (!sd.drag) {
+      if (!sd.onThumb || Math.abs(e.clientX - sd.x0) < 8) return;
+      sd.drag = true; segSuppress = true; segSpring.stop(); sd.v0 = segSpring.v; sd.x0 = e.clientX;
+      try { seg.setPointerCapture(e.pointerId); } catch (_) { /* egal */ }
+    }
+    let v = sd.v0 + (e.clientX - sd.x0) / sd.segW;
+    v = band(v, 0, 1, 1);
+    segSpring.v = v; segSpring.onUpdate(v);
+    sd.tr.add(e.clientX, 0);
+  });
+  const segEnd = (e) => {
+    if (!sd || e.pointerId !== sd.id) return;
+    seg.classList.remove('pressing');
+    const d = sd; sd = null;
+    setTimeout(() => { segSuppress = false; }, 0);
+    if (!d.drag) return;
+    const vx = d.tr.velocity()[0], i = clamp(Math.round(segSpring.v + project(vx) / d.segW), 0, 1);
+    segTo(i, vx / d.segW);
+    const m = i ? 'obj' : 'bg';
+    if (m !== S.mode) { haptic(); setMode(m); }
+  };
+  window.addEventListener('pointerup', segEnd);
+  window.addEventListener('pointercancel', segEnd);
+  seg.addEventListener('click', (e) => { if (segSuppress) { e.stopPropagation(); segSuppress = false; } }, true);
+  $('#m-bg').onclick = () => { if (S.mode !== 'bg') haptic(); setMode('bg'); };
+  $('#m-obj').onclick = () => { if (S.mode !== 'obj') haptic(); setMode('obj'); };
+
+  // ===================================================================== Pinselgröße
+  const sizer = $('#sizer');
+  const SZ = { toT: (s) => Math.pow(clamp((s - 8) / 112, 0, 1), 1 / 1.6), toS: (t) => Math.round(8 + 112 * Math.pow(clamp(t, 0, 1), 1.6)) };
+  function showSize() {
+    const t = (SZ.toT(S.size) * 100).toFixed(1) + '%';
+    sizer.querySelector('.fill').style.height = t;
+    sizer.querySelector('.knob').style.bottom = t;
+    sizer.setAttribute('aria-valuenow', String(S.size));
+  }
+  function previewRing() { const V = visible(); ring = [(V.x0 + V.x1) / 2, (V.y0 + V.y1) / 2, true]; draw(); }
+  let zg = null;
+  sizer.addEventListener('pointerdown', (e) => {
+    sizer.setPointerCapture(e.pointerId);
+    zg = { y0: e.clientY, t0: SZ.toT(S.size), h: sizer.querySelector('.track').clientHeight || 150 };
+    sizer.classList.add('active'); previewRing();
+  });
+  sizer.addEventListener('pointermove', (e) => {
+    if (!zg) return;
+    S.size = SZ.toS(zg.t0 + (zg.y0 - e.clientY) / zg.h);
+    showSize(); previewRing();
+  });
+  const sizerEnd = () => { if (!zg) return; zg = null; sizer.classList.remove('active'); ring = null; draw(); };
+  sizer.addEventListener('pointerup', sizerEnd);
+  sizer.addEventListener('pointercancel', sizerEnd);
+  sizer.addEventListener('keydown', (e) => {
+    const d = { ArrowUp: 4, ArrowRight: 4, ArrowDown: -4, ArrowLeft: -4 }[e.key];
+    if (!d) return;
+    e.preventDefault(); S.size = clamp(S.size + d, 8, 120); showSize();
+  });
+
+  // ===================================================================== Gesten auf dem Foto
   const pts = new Map();
   let gesture = null; // {type:'paint'|'pan'|'pinch'|'tap'|'none', ...}
-  let lastTap = 0;
+  let lastTap = { t: 0, p: [0, 0] };
   const pos = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const toImg = (p) => [(p[0] - view.ox) / view.zoom, (p[1] - view.oy) / view.zoom];
   function activeTool() { return S.mode === 'bg' ? (doc && doc.raw ? S.bgTool : 'move') : S.objTool; }
@@ -675,16 +995,21 @@
     if (!doc || busy.active) return;
     canvas.setPointerCapture(e.pointerId);
     pts.set(e.pointerId, pos(e));
+    stopView(); // eine laufende Bewegung wird angehalten, wo sie gerade ist
     if (pts.size === 2) {
       if (gesture && gesture.type === 'paint') { doc.undo(); afterUndo(true); }
       const [a, b] = [...pts.values()];
-      gesture = { type: 'pinch', d0: Math.hypot(a[0] - b[0], a[1] - b[1]), c0: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], z0: view.zoom, ox0: view.ox, oy0: view.oy };
-      ring = null; return;
+      gesture = { type: 'pinch', d0: Math.hypot(a[0] - b[0], a[1] - b[1]), c0: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], z0: view.zoom, ox0: view.ox, oy0: view.oy, lim: zoomLimits() };
+      gesture.c = gesture.c0;
+      ring = null; draw(); return;
     }
     if (pts.size > 2) return;
     const p = pos(e), tool = e.button === 1 || e.button === 2 ? 'move' : activeTool();
-    if (tool === 'move') gesture = { type: 'pan', p0: p, ox0: view.ox, oy0: view.oy };
-    else if (tool === 'tap') gesture = { type: 'tap', p0: p, t0: performance.now() };
+    if (tool === 'move') {
+      const b = bounds(view.zoom);
+      gesture = { type: 'pan', p0: p, b, tr: tracker(), ox0: unband(view.ox, b.minX, b.maxX, b.dw), oy0: unband(view.oy, b.minY, b.maxY, b.dh) };
+      gesture.tr.add(p[0], p[1]);
+    } else if (tool === 'tap') gesture = { type: 'tap', p0: p, t0: performance.now() };
     else {
       const layers = S.mode === 'obj' ? ['obj'] : ['keep', 'drop'];
       doc.begin({ keep: 'Zurückgeholt', drop: 'Wegradiert', paint: 'Übermalt', erase: 'Markierung radiert' }[tool], ...layers);
@@ -701,15 +1026,21 @@
     pts.set(e.pointerId, pos(e));
     if (!gesture) return;
     if (gesture.type === 'pinch' && pts.size >= 2) {
-      const [a, b] = [...pts.values()];
+      const g = gesture, [a, b] = [...pts.values()];
       const d = Math.hypot(a[0] - b[0], a[1] - b[1]), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      const z = clamp(gesture.z0 * d / Math.max(1, gesture.d0), 0.05, 20);
-      const ix = (gesture.c0[0] - gesture.ox0) / gesture.z0, iy = (gesture.c0[1] - gesture.oy0) / gesture.z0;
+      // Zoom über die Grenzen hinaus nur mit Widerstand (im logarithmischen Maßstab)
+      const l0 = Math.log(g.lim[0]), l1 = Math.log(g.lim[1]);
+      const z = Math.exp(band(Math.log(g.z0 * d / Math.max(1, g.d0)), l0, l1, 1));
+      const ix = (g.c0[0] - g.ox0) / g.z0, iy = (g.c0[1] - g.oy0) / g.z0;
       view.zoom = z; view.ox = c[0] - ix * z; view.oy = c[1] - iy * z; view.moved = true;
+      g.c = c;
       draw();
     } else if (gesture.type === 'pan') {
-      const p = pos(e);
-      view.ox = gesture.ox0 + p[0] - gesture.p0[0]; view.oy = gesture.oy0 + p[1] - gesture.p0[1]; view.moved = true;
+      const g = gesture, p = pos(e);
+      g.tr.add(p[0], p[1]);
+      view.ox = band(g.ox0 + p[0] - g.p0[0], g.b.minX, g.b.maxX, g.b.dw);
+      view.oy = band(g.oy0 + p[1] - g.p0[1], g.b.minY, g.b.maxY, g.b.dh);
+      view.moved = true;
       draw();
     } else if (gesture.type === 'paint') {
       const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
@@ -721,7 +1052,7 @@
     if (!pts.has(e.pointerId)) return;
     pts.delete(e.pointerId);
     if (!gesture) return;
-    if (gesture.type === 'pinch') { if (pts.size < 2) gesture = { type: 'none' }; return; }
+    if (gesture.type === 'pinch') { if (pts.size < 2) { settle(gesture.c); gesture = { type: 'none' }; } return; }
     if (pts.size) return;
     const g = gesture; gesture = null;
     if (g.type === 'paint') {
@@ -733,19 +1064,28 @@
       if (Math.hypot(p[0] - g.p0[0], p[1] - g.p0[1]) < 12 && performance.now() - g.t0 < 700) { const ip = toImg(p); tapObject(ip[0], ip[1]); }
     } else if (g.type === 'pan') {
       const p = pos(e), now = performance.now();
-      if (Math.hypot(p[0] - g.p0[0], p[1] - g.p0[1]) < 8) { if (now - lastTap < 320) fit(); lastTap = now; }
+      if (Math.hypot(p[0] - g.p0[0], p[1] - g.p0[1]) < 8) {
+        if (now - lastTap.t < 320 && Math.hypot(p[0] - lastTap.p[0], p[1] - lastTap.p[1]) < 40) { lastTap.t = 0; doubleTap(p); draw(); return; }
+        lastTap = { t: now, p };
+      } else {
+        const [vx, vy] = g.tr.velocity();
+        settle(null, vx, vy); draw(); return;
+      }
     }
+    if (needsSettle()) settle();
     draw();
   }
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
   canvas.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !pts.size) { ring = null; draw(); } });
+  let wheelTimer = 0;
   canvas.addEventListener('wheel', (e) => {
     if (!doc) return;
-    e.preventDefault();
+    e.preventDefault(); stopView();
     const p = pos(e), z = clamp(view.zoom * Math.pow(1.0015, -e.deltaY), 0.05, 20);
     const ix = (p[0] - view.ox) / view.zoom, iy = (p[1] - view.oy) / view.zoom;
     view.zoom = z; view.ox = p[0] - ix * z; view.oy = p[1] - iy * z; view.moved = true; draw();
+    clearTimeout(wheelTimer); wheelTimer = setTimeout(() => settle(p), 160);
   }, { passive: false });
   function paintSeg(a, b) {
     const { w, h } = doc, r = brushRadiusImg(), t = gesture.tool;
@@ -758,7 +1098,7 @@
     if (S.mode === 'obj') updateObjLayer(rect); else updateRegion(rect);
   }
   function afterUndo(silent) {
-    L.orig = layerFrom(doc.work, doc.w, doc.h);
+    L.orig = layerFrom(doc.work, doc.w, doc.h); L.prev = null; fx.swap.set(1); fx.reveal.set(1);
     updateObjLayer(); sam.key = null; scheduleRender(0); updateUI();
     if (!silent) toast('Rückgängig gemacht');
   }
@@ -777,7 +1117,7 @@
   async function deliver({ blob, name }) {
     const dl = await claudeDownloads;
     if (dl) {
-      try { await dl.save({ filename: name, data: blob }); toast('Gespeichert'); doc.dirty = false; return; }
+      try { await dl.save({ filename: name, data: blob }); toast('Gespeichert'); haptic(); doc.dirty = false; return; }
       catch (err) { if (err && err.code === 'declined') return; }
     }
     const file = new File([blob], name, { type: blob.type });
@@ -800,26 +1140,28 @@
       opts = { cut, whole };
     } catch (err) { busy.hide(); showError('Speichern hat nicht geklappt', err); return; }
     busy.hide();
-    const card = $('#dialog-card'); card.innerHTML = '';
-    const h2 = document.createElement('h2'); h2.textContent = 'Bild speichern';
+    const card = sheet.body; card.innerHTML = '';
+    const h2 = el('h2'); h2.textContent = 'Bild speichern';
     const prevBlob = (S.mode === 'bg' && opts.cut) ? opts.cut.blob : opts.whole.blob;
-    const img = document.createElement('img'); img.className = 'savepreview'; img.src = URL.createObjectURL(prevBlob); img.alt = 'Vorschau';
-    if (S.mode === 'bg' && S.bg.mode === 'transparent') img.classList.add('checker');
-    const p = document.createElement('p'); p.textContent = 'Tipp: Du kannst das Bild auch gedrückt halten und „Bild sichern“ wählen.';
-    const row = document.createElement('div'); row.className = 'cardbtns';
-    const close = () => { $('#dialog').hidden = true; URL.revokeObjectURL(img.src); };
-    if (opts.cut) row.append(btn(ICON_PERSON + (S.bg.mode === 'transparent' ? 'Freigestellt (PNG)' : 'Freigestellt (JPG)'), () => { close(); deliver(opts.cut); }, 'primary'));
-    row.append(btn('Ganzes Foto (JPG)', () => { close(); deliver(opts.whole); }, opts.cut ? '' : 'primary'));
-    row.append(btn('Abbrechen', close));
+    const img = el('img', 'savepreview'); img.src = URL.createObjectURL(prevBlob); img.alt = 'Vorschau';
+    if (S.mode === 'bg' && opts.cut && S.bg.mode === 'transparent') img.classList.add('checker');
+    const p = el('p'); p.textContent = 'Tipp: Du kannst die Vorschau auch gedrückt halten und das Bild direkt in Fotos sichern.';
+    const row = el('div', 'cardbtns');
+    const cleanup = () => setTimeout(() => URL.revokeObjectURL(img.src), 1000);
+    const pickSave = (o) => () => { closeSheet(); cleanup(); deliver(o); };
+    if (opts.cut) row.append(btn(ICON_PERSON + (S.bg.mode === 'transparent' ? 'Freigestellt · PNG' : 'Freigestellt · JPG'), pickSave(opts.cut), 'btn primary'));
+    row.append(btn(ICON_PHOTO + 'Ganzes Foto · JPG', pickSave(opts.whole), opts.cut ? 'btn' : 'btn primary'));
+    row.append(btn('Abbrechen', () => { closeSheet(); cleanup(); }, 'btn quiet'));
     card.append(h2, img, p, row);
-    $('#dialog').hidden = false;
+    img.onload = refreshSheet;
+    openSheet(cleanup);
   }
 
-  // ===================================================================== Kopfleiste
+  // ===================================================================== Obere Leiste & Tastatur
   $('#b-pick').onclick = () => $('#file').click();
   $('#b-new').onclick = async () => {
     if (doc && doc.dirty) {
-      const c = await dialog('Neues Foto öffnen?', 'Das aktuelle Bild ist noch nicht gespeichert.', [{ label: 'Anderes Foto wählen', cls: 'primary' }, { label: 'Abbrechen' }]);
+      const c = await dialog('Neues Foto öffnen?', 'Das aktuelle Bild ist noch nicht gespeichert.', [{ label: 'Anderes Foto wählen', cls: 'primary' }, { label: 'Abbrechen', cls: 'quiet' }], { dismiss: 1 });
       if (c !== 0) return;
     }
     $('#file').click();
@@ -828,13 +1170,15 @@
   $('#b-undo').onclick = () => { if (doc && doc.undo() !== null) afterUndo(false); };
   $('#b-save').onclick = openSave;
   const before = $('#b-before');
-  const setBefore = (v) => { S.before = v; $('#beforelab').hidden = !v; draw(); };
+  const setBefore = (v) => {
+    if (S.before === v) return;
+    S.before = v; $('#beforelab').hidden = !v;
+    fx.before.to(v ? 1 : 0, { response: 0.2 });
+  };
   before.addEventListener('pointerdown', (e) => { e.preventDefault(); setBefore(true); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) before.addEventListener(ev, () => setBefore(false));
   before.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') setBefore(true); });
   before.addEventListener('keyup', () => setBefore(false));
-  $('#m-bg').onclick = () => setMode('bg');
-  $('#m-obj').onclick = () => setMode('obj');
   document.addEventListener('paste', (e) => {
     const item = [...(e.clipboardData ? e.clipboardData.items : [])].find((i) => i.type.startsWith('image/'));
     if (item) { e.preventDefault(); openFile(item.getAsFile()); }
@@ -847,33 +1191,31 @@
 
   // ===================================================================== Selbsttest
   async function selfTest() {
-    const card = $('#dialog-card'); card.innerHTML = '';
-    const h2 = document.createElement('h2'); h2.textContent = 'Selbsttest';
-    const ul = document.createElement('ul'); ul.className = 'checklist';
-    const row = document.createElement('div'); row.className = 'cardbtns';
-    const close = btn('Schließen', () => { $('#dialog').hidden = true; });
-    row.append(close);
+    const card = sheet.body; card.innerHTML = '';
+    const h2 = el('h2'); h2.textContent = 'Selbsttest';
+    const ul = el('ul', 'checklist');
+    const row = el('div', 'cardbtns');
+    row.append(btn('Schließen', () => closeSheet(), 'btn'));
     card.append(h2, ul, row);
-    $('#dialog').hidden = false;
-    const ua = document.createElement('li'); ua.innerHTML = '<span class="st">ℹ</span><span>Browser<small></small></span>';
+    openSheet(() => {});
+    const ua = el('li', '', '<span class="st">i</span><span>Browser<small></small></span>');
     ua.querySelector('small').textContent = navigator.userAgent + ' · ' + location.protocol;
     ul.append(ua);
     const step = async (label, fn) => {
-      const li = document.createElement('li');
-      li.innerHTML = '<span class="st">…</span><span></span>';
+      const li = el('li', '', '<span class="st">…</span><span></span>');
       li.lastChild.textContent = label;
-      ul.append(li);
+      ul.append(li); refreshSheet();
       const t0 = performance.now();
       try {
         const info = await fn();
         li.firstChild.textContent = '✓'; li.firstChild.className = 'st ok';
-        const sm = document.createElement('small'); sm.textContent = (info ? info + ' · ' : '') + Math.round(performance.now() - t0) + ' ms'; li.lastChild.append(sm);
+        const sm = el('small'); sm.textContent = (info ? info + ' · ' : '') + Math.round(performance.now() - t0) + ' ms'; li.lastChild.append(sm);
         return true;
       } catch (err) {
         li.firstChild.textContent = '✗'; li.firstChild.className = 'st bad';
-        const sm = document.createElement('small'); sm.textContent = (err && err.message) || String(err); li.lastChild.append(sm);
+        const sm = el('small'); sm.textContent = (err && err.message) || String(err); li.lastChild.append(sm);
         return false;
-      }
+      } finally { refreshSheet(); }
     };
     const ok = await step('WebAssembly vorhanden', () => { if (typeof WebAssembly !== 'object') throw new Error('fehlt'); return ''; })
       && await step('Entpacken (DecompressionStream)', () => { if (typeof DecompressionStream !== 'function') throw new Error('fehlt – bitte iPadOS/Browser aktualisieren'); return ''; })
@@ -890,13 +1232,16 @@
         const out = await AI.run('u2netp', { [info.inputs[0]]: { type: 'float32', data: new Float32Array(3 * 320 * 320).fill(0.2), dims: [1, 3, 320, 320] } }, [info.outputs[0]]);
         return 'Ergebnis ' + out[info.outputs[0]].dims.join('×');
       });
-    const done = document.createElement('p');
+    const done = el('p');
     done.textContent = ok ? 'Alles in Ordnung – die KI funktioniert auf diesem Gerät.' : 'Ein Schritt ist fehlgeschlagen. Bitte mache ein Bildschirmfoto davon.';
     card.insertBefore(done, row);
+    refreshSheet();
+    haptic(ok ? 10 : [12, 60, 12]);
   }
   $('#b-selftest').onclick = selfTest;
 
   buildPanels();
+  segSpring.set(0);
   updateUI();
   window.PixelKlarTouch = { get doc() { return doc; }, get cache() { return cache; }, S, view, busy, openFile, setMode, removeObjects, tapObject, renderNow, makeBlob, setBackground, fit, selfTest };
 })();
