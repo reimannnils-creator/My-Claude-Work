@@ -284,3 +284,21 @@ F0 [B,T] (Hz, 0 = stimmlos) --fill_f0--> linear auf Sample-Rate --cumsum (float6
   130–210 Cent vom F0 der Aufnahme ab (`am_mels2/meta.json`), seine Obertöne können also nicht zu denen der Zielwellenform passen; deshalb bekommen Segmente mit AM-Mel/-F0 nur den Mel-L1,
   der MR-STFT-Verlust nur die echten (`loss.stft_on_pred=false`).
 * **Kosten:** Anregung ~0,2–0,45 s/Schritt (Batch 16, 1 Thread, bis zu 100 Harmonische) zusätzlich zum ~0,9 s Vorwärts+Rückwärts.
+
+### Ergebnisse SF (Lauf `vocoder_sf`, Stufe mel, 1 h, 3 Threads, 7906 Schritte, Warmstart aus `vocoder_gan`; Export `models/tts/vocoder_sf.pt`)
+
+Der Lauf wurde zweimal per SIGTERM/`--resume` mit geänderter Anregung fortgesetzt (Schritt 2702: `noise_flat`; Schritt 4778: `harm_fmax` 10 -> 8 kHz + `harm_jitter` 0,4 %); die Config steht in `configs/vocoder_sf.json`.
+Val-Mel-L1 (echte Mels, EMA): 0,292 (140 Schritte) -> 0,243 (600) -> 0,221 (2,5 k) -> 0,189 (nach `noise_flat`) -> **0,1795** (Ende); alter Vokoder 0,109 (mel) / 0,125 (gan).
+
+`scripts/vocoder_preview.py` (8 Val-Äusserungen, Mittel; Obertöne gemessen an Orig. = 3,88 dB):
+
+| | Mel-L1 | stft_sc | stft_mag | F0-Korr. | F0-Fehler Cent | Harmonik-Überschuss (GT-F0) | Harmonik-Überschuss (Eigen-F0) |
+|---|---|---|---|---|---|---|---|
+| alt, GT-Mel | 0,1215 | 0,286 | 0,500 | 0,994 | 23 | 3,13 | 3,17 |
+| **SF, GT-Mel + GT-F0** | 0,178 | **0,243** | 0,510 | **0,998** | **13** | 6,47 | 6,26 |
+| alt, AM-Mel | 0,689 | 0,713 | 0,849 | 0,80 | 185 | 0,64 | 2,19 |
+| **SF, AM-Mel + AM-F0** | **0,679** | **0,703** | **0,818** | 0,74 | 200 | 0,63 | **3,89** |
+
+Lesart: Auf GT-Mels ist der SF-Vokoder beim Mel-L1 schlechter (Rauschanregung kann die zufälligen Pegelschwankungen der Aufnahme nicht nachbilden) und **zu harmonisch** (6,3 dB gegen 3,9 im Original: perfekterer Kamm als die Stimme).
+Auf AM-Mels hat er saubere Harmonische bei seinem eigenen F0 (3,89 dB = Original; alter Vokoder 2,19 dB: verschmiert). Die Aufnahme-F0-Metriken (F0-Korrelation, Überschuss mit Aufnahme-F0) sind dort nicht aussagekräftig, weil das AM-F0 um ~200 Cent von der Aufnahme abweicht.
+Hörtest steht aus.
