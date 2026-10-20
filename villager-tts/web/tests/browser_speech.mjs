@@ -29,6 +29,7 @@ page.on("pageerror", (e) => logs.push("pageerror: " + e.message));
 await page.goto("https://villager.test/");
 await page.fill("#text", text);
 await page.selectOption("#lang", lang);
+if (process.env.VOICE) await page.selectOption("#voice", process.env.VOICE);
 const t0 = Date.now();
 await page.click("#speak");
 if (process.env.IPAD) { await page.waitForTimeout(500); }

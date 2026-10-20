@@ -5,10 +5,11 @@ heiser, mit fallenden Tonhöhen-Gleitern, dazu die typischen Geräusche (idle, j
 
 Zwei Modi:
 
-* **`speech` (Standard, wenn Piper da ist):** Ein neuronales TTS (Piper, deutsch/englisch) spricht den Text. Ein sauberer
-  WORLD-Vocoder (`villagertts/vocoder.py`) macht daraus die Villager-Stimme – **trainiert auf ~2000 echten
-  Villager-Sprachzeilen des Villager-News-Add-ons**: Klangfarbe per kleinem neuronalem Netz, Tonlage je Satzart
-  („.“ tiefer, „!“ höher), Tempo und Hauch aus den Messungen. Details und Zahlen: [docs/villager_news.md](docs/villager_news.md).
+* **`speech` (Standard, wenn Piper da ist):** Englisch spricht eine **eigene Villager-Stimme**: Piper, auf ~1600 echten
+  Villager-Sprachzeilen des Villager-News-Add-ons nachtrainiert (`villagertts/data/voice_villager_en.*`). Deutsch:
+  Piper (Thorsten) plus Umwandlung, deren Klangfarbe, Tonlage und Tempo auf denselben Zeilen trainiert sind.
+  Stimmen `--voice villager | tief | hoch`; bei „?“ geht das Satzende nach oben, bei „!“ etwas.
+  Details und Zahlen: [docs/villager_news.md](docs/villager_news.md).
 * **`mumble`:** Das Gemurmel ohne Wörter (Silbenmuster aus dem Text), komplett ohne neuronale Modelle; so läuft auch
   die Browser-Version.
 
@@ -86,7 +87,7 @@ Zahlen werden ausgesprochen (`3` → „drei"), `&`, `%` und Emojis werden behan
 | Name | Beschreibung |
 |---|---|
 | `villager` | Standard, kalibriert auf die Original-Sounds (Ruheton ≈ 102 Hz) |
-| `tief`, `hoch` | Gleiche Stimme, 80 Hz / 125 Hz – zum Vergleichen nach Gehör |
+| `tief`, `hoch` | Sprache: 5 Halbtöne tiefer/höher, Klangfarbe mit (größerer/kleinerer Villager); Gemurmel: 80 Hz / 125 Hz |
 | `baby` | Wie im Spiel: Villager-Sounds 1,5× schneller und höher (Tonhöhe, Formanten, Tempo) |
 | `zombie` | Zombie-Villager: ≈ 80 Hz, sehr rauschig, knurrig, langsam (an die Zombie-Sounds angepasst) |
 | `zombie-baby` | Baby-Zombie |

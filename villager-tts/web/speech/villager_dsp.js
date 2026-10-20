@@ -358,6 +358,7 @@ export function convertSegments(segments, sr, eqCurve, opts) {
   const v = opts.villager ?? 0.82, hm = opts.hm ?? 0.6;
   return segments.map((s, i) => {
     const fNew = villagerF0(f0s[i], med, { ...opts, shiftSt: (opts.shiftSt ?? 0) + (s.shiftSt ?? 0), shiftArr: s.shiftArr, seed: (opts.seed ?? 0) + i });
+    applyEndRise(fNew, s.riseSt ?? 0);
     let y = psola(s.x, sr, f0s[i], fNew);
     const m = opts.model;
     if (m) {
@@ -616,4 +617,65 @@ export function sentenceOffset(model, text, villager, caps) {
 export function tempoFactor(model, villager) {
   const p = model && model.prosody;
   return p ? p.tempo ** Math.min(1, Math.max(0, villager)) : 1;
+}
+
+// ---------------------------------------------------------------- voice trained on the villager lines (no conversion)
+// (vocoder.py: END_RISE, SPEECH_STYLES, restyle)
+export const END_RISE = { "?": 4.0, "!": 1.0, "!!": 1.5, "!!!": 2.0 };
+export const SPEECH_STYLES = { villager: [0, 1.0], tief: [-5, 0.9], hoch: [5, 1.1] };
+const END_RISE_S = 0.45;
+
+/** Let the last voiced stretch glide up to riseSt semitones above the sentence middle (in place). */
+export function applyEndRise(f0, riseSt) {
+  const voiced = [];
+  for (let i = 0; i < f0.length; i++) if (f0[i] > 0) voiced.push(i);
+  if (!riseSt || voiced.length < 10) return f0;
+  const midPart = voiced.slice(voiced.length >> 2, (3 * voiced.length) >> 2).map((i) => f0[i]);
+  const goal = median(midPart) * 2 ** (riseSt / 12);
+  const last = voiced[voiced.length - 1], n = Math.round(END_RISE_S / HOP_S), first = Math.max(0, last - n);
+  const startF = f0[voiced.find((i) => i >= first)];
+  for (let i = first; i <= last; i++) {
+    if (f0[i] <= 0) continue;
+    const r = (i - first) / Math.max(1, last - first);
+    const line = startF * (goal / startF) ** r;
+    const w = Math.min(1, 1.5 * r) ** 1.2;
+    f0[i] = Math.exp((1 - w) * Math.log(f0[i]) + w * Math.log(line));
+  }
+  return f0;
+}
+
+/**
+ * Light touch for speech that already is the villager voice: pitch shift (+ per-frame emphasis),
+ * formant factor, rise at the sentence end, per-sample gain. segments: [{x, shiftSt, shiftArr?, gainArr?, riseSt}]
+ */
+export function restyleSegments(segments, sr, opts) {
+  const formant = opts.formant ?? 1;
+  return segments.map((s) => {
+    if (!s.x.length) return new Float64Array(0);
+    const f0 = trackPitch(s.x, sr, 45, 700);
+    const fNew = new Float64Array(f0.length);
+    const arr = s.shiftArr;
+    for (let i = 0; i < f0.length; i++) {
+      if (f0[i] > 0) fNew[i] = f0[i] * 2 ** (((s.shiftSt ?? 0) + (arr ? arr[Math.min(arr.length - 1, i)] : 0)) / 12);
+    }
+    applyEndRise(fNew, s.riseSt ?? 0);
+    let changed = Math.abs(formant - 1) > 1e-3 || (s.riseSt ?? 0) !== 0 || Math.abs(s.shiftSt ?? 0) > 1e-3 || (arr && arr.some((v) => v !== 0));
+    let y = changed ? psola(s.x, sr, f0, fNew) : Float64Array.from(s.x);
+    if (Math.abs(formant - 1) > 1e-3) {
+      // formants: per frame, the envelope moved by the factor, applied as a time-varying filter
+      const la = cheapTrick(s.x, sr, f0);
+      const nb = la[0].length;
+      const gains = la.map((row) => {
+        const g = new Float64Array(nb);
+        for (let b = 0; b < nb; b++) {
+          const src = b / formant, i0 = Math.min(nb - 2, Math.floor(src)), fr = Math.min(1, src - i0);
+          g[b] = Math.max(-2.5, Math.min(2.5, row[i0] * (1 - fr) + row[i0 + 1] * fr - row[b]));
+        }
+        return g;
+      });
+      y = applyFrameGains(y, sr, gains, 1);
+    }
+    if (s.gainArr) for (let k = 0; k < y.length; k++) y[k] *= s.gainArr[Math.min(s.gainArr.length - 1, k)];
+    return y;
+  });
 }

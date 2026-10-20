@@ -28,9 +28,21 @@ html = html.replace("/*__DSP__*/", () => dsp)
 
 const inlineScript = (code) => "<script>\n" + code.replace(/<\/script/gi, "<\\/script") + "\n</script>";
 let outName;
+// the English villager voice (fine-tuned, packed: villagertts/data/voice_villager_en.*) is in both builds
+const DATA = join(here, "..", "..", "villagertts", "data");
+const vnBlocks = [];
+const block = (name, raw, gzip, alreadyGz = false) => {
+  const data = gzip && !alreadyGz ? gzipSync(raw, { level: 9 }) : raw;
+  const b64 = data.toString("base64").replace(/.{1,4096}/g, "$&\n");
+  return `<script type="application/x-gzip-base64" id="asset-${name}" data-gzip="${gzip ? 1 : 0}">\n${b64}</script>`;
+};
+vnBlocks.push(block("vn_en.config.json", readFileSync(join(DATA, "voice_villager_en.config.json")), true));
+vnBlocks.push(block("vn_en.json", readFileSync(join(DATA, "voice_villager_en.json")), true));
+vnBlocks.push(block("vn_en.skel.onnx", readFileSync(join(DATA, "voice_villager_en.skel.onnx.gz")), true, true));
+vnBlocks.push(block("vn_en.q8", readFileSync(join(DATA, "voice_villager_en.q8")), true));
 if (!offline) {
   html = html.replace("<!--__ORT_SCRIPT__-->", '<script src="https://cdnjs.cloudflare.com/ajax/libs/onnxruntime-web/1.18.0/ort.min.js"></script>')
-    .replace("<!--__ASSETS__-->", "");
+    .replace("<!--__ASSETS__-->", () => vnBlocks.join("\n"));
   outName = "villager-sprache.html";
 } else {
   const read = (n) => readFileSync(join(offline, n));
@@ -42,12 +54,12 @@ if (!offline) {
     blocks.push(`<script type="application/x-gzip-base64" id="asset-${name}" data-gzip="${gzip ? 1 : 0}">\n${b64}</script>`);
   };
   for (const n of ["ort-wasm-simd.wasm", "piper_phonemize.wasm", "piper_phonemize.data"]) add(n);
-  for (const lang of ["en", "de"]) {
+  for (const lang of ["de"]) {          // English is the embedded villager voice (vnBlocks)
     add(`voice_${lang}.config.json`); add(`voice_${lang}.json`); add(`voice_${lang}.skel.onnx`);
     add(`voice_${lang}.q8`);
   }
   html = html.replace("<!--__ORT_SCRIPT__-->", () => inlineScript(read("ort.min.js").toString("utf-8")) + "\n" + inlineScript(read("piper_phonemize.js").toString("utf-8")))
-    .replace("<!--__ASSETS__-->", () => blocks.join("\n"))
+    .replace("<!--__ASSETS__-->", () => blocks.concat(vnBlocks).join("\n"))
     .replace("/*__OFFLINE__*/false", "true");
   outName = "villager-sprache-offline.html";
 }

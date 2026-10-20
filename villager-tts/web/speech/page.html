@@ -73,6 +73,13 @@ details code { background: var(--chip); padding: 1px 5px; border-radius: 4px; co
           <option value="de">Deutsch</option>
         </select>
       </label>
+      <label>Stimme
+        <select id="voice">
+          <option value="villager">Villager</option>
+          <option value="tief">Tief</option>
+          <option value="hoch">Hoch</option>
+        </select>
+      </label>
       <button id="speak" class="primary">▶ Sprechen</button>
       <button id="stop" disabled>■ Stopp</button>
       <button id="replay" disabled>↻ Nochmal</button>
@@ -99,13 +106,13 @@ details code { background: var(--chip); padding: 1px 5px; border-radius: 4px; co
   <section class="card">
     <h2>Stimme</h2>
     <div class="sliders">
-      <div class="sl"><label for="villager">Villager-Stärke <span id="villager_v"></span></label>
+      <div class="sl"><label for="villager">Villager-Stärke (nur Deutsch) <span id="villager_v"></span></label>
         <input id="villager" type="range" min="0" max="1.2" step="0.02" value="0.82"><small>0 = normale Stimme</small></div>
       <div class="sl"><label for="squeak">Tonlage <span id="squeak_v"></span></label>
         <input id="squeak" type="range" min="0" max="2" step="0.05" value="1"><small>1 = wie die echten Villager (≈ 260 Hz)</small></div>
-      <div class="sl"><label for="hm">„Hmm“-Färbung <span id="hm_v"></span></label>
+      <div class="sl"><label for="hm">„Hmm“-Färbung (nur Deutsch) <span id="hm_v"></span></label>
         <input id="hm" type="range" min="0" max="1.5" step="0.05" value="0.6"><small>nasal und leicht rau</small></div>
-      <div class="sl"><label for="variety">Melodie <span id="variety_v"></span></label>
+      <div class="sl"><label for="variety">Melodie (nur Deutsch) <span id="variety_v"></span></label>
         <input id="variety" type="range" min="0" max="2" step="0.05" value="1"><small>wie stark die Tonhöhe auf und ab geht</small></div>
       <div class="sl"><label for="speed">Tempo <span id="speed_v"></span></label>
         <input id="speed" type="range" min="0.5" max="2" step="0.05" value="1"></div>
@@ -136,7 +143,8 @@ const PHONEMIZE_JS = "https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0
 const PHONEMIZE_BASE = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize";
 const HF = "https://huggingface.co/rhasspy/piper-voices/resolve/main/";
 const VOICES = {
-  en: { path: "en/en_US/ryan/medium/en_US-ryan-medium", eq: __EQ_EN__ },
+  // English: Piper fine-tuned on the Villager-News lines, always embedded in this file (asset "vn_en")
+  en: { embedded: "vn_en", villager: true, eq: __EQ_EN__ },
   de: { path: "de/de_DE/thorsten/medium/de_DE-thorsten-medium", eq: __EQ_DE__ },
 };
 const VN_MODEL = __VN_MODEL__;   // trained on the Villager-News lines (tools/train_vn.py + tools/vn_prosody.py)
@@ -339,19 +347,25 @@ const models = {};
 async function loadVoice(lang) {
   if (models[lang]) return models[lang];
   const v = VOICES[lang];
-  if (OFFLINE) {
+  if (OFFLINE || v.embedded) {
+    const name = v.embedded || `voice_${lang}`;
     setStatus(`Entpacke Sprachmodell (${lang === "de" ? "Deutsch" : "Englisch"}) …`);
     await new Promise((r) => setTimeout(r, 30));
     const dec = (n) => asset(n).then((b) => new TextDecoder().decode(b));
-    const cfg = JSON.parse(await dec(`voice_${lang}.config.json`));
-    const meta = JSON.parse(await dec(`voice_${lang}.json`));
-    const onnx = unpackModel(meta, await asset(`voice_${lang}.skel.onnx`), await asset(`voice_${lang}.q8`));
-    delete assetCache[`voice_${lang}.skel.onnx`]; delete assetCache[`voice_${lang}.q8`];
+    const cfg = JSON.parse(await dec(`${name}.config.json`));
+    const meta = JSON.parse(await dec(`${name}.json`));
+    const onnx = unpackModel(meta, await asset(`${name}.skel.onnx`), await asset(`${name}.q8`));
+    delete assetCache[`${name}.skel.onnx`]; delete assetCache[`${name}.q8`];
     setStatus("Starte Modell …");
-    ort.env.wasm.wasmPaths = { "ort-wasm-simd.wasm": await assetUrl("ort-wasm-simd.wasm", "application/wasm") };
-    ort.env.wasm.numThreads = 1;
+    if (OFFLINE) {
+      ort.env.wasm.wasmPaths = { "ort-wasm-simd.wasm": await assetUrl("ort-wasm-simd.wasm", "application/wasm") };
+      ort.env.wasm.numThreads = 1;
+    } else {
+      ort.env.wasm.wasmPaths = ORT_WASM;
+      ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+    }
     const session = await ort.InferenceSession.create(onnx);
-    models[lang] = { cfg, session, eq: v.eq };
+    models[lang] = { cfg, session, eq: v.eq, villager: !!v.villager };
     return models[lang];
   }
   setStatus(`Lade Sprachmodell (${lang === "de" ? "Deutsch" : "Englisch"}) …`);
@@ -397,12 +411,13 @@ async function phonemize(texts, espeakVoice) {
 }
 
 async function piper(model, text, lengthScale) {
+  // the villager voice keeps a little variation (noise 0.3 / 0.8, as tuned by ear); the others stay exact
   const [ids] = await phonemize([text], model.cfg.espeak.voice);
   if (!ids || !ids.length) return new Float64Array(0);
   const feeds = {
     input: new ort.Tensor("int64", BigInt64Array.from(ids.map(BigInt)), [1, ids.length]),
     input_lengths: new ort.Tensor("int64", BigInt64Array.from([BigInt(ids.length)]), [1]),
-    scales: new ort.Tensor("float32", Float32Array.from([0.0, lengthScale, 0.0]), [3]),
+    scales: new ort.Tensor("float32", Float32Array.from(model.villager ? [0.3, lengthScale, 0.8] : [0.0, lengthScale, 0.0]), [3]),
   };
   if (Object.keys(model.cfg.speaker_id_map || {}).length) feeds.sid = new ort.Tensor("int64", BigInt64Array.from([0n]), [1]);
   const out = await model.session.run(feeds);
@@ -437,7 +452,8 @@ async function synthesize() {
   const emph = +$("emph").value, speed = +$("speed").value;
   const baseLen = model.cfg.inference.length_scale ?? 1;
   const villager = +$("villager").value;
-  const lenScale = (s) => baseLen * tempoFactor(VN_MODEL, villager) / (speed * s.speed);
+  const lenScale = (s) => baseLen * (model.villager ? 1 : tempoFactor(VN_MODEL, villager)) / (speed * s.speed);
+  const [styleSt, formant] = SPEECH_STYLES[$("voice").value] || [0, 1];
   const style = (state) => STYLE[state].map((v, k) => (k === 2 ? 1 + (v - 1) * emph : v * emph));
   const items = [];
   for (let i = 0; i < segs.length; i++) {
@@ -467,7 +483,7 @@ async function synthesize() {
   setStatus("Villager-Stimme …");
   await new Promise((r) => setTimeout(r, 10));
   const hop = Math.round(0.005 * sr);
-  const conv = convertSegments(items.map((it) => {
+  const segsIn = items.map((it) => {
     const n = it.x.length;
     const shiftArr = new Float64Array(Math.ceil(n / hop) + 1), gainArr = new Float64Array(n).fill(1);
     for (const r of it.runs) {
@@ -478,8 +494,13 @@ async function synthesize() {
     }
     const text = it.seg.words.map((w) => w.text).join(" ");
     const caps = it.seg.words.some((w) => /\b[A-ZÄÖÜ]{3,}\b/.test(w.text));
-    return { x: it.x, shiftSt: it.seg.pitch + sentenceOffset(VN_MODEL, text, villager, caps), gainDb: 0, shiftArr, gainArr };
-  }), sr, model.eq, { villager, squeak: +$("squeak").value, hm: +$("hm").value, variety: +$("variety").value, seed: 0, model: VN_MODEL });
+    const riseSt = END_RISE[sentenceKind(text)] || 0;          // "?" up at the end, "!" a little
+    if (model.villager) return { x: it.x, shiftSt: it.seg.pitch + styleSt + 6 * (+$("squeak").value - 1), shiftArr, gainArr, riseSt };
+    return { x: it.x, shiftSt: it.seg.pitch + styleSt + sentenceOffset(VN_MODEL, text, villager, caps), gainDb: 0, shiftArr, gainArr, riseSt };
+  });
+  const conv = model.villager
+    ? restyleSegments(segsIn, sr, { formant })
+    : convertSegments(segsIn, sr, model.eq, { villager, squeak: +$("squeak").value, hm: +$("hm").value, variety: +$("variety").value, seed: 0, model: VN_MODEL });
   // level: normalise on the voice without the loud/quiet weighting, then apply it
   let peak = 1e-9;
   conv.forEach((y, i) => {

@@ -95,6 +95,70 @@ def tempo_factor(villager: float = 0.82) -> float:
     return p["tempo"] ** min(1.0, max(0.0, villager)) if p else 1.0
 
 
+# end of sentence: the last ~0.45 s glide to this many semitones above the middle of the sentence
+# ("?" clearly up, "!" a little; the villager voice on its own falls ~8 semitones at every sentence end)
+END_RISE = {"?": 4.0, "!": 1.0, "!!": 1.5, "!!!": 2.0}
+END_RISE_S = 0.45
+# speech voices: (pitch shift in semitones, formant factor) – formants move with the pitch so the
+# deep/high voice sounds like another (bigger/smaller) villager, not like a tape at another speed
+SPEECH_STYLES = {"villager": (0.0, 1.0), "tief": (-5.0, 0.90), "hoch": (5.0, 1.10), "baby": (9.0, 1.18)}
+
+
+def end_rise(text: str) -> float:
+    return END_RISE.get(sentence_kind(text), 0.0)
+
+
+def _apply_end_rise(f0: np.ndarray, rise_st: float, frame_s: float) -> np.ndarray:
+    """Let the last voiced stretch glide up to ``rise_st`` semitones above the sentence middle."""
+    voiced = np.flatnonzero(f0 > 0)
+    if rise_st is None or rise_st == 0.0 or len(voiced) < 10:
+        return f0
+    mid = float(np.median(f0[voiced[len(voiced) // 4: 3 * len(voiced) // 4]]))
+    goal = mid * 2.0 ** (rise_st / 12.0)
+    last = voiced[-1]
+    n = int(END_RISE_S / frame_s)
+    first = max(0, last - n)
+    start_f = f0[voiced[voiced >= first][0]]
+    out = f0.copy()
+    for i in range(first, last + 1):
+        if out[i] > 0:
+            r = (i - first) / max(1, last - first)
+            line = start_f * (goal / start_f) ** r            # glide from where it is to the goal
+            w = min(1.0, 1.5 * r) ** 1.2                      # take over smoothly
+            out[i] = np.exp((1 - w) * np.log(out[i]) + w * np.log(line))
+    return out
+
+
+def restyle(speech: np.ndarray, sr_in: int, out_sr: int = 44100, shift_st: float = 0.0, formant: float = 1.0,
+            rise_st: float = 0.0) -> np.ndarray:
+    """Light touch for a voice that already is a villager: pitch shift, formant factor, end-of-sentence rise.
+
+    Unchanged speech is only resampled (no resynthesis, best quality)."""
+    x = np.asarray(speech, dtype=np.float64)
+    if abs(shift_st) > 1e-3 or abs(formant - 1.0) > 1e-3 or abs(rise_st) > 1e-3:
+        if sr_in != WORK_SR:
+            g = np.gcd(sr_in, WORK_SR)
+            x = resample_poly(x, WORK_SR // g, sr_in // g)
+        sr_in = WORK_SR
+        x = np.ascontiguousarray(x)
+        # low floor: the creaky sentence ends (~50 Hz) must count as voiced, or they would not rise
+        f0, t = pw.harvest(x, WORK_SR, f0_floor=40.0, f0_ceil=700.0, frame_period=FRAME_MS)
+        f0 = pw.stonemask(x, f0, t, WORK_SR)
+        sp = pw.cheaptrick(x, f0, t, WORK_SR, fft_size=NFFT_SP)
+        ap = pw.d4c(x, f0, t, WORK_SR, fft_size=NFFT_SP)
+        f0 = _apply_end_rise(f0 * 2.0 ** (shift_st / 12.0), rise_st, FRAME_MS / 1000.0)
+        if abs(formant - 1.0) > 1e-3:
+            n_bins = sp.shape[1]
+            src = np.arange(n_bins) / formant
+            sp = np.array([np.interp(src, np.arange(n_bins), row, right=row[-1]) for row in sp])
+            ap = np.array([np.interp(src, np.arange(n_bins), row, right=row[-1]) for row in ap])
+        x = pw.synthesize(np.ascontiguousarray(f0), np.ascontiguousarray(sp), np.ascontiguousarray(ap), WORK_SR, FRAME_MS)
+    if out_sr != sr_in:
+        g = np.gcd(out_sr, sr_in)
+        x = resample_poly(x, out_sr // g, sr_in // g)
+    return x
+
+
 def _vn_envelope_gain(la: np.ndarray, voiced: np.ndarray, m: dict) -> np.ndarray:
     """Per-frame log-amplitude gain (frames x bins) from the trained envelope net (level c0 left out)."""
     mel_vals = np.array([np.interp(m["mel_freqs"], m["bin_freqs"], row) for row in la])
@@ -150,7 +214,7 @@ def _eq_gain(sp: np.ndarray, voiced: np.ndarray, strength: float) -> np.ndarray:
 
 def convert(speech: np.ndarray, sr_in: int, voice: Voice, seed: int = 0, shift_st: float = 0.0,
             out_sr: int = 44100, villager: float = 0.82, variety: float = 1.0,
-            squeak: float = 1.0, hm: float = 0.6) -> np.ndarray:
+            squeak: float = 1.0, hm: float = 0.6, rise_st: float = 0.0) -> np.ndarray:
     """Villager version of ``speech`` (float64 at ``out_sr``, not normalised).
 
     ``villager`` 0..1: 0 = the speech unchanged, 1 = as villager as it gets.
@@ -199,7 +263,7 @@ def convert(speech: np.ndarray, sr_in: int, voice: Voice, seed: int = 0, shift_s
             rng = np.random.default_rng(seed + 7)
             jit = np.convolve(rng.standard_normal(len(sm) + 4), np.ones(3) / 3, mode="same")[2:-2]
             sm = sm * (1.0 + 0.02 * hm * min(1.0, v) * jit)
-        f0 = np.where(voiced, np.clip(sm, 60.0, 900.0), 0.0)
+        f0 = _apply_end_rise(np.where(voiced, np.clip(sm, 60.0, 900.0), 0.0), rise_st, FRAME_MS / 1000.0)
 
     # ---- spectrum: the trained envelope mapping (fallback: the reference long-term spectrum as EQ)
     if m is not None:

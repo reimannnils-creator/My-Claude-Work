@@ -155,12 +155,21 @@ class VillagerTTS:
                 if not words:
                     continue
                 txt = " ".join(words) + (item.end if item.end and not words[-1][-1:] in ".!?…,;:" else "")
-                # register per sentence type and tempo: learned from the Villager-News lines (vocoder.vn_model)
-                off = vocoder.sentence_offset(txt, self.villager, caps=any(w.caps for w in item.words))
-                x, sr_in = neural.speak(txt, lang, speed * st_speed / vocoder.tempo_factor(self.villager))
-                y = vocoder.convert(x, sr_in, voice, seed=self._seed32(text, o["seed"], voice.name, k),
-                                    shift_st=pitch + off, out_sr=sr, variety=voice.variety,
-                                    villager=self.villager, squeak=self.squeak, hm=self.hm)
+                rise = vocoder.end_rise(txt + (item.end or ""))
+                style_st, formant = vocoder.SPEECH_STYLES.get(voice.name, (0.0, 1.0))
+                if neural.has_villager_voice(lang) and self.villager > 0:
+                    # the voice trained on the real villager lines: it already sounds right, only the
+                    # deep/high style, [pitch] and the rise at "?"/"!" are applied
+                    x, sr_in = neural.speak(txt, lang, speed * st_speed, villager_voice=True)
+                    y = vocoder.restyle(x, sr_in, out_sr=sr, shift_st=pitch + style_st + 6.0 * (self.squeak - 1.0),
+                                        formant=formant, rise_st=rise)
+                else:
+                    # register per sentence type and tempo: learned from the Villager-News lines (vocoder.vn_model)
+                    off = vocoder.sentence_offset(txt, self.villager, caps=any(w.caps for w in item.words))
+                    x, sr_in = neural.speak(txt, lang, speed * st_speed / vocoder.tempo_factor(self.villager))
+                    y = vocoder.convert(x, sr_in, voice, seed=self._seed32(text, o["seed"], voice.name, k),
+                                        shift_st=pitch + off + style_st, out_sr=sr, variety=voice.variety,
+                                        villager=self.villager, squeak=self.squeak, hm=self.hm, rise_st=rise)
                 y = level(y) * vol * (1.2 if item.end == "!" else 1.0)
                 # words spread over the segment by length (Piper gives no timings here)
                 tot = sum(len(w) for w in words)

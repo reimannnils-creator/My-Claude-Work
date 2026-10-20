@@ -44,3 +44,27 @@ Das Netz wird zu 70 % pro Frame angewendet (`VN_DYNAMIC`); voll angewendet glät
 (trainiert ist es auf der englischen Piper-Stimme); die Verständlichkeit blieb im Rahmen der Messgenauigkeit gleich.
 
 Neu trainieren: die vier Schritte oben, danach `node web/speech/build.mjs` (und `--offline`).
+
+## Eigene Villager-Stimme (Fine-Tuning, Englisch)
+
+Die Umwandlung einer fremden Stimme kommt nur bis zu einem Punkt. Deshalb ist Piper selbst nachtrainiert:
+
+* Start: `en_US-lessac-medium` (Checkpoint aus rhasspy/piper-checkpoints), 1592 saubere Villager-Zeilen
+  (ohne Regieanweisungen, ohne die Test-Dialoge), CPU, Batch 8, ~13 min pro Epoche
+  (`tools/vn_finetune.py`, Export `tools/vn_export.py`, Bewertung `tools/vn_eval.py`).
+* Eingebaut ist Epoche 6 (val_mel 0,603), gepackt auf 8 Bit (`tools/pack_model.py`, 16 MB) in
+  `villagertts/data/voice_villager_en.*`; beim ersten Start wird daraus die .onnx im Cache gebaut.
+* Synthese mit etwas Variation (noise 0,3 / 0,8) – klingt lebendiger; dafür ist sie nicht mehr bitgenau
+  reproduzierbar.
+* Danach nur noch leichte Bearbeitung (`vocoder.restyle`): Stimme tief/hoch (Tonlage ±5 Halbtöne, Formanten
+  ×0,90/×1,10), `[pitch]`, und das Satzende: „?“ gleitet auf +4 Halbtöne über die Satzmitte, „!“ auf +1
+  (von sich aus fällt die Stimme am Satzende ~8 Halbtöne).
+
+Zwischenstand Epoche 5 auf 20 Test-Zeilen: Hüllkurven-Abstand 43,7 (Umwandlung 45,5, Lessac roh 81,6),
+Tonlage ~1 Halbton daneben; Wortfehler noch höher als bei den echten Zeilen (9 %), v. a. bei kurzen Ausrufen.
+Weitere Epochen laufen; ein besserer Checkpoint wird einfach neu gepackt.
+
+Einrichtung für das Training (einmalig): `pip install torch lightning onnxscript "setuptools<81"`; der
+Wheel von piper-tts 1.8 enthält kein kompiliertes `monotonic_align` – ein numba-Ersatz (`core.py` mit
+`maximum_path_c`) unter `piper/train/vits/monotonic_align/monotonic_align/` genügt; `--data.trim_silence false`
+(pysilero-vad-Version passt nicht), `--model.mos_metric none`.
