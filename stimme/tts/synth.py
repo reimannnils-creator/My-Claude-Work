@@ -40,6 +40,10 @@ class SynthOptions:
     dur_noise: float = 0.0  # Prosodie-Rauschen (siehe AcousticModel.infer)
     pitch_noise: float = 0.0
     energy_noise: float = 0.0
+    pitch_scale: float = 1.0  # >1 dehnt den Tonhöhenverlauf (lebendiger, weniger monoton)
+    energy_scale: float = 1.0  # >1 verstärkt den Lautstärkekontrast
+    brightness_db: float = 0.0  # Höhenanhebung (High-Shelf) ab brightness_hz; >0 = heller
+    brightness_hz: float = 2500.0
     am_bf16: bool = False
     pauses: dict = field(default_factory=lambda: dict(TS.PAUSE_MS))
 
@@ -56,6 +60,15 @@ def remove_dc(wav: np.ndarray, sr: int = SR, cutoff_hz: float = 20.0) -> np.ndar
     if len(wav) > 3 * (2 * sos.shape[0] + 1) + 8:
         wav = signal.sosfiltfilt(sos, wav)
     return wav.astype(np.float32)
+
+
+def high_shelf(wav: np.ndarray, sr: int, fc_hz: float, gain_db: float) -> np.ndarray:
+    """Höhenanhebung: das Signal oberhalb ``fc_hz`` (Butterworth 2. Ordnung, nullphasig) wird um ``gain_db`` verstärkt addiert."""
+    if len(wav) < 64:
+        return wav
+    sos = signal.butter(2, fc_hz / (sr / 2), btype="highpass", output="sos")
+    high = signal.sosfiltfilt(sos, wav) if len(wav) > 3 * (2 * sos.shape[0] + 1) + 8 else 0.0
+    return (wav + (10 ** (gain_db / 20) - 1.0) * high).astype(np.float32)
 
 
 def trim_silence(wav: np.ndarray, thresh_db: float = -45.0, hop: int = 110) -> np.ndarray:
@@ -213,7 +226,7 @@ class Synthesizer:
         ids = torch.tensor([_wrap(self.ids_fn(chunk_text))], dtype=torch.long)
         o = self.opt
         kw = dict(speed=speed, pitch_shift=pitch_shift, dur_noise=o.dur_noise, pitch_noise=o.pitch_noise,
-                  energy_noise=o.energy_noise, seed=seed)
+                  energy_noise=o.energy_noise, seed=seed, pitch_scale=o.pitch_scale, energy_scale=o.energy_scale)
         if o.am_bf16:
             with torch.autocast("cpu", dtype=torch.bfloat16):
                 return self.am.infer(ids, **kw)
@@ -230,6 +243,8 @@ class Synthesizer:
         o = self.opt
         wav = np.nan_to_num(wav, nan=0.0, posinf=0.0, neginf=0.0)
         wav = remove_dc(wav, self.sr)
+        if o.brightness_db:
+            wav = high_shelf(wav, self.sr, o.brightness_hz, o.brightness_db)
         wav = trim_silence(wav, o.trim_db)
         wav = normalize_loudness(wav, o.target_rms_dbfs, o.peak_limit, o.trim_db)
         return fade_edges(wav, int(o.fade_ms * self.sr / 1000))

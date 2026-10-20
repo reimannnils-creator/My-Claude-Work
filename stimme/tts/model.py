@@ -382,6 +382,8 @@ class AcousticModel(nn.Module):
         noise_width: int = 16,
         seed: int | None = None,
         return_aux: bool = False,
+        pitch_scale: float = 1.0,
+        energy_scale: float = 1.0,
     ):
         """``ids`` ``LongTensor[1, N]`` (= ``wrap_ids(text_to_ids(text))``) -> rohe Log-Mel ``[T, n_mels]`` (denormalisiert).
 
@@ -420,6 +422,11 @@ class AcousticModel(nn.Module):
                 p_pred = p_pred + smooth_noise(t, pitch_noise, noise_width, gen).view(1, t // r, r)
             if energy_noise > 0:
                 e_pred = e_pred + smooth_noise(t, energy_noise, noise_width, gen).view(1, t // r, r)
+            if pitch_scale != 1.0 and float(voiced.sum()) > 0:  # Tonhöhenverlauf um den stimmhaften Mittelwert dehnen (gegen Monotonie)
+                m = (p_pred * voiced).sum() / voiced.sum()
+                p_pred = m + (p_pred - m) * pitch_scale
+            if energy_scale != 1.0:  # Lautstärkekontrast zwischen betonten/unbetonten Stellen
+                e_pred = e_pred.mean() + (e_pred - e_pred.mean()) * energy_scale
             if pitch_shift:
                 p_pred = p_pred + (pitch_shift * math.log(2.0) / 12.0) / self.f0_std
             mel = self.decode(hd, dec_valid, p_pred, voiced, e_pred).float()
