@@ -1,6 +1,7 @@
 /* PixelKlar – KI-Worker: ONNX Runtime (WebAssembly) lädt Modelle und führt sie aus.
- * Läuft als klassischer Blob-Worker; ONNX Runtime (klassisches Skript) wird per importScripts aus einem
- * Blob geladen, damit alles auch aus einer lokalen Datei (file://) ohne Server funktioniert – auch in Safari. */
+ * Läuft als klassischer Blob-Worker. Der Quelltext von ONNX Runtime (klassisches Skript) wird beim Start
+ * direkt vor diesen Code gesetzt – so muss nichts nachgeladen werden (Safari/iPad blockiert das bei
+ * lokal geöffneten Dateien mit „Load failed“ bzw. „Cross-origin script load denied“). */
 'use strict';
 let rt = null; // ONNX Runtime (globales „ort“ gehört dem geladenen Skript)
 const sessions = new Map();
@@ -21,14 +22,9 @@ async function handle(m) {
       }
       return realFetch(input, opts);
     };
-    try {
-      importScripts(blobUrl(m.ort));
-    } catch (err) {
-      if (!m.ortUrl) throw err;
-      importScripts(m.ortUrl);
-    }
     rt = self.ort;
-    if (!rt) throw new Error('Die KI-Laufzeit konnte nicht gestartet werden.');
+    if (!rt && m.ort) { importScripts(blobUrl(m.ort)); rt = self.ort; }
+    if (!rt) throw new Error('Die KI-Laufzeit ist nicht im Hintergrundprozess angekommen.');
     rt.env.wasm.numThreads = 1;
     rt.env.wasm.proxy = false;
     rt.env.wasm.wasmPaths = 'https://pixelklar.invalid/';
@@ -80,9 +76,10 @@ self.onmessage = async (e) => {
     self.postMessage({ id: m.id, ...r }, transfer);
   } catch (err) {
     // ONNX Runtime meldet interne Abbrüche (meist Speichermangel) nur als Zahl
-    const msg = typeof err === 'number' || /^\d+$/.test(String(err))
-      ? 'Interner Abbruch der KI-Laufzeit – vermutlich reicht der Arbeitsspeicher nicht (Browser-Grenze: 4 GB für WebAssembly). Bitte ein kleineres Modell verwenden.'
+    let msg = typeof err === 'number' || /^\d+$/.test(String(err))
+      ? 'Interner Abbruch der KI-Laufzeit – vermutlich reicht der Arbeitsspeicher nicht. Bitte ein kleineres Foto verwenden.'
       : String((err && err.message) || err);
-    self.postMessage({ id: m.id, error: msg });
+    const step = { init: 'KI starten', load: 'KI-Modell „' + m.key + '“ laden', run: 'KI-Berechnung „' + m.key + '“' }[m.type] || m.type;
+    self.postMessage({ id: m.id, error: step + ': ' + msg });
   }
 };

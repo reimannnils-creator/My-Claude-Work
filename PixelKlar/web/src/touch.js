@@ -79,6 +79,10 @@
   }
   /** Liefert die (entpackten) Bytes eines Bausteins. onProgress(geladen, gesamt) für Downloads. */
   async function asset(id, onProgress) {
+    try { return await assetRaw(id, onProgress); }
+    catch (err) { throw new Error(`KI-Datei „${id}“: ${(err && err.message) || err}`); }
+  }
+  async function assetRaw(id, onProgress) {
     const el = document.getElementById('asset-' + id);
     if (el) return gunzip(b64ToBytes(el.textContent));
     const info = MANIFEST && MANIFEST.assets[id];
@@ -106,16 +110,22 @@
     init() {
       if (this.ready) return this.ready;
       this.ready = (async () => {
-        this.worker = new Worker(URL.createObjectURL(new Blob([document.getElementById('src-ai').textContent], { type: 'text/javascript' })));
+        const [ort, wasm] = await Promise.all([assetText('ort'), asset('wasm')]);
+        // KI-Laufzeit direkt in den Hintergrundprozess einbauen (kein Nachladen – wichtig für Safari/iPad)
+        const src = ort + '\n;\n' + document.getElementById('src-ai').textContent;
+        this.worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
         this.worker.onmessage = (e) => {
           const p = this.pending.get(e.data.id);
           if (!p) return;
           this.pending.delete(e.data.id);
           if (e.data.error) p.reject(new Error(e.data.error)); else p.resolve(e.data);
         };
-        const [ort, wasm] = await Promise.all([assetText('ort'), asset('wasm')]);
-        const ortUrl = MANIFEST ? new URL('ort.js', location.href).href : null;
-        await this.call({ type: 'init', ort, wasm: wasm.buffer, ortUrl }, [wasm.buffer]);
+        this.worker.onerror = (e) => {
+          const err = new Error('KI-Hintergrundprozess: ' + (e.message || 'konnte nicht gestartet werden'));
+          for (const p of this.pending.values()) p.reject(err);
+          this.pending.clear();
+        };
+        await this.call({ type: 'init', wasm: wasm.buffer }, [wasm.buffer]);
       })();
       this.ready.catch(() => { this.ready = null; });
       return this.ready;
@@ -835,7 +845,58 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && doc && doc.undo() !== null) { e.preventDefault(); afterUndo(false); }
   });
 
+  // ===================================================================== Selbsttest
+  async function selfTest() {
+    const card = $('#dialog-card'); card.innerHTML = '';
+    const h2 = document.createElement('h2'); h2.textContent = 'Selbsttest';
+    const ul = document.createElement('ul'); ul.className = 'checklist';
+    const row = document.createElement('div'); row.className = 'cardbtns';
+    const close = btn('Schließen', () => { $('#dialog').hidden = true; });
+    row.append(close);
+    card.append(h2, ul, row);
+    $('#dialog').hidden = false;
+    const ua = document.createElement('li'); ua.innerHTML = '<span class="st">ℹ</span><span>Browser<small></small></span>';
+    ua.querySelector('small').textContent = navigator.userAgent + ' · ' + location.protocol;
+    ul.append(ua);
+    const step = async (label, fn) => {
+      const li = document.createElement('li');
+      li.innerHTML = '<span class="st">…</span><span></span>';
+      li.lastChild.textContent = label;
+      ul.append(li);
+      const t0 = performance.now();
+      try {
+        const info = await fn();
+        li.firstChild.textContent = '✓'; li.firstChild.className = 'st ok';
+        const sm = document.createElement('small'); sm.textContent = (info ? info + ' · ' : '') + Math.round(performance.now() - t0) + ' ms'; li.lastChild.append(sm);
+        return true;
+      } catch (err) {
+        li.firstChild.textContent = '✗'; li.firstChild.className = 'st bad';
+        const sm = document.createElement('small'); sm.textContent = (err && err.message) || String(err); li.lastChild.append(sm);
+        return false;
+      }
+    };
+    const ok = await step('WebAssembly vorhanden', () => { if (typeof WebAssembly !== 'object') throw new Error('fehlt'); return ''; })
+      && await step('Entpacken (DecompressionStream)', () => { if (typeof DecompressionStream !== 'function') throw new Error('fehlt – bitte iPadOS/Browser aktualisieren'); return ''; })
+      && await step('Hintergrundprozess (Worker)', () => new Promise((res, rej) => {
+        const w = new Worker(URL.createObjectURL(new Blob(['postMessage(1)'], { type: 'text/javascript' })));
+        w.onmessage = () => { w.terminate(); res(''); }; w.onerror = (e) => rej(new Error(e.message || 'Start verweigert'));
+        setTimeout(() => rej(new Error('keine Antwort')), 5000);
+      }))
+      && await step('KI-Datei entpacken', async () => { const b = await asset('u2netp'); return Math.round(b.length / 1024) + ' KB'; })
+      && await step('KI starten', async () => { await AI.init(); return ''; })
+      && await step('KI-Modell laden', async () => { const r = await AI.load('u2netp', () => asset('u2netp')); return r.inputs.join(','); })
+      && await step('KI-Berechnung', async () => {
+        const info = AI.loaded.get('u2netp');
+        const out = await AI.run('u2netp', { [info.inputs[0]]: { type: 'float32', data: new Float32Array(3 * 320 * 320).fill(0.2), dims: [1, 3, 320, 320] } }, [info.outputs[0]]);
+        return 'Ergebnis ' + out[info.outputs[0]].dims.join('×');
+      });
+    const done = document.createElement('p');
+    done.textContent = ok ? 'Alles in Ordnung – die KI funktioniert auf diesem Gerät.' : 'Ein Schritt ist fehlgeschlagen. Bitte mache ein Bildschirmfoto davon.';
+    card.insertBefore(done, row);
+  }
+  $('#b-selftest').onclick = selfTest;
+
   buildPanels();
   updateUI();
-  window.PixelKlarTouch = { get doc() { return doc; }, get cache() { return cache; }, S, view, busy, openFile, setMode, removeObjects, tapObject, renderNow, makeBlob, setBackground, fit };
+  window.PixelKlarTouch = { get doc() { return doc; }, get cache() { return cache; }, S, view, busy, openFile, setMode, removeObjects, tapObject, renderNow, makeBlob, setBackground, fit, selfTest };
 })();

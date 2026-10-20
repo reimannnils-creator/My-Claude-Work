@@ -117,7 +117,9 @@
     init() {
       if (this.ready) return this.ready;
       this.ready = (async () => {
-        const src = document.getElementById('src-ai').textContent;
+        const [ort, wasm] = await Promise.all([assetText('ort'), asset('wasm')]);
+        // KI-Laufzeit direkt in den Hintergrundprozess einbauen (kein Nachladen – wichtig für Safari/iPad)
+        const src = ort + '\n;\n' + document.getElementById('src-ai').textContent;
         this.worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
         this.worker.onmessage = (e) => {
           const p = this.pending.get(e.data.id);
@@ -125,9 +127,12 @@
           this.pending.delete(e.data.id);
           if (e.data.error) p.reject(new Error(e.data.error)); else p.resolve(e.data);
         };
-        this.worker.onerror = (e) => console.error('KI-Worker', e.message);
-        const [ort, wasm] = await Promise.all([assetText('ort'), asset('wasm')]);
-        await this.call({ type: 'init', ort, wasm: wasm.buffer }, [wasm.buffer]);
+        this.worker.onerror = (e) => {
+          const err = new Error('KI-Hintergrundprozess: ' + (e.message || 'konnte nicht gestartet werden'));
+          for (const p of this.pending.values()) p.reject(err);
+          this.pending.clear();
+        };
+        await this.call({ type: 'init', wasm: wasm.buffer }, [wasm.buffer]);
       })();
       this.ready.catch(() => { this.ready = null; });
       return this.ready;

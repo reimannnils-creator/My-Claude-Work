@@ -160,7 +160,6 @@ def main() -> None:
                 (hosted / name).write_text(text[i:i + chunk], encoding="ascii")
                 parts.append(name)
             manifest["assets"][k] = {"parts": parts, "size": len(text)}
-        (hosted / "ort.js").write_bytes(assets["ort"])
         tags = f'<script type="application/json" id="files-manifest">{json.dumps(manifest)}</script>'
     else:
         tags = "\n".join(f'<script type="application/octet-stream" id="asset-{k}">{b64gz(v)}</script>'
