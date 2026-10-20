@@ -1,35 +1,43 @@
 /* PixelKlar – KI-Worker: ONNX Runtime (WebAssembly) lädt Modelle und führt sie aus.
- * Läuft als klassischer Blob-Worker; ONNX Runtime wird per dynamischem Import aus einem Blob geladen,
- * damit alles auch aus einer lokalen Datei (file://) ohne Server funktioniert. */
+ * Läuft als klassischer Blob-Worker; ONNX Runtime (klassisches Skript) wird per importScripts aus einem
+ * Blob geladen, damit alles auch aus einer lokalen Datei (file://) ohne Server funktioniert – auch in Safari. */
 'use strict';
-let ort = null;
+let rt = null; // ONNX Runtime (globales „ort“ gehört dem geladenen Skript)
 const sessions = new Map();
 
 const blobUrl = (src) => URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
 
 async function handle(m) {
   if (m.type === 'init') {
-    // Bevorzugt aus Blob (funktioniert auch als lokale Datei); auf Webseiten mit strenger
-    // Sicherheitsrichtlinie ersatzweise von mitveröffentlichten Dateien (ortUrl/glueUrl).
-    let glue;
+    // Klassisches Skript statt ES-Modul: Safari/iPad verbietet bei lokal geöffneten Dateien das
+    // Nachladen von Modulen („Cross-origin script load denied“). Die WASM-Datei wird nicht geladen,
+    // sondern direkt aus den mitgegebenen Bytes beantwortet.
+    const wasmBytes = m.wasm;
+    const realFetch = self.fetch ? self.fetch.bind(self) : null;
+    self.fetch = (input, opts) => {
+      const url = String((input && input.url) || input);
+      if (/\.wasm(\?|#|$)/.test(url)) {
+        return Promise.resolve(new Response(wasmBytes.slice(0), { headers: { 'Content-Type': 'application/wasm' } }));
+      }
+      return realFetch(input, opts);
+    };
     try {
-      ort = await import(blobUrl(m.ort));
-      glue = blobUrl(m.glue);
+      importScripts(blobUrl(m.ort));
     } catch (err) {
       if (!m.ortUrl) throw err;
-      ort = await import(m.ortUrl);
-      glue = m.glueUrl;
+      importScripts(m.ortUrl);
     }
-    ort.env.wasm.numThreads = 1;
-    ort.env.wasm.proxy = false;
-    ort.env.wasm.wasmBinary = m.wasm;
-    ort.env.wasm.wasmPaths = { mjs: glue, wasm: 'ort-wasm-simd-threaded.wasm' };
-    ort.env.logLevel = 'error';
+    rt = self.ort;
+    if (!rt) throw new Error('Die KI-Laufzeit konnte nicht gestartet werden.');
+    rt.env.wasm.numThreads = 1;
+    rt.env.wasm.proxy = false;
+    rt.env.wasm.wasmPaths = 'https://pixelklar.invalid/';
+    rt.env.logLevel = 'error';
     return { ok: true };
   }
   if (m.type === 'load') {
     if (sessions.has(m.key)) return { ok: true, inputs: sessions.get(m.key).inputNames, outputs: sessions.get(m.key).outputNames };
-    const s = await ort.InferenceSession.create(new Uint8Array(m.bytes), { graphOptimizationLevel: 'all' });
+    const s = await rt.InferenceSession.create(new Uint8Array(m.bytes), { graphOptimizationLevel: 'all' });
     sessions.set(m.key, s);
     const meta = {};
     try {
@@ -49,7 +57,7 @@ async function handle(m) {
     const s = sessions.get(m.key);
     if (!s) throw new Error('Modell nicht geladen: ' + m.key);
     const feeds = {};
-    for (const [k, v] of Object.entries(m.feeds)) feeds[k] = new ort.Tensor(v.type, v.data, v.dims);
+    for (const [k, v] of Object.entries(m.feeds)) feeds[k] = new rt.Tensor(v.type, v.data, v.dims);
     const want = m.outputs && m.outputs.length ? m.outputs : [s.outputNames[0]];
     const res = await s.run(feeds, want);
     const out = {}, transfer = [];

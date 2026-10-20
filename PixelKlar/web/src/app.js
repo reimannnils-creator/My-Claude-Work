@@ -126,8 +126,8 @@
           if (e.data.error) p.reject(new Error(e.data.error)); else p.resolve(e.data);
         };
         this.worker.onerror = (e) => console.error('KI-Worker', e.message);
-        const [ort, glue, wasm] = await Promise.all([assetText('ort'), assetText('glue'), asset('wasm')]);
-        await this.call({ type: 'init', ort, glue, wasm: wasm.buffer }, [wasm.buffer]);
+        const [ort, wasm] = await Promise.all([assetText('ort'), asset('wasm')]);
+        await this.call({ type: 'init', ort, wasm: wasm.buffer }, [wasm.buffer]);
       })();
       this.ready.catch(() => { this.ready = null; });
       return this.ready;

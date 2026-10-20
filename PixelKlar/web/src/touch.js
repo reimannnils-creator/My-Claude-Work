@@ -113,10 +113,9 @@
           this.pending.delete(e.data.id);
           if (e.data.error) p.reject(new Error(e.data.error)); else p.resolve(e.data);
         };
-        const [ort, glue, wasm] = await Promise.all([assetText('ort'), assetText('glue'), asset('wasm')]);
-        const ortUrl = MANIFEST ? new URL('ort.mjs', location.href).href : null;
-        const glueUrl = MANIFEST ? new URL('ort-glue.mjs', location.href).href : null;
-        await this.call({ type: 'init', ort, glue, wasm: wasm.buffer, ortUrl, glueUrl }, [wasm.buffer]);
+        const [ort, wasm] = await Promise.all([assetText('ort'), asset('wasm')]);
+        const ortUrl = MANIFEST ? new URL('ort.js', location.href).href : null;
+        await this.call({ type: 'init', ort, wasm: wasm.buffer, ortUrl }, [wasm.buffer]);
       })();
       this.ready.catch(() => { this.ready = null; });
       return this.ready;

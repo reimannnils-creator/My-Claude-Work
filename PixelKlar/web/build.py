@@ -32,9 +32,9 @@ sys.path.insert(0, str(HERE))
 from shrink_model import to_fp16_weights, to_q8  # noqa: E402
 
 REMBG = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/"
-ORT_VERSION = "1.22.0"
+ORT_VERSION = "1.18.0"
 ORT_TGZ = (f"https://registry.npmjs.org/onnxruntime-web/-/onnxruntime-web-{ORT_VERSION}.tgz",
-           "b6e972717fc03e34cb34ce49467c213e")
+           "243d90fc48b82cb72bc4a41c41465860")
 
 # id → (Quelle, md5, Umwandlung)
 MODELS = {
@@ -79,19 +79,16 @@ def fetch(url: str, target: Path, digest: str | None, local_dirs: list[Path]) ->
 
 def ort_files(cache: Path) -> dict[str, bytes]:
     tgz = fetch(ORT_TGZ[0], cache / f"onnxruntime-web-{ORT_VERSION}.tgz", ORT_TGZ[1], [])
-    want = {"ort": "package/dist/ort.wasm.min.mjs",
-            "glue": "package/dist/ort-wasm-simd-threaded.mjs",
-            "wasm": "package/dist/ort-wasm-simd-threaded.wasm"}
+    # Version 1.18 gibt es als klassisches Skript mit eingebautem Emscripten-Code (keine ES-Module):
+    # nur so läuft die KI auch in Safari/iPadOS aus einer lokal geöffneten Datei.
+    want = {"ort": "package/dist/ort.wasm.min.js",
+            "wasm": "package/dist/ort-wasm-simd.wasm"}
     out = {}
     with tarfile.open(tgz) as tf:
         for key, member in want.items():
             out[key] = tf.extractfile(member).read()
-    # Der Glue-Code berechnet die WASM-URL relativ zu import.meta.url – bei Blob-URLs (file://)
-    # schlägt das fehl. Da wir die WASM-Binärdaten direkt übergeben, wird die URL nicht gebraucht.
-    old = b'(new URL("ort-wasm-simd-threaded.wasm",import.meta.url)).href'
-    if old not in out["glue"]:
-        raise SystemExit("ONNX-Runtime-Glue-Code hat sich geändert – Patch prüfen")
-    out["glue"] = out["glue"].replace(old, b'"ort-wasm-simd-threaded.wasm"')
+    if b"import(" in out["ort"] or b"import.meta" in out["ort"]:
+        raise SystemExit("ONNX Runtime enthält Modul-Code – läuft so nicht in Safari aus Dateien")
     return out
 
 
@@ -163,8 +160,7 @@ def main() -> None:
                 (hosted / name).write_text(text[i:i + chunk], encoding="ascii")
                 parts.append(name)
             manifest["assets"][k] = {"parts": parts, "size": len(text)}
-        (hosted / "ort.mjs").write_bytes(assets["ort"])
-        (hosted / "ort-glue.mjs").write_bytes(assets["glue"])
+        (hosted / "ort.js").write_bytes(assets["ort"])
         tags = f'<script type="application/json" id="files-manifest">{json.dumps(manifest)}</script>'
     else:
         tags = "\n".join(f'<script type="application/octet-stream" id="asset-{k}">{b64gz(v)}</script>'
