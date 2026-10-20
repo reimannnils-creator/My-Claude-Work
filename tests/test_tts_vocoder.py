@@ -528,3 +528,27 @@ def test_sf_training_smoke(syn_data, tmp_path):
     args2 = TV.parse_args(["--run-dir", str(run), "--threads", "1", "--max-hours", "0.006", "--config", str(cfg),
                            "--data", str(syn_data), "--stage", "mel", "--resume"])
     assert TV.train(args2)["step"] > res["step"]
+
+
+def test_sf_noise_flat_and_jitter_options():
+    f0 = torch.full((1, 40), 140.0)
+    a = V.build_vocoder({**SF_TINY, "noise_flat": True, "harm_jitter": 0.01})
+    e_h, e_n = a.excitation(f0, torch.Generator().manual_seed(3))
+    e_h2, e_n2 = a.excitation(f0, torch.Generator().manual_seed(3))
+    assert torch.equal(e_h, e_h2) and torch.equal(e_n, e_n2)  # reproduzierbar
+    # flaches Rauschen: Betrag je Bin (ohne Fensterrand-Effekte) nahezu konstant, deutlich weniger Streuung als weisses Rauschen
+    b = V.build_vocoder(SF_TINY)
+    _, w_n = b.excitation(f0, torch.Generator().manual_seed(3))
+    assert float(e_n.abs()[0, :, 4:-4].std()) < 0.8 * float(w_n.abs()[0, :, 4:-4].std())
+    # Jitter verbreitert die Linien: Energie zwischen den Harmonischen steigt, Grundton bleibt
+    e0 = V.harmonic_excitation(f0)[0, 2048:2048 + 8192]
+    ej = V.harmonic_excitation(f0, jitter=0.01, generator=torch.Generator().manual_seed(0))[0, 2048:2048 + 8192]
+    fr = torch.fft.rfftfreq(len(e0) * 4, 1 / TTS.sr)
+
+    def mid_ratio(x):
+        s = torch.fft.rfft(x * torch.hann_window(len(x)), n=len(x) * 4).abs()
+        sel = (fr > 3000) & (fr < 4000)
+        return float(s[sel].min() / s[sel].max())
+
+    assert mid_ratio(ej) > 3 * mid_ratio(e0)
+    assert abs(_peak_hz(ej[:4096]) - 140) < 6
