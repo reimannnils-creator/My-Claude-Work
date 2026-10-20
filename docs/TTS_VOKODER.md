@@ -254,3 +254,33 @@ scripts/run_bg.sh vocoder_gan 2 /home/user/.venv-stimme/bin/python -m stimme.tts
 Bleibt der Vokoder bei Tonhöhe ~0 und gleichmässigem Kamm (wie nach 10 min), ist das Netz mit Mel-Verlusten allein zu langsam: Lauf stoppen und mit `--set model.f0_cond=true`
 (F0-Eingang; das Akustikmodell muss dann sein vorhergesagtes F0 an `mel_to_wav(mel, f0)` liefern) bzw. `model.phase=direct` als Gegenprobe neu starten.
 Nach dem Akustikmodell: Feintuning mit `--mel-source` (Abschnitt 4) für 30–60 min vor oder statt der GAN-Stufe.
+
+## 10. Quelle-Filter-Vokoder (`model.type = "sf"`)
+
+**Motivation:** Der ConvNeXt-Vokoder (Abschnitte 1–9) muss Tonhöhe, Obertöne und Phase allein aus dem Mel erraten – das ist der Grund für den „robotischen“/buzzigen
+Klang bei nur ~25 k + ~23 k Schritten. Der SF-Vokoder erzeugt die Obertonstruktur **explizit aus F0** und lernt nur noch Klangfarbe (Hüllkurve) und Phasenlage.
+Dateien: `stimme/tts/vocoder.py` (`SFVocoderNet`, `harmonic_excitation`, `fill_f0`, `warm_start_backbone`), `configs/vocoder_sf.json`, Tests `test_sf_*` in `tests/test_tts_vocoder.py`.
+
+```
+F0 [B,T] (Hz, 0 = stimmlos) --fill_f0--> linear auf Sample-Rate --cumsum (float64)--> phi(n)
+  e_h(n) = gate(n) * sum_{k<=K} sin(k*phi(n)) * [k*f0 < 10 kHz, weich]       (K <= 100, flach gewichtet, harm_pow=0)
+  e_n(n) = weisses Rauschen
+  E_h, E_n = STFT(e_h), STFT(e_n)   (n_fft 1024, hop 256, center=True, Hann; E_h auf Linienbetrag 1, E_n auf Leistung 1 normiert)
+[Mel | ln f0 | stimmhaft] -> ConvNeXt-Backbone (wie oben, 8,1 M Param.) -> Kopf [dg_h | dg_n | Re | Im] je Bin (fp32)
+  g_h = base(Mel) + 0,7 + dg_h;  g_n = base(Mel) - 0,5 + dg_n;  th = Winkel(Re, Im) (Start 0)
+  S = exp(g_h) * e^{j th} * E_h + exp(g_n) * E_n  -> iSTFT -> [B, (T-1)*256]
+```
+
+* `base(Mel)` ist die aus dem Log-Mel auf 513 Bins zurückgerechnete Hüllkurve (`ln|S_b| ≈ Σ_m W[m,b] (ln mel_m − ln κ_m)`, Slaney-Normierung `κ`); damit startet das Modell
+  **ohne Training** nahe am Ziel (Kalibrierung auf echten Val-Segmenten: Mel-L1 0,447 bei Bias −0,004 gegenüber ~4+ eines zufällig initialisierten ConvNeXt-Vokoders). Der Backbone lernt nur Korrekturen.
+* **Voicing:** F0-Lücken werden linear überbrückt, Ränder gehalten; das Gate ist der linear interpolierte Stimmhaft-Flag (Übergang über 1 Hop). Stimmlose Frames bestehen nur aus Rauschen (`E_h = 0`, getestet).
+* **Chunking exakt wie beim ConvNeXt-Modell:** Anregung über die gesamte Äusserung (phasenkontinuierlich, Rauschen mit festem Seed), Filter-Parameter chunk-weise (`test_sf_vocoder_wrapper_...`).
+* **API:** `load_vocoder(variant="sf")` lädt `models/tts/vocoder_sf.pt` (Modelltyp steht im Checkpoint); `voc.mel_to_wav(mel, f0=f0_hz)` – **ohne `f0` `ValueError`** (kein stiller Rückfall).
+  `Synthesizer.load(vocoder="sf")` / `python -m stimme.tts.synth --vocoder sf`: `synth.py` reicht `aux['f0_hz']` aus `AcousticModel.infer(return_aux=True)` durch; dieses enthält `pitch_shift`, `pitch_scale` und `pitch_noise`
+  (es wird nach deren Anwendung berechnet; Test `test_sf_vocoder_gets_f0_...`: +12 Halbtöne verdoppeln F0). Das alte `models/tts/vocoder.pt` bleibt unberührt, `vocoder_sf.pt` wird erst nach Freigabe Standard.
+* **Warmstart:** `train.warm_start` (Config) lädt Blöcke/Normen und die 80 Mel-Kanäle des Embeddings aus einem ConvNeXt-Checkpoint (`vocoder_gan/ckpt_last.pt`: 78 Tensoren), Kopf und F0-Kanäle neu.
+* **Training:** wie Abschnitt 4 (`--stage mel`, `--mel-source runs/am_mels2`). Zusätzlich: echtes F0 zu echten Mels, **vorhergesagtes F0 zu AM-Mels** (`mel_source_mix`); F0-Augmentation `augment_f0_sf`
+  (glatte Verschiebung ≤ 1 %, Stimmhaft-Fehler: Löcher / Pseudo-Stimmhaft in ~7-Frame-Streifen); zufällige Anfangsphase je Segment. **Abweichung vom Standard:** Das AM-F0 weicht im Mittel um
+  130–210 Cent vom F0 der Aufnahme ab (`am_mels2/meta.json`), seine Obertöne können also nicht zu denen der Zielwellenform passen; deshalb bekommen Segmente mit AM-Mel/-F0 nur den Mel-L1,
+  der MR-STFT-Verlust nur die echten (`loss.stft_on_pred=false`).
+* **Kosten:** Anregung ~0,2–0,45 s/Schritt (Batch 16, 1 Thread, bis zu 100 Harmonische) zusätzlich zum ~0,9 s Vorwärts+Rückwärts.
