@@ -17,6 +17,7 @@ Metriken je Äusserung (Mittel im Summary):
                  Mitten (k+0,5)*f0 über stimmhafte Frames (FFT 2048, F0 des Originals); ``harm_contrast_diff`` = resyn - orig
                  (negativ = verschmierte/verrauschte Obertöne, ~0 = gut). ``harm_null_*``: dieselbe Messung bei falschem F0 (1,37*f0) =
                  Grundniveau der Metrik; ``harm_excess_*`` = Kontrast minus Nullreferenz (echte Obertonstruktur; resyn ~ orig = gut)
+* ``harm_own_*``  wie ``harm_excess``, aber beim F0, das aus dem jeweiligen Signal selbst geschätzt wird (resyn: aus der Resynthese; orig: aus dem Original)
 * ``gv_ratio``   Verhältnis der zeitlichen Std der Log-Mel (Resynthese/Original, Mittel über Bänder; <1 = überglättet)
 """
 from __future__ import annotations
@@ -170,6 +171,11 @@ def main(argv: list[str] | None = None) -> dict:
         m["harm_null_resyn"] = harmonic_contrast(syn, f0 * 1.37)
         m["harm_excess_orig"] = m["harm_contrast_orig"] - m["harm_null_orig"]
         m["harm_excess_resyn"] = m["harm_contrast_resyn"] - m["harm_null_resyn"]
+        # Harmonik-Kontrast bei dem F0, das aus dem jeweiligen Signal selbst geschätzt wird (fair bei vorhergesagtem F0, das nicht zur Aufnahme passt)
+        f0_own = extract_f0(syn, TTS.sr, TTS.hop)
+        m["harm_own_resyn"] = harmonic_contrast(syn, f0_own) - harmonic_contrast(syn, f0_own * 1.37)
+        f0_own_ref = extract_f0(ref, TTS.sr, TTS.hop)
+        m["harm_own_orig"] = harmonic_contrast(ref, f0_own_ref) - harmonic_contrast(ref, f0_own_ref * 1.37)
         m["rtf"] = n / TTS.sr / dt
         m["id"] = r["id"]
         rows.append(m)
@@ -180,7 +186,7 @@ def main(argv: list[str] | None = None) -> dict:
         print(json.dumps({k: (round(v, 4) if isinstance(v, float) else v) for k, v in m.items()}), flush=True)
     keys = [k for k in rows[0] if k != "id"]
     summary = {k: float(np.nanmean([r[k] for r in rows])) for k in keys}
-    summary.update({"n": len(rows), "f0_input": bool(f0_in is not None), "vocoder": "griffinlim" if a.griffinlim else str(a.ckpt or "models/tts/vocoder.pt"),
+    summary.update({"n": len(rows), "f0_input": bool(f0_in is not None), "vocoder": "griffinlim" if a.griffinlim else str(a.ckpt or ("models/tts/vocoder_sf.pt" if a.sf else "models/tts/vocoder.pt")),
                     "mel_source": a.mel_source or "ground_truth", "f0_source": ("pred" if (a.mel_source and data.pred_f0 is not None) else "gt")})
     (out / "summary.json").write_text(json.dumps({"summary": summary, "utterances": rows}, indent=1))
     print("SUMMARY", json.dumps({k: (round(v, 4) if isinstance(v, float) else v) for k, v in summary.items()}))
