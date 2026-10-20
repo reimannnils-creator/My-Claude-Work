@@ -62,6 +62,9 @@ DEFAULT_MODEL_CFG: dict[str, Any] = {
     # True: Rauschanregung mit konstantem STFT-Betrag je Bin (nur zufällige Phase) -> halb so grosse zufällige Pegelschwankungen des Mels
     # (Std der Log-Mel 0,41 -> 0,23 in tiefen Bändern); gemessen als Mel-L1-Boden in stimmlosen Frames.
     "noise_flat": False,
+    # Mikro-Jitter der Anregung: zufällige relative F0-Schwankung (Std, frame-rate-Rauschen linear interpoliert); verbreitert die hohen
+    # Harmonischen (Linienbreite ~ k*f0*jitter) -> weniger perfekter Kamm (Messung: Harmonik-Überschuss 6,7 dB gegen 3,9 dB im Original)
+    "harm_jitter": 0.0,
 }
 
 
@@ -242,14 +245,18 @@ def _upsample_frames(x: torch.Tensor, hop: int) -> torch.Tensor:
 
 @torch.no_grad()
 def harmonic_excitation(f0: torch.Tensor, hop: int = TTS.hop, sr: int = TTS.sr, fmax: float = 10000.0, kmax: int = 100,
-                        harm_pow: float = 0.0, phase0: torch.Tensor | None = None) -> torch.Tensor:
+                        harm_pow: float = 0.0, phase0: torch.Tensor | None = None, jitter: float = 0.0,
+                        generator: torch.Generator | None = None) -> torch.Tensor:
     """Harmonische Anregung ``e_h(n) = gate(n) * sum_k k^-p sin(k*phi(n))`` aus F0 ``[B, T]`` (Hz, 0 = stimmlos) -> ``[B, (T-1)*hop]``.
 
     ``phi = 2*pi*cumsum(f0(n)/sr)`` (float64 kumuliert -> auch für lange Äusserungen phasengenau), F0 linear auf Sample-Rate interpoliert
     (stimmlose Lücken überbrückt, Ränder gehalten), ``gate`` = linear interpolierter Stimmhaft-Flag (weicher Übergang über 1 Hop).
     Harmonische mit ``k*f0 > fmax`` werden über 1 kHz weich ausgeblendet. ``phase0`` ``[B]`` in Perioden (Standard 0).
+    ``jitter`` > 0: zufällige relative F0-Schwankung (Std ``jitter``, je Frame ein Wert, linear interpoliert, ``generator``).
     """
     f0f, voiced = fill_f0(f0)
+    if jitter > 0:
+        f0f = f0f * (1.0 + jitter * torch.randn(f0f.shape, generator=generator))
     f0s = _upsample_frames(f0f, hop)  # [B, N]
     gate = _upsample_frames(voiced, hop)
     cyc = torch.cumsum(f0s.double() / sr, dim=1)
@@ -365,7 +372,8 @@ class SFVocoderNet(nn.Module):
         c = self.cfg
         B, T = f0.shape
         ph0 = torch.rand(B, generator=generator) if random_phase else None
-        eh = harmonic_excitation(f0.float().cpu(), self.hop, TTS.sr, float(c["harm_fmax"]), int(c["harm_kmax"]), float(c["harm_pow"]), ph0)
+        eh = harmonic_excitation(f0.float().cpu(), self.hop, TTS.sr, float(c["harm_fmax"]), int(c["harm_kmax"]), float(c["harm_pow"]), ph0,
+                               float(c["harm_jitter"]), generator)
         en = torch.randn(B, (T - 1) * self.hop, generator=generator)
         dev = f0.device
         win = self.window
