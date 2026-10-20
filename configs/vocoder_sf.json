@@ -1,6 +1,6 @@
 {
   "_kommentar": "Quelle-Filter-Vokoder (model.type=sf, siehe docs/TTS_VOKODER.md Abschnitt 10). Start: scripts/run_bg.sh vocoder_sf 3 python -m stimme.tts.train_vocoder --run vocoder_sf --threads 3 --max-hours 1.0 --stage mel --config configs/vocoder_sf.json --mel-source $STIMME_DATA/runs/am_mels2",
-  "model": {"type": "sf", "dim": 384, "intermediate_mult": 3, "num_layers": 8, "kernel_size": 7, "harm_fmax": 10000.0, "harm_kmax": 100, "harm_pow": 0.0, "gain_off_h": 0.7, "gain_off_n": -0.5},
+  "model": {"type": "sf", "dim": 384, "intermediate_mult": 3, "num_layers": 8, "kernel_size": 7, "harm_fmax": 10000.0, "harm_kmax": 100, "harm_pow": 0.0, "gain_off_h": 0.7, "gain_off_n": -0.5, "noise_flat": true},
   "train": {"segment_samples": 16384, "batch_size": 16, "seed": 1234, "warm_start": "$STIMME_DATA/runs/vocoder_gan/ckpt_last.pt"},
   "aug": {"p_noise": 0.8, "noise_max": 0.12, "p_blur": 0.35, "blur_max": 0.3, "tilt_max": 0.05, "mel_source_mix": 0.5, "f0_shift": 0.01, "f0_vuv_rows": 0.5, "f0_vuv_start": 0.012},
   "loss": {"w_mel": 15.0, "w_stft": 1.0, "stft_fft": [512, 1024, 2048], "w_adv": 1.0, "w_fm": 2.0, "adv": "hinge", "stft_on_pred": false},

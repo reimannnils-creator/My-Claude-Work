@@ -59,6 +59,9 @@ DEFAULT_MODEL_CFG: dict[str, Any] = {
     "harm_pow": 0.0,  # Gewicht k^-harm_pow der Harmonischen in der Anregung (0 = flach; Hüllkurve lernt das Netz)
     "gain_off_h": 0.7,  # Start-Offset des Harmonischen-Gains (ln) relativ zur aus dem Mel abgeleiteten Hüllkurve
     "gain_off_n": -0.5,  # dito für das Rauschen
+    # True: Rauschanregung mit konstantem STFT-Betrag je Bin (nur zufällige Phase) -> halb so grosse zufällige Pegelschwankungen des Mels
+    # (Std der Log-Mel 0,41 -> 0,23 in tiefen Bändern); gemessen als Mel-L1-Boden in stimmlosen Frames.
+    "noise_flat": False,
 }
 
 
@@ -369,6 +372,8 @@ class SFVocoderNet(nn.Module):
         kw = dict(n_fft=self.n_fft, hop_length=self.hop, win_length=self.n_fft, window=win, center=True, return_complex=True)
         sh = torch.stft(eh.to(dev), **kw) / (win.sum() / 2)  # Sinus Amplitude 1 -> Betrag 1
         sn = torch.stft(en.to(dev), **kw) / win.pow(2).sum().sqrt()  # weisses Rauschen -> Erwartungswert-Leistung 1
+        if c["noise_flat"]:
+            sn = sn / sn.abs().clamp_min(1e-6) * 0.886  # Betrag 1 (Rayleigh-Mittel 0,886), Phase zufällig
         return sh, sn
 
     def compose(self, g_h: torch.Tensor, g_n: torch.Tensor, re: torch.Tensor, im: torch.Tensor,
