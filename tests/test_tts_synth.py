@@ -230,3 +230,34 @@ def test_bf16_inference_option_and_prosody_noise(syn):
                                       dur_noise=0.05, pitch_noise=0.1, energy_noise=0.1)
     w = s.synthesize("Hallo Welt, das ist ein Test.")
     assert w.dtype == np.float32 and np.isfinite(w).all() and np.abs(w).max() <= 0.95 + 1e-6
+
+
+def test_sf_vocoder_gets_f0_from_acoustic_model_including_pitch_changes(syn):
+    """Quelle-Filter-Vokoder: ``mel_to_wav`` bekommt ``aux['f0_hz']`` des Akustikmodells (inkl. pitch_shift/pitch_scale)."""
+    seen = []
+
+    class FakeSF:
+        needs_f0 = True
+        sr = S.SR
+        hop = S.HOP
+
+        def mel_to_wav(self, mel, f0=None):
+            assert f0 is not None, "SF-Vokoder ohne F0 aufgerufen"
+            seen.append(np.asarray(f0, dtype=np.float32))
+            assert len(f0) == mel.shape[0]
+            t = np.arange((mel.shape[0] - 1) * S.HOP) / S.SR
+            return (0.1 * np.sin(2 * np.pi * 150 * t)).astype(np.float32)
+
+    sy = S.Synthesizer.from_components(syn.am, FakeSF(), ids_fn=_ids_fn, normalize=lambda s: s)
+    w = sy.synthesize("Hallo Welt.")
+    assert len(w) > 0 and seen
+    base = np.concatenate(seen)
+    seen.clear()
+    sy.synthesize("Hallo Welt.", pitch_shift=12.0)
+    up = np.concatenate(seen)
+    assert up.shape == base.shape
+    v = (base > 0) & (up > 0)
+    if v.any():  # Oktave höher -> F0 verdoppelt (aux['f0_hz'] enthält die Verschiebung)
+        assert np.allclose(up[v] / base[v], 2.0, rtol=2e-2)
+    # Vokoder ohne F0-Bedarf wird weiter ohne f0 gerufen (Rückwärtskompatibilität)
+    assert not getattr(GriffinLimVocoder(), "needs_f0", True)

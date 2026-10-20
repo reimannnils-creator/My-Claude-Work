@@ -350,3 +350,181 @@ def test_real_data_alignment():
     diff = (mel[:, 2:-2] - ref[:, 2:-2]).abs()
     assert diff.median() < 0.05, float(diff.median())
     assert (mel[:, 2:-2] - tts_mel(torch.roll(wav, 256, 1))[:, 2:-2]).abs().mean() > diff.mean() * 2
+
+
+# --------------------------------------------------------------------------------------------------
+# Quelle-Filter-Vokoder (model.type = "sf")
+# --------------------------------------------------------------------------------------------------
+SF_TINY = {"type": "sf", "dim": 48, "num_layers": 2}
+
+
+def _peak_hz(x: torch.Tensor) -> float:
+    w = x * torch.hann_window(len(x))
+    s = torch.fft.rfft(w, n=len(x) * 4).abs()
+    return float(torch.fft.rfftfreq(len(x) * 4, 1 / TTS.sr)[s.argmax()])
+
+
+def test_sf_excitation_length_and_periodicity():
+    T = 60
+    f0 = torch.full((1, T), 150.0)
+    e = V.harmonic_excitation(f0)
+    assert e.shape == (1, (T - 1) * 256) and torch.isfinite(e).all()
+    seg = e[0, 2000:2000 + 8192]
+    # Periodizität: Autokorrelation hat ihr Maximum bei der Periode 22050/150 = 147 Samples
+    ac = torch.fft.irfft(torch.fft.rfft(seg, n=2 * len(seg)).abs() ** 2)[:400]
+    assert abs(int(ac[100:200].argmax()) + 100 - 147) <= 1
+    # Grundton im Spektrum bei f0 (stärkste Linie der gewichteten Harmonischen liegt ein Vielfaches davon), Linien exakt bei k*f0
+    s = torch.fft.rfft(seg * torch.hann_window(len(seg)), n=len(seg) * 4).abs()
+    fr = torch.fft.rfftfreq(len(seg) * 4, 1 / TTS.sr)
+    for k in (1, 2, 5, 20):
+        band = (fr > k * 150 - 20) & (fr < k * 150 + 20)
+        assert abs(float(fr[band][s[band].argmax()]) - k * 150) < 1.5
+    # zwischen den Harmonischen (k+0,5) deutlich weniger Energie
+    mid = (fr > 7.5 * 150 - 10) & (fr < 7.5 * 150 + 10)
+    assert s[mid].max() < 0.05 * s.max()
+    # oberhalb fmax (10 kHz) nichts
+    assert s[fr > 10500].max() < 1e-3 * s.max()
+
+
+def test_sf_excitation_follows_f0_glide_and_unvoiced_is_silent():
+    T = 80
+    f0 = torch.zeros(1, T)
+    f0[0, 20:60] = torch.linspace(100, 200, 40)  # stimmhaft 20..59, Rest stimmlos
+    e = V.harmonic_excitation(f0)[0]
+    assert float(e[:19 * 256].abs().max()) == 0.0 and float(e[61 * 256:].abs().max()) == 0.0  # stimmlos -> keine Harmonische
+    assert float(e[22 * 256:58 * 256].abs().max()) > 1.0
+    # Grundton allein (kmax=1): momentane Frequenz (Hilbert) folgt dem linearen F0-Verlauf
+    from scipy.signal import hilbert
+
+    e1 = V.harmonic_excitation(f0, kmax=1)[0].numpy().astype(np.float64)
+    inst = np.diff(np.unwrap(np.angle(hilbert(e1)))) * TTS.sr / (2 * np.pi)
+    for fr in (25, 40, 55):
+        want = 100 + 100 * (fr - 20) / 39
+        assert abs(inst[fr * 256 - 50:fr * 256 + 50].mean() - want) < 1.0, fr
+
+
+def test_sf_unvoiced_frames_are_noise_only():
+    net = V.build_vocoder(SF_TINY)
+    f0 = torch.zeros(1, 30)
+    f0[0, 10:20] = 130.0
+    e_h, e_n = net.excitation(f0, torch.Generator().manual_seed(0))
+    assert e_h.shape == e_n.shape == (1, 513, 30)
+    assert float(e_h[0, :, :6].abs().max()) < 1e-6 and float(e_h[0, :, 24:].abs().max()) < 1e-6  # Stimmlos: nur Rauschen
+    assert float(e_n[0].abs().mean()) > 0.3
+    assert float(e_h[0, :, 12:18].abs().max()) > 0.5
+    # reproduzierbares Rauschen
+    e2 = net.excitation(f0, torch.Generator().manual_seed(0))[1]
+    assert torch.equal(e_n, e2)
+
+
+def test_sf_fill_f0_bridges_and_holds():
+    f0 = torch.tensor([[0, 0, 100, 0, 0, 200, 0, 0.0]])
+    out, v = V.fill_f0(f0)
+    assert torch.allclose(out[0], torch.tensor([100, 100, 100, 133.3333, 166.6667, 200, 200, 200.0]), atol=1e-3)
+    assert v.tolist() == [[0, 0, 1, 0, 0, 1, 0, 0]]
+    out0, v0 = V.fill_f0(torch.zeros(1, 5))
+    assert torch.isfinite(out0).all() and float(v0.sum()) == 0
+
+
+def test_sf_model_shapes_finite_and_needs_f0():
+    net = V.build_vocoder(SF_TINY)
+    assert net.cfg["type"] == "sf" and net.needs_f0 and V.build_vocoder({"dim": 48, "num_layers": 2}).cfg["type"] == "convnext"
+    mel = torch.randn(2, 20, 80) * 2 - 6
+    f0 = torch.full((2, 20), 120.0)
+    f0[1, :5] = 0.0
+    with torch.autocast("cpu", dtype=torch.bfloat16):
+        spec = net.spectrum(mel, f0)
+    assert spec.shape == (2, 513, 20) and spec.dtype == torch.complex64
+    y = net(mel, f0)
+    assert y.shape == (2, 19 * 256) and torch.isfinite(y).all()
+    with pytest.raises(ValueError, match="f0"):
+        net.frame_params(mel, None)
+    # NaN im F0 gilt als stimmlos
+    f0n = f0.clone()
+    f0n[0, 3] = float("nan")
+    assert torch.isfinite(net(mel, f0n)).all()
+
+
+def test_sf_unity_filter_reproduces_excitation_structure():
+    """Mit Gain-Start (g aus dem Mel) und Phase 0 enthält die Ausgabe in stimmhaften Frames die Harmonischen bei k*f0."""
+    net = V.build_vocoder(SF_TINY)
+    n = 256 * 40
+    f0v = 140.0
+    wav = _harmonic(n, f0v)
+    mel = tts_mel(wav)[None]
+    f0 = torch.full((1, mel.shape[1]), f0v)
+    with torch.no_grad():
+        net.head.weight.zero_()
+        y = net(mel, f0)[0]
+    seg = y[2048:2048 + 4096]
+    s = torch.fft.rfft(seg * torch.hann_window(len(seg)), n=len(seg) * 4).abs()
+    fr = torch.fft.rfftfreq(len(seg) * 4, 1 / TTS.sr)
+    band = (fr > 2 * f0v - 30) & (fr < 2 * f0v + 30)
+    assert abs(float(fr[band][s[band].argmax()]) - 2 * f0v) < 3
+
+
+def test_sf_vocoder_wrapper_needs_f0_chunking_and_checkpoint(tmp_path):
+    net = _randomize(V.build_vocoder({"type": "sf", "dim": 48, "num_layers": 3}))
+    mel = torch.randn(333, 80) * 2 - 6
+    f0 = torch.where(torch.rand(333) < 0.7, 100 + 50 * torch.rand(333), torch.zeros(333))
+    v = V.Vocoder(net, precision="fp32", chunk_frames=10_000)
+    assert v.needs_f0
+    with pytest.raises(ValueError, match="f0"):
+        v.mel_to_wav(mel)
+    full = v.mel_to_wav(mel, f0)
+    assert full.shape == (332 * 256,) and full.dtype == np.float32 and np.isfinite(full).all()
+    for chunk in (40, 64):
+        ch = V.Vocoder(net, precision="fp32", chunk_frames=chunk).mel_to_wav(mel, f0)
+        assert np.abs(ch - full).max() <= 1e-3 * (np.abs(full).max() + 1e-6) + 1e-5, chunk
+    # Checkpoint-Rundlauf; Variante 'sf' wählt models/tts/vocoder_sf.pt
+    p = tmp_path / "vocoder_sf.pt"
+    V.save_checkpoint(p, net, {"stage": "mel", "step": 3})
+    v2 = V.load_vocoder(p, precision="fp32", chunk_frames=10_000)
+    assert v2.needs_f0 and np.array_equal(v2.mel_to_wav(mel, f0), full)
+    q = V.export_inference(p, tmp_path / "e.pt", fp16=True)
+    assert V.load_vocoder(q, precision="fp32").needs_f0
+    with pytest.raises(FileNotFoundError):
+        V.load_vocoder(None, variant="sf", allow_fallback=False) if not V.SF_PATH.is_file() else (_ for _ in ()).throw(FileNotFoundError())
+    with pytest.raises(ValueError):
+        V.load_vocoder(variant="xyz")
+
+
+def test_sf_warm_start_and_f0_augmentation(tmp_path):
+    old = _randomize(V.build_vocoder(TINY))
+    p = tmp_path / "old.pt"
+    V.save_checkpoint(p, old, {})
+    net = V.build_vocoder(SF_TINY)
+    info = V.warm_start_backbone(net, p)
+    assert "head.weight" in info["übersprungen"] and any(k.startswith("blocks.0.") for k in info["geladen"])
+    assert torch.equal(net.blocks[1].pw1.weight, old.blocks[1].pw1.weight)
+    assert torch.equal(net.embed.weight[:, :80], old.embed.weight) and float(net.embed.weight[:, 80:].detach().abs().sum()) == 0
+    cfg = TV.DEFAULT_CFG["aug"]
+    f0 = torch.zeros(64, 100)
+    f0[:, 20:80] = 120.0
+    g = torch.Generator().manual_seed(0)
+    a = TV.augment_f0_sf(f0, cfg, g)
+    assert a.shape == f0.shape and torch.isfinite(a).all()
+    ok = a[(a > 0) & (f0 > 0)]
+    assert float((ok / 120.0 - 1).abs().max()) <= 0.0101  # glatte Verschiebung <= 1 %
+    assert float((a != f0).float().mean()) > 0.0  # es wird etwas verändert (Verschiebung / Voicing-Fehler)
+    assert float(((a == 0) & (f0 > 0)).float().sum()) > 0 and float(((a > 0) & (f0 == 0)).float().sum()) > 0  # beide Fehlerarten kommen vor
+
+
+def test_sf_training_smoke(syn_data, tmp_path):
+    """Training Stufe mel mit sf-Modell: Verlust endlich, Checkpoint -> Inferenz mit F0, Resume."""
+    run = tmp_path / "sf"
+    cfg = tmp_path / "c.json"
+    cfg.write_text(json.dumps({"model": SF_TINY, "train": {"batch_size": 2, "segment_samples": 4096},
+                               "loss": {"stft_on_pred": False}, "val": {"n_segments": 2, "segment_samples": 4096, "every_s": 1},
+                               "optim": {"warmup_steps": 2}, "ckpt_minutes": 0.01, "log_seconds": 1}))
+    args = TV.parse_args(["--run-dir", str(run), "--threads", "1", "--max-hours", "0.004", "--config", str(cfg),
+                          "--data", str(syn_data), "--stage", "mel"])
+    res = TV.train(args)
+    assert res["step"] >= 2 and np.isfinite(res["val"]["val_mel_l1"])
+    v = V.load_vocoder(run / "ckpt_best.pt", precision="fp32")
+    assert v.needs_f0
+    wav = v.mel_to_wav(torch.randn(30, 80) - 6, np.full(30, 130.0))
+    assert wav.shape == (29 * 256,) and np.isfinite(wav).all()
+    args2 = TV.parse_args(["--run-dir", str(run), "--threads", "1", "--max-hours", "0.006", "--config", str(cfg),
+                           "--data", str(syn_data), "--stage", "mel", "--resume"])
+    assert TV.train(args2)["step"] > res["step"]

@@ -186,8 +186,8 @@ class Synthesizer:
         am = load_acoustic_model(am_path, device)
         if vocoder == "griffinlim":
             voc = GriffinLimVocoder()
-        elif vocoder == "neural":
-            v_path = d / "vocoder.pt"
+        elif vocoder in ("neural", "sf"):
+            v_path = d / ("vocoder_sf.pt" if vocoder == "sf" else "vocoder.pt")
             try:
                 voc = load_vocoder(v_path, device, allow_fallback=False)
             except FileNotFoundError as e:
@@ -196,7 +196,7 @@ class Synthesizer:
                     "oder mit vocoder='griffinlim' den Notfall-Fallback benutzen."
                 ) from e
         else:
-            raise ValueError("vocoder muss 'neural' oder 'griffinlim' sein")
+            raise ValueError("vocoder muss 'neural', 'sf' (Quelle-Filter, models/tts/vocoder_sf.pt) oder 'griffinlim' sein")
         return cls(am, voc, SynthOptions(**opts))
 
     # -- Text -> Chunks ----------------------------------------------------------------------------
@@ -221,12 +221,16 @@ class Synthesizer:
         return TS.plan_text(text, self.normalize, self.opt.max_words, self.opt.first_max_words)
 
     # -- Bausteine ---------------------------------------------------------------------------------
-    def text_to_mel(self, chunk_text: str, speed: float = 1.0, pitch_shift: float = 0.0, seed: int | None = None) -> torch.Tensor:
-        """Ein bereits normalisierter Chunk -> rohe Log-Mel ``[T, 80]``."""
+    def text_to_mel(self, chunk_text: str, speed: float = 1.0, pitch_shift: float = 0.0, seed: int | None = None,
+                    return_aux: bool = False):
+        """Ein bereits normalisierter Chunk -> rohe Log-Mel ``[T, 80]`` (``return_aux``: ``(mel, aux)`` mit ``aux['f0_hz']`` [T],
+        enthält ``pitch_shift``/``pitch_scale``/``pitch_noise``)."""
         ids = torch.tensor([_wrap(self.ids_fn(chunk_text))], dtype=torch.long)
         o = self.opt
         kw = dict(speed=speed, pitch_shift=pitch_shift, dur_noise=o.dur_noise, pitch_noise=o.pitch_noise,
                   energy_noise=o.energy_noise, seed=seed, pitch_scale=o.pitch_scale, energy_scale=o.energy_scale)
+        if return_aux:
+            kw["return_aux"] = True
         if o.am_bf16:
             with torch.autocast("cpu", dtype=torch.bfloat16):
                 return self.am.infer(ids, **kw)
@@ -234,9 +238,18 @@ class Synthesizer:
 
     def _chunk_wave(self, chunk: TS.Chunk, speed: float, pitch_shift: float) -> np.ndarray:
         t0 = time.perf_counter()
-        mel = self.text_to_mel(chunk.text, speed, pitch_shift)
+        needs_f0 = bool(getattr(self.vocoder, "needs_f0", False))  # Quelle-Filter-Vokoder: F0 des Akustikmodells durchreichen
+        if needs_f0:
+            mel, aux = self.text_to_mel(chunk.text, speed, pitch_shift, return_aux=True)
+        else:
+            mel, aux = self.text_to_mel(chunk.text, speed, pitch_shift), None
         t1 = time.perf_counter()
-        wav = np.asarray(self.vocoder.mel_to_wav(mel), dtype=np.float32) if mel.shape[0] >= 2 else np.zeros(0, np.float32)
+        if mel.shape[0] < 2:
+            wav = np.zeros(0, np.float32)
+        elif needs_f0:
+            wav = np.asarray(self.vocoder.mel_to_wav(mel, f0=aux["f0_hz"]), dtype=np.float32)
+        else:
+            wav = np.asarray(self.vocoder.mel_to_wav(mel), dtype=np.float32)
         t2 = time.perf_counter()
         self.last_timing["am_s"] = self.last_timing.get("am_s", 0.0) + (t1 - t0)
         self.last_timing["vocoder_s"] = self.last_timing.get("vocoder_s", 0.0) + (t2 - t1)
@@ -297,7 +310,7 @@ def _main(argv: list[str] | None = None) -> int:
     ap.add_argument("-o", "--out", default="out.wav")
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--pitch", type=float, default=0.0, help="Tonhöhenverschiebung in Halbtönen")
-    ap.add_argument("--vocoder", default="neural", choices=["neural", "griffinlim"])
+    ap.add_argument("--vocoder", default="neural", choices=["neural", "sf", "griffinlim"], help="neural = models/tts/vocoder.pt, sf = Quelle-Filter (models/tts/vocoder_sf.pt)")
     ap.add_argument("--model-dir", default=None)
     ap.add_argument("--prosody-noise", type=float, default=0.0, help="Rauschen auf Dauer/Pitch (z. B. 0.05) für lebendigere Prosodie")
     a = ap.parse_args(argv)
