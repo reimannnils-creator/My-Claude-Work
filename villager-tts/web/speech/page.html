@@ -139,6 +139,7 @@ const VOICES = {
   en: { path: "en/en_US/ryan/medium/en_US-ryan-medium", eq: __EQ_EN__ },
   de: { path: "de/de_DE/thorsten/medium/de_DE-thorsten-medium", eq: __EQ_DE__ },
 };
+const VN_MODEL = __VN_MODEL__;   // trained on the Villager-News lines (tools/train_vn.py + tools/vn_prosody.py)
 const STATES = ["normal", "betont", "laut", "leise"];
 // per state: pitch (semitones), gain (dB)   (scaled by the "Stärke der Betonung" slider)
 const STYLE = { normal: [0, 0, 1], betont: [3.5, 4, 1], laut: [2, 8, 1], leise: [-1.5, -11, 1] };
@@ -435,14 +436,15 @@ async function synthesize() {
   const sr = model.cfg.audio.sample_rate;
   const emph = +$("emph").value, speed = +$("speed").value;
   const baseLen = model.cfg.inference.length_scale ?? 1;
-  const lenScale = (s) => baseLen / (speed * s.speed);
+  const villager = +$("villager").value;
+  const lenScale = (s) => baseLen * tempoFactor(VN_MODEL, villager) / (speed * s.speed);
   const style = (state) => STYLE[state].map((v, k) => (k === 2 ? 1 + (v - 1) * emph : v * emph));
   const items = [];
   for (let i = 0; i < segs.length; i++) {
     const s = segs[i];
     if (!s.words.length) { items.push({ x: new Float64Array(0), runs: [], seg: s }); continue; }
     setStatus(`Spreche Satz ${i + 1} von ${segs.length} …`);
-    const text = s.words.map((w) => w.text).join(" ");
+    const text = speakText(s.words);
     const full = await piper(model, text, lenScale(s));
     const on = onset(full, sr);
     const x = trim(full, sr);
@@ -453,7 +455,7 @@ async function synthesize() {
       if (k === 0 || s.words[k].state !== s.words[k - 1].state) runs.push({ state: s.words[k].state, from: k, start: 0, end: x.length });
     }
     for (let r = 1; r < runs.length; r++) {
-      const prefix = s.words.slice(0, runs[r].from).map((w) => w.text).join(" ");
+      const prefix = speakText(s.words.slice(0, runs[r].from));
       const px = await piper(model, prefix, lenScale(s));
       let b = (offEnd(px, sr) - onset(px, sr)) + on - offset;
       b = snapToQuiet(x, sr, b);
@@ -474,8 +476,10 @@ async function synthesize() {
       paint(shiftArr, r.start / hop, r.end / hop, st, 0.04 * sr / hop);
       paint(gainArr, r.start, r.end, 10 ** (db / 20) - 1, 0.03 * sr, 1);
     }
-    return { x: it.x, shiftSt: it.seg.pitch, gainDb: 0, shiftArr, gainArr };
-  }), sr, model.eq, { villager: +$("villager").value, squeak: +$("squeak").value, hm: +$("hm").value, variety: +$("variety").value, seed: 0 });
+    const text = it.seg.words.map((w) => w.text).join(" ");
+    const caps = it.seg.words.some((w) => /\b[A-ZÄÖÜ]{3,}\b/.test(w.text));
+    return { x: it.x, shiftSt: it.seg.pitch + sentenceOffset(VN_MODEL, text, villager, caps), gainDb: 0, shiftArr, gainArr };
+  }), sr, model.eq, { villager, squeak: +$("squeak").value, hm: +$("hm").value, variety: +$("variety").value, seed: 0, model: VN_MODEL });
   // level: normalise on the voice without the loud/quiet weighting, then apply it
   let peak = 1e-9;
   conv.forEach((y, i) => {
@@ -510,6 +514,10 @@ async function synthesize() {
   play();
 }
 
+/** Text for Piper: shouted words (CAPS) lower-cased so they are not spelled out letter by letter. */
+function speakText(words) {
+  return words.map((w) => (/^[^\p{L}]*[\p{Lu}]{2,}[^\p{Ll}]*$/u.test(w.text) ? w.text.toLowerCase() : w.text)).join(" ");
+}
 /** Add `value` on [a, b) with raised-cosine ramps of length `ramp` (indices may be fractional). */
 function paint(arr, a, b, value, ramp, base = 0) {
   for (let i = Math.max(0, Math.floor(a - ramp)); i < Math.min(arr.length, Math.ceil(b + ramp)); i++) {

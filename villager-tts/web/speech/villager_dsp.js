@@ -14,6 +14,10 @@ export const REF_F0 = 275.0;
 export const REF_MELODY = 2.0;
 const HOP_S = 0.005;
 const BREATH = 0.04;
+const BREATH_PER_AP = 0.7;            // breath noise level per unit of learned aperiodicity increase (matched to WORLD)
+const ZERO_CURVE = [0, 0];
+const VN_LIMIT = 1.4;              // max change per frame and band (vocoder.VN_LIMIT)
+const VN_DYNAMIC = 0.7;           // share of the net's frame-by-frame change (vocoder.VN_DYNAMIC)
 
 // ---------------------------------------------------------------- small helpers
 function movingAverage(a, k) {
@@ -215,9 +219,11 @@ export function villagerF0(f0, med, opts) {
     const a = good[g], b = good[Math.min(good.length - 1, g + 1)];
     st[i] = i <= a ? st[a] : i >= b ? st[b] : st[a] + (st[b] - st[a]) * (i - a) / (b - a);
   }
-  const target = REF_F0 * 2 ** ((squeak - 1) * 0.5);
+  const pr = opts.model && opts.model.prosody;  // trained on the Villager-News lines when available
+  const target = (pr ? pr.register_hz * 2 ** ((pr.register_calib_st || 0) / 12) : REF_F0) * 2 ** ((squeak - 1) * 0.5);
+  const spread = pr ? pr.melody : REF_MELODY;
   const reg = Math.exp((1 - w) * Math.log(med) + w * Math.log(target));
-  const gain = 1 + (REF_MELODY - 1) * w * variety;
+  const gain = 1 + (spread - 1) * w * variety;
   const raw = new Float64Array(n);
   const arr = opts.shiftArr;                     // optional per-frame shift (emphasis on single words)
   for (let i = 0; i < n; i++) raw[i] = reg * 2 ** ((gain * st[i] + (opts.shiftSt ?? 0) + (arr ? arr[Math.min(arr.length - 1, i)] : 0)) / 12);
@@ -353,10 +359,261 @@ export function convertSegments(segments, sr, eqCurve, opts) {
   return segments.map((s, i) => {
     const fNew = villagerF0(f0s[i], med, { ...opts, shiftSt: (opts.shiftSt ?? 0) + (s.shiftSt ?? 0), shiftArr: s.shiftArr, seed: (opts.seed ?? 0) + i });
     let y = psola(s.x, sr, f0s[i], fNew);
-    y = applyEq(y, sr, eqCurve, v, hm);
-    y = addBreath(y, sr, BREATH * Math.min(1, v), (opts.seed ?? 0) + i);
+    const m = opts.model;
+    if (m) {
+      // trained envelope mapping, measured on the source (before the pitch change), applied after PSOLA
+      const voiced = Array.from(f0s[i], (f) => f > 0);
+      const gains = vnEnvelopeGain(cheapTrick(s.x, sr, f0s[i]), voiced, m);
+      y = applyFrameGains(y, sr, gains, Math.min(1, v));
+      y = applyEq(y, sr, ZERO_CURVE, v, hm);
+      const hiBands = m.ap_delta.filter((_, k) => m.ap_edges[k] >= 2000 && m.ap_edges[k] < 8000);
+      const breath = Math.max(0, hiBands.reduce((p, q) => p + q, 0) / Math.max(1, hiBands.length)) * BREATH_PER_AP;
+      y = addBreath(y, sr, breath * Math.min(1, v), (opts.seed ?? 0) + i);
+    } else {
+      y = applyEq(y, sr, eqCurve, v, hm);
+      y = addBreath(y, sr, BREATH * Math.min(1, v), (opts.seed ?? 0) + i);
+    }
     const g = 10 ** ((s.gainDb ?? 0) / 20);
     for (let k = 0; k < y.length; k++) y[k] *= g * (s.gainArr ? s.gainArr[Math.min(s.gainArr.length - 1, k)] : 1);
     return y;
   });
+}
+
+// ---------------------------------------------------------------- spectral envelope (port of WORLD CheapTrick)
+function interp1Q(x0, dx, y, xi) {
+  const n = y.length, out = new Float64Array(xi.length);
+  for (let i = 0; i < xi.length; i++) {
+    const pos = (xi[i] - x0) / dx;
+    let base = Math.floor(pos);
+    const fr = pos - base;
+    base = Math.min(n - 1, Math.max(0, base));
+    const dy = base < n - 1 ? y[base + 1] - y[base] : 0;
+    out[i] = y[base] + dy * fr;
+  }
+  return out;
+}
+
+function linearSmoothing(input, width, fs, nfft) {
+  const half = nfft / 2;
+  const boundary = Math.floor(width * nfft / fs) + 1;
+  const mir = new Float64Array(half + boundary * 2 + 1);
+  for (let i = 0; i < boundary; i++) mir[i] = input[boundary - i];
+  for (let i = boundary; i < half + boundary; i++) mir[i] = input[i - boundary];
+  for (let i = half + boundary; i <= half + boundary * 2; i++) mir[i] = input[half - (i - (half + boundary))];
+  const seg = new Float64Array(mir.length);
+  seg[0] = mir[0] * fs / nfft;
+  for (let i = 1; i < mir.length; i++) seg[i] = mir[i] * fs / nfft + seg[i - 1];
+  const lo = new Float64Array(half + 1), hi = new Float64Array(half + 1);
+  for (let i = 0; i <= half; i++) { const f = i * fs / nfft; lo[i] = f - width / 2; hi[i] = f + width / 2; }
+  const origin = -(boundary - 0.5) * fs / nfft;
+  const a = interp1Q(origin, fs / nfft, seg, lo), b = interp1Q(origin, fs / nfft, seg, hi);
+  const out = new Float64Array(half + 1);
+  for (let i = 0; i <= half; i++) out[i] = (b[i] - a[i]) / width;
+  return out;
+}
+
+/**
+ * CheapTrick spectral envelope, log amplitude (0.5 * ln power) per frame: Array of Float64Array(nfft/2+1).
+ * Frames at k * frameS seconds (like pyworld with frame_period = frameS * 1000).
+ */
+export function cheapTrick(x, fs, f0, frameS = HOP_S, nfft = 1024) {
+  const half = nfft / 2;
+  const f0Floor = 3 * fs / (nfft - 3);
+  const q1 = -0.15;
+  const frames = [];
+  const re = new Float64Array(nfft), im = new Float64Array(nfft);
+  for (let fi = 0; fi < f0.length; fi++) {
+    const cf0 = f0[fi] <= f0Floor ? 500 : f0[fi];
+    const t = fi * frameS;
+    // windowed waveform (pitch adaptive Hann, 3 periods)
+    const hw = Math.round(1.5 * fs / cf0);
+    const L = 2 * hw + 1;
+    const win = new Float64Array(L), wav = new Float64Array(L);
+    let wsq = 0;
+    for (let i = 0; i < L; i++) {
+      const bi = i - hw;
+      win[i] = 0.5 * Math.cos(Math.PI * bi * cf0 / (1.5 * fs)) + 0.5;
+      wsq += win[i] * win[i];
+    }
+    const norm = Math.sqrt(wsq);
+    let s1 = 0, s2 = 0;
+    const centre = Math.round(t * fs);
+    for (let i = 0; i < L; i++) {
+      win[i] /= norm;
+      const idx = Math.min(x.length - 1, Math.max(0, centre + i - hw));
+      wav[i] = x[idx] * win[i];
+      s1 += wav[i]; s2 += win[i];
+    }
+    const wc = s1 / s2;
+    re.fill(0); im.fill(0);
+    for (let i = 0; i < L && i < nfft; i++) re[i] = wav[i] - win[i] * wc;
+    fft(re, im, false);
+    let power = new Float64Array(half + 1);
+    for (let i = 0; i <= half; i++) power[i] = re[i] * re[i] + im[i] * im[i];
+    // DC correction: fold the part below f0 back
+    const upper = 2 + Math.floor(cf0 * nfft / fs);
+    const axis = new Float64Array(upper - 1);
+    for (let i = 0; i < upper - 1; i++) axis[i] = i * fs / nfft;
+    const rep = interp1Q(cf0, -fs / nfft, power.subarray(0, upper + 1), axis);
+    for (let i = 0; i < upper - 1; i++) power[i] += rep[i];
+    power = linearSmoothing(power, cf0 * 2 / 3, fs, nfft);
+    // smoothing with recovery (quefrency lifters)
+    re.fill(0); im.fill(0);
+    for (let i = 0; i <= half; i++) re[i] = Math.log(Math.max(power[i], 1e-300));
+    for (let i = half + 1; i < nfft; i++) re[i] = re[nfft - i];
+    fft(re, im, true);                     // real cepstrum (normalised inverse)
+    const cep = new Float64Array(nfft);
+    for (let i = 0; i <= half; i++) {
+      let lift = 1;
+      if (i > 0) {
+        const q = i / fs, a = Math.PI * cf0 * q;
+        lift = (Math.sin(a) / a) * ((1 - 2 * q1) + 2 * q1 * Math.cos(2 * Math.PI * q * cf0));
+      }
+      cep[i] = re[i] * lift;
+    }
+    for (let i = half + 1; i < nfft; i++) cep[i] = cep[nfft - i];
+    re.set(cep); im.fill(0);
+    fft(re, im, false);
+    const out = new Float64Array(half + 1);
+    for (let i = 0; i <= half; i++) out[i] = 0.5 * re[i];   // 0.5 * ln(power) = log amplitude
+    frames.push(out);
+  }
+  return frames;
+}
+
+// ---------------------------------------------------------------- trained Villager-News model (tools/train_vn.py)
+/** Precompute grids for a model loaded from vn_model.json. */
+export function prepareModel(m) {
+  if (m.D) return m;
+  const nMel = m.n_mel, nCep = m.n_cep, half = m.nfft / 2;
+  const melMax = 2595 * Math.log10(1 + m.sr / 2 / 700);
+  m.melFreqs = Float64Array.from({ length: nMel }, (_, i) => 700 * (10 ** ((i / (nMel - 1)) * melMax / 2595) - 1));
+  m.binFreqs = Float64Array.from({ length: half + 1 }, (_, i) => (i * m.sr) / m.nfft);
+  m.D = [];
+  for (let k = 0; k < nCep; k++) {
+    const row = new Float64Array(nMel);
+    for (let n = 0; n < nMel; n++) row[n] = Math.cos(Math.PI * (n + 0.5) * k / nMel) * Math.sqrt(2 / nMel) / (k === 0 ? Math.SQRT2 : 1);
+    m.D.push(row);
+  }
+  m.Wf = m.W.map((W) => W.map((r) => Float64Array.from(r)));
+  return m;
+}
+
+function interpGrid(xq, xs, ys) {      // np.interp for increasing xs
+  const out = new Float64Array(xq.length);
+  let j = 0;
+  for (let i = 0; i < xq.length; i++) {
+    const x = xq[i];
+    if (x <= xs[0]) { out[i] = ys[0]; continue; }
+    if (x >= xs[xs.length - 1]) { out[i] = ys[ys.length - 1]; continue; }
+    while (xs[j + 1] < x) j++;
+    out[i] = ys[j] + (ys[j + 1] - ys[j]) * (x - xs[j]) / (xs[j + 1] - xs[j]);
+  }
+  return out;
+}
+
+/** Per-frame log-amplitude gain (Array of Float64Array(bins)) from the envelope net; c0 (level) left out. */
+export function vnEnvelopeGain(la, voiced, m) {
+  prepareModel(m);
+  const n = la.length, nc = m.n_cep, ctx = m.ctx, nMel = m.n_mel;
+  const cep = la.map((row) => {
+    const mv = interpGrid(m.melFreqs, m.binFreqs, row);
+    const c = new Float64Array(nc);
+    for (let k = 0; k < nc; k++) { let s = 0; const d = m.D[k]; for (let q = 0; q < nMel; q++) s += d[q] * mv[q]; c[k] = s; }
+    return c;
+  });
+  const diff = [];
+  const inDim = (2 * ctx + 1) * nc;
+  const h0 = new Float64Array(inDim);
+  for (let t = 0; t < n; t++) {
+    for (let c = -ctx; c <= ctx; c++) {
+      const src = cep[Math.min(n - 1, Math.max(0, t + c))];
+      for (let k = 0; k < nc; k++) { const i = (c + ctx) * nc + k; h0[i] = (src[k] - m.in_mean[i]) / m.in_std[i]; }
+    }
+    let h = h0;
+    for (let l = 0; l < m.Wf.length; l++) {
+      const W = m.Wf[l], b = m.b[l], out = new Float64Array(b.length);
+      for (let j = 0; j < b.length; j++) out[j] = b[j];
+      for (let i = 0; i < h.length; i++) { const hv = h[i]; if (hv === 0) continue; const r = W[i]; for (let j = 0; j < out.length; j++) out[j] += hv * r[j]; }
+      if (l < m.Wf.length - 1) for (let j = 0; j < out.length; j++) out[j] = Math.tanh(out[j]);
+      h = out;
+    }
+    const d = new Float64Array(nc);
+    for (let k = 1; k < nc; k++) d[k] = h[k] * m.out_std[k] + m.out_mean[k] - cep[t][k];
+    diff.push(d);
+  }
+  // unvoiced frames: the average voiced change; then light smoothing over 3 frames
+  const mean = new Float64Array(nc);
+  let nv = 0;
+  for (let t = 0; t < n; t++) if (voiced[t]) { nv++; for (let k = 0; k < nc; k++) mean[k] += diff[t][k]; }
+  if (nv) {
+    // keep the average voiced change fully and VN_DYNAMIC of the frame-by-frame rest (as vocoder.py)
+    for (let k = 0; k < nc; k++) mean[k] /= nv;
+    for (let t = 0; t < n; t++) {
+      if (!voiced[t]) { diff[t] = Float64Array.from(mean); continue; }
+      for (let k = 0; k < nc; k++) diff[t][k] = mean[k] + VN_DYNAMIC * (diff[t][k] - mean[k]);
+    }
+  }
+  const gains = [];
+  for (let t = 0; t < n; t++) {
+    const a = diff[Math.max(0, t - 1)], b = diff[t], c = diff[Math.min(n - 1, t + 1)];
+    const mv = new Float64Array(nMel);
+    for (let k = 0; k < nc; k++) {
+      const dk = (a[k] + b[k] + c[k]) / 3, row = m.D[k];
+      for (let q = 0; q < nMel; q++) mv[q] += dk * row[q];
+    }
+    for (let q = 0; q < nMel; q++) mv[q] = Math.min(VN_LIMIT, Math.max(-VN_LIMIT, mv[q]));
+    gains.push(interpGrid(m.binFreqs, m.melFreqs, mv));
+  }
+  return gains;
+}
+
+/** Time-varying filter: STFT (1024, hop = frame) * exp(gain[frame]) and weighted overlap-add. */
+export function applyFrameGains(y, sr, gains, strength, frameS = HOP_S, nfft = 1024) {
+  const hop = Math.round(frameS * sr), half = nfft / 2;
+  const win = Float64Array.from({ length: nfft }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / nfft));
+  const out = new Float64Array(y.length + nfft), norm = new Float64Array(y.length + nfft);
+  const re = new Float64Array(nfft), im = new Float64Array(nfft);
+  for (let start = -half; start < y.length; start += hop) {
+    re.fill(0); im.fill(0);
+    for (let i = 0; i < nfft; i++) { const k = start + i; if (k >= 0 && k < y.length) re[i] = y[k] * win[i]; }
+    fft(re, im, false);
+    const fi = Math.min(gains.length - 1, Math.max(0, Math.round((start + half) / hop)));
+    const g = gains[fi];
+    for (let b = 0; b <= half; b++) {
+      const a = Math.exp(strength * g[b]);
+      re[b] *= a; im[b] *= a;
+      if (b > 0 && b < half) { re[nfft - b] *= a; im[nfft - b] *= a; }
+    }
+    fft(re, im, true);
+    for (let i = 0; i < nfft; i++) {
+      const k = start + i;
+      if (k < 0 || k >= y.length) continue;
+      out[k] += re[i] * win[i];
+      norm[k] += win[i] * win[i];
+    }
+  }
+  const res = new Float64Array(y.length);
+  for (let i = 0; i < y.length; i++) res[i] = norm[i] > 1e-6 ? out[i] / norm[i] : 0;
+  return res;
+}
+
+// ---------------------------------------------------------------- sentence prosody (tools/vn_prosody.py)
+export function sentenceKind(text) {
+  const t = text.trim();
+  const n = (t.match(/!/g) || []).length;
+  if (n) return "!".repeat(Math.min(3, n));
+  if (t.includes("...") || t.includes("…")) return "...";
+  return t.endsWith("?") ? "?" : ".";
+}
+/** Register of a sentence relative to the villager median (semitones), learned per sentence type. */
+export function sentenceOffset(model, text, villager, caps) {
+  const p = model && model.prosody;
+  if (!p) return 0;
+  const o = p.offsets_st;
+  return ((o[sentenceKind(text)] || 0) + (caps ? o.caps || 0 : 0)) * Math.min(1, Math.max(0, villager));
+}
+export function tempoFactor(model, villager) {
+  const p = model && model.prosody;
+  return p ? p.tempo ** Math.min(1, Math.max(0, villager)) : 1;
 }

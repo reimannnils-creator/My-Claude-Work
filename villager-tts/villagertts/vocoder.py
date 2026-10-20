@@ -31,6 +31,94 @@ AP_STRENGTH = 0.6
 EQ_LIMIT = 1.0            # max EQ gain (log amplitude, ~8.7 dB)
 
 _REF = None
+_VN = None
+_VN_MISSING = False
+VN_DYNAMIC = 0.7
+VN_LIMIT = 1.4             # max change per frame and band (log amplitude, ~12 dB): no harsh single frames
+
+
+def vn_model():
+    """The voice conversion trained on the Villager-News lines (tools/train_vn.py), or None."""
+    global _VN, _VN_MISSING
+    if _VN is None and not _VN_MISSING:
+        path = os.path.join(os.path.dirname(__file__), "data", "vn_model.json")
+        if not os.path.exists(path):
+            _VN_MISSING = True
+            return None
+        with open(path) as fh:
+            m = json.load(fh)
+        for k in ("in_mean", "in_std", "out_mean", "out_std", "ap_delta"):
+            m[k] = np.asarray(m[k], dtype=np.float64)
+        m["W"] = [np.asarray(w, dtype=np.float64) for w in m["W"]]
+        m["b"] = [np.asarray(b, dtype=np.float64) for b in m["b"]]
+        n_mel, sr, nfft = m["n_mel"], m["sr"], m["nfft"]
+        mel_max = 2595.0 * np.log10(1.0 + sr / 2 / 700.0)
+        m["mel_freqs"] = 700.0 * (10 ** (np.linspace(0, mel_max, n_mel) / 2595.0) - 1.0)
+        m["bin_freqs"] = np.arange(nfft // 2 + 1) * sr / nfft
+        k = np.arange(n_mel)
+        # orthonormal DCT-II basis (n_cep x n_mel): cep = D @ mel_values, mel_values = D.T @ cep (truncated)
+        D = np.cos(np.pi * (k[None, :] + 0.5) * np.arange(m["n_cep"])[:, None] / n_mel) * np.sqrt(2.0 / n_mel)
+        D[0] /= np.sqrt(2.0)
+        m["D"] = D
+        _VN = m
+    return _VN
+
+
+def _prosody():
+    m = vn_model()
+    return m.get("prosody") if m else None
+
+
+def sentence_kind(text: str) -> str:
+    """Sentence type as in tools/vn_prosody.py: '.', '?', '!', '!!', '!!!', '...'."""
+    t = text.strip()
+    n = t.count("!")
+    if n:
+        return "!" * min(3, n)
+    if "..." in t or "…" in t:
+        return "..."
+    return "?" if t.endswith("?") else "."
+
+
+def sentence_offset(text: str, villager: float = 0.82, caps: bool = False) -> float:
+    """Pitch register of a sentence relative to the villager's median (semitones), learned per sentence type."""
+    p = _prosody()
+    if not p:
+        return 0.0
+    off = p["offsets_st"].get(sentence_kind(text), 0.0) + (p["offsets_st"].get("caps", 0.0) if caps else 0.0)
+    return off * min(1.0, max(0.0, villager))
+
+
+def tempo_factor(villager: float = 0.82) -> float:
+    """How much longer the villagers take for the same sentence (applied to the TTS length scale)."""
+    p = _prosody()
+    return p["tempo"] ** min(1.0, max(0.0, villager)) if p else 1.0
+
+
+def _vn_envelope_gain(la: np.ndarray, voiced: np.ndarray, m: dict) -> np.ndarray:
+    """Per-frame log-amplitude gain (frames x bins) from the trained envelope net (level c0 left out)."""
+    mel_vals = np.array([np.interp(m["mel_freqs"], m["bin_freqs"], row) for row in la])
+    cep = mel_vals @ m["D"].T
+    n, ctx, nc = len(cep), m["ctx"], m["n_cep"]
+    idx = np.clip(np.arange(n)[:, None] + np.arange(-ctx, ctx + 1)[None, :], 0, n - 1)
+    h = (cep[idx].reshape(n, -1) - m["in_mean"]) / m["in_std"]
+    for i, (W, b) in enumerate(zip(m["W"], m["b"])):
+        h = h @ W + b
+        if i < len(m["W"]) - 1:
+            h = np.tanh(h)
+    pred = h * m["out_std"] + m["out_mean"]
+    d = pred - cep
+    d[:, 0] = 0.0
+    if voiced.any():
+        # the net's frame-by-frame change is partly over-smoothed (blurs the sounds): keep the average voiced
+        # change fully and VN_DYNAMIC of the rest (tested on held-out lines: same word error rate as plain)
+        mean = d[voiced].mean(axis=0)
+        d = mean + VN_DYNAMIC * (d - mean)
+        d[~voiced] = mean                  # unvoiced frames (s, f, pauses): the average voiced change
+    k = np.ones(3) / 3                     # light temporal smoothing
+    d = np.apply_along_axis(lambda c: np.convolve(np.pad(c, 1, mode="edge"), k, mode="valid"), 0, d)
+    g_mel = np.clip(d @ m["D"], -VN_LIMIT, VN_LIMIT)
+    return np.array([np.interp(m["bin_freqs"], m["mel_freqs"], row) for row in g_mel])
 
 
 def _ref_curve() -> np.ndarray:
@@ -83,18 +171,28 @@ def convert(speech: np.ndarray, sr_in: int, voice: Voice, seed: int = 0, shift_s
     sp = pw.cheaptrick(x, f0, t, sr, fft_size=NFFT_SP)
     ap = pw.d4c(x, f0, t, sr, fft_size=NFFT_SP)
     voiced = f0 > 0
+    m = vn_model()
+    w = min(1.0, v)
 
-    # ---- pitch: higher register, wider melody
+    # ---- pitch: higher register, wider melody (learned from the Villager-News lines when the model is there)
     if voiced.any():
         med = float(np.median(f0[voiced]))
         st = np.zeros(len(f0))
         st[voiced] = 12 * np.log2(f0[voiced] / med)
         good = np.flatnonzero(voiced)
         st = np.interp(np.arange(len(f0)), good, st[good])
-        target = REF_F0 * 2.0 ** ((squeak - 1.0) * 0.5)
-        w = min(1.0, v)
+        if m is not None and "prosody" in m:
+            pr = m["prosody"]
+            target = pr["register_hz"] * 2.0 ** ((squeak - 1.0) * 0.5 + pr.get("register_calib_st", 0.0) / 12.0)
+            spread = m["prosody"]["melody"]
+        elif m is not None:
+            target = np.exp(m["f0"]["tgt_mean"]) * 2.0 ** ((squeak - 1.0) * 0.5)
+            spread = m["f0"]["tgt_std"] / m["f0"]["src_std"]
+        else:
+            target = REF_F0 * 2.0 ** ((squeak - 1.0) * 0.5)
+            spread = REF_MELODY
         reg = np.exp((1 - w) * np.log(med) + w * np.log(target))
-        gain = 1.0 + (REF_MELODY - 1.0) * w * variety
+        gain = 1.0 + (spread - 1.0) * w * variety
         f0_new = reg * 2.0 ** ((gain * st + shift_st) / 12.0)
         sm = np.convolve(np.pad(f0_new, 2, mode="edge"), np.ones(5) / 5, mode="valid")
         if hm > 0:                      # slight, slow-ish pitch roughness (jitter ~1.5 % at hm=1)
@@ -103,8 +201,11 @@ def convert(speech: np.ndarray, sr_in: int, voice: Voice, seed: int = 0, shift_s
             sm = sm * (1.0 + 0.02 * hm * min(1.0, v) * jit)
         f0 = np.where(voiced, np.clip(sm, 60.0, 900.0), 0.0)
 
-    # ---- spectrum: towards the reference voice's long-term envelope
-    sp2 = sp * np.exp(2.0 * _eq_gain(sp, voiced, min(1.0, v)))[None, :]
+    # ---- spectrum: the trained envelope mapping (fallback: the reference long-term spectrum as EQ)
+    if m is not None:
+        sp2 = sp * np.exp(2.0 * w * _vn_envelope_gain(0.5 * np.log(sp + 1e-12), voiced, m))
+    else:
+        sp2 = sp * np.exp(2.0 * _eq_gain(sp, voiced, w))[None, :]
     if hm > 0:                          # 'hmm': nasal murmur at ~270 Hz and ~1.1 kHz, anti-resonance near 600 Hz
         fq = np.arange(sp.shape[1]) / (sp.shape[1] - 1) * (sr / 2)
         g = (0.55 * np.exp(-0.5 * ((fq - 270.0) / 90.0) ** 2) + 0.4 * np.exp(-0.5 * ((fq - 1100.0) / 280.0) ** 2)
@@ -112,8 +213,13 @@ def convert(speech: np.ndarray, sr_in: int, voice: Voice, seed: int = 0, shift_s
         sp2 = sp2 * np.exp(2.0 * hm * min(1.0, v) * g)[None, :]
 
     freq = np.arange(n_bins := ap.shape[1]) / (n_bins - 1) * (sr / 2)
-    delta = np.interp(freq, [b[0] for b in AP_BANDS], [b[1] for b in AP_BANDS])
-    ap2 = np.clip(ap + delta[None, :] * AP_STRENGTH * min(1.0, v), 0.0, 0.999)
+    if m is not None:                   # learned breathiness per band
+        e = m["ap_edges"]
+        delta = m["ap_delta"][np.clip(np.searchsorted(e, freq, side="right") - 1, 0, len(m["ap_delta"]) - 1)]
+        ap2 = np.clip(ap + delta[None, :] * w, 0.0, 0.999)
+    else:
+        delta = np.interp(freq, [b[0] for b in AP_BANDS], [b[1] for b in AP_BANDS])
+        ap2 = np.clip(ap + delta[None, :] * AP_STRENGTH * w, 0.0, 0.999)
     if hm > 0:                          # a husky edge in the low harmonics
         ap2 = np.clip(ap2 + (0.10 * hm * min(1.0, v)) * np.exp(-freq / 1500.0)[None, :], 0.0, 0.999)
 

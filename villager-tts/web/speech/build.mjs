@@ -2,7 +2,7 @@
 //   node web/speech/build.mjs                    -> web/dist/villager-sprache.html (loads Piper + voices from the internet)
 //   node web/speech/build.mjs --offline FOLDER   -> web/dist/villager-sprache-offline.html (everything embedded, ~55 MB)
 // FOLDER is made by: python tools/prepare_offline_assets.py FOLDER
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -17,7 +17,14 @@ const eq = JSON.parse(readFileSync(join(here, "eq_curves.json"), "utf-8"));
 let html = readFileSync(join(here, "page.html"), "utf-8");
 html = html.replace("/*__DSP__*/", () => dsp)
   .replace("__EQ_EN__", JSON.stringify(eq.en))
-  .replace("__EQ_DE__", JSON.stringify(eq.de));
+  .replace("__EQ_DE__", JSON.stringify(eq.de))
+  .replace("__VN_MODEL__", () => {
+    const f = join(here, "..", "..", "villagertts", "data", "vn_model.json");
+    if (!existsSync(f)) return "null";
+    const m = JSON.parse(readFileSync(f, "utf-8"));
+    const keep = ["sr", "frame_ms", "nfft", "n_mel", "n_cep", "ctx", "in_mean", "in_std", "out_mean", "out_std", "W", "b", "ap_edges", "ap_delta", "prosody"];
+    return JSON.stringify(Object.fromEntries(keep.filter((k) => k in m).map((k) => [k, m[k]])));
+  });
 
 const inlineScript = (code) => "<script>\n" + code.replace(/<\/script/gi, "<\\/script") + "\n</script>";
 let outName;

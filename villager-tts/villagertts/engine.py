@@ -155,9 +155,11 @@ class VillagerTTS:
                 if not words:
                     continue
                 txt = " ".join(words) + (item.end if item.end and not words[-1][-1:] in ".!?…,;:" else "")
-                x, sr_in = neural.speak(txt, lang, speed * st_speed)
+                # register per sentence type and tempo: learned from the Villager-News lines (vocoder.vn_model)
+                off = vocoder.sentence_offset(txt, self.villager, caps=any(w.caps for w in item.words))
+                x, sr_in = neural.speak(txt, lang, speed * st_speed / vocoder.tempo_factor(self.villager))
                 y = vocoder.convert(x, sr_in, voice, seed=self._seed32(text, o["seed"], voice.name, k),
-                                    shift_st=pitch, out_sr=sr, variety=voice.variety,
+                                    shift_st=pitch + off, out_sr=sr, variety=voice.variety,
                                     villager=self.villager, squeak=self.squeak, hm=self.hm)
                 y = level(y) * vol * (1.2 if item.end == "!" else 1.0)
                 # words spread over the segment by length (Piper gives no timings here)

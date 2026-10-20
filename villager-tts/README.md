@@ -6,10 +6,9 @@ heiser, mit fallenden Tonhöhen-Gleitern, dazu die typischen Geräusche (idle, j
 Zwei Modi:
 
 * **`speech` (Standard, wenn Piper da ist):** Ein neuronales TTS (Piper, deutsch/englisch) spricht den Text. Ein sauberer
-  WORLD-Vocoder (`villagertts/vocoder.py`, ohne zusätzliches Rauschen) macht daraus die Villager-Stimme. Das Ziel wurde an
-  ~2200 echten Villager-Sprachaufnahmen (Villager-News-Add-on) vermessen: hohe, lebhafte Stimme (Median ≈ 260 Hz, etwa
-  doppelter Tonhöhenumfang wie normale Sprache) und das Langzeitspektrum dieser Stimme
-  (`villagertts/data/ref_envelope.json`, erzeugt mit `tools/fit_ref_envelope.py`). Die Wörter bleiben voll verständlich.
+  WORLD-Vocoder (`villagertts/vocoder.py`) macht daraus die Villager-Stimme – **trainiert auf ~2000 echten
+  Villager-Sprachzeilen des Villager-News-Add-ons**: Klangfarbe per kleinem neuronalem Netz, Tonlage je Satzart
+  („.“ tiefer, „!“ höher), Tempo und Hauch aus den Messungen. Details und Zahlen: [docs/villager_news.md](docs/villager_news.md).
 * **`mumble`:** Das Gemurmel ohne Wörter (Silbenmuster aus dem Text), komplett ohne neuronale Modelle; so läuft auch
   die Browser-Version.
 
