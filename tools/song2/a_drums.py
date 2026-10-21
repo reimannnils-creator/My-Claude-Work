@@ -26,7 +26,7 @@ NS = S.TOTAL_SAMPLES
 DATA = Path("/tmp/claude-0/-home-user-My-Claude-Work/5499eaa0-05e3-580c-9777-18ac2159b91f/scratchpad/song2")
 STEMS, WORK = DATA / "stems", DATA / "work"
 SEED = 2025
-DRUM_TRIM = .72
+DRUM_TRIM = .62
 
 
 # ===================================================================== dsp helpers
@@ -129,11 +129,11 @@ def sweep_noise(dur, f0, f1, bw_oct, floor, seed, curve=1.0):
 
 
 # ===================================================================== drum synthesis
-def kick_trap(v, rr=0):
+def kick_trap(v, rr=0, fend=49.0):
     r = _rng("kt", rr)
     n = int(.42 * SR)
     t = tv(n)
-    f = 49 + 135 * ex(t, .02) + 45 * ex(t, .0045)
+    f = fend + 135 * ex(t, .02) + 45 * ex(t, .0045)
     amp = atk(n, .0008) * (.75 * ex(t, .075) + .32 * ex(t, .21))
     body = np.tanh((1.5 + .8 * v) * np.sin(phase(f)) * amp)
     click = bp(r.standard_normal(n), 1800, 5200) * ex(t, .0022) * .38 * (.5 + .5 * v)
@@ -142,11 +142,11 @@ def kick_trap(v, rr=0):
     return fade_end(norm(y, .92), 8)
 
 
-def kick_rock(v, rr=0):
+def kick_rock(v, rr=0, fend=54.0):
     r = _rng("kr", rr)
     n = int(.6 * SR)
     t = tv(n)
-    f = 54 + 80 * ex(t, .035) + 50 * ex(t, .006)
+    f = fend + 80 * ex(t, .035) + 50 * ex(t, .006)
     amp = atk(n, .001) * (.7 * ex(t, .11) + .35 * ex(t, .26))
     body = np.tanh(1.3 * np.sin(phase(f)) * amp)
     thump = np.sin(2 * np.pi * 88 * t + .3) * ex(t, .05) * .3
@@ -211,7 +211,7 @@ def hat_sample(tau_ms, vq, pq, rr, length_ms):
     t = tv(n)
     env = (1 - np.exp(-t / .0007)) * np.exp(-t / tau)
     y = (metal * .9 + noise * .6) * env
-    y = lp(y, 9500 + 6000 * v, 2)
+    y = lp(y, 8000 + 4500 * v, 2)
     return fade_end(norm(y, .8), 6).astype(np.float32)
 
 
@@ -268,7 +268,7 @@ def crash_sample(rr=0, dur=4.2):
     for ch in range(2):
         r = _rng("crash", rr, ch)
         low = bp(r.standard_normal(n), 1400, 5200) * ex(t, 1.3)
-        high = hp(r.standard_normal(n), 5200) * ex(t, .45)
+        high = bp(r.standard_normal(n), 5200, 11000) * ex(t, .4) * .8
         os_ = 2
         t2 = np.arange(n * os_) / (SR * os_)
         base = 310 * np.array([1, 1.34, 1.77, 2.26, 2.89, 3.67, 4.37, 5.2]) * (1 + .01 * ch)
@@ -277,7 +277,7 @@ def crash_sample(rr=0, dur=4.2):
             sq += np.sign(np.sin(2 * np.pi * (f * t2 + p)))
         metal = hp(resample_poly(sq, 1, os_) / 8, 2500, 2) * (.5 * ex(t, .9) + .5 * ex(t, .25))
         y = (low * .55 + high * .45 + metal * .45) * (1 - np.exp(-t / .002))
-        out.append(lp(y, 13500, 2))
+        out.append(lp(y, 12000, 2))
     y = np.stack(out, 1)
     return fade_end(norm(y, .8), 30).astype(np.float32)
 
@@ -344,7 +344,7 @@ def fx_impact(level, root_hz, seed=0):
     sw = sweep_noise(2.0, 9500, 260, 1.1, .12, 100 + seed, 1.0)
     sw = np.pad(sw, ((0, n - len(sw)), (0, 0))) * (ex(t, .45) * (1 - ex(t, .002)))[:, None]
     sw = pb(hp(sw, 180), Reverb(room_size=.75, damping=.5, wet_level=.45, dry_level=.8, width=1.0))
-    y = boom[:, None] * .9 + sw * .55
+    y = boom[:, None] * .5 + sw * .38
     return fade_end(y, 40) * level
 
 
@@ -477,7 +477,7 @@ def next_root(tl, b):
     return S.root_midi(nb["chord"], nb["shift"], lo=29)
 
 
-def emit_pattern(ev, b, tl, rng, pat, kick_inst, prof, vs=1.0, sig=1.8, cut=16, tie=False, gain808=1.0):
+def emit_pattern(ev, b, tl, rng, pat, kick_inst, prof, vs=1.0, sig=3.2, cut=16, tie=False, gain808=1.0):
     t0 = b["t0"]
     root = root808(b)
     P = PROF808[prof]
@@ -487,10 +487,10 @@ def emit_pattern(ev, b, tl, rng, pat, kick_inst, prof, vs=1.0, sig=1.8, cut=16, 
             continue
         t = t0 + step * S16 + jit(rng, sig)
         v = float(np.clip(vel * vs * (1 + rng.normal(0, .05)), .05, 1.15))
+        tgt = next_root(tl, b) if off == "n" else root + off
         if "k" in kind:
-            ev.d.append((t, kick_inst, v, .5, {}))
+            ev.d.append((t, kick_inst, v, .5, dict(fend=float(mtof(tgt if "b" in kind else root)))))
         if "b" in kind and gain808 > 0:
-            tgt = next_root(tl, b) if off == "n" else root + off
             slide = bool(sl) or (tie and first)
             ln_s = max(1, min(ln, cut - step)) * S16 * .97
             ev.b.append(dict(t=t, midi=int(tgt), len=ln_s, vel=v * gain808, slide=slide, glide=P["glide"] * (1.3 if tie and first else 1.0),
@@ -498,14 +498,14 @@ def emit_pattern(ev, b, tl, rng, pat, kick_inst, prof, vs=1.0, sig=1.8, cut=16, 
         first = False
 
 
-def snare_clap(ev, t0, step, v, rng, clap_v, inst="snare_t", pitch=0.0, bias=6.0, sig=2.2):
+def snare_clap(ev, t0, step, v, rng, clap_v, inst="snare_t", pitch=0.0, bias=5.0, sig=3.6):
     dt = jit(rng, sig, bias)
     ev.d.append((t0 + step * S16 + dt, inst, v, .5, dict(pitch=pitch)))
     if clap_v > 0:
         ev.d.append((t0 + step * S16 + dt + jit(rng, 1.5, 2.5), "clap", v * clap_v, .5 + rng.normal(0, .02), {}))
 
 
-def hat_ev(ev, t0, pos, v, rng, kind="c", pitch=0.0, sig=3.5, drift=0.0, tau=None, pan=None, length=None):
+def hat_ev(ev, t0, pos, v, rng, kind="c", pitch=0.0, sig=4.5, drift=0.0, tau=None, pan=None, length=None):
     t = t0 + pos * S16 + drift + jit(rng, sig)
     if kind == "o":
         kw = dict(tau=tau or 150, length=length or 600, pitch=pitch)
@@ -518,7 +518,8 @@ def hat_ev(ev, t0, pos, v, rng, kind="c", pitch=0.0, sig=3.5, drift=0.0, tau=Non
         kw = dict(tau=tt, length=int(tt * 6 + 12), pitch=pitch)
         inst = "hat_c"
     if pan is None:
-        pan = .5 + (.12 if int(pos) % 2 else -.12) + rng.normal(0, .04)
+        ev.hp = not getattr(ev, "hp", False)
+        pan = .5 + (.1 if ev.hp else -.1) + rng.normal(0, .03)
     ev.d.append((t, inst, float(np.clip(v * (1 + rng.normal(0, .06)), .05, 1.1)), float(pan), kw))
 
 
@@ -538,7 +539,7 @@ def roll_hats(ev, t0, start, kind, rng, shape="up", vmax=.9, vmin=.4, pitch_rise
     for i, p in enumerate(pos):
         x = i / max(1, m - 1)
         w = {"up": x, "down": 1 - x, "arch": 1 - abs(2 * x - 1)}[shape]
-        hat_ev(ev, t0, p, vmin + (vmax - vmin) * w, rng, "c", pitch=(x if pitch_rise else .3), sig=1.2, tau=11)
+        hat_ev(ev, t0, p, vmin + (vmax - vmin) * w, rng, "c", pitch=(x if pitch_rise else .3), sig=2.0, tau=11)
 
 
 def hats_trap(ev, b, rng, st, hard, last):
@@ -750,19 +751,19 @@ def gen_rock(ev, b, tl, rng):
     cut = 8 if (last and sec != "chorus3") else 16
     if last and sec == "chorus3":
         cut = 12
-    emit_pattern(ev, b, tl, rng, pat, "kick_r", "rock", vs=lv, sig=3.5, cut=cut, gain808=b["arr"]["bass808"])
+    emit_pattern(ev, b, tl, rng, pat, "kick_r", "rock", vs=lv, sig=5.0, cut=cut, gain808=b["arr"]["bass808"])
     clap_v = {"chorus1": 0.0, "chorus2": .35, "chorus3": .5}[sec]
     # snare backbeat (replaced by the fill in the last bar)
     for step in (4, 12):
         if last and step == 12:
             continue
-        snare_clap(ev, t0, step, (.95 + .05 * rng.random()) * lv, rng, clap_v, inst="snare_r", bias=5, sig=3.5)
+        snare_clap(ev, t0, step, (.95 + .05 * rng.random()) * lv, rng, clap_v, inst="snare_r", bias=6, sig=5.0)
     if sec != "chorus1" and not last and rng.random() < .6:
         ev.d.append((t0 + 15 * S16 + jit(rng, 3, 4), "snare_r", .2, .5, {}))
     if sec == "chorus3" and not last and rng.random() < .5:
         ev.d.append((t0 + 7 * S16 + jit(rng, 3, 4), "snare_r", .22, .5, {}))
     # hats
-    drift = rng.normal(0, .0025)
+    drift = rng.normal(0, .003)
     fill_from = 8 if last else (14 if k % 4 == 3 else 99)
     for s in range(0, 16, 2):
         if s >= fill_from:
@@ -771,15 +772,15 @@ def gen_rock(ev, b, tl, rng):
         if sec == "chorus1":
             kind = "o" if (off and s == 14 and k % 2 == 1) else "c"
             v = (.95 if s % 8 == 0 else .75 if s % 4 == 0 else .55) * .9
-            hat_ev(ev, t0, s, v, rng, kind, drift=drift, sig=4.5, tau=100 if kind == "o" else None, length=300)
+            hat_ev(ev, t0, s, v, rng, kind, drift=drift, sig=6.0, tau=100 if kind == "o" else None, length=300)
         elif sec == "chorus2":
             kind = "h" if off else "c"
             v = (.95 if s % 8 == 0 else .8 if s % 4 == 0 else .62)
-            hat_ev(ev, t0, s, v, rng, kind, drift=drift, sig=4.5, tau=55)
+            hat_ev(ev, t0, s, v, rng, kind, drift=drift, sig=6.0, tau=55)
         else:
             kind = "h" if off else "c"
             v = (1.0 if s % 8 == 0 else .85 if s % 4 == 0 else .7)
-            hat_ev(ev, t0, s, v, rng, kind, drift=drift, sig=4.5, tau=75 if off else None, length=260)
+            hat_ev(ev, t0, s, v, rng, kind, drift=drift, sig=6.0, tau=75 if off else None, length=260)
             if k >= 4 and s < fill_from:
                 hat_ev(ev, t0, s + 1, .28 + .08 * rng.random(), rng, "c", drift=drift, sig=3, tau=10)
     # shaker / tambourine energy in chorus 2 and 3
@@ -975,7 +976,7 @@ def gen_fx(ev, secs, tl, only):
             rt = S.root_midi(tl[s["bar0"]]["chord"], tl[s["bar0"]]["shift"], lo=29)
             ev.f.append((t0, "impact", dict(level=lvl, hz=float(mtof(rt)), seed=s["bar0"]), 1.0, .5))
         if "crash" in tags:
-            ev.f.append((t0, "crash", dict(rr=0 if s["name"] != "chorus3" else 1), {"chorus1": .6, "chorus2": .72, "chorus3": .85}.get(s["name"], .6), .5))
+            ev.f.append((t0, "crash", dict(rr=0 if s["name"] != "chorus3" else 1), {"chorus1": .42, "chorus2": .5, "chorus3": .6}.get(s["name"], .45), .5))
         if "fadeout" in tags:
             ev.f.append((t1 - 1.0, "tapestop", dict(level=.28, midi=57), 1.0, .5))
         if s["kind"] == "verse" and s["name"] in ("verse1", "verse3"):
@@ -1035,7 +1036,7 @@ def kick_times(ev, segs):
     return np.array(merged, float).reshape(-1, 2), det
 
 
-GAIN = dict(kick_t=1.0, kick_r=1.0, snare_t=.85, clap=.7, snare_r=.95, hat_c=.5, hat_o=.5, rim=.5, wood=.5, conga=.5, shaker=.3,
+GAIN = dict(kick_t=1.0, kick_r=1.0, snare_t=.85, clap=.7, snare_r=.95, hat_c=.6, hat_o=.6, rim=.5, wood=.5, conga=.5, shaker=.3,
             tom=.9, crash=.5)
 BUS = dict(kick_t="kick", kick_r="rkick", snare_t="snare", clap="snare", snare_r="rock", hat_c="hats", hat_o="hats", rim="perc",
            wood="perc", conga="perc", shaker="perc", tom="rock", crash="rock")
@@ -1057,9 +1058,9 @@ def render_drums(ev):
         rr = c % 4
         g = GAIN[inst] * (v ** 1.25)
         if inst == "kick_t":
-            x = kick_trap(v, rr)
+            x = kick_trap(v, rr, kw.get("fend", 49.0))
         elif inst == "kick_r":
-            x = kick_rock(v, rr)
+            x = kick_rock(v, rr, kw.get("fend", 54.0))
         elif inst == "snare_t":
             x = snare_trap(v, rr, kw.get("pitch", 0))
         elif inst == "clap":
@@ -1116,8 +1117,9 @@ def process_drums(B):
     room = pb(room, Compressor(threshold_db=-30, ratio=6, attack_ms=3, release_ms=160))
     rock_k = pb(rk, PeakFilter(cutoff_frequency_hz=330, gain_db=-3, q=1.0), Compressor(threshold_db=-10, ratio=3, attack_ms=10, release_ms=100))
     rock_b = pb(B["rock"], Compressor(threshold_db=-16, ratio=2.5, attack_ms=12, release_ms=110))
-    mix = (kick * 1.0 + snare * 1.0 + hats * 1.0 + perc * 1.0 + rock_k * 1.0 + rock_b * 1.0 + room * 2.4)
-    mix = pb(mix, Compressor(threshold_db=-14, ratio=2.0, attack_ms=22, release_ms=140))
+    mix = (kick * 1.0 + snare * 1.0 + hats * 1.0 + perc * 1.0 + rock_k * 1.6 + rock_b * 1.6 + room * 4.0)
+    mix = pb(mix, PeakFilter(cutoff_frequency_hz=250, gain_db=-2.5, q=.8), HighShelfFilter(cutoff_frequency_hz=8000, gain_db=-2.5),
+             Compressor(threshold_db=-14, ratio=2.0, attack_ms=22, release_ms=140))
     return (mix * DRUM_TRIM).astype(np.float32)
 
 

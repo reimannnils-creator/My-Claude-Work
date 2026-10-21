@@ -241,7 +241,7 @@ def make_cab(variant=0, seed=1):
     res = (104, 114)[variant % 2]
     pres = (2500, 2850)[variant % 2]
     pts_hz = [10, 40, 62, 80, res, 140, 210, 320, 470, 700, 1000, 1450, 1900, pres, 3500, 4600, 5800, 7200, 9500, 13000, 22050]
-    pts_db = [-70, -36, -16, -5, 2.5, 0.8, -1.0, -3.2, -4.6, -2.2, 0, 1.6, 3.2, 4.8, 2.2, -3.0, -7.5, -12, -19, -32, -70]
+    pts_db = [-70, -36, -16, -5, 2.5, 0.8, -1.0, -3.2, -4.6, -2.2, 0, 1.2, 2.4, 3.4, 0.6, -3.5, -8.0, -12.5, -19, -32, -70]
     db = np.interp(np.log(np.maximum(f, 10)), np.log(pts_hz), pts_db)
     # smooth deterministic ripple (cone breakup, mic comb)
     rip = lfilter([1], [1, -0.97], rng.standard_normal(len(f)))
@@ -294,12 +294,12 @@ PRESETS = {
     # chorus power chords: big, mid forward, round low end
     "wall": dict(hp=78, boost=(700, 0.9, 5.0), trim=1.0,
                  stages=[(5.0, 0.14, 100, 7400), (3.0, 0.08, 110, 6400), (1.4, 0.0, 60, 7500)],
-                 post=[("ls", 115, 4.5), ("pk", 360, -2.5, 1.0), ("pk", 1500, -2.0, 0.8), ("pk", 3200, 1.5, 1.0),
+                 post=[("ls", 115, 4.5), ("pk", 360, -2.5, 1.0), ("pk", 1500, -2.0, 0.8), ("pk", 3000, 0.5, 1.0),
                        ("hs", 7000, -1.0)],
                  cab=0, gate=-52, out=0.9),
     "wall2": dict(hp=80, boost=(740, 0.9, 5.0), trim=1.0,
                   stages=[(4.7, 0.10, 100, 7200), (3.2, 0.10, 120, 6200), (1.4, 0.0, 60, 7500)],
-                  post=[("ls", 120, 4.5), ("pk", 400, -2.5, 1.0), ("pk", 1600, -2.0, 0.8), ("pk", 3500, 1.5, 1.0),
+                  post=[("ls", 120, 4.5), ("pk", 400, -2.5, 1.0), ("pk", 1600, -2.0, 0.8), ("pk", 3300, 0.5, 1.0),
                         ("hs", 7000, -1.0)],
                   cab=1, gate=-52, out=0.9),
     # tight palm-muted chugs: strong pre-HP, less low-mid, snappier
@@ -752,7 +752,7 @@ def clean_tone(x_mono):
     u = up4(y * 3.0)
     u = np.tanh(u + 0.05) - np.tanh(0.05)
     y = down4(u) / 3.0
-    y = Pedalboard([Compressor(threshold_db=-24, ratio=3.2, attack_ms=6, release_ms=140)])(
+    y = Pedalboard([Compressor(threshold_db=-21, ratio=2.6, attack_ms=8, release_ms=100)])(
         y.astype(np.float32)[None, :], SR)[0].astype(np.float64)
     return y
 
@@ -804,7 +804,7 @@ def clean_bar(buf, b, take, prng, buf2=None, take2=None):
             extra = [(2, 2), (8, 3), (14, 4)] if k % 2 == 0 else [(4, 2), (10, 3), (13, 5)]
             pat = pat + [e for e in extra if e[0] not in dict(pat)]
         for p, i in pat:
-            note(p, i, 3.0, 0.55 + 0.12 * (p == 0), hammer=(prng.random() < 0.12 and p > 0),
+            note(p, i, 2.3, 0.55 + 0.12 * (p == 0), hammer=(prng.random() < 0.12 and p > 0),
                  slide=(2.0 if prng.random() < 0.08 else 0.0))
         if k == 7:
             for j, p in enumerate((12, 13, 14, 15)):
@@ -875,8 +875,9 @@ def render_clean(only=None):
         use_b = b["kind"] in ("bridge", "chorus") and not (b["section"] == "chorus1")
         clean_bar(A, b, tkA, prng, B if use_b else None, tkB)
         i0, i1 = int(round(b["t0"] * SR)), int(round((b["t0"] + BAR) * SR))
-        lvA[i0:i1] = lv
-        lvB[i0:i1] = lv
+        trim = 0.78 if b["kind"] == "bridge" else 1.0
+        lvA[i0:i1] = lv * trim
+        lvB[i0:i1] = lv * trim
     print(f"  clean DI built in {time.time() - t_start:.1f}s", flush=True)
     smooth = lambda x: lfilter([1 - 0.9985], [1, -0.9985], x)
     outs = []
@@ -894,7 +895,7 @@ def render_clean(only=None):
     x = outs[0] + outs[1]
     x = pingpong(x, 0.75 * BEAT, 0.38, 0.34)
     from pedalboard import Pedalboard, Reverb
-    pb = Pedalboard([Reverb(room_size=0.42, damping=0.55, wet_level=0.16, dry_level=1.0, width=1.0)])
+    pb = Pedalboard([Reverb(room_size=0.42, damping=0.55, wet_level=0.13, dry_level=1.0, width=1.0)])
     x = pb(x.astype(np.float32), SR).astype(np.float64)
     print(f"  clean done ({time.time() - t_start:.1f}s)", flush=True)
     return mono_lows(sosfilt(hp(30, 2), x, axis=1)) * CLEAN_GAIN

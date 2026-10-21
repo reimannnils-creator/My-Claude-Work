@@ -212,10 +212,10 @@ def ks_string(f, n, rng, u=0.06, t60=2.5, beta=0.14, noise=0.3, fc=2000.0):
 def bass_note(nt, rng):
     midi, vel, dur, style = nt["m"], nt["v"], nt["dur"], nt["st"]
     f = float(mtof(midi)) * 2 ** (rng.normal(0, 1.5) / 1200)
-    if style == "g":                                    # dead / ghost note: short pitched thud
-        n = int(.12 * SR)
-        y = ks_string(f, n, rng, u=.25, t60=.05, beta=.2, noise=.6, fc=1500.)
-        y = y / (np.max(np.abs(y[:int(.02 * SR)])) + 1e-9) * np.exp(-np.arange(n) / SR / .03)
+    if style == "g":                                    # dead / ghost note: short pitched thud, rings into the gap
+        n = int(.22 * SR)
+        y = ks_string(f, n, rng, u=.25, t60=.14, beta=.2, noise=.6, fc=1100.)
+        y = y / (np.max(np.abs(y[:int(.02 * SR)])) + 1e-9) * np.exp(-np.arange(n) / SR / .055)
         return y * (0.55 * vel)
     slide = nt.get("slide", 0.0)
     pad = 0.25 if slide else 0.0
@@ -309,10 +309,12 @@ def bass_section(sec, bars, kt, take):
                     S[q]["kt"] = tk
                 else:                                   # kick off the 8th grid (pickup kicks): follow its weight
                     S[q] = dict(m=r, v=.5 + .45 * vk, st="n", kt=tk)
-            pg = [.12, .26, .4][take]
+            pg = [.1, .18, .26][take]
+            ng = 0
             for q in (3, 5, 7, 9, 11, 13, 15):
-                if q not in S and ((q - 1) in S or (q + 1) in S) and rng.random() < pg:
+                if ng < 2 and q not in S and ((q - 1) in S or (q + 1) in S) and rng.random() < pg:
                     S[q] = dict(m=r, v=.4, st="g")
+                    ng += 1
             if take >= 1 and k % 4 in (1, 2) and rng.random() < .5 and 14 in S:
                 S[14]["slide"] = 2.0
             if take == 2 and k >= 4 and 7 not in S and rng.random() < .6:      # 16th push
