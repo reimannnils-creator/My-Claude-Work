@@ -29,7 +29,7 @@ INST = {  # name: (target dB, sidechain depth)
 VOX = {"vox_lead": (-22, 1.0), "vox_double": (-30, 1.0), "vox_harm": (-31, 1.0), "vox_gang": (-27, 1.0), "vox_adlib": (-30, 1.0)}
 TARGET_TILT = [(63, 4.5), (125, 3.5), (250, 2.0), (500, 1.0), (1000, 0.0), (2000, -3.0), (4000, -8.0), (8000, -15.0), (16000, -23.0)]
 # how far the lead vocal band (1-4 kHz) sits above the backing, per section kind (dB)
-VOX_ABOVE = {"intro": 3, "verse": 3, "pre": 2, "chorus": 1, "bridge": 3, "outro": 3}
+VOX_ABOVE = {"intro": 3, "verse": 2, "pre": 1.5, "chorus": 0.5, "bridge": 2, "outro": 3}
 
 
 def load(name):
@@ -124,8 +124,8 @@ def main():
         voc += x * np.float32(10 ** ((target - cur) / 20) * w)
         print(f"  {name:10s} {cur:6.1f} dB -> {target} dB")
 
-    # vocal level per section against the backing in 1-4 kHz
-    sos = butter(2, [1000 / (SR / 2), 4000 / (SR / 2)], "band", output="sos")
+    # vocal level per section against the backing in 250-2500 Hz (where the low male voice lives)
+    sos = butter(2, [250 / (SR / 2), 2500 / (SR / 2)], "band", output="sos")
     inst_mid, voc_mid = sosfilt(sos, inst.mean(1)), sosfilt(sos, voc.mean(1))
     centers, gains = [], []
     for s in secs:
@@ -136,7 +136,9 @@ def main():
         if s["kind"] not in VOX_ABOVE or v < 2e-5:
             continue
         g = float(np.clip(10 ** ((VOX_ABOVE[s["kind"]] + 20 * np.log10(i / v)) / 20), .2, 5.0))
-        print(f"  {s['name']:8s} vocal {20 * np.log10(v):6.1f} dB, backing {20 * np.log10(i):6.1f} dB -> gain {20 * np.log10(g):+5.1f} dB")
+        fa, fz = voc[a:z].mean(1), inst[a:z].mean(1)
+        full = 20 * np.log10(np.sqrt(np.mean(fa ** 2)) * g / (np.sqrt(np.mean(fz ** 2)) + 1e-9) + 1e-9)
+        print(f"  {s['name']:8s} vocal {20 * np.log10(v):6.1f} dB, backing {20 * np.log10(i):6.1f} dB -> gain {20 * np.log10(g):+5.1f} dB | vocal vs backing full band {full:+5.1f} dB")
         for b in range(s["bar0"], s["bar0"] + s["bars"]):
             centers.append((b + .5) * S.BAR * SR)
             gains.append(g)
