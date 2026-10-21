@@ -19,6 +19,11 @@ from pathlib import Path
 LOG_DIR = Path(os.environ.get("TOKEN_STATUSLINE_DIR", Path.home() / ".claude" / "token-statusline"))
 USD_PER_MTOK = {"in": 2.00, "cache_read": 0.10, "cache_write": 4.00, "out": 10.00}
 USD_TO_EUR = float(os.environ.get("USD_TO_EUR", "0.92"))
+# Weekly limit of the plan in API-equivalent dollars. Anthropic publishes no figure for Max 5x. Measured by
+# wokey.ai for the week of 2026-10-12: Pro $170, Max 20x $1,643 (+-7%); Max 5x unpublished. $575 interpolates
+# between them (weekly value grows roughly with plan size^0.76), the plausible range is $410 to $850.
+# Calibrate with your own usage page: WEEKLY_LIMIT_USD = (cost of a stretch of messages) / (percent it moved / 100).
+WEEKLY_LIMIT_USD = float(os.environ.get("WEEKLY_LIMIT_USD", "575"))
 DECIMALS = 3
 
 
@@ -40,12 +45,14 @@ def last_turn_row(session_id):
 def price_line(session_id=None):
     row = last_turn_row(session_id)
     if row is None:
-        return "[ input: –€ ; output: –€ ; price: **–€** ]"
+        return "[ input: –€ ; output: –€ ; price: **–€** ; **≈–% des Wochenlimits** ]"
     m = 1e6
     input_usd = (int(row["in"]) * USD_PER_MTOK["in"] + int(row["cache_read"]) * USD_PER_MTOK["cache_read"]
                  + int(row["cache_write"]) * USD_PER_MTOK["cache_write"]) / m
     output_usd = int(row["out"]) * USD_PER_MTOK["out"] / m
-    return f"[ input: {euro(input_usd)} ; output: {euro(output_usd)} ; price: **{euro(input_usd + output_usd)}** ]"
+    total_usd = input_usd + output_usd
+    week = f"{total_usd / WEEKLY_LIMIT_USD * 100:.{DECIMALS}f}".replace(".", ",")
+    return f"[ input: {euro(input_usd)} ; output: {euro(output_usd)} ; price: **{euro(total_usd)}** ; **≈{week}% des Wochenlimits** ]"
 
 
 def main():
