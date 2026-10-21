@@ -8,6 +8,7 @@ Absatz ~800 ms), vorn/hinten je ~80 ms Stille. ``stream`` liefert dieselben Stü
 from __future__ import annotations
 
 import time
+import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterator
@@ -25,6 +26,10 @@ HOP = C.TTS.hop
 
 class ModelNotFoundError(FileNotFoundError):
     """Gewichte fehlen (Akustikmodell oder Vokoder)."""
+
+
+# Livelier prosody, chosen by listening tests (less monotone, less robotic)
+NATURAL_PRESET = dict(dur_noise=0.15, pitch_noise=0.3, pitch_scale=1.35, energy_scale=1.3)
 
 
 @dataclass
@@ -170,8 +175,12 @@ class Synthesizer:
         return cls(am, vocoder, opts, **kw)
 
     @classmethod
-    def load(cls, model_dir: str | Path | None = None, vocoder: str = "neural", device: str = "cpu", **opts) -> "Synthesizer":
-        """Lädt ``<model_dir>/am.pt`` (+ ``vocoder.pt``); Standard ``MODELS/tts``. Fehlende Gewichte -> ``ModelNotFoundError``."""
+    def load(cls, model_dir: str | Path | None = None, vocoder: str = "auto", device: str = "cpu", preset: str | None = "natural", **opts) -> "Synthesizer":
+        """Loads ``<model_dir>/am.pt`` plus a vocoder; default ``MODELS/tts``. Missing weights -> ``ModelNotFoundError``.
+
+        ``vocoder="auto"`` prefers the source-filter vocoder (``vocoder_sf.pt``) and falls back to ``vocoder.pt``.
+        ``preset="natural"`` enables the livelier prosody (duration/pitch noise, wider pitch contour); explicit ``opts`` win,
+        ``preset=None`` gives the neutral deterministic model output."""
         from stimme.tts.model import load_acoustic_model
         from stimme.tts.vocoder import GriffinLimVocoder, load_vocoder
 
@@ -184,6 +193,12 @@ class Synthesizer:
                 "python -m stimme.tts.train_am export --run am_main"
             )
         am = load_acoustic_model(am_path, device)
+        if vocoder == "auto":
+            vocoder = "sf" if (d / "vocoder_sf.pt").is_file() else "neural"
+        if preset == "natural":
+            opts = {**NATURAL_PRESET, **opts}
+        elif preset is not None:
+            raise ValueError("preset must be 'natural' or None")
         if vocoder == "griffinlim":
             voc = GriffinLimVocoder()
         elif vocoder in ("neural", "sf"):
@@ -227,6 +242,8 @@ class Synthesizer:
         enthält ``pitch_shift``/``pitch_scale``/``pitch_noise``)."""
         ids = torch.tensor([_wrap(self.ids_fn(chunk_text))], dtype=torch.long)
         o = self.opt
+        if seed is None and (o.dur_noise > 0 or o.pitch_noise > 0 or o.energy_noise > 0):
+            seed = zlib.crc32(chunk_text.encode("utf-8"))  # same text -> same prosody (reproducible, stream == synthesize)
         kw = dict(speed=speed, pitch_shift=pitch_shift, dur_noise=o.dur_noise, pitch_noise=o.pitch_noise,
                   energy_noise=o.energy_noise, seed=seed, pitch_scale=o.pitch_scale, energy_scale=o.energy_scale)
         if return_aux:
@@ -310,7 +327,7 @@ def _main(argv: list[str] | None = None) -> int:
     ap.add_argument("-o", "--out", default="out.wav")
     ap.add_argument("--speed", type=float, default=1.0)
     ap.add_argument("--pitch", type=float, default=0.0, help="Tonhöhenverschiebung in Halbtönen")
-    ap.add_argument("--vocoder", default="neural", choices=["neural", "sf", "griffinlim"], help="neural = models/tts/vocoder.pt, sf = Quelle-Filter (models/tts/vocoder_sf.pt)")
+    ap.add_argument("--vocoder", default="auto", choices=["auto", "neural", "sf", "griffinlim"], help="neural = models/tts/vocoder.pt, sf = Quelle-Filter (models/tts/vocoder_sf.pt)")
     ap.add_argument("--model-dir", default=None)
     ap.add_argument("--prosody-noise", type=float, default=0.0, help="Rauschen auf Dauer/Pitch (z. B. 0.05) für lebendigere Prosodie")
     a = ap.parse_args(argv)
