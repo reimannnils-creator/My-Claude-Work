@@ -176,7 +176,10 @@ def test_models_list(client):
     assert d["object"] == "list"
     ids = {m["id"]: m for m in d["data"]}
     assert set(ids) == {"stimme-tts", "stimme-stt"}
-    assert ids["stimme-tts"]["voices"] == ["thorsten"] and ids["stimme-tts"]["capabilities"]["pitch"] is True
+    assert ids["stimme-tts"]["voices"] == ["thorsten", "ljspeech"] and ids["stimme-tts"]["capabilities"]["pitch"] is True
+    info = {v["id"]: v for v in ids["stimme-tts"]["voice_info"]}
+    assert info["thorsten"]["language"] == "de" and info["ljspeech"]["language"] == "en"
+    assert ids["stimme-tts"]["default_voice"] == "thorsten"
     assert ids["stimme-stt"]["sample_rate"] == 16000
 
 
@@ -227,12 +230,48 @@ def test_speech_wav_default(client, synth):
     assert synth.calls == [("Hallo Welt", 1.0, 0.0)]
 
 
-def test_speech_speed_pitch_and_unknown_voice(client, synth):
-    r = client.post("/v1/audio/speech", json={"input": "abcdefghij", "speed": 2.0, "pitch": 3.5, "voice": "alloy", "model": "tts-1"})
+def test_speech_speed_pitch(client, synth):
+    r = client.post("/v1/audio/speech", json={"input": "abcdefghij", "speed": 2.0, "pitch": 3.5, "voice": "thorsten", "model": "tts-1"})
     assert r.status_code == 200 and r.headers["x-voice"] == "thorsten"
     assert synth.calls[-1] == ("abcdefghij", 2.0, 3.5)
     wav, sr = sf.read(io.BytesIO(r.content))
     assert abs(len(wav) / sr - 0.05) < 0.01  # doppelt so schnell
+
+
+def test_speech_unknown_voice_is_400_with_clear_message(client, synth):
+    r = client.post("/v1/audio/speech", json={"input": "Hello", "voice": "alloy"})
+    e = err_of(r)
+    assert r.status_code == 400 and e["code"] == "unknown_voice" and e["param"] == "voice"
+    assert "alloy" in e["message"] and "thorsten" in e["message"] and "ljspeech" in e["message"]
+    assert synth.calls == []
+    r = client.post("/v1/audio/speech/stream", json={"input": "Hello", "voice": "nobody"})
+    assert r.status_code == 400 and err_of(r)["code"] == "unknown_voice"
+
+
+def test_speech_english_voice_uses_its_own_engine(synth, rec):
+    en = FakeSynth()
+    mgr = eng.EngineManager(rec, synth, tts_en_loader=lambda: en)
+    with TestClient(create_app(engines=mgr, api_key="")) as c:
+        r = c.post("/v1/audio/speech", json={"input": "Good morning", "voice": "ljspeech"})
+        assert r.status_code == 200 and r.headers["x-voice"] == "ljspeech"
+        assert en.calls == [("Good morning", 1.0, 0.0)] and synth.calls == []
+        r = c.post("/v1/audio/speech", json={"input": "Guten Morgen"})  # Standard bleibt Deutsch
+        assert r.status_code == 200 and r.headers["x-voice"] == "thorsten" and synth.calls == [("Guten Morgen", 1.0, 0.0)]
+        with c.stream("POST", "/v1/audio/speech/stream", json={"input": "Hello there", "voice": "ljspeech"}) as rs:
+            assert rs.status_code == 200 and rs.headers["x-voice"] == "ljspeech"
+            rs.read()
+        h = c.get("/health").json()
+        assert set(h["voices"]) == {"thorsten", "ljspeech"}
+
+
+def test_english_voice_missing_weights_is_503(synth, rec, tmp_path):
+    mgr = eng.EngineManager(rec, synth, model_root=tmp_path)  # kein models/tts_en
+    with TestClient(create_app(engines=mgr, api_key="")) as c:
+        r = c.post("/v1/audio/speech", json={"input": "Hello", "voice": "ljspeech"})
+        assert r.status_code == 503 and err_of(r)["code"] == "tts_en_missing"
+        assert c.post("/v1/audio/speech", json={"input": "Hallo"}).status_code == 200  # Deutsch unberührt
+        info = {v["id"]: v for v in c.get("/v1/models").json()["data"][0]["voice_info"]}
+        assert info["ljspeech"]["state"] == "missing" and info["thorsten"]["ready"] is True
 
 
 def test_speech_accepts_json_without_content_type(client):

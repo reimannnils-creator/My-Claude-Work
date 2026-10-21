@@ -55,6 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ckpt", default=str(RUNS / "am_main" / "ckpt_best.pt"), help="AM-Checkpoint (EMA-Gewichte)")
     ap.add_argument("--data", default=str(TTS_DATA), help="TTS-Datenverzeichnis")
     ap.add_argument("--out", default=str(RUNS / "am_mels"), help="Ausgabeverzeichnis")
+    ap.add_argument("--lang", choices=["de", "en"], default="de", help="Text-Frontend (ID-Cache) der Daten; en: --data $STIMME_DATA/tts_en")
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--batch-frames", type=int, default=6000, help="Padding-Budget je Batch (Frames)")
     ap.add_argument("--max-items", type=int, default=32)
@@ -63,6 +64,9 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
 
     torch.set_num_threads(a.threads)
+    from stimme.tts.aligner import set_language
+
+    set_language(a.lang)
     d = Path(a.data)
     out = Path(a.out)
     tmp = out.with_name(out.name + ".partial")
