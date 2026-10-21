@@ -41,6 +41,7 @@ from stimme.tts.aligner import (
     load_aligner,
     symbol_kinds,
     sp_id,
+    set_language,
     text_api,
     wrap_ids,
 )
@@ -967,6 +968,7 @@ def make_plots(ckpt: Path, data_dir: Path, out_dir: Path, n_plots: int = 5, seco
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Phonemdauern aus dem CTC-Aligner extrahieren und validieren")
     ap.add_argument("--ckpt", required=True)
+    ap.add_argument("--lang", choices=["de", "en"], default="de", help="Text-Frontend/Symbolinventar (Standard de)")
     ap.add_argument("--data-dir", default=str(C.TTS_DATA))
     ap.add_argument("--out-dir", default=None, help="Standard: gleich --data-dir")
     ap.add_argument("--threads", type=int, default=2)
@@ -983,6 +985,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--plots", type=int, default=0)
     ap.add_argument("--compare", action="store_true", help="Dauerableitungen auf Val/Test vergleichen (unüberwacht)")
     args = ap.parse_args(argv)
+    set_language(args.lang)
     torch.set_num_threads(args.threads)
     data_dir = Path(args.data_dir)
     out_dir = Path(args.out_dir) if args.out_dir else data_dir

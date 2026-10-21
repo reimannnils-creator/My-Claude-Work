@@ -44,13 +44,30 @@ DEFAULT_CONFIG: dict = dict(
 # --------------------------------------------------------------------------------------------------
 # Text-Frontend-Anbindung (Besitzer: Text-Agent) – tolerant gegenüber der Modulaufteilung
 # --------------------------------------------------------------------------------------------------
-_TEXT_API: SimpleNamespace | None = None
+_TEXT_API: SimpleNamespace | None = None  # Cache der aktuellen Sprache (Feld LANG)
 
 
-def text_api(refresh: bool = False) -> SimpleNamespace:
-    """Sammelt ``SYMBOLS, N_SYMBOLS, PAD, text_to_ids`` aus stimme.text (fehlende Felder = None)."""
+def set_language(lang: str) -> None:
+    """Setzt die Frontend-Sprache für alle Module, die ``text_api()`` ohne ``lang`` benutzen (Trainings-CLIs: ``--lang``)."""
+    from stimme.text.frontend import set_default_lang
+
+    set_default_lang(lang)
+
+
+def text_api(refresh: bool = False, lang: str | None = None) -> SimpleNamespace:
+    """Sammelt ``SYMBOLS, N_SYMBOLS, PAD, text_to_ids`` des Text-Frontends der Sprache ``lang`` (Standard: aktuelle Sprache)."""
     global _TEXT_API
-    if _TEXT_API is not None and not refresh:
+    from stimme.text.frontend import default_lang
+
+    lang = lang or default_lang()
+    if _TEXT_API is not None and not refresh and getattr(_TEXT_API, "LANG", lang) == lang:
+        return _TEXT_API
+    if lang != "de":
+        from stimme.text.frontend import get_frontend
+
+        fe = get_frontend(lang)
+        _TEXT_API = SimpleNamespace(SYMBOLS=list(fe.symbols), N_SYMBOLS=fe.n_symbols, PAD=fe.pad,
+                                    text_to_ids=fe.text_to_ids, SP_ID=fe.sp, LANG=lang)
         return _TEXT_API
     found: dict = {}
     for modname in ("stimme.text", "stimme.text.phonemes", "stimme.text.g2p"):
@@ -71,6 +88,7 @@ def text_api(refresh: bool = False) -> SimpleNamespace:
         PAD=found.get("PAD", 0),
         text_to_ids=found.get("text_to_ids"),
         SP_ID=sp_id,
+        LANG="de",
     )
     return _TEXT_API
 
@@ -82,7 +100,9 @@ def sp_id() -> int:
 
 
 def wrap_ids(ids, sp: int | None = None) -> list[int]:
-    """Konvention Akustikmodell/Aligner: ``[<sp>] + ids + [<sp>]`` (Anfangs-/Endstille bekommt eigene Dauer)."""
+    """Konvention Akustikmodell/Aligner: ``[<sp>] + ids + [<sp>]`` (Anfangs-/Endstille bekommt eigene Dauer).
+
+    ``<sp>`` hat in beiden Sprachen die ID 2; ohne ``sp`` wird sie aus dem Frontend der aktuellen Sprache gelesen."""
     s = sp_id() if sp is None else int(sp)
     return [s] + [int(i) for i in ids] + [s]
 
@@ -105,7 +125,7 @@ def symbol_kinds(symbols: list[str] | None, n: int) -> np.ndarray:
             kinds[i] = KIND_PAUSE
         elif s and all(ch in STRESS_MARKS for ch in s):
             kinds[i] = KIND_MARKER
-        elif s and not s.startswith("<") and not any(ch.isalnum() for ch in s):
+        elif s and not s.startswith("<") and not any(ch.isalnum() for ch in s) and s != "'":  # Apostroph gehört zum Wort
             kinds[i] = KIND_PAUSE
     return kinds
 

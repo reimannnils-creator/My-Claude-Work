@@ -3,6 +3,8 @@
 
 Eingabe : $STIMME_DATA/raw/thorsten/*.parquet (44,1 kHz WAV-Bytes + Text + Metadaten)
 Ausgabe : $STIMME_DATA/tts/  (Formate: docs/ARCHITEKTUR.md §6, Details: docs/DATEN_TTS.md)
+Englisch: ``--lang en --source ljspeech`` liest $STIMME_DATA/raw/ljspeech (HF ``MikhailT/lj-speech``, Spalte ``normalized_text``)
+und schreibt nach $STIMME_DATA/tts_en (siehe docs/TTS_ENGLISH.md); der deutsche Pfad bleibt unverändert.
     wav22k.i16     int16-Memmap, alle Äußerungen konkateniert (22,05 kHz)
     mel.f16        float16 [Σ n_frames, 80]  ln(Betrags-Mel), exakt ``tts_mel`` auf dem int16-Signal
     f0.f16         float16 [Σ n_frames]      F0 in Hz, 0 = stimmlos (eigener Tracker, stimme.audio.f0)
@@ -40,14 +42,24 @@ from pathlib import Path
 
 import numpy as np
 
-from stimme.config import RAW, TTS, TTS_DATA
+from stimme.config import DATA, RAW, TTS, TTS_DATA
 
 SR = TTS.sr
 N_MELS = TTS.n_mels
 HOP = TTS.hop
 VERSION = 1  # bei Änderung der Verarbeitung erhöhen -> Shard-Caches werden ungültig
-MAX_WORKERS = 2
+MAX_WORKERS = 4
 GOOD_MIC = "good_rodePodcaster"
+
+# Quellen: Parquet-Spalten und Feldzuordnung. "thorsten" = deutscher Standardpfad (unverändert).
+SOURCES: dict[str, dict] = {
+    "thorsten": dict(raw="thorsten", out="tts", cols=["audio", "id", "text", "microphone"],
+                     uid=lambda r: r["id"], text=lambda r: r["text"] or "", mic=lambda r: r.get("microphone") or ""),
+    # LJSpeech (HF MikhailT/lj-speech, Public Domain): normalized_text = Zahlen/Abkürzungen schon ausgeschrieben
+    "ljspeech": dict(raw="ljspeech", out="tts_en", cols=["audio", "file", "normalized_text"],
+                     uid=lambda r: str(r["file"]).rsplit(".", 1)[0], text=lambda r: r["normalized_text"] or "",
+                     mic=lambda r: ""),
+}
 
 DEFAULTS = dict(
     min_dur=0.8,  # s: kürzere Äußerungen sind für Aligner/Akustikmodell wertlos
@@ -72,7 +84,8 @@ def _atomic_write_text(path: Path, text: str) -> None:
 
 def _params_key(p: dict) -> str:
     keys = ("min_dur", "max_dur", "min_cps", "max_cps", "min_peak", "max_clip_frac")
-    return json.dumps({"v": VERSION, **{k: p[k] for k in keys}}, sort_keys=True)
+    extra = {"source": p["source"]} if p.get("source", "thorsten") != "thorsten" else {}  # Schlüssel der deutschen Caches bleibt gleich
+    return json.dumps({"v": VERSION, **{k: p[k] for k in keys}, **extra}, sort_keys=True)
 
 
 def shard_paths(raw: Path) -> list[Path]:
@@ -129,7 +142,8 @@ def process_shard(job: tuple[int, str, str, dict, int | None]) -> dict:
 
     pf = pq.ParquetFile(parquet_path)
     total_rows = pf.metadata.num_rows if limit is None else min(limit, pf.metadata.num_rows)
-    cols = ["audio", "id", "text", "microphone"]
+    src = SOURCES[p.get("source", "thorsten")]
+    cols = src["cols"]
     t0 = time.time()
     n_seen = n_samples_total = n_frames_total = 0
     audio_sec = 0.0
@@ -148,8 +162,8 @@ def process_shard(job: tuple[int, str, str, dict, int | None]) -> dict:
                         f"{audio_sec / 3600:.2f} h Audio, {audio_sec / max(el, 1e-6):.0f}x Echtzeit, "
                         f"Rest ~{el / n_seen * (total_rows - n_seen) / 60:.1f} min"
                     )
-                uid, mic = row["id"], row["microphone"] or ""
-                text = clean_text(row["text"] or "")
+                uid, mic = src["uid"](row), src["mic"](row)
+                text = clean_text(src["text"](row))
 
                 def reject(reason: str, **extra) -> None:
                     rejected.append({"id": uid, "reason": reason, "text": text, "microphone": mic, **extra})
@@ -460,7 +474,8 @@ def merge(out: Path, work: Path, raw: Path, p: dict, exclude_mics: set[str]) -> 
         "n_rejected": len(rejected),
         "filters": {k: p[k] for k in ("min_dur", "max_dur", "min_cps", "max_cps", "min_peak", "max_clip_frac")},
         "excluded_microphones": sorted(exclude_mics),
-        "split_rule": "sha1(id) aufsteigend über Äußerungen vom Mikrofon good_rodePodcaster: erste n_val -> val, nächste n_test -> test, Rest train",
+        "source": p.get("source", "thorsten"),
+        "split_rule": "sha1(id) aufsteigend über Äußerungen vom Mikrofon good_rodePodcaster (ohne Mikrofonfeld: alle): erste n_val -> val, nächste n_test -> test, Rest train",
         "f0": None,
         "energy": None,
     }
@@ -574,15 +589,27 @@ def verify(out: Path, n_check: int = 30, seed: int = 0) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stage", choices=["all", "shards", "f0", "merge", "verify"], default="all")
-    ap.add_argument("--raw", type=Path, default=RAW / "thorsten", help="Verzeichnis mit den Parquet-Shards")
-    ap.add_argument("--out", type=Path, default=TTS_DATA, help="Ausgabeverzeichnis (Standard: $STIMME_DATA/tts)")
+    ap.add_argument("--lang", choices=["de", "en"], default=None, help="Sprache (Standard: aus --source; de = thorsten, en = ljspeech)")
+    ap.add_argument("--source", choices=sorted(SOURCES), default=None, help="Datenquelle (Standard: thorsten bei de, ljspeech bei en)")
+    ap.add_argument("--raw", type=Path, default=None, help="Verzeichnis mit den Parquet-Shards (Standard: $STIMME_DATA/raw/<Quelle>)")
+    ap.add_argument("--out", type=Path, default=None, help="Ausgabeverzeichnis (Standard: $STIMME_DATA/tts bzw. tts_en)")
     ap.add_argument("--workers", type=int, default=2, help=f"parallele Prozesse (höchstens {MAX_WORKERS})")
     ap.add_argument("--limit-per-shard", type=int, default=None, help="nur die ersten N Äußerungen je Shard (Tests)")
     ap.add_argument("--exclude-mics", default="", help="kommagetrennte Mikrofone, die split='excluded' bekommen")
     for k, v in DEFAULTS.items():
         ap.add_argument("--" + k.replace("_", "-"), type=type(v), default=v)
     args = ap.parse_args(argv)
+    source = args.source or ("ljspeech" if args.lang == "en" else "thorsten")
+    if args.lang == "en" and source != "ljspeech" or args.lang == "de" and source != "thorsten":
+        raise SystemExit(f"--lang {args.lang} passt nicht zu --source {source}")
+    if args.raw is None:
+        args.raw = RAW / SOURCES[source]["raw"]
+    if args.out is None:
+        args.out = DATA / SOURCES[source]["out"]
     p = {k: getattr(args, k) for k in DEFAULTS}
+    p["source"] = source
+    if source == "ljspeech":
+        p["n_val"], p["n_test"] = (100 if args.n_val == DEFAULTS["n_val"] else args.n_val), (100 if args.n_test == DEFAULTS["n_test"] else args.n_test)
     workers = max(1, min(args.workers, MAX_WORKERS))
     out: Path = args.out
     work = out / "_work"

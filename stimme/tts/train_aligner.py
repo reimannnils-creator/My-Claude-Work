@@ -34,6 +34,7 @@ from stimme.tts.aligner import (
     edit_distance,
     greedy_collapse,
     load_mel_stats,
+    set_language,
     sp_id,
     text_api,
     wrap_ids,
@@ -221,9 +222,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--c-front", type=int, default=DEFAULT_CONFIG["c_front"])
     ap.add_argument("--stride", type=int, default=DEFAULT_CONFIG["stride"])
     ap.add_argument("--dropout", type=float, default=DEFAULT_CONFIG["dropout"])
+    ap.add_argument("--lang", choices=["de", "en"], default="de", help="Text-Frontend/Symbolinventar (Standard de)")
+    ap.add_argument("--init", default=None,
+                    help="Warmstart: Gewichte aus einem Aligner-Checkpoint übernehmen (Tensoren mit anderer Form, z. B. der Ausgabekopf "
+                         "bei anderem Symbolinventar, bleiben neu; Mel-Statistik kommt aus den Daten)")
     ap.add_argument("--aux-ce", type=float, default=0.0,
                     help="Gewicht des dichten Hilfsverlusts (Frame-Klassifikator mit Zielen aus dem eigenen Viterbi-Alignment)")
     args = ap.parse_args(argv)
+    set_language(args.lang)
 
     torch.set_num_threads(args.threads)
     torch.manual_seed(args.seed)
@@ -265,6 +271,13 @@ def main(argv: list[str] | None = None) -> int:
         stats = data.stats_sample(data.idx_train)
         stats_src = "Stichprobe (meta.json ohne Mel-Mean/Std)"
     model.set_stats(*stats)
+    if args.init and not (args.resume and (run / "ckpt_last.pt").exists()):
+        src = torch.load(args.init, map_location="cpu", weights_only=False)["state_dict"]
+        own = model.state_dict()
+        take = {k: v for k, v in src.items() if k in own and own[k].shape == v.shape and k not in ("feat_mean", "feat_std")}
+        model.load_state_dict(take, strict=False)
+        skipped = sorted(set(own) - set(take))
+        log(f"Warmstart aus {args.init}: {len(take)}/{len(own)} Tensoren übernommen, neu: {skipped}")
     log(f"Modell: {count_parameters(model) / 1e6:.2f} M Parameter, cfg={cfg}, Mel-Stats aus {stats_src}")
 
     decay, no_decay = [], []
@@ -295,7 +308,7 @@ def main(argv: list[str] | None = None) -> int:
             "train_state": dict(state),
             "meta": {
                 "feat_mean": model.feat_mean.tolist(), "feat_std": model.feat_std.tolist(),
-                "n_symbols": n_symbols, "blank": BLANK, "sp_id": sp_id(), "kind": kind,
+                "n_symbols": n_symbols, "blank": BLANK, "sp_id": sp_id(), "kind": kind, "lang": args.lang,
                 "val_per": state.get("last_per"), "step": state["step"], "stride_frames": 1,
             },
         }
