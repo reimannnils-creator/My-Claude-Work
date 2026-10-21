@@ -162,7 +162,7 @@ def snare_trap(v, rr=0, pitch=0.0):
     f = (178 + 62 * ex(t, .014)) * (1 + .3 * pitch)
     tone = np.sin(phase(f)) * ex(t, .062) * (.55 + .4 * v)
     tone2 = np.sin(2 * np.pi * 335 * (1 + .3 * pitch) * t) * ex(t, .04) * .22
-    noise = bp(r.standard_normal(n), 450, 6500) * ex(t, .078) * (.5 + .45 * v)
+    noise = lp(bp(r.standard_normal(n), 450, 7000), 2600, 1) * 1.9 * ex(t, .078) * (.5 + .45 * v)
     crack = bp(r.standard_normal(n), 3000, 8500) * ex(t, .014) * .3 * v
     y = np.tanh(1.5 * (tone + tone2 + noise + crack))
     return fade_end(norm(y, .9), 10)
@@ -188,7 +188,7 @@ def snare_rock(v, rr=0, pitch=0.0):
     tone = np.sin(phase(f)) * ex(t, .105) * (.6 + .4 * v)
     tone2 = np.sin(2 * np.pi * 345 * t) * ex(t, .06) * .3
     tone3 = np.sin(2 * np.pi * 490 * t) * ex(t, .035) * .12
-    wires = bp(r.standard_normal(n), 450, 7500) * (.45 * ex(t, .05) + .55 * ex(t, .17)) * (.4 + .6 * v)
+    wires = lp(bp(r.standard_normal(n), 450, 8000), 3000, 1) * 1.8 * (.45 * ex(t, .05) + .55 * ex(t, .17)) * (.4 + .6 * v)
     sizzle = bp(r.standard_normal(n), 3000, 6500) * ex(t, .09) * .18 * v
     stick = bp(r.standard_normal(n), 1800, 7000) * ex(t, .0028) * .45
     y = np.tanh(1.35 * (tone + tone2 + tone3 + wires * .85 + sizzle + stick))
@@ -450,7 +450,7 @@ STY = {
 }
 PROF808 = {  # harmonic mix, drive, decay tau, release, glide
     "trap": dict(h=.55, drive=3.2, tau=1.0, rel=.04, glide=.12),
-    "hard": dict(h=.7, drive=4.5, tau=.85, rel=.035, glide=.1),
+    "hard": dict(h=.5, drive=3.4, tau=.85, rel=.035, glide=.1),
     "rock": dict(h=.35, drive=2.4, tau=1.8, rel=.05, glide=.14),
     "drop": dict(h=.5, drive=3.0, tau=1.7, rel=.2, glide=.2),
     "half": dict(h=.3, drive=2.2, tau=2.0, rel=.08, glide=.25),
@@ -978,7 +978,7 @@ def gen_fx(ev, secs, tl, only):
         if "crash" in tags:
             ev.f.append((t0, "crash", dict(rr=0 if s["name"] != "chorus3" else 1), {"chorus1": .42, "chorus2": .5, "chorus3": .6}.get(s["name"], .45), .5))
         if "fadeout" in tags:
-            ev.f.append((t1 - 1.0, "tapestop", dict(level=.28, midi=57), 1.0, .5))
+            ev.f.append((t1 + .05, "tapestop", dict(level=.3, midi=57), 1.0, .5))
         if s["kind"] == "verse" and s["name"] in ("verse1", "verse3"):
             ev.f.append((t0 + .004, "downsweep", dict(dur=1.1, level=.34, seed=s["bar0"]), 1.0, .5))
         if s["name"] in ("post1", "post2"):
@@ -1012,7 +1012,7 @@ def render_bass808(notes):
         y = render_808(sg["midi"], dur, min(sg["vel"], 1.1), sg["slides"], sg["h"], sg["drive"], sg["tau"], sg["rel"])
         put(out, y, sg["t"], 1.0, .5)
     out = hp(out, 30, 4)
-    out = lp(out, 1600, 2)
+    out = lp(out, 1100, 2)
     # slight tone shaping: scoop 300 Hz a little so the harmonics stay audible without mud
     out = pb(out, PeakFilter(cutoff_frequency_hz=310, gain_db=-2.5, q=.9))
     return (out * .8).astype(np.float32), segs
@@ -1117,7 +1117,7 @@ def process_drums(B):
     room = pb(room, Compressor(threshold_db=-30, ratio=6, attack_ms=3, release_ms=160))
     rock_k = pb(rk, PeakFilter(cutoff_frequency_hz=330, gain_db=-3, q=1.0), Compressor(threshold_db=-10, ratio=3, attack_ms=10, release_ms=100))
     rock_b = pb(B["rock"], Compressor(threshold_db=-16, ratio=2.5, attack_ms=12, release_ms=110))
-    mix = (kick * 1.0 + snare * 1.0 + hats * 1.0 + perc * 1.0 + rock_k * 1.6 + rock_b * 1.6 + room * 4.0)
+    mix = (kick * 1.0 + snare * 1.0 + hats * 1.0 + perc * 1.0 + rock_k * 2.0 + rock_b * 2.0 + room * 4.8)
     mix = pb(mix, PeakFilter(cutoff_frequency_hz=250, gain_db=-2.5, q=.8), HighShelfFilter(cutoff_frequency_hz=8000, gain_db=-2.5),
              Compressor(threshold_db=-14, ratio=2.0, attack_ms=22, release_ms=140))
     return (mix * DRUM_TRIM).astype(np.float32)
