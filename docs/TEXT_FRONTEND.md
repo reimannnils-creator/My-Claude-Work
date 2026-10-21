@@ -273,3 +273,8 @@ Abkürzungen, Symbole, Sauberkeit, Idempotenz, Determinismus, Geschwindigkeit), 
 Problemwörter, Funktionswörter, Regelwörter, Komposita, Zahl-/Einheitenwörter, Auslautverhärtung, `ich/ach`, Betonungsposition, Glottalverschluss,
 Satzstruktur, Akronyme, Robustheit, Durchsatz 12 000 Sätze < 30 s) und STT-Normalisierung (Zeichensatz, Akronyme, ≥ 50 000 Zeichen/s).
 Die G2P-Erwartungen sind eigene Ausspracheurteile (Duden-nah), keine Referenzdaten.
+
+
+## Englisches Frontend
+
+Seit der englischen Stimme gibt es `stimme/text/frontend.py` (`get_frontend("de"|"en")`) und `stimme/text/en/` (Zeichensymbole + Normalisierer von Grund auf, kein Wörterbuch). Das deutsche Frontend ist unverändert; Beschreibung, Heuristiken und Grenzen des englischen: `docs/TTS_ENGLISH.md` (Abschnitt 2).

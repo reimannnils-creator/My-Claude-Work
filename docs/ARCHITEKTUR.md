@@ -89,7 +89,7 @@ stt.eval: wer(refs, hyps), cer(refs, hyps)
 
 ### `stimme.tts`
 ```python
-tts.synth.Synthesizer.load(model_dir=None, vocoder="neural"|"griffinlim") -> Synthesizer       # Standard: MODELS/"tts"
+tts.synth.Synthesizer.load(model_dir=None, vocoder="neural"|"griffinlim", lang=None) -> Synthesizer       # Standard: MODELS/"tts"; lang="en": MODELS/"tts_en" (englische Stimme, docs/TTS_ENGLISH.md)
 Synthesizer.synthesize(text: str, speed: float=1.0, pitch_shift: float=0.0) -> np.ndarray       # float32 mono @22050
 Synthesizer.stream(text: str, **kw) -> Iterator[np.ndarray]                                    # satzweise Chunks für niedrige Latenz
 Synthesizer.sr == 22050
@@ -97,12 +97,13 @@ Synthesizer.sr == 22050
 
 ### `stimme.server` / `stimme.cli`
 ```
-POST /v1/audio/speech          {input, voice="thorsten", response_format="wav|pcm|mp3|opus|flac", speed}  -> Audio (mp3/opus/flac via ffmpeg-Subprozess)
+POST /v1/audio/speech          {input, voice="thorsten"|"ljspeech" (sonst HTTP 400), response_format="wav|pcm|mp3|opus|flac", speed}  -> Audio (mp3/opus/flac via ffmpeg-Subprozess)
 POST /v1/audio/transcriptions  multipart: file, response_format=json|text|verbose_json                    -> {"text": ...}
 WS   /v1/realtime/stt          binär PCM16-Mono-16kHz-Frames rein; JSON {type:"partial"|"final", text, ...} raus
 GET  /  (Web-UI: Text eintippen → Sprache; Mikrofon → Text live)     GET /health   GET /v1/models
 CLI: stimme tts "Text" -o out.wav | stimme stt datei.wav | stimme serve --port 8000 | stimme info
 ```
+`stimme tts … --lang en` = englische Stimme. Text-Frontend je Sprache: `stimme.text.frontend.get_frontend(lang)` (de = Phoneme/G2P, en = Zeichen, docs/TTS_ENGLISH.md).
 Server und CLI müssen **ohne trainierte Gewichte starten** (klare deutsche Fehlermeldung bzw. Fallback), damit sie unabhängig testbar sind.
 
 ## 5b. Schnittstellen zwischen den Trainings-/Inferenz-Modulen (verbindlich)
