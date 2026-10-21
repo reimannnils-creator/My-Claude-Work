@@ -29,7 +29,7 @@ ACTION_TIMEOUT = 20_000
 
 TESTIDS = [
     "status-bar", "status-tts", "status-stt", "tab-speak", "tab-listen", "panel-speak", "panel-listen", "tts-text", "tts-count",
-    "example-1", "example-2", "example-3", "example-4", "example-5", "speed", "speed-value", "pitch", "pitch-value", "speak-button",
+    "voice", "example-1", "example-2", "example-3", "example-4", "example-5", "speed", "speed-value", "pitch", "pitch-value", "speak-button",
     "stop-button", "replay-button", "download-button", "tts-status", "tts-metrics", "metric-duration", "metric-rtf", "metric-latency",
     "waveform", "spectrogram", "mic-button", "mic-status", "level-meter", "timestamps-toggle", "copy-button", "clear-button",
     "transcript", "final-list", "live-partial", "dropzone", "file-input", "upload-status", "theme-toggle", "error-banner",
@@ -156,6 +156,29 @@ def test_tts_button_produces_audio_status(make_session, demo_server):
     assert s.text("metric-latency").endswith("ms") or s.text("metric-latency").endswith("s")
     assert s.tid("download-button").is_enabled() and s.tid("replay-button").is_enabled() and s.tid("stop-button").is_disabled()
     assert canvas_colors(s.page, "waveform") >= 2 and canvas_colors(s.page, "spectrogram") > 20
+    assert s.errors == [], s.errors
+
+
+def test_voice_selector_switches_examples_and_sends_voice(make_session, demo_server):
+    s = make_session().open(demo_server)
+    assert s.tid("voice").input_value() == "thorsten" and s.tid("tts-text").get_attribute("lang") == "de"
+    s.tid("example-1").click()
+    assert "Guten Morgen" in s.tid("tts-text").input_value()
+    s.tid("voice").select_option("ljspeech")
+    assert s.tid("tts-text").get_attribute("lang") == "en" and "English" in s.tid("tts-text").get_attribute("placeholder")
+    assert s.text("example-1") == "Greeting" and s.text("example-3") == "Numbers & dates"
+    s.tid("example-2").click()
+    assert "Boston" in s.tid("tts-text").input_value()
+    with s.page.expect_request("**/v1/audio/speech/stream") as req:
+        s.tid("speak-button").click()
+    assert '"voice":"ljspeech"' in req.value.post_data.replace(" ", "")
+    expect(s.tid("tts-status")).to_contain_text("Fertig", timeout=ACTION_TIMEOUT)
+    # Auswahl bleibt nach dem Neuladen erhalten, zurück zu Deutsch stellt die deutschen Beispiele wieder her
+    s.page.reload()
+    s.page.wait_for_selector("html[data-ready=true]")
+    assert s.tid("voice").input_value() == "ljspeech" and s.text("example-1") == "Greeting"
+    s.tid("voice").select_option("thorsten")
+    assert s.text("example-1") == "Begrüßung" and s.tid("tts-text").get_attribute("lang") == "de"
     assert s.errors == [], s.errors
 
 
