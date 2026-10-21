@@ -192,6 +192,18 @@ def test_synthesizer_load_language_from_model_meta(tmp_path):
         S.Synthesizer.load(d, vocoder="griffinlim", lang="fr")
 
 
+def test_speed_scale_stretches_model_durations_only():
+    torch.manual_seed(0)
+    am = M.build_acoustic_model(dict(SMALL, n_symbols=37))
+    am.set_stats(np.full(80, -7.0), np.full(80, 2.0), 5.3, 0.24, 3.0, 0.9)
+    base = S.Synthesizer.from_components(am, GriffinLimVocoder(n_iter=2), lang="en")
+    slow = S.Synthesizer.from_components(am, GriffinLimVocoder(n_iter=2), lang="en", speed_scale=0.5)
+    t = "Good morning, it is a lovely day."
+    mb, ms = base.text_to_mel(t), slow.text_to_mel(t)
+    assert 1.8 < ms.shape[0] / mb.shape[0] < 2.2
+    assert S.NATURAL_PRESETS["en"]["speed_scale"] == 0.96 and S.NATURAL_PRESETS["de"].get("speed_scale", 1.0) == 1.0
+
+
 def test_synthesizer_load_missing_english_weights(tmp_path):
     with pytest.raises(S.ModelNotFoundError) as e:
         S.Synthesizer.load(tmp_path / "nothing", lang="en")

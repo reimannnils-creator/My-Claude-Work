@@ -37,7 +37,7 @@ JSON-Felder:
 | Feld | Typ | Standard | Bedeutung |
 |---|---|---|---|
 | `input` | Text | – (Pflicht) | zu sprechender Text, höchstens **5000 Zeichen** |
-| `voice` | Text | `thorsten` | wird akzeptiert, aber es gibt nur die Stimme `thorsten` (andere Namen, z. B. `alloy`, sprechen ebenfalls `thorsten`) |
+| `voice` | Text | `thorsten` | `thorsten` (Deutsch, Standard) oder `ljspeech` (Englisch, `docs/TTS_ENGLISH.md`). **Jeder andere Wert ergibt HTTP 400** (`code: unknown_voice`; die Meldung nennt die gültigen Stimmen). Der Header `X-Voice` nennt die benutzte Stimme. Fehlen die Gewichte der englischen Stimme: HTTP 503 `tts_en_missing`, Deutsch bleibt nutzbar. |
 | `response_format` | `wav` `pcm` `mp3` `opus` `flac` | `wav` | `mp3`/`opus`/`flac` kodiert ein `ffmpeg`-Subprozess, `wav`/`pcm` gehen ohne ffmpeg |
 | `speed` | Zahl 0,5–2,0 | `1.0` | Sprechtempo |
 | `pitch` | Zahl −12…+12 | `0` | Tonhöhe in Halbtönen (Erweiterung) |
@@ -289,7 +289,7 @@ Fake-Mikrofon (`--use-file-for-fake-audio-capture`) und legen Screenshots (hell/
 
 ## 8. Bekannte Grenzen
 
-* Es gibt nur die Stimme `thorsten`; `voice` wird akzeptiert, aber nicht ausgewertet.
+* Stimmen: `thorsten` (Deutsch) und `ljspeech` (Englisch); `/v1/models` listet sie in `voices` (Zustand je Stimme in `voice_info`), `/health` in `voices`. Unbekannte Stimmen: HTTP 400.
 * Die Demo-Engines erzeugen Platzhalter – sie belegen nur den Datenfluss, nicht die Qualität.
 * Der Tonhöhenregler wirkt nur, soweit das Akustikmodell `pitch_shift` unterstützt (die Oberfläche deaktiviert ihn sonst).
 * Abtastraten der WebSocket-Eingabe außerhalb 8–96 kHz werden abgelehnt; mehrkanalige Eingabe wird nicht unterstützt (Mono).

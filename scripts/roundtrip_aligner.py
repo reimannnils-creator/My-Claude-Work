@@ -92,6 +92,23 @@ def main(argv=None) -> int:
     from stimme.tts.synth import Synthesizer
 
     syn = Synthesizer.load(a.model_dir, vocoder=a.vocoder, lang=a.lang)
+
+    def synth_per(ch_text: str):
+        mel, aux = syn.text_to_mel(ch_text, return_aux=True)
+        wav = syn.vocoder.mel_to_wav(mel, f0=aux["f0_hz"]) if getattr(syn.vocoder, "needs_f0", False) else syn.vocoder.mel_to_wav(mel)
+        m2 = tts_mel(torch.as_tensor(np.asarray(wav, dtype=np.float32))).numpy()
+        ids = syn.ids_fn(ch_text)
+        pr, hyp = per_of(model, m2, ids)
+        return pr, ids, hyp
+
+    # In-Domain: die Val-Texte selbst synthetisieren (gleiche Texte wie die echte Eichung oben, also Äpfel mit Äpfeln)
+    vp = []
+    for r in val:
+        for ch in syn.plan(r["text"]):
+            pr, ids, _ = synth_per(ch.text)
+            vp.append((pr, len(ids)))
+    res["synth_val_texts"] = {"n_chunks": len(vp), "per_token_weighted": float(sum(p * n for p, n in vp) / max(sum(n for _, n in vp), 1)),
+                              "per_mean": float(np.mean([p for p, _ in vp]))}
     prompts = [l.strip() for l in open(a.prompts, encoding="utf-8") if l.strip()]
     pers, hit, tot, rows_out, all_miss = [], 0, 0, [], {}
     t0 = time.time()
@@ -116,7 +133,7 @@ def main(argv=None) -> int:
     out = Path(a.out) if a.out else C.DATA / "eval" / "tts" / f"roundtrip_{a.lang}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(res, indent=1, ensure_ascii=False))
-    print(json.dumps({k: res[k] for k in ("real", "synth", "most_missed_words")}, indent=1, ensure_ascii=False))
+    print(json.dumps({k: res[k] for k in ("real", "synth_val_texts", "synth", "most_missed_words")}, indent=1, ensure_ascii=False))
     return 0
 
 

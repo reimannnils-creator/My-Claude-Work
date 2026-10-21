@@ -30,8 +30,10 @@ class ModelNotFoundError(FileNotFoundError):
 
 # Livelier prosody, chosen by listening tests (less monotone, less robotic) – German voice
 NATURAL_PRESET = dict(dur_noise=0.15, pitch_noise=0.3, pitch_scale=1.35, energy_scale=1.3)
-# Per-language presets. English: starting point = German values; calibrated against F0 statistics (docs/TTS_ENGLISH.md), not by listening.
-NATURAL_PRESETS = {"de": NATURAL_PRESET, "en": dict(NATURAL_PRESET)}
+# Per-language presets. English: calibrated against data statistics with scripts/calibrate_prosody.py (docs/TTS_ENGLISH.md), NOT by listening:
+# pitch_scale/pitch_noise -> F0 std 4.05 st and delta-std 1.2 st of the recordings; energy_scale -> energy contrast of the recordings;
+# speed_scale 0.96 -> total duration of the recordings (the duration predictor is ~4 % too fast, geometric-mean bias).
+NATURAL_PRESETS = {"de": NATURAL_PRESET, "en": dict(dur_noise=0.15, pitch_noise=0.3, pitch_scale=1.4, energy_scale=1.15, speed_scale=0.96)}
 LANG_DIRS = {"de": "tts", "en": "tts_en"}
 
 
@@ -50,6 +52,7 @@ class SynthOptions:
     energy_noise: float = 0.0
     pitch_scale: float = 1.0  # >1 dehnt den Tonhöhenverlauf (lebendiger, weniger monoton)
     energy_scale: float = 1.0  # >1 verstärkt den Lautstärkekontrast
+    speed_scale: float = 1.0  # Tempo-Kalibrierung des Akustikmodells (<1 = langsamer); wirkt nur auf die Frame-Dauern, nicht auf die Pausen
     brightness_db: float = 0.0  # Höhenanhebung (High-Shelf) ab brightness_hz; >0 = heller
     brightness_hz: float = 2500.0
     am_bf16: bool = False
@@ -249,7 +252,7 @@ class Synthesizer:
         o = self.opt
         if seed is None and (o.dur_noise > 0 or o.pitch_noise > 0 or o.energy_noise > 0):
             seed = zlib.crc32(chunk_text.encode("utf-8"))  # same text -> same prosody (reproducible, stream == synthesize)
-        kw = dict(speed=speed, pitch_shift=pitch_shift, dur_noise=o.dur_noise, pitch_noise=o.pitch_noise,
+        kw = dict(speed=speed * o.speed_scale, pitch_shift=pitch_shift, dur_noise=o.dur_noise, pitch_noise=o.pitch_noise,
                   energy_noise=o.energy_noise, seed=seed, pitch_scale=o.pitch_scale, energy_scale=o.energy_scale)
         if return_aux:
             kw["return_aux"] = True
