@@ -32,13 +32,17 @@ def fmt(n):
 
 
 def is_prompt(entry):
-    """A user entry that carries text (not only tool results) starts a new turn."""
-    if entry.get("type") != "user" or entry.get("isSidechain"):
+    """A user entry that carries text (not only tool results) starts a new turn.
+
+    Meta entries (hook feedback, skill loads, command caveats) and local command output such as
+    /usage are not prompts, so they must not split a turn."""
+    if entry.get("type") != "user" or entry.get("isSidechain") or entry.get("isMeta"):
         return False
     content = (entry.get("message") or {}).get("content")
-    if isinstance(content, str):
-        return bool(content.strip())
-    return any(isinstance(b, dict) and b.get("type") == "text" for b in content or [])
+    texts = [content] if isinstance(content, str) else [
+        b.get("text", "") for b in content or [] if isinstance(b, dict) and b.get("type") == "text"]
+    texts = [t for t in texts if t.strip() and not t.lstrip().startswith(("<command-name>", "<local-command"))]
+    return bool(texts)
 
 
 def last_turn(transcript):
