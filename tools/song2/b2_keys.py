@@ -32,7 +32,7 @@ BAR, BEAT, S8, S16 = S.BAR, S.BEAT, S.S8, S.S16
 TWO_PI = 2 * np.pi
 
 # final stem gains (fixed constants found by measurement, not data-derived peak normalisation)
-BASE_GAIN = dict(keys=1.0, pad=1.0, strings=1.0)
+BASE_GAIN = dict(keys=1.35, pad=0.85, strings=0.45)
 
 NOTELOG = []     # (stem, bar, midi) for the chord-tone check
 
@@ -423,7 +423,7 @@ PAD_R = {
     "pre": [(55, 65), (60, 70), (64, 74), (67, 77), (72, 83)],
     "chorus": [(55, 65), (60, 70), (64, 74), (67, 77), (72, 83)],
     "post": [(55, 65), (60, 70), (64, 74), (67, 77)],
-    "bridge": [(53, 63), (58, 68), (63, 73), (67, 77), (72, 83)],
+    "bridge": [(55, 65), (60, 70), (64, 74), (67, 77), (72, 83)],
 }
 PAD_W = [.7, .9, .85, .72, .55]
 
@@ -488,7 +488,7 @@ def pad_chain(bus):
     x = bus.astype(np.float64)
     t = np.arange(N) / SR
     # slow filter movement: brightness curve per section + LFO + swell
-    BRT = dict(intro=(.30, .50), verse=(.10, .20), pre=(.30, .80), chorus=(.62, .72), post=(.50, .50),
+    BRT = dict(intro=(.30, .50), verse=(.20, .30), pre=(.30, .80), chorus=(.62, .72), post=(.50, .50),
                bridge=(.35, .78), outro=(.45, .12))
     pts, shape = [], []
     cidx = 0
@@ -519,7 +519,7 @@ def pad_chain(bus):
         nxt = [q for q in SECS if q["bar0"] == s["bar0"] + s["bars"]]
         sw = 2 if s["kind"] == "pre" else 1
         if nxt and nxt[0]["kind"] != "post" and s["kind"] != "outro":
-            shape += [(s["t0"], 1.0), (s["t1"] - sw * BAR, 1.0), (s["t1"] - .03, 1.55)]
+            shape += [(s["t0"], 1.0), (s["t1"] - sw * BAR, 1.0), (s["t1"] - .03, 1.8)]
         elif s["kind"] == "outro":
             shape += [(s["t0"], 1.0), (s["t1"] - 2 * BAR, 1.0), (s["t1"] - .05, .25), (s["t1"] + 2.0, 0.0)]
         else:
@@ -530,7 +530,7 @@ def pad_chain(bus):
     # stereo width: mid/side
     m, sd = (x[:, 0] + x[:, 1]) / 2, (x[:, 0] - x[:, 1]) / 2
     x = np.stack([m + 1.1 * sd, m - 1.1 * sd], 1)
-    return pedal(x, [HighpassFilter(190), PeakFilter(330, -3.0, 0.7), PeakFilter(2600, -1.5, 0.8),
+    return pedal(x, [HighpassFilter(190), PeakFilter(330, -3.0, 0.7), PeakFilter(520, -1.5, 0.8), PeakFilter(2600, -1.5, 0.8),
                      Chorus(rate_hz=0.22, depth=0.3, centre_delay_ms=11, mix=0.3),
                      Reverb(room_size=.78, damping=.55, wet_level=.24, dry_level=.85, width=1.0),
                      Compressor(threshold_db=-24, ratio=2.0, attack_ms=40, release_ms=300), LowpassFilter(11000)])
@@ -585,7 +585,7 @@ def bowed(midi, dur, vel, rng, attack=.22, release=.35, vib=1.0, nv=4, spread=.8
     return taper(y * (env * vel ** 1.0)[:, None])
 
 
-BED_R = [(46, 57), (55, 66), (62, 73), (67, 79)]       # cello, viola, violin 2, violin 1
+BED_R = [(48, 59), (55, 66), (62, 73), (67, 79)]       # cello, viola, violin 2, violin 1
 
 
 def ev(t, d, m, vel, **kw):
@@ -650,8 +650,8 @@ def strings_plan():
                 bv = {1: .60, 2: .72, 3: .86}[take]
                 for m in prev:
                     add(0, 16, m, bv, "bed", ov=.14, attack=.28, release=.4, nv=4)
-                if take == 3:                                    # extra low octave for the biggest chorus
-                    add(0, 16, prev[0] - 12, bv - .1, "bed_lo", ov=.14, attack=.3, release=.4, nv=3)
+                if take == 3:                                    # extra root octave up for the biggest chorus
+                    add(0, 16, prev[0] + 12, bv - .08, "bed_hi", ov=.14, attack=.3, release=.4, nv=3)
                 cont = (C1 if take == 1 else C2 if take == 2 else [c + 2 for c in C2])[k]
                 runs = {1: {3: (8, 2, 4), 7: (8, 1, 8)}, 2: {1: (8, 2, 4), 3: (8, 1, 8), 5: (8, 2, 4), 7: (8, 1, 8)},
                         3: {1: (8, 1, 8), 3: (4, 2, 6), 5: (8, 1, 8), 7: (0, 2, 8)}}[take].get(k)
@@ -729,7 +729,7 @@ def strings_chain(bus):
         else:
             shape += [(s["t0"], 1.0), (s["t1"] - .03, 1.0)]
     x *= level_curve("strings", shape)[:, None]
-    return pedal(x, [HighpassFilter(125), PeakFilter(280, -2.0, 0.7), PeakFilter(520, 1.5, 0.8),
+    return pedal(x, [HighpassFilter(140), HighpassFilter(140), PeakFilter(300, -2.0, 0.7), PeakFilter(520, 1.5, 0.8),
                      PeakFilter(3200, 1.2, 0.8), HighShelfFilter(7500, -4.0),
                      Chorus(rate_hz=0.38, depth=0.32, centre_delay_ms=9, mix=0.38),
                      Compressor(threshold_db=-24, ratio=2.0, attack_ms=25, release_ms=220),

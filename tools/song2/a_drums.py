@@ -26,6 +26,7 @@ NS = S.TOTAL_SAMPLES
 DATA = Path("/tmp/claude-0/-home-user-My-Claude-Work/5499eaa0-05e3-580c-9777-18ac2159b91f/scratchpad/song2")
 STEMS, WORK = DATA / "stems", DATA / "work"
 SEED = 2025
+DRUM_TRIM = .72
 
 
 # ===================================================================== dsp helpers
@@ -161,7 +162,7 @@ def snare_trap(v, rr=0, pitch=0.0):
     f = (178 + 62 * ex(t, .014)) * (1 + .3 * pitch)
     tone = np.sin(phase(f)) * ex(t, .062) * (.55 + .4 * v)
     tone2 = np.sin(2 * np.pi * 335 * (1 + .3 * pitch) * t) * ex(t, .04) * .22
-    noise = bp(r.standard_normal(n), 450, 6500) * ex(t, .09) * (.5 + .45 * v)
+    noise = bp(r.standard_normal(n), 450, 6500) * ex(t, .078) * (.5 + .45 * v)
     crack = bp(r.standard_normal(n), 3000, 8500) * ex(t, .014) * .3 * v
     y = np.tanh(1.5 * (tone + tone2 + noise + crack))
     return fade_end(norm(y, .9), 10)
@@ -175,7 +176,7 @@ def clap(v, rr=0):
     for off in (0, .0085 + .002 * r.random(), .0175 + .003 * r.random(), .029 + .003 * r.random()):
         i = int(off * SR)
         y[i:] += bp(r.standard_normal(n - i), 900, 3600) * ex(tv(n - i), .0085) * (.8 + .4 * r.random())
-    y += bp(r.standard_normal(n), 1000, 2700) * ex(t, .075) * .5 * (t > .028)
+    y += bp(r.standard_normal(n), 1000, 2700) * ex(t, .06) * .5 * (t > .028)
     return fade_end(norm(y, .85), 10)
 
 
@@ -1013,7 +1014,7 @@ def render_bass808(notes):
     out = lp(out, 1600, 2)
     # slight tone shaping: scoop 300 Hz a little so the harmonics stay audible without mud
     out = pb(out, PeakFilter(cutoff_frequency_hz=310, gain_db=-2.5, q=.9))
-    return (out * .9).astype(np.float32), segs
+    return (out * .8).astype(np.float32), segs
 
 
 def kick_times(ev, segs):
@@ -1097,8 +1098,8 @@ def process_drums(B):
     kick = pb(kick, Compressor(threshold_db=-12, ratio=3, attack_ms=6, release_ms=90))
     # trap snare: short plate-ish reverb (kept out of the low mids)
     sn = B["snare"]
-    wet = pb(sn, Reverb(room_size=.32, damping=.65, wet_level=1.0, dry_level=0.0, width=1.0))
-    snare = sn + .26 * lp(hp(wet, 380), 7000)
+    wet = pb(sn, Reverb(room_size=.26, damping=.7, wet_level=1.0, dry_level=0.0, width=1.0))
+    snare = sn + .2 * lp(hp(wet, 400), 6500)
     snare = hp(snare, 110)
     snare = pb(snare, HighShelfFilter(cutoff_frequency_hz=5500, gain_db=-3.0))
     hats = hp(B["hats"], 4800, 2)
@@ -1117,7 +1118,7 @@ def process_drums(B):
     rock_b = pb(B["rock"], Compressor(threshold_db=-16, ratio=2.5, attack_ms=12, release_ms=110))
     mix = (kick * 1.0 + snare * 1.0 + hats * 1.0 + perc * 1.0 + rock_k * 1.0 + rock_b * 1.0 + room * 2.4)
     mix = pb(mix, Compressor(threshold_db=-14, ratio=2.0, attack_ms=22, release_ms=140))
-    return mix.astype(np.float32)
+    return (mix * DRUM_TRIM).astype(np.float32)
 
 
 def render_fx(ev):

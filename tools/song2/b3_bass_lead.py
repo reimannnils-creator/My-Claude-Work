@@ -32,7 +32,7 @@ BEAT, S8, S16, BAR = st.BEAT, st.S8, st.S16, st.BAR
 SEED = 3030
 
 # overall stem gains (calibrated by measurement, see report)
-BASS_GAIN = 1.0
+BASS_GAIN = 2.3
 LEAD_GAIN = 1.0
 ARP_GAIN = 1.0
 INTRO_LEAD = 0.4          # ARR says lead=0 in the intro, the brief asks for a short motif there: quiet override
@@ -223,8 +223,8 @@ def bass_note(nt, rng):
     if style == "m":                                    # palm mute
         y = ks_string(f, n, rng, u=.21, t60=.5, beta=.12, noise=.3, fc=900. + 1200. * vel)
     else:
-        y = ks_string(f, n, rng, u=.05 + .06 * (1 - vel), t60=3.0, beta=.14 + .02 * (1 - vel), noise=.3 + .25 * vel,
-                      fc=800. + 2600. * vel ** 2)
+        y = ks_string(f, n, rng, u=.05 + .06 * (1 - vel), t60=3.0, beta=.14 + .02 * (1 - vel), noise=.2 + .15 * vel,
+                      fc=600. + 1800. * vel ** 2)
     y = y / (np.max(np.abs(y[:int(.03 * SR)])) + 1e-9)
     if slide:                                           # slide up into the note from `slide` semitones below
         t = np.arange(n) / SR
@@ -237,7 +237,7 @@ def bass_note(nt, rng):
     # pick click
     nc = int(.005 * SR)
     cl = hp(rng.normal(size=nc), 1600, 2) * np.exp(-np.arange(nc) / SR / .0013)
-    y[:nc] += cl / (rms(cl) + 1e-9) * 0.16 * vel
+    y[:nc] += cl / (rms(cl) + 1e-9) * 0.08 * vel
     return y * (vel ** 0.8)
 
 
@@ -307,8 +307,8 @@ def bass_section(sec, bars, kt, take):
                 if q in S:
                     S[q]["v"] = max(S[q]["v"], .82 + .18 * vk)
                     S[q]["kt"] = tk
-                else:
-                    S[q] = dict(m=r, v=.84, st="n", kt=tk)
+                else:                                   # kick off the 8th grid (pickup kicks): follow its weight
+                    S[q] = dict(m=r, v=.5 + .45 * vk, st="n", kt=tk)
             pg = [.12, .26, .4][take]
             for q in (3, 5, 7, 9, 11, 13, 15):
                 if q not in S and ((q - 1) in S or (q + 1) in S) and rng.random() < pg:
@@ -403,16 +403,17 @@ def bass_master(x):
     high = x - low
     drv = os_shape(high, 3.2, bias=.15)
     drv *= rms(high) / (rms(drv) + 1e-12)
-    x = low + .4 * high + .5 * drv
+    x = low + .25 * high + .3 * drv
     chain = pb.Pedalboard([
         pb.HighpassFilter(50),
         pb.LowShelfFilter(cutoff_frequency_hz=90, gain_db=-2.0),
         pb.PeakFilter(cutoff_frequency_hz=300, gain_db=-2.5, q=1.0),
-        pb.PeakFilter(cutoff_frequency_hz=900, gain_db=1.5, q=.9),
-        pb.LowpassFilter(4200),
-        pb.Compressor(threshold_db=-21, ratio=3.5, attack_ms=14, release_ms=110),
+        pb.PeakFilter(cutoff_frequency_hz=800, gain_db=1.0, q=.9),
+        pb.LowpassFilter(2800),
+        pb.Compressor(threshold_db=-25, ratio=4.0, attack_ms=7, release_ms=90),
     ])
-    return run_board(chain, x)
+    y = run_board(chain, x)
+    return os_shape(y, 1.7, osr=2) / 1.7                  # soft peak rounding
 
 
 def render_bass(sel, kt):
@@ -561,7 +562,6 @@ def stereo_send_fx(dry, delay_send, rev_send, d_s, fb, taps, rev_kw, echo_lp=420
 def render_lead(sel):
     tl = st.timeline()
     bus = np.zeros(NT + SR)
-    lvl = np.zeros(NT + SR)
     for s in st.sections():
         if sel and s["name"] not in sel:
             continue
@@ -579,14 +579,13 @@ def render_lead(sel):
             p.update(tau=.07, vib_depth=26., fbase=1900., famt=4200., rel=.3, sus=.82)
         elif s["kind"] == "intro":
             p.update(tau=.06, vib_depth=22., fbase=1300., famt=2400., rel=.4, atk=.02)
-        else:
-            p.update(vib_depth=14. + 4 * (s["arr"]["lead"] >= .8))
+        else:                                          # chorus: later takes a bit wider / brighter / more vibrato
+            tk = {"chorus1": 0, "chorus2": 1, "chorus3": 2}[s["name"]]
+            p.update(vib_depth=13. + 3 * tk, famt=3600. + 500 * tk, tau=.04 + .008 * tk)
         t_a = notes[0]["t"] - .02
         t_b = notes[-1]["t"] + notes[-1]["dur"] + .3
         y, ta = synth_lead(notes, t_a, t_b, p, SEED + s["bar0"])
         put(bus, y, ta, a)
-        i0, i1 = int(s["t0"] * SR) - 1500, int(s["t1"] * SR) + 1500
-        lvl[max(0, i0):i1] = 1.0
     # shape: drive, EQ, compression
     x = bus[:NT]
     drv = os_shape(x, 2.0)
@@ -746,7 +745,7 @@ def render_arp(sel):
             f = float(mtof(midi))
             v = float(np.clip(vel * (1 + rng.normal(0, .08)), .1, 1.0))
             tt = b["t0"] + step * S16 + rng.normal(0, .0035)
-            r2 = np.random.default_rng([SEED, 33, int(tt * 1000), midi])
+            r2 = np.random.default_rng([SEED, 33, int(round(tt * 1000)) + 1000, midi])
             y = arp_pluck(f, dec * .45, v, r2) if voice == "pluck" else arp_bell(f, dec, v, r2)
             pan = float(np.clip(.5 + .36 * np.sin(2 * np.pi * (step + 16 * b["bar"]) / 5.0) + r2.normal(0, .05), .1, .9))
             gl, gr = np.cos(pan * np.pi / 2) * 1.4142, np.sin(pan * np.pi / 2) * 1.4142

@@ -31,8 +31,8 @@ WORK = AUDIO / "work"
 BEAT, BAR, S8, S16 = S.BEAT, S.BAR, S.S8, S.S16
 
 # fixed output gains (calibrated from the full render, so --only previews have the same level as the final stem)
-DIST_GAIN = 0.1
-CLEAN_GAIN = 1.0
+DIST_GAIN = 0.078
+CLEAN_GAIN = 2.6
 
 
 # ===================================================================== small DSP helpers
@@ -241,7 +241,7 @@ def make_cab(variant=0, seed=1):
     res = (104, 114)[variant % 2]
     pres = (2500, 2850)[variant % 2]
     pts_hz = [10, 40, 62, 80, res, 140, 210, 320, 470, 700, 1000, 1450, 1900, pres, 3500, 4600, 5800, 7200, 9500, 13000, 22050]
-    pts_db = [-70, -36, -16, -5, 2.5, 0.8, -1.0, -3.2, -4.6, -2.2, 0, 1.6, 3.2, 4.8, 2.2, -3.5, -8.5, -14, -22, -34, -70]
+    pts_db = [-70, -36, -16, -5, 2.5, 0.8, -1.0, -3.2, -4.6, -2.2, 0, 1.6, 3.2, 4.8, 2.2, -3.0, -7.5, -12, -19, -32, -70]
     db = np.interp(np.log(np.maximum(f, 10)), np.log(pts_hz), pts_db)
     # smooth deterministic ripple (cone breakup, mic comb)
     rip = lfilter([1], [1, -0.97], rng.standard_normal(len(f)))
@@ -292,13 +292,15 @@ def hiss(n, rng, level=0.0004):
 # amp presets: pre-HP, pre-boost (f, q, dB), trim, gain stages (gain, bias, hp, lp), post EQ, cab variant, gate, out gain
 PRESETS = {
     # chorus power chords: big, mid forward, round low end
-    "wall": dict(hp=88, boost=(780, 0.9, 6.0), trim=1.0,
+    "wall": dict(hp=78, boost=(700, 0.9, 5.0), trim=1.0,
                  stages=[(5.0, 0.14, 100, 7400), (3.0, 0.08, 110, 6400), (1.4, 0.0, 60, 7500)],
-                 post=[("ls", 105, 2.5), ("pk", 380, -2.0, 1.0), ("pk", 2300, 1.8, 1.0), ("hs", 7000, -1.0)],
+                 post=[("ls", 115, 4.5), ("pk", 360, -2.5, 1.0), ("pk", 1500, -2.0, 0.8), ("pk", 3200, 1.5, 1.0),
+                       ("hs", 7000, -1.0)],
                  cab=0, gate=-52, out=0.9),
-    "wall2": dict(hp=88, boost=(820, 0.9, 6.0), trim=1.0,
+    "wall2": dict(hp=80, boost=(740, 0.9, 5.0), trim=1.0,
                   stages=[(4.7, 0.10, 100, 7200), (3.2, 0.10, 120, 6200), (1.4, 0.0, 60, 7500)],
-                  post=[("ls", 110, 2.5), ("pk", 420, -2.0, 1.0), ("pk", 2700, 1.5, 1.0), ("hs", 7000, -1.0)],
+                  post=[("ls", 120, 4.5), ("pk", 400, -2.5, 1.0), ("pk", 1600, -2.0, 0.8), ("pk", 3500, 1.5, 1.0),
+                        ("hs", 7000, -1.0)],
                   cab=1, gate=-52, out=0.9),
     # tight palm-muted chugs: strong pre-HP, less low-mid, snappier
     "chug": dict(hp=118, boost=(950, 0.9, 6.5), trim=1.0,
@@ -415,7 +417,7 @@ class Take:
 
 
 def strum(buf, take, t, midis, dur, vel, mode="open", direction="D", stagger=0.008, rel=0.05, slide=0.0, q=None,
-          hammer=False, t60=None, bright=1.0):
+          hammer=False, t60=None, bright=1.0, vib=0.0):
     order = list(midis) if direction == "D" else list(reversed(midis))
     t0 = take.t(t)
     for i, m in enumerate(order):
@@ -425,6 +427,9 @@ def strum(buf, take, t, midis, dur, vel, mode="open", direction="D", stagger=0.0
         x = pluck(m, dur, v, take.rng, mode, take.cents(m), rel, q=q, hammer=hammer, t60=t60, bright=bright)
         if slide:
             x = slide_in(x, slide, 0.085)
+        if vib:
+            tt = np.arange(len(x)) / SR
+            x = bend(x, vib * np.clip(tt / 0.9, 0, 1) * np.sin(2 * np.pi * 5.2 * tt + take.rng.uniform(0, 6.28)))
         put(buf, x, t0 + i * stagger * take.rng.uniform(0.8, 1.2))
 
 
@@ -481,7 +486,7 @@ CHORUS_PLAN = {
 }
 
 
-def dist_bar_chorus(L, b, takes, crunch_takes, crunch_on, prng):
+def dist_bar_chorus(L, b, takes, crunch_takes, crunch_on, prng, hi_takes=None):
     sec = b["section"]
     plan = CHORUS_PLAN[sec][b["k"]]
     t0 = b["t0"]
@@ -501,8 +506,9 @@ def dist_bar_chorus(L, b, takes, crunch_takes, crunch_on, prng):
             t = t0 + p * S8
             dur = d8 * S8 * (0.97 if d8 <= 1.0 else 1.0)
             rel = 0.5 if (plan == "end" and p == 0) else (0.07 if d8 <= 1.0 else 0.14)
-            strum(buf, take, t, power(r, 3 if st == "D" else 3), dur, v, "ring" if (plan == "end" and p == 0) else "open",
-                  st, stagger=0.0075, rel=rel, slide=(2.0 if (first and p == 0) else 0.0), q=None)
+            strum(buf, take, t, power(r, 4 if sec == "chorus3" else 3), dur, v,
+                  "ring" if (plan == "end" and p == 0) else "open", st, stagger=0.0075, rel=rel,
+                  slide=(2.0 if (first and p == 0) else 0.0), vib=(14.0 if (plan == "end" and p == 0) else 0.0))
     if crunch_on:
         for ti, take in enumerate(crunch_takes):
             buf = L["crunch" if ti == 0 else "crunch2"]
@@ -512,6 +518,13 @@ def dist_bar_chorus(L, b, takes, crunch_takes, crunch_on, prng):
                 rel = 0.5 if (plan == "end" and p == 0) else (0.07 if d8 <= 1.0 else 0.14)
                 strum(buf, take, t, barre(r, third), dur, v * 0.95, "ring" if (plan == "end" and p == 0) else "open",
                       st, stagger=0.011, rel=rel)
+    if hi_takes is not None and plan != "end":
+        for ti, take in enumerate(hi_takes):
+            buf = L["hi" if ti == 0 else "hi2"]
+            for (p, d8, v, st) in hits:
+                dur = d8 * S8 * (0.97 if d8 <= 1.0 else 1.0)
+                strum(buf, take, t0 + p * S8, [r + 12, r + 19, r + 24], dur, v * 0.9, "open", st, stagger=0.009,
+                      rel=(0.07 if d8 <= 1.0 else 0.14))
     # fill in the last bar
     if plan == "fill":
         runs = {"chorus1": [0, 3, 5, 7], "chorus2": [7, 5, 3, 0], "chorus3": [0, 3, 5, 7]}[sec]
@@ -573,7 +586,7 @@ def dist_bar_verse3(L, b, takes, prng):
     r = S.chord_tones(b["chord"], b["shift"], base=40)[0]
     pat = [[0, 3, 6, 10, 14], [0, 3, 6, 8, 11, 14], [0, 3, 6, 10, 12, 14], [0, 3, 6, 10]][k % 4]
     if k == 7:
-        pat = [0, 3, 6, 8, 11, 12, 13, 14]
+        pat = [0, 3, 6, 8, 10, 11]
     ghosts = [p for p in (2, 5, 9, 13) if p not in pat]
     prng.shuffle(ghosts)
     ghosts = ghosts[:2] if k < 4 else ghosts[:3]
@@ -581,8 +594,6 @@ def dist_bar_verse3(L, b, takes, prng):
         buf = L["verse" if ti == 0 else "verse2"]
         for p in pat:
             v = 1.0 if p == 0 else (0.85 if p in (6, 11) else 0.7)
-            if k == 7 and p >= 11:
-                v = 0.6 + 0.12 * (p - 11)
             strum(buf, take, t0 + p * S16, power(r, 2), S16 * 1.5, v, "pm", "D", stagger=0.004, rel=0.012)
         for p in ghosts:
             strum(buf, take, t0 + p * S16, power(r, 2), S16 * 0.5, 0.4, "dead", "D", stagger=0.003, rel=0.01)
@@ -592,9 +603,11 @@ def dist_bar_verse3(L, b, takes, prng):
 
 def build_dist(only=None):
     tl = S.timeline()
-    L = {n: np.zeros(N_TOTAL) for n in ("wall", "wall2", "chug", "chug2", "verse", "verse2", "crunch", "crunch2", "lead", "lead2")}
+    L = {n: np.zeros(N_TOTAL) for n in ("wall", "wall2", "chug", "chug2", "verse", "verse2", "crunch", "crunch2", "hi", "hi2",
+                                        "lead", "lead2")}
     takesA = [Take(11, bias_ms=2.0, tune=-2.0, jitter_ms=5.5), Take(22, bias_ms=-1.0, tune=+2.5, jitter_ms=5.5)]
     takesC = [Take(33, bias_ms=3.0, tune=-3.0, jitter_ms=6.5), Take(44, bias_ms=0.0, tune=+3.0, jitter_ms=6.5)]
+    takesH = [Take(133, bias_ms=2.0, tune=-2.5, jitter_ms=6.0), Take(144, bias_ms=-1.0, tune=+2.0, jitter_ms=6.0)]
     takesP = [Take(55, bias_ms=1.0, tune=-2.0, jitter_ms=3.5), Take(66, bias_ms=-1.0, tune=+2.0, jitter_ms=3.5)]
     takesV = [Take(77, bias_ms=1.0, tune=-2.0, jitter_ms=3.5), Take(88, bias_ms=-1.0, tune=+2.0, jitter_ms=3.5)]
     leadT = [np.random.default_rng(91), np.random.default_rng(92)]
@@ -610,9 +623,11 @@ def build_dist(only=None):
         i0, i1 = int(round(b["t0"] * SR)), int(round((b["t0"] + BAR) * SR))
         if b["kind"] == "chorus":
             crunch_on = sec in ("chorus2", "chorus3") or (sec == "chorus1" and b["k"] >= 4)
-            dist_bar_chorus(L, b, takesA, takesC, crunch_on, prng)
-            for n in ("wall", "wall2", "crunch", "crunch2"):
-                levels[n][i0:i1] = lv if n.startswith("wall") else lv * (0.85 if sec == "chorus1" else 1.0)
+            hi_on = sec == "chorus3" or (sec == "chorus2" and b["k"] >= 4)
+            dist_bar_chorus(L, b, takesA, takesC, crunch_on, prng, takesH if hi_on else None)
+            for n in ("wall", "wall2", "crunch", "crunch2", "hi", "hi2"):
+                trim = {"chorus1": 0.92, "chorus2": 1.0, "chorus3": 1.1}[sec]
+                levels[n][i0:i1] = trim * (lv if n.startswith("wall") else lv * (0.85 if sec == "chorus1" else 1.0))
                 if sec == "chorus3" and b["k"] == 7:       # let the last chord ring out into the outro
                     levels[n][i1:i1 + SR] = levels[n][i1 - 1] * np.linspace(1, 0, SR) ** 2
         elif b["kind"] == "pre":
@@ -628,7 +643,7 @@ def build_dist(only=None):
                         put(L["lead" if ti == 0 else "lead2"], fb, b["t0"])
                     lvl_i1 = int(round((b["t0"] + 2 * BAR) * SR))
                     for n in ("lead", "lead2"):
-                        levels[n][i0:lvl_i1] = lv * (0.55 if sec == "pre1" else 0.7)
+                        levels[n][i0:lvl_i1] = lv * (1.0 if sec == "pre1" else 1.25)
             if b["k"] == 3:
                 for ti in range(2):
                     sc = scrape(0.5 * BEAT, True, leadT[ti])
@@ -637,6 +652,10 @@ def build_dist(only=None):
             dist_bar_verse3(L, b, takesV, prng)
             for n in ("verse", "verse2"):
                 levels[n][i0:i1] = lv
+            if b["k"] == 7:
+                for ti in range(2):
+                    put(L["lead" if ti == 0 else "lead2"], scrape(0.95 * BEAT, True, leadT[ti]), b["t0"] + 3.0 * BEAT)
+                    levels["lead" if ti == 0 else "lead2"][i0:i1] = lv * 0.8
     return L, levels
 
 
@@ -651,6 +670,7 @@ def render_dist(only=None):
         "chug": ("chug", 0, 1.0, 0.0, 1.0), "chug2": ("chug2", 1, 0.0, 1.0, 1.0),
         "verse": ("verse", 0, 1.0, 0.0, 2.8), "verse2": ("verse2", 1, 0.0, 1.0, 2.8),
         "crunch": ("crunch", 0, 0.88, 0.25, 0.62), "crunch2": ("crunch2", 1, 0.25, 0.88, 0.62),
+        "hi": ("crunch", 0, 0.8, 0.5, 0.42), "hi2": ("crunch2", 1, 0.5, 0.8, 0.42),
         "lead": ("lead", 0, 0.9, 0.35, 0.5), "lead2": ("lead2", 1, 0.35, 0.9, 0.5),
     }
     for name, buf in L.items():
@@ -666,7 +686,14 @@ def render_dist(only=None):
         out[0] += y * gl
         out[1] += y * gr
         print(f"  amp {name:8s} done ({time.time() - t_start:.1f}s)", flush=True)
-    return sosfilt(hp(30, 2), room(out), axis=1) * DIST_GAIN
+    return mono_lows(sosfilt(hp(30, 2), room(out), axis=1)) * DIST_GAIN
+
+
+def mono_lows(x, fc=120.0):
+    """Linkwitz-Riley split: everything below fc is summed to mono (hard-panned doubles keep a centred low end)."""
+    lo = sosfilt(chain(lp(fc, 2), lp(fc, 2)), x.mean(0))
+    hi = sosfilt(chain(hp(fc, 2), hp(fc, 2)), x, axis=1)
+    return hi + lo[None, :]
 
 
 def room(x, wet=0.07, size=0.16):
@@ -870,11 +897,12 @@ def render_clean(only=None):
     pb = Pedalboard([Reverb(room_size=0.42, damping=0.55, wet_level=0.16, dry_level=1.0, width=1.0)])
     x = pb(x.astype(np.float32), SR).astype(np.float64)
     print(f"  clean done ({time.time() - t_start:.1f}s)", flush=True)
-    return sosfilt(hp(30, 2), x, axis=1) * CLEAN_GAIN
+    return mono_lows(sosfilt(hp(30, 2), x, axis=1)) * CLEAN_GAIN
 
 
 # ===================================================================== analysis
 BANDS = [63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+VERBOSE = False
 
 
 def band_levels(x, sr=SR):
@@ -906,12 +934,19 @@ def check(path, sections=None, png=None):
         seg = x[:, i0:i1]
         r = 20 * np.log10(np.sqrt((seg ** 2).mean(1)) + 1e-9)
         rows.append((b, r))
-    last = None
-    for b, r in rows:
-        if sections and b["section"] not in sections:
-            continue
-        if r.max() > -80:
-            print(f"  bar {b['bar']:3d} {b['section']:8s} k{b['k']} {b['chord']:3s}  L {r[0]:6.1f}  R {r[1]:6.1f}")
+    if VERBOSE:
+        for b, r in rows:
+            if sections and b["section"] not in sections:
+                continue
+            if r.max() > -80:
+                print(f"  bar {b['bar']:3d} {b['section']:8s} k{b['k']} {b['chord']:3s}  L {r[0]:6.1f}  R {r[1]:6.1f}")
+    print("per section RMS dBFS (mean over bars; min..max bar):")
+    for sec in S.sections():
+        rs = [r for b, r in rows if b["section"] == sec["name"]]
+        m = np.array([10 * np.log10(np.mean(10 ** (r / 10)) + 1e-12) for r in rs])
+        pk = np.abs(x[:, int(sec["t0"] * sr):int(sec["t1"] * sr)]).max()
+        if m.max() > -80:
+            print(f"  {sec['name']:8s} {10 * np.log10(np.mean(10 ** (m / 10))):6.1f}  ({m.min():6.1f}..{m.max():6.1f})  peak {pk:.2f}")
     # band balance over the active region
     act = np.abs(x).max(0) > 1e-4
     seg = x[:, act]
@@ -965,8 +1000,11 @@ def main():
     ap.add_argument("--part", default="both", choices=["both", "dist", "clean"])
     ap.add_argument("--check", default="", help="analyse a wav file")
     ap.add_argument("--png", default="")
+    ap.add_argument("--bars", action="store_true", help="with --check: print RMS of every bar")
     args = ap.parse_args()
     if args.check:
+        global VERBOSE
+        VERBOSE = args.bars
         check(args.check, png=args.png or None)
         return
     only = set(s for s in args.only.split(",") if s) or None
