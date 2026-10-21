@@ -25,7 +25,19 @@ from stimme import config
 log = logging.getLogger("stimme.server")
 
 WEIGHT_SUFFIXES = {".pt", ".pth", ".safetensors", ".onnx", ".bin", ".npz"}
-KIND_NAMES = {"tts": "Sprachausgabe", "stt": "Spracherkennung"}
+KIND_NAMES = {"tts": "Sprachausgabe", "tts_en": "englische Sprachausgabe", "stt": "Spracherkennung"}
+
+# Stimmen: id -> Sprache, Engine-Slot (= Unterordner von models/), Anzeigename. "thorsten" ist der Standard.
+VOICES: dict[str, dict[str, str]] = {
+    "thorsten": {"lang": "de", "kind": "tts", "name": "Thorsten (Deutsch, männlich)"},
+    "ljspeech": {"lang": "en", "kind": "tts_en", "name": "LJSpeech (English, female)"},
+}
+DEFAULT_VOICE = "thorsten"
+
+
+def voice_kind(voice: str) -> str:
+    """Engine-Slot einer Stimme (``tts`` oder ``tts_en``); unbekannte Stimme -> ``KeyError``."""
+    return VOICES[voice]["kind"]
 RETRY_AFTER_ERROR_S = 30.0
 
 
@@ -341,11 +353,13 @@ def load_recognizer(model_dir_: Path | None = None, use_lm: bool = True) -> Any:
     return Recognizer.load(model_dir_, use_lm=use_lm)
 
 
-def load_synthesizer(model_dir_: Path | None = None, vocoder: str = "neural") -> Any:
-    """Echten Synthesizer laden (``ImportError``/``ModelNotFoundError`` wandern zum Aufrufer)."""
+def load_synthesizer(model_dir_: Path | None = None, vocoder: str = "neural", lang: str | None = None) -> Any:
+    """Echten Synthesizer laden (``ImportError``/``ModelNotFoundError`` wandern zum Aufrufer). ``lang="en"``: englische Stimme."""
     from stimme.tts.synth import Synthesizer
 
-    return Synthesizer.load(model_dir_, vocoder=vocoder)
+    if lang == "en" and vocoder == "neural":
+        vocoder = "auto"  # models/tts_en enthält nur vocoder_sf.pt
+    return Synthesizer.load(model_dir_, vocoder=vocoder, lang=lang)
 
 
 def _is_model_not_found(exc: BaseException) -> bool:
@@ -381,6 +395,7 @@ class EngineManager:
         use_lm: bool = True,
         stt_loader: Callable[[], Any] | None = None,
         tts_loader: Callable[[], Any] | None = None,
+        tts_en_loader: Callable[[], Any] | None = None,
         max_pending: int = 16,
     ):
         self.demo = demo
@@ -391,17 +406,19 @@ class EngineManager:
         self._infer_lock = threading.Lock()
         self._pending = 0
         self._pending_lock = threading.Lock()
-        self._slots = {"stt": _Slot("stt"), "tts": _Slot("tts")}
+        self._slots = {"stt": _Slot("stt"), "tts": _Slot("tts"), "tts_en": _Slot("tts_en")}
         self._loaders: dict[str, Callable[[], Any]] = {
             "stt": stt_loader or self._load_stt,
             "tts": tts_loader or self._load_tts,
+            "tts_en": tts_en_loader or self._load_tts_en,
         }
         self.threads: int | None = None
         if demo:
             demo_stt, demo_tts = make_demo_engines()
             recognizer = recognizer or demo_stt
             synthesizer = synthesizer or demo_tts
-        for kind, inst in (("stt", recognizer), ("tts", synthesizer)):
+        tts_en_inst = demo_tts if demo else None  # Demo: dieselbe Platzhalterstimme für beide Stimmen
+        for kind, inst in (("stt", recognizer), ("tts", synthesizer), ("tts_en", tts_en_inst)):
             if inst is not None:
                 s = self._slots[kind]
                 s.instance, s.injected = inst, True
@@ -415,6 +432,18 @@ class EngineManager:
     def _load_tts(self) -> Any:
         d = model_dir("tts", self.model_root) if self.model_root is not None else None
         return load_synthesizer(d, self.vocoder)
+
+    def _load_tts_en(self) -> Any:
+        d = model_dir("tts_en", self.model_root) if self.model_root is not None else None
+        return load_synthesizer(d, self.vocoder, lang="en")
+
+    def voice_status(self) -> dict[str, dict[str, Any]]:
+        """Zustand je Stimme (``state``/``ready``) – für ``/v1/models`` und die Oberfläche; zählt nicht in ``status()``."""
+        out = {}
+        for vid, v in VOICES.items():
+            st = self._status(v["kind"])
+            out[vid] = {"language": v["lang"], "name": v["name"], "state": st["state"], "ready": st["ready"]}
+        return out
 
     # -- Signatur der Gewichtsdateien: neu laden, sobald sich etwas ändert
     def _signature(self, kind: str) -> tuple:

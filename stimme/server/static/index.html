@@ -108,6 +108,13 @@
     <div class="grid grid-speak">
       <div class="card" aria-labelledby="h-text">
         <div class="card-head"><h2 id="h-text" class="card-title">Text</h2><span class="hint hint-inline">Strg + Eingabe startet die Ausgabe</span></div>
+        <div class="voice-row">
+          <label for="tts-voice">Stimme / Voice</label>
+          <select id="tts-voice" data-testid="voice">
+            <option value="thorsten">Thorsten · Deutsch</option>
+            <option value="ljspeech">LJSpeech · English</option>
+          </select>
+        </div>
         <label class="sr-only" for="tts-text">Text, der gesprochen werden soll</label>
         <textarea id="tts-text" data-testid="tts-text" rows="6" maxlength="5000" spellcheck="true" lang="de"
                   placeholder="Schreibe hier einen deutschen Text – oder wähle unten einen Beispielsatz."></textarea>

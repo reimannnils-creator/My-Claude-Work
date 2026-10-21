@@ -30,7 +30,7 @@ from starlette.staticfiles import StaticFiles
 
 from stimme import __version__
 from stimme.server import audio_codec as codec
-from stimme.server.engines import EngineManager, EngineUnavailable, ServerBusy
+from stimme.server.engines import DEFAULT_VOICE, VOICES, EngineManager, EngineUnavailable, ServerBusy, voice_kind
 
 log = logging.getLogger("stimme.server")
 
@@ -284,8 +284,11 @@ def parse_speech(data: dict, cfg: ServerConfig, *, stream: bool = False) -> Spee
         fmt = "pcm"
     if not isinstance(fmt, str) or fmt.lower() not in codec.FORMATS:
         raise APIError(400, f"Ungültiges response_format. Erlaubt: {', '.join(codec.FORMATS)}.", param="response_format", code="invalid_format")
-    voice = data.get("voice", "thorsten")
-    voice = voice if isinstance(voice, str) and voice else "thorsten"
+    voice = data.get("voice", DEFAULT_VOICE)
+    voice = voice if isinstance(voice, str) and voice else DEFAULT_VOICE
+    if voice not in VOICES:
+        raise APIError(400, f"Unknown voice \"{voice[:40]}\". Available voices: "
+                            + ", ".join(f"{k} ({v['lang']})" for k, v in VOICES.items()) + ".", param="voice", code="unknown_voice")
     sample_rate = data.get("sample_rate")
     if sample_rate is not None:
         if isinstance(sample_rate, bool) or not isinstance(sample_rate, int) or not 8000 <= sample_rate <= 48000:
@@ -432,6 +435,7 @@ def create_app(recognizer: Any = None, synthesizer: Any = None, *, demo: bool | 
             "uptime_s": round(time.monotonic() - app.state.started, 1),
             "auth_required": bool(cfg.api_key),
             "engines": st,
+            "voices": manager.voice_status(),
             "ffmpeg": codec.ffmpeg_path() is not None,
             "formats": formats,
             "threads": manager.threads,
@@ -449,7 +453,8 @@ def create_app(recognizer: Any = None, synthesizer: Any = None, *, demo: bool | 
         st = manager.status()
         tts_f = manager.engine_features("tts")
         return {"object": "list", "data": [
-            {"id": "stimme-tts", "object": "model", "created": 0, "owned_by": "stimme", "type": "tts", "voices": ["thorsten"],
+            {"id": "stimme-tts", "object": "model", "created": 0, "owned_by": "stimme", "type": "tts", "voices": list(VOICES),
+             "voice_info": [{"id": k, **v} for k, v in manager.voice_status().items()], "default_voice": DEFAULT_VOICE,
              "sample_rate": tts_f["sample_rate"], "capabilities": {"speed": True, "pitch": tts_f["pitch"], "streaming": True},
              "status": {"state": st["tts"]["state"], "ready": st["tts"]["ready"]}},
             {"id": "stimme-stt", "object": "model", "created": 0, "owned_by": "stimme", "type": "stt", "language": "de",
@@ -464,7 +469,7 @@ def create_app(recognizer: Any = None, synthesizer: Any = None, *, demo: bool | 
         if p.fmt in codec.FFMPEG_FORMATS and codec.ffmpeg_path() is None:
             raise APIError(503, f"Für das Format „{p.fmt}“ wird ffmpeg benötigt, das auf dem Server nicht installiert ist. "
                                 "wav und pcm funktionieren ohne ffmpeg.", type="service_unavailable", code="ffmpeg_missing")
-        synth = await load_engine(request, "tts")
+        synth = await load_engine(request, voice_kind(p.voice))
         try:
             with manager.request_slot():
                 t0 = time.perf_counter()
@@ -486,14 +491,14 @@ def create_app(recognizer: Any = None, synthesizer: Any = None, *, demo: bool | 
             log.error("Kodierung %s fehlgeschlagen: %s", p.fmt, exc)
             raise APIError(500, "Die Audiodaten konnten nicht kodiert werden.", type="server_error", code="encode_failed") from exc
         headers = {"X-Audio-Sample-Rate": str(sr), "X-Audio-Duration": f"{duration:.3f}", "X-RTF": f"{elapsed / duration:.4f}",
-                   "X-Voice": "thorsten", "Content-Disposition": f'inline; filename="stimme.{p.fmt}"', "Cache-Control": "no-store"}
+                   "X-Voice": p.voice, "Content-Disposition": f'inline; filename="stimme.{p.fmt}"', "Cache-Control": "no-store"}
         log.info("TTS %d Zeichen -> %.2f s Audio in %.2f s (RTF %.3f, %s)", len(p.text), duration, elapsed, elapsed / duration, p.fmt)
         return Response(body, media_type=media, headers=headers)
 
     @app.post("/v1/audio/speech/stream", dependencies=[api])
     async def speech_stream(request: Request) -> Response:
         p = parse_speech(await read_json_body(request), cfg, stream=True)
-        synth = await load_engine(request, "tts")
+        synth = await load_engine(request, voice_kind(p.voice))
         sr = int(getattr(synth, "sr", 22050))
         out_sr = p.sample_rate or sr
         resampler = codec.StreamResampler(sr, out_sr) if out_sr != sr else None
@@ -553,7 +558,7 @@ def create_app(recognizer: Any = None, synthesizer: Any = None, *, demo: bool | 
 
         return StreamingResponse(body(), media_type="audio/pcm", background=BackgroundTask(release), headers={
             "X-Sample-Rate": str(out_sr), "X-Audio-Sample-Rate": str(out_sr), "X-Audio-Format": "pcm_s16le",
-            "Cache-Control": "no-store", "X-Accel-Buffering": "no", "X-Voice": "thorsten"})
+            "Cache-Control": "no-store", "X-Accel-Buffering": "no", "X-Voice": p.voice})
 
     # ---- STT
     @app.post("/v1/audio/transcriptions", dependencies=[api])

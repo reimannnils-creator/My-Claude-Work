@@ -28,8 +28,11 @@ class ModelNotFoundError(FileNotFoundError):
     """Gewichte fehlen (Akustikmodell oder Vokoder)."""
 
 
-# Livelier prosody, chosen by listening tests (less monotone, less robotic)
+# Livelier prosody, chosen by listening tests (less monotone, less robotic) – German voice
 NATURAL_PRESET = dict(dur_noise=0.15, pitch_noise=0.3, pitch_scale=1.35, energy_scale=1.3)
+# Per-language presets. English: starting point = German values; calibrated against F0 statistics (docs/TTS_ENGLISH.md), not by listening.
+NATURAL_PRESETS = {"de": NATURAL_PRESET, "en": dict(NATURAL_PRESET)}
+LANG_DIRS = {"de": "tts", "en": "tts_en"}
 
 
 @dataclass
@@ -121,34 +124,27 @@ def fade_edges(wav: np.ndarray, fade_samples: int) -> np.ndarray:
 # --------------------------------------------------------------------------------------------------
 # Text-Frontend-Anbindung
 # --------------------------------------------------------------------------------------------------
-def _default_normalize() -> Callable[[str], str]:
+def _default_normalize(lang: str = "de") -> Callable[[str], str]:
     try:
-        from stimme.text.normalize import normalize
+        from stimme.text.frontend import get_frontend
 
-        return normalize
+        return get_frontend(lang).normalize
     except Exception:  # noqa: BLE001
         return lambda s: s
 
 
-def _default_ids_fn() -> Callable[[str], list[int]]:
+def _default_ids_fn(lang: str = "de") -> Callable[[str], list[int]]:
     """Normalisierten Text -> Symbol-IDs (ohne zweite Normalisierung, ohne <sp>-Rahmen)."""
     try:
-        from stimme.text import g2p, phonemes
+        from stimme.text.frontend import get_frontend
 
-        if hasattr(g2p, "to_phonemes") and hasattr(phonemes, "encode"):
-            return lambda s: phonemes.encode(g2p.to_phonemes(s))
-        return g2p.text_to_ids
+        return get_frontend(lang).encode_normalized
     except Exception as e:  # noqa: BLE001
-        raise RuntimeError(f"Text-Frontend (stimme.text.g2p) nicht verfügbar: {e}") from e
+        raise RuntimeError(f"Text frontend for {lang!r} not available: {e}") from e
 
 
-def _wrap(ids: list[int]) -> list[int]:
-    try:
-        from stimme.tts.aligner import wrap_ids
-
-        return wrap_ids(ids)
-    except Exception:  # noqa: BLE001
-        return [2] + list(ids) + [2]
+def _wrap(ids: list[int], sp: int = 2) -> list[int]:
+    return [sp] + [int(i) for i in ids] + [sp]  # <sp> = ID 2 in beiden Sprachen (siehe stimme.text.frontend)
 
 
 # --------------------------------------------------------------------------------------------------
@@ -158,7 +154,8 @@ class Synthesizer:
     sr = SR
 
     def __init__(self, am, vocoder, options: SynthOptions | None = None, normalize: Callable[[str], str] | None = None,
-                 ids_fn: Callable[[str], list[int]] | None = None):
+                 ids_fn: Callable[[str], list[int]] | None = None, lang: str = "de"):
+        self.lang = lang
         self.am = am.eval()
         self.vocoder = vocoder
         self.opt = options or SynthOptions()
@@ -175,8 +172,12 @@ class Synthesizer:
         return cls(am, vocoder, opts, **kw)
 
     @classmethod
-    def load(cls, model_dir: str | Path | None = None, vocoder: str = "auto", device: str = "cpu", preset: str | None = "natural", **opts) -> "Synthesizer":
-        """Loads ``<model_dir>/am.pt`` plus a vocoder; default ``MODELS/tts``. Missing weights -> ``ModelNotFoundError``.
+    def load(cls, model_dir: str | Path | None = None, vocoder: str = "auto", device: str = "cpu", preset: str | None = "natural",
+             lang: str | None = None, **opts) -> "Synthesizer":
+        """Loads ``<model_dir>/am.pt`` plus a vocoder. Missing weights -> ``ModelNotFoundError``.
+
+        ``lang`` selects the voice language: ``"de"`` (default, ``MODELS/tts``) or ``"en"`` (``MODELS/tts_en``). With an explicit
+        ``model_dir`` and no ``lang`` the language is read from the acoustic model's metadata (``meta["lang"]``, default ``"de"``).
 
         ``vocoder="auto"`` prefers the source-filter vocoder (``vocoder_sf.pt``) and falls back to ``vocoder.pt``.
         ``preset="natural"`` enables the livelier prosody (duration/pitch noise, wider pitch contour); explicit ``opts`` win,
@@ -184,19 +185,23 @@ class Synthesizer:
         from stimme.tts.model import load_acoustic_model
         from stimme.tts.vocoder import GriffinLimVocoder, load_vocoder
 
-        d = Path(model_dir) if model_dir is not None else C.MODELS / "tts"
+        if lang is not None and lang not in LANG_DIRS:
+            raise ValueError(f"lang must be one of {sorted(LANG_DIRS)}, got {lang!r}")
+        d = Path(model_dir) if model_dir is not None else C.MODELS / LANG_DIRS[lang or "de"]
         am_path = d / "am.pt"
         if not am_path.is_file():
             raise ModelNotFoundError(
                 f"Kein Akustikmodell gefunden: {am_path}. Zuerst trainieren und exportieren: "
                 "python -m stimme.tts.train_am --config configs/tts_am_main.json --run am_main --threads 2 --max-hours 5; "
                 "python -m stimme.tts.train_am export --run am_main"
+                + (" (English: docs/TTS_ENGLISH.md)" if lang == "en" else "")
             )
         am = load_acoustic_model(am_path, device)
+        lang = lang or am.meta.get("lang", "de")
         if vocoder == "auto":
             vocoder = "sf" if (d / "vocoder_sf.pt").is_file() else "neural"
         if preset == "natural":
-            opts = {**NATURAL_PRESET, **opts}
+            opts = {**NATURAL_PRESETS.get(lang, NATURAL_PRESET), **opts}
         elif preset is not None:
             raise ValueError("preset must be 'natural' or None")
         if vocoder == "griffinlim":
@@ -212,19 +217,19 @@ class Synthesizer:
                 ) from e
         else:
             raise ValueError("vocoder muss 'neural', 'sf' (Quelle-Filter, models/tts/vocoder_sf.pt) oder 'griffinlim' sein")
-        return cls(am, voc, SynthOptions(**opts))
+        return cls(am, voc, SynthOptions(**opts), lang=lang)
 
     # -- Text -> Chunks ----------------------------------------------------------------------------
     @property
     def normalize(self) -> Callable[[str], str]:
         if self._normalize is None:
-            self._normalize = _default_normalize()
+            self._normalize = _default_normalize(self.lang)
         return self._normalize
 
     @property
     def ids_fn(self) -> Callable[[str], list[int]]:
         if self._ids_fn is None:
-            self._ids_fn = _default_ids_fn()
+            self._ids_fn = _default_ids_fn(self.lang)
         return self._ids_fn
 
     def plan(self, text: str) -> list[TS.Chunk]:
@@ -329,11 +334,12 @@ def _main(argv: list[str] | None = None) -> int:
     ap.add_argument("--pitch", type=float, default=0.0, help="Tonhöhenverschiebung in Halbtönen")
     ap.add_argument("--vocoder", default="auto", choices=["auto", "neural", "sf", "griffinlim"], help="neural = models/tts/vocoder.pt, sf = Quelle-Filter (models/tts/vocoder_sf.pt)")
     ap.add_argument("--model-dir", default=None)
+    ap.add_argument("--lang", choices=sorted(LANG_DIRS), default=None, help="voice language (de = models/tts, en = models/tts_en)")
     ap.add_argument("--prosody-noise", type=float, default=0.0, help="Rauschen auf Dauer/Pitch (z. B. 0.05) für lebendigere Prosodie")
     a = ap.parse_args(argv)
     text = a.text if a.text is not None else (Path(a.file).read_text(encoding="utf-8") if a.file else sys.stdin.read())
     try:
-        syn = Synthesizer.load(a.model_dir, vocoder=a.vocoder, dur_noise=a.prosody_noise, pitch_noise=2 * a.prosody_noise)
+        syn = Synthesizer.load(a.model_dir, vocoder=a.vocoder, lang=a.lang, dur_noise=a.prosody_noise, pitch_noise=2 * a.prosody_noise)
     except ModelNotFoundError as e:
         print(f"Fehler: {e}", file=sys.stderr)
         return 2

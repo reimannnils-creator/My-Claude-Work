@@ -81,27 +81,21 @@ def f0_from_norm(z: np.ndarray, norm: Norm) -> np.ndarray:
 # --------------------------------------------------------------------------------------------------
 def _symbols_sha1() -> str:
     try:
-        from stimme.text import phonemes
+        from stimme.text.frontend import get_frontend
 
-        return phonemes.SYMBOLS_SHA1
+        return get_frontend().symbols_sha1
     except Exception:  # noqa: BLE001
         return "unknown"
 
 
 def _frontend_hash() -> str:
-    """Prüfsumme des Text-Frontends (Quellen + Lexika): ändert sich g2p/normalize, wird der ID-Cache neu gebaut."""
-    h = hashlib.sha1()
+    """Prüfsumme des Text-Frontends der aktuellen Sprache (Quellen + Lexika): ändert sich g2p/normalize, wird der ID-Cache neu gebaut."""
     try:
-        import stimme.text as txt
+        from stimme.text.frontend import get_frontend
 
-        base = Path(txt.__file__).parent
-        for f in sorted(list(base.glob("*.py")) + list((base / "data").glob("*"))):
-            if f.is_file() and f.name not in ("stt_norm.py", "bpe.py"):
-                h.update(f.name.encode())
-                h.update(f.read_bytes())
+        return get_frontend().source_hash()
     except Exception:  # noqa: BLE001
         return "unknown"
-    return h.hexdigest()
 
 
 def _text_hash(rows: list[dict]) -> str:
@@ -135,10 +129,13 @@ def build_ids_cache(data_dir: str | Path | None = None, force: bool = False) -> 
             with open(p, encoding="utf-8") as f:
                 return {r["id"]: np.asarray(r["ids"], dtype=np.int16) for r in map(json.loads, f)}
     try:
-        from stimme.text.g2p import text_to_ids
+        from stimme.text.frontend import get_frontend
         from stimme.tts.aligner import wrap_ids
+
+        fe = get_frontend()
+        text_to_ids = fe.text_to_ids
     except Exception as e:  # noqa: BLE001
-        raise RuntimeError(f"ids.jsonl fehlt/veraltet und stimme.text.g2p ist nicht importierbar: {e}") from e
+        raise RuntimeError(f"ids.jsonl fehlt/veraltet und das Text-Frontend ist nicht importierbar: {e}") from e
     out: dict[str, np.ndarray] = {}
     tmp = p.with_suffix(".jsonl.tmp")
     with open(tmp, "w", encoding="utf-8") as f:
@@ -147,9 +144,7 @@ def build_ids_cache(data_dir: str | Path | None = None, force: bool = False) -> 
             out[r["id"]] = np.asarray(ids, dtype=np.int16)
             f.write(json.dumps({"id": r["id"], "ids": ids}) + "\n")
     tmp.replace(p)
-    from stimme.text.phonemes import N_SYMBOLS
-
-    pm.write_text(json.dumps({"text_hash": th, "symbols_sha1": sha, "n_symbols": N_SYMBOLS, "n_utts": len(rows)}))
+    pm.write_text(json.dumps({"text_hash": th, "symbols_sha1": sha, "n_symbols": fe.n_symbols, "lang": fe.lang, "n_utts": len(rows)}))
     return out
 
 

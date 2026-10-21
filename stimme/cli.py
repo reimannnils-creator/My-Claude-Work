@@ -85,6 +85,7 @@ def build_parser() -> argparse.ArgumentParser:
         description="Stimme – deutsches TTS und STT, komplett selbst trainiert (keine vortrainierten Modelle).",
         epilog=("Beispiele:\n"
                 "  stimme tts \"Guten Morgen!\" -o gruss.wav\n"
+                "  stimme tts \"Good morning!\" --lang en -o greeting.wav\n"
                 "  stimme stt aufnahme.wav --timestamps\n"
                 "  stimme serve --port 8000          (Web-Oberfläche unter http://127.0.0.1:8000)\n"
                 "  stimme serve --demo               (ohne Gewichte ausprobieren)\n"
@@ -103,7 +104,8 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--speed", type=float, default=1.0, help="Sprechgeschwindigkeit 0,5–2,0 (Standard 1,0)")
     t.add_argument("--pitch", type=float, default=0.0, help="Tonhöhenverschiebung in Halbtönen (Standard 0)")
     t.add_argument("--vocoder", choices=("neural", "griffinlim"), default="neural", help="Vokoder (Standard neural; griffinlim = Fallback)")
-    t.add_argument("--model-dir", help="Modellverzeichnis (Standard: models/tts)")
+    t.add_argument("--lang", choices=("de", "en"), default="de", help="Sprache/Stimme: de = Thorsten (Standard), en = English (LJSpeech, models/tts_en)")
+    t.add_argument("--model-dir", help="Modellverzeichnis (Standard: models/tts bzw. models/tts_en bei --lang en)")
     t.add_argument("--demo", action="store_true", help="Demo-Synthesizer statt Modell (Platzhalter-Töne)")
     t.add_argument("-q", "--quiet", action="store_true", help="keine Statusmeldung")
     t.set_defaults(func=cmd_tts)
@@ -161,7 +163,7 @@ def _get_engine(kind: str, args: argparse.Namespace) -> Any:
         return tts if kind == "tts" else stt
     mdir = Path(args.model_dir) if args.model_dir else None
     if kind == "tts":
-        loader = lambda: engines.load_synthesizer(mdir, getattr(args, "vocoder", "neural"))  # noqa: E731
+        loader = lambda: engines.load_synthesizer(mdir, getattr(args, "vocoder", "neural"), lang=getattr(args, "lang", "de"))  # noqa: E731
         mgr = engines.EngineManager(tts_loader=loader)
     else:
         loader = lambda: engines.load_recognizer(mdir, not getattr(args, "no_lm", False))  # noqa: E731

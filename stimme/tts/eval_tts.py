@@ -165,9 +165,9 @@ def noise_sweep(model: M.AcousticModel, corpus: D.Corpus, indices: list[int], va
 
 def _pause_ids() -> list[int]:
     try:
-        from stimme.text import phonemes
+        from stimme.text.frontend import get_frontend
 
-        return sorted(phonemes.PAUSE_IDS)
+        return sorted(get_frontend().pause_ids)
     except Exception:  # noqa: BLE001
         return [2, 3, 4, 5, 6, 7, 8, 9]
 
@@ -176,7 +176,9 @@ def _pause_ids() -> list[int]:
 # Prompts: Echtzeitfaktor, Round-Trip-WER
 # --------------------------------------------------------------------------------------------------
 def load_prompts(path: str | Path | None = None, n: int | None = None) -> list[str]:
-    p = Path(path) if path else C.REPO / "tests" / "data" / "prompts_de.txt"
+    from stimme.text.frontend import default_lang
+
+    p = Path(path) if path else C.REPO / "tests" / "data" / f"prompts_{default_lang()}.txt"
     lines = [ln.strip() for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip()]
     return lines[:n] if n else lines
 
@@ -304,6 +306,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--data", default=None)
     ap.add_argument("--tag", default=None)
     ap.add_argument("--vocoder", default="auto", choices=["auto", "neural", "griffinlim", "none"])
+    ap.add_argument("--vocoder-path", default=None, help="Vokoder-Checkpoint (Standard: models/tts/vocoder.pt); sf-Modelle werden am Typ erkannt")
+    ap.add_argument("--lang", choices=["de", "en"], default="de", help="Text-Frontend/Daten (Standard de)")
     ap.add_argument("--prompts", default=None)
     ap.add_argument("--n-prompts", type=int, default=20)
     ap.add_argument("--plots", type=int, default=6)
@@ -313,6 +317,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--noise-sweep", default="0,0.1,0.2,0.3", help="Komma-Liste von pitch_noise-Werten ('' = aus)")
     ap.add_argument("--sweep-n", type=int, default=30)
     a = ap.parse_args(argv)
+    from stimme.tts.aligner import set_language
+
+    set_language(a.lang)
+    if a.data is None and a.lang == "en":
+        a.data = str(C.DATA / "tts_en")
     torch.set_num_threads(a.threads)
     model = M.load_acoustic_model(a.am)
     tag = a.tag or Path(a.am).stem
@@ -339,12 +348,12 @@ def main(argv: list[str] | None = None) -> int:
         from stimme.tts.synth import Synthesizer
         from stimme.tts.vocoder import GriffinLimVocoder, load_vocoder
 
-        vp = C.MODELS / "tts" / "vocoder.pt"
+        vp = Path(a.vocoder_path) if a.vocoder_path else C.MODELS / "tts" / "vocoder.pt"
         kind = a.vocoder if a.vocoder != "auto" else ("neural" if vp.is_file() else "griffinlim")
         voc = load_vocoder(vp, allow_fallback=False) if kind == "neural" else GriffinLimVocoder(n_iter=30)
-        syn = Synthesizer.from_components(model, voc)
+        syn = Synthesizer.from_components(model, voc, lang=a.lang)
         res["rtf"] = measure_rtf(syn, prompts[: a.n_prompts], 1)
-        if not a.skip_wer:
+        if not a.skip_wer and a.lang == "de":  # Round-trip-WER nur mit dem deutschen STT-Modell
             res["wer"] = roundtrip_wer(syn, prompts, 40)
     # freie Prompts: Spektrogramm-Galerie (kein Referenzmel)
     try:

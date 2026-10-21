@@ -26,6 +26,7 @@ import torch
 from stimme import config as C
 from stimme.tts import data as D
 from stimme.tts import model as M
+from stimme.tts.aligner import set_language
 
 DEFAULT_TRAIN = dict(
     max_frames=12000,  # Gesamtframes je Batch inkl. Padding
@@ -177,16 +178,57 @@ def make_optimizer(model: torch.nn.Module, tr: dict) -> torch.optim.Optimizer:
 def build_meta(model: M.AcousticModel, norm: D.Norm, extra: dict) -> dict:
     meta = norm.to_meta()
     try:
-        from stimme.text import phonemes
+        from stimme.text.frontend import get_frontend
 
-        meta.update(symbols_sha1=phonemes.SYMBOLS_SHA1, n_symbols=phonemes.N_SYMBOLS)
+        fe = get_frontend()
+        meta.update(symbols_sha1=fe.symbols_sha1, n_symbols=fe.n_symbols, lang=fe.lang)
     except Exception:  # noqa: BLE001
         pass
     meta.update(n_params=M.count_parameters(model), reduction=model.r, pad_id=M.PAD, **extra)
     return meta
 
 
+# Zeichen -> deutsches Phonemsymbol, dessen Einbettung die englische Buchstaben-Einbettung initialisiert (nur Startwert; ein
+# Ausspracheregister gibt es dadurch nicht – das Modell lernt die Zuordnung Buchstabenfolge -> Klang selbst)
+EN_LETTER_INIT = {"a": "a", "b": "b", "c": "k", "d": "d", "e": "ɛ", "f": "f", "g": "g", "h": "h", "i": "ɪ", "j": "dʒ", "k": "k",
+                  "l": "l", "m": "m", "n": "n", "o": "ɔ", "p": "p", "q": "k", "r": "ʁ", "s": "s", "t": "t", "u": "ʊ", "v": "v",
+                  "w": "v", "x": "k", "y": "j", "z": "z"}
+
+
+def warm_start(model: M.AcousticModel, ckpt_path: str, lang: str, embed_init: str = "letters") -> str:
+    """Übernimmt alle Gewichte außer der Symbol-Einbettung aus einem (deutschen) Akustikmodell-Checkpoint.
+
+    ``embed_init``: ``letters`` = Zeichen/Pausen aus den Einbettungen ähnlicher deutscher Symbole (``EN_LETTER_INIT``),
+    ``random`` = zufällig, nur Sonderzeichen (``<pad> <unk> <sp>`` und Interpunktion) werden kopiert."""
+    ck = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+    src = {k: (v.float() if v.is_floating_point() else v) for k, v in ck["state_dict"].items()}
+    own = model.state_dict()
+    take = {k: v for k, v in src.items() if k in own and own[k].shape == v.shape and not k.startswith("embed.")
+            and k not in ("mel_mean", "mel_std", "stats")}
+    model.load_state_dict(take, strict=False)
+    from stimme.text import phonemes as DE
+    from stimme.text.frontend import get_frontend
+
+    fe = get_frontend(lang)
+    emb_src = src["embed.weight"]
+    emb = model.embed.weight.data
+    n_copied = 0
+    for i, sym in enumerate(fe.symbols):
+        if sym in DE.SYMBOL_TO_ID and (sym.startswith("<") or sym in DE.PUNCT):
+            emb[i] = emb_src[DE.SYMBOL_TO_ID[sym]]
+            n_copied += 1
+        elif embed_init == "letters" and lang == "en" and sym in EN_LETTER_INIT:
+            emb[i] = emb_src[DE.SYMBOL_TO_ID[EN_LETTER_INIT[sym]]]
+            n_copied += 1
+    emb[0].zero_()
+    return (f"Warmstart aus {ckpt_path}: {len(take)}/{len(own)} Tensoren übernommen, Einbettung {n_copied}/{len(fe.symbols)} Zeilen "
+            f"initialisiert ({embed_init}); neu/zufällig: {sorted(set(own) - set(take))}")
+
+
 def train(args: argparse.Namespace) -> int:
+    lang = getattr(args, "lang", "de")
+    set_language(lang)
+    init_ckpt, embed_init = getattr(args, "init", None), getattr(args, "embed_init", "letters")
     cfg = load_config(args.config)
     tr = cfg["train"]
     if args.max_hours is not None:
@@ -204,6 +246,7 @@ def train(args: argparse.Namespace) -> int:
     torch.manual_seed(tr["seed"])
     np.random.seed(tr["seed"])
 
+    ck_exists = (run_dir / "ckpt_last.pt").is_file()
     corpus = D.load_corpus(args.data or cfg["data"].get("dir"), min_frames=cfg["data"].get("min_frames", 24),
                            max_frames=cfg["data"].get("max_utt_frames", 1100))
     norm = corpus.norm
@@ -215,13 +258,15 @@ def train(args: argparse.Namespace) -> int:
     if "n_symbols" not in cfg["model"] or cfg["model"]["n_symbols"] < n_sym:
         cfg["model"]["n_symbols"] = max(cfg["model"]["n_symbols"], n_sym)
     try:
-        from stimme.text.phonemes import N_SYMBOLS
+        from stimme.text.frontend import get_frontend
 
-        cfg["model"]["n_symbols"] = N_SYMBOLS
+        cfg["model"]["n_symbols"] = get_frontend().n_symbols
     except Exception:  # noqa: BLE001
         pass
     model = M.build_acoustic_model(cfg)
     model.set_stats(norm.mel_mean, norm.mel_std, norm.f0_mean, norm.f0_std, norm.energy_mean, norm.energy_std)
+    if init_ckpt and not (args.resume and ck_exists):
+        log.line(warm_start(model, init_ckpt, lang, embed_init))
     opt = make_optimizer(model, tr)
     ema = EMA(model, tr["ema_decay"])
     mel_w = M.mel_bin_weights(model.mel_std, tr["mel_weight_mode"])
@@ -423,6 +468,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--data", default=None, help="Datenverzeichnis (Standard $STIMME_DATA/tts)")
     ap.add_argument("--lr", type=float, default=None)
+    ap.add_argument("--lang", choices=["de", "en"], default="de", help="Text-Frontend/Symbolinventar (Standard de)")
+    ap.add_argument("--init", default=None, help="Warmstart aus Akustikmodell-Checkpoint (Gewichte ohne Symbol-Einbettung)")
+    ap.add_argument("--embed-init", choices=["letters", "random"], default="letters", help="Startwert der neuen Symbol-Einbettung (Warmstart)")
     return train(ap.parse_args(argv))
 
 

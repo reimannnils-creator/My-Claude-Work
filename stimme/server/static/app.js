@@ -109,7 +109,7 @@ $('key-form').addEventListener('submit', () => {
 
 function friendlyError(e) {
   if (e instanceof ApiError || (e && e.code)) {
-    const m = /^(tts|stt)_missing$/.exec(e.code || '');
+    const m = /^(tts|tts_en|stt)_missing$/.exec(e.code || '');
     if (m) return `${KIND_NAME[m[1]]}: Es liegen noch keine trainierten Gewichte vor. Erklärung und Abhilfe stehen oben in der Statusleiste.`;
     return e.message;
   }
@@ -121,7 +121,7 @@ const STATE_VIEW = {
   loaded: ['ok', 'Bereit'], available: ['ok', 'Bereit'], demo: ['ok', 'Demo'], loading: ['loading', 'Wird geladen …'],
   missing: ['warn', 'Gewichte fehlen'], error: ['err', 'Fehler'], unloaded: ['loading', 'Prüfe …'],
 };
-const KIND_NAME = { tts: 'Sprachausgabe', stt: 'Spracherkennung' };
+const KIND_NAME = { tts: 'Sprachausgabe', tts_en: 'Englische Sprachausgabe (English voice)', stt: 'Spracherkennung' };
 let health = null;
 function renderHealth(h) {
   health = h;
@@ -160,6 +160,7 @@ function renderHealth(h) {
   $('tts-pitch').disabled = !pitchOk;
   $('pitch-note').hidden = pitchOk;
   $('status-tts').dataset.sr = h.engines.tts.sample_rate;
+  markVoices(h.voices);
   document.querySelector('[data-testid="status-extra"]').textContent = h.ffmpeg ? '' : 'ohne ffmpeg: nur WAV/PCM';
 }
 async function refreshHealth() {
@@ -219,6 +220,57 @@ speedEl.addEventListener('dblclick', () => { speedEl.value = 1; updateSliders();
 pitchEl.addEventListener('dblclick', () => { pitchEl.value = 0; updateSliders(); });
 updateSliders();
 
+/* ------------------------------------------------------------------ Stimme / Voice */
+const EXAMPLES = {
+  thorsten: {
+    lang: 'de',
+    placeholder: 'Schreibe hier einen deutschen Text – oder wähle unten einen Beispielsatz.',
+    items: [
+      ['Begrüßung', 'Guten Morgen! Heute ist ein wunderbarer Tag zum Spazierengehen.'],
+      ['Zugansage', 'Der Intercity nach Hamburg fährt um 14:35 Uhr von Gleis 7 ab. Bitte beachten Sie die Wagenreihung.'],
+      ['Zahlen & Daten', 'Am 3. Oktober 1990 kostete ein Brötchen 0,25 Euro, heute zahlt man 1,20 Euro.'],
+      ['Zungenbrecher', 'Fischers Fritz fischt frische Fische, frische Fische fischt Fischers Fritz.'],
+      ['Märchen', 'Es war einmal ein kleines Dorf am Rande eines großen Waldes. Dort lebte ein alter Uhrmacher, der jeden Morgen die Glocken des Kirchturms aufzog. Niemand wusste, wie alt er wirklich war.'],
+    ],
+  },
+  ljspeech: {
+    lang: 'en',
+    placeholder: 'Type an English text here – or pick an example sentence below.',
+    items: [
+      ['Greeting', 'Good morning! It is a lovely day for a walk by the river.'],
+      ['Train announcement', 'The train to Boston leaves at 7:15 from platform 3. Please mind the gap.'],
+      ['Numbers & dates', 'On March 5th, 2023, a loaf of bread cost $2.50, and about 1,200 people lined up.'],
+      ['Tongue twister', 'She sells sea shells by the sea shore, and the shells she sells are sea shells for sure.'],
+      ['Story', 'Once upon a time, a small village stood at the edge of a great forest. An old clockmaker lived there, and every morning he wound the bells of the church tower. Nobody knew how old he really was.'],
+    ],
+  },
+};
+let voice = store.get('stimme-voice') === 'ljspeech' ? 'ljspeech' : 'thorsten';
+const voiceEl = $('tts-voice');
+function applyVoice() {
+  const v = EXAMPLES[voice];
+  voiceEl.value = voice;
+  $('tts-text').lang = v.lang;
+  $('tts-text').placeholder = v.placeholder;
+  document.querySelectorAll('.chip-btn').forEach((b, i) => {
+    if (!v.items[i]) return;
+    b.textContent = v.items[i][0];
+    b.dataset.text = v.items[i][1];
+  });
+}
+function markVoices(voices) {
+  if (!voices) return;
+  for (const opt of voiceEl.options) {
+    const info = voices[opt.value], base = opt.dataset.label || (opt.dataset.label = opt.textContent);
+    opt.textContent = info && info.state === 'missing' ? `${base} (weights missing)` : base;
+  }
+}
+voiceEl.addEventListener('change', () => {
+  voice = voiceEl.value === 'ljspeech' ? 'ljspeech' : 'thorsten';
+  store.set('stimme-voice', voice);
+  applyVoice();
+});
+
 const textEl = $('tts-text');
 function updateCounter() {
   const max = textEl.maxLength > 0 ? textEl.maxLength : 5000;
@@ -229,6 +281,7 @@ function updateCounter() {
 textEl.addEventListener('input', () => { updateCounter(); store.set('stimme-draft', textEl.value); });
 textEl.value = store.get('stimme-draft') || '';
 updateCounter();
+applyVoice();
 document.querySelectorAll('.chip-btn').forEach((b) => b.addEventListener('click', () => {
   textEl.value = b.dataset.text; updateCounter(); store.set('stimme-draft', textEl.value); textEl.focus();
 }));
@@ -509,7 +562,7 @@ async function speak() {
   const t0 = performance.now();
   let latency = null, total = 0, leftover = new Uint8Array(0);
   try {
-    const body = { input: text, speed: Number(speedEl.value), response_format: 'pcm' };
+    const body = { input: text, speed: Number(speedEl.value), response_format: 'pcm', voice };
     if (!pitchEl.disabled && Number(pitchEl.value) !== 0) body.pitch = Number(pitchEl.value);
     const res = await api('v1/audio/speech/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: tts.abort.signal });
     const sr = Number(res.headers.get('X-Sample-Rate')) || sr0;
