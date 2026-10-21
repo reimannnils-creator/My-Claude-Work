@@ -29,7 +29,10 @@ _ABBR_MAYBE_FINAL = {"usw", "etc", "u.a.m", "ff", "f", "u.v.m", "u.s.w", "evtl",
 _MONTHS = {"januar", "februar", "märz", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "dezember",
            "jänner"}
 _CONJ = {"und", "oder", "aber", "sondern", "denn", "dass", "weil", "wenn", "als", "damit", "sodass", "obwohl", "während",
-         "bevor", "nachdem", "ob", "doch", "sowie", "dann", "wo", "wie", "der", "die", "das", "den", "dem", "mit", "für"}
+         "bevor", "nachdem", "ob", "doch", "sowie", "dann", "wo", "wie", "der", "die", "das", "den", "dem", "mit", "für",
+         # Englisch (Stimme "ljspeech"); keine Überschneidung mit häufigen deutschen Wörtern
+         "and", "but", "or", "which", "that", "when", "while", "because", "although", "though", "if", "with", "for", "where",
+         "whereas", "unless", "until", "after", "before", "whether", "since"}
 
 _RUN = re.compile(r"(\.{2,}|…+|[.!?]+)([" + re.escape(_CLOSERS) + r"]*)")
 _WS = re.compile(r"\s+")
