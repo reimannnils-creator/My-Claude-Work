@@ -147,6 +147,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="")
     ap.add_argument("--name", default="song2")
+    ap.add_argument("--novox", action="store_true", help="mix the backing only")
     args = ap.parse_args()
     only = set(args.only.split(",")) if args.only else set()
     N = S.TOTAL_SAMPLES
@@ -166,13 +167,13 @@ def main():
         inst += x * np.float32(g)
         print(f"  {name:10s} {cur:6.1f} dB -> gain {20 * np.log10(g):+5.1f} dB")
     inst = match_eq(inst)
-    lead_stem = load("vox_lead")
+    lead_stem = None if args.novox else load("vox_lead")
     if lead_stem is not None:
         inst = carve(inst, vocal_envelope(lead_stem))
         print("  backing carved around the lead vocal (1-4.5 kHz, -6 dB while it sings)")
 
     voc = np.zeros((N, 2), np.float32)
-    for name, (target, w) in VOX.items():
+    for name, (target, w) in ({} if args.novox else VOX).items():
         x = load(name)
         if x is None:
             continue
