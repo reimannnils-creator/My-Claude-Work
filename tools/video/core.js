@@ -296,7 +296,7 @@
       for (let i = 0; i < n; i++) {
         const y = (i / n) * H, h = H / n + 1, off = (V.rand(i, Math.floor(t * 30)) - 0.5) * 700 * e;
         ctx.drawImage(c, 0, y * sc, c.width, h * sc, off, y, W, h);
-        if (V.rand(i, 77 + Math.floor(t * 30)) < e * 0.4) { ctx.fillStyle = V.rgba(i % 5 === 0 ? "#ff5a1f" : "#ecebe6", 0.5 * e); ctx.fillRect(0, y, W, h); }
+        if (V.rand(i, 77 + Math.floor(t * 30)) < e * 0.4) { ctx.fillStyle = V.rgba(i % 11 === 0 ? "#ff5a1f" : "#ecebe6", 0.4 * e); ctx.fillRect(0, y, W, h); }
       }
       if (p > 0.9) { ctx.fillStyle = "#0a0a14"; ctx.fillRect(0, 0, W, H); }
     } else { // flash
