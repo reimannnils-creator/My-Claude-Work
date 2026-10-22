@@ -1331,7 +1331,7 @@ def gen_sfx(ev, secs, tl, only):
         sh = s["shift"]
         if "whoosh" in tags:
             d = {"verse1": 1.1, "verse2": 1.0, "verse3": .95, "bridge": 1.2}.get(name, 1.0)
-            ev.s.append((t0 - d, "whoosh", dict(dur=d, level=.95 if name == "verse1" else 1.15, seed=s["bar0"]), 1.0, .5))
+            ev.s.append((t0 - d, "whoosh", dict(dur=d, level=.42 if name == "verse1" else .5, seed=s["bar0"]), 1.0, .5))
         if "stinger" in tags:
             ev.s.append((t0 - .42, "swell", dict(dur=.42, level=.3, rr=2), 1.0, .5))
             ev.s.append((t0, "stinger", dict(chord=tl[s["bar0"]]["chord"], shift=sh, level=.75 if name != "chorus3" else .9, seed=s["bar0"]), 1.0, .5))

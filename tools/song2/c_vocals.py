@@ -603,8 +603,8 @@ def psola_map(an, idx, assigned, hz, seed=0):
     return (yv + yu * wuv) * gate
 
 
-def render_line(an, onsets, last_end, midi_fn, *, formant=1.0, whisper=False, detune=0.0, vmin=.6, vmax=None,
-                cmin=.5, cmax=1.1, vlast=None, cons_orig=True):
+def render_line(an, onsets, last_end, midi_fn, *, formant=1.0, whisper=False, detune=0.0, vmin=.7, vmax=None,
+                cmin=.6, cmax=1.0, vlast=None, cons_orig=True, engine="auto", psola_up=7.6, psola_dn=-12.5, seed=0):
     """Time-warp the take's syllables to the given vowel onsets (seconds, any origin) and redraw the pitch.
 
     Returns dict(y, t0, O, vout, pre, coda, tv0): y starts at time t0 (seconds, same origin as onsets);
@@ -614,6 +614,7 @@ def render_line(an, onsets, last_end, midi_fn, *, formant=1.0, whisper=False, de
     pre = np.array([s["v0"] - s["s"] for s in syl])
     Lv = np.array([s["v1"] - s["v0"] for s in syl])
     Lk = np.array([s["e"] - s["v1"] for s in syl])
+    widx = an["widx"] if len(an.get("widx", [])) == n else list(range(n))
     t0 = onsets[0] - (pre[0] + 3) * FPS
     O = np.round((np.asarray(onsets) - t0) / FPS).astype(int)
     pre_e = pre.copy()
@@ -629,6 +630,8 @@ def render_line(an, onsets, last_end, midi_fn, *, formant=1.0, whisper=False, de
         cons = Lk[i] + pn
         v_try = avail - cons
         vmx = (vmax if vmax is not None else 99.0) if i < n - 1 else (vlast if vlast is not None else 99.0)
+        if i < n - 1 and widx[i] == widx[i + 1]:
+            vmx = max(vmx, 2.2)                      # inside a word: stretch the vowel rather than open a gap
         cf = 1.0
         if v_try < vmin * Lv[i]:
             cf = float(np.clip((avail - vmin * Lv[i]) / max(cons, 1), cmin, 1.0)) if cons > 0 else 1.0
@@ -660,10 +663,24 @@ def render_line(an, onsets, last_end, midi_fn, *, formant=1.0, whisper=False, de
     assigned = ~np.isnan(idx)
     ctx = dict(an=an, Tout=Tout, O=O, vout=vout, pre=pre_e, coda=coda_e, idx=np.where(assigned, idx, 0.0),
                assigned=assigned, vowel=vowel)
-    midi = midi_fn(ctx)
-    hz = m2f(midi + detune / 100.0)
-    y = synth_map(an, idx, assigned, vowel, hz, formant, whisper, cons_orig)
-    return dict(y=y, t0=t0, O=O, vout=vout, pre=pre_e, coda=coda_e, tv0=t0 + O * FPS, midi=midi, idx=ctx["idx"])
+    midi = midi_fn(ctx) + detune / 100.0
+    hz = m2f(midi)
+    sm = src_mid(ctx)
+    shifts = [float(np.mean(midi[O[i]:O[i] + vout[i]] - sm[O[i]:O[i] + vout[i]])) for i in range(n)]
+    if engine == "auto":
+        engine = "psola" if (not whisper and formant == 1.0 and max(shifts) <= psola_up and min(shifts) >= psola_dn) else "world"
+    if engine == "psola":
+        y = psola_map(an, idx, assigned, hz, seed)
+    else:
+        y = synth_map(an, idx, assigned, vowel, hz, formant, whisper, cons_orig)
+    vr = [float(vout[i] / max(1, syl[i]["v1"] - syl[i]["v0"])) for i in range(n)]
+    tr = []
+    for i in range(n):
+        nat = syl[i]["e"] - syl[i]["s"]
+        tr.append(float((pre_e[i] + vout[i] + coda_e[i]) / max(1, nat)))
+    gaps = [float((O[i + 1] - pre_e[i + 1] - (O[i] + vout[i] + coda_e[i])) * FPS) for i in range(n - 1)]
+    return dict(y=y, t0=t0, O=O, vout=vout, pre=pre_e, coda=coda_e, tv0=t0 + O * FPS, midi=midi, idx=ctx["idx"],
+                engine=engine, shifts=shifts, vratio=vr, sratio=tr, gaps=gaps)
 
 
 def render_uniform(an, factor, shift_st=0.0, formant=1.0):
@@ -837,11 +854,15 @@ def jittered_onsets(t0, slots, stress, rng, sigma=1.0, lay=0.002):
 
 
 # ================================================================== octave / register fitting for sung material
-def fit_cost(notes, med, hi_shift=10.0):
+def fit_cost(notes, med, up=7.5):
+    """Prefer the octave that needs the smallest pitch shift (PSOLA is good to about +7 / -10 semitones)."""
     n = np.asarray(notes, float)
-    c = np.sum(np.maximum(0, (n - med) - hi_shift) ** 2) * 0.6
-    c += np.sum(np.maximum(0, 40.5 - n) ** 2) * 1.0
+    d = n - med
+    c = np.sum(np.maximum(0, d - up) ** 2) * 1.0
+    c += np.sum(np.maximum(0, -d - 10.0) ** 2) * 0.5
+    c += np.sum(np.maximum(0, 38.0 - n) ** 2) * 0.7
     c += np.sum(np.maximum(0, n - 60.0) ** 2) * 1.5
+    c += 0.03 * np.sum(np.abs(d))
     return c
 
 
@@ -1478,9 +1499,13 @@ def run_task(task):
     raise ValueError(kind)
 
 
+ALT_IDS = [f"alt_{k}" for k in S.CH] + ["alt_ch8f"]
+AD_NAMES = ["yeah", "uh", "letsgo", "hey", "woo", "go", "check", "comeon"]
+
+
 def analyze_all(workers):
     from multiprocessing import get_context
-    ids = list(S.LINES)
+    ids = list(S.LINES) + [i for i in ALT_IDS if (TTS / f"{i}.wav").exists()]
     todo = [i for i in ids if not (CACHE / f"{i}.pkl").exists()]
     CACHE.mkdir(parents=True, exist_ok=True)
     if todo:

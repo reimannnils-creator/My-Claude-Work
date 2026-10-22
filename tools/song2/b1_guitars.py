@@ -5,6 +5,10 @@ position, pick noise), power chords / barre chords with strum stagger, double-tr
 tuning, 4x oversampled multi-stage tube-style amp, synthesised 4x12 cabinet IR, noise gate, room reverb. The clean
 guitar goes through a compressor, a stereo chorus and a dotted-eighth ping-pong delay.
 
+Revision 2 (100 BPM, harder): tighter heavier amps, palm-muted riffs in all verses (swung), a 2-bar signature riff
+(clean teaser in the intro bars 0-1, full in post1/post2, its tail as lead fills in the chorus bars 4 and 8), open
+power chords with quick slides in the choruses, clean sections evened out to follow ARR.gtr_clean, wider clean image.
+
     python -W ignore b1_guitars.py                      # full song -> stems/
     python -W ignore b1_guitars.py --only chorus1,verse3  # selected sections -> work/
     python -W ignore b1_guitars.py --check FILE.wav     # measurements + spectrogram of a stem
@@ -947,7 +951,7 @@ def clean_fx(ys, lvl):
     """Stereo image, dotted-eighth ping-pong delay and reverb for the two clean takes (mono arrays, pre-level)."""
     from pedalboard import Pedalboard, Reverb
     x = np.zeros((2, N_TOTAL))
-    for y, pan, rate in ((ys[0], 0.36, 0.5), (ys[1], 0.72, 0.63)):
+    for y, pan, rate in ((ys[0], 0.43, 0.5), (ys[1], 0.70, 0.63)):
         if np.any(y):
             g = np.array([np.cos(pan * np.pi / 2), np.sin(pan * np.pi / 2)])[:, None] * 1.2
             x += widen(y * lvl, rate) * g
