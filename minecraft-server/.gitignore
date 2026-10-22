@@ -1,0 +1,11 @@
+# Server-Binärdateien und generierte Daten nicht einchecken
+server.jar
+libraries/
+versions/
+logs/
+world/
+world_nether/
+world_the_end/
+*.log
+*.json
+!.gitignore
