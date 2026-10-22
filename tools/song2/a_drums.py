@@ -133,39 +133,42 @@ def kick_trap(v, rr=0, fend=49.0):
     r = _rng("kt", rr)
     n = int(.42 * SR)
     t = tv(n)
-    f = fend + 135 * ex(t, .02) + 45 * ex(t, .0045)
-    amp = atk(n, .0008) * (.75 * ex(t, .075) + .32 * ex(t, .21))
-    body = np.tanh((1.5 + .8 * v) * np.sin(phase(f)) * amp)
-    click = bp(r.standard_normal(n), 1800, 5200) * ex(t, .0022) * .38 * (.5 + .5 * v)
-    click += np.sin(2 * np.pi * 1450 * t) * ex(t, .0025) * .12
-    y = body * .8 + click
-    return fade_end(norm(y, .92), 8)
+    f = fend + 150 * ex(t, .018) + 60 * ex(t, .004)
+    amp = atk(n, .0006) * (.8 * ex(t, .08) + .34 * ex(t, .22))
+    body = np.tanh((2.3 + 1.0 * v) * np.sin(phase(f)) * amp)
+    knock = np.sin(phase(105 + 90 * ex(t, .012))) * ex(t, .03) * .35
+    click = bp(r.standard_normal(n), 1600, 6000) * ex(t, .0026) * .62 * (.5 + .5 * v)
+    click += np.sin(2 * np.pi * 1800 * t) * ex(t, .003) * .2
+    y = body * .85 + knock + click
+    return fade_end(norm(y, .95), 8)
 
 
 def kick_rock(v, rr=0, fend=54.0):
     r = _rng("kr", rr)
     n = int(.6 * SR)
     t = tv(n)
-    f = fend + 80 * ex(t, .035) + 50 * ex(t, .006)
-    amp = atk(n, .001) * (.7 * ex(t, .11) + .35 * ex(t, .26))
-    body = np.tanh(1.3 * np.sin(phase(f)) * amp)
-    thump = np.sin(2 * np.pi * 88 * t + .3) * ex(t, .05) * .3
-    beater = bp(r.standard_normal(n), 1500, 4800) * ex(t, .005) * .5 + bp(r.standard_normal(n), 700, 2200) * ex(t, .012) * .22
-    y = body * .8 + thump + beater * (.6 + .4 * v)
-    return fade_end(norm(y, .92), 8)
+    f = fend + 90 * ex(t, .035) + 60 * ex(t, .006)
+    amp = atk(n, .0008) * (.75 * ex(t, .11) + .38 * ex(t, .26))
+    body = np.tanh(1.8 * np.sin(phase(f)) * amp)
+    thump = np.sin(2 * np.pi * 88 * t + .3) * ex(t, .05) * .35
+    beater = bp(r.standard_normal(n), 1400, 5200) * ex(t, .0055) * .85 + bp(r.standard_normal(n), 700, 2200) * ex(t, .012) * .3
+    y = body * .85 + thump + beater * (.6 + .4 * v)
+    return fade_end(norm(y, .95), 8)
 
 
 def snare_trap(v, rr=0, pitch=0.0):
     r = _rng("st", rr)
     n = int(.5 * SR)
     t = tv(n)
-    f = (178 + 62 * ex(t, .014)) * (1 + .3 * pitch)
+    f = (182 + 70 * ex(t, .014)) * (1 + .3 * pitch)
     tone = np.sin(phase(f)) * ex(t, .062) * (.55 + .4 * v)
     tone2 = np.sin(2 * np.pi * 335 * (1 + .3 * pitch) * t) * ex(t, .04) * .22
+    thwack = np.sin(phase(520 * (1 + .6 * ex(t, .008)))) * ex(t, .012) * .3 * v
     noise = lp(bp(r.standard_normal(n), 450, 7000), 2600, 1) * 1.9 * ex(t, .078) * (.5 + .45 * v)
-    crack = bp(r.standard_normal(n), 3000, 8500) * ex(t, .014) * .3 * v
-    y = np.tanh(1.5 * (tone + tone2 + noise + crack))
-    return fade_end(norm(y, .9), 10)
+    crack = bp(r.standard_normal(n), 2200, 7500) * ex(t, .011) * .55 * (.5 + .5 * v)
+    snap = bp(r.standard_normal(n), 3500, 9500) * ex(t, .0032) * .7 * v
+    y = np.tanh(1.5 * (tone + tone2 + thwack + noise + crack + snap))
+    return fade_end(norm(y, .92), 10)
 
 
 def clap(v, rr=0):
@@ -184,15 +187,17 @@ def snare_rock(v, rr=0, pitch=0.0):
     r = _rng("sr", rr)
     n = int(.75 * SR)
     t = tv(n)
-    f = (206 + 55 * ex(t, .011)) * (1 + .25 * pitch)
+    f = (206 + 60 * ex(t, .011)) * (1 + .25 * pitch)
     tone = np.sin(phase(f)) * ex(t, .105) * (.6 + .4 * v)
     tone2 = np.sin(2 * np.pi * 345 * t) * ex(t, .06) * .3
     tone3 = np.sin(2 * np.pi * 490 * t) * ex(t, .035) * .12
     wires = lp(bp(r.standard_normal(n), 450, 8000), 3000, 1) * 1.8 * (.45 * ex(t, .05) + .55 * ex(t, .17)) * (.4 + .6 * v)
     sizzle = bp(r.standard_normal(n), 3000, 6500) * ex(t, .09) * .18 * v
-    stick = bp(r.standard_normal(n), 1800, 7000) * ex(t, .0028) * .45
-    y = np.tanh(1.35 * (tone + tone2 + tone3 + wires * .85 + sizzle + stick))
-    return fade_end(norm(y, .9), 12)
+    stick = bp(r.standard_normal(n), 1800, 7000) * ex(t, .0028) * .6
+    crack = bp(r.standard_normal(n), 2500, 8000) * ex(t, .013) * .5 * (.5 + .5 * v)
+    snap = bp(r.standard_normal(n), 3500, 9500) * ex(t, .003) * .6 * v
+    y = np.tanh(1.4 * (tone + tone2 + tone3 + wires * .85 + sizzle + stick + crack + snap))
+    return fade_end(norm(y, .92), 12)
 
 
 @lru_cache(maxsize=None)
@@ -305,7 +310,7 @@ def blink_tick():
     return norm(np.sin(2 * np.pi * 2350 * t) * ex(t, .006) * (1 - np.exp(-t / .0004)) + bp(_rng("bl").standard_normal(n), 2500, 6000) * ex(t, .002) * .3, .6)
 
 
-def room_ir(rt60=.62, dur=1.1):
+def room_ir(rt60=.8, dur=1.4):
     n = int(dur * SR)
     t = tv(n)
     k = rt60 / 6.9
@@ -380,7 +385,7 @@ def fx_tape_stop(root_midi=57, dur=1.6, level=1.0):
 
 
 # ===================================================================== 808
-def render_808(midi0, dur, vel, slides, h, drive, tau, rel, punch=True):
+def render_808(midi0, dur, vel, slides, h, drive, tau, rel, punch=True, pres=.12):
     """One sustained 808 voice: sine at midi0 with pitch glides (list of (t_rel, midi_target, glide_s)), soft clipped harmonics."""
     n = int((dur + rel) * SR) + 8
     t = tv(n)
@@ -403,7 +408,9 @@ def render_808(midi0, dur, vel, slides, h, drive, tau, rel, punch=True):
     s = np.sin(2 * np.pi * np.cumsum(fo) / (SR * os_))
     shaped = np.tanh(drive * (s + .22 * s * s))
     x = (1 - h) * s + h * .8 * shaped
+    x = x + pres * np.tanh(9 * s)
     y = resample_poly(x, 1, os_)[:n]
+    y = y + .22 * bp(y, 220, 950, 2)
     # remove dc from the asymmetric shaper (slow high-pass)
     y = hp(y, 28, 2)
     env = np.minimum(1, t / .003) ** 1.0 * ex(t, tau)
@@ -444,24 +451,24 @@ SEQ_TRAP = {
     "verse3": ["H1", "H2", "H3", "G", "H4", "H2", "H3", "E"],
 }
 STY = {
-    "verse1": dict(dens=.45, roll=.45, perc=0.0, shaker=0.0, clap=.5, ghost=.1, openh=.15, hv=.8, fill=1, sn=.92),
-    "verse2": dict(dens=.75, roll=.8, perc=.6, shaker=.5, clap=.65, ghost=.3, openh=.3, hv=.9, fill=2, sn=.95),
+    "verse1": dict(dens=.6, roll=.55, perc=0.0, shaker=0.0, clap=.5, ghost=.1, openh=.15, hv=.8, fill=1, sn=.92),
+    "verse2": dict(dens=.85, roll=.85, perc=.6, shaker=.5, clap=.65, ghost=.3, openh=.3, hv=.9, fill=2, sn=.95),
     "verse3": dict(dens=1.0, roll=1.0, perc=.9, shaker=.7, clap=.85, ghost=.4, openh=.45, hv=1.0, fill=3, sn=1.0),
 }
 PROF808 = {  # harmonic mix, drive, decay tau, release, glide
-    "trap": dict(h=.55, drive=3.2, tau=1.0, rel=.04, glide=.12),
-    "hard": dict(h=.5, drive=3.4, tau=.85, rel=.035, glide=.1),
-    "rock": dict(h=.35, drive=2.4, tau=1.8, rel=.05, glide=.14),
-    "drop": dict(h=.5, drive=3.0, tau=1.7, rel=.2, glide=.2),
-    "half": dict(h=.3, drive=2.2, tau=2.0, rel=.08, glide=.25),
-    "fade": dict(h=.3, drive=2.2, tau=1.4, rel=.12, glide=.2),
-    "build": dict(h=.45, drive=2.8, tau=1.0, rel=.04, glide=.1),
+    "trap": dict(h=.66, drive=4.4, tau=1.0, rel=.04, glide=.12),
+    "hard": dict(h=.62, drive=4.4, tau=.85, rel=.035, glide=.1),
+    "rock": dict(h=.5, drive=3.4, tau=1.8, rel=.05, glide=.14),
+    "drop": dict(h=.6, drive=4.0, tau=1.7, rel=.2, glide=.2),
+    "half": dict(h=.45, drive=3.0, tau=2.0, rel=.08, glide=.25),
+    "fade": dict(h=.4, drive=3.0, tau=1.4, rel=.12, glide=.2),
+    "build": dict(h=.55, drive=3.6, tau=1.0, rel=.04, glide=.1),
 }
 
 
 class Events:
     def __init__(self):
-        self.d, self.b, self.f = [], [], []
+        self.d, self.b, self.f, self.s = [], [], [], []
 
 
 def jit(rng, sigma_ms, bias_ms=0.0, clip_ms=14.0):
@@ -505,7 +512,22 @@ def snare_clap(ev, t0, step, v, rng, clap_v, inst="snare_t", pitch=0.0, bias=5.0
         ev.d.append((t0 + step * S16 + dt + jit(rng, 1.5, 2.5), "clap", v * clap_v, .5 + rng.normal(0, .02), {}))
 
 
-def hat_ev(ev, t0, pos, v, rng, kind="c", pitch=0.0, sig=4.5, drift=0.0, tau=None, pan=None, length=None):
+def swing_pos(p, amt=None):
+    """16th swing: positions inside every pair of 16ths are warped so the second one lands at 2*amt (0.5 = straight)."""
+    amt = S.SWING if amt is None else amt
+    i = np.floor(p / 2) * 2
+    f = p - i
+    w = 2 * amt
+    return float(i + (f * w if f < 1 else w + (f - 1) * (2 - w)))
+
+
+def SW(ev, p):
+    return swing_pos(p) if getattr(ev, "swing", False) else p
+
+
+def hat_ev(ev, t0, pos, v, rng, kind="c", pitch=0.0, sig=4.5, drift=0.0, tau=None, pan=None, length=None, sw=True):
+    if sw:
+        pos = SW(ev, pos)
     t = t0 + pos * S16 + drift + jit(rng, sig)
     if kind == "o":
         kw = dict(tau=tau or 150, length=length or 600, pitch=pitch)
@@ -531,6 +553,12 @@ def roll_hats(ev, t0, start, kind, rng, shape="up", vmax=.9, vmin=.4, pitch_rise
         pos = [start + i * 4 / 3 for i in range(3)]
     elif kind == "tri6":
         pos = [start + i * 2 / 3 for i in range(6)]
+    elif kind == "tri8":
+        pos = [start + i * 2 / 3 for i in range(3)]
+    elif kind == "tri12":
+        pos = [start + i * 2 / 3 for i in range(12)]
+    elif kind == "r8":
+        pos = [start + i * .5 for i in range(8)]
     elif kind == "r32":
         pos = [start + i * .5 for i in range(4)]
     else:
@@ -539,83 +567,83 @@ def roll_hats(ev, t0, start, kind, rng, shape="up", vmax=.9, vmin=.4, pitch_rise
     for i, p in enumerate(pos):
         x = i / max(1, m - 1)
         w = {"up": x, "down": 1 - x, "arch": 1 - abs(2 * x - 1)}[shape]
-        hat_ev(ev, t0, p, vmin + (vmax - vmin) * w, rng, "c", pitch=(x if pitch_rise else .3), sig=2.0, tau=11)
+        hat_ev(ev, t0, p, vmin + (vmax - vmin) * w, rng, "c", pitch=(x if pitch_rise else .3), sig=2.0, tau=11, sw=False)
+
+
+ROLL_LEN = {"tri": 4, "tri6": 4, "r16": 4, "r32": 2, "stut": 2, "tri8": 2, "tri12": 8, "r8": 4}
 
 
 def hats_trap(ev, b, rng, st, hard, last):
     t0, k = b["t0"], b["k"]
     drift = rng.normal(0, .002)
     hv = st["hv"]
-    if hard:
-        base16 = [((1.0, .42, .68, .42)[i % 4] * (1.0 if i < 8 else .92)) * hv for i in range(16)]
-        # triplet rolls replace beats 2 and 4 on some bars
-        regions = []
-        if last:
-            regions.append((12, "tri6", "up"))
-        else:
-            if rng.random() < .75:
-                regions.append((12, rng.choice(["tri", "r16", "tri6"]), rng.choice(["up", "down", "arch"])))
-            if rng.random() < .5:
-                regions.append((4, rng.choice(["tri", "r32"]), rng.choice(["arch", "down"])))
-        regions_steps = set()
-        for start, kind, shape in regions:
-            length = 4 if kind in ("tri", "tri6", "r16") else 2
-            regions_steps |= set(range(start, start + length))
-        for i, v in enumerate(base16):
-            if i in regions_steps:
-                continue
-            hat_ev(ev, t0, i, v, rng, "c", drift=drift)
-        for start, kind, shape in regions:
-            roll_hats(ev, t0, start, kind, rng, shape, vmax=.95 * hv, vmin=.38 * hv)
-        # open hat on "and" of beats
-        if rng.random() < st["openh"] and not last:
-            hat_ev(ev, t0, 10, .6 * hv, rng, "o", tau=130, length=420)
-        return
-    # normal trap: 8ths with accents + ghost 16ths + rolls
-    regions = []
+    pool = ["tri", "r16", "tri6", "tri8", "stut"] + (["r32", "tri12", "r8"] if st["roll"] > .6 else [])
+    shapes = ["up", "down", "arch"]
+    regions = []   # (start step, kind, shape)
     if last:
         regions.append((12, "tri6" if st["fill"] >= 2 else "tri", "up"))
+        if st["fill"] >= 2 and rng.random() < .7:
+            regions.append((6, rng.choice(["tri8", "r32"]), "arch"))
     else:
-        if rng.random() < st["roll"] * (1.0 if k % 2 else .55):
-            regions.append((12, rng.choice(["tri", "r16", "tri6"] if st["roll"] > .6 else ["tri", "r16"]), rng.choice(["up", "down", "arch"])))
-        if st["roll"] > .6 and rng.random() < .45:
-            regions.append((6, rng.choice(["r32", "stut"]), "arch"))
-    steps_off = set()
+        if rng.random() < st["roll"] * (1.0 if k % 2 else .6):
+            regions.append((12, str(rng.choice(pool)), str(rng.choice(shapes))))
+        if rng.random() < st["roll"] * .55:
+            regions.append((6, str(rng.choice(["tri8", "r32", "stut"])), "arch"))
+        if hard and rng.random() < .4:
+            regions.append((2, str(rng.choice(["tri8", "stut"])), "arch"))
+        if k % 4 == 3 and st["roll"] > .6 and rng.random() < .6:
+            regions = [(8, "tri12", "up")]
+    off_steps = set()
     for start, kind, shape in regions:
-        length = 4 if kind in ("tri", "tri6", "r16") else 2
-        steps_off |= set(range(int(start), int(start) + length))
-    for s in range(0, 16, 2):
-        if s in steps_off:
-            continue
-        v = (1.0 if s % 8 == 0 else .82 if s % 4 == 0 else .55) * hv
-        hat_ev(ev, t0, s, v, rng, "c", drift=drift)
-    for s in range(1, 16, 2):
-        if s in steps_off:
-            continue
-        if rng.random() < st["dens"] * .38:
-            hat_ev(ev, t0, s, (.24 + .14 * rng.random()) * hv, rng, "c", drift=drift, tau=10)
+        off_steps |= set(range(int(start), int(start) + ROLL_LEN.get(kind, 2)))
+    # accent templates for the 8th grid, one per bar so repeats differ
+    acc = [(1.0, .55, .82, .55, .95, .55, .8, .62), (1.0, .5, .75, .6, .9, .5, .85, .55), (.95, .6, .8, .5, 1.0, .5, .75, .65)][int(rng.integers(0, 3))]
+    if hard:
+        for i in range(16):
+            if i in off_steps:
+                continue
+            base = (1.0, .42, .68, .42)[i % 4] * (1.0 if i < 8 else .92)
+            if i % 2 and rng.random() < .12:
+                continue
+            hat_ev(ev, t0, i, base * hv, rng, "c", drift=drift)
+        if rng.random() < st["openh"] and not last and 10 not in off_steps:
+            hat_ev(ev, t0, 10, .6 * hv, rng, "o", tau=130, length=420)
+    else:
+        for s in range(0, 16, 2):
+            if s in off_steps:
+                continue
+            hat_ev(ev, t0, s, acc[s // 2] * hv, rng, "c", drift=drift)
+        for s in range(1, 16, 2):
+            if s in off_steps:
+                continue
+            if rng.random() < min(.9, st["dens"] * .62):
+                hat_ev(ev, t0, s, (.22 + .16 * rng.random()) * hv, rng, "c", drift=drift, tau=10)
+        if rng.random() < st["openh"] and not last and 14 not in off_steps:
+            hat_ev(ev, t0, 14, .55 * hv, rng, "o", tau=120, length=380)
     for start, kind, shape in regions:
-        roll_hats(ev, t0, start, kind, rng, shape, vmax=.9 * hv, vmin=.38 * hv)
-    if rng.random() < st["openh"] and not last and (14 not in steps_off):
-        hat_ev(ev, t0, 14, .55 * hv, rng, "o", tau=120, length=380)
+        roll_hats(ev, t0, start, kind, rng, shape, vmax=(.95 if hard else .9) * hv, vmin=.36 * hv, pitch_rise=(shape == "up"))
 
 
-def fill_trap(ev, t0, level, rng, tl_next_hard=False):
+def fill_trap(ev, t0, level, rng, snare12=True):
+    """Fill in the last beat. level 0 = small 2-bar-end pickup, 1..3 = bigger fills."""
+    if level == 0:
+        for s, v in ((14.5, .3), (15.5, .5)):
+            ev.d.append((t0 + s * S16 + jit(rng, 2.5, 4), "snare_t", v, .5, {}))
+        return
+    if snare12:
+        snare_clap(ev, t0, 12, .9, rng, .5)
     if level == 1:
-        snare_clap(ev, t0, 12, .85, rng, .4)
         for s, v in ((13.5, .32), (14.5, .48), (15, .7)):
             ev.d.append((t0 + s * S16 + jit(rng, 2.5, 5), "snare_t", v, .5, dict(pitch=0)))
     elif level == 2:
-        snare_clap(ev, t0, 12, .9, rng, .5)
         for i, s in enumerate((13, 14, 14.5, 15, 15.5)):
             ev.d.append((t0 + s * S16 + jit(rng, 2, 5), "snare_t", .4 + .12 * i, .5, dict(pitch=.08 * i)))
-        ev.d.append((t0 + 15 * S16 + jit(rng, 2, 4), "kick_t", .8, .5, {}))
+        ev.d.append((t0 + 15 * S16 + jit(rng, 2, 4), "kick_t", .85, .5, {}))
     else:
-        snare_clap(ev, t0, 12, .95, rng, .6)
         for i, s in enumerate((13, 13.5, 14, 14.33, 14.67, 15, 15.33, 15.67)):
             ev.d.append((t0 + s * S16 + jit(rng, 1.5, 5), "snare_t", .35 + .08 * i, .5, dict(pitch=.1 * i)))
-        ev.d.append((t0 + 14 * S16 + jit(rng, 2, 3), "kick_t", .85, .5, {}))
-        ev.d.append((t0 + 15 * S16 + jit(rng, 2, 3), "kick_t", .9, .5, {}))
+        ev.d.append((t0 + 14 * S16 + jit(rng, 2, 3), "kick_t", .9, .5, {}))
+        ev.d.append((t0 + 15 * S16 + jit(rng, 2, 3), "kick_t", .95, .5, {}))
 
 
 def gen_trap(ev, b, tl, rng):
@@ -623,36 +651,46 @@ def gen_trap(ev, b, tl, rng):
     st = STY[sec]
     hard = b["arr"]["drums"] == "trap_hard"
     last = k == n - 1
+    ev.swing = True
     name = SEQ_TRAP[sec][k]
     tie = name.endswith("~")
     pat = TP[name.rstrip("~")]
-    cut = 12 if last else 16
+    mid_fill = (k % 4 == 3) and not last
+    cut = 12 if (last or mid_fill) else 16
     emit_pattern(ev, b, tl, rng, pat, "kick_t", "hard" if hard else "trap", cut=cut, tie=tie, gain808=b["arr"]["bass808"])
+    for step in (4, 12):
+        if last and step == 12:
+            continue
+        snare_clap(ev, t0, step, st["sn"] - .05 * rng.random(), rng, st["clap"])
     if not last:
-        for step in (4, 12):
-            snare_clap(ev, t0, step, st["sn"] - .05 * rng.random(), rng, st["clap"])
         if rng.random() < st["ghost"]:
-            ev.d.append((t0 + 15 * S16 + jit(rng, 3, 4), "snare_t", .22 + .1 * rng.random(), .5, {}))
-        if hard and rng.random() < .5:
-            ev.d.append((t0 + 7 * S16 + jit(rng, 3, 4), "snare_t", .24, .5, {}))
-    else:
-        fill_trap(ev, t0, st["fill"], rng)
+            ev.d.append((t0 + SW(ev, 15) * S16 + jit(rng, 3, 4), "snare_t", .22 + .1 * rng.random(), .5, {}))
+        if (hard or st["perc"] > .5) and rng.random() < .5:
+            ev.d.append((t0 + SW(ev, 7) * S16 + jit(rng, 3, 4), "snare_t", .24, .5, {}))
+        if hard and rng.random() < .4:
+            ev.d.append((t0 + SW(ev, 9) * S16 + jit(rng, 3, 4), "snare_t", .2, .5, {}))
+    if last:
+        fill_trap(ev, t0, st["fill"], rng, snare12=True)
+    elif mid_fill:
+        fill_trap(ev, t0, min(2, st["fill"]), rng, snare12=False)
+    elif k % 2 == 1:
+        fill_trap(ev, t0, 0, rng)
     hats_trap(ev, b, rng, st, hard, last)
     # percussion layers
     if st["perc"] > 0:
         if rng.random() < st["perc"]:
-            ev.d.append((t0 + (10 if k % 2 else 15) * S16 + jit(rng, 4), "rim", .35 + .15 * rng.random(), .62, {}))
+            ev.d.append((t0 + SW(ev, 10 if k % 2 else 15) * S16 + jit(rng, 4), "rim", .35 + .15 * rng.random(), .62, {}))
         if rng.random() < st["perc"] * .7:
-            ev.d.append((t0 + rng.choice([3, 11, 9]) * S16 + jit(rng, 4), "conga", .4 + .2 * rng.random(), .35, {}))
+            ev.d.append((t0 + SW(ev, int(rng.choice([3, 11, 9]))) * S16 + jit(rng, 4), "conga", .4 + .2 * rng.random(), .35, {}))
         if hard and rng.random() < .5:
-            ev.d.append((t0 + 7 * S16 + jit(rng, 4), "wood", .35, .65, {}))
+            ev.d.append((t0 + SW(ev, 7) * S16 + jit(rng, 4), "wood", .35, .65, {}))
     elif k % 4 == 3 and not last:
         ev.d.append((t0 + 14 * S16 + jit(rng, 4), "rim", .3, .6, {}))
     if st["shaker"] > 0 and not last:
         for s in range(16):
             if rng.random() < .85:
                 v = (.5 if s % 4 == 0 else .3 if s % 2 == 0 else .2) * st["shaker"] * (1 + rng.normal(0, .15))
-                ev.d.append((t0 + s * S16 + jit(rng, 3, 3), "shaker", v, .3 + .4 * (s % 2) + rng.normal(0, .03), {}))
+                ev.d.append((t0 + SW(ev, s) * S16 + jit(rng, 3, 3), "shaker", v, .3 + .4 * (s % 2) + rng.normal(0, .03), {}))
 
 
 # ---- build (pre, bridge second half)
@@ -718,27 +756,29 @@ RP = {
     "B": [H(0, 1, "kb", 6), H(3, .6, "k"), H(6, .85, "kb", 2), H(8, .95, "kb", 3), H(11, .8, "kb", 5)],
     "C": [H(0, 1, "kb", 4), H(4, .75, "k"), H(8, .95, "kb", 4), H(12, .85, "k")],
     "F": [H(0, 1, "kb", 8), H(8, .8, "kb", 4)],
+    "D": [H(0, 1, "kb", 4), H(4, .7, "k"), H(6, .85, "kb", 2), H(8, .95, "kb", 4), H(10, .7, "k"), H(12, .8, "k"), H(14, .8, "kb", 2)],
 }
 SEQ_ROCK = {
     "chorus1": ["A", "A", "B", "A", "A", "A", "B", "F"],
-    "chorus2": ["A", "B", "A", "B", "A", "B", "B", "F"],
-    "chorus3": ["B", "B", "C", "B", "B", "C", "B", "F"],
+    "chorus2": ["B", "B", "A", "B", "B", "B", "D", "F"],
+    "chorus3": ["D", "B", "D", "B", "D", "B", "D", "F"],
 }
-RLVL = {"chorus1": .85, "chorus2": 1.0, "chorus3": 1.12}
+RLVL = {"chorus1": .9, "chorus2": 1.0, "chorus3": 1.12}
+CRASH_BARS = {"chorus1": (2, 4, 6), "chorus2": (1, 2, 4, 5, 6), "chorus3": (1, 2, 3, 4, 5, 6)}
 
 
-def tom_fill(ev, t0, rng, big=False, lvl=1.0):
+def tom_fill(ev, t0, rng, mode="mid", lvl=1.0):
     toms = (196, 165, 131, 98)
-    seq = []
-    if big:
-        for i, s in enumerate(range(8, 16)):
-            seq.append((s, "tom", min(3, i // 2)))
+    if mode == "big":
+        seq = [(s, min(3, i // 2)) for i, s in enumerate(range(8, 16))]
+    elif mode == "mid":
+        seq = [(10, 0), (11, 0), (12, 1), (13, 1), (14, 2), (15, 3)]
     else:
-        seq = [(10, "tom", 0), (11, "tom", 0), (12, "tom", 1), (13, "tom", 1), (14, "tom", 2), (15, "tom", 3)]
-    for i, (s, _, ti) in enumerate(seq):
+        seq = [(14, 1), (14.5, 2), (15, 2), (15.5, 3)]
+    for i, (s, ti) in enumerate(seq):
         v = (.7 + .25 * i / len(seq)) * lvl
         ev.d.append((t0 + s * S16 + jit(rng, 2.5, 3), "tom", v, .38 + .08 * ti, dict(f0=toms[ti])))
-        if big and i % 2 == 0:
+        if mode == "big" and i % 2 == 0:
             ev.d.append((t0 + s * S16 + jit(rng, 2.5, 3), "snare_r", .35 * lvl, .5, {}))
 
 
@@ -752,70 +792,72 @@ def gen_rock(ev, b, tl, rng):
     if last and sec == "chorus3":
         cut = 12
     emit_pattern(ev, b, tl, rng, pat, "kick_r", "rock", vs=lv, sig=5.0, cut=cut, gain808=b["arr"]["bass808"])
-    clap_v = {"chorus1": 0.0, "chorus2": .35, "chorus3": .5}[sec]
-    # snare backbeat (replaced by the fill in the last bar)
+    clap_v = {"chorus1": .3, "chorus2": .5, "chorus3": .65}[sec]
     for step in (4, 12):
         if last and step == 12:
             continue
         snare_clap(ev, t0, step, (.95 + .05 * rng.random()) * lv, rng, clap_v, inst="snare_r", bias=6, sig=5.0)
-    if sec != "chorus1" and not last and rng.random() < .6:
-        ev.d.append((t0 + 15 * S16 + jit(rng, 3, 4), "snare_r", .2, .5, {}))
+    gh = {"chorus1": .3, "chorus2": .6, "chorus3": .7}[sec]
+    if not last and rng.random() < gh:
+        ev.d.append((t0 + 15 * S16 + jit(rng, 3, 4), "snare_r", .22, .5, {}))
     if sec == "chorus3" and not last and rng.random() < .5:
-        ev.d.append((t0 + 7 * S16 + jit(rng, 3, 4), "snare_r", .22, .5, {}))
-    # hats
+        ev.d.append((t0 + 7 * S16 + jit(rng, 3, 4), "snare_r", .24, .5, {}))
     drift = rng.normal(0, .003)
-    fill_from = 8 if last else (14 if k % 4 == 3 else 99)
+    small = k in (1, 5) and sec != "chorus1"
+    fill_from = 8 if last else 10 if k == 3 else 14 if small else 99
     for s in range(0, 16, 2):
         if s >= fill_from:
             continue
         off = s % 4 == 2
         if sec == "chorus1":
             kind = "o" if (off and s == 14 and k % 2 == 1) else "c"
-            v = (.95 if s % 8 == 0 else .75 if s % 4 == 0 else .55) * .9
-            hat_ev(ev, t0, s, v, rng, kind, drift=drift, sig=6.0, tau=100 if kind == "o" else None, length=300)
+            v = (.95 if s % 8 == 0 else .75 if s % 4 == 0 else .55) * .95
+            hat_ev(ev, t0, s, v, rng, kind, drift=drift, sig=6.0, tau=100 if kind == "o" else None, length=300, sw=False)
         elif sec == "chorus2":
             kind = "h" if off else "c"
-            v = (.95 if s % 8 == 0 else .8 if s % 4 == 0 else .62)
-            hat_ev(ev, t0, s, v, rng, kind, drift=drift, sig=6.0, tau=55)
+            v = (.95 if s % 8 == 0 else .8 if s % 4 == 0 else .65)
+            hat_ev(ev, t0, s, v, rng, kind, drift=drift, sig=6.0, tau=55, sw=False)
+            if k >= 4 and s + 1 < fill_from and rng.random() < .5:
+                hat_ev(ev, t0, s + 1, .26 + .08 * rng.random(), rng, "c", drift=drift, sig=4, tau=10, sw=False)
         else:
             kind = "h" if off else "c"
             v = (1.0 if s % 8 == 0 else .85 if s % 4 == 0 else .7)
-            hat_ev(ev, t0, s, v, rng, kind, drift=drift, sig=6.0, tau=75 if off else None, length=260)
-            if k >= 4 and s < fill_from:
-                hat_ev(ev, t0, s + 1, .28 + .08 * rng.random(), rng, "c", drift=drift, sig=3, tau=10)
-    # shaker / tambourine energy in chorus 2 and 3
+            hat_ev(ev, t0, s, v, rng, kind, drift=drift, sig=6.0, tau=75 if off else None, length=260, sw=False)
+            if k >= 2 and s + 1 < fill_from:
+                hat_ev(ev, t0, s + 1, .3 + .08 * rng.random(), rng, "c", drift=drift, sig=4, tau=10, sw=False)
     if sec != "chorus1" and not last:
         for s in range(0, 16, 2):
-            ev.d.append((t0 + (s + 1) * S16 + jit(rng, 4, 5), "shaker", (.45 if sec == "chorus3" else .32) * (1 + rng.normal(0, .15)), .65 if s % 4 else .35, {}))
+            ev.d.append((t0 + (s + 1) * S16 + jit(rng, 4, 5), "shaker", (.5 if sec == "chorus3" else .36) * (1 + rng.normal(0, .15)), .65 if s % 4 else .35, {}))
     # crashes of the kit (the section's first crash is the fx stem's)
-    if k == 4:
-        ev.d.append((t0 + jit(rng, 3), "crash", .75 * lv, .35, dict(rr=1 + (sec == "chorus3"))))
-    if sec == "chorus3" and k in (2, 6):
-        ev.d.append((t0 + jit(rng, 3), "crash", .6, .62, dict(rr=2)))
-    if sec == "chorus2" and k == 6:
-        ev.d.append((t0 + jit(rng, 3), "crash", .55, .6, dict(rr=2)))
+    if k in CRASH_BARS[sec]:
+        ev.d.append((t0 + jit(rng, 3), "crash", (.7 if k == 4 else .55) * lv, [.35, .62][k % 2], dict(rr=1 + (k % 3))))
+    if sec == "chorus3" and k in (3, 7) and not last:
+        ev.d.append((t0 + 8 * S16 + jit(rng, 3), "crash", .45, .55, dict(rr=2)))
     if sec == "chorus3" and k in (0, 4):
-        ev.d.append((t0 + jit(rng, 2, 1), "tom", .85, .62, dict(f0=98)))
-    # fills
-    if k == 3:
+        ev.d.append((t0 + jit(rng, 2, 1), "tom", .9, .62, dict(f0=98)))
+    if sec == "chorus2" and k in (0, 4):
+        ev.d.append((t0 + jit(rng, 2, 1), "tom", .8, .62, dict(f0=98)))
+    # fills every two bars, bigger at the 4-bar mark and the section end
+    if k == 1 or k == 5:
         if sec == "chorus1":
-            for s, v in ((14, .45), (15, .7)):
+            for s, v in ((14.5, .4), (15, .6)):
                 ev.d.append((t0 + s * S16 + jit(rng, 2.5, 4), "snare_r", v, .5, {}))
         else:
-            tom_fill(ev, t0, rng, big=False, lvl=.8 if sec == "chorus2" else .95)
+            tom_fill(ev, t0, rng, mode="small", lvl=.85)
+    if k == 3:
+        tom_fill(ev, t0, rng, mode="mid", lvl={"chorus1": .85, "chorus2": .95, "chorus3": 1.05}[sec])
     if last:
         if sec == "chorus1":
             snare_clap(ev, t0, 8, .8, rng, 0, inst="snare_r", bias=5)
-            tom_fill(ev, t0, rng, big=False, lvl=1.0)
+            tom_fill(ev, t0, rng, mode="mid", lvl=1.0)
             ev.d.append((t0 + 12 * S16 + jit(rng, 2, 4), "snare_r", .9, .5, {}))
         elif sec == "chorus2":
-            tom_fill(ev, t0, rng, big=True, lvl=1.05)
+            tom_fill(ev, t0, rng, mode="big", lvl=1.05)
             ev.d.append((t0 + 12 * S16 + jit(rng, 2, 4), "snare_r", .85, .5, {}))
-        else:  # big ending into the outro: 16th snare/tom flourish, a gap, hit lands on the outro downbeat
-            tom_fill(ev, t0, rng, big=True, lvl=1.15)
+        else:
+            tom_fill(ev, t0, rng, mode="big", lvl=1.15)
             for i, s in enumerate((12, 12.5, 13, 13.5, 14, 14.5, 15)):
                 ev.d.append((t0 + s * S16 + jit(rng, 1.5, 4), "snare_r", .55 + .06 * i, .5, {}))
-        # kit crash + kick + 808 on the next downbeat is placed by the next section (post: drop / outro: fade)
 
 
 def gen_drop(ev, b, tl, rng):
@@ -900,6 +942,7 @@ def gen_drums(ev, tl, only):
         if only and b["section"] not in only:
             continue
         rng = np.random.default_rng([SEED, b["bar"]])
+        ev.swing = False
         tag, sec = b["arr"]["drums"], b["section"]
         if sec == "bridge":
             if b["k"] < 4:
@@ -1010,11 +1053,12 @@ def render_bass808(notes):
     for sg in segs:
         dur = max(.05, sg["end"] - sg["t"])
         y = render_808(sg["midi"], dur, min(sg["vel"], 1.1), sg["slides"], sg["h"], sg["drive"], sg["tau"], sg["rel"])
+        y = np.tanh(1.25 * y) / 1.25
         put(out, y, sg["t"], 1.0, .5)
     out = hp(out, 30, 4)
-    out = lp(out, 1100, 2)
+    out = lp(out, 1500, 2)
     # slight tone shaping: scoop 300 Hz a little so the harmonics stay audible without mud
-    out = pb(out, PeakFilter(cutoff_frequency_hz=310, gain_db=-2.5, q=.9))
+    out = pb(out, PeakFilter(cutoff_frequency_hz=310, gain_db=-1.5, q=.9))
     return (out * .8).astype(np.float32), segs
 
 
@@ -1103,6 +1147,8 @@ def process_drums(B):
     snare = sn + .2 * lp(hp(wet, 400), 6500)
     snare = hp(snare, 110)
     snare = pb(snare, HighShelfFilter(cutoff_frequency_hz=5500, gain_db=-3.0))
+    # parallel compression keeps the crack and thickens the body / tail
+    snare = snare + .5 * pb(snare, Compressor(threshold_db=-24, ratio=8, attack_ms=7, release_ms=90))
     hats = hp(B["hats"], 4800, 2)
     hats = pb(hats, Reverb(room_size=.2, damping=.7, wet_level=.08, dry_level=.95, width=1.0))
     perc = pb(B["perc"], Reverb(room_size=.3, damping=.6, wet_level=.14, dry_level=.9, width=1.0))
@@ -1117,9 +1163,11 @@ def process_drums(B):
     room = pb(room, Compressor(threshold_db=-30, ratio=6, attack_ms=3, release_ms=160))
     rock_k = pb(rk, PeakFilter(cutoff_frequency_hz=330, gain_db=-3, q=1.0), Compressor(threshold_db=-10, ratio=3, attack_ms=10, release_ms=100))
     rock_b = pb(B["rock"], Compressor(threshold_db=-16, ratio=2.5, attack_ms=12, release_ms=110))
-    mix = (kick * 1.0 + snare * 1.0 + hats * 1.0 + perc * 1.0 + rock_k * 2.0 + rock_b * 2.0 + room * 4.8)
+    mix = (kick * 1.0 + snare * 1.0 + hats * 1.0 + perc * 1.0 + rock_k * 2.4 + rock_b * 2.4 + room * 6.5)
     mix = pb(mix, PeakFilter(cutoff_frequency_hz=250, gain_db=-2.5, q=.8), HighShelfFilter(cutoff_frequency_hz=8000, gain_db=-2.5),
              Compressor(threshold_db=-14, ratio=2.0, attack_ms=22, release_ms=140))
+    # New-York style parallel compression: slow attack so transients stay, loud tails come up
+    mix = mix + .5 * pb(mix, Compressor(threshold_db=-30, ratio=10, attack_ms=14, release_ms=110))
     return (mix * DRUM_TRIM).astype(np.float32)
 
 
@@ -1147,6 +1195,204 @@ def render_fx(ev):
     return (bus + tick_bus * 1.0).astype(np.float32)
 
 
+
+# ===================================================================== sfx stem (animation accents): whoosh, stinger, glitch, pixel
+def saw_bl(freq, n, ph0=0.0):
+    """polyBLEP saw."""
+    f = np.full(n, float(freq)) if np.isscalar(freq) else np.asarray(freq, float)
+    dt = f / SR
+    ph = (ph0 + np.cumsum(dt)) % 1.0
+    y = 2 * ph - 1
+    m = ph < dt
+    t = ph[m] / dt[m]
+    y[m] -= 2 * t - t * t - 1
+    m = ph > 1 - dt
+    t = (ph[m] - 1) / dt[m]
+    y[m] -= t * t + 2 * t + 1
+    return y
+
+
+def pulse_bl(f, duty):
+    """Band-limited pulse wave (additive), f an array of frequencies."""
+    ph = np.cumsum(f) / SR
+    K = max(1, int(min(30, (SR / 2 - 800) / max(float(np.max(f)), 1.0))))
+    y = np.zeros(len(f))
+    for k in range(1, K + 1):
+        y += (2 / (np.pi * k)) * np.sin(np.pi * k * duty) * np.cos(2 * np.pi * k * ph)
+    return y
+
+
+def blip(m0, m1=None, dur=.08, duty=.5, decay=None):
+    m1 = m0 if m1 is None else m1
+    n = int(dur * SR)
+    t = tv(n)
+    f = mtof(m0 + (m1 - m0) * np.minimum(1, t / (dur * .35)))
+    y = pulse_bl(f, duty) * atk(n, .001) * np.exp(-t / (decay or dur * .45))
+    return fade_end(y * .6, 5)
+
+
+def sparkle(f0, dur=.16):
+    n = int(dur * SR)
+    t = tv(n)
+    y = (np.sin(2 * np.pi * f0 * t) + .4 * np.sin(2 * np.pi * f0 * 2.76 * t)) * ex(t, .045) * atk(n, .0008)
+    return fade_end(y * .5, 5)
+
+
+def sfx_whoosh(dur, level, seed):
+    n = int(dur * SR)
+    t = np.linspace(0, 1, n)
+    nz = sweep_noise(dur, 1500, 11000, .8, .03, seed, 1.5)
+    nz = hp(nz, 1300) * (t ** 1.7)[:, None]
+    tone = np.sin(phase(900 * 4 ** (t ** 1.4))) * (t ** 2.2 * .1)
+    pan = .22 + .56 * t
+    g = np.stack([np.cos(pan * np.pi / 2), np.sin(pan * np.pi / 2)], 1) * 1.4142
+    y = (nz * .8 + tone[:, None]) * g
+    y *= np.minimum(1, np.arange(n)[:, None] / (.03 * SR))
+    fade_end(y, 25)
+    return y * level
+
+
+def sfx_stinger(chord, shift, level, seed=0):
+    """Brass-like chord hit + low taiko-ish impact (cymbal swell is placed separately)."""
+    dur = 1.0
+    n = int(dur * SR)
+    t = tv(n)
+    r, third = S.chord_tones(chord, shift, base=53)[0], S.CHORDS[chord][1]
+    notes = [r - 12, r, r + 7, r + 12, r + 12 + third, r + 19]
+    y = np.zeros((n, 2))
+    for i, m in enumerate(notes):
+        for j, det in enumerate((-6, 6)):
+            v = saw_bl(mtof(m) * 2 ** (det / 1200), n, _rng("st", seed, i, j).random())
+            pan = .5 + (.22 if (i + j) % 2 else -.22) * (.4 + .6 * i / len(notes))
+            y[:, 0] += v * np.cos(pan * np.pi / 2) * (.16 if i else .22)
+            y[:, 1] += v * np.sin(pan * np.pi / 2) * (.16 if i else .22)
+    e = (1 - np.exp(-t / .015)) * np.exp(-t / .07)
+    y = lp(y, 700, 2) * (1 - e)[:, None] + lp(y, 5200, 2) * e[:, None]
+    amp = atk(n, .008) * (.7 * ex(t, .1) + .3 * ex(t, .38))
+    y = y * amp[:, None]
+    y = pb(y, Reverb(room_size=.45, damping=.5, wet_level=.2, dry_level=.9, width=1.0))
+    f = 52 + 60 * ex(t, .07)
+    boom = np.sin(phase(f)) * ex(t, .22) * (1 - ex(t, .003))
+    boom += lp(_rng("stb", seed).standard_normal(n), 170, 2) * ex(t, .09) * 1.2
+    y = y * .75 + boom[:, None] * .55
+    return fade_end(y, 60) * level
+
+
+def sfx_glitch(chord_midis, level, seed, dur=BEAT):
+    r = _rng("glitch", seed)
+    n = int(dur * SR)
+    srcn = int(.3 * SR)
+    ts = tv(srcn)
+    src = np.zeros(srcn)
+    for m in chord_midis:
+        src += pulse_bl(np.full(srcn, float(mtof(m + 24))), .25) * .3
+    src *= ex(ts, .12)
+    times = [0, .25, .5, .625, .75, .8125, .875, .9375, 1.0]
+    out = np.zeros((n, 2))
+    for i in range(len(times) - 1):
+        a, b = int(times[i] * n), int(times[i + 1] * n)
+        L = b - a
+        off = int(r.integers(0, int(.03 * SR)))
+        seg = np.pad(src[off:off + L], (0, max(0, L - len(src[off:off + L]))))
+        q = 2 ** 5
+        seg = np.round(seg * q) / q
+        h = int(r.integers(3, 9))
+        seg = np.repeat(seg[::h], h)[:L]
+        seg = seg * (.45 + .55 * i / (len(times) - 2)) * np.linspace(1, .5, L)
+        fade_end(seg, 2)
+        pan = .25 if i % 2 == 0 else .75
+        out[a:b, 0] += seg * np.cos(pan * np.pi / 2) * 1.414
+        out[a:b, 1] += seg * np.sin(pan * np.pi / 2) * 1.414
+    # tape-stop style dive over the last third of the beat
+    m = int(.34 * n)
+    tt = np.linspace(0, 1, m)
+    dive = pulse_bl(2400 * (.1 ** tt), .5) * (1 - tt) ** 1.2 * .18
+    out[n - m:] += dive[:, None]
+    out = hp(out, 900)
+    return fade_end(out, 8) * level
+
+
+def pixel_arp(notes, step, vel_list, duty=.25, pan0=.3, swing=0.0):
+    """Returns list of (dt, sample, gain, pan) for an arpeggio of blips."""
+    out = []
+    for i, (m, v) in enumerate(zip(notes, vel_list)):
+        dt = i * step + (swing * step if i % 2 else 0)
+        out.append((dt, blip(m, None, .09, duty, .05), v, pan0 + .4 * (i % 2)))
+    return out
+
+
+def gen_sfx(ev, secs, tl, only):
+    for s in secs:
+        if only and s["name"] not in only:
+            continue
+        tags = [x for x in s["arr"]["fx"].split(",") if x]
+        t0, t1, nb, name = s["t0"], s["t1"], s["bars"], s["name"]
+        rng = np.random.default_rng([SEED + 2, s["bar0"]])
+        sh = s["shift"]
+        if "whoosh" in tags:
+            d = {"verse1": 1.1, "verse2": 1.0, "verse3": .95, "bridge": 1.2}.get(name, 1.0)
+            ev.s.append((t0 - d, "whoosh", dict(dur=d, level=.42 if name == "verse1" else .5, seed=s["bar0"]), 1.0, .5))
+        if "stinger" in tags:
+            ev.s.append((t0 - .42, "swell", dict(dur=.42, level=.3, rr=2), 1.0, .5))
+            ev.s.append((t0, "stinger", dict(chord=tl[s["bar0"]]["chord"], shift=sh, level=.75 if name != "chorus3" else .9, seed=s["bar0"]), 1.0, .5))
+        if "glitch" in tags:
+            lb = tl[s["bar0"] + nb - 1]
+            ch = S.chord_tones(lb["chord"], lb["shift"], base=60)
+            ev.s.append((t1 - BEAT, "glitch", dict(chord=ch, level=.45 if s["kind"] == "post" else .3, seed=s["bar0"]), 1.0, .5))
+        if "pixel" in tags:
+            if s["kind"] == "intro":
+                for i, (m, v) in enumerate(zip((81, 84, 88, 93), (.35, .4, .45, .55))):
+                    ev.s.append((.2 + i * .085, "blip", dict(m0=m, m1=None, dur=.09, duty=.25), v, .3 + .4 * (i % 2)))
+                for bi in (1, 2):
+                    bt = t0 + bi * BAR
+                    ev.s.append((bt + 1.5 * BEAT, "blip", dict(m0=88, m1=93, dur=.1, duty=.5), .3, .6))
+                    ev.s.append((bt + 1.5 * BEAT + .11, "blip", dict(m0=93, m1=93, dur=.12, duty=.5), .3, .4))
+                bt = t0 + 3 * BAR
+                run = (81, 84, 86, 88, 91, 93, 96, 100)
+                for i, m in enumerate(run):
+                    ev.s.append((bt + 2 * BEAT + i * S16 - .1 * 0, "blip", dict(m0=m, m1=None, dur=.09, duty=.25), .22 + .04 * i, .3 + .4 * (i % 2)))
+            elif s["kind"] == "post":
+                for bi in range(nb):
+                    b = tl[s["bar0"] + bi]
+                    tones = S.chord_tones(b["chord"], b["shift"], base=72)
+                    seq = [tones[0], tones[1], tones[2], tones[0] + 12, tones[2], tones[1], tones[2], tones[0] + 12]
+                    nstep = 16 if bi < nb - 1 else 12
+                    for i in range(nstep):
+                        m = seq[i % 8] + (12 if (i // 8) % 2 and i % 4 == 0 else 0)
+                        ev.s.append((b["t0"] + i * S16, "blip", dict(m0=m, m1=None, dur=.09, duty=.25 if i % 4 else .5), (.34 if i % 4 == 0 else .22) * (1 + rng.normal(0, .08)), .3 + .4 * (i % 2)))
+                    for beat in range(4 if bi < nb - 1 else 3):
+                        ev.s.append((b["t0"] + beat * BEAT + 2 * S16 + rng.uniform(0, .02), "sparkle", dict(f0=float(rng.choice([3136, 3520, 4186, 4699, 5274]))), .3, float(rng.uniform(.15, .85))))
+            elif s["kind"] == "outro":
+                for bi in range(3):
+                    bt = t0 + bi * BAR
+                    ev.s.append((bt + 2 * BEAT + .02, "blip", dict(m0=93 - 2 * bi, m1=88 - 2 * bi, dur=.1, duty=.5), .26 - .05 * bi, .6))
+                    if bi == 1:
+                        for i in range(3):
+                            ev.s.append((bt + 3 * BEAT + i * .09, "sparkle", dict(f0=3520 + 500 * i), .22, .3 + .2 * i))
+                for i, m in enumerate((93, 88, 84, 81, 76)):
+                    ev.s.append((t1 + 1.0 + i * .12, "blip", dict(m0=m, m1=m - 1, dur=.14, duty=.5), .36 - .04 * i, .5 + .15 * (-1) ** i))
+
+
+def render_sfx(ev):
+    bus = np.zeros((NS, 2), np.float32)
+    for (t, name, kw, g, pan) in ev.s:
+        if name == "whoosh":
+            put(bus, sfx_whoosh(kw["dur"], kw["level"], kw["seed"]), t, g)
+        elif name == "swell":
+            put(bus, fx_reverse_crash(kw["dur"], kw["level"], kw["rr"]), t, g)
+        elif name == "stinger":
+            put(bus, sfx_stinger(kw["chord"], kw["shift"], kw["level"], kw["seed"]), t, g)
+        elif name == "glitch":
+            put(bus, sfx_glitch(kw["chord"], kw["level"], kw["seed"]), t, g)
+        elif name == "blip":
+            put(bus, blip(kw["m0"], kw["m1"], kw["dur"], kw["duty"], .05 if kw["dur"] < .1 else None), t, g, pan)
+        elif name == "sparkle":
+            put(bus, sparkle(kw["f0"]), t, g, pan)
+    # a little air on the playful sounds, kept out of the low mids
+    wet = pb(bus, Reverb(room_size=.35, damping=.5, wet_level=1.0, dry_level=0.0, width=1.0))
+    return (bus + .22 * hp(wet, 900)).astype(np.float32)
+
+
 def write_stem(path, x):
     x = np.asarray(x, np.float32)
     assert x.shape == (NS, 2), x.shape
@@ -1167,6 +1413,7 @@ def main():
     ev = Events()
     gen_drums(ev, tl, only)
     gen_fx(ev, secs, tl, only)
+    gen_sfx(ev, secs, tl, only)
     segs = segments_808(ev.b)
     kt, det = kick_times(ev, segs)
     kt_path = WORK / ("kick_times_only.npy" if only else "kick_times.npy")
@@ -1182,7 +1429,9 @@ def main():
     print("drums rendered", flush=True)
     fx = render_fx(ev)
     print("fx rendered", flush=True)
-    out = {"drums": drums, "bass808": bass, "fx": fx}
+    sfx = render_sfx(ev)
+    print("sfx rendered", flush=True)
+    out = {"drums": drums, "bass808": bass, "fx": fx, "sfx": sfx}
     for k, v in out.items():
         pk = float(np.abs(v).max())
         if pk > .9:

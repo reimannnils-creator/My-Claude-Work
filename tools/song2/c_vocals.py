@@ -30,7 +30,7 @@ BAR, BEAT, S8, S16 = S.BAR, S.BEAT, S.S8, S.S16
 N = S.TOTAL_SAMPLES
 FP = 5.0                      # WORLD frame period, ms
 FPS = FP / 1000.0
-VERSION = 15                  # bump to invalidate the analysis cache
+VERSION = 20                  # bump to invalidate the analysis cache
 
 ROOT = Path(os.environ.get("SONG2_ROOT", "/tmp/claude-0/-home-user-My-Claude-Work/5499eaa0-05e3-580c-9777-18ac2159b91f/scratchpad/song2"))
 TTS, STEMS, WORK = ROOT / "tts", ROOT / "stems", ROOT / "work"
@@ -302,8 +302,58 @@ def formant_pair(spf):
 
 def _code_key():
     import inspect
-    src = "".join(inspect.getsource(f) for f in (analyze, segment, tidy, syllables, formant_pair, load_mono))
+    src = "".join(inspect.getsource(f) for f in (analyze, segment, tidy, syllables, formant_pair, load_mono, find_marks, base_line))
     return zlib.crc32(src.encode())
+
+
+def base_line(lid):
+    """alt_ch3 -> ch3 (the second-voice takes share text, stress and rhythm with the original line)"""
+    return lid[4:] if lid.startswith("alt_") else lid
+
+
+def find_marks(x, f0):
+    """Pitch-synchronous marks (sample indices of the glottal pulse peak) of the voiced stretches of x, for PSOLA.
+    Returns (marks, run id per mark)."""
+    lpx = sosfiltfilt(butter(3, 1100, btype="lp", fs=SR, output="sos"), x)
+    T = len(f0)
+    v = gaussian_filter1d((f0 > 0).astype(float), 1.0) > 0.45
+    fr = np.arange(T)
+    ok = f0 > 0
+    fi = np.interp(fr, fr[ok], f0[ok]) if ok.any() else np.full(T, 100.0)
+    marks, runs = [], []
+    d = np.diff(np.concatenate([[0], v.astype(int), [0]]))
+    starts, ends = np.flatnonzero(d == 1), np.flatnonzero(d == -1)
+    fs_ = SR * FPS
+    for rid, (a, b) in enumerate(zip(starts, ends)):
+        if b - a < 4:
+            continue
+        sa, sb = int(a * fs_), min(len(x), int(b * fs_))
+        seg = lpx[sa:sb]
+        sign = 1.0 if seg.max() >= -seg.min() else -1.0
+        sg = sign * seg
+        per = lambda p: float(np.clip(SR / np.interp(p / fs_, fr, fi), SR / 450, SR / 55))
+        q = len(sg) // 4
+        start = sa + q + int(np.argmax(sg[q:max(q + 1, 3 * q)]))
+        ms = [start]
+        m = start
+        while True:
+            Tm = per(m)
+            lo, hi = int(m + .8 * Tm), int(m + 1.2 * Tm)
+            if hi >= sb or hi - lo < 2:
+                break
+            m = lo + int(np.argmax(sg[lo - sa:hi - sa]))
+            ms.append(m)
+        m = start
+        while True:
+            Tm = per(m)
+            lo, hi = int(m - 1.2 * Tm), int(m - .8 * Tm)
+            if lo <= sa or hi - lo < 2:
+                break
+            m = lo + int(np.argmax(sg[lo - sa:hi - sa]))
+            ms.insert(0, m)
+        marks += ms
+        runs += [rid] * len(ms)
+    return np.array(marks, dtype=np.int64), np.array(runs, dtype=np.int64)
 
 
 def analyze(lid):
@@ -318,9 +368,9 @@ def analyze(lid):
                 return d["an"]
         except Exception:
             pass
-    text = S.LINES[lid][1]
+    text = S.LINES[base_line(lid)][1]
     stress, widx, words = syllables(text)
-    x = tidy(load_mono(path), shorten=S.LINES[lid][2] != "spoken")
+    x = tidy(load_mono(path), shorten=S.LINES[base_line(lid)][2] != "spoken")
     f0, t = pw.harvest(x, SR, f0_floor=65.0, f0_ceil=420.0, frame_period=FP)
     f0 = pw.stonemask(x, f0, t, SR)
     sp = pw.cheaptrick(x, f0, t, SR, f0_floor=65.0)
@@ -353,7 +403,8 @@ def analyze(lid):
     for s in syl:
         a, b = s["p"] - 2, s["p"] + 3
         forms.append(formant_pair(sp[max(a, 0):b].mean(0)))
-    an = dict(f0=f0, sp=sp, ap=ap, en=en, en_lo=en_lo, vowelish=vowelish, x=x.astype(np.float32), syl=syl, level=level, stress=stress, widx=widx,
+    marks, mk_run = find_marks(x, f0)
+    an = dict(f0=f0, sp=sp, ap=ap, en=en, en_lo=en_lo, vowelish=vowelish, marks=marks, mk_run=mk_run, x=x.astype(np.float32), syl=syl, level=level, stress=stress, widx=widx,
               words=words, mid=mid, micro=micro, mmed=mmed, gw=float(gw), forms=forms, dur=len(x) / SR)
     CACHE.mkdir(parents=True, exist_ok=True)
     cache.write_bytes(pickle.dumps(dict(key=key, an=an)))
@@ -429,6 +480,127 @@ def synth_map(an, idx, assigned, vowel, hz, formant=1.0, whisper=False, cons_ori
         y = y * (1 - wuv) + xs * wuv
     gate = np.interp(fpos, fr, gaussian_filter1d(assigned.astype(float), 1.5))
     return y * gate
+
+
+# ---------------------------------------------------------------- TD-PSOLA / OLA (keeps the take's own waveform)
+_HANN = {}
+
+
+def _half_win(n, rising):
+    key = (n, rising)
+    if key not in _HANN:
+        h = np.sin(0.5 * np.pi * (np.arange(n) + .5) / n) ** 2
+        _HANN[key] = h if rising else h[::-1]
+    return _HANN[key]
+
+
+def psola_voiced(an, srcpos, hz, voiced, n_out, rng, stretch_rand=True):
+    """Pitch-synchronous overlap-add. srcpos: source position (samples) per output frame; hz: target f0 per frame;
+    voiced: bool per frame. Grains (one pitch period either side of a pulse mark) are copied from the take, so the
+    formants / timbre stay the speaker's own; the grain spacing sets the new pitch, the choice of source mark the
+    new timing."""
+    x, marks, mrun = an["x"].astype(np.float64), an["marks"], an["mk_run"]
+    out = np.zeros(n_out + 4096)
+    if len(marks) < 3:
+        return out[2048:2048 + n_out]
+    d = np.diff(marks)
+    same = mrun[1:] == mrun[:-1]
+    ok = same & (d < SR / 50) & (d > SR / 460)
+    tp = np.r_[d[0], d].astype(float)           # to previous mark
+    tn = np.r_[d, d[-1]].astype(float)          # to next mark
+    okp = np.r_[ok[0], ok]
+    okn = np.r_[ok, ok[-1]]
+    med = float(np.median(d[ok])) if ok.any() else SR / 100
+    tp = np.where(okp, tp, tn)
+    tn = np.where(okn, tn, tp)
+    tp = np.where(okp | okn, tp, med)
+    tn = np.where(okp | okn, tn, med)
+    nf = len(hz)
+    fs_ = SR * FPS
+    ts = 0.0
+    nx = len(x)
+    while ts < n_out:
+        u = ts / fs_
+        f = int(u)
+        if f >= nf:
+            break
+        if not voiced[f]:
+            ts = (f + 1) * fs_
+            continue
+        f1 = min(f + 1, nf - 1)
+        fr = u - f
+        h = hz[f] * (1 - fr) + hz[f1] * fr
+        if h < 40:
+            ts += fs_
+            continue
+        sp = srcpos[f] * (1 - fr) + srcpos[f1] * fr
+        slope = (srcpos[f1] - srcpos[f]) / fs_ if f1 > f else 1.0
+        Tout = SR / h
+        k = int(np.searchsorted(marks, sp))
+        if k >= len(marks) or (k > 0 and abs(marks[k - 1] - sp) <= abs(marks[k] - sp)):
+            k -= 1
+        k = max(k, 0)
+        if stretch_rand and slope < 0.62:                    # long hold: vary the grain so it does not become a buzz
+            k2 = k + int(rng.integers(-2, 3))
+            if 0 <= k2 < len(marks) and mrun[k2] == mrun[k]:
+                k = k2
+        Tp, Tn = int(tp[k]), int(tn[k])
+        if abs(marks[k] - sp) > 2.0 * (Tp + Tn) / 2 + 40:      # no voiced material at that source position
+            ts += Tout
+            continue
+        m = int(marks[k])
+        a, b = m - Tp, m + Tn
+        if a < 0 or b > nx:
+            ts += Tout
+            continue
+        g = Tout / ((Tp + Tn) / 2.0)
+        grain = x[a:b].copy()
+        grain[:Tp] *= _half_win(Tp, True)
+        grain[Tp:] *= _half_win(Tn, False)
+        o = int(round(ts)) - Tp + 2048
+        if o >= 0 and o + len(grain) <= len(out):
+            out[o:o + len(grain)] += grain * g
+        ts += Tout
+    return out[2048:2048 + n_out]
+
+
+def ola_unvoiced(an, srcpos, wuv, n_out, hop=int(.006 * SR)):
+    """Plain overlap-add of the take's own samples along a time map (consonants, breath): spectrum unchanged."""
+    xp = np.concatenate([np.zeros(hop), an["x"].astype(np.float64), np.zeros(3 * hop)])
+    out = np.zeros(n_out + 3 * hop)
+    win = np.sin(np.pi * (np.arange(2 * hop) + .5) / (2 * hop)) ** 2
+    nf = len(wuv)
+    fs_ = SR * FPS
+    ts = 0
+    while ts < n_out:
+        f = min(int(ts / fs_), nf - 1)
+        if wuv[f] >= 0.02:
+            sp = int(round(srcpos[f]))                  # grain centre in the take; xp is offset by hop
+            if 0 <= sp and sp + 2 * hop <= len(xp):
+                out[ts:ts + 2 * hop] += xp[sp:sp + 2 * hop] * win
+        ts += hop
+    return out[hop:hop + n_out]
+
+
+def psola_map(an, idx, assigned, hz, seed=0):
+    """Counterpart of synth_map for the PSOLA engine: voiced parts from PSOLA, the rest copied (OLA)."""
+    f0s = an["f0"]
+    T, Tout = len(f0s), len(idx)
+    fill = np.clip(np.where(assigned, idx, 0.0), 0, T - 1.001)
+    srcv = f0s[np.clip(np.round(fill).astype(int), 0, T - 1)] > 0
+    voiced = assigned & srcv & (hz > 0)
+    n_out = int((Tout - 1) * FPS * SR) + 1
+    srcpos = fill * FPS * SR
+    rng = np.random.default_rng(seed)
+    yv = psola_voiced(an, srcpos, hz, voiced, n_out, rng)
+    uv = assigned & ~voiced
+    wuv_f = gaussian_filter1d(uv.astype(float), 1.2)
+    yu = ola_unvoiced(an, srcpos, wuv_f, n_out)
+    fpos = np.arange(n_out) / (SR * FPS)
+    fr = np.arange(Tout)
+    wuv = np.interp(fpos, fr, wuv_f)
+    gate = np.interp(fpos, fr, gaussian_filter1d(assigned.astype(float), 1.5))
+    return (yv + yu * wuv) * gate
 
 
 def render_line(an, onsets, last_end, midi_fn, *, formant=1.0, whisper=False, detune=0.0, vmin=.6, vmax=None,

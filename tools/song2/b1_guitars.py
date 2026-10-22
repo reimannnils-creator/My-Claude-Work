@@ -291,51 +291,59 @@ def hiss(n, rng, level=0.0004):
 
 # amp presets: pre-HP, pre-boost (f, q, dB), trim, gain stages (gain, bias, hp, lp), post EQ, cab variant, gate, out gain
 PRESETS = {
-    # chorus power chords: big, mid forward, round low end
-    "wall": dict(hp=78, boost=(700, 0.9, 5.0), trim=1.0,
-                 stages=[(5.0, 0.14, 100, 7400), (3.0, 0.08, 110, 6400), (1.4, 0.0, 60, 7500)],
-                 post=[("ls", 115, 4.5), ("pk", 360, -2.5, 1.0), ("pk", 1500, -2.0, 0.8), ("pk", 3000, 0.5, 1.0),
-                       ("hs", 7000, -1.0)],
+    # chorus power chords: heavy, tight low end (HP before every clipper), scooped 250-500 Hz, 3 kHz bite
+    "wall": dict(hp=95, boost=(720, 0.9, 5.5), trim=1.0,
+                 stages=[(8.0, 0.14, 130, 7400), (3.8, 0.08, 150, 6400), (1.5, 0.0, 70, 7500)],
+                 post=[("ls", 115, 3.0), ("pk", 300, -3.5, 1.0), ("pk", 450, -2.0, 1.0), ("pk", 1500, -1.5, 0.8),
+                       ("pk", 3100, 3.0, 1.0), ("hs", 7000, -1.0)],
                  cab=0, gate=-52, out=0.9),
-    "wall2": dict(hp=80, boost=(740, 0.9, 5.0), trim=1.0,
-                  stages=[(4.7, 0.10, 100, 7200), (3.2, 0.10, 120, 6200), (1.4, 0.0, 60, 7500)],
-                  post=[("ls", 120, 4.5), ("pk", 400, -2.5, 1.0), ("pk", 1600, -2.0, 0.8), ("pk", 3300, 0.5, 1.0),
-                        ("hs", 7000, -1.0)],
+    "wall2": dict(hp=98, boost=(770, 0.9, 5.5), trim=1.0,
+                  stages=[(7.4, 0.10, 130, 7200), (4.0, 0.10, 150, 6200), (1.5, 0.0, 70, 7500)],
+                  post=[("ls", 120, 3.0), ("pk", 330, -3.5, 1.0), ("pk", 480, -2.0, 1.0), ("pk", 1600, -1.5, 0.8),
+                        ("pk", 3400, 3.0, 1.0), ("hs", 7000, -1.0)],
                   cab=1, gate=-52, out=0.9),
-    # tight palm-muted chugs: strong pre-HP, less low-mid, snappier
-    "chug": dict(hp=118, boost=(950, 0.9, 6.5), trim=1.0,
-                 stages=[(7.5, 0.12, 120, 7600), (3.2, 0.06, 130, 6600), (1.4, 0.0, 70, 7500)],
-                 post=[("ls", 115, 2.0), ("pk", 300, -2.5, 1.0), ("pk", 2000, 1.5, 1.0), ("hs", 7000, -1.0)],
+    # tight palm-muted chugs: strong pre-HP, snappy
+    "chug": dict(hp=125, boost=(950, 0.9, 6.5), trim=1.0,
+                 stages=[(10.5, 0.12, 140, 7600), (4.0, 0.06, 160, 6600), (1.5, 0.0, 80, 7500)],
+                 post=[("ls", 115, 2.5), ("pk", 300, -3.5, 1.0), ("pk", 450, -2.0, 1.0), ("pk", 2000, 1.5, 1.0),
+                       ("pk", 3200, 2.5, 1.0), ("hs", 7000, -1.0)],
                  cab=0, gate=-48, out=0.85),
-    "chug2": dict(hp=118, boost=(1000, 0.9, 6.5), trim=1.0,
-                  stages=[(7.0, 0.10, 120, 7400), (3.4, 0.08, 130, 6400), (1.4, 0.0, 70, 7500)],
-                  post=[("ls", 115, 2.0), ("pk", 320, -2.5, 1.0), ("pk", 2300, 1.2, 1.0), ("hs", 7000, -1.0)],
+    "chug2": dict(hp=128, boost=(1000, 0.9, 6.5), trim=1.0,
+                  stages=[(9.8, 0.10, 140, 7400), (4.2, 0.08, 160, 6400), (1.5, 0.0, 80, 7500)],
+                  post=[("ls", 115, 2.5), ("pk", 320, -3.5, 1.0), ("pk", 470, -2.0, 1.0), ("pk", 2300, 1.5, 1.0),
+                        ("pk", 3400, 2.5, 1.0), ("hs", 7000, -1.0)],
                   cab=1, gate=-48, out=0.85),
-    # verse 3: sparse chug, carved mids so the rap vocal has room
-    "verse": dict(hp=125, boost=(1100, 0.9, 4.0), trim=1.0,
-                  stages=[(6.0, 0.12, 130, 5200), (3.0, 0.06, 140, 4600), (1.3, 0.0, 80, 6500)],
-                  post=[("ls", 110, 2.0), ("pk", 420, -4.0, 0.9), ("pk", 900, -3.5, 0.8), ("pk", 1700, -2.5, 0.9),
-                        ("pk", 3000, -1.5, 1.0), ("hs", 4500, -3.5)],
+    # verses: heavy palm-muted riff, mids carved so the rap vocal keeps its pocket
+    "verse": dict(hp=135, boost=(1050, 0.9, 5.0), trim=1.0,
+                  stages=[(9.0, 0.12, 140, 6400), (3.8, 0.06, 160, 5600), (1.4, 0.0, 90, 6500)],
+                  post=[("ls", 110, 2.0), ("pk", 340, -3.5, 1.0), ("pk", 900, -3.0, 0.8), ("pk", 1700, -2.0, 0.9),
+                        ("pk", 3200, 1.8, 1.0), ("hs", 5000, -2.5)],
                   cab=0, gate=-48, out=0.8),
-    "verse2": dict(hp=125, boost=(1100, 0.9, 4.0), trim=1.0,
-                   stages=[(5.6, 0.10, 130, 5000), (3.2, 0.08, 140, 4400), (1.3, 0.0, 80, 6500)],
-                   post=[("ls", 110, 2.0), ("pk", 450, -4.0, 0.9), ("pk", 1000, -3.5, 0.8), ("pk", 1800, -2.5, 0.9),
-                         ("pk", 3200, -1.5, 1.0), ("hs", 4500, -3.5)],
+    "verse2": dict(hp=135, boost=(1100, 0.9, 5.0), trim=1.0,
+                   stages=[(8.6, 0.10, 140, 6200), (4.0, 0.08, 160, 5400), (1.4, 0.0, 90, 6500)],
+                   post=[("ls", 110, 2.0), ("pk", 360, -3.5, 1.0), ("pk", 1000, -3.0, 0.8), ("pk", 1800, -2.0, 0.9),
+                         ("pk", 3400, 1.8, 1.0), ("hs", 5000, -2.5)],
                    cab=1, gate=-48, out=0.8),
     # open barre chords with the third: less gain, so chords stay clear
     "crunch": dict(hp=100, boost=(900, 0.9, 3.0), trim=1.0,
-                   stages=[(3.0, 0.10, 110, 6000), (2.0, 0.06, 120, 5000), (1.2, 0.0, 60, 7000)],
-                   post=[("ls", 110, 1.5), ("pk", 350, -2.0, 1.0), ("pk", 2500, 2.0, 1.0), ("hs", 5500, -2.0)],
+                   stages=[(3.8, 0.10, 120, 6400), (2.4, 0.06, 130, 5400), (1.2, 0.0, 60, 7000)],
+                   post=[("ls", 110, 1.5), ("pk", 330, -2.5, 1.0), ("pk", 2600, 2.5, 1.0), ("hs", 5500, -2.0)],
                    cab=0, gate=-52, out=0.9),
     "crunch2": dict(hp=100, boost=(950, 0.9, 3.0), trim=1.0,
-                    stages=[(2.8, 0.10, 110, 5800), (2.1, 0.08, 120, 5000), (1.2, 0.0, 60, 7000)],
-                    post=[("ls", 110, 1.5), ("pk", 380, -2.0, 1.0), ("pk", 2800, 2.0, 1.0), ("hs", 5500, -2.0)],
+                    stages=[(3.5, 0.10, 120, 6200), (2.6, 0.08, 130, 5400), (1.2, 0.0, 60, 7000)],
+                    post=[("ls", 110, 1.5), ("pk", 360, -2.5, 1.0), ("pk", 2900, 2.5, 1.0), ("hs", 5500, -2.0)],
                     cab=1, gate=-52, out=0.9),
     # feedback squeal and scrapes: lots of gain
     "lead": dict(hp=150, boost=(1200, 0.8, 8.0), trim=1.0,
                  stages=[(26.0, 0.18, 150, 5600), (6.0, 0.10, 150, 5000), (1.6, 0.0, 80, 7000)],
                  post=[("ls", 130, 0.0), ("pk", 1200, 2.0, 0.9), ("pk", 3000, 1.0, 1.0), ("hs", 5200, -3.0)],
                  cab=1, gate=-60, out=0.8),
+    # lead-guitar fills: singing sustain, centred
+    "solo": dict(hp=170, boost=(1300, 0.8, 7.0), trim=1.0,
+                 stages=[(10.0, 0.16, 160, 6600), (4.2, 0.10, 160, 5600), (1.5, 0.0, 80, 7500)],
+                 post=[("ls", 140, 0.0), ("pk", 400, -2.0, 1.0), ("pk", 2200, 2.0, 0.9), ("pk", 3500, 1.5, 1.0),
+                       ("hs", 6500, -2.0)],
+                 cab=1, gate=-56, out=0.8),
 }
 
 
@@ -479,70 +487,110 @@ CH_B = [(0, 1, 1.00, "D"), (1, 1, .70, "U"), (2, 1, .86, "D"), (3, 1, .74, "U"),
 CH_C = [(0, 2, 1.00, "D"), (2, 1, .70, "U"), (3, 1, .86, "D"), (4, 2, .95, "D"), (6, 1, .75, "U"), (7, 1, .85, "D")]
 CH_D = [(0, 1.5, 1.00, "D"), (1.5, 1.5, .85, "D"), (3, 1, .80, "D"), (4, 2, .95, "D"), (6, 1, .75, "D"), (7, 1, .85, "U")]
 
+CH_C3 = [(0, 2, 1.00, "D"), (2, 1, .70, "U"), (3, 1, .86, "D"), (4, 2, .95, "D")]   # stops before the lead fill
+
 CHORUS_PLAN = {
-    "chorus1": [CH_A, CH_A2, CH_A3, CH_C, CH_A, CH_A2, CH_C, "fill"],
-    "chorus2": [CH_A, CH_B, CH_A3, CH_C, CH_B, CH_B, CH_D, "fill"],
-    "chorus3": [CH_A, CH_B, CH_B, CH_C, CH_B, CH_B, CH_D, "end"],
+    "chorus1": [CH_A, CH_A2, CH_A3, CH_C3, CH_A, CH_A2, CH_C, "fill"],
+    "chorus2": [CH_A, CH_B, CH_A3, CH_C3, CH_B, CH_B, CH_D, "fill"],
+    "chorus3": [CH_A, CH_B, CH_B, CH_C3, CH_B, CH_B, CH_D, "end"],
 }
 
+# Signature riff, 2 bars (A minor pentatonic, same notes over every chord): (16th position, MIDI, length in 16ths).
+# Both bars share one rhythm (call), the second bar answers one step higher.
+RIFF = [
+    [(0, 45, 2.5), (3, 45, 1.0), (6, 48, 2.0), (8, 50, 3.5), (12, 48, 1.0), (14, 45, 2.0)],
+    [(0, 52, 2.5), (3, 52, 1.0), (6, 55, 2.0), (8, 52, 3.5), (12, 50, 1.0), (14, 48, 1.8)],
+]
 
-def dist_bar_chorus(L, b, takes, crunch_takes, crunch_on, prng, hi_takes=None):
-    sec = b["section"]
-    plan = CHORUS_PLAN[sec][b["k"]]
-    t0 = b["t0"]
-    shift = b["shift"]
+
+def sw(p, on=True):
+    """Swing offset (s) of 16th position p inside the bar: the off-16th of each pair is delayed (structure.SWING)."""
+    return (2 * S.SWING - 1) * S16 if (on and int(p) % 2 == 1) else 0.0
+
+
+def lick_notes(shift, which):
+    """Lead fill on the last beat of a bar: 4 sixteenths from the riff's pentatonic."""
+    base = 69 + shift
+    offs = {"a": [(12, 7), (13, 5), (14, 3), (15, 0)], "b": [(12, 0), (13, 3), (14, 5), (15, 7)]}[which]
+    notes = [(p, base + o) for p, o in offs]
+    if max(n for _, n in notes) > 77:
+        notes = [(p, n - 12) for p, n in notes]
+    return notes
+
+
+def play_lick(L, t0, shift, which, take):
+    for i, (p, m) in enumerate(lick_notes(shift, which)):
+        last = i == 3
+        x = pluck(m, (3.2 if last else 0.9) * S16, 0.95, take.rng, "open", take.cents(m), rel=(0.3 if last else 0.03),
+                  bright=1.1, q=0.14)
+        if i == 0:
+            x = slide_in(x, 2.0, 0.06)
+        if last:
+            tt = np.arange(len(x)) / SR
+            x = bend(x, 20 * np.clip(tt / 0.3, 0, 1) * np.sin(2 * np.pi * 5.6 * tt))
+        put(L["solo"], x, take.t(t0 + p * S16))
+
+
+def play_riff(L, t0, takes, bar_idx):
+    """The signature riff: long notes open (wall layers), short ones palm-muted (chug layers)."""
+    for ti, take in enumerate(takes):
+        for (p, m, d) in RIFF[bar_idx]:
+            long = d >= 2.5
+            buf = L[("wall", "wall2")[ti]] if long else L[("chug", "chug2")[ti]]
+            v = 1.0 if p == 0 else (0.95 if p == 8 else 0.85)
+            strum(buf, take, t0 + p * S16, power(m, 3 if long else 2), d * S16 * (1.0 if long else 0.92), v,
+                  "open" if long else "pm", "D", stagger=0.006, rel=(0.1 if long else 0.015),
+                  slide=(2.0 if (p == 0 and bar_idx == 0) else 0.0))
+
+
+def dist_bar_post(L, b, takes, prng):
+    play_riff(L, b["t0"], takes, b["k"])
+
+
+def dist_bar_chorus(L, b, takes, crunch_takes, crunch_on, prng, hi_takes, solo_take):
+    sec, k, t0, shift = b["section"], b["k"], b["t0"], b["shift"]
+    plan = CHORUS_PLAN[sec][k]
     r = S.chord_tones(b["chord"], shift, base=40)[0]
     third = S.CHORDS[b["chord"]][1]
-    first = b["k"] == 0 or (b["k"] == 4 and sec != "chorus1")
-    wall_modes = ("open", "open")
-    if plan in ("fill", "end"):
-        hits = [(0, 2.0, 1.00, "D"), (2, 1.0, .75, "D"), (3, 1.0, .85, "D")] if plan == "fill" else \
-            [(0, 8.0, 1.0, "D")]
+    end = plan == "end"
+    if plan == "fill":
+        hits = [(0, 2.0, 1.00, "D"), (2, 1.0, .75, "D"), (3, 1.0, .85, "D")]
+    elif end:
+        hits = [(0, 8.0, 1.0, "D")]
     else:
         hits = plan
-    for ti, take in enumerate(takes):
-        buf = L["wall" if ti == 0 else "wall2"]
-        for (p, d8, v, st) in hits:
-            t = t0 + p * S8
-            dur = d8 * S8 * (0.97 if d8 <= 1.0 else 1.0)
-            rel = 0.5 if (plan == "end" and p == 0) else (0.07 if d8 <= 1.0 else 0.14)
-            strum(buf, take, t, power(r, 4 if sec == "chorus3" else 3), dur, v,
-                  "ring" if (plan == "end" and p == 0) else "open", st, stagger=0.0075, rel=rel,
-                  slide=(2.0 if (first and p == 0) else 0.0), vib=(14.0 if (plan == "end" and p == 0) else 0.0))
-    if crunch_on:
-        for ti, take in enumerate(crunch_takes):
-            buf = L["crunch" if ti == 0 else "crunch2"]
-            for (p, d8, v, st) in hits:
-                t = t0 + p * S8
-                dur = d8 * S8 * (0.97 if d8 <= 1.0 else 1.0)
-                rel = 0.5 if (plan == "end" and p == 0) else (0.07 if d8 <= 1.0 else 0.14)
-                strum(buf, take, t, barre(r, third), dur, v * 0.95, "ring" if (plan == "end" and p == 0) else "open",
-                      st, stagger=0.011, rel=rel)
-    if hi_takes is not None and plan != "end":
-        for ti, take in enumerate(hi_takes):
-            buf = L["hi" if ti == 0 else "hi2"]
-            for (p, d8, v, st) in hits:
-                dur = d8 * S8 * (0.97 if d8 <= 1.0 else 1.0)
-                strum(buf, take, t0 + p * S8, [r + 12, r + 19, r + 24], dur, v * 0.9, "open", st, stagger=0.009,
-                      rel=(0.07 if d8 <= 1.0 else 0.14))
-    # fill in the last bar
-    if plan == "fill":
-        runs = {"chorus1": [0, 3, 5, 7], "chorus2": [7, 5, 3, 0], "chorus3": [0, 3, 5, 7]}[sec]
+    n_st = 3 if sec == "chorus1" else 4
+    for (p, d8, v, st) in hits:
+        t = t0 + p * S8
+        dur = d8 * S8 * (0.97 if d8 <= 1.0 else 1.0)
+        ring = end and p == 0
+        rel = 0.7 if ring else (0.07 if d8 <= 1.0 else 0.14)
+        mode = "ring" if ring else "open"
+        slide = 0.0
+        if p == 0 and (k == 0 or (k == 4 and sec != "chorus1")):
+            slide = 2.5
+        elif st == "D" and p > 0 and prng.random() < 0.34:
+            slide = 1.5 + prng.random()
+        vib = 14.0 if ring else 0.0
         for ti, take in enumerate(takes):
-            buf = L["wall" if ti == 0 else "wall2"]
-            # 16th chugs on beat 3, then a four-note run on beat 4, silence on the last 16th
-            for i in range(4):
-                strum(buf, take, t0 + (8 + i) * S16, power(r, 2), S16 * 0.8, 0.7 + 0.08 * i, "pm", "D", stagger=0.004,
-                      rel=0.012)
-            for i, iv in enumerate(runs):
-                strum(buf, take, t0 + (12 + i) * S16, power(r + iv, 3), S16 * (0.9 if i < 3 else 0.75), 0.9 + 0.04 * i,
-                      "open", "D", stagger=0.004, rel=0.02)
+            strum(L["wall" if ti == 0 else "wall2"], take, t, power(r, n_st), dur, v, mode, st, stagger=0.0075,
+                  rel=rel, slide=slide, vib=vib)
         if crunch_on:
             for ti, take in enumerate(crunch_takes):
-                buf = L["crunch" if ti == 0 else "crunch2"]
-                for i, iv in enumerate(runs):
-                    strum(buf, take, t0 + (12 + i) * S16, power(r + iv, 3), S16 * 0.85, 0.85, "open", "D",
-                          stagger=0.004, rel=0.02)
+                strum(L["crunch" if ti == 0 else "crunch2"], take, t, barre(r, third), dur, v * 0.95, mode, st,
+                      stagger=0.011, rel=rel, slide=slide)
+        if hi_takes is not None and not end:
+            for ti, take in enumerate(hi_takes):
+                strum(L["hi" if ti == 0 else "hi2"], take, t, [r + 12, r + 19, r + 24], dur, v * 0.9, "open", st,
+                      stagger=0.009, rel=rel, slide=slide)
+    if plan == "fill":
+        # beat 3: 16th chugs, beat 4: lead fill (below)
+        for ti, take in enumerate(takes):
+            for i in range(4):
+                strum(L["wall" if ti == 0 else "wall2"], take, t0 + (8 + i) * S16, power(r, 2), S16 * 0.8,
+                      0.7 + 0.08 * i, "pm", "D", stagger=0.004, rel=0.012)
+    if k in (3, 7):
+        play_lick(L, t0, shift, "a" if k == 3 else "b", solo_take)
 
 
 def dist_bar_pre(L, b, takes, prng):
@@ -576,47 +624,62 @@ def dist_bar_pre(L, b, takes, prng):
             strum(buf, take, t0 + p * S16, power(r, n_st), S16 * (1.8 if v > 0.8 else 1.5), v, "pm", "D",
                   stagger=0.004, rel=0.014)
         if k == 3:
-            # open stab on beat 4 that rings into the downbeat of the chorus, plus a rake
-            strum(buf, take, t0 + 12 * S16, power(r, 3), S16 * 3.6, 1.0, "open", "D", stagger=0.007, rel=0.06)
+            # open stab on beat 4 that rings into the downbeat of the chorus
+            strum(buf, take, t0 + 12 * S16, power(r, 3), S16 * 3.5, 1.0, "open", "D", stagger=0.007, rel=0.05)
 
 
-def dist_bar_verse3(L, b, takes, prng):
-    k = b["k"]
-    t0 = b["t0"]
+# Palm-muted verse riffs (16th positions per bar, k % 4); gaps are the pockets for the rap vocal. Swung with SWING.
+VERSE_PATS = {
+    "verse1": [[0, 6], [0, 3, 10], [0, 6, 8], [0, 3, 6, 14]],
+    "verse2": [[0, 3, 6, 10, 14], [0, 3, 6, 8, 11], [0, 3, 6, 10, 12, 14], [0, 3, 6, 10, 11]],
+    "verse3": [[0, 2, 3, 6, 8, 10, 11, 14], [0, 3, 4, 6, 8, 11, 12, 14], [0, 1, 3, 6, 8, 9, 11, 14], [0, 3, 6, 8, 10, 11]],
+}
+VERSE_END = {"verse1": [0, 6, 10, 12, 14], "verse2": [0, 3, 6, 8, 10, 12, 13, 14],
+             "verse3": [0, 3, 6, 8, 10, 11]}
+
+
+def dist_bar_verse(L, b, takes, prng):
+    sec, k, t0 = b["section"], b["k"], b["t0"]
     r = S.chord_tones(b["chord"], b["shift"], base=40)[0]
-    pat = [[0, 3, 6, 10, 14], [0, 3, 6, 8, 11, 14], [0, 3, 6, 10, 12, 14], [0, 3, 6, 10]][k % 4]
-    if k == 7:
-        pat = [0, 3, 6, 8, 10, 11]
+    heavy = sec == "verse3"
+    pat = list(VERSE_END[sec] if k == 7 else VERSE_PATS[sec][k % 4])
     ghosts = [p for p in (2, 5, 9, 13) if p not in pat]
     prng.shuffle(ghosts)
-    ghosts = ghosts[:2] if k < 4 else ghosts[:3]
+    ghosts = ghosts[: {"verse1": 0, "verse2": 1, "verse3": 3}[sec]]
     for ti, take in enumerate(takes):
         buf = L["verse" if ti == 0 else "verse2"]
         for p in pat:
-            v = 1.0 if p == 0 else (0.85 if p in (6, 11) else 0.7)
-            strum(buf, take, t0 + p * S16, power(r, 2), S16 * 1.5, v, "pm", "D", stagger=0.004, rel=0.012)
+            v = 1.0 if p == 0 else (0.88 if p in (6, 11) else 0.72)
+            n_st = 3 if (heavy and v > 0.85) else 2
+            strum(buf, take, t0 + p * S16 + sw(p), power(r, n_st), S16 * (1.6 if heavy else 1.5), v, "pm", "D",
+                  stagger=0.004, rel=0.012)
         for p in ghosts:
-            strum(buf, take, t0 + p * S16, power(r, 2), S16 * 0.5, 0.4, "dead", "D", stagger=0.003, rel=0.01)
-        if k % 4 == 3 and k != 7:
+            strum(buf, take, t0 + p * S16 + sw(p), power(r, 2), S16 * 0.5, 0.4, "dead", "D", stagger=0.003, rel=0.01)
+        if k % 4 == 3 and k != 7 and sec != "verse1":
             strum(buf, take, t0 + 12 * S16, power(r, 3), S16 * 2.6, 0.9, "open", "D", stagger=0.007, rel=0.05)
 
 
 def build_dist(only=None):
     tl = S.timeline()
-    L = {n: np.zeros(N_TOTAL) for n in ("wall", "wall2", "chug", "chug2", "verse", "verse2", "crunch", "crunch2", "hi", "hi2",
-                                        "lead", "lead2")}
+    names = ("wall", "wall2", "chug", "chug2", "verse", "verse2", "crunch", "crunch2", "hi", "hi2", "solo", "lead",
+             "lead2")
+    L = {n: np.zeros(N_TOTAL) for n in names}
+    levels = {n: np.zeros(N_TOTAL) for n in names}
     takesA = [Take(11, bias_ms=2.0, tune=-2.0, jitter_ms=5.5), Take(22, bias_ms=-1.0, tune=+2.5, jitter_ms=5.5)]
     takesC = [Take(33, bias_ms=3.0, tune=-3.0, jitter_ms=6.5), Take(44, bias_ms=0.0, tune=+3.0, jitter_ms=6.5)]
     takesH = [Take(133, bias_ms=2.0, tune=-2.5, jitter_ms=6.0), Take(144, bias_ms=-1.0, tune=+2.0, jitter_ms=6.0)]
     takesP = [Take(55, bias_ms=1.0, tune=-2.0, jitter_ms=3.5), Take(66, bias_ms=-1.0, tune=+2.0, jitter_ms=3.5)]
     takesV = [Take(77, bias_ms=1.0, tune=-2.0, jitter_ms=3.5), Take(88, bias_ms=-1.0, tune=+2.0, jitter_ms=3.5)]
+    takesR = [Take(201, bias_ms=1.0, tune=-2.0, jitter_ms=3.0), Take(202, bias_ms=-1.0, tune=+2.0, jitter_ms=3.0)]
+    solo_take = Take(155, bias_ms=0.0, tune=0.0, jitter_ms=2.5)
     leadT = [np.random.default_rng(91), np.random.default_rng(92)]
-    levels = {n: np.zeros(N_TOTAL) for n in L}
     for b in tl:
         sec = b["section"]
         if only and sec not in only:
             continue
         lv = b["arr"]["gtr_dist"]
+        if b["kind"] == "post":
+            lv = 1.0          # Revision 2: the signature riff plays full in the post sections
         if lv <= 0:
             continue
         prng = np.random.default_rng(1000 + b["bar"])
@@ -624,39 +687,56 @@ def build_dist(only=None):
         if b["kind"] == "chorus":
             crunch_on = sec in ("chorus2", "chorus3") or (sec == "chorus1" and b["k"] >= 4)
             hi_on = sec == "chorus3" or (sec == "chorus2" and b["k"] >= 4)
-            dist_bar_chorus(L, b, takesA, takesC, crunch_on, prng, takesH if hi_on else None)
+            dist_bar_chorus(L, b, takesA, takesC, crunch_on, prng, takesH if hi_on else None, solo_take)
+            trim = {"chorus1": 1.0, "chorus2": 1.12, "chorus3": 1.25}[sec]
             for n in ("wall", "wall2", "crunch", "crunch2", "hi", "hi2"):
-                trim = {"chorus1": 0.92, "chorus2": 1.0, "chorus3": 1.1}[sec]
-                levels[n][i0:i1] = trim * (lv if n.startswith("wall") else lv * (0.85 if sec == "chorus1" else 1.0))
+                levels[n][i0:i1] = trim * (lv if n.startswith("wall") else lv * (0.9 if sec == "chorus1" else 1.0))
                 if sec == "chorus3" and b["k"] == 7:       # let the last chord ring out into the outro
                     levels[n][i1:i1 + SR] = levels[n][i1 - 1] * np.linspace(1, 0, SR) ** 2
+            if b["k"] in (3, 7):
+                levels["solo"][i0:i1 + int(0.7 * SR)] = lv * trim
         elif b["kind"] == "pre":
             dist_bar_pre(L, b, takesP, prng)
             for n in ("chug", "chug2"):
                 levels[n][i0:i1] = lv
             # feedback swell over the last two bars, rake in the last half beat
-            if b["k"] >= 2:
-                dur = BAR * (2 if b["k"] == 2 else 1)
-                if b["k"] == 2:
-                    for ti in range(2):
-                        fb = feedback_swell(69 if ti == 0 else 69, BAR * 2 - 0.02, leadT[ti], depth=20 + 6 * ti, rate=5.1 + 0.4 * ti)
-                        put(L["lead" if ti == 0 else "lead2"], fb, b["t0"])
-                    lvl_i1 = int(round((b["t0"] + 2 * BAR) * SR))
-                    for n in ("lead", "lead2"):
-                        levels[n][i0:lvl_i1] = lv * (1.0 if sec == "pre1" else 1.25)
+            if b["k"] == 2:
+                for ti in range(2):
+                    fb = feedback_swell(69, BAR * 2 - 0.02, leadT[ti], depth=20 + 6 * ti, rate=5.1 + 0.4 * ti)
+                    put(L["lead" if ti == 0 else "lead2"], fb, b["t0"])
+                lvl_i1 = int(round((b["t0"] + 2 * BAR) * SR))
+                for n in ("lead", "lead2"):
+                    levels[n][i0:lvl_i1] = lv * (1.0 if sec == "pre1" else 1.25)
             if b["k"] == 3:
                 for ti in range(2):
-                    sc = scrape(0.5 * BEAT, True, leadT[ti])
-                    put(L["lead" if ti == 0 else "lead2"], sc, b["t0"] + 3.5 * BEAT)
+                    put(L["lead" if ti == 0 else "lead2"], scrape(0.5 * BEAT, True, leadT[ti]), b["t0"] + 3.5 * BEAT)
         elif b["kind"] == "verse":
-            dist_bar_verse3(L, b, takesV, prng)
+            dist_bar_verse(L, b, takesV, prng)
             for n in ("verse", "verse2"):
                 levels[n][i0:i1] = lv
-            if b["k"] == 7:
+            if b["k"] == 7 and sec == "verse3":
                 for ti in range(2):
                     put(L["lead" if ti == 0 else "lead2"], scrape(0.95 * BEAT, True, leadT[ti]), b["t0"] + 3.0 * BEAT)
                     levels["lead" if ti == 0 else "lead2"][i0:i1] = lv * 0.8
+        elif b["kind"] == "post":
+            dist_bar_post(L, b, takesR, prng)
+            for n in ("wall", "wall2"):
+                levels[n][i0:i1] = 1.0
+            for n in ("chug", "chug2"):
+                levels[n][i0:i1] = 0.95
     return L, levels
+
+
+# post-amp balance per layer: (preset, side, gain L, gain R, extra gain)
+ROUTE = {
+    "wall": ("wall", 1.0, 0.0, 1.0), "wall2": ("wall2", 0.0, 1.0, 1.0),
+    "chug": ("chug", 1.0, 0.0, 1.0), "chug2": ("chug2", 0.0, 1.0, 1.0),
+    "verse": ("verse", 1.0, 0.0, 2.8), "verse2": ("verse2", 0.0, 1.0, 2.8),
+    "crunch": ("crunch", 0.88, 0.25, 0.62), "crunch2": ("crunch2", 0.25, 0.88, 0.62),
+    "hi": ("crunch", 0.8, 0.5, 0.42), "hi2": ("crunch2", 0.5, 0.8, 0.42),
+    "solo": ("solo", 0.72, 0.72, 0.95),
+    "lead": ("lead", 0.9, 0.35, 0.5), "lead2": ("lead", 0.35, 0.9, 0.5),
+}
 
 
 def render_dist(only=None):
@@ -664,24 +744,12 @@ def render_dist(only=None):
     L, levels = build_dist(only)
     print(f"  dist DI built in {time.time() - t_start:.1f}s", flush=True)
     out = np.zeros((2, N_TOTAL))
-    # name -> (preset, side, pan gain L, pan gain R, extra gain)
-    route = {
-        "wall": ("wall", 0, 1.0, 0.0, 1.0), "wall2": ("wall2", 1, 0.0, 1.0, 1.0),
-        "chug": ("chug", 0, 1.0, 0.0, 1.0), "chug2": ("chug2", 1, 0.0, 1.0, 1.0),
-        "verse": ("verse", 0, 1.0, 0.0, 2.8), "verse2": ("verse2", 1, 0.0, 1.0, 2.8),
-        "crunch": ("crunch", 0, 0.88, 0.25, 0.62), "crunch2": ("crunch2", 1, 0.25, 0.88, 0.62),
-        "hi": ("crunch", 0, 0.8, 0.5, 0.42), "hi2": ("crunch2", 1, 0.5, 0.8, 0.42),
-        "lead": ("lead", 0, 0.9, 0.35, 0.5), "lead2": ("lead2", 1, 0.35, 0.9, 0.5),
-    }
     for name, buf in L.items():
         if not np.any(buf):
             continue
-        preset, side, gl, gr, g = route[name]
-        P = PRESETS[preset if preset in PRESETS else preset.rstrip("2")]
-        y = run_amp(buf, P, True, seed=sum(ord(c) for c in name))
-        # smooth the level steps between sections
-        lv = levels[name]
-        lv = lfilter([1 - 0.995], [1, -0.995], lv)
+        preset, gl, gr, g = ROUTE[name]
+        y = run_amp(buf, PRESETS[preset], True, seed=sum(ord(c) for c in name))
+        lv = lfilter([1 - 0.995], [1, -0.995], levels[name])      # smooth the level steps between sections
         y = y * lv * g
         out[0] += y * gl
         out[1] += y * gr
@@ -769,6 +837,7 @@ def clean_bar(buf, b, take, prng, buf2=None, take2=None):
     t0 = b["t0"]
     v = cvoice(b["chord"], b["shift"])
     nv = len(v)
+    swing = kind == "verse"
 
     def note(p, idx, d16=2.5, vel=0.7, hammer=False, slide=0.0, mode="clean", tk=take, bf=buf, rel=0.12):
         m = v[min(idx, nv - 1)]
@@ -776,20 +845,26 @@ def clean_bar(buf, b, take, prng, buf2=None, take2=None):
                   hammer=hammer, bright=0.9)
         if slide:
             x = slide_in(x, slide, 0.11)
-        put(bf, x, tk.t(t0 + p * S16))
+        put(bf, x, tk.t(t0 + p * S16 + sw(p, swing)))
 
     def chord(p, idxs, d16=8, vel=0.65, mode="clean", tk=take, bf=buf, stag=0.012, rel=0.3):
         for i, ix in enumerate(idxs):
             m = v[min(ix, nv - 1)]
             x = pluck(m, d16 * S16, vel * tk.rng.uniform(0.9, 1.05), tk.rng, mode, tk.cents(m), rel, q=tk.rng.uniform(0.2, 0.3), bright=0.9)
-            put(bf, x, tk.t(t0 + p * S16) + i * stag)
+            put(bf, x, tk.t(t0 + p * S16 + sw(p, swing)) + i * stag)
 
     if kind == "intro":
-        if k == 0:
-            for p, i in [(0, 2), (4, 3), (8, 4), (12, 3)]:
-                note(p, i, 4.0, 0.45, mode="cleanl", rel=0.25)
-        elif k in (1, 2):
-            for p, i in (CP_A if k == 1 else CP_B):
+        if k in (0, 1):
+            # the signature riff as a clean teaser: single notes an octave up, a soft octave double in the second take
+            for (p, m, d) in RIFF[k]:
+                for bf, tk, off, vel in ((buf, take, 12, 0.62), (buf2, take2, 24, 0.30)):
+                    if bf is None:
+                        continue
+                    x = pluck(m + off, d * S16 * 1.25, vel * tk.rng.uniform(0.92, 1.05), tk.rng, "cleanl",
+                              tk.cents(m), 0.18, q=tk.rng.uniform(0.2, 0.3), bright=0.9)
+                    put(bf, x, tk.t(t0 + p * S16))
+        elif k == 2:
+            for p, i in CP_B:
                 note(p, i, 3.0, 0.5 + 0.1 * (p % 8 == 0), mode="cleanl")
         else:
             for p, i in CP_C:
@@ -856,42 +931,66 @@ def clean_bar(buf, b, take, prng, buf2=None, take2=None):
             note(8, 5, 8.0, 0.4, mode="cleanl", rel=2.0)
 
 
+def detune(x, cents):
+    r = 2.0 ** (cents / 1200)
+    return np.interp(np.arange(len(x)) * r, np.arange(len(x)), x, right=0.0)
+
+
+def widen(y, rate):
+    """Decorrelated stereo image of a mono clean track: chorus plus +-6 cent detuned doubles, right one 15 ms late."""
+    ch = stereo_chorus(y, rate=rate, mix=0.6)
+    d = int(0.015 * SR)
+    dr = np.concatenate([np.zeros(d), detune(y, +6)[: len(y) - d]])
+    return 0.55 * ch + 0.45 * np.stack([detune(y, -6), dr])
+
+
 def render_clean(only=None):
     t_start = time.time()
     tl = S.timeline()
     A = np.zeros(N_TOTAL)
     B = np.zeros(N_TOTAL)
-    lvA = np.zeros(N_TOTAL)
-    lvB = np.zeros(N_TOTAL)
     tkA = Take(301, bias_ms=2.0, tune=-1.5, jitter_ms=6.0)
     tkB = Take(302, bias_ms=-2.0, tune=+2.0, jitter_ms=7.0)
     for b in tl:
         if only and b["section"] not in only:
             continue
-        lv = b["arr"]["gtr_clean"]
-        if lv <= 0:
+        if b["arr"]["gtr_clean"] <= 0:
             continue
         prng = np.random.default_rng(2000 + b["bar"])
-        use_b = b["kind"] in ("bridge", "chorus") and not (b["section"] == "chorus1")
+        use_b = (b["kind"] in ("bridge", "chorus") and b["section"] != "chorus1") or (b["kind"] == "intro" and b["k"] < 2)
         clean_bar(A, b, tkA, prng, B if use_b else None, tkB)
-        i0, i1 = int(round(b["t0"] * SR)), int(round((b["t0"] + BAR) * SR))
-        trim = 0.78 if b["kind"] == "bridge" else 1.0
-        lvA[i0:i1] = lv * trim
-        lvB[i0:i1] = lv * trim
     print(f"  clean DI built in {time.time() - t_start:.1f}s", flush=True)
-    smooth = lambda x: lfilter([1 - 0.9985], [1, -0.9985], x)
+    ys = []
+    for sig in (A, B):
+        y = np.zeros(N_TOTAL)
+        if np.any(sig):
+            for a, b_ in active_segments(sig, gap=2.0, pad=0.1, tail=3.0):
+                y[a:b_] = clean_tone(sig[a:b_])
+        ys.append(y)
+    # even out the sections: measured RMS of each section (before delay / reverb) follows ARR.gtr_clean
+    mixsig = ys[0] + ys[1]
+    cal = {}
+    for sec in S.sections():
+        lv = sec["arr"]["gtr_clean"]
+        if lv <= 0 or (only and sec["name"] not in only):
+            continue
+        seg = mixsig[int(sec["t0"] * SR):int(sec["t1"] * SR)]
+        cal[sec["name"]] = 20 * np.log10(np.sqrt(np.mean(seg ** 2)) + 1e-9) - 20 * np.log10(lv)
+    ref = float(np.median(list(cal.values()))) if cal else 0.0
+    lvl = np.zeros(N_TOTAL)
+    for sec in S.sections():
+        if sec["name"] in cal:
+            gcor = float(np.clip(10 ** ((ref - cal[sec["name"]]) / 20), 0.35, 2.8))
+            lvl[int(round(sec["t0"] * SR)):int(round(sec["t1"] * SR))] = sec["arr"]["gtr_clean"] * gcor
+            print(f"    clean {sec['name']:8s} level correction {20 * np.log10(gcor):+.1f} dB")
+    lvl = lfilter([1 - 0.9985], [1, -0.9985], lvl)
     outs = []
-    for sig, lvl, pan in ((A, lvA, 0.42), (B, lvB, 0.68)):
-        if not np.any(sig):
+    for y, pan, rate in ((ys[0], 0.36, 0.5), (ys[1], 0.72, 0.63)):
+        if not np.any(y):
             outs.append(np.zeros((2, N_TOTAL)))
             continue
-        y = np.zeros(N_TOTAL)
-        for a, b_ in active_segments(sig, gap=2.0, pad=0.1, tail=3.0):
-            y[a:b_] = clean_tone(sig[a:b_])
-        y = y * smooth(lvl)
-        st = stereo_chorus(y, rate=0.5 if pan < 0.5 else 0.63)
         g = np.array([np.cos(pan * np.pi / 2), np.sin(pan * np.pi / 2)])[:, None] * 1.2
-        outs.append(st * g)
+        outs.append(widen(y * lvl, rate) * g)
     x = outs[0] + outs[1]
     x = pingpong(x, 0.75 * BEAT, 0.38, 0.34)
     from pedalboard import Pedalboard, Reverb

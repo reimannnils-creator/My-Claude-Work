@@ -32,7 +32,7 @@ BAR, BEAT, S8, S16 = S.BAR, S.BEAT, S.S8, S.S16
 TWO_PI = 2 * np.pi
 
 # final stem gains (fixed constants found by measurement, not data-derived peak normalisation)
-BASE_GAIN = dict(keys=1.35, pad=0.85, strings=0.45)
+BASE_GAIN = dict(keys=1.35, pad=0.85, strings=0.45, brass=1.0, glock=0.6)
 
 NOTELOG = []     # (stem, bar, midi) for the chord-tone check
 
@@ -207,7 +207,7 @@ def active_filter(only):
 
 
 # ================================================================== KEYS: FM electric piano
-def ep_note(midi, dur, vel, rng):
+def ep_note(midi, dur, vel, rng, bright=1.0):
     f = float(mtof(midi))
     rel = 0.25
     n = int((dur + rel) * SR) + 1
@@ -217,13 +217,13 @@ def ep_note(midi, dur, vel, rng):
     att = np.minimum(1.0, t / 0.0022)
     gate = np.where(t > dur, np.exp(-(t - dur) / 0.055), 1.0)
     kscale = min(1.0, (330.0 / f) ** 0.6)
-    idx = (0.8 + 3.3 * vel) * kscale * (0.7 * np.exp(-t / 0.2) + 0.3 * np.exp(-t / (tau * 0.5)))
+    idx = (0.8 + 3.3 * vel) * kscale * bright * (0.7 * np.exp(-t / 0.2) + 0.3 * np.exp(-t / (tau * 0.5)))
     w = TWO_PI * f * t
     car = np.sin(w + idx * np.sin(w))
     w2 = TWO_PI * f * 1.0021 * t
     car2 = np.sin(w2 + 0.85 * idx * np.sin(w2))
     bf = float(np.clip((1000.0 - f) / 600.0, 0.0, 1.0))
-    tine = np.sin(w + 2.0 * vel * np.exp(-t / 0.028) * np.sin(14.0 * w)) * np.exp(-t / 0.07) * 0.42 * vel * bf
+    tine = np.sin(w + 2.0 * vel * np.exp(-t / 0.028) * np.sin(14.0 * w)) * np.exp(-t / 0.07) * 0.42 * vel * bf * bright ** 1.6
     bark = 0.1 * np.sin(2 * w + 0.5 * idx * np.sin(2 * w)) * np.exp(-t / 0.35)
     y = (0.58 * car + 0.42 * car2 + tine + bark) * body * att * gate
     k = int(0.03 * SR)
@@ -235,6 +235,8 @@ def ep_note(midi, dur, vel, rng):
     return taper(out)
 
 
+# FM brightness per section kind: dark and mellow under the rap (leaves 1-4 kHz to the voice), glassy in the choruses
+KEYS_BRIGHT = dict(verse=.62, intro=.9, outro=.85, bridge=.95, pre=1.15, chorus=1.45)
 KEYS_R = {
     "verse": [(60, 68), (64, 73), (67, 77)],
     "pre": [(57, 66), (62, 71), (66, 75), (69, 79)],
@@ -364,7 +366,8 @@ def render_keys(active):
         if not active(b["section"]):
             continue
         for ei, (step, dstep, vel, mode) in enumerate(keys_events(b)):
-            t = b["t0"] + step * S16 + float(np.clip(rng.normal(0, .005), -.012, .012)) + \
+            swing = (getattr(S, "SWING", .5) - .5) * 2 * S16 if (b["kind"] == "verse" and step % 2) else 0.0
+            t = b["t0"] + step * S16 + swing + float(np.clip(rng.normal(0, .005), -.012, .012)) + \
                 (0.006 if step % 4 else 0.0)
             if mode in ("c", "c+"):
                 notes = list(v)
@@ -379,7 +382,7 @@ def render_keys(active):
             sp = rng.uniform(.004, .011) if len(notes) > 1 else 0.0
             for ni, m in enumerate(sorted(notes)):
                 vi = float(np.clip(vel * rng.uniform(.9, 1.07) * (.9 + .1 * ni / max(1, len(notes) - 1)), .08, 1.0))
-                note = ep_note(m, dstep * S16 * gate, vi, rng)
+                note = ep_note(m, dstep * S16 * gate, vi, rng, bright=KEYS_BRIGHT[b["kind"]])
                 put(bus, note, t + ni * sp)
                 log_note("keys", b["bar"], m)
     return bus
@@ -632,6 +635,10 @@ def strings_plan():
                     add(0, 16, m, vb, "bed", ov=.12, attack=.35, release=.4, nv=4)
                 line = {0: [(0, 8, 70), (8, 8, 73)], 1: [(0, 8, 74), (8, 8, 78)],
                         2: [(0, 8, 81), (8, 4, 84), (12, 4, 88)]}
+                if k == 2:                                       # bow-tremolo build under the rising line
+                    for i in range(16):
+                        add(i, 1, prev[2], vb - .12 + .1 * i / 15, "trem", ov=.02, attack=.008, release=.04, nv=3,
+                            vib=0.0, bright=.75)
                 if k < 3:
                     lv = vb + .08
                     for step, ds, tg in line[k]:
@@ -647,11 +654,15 @@ def strings_plan():
                         run(4, 2, 6, 84, vb + .1)
             elif kind == "chorus":
                 prev = voice_chord(prev, b["chord"], sh, BED_R, root_bottom=14)
-                bv = {1: .60, 2: .72, 3: .86}[take]
+                bv = {1: .62, 2: .74, 3: .88}[take]
+                hit = k % 4 == 0                                 # cinematic accent on bars 1 and 5 of the chorus
                 for m in prev:
-                    add(0, 16, m, bv, "bed", ov=.14, attack=.28, release=.4, nv=4)
-                if take == 3:                                    # extra root octave up for the biggest chorus
-                    add(0, 16, prev[0] + 12, bv - .08, "bed_hi", ov=.14, attack=.3, release=.4, nv=3)
+                    add(0, 16, m, bv, "bed", ov=.14, attack=.1 if hit else .24, release=.45, nv=5, spread=.95)
+                    if hit:
+                        add(0, 3, m, bv + .14, "hit", ov=.05, attack=.03, release=.3, nv=4, spread=.95, vib=.3)
+                add(0, 16, prev[0] + 12, bv - .1, "bed_hi", ov=.14, attack=.24, release=.45, nv=4, spread=.95)
+                if take >= 2:                                    # sweeping octave swell on the second half of bars
+                    add(8, 8, prev[2] + 12, bv - .12, "swell", ov=.14, attack=.5, release=.45, nv=4, spread=.95)
                 cont = (C1 if take == 1 else C2 if take == 2 else [c + 2 for c in C2])[k]
                 runs = {1: {3: (8, 2, 4), 7: (8, 1, 8)}, 2: {1: (8, 2, 4), 3: (8, 1, 8), 5: (8, 2, 4), 7: (8, 1, 8)},
                         3: {1: (8, 1, 8), 3: (4, 2, 6), 5: (8, 1, 8), 7: (0, 2, 8)}}[take].get(k)
@@ -691,6 +702,10 @@ def strings_plan():
                 targets = [81, 84, 84, 83, 86, 88, 84, 86]
                 m = nearest_ct(pcs, targets[k], 66, 92, avoid=pm)
                 pm = m
+                if k == 6:
+                    for i in range(16):
+                        add(i, 1, prev[2], bv - .1 + .12 * i / 15, "trem", ov=.02, attack=.008, release=.04, nv=3,
+                            vib=0.0, bright=.75)
                 if k == 7:
                     add(0, 4, m, bv + .15, "mel", ov=.1, attack=.3, release=.3, nv=5, vib=1.3)
                     run(4, 2, 6, 86, bv + .2)
@@ -710,7 +725,7 @@ def render_strings(active):
         if not active(e["section"]):
             continue
         rng = np.random.default_rng([37, i])
-        kw = {kk: e[kk] for kk in ("attack", "release", "vib", "nv", "bright") if kk in e}
+        kw = {kk: e[kk] for kk in ("attack", "release", "vib", "nv", "bright", "spread") if kk in e}
         note = bowed(e["m"], e["d"], e["vel"], rng, **kw)
         put(bus, note, e["t"] + float(rng.normal(0, .007)), 1.0)
     return bus
@@ -730,11 +745,236 @@ def strings_chain(bus):
             shape += [(s["t0"], 1.0), (s["t1"] - .03, 1.0)]
     x *= level_curve("strings", shape)[:, None]
     return pedal(x, [HighpassFilter(140), HighpassFilter(140), PeakFilter(300, -2.0, 0.7), PeakFilter(520, 1.5, 0.8),
-                     PeakFilter(3200, 1.2, 0.8), HighShelfFilter(7500, -4.0),
+                     PeakFilter(3200, 1.2, 0.8), HighShelfFilter(7500, -3.0),
                      Chorus(rate_hz=0.38, depth=0.32, centre_delay_ms=9, mix=0.38),
                      Compressor(threshold_db=-24, ratio=2.0, attack_ms=25, release_ms=220),
-                     Reverb(room_size=.76, damping=.55, wet_level=.27, dry_level=.82, width=1.0),
-                     LowpassFilter(10500)])
+                     Reverb(room_size=.84, damping=.5, wet_level=.32, dry_level=.8, width=1.0),
+                     LowpassFilter(11500)])
+
+
+
+# ================================================================== BRASS: synth brass section
+BR_R = [(50, 62), (55, 67), (62, 74), (67, 79)]          # trombone, horn, trumpet 2, trumpet 1
+BR_PAN = [.42, .46, .62, .56]
+
+
+def brass_note(midi, dur, vel, rng, attack=.025, release=.14, nv=4, bright=1.0, decay=.25, scoop=True, swell=False,
+               pan=.5, spread=.6):
+    f0 = float(mtof(midi))
+    n = int((dur + release) * SR) + 1
+    t = np.arange(n) / SR
+    if swell:
+        ramp = np.clip(t / max(dur, .1), 0, 1)
+        env = ramp ** 2.2
+        fe = bright * (0.12 + 0.88 * ramp ** 1.5)
+    else:
+        env = smooth(t / attack) * (1 - decay * np.clip(t / max(dur, .1), 0, 1))
+        fe = bright * (0.22 + 0.78 * (1 - np.exp(-t / 0.05))) * (0.6 + 0.4 * np.exp(-t / 0.35))
+    env = env * np.where(t > dur, np.exp(-(t - dur) / (release / 4.0)), 1.0)
+    mix = np.zeros((n, 2))
+    for i in range(nv):
+        det = rng.uniform(5, 12) * (1 if i % 2 else -1) * (i // 2 + 1) / 1.5
+        cents = det + (-200.0 * np.exp(-t / 0.035) if scoop else 0.0) + 3.0 * ve_vib(t, rng)
+        v = saw(f0 * 2 ** (cents / 1200), n, rng.random())
+        d = int(rng.uniform(0, .006) * SR)
+        if d:
+            v = np.concatenate([np.zeros(d), v[:-d]])
+        p = float(np.clip(pan + ((i + .5) / nv - .5) * spread, .02, .98))
+        l, r = pan_gains(p)
+        mix[:, 0] += v * l
+        mix[:, 1] += v * r
+    mix *= 1.414 / np.sqrt(nv)
+    a = lp(mix, float(np.clip(f0 * 3, 600, 1400)))
+    b = lp(mix, float(np.clip(f0 * 8, 1800, 3800)))
+    c = lp(mix, float(np.clip(f0 * 15, 4500, 9500)))
+    w0 = np.clip(1 - 2 * fe, 0, 1)[:, None]
+    w2 = np.clip(2 * fe - 1, 0, 1)[:, None]
+    y = a * w0 + b * (1 - w0 - w2) + c * w2
+    return taper(y * (env * vel ** 1.1)[:, None])
+
+
+def ve_vib(t, rng):
+    return np.sin(TWO_PI * rng.uniform(4.8, 5.6) * t + rng.uniform(0, TWO_PI)) * np.clip((t - .15) / .4, 0, 1)
+
+
+# brass patterns: (step, dur_steps, vel, mode)   c chord, c+ chord stacked an octave, s stinger, f<i> fanfare ladder note
+BR_HIT_A = [(0, 3, .9, "c"), (6, 2, .8, "c"), (10, 2, .8, "c")]
+BR_HIT_B = [(0, 2, .9, "c+"), (3, 2, .75, "c"), (6, 2, .8, "c"), (10, 2, .85, "c"), (14, 2, .8, "c")]
+
+
+def brass_events(b):
+    sec, kind, k = b["section"], b["kind"], b["k"]
+    if kind == "chorus":
+        take = {"chorus1": 1, "chorus2": 2, "chorus3": 3}[sec]
+        g = {1: .8, 2: .92, 3: 1.0}[take]
+        if take == 1:
+            pats = {0: [(0, 7, 1.0, "s")], 1: [(6, 2, .75, "c"), (10, 2, .8, "c")], 2: BR_HIT_A,
+                    3: [(6, 2, .75, "c"), (14, 2, .8, "c")], 4: [(0, 5, .95, "s"), (10, 2, .8, "c")],
+                    5: [(6, 2, .75, "c"), (10, 2, .8, "c")], 6: BR_HIT_A,
+                    7: [(0, 3, .85, "c"), (8, 1, .75, "c"), (10, 1, .78, "c"), (12, 1, .82, "c"), (14, 2, .9, "c+")]}
+        elif take == 2:
+            pats = {0: [(0, 7, 1.0, "s"), (10, 2, .8, "c")], 1: BR_HIT_A, 2: BR_HIT_B, 3: BR_HIT_A,
+                    4: [(0, 5, .95, "s"), (6, 2, .8, "c"), (10, 2, .85, "c")], 5: BR_HIT_B, 6: BR_HIT_A,
+                    7: [(0, 3, .9, "c"), (8, 1, .8, "c"), (9, 1, .8, "c"), (10, 1, .82, "c"), (12, 1, .85, "c"),
+                        (13, 1, .85, "c"), (14, 2, .95, "c+")]}
+        else:
+            pats = {0: [(0, 8, 1.0, "s")], 1: [(6, 2, .85, "c"), (10, 2, .9, "c"), (14, 2, .9, "c")],
+                    2: [(0, 2, .9, "f0"), (2, 2, .9, "f1"), (4, 6, .95, "f2"), (12, 2, .85, "c")], 3: BR_HIT_B,
+                    4: [(0, 5, 1.0, "s"), (6, 2, .85, "c"), (10, 2, .9, "c")],
+                    5: [(3, 2, .8, "c"), (6, 2, .85, "c"), (10, 2, .9, "c"), (14, 1, .8, "c")],
+                    6: [(0, 2, .9, "f1"), (2, 2, .9, "f2"), (4, 2, .92, "f3"), (6, 2, .92, "f4"), (8, 6, 1.0, "f5")],
+                    7: [(0, 2, .9, "f0"), (2, 2, .9, "f1"), (4, 2, .92, "f2"), (6, 2, .92, "f3"), (8, 2, .95, "f4"),
+                        (10, 6, 1.0, "s")]}
+        return [(st, d, min(1.0, v * g), m) for st, d, v, m in pats[k]]
+    if kind == "post":
+        g = .8
+        if sec == "post1":
+            pats = {0: [(0, 5, 1.0, "s"), (6, 2, .8, "c"), (10, 2, .85, "c")],
+                    1: [(0, 3, .9, "c"), (6, 2, .8, "c"), (8, 2, .85, "c"), (12, 3, .95, "c+")]}
+        else:
+            pats = {0: [(0, 6, 1.0, "s"), (6, 2, .85, "c"), (8, 1, .8, "c"), (10, 2, .9, "c"), (14, 1, .8, "c")],
+                    1: [(0, 2, .9, "c"), (3, 1, .8, "c"), (6, 2, .85, "c"), (8, 2, .9, "c"), (10, 2, .9, "c"),
+                        (12, 4, 1.0, "c+")]}
+        return [(st, d, min(1.0, v * g), m) for st, d, v, m in pats[k]]
+    if kind == "bridge" and k == b["n"] - 1:
+        return [(0, 16, .85, "w")]
+    return []
+
+
+def render_brass(active):
+    bus = np.zeros((N, 2), np.float32)
+    prev, prev_sec = None, None
+    for b in TL:
+        if b["kind"] not in ("chorus", "post") and not (b["kind"] == "bridge" and b["k"] == b["n"] - 1):
+            prev = None
+            continue
+        if b["section"] != prev_sec:
+            prev = None
+        prev_sec = b["section"]
+        v = voice_chord(prev, b["chord"], b["shift"], BR_R, root_bottom=14)
+        prev = v
+        if not active(b["section"]):
+            continue
+        rng = np.random.default_rng([53, b["bar"]])
+        pcs = S.chord_pcs(b["chord"], b["shift"])
+        for step, dstep, vel, mode in brass_events(b):
+            t = b["t0"] + step * S16 + float(np.clip(rng.normal(0, .004), -.009, .009))
+            dur = dstep * S16 * (.9 if dstep <= 3 else .97)
+            if mode in ("c", "c+", "s", "w"):
+                notes = [(m, BR_PAN[i], 4) for i, m in enumerate(v)]
+                if mode in ("c+", "s"):
+                    notes.append((v[2] + 12, .5, 3))
+                    notes.append((v[0] + 12, .5, 3))
+                kw = dict(decay=.25)
+                if mode == "s":
+                    kw = dict(decay=.65, attack=.02, release=.5, bright=1.15)
+                if mode == "w":
+                    kw = dict(swell=True, release=.12, bright=1.1)
+                for m, pn, nv_ in notes:
+                    vi = vel * rng.uniform(.92, 1.05) * (0.8 if mode == "w" else 1.0)
+                    note = brass_note(m, dur, min(1.0, vi), rng, nv=nv_, pan=pn, **kw)
+                    put(bus, note, t)
+                    log_note("brass", b["bar"], m)
+            else:                                                 # fanfare line: ladder note in unison with its octave
+                lad = ladder(pcs, 62, 90)
+                base = min(range(len(lad)), key=lambda i: abs(lad[i] - 67))
+                m = lad[min(len(lad) - 1, base + int(mode[1:]))]
+                held = dstep >= 5
+                for mm, pn, nv_, g in ((m, .6, 4, 1.0), (m - 12, .42, 3, .8), (m + 12 if m + 12 <= 88 else m, .55, 3, .6)):
+                    note = brass_note(mm, dur, min(1.0, vel * g), rng, nv=nv_, pan=pn, decay=.2 if held else .12,
+                                      attack=.02, release=.22 if held else .1, bright=1.1)
+                    put(bus, note, t)
+                    log_note("brass", b["bar"], mm)
+    return bus
+
+
+def brass_chain(bus):
+    x = bus.astype(np.float64)
+    return pedal(x, [HighpassFilter(170), PeakFilter(300, -2.0, 0.8), PeakFilter(1800, -1.5, 0.8),
+                     HighShelfFilter(5500, 1.0),
+                     Compressor(threshold_db=-20, ratio=3.0, attack_ms=8, release_ms=110),
+                     Chorus(rate_hz=0.55, depth=0.22, centre_delay_ms=8, mix=0.28),
+                     Reverb(room_size=.5, damping=.5, wet_level=.2, dry_level=.88, width=1.0),
+                     LowpassFilter(12000)])
+
+
+# ================================================================== GLOCK: glockenspiel / celesta sparkle
+def glock_note(midi, vel, rng, pan=.5):
+    f0 = float(mtof(midi))
+    n = int(2.4 * SR)
+    t = np.arange(n) / SR
+    k = (880.0 / f0) ** 0.3
+    y = np.zeros(n)
+    for r, a, tau in ((1.0, 1.0, 1.0), (2.0, .22, .45), (2.756, .42, .45), (5.404, .18, .2), (8.933, .07, .1)):
+        fr = f0 * r
+        if fr > 15500:
+            continue
+        y += a * np.sin(TWO_PI * fr * t + rng.uniform(0, TWO_PI) * 0.2) * np.exp(-t / (tau * k))
+    y *= smooth(t / 0.0006) * (vel ** 1.2)
+    c = int(0.004 * SR)
+    y[:c] += 0.12 * vel * hp(rng.normal(0, 1, c), 4000) * np.linspace(1, 0, c)
+    l, r = pan_gains(float(np.clip(pan, .05, .95)))
+    return taper(np.stack([y * l * 1.414, y * r * 1.414], 1), 20)
+
+
+GL_INTRO = {0: [(2, 0, .42), (6, 2, .38), (10, 1, .4), (14, 3, .45)],
+            1: [(0, 2, .42), (3, 1, .36), (6, 3, .4), (10, 2, .38), (12, 4, .45)],
+            2: [(2, 1, .4), (4, 2, .36), (6, 3, .4), (10, 2, .38), (11, 3, .38), (14, 4, .45)],
+            3: [(0, 2, .4), (6, 1, .36)] + [(8 + i, i, .36 + .03 * i) for i in range(8)]}
+GL_POST1 = {0: [(0, 3, .85), (2, 5, .6), (3, 4, .65), (6, 3, .8), (8, 2, .75), (10, 1, .7), (11, 2, .75), (14, 4, .85)],
+            1: [(0, 0, .8), (1, 1, .7), (2, 2, .72), (3, 3, .74), (4, 4, .78), (6, 3, .7), (8, 5, .85), (10, 4, .75),
+                (12, 6, .85), (13, 5, .75), (14, 7, .9), (15, 6, .8)]}
+GL_POST2 = {0: [(0, 3, .9), (0, 6, .6), (2, 5, .65), (3, 4, .7), (4, 3, .65), (6, 5, .8), (8, 4, .8), (10, 3, .75),
+                (11, 5, .78), (12, 4, .72), (14, 6, .9), (15, 5, .8)],
+            1: [(0, 0, .85), (1, 1, .72), (2, 2, .74), (3, 3, .76), (4, 4, .8), (5, 5, .8), (6, 6, .85), (8, 5, .78),
+                (9, 6, .8), (10, 7, .85), (12, 4, .8), (13, 5, .82), (14, 7, .95), (15, 7, .85)]}
+GL_BRIDGE = {0: [(0, 3, .34), (8, 4, .3)], 1: [(0, 4, .34), (6, 3, .3), (10, 2, .3)], 2: [(0, 3, .34), (10, 5, .3)],
+             3: [(0, 4, .34), (4, 3, .3), (8, 2, .3), (12, 3, .32)], 4: [(0, 5, .36), (8, 4, .32)],
+             5: [(0, 4, .36), (6, 5, .32), (10, 6, .32)], 6: [(0, 5, .36), (8, 6, .34), (12, 5, .32)],
+             7: [(0, 4, .36), (8, 3, .32)] + [(10 + i, 2 + i, .34 + .05 * i) for i in range(6)]}
+GL_OUTRO = {0: [(0, 5, .4), (4, 4, .36), (8, 3, .34), (12, 2, .32)], 1: [(2, 4, .36), (6, 3, .34), (10, 2, .32), (14, 1, .3)],
+            2: [(0, 3, .34), (6, 2, .3), (10, 1, .3)], 3: [(0, 1, .36)]}
+
+
+def glock_events(b):
+    return {"intro": GL_INTRO, "post": GL_POST1 if b["section"] == "post1" else GL_POST2, "bridge": GL_BRIDGE,
+            "outro": GL_OUTRO}.get(b["kind"], {}).get(b["k"], [])
+
+
+def render_glock(active):
+    bus = np.zeros((N, 2), np.float32)
+    for b in TL:
+        ev_ = glock_events(b)
+        if not ev_:
+            continue
+        pcs = S.chord_pcs(b["chord"], b["shift"])
+        lad = ladder(pcs, 79, 103)
+        for ei, (step, idx, vel) in enumerate(ev_):
+            m = lad[min(idx, len(lad) - 1)]
+            log_note("glock", b["bar"], m)
+            if not active(b["section"]):
+                continue
+            rng = np.random.default_rng([71, b["bar"], ei])
+            t = b["t0"] + step * S16 + float(np.clip(rng.normal(0, .004), -.009, .009))
+            pan = 0.5 + 0.38 * np.sin(1.7 * ei + b["bar"]) * (1 if b["kind"] != "bridge" else .7)
+            put(bus, glock_note(m, float(np.clip(vel * rng.uniform(.9, 1.08), .05, 1)), rng, pan), t)
+    return bus
+
+
+def glock_chain(bus):
+    x = bus.astype(np.float64)
+    d = int(0.75 * BEAT * SR)                    # dotted-eighth ping-pong
+    wet = np.zeros_like(x)
+    for k in range(1, 5):
+        sh = d * k
+        if sh >= N:
+            break
+        src = x if k % 2 == 0 else x[:, ::-1]
+        wet[sh:] += src[:N - sh] * (0.38 ** k)
+    x = x + wet
+    return pedal(x, [HighpassFilter(600), PeakFilter(2800, -2.0, 0.9),
+                     Reverb(room_size=.6, damping=.45, wet_level=.24, dry_level=.9, width=1.0),
+                     Compressor(threshold_db=-24, ratio=2.0, attack_ms=5, release_ms=120), LowpassFilter(14000)])
 
 
 # ================================================================== checks and CLI
@@ -747,13 +987,14 @@ def check_notes():
     return bad
 
 
-PARTS = dict(keys=(render_keys, keys_chain), pad=(render_pad, pad_chain), strings=(render_strings, strings_chain))
+PARTS = dict(keys=(render_keys, keys_chain), pad=(render_pad, pad_chain), strings=(render_strings, strings_chain),
+             brass=(render_brass, brass_chain), glock=(render_glock, glock_chain))
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="", help="comma separated sections, e.g. chorus1,verse1 (writes to work/)")
-    ap.add_argument("--parts", default="keys,pad,strings")
+    ap.add_argument("--parts", default="keys,pad,strings,brass,glock")
     a = ap.parse_args()
     only = [s for s in a.only.split(",") if s]
     names = {s["name"] for s in SECS}
