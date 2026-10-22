@@ -176,7 +176,7 @@
   function pres(ctx, f, C, o, T) {
     T = T || C.T; const lit = T.inv > 0.5, boost = C.lvl;
     V.Presence.draw(ctx, Object.assign({
-      t: f.t, energy: 0.3 + 0.5 * f.a.rms, speak: f.a.vox, kick: f.kick, spec: f.spec, halo: 1 + 0.4 * boost, glow: lit ? 0 : 0.8, dot: 1.45,
+      t: f.t, energy: 0.3 + 0.5 * f.a.rms, speak: f.a.vox, kick: f.kick, spec: f.spec, halo: 1 + 0.4 * boost, glow: lit ? 0 : 0.8, dot: 1.85,
       color: lit ? K.ink : K.paper, accentFrac: 0.05 + 0.01 * boost,
     }, o));
   }
@@ -297,12 +297,12 @@
     const hp = o5((bs - 1.2) / 0.4), hx = 930, hy = 420;
     if (hp > 0) { ctx.save(); ctx.globalAlpha = hp; drawHandOutline(ctx, hx, hy + (1 - hp) * 30, 0.85, T); ctx.restore(); }
     if (bs > 1.75) { const sk = o5((bs - 1.75) / 0.25), R = 150; ctx.save(); ctx.translate(hx, hy - 10); ctx.strokeStyle = T.fg; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R * sk, 0, TAU); ctx.stroke(); line(ctx, -R * 0.72 * sk, -R * 0.72 * sk, R * 0.72 * sk, R * 0.72 * sk, T.acc, 5); ctx.restore(); }
-    if (bs > 0.45) { const a = ramp(bs, 0.45, 0.7); ctx.save(); ctx.globalAlpha = a; ctx.textAlign = "right"; V.text(ctx, "KEYSTROKES  0     CLICKS  0     OPERATORS  0", x1, 590, { size: 20, weight: 600, font: MONO, color: T.fg, align: "right", spacing: 1 }); ctx.restore(); }
+    if (bs > 0.45) { const a = ramp(bs, 0.45, 0.7); ctx.save(); ctx.globalAlpha = a; ctx.textAlign = "right"; V.text(ctx, "KEYSTROKES  0     CLICKS  0     OPERATORS  0", x1, 622, { size: 20, weight: 600, font: MONO, color: T.fg, align: "right", spacing: 1 }); ctx.restore(); }
   }
 
   /* ---- bar 3: the plan (route chart + checklist) ---- */
   function propPlan(ctx, f, C) {
-    const bs = C.bs, t = f.t, T = C.T, sx0 = C.lvl === 1 ? 790 : 900, sy0 = 520, sw = 500, sh = 380, paper = T.inv > 0.5 ? K.white : K.paper;
+    const bs = C.bs, t = f.t, T = C.T, sx0 = C.lvl === 1 ? 770 : 830, sy0 = 600, sw = 560, sh = 340, paper = T.inv > 0.5 ? K.white : K.paper;
     const bp = o5(bs / 0.45); ctx.save(); ctx.translate(0, (1 - bp) * 400);
     rect(ctx, sx0, sy0, sw, sh, paper, null, 0, 3);
     const ink = K.ink, dimc = V.mix(K.paper, K.ink, 0.65);
@@ -320,10 +320,10 @@
     const fl = o5((bs - 1.2) / 0.4), fx = path[5][0], fy = path[5][1]; // pennant at the destination
     if (fl > 0) { line(ctx, fx, fy, fx, fy - 70 * fl, ink, 2.5); ctx.fillStyle = T.acc; ctx.beginPath(); ctx.moveTo(fx, fy - 70 * fl); ctx.lineTo(fx + 40 * fl, fy - 56 * fl); ctx.lineTo(fx, fy - 42 * fl); ctx.closePath(); ctx.fill(); }
     ctx.restore();
-    const cp = o5((bs - 0.15) / 0.45), lx0 = 1398, lw = 410; ctx.save(); ctx.translate(0, (1 - cp) * 500);
-    rect(ctx, lx0, 520, lw, 380, T.panel, T.line, 1.5, 4); tag(ctx, "CHECKLIST", lx0 + 22, 556, T.mid, 13);
+    const cp = o5((bs - 0.15) / 0.45), lx0 = 1418, lw = 390; ctx.save(); ctx.translate(0, (1 - cp) * 500);
+    rect(ctx, lx0, 600, lw, 340, T.panel, T.line, 1.5, 4); tag(ctx, "CHECKLIST", lx0 + 22, 636, T.mid, 13);
     ["read the brief", "map every beat", "draw the frames", "press play"].forEach((s, i) => {
-      const yy = 612 + i * 66, t0 = [0.65, 1.2, 1.8, 2.25][i], done = bs > t0, tk = o5((bs - t0) / 0.2);
+      const yy = 692 + i * 60, t0 = [0.65, 1.2, 1.8, 2.25][i], done = bs > t0, tk = o5((bs - t0) / 0.2);
       rect(ctx, lx0 + 22, yy - 20, 36, 36, done ? T.fg : null, T.fg, 1.5, 3);
       if (done) { ctx.save(); ctx.translate(lx0 + 40, yy - 2); ctx.scale(tk, tk); ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-2, 8); ctx.lineTo(11, -9); ctx.strokeStyle = T.panel; ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.stroke(); ctx.restore(); }
       tag(ctx, s.toUpperCase(), lx0 + 78, yy + 6, done ? T.fg : T.mid, 18, "left", 1);
@@ -474,14 +474,14 @@
   /* ------------------------------------------------------------------ lyrics (huge flat typography) */
   // rows = word indices per row; big = large uppercase words, key = accent words, al = alignment, st = entry style
   const TXT = [
-    { rows: [[0, 1], [2, 3], [4, 5, 6]], big: [0, 2, 6], key: [6], al: "L", x: 112, y0: 330, lh: 150, B: 150, S: 96, st: "rise" },
-    { rows: [[0], [1], [2, 3, 4]], big: [0, 1, 4], key: [1], al: "L", x: 112, y0: 330, lh: 150, B: 150, S: 96, st: "slam" },
-    { rows: [[0, 1], [2, 3], [4]], big: [0, 1, 2, 4], key: [0, 2], al: "R", x: 1808, y0: 215, lh: 128, B: 120, S: 78, st: "rise" },
-    { rows: [[0, 1], [2], [3, 4, 5]], big: [2, 5], key: [2], al: "R", x: 1808, y0: 215, lh: 128, B: 120, S: 78, st: "slam" },
-    { rows: [[0, 1], [2], [3, 4, 5]], big: [0, 2, 4, 5], key: [2], al: "L", x: 112, y0: 240, lh: 132, B: 124, S: 80, st: "rise" },
-    { rows: [[0], [1, 2], [3, 4]], big: [1, 4], key: [4], al: "L", x: 112, y0: 240, lh: 132, B: 124, S: 80, st: "slam" },
-    { rows: [[0], [1], [2, 3]], big: [0, 1, 3], key: [1], al: "L", x: 112, y0: 320, lh: 142, B: 142, S: 90, st: "rise" },
-    { rows: [[0, 1], [2], [3]], big: [0, 1, 2, 3], key: [3], al: "L", x: 112, y0: 300, lh: 176, B: 176, S: 176, st: "slam" },
+    { rows: [[0, 1], [2, 3], [4, 5, 6]], big: [0, 2, 6], key: [6], al: "L", x: 112, y0: 330, lh: 190, B: 190, S: 112, st: "rise" },
+    { rows: [[0], [1], [2, 3, 4]], big: [0, 1, 4], key: [1], al: "L", x: 112, y0: 330, lh: 190, B: 190, S: 112, st: "slam" },
+    { rows: [[0, 1], [2, 3], [4]], big: [0, 1, 2, 4], key: [0, 2], al: "R", x: 1808, y0: 230, lh: 158, B: 150, S: 92, st: "rise" },
+    { rows: [[0, 1], [2], [3, 4, 5]], big: [2, 5], key: [2], al: "R", x: 1808, y0: 230, lh: 158, B: 150, S: 92, st: "slam" },
+    { rows: [[0, 1], [2], [3, 4, 5]], big: [0, 2, 4, 5], key: [2], al: "L", x: 112, y0: 262, lh: 166, B: 156, S: 96, st: "rise" },
+    { rows: [[0], [1, 2], [3, 4]], big: [1, 4], key: [4], al: "L", x: 112, y0: 262, lh: 166, B: 156, S: 96, st: "slam" },
+    { rows: [[0], [1], [2, 3]], big: [0, 1, 3], key: [1], al: "L", x: 112, y0: 330, lh: 176, B: 176, S: 108, st: "rise" },
+    { rows: [[0, 1], [2], [3]], big: [0, 1, 2, 3], key: [3], al: "L", x: 112, y0: 300, lh: 212, B: 212, S: 212, st: "slam" },
   ];
   const linesCache = {};
   function linesFor(nm) {
@@ -544,14 +544,13 @@
     else if (bar === 3) { o.x = lv === 1 ? 350 : 560; o.y = lv === 1 ? 480 : 400; o.r = 230; o.shape = "cube"; o.to = "plane"; o.k = io((bs - 0.6) / 1.0); }
     else if (bar === 4) { o.x = PX; o.y = 460; o.r = 270 + 15 * lv; o.shape = "plane"; o.to = "helix"; o.k = io((bs - 0.15) / 0.8); }
     else if (bar === 5) {
-      o.y = 500; o.r = lerp(250, 300 + 15 * lv, io((bs - 1.2) / 0.8)); o.shape = "plane"; o.to = "sphere"; o.k = io((bs - 1.2) / 0.8);
-      const flat = 1 - io((bs - 1.2) / 0.8); o.pitch = lerp(0.38, PI / 2, io(bs / 0.5)) * flat + 0.38 * (1 - flat); o.yaw = 0 * flat + yaw0 * (1 - flat); o.alpha = ramp(bs, 0.65, 1.0) * 0.95 + 0.05 * 0;
-      if (bs < 0.65) o.alpha = 0;
+      const m = io((bs - 1.2) / 0.8); o.y = 500; o.r = lerp(250, 300 + 15 * lv, m); o.shape = "plane"; o.to = "sphere"; o.k = m;
+      o.pitch = lerp(PI / 2, 0.38 + sin(t * 0.17) * 0.08, m); o.yaw = lerp(0, yaw0 % TAU, m); o.alpha = ramp(bs, 0.65, 1.0); o.halo = ramp(bs, 1.0, 1.5);
     } else if (bar === 6) {
-      const away = io((bs - 1.25) / 0.8), down = io((bs - 0.15) / 0.4) * (1 - io((bs - 0.62) / 0.3));
-      o.shape = "block"; o.to = "sphere"; o.k = io((bs - 1.2) / 0.9); o.x = C.PX; o.y = lerp(lerp(280, 600, down * 0 + io(bs / 0.5) * (1 - away)), 380, away); o.r = lerp(260, 230, away);
-      o.y = bs < T_PRESS ? lerp(300, 610, io(bs / 0.55)) : bs < 1.25 ? 610 - 8 * Math.exp(-(bs - T_PRESS) * 10) : lerp(610, 380, away); o.x = lerp(C.PX, C.PX + (lv === 1 ? -60 : 60), away);
-      o.energy = 0.3 + 0.5 * f.a.rms; o.yaw = yaw0;
+      const away = io((bs - 1.25) / 0.8);
+      o.shape = "block"; o.to = "sphere"; o.k = io((bs - 1.2) / 0.9); o.r = lerp(260, 240, away);
+      o.y = bs < T_PRESS ? lerp(300, 585, io(bs / 0.55)) : bs < 1.25 ? 585 - 6 * Math.exp(-(bs - T_PRESS) * 9) : lerp(585, 400, away);
+      o.x = lerp(C.PX, C.PX + (lv === 1 ? -80 : 80), away); o.energy = 0.3 + 0.5 * f.a.rms; o.halo = ramp(bs, 1.2, 1.8);
     } else {
       const hit = bs > 1.8 ? 1 : 0; o.r = (330 + 20 * lv) * (1 + 0.05 * (bs > 1.8 ? Math.exp(-(bs - 1.8) * 6) : 0)); o.shape = "sphere"; o.energy = 0.5 + 0.5 * f.a.rms + 0.4 * hit; o.halo = 1.6;
     }
