@@ -336,7 +336,7 @@
   }
 
   /* ------------------------------------------------------------------ BAR 6: lyric words land on a rhythm grid */
-  const BS6 = S0 + 6 * BAR, GX0 = 320, GX1 = 1800, GROW = 136, GY0 = 262, GH = 112;
+  const BS6 = S0 + 6 * BAR, GX0 = 320, GX1 = 1800, GROW = 150, GY0 = 286, GH = 122;
   const tx6 = (t) => GX0 + ((t - (BS6 - 0.1)) / 2.6) * (GX1 - GX0);
   const ROWS6 = [0, 1, 2, 3, 0, 1];
   let LINE6 = null;
