@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="data/cues.js"></script><script src="data/av.js"></script><script src="core.js"></script><script src="presence.js"></script><script src="lookdev.js"></script>
+<script>
+const q=new URLSearchParams(location.search),scale=parseFloat(q.get("scale")||"1"),c=document.getElementById("c"),ctx=c.getContext("2d",{alpha:false});
+c.width=Math.round(1920*scale);c.height=Math.round(1080*scale);
+window.renderFrame=(t)=>{ctx.setTransform(scale,0,0,scale,0,0);const t0=performance.now();V.draw(ctx,t);ctx.getImageData(0,0,1,1);return performance.now()-t0};window.__ready=true;
+</script></body></html>

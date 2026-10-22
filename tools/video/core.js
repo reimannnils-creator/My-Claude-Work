@@ -56,11 +56,13 @@
   };
 
   /* ------------------------------------------------------------- colours */
+  /* Restrained palette: near-black, graphite, paper white and ONE accent (signal orange). Use the accent sparingly. */
   V.C = {
-    ink: "#0b0f24", navy: "#10153a", night: "#070a1a", cream: "#fff4e0", white: "#ffffff",
-    cyan: "#27e1ff", blue: "#3b82ff", violet: "#8b5cf6", magenta: "#ff3ea5", pink: "#ff7ac8",
-    orange: "#ff9f1c", yellow: "#ffd23f", lime: "#9dff3c", mint: "#35f0a4", red: "#ff4d4d",
-    lilac: "#e9e6ff",
+    ink: "#08090b", graphite: "#121418", steel: "#1c1f25", line: "#343841", dim: "#7d838d", mute: "#a9adb5", paper: "#ecebe6", white: "#ffffff",
+    accent: "#ff5a1f", accentDim: "#a8400f",
+    // legacy names (the first, rejected colourful design) mapped onto the new palette so old references degrade gracefully
+    cyan: "#ecebe6", blue: "#a9adb5", violet: "#7d838d", magenta: "#ff5a1f", pink: "#ff5a1f", orange: "#ff5a1f", yellow: "#ecebe6", lime: "#ecebe6", mint: "#ecebe6",
+    red: "#ff5a1f", lilac: "#ecebe6", cream: "#ecebe6", navy: "#1c1f25", night: "#08090b",
   };
   const hex2rgb = (h) => { h = h.replace("#", ""); if (h.length === 3) h = h.split("").map((c) => c + c).join(""); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   V.rgb = hex2rgb;
@@ -77,21 +79,13 @@
     return toHex(lerp(r, t, p), lerp(g, t, p), lerp(b, t, p));
   };
 
-  /** Colour palette per section (bg0 top / bg1 bottom, accents). */
+  /** Palette per section: bg0 top / bg1 bottom, a1 = main light (paper), a2 = the accent, a3 = dim. Verses are dark and calm, choruses brighter and bolder. */
+  const mkPal = (bg0, bg1, a2 = "#ff5a1f") => ({ bg0, bg1, a1: "#ecebe6", a2, a3: "#7d838d" });
   V.PAL = {
-    intro: { bg0: "#03050e", bg1: "#0a1230", a1: "#27e1ff", a2: "#3b82ff", a3: "#35f0a4" },
-    verse1: { bg0: "#0d1544", bg1: "#1a1f66", a1: "#27e1ff", a2: "#ffd23f", a3: "#ff7ac8" },
-    pre1: { bg0: "#140a3d", bg1: "#40125e", a1: "#ff3ea5", a2: "#27e1ff", a3: "#ffd23f" },
-    chorus1: { bg0: "#2a0a5e", bg1: "#7a1fa2", a1: "#ff3ea5", a2: "#ffd23f", a3: "#27e1ff" },
-    post1: { bg0: "#12062e", bg1: "#2a0a5e", a1: "#ff3ea5", a2: "#27e1ff", a3: "#9dff3c" },
-    verse2: { bg0: "#071b3a", bg1: "#0b3b5c", a1: "#35f0a4", a2: "#8b5cf6", a3: "#ff7ac8" },
-    pre2: { bg0: "#0c1240", bg1: "#3d1160", a1: "#8b5cf6", a2: "#35f0a4", a3: "#ffd23f" },
-    chorus2: { bg0: "#2a0a5e", bg1: "#a31f86", a1: "#ff9f1c", a2: "#ff3ea5", a3: "#27e1ff" },
-    post2: { bg0: "#12062e", bg1: "#3a0a5e", a1: "#ff9f1c", a2: "#27e1ff", a3: "#9dff3c" },
-    verse3: { bg0: "#101418", bg1: "#1b2a2e", a1: "#9dff3c", a2: "#ff9f1c", a3: "#27e1ff" },
-    bridge: { bg0: "#1a0b3a", bg1: "#4a1670", a1: "#ff7ac8", a2: "#27e1ff", a3: "#ffd23f" },
-    chorus3: { bg0: "#2a0a5e", bg1: "#c4247a", a1: "#ffd23f", a2: "#ff3ea5", a3: "#27e1ff" },
-    outro: { bg0: "#000000", bg1: "#05070f", a1: "#ffffff", a2: "#27e1ff", a3: "#ff3ea5" },
+    intro: mkPal("#040506", "#0a0b0e"), verse1: mkPal("#0a0b0e", "#14161a"), pre1: mkPal("#0a0b0e", "#17140f"), chorus1: mkPal("#0c0c0f", "#1b1b20"),
+    post1: mkPal("#060607", "#121317"), verse2: mkPal("#090a0d", "#13161b"), pre2: mkPal("#0a0b0e", "#1a1510"), chorus2: mkPal("#0c0c0f", "#201d1c"),
+    post2: mkPal("#060607", "#141314"), verse3: mkPal("#0a0b0d", "#14171a"), bridge: mkPal("#07080a", "#101216"), chorus3: mkPal("#0d0d10", "#26211e"),
+    outro: mkPal("#000000", "#050607"),
   };
 
   /* ---------------------------------------------------------------- data */
@@ -196,7 +190,7 @@
       g.fillStyle = gr; g.fillRect(0, 0, 256, 256); glowCache[key] = spr;
     }
     const pa = ctx.globalAlpha, pm = ctx.globalCompositeOperation;
-    ctx.globalAlpha = pa * alpha; ctx.globalCompositeOperation = mode; ctx.drawImage(spr, x - r, y - r, r * 2, r * 2);
+    ctx.globalAlpha = pa * alpha; ctx.globalCompositeOperation = r > 130 && mode === "lighter" ? "source-over" : mode; ctx.drawImage(spr, x - r, y - r, r * 2, r * 2);
     ctx.globalAlpha = pa; ctx.globalCompositeOperation = pm;
   };
   const offCache = {};
@@ -224,31 +218,39 @@
   V.typed = (str, t0, cps, t) => str.slice(0, Math.max(0, Math.min(str.length, Math.floor((t - t0) * cps))));
   V.blink = (t, rate = 1.6) => (Math.floor(t * rate * 2) % 2 === 0 ? 1 : 0);
 
-  /** Karaoke caption for the current line. opts: y size pill colors({on,off,hi}) */
+  /** Subtitle-style lyric: centred, no box. Sung words are bright, upcoming words dim, the current word has a thin accent underline. */
   V.caption = (ctx, f, o = {}) => {
     const l = f.line; if (!l) return;
-    const t = f.t, size = o.size || 58, y = o.y ?? 960;
-    const fin = V.ramp(t, l.start - 0.2, l.start + 0.05, E.out3), fout = 1 - V.ramp(t, l.end - 0.05, l.end + 0.18, E.in2);
+    const t = f.t, size = o.size || 46, y = o.y ?? 968;
+    const fin = V.ramp(t, l.start - 0.15, l.start + 0.1, E.out3), fout = 1 - V.ramp(t, l.end - 0.05, l.end + 0.2, E.in2);
     const al = Math.min(fin, fout); if (al <= 0.01) return;
     ctx.save();
-    ctx.font = `800 ${size}px Inter, 'Liberation Sans', sans-serif`;
-    const gap = size * 0.28, ws = l.words.map((w) => ctx.measureText(w.w).width);
+    ctx.font = `600 ${size}px Inter, 'Liberation Sans', sans-serif`;
+    const gap = size * 0.3, ws = l.words.map((w) => ctx.measureText(w.w).width);
     const total = ws.reduce((a, b) => a + b, 0) + gap * (ws.length - 1);
-    const cx = o.x ?? V.W / 2, rise = (1 - fin) * 24;
-    ctx.globalAlpha = al;
-    if (o.pill !== false) { V.rr(ctx, cx - total / 2 - 44, y - size * 0.95 + rise, total + 88, size * 1.45, size * 0.72); ctx.fillStyle = "rgba(6,8,24,0.62)"; ctx.fill(); }
+    const cx = o.x ?? V.W / 2, rise = (1 - fin) * 14;
+    if (o.shade !== false) { const g = ctx.createLinearGradient(0, V.H - 260, 0, V.H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.6)"); ctx.globalAlpha = al; ctx.fillStyle = g; ctx.fillRect(0, V.H - 260, V.W, 260); }
+    ctx.globalAlpha = al; ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
     let x = cx - total / 2;
-    ctx.textBaseline = "alphabetic";
     l.words.forEach((w, j) => {
-      const sung = t >= w.t1, cur = t >= w.t0 && t < w.t1, k = clamp((t - w.t0) / Math.max(0.05, w.t1 - w.t0));
-      const pop = cur ? 1 + 0.12 * Math.sin(Math.PI * Math.min(1, (t - w.t0) / 0.18)) : 1;
-      ctx.save(); ctx.translate(x + ws[j] / 2, y + rise); ctx.scale(pop, pop);
-      ctx.textAlign = "center";
-      ctx.fillStyle = sung ? (o.on || "#ffffff") : cur ? (o.hi || f.pal.a2) : (o.off || "rgba(255,255,255,0.42)");
-      if (cur) { ctx.shadowColor = o.hi || f.pal.a2; ctx.shadowBlur = 18; }
-      ctx.fillText(w.w, 0, 0); ctx.restore();
+      const sung = t >= w.t1, cur = t >= w.t0 && t < w.t1;
+      ctx.fillStyle = sung ? "rgba(236,235,230,0.92)" : cur ? "#ffffff" : "rgba(236,235,230,0.36)";
+      ctx.fillText(w.w, x, y + rise);
+      if (cur) { ctx.fillStyle = o.hi || "#ff5a1f"; ctx.fillRect(x, y + rise + 10, ws[j] * clamp((t - w.t0) / Math.max(0.05, w.t1 - w.t0)), 3); }
       x += ws[j] + gap;
     });
+    ctx.restore();
+  };
+
+  /** Small persistent HUD: title, timecode, hairline progress. Scenes can set `hud: false`. */
+  V.hud = (ctx, f) => {
+    const t = f.t, a = V.ramp(t, 1.5, 2.5) * (1 - V.ramp(t, 180.5, 181.5)) * 0.55; if (a <= 0.01) return;
+    const mono = V.MONO, fr = Math.floor((t % 1) * 30), s = Math.floor(t), pad = (n, w = 2) => String(n).padStart(w, "0");
+    ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = "#ecebe6"; ctx.textBaseline = "alphabetic";
+    ctx.font = `600 13px ${mono}`; if ("letterSpacing" in ctx) ctx.letterSpacing = "3px"; ctx.textAlign = "left"; ctx.fillText("LET THE MODEL PLAY", 56, 62);
+    ctx.textAlign = "right"; ctx.fillText(`${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}:${pad(fr)}`, V.W - 56, 62);
+    ctx.globalAlpha = a * 0.5; ctx.fillRect(56, V.H - 30, V.W - 112, 1);
+    ctx.globalAlpha = a * 1.4; ctx.fillStyle = "#ff5a1f"; ctx.fillRect(56, V.H - 31, (V.W - 112) * (t / V.TOTAL), 3);
     ctx.restore();
   };
 
@@ -272,35 +274,35 @@
     ctx.save();
     if (type === "iris") {
       const cx = W / 2, cy = H * 0.52, R = Math.hypot(W, H) * 0.62 * (1 - e);
-      ctx.fillStyle = "#04060f"; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(cx, cy, Math.max(0.01, R), 0, V.TAU, true); ctx.fill("evenodd");
-      if (R > 4) { ctx.strokeStyle = col.a1; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(cx, cy, R, 0, V.TAU); ctx.stroke(); }
+      ctx.fillStyle = "#050607"; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(cx, cy, Math.max(0.01, R), 0, V.TAU, true); ctx.fill("evenodd");
+      if (R > 4) { ctx.strokeStyle = "#ecebe6"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R, 0, V.TAU); ctx.stroke(); }
     } else if (type === "slash") {
       const n = 6, bh = H / n;
       for (let i = 0; i < n; i++) {
         const d = clamp(e * 1.5 - (i / n) * 0.5), x = (i % 2 ? 1 : -1) * (1 - d) * (W + 300);
-        ctx.fillStyle = [col.a1, col.a2, "#0a0e26"][i % 3];
+        ctx.fillStyle = ["#ecebe6", "#14161a", i === 3 ? "#ff5a1f" : "#0a0b0d"][i % 3];
         ctx.beginPath(); ctx.moveTo(x - 200, i * bh); ctx.lineTo(x + W + 200, i * bh); ctx.lineTo(x + W, (i + 1) * bh); ctx.lineTo(x - 400, (i + 1) * bh); ctx.closePath(); ctx.fill();
       }
     } else if (type === "shutter") {
       const n = 12, bw = W / n;
-      for (let i = 0; i < n; i++) { const d = clamp(e * 1.6 - (i / n) * 0.6); ctx.fillStyle = i % 2 ? col.a1 : "#090d24"; ctx.fillRect(i * bw - 1, 0, bw + 2, H * d); }
+      for (let i = 0; i < n; i++) { const d = clamp(e * 1.6 - (i / n) * 0.6); ctx.fillStyle = i % 2 ? "#ecebe6" : "#0a0b0d"; ctx.fillRect(i * bw - 1, 0, bw + 2, H * d); }
     } else if (type === "pixels") {
       const cs = 90, nx = Math.ceil(W / cs), ny = Math.ceil(H / cs);
       for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
-        const th = V.rand(y * 97 + x, 3) * 0.8; if (e > th) { ctx.fillStyle = [col.a1, col.a2, col.a3, "#0b0f24"][(x + y * 3) % 4]; ctx.fillRect(x * cs, y * cs, cs + 1, cs + 1); }
+        const th = V.rand(y * 97 + x, 3) * 0.8; if (e > th) { ctx.fillStyle = ["#ecebe6", "#2a2d33", "#0a0b0d", "#14161a"][(x + y * 3) % 4]; ctx.fillRect(x * cs, y * cs, cs + 1, cs + 1); }
       }
     } else if (type === "glitch") {
       const n = 14, c = ctx.canvas, sc = c.width / W;
       for (let i = 0; i < n; i++) {
         const y = (i / n) * H, h = H / n + 1, off = (V.rand(i, Math.floor(t * 30)) - 0.5) * 700 * e;
         ctx.drawImage(c, 0, y * sc, c.width, h * sc, off, y, W, h);
-        if (V.rand(i, 77 + Math.floor(t * 30)) < e * 0.6) { ctx.fillStyle = V.rgba([col.a1, col.a2, col.a3][i % 3], 0.5 * e); ctx.fillRect(0, y, W, h); }
+        if (V.rand(i, 77 + Math.floor(t * 30)) < e * 0.4) { ctx.fillStyle = V.rgba(i % 5 === 0 ? "#ff5a1f" : "#ecebe6", 0.5 * e); ctx.fillRect(0, y, W, h); }
       }
       if (p > 0.9) { ctx.fillStyle = "#0a0a14"; ctx.fillRect(0, 0, W, H); }
     } else { // flash
       ctx.globalAlpha = covering ? 0.0 : clamp(e * 1.05);
       ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
-      ctx.globalAlpha = covering ? e * 0.85 : 0; ctx.fillStyle = col.a1; ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = covering ? e * 0.9 : 0; ctx.fillStyle = "#ecebe6"; ctx.fillRect(0, 0, W, H);
     }
     ctx.restore();
   }
@@ -325,7 +327,6 @@
   V.draw = function (ctx, t) {
     const f = V.frame(t);
     ctx.save();
-    ctx.setTransform(ctx.getTransform()); // keep the caller's scale
     ctx.fillStyle = "#000"; ctx.fillRect(0, 0, V.W, V.H);
     const scene = V.scenes[f.sec.name];
     // punch camera on the kick for the loud sections
@@ -335,9 +336,10 @@
     if (scene) { try { scene.draw(ctx, f); } catch (e) { fallbackScene(ctx, f, e); } } else fallbackScene(ctx, f);
     ctx.restore();
     if (!(scene && scene.ownLyrics)) V.caption(ctx, f);
+    if (!(scene && scene.hud === false)) V.hud(ctx, f);
     // overlays
     vignette(ctx, 0.55);
-    ctx.globalAlpha = 0.045; ctx.globalCompositeOperation = "overlay";
+    ctx.globalAlpha = 0.07; ctx.globalCompositeOperation = "overlay";
     const g = grainTile(), gx = Math.floor(V.hash(Math.floor(t * 24)) * 256), gy = Math.floor(V.hash(Math.floor(t * 24) + 9) * 256);
     ctx.fillStyle = ctx.createPattern(g, "repeat"); ctx.save(); ctx.translate(-gx, -gy); ctx.fillRect(gx, gy, V.W, V.H); ctx.restore();
     ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
@@ -351,7 +353,7 @@
 
   function fallbackScene(ctx, f, err) {
     V.background(ctx, f.pal.bg0, f.pal.bg1);
-    V.text(ctx, f.sec.name.toUpperCase(), V.W / 2, V.H / 2 - 20, { size: 120, align: "center", color: f.pal.a1 });
+    V.text(ctx, f.sec.name.toUpperCase(), V.W / 2, V.H / 2 - 20, { size: 120, align: "center", color: "#ecebe6" });
     V.text(ctx, f.sec.scene, V.W / 2, V.H / 2 + 50, { size: 34, align: "center", weight: 500, color: "#fff" });
     V.text(ctx, (err ? "scene error: " + err.message : "scene not registered") + `   t=${f.t.toFixed(2)}`, V.W / 2, V.H / 2 + 110, { size: 24, align: "center", weight: 500, color: "#ff8" });
   }

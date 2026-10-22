@@ -48,7 +48,6 @@
     for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * 0.16 : r, an = (i * PI) / 4 - PI / 2; ctx.lineTo(x + cos(an) * rr, y + sin(an) * rr); }
     ctx.closePath(); ctx.fill(); ctx.restore();
   }
-  function additive(ctx, fn) { ctx.save(); ctx.globalCompositeOperation = ADD; fn(); ctx.restore(); }
   /** ages (s) of the kicks within the last `win` seconds before t */
   function kickAges(t, win) {
     const ks = V.kicks, out = [];
@@ -56,12 +55,6 @@
     while (lo <= hi) { const m = (lo + hi) >> 1; if (ks[m] <= t) { r = m; lo = m + 1; } else hi = m - 1; }
     for (let i = r; i >= 0 && t - ks[i] <= win; i--) out.push({ age: t - ks[i], i });
     return out;
-  }
-  const lineById = (id) => V.lines.find((l) => l.id === id);
-  /** time (relative to bar start) of word j of the lyric line of bar b */
-  function wordLt(b, j) {
-    const l = lineById("v2_" + (b + 1)); if (!l) return 0;
-    return l.words[Math.min(j, l.words.length - 1)].t0 - (T0 + b * BAR);
   }
   const bassOf = (f) => clamp((f.a.low - 0.22) * 1.35);
 
@@ -339,7 +332,7 @@
       if (ang < -0.03) {
         const kk = clamp(-ang / 0.8);
         L.save(); L.translate(B0.x, B0.y); L.rotate(-0.07 + sin(f.t * 1.3) * 0.015); L.translate(-330, -200);
-        const sg = L.createRadialGradient(330, -20, 10, 330, -20, 560); sg.addColorStop(0, rgba("#ffffff", 0.85 * kk)); sg.addColorStop(0.45, rgba(K.cream, 0.45 * kk)); sg.addColorStop(1, rgba(K.cyan, 0));
+        const sg = L.createRadialGradient(330, -20, 10, 330, -20, 460); sg.addColorStop(0, rgba("#ffffff", 0.95 * kk)); sg.addColorStop(0.3, rgba(K.cream, 0.5 * kk)); sg.addColorStop(0.7, rgba(K.cyan, 0.14 * kk)); sg.addColorStop(1, rgba(K.cyan, 0));
         L.fillStyle = sg; L.beginPath(); L.moveTo(0, -4); L.lineTo(660 * cos(ang), -8 + 660 * sin(ang)); L.lineTo(660, -4); L.closePath(); L.fill();
         V.glow(L, 330, -40, 300, "#ffffff", 0.5 * kk, AM);
         L.restore();
@@ -506,7 +499,7 @@
       ctx.globalAlpha = fin;
       ctx.fillStyle = "rgba(8,12,44,0.5)"; V.rr(ctx, AB.x - 6, AB.y - 6, AB.w + 12, AB.h + 12, 10); ctx.fill();
       ctx.drawImage(gridSheet(), AB.x - 40, AB.y - 40);
-      ctx.strokeStyle = "rgba(190,215,255,0.5)"; ctx.lineWidth = 2; V.rr(ctx, AB.x - 6, AB.y - 6, AB.w + 12, AB.h + 12, 10); ctx.stroke();
+      ctx.strokeStyle = `rgba(190,215,255,${0.45 + 0.4 * kick})`; ctx.lineWidth = 2 + 2 * kick; V.rr(ctx, AB.x - 6, AB.y - 6, AB.w + 12, AB.h + 12, 10); ctx.stroke();
       mono(ctx, "artboard 1 · 1920×1080 · vector", AB.x - 6, AB.y - 40, 22, "rgba(190,215,255,0.8)");
       ctx.restore();
 
@@ -1235,7 +1228,7 @@
 
       // log panel
       {
-        const lx = 1060, ly = 140, lw = 520, lh = 340, lk = pop(lt, 0.1, 0.5);
+        const lx = 1060, ly = 140, lw = 480, lh = 340, lk = pop(lt, 0.1, 0.5);
         ctx.save(); ctx.translate(lx + lw / 2, ly + lh / 2); ctx.scale(lk, lk); ctx.translate(-lx - lw / 2, -ly - lh / 2);
         ctx.fillStyle = "rgba(6,9,36,0.88)"; V.rr(ctx, lx, ly, lw, lh, 22); ctx.fill(); ctx.strokeStyle = "rgba(190,215,255,0.45)"; ctx.lineWidth = 2; ctx.stroke();
         mono(ctx, "debug.log", lx + 26, ly + 42, 22, "rgba(200,225,255,0.85)");
@@ -1251,7 +1244,7 @@
 
       // timeline
       {
-        const tx0 = 130, ty0 = 668, tw = 1450, th = 214, tk = pop(lt, 0.15, 0.5);
+        const tx0 = 130, ty0 = 668, tw = 1400, th = 214, tk = pop(lt, 0.15, 0.5);
         ctx.save(); ctx.translate(tx0 + tw / 2, ty0 + th / 2); ctx.scale(tk, tk); ctx.translate(-tx0 - tw / 2, -ty0 - th / 2);
         ctx.fillStyle = "rgba(8,12,44,0.85)"; V.rr(ctx, tx0, ty0, tw, th, 22); ctx.fill(); ctx.strokeStyle = "rgba(190,215,255,0.45)"; ctx.lineWidth = 2; ctx.stroke();
         const sweep = ramp(lt, T_FIX + 0.05, 2.3, E.inOut2);
@@ -1261,26 +1254,26 @@
           mono(ctx, nm, tx0 + 20, y + 32, 20, "rgba(200,225,255,0.8)");
           if (r === 0) {
             for (let c = 0; c < 12; c++) {
-              const x = tx0 + 70 + c * 111, bad = c === 6, edge = x + 100 - tx0 - 70;
+              const x = tx0 + 70 + c * 105, bad = c === 6, edge = x + 100 - tx0 - 70;
               const good = lt >= T_FIX && sweep * (tw - 80) > x - tx0 - 70;
               let col = c % 2 ? K.violet : K.blue;
               if (bad && lt >= T_GLITCH + 0.15) col = lt >= T_FIX ? K.mint : K.red;
               else if (good) col = K.mint;
-              ctx.fillStyle = col; V.rr(ctx, x, y, 102, 44, 9); ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 3; ctx.stroke();
+              ctx.fillStyle = col; V.rr(ctx, x, y, 96, 44, 9); ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 3; ctx.stroke();
               if (bad && lt >= T_GLITCH + 0.15) {
                 const bl = lt < T_FIX ? (0.5 + 0.5 * V.blink(t, 4)) : 1;
-                mono(ctx, lt >= T_FIX ? "✓" : "⚠", x + 51, y + 31, 26, lt >= T_FIX ? OUT : "#fff", { align: "center", alpha: bl });
+                mono(ctx, lt >= T_FIX ? "✓" : "⚠", x + 48, y + 31, 26, lt >= T_FIX ? OUT : "#fff", { align: "center", alpha: bl });
               }
             }
           } else if (r === 1) {
-            for (const [a, b, col] of [[0, 3.3, K.pink], [4.1, 7.2, K.teal], [8, 11.6, K.violet2]]) { ctx.fillStyle = rgba(col, 0.75); V.rr(ctx, tx0 + 70 + a * 111, y + 6, (b - a) * 111, 32, 8); ctx.fill(); }
+            for (const [a, b, col] of [[0, 3.3, K.pink], [4.1, 7.2, K.teal], [8, 11.6, K.violet2]]) { ctx.fillStyle = rgba(col, 0.75); V.rr(ctx, tx0 + 70 + a * 105, y + 6, (b - a) * 105, 32, 8); ctx.fill(); }
           } else {
             ctx.fillStyle = rgba(K.cyan, 0.8);
-            for (let i = 0; i < 96; i++) { const h2 = 4 + 34 * clamp(V.av("rms", t + (i - 48) * 0.045) * 0.9); ctx.fillRect(tx0 + 70 + i * 14, y + 22 - h2 / 2, 8, h2); }
+            for (let i = 0; i < 96; i++) { const h2 = 4 + 34 * clamp(V.av("rms", t + (i - 48) * 0.045) * 0.9); ctx.fillRect(tx0 + 70 + i * 13, y + 22 - h2 / 2, 8, h2); }
           }
         });
         // playhead
-        const phx = tx0 + 70 + clamp((lt + 0.2) / 2.6) * 1300;
+        const phx = tx0 + 70 + clamp((lt + 0.2) / 2.6) * 1240;
         ctx.fillStyle = "#fff"; ctx.fillRect(phx - 1.5, ty0 + 10, 3, th - 20);
         ctx.beginPath(); ctx.moveTo(phx - 11, ty0 + 8); ctx.lineTo(phx + 11, ty0 + 8); ctx.lineTo(phx, ty0 + 24); ctx.closePath(); ctx.fill();
         ctx.restore();
@@ -1291,11 +1284,11 @@
       if (fl > 0 && fl < 1) {
         const pl = pixPlan(f, f.sec.t, 5, lt), h = pixHand(pl, 1), e = E.inOut2(fl);
         const x = lerp(h[0], bx, e), y = lerp(h[1], by, e) - 260 * sin(PI * e);
-        wrenchSprite(ctx, x, y, 0.9, e * TAU * 2.5);
+        wrenchSprite(ctx, x, y, 1.25, e * TAU * 2.5);
       } else if (lt >= T_FIX && lt < T_FIX + 0.6) {
         const a = lt - T_FIX;
         ctx.save(); ctx.globalAlpha = 1 - clamp(a / 0.6);
-        wrenchSprite(ctx, bx + 40 * a, by - 70 * a + 700 * a * a * 0.5, 0.9, 0.4 + a * 5);
+        wrenchSprite(ctx, bx + 40 * a, by - 70 * a + 700 * a * a * 0.5, 1.25, 0.4 + a * 5);
         ctx.restore();
       }
       // fix burst
@@ -1391,16 +1384,16 @@
         const hx = cos(base - 0.06) * R, hy = sin(base - 0.06) * R;
         ctx.save(); ctx.translate(hx, hy); ctx.rotate(base - 0.06);
         ctx.beginPath(); ctx.moveTo(-34, -4); ctx.lineTo(34, -4); ctx.lineTo(0, 46); ctx.closePath();
-        ctx.fillStyle = a ? K.pink : K.teal; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 7; ctx.lineJoin = "round"; ctx.stroke();
+        ctx.fillStyle = a ? V.mix(K.pink, K.violet2, clamp((hx + R) / (2 * R))) : V.mix(K.teal, K.cyan, clamp((hx + R) / (2 * R))); ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 7; ctx.lineJoin = "round"; ctx.stroke();
         ctx.restore();
       }
       // number (flips on every new run)
       const num = ri + 1, tch = RUNS[ri].t, fk = clamp((lt - tch) / 0.35);
       const flip = ri === 0 ? en : Math.abs(cos(E.out3(fk) * PI * 0.5 * 0 + (1 - E.outBack(fk)) * PI * 0.5));
       ctx.save(); ctx.scale(1, ri === 0 ? 1 : clamp(0.15 + 0.85 * E.outBack(fk), 0, 1.15));
-      V.text(ctx, String(num), 0, 74, { size: 220, weight: 900, align: "center", color: "#fff", stroke: OUT, strokeW: 14 });
+      V.text(ctx, String(num), 0, 66, { size: 196, weight: 900, align: "center", color: "#fff", stroke: OUT, strokeW: 14 });
       ctx.restore();
-      mono(ctx, "RUN", 0, -84, 34, K.cyan, { align: "center", spacing: 8 });
+      mono(ctx, "RUN", 0, -102, 34, K.cyan, { align: "center", spacing: 8 });
       // outer ring: one segment per run, lit as the runs start
       ctx.lineCap = "round";
       for (let i = 0; i < 3; i++) {
@@ -1642,6 +1635,7 @@
 
   /* ------------------------------------------------------------ the scene */
   function drawPix(ctx, f, st, bar, lt) {
+    if (!V.Pix) return null; // mascot.js was retired by the art-direction change: draw the scene without the robot
     const p = pixPlan(f, st, bar, lt);
     return V.Pix.draw(ctx, Object.assign({ x: p.x, y: p.y, s: p.s }, p.o));
   }
@@ -1673,7 +1667,6 @@
     ctx.restore();
   }
 
-  window.__v2 = { BARS, lightCtx, blitA, blitB, backdropLight, backdropStars, toolbar, drawPix };
   V.register("verse2", {
     draw(ctx, f) {
       const st = f.sec.t;

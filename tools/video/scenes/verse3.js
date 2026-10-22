@@ -147,6 +147,13 @@
     ctx.drawImage(bg, 0, 0);
     const tile = V.cache("v3_dot", 48, 48, (g) => { g.fillStyle = "rgba(255,255,255,0.11)"; g.beginPath(); g.arc(24, 24, 1.8, 0, TAU); g.fill(); });
     ctx.save(); ctx.translate(-((T * 14) % 48), -((T * 7) % 48)); ctx.fillStyle = ctx.createPattern(tile, "repeat"); ctx.fillRect(0, 0, W + 48, H + 48); ctx.restore();
+    // tiny lane-coloured pixels drifting upwards (work in progress)
+    ctx.save();
+    for (let i = 0; i < 34; i++) {
+      const sp = 30 + 70 * rnd(i, 3), per = (H + 80) / sp, q = (T / per + rnd(i, 4)) % 1, sz = 5 + 6 * rnd(i, 5);
+      ctx.globalAlpha = 0.28 * sin(q * PI); ctx.fillStyle = COL[i % 4]; ctx.fillRect(rnd(i, 6) * W + 16 * sin(T + i), H + 40 - q * (H + 80), sz, sz);
+    }
+    ctx.restore();
   }
 
   const STATUS = [
@@ -608,10 +615,11 @@
   const passTime = (wv, i) => wv.t0 + WSTEP * (wv.dir < 0 ? 3 - i : i);
   const laneY = (i, x, p) => lerp(LY[i], CY5, p * V.smooth(150, 860, x));
   function drawLane(ctx, i, p, T, glowK = 1) {
-    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
     ctx.beginPath();
     for (let x = -20, q = 0; x <= W + 20; x += 40, q++) { const y = laneY(i, x, p); if (q) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
     ctx.strokeStyle = rgba(COL[i], 0.13 * glowK); ctx.lineWidth = 32; ctx.stroke();
+    ctx.globalCompositeOperation = "lighter";
     ctx.strokeStyle = rgba(COL[i], 0.9); ctx.lineWidth = 8; ctx.stroke();
     ctx.setLineDash([34, 190]); ctx.lineDashOffset = T * (420 + i * 60); ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 5; ctx.stroke(); ctx.setLineDash([]);
     ctx.restore();
@@ -626,7 +634,7 @@
     ctx.translate(x, y); ctx.rotate(T * 5); rrect(ctx, -r, -r, r * 2, r * 2, r * 0.35, "#fff8d0", 5); ctx.restore();
   }
   function bar4(ctx, f, bt, T) {
-    for (let i = 0; i < 4; i++) drawLane(ctx, i, 0, T);
+    for (let i = 0; i < 4; i++) drawLane(ctx, i, 0, T, 1 + 1.2 * f.pulse);
     // lane labels + task chips riding under the threads
     for (let i = 0; i < 4; i++) {
       const lp = pop(bt, i * 0.06, 0.35);

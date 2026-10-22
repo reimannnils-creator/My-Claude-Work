@@ -402,12 +402,12 @@
     rrect(ctx, -30, -FH, 60, FH, 18, "rgba(13,6,38,0.8)", 5, "#b9a4ff");
     ctx.save(); V.rr(ctx, -30, -FH, 60, FH, 18); ctx.clip(); const fy = -FH * lerp(fill - 0.2, fill, 1); ctx.fillStyle = V.vgrad(ctx, -FH, 0, "#ff7ac8", "#27e1ff"); ctx.fillRect(-30, -FH * fill, 60, FH * fill); ctx.restore();
     ctx.restore();
-    mono(ctx, "sleep " + Math.round(fill * 100) + "%", FX, GY - FH - 28, 32, "#ffd1ec", { align: "center" });
+    mono(ctx, "sleep " + Math.round(fill * 100) + "%", FX, GY + 62, 34, "#ffd1ec", { align: "center" });
     // sheep, counting
     for (let j = 0; j < NS; j++) {
       const tj = t0s[j], u = (bt - (tj - 0.5)) / 1.0; // 1 s run past the fence, jump at the middle
       if (u < -0.1 || u > 1.15) continue;
-      const x = FX - 520 + 1040 * clamp(u, -0.1, 1.15) * 1.0, d = (x - FX) / 210, hjump = abs(d) < 1 ? 210 * (1 - d * d) : 0;
+      const x = FX - 520 + 880 * clamp(u, -0.1, 1.15), d = (x - FX) / 210, hjump = abs(d) < 1 ? 210 * (1 - d * d) : 0;
       const y = GY - 52 - hjump, run = T * 18 + j, rot = d > -1 && d < 1 ? -0.35 * d : 0;
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot); sheep(ctx, 0, 0, 1.15, hjump > 0 ? 0.4 : run, j % 2 ? "#ffe9f6" : "#f4f1ff"); ctx.restore();
       if (abs(d) < 0.35) { ctx.save(); ctx.globalAlpha *= 1 - abs(d) / 0.35; txt(ctx, String(j + 1), x, y - 120 - 40 * (d + 0.35), 74, "#ffe9a0", { align: "center", weight: 900, stroke: INK, strokeW: 10 }); ctx.restore(); }

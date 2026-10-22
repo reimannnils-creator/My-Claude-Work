@@ -18,7 +18,7 @@ const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromi
 const page = await browser.newPage({ viewport: { width: W, height: H } });
 page.on("console", (m) => { if (["error", "warning"].includes(m.type())) console.log("[page]", m.type(), m.text()); });
 page.on("pageerror", (e) => console.log("[pageerror]", e.message));
-await page.goto(`file://${here}/video.html?mode=render&scale=${scale}`);
+await page.goto(`file://${here}/${arg("page", "video.html")}?mode=render&scale=${scale}`);
 await page.waitForFunction(() => window.__ready);
 for (const t of times) {
   const t0 = Date.now();

@@ -1,3 +1,5 @@
+> **DESIGN V2 (DESIGN_V2.md) supersedes the look described here** (no Pix robot, restrained monochrome + one accent, V.Presence hero). API/determinism/performance sections below still apply.
+
 # Music video "Let the Pixels Sing" — HTML animation (Canvas 2D), rendered to MP4
 
 A 186.4 s animated music video for the song (100 BPM, 76 bars of 2.4 s) about an AI model that builds its own music

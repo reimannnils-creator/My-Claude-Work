@@ -1,3 +1,5 @@
+> **DESIGN V2 (DESIGN_V2.md) supersedes the look and tone**: keep the per-bar lyric structure below, but replace the robot/colour/gags by the restrained, technical language of DESIGN_V2.md.
+
 # Storyboard — "Let the Model Play"
 
 An AI model (**Sonnet 5.5**, embodied by the little robot **Pix**) gets a one-line prompt in an empty folder and builds the whole music video

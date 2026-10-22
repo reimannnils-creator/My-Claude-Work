@@ -151,6 +151,7 @@
       dx += 34 * sin(t * 1.1) + 12 * (rnd(f.kickN, 3) - 0.5) * 2 * f.kick;
       dy += 22 * sin(t * 1.7 + 1) + 10 * (rnd(f.kickN, 4) - 0.5) * 2 * f.kick;
     }
+    if (bar === 7) zoom += (0.015 + 0.015 * L) * ramp(bs, 1.8, 2.4);
     ctx.translate(W / 2 + dx, H / 2 + dy); ctx.rotate(rot); ctx.scale(zoom, zoom); ctx.translate(-W / 2, -H / 2);
   }
 
@@ -342,7 +343,7 @@
     const po = Object.assign(base, o);
     if (o.squash != null) po.squash = o.squash + 0.05 * f.kick;
     po.armL = po.armL ?? 18; po.armR = po.armR ?? 140;
-    const out = V.Pix.draw(ctx, po);
+    const out = V.Pix && V.Pix.draw ? V.Pix.draw(ctx, po) : {}; // guard: mascot.js may be absent
     out.hL = handPos(po, -1); out.hR = handPos(po, 1); out.po = po;
     return out;
   }
@@ -395,6 +396,7 @@
     if (bp > 0) { ctx.save(); const k = ob((bs - 1.2) / 0.35); ctx.scale(k * sx, k); drawBlueprint(ctx, 0, 6, 250, 168, bp); ctx.restore(); }
     ctx.restore();
     if (bs > 0.55 && bs < 0.7) shock(ctx, bx, by - 10, bs - 0.55, 60, 260, 0.2, "#fff4b0", 10);
+    if (bs > 2.25) { starBurst(ctx, X(1100), 560, bs - 2.25, 10, 200, 0.5, 3); shock(ctx, X(1100), 560, bs - 2.25, 30, 220, 0.4, "#ffffff", 14); }
   }
 
   /* ---- bar 1: token rain ---- */
@@ -413,7 +415,7 @@
         let u = tau - fall, v = g * fall * 0.42, off = 0, k = 0;
         while (k < 4) { const d = (2 * v) / g; if (u < d) { off = v * u - 0.5 * g * u * u; break; } u -= d; v *= 0.42; k++; }
         y = T.y - off; if (off === 0 && u < 0.08 && k === 0) squash = 0.8;
-        y -= 12 * f.kick * (0.4 + 0.6 * rnd(T.i, 25));
+        y -= 20 * f.kick * (0.4 + 0.6 * rnd(T.i, 25));
       }
       ctx.save(); ctx.translate(T.x, y); ctx.rotate(rot); ctx.scale(sc * (2 - squash), sc * squash); ctx.drawImage(chipSprite(T.k), -100, -44); ctx.restore();
     }
@@ -549,7 +551,7 @@
     V.text(ctx, "THE PLAN", 0, -140, { size: 44, weight: 900, color: INK, align: "center" });
     const items = ["read the brief", "map every beat", "draw the frames", "press play"];
     items.forEach((s, i) => {
-      const yy = -68 + i * 68, t0 = 0.6 + i * 0.6, tk = pop(bs, t0, 0.3), done = bs > t0;
+      const yy = -68 + i * 68, t0 = [0.65, 1.2, 1.8, 2.25][i], tk = pop(bs, t0, 0.3), done = bs > t0;
       rrect(ctx, -200, yy - 26, 52, 52, 12, "#fff", 6);
       if (done) { ctx.save(); ctx.translate(-174, yy); ctx.scale(tk, tk); ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(-5, 14); ctx.lineTo(20, -16); ctx.strokeStyle = "#1fbf6b"; ctx.lineWidth = 11; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(); ctx.restore(); }
       V.text(ctx, s, -128, yy + 10, { size: 34, weight: 700, color: INK });
@@ -592,10 +594,10 @@
     ctx.beginPath(); ctx.moveTo(100, -60); ctx.lineTo(150, -20); ctx.lineTo(96, -20); ctx.closePath(); fillStroke(ctx, COL.sun, 6);
     circ(ctx, 112, -128, 16, "#fff8c0", 5);
   }
-  function drawWagon(ctx, f, w, k) {
+  function drawWagon(ctx, f, w, k, mir) {
     for (const wx of [-60, 56]) { ctx.save(); ctx.translate(wx, -30); ctx.rotate(w / 26); circ(ctx, 0, 0, 26, "#cfd3ff", 6); line(ctx, 0, 0, 0, -18, INK, 5); ctx.restore(); }
     rrect(ctx, -112, -118, 224, 78, 14, chipCols[(k * 2 + 1) % chipCols.length], 8);
-    for (let i = 0; i < 3; i++) { ctx.save(); ctx.translate(-66 + i * 66, -136 + 2 * sin(f.t * 5 + i + k)); ctx.drawImage(chipSprite(k * 3 + i + 3), -40, -17, 80, 35); ctx.restore(); }
+    for (let i = 0; i < 3; i++) { ctx.save(); ctx.translate(-66 + i * 66, -136 + 2 * sin(f.t * 5 + i + k)); if (mir) ctx.scale(-1, 1); ctx.drawImage(chipSprite(k * 3 + i + 3), -40, -17, 80, 35); ctx.restore(); }
   }
   function propTrain(ctx, f, C, tOff) {
     const bs = C.bs + tOff, nCar = C.lvl === 2 ? 3 : 2;
@@ -604,16 +606,16 @@
     const s0 = 60 + (bs + 0.3) * 760, TS = 1.35, SP = 300 * TS;
     for (let c = nCar; c >= 0; c--) {
       const p = railPose(s0 - c * SP); ctx.save(); ctx.translate(p.x, p.y - 4 + (c === 0 ? -5 * f.pulse : 0)); ctx.rotate(p.a); ctx.scale(TS, TS);
-      if (c === 0) drawLoco(ctx, f, s0 / TS); else drawWagon(ctx, f, (s0 - c * SP) / TS, c); ctx.restore();
+      if (c === 0) drawLoco(ctx, f, s0 / TS); else drawWagon(ctx, f, (s0 - c * SP) / TS, c, C.mir); ctx.restore();
       if (c > 0) { const q = railPose(s0 - c * SP + 150 * TS); ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.a); ctx.scale(TS, TS); line(ctx, -2, -30, 70, -30, INK, 10); ctx.restore(); }
     }
     const ICON = ["?", "!", "</>", "*", "...", "+1"];
     for (let j = 0; j < 12; j++) { // thought-bubble smoke: one puff per beat, starting from the chimney
-      const ts = -0.3 + j * BEAT, tau = bs - ts; if (tau < 0 || tau > 1.9) continue;
+      const ts = -0.6 + j * BEAT, tau = bs - ts; if (tau < 0 || tau > 1.9) continue;
       const pp = railPose(60 + (ts + 0.3) * 760), x = pp.x + 52 * TS * cos(pp.a) - tau * 70 + sin(tau * 3 + j) * 18, y = pp.y - 246 * TS - tau * 150;
       const r = (36 + tau * 30) * min(1, tau * 8), al = clamp(1.9 - tau);
       ctx.save(); ctx.globalAlpha = clamp(al * 2); ctx.translate(x, y); cloud(ctx, [[-r * 0.5, 0, r * 0.7], [r * 0.4, -r * 0.2, r * 0.8], [0, r * 0.3, r * 0.7]], "#fff", 5);
-      ctx.fillStyle = INK; ctx.font = `900 ${r * 0.8}px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ICON[j % ICON.length], 0, r * 0.1); ctx.restore();
+      ctx.fillStyle = INK; ctx.font = `900 ${r * 0.8}px ${MONO}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; if (C.mir) ctx.scale(-1, 1); ctx.fillText(ICON[j % ICON.length], 0, r * 0.1); ctx.restore();
     }
     ctx.restore();
   }
@@ -681,7 +683,7 @@
     ctx.save(); ctx.translate(230, -2); ctx.strokeStyle = INK; ctx.lineWidth = 16; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(60, -56); ctx.lineTo(60, 8); ctx.lineTo(-52, 8); ctx.stroke(); ctx.beginPath(); ctx.moveTo(-18, -26); ctx.lineTo(-56, 8); ctx.lineTo(-18, 42); ctx.stroke(); ctx.restore();
     ctx.restore();
   }
-  const T_PRESS = 0.9;
+  const T_PRESS = 0.6;
   function propEnter(ctx, f, C) {
     const bs = C.bs, X = C.X, kx = X(650), ky = 800;
     const kp = ob(bs / 0.4), press = bs < T_PRESS ? 0 : o3((bs - T_PRESS) / 0.08), after = bs - T_PRESS;
@@ -846,10 +848,10 @@
     } else if (bar === 1) { o.armL = 140 + 12 * sin(t * 7); o.armR = 150 - 12 * sin(t * 7); o.look = [0.2 * sin(t * 2), -0.8]; o.eyes = "wide"; o.legs = "dance"; }
     else if (bar === 2) { o.y = 560; o.s = 0.92; o.armL = 100 + 12 * sin(t * 6); o.armR = 150; o.eyes = "happy"; }
     else if (bar === 3) { o.y = 620; o.armL = 98; o.elbowL = 2; o.armR = 140; o.look = [-0.8, 0]; }
-    else if (bar === 4) { o.armL = 150 - 25 * V.fract(f.beat * 0.5); o.armR = 140; o.legs = "dance"; o.y = 600; o.look = [0.6, 0.3]; }
+    else if (bar === 4) { o.armL = 150 - 25 * V.fract(f.beat * 0.5); o.armR = 140; o.legs = "dance"; o.y = 585; o.look = [0.6, 0.3]; }
     else if (bar === 5) { o.armL = 120 + 30 * sin(t * 2.3); o.armR = 140; o.eyes = "spark"; o.look = [-0.5, -0.9]; o.y = 600; }
     else if (bar === 6) {
-      const prep = io(bs / 0.5), down = io((bs - 0.6) / 0.3), away = io((bs - 1.25) / 0.8);
+      const prep = io(bs / 0.35), down = io((bs - 0.3) / 0.3), away = io((bs - 1.25) / 0.8);
       o.x = lerp(X(1170), X(1420), away); o.s = lerp(0.95, 0.8, away);
       o.y = lerp(lerp(600, 650, down * (1 - away)), 560, away);
       o.armL = lerp(lerp(20, 40, prep), 150, away); o.elbowL = lerp(14, 100, away); o.armR = lerp(140, 150, away); o.eyes = bs < 1.2 ? "focus" : "happy"; o.legs = away > 0.05 && away < 0.95 ? "dance" : "hang";
@@ -911,7 +913,12 @@
     if (bar === 0 && bs > 1.8) speedLines(ctx, f, C, ramp(bs, 1.8, 1.95) * 0.8, 3);
     // ---- Pix
     if (bar === 5) propDream(ctx, f, C);
-    drawPix(ctx, f, C, pixPose(f, C));
+    const po = pixPose(f, C);
+    if (grp === 0 || grp === 3) { // soft contact shadow on the stage floor
+      const k = 1 - clamp((830 - (po.y + 190 * po.s)) / 520, 0, 0.6);
+      ctx.fillStyle = "rgba(10,0,40,0.32)"; ctx.beginPath(); ctx.ellipse(po.x, 840, 140 * po.s * k, 24 * po.s * k, 0, 0, TAU); ctx.fill();
+    }
+    drawPix(ctx, f, C, po);
     // ---- foreground
     if (lvl === 1 && grp !== 2) { camcorder(ctx, f, 70, 840, 0.95, 1, 0.05 * sin(t * 1.5) - 0.1); camcorder(ctx, f, W - 70, 840, 0.95, -1, 0.05 * sin(t * 1.5 + 1) - 0.1); }
     if (lvl === 2) confettiRain(ctx, f, C, 60, 90, 1);
