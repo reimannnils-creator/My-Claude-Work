@@ -26,7 +26,7 @@ NS = S.TOTAL_SAMPLES
 DATA = Path("/tmp/claude-0/-home-user-My-Claude-Work/5499eaa0-05e3-580c-9777-18ac2159b91f/scratchpad/song2")
 STEMS, WORK = DATA / "stems", DATA / "work"
 SEED = 2025
-DRUM_TRIM = .62
+DRUM_TRIM = .46
 
 
 # ===================================================================== dsp helpers
@@ -1058,7 +1058,7 @@ def render_bass808(notes):
     out = hp(out, 30, 4)
     out = lp(out, 1500, 2)
     # slight tone shaping: scoop 300 Hz a little so the harmonics stay audible without mud
-    out = pb(out, PeakFilter(cutoff_frequency_hz=310, gain_db=-1.5, q=.9))
+    out = pb(out, PeakFilter(cutoff_frequency_hz=310, gain_db=-2.5, q=.9))
     return (out * .8).astype(np.float32), segs
 
 
@@ -1254,7 +1254,7 @@ def sfx_whoosh(dur, level, seed):
 
 def sfx_stinger(chord, shift, level, seed=0):
     """Brass-like chord hit + low taiko-ish impact (cymbal swell is placed separately)."""
-    dur = 1.0
+    dur = 1.25
     n = int(dur * SR)
     t = tv(n)
     r, third = S.chord_tones(chord, shift, base=53)[0], S.CHORDS[chord][1]
@@ -1268,7 +1268,7 @@ def sfx_stinger(chord, shift, level, seed=0):
             y[:, 1] += v * np.sin(pan * np.pi / 2) * (.16 if i else .22)
     e = (1 - np.exp(-t / .015)) * np.exp(-t / .07)
     y = lp(y, 700, 2) * (1 - e)[:, None] + lp(y, 5200, 2) * e[:, None]
-    amp = atk(n, .008) * (.7 * ex(t, .1) + .3 * ex(t, .38))
+    amp = atk(n, .008) * (.8 * ex(t, .085) + .2 * ex(t, .22))
     y = y * amp[:, None]
     y = pb(y, Reverb(room_size=.45, damping=.5, wet_level=.2, dry_level=.9, width=1.0))
     f = 52 + 60 * ex(t, .07)
@@ -1331,7 +1331,7 @@ def gen_sfx(ev, secs, tl, only):
         sh = s["shift"]
         if "whoosh" in tags:
             d = {"verse1": 1.1, "verse2": 1.0, "verse3": .95, "bridge": 1.2}.get(name, 1.0)
-            ev.s.append((t0 - d, "whoosh", dict(dur=d, level=.42 if name == "verse1" else .5, seed=s["bar0"]), 1.0, .5))
+            ev.s.append((t0 - d, "whoosh", dict(dur=d, level=.95 if name == "verse1" else 1.15, seed=s["bar0"]), 1.0, .5))
         if "stinger" in tags:
             ev.s.append((t0 - .42, "swell", dict(dur=.42, level=.3, rr=2), 1.0, .5))
             ev.s.append((t0, "stinger", dict(chord=tl[s["bar0"]]["chord"], shift=sh, level=.75 if name != "chorus3" else .9, seed=s["bar0"]), 1.0, .5))

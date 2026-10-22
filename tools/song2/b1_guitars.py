@@ -31,7 +31,7 @@ WORK = AUDIO / "work"
 BEAT, BAR, S8, S16 = S.BEAT, S.BAR, S.S8, S.S16
 
 # fixed output gains (calibrated from the full render, so --only previews have the same level as the final stem)
-DIST_GAIN = 0.078
+DIST_GAIN = 0.062
 CLEAN_GAIN = 2.6
 
 
@@ -713,7 +713,7 @@ def build_dist(only=None):
         elif b["kind"] == "verse":
             dist_bar_verse(L, b, takesV, prng)
             for n in ("verse", "verse2"):
-                levels[n][i0:i1] = lv
+                levels[n][i0:i1] = lv * {"verse1": 1.1, "verse2": 0.8, "verse3": 0.63}[sec]
             if b["k"] == 7 and sec == "verse3":
                 for ti in range(2):
                     put(L["lead" if ti == 0 else "lead2"], scrape(0.95 * BEAT, True, leadT[ti]), b["t0"] + 3.0 * BEAT)
@@ -721,9 +721,9 @@ def build_dist(only=None):
         elif b["kind"] == "post":
             dist_bar_post(L, b, takesR, prng)
             for n in ("wall", "wall2"):
-                levels[n][i0:i1] = 1.0
+                levels[n][i0:i1] = 1.35
             for n in ("chug", "chug2"):
-                levels[n][i0:i1] = 0.95
+                levels[n][i0:i1] = 1.3
     return L, levels
 
 
@@ -931,17 +931,29 @@ def clean_bar(buf, b, take, prng, buf2=None, take2=None):
             note(8, 5, 8.0, 0.4, mode="cleanl", rel=2.0)
 
 
-def detune(x, cents):
-    r = 2.0 ** (cents / 1200)
-    return np.interp(np.arange(len(x)) * r, np.arange(len(x)), x, right=0.0)
+def mod_delay(y, base_ms, depth_ms, rate, ph):
+    idx = np.arange(len(y), dtype=float)
+    d = (base_ms + depth_ms * np.sin(2 * np.pi * rate * idx / SR + ph)) * SR / 1000
+    return np.interp(idx - d, idx, y, left=0.0)
 
 
 def widen(y, rate):
-    """Decorrelated stereo image of a mono clean track: chorus plus +-6 cent detuned doubles, right one 15 ms late."""
+    """Decorrelated stereo image of a mono clean track: chorus plus two slowly modulated delay copies (L short, R long)."""
     ch = stereo_chorus(y, rate=rate, mix=0.6)
-    d = int(0.015 * SR)
-    dr = np.concatenate([np.zeros(d), detune(y, +6)[: len(y) - d]])
-    return 0.55 * ch + 0.45 * np.stack([detune(y, -6), dr])
+    return 0.55 * ch + 0.45 * np.stack([mod_delay(y, 8.0, 2.5, 0.37, 0.0), mod_delay(y, 21.0, 3.0, 0.43, np.pi)])
+
+
+def clean_fx(ys, lvl):
+    """Stereo image, dotted-eighth ping-pong delay and reverb for the two clean takes (mono arrays, pre-level)."""
+    from pedalboard import Pedalboard, Reverb
+    x = np.zeros((2, N_TOTAL))
+    for y, pan, rate in ((ys[0], 0.36, 0.5), (ys[1], 0.72, 0.63)):
+        if np.any(y):
+            g = np.array([np.cos(pan * np.pi / 2), np.sin(pan * np.pi / 2)])[:, None] * 1.2
+            x += widen(y * lvl, rate) * g
+    x = pingpong(x, 0.75 * BEAT, 0.38, 0.34)
+    pb = Pedalboard([Reverb(room_size=0.42, damping=0.55, wet_level=0.13, dry_level=1.0, width=1.0)])
+    return pb(x.astype(np.float32), SR).astype(np.float64)
 
 
 def render_clean(only=None):
@@ -967,35 +979,25 @@ def render_clean(only=None):
             for a, b_ in active_segments(sig, gap=2.0, pad=0.1, tail=3.0):
                 y[a:b_] = clean_tone(sig[a:b_])
         ys.append(y)
-    # even out the sections: measured RMS of each section (before delay / reverb) follows ARR.gtr_clean
-    mixsig = ys[0] + ys[1]
+    secs = [sec for sec in S.sections() if sec["arr"]["gtr_clean"] > 0 and not (only and sec["name"] not in only)]
+
+    def level_env(corr):
+        lvl = np.zeros(N_TOTAL)
+        for sec in secs:
+            lvl[int(round(sec["t0"] * SR)):int(round(sec["t1"] * SR))] = sec["arr"]["gtr_clean"] * corr.get(sec["name"], 1.0)
+        return lfilter([1 - 0.9985], [1, -0.9985], lvl)
+
+    # pass 1 with the plain ARR levels, then even out the sections: the final RMS of each section follows ARR.gtr_clean
+    x = clean_fx(ys, level_env({}))
     cal = {}
-    for sec in S.sections():
-        lv = sec["arr"]["gtr_clean"]
-        if lv <= 0 or (only and sec["name"] not in only):
-            continue
-        seg = mixsig[int(sec["t0"] * SR):int(sec["t1"] * SR)]
-        cal[sec["name"]] = 20 * np.log10(np.sqrt(np.mean(seg ** 2)) + 1e-9) - 20 * np.log10(lv)
-    ref = float(np.median(list(cal.values()))) if cal else 0.0
-    lvl = np.zeros(N_TOTAL)
-    for sec in S.sections():
-        if sec["name"] in cal:
-            gcor = float(np.clip(10 ** ((ref - cal[sec["name"]]) / 20), 0.35, 2.8))
-            lvl[int(round(sec["t0"] * SR)):int(round(sec["t1"] * SR))] = sec["arr"]["gtr_clean"] * gcor
-            print(f"    clean {sec['name']:8s} level correction {20 * np.log10(gcor):+.1f} dB")
-    lvl = lfilter([1 - 0.9985], [1, -0.9985], lvl)
-    outs = []
-    for y, pan, rate in ((ys[0], 0.36, 0.5), (ys[1], 0.72, 0.63)):
-        if not np.any(y):
-            outs.append(np.zeros((2, N_TOTAL)))
-            continue
-        g = np.array([np.cos(pan * np.pi / 2), np.sin(pan * np.pi / 2)])[:, None] * 1.2
-        outs.append(widen(y * lvl, rate) * g)
-    x = outs[0] + outs[1]
-    x = pingpong(x, 0.75 * BEAT, 0.38, 0.34)
-    from pedalboard import Pedalboard, Reverb
-    pb = Pedalboard([Reverb(room_size=0.42, damping=0.55, wet_level=0.13, dry_level=1.0, width=1.0)])
-    x = pb(x.astype(np.float32), SR).astype(np.float64)
+    for sec in secs:
+        seg = x[:, int(sec["t0"] * SR):int(sec["t1"] * SR)]
+        cal[sec["name"]] = 10 * np.log10(np.mean(seg ** 2) + 1e-12) - 20 * np.log10(sec["arr"]["gtr_clean"])
+    ref = float(np.median(list(cal.values())))
+    corr = {k: float(np.clip(10 ** ((ref - v) / 20), 0.35, 2.8)) for k, v in cal.items()}
+    for k, v in corr.items():
+        print(f"    clean {k:8s} level correction {20 * np.log10(v):+.1f} dB")
+    x = clean_fx(ys, level_env(corr))
     print(f"  clean done ({time.time() - t_start:.1f}s)", flush=True)
     return mono_lows(sosfilt(hp(30, 2), x, axis=1)) * CLEAN_GAIN
 
