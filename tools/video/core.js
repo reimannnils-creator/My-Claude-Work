@@ -293,9 +293,12 @@
       }
     } else if (type === "glitch") {
       const n = 14, c = ctx.canvas, sc = c.width / W;
+      // snapshot once (drawing a canvas onto itself slice by slice forces a full copy each time)
+      if (!V._gsnap || V._gsnap.width !== c.width) { V._gsnap = document.createElement("canvas"); V._gsnap.width = c.width; V._gsnap.height = c.height; }
+      const sg = V._gsnap.getContext("2d"); sg.globalCompositeOperation = "copy"; sg.setTransform(1, 0, 0, 1, 0, 0); sg.drawImage(c, 0, 0);
       for (let i = 0; i < n; i++) {
         const y = (i / n) * H, h = H / n + 1, off = (V.rand(i, Math.floor(t * 30)) - 0.5) * 700 * e;
-        ctx.drawImage(c, 0, y * sc, c.width, h * sc, off, y, W, h);
+        ctx.drawImage(V._gsnap, 0, y * sc, c.width, h * sc, off, y, W, h);
         if (V.rand(i, 77 + Math.floor(t * 30)) < e * 0.4) { ctx.fillStyle = V.rgba(i % 11 === 0 ? "#ff5a1f" : "#ecebe6", 0.4 * e); ctx.fillRect(0, y, W, h); }
       }
       if (p > 0.9) { ctx.fillStyle = "#0a0a14"; ctx.fillRect(0, 0, W, H); }

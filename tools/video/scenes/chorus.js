@@ -29,7 +29,6 @@
   function rect(ctx, x, y, w, h, fill, stroke, lw = 1.5, r = 4) { V.rr(ctx, x, y, w, h, r); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); } }
   function circle(ctx, x, y, r, fill, stroke, lw = 1.5) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); } }
   function tag(ctx, str, x, y, col, size = 14, align = "left", sp = 2, weight = 600) { V.text(ctx, str, x, y, { size, weight, font: MONO, color: col, align, spacing: sp }); }
-  function gl(ctx, x, y, r, col, a) { const s = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; V.glow(ctx, x, y, r, col, a); ctx.imageSmoothingEnabled = s; }
   function sq(ctx, x, y, s) { ctx.fillRect(x - s / 2, y - s / 2, s, s); }
   function shock(ctx, x, y, tau, r0, r1, dur, col, lw = 1.5) { // expanding hairline ring
     if (tau < 0 || tau > dur) return; const k = tau / dur;
@@ -310,7 +309,7 @@
     const cx = sx0 + 40, cy = sy0 + 60, cw = sw - 80, ch = sh - 110;
     ctx.strokeStyle = A(ink, 0.14); ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i <= 8; i++) { ctx.moveTo(cx + (cw / 8) * i, cy); ctx.lineTo(cx + (cw / 8) * i, cy + ch); } for (let i = 0; i <= 5; i++) { ctx.moveTo(cx, cy + (ch / 5) * i); ctx.lineTo(cx + cw, cy + (ch / 5) * i); } ctx.stroke();
     ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, cy + ch); ctx.lineTo(cx + cw, cy + ch); ctx.stroke();
-    const path = [[0, 0.9], [0.18, 0.7], [0.36, 0.78], [0.55, 0.4], [0.75, 0.52], [1, 0.1]].map(([a, b]) => [cx + cw * a, cy + ch * b]);
+    const path = [[0, 0.9], [0.18, 0.7], [0.36, 0.78], [0.55, 0.4], [0.75, 0.52], [0.92, 0.1]].map(([a, b]) => [cx + cw * a, cy + ch * b]);
     const prog = clamp(bs / 1.9) * (path.length - 1), i0 = min(floor(prog), path.length - 2), fr = prog - i0;
     ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(path[0][0], path[0][1]);
     for (let i = 1; i <= i0; i++) ctx.lineTo(path[i][0], path[i][1]); ctx.lineTo(lerp(path[i0][0], path[i0 + 1][0], fr), lerp(path[i0][1], path[i0 + 1][1], fr)); ctx.stroke();
@@ -383,7 +382,7 @@
     const bs = C.bs + tOff, nCar = C.lvl === 2 ? 3 : 2, T = C.T;
     ctx.save();
     drawRails(ctx, f, C);
-    const s0 = 60 + (bs + 0.3) * 760, TS = 1.3, SP = 300 * TS;
+    const s0 = 60 + (bs + 0.3) * 760, TS = 1.15, SP = 300 * TS;
     for (let c = nCar; c >= 0; c--) {
       const p = railPose(s0 - c * SP); ctx.save(); ctx.translate(p.x, p.y - 4 + (c === 0 ? -4 * f.pulse : 0)); ctx.rotate(p.a); ctx.scale(TS, TS);
       if (c === 0) drawLoco(ctx, f, s0 / TS, T); else drawWagon(ctx, f, (s0 - c * SP) / TS, c, T); ctx.restore();
@@ -454,11 +453,11 @@
     const bs = C.bs, L = C.lvl, T = C.th(C.PX), bx = C.PX, by = 540;
     const sc = lerp(3, 1, o5(bs / 0.3)), al = clamp(bs / 0.1), hit = bs > 1.8 ? 1 + 0.12 * Math.exp(-(bs - 1.8) * 8) : 1, S = sc * hit * (1 + 0.025 * f.pulse);
     ctx.save(); ctx.globalAlpha = al; ctx.translate(bx, by); ctx.scale(S, S);
-    if (L < 2) { // bold accent triangle
-      const r = 200; ctx.beginPath(); ctx.moveTo(-r * 0.62, -r * 0.95); ctx.lineTo(r * 1.1, 0); ctx.lineTo(-r * 0.62, r * 0.95); ctx.closePath(); ctx.fillStyle = T.acc; ctx.fill();
+    if (L < 2) { // bold triangle
+      const r = 200; ctx.beginPath(); ctx.moveTo(-r * 0.62, -r * 0.95); ctx.lineTo(r * 1.1, 0); ctx.lineTo(-r * 0.62, r * 0.95); ctx.closePath(); ctx.fillStyle = bs > 1.8 ? T.acc : T.fg; ctx.fill(); // bold paper triangle, flips to the accent on the last beat
     } else { // voice waveform bars driven by the spectrum
-      const n = 33, bw = 16, gp = 10, tw = n * (bw + gp);
-      for (let i = 0; i < n; i++) { const v = eqv(f, i, n, 0.7), hgt = 24 + 300 * v * (1 - abs(i - n / 2) / (n * 0.7)), x = -tw / 2 + i * (bw + gp); ctx.fillStyle = i === (n >> 1) ? T.acc : T.fg; ctx.fillRect(x, -hgt / 2, bw, hgt); }
+      const n = 27, bw = 12, gp = 8, tw = n * (bw + gp);
+      for (let i = 0; i < n; i++) { const v = eqv(f, i, n, 0.7), hgt = 24 + 280 * v * (1 - abs(i - n / 2) / (n * 0.7)), x = -tw / 2 + i * (bw + gp); ctx.fillStyle = i === (n >> 1) ? T.acc : T.fg; ctx.fillRect(x, -hgt / 2, bw, hgt); }
     }
     ctx.restore();
     if (L < 2 && bs > 0.4 && bs < 2.5) { // thin loading ring that completes on the last beat
@@ -478,8 +477,8 @@
     { rows: [[0], [1], [2, 3, 4]], big: [0, 1, 4], key: [1], al: "L", x: 112, y0: 330, lh: 190, B: 190, S: 112, st: "slam" },
     { rows: [[0, 1], [2, 3], [4]], big: [0, 1, 2, 4], key: [0, 2], al: "R", x: 1808, y0: 230, lh: 158, B: 150, S: 92, st: "rise" },
     { rows: [[0, 1], [2], [3, 4, 5]], big: [2, 5], key: [2], al: "R", x: 1808, y0: 230, lh: 158, B: 150, S: 92, st: "slam" },
-    { rows: [[0, 1], [2], [3, 4, 5]], big: [0, 2, 4, 5], key: [2], al: "L", x: 112, y0: 262, lh: 166, B: 156, S: 96, st: "rise" },
-    { rows: [[0], [1, 2], [3, 4]], big: [1, 4], key: [4], al: "L", x: 112, y0: 262, lh: 166, B: 156, S: 96, st: "slam" },
+    { rows: [[0, 1], [2], [3, 4, 5]], big: [0, 2, 4, 5], key: [2], al: "L", x: 112, y0: 250, lh: 150, B: 146, S: 90, st: "rise" },
+    { rows: [[0], [1, 2], [3, 4]], big: [1, 4], key: [4], al: "L", x: 112, y0: 250, lh: 150, B: 146, S: 90, st: "slam" },
     { rows: [[0], [1], [2, 3]], big: [0, 1, 3], key: [1], al: "L", x: 112, y0: 330, lh: 176, B: 176, S: 108, st: "rise" },
     { rows: [[0, 1], [2], [3]], big: [0, 1, 2, 3], key: [3], al: "L", x: 112, y0: 300, lh: 212, B: 212, S: 212, st: "slam" },
   ];
@@ -520,8 +519,8 @@
       items.forEach((it) => {
         const w = Ln.words[it.i], tw0 = max(w.t0, Ln.start - 0.08, C.bar === 0 ? Ln.start + 0.22 : 0), kk = (t - tw0) / 0.42, X = x; x += it.width + gap; if (kk < 0) return;
         const e = o5(kk), col = cfg.key.includes(it.i) ? K.accent : T.fg, spr = wordSprite(it.str, it.size, it.wt, col), pad = it.size * 0.08;
-        let dy = (1 - e) * it.size * 1.0 - exit * it.size * 1.05, sc = 1, al = 1;
-        if (cfg.st === "slam") { dy = -exit * it.size * 0.4; sc = lerp(1.22, 1, e) * (1 - 0.1 * exit); al = clamp(kk * 7) * (1 - exit); }
+        let dy = (1 - e) * it.size * 1.0 - exit * it.size * 1.05, sc = 1 + (cfg.key.includes(it.i) ? 0.035 * f.pulse * e : 0), al = 1;
+        if (cfg.st === "slam") { dy = -exit * it.size * 0.4; sc = lerp(1.22, 1, e) * (1 - 0.1 * exit) * (1 + (cfg.key.includes(it.i) ? 0.035 * f.pulse * e : 0)); al = clamp(kk * 7) * (1 - exit); }
         ctx.save(); ctx.globalAlpha = al; ctx.translate(X + it.width / 2, by + dy); ctx.scale(sc, sc);
         ctx.drawImage(spr, -it.width / 2 - pad, -it.size * 0.95, spr.width / SS, spr.height / SS); ctx.restore();
       });
@@ -538,7 +537,7 @@
     if (bar === 0) {
       o.shape = "block"; o.to = "sphere"; o.k = io((bs - 0.2) / 1.0); o.r = R0 * lerp(0.4, 1, ent); o.energy = 0.3 + 0.5 * f.a.rms + 0.5 * ramp(bs, 1.8, 2.2);
       o.yaw = yaw0 + 7 * Math.pow(max(0, bs - 1.8), 2) * 2; o.halo = 1 + ramp(bs, 1.8, 2.2);
-      if (bs < 0.2) o.alpha = V.blink(t, 3.3) ? 1 : 0.3;
+      if (bs < 0.3) { o.alpha = V.blink(t, 3.3) ? 1 : 0.3; o.energy = 0.05; o.speak = f.a.vox * 0.2; }
     } else if (bar === 1) { o.shape = "sphere"; o.to = "ring"; o.k = io((bs - 1.0) / 1.1); }
     else if (bar === 2) { o.x = lv === 1 ? 350 : 560; o.y = lv === 1 ? 480 : 400; o.r = lv === 1 ? 230 : 230; o.shape = "ring"; o.to = "cube"; o.k = io((bs - 0.1) / 0.8); }
     else if (bar === 3) { o.x = lv === 1 ? 350 : 560; o.y = lv === 1 ? 480 : 400; o.r = 230; o.shape = "cube"; o.to = "plane"; o.k = io((bs - 0.6) / 1.0); }
@@ -550,7 +549,7 @@
       const away = io((bs - 1.25) / 0.8);
       o.shape = "block"; o.to = "sphere"; o.k = io((bs - 1.2) / 0.9); o.r = lerp(260, 240, away);
       o.y = bs < T_PRESS ? lerp(300, 585, io(bs / 0.55)) : bs < 1.25 ? 585 - 6 * Math.exp(-(bs - T_PRESS) * 9) : lerp(585, 400, away);
-      o.x = lerp(C.PX, C.PX + (lv === 1 ? -80 : 80), away); o.energy = 0.3 + 0.5 * f.a.rms; o.halo = ramp(bs, 1.2, 1.8);
+      o.x = lerp(C.PX, C.PX + (lv === 1 ? -80 : 80), away); o.energy = lerp(0.05, 0.3 + 0.5 * f.a.rms, ramp(bs, 1.1, 1.6)); o.speak = f.a.vox * lerp(0.2, 1, ramp(bs, 1.1, 1.6)); o.halo = ramp(bs, 1.2, 1.8);
     } else {
       const hit = bs > 1.8 ? 1 : 0; o.r = (330 + 20 * lv) * (1 + 0.05 * (bs > 1.8 ? Math.exp(-(bs - 1.8) * 6) : 0)); o.shape = "sphere"; o.energy = 0.5 + 0.5 * f.a.rms + 0.4 * hit; o.halo = 1.6;
     }
