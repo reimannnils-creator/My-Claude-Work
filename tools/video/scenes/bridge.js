@@ -115,9 +115,9 @@
     ctx.save(); ctx.globalAlpha *= enter;
     box(ctx, cx - kw / 2 - 26, cy - kh / 2 - 10, kw + 52, kh + 52, GR, LN, 1.5, 6);
     const dy = 22 * pr, flash = bt >= pressT && bt < pressT + 0.14;
-    box(ctx, cx - kw / 2, cy - kh / 2 + dy, kw, kh, flash ? ACC : ST, flash ? ACC : PAPER, 1.5, 6);
+    box(ctx, cx - kw / 2, cy - kh / 2 + dy, kw, kh, ST, flash ? ACC : PAPER, flash ? 4 : 1.5, 6);
     box(ctx, cx - kw / 2 + 14, cy - kh / 2 + 14 + dy, kw - 28, kh - 40, null, rgba(PAPER, 0.18), 1.2, 4);
-    disp(ctx, "↵", cx, cy + 52 + dy, 190, flash ? INK : PAPER, "center", 300); cap(ctx, "enter", cx + kw / 2 - 24, cy + kh / 2 - 14 + dy, DIM, 13, "right", 4);
+    disp(ctx, "↵", cx, cy + 52 + dy, 190, flash ? ACC : PAPER, "center", 300); cap(ctx, "enter", cx + kw / 2 - 24, cy + kh / 2 - 14 + dy, DIM, 13, "right", 4);
     ctx.restore();
     ring(ctx, cx, cy + 20, bt - pressT, 320, 0.7, PAPER, 1.5); ring(ctx, cx, cy + 20, bt - pressT - 0.1, 250, 0.7, ACC, 1.5);
     points(ctx, cx, cy + 20, bt - pressT, 34, 300, 5);
@@ -270,7 +270,7 @@
     const tb = buf("tiny" + N, N, N), tc = tb.c, tg = tb.g; tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, N, N); tg.imageSmoothingEnabled = true; tg.imageSmoothingQuality = "high";
     if (N < 64) { const mb = buf("mid" + N, N * 4, N * 4), mid = mb.c, mg = mb.g; mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, N * 4, N * 4); mg.imageSmoothingQuality = "high"; mg.drawImage(src, 0, 0, N * 4, N * 4); tg.drawImage(mid, 0, 0, N, N); } else tg.drawImage(src, 0, 0, N, N);
     const im = tg.getImageData(0, 0, N, N), d = im.data;
-    for (let i = 0; i < d.length; i += 4) { const a = Math.min(1, (d[i + 3] / 255) * 2.6); d[i + 3] = Math.round(a * 4) / 4 * 255; }
+    for (let i = 0; i < d.length; i += 4) { const a = Math.min(1, (d[i + 3] / 255) * 1.5); d[i + 3] = Math.round(a * 4) / 4 * 255; }
     tg.putImageData(im, 0, 0);
     return { canvas: tc, data: d, N };
   }
