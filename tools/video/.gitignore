@@ -1,0 +1,5 @@
+out/
+*.mp3
+*.mp4
+*.wav
+segments_*/

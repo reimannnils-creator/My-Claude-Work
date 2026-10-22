@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Let the Model Play – Music Video</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Inter,'Liberation Sans',sans-serif;color:#fff}
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  canvas{display:block;max-width:100vw;max-height:100vh;aspect-ratio:16/9;width:min(100vw,177.78vh);height:auto;background:#000}
+  #ui{position:fixed;left:0;right:0;bottom:0;padding:14px 18px;display:flex;gap:14px;align-items:center;background:linear-gradient(transparent,rgba(0,0,0,.65));transition:opacity .3s}
+  #ui.hide{opacity:0}
+  #ui button{all:unset;cursor:pointer;font-size:22px;width:38px;text-align:center}
+  #bar{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.25);cursor:pointer;position:relative}
+  #bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,#27e1ff,#ff3ea5);width:0}
+  #time{font-variant-numeric:tabular-nums;font-size:14px;opacity:.85;min-width:92px;text-align:right}
+  #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(3,5,14,.82);cursor:pointer}
+  #start h1{margin:0;font-size:clamp(28px,5vw,64px);font-weight:900;letter-spacing:.02em;background:linear-gradient(90deg,#27e1ff,#ff3ea5,#ffd23f);-webkit-background-clip:text;color:transparent}
+  #start p{margin:0;opacity:.75;font-size:clamp(14px,1.6vw,20px)}
+  #start b{display:inline-block;margin-top:8px;padding:14px 34px;border-radius:40px;background:#fff;color:#0b0f24;font-size:20px}
+  body.render #ui,body.render #start{display:none}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1920" height="1080"></canvas></div>
+<div id="start"><h1>LET THE MODEL PLAY</h1><p>An animated music video, written, composed, sung and animated entirely by code.</p><b>▶ Play</b></div>
+<div id="ui"><button id="pp" title="Play / pause (space)">▶</button><div id="bar"><i></i></div><div id="time">0:00 / 0:00</div><button id="fs" title="Fullscreen (f)">⛶</button></div>
+<audio id="song" preload="auto" src="song2_v3.mp3"></audio>
+
+<script src="data/cues.js"></script>
+<script src="data/av.js"></script>
+<script src="core.js"></script>
+<script src="mascot.js"></script>
+<script src="scenes/intro.js" onerror=""></script>
+<script src="scenes/verse1.js" onerror=""></script>
+<script src="scenes/pre.js" onerror=""></script>
+<script src="scenes/chorus.js" onerror=""></script>
+<script src="scenes/post.js" onerror=""></script>
+<script src="scenes/verse2.js" onerror=""></script>
+<script src="scenes/verse3.js" onerror=""></script>
+<script src="scenes/bridge.js" onerror=""></script>
+<script src="scenes/outro.js" onerror=""></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  const RENDER = q.get("mode") === "render";
+  document.body.classList.toggle("render", RENDER);
+  const canvas = document.getElementById("c"), ctx = canvas.getContext("2d", { alpha: false });
+  let scale = parseFloat(q.get("scale") || "1");
+
+  function setScale(s) {
+    scale = s; canvas.width = Math.round(V.W * s); canvas.height = Math.round(V.H * s);
+  }
+  setScale(scale);
+
+  /** Render API for the frame grabber. */
+  window.renderFrame = function (t) {
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    const t0 = performance.now(); V.draw(ctx, t); return performance.now() - t0;
+  };
+  window.setRenderScale = setScale;
+  window.__ready = true;
+  if (RENDER) return;
+
+  /* ------------------------------ player */
+  const audio = document.getElementById("song"), ui = document.getElementById("ui"), start = document.getElementById("start");
+  const pp = document.getElementById("pp"), bar = document.getElementById("bar"), fill = bar.firstElementChild, tl = document.getElementById("time");
+  let playing = false, avg = 16, lastNow = 0, hideT = 0;
+  const fmt = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+  function toggle() { if (audio.paused) { audio.play(); } else { audio.pause(); } }
+  audio.addEventListener("play", () => { playing = true; pp.textContent = "❚❚"; start.style.display = "none"; });
+  audio.addEventListener("pause", () => { playing = false; pp.textContent = "▶"; });
+  audio.addEventListener("ended", () => { playing = false; pp.textContent = "▶"; start.style.display = "flex"; });
+  pp.onclick = toggle; start.onclick = () => { audio.currentTime = audio.ended ? 0 : audio.currentTime; audio.play(); };
+  bar.onclick = (e) => { const r = bar.getBoundingClientRect(); audio.currentTime = V.TOTAL * Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); };
+  document.getElementById("fs").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+  addEventListener("keydown", (e) => { if (e.code === "Space") { e.preventDefault(); toggle(); } if (e.key === "f") document.getElementById("fs").click(); if (e.key === "ArrowRight") audio.currentTime += 5; if (e.key === "ArrowLeft") audio.currentTime -= 5; });
+  addEventListener("mousemove", () => { ui.classList.remove("hide"); hideT = performance.now(); });
+  function loop(now) {
+    const t = Math.min(V.TOTAL - 0.01, audio.currentTime);
+    const dt = now - lastNow; lastNow = now; avg = avg * 0.95 + dt * 0.05;
+    if (avg > 26 && scale > 0.55 && playing) { setScale(Math.max(0.5, scale * 0.8)); avg = 16; } // adaptive resolution on slow machines
+    ctx.setTransform(scale, 0, 0, scale, 0, 0); V.draw(ctx, t);
+    fill.style.width = (100 * t) / V.TOTAL + "%"; tl.textContent = fmt(t) + " / " + fmt(V.TOTAL);
+    if (playing && now - hideT > 2500) ui.classList.add("hide");
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  const st = parseFloat(q.get("t") || "0"); if (st) audio.currentTime = st;
+})();
+</script>
+</body>
+</html>
