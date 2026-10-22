@@ -852,8 +852,8 @@ FLOWS = {            # first-onset slot range, last slot the line may occupy up 
 # preferred flow per line (the planner upgrades a flow when the line would have to be squeezed below ~0.8x)
 VERSE_FLOW = {
     "verse1": ["std", "early11", "late", "std", "early12", "pick", "early14", "pick"],
-    "verse2": ["off", "early11", "pick", "early12", "late", "std", "early11", "std"],
-    "verse3": ["std", "early11", "std", "early12", "late", "std", "early11", "std"],
+    "verse2": ["off", "early12", "early12", "early12", "std", "early12", "early14", "early11"],
+    "verse3": ["std", "early12", "early12", "early12", "late", "early12", "early12", "early11"],
 }
 _RESOLVED = {}
 

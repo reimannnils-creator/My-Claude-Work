@@ -27,10 +27,10 @@ INST = {  # name: (target dB, sidechain depth)
     "gtr_clean": (-29, .35), "keys": (-29, .45), "pad": (-31, .6), "strings": (-30, .5), "lead": (-29, .3), "arp": (-32, .5),
     "sfx": (-27, 0), "brass": (-26, .3), "glock": (-32, .3),
 }
-VOX = {"vox_lead": (-22, 1.0), "vox_double": (-30, 1.0), "vox_harm": (-31, 1.0), "vox_gang": (-27, 1.0), "vox_adlib": (-30, 1.0)}
+VOX = {"vox_lead": (-22, 1.0), "vox_double": (-33, 1.0), "vox_harm": (-34, 1.0), "vox_gang": (-29, 1.0), "vox_adlib": (-30, 1.0)}
 TARGET_TILT = [(63, 4.5), (125, 3.5), (250, 2.0), (500, 1.0), (1000, 0.0), (2000, -3.0), (4000, -8.0), (8000, -15.0), (16000, -23.0)]
 # how far the lead vocal band (1-4 kHz) sits above the backing, per section kind (dB)
-VOX_ABOVE = {"intro": 4, "verse": 4, "pre": 3, "chorus": 2, "bridge": 3, "outro": 4}
+VOX_ABOVE = {"intro": 5, "verse": 6, "pre": 5, "chorus": 4.5, "bridge": 5, "outro": 5}
 
 
 def load(name):
@@ -103,12 +103,14 @@ def vocal_envelope(lead, hop=441):
     return np.interp(np.arange(len(band)), np.arange(n) * hop + hop / 2, env).astype(np.float32)
 
 
-def carve(inst, env, depth=0.5):
-    """Lower the backing in 1-4.5 kHz while the vocal is active (zero-phase band split)."""
+def carve(inst, env, bands=((800, 4500, 0.65), (4500, 9000, 0.3))):
+    """Lower the backing in the speech bands while the vocal is active (zero-phase band split)."""
     from scipy.signal import sosfiltfilt
-    sos = butter(2, [1000 / (SR / 2), 4500 / (SR / 2)], "band", output="sos")
-    mid = sosfiltfilt(sos, inst, axis=0).astype(np.float32)
-    return inst - depth * env[:, None] * mid
+    out = inst.copy()
+    for lo, hi, depth in bands:
+        sos = butter(2, [lo / (SR / 2), hi / (SR / 2)], "band", output="sos")
+        out -= depth * env[:, None] * sosfiltfilt(sos, inst, axis=0).astype(np.float32)
+    return out
 
 
 def write_cues():
@@ -170,7 +172,7 @@ def main():
     lead_stem = None if args.novox else load("vox_lead")
     if lead_stem is not None:
         inst = carve(inst, vocal_envelope(lead_stem))
-        print("  backing carved around the lead vocal (1-4.5 kHz, -6 dB while it sings)")
+        print("  backing carved around the lead vocal (0.8-4.5 kHz -9 dB, 4.5-9 kHz -3 dB while it sings)")
 
     voc = np.zeros((N, 2), np.float32)
     for name, (target, w) in ({} if args.novox else VOX).items():
