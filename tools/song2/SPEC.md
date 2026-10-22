@@ -91,3 +91,24 @@ two-bar instrumental hook in `post` sections (use chorus bars 0 and 1 of `HOOK["
 
 **C — `c_vocals.py`: vocals (started later, spoken takes arrive in `tts/<line id>.wav`).** See the vocal brief given
 to that builder.
+
+
+## Revision 2 (user feedback: harder hip-hop/rock, fits an animated music video, clearer voice)
+
+Changes in `structure.py`: tempo is now **100 BPM**; guitars also play in the verses (palm-muted riffs, verse3 heavy);
+picked bass also in verse2/verse3; new `fx` tags and a `SWING` constant (0.57, 16th swing for the trap verses); `SCENES`
+holds the video scene markers. Re-render everything from the new structure (all builders read it).
+
+New fx tags (builder A, stem `sfx` in addition to `fx`): `whoosh` = noise/tonal sweep that rises into the downbeat of the
+section (starts about one beat before the bar line, 0.8-1.2 s); `stinger` = short cinematic hit (synth/brass-like hit plus
+cymbal swell and a low impact) on the downbeat of a chorus, an animation scene-cut accent; `glitch` = short stutter /
+bit-crush / tape-stop fill in the last beat of a bar before a section change; `pixel` = playful square-wave blips and
+arpeggio sparkles (retro game / cartoon feel) in intro, post and outro. Keep these tasteful and short, never in the way of
+the vocal.
+
+Target sound: harder and more aggressive than version 1: punchier kick and snare (transient preserved, parallel
+compression), more 808 weight and saturation, rock chorus louder and denser, heavier tighter guitars with a bit of bite at
+2-4 kHz, a catchy signature guitar riff, more call-and-response and hype. Animated-video feel: bright, colourful,
+dynamic, lots of clear section accents. The vocal must be clearly intelligible: nothing may sit on top of it in 1-4 kHz
+for long (the mixer ducks the competing mids automatically while the lead vocal is active, but arrange sparsely there).
+New optional stems: `sfx` (A), `brass` and `glock` (B2).

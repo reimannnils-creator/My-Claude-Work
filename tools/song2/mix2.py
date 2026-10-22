@@ -25,11 +25,12 @@ STEMS, WORK, OUT = ROOT / "stems", ROOT / "work", ROOT / "out"
 INST = {  # name: (target dB, sidechain depth)
     "drums": (-19, 0), "bass808": (-20, 0), "fx": (-29, 0), "bass_pick": (-27, .35), "gtr_dist": (-25, .3),
     "gtr_clean": (-29, .35), "keys": (-29, .45), "pad": (-31, .6), "strings": (-30, .5), "lead": (-29, .3), "arp": (-32, .5),
+    "sfx": (-27, 0), "brass": (-26, .3), "glock": (-32, .3),
 }
 VOX = {"vox_lead": (-22, 1.0), "vox_double": (-30, 1.0), "vox_harm": (-31, 1.0), "vox_gang": (-27, 1.0), "vox_adlib": (-30, 1.0)}
 TARGET_TILT = [(63, 4.5), (125, 3.5), (250, 2.0), (500, 1.0), (1000, 0.0), (2000, -3.0), (4000, -8.0), (8000, -15.0), (16000, -23.0)]
 # how far the lead vocal band (1-4 kHz) sits above the backing, per section kind (dB)
-VOX_ABOVE = {"intro": 3, "verse": 2, "pre": 1.5, "chorus": 0.5, "bridge": 2, "outro": 3}
+VOX_ABOVE = {"intro": 4, "verse": 4, "pre": 3, "chorus": 2, "bridge": 3, "outro": 4}
 
 
 def load(name):
@@ -87,6 +88,57 @@ def duck_envelope(N):
     return env
 
 
+def vocal_envelope(lead, hop=441):
+    """0..1 activity of the lead vocal in its intelligibility band (1-4.5 kHz), fast attack, slow release."""
+    sos = butter(2, [1000 / (SR / 2), 4500 / (SR / 2)], "band", output="sos")
+    band = sosfilt(sos, lead.mean(1))
+    n = len(band) // hop
+    rms = np.sqrt((band[:n * hop].reshape(n, hop) ** 2).mean(1))
+    ref = np.percentile(rms[rms > 1e-5], 90) if (rms > 1e-5).any() else 1.0
+    x = np.clip(rms / ref, 0, 1)
+    env, y = np.zeros(n), 0.0
+    for i in range(n):  # 10 ms hops: attack ~20 ms, release ~200 ms
+        y = x[i] if x[i] > y else y + (x[i] - y) * .05
+        env[i] = y
+    return np.interp(np.arange(len(band)), np.arange(n) * hop + hop / 2, env).astype(np.float32)
+
+
+def carve(inst, env, depth=0.5):
+    """Lower the backing in 1-4.5 kHz while the vocal is active (zero-phase band split)."""
+    from scipy.signal import sosfiltfilt
+    sos = butter(2, [1000 / (SR / 2), 4500 / (SR / 2)], "band", output="sos")
+    mid = sosfiltfilt(sos, inst, axis=0).astype(np.float32)
+    return inst - depth * env[:, None] * mid
+
+
+def write_cues():
+    """cues.json (sections, scenes, lines, beats, kicks) and an SRT with the lyric lines for the video."""
+    import json
+    tl = S.timeline()
+    kp = WORK / "kick_times.npy"
+    kicks = [round(float(t), 3) for t, _ in np.load(kp)] if kp.exists() else []
+    data = dict(
+        bpm=S.BPM, bar_seconds=S.BAR, total_seconds=round(S.TOTAL_SECONDS, 3),
+        sections=[dict(name=x["name"], kind=x["kind"], start=round(x["t0"], 3), end=round(x["t1"], 3),
+                       scene=S.SCENES.get(x["name"], "")) for x in S.sections()],
+        lines=[dict(id=b["line"], start=round(b["t0"], 3), end=round(b["t0"] + S.BAR, 3), text=S.LINES[b["line"]][0])
+               for b in tl if b["line"]],
+        downbeats=[round(i * S.BAR, 3) for i in range(S.TOTAL_BARS + 1)],
+        beats=[round(i * S.BEAT, 3) for i in range(S.TOTAL_BARS * 4 + 1)],
+        accents=[dict(time=round(x["t0"], 3), what=f"start of {x['name']}") for x in S.sections()],
+        kicks=kicks,
+    )
+    (OUT / "cues.json").write_text(json.dumps(data, indent=1))
+
+    def ts(t):
+        return f"{int(t // 3600):02d}:{int(t % 3600 // 60):02d}:{int(t % 60):02d},{int(round(t % 1 * 1000)):03d}"
+    srt = []
+    for i, ln in enumerate(data["lines"], 1):
+        srt.append(f"{i}\n{ts(ln['start'])} --> {ts(ln['end'] - .05)}\n{ln['text']}\n")
+    (OUT / "lyrics.srt").write_text("\n".join(srt))
+    print("wrote cues.json and lyrics.srt")
+
+
 def band_rms(x, a, b):
     return float(np.sqrt(np.mean(x[a:b] ** 2)) + 1e-9)
 
@@ -114,6 +166,10 @@ def main():
         inst += x * np.float32(g)
         print(f"  {name:10s} {cur:6.1f} dB -> gain {20 * np.log10(g):+5.1f} dB")
     inst = match_eq(inst)
+    lead_stem = load("vox_lead")
+    if lead_stem is not None:
+        inst = carve(inst, vocal_envelope(lead_stem))
+        print("  backing carved around the lead vocal (1-4.5 kHz, -6 dB while it sings)")
 
     voc = np.zeros((N, 2), np.float32)
     for name, (target, w) in VOX.items():
@@ -169,6 +225,7 @@ def main():
     subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(wav), "-b:a", "256k", str(mp3)], check=True)
     print("loudness:", " | ".join(measure(wav)[-3:]))
     print("wrote", mp3)
+    write_cues()
 
 
 if __name__ == "__main__":

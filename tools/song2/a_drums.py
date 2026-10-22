@@ -1156,6 +1156,7 @@ def write_stem(path, x):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="", help="comma separated section names to render (others silent) into work/only_*.wav")
+    ap.add_argument("--times-only", action="store_true", help="only write work/kick_times.npy (fast) and exit")
     a = ap.parse_args()
     only = {x for x in a.only.split(",") if x}
     tl, secs = S.timeline(), S.sections()
@@ -1172,6 +1173,8 @@ def main():
     np.save(kt_path, kt)
     np.save(WORK / ("kick_times_detail_only.npy" if only else "kick_times_detail.npy"), det)
     print(f"events: {len(ev.d)} drum hits, {len(ev.b)} 808 notes ({len(segs)} voices), {len(ev.f)} fx; kick_times {kt.shape} -> {kt_path}", flush=True)
+    if a.times_only:
+        return
     bass, _ = render_bass808(ev.b)
     print("808 rendered", flush=True)
     B = render_drums(ev)

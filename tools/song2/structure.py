@@ -5,7 +5,7 @@ Read-only for the builders: tempo, key, form, chords, arrangement, lyric lines a
 import numpy as np
 
 SR = 44100
-BPM = 96
+BPM = 100
 BEAT = 60.0 / BPM          # 0.625 s
 BAR = 4 * BEAT             # 2.5 s, 4/4
 S8 = BEAT / 2              # eighth note
@@ -140,21 +140,40 @@ DELIVERY = {"intro": "spoken", "verse": "rap", "pre": "sung", "chorus": "sung", 
 # fx: comma separated tags: ticks (typing/cursor ticks), riser, riser_last (riser in the last bar), impact,
 #     crash, reverse_last, tape_stop, fadeout
 ARR = {
-    "intro": dict(drums="none", bass808=0, bass_pick=0, gtr_dist=0, gtr_clean=.4, keys=.3, pad=.6, strings=0, lead=0, arp=.5, fx="ticks,riser_last"),
-    "verse1": dict(drums="trap", bass808=1, bass_pick=0, gtr_dist=0, gtr_clean=.5, keys=.45, pad=.3, strings=0, lead=0, arp=.25, fx=""),
-    "pre1": dict(drums="build", bass808=1, bass_pick=0, gtr_dist=.45, gtr_clean=.4, keys=.5, pad=.6, strings=.5, lead=0, arp=.4, fx="riser,reverse_last"),
-    "chorus1": dict(drums="rock", bass808=1, bass_pick=.8, gtr_dist=1, gtr_clean=.3, keys=.35, pad=.7, strings=.7, lead=.6, arp=.35, fx="impact,crash"),
-    "post1": dict(drums="drop", bass808=1, bass_pick=0, gtr_dist=0, gtr_clean=0, keys=0, pad=.4, strings=0, lead=1, arp=.6, fx="impact"),
-    "verse2": dict(drums="trap", bass808=1, bass_pick=0, gtr_dist=0, gtr_clean=.55, keys=.5, pad=.3, strings=.2, lead=0, arp=.35, fx=""),
-    "pre2": dict(drums="build", bass808=1, bass_pick=0, gtr_dist=.55, gtr_clean=.4, keys=.5, pad=.65, strings=.6, lead=0, arp=.5, fx="riser,reverse_last"),
-    "chorus2": dict(drums="rock", bass808=1, bass_pick=.9, gtr_dist=1, gtr_clean=.3, keys=.35, pad=.75, strings=.8, lead=.8, arp=.4, fx="impact,crash"),
-    "post2": dict(drums="drop", bass808=1, bass_pick=0, gtr_dist=0, gtr_clean=0, keys=0, pad=.4, strings=0, lead=1, arp=.6, fx="impact"),
-    "verse3": dict(drums="trap_hard", bass808=1, bass_pick=.5, gtr_dist=.7, gtr_clean=0, keys=.3, pad=.2, strings=0, lead=0, arp=.3, fx=""),
-    "bridge": dict(drums="halftime", bass808=.8, bass_pick=0, gtr_dist=0, gtr_clean=.7, keys=.6, pad=.8, strings=.8, lead=0, arp=.5, fx="riser_last"),
-    "chorus3": dict(drums="rock", bass808=1, bass_pick=1, gtr_dist=1, gtr_clean=.4, keys=.4, pad=.8, strings=1, lead=1, arp=.5, fx="impact,crash"),
-    "outro": dict(drums="fade", bass808=.5, bass_pick=0, gtr_dist=0, gtr_clean=.5, keys=.4, pad=.7, strings=0, lead=0, arp=.5, fx="ticks,fadeout"),
+    "intro": dict(drums="none", bass808=0, bass_pick=0, gtr_dist=0, gtr_clean=.4, keys=.3, pad=.6, strings=0, lead=0, arp=.5, fx="ticks,riser_last,pixel"),
+    "verse1": dict(drums="trap", bass808=1, bass_pick=0, gtr_dist=.3, gtr_clean=.5, keys=.45, pad=.3, strings=0, lead=0, arp=.25, fx="whoosh"),
+    "pre1": dict(drums="build", bass808=1, bass_pick=0, gtr_dist=.6, gtr_clean=.4, keys=.5, pad=.6, strings=.5, lead=0, arp=.4, fx="riser,reverse_last"),
+    "chorus1": dict(drums="rock", bass808=1, bass_pick=.8, gtr_dist=1, gtr_clean=.3, keys=.35, pad=.7, strings=.7, lead=.6, arp=.35, fx="impact,crash,stinger"),
+    "post1": dict(drums="drop", bass808=1, bass_pick=0, gtr_dist=0, gtr_clean=0, keys=0, pad=.4, strings=0, lead=1, arp=.6, fx="impact,glitch,pixel"),
+    "verse2": dict(drums="trap", bass808=1, bass_pick=.4, gtr_dist=.55, gtr_clean=.55, keys=.5, pad=.3, strings=.2, lead=0, arp=.35, fx="whoosh"),
+    "pre2": dict(drums="build", bass808=1, bass_pick=0, gtr_dist=.7, gtr_clean=.4, keys=.5, pad=.65, strings=.6, lead=0, arp=.5, fx="riser,reverse_last"),
+    "chorus2": dict(drums="rock", bass808=1, bass_pick=.9, gtr_dist=1, gtr_clean=.3, keys=.35, pad=.75, strings=.8, lead=.8, arp=.4, fx="impact,crash,stinger"),
+    "post2": dict(drums="drop", bass808=1, bass_pick=0, gtr_dist=0, gtr_clean=0, keys=0, pad=.4, strings=0, lead=1, arp=.6, fx="impact,glitch,pixel"),
+    "verse3": dict(drums="trap_hard", bass808=1, bass_pick=.8, gtr_dist=.9, gtr_clean=0, keys=.3, pad=.2, strings=0, lead=0, arp=.3, fx="whoosh,glitch"),
+    "bridge": dict(drums="halftime", bass808=.8, bass_pick=0, gtr_dist=0, gtr_clean=.7, keys=.6, pad=.8, strings=.8, lead=0, arp=.5, fx="whoosh,riser_last"),
+    "chorus3": dict(drums="rock", bass808=1, bass_pick=1, gtr_dist=1, gtr_clean=.4, keys=.4, pad=.8, strings=1, lead=1, arp=.5, fx="impact,crash,stinger"),
+    "outro": dict(drums="fade", bass808=.5, bass_pick=0, gtr_dist=0, gtr_clean=.5, keys=.4, pad=.7, strings=0, lead=0, arp=.5, fx="ticks,fadeout,pixel"),
 }
 # the bridge: bars 0-3 halftime drums, bars 4-7 drums switch to "build" (snare roll up into the chorus)
+
+SWING = 0.57  # 16th-note swing (share of the beat's first 16th pair), for groove in the trap/boom-bap verses
+
+# Scene markers for the animated music video (also exported as cues.json by the mixer)
+SCENES = {
+    "intro": "Boot: dark screen, blinking cursor, the model wakes up",
+    "verse1": "Scene 1: empty folder, prompt, plan, the shot list",
+    "pre1": "Build-up: extra-high effort, tokens flow",
+    "chorus1": "Hook: think it, plan it, let it run",
+    "post1": "Drop: hook chops",
+    "verse2": "Scene 2: light, vectors, gradients, layers fold",
+    "pre2": "Build-up 2",
+    "chorus2": "Hook 2, bigger",
+    "post2": "Drop 2: hook chops",
+    "verse3": "Scene 3: subagents spawn, parallel threads merge",
+    "bridge": "Bridge: nobody touched a thing, three models one test",
+    "chorus3": "Final hook, key change, full power",
+    "outro": "Credits roll, written by a model",
+}
 
 # ---------------------------------------------------------------- timeline
 def timeline():
