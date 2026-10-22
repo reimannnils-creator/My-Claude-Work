@@ -9,3 +9,5 @@ world_the_end/
 *.log
 *.json
 !.gitignore
+# Lokale EULA-Zustimmung, bewusst nicht versioniert
+eula.txt
