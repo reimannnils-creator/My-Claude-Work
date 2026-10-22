@@ -30,7 +30,7 @@ BAR, BEAT, S8, S16 = S.BAR, S.BEAT, S.S8, S.S16
 N = S.TOTAL_SAMPLES
 FP = 5.0                      # WORLD frame period, ms
 FPS = FP / 1000.0
-VERSION = 20                  # bump to invalidate the analysis cache
+VERSION = 21                  # bump to invalidate the analysis cache
 
 ROOT = Path(os.environ.get("SONG2_ROOT", "/tmp/claude-0/-home-user-My-Claude-Work/5499eaa0-05e3-580c-9777-18ac2159b91f/scratchpad/song2"))
 TTS, STEMS, WORK = ROOT / "tts", ROOT / "stems", ROOT / "work"
@@ -94,7 +94,7 @@ def normalize(y, target=0.10):
     return y * (target / r) if r > 0 else y
 
 
-TARGET_TILT = {63: -2.0, 125: 6.0, 250: 6.0, 500: 5.0, 1000: 0.0, 2000: -8.5, 4000: -14.5, 8000: -21.0, 16000: -32.0}
+TARGET_TILT = {63: -2.0, 125: 6.0, 250: 6.0, 500: 5.0, 1000: 0.0, 2000: -6.5, 4000: -11.5, 8000: -19.0, 16000: -31.0}
 
 
 def tone_match(y, max_cut=12.0, max_boost=4.0):
@@ -298,6 +298,73 @@ def formant_pair(spf):
     if len(fr) >= 2:
         return float(fr[0]), float(fr[1])
     return (float(fr[0]) if len(fr) else 500.0), 1500.0
+
+
+def _code_key():
+    import inspect
+    src = "".join(inspect.getsource(f) for f in (analyze, segment, tidy, syllables, formant_pair, load_mono, find_marks, base_line))
+    return zlib.crc32(src.encode())
+
+
+def base_line(lid):
+    """alt_ch3 -> ch3 (the second-voice takes share text, stress and rhythm with the original line)"""
+    return lid[4:] if lid.startswith("alt_") else lid
+
+
+def find_marks(x, f0):
+    """Pitch-synchronous marks (sample indices of the glottal pulse peak) of the voiced stretches of x, for PSOLA.
+    Peak candidates of the 1.1 kHz low-passed signal are chained by dynamic programming: strong peaks, spacing close
+    to the period given by f0. Returns (marks, run id per mark)."""
+    lpx = sosfiltfilt(butter(3, 1100, btype="lp", fs=SR, output="sos"), x)
+    T = len(f0)
+    v = gaussian_filter1d((f0 > 0).astype(float), 1.0) > 0.45
+    fr = np.arange(T)
+    ok = f0 > 0
+    fi = np.interp(fr, fr[ok], f0[ok]) if ok.any() else np.full(T, 100.0)
+    marks, runs = [], []
+    d = np.diff(np.concatenate([[0], v.astype(int), [0]]))
+    starts, ends = np.flatnonzero(d == 1), np.flatnonzero(d == -1)
+    fs_ = SR * FPS
+    for rid, (a, b) in enumerate(zip(starts, ends)):
+        if b - a < 4:
+            continue
+        sa, sb = int(a * fs_), min(len(x), int(b * fs_))
+        seg = lpx[sa:sb]
+        sign = 1.0 if seg.max() >= -seg.min() else -1.0
+        sg = sign * seg
+        pk, _ = find_peaks(sg, height=0.12 * sg.max(), distance=int(SR / 520))
+        if len(pk) < 3:
+            continue
+        pos = pk + sa
+        amp = sg[pk] / sg.max()
+        per = np.clip(SR / np.interp(pos / fs_, fr, fi), SR / 450, SR / 55)
+        n = len(pk)
+        score = amp.copy()
+        prev = np.full(n, -1)
+        j0 = 0
+        for j in range(n):
+            while pos[j] - pos[j0] > 1.6 * per[j]:
+                j0 += 1
+            best, bi = 0.0, -1
+            for i in range(j0, j):
+                dlt = pos[j] - pos[i]
+                if dlt < .6 * per[j]:
+                    continue
+                c = score[i] - 2.0 * abs(dlt / per[j] - 1.0)
+                if c > best:
+                    best, bi = c, i
+            if bi >= 0:
+                score[j] = amp[j] + best
+                prev[j] = bi
+        j = int(np.argmax(score))
+        ch = [j]
+        while prev[ch[-1]] >= 0:
+            ch.append(int(prev[ch[-1]]))
+        ch = ch[::-1]
+        if len(ch) >= 3:
+            marks += pos[ch].tolist()
+            runs += [rid] * len(ch)
+    return np.array(marks, dtype=np.int64), np.array(runs, dtype=np.int64)
 
 
 def _code_key():
@@ -604,7 +671,8 @@ def psola_map(an, idx, assigned, hz, seed=0):
 
 
 def render_line(an, onsets, last_end, midi_fn, *, formant=1.0, whisper=False, detune=0.0, vmin=.7, vmax=None,
-                cmin=.6, cmax=1.0, vlast=None, cons_orig=True, engine="auto", psola_up=7.6, psola_dn=-12.5, seed=0):
+                cmin=.6, cmax=1.0, vlast=None, cons_orig=True, engine="auto", psola_up=7.6, psola_dn=-12.5, seed=0,
+                fix_weak=False):
     """Time-warp the take's syllables to the given vowel onsets (seconds, any origin) and redraw the pitch.
 
     Returns dict(y, t0, O, vout, pre, coda, tv0): y starts at time t0 (seconds, same origin as onsets);
@@ -668,9 +736,27 @@ def render_line(an, onsets, last_end, midi_fn, *, formant=1.0, whisper=False, de
     sm = src_mid(ctx)
     shifts = [float(np.mean(midi[O[i]:O[i] + vout[i]] - sm[O[i]:O[i] + vout[i]])) for i in range(n)]
     if engine == "auto":
-        engine = "psola" if (not whisper and formant == 1.0 and max(shifts) <= psola_up and min(shifts) >= psola_dn) else "world"
+        engine = "psola" if (not whisper and max(shifts) <= psola_up and min(shifts) >= psola_dn) else "world"
+    nweak = 0
     if engine == "psola":
         y = psola_map(an, idx, assigned, hz, seed)
+        if fix_weak:
+            # syllables whose vowel the analysis calls (mostly) unvoiced - breathy / creaky - cannot be pitched by PSOLA:
+            # render those with the WORLD vocoder and splice them in
+            f0s = an["f0"]
+            srcv = f0s[np.clip(np.round(np.where(assigned, idx, 0)).astype(int), 0, len(f0s) - 1)] > 0
+            m = np.zeros(Tout)
+            for i in range(n):
+                sl = slice(O[i], O[i] + vout[i])
+                if srcv[sl].mean() < .5:
+                    m[max(O[i] - 2, 0):O[i] + vout[i] + 2] = 1.0
+                    nweak += 1
+            if nweak:
+                yw = synth_map(an, idx, assigned, vowel, hz, formant, False, cons_orig)
+                fpos = np.arange(len(y)) / (SR * FPS)
+                mm = np.interp(fpos, np.arange(Tout), gaussian_filter1d(m, 1.5))
+                L = min(len(y), len(yw))
+                y = y[:L] * (1 - mm[:L]) + yw[:L] * mm[:L]
     else:
         y = synth_map(an, idx, assigned, vowel, hz, formant, whisper, cons_orig)
     vr = [float(vout[i] / max(1, syl[i]["v1"] - syl[i]["v0"])) for i in range(n)]
@@ -680,7 +766,7 @@ def render_line(an, onsets, last_end, midi_fn, *, formant=1.0, whisper=False, de
         tr.append(float((pre_e[i] + vout[i] + coda_e[i]) / max(1, nat)))
     gaps = [float((O[i + 1] - pre_e[i + 1] - (O[i] + vout[i] + coda_e[i])) * FPS) for i in range(n - 1)]
     return dict(y=y, t0=t0, O=O, vout=vout, pre=pre_e, coda=coda_e, tv0=t0 + O * FPS, midi=midi, idx=ctx["idx"],
-                engine=engine, shifts=shifts, vratio=vr, sratio=tr, gaps=gaps)
+                engine=engine, shifts=shifts, vratio=vr, sratio=tr, gaps=gaps, nweak=nweak)
 
 
 def render_uniform(an, factor, shift_st=0.0, formant=1.0):
@@ -702,22 +788,12 @@ def src_mid(ctx):
 
 
 def rap_midi(ctx, P):
-    """Natural intonation compressed into the rap pocket, tuned toward A minor, tiny pitch noise."""
-    an, O, vout, Tout = ctx["an"], ctx["O"], ctx["vout"], ctx["Tout"]
+    """The take's natural intonation (slightly narrowed) plus a light pocket shift of at most +-3 semitones."""
+    an = ctx["an"]
     rng = np.random.default_rng(P["seed"])
-    pc = P["center"] + P["k"] * (src_mid(ctx) - an["mmed"])
-    snap = np.zeros(Tout)
-    n = len(O)
-    starts = [O[i] - ctx["pre"][i] for i in range(n)] + [Tout]
-    for i in range(n):
-        a, b = O[i], O[i] + vout[i]
-        p = float(pc[a:b].mean())
-        d = float(np.clip(P["snap"] * (nearest_scale(p, P.get("shift", 0)) - p), -1.1, 1.1))
-        snap[(starts[i] if i else 0):starts[i + 1]] = d
-    out = pc + gaussian_filter1d(snap, 3)
-    out = P["center"] + P["range"] * np.tanh((out - P["center"]) / P["range"])
-    out += gaussian_filter1d(rng.normal(0, 1, Tout), 6) * .05 + gaussian_filter1d(rng.normal(0, 1, Tout), 1.5) * .04 + rng.normal(0, .02, Tout)
-    return out
+    T = ctx["Tout"]
+    out = an["mmed"] + P["shift"] + P["k"] * (src_mid(ctx) - an["mmed"])
+    return out + gaussian_filter1d(rng.normal(0, 1, T), 6) * .03
 
 
 def sung_midi(ctx, P):
@@ -757,44 +833,93 @@ def sung_midi(ctx, P):
     return base
 
 
-# ================================================================== rap flow planner (16th grid, DP)
+# ================================================================== rap flow planner (16th grid with swing, DP)
 STRONG_W = np.array([0, 1.8, .5, 1.0] * 4)
 STRONG_W[[4, 8, 12]] = 0.0
 WEAK_W = np.array([.35, 0, .05, 0, .2, 0, .05, 0, .2, 0, .05, 0, .2, 0, .05, 0])
+VMIN, VMAX, CMIN, CMAX = .7, 1.6, .6, 1.0           # vowel / consonant time-warp limits of the rap retiming
 
 FLOWS = {            # first-onset slot range, last slot the line may occupy up to (exclusive end)
     "std": dict(start=(0, 1), end=16),
     "off": dict(start=(1, 2), end=16),
     "pick": dict(start=(-2, -1), end=16),
-    "late": dict(start=(2, 3), end=16),
+    "pickE": dict(start=(-2, -1), end=14),
+    "late": dict(start=(3, 4), end=16),
     "early14": dict(start=(0, 1), end=14),
     "early12": dict(start=(0, 1), end=12),
-    "pickE": dict(start=(-2, -1), end=14),
+    "early11": dict(start=(0, 1), end=11),
 }
+# preferred flow per line (the planner upgrades a flow when the line would have to be squeezed below ~0.8x)
 VERSE_FLOW = {
-    "verse1": ["early14", "pick", "std", "late", "early12", "pick", "early14", "pick"],
-    "verse2": ["off", "early14", "pick", "std", "late", "early14", "pick", "std"],
-    "verse3": ["std", "early14", "pick", "early12", "pick", "late", "std", "std"],
+    "verse1": ["std", "early11", "late", "std", "early12", "pick", "early14", "pick"],
+    "verse2": ["off", "early11", "pick", "early12", "late", "std", "early11", "std"],
+    "verse3": ["std", "early11", "std", "early12", "late", "std", "early11", "std"],
 }
+_RESOLVED = {}
+
+
+def flow_time(name):
+    f = FLOWS[name]
+    return slot_time(f["end"]) - slot_time(sum(f["start"]) / 2.0)
+
+
+def resolve_flows(sec):
+    """Final flow name per bar of a verse: keep the pattern, but give long takes enough room (>= ~0.8 of natural
+    length) and make sure a pickup never collides with the end of the line before it."""
+    if sec in _RESOLVED:
+        return _RESOLVED[sec]
+    bars = [b for b in TL if b["section"] == sec]
+    nat = []
+    for b in bars:
+        an = get_an(b["line"])
+        nat.append(sum((x["e"] - x["s"]) * FPS for x in an["syl"]))
+    flows = list(VERSE_FLOW[sec])
+    order = ["early11", "early12", "early14", "std", "pick"]
+    for i, f in enumerate(flows):
+        need = 0.80 * nat[i]
+        if flow_time(f) < need:
+            f2 = next((o for o in order if flow_time(o) >= need), "pick")
+            flows[i] = f2
+    for i in range(len(flows)):
+        if flows[i] in ("pick", "pickE"):
+            if i == 0 and sec == "verse1":
+                flows[i] = "std"
+                continue
+            if i > 0 and FLOWS[flows[i - 1]]["end"] > 14:
+                need_prev = 0.80 * nat[i - 1]
+                prev = next((o for o in ("early14",) if flow_time(o) >= need_prev), None)
+                if prev and flows[i - 1] != "late":
+                    flows[i - 1] = prev
+                else:
+                    flows[i] = "std"
+    _RESOLVED[sec] = flows
+    return flows
+
 VERSE_NOISE = {"verse1": .30, "verse2": .38, "verse3": .45}
 
 
-def _gap_cost(Lv, Lk, Lp1, g, vmin=.6, vmax=1.8, cmin=.5, cmax=1.1):
-    T = g * S16
+def slot_time(s):
+    """Seconds from the bar line of 16th slot s, with the verse swing (the second 16th of every pair is late)."""
+    pair, odd = divmod(int(s), 2)
+    return pair * 2 * S16 + odd * 2 * S16 * S.SWING
+
+
+def _gap_cost(Lv, Lk, Lp1, T, same):
     cons = Lk + Lp1
     nat = Lv + cons
-    tmin = vmin * Lv + cmin * cons
-    tmax = vmax * Lv + cmax * cons
+    vmx = max(VMAX, 2.2) if same else VMAX
+    tmin = VMIN * Lv + CMIN * cons
+    tmax = vmx * Lv + CMAX * cons
     if T < tmin:
         return 6.0 + 30.0 * (tmin - T) / tmin
     c = 1.4 * np.log(max(min(T, tmax), 1e-3) / nat) ** 2
     if T > tmax:
-        c += 0.9 * (T - tmax) / S16
+        c += (2.5 if same else 0.9) * (T - tmax) / S16
     return c
 
 
 def plan_rap(an, flow, rng, noise=.3):
-    sy, st = an["syl"], an["stress"]
+    sy, st, widx = an["syl"], an["stress"], an["widx"]
     n = len(sy)
     Lv = np.array([s["v1"] - s["v0"] for s in sy]) * FPS
     Lk = np.array([s["e"] - s["v1"] for s in sy]) * FPS
@@ -815,23 +940,25 @@ def plan_rap(an, flow, rng, noise=.3):
     for j, p in enumerate(P):
         if lo <= p <= hi:
             D[0, j] = posc[0, j]
+    tt = np.array([slot_time(p) for p in P])
     for i in range(1, n):
+        same = widx[i - 1] == widx[i]
         for j in range(npos):
             for jp in range(j):
                 if D[i - 1, jp] >= INF:
                     continue
-                c = D[i - 1, jp] + _gap_cost(Lv[i - 1], Lk[i - 1], Lp[i], P[j] - P[jp]) + posc[i, j]
+                c = D[i - 1, jp] + _gap_cost(Lv[i - 1], Lk[i - 1], Lp[i], tt[j] - tt[jp], same) + posc[i, j]
                 if c < D[i, j]:
                     D[i, j], B[i, j] = c, jp
     bestc, bj, bE = INF, -1, Emax
+    nat = Lv[-1] + Lk[-1]
+    tmin = VMIN * Lv[-1] + CMIN * Lk[-1]
+    tmax = 1.9 * Lv[-1] + CMAX * Lk[-1]
     for j, p in enumerate(P):
         if D[n - 1, j] >= INF:
             continue
-        nat = Lv[-1] + Lk[-1]
         for E in range(int(p) + 1, Emax + 1):
-            T = (E - p) * S16
-            tmin = .6 * Lv[-1] + .6 * Lk[-1]
-            tmax = 2.4 * Lv[-1] + Lk[-1]
+            T = slot_time(E) - tt[j]
             c = 6 + 30 * (tmin - T) / tmin if T < tmin else 1.2 * np.log(min(T, tmax) / nat) ** 2 + (.9 * (T - tmax) / S16 if T > tmax else 0)
             c += .18 * (Emax - E)
             if D[n - 1, j] + c < bestc:
@@ -849,7 +976,7 @@ def jittered_onsets(t0, slots, stress, rng, sigma=1.0, lay=0.002):
     for s, st in zip(slots, stress):
         sd = (0.005 if st >= 1 else 0.008) * sigma
         lim = 0.010 if st >= 1 else 0.016
-        out.append(t0 + s * S16 + lay + float(np.clip(rng.normal(0, sd), -lim, lim)))
+        out.append(t0 + slot_time(s) + lay + float(np.clip(rng.normal(0, sd), -lim, lim)))
     return out
 
 
@@ -867,13 +994,7 @@ def fit_cost(notes, med, up=7.5):
 
 
 def choose_octave(notes, med, offsets=(0, -12, -24)):
-    best = min(offsets, key=lambda o: fit_cost(np.asarray(notes) + o, med))
-    return best
-
-
-def layer_ok(notes, med, max_shift=12.5, lo=38.0, hi=62.5):
-    n = np.asarray(notes, float)
-    return bool((n - med).max() <= max_shift and n.min() >= lo and n.max() <= hi)
+    return min(offsets, key=lambda o: fit_cost(np.asarray(notes) + o, med))
 
 
 def rhythm(stress):
@@ -900,35 +1021,88 @@ def rhythm(stress):
     return starts, dur
 
 
-# ================================================================== ad-lib material (picked by vowel formants)
-BANK = {}
-BANK_TARGET = {"uh": (640, 1150), "eh": (560, 1900), "oh": (480, 900)}
+# ================================================================== hype ad-libs (real takes, rap voice) and helpers
+_WAN = {}
+_ADW = {}
 
 
-def build_bank(ans):
-    """kind -> (line id, syllable index, word) whose vowel is closest to the kind's formants (rap voice preferred)."""
-    out = {}
-    for kind, (t1, t2) in BANK_TARGET.items():
-        best, bc = None, 1e9
-        for lid, an in ans.items():
-            role = S.LINES[lid][2]
-            if role == "spoken":
-                continue
-            for i, s in enumerate(an["syl"]):
-                if an["stress"][i] < 1 or (s["v1"] - s["v0"]) * FPS < 0.09:
-                    continue
-                f1, f2 = an["forms"][i]
-                c = 2.0 * abs(np.log(f1 / t1)) + abs(np.log(f2 / t2)) + (0.0 if role == "rap" else 0.15)
-                if c < bc:
-                    bc, best = c, (lid, i, an["words"][an["widx"][i]])
-        out[kind] = best
-    return out
+def wave_an(key, x):
+    """Minimal analysis of a short wave for the PSOLA engine."""
+    if key not in _WAN:
+        x = x.astype(np.float64)
+        f0, t = pw.harvest(x, SR, f0_floor=65.0, f0_ceil=420.0, frame_period=FP)
+        f0 = pw.stonemask(x, f0, t, SR)
+        marks, mk_run = find_marks(x, f0)
+        v = f0 > 0
+        _WAN[key] = dict(x=x.astype(np.float32), f0=f0, marks=marks, mk_run=mk_run,
+                         mmed=float(np.median(f2m(f0[v]))) if v.any() else 41.0)
+    return _WAN[key]
 
 
+def shift_wave(an, st, seed=0):
+    """Formant-preserving (PSOLA) pitch shift of a short take by st semitones, timing untouched."""
+    T = len(an["f0"])
+    idx = np.arange(T, dtype=float)
+    return psola_map(an, idx, np.ones(T, bool), np.where(an["f0"] > 0, an["f0"] * 2 ** (st / 12), 0.0), seed)
+
+
+def ad_wave(name, shift=0.0, maxdur=None):
+    """A hype ad-lib take: trimmed, tone matched, level normalised, optional PSOLA shift, faded out at maxdur."""
+    key = (name, round(shift, 2), None if maxdur is None else round(maxdur, 2))
+    if key in _ADW:
+        return _ADW[key]
+    x = tidy(load_mono(TTS / f"ad_{name}.wav"), shorten=False)
+    an = wave_an(f"ad_{name}", x)
+    y = shift_wave(an, shift) if abs(shift) > 0.05 else x.astype(np.float64)
+    y = np.concatenate([np.zeros(int(.01 * SR)), y, np.zeros(int(.02 * SR))])
+    if maxdur is not None and len(y) > int(maxdur * SR):
+        n = int(maxdur * SR)
+        y = y[:n].copy()
+        f = min(n // 2, int(.06 * SR))
+        y[-f:] *= np.linspace(1, 0, f) ** 1.5
+    y = nl(fade_edges(y, 3), .10)
+    _ADW[key] = y
+    return y
+
+
+def ad_dur(name):
+    return len(tidy(load_mono(TTS / f"ad_{name}.wav"), shorten=False)) / SR + .03
+
+
+def ad_med(name):
+    x = tidy(load_mono(TTS / f"ad_{name}.wav"), shorten=False)
+    return wave_an(f"ad_{name}", x)["mmed"]
+
+
+def shout_events(bus, name, t, gain=1.0, stack=False, pan=0.0, maxdur=None, seed=0):
+    """The ad-lib at time t (its first sound). stack=True: three voices (0, -3, +3 semitones) like a crowd."""
+    evs = [ev(bus, t, ad_wave(name, 0.0, maxdur), gain, pan)]
+    if stack:
+        for j, (st, dl, pn, g) in enumerate(((-3.0, .011, -.55, .6), (3.0, .019, .55, .55))):
+            evs.append(ev(bus, t + dl, ad_wave(name, st, maxdur), gain * g, pn))
+    return evs
+
+
+AD_POOL = {"verse1": ["yeah", "uh", "hey", "go", "check"], "verse2": ["yeah", "check", "hey", "uh", "go", "woo"],
+           "verse3": ["letsgo", "woo", "comeon", "go", "hey", "check", "yeah"]}
+
+
+def pick_ad(pool, window, rng):
+    """An ad-lib that fits the window; if none fits, the shortest one, cut with a quick fade (>= 0.22 s windows)."""
+    ok = [n for n in pool if ad_dur(n) <= window + .10]
+    if ok:
+        return ok[int(rng.integers(len(ok)))]
+    if window >= .22:
+        return min(pool, key=ad_dur)
+    return None
+
+
+# ================================================================== single syllables (chops, swell, stutter)
 def sub_an(an, i):
     d = dict(an)
     d["syl"] = [an["syl"][i]]
     d["stress"] = [an["stress"][i]]
+    d["widx"] = [0]
     return d
 
 
@@ -948,7 +1122,8 @@ def render_syl(lid, i, dur, m0, m1=None, *, formant=1.0, detune=0.0, seed=0, vma
             m = m + vib * .25 * np.clip((np.arange(T) - o - 40) / 40, 0, 1) * np.sin(2 * np.pi * 5.4 * np.arange(T) * FPS)
         return m + gaussian_filter1d(rng.normal(0, 1, T), 6) * .06
 
-    r = render_line(an, [0.0], dur, fn, formant=formant, detune=detune, vmax=vmax, vlast=vmax, whisper=whisper)
+    r = render_line(an, [0.0], dur, fn, formant=formant, detune=detune, vmax=vmax, vlast=vmax, whisper=whisper,
+                    seed=seed, vmin=.5)
     return fade_edges(r["y"], 3), r["t0"]
 
 
@@ -970,7 +1145,7 @@ def echo_taps(y, gains=(.55, .32, .18), fcs=(5200, 3800, 2800), D=DOT8, start_ch
     return out
 
 
-def last_word_slice(res, an, lid_stress_widx, t_end):
+def last_word_slice(res, an):
     """(snippet, t_start) of the last word of a rendered line."""
     widx = an["widx"]
     first = widx.index(widx[-1])
@@ -979,114 +1154,161 @@ def last_word_slice(res, an, lid_stress_widx, t_end):
     return res["y"][i0:], res["t0"] + a * FPS
 
 
+def cut_after(y, t_start, t_cut, fade=.035):
+    """Fade a rendered layer out at t_cut (seconds): makes room for a stutter edit."""
+    y = y.copy()
+    i = int((t_cut - t_start) * SR)
+    if i < len(y):
+        i = max(i, 0)
+        f = min(int(fade * SR), len(y) - i)
+        y[i:i + f] *= np.linspace(1, 0, f)
+        y[i + f:] = 0
+    return y
+
+
 # ================================================================== per-bar rendering
-class Ev(dict):
-    pass
-
-
 def ev(bus, t, y, gain=1.0, pan=0.0):
     return dict(bus=bus, t=float(t), y=y.astype(np.float32), gain=gain, pan=pan)
 
 
-def rap_center(b):
-    c = 44.5 + {"Am": .5, "F": -1.0, "C": .3, "G": 0.0, "Dm": 0.0}[b["chord"]]
-    return c + {"verse1": 0.0, "verse2": .4, "verse3": 1.0}[b["section"]]
+def rap_shift(b, an):
+    """Light pocket shift (|.| <= 3 semitones) of the natural voice; the intonation itself is kept."""
+    c = 44.3 + {"Am": .5, "F": -.8, "C": .3, "G": 0.0, "Dm": 0.0}[b["chord"]] + {"verse1": 0.0, "verse2": .3, "verse3": .8}[b["section"]]
+    return float(np.clip(c - an["mmed"], -3.0, 3.0))
+
+
+def key_gate(t, res, an, mode):
+    """Gain over time for a double: only the last word (end), the stressed syllables and the last word (key), or all."""
+    if mode == "full":
+        return np.ones_like(t)
+    g = np.zeros_like(t)
+    n = len(an["syl"])
+    widx = an["widx"]
+    first_last = widx.index(widx[-1])
+    for i in range(n):
+        use = i >= first_last if mode == "end" else (i >= first_last or an["stress"][i] >= 1)
+        if use:
+            a = res["tv0"][i] - res["pre"][i] * FPS - .02
+            b = res["tv0"][i] + (res["vout"][i] + res["coda"][i]) * FPS + .03
+            g = np.maximum(g, smoothstep((t - a) / .04) * (1 - smoothstep((t - b) / .06)))
+    return g
 
 
 def bar_rap(b):
     sec, k, lid = b["section"], b["k"], b["line"]
     an = get_an(lid)
-    flow_name = VERSE_FLOW[sec][k]
+    flow_name = resolve_flows(sec)[k]
     flow = FLOWS[flow_name]
     rng = np.random.default_rng(seed_of(lid, "flow"))
     slots, E = plan_rap(an, flow, rng, VERSE_NOISE[sec])
     n = len(slots)
     t0 = b["t0"]
-    center = rap_center(b) + float(rng.normal(0, .25))
-    log = []
-    events = []
+    shift = rap_shift(b, an)
+    log, events = [], []
 
-    def make(tag, jit, detune=0.0, formant=1.0, dc=0.0):
+    def make(tag, jit, detune=0.0, lay=0.002):
         sd = seed_of(lid, tag)
         r = np.random.default_rng(sd)
-        on = jittered_onsets(t0, slots, an["stress"], r, sigma=jit, lay=0.002 if tag == "lead" else (0.010 if tag == "dbl0" else 0.016))
-        P = dict(seed=sd, center=center + dc, k=.55, range=4.6, snap=.35)
-        return render_line(an, on, t0 + E * S16 - 0.012, lambda ctx: rap_midi(ctx, P), detune=detune, formant=formant,
-                           vmax=1.8, vlast=2.6), on
+        on = jittered_onsets(t0, slots, an["stress"], r, sigma=jit, lay=lay)
+        P = dict(seed=sd, shift=shift, k=.92)
+        res = render_line(an, on, t0 + slot_time(E) - 0.012, lambda ctx: rap_midi(ctx, P), detune=detune,
+                          vmin=VMIN, vmax=VMAX, vlast=1.8, cmin=CMIN, cmax=CMAX, seed=sd)
+        return res, on
 
     lead, on = make("lead", 1.0)
-    ylead = nl(lead["y"])
-    events.append(ev("lead_rap", lead["t0"], ylead))
+    events.append(ev("lead_rap", lead["t0"], nl(lead["y"])))
     for i in range(n):
         sy_ = an["syl"][i]
-        nat_v = max(1, sy_["v1"] - sy_["v0"])
         log.append(dict(kind="rap", bar=b["bar"], line=lid, i=i, stress=an["stress"][i], slot=slots[i],
-                        vratio=float(lead["vout"][i] / nat_v), cratio=float((lead["pre"][i] + lead["coda"][i]) / max(1, (sy_["v0"] - sy_["s"]) + (sy_["e"] - sy_["v1"]))),
-                        grid=t0 + slots[i] * S16, onset=float(lead["tv0"][i]), planned=on[i], flow=flow_name))
-    # doubles
-    mode, lvl = {"verse1": ("end", .42), "verse2": ("end" if k < 4 else "full", .45), "verse3": ("full", .55)}[sec]
-    for j, (pan, det, fm) in enumerate(((-.55, -8.0, .99), (.55, 7.0, 1.012))):
-        d, _ = make(f"dbl{j}", 1.6, detune=det, formant=fm)
+                        grid=t0 + slot_time(slots[i]), onset=float(lead["tv0"][i]), planned=on[i], flow=flow_name,
+                        vratio=lead["vratio"][i], sratio=lead["sratio"][i], engine=lead["engine"],
+                        shift=lead["shifts"][i], gap_after=(lead["gaps"][i] if i < n - 1 else 0.0),
+                        same_word=(i < n - 1 and an["widx"][i] == an["widx"][i + 1]), sec=sec))
+    # doubles: key words (and everything in verse 3), small delays, panned
+    mode, lvl = {"verse1": ("end", .55), "verse2": ("key" if k < 4 else "full", .5), "verse3": ("full", .55)}[sec]
+    for j, (pan, det, lay) in enumerate(((-.45, -8.0, .010), (.45, 7.0, .016))):
+        d, _ = make(f"dbl{j}", 1.6, detune=det, lay=lay)
         yd = nl(d["y"])
-        if mode == "end":
-            ta = d["tv0"][int(n * .55)] - 0.05
-            tt = d["t0"] + np.arange(len(yd)) / SR
-            yd = yd * smoothstep((tt - ta) / 0.18)
+        tt = d["t0"] + np.arange(len(yd)) / SR
+        yd = yd * key_gate(tt, d, an, mode)
         events.append(ev("dbl_rap", d["t0"], yd, lvl, pan))
-    # echo throw of the last word + ad-libs
-    word, tw = last_word_slice(lead, an, None, None)
-    throw_gain = {"verse1": .5, "verse2": .6, "verse3": .7}[sec]
-    if flow_name.startswith("early") or k in (3, 7):
-        events.append(ev("ad_echo", tw, echo_taps(normalize(word, .10), start_ch=k), throw_gain))
-    ad = []
+    # echo throw of the last word (reverb / delay live on the throws, not on the lead)
+    word, tw = last_word_slice(lead, an)
+    if flow_name.startswith("early") or k in (3, 7) or flow_name == "pickE":
+        events.append(ev("ad_echo", tw, echo_taps(nl(word), start_ch=k), {"verse1": .5, "verse2": .6, "verse3": .7}[sec]))
+    # hype ad-libs after / before the line
+    arng = np.random.default_rng(seed_of(lid, "ad"))
+    pool = AD_POOL[sec]
+    t_end = t0 + slot_time(E) + .05
+    if k < 7:
+        nxt = FLOWS[resolve_flows(sec)[k + 1]]["start"][0]
+        t_next = t0 + BAR + slot_time(nxt) - .13
+    else:
+        t_next = t0 + BAR - .08
+    win_after = t_next - t_end
+    p_after = {"verse1": .75, "verse2": .9, "verse3": 1.0}[sec]
+    ads = []
     if flow_name == "late":
-        ad.append((flow["start"][0] - 2.4, "uh" if k % 2 else "eh", 1.0, 0))
-    if flow_name == "early12":
-        ad.append((E + 1.0, "eh" if k % 2 else "uh", .9, 0))
-    if sec != "verse1" and k in (5, 6) and flow_name == "early14":
-        ad.append((E + 0.6, "uh", .8, 0))
-    for slot, kind, g, pan in ad:
-        if kind not in BANK or BANK[kind] is None:
-            continue
-        slot = max(0.0, slot)
-        lid2, si, _w = BANK[kind]
-        m0 = rap_center(b) + (1.5 if kind == "eh" else 0.8)
-        y, ts = render_syl(lid2, si, 0.30 if kind != "oh" else .36, m0, m0 - 2.2, seed=seed_of(lid, kind, k), vmax=2.2)
-        t_on = t0 + slot * S16
-        events.append(ev("ad_shout", t_on + ts, normalize(y, .10), g * .9, -.25 if k % 2 else .25))
-        events.append(ev("ad_shout", t_on + ts + 0.012, normalize(y, .10), g * .5, .45 if k % 2 else -.45))
-        log.append(dict(kind="adlib", bar=b["bar"], line=lid, ad=kind, t=t_on))
+        win = (lead["t0"] + 3 * FPS) - t0 - .06
+        nm = pick_ad(pool, win, arng)
+        if nm:
+            ads.append(("before", nm, win))
+    if win_after > .22 and arng.random() < p_after:
+        nm = pick_ad(pool, win_after, arng)
+        if nm:
+            ads.append(("after", nm, win_after))
+    for where, nm, win in ads:
+        dur = min(ad_dur(nm), win)
+        t_st = (t_end if where == "after" else (lead["t0"] + 3 * FPS) - .04 - dur)
+        md = ad_med(nm)
+        sh = float(np.clip(rap_shift(b, an) + an["mmed"] - md, -3.0, 3.0))
+        w = ad_wave(nm, sh, dur)
+        pan = .2 if (k % 2) else -.2
+        events.append(ev("ad_shout", t_st, w, .95, pan))
+        if sec == "verse3" or nm in ("letsgo", "woo"):
+            events.append(ev("ad_echo", t_st, echo_taps(w, start_ch=k), .45))
+        log.append(dict(kind="adlib", bar=b["bar"], line=lid, ad=nm, t=t_st, where=where, dur=dur))
     return events, log
 
 
 # ---------------------------------------------------------------- sung bars (pre-chorus, chorus, bridge)
-HARM = {   # kind -> [(interval rule, formant, pan, gain)]
-    "pre": [("third", 1.04, -.65, .38)],
-    "chorus": [("third", 1.04, -.65, .50), ("fifth", .96, .65, .42)],
-    "bridge": [("third", 1.04, -.60, .42), ("third_below", .96, .60, .36)],
+HARM = {   # kind -> [(interval rule, take, pan, gain)]
+    "pre": [("third", "orig", -.65, .38)],
+    "chorus": [("third", "alt", -.65, .50), ("fifth", "orig", .65, .42)],
+    "bridge": [("third", "orig", -.60, .42), ("third_below", "orig", .60, .36)],
 }
-GANG = {   # (type, semitones from the lead, gain, pan, detune cents)
-    "chorus1": [("uni", 0, .85, -.30, 11), ("uni", 0, .85, .30, -10), ("up", 12, .50, -.75, 4), ("down", -12, .55, .75, -5)],
-    "chorus2": [("uni", 0, .85, -.30, 11), ("uni", 0, .85, .30, -10), ("uni", 0, .70, -.65, 16), ("up", 12, .50, -.75, 4),
-                ("up", 12, .42, .80, -7), ("down", -12, .55, .60, -5)],
-    "chorus3": [("uni", 0, .90, -.30, 11), ("uni", 0, .90, .30, -10), ("uni", 0, .75, -.70, 17), ("uni", 0, .75, .70, -15),
-                ("up", 12, .55, -.80, 4), ("up", 12, .48, .85, -7), ("down", -12, .60, .55, -5), ("down", -12, .50, -.55, 7),
-                ("fifth", 7, .38, .15, 3)],
+GANG = {   # (type, take, semitones from the lead, gain, pan, detune cents)
+    "chorus1": [("uni", "orig", 0, .85, -.30, 11), ("uni", "alt", 0, .85, .30, -10), ("up", "alt", 12, .50, -.75, 4),
+                ("down", "orig", -12, .55, .75, -5)],
+    "chorus2": [("uni", "orig", 0, .85, -.30, 11), ("uni", "alt", 0, .85, .30, -10), ("uni", "alt", 0, .70, -.65, 16),
+                ("up", "alt", 12, .50, -.75, 4), ("up", "orig", 12, .42, .80, -7), ("down", "orig", -12, .55, .60, -5)],
+    "chorus3": [("uni", "orig", 0, .90, -.30, 11), ("uni", "alt", 0, .90, .30, -10), ("uni", "alt", 0, .75, -.70, 17),
+                ("uni", "orig", 0, .75, .70, -15), ("up", "alt", 12, .55, -.80, 4), ("up", "orig", 12, .48, .85, -7),
+                ("down", "orig", -12, .60, .55, -5), ("down", "alt", -12, .50, -.55, 7), ("fifth", "alt", 7, .38, .15, 3)],
 }
 DBL_LVL = {"pre": .50, "chorus": .60, "bridge": .42}
+SHOUTS = {   # chorus call-and-response: (bar k, slot, name, stack, gain)
+    "chorus1": [(7, 13.5, "hey", True, .8)],
+    "chorus2": [(3, 13.5, "hey", True, .85), (7, 13.5, "go", True, .9)],
+    "chorus3": [(0, 0.0, "hey", True, .9), (1, 13.5, "yeah", True, .9), (3, 13.5, "woo", True, .95),
+                (5, 13.5, "go", True, .95), (7, 13.0, "letsgo", True, 1.0)],
+}
 
 
-def harm_notes(rule, written, shift):
+def harm_notes(rule, notes, shift):
     if rule == "third":
-        return [third_above(m, shift) for m in written]
+        return [third_above(m, shift) for m in notes]
     if rule == "third_below":
-        return [third_above(m, shift, below=True) for m in written]
-    return [fifth_above(m, shift) for m in written]
+        return [third_above(m, shift, below=True) for m in notes]
+    return [fifth_above(m, shift) for m in notes]
 
 
 def bar_sung(b):
     kind, k, lid, sec = b["kind"], b["k"], b["line"], b["section"]
     an = get_an(lid)
+    alt_id = "alt_" + lid
+    has_alt = kind == "chorus" and (TTS / f"{alt_id}.wav").exists()
+    takes = {"orig": an, "alt": get_an(alt_id) if has_alt else an}
     stress = an["stress"]
     n = len(stress)
     starts, durs = rhythm(stress)
@@ -1099,89 +1321,95 @@ def bar_sung(b):
     base_on = [t0 + s * S8 for s in starts]
     last_end = t0 + (starts[-1] + durs[-1]) * S8 - 0.025
     events, log = [], []
+    # a stutter edit takes over the last beat before a chorus: the layers stop there
+    cut_t = (t0 + BAR - BEAT) if ((kind == "pre" and k == 3) or (kind == "bridge" and k == 7)) else None
 
-    def make(tag, notes, jit=1.0, detune=0.0, formant=1.0, whisper=False, lay=0.006, scoop=.6, vib=1.0, micro=.5):
+    def make(tag, notes, take="orig", jit=1.0, detune=0.0, formant=1.0, whisper=False, lay=0.006, scoop=.6, vib=1.0,
+             micro=.5):
+        a_ = takes[take]
         sd = seed_of(lid, tag)
         r = np.random.default_rng(sd)
         on = [x + lay + float(np.clip(r.normal(0, .005 * jit), -.012 * jit, .012 * jit)) for x in base_on]
         P = dict(seed=sd, notes=notes, scoop=scoop, vib=vib, micro=micro)
-        fm = formant * (1 + .004 * max(0.0, float(np.max(notes) - med) - 3))     # formant tuning on high notes
+        fm = formant * (1 + .004 * max(0.0, float(np.max(notes) - a_["mmed"]) - 3))      # only used by the WORLD fallback
         fm = float(np.clip(fm, .94, 1.06 if tag.startswith("harm") else 1.08))
-        return render_line(an, on, last_end, lambda ctx: sung_midi(ctx, P), formant=fm, whisper=whisper, detune=detune,
-                           vmin=.6, cmin=.6, cmax=1.0), on
+        return render_line(a_, on, last_end, lambda ctx: sung_midi(ctx, P), formant=fm, whisper=whisper, detune=detune,
+                           vmin=.6, cmin=.6, cmax=1.0, seed=sd, fix_weak=True), on
+
+    def add(bus, res, gain, pan):
+        y = nl(res["y"])
+        if cut_t is not None:
+            y = cut_after(y, res["t0"], cut_t)
+        events.append(ev(bus, res["t0"], y, gain, pan))
 
     lead, on = make("lead", lead_notes)
-    events.append(ev("lead_sung", lead["t0"], nl(lead["y"])))
+    add("lead_sung", lead, 1.0, 0.0)
     for i in range(n):
         o_, v_ = int(lead["O"][i]), int(lead["vout"][i])
         design = float(np.mean(lead["midi"][o_ + int(.3 * v_):max(o_ + int(.75 * v_), o_ + int(.3 * v_) + 1)]))
         log.append(dict(kind="sung", bar=b["bar"], line=lid, i=i, stress=stress[i], written=written[i], design=design,
                         note=float(lead_notes[i]), octave=octv, med=med, onset=float(lead["tv0"][i]),
                         vstart=float(lead["tv0"][i]), vend=float(lead["tv0"][i] + lead["vout"][i] * FPS),
-                        planned=on[i], section=sec))
-    # doubles
-    for j, (pan, det, fm, sc) in enumerate(((-.5, -8.0, .99, .5), (.5, 7.0, 1.012, .7))):
-        d, _ = make(f"dbl{j}", lead_notes, jit=1.6, detune=det, formant=fm, scoop=sc, lay=0.008 + .004 * j)
-        events.append(ev("dbl_sung", d["t0"], nl(d["y"]), DBL_LVL[kind], pan))
+                        planned=on[i], section=sec, engine=lead["engine"], shift=lead["shifts"][i],
+                        vratio=lead["vratio"][i]))
+    # doubles (second voice from the alternate take in the choruses)
+    for j, (pan, det, sc, take) in enumerate(((-.5, -8.0, .5, "orig"), (.5, 7.0, .7, "alt" if has_alt else "orig"))):
+        d, _ = make(f"dbl{j}", lead_notes, take=take, jit=1.6, detune=det, scoop=sc, lay=0.010 + .005 * j)
+        add("dbl_sung", d, DBL_LVL[kind], pan)
+        log.append(dict(kind="layer", bar=b["bar"], line=lid, layer=f"dbl{j}", take=take, engine=d["engine"],
+                        shift_max=max(d["shifts"]), shift_min=min(d["shifts"])))
     # harmonies
-    for j, (rule, fm, pan, g) in enumerate(HARM[kind]):
-        hn = np.array(harm_notes(rule, written, b["shift"]), float)
-        hn = hn + choose_octave(hn, med)
-        if not layer_ok(hn, med, max_shift=13.0, lo=37.0, hi=63.0):
+    for j, (rule, take, pan, g) in enumerate(HARM[kind]):
+        if take == "alt" and not has_alt:
+            take = "orig"
+        hn = np.array(harm_notes(rule, lead_notes, b["shift"]), float)
+        if hn.max() > 66 or hn.min() < 36:
             continue
-        h, _ = make(f"harm{j}", hn, jit=1.3, formant=fm, lay=0.012, scoop=.45, vib=.6, micro=.3,
+        h, _ = make(f"harm{j}", hn, take=take, jit=1.3, lay=0.012, scoop=.45, vib=.6, micro=.3,
                     detune=(5.0 if j else -5.0))
-        events.append(ev("harm", h["t0"], nl(h["y"]), g, pan))
-        log.append(dict(kind="harm", bar=b["bar"], line=lid, voice=j, notes=hn.tolist()))
+        add("harm", h, g, pan)
+        log.append(dict(kind="layer", bar=b["bar"], line=lid, layer=f"harm{j}", take=take, engine=h["engine"],
+                        shift_max=max(h["shifts"]), shift_min=min(h["shifts"])))
     # gang stacks (chorus only)
     if kind == "chorus":
-        for j, (typ, off, g, pan, det) in enumerate(GANG[sec]):
+        for j, (typ, take, off, g, pan, det) in enumerate(GANG[sec]):
+            if take == "alt" and not has_alt:
+                take = "orig"
             if typ == "uni":
-                gn, fm = lead_notes, 1.0 + .012 * ((j % 3) - 1)
+                gn = lead_notes
             elif typ == "up":
-                gn, fm = lead_notes + 12, 1.05
+                gn = lead_notes + 12
             elif typ == "down":
-                gn, fm = lead_notes - 12, .96
+                gn = lead_notes - 12
             else:
-                gn, fm = np.array([fifth_above(m, b["shift"]) for m in lead_notes], float), 1.02
-            if typ == "up" and not layer_ok(gn, med, max_shift=13.0, hi=62.5):
+                gn = np.array([fifth_above(m, b["shift"]) for m in lead_notes], float)
+            if gn.max() > 66 or gn.min() < 36:
                 continue
-            if typ == "down" and gn.min() < 37.0:
-                continue
-            if typ == "fifth" and not layer_ok(gn, med, max_shift=13.0, hi=62.5):
-                continue
-            gv, _ = make(f"gang{j}", gn, jit=2.2, detune=det, formant=fm, scoop=.35, vib=.5, micro=.3,
-                         lay=0.004 + .003 * (j % 4))
-            events.append(ev("gang", gv["t0"], nl(gv["y"]), g, pan))
+            gv, _ = make(f"gang{j}", gn, take=take, jit=2.2, detune=det, scoop=.35, vib=.5, micro=.3,
+                         lay=0.004 + .003 * (j % 4), formant=(1.05 if typ == "up" else .96 if typ == "down" else 1.0))
+            add("gang", gv, g, pan)
+            log.append(dict(kind="layer", bar=b["bar"], line=lid, layer=f"gang{j}", take=take, engine=gv["engine"],
+                            shift_max=max(gv["shifts"]), shift_min=min(gv["shifts"])))
     # whisper layer (bridge)
     if kind == "bridge":
         wv, _ = make("whisper", lead_notes, jit=1.2, whisper=True, lay=0.01)
-        events.append(ev("ad_whisper", wv["t0"], normalize(wv["y"], .10), .8, -.6 if k % 2 else .6))
+        events.append(ev("ad_whisper", wv["t0"], nl(wv["y"]), .8, -.6 if k % 2 else .6))
     # echo throws on line ends
-    thr = {"pre": (1,), "chorus": (3, 7) if sec == "chorus1" else (1, 3, 5, 7), "bridge": (3, 7)}[kind]
+    thr = {"pre": (1,), "chorus": (3, 7) if sec == "chorus1" else (1, 3, 5, 7), "bridge": (3,)}[kind]
     if k in thr:
-        word, tw = last_word_slice(lead, an, None, None)
-        events.append(ev("ad_echo", tw, echo_taps(normalize(word, .10), start_ch=k), .5))
-    # shouts
-    sh = []
-    if kind == "chorus" and sec in ("chorus2", "chorus3") and k in (3, 7):
-        sh.append((13.0, "eh", .9))
-    if sec == "chorus3" and k in (1, 5):
-        sh.append((14.0, "uh", .8))
-    if sec == "bridge" and k == 7:
-        sh.append((14.0, "oh", .7))
-    for slot, kd, g in sh:
-        if BANK.get(kd) is None:
-            continue
-        lid2, si, _w = BANK[kd]
-        m0 = float(np.median(lead_notes)) + 1.0
-        y, ts = render_syl(lid2, si, .34, m0, m0 - 2.0, seed=seed_of(lid, kd), vmax=2.2)
-        events.append(ev("ad_shout", t0 + slot * S16 + ts, normalize(y, .10), g, .3 if k % 2 else -.3))
-        log.append(dict(kind="adlib", bar=b["bar"], line=lid, ad=kd, t=t0 + slot * S16))
+        word, tw = last_word_slice(lead, an)
+        events.append(ev("ad_echo", tw, echo_taps(nl(word), start_ch=k), .5))
+    # chorus call-and-response shouts
+    if kind == "chorus":
+        for kk, slot, nm, stack, g in SHOUTS.get(sec, []):
+            if kk == k:
+                tt_ = t0 + slot * S16
+                events += shout_events("gang", nm, tt_, g, stack, 0.0, maxdur=BAR - slot * S16 - .02 if slot > 8 else None)
+                log.append(dict(kind="adlib", bar=b["bar"], line=lid, ad=nm, t=tt_, where="chorus"))
     return events, log
 
 
-# ---------------------------------------------------------------- spoken bars (intro / outro)
+# ---------------------------------------------------------------- spoken bars (intro / outro): the take's own waveform
 def bar_spoken(b):
     lid, kind = b["line"], b["kind"]
     an = get_an(lid)
@@ -1219,18 +1447,22 @@ def render_bar(bi):
     return bar_spoken(b)
 
 
-# ---------------------------------------------------------------- section extras: vocal chops, reverse swells
+# ---------------------------------------------------------------- section extras: chops, hype shouts, swells, stutter edits
 CHOP_SRC = [("ch1", 0), ("ch1", 2), ("ch1", 6), ("ch2", 0), ("ch5", 0), ("ch8", 2), ("ch8", 4), ("ch6", 0)]
 # bar patterns: (slot, source index, note, length in 16ths, gain)
 CHOPS = {
-    "post1": [[(0, 0, 53, 1.6, 1.0), (3, 1, 48, 1.3, .8), (6, 2, 53, 1.6, .9), (8, 0, 45, 1.4, .85), (10, 1, 48, 1.3, .8),
-               (12, 2, 53, 1.6, .9), (14, 5, 48, 1.4, .8)],
-              [(0, 3, 50, 1.6, 1.0), (3, 4, 47, 1.3, .8), (6, 3, 50, 1.6, .9), (8, 6, 55, 1.4, .95), (11, 4, 50, 1.3, .8),
-               (12, 2, 47, 1.0, .8), (13, 2, 50, 1.0, .85), (14, 2, 53, 1.0, .9), (15, 2, 55, 1.0, 1.0)]],
-    "post2": [[(0, 0, 53, 1.2, 1.0), (2, 1, 48, 1.0, .75), (3, 1, 53, 1.0, .85), (6, 2, 53, 1.3, .9), (8, 7, 45, 1.2, .85),
-               (10, 1, 48, 1.0, .8), (11, 0, 53, 1.0, .8), (12, 5, 48, 1.3, .9), (14, 6, 53, 1.3, .95)],
-              [(0, 3, 50, 1.2, 1.0), (2, 4, 47, 1.0, .75), (3, 4, 50, 1.0, .85), (6, 3, 55, 1.3, .95), (8, 6, 50, 1.2, .9),
-               (10, 5, 47, 1.0, .8), (12, 2, 47, 0.8, .8), (13, 2, 50, 0.8, .85), (14, 2, 53, 0.8, .9), (15, 2, 55, 0.8, 1.0)]],
+    "post1": [[(0, 0, 45, 1.6, .9), (3, 1, 48, 1.3, .7), (6, 2, 45, 1.6, .8), (8, 0, 43, 1.4, .8), (10, 1, 48, 1.3, .7),
+               (12, 2, 45, 1.6, .8), (14, 5, 48, 1.4, .7)],
+              [(0, 3, 47, 1.6, .9), (3, 4, 43, 1.3, .7), (6, 3, 47, 1.6, .8), (8, 6, 50, 1.4, .85), (11, 4, 47, 1.3, .7),
+               (12, 2, 43, 1.0, .7), (13, 2, 47, 1.0, .75), (14, 2, 50, 1.0, .8), (15, 2, 52, 1.0, .9)]],
+    "post2": [[(0, 0, 45, 1.2, .9), (2, 1, 48, 1.0, .65), (3, 1, 50, 1.0, .75), (6, 2, 45, 1.3, .8), (8, 7, 43, 1.2, .75),
+               (10, 1, 48, 1.0, .7), (11, 0, 45, 1.0, .7), (12, 5, 48, 1.3, .8), (14, 6, 50, 1.3, .85)],
+              [(0, 3, 47, 1.2, .9), (2, 4, 43, 1.0, .65), (3, 4, 47, 1.0, .75), (6, 3, 50, 1.3, .85), (8, 6, 47, 1.2, .8),
+               (10, 5, 43, 1.0, .7), (12, 2, 43, 0.8, .7), (13, 2, 47, 0.8, .75), (14, 2, 50, 0.8, .8), (15, 2, 52, 0.8, .9)]],
+}
+POST_SHOUTS = {   # (bar, slot, name, stack, gain)
+    "post1": [(0, 8, "hey", True, .95), (1, 4, "yeah", False, .9), (1, 11, "go", True, .95)],
+    "post2": [(0, 5, "woo", True, .95), (0, 11, "go", False, .9), (1, 2, "comeon", False, .9), (1, 9, "letsgo", True, 1.0)],
 }
 
 
@@ -1241,15 +1473,12 @@ def sec_chops(name):
         t_bar = s["t0"] + bi * BAR
         for j, (slot, src, note, l16, g) in enumerate(bar):
             lid, si = CHOP_SRC[src]
-            med = get_an(lid)["mmed"]
-            nn = float(note)
-            if nn - med > 12.0:
-                nn -= 12
-            fm = 1.0 + .03 * ((j % 3) - 1)
-            y, ts = render_syl(lid, si, l16 * S16 + .03, nn, nn + (.4 if g > .9 else 0), formant=fm,
+            y, ts = render_syl(lid, si, l16 * S16 + .03, float(note), float(note) + (.4 if g > .85 else 0),
                                seed=seed_of(name, bi, j), vmax=2.0)
             evs.append(ev("ad_chop", t_bar + slot * S16 + ts + float(np.random.default_rng(seed_of(name, bi, j)).normal(0, .004)),
-                          normalize(y, .10), g, [-.5, .5, -.2, .3][j % 4]))
+                          nl(y), g * .8, [-.5, .5, -.2, .3][j % 4]))
+    for bi, slot, nm, stack, g in POST_SHOUTS[name]:
+        evs += shout_events("ad_shout", nm, s["t0"] + bi * BAR + slot * S16, g, stack, 0.0, maxdur=.55)
     return evs
 
 
@@ -1270,7 +1499,23 @@ def sec_swell(sec_from, sec_to, note):
     mix = mix * amp
     mix[:, -int(.06 * SR):] *= np.linspace(1, 0, int(.06 * SR))
     mix = normalize(mix, .10)
-    return [ev("ad_swell", t_end - L / SR - .02, mix, .9)]
+    return [ev("ad_swell", t_end - L / SR - .02, mix, .75)]
+
+
+def sec_stutter(sec_from, sec_to, src):
+    """Stutter edit in the last beat before the downbeat of sec_to: one syllable of the hook repeated 16th, 16th, 4 x 32nd,
+    rising in pitch and level, the last hit ends exactly on the downbeat."""
+    t_end = SEC[sec_to]["t0"]
+    lid, si = src
+    hits = [(0.0, .15), (.15, .15), (.30, .075), (.375, .075), (.45, .075), (.525, .075)]
+    notes = [43, 45, 48, 50, 52, 55]
+    evs = []
+    for j, ((off, dur), m) in enumerate(zip(hits, notes)):
+        y, ts = render_syl(lid, si, dur + .02, float(m), float(m) + 1.0, seed=seed_of(sec_to, "stut", j), vmax=1.5)
+        y = fade_edges(y, 2)
+        evs.append(ev("ad_shout", t_end - BEAT + off + ts, nl(y), .75 + .09 * j, [-.2, .2][j % 2]))
+    # a closing "whoop" pitch rise under it: the same syllable, longer, glissando up an octave
+    return evs
 
 
 # ================================================================== processing
@@ -1356,10 +1601,10 @@ def saturate(x, k):
 
 
 STYLE = {
-    "rap": dict(hp=85, eq=[(240, -2.0, .8), (3000, 2.0, .8)], hs=(6500, -4.0), lp=10000, deess=-31, comp=(-23, 3.0, 6, 70), sat=1.8, plate=(.85, -19, .012, .5), delay=None),
-    "sung": dict(hp=85, eq=[(260, -1.5, .8), (3000, 2.0, .8)], hs=(6500, -4.0), lp=10000, deess=-31, comp=(-24, 3.0, 10, 110), sat=1.6, plate=(2.3, -14, .022, .55), delay=-17),
-    "intro": dict(hp=80, eq=[(250, -1.5, .8), (3000, 2.5, .8)], hs=(6500, -4.0), lp=10000, deess=-31, comp=(-24, 3.0, 8, 100), sat=1.4, plate=(1.5, -17, .02, .5), delay=None),
-    "outro": dict(hp=70, eq=[(170, 2.0, .7), (3000, 2.5, .8)], hs=(7000, -3.5), lp=9500, deess=-33, comp=(-26, 2.5, 12, 160), sat=1.3, plate=(3.4, -9.5, .03, .4), delay=None),
+    "rap": dict(hp=90, eq=[(280, -2.0, .8), (3200, 3.5, .7)], hs=(6500, -3.5), lp=10500, deess=-30, trans=3.0, comp=(-22, 3.0, 6, 70), par=-9, sat=1.5, plate=(.55, -23, .008, .5), delay=None),
+    "sung": dict(hp=90, eq=[(280, -1.5, .8), (3200, 3.5, .7)], hs=(6500, -3.5), lp=10500, deess=-30, trans=2.5, comp=(-23, 3.0, 10, 110), par=-10, sat=1.4, plate=(1.8, -19, .015, .5), delay=None),
+    "intro": dict(hp=80, eq=[(250, -1.5, .8), (3200, 3.0, .7)], hs=(6500, -3.5), lp=10500, deess=-30, trans=2.5, comp=(-24, 3.0, 8, 100), par=-10, sat=1.3, plate=(1.2, -19, .012, .5), delay=None),
+    "outro": dict(hp=70, eq=[(170, 2.0, .7), (3000, 3.0, .8)], hs=(7000, -3.5), lp=9500, deess=-32, trans=1.5, comp=(-26, 2.5, 12, 160), sat=1.3, plate=(3.4, -9.5, .03, .4), delay=None),
     "dbl_rap": dict(hp=100, eq=[(260, -2.0, .8), (3000, 2.5, .8)], hs=(6500, -4.5), lp=10000, deess=-32, comp=(-24, 3.0, 8, 90), sat=1.4, plate=(1.1, -15, .015, .5), delay=None),
     "dbl_sung": dict(hp=100, eq=[(260, -2.0, .8), (3000, 2.5, .8)], hs=(6500, -4.5), lp=10000, deess=-32, comp=(-24, 3.0, 10, 110), sat=1.4, plate=(2.2, -13.5, .022, .55), delay=-19),
     "harm": dict(hp=110, eq=[(300, -2.0, .8), (3200, 2.0, .8)], hs=(6500, -4.5), lp=9500, deess=-32, comp=(-25, 3.0, 10, 120), sat=1.2, plate=(2.4, -11, .025, .5), delay=-19),
@@ -1377,7 +1622,7 @@ BUSES = {
     "ad_echo": ("vox_adlib", "echo"), "ad_chop": ("vox_adlib", "chop"), "ad_swell": ("vox_adlib", "swell"),
     "ad_whisper": ("vox_adlib", "whisper"),
 }
-STEM_GAIN = {"vox_lead": 2.4, "vox_double": 2.0, "vox_harm": 1.9, "vox_gang": 2.2, "vox_adlib": 1.7}
+STEM_GAIN = {"vox_lead": 2.0, "vox_double": 2.0, "vox_harm": 1.9, "vox_gang": 2.2, "vox_adlib": 1.7}
 # section-wise level after the processing chain (compression would otherwise flatten the build-up of the choruses)
 SEC_GAIN = {
     "vox_lead": {"chorus1": 1.0, "chorus2": 1.05, "chorus3": 1.12, "bridge": .92, "outro": .95},
@@ -1413,14 +1658,38 @@ def comp_board(c):
     return Pedalboard([Compressor(threshold_db=c[0], ratio=c[1], attack_ms=c[2], release_ms=c[3])])
 
 
+def transient_boost(x, amt_db=3.0, fast_ms=1.2, slow_ms=22.0):
+    """Lift onsets (consonant bursts, syllable attacks): gain follows how far a fast envelope is above a slow one."""
+    gmax = 10 ** (amt_db / 20) - 1
+    af = 1 - np.exp(-1 / (fast_ms / 1000 * SR))
+    as_ = 1 - np.exp(-1 / (slow_ms / 1000 * SR))
+    ag = 1 - np.exp(-1 / (.002 * SR))
+    out = np.empty_like(x)
+    for c in range(x.shape[0]):
+        a = np.abs(x[c])
+        ef = lfilter([af], [1, -(1 - af)], a)
+        es = lfilter([as_], [1, -(1 - as_)], a)
+        g = np.clip((ef / (es + 2e-3) - 1.15) / .7, 0, 1)
+        g = lfilter([ag], [1, -(1 - ag)], g)
+        out[c] = x[c] * (1 + gmax * g)
+    return out
+
+
 def vchain(x, style):
-    """x (2, M) float32 dry bus -> processed (2, M): EQ, de-ess, compression, saturation, plate and delay sends."""
+    """x (2, M) float32 dry bus -> processed (2, M): EQ, transient lift, de-ess, serial + parallel compression,
+    saturation, plate and delay sends."""
     p = STYLE[style]
     y = eq_board(p)(x.astype(np.float32), SR).astype(np.float64)
+    if p.get("trans"):
+        y = transient_boost(y, p["trans"])
     if p["deess"] is not None:
         y = deess(y, p["deess"])
+    y_pre = y
     if p["comp"] is not None:
         y = comp_board(p["comp"])(y.astype(np.float32), SR).astype(np.float64)
+    if p.get("par") is not None:
+        pc = comp_board((-36.0, 8.0, 2.0, 80.0))(y_pre.astype(np.float32), SR).astype(np.float64)
+        y = y + pc * 10 ** (p["par"] / 20)
     y = saturate(y, p["sat"])
     y = lp(y, p["lp"], 2)
     mono = y.mean(0)
@@ -1496,6 +1765,8 @@ def run_task(task):
         return sec_chops(task[1]), []
     if kind == "swell":
         return sec_swell(task[1], task[2], task[3]), []
+    if kind == "stutter":
+        return sec_stutter(task[1], task[2], task[3]), []
     raise ValueError(kind)
 
 
@@ -1530,9 +1801,8 @@ def main():
     t_start = time.time()
     STEMS.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
-    ans = analyze_all(a.workers)
-    BANK.update(build_bank(ans))
-    print("ad-lib material:", {k: v for k, v in BANK.items()}, f"({time.time() - t_start:.0f}s analysis)")
+    analyze_all(a.workers)
+    print(f"analysis ready ({time.time() - t_start:.0f}s)")
     on = lambda name: not only or name in only
     tasks = [("bar", bi) for bi, b in enumerate(TL) if b["line"] and on(b["section"])]
     for name in ("post1", "post2"):
@@ -1541,6 +1811,9 @@ def main():
     for sf, st, note in (("pre1", "chorus1", 53), ("pre2", "chorus2", 53), ("bridge", "chorus3", 55)):
         if on(sf):
             tasks.append(("swell", sf, st, note))
+    for sf, st, src in (("pre1", "chorus1", ("ch1", 0)), ("pre2", "chorus2", ("ch1", 2)), ("bridge", "chorus3", ("ch5", 0))):
+        if on(sf):
+            tasks.append(("stutter", sf, st, src))
     from multiprocessing import get_context
     with get_context("fork").Pool(a.workers) as pool:
         results = pool.map(run_task, tasks, chunksize=1)
@@ -1575,7 +1848,7 @@ def main():
         stats[stem] = (float(np.abs(x).max()), r)
         print(f"{stem}: {path.name} peak {np.abs(x).max():.3f} rms(active) {r:.4f} ({20 * np.log10(r + 1e-12):.1f} dBFS)")
     with open(WORK / "c_report.pkl", "wb") as f:
-        pickle.dump(dict(logs=logs, bank=dict(BANK), only=only, stats=stats), f)
+        pickle.dump(dict(logs=logs, only=only, stats=stats), f)
     print(f"done in {time.time() - t_start:.0f}s")
 
 
