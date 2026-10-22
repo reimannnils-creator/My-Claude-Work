@@ -10,7 +10,7 @@
  *   open        eye openness 0..1 (blink is added automatically unless blink:false)
  *   mouth       0..1 mouth opening (use f.a.vox*k for lip sync), smile -1..1
  *   armL, armR  shoulder angle in degrees: 0 hangs down, 90 sideways, 180 straight up. elbowL/elbowR bend in degrees
- *   legs        'hang' (default) | 'dance' (kicks with t) | 'stand'
+ *   legs        'hang' (default) | 'dance' (kicks with t)
  *   squash      -0.3..0.3 (positive = squash wide and short, negative = stretch tall)
  *   tint        torso colour, glow colour (eyes)  eye = '#27e1ff'
  *   bars        array 0..1 for the chest equaliser (e.g. f.spec slice); pulse 0..1 antenna pulse
@@ -75,6 +75,7 @@
     let open = o.open ?? 1;
     if (o.blink !== false) { const per = 3.3, k = Math.floor(t / per), ph = t - k * per, at = 0.4 + V.rand(k, 5) * 2.2; if (ph > at && ph < at + 0.16) open *= Math.abs(1 - (ph - at) / 0.08) * 0.95 + 0.05; }
     const out = {};
+    const base = ctx.getTransform();
     ctx.save();
     if (o.alpha != null) ctx.globalAlpha *= o.alpha;
     ctx.translate(x, y + hover * s); ctx.rotate(o.rot || 0); ctx.scale(s * flip * (1 + sq), s * (1 - sq)); // flip mirrors the whole figure
@@ -107,10 +108,11 @@
       const v = bars ? clamp(bars[i] ?? 0.2) : 0.3 + 0.5 * Math.abs(Math.sin(t * 5 + i * 1.7));
       const h = 8 + v * 34; ctx.fillStyle = [eyeCol, "#ffd23f", "#ff7ac8", "#9dff3c", eyeCol][i]; V.rr(ctx, -30 + i * 14, 84 - h, 9, h, 4); ctx.fill();
     }
+    const toCanvas = (pt) => { const q = base.inverse().multiply(ctx.getTransform()).transformPoint(new DOMPoint(pt.x, pt.y)); return { x: q.x, y: q.y }; };
     // arms (behind the head)
-    out.handL = arm(ctx, -1, armL, o.elbowL ?? 14, tint, tint);
-    out.handR = arm(ctx, 1, armR, o.elbowR ?? 14, tint, tint);
-    if (acc.mic) { const h = out.handR; ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(-0.5); ctx.fillStyle = "#2a2f5c"; ctx.strokeStyle = OUT; ctx.lineWidth = 5; V.rr(ctx, -9, -10, 18, 58, 8); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#cfd3ff"; ctx.beginPath(); ctx.arc(0, -22, 21, 0, V.TAU); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    const hL = arm(ctx, -1, armL, o.elbowL ?? 14, tint, tint), hR = arm(ctx, 1, armR, o.elbowR ?? 14, tint, tint);
+    out.handL = toCanvas(hL); out.handR = toCanvas(hR); // canvas (design) coordinates
+    if (acc.mic) { const h = hR; ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(-0.5); ctx.fillStyle = "#2a2f5c"; ctx.strokeStyle = OUT; ctx.lineWidth = 5; V.rr(ctx, -9, -10, 18, 58, 8); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#cfd3ff"; ctx.beginPath(); ctx.arc(0, -22, 21, 0, V.TAU); ctx.fill(); ctx.stroke(); ctx.restore(); }
 
     // neck
     ctx.fillStyle = "#b9b3f0"; ctx.strokeStyle = OUT; ctx.lineWidth = 5; V.rr(ctx, -22, -22, 44, 34, 8); ctx.fill(); ctx.stroke();

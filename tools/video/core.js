@@ -64,12 +64,17 @@
   };
   const hex2rgb = (h) => { h = h.replace("#", ""); if (h.length === 3) h = h.split("").map((c) => c + c).join(""); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   V.rgb = hex2rgb;
-  V.rgba = (c, a = 1) => { if (c[0] !== "#") return c; const [r, g, b] = hex2rgb(c); return `rgba(${r},${g},${b},${a})`; };
-  V.mix = (c1, c2, k) => { const a = hex2rgb(c1), b = hex2rgb(c2); return `rgb(${Math.round(lerp(a[0], b[0], k))},${Math.round(lerp(a[1], b[1], k))},${Math.round(lerp(a[2], b[2], k))})`; };
+  const toHex = (r, g, b) => "#" + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+  V.rgba = (c, a = 1) => {
+    if (c[0] === "#") { const [r, g, b] = hex2rgb(c); return `rgba(${r},${g},${b},${a})`; }
+    const m = c.match(/rgba?\(([^,]+),([^,]+),([^,)]+)/); // rgb()/rgba() strings: replace the alpha
+    return m ? `rgba(${m[1].trim()},${m[2].trim()},${m[3].trim()},${a})` : c;
+  };
+  V.mix = (c1, c2, k) => { const a = hex2rgb(c1), b = hex2rgb(c2); return toHex(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)); };
   V.hsl = (h, s = 90, l = 60, a = 1) => `hsla(${((h % 360) + 360) % 360},${s}%,${l}%,${a})`;
-  V.shade = (c, k) => { // k<0 darker, k>0 lighter
+  V.shade = (c, k) => { // k<0 darker, k>0 lighter (returns hex)
     const [r, g, b] = hex2rgb(c); const t = k < 0 ? 0 : 255, p = Math.abs(k);
-    return `rgb(${Math.round(lerp(r, t, p))},${Math.round(lerp(g, t, p))},${Math.round(lerp(b, t, p))})`;
+    return toHex(lerp(r, t, p), lerp(g, t, p), lerp(b, t, p));
   };
 
   /** Colour palette per section (bg0 top / bg1 bottom, accents). */

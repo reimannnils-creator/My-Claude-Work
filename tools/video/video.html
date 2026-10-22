@@ -56,7 +56,7 @@
   /** Render API for the frame grabber. */
   window.renderFrame = function (t) {
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    const t0 = performance.now(); V.draw(ctx, t); return performance.now() - t0;
+    const t0 = performance.now(); V.draw(ctx, t); ctx.getImageData(0, 0, 1, 1); /* force rasterisation so the timing is real */ return performance.now() - t0;
   };
   window.setRenderScale = setScale;
   window.__ready = true;
