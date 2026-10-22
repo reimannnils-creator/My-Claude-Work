@@ -205,8 +205,8 @@
     for (let i = 0; i < nB; i++) { const sp = 70 + rnd(i, 1) * 140, y = 960 - ((t * sp * (1 + 0.4 * v) + rnd(i, 3) * 900) % 900), x = rnd(i, 4) * 1700 + 96; ctx.fillStyle = A(C.paper, 0.18 + 0.2 * rnd(i, 5)); ctx.fillRect(x, y, 2 + rnd(i, 6) * 3, 2 + rnd(i, 6) * 3); }
     // effort dial
     const lvl0 = prog(bt, 0.25, v ? 1.0 : 1.25, E.inOut3), over = bt > (v ? 1.0 : 1.25) ? 0.016 * sin(bt * 60) : 0, lvl = clamp(lvl0 + over, 0, 1.03);
-    let k = snap(ctx, 600, 540, bt, 0.1, 0.5, 0.88);
-    if (k > 0) dial(ctx, 600, 540, 290, lvl, bt, f, X);
+    let k = snap(ctx, 600, 530, bt, 0.1, 0.5, 0.88);
+    if (k > 0) dial(ctx, 600, 530, 316, lvl, bt, f, X);
     ctx.restore();
     // reasoning panel(s) with cycling hairline diagrams
     const per = v ? 0.3 : 0.6, di = Math.floor(Math.max(0, bt - 0.3) / per), dstart = 0.3 + di * per;
@@ -234,7 +234,7 @@
     ctx.restore();
     P();
   }
-  function ps0(bt, f, X) { return { x: 1290, y: 700 + 30 * (bt / BAR), r: 115, shape: "sphere", spin: 0.9, halo: 0.6, energy: 0.6 + 0.3 * X.v }; }
+  function ps0(bt, f, X) { return { x: 1290, y: 760 + 30 * (bt / BAR), r: 110, shape: "sphere", spin: 0.9, halo: 0.6, energy: 0.6 + 0.3 * X.v }; }
 
   /* ============================================================== BAR 1 */
   const NETS = {};
@@ -302,8 +302,8 @@
   let TLAY = null;
   function tokenLayout(ctx) {
     if (TLAY) return TLAY;
-    ctx.save(); ctx.font = "800 72px Inter, 'Liberation Sans', sans-serif";
-    const w = TOK.map((s) => ctx.measureText(s).width + 56); ctx.restore();
+    ctx.save(); ctx.font = "800 84px Inter, 'Liberation Sans', sans-serif";
+    const w = TOK.map((s) => ctx.measureText(s).width + 60); ctx.restore();
     let total = 0; w.forEach((x, i) => (total += x + (i ? (GAP[i] ? 32 : 8) : 0)));
     let x = (1920 - total) / 2; const xs = w.map((ww, i) => { if (i) x += GAP[i] ? 32 : 8; const c = x + ww / 2; x += ww; return c; });
     return (TLAY = { w, xs });
@@ -319,7 +319,7 @@
     txt(ctx, label, x, y + size * 0.34, size, filled ? C.ink : dim ? C.dim : C.paper, { align: "center", weight: 800 });
   }
   function bar2(ctx, f, bt, st, P, X) {
-    const t = f.t, v = X.v, L = tokenLayout(ctx), rowY = 360, h = 124;
+    const t = f.t, v = X.v, L = tokenLayout(ctx), rowY = 360, h = 140;
     head(ctx, bt, "03 / 04", "TOKENS");
     const tl = (i) => (v ? 0.3 + i * 0.15 : 0.3 + i * 0.27);
     // stream of small tokens in the back (hairline boxes, mono)
@@ -341,7 +341,7 @@
     for (let i = 0; i < 7; i++) {
       if (bt < tl(i)) continue;
       const age = bt - tl(i), x = L.xs[i], sq = 1 + 0.14 * Math.exp(-age * 10) * cos(age * 26), wave = full ? 6 * f.pulse * (0.4 + 0.6 * sin(i)) : 0;
-      ctx.save(); ctx.translate(x, rowY - wave); ctx.scale(sq, 2 - sq); chip(ctx, 0, 0, L.w[i], h, TOK[i], 72, true, false); ctx.restore();
+      ctx.save(); ctx.translate(x, rowY - wave); ctx.scale(sq, 2 - sq); chip(ctx, 0, 0, L.w[i], h, TOK[i], 84, true, false); ctx.restore();
       ring(ctx, x, rowY, age, L.w[i] * 0.7, C.paper, 1.5, 0.4); pts(ctx, x, rowY, age, 14, 110, 4);
       const pk = prog(age, 0.12, 0.4);
       if (pk > 0) { ctx.save(); ctx.globalAlpha *= pk; mono(ctx, "p " + PROB[i], x, rowY + h / 2 + 34, 20, C.mute, { align: "center" }); hline(ctx, x - L.w[i] / 2, rowY + h / 2 + 10, x + L.w[i] / 2, rowY + h / 2 + 10, C.line, 1); ctx.restore(); }
@@ -352,7 +352,7 @@
       const u = clamp((bt - T0) / 0.5), e = E.in2(u) * 0.35 + E.out3(u) * 0.65, s0 = STARTS[i], px = L.xs[i], py = rowY, cx = (s0[0] + px) / 2, cy = Math.min(s0[1], py) - 200;
       const x = (1 - e) * (1 - e) * s0[0] + 2 * (1 - e) * e * cx + e * e * px, y = (1 - e) * (1 - e) * s0[1] + 2 * (1 - e) * e * cy + e * e * py;
       ctx.save(); ctx.globalAlpha = 0.25 * (1 - u); hline(ctx, x, y, lerp(x, s0[0], 0.25), lerp(y, s0[1], 0.25), C.paper, 3); ctx.restore();
-      ctx.save(); ctx.translate(x, y); ctx.rotate((1 - u) * (i % 2 ? 0.5 : -0.5)); chip(ctx, 0, 0, L.w[i], h, TOK[i], 72, false, false); ctx.restore();
+      ctx.save(); ctx.translate(x, y); ctx.rotate((1 - u) * (i % 2 ? 0.5 : -0.5)); chip(ctx, 0, 0, L.w[i], h, TOK[i], 84, false, false); ctx.restore();
     }
     // rejected filler tokens
     DECOYS[v].forEach(([word, slot, tb, side], di) => {
@@ -519,8 +519,8 @@
     B.draw(ctx, f, bt, state, () => presence(ctx, f, state, extra), X);
     ctx.restore();
     // zoom echo: ghost trails pulling towards the centre during the riser (stronger in pre2)
-    if (riser > 0.12 || (v && T > 0.55)) {
-      const amt = clamp(Math.max(riser, v ? (T - 0.55) * 1.2 : 0)), cvs = ctx.canvas, sc0 = cvs.width / 1920;
+    if (riser > 0.12) {
+      const amt = clamp(riser), cvs = ctx.canvas, sc0 = cvs.width / 1920;
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
       (v ? [1.08] : [1.06]).forEach((z) => { ctx.globalAlpha = 0.26 * amt * (1 + 0.5 * v); const w = cvs.width * z, h = cvs.height * z; ctx.drawImage(cvs, 0, 0, cvs.width, cvs.height, (cvs.width - w) / 2, (cvs.height - h) / 2, w, h); });
       ctx.restore();
