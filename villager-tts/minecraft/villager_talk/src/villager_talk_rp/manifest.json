@@ -1,0 +1,39 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Villager Talk 0.1.0 preview",
+    "description": "Villager-Stimme (Sounds) für Villager Talk",
+    "uuid": "be3ed5dd-f438-4baa-aecb-4c77106a93fe",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      50
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "5d32d826-a266-40b9-ad29-64653ec35ca8",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "dd0290ae-4ff2-4694-a4a3-eb98d0cf5b6f",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ]
+}

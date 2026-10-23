@@ -517,5 +517,5 @@
  "hop_length": 256,
  "default_speaker_id": 0,
  "piper_version": "1.5.0",
- "dataset": "villager-news (fine-tuned from en_US-lessac-medium)"
+ "dataset": "villager-news (fine-tuned from en_US-lessac-medium; weights = mean of epoch 6 and epoch 15)"
 }

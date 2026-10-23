@@ -1,0 +1,10 @@
+numpy
+scipy
+pyworld
+setuptools<81
+piper-tts>=1.3
+faster-whisper
+sounddevice
+websockets
+anthropic>=0.70
+cryptography

@@ -1,0 +1,58 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Villager Talk 0.1.0 preview",
+    "description": "Mit Villagern sprechen – Claude Haiku 5.5 + Villager-Stimme (Brücke am PC). /vt:help",
+    "uuid": "dd0290ae-4ff2-4694-a4a3-eb98d0cf5b6f",
+    "version": [
+      0,
+      1,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      50
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "1789052e-1b2a-457a-ad91-7bd155df0479",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "entry": "scripts/main.js",
+      "uuid": "5442b83f-4d86-421f-9c4e-d11c0cfe28cc",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "be3ed5dd-f438-4baa-aecb-4c77106a93fe",
+      "version": [
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.10.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.2.0"
+    }
+  ]
+}

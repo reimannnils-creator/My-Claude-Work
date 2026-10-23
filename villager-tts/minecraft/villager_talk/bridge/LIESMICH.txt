@@ -1,0 +1,58 @@
+VILLAGER TALK – mit Minecraft-Villagern sprechen
+================================================
+
+Zwei Teile gehören zusammen:
+  1. "Villager Talk 0.1.0 preview.mcaddon"  – das Add-on für Minecraft Bedrock
+  2. dieser Ordner (die Brücke)              – läuft auf einem PC/Mac: Mikrofon, Claude, Villager-Stimme
+
+Ein Add-on allein kann in Bedrock weder das Mikrofon hören noch selbst ins Internet; dafür ist die Brücke da.
+
+EINRICHTEN (einmalig)
+---------------------
+1. Python 3.12 (oder 3.11) installieren: https://www.python.org/downloads/
+   Windows: beim Installieren den Haken "Add python.exe to PATH" setzen.
+2. Diesen Ordner irgendwohin entpacken.
+3. Starten:
+     Windows:  start_windows.bat doppelklicken
+     macOS:    start_mac.command doppelklicken (beim ersten Mal: Rechtsklick > Öffnen)
+     Linux:    ./start_linux.sh
+   Der erste Start installiert alles (einige Minuten) und lädt beim ersten Gespräch die
+   Spracherkennung (~460 MB) und für Deutsch die deutsche Stimme (~60 MB).
+4. Minecraft:
+   - Add-on importieren (Doppelklick auf die .mcaddon), in der Welt Verhaltens- UND Ressourcenpaket aktivieren.
+   - In der Welt "Cheats aktivieren" einschalten (nötig für /connect).
+   - Einstellungen > Allgemein > "Verschlüsselte WebSockets erforderlich" AUSschalten.
+     (Oder die Brücke mit  --encrypt  starten, dann darf die Einstellung an bleiben – experimentell.)
+
+SPIELEN
+-------
+- Brücke starten, dann in Minecraft im Chat:   /connect localhost:19131
+- Zu einem Villager gehen. Unten erscheint "<Name> hört dir zu – sprich einfach."
+- Einfach sprechen (Deutsch oder Englisch). Der Villager dreht sich zu dir, sagt "Hm?", überlegt
+  ("Hmmm..."), und antwortet: mit seiner Stimme aus dem PC-Lautsprecher und als Sprechblase über dem Kopf.
+- Statt sprechen kannst du auch in den Chat schreiben, wenn du neben einem Villager stehst.
+- Jeder Villager hat einen Namen, einen Beruf, eine eigene Stimme (normal / tief / hoch; Babys hoch)
+  und merkt sich die letzten 10 Wortwechsel mit dir.
+- Ohne Brücke: /vt:talk – der nächste Villager plaudert ein paar fertige Sätze.
+- /vt:help zeigt Hilfe und ob die Brücke verbunden ist, /vt:debug zeigt, was das Add-on sieht.
+
+MINECRAFT AUF IPAD / HANDY / KONSOLE
+------------------------------------
+Die Brücke läuft auf dem PC im selben WLAN:  /connect <IP-Adresse des PCs>:19131
+(IP unter Windows: "ipconfig" in der Eingabeaufforderung; die Windows-Firewall fragt beim ersten Start –
+"Zulassen" wählen). Mikrofon und Stimme sind dann die des PCs.
+
+OPTIONEN (an start_windows.bat / start_mac.command anhängen oder in der Konsole)
+--------
+  --ptt              Push-to-Talk: Enter drücken, sprechen, Enter drücken
+  --no-mic           nur Chat, kein Mikrofon
+  --mic NUMMER       anderes Mikrofon (Liste: --list-devices)
+  --stt-model base   schnellere, etwas ungenauere Spracherkennung
+  --port 19131       anderer Port
+  --test             ohne Minecraft im Terminal ausprobieren
+
+API-KEY
+-------
+Dein Claude-API-Key steht in villager_talk_bridge.py (Zeile API_KEY). Gib den Ordner nicht weiter –
+wer ihn hat, kann auf deine Kosten Claude benutzen. Antworten kommen von Claude Haiku 5.5
+(kurz, ca. 1 Sekunde, sehr günstig).

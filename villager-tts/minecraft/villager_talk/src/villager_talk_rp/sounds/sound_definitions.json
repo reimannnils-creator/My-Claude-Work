@@ -1,0 +1,689 @@
+{
+ "format_version": "1.20.20",
+ "sound_definitions": {
+  "villager_talk.villager.hm": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/hm",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.think": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/think",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.bye": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/bye",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_00": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_00",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_01": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_01",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_02": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_02",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_03": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_03",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_04": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_04",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_05": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_05",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_06": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_06",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_07": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_07",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_08": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_08",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_09": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_09",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_10": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_10",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_11": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_11",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_12": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_12",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_13": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_13",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_14": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_14",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.villager.line_15": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/villager/line_15",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.hm": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/hm",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.think": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/think",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.bye": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/bye",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_00": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_00",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_01": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_01",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_02": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_02",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_03": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_03",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_04": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_04",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_05": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_05",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_06": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_06",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_07": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_07",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_08": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_08",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_09": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_09",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_10": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_10",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_11": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_11",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_12": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_12",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_13": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_13",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_14": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_14",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.tief.line_15": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/tief/line_15",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.hm": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/hm",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.think": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/think",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.bye": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/bye",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_00": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_00",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_01": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_01",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_02": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_02",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_03": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_03",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_04": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_04",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_05": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_05",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_06": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_06",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_07": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_07",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_08": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_08",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_09": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_09",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_10": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_10",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_11": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_11",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_12": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_12",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_13": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_13",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_14": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_14",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  },
+  "villager_talk.hoch.line_15": {
+   "category": "neutral",
+   "min_distance": 2.0,
+   "max_distance": 24.0,
+   "sounds": [
+    {
+     "name": "sounds/villager_talk/hoch/line_15",
+     "volume": 1.0,
+     "load_on_low_memory": true
+    }
+   ]
+  }
+ }
+}

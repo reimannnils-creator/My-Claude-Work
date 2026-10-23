@@ -51,6 +51,11 @@ alles – onnxruntime, Phonemizer (eSpeak, nur de/en) und beide Stimmen (8-Bit-g
 Verständlichkeit wie das Original). Kein Netz nötig. Neu bauen:
 `python tools/prepare_offline_assets.py ORDNER && node web/speech/build.mjs --offline ORDNER`.
 
+**Minecraft – mit Villagern sprechen:** [`minecraft/villager_talk/`](minecraft/villager_talk) – Add-on (Sprechblasen,
+Villager drehen sich zu dir, Villager-Stimme) + Brücke für den PC (Mikrofon → Whisper → Claude Haiku 5.5 → Villager-TTS,
+Verbindung per `/connect`). Anleitung: `minecraft/villager_talk/bridge/LIESMICH.txt`. Der API-Key kommt nie ins Repo:
+`python minecraft/villager_talk/bridge/build_bridge.py --key-file KEY --out DIR` baut das persönliche Paket.
+
 Fertige Hörproben liegen in [`examples/`](examples) (`python examples/make_demos.py` erzeugt sie neu).
 
 ### Python
