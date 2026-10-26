@@ -1,0 +1,14 @@
+{
+  "name": "CopilotKit App",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": { "label": "CopilotKit App", "onAutoForward": "openBrowser" }
+  },
+  "secrets": {
+    "ANTHROPIC_API_KEY": {
+      "description": "Anthropic API-Key für den Agent (als Codespaces-Secret anlegen)"
+    }
+  }
+}
