@@ -5,14 +5,14 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | # | Format | Look | Ton |
 |---|--------|------|-----|
 | 1 | **Math Bites**: Mathe-Probleme und -Kuriositäten rund um π, Infinitesimalrechnung, `0.000…1` & Co. Später auch Mathe × Natur | schwarzer Hintergrund, Neon-Farben **gelb / hellgrün / rot / blau**, nur geometrische Grafiken und ein einfacher gelber Host-Stickman | ruhige, neugierige Erzählstimme + sanfte Glocken-Musik |
-| 2 | **Minecraft Stickman**: lustige Sketche mit Stickmans, Minecraft-Blöcke und -Texturen als Requisiten | weißer Stickman mit schwarzem Outline in einer Minecraft-Welt (echte Texturen), Sprechblasen, Item-Tooltips, Scoreboard | Erzähler + Stickman-Stimme, Klötzchen-Soundeffekte, Piano-Loop |
+| 2 | **Minecraft Stickman**: lustige Sketche mit Stickmans, Minecraft-Blöcke und -Texturen als Requisiten | weißer Stickman mit schwarzem Outline in einer Minecraft-Welt (echte Texturen), Sprechblasen, Item-Tooltips, Scoreboard | Erzähler (`sunny`) + Stickman-Stimme (`honey`), Klötzchen-Soundeffekte, Piano-Loop |
 
 ## Fertige Episoden
 
 | Episode | Länge | Idee | Video |
 |---------|-------|------|-------|
 | [`01_math_zero-point-zero-one`](episodes/01_math_zero-point-zero-one/script.md) | 41,7 s | Ist `0.000…1` (unendlich viele Nullen, dann eine 1) eine Zahl? → nein, sie ist 0. Dazu `0.999… = 1`, Infinitesimale, Teaser auf π in Flüssen | `episodes/01_math_zero-point-zero-one/out/*.mp4` |
-| [`02_minecraft_dig-straight-down`](episodes/02_minecraft_dig-straight-down/script.md) | 29,2 s | *Never dig straight down.* Diamanten, Holzspitzhacke, null Drop, Creeper fällt durch den Schacht und baut besser ab als du | `episodes/02_minecraft_dig-straight-down/out/*.mp4` |
+| [`02_minecraft_dig-straight-down`](episodes/02_minecraft_dig-straight-down/script.md) | 27,3 s | *Never dig straight down.* Diamanten (von Anfang an im Boden sichtbar), Holzspitzhacke, null Drop, Creeper fällt durch den Schacht und baut besser ab als du. Ende: „Follow for more!“ | `episodes/02_minecraft_dig-straight-down/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 
@@ -54,6 +54,10 @@ python3 pipeline/pack_textures.py episodes/02_minecraft_dig-straight-down   # be
 - 1 Block = 120 px, Stickman = 2 Blöcke hoch (wie der Spieler). Weiß + schwarzer Outline, damit er auf jedem Block lesbar bleibt.
 - Stickman-Zeilen als **Sprechblasen**, Erzähler als **Karaoke-Untertitel**. Item-Tooltips, Scoreboard und Buttons in der Minecraft-Bitmap-Schrift.
 - Sketch-Aufbau: Regel/Hook → Selbstüberschätzung → Fund → Fehler → Pointe mit Sound-Gag → Score → Follow.
+
+- Kein Kanal-Wasserzeichen im Bild, nur der kleine Serien-Tag oben.
+
+**Mathe-Ton**: bewusst ohne Rausch-Effekte (keine Noise-Whooshes). Nur tonale Klänge (Ticks, Pops, Glocken), damit die Stimme klar bleibt; Tick-Fluten werden auf ≥ 90 ms Abstand ausgedünnt.
 
 **Beide**: Shorts-Safe-Zone beachten. Oben ~250 px und unten ~330 px bleiben frei von wichtigem Inhalt (YouTube-Overlays), Untertitel liegen bei y≈1110–1420.
 

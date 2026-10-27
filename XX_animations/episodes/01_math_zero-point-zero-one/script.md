@@ -31,6 +31,8 @@ Der gelbe Host-Stickman unten links denkt, zuckt mit den Schultern, zeigt und ju
 
 ## Technik
 
+- **Ton ohne Rauschen:** keine Noise-Effekte im Mix. Nur Ticks, Pops, Dings und Glockenmusik (tonal). Die Tick-Fluten bei den Nullen/Neunen und beim Zoom sind auf mindestens 90 ms Abstand ausgedünnt, damit sie nicht wie Knistern klingen.
+
 - Events (Zeiten der Nullen, Zoom, Kuchenstücke, …) stehen zentral in `build_audio.py`; `scene.js` und die Soundeffekte lesen dieselben Zeiten.
 - Neu bauen: `./make.sh 01_math_zero-point-zero-one` (aus `XX_animations/`).
 - Stimmzeilen neu erzeugen: Text aus der Tabelle, `eleven_multilingual_v2`, `river`, speed 1.05, als `audio/voice/m1.mp3 … m6.mp3` ablegen.

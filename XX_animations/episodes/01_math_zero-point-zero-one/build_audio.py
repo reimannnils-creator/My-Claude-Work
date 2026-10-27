@@ -62,29 +62,38 @@ def sfx(x, t, g=1.0):
     mx.add_sfx(x, t, g)
 
 
+def thin(times, gap=0.09):
+    """Keep ticks at least `gap` seconds apart so a dense flood never turns into crackle."""
+    kept = []
+    for t in times:
+        if not kept or t - kept[-1] >= gap:
+            kept.append(t)
+    return kept
+
+
 sfx(A.sfx_sparkle(1318.5, 5, 0.06), 0.1, 0.5)
 
 # 0.000… : three typed digits, then a flood riser
 for i, t in enumerate(E["zeros"][:3]):
     sfx(A.sfx_tick(1500 + 300 * i), t, 0.9)
-sfx(A.sfx_whoosh(2.7, 250, 5200, True), E["zeros"][3] - 0.3, 0.55)
-for k in range(3, 60):
-    sfx(A.sfx_tick(min(2000 + 45 * k, 6500)), E["zeros"][k], 0.35)
+for k, t in enumerate(thin(E["zeros"][3:60])):
+    sfx(A.sfx_tick(min(2000 + 140 * k, 5200)), t, 0.35)
 sfx(A.sfx_pop(), E["red1_in"], 0.9)
 sfx(A.sfx_ding(784), E["red1_in"], 0.5)
-sfx(A.sfx_whoosh(0.55, 400, 4000, True), E["red1_out"], 0.7)
+sfx(A.sfx_pop(1100, 260), E["red1_out"], 0.5)
 sfx(A.sfx_ding(988), E["q_in"], 0.6)
 sfx(A.sfx_pop(900, 300), E["q_in"], 0.7)
 
 # zoom toward zero
 sfx(A.sfx_pop(), s["m2"] + 0.1, 0.8)
-sfx(A.sfx_whoosh(2.9, 200, 5000, True), E["m2_zoom0"], 0.5)
-k = 1
+k, last = 1, -1.0
 while True:
     tc = E["m2_zoom0"] + (k / Z_K) ** (1 / 3)
     if tc > E["m2_flicker"] + 0.6:
         break
-    sfx(A.sfx_tick(1300 + 70 * k), tc, 0.4)
+    if tc - last >= 0.09:
+        sfx(A.sfx_tick(1300 + 70 * k), tc, 0.4)
+        last = tc
     k += 1
 sfx(A.sfx_cricket(2), E["m2_flicker"] + 0.45, 0.9)
 sfx(A.sfx_thud(), E["m2_snap"], 0.8)
@@ -93,16 +102,14 @@ sfx(A.sfx_sparkle(1046.5, 6, 0.05), E["m2_eq"], 0.55)
 # 0.999… = 1
 for i, t in enumerate(E["nines"][:3]):
     sfx(A.sfx_tick(1500 + 300 * i), t, 0.9)
-sfx(A.sfx_whoosh(1.2, 250, 5200, True), E["nines"][3] - 0.2, 0.5)
-for k in range(3, 50):
-    sfx(A.sfx_tick(min(2000 + 50 * k, 6500)), E["nines"][k], 0.3)
+for k, t in enumerate(thin(E["nines"][3:50])):
+    sfx(A.sfx_tick(min(2000 + 140 * k, 5200)), t, 0.3)
 sfx(A.sfx_ding(1046.5), E["m3_eq"], 0.8)
 sfx(A.sfx_sparkle(1568, 6, 0.05), E["m3_eq"], 0.6)
 
 # thirds
 for key, f in [("m4_sec1", 700), ("m4_sec2", 850), ("m4_sec3", 1000)]:
     sfx(A.sfx_pop(f, f / 3), E[key], 0.8)
-sfx(A.sfx_whoosh(0.4, 500, 4500, True), E["m4_x3"] - 0.1, 0.5)
 sfx(A.sfx_pop(1000, 300), E["m4_x3"], 0.8)
 sfx(A.sfx_tick(1800), E["m4_third"], 0.7)
 sfx(A.sfx_tick(2200), E["m4_sum"], 0.7)
@@ -114,15 +121,11 @@ sfx(A.sfx_sparkle(1568, 7, 0.05), E["m4_one"], 0.7)
 for i, t in enumerate(E["m5_bar"]):
     sfx(A.sfx_pop(700 + 120 * i, 250), t, 0.7)
 sfx(A.sfx_tick(2600), E["m5_bar_end"], 0.7)
-sfx(A.sfx_whoosh(1.0, 300, 6000, True), E["m5_sliver"], 0.5)
 sfx(A.sfx_ding(1174.7), E["m5_word"], 0.7)
-sfx(A.sfx_whoosh(0.5, 600, 5000, True), E["m5_graph"] - 0.1, 0.5)
-sfx(A.sfx_whoosh(1.9, 250, 4500, True), E["m5_h0"], 0.45)
 sfx(A.sfx_ding(1318.5), E["m5_calc"], 0.7)
 sfx(A.sfx_sparkle(1568, 6, 0.05), E["m5_calc"], 0.5)
 
 # teaser
-sfx(A.sfx_whoosh(1.4, 200, 3000, True), E["m6_river"], 0.35)
 sfx(A.sfx_ding(1318.5), E["m6_pi"], 0.6)
 sfx(A.sfx_pop(), E["m6_follow"], 0.9)
 sfx(A.sfx_sparkle(1318.5, 6, 0.05), E["m6_follow"], 0.5)

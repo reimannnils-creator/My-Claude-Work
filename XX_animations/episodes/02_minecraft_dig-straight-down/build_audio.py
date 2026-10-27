@@ -18,7 +18,7 @@ SEQUENCE = [
     {"id": "s1", "voice": "voice/s1.mp3", "gap": 0.15},
     {"id": "dig", "pause": 3.3},
     {"id": "s2", "voice": "voice/s2.mp3", "gap": 0.1},
-    {"id": "cheer", "pause": 2.35},
+    {"id": "cheer", "pause": 2.0},
     {"id": "s3", "voice": "voice/s3.mp3", "over": "cheer", "offset": 0.05},
     {"id": "mine", "pause": 1.95},
     {"id": "nodrop", "pause": 0.8},
@@ -41,14 +41,14 @@ for k in range(3):
 m0 = st["mine"]
 E = dict(
     dig=dig,
-    ore_reveal=sp["s2"] + 0.78, ore_flash=sp["s2"] + 1.5,
+    ore_reveal=sp["s2"] + 0.62, ore_flash=sp["s2"] + 1.2,   # glint on "is that", flash on "DIAMONDS"
     cheer=st["cheer"],
     mine=[m0 + 0.35, m0 + 0.8, m0 + 1.25], mine_land=m0 + 1.65,
     nodrop=st["nodrop"],
     tooltip=st["n2"], tooltip_end=st["s4"],
     cr_drop=st["creeper"] + 0.05, cr_land=st["creeper"] + 0.55, cr_hiss=st["creeper"] + 0.7,
     boom=st["boom"],
-    score=st["n3"] + 0.35, follow=sp["n3"] + 1.92,
+    score=st["n3"] + 0.35, follow=sp["n3"] + 1.75,   # button on "Follow for more!"
 )
 A.write_timeline(HERE, cues, total, E)
 

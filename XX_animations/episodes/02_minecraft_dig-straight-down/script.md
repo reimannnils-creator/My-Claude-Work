@@ -1,6 +1,6 @@
 # Episode 02 – Minecraft Stickman #1: „Never dig straight down“
 
-**Länge:** 29,2 s · **Format:** 1080×1920, 30 fps · **Stimmen:** ElevenLabs `eleven_multilingual_v2`; Erzähler `spark` (speed 1.08), Stickman `storm` (speed 1.0–1.08)
+**Länge:** 27,3 s · **Format:** 1080×1920, 30 fps · **Stimmen:** ElevenLabs `eleven_multilingual_v2`; Erzähler `sunny` (speed 1.08), Stickman `honey` (speed 1.0–1.08). Gemessene Grundtonhöhe: sunny ≈ 181 Hz, honey ≈ 266 Hz, also klar unterscheidbar
 
 **Pointe:** Der Stickman findet Diamanten, baut sie mit der **Holzspitzhacke** ab (null Drop), und dann fällt ein **Creeper** durch den Schacht. Dessen Explosion baut die übrigen Erze besser ab als er: *Creeper 3 – You 0*.
 
@@ -8,18 +8,18 @@
 
 | Zeit | Zeile | Bild / Sound |
 |------|-------|--------------|
-| 0:00 | – | Hook-Titel **NEVER DIG / STRAIGHT DOWN** in der Minecraft-Schrift, Stickman steht mit Holzspitzhacke an der Oberfläche |
+| 0:00,0 | – | Hook-Titel **NEVER DIG / STRAIGHT DOWN** in der Minecraft-Schrift, Stickman steht mit Holzspitzhacke an der Oberfläche. **Das Diamanterz ist von Anfang an im Boden zu sehen** (funkelt) |
 | 0:00,4 | Erzähler: *„Rule number one of Minecraft: never dig straight down.“* | Titel-Slam (Wumms), Untertitel |
-| 0:03,8 | Stickman: *„Relax. What could possibly go wrong?“* | Sprechblase |
-| 0:06,5 | – | Er gräbt dreimal nach unten: Spitzhacke schwingt, Risstexturen, Block bricht (Chips aus der echten Blocktextur), Fall, Landung. Kamera folgt |
-| 0:09,8 | Stickman: *„Wait… is that… DIAMONDS?!“* | Stein verwandelt sich in Diamanterz, weißer Blitz + Funkeln |
-| 0:12,3 | Stickman: *„I'm rich! I'm so rich!“* | Jubelsprünge, XP-Orb-Sounds |
-| 0:14,6 | – | Dreimal draufhauen, der Erzblock bricht, er fällt ins Loch. **Nichts droppt** (Grillen + Cartoon-Posaune) |
-| 0:17,4 | Erzähler: *„Wooden pickaxe. Zero diamonds.“* | Item-Tooltip: **Wooden Pickaxe, Cannot mine Diamond Ore** |
-| 0:19,8 | Stickman: *„Seriously?“* | Genervter Blick |
-| 0:20,9 | – | Ein **Creeper** fällt durch den Schacht und landet auf seinem Kopf. Zischen, Aufblähen, Blinken, Musik setzt aus |
-| 0:23,4 | – | **BOOM**: Weißblitz, Kamerawackeln, Klötzchen-Explosion, Stickman zerfällt in Einzelteile, Krater. Drei Diamanten springen heraus |
-| 0:25,1 | Erzähler: *„The creeper just out-mined you. Follow for part two!“* | Scoreboard **Diamonds Mined: Creeper 3 / You 0**, Minecraft-Button „FOLLOW FOR PART 2“ |
+| 0:03,7 | Stickman: *„Relax. What could possibly go wrong?“* | Sprechblase |
+| 0:06,1 | – | Er gräbt dreimal nach unten: Spitzhacke schwingt, Risstexturen, Block bricht (Chips aus der echten Blocktextur), Fall, Landung. Kamera folgt |
+| 0:09,3 | Stickman: *„Wait… is that… DIAMONDS?!“* | Funkeln beim „is that“, weißer Blitz beim „DIAMONDS“ |
+| 0:11,4 | Stickman: *„I'm rich! I'm so rich!“* | Jubelsprünge, XP-Orb-Sounds |
+| 0:13,3 | – | Dreimal draufhauen, der Erzblock bricht, er fällt ins Loch. **Nichts droppt** (Grillen + Cartoon-Posaune) |
+| 0:16,1 | Erzähler: *„Wooden pickaxe. Zero diamonds.“* | Item-Tooltip: **Wooden Pickaxe, Cannot mine Diamond Ore** |
+| 0:18,4 | Stickman: *„Seriously?“* | Genervter Blick |
+| 0:19,5 | – | Ein **Creeper** fällt durch den Schacht und landet auf seinem Kopf. Zischen, Aufblähen, Blinken, Musik setzt aus |
+| 0:22,0 | – | **BOOM**: Weißblitz, Kamerawackeln, Klötzchen-Explosion, Stickman zerfällt in Einzelteile, Krater. Drei Diamanten springen heraus |
+| 0:23,7 | Erzähler: *„The creeper just out-mined you. Follow for more!“* | Scoreboard **Diamonds Mined: Creeper 3 / You 0**, Minecraft-Button „FOLLOW FOR MORE!“ |
 
 ## Upload-Texte
 
@@ -27,7 +27,7 @@
 
 **Beschreibung:**
 > Rule number one of Minecraft. Stickman finds diamonds, brings the wrong pickaxe, and a creeper shows him how mining is really done.
-> Part 2 coming soon!
+> More episodes coming soon!
 > #minecraft #stickman #animation #shorts #creeper
 
 **Tags:** minecraft, stickman, minecraft animation, creeper, diamonds, minecraft funny, shorts, stickman animation

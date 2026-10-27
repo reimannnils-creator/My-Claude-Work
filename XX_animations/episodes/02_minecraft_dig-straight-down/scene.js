@@ -406,7 +406,8 @@ function drawBlocks(t, camY) {
       continue;
     }
     if (type === 'vein') {
-      ctx.drawImage(blockTex(t >= E.ore_reveal ? 'diamond' : 'stone', c, r), x, y);
+      ctx.drawImage(blockTex('diamond', c, r), x, y);   // diamonds are visible from the very first frame
+      sparkles(x + BS / 2, y + BS / 2, t, c * 10 + r + 500, t >= E.ore_reveal ? 3 : 2, 50, '#d9ffff');
       if (t >= E.ore_flash) {
         const f = 1 - prog(t, E.ore_flash, E.ore_flash + .45);
         if (f > 0) { ctx.fillStyle = `rgba(255,255,255,${f * .9})`; ctx.fillRect(x, y, BS, BS); }
@@ -435,10 +436,9 @@ function darkness(camY) {
 const NARR = buildCaptions([
   { cue: 'n1', text: 'Rule number one of Minecraft: never dig straight down.' },
   { cue: 'n2', text: 'Wooden pickaxe. Zero diamonds.' },
-  { cue: 'n3', text: 'The creeper just out-mined you. Follow for part two!' },
+  { cue: 'n3', text: 'The creeper just out-mined you. Follow for more!' },
 ]);
 function hud(t) {
-  text('XX_animations', 540, 96, { size: 34, color: '#fff', alpha: .8, stroke: '#000', strokeW: 8 });
   mcText('MINECRAFT STICKMAN #1', 540, 146, { k: 3.5, color: '#9dff7a', outline: true });
   const hk = prog(t, 0, .18) * (1 - prog(t, C.n1.end + .1, C.n1.end + .4));
   if (hk > 0) {   // hook title in the game's own font
@@ -481,7 +481,7 @@ function hud(t) {
     ctx.fillStyle = '#6f6f6f'; ctx.fillRect(-w / 2, -h / 2, w, h);
     ctx.fillStyle = '#a0a0a0'; ctx.fillRect(-w / 2, -h / 2, w, 8); ctx.fillRect(-w / 2, -h / 2, 8, h);
     ctx.fillStyle = '#404040'; ctx.fillRect(-w / 2, h / 2 - 10, w, 10); ctx.fillRect(w / 2 - 8, -h / 2, 8, h);
-    mcText('FOLLOW FOR PART 2', 0, 0, { k: 7, color: '#ffffa0' });
+    mcText('FOLLOW FOR MORE!', 0, 0, { k: 7.5, color: '#ffffa0' });
     ctx.restore();
   }
 }
@@ -509,5 +509,5 @@ function draw(t) {
     if (f > 0) { ctx.fillStyle = `rgba(255,255,255,${f})`; ctx.fillRect(0, 0, W, H); }
   }
   hud(t);
-  drawCaptions(NARR, t, { y: 1420, size: 74, maxW: 940, hi: '#FFE15A' });
+  drawCaptions(NARR, t, { y: t < C.n1.end + .3 ? 1250 : 1420, size: 74, maxW: 940, hi: '#FFE15A' });
 }
