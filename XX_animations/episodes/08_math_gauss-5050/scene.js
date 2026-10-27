@@ -63,7 +63,7 @@ function person(x, y, r, color, a = 1) {            // head + shoulders, no stic
 
 // ------------------------------------------------------------------ the task, stays on top through A and B
 function task(t) {
-  const a = win2(t, 0, E.task_out, .01, .5);
+  const a = win2(t, -.1, E.task_out, .01, .5);
   if (a > 0) text('1 + 2 + 3 + … + 100', 540, 300, { size: 74, color: Y, glow: Y, glowBlur: 16, alpha: a });
 }
 
@@ -97,9 +97,9 @@ function sceneA(t) {
   ctx.restore();
   text(fmtT(n), 395, cy, { size: 120, font: MONO, color: B, glow: B, glowBlur: 12, align: 'left', alpha: wa });
   const L = E.lab100;
-  const slow = 1 - prog(t, L - .05, L + .15);
+  const slow = 1 - prog(t, L - .25, L);
   if (slow > 0) text('at 1 number per second', 540, 1075, { size: 46, color: '#fff', alpha: .85 * slow });
-  if (t >= L) withPop(t, L, 540, 1075, () => text(`all 100 numbers: ${Math.floor(100 / 60)} min ${100 % 60} s`, 0, 0, { size: 52, color: R, glow: R, glowBlur: 12 }), .5);
+  if (t >= L + .12) withPop(t, L + .12, 540, 1075, () => text(`all 100 numbers: ${Math.floor(100 / 60)} min ${100 % 60} s`, 0, 0, { size: 52, color: R, glow: R, glowBlur: 12 }), .5);
   ctx.restore();
 }
 
@@ -110,7 +110,7 @@ function sceneB1(t) {
   ctx.save(); ctx.globalAlpha *= a;
   // teacher
   withPop(t, E.teacher, 775, 430, () => { person(0, 0, 40, Y); }, .6);
-  if (t >= E.teacher) text('teacher', 775, 540, { size: 46, color: Y, alpha: ease.out(prog(t, E.teacher + .2, E.teacher + .6)) });
+  if (t >= E.teacher) text('teacher', 775, 572, { size: 46, color: Y, alpha: ease.out(prog(t, E.teacher + .2, E.teacher + .6)) });
   // pupils 4 x 4
   for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
     const i = r * 4 + c, t0 = E.pupils0 + i * .08;
@@ -245,7 +245,7 @@ function sceneC(t) {
     const o = 1 - prog(t, E.c_out - .4, E.c_out);
     ctx.save(); ctx.globalAlpha *= o;
     withPop(t, E.big101, 540, 615, () => text(String(101), 0, 0, { size: 230, font: MONO, color: G, glow: G, glowBlur: 26 }), .6);
-    ring(540, 615, E.big101, t, G, 260, 1.1);
+    ring(540, 615, E.big101, t, G, 150, 1.0);
     ctx.restore();
   }
 }
@@ -273,10 +273,10 @@ function sceneD(t) {
     const o = 1 - prog(t, E.res_out, E.res_out + .4);
     ctx.save(); ctx.globalAlpha *= o;
     const pop = 1 + .06 * Math.sin(Math.PI * prog(t, E.res + .7, E.res + 1.1));
-    ctx.translate(390, 930); ctx.scale(pop, pop);
-    text(String(v), 0, 0, { size: 200, font: MONO, color: Y, glow: Y, glowBlur: 28 });
+    ctx.translate(385, 965); ctx.scale(pop, pop);
+    text(String(v), 0, 0, { size: 170, font: MONO, color: Y, glow: Y, glowBlur: 28 });
     ctx.restore();
-    ring(390, 930, E.res + .7, t, Y, 280, 1.1);
+    ring(385, 965, E.res + .7, t, Y, 260, 1.1);
   }
   ctx.restore();
 }
@@ -302,15 +302,15 @@ function sceneE(t) {
     ctx.restore();
   }
   // the formula: 1000 x 1001 = 1001000, / 2 = 500500
-  popRuns(t, [{ s: '1000', c: G, t: E.f1000 }, { s: ' × ', c: '#fff', t: E.fx }, { s: '1001', c: B, t: E.f1001 }], 540, 560, 112);
-  popRuns(t, [{ s: `${PROD} `, c: '#fff', t: E.fprod }, { s: '÷ 2 =', c: G, t: E.fdiv }], 540, 690, 76);
+  popRuns(t, [{ s: '1000', c: G, t: E.f1000 }, { s: ' × ', c: '#fff', t: E.fx }, { s: '1001', c: B, t: E.f1001 }], 540, 540, 112);
+  popRuns(t, [{ s: `${PROD} `, c: '#fff', t: E.fprod }, { s: '÷ 2 =', c: G, t: E.fdiv }], 540, 660, 76);
   if (t >= E.fres) {
     const v = Math.round(S1000 * ease.out(prog(t, E.fres, E.fres + 1.3)));
     const pop = 1 + .05 * Math.sin(Math.PI * prog(t, E.fres + 1.3, E.fres + 1.7));
-    ctx.save(); ctx.translate(540, 880); ctx.scale(pop, pop);
+    ctx.save(); ctx.translate(540, 840); ctx.scale(pop, pop);
     text(String(v), 0, 0, { size: 200, font: MONO, color: Y, glow: Y, glowBlur: 30 });
     ctx.restore();
-    ring(540, 880, E.fres + 1.3, t, Y, 360, 1.2);
+    ring(540, 840, E.fres + 1.3, t, Y, 300, 1.2);
   }
   followPill(t, E.follow, 540, 1040);
 }

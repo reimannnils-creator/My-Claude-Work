@@ -21,7 +21,7 @@ SEQUENCE = [
     {"id": "open", "pause": 0.9},
     {"id": "p1", "voice": "voice/p1.mp3", "gap": GAP},
     {"id": "p2", "voice": "voice/p2.mp3", "gap": GAP},
-    {"id": "p3", "voice": "voice/p3.mp3", "gap": GAP},
+    {"id": "p3", "voice": "voice/p3.mp3", "gap": 1.1},   # longer gap: the "last fold = everything before" panel needs reading time
     {"id": "p4", "voice": "voice/p4.mp3", "gap": GAP},
     {"id": "p5", "voice": "voice/p5.mp3", "gap": 1.3},
 ]
@@ -52,8 +52,8 @@ E = dict(
     # p3  "Thirty folds reach space. | Doubling looks slow at first, then it explodes."
     space_show=at("p3", 0.0), n30_0=N30_0, n30=N30,
     space_x=N30_0 + (n_space - 23) / 7 * (N30 - N30_0),
-    lin_in=P("p3", 0, 1) - 0.12, l_start=P("p3", 0, 1) + 0.1, l_dt=0.045, flat_note=P("p3", 0, 1) + 0.8,
-    title2=P("p3", 0, 1) + 1.28, boom0=P("p3", 0, 1) + 1.28, boom_dt=0.16, split=P("p3", 0, 1) + 2.23, leg2=P("p3", 0, 1) + 2.55,
+    lin_in=P("p3", 0, 1) - 0.12, l_start=P("p3", 0, 1) + 0.1, l_dt=0.045, flat_note=P("p3", 0, 1) + 0.45,
+    title2=P("p3", 0, 1) + 1.28, boom0=P("p3", 0, 1) + 1.28, boom_dt=0.16, split=cues["p3"]["speech"][1] + 0.05, leg2=cues["p3"]["speech"][1] + 0.4,
     # p4  "Forty-two folds, | and the stack reaches past the Moon. | Only forty-two."
     s5_in=at("p4", -0.1), t42=at("p4", 0.1), b40=at("p4", 0.35), b41=at("p4", 0.85), short=at("p4", 1.1),
     moon_line=at("p4", 1.2), b42=B42, b42_d=B42_D, b42_x=B42 + moon_frac * B42_D, only=P("p4", 0, 1),
@@ -91,7 +91,7 @@ sfx(A.sfx_pop(1100, 340), E["b10"] + 0.05, 0.35)
 sfx(A.sfx_ding(1175, 1.0), E["hand"] + 0.1, 0.45)                         # "hand" label
 for k in range(8):                                                        # the tower climbs 10 -> 23
     sfx(A.sfx_tick(1200 + 130 * k), E["tw_climb0"] + 0.1 + k * 0.15, 0.35)
-sfx(A.sfx_ding(1318.5, 1.2), E["burj_x"] + 0.12, 0.6)                     # passes the tallest building (in the pause)
+sfx(A.sfx_ding(1318.5, 1.2), E["burj_x"] + 0.12, 0.45)                     # passes the tallest building (in the pause)
 # --- p3: space, then the linear picture slow -> explosion
 for k in range(5):
     sfx(A.sfx_tick(1500 + 140 * k), E["n30_0"] + 0.1 + k * 0.17, 0.35)
@@ -106,7 +106,7 @@ sfx(A.sfx_ding(1318.5, 1.2), speech_end("p3") + 0.12, 0.55)
 sfx(A.sfx_pop(800, 280), E["t42"], 0.4)
 sfx(A.sfx_tick(1500), E["b40"] + 0.1, 0.45)
 sfx(A.sfx_tick(1750), E["b41"] + 0.1, 0.45)
-sfx(A.sfx_thud(0.3, 140, 60), E["short"], 0.4)                            # "still short"
+sfx(A.sfx_thud(0.3, 140, 60), E["short"], 0.3)                            # "still short"
 sfx(A.sfx_pop(700, 260), E["moon_line"], 0.4)
 for k in range(8):                                                        # fold 42 climbs
     sfx(A.sfx_tick(1100 + 140 * k), E["b42"] + 0.05 + k * (E["b42_d"] / 8.5), 0.35)
@@ -117,7 +117,7 @@ sfx(A.sfx_pop(700, 260), E["p5_title"], 0.4)
 for k in range(5):
     sfx(A.sfx_tick(1300 + 130 * k), E["row0"] + k * E["row_dt"] + 0.05, 0.4)
 sfx(A.sfx_pop(900, 300), E["times"], 0.4)
-sfx(A.sfx_ding(1046.5, 1.0), E["num"] + 0.1, 0.45)
+sfx(A.sfx_ding(1046.5, 1.0), E["num"] + 0.1, 0.3)
 sfx(A.sfx_pop(560, 220), E["intuition"], 0.4)
 sfx(A.sfx_ding(1568, 1.4), E["reality"] + 0.1, 0.6)
 sfx(A.sfx_pop(), E["follow"], 0.5)
