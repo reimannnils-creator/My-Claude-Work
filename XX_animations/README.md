@@ -12,7 +12,7 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | Episode | Länge | Idee | Video |
 |---------|-------|------|-------|
 | [`01_math_zero-point-zero-one`](episodes/01_math_zero-point-zero-one/script.md) | 41,7 s | Ist `0.000…1` (unendlich viele Nullen, dann eine 1) eine Zahl? → nein, sie ist 0. Dazu `0.999… = 1`, Infinitesimale, Teaser auf π in Flüssen | `episodes/01_math_zero-point-zero-one/out/*.mp4` |
-| [`02_minecraft_dig-straight-down`](episodes/02_minecraft_dig-straight-down/script.md) | 27,3 s | *Never dig straight down.* Diamantblöcke (ab dem ersten Frame im Boden sichtbar), Holzspitzhacke, null Drop, Creeper fällt durch den Schacht und baut besser ab als du. Ende: „Follow for more!“ | `episodes/02_minecraft_dig-straight-down/out/*.mp4` |
+| [`02_minecraft_dig-straight-down`](episodes/02_minecraft_dig-straight-down/script.md) | 27,3 s | *Never dig straight down.* Diamanterze (ab dem ersten Frame im Boden sichtbar), Holzspitzhacke, null Drop, Creeper fällt durch den Schacht und baut besser ab als du. Ende: „Follow for more!“ | `episodes/02_minecraft_dig-straight-down/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 
@@ -55,7 +55,7 @@ python3 pipeline/pack_textures.py episodes/02_minecraft_dig-straight-down   # be
 - Stickman-Zeilen als **Sprechblasen**, Erzähler als **Karaoke-Untertitel**. Item-Tooltips, Scoreboard und Buttons in der Minecraft-Bitmap-Schrift.
 - Sketch-Aufbau: Regel/Hook → Selbstüberschätzung → Fund → Fehler → Pointe mit Sound-Gag → Score → Follow.
 
-- Kein Wasserzeichen und kein Tag im Bild. Die Diamantblöcke liegen von Anfang an unverändert im Boden (kein Blitz, kein Texturwechsel).
+- Kein Wasserzeichen und kein Tag im Bild. Die Diamanterze liegen von Anfang an unverändert im Boden (kein Blitz, kein Texturwechsel, nichts taucht später auf).
 
 **Mathe-Ton**: bewusst ohne Rausch-Effekte (keine Noise-Whooshes). Nur tonale Klänge (Ticks, Pops, Glocken), damit die Stimme klar bleibt; Tick-Fluten werden auf ≥ 90 ms Abstand ausgedünnt.
 

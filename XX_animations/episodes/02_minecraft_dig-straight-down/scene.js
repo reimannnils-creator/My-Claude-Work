@@ -6,7 +6,7 @@ const C = TL.cues;
 const hash = (a, b) => { let h = Math.imul(a * 374761393 + b * 668265263, 1274126177); h ^= h >>> 13; return ((Math.imul(h, 1103515245) >>> 0) % 10000) / 10000; };
 
 // ------------------------------------------------------------------ assets
-let TEX, CRACK, PICK, CREEPER, CREEPER_WHITE, SUN, FONT_ATLAS;
+let TEX, CRACK, PICK, DIAMOND_IMG, CREEPER, CREEPER_WHITE, SUN, FONT_ATLAS;
 const FONT_W = {};
 const IMG = {};
 function loadAssets() {
@@ -40,7 +40,7 @@ function initAssets() {
     log: [scaled(IMG.log)], leaves: [scaled(tinted(IMG.leaves, '#77AB2F'))],
   };
   CRACK = Array.from({ length: 10 }, (_, i) => scaled(IMG['crack' + i]));
-  PICK = IMG.pickaxe; SUN = IMG.sun;
+  PICK = IMG.pickaxe; DIAMOND_IMG = IMG.diamondItem; SUN = IMG.sun;
   // creeper: assemble the front view (8 x 26 px) from the 64x32 skin
   CREEPER = canvasOf(8, 26);
   const g = CREEPER.getContext('2d'), sk = IMG.creeper;
@@ -103,7 +103,7 @@ function removed(c, r, t) {
   }
   return false;
 }
-// vertical screen position of the stickman's feet; starts high (diamond blocks in the first frame), eases down for the finale
+// vertical screen position of the stickman's feet; starts high (diamond ore clearly in the first frame), eases down for the finale
 const camAnchor = t => 880 + 140 * ease.inOut(prog(t, C.nodrop.start, C.n2.start));
 const FALLS = [...E.dig.map((d, k) => [d[2] + .04, d[3], 120 * k, 120 * (k + 1)]), [E.mine[2] + .04, E.mine_land, 360, 480]];
 function feetY(t) {
@@ -361,8 +361,7 @@ function diamondItems(t, camY) {
     ctx.restore();
     ctx.save(); ctx.translate(x, sy); ctx.scale(spin, 1);
     ctx.shadowColor = '#5ef2f7'; ctx.shadowBlur = 24;
-    ctx.imageSmoothingEnabled = false; ctx.drawImage(IMG.diamond, -38, -38, 76, 76);
-    ctx.strokeStyle = 'rgba(0,40,50,.6)'; ctx.lineWidth = 4; ctx.strokeRect(-38, -38, 76, 76);
+    drawPixels(DIAMOND_IMG, -40, -40, 80, 80);
     ctx.restore();
     if (y >= floor - 2) sparkles(x, sy, t, 30 + i, 4, 60, '#e8ffff');
   });
@@ -409,9 +408,8 @@ function drawBlocks(t, camY) {
       continue;
     }
     if (type === 'vein') {
-      ctx.drawImage(blockTex('diamond', c, r), x, y);   // Block of Diamond: there from the very first frame, never swapped
-      const twinkle = t >= E.ore_flash && t < E.ore_flash + .7;   // extra glints on the word "DIAMONDS", the blocks themselves stay unchanged
-      sparkles(x + BS / 2, y + BS / 2, t, c * 10 + r + 500, twinkle ? 8 : 3, 52, '#ffffff');
+      ctx.drawImage(blockTex('diamond', c, r), x, y);   // diamond ore: there from the very first frame, never swapped, no flash
+      sparkles(x + BS / 2, y + BS / 2, t, c * 10 + r + 500, 3, 52, '#ffffff');   // constant glints, nothing changes when the stickman notices
     } else ctx.drawImage(blockTex(type, c, r), x, y);
   }
   // crack overlay while mining (destroy_stage textures)
@@ -449,14 +447,14 @@ function hud(t) {
   if (t >= E.tooltip && t < E.tooltip_end + .25) {   // item tooltip: wooden pickaxe can't mine diamond ore
     const k = ease.outBack(prog(t, E.tooltip, E.tooltip + .3)) * (1 - prog(t, E.tooltip_end, E.tooltip_end + .25));
     ctx.save(); ctx.translate(540, 360); ctx.scale(k, k);
-    const w = 820, h = 230;
+    const w = 720, h = 230;
     ctx.fillStyle = 'rgba(16,0,16,.95)'; ctx.fillRect(-w / 2, -h / 2, w, h);
     ctx.strokeStyle = '#3a1a82'; ctx.lineWidth = 8; ctx.strokeRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8);
     ctx.strokeStyle = '#150033'; ctx.lineWidth = 3; ctx.strokeRect(-w / 2, -h / 2, w, h);
     ctx.imageSmoothingEnabled = false; ctx.drawImage(PICK, -w / 2 + 30, -h / 2 + 32, 112, 112);
     mcText('Wooden Pickaxe', -w / 2 + 170, -h / 2 + 62, { k: 6, align: 'left' });
     mcText('Mining Level: Stone', -w / 2 + 170, -h / 2 + 118, { k: 4.2, align: 'left', color: '#aaaaaa' });
-    mcText('Cannot mine Block of Diamond', 0, h / 2 - 50, { k: 4.6, color: '#ff5555' });
+    mcText('Cannot mine Diamond Ore', 0, h / 2 - 50, { k: 5, color: '#ff5555' });
     ctx.restore();
   }
   if (t >= E.score) {   // sidebar scoreboard
