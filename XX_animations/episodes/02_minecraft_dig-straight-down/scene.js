@@ -191,7 +191,7 @@ function stickState(t) {
     ({ pose, face } = digPose(t, k));
   } else if (t < C.cheer.start) {
     pose = mixPose(P.hold, P.look, ease.out(prog(t, C.s2.start, C.s2.start + .2)));
-    face = { eyes: 'wide', mouth: t > E.ore_flash ? 'big' : 'o' };
+    face = { eyes: 'wide', mouth: t > E.ding ? 'big' : 'o' };
   } else if (t < C.mine.start) {
     const u = t - C.cheer.start;
     pose = { ...P.cheer, armF: [158 + Math.sin(u * 14) * 14, 8], armB: [-158 - Math.sin(u * 14 + 1) * 14, -8] };
@@ -495,7 +495,7 @@ function draw(t) {
   creeper(t, camY);
   ragdoll(t, camY);
   for (const [id, lines] of SAY) {
-    const c = C[id], a = c.speech[0] - .05, b = c.speech[1] + .35;
+    const c = C[id], a = c.speech[0] - E.bubble_lead, b = c.speech[1] + .35;
     if (J && t >= a && t < b) bubble(lines, J.hd[0], J.headTop, ease.outBack(prog(t, a, a + .18)) * (1 - prog(t, b - .15, b)));
   }
   explosion(t, camY);

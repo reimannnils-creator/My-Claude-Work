@@ -12,7 +12,7 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | Episode | Länge | Idee | Video |
 |---------|-------|------|-------|
 | [`01_math_zero-point-zero-one`](episodes/01_math_zero-point-zero-one/script.md) | 41,7 s | Ist `0.000…1` (unendlich viele Nullen, dann eine 1) eine Zahl? → nein, sie ist 0. Dazu `0.999… = 1`, Infinitesimale, Teaser auf π in Flüssen | `episodes/01_math_zero-point-zero-one/out/*.mp4` |
-| [`02_minecraft_dig-straight-down`](episodes/02_minecraft_dig-straight-down/script.md) | 27,3 s | *Never dig straight down.* Diamanterze (ab dem ersten Frame im Boden sichtbar), Holzspitzhacke, null Drop, Creeper fällt durch den Schacht und baut besser ab als du. Ende: „Follow for more!“ | `episodes/02_minecraft_dig-straight-down/out/*.mp4` |
+| [`02_minecraft_dig-straight-down`](episodes/02_minecraft_dig-straight-down/script.md) | 27,6 s | *Never dig straight down.* Diamanterze (ab dem ersten Frame im Boden sichtbar), Holzspitzhacke, null Drop, Creeper fällt durch den Schacht und baut besser ab als du. Ende: „Follow for more!“ | `episodes/02_minecraft_dig-straight-down/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 
@@ -25,7 +25,7 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 Pipeline (`pipeline/`):
 
 1. **Stimme**: ElevenLabs über Claude Hub (`invoke_generate_speech`, Modell `eleven_multilingual_v2`). Jede Zeile ist eine eigene Datei in `episodes/<ep>/audio/voice/`, damit die Animation sekundengenau an die echten Sprechlängen hängt.
-2. **`audio_lib.py` + `build_audio.py`** (pro Episode): legt Sprachclips und stumme Action-Beats auf eine Timeline (`timeline.json`), erkennt Sprechpausen, definiert alle Animations-Events und synthetisiert Soundeffekte + Musik (reines numpy, keine Samples). Musik wird unter Sprache abgesenkt, am Ende auf −14 LUFS normalisiert.
+2. **`audio_lib.py` + `build_audio.py`** (pro Episode): legt Sprachclips und stumme Action-Beats auf eine Timeline (`timeline.json`), erkennt Sprechpausen, definiert alle Animations-Events und synthetisiert Soundeffekte + Musik (reines numpy, keine Samples). Musik **und Effekte** werden unter Sprache abgesenkt, und `build_audio.py` druckt einen **Masking-Check** (lauteste Effekte gegenüber der Stimme pro Sprechzeile, Ziel ≤ −9 dB). Am Ende zweistufige Lautheits-Normalisierung auf −14 LUFS.
 3. **`engine.js` + `scene.js`** (pro Episode): Canvas-Animation, jeder Frame ist eine reine Funktion der Zeit. Karaoke-Untertitel snappen an die erkannten Sprechpausen. Der Stickman ist kinematisch (Gelenkwinkel → Pose).
 4. **`render.js`**: steppt `scene.html` in Headless-Chromium frameweise durch, pipet in ffmpeg (H.264 + AAC, `+faststart`).
 

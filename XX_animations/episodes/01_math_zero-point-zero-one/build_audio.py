@@ -58,8 +58,11 @@ mx = A.Mixer(total)
 mx.add_voice(clips)
 
 
+SFX_LEVEL = 0.3   # effects are accents: they sit well below the voice and never bury a word
+
+
 def sfx(x, t, g=1.0):
-    mx.add_sfx(x, t, g)
+    mx.add_sfx(x, t, g * SFX_LEVEL)
 
 
 def thin(times, gap=0.09):
@@ -96,7 +99,7 @@ while True:
         last = tc
     k += 1
 sfx(A.sfx_cricket(2), E["m2_flicker"] + 0.45, 0.9)
-sfx(A.sfx_thud(), E["m2_snap"], 0.8)
+sfx(A.sfx_thud(0.22, 110, 50), E["m2_snap"], 0.35)   # short and soft: it lands right before the word "zero"
 sfx(A.sfx_sparkle(1046.5, 6, 0.05), E["m2_eq"], 0.55)
 
 # 0.999… = 1
@@ -133,7 +136,10 @@ sfx(A.sfx_sparkle(1318.5, 6, 0.05), E["m6_follow"], 0.5)
 music = A.music_math(total + 0.6)
 music *= 0.022 / (np.sqrt((music ** 2).mean()) + 1e-9)
 mx.set_music(music, 1.0)
-raw = mx.render(duck=0.55)
+DUCK_SFX = 0.9   # effects step back by ~20 dB while someone speaks
+print("masking check (loudest effect vs voice inside each spoken line, after ducking):")
+mx.masking_report(cues, DUCK_SFX)
+raw = mx.render(duck=0.55, duck_sfx=DUCK_SFX)
 
 (HERE / "audio").mkdir(exist_ok=True)
 A.write_wav(HERE / "audio" / "mix_raw.wav", raw)

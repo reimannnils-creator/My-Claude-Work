@@ -373,17 +373,41 @@ class Mixer:
             m *= env
         self.music = m
 
-    def render(self, duck=0.6):
-        # speech envelope -> music ducking
+    def _speech_env(self):
         hop = int(0.02 * SR)
         k = len(self.voice) // hop
         e = np.abs(self.voice[: k * hop]).reshape(k, hop).max(1)
         e = (e > 0.02).astype(np.float32)
         e = np.convolve(e, np.hanning(25) / np.hanning(25).sum(), mode="same")
         env = np.repeat(e, hop)
-        env = np.pad(env, (0, self.n - len(env)), mode="edge")
-        music = self.music * (1 - duck * np.clip(env, 0, 1))
-        mix = self.voice * 1.0 + self.sfx * 0.8 + music
+        return np.clip(np.pad(env, (0, self.n - len(env)), mode="edge"), 0, 1)
+
+    def masking_report(self, cues, duck_sfx=0.0, warn_db=-9.0):
+        """Print sfx-vs-voice level inside each spoken line (dB). Above warn_db an effect starts to bury the words."""
+        bad = []
+        sfx = self.sfx * (1 - duck_sfx * self._speech_env())
+        for cid, c in cues.items():
+            if "speech" not in c:
+                continue
+            a, b = int(c["speech"][0] * SR), int(c["speech"][1] * SR)
+            win = int(0.05 * SR)
+            worst, at = -99.0, 0.0
+            for i in range(a, b - win, win):
+                v = np.sqrt((self.voice[i:i + win] ** 2).mean()) + 1e-9
+                f = np.sqrt((sfx[i:i + win] ** 2).mean()) + 1e-9
+                if v > 0.04 and 20 * np.log10(f / v) > worst:   # skip the fading tails of words
+                    worst, at = 20 * np.log10(f / v), i / SR
+            flag = "  <-- masks the voice" if worst > warn_db else ""
+            print(f"  {cid:8s} loudest sfx vs voice: {worst:6.1f} dB at {at:6.2f}s{flag}")
+            if flag:
+                bad.append(cid)
+        return bad
+
+    def render(self, duck=0.6, duck_sfx=0.0):
+        env = self._speech_env()   # speech envelope -> music (and optionally effect) ducking
+        music = self.music * (1 - duck * env)
+        sfx = self.sfx * (1 - duck_sfx * env)   # optional: effects step back while someone speaks
+        mix = self.voice * 1.0 + sfx * 0.8 + music
         peak = np.abs(mix).max()
         return (mix / peak * 0.9 if peak > 0.95 else mix).astype(np.float32)
 
@@ -397,10 +421,17 @@ def write_wav(path, x):
         w.writeframes(pcm.tobytes())
 
 
-def master(raw_wav, out_wav):
-    """Loudness-normalise to a Shorts-friendly level."""
-    subprocess.run(
-        ["ffmpeg", "-y", "-v", "error", "-i", str(raw_wav), "-af",
-         "loudnorm=I=-14:TP=-1.5:LRA=9", "-ar", "44100", "-ac", "2", str(out_wav)],
-        check=True,
-    )
+STEREO = "pan=stereo|c0=c0|c1=c0"   # measure and normalise the same (stereo) signal that gets delivered
+
+
+def master(raw_wav, out_wav, target=-14.0, true_peak=-2.0, lra=9):
+    """Two-pass loudness normalisation (measure, then apply exactly) to a Shorts-friendly level."""
+    probe = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-nostats", "-i", str(raw_wav), "-af",
+         f"{STEREO},loudnorm=I={target}:TP={true_peak}:LRA={lra}:print_format=json", "-f", "null", "-"],
+        capture_output=True, text=True, check=True,
+    ).stderr
+    m = json.loads(probe[probe.rindex("{"): probe.rindex("}") + 1])
+    af = (f"{STEREO},loudnorm=I={target}:TP={true_peak}:LRA={lra}:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+          f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(raw_wav), "-af", af, "-ar", "44100", str(out_wav)], check=True)

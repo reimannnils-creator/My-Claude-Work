@@ -31,6 +31,7 @@ Der gelbe Host-Stickman unten links denkt, zuckt mit den Schultern, zeigt und ju
 
 ## Technik
 
+- **Stimme bleibt verständlich:** Effekte liegen in jeder Sprechzeile mindestens 9 dB unter der Stimme (Masking-Check in `build_audio.py`) und werden zusätzlich unter Sprache abgesenkt.
 - **Ton ohne Rauschen:** keine Noise-Effekte im Mix. Nur Ticks, Pops, Dings und Glockenmusik (tonal). Die Tick-Fluten bei den Nullen/Neunen und beim Zoom sind auf mindestens 90 ms Abstand ausgedünnt, damit sie nicht wie Knistern klingen.
 
 - Events (Zeiten der Nullen, Zoom, Kuchenstücke, …) stehen zentral in `build_audio.py`; `scene.js` und die Soundeffekte lesen dieselben Zeiten.
