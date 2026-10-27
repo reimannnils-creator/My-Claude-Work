@@ -284,6 +284,39 @@ def sfx_fail_horn():
     return fft_filter(out, 120, 2200) * 0.6
 
 
+def whistle(notes, gap=0.03, vibrato=0.012):
+    """Relaxed whistling: sine with slow vibrato, soft attack, tiny overtone, short glides between notes.
+    notes = [(freq_hz, seconds), ...]  (use freq 0 for a rest)"""
+    total = sum(d for _, d in notes) + 0.2
+    out = np.zeros(int(total * SR), dtype=np.float32)
+    pos, phase = 0.0, 0.0
+    prev_f = None
+    for f, d in notes:
+        n = int(d * SR)
+        if f:
+            t = np.arange(n) / SR
+            f0 = prev_f if prev_f else f
+            glide = np.minimum(1, t / 0.045)                       # slide into the note
+            freq = (f0 + (f - f0) * glide) * (1 + vibrato * np.sin(2 * np.pi * 5.5 * t) * np.minimum(1, t / 0.12))
+            ph = phase + 2 * np.pi * np.cumsum(freq) / SR
+            phase = ph[-1]
+            env = np.minimum(1, t / 0.03) * np.minimum(1, (d - t) / max(gap, 0.02)) * (0.85 + 0.15 * np.sin(2 * np.pi * 3 * t))
+            x = (np.sin(ph) + 0.06 * np.sin(2 * ph)) * env
+            s0 = int(pos * SR)
+            out[s0:s0 + n] += x[: len(out) - s0].astype(np.float32)
+            prev_f = f
+        else:
+            prev_f = None
+        pos += d
+    return out * 0.35
+
+
+def _add(out, x, s):
+    """out[s:s+len(x)] += x, ignoring anything that starts beyond the buffer."""
+    if 0 <= s < len(out):
+        out[s: s + len(x)] += x[: len(out) - s]
+
+
 # ---------------------------------------------------------------- music
 def music_math(total, bpm=76, seed=3):
     """Calm, curious ambient: slow pad chords + sparse bell notes (C major pentatonic)."""
@@ -298,12 +331,12 @@ def music_math(total, bpm=76, seed=3):
         for nm in chords[i % 4]:
             p = pad(note_hz(nm), bar * 1.4, 0.003) * 0.12
             s = int(i * bar * SR)
-            out[s: s + len(p)] += p[: len(out) - s]
+            _add(out, p, s)
         for k in range(8):
             if rng.random() < 0.55:
                 b = bell(note_hz(scale[rng.integers(len(scale))]), 2.0) * 0.22
                 s = int((i * bar + k * beat / 2) * SR)
-                out[s: s + len(b)] += b[: len(out) - s]
+                _add(out, b, s)
         i += 1
     return echo(out[: int(total * SR) + 1], 0.39, 0.4, 3, 0.55)[: int(total * SR)]
 
@@ -322,14 +355,14 @@ def music_minecraft(total, bpm=104, seed=5):
         root, arp = prog[i % 4]
         s = int(i * bar * SR)
         b = pluck(note_hz(root), 1.2, 0.5) * 0.6
-        out[s: s + len(b)] += b[: len(out) - s]
+        _add(out, b, s)
         for k in range(8):
             p = pluck(note_hz(arp[k % 4]), 0.55) * 0.28
             s = int((i * bar + k * beat / 2) * SR)
-            out[s: s + len(p)] += p[: len(out) - s]
+            _add(out, p, s)
             if rng.random() < 0.35:
                 q = pluck(note_hz(top[rng.integers(len(top))]), 0.6, 1.2) * 0.2
-                out[s: s + len(q)] += q[: len(out) - s]
+                _add(out, q, s)
         i += 1
     return out[: int(total * SR)]
 

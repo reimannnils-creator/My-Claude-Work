@@ -13,6 +13,9 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 |---------|-------|------|-------|
 | [`01_math_zero-point-zero-one`](episodes/01_math_zero-point-zero-one/script.md) | 41,7 s | Ist `0.000…1` (unendlich viele Nullen, dann eine 1) eine Zahl? → nein, sie ist 0. Dazu `0.999… = 1`, Infinitesimale, Teaser auf π in Flüssen | `episodes/01_math_zero-point-zero-one/out/*.mp4` |
 | [`02_minecraft_dig-straight-down`](episodes/02_minecraft_dig-straight-down/script.md) | 27,6 s | *Never dig straight down.* Diamanterze (ab dem ersten Frame im Boden sichtbar), Holzspitzhacke, null Drop, Creeper fällt durch den Schacht und baut besser ab als du. Ende: „Follow for more!“ | `episodes/02_minecraft_dig-straight-down/out/*.mp4` |
+| [`03_math_pi-in-rivers`](episodes/03_math_pi-in-rivers/script.md) | 51,0 s | **π in Flüssen** (ruhig, ohne Stickman): Sinuosität = Länge ÷ Luftlinie. Beispiele: Kanal 1, Halbkreise π/2, wachsende Mäander bis π bei ω ≈ 105°, Altarm. Fazit: Tendenz, kein Gesetz | `episodes/03_math_pi-in-rivers/out/*.mp4` |
+| [`04_math_axioms`](episodes/04_math_axioms/script.md) | 57,9 s | **Axiome** (ruhig, ohne Stickman): Euklid, Peano, Parallelenaxiom → Dreieck 180° vs. Kugel 270° | `episodes/04_math_axioms/out/*.mp4` |
+| [`05_minecraft_java-vs-bedrock`](episodes/05_minecraft_java-vs-bedrock/script.md) | 21,1 s | **POV Java vs. POV Bedrock** beim Bridgen: blauer Stickman in Panik, grüner pfeift und fastbridged | `episodes/05_minecraft_java-vs-bedrock/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 
@@ -30,6 +33,10 @@ Pipeline (`pipeline/`):
 4. **`render.js`**: steppt `scene.html` in Headless-Chromium frameweise durch, pipet in ffmpeg (H.264 + AAC, `+faststart`).
 
 Voraussetzungen: `node` mit `playwright` (Chromium), `ffmpeg`, `python3` mit `numpy`.
+
+### Ruhige Folgen (03, 04)
+
+Gemeinsame Helfer in `pipeline/mathkit.js` (Farben, Überblendung, Farbläufe, Follow-Button). Sprecher `river` mit speed 0.95, größere Pausen (0,6 s) zwischen den Zeilen, leise Glockenmusik (58 bpm), nur wenige Akzent-Sounds, keine Wischer. Kein Host-Stickman.
 
 ### Minecraft-Texturen
 
@@ -64,7 +71,8 @@ python3 pipeline/pack_textures.py episodes/02_minecraft_dig-straight-down   # be
 ## Ideen-Backlog
 
 **Math Bites** (jede Folge: eine Frage, ein Aha, ≤ 45 s)
-- π steckt in Flüssen? Mäander-Verhältnis ≈ π (Teaser aus Folge 1) und Buffons Nadel: Zweige, die auf Dielen fallen, liefern π
+- Buffons Nadel: Zweige, die auf Dielen fallen, liefern π (Mathe × Natur, Fortsetzung von „π in Flüssen“)
+- Weitere Axiom-Folgen: Auswahlaxiom (Banach-Tarski), Axiom der Vollständigkeit der reellen Zahlen
 - Achilles & Schildkröte (Zenon): unendlich viele Schritte, endliche Zeit
 - Hilberts Hotel: voll, und trotzdem passt ein Gast rein
 - Die Küstenlinie ist unendlich lang (Koch-Schneeflocke: endliche Fläche, unendlicher Umfang)
@@ -82,3 +90,4 @@ python3 pipeline/pack_textures.py episodes/02_minecraft_dig-straight-down   # be
 - TNT als Kissen
 - Wassereimer-Clutch, der nicht klappt
 - Boot an Land fahren
+- Weitere Java-vs-Bedrock-POVs: Bett im Nether, Clutch mit Wassereimer, Elytra-Landung
