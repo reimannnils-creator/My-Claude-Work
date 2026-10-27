@@ -1,0 +1,6 @@
+assets/
+**/textures.js
+**/audio/mix.wav
+**/audio/mix_raw.wav
+**/timeline.json
+__pycache__/

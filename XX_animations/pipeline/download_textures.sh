@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Downloads the original Minecraft textures used by the Minecraft episodes from
+# mcasset.cloud (raw file host: assets.mcasset.cloud).  Re-run any time; existing files are skipped.
+#
+#   bash download_textures.sh            # default version
+#   MC_VERSION=26.1 bash download_textures.sh
+#
+# The textures are Mojang's property. They stay out of git (see ../.gitignore); only this
+# script is committed. Use them under Mojang's usage guidelines for videos / fan content.
+set -euo pipefail
+
+MC_VERSION="${MC_VERSION:-1.21.11}"
+HOST="https://assets.mcasset.cloud/${MC_VERSION}/assets/minecraft/textures"
+OUT="$(cd "$(dirname "$0")/.." && pwd)/assets/minecraft/textures"
+
+FILES=(
+  block/grass_block_side.png block/grass_block_side_overlay.png block/grass_block_top.png
+  block/dirt.png block/stone.png block/cobblestone.png block/deepslate.png
+  block/coal_ore.png block/iron_ore.png block/gold_ore.png block/diamond_ore.png
+  block/deepslate_diamond_ore.png block/oak_log.png block/oak_leaves.png
+  block/tnt_side.png block/crafting_table_front.png block/lava_still.png
+  block/destroy_stage_0.png block/destroy_stage_1.png block/destroy_stage_2.png block/destroy_stage_3.png
+  block/destroy_stage_4.png block/destroy_stage_5.png block/destroy_stage_6.png block/destroy_stage_7.png
+  block/destroy_stage_8.png block/destroy_stage_9.png
+  item/wooden_pickaxe.png item/stone_pickaxe.png item/iron_pickaxe.png item/diamond_pickaxe.png
+  item/diamond.png item/stick.png block/torch.png
+  entity/creeper/creeper.png
+  font/ascii.png
+  environment/celestial/sun.png environment/clouds.png
+)
+
+ok=0; fail=0
+for f in "${FILES[@]}"; do
+  dest="$OUT/$f"
+  if [[ -s "$dest" ]]; then ok=$((ok + 1)); continue; fi
+  mkdir -p "$(dirname "$dest")"
+  if curl -sS --fail -m 30 -o "$dest" "$HOST/$f"; then
+    ok=$((ok + 1))
+  else
+    echo "FAILED  $f" >&2; rm -f "$dest"; fail=$((fail + 1))
+  fi
+done
+echo "minecraft $MC_VERSION: $ok files present, $fail failed  ->  $OUT"

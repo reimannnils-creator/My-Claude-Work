@@ -1,0 +1,406 @@
+"""Shared audio helpers for XX_animations.
+
+- build_timeline(): lays voice clips and silent action beats on one timeline
+  (the animation reads the same cue times, so picture and sound never drift)
+- synthesized sound effects and background music (numpy only, no samples)
+- Mixer: places everything on the timeline, ducks music under speech, exports wav
+"""
+import json
+import subprocess
+import wave
+
+import numpy as np
+
+SR = 44100
+_rng = np.random.default_rng(7)
+
+
+# ---------------------------------------------------------------- voice / timeline
+def decode(path):
+    """Decode any audio file to mono float32 at SR."""
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"],
+        capture_output=True, check=True,
+    ).stdout
+    return np.frombuffer(raw, dtype=np.float32).copy()
+
+
+def analyse_voice(x, rel_db=-30.0, min_pause=0.09):
+    """Return (speech_start, speech_end, pauses) in clip-local seconds."""
+    hop = int(SR * 0.01)
+    n = len(x) // hop
+    rms = np.sqrt((x[: n * hop].reshape(n, hop) ** 2).mean(1) + 1e-12)
+    db = 20 * np.log10(rms)
+    quiet = db < db.max() + rel_db
+    loud_idx = np.flatnonzero(~quiet)
+    s, e = loud_idx[0] * 0.01, (loud_idx[-1] + 1) * 0.01
+    pauses, i = [], int(loud_idx[0])
+    last = int(loud_idx[-1])
+    while i <= last:
+        if quiet[i]:
+            j = i
+            while j <= last and quiet[j]:
+                j += 1
+            if (j - i) * 0.01 >= min_pause:
+                pauses.append([round(i * 0.01, 3), round(j * 0.01, 3)])
+            i = j
+        else:
+            i += 1
+    return float(s), float(e), pauses
+
+
+def build_timeline(ep_dir, sequence):
+    """sequence items:
+        {"id", "pause": sec}                       silent action beat, advances time
+        {"id", "voice": "voice/x.mp3", "gap": s}   speech, advances by its length (+gap)
+        {"id", "voice": ..., "over": cue, "offset": s}   speech laid over an earlier cue
+    Returns (cues, total_seconds, voice_clips[(start, samples)])."""
+    t, cues, clips = 0.0, {}, []
+    for item in sequence:
+        cid = item["id"]
+        if "voice" in item:
+            x = decode(ep_dir / "audio" / item["voice"])
+            dur = len(x) / SR
+            s, e, pauses = analyse_voice(x)
+            if "over" in item:
+                start = cues[item["over"]]["start"] + item.get("offset", 0.0)
+            else:
+                start = t
+            cues[cid] = dict(start=start, end=start + dur, dur=dur,
+                             speech=[start + s, start + e],
+                             pauses=[[start + a, start + b] for a, b in pauses])
+            clips.append((start, x, s, e))
+            if "over" not in item:
+                t += dur + item.get("gap", 0.0)
+        else:
+            cues[cid] = dict(start=t, end=t + item["pause"], dur=item["pause"])
+            t += item["pause"]
+    return cues, t, clips
+
+
+def write_timeline(ep_dir, cues, total, events=None, fps=30):
+    out = dict(fps=fps, total=round(total, 3), cues=cues, events=events or {})
+    (ep_dir / "timeline.json").write_text(json.dumps(out, indent=1))
+
+
+# ---------------------------------------------------------------- DSP primitives
+def t_axis(dur):
+    return np.arange(int(dur * SR)) / SR
+
+
+def fft_filter(x, lo=None, hi=None, slope=200.0):
+    """Zero-phase band filter: keep lo..hi Hz (None = open), soft edges."""
+    X = np.fft.rfft(x)
+    f = np.fft.rfftfreq(len(x), 1 / SR)
+    g = np.ones_like(f)
+    if lo:
+        g *= 1 / (1 + np.exp(np.clip(-(f - lo) / (lo / slope * 10 + 1), -50, 50)))
+    if hi:
+        g *= 1 / (1 + np.exp(np.clip((f - hi) / (hi / slope * 10 + 1), -50, 50)))
+    return np.fft.irfft(X * g, len(x)).astype(np.float32)
+
+
+def noise(dur):
+    return _rng.uniform(-1, 1, int(dur * SR)).astype(np.float32)
+
+
+def adsr(n, a=0.003, d=None, tail=True):
+    """Fast attack, exponential decay envelope of length n."""
+    t = np.arange(n) / SR
+    dur = n / SR
+    env = np.exp(-t * (d if d else 5.0 / dur))
+    att = np.minimum(1, t / max(a, 1e-4))
+    out = env * att
+    if tail:  # fade last 5 ms so there are no clicks
+        k = min(n, int(0.005 * SR))
+        out[-k:] *= np.linspace(1, 0, k)
+    return out.astype(np.float32)
+
+
+def sine(freq, dur, phase=0.0):
+    t = t_axis(dur)
+    f = freq(t) if callable(freq) else freq
+    ph = np.cumsum(f) / SR * 2 * np.pi if callable(freq) else 2 * np.pi * f * t
+    return np.sin(ph + phase).astype(np.float32)
+
+
+def echo(x, delay=0.31, fb=0.38, taps=4, mix=0.6):
+    out = np.zeros(len(x) + int(delay * SR * taps) + 1, dtype=np.float32)
+    out[: len(x)] += x
+    for k in range(1, taps + 1):
+        d = int(delay * SR * k)
+        out[d: d + len(x)] += x * (fb ** k) * mix
+    return out
+
+
+def note_hz(name):
+    names = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11}
+    pitch, octave = name[:-1], int(name[-1])
+    return 440.0 * 2 ** ((names[pitch] + 12 * (octave + 1) - 69) / 12)
+
+
+# ---------------------------------------------------------------- instruments
+def bell(freq, dur=1.6):
+    """Soft glassy chime (inharmonic partials)."""
+    out = np.zeros(int(dur * SR), dtype=np.float32)
+    for ratio, amp, dec in [(1, 1.0, 2.6), (2.76, 0.35, 4.5), (5.4, 0.12, 7.0)]:
+        out += amp * sine(freq * ratio, dur) * adsr(len(out), a=0.002, d=dec, tail=False)
+    out[-int(0.01 * SR):] *= np.linspace(1, 0, int(0.01 * SR))
+    return out * 0.5
+
+
+def pluck(freq, dur=0.7, bright=1.0):
+    """Marimba / soft piano-ish pluck."""
+    out = np.zeros(int(dur * SR), dtype=np.float32)
+    for k, (m, amp, dec) in enumerate([(1, 1.0, 5.0), (2, 0.45 * bright, 8.0), (3, 0.2 * bright, 12.0), (4, 0.08 * bright, 16.0)]):
+        out += amp * sine(freq * m, dur) * adsr(len(out), a=0.002, d=dec, tail=False)
+    out[-int(0.01 * SR):] *= np.linspace(1, 0, int(0.01 * SR))
+    return out * 0.5
+
+
+def pad(freq, dur, detune=0.004):
+    t = t_axis(dur)
+    x = (np.sin(2 * np.pi * freq * t) + np.sin(2 * np.pi * freq * (1 + detune) * t)
+         + 0.4 * np.sin(2 * np.pi * freq * 2 * t)) / 2.4
+    a = np.minimum(1, t / 0.6) * np.minimum(1, (dur - t) / 0.8)
+    return (x * a).astype(np.float32)
+
+
+# ---------------------------------------------------------------- sound effects
+def sfx_tick(freq=2100):
+    n = int(0.025 * SR)
+    return sine(freq, 0.025) * adsr(n, a=0.0005, d=160) * 0.35
+
+
+def sfx_pop(f0=720, f1=240):
+    d = 0.11
+    return sine(lambda t: f0 + (f1 - f0) * np.minimum(1, t / d), d) * adsr(int(d * SR), a=0.001, d=30) * 0.7
+
+
+def sfx_whoosh(dur=0.5, lo=300, hi=3500, rising=True):
+    x = fft_filter(noise(dur), lo, hi)
+    t = t_axis(dur) / dur
+    shape = np.sin(np.pi * (t ** (0.7 if rising else 1.4))) ** 1.5
+    return (x * shape * 0.8).astype(np.float32)
+
+
+def sfx_ding(freq=1318.5, dur=1.2):
+    return bell(freq, dur)
+
+
+def sfx_sparkle(base=1568.0, n=6, step=0.05):
+    out = np.zeros(int((n * step + 1.0) * SR), dtype=np.float32)
+    scale = [1, 1.25, 1.5, 1.875, 2.0, 2.5, 3.0]
+    for i in range(n):
+        b = bell(base * scale[i % len(scale)], 0.8) * (0.8 ** i)
+        s = int(i * step * SR)
+        out[s: s + len(b)] += b
+    return out * 0.7
+
+
+def sfx_xp():
+    out = np.zeros(int(0.4 * SR), dtype=np.float32)
+    f = _rng.uniform(900, 1700)
+    n = int(0.12 * SR)
+    out[:n] += sine(lambda t: f * (1 + 0.5 * t / 0.12), 0.12) * adsr(n, a=0.002, d=14) * 0.5
+    return out
+
+
+def sfx_thud(dur=0.35, f0=130, f1=42):
+    n = int(dur * SR)
+    body = sine(lambda t: f1 + (f0 - f1) * np.exp(-t * 18), dur) * adsr(n, a=0.001, d=9)
+    grit = fft_filter(noise(dur), None, 700) * adsr(n, a=0.001, d=28)
+    return (body * 0.9 + grit * 0.5).astype(np.float32)
+
+
+def sfx_hit(pitch=1.0):
+    """Pickaxe hit on a block: crisp click + thump."""
+    d = 0.14
+    n = int(d * SR)
+    click = fft_filter(noise(d), 900 * pitch, 5200) * adsr(n, a=0.0005, d=45)
+    thump = sine(lambda t: 180 * pitch * np.exp(-t * 14) + 70, d) * adsr(n, a=0.001, d=22)
+    return (click * 0.7 + thump * 0.8).astype(np.float32)
+
+
+def sfx_break(dur=0.34):
+    """Block breaking: layered crunchy noise bursts."""
+    out = np.zeros(int(dur * SR), dtype=np.float32)
+    for k in range(7):
+        s = int(_rng.uniform(0, 0.2) * SR)
+        ln = int(_rng.uniform(0.04, 0.1) * SR)
+        lo = _rng.uniform(400, 1400)
+        b = fft_filter(_rng.uniform(-1, 1, ln).astype(np.float32), lo, lo * 3.5) * adsr(ln, a=0.001, d=40 / (ln / SR) * 0.1)
+        out[s: s + ln] += b[: len(out) - s]
+    return out * 0.75
+
+
+def sfx_fall(dur=0.35):
+    return sfx_whoosh(dur, 200, 1800, rising=False) * 0.7
+
+
+def sfx_hiss(dur=1.3):
+    x = fft_filter(noise(dur), 2800, 12000)
+    t = t_axis(dur) / dur
+    env = (0.15 + 0.85 * t ** 1.4) * np.minimum(1, t / 0.05) * np.minimum(1, (1 - t) / 0.02)
+    return (x * env * 0.9).astype(np.float32)
+
+
+def sfx_boom(dur=2.0):
+    n = int(dur * SR)
+    t = t_axis(dur)
+    low = sine(lambda t: 38 + 60 * np.exp(-t * 3), dur) * adsr(n, a=0.002, d=2.0)
+    rumble = fft_filter(noise(dur), None, 500) * adsr(n, a=0.002, d=2.2)
+    crack = fft_filter(noise(dur), 200, 6000) * adsr(n, a=0.001, d=9)
+    sweep = fft_filter(noise(dur), None, 2600) * adsr(n, a=0.001, d=4.5)
+    return np.tanh((low * 1.3 + rumble * 1.4 + crack * 0.9 + sweep * 0.8) * 1.4).astype(np.float32) * 0.95
+
+
+def sfx_cricket(chirps=2):
+    out = np.zeros(int((0.22 * chirps + 0.1) * SR), dtype=np.float32)
+    for i in range(chirps):
+        d = 0.16
+        t = t_axis(d)
+        am = (np.sin(2 * np.pi * 38 * t) > 0).astype(np.float32)
+        c = np.sin(2 * np.pi * 4300 * t) * am * adsr(int(d * SR), a=0.003, d=6) * 0.22
+        s = int(i * 0.22 * SR)
+        out[s: s + len(c)] += c
+    return out
+
+
+def sfx_fail_horn():
+    """Cartoon 'wah wah wah waaah'."""
+    notes = [(196.0, 0.32), (185.0, 0.32), (174.6, 0.32), (164.8, 0.9)]
+    out = np.zeros(int(2.1 * SR), dtype=np.float32)
+    pos = 0.0
+    for f, d in notes:
+        n = int(d * SR)
+        t = t_axis(d)
+        vib = 1 + (0.02 * np.sin(2 * np.pi * 5.5 * t) if d > 0.5 else 0)
+        wave_ = sum(np.sin(2 * np.pi * f * vib * h * t) / h for h in range(1, 12)).astype(np.float32) * 0.5
+        env = np.minimum(1, t / 0.02) * np.exp(-t * 2.0) * np.minimum(1, (d - t) / 0.05)
+        s = int(pos * SR)
+        out[s: s + n] += (wave_ * env).astype(np.float32)[: len(out) - s]
+        pos += d * 0.97
+    return fft_filter(out, 120, 2200) * 0.6
+
+
+# ---------------------------------------------------------------- music
+def music_math(total, bpm=76, seed=3):
+    """Calm, curious ambient: slow pad chords + sparse bell notes (C major pentatonic)."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros(int((total + 3) * SR), dtype=np.float32)
+    beat = 60.0 / bpm
+    bar = 4 * beat
+    chords = [["A2", "E3", "A3", "C4"], ["F2", "C3", "F3", "A3"], ["C3", "G3", "C4", "E4"], ["G2", "D3", "G3", "B3"]]
+    scale = ["C5", "D5", "E5", "G5", "A5", "C6", "D6", "E6"]
+    i = 0
+    while i * bar < total + 1:
+        for nm in chords[i % 4]:
+            p = pad(note_hz(nm), bar * 1.4, 0.003) * 0.12
+            s = int(i * bar * SR)
+            out[s: s + len(p)] += p[: len(out) - s]
+        for k in range(8):
+            if rng.random() < 0.55:
+                b = bell(note_hz(scale[rng.integers(len(scale))]), 2.0) * 0.22
+                s = int((i * bar + k * beat / 2) * SR)
+                out[s: s + len(b)] += b[: len(out) - s]
+        i += 1
+    return echo(out[: int(total * SR) + 1], 0.39, 0.4, 3, 0.55)[: int(total * SR)]
+
+
+def music_minecraft(total, bpm=104, seed=5):
+    """Light, quirky pluck loop in the spirit of calm sandbox piano."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros(int((total + 3) * SR), dtype=np.float32)
+    beat = 60.0 / bpm
+    prog = [("C3", ["C4", "E4", "G4", "E4"]), ("A2", ["A3", "C4", "E4", "C4"]),
+            ("F2", ["F3", "A3", "C4", "A3"]), ("G2", ["G3", "B3", "D4", "B3"])]
+    top = ["E5", "G5", "A5", "C6", "D5", "E5", "G5", "D5"]
+    bar = 4 * beat
+    i = 0
+    while i * bar < total + 1:
+        root, arp = prog[i % 4]
+        s = int(i * bar * SR)
+        b = pluck(note_hz(root), 1.2, 0.5) * 0.6
+        out[s: s + len(b)] += b[: len(out) - s]
+        for k in range(8):
+            p = pluck(note_hz(arp[k % 4]), 0.55) * 0.28
+            s = int((i * bar + k * beat / 2) * SR)
+            out[s: s + len(p)] += p[: len(out) - s]
+            if rng.random() < 0.35:
+                q = pluck(note_hz(top[rng.integers(len(top))]), 0.6, 1.2) * 0.2
+                out[s: s + len(q)] += q[: len(out) - s]
+        i += 1
+    return out[: int(total * SR)]
+
+
+# ---------------------------------------------------------------- mixer
+class Mixer:
+    def __init__(self, total, tail=0.6):
+        self.n = int((total + tail) * SR)
+        self.voice = np.zeros(self.n, dtype=np.float32)
+        self.sfx = np.zeros(self.n, dtype=np.float32)
+        self.music = np.zeros(self.n, dtype=np.float32)
+
+    @staticmethod
+    def _put(buf, x, t, gain):
+        s = int(t * SR)
+        if s < 0:
+            x, s = x[-s:], 0
+        e = min(len(buf), s + len(x))
+        if e > s:
+            buf[s:e] += x[: e - s] * gain
+
+    def add_voice(self, clips, target_rms=0.085):
+        for start, x, s, e in clips:
+            seg = x[int(s * SR): int(e * SR)]
+            g = target_rms / (np.sqrt((seg ** 2).mean()) + 1e-9)
+            self._put(self.voice, x, start, min(g, 6.0))
+
+    def add_sfx(self, x, t, gain=1.0):
+        self._put(self.sfx, x.astype(np.float32), t, gain)
+
+    def set_music(self, x, gain=1.0, mutes=()):
+        m = np.zeros(self.n, dtype=np.float32)
+        m[: len(x)] = x[: self.n] * gain
+        for a, b, fade in mutes:  # silence music between a..b (s) with fades
+            env = np.ones(self.n, dtype=np.float32)
+            i0, i1, f = int(a * SR), int(b * SR), int(fade * SR)
+            env[i0:i1] = 0
+            if f > 0:
+                env[max(0, i0 - f):i0] = np.linspace(1, 0, i0 - max(0, i0 - f))
+                env[i1:i1 + f] = np.linspace(0, 1, len(env[i1:i1 + f]))
+            m *= env
+        self.music = m
+
+    def render(self, duck=0.6):
+        # speech envelope -> music ducking
+        hop = int(0.02 * SR)
+        k = len(self.voice) // hop
+        e = np.abs(self.voice[: k * hop]).reshape(k, hop).max(1)
+        e = (e > 0.02).astype(np.float32)
+        e = np.convolve(e, np.hanning(25) / np.hanning(25).sum(), mode="same")
+        env = np.repeat(e, hop)
+        env = np.pad(env, (0, self.n - len(env)), mode="edge")
+        music = self.music * (1 - duck * np.clip(env, 0, 1))
+        mix = self.voice * 1.0 + self.sfx * 0.8 + music
+        peak = np.abs(mix).max()
+        return (mix / peak * 0.9 if peak > 0.95 else mix).astype(np.float32)
+
+
+def write_wav(path, x):
+    pcm = (np.clip(x, -1, 1) * 32767).astype(np.int16)
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(pcm.tobytes())
+
+
+def master(raw_wav, out_wav):
+    """Loudness-normalise to a Shorts-friendly level."""
+    subprocess.run(
+        ["ffmpeg", "-y", "-v", "error", "-i", str(raw_wav), "-af",
+         "loudnorm=I=-14:TP=-1.5:LRA=9", "-ar", "44100", "-ac", "2", str(out_wav)],
+        check=True,
+    )
