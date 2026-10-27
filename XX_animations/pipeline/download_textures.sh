@@ -17,7 +17,7 @@ FILES=(
   block/grass_block_side.png block/grass_block_side_overlay.png block/grass_block_top.png
   block/dirt.png block/stone.png block/cobblestone.png block/deepslate.png
   block/coal_ore.png block/iron_ore.png block/gold_ore.png block/diamond_ore.png
-  block/deepslate_diamond_ore.png block/oak_log.png block/oak_leaves.png
+  block/diamond_block.png block/deepslate_diamond_ore.png block/oak_log.png block/oak_leaves.png
   block/tnt_side.png block/crafting_table_front.png block/lava_still.png
   block/destroy_stage_0.png block/destroy_stage_1.png block/destroy_stage_2.png block/destroy_stage_3.png
   block/destroy_stage_4.png block/destroy_stage_5.png block/destroy_stage_6.png block/destroy_stage_7.png
