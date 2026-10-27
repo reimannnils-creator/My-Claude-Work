@@ -27,6 +27,12 @@ FILES=(
   entity/creeper/creeper.png
   font/ascii.png
   environment/celestial/sun.png environment/clouds.png
+  block/netherrack.png block/soul_sand.png block/glowstone.png block/red_wool.png block/white_wool.png block/oak_planks.png
+  block/fire_0.png block/water_still.png block/nether_bricks.png block/magma.png block/blackstone.png block/lily_pad.png block/sand.png
+  block/copper_ore.png block/ancient_debris_side.png block/ancient_debris_top.png block/nether_gold_ore.png block/oak_log_top.png
+  item/fishing_rod.png item/fishing_rod_cast.png item/leather_boots.png item/leather_boots_overlay.png entity/fishing_hook.png
+  item/copper_pickaxe.png item/golden_pickaxe.png item/netherite_pickaxe.png
+  item/raw_copper.png item/raw_iron.png item/raw_gold.png item/netherite_scrap.png item/gold_ingot.png item/gold_nugget.png
 )
 
 ok=0; fail=0

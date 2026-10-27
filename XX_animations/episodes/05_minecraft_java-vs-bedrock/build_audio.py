@@ -89,6 +89,7 @@ DUCK_SFX = 0.9
 print("masking check (loudest effect vs voice inside each spoken line, after ducking):")
 mx.masking_report(cues, DUCK_SFX)
 raw = mx.render(duck=0.55, duck_sfx=DUCK_SFX)
+A.export_stems(mx, HERE / "work" / "stems")   # voice / sfx / music exactly as mixed
 
 (HERE / "audio").mkdir(exist_ok=True)
 A.write_wav(HERE / "audio" / "mix_raw.wav", raw)

@@ -1,0 +1,35 @@
+{
+ "n1": {
+  "text": "Minecraft survival tip: find a safe place to sleep.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc4e6b4f25b1c63ee52b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f1b196b87_speech-2026-10-27T14-59-24-984Z.mp3",
+  "file": "audio/voice/n1.mp3",
+  "sha256": "efc0cacc33ab0a8454ddc5c05d9cf180298b70dda4455a205181354a8e9872a9",
+  "seconds": 3.291
+ },
+ "b1": {
+  "text": "Long day. Finally, bed. Good night!",
+  "voice": "honey",
+  "speed": 0.95,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc5019d6b26ecf182e70",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/eeefa8241_speech-2026-10-27T14-59-27-354Z.mp3",
+  "file": "audio/voice/b1.mp3",
+  "sha256": "6b00f34174e8dc56ae411401124da696768695433451979bb13c9b5bd6044c94",
+  "seconds": 2.691
+ },
+ "n2": {
+  "text": "Beds explode in the Nether. Follow for more!",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc5390e09b9f6ce6e1c1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a617569bf_speech-2026-10-27T14-59-29-983Z.mp3",
+  "file": "audio/voice/n2.mp3",
+  "sha256": "98618d2ce84ec2b0c14aeef5da0a2f724938a8cb6688a2aa89e372746f29419f",
+  "seconds": 2.638
+ }
+}

@@ -1,0 +1,16 @@
+n= 1  thickness =                  0.2 mm =            0.000 m =          0.000 km
+n= 2  thickness =                  0.4 mm =            0.000 m =          0.000 km
+n= 3  thickness =                  0.8 mm =            0.001 m =          0.000 km
+n= 7  thickness =                 12.8 mm =            0.013 m =          0.000 km
+n=10  thickness =                102.4 mm =            0.102 m =          0.000 km
+n=12  thickness =                409.6 mm =            0.410 m =          0.000 km
+n=23  thickness =            838,860.8 mm =          838.861 m =          0.839 km
+n=30  thickness =        107,374,182.4 mm =      107,374.182 m =        107.374 km
+n=42  thickness =    439,804,651,110.4 mm =  439,804,651.110 m =    439,804.651 km
+
+n=23: 838.9 m vs Burj Khalifa 828 m -> taller
+n=30: 107.4 km vs Karman line 100 km -> above
+n=42: 439,805 km vs Moon 384,400 km -> farther (+55,405 km, x1.144)
+first n beyond the Moon: 42  (n=41 gives 219,902 km)
+first n above the Burj Khalifa: 23  first n above the Karman line: 30
+record n=12: 40.96 cm

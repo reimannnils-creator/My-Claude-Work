@@ -1,0 +1,9 @@
+# name  path (relative to assets/minecraft/textures)
+netherrack  block/netherrack.png
+glowstone   block/glowstone.png
+redwool     block/red_wool.png
+whitewool   block/white_wool.png
+planks      block/oak_planks.png
+lava        block/lava_still.png
+fire        block/fire_0.png
+font        font/ascii.png

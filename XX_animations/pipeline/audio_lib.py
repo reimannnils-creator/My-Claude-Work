@@ -6,6 +6,7 @@
 - Mixer: places everything on the timeline, ducks music under speech, exports wav
 """
 import json
+import pathlib
 import subprocess
 import wave
 
@@ -440,9 +441,20 @@ class Mixer:
         env = self._speech_env()   # speech envelope -> music (and optionally effect) ducking
         music = self.music * (1 - duck * env)
         sfx = self.sfx * (1 - duck_sfx * env)   # optional: effects step back while someone speaks
+        self._stems = dict(voice=self.voice, sfx=sfx * 0.8, music=music)   # exactly what went into the mix
         mix = self.voice * 1.0 + sfx * 0.8 + music
         peak = np.abs(mix).max()
         return (mix / peak * 0.9 if peak > 0.95 else mix).astype(np.float32)
+
+
+def export_stems(mixer, outdir):
+    """Write the three stems (voice / sfx / music, as they were mixed) as mp3 for inspection."""
+    outdir = pathlib.Path(outdir); outdir.mkdir(parents=True, exist_ok=True)
+    for name, x in mixer._stems.items():
+        tmp = outdir / f"_{name}.wav"
+        write_wav(tmp, x)
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(tmp), "-b:a", "128k", str(outdir / f"{name}.mp3")], check=True)
+        tmp.unlink()
 
 
 def write_wav(path, x):

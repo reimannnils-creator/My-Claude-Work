@@ -1,0 +1,68 @@
+{
+ "i1": {
+  "text": "Imagine a hotel with infinitely many rooms. And every single room is full.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc1c77b6be2aacb26619",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/badb35fb5_speech-2026-10-27T14-58-35-452Z.mp3",
+  "file": "audio/voice/i1.mp3",
+  "sha256": "888f44400161d14d97b2930d866678d0dddd95a54659b57fc46f6165569ec549",
+  "seconds": 4.728
+ },
+ "i2": {
+  "text": "A new guest arrives. Normally: sorry, no vacancy. But Hilbert's hotel has a trick.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc20d1d95927905b01f7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/90897b92f_speech-2026-10-27T14-58-39-374Z.mp3",
+  "file": "audio/voice/i2.mp3",
+  "sha256": "941ca0f7f570cd68a7a28499bf9ab9880831ecd6e01ddc239d16af3e03f07528",
+  "seconds": 5.042
+ },
+ "i3": {
+  "text": "Everyone moves one room up. Room one goes to room two, room two to room three, and so on, forever.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc2352cec93f90e8ae2a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3b5829c49_speech-2026-10-27T14-58-42-445Z.mp3",
+  "file": "audio/voice/i3.mp3",
+  "sha256": "f77c4995447c0876e59006410934fbbf109df18c66eed34592140647a35bff91",
+  "seconds": 6.296
+ },
+ "i4": {
+  "text": "Room one is free. The new guest moves in. A full hotel, with a free room.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc26a2bdce2c7ae955b1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/86f365dce_speech-2026-10-27T14-58-45-092Z.mp3",
+  "file": "audio/voice/i4.mp3",
+  "sha256": "048a1dfb62c65cc4af6b876661c3fc417f1409670cf1c9a6f8ec6f2cf135c300",
+  "seconds": 4.676
+ },
+ "i5": {
+  "text": "Even infinitely many new guests fit. Everyone moves to double their room number, and all the odd rooms are free.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc291e101f3c9af3d7e4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f4d3a43e9_speech-2026-10-27T14-58-48-788Z.mp3",
+  "file": "audio/voice/i5.mp3",
+  "sha256": "570d114ebc88f904638b93cf366a63952851af3bdcdb937e6fb76ea2dacc19ef",
+  "seconds": 6.113
+ },
+ "i6": {
+  "text": "Infinity is strange. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc2c50d1831e968e1f33",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0791a7568_speech-2026-10-27T14-58-51-230Z.mp3",
+  "file": "audio/voice/i6.mp3",
+  "sha256": "42a0b661258bc46abdabfbbbb2076b3c61f53a99e9690263a9ed8c4d3069d865",
+  "seconds": 2.508
+ }
+}

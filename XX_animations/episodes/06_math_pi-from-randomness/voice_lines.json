@@ -1,0 +1,68 @@
+{
+ "z1": {
+  "text": "Here is a way to find pi with no circles to measure. Just luck.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bbbe9809df0fb0b4ff8d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c5e2a0b6f_speech-2026-10-27T14-57-01-315Z.mp3",
+  "file": "audio/voice/z1.mp3",
+  "sha256": "d89351e5829730e8a12bd9d834e02e04ed48730f70586d9e808a63cf608e7129",
+  "seconds": 3.84
+ },
+ "z2": {
+  "text": "Take a square with a quarter circle inside. Now throw darts at it, completely at random.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bbc11d6c1ad6ba210002",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/74173b22d_speech-2026-10-27T14-57-04-318Z.mp3",
+  "file": "audio/voice/z2.mp3",
+  "sha256": "14d4467ae157fa834766b0af04fe8000141590e01cf7c33fca6dbb75954f4776",
+  "seconds": 4.728
+ },
+ "z3": {
+  "text": "Count the darts that land inside the circle. Divide by all the darts, and multiply by four.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bbc44474f3809ed841a1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d6fdf9dce_speech-2026-10-27T14-57-07-506Z.mp3",
+  "file": "audio/voice/z3.mp3",
+  "sha256": "ff1cd404901f71ce48e7ca27f6d4171e396e78645a639f8e2e2853ee7d6988ca",
+  "seconds": 5.329
+ },
+ "z4": {
+  "text": "Ten darts: a rough guess. A thousand darts: getting closer. Twenty thousand: very close to three point one four.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bbc7a0b711290e78e412",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/14778eba1_speech-2026-10-27T14-57-10-817Z.mp3",
+  "file": "audio/voice/z4.mp3",
+  "sha256": "9a44d07db4d1eb737ecb7c556b8e61c1cc7af3964a512c3c90e955a2f0a20d91",
+  "seconds": 7.105
+ },
+ "z5": {
+  "text": "Why does it work? The quarter circle covers exactly pi over four of the square. So the darts have to find pi.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bbcaaab06f64a7794e65",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/34c1679c5_speech-2026-10-27T14-57-13-738Z.mp3",
+  "file": "audio/voice/z5.mp3",
+  "sha256": "c6f78a553ba22a30782c84f9476b0de1c7926a9870c3d617a0fe18f7d05fa853",
+  "seconds": 6.687
+ },
+ "z6": {
+  "text": "Pi, from pure luck. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bbce6831692651683008",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1e12a7f5a_speech-2026-10-27T14-57-17-179Z.mp3",
+  "file": "audio/voice/z6.mp3",
+  "sha256": "8a122c2fd93bf4408c88f19d40f59bd72a76517a7cf0471b35ce139d5c85bf49",
+  "seconds": 2.456
+ }
+}

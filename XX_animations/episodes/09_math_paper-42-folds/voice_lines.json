@@ -1,0 +1,57 @@
+{
+ "p1": {
+  "text": "Take a sheet of paper, one tenth of a millimeter thick. Fold it in half. Again. And again.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc0d639d3bcf89b5513a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/686221189_speech-2026-10-27T14-58-20-181Z.mp3",
+  "file": "audio/voice/p1.mp3",
+  "sha256": "153d4c69aa54de63caa76d9b6b5bf847c329c7d966f7026dfb39a1cae33c55b5",
+  "seconds": 5.46
+ },
+ "p2": {
+  "text": "Every fold doubles the thickness. Seven folds: a thick notebook. Ten: as wide as your hand. Twenty-three: taller than the tallest building in the world.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc1080a682b0e3e4c39a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/672ff48f7_speech-2026-10-27T14-58-23-201Z.mp3",
+  "file": "audio/voice/p2.mp3",
+  "sha256": "5643d47b21c4330c9a4ab13bc6732a29ac43ebdd17ae2362be2a0a6ebf7b90ff",
+  "seconds": 10.031
+ },
+ "p3": {
+  "text": "Thirty folds: you are in space. And forty-two folds? Farther than the Moon.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc136550e392a73cc6e3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/01befdb0d_speech-2026-10-27T14-58-26-132Z.mp3",
+  "file": "audio/voice/p3.mp3",
+  "sha256": "48474fc0398d4499596ca2a4ccdaa8da80562a1947978ad070fc97091f9cf168",
+  "seconds": 4.833
+ },
+ "p4": {
+  "text": "Forty-two. The answer to life, the universe, and everything.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc16c78f27e3b333a32f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0dad58c73_speech-2026-10-27T14-58-29-286Z.mp3",
+  "file": "audio/voice/p4.mp3",
+  "sha256": "a712a0951e0171e93d60db479ec6d1bd966db26f131f8f0cdaadd9d3065895be",
+  "seconds": 3.709
+ },
+ "p5": {
+  "text": "In real life, nobody can fold paper more than about twelve times. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc19d1a0f8bfe15c406a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/71557bd18_speech-2026-10-27T14-58-32-034Z.mp3",
+  "file": "audio/voice/p5.mp3",
+  "sha256": "3be04ccbce1c84bb4906d18c53e6c84c4a292065804ee1dec57345358df2916d",
+  "seconds": 4.676
+ }
+}

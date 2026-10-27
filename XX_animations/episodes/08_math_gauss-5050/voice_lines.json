@@ -1,0 +1,57 @@
+{
+ "h1": {
+  "text": "Add up every number from one to one hundred. Fast.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bbfb4e0d049a03e77bae",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f0b187bea_speech-2026-10-27T14-58-02-053Z.mp3",
+  "file": "audio/voice/h1.mp3",
+  "sha256": "8bfde6ef1db0dd1682049f1fecf40ef66d1293b45f54fae8acbc80d300c1adf5",
+  "seconds": 2.873
+ },
+ "h2": {
+  "text": "The story goes that nine-year-old Gauss did it in seconds. One plus one hundred is one hundred one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bbfe07fbff7135315a9b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/730c66f0e_speech-2026-10-27T14-58-05-067Z.mp3",
+  "file": "audio/voice/h2.mp3",
+  "sha256": "ee36727dc525c60b0897cdacedf978afabfaf55dec6c32e74fde7f24cde01007",
+  "seconds": 6.296
+ },
+ "h3": {
+  "text": "Two plus ninety-nine: one hundred one. Three plus ninety-eight: one hundred one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc02da39b616e4c4e6ef",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/43521128c_speech-2026-10-27T14-58-07-865Z.mp3",
+  "file": "audio/voice/h3.mp3",
+  "sha256": "c23331a7d04417088e244dea5a0073d7b2e3e95240a2e82d5725b842d0f3c06e",
+  "seconds": 4.545
+ },
+ "h4": {
+  "text": "Fifty pairs, each worth one hundred one. Fifty times one hundred one is five thousand fifty.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc0547587c3bee508c56",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5076cd890_speech-2026-10-27T14-58-12-607Z.mp3",
+  "file": "audio/voice/h4.mp3",
+  "sha256": "78163191e7802887e8abbf23fd1ee7185c382912e616110014ad9b197218c03b",
+  "seconds": 5.878
+ },
+ "h5": {
+  "text": "In general: n times n plus one, divided by two. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0bc0af4c71383ca1ba64c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/11750704e_speech-2026-10-27T14-58-17-390Z.mp3",
+  "file": "audio/voice/h5.mp3",
+  "sha256": "258c5b2411088a3f4408a7691b265b28143911b70179903030d855a5a2b784ac",
+  "seconds": 4.023
+ }
+}

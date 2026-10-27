@@ -1,0 +1,15 @@
+estimated word times (s):
+  g1 0:Why@1.07 1:do@1.27 2:sunflower@1.46 3:seeds@2.05 4:turn@2.25 5:by@2.44 6:exactly@2.64 7:one@3.22 8:hundred@3.42 9:thirty@3.81 10:seven@4.20 11:point@4.60 12:five@4.79 13:degrees?@4.99
+  g2 0:Each@6.36 1:new@6.55 2:seed@6.73 3:grows@6.92 4:a@7.11 5:little@7.30 6:further@7.67 7:out,@8.04 8:and@8.37 9:turns@8.52 10:a@8.67 11:little.@8.83 12:Turn@9.56 13:by@9.76 14:one@9.96 15:hundred@10.17 16:twenty@10.57 17:degrees,@10.98 18:and@11.55 19:you@11.75 20:get@11.95 21:three@12.15 22:ugly@12.35 23:spokes.@12.74
+  g3 0:One@14.12 1:hundred@14.29 2:eighty@14.62 3:degrees:@14.96 4:two@15.46 5:spokes.@15.71 6:Ninety@16.38 7:degrees:@16.77 8:four.@17.26 9:Simple@17.96 10:fractions@18.44 11:always@19.01 12:leave@19.50 13:gaps.@19.75
+  g4 0:But@21.00 1:the@21.16 2:golden@21.32 3:angle,@21.64 4:three@22.29 5:hundred@22.48 6:sixty@22.84 7:degrees@23.21 8:divided@23.58 9:by@24.13 10:phi@24.32 11:squared,@24.50 12:is@25.35 13:as@25.54 14:far@25.73 15:from@25.92 16:any@26.10 17:simple@26.48 18:fraction@26.86 19:as@27.23 20:an@27.42 21:angle@27.61 22:can@27.99 23:be.@28.17 24:So@28.91 25:the@29.13 26:seeds@29.35 27:pack@29.56 28:perfectly.@29.78
+  g5 0:Count@31.48 1:the@31.72 2:spirals,@31.96 3:and@32.53 4:you@32.71 5:always@32.89 6:find@33.25 7:Fibonacci@33.43 8:numbers.@34.15 9:Twenty-one@34.94 10:one@35.50 11:way,@35.68 12:thirty-four@36.15 13:the@36.57 14:other.@36.71
+  g6 0:Nature@38.03 1:found@38.41 2:the@38.60 3:most@38.79 4:irrational@38.98 5:angle@39.74 6:there@40.12 7:is.@40.30 8:Follow@40.93 9:for@41.30 10:more.@41.49
+masking check (loudest effect vs voice inside each spoken line, after ducking):
+  g1       loudest sfx vs voice:  -28.4 dB at   2.72s
+  g2       loudest sfx vs voice:  -12.7 dB at   9.56s
+  g3       loudest sfx vs voice:  -10.9 dB at  16.37s
+  g4       loudest sfx vs voice:  -10.7 dB at  22.30s
+  g5       loudest sfx vs voice:  -19.9 dB at  36.33s
+  g6       loudest sfx vs voice:  -23.9 dB at  38.08s
+total 43.33s, events 34, audio ok
