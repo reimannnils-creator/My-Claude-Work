@@ -1,68 +1,46 @@
 {
  "g1": {
-  "text": "Why do sunflower seeds turn by exactly one hundred thirty seven point five degrees?",
+  "text": "Why does a sunflower look so perfect?",
   "voice": "river",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bbd1ecfdb129dca3b7c3",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bd429d3d5_speech-2026-10-27T14-57-20-080Z.mp3",
+  "file_id": "6ae0d4aa866694a31f3724b2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7caaea77e_speech-2026-10-27T16-43-21-687Z.mp3",
   "file": "audio/voice/g1.mp3",
-  "sha256": "2ba1fc047770c2c0fc4c396c624286b91e651e5eecb6e417214899c5f161019f",
-  "seconds": 4.728
+  "sha256": "f9e7ab4f61b1357c0a47528e9844e29900d0c2af223cad4fd17443f0a5995902",
+  "seconds": 2.351
  },
  "g2": {
-  "text": "Each new seed grows a little further out, and turns a little. Turn by one hundred twenty degrees, and you get three ugly spokes.",
+  "text": "Each new seed turns by the same angle. Turn a quarter circle, and the seeds line up in four lines, with big gaps.",
   "voice": "river",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bbd4384a1fde90a8d289",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4912ae39b_speech-2026-10-27T14-57-22-939Z.mp3",
+  "file_id": "6ae0d4af54bc3d01dbb424d0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/80d89744c_speech-2026-10-27T16-43-25-800Z.mp3",
   "file": "audio/voice/g2.mp3",
-  "sha256": "8e7404af65e339cab3af973063b4e5a9022602ee1222b036979aa0619355965b",
-  "seconds": 7.236
+  "sha256": "845b4d9bd92e9429474a3e3128df42a8dd44a786c466071306ce9eebb4881334",
+  "seconds": 6.949
  },
  "g3": {
-  "text": "One hundred eighty degrees: two spokes. Ninety degrees: four. Simple fractions always leave gaps.",
+  "text": "Try one hundred thirty seven point five degrees, and the seeds fill every gap.",
   "voice": "river",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bbd7c6d3db114453d653",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/05810357b_speech-2026-10-27T14-57-26-185Z.mp3",
+  "file_id": "6ae0d4b27dd37ae3d74e9f59",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c0da9a18a_speech-2026-10-27T16-43-29-469Z.mp3",
   "file": "audio/voice/g3.mp3",
-  "sha256": "7a365a9b7ecce3bae6d1001f3f9026dc80e62816676b6920c70d89a99f84fb4e",
-  "seconds": 6.269
+  "sha256": "94485e08f64b87e35fcd9bcea09093fa30dd23571438e1608c3d399f8e32c923",
+  "seconds": 4.598
  },
  "g4": {
-  "text": "But the golden angle, three hundred sixty degrees divided by phi squared, is as far from any simple fraction as an angle can be. So the seeds pack perfectly.",
+  "text": "It is called the golden angle. Nature found it. Follow for more.",
   "voice": "river",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bbdaf7c82d718e9acc23",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c8f41c135_speech-2026-10-27T14-57-29-630Z.mp3",
+  "file_id": "6ae0d4b6f108554d6f2cd8a6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/87c7da115_speech-2026-10-27T16-43-32-998Z.mp3",
   "file": "audio/voice/g4.mp3",
-  "sha256": "79d8ec2c62a022252272dc19da4b7f8d3a5e37a87dc052fb6d282b53a2c9703b",
-  "seconds": 9.927
- },
- "g5": {
-  "text": "Count the spirals, and you always find Fibonacci numbers. Twenty-one one way, thirty-four the other.",
-  "voice": "river",
-  "speed": 0.97,
-  "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bbddf512e6dcca8a1c0e",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d2dc2b628_speech-2026-10-27T14-57-32-357Z.mp3",
-  "file": "audio/voice/g5.mp3",
-  "sha256": "002052dec8a5a105af3fa1700669f892a66d81f517064c0b39a5cd758dbbffb6",
-  "seconds": 6.034
- },
- "g6": {
-  "text": "Nature found the most irrational angle there is. Follow for more.",
-  "voice": "river",
-  "speed": 0.97,
-  "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bbe0bd255c8035b241f9",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1d32ef754_speech-2026-10-27T14-57-35-109Z.mp3",
-  "file": "audio/voice/g6.mp3",
-  "sha256": "8cb7830b3d1adb0e3d65b973214b26005a6724a5f8fbaa47dc10216e17e6129b",
-  "seconds": 4.075
+  "sha256": "ca21064b89a5fae91031a02ab63a6c045f355bb3e6260d3a7e634f5f75cbe3c2",
+  "seconds": 4.206
  }
 }

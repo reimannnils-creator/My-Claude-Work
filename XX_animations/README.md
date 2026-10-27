@@ -13,7 +13,6 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 |---------|-------|------|-------|
 | [`01_math_zero-point-zero-one`](episodes/01_math_zero-point-zero-one/script.md) | 41,7 s | Ist `0.000…1` (unendlich viele Nullen, dann eine 1) eine Zahl? → nein, sie ist 0. Dazu `0.999… = 1`, Infinitesimale, Teaser auf π in Flüssen | `episodes/01_math_zero-point-zero-one/out/*.mp4` |
 | [`02_minecraft_dig-straight-down`](episodes/02_minecraft_dig-straight-down/script.md) | 27,6 s | *Never dig straight down.* Diamanterze (ab dem ersten Frame im Boden sichtbar), Holzspitzhacke, null Drop, Creeper fällt durch den Schacht und baut besser ab als du. Ende: „Follow for more!“ | `episodes/02_minecraft_dig-straight-down/out/*.mp4` |
-| [`03_math_pi-in-rivers`](episodes/03_math_pi-in-rivers/script.md) | 51,0 s | **π in Flüssen** (ruhig, ohne Stickman): Sinuosität = Länge ÷ Luftlinie. Beispiele: Kanal 1, Halbkreise π/2, wachsende Mäander bis π bei ω ≈ 105°, Altarm. Fazit: Tendenz, kein Gesetz | `episodes/03_math_pi-in-rivers/out/*.mp4` |
 | [`04_math_axioms`](episodes/04_math_axioms/script.md) | 57,9 s | **Axiome** (ruhig, ohne Stickman): Euklid, Peano, Parallelenaxiom → Dreieck 180° vs. Kugel 270° | `episodes/04_math_axioms/out/*.mp4` |
 | [`05_minecraft_java-vs-bedrock`](episodes/05_minecraft_java-vs-bedrock/script.md) | 21,1 s | **POV Java vs. POV Bedrock** beim Bridgen: blauer Stickman in Panik, grüner pfeift und fastbridged | `episodes/05_minecraft_java-vs-bedrock/out/*.mp4` |
 | [`06_math_pi-from-randomness`](episodes/06_math_pi-from-randomness/README.md) | 35,1 s | **π aus Zufall**: Zufalls-Darts auf ein Quadrat, 4·k/N nähert π an (N=10 → 3,6000, N=1000 → 3,1680, N=20 000 → 3,1390; alle Zahlen berechnet) | `episodes/06_math_pi-from-randomness/out/*.mp4` |
@@ -84,7 +83,7 @@ Der gemeinsame Download (`assets/`) bleibt **nicht in git**; jede Episode kopier
 ## Ideen-Backlog
 
 **Math Bites** (jede Folge: eine Frage, ein Aha, ≤ 45 s)
-- Buffons Nadel: Zweige, die auf Dielen fallen, liefern π (Mathe × Natur, Fortsetzung von „π in Flüssen“)
+- Buffons Nadel: Zweige, die auf Dielen fallen, liefern π (Mathe × Natur)
 - Weitere Axiom-Folgen: Auswahlaxiom (Banach-Tarski), Axiom der Vollständigkeit der reellen Zahlen
 - Achilles & Schildkröte (Zenon): unendlich viele Schritte, endliche Zeit
 - Die Küstenlinie ist unendlich lang (Koch-Schneeflocke: endliche Fläche, unendlicher Umfang)

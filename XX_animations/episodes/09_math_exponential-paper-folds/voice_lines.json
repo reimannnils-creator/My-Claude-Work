@@ -1,57 +1,57 @@
 {
  "p1": {
-  "text": "Take a sheet of paper, one tenth of a millimeter thick. Fold it in half. Again. And again.",
+  "text": "Take a sheet of paper, a tenth of a millimeter thick. Fold it in half: twice as thick. Again: four times. Again: eight.",
   "voice": "river",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bc0d639d3bcf89b5513a",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/686221189_speech-2026-10-27T14-58-20-181Z.mp3",
+  "file_id": "6ae0d4cf6b0a178f3d47ecfc",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c2e792bed_speech-2026-10-27T16-43-57-877Z.mp3",
   "file": "audio/voice/p1.mp3",
-  "sha256": "153d4c69aa54de63caa76d9b6b5bf847c329c7d966f7026dfb39a1cae33c55b5",
-  "seconds": 5.46
+  "sha256": "e403df99ccf4274ebd9cdecb4f7804013bf0d08478c66ff022728ca1976bcade",
+  "seconds": 7.053
  },
  "p2": {
-  "text": "Every fold doubles the thickness. Seven folds: a thick notebook. Ten: as wide as your hand. Twenty-three: taller than the tallest building in the world.",
+  "text": "This is exponential growth. Every step doubles. After seven folds you hold a thick notebook. After ten, the width of your hand. After twenty-three, taller than the tallest building in the world.",
   "voice": "river",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bc1080a682b0e3e4c39a",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/672ff48f7_speech-2026-10-27T14-58-23-201Z.mp3",
+  "file_id": "6ae0d4d52431b90fe9b9e7b6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/51fe6e217_speech-2026-10-27T16-44-03-651Z.mp3",
   "file": "audio/voice/p2.mp3",
-  "sha256": "5643d47b21c4330c9a4ab13bc6732a29ac43ebdd17ae2362be2a0a6ebf7b90ff",
-  "seconds": 10.031
+  "sha256": "3a098d4a731f30c97956fe67035d653c17db616af4518181fc53d1f787737db4",
+  "seconds": 12.722
  },
  "p3": {
-  "text": "Thirty folds: you are in space. And forty-two folds? Farther than the Moon.",
+  "text": "Thirty folds reach space. Doubling looks slow at first, then it explodes.",
   "voice": "river",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bc136550e392a73cc6e3",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/01befdb0d_speech-2026-10-27T14-58-26-132Z.mp3",
+  "file_id": "6ae0d4d983fe42b3f77328f9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7b8b31af0_speech-2026-10-27T16-44-07-763Z.mp3",
   "file": "audio/voice/p3.mp3",
-  "sha256": "48474fc0398d4499596ca2a4ccdaa8da80562a1947978ad070fc97091f9cf168",
-  "seconds": 4.833
+  "sha256": "338be003a35a0cfeb201705e2043e65ff675d5d49e9747cbf40d4935426e4d57",
+  "seconds": 4.676
  },
  "p4": {
-  "text": "Forty-two. The answer to life, the universe, and everything.",
+  "text": "Forty-two folds, and the stack reaches past the Moon. Only forty-two.",
   "voice": "river",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bc16c78f27e3b333a32f",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0dad58c73_speech-2026-10-27T14-58-29-286Z.mp3",
+  "file_id": "6ae0d4dd0561dcc2183ce7ae",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b4323101c_speech-2026-10-27T16-44-11-763Z.mp3",
   "file": "audio/voice/p4.mp3",
-  "sha256": "a712a0951e0171e93d60db479ec6d1bd966db26f131f8f0cdaadd9d3065895be",
-  "seconds": 3.709
+  "sha256": "20e6940e3cf2a2f6667a8e1261d6b8debf936e37243ae83068bd4e8ad114ac3d",
+  "seconds": 4.18
  },
  "p5": {
-  "text": "In real life, nobody can fold paper more than about twelve times. Follow for more.",
+  "text": "That is why exponential growth beats our intuition. Follow for more.",
   "voice": "river",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bc19d1a0f8bfe15c406a",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/71557bd18_speech-2026-10-27T14-58-32-034Z.mp3",
+  "file_id": "6ae0d4e0c85ea403bb4fb3e9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/32ae2965d_speech-2026-10-27T16-44-15-323Z.mp3",
   "file": "audio/voice/p5.mp3",
-  "sha256": "3be04ccbce1c84bb4906d18c53e6c84c4a292065804ee1dec57345358df2916d",
-  "seconds": 4.676
+  "sha256": "cbc5178e005021fcc4cc880b686f688e55d7a8d227a9e8ffed3bc3cf99237bec",
+  "seconds": 4.624
  }
 }

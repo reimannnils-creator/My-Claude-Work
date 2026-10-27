@@ -1,57 +1,57 @@
 {
  "h1": {
-  "text": "Add up every number from one to one hundred. Fast.",
+  "text": "Add the numbers from one to one hundred. How long would that take you?",
   "voice": "river",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bbfb4e0d049a03e77bae",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f0b187bea_speech-2026-10-27T14-58-02-053Z.mp3",
+  "file_id": "6ae0d4b9e9ddbd8a214c0c07",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/52524ec35_speech-2026-10-27T16-43-36-472Z.mp3",
   "file": "audio/voice/h1.mp3",
-  "sha256": "8bfde6ef1db0dd1682049f1fecf40ef66d1293b45f54fae8acbc80d300c1adf5",
-  "seconds": 2.873
+  "sha256": "6a24f36eec64484ef96dc91ba8c2254525476f77015cb5bb835e98a8232d9f0f",
+  "seconds": 3.762
  },
  "h2": {
-  "text": "The story goes that nine-year-old Gauss did it in seconds. One plus one hundred is one hundred one.",
+  "text": "A teacher gave this task to a class, hoping for a quiet hour. Nine-year-old Gauss answered in seconds.",
   "voice": "river",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bbfe07fbff7135315a9b",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/730c66f0e_speech-2026-10-27T14-58-05-067Z.mp3",
+  "file_id": "6ae0d4bff108554d6f2cd8ac",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/dc6cb49b8_speech-2026-10-27T16-43-42-458Z.mp3",
   "file": "audio/voice/h2.mp3",
-  "sha256": "ee36727dc525c60b0897cdacedf978afabfaf55dec6c32e74fde7f24cde01007",
-  "seconds": 6.296
- },
- "h3": {
-  "text": "Two plus ninety-nine: one hundred one. Three plus ninety-eight: one hundred one.",
-  "voice": "river",
-  "speed": 0.97,
-  "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bc02da39b616e4c4e6ef",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/43521128c_speech-2026-10-27T14-58-07-865Z.mp3",
-  "file": "audio/voice/h3.mp3",
-  "sha256": "c23331a7d04417088e244dea5a0073d7b2e3e95240a2e82d5725b842d0f3c06e",
-  "seconds": 4.545
- },
- "h4": {
-  "text": "Fifty pairs, each worth one hundred one. Fifty times one hundred one is five thousand fifty.",
-  "voice": "river",
-  "speed": 0.97,
-  "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bc0547587c3bee508c56",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5076cd890_speech-2026-10-27T14-58-12-607Z.mp3",
-  "file": "audio/voice/h4.mp3",
-  "sha256": "78163191e7802887e8abbf23fd1ee7185c382912e616110014ad9b197218c03b",
+  "sha256": "ea8879f092138b476fbdf6f7354228fa45631032e4b41be4ee02c346d7ec6064",
   "seconds": 5.878
  },
- "h5": {
-  "text": "In general: n times n plus one, divided by two. Follow for more.",
+ "h3": {
+  "text": "His trick: write the numbers twice, the second row backwards. Every column adds up to one hundred one.",
   "voice": "river",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6ae0bc0af4c71383ca1ba64c",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/11750704e_speech-2026-10-27T14-58-17-390Z.mp3",
+  "file_id": "6ae0d4c3f60df13f842a4b37",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/56f5ce70b_speech-2026-10-27T16-43-46-357Z.mp3",
+  "file": "audio/voice/h3.mp3",
+  "sha256": "ba1f9ecde38e5287f87b7c3829c39568704f6c200512ec03b775348437c99e65",
+  "seconds": 5.433
+ },
+ "h4": {
+  "text": "One hundred columns make ten thousand one hundred. That counts everything twice, so take half: five thousand fifty.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0d4c60ebbc3a38aa08e83",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/187dc1b5d_speech-2026-10-27T16-43-49-852Z.mp3",
+  "file": "audio/voice/h4.mp3",
+  "sha256": "d7f2ceb6ed268217beebbdb29f7d8a206f73d9e8fca421d666e4486d5c660056",
+  "seconds": 6.348
+ },
+ "h5": {
+  "text": "Now you try: one to one thousand. A thousand times one thousand and one, divided by two: five hundred thousand five hundred. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae0d4cbd8d39c7636c6d953",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e0102b1a7_speech-2026-10-27T16-43-53-975Z.mp3",
   "file": "audio/voice/h5.mp3",
-  "sha256": "258c5b2411088a3f4408a7691b265b28143911b70179903030d855a5a2b784ac",
-  "seconds": 4.023
+  "sha256": "4639ec0b778c17b06d4ba2670317964844e4bedfc1b11b3a185a472aa4369258",
+  "seconds": 9.456
  }
 }
