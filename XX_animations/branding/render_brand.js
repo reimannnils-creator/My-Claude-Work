@@ -10,6 +10,15 @@ const path = require('path');
     await p.waitForFunction('window.__ready === true', null, { timeout: 30000 });
     await p.locator('canvas').screenshot({ path: path.join(__dirname, out) });
     console.log('wrote', out);
+    if (m === 'banner') {   // 4x banner (10240x5760), same picture rendered at a higher resolution
+      const p4 = await b.newPage({ viewport: { width: 2560, height: 1440 } });
+      p4.on('pageerror', e => console.error('PAGE ERROR', e));
+      await p4.goto('file://' + path.join(__dirname, 'brand.html') + '?m=banner&k=4');
+      await p4.waitForFunction('window.__ready === true', null, { timeout: 120000 });
+      const data = await p4.evaluate(() => document.getElementById('c').toDataURL('image/png'));
+      require('fs').writeFileSync(path.join(__dirname, 'banner_4x.png'), Buffer.from(data.split(',')[1], 'base64'));
+      console.log('wrote banner_4x.png'); await p4.close();
+    }
   }
   await b.close();
 })();
