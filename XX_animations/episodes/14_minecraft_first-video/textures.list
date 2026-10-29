@@ -1,0 +1,11 @@
+# name     path (relative to assets/minecraft/textures)
+doorb      block/oak_door_bottom.png
+doort      block/oak_door_top.png
+planks     block/oak_planks.png
+spruce     block/spruce_planks.png
+gtop       block/grass_block_top.png
+dirt       block/dirt.png
+torch      block/torch.png
+craft      block/crafting_table_front.png
+sun        environment/celestial/sun.png
+font       font/ascii.png
