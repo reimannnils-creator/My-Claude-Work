@@ -1,0 +1,57 @@
+{
+ "n1": {
+  "text": "Is zero point nine nine nine, going on forever, equal to one?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae37876670b742c906d5488",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/44ace3874_speech-2026-10-29T16-46-44-808Z.mp3",
+  "file": "audio/voice/n1.mp3",
+  "sha256": "ec2482a04e2f4d2c29b2658a6dc61e8606a7d6e6f214c24ff07bb01932542ba6",
+  "seconds": 3.657
+ },
+ "n2": {
+  "text": "Proof one. One third is zero point three three three. Multiply by three. Three thirds is zero point nine nine nine. And three thirds is just one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae37879ef9e431d89be32dd",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1e167bae9_speech-2026-10-29T16-46-48-464Z.mp3",
+  "file": "audio/voice/n2.mp3",
+  "sha256": "548d994cf54c6037fac58fba8793f8cbbe9bd519f91652ccafc5bf7fb18c4181",
+  "seconds": 9.221
+ },
+ "n3": {
+  "text": "Proof two. Call it x. Ten x is nine point nine nine nine. Subtract x, and the endless nines cancel. Nine x equals nine, so x is one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae3787ede2a84b62693627e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9441ac719_speech-2026-10-29T16-46-52-948Z.mp3",
+  "file": "audio/voice/n3.mp3",
+  "sha256": "3f1fd2aa91f46b0c3789e89bf213d177c1c430a0e96d999fdf353389d6678962",
+  "seconds": 10.527
+ },
+ "n4": {
+  "text": "Proof three. If they were different, there would be a gap between them. But the gap shrinks to zero. No gap means the same number.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae37881863b425f9249e7f6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ba68f8b51_speech-2026-10-29T16-46-56-066Z.mp3",
+  "file": "audio/voice/n4.mp3",
+  "sha256": "1b717d261af584788c25d6292b87569a690a555a21c047a18054c5986854fe28",
+  "seconds": 7.941
+ },
+ "n5": {
+  "text": "Two ways to write one. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae37884a484bbe67f94c753",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9259df3ce_speech-2026-10-29T16-46-58-753Z.mp3",
+  "file": "audio/voice/n5.mp3",
+  "sha256": "905c00e2f91e19828ddbaa92e64107c1bf16d93467b6c30e5ad795a8f26164ed",
+  "seconds": 2.273
+ }
+}

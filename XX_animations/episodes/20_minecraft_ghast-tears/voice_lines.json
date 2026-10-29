@@ -1,0 +1,57 @@
+{
+ "l1": {
+  "text": "A ghast is floating all alone in the Nether. And it's crying.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae378af4cbc250a15681fb4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/db0047611_speech-2026-10-29T16-47-42-619Z.mp3",
+  "file": "audio/voice/l1.mp3",
+  "sha256": "38da1a7af15f925543880eb2ee1ab8aa1e686c9b274986cb0f532e8f60bcbcc7",
+  "seconds": 5.256
+ },
+ "l2": {
+  "text": "Hey, buddy. It's okay. I'm here for you.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae378b2200fc37c554aefc5",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ca320934f_speech-2026-10-29T16-47-45-770Z.mp3",
+  "file": "audio/voice/l2.mp3",
+  "sha256": "7c12a737377f293b5f74f165d16ff2b6cad631df12b1675eb82430a3265322f6",
+  "seconds": 3.264
+ },
+ "l3": {
+  "text": "See? We're friends now!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae378b5d91d0d94a45d7864",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c3d4353ce_speech-2026-10-29T16-47-48-849Z.mp3",
+  "file": "audio/voice/l3.mp3",
+  "sha256": "4cc24b2f37fa8682cc5ff09a37ba5c5eec33191a044379b3dc7c72724830e7ca",
+  "seconds": 2.568
+ },
+ "l4": {
+  "text": "Uh oh.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae378b82e5c64f104b10ea5",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c7b5ce7cf_speech-2026-10-29T16-47-51-693Z.mp3",
+  "file": "audio/voice/l4.mp3",
+  "sha256": "358580ab30a2772982e4ecd2d5e8803e6d845a433f4c0b7e1a057ee69a1e826a",
+  "seconds": 1.608
+ },
+ "l5": {
+  "text": "Sorry, buddy. Follow for more.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae378bc165590bc272fd57e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d95558f68_speech-2026-10-29T16-47-55-777Z.mp3",
+  "file": "audio/voice/l5.mp3",
+  "sha256": "5c49cf0cc62e7979bc1d944560265be120edf0fb84eb0cc5877beabc4b444b2f",
+  "seconds": 2.808
+ }
+}

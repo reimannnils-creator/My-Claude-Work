@@ -1,0 +1,57 @@
+{
+ "f1": {
+  "text": "One plus one is two. One plus two is three. Keep adding the last two numbers.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae378399bdb50da5f92cbac",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5ff09ff3e_speech-2026-10-29T16-45-44-704Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "b619da9cc43bfce77d20c99455da8ccf11f789c9b6528640f155cf660d9d2dd2",
+  "seconds": 4.598
+ },
+ "f2": {
+  "text": "Draw a square for every number, and they lock together into a spiral.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae3783e3f9e7dea3f38a5c4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/61e475cec_speech-2026-10-29T16-45-49-036Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "c4a7b33f3fccc1d67e744584123d40ddb87565d8c516403af67147065867a512",
+  "seconds": 3.762
+ },
+ "f3": {
+  "text": "Now divide each number by the one before it. The answers swing back and forth, then settle on one point six one eight. The golden ratio.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae3784144a88b84e75395e9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e2529ede6_speech-2026-10-29T16-45-52-291Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "eb56c07a3f398022e16d15df7c37aeb5e54adda1a34ddcc7cdf883efec8046dc",
+  "seconds": 7.367
+ },
+ "f4": {
+  "text": "A sunflower packs its seeds in spirals. Twenty-one one way, thirty-four the other. Both are Fibonacci numbers.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae378442341e215cf8cad22",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e0fcaa919_speech-2026-10-29T16-45-55-622Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "797ab20aadda38beeb81f0277ba71ff09639190569ca67ca2f4fc23434a3bea2",
+  "seconds": 7.184
+ },
+ "f5": {
+  "text": "One simple rule, growing everywhere. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae378477fcc0bdc3f1d065c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2cfe8497f_speech-2026-10-29T16-45-58-129Z.mp3",
+  "file": "audio/voice/f5.mp3",
+  "sha256": "5f0d772680c713183419729d15faed28be111441fa02e14a0ce3e152ddbb178d",
+  "seconds": 3.239
+ }
+}
