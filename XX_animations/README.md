@@ -28,6 +28,11 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`16_math_birthday-paradox`](episodes/16_math_birthday-paradox/README.md) | 33,7 s | **Geburtstagsparadox**: 23 Personen genügen (50,7 %), weil es 253 Paare sind; Wahrscheinlichkeitskurve bis 70 Personen | `episodes/16_math_birthday-paradox/out/*.mp4` |
 | [`17_math_koch-snowflake`](episodes/17_math_koch-snowflake/README.md) | 32,6 s | **Koch-Schneeflocke**: Rand wächst ×4/3 pro Schritt (nach 30 Schritten ×5 604), Fläche bleibt unter 1,6 × Dreieck, passt in einen Kreis | `episodes/17_math_koch-snowflake/out/*.mp4` |
 | [`18_minecraft_top-comment`](episodes/18_minecraft_top-comment/README.md) | 29,2 s | **„I animated the top comment“**: Host im Haus bekommt die Idee, Kommentar „creeper + nur Holzschwert“ wird als Kurzfilm animiert (3D-Creeper, 3D-Schwert, Knockback, Explosion am Horizont), Aufruf zum nächsten Kommentar | `episodes/18_minecraft_top-comment/out/*.mp4` |
+| [`19_minecraft_fall-challenge`](episodes/19_minecraft_fall-challenge/README.md) | 27,1 s | **Fall challenge**: 3 / 10 / 22 / 23 Blöcke (Schaden berechnet: 0 / 7 / 19 / tot), dann 100 Blöcke mit Wassereimer, Heu und Slime | `episodes/19_minecraft_fall-challenge/out/*.mp4` |
+| [`20_minecraft_ghast-tears`](episodes/20_minecraft_ghast-tears/README.md) | 18,4 s | **Ghast-Tränen**: weinender 3D-Ghast, Freundschaft, Feuerball zurückgeschlagen („Return to Sender“), Ghast-Träne | `episodes/20_minecraft_ghast-tears/out/*.mp4` |
+| [`21_math_fibonacci-golden-ratio`](episodes/21_math_fibonacci-golden-ratio/README.md) | 30,2 s | **Fibonacci & goldener Schnitt**: Quadrate → Spirale, Verhältnis → 1,618, Sonnenblume mit 21 und 34 Spiralen | `episodes/21_math_fibonacci-golden-ratio/out/*.mp4` |
+| [`22_math_monty-hall`](episodes/22_math_monty-hall/README.md) | 32,5 s | **Monty Hall**: drei gleich wahrscheinliche Fälle (Bleiben 1/3, Wechseln 2/3), Simulation mit 1000 Spielen | `episodes/22_math_monty-hall/out/*.mp4` |
+| [`23_math_zero-point-nine-repeating`](episodes/23_math_zero-point-nine-repeating/README.md) | 37,6 s | **0,999… = 1**: drei Beweise (1/3 × 3, 10x − x, Lücke 10⁻ⁿ) | `episodes/23_math_zero-point-nine-repeating/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 

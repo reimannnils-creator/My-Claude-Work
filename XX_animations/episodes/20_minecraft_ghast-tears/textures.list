@@ -1,0 +1,11 @@
+# name     path (relative to assets/minecraft/textures)
+ghast      entity/ghast/ghast.png
+ghast_s    entity/ghast/ghast_shooting.png
+tear       item/ghast_tear.png
+fireball   item/fire_charge.png
+netherrack block/netherrack.png
+glowstone  block/glowstone.png
+lava       block/lava_still.png
+blackstone block/blackstone.png
+soul       block/soul_sand.png
+font       font/ascii.png

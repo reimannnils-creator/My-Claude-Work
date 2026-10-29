@@ -1,0 +1,13 @@
+== 20_minecraft_ghast-tears.mp4
+codec_name=h264
+width=1080
+height=1920
+r_frame_rate=30/1
+codec_name=aac
+r_frame_rate=0/0
+duration=18.433333
+size=11022533
+== loudness (target -14 LUFS, true peak <= -1.5 dBFS)
+    I:         -14.9 LUFS
+    LRA:         3.4 LU
+    Peak:       -1.8 dBFS
