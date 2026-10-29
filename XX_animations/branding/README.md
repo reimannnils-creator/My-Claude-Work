@@ -4,4 +4,4 @@
 * `profile.png` - 800x800 profile picture (circle-safe)
 * `brand.html` + `render_brand.js` - the source (drawn in code, seeded); `node render_brand.js` regenerates both PNGs
 * `textures.list`, `textures.js`, `assets/textures/` - the Minecraft textures used (diamond sword, diamond block, obsidian, font), originals from 1.21.11
-* `profile_math.png` - 800x800 profile picture, maths edition (pi, infinity, root, phi, sine wave, glasses)
+* `profile_math.png` - 800x800 profile picture, maths + animation only (golden-angle spiral, unit circle with sine wave, big pi, play triangle; no stickman, no Minecraft)

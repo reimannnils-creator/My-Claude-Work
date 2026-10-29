@@ -180,26 +180,34 @@ function glyph(t, x, y, size, col, alpha = 1, rot = 0) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rad(rot)); ctx.globalAlpha = alpha; ctx.font = `bold ${size}px "DejaVu Sans","Liberation Sans",Arial,sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = col; ctx.shadowBlur = size * .22; ctx.fillStyle = col; ctx.fillText(t, 0, 0); ctx.restore();
 }
-function profilemath() {
+function profilemath() {   // maths + animation only: golden-angle spiral, unit circle with sine wave, big pi
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  stars(22, 3, [0, 0, W, 560], (x, y, r) => Math.hypot(x - 400, y - 330) < 270);
-  // faint coordinate axes + a sine wave and the unit-circle idea
-  ctx.save(); ctx.strokeStyle = 'rgba(62,166,255,.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(40, 500); ctx.lineTo(760, 500); ctx.moveTo(400, 40); ctx.lineTo(400, 560); ctx.stroke();
-  ctx.strokeStyle = 'rgba(62,166,255,.9)'; ctx.lineWidth = 5; ctx.shadowColor = '#3EA6FF'; ctx.shadowBlur = 14; ctx.beginPath();
-  for (let x = 40; x <= 760; x += 4) { const y = 500 - Math.sin((x - 400) / 720 * Math.PI * 4) * 70; x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); ctx.restore();
-  skyline(800, 0, W, 5, 96, 192, 64, .25);
-  // maths symbols in the Math Bites colours
-  glyph('π', 150, 215, 190, '#FFD60A'); glyph('∞', 665, 185, 130, '#7CFF6B'); glyph('√', 118, 520, 120, '#FF3B30', .95, -6);
-  glyph('=', 330, 62, 70, '#FFD60A', .75); glyph('+', 200, 60, 70, '#7CFF6B', .75); glyph('÷', 60, 360, 64, '#3EA6FF', .7); glyph('φ', 540, 95, 84, '#FF3B30', .9);
-  // head + shoulders + sword (the same fighter, close up)
-  const hand = [540, 770]; drawSword(hand, 68, 470);
-  ctx.save(); ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(70, 830); ctx.lineTo(220, 640); ctx.lineTo(580, 640); ctx.lineTo(730, 830); ctx.closePath();
-  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 26; ctx.fill(); ctx.stroke(); ctx.fill(); ctx.restore();
-  const hd = [400, 385], R = 165;
-  ctx.beginPath(); ctx.arc(hd[0], hd[1], R + 16, 0, 7); ctx.fillStyle = '#000'; ctx.fill();
-  ctx.beginPath(); ctx.arc(hd[0], hd[1], R, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); face(hd, R);
-  // a thinker's glasses, drawn over the face
-  ctx.save(); ctx.strokeStyle = '#000'; ctx.lineWidth = 11; ctx.beginPath(); ctx.arc(hd[0] - 56, hd[1] + 10, 40, 0, 7); ctx.moveTo(hd[0] + 96, hd[1] + 10); ctx.arc(hd[0] + 56, hd[1] + 10, 40, 0, 7); ctx.moveTo(hd[0] - 16, hd[1] + 6); ctx.lineTo(hd[0] + 16, hd[1] + 6); ctx.stroke(); ctx.restore();
+  const cx = W / 2, cy = H / 2, GA = Math.PI * (3 - Math.sqrt(5));
+  // phyllotaxis background (golden angle), green -> yellow, fading outwards
+  for (let n = 1; n < 900; n++) {
+    const r = 13.2 * Math.sqrt(n), a = n * GA, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+    const t = n / 900, rr = 2.2 + 4.2 * t; ctx.globalAlpha = .18 + .55 * (1 - Math.abs(t - .55)); ctx.fillStyle = t < .5 ? '#7CFF6B' : '#FFD60A';
+    ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.beginPath(); ctx.arc(cx, cy, 250, 0, 7); ctx.fill();         // calm centre for the pi
+  // unit circle with a moving point and the sine wave it draws
+  ctx.save(); ctx.strokeStyle = '#3EA6FF'; ctx.lineWidth = 7; ctx.shadowColor = '#3EA6FF'; ctx.shadowBlur = 20;
+  ctx.beginPath(); ctx.arc(cx, cy, 230, 0, 7); ctx.stroke();
+  ctx.shadowBlur = 14; ctx.lineWidth = 6; ctx.beginPath();
+  for (let x = 0; x <= W; x += 4) { const y = cy + 245 - Math.sin((x - cx) / W * Math.PI * 3.2 + 0.8) * 62; x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke();
+  ctx.restore();
+  const ang = -0.9, px = cx + Math.cos(ang) * 230, py = cy + Math.sin(ang) * 230;
+  ctx.save(); ctx.strokeStyle = 'rgba(255,59,48,.9)'; ctx.lineWidth = 5; ctx.setLineDash([12, 10]); ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.fillStyle = '#FF3B30'; ctx.shadowColor = '#FF3B30'; ctx.shadowBlur = 24; ctx.beginPath(); ctx.arc(px, py, 20, 0, 7); ctx.fill(); ctx.restore();
+  // motion trail behind the point (animation feel)
+  for (let i = 1; i <= 7; i++) { const a2 = ang + i * .13; ctx.globalAlpha = .55 - i * .07; ctx.fillStyle = '#FF3B30'; ctx.beginPath(); ctx.arc(cx + Math.cos(a2) * 230, cy + Math.sin(a2) * 230, 18 - i * 1.8, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  // the big pi
+  glyph('π', cx, cy + 6, 330, '#FFD60A');
+  // small play triangle = animation, plus sparkles
+  ctx.save(); ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.moveTo(cx + 262, cy - 292); ctx.lineTo(cx + 262, cy - 232); ctx.lineTo(cx + 314, cy - 262); ctx.closePath(); ctx.fill(); ctx.restore();
+  sparkle(110, 130, 36); sparkle(690, 700, 30); sparkle(70, 650, 20); sparkle(720, 120, 22); sparkle(160, 720, 14);
 }
 
 // ---------------------------------------------------------------- load + render
