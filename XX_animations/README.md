@@ -27,6 +27,7 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`15_minecraft_shift-craft`](episodes/15_minecraft_shift-craft/README.md) | 16,2 s | **Shift-Klick-Crafting** im originalen Werkbank-Menü: vier Diamantwerkzeuge, dann die Hacke per Shift-Klick: 18 Hacken, 54 Diamanten weg (nach Vanilla-Regeln simuliert) | `episodes/15_minecraft_shift-craft/out/*.mp4` |
 | [`16_math_birthday-paradox`](episodes/16_math_birthday-paradox/README.md) | 33,7 s | **Geburtstagsparadox**: 23 Personen genügen (50,7 %), weil es 253 Paare sind; Wahrscheinlichkeitskurve bis 70 Personen | `episodes/16_math_birthday-paradox/out/*.mp4` |
 | [`17_math_koch-snowflake`](episodes/17_math_koch-snowflake/README.md) | 32,6 s | **Koch-Schneeflocke**: Rand wächst ×4/3 pro Schritt (nach 30 Schritten ×5 604), Fläche bleibt unter 1,6 × Dreieck, passt in einen Kreis | `episodes/17_math_koch-snowflake/out/*.mp4` |
+| [`18_minecraft_top-comment`](episodes/18_minecraft_top-comment/README.md) | 29,2 s | **„I animated the top comment“**: Host im Haus bekommt die Idee, Kommentar „creeper + nur Holzschwert“ wird als Kurzfilm animiert (3D-Creeper, 3D-Schwert, Knockback, Explosion am Horizont), Aufruf zum nächsten Kommentar | `episodes/18_minecraft_top-comment/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 

@@ -1,0 +1,12 @@
+# name     path (relative to assets/minecraft/textures)
+creeper    entity/creeper/creeper.png
+wsword     item/wooden_sword.png
+sun        environment/celestial/sun.png
+gtop       block/grass_block_top.png
+dirt       block/dirt.png
+planks     block/oak_planks.png
+spruce     block/spruce_planks.png
+log        block/oak_log.png
+torch      block/torch.png
+craft      block/crafting_table_front.png
+font       font/ascii.png
