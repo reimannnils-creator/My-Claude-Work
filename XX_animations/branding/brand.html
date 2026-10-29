@@ -30,211 +30,103 @@ function mcText(s, x, y, o = {}) {
 function tile(name, x, y, size) { ctx.imageSmoothingEnabled = false; ctx.drawImage(IMG[name], x, y, size, size); }
 
 // ---------------------------------------------------------------- helpers
-function bolt(x0, y0, x1, y1, seed, w = 10, col = '#bff8ff', glow = '#33e0ff') {
-  const r = rng(seed), pts = [[x0, y0]], n = 16;
-  for (let i = 1; i < n; i++) { const t = i / n; pts.push([x0 + (x1 - x0) * t + (r() - .5) * 120 * (1 - Math.abs(t - .5)), y0 + (y1 - y0) * t]); }
-  pts.push([x1, y1]);
-  const draw = (lw, c, blur) => { ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.shadowColor = glow; ctx.shadowBlur = blur; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); ctx.restore(); };
-  draw(w * 2.6, 'rgba(51,224,255,.35)', 50); draw(w, col, 24); draw(w * .35, '#fff', 4);
-  for (let b = 0; b < 3; b++) {                                       // branches
-    const k = 3 + Math.floor(r() * (n - 6)), p = pts[k], dir = r() < .5 ? -1 : 1;
-    const bp = [p]; let cx = p[0], cy = p[1];
-    for (let j = 0; j < 5; j++) { cx += dir * (30 + r() * 50); cy += 40 + r() * 50; bp.push([cx, cy]); }
-    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = w * .5; ctx.shadowColor = glow; ctx.shadowBlur = 18; ctx.lineJoin = 'round'; ctx.beginPath(); bp.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke(); ctx.restore();
+function sparkle(x, y, r, a = 1) {   // four-pointed concave star (Gemini style)
+  ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.beginPath();
+  ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r); ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r);
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+function stars(n, seed, rect, avoid) {
+  const r = rng(seed);
+  for (let i = 0; i < n; i++) {
+    const x = rect[0] + r() * rect[2], y = rect[1] + r() * rect[3], big = r();
+    const rr = big > .94 ? 34 + r() * 18 : big > .7 ? 14 + r() * 10 : 5 + r() * 6;
+    if (avoid && avoid(x, y, rr)) continue;
+    sparkle(x, y, rr, .55 + r() * .45);
   }
 }
-function glowDisc(x, y, r, c0, c1 = 'rgba(0,0,0,0)') { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c0); g.addColorStop(1, c1); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r); }
-function star4(x, y, r, col) { ctx.save(); ctx.fillStyle = col; ctx.shadowColor = '#33e0ff'; ctx.shadowBlur = r; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, rr = i % 2 ? r * .22 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); ctx.restore(); }
-function ik(a, b, l1, l2, bend) {   // two-bone IK: returns the middle joint
+function ik(a, b, l1, l2, bend) {
   const dx = b[0] - a[0], dy = b[1] - a[1]; let d = Math.hypot(dx, dy); d = Math.min(d, l1 + l2 - .01);
-  const ang = Math.atan2(dy, dx), cosA = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), A = Math.acos(clamp(cosA, -1, 1));
+  const ang = Math.atan2(dy, dx), A = Math.acos(clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1));
   return [a[0] + Math.cos(ang + bend * A) * l1, a[1] + Math.sin(ang + bend * A) * l1];
 }
-function limb(pts, lw) {   // outlined white limb with cyan rim
+function limb(pts, lw) {
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const path = () => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); };
-  ctx.strokeStyle = '#000'; ctx.lineWidth = lw + lw * .55; path();
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = lw; path();
-  ctx.restore();
+  ctx.strokeStyle = '#000'; ctx.lineWidth = lw * 1.5; path(); ctx.strokeStyle = '#fff'; ctx.lineWidth = lw; path(); ctx.restore();
 }
-
-// ---------------------------------------------------------------- the hero (facing right, battle stance)
-function hero(o) {
-  const s = o.s, g = o.groundY, cx = o.x;
-  const L = { thigh: 76 * s, shin: 76 * s, torso: 140 * s, up: 65 * s, fore: 61 * s, neck: 12 * s, head: 49 * s, lw: 20 * s };
-  const pelvis = [cx, g - 125 * s];
-  const lean = rad(18), sh = [pelvis[0] + Math.sin(lean) * L.torso, pelvis[1] - Math.cos(lean) * L.torso];
-  const hd = [sh[0] + Math.sin(rad(30)) * (L.neck + L.head), sh[1] - Math.cos(rad(30)) * (L.neck + L.head)];
-  const footF = [cx + 150 * s, g], footB = [cx - 150 * s, g];
-  const kneeF = ik(pelvis, footF, L.thigh, L.shin, -1), kneeB = ik(pelvis, footB, L.thigh, L.shin, 1);
-  const handF = [sh[0] + 120 * s, sh[1] + 12 * s], elbF = ik(sh, handF, L.up, L.fore, 1);
-  const handB = [sh[0] - 95 * s, sh[1] + 52 * s], elbB = ik(sh, handB, L.up, L.fore, -1);
-  const parts = { pelvis, sh, hd, footF, footB, kneeF, kneeB, handF, elbF, handB, elbB, L };
-  if (o.back) o.back(parts);
-  // cyan rim light behind the body
-  ctx.save(); ctx.shadowColor = '#33e0ff'; ctx.shadowBlur = 36 * s; ctx.globalAlpha = .9;
-  for (const p of [[handB, elbB, sh], [pelvis, kneeB, footB], [pelvis, sh], [pelvis, kneeF, footF]]) { ctx.save(); ctx.strokeStyle = '#33e0ff'; ctx.lineWidth = L.lw * 1.9; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.stroke(); ctx.restore(); }
-  ctx.restore();
-  limb([handB, elbB, sh], L.lw); limb([pelvis, kneeB, footB], L.lw);
-  limb([pelvis, sh], L.lw);
-  limb([pelvis, kneeF, footF], L.lw);
-  // boots (small dark wedges) for a heavier stance
-  for (const f of [footF, footB]) { ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(f[0] + 14 * s, f[1] + 2 * s, 30 * s, 11 * s, 0, 0, 7); ctx.fill(); }
-  // head
-  ctx.save(); ctx.shadowColor = '#33e0ff'; ctx.shadowBlur = 40 * s;
-  ctx.beginPath(); ctx.arc(hd[0], hd[1], L.head + L.lw * .35, 0, 7); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
-  ctx.beginPath(); ctx.arc(hd[0], hd[1], L.head, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
-  // face: angry slit eyes with brows, grim mouth, glowing cyan pupils
-  const ex = hd[0], ey = hd[1];
-  ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = '#000'; ctx.lineWidth = 7 * s;
-  ctx.beginPath(); ctx.moveTo(ex + 2 * s, ey - 20 * s); ctx.lineTo(ex + 20 * s, ey - 9 * s); ctx.moveTo(ex + 46 * s, ey - 20 * s); ctx.lineTo(ex + 30 * s, ey - 9 * s); ctx.stroke();
-  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(ex + 19 * s, ey - 2 * s, 7 * s, 9 * s, 0, 0, 7); ctx.ellipse(ex + 36 * s, ey - 2 * s, 7 * s, 9 * s, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#33e0ff'; ctx.shadowColor = '#33e0ff'; ctx.shadowBlur = 10 * s; ctx.beginPath(); ctx.arc(ex + 21 * s, ey - 4 * s, 3 * s, 0, 7); ctx.arc(ex + 38 * s, ey - 4 * s, 3 * s, 0, 7); ctx.fill();
-  ctx.shadowBlur = 0; ctx.strokeStyle = '#000'; ctx.lineWidth = 5 * s; ctx.beginPath(); ctx.moveTo(ex + 20 * s, ey + 24 * s); ctx.lineTo(ex + 36 * s, ey + 21 * s); ctx.stroke();
-  ctx.restore();
-  // sword arm over the head so the hand is in front
-  limb([handF, elbF, sh], L.lw);
-  if (o.sword) o.sword(parts);
-  ctx.beginPath(); ctx.arc(handF[0], handF[1], L.lw * .75, 0, 7); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = L.lw * .3; ctx.fill(); ctx.stroke();
-  return parts;
-}
-function drawSword(hand, ang, len, glow = 1) {   // texture blade; handle texel (2.5,13.5) sits in the hand; tip points along ang (deg above horizontal)
-  const k = len / 17.7, size = 16 * k, tx = 2.5 * size / 16, ty = 13.5 * size / 16;
+function drawSword(hand, ang, len) {   // handle texel (2.5,13.5) sits in the hand, the tip points `ang` degrees above horizontal
+  const k = len / 17.7, size = 16 * k, tx = 2.5 * k, ty = 13.5 * k;
   ctx.save(); ctx.translate(hand[0], hand[1]); ctx.rotate(rad(45 - ang)); ctx.imageSmoothingEnabled = false;
-  ctx.shadowColor = '#33e0ff'; ctx.shadowBlur = 60 * glow; ctx.drawImage(IMG.sword, -tx, -ty, size, size);
-  ctx.shadowBlur = 0; const o = silhouette(IMG.sword, '#000');
-  ctx.globalCompositeOperation = 'destination-over'; for (const [dx, dy] of [[-5, 0], [5, 0], [0, -5], [0, 5], [-4, -4], [4, 4], [-4, 4], [4, -4]]) ctx.drawImage(o, -tx + dx, -ty + dy, size, size);
-  ctx.restore();
+  const o = silhouette(IMG.sword, '#000'), t = Math.max(3, size / 60);
+  for (let a = 0; a < 12; a++) ctx.drawImage(o, -tx + Math.cos(a / 12 * 6.283) * t * 1.6, -ty + Math.sin(a / 12 * 6.283) * t * 1.6, size, size);
+  ctx.drawImage(IMG.sword, -tx, -ty, size, size); ctx.restore();
 }
-function tipOf(hand, ang, len) { const a = rad(45 - ang), px = 12 * (len / 17.7), py = -13 * (len / 17.7); return [hand[0] + Math.cos(a) * px - Math.sin(a) * py, hand[1] + Math.sin(a) * px + Math.cos(a) * py]; }
+function face(hd, r) {   // front-facing, determined
+  const k = r / 49;
+  ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = '#000'; ctx.lineWidth = 7 * k;
+  ctx.beginPath(); ctx.moveTo(hd[0] - 31 * k, hd[1] - 17 * k); ctx.lineTo(hd[0] - 8 * k, hd[1] - 6 * k); ctx.moveTo(hd[0] + 31 * k, hd[1] - 17 * k); ctx.lineTo(hd[0] + 8 * k, hd[1] - 6 * k); ctx.stroke();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(hd[0] - 17 * k, hd[1] + 4 * k, 6.5 * k, 9 * k, 0, 0, 7); ctx.ellipse(hd[0] + 17 * k, hd[1] + 4 * k, 6.5 * k, 9 * k, 0, 0, 7); ctx.fill();
+  ctx.lineWidth = 5 * k; ctx.beginPath(); ctx.moveTo(hd[0] - 14 * k, hd[1] + 28 * k); ctx.lineTo(hd[0] + 14 * k, hd[1] + 28 * k); ctx.stroke(); ctx.restore();
+}
+// obsidian skyline: blocky buildings tiled with the original texture
+function skyline(base, x0, x1, seed, minH, maxH, T = 64, shade = .0) {
+  const r = rng(seed);
+  for (let x = x0; x < x1;) {
+    const w = (2 + Math.floor(r() * 3)) * T, h = (Math.floor(minH / T) + Math.floor(r() * ((maxH - minH) / T + 1))) * T;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, base - h, w, h + 2); ctx.clip();
+    for (let yy = base - h; yy < base; yy += T) for (let xx = x; xx < x + w; xx += T) tile('obsidian', xx, yy, T);
+    ctx.fillStyle = `rgba(0,0,0,${shade})`; ctx.fillRect(x, base - h, w, h);
+    ctx.restore();
+    ctx.fillStyle = 'rgba(190,150,255,.30)'; ctx.fillRect(x, base - h, w, 4); ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x + w - 3, base - h, 3, h);
+    if (r() < .5) { const tw = T, th = (1 + Math.floor(r() * 2)) * T; ctx.save(); ctx.beginPath(); ctx.rect(x + T / 2, base - h - th, tw, th); ctx.clip(); for (let yy = base - h - th; yy < base - h; yy += T) tile('obsidian', x + T / 2, yy, T); ctx.fillStyle = `rgba(0,0,0,${shade})`; ctx.fillRect(x + T / 2, base - h - th, tw, th); ctx.restore(); ctx.fillStyle = 'rgba(190,150,255,.30)'; ctx.fillRect(x + T / 2, base - h - th, tw, 4); }
+    x += w;
+  }
+}
+function fighter(cx, G, s, swordAng, swordLen) {   // front-facing battle stance, sword in the viewer's right hand
+  const L = { thigh: 76 * s, shin: 76 * s, torso: 140 * s, up: 65 * s, fore: 61 * s, head: 49 * s, lw: 20 * s };
+  const pelvis = [cx, G - 90 * s], sh = [cx, pelvis[1] - L.torso], hd = [cx, sh[1] - 12 * s - L.head];
+  const footL = [cx - 100 * s, G], footR = [cx + 100 * s, G];
+  const kneeL = ik(pelvis, footL, L.thigh, L.shin, 1), kneeR = ik(pelvis, footR, L.thigh, L.shin, -1);
+  const handR = [sh[0] + 128 * s, sh[1] + 30 * s], elbR = ik(sh, handR, L.up, L.fore, 1);
+  const handL = [sh[0] - 80 * s, sh[1] - 4 * s], elbL = ik(sh, handL, L.up, L.fore, -1);
+  limb([pelvis, kneeL, footL], L.lw); limb([pelvis, kneeR, footR], L.lw);
+  for (const f of [footL, footR]) { ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(f[0], f[1] + 3 * s, 28 * s, 10 * s, 0, 0, 7); ctx.fill(); }
+  limb([pelvis, sh], L.lw); limb([handL, elbL, sh], L.lw);
+  ctx.beginPath(); ctx.arc(hd[0], hd[1], L.head + L.lw * .3, 0, 7); ctx.fillStyle = '#000'; ctx.fill();
+  ctx.beginPath(); ctx.arc(hd[0], hd[1], L.head, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); face(hd, L.head);
+  ctx.beginPath(); ctx.arc(handL[0], handL[1], L.lw * .72, 0, 7); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = L.lw * .3; ctx.fill(); ctx.stroke();
+  limb([handR, elbR, sh], L.lw);
+  drawSword(handR, swordAng, swordLen);
+  ctx.beginPath(); ctx.arc(handR[0], handR[1], L.lw * .72, 0, 7); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = L.lw * .3; ctx.fill(); ctx.stroke();
+  return { hd, handR };
+}
 
-// ---------------------------------------------------------------- banner
+// ---------------------------------------------------------------- banner (safe area 1546x423 around the centre)
 function banner() {
-  const G = 930;                                    // ground line (inside the safe area)
-  // sky
-  const sky = ctx.createLinearGradient(0, 0, 0, G); [[0, '#03030f'], [.35, '#12104a'], [.62, '#34187f'], [.82, '#1b6cb8'], [1, '#52e8ff']].forEach(([t, c]) => sky.addColorStop(t, c));
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-  const r = rng(5);
-  for (let i = 0; i < 220; i++) { const x = r() * W, y = r() * G * .75, s = r() < .15 ? 6 : 3; ctx.globalAlpha = .35 + r() * .65; ctx.fillStyle = '#fff'; ctx.fillRect(x, y, s, s); } ctx.globalAlpha = 1;
-  // moon (blocky) + glow
-  glowDisc(2250, 250, 420, 'rgba(140,200,255,.35)');
-  ctx.fillStyle = '#e9f4ff'; ctx.fillRect(2160, 160, 180, 180); ctx.fillStyle = '#c3d8ee'; [[2180, 190, 50, 50], [2270, 240, 40, 40], [2200, 280, 36, 36]].forEach(a => ctx.fillRect(...a));
-  // blocky clouds
-  ctx.fillStyle = 'rgba(8,6,40,.8)'; const rc = rng(9);
-  for (let i = 0; i < 34; i++) { const x = rc() * W, y = rc() * 200 - 40; ctx.fillRect(x, y, 160 + rc() * 300, 50 + rc() * 40); }
-  ctx.fillStyle = 'rgba(60,200,255,.12)'; for (let i = 0; i < 20; i++) ctx.fillRect(rc() * W, rc() * 180, 200 + rc() * 200, 12);
-  // horizon glow behind the mountains
-  glowDisc(1560, G, 1500, 'rgba(90,240,255,.55)');
-  // mountain layers (blocky silhouettes) with cyan rim light
-  const layer = (seed, base, amp, col, rim, step = 80) => {
-    const rr = rng(seed); let h = base; const hs = [];
-    for (let x = 0; x < W + step; x += step) { h += (rr() - .5) * amp; h = clamp(h, base - amp * 3, base + amp * 2); hs.push(h); }
-    ctx.fillStyle = col; hs.forEach((hh, i) => ctx.fillRect(i * step, G - hh, step, hh + 4));
-    ctx.fillStyle = rim; hs.forEach((hh, i) => ctx.fillRect(i * step, G - hh, step, 6));
-  };
-  layer(21, 230, 110, '#1a1260', 'rgba(110,235,255,.35)'); layer(33, 150, 80, '#0f0b3d', 'rgba(90,220,255,.28)'); layer(47, 90, 50, '#080527', 'rgba(70,200,255,.25)');
-  // lightning (the big one strikes the sword tip)
-  const hx = 1560, sc = 1.0;
-  bolt(300, -20, 420, G - 120, 3, 9); bolt(2380, -20, 2290, G - 150, 8, 8);
-  // ground: obsidian slab with glowing cracks
-  const T = 80;
-  for (let y = G; y < H; y += T) for (let x = 0; x < W; x += T) {
-    const a = ((x / T) * 7 + (y / T) * 13) % 5 === 0 ? 'cobs' : 'obsidian';
-    tile(a, x, y, T); ctx.fillStyle = `rgba(0,0,20,${(.18 + (y - G) / (H - G) * .55).toFixed(2)})`; ctx.fillRect(x, y, T, T);
-  }
-  ctx.fillStyle = 'rgba(100,240,255,.45)'; ctx.fillRect(0, G, W, 5);
-  const rk = rng(77);
-  for (let i = 0; i < 9; i++) {                                       // glowing cracks radiating from the hero's feet
-    const dx = (i - 4) / 4; let x = hx + dx * 40, y = G + 12; const pts = [[x, y]];
-    for (let j = 0; j < 7; j++) { x += dx * (90 + rk() * 60) + (rk() - .5) * 40; y += 38 + rk() * 34; pts.push([x, y]); }
-    ctx.save(); ctx.strokeStyle = '#7ff4ff'; ctx.lineWidth = 6 - (i % 2) * 2; ctx.shadowColor = '#33e0ff'; ctx.shadowBlur = 24; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach((p, k) => k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); ctx.restore();
-  }
-  // diamond ore blocks embedded in the floor, left and right
-  [[300, G + 30], [760, G + 120], [2100, G + 70], [2380, G + 160]].forEach(([x, y]) => { glowDisc(x + 60, y + 60, 190, 'rgba(60,240,255,.45)'); ctx.save(); ctx.shadowColor = '#33e0ff'; ctx.shadowBlur = 30; tile('dblock', x, y, 110); ctx.restore(); });
-  // aura + god rays behind the hero
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 18; i++) { const a = -Math.PI / 2 + (i - 8.5) * .105, ln = 1100; ctx.fillStyle = `rgba(80,225,255,${(.05 + (i % 3) * .02).toFixed(2)})`; ctx.beginPath(); ctx.moveTo(hx + 20, G - 150); ctx.lineTo(hx + 20 + Math.cos(a - .025) * ln, G - 150 + Math.sin(a - .025) * ln); ctx.lineTo(hx + 20 + Math.cos(a + .025) * ln, G - 150 + Math.sin(a + .025) * ln); ctx.fill(); }
-  glowDisc(hx + 30, G - 200, 620, 'rgba(70,230,255,.55)'); glowDisc(hx + 30, G - 200, 320, 'rgba(255,255,255,.22)');
-  ctx.restore();
-  // shockwave rings on the ground
-  ctx.save(); for (let i = 0; i < 3; i++) { ctx.strokeStyle = `rgba(120,245,255,${.55 - i * .15})`; ctx.lineWidth = 8 - i * 2; ctx.beginPath(); ctx.ellipse(hx, G + 6, 260 + i * 150, 34 + i * 22, 0, 0, 7); ctx.stroke(); } ctx.restore();
-  // scarf (behind the hero, whipping in the wind)
-  const SW = 1;
-  const heroParts = hero({
-    x: hx, groundY: G, s: 1.15,
-    back: p => {
-      const n0 = [p.sh[0] + 6, p.sh[1] - 10]; ctx.save(); ctx.lineJoin = 'round';
-      for (const [dy, col, edge] of [[0, '#ff3b30', '#7a0d0a'], [26, '#ff6a3d', '#8f1a10']]) {
-        const pts = []; for (let i = 0; i <= 18; i++) { const t = i / 18; pts.push([n0[0] - t * 380, n0[1] + dy * .6 + Math.sin(t * 9) * (10 + 22 * t) - t * 30]); }
-        ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1] - 16 * (1 - pts.length ? i / 18 : 0) - 8) : ctx.moveTo(q[0], q[1] - 18)); for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][1] + 16 * (1 - i / 18 * .5)); ctx.closePath();
-        ctx.fillStyle = col; ctx.strokeStyle = '#000'; ctx.lineWidth = 6; ctx.fill(); ctx.stroke();
-      }
-      ctx.restore();
-    },
-    sword: p => { drawSword(p.handF, 24, 380); },
-  });
-  const tip = tipOf(heroParts.handF, 24, 380);
-  bolt(tip[0] + 90, -20, tip[0], tip[1], 12, 12);                    // lightning strikes the sword
-  star4(tip[0], tip[1], 90, '#fff'); glowDisc(tip[0], tip[1], 220, 'rgba(120,245,255,.6)');
-  // floating diamond blocks / chunks around the hero
-  const rf = rng(101);
-  [[1180, 420, 90, 20], [2060, 380, 110, -25], [1000, 700, 60, 35], [2200, 720, 70, -15], [1830, 250, 56, 40], [820, 330, 70, -30], [2400, 480, 60, 20]].forEach(([x, y, s, a]) => {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(rad(a)); ctx.imageSmoothingEnabled = false; ctx.shadowColor = '#33e0ff'; ctx.shadowBlur = 40; ctx.drawImage(IMG.dblock, -s / 2, -s / 2, s, s); ctx.restore();
-  });
-  // sparks, embers, dust chips
-  for (let i = 0; i < 160; i++) { const x = hx + (rf() - .5) * 1500, y = G - rf() * 800, s = 4 + rf() * 9; ctx.globalAlpha = .25 + rf() * .75; ctx.fillStyle = rf() < .75 ? '#7ff4ff' : '#fff'; ctx.fillRect(x, y, s, s); } ctx.globalAlpha = 1;
-  for (let i = 0; i < 26; i++) { const x = hx + (rf() - .5) * 700, y = G - 10 - rf() * 160, s = 12 + rf() * 22; ctx.save(); ctx.translate(x, y); ctx.rotate(rf() * 3); ctx.drawImage(IMG.obsidian, -s / 2, -s / 2, s, s); ctx.restore(); }
-  // brand text (left part of the safe area)
-  mcText('XX_', 560, 600, { k: 26, color: '#FFD60A', shadow: '#000', align: 'left' });
-  mcText('ANIMATIONS', 560, 770, { k: 11, color: '#ffffff', shadow: '#000', align: 'left' });
-  mcText('MATH BITES + MINECRAFT STICKMAN', 560, 855, { k: 4.4, color: '#7ff4ff', outline: true, align: 'left' });
-  // vignette
-  const v = ctx.createRadialGradient(W / 2, H * .5, H * .45, W / 2, H * .5, W * .62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,10,.6)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  const G = 930, cx = W / 2;
+  stars(120, 7, [0, 0, W, G - 120], (x, y, r) => (x > 1080 && x < 1480 && y > 480));
+  skyline(G, 0, W, 11, 128, 384, 64, .18);
+  // ground: obsidian floor
+  for (let y = G; y < H; y += 64) for (let x = 0; x < W; x += 64) tile('obsidian', x, y, 64);
+  const fade = ctx.createLinearGradient(0, G, 0, H); fade.addColorStop(0, 'rgba(0,0,0,.15)'); fade.addColorStop(1, 'rgba(0,0,0,.85)'); ctx.fillStyle = fade; ctx.fillRect(0, G, W, H - G);
+  ctx.fillStyle = 'rgba(190,150,255,.4)'; ctx.fillRect(0, G, W, 4);
+  fighter(cx, G, 1.22, 36, 300);
 }
 
 // ---------------------------------------------------------------- profile picture (circle-safe)
 function profile() {
-  const cx = W / 2, cy = H / 2;
-  const bg = ctx.createRadialGradient(cx, cy * .9, 20, cx, cy, W * .72); [[0, '#52e8ff'], [.35, '#2a7fd0'], [.7, '#2a1470'], [1, '#05031a']].forEach(([t, c]) => bg.addColorStop(t, c));
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  // rays
-  ctx.save(); ctx.translate(cx, cy); ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < 20; i++) { ctx.rotate(Math.PI / 10); ctx.fillStyle = 'rgba(120,245,255,.07)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, -40); ctx.lineTo(W, 40); ctx.fill(); }
-  ctx.restore();
-  const r = rng(4);
-  for (let i = 0; i < 60; i++) { ctx.globalAlpha = .3 + r() * .7; ctx.fillStyle = '#9ff8ff'; const s = 3 + r() * 6; ctx.fillRect(r() * W, r() * H, s, s); } ctx.globalAlpha = 1;
-  bolt(110, -10, 170, 300, 31, 8); bolt(700, -10, 650, 250, 32, 7);
-  // giant diamond sword behind the head, diagonal
-  const hand = [cx + 130, cy + 300];
-  drawSword(hand, 77, 540, 1.2);
-  // head + shoulders (hero close-up)
-  const hd = [cx - 50, cy - 20];
-  // scarf
-  ctx.save(); ctx.lineJoin = 'round';
-  for (const [dy, col] of [[0, '#ff3b30'], [34, '#ff6a3d']]) {
-    ctx.beginPath(); const pts = []; for (let i = 0; i <= 14; i++) { const t = i / 14; pts.push([cx - 40 - t * 330, cy + 200 + dy + Math.sin(t * 8) * (12 + 24 * t) - t * 20]); }
-    pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1] - 26) : ctx.moveTo(q[0], q[1] - 26)); for (let i = pts.length - 1; i >= 0; i--) ctx.lineTo(pts[i][0], pts[i][1] + 26);
-    ctx.closePath(); ctx.fillStyle = col; ctx.strokeStyle = '#000'; ctx.lineWidth = 8; ctx.fill(); ctx.stroke();
-  }
-  ctx.restore();
-  // shoulders / torso
-  ctx.save(); ctx.lineCap = 'round'; ctx.shadowColor = '#33e0ff'; ctx.shadowBlur = 40;
-  for (const [lw, col] of [[110, '#000'], [78, '#fff']]) { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(cx - 190, cy + 330); ctx.lineTo(cx - 40, cy + 230); ctx.lineTo(cx + 190, cy + 250); ctx.lineTo(cx + 300, cy + 380); ctx.stroke(); }
-  ctx.restore();
-  ctx.save(); ctx.shadowColor = '#33e0ff'; ctx.shadowBlur = 70; ctx.beginPath(); ctx.arc(hd[0], hd[1], 195, 0, 7); ctx.fillStyle = '#000'; ctx.fill(); ctx.restore();
-  ctx.beginPath(); ctx.arc(hd[0], hd[1], 178, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
-  ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = '#000'; ctx.lineWidth = 24;
-  ctx.beginPath(); ctx.moveTo(hd[0] - 112, hd[1] - 62); ctx.lineTo(hd[0] - 26, hd[1] - 22); ctx.moveTo(hd[0] + 112, hd[1] - 62); ctx.lineTo(hd[0] + 26, hd[1] - 22); ctx.stroke();
-  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(hd[0] - 62, hd[1] + 14, 26, 36, 0, 0, 7); ctx.ellipse(hd[0] + 62, hd[1] + 14, 26, 36, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = '#33e0ff'; ctx.shadowColor = '#33e0ff'; ctx.shadowBlur = 24; ctx.beginPath(); ctx.arc(hd[0] - 58, hd[1] + 4, 11, 0, 7); ctx.arc(hd[0] + 66, hd[1] + 4, 11, 0, 7); ctx.fill();
-  ctx.shadowBlur = 0; ctx.strokeStyle = '#000'; ctx.lineWidth = 18; ctx.beginPath(); ctx.moveTo(hd[0] - 52, hd[1] + 108); ctx.lineTo(hd[0] + 52, hd[1] + 100); ctx.stroke();
-  ctx.restore();
-  // lightning accents + sparkle on the blade
-  
-  { const tip = tipOf(hand, 77, 540); star4(tip[0], tip[1], 70, '#fff'); }
-  // ring
-  ctx.strokeStyle = '#FFD60A'; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(cx, cy, W / 2 - 10, 0, 7); ctx.stroke();
-  ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, W / 2 - 24, 0, 7); ctx.stroke();
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  stars(26, 3, [0, 0, W, 520], (x, y, r) => Math.hypot(x - 400, y - 330) < 250);
+  skyline(800, 0, W, 5, 96, 224, 64, .2);
+  const hd = [400, 340], R = 175;
+  // sword behind the head on the viewer's right
+  const hand = [470, 740]; drawSword(hand, 70, 560);
+  ctx.save(); ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(60, 820); ctx.lineTo(215, 610); ctx.lineTo(585, 610); ctx.lineTo(740, 820); ctx.closePath();
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 26; ctx.fill(); ctx.stroke(); ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.arc(hd[0], hd[1], R + 16, 0, 7); ctx.fillStyle = '#000'; ctx.fill();
+  ctx.beginPath(); ctx.arc(hd[0], hd[1], R, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); face(hd, R);
+  sparkle(660, 200, 40);
 }
 
 // ---------------------------------------------------------------- load + render
