@@ -17,7 +17,7 @@ SEQUENCE = [
     {"id": "open", "pause": 0.5},
     {"id": "k1", "voice": "voice/k1.mp3", "gap": 0.6},
     {"id": "k2", "voice": "voice/k2.mp3", "gap": 0.4},
-    {"id": "k3", "voice": "voice/k3.mp3", "gap": 1.4},
+    {"id": "k3", "voice": "voice/k3.mp3", "gap": 3.4},
     {"id": "k4", "voice": "voice/k4.mp3", "gap": 3.2},
     {"id": "k5", "voice": "voice/k5.mp3", "gap": 0.3},
     {"id": "k6", "voice": "voice/k6.mp3", "gap": 1.4},
@@ -40,8 +40,10 @@ E = dict(
     notice=S0("k2"), approach=P("k2", 0, 0),
     # k3  "A dried ghast. | Poor little guy. | Come with me."
     reach=S0("k3") - 0.1, kneel=P("k3", 0, 0), pet=P("k3", 0, 1), pick=P("k3", 1, 1) + 0.04,
-    # k4  "Water. | Please work."   -> place the block, pour water; then four hydration stages in the silent gap
-    place=S0("k4") + 0.05, pour=P("k4", 0, 1) + 0.05, hyd=[cues["k4"]["end"] + 0.35 + 0.75 * i for i in range(4)],
+    # after k3 (silent, 3.4 s): he walks through a Nether portal into the Overworld
+    walk_p=P("k3", 1, 1) + 0.3, enter=P("k3", 1, 1) + 2.2, swap=P("k3", 1, 1) + 2.8,
+    # k4  "Water. | Please work."   -> (Overworld, next to a pond) place the block; then four hydration stages in the silent gap
+    place=S0("k4") + 0.05, hyd=[cues["k4"]["end"] + 0.35 + 0.75 * i for i in range(4)],
     # k5  "It's | hatching!"
     shake0=cues["k5"]["start"] - 0.7, pop=P("k5", 0, 1) + 0.1,
     # k6  "Hello, little one."   k7  "Look at you grow!"
@@ -75,9 +77,11 @@ sfx(A.sfx_ding(1318.5, 0.6), E["notice"] + 0.05, 0.2)                           
 steps(E["approach"] + 0.1, E["reach"], 0.45, 0.2, 130)
 sfx(A.sfx_pop(700, 250), E["kneel"] + 0.1, 0.25)                                 # sad little pop
 sfx(A.sfx_pop(600, 1000), E["pick"], 0.3)                                        # picked up
-steps(E["pick"] + 0.3, E["place"] - 0.15, 0.45, 0.2, 130)
+steps(E["walk_p"], E["enter"] - 0.1, 0.4, 0.2, 130); steps(E["swap"] + 0.1, E["place"] - 0.15, 0.32, 0.2, 90)
 sfx(A.sfx_thud(0.25, 150, 60), E["place"] + 0.1, 0.35)                           # block placed
-sfx(A.sfx_pop(300, 1100), E["pour"], 0.3)                                        # water
+for i in range(5):                                                               # the portal hums and swallows him
+    sfx(A.sfx_pop(160 + 25 * i, 80 + 20 * i), E["enter"] - 0.35 + i * 0.22, 0.2)
+sfx(A.sfx_sparkle(), E["enter"] + 0.05, 0.22); sfx(A.sfx_ding(784, 1.2), E["swap"], 0.3)   # ... and spits him out in the Overworld
 for i, t in enumerate(E["hyd"][1:]):                                            # three hydration stages
     sfx(A.sfx_ding(1046.5 * (1.25 ** i), 0.7), t, 0.3)
 for i in range(10):                                                              # the egg shakes

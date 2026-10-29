@@ -5,6 +5,7 @@
 //   drawBoxes(ox, oy, T, parts, o)   parts = [{x0,y0,z0,w,h,d, u,v, region?, img?, swingX?, swingZ?}]  (model units = texels, y up, front = +z)
 //       o = {img, yaw, pitch, scale, cm, flash, shade}   (ox,oy) = screen position of the model point (0, cm, 0), T = pixels per texel
 //       region = [sx,sy,sw,sh] maps that texture rectangle onto every face (item-like parts)
+//       faceTex = {front|back|left|right|top: {img, r:[sx,sy,sw,sh]}} per-face texture (a negative sw / sh mirrors); needed for block models
 //       swingX = {cy,cz,a} rotates the part about the x axis through (cy,cz); swingZ = {cx,cy,a} about the z axis through (cx,cy)
 //       returns {proj(x,y,z) -> [screenX, screenY, depth]} for overlays (tears, mouth ...)
 function rot3(p, roll, yaw, pitch) {
@@ -16,11 +17,11 @@ function rot3(p, roll, yaw, pitch) {
 function boxFaces(x0, y0, z0, w, h, d, u, v, region) {
   const r = (a, b, c, e) => region || [a, b, c, e];
   return [
-    { O: [x0, y0 + h, z0 + d], U: [w, 0, 0], V: [0, -h, 0], r: r(u + d, v + d, w, h), sh: .10 },
-    { O: [x0 + w, y0 + h, z0], U: [-w, 0, 0], V: [0, -h, 0], r: r(u + 2 * d + w, v + d, w, h), sh: .32 },
-    { O: [x0, y0 + h, z0], U: [0, 0, d], V: [0, -h, 0], r: r(u, v + d, d, h), sh: .22 },
-    { O: [x0 + w, y0 + h, z0 + d], U: [0, 0, -d], V: [0, -h, 0], r: r(u + d + w, v + d, d, h), sh: .22 },
-    { O: [x0, y0 + h, z0], U: [w, 0, 0], V: [0, 0, d], r: r(u + d, v, w, d), sh: 0 },
+    { name: 'front', O: [x0, y0 + h, z0 + d], U: [w, 0, 0], V: [0, -h, 0], r: r(u + d, v + d, w, h), sh: .10 },
+    { name: 'back', O: [x0 + w, y0 + h, z0], U: [-w, 0, 0], V: [0, -h, 0], r: r(u + 2 * d + w, v + d, w, h), sh: .32 },
+    { name: 'right', O: [x0, y0 + h, z0], U: [0, 0, d], V: [0, -h, 0], r: r(u, v + d, d, h), sh: .22 },
+    { name: 'left', O: [x0 + w, y0 + h, z0 + d], U: [0, 0, -d], V: [0, -h, 0], r: r(u + d + w, v + d, d, h), sh: .22 },
+    { name: 'top', O: [x0, y0 + h, z0], U: [w, 0, 0], V: [0, 0, d], r: r(u + d, v, w, d), sh: 0 },
   ];
 }
 function drawBoxes(ox, oy, T, parts, o) {
@@ -34,6 +35,7 @@ function drawBoxes(ox, oy, T, parts, o) {
   };
   for (const part of parts) {
     for (const f of boxFaces(part.x0, part.y0, part.z0, part.w, part.h, part.d, part.u || 0, part.v || 0, part.region)) {
+      const ft = part.faceTex && part.faceTex[f.name]; if (ft) { f.r = ft.r; f.img = ft.img; }
       const P = place(f.O, part), PU = place(f.O.map((q, i) => q + f.U[i]), part), PV = place(f.O.map((q, i) => q + f.V[i]), part);
       const U = PU.map((q, i) => q - P[i]), V = PV.map((q, i) => q - P[i]);
       if (U[0] * V[1] - U[1] * V[0] > 0) continue;           // mirrored = seen from behind
@@ -43,9 +45,10 @@ function drawBoxes(ox, oy, T, parts, o) {
   faces.sort((a, b) => a.z - b.z);
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.lineJoin = 'round';
   for (const { P, U, V, f, part } of faces) {
-    const [sx, sy, sw, sh] = f.r, px = ox + P[0] * T, py = oy - (P[1] - cm * k) * T, ux = U[0] * T, uy = -U[1] * T, vx = V[0] * T, vy = -V[1] * T;
-    ctx.save(); ctx.transform(ux / sw, uy / sw, vx / sh, vy / sh, px, py);
-    ctx.drawImage(part.img || o.img, sx, sy, sw, sh, 0, 0, sw, sh);
+    let [sx, sy, sw, sh] = f.r; const px = ox + P[0] * T, py = oy - (P[1] - cm * k) * T, ux = U[0] * T, uy = -U[1] * T, vx = V[0] * T, vy = -V[1] * T;
+    let fu = 1, fv = 1; if (sw < 0) { sw = -sw; sx -= sw; fu = -1; } if (sh < 0) { sh = -sh; sy -= sh; fv = -1; }   // mirrored uv
+    ctx.save(); ctx.transform(fu * ux / sw, fu * uy / sw, fv * vx / sh, fv * vy / sh, px + (fu < 0 ? ux : 0) + (fv < 0 ? vx : 0), py + (fu < 0 ? uy : 0) + (fv < 0 ? vy : 0));
+    ctx.drawImage(f.img || part.img || o.img, sx, sy, sw, sh, 0, 0, sw, sh);
     if (f.sh && o.shade !== false) { ctx.fillStyle = `rgba(20,0,40,${f.sh})`; ctx.fillRect(0, 0, sw, sh); }
     if (o.flash) { ctx.fillStyle = `rgba(255,255,255,${o.flash})`; ctx.fillRect(0, 0, sw, sh); }
     ctx.restore();
