@@ -32,6 +32,9 @@ FILES=(
   block/copper_ore.png block/ancient_debris_side.png block/ancient_debris_top.png block/nether_gold_ore.png block/oak_log_top.png
   item/fishing_rod.png item/fishing_rod_cast.png item/leather_boots.png item/leather_boots_overlay.png entity/fishing_hook.png
   item/copper_pickaxe.png item/golden_pickaxe.png item/netherite_pickaxe.png
+  gui/sprites/hud/heart/container.png gui/sprites/hud/heart/full.png gui/sprites/hud/heart/half.png
+  item/water_bucket.png item/bucket.png block/hay_block_side.png block/hay_block_top.png block/slime_block.png block/stone_bricks.png block/white_concrete.png
+  entity/ghast/ghast.png entity/ghast/ghast_shooting.png item/ghast_tear.png item/fire_charge.png item/glass_bottle.png
   item/raw_copper.png item/raw_iron.png item/raw_gold.png item/netherite_scrap.png item/gold_ingot.png item/gold_nugget.png
 )
 
