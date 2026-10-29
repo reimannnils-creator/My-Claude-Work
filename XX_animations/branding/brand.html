@@ -8,7 +8,7 @@
 // Everything is drawn in code (deterministic, seeded); only the Minecraft textures are originals.
 const MODE = new URLSearchParams(location.search).get('m') || 'banner';
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-const W = MODE === 'banner' ? 2560 : 800, H = MODE === 'banner' ? 1440 : 800;
+const W = MODE === 'banner' ? 2560 : 800, H = MODE === 'banner' ? 1440 : 800;   // modes: banner | profile | profilemath
 cv.width = W; cv.height = H;
 const IMG = {}, FONT_W = {};
 const rad = d => d * Math.PI / 180, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -174,13 +174,41 @@ function profile() {
   { const tp = tipOf([535, 770], 66, 520); sparkle(tp[0] + 6, tp[1] - 6, 42); }
 }
 
+
+// ---------------------------------------------------------------- profile picture, maths edition
+function glyph(t, x, y, size, col, alpha = 1, rot = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rad(rot)); ctx.globalAlpha = alpha; ctx.font = `bold ${size}px "DejaVu Sans","Liberation Sans",Arial,sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = col; ctx.shadowBlur = size * .22; ctx.fillStyle = col; ctx.fillText(t, 0, 0); ctx.restore();
+}
+function profilemath() {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  stars(22, 3, [0, 0, W, 560], (x, y, r) => Math.hypot(x - 400, y - 330) < 270);
+  // faint coordinate axes + a sine wave and the unit-circle idea
+  ctx.save(); ctx.strokeStyle = 'rgba(62,166,255,.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(40, 500); ctx.lineTo(760, 500); ctx.moveTo(400, 40); ctx.lineTo(400, 560); ctx.stroke();
+  ctx.strokeStyle = 'rgba(62,166,255,.9)'; ctx.lineWidth = 5; ctx.shadowColor = '#3EA6FF'; ctx.shadowBlur = 14; ctx.beginPath();
+  for (let x = 40; x <= 760; x += 4) { const y = 500 - Math.sin((x - 400) / 720 * Math.PI * 4) * 70; x === 40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); ctx.restore();
+  skyline(800, 0, W, 5, 96, 192, 64, .25);
+  // maths symbols in the Math Bites colours
+  glyph('π', 150, 215, 190, '#FFD60A'); glyph('∞', 665, 185, 130, '#7CFF6B'); glyph('√', 118, 520, 120, '#FF3B30', .95, -6);
+  glyph('=', 330, 62, 70, '#FFD60A', .75); glyph('+', 200, 60, 70, '#7CFF6B', .75); glyph('÷', 60, 360, 64, '#3EA6FF', .7); glyph('φ', 540, 95, 84, '#FF3B30', .9);
+  // head + shoulders + sword (the same fighter, close up)
+  const hand = [540, 770]; drawSword(hand, 68, 470);
+  ctx.save(); ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(70, 830); ctx.lineTo(220, 640); ctx.lineTo(580, 640); ctx.lineTo(730, 830); ctx.closePath();
+  ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 26; ctx.fill(); ctx.stroke(); ctx.fill(); ctx.restore();
+  const hd = [400, 385], R = 165;
+  ctx.beginPath(); ctx.arc(hd[0], hd[1], R + 16, 0, 7); ctx.fillStyle = '#000'; ctx.fill();
+  ctx.beginPath(); ctx.arc(hd[0], hd[1], R, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); face(hd, R);
+  // a thinker's glasses, drawn over the face
+  ctx.save(); ctx.strokeStyle = '#000'; ctx.lineWidth = 11; ctx.beginPath(); ctx.arc(hd[0] - 56, hd[1] + 10, 40, 0, 7); ctx.moveTo(hd[0] + 96, hd[1] + 10); ctx.arc(hd[0] + 56, hd[1] + 10, 40, 0, 7); ctx.moveTo(hd[0] - 16, hd[1] + 6); ctx.lineTo(hd[0] + 16, hd[1] + 6); ctx.stroke(); ctx.restore();
+}
+
 // ---------------------------------------------------------------- load + render
 Promise.all(Object.entries(window.MC_TEX).map(([k, src]) => new Promise((res, rej) => { const im = new Image(); im.onload = () => { IMG[k] = im; res(); }; im.onerror = rej; im.src = src; }))).then(() => {
   FONT = mk(128, 128); const fg = FONT.getContext('2d'); fg.drawImage(IMG.font, 0, 0);
   const d = fg.getImageData(0, 0, 128, 128).data;
   for (let code = 32; code < 127; code++) { const cx = (code % 16) * 8, cy = Math.floor(code / 16) * 8; let w = 0; for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) if (d[((cy + y) * 128 + cx + x) * 4 + 3] > 0) w = Math.max(w, x + 1); FONT_W[code] = code === 32 ? 4 : w + 1; }
   ctx.imageSmoothingEnabled = true;
-  if (MODE === 'banner') banner(); else profile();
+  if (MODE === 'banner') banner(); else if (MODE === 'profilemath') profilemath(); else profile();
   window.__ready = true;
 });
 </script></body></html>
