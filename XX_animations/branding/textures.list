@@ -5,3 +5,4 @@ dblock     block/diamond_block.png
 dore       block/diamond_ore.png
 deepslate  block/deepslate.png
 font       font/ascii.png
+glass      block/glass.png

@@ -180,6 +180,35 @@ function glyph(t, x, y, size, col, alpha = 1, rot = 0) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rad(rot)); ctx.globalAlpha = alpha; ctx.font = `bold ${size}px "DejaVu Sans","Liberation Sans",Arial,sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = col; ctx.shadowBlur = size * .22; ctx.fillStyle = col; ctx.fillText(t, 0, 0); ctx.restore();
 }
+
+// Minecraft glass block as a small 3D render (orthographic, slanted): back faces seen through the glass, front faces on top
+const GLASS_FACES = [
+  { n: [0, 0, 1], o: [-.5, -.5, .5], u: [1, 0, 0], v: [0, 1, 0] }, { n: [0, 0, -1], o: [.5, -.5, -.5], u: [-1, 0, 0], v: [0, 1, 0] },
+  { n: [1, 0, 0], o: [.5, -.5, .5], u: [0, 0, -1], v: [0, 1, 0] }, { n: [-1, 0, 0], o: [-.5, -.5, -.5], u: [0, 0, 1], v: [0, 1, 0] },
+  { n: [0, -1, 0], o: [-.5, -.5, -.5], u: [1, 0, 0], v: [0, 0, 1] }, { n: [0, 1, 0], o: [-.5, .5, .5], u: [1, 0, 0], v: [0, 0, -1] },
+];
+function glassCube(cx, cy, S, yawDeg = -32, pitchDeg = -24) {
+  const yaw = rad(yawDeg), pitch = rad(pitchDeg), L = [-.45, -.7, .55], ln = Math.hypot(...L); L.forEach((v, i) => L[i] = v / ln);
+  const faces = GLASS_FACES.map(f => {
+    const rn = rot3(f.n, 0, yaw, pitch), c = rot3([f.n[0] / 2, f.n[1] / 2, f.n[2] / 2], 0, yaw, pitch);
+    return { f, rn, z: c[2] };
+  }).sort((a, b) => a.z - b.z);
+  ctx.save();
+  const gl = ctx.createRadialGradient(cx, cy, 10, cx, cy, S * .9); gl.addColorStop(0, 'rgba(150,230,255,.28)'); gl.addColorStop(1, 'rgba(150,230,255,0)');
+  ctx.fillStyle = gl; ctx.fillRect(cx - S, cy - S, 2 * S, 2 * S);
+  for (const { f, rn } of faces) {
+    const front = rn[2] > 0, P = rot3(f.o, 0, yaw, pitch), U = rot3(f.u, 0, yaw, pitch), V = rot3(f.v, 0, yaw, pitch);
+    const o = [cx + P[0] * S, cy + P[1] * S], ux = U[0] * S, uy = U[1] * S, vx = V[0] * S, vy = V[1] * S;
+    const shade = front ? .72 + .5 * Math.max(0, rn[0] * L[0] + rn[1] * L[1] + rn[2] * L[2]) : .55;
+    const sh = mk(16, 16), g = sh.getContext('2d'); g.drawImage(IMG.glass, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(${shade > 1 ? 255 : 0},${shade > 1 ? 255 : 0},${shade > 1 ? 255 : 0},${Math.abs(1 - shade).toFixed(2)})`; g.fillRect(0, 0, 16, 16);
+    ctx.save(); ctx.globalAlpha = front ? .95 : .5; ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = front ? 'rgba(170,235,255,.16)' : 'rgba(170,235,255,.08)'; ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(o[0] + ux, o[1] + uy); ctx.lineTo(o[0] + ux + vx, o[1] + uy + vy); ctx.lineTo(o[0] + vx, o[1] + vy); ctx.closePath(); ctx.fill();
+    ctx.transform(ux / 16, uy / 16, vx / 16, vy / 16, o[0], o[1]); ctx.drawImage(sh, 0, 0);
+    ctx.restore();
+    ctx.save(); ctx.strokeStyle = front ? 'rgba(230,250,255,.9)' : 'rgba(200,240,255,.35)'; ctx.lineWidth = front ? 3 : 2; ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.lineTo(o[0] + ux, o[1] + uy); ctx.lineTo(o[0] + ux + vx, o[1] + uy + vy); ctx.lineTo(o[0] + vx, o[1] + vy); ctx.closePath(); ctx.stroke(); ctx.restore();
+  }
+  ctx.restore();
+}
 function profilemath() {   // maths + animation only: golden-angle spiral, unit circle with sine wave, big pi
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   const cx = W / 2, cy = H / 2, GA = Math.PI * (3 - Math.sqrt(5));
@@ -204,7 +233,7 @@ function profilemath() {   // maths + animation only: golden-angle spiral, unit 
   for (let i = 1; i <= 7; i++) { const a2 = ang + i * .13; ctx.globalAlpha = .55 - i * .07; ctx.fillStyle = '#FF3B30'; ctx.beginPath(); ctx.arc(cx + Math.cos(a2) * 230, cy + Math.sin(a2) * 230, 18 - i * 1.8, 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
   // the big pi
-  glyph('π', cx, cy + 6, 330, '#FFD60A');
+  glassCube(cx, cy + 4, 300);
   // small play triangle = animation, plus sparkles
   ctx.save(); ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.moveTo(cx + 262, cy - 292); ctx.lineTo(cx + 262, cy - 232); ctx.lineTo(cx + 314, cy - 262); ctx.closePath(); ctx.fill(); ctx.restore();
   sparkle(110, 130, 36); sparkle(690, 700, 30); sparkle(70, 650, 20); sparkle(720, 120, 22); sparkle(160, 720, 14);
