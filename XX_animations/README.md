@@ -34,6 +34,10 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`22_math_monty-hall`](episodes/22_math_monty-hall/README.md) | 32,5 s | **Monty Hall**: drei gleich wahrscheinliche Fälle (Bleiben 1/3, Wechseln 2/3), Simulation mit 1000 Spielen | `episodes/22_math_monty-hall/out/*.mp4` |
 | [`23_math_zero-point-nine-repeating`](episodes/23_math_zero-point-nine-repeating/README.md) | 37,6 s | **0,999… = 1**: drei Beweise (1/3 × 3, 10x − x, Lücke 10⁻ⁿ) | `episodes/23_math_zero-point-nine-repeating/out/*.mp4` |
 | [`24_minecraft_happy-ghast`](episodes/24_minecraft_happy-ghast/README.md) | 37,2 s | **Happy Ghast** (Kommentar von @GardoGang): Soul Sand Valley (kein Wasser), vertrockneter Ghast mit echtem Blockmodell gefunden, durch das Nether-Portal in die Overworld, am Teich aufgezogen, schlüpft, wächst, Ritt in den Sonnenuntergang; „thanks GardoGang“ unten eingeblendet | `episodes/24_minecraft_happy-ghast/out/*.mp4` |
+| [`25_minecraft_happy-ghast-fortress`](episodes/25_minecraft_happy-ghast-fortress/README.md) | 19,2 s | **Happy Ghast – Nether-Festung**: Ritt zur Festung, drei wilde Ghasts, zwei Feuerbälle zurückgeschlagen, der dritte prallt am Geschirr ab | `episodes/25_minecraft_happy-ghast-fortress/out/*.mp4` |
+| [`26_math_pascal-fibonacci`](episodes/26_math_pascal-fibonacci/README.md) | 23,0 s | **Pascal-Dreieck versteckt Fibonacci**: schräge Summen 1, 1, 2, 3, 5, 8 … | `episodes/26_math_pascal-fibonacci/out/*.mp4` |
+| [`27_math_halving-series`](episodes/27_math_halving-series/README.md) | 27,5 s | **1 + 1/2 + 1/4 + … = 2**: Quadrat halbieren, Teilsummen 2 − 2⁻ⁿ | `episodes/27_math_halving-series/out/*.mp4` |
+| [`28_math_ulam-spiral`](episodes/28_math_ulam-spiral/README.md) | 27,2 s | **Ulam-Spirale**: Primzahlen auf Diagonalen, Euler-Polynom n² + n + 41 (40 Primzahlen in Folge) | `episodes/28_math_ulam-spiral/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 
