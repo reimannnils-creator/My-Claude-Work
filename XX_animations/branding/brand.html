@@ -250,7 +250,7 @@ function profilemath() {   // maths + animation only: golden-angle spiral, unit 
   for (let i = 1; i <= 7; i++) { const a2 = ang + i * .13; ctx.globalAlpha = .55 - i * .07; ctx.fillStyle = '#FF3B30'; ctx.beginPath(); ctx.arc(cx + Math.cos(a2) * 230, cy + Math.sin(a2) * 230, 18 - i * 1.8, 0, 7); ctx.fill(); }
   ctx.globalAlpha = 1;
   // the big pi
-  grassCube(cx, cy + 4, 300);
+  grassCube(cx, cy + 4, 205);
   // small play triangle = animation, plus sparkles
   ctx.save(); ctx.fillStyle = '#fff'; ctx.shadowColor = '#fff'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.moveTo(cx + 262, cy - 292); ctx.lineTo(cx + 262, cy - 232); ctx.lineTo(cx + 314, cy - 262); ctx.closePath(); ctx.fill(); ctx.restore();
   sparkle(110, 130, 36); sparkle(690, 700, 30); sparkle(70, 650, 20); sparkle(720, 120, 22); sparkle(160, 720, 14);
