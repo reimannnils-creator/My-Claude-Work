@@ -4,4 +4,4 @@
 * `profile.png` - 800x800 profile picture (circle-safe)
 * `brand.html` + `render_brand.js` - the source (drawn in code, seeded); `node render_brand.js` regenerates both PNGs
 * `textures.list`, `textures.js`, `assets/textures/` - the Minecraft textures used (diamond sword, diamond block, obsidian, font), originals from 1.21.11
-* `profile_math.png` - 800x800 profile picture: golden-angle spiral, unit circle with sine wave, play triangle, and a 3D Minecraft glass block in the centre (no stickman)
+* `profile_math.png` - 800x800 profile picture: golden-angle spiral, unit circle with sine wave, play triangle, and a 3D Minecraft grass block in the centre (no stickman)

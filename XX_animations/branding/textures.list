@@ -6,3 +6,7 @@ dore       block/diamond_ore.png
 deepslate  block/deepslate.png
 font       font/ascii.png
 glass      block/glass.png
+gtop       block/grass_block_top.png
+gside      block/grass_block_side.png
+gover      block/grass_block_side_overlay.png
+dirt       block/dirt.png
