@@ -35,6 +35,10 @@ FILES=(
   gui/sprites/hud/heart/container.png gui/sprites/hud/heart/full.png gui/sprites/hud/heart/half.png
   item/water_bucket.png item/bucket.png block/hay_block_side.png block/hay_block_top.png block/slime_block.png block/stone_bricks.png block/white_concrete.png
   entity/ghast/ghast.png entity/ghast/ghast_shooting.png item/ghast_tear.png item/fire_charge.png item/glass_bottle.png
+  entity/ghast/happy_ghast.png entity/ghast/happy_ghast_baby.png entity/ghast/happy_ghast_ropes.png
+  block/dried_ghast_hydration_0_north.png block/dried_ghast_hydration_1_north.png block/dried_ghast_hydration_2_north.png block/dried_ghast_hydration_3_north.png
+  block/dried_ghast_hydration_0_east.png block/dried_ghast_hydration_0_south.png block/dried_ghast_hydration_0_west.png block/dried_ghast_hydration_0_top.png block/dried_ghast_hydration_0_bottom.png
+  block/soul_soil.png block/basalt_side.png block/basalt_top.png block/bone_block_side.png block/bone_block_top.png block/soul_fire_0.png block/soul_torch.png
   item/raw_copper.png item/raw_iron.png item/raw_gold.png item/netherite_scrap.png item/gold_ingot.png item/gold_nugget.png
 )
 

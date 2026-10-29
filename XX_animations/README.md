@@ -33,6 +33,7 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`21_math_fibonacci-golden-ratio`](episodes/21_math_fibonacci-golden-ratio/README.md) | 30,2 s | **Fibonacci & goldener Schnitt**: Quadrate → Spirale, Verhältnis → 1,618, Sonnenblume mit 21 und 34 Spiralen | `episodes/21_math_fibonacci-golden-ratio/out/*.mp4` |
 | [`22_math_monty-hall`](episodes/22_math_monty-hall/README.md) | 32,5 s | **Monty Hall**: drei gleich wahrscheinliche Fälle (Bleiben 1/3, Wechseln 2/3), Simulation mit 1000 Spielen | `episodes/22_math_monty-hall/out/*.mp4` |
 | [`23_math_zero-point-nine-repeating`](episodes/23_math_zero-point-nine-repeating/README.md) | 37,6 s | **0,999… = 1**: drei Beweise (1/3 × 3, 10x − x, Lücke 10⁻ⁿ) | `episodes/23_math_zero-point-nine-repeating/out/*.mp4` |
+| [`24_minecraft_happy-ghast`](episodes/24_minecraft_happy-ghast/README.md) | 35,2 s | **Happy Ghast** (Kommentar von @GardoGang): Soul Sand Valley, vertrockneter Ghast gefunden, mit Wasser aufgezogen, schlüpft, wächst, Ritt in den Sonnenuntergang; „thanks GardoGang“ unten eingeblendet | `episodes/24_minecraft_happy-ghast/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 
