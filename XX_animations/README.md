@@ -23,6 +23,10 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`11_minecraft_nether-bed`](episodes/11_minecraft_nether-bed/README.md) | 15,0 s | **Bett im Nether**: der Stickman legt sich zum Schlafen hin … BOOM. „Beds explode in the Nether.“ | `episodes/11_minecraft_nether-bed/out/*.mp4` |
 | [`12_minecraft_fishing-boots`](episodes/12_minecraft_fishing-boots/README.md) | 21,0 s | **Angeln**: er fängt nur Lederschuhe und wirft sie genervt nach hinten; Kamerafahrt zeigt den riesigen Schuhberg | `episodes/12_minecraft_fishing-boots/out/*.mp4` |
 | [`13_minecraft_pickaxe-tiers`](episodes/13_minecraft_pickaxe-tiers/README.md) | 21,6 s | **Spitzhacken-Stufen**: Holz → Netherit, jede Stufe baut ihr Erz ab; die Gold-Spitzhacke ist Holz-Stufe, das Golderz droppt nichts („Why? I mean… what is this?!“) | `episodes/13_minecraft_pickaxe-tiers/out/*.mp4` |
+| [`14a_minecraft_first-video-cedar`](episodes/14a_minecraft_first-video-cedar/README.md) / [`14b_..._spark`](episodes/14b_minecraft_first-video-spark/README.md) | 16,4 s / 12,9 s | **My first video** (zwei Stimmen zur Auswahl): der Stickman kommt aus der Hütte, grüßt, überlegt, zuckt mit den Schultern und bettelt um „like and a sub" | `episodes/14*/out/*.mp4` |
+| [`15_minecraft_shift-craft`](episodes/15_minecraft_shift-craft/README.md) | 16,2 s | **Shift-Klick-Crafting** im originalen Werkbank-Menü: vier Diamantwerkzeuge, dann die Hacke per Shift-Klick: 18 Hacken, 54 Diamanten weg (nach Vanilla-Regeln simuliert) | `episodes/15_minecraft_shift-craft/out/*.mp4` |
+| [`16_math_birthday-paradox`](episodes/16_math_birthday-paradox/README.md) | 33,7 s | **Geburtstagsparadox**: 23 Personen genügen (50,7 %), weil es 253 Paare sind; Wahrscheinlichkeitskurve bis 70 Personen | `episodes/16_math_birthday-paradox/out/*.mp4` |
+| [`17_math_koch-snowflake`](episodes/17_math_koch-snowflake/README.md) | 32,6 s | **Koch-Schneeflocke**: Rand wächst ×4/3 pro Schritt (nach 30 Schritten ×5 604), Fläche bleibt unter 1,6 × Dreieck, passt in einen Kreis | `episodes/17_math_koch-snowflake/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 
@@ -92,6 +96,7 @@ Der gemeinsame Download (`assets/`) bleibt **nicht in git**; jede Episode kopier
 - Fibonacci in Tannenzapfen und Ananas (Fortsetzung von „Goldener Winkel“)
 - Gauß: die Summe der Quadrate (1² + 2² + … + n²) mit Pyramiden aus Würfeln
 - Das Basler Problem und π² / 6 (Fortsetzung von „π aus Zufall“)
+- Zenons Paradox (Achilles und die Schildkröte): 1/2 + 1/4 + 1/8 + … = 1
 - Leibniz vs. Newton: wer hat die Infinitesimalen erfunden?
 - Warum ist 1/0 nicht unendlich?
 

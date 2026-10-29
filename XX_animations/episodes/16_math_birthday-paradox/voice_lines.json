@@ -1,0 +1,57 @@
+{
+ "b1": {
+  "text": "How many people must be in a room, before two of them probably share a birthday?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae36ab9105bd92fbcfe0f54",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3b0435734_speech-2026-10-29T15-48-08-195Z.mp3",
+  "file": "audio/voice/b1.mp3",
+  "sha256": "7dd589198e45c6586aca84d29ef5bd765a975a6b7ab1723d2e7c466a361840a1",
+  "seconds": 4.18
+ },
+ "b2": {
+  "text": "Not three hundred sixty-five. Not even one hundred eighty-three. Only twenty-three.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae36abcb80a72262a59f7c3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/721056be0_speech-2026-10-29T15-48-11-284Z.mp3",
+  "file": "audio/voice/b2.mp3",
+  "sha256": "900ffd8fa97215233413ebd71304c1646607f0cc2310c39bfe336c51fdc3d38d",
+  "seconds": 4.31
+ },
+ "b3": {
+  "text": "It is not about people, it is about pairs. Twenty-three people form two hundred fifty-three pairs, and every pair is a chance.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae36abf77020b063aa25398",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b8bda699b_speech-2026-10-29T15-48-14-410Z.mp3",
+  "file": "audio/voice/b3.mp3",
+  "sha256": "6b484d75c0a62684759d335cca82cf311faaa25cd4b08d924ced0aa38c049c0a",
+  "seconds": 8.124
+ },
+ "b4": {
+  "text": "With twenty-three people, the chance is fifty point seven percent. With fifty, ninety-seven percent. With seventy, ninety-nine point nine.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae36ac240d720622cbd2bac",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fc9135c82_speech-2026-10-29T15-48-17-663Z.mp3",
+  "file": "audio/voice/b4.mp3",
+  "sha256": "67aec537d0f2dde11ee11139dccaab684b2215c2f7db7606829c4591114b8d7f",
+  "seconds": 8.202
+ },
+ "b5": {
+  "text": "Our intuition counts people. Probability counts pairs. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae36ac5e338fcfef47e15e8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ba0ac8afe_speech-2026-10-29T15-48-20-527Z.mp3",
+  "file": "audio/voice/b5.mp3",
+  "sha256": "a0f5af715d9d533619251e62a01d1215af416d66d9d706b8b54812d22af7d00c",
+  "seconds": 4.833
+ }
+}

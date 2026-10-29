@@ -1,0 +1,10 @@
+# name     path (relative to assets/minecraft/textures)
+gui        gui/container/crafting_table.png
+diamond    item/diamond.png
+stick      item/stick.png
+sword      item/diamond_sword.png
+axe        item/diamond_axe.png
+shovel     item/diamond_shovel.png
+hoe        item/diamond_hoe.png
+pick       item/diamond_pickaxe.png
+font       font/ascii.png
