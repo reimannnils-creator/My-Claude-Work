@@ -1,12 +1,12 @@
 # Script - 14 My first video
 
-| id | voice | speed | line |
+| id | voice | line | acting instruction |
 |---|---|---|---|
-| a1 | honey | 1.0 | Hi! This is my first video! |
-| a2 | honey | 0.9 | Hmm. What do I have to say? |
-| a3 | honey | 0.95 | Uh... follow for more? |
+| a1 | verse (gpt_4o_mini_tts) | Hi! This is my first video! | cheerful, slightly nervous young YouTuber |
+| a2 | verse | Hmm. What do I have to say? | thinking out loud, confused, trailing off |
+| a3 | verse | Uh... follow for more? | awkward, unsure, rising tone |
+| a4 | verse | Pleeeease leave a like and a sub! | dramatically pleading, stretched "please" |
 
-Storyboard: 0.3-2.5 s walk to the door (footsteps) / 2.5-3.05 s reaches out, door swings open (creak) / 3.05-4.05 s steps into the dark doorway, shrinking / 4.05 s hard cut (door closes) to the room / 4.6-5.9 s walks out of the doorway to the middle / 5.95 s "Hi!..." (wave) / 7.83 s "Hmm..." (hand on chin, thinking dots) / 10.05 s "Uh... follow for more?" (shrug), FOLLOW button at 10.73 s.
-
+Storyboard (one view, outside): 0.3 door swings open, a dark figure stands behind it / 1.05 steps out of the doorway (grows towards the viewer) / 2.05-2.95 walks to his spot on the right / 2.95 "Hi!..." (wave) / 7.67 "Hmm..." (hand on chin, thinking dots) / 11.42 "Uh... follow for more?" (shrug) / 16.57 "Pleeeease..." (hands together, bobbing; LIKE & SUBSCRIBE button and pixel hearts from 17.8 s).
 Upload text: Title "My first video (Minecraft stickman)", tags minecraft, stickman, first video, funny, shorts.
-Fact notes: none (pure sketch). Textures: oak door (top/bottom), oak and spruce planks, grass, dirt, torch, crafting table, sun, bitmap font - Mojang originals (1.21.11).
+Textures: oak door, oak planks, grass, dirt, bitmap font (Mojang originals, 1.21.11).

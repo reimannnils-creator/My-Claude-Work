@@ -1,7 +1,8 @@
 """Episode 14 (Minecraft stickman): "My first video" - timeline + events + sound mix.
 
-The stickman walks up to an oak door, opens it, steps through, comes out inside a room and says
-"Hi! This is my first video!" ... "Hmm. What do I have to say?" ... "Uh... follow for more?"
+One single view, outside the hut: the door swings open, the stickman comes out of the dark doorway,
+walks to the side and says "Hi! This is my first video!" ... "Hmm. What do I have to say?" ...
+"Uh... follow for more?" ... "Pleeeease leave a like and a sub!"
 
 Run:  python3 build_audio.py     (or ./make.sh 14_minecraft_first-video from XX_animations/)
 """
@@ -15,23 +16,24 @@ sys.path.insert(0, str(HERE.parent.parent / "pipeline"))
 import audio_lib as A  # noqa: E402
 
 SEQUENCE = [
-    {"id": "open", "pause": 0.3},
-    {"id": "walk", "pause": 2.2},                      # walks up to the door
-    {"id": "dooropen", "pause": 0.55},                 # reaches out, the door swings open
-    {"id": "enter", "pause": 1.0},                     # steps through (shrinks into the doorway)
-    {"id": "emerge", "pause": 1.9},                    # hard cut: inside, comes out of the door and walks to the middle
-    {"id": "a1", "voice": "voice/a1.mp3", "gap": 0.35},
-    {"id": "a2", "voice": "voice/a2.mp3", "gap": 0.45},
-    {"id": "a3", "voice": "voice/a3.mp3", "gap": 0.2},
-    {"id": "end", "pause": 1.1},
+    {"id": "open", "pause": 0.25},
+    {"id": "dooropen", "pause": 0.8},                  # the door swings open, a dark shape stands behind it
+    {"id": "emerge", "pause": 1.0},                    # steps out of the doorway towards the viewer
+    {"id": "walk", "pause": 0.9},                      # walks to his spot on the right
+    {"id": "a1", "voice": "voice/a1.mp3", "gap": 0.3},
+    {"id": "a2", "voice": "voice/a2.mp3", "gap": 0.3},
+    {"id": "a3", "voice": "voice/a3.mp3", "gap": 0.3},
+    {"id": "a4", "voice": "voice/a4.mp3", "gap": 0.2},
+    {"id": "end", "pause": 1.2},
 ]
 cues, total, clips = A.build_timeline(HERE, SEQUENCE)
 st = {k: v["start"] for k, v in cues.items()}
+pa4 = cues["a4"]["pauses"]
 
 E = dict(
-    walk0=st["walk"], walk1=st["dooropen"], door_open=st["dooropen"] + 0.08, enter=st["enter"], cut=st["emerge"],
-    emerge_walk=st["emerge"] + 0.55, arrive=st["a1"] - 0.05,
-    think=st["a2"], follow=cues["a3"]["pauses"][0][1] if cues["a3"]["pauses"] else st["a3"] + 0.7,
+    door_open=st["dooropen"] + 0.05, emerge=st["emerge"], walk0=st["walk"], arrive=st["a1"] - 0.05,
+    think=st["a2"], shrug=st["a3"], plead=st["a4"],
+    follow=pa4[0][0] + 0.05 if pa4 else st["a4"] + 1.3,        # inside the pause after "Pleeeease"
 )
 A.write_timeline(HERE, cues, total, E)
 
@@ -51,15 +53,14 @@ def steps(t0, t1, every=0.36, g=0.22):
         t += every
 
 
-steps(E["walk0"], E["walk1"] - 0.1)
 sfx(A.sfx_pop(150, 330), E["door_open"], 0.5)           # wooden creak: rising low pop + knock
 sfx(A.sfx_hit(0.7), E["door_open"] + 0.02, 0.35)
-sfx(A.sfx_ding(392.0, 0.5), E["door_open"] + 0.25, 0.18)
-steps(E["enter"] + 0.1, E["enter"] + 0.8, 0.4, 0.15)
-sfx(A.sfx_thud(0.25, 120, 55), E["cut"], 0.55)           # the door closes behind him
-steps(E["emerge_walk"], E["arrive"], 0.36, 0.22)
-sfx(A.sfx_ding(330.0, 0.6), cues["a2"]["pauses"][0][1] + st["a2"] if cues["a2"]["pauses"] else st["a2"] + 0.7, 0.2)   # a thinking note inside the pause
+sfx(A.sfx_ding(392.0, 0.5), E["door_open"] + 0.3, 0.18)
+steps(E["emerge"] + 0.1, E["walk0"] + 0.85, 0.38, 0.2)
+p2 = cues["a2"]["pauses"]
+sfx(A.sfx_ding(330.0, 0.6), (p2[0][0] + 0.05) if p2 else st["a2"] + 0.7, 0.2)            # a thinking note inside the pause after "Hmm"
 sfx(A.sfx_pop(), E["follow"], 0.35)
+sfx(A.sfx_sparkle(), cues["a4"]["speech"][1] + 0.1, 0.3)                    # little sparkle after the plea
 
 music = A.music_minecraft(total + 0.6, bpm=96, seed=14)
 music *= 0.022 / (np.sqrt((music ** 2).mean()) + 1e-9)

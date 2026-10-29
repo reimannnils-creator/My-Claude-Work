@@ -1,35 +1,46 @@
 {
  "a1": {
   "text": "Hi! This is my first video!",
-  "voice": "honey",
+  "voice": "verse",
   "speed": 1.0,
-  "model": "eleven_multilingual_v2",
-  "file_id": "6ae3489b66ab13dea8dca529",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b73ad19df_speech-2026-10-29T13-22-34-694Z.mp3",
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae349f45110081e41a07b28",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8109a728b_speech-2026-10-29T13-28-17-376Z.mp3",
   "file": "audio/voice/a1.mp3",
-  "sha256": "2f9ff1e956519a596f3824d1a8725e9a21c8afd40673c114582225d7db5ba1ed",
-  "seconds": 1.567
+  "sha256": "0379732d8b3bba116903a175058ce0d414f346be5a55e9a9cef19b86cdec9bcb",
+  "seconds": 4.416
  },
  "a2": {
   "text": "Hmm. What do I have to say?",
-  "voice": "honey",
-  "speed": 0.9,
-  "model": "eleven_multilingual_v2",
-  "file_id": "6ae3489ef9b4058548f91278",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/097ab3e0c_speech-2026-10-29T13-22-37-531Z.mp3",
+  "voice": "verse",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae349f9b4343dd368a4b31f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/82df53380_speech-2026-10-29T13-28-23-928Z.mp3",
   "file": "audio/voice/a2.mp3",
-  "sha256": "5e1b2bfad23e3098bfe89d2700b131b9d85f3963031011e176b90d54b440838e",
-  "seconds": 1.802
+  "sha256": "a29d60dbca3c8f49adbc6e05f09a1c156d0f336b3ef262d787473a3d72724cd4",
+  "seconds": 3.456
  },
  "a3": {
   "text": "Uh... follow for more?",
-  "voice": "honey",
-  "speed": 0.95,
-  "model": "eleven_multilingual_v2",
-  "file_id": "6ae348a1b15d6d117ecd70a5",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/590386070_speech-2026-10-29T13-22-40-511Z.mp3",
+  "voice": "verse",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae349fd3278993f19b0785d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c80dd1c1f_speech-2026-10-29T13-28-27-458Z.mp3",
   "file": "audio/voice/a3.mp3",
-  "sha256": "900d02bd7e3e371feceddeb524fb2a86b9393034bde17200c4b3876ac2590b43",
-  "seconds": 1.62
+  "sha256": "a659f28a0e5293a86d67fcc97df11a2f88cfb88aba4422929e1296c1ba36f566",
+  "seconds": 4.848
+ },
+ "a4": {
+  "text": "Pleeeease leave a like and a sub!",
+  "voice": "verse",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae34a00df97ff2019010cdd",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/78fd80f54_speech-2026-10-29T13-28-31-424Z.mp3",
+  "file": "audio/voice/a4.mp3",
+  "sha256": "2eaf16d40f690eb538194f9ffb9abc57d1e42f2aaf08692a7e1374bc25e9b58d",
+  "seconds": 5.568
  }
 }
