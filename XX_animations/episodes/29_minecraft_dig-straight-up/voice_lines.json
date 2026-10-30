@@ -1,0 +1,68 @@
+{
+ "a1": {
+  "text": "Never dig straight up.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae4fc17d919cea56fbf34e0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/04688c755_speech-2026-10-30T20-20-38-445Z.mp3",
+  "file": "audio/voice/a1.mp3",
+  "sha256": "8cf0ccae5819952584763e416d3d0ecb26e5c3b5fe8b1222cbddc54ed42a7481",
+  "seconds": 2.208
+ },
+ "a2": {
+  "text": "Easy. One block at a time.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae4fc1af27aace24055c7b6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/46d5d684e_speech-2026-10-30T20-20-41-476Z.mp3",
+  "file": "audio/voice/a2.mp3",
+  "sha256": "204b53cf9812a8211eb39ee7e92ea3c93aad144d21138e0baa0c5ee1304e0bcb",
+  "seconds": 2.76
+ },
+ "a3": {
+  "text": "Wait... is that lava?",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae4fc1e460bf933dd190995",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bda8cfb68_speech-2026-10-30T20-20-45-013Z.mp3",
+  "file": "audio/voice/a3.mp3",
+  "sha256": "ea3e03701dbcc07dd31dd54181c2c7b3930d4acdb850fb3c5d00fc67cab6fc56",
+  "seconds": 2.952
+ },
+ "a4": {
+  "text": "Blocks! Blocks! Blocks!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae4fc22b9d0fcf5261b455c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2249b4a33_speech-2026-10-30T20-20-49-291Z.mp3",
+  "file": "audio/voice/a4.mp3",
+  "sha256": "675a9a65064b799b2fe35b8dc0b46986681a365806847d43d4f80c26bd5c5000",
+  "seconds": 3.048
+ },
+ "a5": {
+  "text": "Okay. I'm safe. And completely stuck.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae4fc2563fd5dc35584c032",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9089fcb29_speech-2026-10-30T20-20-52-495Z.mp3",
+  "file": "audio/voice/a5.mp3",
+  "sha256": "d1fb000301f68bade2c02214f1741828d250f06c436c5ce7662bddba0d162476",
+  "seconds": 3.552
+ },
+ "a6": {
+  "text": "Lesson learned. Follow for more.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae4fc29e050faa2a2019ff6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/91737200f_speech-2026-10-30T20-20-56-319Z.mp3",
+  "file": "audio/voice/a6.mp3",
+  "sha256": "68f22fa7ccc2b3289a4eb5244aa08b94c0cf27bd540b27121c47541ed1badd06",
+  "seconds": 2.616
+ }
+}

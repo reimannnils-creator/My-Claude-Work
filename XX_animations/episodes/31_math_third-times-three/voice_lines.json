@@ -1,0 +1,68 @@
+{
+ "t1": {
+  "text": "One third plus one third plus one third. That is one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fc6f79f704e529b71d24",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0a47c7ad8_speech-2026-10-30T20-22-06-098Z.mp3",
+  "file": "audio/voice/t1.mp3",
+  "sha256": "03a3d00ea2ee2db45cd580dbed89423c0e88fad62377b892fa911d154665d925",
+  "seconds": 3.37
+ },
+ "t2": {
+  "text": "But write it as decimals, and you get zero point nine nine nine nine?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fc71edd662d857570931",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2cd050fdd_speech-2026-10-30T20-22-08-644Z.mp3",
+  "file": "audio/voice/t2.mp3",
+  "sha256": "63b2069f359816d59a83ae8942ea533b5b154828d5fec688c93f187f596fa6c5",
+  "seconds": 4.127
+ },
+ "t3": {
+  "text": "Divide one by three. The remainder is always one, so the threes never stop.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fc7451230e4808080588",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/359aff88a_speech-2026-10-30T20-22-11-574Z.mp3",
+  "file": "audio/voice/t3.mp3",
+  "sha256": "263718a3be55c1d554430149a0b406a33fe303a55bf4f8d7d83318a724a1b686",
+  "seconds": 4.206
+ },
+ "t4": {
+  "text": "Every finite version falls short, by one tenth, one hundredth, one thousandth.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fc77c17b7ecca97ba859",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/77039c976_speech-2026-10-30T20-22-14-307Z.mp3",
+  "file": "audio/voice/t4.mp3",
+  "sha256": "ce44a9c16316a80ee0e54d3b69af15dabe362fe039ea5847f82b312b618d88a5",
+  "seconds": 4.598
+ },
+ "t5": {
+  "text": "Only the endless version is exact. Infinitely many nines equals one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fc7c90757bc61f2eb581",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c6dc6d093_speech-2026-10-30T20-22-16-950Z.mp3",
+  "file": "audio/voice/t5.mp3",
+  "sha256": "51618fd503db13c0bb37cbd90b73d6804716d0409ec43e95c713c3bcb287a320",
+  "seconds": 4.676
+ },
+ "t6": {
+  "text": "Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fc7ec4f335a9496914a4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/363b817e2_speech-2026-10-30T20-22-21-593Z.mp3",
+  "file": "audio/voice/t6.mp3",
+  "sha256": "85ecd676347290af5eb29e7f049a350448538caf0fbfb856713bef22bf7e0bca",
+  "seconds": 1.202
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "n1": {
+  "text": "What is the biggest number you can write with three nines? No plus, no times. Only nines, and powers.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fcc4311d56ccf71f5d67",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0f7411012_speech-2026-10-30T20-23-31-270Z.mp3",
+  "file": "audio/voice/n1.mp3",
+  "sha256": "b3d8f64c74c8098397efff71de92f8b37240154ca8fa37320584cb90068f11ac",
+  "seconds": 6.531
+ },
+ "n2": {
+  "text": "Most people say nine hundred ninety-nine.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fcc65d4a86ad005e8dda",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/072e488b3_speech-2026-10-30T20-23-33-811Z.mp3",
+  "file": "audio/voice/n2.mp3",
+  "sha256": "386d7eb95ae77e77c1788c9be62f78b330bb59489cba4dbcbc95b9ebd832795a",
+  "seconds": 2.116
+ },
+ "n3": {
+  "text": "But ninety-nine to the power of nine is bigger. Over nine hundred quadrillion.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fcc9c3a12d8c9d2900a9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3f1267354_speech-2026-10-30T20-23-36-494Z.mp3",
+  "file": "audio/voice/n3.mp3",
+  "sha256": "acde7bb871c357cdabce84c831ea86080e506acd97005d5e396bcf4d0aed8230",
+  "seconds": 5.016
+ },
+ "n4": {
+  "text": "Nine to the power of ninety-nine is bigger still. It has ninety-five digits.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fccc80c29efcaed299d2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/85308b521_speech-2026-10-30T20-23-39-374Z.mp3",
+  "file": "audio/voice/n4.mp3",
+  "sha256": "83571c43364ec15ab987f525aaae1d125b0c695f09e1bef1c8e29b5bd8c444f7",
+  "seconds": 4.415
+ },
+ "n5": {
+  "text": "But the winner is nine to the power of nine to the power of nine. A number with over three hundred sixty-nine million digits.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fccf3914817fe2b733f6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/db2f78336_speech-2026-10-30T20-23-42-623Z.mp3",
+  "file": "audio/voice/n5.mp3",
+  "sha256": "5fbffebd06d2bd5cbef5a28f8555f425f56746a345270c180d974c73f8093beb",
+  "seconds": 7.523
+ },
+ "n6": {
+  "text": "Same three nines. Unimaginably bigger. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae4fcd2d6337d0c028d2442",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/787c86963_speech-2026-10-30T20-23-45-328Z.mp3",
+  "file": "audio/voice/n6.mp3",
+  "sha256": "a0b545cc17e948079fa72460cd311742504d24e7135d83e87d5212306f2e38e9",
+  "seconds": 3.422
+ }
+}

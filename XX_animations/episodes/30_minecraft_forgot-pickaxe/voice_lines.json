@@ -1,0 +1,68 @@
+{
+ "b1": {
+  "text": "Diamonds! Right there!",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae4fc2d01875180fe1f45b6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2d30d984b_speech-2026-10-30T20-20-59-590Z.mp3",
+  "file": "audio/voice/b1.mp3",
+  "sha256": "58fb85aa85ec1836b453936196d198042fd312b3df24ebf8e1f04ae0aad34fae",
+  "seconds": 2.4
+ },
+ "b2": {
+  "text": "Wait. Where is my pickaxe?",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae4fc302019617049176708",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d7b8737fe_speech-2026-10-30T20-21-03-203Z.mp3",
+  "file": "audio/voice/b2.mp3",
+  "sha256": "e63e19d31c5bdddb8e44d9fad72fff9d10d9b412d4ecf16f3f4ae8803d91644d",
+  "seconds": 2.52
+ },
+ "b3": {
+  "text": "Fine. I'll use my hands.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae4fc34d096b5faadb7c3ad",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4c9437262_speech-2026-10-30T20-21-07-360Z.mp3",
+  "file": "audio/voice/b3.mp3",
+  "sha256": "f40d3d6a90985f6c189791490e0e803e4c87b92149a63343c52d8ec21fcd41d3",
+  "seconds": 2.76
+ },
+ "b4": {
+  "text": "Come on... come on...",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae4fc37135f9b4976cdee33",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f90542b6e_speech-2026-10-30T20-21-10-183Z.mp3",
+  "file": "audio/voice/b4.mp3",
+  "sha256": "3f87466dff76e8871776eb03cc765e9da745e32b35ba0b4ffb68a5710630561a",
+  "seconds": 3.264
+ },
+ "b5": {
+  "text": "It dropped... nothing.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae4fc3a26296b37dfa176ef",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cdd558c8a_speech-2026-10-30T20-21-13-498Z.mp3",
+  "file": "audio/voice/b5.mp3",
+  "sha256": "5c3242e23b165b917d7e2077d585de8029d05a07a14eeaec53677dad90ca644a",
+  "seconds": 2.568
+ },
+ "b6": {
+  "text": "My pickaxe is still at spawn. Follow for more.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae4fc3d09b06a46a9700075",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ffbdf594d_speech-2026-10-30T20-21-16-807Z.mp3",
+  "file": "audio/voice/b6.mp3",
+  "sha256": "b18221b34b1808c5273d8426a4784441d81c3c760830042ce07dad90e4a086b7",
+  "seconds": 3.216
+ }
+}
