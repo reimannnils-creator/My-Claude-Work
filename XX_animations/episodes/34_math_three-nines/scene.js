@@ -67,9 +67,6 @@ function sceneB(t) {
       if (t >= E.v4_end) ring(540, y, E.v4_end, t, R, 420, 1.1, 7);
     }
   }
-  if (t >= E.same) {
-    const b = show(t, E.same, .6) * (1 - prog(t, E.follow - .3, E.follow)); ctx.save(); ctx.globalAlpha *= b; text('same three nines', 540, 1125, { size: 52, color: Y, glow: Y, glowBlur: 14 }); ctx.restore();
-  }
   followPill(t, E.follow, 540, 1105);
 }
 const sci0 = () => MANT.toFixed(2) + ' × 10^' + group(Math.floor(LOG));
