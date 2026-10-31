@@ -38,12 +38,12 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`26_math_pascal-fibonacci`](episodes/26_math_pascal-fibonacci/README.md) | 23,0 s | **Pascal-Dreieck versteckt Fibonacci**: schräge Summen 1, 1, 2, 3, 5, 8 … | `episodes/26_math_pascal-fibonacci/out/*.mp4` |
 | [`27_math_halving-series`](episodes/27_math_halving-series/README.md) | 27,5 s | **1 + 1/2 + 1/4 + … = 2**: Quadrat halbieren, Teilsummen 2 − 2⁻ⁿ | `episodes/27_math_halving-series/out/*.mp4` |
 | [`28_math_ulam-spiral`](episodes/28_math_ulam-spiral/README.md) | 27,2 s | **Ulam-Spirale**: Primzahlen auf Diagonalen, Euler-Polynom n² + n + 41 (40 Primzahlen in Folge) | `episodes/28_math_ulam-spiral/out/*.mp4` |
-| [`29_minecraft_dig-straight-up`](episodes/29_minecraft_dig-straight-up/README.md) | 21,5 s | **Never dig straight up!**: pillar-up unter einem Lavasee, drei Blöcke in die Lava, eingemauert (Zoom-out) | `episodes/29_minecraft_dig-straight-up/out/*.mp4` |
+| [`29_minecraft_dig-straight-up`](episodes/29_minecraft_dig-straight-up/README.md) | 21,7 s | **Never dig straight up!**: Lavasee von Anfang an sichtbar, ein Block über dem Kopf stoppt die Lava, Lehre: Treppen graben | `episodes/29_minecraft_dig-straight-up/out/*.mp4` |
 | [`30_minecraft_forgot-pickaxe`](episodes/30_minecraft_forgot-pickaxe/README.md) | 22,5 s | **POV: you forgot your pickaxe at spawn**: Diamanterz mit der Hand, 15 s Abbauzeit, Drop: nichts | `episodes/30_minecraft_forgot-pickaxe/out/*.mp4` |
-| [`31_math_third-times-three`](episodes/31_math_third-times-three/README.md) | 26,7 s | **Math! 1/3 + 1/3 + 1/3 = 0.9999?**: Langdivision (Rest immer 1), abgeschnittene Kopien fehlen um 10⁻ⁿ | `episodes/31_math_third-times-three/out/*.mp4` |
+| [`31_math_third-times-three`](episodes/31_math_third-times-three/README.md) | 36,6 s | **Math! 1/3 + 1/3 + 1/3 = 0.9999?**: durchgehende Frage „0.999… = 1 ?“, Langdivision, Lücke 10⁻ⁿ, am Ende „!“ | `episodes/31_math_third-times-three/out/*.mp4` |
 | [`32_math_no-biggest-prime`](episodes/32_math_no-biggest-prime/README.md) | 33,5 s | **Der kürzeste Beweis, dass es keine größte Primzahl gibt**: 2·3·5·7·11·13 + 1 = 30031 = 59 × 509 | `episodes/32_math_no-biggest-prime/out/*.mp4` |
 | [`33_math_chessboard-rice`](episodes/33_math_chessboard-rice/README.md) | 26,2 s | **Math! 2⁶⁴ − 1 Reiskörner**: Schachbrett-Verdopplung, 18 446 744 073 709 551 615 Körner | `episodes/33_math_chessboard-rice/out/*.mp4` |
-| [`34_math_three-nines`](episodes/34_math_three-nines/README.md) | 33,5 s | **Die größte Zahl mit drei Neunen**: 999 < 99⁹ < 9⁹⁹ < 9^(9⁹) (369 693 100 Stellen) | `episodes/34_math_three-nines/out/*.mp4` |
+| [`34_math_three-nines`](episodes/34_math_three-nines/README.md) | 31,8 s | **Die größte Zahl mit drei Neunen**: 999 < 99⁹ < 9⁹⁹ < 9^(9⁹) (369 693 100 Stellen) | `episodes/34_math_three-nines/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 

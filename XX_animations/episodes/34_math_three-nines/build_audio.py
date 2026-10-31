@@ -29,7 +29,7 @@ S0 = lambda cid: cues[cid]["speech"][0]   # noqa: E731
 S1 = lambda cid: cues[cid]["speech"][1]   # noqa: E731
 
 E = dict(
-    # n1  "What is the biggest number you can write with three nines? | No plus, no times. | Only nines, and powers."
+    # n1  "What is the biggest number you can write with three nines? | No plus, no times. | Only nines."
     nines=[0.7, 1.05, 1.4], nosigns=P("n1", 0, 1) + 0.05, powers=P("n1", 1, 1) + 0.05,
     # n2  "Most people say nine hundred ninety-nine."
     r1=S0("n2") + 0.1,
