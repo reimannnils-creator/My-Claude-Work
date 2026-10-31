@@ -11,7 +11,7 @@ Lines: see `voice_lines.json` / `script.md`. Detected pauses and the event timin
 n1 regenerated (shorter); every event comes from the pauses (build_audio.py), so the rest follows unchanged.
 
 ## 4. Visual design
-Black, yellow/green/red/blue; the green "only nines" label was removed because the caption says the same.
+Black, yellow/green/red/blue; the 9^9 graphic and the "only nines" label were removed from the intro (nothing about powers before the ladder).
 
 ## 5. Build steps
 ```

@@ -11,6 +11,6 @@ Voice `river`.
 | n5 | But the winner is nine to the power of nine to the power of nine. A number with over three hundred sixty-nine million digits. | 7.523 s |
 | n6 | Same three nines. Unimaginably bigger. Follow for more. | 3.422 s |
 
-Storyboard: A) three giant yellow nines, "+" and "x" crossed out, 9^9 appears; B) a ladder of four rows - 999, 99^9, 9^99, 9^9^9 - each with its exact value, digit count and a log-scale bar (the last bar fills the width); tower: 9^9 = 387,420,489, then the digit counter races up to 369,693,100 digits; "same three nines", FOLLOW pill.
+Storyboard: A) three giant yellow nines, "+" and "x" crossed out; B) a ladder of four rows - 999, 99^9, 9^99, 9^9^9 - each with its exact value, digit count and a log-scale bar (the last bar fills the width); tower: 9^9 = 387,420,489, then the digit counter races up to 369,693,100 digits; "same three nines", FOLLOW pill.
 Upload text: Title "The biggest number you can write with three 9s", tags math, big numbers, exponent, 9^9^9, shorts.
 

@@ -37,7 +37,6 @@ function sceneA(t) {
   const head = win(t, -1, 99, .4, .4); if (head > 0) { ctx.save(); ctx.globalAlpha *= head; text('THREE NINES', 540, 320, { size: 66, color: Y, glow: Y, glowBlur: 16 }); ctx.restore(); }
   E.nines.forEach((t0, i) => withPop(t, t0, 330 + i * 210, 640, () => text('9', 0, 0, { size: 300, color: Y, font: MONO, glow: Y, glowBlur: 26 }), .5));
   const a = show(t, E.nosigns, .5); if (a > 0) { ctx.save(); ctx.globalAlpha *= a; text('+', 330, 930, { size: 150, color: R, font: MONO }); text('×', 540, 930, { size: 150, color: R, font: MONO }); ctx.strokeStyle = R; ctx.lineWidth = 12; ctx.lineCap = 'round'; for (const x of [330, 540]) { ctx.beginPath(); ctx.moveTo(x - 70, 990); ctx.lineTo(x + 70, 870); ctx.stroke(); } ctx.restore(); }
-  const b = show(t, E.powers, .5); if (b > 0) { ctx.save(); ctx.globalAlpha *= b; expr(['9', '9'], 700, 960, 140, G); ctx.restore(); }
 }
 
 // ------------------------------------------------------------------ scene B: the ladder

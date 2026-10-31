@@ -30,7 +30,7 @@ S1 = lambda cid: cues[cid]["speech"][1]   # noqa: E731
 
 E = dict(
     # n1  "What is the biggest number you can write with three nines? | No plus, no times. | Only nines."
-    nines=[0.7, 1.05, 1.4], nosigns=P("n1", 0, 1) + 0.05, powers=P("n1", 1, 1) + 0.05,
+    nines=[0.7, 1.05, 1.4], nosigns=P("n1", 0, 1) + 0.05,
     # n2  "Most people say nine hundred ninety-nine."
     r1=S0("n2") + 0.1,
     # n3  "But ninety-nine to the power of nine is bigger. | Over nine hundred quadrillion."
@@ -57,7 +57,6 @@ sfx(A.sfx_ding(784, 1.4), 0.1, 0.8)                                             
 for t in E["nines"]:
     sfx(A.sfx_pop(700, 280), t, 0.3)
 sfx(A.sfx_thud(0.25, 150, 70), E["nosigns"] + 0.05, 0.35)
-sfx(A.sfx_pop(500, 900), E["powers"], 0.3)
 for k, f in (("r1", 784), ("r2", 988), ("r3", 1175), ("r4", 1318.5)):
     sfx(A.sfx_pop(600, 250), E[k], 0.3)
 for k, f in (("v2", 988), ("v3", 1175)):
