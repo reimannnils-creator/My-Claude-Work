@@ -8,7 +8,8 @@ d, out = sys.argv[1], sys.argv[2]
 cols = int(sys.argv[3]) if len(sys.argv) > 3 else 6
 w = int(sys.argv[4]) if len(sys.argv) > 4 else 300
 files = sorted(glob.glob(d + "/t*.png"))
-h = int(w * 16 / 9)
+_first = Image.open(files[0])
+h = int(w * _first.height / _first.width)
 rows = (len(files) + cols - 1) // cols
 sheet = Image.new("RGB", (cols * w, rows * h), (40, 40, 40))
 for i, f in enumerate(files):

@@ -44,6 +44,7 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`32_math_no-biggest-prime`](episodes/32_math_no-biggest-prime/README.md) | 33,5 s | **Der kürzeste Beweis, dass es keine größte Primzahl gibt**: 2·3·5·7·11·13 + 1 = 30031 = 59 × 509 | `episodes/32_math_no-biggest-prime/out/*.mp4` |
 | [`33_math_chessboard-rice`](episodes/33_math_chessboard-rice/README.md) | 26,2 s | **Math! 2⁶⁴ − 1 Reiskörner**: Schachbrett-Verdopplung, 18 446 744 073 709 551 615 Körner | `episodes/33_math_chessboard-rice/out/*.mp4` |
 | [`34_math_three-nines`](episodes/34_math_three-nines/README.md) | 31,8 s | **Die größte Zahl mit drei Neunen**: 999 < 99⁹ < 9⁹⁹ < 9^(9⁹) (369 693 100 Stellen) | `episodes/34_math_three-nines/out/*.mp4` |
+| [`35_minecraft_comments-jingle`](episodes/35_minecraft_comments-jingle/README.md) | 6,5 s | **Jingle „Animating your strange com-ments.“** (16:9, Intro für das große Kommentar-Video): drei Zeilen/Tonhöhen (höher / normal / tiefer), Nachbearbeitung in Bild und Ton | `episodes/35_minecraft_comments-jingle/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 

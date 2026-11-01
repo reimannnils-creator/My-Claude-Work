@@ -17,12 +17,15 @@ const arg = (name, def) => {
   const dir = path.resolve(process.argv[2]);
   const tl = JSON.parse(fs.readFileSync(path.join(dir, 'timeline.json')));
   const fps = tl.fps;
+  const fmtFile = path.join(dir, 'format.json');
+  const fmt = fs.existsSync(fmtFile) ? JSON.parse(fs.readFileSync(fmtFile)) : { w: 1080, h: 1920 };
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: fmt.w, height: fmt.h }, deviceScaleFactor: 1 });
   let failed = false;
   page.on('console', m => console.log('[page]', m.text()));
   page.on('pageerror', e => { console.error('[pageerror]', e.message); failed = true; });
   await page.addInitScript(t => { window.TIMELINE = t; }, tl);
+  await page.addInitScript(f => { window.FORMAT = f; }, fmt);
   await page.goto('file://' + path.join(dir, 'scene.html'));
   await page.waitForFunction(() => window.__ready === true, null, { timeout: 20000 });
 
@@ -45,7 +48,7 @@ const arg = (name, def) => {
   const frames = Math.ceil(tl.total * fps);
   const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
     '-i', path.join(dir, 'audio', 'mix.wav'), '-t', String(frames / fps),
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', '-r', String(fps),
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', String(fmt.crf || 17), '-pix_fmt', 'yuv420p', '-r', String(fps),
     '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', outFile], { stdio: ['pipe', 'inherit', 'inherit'] });
   const done = new Promise(r => ff.on('close', r));
   const t0 = Date.now();

@@ -1,7 +1,7 @@
 // XX_animations shared canvas engine.
-// 1080x1920 (9:16). Every frame is a pure function of time t -> frames are
+// 1080x1920 (9:16) by default; an episode may ship format.json {"w":1920,"h":1080} (render.js injects window.FORMAT). Every frame is a pure function of time t -> frames are
 // deterministic and the renderer can step through the video at any fps.
-const W = 1080, H = 1920;
+const W = (window.FORMAT && window.FORMAT.w) || 1080, H = (window.FORMAT && window.FORMAT.h) || 1920;
 const cv = document.getElementById('c');
 cv.width = W; cv.height = H;
 const ctx = cv.getContext('2d');

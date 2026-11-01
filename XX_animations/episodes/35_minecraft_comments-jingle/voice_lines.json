@@ -1,0 +1,46 @@
+{
+ "j1": {
+  "text": "Animating your",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae7642257759c575a268db8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e10433854_speech-2026-11-01T16-09-05-903Z.mp3",
+  "file": "audio/voice/j1.mp3",
+  "sha256": "f82383f69acbc04a86554c6cfd03512a2dd9d3cd3ec550b3c89f3719455b5b1f",
+  "seconds": 1.464
+ },
+ "j2": {
+  "text": "strange",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae76425706d29b62d5ab16b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d6f1902d7_speech-2026-11-01T16-09-08-463Z.mp3",
+  "file": "audio/voice/j2.mp3",
+  "sha256": "0648daa1cb5b8f2dc9f0e4ad946f8c4223f165fcd5906ebd82c9136fb0347a94",
+  "seconds": 1.656
+ },
+ "j3": {
+  "text": "comments.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae7642892b0f59fdc61a11e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9bbd264e4_speech-2026-11-01T16-09-11-334Z.mp3",
+  "file": "audio/voice/j3.mp3",
+  "sha256": "c3920b083a404c27d70895c4c7df81551e500ad324aa16fcbf0e53ec9adff8ea",
+  "seconds": 1.512
+ },
+ "jfull": {
+  "text": "Animating your strange comments.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6ae7642d6c9930ee63ad99d9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1df4e627f_speech-2026-11-01T16-09-14-592Z.mp3",
+  "file": "audio/voice/jfull.mp3",
+  "sha256": "ace881b9b2419ddffcacb750b40090e4b296b780d85813e73601803903a7c371",
+  "seconds": 2.208
+ }
+}
