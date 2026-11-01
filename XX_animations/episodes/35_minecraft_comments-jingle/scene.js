@@ -4,9 +4,9 @@
 // Pure function of t; all times come from timeline.json (TL.events).
 const E = TL.events;
 const LINES = [
-  { s: 'Animating your', k: 15, y: 280, x: 905, col: '#ffffff', glow: 'rgba(255,255,255,', a: E.l1a, b: E.l1b },
-  { s: 'strange', k: 22, y: 535, x: 960, col: '#ffff55', glow: 'rgba(255,255,85,', a: E.l2a, b: E.l2b },
-  { s: 'com-ments.', k: 27, y: 830, x: 1015, col: '#55ff55', glow: 'rgba(85,255,85,', a: E.l3a, b: E.l3b },
+  { s: 'Animating your', k: 17, y: 290, x: 930, col: '#ffffff', glow: 'rgba(255,255,255,', a: E.l1a, b: E.l1b },
+  { s: 'strange', k: 22, y: 540, x: 960, col: '#ffff55', glow: 'rgba(255,255,85,', a: E.l2a, b: E.l2b },
+  { s: 'com-ments.', k: 26, y: 805, x: 990, col: '#55ff55', glow: 'rgba(85,255,85,', a: E.l3a, b: E.l3b },
 ];
 const SPLIT = 4;                                                   // "com-" | "ments."
 
@@ -51,7 +51,7 @@ function lineGlow(L, t0, t) {                                       // soft colo
 function line1(t) {                                                // higher: letters float up into place
   const L = LINES[0], ls = letters(L), n = ls.length; lineGlow(L, L.a, t);
   ls.forEach((o, i) => {
-    const t0 = L.a + (L.b - L.a) * i / n * .92, p = prog(t, t0, t0 + .32); if (p <= 0) return;
+    const t0 = L.a + (L.b - L.a) * i / n * .92, p = prog(t, t0, t0 + .24); if (p <= 0) return;
     const rise = (1 - ease.outBack(p)) * 120, bob = Math.sin(t * 3 + i * .55) * 5 - ease.out(prog(t, L.b, L.b + 1)) * 0;
     drawLetter(o.ch, o.x, L.y + rise + bob, L.k, L.col, .6 + .4 * ease.outBack(p), 0, ease.out(p));
   });
@@ -59,7 +59,7 @@ function line1(t) {                                                // higher: le
 function line2(t) {                                                // normal: slams in as one block, then wobbles ("strange")
   const L = LINES[1], ls = letters(L); lineGlow(L, L.a, t);
   ls.forEach((o, i) => {
-    const t0 = L.a - .05 + i * .035, p = prog(t, t0, t0 + .22); if (p <= 0) return;
+    const t0 = L.a - .05 + i * .025, p = prog(t, t0, t0 + .18); if (p <= 0) return;
     const sc = 1 + 1.1 * (1 - ease.outBack(p)), wob = Math.sin(t * 9 + i * 1.1) * 7 * (1 - ease.out(prog(t, L.b, L.b + .8)) * .65), rot = Math.sin(t * 7 + i) * .04;
     drawLetter(o.ch, o.x, L.y + wob, L.k, L.col, sc, rot, ease.out(p * 1.6));
   });
@@ -67,12 +67,12 @@ function line2(t) {                                                // normal: sl
 function line3(t) {                                                // lower: two syllables drop in with an impact each
   const L = LINES[2], ls = letters(L); lineGlow(L, E.com, t);
   ls.forEach((o, i) => {
-    const t0 = i < SPLIT ? E.com : E.ments, p = prog(t, t0, t0 + .5); if (p <= 0) return;
-    const fall = -(1 - ease.outBounce(p)) * 620, land = prog(t, t0 + .3, t0 + .5), breathe = Math.sin(t * 2.2 + i * .4) * 3 * ease.out(prog(t, E.finale, E.finale + .6));
+    const t0 = i < SPLIT ? E.com : E.ments, p = prog(t, t0, t0 + .4); if (p <= 0) return;
+    const fall = -(1 - ease.outBounce(p)) * 560, land = prog(t, t0 + .24, t0 + .4), breathe = Math.sin(t * 2.2 + i * .4) * 3 * ease.out(prog(t, E.finale, E.finale + .6));
     drawLetter(o.ch, o.x, L.y + fall + breathe, L.k, L.col, 1 + .08 * Math.sin(land * Math.PI), 0, Math.min(1, p * 4));
   });
   for (const [t0, x0, x1] of [[E.com, ls[0].x - ls[0].w, ls[SPLIT - 1].x + ls[SPLIT - 1].w], [E.ments, ls[SPLIT].x - ls[SPLIT].w, ls[ls.length - 1].x + ls[ls.length - 1].w]]) {
-    if (t < t0 + .28 || t > t0 + 1.1) continue; const a = prog(t, t0 + .28, t0 + 1.1);                // dust puffs along the landing line
+    if (t < t0 + .22 || t > t0 + .9) continue; const a = prog(t, t0 + .22, t0 + .9);                // dust puffs along the landing line
     const r = rng(Math.round(t0 * 100)); for (let j = 0; j < 12; j++) { const px = lerp(x0, x1, r()), dir = r() < .5 ? -1 : 1, d = a * (40 + r() * 90) * dir, up = a * (30 + r() * 70), s = 10 + r() * 16;
       ctx.save(); ctx.globalAlpha = (1 - a) * .55; ctx.fillStyle = '#9aa0ab'; ctx.fillRect(px + d, L.y + 130 - up, s, s); ctx.restore(); }
   }

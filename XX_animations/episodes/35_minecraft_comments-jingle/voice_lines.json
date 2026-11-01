@@ -4,43 +4,32 @@
   "voice": "cedar",
   "speed": 1.0,
   "model": "gpt_4o_mini_tts",
-  "file_id": "6ae7642257759c575a268db8",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e10433854_speech-2026-11-01T16-09-05-903Z.mp3",
+  "file_id": "6ae765ff164d95d71e0bb0a8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9e19d3a6c_speech-2026-11-01T16-17-02-885Z.mp3",
   "file": "audio/voice/j1.mp3",
-  "sha256": "f82383f69acbc04a86554c6cfd03512a2dd9d3cd3ec550b3c89f3719455b5b1f",
-  "seconds": 1.464
+  "sha256": "06a17cb11d0389afcd28c5b43c775e46cf28cd96237ce9783517d4df64c2852f",
+  "seconds": 1.416
  },
  "j2": {
   "text": "strange",
   "voice": "cedar",
   "speed": 1.0,
   "model": "gpt_4o_mini_tts",
-  "file_id": "6ae76425706d29b62d5ab16b",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d6f1902d7_speech-2026-11-01T16-09-08-463Z.mp3",
+  "file_id": "6ae76603f453a3ef36b9dc7a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/10ddb6f5d_speech-2026-11-01T16-17-05-998Z.mp3",
   "file": "audio/voice/j2.mp3",
-  "sha256": "0648daa1cb5b8f2dc9f0e4ad946f8c4223f165fcd5906ebd82c9136fb0347a94",
-  "seconds": 1.656
+  "sha256": "a291b14651641bee26f64c0bf4214db480110971beb9bcf3db7f7eecd3eeb780",
+  "seconds": 1.608
  },
  "j3": {
   "text": "comments.",
   "voice": "cedar",
   "speed": 1.0,
   "model": "gpt_4o_mini_tts",
-  "file_id": "6ae7642892b0f59fdc61a11e",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9bbd264e4_speech-2026-11-01T16-09-11-334Z.mp3",
+  "file_id": "6ae7660531b03e8e22c2a327",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f3b7ecfeb_speech-2026-11-01T16-17-08-945Z.mp3",
   "file": "audio/voice/j3.mp3",
-  "sha256": "c3920b083a404c27d70895c4c7df81551e500ad324aa16fcbf0e53ec9adff8ea",
-  "seconds": 1.512
- },
- "jfull": {
-  "text": "Animating your strange comments.",
-  "voice": "cedar",
-  "speed": 1.0,
-  "model": "gpt_4o_mini_tts",
-  "file_id": "6ae7642d6c9930ee63ad99d9",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1df4e627f_speech-2026-11-01T16-09-14-592Z.mp3",
-  "file": "audio/voice/jfull.mp3",
-  "sha256": "ace881b9b2419ddffcacb750b40090e4b296b780d85813e73601803903a7c371",
-  "seconds": 2.208
+  "sha256": "b58551e40b10c4fd7789b1f783a888f86e5fbbf24abe938cb62af5c1d40e43af",
+  "seconds": 1.368
  }
 }
