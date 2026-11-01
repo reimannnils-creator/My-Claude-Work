@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Farbraster</title>
+<style>
+  :root {
+    --line: #000;
+    --bg: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #1e1e1e; }
+  }
+  :root[data-theme="dark"] { --bg: #1e1e1e; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  #bar {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    max-width: calc(100vw - 24px);
+    padding: 10px 14px;
+    background: #fff;
+    color: #000;
+    border: 3px solid #000;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #bar label { font-weight: 600; }
+  #color {
+    width: 52px;
+    height: 40px;
+    padding: 0;
+    border: 2px solid #000;
+    border-radius: 8px;
+    background: none;
+    cursor: pointer;
+  }
+  .swatches { display: flex; gap: 6px; }
+  .swatch {
+    width: 26px;
+    height: 26px;
+    border: 2px solid #000;
+    border-radius: 6px;
+    padding: 0;
+    cursor: pointer;
+  }
+  #bar button.action {
+    font: inherit;
+    font-weight: 600;
+    padding: 8px 12px;
+    border: 2px solid #000;
+    border-radius: 8px;
+    background: #fff;
+    color: #000;
+    cursor: pointer;
+  }
+  #bar button.action:active { background: #000; color: #fff; }
+  .hint { font-size: 12px; opacity: 0.7; width: 100%; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="bar">
+  <label for="color">Farbe</label>
+  <input type="color" id="color" value="#3b82f6">
+  <div class="swatches" id="swatches"></div>
+  <button class="action" id="center" type="button">Zentrieren</button>
+  <button class="action" id="clear" type="button">Leeren</button>
+  <div class="hint">Klick = färben · Rechtsklick = Farbe entfernen · Ziehen = verschieben · Mausrad / Pinch = zoomen</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+  const colorInput = document.getElementById('color');
+
+  const BASE = 48;          // Zellgröße in CSS-Pixeln bei Zoom 1
+  const MIN_ZOOM = 0.1;
+  const MAX_ZOOM = 10;
+
+  // Gefärbte Zellen: "x,y" -> { x, y, color }. Unendlich viele Zellen möglich.
+  const cells = new Map();
+
+  // view.x / view.y: Bildschirmposition der Ecke oben links von Zelle (0,0)
+  let view = { x: 0, y: 0, zoom: 1 };
+  let W = 0, H = 0, dpr = 1;
+
+  // ---------- Farbpalette ----------
+  const palette = ['#000000', '#ffffff', '#ef4444', '#f97316', '#eab308',
+                   '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899', '#78716c'];
+  const swatchBox = document.getElementById('swatches');
+  palette.forEach(col => {
+    const b = document.createElement('button');
+    b.className = 'swatch';
+    b.type = 'button';
+    b.style.background = col;
+    b.title = col;
+    b.addEventListener('click', () => { colorInput.value = col; });
+    swatchBox.appendChild(b);
+  });
+
+  // ---------- Layout / Zeichnen ----------
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    draw();
+  }
+
+  function centerView() {
+    const s = BASE * view.zoom;
+    view.x = W / 2 - s / 2;
+    view.y = H / 2 - s / 2;
+    draw();
+  }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#fff';
+    ctx.fillRect(0, 0, W, H);
+
+    const s = BASE * view.zoom;
+    // Sichtbarer Bereich in Zellkoordinaten
+    const c0 = Math.floor(-view.x / s);
+    const c1 = Math.ceil((W - view.x) / s);
+    const r0 = Math.floor(-view.y / s);
+    const r1 = Math.ceil((H - view.y) / s);
+
+    // 1) Gefärbte Zellen
+    for (const cell of cells.values()) {
+      if (cell.x < c0 || cell.x >= c1 || cell.y < r0 || cell.y >= r1) continue;
+      ctx.fillStyle = cell.color;
+      ctx.fillRect(view.x + cell.x * s, view.y + cell.y * s, s, s);
+    }
+
+    // 2) Dicke schwarze Gitterlinien (liegen über den Farben)
+    const lw = Math.max(1.5, s * 0.09);
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'square';
+    ctx.beginPath();
+    for (let c = c0; c <= c1; c++) {
+      const x = view.x + c * s;
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+    }
+    for (let r = r0; r <= r1; r++) {
+      const y = view.y + r * s;
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+    }
+    ctx.stroke();
+  }
+
+  // ---------- Koordinaten ----------
+  function cellAt(px, py) {
+    const s = BASE * view.zoom;
+    return { x: Math.floor((px - view.x) / s), y: Math.floor((py - view.y) / s) };
+  }
+
+  function paintAt(px, py, erase) {
+    const { x, y } = cellAt(px, py);
+    const key = x + ',' + y;
+    if (erase) cells.delete(key);
+    else cells.set(key, { x, y, color: colorInput.value });
+    draw();
+  }
+
+  // Zoomt um einen Bildschirmpunkt (Pivot), damit dieser Punkt stehen bleibt
+  function zoomAt(px, py, factor) {
+    const nz = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, view.zoom * factor));
+    const f = nz / view.zoom;
+    view.x = px - (px - view.x) * f;
+    view.y = py - (py - view.y) * f;
+    view.zoom = nz;
+    draw();
+  }
+
+  // ---------- Eingaben (Maus + Touch über Pointer Events) ----------
+  const pointers = new Map();
+  let gesture = null;
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  canvas.addEventListener('pointerdown', e => {
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size === 1) {
+      gesture = { moved: false, startX: e.clientX, startY: e.clientY, button: e.button, lastDist: 0 };
+    } else if (pointers.size === 2) {
+      // Zweiter Finger / zweite Taste: Pinch-Zoom, kein Färben
+      const [a, b] = [...pointers.values()];
+      gesture = { moved: true, lastDist: dist(a, b), button: -1 };
+    }
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId);
+    const cur = { x: e.clientX, y: e.clientY };
+    pointers.set(e.pointerId, cur);
+
+    if (pointers.size === 1 && gesture) {
+      if (!gesture.moved && Math.hypot(cur.x - gesture.startX, cur.y - gesture.startY) > 6) {
+        gesture.moved = true;
+      }
+      if (gesture.moved) {
+        view.x += cur.x - prev.x;
+        view.y += cur.y - prev.y;
+        draw();
+      }
+    } else if (pointers.size === 2 && gesture) {
+      const [a, b] = [...pointers.values()];
+      const d = dist(a, b);
+      if (gesture.lastDist > 0 && d > 0) {
+        zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / gesture.lastDist);
+      }
+      gesture.lastDist = d;
+    }
+  });
+
+  function endPointer(e) {
+    if (!pointers.has(e.pointerId)) return;
+    const wasSingle = pointers.size === 1;
+    pointers.delete(e.pointerId);
+
+    if (wasSingle && gesture && !gesture.moved && e.type === 'pointerup') {
+      // Einfacher Klick: Zelle färben (links) bzw. entfernen (rechts)
+      paintAt(e.clientX, e.clientY, gesture.button === 2);
+    }
+    if (pointers.size === 0) gesture = null;
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015));
+  }, { passive: false });
+
+  // ---------- Buttons ----------
+  document.getElementById('center').addEventListener('click', () => {
+    view.zoom = 1;
+    centerView();
+  });
+  document.getElementById('clear').addEventListener('click', () => {
+    if (cells.size === 0 || confirm('Alle gefärbten Kästchen entfernen?')) {
+      cells.clear();
+      draw();
+    }
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  centerView();
+})();
+</script>
+</body>
+</html>
