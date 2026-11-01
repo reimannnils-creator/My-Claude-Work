@@ -90,7 +90,7 @@
   <div class="swatches" id="swatches"></div>
   <button class="action" id="center" type="button">Zentrieren</button>
   <button class="action" id="clear" type="button">Leeren</button>
-  <div class="hint">Klick = färben · Rechtsklick = Farbe entfernen · Ziehen = verschieben · Mausrad / Pinch = zoomen</div>
+  <div class="hint">Klick = färben · Schräg ziehen (links) = Quadrat füllen · Rechtsklick = Farbe entfernen · Rechts/Mitte ziehen = verschieben · Mausrad / Pinch = zoomen</div>
 </div>
 
 <script>
@@ -160,7 +160,16 @@
       ctx.fillRect(view.x + cell.x * s, view.y + cell.y * s, s, s);
     }
 
-    // 2) Dicke schwarze Gitterlinien (liegen über den Farben)
+    // 2) Vorschau des Quadrats beim Ziehen (halbtransparent)
+    if (gesture && gesture.mode === 'square' && gesture.endCell) {
+      const { x0, y0, side } = squareFrom(gesture.startCell, gesture.endCell);
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = colorInput.value;
+      ctx.fillRect(view.x + x0 * s, view.y + y0 * s, side * s, side * s);
+      ctx.globalAlpha = 1;
+    }
+
+    // 3) Dicke schwarze Gitterlinien (liegen über den Farben)
     const lw = Math.max(1.5, s * 0.09);
     ctx.strokeStyle = '#000';
     ctx.lineWidth = lw;
@@ -204,45 +213,82 @@
   }
 
   // ---------- Eingaben (Maus + Touch über Pointer Events) ----------
+  // Linke Maustaste / ein Finger: schräg ziehen = Quadrat aus Kästchen füllen, Klick = eine Zelle
+  // Rechte oder mittlere Maustaste: verschieben (Rechtsklick ohne Ziehen = Farbe entfernen)
+  // Zwei Finger: zoomen und verschieben
   const pointers = new Map();
   let gesture = null;
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+
+  // Quadrat zwischen Startzelle und Endzelle: Seitenlänge = größerer Abstand, Richtung folgt der Maus
+  function squareFrom(start, end) {
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const side = Math.max(Math.abs(dx), Math.abs(dy)) + 1;
+    const x0 = dx < 0 ? start.x - side + 1 : start.x;
+    const y0 = dy < 0 ? start.y - side + 1 : start.y;
+    return { x0, y0, side };
+  }
+
+  function fillSquare({ x0, y0, side }) {
+    const color = colorInput.value;
+    for (let y = y0; y < y0 + side; y++) {
+      for (let x = x0; x < x0 + side; x++) {
+        cells.set(x + ',' + y, { x, y, color });
+      }
+    }
+  }
 
   canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (pointers.size === 1) {
-      gesture = { moved: false, startX: e.clientX, startY: e.clientY, button: e.button, lastDist: 0 };
+      const panning = e.button === 1 || e.button === 2;
+      gesture = {
+        mode: panning ? 'pan' : 'square',
+        button: e.button,
+        startPx: { x: e.clientX, y: e.clientY },
+        startCell: cellAt(e.clientX, e.clientY),
+        endCell: null,
+        moved: false,
+      };
     } else if (pointers.size === 2) {
-      // Zweiter Finger / zweite Taste: Pinch-Zoom, kein Färben
+      // Zweiter Finger: Zoom/Verschieben, Quadrat-Vorschau verwerfen
       const [a, b] = [...pointers.values()];
-      gesture = { moved: true, lastDist: dist(a, b), button: -1 };
+      gesture = { mode: 'pinch', lastDist: dist(a, b), lastMid: mid(a, b) };
     }
   });
 
   canvas.addEventListener('pointermove', e => {
-    if (!pointers.has(e.pointerId)) return;
+    if (!pointers.has(e.pointerId) || !gesture) return;
     const prev = pointers.get(e.pointerId);
     const cur = { x: e.clientX, y: e.clientY };
     pointers.set(e.pointerId, cur);
 
-    if (pointers.size === 1 && gesture) {
-      if (!gesture.moved && Math.hypot(cur.x - gesture.startX, cur.y - gesture.startY) > 6) {
-        gesture.moved = true;
-      }
-      if (gesture.moved) {
-        view.x += cur.x - prev.x;
-        view.y += cur.y - prev.y;
-        draw();
-      }
-    } else if (pointers.size === 2 && gesture) {
+    if (gesture.mode === 'pinch') {
+      if (pointers.size !== 2) return;
       const [a, b] = [...pointers.values()];
       const d = dist(a, b);
-      if (gesture.lastDist > 0 && d > 0) {
-        zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / gesture.lastDist);
-      }
+      const m = mid(a, b);
+      view.x += m.x - gesture.lastMid.x;
+      view.y += m.y - gesture.lastMid.y;
+      if (gesture.lastDist > 0 && d > 0) zoomAt(m.x, m.y, d / gesture.lastDist);
       gesture.lastDist = d;
+      gesture.lastMid = m;
+      return;
+    }
+    if (pointers.size !== 1) return;
+
+    if (gesture.mode === 'pan') {
+      if (Math.hypot(cur.x - gesture.startPx.x, cur.y - gesture.startPx.y) > 6) gesture.moved = true;
+      view.x += cur.x - prev.x;
+      view.y += cur.y - prev.y;
+      draw();
+    } else if (gesture.mode === 'square') {
+      gesture.endCell = cellAt(cur.x, cur.y);
+      draw();
     }
   });
 
@@ -251,14 +297,27 @@
     const wasSingle = pointers.size === 1;
     pointers.delete(e.pointerId);
 
-    if (wasSingle && gesture && !gesture.moved && e.type === 'pointerup') {
-      // Einfacher Klick: Zelle färben (links) bzw. entfernen (rechts)
-      paintAt(e.clientX, e.clientY, gesture.button === 2);
+    if (wasSingle && gesture && e.type === 'pointerup') {
+      if (gesture.mode === 'square') {
+        // Loslassen: Quadrat von Startzelle bis aktueller Zelle füllen (ohne Bewegung = eine Zelle)
+        fillSquare(squareFrom(gesture.startCell, cellAt(e.clientX, e.clientY)));
+      } else if (gesture.mode === 'pan' && gesture.button === 2 && !gesture.moved) {
+        // Rechtsklick ohne Ziehen: Farbe entfernen
+        const { x, y } = cellAt(e.clientX, e.clientY);
+        cells.delete(x + ',' + y);
+      }
     }
     if (pointers.size === 0) gesture = null;
+    draw();
   }
   canvas.addEventListener('pointerup', endPointer);
-  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('pointercancel', e => {
+    // Abbruch (z. B. Systemgeste): nichts füllen
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) gesture = null;
+    draw();
+  });
 
   canvas.addEventListener('contextmenu', e => e.preventDefault());
 
