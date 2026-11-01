@@ -1,8 +1,8 @@
 """Episode 35: jingle "Animating your strange com-ments." (16:9, Minecraft style) - voice post-processing, timeline, events, sound mix.
 
-v2 (feedback: faster, everything higher, smaller differences, the same voice for all three parts):
-three takes with the SAME delivery instructions (cedar), the SAME processing chain (formant preserved, tempo 1.12), and only small pitch steps:
-  "Animating your" +5 semitones, "strange" +3.5, "comments." +2 (higher -> normal -> lower, but only 1.5 semitones apart).
+v3 (feedback: ElevenLabs, the synthetic OpenAI voice sounded too computer-like):
+three ElevenLabs takes (voice spark, eleven_multilingual_v2, speed 1.1, no extra time-stretching) through the SAME light chain
+(highpass, EQ, compressor, short echo); only tiny pitch steps with formant preserved: "Animating your" +3 semitones, "strange" +1.5, "comments." 0.
 
 Run:  python3 build_audio.py     (or ./make.sh 35_minecraft_comments-jingle from XX_animations/)
 """
@@ -18,11 +18,12 @@ import audio_lib as A  # noqa: E402
 
 V = HERE / "audio" / "voice"
 COMP = "acompressor=threshold=-22dB:ratio=3:attack=4:release=90:makeup=3"
-def chain(pitch):
-    return f"highpass=f=120,rubberband=pitch={pitch}:tempo=1.12:formant=preserved,equalizer=f=3000:t=q:w=1.1:g=2.5," + COMP + ",aecho=0.8:0.4:80:0.2"
+def chain(semitones):
+    shift = f"rubberband=pitch={2 ** (semitones / 12):.4f}:formant=preserved," if semitones else ""
+    return "highpass=f=100," + shift + "equalizer=f=3000:t=q:w=1.1:g=2," + COMP + ",aecho=0.8:0.4:80:0.18"
 
 
-CHAINS = {"j1": ("p1", chain(2 ** (5 / 12))), "j2": ("p2", chain(2 ** (3.5 / 12))), "j3": ("p3", chain(2 ** (2 / 12)))}
+CHAINS = {"j1": ("p1", chain(3)), "j2": ("p2", chain(1.5)), "j3": ("p3", chain(0))}
 for src, (dst, af) in CHAINS.items():
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(V / f"{src}.mp3"), "-af", af, "-ar", "44100", "-ac", "1", str(V / f"{dst}.wav")], check=True)
 
@@ -82,7 +83,7 @@ for n in ("C4", "D#4", "F#4"):                                         # diminis
     note(A.pad(A.note_hz(n), dur + 0.3), a2 - 0.05, 0.07)
 # line 3 (lower): two low impacts, then a resolving chord
 sfx(A.sfx_thud(0.5, 95, 42), com - 0.12, 0.3)                        # sub impacts just ahead of the syllables (low enough not to bury the words)
-sfx(A.sfx_thud(0.6, 90, 40), ments - 0.12, 0.3)
+sfx(A.sfx_thud(0.6, 90, 40), ments - 0.03, 0.25)
 note(A.pluck(A.note_hz("C3"), 1.6), ments + 0.2, 0.6)
 note(A.pluck(A.note_hz("G3"), 1.4), ments + 0.2, 0.35)
 for n in ("C4", "G4", "E5", "D6"):

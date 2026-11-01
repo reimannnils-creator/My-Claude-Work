@@ -1,35 +1,35 @@
 {
  "j1": {
   "text": "Animating your",
-  "voice": "cedar",
-  "speed": 1.0,
-  "model": "gpt_4o_mini_tts",
-  "file_id": "6ae765ff164d95d71e0bb0a8",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9e19d3a6c_speech-2026-11-01T16-17-02-885Z.mp3",
+  "voice": "spark",
+  "speed": 1.1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae769b12d4186a54a1798c8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6a8ac0c14_speech-2026-11-01T16-32-48-673Z.mp3",
   "file": "audio/voice/j1.mp3",
-  "sha256": "06a17cb11d0389afcd28c5b43c775e46cf28cd96237ce9783517d4df64c2852f",
-  "seconds": 1.416
+  "sha256": "c794d8c95b6767c933eb7fc38d8d85f1224432cddeacc99113db516c818ffc01",
+  "seconds": 1.097
  },
  "j2": {
   "text": "strange",
-  "voice": "cedar",
-  "speed": 1.0,
-  "model": "gpt_4o_mini_tts",
-  "file_id": "6ae76603f453a3ef36b9dc7a",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/10ddb6f5d_speech-2026-11-01T16-17-05-998Z.mp3",
+  "voice": "spark",
+  "speed": 1.1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae769b5acb368df2b009443",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4b0f49b9b_speech-2026-11-01T16-32-52-667Z.mp3",
   "file": "audio/voice/j2.mp3",
-  "sha256": "a291b14651641bee26f64c0bf4214db480110971beb9bcf3db7f7eecd3eeb780",
-  "seconds": 1.608
+  "sha256": "31f25c2c7d00f0249b9d87add395e9662928ad6dda6e829d30c5efd46dee7897",
+  "seconds": 0.914
  },
  "j3": {
   "text": "comments.",
-  "voice": "cedar",
-  "speed": 1.0,
-  "model": "gpt_4o_mini_tts",
-  "file_id": "6ae7660531b03e8e22c2a327",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f3b7ecfeb_speech-2026-11-01T16-17-08-945Z.mp3",
+  "voice": "spark",
+  "speed": 1.1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6ae769b9993e24679d179b14",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6a696aa7f_speech-2026-11-01T16-32-55-980Z.mp3",
   "file": "audio/voice/j3.mp3",
-  "sha256": "b58551e40b10c4fd7789b1f783a888f86e5fbbf24abe938cb62af5c1d40e43af",
-  "seconds": 1.368
+  "sha256": "73e2a98697dd771fdc7b215c388489aa26ed9b27c7f683099450792e671cf13b",
+  "seconds": 0.862
  }
 }
