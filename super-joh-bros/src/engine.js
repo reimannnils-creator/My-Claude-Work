@@ -479,7 +479,8 @@
   function playAreaMusic() {
     if (!SJB.Audio) return;
     SJB.Audio.setTempo(G.hurry ? 1.35 : 1);
-    SJB.Audio.music(G.player.star > 0 ? 'stern' : (G.area.music || G.area.theme));
+    const bossNear = G.entities.some((e) => e.boss && e.active && !e.dead);
+    SJB.Audio.music(G.player.star > 0 ? 'stern' : bossNear ? 'boss' : (G.area.music || G.area.theme));
   }
 
   G.enterArea = function (name, to) {
@@ -1156,8 +1157,10 @@
       const e = ents[i];
       if (e.dead) continue;
       if (!e.active) {
-        if (e.x < camR && e.x + e.w > G.cam.x - 40 && e.y < G.cam.y + VH + 48 && e.y + e.h > G.cam.y - 48) e.active = true;
-        else continue;
+        if (e.x < camR && e.x + e.w > G.cam.x - 40 && e.y < G.cam.y + VH + 48 && e.y + e.h > G.cam.y - 48) {
+          e.active = true;
+          if (e.boss && SJB.Audio && G.mode === 'play' && !(p.star > 0)) SJB.Audio.music('boss');
+        } else continue;
       }
       if (e.dying) {
         e.dieT = (e.dieT || 0) + 1; e.vy += 0.25; e.x += e.vx; e.y += e.vy;

@@ -172,6 +172,7 @@
         const pc = p.x + p.w / 2, mc = this.x + this.w / 2;
         this.dir = pc < mc ? 1 : pc > mc ? -1 : (p.dir || 1);
         this.state = 'roll'; this.turnOnEnemy = false; this.kills = 0; this.grace = 12; this.ox = 0;
+        this.vx = 3.5 * this.dir; this.frame = this.shellFrame(G); this.flipX = false;
         // aus Joh herausschieben, damit er nicht gleich getroffen wird
         if (this.dir > 0) this.x = Math.max(this.x, p.x + p.w - 4); else this.x = Math.min(this.x, p.x - this.w + 4);
         G.sfx('kick'); G.addScore(400, this.x + this.w / 2, this.y - 8);
@@ -213,7 +214,7 @@
     }
     onStomp(G) {
       if (this.wings) {
-        this.wings = false; this.vy = 0; this.turnOnEnemy = true;
+        this.wings = false; this.vy = 0; this.turnOnEnemy = true; this.frame = 'flatter_f1';
         G.bouncePlayer(); G.stompScore(this); G.sfx('stomp');
         return;
       }

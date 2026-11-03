@@ -24,7 +24,7 @@
   // ---------------------------------------------------------------------------------
   var LOOKAHEAD = 0.1;      // Sekunden Vorausplanung
   var TICK_MS = 25;         // Takt des Planers
-  var MASTER_LEVEL = 0.9;
+  var MASTER_LEVEL = 0.85;
   var MUSIC_LEVEL = 0.5;
   var SFX_LEVEL = 0.75;
 
@@ -831,6 +831,17 @@
   // Mischpult: Musik- und Effekt-Regler -> Haupt-Regler (Stumm) -> Kompressor -> Ausgang
   // ---------------------------------------------------------------------------------
   var state = { muted: false, musicVol: 1, sfxVol: 1, tempo: 1 };
+  var LIMIT_CURVE = null;
+
+  function makeLimitCurve() {
+    var n = 2048, c = new Float32Array(n), knee = 0.8, room = 0.19;
+    for (var i = 0; i < n; i++) {
+      var x = (i / (n - 1)) * 2 - 1, a = Math.abs(x);
+      var y = a <= knee ? a : knee + room * Math.tanh((a - knee) / room);
+      c[i] = x < 0 ? -y : y;
+    }
+    return c;
+  }
 
   function makeEngine(ctx, dest) {
     var e = { ctx: ctx, kit: makeKit(ctx) };
@@ -851,7 +862,11 @@
     e.music.connect(e.master);
     e.sfx.connect(e.master);
     e.master.connect(e.comp);
-    e.comp.connect(dest || ctx.destination);
+    // weicher Begrenzer nach dem Kompressor: linear bis 0,8, darüber sanft abgerundet
+    e.limit = ctx.createWaveShaper();
+    e.limit.curve = LIMIT_CURVE || (LIMIT_CURVE = makeLimitCurve());
+    e.comp.connect(e.limit);
+    e.limit.connect(dest || ctx.destination);
     return e;
   }
 
