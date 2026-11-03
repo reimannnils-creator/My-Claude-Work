@@ -25,7 +25,7 @@
   var LOOKAHEAD = 0.1;      // Sekunden Vorausplanung
   var TICK_MS = 25;         // Takt des Planers
   var MASTER_LEVEL = 0.9;
-  var MUSIC_LEVEL = 0.55;
+  var MUSIC_LEVEL = 0.5;
   var SFX_LEVEL = 0.75;
 
   // ---------------------------------------------------------------------------------
@@ -704,18 +704,18 @@
   // ---------------------------------------------------------------------------------
   var SFX = {
     jump: function (k, d, t) {
-      sweep(k, d, t, 'p25', 300, 720, 0.17, 0.2, { glide: 0.12 });
+      sweep(k, d, t, 'p25', 300, 720, 0.17, 0.28, { glide: 0.12 });
     },
     jump_big: function (k, d, t) {
-      sweep(k, d, t, 'p25', 220, 560, 0.22, 0.2, { glide: 0.16 });
+      sweep(k, d, t, 'p25', 220, 560, 0.22, 0.28, { glide: 0.16 });
       sweep(k, d, t, 'p125', 440, 1120, 0.18, 0.05, { glide: 0.16 });
     },
     stomp: function (k, d, t) {
-      sweep(k, d, t, 'p50', 700, 140, 0.12, 0.2);
+      sweep(k, d, t, 'p50', 700, 140, 0.12, 0.26);
       hiss(k, d, t, 0.08, 0.25, 'lowpass', 900);
     },
     kick: function (k, d, t) {
-      sweep(k, d, t, 'p25', 1200, 500, 0.06, 0.18);
+      sweep(k, d, t, 'p25', 1200, 500, 0.06, 0.25);
       hiss(k, d, t, 0.05, 0.2, 'bandpass', 2500, 0, 1.5);
     },
     bump: function (k, d, t) {
@@ -730,7 +730,7 @@
       hiss(k, d, t + 0.19, 0.04, 0.12, 'highpass', 3400);
     },
     coin: function (k, d, t) {
-      seq(k, d, t, 'p25', [88, 92, 95], 0.04, 0.14, 0.28);
+      seq(k, d, t, 'p25', [88, 92, 95], 0.04, 0.17, 0.28);
     },
     powerup_appear: function (k, d, t) {
       sweep(k, d, t, 'p50', 200, 800, 0.55, 0.12, { lin: true, vib: [22, 120], flat: true });
@@ -751,11 +751,11 @@
       seq(k, d, t, 'p25', [81, 85, 88, 93, 90, 93], 0.075, 0.14, 0.3);
     },
     fireball: function (k, d, t) {
-      sweep(k, d, t, 'p50', 1000, 250, 0.08, 0.12);
+      sweep(k, d, t, 'p50', 1000, 250, 0.08, 0.17);
       hiss(k, d, t, 0.06, 0.14, 'highpass', 2000);
     },
     fire_hit: function (k, d, t) {
-      hiss(k, d, t, 0.15, 0.3, 'lowpass', 1200, 300);
+      hiss(k, d, t, 0.15, 0.42, 'lowpass', 1200, 300);
       sweep(k, d, t, 'p25', 400, 120, 0.1, 0.12);
     },
     pipe: function (k, d, t) {
@@ -775,10 +775,10 @@
       seq(k, d, t, 'p25', [79, 86, 91], 0.06, 0.12, 0.15);
     },
     beep: function (k, d, t) {
-      sweep(k, d, t, 'p50', 1760, 1760, 0.035, 0.07, { flat: true });
+      sweep(k, d, t, 'p50', 1760, 1760, 0.035, 0.1, { flat: true });
     },
     vine: function (k, d, t) {
-      seq(k, d, t, 'p125', [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96], 0.04, 0.11, 0.12);
+      seq(k, d, t, 'p125', [72, 74, 76, 79, 81, 84, 86, 88, 91, 93, 96], 0.04, 0.14, 0.12);
     },
     spring: function (k, d, t) {
       sweep(k, d, t, 'tri', 130, 520, 0.4, 0.4, { glide: 0.12, vib: [16, 180], flat: true });
@@ -806,7 +806,7 @@
       sweep(k, d, t + 0.2, 'p125', mtof(91), mtof(91), 0.4, 0.07, { flat: true });
     },
     splash: function (k, d, t) {
-      hiss(k, d, t, 0.35, 0.32, 'bandpass', 1500, 500, 1);
+      hiss(k, d, t, 0.35, 0.42, 'bandpass', 1500, 500, 1);
       hiss(k, d, t, 0.15, 0.1, 'highpass', 4000);
       sweep(k, d, t, 'tri', 300, 600, 0.08, 0.2);
     },
@@ -823,7 +823,7 @@
       for (var i = 0; i < off.length; i++) hiss(k, d, t + off[i], 0.04, 0.1, 'highpass', 5000);
     },
     select: function (k, d, t) {
-      seq(k, d, t, 'p25', [88, 95], 0.04, 0.11, 0.06);
+      seq(k, d, t, 'p25', [88, 95], 0.04, 0.14, 0.06);
     }
   };
 
@@ -1073,9 +1073,11 @@
           beats: c.len, bars: c.len / s.bar, seconds: c.len * 60 / s.bpm, events: c.ev.length };
       },
       // Stück in einen beliebigen (Offline-)AudioContext einplanen
-      renderMusic: function (ctx, name, seconds) {
+      // optional: ab Sekunde tempoAt mit Tempo-Faktor tempo weiter (prüft setTempo)
+      renderMusic: function (ctx, name, seconds, tempoAt, tempo) {
         var eng = makeEngine(ctx);
         var p = new Player(eng, name, null, 0.02, false);
+        if (tempoAt) { p.schedule(tempoAt); p.setTempo(tempo); }
         p.schedule(seconds);
         return p.done ? p.endT : seconds;
       },
