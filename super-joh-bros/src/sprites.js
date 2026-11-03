@@ -297,16 +297,16 @@
     K: '#1a1226', E: '#ffffff',
     Y: '#fff6dc', y: '#e8c88a',                        // Bommel
     A: '#ffb547', a: '#ee7d1e', z: '#a8480f',          // Strickmütze
-    C: '#ffd47e', c: '#d9741a',                        // Mützen-Bündchen
+    C: '#f99a3a', c: '#c25a12',                        // Mützen-Bündchen (gerippt)
     H: '#7a3b1c', J: '#a65a2a',                        // Haare
     S: '#ffd9b5', s: '#e9a77f', x: '#c56a45', m: '#9e3434', p: '#ff9c8c', // Haut
-    G: '#8fe26c', g: '#44ad3e', d: '#21702c',          // Jacke
+    G: '#8fe26c', g: '#44ad3e', d: '#21702c', Z: '#ffe46a', // Jacke, Reißverschluss
     B: '#7ca8ff', b: '#4064d6', n: '#25398a',          // Hose
     W: '#ffffff', w: '#c9d2e4', v: '#7c86a3', l: '#ff8a3a' // Turnschuhe
   };
   var JOH_FEUER = {
     C: '#ffffff', c: '#e8323a', y: '#f0b0a0',
-    G: '#ffffff', g: '#d6dcec', d: '#8f97b6',
+    G: '#ffffff', g: '#d6dcec', d: '#8f97b6', Z: '#e8323a',
     B: '#ff8070', b: '#d8333a', n: '#86182a',
     l: '#e8323a'
   };
@@ -314,10 +314,10 @@
   // --- klein (16×16) ---
   var KOPF_K = [
     '................',
-    '......YY........',
-    '.....YYyAa......',
-    '....AAAAAAaa....',
-    '...AAAAAAAAaz...',
+    '......YYy.......',
+    '.....YYYyy......',
+    '....AAyyyAa.....',
+    '...AAaAaAaAaz...',
     '...CcCcCcCcCc...',
     '...HHSSSSSKSS...',
     '...HSSSSSSKSSS..',
@@ -404,12 +404,12 @@
     '................',
     '.SS....YY.......',
     '.SS...yYYy......',
-    '.gg.aAAAAAAa....',
-    '.gdaAAAAAAAAa...',
+    '.gg.aAaAAaAa....',
+    '.gdaAaAaAaAAa...',
     '.gdCcCcCCcCcC...',
-    '..gHHHHHHHHHH...',
-    '..gHHJHHHHJHH...',
-    '..gdHHHHHHHH....',
+    '..gdHHJHHJHH....',
+    '..gd.HHHHHH.....',
+    '..gdg.sSSs......',
     '..ggGGGGGGGGg...',
     '...gGGGGGGGGgSS.',
     '...dgGGGGGGgd...',
@@ -431,11 +431,11 @@
     '......YYy.......',
     '.....YYYYy......',
     '.....yYYyyAa....',
-    '....AAAAAAAAa...',
-    '...AAAAAAAAAaa..',
-    '...AAaAAaAAaaz..',
-    '...AaaAaaAaaaz..',
-    '..CCcCCcCCcCCcc.',
+    '....AAaAaAaAa...',
+    '...AAAaAaAaAaa..',
+    '...AAaAaAaAaaz..',
+    '...AaAaAaAaaaz..',
+    '..CcCcCcCcCcCcc.',
     '...HHSSSSSSSSs..',
     '...HHSSSSSEKSs..',
     '...HSSSSSSEKSSS.',
@@ -444,12 +444,12 @@
     '.....sSSSSSSs...'
   ];
   var RUMPF_G = [
-    '.....gGGGGg.....',
-    '....gGGGGGGGg...',
-    '...gGGGGGGGGGg..',
-    '...gGGGGGGGGGg..',
-    '...gGGGGGGGGgd..',
-    '...ggGGGGGGggd..',
+    '.....dgggd......',
+    '....gGGGGGGZg...',
+    '...gGGGGGGGdGg..',
+    '...gGGGGGGGdGg..',
+    '...gGGGGGGGdgd..',
+    '...ggGGGGGGdgd..',
     '...ddgggggggdd..',
     '....nbbbbbbbbn..'
   ];
@@ -624,13 +624,13 @@
     '.gd...yYYy......',
     '.gd.aAAAAAAa....',
     '.gdaAAAAAAAAa...',
-    '.gdAAAaAAaAAA...',
-    '.gdAAaAAAAaAA...',
+    '.gdAAaAaaAaAA...',
+    '.gdAaAaAAaAaA...',
+    '.gdAAaAaaAaAA...',
+    '.gdAaAaAAaAaA...',
     '.gdCcCcCCcCcC...',
-    '.gdHHHHHHHHHH...',
-    '.gdHHJHHHHJHH...',
-    '.gdHHHJHHJHHH...',
-    '.gddHHHHHHHH....',
+    '.gdcCcCccCcCc...',
+    '.gddHHJHHJHH....',
     '.ggd.sHHHHs.....',
     '..ggdgGGGGgd....',
     '...gGGGGGGGGgg..',
@@ -690,7 +690,7 @@
       neu('joh_' + t + '_skid', johGross(p, 'skid', 'schleuder', { kx: -1 }));
       var du = bild(16, 32);
       raster(du, JOH_G_DUCK, p, 0, 23);
-      raster(du, KOPF_G, p, 0, 10);
+      raster(du, KOPF_G, p, 0, 8);
       neu('joh_' + t + '_duck', kontur(du));
       var kg = kontur(ausRaster(JOH_G_KLETTER, p));
       neu('joh_' + t + '_climb1', kg);
@@ -980,16 +980,15 @@
       var sternB = F('#ff7a30');
       var p = sternPunkte(8, 8.4, 5.6, 2.4, 0);
       var s = bild(16, 16);
-      polygon(s, p, function (px, py) { return (px + py < 15) ? sternA : F('#ffd6a0'); });
-      // Glanzlinie wandert mit der Phase
-      s = kontur(s, 0.2);
+      var sternC = F(stufe === 2 ? '#ffd890' : '#ffe6b0');
+      polygon(s, p, function (px, py) { return (px - 8) * 0.4 + (py - 8.4) > 1.6 ? sternC : sternA; });
       for (y = 0; y < 16; y++) for (x = 0; x < 16; x++) {
         var c2 = s.d[y * 16 + x];
-        if (!c2) continue;
-        if (helligkeit(c2) < 200) c2 = sternB;
-        setz(im, x, y, c2);
+        if (c2) { setz(im, x, y, c2); continue; }
+        if (hol(s, x - 1, y) || hol(s, x + 1, y) || hol(s, x, y - 1) || hol(s, x, y + 1)) setz(im, x, y, sternB);
       }
-      setz(im, 7, 6, F('#ffffff'));
+      // Glanzpunkt wandert mit der Phase
+      setz(im, 6 + stufe, 6 + (stufe === 2 ? 1 : 0), F('#ffffff'));
     } else {
       // Delle
       setz(im, 7, 7, k[2]); setz(im, 8, 7, k[2]); setz(im, 7, 8, k[2]); setz(im, 8, 8, k[0]);
@@ -1356,23 +1355,31 @@
     setz(im, Math.floor(cx - 1), y0 + 2, F('#ffd86a'));
   }
 
+  // Blümchen und Grasbüschel auf Hügeln
+  function huegelDeko(im, anzahl, saat) {
+    for (var i = 0; i < anzahl; i++) {
+      var hx = 3 + Math.floor(zufall(i, saat, 9) * (im.w - 6)), hy = 6 + Math.floor(zufall(i, saat + 1, 9) * (im.h - 8));
+      if (!hol(im, hx - 1, hy - 1) || !hol(im, hx + 1, hy + 1) || !hol(im, hx - 1, hy + 1) || !hol(im, hx + 1, hy - 1)) continue;
+      if (i % 3 === 0) {
+        setz(im, hx, hy - 1, F('#ffffff')); setz(im, hx - 1, hy, F('#ffffff')); setz(im, hx + 1, hy, F('#ffffff'));
+        setz(im, hx, hy + 1, F('#ffffff')); setz(im, hx, hy, F('#ffd23a'));
+      } else {
+        setz(im, hx - 1, hy, F('#3c8a3a')); setz(im, hx, hy - 1, F('#3c8a3a')); setz(im, hx + 1, hy, F('#3c8a3a'));
+        setz(im, hx, hy, F('#3c8a3a'));
+      }
+    }
+  }
   function malDeko() {
     var im, x, y, i;
     aktuellerName = 'deko';
     // Hügel
     im = bild(80, 35);
     ellipse(im, 40, 37, 38.5, 35.5, toene(['#b8f08a', '#86d464', '#5cb048', '#3c8a3a']), { glanz: false });
-    for (i = 0; i < 14; i++) {
-      var hx = 10 + Math.floor(zufall(i, 1, 9) * 60), hy = 8 + Math.floor(zufall(i, 2, 9) * 24);
-      if (hol(im, hx, hy) && hol(im, hx + 1, hy)) { setz(im, hx, hy, F('#3c8a3a')); setz(im, hx + 1, hy, F('#3c8a3a')); setz(im, hx, hy - 1, F('#b8f08a')); }
-    }
+    huegelDeko(im, 14, 1);
     neu('d_hill_big', kontur(im));
     im = bild(48, 19);
     ellipse(im, 24, 21, 22.5, 19.5, toene(['#b8f08a', '#86d464', '#5cb048', '#3c8a3a']), { glanz: false });
-    for (i = 0; i < 6; i++) {
-      var sx = 8 + Math.floor(zufall(i, 4, 9) * 32), sy = 6 + Math.floor(zufall(i, 5, 9) * 11);
-      if (hol(im, sx, sy) && hol(im, sx + 1, sy)) { setz(im, sx, sy, F('#3c8a3a')); setz(im, sx + 1, sy, F('#3c8a3a')); setz(im, sx, sy - 1, F('#b8f08a')); }
-    }
+    huegelDeko(im, 6, 4);
     neu('d_hill_small', kontur(im));
     // Büsche
     im = bild(32, 16);
@@ -1514,10 +1521,10 @@
       setz(im, x, y, t < 0.2 ? st[0] : (t < 0.6 ? st[1] : (t < 0.85 ? st[2] : st[3])));
     }
     for (x = 17; x < 31; x++) setz(im, x, 47, st[2]);
-    ellipse(im, 24, 18, 23, 15, toene(['#ffe0c8', '#ff8a5a', '#e0503a', '#a02a28']), { nurOben: true });
-    for (x = 2; x < 46; x++) { setz(im, x, 18, F('#a02a28')); setz(im, x, 19, x % 3 ? F('#f2d8b8') : F('#cdb894')); }
+    ellipse(im, 24, 18, 23, 15, toene(['#e8f4ff', '#7ab8f0', '#4a7ad0', '#2c4a98']), { nurOben: true });
+    for (x = 2; x < 46; x++) { setz(im, x, 18, F('#2c4a98')); setz(im, x, 19, x % 3 ? F('#f2d8b8') : F('#cdb894')); }
     var punkte = [[12, 9, 3], [25, 6, 3.5], [36, 11, 2.6], [19, 14, 1.8], [31, 15, 1.6], [6, 15, 1.5]];
-    for (i = 0; i < punkte.length; i++) ellipse(im, punkte[i][0], punkte[i][1], punkte[i][2], punkte[i][2] * 0.8, toene(['#ffffff', '#ffffff', '#ffe8e0']));
+    for (i = 0; i < punkte.length; i++) ellipse(im, punkte[i][0], punkte[i][1], punkte[i][2], punkte[i][2] * 0.8, toene(['#fffbd0', '#fff27a', '#e8c84a']));
     neu('d_mushroomtree', kontur(im));
   }
 
@@ -1560,35 +1567,54 @@
     neu('taler_pop4', spiegelX(taler(2.6, 5.5, 8, 8, 1, false)));
 
     // Brezel mit Augen
-    im = bild(16, 16);
-    var br = toene(['#ffe8a0', '#f0b450', '#c87a2a', '#8a4a16']);
-    var brez = function (px, py) { return (px + py * 0.6) < 9 ? br[0] : ((px + py * 0.6) < 15 ? br[1] : br[2]); };
-    for (y = 0; y < 16; y++) for (x = 0; x < 16; x++) {
-      var dx = (x + 0.5 - 8) / 6.8, dy = (y + 0.5 - 8.5) / 6.2, d = dx * dx + dy * dy;
-      if (d <= 1 && d >= 0.42) setz(im, x, y, brez(x, y));
-    }
-    strich(im, [[3.5, 12], [11, 4.5]], 1.25, brez);
-    strich(im, [[12.5, 12], [5, 4.5]], 1.25, function (px, py) { return brez(px, py) === br[0] ? br[1] : br[2]; });
-    setz(im, 4, 4, F('#ffffff')); setz(im, 12, 6, F('#ffffff')); setz(im, 8, 14, F('#ffffff')); setz(im, 2, 9, F('#ffffff'));
-    // Augen
-    setz(im, 6, 8, KONTUR); setz(im, 6, 9, KONTUR); setz(im, 9, 8, KONTUR); setz(im, 9, 9, KONTUR);
-    setz(im, 7, 11, F('#9e3434')); setz(im, 8, 11, F('#9e3434'));
-    neu('brezel', kontur(im));
+    var BREZEL = palette({ L: '#ffe6a0', B: '#e8a448', b: '#b06a26', w: '#ffffff', K: '#1a1226' });
+    var brezelRaster = [
+      '................',
+      '................',
+      '...LLL....LLL...',
+      '..LwBBL..LBBBL..',
+      '.LB..BBLLBB..BB.',
+      '.LB...KBBK...BB.',
+      '.LB...KBBK...Bb.',
+      '.LB..BB..BB..Bb.',
+      '.LBBBB....BBwBb.',
+      '..BBB......BBb..',
+      '..BB........Bb..',
+      '...BB......Bb...',
+      '....BBBwBBBb....',
+      '.....bbbbbb.....',
+      '................',
+      '................'
+    ];
+    aktuellerName = 'brezel';
+    neu('brezel', kontur(ausRaster(brezelRaster, BREZEL)));
 
-    // Peperoni
-    function peperoni(f) {
-      var im2 = bild(16, 16);
-      var rot = toene(f ? ['#ffffff', '#ff9a8a', '#f0423a', '#a81a26'] : ['#ffe0d8', '#ff6a5a', '#d82a30', '#8a1220']);
-      klumpen(im2, [[5.5, 6.5, 3.4], [7.5, 8.2, 3.3], [9.6, 9.8, 2.9], [11.4, 11, 2.3], [12.8, 12.4, 1.6], [13.6, 13.6, 1]], rot);
-      var gr = toene(['#c8ff8a', '#6ed048', '#2e8a2e']);
-      strich(im2, [[5, 4], [4, 2], [5, 1]], 0.8, gr[1]);
-      rechteck(im2, 3, 3, 5, 2, gr[1]); setz(im2, 3, 3, gr[0]); setz(im2, 7, 4, gr[2]);
-      setz(im2, 6, 7, KONTUR); setz(im2, 8, 7, KONTUR); setz(im2, 6, 6, F('#ffffff'));
-      if (f) { setz(im2, 4, 6, F('#ffffff')); setz(im2, 5, 9, F('#fff6a0')); }
-      return kontur(im2);
-    }
-    neu('pepper1', peperoni(0));
-    neu('pepper2', peperoni(1));
+    // Peperoni (Feuer-Power-up)
+    var pepRaster = [
+      '................',
+      '.......gg.......',
+      '........g.......',
+      '.....gGGGg......',
+      '....rRRRRRr.....',
+      '....RWWRRRRr....',
+      '....RWRKRKRr....',
+      '....RRRKRKRr....',
+      '.....RRRRRRr....',
+      '.....RRRRRRrq...',
+      '......RRRRRrq...',
+      '.......RRRRrq...',
+      '........RRrrq...',
+      '.........Rrq....',
+      '..........q.....',
+      '................'
+    ];
+    aktuellerName = 'pepper';
+    neu('pepper1', kontur(ausRaster(pepRaster, palette({ R: '#ff5a48', r: '#d02a30', q: '#8a1220', W: '#ffd0c8', K: '#1a1226', G: '#7ee050', g: '#2e8a2e' }))));
+    var pep2 = pepRaster.slice();
+    pep2[5] = '....RRRRRRRr....';
+    pep2[6] = '....RRRKRKWr....';
+    pep2[9] = '.....RRWRRRrq...';
+    neu('pepper2', kontur(ausRaster(pep2, palette({ R: '#ff7a5a', r: '#e8403a', q: '#a01a26', W: '#fff6c0', K: '#1a1226', G: '#a8f070', g: '#3ea83a' }))));
 
     // Sternkeks
     function sternkeks(f) {
@@ -1732,26 +1758,27 @@
     neu('plat_m', plattform('m'));
     neu('plat_r', plattform('r'));
 
-    // Sprungfeder
+    // Sprungfeder: Platten oben/unten, dazwischen Windungen als Ringe
     function feder(h) {
       var im2 = bild(16, h);
       var me = toene(['#ffffff', '#d4dcec', '#98a4c0', '#5c6680']);
       var rotT = toene(['#ffb0a8', '#f04a3a', '#a81a26']);
+      var spH = h - 8, ringe = h === 16 ? 3 : (h === 24 ? 4 : 4);
+      var abst = spH / ringe;
+      for (var j = 0; j < ringe; j++) {
+        var ry = Math.round(4 + j * abst + (abst - 2) / 2);
+        // hinterer Bogen (dunkel), vorderer Bogen (hell)
+        for (var q = 4; q <= 11; q++) setz(im2, q, ry, me[3]);
+        for (q = 3; q <= 12; q++) setz(im2, q, ry + 1, q < 6 ? me[0] : (q < 10 ? me[1] : me[2]));
+        // Verbindung zum nächsten Ring
+        if (j < ringe - 1) {
+          var ny = Math.round(4 + (j + 1) * abst + (abst - 2) / 2);
+          for (var yy = ry + 2; yy < ny; yy++) setz(im2, 12, yy, me[2]);
+        }
+      }
       rechteck(im2, 1, 0, 14, 4, rotT[1]); rechteck(im2, 1, 0, 14, 1, rotT[0]); rechteck(im2, 1, 3, 14, 1, rotT[2]);
       rechteck(im2, 1, h - 4, 14, 4, rotT[1]); rechteck(im2, 1, h - 4, 14, 1, rotT[0]); rechteck(im2, 1, h - 1, 14, 1, rotT[2]);
-      var spH = h - 8, windungen = Math.max(2, Math.round(spH / 4));
-      for (var j = 0; j < spH; j++) {
-        var t = (j + 0.5) / spH * windungen;
-        var ph = t - Math.floor(t);
-        var xl = 3, xr = 12;
-        var xx = Math.round(xl + (xr - xl) * (ph < 0.5 ? ph * 2 : 2 - ph * 2));
-        linie(im2, 3, 4 + j, 12, 4 + j, 0);
-        for (var q = 3; q <= 12; q++) {
-          var nah = Math.abs(q - xx) <= 1;
-          if (nah || q === 3 || q === 12) setz(im2, q, 4 + j, ph < 0.5 ? me[1] : me[2]);
-        }
-        setz(im2, 3, 4 + j, me[3]); setz(im2, 12, 4 + j, me[3]);
-      }
+      setz(im2, 3, 1, WEISS); setz(im2, 3, h - 3, WEISS);
       return kontur(im2);
     }
     neu('spring1', feder(16));
@@ -1824,10 +1851,11 @@
       var s = phase ? 0.6 : 0;
       ellipse(im2, 8 + s * 0.5, 21.3, 7.2 + s * 0.4, 2.4, KOERPER);
       ellipse(im2, 12.4 + s, 15.5 - s, 2.4, 5.6, KOERPER);
-      strich(im2, [[12 + s, 11 - s], [11 + s, 6 - s]], 0.55, KOERPER[2]);
-      strich(im2, [[14 + s, 11 - s], [14.5 + s * 1.5, 5 - s]], 0.55, KOERPER[2]);
-      scheibe(im2, 11 + s, 5.6 - s, 1.5, WEISS); setz(im2, Math.round(11.6 + s), Math.round(5.2 - s), KONTUR);
-      scheibe(im2, 14.5 + s * 1.5, 4.6 - s, 1.5, WEISS); setz(im2, Math.round(15 + s * 1.5), Math.round(4.2 - s), KONTUR);
+      var ax = Math.round(s);
+      linie(im2, 11 + ax, 11, 10 + ax, 6 - ax, KOERPER[2]);
+      linie(im2, 13 + ax, 11, 13 + ax, 5 - ax, KOERPER[2]);
+      rechteck(im2, 9 + ax, 4 - ax, 2, 2, WEISS); setz(im2, 10 + ax, 4 - ax, KONTUR); setz(im2, 10 + ax, 5 - ax, KONTUR);
+      rechteck(im2, 12 + ax, 3 - ax, 3, 2, WEISS); setz(im2, 14 + ax, 3 - ax, KONTUR); setz(im2, 14 + ax, 4 - ax, KONTUR);
       setz(im2, Math.round(14 + s), 17, F('#a8483a'));
       // Helm-Haus
       ellipse(im2, 6.4, 13.6, 6.1, 6.6, haus);
@@ -2180,7 +2208,7 @@
       ellipse(im2, 24, 20.5 + ay, 2, 1.8, toene(['#efd6ff', '#b47ae6', '#7e46b8']));
       setz(im2, 26, 20 + ay, horn[1]); setz(im2, 26, 22 + ay, horn[1]);
       im2 = kontur(im2);
-      if (art === 'hurt') im2 = umfaerben(im2, function (c) { return mische(c, WEISS, 0.45); });
+      if (art === 'hurt') im2 = umfaerben(im2, function (c) { return helligkeit(c) < 50 ? c : mische(c, F('#ffe0ec'), 0.5); });
       return im2;
     }
     neu('boss1', boss('w1'));
@@ -2319,20 +2347,23 @@
       var ch = text[i];
       if (ch === ' ') { x0 += 3 * s + abstand; continue; }
       var g = SCHRIFT[ch];
+      var zelle = function (gx, gy) { return gx >= 0 && gy >= 0 && gx < 5 && gy < 7 && g[gy].charAt(gx) === '#'; };
       for (var gy = 0; gy < 7; gy++) for (var gx = 0; gx < 5; gx++) {
-        if (g[gy].charAt(gx) !== '#') continue;
+        if (!zelle(gx, gy)) continue;
         rechteck(m, x0 + gx * s, gy * s, s, s, 1);
+        // nur echte äußere Ecken einer Zelle abrunden (kleines Dreieck)
+        var ecken = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+        for (var e = 0; e < 4; e++) {
+          var ex = ecken[e][0], ey = ecken[e][1];
+          if (zelle(gx + ex, gy) || zelle(gx, gy + ey) || zelle(gx + ex, gy + ey)) continue;
+          var px0 = ex < 0 ? x0 + gx * s : x0 + gx * s + s - 1, py0 = ey < 0 ? gy * s : gy * s + s - 1;
+          m.d[py0 * m.w + px0] = 0;
+          if (s >= 4) { m.d[py0 * m.w + px0 - ex] = 0; m.d[(py0 - ey) * m.w + px0] = 0; }
+        }
       }
       x0 += 5 * s + abstand;
     }
-    // äußere Ecken abrunden
-    var n = kopie(m);
-    for (var y = 0; y < m.h; y++) for (var x = 0; x < m.w; x++) {
-      if (!m.d[y * m.w + x]) continue;
-      var o = !hol(m, x, y - 1), u = !hol(m, x, y + 1), l = !hol(m, x - 1, y), r = !hol(m, x + 1, y);
-      if ((o && l) || (o && r) || (u && l) || (u && r)) n.d[y * m.w + x] = 0;
-    }
-    return n;
+    return m;
   }
   function malLogo() {
     aktuellerName = 'logo';
@@ -2341,7 +2372,13 @@
       var m = schriftMaske(text, s, abstand);
       var ox = Math.floor((W - m.w - tiefe) / 2);
       for (var t = tiefe; t >= 1; t--) {
-        for (y = 0; y < m.h; y++) for (x = 0; x < m.w; x++) if (m.d[y * m.w + x]) setz(im, ox + x + t, oy + y + t, tiefFarbe);
+        var tf = t === 1 ? mische(tiefFarbe, WEISS, 0.18) : tiefFarbe;
+        for (y = 0; y < m.h; y++) for (x = 0; x < m.w; x++) if (m.d[y * m.w + x]) setz(im, ox + x + t, oy + y + t, tf);
+      }
+      // dunkle Trennlinie rund um die Vorderseite (auch über der Extrusion)
+      for (y = -1; y <= m.h; y++) for (x = -1; x <= m.w; x++) {
+        if (hol(m, x, y)) continue;
+        if (hol(m, x - 1, y) || hol(m, x + 1, y) || hol(m, x, y - 1) || hol(m, x, y + 1)) setz(im, ox + x, oy + y, KONTUR);
       }
       for (y = 0; y < m.h; y++) for (x = 0; x < m.w; x++) {
         if (!m.d[y * m.w + x]) continue;
@@ -2353,20 +2390,24 @@
       }
       return { ox: ox, oy: oy, w: m.w, h: m.h };
     }
-    var oben = schreibe('SUPER', 3, 3, 4, toene(['#ffffff', '#e8f6ff', '#bfe4ff', '#8cc8f8']), 2, F('#2a4a8a'));
-    var unten = schreibe('JOH BROS', 5, 4, 34, toene(['#fffbd0', '#ffe46a', '#ffc23a', '#ff9a24', '#f06a18', '#d04a10']), 4, F('#7a2a10'));
+    var oben = schreibe('SUPER', 4, 4, 3, toene(['#ffffff', '#e8f6ff', '#bfe4ff', '#8cc8f8']), 3, F('#2a4a8a'));
+    var unten = schreibe('JOH BROS', 5, 5, 41, toene(['#fffbd0', '#ffe46a', '#ffc23a', '#ff9a24', '#f06a18', '#d04a10']), 5, F('#8a3412'));
     // Mütze mit Bommel auf dem „O“ von JOH
-    var ox = unten.ox + 5 * 5 + 4; // Start des O
+    var ox = unten.ox + 5 * 5 + 5; // Start des O
     var hut = bild(W, H);
-    ellipse(hut, ox + 12.5, 35, 12.5, 8, toene(['#ffd27a', '#ffb547', '#ee7d1e', '#a8480f']), { nurOben: true });
-    for (x = ox - 1; x <= ox + 25; x++) {
-      setz(hut, x, 35, ((x - ox) >> 1) % 2 ? F('#ffd47e') : F('#d9741a'));
-      setz(hut, x, 36, ((x - ox) >> 1) % 2 ? F('#ffd47e') : F('#d9741a'));
+    var hy = unten.oy + 1;
+    ellipse(hut, ox + 12.5, hy, 12.5, 8, toene(['#ffd27a', '#ffb547', '#ee7d1e', '#a8480f']), { nurOben: true });
+    for (y = hy - 7; y < hy; y++) for (x = ox; x <= ox + 25; x++) {
+      if (hol(hut, x, y) && (x - ox) % 3 === 2) setz(hut, x, y, mische(hol(hut, x, y), KONTUR, 0.18));
     }
-    ellipse(hut, ox + 12.5, 25, 3.8, 3.8, toene(['#ffffff', '#fff6dc', '#e8c88a']));
+    for (x = ox - 1; x <= ox + 25; x++) {
+      setz(hut, x, hy, ((x - ox) >> 1) % 2 ? F('#f99a3a') : F('#c25a12'));
+      setz(hut, x, hy + 1, ((x - ox) >> 1) % 2 ? F('#f99a3a') : F('#c25a12'));
+    }
+    ellipse(hut, ox + 12.5, hy - 9, 3.8, 3.8, toene(['#ffffff', '#fff6dc', '#e8c88a']));
     lege(im, hut, 0, 0);
     // Glanzsterne
-    var gl = [[oben.ox - 10, 12], [oben.ox + oben.w + 9, 8], [unten.ox + unten.w + 2, 74]];
+    var gl = [[oben.ox - 10, 12], [oben.ox + oben.w + 9, 8], [unten.ox + unten.w + 3, 86]];
     for (var i = 0; i < gl.length; i++) {
       var gx = gl[i][0], gy = gl[i][1];
       for (var k = -3; k <= 3; k++) { setz(im, gx + k, gy, F('#fff6a0')); setz(im, gx, gy + k, F('#fff6a0')); }
@@ -2421,23 +2462,44 @@
     canvas.height = Math.min(1024, hoehe);
     var ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    var frames = {}, cache = {}, letzte = '';
+    // Läufe gleicher Farbe zeilenweise sammeln, senkrecht gleiche Läufe
+    // zu Rechtecken verbinden und nach Farbe gruppiert per fillRect zeichnen.
+    var frames = {}, cache = {}, nachFarbe = {}, farbListe = [];
+    var RX = [], RY = [], RW = [], RH = [], RC = [];
+    var vorher = new Int32Array(1024), jetzt = new Int32Array(1024), tmp;
     for (var i = 0; i < liste.length; i++) {
-      var e = liste[i], im = e.im;
-      frames[e.name] = { x: e.x, y: e.y, w: im.w, h: im.h };
+      var e = liste[i], im = e.im, w = im.w, d = im.d;
+      frames[e.name] = { x: e.x, y: e.y, w: w, h: im.h };
+      vorher.fill(-1, 0, w);
       for (var y = 0; y < im.h; y++) {
-        var x = 0;
-        while (x < im.w) {
-          var c = im.d[y * im.w + x];
+        jetzt.fill(-1, 0, w);
+        var x = 0, z = y * w;
+        while (x < w) {
+          var c = d[z + x];
           if (!c) { x++; continue; }
           var x2 = x + 1;
-          while (x2 < im.w && im.d[y * im.w + x2] === c) x2++;
-          var s = cssFarbe(c, cache);
-          if (s !== letzte) { ctx.fillStyle = s; letzte = s; }
-          ctx.fillRect(e.x + x, e.y + y, x2 - x, 1);
+          while (x2 < w && d[z + x2] === c) x2++;
+          var alt = vorher[x];
+          if (alt >= 0 && RC[alt] === c && RW[alt] === x2 - x) { RH[alt]++; jetzt[x] = alt; }
+          else {
+            var n = RX.length;
+            RX.push(e.x + x); RY.push(e.y + y); RW.push(x2 - x); RH.push(1); RC.push(c);
+            jetzt[x] = n;
+          }
           x = x2;
         }
+        tmp = vorher; vorher = jetzt; jetzt = tmp;
       }
+    }
+    for (var k = 0; k < RX.length; k++) {
+      var g = nachFarbe[RC[k]];
+      if (!g) { g = nachFarbe[RC[k]] = []; farbListe.push(RC[k]); }
+      g.push(k);
+    }
+    for (var f = 0; f < farbListe.length; f++) {
+      var rs = nachFarbe[farbListe[f]];
+      ctx.fillStyle = cssFarbe(farbListe[f], cache);
+      for (var q = 0; q < rs.length; q++) { var r = rs[q]; ctx.fillRect(RX[r], RY[r], RW[r], RH[r]); }
     }
     return { canvas: canvas, frames: frames };
   };

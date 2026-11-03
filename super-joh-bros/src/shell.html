@@ -62,7 +62,7 @@
   .card p { margin: 8px 0; color: var(--muted); }
   .btn {
     display: block; width: min(300px, 100%); margin: 10px auto 0; min-height: 52px; padding: 12px 20px; border: 0;
-    border-radius: 14px; font: 800 18px/1 inherit; color: #2a1406; background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 14px; font-family: inherit; font-weight: 800; font-size: 18px; line-height: 1; color: #2a1406; background: linear-gradient(135deg, var(--accent), var(--accent2));
     cursor: pointer; touch-action: manipulation; box-shadow: 0 4px 0 #a2401c;
   }
   .btn.sec { background: #2e3356; color: var(--text); box-shadow: 0 4px 0 #1a1d36; }
@@ -74,7 +74,7 @@
   .levelgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
   .world { grid-column: 1 / -1; text-align: left; color: var(--accent); font-weight: 800; margin-top: 6px; }
   .lvl {
-    min-height: 54px; border: 0; border-radius: 12px; background: #2e3356; color: var(--text); font: 800 16px/1.1 inherit;
+    min-height: 54px; border: 0; border-radius: 12px; background: #2e3356; color: var(--text); font-family: inherit; font-weight: 800; font-size: 16px; line-height: 1.1;
     cursor: pointer; touch-action: manipulation; padding: 6px;
   }
   .lvl small { display: block; font-weight: 500; font-size: 10px; color: var(--muted); margin-top: 3px; }
@@ -83,6 +83,7 @@
   .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; text-align: left; }
   .row input[type=range] { width: 52%; height: 32px; }
   .row input[type=checkbox] { width: 28px; height: 28px; }
+  #introOv { pointer-events: none; }
   #introCard { background: transparent; box-shadow: none; }
   #introWorld { font-size: clamp(30px, 8vw, 56px); font-weight: 900; letter-spacing: 2px; }
   #introName { font-size: clamp(16px, 4vw, 22px); color: var(--accent); margin-top: 4px; }
@@ -105,7 +106,7 @@
   .touch-btns { position: fixed; right: calc(20px + var(--safe-r)); bottom: calc(24px + var(--safe-b)); display: flex; gap: 16px; align-items: flex-end; pointer-events: auto; }
   .tbtn {
     width: 78px; height: 78px; border-radius: 50%; border: 3px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12);
-    color: var(--text); font: 800 14px/1 inherit; touch-action: none; text-shadow: 0 1px 2px #000;
+    color: var(--text); font-family: inherit; font-weight: 800; font-size: 14px; line-height: 1; touch-action: none; text-shadow: 0 1px 2px #000;
   }
   #tJump { width: 92px; height: 92px; background: rgba(255, 181, 71, .25); margin-bottom: 26px; }
   .tbtn.down { background: rgba(255, 181, 71, .6); }

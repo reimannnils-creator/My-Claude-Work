@@ -28,7 +28,11 @@
     dprUsed = dpr;
     W = Math.max(1, Math.round(window.innerWidth * dpr)); H = Math.max(1, Math.round(window.innerHeight * dpr));
     if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-    const topPad = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-t')) || 0) + 64;
+    // Hochformat: Spielfeld direkt unter die (evtl. zweizeilige) Anzeige setzen
+    const hud = $('hud');
+    const wasHidden = hud.hidden; hud.hidden = false;
+    const topPad = Math.max(56, hud.getBoundingClientRect().bottom + 6);
+    hud.hidden = wasHidden;
     if (G.R) G.resize(W, H, topPad * dpr);
   }
   window.addEventListener('resize', resize);
@@ -65,9 +69,8 @@
     initAudio();
     if (e.pointerType === 'touch') setTouchMode(true);
     if (!inGame || paused) return;
-    const intro = !$('introOv').hidden;
-    if (e.target !== canvas && !intro) return;
-    if (intro && G.mode === 'intro') { G.beginPlay(); show(null); }
+    if (e.target !== canvas) return;
+    if (G.mode === 'intro') { G.beginPlay(); show(null); }
     if (e.clientX < window.innerWidth * 0.5 && stick.id === null) {
       Object.assign(stick, { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: e.clientX, y: e.clientY });
       drawStick(true);
@@ -238,6 +241,7 @@
     $('hud').hidden = false;
     show(null);
     G.newGame(index);
+    resize();
     acc = 0; last = performance.now();
   }
   function pause() {

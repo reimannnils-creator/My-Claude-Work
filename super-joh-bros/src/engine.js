@@ -494,6 +494,8 @@
     const rows = A.rows;
     if (!A.scanned) {
       A.scanned = true; A.goal = null; A.marks = [];
+      A.waterTop = 1;
+      if (A.water) for (let r = 0; r < A.h; r++) if (rows[r].indexOf('~') >= 0) { A.waterTop = r; break; }
       for (let r = 0; r < A.h; r++) for (let c = 0; c < A.w; c++) {
         const ch = rows[r][c];
         if (ch === 'P') { A.start = { col: c, row: r }; rows[r][c] = '.'; }
@@ -1341,6 +1343,7 @@
       const row = A.rows[r];
       for (let c = c0; c <= c1; c++) {
         const ch = row[c];
+        if (A.water && r > A.waterTop && (ch === '.' || ch === 'o')) R.spr('t_water', c * T, r * T);
         if (ch === '.' || ch === ' ') continue;
         const f = tileFrame(ch, c, r, theme);
         if (!f) continue;
