@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude-Nutzung</title>
+<style>
+  :root {
+    --bg: #f4f2ee;
+    --surface: #ffffff;
+    --surface-2: #faf9f6;
+    --text: #1f1e1c;
+    --muted: #6d6a64;
+    --line: #e6e2da;
+    --accent: #c96442;
+    --accent-ink: #ffffff;
+    --ok: #3f8f5f;
+    --warn: #c98a1b;
+    --bad: #c4453a;
+    --track: #ece8e0;
+    --shadow: 0 1px 2px rgba(31, 30, 28, .05), 0 8px 24px rgba(31, 30, 28, .06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1a1918;
+      --surface: #252422;
+      --surface-2: #2c2b28;
+      --text: #f0ede6;
+      --muted: #a29e95;
+      --line: #3a3835;
+      --accent: #d97757;
+      --ok: #5fb07f;
+      --warn: #e0a640;
+      --bad: #e0675b;
+      --track: #34322f;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1a1918;
+    --surface: #252422;
+    --surface-2: #2c2b28;
+    --text: #f0ede6;
+    --muted: #a29e95;
+    --line: #3a3835;
+    --accent: #d97757;
+    --ok: #5fb07f;
+    --warn: #e0a640;
+    --bad: #e0675b;
+    --track: #34322f;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    padding: 48px 16px;
+  }
+  main { max-width: 760px; margin: 0 auto; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; margin-bottom: 28px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: var(--accent); display: grid; place-items: center; flex: none;
+  }
+  .logo svg { width: 22px; height: 22px; }
+  h1 { font-size: 22px; line-height: 1.2; margin: 0; letter-spacing: -.01em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 2px 0 0; }
+
+  button.primary {
+    appearance: none; border: 0; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink);
+    font: inherit; font-weight: 600; font-size: 15px;
+    padding: 11px 20px; border-radius: 999px;
+    display: inline-flex; align-items: center; gap: 9px;
+    box-shadow: var(--shadow);
+    transition: transform .15s ease, filter .15s ease;
+  }
+  button.primary:hover { filter: brightness(1.06); }
+  button.primary:active { transform: scale(.97); }
+  button.primary:disabled { cursor: progress; filter: saturate(.6) brightness(.95); }
+  button.primary svg { width: 17px; height: 17px; }
+  .spin { animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 20px;
+    padding: 22px; box-shadow: var(--shadow);
+  }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .card h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .card .hint { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+
+  .pill {
+    font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+    background: color-mix(in srgb, var(--c, var(--ok)) 15%, transparent);
+    color: var(--c, var(--ok)); white-space: nowrap;
+  }
+
+  .gauge-row { display: flex; align-items: center; gap: 22px; margin-top: 18px; }
+  .gauge { position: relative; width: 120px; height: 120px; flex: none; }
+  .gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .gauge circle { fill: none; stroke-width: 11; }
+  .gauge .track { stroke: var(--track); }
+  .gauge .bar {
+    stroke: var(--c, var(--ok)); stroke-linecap: round;
+    transition: stroke-dashoffset 1s cubic-bezier(.2, .8, .2, 1), stroke .3s;
+  }
+  .gauge .val {
+    position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+  }
+  .gauge .num { font-size: 28px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .gauge .num small { font-size: 15px; font-weight: 600; color: var(--muted); }
+
+  dl { margin: 0; display: grid; gap: 10px; min-width: 0; }
+  dt { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .footer {
+    margin-top: 18px; color: var(--muted); font-size: 13px;
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .footer button {
+    background: none; border: 0; color: var(--muted); font: inherit; cursor: pointer;
+    text-decoration: underline; text-underline-offset: 3px; padding: 0;
+  }
+
+  .empty, .error {
+    background: var(--surface); border: 1px dashed var(--line); border-radius: 20px;
+    padding: 36px 24px; text-align: center; color: var(--muted);
+  }
+  .error { border-style: solid; border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); text-align: left; }
+  .error strong { color: var(--bad); display: block; margin-bottom: 6px; }
+  .error code, .empty code {
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px;
+    padding: 1px 6px; font-size: 13px; color: var(--text);
+  }
+  .overage {
+    margin-top: 16px; padding: 12px 16px; border-radius: 14px;
+    background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--text); font-size: 14px;
+  }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 420px) {
+    body { padding: 28px 16px; }
+    .gauge { width: 100px; height: 100px; }
+    .gauge .num { font-size: 24px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gauge .bar { transition: none; }
+    .spin { animation: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round">
+          <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Claude-Nutzung</h1>
+        <p class="sub">5-Stunden- und Wochenlimit deines Accounts</p>
+      </div>
+    </div>
+    <button class="primary" id="load" type="button">
+      <svg id="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>
+      </svg>
+      <span id="label">Nutzung abrufen</span>
+    </button>
+  </header>
+
+  <div class="empty" id="empty">
+    Klick auf <strong>Nutzung abrufen</strong>, um deine aktuellen Limits zu sehen.
+  </div>
+
+  <div class="error" id="error" hidden></div>
+
+  <section id="result" hidden>
+    <div class="grid" id="cards"></div>
+    <div class="overage" id="overage" hidden>
+      Gerade wird <strong>Zusatznutzung</strong> verbraucht – dein reguläres Limit ist ausgeschöpft.
+    </div>
+    <div class="footer">
+      <span id="updated"></span>
+      <span id="cached"></span>
+    </div>
+  </section>
+</main>
+
+<script>
+  const NAMES = {
+    five_hour: ["5-Stunden-Limit", "Rollierendes Fenster für die laufende Sitzung"],
+    seven_day: ["Wochenlimit", "Alle Modelle zusammen"],
+    seven_day_opus: ["Wochenlimit Opus", "Nur Opus-Modelle"],
+    seven_day_sonnet: ["Wochenlimit Sonnet", "Nur Sonnet-Modelle"],
+  };
+  const CIRC = 2 * Math.PI * 48;
+  const $ = (id) => document.getElementById(id);
+  let timer = null;
+  let windows = [];
+
+  function color(p) {
+    if (p >= 0.85) return "var(--bad)";
+    if (p >= 0.6) return "var(--warn)";
+    return "var(--ok)";
+  }
+  function statusText(s, p) {
+    if (s === "rejected") return "Limit erreicht";
+    if (s === "allowed_warning" || p >= 0.85) return "Fast voll";
+    if (p >= 0.6) return "Im Blick behalten";
+    return "Alles gut";
+  }
+  function fmtDate(ts) {
+    return new Intl.DateTimeFormat("de-DE", {
+      weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
+    }).format(new Date(ts * 1000));
+  }
+  function fmtLeft(ts) {
+    let s = Math.max(0, Math.round(ts - Date.now() / 1000));
+    const d = Math.floor(s / 86400); s -= d * 86400;
+    const h = Math.floor(s / 3600); s -= h * 3600;
+    const m = Math.floor(s / 60);
+    if (d > 0) return `${d} T ${h} Std`;
+    if (h > 0) return `${h} Std ${m} Min`;
+    return `${m} Min`;
+  }
+
+  function card(key, w) {
+    const p = Math.min(1, Math.max(0, w.utilization ?? 0));
+    const [title, hint] = NAMES[key] || [key, ""];
+    const el = document.createElement("article");
+    el.className = "card";
+    el.style.setProperty("--c", color(p));
+    el.innerHTML = `
+      <div class="card-head">
+        <div><h2>${title}</h2><p class="hint">${hint}</p></div>
+        <span class="pill">${statusText(w.status, p)}</span>
+      </div>
+      <div class="gauge-row">
+        <div class="gauge" role="img" aria-label="${title}: ${Math.round(p * 100)} Prozent verbraucht">
+          <svg viewBox="0 0 120 120">
+            <circle class="track" cx="60" cy="60" r="48"/>
+            <circle class="bar" cx="60" cy="60" r="48"
+              stroke-dasharray="${CIRC}" stroke-dashoffset="${CIRC}"/>
+          </svg>
+          <div class="val"><div class="num">${(p * 100).toFixed(p < 0.1 ? 1 : 0)}<small>%</small></div></div>
+        </div>
+        <dl>
+          <div><dt>Frei</dt><dd>${(100 - p * 100).toFixed(p < 0.1 ? 1 : 0)} %</dd></div>
+          <div><dt>Zurückgesetzt in</dt><dd data-left="${w.resetsAt}">${fmtLeft(w.resetsAt)}</dd></div>
+          <div><dt>Am</dt><dd>${fmtDate(w.resetsAt)}</dd></div>
+        </dl>
+      </div>`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.querySelector(".bar").style.strokeDashoffset = CIRC * (1 - p);
+    }));
+    return el;
+  }
+
+  function tick() {
+    document.querySelectorAll("[data-left]").forEach((dd) => {
+      dd.textContent = fmtLeft(Number(dd.dataset.left));
+    });
+  }
+
+  function setLoading(on) {
+    $("load").disabled = on;
+    $("label").textContent = on ? "Wird abgerufen …" : "Aktualisieren";
+    $("icon").classList.toggle("spin", on);
+  }
+
+  function showError(html) {
+    $("error").innerHTML = html;
+    $("error").hidden = false;
+    $("empty").hidden = true;
+  }
+
+  async function load() {
+    setLoading(true);
+    $("error").hidden = true;
+    try {
+      if (location.protocol === "file:") {
+        throw Object.assign(new Error("file"), { kind: "file" });
+      }
+      const res = await fetch("/api/usage", { cache: "no-store" });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+
+      const info = data.info;
+      windows = Object.entries(info.unifiedWindows || {});
+      const cards = $("cards");
+      cards.replaceChildren(...windows.map(([k, w]) => card(k, w)));
+      $("overage").hidden = !info.isUsingOverage;
+      $("updated").textContent = "Stand: " + new Intl.DateTimeFormat("de-DE", {
+        hour: "2-digit", minute: "2-digit", second: "2-digit",
+      }).format(new Date(data.fetchedAt * 1000));
+      $("cached").textContent = data.cached
+        ? `Zwischengespeichert – neue Abfrage frühestens in ${data.cacheLeft} s`
+        : "";
+      $("empty").hidden = true;
+      $("result").hidden = false;
+      clearInterval(timer);
+      timer = setInterval(tick, 30000);
+    } catch (e) {
+      if (e.kind === "file" || e instanceof TypeError) {
+        showError(`<strong>Der kleine Server läuft nicht.</strong>
+          Diese Seite braucht <code>server.py</code> im selben Ordner. Starte ihn im Terminal mit
+          <code>python3 server.py</code> – er öffnet die Seite dann automatisch unter
+          <code>http://localhost:8765</code>.`);
+      } else {
+        showError(`<strong>Abruf fehlgeschlagen.</strong>${String(e.message)
+          .replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))}`);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  $("load").addEventListener("click", load);
+</script>
+</body>
+</html>
