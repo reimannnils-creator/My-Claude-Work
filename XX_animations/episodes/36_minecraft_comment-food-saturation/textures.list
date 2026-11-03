@@ -1,0 +1,14 @@
+# name     path (relative to assets/minecraft/textures)
+deepslate  block/deepslate.png
+cobble     block/cobblestone.png
+torch      block/torch.png
+font       font/ascii.png
+beef       item/cooked_beef.png
+pork       item/cooked_porkchop.png
+gapple     item/golden_apple.png
+apple      item/apple.png
+bread      item/bread.png
+melon      item/melon_slice.png
+food_full  gui/sprites/hud/food_full.png
+food_half  gui/sprites/hud/food_half.png
+food_empty gui/sprites/hud/food_empty.png

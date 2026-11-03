@@ -1,0 +1,9 @@
+# name     path (relative to assets/minecraft/textures)
+deepslate  block/deepslate.png
+cobble     block/cobblestone.png
+torch      block/torch.png
+font       font/ascii.png
+creeper    entity/creeper/creeper.png
+ice        block/packed_ice.png
+bars       block/iron_bars.png
+planks     block/oak_planks.png

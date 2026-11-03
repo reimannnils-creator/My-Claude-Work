@@ -98,6 +98,8 @@ print("masking check (loudest effect vs voice inside each spoken line, after duc
 mx.masking_report(cues, DUCK_SFX)
 raw = mx.render(duck=0.5, duck_sfx=DUCK_SFX)
 A.export_stems(mx, HERE / "work" / "stems")
+(HERE.parent.parent / "pipeline" / "jingle").mkdir(exist_ok=True)
+A.write_wav(HERE.parent.parent / "pipeline" / "jingle" / "jingle_stem.wav", raw)   # raw mix, reused as the intro of the comment shorts (A.add_jingle)
 (HERE / "audio").mkdir(exist_ok=True)
 A.write_wav(HERE / "audio" / "mix_raw.wav", raw)
 A.master(HERE / "audio" / "mix_raw.wav", HERE / "audio" / "mix.wav")

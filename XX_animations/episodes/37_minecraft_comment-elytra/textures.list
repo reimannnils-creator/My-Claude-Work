@@ -1,0 +1,12 @@
+# name     path (relative to assets/minecraft/textures)
+deepslate  block/deepslate.png
+cobble     block/cobblestone.png
+torch      block/torch.png
+font       font/ascii.png
+stone      block/stone.png
+grass      block/grass_block_top.png
+dirt       block/dirt.png
+elytra     entity/equipment/wings/elytra.png
+rocket     item/firework_rocket.png
+heart_full gui/sprites/hud/heart/full.png
+heart_cont gui/sprites/hud/heart/container.png

@@ -42,6 +42,12 @@ FILES=(
   block/dried_ghast_hydration_0_bottom.png block/dried_ghast_hydration_0_east.png block/dried_ghast_hydration_0_north.png block/dried_ghast_hydration_0_south.png block/dried_ghast_hydration_0_tentacles.png block/dried_ghast_hydration_0_top.png block/dried_ghast_hydration_0_west.png block/dried_ghast_hydration_1_bottom.png block/dried_ghast_hydration_1_east.png block/dried_ghast_hydration_1_north.png block/dried_ghast_hydration_1_south.png block/dried_ghast_hydration_1_tentacles.png block/dried_ghast_hydration_1_top.png block/dried_ghast_hydration_1_west.png block/dried_ghast_hydration_2_bottom.png block/dried_ghast_hydration_2_east.png block/dried_ghast_hydration_2_north.png block/dried_ghast_hydration_2_south.png block/dried_ghast_hydration_2_tentacles.png block/dried_ghast_hydration_2_top.png block/dried_ghast_hydration_2_west.png block/dried_ghast_hydration_3_bottom.png block/dried_ghast_hydration_3_east.png block/dried_ghast_hydration_3_north.png block/dried_ghast_hydration_3_south.png block/dried_ghast_hydration_3_tentacles.png block/dried_ghast_hydration_3_top.png block/dried_ghast_hydration_3_west.png
   block/obsidian.png block/nether_portal.png block/sand.png block/oak_leaves.png block/oak_log.png block/oak_log_top.png block/short_grass.png block/dandelion.png block/poppy.png
   item/raw_copper.png item/raw_iron.png item/raw_gold.png item/netherite_scrap.png item/gold_ingot.png item/gold_nugget.png
+  gui/sprites/hud/food_full.png gui/sprites/hud/food_half.png gui/sprites/hud/food_empty.png
+  gui/sprites/hud/heart/full.png gui/sprites/hud/heart/half.png gui/sprites/hud/heart/container.png gui/sprites/hud/heart/frozen_full.png
+  item/cooked_beef.png item/cooked_porkchop.png item/golden_apple.png item/apple.png item/bread.png item/melon_slice.png
+  item/leather_boots.png item/leather_boots_overlay.png item/firework_rocket.png item/rotten_flesh.png
+  entity/equipment/wings/elytra.png entity/zombie/zombie.png
+  block/powder_snow.png block/snow.png block/packed_ice.png block/ice.png block/iron_bars.png block/black_concrete.png block/bedrock.png
 )
 
 ok=0; fail=0

@@ -368,6 +368,16 @@ def music_minecraft(total, bpm=104, seed=5):
     return out[: int(total * SR)]
 
 
+# ---------------------------------------------------------------- jingle intro (comment shorts)
+JINGLE_END = 4.28   # seconds; same as episodes/35_minecraft_comments-jingle/timeline.json events.end
+
+
+def add_jingle(mixer, gain=1.0):
+    """Lays the pre-mixed "Animating your strange com-ments." jingle (pipeline/jingle/jingle_stem.wav) on the voice track at t=0."""
+    x = decode(pathlib.Path(__file__).resolve().parent / "jingle" / "jingle_stem.wav")
+    mixer._put(mixer.voice, x, 0.0, gain)
+
+
 # ---------------------------------------------------------------- mixer
 class Mixer:
     def __init__(self, total, tail=0.6):

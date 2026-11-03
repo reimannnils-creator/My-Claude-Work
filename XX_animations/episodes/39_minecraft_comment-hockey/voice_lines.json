@@ -1,0 +1,68 @@
+{
+ "h1": {
+  "text": "A viewer asked for hockey. So, here is hockey.",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea3413de87ff6dff6e6630",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/120054a22_speech-2026-11-03T19-20-50-456Z.mp3",
+  "file": "audio/voice/h1.mp3",
+  "sha256": "fbab26e25332b5d17dcef345061b5f222820271942da1c3fafb0ee2e7a2cfe82",
+  "seconds": 3.344
+ },
+ "h2": {
+  "text": "He winds up for a slap shot.",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea34169b5e1cb4e48fbbb6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/569a50543_speech-2026-11-03T19-20-53-144Z.mp3",
+  "file": "audio/voice/h2.mp3",
+  "sha256": "462c30c9d336ebfab8203d61fa229d99d0dfd54ced8c3e8aecdb1991b633d521",
+  "seconds": 1.75
+ },
+ "h3": {
+  "text": "The goalie is a creeper. What could go wrong?",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea341952c6e1c10d5a2fc1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6b45958b3_speech-2026-11-03T19-20-56-789Z.mp3",
+  "file": "audio/voice/h3.mp3",
+  "sha256": "13e99043eb8be432457f837d77cdc3b026584332b18c20fd9ff24d2526499211",
+  "seconds": 2.586
+ },
+ "h4": {
+  "text": "The puck hits. And the goalie hisses.",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea341cb7a6dda13f644a3b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f011e98c2_speech-2026-11-03T19-20-59-193Z.mp3",
+  "file": "audio/voice/h4.mp3",
+  "sha256": "9355184f945e6ff2b8709762e6008833322261c94bb306b97a82af14f69a855d",
+  "seconds": 2.456
+ },
+ "h5": {
+  "text": "Goal! The goalie did not survive.",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea341f37f2483cdd0e73e1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8ce4a6229_speech-2026-11-03T19-21-01-777Z.mp3",
+  "file": "audio/voice/h5.mp3",
+  "sha256": "6faf0fdcc9a1cd020b204bb6146c84b99aa078c7cd8537ba3ef670355f00e6c2",
+  "seconds": 2.456
+ },
+ "h6": {
+  "text": "Follow for more.",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea34212ceb9dd0fd68d3c8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2b171ae3b_speech-2026-11-03T19-21-04-617Z.mp3",
+  "file": "audio/voice/h6.mp3",
+  "sha256": "f1f1057b50bd2a90c8f59997d1570e6e759bf39199b961a8a69a5a165f9a2be5",
+  "seconds": 1.202
+ }
+}

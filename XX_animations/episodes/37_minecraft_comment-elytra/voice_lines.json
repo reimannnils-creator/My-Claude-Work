@@ -1,0 +1,68 @@
+{
+ "e1": {
+  "text": "A viewer asked: Elytra, can you animate it? Sure.",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea33f07ac73e936a33e735",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3883bdf27_speech-2026-11-03T19-20-14-963Z.mp3",
+  "file": "audio/voice/e1.mp3",
+  "sha256": "b9901f362e2dcbe4b43dddff6026d557c4cd2580edf5108511f336db24234fa2",
+  "seconds": 3.527
+ },
+ "e2": {
+  "text": "Jump from the height limit.",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea33f55857c3d8ea11f500",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b2bbd646e_speech-2026-11-03T19-20-20-584Z.mp3",
+  "file": "audio/voice/e2.mp3",
+  "sha256": "77aaeba0d05dfb4c9c9ce71fde48003511c368b5f3350cb3b0fe82e92cda0aeb",
+  "seconds": 1.62
+ },
+ "e3": {
+  "text": "Open the elytra at the last second.",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea33f8fa47093789eec7eb",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f2c036563_speech-2026-11-03T19-20-23-841Z.mp3",
+  "file": "audio/voice/e3.mp3",
+  "sha256": "76be0404c801b9c75024bcfedc20d2c6b0eebf1617d10f422711f4ac7c51512c",
+  "seconds": 2.168
+ },
+ "e4": {
+  "text": "Firework boost!",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea33fbd6ecba11724862a7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6df42c2a6_speech-2026-11-03T19-20-26-596Z.mp3",
+  "file": "audio/voice/e4.mp3",
+  "sha256": "0e769b01b55591fc14ab43fce6272fecf2562799fcb5d3be1e628643560e238d",
+  "seconds": 1.332
+ },
+ "e5": {
+  "text": "Perfect flight. Now, the landing.",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea33fef9e620200059966f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/410de06bd_speech-2026-11-03T19-20-29-040Z.mp3",
+  "file": "audio/voice/e5.mp3",
+  "sha256": "129341127d34e4153fb6ab2211e6457544bf497734421644e78436a9de3c8b74",
+  "seconds": 2.769
+ },
+ "e6": {
+  "text": "He experienced kinetic energy. Follow for more.",
+  "voice": "spark",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea3400ac6d0037157791ba",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/53945c457_speech-2026-11-03T19-20-31-521Z.mp3",
+  "file": "audio/voice/e6.mp3",
+  "sha256": "bca07c92ec87c70102fdaf6bf25869cf156bf3975e5e71fd9870d9d25b01076f",
+  "seconds": 3.657
+ }
+}
