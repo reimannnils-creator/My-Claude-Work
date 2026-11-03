@@ -243,12 +243,12 @@
         }
       } else if (this.state === 'up') {
         this.y -= 0.5;
-        if (this.y <= this.outY) { this.y = this.outY; this.state = 'out'; this.timer = 80; }
+        if (this.y <= this.outY) { this.y = this.outY; this.state = 'out'; this.timer = 60; }
       } else if (this.state === 'out') {
         if (--this.timer <= 0) this.state = 'down';
       } else { // down
         this.y += 0.5;
-        if (this.y >= this.inY) { this.y = this.inY; this.state = 'in'; this.timer = 100; this.enemy = false; }
+        if (this.y >= this.inY) { this.y = this.inY; this.state = 'in'; this.timer = 60; this.enemy = false; }
       }
       this.frame = anim(G, 'zacki1', 'zacki2', 8);
     }
