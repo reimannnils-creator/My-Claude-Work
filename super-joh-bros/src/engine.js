@@ -980,7 +980,7 @@
       if (pp.dir === 'down' && input.down && p.onGround && Math.abs(p.y + p.h - py) < 2 && p.x >= px + 1 && p.x + p.w <= px + 31) {
         enterPipe(p, pp); return;
       }
-      if (pp.dir === 'right' && input.right && p.onGround && Math.abs(p.x + p.w - px) < 2 && p.y + p.h > py && p.y + p.h <= py + 2 * T + 1) {
+      if (pp.dir === 'right' && input.right && (p.onGround || p.swimming) && Math.abs(p.x + p.w - px) < 2 && p.y + p.h > py && p.y >= py - 2 && p.y + p.h <= py + 2 * T + 1) {
         enterPipe(p, pp); return;
       }
       if (pp.dir === 'up' && input.up && Math.abs(p.y - (py + T)) < 3 && p.x >= px + 1 && p.x + p.w <= px + 31) {
