@@ -1,0 +1,57 @@
+{
+ "d1": {
+  "text": "Where do you find diamonds? Not at the surface.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6aea38ac12d5dafd285827a1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e1e2464a2_speech-2026-11-03T19-40-27-607Z.mp3",
+  "file": "audio/voice/d1.mp3",
+  "sha256": "8e70526f935167599db86728dd5a21ab947ae577bbd0ab7d29b8f2fb527021d0",
+  "seconds": 3.216
+ },
+ "d2": {
+  "text": "Not at y sixteen, either.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6aea38b0c52311a278db56d2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b5500908c_speech-2026-11-03T19-40-30-768Z.mp3",
+  "file": "audio/voice/d2.mp3",
+  "sha256": "8873249a37ef1f70ca53ffd9f5e1c61ace835477f8013837ecdf301c83c101a1",
+  "seconds": 2.808
+ },
+ "d3": {
+  "text": "The best level is y minus fifty-nine.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6aea38b39ab74fea19680366",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e1de7ffc9_speech-2026-11-03T19-40-34-021Z.mp3",
+  "file": "audio/voice/d3.mp3",
+  "sha256": "9d1aef6c3bba472afb059e27073357d4de9e0b41b3e0d9e4b8198ff79bc51b0a",
+  "seconds": 3.264
+ },
+ "d4": {
+  "text": "But below minus fifty-four, caves fill with lava. Be careful.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6aea38b8e94331753a2a0d82",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0b55d39d2_speech-2026-11-03T19-40-39-093Z.mp3",
+  "file": "audio/voice/d4.mp3",
+  "sha256": "7bafa9ef9e548f32d22c49a6bfcaacae013ade53bb0c7ff5d67d468c9e4d9429",
+  "seconds": 5.616
+ },
+ "d5": {
+  "text": "Strip mine right here. Follow for more.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6aea38bfbbf0c8b073b3275c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0a25f668b_speech-2026-11-03T19-40-42-448Z.mp3",
+  "file": "audio/voice/d5.mp3",
+  "sha256": "b45c7e0e41da53f94b6889790740f9ea604d9bb5638dc76a71dd1acd4602c277",
+  "seconds": 3.648
+ }
+}

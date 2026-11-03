@@ -1,0 +1,57 @@
+{
+ "b1": {
+  "text": "Ask a computer: zero point one plus zero point two.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea38f0cc93dd7fa2e0246e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c3667c049_speech-2026-11-03T19-41-35-150Z.mp3",
+  "file": "audio/voice/b1.mp3",
+  "sha256": "c5e0dc7ac48b09edf142a9b1aeb09f4222d323be22e0afc28e98e122e595e3b3",
+  "seconds": 3.474
+ },
+ "b2": {
+  "text": "It answers zero point three, and then a four, far behind the decimal point.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea38f3fb5c0131595a4020",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8a9f938d7_speech-2026-11-03T19-41-38-222Z.mp3",
+  "file": "audio/voice/b2.mp3",
+  "sha256": "f0fa4c62d644ace788f52387e8cbe2033901a836fa6dc2dee2bdcf0060aafa42",
+  "seconds": 4.258
+ },
+ "b3": {
+  "text": "Because zero point one never ends in binary. It repeats forever, just like one third in decimals.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea38f6cc4fc6e5407f32b2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8bd21fc8c_speech-2026-11-03T19-41-41-636Z.mp3",
+  "file": "audio/voice/b3.mp3",
+  "sha256": "c8dba1484d6a5026297c2e2a0b4b81a6ebe239d41ae6baa722634ee941614ac6",
+  "seconds": 6.452
+ },
+ "b4": {
+  "text": "The computer has to cut it off. Two tiny errors add up.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea38fa1d53e76ac5dcab15",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fff15f797_speech-2026-11-03T19-41-45-190Z.mp3",
+  "file": "audio/voice/b4.mp3",
+  "sha256": "39a7fbeb1d1997bf01bd4d03b5d78968aea8569e1894f97dec6e0b19e3c135f9",
+  "seconds": 3.239
+ },
+ "b5": {
+  "text": "So never compare decimals with equals. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea38fd9558b3248dcbc1d6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ad9610d1d_speech-2026-11-03T19-41-48-601Z.mp3",
+  "file": "audio/voice/b5.mp3",
+  "sha256": "719bd8cd62d79034a016d1516ec8bfbb634e3b3d2123220a93ce54e9d58771a3",
+  "seconds": 3.291
+ }
+}

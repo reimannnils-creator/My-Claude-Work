@@ -1,0 +1,57 @@
+{
+ "z1": {
+  "text": "It's night. Time to sleep.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6aea388bbecb9b438b1c0a95",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b24586c1d_speech-2026-11-03T19-39-53-797Z.mp3",
+  "file": "audio/voice/z1.mp3",
+  "sha256": "f1873092283b4d9583ee85b05c7768b0d16b23534b3bdb1952bd929ab99b7930",
+  "seconds": 2.016
+ },
+ "z2": {
+  "text": "Monsters nearby? It's just one zombie.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6aea388e30739c2a249ab1fe",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0f38b6a8a_speech-2026-11-03T19-39-57-380Z.mp3",
+  "file": "audio/voice/z2.mp3",
+  "sha256": "5401ae1c5a76f6582d3e70445822025ac23bbc729dcd875b7f1778f4d676bbbb",
+  "seconds": 2.952
+ },
+ "z3": {
+  "text": "One punch. Okay. Now I can finally sleep.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6aea3892eb5c0ea2911cc7ba",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4d8e1ce48_speech-2026-11-03T19-40-01-160Z.mp3",
+  "file": "audio/voice/z3.mp3",
+  "sha256": "9f4791b467fcb5ed891ee33c1ae1dcb80eefbece62811954b0439d0a1dafd7ab",
+  "seconds": 3.768
+ },
+ "z4": {
+  "text": "Seriously? Another one?",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6aea3895fccfbf13443b16e9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/14d7f4e10_speech-2026-11-03T19-40-04-221Z.mp3",
+  "file": "audio/voice/z4.mp3",
+  "sha256": "c91b51a547dd39b5d9008a9cf2a67b8f36b75ae425e361a7645b4f2ac58066f0",
+  "seconds": 1.8
+ },
+ "z5": {
+  "text": "Minecraft. Follow for more.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6aea3898bbbe2e9a2c2868f5",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ba66393eb_speech-2026-11-03T19-40-07-340Z.mp3",
+  "file": "audio/voice/z5.mp3",
+  "sha256": "a6ba3f59115ddc8f5e39e8bcf8b23d880b8868acb7ae2af0b79ed6e05b2d6c69",
+  "seconds": 2.808
+ }
+}

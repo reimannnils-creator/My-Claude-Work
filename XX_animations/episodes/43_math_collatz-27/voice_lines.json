@@ -1,0 +1,57 @@
+{
+ "c1": {
+  "text": "Pick any number. If it's even, halve it. If it's odd, triple it and add one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea38d217e3db952050fa32",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/94d1fabe6_speech-2026-11-03T19-41-05-819Z.mp3",
+  "file": "audio/voice/c1.mp3",
+  "sha256": "0020d2ab84057f172d9aa693bb41faf529553015c62bfae810981b71328ca304",
+  "seconds": 4.859
+ },
+ "c2": {
+  "text": "Start with twenty-seven.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea38d5e21aa78534f08b6b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/53c097d4b_speech-2026-11-03T19-41-08-471Z.mp3",
+  "file": "audio/voice/c2.mp3",
+  "sha256": "2e409f865bcd581dbe15f5eba2635205bdc14453a038cc02c085fecb8a4bc9cf",
+  "seconds": 1.384
+ },
+ "c3": {
+  "text": "It climbs and climbs, all the way up to nine thousand two hundred thirty-two.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea38d8d6aff717429d369e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0c27f8bd0_speech-2026-11-03T19-41-11-573Z.mp3",
+  "file": "audio/voice/c3.mp3",
+  "sha256": "b53c575513346cecf635ae03c945ce93605650aebfff4447178f87427e215d7c",
+  "seconds": 4.493
+ },
+ "c4": {
+  "text": "Then it crashes down, and after one hundred eleven steps, it reaches one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea38dbfd7923cf8e2c6091",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ded39f629_speech-2026-11-03T19-41-14-299Z.mp3",
+  "file": "audio/voice/c4.mp3",
+  "sha256": "3b0225eddd637417943eed37d40fe9077a5a8b246ae3eb7faaf41a4f0ccfd407",
+  "seconds": 4.31
+ },
+ "c5": {
+  "text": "Does every number end at one? Nobody knows. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea38de5004f6d50f04806d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2c6baa0ca_speech-2026-11-03T19-41-17-059Z.mp3",
+  "file": "audio/voice/c5.mp3",
+  "sha256": "9cbda3e12dc65ea8e909cdaaa14c21f5831b51c193f74fcaac0fb85cab4e6ded",
+  "seconds": 3.291
+ }
+}

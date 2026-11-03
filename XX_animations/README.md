@@ -45,6 +45,16 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`33_math_chessboard-rice`](episodes/33_math_chessboard-rice/README.md) | 26,2 s | **Math! 2⁶⁴ − 1 Reiskörner**: Schachbrett-Verdopplung, 18 446 744 073 709 551 615 Körner | `episodes/33_math_chessboard-rice/out/*.mp4` |
 | [`34_math_three-nines`](episodes/34_math_three-nines/README.md) | 31,8 s | **Die größte Zahl mit drei Neunen**: 999 < 99⁹ < 9⁹⁹ < 9^(9⁹) (369 693 100 Stellen) | `episodes/34_math_three-nines/out/*.mp4` |
 | [`35_minecraft_comments-jingle`](episodes/35_minecraft_comments-jingle/README.md) | 4,3 s | **Jingle „Animating your strange com-ments.“** (16:9, Intro für das große Kommentar-Video): drei Zeilen/Tonhöhen (höher / normal / tiefer, nur 1,5 Halbtöne Abstand, gleiche Stimme), Nachbearbeitung in Bild und Ton | `episodes/35_minecraft_comments-jingle/out/*.mp4` |
+| [`36_minecraft_comment-food-saturation`](episodes/36_minecraft_comment-food-saturation/README.md) | 31,1 s | Kommentar-Short: **Hunger & Sättigung von Essen** (@galaxyTABA8-e4e): Steak 12,8 · goldener Apfel 9,6 · Brot 6 · Apfel 2,4 · Melone 1,2 | `episodes/36_minecraft_comment-food-saturation/out/*.mp4` |
+| [`37_minecraft_comment-elytra`](episodes/37_minecraft_comment-elytra/README.md) | 21,6 s | Kommentar-Short: **Elytra** (@ibrahimakhmad-j7o): Sprung aus 319, Flügel auf, Raketenboost, Wand → „kinetic energy“ | `episodes/37_minecraft_comment-elytra/out/*.mp4` |
+| [`38_minecraft_comment-stack-limit`](episodes/38_minecraft_comment-stack-limit/README.md) | 25,2 s | Kommentar-Short: **Wie hoch kann man Blöcke stapeln?** (@ibrahimakhmad-j7o): Y 319, Welt 384 Blöcke hoch | `episodes/38_minecraft_comment-stack-limit/out/*.mp4` |
+| [`39_minecraft_comment-hockey`](episodes/39_minecraft_comment-hockey/README.md) | 20,3 s | Kommentar-Short: **Hockey** (@janetfish552): Creeper als Torwart, Schuss, Boom, Tor 1:0 | `episodes/39_minecraft_comment-hockey/out/*.mp4` |
+| [`40_minecraft_cant-sleep`](episodes/40_minecraft_cant-sleep/README.md) | 16,4 s | **Why can't I sleep?!**: „monsters nearby“, Zombie weggeboxt, der nächste kommt | `episodes/40_minecraft_cant-sleep/out/*.mp4` |
+| [`41_minecraft_powder-snow`](episodes/41_minecraft_powder-snow/README.md) | 18,3 s | **Pulverschnee & Lederstiefel**: einsinken, frieren, mit Stiefeln drüberlaufen | `episodes/41_minecraft_powder-snow/out/*.mp4` |
+| [`42_minecraft_diamond-level`](episodes/42_minecraft_diamond-level/README.md) | 21,7 s | **Wo gibt es Diamanten?**: Y −59 am besten, Lava unter −54, Strip-Mining | `episodes/42_minecraft_diamond-level/out/*.mp4` |
+| [`43_math_collatz-27`](episodes/43_math_collatz-27/README.md) | 21,5 s | **Math! Collatz**: 27 braucht 111 Schritte, Maximum 9232 | `episodes/43_math_collatz-27/out/*.mp4` |
+| [`44_math_rope-around-earth`](episodes/44_math_rope-around-earth/README.md) | 21,1 s | **Math! Seil um die Erde +1 m**: Abstand 15,9 cm für jeden Kreis, auch den Basketball | `episodes/44_math_rope-around-earth/out/*.mp4` |
+| [`45_math_point-one-plus-point-two`](episodes/45_math_point-one-plus-point-two/README.md) | 23,8 s | **Math! 0.1 + 0.2 ≠ 0.3**: binär nie endlich, 0.30000000000000004 | `episodes/45_math_point-one-plus-point-two/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 

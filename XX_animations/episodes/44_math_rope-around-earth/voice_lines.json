@@ -1,0 +1,57 @@
+{
+ "r1": {
+  "text": "Wrap a rope tight around the Earth's equator. Now make the rope one metre longer.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea38e1f1dfa4a7303f1bc0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9e5e42eb9_speech-2026-11-03T19-41-20-391Z.mp3",
+  "file": "audio/voice/r1.mp3",
+  "sha256": "5752c89914a86ccd1c7937ed093b1f221f27200c7f30933f9de014017ae84883",
+  "seconds": 4.362
+ },
+ "r2": {
+  "text": "Lift it evenly all the way around. How high does it float?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea38e4f10ed1aac874d3e8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/538626fa8_speech-2026-11-03T19-41-23-797Z.mp3",
+  "file": "audio/voice/r2.mp3",
+  "sha256": "eff83971cbc917bc6852b0e1f4226ea920afbff7084cadd86d838ca8b27f9745",
+  "seconds": 3.291
+ },
+ "r3": {
+  "text": "About sixteen centimetres.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea38e7eb8f34c10cb47277",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cf8c46453_speech-2026-11-03T19-41-26-447Z.mp3",
+  "file": "audio/voice/r3.mp3",
+  "sha256": "f011da57b0ed0b2e1bdd9a4a3132ad33582ff9ffbe85312b86ecaee23ed0b41f",
+  "seconds": 1.672
+ },
+ "r4": {
+  "text": "The radius grows by one metre divided by two pi. For every circle, whatever its size.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea38ea11384afa509200f0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f8bfa4e9a_speech-2026-11-03T19-41-29-307Z.mp3",
+  "file": "audio/voice/r4.mp3",
+  "sha256": "c41d0ce297963a5dea0a90e0944bc1f1b0aed24217b95e1c0dd5a141fed9f8aa",
+  "seconds": 5.146
+ },
+ "r5": {
+  "text": "A basketball gets exactly the same gap. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aea38ed73af3a5a4b7d9279",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a25fc60a5_speech-2026-11-03T19-41-32-337Z.mp3",
+  "file": "audio/voice/r5.mp3",
+  "sha256": "f4c69f77878837610bc9028512c33426717e5098bb3845d4e3acf1b05f1a658d",
+  "seconds": 3.527
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "p1": {
+  "text": "This looks like normal snow.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6aea389b30897b11b8d8ff49",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/43839cca6_speech-2026-11-03T19-40-10-904Z.mp3",
+  "file": "audio/voice/p1.mp3",
+  "sha256": "a3e51468cb7879ab1867720b4a57c275eaf41559a088cfb3c22ff79e09c2fcac",
+  "seconds": 2.304
+ },
+ "p2": {
+  "text": "It's powder snow. You sink. You freeze. And you can't climb out.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6aea38a0f1b5b50ba9d8a07b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5c6c352ca_speech-2026-11-03T19-40-14-437Z.mp3",
+  "file": "audio/voice/p2.mp3",
+  "sha256": "d5f8c251388a5fb717ca70bd584c591970f65b3f7809162a865c831704c16506",
+  "seconds": 5.112
+ },
+ "p3": {
+  "text": "The fix? Leather boots.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6aea38a3bab37aea4e92f8dd",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/aa8d7843d_speech-2026-11-03T19-40-17-990Z.mp3",
+  "file": "audio/voice/p3.mp3",
+  "sha256": "d0b344b812b586e98498877123820f4d348fb54f5b868c0b3aeb1a7f6f4b7dc9",
+  "seconds": 2.064
+ },
+ "p4": {
+  "text": "With them, you walk right on top.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6aea38a6f3c86af1c2f33460",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/153b95e78_speech-2026-11-03T19-40-21-195Z.mp3",
+  "file": "audio/voice/p4.mp3",
+  "sha256": "b3a94c154d3d39bde86695677692087ba6f5ad49d5dbfda1fb00c5cdeefd382b",
+  "seconds": 2.664
+ },
+ "p5": {
+  "text": "Always carry leather boots. Follow for more.",
+  "voice": "cedar",
+  "speed": 1.0,
+  "model": "gpt_4o_mini_tts",
+  "file_id": "6aea38a9c73956c1d494a710",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bdcc76d8a_speech-2026-11-03T19-40-24-217Z.mp3",
+  "file": "audio/voice/p5.mp3",
+  "sha256": "b850607bae1c8649677defc4d13be5fea6c756b3f5e5a6d0aee599e63dfb1180",
+  "seconds": 3.048
+ }
+}

@@ -1,0 +1,10 @@
+# name     path (relative to assets/minecraft/textures)
+snow       block/snow.png
+powder     block/powder_snow.png
+dirt       block/dirt.png
+boots      item/leather_boots.png
+bootsov    item/leather_boots_overlay.png
+heart_full gui/sprites/hud/heart/full.png
+heart_cont gui/sprites/hud/heart/container.png
+heart_froz gui/sprites/hud/heart/frozen_full.png
+font       font/ascii.png
