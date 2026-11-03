@@ -2050,7 +2050,7 @@
       H: '#8a4a26', h: '#5e2e16',
       Y: '#ffe46a', y: '#d8a02a',
       F: '#8a6a4a', f: '#5e442c',
-      W: '#e8e8f0', w: '#a8acc0'
+      W: '#e8e8f0', w: '#a8acc0', k: '#3a2a3a'
     });
     var gnomOben = [
       '.......tT.......',
