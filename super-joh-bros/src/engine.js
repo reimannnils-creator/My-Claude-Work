@@ -464,7 +464,7 @@
     if (!G.player) G.player = makePlayer();
     const p = G.player;
     Object.assign(p, { dead: false, star: 0, invuln: 0, vx: 0, vy: 0, state: 'normal', climbing: false, ride: null });
-    G.bridge = null; G.endSeq = null; G.flag = null;
+    G.bridge = null; G.endSeq = null; G.flag = null; G.bossDown = false;
     G.enterArea('main', null);
     if (G.checkpoint) { placePlayer(G.checkpoint.col, G.checkpoint.row); }
     G.mode = 'intro'; G.modeT = 0;
