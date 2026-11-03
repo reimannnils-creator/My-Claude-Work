@@ -1,3 +1,5 @@
+c885c06e9d61c6c6482e63e2ade610367ffc3228a0795e850c292b8c6ad02888  ./README.md
+005103b024a59772e23c5914302b377fec107ac78bcc3391935898ca74473f40  ./WORKLOG.md
 bcda95fdf5afa91747657aa198fc0b69ebf44141de30a718075f74045e9a5def  ./assets/textures/block/cobblestone.png
 dc72c722bec23c929817fab7cc56e08e5e828ae3607fbfb7e7730e68b67d4cfc  ./assets/textures/block/deepslate.png
 1e0a18d6a5f4e839f07b3a7cbe2703f98d7db1c65eb1c96e1e575eec61410e16  ./assets/textures/block/torch.png
@@ -19,16 +21,18 @@ a74c89d2721b353372bae0bb10c3de7cccdf177ac75e01aa1e1cc01b632a3e1d  ./audio/voice/
 f6b5bf53e913ae88166a581f90d053049c062528e4e66a65a3fede17599bd366  ./audio/voice/f5.mp3
 5dbe82664231facf9f759af0365756df827a0fbcc7ace940e520b8b236f7df91  ./audio/voice/f6.mp3
 ffbc8317b348978f0c0b5a0800c00a4f0f5bb27b4bda18517de2803f2308136c  ./build_audio.py
-7cd6e1791aabc7fc619f620a402b18e1cc6f16f6633544df37de1dde50c7407d  ./out/36_minecraft_comment-food-saturation.mp4
+dd89e9c8e20c28b099fac4611df06d6a459e0e182c800886d638d96dec9038ad  ./format.json
+bb618658033beddd6c5c5d055f0af50a43d4a4dda1cb2d9371288cbcfdd9f0e3  ./out/36_minecraft_comment-food-saturation.mp4
 a11123a9fd1ecd7268344c31c1483c406a44be3336f14449b5dc80451a180205  ./scene.html
 e58ba8721957ecb6eacd4539b791007e4cbc268787f27c637f649034a1bac182  ./scene.js
+3765fd1b0c1de94d49fecfcdb72b9aa6792c23209937eb72ccc5190bae05ff4e  ./script.md
 f156a3dceaee7c7ccc5ecafe02c37e529611fb8a94655c5d045cfc2d2903c1ae  ./textures.js
 06b3db2ce7987818b5107e80023d65084ecc113f2b090aec33b6646fe8c08d2a  ./textures.list
 3bbbb99d4d516065735821d9715f37e7ee91e67074de6ad410e9222b8ff9ab51  ./timeline.json
 11a61244cd8e3ee5599313e12aa45204c2a366c262205767659b16576fce939f  ./voice_lines.json
-aa9966dbd20fef83abd166739f730ca8759f1e8b288d9a284c63b239b2ab40d3  ./work/checks/final_video.txt
+d81294820a52955ecb2b75e730b2c37637f06484082a233ef1e1d52ec54e26af  ./work/checks/final_video.txt
 0ca37cd5957a4b3ca5addae0d7faab910f76f04e8c20433077dbe56942455e5d  ./work/logs/build_audio.log
-162ab0f41277ed818c7ea36aa23061897299d5fab6e40f6aafc47269d360e1d2  ./work/logs/render.log
+7d0e58920e0555a6ee523fe4053a466f676f9b6ed059e2efcdd644fe9ab9c377  ./work/logs/render.log
 507c5fc7f8e3246235159b8babf63f515d2b001822984ec6b53a554823baa399  ./work/logs/stills.log
 d44569f4ce5ff7081a85f47c337f0ecbb86d92cbe64c2dad5774393f197979c5  ./work/logs/textures.log
 e01aa5a0e97336c9703a1bad1972466494ca394a9812e8f1be86a0cd90582077  ./work/stems/music.mp3
