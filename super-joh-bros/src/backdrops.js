@@ -35,6 +35,15 @@
     var r2 = (c2 >>> 16) & 255, g2 = (c2 >>> 8) & 255, b2 = c2 & 255;
     return bau(r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t);
   }
+  // Mischfunktion mit Zwischenspeicher (gleiche Ausgangsfarben kommen oft vor)
+  function mischer(ziel, t) {
+    var cache = {};
+    return function (c) {
+      var r = cache[c];
+      if (r === undefined) r = cache[c] = mische(c, ziel, t);
+      return r;
+    };
+  }
   function helligkeit(c) { return ((c >>> 16) & 255) * 0.3 + ((c >>> 8) & 255) * 0.59 + (c & 255) * 0.11; }
   function toene(liste) { return liste.map(F); }
   var KONTUR = F('#1a1226');
@@ -186,18 +195,21 @@
   function profil(fn) { var a = new Float64Array(B); for (var x = 0; x < B; x++) a[x] = fn(x); return a; }
   // Mischt alle deckenden Pixel zur Dunstfarbe hin
   function dunst(im, farbe, t) {
-    for (var i = 0; i < im.d.length; i++) if (im.d[i]) im.d[i] = mische(im.d[i], farbe, t);
+    var m = mischer(farbe, t);
+    for (var i = 0; i < im.d.length; i++) if (im.d[i]) im.d[i] = m(im.d[i]);
   }
   // Dunst/Nebel nach unten hin stärker (in sauberen Stufen)
   function nebelUnten(im, farbe, ab, tMax, stufen) {
     stufen = stufen || 3;
+    var m = [];
+    for (var k = 0; k <= stufen; k++) m.push(mischer(farbe, tMax * k / stufen));
     for (var y = ab; y < im.h; y++) {
       var v = (y - ab) / Math.max(1, im.h - ab) * stufen;
       for (var x = 0; x < im.w; x++) {
         var j = y * im.w + x;
         if (!im.d[j]) continue;
         var s = stufe(v, x, y, stufen);
-        if (s > 0) im.d[j] = mische(im.d[j], farbe, tMax * s / stufen);
+        if (s > 0) im.d[j] = m[s](im.d[j]);
       }
     }
   }
@@ -205,18 +217,18 @@
   // abgedunkelten Version des Nachbarn (wie in sprites.js)
   function konturW(im, staerke, dunkel) {
     dunkel = dunkel || KONTUR;
-    var w = im.w, h = im.h, neu = new Uint32Array(im.d);
+    var w = im.w, h = im.h, neu = new Uint32Array(im.d), m = mischer(dunkel, staerke);
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
       if (im.d[y * w + x]) continue;
       var best = 0, bh = 999;
-      var nb = [holW(im, x, y + 1), holW(im, x - 1, y), holW(im, x + 1, y), holW(im, x, y - 1)];
       for (var k = 0; k < 4; k++) {
-        var c = nb[k];
+        var c = k === 0 ? (y + 1 < h ? im.d[(y + 1) * w + x] : 0) : (k === 1 ? im.d[y * w + (x + w - 1) % w] :
+          (k === 2 ? im.d[y * w + (x + 1) % w] : (y > 0 ? im.d[(y - 1) * w + x] : 0)));
         if (!c) continue;
         var hh = helligkeit(c);
         if (hh < bh) { bh = hh; best = c; }
       }
-      if (best) neu[y * w + x] = mische(best, dunkel, staerke);
+      if (best) neu[y * w + x] = m(best);
     }
     im.d = neu;
   }
@@ -238,33 +250,38 @@
 
   // ---------- Bausteine ----------
   // Gebirgskette: gipfel = [[x, spitzeY, steigungLinks, steigungRechts], ...]
+  // Die Gipfel werden in Listenreihenfolge gemalt (hintere zuerst) und
+  // überdecken sich; jeder zweite Gipfel ist eine Spur dunkler.
   function gebirge(im, gipfel, o) {
     var h = im.h;
-    for (var x = 0; x < B; x++) {
-      var best = 1e9, bi = 0, bdx = 0, i;
-      for (i = 0; i < gipfel.length; i++) {
-        var g = gipfel[i], dx = wdx(x - g[0]);
-        var t = g[1] + (dx < 0 ? -dx * g[2] : dx * g[3]);
-        if (t < best) { best = t; bi = i; bdx = dx; }
-      }
-      best += (rausch(x, 32, o.saat) - 0.5) * 5 + (rausch(x, 128, o.saat + 1) - 0.5) * 2;
-      var top = Math.round(best), g0 = gipfel[bi];
-      for (var y = Math.max(0, top); y < h; y++) {
-        var tief = y - g0[1];
-        // Grat zwischen Licht- und Schattenseite schlängelt sich nach unten
-        var grat = Math.sin(tief * 0.33 + bi * 1.7) * 1.6 + tief * 0.22;
-        var licht = bdx < grat;
-        // Rinnen auf der Lichtseite
-        if (licht && o.rinnen && tief > 6) {
-          var r = wdx(x - g0[0] + tief * 0.55 + 5);
-          if (((r % 9) + 9) % 9 === 0 && rausch(y * 4, 64, o.saat + bi) > 0.4) licht = false;
+    for (var i = 0; i < gipfel.length; i++) {
+      var g = gipfel[i], dunkler = (i % 2) ? 0.3 : 0;
+      var hell = mische(o.hell, o.schatten, dunkler), schatten = mische(o.schatten, KONTUR, dunkler * 0.12);
+      var sH = o.schneeH ? mische(o.schneeH, o.schneeS, dunkler * 0.6) : 0, sS = o.schneeS;
+      var reichL = Math.ceil((h - g[1]) / g[2]) + 4, reichR = Math.ceil((h - g[1]) / g[3]) + 4;
+      for (var dx = -Math.min(reichL, B / 2); dx < Math.min(reichR, B / 2); dx++) {
+        var x = ((g[0] + dx) % B + B) % B;
+        var top = g[1] + (dx < 0 ? -dx * g[2] : dx * g[3]) +
+          (rausch(x, 32, o.saat + i) - 0.5) * 5 + (rausch(x, 128, o.saat + 1) - 0.5) * 2;
+        top = Math.round(top);
+        if (top >= h) continue;
+        var kap = o.kappe + Math.sin(x * 0.8 + i) * 1.5 + (rausch(x, 64, o.saat + 7) - 0.5) * 7;
+        for (var y = Math.max(0, top); y < h; y++) {
+          var tief = y - g[1];
+          // Grat zwischen Licht- und Schattenseite schlängelt sich nach unten
+          var grat = Math.sin(tief * 0.33 + i * 1.7) * 1.6 + tief * 0.22;
+          var licht = dx < grat;
+          // Rinnen auf der Lichtseite
+          if (licht && o.rinnen && tief > 6) {
+            var r = Math.round(dx + tief * 0.55 + 5);
+            if (((r % 9) + 9) % 9 === 0 && rausch(y * 4, 64, o.saat + i) > 0.4) licht = false;
+          }
+          var c = licht ? hell : schatten;
+          if (sH && tief < kap) c = licht ? sH : sS;
+          // Kante zum dahinterliegenden Gipfel leicht abdunkeln
+          if (y - top < 1 && i > 0 && im.d[y * B + x]) c = licht ? mische(hell, schatten, 0.5) : schatten;
+          im.d[y * B + x] = c;
         }
-        var c = licht ? o.hell : o.schatten;
-        if (o.schneeH) {
-          var kap = o.kappe + Math.sin(x * 0.8 + bi) * 1.5 + (rausch(x, 64, o.saat + 7) - 0.5) * 7;
-          if (tief < kap) c = licht ? o.schneeH : o.schneeS;
-        }
-        im.d[y * B + x] = c;
       }
     }
   }
@@ -274,7 +291,7 @@
       var hang = top[(x + 1) % B] - top[(x + B - 1) % B];
       if (tief < 2) return hang > 0.9 ? tn[1] : tn[0];
       var v = 1 + tief / baender;
-      if (hang > 0.6) v += 0.6;
+      if (hang > 0.6 && tief < 8) v += 0.6 * (1 - tief / 8);
       return tn[stufe(v, x, y, tn.length - 1)];
     });
   }
@@ -349,7 +366,6 @@
         kr.push([bx, t1[((Math.round(bx) % B) + B) % B] - r + 1, r]);
       }
       klumpenW(im, kr, baumHinten, { unten: 0.2 });
-      if (g) {}
     }
     // vordere Hügel
     var t2 = profil(function (x) { return 60 + 7 * welle(x, 3, 1.3) + 4 * welle(x, 7, 0.2) + 1.5 * welle(x, 13, 2); });
@@ -769,6 +785,7 @@
     setzW(im, mx, my, farb[2]);
     rechteckW(im, x - 1, y0 - 1, bw + 2, 1, gold[2]);
   }
+  function dachFarbe(mitte, st) { return function (px) { return px < mitte ? st[0] : st[3]; }; }
   function burg1() {
     var im = bild(B, 120), i;
     var st = toene(['#3e2a4e', '#33223f', '#2a1c36', '#24172e']);
@@ -780,9 +797,7 @@
         var d = x + 0.5 - t[0];
         setzW(im, x, y, d < -hw + 2 ? st[0] : (d > hw - 3 ? st[2] : st[1]));
       }
-      if (t[3]) polygonW(im, [[t[0] - hw - 2, t[2]], [t[0] + 0.5, t[2] - t[1] * 1.1], [t[0] + hw + 2, t[2]]], function (px, py) {
-        return px < this ? st[2] : st[3];
-      }.bind(t[0]));
+      if (t[3]) polygonW(im, [[t[0] - hw - 2, t[2]], [t[0] + 0.5, t[2] - t[1] * 1.1], [t[0] + hw + 2, t[2]]], dachFarbe(t[0], st));
       else zinnenW(im, t[0] - hw - 1, t[2] - 4, t[1] + 2, 4, st);
       // kleine warme Fenster
       for (var k = 0; k < 3; k++) {
