@@ -178,7 +178,7 @@ export function createHUD(ui) {
       n.style.top = screen.y + 'px';
     } else {
       const lane = popups.childElementCount % 3;
-      n.style.setProperty('--dy', (-lane * 2.8) + 'rem');
+      n.style.setProperty('--dy', (lane * 2.8) + 'rem');
     }
     n.addEventListener('animationend', () => n.remove());
     popups.appendChild(n);

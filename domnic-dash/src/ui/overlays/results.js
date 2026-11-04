@@ -12,7 +12,7 @@ export function createResultsOverlay(ui) {
   const sub = h('div.rs-sub');
   const scoreN = h('b.rs-score-n', '0');
   const scoreMeta = h('div.rs-score-meta');
-  const record = h('div.rs-record', icon('crown'), 'Neuer Rekord!');
+  const record = h('div.rs-record', icon('crown'), 'Bestwert!');
   const stats = h('div.rs-stats');
   const missions = h('div.rs-missions');
   const rankBox = h('div.rs-rank');

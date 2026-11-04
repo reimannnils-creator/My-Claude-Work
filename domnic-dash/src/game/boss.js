@@ -43,7 +43,8 @@ export function createBoss(G) {
   /** Startet die Warnphase (normal per Distanz, oder Debug). */
   B.begin = () => {
     const run = G.run;
-    B.active = true; B.phase = 'warning'; B.hp = B.maxHp = 3; B.cyc = 0; B.t = 0; B.qte = null; B.strike = null;
+    B.active = true; B.phase = 'warning'; B.hp = B.maxHp = 3; B.cyc = 0; B.t = 0; B.qte = null; B.strike = null; B.lastRowS = 0;
+    try { B.view?.setDamage?.(0); } catch {}
     G.spawner.stopAt = run.nextBossAt - 10;
     if (run.dashActive) G.endDash();
     G.audio.music?.('boss');
@@ -63,12 +64,12 @@ export function createBoss(G) {
   }
 
   function startMines() {
-    B.phase = 'mines'; B.t = 0; B.n = (B.cyc === 0 ? 5 : 3) + Math.min(2, B.count); B.timer = 0.6;
+    B.phase = 'mines'; B.t = 0; B.n = (B.cyc === 0 ? 4 : 2) + Math.min(1, B.count); B.timer = 0.6;
     setView('attack');
     if (B.cyc === 0) emit('fight');
   }
   function startLasers() {
-    B.phase = 'lasers'; B.t = 0; B.n = (B.cyc === 0 ? 3 : 2) + Math.min(2, B.count); B.timer = 0.9;
+    B.phase = 'lasers'; B.t = 0; B.n = (B.cyc === 0 ? 3 : 2) + Math.min(1, B.count); B.timer = 0.9;
     setView('charge');
   }
   function startOverheat() {
@@ -90,7 +91,8 @@ export function createBoss(G) {
     const L = lvl();
     let free = (Math.random() * 3) | 0;
     if (free === B.lastFree && Math.random() < 0.7) free = (free + 1 + ((Math.random() * 2) | 0)) % 3;
-    const sLand = run.s + v * 1.45;
+    // Fairness: jede Reihe mindestens 0.6 s nach der vorigen (Zeit für Spurwechsel)
+    const sLand = Math.max(run.s + v * 1.45, (B.lastRowS || 0) + v * 0.6);
     const type = L >= 2 && Math.random() < 0.3 ? 2 : (L >= 1 && Math.random() < 0.45 ? 1 : 0);
     if (type === 2) {
       // alle drei Spuren – springen!
@@ -108,6 +110,7 @@ export function createBoss(G) {
       }
     }
     B.lastFree = free;
+    B.lastRowS = type === 1 ? sLand + v * 0.62 : sLand;
     G.sfx('bossMine', { pan: B.x / 5 });
     setView('attack');
   }
@@ -231,6 +234,7 @@ export function createBoss(G) {
     B.hp--;
     S.ret = true; S.rt = 0; S.x1 = G.ballPos.x; S.y1 = G.ballPos.y; S.z1 = G.ballPos.z;
     setView('hurt');
+    try { B.view?.setDamage?.((B.maxHp - B.hp) / B.maxHp); } catch {}
     G.sfx('bossHit');
     G.burst('homingHit', wp.x, wp.y, wp.z, { scale: 2 });
     G.burst('explosion', wp.x, wp.y, wp.z, { scale: 1.6 });
@@ -264,7 +268,8 @@ export function createBoss(G) {
     G.mood('happy', 3);
     emit('defeated');
     B.count++;
-    run.nextBossAt = Math.max(run.s + 600, run.nextBossAt + BOSS_EVERY);
+    // nächster Boss: BOSS_EVERY Meter normales Laufen NACH diesem Kampf
+    run.nextBossAt = run.s + BOSS_EVERY;
     G.audio.music?.(G.world.zone?.music || 'sunreef');
   }
 
@@ -326,12 +331,12 @@ export function createBoss(G) {
       }
       case 'mines':
         B.timer -= dt;
-        if (B.timer <= 0 && B.n > 0) { volley(); B.n--; B.timer = Math.max(0.78, 1.3 - 0.12 * lvl()); }
+        if (B.timer <= 0 && B.n > 0) { volley(); B.n--; B.timer = Math.max(0.75, 1.2 - 0.1 * lvl()); }
         if (B.n <= 0 && B.timer <= 0) startLasers();
         break;
       case 'lasers':
         B.timer -= dt;
-        if (B.timer <= 0 && B.n > 0) { fireLaser(); B.n--; B.timer = Math.max(0.85, 1.25 - 0.1 * lvl()); }
+        if (B.timer <= 0 && B.n > 0) { fireLaser(); B.n--; B.timer = Math.max(0.85, 1.15 - 0.08 * lvl()); }
         if (B.n <= 0 && B.timer <= -0.6) startOverheat();
         break;
       case 'overheat': {

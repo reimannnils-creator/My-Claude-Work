@@ -47,7 +47,7 @@ export function createCameraRig(G) {
     // rechts-Vektor in der Ebene: (fwdX, fwdZ) → rechts = (-fwdZ, fwdX)
     let fx = dLook.x - dPos.x, fz = dLook.z - dPos.z;
     const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
-    dLook.x += -fz * -v.shift; dLook.z += fx * -v.shift;
+    dLook.x += -fz * v.shift; dLook.z += fx * v.shift; // shift < 0 → Blickziel links → Kugel rechts im Bild
     return v.fov;
   }
 
@@ -65,11 +65,13 @@ export function createCameraRig(G) {
     // Looping: seitliche Kamerafahrt
     if (rig.loopW > 0.001) {
       const w = rig.loopW * rig.loopW * (3 - 2 * rig.loopW);
-      tmp.set(13.5, 5.2, 1.5);
+      // vor der offenen Seite des Loopings, Blick hinein; Blickziel folgt halb der Kugel
+      const bp = G.ballPos;
+      tmp.set(11, 7.6, 4.2);
       dPos.lerp(tmp, w);
-      tmp.set(0, 5.2, -1.2);
+      tmp.set(bp.x * 0.5, 6 + (bp.y - 6) * 0.45, -1 + bp.z * 0.45);
       dLook.lerp(tmp, w);
-      fov += (56 - fov) * w;
+      fov += (72 - fov) * w;
     }
     return fov;
   }

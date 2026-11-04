@@ -19,7 +19,7 @@ export function createHelpScreen(ui) {
   ];
   const table = h('div.ctl-table',
     h('div.ctl-row.ctl-head', h('span'), h('span.ch', icon('keyboard'), 'Tastatur'), h('span.ch', icon('mouse'), 'Maus'), h('span.ch', icon('touch'), 'Touch'), h('span.ch', icon('gamepad'), 'Gamepad')),
-    rows.map(([ic, label, ...cols], i) => h('div.ctl-row', { style: `--i:${i}` }, h('span.ctl-act', icon(ic), h('b', label)), cols.map((c) => h('span.ctl-c', c)))));
+    rows.map(([ic, label, ...cols], i) => h('div.ctl-row', { style: `--i:${i}` }, h('span.ctl-act', icon(ic), h('b', label)), cols.map((c, k) => h('span.ctl-c', { 'data-l': ['Tastatur', 'Maus', 'Touch', 'Gamepad'][k] }, c)))));
 
   const tips = [
     ['shard', 'Splitter sind dein Schutz', 'Mit mindestens einem Splitter überstehst du einen Treffer – du verlierst sie dann aber. Ohne Splitter ist der Lauf vorbei.'],

@@ -78,6 +78,8 @@ export function createAutopilot(G) {
     saved.length = 0;
     for (const e of movers) saved.push(e.s, e.x, e.ps, e.px);
     let best = null, bestScore = -Infinity;
+    let springLane = -1;
+    for (const e of G.ents.list) if (e.kind === 'spring' && !e.used && e.s > run.s && e.s - run.s < speed * 1.2) { springLane = e.lane; break; }
     const lanes = G.sets.laneLocked() ? [p.lane] : [0, 1, 2];
     for (const target of lanes) {
       for (let act = 0; act < 3; act++) {
@@ -90,6 +92,7 @@ export function createAutopilot(G) {
           sc -= Math.abs(target - p.lane) * 1.2 + (act ? 0.8 + tau * 0.5 : 0);
           if (target === ap.lastTarget) sc += 1.5;
           if (target === 1) sc += 0.3;
+          if (springLane === target) sc += 40; // Federn nehmen (Rollout simuliert Abheben nicht)
           if (sc > bestScore) { bestScore = sc; best = { target, act, tau, tDead: r.tDead, got: r.got }; }
         }
       }

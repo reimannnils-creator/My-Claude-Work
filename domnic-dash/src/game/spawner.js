@@ -97,8 +97,12 @@ export function createSpawner(G) {
     const pat = [...PATTERNS, ...CRUISE].find((p) => p.id === id);
     if (!pat) return false;
     const v = G.speedAt(s);
+    const endDry = buildPattern(pat, s, v, false, noop, { forCheck: true });
+    const gap = PATTERN_GAP[tierAt(s)] * v;
+    // Bereich freiräumen (Debug: nicht mit bereits gesetzten Mustern überlappen)
+    for (const e of G.ents.list) if (e.s + e.hd > s - gap && e.s - e.hd < endDry + gap) e.alive = false;
     const end = buildPattern(pat, s, v, false, G.ents.spawn, {});
-    sp.nextS = Math.max(sp.nextS, end + PATTERN_GAP[tierAt(s)] * v);
+    sp.nextS = Math.max(sp.nextS < Infinity ? sp.nextS : s, end + gap);
     return true;
   };
 

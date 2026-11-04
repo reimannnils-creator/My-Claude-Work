@@ -52,7 +52,7 @@ const game = {
   state: 'menu',
   setState(s) { game.state = s; bus.emit('game:state', { state: s }); },
   startRun({ boosts } = {}) {
-    Object.assign(run, { score: 0, shards: 0, distance: 0, dash: 0, t: 0, combo: 0, powerups: [] });
+    Object.assign(run, { score: 0, shards: 0, distance: 0, dash: 0, t: 0, combo: 0, powerups: [], noShards: false });
     bus.emit('run:start', { skin: save.data.equippedSkin, boosts: boosts || {} });
     game.setState('run'); running = true;
   },
@@ -83,7 +83,7 @@ function frame(now) {
   input.update(dt);
   if (running && game.state === 'run') {
     run.t += dt; run.distance += 26 * dt; run.score += 26 * dt * save.data.missions.rank;
-    if (Math.random() < 0.12) { run.shards += 1; bus.emit('stat', { type: 'shard' }); }
+    if (!run.noShards && Math.random() < 0.12) { run.shards += 1; bus.emit('stat', { type: 'shard' }); }
     run.dash = Math.min(1, run.dash + dt * 0.05);
     for (const p of run.powerups) p.remaining = Math.max(0, p.remaining - dt);
     run.powerups = run.powerups.filter((p) => p.remaining > 0);
@@ -173,7 +173,7 @@ const demos = {
     bus.emit('mission:complete', { mission: { text: 'Springe 25-mal in einem Lauf', tid: 'x' } });
   },
   async ready() { startFake(); run.dash = 1; await wait(100); bus.emit('homing', { available: false }); },
-  async zero() { startFake(); await wait(100); run.shards = 0; bus.emit('hit', { shardsLost: 137, shardsLeft: 0 }); },
+  async zero() { startFake(); await wait(100); run.shards = 0; run.noShards = true; bus.emit('hit', { shardsLost: 137, shardsLeft: 0 }); },
   async countdown() { startFake(); running = false; game.setState('countdown'); bus.emit('countdown', { n: 3 }); },
   async go() { startFake(); bus.emit('countdown', { n: 0 }); },
   async boss() {

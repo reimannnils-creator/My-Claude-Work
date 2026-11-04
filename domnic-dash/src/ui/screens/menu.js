@@ -99,7 +99,7 @@ export function createMenuScreen(ui) {
       h('span.mc-txt', h('span.mc-t', m.text), bar(m.progress / m.target, 'mini')),
       h('span.mc-n', m.done ? '✓' : `${fmt(m.progress)}/${fmt(m.target)}`))));
     const r = meta.missions.rankReward();
-    setKids(mFoot, h('span', `${meta.missions.doneCount()} / 3 erfüllt`), h('span.cf-r', 'Rang-Belohnung ', rewardChips([{ type: 'prisms', n: r.prisms }, { type: 'shards', n: r.shards }])));
+    setKids(mFoot, h('span', `${meta.missions.doneCount()} / 3 erfüllt`), h('span.cf-r', h('span.cf-l', 'Rang-Belohnung'), rewardChips([{ type: 'prisms', n: r.prisms }, { type: 'shards', n: r.shards }])));
     // Täglich
     renderDaily();
     // Kugel + Bestwert

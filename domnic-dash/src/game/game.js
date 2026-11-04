@@ -1020,16 +1020,21 @@ export function createGame(ctx) {
     } catch {}
   }
 
+  let lastWall = 0;
   function update(dtIn) {
     const dtReal = Math.min(Math.max(0, dtIn || 0), 0.05);
+    // Wanduhr-Zeit für UI-Timer (Countdown, Revive-Timeout): läuft auch bei sehr langsamen Frames zügig weiter
+    const now = performance.now();
+    const wallDt = lastWall ? Math.min(1.0, Math.max(dtReal, (now - lastWall) / 1000)) : dtReal;
+    lastWall = now;
     G.realTime += dtReal;
     updateTimeScale(dtReal);
     const dt = dtReal * G.timeScale;
     switch (G.state) {
-      case 'countdown': countdownUpdate(dtReal); break;
+      case 'countdown': countdownUpdate(wallDt); break;
       case 'run': runUpdate(dt, dtReal); break;
       case 'reviveOffer':
-        G.run.reviveT -= dtReal;
+        G.run.reviveT -= wallDt;
         if (G.run.reviveT <= 0) declineRevive();
         break;
       default: break;

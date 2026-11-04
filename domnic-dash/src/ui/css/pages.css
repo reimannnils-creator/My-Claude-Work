@@ -39,7 +39,7 @@
 .sg-title { display: flex; align-items: center; gap: .5rem; font-family: var(--f-display); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
 .sg-title .ico { color: var(--cyan); width: 1.3rem; height: 1.3rem; }
 .sg-count { font-family: var(--f-display); font-weight: 700; color: var(--dim); }
-.skins-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .65rem; overflow-y: auto; padding: .35rem; margin: -.35rem; align-content: start; }
+.skins-grid { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: max-content; gap: .65rem; overflow-y: auto; padding: .35rem; margin: -.35rem; align-content: start; }
 .skcard {
   position: relative; display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .7rem .35rem .6rem; border-radius: 1rem; text-align: center;
   background: linear-gradient(180deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02) 70%, color-mix(in srgb, var(--rc) 18%, transparent));
@@ -66,7 +66,7 @@
 .skins-detail { position: absolute; left: 2rem; bottom: 2rem; width: min(31rem, 37vw); padding: 1.3rem 1.5rem 1.4rem; }
 .skins-detail::before { content: ''; position: absolute; left: 0; top: 1.2rem; bottom: 1.2rem; width: .3rem; border-radius: 0 .3rem .3rem 0; background: var(--rc); box-shadow: 0 0 1rem var(--rc); }
 .sd-top { display: flex; justify-content: space-between; align-items: center; }
-.sd-rarity { color: var(--rc); font-weight: 800; letter-spacing: .16em; text-transform: uppercase; font-size: .78rem; padding: .22rem .75rem; border-radius: 99px; border: 1px solid var(--rc); background: color-mix(in srgb, var(--rc) 15%, transparent); }
+.sd-rarity { color: color-mix(in srgb, var(--rc) 55%, white); font-weight: 800; letter-spacing: .16em; text-transform: uppercase; font-size: .78rem; padding: .22rem .75rem; border-radius: 99px; border: 1px solid var(--rc); background: color-mix(in srgb, var(--rc) 15%, transparent); }
 .sd-index { color: var(--dim); font-family: var(--f-display); font-weight: 700; font-size: .85rem; }
 .sd-name { font-family: var(--f-display); font-weight: 700; font-size: 3.3rem; line-height: 1; margin: .55rem 0 .25rem; text-transform: uppercase; letter-spacing: .02em;
   background: linear-gradient(180deg, #fff 30%, color-mix(in srgb, var(--c2) 70%, white)); -webkit-background-clip: text; background-clip: text; color: transparent;

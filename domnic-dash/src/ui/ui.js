@@ -125,7 +125,7 @@ export function createUI(root, ctx) {
   function show(name, params) {
     const next = screens[name];
     if (!next) return;
-    if (ui.mode !== 'menu') { ui.mode = 'menu'; root.classList.add('mode-menu'); root.classList.remove('mode-run'); }
+    if (ui.mode !== 'menu') { ui.mode = 'menu'; root.classList.add('mode-menu'); root.classList.remove('mode-run', 'mode-results'); }
     layerScreens.classList.add('on');
     if (name === 'menu') stack = ['menu'];
     else { const i = stack.indexOf(name); if (i >= 0) stack.length = i + 1; else stack.push(name); }
@@ -152,7 +152,7 @@ export function createUI(root, ctx) {
     for (const o of [...overlayStack]) closeOverlay(o);
     hud.hide();
     ui.mode = 'menu';
-    root.classList.add('mode-menu'); root.classList.remove('mode-run');
+    root.classList.add('mode-menu'); root.classList.remove('mode-run', 'mode-results');
     show(screen);
   }
 
@@ -202,7 +202,7 @@ export function createUI(root, ctx) {
     for (const o of [...overlayStack]) closeOverlay(o);
     hideScreens();
     ui.mode = 'run';
-    root.classList.add('mode-run'); root.classList.remove('mode-menu');
+    root.classList.add('mode-run'); root.classList.remove('mode-menu', 'mode-results');
     hud.reset();
     hud.show();
     try { game.setSkin && game.setSkin(save.data.equippedSkin); } catch { /* egal */ }
@@ -228,7 +228,7 @@ export function createUI(root, ctx) {
         closeOverlay(overlays.pause); closeOverlay(overlays.revive); closeOverlay(overlays.results); closeOverlay(overlays.boosts);
         if (ui.mode !== 'run') {
           hideScreens(); ui.mode = 'run';
-          root.classList.add('mode-run'); root.classList.remove('mode-menu');
+          root.classList.add('mode-run'); root.classList.remove('mode-menu', 'mode-results');
           if (prev === 'menu' || prev === 'gameover' || prev === null) hud.reset();
         }
         hud.show();
@@ -256,7 +256,8 @@ export function createUI(root, ctx) {
     closeOverlay(overlays.pause); closeOverlay(overlays.revive);
     if (quitting) { quitting = false; return; }
     ui.mode = 'results';
-    root.classList.remove('mode-run');
+    root.classList.remove('mode-run', 'mode-menu');
+    root.classList.add('mode-results');
     openOverlay(overlays.results, p || {});
   });
   let quitting = false;
@@ -391,7 +392,7 @@ export function createUI(root, ctx) {
     scheduleRefresh();
   });
   bus.on('rank:up', (p) => {
-    if (ui.mode === 'results' || (meta.stats.run && meta.stats.run.active)) return; // Ergebnis-Screen zeigt es
+    if (ui.mode !== 'menu' || (meta.stats.run && meta.stats.run.active)) return; // Ergebnis-Screen zeigt es
     ui.sfx('rankUp');
     toasts.show({ kind: 'rank', icon: 'rank', title: `Rang ${p.rank} erreicht!`, text: `Punkte-Multiplikator jetzt ×${p.rank}`, items: [{ type: 'prisms', n: p.reward.prisms }, { type: 'shards', n: p.reward.shards }] });
     scheduleRefresh();

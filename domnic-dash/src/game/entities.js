@@ -99,6 +99,8 @@ export function createEntities(G) {
       const v = e.view;
       if (!v) continue;
       const o = v.object3d;
+      // Krabbel-Bots machen kleine Hüpfer (nur Optik; Hitbox bleibt gleich → nie unfair)
+      if (e.kind === 'bot_crawler') { const ph = (time * 0.85 + e.uid * 0.37) % 1; e.yOff = ph < 0.28 ? Math.sin((ph / 0.28) * Math.PI) * 0.28 : 0; }
       o.position.set(e.x, e.y + e.yOff, -(e.s - runS) + e.zOff);
       o.visible = e.alive && !e.blink;
       uctx.dist = e.s - runS;
