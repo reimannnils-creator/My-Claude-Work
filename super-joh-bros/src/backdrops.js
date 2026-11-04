@@ -12,7 +12,8 @@
   var ZWEI_PI = Math.PI * 2;
 
   // ===================================================================
-  // Farben: Zahl 0xFFRRGGBB (0 = durchsichtig)
+  // Farben: Zahl 0x1RRGGBB (Bit 24 = deckend, 0 = durchsichtig).
+  // Bewusst klein gehalten, damit die Werte als schnelle Ganzzahlen laufen.
   // ===================================================================
   var farbCache = {};
   function F(hex) {
@@ -20,13 +21,13 @@
     if (c !== undefined) return c;
     var s = hex.charAt(0) === '#' ? hex.slice(1) : hex;
     if (s.length === 3) s = s[0] + s[0] + s[1] + s[1] + s[2] + s[2];
-    c = 0xff000000 + parseInt(s, 16);
+    c = 0x1000000 + parseInt(s, 16);
     farbCache[hex] = c;
     return c;
   }
   function begrenze(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function bau(r, g, b) {
-    return 0xff000000 + (begrenze(Math.round(r), 0, 255) << 16) +
+    return 0x1000000 + (begrenze(Math.round(r), 0, 255) << 16) +
       (begrenze(Math.round(g), 0, 255) << 8) + begrenze(Math.round(b), 0, 255);
   }
   // Mischt zwei Farben (t = 0 → c1, t = 1 → c2)
@@ -37,10 +38,10 @@
   }
   // Mischfunktion mit Zwischenspeicher (gleiche Ausgangsfarben kommen oft vor)
   function mischer(ziel, t) {
-    var cache = {};
+    var cache = new Map();
     return function (c) {
-      var r = cache[c];
-      if (r === undefined) r = cache[c] = mische(c, ziel, t);
+      var r = cache.get(c);
+      if (r === undefined) { r = mische(c, ziel, t); cache.set(c, r); }
       return r;
     };
   }
@@ -49,9 +50,9 @@
   var KONTUR = F('#1a1226');
 
   // ===================================================================
-  // Bilder: { w, h, d: Uint32Array }
+  // Bilder: { w, h, d: Int32Array }
   // ===================================================================
-  function bild(w, h) { return { w: w, h: h, d: new Uint32Array(w * h) }; }
+  function bild(w, h) { return { w: w, h: h, d: new Int32Array(w * h) }; }
   function setz(im, x, y, c) {
     x = Math.floor(x); y = Math.floor(y);
     if (!c || x < 0 || y < 0 || x >= im.w || y >= im.h) return;
@@ -147,37 +148,51 @@
   // Vereinigung von Kreisen/Ellipsen [cx, cy, r, (ry)], jede Beule eigens
   // schattiert (Licht von oben links). toene: hell → dunkel, bei ≥ 4 Tönen
   // ist toene[0] der Glanz. Arbeitet mit Tiefenpuffer → auch über die Naht exakt.
+  // Gemeinsame Puffer für klumpenW (einmal angelegt, nur im genutzten Bereich zurückgesetzt)
+  var KB_N = B * 128, KB_D = new Float32Array(KB_N), KB_X = new Float32Array(KB_N), KB_Y = new Float32Array(KB_N);
+  KB_D.fill(9);
   function klumpenW(im, kreise, tn, opt) {
     opt = opt || {};
     var w = im.w, h = im.h, n = tn.length, k = n >= 4 ? 1 : 0, m = n - k;
-    var bd = new Float32Array(w * h), bx = new Float32Array(w * h), by = new Float32Array(w * h);
-    bd.fill(9);
-    var minY = 1e9, maxY = -1e9, i, x, y;
+    var minY = 1e9, maxY = -1e9, minX = 1e9, maxX = -1e9, i, x, y;
     for (i = 0; i < kreise.length; i++) {
       var c = kreise[i], rx = c[2], ry = c[3] || c[2];
       minY = Math.min(minY, c[1] - ry); maxY = Math.max(maxY, c[1] + ry);
+      minX = Math.min(minX, c[0] - rx); maxX = Math.max(maxX, c[0] + rx);
       for (y = Math.max(0, Math.floor(c[1] - ry - 1)); y <= Math.min(h - 1, Math.ceil(c[1] + ry)); y++) {
         for (x = Math.floor(c[0] - rx - 1); x <= Math.ceil(c[0] + rx); x++) {
           var nx = (x + 0.5 - c[0]) / rx, ny = (y + 0.5 - c[1]) / ry, d = nx * nx + ny * ny;
           if (d > 1) continue;
           var xx = ((x % w) + w) % w, j = y * w + xx;
-          if (d < bd[j]) { bd[j] = d; bx[j] = nx; by[j] = ny; }
+          if (d < KB_D[j]) { KB_D[j] = d; KB_X[j] = nx; KB_Y[j] = ny; }
         }
       }
     }
+    var y0 = Math.max(0, Math.floor(minY) - 1), y1 = Math.min(h - 1, Math.ceil(maxY) + 1);
+    var x0 = Math.floor(minX) - 1, x1 = Math.ceil(maxX) + 1;
+    if (x1 - x0 >= w) { x0 = 0; x1 = w - 1; }
     if (opt.minY !== undefined) minY = opt.minY;
     if (opt.maxY !== undefined) maxY = opt.maxY;
     var boden = opt.boden === undefined ? 1e9 : opt.boden;
-    for (y = 0; y < h; y++) {
-      if (y >= boden) break;
-      for (x = 0; x < w; x++) {
+    for (y = y0; y <= y1; y++) {
+      for (var xu = x0; xu <= x1; xu++) {
+        x = ((xu % w) + w) % w;
         var j2 = y * w + x;
-        if (bd[j2] > 1) continue;
-        var dd = bd[j2], dot = bx[j2] * -0.55 + by[j2] * -0.83;
+        if (KB_D[j2] > 1) continue;
+        var dd = KB_D[j2], dot = KB_X[j2] * -0.55 + KB_Y[j2] * -0.83;
+        KB_D[j2] = 9;
+        if (y >= boden) continue;
         var v = 0.5 - dot * 0.45 + (dd > 0.55 ? (dd - 0.55) * 0.5 : 0);
         if (opt.unten) v += begrenze((y - minY) / Math.max(1, maxY - minY), 0, 1) * opt.unten;
         var t = k + stufe(begrenze((v - 0.12) / 0.92, 0, 0.999) * m, x, y, m - 1);
         if (k && opt.glanz !== false && dot > 0.62 && dd > 0.12 && dd < 0.45) t = 0;
+        if (opt.wolke) {
+          // Wolkenbeulen: helle Kappe oben, sonst flacher Körper, rechts unten etwas Schatten
+          var nx2 = KB_X[j2], ny2 = KB_Y[j2];
+          t = ny2 < -0.25 ? (dot > 0.45 && dd > 0.15 && dd < 0.55 ? 0 : 1) : 2;
+          if (nx2 > 0.55 && ny2 > -0.35 && dd > 0.6) t = 3;
+          if (t === 1 && ny2 > -0.45 && ((x + y) & 1)) t = 2;
+        }
         im.d[j2] = opt.fn ? opt.fn(tn[t], x, y, t) : tn[t];
       }
     }
@@ -217,7 +232,7 @@
   // abgedunkelten Version des Nachbarn (wie in sprites.js)
   function konturW(im, staerke, dunkel) {
     dunkel = dunkel || KONTUR;
-    var w = im.w, h = im.h, neu = new Uint32Array(im.d), m = mischer(dunkel, staerke);
+    var w = im.w, h = im.h, neu = new Int32Array(im.d), m = mischer(dunkel, staerke);
     for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
       if (im.d[y * w + x]) continue;
       var best = 0, bh = 999;
@@ -253,35 +268,48 @@
   // Die Gipfel werden in Listenreihenfolge gemalt (hintere zuerst) und
   // überdecken sich; jeder zweite Gipfel ist eine Spur dunkler.
   function gebirge(im, gipfel, o) {
-    var h = im.h;
-    for (var i = 0; i < gipfel.length; i++) {
-      var g = gipfel[i], dunkler = (i % 2) ? 0.3 : 0;
-      var hell = mische(o.hell, o.schatten, dunkler), schatten = mische(o.schatten, KONTUR, dunkler * 0.12);
-      var sH = o.schneeH ? mische(o.schneeH, o.schneeS, dunkler * 0.6) : 0, sS = o.schneeS;
-      var reichL = Math.ceil((h - g[1]) / g[2]) + 4, reichR = Math.ceil((h - g[1]) / g[3]) + 4;
-      for (var dx = -Math.min(reichL, B / 2); dx < Math.min(reichR, B / 2); dx++) {
-        var x = ((g[0] + dx) % B + B) % B;
-        var top = g[1] + (dx < 0 ? -dx * g[2] : dx * g[3]) +
-          (rausch(x, 32, o.saat + i) - 0.5) * 5 + (rausch(x, 128, o.saat + 1) - 0.5) * 2;
-        top = Math.round(top);
-        if (top >= h) continue;
-        var kap = o.kappe + Math.sin(x * 0.8 + i) * 1.5 + (rausch(x, 64, o.saat + 7) - 0.5) * 7;
-        for (var y = Math.max(0, top); y < h; y++) {
-          var tief = y - g[1];
-          // Grat zwischen Licht- und Schattenseite schlängelt sich nach unten
-          var grat = Math.sin(tief * 0.33 + i * 1.7) * 1.6 + tief * 0.22;
-          var licht = dx < grat;
-          // Rinnen auf der Lichtseite
-          if (licht && o.rinnen && tief > 6) {
-            var r = Math.round(dx + tief * 0.55 + 5);
-            if (((r % 9) + 9) % 9 === 0 && rausch(y * 4, 64, o.saat + i) > 0.4) licht = false;
-          }
-          var c = licht ? hell : schatten;
-          if (sH && tief < kap) c = licht ? sH : sS;
-          // Kante zum dahinterliegenden Gipfel leicht abdunkeln
-          if (y - top < 1 && i > 0 && im.d[y * B + x]) c = licht ? mische(hell, schatten, 0.5) : schatten;
+    var h = im.h, n = gipfel.length, i, x, y;
+    // Farben und Grat-Tabellen je Gipfel vorbereiten
+    var hellA = [], schattenA = [], kanteA = [], sHA = [], gratA = [];
+    for (i = 0; i < n; i++) {
+      var dunkler = (i % 2) ? 0.3 : 0;
+      hellA.push(mische(o.hell, o.schatten, dunkler));
+      schattenA.push(mische(o.schatten, KONTUR, dunkler * 0.12));
+      kanteA.push(mische(hellA[i], schattenA[i], 0.5));
+      sHA.push(o.schneeH ? mische(o.schneeH, o.schneeS, dunkler * 0.6) : 0);
+      var tab = new Float32Array(h + 1);
+      for (y = 0; y <= h; y++) { var tf = y - gipfel[i][1]; tab[y] = Math.sin(tf * 0.33 + i * 1.7) * 1.6 + tf * 0.22; }
+      gratA.push(tab);
+    }
+    var tops = new Float64Array(n), dxs = new Float64Array(n);
+    for (x = 0; x < B; x++) {
+      for (i = 0; i < n; i++) {
+        var g = gipfel[i], dx = wdx(x - g[0]);
+        dxs[i] = dx;
+        tops[i] = Math.round(g[1] + (dx < 0 ? -dx * g[2] : dx * g[3]) +
+          (rausch(x, 32, o.saat + i) - 0.5) * 5 + (rausch(x, 128, o.saat + 1) - 0.5) * 2);
+      }
+      var kap = o.kappe + Math.sin(x * 0.8) * 1.5 + (rausch(x, 64, o.saat + 7) - 0.5) * 7;
+      // von vorn (letzter Gipfel) nach hinten: jeder Gipfel nur bis dorthin, wo ein vorderer beginnt
+      var grenze = h;
+      for (i = n - 1; i >= 0 && grenze > 0; i--) {
+        var top = tops[i];
+        if (top >= grenze) continue;
+        var dahinter = 1e9;
+        for (var j = 0; j < i; j++) if (tops[j] < dahinter) dahinter = tops[j];
+        var gi = gipfel[i], ddx = dxs[i], tab2 = gratA[i];
+        for (y = Math.max(0, top); y < grenze; y++) {
+          var tief = y - gi[1];
+          var licht = ddx < tab2[y];
+          // Felsrippe: schmale Mittelton-Fläche direkt neben dem Grat
+          var rippe = licht && tief > 10 && ddx > tab2[y] - 2 - tief * 0.08;
+          var c = licht ? (rippe ? kanteA[i] : hellA[i]) : schattenA[i];
+          if (sHA[i] && tief < kap) c = licht ? sHA[i] : o.schneeS;
+          // Kante vor dem dahinterliegenden Gipfel leicht abdunkeln
+          if (y === top && dahinter < top) c = licht ? kanteA[i] : schattenA[i];
           im.d[y * B + x] = c;
         }
+        grenze = top;
       }
     }
   }
@@ -340,10 +368,10 @@
   function wiese1() {
     var im = bild(B, 120);
     gebirge(im, [[22, 18, 0.95, 1.05], [80, 34, 1.1, 0.8], [132, 12, 0.85, 1.0], [192, 28, 1.0, 0.95], [238, 42, 1.2, 1.1]],
-      { hell: F('#b6cff0'), schatten: F('#9db9e4'), schneeH: F('#f4f9ff'), schneeS: F('#d4e3f6'), kappe: 10, saat: 3, rinnen: true });
+      { hell: F('#b6cff0'), schatten: F('#9db9e4'), schneeH: F('#f4f9ff'), schneeS: F('#d4e3f6'), kappe: 10, saat: 3 });
     var vorn = bild(B, 120);
     gebirge(vorn, [[52, 56, 0.75, 0.9], [108, 64, 0.9, 0.7], [164, 50, 0.8, 0.85], [224, 62, 0.75, 0.9]],
-      { hell: F('#9dbde8'), schatten: F('#86a6da'), saat: 5, rinnen: true });
+      { hell: F('#9dbde8'), schatten: F('#86a6da'), saat: 5 });
     lege(im, vorn);
     // ferne Hügelkette unten
     var t = profil(function (x) { return 92 + 4 * welle(x, 3, 0.4) + 3 * welle(x, 7, 1.9) + 1.5 * welle(x, 16, 0.3); });
@@ -391,7 +419,7 @@
     var im = bild(B, 64), i;
     var gruen = toene(['#c8f496', '#86d860', '#5cb848', '#3e9640', '#2c7438']);
     // große Rundbäume hinter der Hecke
-    var baeume = [[38, 18, 11], [134, 14, 12], [206, 20, 10]];
+    var baeume = [[38, 19, 11], [134, 17, 12], [206, 21, 10]];
     for (i = 0; i < baeume.length; i++) {
       var b = baeume[i];
       rechteckW(im, b[0] - 2, b[1] + 6, 4, 40, F('#8a6444'));
@@ -428,16 +456,20 @@
   // Kantige Felsfüllung: Kanten nach links hell, nach rechts dunkel
   function fels(im, top, tn, opt) {
     opt = opt || {};
+    var saat = opt.saat || 1, fuge = opt.fuge || 11, band = opt.band || 16;
+    // Spaltenwerte vorab berechnen
+    var versatz = new Int32Array(B), offen = new Uint8Array(B);
+    for (var i = 0; i < B; i++) { versatz[i] = Math.floor(rausch(i, 16, saat) * 6); offen[i] = rausch(i, 64, saat + 3) > 0.35 ? 1 : 0; }
     fuelleProfil(im, top, function (x, y, tief) {
       var l = Math.round(top[(x + B - 1) % B]), r = Math.round(top[(x + 1) % B]);
       if (y < l) return tn[0];
       if (y < r) return tn[3];
       if (tief < 1) return tn[0];
       // waagrechte Schichtfugen, versetzt
-      var schicht = (y + Math.floor(rausch(x, 16, opt.saat || 1) * 6)) % (opt.fuge || 11);
-      if (schicht === 0 && rausch(x, 64, (opt.saat || 1) + 3) > 0.35) return tn[3];
-      if (schicht === 1 && rausch(x, 64, (opt.saat || 1) + 3) > 0.35) return tn[1];
-      var v = 1 + tief / (opt.band || 16);
+      var schicht = (y + versatz[x]) % fuge;
+      if (schicht === 0 && offen[x]) return tn[3];
+      if (schicht === 1 && offen[x]) return tn[1];
+      var v = 1 + tief / band;
       return tn[stufe(v, x, y, 3)];
     });
   }
@@ -458,14 +490,20 @@
       var v = 26 + 34 * rausch(x, 8, 21) + 16 * rausch(x, 16, 22) + 6 * rausch(x, 32, 23);
       return Math.round(v / 4) * 4;
     });
-    fels(im, t, toene(['#3a3258', '#2c2646', '#25203c', '#1d1830']), { saat: 2, band: 30, fuge: 13 });
+    var fern = toene(['#3a3258', '#2c2646', '#25203c', '#1d1830']);
+    for (i = 0; i < 12; i++) {
+      var sx = i * B / 12 + zufall(i, 5, 24) * 14;
+      var sb = Math.round(t[Math.floor(sx) % B]) + 6;
+      stalagmit(im, sx, sb, 10 + zufall(i, 6, 24) * 14, 9 + zufall(i, 7, 24) * 6, fern, i + 20);
+    }
+    fels(im, t, fern, { saat: 2, band: 30, fuge: 13 });
     // schwach schimmernde Kristalle
     var kr = toene(['#9a8ae0', '#6e60b4', '#4c4288']);
     for (i = 0; i < 7; i++) {
       var kx = Math.floor(zufall(i, 1, 31) * B), ky = Math.round(t[kx]) + 8 + Math.floor(zufall(i, 2, 31) * 30);
       kristall(im, kx, ky, 5 + zufall(i, 3, 31) * 4, 3, (zufall(i, 4, 31) - 0.5) * 3, kr);
     }
-    nebelUnten(im, F('#0e0b18'), 60, 0.5, 3);
+    nebelUnten(im, F('#0e0b18'), 72, 0.45, 2);
     return im;
   }
   function hoehle2() {
@@ -532,15 +570,38 @@
   // THEMA HIMMEL
   // ===================================================================
   var WOLKE_HELL = toene(['#ffffff', '#ffffff', '#eaf4ff', '#cfe2f8', '#b2cdf0']);
-  function wolkenBank(im, y0, rMin, rMax, abstand, saat, tn, unten) {
-    var kr = [], n = Math.round(B / abstand);
-    for (var i = 0; i < n; i++) {
-      var cx = i * B / n + (zufall(i, 1, saat) - 0.5) * abstand * 0.5;
-      var r = rMin + zufall(i, 2, saat) * (rMax - rMin);
-      kr.push([cx, y0 + (zufall(i, 3, saat) - 0.5) * 8 + 4 * welle(cx, 2, saat), r]);
-      kr.push([cx + abstand * 0.5, im.h + 2, Math.max(r, im.h - y0 + 6)]);
+  // Wolkenbank: flacher Körper unten, darüber Reihen von Beulen (hintere zuerst)
+  // reihen: [[y, rMin, rMax, abstand, saat], ...]
+  function wolkenBank(im, reihen, flachY, tn) {
+    var h = im.h, x, y;
+    for (y = flachY; y < h; y++) for (x = 0; x < B; x++) {
+      im.d[y * B + x] = tn[stufe(2.4 + (y - flachY) / Math.max(1, h - flachY) * 1.4, x, y, tn.length - 1)];
     }
-    klumpenW(im, kr, tn, { unten: unten, minY: y0 - rMax, maxY: im.h });
+    var reihe = bild(B, h);
+    for (var r = 0; r < reihen.length; r++) {
+      var re = reihen[r], kr = [], n = Math.round(B / re[3]);
+      for (var i = 0; i < n; i++) {
+        var cx = i * B / n + (zufall(i, 1, re[4]) - 0.5) * re[3] * 0.4;
+        var rad = re[1] + zufall(i, 2, re[4]) * (re[2] - re[1]);
+        kr.push([cx, re[0] + (zufall(i, 3, re[4]) - 0.5) * 6 + 3 * welle(cx, 2, re[4]), rad, rad * 0.8]);
+      }
+      reihe.d.fill(0);
+      klumpenW(reihe, kr, tn, { wolke: true });
+      // Schattenkante, wo die vordere Reihe über der hinteren liegt
+      for (y = 1; y < h; y++) for (x = 0; x < B; x++) {
+        var j = y * B + x;
+        if (reihe.d[j] && !reihe.d[j - B] && im.d[j - B]) im.d[j - B] = tn[3];
+      }
+      lege(im, reihe);
+    }
+    // Lücken unterhalb der Oberkante füllen
+    for (x = 0; x < B; x++) {
+      var drin = false;
+      for (y = 0; y < h; y++) {
+        var j2 = y * B + x;
+        if (im.d[j2]) drin = true; else if (drin) im.d[j2] = tn[2];
+      }
+    }
   }
   function insel(im, cx, oben, breite, tief, saat) {
     var hw = breite / 2, i;
@@ -576,10 +637,10 @@
     insel(im, 196, 40, 16, 13, 2);
     dunst(im, F('#bfe4ff'), 0.62);
     var w = bild(B, 120);
-    wolkenBank(w, 74, 12, 22, 24, 11, WOLKE_HELL, 0.35);
+    wolkenBank(w, [[72, 13, 20, 30, 11], [88, 10, 15, 22, 12]], 92, WOLKE_HELL);
     dunst(w, F('#c8e8ff'), 0.32);
     lege(im, w);
-    nebelUnten(im, F('#e0f4ff'), 84, 0.35, 2);
+    nebelUnten(im, F('#e0f4ff'), 90, 0.3, 2);
     return im;
   }
   function himmel2() {
@@ -594,21 +655,14 @@
     }
     dunst(im, F('#cdeaff'), 0.22);
     var w = bild(B, 96);
-    wolkenBank(w, 76, 9, 16, 18, 21, WOLKE_HELL, 0.3);
+    wolkenBank(w, [[72, 9, 15, 22, 21], [84, 7, 11, 16, 22]], 86, WOLKE_HELL);
     dunst(w, F('#dff2ff'), 0.12);
     lege(im, w);
     return im;
   }
   function himmel3() {
     var im = bild(B, 64);
-    var kr = [], n = 11;
-    for (var i = 0; i < n; i++) {
-      var cx = i * B / n + (zufall(i, 1, 91) - 0.5) * 8, r = 10 + zufall(i, 2, 91) * 10;
-      kr.push([cx, 44 - r * 0.6 + 4 * welle(cx, 3, 1), r]);
-      kr.push([cx + B / n / 2, 60, 14]);
-    }
-    klumpenW(im, kr, WOLKE_HELL, { unten: 0.3, minY: 10, maxY: 64 });
-    fuelleUnten(im, 56, WOLKE_HELL[4]);
+    wolkenBank(im, [[28, 12, 19, 28, 91], [44, 9, 13, 20, 92]], 48, WOLKE_HELL);
     konturW(im, 0.35, F('#6e98d0'));
     return im;
   }
@@ -617,23 +671,24 @@
   // THEMA WASSER
   // ===================================================================
   function seetang(im, x0, boden, hoehe, phase, tn) {
-    var spitze = boden - hoehe;
-    for (var y = boden; y >= spitze; y--) {
+    var spitze = boden - hoehe, y;
+    for (y = boden; y >= spitze; y--) {
       var rel = (boden - y) / hoehe;
-      var cx = x0 + Math.sin(y * 0.11 + phase) * 2.5 * (0.3 + rel);
-      setzW(im, cx, y, tn[2]); setzW(im, cx + 1, y, tn[3]);
-      // Blätter, abwechselnd links und rechts
-      var k = Math.floor((boden - y) / 6);
-      if ((boden - y) % 6 === 3 && y > spitze + 2) {
-        var seite = k % 2 ? 1 : -1, lx = cx + (seite > 0 ? 2 : -1);
-        for (var j = 0; j < 4; j++) {
-          var bx = lx + seite * j, by = y - Math.floor(j / 2);
-          setzW(im, bx, by, j < 2 ? tn[0] : tn[1]);
-          setzW(im, bx, by + 1, tn[1]);
+      var cx = Math.round(x0 + Math.sin(y * 0.09 + phase) * 3 * (0.2 + rel));
+      setzW(im, cx, y, tn[1]); setzW(im, cx + 1, y, tn[2]);
+      // Blätter, abwechselnd links und rechts, nach oben kürzer
+      var ab = boden - y;
+      if (ab % 5 === 2 && y > spitze + 3) {
+        var seite = (Math.floor(ab / 5) % 2) ? 1 : -1, len = Math.max(2, Math.round(6 - rel * 3));
+        for (var j = 0; j < len; j++) {
+          var bx = seite > 0 ? cx + 2 + j : cx - 1 - j, by = y - Math.floor(j * 0.6);
+          setzW(im, bx, by, j === len - 1 ? tn[1] : tn[0]);
+          setzW(im, bx, by + 1, j < len - 1 ? tn[2] : 0);
         }
       }
     }
-    setzW(im, x0 + Math.sin(spitze * 0.11 + phase) * 2.5 * 1.3, spitze - 1, tn[0]);
+    var tx = Math.round(x0 + Math.sin(spitze * 0.09 + phase) * 3 * 1.2);
+    setzW(im, tx, spitze - 1, tn[0]); setzW(im, tx + 1, spitze - 1, tn[1]); setzW(im, tx, spitze - 2, tn[0]);
   }
   function wasser1() {
     var im = bild(B, 120), i;
@@ -657,14 +712,22 @@
   }
   function wasser2() {
     var im = bild(B, 96), i;
-    var tang = toene(['#7ae0a8', '#40b08a', '#28866e', '#1c645a']);
-    for (i = 0; i < 16; i++) {
-      var x = i * 16 + zufall(i, 1, 111) * 10;
-      seetang(im, x, 92, 36 + zufall(i, 2, 111) * 48, i * 1.3, tang);
-    }
-    var t = profil(function (x) { return Math.round((70 + 10 * rausch(x, 8, 121) + 5 * rausch(x, 32, 122)) / 2) * 2; });
-    fels(im, t, toene(['#5a8ccc', '#4676b8', '#3a64a2', '#2c528c']), { saat: 12, band: 16, fuge: 8 });
-    dunst(im, F('#2a68c4'), 0.32);
+    var tang = toene(['#90f0b4', '#4cc08e', '#2e9474', '#1e6a5a']);
+    // hintere Tangreihe (dunstiger)
+    var hinten = bild(B, 96);
+    for (i = 0; i < 14; i++) seetang(hinten, i * B / 14 + zufall(i, 1, 112) * 8, 90, 30 + zufall(i, 2, 112) * 34, i * 0.9, tang);
+    dunst(hinten, F('#2a68c4'), 0.45);
+    lege(im, hinten);
+    // Felsbuckel
+    var fb = [];
+    for (i = 0; i < 7; i++) fb.push([i * B / 7 + zufall(i, 1, 113) * 12, 78 + zufall(i, 2, 113) * 6, 9 + zufall(i, 3, 113) * 8]);
+    klumpenW(im, fb, toene(['#6a9ad6', '#5684c4', '#4672b0', '#365e98']), { unten: 0.3, glanz: false });
+    // vordere Tangreihe
+    for (i = 0; i < 11; i++) seetang(im, i * B / 11 + 6 + zufall(i, 1, 111) * 10, 92, 40 + zufall(i, 2, 111) * 46, i * 1.7, tang);
+    var t = profil(function (x) { return Math.round((80 + 5 * rausch(x, 8, 121) + 3 * rausch(x, 32, 122)) / 2) * 2; });
+    fels(im, t, toene(['#5a8ccc', '#4676b8', '#3a64a2', '#2c528c']), { saat: 12, band: 12, fuge: 7 });
+    dunst(im, F('#2a68c4'), 0.25);
+    konturW(im, 0.35, F('#123c8a'));
     return im;
   }
   function koralleAst(im, x, y, laenge, winkel, r, tn, tiefe, saat) {
@@ -809,6 +872,17 @@
     // Mauer
     rechteckW(im, 0, 84, B, 36, st[2]);
     zinnenW(im, 0, 80, B, 4, st);
+    rechteckW(im, 0, 84, B, 1, st[1]);
+    for (i = 0; i < 8; i++) {
+      var px0 = i * 32 + 4;
+      rechteckW(im, px0, 86, 3, 34, st[1]); rechteckW(im, px0, 86, 1, 34, st[0]);
+      // dunkler Bogen zwischen den Pfeilern
+      for (var by = 104; by < 120; by++) for (var bx = px0 + 9; bx < px0 + 25; bx++) {
+        var ddx2 = bx + 0.5 - (px0 + 17), ddy2 = by + 0.5 - 112;
+        if (ddy2 < 0 && ddx2 * ddx2 + ddy2 * ddy2 > 64) continue;
+        setzW(im, bx, by, st[3]);
+      }
+    }
     for (i = 0; i < 12; i++) {
       var fx = i * B / 12 + 9;
       if (zufall(i, 3, 152) < 0.5) { setzW(im, fx, 94, F('#d89848')); setzW(im, fx, 95, F('#a86a3a')); }
@@ -883,7 +957,7 @@
         // Wandleuchter mit Flamme
         rechteckW(im, sx - 2, 26, 4, 2, gold[2]);
         rechteckW(im, sx - 1, 28, 2, 2, gold[2]);
-        leuchten(im, sx, 21, 12, F('#ffb050'), 0.45);
+        leuchten(im, sx, 23, 9, F('#ffb050'), 0.35);
         setzW(im, sx - 1, 25, F('#ffe070')); setzW(im, sx, 25, F('#ffe070'));
         setzW(im, sx - 1, 24, F('#ff9a30')); setzW(im, sx, 24, F('#fff4c0')); setzW(im, sx, 23, F('#ff9a30'));
         setzW(im, sx - 2, 25, F('#e85a20')); setzW(im, sx + 1, 25, F('#e85a20')); setzW(im, sx, 22, F('#e85a20'));
@@ -899,10 +973,10 @@
   function schnee1() {
     var im = bild(B, 120);
     gebirge(im, [[30, 14, 1.0, 1.1], [92, 30, 1.2, 0.9], [150, 8, 0.9, 1.05], [214, 24, 1.1, 1.0]],
-      { hell: F('#b4c8e6'), schatten: F('#96acd4'), schneeH: F('#ffffff'), schneeS: F('#d2e2f6'), kappe: 34, saat: 33, rinnen: true });
+      { hell: F('#b4c8e6'), schatten: F('#96acd4'), schneeH: F('#ffffff'), schneeS: F('#d2e2f6'), kappe: 34, saat: 33 });
     var vorn = bild(B, 120);
     gebirge(vorn, [[62, 54, 0.8, 0.95], [124, 62, 0.9, 0.8], [186, 50, 0.85, 0.9], [244, 60, 0.8, 0.85]],
-      { hell: F('#a8bee2'), schatten: F('#8aa2cc'), schneeH: F('#f6faff'), schneeS: F('#c8daf2'), kappe: 18, saat: 35, rinnen: true });
+      { hell: F('#a8bee2'), schatten: F('#8aa2cc'), schneeH: F('#f6faff'), schneeS: F('#c8daf2'), kappe: 18, saat: 35 });
     lege(im, vorn);
     nebelUnten(im, F('#e4f4ff'), 64, 0.6, 3);
     return im;
@@ -935,20 +1009,13 @@
     var im = bild(B, 64), i;
     var sn = toene(['#ffffff', '#d6e8f8']), tn = toene(['#4e9080', '#336e64', '#24524c']);
     // große Tannen hinter den Schneehügeln
-    var tt = [[30, 44], [120, 52], [134, 36], [214, 46]];
+    var tt = [[30, 42], [120, 46], [134, 34], [214, 44]];
     for (i = 0; i < tt.length; i++) tanne(im, tt[i][0], 48, tt[i][1], tt[i][1] * 0.6, tn, sn, F('#5a4248'));
     // Felsen, die aus dem Schnee ragen
     klumpenW(im, [[76, 44, 7, 6], [84, 46, 5], [176, 46, 6, 5]], toene(['#b8b4cc', '#8c88a8', '#6a6688', '#4c4868']), { unten: 0.2, glanz: false });
     // Schneehügel
     var t = profil(function (x) { return 40 + 7 * welle(x, 2, 0.4) + 4 * welle(x, 5, 1.7) + 1.5 * welle(x, 11, 0.9); });
     huegel(im, t, toene(['#ffffff', '#f0f7ff', '#d8e8f8', '#bcd2ee', '#a6c0e6']), 7);
-    // verschneite Büsche
-    var bu = [[58, 4], [150, 3], [238, 4]];
-    for (i = 0; i < bu.length; i++) {
-      var kr = [];
-      for (var k = 0; k < bu[i][1]; k++) kr.push([bu[i][0] + k * 6, t[(bu[i][0] + k * 6) % B] - 2 + (k % 2), 4.5]);
-      klumpenW(im, kr, toene(['#ffffff', '#f4faff', '#d4e6f8', '#aec8ea']), { unten: 0.3 });
-    }
     // Glitzer
     for (i = 0; i < 26; i++) {
       var gx = Math.floor(zufall(i, 1, 171) * B), gy = Math.round(t[gx]) + 3 + Math.floor(zufall(i, 2, 171) * 14);
@@ -1052,15 +1119,15 @@
       'KKK.....'
     ],
     hud_skull: [
-      '.K..K..K.',
-      'KoKKPKKoK',
+      '.........',
+      '..K.K.K..',
+      '.KPKPKoK.',
       'KPPPPPPoK',
       'KPKKPKKoK',
       'KPPPPPPoK',
-      'KPPKKKouK',
-      'KoouuuuuK',
-      '.KKKKKKK.',
-      '.........'
+      'KoPPKPPuK',
+      '.KoouuuK.',
+      '..KKKKK..'
     ],
     hud_brezel: [
       '............',
@@ -1077,18 +1144,18 @@
       '....KKKK....'
     ],
     hud_pepper: [
-      '.....KK.....',
-      '....KeEK....',
-      '...KKEKKK...',
-      '..KRRRRRrK..',
-      '..KRWRRRrK..',
-      '..KRRRRRrK..',
-      '...KRRRRrK..',
-      '...KRRRRrK..',
-      '....KRRrrK..',
-      '.....KRrK...',
-      '......KrK...',
-      '.......K....'
+      '........KK..',
+      '.......KeEK.',
+      '......KEeK..',
+      '...KKKKEK...',
+      '..KRRRRRK...',
+      '.KRWWRRrK...',
+      '.KRWRRRrK...',
+      'KRRRRRrK....',
+      'KRRRRrK.....',
+      'KRRrrK......',
+      '.KrrK.......',
+      '..KK........'
     ],
     hud_lock: [
       '..KKKKK..',
@@ -1182,20 +1249,21 @@
     for (var s = 0; s < 3; s++) for (var t = 0; t < themen.length; t++) neu('bg_' + themen[t] + '_' + (s + 1), maler[themen[t]][s]());
     for (var name in HUD) neu(name, hudBild(name, HUD[name]));
 
-    // Regal-Packen (Reihenfolge stabil: Ebenen zuerst, dann HUD)
-    var breite = 512, x = 0, y = 0, regalH = 0, i;
+    // Packen: Ebenen (256 breit) untereinander links, HUD-Symbole als Regal rechts
+    var breite = 512, i, y = 0, hx = B + 1, hy = 0, hRegal = 0;
     for (i = 0; i < liste.length; i++) {
       var e = liste[i];
-      if (x + e.im.w > breite || (regalH && e.im.h !== regalH && e.im.w === B)) { x = 0; y += regalH + 1; regalH = 0; }
-      e.x = x; e.y = y;
-      x += e.im.w + 1;
-      if (e.im.h > regalH) regalH = e.im.h;
+      if (e.im.w === B) { e.x = 0; e.y = y; y += e.im.h + 1; continue; }
+      if (hx + e.im.w > breite) { hx = B + 1; hy += hRegal + 1; hRegal = 0; }
+      e.x = hx; e.y = hy; hx += e.im.w + 1;
+      if (e.im.h > hRegal) hRegal = e.im.h;
     }
-    var hoehe = Math.min(2048, y + regalH);
+    var hoehe = Math.min(2048, Math.max(y - 1, hy + hRegal));
     var canvas = document.createElement('canvas');
     canvas.width = breite; canvas.height = hoehe;
     var ctx = canvas.getContext('2d');
     var bilddaten = ctx.createImageData(breite, hoehe), px = bilddaten.data;
+    var px32 = new Uint32Array(px.buffer), kleinEndig = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
     var frames = {};
     for (i = 0; i < liste.length; i++) {
       var f = liste[i], im = f.im, d = im.d;
@@ -1203,8 +1271,9 @@
       for (var yy = 0; yy < im.h; yy++) for (var xx = 0; xx < im.w; xx++) {
         var c = d[yy * im.w + xx];
         if (!c) continue;
-        var o = ((f.y + yy) * breite + f.x + xx) * 4;
-        px[o] = (c >>> 16) & 255; px[o + 1] = (c >>> 8) & 255; px[o + 2] = c & 255; px[o + 3] = (c >>> 24) & 255;
+        var o = (f.y + yy) * breite + f.x + xx;
+        if (kleinEndig) px32[o] = 0xff000000 | ((c & 255) << 16) | (c & 0xff00) | ((c >> 16) & 255);
+        else { px[o * 4] = (c >> 16) & 255; px[o * 4 + 1] = (c >> 8) & 255; px[o * 4 + 2] = c & 255; px[o * 4 + 3] = 255; }
       }
     }
     ctx.putImageData(bilddaten, 0, 0);

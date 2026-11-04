@@ -1474,8 +1474,7 @@
       const row = A.rows[r];
       for (let c = c0; c <= c1; c++) {
         const ch = row[c];
-        if (A.water && r > A.waterTop && (ch === '.' || ch === 'o')) R.spr('t_water', c * T, r * T);
-        if (ch === '.' || ch === ' ') continue;
+        if (ch === '.' || ch === ' ' || (A.water && ch === 'w')) continue;   // Unterwasser: Hintergrund scheint durch
         const f = tileFrame(ch, c, r, theme);
         if (!f) continue;
         let oy = 0;
