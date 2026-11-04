@@ -1,0 +1,17 @@
+{
+  "name": "domnic-dash-desktop",
+  "productName": "Domnic Dash",
+  "version": "1.0.0",
+  "description": "Domnic Dash – Desktop-Version (offline)",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "pack:win": "electron-packager . \"Domnic Dash\" --platform=win32 --arch=x64 --out=../release --overwrite --asar --ignore=\"^/release\""
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@electron/packager": "20.3.0",
+    "electron": "45.2.0"
+  }
+}

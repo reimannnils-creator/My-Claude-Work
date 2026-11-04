@@ -1,0 +1,18 @@
+{
+  "name": "domnic-dash",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Domnic Dash – 3D Endless Runner (offline, PC, Tastatur/Maus/Touch)",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.0"
+  }
+}

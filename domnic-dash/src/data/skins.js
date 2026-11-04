@@ -1,0 +1,53 @@
+// Katalog der spielbaren Kugeln ("Skins"). Gemeinsame Quelle für Gameplay, UI und Grafik.
+// Die 3D-Optik jeder Kugel wird in src/art/ball/ anhand der id gebaut.
+// ability.type wird in src/game/ ausgewertet:
+//   dashCharge(+%), startShield, magnetDuration(+%), enemyScore(+%), scoreBonus(+%), halfLoss,
+//   powerupChance(+%), shardBonus(+%), dashDuration(+%), prismChance(+%), freeRevive(n), headStart(m), comboBonus(+%)
+export const SKINS = [
+  { id: 'domnic',  name: 'Domnic',   tagline: 'Der Original-Flitzer',      price: 0,     currency: 'shards',
+    colors: ['#1f6bff', '#39e6ff'], rarity: 'common',
+    ability: { type: 'dashCharge', value: 15, text: 'Dash-Leiste lädt 15 % schneller' } },
+  { id: 'magma',   name: 'Magma',    tagline: 'Glühender Vulkankern',      price: 4000,  currency: 'shards',
+    colors: ['#2a120c', '#ff5a1f'], rarity: 'rare',
+    ability: { type: 'startShield', value: 1, text: 'Startet jeden Lauf mit Schild' } },
+  { id: 'frost',   name: 'Frost',    tagline: 'Kristallklar & eiskalt',    price: 4000,  currency: 'shards',
+    colors: ['#bfe9ff', '#5fb8ff'], rarity: 'rare',
+    ability: { type: 'magnetDuration', value: 40, text: 'Magnet hält 40 % länger' } },
+  { id: 'volt',    name: 'Volt',     tagline: 'Unter Hochspannung',        price: 7500,  currency: 'shards',
+    colors: ['#16161c', '#ffe23a'], rarity: 'rare',
+    ability: { type: 'enemyScore', value: 100, text: 'Bots geben doppelte Punkte' } },
+  { id: 'toxin',   name: 'Toxin',    tagline: 'Leuchtet im Dunkeln',       price: 7500,  currency: 'shards',
+    colors: ['#0d2412', '#7dff3a'], rarity: 'rare',
+    ability: { type: 'powerupChance', value: 35, text: '35 % mehr Power-ups auf der Strecke' } },
+  { id: 'chrome',  name: 'Chrom',    tagline: 'Spiegelpoliert',            price: 12000, currency: 'shards',
+    colors: ['#d9dde6', '#8a93a6'], rarity: 'epic',
+    ability: { type: 'halfLoss', value: 50, text: 'Verliert bei Treffern nur die Hälfte der Splitter' } },
+  { id: 'nebula',  name: 'Nebula',   tagline: 'Eine Galaxie zum Mitnehmen', price: 15000, currency: 'shards',
+    colors: ['#1a0b3d', '#c45bff'], rarity: 'epic',
+    ability: { type: 'scoreBonus', value: 15, text: '+15 % Punkte in jedem Lauf' } },
+  { id: 'aurum',   name: 'Aurum',    tagline: 'Pures, graviertes Gold',    price: 20000, currency: 'shards',
+    colors: ['#6b4a00', '#ffd34d'], rarity: 'epic',
+    ability: { type: 'shardBonus', value: 25, text: '+25 % Splitter am Laufende' } },
+  { id: 'gridline',name: 'Gridline', tagline: 'Schwarzes Glas, Neonadern', price: 25,    currency: 'prisms',
+    colors: ['#05060a', '#00f0ff'], rarity: 'epic',
+    ability: { type: 'dashDuration', value: 40, text: 'Dash dauert 40 % länger' } },
+  { id: 'disco',   name: 'Disco',    tagline: 'Tausend Spiegelkacheln',    price: 30,    currency: 'prisms',
+    colors: ['#c9c9d6', '#ff4fd8'], rarity: 'legendary',
+    ability: { type: 'comboBonus', value: 50, text: 'Kombo- und Trick-Punkte +50 %' } },
+  { id: 'prisma',  name: 'Prisma',   tagline: 'Schillert in allen Farben', price: 40,    currency: 'prisms',
+    colors: ['#ffffff', '#7af7ff'], rarity: 'legendary',
+    ability: { type: 'prismChance', value: 100, text: 'Findet doppelt so viele Prismen' } },
+  { id: 'solaris', name: 'Solaris',  tagline: 'Eine kleine, wütende Sonne', price: 50,   currency: 'prisms',
+    colors: ['#ff8a00', '#fff3a0'], rarity: 'legendary',
+    ability: { type: 'headStart', value: 400, text: 'Gratis-Turbostart über 400 m' } },
+  { id: 'phantom', name: 'Phantom',  tagline: 'Rauch, Schatten, Stille',   price: 75,    currency: 'prisms',
+    colors: ['#0b0614', '#8f5bff'], rarity: 'legendary',
+    ability: { type: 'freeRevive', value: 1, text: '1 Gratis-Wiederbelebung pro Lauf' } },
+];
+export const SKIN_BY_ID = Object.fromEntries(SKINS.map((s) => [s.id, s]));
+export const RARITY = {
+  common: { name: 'Standard', color: '#9fb3c8' },
+  rare: { name: 'Selten', color: '#4fb3ff' },
+  epic: { name: 'Episch', color: '#c45bff' },
+  legendary: { name: 'Legendär', color: '#ffb02e' },
+};
