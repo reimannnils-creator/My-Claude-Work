@@ -11,7 +11,7 @@
 //            │           └ extrasG (Korona / Schatten-Aura)
 //            ├ fxRoot (Schild, Dash, Magnet, x2, Homing-Ring, Schrumpf-Ring)
 //            └ trail (Weltraum-Band, wandert mit st.scroll)
-import * as THREE from 'three';
+import * as E from '../../engine/index.js';
 import { BALL_RADIUS, BALL_RADIUS_SHRUNK } from '../../core/config.js';
 import { U, makeShellMaterial } from './shell.js';
 import { SKIN_ART } from './skinDefs.js';
@@ -19,7 +19,6 @@ import { createFaceMaterial, applyFaceConfig, getFaceGeometry } from './face.js'
 import { createExtra } from './extras.js';
 import { createBallFX } from './fx.js';
 import { createTrail } from './trail.js';
-import { registerEnvMaterial, setFallbackEnv, sceneHasEnvironment } from './env.js';
 
 export { SKIN_ART };
 
@@ -31,7 +30,7 @@ const DEFAULT_ST = {};
 const shellCache = new Map();
 let shellGeo = null;
 function getShellGeometry() {
-  if (!shellGeo) shellGeo = new THREE.SphereGeometry(1, 96, 64);
+  if (!shellGeo) shellGeo = E.geo.sphere(1, 96, 64);
   return shellGeo;
 }
 export function getShellMaterial(id) {
@@ -40,7 +39,6 @@ export function getShellMaterial(id) {
   if (!m) {
     const art = SKIN_ART[key];
     m = makeShellMaterial({ id: key, ...art.shell });
-    registerEnvMaterial(m);
     shellCache.set(key, m);
   }
   return m;
@@ -55,32 +53,31 @@ function easeInOut(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2
 export function ballRadius(shrink = 0) { return BALL_RADIUS + (BALL_RADIUS_SHRUNK - BALL_RADIUS) * smooth01(shrink); }
 
 export function createBall(skinId = 'domnic') {
-  const object3d = new THREE.Group();
+  const object3d = new E.Group();
   object3d.name = 'ball';
-  const squashG = new THREE.Group();
-  const leanG = new THREE.Group();
-  const trickG = new THREE.Group();
-  const rollG = new THREE.Group();
-  const extrasG = new THREE.Group();
+  const squashG = new E.Group();
+  const leanG = new E.Group();
+  const trickG = new E.Group();
+  const rollG = new E.Group();
+  const extrasG = new E.Group();
   object3d.add(squashG);
   squashG.add(leanG);
   leanG.add(trickG);
   trickG.add(rollG, extrasG);
 
-  const shell = new THREE.Mesh(getShellGeometry(), getShellMaterial(skinId));
+  const shell = new E.Mesh(getShellGeometry(), getShellMaterial(skinId));
   shell.castShadow = true;
   shell.receiveShadow = false;
   shell.name = 'ball-shell';
   rollG.add(shell);
 
   const { material: faceMat, uniforms: faceU } = createFaceMaterial(U.time);
-  registerEnvMaterial(faceMat);
-  const face = new THREE.Mesh(getFaceGeometry(), faceMat);
+  const face = new E.Mesh(getFaceGeometry(), faceMat);
   face.renderOrder = 1;
   face.name = 'ball-face';
   trickG.add(face);
 
-  const fxRoot = new THREE.Group();
+  const fxRoot = new E.Group();
   fxRoot.name = 'ball-fx-root';
   object3d.add(fxRoot);
   const fx = createBallFX(U.time);
@@ -100,11 +97,11 @@ export function createBall(skinId = 'domnic') {
   let leanS = 0, homingS = 0;
   let trickKind = null, trickT = 0, trickActive = false, lastTrickInput = null;
   let blinkT = 1.5, blinkPhase = -1, doubleBlink = false;
-  const look = new THREE.Vector2(), lookTarget = new THREE.Vector2();
+  const look = new E.Vector2(), lookTarget = new E.Vector2();
   let saccadeT = 0;
   const mood = [0, 0, 0, 0];
   const moodTarget = [0, 0, 0, 0];
-  let rearPhase = 0, envCheckT = 0, invulnClock = 0;
+  let rearPhase = 0, invulnClock = 0;
   let hopT = 2.0, hopPhase = -1;
   let menuHappyT = 0;
 
@@ -137,10 +134,6 @@ export function createBall(skinId = 'domnic') {
     const menu = !!st.menu;
     const speed = st.speed || 0;
     const scroll = st.scroll ?? speed * dt;
-
-    // Umgebung prüfen (selten)
-    envCheckT -= dt;
-    if (envCheckT <= 0) { envCheckT = 0.5; setFallbackEnv(!sceneHasEnvironment(object3d)); }
 
     // ── Radius / Schrumpfen ──
     shrinkS = damp(shrinkS, st.shrink || 0, 18, dt);
@@ -320,6 +313,12 @@ export function createBall(skinId = 'domnic') {
       fx.group.traverse((o) => { vis.push([o, o.visible]); o.visible = true; });
       vis.push([trail.mesh, trail.mesh.visible]); trail.mesh.visible = true;
       try { renderer.compile(scene, camera); } finally { for (const [o, v] of vis) o.visible = v; }
+    },
+    /** Optional: alle 13 Skin-Shader vorab kompilieren (z. B. im Ladebildschirm). */
+    warmupSkins(renderer, scene, camera) {
+      const cur = skin;
+      for (const id of Object.keys(SKIN_ART)) { shell.material = getShellMaterial(id); renderer.compile(scene, camera); }
+      skin = null; setSkin(cur);
     },
   };
 }

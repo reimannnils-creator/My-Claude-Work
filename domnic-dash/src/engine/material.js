@@ -208,7 +208,7 @@ let hookIds = new Map();
 export function prepHooks(mat) {
   if (mat._hookPrep) return mat._hookPrep;
   const h = mat.hooks;
-  if (!h) return (mat._hookPrep = { id: 0, vh: '', v: '', fh: '', f: '', fe: '', world: false, obj: false });
+  if (!h) return (mat._hookPrep = { id: 0, vh: '', v: '', fh: '', f: '', fe: '', world: false, obj: false, names: [] });
   const vh = h.vertexHead || '', v = h.vertex || '', fh = h.fragmentHead || '', f = h.fragment || '', fe = h.fragmentEnd || '';
   const all = vh + v + fh + f + fe;
   const decl = uniformDecls(h.uniforms, all);
@@ -217,7 +217,7 @@ export function prepHooks(mat) {
   if (!id) { id = hookIds.size + 1; hookIds.set(key, id); }
   return (mat._hookPrep = {
     id, vh: decl + vh, v, fh: decl + fh, f, fe,
-    world: /\bvWorldPos\b/.test(all), obj: /\bvObj(Pos|Normal)\b/.test(all),
+    world: /\bvWorldPos\b/.test(all), obj: /\bvObj(Pos|Normal)\b/.test(all), names: Object.keys(h.uniforms || {}),
   });
 }
 

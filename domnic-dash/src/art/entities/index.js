@@ -4,7 +4,7 @@
 // homing_reticle): Ursprung = Objektmitte. Front = +Z (zum Spieler).
 // Geometrien/Materialien sind pro kind+zone geteilt (Cache); dispose() entfernt nur das Objekt
 // (und eigene Instanz-Materialien), geteilte Ressourcen bleiben für weitere Instanzen erhalten.
-import { Group } from 'three';
+import { Group } from '../../engine/index.js';
 import { makeShard, makePrism, makePowerup, PU_COLORS } from './pickups.js';
 import { makeObstacle, updatePulse } from './obstacles.js';
 import { makeCrawler, makeFlyer, makeSpiked, makeRoller } from './bots.js';

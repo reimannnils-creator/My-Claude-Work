@@ -1,13 +1,12 @@
 // Leucht-Trail hinter der Kugel: Band aus Weltpunkten, das mit st.scroll nach +Z wandert.
 // Das Mesh hängt an object3d (nur Translation); Vertex-Positionen = Weltpunkt - Kugelposition.
 // Das Band richtet sich im Vertex-Shader zur Kamera aus. Keine Allokationen pro Frame.
-import * as THREE from 'three';
-import { BEND_GLSL } from '../../core/bend.js';
+import * as E from '../../engine/index.js';
 
 const N = 44;
 
 const VERT = /* glsl */ `
-${BEND_GLSL}
+${E.glsl.bend}
 attribute vec3 aNext;
 attribute float aSide;
 attribute float aT;
@@ -36,7 +35,7 @@ const FRAG = /* glsl */ `
 uniform vec3 uCol;
 uniform vec3 uCol2;
 uniform float uAlpha;
-uniform float uTime;
+uniform float uBT;
 varying float vT;
 varying float vSide;
 void main() {
@@ -44,41 +43,39 @@ void main() {
   float core = pow(across, 6.0);
   float soft = pow(across, 1.6);
   float fade = pow(clamp(1.0 - vT, 0.0, 1.0), 1.7);
-  float flick = 0.85 + 0.15 * sin(vT * 40.0 - uTime * 30.0);
+  float flick = 0.85 + 0.15 * sin(vT * 40.0 - uBT * 30.0);
   vec3 col = mix(uCol, uCol2, smoothstep(0.0, 0.9, vT));
   vec3 c = col * soft * 0.9 * flick + vec3(1.0) * core * 0.9 * (1.0 - vT);
   gl_FragColor = vec4(c * fade * uAlpha, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
 }`;
 
 export function createTrail(timeUniform) {
-  const geo = new THREE.BufferGeometry();
+  const geo = new E.Geometry();
   const pos = new Float32Array(N * 2 * 3);
   const nxt = new Float32Array(N * 2 * 3);
   const side = new Float32Array(N * 2);
   const tt = new Float32Array(N * 2);
   for (let i = 0; i < N; i++) { side[i * 2] = -1; side[i * 2 + 1] = 1; }
-  const idx = [];
-  for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-  const posAttr = new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
-  const nxtAttr = new THREE.BufferAttribute(nxt, 3).setUsage(THREE.DynamicDrawUsage);
-  const tAttr = new THREE.BufferAttribute(tt, 1).setUsage(THREE.DynamicDrawUsage);
-  geo.setAttribute('position', posAttr);
-  geo.setAttribute('aNext', nxtAttr);
-  geo.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
-  geo.setAttribute('aT', tAttr);
+  const idx = new Uint16Array((N - 1) * 6);
+  for (let i = 0; i < N - 1; i++) { const a = i * 2, o = i * 6; idx[o] = a; idx[o + 1] = a + 1; idx[o + 2] = a + 2; idx[o + 3] = a + 1; idx[o + 4] = a + 3; idx[o + 5] = a + 2; }
+  geo.setAttribute('position', pos, 3);
+  geo.setAttribute('aNext', nxt, 3);
+  geo.setAttribute('aSide', side, 1);
+  geo.setAttribute('aT', tt, 1);
   geo.setIndex(idx);
+  const posAttr = geo.getAttribute('position').setUsage('dynamic');
+  const nxtAttr = geo.getAttribute('aNext').setUsage('dynamic');
+  const tAttr = geo.getAttribute('aT').setUsage('dynamic');
   const uniforms = {
-    uCol: { value: new THREE.Color('#39e6ff') }, uCol2: { value: new THREE.Color('#1f6bff') },
-    uAlpha: { value: 0 }, uWidth: { value: 0.3 }, uTime: timeUniform,
+    uCol: { value: new E.Color('#39e6ff') }, uCol2: { value: new E.Color('#1f6bff') },
+    uAlpha: { value: 0 }, uWidth: { value: 0.3 }, uBT: timeUniform,
   };
-  const mat = new THREE.ShaderMaterial({
-    uniforms, vertexShader: VERT, fragmentShader: FRAG,
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  const mat = new E.ShaderMaterial({
+    uniforms, vertex: VERT, fragment: FRAG,
+    transparent: true, depthWrite: false, blending: 'additive', side: 'double',
   });
   mat.name = 'ball-trail';
-  const mesh = new THREE.Mesh(geo, mat);
+  const mesh = new E.Mesh(geo, mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 4;
   mesh.name = 'ball-trail';

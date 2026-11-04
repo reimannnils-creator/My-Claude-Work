@@ -18,7 +18,7 @@ vec3 ddSeam(vec3 p) {
 float ddHeight(vec3 p, float px) {
   vec3 s = ddSeam(p);
   float pin = 1.0 - smoothstep(0.004, 0.012 + px, s.y);
-  return -0.02 * smoothstep(0.052, 0.02, s.x) + 0.0025 * pin;
+  return -0.02 * smoothstep(0.058, 0.022, s.x) + 0.0025 * pin;
 }
 DDSurf ddSkin(DDCtx c) {
   DDSurf s = ddSurfDefault();
@@ -27,17 +27,17 @@ DDSurf ddSkin(DDCtx c) {
   float d = sm.x;
   float aa = c.px * 1.3;
   float side = step(0.0, sm.z);
-  float groove = 1.0 - smoothstep(0.05 - aa, 0.05 + aa, d);
-  float core = 1.0 - smoothstep(0.0, 0.018 + aa, d);
+  float groove = 1.0 - smoothstep(0.056 - aa, 0.056 + aa, d);
+  float core = 1.0 - smoothstep(0.0, 0.024 + aa, d);
   float pin = 1.0 - smoothstep(0.006, 0.006 + aa * 1.2, sm.y);
-  vec3 fl = ddHash33(floor(p * 150.0));
+  vec3 fl = ddHash33(floor(p * 120.0));
   float flakeVis = 1.0 - smoothstep(0.004, 0.012, c.px);
   vec3 cobalt = vec3(0.012, 0.15, 1.0);
   vec3 deep = vec3(0.004, 0.035, 0.36);
   vec3 base = mix(deep, cobalt, side) * (0.88 + 0.12 * p.y);
-  s.albedo = base * (1.0 + (fl.x - 0.5) * 0.7 * flakeVis);
+  s.albedo = base * (1.0 + (fl.x - 0.5) * 0.35 * flakeVis);
   s.metal = 0.6;
-  s.rough = 0.3 + (fl.y - 0.5) * 0.24 * flakeVis;
+  s.rough = 0.28 + (fl.y - 0.5) * 0.14 * flakeVis;
   s.albedo = mix(s.albedo, vec3(0.55, 0.85, 1.0), pin * 0.9);
   s.metal = mix(s.metal, 1.0, pin);
   s.rough = mix(s.rough, 0.18, pin);
@@ -47,7 +47,7 @@ DDSurf ddSkin(DDCtx c) {
   float pulse = pow(0.5 + 0.5 * sin(t * 3.0 - uBT * 3.4), 10.0);
   float breathe = 0.8 + 0.2 * sin(uBT * 2.4);
   vec3 cyan = vec3(0.05, 0.78, 1.0);
-  s.emissive = cyan * core * (2.2 * breathe + 5.0 * pulse) + cyan * groove * 0.25 * breathe;
+  s.emissive = cyan * core * (2.6 * breathe + 5.5 * pulse) + cyan * groove * 0.35 * breathe;
   return s;
 }`;
 
@@ -357,14 +357,14 @@ float ddHeight(vec3 p, float px) { return ddAurum(p, px).x; }
 DDSurf ddSkin(DDCtx c) {
   DDSurf s = ddSurfDefault();
   vec4 a = ddAurum(c.p, c.px);
-  vec3 gold = vec3(1.0, 0.72, 0.29);
-  vec3 rose = vec3(1.0, 0.6, 0.32);
+  vec3 gold = vec3(1.0, 0.7, 0.24);
+  vec3 rose = vec3(1.0, 0.56, 0.26);
   s.albedo = mix(gold, rose, a.w * (1.0 - a.z) * 0.35) * (1.0 - 0.45 * clamp(a.y, 0.0, 1.0));
   s.metal = 1.0;
   s.rough = mix(0.16, 0.38, clamp(a.y, 0.0, 1.0)) - 0.1 * a.z;
   vec3 cu = ddCubeUV(c.p);
   float tw = pow(max(0.0, sin(uBT * 1.3 + cu.z * 1.7)), 30.0);
-  s.emissive = vec3(1.0, 0.8, 0.45) * a.z * tw * 2.0;
+  s.emissive = vec3(1.0, 0.8, 0.45) * a.z * tw * 2.0 + gold * (0.045 + 0.05 * pow(c.fres, 2.0)) * (1.0 - 0.6 * clamp(a.y, 0.0, 1.0));
   return s;
 }`;
 
@@ -468,9 +468,9 @@ DDSurf ddSkin(DDCtx c) {
   DDSurf s = ddSurfDefault();
   vec3 p = c.p;
   vec3 cp;
-  vec3 v = ddVoronoi(p * 2.3, 0.8, cp);
-  float aa = c.px * 2.3 * 1.4;
-  float edge = 1.0 - smoothstep(0.0, 0.028 + aa, v.x);
+  vec3 v = ddVoronoi(p * 3.0, 0.8, cp);
+  float aa = c.px * 3.0 * 1.4;
+  float edge = 1.0 - smoothstep(0.0, 0.03 + aa, v.x);
   vec3 fn = normalize(cp + 1e-4);
   s.nObj = fn;
   s.nMix = 0.9 * (1.0 - edge);
@@ -485,7 +485,7 @@ DDSurf ddSkin(DDCtx c) {
   s.rough = 0.05;
   vec3 rainbow = ddHue(fract(v.z + uBT * 0.04 + dot(p, vec3(0.25, 0.4, 0.15))));
   float tw = pow(max(0.0, sin(uBT * (1.0 + 2.0 * v.z) + v.z * 50.0)), 20.0);
-  s.emissive = rainbow * (0.1 + 0.35 * pow(c.fres, 2.0)) + mix(vec3(1.0), rainbow, 0.6) * edge * 0.9 + rainbow * tw * 1.2 * (1.0 - edge);
+  s.emissive = rainbow * (0.08 + 0.3 * pow(c.fres, 2.0)) + mix(vec3(1.0), rainbow, 0.5) * edge * 1.6 + rainbow * tw * 1.6 * (1.0 - edge) + vec3(0.8, 0.9, 1.0) * pow(c.fres, 4.0) * 0.5;
   return s;
 }`;
 

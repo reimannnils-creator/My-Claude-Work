@@ -180,6 +180,16 @@ const beam = new E.Mesh(E.geo.cylinder(0.25, 0.6, 6, 24, 1, true), new E.UnlitMa
 beam.position.set(6.3, 3, -6.5);
 scene.add(beam);
 
+// Leuchtschild (emissiveMap aus Canvas-Text)
+const signTex = canvasTex(256, (g, s) => {
+  g.fillStyle = '#000'; g.fillRect(0, 0, s, s);
+  g.strokeStyle = '#ff3fa8'; g.lineWidth = 10; g.strokeRect(14, 70, s - 28, s - 140);
+  g.fillStyle = '#5ff2ff'; g.font = 'bold 64px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DASH', s / 2, s / 2);
+});
+const sign = new E.Mesh(E.geo.planeXY(2.2, 2.2), new E.LitMaterial({ color: 0x111111, roughness: 0.3, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 3, side: 'double' }));
+sign.position.set(0, 3.7, -7.2);
+scene.add(sign);
+
 // Punktlichter
 const pl1 = new E.PointLight(0xff4a20, 6, 6); pl1.position.set(-6.2, 1.8, -4.4);
 const pl2 = new E.PointLight(0x30c8ff, 8, 7); pl2.position.set(6.3, 1.2, -5);
@@ -250,7 +260,10 @@ canvas.addEventListener('pointerdown', () => { r.post.speed = r.post.speed ? 0 :
 resize();
 window.__q = (q) => { r.setQuality(q); resize(); };
 window.addEventListener('keydown', (e) => { const q = { 1: 'low', 2: 'medium', 3: 'high', 4: 'ultra' }[e.key]; if (q) window.__q(q); if (e.key === 's') r.post.speed = r.post.speed ? 0 : 1; if (e.key === 'f') r.post.flashAlpha = 0.8; });
-window.__engine = { E, r, scene, camera, makeThumb };
+window.__engine = { E, r, scene, camera, makeThumb, ready: false };
+// #still: nach einigen Bildern anhalten (für Screenshots auf ausgelasteten Rechnern)
+const still = location.hash.includes('still');
+let frameNo = 0;
 window.__dd = { pipeline: { stats: { fps: 0 } } };
 window.__lose = () => r._debugLoseContext(400);
 document.addEventListener('visibilitychange', () => { paused = document.hidden; });
@@ -264,6 +277,10 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   acc += dt; frames++; if (acc > 0.5) { fps = Math.round(frames / acc); acc = 0; frames = 0; window.__dd.pipeline.stats.fps = fps; }
   if (paused) return;
+  if (still && frameNo > 6) { window.__engine.ready = true; return; }
+  frameNo++;
+  if (!still && frameNo > 6) window.__engine.ready = true;
+  if (still) { r.autoTime = false; r.time = 2.5 + frameNo * 0.016; }
   const t = r.time;
   shapes.forEach((m, i) => { if (m.name !== 'ring' && m.name !== 'disc') m.rotation.y = t * 0.5 + i; });
   ringsG.rotation.x = t * 0.7; ringsG.rotation.z = t * 0.4;

@@ -20,7 +20,29 @@ const SIDE = { front: 1, back: 2, double: 0 };
 const tonemapJS = (x) => (x * (x + 0.1)) / (x * (x + 0.1733) + 0.2017);
 const encodeJS = (x) => Math.sqrt(Math.max(0, x) / (1 + Math.max(0, x)));
 
-// Sortierung
+// Sortierung ohne Allokation (Insertion-Sort für kleine Bereiche, sonst Quicksort in place)
+function sortInPlace(a, cmp, lo = 0, hi = a.length - 1) {
+  while (hi - lo > 16) {
+    const mid = (lo + hi) >> 1;
+    if (cmp(a[mid], a[lo]) < 0) { const t = a[mid]; a[mid] = a[lo]; a[lo] = t; }
+    if (cmp(a[hi], a[lo]) < 0) { const t = a[hi]; a[hi] = a[lo]; a[lo] = t; }
+    if (cmp(a[hi], a[mid]) < 0) { const t = a[hi]; a[hi] = a[mid]; a[mid] = t; }
+    const pv = a[mid];
+    let i = lo, j = hi;
+    while (i <= j) {
+      while (cmp(a[i], pv) < 0) i++;
+      while (cmp(a[j], pv) > 0) j--;
+      if (i <= j) { const t = a[i]; a[i] = a[j]; a[j] = t; i++; j--; }
+    }
+    if (j - lo < hi - i) { sortInPlace(a, cmp, lo, j); lo = i; } else { sortInPlace(a, cmp, i, hi); hi = j; }
+  }
+  for (let i = lo + 1; i <= hi; i++) {
+    const v = a[i]; let j = i - 1;
+    while (j >= lo && cmp(a[j], v) > 0) { a[j + 1] = a[j]; j--; }
+    a[j + 1] = v;
+  }
+}
+const NO_LIGHTS = [];
 function sortOpaque(a, b) {
   return a.order - b.order || a.progId - b.progId || a.matId - b.matId || a.z - b.z;
 }
@@ -179,7 +201,7 @@ export class Renderer {
       g.uEnvP.set(0.03, am ? am.intensity ?? 1 : 1, 0, 0);
     }
     // Punktlichter (Position gebogen, damit sie zur gebogenen Geometrie passen)
-    const pls = scene.pointLights || [];
+    const pls = scene.pointLights || NO_LIGHTS;
     let n = 0;
     for (let i = 0; i < pls.length && n < 4; i++) {
       const l = pls[i];
@@ -206,8 +228,8 @@ export class Renderer {
     this._nItems = 0;
     this._opaque.length = 0; this._transparent.length = 0; this._casters.length = 0;
     this.info.culled = 0;
-    const ve = camera.viewMatrix.elements;
-    this._ve = ve;
+    this._ve = camera.viewMatrix.elements;
+    this._bendK = Math.sqrt(bend.h * bend.h + bend.v * bend.v);
     this._wantShadow = wantShadow;
     this._walk(scene);
   }
@@ -241,7 +263,7 @@ export class Renderer {
     const d = Math.max(0, (bend.refZ - cz) - bend.start);
     if (!(mat.noBend || (mat.userData && mat.userData.noBend))) {
       bx += bend.h * d * d; by += bend.v * d * d;
-      r += Math.hypot(bend.h, bend.v) * (2 * d * r + r * r);
+      r += this._bendK * (2 * d * r + r * r);
     }
     if (cull && !this._frustum.intersectsSphere(bx, by, cz, r)) { this.info.culled++; return; }
     const ve = this._ve;
@@ -264,15 +286,15 @@ export class Renderer {
     let r;
     if (prog.lastMat === mat && prog.lastPass === this._pass) {
       // gleiche Werte schon gesetzt – nur Texturen erneut binden (Einheiten werden geteilt)
-      if (prog.samplers === undefined) { prog.samplers = []; for (const rec of u.values()) if (rec.unit >= 0 && !this._globalNames.includes(rec.name)) prog.samplers.push(rec); }
+      if (prog.samplers === undefined) prog.samplers = prog.recList.filter((rec) => rec.unit >= 0 && !this._globalNames.includes(rec.name));
       for (let i = 0; i < prog.samplers.length; i++) { const rec = prog.samplers[i]; core.setUniform(rec, this._matValue(mat, rec.name)); }
       return;
     }
     prog.lastMat = mat; prog.lastPass = this._pass;
     if (mat.isShaderMaterial) {
-      const un = mat.uniforms;
-      for (const rec of u.values()) {
-        const e = un[rec.name];
+      const un = mat.uniforms, list = prog.recList;
+      for (let i = 0; i < list.length; i++) {
+        const rec = list[i], e = un[rec.name];
         if (e !== undefined && !this._isGlobal(rec.name)) core.setUniform(rec, e && e.value !== undefined ? e.value : e);
       }
       return;
@@ -309,7 +331,10 @@ export class Renderer {
       if ((r = u.get('roughnessMap'))) core.setUniform(r, mat.roughnessMap);
     }
     const h = mat.hooks;
-    if (h && h.uniforms) for (const name in h.uniforms) { if ((r = u.get(name))) core.setUniform(r, h.uniforms[name].value); }
+    if (h && h.uniforms) {
+      const names = prepHooks(mat).names;
+      for (let i = 0; i < names.length; i++) { const e = h.uniforms[names[i]]; if (e && (r = u.get(names[i]))) core.setUniform(r, e.value); }
+    }
   }
   _isGlobal(name) { return this._g[name] !== undefined || name === 'modelMatrix' || name === 'normalMatrix' || name === 'modelViewMatrix'; }
   _matValue(mat, name) {
@@ -482,10 +507,10 @@ export class Renderer {
     this._pass++;
     const op = this._opaque, tr = this._transparent;
     for (let i = 0; i < op.length; i++) { const it = op[i]; it.prog = this._program(it.mat, it.node.isInstancedMesh ? 1 : 0); it.progId = it.prog.id; }
-    op.sort(sortOpaque);
+    sortInPlace(op, sortOpaque);
     for (let i = 0; i < op.length; i++) this._drawItem(op[i], op[i].prog, false);
     if (tr.length) {
-      tr.sort(sortTransparent);
+      sortInPlace(tr, sortTransparent);
       for (let i = 0; i < tr.length; i++) { const it = tr[i]; this._drawItem(it, this._program(it.mat, it.node.isInstancedMesh ? 1 : 0), false); }
     }
     core.setColorMask(true);

@@ -51,7 +51,8 @@ export class GLCore {
     const gl = this.gl;
     this.gen++;
     this.programs.clear();
-    const ext = (n) => gl.getExtension(n);
+    const off = this.opts.disableExtensions || (typeof window !== 'undefined' && window.__dglNoExt) || [];
+    const ext = (n) => (off.includes(n) || off.includes('*') ? null : gl.getExtension(n));
     if (this.isGL2) {
       this.vaoApi = { create: () => gl.createVertexArray(), bind: (v) => gl.bindVertexArray(v), del: (v) => gl.deleteVertexArray(v) };
       this.inst = {
@@ -590,6 +591,7 @@ export class GLCore {
       if (info.type === C.SAMPLER_2D) { rec.unit = unit++; gl.uniform1i(loc, rec.unit); }
       p.uniforms.set(name, rec);
     }
+    p.recList = [...p.uniforms.values()];
     return p;
   }
 

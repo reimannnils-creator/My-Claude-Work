@@ -83,12 +83,16 @@ DDFace ddFace(vec3 p, float aa) {
   // feine Scanlines im unteren Glas
   float scan = 0.5 + 0.5 * sin(f.y * 260.0 - uFT * 2.0);
   o.emissive += uRimGlow * glass * 0.03 * scan * (1.0 - smoothstep(-0.2, 0.25, f.y - uVisor.z)) * (1.0 - smoothstep(0.002, 0.006, aa));
+  // Glanzstreifen im Glas (gebogen, oben)
+  float hlY = f.y - (uVisor.z + uVisor.y * 0.55) + 0.1 * f.x * f.x;
+  float hl = exp(-hlY * hlY / 0.0006) * (1.0 - smoothstep(0.25, 0.85, abs(f.x + 0.15)));
+  o.emissive += vec3(0.85, 0.92, 1.0) * hl * glass * 0.16;
   // Augen
   vec2 look = uLook * vec2(0.085, 0.05);
   float side = f.x < 0.0 ? -1.0 : 1.0;
   vec2 q = f - vec2(side * 0.3, 0.035 + uVisor.z) - look;
   q.x *= side;
-  float de = ddEye(q);
+  float de = ddEye(q * 0.86) / 0.86;
   float fill = 1.0 - smoothstep(-aa, aa, de);
   float inner = smoothstep(0.0, -0.035, de);
   vec3 ec = uEyeCol;

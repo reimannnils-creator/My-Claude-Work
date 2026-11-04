@@ -208,10 +208,12 @@ export class Post {
     return g;
   }
   _chain(w, h, levels) {
+    const lc = this._lastChain;
+    if (lc && lc.w === w && lc.h === h && lc.levels === levels) return lc.c;
     const key = w + 'x' + h + 'x' + levels;
     let c = this.chains.get(key);
-    if (c) return c;
-    if (this.chains.size > 3) { for (const old of this.chains.values()) for (const rt of [...old.down, ...old.up]) this.core.deleteRT(rt); this.chains.clear(); }
+    if (c) { this._lastChain = { w, h, levels, c }; return c; }
+    if (this.chains.size > 3) { for (const old of this.chains.values()) for (const rt of [...old.down, ...old.up]) this.core.deleteRT(rt); this.chains.clear(); this._lastChain = null; }
     c = { down: [], up: [] };
     let cw = Math.max(1, Math.round(w / 2)), ch = Math.max(1, Math.round(h / 2));
     for (let i = 0; i < levels; i++) {
@@ -221,6 +223,7 @@ export class Post {
       if (cw < 4 || ch < 4) break;
     }
     this.chains.set(key, c);
+    this._lastChain = { w, h, levels, c };
     return c;
   }
   // Bloom aus der Szenentextur; liefert die Ergebnis-Textur (Texture) und die Normierung

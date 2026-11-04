@@ -1,80 +1,68 @@
-// Dev-Harness: Galerie aller Entities + FX-Demo.
+// Dev-Harness (DashGL): Galerie aller Entities + FX-Demo.
 // Steuerung (Konsole / tools/shot.mjs --eval):
-//   __view('pickups'|'obstacles'|'bots'|'set'|'loop'|'boss'|'zones'|'all'|'track')
+//   __view('pickups'|'pick1'|'pick2'|'pick3'|'obstacles'|'bots'|'set'|'loop'|'boss'|'zones'|'all'|'track')
 //   __zone('neon')  __boss('charge')  __fx('explosion', {count, scale, color})  __cam(x,y,z, tx,ty,tz)
 //   __bend(h, v)  __scroll(mPerSec)  __spring()  __laser('warn'|'fire'|'off')  __stats()  __labels(false)
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { installBend, setBend, setBendReference } from '../core/bend.js';
+//   Für Screenshots unter Software-GL: __shot(view, sekunden) = anhalten, simulieren, einmal rendern.
+import * as E from '../engine/index.js';
+import { setBend, setBendReference } from '../core/bend.js';
 import { laneX, TRACK_HALF_WIDTH } from '../core/config.js';
 import { ZONES } from '../data/zones.js';
 import { createEntity } from '../art/entities/index.js';
 import { createFX } from '../fx/particles.js';
 
-installBend();
 setBend(0, 0);
 
 const canvas = document.getElementById('game');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
-renderer.info.autoReset = false;
+const renderer = new E.Renderer(canvas, { quality: 'high' });
+renderer.post.bloomStrength = 0.6;
+renderer.post.bloomThreshold = 1.4;
+renderer.post.bloomRadius = 0.6;
+renderer.post.vignette = 0.25;
 
-const scene = new THREE.Scene();
-{
-  const c = document.createElement('canvas'); c.width = 4; c.height = 256;
-  const g = c.getContext('2d'); const grd = g.createLinearGradient(0, 0, 0, 256);
-  grd.addColorStop(0, '#0d1633'); grd.addColorStop(0.55, '#24345e'); grd.addColorStop(1, '#5a6d96');
-  g.fillStyle = grd; g.fillRect(0, 0, 4, 256);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-  scene.background = t;
-}
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.45;
-
-const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 500);
-const sun = new THREE.DirectionalLight('#fff1dc', 2.0);
-sun.position.set(8, 16, 10);
+const scene = new E.Scene();
+scene.background = new E.Color('#1a2848');
+scene.ambient = { sky: new E.Color('#9fb6e0'), ground: new E.Color('#3a3028'), intensity: 0.45 };
+scene.env = {
+  top: new E.Color('#2a3f78'), horizon: new E.Color('#c9d6ee'), bottom: new E.Color('#2a2622'),
+  sunColor: new E.Color('#fff1dc').multiplyScalar(2.5), sunSize: 0.035, intensity: 0.9,
+};
+const sun = new E.DirectionalLight('#fff1dc', 2.1);
+sun.direction.set(0.45, 0.8, 0.5).normalize();
 sun.castShadow = true;
-sun.shadow.mapSize.set(1536, 1536);
-sun.shadow.bias = -0.0004;
-sun.shadow.normalBias = 0.02;
-const sc = sun.shadow.camera; sc.left = -16; sc.right = 16; sc.top = 16; sc.bottom = -16; sc.near = 1; sc.far = 80;
-scene.add(sun, sun.target);
-scene.add(new THREE.HemisphereLight('#bcd4ff', '#3a3028', 0.35));
+sun.shadow.extent = 16;
+scene.sun = sun;
+
+// Himmel (Verlauf, ungebogen)
+{
+  const sky = new E.Mesh(E.geo.sphere(400, 24, 12), new E.ShaderMaterial({
+    side: 'back', depthWrite: false, noBend: true, fog: false,
+    uniforms: { uTop: { value: new E.Color('#0b1430') }, uMid: { value: new E.Color('#24345e') }, uHor: { value: new E.Color('#6a7ea8') } },
+    vertex: `varying vec3 vDir;
+      void main() { vDir = position; gl_Position = projectionMatrix * (viewMatrix * (modelMatrix * vec4(position, 1.0))); }`,
+    fragment: `uniform vec3 uTop; uniform vec3 uMid; uniform vec3 uHor; varying vec3 vDir;
+      void main() { float y = normalize(vDir).y; vec3 c = mix(uHor, uMid, smoothstep(0.0, 0.25, y)); c = mix(c, uTop, smoothstep(0.25, 0.9, y)); gl_FragColor = vec4(c, 1.0); }`,
+  }));
+  sky.frustumCulled = false; sky.renderOrder = -10;
+  scene.add(sky);
+}
 
 // Boden mit 3 Spuren
 {
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 600, 1, 60), new THREE.MeshStandardMaterial({ color: '#141821', roughness: 0.95 }));
-  ground.rotation.x = -Math.PI / 2; ground.position.z = -200; ground.receiveShadow = true;
+  const ground = new E.Mesh(E.geo.plane(400, 600, 4, 120), new E.LitMaterial({ color: '#141821', roughness: 0.95 }));
+  ground.position.z = -200; ground.receiveShadow = true;
   scene.add(ground);
-  const track = new THREE.Mesh(new THREE.PlaneGeometry(TRACK_HALF_WIDTH * 2, 600, 1, 300), new THREE.MeshStandardMaterial({ color: '#262b37', roughness: 0.8, metalness: 0.05 }));
-  track.rotation.x = -Math.PI / 2; track.position.set(0, 0.005, -200); track.receiveShadow = true;
+  const track = new E.Mesh(E.geo.plane(TRACK_HALF_WIDTH * 2, 600, 2, 300), new E.LitMaterial({ color: '#2a303d', roughness: 0.78, metalness: 0.05 }));
+  track.position.set(0, 0.005, -200); track.receiveShadow = true;
   scene.add(track);
-  const lineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.6, 0.7) });
   const dashes = [];
-  for (const x of [-1.2, 1.2]) for (let z = 10; z > -400; z -= 3.2) { const d = new THREE.PlaneGeometry(0.1, 1.6); d.rotateX(-Math.PI / 2); d.translate(x, 0.012, z); dashes.push(d); }
-  scene.add(new THREE.Mesh(mergeGeometries(dashes), lineMat));
-  const edge = new THREE.PlaneGeometry(0.12, 600, 1, 300); edge.rotateX(-Math.PI / 2);
-  for (const x of [-TRACK_HALF_WIDTH, TRACK_HALF_WIDTH]) { const m = new THREE.Mesh(edge, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.15, 0.6, 0.8) })); m.position.set(x, 0.012, -200); scene.add(m); }
+  for (const x of [-1.2, 1.2]) for (let z = 10; z > -400; z -= 3.2) dashes.push(E.geo.plane(0.1, 1.6).translate(x, 0.012, z));
+  scene.add(new E.Mesh(E.Geometry.merge(dashes), new E.UnlitMaterial({ color: new E.Color().setLinear(0.55, 0.6, 0.7) })));
+  const edgeMat = new E.UnlitMaterial({ color: new E.Color().setLinear(0.15, 0.6, 0.8) });
+  for (const x of [-TRACK_HALF_WIDTH, TRACK_HALF_WIDTH]) { const m = new E.Mesh(E.geo.plane(0.12, 600, 1, 300), edgeMat); m.position.set(x, 0.012, -200); scene.add(m); }
 }
 
-// Composer
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.55, 0.32, 1.0);
-composer.addPass(bloom);
-composer.addPass(new OutputPass());
+const camera = new E.PerspectiveCamera(50, 1, 0.1, 900);
 
 // Labels
 const labelRoot = document.createElement('div');
@@ -84,12 +72,12 @@ const hud = document.createElement('div');
 hud.style.cssText = 'position:fixed;left:10px;top:8px;font:600 13px system-ui,sans-serif;color:#cfe;z-index:21;text-shadow:0 1px 3px #000';
 document.body.appendChild(hud);
 const labels = [];
-function label(text, obj, dy = 0) {
+function label(text, obj, group) {
   const el = document.createElement('div');
   el.textContent = text;
   el.style.cssText = 'position:absolute;transform:translate(-50%,-50%);padding:2px 7px;border-radius:9px;background:#0009;border:1px solid #fff3;white-space:nowrap';
   labelRoot.appendChild(el);
-  const L = { el, obj, dy, group: null };
+  const L = { el, obj, group, hidden: false };
   labels.push(L);
   return L;
 }
@@ -103,9 +91,7 @@ function add(kind, opts, x, y, z, group, text) {
   scene.add(e.object3d);
   ents.push(e);
   (groups[group] = groups[group] || []).push(e);
-  const L = label(text || kind, e.object3d, -1);
-  L.group = group;
-  L.ent = e;
+  label(text === undefined ? kind : text, e.object3d, group);
   return e;
 }
 function removeGroup(name) {
@@ -159,7 +145,7 @@ ZONES.forEach((zn, r) => {
   add('obstacle_mover', { zone: zn.id }, ZX + 7, 0, z, 'zones', zn.id + ' mover');
 });
 
-// Strecken-Szene (wie im Spiel: Kamera hinter der Kugel) bei x = -60
+// Strecken-Szene (Spiel-Kamera hinter der Kugel) bei x = -60
 const TX = -60;
 function buildTrack() {
   removeGroup('track');
@@ -173,10 +159,10 @@ function buildTrack() {
 buildTrack();
 
 const fx = createFX(scene);
-let fxPos = new THREE.Vector3(0, 1.2, ZC + 4);
+const fxPos = new E.Vector3(0, 1.2, ZC + 4);
 let scrollSpeed = 0;
 
-// Kamera-Ansichten
+// Kamera-Ansichten [x,y,z, tx,ty,tz]
 const VIEWS = {
   pickups: [0, 1.6, ZA + 7.5, 0, 1.1, ZA],
   pick1: [-4.0, 1.4, ZA + 3.2, -4.0, 1.1, ZA],
@@ -191,86 +177,80 @@ const VIEWS = {
   all: [24, 26, 28, 0, 0, -45],
   track: [TX, 3.4, 7.2, TX, 1.0, -12],
 };
-let fxView = { pickups: ZA, obstacles: ZB + 3, bots: ZC + 3, set: ZD + 3, boss: ZE + 6, loop: ZL + 4 };
-const camTarget = new THREE.Vector3();
-function setCam(x, y, z, tx, ty, tz) {
-  camera.position.set(x, y, z); camTarget.set(tx, ty, tz); camera.lookAt(camTarget);
-  sun.position.set(tx + 8, 16, tz + 10); sun.target.position.copy(camTarget);
-}
 const VIEW_GROUPS = {
   pickups: ['pickups'], pick1: ['pickups'], pick2: ['pickups'], pick3: ['pickups'], obstacles: ['obstacles'], bots: ['bots'], set: ['set'], loop: ['loop'], boss: ['boss'],
   zones: ['zones'], track: ['track'], all: ['pickups', 'obstacles', 'bots', 'set', 'loop', 'boss'],
 };
+const FX_Z = { pickups: ZA, obstacles: ZB + 3, bots: ZC + 3, set: ZD + 3, boss: ZE + 6, loop: ZL + 4 };
 let curView = 'pickups';
 function applyVisibility() {
   const vis = new Set(VIEW_GROUPS[curView] || []);
   for (const [g, list] of Object.entries(groups)) for (const e of list) e.object3d.visible = vis.has(g);
   for (const L of labels) L.hidden = !vis.has(L.group);
 }
+function setCam(x, y, z, tx, ty, tz) {
+  camera.position.set(x, y, z); camera.lookAt(tx, ty, tz);
+  sun.shadow.center.set(tx, 0, tz);
+}
 function view(name) {
   const v = VIEWS[name]; if (!v) return Object.keys(VIEWS);
   curView = name; applyVisibility();
   setCam(...v);
-  if (fxView[name] !== undefined) fxPos.set(v[3], 1.2, fxView[name]);
+  if (FX_Z[name] !== undefined) fxPos.set(v[3], 1.2, FX_Z[name]);
   if (name === 'track') fxPos.set(TX, 1.0, -6);
   return name;
 }
-view('overview' in VIEWS ? 'overview' : 'pickups');
+view('pickups');
 
 let showLabels = true;
 window.__view = view;
 window.__cam = (x, y, z, tx = 0, ty = 0, tz = 0) => setCam(x, y, z, tx, ty, tz);
-window.__zone = (id) => {
-  zone = id; buildObstacles(); buildTrack(); applyVisibility();
-  return id;
-};
+window.__zone = (id) => { zone = id; buildObstacles(); buildTrack(); applyVisibility(); return id; };
 window.__boss = (s) => { boss.setState(s); return s; };
-window.__fx = (kind, opts = {}, x, y, z) => { const p = x !== undefined ? new THREE.Vector3(x, y, z) : fxPos; fx.burst(kind, p, opts); return kind; };
+window.__fx = (kind, opts = {}, x, y, z) => { const p = x !== undefined ? new E.Vector3(x, y, z) : fxPos; fx.burst(kind, p, opts); return kind; };
 window.__bend = (h, v) => { setBend(h, v); return [h, v]; };
 window.__scroll = (v) => { scrollSpeed = v; };
 window.__spring = () => { spring.setState('fire'); };
 window.__laser = (s) => { laserL.setState(s); laserH.setState(s); };
 window.__labels = (v) => { showLabels = v; labelRoot.style.display = v ? '' : 'none'; };
-window.__stats = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, fx: fx.count });
-window.__step = (sec = 1) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); };
+window.__stats = () => ({ calls: renderer.info.drawCalls, tris: renderer.info.triangles, points: renderer.info.points, programs: renderer.info.programs, fx: fx.count, gl: renderer.webglVersion });
 window.__ents = ents;
 window.__fxapi = fx;
+window.__q = (q) => renderer.setQuality(q);
 
-function resize() {
-  const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false); composer.setSize(w, h);
-  camera.aspect = w / h; camera.updateProjectionMatrix();
-}
+function resize() { renderer.setSize(innerWidth, innerHeight, devicePixelRatio || 1); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
-const _v = new THREE.Vector3();
+const _v = new E.Vector3();
 let t = 0;
-const ctx = {};
+const ctx = { speed: 0 };
 function tick(dt) {
   t += dt;
-  for (const e of ents) e.update(dt, t, ctx);
+  for (const e of ents) if (e.object3d.visible) e.update(dt, t, ctx);
   fx.update(dt, scrollSpeed * dt);
 }
-let last = performance.now();
-let frozen = false;
+window.__step = (sec = 1) => { for (let i = 0; i < sec * 60; i++) tick(1 / 60); };
+
 function renderOnce() {
   setBendReference(camera.position.z, 5);
-  renderer.info.reset();
-  composer.render();
+  renderer.render(scene, camera);
   if (showLabels) {
     const w = innerWidth, h = innerHeight;
     for (const L of labels) {
       if (!L.el.textContent || L.hidden) { L.el.style.display = 'none'; continue; }
-      L.obj.getWorldPosition(_v); _v.y += L.dy;
-      if (L.obj.position.y === 0) _v.y = -0.35;
-      _v.project(camera);
+      L.obj.getWorldPosition(_v);
+      _v.y = L.obj.position.y === 0 ? -0.35 : _v.y - 0.95;
+      E.bendPoint(_v);
+      camera.project(_v);
       const vis = _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1;
       L.el.style.display = vis ? '' : 'none';
       if (vis) { L.el.style.left = ((_v.x * 0.5 + 0.5) * w) + 'px'; L.el.style.top = ((-_v.y * 0.5 + 0.5) * h) + 'px'; }
     }
   }
-  hud.textContent = `Zone: ${zone} | Boss: ${boss.state} | Draw-Calls ${renderer.info.render.calls} | Tris ${(renderer.info.render.triangles / 1000).toFixed(0)}k`;
+  hud.textContent = `DashGL ${renderer.webglVersion} | Zone: ${zone} | Boss: ${boss.state} | Draw-Calls ${renderer.info.drawCalls} | Tris ${(renderer.info.triangles / 1000).toFixed(0)}k`;
 }
+let last = performance.now();
+let frozen = false;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
@@ -278,9 +258,8 @@ function frame(now) {
   tick(dt);
   renderOnce();
 }
-// Für Screenshots unter Software-GL: Schleife anhalten, simulieren, einmal rendern.
 window.__freeze = (v = true) => { frozen = v; };
 window.__render = () => { renderOnce(); return window.__stats(); };
-window.__shot = (viewName, sec = 1.5) => { frozen = true; if (viewName) view(viewName); window.__step(sec); return window.__render(); };
+window.__shot = (viewName, sec = 1.5) => { frozen = true; if (viewName) view(viewName); window.__step(sec); renderOnce(); return window.__stats(); };
 requestAnimationFrame((n) => { last = n; frame(n); });
 const bootEl = document.getElementById('boot'); if (bootEl) bootEl.remove();

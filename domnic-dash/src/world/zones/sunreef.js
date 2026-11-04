@@ -10,13 +10,13 @@ export const theme = {
   },
   fog: { color: '#c4ecf6', near: 45, far: 300 },
   light: {
-    sun: '#fff0d6', sunInt: 3.1, sunDir: [128, 54],
-    hemiSky: '#bfe6ff', hemiGround: '#5cc7c4', hemiInt: 1.15,
-    fill: '#9ad9ff', fillInt: 0.55, fillDir: [-35, 18],
-    exposure: 1.0, env: 0.85, glowMul: 1.0,
+    sun: '#fff0d6', sunInt: 2.0, sunDir: [128, 54],
+    hemiSky: '#a9d8ff', hemiGround: '#8fc8bc', hemiInt: 0.6,
+    exposure: 1.0, env: 0.55, glowMul: 1.0,
   },
-  grade: { saturation: 1.14, contrast: 1.06, tint: '#fffaf2', lift: '#000000', vignette: 0.26, ca: 0.0010 },
-  bloom: { strength: 0.42, radius: 0.5, threshold: 0.95 },
+  env: { top: '#3d8fe0', bottom: '#1f9fb0', sunInt: 3 },
+  grade: { saturation: 1.12, contrast: 1.05, tint: '#fffaf4', vignette: 0.25, ca: 0.12 },
+  bloom: { strength: 0.45, radius: 0.65, threshold: 1.8 },
   bend: { h: 0.0017, vMin: -0.0017, vMax: -0.0002, len: 380 },
   ground: { type: 'water', y: -7, colors: ['#0b74b0', '#2fd3cf', '#d9fff8', '#f3dfaa'] },
   ambient: { shape: 'dot', color: '#fff6d8', color2: '#bff8ff', count: 160, size: 0.12, vel: [0.4, 0.3, 0], yMin: -2, box: [70, 22, 220], intensity: 1.6, wobble: 0.8, opacity: 0.7 },
@@ -37,7 +37,7 @@ export function build(k) {
   // ---------------- Fahrbahn-Textur: Sandsteinplatten, Türkis-Mosaik, Goldbänder ----------------
   const D = k.deckCanvases({ emissive: false });
   const { col, hgt, orm, L, Lh } = D;
-  T.rect(col.g, 0, 0, col.w, col.h, '#e9dcc2');
+  T.rect(col.g, 0, 0, col.w, col.h, '#e0d0b0');
   T.rect(hgt.g, 0, 0, 512, 512, '#000');
   T.rect(orm.g, 0, 0, 512, 512, 'rgb(255,214,0)'); // G = Rauheit 0.84, B = Metall 0
   const groutM = 0.035;
@@ -47,7 +47,7 @@ export function build(k) {
     for (let y = -2.5 + off; y < 10; y += 2.5) {
       for (let c = 0; c < 2; c++) {
         const sx = x0 + c * 1.2 + 0.09 * (c === 0 ? 1 : 0), sw = 1.2 - 0.09;
-        const fill = T.jit(r, lane === 1 ? '#efe5cf' : '#e8dabd', 0.035, 0.03, 0.01);
+        const fill = T.jit(r, lane === 1 ? '#e6d8bc' : '#ddcba9', 0.035, 0.03, 0.01);
         k.mRect([{ g: col.g, L, fill }, { g: hgt.g, L: Lh, fill: `rgb(${200 + r() * 55 | 0},0,0)` }], sx + groutM, y + groutM, sw - groutM * 2, 2.5 - groutM * 2);
       }
     }
