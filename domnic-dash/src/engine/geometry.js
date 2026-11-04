@@ -519,5 +519,23 @@ function crystal(r = 0.5, h = 1.5, sides = 6) {
   return flatFromTris(T, [0, 0.02 * h, 0]);
 }
 
+// Catmull-Rom-Kurve durch Punkte (Vector3[]) -> fn(t∈0..1) → Vector3, z. B. für geo.tube
+export function catmullRom(points, closed = false, tension = 0.5) {
+  const n = points.length, out = new Vector3();
+  const P = (i) => (closed ? points[((i % n) + n) % n] : points[Math.max(0, Math.min(n - 1, i))]);
+  return (t) => {
+    const segs = closed ? n : n - 1;
+    const f = Math.max(0, Math.min(1, t)) * segs;
+    let i = Math.floor(f); if (i >= segs) i = segs - 1;
+    const u = f - i, u2 = u * u, u3 = u2 * u;
+    const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+    const k = tension;
+    // Hermite mit Tangenten k·(p[i+1] − p[i−1])
+    const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+    const c = (a0, a1, a2, a3) => h00 * a1 + h10 * k * (a2 - a0) + h01 * a2 + h11 * k * (a3 - a1);
+    return out.set(c(p0.x, p1.x, p2.x, p3.x), c(p0.y, p1.y, p2.y, p3.y), c(p0.z, p1.z, p2.z, p3.z)).clone();
+  };
+}
+
 export const geoBasic = { box, roundedBox, sphere, icosphere, cylinder, cone, torus, plane, planeXY, disc, ring, capsule, lathe, tube, octahedron, crystal };
 export { Builder };

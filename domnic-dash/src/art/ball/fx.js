@@ -47,7 +47,7 @@ void main() {
   float flick = pow(0.5 + 0.5 * sin(uBT * 2.5 + cellH * 40.0), 10.0) * step(0.6, cellH);
   float wave = pow(0.5 + 0.5 * sin(p.y * 5.0 + p.z * 2.0 - uBT * 3.5), 8.0);
   float shimmer = 0.5 + 0.5 * ddNoise(p * 3.0 + uBT * 0.6);
-  float I = fr * fr * 1.1 + line * (0.12 + 0.9 * fr) * (0.5 + 0.9 * wave) + flick * 0.35 * (1.0 - line) + shimmer * 0.06;
+  float I = fr * fr * 1.1 + line * (0.12 + 0.9 * fr) * (0.5 + 0.9 * wave) + flick * 0.18 * (1.0 - line) + shimmer * 0.04;
   vec3 col = mix(uCol, uCol2, wave * line);
   gl_FragColor = vec4(col * I * uAlpha, 1.0);
 }`;
@@ -244,7 +244,7 @@ export function createBallFX(timeUniform) {
 
   const homU = { uBT: timeUniform, uAlpha: { value: 0 }, uCol: col('#39e6ff'), uCol2: col('#ffffff'), uMode: { value: 1 }, uSpeed: { value: 3.0 } };
   const homing = mesh(g.torusThick, fxMat(RING_FRAG, homU), 5);
-  homing.rotation.y = Math.PI / 2; homing.scale.setScalar(1.3);
+  homing.scale.setScalar(1.3);
 
   const shrU = { uBT: timeUniform, uAlpha: { value: 0 }, uCol: col('#39e6ff'), uCol2: col('#ffffff'), uMode: { value: 2 }, uSpeed: { value: 1.5 } };
   const shrink = mesh(g.torus, fxMat(RING_FRAG, shrU), 5);
@@ -267,7 +267,8 @@ export function createBallFX(timeUniform) {
     lv.shield = damp(lv.shield, st.shield ? 1 : 0, st.shield ? 10 : 6, dt);
     lv.dash = damp(lv.dash, st.dash ? 1 : 0, st.dash ? 9 : 5, dt);
     lv.magnet = damp(lv.magnet, st.magnet ? 1 : 0, 6, dt);
-    lv.mult = damp(lv.mult, (st.multiplier || 1) > 1 ? 1 : 0, 5, dt);
+    const mul = st.multiplier;
+    lv.mult = damp(lv.mult, mul === true || mul > 1 ? 1 : 0, 5, dt);
     lv.homing = damp(lv.homing, st.homing ? 1 : 0, st.homing ? 14 : 7, dt);
     const sh = st.shrink || 0;
     if (sh > prevShrink + 0.001) shrinkPulse = Math.min(1, shrinkPulse + (sh - prevShrink) * 3);
@@ -291,7 +292,7 @@ export function createBallFX(timeUniform) {
     orbs.visible = lv.mult > 0.01;
     if (orbs.visible) orbU.uAlpha.value = lv.mult * 0.9;
     homing.visible = lv.homing > 0.01;
-    if (homing.visible) { homU.uAlpha.value = lv.homing; homing.rotation.x = roll * 0.5; homing.scale.setScalar(1.3 + (1 - lv.homing) * 0.6); }
+    if (homing.visible) { homU.uAlpha.value = lv.homing; homing.rotation.z = -time * 9; homing.rotation.x = -0.35; homing.scale.setScalar(1.32 + (1 - lv.homing) * 0.6); }
     shrink.visible = lv.shrinkRing > 0.01;
     if (shrink.visible) {
       shrU.uAlpha.value = Math.min(1, lv.shrinkRing);

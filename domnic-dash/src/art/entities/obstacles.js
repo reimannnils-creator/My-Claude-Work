@@ -33,8 +33,8 @@ export function theme(zone) {
         break;
       case 'crystal':
         T.body = new E.LitMaterial({ map: TEX.rock(), normalMap: NRM.rock(), normalScale: 1, roughness: 0.82, vertexColors: true });
-        T.trim = new E.LitMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.3, flatShading: true, clearcoat: 0.6, hooks: HOOK_VCOLOR_EMISSIVE });
-        T.bodyC = '#6a5a9a'; T.trimC = '#c49bff'; T.hz = '#ff3b8e'; T.acc = '#b98cff';
+        T.trim = new E.LitMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0.9, roughness: 0.1, metalness: 0.2, flatShading: true, clearcoat: 0.8, hooks: HOOK_VCOLOR_EMISSIVE, rim: { color: '#ffd6ff', power: 2.5, intensity: 0.6 } });
+        T.bodyC = '#5f5290'; T.trimC = '#a35cff'; T.hz = '#ff3b8e'; T.acc = '#b98cff';
         T.stripe = stripeMat('#ff3b8e', '#1c1430');
         break;
       case 'neon':
@@ -93,7 +93,7 @@ function sideChevron(w, h, t) {
 function rockCluster(P, T, x, y, z, s, n = 3, seed = 1) {
   for (let i = 0; i < n; i++) {
     const a = seed * 2.3 + i * 2.1;
-    const g = crystalGeo(0.07 + 0.03 * ((i + seed) % 2), 0.2 + 0.08 * (i % 3), 0.05, 0.03, 6, 0.3);
+    const g = crystalGeo(0.08 + 0.035 * ((i + seed) % 2), 0.24 + 0.1 * (i % 3), 0.05, 0.03, 6, 0.3);
     P.add(g, T.trim, { p: [x + Math.cos(a) * 0.08 * s, y, z + Math.sin(a) * 0.06 * s], r: [Math.sin(a) * 0.35, a, Math.cos(a) * 0.4], s, c: T.trimC });
   }
 }
@@ -113,7 +113,7 @@ function snowCap(P, T, w, d, y) {
   }
 }
 function lavaPipeX(P, T, len, y, z, r = 0.08) {
-  P.add(cylX(r, len), T.glow, { p: [0, y, z], c: '#ff7a1a', k: 2.6 });
+  P.add(cylX(r, len), T.glow, { p: [0, y, z], c: '#ff4d0f', k: 2.4 });
   for (const x of [-len / 2 + 0.15, 0, len / 2 - 0.15]) {
     const g = E.geo.torus(r + 0.012, 0.025, 6, 18); g.rotateY(Math.PI / 2);
     P.add(g, T.dark, { p: [x, y, z], c: '#2a2624' });
@@ -289,8 +289,8 @@ function buildWall(T, L) {
     P.add(roundedBox(W, H - 0.3, L, 0.08, 3, 1, 3, segZ), T.body, { p: [0, 0.3 + (H - 0.3) / 2, 0], c: T.bodyC, uvs: 0.7 });
     P.add(roundedBox(W - 0.15, 0.32, L - 0.2, 0.04, 2, 1, 1, segZ), T.trim, { p: [0, 0.16, 0], c: T.trimC });
     // Lava-Rohre entlang beider Seiten
-    for (const x of [-W / 2 - 0.06, W / 2 + 0.06]) {
-      P.add(cylZ(0.09, L - 0.4, segZ), T.glow, { p: [x, 1.25, 0], c: '#ff7417', k: 2.6 });
+    for (const x of [-W / 2 + 0.03, W / 2 - 0.03]) {
+      P.add(cylZ(0.085, L - 0.4, segZ), T.glow, { p: [x, 1.25, 0], c: '#ff4d0f', k: 2.4 });
       const n = Math.max(2, Math.ceil(L / 2));
       for (let i = 0; i <= n; i++) {
         const g = E.geo.torus(0.1, 0.03, 6, 16);

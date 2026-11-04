@@ -364,7 +364,7 @@ DDSurf ddSkin(DDCtx c) {
   s.rough = mix(0.16, 0.38, clamp(a.y, 0.0, 1.0)) - 0.1 * a.z;
   vec3 cu = ddCubeUV(c.p);
   float tw = pow(max(0.0, sin(uBT * 1.3 + cu.z * 1.7)), 30.0);
-  s.emissive = vec3(1.0, 0.8, 0.45) * a.z * tw * 2.0 + gold * (0.045 + 0.05 * pow(c.fres, 2.0)) * (1.0 - 0.6 * clamp(a.y, 0.0, 1.0));
+  s.emissive = vec3(1.0, 0.8, 0.45) * a.z * tw * 2.0 + gold * (0.07 + 0.06 * pow(c.fres, 2.0)) * (1.0 - 0.6 * clamp(a.y, 0.0, 1.0));
   return s;
 }`;
 
@@ -525,15 +525,16 @@ DDSurf ddSkin(DDCtx c) {
   vec3 p = c.p;
   vec3 q = p * 1.9;
   vec3 w1 = vec3(ddFbm3(q + vec3(0.0, uBT * 0.15, 0.0)), ddFbm3(q + vec3(5.2, 1.3 - uBT * 0.1, 2.8)), ddFbm3(q + vec3(2.1, 7.7, uBT * 0.12)));
-  float smoke = ddFbm(q + w1 * 1.7 + vec3(0.0, -uBT * 0.22, 0.0));
-  float wisp = smoothstep(-0.05, 0.55, smoke);
-  float fil = clamp(1.0 - abs(smoke * 3.0 - 0.6), 0.0, 1.0);
-  fil = pow(fil, 6.0);
-  s.albedo = mix(vec3(0.005, 0.002, 0.012), vec3(0.06, 0.025, 0.12), wisp);
-  s.rough = mix(0.55, 0.3, wisp);
+  float smoke = ddFbm(q + w1 * 2.2 + vec3(0.0, -uBT * 0.22, 0.0));
+  float wisp = smoothstep(0.0, 0.7, smoke);
+  float fil = clamp(1.0 - abs(smoke * 4.0 - 0.8), 0.0, 1.0);
+  fil = pow(fil, 9.0);
+  float fil2 = pow(clamp(1.0 - abs(smoke * 4.0 + 0.6), 0.0, 1.0), 14.0);
+  s.albedo = mix(vec3(0.005, 0.002, 0.012), vec3(0.045, 0.02, 0.09), wisp);
+  s.rough = mix(0.55, 0.35, wisp);
   s.metal = 0.0;
   vec3 violet = vec3(0.36, 0.1, 1.0);
-  s.emissive = (violet * wisp * wisp * 0.45 + vec3(0.75, 0.45, 1.0) * fil * 1.4) * (0.7 + 0.3 * sin(uBT * 1.3 + smoke * 4.0));
+  s.emissive = (violet * wisp * wisp * 0.3 + vec3(0.75, 0.45, 1.0) * fil * 1.6 + vec3(0.3, 0.2, 0.9) * fil2 * 0.8) * (0.7 + 0.3 * sin(uBT * 1.3 + smoke * 4.0));
   return s;
 }`;
 

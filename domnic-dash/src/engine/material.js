@@ -171,6 +171,7 @@ export class ShaderMaterial extends Material {
     let b = 0;
     if (this.noBend || (this.userData && this.userData.noBend)) b |= B.NOBEND;
     if (this.isTransparent) b |= B.TRANS;
+    if (this.blending === 'additive') b |= B.ADD;
     return b;
   }
 }
@@ -280,7 +281,7 @@ const stripPrecision = (s) => s.replace(/^\s*precision\s+\w+\s+(float|int)\s*;\s
 
 function buildShaderMaterial(mat, bits, ctx) {
   const userDefs = Object.entries(mat.defines || {}).map(([k, v]) => (v === true || v === '' ? k : v === false ? null : k + ' ' + v));
-  const d = defs(['DD_OUT ' + ctx.out, ctx.instanced && 'INSTANCED', bits & B.NOBEND && 'NO_BEND', ...userDefs]);
+  const d = defs(['DD_OUT ' + ctx.out, ctx.instanced && 'INSTANCED', bits & B.NOBEND && 'NO_BEND', bits & B.ADD && 'ADDITIVE', ...userDefs]);
   let v = stripPrecision(mat.vertex), f = stripPrecision(mat.fragment);
   let vInst = '';
   if (ctx.instanced) {

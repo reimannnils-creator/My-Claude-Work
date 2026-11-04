@@ -38,13 +38,18 @@ export function makeSpeedpad() {
   arrows.position.y = 0.085;
   arrows.renderOrder = 1;
   root.add(arrows);
+  // Aufleuchten beim Überfahren: eigenes Material-Duplikat nur während des Blitzes
+  const flashMat = cached('mat|padArrowsFlash', () => { const m = mat.clone(); m.map = mat.map; m.color = lin('#e8ffff', 6); return m; });
+  let flashT = 0;
   return {
     object3d: root,
+    setState(s) { if (s === 'fire') flashT = 0.35; },
     update(dt, t) {
       mat.map.offset.y = -((t * 1.8) % 1);
-      mat.color.copy(lin(CYAN, 2.2 + 0.6 * Math.sin(t * 10)));
+      mat.color.setLinear(0.03, 0.9, 1).multiplyScalar(2.2 + 0.6 * Math.sin(t * 10));
+      if (flashT > 0) { flashT -= dt; arrows.material = flashT > 0 ? flashMat : mat; }
     },
-    reset() {},
+    reset() { flashT = 0; arrows.material = mat; },
   };
 }
 
@@ -228,41 +233,61 @@ function ringSide(R0, R1, x, segA, facing) {
   for (let i = 0; i < segA; i++) { const a = i * 2; if (facing > 0) idx.push(a, a + 3, a + 2, a, a + 1, a + 3); else idx.push(a, a + 2, a + 3, a, a + 3, a + 1); }
   return geomFrom(pos, nor, idx);
 }
+// Energie-Glasbahn: durchscheinend, damit die vordere (absteigende) Hälfte die Anfahrt nicht verdeckt.
+const HOOK_LOOP_GLASS = {
+  uniforms: { uChaseT: loopTime },
+  fragment: `
+    float gv = abs(fract(vUv.y / 1.2 - uChaseT * 0.8) - 0.5);
+    float line = smoothstep(0.44, 0.5, gv);
+    float gx = abs(fract(vUv.x / 2.4 + 0.5) - 0.5);
+    float lane = smoothstep(0.47, 0.5, gx) * 0.4;
+    float nearK = mix(1.0, 0.25, smoothstep(0.0, 2.5, vObjPos.z));
+    emissive += vec3(0.15, 0.85, 1.0) * (line * 0.9 * nearK + lane);
+    alpha = clamp(alpha + line * 0.3 * nearK + lane * 0.3, 0.0, 1.0);`,
+};
 function loopParts() {
   const P = new Parts();
   P.extraAttrs = ['phase'];
   const HW = TRACK_HALF_WIDTH;           // 4.2
-  const RIN = 5.97, ROUT = 6.4, SEG = 160;
-  const road = cached('mat|loopRoad', () => new E.LitMaterial({ vertexColors: true, map: TEX.noise(), roughness: 0.75, metalness: 0.1 }));
+  const RIN = 5.97, ROUT = 6.4, SEG = 160, XR = HW - 0.3; // XR = Innenkante der Seitenschienen
+  const glass = cached('mat|loopGlass', () => new E.LitMaterial({
+    vertexColors: true, transparent: true, opacity: 0.22, depthWrite: false, side: 'double',
+    roughness: 0.08, metalness: 0.1, clearcoat: 1, envIntensity: 1.2,
+    rim: { color: CYAN, power: 2.2, intensity: 0.5 }, hooks: HOOK_LOOP_GLASS,
+  }));
   const shell = paintMat('loop', { roughness: 0.42 });
   const metal = metalMat();
-  P.add(ringBand(RIN, -HW + 0.25, HW - 0.25, SEG, 4, true), road, { c: '#3a3f4e', uv: 'keep' });
-  P.add(ringBand(ROUT, -HW - 0.05, HW + 0.05, SEG, 4, false), shell, { c: '#e9edf4' });
+  P.add(ringBand(RIN, -XR, XR, SEG, 4, true), glass, { c: '#3a6a9a', uv: 'keep' });
   for (const s of [-1, 1]) {
-    // Seitenwände + erhöhte Bande (Leitplanke)
-    P.add(ringSide(5.45, ROUT, s * (HW + 0.05), SEG, s), shell, { c: '#dfe4ec' });
-    P.add(ringSide(5.45, RIN, s * (HW - 0.25), SEG, -s), metal, { c: '#8f97a6' });
-    P.add(ringBand(5.45, s > 0 ? HW - 0.25 : -HW - 0.05, s > 0 ? HW + 0.05 : -HW + 0.25, SEG, 1, true), shell, { c: '#f4f6fa' });
-    // Lichterkette auf der Bande (Lauflicht)
+    // Seitenschiene: geschlossenes Profil (innen, oben, außen, unten)
+    const xi = s * XR, xo = s * (HW + 0.05);
+    P.add(ringSide(5.45, ROUT, xo, SEG, s), shell, { c: '#dfe4ec' });
+    P.add(ringSide(5.45, RIN, xi, SEG, -s), metal, { c: '#8f97a6' });
+    P.add(ringBand(5.45, Math.min(xi, xo), Math.max(xi, xo), SEG, 1, true), shell, { c: '#f4f6fa' });
+    P.add(ringBand(ROUT, Math.min(xi, xo), Math.max(xi, xo), SEG, 1, false), shell, { c: '#c9d0dc' });
+    // Lichterkette auf der Schiene (Lauflicht)
     for (let i = 0; i < 96; i++) {
       const th = (i / 96) * Math.PI * 2, R = 5.42;
-      P.add(E.geo.sphere(0.06, 8, 6), chaseMat(), { p: [s * (HW - 0.1), 6 - R * Math.cos(th), -R * Math.sin(th)], c: i % 2 ? CYAN : '#ff2fd0', k: 3.2, attrs: { phase: i / 96 } });
+      P.add(E.geo.sphere(0.06, 8, 6), chaseMat(), { p: [s * (HW - 0.12), 6 - R * Math.cos(th), -R * Math.sin(th)], c: i % 2 ? CYAN : '#ff2fd0', k: 3.2, attrs: { phase: i / 96 } });
+    }
+    // Leuchtring außen (Silhouette)
+    const tr = E.geo.torus(6.05, 0.05, 6, SEG); tr.rotateY(Math.PI / 2);
+    P.add(tr, glowMat('set'), { p: [s * (HW + 0.08), 6, 0], c: CYAN, k: 2.8, uv: 'keep' });
+    // Halteklammern an der Schiene
+    for (let i = 0; i < 16; i++) {
+      const th = (i / 16) * Math.PI * 2 + Math.PI / 16, R = ROUT + 0.1;
+      P.add(roundedBox(0.5, 0.22, 0.4, 0.06, 2), metal, { p: [s * (HW - 0.1), 6 - R * Math.cos(th), -R * Math.sin(th)], r: [-th, 0, 0], c: '#5d6678' });
     }
   }
-  // Spurmarkierungen auf der Innenfläche (gestrichelt) + Randlinien
+  // Spurmarkierungen auf der Glasbahn (gestrichelt) + Randlinien
   const lineR = RIN - 0.012;
   for (const x of [-1.2, 1.2]) {
     for (let i = 0; i < 64; i++) {
       const a0 = (i / 64) * Math.PI * 2, a1 = a0 + (Math.PI * 2 / 64) * 0.55;
-      P.add(ringBand(lineR, x - 0.06, x + 0.06, 3, 1, true, a0, a1), glowMat('set'), { c: WHITE, k: 1.6, uv: 'keep' });
+      P.add(ringBand(lineR, x - 0.06, x + 0.06, 3, 1, true, a0, a1), glowMat('set'), { c: WHITE, k: 1.8, uv: 'keep' });
     }
   }
-  for (const x of [-HW + 0.45, HW - 0.45]) P.add(ringBand(lineR, x - 0.05, x + 0.05, SEG, 1, true), glowMat('set'), { c: CYAN, k: 2.6, uv: 'keep' });
-  // Außenrippen
-  for (let i = 0; i < 16; i++) {
-    const th = (i / 16) * Math.PI * 2 + Math.PI / 16, R = ROUT + 0.12;
-    P.add(roundedBox(2 * HW + 0.5, 0.28, 0.45, 0.08, 2), metal, { p: [0, 6 - R * Math.cos(th), -R * Math.sin(th)], r: [-th, 0, 0], c: '#9aa3b2' });
-  }
+  for (const x of [-XR + 0.15, XR - 0.15]) P.add(ringBand(lineR, x - 0.05, x + 0.05, SEG, 1, true), glowMat('set'), { c: CYAN, k: 2.8, uv: 'keep' });
   // Stützpfeiler links/rechts bis zur Ring-Mitte
   for (const s of [-1, 1]) {
     const x = s * (HW + 0.75);

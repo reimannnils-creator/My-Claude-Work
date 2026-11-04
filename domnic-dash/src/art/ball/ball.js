@@ -23,7 +23,7 @@ import { createTrail } from './trail.js';
 export { SKIN_ART };
 
 const TAU = Math.PI * 2;
-const MAX_ROLL_W = 24;          // sichtbare Roll-Winkelgeschwindigkeit (rad/s) – darüber wird gedeckelt (gegen Stroboskop)
+const MAX_ROLL_W = 15;          // sichtbare Roll-Winkelgeschwindigkeit (rad/s) – darüber wird gedeckelt (gegen Stroboskop)
 const DEFAULT_ST = {};
 
 // ─── geteilte Ressourcen ───
@@ -128,8 +128,11 @@ export function createBall(skinId = 'domnic') {
     if (!(dt >= 0)) dt = 0;
     dt = Math.min(dt, 0.1);
     localTime += dt;
-    if (localTime > globalTime) globalTime = localTime;
-    U.time.value = globalTime % 3600;
+    // st.noClock: diese Instanz treibt die gemeinsame Shader-Uhr nicht (z. B. Vorschaubild-Kugel)
+    if (!st.noClock) {
+      if (localTime > globalTime) globalTime = localTime;
+      U.time.value = globalTime % 3600;
+    }
     const t = localTime;
     const menu = !!st.menu;
     const speed = st.speed || 0;
@@ -154,9 +157,9 @@ export function createBall(skinId = 'domnic') {
       menuRollBase = roll - Math.round(roll / TAU) * TAU;
     }
     rollG.rotation.x = roll;
-    const blur = Math.min(1.0, Math.abs(w) * Math.max(dt, 1 / 120) * 1.1);
+    const blur = Math.min(0.8, Math.abs(w) * Math.max(dt, 1 / 120) * 0.7);
     U.blur.value = blur;
-    U.blurN.value = blur < 0.06 ? 1 : Math.min(5, 2 + Math.floor(blur / 0.14));
+    U.blurN.value = blur < 0.05 ? 1 : Math.min(5, 2 + Math.floor(blur / 0.08));
 
     // ── Squash & Stretch ──
     let air = !!st.airborne;
@@ -286,11 +289,12 @@ export function createBall(skinId = 'domnic') {
     fxRoot.scale.setScalar(R);
     fx.update(dt, st, roll, t);
 
-    // ── Trail ──
+    // ── Trail ── (Weltraum: Drehung von object3d ausgleichen, falls GAMEPLAY es dreht)
+    trail.mesh.rotation.set(-object3d.rotation.x, -object3d.rotation.y, -object3d.rotation.z);
     const p = object3d.position;
-    const anchorY = p.y + squashG.position.y - R * 0.3;
+    const anchorY = p.y + squashG.position.y - R * 0.4;
     trail.update(dt, menu ? 0 : scroll, p.x, anchorY, p.z, p.x, p.y, p.z,
-      !menu && speed > 2, 3.0 + 2.5 * dashLv, R * (0.62 + 0.45 * dashLv), 1 + 0.6 * dashLv);
+      !menu && speed > 2, 4.2 + 3.0 * dashLv, R * (0.85 + 0.5 * dashLv), 1.1 + 0.6 * dashLv);
   }
 
   function dispose() {

@@ -64,10 +64,12 @@ const FRAG_EVAL = /* glsl */ `
 DDSurf ddEval(vec3 p0, vec3 rd0, float fres, float px) {
   DDSurf acc = DDSurf(vec3(0.0), 0.0, 0.0, vec3(0.0), vec3(0.0), 0.0);
   float n = max(uBlurN, 1.0);
+  // Sample-Winkel pro Pixel versetzt: statt sichtbarer Kopien entsteht feines Bewegungsrauschen
+  float jit = ddHash12(floor(gl_FragCoord.xy));
   for (int i = 0; i < 5; i++) {
     if (float(i) >= n) break;
-    float a = n > 1.5 ? uBlur * (float(i) / (n - 1.0) - 0.5) : 0.0;
-    DDSurf s = ddSkin(DDCtx(ddRotX(p0, a), ddRotX(rd0, a), fres, px + abs(uBlur) * 0.15));
+    float a = n > 1.5 ? uBlur * ((float(i) + jit) / n - 0.5) : 0.0;
+    DDSurf s = ddSkin(DDCtx(ddRotX(p0, a), ddRotX(rd0, a), fres, px + abs(uBlur) * 0.05));
     acc.albedo += s.albedo; acc.rough += s.rough; acc.metal += s.metal; acc.emissive += s.emissive;
     acc.nObj += ddRotX(s.nObj, -a) * s.nMix; acc.nMix += s.nMix;
   }

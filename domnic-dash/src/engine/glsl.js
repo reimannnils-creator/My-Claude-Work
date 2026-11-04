@@ -88,10 +88,15 @@ vec3 dd_toSRGB(vec3 c) {
   return mix(c * 12.92, 1.055 * pow(c, vec3(0.41666)) - 0.055, step(0.0031308, c));
 }
 vec3 dd_encode(vec3 c) { c = max(c, 0.0); return sqrt(c / (1.0 + c)); }
-vec3 dd_decode(vec3 e) { e = min(e * e, 0.9995); return e / (1.0 - e); }
+vec3 dd_decode(vec3 e) { e = min(e * e, 0.985); return e / (1.0 - e); }
 vec4 dd_output(vec4 c) {
 #if DD_OUT == 1
+#ifdef ADDITIVE
+  // Additiv im kodierten Raum: Zuwachs näherungsweise linear (Steigung der Kodierung bei mittlerer Helligkeit)
+  c.rgb = max(c.rgb, 0.0) * 0.4;
+#else
   c.rgb = dd_encode(c.rgb);
+#endif
 #elif DD_OUT == 2
   c.rgb = dd_toSRGB(dd_tonemap(max(c.rgb, 0.0) * uExposure));
   c.rgb += (hash12(gl_FragCoord.xy) - 0.5) / 255.0;

@@ -436,6 +436,8 @@ export function createFX(scene) {
     add.spawn({ x: p.x, y: p.y, z: p.z, life, size0: size, size1: size * 1.3, r: cl.r * k, g: cl.g * k, b: cl.b * k, a: 1, shape: 0, fade: 0 });
   }
   function ring(p, cl, r0, r1, life, orient, k = 2.2, thick = 0.2, fill = 0.35) {
+    // Ringe zur Kamera: schlanker und kleiner (werden sonst vom Boden abgeschnitten / wirken plump)
+    if (orient) { r1 *= 0.7; thick *= 0.55; fill *= 0.6; }
     rings.spawn(p.x, orient ? p.y : Math.max(0.04, p.y), p.z, r0, r1, life, cl.r * k, cl.g * k, cl.b * k, 1, orient, thick, fill);
   }
   function shards(p, n, cl, { speed = [3, 7], up = 0.7, size = [0.12, 0.22], life = [0.9, 1.4], k = 1, bounce = 0.45, back = 0 } = {}) {
@@ -459,7 +461,8 @@ export function createFX(scene) {
       flash(p, W, 1.8 * o.scale, 0.18, 2.6);
       for (let i = 0; i < Math.round(28 * o.n); i++) { tmpC.setHSL(Math.random(), 1, 0.6); glow(p, 1, tmpC, { size: sc([0.1, 0.22], o.scale), speed: [2.5, 6], life: [0.4, 0.8], drag: 3, k: 2.6 }); }
       for (let i = 0; i < 8; i++) { tmpC.setHSL(i / 8, 1, 0.65); glow(p, 1, tmpC, { size: sc([0.4, 0.6], o.scale), speed: [1, 2.5], life: [0.5, 0.7], shape: 2, k: 2.5, size1: 0.2 }); }
-      for (let i = 0; i < 3; i++) { tmpC.setHSL(i / 3, 1, 0.6); ring(p, tmpC, 0.2, (1.2 + i * 0.5) * o.scale, 0.35 + i * 0.08, 1, 2.2, 0.15, 0.05); }
+      ring(p, tmpC.setHSL(0.83, 1, 0.7), 0.2, 1.3 * o.scale, 0.35, 1, 2.2, 0.12, 0.05);
+      ring(p, tmpC.setHSL(0.5, 1, 0.7), 0.2, 1.8 * o.scale, 0.45, 1, 1.8, 0.1, 0.0);
       for (let i = 0; i < Math.round(6 * o.n); i++) { tmpC.setHSL(Math.random(), 1, 0.6); shards(p, 1, tmpC, { size: [0.08, 0.14], speed: [3, 5], k: 1.6 }); }
     },
     scatter(p, o) {

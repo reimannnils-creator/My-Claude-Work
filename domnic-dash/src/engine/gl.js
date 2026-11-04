@@ -51,6 +51,7 @@ export class GLCore {
     const gl = this.gl;
     this.gen++;
     this.programs.clear();
+    this.stats = { textures: 0, buffers: 0 };
     const off = this.opts.disableExtensions || (typeof window !== 'undefined' && window.__dglNoExt) || [];
     const ext = (n) => (off.includes(n) || off.includes('*') ? null : gl.getExtension(n));
     if (this.isGL2) {

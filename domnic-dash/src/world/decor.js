@@ -28,8 +28,18 @@ export function createDecor(root) {
       if (def.colors) mesh.setColorAt(0, _c.setScalar(1));
       if (def.renderOrder !== undefined) mesh.renderOrder = def.renderOrder;
       root.add(mesh);
+      // Begleit-Meshes mit identischen Transformationen (z. B. Fels + Lavafall mit eigenem Material)
+      const comps = (def.companions || []).map((c, j) => {
+        const m = new E.InstancedMesh(c.geo, c.mat, cap);
+        m.count = 0; m.frustumCulled = false; m.visible = false;
+        m.castShadow = !!c.castShadow; m.receiveShadow = !!c.receiveShadow;
+        m.name = `decor-${zoneId}-${def.name}-c${j}`;
+        if (c.renderOrder !== undefined) m.renderOrder = c.renderOrder;
+        root.add(m);
+        return m;
+      });
       kinds.push({
-        zone: zoneId, def, mesh, cap, ahead, behind,
+        zone: zoneId, def, mesh, comps, cap, ahead, behind,
         data: new Float64Array(cap * STRIDE), n: 0, nextS: 0,
         r: rng((seed * 977 + i * 131) >>> 0), dirty: false,
       });
@@ -41,6 +51,7 @@ export function createDecor(root) {
     const d = k.data, o = i * STRIDE;
     k.mesh.setTransformAt(i, d[o + 1], d[o + 2], -(d[o] - origin), d[o + 7], d[o + 3], d[o + 8], d[o + 4], d[o + 5], d[o + 6]);
     if (k.mesh.instanceColor && d[o + 9] >= 0) k.mesh.setColorAt(i, _c.set(d[o + 9]));
+    for (const m of k.comps) m.setTransformAt(i, d[o + 1], d[o + 2], -(d[o] - origin), d[o + 7], d[o + 3], d[o + 8], d[o + 4], d[o + 5], d[o + 6]);
   }
 
   let curKind = null, curS = 0;
@@ -116,6 +127,7 @@ export function createDecor(root) {
           k.mesh.count = k.n;
           k.mesh.visible = k.n > 0;
           k.mesh.needsUpdate = true;
+          for (const m of k.comps) { m.count = k.n; m.visible = k.n > 0; m.needsUpdate = true; }
           k.dirty = false;
         }
       }

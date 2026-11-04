@@ -3,7 +3,7 @@
 // Alle schauen nach +Z (zum Spieler).
 import * as E from '../../engine/index.js';
 import {
-  cached, Parts, meshesFrom, roundedBox, extrudeShape, polyShape,
+  cached, Parts, meshesFrom, mirrorBuilt, roundedBox, extrudeShape, polyShape,
   glowMat, paintMat, metalMat, chromeMat, rubberMat, darkMat, additiveMat, discXY,
 } from './common.js';
 
@@ -27,9 +27,10 @@ function eyeShape(w, h, slant) {
   return polyShape([[-w, h - slant], [w, h + slant], [w * 0.9, -h], [-w * 0.9, -h]]);
 }
 
-function animatedGroup(key, build, parent, opts) {
+function animatedGroup(key, build, parent, opts, mirror = false) {
   const g = new E.Group();
-  const built = cached('parts|' + key, () => build().build());
+  const base = cached('parts|' + key, () => build().build());
+  const built = mirror ? cached('parts|' + key + '|m', () => mirrorBuilt(base)) : base;
   meshesFrom(built, g, opts);
   parent.add(g);
   return g;
@@ -99,9 +100,8 @@ export function makeCrawler() {
   for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
     const pivot = new E.Group();
     pivot.position.set(0.47 * side, 0.38, -0.3 + i * 0.3);
-    pivot.scale.x = side;
     pivot.rotation.y = (i - 1) * 0.35 * side;
-    animatedGroup('crawlerLeg', crawlerLeg, pivot);
+    animatedGroup('crawlerLeg', crawlerLeg, pivot, undefined, side < 0);
     root.add(pivot);
     legs.push({ pivot, side, base: (i - 1) * 0.35, ph: ((i + (side > 0 ? 1 : 0)) % 2) * Math.PI });
   }

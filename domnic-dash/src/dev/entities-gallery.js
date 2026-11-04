@@ -55,11 +55,12 @@ scene.sun = sun;
   const track = new E.Mesh(E.geo.plane(TRACK_HALF_WIDTH * 2, 600, 2, 300), new E.LitMaterial({ color: '#2a303d', roughness: 0.78, metalness: 0.05 }));
   track.position.set(0, 0.005, -200); track.receiveShadow = true;
   scene.add(track);
+  const track2 = new E.Mesh(track.geometry, track.material); track2.position.set(-60, 0.005, -200); track2.receiveShadow = true; scene.add(track2);
   const dashes = [];
-  for (const x of [-1.2, 1.2]) for (let z = 10; z > -400; z -= 3.2) dashes.push(E.geo.plane(0.1, 1.6).translate(x, 0.012, z));
+  for (const ox of [0, -60]) for (const x of [-1.2, 1.2]) for (let z = 10; z > -300; z -= 3.2) dashes.push(E.geo.plane(0.1, 1.6).translate(ox + x, 0.012, z));
   scene.add(new E.Mesh(E.Geometry.merge(dashes), new E.UnlitMaterial({ color: new E.Color().setLinear(0.55, 0.6, 0.7) })));
   const edgeMat = new E.UnlitMaterial({ color: new E.Color().setLinear(0.15, 0.6, 0.8) });
-  for (const x of [-TRACK_HALF_WIDTH, TRACK_HALF_WIDTH]) { const m = new E.Mesh(E.geo.plane(0.12, 600, 1, 300), edgeMat); m.position.set(x, 0.012, -200); scene.add(m); }
+  for (const ox of [0, -60]) for (const x of [-TRACK_HALF_WIDTH, TRACK_HALF_WIDTH]) { const m = new E.Mesh(E.geo.plane(0.12, 600, 1, 300), edgeMat); m.position.set(ox + x, 0.012, -200); scene.add(m); }
 }
 
 const camera = new E.PerspectiveCamera(50, 1, 0.1, 900);
@@ -138,11 +139,12 @@ const laserH = add('boss_laser', { height: 'high' }, 0, 0, ZE + 12, 'boss', 'bos
 const ZX = 60;
 ZONES.forEach((zn, r) => {
   const z = -r * 9;
-  add('obstacle_low', { zone: zn.id }, ZX - 7, 0, z, 'zones', zn.id + ' low');
-  add('obstacle_arch', { zone: zn.id }, ZX - 3.6, 0, z, 'zones', zn.id + ' arch');
-  add('obstacle_wall', { zone: zn.id, length: 4 }, ZX, 0, z, 'zones', zn.id + ' wall');
-  add('obstacle_spikes', { zone: zn.id }, ZX + 3.6, 0, z, 'zones', zn.id + ' spikes');
-  add('obstacle_mover', { zone: zn.id }, ZX + 7, 0, z, 'zones', zn.id + ' mover');
+  const g = 'zr_' + zn.id;
+  add('obstacle_low', { zone: zn.id }, ZX - 7, 0, z, g, zn.id + ' low');
+  add('obstacle_arch', { zone: zn.id }, ZX - 3.6, 0, z, g, zn.id + ' arch');
+  add('obstacle_wall', { zone: zn.id, length: 4 }, ZX, 0, z, g, zn.id + ' wall');
+  add('obstacle_spikes', { zone: zn.id }, ZX + 3.6, 0, z, g, zn.id + ' spikes');
+  add('obstacle_mover', { zone: zn.id }, ZX + 7, 0, z, g, zn.id + ' mover');
 });
 
 // Strecken-Szene (Spiel-Kamera hinter der Kugel) bei x = -60
@@ -176,12 +178,21 @@ const VIEWS = {
   zones: [ZX, 22, 20, ZX, 0, -22],
   all: [24, 26, 28, 0, 0, -45],
   track: [TX, 3.4, 7.2, TX, 1.0, -12],
+  bot1: [-3.2, 1.7, ZC + 4.2, -3.2, 0.8, ZC],
+  loopIn: [0, 3.4, ZL + 13, 0, 3.5, ZL - 2],
+  bot2: [3.2, 1.5, ZC + 4.2, 3.2, 0.7, ZC],
+  bossc: [0, 3.6, ZE + 8.5, 0, 3.3, ZE],
+  lasers: [-2.5, 1.6, ZE + 15.5, 0, 0.6, ZE + 10],
+  fx: [0, 2.2, ZC + 11, 0, 1.2, ZC + 4],
 };
+ZONES.forEach((zn, r) => { VIEWS['z_' + zn.id] = [ZX, 3.6, -r * 9 + 10.5, ZX, 1.6, -r * 9 - 1]; });
 const VIEW_GROUPS = {
   pickups: ['pickups'], pick1: ['pickups'], pick2: ['pickups'], pick3: ['pickups'], obstacles: ['obstacles'], bots: ['bots'], set: ['set'], loop: ['loop'], boss: ['boss'],
-  zones: ['zones'], track: ['track'], all: ['pickups', 'obstacles', 'bots', 'set', 'loop', 'boss'],
+  zones: ZONES.map((z) => 'zr_' + z.id), track: ['track'], all: ['pickups', 'obstacles', 'bots', 'set', 'loop', 'boss'],
+  bot1: ['bots'], bot2: ['bots'], loopIn: ['loop'], fx: [], bossc: ['boss'], lasers: ['boss'],
 };
-const FX_Z = { pickups: ZA, obstacles: ZB + 3, bots: ZC + 3, set: ZD + 3, boss: ZE + 6, loop: ZL + 4 };
+ZONES.forEach((zn) => { VIEW_GROUPS['z_' + zn.id] = ['zr_' + zn.id]; });
+const FX_Z = { fx: ZC + 4, pickups: ZA, obstacles: ZB + 3, bots: ZC + 3, set: ZD + 3, boss: ZE + 6, loop: ZL + 4 };
 let curView = 'pickups';
 function applyVisibility() {
   const vis = new Set(VIEW_GROUPS[curView] || []);
@@ -207,6 +218,8 @@ window.__view = view;
 window.__cam = (x, y, z, tx = 0, ty = 0, tz = 0) => setCam(x, y, z, tx, ty, tz);
 window.__zone = (id) => { zone = id; buildObstacles(); buildTrack(); applyVisibility(); return id; };
 window.__boss = (s) => { boss.setState(s); return s; };
+// Mehrere FX nebeneinander: __fxRow(['explosion','shard',…], abstand)
+window.__fxRow = (kinds, gap = 2.6) => { kinds.forEach((k, i) => fx.burst(k, new E.Vector3(fxPos.x + (i - (kinds.length - 1) / 2) * gap, fxPos.y, fxPos.z), {})); return kinds; };
 window.__fx = (kind, opts = {}, x, y, z) => { const p = x !== undefined ? new E.Vector3(x, y, z) : fxPos; fx.burst(kind, p, opts); return kind; };
 window.__bend = (h, v) => { setBend(h, v); return [h, v]; };
 window.__scroll = (v) => { scrollSpeed = v; };

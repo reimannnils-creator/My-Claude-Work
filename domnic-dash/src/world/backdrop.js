@@ -50,8 +50,8 @@ function paintLayer(def) {
           ys[xi] = Math.max(ys[xi], y);
         }
       }
-      for (let i = 0; i < 9; i++) {
-        const cx = r() * TW, w = 8 + r() * 16, h = TH * (0.25 + r() * H * 0.6);
+      for (let i = 0; i < (def.stacks ?? 4); i++) {
+        const cx = r() * TW, w = 10 + r() * 14, h = TH * (0.12 + r() * H * 0.35);
         for (let x = -w; x <= w; x++) {
           const t = Math.abs(x / w);
           const y = TH * 0.18 + h * (1 - Math.pow(t, 3)) * (0.9 + 0.1 * r());
@@ -196,24 +196,29 @@ function paintLayer(def) {
       break;
     }
     case 'floating': {
-      // Wolkenbank unten + schwebende Inseln
-      const ys = ridge(r, TW, TH * 0.12, TH * 0.16, 4.0, 4, def.seed || 5);
+      // Wolkenbank unten + schwebende Inseln mit zerklüfteter Unterseite
+      const ys = ridge(r, TW, TH * 0.1, TH * 0.14, 4.0, 4, def.seed || 5);
       g.fillStyle = bot;
       g.beginPath(); g.moveTo(0, TH);
-      for (let x = 0; x < TW; x++) g.lineTo(x, TH - ys[x] - 10 * Math.abs(Math.sin(x * 0.03 + noise2(x * 0.01, 2) * 6)));
+      for (let x = 0; x < TW; x++) g.lineTo(x, TH - ys[x] - 12 * Math.abs(Math.sin(x * 0.025 + noise2(x * 0.01, 2) * 6)));
       g.lineTo(TW, TH); g.closePath(); g.fill();
-      for (let i = 0; i < 16; i++) {
-        const cx = r() * TW, cy = TH * (0.25 + r() * H * 0.9), w = 20 + r() * 70, h = w * (0.6 + r() * 0.6);
+      for (let i = 0; i < 18; i++) {
+        const cx = r() * TW, cy = TH * (0.3 + r() * H * 0.75), w = 14 + r() * 46;
+        const depth = w * (0.9 + r() * 0.9);
         g.fillStyle = top;
         g.beginPath();
         g.moveTo(cx - w, cy);
-        g.quadraticCurveTo(cx - w * 0.3, cy + h * 0.6, cx, cy + h);
-        g.quadraticCurveTo(cx + w * 0.3, cy + h * 0.6, cx + w, cy);
+        const n = 9;
+        for (let k = 1; k < n; k++) {
+          const t = k / n, x = cx - w + 2 * w * t;
+          const prof = Math.pow(Math.sin(t * Math.PI), 0.8);
+          g.lineTo(x + (r() - 0.5) * 4, cy + depth * prof * (0.6 + 0.4 * r()));
+        }
+        g.lineTo(cx + w, cy);
         g.closePath(); g.fill();
-        // Bäume auf der Oberseite
         g.fillStyle = def.tree || top;
-        for (let k = 0; k < 4; k++) { g.beginPath(); g.arc(cx - w * 0.7 + r() * w * 1.4, cy - 4, 4 + r() * 8, Math.PI, 0); g.fill(); }
-        const tt = cy; g.fillRect(cx - w, tt - 2, w * 2, 3);
+        g.fillRect(cx - w, cy - 3, w * 2, 4);
+        for (let k = 0; k < 3 + (w / 12 | 0); k++) { g.beginPath(); g.arc(cx - w * 0.75 + r() * w * 1.5, cy - 3, 3 + r() * 6, Math.PI, 0); g.fill(); }
       }
       break;
     }

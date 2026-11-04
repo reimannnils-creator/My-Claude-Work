@@ -3,6 +3,8 @@
 import * as E from '../engine/index.js';
 
 if (location.hash.includes('gl1')) window.__webgl1 = true;
+// #noext: alle optionalen Erweiterungen aus (prüft die Ersatzpfade)
+if (location.hash.includes('noext')) window.__dglNoExt = ['*'];
 const qHash = /q=(low|medium|high|ultra)/.exec(location.hash);
 
 const canvas = document.getElementById('game');

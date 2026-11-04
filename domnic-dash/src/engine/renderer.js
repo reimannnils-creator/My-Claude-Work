@@ -56,7 +56,7 @@ export class Renderer {
     this.gl = this.core.gl;
     this.webglVersion = this.core.isGL2 ? 2 : 1;
     this.contextLost = false;
-    this.post = {
+    this._postSettings = {
       exposure: 1, bloomStrength: 0.7, bloomThreshold: 1.6, bloomRadius: 0.75,
       saturation: 1.05, contrast: 1.04, vignette: 0.2, vignetteColor: new Color(0x000000),
       speed: 0, aberration: 0, flashColor: new Color(0xffffff), flashAlpha: 0,
@@ -67,6 +67,8 @@ export class Renderer {
     this.timeScale = 1;
     this.autoTime = true;
     this.maxPixelRatio = 2;
+    this.dynamicResolution = false; // true: Auflösung bei < 50 FPS schrittweise senken (min. 60 %), bei Luft wieder heben
+    this._dynScale = 1; this._dynT = 0; this._dynAvg = 1 / 60; this._dynLast = 0;
     this._t0 = typeof performance !== 'undefined' ? performance.now() : 0;
     this._frame = 0;
     this._pass = 0;
@@ -117,11 +119,22 @@ export class Renderer {
     this.setSize(this._cssW, this._cssH, this._reqPR);
   }
 
+  // Nachbearbeitung: r.post.x = … oder r.post = { … } (wird zusammengeführt, Farben dürfen Hex/CSS sein)
+  get post() { return this._postSettings; }
+  set post(v) {
+    const p = this._postSettings;
+    for (const k in v) {
+      const x = v[k];
+      if (p[k] instanceof Color) { if (x instanceof Color) p[k].copy(x); else if (x !== undefined && x !== null) p[k].set(x); }
+      else if (x !== undefined) p[k] = x;
+    }
+  }
+
   // ---------------------------------------------------------------- Größe & Qualität
   setSize(cssW, cssH, pixelRatio) {
     this._cssW = Math.max(1, cssW); this._cssH = Math.max(1, cssH);
     if (pixelRatio !== undefined) this._reqPR = pixelRatio;
-    const pr = Math.min(this._reqPR, this.q.pr, this.maxPixelRatio);
+    const pr = Math.min(this._reqPR, this.q.pr, this.maxPixelRatio) * (this.dynamicResolution ? this._dynScale : 1);
     this.pixelRatio = pr;
     const w = Math.max(1, Math.round(this._cssW * pr)), h = Math.max(1, Math.round(this._cssH * pr));
     if (this.canvas.width !== w) this.canvas.width = w;
@@ -299,7 +312,7 @@ export class Renderer {
       }
       return;
     }
-    if ((r = u.get('uColor'))) core.setUniform(r, mat.color);
+    if ((r = u.get('uColor'))) core.setUniform(r, mat.isUnlitMaterial && mat.intensity !== 1 ? this._tmpC.copy(mat.color).multiplyScalar(mat.intensity) : mat.color);
     if ((r = u.get('uOpacity'))) core.setUniform(r, mat.opacity);
     if ((r = u.get('uAlphaTest'))) core.setUniform(r, mat.alphaTest);
     if (mat.isPointsMaterial) {
@@ -312,7 +325,6 @@ export class Renderer {
       const k = mat.isLitMaterial ? mat.emissiveIntensity : 1;
       core.setUniform(r, this._tmpC.copy(mat.emissive).multiplyScalar(k));
     }
-    if (mat.isUnlitMaterial && mat.intensity !== 1 && (r = u.get('uColor'))) core.setUniform(r, this._tmpC.copy(mat.color).multiplyScalar(mat.intensity));
     if ((r = u.get('uMapXform'))) {
       const t = mat.map || mat.normalMap || mat.roughnessMap || mat.emissiveMap;
       if (t) this._xform.set(t.repeat.x, t.repeat.y, t.offset.x, t.offset.y); else this._xform.set(1, 1, 0, 0);
@@ -468,9 +480,23 @@ export class Renderer {
     }
   }
 
+  // dynamische Auflösung anhand der Bildzeit zwischen render()-Aufrufen
+  _dynamic() {
+    const now = typeof performance !== 'undefined' ? performance.now() : 0;
+    const dt = this._dynLast ? Math.min(0.25, (now - this._dynLast) / 1000) : 1 / 60;
+    this._dynLast = now;
+    this._dynAvg += (dt - this._dynAvg) * 0.05;
+    this._dynT += dt;
+    let s = this._dynScale;
+    if (this._dynAvg > 1 / 50 && this._dynT > 1.5 && s > 0.6) { s = Math.max(0.6, s * 0.9); this._dynT = 0; }
+    else if (this._dynAvg < 1 / 58 && this._dynT > 3 && s < 1) { s = Math.min(1, s * 1.05); this._dynT = 0; }
+    if (s !== this._dynScale) { this._dynScale = s; this.setSize(this._cssW, this._cssH); }
+  }
+
   render(scene, camera, target = null) {
     if (this.contextLost || this.gl.isContextLost()) return;
     this._drain();
+    if (this.dynamicResolution && !target && !this._outFb) this._dynamic();
     const core = this.core, gl = core.gl, q = this.q;
     this._frame++;
     this.info.drawCalls = 0; this.info.triangles = 0; this.info.points = 0; this.info.geometries = 0;

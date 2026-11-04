@@ -5,7 +5,7 @@ import * as E from '../../engine/index.js';
 import { TRACK_HALF_WIDTH } from '../../core/config.js';
 import { createEmitter } from '../../fx/particles.js';
 import {
-  cached, Parts, roundedBox, extrudeShape, polyShape, sectorShape, arcRingXY, discXY,
+  cached, Parts, mirrorBuilt, roundedBox, extrudeShape, polyShape, sectorShape, arcRingXY, discXY,
   glowMat, metalMat, darkMat, chromeMat, stripeMat, lin,
 } from './common.js';
 
@@ -143,8 +143,9 @@ function lensGeo() {
   });
 }
 
-function instMeshes(key, buildFn, parent, map) {
-  const built = cached('parts|boss|' + key, () => buildFn().build());
+function instMeshes(key, buildFn, parent, map, mirror = false) {
+  const base = cached('parts|boss|' + key, () => buildFn().build());
+  const built = mirror ? cached('parts|boss|' + key + '|m', () => mirrorBuilt(base)) : base;
   for (const { geometry, material } of built) {
     const m = new E.Mesh(geometry, map.get(material) || material);
     const glow = material === ROLE.glow || material === ROLE.flame;
@@ -192,9 +193,9 @@ export function makeBoss() {
   const arms = [], muzzles = [], chargeOrbs = [];
   for (const s of [-1, 1]) {
     const pivot = new E.Group(); pivot.position.set(s * 2.05, 0, 0); rig.add(pivot);
-    const inner = new E.Group(); inner.scale.x = s; pivot.add(inner);
-    instMeshes('arm', armParts, inner, map);
-    const barrel = new E.Group(); barrel.position.set(0.55, -0.05, 1.05); inner.add(barrel);
+    const inner = new E.Group(); pivot.add(inner);
+    instMeshes('arm', armParts, inner, map, s < 0);
+    const barrel = new E.Group(); barrel.position.set(0.55 * s, -0.05, 1.05); inner.add(barrel);
     instMeshes('barrel', barrelParts, barrel, map);
     const muzzle = new E.Node3D(); muzzle.position.set(0, 0, 1.3); barrel.add(muzzle);
     const orb = new E.Mesh(cached('geo|bossOrb', () => E.geo.sphere(0.24, 20, 14)), chargeMat);

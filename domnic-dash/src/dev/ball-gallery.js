@@ -15,6 +15,7 @@ import { createBall, renderSkinThumbnails, ballRadius } from '../art/ball/index.
 const canvas = document.getElementById('game');
 const uiRoot = document.getElementById('ui');
 document.getElementById('boot')?.remove();
+if (location.hash.includes('gl1')) window.__webgl1 = true;
 const renderer = new E.Renderer(canvas, { quality: 'high' });
 renderer.post.bloomStrength = 0.7;
 renderer.post.bloomThreshold = 1.6;
@@ -255,7 +256,7 @@ function renderView() {
 
 // Kontaktabzug: rendert jeden Skin einzeln und setzt die Bilder in ein Raster.
 window.__sheet = async (o = {}) => {
-  const ids = o.ids || SKINS.map((s) => s.id);
+  const ids = o.ids || (o.fxList ? o.fxList.map(() => o.skin || 'domnic') : SKINS.map((s) => s.id));
   const cell = o.cell || 256, cols = o.cols || 5;
   const rows = Math.ceil(ids.length / cols);
   const sheet = document.createElement('canvas');
@@ -266,6 +267,7 @@ window.__sheet = async (o = {}) => {
   const saveFx = { ...fxState };
   if (o.fx) Object.assign(fxState, o.fx);
   for (let i = 0; i < ids.length; i++) {
+    if (o.fxList) { Object.assign(fxState, saveFx, o.fx || {}, o.fxList[i] || {}); }
     await window.__mode(o.run ? 'run' : 'close', ids[i], o.run
       ? { auto: o.auto ?? false, speed: o.speed || 30 }
       : { back: !!o.back, elev: o.elev, dist: o.dist || 2.6, menu: o.menu ?? !o.back, speed: o.speed || 0, orbit: o.orbit || 0, yaw: o.yaw || 0 });
@@ -277,7 +279,7 @@ window.__sheet = async (o = {}) => {
     const sz = Math.min(W, H) / (o.zoom || 1);
     const sx = (W - sz) / 2, sy = o.run ? Math.min(H - sz, Math.max(0, H * 0.62 - sz / 2)) : (H - sz) / 2;
     c2.drawImage(canvas, sx, sy, sz, sz, (i % cols) * cell, Math.floor(i / cols) * cell, cell, cell);
-    c2.fillStyle = '#dfe9ff'; c2.font = '600 13px system-ui'; c2.fillText(ids[i], (i % cols) * cell + 8, Math.floor(i / cols) * cell + 18);
+    c2.fillStyle = '#dfe9ff'; c2.font = '600 13px system-ui'; c2.fillText((o.labels && o.labels[i]) || ids[i], (i % cols) * cell + 8, Math.floor(i / cols) * cell + 18);
   }
   Object.assign(fxState, saveFx);
   clearOverlay();

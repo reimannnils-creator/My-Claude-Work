@@ -1,7 +1,7 @@
 // DashGL – eigene WebGL-Engine von Domnic Dash. Einstieg: import * as E from '../engine/index.js'
 export { Vector2, Vector3, Vector4, Quaternion, Matrix4, Color, MathUtils, Sphere, Box3, Frustum } from './math.js';
 export { Node3D, Group, Mesh, InstancedMesh, Points, PerspectiveCamera, OrthographicCamera, DirectionalLight, PointLight, Scene } from './scene.js';
-export { Geometry, Attribute } from './geometry.js';
+export { Geometry, Attribute, catmullRom } from './geometry.js';
 export { Shape, Path, triangulate, signedArea } from './shapes.js';
 export { Texture, RenderTarget } from './texture.js';
 export { Material, LitMaterial, UnlitMaterial, PointsMaterial, ShaderMaterial } from './material.js';

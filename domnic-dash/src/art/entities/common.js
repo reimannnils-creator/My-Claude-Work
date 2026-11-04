@@ -218,6 +218,17 @@ export function boxUV(g, scale = 1) {
   g.attributes.uv.needsUpdate = true;
 }
 
+/** Gespiegelte Kopie gebauter Teile (X → -X). Statt negativer Knoten-Skalierung verwenden:
+ *  applyMatrix4 dreht dabei den Dreiecks-Umlauf, Vorderseiten bleiben korrekt. */
+const _mirror = new E.Matrix4().makeScale(-1, 1, 1);
+export function mirrorBuilt(built) {
+  return built.map(({ geometry, material }) => {
+    const g = geometry.clone().applyMatrix4(_mirror);
+    g.computeBounds();
+    return { geometry: g, material };
+  });
+}
+
 /** Meshes aus gebauten Teilen in eine Gruppe hängen. */
 export function meshesFrom(built, parent, { cast = true, receive = false } = {}) {
   const list = [];

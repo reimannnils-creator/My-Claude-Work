@@ -24,9 +24,9 @@ const FRAG_BODY = /* glsl */`
   float fres = pow(1.0 - max(dot(n, V), 0.0), 3.0);
   vec3 base = mix(uCol1, uCol2, shallow);
   base = mix(base, uCol4, smoothstep(0.78, 0.86, depthN));           // Sandbank
-  vec2 vo = dd_voronoi(p * 0.32 + vec2(t * 0.12, -t * 0.05));
-  float cau = pow(clamp(1.0 - (vo.y - vo.x) * 2.2, 0.0, 1.0), 6.0);
-  base += uCol3 * cau * (0.25 + 0.6 * shallow);
+  vec2 vo = dd_voronoi(p * 0.85 + vec2(t * 0.25, -t * 0.12));
+  float cau = pow(clamp(1.0 - (vo.y - vo.x) * 2.6, 0.0, 1.0), 5.0);
+  base += uCol3 * cau * (0.06 + 0.3 * shallow) * smoothstep(90.0, 15.0, length(vW - cameraPosition));
   float dif = 0.75 + 0.25 * max(dot(n, uSunDir), 0.0);
   vec3 refl = mix(uHorizon, uSky, clamp(n.y * 0.5 + 0.2, 0.0, 1.0));
   vec3 col = mix(base * dif, refl, clamp(fres * 0.8, 0.0, 0.85));
@@ -84,9 +84,9 @@ const FRAG_BODY = /* glsl */`
   vec2 vor = dd_voronoi(p * 2.4 + w * 0.9);
   float edge = vor.y - vor.x;
   float crack = smoothstep(0.02, 0.16, edge);
-  float crust = smoothstep(0.38, 0.62, f) * crack;
+  float crust = smoothstep(0.3, 0.52, f) * crack;
   float pulse = 0.5 + 0.5 * sin(uTime * 1.3 + f * 9.0);
-  vec3 hot = mix(uCol2, uCol3, smoothstep(0.25, 0.85, f)) * (2.2 + 1.4 * pulse);
+  vec3 hot = mix(uCol2, uCol3, smoothstep(0.45, 0.95, f) * (1.0 - crack * 0.6)) * (1.4 + 0.9 * pulse);
   vec3 crustCol = uCol1 * (0.55 + 0.6 * f) + uCol2 * 0.18 * (1.0 - crack);
   vec3 col = mix(hot, crustCol, crust);
 #elif GROUND_TYPE == 5
@@ -168,7 +168,8 @@ export function createGroundMaterial(type) {
           if (dz < 0.0) discard;
         }
         ${FRAG_BODY}
-        gl_FragColor = vec4(applyFog(max(col, vec3(0.0)), vFogDepth), 1.0);
+        float gf = max(fogAmount(vFogDepth), smoothstep(uFogParams.x * 0.8, uFogParams.y * 0.62, vFogDepth));
+        gl_FragColor = vec4(mix(max(col, vec3(0.0)), uFogColor, gf), 1.0);
       }
     `,
   });

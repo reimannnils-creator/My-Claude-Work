@@ -2,13 +2,13 @@
 export const theme = {
   id: 'sunreef',
   sky: {
-    zenith: '#1d63c9', mid: '#53b2ee', horizon: '#c4ecf6', midH: 0.28,
+    zenith: '#1d63c9', mid: '#53b2ee', horizon: '#b4e2f2', midH: 0.28,
     sunDir: [24, 17], sunColor: '#fff1cf', sunSize: 0.032, sunGlow: 1.0, sunHalo: 0.8, sunInt: 1.0,
     horizonGlow: 0.18, horizonGlowCol: '#fff0c8',
     clouds: 0.5, cloudLit: '#ffffff', cloudShade: '#9fbfe2', cloudScale: 0.55, cloudSharp: 0.14, cloudSpeed: 0.012,
     ground: '#2fb8c0',
   },
-  fog: { color: '#c4ecf6', near: 45, far: 300 },
+  fog: { color: '#b4e2f2', near: 45, far: 300 },
   light: {
     sun: '#fff0d6', sunInt: 2.0, sunDir: [128, 54],
     hemiSky: '#a9d8ff', hemiGround: '#8fc8bc', hemiInt: 0.6,
@@ -21,8 +21,8 @@ export const theme = {
   ground: { type: 'water', y: -7, colors: ['#0b74b0', '#2fd3cf', '#d9fff8', '#f3dfaa'] },
   ambient: { shape: 'dot', color: '#fff6d8', color2: '#bff8ff', count: 160, size: 0.12, vel: [0.4, 0.3, 0], yMin: -2, box: [70, 22, 220], intensity: 1.6, wobble: 0.8, opacity: 0.7 },
   backdrop: [
-    { kind: 'mountains', seed: 4, top: '#7fb7d3', bottom: '#b7e0ee', h: 0.42, freq: 1.6, fog: 0.45 },
-    { kind: 'islands', seed: 9, top: '#3f9a85', bottom: '#86c7b6', h: 0.4, fog: 0.22 },
+    { kind: 'mountains', seed: 4, top: '#86b9d2', bottom: '#b4dcec', h: 0.36, freq: 1.6, fog: 0.5 },
+    { kind: 'islands', seed: 9, top: '#4a8f78', bottom: '#8ec4b6', h: 0.36, fog: 0.25, stacks: 3 },
   ],
   envAccents: [
     { color: '#fff3d0', intensity: 3, az: 128, el: 54, w: 18, h: 18, dist: 40 },
