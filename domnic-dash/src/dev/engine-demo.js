@@ -12,7 +12,7 @@ const camera = new E.PerspectiveCamera(55, 1, 0.1, 400);
 camera.position.set(0, 5.2, 11.5);
 camera.lookAt(0, 1.4, -5);
 // Kamera-Voreinstellungen zum genauen Prüfen (#cam=pbr|shapes|back|far)
-const CAMS = { pbr: [[0, 1.7, 2.2], [0, 1.7, -2.2]], shapes: [[-3.5, 2.2, 5.6], [-3.5, 0.6, 2.4]], back: [[0, 2.1, -0.6], [0, 1.0, -6.3]], far: [[0, 2.2, 8], [0, 0.5, -40]] };
+const CAMS = { pbr: [[0, 1.7, 2.2], [0, 1.7, -2.2]], shapes: [[-3.5, 2.2, 5.6], [-3.5, 0.6, 2.4]], back: [[0.5, 1.9, -2.9], [0.5, 1.0, -6.3]], far: [[0, 2.2, 8], [0, 0.5, -40]] };
 const camHash = /cam=(\w+)/.exec(location.hash);
 if (camHash && CAMS[camHash[1]]) { const [p, t] = CAMS[camHash[1]]; camera.position.set(...p); camera.lookAt(...t); }
 

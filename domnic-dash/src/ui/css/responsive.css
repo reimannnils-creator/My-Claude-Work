@@ -1,7 +1,7 @@
 /* ===== Reduzierte Bewegung ===== */
 .reduced .logo *, .reduced .btn-play, .reduced .btn-play::after, .reduced .nb-badge, .reduced .tab-badge, .reduced .cal-day.now,
 .reduced .dashbtn.ready, .reduced .sb-ico .ico, .reduced .hm-ring .ico, .reduced .wh-bulb, .reduced .dc-week i.now,
-.reduced .rv-heart .ico, .reduced .hud.zero .shardbox, .reduced .qk.cur, .reduced .sw, .reduced .bw-stripes, .reduced .pu.ending {
+.reduced .rv-heart .ico, .reduced .hud.zero.alarm .shardbox, .reduced .qk.cur, .reduced .sw, .reduced .bw-stripes, .reduced .pu.ending {
   animation: none !important;
 }
 .reduced .screen.active *, .reduced .overlay.open *:not(.toast):not(.mtoast) { animation-duration: .01ms !important; animation-delay: 0s !important; }

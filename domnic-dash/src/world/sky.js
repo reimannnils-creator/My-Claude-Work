@@ -1,18 +1,18 @@
 // Himmelskuppel als eigenes ShaderMaterial: Verlauf, Sonne + Glow, Mond/Ringplanet, Sterne,
 // Polarlicht, stilisierte Wolken, Horizont-Glühen. Alle Parameter sind Uniforms und werden
 // zwischen Zonen weich überblendet (applySky / lerpSky).
-import * as THREE from 'three';
+import * as E from '../engine/index.js';
 import { NOISE_GLSL } from './materials.js';
 
 const SKY_KEYS_COLOR = ['zenith', 'mid', 'horizon', 'ground', 'sunColor', 'horizonGlowCol', 'moonColor', 'aurA', 'aurB', 'cloudLit', 'cloudShade', 'ringColor'];
 const SKY_KEYS_NUM = ['midH', 'sunSize', 'sunGlow', 'sunHalo', 'horizonGlow', 'moonSize', 'moonPhase', 'moonRing', 'stars', 'aurora', 'clouds', 'cloudScale', 'cloudSharp', 'cloudSpeed', 'cloudHeight', 'sunInt'];
 
-export function dirFromAzEl(az, el, out = new THREE.Vector3()) {
-  const a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(el);
+export function dirFromAzEl(az, el, out = new E.Vector3()) {
+  const a = (az * Math.PI) / 180, e = (el * Math.PI) / 180;
   return out.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
 }
 
-/** Normalisiert eine Zonen-Himmel-Definition in einen flachen Parametersatz (Farben als THREE.Color) */
+/** Normalisiert eine Zonen-Himmel-Definition in einen flachen Parametersatz (Farben als E.Color) */
 export function skyParams(def) {
   const p = {
     zenith: '#2a6fd0', mid: '#6db8f0', horizon: '#cfeaf5', ground: '#40707a', midH: 0.25,
@@ -24,7 +24,7 @@ export function skyParams(def) {
     ...def,
   };
   const out = {};
-  for (const k of SKY_KEYS_COLOR) out[k] = new THREE.Color(p[k]);
+  for (const k of SKY_KEYS_COLOR) out[k] = new E.Color(p[k]);
   for (const k of SKY_KEYS_NUM) out[k] = p[k];
   out.sunDir = dirFromAzEl(p.sunDir[0], p.sunDir[1]);
   out.moonDir = dirFromAzEl(p.moonDir[0], p.moonDir[1]);
@@ -49,15 +49,15 @@ export function cloneSkyParams(p) {
 
 export function createSkyMaterial({ env = false } = {}) {
   const uniforms = {
-    uTime: { value: 0 }, uEnv: { value: env ? 1 : 0 }, uYaw: { value: 0 },
-    uSunDir: { value: new THREE.Vector3(0, 0.3, -1).normalize() },
-    uMoonDir: { value: new THREE.Vector3(0, 0.3, -1).normalize() },
+    uEnv: { value: env ? 1 : 0 }, uYaw: { value: 0 },
+    uSunDir: { value: new E.Vector3(0, 0.3, -1).normalize() },
+    uMoonDir: { value: new E.Vector3(0, 0.3, -1).normalize() },
   };
-  for (const k of SKY_KEYS_COLOR) uniforms['u_' + k] = { value: new THREE.Color() };
+  for (const k of SKY_KEYS_COLOR) uniforms['u_' + k] = { value: new E.Color() };
   for (const k of SKY_KEYS_NUM) uniforms['u_' + k] = { value: 0 };
-  const m = new THREE.ShaderMaterial({
+  const m = new E.ShaderMaterial({
     uniforms,
-    vertexShader: /* glsl */`
+    vertex: /* glsl */`
       varying vec3 vDir;
       void main() {
         vDir = normalize(position);
@@ -65,10 +65,10 @@ export function createSkyMaterial({ env = false } = {}) {
         gl_Position = p.xyww;
       }
     `,
-    fragmentShader: /* glsl */`
+    fragment: /* glsl */`
       ${NOISE_GLSL}
       varying vec3 vDir;
-      uniform float uTime, uEnv, uYaw;
+      uniform float uEnv, uYaw;
       uniform vec3 uSunDir, uMoonDir;
       uniform vec3 u_zenith, u_mid, u_horizon, u_ground, u_sunColor, u_horizonGlowCol, u_moonColor, u_aurA, u_aurB, u_cloudLit, u_cloudShade, u_ringColor;
       uniform float u_midH, u_sunSize, u_sunGlow, u_sunHalo, u_horizonGlow, u_moonSize, u_moonPhase, u_moonRing, u_stars, u_aurora, u_clouds, u_cloudScale, u_cloudSharp, u_cloudSpeed, u_cloudHeight, u_sunInt;
@@ -189,16 +189,14 @@ export function createSkyMaterial({ env = false } = {}) {
         // Dither gegen Banding
         col += (dd_h12(gl_FragCoord.xy + fract(uTime) * 61.0) - 0.5) / 255.0;
         gl_FragColor = vec4(max(col, 0.0), 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
       }
     `,
-    side: THREE.BackSide,
+    side: 'back',
     depthWrite: false,
     depthTest: false,
     fog: false,
+    noBend: true,
   });
-  m.userData.noBend = true;
   return m;
 }
 
@@ -211,11 +209,9 @@ export function applySky(material, p) {
 }
 
 export function createSkyMesh(material) {
-  const g = new THREE.SphereGeometry(1, 48, 24);
-  const mesh = new THREE.Mesh(g, material);
+  const mesh = new E.Mesh(E.geo.sphere(1, 48, 24), material);
   mesh.frustumCulled = false;
   mesh.renderOrder = -1000;
-  mesh.matrixAutoUpdate = false;
   mesh.name = 'sky';
   return mesh;
 }

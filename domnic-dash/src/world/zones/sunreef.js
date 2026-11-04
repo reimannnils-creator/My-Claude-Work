@@ -31,7 +31,7 @@ export const theme = {
 };
 
 export function build(k) {
-  const { THREE, Geo, longBox, rockGeo, cone, curvedTrunk, frond, propMaterial, T, rng, along, SEG, HALF } = k;
+  const { E, Geo, longBox, rockGeo, cone, curvedTrunk, frond, tris, propMaterial, T, rng, along, SEG, HALF } = k;
   const r = rng(101);
 
   // ---------------- Fahrbahn-Textur: Sandsteinplatten, Türkis-Mosaik, Goldbänder ----------------
@@ -117,7 +117,6 @@ export function build(k) {
   S.hgt.g.filter = 'blur(1px)'; S.hgt.g.drawImage(S.hgt.c, 0, 0); S.hgt.g.filter = 'none';
 
   const deckMats = k.deckMaterials({ ...D, normalStrength: 2.2, normalScale: 0.9, side: { ...S, roughness: 0.85 } });
-  const deckGeo = k.deckGeometry({ thick: 1.4, sideTexLen: 10 });
 
   // ---------------- Geländer: Sandstein-Brüstung mit Laternen ----------------
   const stone = '#e6d6b6', stone2 = '#d3bf98';
@@ -129,19 +128,19 @@ export function build(k) {
     rail.add(longBox(0.2, 0.36, SEG, 2), { pos: [sx * (HALF + 0.05), -0.32, 0], color: '#1fb6c3' }); // Fliesenband außen (Gesims)
     rail.add(longBox(0.75, 0.16, SEG, 2), { pos: [sx * (HALF + 0.2), -0.08, 0], color: stone });
     along(5, (z) => {
-      rail.add(new THREE.BoxGeometry(0.7, 0.85, 0.7), { pos: [x, 0.43, z], color: stone, jitter: 0.03 });
-      rail.add(new THREE.BoxGeometry(0.8, 0.1, 0.8), { pos: [x, 0.9, z], color: stone2 });
+      rail.add(E.geo.box(0.7, 0.85, 0.7), { pos: [x, 0.43, z], color: stone, jitter: 0.03 });
+      rail.add(E.geo.box(0.8, 0.1, 0.8), { pos: [x, 0.9, z], color: stone2 });
     });
     along(10, (z) => {
-      rail.add(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 6), { pos: [x, 1.2, z], color: '#8a6a3a' });
-      rail.add(new THREE.CylinderGeometry(0.17, 0.2, 0.34, 6), { pos: [x, 1.55, z], color: '#ffd98a', glow: 2.4 });
-      rail.add(new THREE.ConeGeometry(0.24, 0.22, 6), { pos: [x, 1.83, z], color: '#1a9fb0' });
+      rail.add(E.geo.cylinder(0.05, 0.05, 0.5, 6), { pos: [x, 1.2, z], color: '#8a6a3a' });
+      rail.add(E.geo.cylinder(0.17, 0.2, 0.34, 6), { pos: [x, 1.55, z], color: '#ffd98a', glow: 2.4 });
+      rail.add(E.geo.cone(0.24, 0.22, 6), { pos: [x, 1.83, z], color: '#1a9fb0' });
     }, 2.5);
   }
   const railMat = propMaterial({ roughness: 0.8 });
 
   // ---------------- Viadukt-Bögen ----------------
-  const shape = new THREE.Shape();
+  const shape = new E.Shape();
   const top = -1.4, bot = -15, spring = -9.5, crown = -3.4, pier = 1.6, half = SEG / 2;
   shape.moveTo(-half, top);
   for (let z = -half + 2; z < half; z += 2) shape.lineTo(z, top);
@@ -152,14 +151,13 @@ export function build(k) {
   shape.lineTo(pier, bot); shape.lineTo(-pier, bot); shape.lineTo(-pier, spring);
   for (let i = 1; i <= 14; i++) { const t = (1 - i / 14) * Math.PI / 2; shape.lineTo(-half + span * Math.sin(t), spring + rise * Math.cos(t)); }
   shape.lineTo(-half, top);
-  const arcGeo = new THREE.ExtrudeGeometry(shape, { depth: 6.6, bevelEnabled: false, curveSegments: 4 });
+  const arcGeo = E.geo.extrude(shape, { depth: 6.6, bevel: false, curveSegments: 4 });
   arcGeo.rotateY(Math.PI / 2);
-  arcGeo.translate(-3.3, 0, 0);
   const sup = new Geo();
   sup.add(arcGeo, { color: '#dccaa6', colorFn: (x, y) => (y < -6.6 ? '#9fa58f' : y < -6 ? '#c4b28c' : '#dccaa6'), jitter: 0.02 });
   // Pfeiler-Vorsprung (Wellenbrecher)
-  sup.add(new THREE.CylinderGeometry(2.1, 2.5, 9, 6, 1), { pos: [0, -10, 0], color: '#cbb994', colorFn: (x, y) => (y < -6.7 ? '#8f9a86' : '#cbb994'), flat: true });
-  sup.add(new THREE.CylinderGeometry(2.3, 2.3, 0.35, 6), { pos: [0, -5.3, 0], color: '#e6d6b6', flat: true });
+  sup.add(E.geo.cylinder(2.1, 2.5, 9, 6, 1), { pos: [0, -10, 0], color: '#cbb994', colorFn: (x, y) => (y < -6.7 ? '#8f9a86' : '#cbb994'), flat: true });
+  sup.add(E.geo.cylinder(2.3, 2.3, 0.35, 6), { pos: [0, -5.3, 0], color: '#e6d6b6', flat: true });
   const supMat = propMaterial({ roughness: 0.88 });
 
   // ---------------- Deko ----------------
@@ -181,7 +179,7 @@ export function build(k) {
       g.add(fr, { color: i % 2 ? '#2f9a3f' : '#3fb24a', colorFn: (x, y, z) => (Math.hypot(x - tx, z - tz) > 1.8 ? '#58c24f' : '#2c8c3d'), swayFn: (x, y, z) => 0.18 + Math.hypot(x - tx, z - tz) * 0.12 });
     }
     // Kokosnüsse
-    for (let i = 0; i < 3; i++) g.add(new THREE.SphereGeometry(0.16, 6, 4), { pos: [tx + Math.cos(i * 2.1) * 0.25, top.y - 0.25, tz + Math.sin(i * 2.1) * 0.25], color: '#5a3e22', sway: 0.25 });
+    for (let i = 0; i < 3; i++) g.add(E.geo.sphere(0.16, 6, 4), { pos: [tx + Math.cos(i * 2.1) * 0.25, top.y - 0.25, tz + Math.sin(i * 2.1) * 0.25], color: '#5a3e22', sway: 0.25 });
   }
   function islet(g, rad, nPalms, seed) {
     const rr = rng(seed);
@@ -197,7 +195,7 @@ export function build(k) {
     }
     for (let i = 0; i < 5; i++) {
       const a = rr() * Math.PI * 2, d = rad * rr() * 0.6;
-      g.add(new THREE.IcosahedronGeometry(0.45 + rr() * 0.4, 0), { pos: [Math.cos(a) * d, 0.75, Math.sin(a) * d], scale: [1, 0.7, 1], color: '#3d9b46', jitter: 0.08, sway: 0.05 });
+      g.add(E.geo.icosphere(0.45 + rr() * 0.4, 0, true), { pos: [Math.cos(a) * d, 0.75, Math.sin(a) * d], scale: [1, 0.7, 1], color: '#3d9b46', jitter: 0.08, sway: 0.05 });
     }
   }
   const isleA = new Geo(); islet(isleA, 5.5, 3, 7);
@@ -217,35 +215,29 @@ export function build(k) {
       });
     }
     for (let i = 0; i < 4; i++) archG.add(rockGeo(2 + i * 0.5, 1, 50 + i, 0.3), { pos: [arcR + 2 + i * 1.5, 0, (i - 1.5) * 2], color: '#d4b385', flat: true, jitter: 0.05 });
-    for (let i = 0; i < 6; i++) archG.add(new THREE.IcosahedronGeometry(0.9, 0), { pos: [-2 + i * 0.9, arcR * 1.15 + 1.6, (i % 2) - 0.5], color: '#4fa04a', jitter: 0.1 });
+    for (let i = 0; i < 6; i++) archG.add(E.geo.icosphere(0.9, 0, true), { pos: [-2 + i * 0.9, arcR * 1.15 + 1.6, (i % 2) - 0.5], color: '#4fa04a', jitter: 0.1 });
   }
 
   // Leuchtturm
   const lhG = new Geo();
   lhG.add(rockGeo(4.2, 1, 61, 0.25, 1, [1, 0.5, 1]), { pos: [0, 0.4, 0], color: '#bda88a', colorFn: (x, y) => (y < 0.4 ? '#8c8f7c' : '#c4ad8a'), flat: true });
-  lhG.add(new THREE.CylinderGeometry(1.05, 1.5, 11, 14, 11), { pos: [0, 7, 0], color: '#fbf6ee', colorFn: (x, y) => (Math.floor((y - 1.5) / 1.6) % 2 ? '#1aa9bb' : '#fbf6ee') });
-  lhG.add(new THREE.CylinderGeometry(1.5, 1.5, 0.3, 14), { pos: [0, 12.6, 0], color: '#2b3a4a' });
-  lhG.add(new THREE.CylinderGeometry(0.75, 0.75, 1.3, 10), { pos: [0, 13.4, 0], color: '#fff3c0', glow: 3.5 });
-  lhG.add(new THREE.ConeGeometry(1.1, 1.3, 10), { pos: [0, 14.7, 0], color: '#e0553a' });
-  lhG.add(new THREE.BoxGeometry(2.2, 1.6, 2.4), { pos: [2.2, 2.2, 0.5], color: '#f4ece0' });
-  lhG.add(new THREE.ConeGeometry(1.8, 1.0, 4), { pos: [2.2, 3.5, 0.5], rot: [0, Math.PI / 4, 0], color: '#e0553a', flat: true });
+  lhG.add(E.geo.cylinder(1.05, 1.5, 11, 14, 11), { pos: [0, 7, 0], color: '#fbf6ee', colorFn: (x, y) => (Math.floor((y - 1.5) / 1.6) % 2 ? '#1aa9bb' : '#fbf6ee') });
+  lhG.add(E.geo.cylinder(1.5, 1.5, 0.3, 14), { pos: [0, 12.6, 0], color: '#2b3a4a' });
+  lhG.add(E.geo.cylinder(0.75, 0.75, 1.3, 10), { pos: [0, 13.4, 0], color: '#fff3c0', glow: 3.5 });
+  lhG.add(E.geo.cone(1.1, 1.3, 10), { pos: [0, 14.7, 0], color: '#e0553a' });
+  lhG.add(E.geo.box(2.2, 1.6, 2.4), { pos: [2.2, 2.2, 0.5], color: '#f4ece0' });
+  lhG.add(E.geo.cone(1.8, 1.0, 4), { pos: [2.2, 3.5, 0.5], rot: [0, Math.PI / 4, 0], color: '#e0553a', flat: true });
 
   // Segelboot
   const boatG = new Geo();
   {
-    const hull = new THREE.CylinderGeometry(0.9, 0.55, 4.2, 8, 1, false, 0, Math.PI);
+    const hull = E.geo.cylinder(0.9, 0.55, 4.2, 8, 1, false, 0, Math.PI);
     hull.rotateZ(Math.PI / 2); hull.rotateX(Math.PI / 2); hull.rotateY(Math.PI / 2);
     boatG.add(hull, { pos: [0, 0.6, 0], scale: [1, 1, 1], color: '#ffffff', colorFn: (x, y) => (y > 0.4 ? '#ffffff' : '#e85c3f'), flat: true });
-    boatG.add(new THREE.BoxGeometry(1.5, 0.12, 3.8), { pos: [0, 0.6, 0], color: '#b58a5a' });
-    boatG.add(new THREE.CylinderGeometry(0.06, 0.07, 5.5, 5), { pos: [0, 3.3, 0.3], color: '#7a5a3a' });
-    const sail = new THREE.BufferGeometry();
-    sail.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.9, 0.35, 0, 5.8, 0.35, 0, 0.9, -1.9, 0, 0.9, 0.35, 0, 0.9, -1.9, 0, 5.8, 0.35], 3));
-    sail.computeVertexNormals();
-    boatG.add(sail, { color: '#fffaf0' });
-    const jib = new THREE.BufferGeometry();
-    jib.setAttribute('position', new THREE.Float32BufferAttribute([0, 0.9, 0.5, 0, 0.9, 2.0, 0, 5.2, 0.4, 0, 0.9, 0.5, 0, 5.2, 0.4, 0, 0.9, 2.0], 3));
-    jib.computeVertexNormals();
-    boatG.add(jib, { color: '#22b8c4' });
+    boatG.add(E.geo.box(1.5, 0.12, 3.8), { pos: [0, 0.6, 0], color: '#b58a5a' });
+    boatG.add(E.geo.cylinder(0.06, 0.07, 5.5, 5), { pos: [0, 3.3, 0.3], color: '#7a5a3a' });
+    boatG.add(tris([0, 0.9, 0.35, 0, 5.8, 0.35, 0, 0.9, -1.9]), { color: '#fffaf0' });
+    boatG.add(tris([0, 0.9, 0.5, 0, 0.9, 2.0, 0, 5.2, 0.4]), { color: '#22b8c4' });
   }
 
   // Felsnadeln (fern)
@@ -260,9 +252,9 @@ export function build(k) {
 
   // Bojen nahe der Bahn
   const buoyG = new Geo();
-  buoyG.add(new THREE.CylinderGeometry(0.45, 0.6, 1.0, 8), { pos: [0, 0.3, 0], color: '#e8503a', colorFn: (x, y) => (y > 0.45 ? '#ffffff' : '#e8503a') });
-  buoyG.add(new THREE.CylinderGeometry(0.06, 0.06, 1.2, 5), { pos: [0, 1.4, 0], color: '#444' });
-  buoyG.add(new THREE.SphereGeometry(0.18, 8, 6), { pos: [0, 2.05, 0], color: '#ffe08a', glow: 3 });
+  buoyG.add(E.geo.cylinder(0.45, 0.6, 1.0, 8), { pos: [0, 0.3, 0], color: '#e8503a', colorFn: (x, y) => (y > 0.45 ? '#ffffff' : '#e8503a') });
+  buoyG.add(E.geo.cylinder(0.06, 0.06, 1.2, 5), { pos: [0, 1.4, 0], color: '#444' });
+  buoyG.add(E.geo.sphere(0.18, 8, 6), { pos: [0, 2.05, 0], color: '#ffe08a', glow: 3 });
 
   const propMat = propMaterial({ roughness: 0.82 });
   const swayMat = propMaterial({ roughness: 0.75 });
@@ -272,7 +264,7 @@ export function build(k) {
 
   return {
     track: [
-      { name: 'deck', geo: deckGeo, mat: deckMats, receiveShadow: true },
+      ...k.deckParts(deckMats, { thick: 1.4, sideTexLen: 10 }),
       { name: 'rail', geo: rail.build(), mat: railMat, castShadow: true, receiveShadow: true },
       { name: 'arches', geo: sup.build(), mat: supMat, receiveShadow: false },
     ],

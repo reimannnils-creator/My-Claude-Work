@@ -1,11 +1,11 @@
-// Shell-Materialien der Kugel: MeshPhysicalMaterial + prozeduraler Oberflächen-Shader pro Skin.
-// Muster liegen im Objektraum der (rollenden) Kugel. Bei schneller Rotation werden mehrere
+// Shell-Materialien der Kugel: E.LitMaterial + prozeduraler Oberflächen-Hook pro Skin.
+// Muster liegen im Objektraum der (rollenden) Hülle. Bei schneller Rotation werden mehrere
 // Rotations-Samples gemittelt (Bewegungsunschärfe entlang der Rollrichtung).
-import * as THREE from 'three';
-import { patchShader } from '../../core/bend.js';
+// Normalen: Höhenfunktion des Skins (ddHeight) per Differenzen im Objektraum, optional Facetten (nObj).
+import * as E from '../../engine/index.js';
 import { GLSL_LIB } from './glsl.js';
 
-// Global geteilte Uniforms (alle Kugel-Materialien)
+// Global geteilte Uniform-Objekte (alle Kugel-Materialien lesen dieselben Werte)
 export const U = {
   time: { value: 0 },
   blur: { value: 0 },      // Rotationswinkel (rad), über den gemittelt wird
@@ -14,123 +14,115 @@ export const U = {
   glow: { value: 1 },      // Emissive-Verstärkung (Dash etc.)
 };
 
-const VERT_DECL = /* glsl */ `
-varying vec3 vBallPos;
-varying vec3 vBallRay;
+// Vertex: Spalten der Normalenmatrix (Kofaktoren der Modellmatrix) + Pixelmaß der Kamera.
+// Achtung: läuft auch im Schatten-Tiefenshader (dort fehlen LIT und projectionMatrix).
+export const BALL_VERT_HEAD = /* glsl */ `
+varying vec3 vBN0;
+varying vec3 vBN1;
+varying vec3 vBN2;
+varying float vBPx;
+#ifndef LIT
+uniform mat4 projectionMatrix;
+#endif
 `;
-const VERT_MAIN = /* glsl */ `
-vBallPos = position;
-vBallRay = position - (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+export const BALL_VERT = /* glsl */ `
+{
+  vec3 m0 = modelMatrix[0].xyz, m1 = modelMatrix[1].xyz, m2 = modelMatrix[2].xyz;
+  float det = dot(m0, cross(m1, m2));
+  float inv = 1.0 / (abs(det) > 1e-12 ? det : 1e-12);
+  vBN0 = cross(m1, m2) * inv;
+  vBN1 = cross(m2, m0) * inv;
+  vBN2 = cross(m0, m1) * inv;
+  vBPx = 2.0 / max(abs(projectionMatrix[1][1]), 1e-3);
+}
+`;
+export const BALL_FRAG_DECL = /* glsl */ `
+varying vec3 vBN0;
+varying vec3 vBN1;
+varying vec3 vBN2;
+varying float vBPx;
+uniform vec2 uResolution;
+// Objektraum -> Welt (Normalen) bzw. Welt -> Objektraum (Richtungen)
+vec3 ddToWorldN(vec3 n) { return normalize(vBN0 * n.x + vBN1 * n.y + vBN2 * n.z); }
+vec3 ddToObjDir(vec3 d) { return normalize(vec3(dot(vBN0, d), dot(vBN1, d), dot(vBN2, d))); }
+// Größe eines Bildschirmpixels in Objekt-Einheiten
+float ddPixelObj() { return length(vViewDir) * vBPx / max(uResolution.y, 1.0) * length(vBN0); }
+// Tangentialbasis auf der Einheitskugel
+void ddTangents(vec3 p, out vec3 t1, out vec3 t2) {
+  t1 = normalize(cross(p, abs(p.y) < 0.95 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+  t2 = cross(p, t1);
+}
 `;
 
 const FRAG_DECL = /* glsl */ `
-uniform mat3 normalMatrix;
-uniform float uTime;
-uniform float uBlur;
-uniform int uBlurN;
-uniform float uHurt;
-uniform float uGlow;
-uniform float uBump;
-varying vec3 vBallPos;
-varying vec3 vBallRay;
-struct DDSurf { vec3 albedo; float rough; float metal; vec3 emissive; float height; vec3 nObj; float nMix; float aux; };
+struct DDSurf { vec3 albedo; float rough; float metal; vec3 emissive; vec3 nObj; float nMix; };
 struct DDCtx { vec3 p; vec3 rd; float fres; float px; };
-DDSurf ddSurfDefault() { return DDSurf(vec3(0.5), 0.5, 0.0, vec3(0.0), 0.0, vec3(0.0), 0.0, 0.0); }
+DDSurf ddSurfDefault() { return DDSurf(vec3(0.5), 0.5, 0.0, vec3(0.0), vec3(0.0), 0.0); }
 `;
 
 const FRAG_EVAL = /* glsl */ `
-DDSurf ddEval(float fres) {
-  vec3 p0 = normalize(vBallPos);
-  vec3 rd0 = normalize(vBallRay);
-  float px = max(length(fwidth(vBallPos)), 1e-4);
-  DDSurf acc = DDSurf(vec3(0.0), 0.0, 0.0, vec3(0.0), 0.0, vec3(0.0), 0.0, 0.0);
-  int n = max(uBlurN, 1);
-  float fn = float(n);
+DDSurf ddEval(vec3 p0, vec3 rd0, float fres, float px) {
+  DDSurf acc = DDSurf(vec3(0.0), 0.0, 0.0, vec3(0.0), vec3(0.0), 0.0);
+  float n = max(uBlurN, 1.0);
   for (int i = 0; i < 5; i++) {
-    if (i >= n) break;
-    float a = n > 1 ? uBlur * (float(i) / (fn - 1.0) - 0.5) : 0.0;
-    DDCtx c = DDCtx(ddRotX(p0, a), ddRotX(rd0, a), fres, px + abs(uBlur) * 0.15);
-    DDSurf s = ddSkin(c);
+    if (float(i) >= n) break;
+    float a = n > 1.5 ? uBlur * (float(i) / (n - 1.0) - 0.5) : 0.0;
+    DDSurf s = ddSkin(DDCtx(ddRotX(p0, a), ddRotX(rd0, a), fres, px + abs(uBlur) * 0.15));
     acc.albedo += s.albedo; acc.rough += s.rough; acc.metal += s.metal; acc.emissive += s.emissive;
-    acc.height += s.height; acc.nObj += ddRotX(s.nObj, -a) * s.nMix; acc.nMix += s.nMix; acc.aux += s.aux;
+    acc.nObj += ddRotX(s.nObj, -a) * s.nMix; acc.nMix += s.nMix;
   }
-  float inv = 1.0 / fn;
-  acc.albedo *= inv; acc.rough *= inv; acc.metal *= inv; acc.emissive *= inv; acc.height *= inv; acc.aux *= inv;
-  acc.nMix *= inv;
+  float inv = 1.0 / n;
+  acc.albedo *= inv; acc.rough *= inv; acc.metal *= inv; acc.emissive *= inv; acc.nMix *= inv;
   return acc;
 }
-vec3 ddPerturb(vec3 surfPos, vec3 n, vec2 dHdxy, float faceDir) {
-  vec3 sx = dFdx(surfPos), sy = dFdy(surfPos);
-  vec3 r1 = cross(sy, n), r2 = cross(n, sx);
-  float det = dot(sx, r1) * faceDir;
-  vec3 grad = sign(det) * (dHdxy.x * r1 + dHdxy.y * r2);
-  return normalize(abs(det) * n - grad);
-}
 `;
 
-const APPLY_SURFACE = /* glsl */ `
-float ddFres = 1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);
-DDSurf dd = ddEval(ddFres);
-// Schutz gegen NaN/Inf (würde den Bloom "aufblasen")
-if (any(isnan(dd.emissive)) || any(isinf(dd.emissive))) dd.emissive = vec3(0.0);
-dd.emissive = min(dd.emissive, vec3(24.0));
-if (isnan(dd.height) || isinf(dd.height)) dd.height = 0.0;
-if (any(isnan(dd.albedo))) dd.albedo = vec3(0.5);
-if (any(isnan(dd.nObj))) { dd.nObj = vec3(0.0); dd.nMix = 0.0; }
-diffuseColor.rgb = dd.albedo;
-`;
-const APPLY_RM = /* glsl */ `
-roughnessFactor = clamp(dd.rough, 0.0, 1.0);
-metalnessFactor = clamp(dd.metal, 0.0, 1.0);
-`;
-const APPLY_NORMAL = /* glsl */ `
+const FRAG_MAIN = /* glsl */ `
 {
-  vec3 ddN = normal;
-  if (dd.nMix > 0.001) ddN = normalize(mix(ddN, normalize(normalMatrix * dd.nObj), clamp(dd.nMix, 0.0, 1.0)));
-  vec2 ddH = vec2(dFdx(dd.height), dFdy(dd.height)) * uBump;
-  normal = ddPerturb(-vViewPosition, ddN, ddH, faceDirection);
+  vec3 ddP = normalize(vObjPos);
+  float ddFres = 1.0 - clamp(dot(N, V), 0.0, 1.0);
+  float ddPx = ddPixelObj();
+  DDSurf dd = ddEval(ddP, ddToObjDir(-V), ddFres, ddPx);
+  albedo = dd.albedo;
+  rough = dd.rough;
+  metal = dd.metal;
+  emissive = dd.emissive * uGlow + uHurt * vec3(2.4, 0.28, 0.16) * (0.35 + 0.9 * ddFres * ddFres);
+  vec3 ddNo = ddP;
+#ifndef DD_NO_BUMP
+  {
+    vec3 t1, t2;
+    ddTangents(ddP, t1, t2);
+    float e = max(ddPx * 0.75, 0.0015);
+    float h0 = ddHeight(ddP, ddPx);
+    float h1 = ddHeight(normalize(ddP + t1 * e), ddPx);
+    float h2 = ddHeight(normalize(ddP + t2 * e), ddPx);
+    vec3 g = (t1 * (h1 - h0) + t2 * (h2 - h0)) / e;
+    ddNo = normalize(ddP - g * uBump / (1.0 + uBlur * 4.0));
+  }
+#endif
+  if (dd.nMix > 0.001) ddNo = normalize(mix(ddNo, normalize(dd.nObj + 1e-5), clamp(dd.nMix, 0.0, 1.0)));
+  N = ddToWorldN(ddNo);
 }
 `;
-const APPLY_EMISSIVE = /* glsl */ `
-totalEmissiveRadiance = dd.emissive * uGlow + uHurt * vec3(2.4, 0.28, 0.16) * (0.35 + 0.9 * ddFres * ddFres);
-`;
-
-function replaceOnce(src, needle, add, after = true) {
-  if (!src.includes(needle)) throw new Error('Kugel-Shader: Chunk fehlt: ' + needle);
-  return src.replace(needle, after ? needle + '\n' + add : add + '\n' + needle);
-}
 
 /**
  * Baut ein Shell-Material.
- * def = { id, params (MeshPhysicalMaterial-Optionen), glsl (definiert DDSurf ddSkin(DDCtx c)),
- *         bump, uniforms, physicalHook (GLSL nach lights_physical_fragment, Zugriff auf `material` + `dd`) }
+ * def = { id, params (LitMaterial-Optionen), glsl (definiert DDSurf ddSkin(DDCtx c) und float ddHeight(vec3 p, float px)
+ *         bzw. #define DD_NO_BUMP), bump, uniforms }
  */
 export function makeShellMaterial(def) {
-  const mat = new THREE.MeshPhysicalMaterial(Object.assign({ color: 0xffffff, roughness: 0.5, metalness: 0 }, def.params || {}));
+  const hooks = {
+    uniforms: {
+      uBT: U.time, uBlur: U.blur, uBlurN: U.blurN, uHurt: U.hurt, uGlow: U.glow,
+      uBump: { value: def.bump ?? 1 },
+      ...(def.uniforms || {}),
+    },
+    vertexHead: BALL_VERT_HEAD,
+    vertex: BALL_VERT,
+    fragmentHead: BALL_FRAG_DECL + GLSL_LIB + FRAG_DECL + def.glsl + FRAG_EVAL,
+    fragment: FRAG_MAIN,
+  };
+  const mat = new E.LitMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0, ...(def.params || {}), hooks });
   mat.name = 'ball-shell-' + def.id;
-  const uniforms = {
-    uTime: U.time, uBlur: U.blur, uBlurN: U.blurN, uHurt: U.hurt, uGlow: U.glow,
-    uBump: { value: def.bump ?? 1 },
-    ...(def.uniforms || {}),
-  };
-  mat.userData.ddUniforms = uniforms;
-  mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-    let vs = shader.vertexShader;
-    vs = replaceOnce(vs, '#include <common>', VERT_DECL);
-    vs = replaceOnce(vs, '#include <begin_vertex>', VERT_MAIN);
-    shader.vertexShader = vs;
-    let fs = shader.fragmentShader;
-    fs = replaceOnce(fs, '#include <common>', FRAG_DECL + GLSL_LIB + (def.glslPre || '') + def.glsl + FRAG_EVAL);
-    fs = replaceOnce(fs, '#include <map_fragment>', APPLY_SURFACE);
-    fs = replaceOnce(fs, '#include <metalnessmap_fragment>', APPLY_RM);
-    fs = replaceOnce(fs, '#include <normal_fragment_maps>', APPLY_NORMAL);
-    fs = replaceOnce(fs, '#include <emissivemap_fragment>', APPLY_EMISSIVE);
-    if (def.physicalHook) fs = replaceOnce(fs, '#include <lights_physical_fragment>', def.physicalHook);
-    shader.fragmentShader = fs;
-    patchShader(shader, mat);
-  };
-  // Eindeutiger Programm-Schlüssel (sonst teilen sich Skins fälschlich ein Programm)
-  mat.customProgramCacheKey = () => 'b|ddball-shell-' + def.id;
   return mat;
 }

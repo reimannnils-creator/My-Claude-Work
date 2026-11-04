@@ -1,7 +1,6 @@
-// Umgebungs-Partikel (Wetter/Atmosphäre) pro Zone: Funkeln, Glühwürmchen-Motes, Regen, Glut, Blüten, Schnee.
-// GPU-animiert (Points-Shader), umlaufend in einer Box um die Kamera, scrollen mit der Welt mit.
-import * as THREE from 'three';
-import { BEND_GLSL, bendUniform } from '../core/bend.js';
+// Umgebungs-Partikel (Wetter/Atmosphäre) pro Zone: Funkeln, Motes, Regen, Glut, Blüten, Schnee.
+// GPU-animiert (eigener Points-Shader), umlaufend in einer Box um die Kamera, scrollen mit der Welt.
+import * as E from '../engine/index.js';
 import { U } from './materials.js';
 import { rng } from './util.js';
 
@@ -19,94 +18,85 @@ export function createAmbient(def, maxCount = 1600) {
     pos[i * 3 + 2] = -r() * box[2] + 20;
     rnd[i] = r();
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('aRnd', new THREE.BufferAttribute(rnd, 1));
-  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+  const g = new E.Geometry();
+  g.setAttribute('position', pos, 3);
+  g.setAttribute('aRnd', rnd, 1);
   const additive = def.additive !== false;
-  const mat = new THREE.ShaderMaterial({
-    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-      uColor: { value: new THREE.Color(def.color || '#ffffff') },
-      uColor2: { value: new THREE.Color(def.color2 || def.color || '#ffffff') },
+  const mat = new E.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new E.Color(def.color || '#ffffff') },
+      uColor2: { value: new E.Color(def.color2 || def.color || '#ffffff') },
       uSize: { value: def.size ?? 0.25 },
-      uVel: { value: new THREE.Vector3(...(def.vel || [0, 0, 0])) },
-      uBox: { value: new THREE.Vector3(box[0], box[1], box[2]) },
+      uVel: { value: new E.Vector3(...(def.vel || [0, 0, 0])) },
+      uBox: { value: new E.Vector3(box[0], box[1], box[2]) },
       uYMin: { value: def.yMin ?? -6 },
       uOpacity: { value: 0 },
       uIntensity: { value: def.intensity ?? 1.5 },
       uWobble: { value: def.wobble ?? 0.5 },
       uPR: { value: 1 },
       uScrollK: { value: def.scrollK ?? 1 },
-    }]),
+      uScroll: U.uScroll,
+    },
     defines: { SHAPE: SHAPES[def.shape || 'dot'] },
-    vertexShader: /* glsl */`
-      ${BEND_GLSL}
-      #include <fog_pars_vertex>
+    noBend: true,
+    vertex: /* glsl */`
+      ${E.glsl.bend}
       attribute float aRnd;
-      uniform float uTime, uScroll, uSize, uYMin, uWobble, uPR, uScrollK;
+      uniform float uScroll, uSize, uYMin, uWobble, uPR, uScrollK;
       uniform vec3 uVel, uBox;
       varying float vRnd;
       varying float vFade;
+      varying float vFogDepth;
       void main() {
         vRnd = aRnd;
         vec3 p = position;
-        p += uVel * uTime * (0.7 + 0.6 * aRnd);
-        p.z += uScroll * uScrollK;
-        p.x += sin(uTime * (0.6 + aRnd) + aRnd * 40.0) * uWobble;
-        p.y += cos(uTime * (0.5 + aRnd * 0.7) + aRnd * 17.0) * uWobble * 0.5;
-        // in Box umlaufen (relativ zur Kamera)
+        float t = mod(uTime, 1000.0);
+        p += uVel * t * (0.7 + 0.6 * aRnd);
+        p.z += mod(uScroll * uScrollK, 10000.0);
+        p.x += sin(t * (0.6 + aRnd) + aRnd * 40.0) * uWobble;
+        p.y += cos(t * (0.5 + aRnd * 0.7) + aRnd * 17.0) * uWobble * 0.5;
         vec3 lo = vec3(cameraPosition.x - uBox.x * 0.5, uYMin, cameraPosition.z - uBox.z + 20.0);
         p = mod(p - lo, uBox) + lo;
         vec4 wp = dd_bend(vec4(p, 1.0));
-        vec4 mvPosition = viewMatrix * wp;
-        gl_Position = projectionMatrix * mvPosition;
-        float dist = -mvPosition.z;
+        vec4 mv = viewMatrix * wp;
+        gl_Position = projectionMatrix * mv;
+        float dist = -mv.z;
+        vFogDepth = length(mv.xyz);
         vFade = smoothstep(0.0, 6.0, dist) * smoothstep(uBox.z, uBox.z * 0.6, dist);
-        gl_PointSize = uSize * (0.6 + 0.8 * aRnd) * uPR * 600.0 / max(dist, 0.5);
-        #include <fog_vertex>
+        gl_PointSize = clamp(uSize * (0.6 + 0.8 * aRnd) * uPR * 600.0 / max(dist, 0.5), 1.0, 64.0);
       }
     `,
-    fragmentShader: /* glsl */`
-      #include <fog_pars_fragment>
+    fragment: /* glsl */`
+      ${E.glsl.fog}
       uniform vec3 uColor, uColor2;
-      uniform float uOpacity, uIntensity, uTime;
+      uniform float uOpacity, uIntensity;
       varying float vRnd;
       varying float vFade;
+      varying float vFogDepth;
       void main() {
         vec2 c = gl_PointCoord - 0.5;
         float a;
       #if SHAPE == 1
         a = smoothstep(0.08, 0.0, abs(c.x)) * smoothstep(0.5, 0.1, abs(c.y));
       #elif SHAPE == 2
-        float rr = length(c);
-        a = smoothstep(0.5, 0.15, rr);
+        a = smoothstep(0.5, 0.15, length(c));
       #elif SHAPE == 3
         vec2 q = vec2(c.x * 1.6 + c.y * 0.5, c.y * 0.9);
         a = smoothstep(0.42, 0.3, length(q));
-      #elif SHAPE == 4
-        float rr = length(c);
-        a = smoothstep(0.5, 0.0, rr);
-        a *= a;
       #else
-        float rr = length(c);
-        a = smoothstep(0.5, 0.0, rr); a = a * a;
+        a = smoothstep(0.5, 0.0, length(c)); a *= a;
       #endif
         float tw = 0.65 + 0.35 * sin(uTime * (2.0 + vRnd * 5.0) + vRnd * 30.0);
         vec3 col = mix(uColor, uColor2, vRnd) * uIntensity * tw;
-        gl_FragColor = vec4(col, a * uOpacity * vFade);
-        #include <fog_fragment>
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
+        a *= uOpacity * vFade * (1.0 - fogAmount(vFogDepth));
+        if (a < 0.003) discard;
+        gl_FragColor = vec4(col, a);
       }
     `,
-    transparent: true, depthWrite: false, fog: true,
-    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    transparent: true, depthWrite: false, fog: false,
+    blending: additive ? 'additive' : 'normal',
   });
-  mat.uniforms.uTime = U.uTime;
-  mat.uniforms.uScroll = U.uScroll;
-  mat.uniforms.uBend = bendUniform;
-  mat.userData.noBend = true;
-  const pts = new THREE.Points(g, mat);
+  const pts = new E.Points(g, mat);
   pts.frustumCulled = false;
   pts.renderOrder = 5;
   pts.visible = false;
@@ -117,7 +107,7 @@ export function createAmbient(def, maxCount = 1600) {
     setWeight(w, density = 1) {
       mat.uniforms.uOpacity.value = w * (def.opacity ?? 1);
       pts.visible = w > 0.003;
-      g.setDrawRange(0, Math.min(n, Math.floor(baseCount * density)));
+      g.drawRange.count = Math.min(n, Math.floor(baseCount * density));
     },
     setPixelRatio(pr) { mat.uniforms.uPR.value = pr; },
   };

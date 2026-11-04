@@ -20,7 +20,7 @@ export function createSkinsScreen(ui) {
 
   const prevB = btn({ icon: 'back', cls: 'btn-icon btn-round', title: 'Vorherige Kugel', onClick: () => step(-1) });
   const nextB = btn({ icon: 'next', cls: 'btn-icon btn-round', title: 'Nächste Kugel', onClick: () => step(1) });
-  const stage = h('div.skins-stage', prevB, h('div.stage-ring'), nextB);
+  const stage = h('div.skins-stage', prevB, nextB);
 
   // ---- Raster
   const cards = new Map();

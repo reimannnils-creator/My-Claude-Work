@@ -45,6 +45,19 @@ console.log('Kollision & Physik');
   assert(rejumped, 'Sprung-Eingabe kurz vor Landung wird gepuffert');
 }
 
+// ---------- Prüfer erkennt unfaire Muster ----------
+console.log('\nNegativ-Tests (Prüfer muss diese als unfair erkennen)');
+{
+  const P = (items) => ({ id: 'neg', min: 0, max: 9, items });
+  const neg = {
+    'Wände auf allen Spuren': P([0, 1, 2].map((l) => ({ k: 'wall', l, t: 0.6, len: 8 }))),
+    'Sprung+Schrumpfen in 0.15 s': P([0, 1, 2].flatMap((l) => [{ k: 'low', l, t: 0.7 }, { k: 'arch', l, t: 0.85 }])),
+    'Sperre+Bogen gleichzeitig': P([0, 1, 2].flatMap((l) => [{ k: 'low', l, t: 0.7 }, { k: 'arch', l, t: 0.7 }])),
+    'Wandwechsel ohne Lücke': P([{ k: 'wallT', l: 0, t: 0.4, t1: 1.2 }, { k: 'wallT', l: 1, t: 0.4, t1: 1.2 }, { k: 'wallT', l: 1, t: 1.25, t1: 2 }, { k: 'wallT', l: 2, t: 1.25, t1: 2 }]),
+  };
+  for (const [name, pat] of Object.entries(neg)) assert(!checkPattern(pat, 30).ok, `unfair erkannt: ${name}`);
+}
+
 // ---------- Muster-Fairness ----------
 const speeds = (arg('--speeds', '22,30,40,54')).split(',').map(Number);
 console.log(`\nMuster-Fairness (${PATTERNS.length + CRUISE.length} Muster, Tempi ${speeds.join('/')})`);

@@ -48,7 +48,10 @@ export function createHUD(ui) {
   const qteSeq = h('div.qte-seq');
   const qteBar = h('div.qte-bar', h('i'));
   const qte = h('div.qte', h('div.qte-title', 'Wisch-Folge!'), qteSeq, qteBar);
-  const homing = h('div.homing', h('span.hm-ring', icon('homing')), h('b.hm-t', 'KLICK!'), h('small.hm-s'));
+  const homingT = h('b.hm-t', 'KLICK!');
+  const homingS = h('small.hm-s', 'oder F / Enter');
+  const homing = h('div.homing', h('span.hm-ring', icon('homing')), homingT, homingS);
+  let lastTouch = null;
   const zoneBanner = h('div.zone-banner');
   const bossWarn = h('div.boss-warn', h('div.bw-stripes'), h('div.bw-text', icon('warn'), h('b', 'Achtung!'), h('span', 'VEKTOR nähert sich')), h('div.bw-stripes'));
   const popups = h('div.popups');
@@ -88,7 +91,7 @@ export function createHUD(ui) {
     for (const e of puEls.values()) e.el.remove();
     puEls.clear();
     setKids(popups); setKids(mtoasts);
-    el.classList.remove('boss', 'qte-on', 'homing-on', 'tut-on', 'zero', 'cd-on');
+    el.classList.remove('boss', 'qte-on', 'homing-on', 'tut-on', 'zero', 'alarm', 'cd-on');
     bossBar.classList.remove('on'); combo.classList.remove('on'); bossWarn.classList.remove('on');
     zoneBanner.classList.remove('on'); qte.classList.remove('on', 'ok', 'fail'); homing.classList.remove('on'); tut.classList.remove('on');
     countdown.classList.remove('on');
@@ -108,6 +111,7 @@ export function createHUD(ui) {
       shown.shards = shards;
       shardN.textContent = fmt(shards);
       el.classList.toggle('zero', shards === 0);
+      if (shards > 0) el.classList.remove('alarm');
     }
     const dist = Math.floor(p.distance || 0);
     if (dist !== shown.dist) { shown.dist = dist; distN.textContent = fmt(dist); }
@@ -296,6 +300,7 @@ export function createHUD(ui) {
     if (p && Number.isFinite(p.shardsLeft)) {
       shown.shards = p.shardsLeft; shardN.textContent = fmt(p.shardsLeft);
       el.classList.toggle('zero', p.shardsLeft === 0);
+      el.classList.toggle('alarm', p.shardsLeft === 0);
     }
   });
 
@@ -321,8 +326,11 @@ export function createHUD(ui) {
       if (cdT > 0 && (cdT -= dt) <= 0) { countdown.classList.remove('on'); el.classList.remove('cd-on'); }
       if (comboT > 0 && (comboT -= dt) <= 0 && shown.combo < 2) combo.classList.remove('on');
       const touch = ui.isTouch();
-      homing.querySelector('.hm-t').textContent = touch ? 'TIPP!' : 'KLICK!';
-      homing.querySelector('.hm-s').textContent = touch ? 'Homing-Angriff' : 'oder F / Enter';
+      if (touch !== lastTouch) {
+        lastTouch = touch;
+        homingT.textContent = touch ? 'TIPP!' : 'KLICK!';
+        homingS.textContent = touch ? 'Homing-Angriff' : 'oder F / Enter';
+      }
     },
   };
 }

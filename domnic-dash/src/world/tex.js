@@ -1,5 +1,5 @@
 // Canvas-Textur-Werkzeuge (prozedural, offline): Rausch-Kacheln, Höhen→Normalen, Textur-Erzeugung.
-import * as THREE from 'three';
+import * as E from '../engine/index.js';
 import { rng } from './util.js';
 
 export function cvs(w, h) {
@@ -98,17 +98,10 @@ export function heightToNormal(srcCanvas, strength = 2.0) {
 let maxAniso = 8;
 export function setMaxAnisotropy(n) { maxAniso = n; }
 
-/** Canvas → Textur. srgb für Farb-/Emissive-Maps, linear für Normal/ORM. */
-export function toTex(canvas, { srgb = true, repeat = [1, 1], aniso = true, wrap = true } = {}) {
-  const t = new THREE.CanvasTexture(canvas);
-  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  if (wrap) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+/** Canvas → Textur. srgb für Farb-/Emissive-Maps, linear für Normal/Rauheit. */
+export function toTex(canvas, { srgb = true, repeat = [1, 1], aniso = true, wrap = 'repeat', mipmaps = true } = {}) {
+  const t = E.Texture.fromCanvas(canvas, { wrap, srgb, mipmaps, anisotropy: aniso ? maxAniso : 1, filter: 'linear' });
   t.repeat.set(repeat[0], repeat[1]);
-  t.anisotropy = aniso ? maxAniso : 1;
-  t.generateMipmaps = true;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.magFilter = THREE.LinearFilter;
-  t.needsUpdate = true;
   return t;
 }
 
@@ -127,15 +120,14 @@ export function hgrad(g, x, y, w, h, stops) {
   g.fillStyle = gr; g.fillRect(x, y, w, h);
 }
 
-/** HSL-Farbe als CSS mit leichter Streuung */
+/** Farbe (CSS) mit leichter HSL-Streuung zurückgeben */
 export function jit(r, base, dl = 0.05, ds = 0.03, dh = 0) {
-  const c = new THREE.Color(base);
-  const hsl = {}; c.getHSL(hsl, THREE.SRGBColorSpace);
-  hsl.h = (hsl.h + (r() - 0.5) * 2 * dh + 1) % 1;
-  hsl.s = Math.min(1, Math.max(0, hsl.s + (r() - 0.5) * 2 * ds));
-  hsl.l = Math.min(1, Math.max(0, hsl.l + (r() - 0.5) * 2 * dl));
-  c.setHSL(hsl.h, hsl.s, hsl.l, THREE.SRGBColorSpace);
-  return '#' + c.getHexString(THREE.SRGBColorSpace);
+  const c = new E.Color(base);
+  const hsl = c.getHSL();
+  const h = (hsl.h + (r() - 0.5) * 2 * dh + 1) % 1;
+  const sa = Math.min(1, Math.max(0, hsl.s + (r() - 0.5) * 2 * ds));
+  const l = Math.min(1, Math.max(0, hsl.l + (r() - 0.5) * 2 * dl));
+  return c.setHSL(h, sa, l).getStyle();
 }
 
 /**

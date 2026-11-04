@@ -104,6 +104,7 @@ export function createGame(ctx) {
   const hud = { score: 0, shards: 0, distance: 0, dash: 0, dashActive: false, dashReady: false, dashLocked: false, multiplier: 1, powerups: [], speed: 0, combo: 0, state: 'menu' };
   const puSlot = { magnet: { id: 'magnet', remaining: 0, duration: 1 }, shield: { id: 'shield', remaining: 0, duration: 1 }, multiplier: { id: 'multiplier', remaining: 0, duration: 1 }, scoreBoost: { id: 'scoreBoost', remaining: 1, duration: 1 } };
   const wctx = { s: 0, speed: 0, scroll: 0, time: 0, playerX: 0, dash: false, menu: true };
+  const rctx = { s: 0, speed: 0, dist: 0, playerX: 0, dash: false, time: 0 };
 
   function newRun() {
     return {
@@ -310,7 +311,10 @@ export function createGame(ctx) {
         run.x2Dur = powerupDuration.multiplier(upg('multiplier')); run.x2T = run.x2Dur; duration = run.x2Dur;
         computeMult();
         break;
-      case 'dash': run.dash = 1; run.dashReadyShown = false; addDash(0.0001); break;
+      case 'dash':
+        if (run.dashActive) run.dashT = run.dashDur; // läuft ein Dash → wieder auffüllen
+        else { run.dash = 1; run.dashReadyShown = false; addDash(0.0001); }
+        break;
       case 'megashard': addShards(50); G.stat('shard', 50); break;
       default: break;
     }
@@ -597,6 +601,7 @@ export function createGame(ctx) {
     if (!e || !canHoming()) return false;
     const d = e.s - run.s;
     run.homing = { e, t: 0, dur: 0.11 + d / 115, x0: p.x, y0: p.y, s0: run.s };
+    run.homingLaneBuf = 0;
     p.shrinkT = 0; p.air = true; p.vy = 0; p.launch = 0; p.fastFall = false; p.jumpBuf = 0;
     run.homingCount++;
     G.sfx('homing', { pan: G.pan(e.x), pitch: 1 + run.homingChain * 0.08 });
@@ -627,7 +632,8 @@ export function createGame(ctx) {
       G.burst('homingHit', e.x, e.cy, -(e.s - run.s), { count: 24 });
       G.shake(0.28);
       launch(p, TUNE.homingBounce, JUMP.gravity, 0);
-      const lane = Math.max(0, Math.min(2, Math.round(p.x / 2.4 + 1)));
+      let lane = Math.max(0, Math.min(2, Math.round(p.x / 2.4 + 1)));
+      if (run.homingLaneBuf) { lane = Math.max(0, Math.min(2, lane + run.homingLaneBuf)); run.homingLaneBuf = 0; } // gepufferte Spur-Eingabe
       p.prevLane = p.lane; p.lane = lane; p.xFrom = p.x; p.xTo = laneX(lane); p.laneT = 0; p.laneDur = 0.12;
       run.invulnT = Math.max(run.invulnT, 0.3);
       G.mood('happy', 0.6);
@@ -643,7 +649,7 @@ export function createGame(ctx) {
     if (run.crash) return;
     if (G.boss.qte) { G.boss.qteInput(a); return; }
     if (G.boss.strike || G.sets.loop) return;
-    if (run.homing) { if (a === 'up' || a === 'attack') p.jumpBuf = 0; return; }
+    if (run.homing) { if (a === 'left' || a === 'right') run.homingLaneBuf = a === 'left' ? -1 : 1; return; }
     if ((a === 'left' || a === 'right' || a === 'up' || a === 'down' || a === 'attack') && G.sets.canTrick()) { G.sets.trickInput(a); return; }
     switch (a) {
       case 'left': case 'right': {
@@ -674,7 +680,9 @@ export function createGame(ctx) {
   G.handleAction = handleAction;
   bus.on('input', (ev) => handleAction(ev?.action, ev?.source));
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyR' && !e.repeat && (G.state === 'gameover' || G.state === 'paused')) startRun({});
+    const tg = e.target && e.target.tagName;
+    if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (e.target && e.target.isContentEditable)) return;
+    if (e.code === 'KeyR' && !e.repeat && (G.state === 'gameover' || G.state === 'paused')) startRun({}); // Sofort-Neustart
   });
 
   function onJump() {
@@ -688,7 +696,11 @@ export function createGame(ctx) {
   // ---------------- Simulation ----------------
   function currentSpeed(dt) {
     const run = G.run;
-    const base = G.speedAt(run.s);
+    // Basistempo weich nachführen (z. B. Tutorial-Ende, Debug-Tempo) – nie sprunghaft
+    const target = G.speedAt(run.s);
+    if (!(run.baseV > 0)) run.baseV = target;
+    run.baseV += Math.max(-10 * dt, Math.min(4 * dt, target - run.baseV));
+    const base = run.baseV;
     const dashT = run.dashActive || run.headStart ? SPEED.dashMult : 1;
     run.dashMul += (dashT - run.dashMul) * Math.min(1, dt * (dashT > run.dashMul ? 7 : 3));
     run.padMul = run.padT > 0 ? 1 + (TUNE.speedpadMult - 1) * Math.sqrt(run.padT / TUNE.speedpadTime) : 1;
@@ -1006,7 +1018,8 @@ export function createGame(ctx) {
       reticle.object3d.visible = !!t && stt === 'run';
       if (t) {
         reticle.object3d.position.set(t.x, t.cy, -(t.s - run.s) + 0.4);
-        try { reticle.update?.(vdt, G.time, null); } catch {}
+        rctx.s = run.s; rctx.speed = run.speed; rctx.dist = t.s - run.s; rctx.playerX = p.x;
+        try { reticle.update?.(vdt, G.time, rctx); } catch {}
       }
     }
     // Kamera + Bildeffekte

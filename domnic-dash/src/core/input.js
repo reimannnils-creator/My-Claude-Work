@@ -75,7 +75,8 @@ export function createInput(target) {
 
   // ---------- Gamepad (Polling) ----------
   const prev = {};
-  const PAD = [[14, 'left'], [15, 'right'], [0, 'up'], [12, 'up'], [1, 'down'], [13, 'down'], [2, 'attack'], [5, 'dash'], [7, 'dash'], [9, 'pause']];
+  // Taste A/B senden zusätzlich 'confirm'/'back' für die Menü-Bedienung per Gamepad
+  const PAD = [[14, 'left'], [15, 'right'], [0, 'up'], [0, 'confirm'], [12, 'up'], [1, 'down'], [1, 'back'], [13, 'down'], [2, 'attack'], [5, 'dash'], [7, 'dash'], [9, 'pause']];
   let stickLatch = { x: 0, y: 0 };
   function pollGamepads() {
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -83,7 +84,7 @@ export function createInput(target) {
       if (!gp) continue;
       for (const [btn, action] of PAD) {
         const pressed = !!gp.buttons[btn]?.pressed;
-        const k = gp.index + ':' + btn;
+        const k = gp.index + ':' + btn + ':' + action;
         if (pressed && !prev[k]) fire(action, { source: 'pad' });
         prev[k] = pressed;
       }

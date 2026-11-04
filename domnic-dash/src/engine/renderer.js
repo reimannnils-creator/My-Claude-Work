@@ -148,6 +148,7 @@ export class Renderer {
     g.uExposure = this.post.exposure;
     g.uPointScale = h * camera.projectionMatrix.elements[5] * 0.5;
     g.uResolution[0] = w; g.uResolution[1] = h;
+    g.uMaxPoint = Math.min(this.core.maxPointSize, Math.max(16, h * 0.25));
     // Nebel
     const f = scene.fog;
     if (f && f.color) {

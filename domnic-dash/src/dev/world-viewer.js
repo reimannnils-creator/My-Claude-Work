@@ -1,13 +1,12 @@
 // Dev-Harness WELT: Pipeline + Welt ohne andere Module. Kamera wie im Spiel, simulierte Fahrt (30 m/s).
 // URL-Hash: #zone=neon  |  #menu  |  #transition  |  #q=low|medium|high|ultra  |  #speed=40  |  #still
 // Konsole/Tests: window.__setZone(id), __transition(id), __cam(x,y,z, lx,ly,lz), __info(), __speed(v), __fx(speed)
-import * as THREE from 'three';
-import { installBend } from '../core/bend.js';
+import * as E from '../engine/index.js';
 import { createPipeline } from '../render/pipeline.js';
 import { createWorld } from '../world/world.js';
 import { CAMERA } from '../core/config.js';
 
-installBend();
+if (location.hash.includes('gl1')) window.__webgl1 = true;
 const hash = new URLSearchParams(location.hash.replace(/^#/, '').replace(/&/g, '&'));
 const has = (k) => location.hash.includes(k);
 const canvas = document.getElementById('game');
@@ -16,19 +15,16 @@ const world = createWorld(pipeline);
 const { scene, camera } = pipeline;
 
 // Platzhalter-Kugel (verchromt, um die Umgebungsreflexion zu prüfen)
-const ball = new THREE.Mesh(
-  new THREE.SphereGeometry(0.55, 48, 32),
-  new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 1, roughness: 0.08 }),
-);
+const ball = new E.Mesh(E.geo.sphere(0.55, 48, 32), new E.LitMaterial({ color: '#ffffff', metalness: 1, roughness: 0.08 }));
 ball.position.set(0, 0.55, 0);
 ball.castShadow = true;
 scene.add(ball);
-const ball2 = new THREE.Mesh(new THREE.SphereGeometry(0.55, 32, 24), new THREE.MeshStandardMaterial({ color: '#2f7bff', metalness: 0.1, roughness: 0.35 }));
+const ball2 = new E.Mesh(E.geo.sphere(0.55, 32, 24), new E.LitMaterial({ color: '#2f7bff', metalness: 0.1, roughness: 0.35 }));
 ball2.position.set(-2.4, 0.55, -14);
 ball2.castShadow = true;
 scene.add(ball2);
 // Größenbezug: Block 2.2 × 4.2 (Wand) in der rechten Spur weit vorn
-const wall = new THREE.Mesh(new THREE.BoxGeometry(2.2, 4.2, 3), new THREE.MeshStandardMaterial({ color: '#ff5a3a', roughness: 0.5 }));
+const wall = new E.Mesh(E.geo.box(2.2, 4.2, 3), new E.LitMaterial({ color: '#ff5a3a', roughness: 0.5 }));
 wall.castShadow = true; wall.receiveShadow = true;
 scene.add(wall);
 
@@ -38,7 +34,7 @@ if (has('still')) speed = 0;
 const menu = has('menu');
 let s = 0, t = 0;
 world.reset(0, zone);
-const camOverride = { on: false, p: new THREE.Vector3(), l: new THREE.Vector3() };
+const camOverride = { on: false, p: new E.Vector3(), l: new E.Vector3() };
 
 if (has('transition')) {
   const ids = world.zones.map((z) => z.id);
@@ -51,14 +47,14 @@ info.style.cssText = 'position:fixed;left:8px;top:8px;font:12px/1.35 monospace;c
 document.body.appendChild(info);
 document.getElementById('boot')?.remove();
 
-window.__dd = { pipeline, world, THREE };
+window.__dd = { pipeline, world, E };
 window.__setZone = (id) => { zone = id; world.reset(s, id); return id; };
 window.__transition = (id) => { world.setZone(id, { atS: Math.ceil((s + 60) / 20) * 20 }); };
 window.__speed = (v) => { speed = v; };
 window.__fx = (v) => pipeline.setSpeedEffect(v);
 window.__cam = (x, y, z, lx, ly, lz) => { camOverride.on = true; camOverride.p.set(x, y, z); camOverride.l.set(lx, ly, lz); };
 window.__camReset = () => { camOverride.on = false; };
-window.__info = () => ({ ...pipeline.stats, calls: pipeline.renderer.info.render.calls, programs: pipeline.renderer.info.programs?.length, geometries: pipeline.renderer.info.memory.geometries, textures: pipeline.renderer.info.memory.textures, zone: world.zone.id, s: Math.round(s) });
+window.__info = () => ({ ...pipeline.stats, ...pipeline.renderer.info, webgl: pipeline.webglVersion, zone: world.zone.id, s: Math.round(s) });
 window.__advance = (meters) => { s += meters; };
 
 let last = performance.now();
@@ -85,7 +81,7 @@ function frame(now) {
   pipeline.render(simDt);
   if ((Math.floor(t * 4) % 2) === 0) {
     const st = pipeline.stats;
-    info.textContent = `zone ${world.zone.id}  s=${s.toFixed(0)}  q=${pipeline.quality}\ncalls ${st.drawCalls} (scene ${st.sceneCalls})  tris ${(st.triangles / 1000).toFixed(0)}k  fps ${st.fps}`;
+    info.textContent = `zone ${world.zone.id}  s=${s.toFixed(0)}  q=${pipeline.quality}  gl${pipeline.webglVersion}\ncalls ${st.drawCalls}  tris ${(st.triangles / 1000).toFixed(0)}k  fps ${st.fps}`;
   }
 }
 requestAnimationFrame((tt) => { last = tt; frame(tt); });

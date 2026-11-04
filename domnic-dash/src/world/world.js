@@ -1,6 +1,6 @@
-// Welt: Fahrbahn, Deko, Himmel, Boden, Kulisse, Wetter, Licht/Nebel, Zonen-Übergänge, Curved-World-Krümmung.
+// Welt: Fahrbahn, Deko, Himmel, Boden, Kulisse, Wetter, Licht/Nebel/Umgebung, Zonen-Übergänge, Curved-World-Krümmung.
 // API (ARCHITECTURE.md): createWorld(pipeline) → { zones, zone, reset, setZone, update, bendAt, zoneAt, zoneGateAt, … }
-import * as THREE from 'three';
+import * as E from '../engine/index.js';
 import { ZONES, ZONE_BY_ID } from '../data/zones.js';
 import { SEGMENT_LENGTH, SPAWN_AHEAD, DESPAWN_BEHIND, ZONE_LENGTH } from '../core/config.js';
 import { setBend } from '../core/bend.js';
@@ -12,7 +12,6 @@ import { createDecor } from './decor.js';
 import { createBackdrop } from './backdrop.js';
 import { createAmbient } from './particles.js';
 import { createGate } from './gate.js';
-import { createEnvSystem } from './env.js';
 import { ZONE_DEFS } from './zones/index.js';
 import { makeKit } from './kit.js';
 import { setMaxAnisotropy } from './tex.js';
@@ -26,26 +25,29 @@ const TRANSITION_TIME = 2.6;    // s – Himmel/Nebel/Licht-Überblendung
 const MENU_BEND = { h: 0.0011, v: -0.0009 };
 
 const defOf = (id) => ZONE_DEFS[id] || ZONE_DEFS.sunreef;
+const C = (v, d) => new E.Color(v ?? d);
 
 // ---------- Visuelle Parameter (alles interpolierbar) ----------
 function visualOf(id) {
   const th = defOf(id).theme;
-  const L = th.light, G = th.grade || {}, B = th.bloom || {};
+  const L = th.light, G = th.grade || {}, B = th.bloom || {}, S = th.sky, V = th.env || {};
+  const sky = skyParams(S);
+  const fog = C(th.fog?.color, S.horizon);
   return {
-    sky: skyParams(th.sky),
-    fogColor: new THREE.Color(th.fog?.color ?? th.sky.horizon), fogNear: th.fog?.near ?? 40, fogFar: th.fog?.far ?? 290,
-    sunColor: new THREE.Color(L.sun), sunInt: L.sunInt, sunDir: dirFromAzEl(...L.sunDir),
-    hemiSky: new THREE.Color(L.hemiSky), hemiGround: new THREE.Color(L.hemiGround), hemiInt: L.hemiInt,
-    fillColor: new THREE.Color(L.fill), fillInt: L.fillInt, fillDir: dirFromAzEl(...(L.fillDir || [-40, 20])),
-    exposure: L.exposure ?? 1, envInt: L.env ?? 1, glowMul: L.glowMul ?? 1,
-    sat: G.saturation ?? 1.1, contrast: G.contrast ?? 1.05, tint: new THREE.Color(G.tint ?? '#ffffff'),
-    lift: new THREE.Color(G.lift ?? '#000000'), vignette: G.vignette ?? 0.3, ca: G.ca ?? 0.001,
-    bloomStrength: B.strength ?? 0.5, bloomRadius: B.radius ?? 0.5, bloomThreshold: B.threshold ?? 0.95,
+    sky,
+    fogColor: fog, fogNear: th.fog?.near ?? 40, fogFar: th.fog?.far ?? 290,
+    sunColor: C(L.sun), sunInt: L.sunInt, sunDir: dirFromAzEl(...L.sunDir),
+    hemiSky: C(L.hemiSky), hemiGround: C(L.hemiGround), hemiInt: L.hemiInt,
+    envTop: C(V.top, S.mid), envHor: V.horizon ? C(V.horizon) : fog.clone(), envBot: C(V.bottom, th.ground.colors[0]),
+    envSun: C(V.sun ?? S.sunColor).multiplyScalar(V.sunInt ?? 2.5), envSunSize: V.sunSize ?? 0.04, envInt: L.env ?? 1,
+    exposure: L.exposure ?? 1, glowMul: L.glowMul ?? 1,
+    sat: G.saturation ?? 1.1, contrast: G.contrast ?? 1.04, tint: C(G.tint, '#ffffff'), vignette: G.vignette ?? 0.25, ca: G.ca ?? 0.1,
+    bloomStrength: B.strength ?? 0.6, bloomRadius: B.radius ?? 0.7, bloomThreshold: B.threshold ?? 1.4,
   };
 }
-const COLS = ['fogColor', 'sunColor', 'hemiSky', 'hemiGround', 'fillColor', 'tint', 'lift'];
-const NUMS = ['fogNear', 'fogFar', 'sunInt', 'hemiInt', 'fillInt', 'exposure', 'envInt', 'glowMul', 'sat', 'contrast', 'vignette', 'ca', 'bloomStrength', 'bloomRadius', 'bloomThreshold'];
-const VECS = ['sunDir', 'fillDir'];
+const COLS = ['fogColor', 'sunColor', 'hemiSky', 'hemiGround', 'envTop', 'envHor', 'envBot', 'envSun', 'tint'];
+const NUMS = ['fogNear', 'fogFar', 'sunInt', 'hemiInt', 'envSunSize', 'envInt', 'exposure', 'glowMul', 'sat', 'contrast', 'vignette', 'ca', 'bloomStrength', 'bloomRadius', 'bloomThreshold'];
+const VECS = ['sunDir'];
 function cloneVisual(v) {
   const o = { sky: cloneSkyParams(v.sky) };
   for (const k of COLS) o[k] = v[k].clone();
@@ -70,10 +72,10 @@ function prof(s, len, seed) {
 }
 
 export function createWorld(pipeline) {
-  const { scene, renderer, camera } = pipeline;
-  setMaxAnisotropy(Math.min(renderer.capabilities.getMaxAnisotropy(), 16));
+  const { scene, camera } = pipeline;
+  setMaxAnisotropy(8);
 
-  const root = new THREE.Group();
+  const root = new E.Group();
   root.name = 'world-root';
   scene.add(root);
 
@@ -87,9 +89,19 @@ export function createWorld(pipeline) {
   scene.add(backdrop.group);
   const gate = createGate();
   root.add(gate.group);
-  const envSys = createEnvSystem(renderer);
   const kit = makeKit();
   const built = new Map();
+
+  // Licht/Umgebung der Szene vorbereiten
+  if (!scene.sun) scene.sun = pipeline.sun || new E.DirectionalLight(0xffffff, 2.5);
+  scene.sun.castShadow = true;
+  scene.sun.shadow.center.set(0, 0, -12);
+  scene.sun.shadow.extent = 24;
+  scene.fog = scene.fog || { color: new E.Color(0x9fd8ef), near: 40, far: 290 };
+  if (!(scene.fog.color instanceof E.Color)) scene.fog.color = new E.Color(scene.fog.color);
+  scene.ambient = scene.ambient || { sky: new E.Color(), ground: new E.Color(), intensity: 1 };
+  scene.env = { top: new E.Color(), horizon: new E.Color(), bottom: new E.Color(), sunColor: new E.Color(), sunSize: 0.04, intensity: 1 };
+  scene.background = new E.Color(0x000000);
 
   let density = pipeline.settings?.deco ?? 1;
   let partDensity = pipeline.settings?.particles ?? 1;
@@ -99,20 +111,18 @@ export function createWorld(pipeline) {
   let logical = 'sunreef';
   let origin = 0;
   let lastS = 0;
-  let time = 0;
   let started = false;
   let yaw = 0;
   let bendH = MENU_BEND.h, bendV = MENU_BEND.v;
-  let lastMenu = true;
+  const debug = typeof window !== 'undefined' && window.__ddWorldDebug;
 
   // ---------- Zonen-Assets ----------
   function ensureZone(id) {
     if (built.has(id)) return built.get(id);
     const def = defOf(id);
     const th = def.theme;
-    const _t0 = performance.now();
+    const t0 = performance.now();
     const parts = def.build(kit);
-    const _t1 = performance.now();
     track.register(id, parts.track);
     decor.register(id, parts.decor, (ZIDX[id] ?? 0) + 1);
     decor.seek(id, lastS - 60);
@@ -120,25 +130,17 @@ export function createWorld(pipeline) {
     const gu = ground.material.uniforms;
     th.ground.colors.forEach((c, i) => gu['uCol' + (i + 1)].value.set(c));
     ground.position.y = th.ground.y;
-    ground.updateMatrix();
     ground.visible = false;
     scene.add(ground);
     backdrop.build(id, th.backdrop || []);
     const amb = th.ambient ? createAmbient(th.ambient) : null;
-    if (amb) { scene.add(amb.points); amb.setPixelRatio(renderer.getPixelRatio()); }
+    if (amb) { scene.add(amb.points); amb.setPixelRatio(pointScale()); }
     const entry = { id, theme: th, ground, amb, visual: visualOf(id) };
-    if (window.__ddDebug !== false) console.log(`[world] zone ${id} built: assets ${(_t1 - _t0).toFixed(0)} ms, total ${(performance.now() - _t0).toFixed(0)} ms`);
     built.set(id, entry);
+    if (debug) console.log(`[world] Zone ${id} gebaut: ${(performance.now() - t0).toFixed(0)} ms`);
     return entry;
   }
-  function envOf(id) {
-    const e = ensureZone(id);
-    const _t = performance.now();
-    const had = envSys.has(id);
-    const tex = envSys.get(id, e.visual.sky, e.theme.envAccents || [], 256);
-    if (!had && window.__ddDebug !== false) console.log(`[world] env ${id}: ${(performance.now() - _t).toFixed(0)} ms`);
-    return tex;
-  }
+  const pointScale = () => Math.max(0.5, (pipeline.renderer?.height || 720) / 720);
 
   // ---------- Zeitplan der Zonen entlang s ----------
   function styleAt(s) {
@@ -156,7 +158,6 @@ export function createWorld(pipeline) {
     track.restyleFrom(sB, id);
     decor.cullFrom(sB, id);
     decor.seek(id, sB);
-    envOf(id);
   }
   function autoSchedule(s) {
     const nb = (Math.floor(s / ZONE_LENGTH) + 1) * ZONE_LENGTH;
@@ -168,7 +169,7 @@ export function createWorld(pipeline) {
   }
 
   // ---------- Visuelle Überblendung ----------
-  const vis = { cur: null, from: null, to: null, toId: null, t: 1, envSwitched: true };
+  const vis = { cur: null, from: null, to: null, toId: null, t: 1 };
   const weights = new Map();
   let weightsFrom = new Map();
 
@@ -176,34 +177,31 @@ export function createWorld(pipeline) {
     scene.fog.color.copy(c.fogColor);
     scene.fog.near = c.fogNear; scene.fog.far = c.fogFar;
     applySky(skyMat, c.sky);
-    const sun = pipeline.sun;
+    const sun = scene.sun;
     sun.color.copy(c.sunColor); sun.intensity = c.sunInt;
-    sun.target.position.set(0, 0, -12);
-    sun.position.copy(c.sunDir).multiplyScalar(80).add(sun.target.position);
-    sun.target.updateMatrixWorld();
-    if (pipeline.hemi) { pipeline.hemi.color.copy(c.hemiSky); pipeline.hemi.groundColor.copy(c.hemiGround); pipeline.hemi.intensity = c.hemiInt; }
-    if (pipeline.fill) { pipeline.fill.color.copy(c.fillColor); pipeline.fill.intensity = c.fillInt; pipeline.fill.position.copy(c.fillDir).multiplyScalar(50); }
+    sun.direction.copy(c.sunDir);
+    scene.ambient.sky.copy(c.hemiSky); scene.ambient.ground.copy(c.hemiGround); scene.ambient.intensity = c.hemiInt;
+    const env = scene.env;
+    env.top.copy(c.envTop); env.horizon.copy(c.envHor); env.bottom.copy(c.envBot); env.sunColor.copy(c.envSun);
+    env.sunSize = c.envSunSize; env.intensity = c.envInt;
     pipeline.setExposure?.(c.exposure);
-    pipeline.setGrade?.({ saturation: c.sat, contrast: c.contrast, tint: c.tint, lift: c.lift, vignette: c.vignette, ca: c.ca });
+    pipeline.setGrade?.({ saturation: c.sat, contrast: c.contrast, tint: c.tint, vignette: c.vignette, ca: c.ca });
     pipeline.setBloom?.({ strength: c.bloomStrength, radius: c.bloomRadius, threshold: c.bloomThreshold });
-    scene.environmentIntensity = c.envInt;
     U.uGlowMul.value = c.glowMul;
   }
   function jumpVisual(id) {
     const e = ensureZone(id);
     vis.cur = cloneVisual(e.visual);
-    vis.toId = id; vis.t = 1; vis.envSwitched = true;
+    vis.toId = id; vis.t = 1;
     weights.clear(); weights.set(id, 1);
-    scene.environment = envOf(id);
     applyVisual(vis.cur);
   }
   function startTransition(id) {
     const e = ensureZone(id);
     if (!vis.cur) { jumpVisual(id); return; }
     vis.from = cloneVisual(vis.cur);
-    vis.to = e.visual; vis.toId = id; vis.t = 0; vis.envSwitched = false;
+    vis.to = e.visual; vis.toId = id; vis.t = 0;
     weightsFrom = new Map(weights);
-    envOf(id);
   }
   function stepVisual(dt) {
     if (vis.t >= 1) return;
@@ -212,7 +210,6 @@ export function createWorld(pipeline) {
     lerpVisual(vis.cur, vis.from, vis.to, k);
     const keys = new Set([...weightsFrom.keys(), vis.toId]);
     for (const z of keys) weights.set(z, (weightsFrom.get(z) || 0) * (1 - k) + (z === vis.toId ? k : 0));
-    if (!vis.envSwitched && vis.t > 0.5) { scene.environment = envOf(vis.toId); vis.envSwitched = true; }
     applyVisual(vis.cur);
   }
 
@@ -247,7 +244,7 @@ export function createWorld(pipeline) {
     const b = nextBoundaryIn(s, -40, LOOKAHEAD);
     if (b && styleAt(b.s - 0.01) !== b.zone) {
       if (gate.s !== b.s) gate.show(b.s, ZONE_BY_ID[b.zone]?.ui || ['#ffffff', '#88ccff']);
-      if (prevS < b.s && s >= b.s) pipeline.setFlash?.(ZONE_BY_ID[b.zone]?.ui?.[0] || '#ffffff', 0.4);
+      if (prevS < b.s && s >= b.s) pipeline.setFlash?.(ZONE_BY_ID[b.zone]?.ui?.[0] || '#ffffff', 0.35);
     } else if (gate.s !== null) gate.hide();
     gate.update(s);
   }
@@ -285,29 +282,29 @@ export function createWorld(pipeline) {
     partDensity = st.particles ?? 1;
     decor.setDensity(density);
     if (started) decor.reset(lastS);
-    for (const e of built.values()) e.amb?.setPixelRatio(renderer.getPixelRatio());
+    for (const e of built.values()) e.amb?.setPixelRatio(pointScale());
   });
 
   // ---------- Hintergrund-Vorbereitung weiterer Zonen ----------
-  let warmQueue = [];
+  const idle = (fn) => (typeof window !== 'undefined' && window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 150));
   function scheduleWarmup(fromId) {
     const i0 = ZIDX[fromId] ?? 0;
-    warmQueue = [];
-    for (let i = 1; i < ZONES.length; i++) warmQueue.push(ZONES[(i0 + i) % ZONES.length].id);
+    const queue = [];
+    for (let i = 1; i < ZONES.length; i++) queue.push(ZONES[(i0 + i) % ZONES.length].id);
     const step = () => {
-      const id = warmQueue.shift();
+      const id = queue.shift();
       if (!id) return;
-      if (!built.has(id)) { ensureZone(id); envOf(id); }
-      if (warmQueue.length) idle(step);
+      if (!built.has(id)) ensureZone(id);
+      if (queue.length) idle(step);
     };
     idle(step);
   }
-  const idle = (fn) => (window.requestIdleCallback ? window.requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 120));
 
   // ---------- öffentliche API ----------
   const api = {
     zones: ZONES,
     get zone() { return ZONE_BY_ID[logical] || ZONES[0]; },
+    /** Zonengrenzen automatisch alle ZONE_LENGTH m planen (Tor + Stilwechsel genau an der Grenze) */
     autoZones: true,
     root, sky, track, decor, gate, backdrop,
     get yaw() { return yaw; },
@@ -360,8 +357,6 @@ export function createWorld(pipeline) {
       const menu = !!ctx.menu;
       const scroll = ctx.scroll ?? Math.max(0, s - lastS);
       if (!started) api.reset(s, logical);
-      time = ctx.time ?? time + dt;
-      U.uTime.value = time;
       U.uScroll.value = s;
       if (Math.abs(s - origin) > 1500) setOrigin(Math.floor(s / 500) * 500);
       root.position.z = s - origin;
@@ -376,14 +371,12 @@ export function createWorld(pipeline) {
       stepVisual(dt);
       updateGate(s, lastS);
 
-      // Krümmung
+      // Krümmung (weich nachgeführt)
       const b = menu ? MENU_BEND : bendAt(s);
       bendH = damp(bendH, b.h, menu ? 1.5 : 2.5, dt);
       bendV = damp(bendV, b.v, menu ? 1.5 : 2.5, dt);
       setBend(bendH, bendV);
-      lastMenu = menu;
       yaw += 2 * bendH * scroll;
-      skyMat.uniforms.uTime.value = time;
       skyMat.uniforms.uYaw.value = yaw;
 
       updateGrounds(s);
@@ -396,14 +389,14 @@ export function createWorld(pipeline) {
     /** Zonen-Objekt am Streckenpunkt s (für thematische Entities) */
     zoneAt(s) { return ZONE_BY_ID[styleAt(s)] || ZONES[0]; },
     styleAt,
-    /** liegt ein Zonen-Tor im Bereich s ± range? (für Spawner: dort keine Hindernisse) */
+    /** Liegt ein Zonen-Tor im Bereich s ± range? Gibt dessen s zurück (Spawner: dort freihalten) */
     zoneGateAt(s, range = 14) {
       for (let i = 1; i < schedule.length; i++) if (Math.abs(schedule[i].s - s) <= range) return schedule[i].s;
       return null;
     },
     get nextGate() { const b = nextBoundaryIn(lastS, -1, 1e9); return b ? { s: b.s, zone: b.zone } : null; },
     /** alle Zonen sofort vorbereiten (Ladebildschirm) */
-    prepareAll() { for (const z of ZONES) { ensureZone(z.id); envOf(z.id); } },
+    prepareAll() { for (const z of ZONES) ensureZone(z.id); },
     get schedule() { return schedule.map((e) => ({ ...e })); },
   };
   return api;

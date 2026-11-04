@@ -1,6 +1,6 @@
 // Fernkulisse: zwei Panorama-Zylinder (fern/mittel) mit prozedural gemalten Silhouetten.
 // Folgen der Kamera, drehen sich mit der Kurvenfahrt (Parallaxe), überblenden zwischen Zonen.
-import * as THREE from 'three';
+import * as E from '../engine/index.js';
 import { rng, fbm2, noise2 } from './util.js';
 import { cvs, toTex } from './tex.js';
 
@@ -223,13 +223,13 @@ function paintLayer(def) {
 }
 
 export function createBackdrop() {
-  const group = new THREE.Group();
+  const group = new E.Group();
   group.name = 'backdrop';
   const geoCache = new Map();
   const mkGeo = (R) => {
     if (geoCache.has(R)) return geoCache.get(R);
     const H = R * 0.42;
-    const g = new THREE.CylinderGeometry(R, R, H, 96, 1, true);
+    const g = E.geo.cylinder(R, R, H, 96, 1, true);
     g.translate(0, H / 2 - R * 0.085, 0);
     geoCache.set(R, g);
     return g;
@@ -237,39 +237,34 @@ export function createBackdrop() {
   const layers = new Map(); // zoneId -> [{mesh, mat, k}]
 
   function makeMat(tex, glow, fogMix) {
-    const m = new THREE.ShaderMaterial({
+    return new E.ShaderMaterial({
       uniforms: {
-        map: { value: tex }, uFogCol: { value: new THREE.Color() }, uFog: { value: fogMix },
+        map: { value: tex }, uFogCol: { value: new E.Color() }, uFog: { value: fogMix },
         uOpacity: { value: 0 }, uGlow: { value: glow },
       },
-      vertexShader: /* glsl */`
+      vertex: /* glsl */`
         varying vec2 vUv;
         void main() {
           vUv = uv;
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          gl_Position = projectionMatrix * viewMatrix * wp;
+          gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(position, 1.0));
         }
       `,
-      fragmentShader: /* glsl */`
+      fragment: /* glsl */`
         uniform sampler2D map; uniform vec3 uFogCol; uniform float uFog, uOpacity, uGlow;
         varying vec2 vUv;
         void main() {
           vec4 t = texture2D(map, vec2(vUv.x * 2.0, vUv.y));
           if (t.a < 0.01) discard;
-          vec3 col = t.rgb;
+          vec3 col = dd_toLinear(t.rgb);
           float lum = max(max(col.r, col.g), col.b);
-          col *= 1.0 + smoothstep(0.55, 0.95, lum) * uGlow;
+          col *= 1.0 + smoothstep(0.35, 0.9, lum) * uGlow;
           float base = smoothstep(0.12, 0.42, vUv.y);
           col = mix(uFogCol, col, (1.0 - uFog) * base);
           gl_FragColor = vec4(col, t.a * uOpacity);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
         }
       `,
-      side: THREE.BackSide, transparent: true, depthWrite: false, fog: false,
+      side: 'back', transparent: true, depthWrite: false, fog: false, noBend: true,
     });
-    m.userData.noBend = true;
-    return m;
   }
 
   return {
@@ -279,11 +274,11 @@ export function createBackdrop() {
       const list = [];
       defs.forEach((def, i) => {
         const canvas = paintLayer(def);
-        const tex = toTex(canvas, { srgb: true, repeat: [1, 1], aniso: false });
-        tex.wrapT = THREE.ClampToEdgeWrapping;
+        const tex = toTex(canvas, { srgb: false, aniso: false, wrap: 'repeat' });
+        tex.wrapT = 'clamp';
         const mat = makeMat(tex, def.glow ?? 0, def.fog ?? (i === 0 ? 0.55 : 0.3));
         const R = def.radius ?? (i === 0 ? 395 : 340);
-        const mesh = new THREE.Mesh(mkGeo(R), mat);
+        const mesh = new E.Mesh(mkGeo(R), mat);
         mesh.frustumCulled = false;
         mesh.renderOrder = -900 + i;
         mesh.visible = false;

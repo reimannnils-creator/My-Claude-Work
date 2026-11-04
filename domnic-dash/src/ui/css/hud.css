@@ -14,7 +14,8 @@
 .sb-ico .ico { width: 2.75rem; height: 2.75rem; filter: drop-shadow(0 0 .5rem rgba(62, 232, 255, .85)); animation: shardWobble 3s ease-in-out infinite; }
 @keyframes shardWobble { 0%, 100% { transform: rotate(-8deg) scale(1); } 50% { transform: rotate(8deg) scale(1.06); } }
 .sb-n { font-family: var(--f-display); font-weight: 700; font-size: 2.3rem; line-height: 1; min-width: 2ch; font-variant-numeric: tabular-nums; text-shadow: 0 .15rem 0 rgba(0, 0, 40, .65); }
-.hud.zero .shardbox { border-color: rgba(255, 61, 110, .9); background: linear-gradient(180deg, rgba(90, 6, 26, .82), rgba(50, 6, 20, .7)); animation: zeroPulse 1s ease-in-out infinite; }
+.hud.zero .shardbox { border-color: rgba(255, 61, 110, .9); background: linear-gradient(180deg, rgba(90, 6, 26, .82), rgba(50, 6, 20, .7)); }
+.hud.zero.alarm .shardbox { animation: zeroPulse 1s ease-in-out infinite; }
 .hud.zero .sb-n { color: #ff6b8a; }
 .hud.zero .sb-ico .ico { filter: grayscale(1) brightness(.75) drop-shadow(0 0 .45rem rgba(255, 61, 110, .9)); }
 @keyframes zeroPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 61, 110, .6), 0 .4rem 1.2rem rgba(0, 0, 30, .35); } 50% { box-shadow: 0 0 0 .5rem rgba(255, 61, 110, 0), 0 .4rem 1.2rem rgba(0, 0, 30, .35); } }
@@ -242,7 +243,7 @@
 .touch-controls .dashbtn { right: calc(1.9rem + env(safe-area-inset-right, 0px)); bottom: calc(1.9rem + env(safe-area-inset-bottom, 0px)); pointer-events: auto; }
 .hud-tr { right: calc(6rem + env(safe-area-inset-right, 0px)); top: calc(1.4rem + env(safe-area-inset-top, 0px)); }
 .hud-tl { left: calc(1.6rem + env(safe-area-inset-left, 0px)); top: calc(1.4rem + env(safe-area-inset-top, 0px)); }
-.touch .hud-tr { right: calc(7.4rem + env(safe-area-inset-right, 0px)); }
+.touch .hud-tr { right: calc(max(7.4rem, 64px + 2.4rem) + env(safe-area-inset-right, 0px)); }
 .touch .touch-controls .hud-pause { width: 5rem; height: 5rem; min-width: 64px; min-height: 64px; }
 .touch .touch-controls .dashbtn { right: calc(2.3rem + env(safe-area-inset-right, 0px)); bottom: calc(2.3rem + env(safe-area-inset-bottom, 0px)); min-width: 96px; min-height: 96px; }
 .hud-pause, .dashbtn { min-width: 44px; min-height: 44px; }

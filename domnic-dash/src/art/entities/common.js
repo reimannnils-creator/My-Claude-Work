@@ -1,10 +1,8 @@
-// Gemeinsame Bausteine für alle Entities: Geometrie-Generatoren (abgerundete Boxen mit
+// Gemeinsame Bausteine für alle Entities (DashGL): Geometrie-Generatoren (abgerundete Boxen mit
 // frei wählbarer Unterteilung für die Curved-World-Biegung), ein "Parts"-Builder, der viele
 // Einzelteile pro Material zu EINER Geometrie verschmilzt (wenige Draw-Calls), prozedurale
-// Texturen (Canvas, offline) und Material-Fabriken mit Cache.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { patchShader } from '../../core/bend.js';
+// Texturen + Normal-Maps (Canvas, offline) und Material-Fabriken mit Cache.
+import * as E from '../../engine/index.js';
 
 // ---------------------------------------------------------------- Cache
 const CACHE = new Map();
@@ -14,9 +12,20 @@ export function cached(key, fn) {
   return v;
 }
 
-export const _c = new THREE.Color();
-/** sRGB-Hex → lineare Farbe * k (für HDR-Vertexfarben). */
-export function lin(hex, k = 1) { return new THREE.Color(hex).multiplyScalar(k); }
+/** sRGB-Hex → lineare Farbe * k (für HDR-Farben > 1 → Bloom). */
+export function lin(hex, k = 1) { return new E.Color(hex).multiplyScalar(k); }
+
+/** Geometrie aus rohen Arrays. */
+export function geomFrom(pos, nor, idx, uv) {
+  const g = new E.Geometry();
+  g.setAttribute('position', new Float32Array(pos), 3);
+  if (nor) g.setAttribute('normal', new Float32Array(nor), 3);
+  if (uv) g.setAttribute('uv', new Float32Array(uv), 2);
+  if (idx) g.setIndex(idx);
+  if (!nor) g.computeVertexNormals();
+  g.computeBounds();
+  return g;
+}
 
 // ---------------------------------------------------------------- Geometrie
 /**
@@ -38,7 +47,7 @@ export function roundedBox(w, h, d, r = 0.05, seg = 3, divX = 1, divY = 1, divZ 
   });
   const pos = [], nor = [], idx = [];
   const p = [0, 0, 0], q = [0, 0, 0], n = [0, 0, 0];
-  const faces = [[0, 1, 2], [1, 2, 0], [2, 0, 1]]; // [normalAxis, uAxis, vAxis]
+  const faces = [[0, 1, 2], [1, 2, 0], [2, 0, 1]]; // [Normalenachse, u, v]
   for (const [a, u, v] of faces) {
     for (const sign of [1, -1]) {
       const su = samples[u], sv = samples[v];
@@ -59,32 +68,26 @@ export function roundedBox(w, h, d, r = 0.05, seg = 3, divX = 1, divY = 1, divZ 
       for (let j = 0; j < sv.length - 1; j++) {
         for (let i = 0; i < nu - 1; i++) {
           const i0 = base + j * nu + i, i1 = i0 + 1, i2 = i0 + nu, i3 = i2 + 1;
-          // Orientierung: (u × v) zeigt in +a für die zyklische Achsen-Reihenfolge
           if (sign > 0) idx.push(i0, i1, i3, i0, i3, i2);
           else idx.push(i0, i3, i1, i0, i2, i3);
         }
       }
     }
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setIndex(idx);
-  return g;
+  return geomFrom(pos, nor, idx);
 }
 
-/** Extrudierte Form (Shape in XY) entlang Z, zentriert, mit weicher Fase. */
-export function extrudeShape(shape, depth, bevel = 0.03, bevelSeg = 2, curveSeg = 12, steps = 1) {
-  const g = new THREE.ExtrudeGeometry(shape, {
-    depth: Math.max(0.001, depth - bevel * 2), steps, curveSegments: curveSeg,
-    bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel * 0.9, bevelSegments: bevelSeg,
+/** Extrudierte Form (Shape in XY) entlang Z, mittig, Gesamttiefe = depth, mit weicher Fase. */
+export function extrudeShape(shape, depth, bevel = 0.03, bevelSeg = 2, curveSeg = 12) {
+  bevel = Math.min(bevel, depth * 0.45);
+  return E.geo.extrude(shape, {
+    depth: Math.max(0.001, depth - bevel * 2), bevel: bevel > 0, bevelSize: bevel * 0.9,
+    bevelThickness: bevel, bevelSegments: bevelSeg, curveSegments: curveSeg,
   });
-  g.translate(0, 0, -(depth - bevel * 2) / 2);
-  return g;
 }
 
 export function roundedRectShape(w, h, r) {
-  const s = new THREE.Shape();
+  const s = new E.Shape();
   const x = -w / 2, y = -h / 2;
   r = Math.min(r, w / 2, h / 2);
   s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
@@ -94,15 +97,19 @@ export function roundedRectShape(w, h, r) {
   return s;
 }
 
-export function polyShape(pts) {
-  const s = new THREE.Shape();
-  s.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
-  s.closePath();
+export function polyShape(pts) { return new E.Shape(pts); }
+
+/** Kreisring-Sektor (Winkel a0 → a1 gegen den Uhrzeigersinn) als Shape. */
+export function sectorShape(cx, cy, ri, ro, a0, a1) {
+  const s = new E.Shape();
+  s.moveTo(cx + Math.cos(a0) * ro, cy + Math.sin(a0) * ro);
+  s.arc(cx, cy, ro, a0, a1, a1 > a0);
+  s.lineTo(cx + Math.cos(a1) * ri, cy + Math.sin(a1) * ri);
+  s.arc(cx, cy, ri, a1, a0, a0 > a1);
   return s;
 }
 
-/** Facettierter Kristall (Bipyramide mit Mittelband), flach schattiert. */
+/** Facettierter Kristall (Bipyramide mit Mittelband), flach schattiert. top/bottom/band = absolute y. */
 export function crystalGeo(radius = 0.15, top = 0.25, bottom = 0.25, band = 0.07, sides = 6, twist = 0.35) {
   const verts = [];
   const ring = (y, a0, r) => { const out = []; for (let i = 0; i < sides; i++) { const a = a0 + (i / sides) * Math.PI * 2; out.push([Math.cos(a) * r, y, Math.sin(a) * r]); } return out; };
@@ -115,31 +122,46 @@ export function crystalGeo(radius = 0.15, top = 0.25, bottom = 0.25, band = 0.07
     tri(up[i], up[j], lo[j]); tri(up[i], lo[j], lo[i]);
     tri(Bm, lo[i], lo[j]);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-  g.computeVertexNormals();
+  const g = new E.Geometry();
+  g.setAttribute('position', new Float32Array(verts), 3);
+  g.computeVertexNormals(); // ohne Index → Flächennormalen (facettiert)
+  g.setAttribute('uv', new Float32Array((verts.length / 3) * 2), 2);
+  g.computeBounds();
   return g;
 }
 
-/** Fügt eine Vertex-Attribut-"phase" hinzu (für Lauflichter). */
+/** Ring-Bogen in der XY-Ebene (Normale +Z). */
+export function arcRingXY(ri, ro, a0, len, seg = 24) {
+  const pos = [], nor = [], uv = [], idx = [];
+  for (let i = 0; i <= seg; i++) {
+    const a = a0 + (i / seg) * len, c = Math.cos(a), s = Math.sin(a);
+    pos.push(c * ri, s * ri, 0, c * ro, s * ro, 0);
+    nor.push(0, 0, 1, 0, 0, 1);
+    uv.push(i / seg, 0, i / seg, 1);
+  }
+  for (let i = 0; i < seg; i++) { const a = i * 2; idx.push(a, a + 1, a + 3, a, a + 3, a + 2); }
+  return geomFrom(pos, nor, idx, uv);
+}
+
+/** Kreisscheibe in der XY-Ebene (Normale +Z). */
+export function discXY(r, seg = 24) { return E.geo.disc(r, seg).rotateX(Math.PI / 2); }
+
+/** Konstantes Zusatz-Attribut (z. B. "phase" für Lauflichter). */
 export function withAttr(geo, name, value, itemSize = 1) {
-  const n = geo.attributes.position.count;
-  const a = new Float32Array(n * itemSize).fill(value);
-  geo.setAttribute(name, new THREE.BufferAttribute(a, itemSize));
+  const n = geo.vertexCount;
+  geo.setAttribute(name, new Float32Array(n * itemSize).fill(value), itemSize);
   return geo;
 }
 
 // ---------------------------------------------------------------- Parts-Builder
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
+const _m = new E.Matrix4(), _p = new E.Vector3(), _r = new E.Vector3(), _s = new E.Vector3();
+export const _c = new E.Color();
 
-function normalizeGeo(geo, extra) {
-  let g = geo.index ? geo.toNonIndexed() : geo.clone();
+function prepGeo(geo, extra) {
+  const g = geo.clone();
   for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv' && !(extra && extra.includes(k))) g.deleteAttribute(k);
   if (!g.attributes.normal) g.computeVertexNormals();
-  const n = g.attributes.position.count;
-  if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
-  g.morphAttributes = {};
-  g.clearGroups();
+  if (!g.attributes.uv) g.setAttribute('uv', new Float32Array(g.vertexCount * 2), 2);
   return g;
 }
 
@@ -150,44 +172,33 @@ function normalizeGeo(geo, extra) {
  */
 export class Parts {
   constructor(uvScale = 1) { this.groups = new Map(); this.uvScale = uvScale; this.extraAttrs = null; }
-  /**
-   * @param {THREE.BufferGeometry} geo
-   * @param {THREE.Material} mat
-   * @param {object} o { p:[x,y,z], r:[x,y,z], s:number|[x,y,z], c: color|hex, k: Farb-Multiplikator, uv:'keep'|'box', attrs:{name:value} }
-   */
+  /** o: { p:[x,y,z], r:[x,y,z] (Euler XYZ), s:number|[x,y,z], m: Matrix4 (davor), c: Farbe, k: Faktor, uv:'keep', uvs: UV-Maßstab, attrs:{} } */
   add(geo, mat, o = {}) {
-    const g = normalizeGeo(geo, this.extraAttrs);
+    const g = prepGeo(geo, this.extraAttrs);
     const p = o.p || [0, 0, 0], r = o.r || [0, 0, 0];
     const s = o.s === undefined ? [1, 1, 1] : (typeof o.s === 'number' ? [o.s, o.s, o.s] : o.s);
-    _e.set(r[0], r[1], r[2], o.order || 'XYZ');
-    _q.setFromEuler(_e);
-    _m.compose(_v.set(p[0], p[1], p[2]), _q, _s.set(s[0], s[1], s[2]));
+    _m.compose(_p.set(p[0], p[1], p[2]), _r.set(r[0], r[1], r[2]), _s.set(s[0], s[1], s[2]));
     if (o.m) _m.premultiply(o.m);
     g.applyMatrix4(_m);
-    const n = g.attributes.position.count;
+    const n = g.vertexCount;
     const col = new Float32Array(n * 3);
     _c.set(o.c === undefined ? 0xffffff : o.c);
     if (o.k) _c.multiplyScalar(o.k);
     for (let i = 0; i < n; i++) { col[i * 3] = _c.r; col[i * 3 + 1] = _c.g; col[i * 3 + 2] = _c.b; }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('color', col, 3);
     if (o.uv !== 'keep') boxUV(g, (o.uvs || 1) * this.uvScale);
-    if (this.extraAttrs) {
-      for (const name of this.extraAttrs) {
-        if (!g.attributes[name]) withAttr(g, name, (o.attrs && o.attrs[name]) || 0);
-      }
-    }
+    if (this.extraAttrs) for (const name of this.extraAttrs) if (!g.attributes[name]) withAttr(g, name, (o.attrs && o.attrs[name]) || 0);
     let list = this.groups.get(mat);
     if (!list) { list = []; this.groups.set(mat, list); }
     list.push(g);
     return this;
   }
-  /** Liefert [{ geometry, material }] – eine Geometrie pro Material. */
+  /** [{ geometry, material }] – eine Geometrie pro Material. */
   build() {
     const out = [];
     for (const [mat, list] of this.groups) {
-      const geo = list.length === 1 ? list[0] : mergeGeometries(list, false);
-      geo.computeBoundingSphere();
-      geo.computeBoundingBox();
+      const geo = list.length === 1 ? list[0] : E.Geometry.merge(list);
+      geo.computeBounds();
       out.push({ geometry: geo, material: mat });
     }
     return out;
@@ -197,7 +208,7 @@ export class Parts {
 /** Box-projizierte Welt-UVs (1 UV-Einheit = 1 m * scale). */
 export function boxUV(g, scale = 1) {
   const P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv.array;
-  for (let i = 0, n = g.attributes.position.count; i < n; i++) {
+  for (let i = 0, n = g.vertexCount; i < n; i++) {
     const ax = Math.abs(N[i * 3]), ay = Math.abs(N[i * 3 + 1]), az = Math.abs(N[i * 3 + 2]);
     const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
     if (ax >= ay && ax >= az) { U[i * 2] = z * scale; U[i * 2 + 1] = y * scale; }
@@ -207,24 +218,18 @@ export function boxUV(g, scale = 1) {
   g.attributes.uv.needsUpdate = true;
 }
 
-/** Erzeugt aus gebauten Teilen Meshes in eine Gruppe. */
-export function meshesFrom(built, parent, { cast = true, receive = false, castFor = null } = {}) {
+/** Meshes aus gebauten Teilen in eine Gruppe hängen. */
+export function meshesFrom(built, parent, { cast = true, receive = false } = {}) {
   const list = [];
   for (const { geometry, material } of built) {
-    const m = new THREE.Mesh(geometry, material);
+    const m = new E.Mesh(geometry, material);
     const isGlow = material.userData.glow;
-    m.castShadow = castFor ? castFor(material) : (cast && !isGlow && !material.transparent);
+    m.castShadow = cast && !isGlow && !material.isTransparent;
     m.receiveShadow = receive && !isGlow;
     parent.add(m);
     list.push(m);
   }
   return list;
-}
-
-/** Parts einmal bauen (gecacht) und als Meshes in parent einhängen. */
-export function cachedParts(key, buildFn, parent, opts) {
-  const built = cached('parts|' + key, () => { const P = buildFn(); return P.build(); });
-  return meshesFrom(built, parent, opts);
 }
 
 // ---------------------------------------------------------------- Prozedurale Texturen
@@ -250,17 +255,11 @@ export function fbm(x, y, base = 4, oct = 4, seed = 1) {
   return sum / norm;
 }
 
+function makeCanvas(size) { const c = document.createElement('canvas'); c.width = c.height = size; return c; }
 function canvasTex(size, painter, { srgb = true } = {}) {
-  const c = document.createElement('canvas');
-  c.width = c.height = size;
-  const g = c.getContext('2d');
-  painter(g, size);
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-  t.anisotropy = 4;
-  t.needsUpdate = true;
-  return t;
+  const c = makeCanvas(size);
+  painter(c.getContext('2d'), size);
+  return E.Texture.fromCanvas(c, { srgb, wrap: 'repeat', anisotropy: 4 });
 }
 function pixelTex(size, fn, opts) {
   return canvasTex(size, (g, S) => {
@@ -274,6 +273,25 @@ function pixelTex(size, fn, opts) {
     }
     g.putImageData(img, 0, 0);
   }, opts);
+}
+/** Normal-Map aus der Helligkeit einer Canvas-Textur (kachelbar, eigene zentrale Differenzen). */
+function normalFromTex(tex, strength = 2) {
+  const c = tex.source, S = c.width;
+  const src = c.getContext('2d').getImageData(0, 0, S, S).data;
+  const H = new Float32Array(S * S);
+  for (let i = 0; i < S * S; i++) H[i] = (src[i * 4] * 0.3 + src[i * 4 + 1] * 0.5 + src[i * 4 + 2] * 0.2) / 255;
+  const data = new Uint8Array(S * S * 4);
+  const at = (x, y) => H[((y + S) % S) * S + ((x + S) % S)];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    // Canvas-Zeile 0 = oben = v 1 → Zeilen umkehren (DataTexture: Zeile 0 = v 0)
+    const yy = S - 1 - y;
+    const dx = (at(x + 1, yy) - at(x - 1, yy)) * strength;
+    const dy = (at(x, yy - 1) - at(x, yy + 1)) * strength;
+    const l = Math.hypot(dx, dy, 1);
+    const o = (y * S + x) * 4;
+    data[o] = (-dx / l * 0.5 + 0.5) * 255; data[o + 1] = (-dy / l * 0.5 + 0.5) * 255; data[o + 2] = (1 / l * 0.5 + 0.5) * 255; data[o + 3] = 255;
+  }
+  return E.Texture.fromData(data, S, S, { wrap: 'repeat', mipmaps: true, srgb: false });
 }
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const mix = (a, b, t) => a + (b - a) * t;
@@ -345,77 +363,61 @@ export const TEX = {
       g.moveTo(k * S / 2, S); g.lineTo(k * S / 2 + S / 4, S); g.lineTo(k * S / 2 + S / 4 + S, 0); g.lineTo(k * S / 2 + S, 0);
       g.closePath(); g.fill();
     }
-    // leichte Abnutzung
     const img = g.getImageData(0, 0, S, S);
     for (let i = 0; i < img.data.length; i += 4) {
       const x = (i / 4) % S, y = Math.floor(i / 4 / S);
-      const w = fbm(x / S, y / S, 8, 3, 91);
-      const f = 0.88 + 0.12 * w;
+      const f = 0.88 + 0.12 * fbm(x / S, y / S, 8, 3, 91);
       img.data[i] *= f; img.data[i + 1] *= f; img.data[i + 2] *= f;
     }
     g.putImageData(img, 0, 0);
   })),
-  chevron: () => cached('tex|chev', () => {
-    const t = canvasTex(128, (g, S) => {
-      g.clearRect(0, 0, S, S);
-      // Pfeil zeigt in UV +v (wird auf -Z gelegt)
-      const grd = g.createLinearGradient(0, S, 0, 0);
-      grd.addColorStop(0, 'rgba(255,255,255,0.15)');
-      grd.addColorStop(1, 'rgba(255,255,255,1)');
-      g.fillStyle = grd;
-      g.beginPath();
-      g.moveTo(S * 0.08, S * 0.78); g.lineTo(S * 0.5, S * 0.36); g.lineTo(S * 0.92, S * 0.78);
-      g.lineTo(S * 0.92, S * 0.98); g.lineTo(S * 0.5, S * 0.58); g.lineTo(S * 0.08, S * 0.98);
-      g.closePath(); g.fill();
-    });
-    t.colorSpace = THREE.NoColorSpace;
-    return t;
-  }),
+  chevron: () => cached('tex|chev', () => canvasTex(128, (g, S) => {
+    g.clearRect(0, 0, S, S);
+    // Pfeil zeigt nach oben im Bild (= +v, wird auf -Z gelegt)
+    const grd = g.createLinearGradient(0, S, 0, 0);
+    grd.addColorStop(0, 'rgba(255,255,255,0.12)');
+    grd.addColorStop(1, 'rgba(255,255,255,1)');
+    g.fillStyle = grd;
+    g.beginPath();
+    g.moveTo(S * 0.08, S * 0.78); g.lineTo(S * 0.5, S * 0.36); g.lineTo(S * 0.92, S * 0.78);
+    g.lineTo(S * 0.92, S * 0.98); g.lineTo(S * 0.5, S * 0.58); g.lineTo(S * 0.08, S * 0.98);
+    g.closePath(); g.fill();
+  }, { srgb: false })),
   panelGlow: () => cached('tex|pglow', () => canvasTex(128, (g, S) => {
-    // Bildschirm-/Werbetafel-Raster (für Neon)
     const grd = g.createLinearGradient(0, 0, 0, S);
     grd.addColorStop(0, '#ff2fd0'); grd.addColorStop(1, '#5a1cff');
     g.fillStyle = grd; g.fillRect(0, 0, S, S);
     g.fillStyle = 'rgba(0,0,0,0.35)';
     for (let y = 0; y < S; y += 4) g.fillRect(0, y, S, 1);
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    // stilisierte Warn-Piktogramme (Dreieck mit Strich)
+    for (const [cx, cy] of [[S * 0.3, S * 0.5], [S * 0.7, S * 0.5]]) {
+      g.beginPath(); g.moveTo(cx, cy - 22); g.lineTo(cx + 22, cy + 18); g.lineTo(cx - 22, cy + 18); g.closePath();
+      g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,0.9)'; g.stroke();
+      g.fillRect(cx - 2.5, cy - 8, 5, 14); g.fillRect(cx - 2.5, cy + 9, 5, 5);
+    }
   })),
 };
+/** Normal-Maps passend zu den Farbtexturen. */
+export const NRM = {
+  sand: () => cached('nrm|sand', () => normalFromTex(TEX.sand(), 3)),
+  wood: () => cached('nrm|wood', () => normalFromTex(TEX.wood(), 3)),
+  rock: () => cached('nrm|rock', () => normalFromTex(TEX.rock(), 5)),
+  metal: () => cached('nrm|metal', () => normalFromTex(TEX.metal(), 4)),
+  corrugated: () => cached('nrm|corr', () => normalFromTex(TEX.corrugated(), 4)),
+  ice: () => cached('nrm|ice', () => normalFromTex(TEX.ice(), 2)),
+  noise: () => cached('nrm|noise', () => normalFromTex(TEX.noise(), 4)),
+};
 
-// ---------------------------------------------------------------- Shader-Patches
-/** Fresnel-Rand (Rim-Light) als Emissive-Zugabe; optional Emissive aus Vertexfarbe. */
-export function patchRim(mat, { color = '#ffffff', power = 2.5, strength = 1, vcolorEmissive = false, key = '' } = {}) {
-  const u = { uRimColor: { value: new THREE.Color(color) }, uRimPower: { value: power }, uRimStrength: { value: strength } };
-  mat.userData.rim = u;
-  mat.onBeforeCompile = (shader) => {
-    patchShader(shader, mat);
-    Object.assign(shader.uniforms, u);
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor; uniform float uRimPower; uniform float uRimStrength;')
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      ${vcolorEmissive ? '#if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)\n totalEmissiveRadiance *= vColor.rgb;\n#endif' : ''}
-      { float ddRim = pow(1.0 - saturate(abs(dot(normalize(normal), normalize(vViewPosition)))), uRimPower);
-        totalEmissiveRadiance += uRimColor * ddRim * uRimStrength; }`);
-  };
-  mat.customProgramCacheKey = () => (mat.userData.noBend ? 'nb|' : 'b|') + 'rim' + (vcolorEmissive ? 'v' : '') + key;
-  return mat;
-}
-
+// ---------------------------------------------------------------- Shader-Hooks
 /** Emissive *= Vertexfarbe (für mehrfarbig leuchtende, aber beleuchtete Teile). */
-export function patchVColorEmissive(mat, key = '') {
-  mat.onBeforeCompile = (shader) => {
-    patchShader(shader, mat);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\n#if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)\n totalEmissiveRadiance *= vColor.rgb;\n#endif');
-  };
-  mat.customProgramCacheKey = () => (mat.userData.noBend ? 'nb|' : 'b|') + 'vce' + key;
-  return mat;
-}
+export const HOOK_VCOLOR_EMISSIVE = { fragment: 'emissive *= vColor;' };
 
 // ---------------------------------------------------------------- Materialien
 /** Selbstleuchtend, unbeleuchtet; Farbe = Vertexfarbe (HDR > 1 erlaubt → Bloom). */
 export function glowMat(key = 'default', extra = {}) {
   return cached('mat|glow|' + key, () => {
-    const m = new THREE.MeshBasicMaterial({ vertexColors: true, ...extra });
+    const m = new E.UnlitMaterial({ vertexColors: true, ...extra });
     m.userData.glow = true;
     return m;
   });
@@ -423,29 +425,26 @@ export function glowMat(key = 'default', extra = {}) {
 /** Additiver Glow (Halos, Strahlen) – Vertexfarbe. */
 export function additiveMat(key = 'default', extra = {}) {
   return cached('mat|add|' + key, () => {
-    const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, ...extra });
+    const m = new E.UnlitMaterial({ vertexColors: true, transparent: true, blending: 'additive', depthWrite: false, ...extra });
     m.userData.glow = true;
     return m;
   });
 }
 export function paintMat(key = 'default', extra = {}) {
-  return cached('mat|paint|' + key, () => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.1, clearcoat: 0.6, clearcoatRoughness: 0.25, ...extra }));
+  return cached('mat|paint|' + key, () => new E.LitMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.08, clearcoat: 0.6, ...extra }));
 }
 export function metalMat(key = 'default', extra = {}) {
-  return cached('mat|metal|' + key, () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.9, ...extra }));
+  return cached('mat|metal|' + key, () => new E.LitMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.9, ...extra }));
 }
 export function chromeMat() {
-  return cached('mat|chrome', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 1.0 }));
+  return cached('mat|chrome', () => new E.LitMaterial({ vertexColors: true, roughness: 0.12, metalness: 1.0 }));
 }
 export function rubberMat() {
-  return cached('mat|rubber', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.0 }));
+  return cached('mat|rubber', () => new E.LitMaterial({ vertexColors: true, roughness: 0.82, metalness: 0.0 }));
 }
 export function darkMat() {
-  return cached('mat|dark', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.6 }));
+  return cached('mat|dark', () => new E.LitMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.6 }));
 }
 export function stripeMat(a, b) {
-  return cached('mat|stripe|' + a + b, () => {
-    const m = new THREE.MeshStandardMaterial({ map: TEX.hazard(a, b), roughness: 0.5, metalness: 0.1, vertexColors: true });
-    return m;
-  });
+  return cached('mat|stripe|' + a + b, () => new E.LitMaterial({ map: TEX.hazard(a, b), roughness: 0.5, metalness: 0.1, vertexColors: true }));
 }

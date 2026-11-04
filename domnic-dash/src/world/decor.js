@@ -1,15 +1,10 @@
 // Deko-Streuung: je Zone mehrere "Arten" (InstancedMesh). Instanzen werden entlang s vor dem Spieler
 // erzeugt und hinter ihm entfernt (Swap-Remove, keine Allokationen pro Frame).
-import * as THREE from 'three';
+import * as E from '../engine/index.js';
 import { rng } from './util.js';
 
-const _m = new THREE.Matrix4();
-const _q = new THREE.Quaternion();
-const _e = new THREE.Euler(0, 0, 0, 'YXZ');
-const _p = new THREE.Vector3();
-const _s = new THREE.Vector3();
-const _c = new THREE.Color();
-const STRIDE = 10; // s, x, y, rotY, sx, sy, sz, tiltX, tiltZ, (frei)
+const _c = new E.Color();
+const STRIDE = 10; // s, x, y, rotY, sx, sy, sz, tiltX, tiltZ, Farbe (0xRRGGBB, -1 = keine)
 
 export function createDecor(root) {
   const kinds = [];
@@ -23,17 +18,14 @@ export function createDecor(root) {
       const per = def.maxPer ?? 1;
       const dens = def.dense === false ? 1 : 1.35;
       const cap = Math.max(4, Math.ceil(((ahead + behind) / def.spacing) * per * dens * 1.25) + 4);
-      const mesh = new THREE.InstancedMesh(def.geo, def.mat, cap);
+      const mesh = new E.InstancedMesh(def.geo, def.mat, cap);
       mesh.count = 0;
       mesh.frustumCulled = false;
       mesh.castShadow = !!def.castShadow;
       mesh.receiveShadow = !!def.receiveShadow;
       mesh.visible = false;
       mesh.name = `decor-${zoneId}-${def.name}`;
-      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      if (def.colors) {
-        mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3);
-      }
+      if (def.colors) mesh.setColorAt(0, _c.setScalar(1));
       if (def.renderOrder !== undefined) mesh.renderOrder = def.renderOrder;
       root.add(mesh);
       kinds.push({
@@ -47,12 +39,8 @@ export function createDecor(root) {
 
   function writeMatrix(k, i) {
     const d = k.data, o = i * STRIDE;
-    _p.set(d[o + 1], d[o + 2], -(d[o] - origin));
-    _e.set(d[o + 7], d[o + 3], d[o + 8]);
-    _q.setFromEuler(_e);
-    _s.set(d[o + 4], d[o + 5], d[o + 6]);
-    _m.compose(_p, _q, _s);
-    k.mesh.setMatrixAt(i, _m);
+    k.mesh.setTransformAt(i, d[o + 1], d[o + 2], -(d[o] - origin), d[o + 7], d[o + 3], d[o + 8], d[o + 4], d[o + 5], d[o + 6]);
+    if (k.mesh.instanceColor && d[o + 9] >= 0) k.mesh.setColorAt(i, _c.set(d[o + 9]));
   }
 
   let curKind = null, curS = 0;
@@ -64,13 +52,9 @@ export function createDecor(root) {
     const d = k.data, o = i * STRIDE;
     d[o] = curS + ds; d[o + 1] = x; d[o + 2] = y; d[o + 3] = rotY;
     d[o + 4] = sx; d[o + 5] = sy; d[o + 6] = sz; d[o + 7] = tiltX; d[o + 8] = tiltZ;
+    if (color === null && k.def.colors) color = k.def.colors[Math.floor(k.r() * k.def.colors.length)];
+    d[o + 9] = k.mesh.instanceColor ? (typeof color === 'string' ? parseInt(color.slice(1), 16) : (color ?? 0xffffff)) : -1;
     writeMatrix(k, i);
-    if (k.mesh.instanceColor) {
-      if (color === null && k.def.colors) color = k.def.colors[Math.floor(k.r() * k.def.colors.length)];
-      _c.set(color ?? 0xffffff);
-      k.mesh.setColorAt(i, _c);
-      k.mesh.instanceColor.needsUpdate = true;
-    }
     k.dirty = true;
   }
 
@@ -79,8 +63,7 @@ export function createDecor(root) {
     if (i !== last) {
       const d = k.data;
       for (let j = 0; j < STRIDE; j++) d[i * STRIDE + j] = d[last * STRIDE + j];
-      k.mesh.instanceMatrix.array.copyWithin(i * 16, last * 16, last * 16 + 16);
-      if (k.mesh.instanceColor) k.mesh.instanceColor.array.copyWithin(i * 3, last * 3, last * 3 + 3);
+      writeMatrix(k, i);
     }
     k.n--;
     k.dirty = true;
@@ -132,8 +115,7 @@ export function createDecor(root) {
         if (k.dirty) {
           k.mesh.count = k.n;
           k.mesh.visible = k.n > 0;
-          k.mesh.instanceMatrix.needsUpdate = true;
-          if (k.mesh.instanceColor) k.mesh.instanceColor.needsUpdate = true;
+          k.mesh.needsUpdate = true;
           k.dirty = false;
         }
       }

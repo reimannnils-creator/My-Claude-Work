@@ -471,7 +471,7 @@ void main() {
 #ifdef ATTEN
   s *= uPointScale / max(-mv.z, 0.05);
 #endif
-  float a = alpha;
+  float a = alpha * smoothstep(0.15, 0.9, -mv.z);
   if (s < 1.5) { a *= s / 1.5; s = 1.5; }
   gl_PointSize = min(s, uMaxPoint);
   vColor = color;

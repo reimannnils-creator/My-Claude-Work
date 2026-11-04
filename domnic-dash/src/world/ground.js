@@ -1,9 +1,8 @@
 // Boden weit unter/neben der Bahn: Wasser, Schlucht-Grund, Stadt, Lava, Wolkenmeer, Schnee.
 // Eine große, kamerafolgende Fläche mit eigenem Shader (biegt sich mit, Nebel, scrollt mit s).
 // Beim Zonenwechsel werden zwei Böden an der Zonengrenze (uClipZ) räumlich getrennt.
-import * as THREE from 'three';
+import * as E from '../engine/index.js';
 import { NOISE_GLSL, U } from './materials.js';
-import { BEND_GLSL, bendUniform } from '../core/bend.js';
 import { groundGrid } from './geo.js';
 
 export const GROUND_TYPES = { water: 1, canyon: 2, city: 3, lava: 4, clouds: 5, snow: 6 };
@@ -125,68 +124,61 @@ const FRAG_BODY = /* glsl */`
 `;
 
 export function createGroundMaterial(type) {
-  const uniforms = THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
-    uSunDir: { value: new THREE.Vector3(0, 1, 0) },
-    uSunColor: { value: new THREE.Color(1, 1, 1) },
-    uSky: { value: new THREE.Color(0.4, 0.6, 1) },
-    uHorizon: { value: new THREE.Color(0.8, 0.9, 1) },
-    uCol1: { value: new THREE.Color() }, uCol2: { value: new THREE.Color() },
-    uCol3: { value: new THREE.Color() }, uCol4: { value: new THREE.Color() },
+  const uniforms = {
+    uSunDir: { value: new E.Vector3(0, 1, 0) },
+    uSunColor: { value: new E.Color(1, 1, 1) },
+    uSky: { value: new E.Color(0.4, 0.6, 1) },
+    uHorizon: { value: new E.Color(0.8, 0.9, 1) },
+    uCol1: { value: new E.Color() }, uCol2: { value: new E.Color() },
+    uCol3: { value: new E.Color() }, uCol4: { value: new E.Color() },
     uClipZ: { value: 0 }, uClipSide: { value: 0 },
-  }]);
-  uniforms.uTime = U.uTime;
-  uniforms.uScroll = U.uScroll;
-  uniforms.uBend = bendUniform;
-  const m = new THREE.ShaderMaterial({
+    uScroll: U.uScroll,
+  };
+  return new E.ShaderMaterial({
     uniforms,
     defines: { GROUND_TYPE: GROUND_TYPES[type] || 1 },
-    vertexShader: /* glsl */`
-      ${BEND_GLSL}
-      #include <fog_pars_vertex>
+    noBend: true, // Biegung im eigenen Vertex-Shader
+    vertex: /* glsl */`
+      ${E.glsl.bend}
       uniform float uScroll;
       varying vec3 vW;
       varying vec2 vP;
+      varying float vFogDepth;
       void main() {
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vW = wp.xyz;
         vP = vec2(wp.x, wp.z - uScroll);
         wp = dd_bend(wp);
-        vec4 mvPosition = viewMatrix * wp;
-        gl_Position = projectionMatrix * mvPosition;
-        #include <fog_vertex>
+        vec4 mv = viewMatrix * wp;
+        vFogDepth = length(mv.xyz);
+        gl_Position = projectionMatrix * mv;
       }
     `,
-    fragmentShader: /* glsl */`
+    fragment: /* glsl */`
       ${NOISE_GLSL}
-      #include <fog_pars_fragment>
-      uniform float uTime, uScroll, uClipZ, uClipSide;
+      ${E.glsl.fog}
+      uniform float uScroll, uClipZ, uClipSide;
       uniform vec3 uSunDir, uSunColor, uSky, uHorizon, uCol1, uCol2, uCol3, uCol4;
       varying vec3 vW;
       varying vec2 vP;
+      varying float vFogDepth;
       void main() {
         if (uClipSide != 0.0) {
           float dz = (vW.z - uClipZ) * uClipSide + (dd_h12(gl_FragCoord.xy) - 0.5) * 6.0;
           if (dz < 0.0) discard;
         }
         ${FRAG_BODY}
-        gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
-        #include <fog_fragment>
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
+        gl_FragColor = vec4(applyFog(max(col, vec3(0.0)), vFogDepth), 1.0);
       }
     `,
-    fog: true,
   });
-  m.userData.noBend = true; // eigener Bend im Shader
-  return m;
 }
 
 let sharedGeo = null;
 export function createGroundMesh(type) {
   if (!sharedGeo) sharedGeo = groundGrid(1100, 60, -520, 48, 2.5, 14);
-  const mesh = new THREE.Mesh(sharedGeo, createGroundMaterial(type));
+  const mesh = new E.Mesh(sharedGeo, createGroundMaterial(type));
   mesh.frustumCulled = false;
-  mesh.matrixAutoUpdate = false;
   mesh.renderOrder = -10;
   mesh.name = 'ground-' + type;
   return mesh;

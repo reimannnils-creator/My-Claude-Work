@@ -1,11 +1,11 @@
 // Hindernisse in 6 Zonen-Varianten. Maße exakt nach HEIGHTS (src/core/config.js).
 // Gefahren-Sprache für ALLE Zonen: rot/orange pulsierende Leuchtkanten + Warnstreifen an der
 // dem Spieler zugewandten Seite (+Z), Spitzen mit glühenden Enden.
-import * as THREE from 'three';
+import * as E from '../../engine/index.js';
 import { HEIGHTS } from '../../core/config.js';
 import {
   cached, Parts, meshesFrom, roundedBox, extrudeShape, polyShape, crystalGeo,
-  glowMat, metalMat, darkMat, stripeMat, chromeMat, rubberMat, TEX, patchVColorEmissive,
+  glowMat, metalMat, darkMat, stripeMat, chromeMat, rubberMat, TEX, NRM, HOOK_VCOLOR_EMISSIVE, discXY,
 } from './common.js';
 
 // ---------------------------------------------------------------- Zonen-Themen
@@ -14,7 +14,7 @@ const ZONE_IDS = ['sunreef', 'crystal', 'neon', 'ember', 'cloud', 'frost'];
 function pulseMat(zone) {
   // Gefahren-Leuchtkante: geteilt pro Zone, pulsiert global (update setzt color-Skalar).
   return cached('mat|pulse|' + zone, () => {
-    const m = new THREE.MeshBasicMaterial({ vertexColors: true });
+    const m = new E.UnlitMaterial({ vertexColors: true });
     m.userData.glow = true;
     return m;
   });
@@ -26,38 +26,38 @@ export function theme(zone) {
     const T = { id: zone, pulse: pulseMat(zone), glow: glowMat('obst'), metal: metalMat(), dark: darkMat(), chrome: chromeMat() };
     switch (zone) {
       case 'sunreef':
-        T.body = new THREE.MeshStandardMaterial({ map: TEX.sand(), bumpMap: TEX.noise(), bumpScale: 2.2, roughness: 0.92, vertexColors: true });
-        T.trim = new THREE.MeshStandardMaterial({ map: TEX.wood(), bumpMap: TEX.wood(), bumpScale: 1.5, roughness: 0.85, vertexColors: true });
+        T.body = new E.LitMaterial({ map: TEX.sand(), normalMap: NRM.sand(), normalScale: 0.8, roughness: 0.92, vertexColors: true });
+        T.trim = new E.LitMaterial({ map: TEX.wood(), normalMap: NRM.wood(), normalScale: 0.8, roughness: 0.85, vertexColors: true });
         T.bodyC = '#f7e2b8'; T.trimC = '#cbb79c'; T.hz = '#ff4b33'; T.acc = '#2ff0d8';
         T.stripe = stripeMat('#ff6d4a', '#fff1dc');
         break;
       case 'crystal':
-        T.body = new THREE.MeshStandardMaterial({ map: TEX.rock(), bumpMap: TEX.rock(), bumpScale: 3, roughness: 0.82, vertexColors: true });
-        T.trim = patchVColorEmissive(new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0.9, roughness: 0.12, metalness: 0.3, flatShading: true }), 'cryTrim');
+        T.body = new E.LitMaterial({ map: TEX.rock(), normalMap: NRM.rock(), normalScale: 1, roughness: 0.82, vertexColors: true });
+        T.trim = new E.LitMaterial({ vertexColors: true, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.3, flatShading: true, clearcoat: 0.6, hooks: HOOK_VCOLOR_EMISSIVE });
         T.bodyC = '#6a5a9a'; T.trimC = '#c49bff'; T.hz = '#ff3b8e'; T.acc = '#b98cff';
         T.stripe = stripeMat('#ff3b8e', '#1c1430');
         break;
       case 'neon':
-        T.body = new THREE.MeshStandardMaterial({ map: TEX.corrugated(), bumpMap: TEX.corrugated(), bumpScale: 3, roughness: 0.45, metalness: 0.55, vertexColors: true });
+        T.body = new E.LitMaterial({ map: TEX.corrugated(), normalMap: NRM.corrugated(), normalScale: 1, roughness: 0.45, metalness: 0.55, vertexColors: true });
         T.trim = metalMat('neonTrim', { roughness: 0.35, metalness: 0.8 });
         T.bodyC = '#3a3f5c'; T.trimC = '#20222e'; T.hz = '#ff2a62'; T.acc = '#2ff3ff'; T.acc2 = '#ff2fd0';
         T.stripe = stripeMat('#ffd21e', '#131318');
         break;
       case 'ember':
-        T.body = new THREE.MeshStandardMaterial({ map: TEX.metal(), bumpMap: TEX.metal(), bumpScale: 2, roughness: 0.5, metalness: 0.75, vertexColors: true });
+        T.body = new E.LitMaterial({ map: TEX.metal(), normalMap: NRM.metal(), normalScale: 1, roughness: 0.5, metalness: 0.75, vertexColors: true });
         T.trim = metalMat('emberTrim', { roughness: 0.55, metalness: 0.85 });
         T.bodyC = '#6b625a'; T.trimC = '#2c2a28'; T.hz = '#ff4d12'; T.acc = '#ff8a1f';
         T.stripe = stripeMat('#ffc21e', '#141414');
         break;
       case 'cloud':
-        T.body = new THREE.MeshPhysicalMaterial({ map: TEX.marble(), roughness: 0.22, metalness: 0.0, clearcoat: 0.6, clearcoatRoughness: 0.15, vertexColors: true });
+        T.body = new E.LitMaterial({ map: TEX.marble(), roughness: 0.25, metalness: 0.0, clearcoat: 0.6, vertexColors: true });
         T.trim = metalMat('gold', { roughness: 0.22, metalness: 1.0 });
         T.bodyC = '#ffffff'; T.trimC = '#f2c04f'; T.hz = '#ff3358'; T.acc = '#ffd98a';
         T.stripe = stripeMat('#ff3358', '#fff8f2');
         break;
       case 'frost':
-        T.body = new THREE.MeshPhysicalMaterial({ map: TEX.ice(), bumpMap: TEX.ice(), bumpScale: 1.2, roughness: 0.12, metalness: 0.0, clearcoat: 1, clearcoatRoughness: 0.08, emissive: '#2b7fc4', emissiveIntensity: 0.22, vertexColors: true });
-        T.trim = new THREE.MeshStandardMaterial({ map: TEX.snow(), bumpMap: TEX.noise(), bumpScale: 2, roughness: 0.95, vertexColors: true });
+        T.body = new E.LitMaterial({ map: TEX.ice(), normalMap: NRM.ice(), normalScale: 0.7, roughness: 0.12, metalness: 0.0, clearcoat: 1, emissive: '#2b7fc4', emissiveIntensity: 0.22, vertexColors: true, rim: { color: '#bff0ff', power: 3, intensity: 0.35 } });
+        T.trim = new E.LitMaterial({ map: TEX.snow(), normalMap: NRM.noise(), normalScale: 0.6, roughness: 0.95, vertexColors: true, sheen: 0.4 });
         T.bodyC = '#bfe7ff'; T.trimC = '#ffffff'; T.hz = '#ff3247'; T.acc = '#8ff3ff';
         T.stripe = stripeMat('#ff3247', '#f4fbff');
         break;
@@ -77,9 +77,9 @@ export function updatePulse(t) {
 
 // ---------------------------------------------------------------- Hilfen
 const HZK = 3.2; // HDR-Faktor Gefahren-Glühen
-const cyl = (r, h, s = 16, rt) => new THREE.CylinderGeometry(rt === undefined ? r : rt, r, h, s, 1);
-const cylZ = (r, len, segZ) => { const g = new THREE.CylinderGeometry(r, r, len, 14, segZ); g.rotateX(Math.PI / 2); return g; };
-const cylX = (r, len) => { const g = new THREE.CylinderGeometry(r, r, len, 18, 1); g.rotateZ(Math.PI / 2); return g; };
+const cyl = (r, h, s = 16, rt) => E.geo.cylinder(rt === undefined ? r : rt, r, h, s, 1);
+const cylZ = (r, len, segZ) => { const g = E.geo.cylinder(r, r, len, 14, segZ); g.rotateX(Math.PI / 2); return g; };
+const cylX = (r, len) => { const g = E.geo.cylinder(r, r, len, 18, 1); g.rotateZ(Math.PI / 2); return g; };
 
 function chevronShape(w, h, t) {
   // "V" nach unten (Pfeilspitze unten)
@@ -108,14 +108,14 @@ function icicles(P, T, x0, x1, y, z, n, maxLen) {
 function snowCap(P, T, w, d, y) {
   P.add(roundedBox(w, 0.12, d, 0.06, 3), T.trim, { p: [0, y, 0], c: T.trimC });
   for (let i = 0; i < 5; i++) {
-    const g = new THREE.SphereGeometry(0.16, 12, 8);
+    const g = E.geo.sphere(0.16, 12, 8);
     P.add(g, T.trim, { p: [-w / 2 + w * ((i + 0.5) / 5), y + 0.02, (i % 2 ? 0.08 : -0.06)], s: [1.4, 0.45, 1.1], c: T.trimC });
   }
 }
 function lavaPipeX(P, T, len, y, z, r = 0.08) {
   P.add(cylX(r, len), T.glow, { p: [0, y, z], c: '#ff7a1a', k: 2.6 });
   for (const x of [-len / 2 + 0.15, 0, len / 2 - 0.15]) {
-    const g = new THREE.TorusGeometry(r + 0.012, 0.025, 6, 18); g.rotateY(Math.PI / 2);
+    const g = E.geo.torus(r + 0.012, 0.025, 6, 18); g.rotateY(Math.PI / 2);
     P.add(g, T.dark, { p: [x, y, z], c: '#2a2624' });
   }
 }
@@ -129,11 +129,11 @@ function buildLow(T) {
   if (z === 'sunreef') {
     P.add(roundedBox(2.0, 0.72, 0.62, 0.09, 3), T.body, { p: [0, 0.36, 0], c: T.bodyC });
     P.add(cylX(0.13, 2.02), T.trim, { p: [0, H - 0.13, 0], c: T.trimC });
-    for (const x of [-0.72, 0.72]) { const g = new THREE.TorusGeometry(0.135, 0.022, 6, 20); g.rotateY(Math.PI / 2); P.add(g, T.trim, { p: [x, H - 0.13, 0], c: '#e0c48c' }); }
+    for (const x of [-0.72, 0.72]) { const g = E.geo.torus(0.135, 0.022, 6, 20); g.rotateY(Math.PI / 2); P.add(g, T.trim, { p: [x, H - 0.13, 0], c: '#e0c48c' }); }
     P.add(roundedBox(1.76, 0.2, 0.04, 0.02, 2), T.stripe, { p: [0, 0.34, 0.31], c: '#ffffff', uvs: 2.2 });
     P.add(roundedBox(1.8, 0.05, 0.05, 0.02, 2), T.pulse, { p: [0, 0.6, 0.315], c: T.hz, k: HZK });
     // Muscheln als Deko
-    for (const [x, s] of [[-0.55, 1], [0.6, 0.8]]) P.add(new THREE.SphereGeometry(0.06, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), T.body, { p: [x, 0.12, 0.31], r: [Math.PI / 2, 0, 0], s: [s, s, 0.5], c: '#ffb08a' });
+    for (const [x, s] of [[-0.55, 1], [0.6, 0.8]]) P.add(E.geo.sphere(0.06, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), T.body, { p: [x, 0.12, 0.31], r: [Math.PI / 2, 0, 0], s: [s, s, 0.5], c: '#ffb08a' });
   } else if (z === 'crystal') {
     P.add(roundedBox(2.0, 0.66, 0.66, 0.12, 3), T.body, { p: [0, 0.33, 0], c: T.bodyC });
     P.add(roundedBox(0.9, 0.3, 0.6, 0.1, 2), T.body, { p: [-0.45, 0.66, -0.02], r: [0, 0.1, 0.05], c: '#5a4c88' });
@@ -161,8 +161,8 @@ function buildLow(T) {
     P.add(roundedBox(1.9, 0.05, 0.05, 0.02, 2), T.pulse, { p: [0, 0.7, 0.305], c: T.hz, k: HZK });
   } else if (z === 'cloud') {
     P.add(roundedBox(2.0, 0.16, 0.7, 0.04, 2), T.body, { p: [0, 0.08, 0], c: T.bodyC });
-    const prof = [[0, 0], [0.09, 0], [0.09, 0.04], [0.06, 0.08], [0.1, 0.25], [0.11, 0.33], [0.07, 0.45], [0.05, 0.52], [0.08, 0.56], [0.08, 0.6], [0, 0.6]].map(([x, y]) => new THREE.Vector2(x, y));
-    const bal = new THREE.LatheGeometry(prof, 14);
+    const prof = [[0, 0], [0.09, 0], [0.09, 0.04], [0.06, 0.08], [0.1, 0.25], [0.11, 0.33], [0.07, 0.45], [0.05, 0.52], [0.08, 0.56], [0.08, 0.6], [0, 0.6]];
+    const bal = E.geo.lathe(prof, 14);
     for (let i = 0; i < 6; i++) P.add(bal, T.body, { p: [-0.8 + i * 0.32, 0.16, 0], c: '#f6f2ec' });
     P.add(roundedBox(2.04, 0.14, 0.42, 0.05, 3), T.body, { p: [0, 0.83, 0], c: T.bodyC });
     P.add(roundedBox(2.06, 0.035, 0.44, 0.015, 2), T.trim, { p: [0, 0.93, 0], c: T.trimC });
@@ -177,7 +177,7 @@ function buildLow(T) {
     P.add(roundedBox(1.84, 0.05, 0.05, 0.02, 2), T.pulse, { p: [0, 0.42, 0.33], c: T.hz, k: HZK });
   }
   // Warnlichter an den Ecken (alle Zonen)
-  for (const x of [-0.93, 0.93]) P.add(new THREE.SphereGeometry(0.05, 10, 8), T.pulse, { p: [x, H - 0.04, 0.24], c: T.hz, k: 4 });
+  for (const x of [-0.93, 0.93]) P.add(E.geo.sphere(0.05, 10, 8), T.pulse, { p: [x, H - 0.04, 0.24], c: T.hz, k: 4 });
   return P;
 }
 
@@ -205,9 +205,8 @@ function buildArch(T) {
     rockCluster(P, T, 0.55, yt - 0.05, 0, 1.0, 2, 5);
   } else if (z === 'neon') {
     P.add(roundedBox(2.2, panelH, 0.26, 0.05, 2), T.trim, { p: [0, panelY, -0.04], c: T.trimC });
-    const scr = cached('mat|neonScreen', () => new THREE.MeshBasicMaterial({ map: TEX.panelGlow(), color: new THREE.Color(1.6, 1.6, 1.6) }));
-    scr.userData.glow = true;
-    P.add(new THREE.PlaneGeometry(1.9, panelH - 0.3), scr, { p: [0, panelY, 0.095], uv: 'keep' });
+    const scr = cached('mat|neonScreen', () => { const m = new E.UnlitMaterial({ map: TEX.panelGlow(), intensity: 2.2 }); m.userData.glow = true; return m; });
+    P.add(E.geo.planeXY(1.9, panelH - 0.3), scr, { p: [0, panelY, 0.095], uv: 'keep' });
     // Neon-Rahmen
     P.add(roundedBox(2.0, 0.04, 0.04, 0.02, 2), T.glow, { p: [0, panelY + panelH / 2 - 0.1, 0.11], c: T.acc, k: 3.2 });
     P.add(roundedBox(0.04, panelH - 0.2, 0.04, 0.02, 2), T.glow, { p: [-0.98, panelY, 0.11], c: T.acc, k: 3.2 });
@@ -215,8 +214,8 @@ function buildArch(T) {
     for (const x of [-postX, postX]) P.add(roundedBox(0.12, yt, 0.16, 0.03, 2), T.metal, { p: [x, yt / 2, -0.06], c: '#3a3d48' });
   } else if (z === 'ember') {
     P.add(roundedBox(2.2, panelH, 0.3, 0.04, 2, 1, 6, 1), T.body, { p: [0, panelY, -0.02], c: T.bodyC });
-    const shut = cached('mat|shutter', () => new THREE.MeshStandardMaterial({ map: TEX.corrugated(), bumpMap: TEX.corrugated(), bumpScale: 4, roughness: 0.5, metalness: 0.7, vertexColors: true }));
-    const sg = new THREE.PlaneGeometry(1.86, panelH - 0.3);
+    const shut = cached('mat|shutter', () => new E.LitMaterial({ map: TEX.corrugated(), normalMap: NRM.corrugated(), normalScale: 1.2, roughness: 0.5, metalness: 0.7, vertexColors: true }));
+    const sg = E.geo.planeXY(1.86, panelH - 0.3);
     const uv = sg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i) * 1.2, uv.getX(i) * 0.3);
     P.add(sg, shut, { p: [0, panelY, 0.135], c: '#8a7f75', uv: 'keep' });
     for (const x of [-postX, postX]) P.add(roundedBox(0.16, yt, 0.22, 0.03, 2), T.trim, { p: [x, yt / 2, -0.02], c: T.trimC });
@@ -285,7 +284,7 @@ function buildWall(T, L) {
     zStrip(0.04, 0.12, L - 0.6, 2.1, W / 2 + 0.01, T.glow, { c: T.acc2, k: 2.8 });
     zStrip(0.04, 0.12, L - 0.6, 2.1, -W / 2 - 0.01, T.glow, { c: T.acc2, k: 2.8 });
     // Front: Scheinwerfer
-    for (const x of [-0.65, 0.65]) P.add(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 18).rotateX(Math.PI / 2), T.glow, { p: [x, 0.95, fz + 0.02], c: '#fff2d0', k: 4 });
+    for (const x of [-0.65, 0.65]) P.add(E.geo.cylinder(0.13, 0.13, 0.05, 18).rotateX(Math.PI / 2), T.glow, { p: [x, 0.95, fz + 0.02], c: '#fff2d0', k: 4 });
   } else if (z === 'ember') {
     P.add(roundedBox(W, H - 0.3, L, 0.08, 3, 1, 3, segZ), T.body, { p: [0, 0.3 + (H - 0.3) / 2, 0], c: T.bodyC, uvs: 0.7 });
     P.add(roundedBox(W - 0.15, 0.32, L - 0.2, 0.04, 2, 1, 1, segZ), T.trim, { p: [0, 0.16, 0], c: T.trimC });
@@ -294,7 +293,7 @@ function buildWall(T, L) {
       P.add(cylZ(0.09, L - 0.4, segZ), T.glow, { p: [x, 1.25, 0], c: '#ff7417', k: 2.6 });
       const n = Math.max(2, Math.ceil(L / 2));
       for (let i = 0; i <= n; i++) {
-        const g = new THREE.TorusGeometry(0.1, 0.03, 6, 16);
+        const g = E.geo.torus(0.1, 0.03, 6, 16);
         P.add(g, T.dark, { p: [x, 1.25, -L / 2 + 0.2 + (i / n) * (L - 0.4)], c: '#2b2725' });
       }
     }
@@ -331,7 +330,7 @@ function buildWall(T, L) {
   const nL = Math.max(1, Math.floor(L / 1.5));
   for (let i = 0; i <= nL; i++) {
     const zz = -L / 2 + 0.2 + (i / nL) * (L - 0.4);
-    for (const x of [-W / 2 + 0.06, W / 2 - 0.06]) P.add(new THREE.SphereGeometry(0.055, 8, 6), T.pulse, { p: [x, stripY + 0.27, zz], c: T.hz, k: 3.5 });
+    for (const x of [-W / 2 + 0.06, W / 2 - 0.06]) P.add(E.geo.sphere(0.055, 8, 6), T.pulse, { p: [x, stripY + 0.27, zz], c: T.hz, k: 3.5 });
   }
   return P;
 }
@@ -398,7 +397,7 @@ function buildMover(T) {
 export function makeObstacle(kind, opts) {
   const zone = ZONE_IDS.includes(opts.zone) ? opts.zone : 'sunreef';
   const T = theme(zone);
-  const root = new THREE.Group();
+  const root = new E.Group();
   let key, fn;
   if (kind === 'obstacle_low') { key = 'low'; fn = () => buildLow(T); }
   else if (kind === 'obstacle_arch') { key = 'arch'; fn = () => buildArch(T); }
