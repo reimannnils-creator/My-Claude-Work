@@ -108,10 +108,22 @@
     }
     setAtlas(src, frames) {
       const gl = this.gl;
-      // Atlas kopieren und unten weiße Pixel für Rechtecke anhängen
+      // Mehrere Quellen ({canvas, frames}) untereinander zu EINEM Atlas stapeln,
+      // ganz unten weiße Pixel für Rechtecke/Verläufe
+      const list = Array.isArray(src) ? src : [{ canvas: src, frames }];
+      let cw = 0, chh = 0;
+      for (const s of list) { cw = Math.max(cw, s.canvas.width); chh += s.canvas.height + 2; }
       const c = document.createElement('canvas');
-      c.width = src.width; c.height = src.height + 4;
-      const g = c.getContext('2d'); g.drawImage(src, 0, 0);
+      c.width = cw; c.height = chh + 4;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      frames = {};
+      let oy = 0;
+      for (const s of list) {
+        g.drawImage(s.canvas, 0, oy);
+        for (const k in s.frames) { const f = s.frames[k]; frames[k] = { x: f.x, y: f.y + oy, w: f.w, h: f.h }; }
+        oy += s.canvas.height + 2;
+      }
+      src = { width: cw, height: chh };
       g.fillStyle = '#fff'; g.fillRect(0, src.height, 4, 4);
       this.atlasW = c.width; this.atlasH = c.height;
       this.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex);
@@ -130,7 +142,7 @@
       }
       this.white = { w: 1, h: 1, u0: 1 * iw, v0: (src.height + 1) * ih, u1: 2 * iw, v1: (src.height + 2) * ih };
       if (!this.fr.missing) this.fr.missing = this.white;
-      this.atlasCanvas = c;
+      this.atlasCanvas = c; this.atlasFrames = frames;
     }
     frame(name) { return this.fr[name] || this.fr.missing; }
     has(name) { return !!this.fr[name]; }
@@ -161,7 +173,8 @@
     }
     end() { this.flush(); this.gl.disable(this.gl.SCISSOR_TEST); }
     // Quad in Bildschirm-Pixeln (Gerätepixel)
-    quad(f, x0, y0, x1, y1, flipX, flipY, col) {
+    quad(f, x0, y0, x1, y1, flipX, flipY, col, col2) {
+      if (col2 === undefined) col2 = col;
       if (this.n >= MAXQ) this.flush();
       let u0 = f.u0, u1 = f.u1, v0 = f.v0, v1 = f.v1;
       if (flipX) { const t = u0; u0 = u1; u1 = t; }
@@ -169,8 +182,8 @@
       const o = this.n * 20, F = this.f32, U = this.u32;
       F[o] = x0; F[o + 1] = y0; F[o + 2] = u0; F[o + 3] = v0; U[o + 4] = col;
       F[o + 5] = x1; F[o + 6] = y0; F[o + 7] = u1; F[o + 8] = v0; U[o + 9] = col;
-      F[o + 10] = x1; F[o + 11] = y1; F[o + 12] = u1; F[o + 13] = v1; U[o + 14] = col;
-      F[o + 15] = x0; F[o + 16] = y1; F[o + 17] = u0; F[o + 18] = v1; U[o + 19] = col;
+      F[o + 10] = x1; F[o + 11] = y1; F[o + 12] = u1; F[o + 13] = v1; U[o + 14] = col2;
+      F[o + 15] = x0; F[o + 16] = y1; F[o + 17] = u0; F[o + 18] = v1; U[o + 19] = col2;
       this.n++;
     }
     // Sprite in Weltpixeln (mit Kamera), Ursprung oben links
@@ -183,10 +196,42 @@
     }
     // Sprite in Bildschirm-Spielpixeln (ohne Kamera)
     sprUI(name, x, y, alpha, tint, scaleMul) {
-      const f = this.frame(name), s = this.scale, m = scaleMul || 1;
+      const f = typeof name === 'string' ? this.frame(name) : name, s = this.scale, m = scaleMul || 1;
       const sx = Math.round(x * s + this.offX), sy = Math.round(y * s + this.offY);
       this.quad(f, sx, sy, sx + Math.round(f.w * m * s), sy + Math.round(f.h * m * s), false, false, packCol(tint, alpha));
     }
+    // senkrechter Farbverlauf (Spielpixel, ohne Kamera)
+    grad(x, y, w, h, top, bottom, aTop, aBot) {
+      const s = this.scale;
+      const sx = Math.round(x * s + this.offX), sy = Math.round(y * s + this.offY);
+      this.quad(this.white, sx, sy, Math.round((x + w) * s + this.offX), Math.round((y + h) * s + this.offY), false, false,
+        packCol(top, aTop === undefined ? 1 : aTop), packCol(bottom, aBot === undefined ? 1 : aBot));
+    }
+    // Pixel-Schrift (Spielpixel, ohne Kamera). opt: scale, shadow (Farbe), outline (Farbe), align, alpha, colorBottom
+    text(str, x, y, col, opt) {
+      opt = opt || {};
+      const Fn = SJB.Font; if (!Fn) return 0;
+      const m = opt.scale || 1, s = this.scale, a = opt.alpha === undefined ? 1 : opt.alpha;
+      const t = Fn.norm(str);
+      const w = this.textWidth(str, m);
+      if (opt.align === 'center') x -= Math.round(w / 2); else if (opt.align === 'right') x -= w;
+      const draw = (ox, oy, c1, c2) => {
+        let cx = x + ox;
+        for (const ch of t) {
+          const f = this.fr['ch_' + ch.codePointAt(0)] || this.fr['ch_63'];
+          if (ch !== ' ') {
+            const sx = Math.round(cx * s + this.offX), sy = Math.round((y + oy) * s + this.offY);
+            this.quad(f, sx, sy, sx + Math.round(f.w * m * s), sy + Math.round(f.h * m * s), false, false, packCol(c1, a), packCol(c2, a));
+          }
+          cx += (f.w + 1) * m;
+        }
+      };
+      if (opt.outline !== undefined) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) draw(dx * m, dy * m, opt.outline, opt.outline);
+      if (opt.shadow !== undefined) draw(m, m, opt.shadow, opt.shadow);
+      draw(0, 0, col, opt.colorBottom === undefined ? col : opt.colorBottom);
+      return w;
+    }
+    textWidth(str, m) { return SJB.Font ? SJB.Font.width(str) * (m || 1) : 0; }
     rect(x, y, w, h, rgb, alpha, world) {
       const s = this.scale, cx = world ? this.camX : 0, cy = world ? this.camY : 0;
       const sx = Math.round((x - cx) * s + this.offX), sy = Math.round((y - cy) * s + this.offY);
@@ -403,35 +448,49 @@
     mode: 'title', modeT: 0, freeze: 0, checkpoint: null, rand,
   };
   SJB.Game = G;
+  G.hooks = {};      // von hud.js gefüllt: backdrop, front, hud, screen
+  G.VH = VH;
 
-  const input = { left: false, right: false, up: false, down: false, jump: false, run: false };
-  const prevIn = { jump: false, run: false, down: false, up: false };
+  const input = { left: false, right: false, up: false, down: false, jump: false, run: false, confirm: false };
+  const prevIn = { jump: false, run: false, down: false, up: false, confirm: false };
+  // „Bestätigen“ (für Einblendungen, Dialoge, Ergebnisse): Sprungtaste oder Enter, nur Flanke
+  function confirmPressed() {
+    const c = (input.jump && !prevIn.jump) || (input.confirm && !prevIn.confirm);
+    return c;
+  }
+  function latchInput() { prevIn.jump = input.jump; prevIn.run = input.run; prevIn.confirm = input.confirm; }
   let jumpBuf = 0;
 
   // ---------------------------------------------------------------- Start
   G.init = function (canvas, ui) {
     G.ui = ui || {};
     const t0 = performance.now();
-    G.sprites = SJB.buildSprites();
+    if (!G.sprites) {
+      G.sprites = SJB.buildSprites();
+      G.atlasList = [G.sprites];
+      if (SJB.buildBackdrops) { try { G.backdrops = SJB.buildBackdrops(); G.atlasList.push(G.backdrops); } catch (err) { console.warn('Hintergründe', err); } }
+      if (SJB.Font) G.atlasList.push(SJB.Font.build());
+      if (SJB.buildFx) G.atlasList.push(SJB.buildFx());
+    }
     G.spriteMs = performance.now() - t0;
     G.R = new Renderer(canvas);
-    if (!G.R.init(G.sprites.canvas, G.sprites.frames)) return false;
+    if (!G.R.init(G.atlasList)) return false;
     G.levels = SJB.LEVELS || [];
     return true;
   };
   G.setInput = function (inp) { Object.assign(input, inp); };
 
-  G.resize = function (W, H, topPad) {
+  G.resize = function (W, H, integer) {
     const R = G.R; R.resize(W, H);
-    const portrait = H > W * 1.05;
-    let scale = Math.min(H / VH, W / 256);
-    if (portrait) scale = W / 270;                 // Hochformat: Spielfeld oben, Steuerung darunter
+    // PC: Spielfeld 240 Pixel hoch, Breite bis 16:9; optional ganzzahlig skaliert (gestochen scharf)
+    let scale = Math.min(H / VH, W / 320);
+    if (integer && scale >= 1) scale = Math.floor(scale);
     scale = Math.max(scale, 0.5);
-    let vw = Math.min(W / scale, 480);
+    let vw = Math.min(Math.floor(W / scale), 427);
     R.scale = scale; R.viewW = vw;
     R.offX = Math.round((W - vw * scale) / 2);
-    R.offY = portrait ? Math.round(topPad || 0) : Math.round((H - VH * scale) / 2);
-    G.cam.w = vw; G.portrait = portrait;
+    R.offY = Math.round((H - VH * scale) / 2);
+    G.cam.w = vw; G.portrait = false;
     G.gameRect = { x: R.offX, y: R.offY, w: vw * scale, h: VH * scale };
   };
 
@@ -461,6 +520,8 @@
     }
     if (!fromCheckpoint) G.checkpoint = null;
     G.time = L.time || 400; G.timeAcc = 0; G.levelCoins = 0; G.hurry = false;
+    if (!fromCheckpoint || !G.stats || G.stats.level !== L.id) G.stats = { level: L.id, enemies: 0, coins: 0, startScore: G.score, timeBonus: 0, deaths: 0, frames: 0 };
+    G.banners = []; G.shakeT = 0; G.dialog = null; G.results = null;
     if (!G.player) G.player = makePlayer();
     const p = G.player;
     Object.assign(p, { dead: false, star: 0, invuln: 0, vx: 0, vy: 0, state: 'normal', climbing: false, ride: null });
@@ -602,7 +663,7 @@
     hud();
   };
   G.oneUp = function (x, y) {
-    G.lives++; G.sfx('oneup');
+    G.lives++; G.sfx('oneup'); G.banner('1-UP!', 0x7dff8a, 80);
     if (x !== undefined) G.spawn(new Popup(G, x - 8, y, '1up'));
     hud();
   };
@@ -615,21 +676,34 @@
   };
   G.addCoin = function (x, y) {
     G.coins++; G.levelCoins++; G.score += 200; G.sfx('coin');
+    if (G.stats) G.stats.coins++; G.coinFlash = 12;
     if (G.coins >= 100) { G.coins -= 100; G.oneUp(x, y); }
     hud();
   };
   function hud() { if (G.ui.onHud) G.ui.onHud(); }
+  // Große Einblendung mitten im Bild (z. B. „ZWISCHENSTAND!“)
+  G.banner = function (text, color, ticks) {
+    G.banners = G.banners || [];
+    G.banners.push({ text, color: color === undefined ? 0xffd166 : color, t: 0, life: ticks || 100 });
+    if (G.banners.length > 3) G.banners.shift();
+  };
+  G.shake = function (amount, ticks) {
+    if (G.ui.noShake) return;
+    G.shakeA = Math.max(G.shakeA || 0, amount); G.shakeT = Math.max(G.shakeT || 0, ticks || 12);
+  };
 
   // ---------------------------------------------------------------- Gegner-Tod
   G.killFlip = function (e, pts) {
     if (e.dying || e.dead) return;
     e.dying = true; e.vy = -3.2; e.vx = sign(e.vx || e.dir) * 0.6 || 0.6; e.flipY = true; e.dieT = 0;
     if (pts) G.addScore(pts, e.x + e.w / 2, e.y - 8);
-    if (G.ui.onKill) G.ui.onKill(e);
+    if (e.enemy !== false && G.stats && !e.boss) G.stats.enemies++;
+    if (e.boss) G.shake(4, 30);
   };
   G.killFlat = function (e, pts) {
     if (e.dying || e.dead) return;
     G.sfx('stomp');
+    if (G.stats) G.stats.enemies++;
     const flat = e.frameBase ? e.frameBase + '_flat' : null;
     if (flat && G.R.has(flat)) {
       e.frame = flat; e.flatT = 30; e.enemy = false; e.update = function () { if (--this.flatT <= 0) this.dead = true; };
@@ -672,6 +746,8 @@
     if (p.dead) return;
     p.dead = true; p.state = 'dead'; p.stateT = 0; p.vx = 0; p.vy = 0; p.star = 0;
     p.pit = p.y > G.area.h * T - 4;
+    if (G.stats) G.stats.deaths++;
+    G.shake(2, 14);
     if (p.big > 0) setBig(p, 0);
     G.mode = 'dying'; G.modeT = 0;
     if (SJB.Audio) { SJB.Audio.stopMusic(); SJB.Audio.music('tot'); }
@@ -691,7 +767,7 @@
     const p = G.player;
     if (kind === 'herz') { G.oneUp(item.x + 8, item.y); return; }
     G.addScore(1000, item.x + 8, item.y);
-    if (kind === 'star') { p.star = 620; G.sfx('powerup'); playAreaMusic(); return; }
+    if (kind === 'star') { p.star = 620; G.sfx('powerup'); playAreaMusic(); G.banner('Sternkeks!', 0xffe066, 80); return; }
     G.sfx('powerup');
     if (kind === 'brezel') { if (p.big === 0) { p.state = 'grow'; p.stateT = 0; p.to = 1; G.freeze = 48; } }
     if (kind === 'pepper') {
@@ -706,7 +782,7 @@
     let used = false;
     if (ch === 'B') {
       if (p.big > 0) {
-        G.setTile(c, r, '.'); G.sfx('break'); G.score += 50; hud();
+        G.setTile(c, r, '.'); G.sfx('break'); G.score += 50; hud(); G.shake(1.5, 8);
         G.spawn(new Shard(G, x, y, -1.2, -5)); G.spawn(new Shard(G, x + 8, y, 1.2, -5));
         G.spawn(new Shard(G, x, y + 8, -1.2, -3)); G.spawn(new Shard(G, x + 8, y + 8, 1.2, -3));
         bumpAbove(c, r);
@@ -887,6 +963,7 @@
         if ((solid || semi) && (p.y + p.h > r * T || (wasGround && p.y + p.h + 2 >= r * T))) { landed = true; if (ch === 'N') landCol = c; }
       }
       if (landed) {
+        if (p.vy > 3.2 && !wasGround) { G.puff(p.x + 1, p.y + p.h - 3 + (r * T - p.h - p.y)); G.puff(p.x + p.w - 1, r * T - 3); }
         p.y = r * T - p.h; p.vy = 0; p.onGround = true; p.ride = null;
         if (landCol >= 0) { // Notenblock federt
           G.bumps.push({ c: landCol, r, t: 0, down: true });
@@ -962,7 +1039,7 @@
       if (m.done) continue;
       const mx = m.col * T;
       if (m.ch === 'Q' && p.x + p.w > mx + 4 && p.x < mx + 12) {
-        m.done = true; G.checkpoint = { col: m.col, row: m.row }; G.sfx('checkpoint');
+        m.done = true; G.checkpoint = { col: m.col, row: m.row }; G.sfx('checkpoint'); G.banner('Zwischenfahne!', 0x8ad8ff, 90);
         for (let i = 0; i < 6; i++) G.spawn(new Effect(G, mx + 8 + (rand() - 0.5) * 16, m.row * T - 8 + (rand() - 0.5) * 20, ['sparkle1', 'sparkle2', 'sparkle3'], 5, 0, -0.4));
       }
       if (m.ch === 'E' && p.x + p.w > mx && p.x < mx + T && p.y < (m.row + 1) * T && p.y + p.h > m.row * T) { m.done = true; startBridge(m); }
@@ -1081,7 +1158,7 @@
   function updateBridge() {
     const B = G.bridge; B.t++;
     if (B.t > 30 && B.t % 3 === 0 && B.i < B.tiles.length) {
-      const tl = B.tiles[B.i++]; G.setTile(tl.c, tl.r, '.'); G.sfx('bridge_fall');
+      const tl = B.tiles[B.i++]; G.setTile(tl.c, tl.r, '.'); G.sfx('bridge_fall'); G.shake(1.5, 6);
       G.spawn(new Shard(G, tl.c * T + 4, tl.r * T, 0, 1));
     }
     // Entities bewegen (Boss fällt)
@@ -1119,7 +1196,33 @@
     } else if (S.phase === 'talk' && S.t === 1) {
       const fin = m && m.ch === 'L';
       G.mode = 'endtalk';
-      if (G.ui.onCastleEnd) G.ui.onCastleEnd(fin);
+      G.dialog = makeDialog(fin);
+    }
+  }
+  const HINTS = [
+    'Danke, Joh! Ich bin Funki, das Glühwürmchen. Lina war hier - aber der Baron hat sie zur Muschelküste gebracht!',
+    'Puh, gerettet! Lina wurde in einer Eiskutsche zum Frostgipfel gefahren. Zieh dich warm an, Joh!',
+    'Du bist ja schnell! Lina ist im Glutberg - der letzten Burg des Barons. Pass auf die Lava auf!',
+  ];
+  function makeDialog(fin) {
+    const w = parseInt(G.level.id, 10) || 1;
+    if (fin) return { fin, name: 'Lina', portrait: 'lina1', pages: ['Joh! Ich wusste, dass du kommst!', 'Baron Grollhorn ist in die Lava geplumpst. Jetzt gehen wir nach Hause ins Sonnental!'], page: 0, chars: 0 };
+    return { fin, name: 'Funki', portrait: 'freund', pages: [HINTS[(w - 1) % HINTS.length]], page: 0, chars: 0 };
+  }
+  function updateDialog() {
+    const D = G.dialog; if (!D) return;
+    const txt = D.pages[D.page];
+    if (D.chars < txt.length) {
+      D.chars += 0.7;
+      if ((D.chars | 0) % 3 === 0 && txt[D.chars | 0] !== ' ') G.sfx('beep');
+      if (confirmPressed()) D.chars = txt.length;
+      return;
+    }
+    if (confirmPressed()) {
+      G.sfx('select');
+      if (D.page < D.pages.length - 1) { D.page++; D.chars = 0; return; }
+      G.dialog = null;
+      G.continueAfterCastle();
     }
   }
 
@@ -1128,24 +1231,30 @@
     G.tick++;
     G.modeT++;
     if (G.fade > 0) G.fade--;
-    if (G.mode === 'intro') { if (G.modeT > 150) G.beginPlay(); return; }
-    if (G.mode === 'tally') { updateTally(); updateEntities(); return; }
-    if (G.mode === 'bridge') { updateBridge(); updateEntities(true); return; }
-    if (G.mode === 'endtalk' || G.mode === 'title' || G.mode === 'over' || G.mode === 'win') { updateEntities(); return; }
-    if (G.mode === 'dying') { updateDying(); return; }
+    if (G.shakeT > 0) G.shakeT--;
+    if (G.banners) { for (const b of G.banners) b.t++; G.banners = G.banners.filter((b) => b.t < b.life); }
+    if (G.coinFlash > 0) G.coinFlash--;
+    if (G.mode === 'intro') { const sk = G.modeT > 25 && confirmPressed(); latchInput(); if (G.modeT > 140 || sk) G.beginPlay(); return; }
+    if (G.mode === 'tally') { updateTally(); updateEntities(); latchInput(); return; }
+    if (G.mode === 'bridge') { updateBridge(); updateEntities(true); latchInput(); return; }
+    if (G.mode === 'endtalk') { updateDialog(); updateEntities(); latchInput(); return; }
+    if (G.mode === 'results') { updateResults(); latchInput(); return; }
+    if (G.mode === 'title' || G.mode === 'over' || G.mode === 'win') { updateEntities(); latchInput(); return; }
+    if (G.mode === 'dying') { updateDying(); latchInput(); return; }
+    if (G.stats) G.stats.frames++;
 
     // Zeit
     if (G.mode === 'play' && G.player.state === 'normal') {
       if (++G.timeAcc >= 24) {
         G.timeAcc = 0; G.time--;
-        if (G.time === 100 && !G.hurry) { G.hurry = true; G.sfx('pause'); if (SJB.Audio) SJB.Audio.setTempo(1.35); if (G.ui.onToast) G.ui.onToast('Beeil dich!'); }
+        if (G.time === 100 && !G.hurry) { G.hurry = true; G.sfx('pause'); if (SJB.Audio) SJB.Audio.setTempo(1.35); G.banner('Beeil dich!', 0xff6b6b, 120); }
         if (G.time <= 0) { G.time = 0; G.killPlayer(); }
         hud();
       }
     }
 
     updatePlayer();
-    prevIn.jump = input.jump; prevIn.run = input.run;
+    latchInput();
     if (G.freeze > 0) { G.freeze--; updateCamera(); return; }
     updateEntities();
     updateCamera();
@@ -1244,7 +1353,7 @@
     const p = G.player;
     if (G.time > 0) {
       const n = Math.min(G.time, 2);
-      G.time -= n; G.score += 50 * n;
+      G.time -= n; G.score += 50 * n; if (G.stats) G.stats.timeBonus += 50 * n;
       if (G.modeT % 3 === 0) G.sfx('beep');
       hud();
       G.modeT = 0; G.tallyDone = false;
@@ -1262,13 +1371,32 @@
       p.hidden = true;
     }
     if (G.flag) G.flag.castleFlag = Math.min(16, G.flag.castleFlag + 0.5);
-    if (G.modeT > 90 + (G.fireworkDelay || 0)) G.levelDone();
+    if (G.modeT > 90 + (G.fireworkDelay || 0)) G.showResults();
   }
-  G.levelDone = function () {
+  // Ergebnis-Bildschirm nach jedem Level
+  G.showResults = function () {
+    const st = G.stats || { enemies: 0, coins: 0, startScore: 0, timeBonus: 0, frames: 0 };
+    const total = G.score - st.startScore;
+    G.results = { t: 0, lines: [
+      { label: 'Zeitbonus', value: st.timeBonus, icon: 'hud_clock' },
+      { label: 'Taler', value: st.coins, icon: 'hud_taler', suffix: '' },
+      { label: 'Gegner besiegt', value: st.enemies, icon: 'hud_skull' },
+      { label: 'Spielzeit', value: Math.round(st.frames / 60), icon: 'hud_flag', time: true },
+    ], total, record: false };
+    if (G.ui.onResults) G.ui.onResults(G.results);
+    G.mode = 'results'; G.modeT = 0;
+    if (G.ui.onLevelDone) G.ui.onLevelDone(G.levelIndex);
+  };
+  function updateResults() {
+    const R = G.results; R.t++;
+    if (R.t % 8 === 0 && R.t < 8 * 6) G.sfx('beep');
+    if (R.t > 50 && confirmPressed()) { G.sfx('select'); G.levelDone(true); }
+  }
+  G.levelDone = function (fromResults) {
+    if (!fromResults && G.mode !== 'results') { G.showResults(); return; }
     const p = G.player; p.hidden = false; p.state = 'normal';
     G.checkpoint = null;
     const next = G.levelIndex + 1;
-    if (G.ui.onLevelDone) G.ui.onLevelDone(G.levelIndex);
     if (next >= G.levels.length) { G.mode = 'win'; if (G.ui.onWin) G.ui.onWin(); return; }
     G.startLevel(next, false);
   };
@@ -1277,8 +1405,9 @@
     const fin = G.levelIndex >= G.levels.length - 1 || (G.area.marks.some((m) => m.ch === 'L'));
     if (fin) { G.mode = 'win'; if (SJB.Audio) SJB.Audio.music('finale'); if (G.ui.onWin) G.ui.onWin(); return; }
     // Restzeit gutschreiben
+    if (G.stats) G.stats.timeBonus += G.time * 50;
     G.score += G.time * 50; G.time = 0; hud();
-    G.levelDone();
+    G.showResults();
     return L;
   };
 
@@ -1318,11 +1447,13 @@
     if (!R || !G.area) return;
     const bg = G.mode === 'intro' || G.mode === 'over' ? [0, 0, 0] : G.bg;
     R.begin(bg[0], bg[1], bg[2]);
-    if (G.mode === 'intro' || G.mode === 'over') { R.end(); return; }
-    R.camX = Math.round(cam.x); R.camY = Math.round(cam.y);
+    if (G.mode === 'intro' || G.mode === 'over') { if (G.hooks.screen) G.hooks.screen(G, R); R.end(); return; }
+    let shx = 0, shy = 0;
+    if (G.shakeT > 0) { const a = G.shakeA * Math.min(1, G.shakeT / 8); shx = Math.round((rand() - 0.5) * 2 * a); shy = Math.round((rand() - 0.5) * 2 * a); } else G.shakeA = 0;
+    R.camX = Math.round(cam.x) + shx; R.camY = Math.round(cam.y) + shy;
     const A = G.area, theme = A.theme;
     // Hintergrund-Parallaxe
-    drawBackdrop(R, A);
+    if (G.hooks.backdrop) G.hooks.backdrop(G, R, A); else drawBackdrop(R, A);
     // Deko
     for (const d of A.deco) drawDeco(R, d, theme);
     // Zielstange + Burg
@@ -1356,7 +1487,10 @@
     for (const e of ents) if (e.active && e.z >= 0 && e.z < 30 && !e.dead) e.draw(G, R);
     drawPlayer(R);
     for (const e of ents) if (e.active && e.z >= 30 && !e.dead) e.draw(G, R);
+    if (G.hooks.front) G.hooks.front(G, R, A);
     if (G.fade > 0) R.rect(0, 0, cam.w, VH, 0x000000, G.fade / 20);
+    if (G.hooks.hud && G.mode !== 'title') G.hooks.hud(G, R);
+    if (G.hooks.screen) G.hooks.screen(G, R);
     R.end();
   };
 
@@ -1521,5 +1655,6 @@
     return { mode: G.mode, level: G.level && G.level.id, area: G.areaName, x: p.x / T, y: p.y / T, big: p.big, lives: G.lives, score: G.score, coins: G.coins, time: G.time, ents: G.entities.length, drawCalls: G.R && G.R.drawCalls };
   };
   G._input = input;
+  G.tileFrame = tileFrame; G.drawBackdropBasic = drawBackdrop; G.mapMaxCam = () => mapMaxCam();
   G.Item = Item; G.Effect = Effect; G.Fireball = Fireball; G.Popup = Popup;
 })();

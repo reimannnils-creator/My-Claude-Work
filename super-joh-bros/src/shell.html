@@ -2,247 +2,251 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#10121c">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0d1c">
 <!-- Offline-Garantie: der Browser blockiert jede Netzwerkverbindung und jede externe Datei. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
 <title>Super Joh Bros</title>
 <style>
   :root {
-    --bg: #10121c; --panel: rgba(20, 22, 40, .88); --text: #fff8e8; --muted: #b9bedb;
-    --accent: #ffb547; --accent2: #ff7a4a; --green: #5fd17a;
-    --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px);
-    --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px);
+    --bg: #0b0d1c; --panel: #151a3a; --panel2: #1d2350; --edge: #6c74b8; --edge2: #39407a; --ink: #0a0c18;
+    --text: #f4f1ff; --muted: #9aa6d6; --gold: #ffd166; --orange: #ffb547; --green: #7dff8a; --red: #ff6b6b; --pink: #ff8ad8;
   }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body {
     margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
-    font: 16px/1.4 ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    touch-action: none; overscroll-behavior: none;
-    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    user-select: none; cursor: default;
   }
-  canvas#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; image-rendering: pixelated; }
-  .pix { image-rendering: pixelated; image-rendering: crisp-edges; }
+  body.playing { cursor: none; }
+  canvas#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; image-rendering: pixelated; }
+  canvas.px { image-rendering: pixelated; display: block; }
 
-  /* HUD */
-  .hud {
-    position: fixed; top: calc(8px + var(--safe-t)); left: calc(10px + var(--safe-l)); right: calc(10px + var(--safe-r));
-    display: flex; gap: 8px; align-items: center; pointer-events: none; z-index: 5; flex-wrap: wrap;
-  }
-  .hud[hidden] { display: none; }
-  .chip {
-    background: rgba(10, 12, 24, .55); border-radius: 10px; padding: 5px 10px; font-weight: 800; letter-spacing: .5px;
-    text-shadow: 0 2px 0 rgba(0,0,0,.5); font-variant-numeric: tabular-nums; font-size: 15px;
-  }
-  .chip small { color: var(--accent); font-weight: 700; margin-right: 6px; font-size: 11px; letter-spacing: 1px; }
-  .chip.warn { background: rgba(200, 40, 40, .7); }
-  .hud .spacer { flex: 1; }
-  .iconbtn {
-    pointer-events: auto; width: 46px; height: 46px; border-radius: 12px; border: 0; background: rgba(10, 12, 24, .55);
-    color: var(--text); font-size: 19px; display: grid; place-items: center; cursor: pointer; touch-action: manipulation;
-  }
-  .iconbtn:focus-visible, .btn:focus-visible, .lvl:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  /* Bildschirme */
+  .screen { position: fixed; inset: 0; z-index: 10; display: flex; }
+  .screen > *, .hints, .toast { zoom: var(--ui, 1); }
+  .screen[hidden] { display: none; }
+  .fadein { animation: fadein .22s ease-out; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-  /* Overlays */
-  .overlay {
-    position: fixed; inset: 0; display: grid; place-items: center; z-index: 10; overflow-y: auto;
-    background: radial-gradient(circle at 50% 30%, rgba(60, 40, 90, .45), rgba(5, 6, 12, .82));
-    padding: calc(14px + var(--safe-t)) calc(14px + var(--safe-r)) calc(14px + var(--safe-b)) calc(14px + var(--safe-l));
-    touch-action: pan-y;
+  /* Pixel-Panel */
+  .panel {
+    background: linear-gradient(180deg, var(--panel2), var(--panel));
+    border: 3px solid var(--edge); box-shadow: 0 0 0 3px var(--ink), 10px 10px 0 rgba(0,0,0,.35), inset 0 3px 0 rgba(255,255,255,.08);
+    padding: 22px 26px;
   }
-  .overlay.clear { background: rgba(0,0,0,.25); }
-  .overlay.black { background: #000; }
-  .overlay[hidden] { display: none; }
-  .card { width: min(500px, 100%); background: var(--panel); border-radius: 22px; padding: 22px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
-  .card h1 { margin: 0 0 6px; font-size: clamp(26px, 6vw, 40px); letter-spacing: 1px; }
-  .card h2 { margin: 0 0 8px; font-size: clamp(22px, 5vw, 30px); }
-  .card p { margin: 8px 0; color: var(--muted); }
-  .btn {
-    display: block; width: min(300px, 100%); margin: 10px auto 0; min-height: 52px; padding: 12px 20px; border: 0;
-    border-radius: 14px; font-family: inherit; font-weight: 800; font-size: 18px; line-height: 1; color: #2a1406; background: linear-gradient(135deg, var(--accent), var(--accent2));
-    cursor: pointer; touch-action: manipulation; box-shadow: 0 4px 0 #a2401c;
-  }
-  .btn.sec { background: #2e3356; color: var(--text); box-shadow: 0 4px 0 #1a1d36; }
-  .btn:active { transform: translateY(2px); box-shadow: none; }
-  .btn[hidden] { display: none; }
-  #logo { width: min(420px, 90%); height: auto; display: block; margin: 0 auto 6px; }
-  .help { text-align: left; margin-top: 12px; font-size: 14px; color: var(--muted); }
-  .help b { color: var(--text); }
-  .levelgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
-  .world { grid-column: 1 / -1; text-align: left; color: var(--accent); font-weight: 800; margin-top: 6px; }
-  .lvl {
-    min-height: 54px; border: 0; border-radius: 12px; background: #2e3356; color: var(--text); font-family: inherit; font-weight: 800; font-size: 16px; line-height: 1.1;
-    cursor: pointer; touch-action: manipulation; padding: 6px;
-  }
-  .lvl small { display: block; font-weight: 500; font-size: 10px; color: var(--muted); margin-top: 3px; }
-  .lvl:disabled { opacity: .35; cursor: default; }
-  .lvl.done { background: #2f5a3c; }
-  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; text-align: left; }
-  .row input[type=range] { width: 52%; height: 32px; }
-  .row input[type=checkbox] { width: 28px; height: 28px; }
-  #introOv { pointer-events: none; }
-  #introCard { background: transparent; box-shadow: none; }
-  #introWorld { font-size: clamp(30px, 8vw, 56px); font-weight: 900; letter-spacing: 2px; }
-  #introName { font-size: clamp(16px, 4vw, 22px); color: var(--accent); margin-top: 4px; }
-  #introLives { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 22px; font-size: 28px; font-weight: 800; }
-  #introJoh { width: 48px; height: 48px; }
-  .bigscore { font-size: 30px; font-weight: 900; color: var(--accent); }
 
-  /* Touch-Steuerung */
-  .touch { position: fixed; inset: 0; z-index: 4; pointer-events: none; display: none; }
-  body.is-touch .touch { display: block; }
-  body.in-menu .touch { display: none; }
-  .stick-base, .stick-knob { position: fixed; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .12s; }
-  .stick-base { width: 136px; height: 136px; margin: -68px 0 0 -68px; border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); }
-  .stick-knob { width: 62px; height: 62px; margin: -31px 0 0 -31px; background: rgba(255,255,255,.45); }
-  .stick-hint {
-    position: fixed; left: calc(30px + var(--safe-l)); bottom: calc(30px + var(--safe-b)); width: 128px; height: 128px;
-    border-radius: 50%; border: 2px dashed rgba(255,255,255,.28); display: grid; place-items: center;
-    color: rgba(255,255,255,.55); font-size: 12px; text-align: center; pointer-events: none; transition: opacity .2s;
+  /* Titel */
+  #title { background: linear-gradient(90deg, rgba(8,10,24,.92) 0%, rgba(8,10,24,.72) 38%, rgba(8,10,24,0) 70%); align-items: center; padding-left: 7vw; }
+  .title-col { display: flex; flex-direction: column; gap: 6px; max-width: 520px; }
+  #logo { width: min(520px, 42vw); height: auto; animation: bob 3.2s ease-in-out infinite; filter: drop-shadow(0 6px 0 rgba(0,0,0,.45)); }
+  @keyframes bob { 0%, 100% { transform: translateY(0) rotate(-.5deg); } 50% { transform: translateY(-8px) rotate(.5deg); } }
+  .tagline { color: var(--muted); margin: 6px 0 20px 6px; max-width: 440px; font-size: 17px; }
+  .menu { display: flex; flex-direction: column; gap: 8px; }
+  .mitem {
+    position: relative; display: flex; align-items: center; gap: 14px; width: 360px; min-height: 52px; padding: 10px 20px;
+    background: rgba(21,26,58,.85); border: 3px solid var(--edge2); box-shadow: 0 0 0 2px var(--ink);
+    color: var(--text); cursor: pointer; transition: transform .08s, background .08s, border-color .08s; text-align: left;
+    font: inherit;
   }
-  .touch-btns { position: fixed; right: calc(20px + var(--safe-r)); bottom: calc(24px + var(--safe-b)); display: flex; gap: 16px; align-items: flex-end; pointer-events: auto; }
-  .tbtn {
-    width: 78px; height: 78px; border-radius: 50%; border: 3px solid rgba(255,255,255,.4); background: rgba(255,255,255,.12);
-    color: var(--text); font-family: inherit; font-weight: 800; font-size: 14px; line-height: 1; touch-action: none; text-shadow: 0 1px 2px #000;
+  .mitem .px-on { display: none; }
+  .mitem.sel, .nav.sel { border-color: var(--gold); background: rgba(48,40,30,.92); transform: translateX(8px); }
+  .mitem.sel .px-on { display: block; } .mitem.sel .px-off { display: none; }
+  .mitem .sub { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .mitem[disabled] { opacity: .4; }
+  #selMarker { position: fixed; z-index: 30; width: calc(36px * var(--ui, 1)); height: calc(36px * var(--ui, 1)); image-rendering: pixelated; pointer-events: none; transition: top .09s, left .09s; animation: nudge .6s ease-in-out infinite; }
+  #selMarker[hidden] { display: none; }
+  @keyframes nudge { 0%, 100% { translate: 0 0; } 50% { translate: 4px 0; } }
+  .title-foot { position: fixed; right: 26px; bottom: 56px; text-align: right; color: var(--muted); font-size: 13px; text-shadow: 0 1px 2px #000; background: rgba(8,10,24,.6); padding: 8px 12px; border: 2px solid var(--edge2); }
+  .title-foot b { color: var(--gold); }
+  .stat-row { display: flex; gap: 18px; justify-content: flex-end; margin-bottom: 6px; }
+
+  /* Tasten-Hinweise */
+  .hints { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 22px; display: flex; gap: 22px; align-items: center; color: var(--muted); font-size: 13px; background: linear-gradient(0deg, rgba(5,6,14,.85), rgba(5,6,14,0)); z-index: 12; }
+  .hints[hidden] { display: none; }
+  kbd {
+    display: inline-block; min-width: 26px; padding: 2px 7px; margin-right: 6px; text-align: center;
+    font: 700 12px/18px ui-monospace, Menlo, Consolas, monospace; color: var(--text);
+    background: #2a3068; border: 2px solid #8a92d0; border-bottom-width: 4px; border-radius: 4px;
   }
-  #tJump { width: 92px; height: 92px; background: rgba(255, 181, 71, .25); margin-bottom: 26px; }
-  .tbtn.down { background: rgba(255, 181, 71, .6); }
-  .toast {
-    position: fixed; left: 50%; top: calc(70px + var(--safe-t)); transform: translateX(-50%); z-index: 6;
-    background: var(--panel); padding: 10px 18px; border-radius: 12px; pointer-events: none; opacity: 0; transition: opacity .25s; font-weight: 800;
-  }
+
+  /* Weltkarte / Levelauswahl */
+  #levels { background: radial-gradient(circle at 50% 20%, rgba(40,46,110,.92), rgba(6,7,16,.97)); flex-direction: column; align-items: center; padding: 34px 30px 60px; }
+  .scr-title { margin: 0 0 18px; }
+  .tabs { display: flex; gap: 10px; margin-bottom: 18px; }
+  .tab { padding: 8px 16px; background: rgba(21,26,58,.85); border: 3px solid var(--edge2); box-shadow: 0 0 0 2px var(--ink); color: var(--muted); cursor: pointer; font: 700 14px/1.2 inherit; font-family: inherit; }
+  .tab small { display: block; font-weight: 500; font-size: 11px; }
+  .tab.on { border-color: var(--orange); color: var(--text); background: rgba(70,48,20,.85); }
+  .tab.locked { opacity: .45; }
+  .cards { display: grid; grid-template-columns: repeat(4, minmax(170px, 230px)); gap: 18px; }
+  .card { background: var(--panel); border: 3px solid var(--edge2); box-shadow: 0 0 0 2px var(--ink), 6px 6px 0 rgba(0,0,0,.35); padding: 8px; cursor: pointer; text-align: left; color: var(--text); font: inherit; transition: transform .08s, border-color .08s; }
+  .card .thumb { width: 100%; aspect-ratio: 2 / 1; image-rendering: pixelated; background: #000; display: block; border: 2px solid var(--ink); }
+  .card .cid { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; }
+  .card .cname { color: var(--muted); font-size: 13px; min-height: 19px; }
+  .card .best { font-size: 12px; color: var(--gold); min-height: 18px; }
+  .card.done .badge { color: var(--green); }
+  .card.locked { filter: grayscale(1) brightness(.55); }
+  .card.sel { border-color: var(--gold); transform: translateY(-6px); }
+  .badge { font-size: 12px; font-weight: 700; }
+  .world-desc { color: var(--muted); margin-top: 18px; max-width: 760px; text-align: center; min-height: 22px; }
+
+  /* Optionen */
+  #options { background: radial-gradient(circle at 50% 20%, rgba(40,46,110,.92), rgba(6,7,16,.97)); align-items: center; justify-content: center; }
+  .opt-panel { width: min(860px, 94vw); max-height: 88vh; overflow: auto; }
+  .opt-rows { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .orow { display: flex; align-items: center; gap: 14px; padding: 12px 16px; font-size: 17px; border: 2px solid transparent; background: rgba(10,12,30,.4); cursor: pointer; }
+  .orow.sel { border-color: var(--gold); background: rgba(60,48,26,.55); transform: none; }
+  .orow .lbl { flex: 1; }
+  .orow .lbl small { display: block; color: var(--muted); font-size: 13px; }
+  .ctl { display: flex; align-items: center; gap: 8px; min-width: 230px; justify-content: flex-end; }
+  .bar { width: 150px; height: 12px; background: #0a0c18; border: 2px solid var(--edge2); position: relative; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--orange), var(--gold)); }
+  .arrow { color: var(--muted); font-weight: 900; padding: 0 4px; }
+  .val { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+  .toggle { width: 54px; height: 24px; background: #0a0c18; border: 2px solid var(--edge2); position: relative; }
+  .toggle i { position: absolute; top: 2px; left: 2px; width: 18px; height: 16px; background: var(--muted); transition: left .1s, background .1s; }
+  .toggle.on { border-color: var(--green); } .toggle.on i { left: 30px; background: var(--green); }
+  .keycap { min-width: 96px; padding: 4px 8px; text-align: center; background: #2a3068; border: 2px solid #8a92d0; border-bottom-width: 4px; font: 700 13px/18px ui-monospace, Menlo, Consolas, monospace; cursor: pointer; }
+  .keycap.sel { border-color: var(--gold); background: #5a4520; }
+  .keycap.wait { border-color: var(--green); background: #1f4a2a; animation: blink .5s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .5; } }
+  .opt-tabs { display: flex; gap: 8px; }
+  .section-note { color: var(--muted); font-size: 12px; margin: 10px 2px 0; }
+
+  /* Pause */
+  #pause { background: rgba(5,6,14,.55); backdrop-filter: blur(3px) saturate(.8); align-items: center; justify-content: flex-end; padding-right: 7vw; }
+  #pause .panel { width: 440px; }
+  .pstats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 14px 0 18px; color: var(--muted); font-size: 13px; }
+  .pstats b { color: var(--text); font-size: 20px; display: block; }
+
+  /* Game Over / Ende / Bestätigung */
+  .center { align-items: center; justify-content: center; flex-direction: column; text-align: center; }
+  #gameover { background: radial-gradient(circle, rgba(60,10,20,.85), rgba(5,4,8,.97)); }
+  #win { background: radial-gradient(circle at 50% 30%, rgba(90,60,20,.9), rgba(6,7,16,.97)); }
+  #confirm { background: rgba(5,6,14,.6); z-index: 40; }
+  .big { font-size: 34px; font-weight: 900; color: var(--gold); margin: 10px 0; font-variant-numeric: tabular-nums; }
+  .credits { color: var(--muted); max-width: 560px; margin: 8px auto 18px; }
+  .center .menu { align-items: center; }
+  .story { color: var(--text); max-width: 560px; margin: 10px auto; }
+
+  .toast { position: fixed; left: 50%; top: 22px; transform: translateX(-50%); z-index: 50; background: var(--panel); border: 3px solid var(--edge); box-shadow: 0 0 0 2px var(--ink); padding: 8px 16px; pointer-events: none; opacity: 0; transition: opacity .25s; font-weight: 700; }
   .toast.show { opacity: 1; }
-  @media (max-height: 430px) {
-    .tbtn { width: 66px; height: 66px; } #tJump { width: 80px; height: 80px; margin-bottom: 14px; }
-    .card { padding: 14px; } .btn { min-height: 46px; margin-top: 8px; } #logo { width: min(300px, 70%); }
-    .chip { font-size: 13px; padding: 4px 8px; } .iconbtn { width: 44px; height: 44px; }
-  }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  @media (max-height: 700px) { #logo { width: min(400px, 36vw); } .mitem { min-height: 40px; } .tagline { margin-bottom: 8px; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
-<body class="in-menu">
+<body>
 <canvas id="gl" aria-label="Spielfeld"></canvas>
+<img id="selMarker" alt="" hidden>
 
-<div class="hud" id="hud" hidden aria-live="polite">
-  <div class="chip"><small>JOH</small><span id="hScore">000000</span></div>
-  <div class="chip"><small>TALER</small><span id="hCoins">00</span></div>
-  <div class="chip"><small>WELT</small><span id="hWorld">1-1</span></div>
-  <div class="chip" id="hTimeChip"><small>ZEIT</small><span id="hTime">400</span></div>
-  <div class="chip"><small>♥</small><span id="hLives">3</span></div>
-  <div class="spacer"></div>
-  <button class="iconbtn" id="btnSound" aria-label="Ton an/aus">🔊</button>
-  <button class="iconbtn" id="btnFull" aria-label="Vollbild" hidden>⛶</button>
-  <button class="iconbtn" id="btnPause" aria-label="Pause">⏸</button>
-</div>
-
-<div class="touch" id="touch" data-touch-controls>
-  <div class="stick-hint" id="stickHint">Hier ziehen<br>◀ ▶ laufen<br>▲ springen</div>
-  <div class="stick-base" id="stickBase"></div>
-  <div class="stick-knob" id="stickKnob"></div>
-  <div class="touch-btns">
-    <button class="tbtn" id="tRun" aria-label="Rennen und Feuer">Renn<br>Feuer</button>
-    <button class="tbtn" id="tJump" aria-label="Springen">Sprung</button>
-  </div>
-</div>
-
-<!-- Hauptmenü -->
-<div class="overlay" id="menu">
-  <div class="card">
-    <canvas id="logo" class="pix" width="256" height="96" aria-label="Super Joh Bros"></canvas>
-    <p>Hilf Joh, seine Freundin Lina aus den Burgen von Baron Grollhorn zu befreien!</p>
-    <button class="btn" id="btnStart">Spielen</button>
-    <button class="btn sec" id="btnContinue" hidden>Weiter</button>
-    <button class="btn sec" id="btnLevels">Levelauswahl</button>
-    <button class="btn sec" id="btnSettings">Einstellungen</button>
-    <button class="btn sec" id="btnHelp">Steuerung</button>
-    <p id="best">Rekord: 0</p>
-  </div>
-</div>
-
-<div class="overlay" id="levelsOv" hidden>
-  <div class="card">
-    <h2>Levelauswahl</h2>
-    <div class="levelgrid" id="levelGrid"></div>
-    <button class="btn sec" data-back>Zurück</button>
-  </div>
-</div>
-
-<div class="overlay" id="settingsOv" hidden>
-  <div class="card">
-    <h2>Einstellungen</h2>
-    <div class="row"><label for="volMusic">Musik</label><input type="range" id="volMusic" min="0" max="100" step="5"></div>
-    <div class="row"><label for="volSfx">Effekte</label><input type="range" id="volSfx" min="0" max="100" step="5"></div>
-    <div class="row"><label for="optSwipe">Touch: Stick nach oben = springen</label><input type="checkbox" id="optSwipe"></div>
-    <div class="row"><label for="optAutoRun">Touch: Stick ganz zur Seite = rennen</label><input type="checkbox" id="optAutoRun"></div>
-    <button class="btn sec" id="btnReset">Spielstand löschen</button>
-    <button class="btn sec" data-back>Zurück</button>
-  </div>
-</div>
-
-<div class="overlay" id="helpOv" hidden>
-  <div class="card">
-    <h2>Steuerung</h2>
-    <div class="help">
-      <b>Tastatur:</b> ← → / A D laufen · <b>Leertaste / Z / K</b> springen (länger halten = höher)<br>
-      <b>Shift / X / J</b> rennen + Feuerball · <b>↓ / S</b> ducken, in Röhren steigen · <b>↑ / W</b> Ranken klettern<br>
-      <b>P / Esc</b> Pause · <b>M</b> Ton aus<br><br>
-      <b>Touch:</b> links Finger ziehen = laufen (nach oben = springen), rechts <b>Sprung</b> und <b>Renn/Feuer</b>. Tippen rechts im Bild springt auch.<br><br>
-      <b>Gamepad:</b> Stick/Steuerkreuz, A = springen, B/X = rennen + Feuer, Start = Pause.<br><br>
-      <b>Brezel</b> macht Joh groß · <b>Peperoni</b> gibt Feuerbälle · <b>Sternkeks</b> macht unbesiegbar · <b>Grünes Herz</b> = Extraleben · 100 Taler = Extraleben.
+<!-- Titel -->
+<div class="screen" id="title" data-screen>
+  <div class="title-col">
+    <canvas id="logo" class="px" width="256" height="96" aria-label="Super Joh Bros"></canvas>
+    <div class="tagline">Hilf Joh, seine Freundin Lina aus den vier Burgen von Baron Grollhorn zu befreien!</div>
+    <div class="menu" id="titleMenu">
+      <button class="mitem nav" id="mContinue" data-px="WEITERSPIELEN" hidden><span class="sub" id="mContinueSub"></span></button>
+      <button class="mitem nav" id="mNew" data-px="NEUES SPIEL"></button>
+      <button class="mitem nav" id="mLevels" data-px="LEVELAUSWAHL"></button>
+      <button class="mitem nav" id="mOptions" data-px="OPTIONEN"></button>
+      <button class="mitem nav" id="mHelp" data-px="ANLEITUNG"></button>
     </div>
-    <button class="btn sec" data-back>Zurück</button>
+  </div>
+  <div class="title-foot">
+    <div class="stat-row"><span>Rekord <b id="tBest">0</b></span><span>Level <b id="tProg">0/16</b></span></div>
+    <div>Super Joh Bros · Grafik, Musik und Level per Code erzeugt</div>
   </div>
 </div>
 
-<div class="overlay black" id="introOv" hidden>
-  <div class="card" id="introCard">
-    <div id="introWorld">WELT 1-1</div>
-    <div id="introName">Grashüpfer-Wiese</div>
-    <div id="introLives"><canvas id="introJoh" class="pix" width="16" height="16"></canvas><span id="introLivesN">× 3</span></div>
+<!-- Levelauswahl -->
+<div class="screen" id="levels" data-screen hidden>
+  <div class="scr-title" data-pxh="LEVELAUSWAHL"></div>
+  <div class="tabs" id="worldTabs"></div>
+  <div class="cards" id="levelCards"></div>
+  <div class="world-desc" id="worldDesc"></div>
+</div>
+
+<!-- Optionen -->
+<div class="screen" id="options" data-screen hidden>
+  <div class="panel opt-panel">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div data-pxh="OPTIONEN"></div>
+      <div class="opt-tabs" id="optTabs"></div>
+    </div>
+    <div class="opt-rows" id="optRows"></div>
+    <div class="section-note" id="optNote"></div>
   </div>
 </div>
 
-<div class="overlay clear" id="pauseOv" hidden>
-  <div class="card">
-    <h2>Pause</h2>
-    <button class="btn" id="btnResume">Weiter</button>
-    <button class="btn sec" id="btnRestart">Level neu starten</button>
-    <button class="btn sec" id="btnSettings2">Einstellungen</button>
-    <button class="btn sec" id="btnToMenu">Hauptmenü</button>
+<!-- Anleitung -->
+<div class="screen center" id="help" data-screen hidden style="background: radial-gradient(circle at 50% 20%, rgba(40,46,110,.92), rgba(6,7,16,.97));">
+  <div class="panel" style="width:min(820px,94vw);text-align:left">
+    <div data-pxh="ANLEITUNG"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px">
+      <div>
+        <p><b style="color:var(--gold)">Ziel</b><br>Lauf nach rechts bis zur Zielfahne. Je höher du die Stange triffst, desto mehr Punkte. In jeder vierten Welt wartet eine Burg mit Baron Grollhorn: Zieh den Hebel hinter ihm, dann stürzt die Brücke ein.</p>
+        <p><b style="color:var(--gold)">Gegner</b><br>Spring Gegnern auf den Kopf. Stacheltiere, Schnappblumen und Glut darfst du nicht berühren. Schnecken-Häuschen kannst du kicken.</p>
+        <p><b style="color:var(--gold)">Geheimnisse</b><br>Manche Röhren führen in Bonusräume (↓ drücken). Ranken wachsen aus Ziegeln in den Himmel. Nicht jede Kiste ist sichtbar …</p>
+      </div>
+      <div id="helpItems"></div>
+    </div>
+    <div class="section-note" id="helpKeys"></div>
   </div>
 </div>
 
-<div class="overlay clear" id="msgOv" hidden>
-  <div class="card">
-    <h2 id="msgTitle">Danke, Joh!</h2>
-    <p id="msgText"></p>
-    <button class="btn" id="btnMsg">Weiter</button>
+<!-- Pause -->
+<div class="screen" id="pause" data-screen hidden>
+  <div class="panel">
+    <div data-pxh="PAUSE"></div>
+    <div style="color:var(--muted);margin-top:4px" id="pLevel"></div>
+    <div class="pstats">
+      <div>Punkte<b id="pScore">0</b></div><div>Taler<b id="pCoins">0</b></div>
+      <div>Leben<b id="pLives">3</b></div><div>Besiegt<b id="pEnemies">0</b></div>
+    </div>
+    <div class="menu">
+      <button class="mitem nav" id="pResume" data-px="WEITER"></button>
+      <button class="mitem nav" id="pRestart" data-px="LEVEL NEU STARTEN"></button>
+      <button class="mitem nav" id="pOptions" data-px="OPTIONEN"></button>
+      <button class="mitem nav" id="pMenu" data-px="HAUPTMENÜ"></button>
+    </div>
   </div>
 </div>
 
-<div class="overlay" id="overOv" hidden>
-  <div class="card">
-    <h1>Game Over</h1>
-    <p id="overText"></p>
-    <button class="btn" id="btnRetry">Nochmal</button>
-    <button class="btn sec" id="btnOverMenu">Hauptmenü</button>
+<!-- Game Over -->
+<div class="screen center" id="gameover" data-screen hidden>
+  <div data-pxh="GAME OVER" data-pxs="6" data-pxc="#ff6b6b"></div>
+  <div class="big" id="goScore">0</div>
+  <div class="credits" id="goText"></div>
+  <div class="menu">
+    <button class="mitem nav" id="goRetry" data-px="NOCHMAL VERSUCHEN"></button>
+    <button class="mitem nav" id="goMenu" data-px="HAUPTMENÜ"></button>
   </div>
 </div>
 
-<div class="overlay" id="winOv" hidden>
-  <div class="card">
-    <h1>Geschafft!</h1>
-    <p>Joh hat Lina befreit und Baron Grollhorn ist in die Lava geplumpst. Das Sonnental ist wieder frei!</p>
-    <div class="bigscore" id="winScore">0</div>
-    <p id="winBest"></p>
-    <p style="font-size:13px">Super Joh Bros – Grafik, Musik, Level und Gegner per Code erzeugt.</p>
-    <button class="btn" id="btnWinMenu">Hauptmenü</button>
+<!-- Ende -->
+<div class="screen center" id="win" data-screen hidden>
+  <div data-pxh="GESCHAFFT!" data-pxs="6"></div>
+  <div class="story">Joh hat Lina befreit, und Baron Grollhorn ist in die Lava geplumpst. Im Sonnental wird drei Tage lang gefeiert – mit Brezeln, Peperoni und sehr vielen Talern.</div>
+  <div class="big" id="winScore">0</div>
+  <div class="credits" id="winText"></div>
+  <div class="credits">Super Joh Bros · Figuren, Pixel-Grafik, Chiptune-Musik, 16 Level und alle Gegner wurden für dieses Spiel neu erfunden und werden komplett per Code erzeugt.</div>
+  <div class="menu"><button class="mitem nav" id="winMenu" data-px="HAUPTMENÜ"></button></div>
+</div>
+
+<!-- Bestätigung -->
+<div class="screen center" id="confirm" data-screen hidden>
+  <div class="panel" style="width:min(460px,92vw)">
+    <div data-pxh="SICHER?"></div>
+    <p id="cText" style="color:var(--muted)"></p>
+    <div class="menu" style="align-items:center">
+      <button class="mitem nav" id="cYes" data-px="JA"></button>
+      <button class="mitem nav" id="cNo" data-px="NEIN"></button>
+    </div>
   </div>
 </div>
 
+<div class="hints" id="hints"></div>
 <div class="toast" id="toast"></div>
 
 <script>

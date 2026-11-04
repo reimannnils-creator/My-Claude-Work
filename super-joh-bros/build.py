@@ -3,7 +3,8 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-ORDER = ["sprites.js", "audio.js", "levels.js", "engine.js", "enemies.js", "main.js"]
+ORDER = ["sprites.js", "backdrops.js", "font.js", "audio.js", "levels.js", "engine.js", "hud.js", "enemies.js", "main.js"]
+OPTIONAL = {"backdrops.js"}
 
 def main():
     shell = (ROOT / "src" / "shell.html").read_text(encoding="utf-8")
@@ -11,6 +12,9 @@ def main():
     for name in ORDER:
         f = ROOT / "src" / name
         if not f.exists():
+            if name in OPTIONAL:
+                print(f"Hinweis: src/{name} fehlt (optional)")
+                continue
             raise SystemExit(f"fehlt: src/{name}")
         code = f.read_text(encoding="utf-8")
         if "</script" in code.lower():
