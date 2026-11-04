@@ -11,7 +11,12 @@ Grafik: "perfekt" – stilisiert, hochwertig, satte Farben, PBR + Emissive + Blo
 dem Spieler, Nebel, animierter Himmel; 60 FPS auf Mittelklasse-PC (Qualitätsstufen low/medium/high/ultra).
 
 ## Technik
-- three.js `0.186.1` (npm, `import * as THREE from 'three'`, Addons: `three/addons/...`), esbuild-Bundle.
+- **Eigene WebGL-Engine DashGL** (`src/engine/`, Spezifikation `ENGINE.md`), `import * as E from '../engine/index.js'`.
+  **Kein three.js, keine Bibliotheken, kein Fremdcode, keine URLs/Links (auch nicht in Kommentaren), keine Netzwerk-APIs.**
+  Verbotene Bezeichner: `THREE.`, `WebGLRenderer`, `BufferGeometry`, `MeshStandardMaterial`, `mat4.create(`; keine
+  Lizenz-/Copyright-Kommentare. Ausgabe: `dist/domnic-dash-offline.html` mit CSP `connect-src 'none'`.
+  Prüfung: `python3 <skill>/scripts/check_offline.py` und `mobile_check.py` (Skill general-html-game-deployment).
+- esbuild bündelt nur (Werkzeug, nicht im Produkt).
 - Build: `node build.mjs [--entry src/dev/x.js] [--out /pfad/x.html] [--dev]` → eine HTML-Datei.
   **Agenten bauen NIE nach `dist/DomnicDash.html`** (gehört dem Lead), sondern mit `--out` in ihr Scratch-Verzeichnis.
 - Test/Screenshot: `node tools/shot.mjs --html <datei> --out <png> [--wait ms] [--eval "js"] [--then ms] [--w 1280 --h 720] [--touch]`

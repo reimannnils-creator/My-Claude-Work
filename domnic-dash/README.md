@@ -6,10 +6,8 @@ und besiegst den Boss **VEKTOR**. Das Spiel läuft komplett **offline**. Es hat 
 
 ## Spielen
 
-| Variante | So geht's |
-|---|---|
-| **Browser (offline)** | `dist/DomnicDash.html` doppelklicken. Alles steckt in dieser einen Datei: Grafik, Sound, Schriften. Am besten Chrome oder Edge. |
-| **Windows-Programm** | `release/Domnic Dash-win32-x64/Domnic Dash.exe` starten. Die Datei entsteht mit `npm run pack:win` im Ordner `desktop/`. |
+`dist/domnic-dash-offline.html` doppelklicken. Alles steckt in dieser einen Datei: eigene 3D-Engine, Grafik, Sound und Musik.
+Die Datei braucht kein Internet und lädt nichts nach. Am besten in Chrome oder Edge spielen.
 
 ## Steuerung
 
@@ -22,19 +20,20 @@ und besiegst den Boss **VEKTOR**. Das Spiel läuft komplett **offline**. Es hat 
 | Dash (wenn die Leiste voll ist) | Shift, E oder Q | Klick auf die Dash-Leiste | Dash-Knopf | RB / RT |
 | Pause | Esc oder P | Pause-Knopf | Pause-Knopf | Start |
 
-Desktop-Version: F11 schaltet Vollbild um.
+Vollbild: Knopf in den Einstellungen oder F11 im Browser.
 
 ## Entwickeln
 
 ```bash
 npm install
-npm run build          # -> dist/DomnicDash.html
+npm run build          # -> dist/domnic-dash-offline.html
 npm run watch          # baut bei jeder Änderung neu
-node tools/shot.mjs --html dist/DomnicDash.html --out shot.png   # Headless-Screenshot
+node tools/shot.mjs --html dist/domnic-dash-offline.html --out shot.png   # Headless-Screenshot
 ```
 
 Den Aufbau und die Schnittstellen der Module beschreibt [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
+- `src/engine`: eigene WebGL-Engine (Mathe, Szene, Geometrie, Materialien, Schatten, Bloom)
 - `src/core`: Kern (Curved-World-Shader, Eingabe, Spielstand, Events)
 - `src/render`, `src/world`: Grafik-Pipeline, Zonen, Himmel, Strecke
 - `src/art`, `src/fx`: Kugel-Skins, Bots, Hindernisse, Boss, Partikel
@@ -42,4 +41,4 @@ Den Aufbau und die Schnittstellen der Module beschreibt [`ARCHITECTURE.md`](ARCH
 - `src/ui`, `src/meta`: Menüs, HUD, Missionen, Shop, Daily
 - `src/audio`: prozedurale Musik und Sounds
 
-Technik: three.js und esbuild. Alle Texturen, Modelle, Sounds und Musik erzeugt der Code selbst, es gibt keine externen Assets.
+Technik: eigene WebGL-Engine **DashGL** (`src/engine`, WebGL2 mit WebGL1-Fallback, siehe [`ENGINE.md`](ENGINE.md)). Es gibt keine fremden Bibliotheken und keinen lizenzierten Fremdcode. Texturen, Modelle, Sounds und Musik erzeugt der Code selbst. esbuild dient nur als Werkzeug beim Bauen und steckt nicht im Spiel.

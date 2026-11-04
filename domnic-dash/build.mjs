@@ -1,6 +1,6 @@
 // Build: bündelt src/main.js (oder --entry) zu EINER offline lauffähigen HTML-Datei.
 // Aufruf:
-//   node build.mjs                          -> dist/DomnicDash.html
+//   node build.mjs                          -> dist/domnic-dash-offline.html
 //   node build.mjs --entry src/dev/x.js --out /pfad/x.html [--dev]
 //   node build.mjs --watch
 import * as esbuild from 'esbuild';
@@ -16,7 +16,7 @@ const has = (name) => args.includes(name);
 
 const root = path.dirname(new URL(import.meta.url).pathname);
 const entry = path.resolve(root, arg('--entry', 'src/main.js'));
-const out = path.resolve(root, arg('--out', 'dist/DomnicDash.html'));
+const out = path.resolve(root, arg('--out', 'dist/domnic-dash-offline.html'));
 const dev = has('--dev');
 const title = arg('--title', 'Domnic Dash');
 

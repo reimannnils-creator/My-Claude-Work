@@ -46,6 +46,20 @@ function boot() {
 
   // Für Tests/Debugging erreichbar
   window.__dd = { THREE, pipeline, world, fx, audio, art, game, ui, save, bus, input };
+  // Test-Schnittstelle für die automatischen Prüfskripte (keine Netzwerkfunktion)
+  window.__GAME_DEBUG__ = {
+    getState() {
+      const d = game.getDebugState ? game.getDebugState() : {};
+      return {
+        running: d.running ?? game.state === 'run',
+        x: d.x ?? 0, y: d.y ?? 0, z: d.z ?? 0,
+        state: game.state, score: d.score ?? 0,
+        fps: pipeline.stats?.fps ?? 0,
+        webgl: pipeline.webglVersion ?? (pipeline.renderer?.webglVersion ?? 2),
+      };
+    },
+    start() { audio.unlock(); game.startRun({}); },
+  };
 
   let last = performance.now();
   let fpsAcc = 0, fpsFrames = 0;

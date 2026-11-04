@@ -4,11 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#05070f">
+<!-- Offline-Garantie: der Browser blockiert jede Netzwerkverbindung und jede externe Datei. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'">
 <title>%TITLE%</title>
 <style>
+:root{--safe-t:env(safe-area-inset-top,0px);--safe-r:env(safe-area-inset-right,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px)}
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#05070f;color:#fff;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none}
-#game{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+#game{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block;outline:none;touch-action:none}
 #ui{position:fixed;inset:0;pointer-events:none;z-index:10}
 #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;
   font:600 20px system-ui,sans-serif;letter-spacing:.2em;color:#7fe8ff;background:radial-gradient(circle at 50% 40%,#13204a,#05070f 70%);z-index:100;transition:opacity .6s}
