@@ -8,10 +8,7 @@
     "build": "node build.mjs",
     "watch": "node build.mjs --watch"
   },
-  "license": "MIT",
-  "dependencies": {
-    "three": "0.186.1"
-  },
+  "license": "UNLICENSED",
   "devDependencies": {
     "esbuild": "0.28.0"
   }

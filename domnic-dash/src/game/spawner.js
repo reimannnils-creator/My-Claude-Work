@@ -1,5 +1,5 @@
 // Spawner: wählt Muster nach Stufe/Gewicht, setzt sie mit Tempo-Skalierung voraus in die Welt.
-import { SPAWN_AHEAD } from '../core/config.js';
+import { SPAWN_AHEAD, ZONE_LENGTH } from '../core/config.js';
 import { PATTERNS, CRUISE } from './patterns.js';
 import { buildPattern, pickPu } from './layout.js';
 import { tierAt, PATTERN_GAP } from './tuning.js';
@@ -59,6 +59,9 @@ export function createSpawner(G) {
       end = buildPattern(pat, s0, v, mirror, noop, { forCheck: true });
       if (end > sp.stopAt - 20) { sp.nextS = Infinity; return false; }
     }
+    // Zonen-Tor (±14 m um jede Zonengrenze) frei von Hindernissen halten
+    const gateS = Math.ceil((s0 - 14) / ZONE_LENGTH) * ZONE_LENGTH;
+    if (gateS > 0 && end + 4 > gateS - 14 && s0 < gateS + 14) { sp.nextS = gateS + 16; return true; }
     const prismMult = 1 + (G.ability('prismChance') || 0) / 100;
     end = buildPattern(pat, s0, v, mirror, G.ents.spawn, { prismMult });
 

@@ -235,3 +235,18 @@
   .menu-logo { width: 22rem; }
   .menu-right .card:nth-child(2) { display: none; }
 }
+
+/* ===== Tippflächen: mindestens 44 × 44 px (Touch-Bedienbarkeit) ===== */
+.btn-icon { min-width: 44px; min-height: 44px; }
+.skinchip { min-height: 44px; }
+.navbtn { min-height: 44px; }
+
+/* ===== Sehr flaches Querformat (Smartphone quer): Navigation zweispaltig, damit 44 px hohe Knöpfe passen ===== */
+@media (max-height: 480px) and (min-width: 701px) {
+  .menu-left { width: 34rem; }
+  .menu-nav { display: grid; grid-template-columns: 1fr 1fr; width: 34rem; gap: .4rem; }
+  .navbtn { height: auto; padding: 0 .5rem 0 .35rem; gap: .45rem; }
+  .navbtn:hover { transform: none; }
+  .nb-label, .navbtn .nb-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .menu-logo { width: 17rem; }
+}

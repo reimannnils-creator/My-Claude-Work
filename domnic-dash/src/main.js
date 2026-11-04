@@ -69,6 +69,9 @@ function boot() {
     dt = Math.min(dt, 1 / 20); // Spikes abfangen
     fpsAcc += dt; fpsFrames++;
     if (fpsAcc >= 0.5) { pipeline.stats.fps = Math.round(fpsFrames / fpsAcc); fpsAcc = 0; fpsFrames = 0; }
+    // Shader-Uhr (Wasser, Lava, Kugel-Muster) steht in der Pause still
+    const r = pipeline.renderer;
+    if (r && 'autoTime' in r) { r.autoTime = false; r.time = (r.time || 0) + (game.state === 'paused' ? 0 : dt); }
     try {
       input.update(dt);
       game.update(dt);

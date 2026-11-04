@@ -74,7 +74,7 @@ export class Renderer {
     this._pass = 0;
     this._cssW = canvas.clientWidth || canvas.width || 1;
     this._cssH = canvas.clientHeight || canvas.height || 1;
-    this._reqPR = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    this._reqPR = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
     this.pixelRatio = 1;
     this.setQuality(opts.quality || 'high');
     this._post = new Post(this.core);
@@ -435,9 +435,15 @@ export class Renderer {
   }
 
   // ---------------------------------------------------------------- Schatten
+  // shadow.mapSize ist die Größe bei 'high'; medium halbiert, ultra verdoppelt (Zweierpotenz, ≥ 256)
+  _shadowSize(sh) {
+    const base = sh.mapSize || 2048;
+    const want = base * this.q.shadowSize / 2048;
+    return Math.max(256, Math.min(this.core.maxTexSize, 4096, Math.pow(2, Math.round(Math.log2(want)))));
+  }
   _shadowPass(scene) {
     const core = this.core, gl = core.gl, sun = scene.sun, sh = sun.shadow;
-    const size = Math.min(this.q.shadowSize, core.maxTexSize);
+    const size = this._shadowSize(sh);
     const g = core.setupShadowRT(this._shadowHolder, size);
     this._shadowDepthOnly = !g.packed;
     this._ctx.packed = g.packed;
@@ -463,7 +469,8 @@ export class Renderer {
     this._shadowMatrix.multiplyMatrices(this._bias, this._lightVP);
     this._lightFrustum.setFromMatrix(this._lightVP);
     const range = far - near;
-    this._g.uShadowP.set(1 / size, (sh.bias ?? 0.02) / range, (sh.radius ?? 2) * size / 2048, size);
+    // radius in Texeln der Basisgröße -> gleiche Weichheit in Metern auf allen Stufen
+    this._g.uShadowP.set(1 / size, (sh.bias ?? 0.02) / range, (sh.radius ?? 2) * size / (sh.mapSize || 2048), size);
     this._g.uShadowNormal = sh.normalBias ?? 0.04;
     // Zeichnen
     core.bindFramebuffer(g.fb);
@@ -592,7 +599,7 @@ export class Renderer {
     scene.updateMatrixWorld(); camera.updateMatrixWorld();
     this._setupScene(scene, camera, outMode, this.canvas.width, this.canvas.height);
     const shadows = q.shadowSize > 0 && sun && sun.castShadow;
-    if (shadows) { const g = core.setupShadowRT(this._shadowHolder, Math.min(q.shadowSize, core.maxTexSize)); this._ctx.packed = g.packed; this._ctx.taps = q.taps; }
+    if (shadows) { const g = core.setupShadowRT(this._shadowHolder, this._shadowSize(sun.shadow)); this._ctx.packed = g.packed; this._ctx.taps = q.taps; }
     else this._ctx.taps = 0;
     const visit = (n) => {
       if (!n.material || !n.geometry) return;
