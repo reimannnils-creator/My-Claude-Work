@@ -153,14 +153,9 @@ export function createGame(ctx) {
     run.freeRevives = G.ability('freeRevive');
     run.highAtStart = save.data.highScore || 0;
 
-    // Vor-Lauf-Boosts (verbrauchen Verbrauchsgegenstände)
+    // Vor-Lauf-Boosts: Die UI (meta.shop.consumeBoosts) hat sie bereits vom Vorrat abgezogen.
     const want = opts.boosts || {}, applied = {};
-    const cons = save.data.consumables || (save.data.consumables = {});
-    let used = false;
-    for (const k of ['headStart', 'shield', 'scoreBoost']) {
-      if (want[k] && (cons[k] || 0) > 0) { cons[k]--; applied[k] = true; used = true; }
-    }
-    if (used) { save.persist?.(); bus.emit('save:changed', { key: 'consumables' }); }
+    for (const k of ['headStart', 'shield', 'scoreBoost']) if (want[k]) applied[k] = true;
     run.boosts = applied;
 
     resetPlayer(G.p, 1);
@@ -519,12 +514,7 @@ export function createGame(ctx) {
     inc('enemies', run.enemies); inc('jumps', run.jumps); inc('shrinks', run.shrinks); inc('tricks', run.trickCount);
     inc('dashes', run.dashes); inc('bosses', run.bosses); inc('powerups', run.powerups); inc('revives', run.revives);
     inc('homing', run.homingCount); inc('loops', run.loops); inc('playTime', Math.round(run.time));
-    if (score > 0) {
-      const lb = d.leaderboard || (d.leaderboard = []);
-      lb.push({ name: d.playerName || 'Spieler', score, distance, skin: run.skin, date: Date.now() });
-      lb.sort((a, b) => b.score - a.score);
-      lb.length = Math.min(lb.length, 10);
-    }
+    // Ranglisten-Eintrag schreibt src/meta/leaderboard.js beim Event 'run:end'.
     d.lastPlayed = Date.now();
     if (run.shards + shardBonus > 0) save.addShards(run.shards + shardBonus);
     if (run.prisms > 0) save.addPrisms(run.prisms);

@@ -192,7 +192,7 @@ export function groundGrid(width, zNear, zFar, cols, nearStep = 2, farStep = 10)
   for (let j = 0; j < zs.length - 1; j++) {
     for (let i = 0; i < cols; i++) {
       const a = j * row + i, b = a + 1, c = a + row, d = c + 1;
-      idx.push(a, c, b, b, c, d);
+      idx.push(a, b, c, b, d, c);
     }
   }
   const g = new E.Geometry();

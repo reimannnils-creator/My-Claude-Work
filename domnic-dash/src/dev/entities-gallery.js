@@ -259,7 +259,8 @@ function frame(now) {
   renderOnce();
 }
 window.__freeze = (v = true) => { frozen = v; };
-window.__render = () => { renderOnce(); return window.__stats(); };
-window.__shot = (viewName, sec = 1.5) => { frozen = true; if (viewName) view(viewName); window.__step(sec); renderOnce(); return window.__stats(); };
+window.__render = () => { renderOnce(); renderOnce(); return window.__stats(); };
+// zweimal rendern: der erste Durchlauf lädt neue Texturen hoch (Engine bindet dabei Einheit 0 um)
+window.__shot = (viewName, sec = 1.5) => { frozen = true; if (viewName) view(viewName); window.__step(sec); renderOnce(); renderOnce(); return window.__stats(); };
 requestAnimationFrame((n) => { last = n; frame(n); });
 const bootEl = document.getElementById('boot'); if (bootEl) bootEl.remove();

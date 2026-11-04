@@ -8,9 +8,9 @@ import {
 // ---------------------------------------------------------------- Shard
 const shardGeo = () => cached('geo|shard', () => crystalGeo(0.15, 0.27, 0.23, 0.06, 6, 0.4));
 const shardMat = (color) => cached('mat|shard|' + (color || ''), () => new E.LitMaterial({
-  color: color || '#3fd6ff', emissive: color || '#0a8fd0', emissiveIntensity: 0.9,
-  roughness: 0.12, metalness: 0.15, flatShading: true, clearcoat: 0.5,
-  rim: { color: '#8ff6ff', power: 2.6, intensity: 0.9 },
+  color: color || '#5fe4ff', emissive: color || '#1fb4ff', emissiveIntensity: 1.1,
+  roughness: 0.1, metalness: 0.1, flatShading: true, clearcoat: 0.8,
+  rim: { color: '#b8fbff', power: 2.4, intensity: 1.3 },
 }));
 
 export function makeShard(opts) {
@@ -25,7 +25,7 @@ export function makeShard(opts) {
     update(dt, t) {
       mesh.rotation.y = t * 2.6 + phase;
       mesh.position.y = Math.sin(t * 3.1 + phase) * 0.05;
-      mat.emissiveIntensity = 0.85 + 0.35 * Math.sin(t * 5.0);
+      mat.emissiveIntensity = 1.05 + 0.4 * Math.sin(t * 5.0);
     },
     reset() { mesh.position.y = 0; },
   };

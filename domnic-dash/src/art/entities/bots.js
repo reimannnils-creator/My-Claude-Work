@@ -38,7 +38,7 @@ function animatedGroup(key, build, parent, opts) {
 // ---------------------------------------------------------------- bot_crawler (~1.5 breit, 0.9 hoch)
 function crawlerBody() {
   const P = new Parts();
-  const paint = paintMat(), dark = darkMat(), glow = glowMat('bot');
+  const paint = paintMat(), dark = paint, glow = glowMat('bot');
   const dome = E.geo.sphere(0.5, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2);
   P.add(dome, paint, { p: [0, 0.4, 0], s: [1.1, 0.8, 1.0], c: ORANGE });
   // Panzer-Rippen
@@ -54,7 +54,7 @@ function crawlerBody() {
   P.add(roundedBox(0.2, 0.05, 0.08, 0.02, 2), paint, { p: [-0.14, 0.65, 0.44], r: [-0.3, 0, -0.32], c: GRAPH2 });
   P.add(roundedBox(0.2, 0.05, 0.08, 0.02, 2), paint, { p: [0.14, 0.65, 0.44], r: [-0.3, 0, 0.32], c: GRAPH2 });
   // Antenne
-  beam(P, metalMat(), [0, 0.72, -0.15], [0.05, 0.86, -0.2], 0.015, 0.012, { c: '#9aa0aa', seg: 6 });
+  beam(P, paint, [0, 0.72, -0.15], [0.05, 0.86, -0.2], 0.015, 0.012, { c: '#9aa0aa', seg: 6 });
   P.add(E.geo.sphere(0.035, 10, 8), glow, { p: [0.05, 0.875, -0.2], c: '#ff5a2a', k: 4 });
   // Rücken-Lüfter
   P.add(E.geo.cylinder(0.12, 0.12, 0.05, 18), dark, { p: [0, 0.72, -0.28], r: [-0.6, 0, 0], c: GRAPH });
@@ -71,16 +71,16 @@ function crawlerEyes() {
 }
 function crawlerLeg() {
   const P = new Parts();
-  const dark = darkMat(), paint = paintMat(), metal = metalMat();
-  beam(P, metal, [0, 0, 0], [0.26, 0.2, 0], 0.045, 0.04, { c: '#7d838f' });
+  const paint = paintMat();
+  beam(P, paint, [0, 0, 0], [0.26, 0.2, 0], 0.045, 0.04, { c: '#7d838f' });
   P.add(E.geo.sphere(0.065, 12, 10), paint, { p: [0.26, 0.2, 0], c: ORANGE });
-  beam(P, dark, [0.26, 0.2, 0], [0.34, -0.33, 0], 0.05, 0.02, { c: GRAPH });
+  beam(P, paint, [0.26, 0.2, 0], [0.34, -0.33, 0], 0.05, 0.02, { c: GRAPH });
   P.add(E.geo.sphere(0.03, 8, 6), glowMat('bot'), { p: [0.34, -0.345, 0], c: '#ff8a3a', k: 2.5 });
   return P;
 }
 function crawlerMandible() {
   const P = new Parts();
-  P.add(E.geo.cone(0.04, 0.2, 8), metalMat(), { p: [0, -0.06, 0.06], r: [1.2, 0, 0], c: '#c9ced6' });
+  P.add(E.geo.cone(0.04, 0.2, 8), paintMat(), { p: [0, -0.06, 0.06], r: [1.2, 0, 0], c: '#c9ced6' });
   return P;
 }
 export function makeCrawler() {
@@ -130,10 +130,10 @@ export function makeCrawler() {
 // ---------------------------------------------------------------- bot_flyer (Ursprung Mitte, Unterkante ≥ 0.9 bei y=1.5)
 function flyerBody() {
   const P = new Parts();
-  const paint = paintMat(), dark = darkMat(), metal = metalMat(), glow = glowMat('bot');
+  const paint = paintMat(), dark = paint, metal = metalMat(), glow = glowMat('bot');
   P.add(E.geo.sphere(0.38, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), paint, { c: ORANGE });
   P.add(E.geo.sphere(0.38, 32, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), dark, { c: GRAPH });
-  P.add(E.geo.torus(0.38, 0.03, 8, 48), chromeMat(), { r: [Math.PI / 2, 0, 0], c: '#d5dae2' });
+  P.add(E.geo.torus(0.38, 0.03, 8, 48), metal, { r: [Math.PI / 2, 0, 0], c: '#e5e9ef' });
   // Augenhöhle
   P.add(E.geo.cylinder(0.2, 0.22, 0.12, 32), dark, { p: [0, 0.03, 0.32], r: [Math.PI / 2, 0, 0], c: '#121318' });
   // Braue (fies)
@@ -162,10 +162,10 @@ function flyerEye() {
 }
 function rotor() {
   const P = new Parts();
-  const dark = darkMat();
-  P.add(roundedBox(0.6, 0.014, 0.07, 0.006, 1), dark, { r: [0.12, 0, 0], c: '#1d1f25' });
-  P.add(roundedBox(0.07, 0.014, 0.6, 0.006, 1), dark, { r: [0, 0, 0.12], c: '#1d1f25' });
-  P.add(E.geo.sphere(0.04, 10, 8), chromeMat(), { c: '#d0d5dc' });
+  const paint = paintMat();
+  P.add(roundedBox(0.6, 0.014, 0.07, 0.006, 1), paint, { r: [0.12, 0, 0], c: '#1d1f25' });
+  P.add(roundedBox(0.07, 0.014, 0.6, 0.006, 1), paint, { r: [0, 0, 0.12], c: '#1d1f25' });
+  P.add(E.geo.sphere(0.04, 10, 8), paint, { c: '#d0d5dc' });
   return P;
 }
 const blurMat = () => additiveMat('rotorBlur', { opacity: 0.22, side: 'double' });
@@ -176,19 +176,23 @@ export function makeFlyer() {
   const eye = animatedGroup('flyerEye', flyerEye, body, { cast: false });
   eye.position.set(0, 0.03, 0.39);
   const rotors = [];
-  const discGeo = cached('geo|rotorDisc', () => {
-    const g = E.geo.ring(0.04, 0.31, 32);
-    const n = g.vertexCount, col = new Float32Array(n * 3), P = g.attributes.position.array;
-    for (let i = 0; i < n; i++) { const r = Math.hypot(P[i * 3], P[i * 3 + 2]) / 0.31; const v = 0.15 + 0.85 * r * r; col[i * 3] = v; col[i * 3 + 1] = v; col[i * 3 + 2] = v * 1.05; }
-    g.setAttribute('color', col, 3);
-    return g;
+  // Rotor-Unschärfe: 4 Scheiben in EINER Geometrie (radialsymmetrisch → muss nicht mitdrehen)
+  const discGeo = cached('geo|rotorDiscs', () => {
+    const list = [];
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const g = E.geo.ring(0.04, 0.31, 32);
+      const n = g.vertexCount, col = new Float32Array(n * 3), P = g.attributes.position.array;
+      for (let i = 0; i < n; i++) { const r = Math.hypot(P[i * 3], P[i * 3 + 2]) / 0.31; const v = 0.15 + 0.85 * r * r; col[i * 3] = v; col[i * 3 + 1] = v; col[i * 3 + 2] = v * 1.05; }
+      g.setAttribute('color', col, 3);
+      g.translate(x * 0.62, 0.225, z * 0.41);
+      list.push(g);
+    }
+    return E.Geometry.merge(list);
   });
+  body.add(new E.Mesh(discGeo, blurMat()));
   for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
     const r = animatedGroup('rotor', rotor, body);
     r.position.set(x * 0.62, 0.22, z * 0.41);
-    const disc = new E.Mesh(discGeo, blurMat());
-    disc.position.set(x * 0.62, 0.225, z * 0.41);
-    body.add(disc);
     rotors.push(r);
   }
   const phase = Math.random() * 10;
@@ -211,7 +215,7 @@ export function makeFlyer() {
 const CRIMSON = '#b0122c';
 function spikedBody() {
   const P = new Parts();
-  const paint = paintMat(), dark = darkMat(), glow = glowMat('bot');
+  const paint = paintMat(), dark = paint, glow = glowMat('bot');
   P.add(E.geo.sphere(0.45, 32, 20), paint, { p: [0, 0.62, 0], c: CRIMSON });
   // Panzerbänder
   P.add(E.geo.torus(0.455, 0.035, 8, 48), dark, { p: [0, 0.62, 0], r: [Math.PI / 2, 0, 0], c: '#1d1d22' });
@@ -219,12 +223,12 @@ function spikedBody() {
   // Visier mit rotem Schlitz-Auge
   P.add(roundedBox(0.5, 0.2, 0.2, 0.08, 3), dark, { p: [0, 0.74, 0.36], r: [-0.15, 0, 0], c: '#121216' });
   // Zahn-Kiefer
-  for (let i = 0; i < 5; i++) P.add(E.geo.cone(0.035, 0.09, 4), chromeMat(), { p: [-0.16 + i * 0.08, 0.5, 0.41], r: [Math.PI + 0.2, 0, 0], c: '#e8ecf2' });
+  for (let i = 0; i < 5; i++) P.add(E.geo.cone(0.035, 0.09, 4), metalMat(), { p: [-0.16 + i * 0.08, 0.5, 0.41], r: [Math.PI + 0.2, 0, 0], c: '#e8ecf2' });
   P.add(roundedBox(0.44, 0.06, 0.1, 0.025, 2), dark, { p: [0, 0.545, 0.39], c: '#1d1d22' });
   // Füße
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
-    beam(P, metalMat(), [Math.cos(a) * 0.2, 0.3, Math.sin(a) * 0.2], [Math.cos(a) * 0.42, 0.02, Math.sin(a) * 0.42], 0.06, 0.05, { c: '#5a5e68' });
+    beam(P, paint, [Math.cos(a) * 0.2, 0.3, Math.sin(a) * 0.2], [Math.cos(a) * 0.42, 0.02, Math.sin(a) * 0.42], 0.06, 0.05, { c: '#5a5e68' });
     P.add(roundedBox(0.2, 0.06, 0.24, 0.025, 2), dark, { p: [Math.cos(a) * 0.43, 0.03, Math.sin(a) * 0.43], r: [0, -a, 0], c: '#202228' });
   }
   return P;
@@ -239,7 +243,7 @@ function spikedEye() {
 }
 function spikeShell() {
   const P = new Parts();
-  const chrome = chromeMat(), glow = glowMat('botRed');
+  const chrome = metalMat('spike', { roughness: 0.15, metalness: 1.0 }), glow = glowMat('botRed');
   const N = 46;
   const ga = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < N; i++) {
@@ -282,7 +286,7 @@ export function makeSpiked() {
 const WR = 0.61; // Rad-Außenradius
 function wheel() {
   const P = new Parts();
-  const rub = rubberMat(), chrome = chromeMat(), glow = glowMat('bot'), paint = paintMat();
+  const rub = rubberMat(), chrome = metalMat(), glow = glowMat('bot'), paint = rub;
   const tire = E.geo.torus(0.5, 0.105, 14, 64); tire.rotateY(Math.PI / 2);
   P.add(tire, rub, { c: '#1b1c20' });
   for (let i = 0; i < 28; i++) {
@@ -302,14 +306,14 @@ function wheel() {
 }
 function rollerBody() {
   const P = new Parts();
-  const paint = paintMat(), dark = darkMat(), glow = glowMat('bot');
+  const paint = paintMat(), dark = paint, glow = glowMat('bot');
   P.add(E.geo.sphere(0.3, 28, 18), paint, { c: ORANGE });
   P.add(E.geo.sphere(0.305, 28, 10, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38), dark, { c: GRAPH });
   // Achs-Kappen seitlich
   for (const s of [-1, 1]) {
     P.add(E.geo.cylinder(0.16, 0.18, 0.12, 24), dark, { p: [s * 0.3, 0, 0], r: [0, 0, Math.PI / 2], c: GRAPH2 });
     P.add(E.geo.torus(0.12, 0.018, 6, 24), glow, { p: [s * 0.365, 0, 0], r: [0, Math.PI / 2, 0], c: LED, k: 2.6 });
-    P.add(E.geo.cylinder(0.06, 0.06, 0.08, 12), chromeMat(), { p: [s * 0.38, 0, 0], r: [0, 0, Math.PI / 2], c: '#d0d5dc' });
+    P.add(E.geo.cylinder(0.06, 0.06, 0.08, 12), paint, { p: [s * 0.38, 0, 0], r: [0, 0, Math.PI / 2], c: '#d0d5dc' });
   }
   // Visier
   P.add(roundedBox(0.4, 0.13, 0.14, 0.05, 3), dark, { p: [0, 0.06, 0.24], r: [-0.1, 0, 0], c: '#111217' });

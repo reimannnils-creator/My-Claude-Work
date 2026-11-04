@@ -258,7 +258,7 @@ export function createBackdrop() {
           vec3 col = dd_toLinear(t.rgb);
           float lum = max(max(col.r, col.g), col.b);
           col *= 1.0 + smoothstep(0.35, 0.9, lum) * uGlow;
-          float base = smoothstep(0.12, 0.42, vUv.y);
+          float base = smoothstep(0.15, 0.34, vUv.y);
           col = mix(uFogCol, col, (1.0 - uFog) * base);
           gl_FragColor = vec4(col, t.a * uOpacity);
         }
