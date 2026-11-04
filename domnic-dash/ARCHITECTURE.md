@@ -33,12 +33,10 @@ dem Spieler, Nebel, animierter Himmel; 60 FPS auf Mittelklasse-PC (Qualitätsstu
 - Höhen-Konventionen `HEIGHTS` (für Hindernis-Meshes UND Kollision verbindlich):
   - `lowBarrier` 0.95 (springen), `highBarBottom` 0.75 / `highBarTop` 3.6 (Torbogen: nur mit Schrumpf-Roll drunter durch),
     `wall` 4.2 (Spur wechseln), `spikes` 0.45 (springen), `flyer` 1.5 (Schwebe-Bot-Mittelhöhe).
-- **Curved World** (src/core/bend.js): `installBend()` patcht ALLE Standard-Materialien (Vertex-Biegung abhängig von
-  Entfernung vor der Kamera). Ausnahme: `material.userData.noBend = true` (Himmel, Overlays). Wer selbst
-  `onBeforeCompile` setzt, ruft darin `patchShader(shader, material)` auf. Eigene `ShaderMaterial`s mit Weltgeometrie:
-  `BEND_GLSL` einfügen und `worldPos = dd_bend(worldPos)` anwenden. Geometrie entlang Z fein genug unterteilen
-  (≤ 2 m pro Segment), sonst biegt sie sich nicht sichtbar. `setBend(h, v)` setzt die Krümmung (macht die Welt).
-  `bendVector(v3)` = CPU-Variante (z. B. für Bildschirm-Projektion).
+- **Curved World**: in der Engine eingebaut (`E.bend`, Hülle `src/core/bend.js`). Alle Lit-/Unlit-/Points-Shader biegen
+  die Weltposition abhängig von der Entfernung vor der Kamera; Ausnahme `noBend: true` (Himmel, Overlays). Eigene
+  `ShaderMaterial`s mit Weltgeometrie nutzen `E.glsl.bend` (`dd_bend(worldPos)`). Geometrie entlang Z fein genug
+  unterteilen (≤ 2 m pro Segment). `setBend(h, v)` setzt die Krümmung (macht die Welt), `bendVector(v3)` = CPU-Variante.
 
 ## Modul-Besitz (jeder Agent ändert NUR seine Dateien)
 | Bereich | Dateien | Besitzer |
@@ -57,17 +55,17 @@ Brauchst du eine Änderung an fremden Dateien → im Abschlussbericht beschreibe
 
 ## Verdrahtung (src/main.js)
 ```
-installBend(); save.load();
+save.load();
 input    = createInput(canvas)                         // src/core/input.js
 pipeline = createPipeline(canvas, save.data.settings.quality)
 world    = createWorld(pipeline)
 fx       = createFX(pipeline.scene)
 audio    = createAudio(save)
 art      = { createBall, createEntity, renderSkinThumbnails, fx }
-game     = createGame({ THREE, pipeline, world, art, fx, audio, bus, save, input })
-ui       = createUI(uiRoot, { THREE, pipeline, world, art, fx, audio, bus, save, input, game })
+game     = createGame({ E, pipeline, world, art, fx, audio, bus, save, input })
+ui       = createUI(uiRoot, { E, pipeline, world, art, fx, audio, bus, save, input, game })
 Frame:   input.update(dt); game.update(dt); audio.update(dt); ui.update(dt); pipeline.render(dt)
-window.__dd = { THREE, pipeline, world, fx, audio, art, game, ui, save, bus, input }   // für Tests
+window.__dd = { E, pipeline, world, fx, audio, art, game, ui, save, bus, input }   // für Tests
 ```
 `game.update` ruft intern `world.update(...)` und `fx.update(...)` auf.
 
