@@ -45,7 +45,7 @@ export const VOICES = {
   harp: { osc: [['triangle', 0, 1], ['sine', 1200, 0.15]], cut: 5000, a: 0.002, d: 0.5, s: 0, r: 0.15, retrig: true, gain: 0.2, send: { delay: 0.25, verb: 0.3 } },
   iceBell: { osc: [['sine', 0, 1]], fm: { ratio: 3, idx: 1.1, idxS: 0, idxD: 0.09 }, cut: 8000, a: 0.001, d: 0.35, s: 0, r: 0.12, retrig: true, gain: 0.13, send: { delay: 0.35, verb: 0.3 } },
   bossArp: { osc: [['square', 0, 0.5], ['sawtooth', -5, 0.3]], cut: 2200, q: 2, env: 1.5, fd: 0.06, kt: 0.3, a: 0.001, d: 0.12, s: 0.05, r: 0.04, retrig: true, gain: 0.12, send: { delay: 0.2, verb: 0.15 } },
-  sparkle: { osc: [['square', 0, 0.35], ['sine', 1200, 0.35]], cut: 6500, a: 0.001, d: 0.1, s: 0, r: 0.05, retrig: true, gain: 0.1, send: { delay: 0.35, verb: 0.2 } },
+  sparkle: { osc: [['square', 0, 0.35], ['sine', 1200, 0.35]], cut: 6500, a: 0.001, d: 0.1, s: 0, r: 0.05, retrig: true, gain: 0.15, send: { delay: 0.35, verb: 0.2 } },
   // Bässe
   roundBass: { osc: [['triangle', 0, 0.8], ['sine', 0, 0.6]], cut: 1100, a: 0.005, d: 0.3, s: 0.7, r: 0.06, retrig: true, gain: 0.5 },
   popBass: { osc: [['square', 0, 0.45], ['sine', 0, 0.7]], cut: 800, q: 2, env: 1.6, fd: 0.1, a: 0.002, d: 0.2, s: 0.5, r: 0.05, retrig: true, gain: 0.45 },

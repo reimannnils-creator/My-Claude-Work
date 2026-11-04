@@ -14,15 +14,15 @@ html { font-size: clamp(13px, min(1.0417vw, 1.852vh), 30px); }
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   overflow: hidden;
 }
-.dd-ui *, .dd-ui *::before, .dd-ui *::after { box-sizing: border-box; }
-.dd-ui button {
+:where(.dd-ui) *, :where(.dd-ui) *::before, :where(.dd-ui) *::after { box-sizing: border-box; }
+:where(.dd-ui) button {
   font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer;
   text-align: inherit; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
 .dd-ui button, .dd-ui input, .dd-ui .glass, .dd-ui .card, .dd-ui [data-hover] { pointer-events: auto; }
-.dd-ui h1, .dd-ui h2, .dd-ui h3, .dd-ui p { margin: 0; font-weight: inherit; }
-.dd-ui .ico { width: 1.2em; height: 1.2em; flex: none; display: inline-block; vertical-align: middle; }
-.dd-ui .gem { overflow: visible; }
+:where(.dd-ui) :is(h1, h2, h3, p) { margin: 0; font-weight: inherit; }
+:where(.dd-ui) .ico { width: 1.2em; height: 1.2em; flex: none; display: inline-block; vertical-align: middle; }
+:where(.dd-ui) .gem { overflow: visible; }
 
 /* ---- Ebenen ---- */
 .l-screens, .l-hud, .l-overlays, .l-toasts { position: absolute; inset: 0; pointer-events: none; }

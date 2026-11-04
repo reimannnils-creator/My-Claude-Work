@@ -8,7 +8,7 @@ import { TRACKS } from './tracks.js';
 
 export const TRACK_IDS = Object.keys(TRACKS);
 
-const MIX = { kick: 0.8, snare: 0.75, clap: 0.6, hat: 0.3, ohat: 0.24, perc: 0.32, shaker: 0.22, crash: 0.2, tom: 0.55 };
+const MIX = { kick: 0.8, snare: 0.75, clap: 0.6, hat: 0.6, ohat: 0.35, perc: 0.32, shaker: 0.3, crash: 0.28, tom: 0.35 };
 const DRUM_KEYS = { k: 'kick', s: 'snare', c: 'clap', h: 'hat', o: 'ohat', p: 'perc', sh: 'shaker' };
 const VEL = { X: 1.15, x: 0.9, o: 0.62, g: 0.38, h: 0.9, l: 0.9 };
 const RATE = { h: 1.26, l: 0.8 };
@@ -27,7 +27,8 @@ const FILLS_LONG = [
   [[0, 'snare', 0.7], [3, 'snare', 0.7], [5, 'tom', 0.8, 1.4], [6, 'tom', 0.85, 1.1], [7, 'tom', 0.95, 0.85]],
 ];
 const TOM_LONG = [1, 3], TOM_SHORT = [1, 3];
-const IX_ARP = '0.2.1.3.2.4.3.2.';
+const IX_ARP = '0.1.2.1.0.1.2.1.';   // Intensitäts-Arp (feste Lage um G5, max. Quinte darüber)
+const IX_BASE = 79;
 const IX_SHAKER = 'xgxgxgxgxgxgxgxg';
 
 const hash = (i) => { let x = (i * 2654435761) >>> 0; x ^= x >>> 13; x = Math.imul(x, 1274126177) >>> 0; return (x & 0xffff) / 65535; };
@@ -156,6 +157,7 @@ export function createTrackPlayer(ctx, dest, id, opts = {}) {
   const drumSend = ctx.createGain(); drumSend.gain.value = T.drumVerb ?? 0.3; drumSend.connect(SENDS.drums.verb);
   // Intensitäts-Ebene
   const ixBus = ctx.createGain(); ixBus.gain.value = 0; ixBus.connect(G.arp);
+  const ixDrums = ctx.createGain(); ixDrums.gain.value = 0; ixDrums.connect(hatBus);
   const kit = getKit(ctx, T.kit);
 
   const voices = [];
@@ -288,9 +290,9 @@ export function createTrackPlayer(ctx, dest, id, opts = {}) {
     };
     if (sec.arp) arpNote(arp, sec.arp, T.arpBase, beatAcc * hum);
     if (intensity > 0.02) {
-      arpNote(ixArp, ixArpGrid, T.arpBase + 12, 0.8 * hum);
+      arpNote(ixArp, ixArpGrid, IX_BASE, 0.8 * hum);
       const ch = IX_SHAKER[st];
-      if (ch !== '.') hit('shaker', tt, VEL[ch] * hum, 1, ixBus);
+      if (ch !== '.') hit('shaker', tt, VEL[ch] * hum, 1, ixDrums);
     }
 
     // ---------------- Lead + Gegenstimme
@@ -336,6 +338,7 @@ export function createTrackPlayer(ctx, dest, id, opts = {}) {
       for (const vc of voices) vc.bright = b;
       pad.bright = 1 + 0.6 * v;
       ixBus.gain.setTargetAtTime(v * 0.9, t, 0.12);
+      ixDrums.gain.setTargetAtTime(v, t, 0.12);
     },
     fadeOut(t, dur = 1) {
       for (const g of [out.gain, verbSend.gain]) {

@@ -104,8 +104,11 @@ export function createTutorial(G) {
       let trigger = tHit < st.promptT;
       if (st.id === 'homing') trigger = !!G.homingTarget || tHit < 0.3;
       if (st.id === 'dash') trigger = true;
-      if (trigger) { T.phase = 'prompt'; show(st); G.slowmo('tut', 0.12, Infinity); }
+      if (trigger) { T.phase = 'prompt'; T.promptT = 0; show(st); G.slowmo('tut', 0.12, Infinity); }
     } else if (T.phase === 'prompt') {
+      // Sicherheitsnetz: ohne Eingabe läuft das Spiel nach kurzer Zeit normal weiter (Tutorial-Treffer kosten nichts)
+      T.promptT += dtReal;
+      if (T.promptT > 6 && !T.done) { G.unslow('tut'); hide(); T.phase = 'wait'; return; }
       // Homing-Bot verpasst → Schritt wiederholen
       if (st.id === 'homing' && T.ent && (!T.ent.alive || T.ent.s < run.s - 2) && !T.done) {
         G.unslow('tut'); hide(); T.phase = 'idle'; T.idx--; T.wait = 0.4;

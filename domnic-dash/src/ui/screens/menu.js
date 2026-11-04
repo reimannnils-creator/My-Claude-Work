@@ -43,7 +43,7 @@ export function createMenuScreen(ui) {
   dailyCard.addEventListener('click', () => ui.show('daily'));
 
   // --- Spielen
-  const playBtn = btn({ label: 'Spielen', icon: 'play', cls: 'btn-play', primary: true, key: 'Enter', sfx: 'uiOpen', onClick: () => ui.play() });
+  const playBtn = btn({ id: 'btnStart', label: 'Spielen', icon: 'play', cls: 'btn-play', primary: true, key: 'Enter', sfx: 'uiOpen', onClick: () => ui.play() });
   const skinChip = h('button.skinchip', { type: 'button', title: 'Kugel wechseln' });
   skinChip.addEventListener('click', () => ui.show('skins'));
   const bestEl = h('span.best');

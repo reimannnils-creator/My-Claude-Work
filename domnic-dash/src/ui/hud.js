@@ -32,7 +32,7 @@ export function createHUD(ui) {
   const distN = h('span.dist-n', '0');
   const pauseBtn = h('button.hud-pause', { type: 'button', title: 'Pause (Esc)', 'data-sfx': 'uiClick' }, icon('pause'));
   pauseBtn.addEventListener('click', () => { try { game.pause(); } catch { /* egal */ } });
-  const tr = h('div.hud-tr', h('div.scorebox', h('div.sc-row', multi, scoreN), h('div.dist', icon('distance'), distN, h('small', ' m'))), pauseBtn);
+  const tr = h('div.hud-tr', h('div.scorebox', h('div.sc-row', multi, scoreN), h('div.dist', icon('distance'), distN, h('small', ' m'))));
 
   // ---------- oben Mitte: Boss-HP, Kombo
   const bossName = h('b.bb-name', 'VEKTOR');
@@ -70,7 +70,11 @@ export function createHUD(ui) {
     anim(dashBtn, [{ transform: 'scale(.9)' }, { transform: 'scale(1)' }], { duration: 180 });
   }
 
-  const el = h('div.hud', tl, tr, tc, zoneBanner, bossWarn, popups, countdown, qte, homing, tut, mtoasts, hitFlash, dashBtn);
+  // Touch-/Klick-Bedienelemente (auf PC ebenfalls nutzbar; bei Touch größer + Wisch-Hinweise)
+  const swipeHints = h('div.swipe-hints', { 'aria-hidden': 'true' },
+    h('span.sw.sw-l', icon('back')), h('span.sw.sw-r', icon('next')), h('span.sw.sw-u', icon('arrowUp')), h('span.sw.sw-d', icon('arrowDown')));
+  const touchControls = h('div.touch-controls', { 'data-touch-controls': '' }, swipeHints, pauseBtn, dashBtn);
+  const el = h('div.hud', tl, tr, tc, zoneBanner, bossWarn, popups, countdown, qte, homing, tut, mtoasts, hitFlash, touchControls);
 
   // ---------------------------------------------------------------- Zustand
   let data = null;
@@ -174,7 +178,7 @@ export function createHUD(ui) {
       n.style.top = screen.y + 'px';
     } else {
       const lane = popups.childElementCount % 3;
-      n.style.setProperty('--dy', (lane * 2.6) + 'rem');
+      n.style.setProperty('--dy', (-lane * 2.8) + 'rem');
     }
     n.addEventListener('animationend', () => n.remove());
     popups.appendChild(n);

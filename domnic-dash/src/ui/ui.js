@@ -42,6 +42,9 @@ export function createUI(root, ctx) {
   root.append(layerScreens, layerHud, layerOverlays, layerToasts, fpsEl);
 
   let lastSfx = { name: '', t: 0 };
+  let touchSeen = false;
+  let coarse = false;
+  try { coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch { coarse = false; }
   const ui = {
     ctx, meta, bus, save, game, root,
     thumbs: new Map(),
@@ -58,7 +61,7 @@ export function createUI(root, ctx) {
       const m = save.data.settings.touchButtons;
       if (m === 'on') return true;
       if (m === 'off') return false;
-      return !!(input && input.state && input.state.touchUsed) || touchSeen;
+      return !!(input && input.state && input.state.touchUsed) || touchSeen || coarse;
     },
     setting(key, value) {
       save.setSetting(key, value);
@@ -338,7 +341,6 @@ export function createUI(root, ctx) {
   }
 
   // ---------------------------------------------------------------- Zeiger / Touch / Sounds
-  let touchSeen = false;
   window.addEventListener('pointerdown', (e) => {
     setKbd(false);
     if (e.pointerType === 'touch' && !touchSeen) { touchSeen = true; applySettings('touch'); }

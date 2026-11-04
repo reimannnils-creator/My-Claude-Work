@@ -9,13 +9,13 @@ const DIRS = ['left', 'right', 'up', 'down'];
 const NAME = 'VEKTOR';
 
 export function createBoss(G) {
-  const { THREE } = G;
+  const { E } = G;
   const B = {
     active: false, phase: 'idle', hp: 3, maxHp: 3, count: 0, view: null,
     d: 150, x: 0, y: 6, t: 0, cyc: 0, n: 0, timer: 0, lastFree: 1, qte: null, strike: null, outroT: 0,
     hazards: [],
   };
-  const wp = new THREE.Vector3(), tmp = new THREE.Vector3();
+  const wp = new E.Vector3(), tmp = new E.Vector3();
   const qteEv = { active: false, sequence: [], index: 0, timeLeft: 0, timeTotal: 0 };
   let qteEmitT = 0;
 
@@ -63,12 +63,12 @@ export function createBoss(G) {
   }
 
   function startMines() {
-    B.phase = 'mines'; B.t = 0; B.n = Math.max(3, 6 + Math.min(3, B.count) - (B.cyc > 0 ? 2 : 0)); B.timer = 0.6;
+    B.phase = 'mines'; B.t = 0; B.n = (B.cyc === 0 ? 5 : 3) + Math.min(2, B.count); B.timer = 0.6;
     setView('attack');
     if (B.cyc === 0) emit('fight');
   }
   function startLasers() {
-    B.phase = 'lasers'; B.t = 0; B.n = 4 + Math.min(3, B.count); B.timer = 0.9;
+    B.phase = 'lasers'; B.t = 0; B.n = (B.cyc === 0 ? 3 : 2) + Math.min(2, B.count); B.timer = 0.9;
     setView('charge');
   }
   function startOverheat() {
@@ -336,7 +336,7 @@ export function createBoss(G) {
         break;
       case 'overheat': {
         const clear = B.hazards.every((e) => !e.alive || e.s < run.s - 2);
-        if (B.t > 1.2 && clear) startQTE();
+        if (B.t > 0.9 && clear) startQTE();
         break;
       }
       case 'qte': {
@@ -351,7 +351,7 @@ export function createBoss(G) {
       }
       case 'strike': break; // läuft in Echtzeit über B.realtimeStep
       case 'recover':
-        if (B.t > 1.1) { B.cyc++; setView('idle'); startMines(); }
+        if (B.t > 0.8) { B.cyc++; setView('idle'); startMines(); }
         break;
       case 'dodge':
         if (B.t > 1.1) { B.cyc++; startMines(); }

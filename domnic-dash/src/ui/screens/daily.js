@@ -73,7 +73,6 @@ export function createDailyScreen(ui) {
     if (!res) { ui.sfx('uiError'); return; }
     prizeEl.classList.remove('show');
     ui.sfx('uiClick');
-    renderSpin();
     wheel.spin(res.index, () => {
       res.commit();
       const jp = !!res.prize.jackpot;
@@ -86,6 +85,7 @@ export function createDailyScreen(ui) {
       renderSpin();
       ui.refreshAll();
     }, !!save.data.settings.reducedMotion);
+    renderSpin();
   }
   prizeEl.addEventListener('click', () => prizeEl.classList.remove('show'));
 

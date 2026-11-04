@@ -4,7 +4,7 @@ import { makeRec } from './records.js';
 import { KINDS } from './collision.js';
 
 export function createEntities(G) {
-  const { THREE, art, scene } = G;
+  const { E, art, scene } = G;
   const pools = new Map();
   const list = [];
   const recFree = [];
@@ -12,7 +12,7 @@ export function createEntities(G) {
   const uctx = { s: 0, speed: 0, dist: 0, playerX: 0, playerY: 0, dash: false, time: 0 };
   /** Platzhalter, falls art.createEntity fehlschlägt: leere Gruppe (keine eigene Geometrie in der Spiel-Logik). */
   function fallbackView(kind) {
-    return { kind, object3d: new THREE.Group(), update() {}, reset() {}, dispose() {}, __fallback: true };
+    return { kind, object3d: new E.Group(), update() {}, reset() {}, dispose() {}, __fallback: true };
   }
 
   function key(kind, zone, len, height) { return kind + '|' + (zone || '') + '|' + (len || '') + '|' + (height || ''); }

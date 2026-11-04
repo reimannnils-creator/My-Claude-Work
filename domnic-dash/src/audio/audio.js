@@ -12,8 +12,9 @@ import { getReverbBuffer } from './dsp.js';
 const LOOKAHEAD = 0.2;     // s Vorausplanung
 const TICK_MS = 25;        // Scheduler-Intervall
 const XFADE = 1.0;         // Überblendzeit Musik
-const MUSIC_TRIM = 0.85, SFX_TRIM = 0.9;
+const MUSIC_TRIM = 0.6, SFX_TRIM = 1.0;  // Musik ~2 dB unter den SFX (Standard-Lautstärken)
 const MAX_VOICES = 28;
+const TONE_BASE = 13000;  // Musik-Tiefpass bei Intensität 0 (öffnet bis ~21 kHz)
 
 const clamp01 = (v, d) => { const x = Number(v); return Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : d; };
 const volCurve = (v) => (v <= 0 ? 0 : Math.pow(v, 1.6));
@@ -39,7 +40,7 @@ export function buildGraph(ctx, { musicVol = 1, sfxVol = 1 } = {}) {
   N.pauseGain = ctx.createGain(); N.pauseGain.gain.value = 1; N.pauseGain.connect(N.duck);
   N.pauseLP = ctx.createBiquadFilter(); N.pauseLP.type = 'lowpass'; N.pauseLP.frequency.value = 20000; N.pauseLP.Q.value = 0.9;
   N.pauseLP.connect(N.pauseGain);
-  N.tone = ctx.createBiquadFilter(); N.tone.type = 'lowpass'; N.tone.frequency.value = 7500; N.tone.Q.value = 0.5;
+  N.tone = ctx.createBiquadFilter(); N.tone.type = 'lowpass'; N.tone.frequency.value = TONE_BASE; N.tone.Q.value = 0.707;
   N.tone.connect(N.pauseLP);
   N.musicBus = ctx.createGain(); N.musicBus.gain.value = 1; N.musicBus.connect(N.tone);
   N.reverb = ctx.createConvolver(); N.reverb.buffer = getReverbBuffer(ctx, 2.4, 0.5);
@@ -63,7 +64,7 @@ export async function renderMusic(id, { bars = 8, startBar = 0, sr = 44100, solo
   if (!master) { N.master.disconnect(); N.master.connect(ctx.destination); }
   const p = createTrackPlayer(ctx, N.musicBus, id, { reverb: N.reverb, startBar, solo, drumOnly });
   p.setIntensity(intensity, 0);
-  N.tone.frequency.value = 7500 * Math.pow(2.6, intensity);
+  N.tone.frequency.value = TONE_BASE * Math.pow(1.6, intensity);
   p.start(0, 0);
   p.schedule(len);
   p.fadeOut(len, 0.05);
@@ -249,7 +250,7 @@ export function createAudio(save) {
         intensity = x;
         if (!N) return;
         const now = ctx.currentTime;
-        N.tone.frequency.setTargetAtTime(7500 * Math.pow(2.6, x), now, 0.12);
+        N.tone.frequency.setTargetAtTime(TONE_BASE * Math.pow(1.6, x), now, 0.12);
         for (const e of players) if (!e.dieAt) e.player.setIntensity(x, now);
       } catch (e) { warn(e); }
     },

@@ -25,21 +25,23 @@ const PU_TEXT = { magnet: 'Magnet!', shield: 'Schild!', multiplier: 'Doppelte Pu
 const MENU_YAW = Math.PI; // Kugel schaut im Menü zur Kamera
 
 export function createGame(ctx) {
-  const { THREE, pipeline, world, art, audio, save } = ctx;
+  const { pipeline, world, art, audio, save } = ctx;
+  // Engine (DashGL bzw. Übergangs-Bibliothek): die Spiel-Logik nutzt davon nur Vector3 und Group.
+  const E = ctx.E || ctx.engine || ctx.THREE;
   const fx = ctx.fx || art?.fx || { burst() {}, update() {}, clear() {} };
   const bus = ctx.bus || defaultBus;
-  const G = { ctx, THREE, pipeline, world, art, fx, audio, save, bus, scene: pipeline.scene, camera: pipeline.camera };
+  const G = { ctx, E, pipeline, world, art, fx, audio, save, bus, scene: pipeline.scene, camera: pipeline.camera };
   G.state = 'menu';
   G.time = 0; G.realTime = 0; G.timeScale = 1;
   G.p = createPlayer(1);
   G.bs = 0;
-  G.ballPos = new THREE.Vector3(0, R, 0);
+  G.ballPos = new E.Vector3(0, R, 0);
   G.ballOverride = false;
   G.homingTarget = null;
   G.dbg = { autopilot: false, godMode: false, speed: null, timeScale: 1 };
   G.countdown = null;
   const slow = new Map();
-  const tmpV = new THREE.Vector3();
+  const tmpV = new E.Vector3();
 
   // ---------------- Hilfen ----------------
   G.emit = (n, p) => bus.emit(n, p);
@@ -86,7 +88,7 @@ export function createGame(ctx) {
   let ball;
   try { ball = art.createBall(save.data.equippedSkin || 'domnic'); } catch (e) { console.error('[game] createBall', e); }
   if (!ball || !ball.object3d) {
-    ball = { object3d: new THREE.Group(), setSkin() {}, update() {}, dispose() {} };
+    ball = { object3d: new E.Group(), setSkin() {}, update() {}, dispose() {} };
   }
   G.scene.add(ball.object3d);
   let ballYaw = MENU_YAW;
@@ -1103,6 +1105,16 @@ export function createGame(ctx) {
     debug,
     get ball() { return ball; },
     get run() { return G.run; },
+    /** Kompakter Zustand für automatische Prüfskripte (window.__GAME_DEBUG__). */
+    getDebugState() {
+      const run = G.run, p = G.p;
+      return {
+        running: G.state === 'run', state: G.state,
+        x: G.state === 'menu' ? 0 : G.ballPos.x, y: G.ballPos.y, z: run.s,
+        lane: p.lane, speed: Math.round(run.speed * 100) / 100, score: Math.floor(run.score), shards: run.shards,
+        tutorial: G.tut.active, boss: G.boss.phase,
+      };
+    },
   };
 
   // Startzustand: Menü auf dem Sonnenriff

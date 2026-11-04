@@ -14,11 +14,11 @@ const MENU_VIEWS = {
 };
 
 export function createCameraRig(G) {
-  const { THREE } = G;
+  const { E } = G;
   const cam = G.camera;
-  const pos = new THREE.Vector3(0, 2, 6), look = new THREE.Vector3(0, 0.6, 0);
-  const dPos = new THREE.Vector3(), dLook = new THREE.Vector3();
-  const tmp = new THREE.Vector3(), lookArg = new THREE.Vector3();
+  const pos = new E.Vector3(0, 2, 6), look = new E.Vector3(0, 0.6, 0);
+  const dPos = new E.Vector3(), dLook = new E.Vector3();
+  const tmp = new E.Vector3(), lookArg = new E.Vector3();
   // zuletzt gesetzte Kamera-Basis (für eigene Bildschirm-Projektion, ohne Matrix-API)
   const basis = { px: 0, py: 0, pz: 0, fx: 0, fy: 0, fz: -1, rx: 1, ry: 0, rz: 0, ux: 0, uy: 1, uz: 0 };
   const rig = {

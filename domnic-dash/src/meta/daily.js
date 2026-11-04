@@ -16,12 +16,12 @@ export const CALENDAR = [
 // Glücksrad – 8 Felder, Gewichte = relative Wahrscheinlichkeit (Summe 100)
 export const WHEEL = [
   { id: 'sh150', items: [{ type: 'shards', n: 150 }], label: '150', icon: 'shard', weight: 22, color: '#1d4fd8' },
-  { id: 'hs', items: [{ type: 'boost', id: 'headStart', n: 1 }], label: 'Turbo', icon: 'rocket', weight: 12, color: '#7b2ff7' },
+  { id: 'hs', items: [{ type: 'boost', id: 'headStart', n: 1 }], label: '1×', icon: 'rocket', weight: 12, color: '#7b2ff7' },
   { id: 'sh400', items: [{ type: 'shards', n: 400 }], label: '400', icon: 'shard', weight: 18, color: '#0e9fbf' },
   { id: 'pr1', items: [{ type: 'prisms', n: 1 }], label: '1', icon: 'prism', weight: 12, color: '#c2187a' },
   { id: 'sh1000', items: [{ type: 'shards', n: 1000 }], label: '1.000', icon: 'shard', weight: 10, color: '#1d4fd8' },
-  { id: 'sb', items: [{ type: 'boost', id: 'shield', n: 1 }], label: 'Schild', icon: 'shield', weight: 12, color: '#0e9f6e' },
-  { id: 'x2', items: [{ type: 'boost', id: 'scoreBoost', n: 1 }], label: '×2', icon: 'x2', weight: 10, color: '#d9480f' },
+  { id: 'sb', items: [{ type: 'boost', id: 'shield', n: 1 }], label: '1×', icon: 'shield', weight: 12, color: '#0e9f6e' },
+  { id: 'x2', items: [{ type: 'boost', id: 'scoreBoost', n: 1 }], label: '1×', icon: 'x2', weight: 10, color: '#d9480f' },
   { id: 'jackpot', items: [{ type: 'prisms', n: 5 }], label: '5', icon: 'prism', weight: 4, color: '#e0a800', jackpot: true },
 ];
 

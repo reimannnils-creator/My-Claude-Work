@@ -71,7 +71,7 @@ const cryA = {
 };
 const cryB = {
   bars: 8,
-  chords: ['iv', 'bVI', 'bVII', 'i', 'iv', 'bVI', 'Vsus4', 'V'],
+  chords: ['iv', 'bVI', 'bVII', 'i', 'iv', 'bVI', 'Vsus4 V', 'V'],
   drums: { k: 'x...x...x...x...', s: '....x.......x...', h: 'xgxgxgxgxgxgxg.g', o: '..............x.', p: '..........x.....' },
   bass: 'r-.r-.r-r-.r-.R-',
   arp: '0243524302435243',
@@ -88,7 +88,7 @@ const neonA = {
   arp: '0.1.2.3.2.1.2.3.',
   pad: 'sustain',
   lead: '4.3 7.3 4.2 9.4 7.4 | 5.3 9.3 5.2 9.2 10.2 9.4 | 4.3 9.3 4.2 11.4 9.4 | 6.3 8.3 10.2 8.8 | ' +
-        '4.3 7.3 4.2 9.2 11.2 12.4 | 11.6 9.2 7.4 5.4 | 4.2 6.2 7.2 9.2 11.4 9.4 | 8.8 10.4 13.4',
+        '4.3 7.3 4.2 9.2 11.2 10.4 | 11.6 9.2 7.4 5.4 | 4.2 6.2 7.2 9.2 11.4 9.4 | 8.8 10.4 13.4',
   crash: false,
 };
 const neonB = {
@@ -121,7 +121,7 @@ const emberB = {
   arp: '0.0.2.0.3.0.2.0.',
   pad: 'x..x..x...x..x..',
   lead: '5.6 7.2 9.8 | 10.6 9.2 6.8 | 7.4 9.4 11.4 9.4 | 7.12 r.4 | ' +
-        '12.6 11.2 9.8 | 10.6 9.2 10.8 | 8.4 10.4 12.8 | 11.4 10.4 8.4 7.4',
+        '12.6 11.2 9.8 | 10.6 9.2 10.8 | 8.4 10.4 12.8 | 12.4 10.4 8.4 7.4',
 };
 
 const cloudA = {
@@ -208,7 +208,7 @@ const resB = {
   bass: 'r-----.fr---.r-n',
   arp: '0.2.1.3.2.4.3.2.',
   pad: '..x...x....x..x.',
-  lead: 'r.2 7.2 9.2 10.2 13.8 | 12.6 11.2 8.8 | 11.4 9.4 8.4 6.4 | 7.8 r.4 5.4 | ' +
+  lead: 'r.2 7.2 9.2 10.2 12.8 | 12.6 11.2 8.8 | 11.4 9.4 8.4 6.4 | 7.8 r.4 5.4 | ' +
         'r.4 3.2 5.2 7.2 8.6 | 9.4 8.4 6.8 | 7.12 r.4 | r.8 4.2 6.2 7.4',
   crash: false,
   fills: false,
@@ -217,9 +217,10 @@ const resB = {
 export const TRACKS = {
   menu: {
     title: 'Willkommen an Bord', bpm: 120, groove: [0, 0.25], key: 62, scale: 'major',
-    bassLo: 33, padCenter: 64, arpBase: 76, level: 1,
+    bassLo: 33, padCenter: 64, arpBase: 72, level: 1,
     levels: { drums: -6.2, bass: -9.8, pad: 0.7, lead: -4.5, arp: -3.4 },
     inst: { lead: 'bellLead', lead2: 'bell', arp: 'marimba', bass: 'roundBass', pad: 'warmPad', ix: 'sparkle' },
+    mix: { hat: 0.65 },
     kit: { kick: { f0: 130, f1: 50, decay: 0.3, click: 0.2 }, clap: { bp: 1400, decay: 0.14 }, perc: { type: 'rim', f: 1800 }, hat: { decay: 0.04 } },
     duck: 0.25, delay: { beats: 0.75, fb: 0.32 }, drumVerb: 0.25,
     sections: {
@@ -232,10 +233,10 @@ export const TRACKS = {
 
   sunreef: {
     title: 'Lagunenlauf', bpm: 128, groove: [0.1, 0], key: 55, scale: 'major',
-    bassLo: 31, padCenter: 67, arpBase: 79, level: 1,
-    levels: { drums: -4.4, bass: -4.4, pad: 6.7, lead: 1.9, arp: -4.7 },
+    bassLo: 31, padCenter: 60, arpBase: 72, level: 1,
+    levels: { drums: -5.4, bass: -4.4, pad: 6.7, lead: 1.9, arp: -4.7 },
     inst: { lead: 'steel', lead2: 'marimba', arp: 'marimba', bass: 'popBass', pad: 'pluckPad', ix: 'sparkle' },
-    mix: { hat: 0.4, ohat: 0.3 },
+    mix: { hat: 0.5, ohat: 0.4, perc: 0.26 },
     kit: { kick: { f0: 160, f1: 52, decay: 0.27, click: 0.3 }, clap: { bp: 1500, decay: 0.15 }, perc: { type: 'conga', f: 260, decay: 0.16 }, shaker: { decay: 0.05 }, ohat: { decay: 0.2 } },
     duck: 0.35, delay: { beats: 0.75, fb: 0.3 }, drumVerb: 0.2,
     sections: {
@@ -249,8 +250,9 @@ export const TRACKS = {
   crystal: {
     title: 'Echo der Kristalle', bpm: 130, groove: [0, 0], key: 64, scale: 'minor',
     bassLo: 31, padCenter: 62, arpBase: 67, level: 1,
-    levels: { drums: -5.8, bass: -9.9, pad: 1.5, lead: 0.6, arp: -1.7 },
+    levels: { drums: -6.6, bass: -9.9, pad: 1.5, lead: 0.6, arp: -1.7 },
     inst: { lead: 'glass', lead2: 'bell', arp: 'crystalBell', bass: 'subBass', pad: 'darkPad', ix: 'sparkle' },
+    mix: { hat: 0.55, ohat: 0.35 },
     kit: { kick: { f0: 120, f1: 42, decay: 0.42, click: 0.25 }, snare: { tone: 180, noise: 0.22, hp: 1200 }, perc: { type: 'rim', f: 2100, decay: 0.04 }, hat: { decay: 0.035, bright: 1.15 } },
     duck: 0.3, delay: { beats: 0.75, fb: 0.4 }, drumVerb: 0.45,
     sections: {
@@ -264,9 +266,9 @@ export const TRACKS = {
   neon: {
     title: 'Mitternachtsboulevard', bpm: 140, groove: [0, 0], key: 57, scale: 'minor',
     bassLo: 33, padCenter: 64, arpBase: 69, level: 1,
-    levels: { drums: -8.1, bass: -0.3, pad: 2.6, lead: 4.7, arp: 5.4 },
+    levels: { drums: -9.8, bass: -0.3, pad: 2.6, lead: 4.7, arp: 5.4 },
     inst: { lead: 'sawLead', lead2: 'pulseLead', arp: 'synthArp', bass: 'sawBass', pad: 'bigPad', ix: 'sparkle' },
-    mix: { snare: 0.9, hat: 0.45, ohat: 0.32 },
+    mix: { snare: 0.9, hat: 0.85, ohat: 0.45 },
     kit: { kick: { f0: 170, f1: 50, decay: 0.28, click: 0.4, drive: 0.25 }, snare: { tone: 200, noise: 0.24, hp: 1100, mix: 0.8 }, clap: { bp: 1150, decay: 0.2 }, hat: { decay: 0.03 }, ohat: { decay: 0.22 } },
     duck: 0.4, delay: { beats: 0.75, fb: 0.38 }, drumVerb: 0.5,
     sections: {
@@ -280,9 +282,9 @@ export const TRACKS = {
   ember: {
     title: 'Schmelzwerk', bpm: 150, groove: [0, 0], key: 62, scale: 'phrygian',
     bassLo: 33, padCenter: 60, arpBase: 74, level: 1,
-    levels: { drums: -12.8, bass: 0.5, pad: 4.7, lead: -1.0, arp: 4.9 },
+    levels: { drums: -9.2, bass: 0.5, pad: 4.7, lead: -1.0, arp: 4.9 },
     inst: { lead: 'squareLead', lead2: 'brassLead', arp: 'metalPluck', bass: 'distBass', pad: 'ironPad', ix: 'sparkle' },
-    mix: { kick: 0.5, snare: 0.5, hat: 0.5, ohat: 0.4 },
+    mix: { kick: 0.5, snare: 0.42, hat: 0.8, ohat: 0.6, tom: 0.5 },
     kit: { kick: { f0: 180, f1: 45, decay: 0.26, click: 0.5, drive: 0.4 }, snare: { tone: 165, noise: 0.15, hp: 1600, mix: 0.7, drive: 0.5 }, clap: { bp: 1800, decay: 0.12 }, hat: { decay: 0.025, bright: 0.9 }, ohat: { decay: 0.15, bright: 0.9 }, perc: { type: 'clang', f: 520, decay: 0.22 } },
     duck: 0.3, delay: { beats: 0.5, fb: 0.3 }, drumVerb: 0.25, fills: 'toms',
     sections: {
@@ -296,9 +298,9 @@ export const TRACKS = {
   cloud: {
     title: 'Über den Wolken', bpm: 124, groove: [0, 0.3], key: 65, scale: 'lydian',
     bassLo: 31, padCenter: 65, arpBase: 72, level: 1,
-    levels: { drums: -7.2, bass: -10.7, pad: -0.7, lead: -4.8, arp: -1.8 },
+    levels: { drums: -8.0, bass: -10.7, pad: -0.7, lead: -4.8, arp: -1.8 },
     inst: { lead: 'flute', lead2: 'bell', arp: 'harp', bass: 'sineBass', pad: 'airPad', ix: 'sparkle' },
-    mix: { clap: 0.4, hat: 0.26 },
+    mix: { clap: 0.4, hat: 0.65, ohat: 0.35 },
     kit: { kick: { f0: 115, f1: 48, decay: 0.34, click: 0.12 }, snare: { tone: 230, noise: 0.13, mix: 0.6 }, clap: { bp: 1300, decay: 0.18 }, hat: { decay: 0.03, bright: 1.1 }, ohat: { decay: 0.3 }, perc: { type: 'rim', f: 1600 }, shaker: { decay: 0.07 } },
     duck: 0.5, delay: { beats: 0.75, fb: 0.42 }, drumVerb: 0.5,
     sections: {
@@ -311,10 +313,10 @@ export const TRACKS = {
 
   frost: {
     title: 'Polarlicht', bpm: 136, groove: [0.06, 0], key: 59, scale: 'minor',
-    bassLo: 31, padCenter: 66, arpBase: 79, level: 1,
-    levels: { drums: -4.8, bass: -0.4, pad: 0.2, lead: 4.8, arp: 1.8 },
+    bassLo: 31, padCenter: 60, arpBase: 74, level: 1,
+    levels: { drums: -7.2, bass: -0.4, pad: 0.2, lead: 4.8, arp: 1.8 },
     inst: { lead: 'pulseLead', lead2: 'iceBell', arp: 'iceBell', bass: 'pluckBass', pad: 'icePad', ix: 'sparkle' },
-    mix: { hat: 0.4, ohat: 0.32 },
+    mix: { hat: 0.7, ohat: 0.45 },
     kit: { kick: { f0: 155, f1: 50, decay: 0.24, click: 0.35 }, snare: { tone: 225, noise: 0.15, hp: 2000, mix: 0.8 }, hat: { decay: 0.03, bright: 1.25 }, ohat: { decay: 0.24, bright: 1.2 }, perc: { type: 'rim', f: 2300, decay: 0.035 } },
     duck: 0.3, delay: { beats: 0.75, fb: 0.4 }, drumVerb: 0.35,
     sections: {
@@ -328,9 +330,9 @@ export const TRACKS = {
   boss: {
     title: 'VEKTOR erwacht', bpm: 160, groove: [0, 0], key: 60, scale: 'harmonic',
     bassLo: 31, padCenter: 62, arpBase: 72, level: 1,
-    levels: { drums: -11.5, bass: 1.3, pad: -0.7, lead: 4.9, arp: 8.3 },
+    levels: { drums: -8.9, bass: 1.3, pad: -0.7, lead: 4.9, arp: 8.3 },
     inst: { lead: 'brassLead', lead2: 'squareLead', arp: 'bossArp', bass: 'bossBass', pad: 'brassPad', ix: 'sparkle' },
-    mix: { kick: 0.55, snare: 0.5, hat: 0.55, ohat: 0.4 },
+    mix: { kick: 0.55, snare: 0.5, hat: 0.65, ohat: 0.45, crash: 0.35, tom: 0.5 },
     kit: { kick: { f0: 175, f1: 45, decay: 0.28, click: 0.45, drive: 0.3 }, snare: { tone: 180, noise: 0.2, mix: 0.8, drive: 0.3 }, clap: { bp: 1200, decay: 0.16 }, hat: { decay: 0.028 }, ohat: { decay: 0.2 }, tom: { f: 110 }, perc: { type: 'clang', f: 440, decay: 0.25 }, crash: { decay: 1.5 } },
     duck: 0.2, delay: { beats: 0.5, fb: 0.25 }, drumVerb: 0.35, fills: 'toms',
     sections: {
@@ -344,9 +346,9 @@ export const TRACKS = {
   results: {
     title: 'Atempause', bpm: 120, groove: [0, 0.45], key: 58, scale: 'major',
     bassLo: 31, padCenter: 63, arpBase: 70, level: 1,
-    levels: { drums: -7.8, bass: -10.0, pad: 0.8, lead: -3.5, arp: 0.0 },
+    levels: { drums: -8.8, bass: -10.0, pad: 0.8, lead: -3.5, arp: 0.0 },
     inst: { lead: 'vibes', lead2: 'bell', arp: 'harp', bass: 'softBass', pad: 'keys', ix: 'sparkle' },
-    mix: { hat: 0.18 },
+    mix: { hat: 0.55 },
     kit: { kick: { f0: 105, f1: 45, decay: 0.3, click: 0.1 }, snare: { tone: 210, noise: 0.2, mix: 0.7, hp: 1800 }, hat: { decay: 0.035, bright: 0.85 }, perc: { type: 'rim', f: 1500, decay: 0.05 }, shaker: { decay: 0.08 } },
     duck: 0, delay: { beats: 0.75, fb: 0.35 }, drumVerb: 0.45,
     sections: { A: resA, B: resB },

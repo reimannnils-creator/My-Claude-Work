@@ -11,11 +11,11 @@ export function createWheel(ui) {
     const a0 = i * SEG - SEG / 2, a1 = i * SEG + SEG / 2;
     const [x0, y0] = pt(a0, 100), [x1, y1] = pt(a1, 100);
     const label = w.label;
-    const ic = iconSVG(w.icon).replace('<svg ', `<svg x="-13" y="-84" width="26" height="26" class="wh-ic" `);
+    const ic = iconSVG(w.icon).replace('<svg ', `<svg x="-14" y="-90" width="28" height="28" class="wh-ic" `);
     return `<g class="wh-seg${w.jackpot ? ' jackpot' : ''}">
       <path d="M0 0 L${x0.toFixed(2)} ${y0.toFixed(2)} A100 100 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="${w.color}"/>
       <path d="M0 0 L${x0.toFixed(2)} ${y0.toFixed(2)} A100 100 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z" fill="url(#wh-shade)"/>
-      <g transform="rotate(${i * SEG})">${ic}<text y="-40" text-anchor="middle" class="wh-t${label.length > 3 ? ' sm' : ''}">${label}</text>${w.jackpot ? '<text y="-26" text-anchor="middle" class="wh-jp">JACKPOT</text>' : ''}</g>
+      <g transform="rotate(${i * SEG})">${ic}<text y="-46" text-anchor="middle" class="wh-t${label.length > 3 ? ' sm' : ''}">${label}</text></g>
     </g>`;
   }).join('');
   const bulbs = Array.from({ length: N * 2 }, (_, i) => { const [x, y] = pt(i * (SEG / 2), 104); return `<circle class="wh-bulb b${i % 2}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="2.6"/>`; }).join('');

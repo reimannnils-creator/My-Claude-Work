@@ -1,1 +1,7 @@
-/* STUB – wird vom UI-Agenten ersetzt */
+/* Domnic Dash – UI-Stylesheet (eigene Gestaltung, System-Schriften, keine externen Ressourcen) */
+@import './css/base.css';
+@import './css/menu.css';
+@import './css/pages.css';
+@import './css/hud.css';
+@import './css/overlays.css';
+@import './css/responsive.css';
