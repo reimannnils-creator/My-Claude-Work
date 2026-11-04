@@ -1,6 +1,7 @@
 // Domnic Dash – Spiel-Logik (GAMEPLAY). Zustandsmaschine, Spieler, Lauf, Punkte, Treffer, Power-ups, Dash,
 // Homing, Zonen, Musik, HUD/Bus-Events. Module: player, collision, records, layout, patterns, spawner,
 // entities, camera, boss, setpieces, tutorial, autopilot, fairness (Node-Test).
+import * as E from '../engine/index.js'; // eigene Engine (DashGL): Spiel-Logik nutzt nur Vector3 und Group
 import { bus as defaultBus } from '../core/events.js';
 import { laneX, BALL_RADIUS, SPEED, JUMP, ZONE_LENGTH, FIRST_BOSS_AT, DESPAWN_BEHIND } from '../core/config.js';
 import { bendVector } from '../core/bend.js';
@@ -26,8 +27,6 @@ const MENU_YAW = Math.PI; // Kugel schaut im Menü zur Kamera
 
 export function createGame(ctx) {
   const { pipeline, world, art, audio, save } = ctx;
-  // Engine (DashGL bzw. Übergangs-Bibliothek): die Spiel-Logik nutzt davon nur Vector3 und Group.
-  const E = ctx.E || ctx.engine || ctx.THREE;
   const fx = ctx.fx || art?.fx || { burst() {}, update() {}, clear() {} };
   const bus = ctx.bus || defaultBus;
   const G = { ctx, E, pipeline, world, art, fx, audio, save, bus, scene: pipeline.scene, camera: pipeline.camera };
