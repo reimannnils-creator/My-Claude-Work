@@ -140,6 +140,29 @@ export class InstancedMesh extends Mesh {
     this._ver = 1; this._colVer = 0;
     this._dirtyMin = 0; this._dirtyMax = maxCount - 1;
     this._cDirtyMin = Infinity; this._cDirtyMax = -1;
+    this.instanceAttributes = {}; // eigene Instanz-Attribute (in Hooks als 'attribute' deklarieren)
+    this._iaStruct = 0;
+  }
+  // Eigenes Attribut je Instanz anlegen (itemSize 1–4), Startwert fill
+  setInstanceAttribute(name, itemSize = 1, fill = 0) {
+    const a = { array: new Float32Array(this.maxCount * itemSize).fill(fill), itemSize, lo: 0, hi: this.maxCount - 1, _gpu: null };
+    this.instanceAttributes[name] = a;
+    this._iaStruct++; this._ver++;
+    return a;
+  }
+  setAttributeAt(name, i, x, y, z, w) {
+    const a = this.instanceAttributes[name], o = i * a.itemSize, arr = a.array;
+    arr[o] = x;
+    if (a.itemSize > 1) arr[o + 1] = y;
+    if (a.itemSize > 2) arr[o + 2] = z;
+    if (a.itemSize > 3) arr[o + 3] = w;
+    if (i < a.lo) a.lo = i;
+    if (i > a.hi) a.hi = i;
+  }
+  getAttributeAt(name, i, out = []) {
+    const a = this.instanceAttributes[name], o = i * a.itemSize;
+    for (let k = 0; k < a.itemSize; k++) out[k] = a.array[o + k];
+    return out;
   }
   _cloneArgs() { return [this.geometry, this.material, this.maxCount]; }
   get isInstancedMesh() { return true; }

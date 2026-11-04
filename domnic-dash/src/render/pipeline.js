@@ -113,6 +113,7 @@ export function createPipeline(canvas, quality = 'high') {
 
     /** Shader vorab bauen (z. B. im Ladebildschirm) */
     compile() { try { renderer.compile(scene, camera); } catch (e) { console.warn(e); } },
+    precompile() { api.compile(); },
   };
 
   window.addEventListener('resize', () => api.resize());

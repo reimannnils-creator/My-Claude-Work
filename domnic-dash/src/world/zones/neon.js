@@ -21,7 +21,7 @@ export const theme = {
   bloom: { strength: 0.95, radius: 0.8, threshold: 1.1 },
   bend: { h: 0.0015, vMin: -0.0012, vMax: -0.0002, len: 420 },
   ground: { type: 'city', y: -46, colors: ['#0d0b18', '#ffb35a', '#ff3fc8', '#3ff0ff'] },
-  ambient: { shape: 'streak', color: '#9fd8ff', color2: '#ffb0f0', count: 900, size: 0.22, vel: [0.6, -14, 3], yMin: -6, box: [60, 26, 120], intensity: 0.9, wobble: 0.05, opacity: 0.55 },
+  ambient: { shape: 'streak', color: '#9fd8ff', color2: '#ffb0f0', count: 700, size: 0.22, vel: [0.6, -14, 3], yMin: -6, box: [60, 26, 120], intensity: 0.9, wobble: 0.05, opacity: 0.55 },
   backdrop: [
     { kind: 'skyline', seed: 41, top: '#1c1238', bottom: '#2a1648', h: 0.75, fog: 0.35, windows: ['#ffcf8a', '#7fe8ff', '#ff8ad8'], neon: ['#ff3fd0', '#2ff3ff'], glow: 2.5 },
     { kind: 'skyline', seed: 57, top: '#0a0718', bottom: '#120a24', h: 0.62, fog: 0.12, windows: ['#ffcf8a', '#7fe8ff', '#ffe9b0', '#ff7ad9'], neon: ['#ff3fd0', '#2ff3ff', '#b46bff'], glow: 3.0 },
@@ -47,9 +47,11 @@ const WINDOW_HOOK = {
     vec2 csz = vec2(2.4, 3.3);
     vec2 cell = floor(q / csz); vec2 f = fract(q / csz);
     float win = step(0.16, f.x) * step(f.x, 0.84) * step(0.22, f.y) * step(f.y, 0.74);
-    float seed = dot(vColor, vec3(17.0, 31.0, 7.0)) + on.x * 3.0 + on.z * 5.0;
-    float h = fract(sin(dot(cell + seed, vec2(12.9898, 78.233))) * 43758.5453);
-    float floorLit = step(0.25, fract(sin((cell.y + seed) * 91.7) * 4375.5));
+    vec3 qc = floor(vColor * 24.0 + 0.5);
+    vec2 fo = floor(on.xz * 1.5 + 0.5);
+    float seed = dot(qc, vec3(1.7, 3.1, 0.7)) + fo.x * 3.0 + fo.y * 5.0;
+    float h = hash12(cell + vec2(seed * 7.13, seed * 3.31));
+    float floorLit = step(0.25, hash12(vec2(cell.y * 1.37, seed * 3.7 + 11.0)));
     float lit = step(0.56, h) * floorLit;
     vec3 wc = mix(vec3(1.0, 0.6, 0.28), vec3(0.35, 0.7, 1.0), step(0.8, h));
     wc = mix(wc, vec3(1.0, 0.35, 0.85), step(0.94, h));
@@ -160,12 +162,6 @@ export function build(k) {
   const tower = new Geo();
   tower.add(E.geo.box(1, 1, 1), { pos: [0, 0.5, 0], color: '#262838' });
   const towerGeo = tower.build();
-  // Dachaufbauten (nicht skaliert): Antennen + Leuchtkrone
-  const crown = new Geo();
-  crown.add(E.geo.box(1, 0.25, 1), { pos: [0, 0.12, 0], color: '#ffffff', glow: 1.6 });
-  crown.add(E.geo.cylinder(0.02, 0.02, 1.4, 4), { pos: [0.25, 0.9, 0.2], color: '#555' });
-  crown.add(E.geo.sphere(0.04, 6, 4), { pos: [0.25, 1.6, 0.2], color: '#ff3040', glow: 4 });
-
   // Neon-Schilder: dunkle Platte + Leuchtröhren-Symbole (eigene Formen)
   function signGeo(variant) {
     const g = new Geo();
@@ -182,8 +178,8 @@ export function build(k) {
         tube(E.geo.box(1.8, 0.12, 0.12), { pos: [0.2 + i * 0.2, 1.2 - i * 1.1, 0.2], rot: [0, 0, -0.7] });
       }
     } else {
-      tube(E.geo.torus(0.9, 0.07, 6, 3), { pos: [0, 0.4, 0.2], rot: [0, 0, Math.PI / 2] });
-      tube(E.geo.sphere(0.22, 10, 8), { pos: [0, 0.3, 0.2] });
+      for (let i = 0; i < 3; i++) tube(E.geo.torus(0.35 + i * 0.28, 0.06, 6, 24, Math.PI), { pos: [0, -0.2, 0.2] });
+      tube(E.geo.box(0.12, 1.2, 0.12), { pos: [0, 0.9, 0.2] });
       for (let i = 0; i < 4; i++) tube(E.geo.box(0.12, 0.5 + (i % 2) * 0.4, 0.12), { pos: [-1.0 + i * 0.66, -1.6, 0.2] });
     }
     // Rahmen

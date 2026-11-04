@@ -1,6 +1,6 @@
 // Vorschaubilder der Skins für Shop-Karten: eigene kleine E.Scene (Studio-Umgebung, Key-/Rim-Licht,
 // weicher Bodenschatten), Kugel leicht schräg von vorn mit Gesicht. Gerendert über
-// renderer.renderToDataURL(…, { transparent: true }) → PNG mit Transparenz.
+// renderer.renderToImage(…, { transparent: true }) → PNG mit Transparenz.
 // Danach werden Nachbearbeitungs-Werte, Biegung und die geteilten Kugel-Uniforms wiederhergestellt.
 import * as E from '../../engine/index.js';
 import { SKINS } from '../../data/skins.js';
@@ -100,7 +100,7 @@ const cache = new Map();   // 'id|size' -> dataURL
  */
 export async function renderSkinThumbnails(renderer, ids = SKINS.map((s) => s.id), size = 256, opts = {}) {
   const out = new Map();
-  if (!renderer || !renderer.renderToDataURL) return out;
+  if (!renderer || !renderer.renderToImage) return out;
   size = Math.max(16, Math.round(size || 256));
   const ctx = getCtx(renderer);
   for (const id of ids) {
@@ -110,7 +110,7 @@ export async function renderSkinThumbnails(renderer, ids = SKINS.map((s) => s.id
     try {
       prepare(renderer);
       poseBall(ctx, id);
-      const url = renderer.renderToDataURL(ctx.scene, ctx.camera, size, size, { transparent: true });
+      const url = renderer.renderToImage(ctx.scene, ctx.camera, size, size, { transparent: true });
       if (url) { out.set(id, url); cache.set(key, url); }
     } catch (e) {
       console.warn('[ball] Vorschaubild fehlgeschlagen:', id, e);

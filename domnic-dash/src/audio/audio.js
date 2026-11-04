@@ -40,9 +40,9 @@ export function buildGraph(ctx, { musicVol = 1, sfxVol = 1 } = {}) {
   N.pauseGain = ctx.createGain(); N.pauseGain.gain.value = 1; N.pauseGain.connect(N.duck);
   N.pauseLP = ctx.createBiquadFilter(); N.pauseLP.type = 'lowpass'; N.pauseLP.frequency.value = 20000; N.pauseLP.Q.value = 0.9;
   N.pauseLP.connect(N.pauseGain);
-  N.tone = ctx.createBiquadFilter(); N.tone.type = 'lowpass'; N.tone.frequency.value = TONE_BASE; N.tone.Q.value = 0.707;
-  N.tone.connect(N.pauseLP);
-  N.musicBus = ctx.createGain(); N.musicBus.gain.value = 1; N.musicBus.connect(N.tone);
+  N.toneLP = ctx.createBiquadFilter(); N.toneLP.type = 'lowpass'; N.toneLP.frequency.value = TONE_BASE; N.toneLP.Q.value = 0.707;
+  N.toneLP.connect(N.pauseLP);
+  N.musicBus = ctx.createGain(); N.musicBus.gain.value = 1; N.musicBus.connect(N.toneLP);
   N.reverb = ctx.createConvolver(); N.reverb.buffer = getReverbBuffer(ctx, 2.4, 0.5);
   N.reverbRet = ctx.createGain(); N.reverbRet.gain.value = 0.3;
   N.reverb.connect(N.reverbRet); N.reverbRet.connect(N.musicBus);
@@ -64,7 +64,7 @@ export async function renderMusic(id, { bars = 8, startBar = 0, sr = 44100, solo
   if (!master) { N.master.disconnect(); N.master.connect(ctx.destination); }
   const p = createTrackPlayer(ctx, N.musicBus, id, { reverb: N.reverb, startBar, solo, drumOnly });
   p.setIntensity(intensity, 0);
-  N.tone.frequency.value = TONE_BASE * Math.pow(1.6, intensity);
+  N.toneLP.frequency.value = TONE_BASE * Math.pow(1.6, intensity);
   p.start(0, 0);
   p.schedule(len);
   p.fadeOut(len, 0.05);
@@ -250,7 +250,7 @@ export function createAudio(save) {
         intensity = x;
         if (!N) return;
         const now = ctx.currentTime;
-        N.tone.frequency.setTargetAtTime(TONE_BASE * Math.pow(1.6, x), now, 0.12);
+        N.toneLP.frequency.setTargetAtTime(TONE_BASE * Math.pow(1.6, x), now, 0.12);
         for (const e of players) if (!e.dieAt) e.player.setIntensity(x, now);
       } catch (e) { warn(e); }
     },

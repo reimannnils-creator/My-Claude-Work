@@ -2,13 +2,13 @@
 export const theme = {
   id: 'sunreef',
   sky: {
-    zenith: '#1d63c9', mid: '#53b2ee', horizon: '#b4e2f2', midH: 0.28,
+    zenith: '#1d63c9', mid: '#53b2ee', horizon: '#a6d8ee', midH: 0.28,
     sunDir: [24, 17], sunColor: '#fff1cf', sunSize: 0.032, sunGlow: 1.0, sunHalo: 0.8, sunInt: 1.0,
     horizonGlow: 0.18, horizonGlowCol: '#fff0c8',
     clouds: 0.5, cloudLit: '#ffffff', cloudShade: '#9fbfe2', cloudScale: 0.55, cloudSharp: 0.14, cloudSpeed: 0.012,
     ground: '#2fb8c0',
   },
-  fog: { color: '#b4e2f2', near: 45, far: 300 },
+  fog: { color: '#a6d8ee', near: 50, far: 330 },
   light: {
     sun: '#fff0d6', sunInt: 2.0, sunDir: [128, 54],
     hemiSky: '#a9d8ff', hemiGround: '#8fc8bc', hemiInt: 0.6,
@@ -132,9 +132,9 @@ export function build(k) {
       rail.add(E.geo.box(0.8, 0.1, 0.8), { pos: [x, 0.9, z], color: stone2 });
     });
     along(10, (z) => {
-      rail.add(E.geo.cylinder(0.05, 0.05, 0.5, 6), { pos: [x, 1.2, z], color: '#8a6a3a' });
-      rail.add(E.geo.cylinder(0.17, 0.2, 0.34, 6), { pos: [x, 1.55, z], color: '#ffd98a', glow: 2.4 });
-      rail.add(E.geo.cone(0.24, 0.22, 6), { pos: [x, 1.83, z], color: '#1a9fb0' });
+      rail.add(E.geo.cylinder(0.04, 0.04, 0.42, 6), { pos: [x, 1.15, z], color: '#8a6a3a' });
+      rail.add(E.geo.cylinder(0.12, 0.14, 0.26, 6), { pos: [x, 1.46, z], color: '#ffd98a', glow: 2.0 });
+      rail.add(E.geo.cone(0.18, 0.18, 6), { pos: [x, 1.68, z], color: '#1a9fb0' });
     }, 2.5);
   }
   const railMat = propMaterial({ roughness: 0.8 });
@@ -231,9 +231,8 @@ export function build(k) {
   // Segelboot
   const boatG = new Geo();
   {
-    const hull = E.geo.cylinder(0.9, 0.55, 4.2, 8, 1, false, 0, Math.PI);
-    hull.rotateZ(Math.PI / 2); hull.rotateX(Math.PI / 2); hull.rotateY(Math.PI / 2);
-    boatG.add(hull, { pos: [0, 0.6, 0], scale: [1, 1, 1], color: '#ffffff', colorFn: (x, y) => (y > 0.4 ? '#ffffff' : '#e85c3f'), flat: true });
+    const hull = E.geo.sphere(1, 12, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+    boatG.add(hull, { pos: [0, 0.75, 0], scale: [0.95, 0.75, 2.3], color: '#ffffff', colorFn: (x, y) => (y > 0.45 ? '#ffffff' : '#e85c3f'), flat: true });
     boatG.add(E.geo.box(1.5, 0.12, 3.8), { pos: [0, 0.6, 0], color: '#b58a5a' });
     boatG.add(E.geo.cylinder(0.06, 0.07, 5.5, 5), { pos: [0, 3.3, 0.3], color: '#7a5a3a' });
     boatG.add(tris([0, 0.9, 0.35, 0, 5.8, 0.35, 0, 0.9, -1.9]), { color: '#fffaf0' });

@@ -95,8 +95,8 @@ const FRAG_BODY = /* glsl */`
   float h = dd_fbm(p);
   float h2 = dd_fbm(p + normalize(uSunDir.xz + 1e-4) * 0.04);
   float lit = clamp(0.55 + (h - h2) * 7.0, 0.0, 1.0);
-  vec3 col = mix(uCol2, uCol1, lit);
-  col = mix(col * 0.82, col, smoothstep(0.3, 0.7, h));
+  vec3 col = mix(uCol2, uCol1, smoothstep(0.25, 0.75, lit));
+  col = mix(col * 0.72, col, smoothstep(0.3, 0.7, h));
   float puff = dd_fbm(p * 4.0 - uTime * 0.01);
   col = mix(col, uCol1, smoothstep(0.55, 0.8, puff) * 0.35);
   col += uSunColor * pow(lit, 3.0) * 0.12 + uCol3 * (1.0 - lit) * 0.15;
@@ -131,7 +131,7 @@ export function createGroundMaterial(type) {
     uHorizon: { value: new E.Color(0.8, 0.9, 1) },
     uCol1: { value: new E.Color() }, uCol2: { value: new E.Color() },
     uCol3: { value: new E.Color() }, uCol4: { value: new E.Color() },
-    uClipZ: { value: 0 }, uClipSide: { value: 0 },
+    uClipZ: { value: 0 }, uClipSide: { value: 0 }, uGFog: { value: 0.62 },
     uScroll: U.uScroll,
   };
   return new E.ShaderMaterial({
@@ -157,18 +157,18 @@ export function createGroundMaterial(type) {
     fragment: /* glsl */`
       ${NOISE_GLSL}
       ${E.glsl.fog}
-      uniform float uScroll, uClipZ, uClipSide;
+      uniform float uScroll, uClipZ, uClipSide, uGFog;
       uniform vec3 uSunDir, uSunColor, uSky, uHorizon, uCol1, uCol2, uCol3, uCol4;
       varying vec3 vW;
       varying vec2 vP;
       varying float vFogDepth;
       void main() {
         if (uClipSide != 0.0) {
-          float dz = (vW.z - uClipZ) * uClipSide + (dd_h12(gl_FragCoord.xy) - 0.5) * 6.0;
+          float dz = (vW.z - uClipZ) * uClipSide;
           if (dz < 0.0) discard;
         }
         ${FRAG_BODY}
-        float gf = max(fogAmount(vFogDepth), smoothstep(uFogParams.x * 0.8, uFogParams.y * 0.62, vFogDepth));
+        float gf = max(fogAmount(vFogDepth), smoothstep(uFogParams.x * 0.8, uFogParams.y * uGFog, vFogDepth));
         gl_FragColor = vec4(mix(max(col, vec3(0.0)), uFogColor, gf), 1.0);
       }
     `,

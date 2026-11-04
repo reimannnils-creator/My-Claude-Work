@@ -1,7 +1,6 @@
 // Domnic Dash – Einstiegspunkt. Verdrahtet alle Module (siehe ARCHITECTURE.md).
 import './ui/style.css';
-import * as THREE from 'three';
-import { installBend } from './core/bend.js';
+import * as E from './engine/index.js';
 import { bus } from './core/events.js';
 import { save } from './core/save.js';
 import { createInput } from './core/input.js';
@@ -25,7 +24,6 @@ window.addEventListener('error', (e) => showFatal(e.error || e.message));
 window.addEventListener('unhandledrejection', (e) => showFatal(e.reason));
 
 function boot() {
-  installBend();
   save.load();
   const canvas = document.getElementById('game');
   const uiRoot = document.getElementById('ui');
@@ -36,8 +34,8 @@ function boot() {
   const fx = createFX(pipeline.scene);
   const audio = createAudio(save);
   const art = { createBall, createEntity, renderSkinThumbnails, fx };
-  const game = createGame({ THREE, pipeline, world, art, fx, audio, bus, save, input });
-  const ui = createUI(uiRoot, { THREE, pipeline, world, art, fx, audio, bus, save, input, game });
+  const game = createGame({ E, pipeline, world, art, fx, audio, bus, save, input });
+  const ui = createUI(uiRoot, { E, pipeline, world, art, fx, audio, bus, save, input, game });
 
   // Erste Nutzer-Geste entsperrt Audio (Browser-Autoplay-Regeln)
   const unlock = () => { audio.unlock(); window.removeEventListener('pointerdown', unlock, true); window.removeEventListener('keydown', unlock, true); };
@@ -45,7 +43,7 @@ function boot() {
   window.addEventListener('keydown', unlock, true);
 
   // Für Tests/Debugging erreichbar
-  window.__dd = { THREE, pipeline, world, fx, audio, art, game, ui, save, bus, input };
+  window.__dd = { E, pipeline, world, fx, audio, art, game, ui, save, bus, input };
   // Test-Schnittstelle für die automatischen Prüfskripte (keine Netzwerkfunktion)
   window.__GAME_DEBUG__ = {
     getState() {

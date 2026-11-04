@@ -71,7 +71,7 @@ function endRun(record) {
   bus.emit('run:end', { score: Math.round(run.score) || 48210, distance: Math.round(run.distance) || 2340, shards: run.shards || 412, shardBonus: 103, prisms: 2, enemies: 23, tricks: 9, bosses: 1, maxCombo: 14, duration: 138, newHighScore: !!record, skin: save.data.equippedSkin, multiplier: save.data.missions.rank });
 }
 
-const ctx = { THREE: null, pipeline, world: null, art, fx: null, audio, bus, save, input, game };
+const ctx = { E: null, pipeline, world: null, art, fx: null, audio, bus, save, input, game };
 const uiRoot = document.getElementById('ui');
 const ui = createUI(uiRoot, ctx);
 

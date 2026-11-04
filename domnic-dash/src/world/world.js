@@ -129,6 +129,7 @@ export function createWorld(pipeline) {
     const ground = createGroundMesh(th.ground.type);
     const gu = ground.material.uniforms;
     th.ground.colors.forEach((c, i) => gu['uCol' + (i + 1)].value.set(c));
+    if (th.ground.fogK) gu.uGFog.value = th.ground.fogK;
     ground.position.y = th.ground.y;
     ground.visible = false;
     scene.add(ground);
@@ -171,7 +172,8 @@ export function createWorld(pipeline) {
   // ---------- Visuelle Überblendung ----------
   const vis = { cur: null, from: null, to: null, toId: null, t: 1 };
   const weights = new Map();
-  let weightsFrom = new Map();
+  const weightsFrom = new Map();
+  const weightKeys = [];
 
   function applyVisual(c) {
     scene.fog.color.copy(c.fogColor);
@@ -201,15 +203,18 @@ export function createWorld(pipeline) {
     if (!vis.cur) { jumpVisual(id); return; }
     vis.from = cloneVisual(vis.cur);
     vis.to = e.visual; vis.toId = id; vis.t = 0;
-    weightsFrom = new Map(weights);
+    weightsFrom.clear();
+    for (const [z, w] of weights) weightsFrom.set(z, w);
+    weightKeys.length = 0;
+    for (const z of weightsFrom.keys()) weightKeys.push(z);
+    if (!weightsFrom.has(id)) weightKeys.push(id);
   }
   function stepVisual(dt) {
     if (vis.t >= 1) return;
     vis.t = Math.min(1, vis.t + dt / TRANSITION_TIME);
     const k = smoothstep(0, 1, vis.t);
     lerpVisual(vis.cur, vis.from, vis.to, k);
-    const keys = new Set([...weightsFrom.keys(), vis.toId]);
-    for (const z of keys) weights.set(z, (weightsFrom.get(z) || 0) * (1 - k) + (z === vis.toId ? k : 0));
+    for (let i = 0; i < weightKeys.length; i++) { const z = weightKeys[i]; weights.set(z, (weightsFrom.get(z) || 0) * (1 - k) + (z === vis.toId ? k : 0)); }
     applyVisual(vis.cur);
   }
 
@@ -256,15 +261,17 @@ export function createWorld(pipeline) {
   }
 
   // ---------- Krümmung ----------
+  const bp = { h: 0, vMin: 0, vMax: 0, len: 380 };
   function bendParamsAt(s) {
     const b = nextBoundaryIn(s, -220, 220);
-    const P = (id) => defOf(id).theme.bend;
     if (b) {
-      const pa = P(styleAt(b.s - 0.01)), pb = P(b.zone);
+      const pa = defOf(styleAt(b.s - 0.01)).theme.bend, pb = defOf(b.zone).theme.bend;
       const t = smoothstep(b.s - 220, b.s + 220, s);
-      return { h: pa.h + (pb.h - pa.h) * t, vMin: pa.vMin + (pb.vMin - pa.vMin) * t, vMax: pa.vMax + (pb.vMax - pa.vMax) * t, len: pa.len + (pb.len - pa.len) * t };
+      bp.h = pa.h + (pb.h - pa.h) * t; bp.vMin = pa.vMin + (pb.vMin - pa.vMin) * t;
+      bp.vMax = pa.vMax + (pb.vMax - pa.vMax) * t; bp.len = pa.len + (pb.len - pa.len) * t;
+      return bp;
     }
-    return P(styleAt(s));
+    return defOf(styleAt(s)).theme.bend;
   }
   const bendOut = { h: 0, v: 0 };
   function bendAt(s, out = bendOut) {

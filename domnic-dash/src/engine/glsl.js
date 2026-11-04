@@ -309,12 +309,20 @@ float dd_shadow(vec3 sc, float NoL) {
   vec2 dir = vec2(cos(ang), sin(ang));
   float r = uShadowP.z * uShadowP.x;
   float sum = 0.0;
+  // erst 4 äußere Abfragen: sind sie sich einig (voll Licht / voll Schatten), ist der Rest unnötig
+  vec2 d4 = dir;
+  for (int i = 0; i < 4; i++) {
+    sum += dd_shTap(sc.xy + d4 * r, z);
+    d4 = vec2(-d4.y, d4.x);
+  }
+  float fade = smoothstep(0.0, 0.06, edge);
+  if (sum < 0.001 || sum > 3.999) return mix(1.0, sum * 0.25, fade);
   for (int i = 0; i < SHADOW_TAPS; i++) {
     float rr = sqrt((float(i) + 0.5) / float(SHADOW_TAPS)) * r;
     sum += dd_shTap(sc.xy + dir * rr, z);
     dir = vec2(dir.x * -0.7373688 - dir.y * 0.6754903, dir.x * 0.6754903 + dir.y * -0.7373688);
   }
-  return mix(1.0, sum / float(SHADOW_TAPS), smoothstep(0.0, 0.06, edge));
+  return mix(1.0, sum / float(SHADOW_TAPS + 4), fade);
 }
 #endif
 #if defined(USE_NORMALMAP) || defined(USE_FLAT)
@@ -540,6 +548,7 @@ uniform mat4 uLightVP;
 uniform float uTime;
 uniform vec4 uMapXform;
 uniform vec3 cameraPosition;
+/*DEPTH_STD*/
 varying vec2 vUv;
 varying vec3 vColor;
 varying vec3 vNormal;

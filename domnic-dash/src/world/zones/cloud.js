@@ -18,7 +18,7 @@ export const theme = {
   grade: { saturation: 1.1, contrast: 1.04, tint: '#fffaf8', vignette: 0.2, ca: 0.1 },
   bloom: { strength: 0.45, radius: 0.7, threshold: 1.8 },
   bend: { h: 0.0018, vMin: -0.0024, vMax: 0.0005, len: 300 },
-  ground: { type: 'clouds', y: -30, colors: ['#ffffff', '#d6c6f0', '#ffd0e6', '#ffffff'] },
+  ground: { type: 'clouds', y: -30, colors: ['#ffffff', '#b4a6e0', '#ffc6e2', '#ffffff'], fogK: 0.95 },
   ambient: { shape: 'petal', color: '#ffc4e0', color2: '#ffffff', count: 260, size: 0.16, vel: [1.2, -0.4, 0.6], yMin: -3, box: [70, 22, 220], intensity: 1.3, wobble: 1.4, opacity: 0.85, additive: false },
   backdrop: [
     { kind: 'floating', seed: 91, top: '#b4c4e8', bottom: '#f6e6f2', tree: '#c0d0ee', h: 0.6, fog: 0.55 },
@@ -181,7 +181,8 @@ export function build(k) {
   arch.add(E.geo.torus(6.2, 0.45, 10, 40, Math.PI), { pos: [0, 7, 0], color: '#f4efe6' });
   for (let i = 0; i < 18; i++) {
     const a = (i / 17) * Math.PI;
-    arch.add(E.geo.icosphere(0.35 + (i % 3) * 0.1, 0, true), { pos: [Math.cos(a) * 6.2, 7 + Math.sin(a) * 6.2 - 0.3, 0.3], color: i % 4 ? '#5fae48' : '#ffb6d6', jitter: 0.1, sway: 0.05 });
+    arch.add(E.geo.icosphere(0.22 + (i % 3) * 0.06, 1, true), { pos: [Math.cos(a) * 6.2, 7 + Math.sin(a) * 6.2 - 0.25, 0.42], color: i % 4 ? '#5fae48' : '#ffb6d6', jitter: 0.1, sway: 0.04 });
+    arch.add(E.geo.icosphere(0.18, 1, true), { pos: [Math.cos(a + 0.09) * 6.5, 7 + Math.sin(a + 0.09) * 6.5, -0.38], color: i % 3 ? '#6cc256' : '#fff2a0', jitter: 0.1 });
   }
 
   const isleMat = propMaterial({ roughness: 0.85, bob: 0.9, bobSpeed: 0.45 });

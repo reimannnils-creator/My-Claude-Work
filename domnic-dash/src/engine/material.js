@@ -4,6 +4,7 @@ import { Texture } from './texture.js';
 import { PRELUDE, COMMON, OUTPUT, SURFACE_VS, SURFACE_FS, POINTS_VS, POINTS_FS, DEPTH_VS, DEPTH_FS } from './glsl.js';
 
 let matId = 1;
+const DERIV_USE = /\b(dFdx|dFdy|fwidth)\s*\(/;
 const DERIV_EXT = '#ifdef GL_OES_standard_derivatives\n#extension GL_OES_standard_derivatives : enable\n#endif\n';
 const toColor = (v, def) => (v === undefined || v === null ? new Color(def) : v instanceof Color ? v.clone() : new Color(v));
 
@@ -234,9 +235,13 @@ export function buildSource(mat, bits, ctx) {
   if (ctx.depth) {
     const hk = mat.hooks && (mat.isLitMaterial || mat.isUnlitMaterial) ? prepHooks(mat) : null;
     const alphaMap = mat.map && mat.alphaTest > 0 && !mat.isShaderMaterial;
-    const d = defs([inst, alphaMap && 'USE_ALPHAMAP', ctx.packed && 'SHADOW_PACKED']);
+    // Standard-Matrizen nur deklarieren, wenn die Hooks sie nicht selbst deklarieren (keine Doppeldeklaration)
+    const head = hk ? hk.vh : '';
+    let std = '';
+    for (const n of ['viewMatrix', 'projectionMatrix', 'normalMatrix']) if (!declared(head, n)) std += 'uniform mat4 ' + n + ';\n';
+    const d = defs([inst, alphaMap && 'USE_ALPHAMAP', ctx.packed && 'SHADOW_PACKED', 'DASHGL_DEPTH 1', /projectionMatrix/.test(std) && 'DASHGL_HAS_PROJ 1']);
     let vs = d + PRELUDE + DEPTH_VS, fs = d + PRELUDE + DEPTH_FS;
-    vs = vs.replace('/*HOOK_VERTEX_HEAD*/', hk ? hk.vh : '').replace('/*HOOK_VERTEX*/', hk ? hk.v : '');
+    vs = vs.replace('/*DEPTH_STD*/', std).replace('/*HOOK_VERTEX_HEAD*/', head).replace('/*HOOK_VERTEX*/', hk ? hk.v : '');
     return { vs, fs };
   }
   if (mat.isShaderMaterial) return buildShaderMaterial(mat, bits, ctx);
@@ -249,8 +254,9 @@ export function buildSource(mat, bits, ctx) {
   }
   const lit = !!mat.isLitMaterial;
   const hk = prepHooks(mat);
+  const hookDeriv = ctx.derivatives && DERIV_USE.test(hk.fh + hk.f + hk.fe);
   const d = defs([
-    'DD_OUT ' + ctx.out, lit && 'LIT', inst,
+    'DD_OUT ' + ctx.out, lit && 'LIT', inst, 'DASHGL_HAS_PROJ 1', ctx.derivatives && 'DASHGL_DERIVATIVES 1',
     bits & B.MAP && 'USE_MAP', bits & B.MSRGB && 'MAP_SRGB', bits & B.EMAP && 'USE_EMISSIVEMAP', bits & B.ESRGB && 'EMAP_SRGB',
     bits & B.NMAP && 'USE_NORMALMAP', bits & B.RMAP && 'USE_ROUGHMAP', bits & B.FLAT && 'USE_FLAT',
     bits & B.VCOL && 'USE_VCOLOR', bits & B.ATEST && 'USE_ALPHATEST', bits & B.FOG && 'USE_FOG', bits & B.NOBEND && 'NO_BEND',
@@ -262,7 +268,7 @@ export function buildSource(mat, bits, ctx) {
   const vs = d + PRELUDE + SURFACE_VS.replace('/*HOOK_VERTEX_HEAD*/', hk.vh).replace('/*HOOK_VERTEX*/', hk.v);
   const fs = (ctx.derivatives ? DERIV_EXT : '') + d + PRELUDE +
     SURFACE_FS.replace('/*HOOK_FRAGMENT_HEAD*/', hk.fh).replace('/*HOOK_FRAGMENT*/', hk.f).replace('/*HOOK_FRAGMENT_END*/', hk.fe);
-  return { vs, fs, es3: !!(bits & (B.NMAP | B.FLAT)) };
+  return { vs, fs, es3: !!(bits & (B.NMAP | B.FLAT)) || hookDeriv };
 }
 
 // Eigene Shader: Standard-Attribute/Uniforms ergänzen (sofern nicht selbst deklariert), Ausgabe einhüllen
@@ -281,7 +287,7 @@ const stripPrecision = (s) => s.replace(/^\s*precision\s+\w+\s+(float|int)\s*;\s
 
 function buildShaderMaterial(mat, bits, ctx) {
   const userDefs = Object.entries(mat.defines || {}).map(([k, v]) => (v === true || v === '' ? k : v === false ? null : k + ' ' + v));
-  const d = defs(['DD_OUT ' + ctx.out, ctx.instanced && 'INSTANCED', bits & B.NOBEND && 'NO_BEND', bits & B.ADD && 'ADDITIVE', ...userDefs]);
+  const d = defs(['DD_OUT ' + ctx.out, ctx.instanced && 'INSTANCED', bits & B.NOBEND && 'NO_BEND', bits & B.ADD && 'ADDITIVE', ctx.derivatives && 'DASHGL_DERIVATIVES 1', ...userDefs]);
   let v = stripPrecision(mat.vertex), f = stripPrecision(mat.fragment);
   let vInst = '';
   if (ctx.instanced) {

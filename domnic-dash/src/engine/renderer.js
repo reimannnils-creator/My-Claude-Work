@@ -239,7 +239,7 @@ export class Renderer {
     this._pv.multiplyMatrices(camera.projectionMatrix, camera.viewMatrix);
     this._frustum.setFromMatrix(this._pv);
     this._nItems = 0;
-    this._opaque.length = 0; this._transparent.length = 0; this._casters.length = 0;
+    this._nOp = 0; this._nTr = 0; this._nCa = 0; // Listen behalten ihren Speicher (kein length = 0)
     this.info.culled = 0;
     this._ve = camera.viewMatrix.elements;
     this._bendK = Math.sqrt(bend.h * bend.h + bend.v * bend.v);
@@ -269,7 +269,7 @@ export class Renderer {
     if (this._wantShadow && node.castShadow && !node.isPoints && mat.colorWrite !== false && !(mat.isTransparent && mat.depthWrite === false)) {
       const it = this._item(node, geo, mat);
       it.cx = cx; it.cy = cy; it.cz = cz; it.r = bs ? r : -1;
-      this._casters.push(it);
+      this._casters[this._nCa++] = it;
     }
     // gebogene Mitte + Ausdehnung durch Biegung
     let bx = cx, by = cy;
@@ -283,7 +283,7 @@ export class Renderer {
     const vz = ve[2] * bx + ve[6] * by + ve[10] * cz + ve[14];
     const it = this._item(node, geo, mat);
     it.z = -vz;
-    if (mat.isTransparent) this._transparent.push(it); else this._opaque.push(it);
+    if (mat.isTransparent) this._transparent[this._nTr++] = it; else this._opaque[this._nOp++] = it;
   }
   _item(node, geo, mat) {
     let it = this._items[this._nItems];
@@ -378,8 +378,11 @@ export class Renderer {
     const u = prog.uniforms;
     let r;
     if ((r = u.get('modelMatrix'))) core.setUniform(r, node.matrixWorld);
+    // gespiegelte Knoten (negative Determinante): Vorderseite im Uhrzeigersinn
+    const we = node.matrixWorld.elements;
+    core.setFrontFaceCW(we[0] * (we[5] * we[10] - we[6] * we[9]) - we[1] * (we[4] * we[10] - we[6] * we[8]) + we[2] * (we[4] * we[9] - we[5] * we[8]) < 0);
+    if ((r = u.get('normalMatrix'))) core.setUniform(r, this._nm.makeNormalMatrix(node.matrixWorld));
     if (!depthPass) {
-      if ((r = u.get('normalMatrix'))) core.setUniform(r, this._nm.makeNormalMatrix(node.matrixWorld));
       if ((r = u.get('modelViewMatrix'))) core.setUniform(r, this._mv.multiplyMatrices(this._g.viewMatrix, node.matrixWorld));
       if ((r = u.get('uRecvShadow'))) core.setUniform(r, node.receiveShadow && this._shadowActive ? 1 : 0);
       this._bindMaterial(prog, mat, node);
@@ -406,11 +409,17 @@ export class Renderer {
         if (idx) core.inst.elements(mode, count, type, off, n); else core.inst.arrays(mode, start, count, n);
       } else {
         // ohne Instancing-Erweiterung: Instanz-Werte als konstante Attribute, einzeln zeichnen
-        const a = im.instanceMatrix, c = im.instanceColor;
+        const a = im.instanceMatrix, c = im.instanceColor, lay = prog.layout, ias = im.instanceAttributes;
         for (let i = 0; i < n; i++) {
           const o = i * 16;
           for (let k = 0; k < 4; k++) gl.vertexAttrib4f(4 + k, a[o + k * 4], a[o + k * 4 + 1], a[o + k * 4 + 2], a[o + k * 4 + 3]);
           if (c) gl.vertexAttrib3f(8, c[i * 3], c[i * 3 + 1], c[i * 3 + 2]);
+          for (let k = 0; k < lay.length; k++) {
+            const ia = ias[lay[k].name];
+            if (!ia || geo.attributes[lay[k].name]) continue;
+            const v = ia.array, q = i * ia.itemSize, sz = ia.itemSize;
+            gl.vertexAttrib4f(lay[k].loc, v[q], sz > 1 ? v[q + 1] : 0, sz > 2 ? v[q + 2] : 0, sz > 3 ? v[q + 3] : 1);
+          }
           if (idx) gl.drawElements(mode, count, type, off); else gl.drawArrays(mode, start, count);
         }
         for (let k = 0; k < 4; k++) gl.vertexAttrib4f(4 + k, k === 0 ? 1 : 0, k === 1 ? 1 : 0, k === 2 ? 1 : 0, k === 3 ? 1 : 0);
@@ -432,6 +441,11 @@ export class Renderer {
     const g = core.setupShadowRT(this._shadowHolder, size);
     this._shadowDepthOnly = !g.packed;
     this._ctx.packed = g.packed;
+    // shadow.autoUpdate = false: Schattenkarte nur bei shadow.needsUpdate neu zeichnen (z. B. ruhige Menüs)
+    if (sh.autoUpdate === false && !sh.needsUpdate && g.valid && this._shadowSun === sun) return;
+    sh.needsUpdate = false;
+    g.valid = true;
+    this._shadowSun = sun;
     // Licht-Kamera: feste Drehung (nur von der Richtung abhängig), Fenster auf Texel-Raster um shadow.center
     const dir = this._v.copy(sun.direction).normalize();
     const up = Math.abs(dir.y) > 0.99 ? this._v2.set(0, 0, 1) : this._v2.set(0, 1, 0);
@@ -460,7 +474,7 @@ export class Renderer {
     this._pass++;
     let n = 0;
     const list = this._casters;
-    for (let i = 0; i < list.length; i++) {
+    for (let i = 0; i < this._nCa; i++) {
       const it = list[i];
       if (it.r >= 0 && !this._lightFrustum.intersectsSphere(it.cx, it.cy, it.cz, it.r)) continue;
       const prog = this._program(it.mat, it.node.isInstancedMesh ? 3 : 2);
@@ -512,7 +526,7 @@ export class Renderer {
     this._collect(scene, camera, wantShadow);
     this._shadowActive = false;
     this._ctx.taps = 0;
-    if (wantShadow && this._casters.length) {
+    if (wantShadow && this._nCa) {
       this._shadowPass(scene);
       this._shadowActive = true;
       this._ctx.taps = q.taps;
@@ -531,13 +545,13 @@ export class Renderer {
     this._clear(scene, outMode, this._clearAlpha ?? 1);
     // Szene
     this._pass++;
-    const op = this._opaque, tr = this._transparent;
-    for (let i = 0; i < op.length; i++) { const it = op[i]; it.prog = this._program(it.mat, it.node.isInstancedMesh ? 1 : 0); it.progId = it.prog.id; }
-    sortInPlace(op, sortOpaque);
-    for (let i = 0; i < op.length; i++) this._drawItem(op[i], op[i].prog, false);
-    if (tr.length) {
-      sortInPlace(tr, sortTransparent);
-      for (let i = 0; i < tr.length; i++) { const it = tr[i]; this._drawItem(it, this._program(it.mat, it.node.isInstancedMesh ? 1 : 0), false); }
+    const op = this._opaque, tr = this._transparent, nOp = this._nOp, nTr = this._nTr;
+    for (let i = 0; i < nOp; i++) { const it = op[i]; it.prog = this._program(it.mat, it.node.isInstancedMesh ? 1 : 0); it.progId = it.prog.id; }
+    sortInPlace(op, sortOpaque, 0, nOp - 1);
+    for (let i = 0; i < nOp; i++) this._drawItem(op[i], op[i].prog, false);
+    if (nTr) {
+      sortInPlace(tr, sortTransparent, 0, nTr - 1);
+      for (let i = 0; i < nTr; i++) { const it = tr[i]; this._drawItem(it, this._program(it.mat, it.node.isInstancedMesh ? 1 : 0), false); }
     }
     core.setColorMask(true);
     core.setDepth(true, true);
@@ -547,7 +561,7 @@ export class Renderer {
       core.resolveRT(rt);
       let bloom = null;
       if (q.bloom && this.post.bloomStrength > 0) bloom = this._post.bloom(rt.texture, W, H, this.post, q);
-      this._post.composite(rt.texture, bloom, this.post, this._outFb ?? null, W, H, this.time, !!this._clearAlpha0);
+      this._post.composite(rt.texture, bloom, this.post, this._outFb || null, W, H, this.time, this._clearAlpha0 ? (this._glowAlpha ? 2 : 1) : 0);
     } else this._post.overlay(this.post, W, H, this.time);
     this._finish();
   }
@@ -558,7 +572,7 @@ export class Renderer {
   _clear(scene, outMode, alpha) {
     const gl = this.gl, bg = scene.background;
     let r = 0, g = 0, b = 0;
-    if (bg) {
+    if (bg && !this._clearAlpha0) {
       r = bg.r; g = bg.g; b = bg.b;
       if (outMode === 1) { r = encodeJS(r); g = encodeJS(g); b = encodeJS(b); }
       else if (outMode === 2) { const e = this.post.exposure, s = Color.linearToSrgb; r = s(Math.min(1, tonemapJS(r * e))); g = s(Math.min(1, tonemapJS(g * e))); b = s(Math.min(1, tonemapJS(b * e))); }
@@ -570,7 +584,8 @@ export class Renderer {
   }
 
   // Alle Programme der Szene vorab bauen (vermeidet Ruckler beim ersten Sichtbarwerden)
-  compile(scene, camera) {
+  // opts: { includeInvisible = true, materials: [], instanced: false }
+  compile(scene, camera, opts = {}) {
     if (this.contextLost) return;
     const q = this.q, core = this.core, sun = scene.sun;
     const outMode = q.post ? (core.hdr ? 0 : 1) : 2;
@@ -579,12 +594,17 @@ export class Renderer {
     const shadows = q.shadowSize > 0 && sun && sun.castShadow;
     if (shadows) { const g = core.setupShadowRT(this._shadowHolder, Math.min(q.shadowSize, core.maxTexSize)); this._ctx.packed = g.packed; this._ctx.taps = q.taps; }
     else this._ctx.taps = 0;
-    scene.traverse((n) => {
+    const visit = (n) => {
       if (!n.material || !n.geometry) return;
       const inst = n.isInstancedMesh;
       this._program(n.material, inst ? 1 : 0);
       if (shadows && n.castShadow && !n.isPoints) this._program(n.material, inst ? 3 : 2);
-    });
+    };
+    if (opts.includeInvisible === false) scene.traverseVisible(visit); else scene.traverse(visit);
+    for (const m of opts.materials || []) {
+      this._program(m, opts.instanced ? 1 : 0);
+      if (shadows && !m.isPointsMaterial) this._program(m, opts.instanced ? 3 : 2);
+    }
     this._finish();
   }
 
@@ -599,11 +619,20 @@ export class Renderer {
     this._offRT = this._offRT || new RenderTarget(w, h, { float: true, msaa: 0, depth: true });
     this._outFb = og.fb;
     this._clearAlpha0 = !!opts.transparent;
+    this._glowAlpha = opts.glowAlpha !== false;
+    // Bildschirm-Effekte (Speedlines, Blitz, Vignette, Körnung) gehören nicht ins Vorschaubild
+    const p = this._postSettings, saved = { speed: p.speed, flashAlpha: p.flashAlpha, aberration: p.aberration, grain: p.grain, vignette: p.vignette };
+    p.speed = 0; p.flashAlpha = 0; p.aberration = 0; p.grain = 0; p.vignette = 0;
+    if (opts.post) this.post = opts.post;
     const real = this.canvas, q = this.q;
     this.canvas = { width: w, height: h }; // Durchlauf in Wunschgröße
     if (!q.post) this.q = QUALITY.high;
+    const dyn = this.dynamicResolution; this.dynamicResolution = false;
     try { this.render(scene, camera); }
-    finally { this.canvas = real; this.q = q; this._outFb = null; this._clearAlpha0 = false; }
+    finally {
+      this.canvas = real; this.q = q; this._outFb = null; this._clearAlpha0 = false; this.dynamicResolution = dyn;
+      Object.assign(p, saved);
+    }
     core.bindFramebuffer(og.fb);
     const px = new Uint8Array(w * h * 4);
     gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);

@@ -100,7 +100,7 @@ uniform vec4 uP2;       // Vignette, Speed, Aberration, Körnung
 uniform vec3 uTint;
 uniform vec3 uVigColor; // sRGB
 uniform vec4 uFlash;    // sRGB + Alpha
-uniform vec2 uMode;     // x: Bloom vorhanden, y: Alpha aus Szene übernehmen
+uniform vec3 uMode;     // x: Bloom vorhanden, y: Alpha aus Szene, z: Leuchtendes zählt als Deckkraft
 varying vec2 vUv;
 ${IO}
 void main() {
@@ -136,18 +136,25 @@ void main() {
     float ang = atan(pa.y, pa.x) * 25.0;
     float seg = floor(ang);
     float h = hash12(vec2(seg, floor(uTime * 16.0)));
-    float th = 1.0 - 0.32 * speed;
+    float th = 1.0 - 0.4 * speed;
     float on = clamp((h - th) / max(1.0 - th, 1e-3), 0.0, 1.0);
-    float w = 1.0 - smoothstep(0.08, 0.4, abs(fract(ang) - 0.5) * 2.0 * (0.6 + r));
-    col = mix(col, vec3(1.0), on * w * smoothstep(0.35, 0.95, r) * speed * 0.7);
+    float w = 1.0 - smoothstep(0.06, 0.35, abs(fract(ang) - 0.5) * 2.0 * (0.6 + r));
+    col = mix(col, vec3(1.0), clamp(on * 1.6, 0.0, 1.0) * w * smoothstep(0.3, 0.9, r) * speed * 0.85);
   }
   float v = smoothstep(0.3, 1.0, r * 1.05);
   col = mix(col, uVigColor, clamp(v * v * uP2.x * 1.6, 0.0, 1.0));
   col = mix(col, uFlash.rgb, uFlash.a);
-  float n = hash12(gl_FragCoord.xy + fract(uTime * 7.31) * 157.0);
-  col += (n - 0.5) * uP2.w * 0.14;
-  col += (hash12(gl_FragCoord.yx * 1.37 + 3.1) + n - 1.0) / 255.0;
-  float alpha = uMode.y > 0.5 ? clamp(texture2D(tScene, uv).a + l * 0.0, 0.0, 1.0) : 1.0;
+  float alpha = 1.0;
+  if (uMode.y > 0.5) {
+    // transparentes Bild: Hintergrund ist schwarz -> Farbe wirkt vormultipliziert; Glühen (additiv) erhält Deckkraft
+    float a0 = clamp(texture2D(tScene, uv).a, 0.0, 1.0);
+    alpha = uMode.z > 0.5 ? max(a0, clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0)) : a0;
+    col = clamp(col / max(alpha, 1e-3), 0.0, 1.0);
+  } else {
+    float n = hash12(gl_FragCoord.xy + fract(uTime * 7.31) * 157.0);
+    col += (n - 0.5) * uP2.w * 0.14;
+    col += (hash12(gl_FragCoord.yx * 1.37 + 3.1) + n - 1.0) / 255.0;
+  }
   gl_FragColor = vec4(col, alpha);
 }
 `;
@@ -281,7 +288,7 @@ export class Post {
     const vc = post.vignetteColor, fc = post.flashColor;
     this._set(p, 'uVigColor', this._v3(srgb(vc.r), srgb(vc.g), srgb(vc.b)));
     this._set(p, 'uFlash', this._v4set(srgb(fc.r), srgb(fc.g), srgb(fc.b), Math.max(0, Math.min(1, post.flashAlpha))));
-    this._set(p, 'uMode', this._v2(bloom ? 1 : 0, alphaFromScene ? 1 : 0));
+    this._set(p, 'uMode', this._v3(bloom ? 1 : 0, alphaFromScene ? 1 : 0, alphaFromScene === 2 ? 1 : 0));
     this._quad(p);
   }
   // nur für den Direkt-Pfad (low): Vignette/Blitz/Speedlines überblenden

@@ -90,6 +90,8 @@ export class GLCore {
     this.aniso = ext('EXT_texture_filter_anisotropic') || ext('WEBKIT_EXT_texture_filter_anisotropic');
     this.maxAniso = this.aniso ? gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1;
     this.maxAttribs = gl.getParameter(gl.MAX_VERTEX_ATTRIBS);
+    // Uploads/Neuanlagen laufen auf einer eigenen Einheit, damit Sampler-Bindungen nicht überschrieben werden
+    this.uploadUnit = Math.min(16, gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS)) - 1;
     this.maxTexSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
     const ps = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE);
     this.maxPointSize = ps ? ps[1] : 64;
@@ -104,7 +106,7 @@ export class GLCore {
 
   _resetState() {
     const gl = this.gl;
-    this.st = { prog: null, fb: undefined, vp: [0, 0, 0, 0], blend: -1, dt: -1, dw: -1, cull: -1, po: -1, cm: -1, vao: undefined, unit: -1 };
+    this.st = { prog: null, fb: undefined, vp: [0, 0, 0, 0], blend: -1, dt: -1, dw: -1, cull: -1, po: -1, cm: -1, vao: undefined, unit: -1, cw: false };
     this.boundTex = new Array(16).fill(null);
     this.enabledAttr = new Uint8Array(32);
     this.divisors = new Uint8Array(32);
@@ -152,12 +154,10 @@ export class GLCore {
 
   _makeTex1(r, g, b, a) {
     const gl = this.gl, t = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, t);
+    this._scratchBind(t);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([r, g, b, a]));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.bindTexture(gl.TEXTURE_2D, null);
-    this.st.unit = -1;
     return t;
   }
 
@@ -206,6 +206,14 @@ export class GLCore {
   setColorMask(on) { if (this.st.cm !== on) { this.gl.colorMask(on, on, on, on); this.st.cm = on; } }
   bindVAO(v) { if (this.vaoApi && this.st.vao !== v) { this.vaoApi.bind(v); this.st.vao = v; } }
   activeUnit(u) { if (this.st.unit !== u) { this.gl.activeTexture(this.gl.TEXTURE0 + u); this.st.unit = u; } }
+  _scratchBind(h) {
+    const u = this.uploadUnit;
+    this.activeUnit(u);
+    this.gl.bindTexture(this.gl.TEXTURE_2D, h);
+    this.boundTex[u] = h;
+  }
+  // Spiegelung (negative Determinante): Umlaufsinn der Vorderseite drehen
+  setFrontFaceCW(cw) { if (this.st.cw !== cw) { this.gl.frontFace(cw ? this.gl.CW : this.gl.CCW); this.st.cw = cw; } }
   bindTexHandle(unit, h) {
     if (this.boundTex[unit] === h) return;
     this.activeUnit(unit);
@@ -227,9 +235,7 @@ export class GLCore {
   }
   _uploadTex(tex, g) {
     const gl = this.gl, src = tex.source;
-    this.activeUnit(0);
-    gl.bindTexture(gl.TEXTURE_2D, g.h);
-    this.boundTex[0] = g.h;
+    this._scratchBind(g.h);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !!tex.flipY);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, !!tex.premultiplyAlpha);
     const w = src.width, h = src.height;
@@ -276,8 +282,7 @@ export class GLCore {
     g = rt._gpu = { gen: this.gen, ver: rt._ver, w: rt.width, h: rt.height };
     const hdr = rt.float ? this.hdr : null;
     g.tex = gl.createTexture();
-    this.activeUnit(0);
-    gl.bindTexture(gl.TEXTURE_2D, g.tex); this.boundTex[0] = g.tex;
+    this._scratchBind(g.tex);
     gl.texImage2D(gl.TEXTURE_2D, 0, hdr ? hdr.internal : gl.RGBA, rt.width, rt.height, 0, gl.RGBA, hdr ? hdr.type : gl.UNSIGNED_BYTE, null);
     const lin = rt.filter !== 'nearest';
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, lin ? gl.LINEAR : gl.NEAREST);
@@ -352,8 +357,7 @@ export class GLCore {
     const gl = this.gl;
     if (g && g.gen === this.gen) this._freeRT(g);
     g = sh._gpu = { gen: this.gen, size, packed: false };
-    this.activeUnit(0);
-    const mk = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); this.boundTex[0] = t; return t; };
+    const mk = () => { const t = gl.createTexture(); this._scratchBind(t); return t; };
     const params = () => {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
@@ -417,7 +421,8 @@ export class GLCore {
     const gl = this.gl;
     let g = mesh._gpuInst;
     if (!g || g.gen !== this.gen) { g = mesh._gpuInst = { gen: this.gen, mbuf: gl.createBuffer(), cbuf: null, ver: -1, mlen: 0, clen: 0 }; this.stats.buffers++; mesh._dirtyMin = 0; mesh._dirtyMax = mesh.maxCount - 1; mesh._cDirtyMin = 0; mesh._cDirtyMax = mesh.maxCount - 1; }
-    if (g.ver === mesh._ver && !(mesh.instanceColor && !g.cbuf)) return g;
+    if (g.ver === mesh._ver && !(mesh.instanceColor && !g.cbuf) && g.ia === mesh._iaStruct) return g;
+    g.ia = mesh._iaStruct;
     const m = mesh.instanceMatrix;
     gl.bindBuffer(gl.ARRAY_BUFFER, g.mbuf);
     if (g.mlen !== m.byteLength) { gl.bufferData(gl.ARRAY_BUFFER, m, gl.DYNAMIC_DRAW); g.mlen = m.byteLength; }
@@ -437,6 +442,19 @@ export class GLCore {
         if (hi >= lo) this._sub(c, lo * 3, (hi - lo + 1) * 3);
       }
       mesh._cDirtyMin = Infinity; mesh._cDirtyMax = -1;
+    }
+    const ia = mesh.instanceAttributes;
+    for (const name in ia) {
+      const a = ia[name], arr = a.array;
+      if (!a._gpu || a._gpu.gen !== this.gen) { a._gpu = { gen: this.gen, buf: gl.createBuffer(), len: 0 }; this.stats.buffers++; }
+      gl.bindBuffer(gl.ARRAY_BUFFER, a._gpu.buf);
+      if (a._gpu.len !== arr.byteLength) { gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW); a._gpu.len = arr.byteLength; }
+      else {
+        let lo = a.lo, hi = a.hi;
+        if (hi < lo) { lo = 0; hi = mesh.count - 1; }
+        if (hi >= lo) this._sub(arr, lo * a.itemSize, (hi - lo + 1) * a.itemSize);
+      }
+      a.lo = Infinity; a.hi = -1;
     }
     g.ver = mesh._ver;
     return g;
@@ -467,21 +485,21 @@ export class GLCore {
       const holder = imesh || geo;
       const cache = holder._vaos || (holder._vaos = new Map());
       let e = cache.get(prog.layoutKey);
-      if (!e || e.gen !== this.gen || e.struct !== geo._struct || e.geo !== geo || (imesh && e.hasCol !== !!ig.cbuf)) {
+      if (!e || e.gen !== this.gen || e.struct !== geo._struct || e.geo !== geo || (imesh && (e.hasCol !== !!ig.cbuf || e.ia !== imesh._iaStruct))) {
         if (e && e.gen === this.gen) { this.bindVAO(null); this.vaoApi.del(e.vao); }
-        e = { gen: this.gen, struct: geo._struct, geo, vao: this.vaoApi.create(), hasCol: imesh ? !!ig.cbuf : false };
+        e = { gen: this.gen, struct: geo._struct, geo, vao: this.vaoApi.create(), hasCol: imesh ? !!ig.cbuf : false, ia: imesh ? imesh._iaStruct : 0 };
         cache.set(prog.layoutKey, e);
         this.bindVAO(e.vao);
-        this._pointers(geo, layout, ig, true);
+        this._pointers(geo, layout, ig, true, imesh);
         if (geo.index) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, geo.index._gpu.buf);
       } else this.bindVAO(e.vao);
     } else {
-      this._pointers(geo, layout, ig, false);
+      this._pointers(geo, layout, ig, false, imesh);
       if (geo.index) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, geo.index._gpu.buf);
     }
     return ig;
   }
-  _pointers(geo, layout, ig, fresh) {
+  _pointers(geo, layout, ig, fresh, imesh) {
     const gl = this.gl, en = this.enabledAttr;
     const want = this._want || (this._want = new Uint8Array(32));
     want.fill(0);
@@ -506,7 +524,16 @@ export class GLCore {
         continue;
       }
       const a = geo.attributes[name];
-      if (!a) continue;
+      if (!a) {
+        // eigenes Instanz-Attribut (InstancedMesh.setInstanceAttribute)
+        const ia = imesh && this.inst ? imesh.instanceAttributes[name] : null;
+        if (!ia || !ia._gpu) continue;
+        gl.bindBuffer(gl.ARRAY_BUFFER, ia._gpu.buf);
+        gl.enableVertexAttribArray(loc); want[loc] = 1;
+        gl.vertexAttribPointer(loc, ia.itemSize, gl.FLOAT, false, 0, 0);
+        this.inst.divisor(loc, 1); this.divisors[loc] = 1;
+        continue;
+      }
       gl.bindBuffer(gl.ARRAY_BUFFER, a._gpu.buf);
       const arr = a.array;
       const type = arr instanceof Float32Array ? gl.FLOAT : arr instanceof Uint8Array ? gl.UNSIGNED_BYTE : arr instanceof Int8Array ? gl.BYTE :

@@ -164,7 +164,7 @@ export function createSkyMaterial({ env = false } = {}) {
           float thr = 1.0 - u_clouds;
           cloudA = smoothstep(thr * 0.75, thr * 0.75 + u_cloudSharp, n * 0.95);
           vec2 sdir = normalize(uSunDir.xz + 1e-4) * 0.12;
-          float n2 = dd_fbm(uv + sdir);
+          float n2 = dd_fbm3o(uv + sdir) * 0.875;
           float lightAmt = clamp(0.55 + (n - n2) * 4.0, 0.0, 1.0);
           vec3 cc = mix(u_cloudShade, u_cloudLit, lightAmt);
           cc += u_sunColor * pow(sunF, 6.0) * 0.6 * (1.0 - cloudA * 0.6);
