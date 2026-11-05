@@ -9,6 +9,26 @@ und besiegst den Boss **VEKTOR**. Das Spiel läuft komplett **offline**. Es hat 
 `dist/domnic-dash-offline.html` doppelklicken. Alles steckt in dieser einen Datei: eigene 3D-Engine, Grafik, Sound und Musik.
 Die Datei braucht kein Internet und lädt nichts nach. Am besten in Chrome oder Edge spielen.
 
+## Inhalt
+
+- **13 Kugeln**, alle mit eigenem Material, animiertem Gesicht und eigener Fähigkeit: Domnic, Magma, Frost, Volt, Toxin, Chrom, Nebula, Aurum, Gridline, Disco, Prisma, Solaris und Phantom.
+- **6 Zonen**, die während eines Laufs mit Zonen-Tor wechseln: Sonnenriff, Kristallschlucht, Neon-Boulevard, Glutwerk, Wolkenhain und Frostgipfel.
+- **Gameplay:**
+  - 3 Spuren, Sprung, Schrumpf-Roll, Homing-Angriff mit Ketten und Dash.
+  - Federn mit Luft-Tricks, Schanzen, Speed-Pads und Loopings.
+  - 4 Bot-Typen, über 50 Hindernis-Muster, alle auf Fairness geprüft.
+- **Boss VEKTOR:** Minen, Laser, Überhitzen und eine Wisch-Folge (QTE), drei Treffer zum Sieg.
+- **Power-ups:** Magnet, Schild, x2-Punkte, Dash-Füllung und Mega-Splitter. Vor dem Lauf gibt es Boosts (Turbostart, Schutzblase, Punkte-Turbo).
+- **Meta-Systeme:**
+  - 50 Missionen mit Rang-Multiplikator bis ×50.
+  - 38 Erfolge, 7-Tage-Kalender und ein tägliches Glücksrad.
+  - Lokale Rangliste mit Rivalen und Statistiken.
+  - Shop mit Upgrades.
+  - Tutorial beim ersten Start.
+- **Sound:** 44 Effekte und 9 eigene Musikstücke, die der Code zur Laufzeit erzeugt.
+- **Einstellungen:** Grafikqualität (niedrig bis ultra), Lautstärke, Kamerawackeln, FPS-Anzeige, Touch-Knöpfe, Vollbild.
+- **Prüfungen:** Offline-Check und Mobil-/Touch-Check ergeben 0 Fehler und 0 Warnungen. Die Engine-Tests laufen mit 544 von 544 grün.
+
 ## Steuerung
 
 | Aktion | Tastatur | Maus | Touch | Gamepad |

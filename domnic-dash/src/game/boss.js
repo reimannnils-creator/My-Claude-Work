@@ -1,12 +1,23 @@
 // Boss VEKTOR: Warnung → Auftritt → Phase A (Minen-Formationen) → Phase B (Laser-Wellen)
 // → Phase C (Überhitzung, QTE-Wischfolge) → Treffer (Kamerafahrt, Zeitlupe) → … 3 Treffer = Sieg.
-import { laneX, JUMP, BALL_RADIUS, BOSS_EVERY } from '../core/config.js';
+import { laneX, JUMP, BALL_RADIUS, BOSS_EVERY, ZONE_LENGTH } from '../core/config.js';
 import { SCORE } from '../data/balance.js';
 import { launch } from './player.js';
 
 const WARN_DIST = 260;
 const DIRS = ['left', 'right', 'up', 'down'];
 const NAME = 'VEKTOR';
+// Darstellungs-Maßstab des Boss-Modells: wirkt in 24 m Abstand sonst zu klein (Schwachpunkt-Position skaliert mit)
+const VIEW_SCALE = 1.45;
+
+/** Boss-Termin so verschieben, dass Warnung/Auftritt nicht mit einem Zonen-Banner (Zonengrenze) zusammenfallen. */
+export function avoidZoneBoundary(at) {
+  const warnS = at - WARN_DIST;
+  const off = ((warnS % ZONE_LENGTH) + ZONE_LENGTH) % ZONE_LENGTH; // Abstand der Warnung hinter der letzten Grenze
+  if (off < 260) return at + (260 - off);                          // kurz nach der Grenze → Banner abwarten
+  if (off > ZONE_LENGTH - 120) return at + (ZONE_LENGTH - off) + 260; // kurz davor → hinter die Grenze legen
+  return at;
+}
 
 export function createBoss(G) {
   const { E } = G;
@@ -202,8 +213,10 @@ export function createBoss(G) {
     let n = B.view?.weakPoint;
     if (!n) return out.add(tmp.set(0, -0.6, 1.4));
     let guard = 0;
-    while (n && n !== root && guard++ < 8) { out.add(n.position); n = n.parent; }
-    return out;
+    tmp.set(0, 0, 0);
+    while (n && n !== root && guard++ < 8) { tmp.add(n.position); n = n.parent; }
+    const sc = root ? root.scale.x : 1;
+    return out.addScaledVector(tmp, sc);
   }
   B.weakPointPos = weakPointPos;
 
@@ -269,7 +282,7 @@ export function createBoss(G) {
     emit('defeated');
     B.count++;
     // nächster Boss: BOSS_EVERY Meter normales Laufen NACH diesem Kampf
-    run.nextBossAt = run.s + BOSS_EVERY;
+    run.nextBossAt = avoidZoneBoundary(run.s + BOSS_EVERY);
     G.audio.music?.(G.world.zone?.music || 'sunreef');
   }
 
@@ -379,6 +392,7 @@ export function createBoss(G) {
   B.updateView = (dt, time) => {
     if (!B.view || !B.view.object3d.visible) return;
     B.view.object3d.position.set(B.x, B.y, -B.d);
+    B.view.object3d.scale.setScalar(VIEW_SCALE);
     if (B.phase !== 'defeated') { const r = B.view.object3d.rotation; r.x = 0; r.y = 0; r.z = Math.sin(B.t * 0.9) * -0.08; }
     vctx.s = G.run.s; vctx.speed = G.run.speed; vctx.dist = B.d; vctx.playerX = G.p.x; vctx.phase = B.phase; vctx.hp = B.hp;
     if (B.view.update) { try { B.view.update(dt, time, vctx); } catch (e) { B.view.update = null; console.warn('[game] boss view', e); } }

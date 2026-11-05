@@ -13,21 +13,74 @@ const shardMat = (color) => cached('mat|shard|' + (color || ''), () => new E.Lit
   rim: { color: '#b8fbff', power: 2.4, intensity: 1.3 },
 }));
 
+// Alle Splitter einer Farbe teilen sich EIN InstancedMesh (1 Draw-Call statt einem pro Splitter).
+// Jeder Splitter bleibt ein eigenes, leeres Objekt (Position/Sichtbarkeit/Pooling wie bisher); die Instanz-Matrizen
+// werden beim Rendern (updateMatrixWorld der Szene) aus allen sichtbaren Splittern neu geschrieben.
+const SHARD_MAX = 512;
+const _bm = new E.Matrix4(), _bp = new E.Vector3(), _br = new E.Vector3(), _bs = new E.Vector3();
+function shardBatch(color) {
+  return cached('batch|shard|' + (color || ''), () => {
+    const mesh = new E.InstancedMesh(shardGeo(), shardMat(color), SHARD_MAX);
+    mesh.name = 'shard-batch';
+    mesh.frustumCulled = false;
+    mesh.castShadow = false;
+    mesh.count = 0;
+    const members = new Set();
+    const baseUpdate = mesh.updateMatrixWorld;
+    mesh.updateMatrixWorld = function (force) {
+      baseUpdate.call(this, force);
+      let n = 0;
+      for (const m of members) {
+        if (n >= SHARD_MAX) break;
+        const r = m.root;
+        if (!r.visible || !r.parent) continue;
+        let q = r.parent, vis = true;
+        while (q) { if (q.visible === false) { vis = false; break; } q = q.parent; }
+        if (!vis) continue;
+        const ps = r.position, rt = r.rotation, sc = r.scale;
+        if (r.parent.parent) {
+          // verschachtelt (z. B. Galerie): Eltern-Transformation einrechnen
+          _bm.compose(_bp.set(ps.x, ps.y + m.bob, ps.z), _br.set(rt.x, rt.y + m.spin, rt.z), _bs.copy(sc)).premultiply(r.parent.matrixWorld);
+          mesh.setMatrixAt(n, _bm);
+        } else {
+          mesh.setTransformAt(n, ps.x, ps.y + m.bob, ps.z, rt.x, rt.y + m.spin, rt.z, sc.x, sc.y, sc.z);
+        }
+        n++;
+      }
+      this.count = n;
+      if (n) this.needsUpdate = true;
+    };
+    return { mesh, members };
+  });
+}
+
 export function makeShard(opts) {
   const root = new E.Group();
   const mat = shardMat(opts.color);
-  const mesh = new E.Mesh(shardGeo(), mat);
-  root.add(mesh);
+  const batch = shardBatch(opts.color);
   const phase = Math.random() * Math.PI * 2;
-  mesh.rotation.y = phase;
+  const member = { root, spin: phase, bob: 0 };
+  batch.members.add(member);
+  /** Sammel-Mesh einmalig in die oberste Ebene (Szene) hängen, in der dieser Splitter liegt. */
+  function attach() {
+    let top = root.parent;
+    if (!top) return;
+    while (top.parent) top = top.parent;
+    if (batch.mesh.parent !== top) { if (batch.mesh.parent) batch.mesh.parent.remove(batch.mesh); top.add(batch.mesh); }
+  }
+  // schon beim ersten Matrix-Update der Szene (z. B. renderer.compile beim Vorwärmen) anhängen → Shader vorab gebaut
+  const baseUMW = root.updateMatrixWorld;
+  root.updateMatrixWorld = function (force) { baseUMW.call(this, force); if (!batch.mesh.parent) attach(); };
   return {
     object3d: root,
     update(dt, t) {
-      mesh.rotation.y = t * 2.6 + phase;
-      mesh.position.y = Math.sin(t * 3.1 + phase) * 0.05;
+      if (batch.mesh.parent === null || batch.mesh.parent === undefined) attach();
+      member.spin = t * 2.6 + phase;
+      member.bob = Math.sin(t * 3.1 + phase) * 0.05;
       mat.emissiveIntensity = 1.05 + 0.4 * Math.sin(t * 5.0);
     },
-    reset() { mesh.position.y = 0; },
+    reset() { member.bob = 0; },
+    dispose() { batch.members.delete(member); root.removeFromParent?.(); },
   };
 }
 

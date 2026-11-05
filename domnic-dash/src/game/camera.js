@@ -5,11 +5,13 @@ import { TUNE } from './tuning.js';
 
 // Menü-Einstellungen: dist/h = Abstand/Höhe zur Kugel, shift = seitlicher Versatz des Blickziels
 // (negativ → Kugel rechts im Bild), az = Grund-Azimut, amp = Pendel-Amplitude, fov
+// sx/sy (optional) = gewünschte Bildschirmposition der Kugel in NDC (-1..1, +y = oben) – unabhängig vom
+// Seitenverhältnis; abgestimmt auf das UI-Layout (Kugeln: Bühne links oben, Shop/Missionen: Panel rechts).
 const MENU_VIEWS = {
   main: { dist: 4.7, h: 1.25, shift: 0, lookY: 0.62, az: 0.0, amp: 0.32, fov: 52 },
-  skins: { dist: 2.55, h: 0.55, shift: -0.82, lookY: 0.5, az: 0.18, amp: 0.1, fov: 46 },
-  shop: { dist: 3.7, h: 0.95, shift: -1.25, lookY: 0.62, az: 0.25, amp: 0.12, fov: 50 },
-  missions: { dist: 4.1, h: 1.4, shift: 1.35, lookY: 0.7, az: -0.3, amp: 0.12, fov: 52 },
+  skins: { dist: 5.4, h: 0.5, sx: -0.5, sy: 0.45, az: 0.32, amp: 0.1, fov: 44 },
+  shop: { dist: 5.0, h: 0.8, sx: -0.64, sy: 0.02, az: 0.3, amp: 0.12, fov: 48 },
+  missions: { dist: 5.0, h: 0.9, sx: -0.64, sy: 0.02, az: 0.22, amp: 0.12, fov: 48 },
   other: { dist: 7.0, h: 2.6, shift: 0, lookY: 1.6, az: 0.15, amp: 0.25, fov: 58 },
 };
 
@@ -43,11 +45,19 @@ export function createCameraRig(G) {
     const az = v.az + Math.sin(rig.t * 0.23) * v.amp;
     // Kamera vor der Kugel (Kugel blickt im Menü zur Kamera, +Z), Strecke im Hintergrund
     dPos.set(bp.x + Math.sin(az) * v.dist, BALL_RADIUS + v.h, bp.z + Math.cos(az) * v.dist);
-    dLook.set(bp.x, v.lookY, bp.z);
     // rechts-Vektor in der Ebene: (fwdX, fwdZ) → rechts = (-fwdZ, fwdX)
-    let fx = dLook.x - dPos.x, fz = dLook.z - dPos.z;
+    let fx = bp.x - dPos.x, fz = bp.z - dPos.z;
     const fl = Math.hypot(fx, fz) || 1; fx /= fl; fz /= fl;
-    dLook.x += -fz * v.shift; dLook.z += fx * v.shift; // shift < 0 → Blickziel links → Kugel rechts im Bild
+    if (v.sx !== undefined) {
+      // Blickziel so versetzen, dass die Kugel bei (sx, sy) im Bild steht (passt sich dem Seitenverhältnis an)
+      const D = Math.hypot(fl, dPos.y - bp.y);
+      const t = Math.tan((v.fov * Math.PI) / 360), aspect = cam.aspect || 16 / 9;
+      const ox = -v.sx * D * t * aspect;
+      dLook.set(bp.x - fz * ox, bp.y - v.sy * D * t, bp.z + fx * ox);
+    } else {
+      dLook.set(bp.x, v.lookY, bp.z);
+      dLook.x += -fz * v.shift; dLook.z += fx * v.shift; // shift < 0 → Blickziel links → Kugel rechts im Bild
+    }
     return v.fov;
   }
 
@@ -67,11 +77,13 @@ export function createCameraRig(G) {
       const w = rig.loopW * rig.loopW * (3 - 2 * rig.loopW);
       // vor der offenen Seite des Loopings, Blick hinein; Blickziel folgt halb der Kugel
       const bp = G.ballPos;
-      tmp.set(11, 7.6, 4.2);
+      // genau seitlich in Höhe der Ring-Mitte: der nahe Stützpfeiler (x ≈ 5, z = 0, bis y 6.4) verdeckt so nur den
+      // Einfahrtspunkt ganz unten, die nahe Seitenschiene umschließt die Kugelbahn im Bild vollständig
+      tmp.set(13, 6.0, 0.6);
       dPos.lerp(tmp, w);
-      tmp.set(bp.x * 0.5, 6 + (bp.y - 6) * 0.45, -1 + bp.z * 0.45);
+      tmp.set(bp.x * 0.5, 6 + (bp.y - 6) * 0.3, -0.3 + bp.z * 0.3);
       dLook.lerp(tmp, w);
-      fov += (72 - fov) * w;
+      fov += (70 - fov) * w;
     }
     return fov;
   }
@@ -98,7 +110,13 @@ export function createCameraRig(G) {
       const bp = G.ballPos;
       boss.worldPos(tmp);
       if (boss.strike) { dPos.set(bp.x * 0.6 + 2.2, bp.y + 1.3, bp.z + 5.4); dLook.copy(tmp).lerp(bp, 0.45); fov = 60; rate = 5; rateX = 5; }
-      else { dPos.set(bp.x * 0.5, bp.y + 1.1, 5.6); dLook.copy(tmp).lerp(bp, 0.25); fov = 58; rate = 3; rateX = 3; }
+      else {
+        // QTE: Boss in der Bildmitte unter der Wisch-Anzeige (oben), Kugel im Vordergrund unten
+        // (Blick knapp über die Waagerechte → Kugel fest im unteren Drittel, Boss je nach Höhe knapp unter der Mitte)
+        dPos.set(bp.x * 0.5, bp.y + 1.6, 5.5);
+        dLook.set(tmp.x * 0.6 + bp.x * 0.4, bp.y + 1.6 + 0.06 * (5.5 - tmp.z), tmp.z);
+        fov = 56; rate = 3; rateX = 3;
+      }
     } else {
       fov = runTarget();
       if (rig.loopW > 0.05) { rate = 4; rateX = 4; }

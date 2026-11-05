@@ -126,13 +126,15 @@ export function createHUD(ui) {
     // Dash
     const d = Math.max(0, Math.min(1, p.dash || 0));
     if (Math.abs(d - shown.dash) > 0.002) { shown.dash = d; dashCircle.setAttribute('stroke-dashoffset', (C * (1 - d)).toFixed(2)); }
-    const ready = !!(p.dashReady || (d >= 0.999 && !p.dashActive));
+    const locked = !!p.dashLocked && !p.dashActive; // Bosskampf: Dash gesperrt → nicht „Bereit!“ anzeigen
+    const ready = !locked && !!(p.dashReady || (d >= 0.999 && !p.dashActive));
     const active = !!p.dashActive;
-    if (ready !== shown.ready || active !== shown.active) {
-      shown.ready = ready; shown.active = active;
+    if (ready !== shown.ready || active !== shown.active || locked !== shown.locked) {
+      shown.ready = ready; shown.active = active; shown.locked = locked;
       dashBtn.classList.toggle('ready', ready);
       dashBtn.classList.toggle('active', active);
-      dashLabel.textContent = active ? 'Dash!' : ready ? 'Bereit!' : 'Dash';
+      dashBtn.classList.toggle('locked', locked);
+      dashLabel.textContent = active ? 'Dash!' : ready ? 'Bereit!' : locked ? 'Gesperrt' : 'Dash';
     }
     // Power-ups
     const seen = new Set();
