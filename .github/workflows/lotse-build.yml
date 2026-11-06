@@ -1,0 +1,35 @@
+name: Lotse iOS Build
+on:
+  push:
+    branches: [ lotse-app ]
+  workflow_dispatch:
+env:
+  APP_DIR: lotse/Probe.swiftpm
+  SCHEME: Probe
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          XC=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          echo "Using $XC"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+          xcodebuild -showsdks
+          sw_vers
+      - name: Build (iOS Simulator)
+        run: |
+          cd "$APP_DIR"
+          xcodebuild -list || true
+          set -o pipefail
+          xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath /tmp/dd build CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/build.log | grep -E "error:|warning: |BUILD (SUCCEEDED|FAILED)" | head -600
+      - name: Upload log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: /tmp/build.log
