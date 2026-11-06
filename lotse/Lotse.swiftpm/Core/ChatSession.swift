@@ -199,7 +199,6 @@ final class ChatSession: Identifiable {
                         if st.firstTokenAt == nil {
                             st.firstTokenAt = Date()
                             st.status = nil
-                            Haptics.soft(store)
                         }
                         roundText += t
                         buffer += t
@@ -282,6 +281,9 @@ final class ChatSession: Identifiable {
         m.stats = stats
         m.error = error
         m.alternatives = alternatives
+        if !st.reasoning.isEmpty {
+            m.thoughtSeconds = max(1, (st.firstTokenAt ?? Date()).timeIntervalSince(st.startedAt))
+        }
         if let tps = stats?.tokensPerSecond, tps > 0 { m.stats?.tokensPerSecond = tps }
         else if let s = stats, let out = s.outputTokens, let secs = s.seconds, secs > 0 { m.stats?.tokensPerSecond = Double(out) / secs }
         if m.text.isEmpty && m.imageIDs.isEmpty && error == nil && m.chainRun == nil {
@@ -291,10 +293,10 @@ final class ChatSession: Identifiable {
         streaming = nil
         task = nil
         persist()
+        // Haptik nur bei Fehlern – eine normale Antwort braucht keine Rückmeldung.
         if error != nil {
             Haptics.error(store)
         } else {
-            Haptics.done(store)
             Task { await afterReply() }
         }
     }

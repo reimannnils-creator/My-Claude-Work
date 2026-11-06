@@ -178,6 +178,8 @@ struct Message: Codable, Identifiable, Equatable, Sendable {
     var alternatives: [String] = []
     var chainRun: ChainRun? = nil
     var feedback: Int = 0
+    /// Wie lange das Modell vor der Antwort nachgedacht hat (Sekunden).
+    var thoughtSeconds: Double? = nil
 }
 
 struct Conversation: Codable, Identifiable, Equatable, Sendable {

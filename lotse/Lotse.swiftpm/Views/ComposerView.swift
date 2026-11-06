@@ -37,10 +37,7 @@ struct ComposerView: View {
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            if !session.conversation.activeSkillIDs.isEmpty || session.reasoning != .off {
-                activeChips
-            }
-            VStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 0) {
                 if !session.draftAttachments.isEmpty || importing > 0 {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
@@ -51,37 +48,52 @@ struct ComposerView: View {
                             }
                             if importing > 0 {
                                 ProgressView()
-                                    .frame(width: 64, height: 64)
-                                    .background(Theme.accentFaint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .frame(width: 60, height: 60)
+                                    .background(Theme.sunken, in: RoundedRectangle(cornerRadius: Theme.radiusS, style: .continuous))
                             }
                         }
-                        .padding(.horizontal, 12)
-                        .padding(.top, 10)
+                        .padding(.horizontal, 14)
+                        .padding(.top, 14)
                     }
+                    .scrollClipDisabled()
                 }
-                HStack(alignment: .bottom, spacing: 8) {
+                if !session.conversation.activeSkillIDs.isEmpty {
+                    activeSkills
+                        .padding(.top, 10)
+                }
+                TextField(placeholder, text: $session.draft, axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .font(Typo.body)
+                    .lineLimit(1...8)
+                    .focused($focused)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 13)
+                    .padding(.bottom, 6)
+                    .submitLabel(store.settings.sendWithReturn ? .send : .return)
+                    .onSubmit { if store.settings.sendWithReturn { session.send() } }
+                    .accessibilityLabel("Nachricht")
+                HStack(spacing: 2) {
                     plusMenu
-                    TextField(placeholder, text: $session.draft, axis: .vertical)
-                        .textFieldStyle(.plain)
-                        .font(Typo.body)
-                        .lineLimit(1...7)
-                        .focused($focused)
-                        .padding(.vertical, 11)
-                        .submitLabel(store.settings.sendWithReturn ? .send : .return)
-                        .onSubmit { if store.settings.sendWithReturn { session.send() } }
+                    modelChip
+                    if session.reasoning != .off {
+                        reasoningChip
+                            .transition(.scale(scale: 0.9).combined(with: .opacity))
+                    }
+                    Spacer(minLength: 4)
                     trailingButton
                 }
-                .padding(.horizontal, 6)
-                .padding(.bottom, 4)
-                .padding(.top, session.draftAttachments.isEmpty ? 4 : 0)
+                .padding(.horizontal, 7)
+                .padding(.bottom, 7)
             }
             .glassEffect(.regular, in: .rect(cornerRadius: 26))
             .overlay(alignment: .top) {
                 if dictation.isRecording {
                     DictationLevel(level: dictation.level)
-                        .padding(.top, -14)
+                        .padding(.top, -16)
                 }
             }
+            .animation(Theme.spring, value: session.reasoning)
+            .animation(Theme.spring, value: session.conversation.activeSkillIDs)
         }
         .padding(.horizontal, 12)
         .padding(.bottom, 8)
@@ -142,7 +154,6 @@ struct ComposerView: View {
 
     private var placeholder: String {
         if dictation.isRecording { return "Ich höre zu …" }
-        if let m = session.model, m.isLocal || m.isApple { return "Nachricht (privat auf dem Gerät)" }
         return "Nachricht an \(store.settings.assistantName)"
     }
 
@@ -182,90 +193,157 @@ struct ComposerView: View {
             }
         } label: {
             Image(systemName: "plus")
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(Theme.ink)
-                .frame(width: 40, height: 40)
+                .frame(width: 38, height: 38)
                 .contentShape(Circle())
         }
         .accessibilityLabel("Anhängen und Werkzeuge")
     }
 
-    @ViewBuilder private var trailingButton: some View {
-        ZStack {
-            if session.isGenerating {
-                Button { session.stop(); Haptics.soft(store) } label: {
-                    Image(systemName: "stop.fill")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .background(Theme.ink, in: Circle())
+    /// Modellwahl direkt im Eingabefeld – Herkunft (Gerät/Cloud) immer sichtbar.
+    private var modelChip: some View {
+        Menu {
+            Section("Modell") {
+                ForEach(ModelMenuItems.quick(store: store), id: \.self) { ref in
+                    Button {
+                        session.setModel(ref)
+                        Haptics.select(store)
+                    } label: {
+                        if ref == session.model {
+                            Label(store.displayName(ref), systemImage: "checkmark")
+                        } else {
+                            Label("\(store.displayName(ref)) · \(store.providerName(ref))", systemImage: store.symbol(for: ref))
+                        }
+                    }
                 }
-                .buttonStyle(.plain)
-                .transition(.scale.combined(with: .opacity))
-                .accessibilityLabel("Antwort stoppen")
-            } else if canSend {
-                Button {
-                    if dictation.isRecording { dictation.stop() }
-                    sendBounce += 1
-                    session.send()
-                } label: {
-                    Image(systemName: "arrow.up")
-                        .symbolEffect(.bounce.up, value: sendBounce)
-                        .font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
-                        .background(Theme.accent, in: Circle())
-                }
-                .buttonStyle(.plain)
-                .transition(.scale.combined(with: .opacity))
-                .keyboardShortcut(.return, modifiers: .command)
-                .accessibilityLabel("Senden")
-            } else {
-                Button {
-                    if !dictation.isRecording { dictationBase = session.draft.isEmpty ? "" : session.draft + " " }
-                    Task { await dictation.toggle(locale: store.settings.dictationLocale) }
-                    Haptics.tap(store)
-                } label: {
-                    Image(systemName: dictation.isRecording ? "waveform" : "mic")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(dictation.isRecording ? .white : Theme.ink)
-                        .symbolEffect(.variableColor.iterative, isActive: dictation.isRecording)
-                        .frame(width: 40, height: 40)
-                        .background(dictation.isRecording ? AnyShapeStyle(Theme.danger) : AnyShapeStyle(Color.clear), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .transition(.scale.combined(with: .opacity))
-                .accessibilityLabel(dictation.isRecording ? "Diktat beenden" : "Diktieren")
             }
+            Button { router.sheet = .modelPicker } label: {
+                Label("Alle Modelle …", systemImage: "square.grid.2x2")
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: store.symbol(for: session.model))
+                    .font(.system(size: 12, weight: .semibold))
+                Text(store.displayName(session.model))
+                    .font(Typo.footnoteMedium)
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(Theme.inkTertiary)
+            }
+            .foregroundStyle(Theme.inkSecondary)
+            .padding(.horizontal, 10)
+            .frame(height: 30)
+            .background(Theme.ink.opacity(0.05), in: Capsule())
+            .frame(maxWidth: 200, alignment: .leading)
+            .contentShape(Capsule())
         }
-        .animation(Theme.quick, value: session.isGenerating)
-        .animation(Theme.quick, value: canSend)
-        .padding(.bottom, 2)
+        .accessibilityLabel("Modell: \(store.displayName(session.model))")
     }
 
-    private var activeChips: some View {
+    private var reasoningChip: some View {
+        Menu {
+            Picker("Denken", selection: $session.reasoning) {
+                ForEach(ReasoningLevel.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "brain")
+                    .font(.system(size: 11, weight: .semibold))
+                Text(session.reasoning.label)
+                    .font(Typo.footnoteMedium)
+            }
+            .foregroundStyle(Theme.accent)
+            .padding(.horizontal, 10)
+            .frame(height: 30)
+            .background(Theme.accentSoft, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .padding(.leading, 4)
+        .accessibilityLabel("Denken: \(session.reasoning.label)")
+    }
+
+    private enum TrailingMode { case stop, send, mic, recording }
+    private var trailingMode: TrailingMode {
+        if session.isGenerating { return .stop }
+        if canSend { return .send }
+        return dictation.isRecording ? .recording : .mic
+    }
+
+    /// Ein Knopf, vier Zustände: Diktat → Senden → Stopp (Symbolwechsel statt Springen).
+    private var trailingButton: some View {
+        let mode = trailingMode
+        let symbol: String = {
+            switch mode {
+            case .stop: return "stop.fill"
+            case .send: return "arrow.up"
+            case .mic: return "mic"
+            case .recording: return "waveform"
+            }
+        }()
+        let filled = mode != .mic
+        let fill: Color = mode == .stop ? Theme.ink : (mode == .recording ? Theme.danger : Theme.accent)
+        return Button {
+            switch mode {
+            case .stop:
+                session.stop()
+                Haptics.soft(store)
+            case .send:
+                if dictation.isRecording { dictation.stop() }
+                sendBounce += 1
+                Haptics.tap(store)
+                session.send()
+            case .mic, .recording:
+                if !dictation.isRecording { dictationBase = session.draft.isEmpty ? "" : session.draft + " " }
+                Task { await dictation.toggle(locale: store.settings.dictationLocale) }
+                Haptics.select(store)
+            }
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: mode == .stop ? 13 : 16, weight: filled ? .bold : .medium))
+                .foregroundStyle(filled ? Color.white : Theme.ink)
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.variableColor.iterative, isActive: mode == .recording)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(filled ? fill : Color.clear))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(mode == .send ? KeyboardShortcut(.return, modifiers: .command) : nil)
+        .animation(Theme.quick, value: mode)
+        .accessibilityLabel({
+            switch mode {
+            case .stop: return "Antwort stoppen"
+            case .send: return "Senden"
+            case .mic: return "Diktieren"
+            case .recording: return "Diktat beenden"
+            }
+        }())
+    }
+
+    private var activeSkills: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                if session.reasoning != .off {
-                    Button { session.reasoning = .off } label: {
-                        HStack(spacing: 4) {
-                            Pill(text: "Denken: \(session.reasoning.label)", symbol: "brain.head.profile")
-                        }
-                    }
-                    .buttonStyle(.plain)
-                }
                 ForEach(store.skills.filter { session.conversation.activeSkillIDs.contains($0.id) }) { sk in
                     Button { toggleSkill(sk) } label: {
-                        HStack(spacing: 4) {
-                            Pill(text: sk.name, symbol: sk.icon)
+                        HStack(spacing: 5) {
+                            Image(systemName: sk.icon).font(.system(size: 11, weight: .semibold))
+                            Text(sk.name).font(Typo.footnoteMedium)
+                            Image(systemName: "xmark").font(.system(size: 8, weight: .bold)).foregroundStyle(Theme.accent.opacity(0.6))
                         }
+                        .foregroundStyle(Theme.accent)
+                        .padding(.horizontal, 10)
+                        .frame(height: 28)
+                        .background(Theme.accentSoft, in: Capsule())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityHint("Tippen zum Entfernen")
+                    .accessibilityLabel("Skill \(sk.name) entfernen")
                 }
             }
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 14)
         }
+        .scrollClipDisabled()
     }
 
     private func toggleSkill(_ sk: Skill) {
@@ -376,8 +454,8 @@ struct AttachmentThumb: View {
                 if attachment.kind == .image {
                     StoredImage(name: attachment.storedName, folder: AppPaths.attachments)
                         .scaledToFill()
-                        .frame(width: 64, height: 64)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .frame(width: 60, height: 60)
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.radiusS, style: .continuous))
                 } else {
                     HStack(spacing: 8) {
                         Image(systemName: attachment.kind == .pdf ? "doc.richtext" : "doc.text")
@@ -389,9 +467,9 @@ struct AttachmentThumb: View {
                         }
                     }
                     .padding(.horizontal, 10)
-                    .frame(width: 180, height: 64, alignment: .leading)
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
+                    .frame(width: 180, height: 60, alignment: .leading)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusS, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.radiusS, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
                 }
             }
             if removable {

@@ -8,12 +8,14 @@ import UIKit
 struct MessageRow: View {
     var message: Message
     var session: ChatSession
+    /// Letzte KI-Antwort im Verlauf – nur sie zeigt die volle Aktionsleiste.
+    var isLast = false
 
     var body: some View {
         if message.role == .user {
             UserBubble(message: message, session: session)
         } else {
-            AssistantMessage(message: message, session: session)
+            AssistantMessage(message: message, session: session, isLast: isLast)
         }
     }
 }
@@ -44,11 +46,11 @@ struct UserBubble: View {
                     .font(Typo.body)
                     .foregroundStyle(Theme.ink)
                     .lineSpacing(3)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 11)
-                    .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .padding(.horizontal, 15)
+                    .padding(.vertical, 10)
+                    .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                     .textSelection(.enabled)
-                    .frame(maxWidth: 560, alignment: .trailing)
+                    .containerRelativeFrame(.horizontal, alignment: .trailing) { w, _ in min(w * 0.82, 560) }
                     .contextMenu {
                         Button { copy(message.text) } label: { Label("Kopieren", systemImage: "doc.on.doc") }
                         Button { editText = message.text; editing = true } label: { Label("Bearbeiten & neu senden", systemImage: "pencil") }
@@ -57,7 +59,6 @@ struct UserBubble: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
-        .padding(.leading, 40)
         .sheet(isPresented: $editing) {
             NavigationStack {
                 TextEditor(text: $editText)
@@ -91,10 +92,12 @@ func copy(_ s: String) {
 struct AssistantMessage: View {
     var message: Message
     var session: ChatSession
+    var isLast = false
     @Environment(AppStore.self) private var store
     @State private var showReasoning = false
     @State private var showStats = false
     @State private var altIndex: Int?
+    @State private var copied = false
 
     private var stream: StreamState? {
         session.streaming?.messageID == message.id ? session.streaming : nil
@@ -107,28 +110,32 @@ struct AssistantMessage: View {
         let toolCalls = st?.toolCalls ?? message.toolCalls
         let images = st?.imageIDs ?? message.imageIDs
         let chain = st?.chainRun ?? message.chainRun
-        VStack(alignment: .leading, spacing: 10) {
-            header(streaming: st != nil)
+        let runningImage = toolCalls.last(where: { $0.name == "generate_image" && ($0.status == .running || $0.status == .pending) })
+        VStack(alignment: .leading, spacing: 12) {
             if !reasoning.isEmpty {
-                ReasoningDisclosure(text: reasoning, live: st != nil && text.isEmpty, expanded: $showReasoning)
+                ReasoningDisclosure(text: reasoning, live: st != nil && text.isEmpty,
+                                    startedAt: st?.startedAt, seconds: message.thoughtSeconds,
+                                    expanded: $showReasoning)
             }
             if !toolCalls.isEmpty {
-                ToolActivityList(calls: toolCalls)
+                ToolActivityList(calls: toolCalls.filter { !($0.name == "generate_image" && $0.id == runningImage?.id) })
             }
             if let chain {
                 ChainRunCard(run: chain)
             }
+            if let runningImage {
+                ImagePlaceholder(call: runningImage)
+                    .transition(.opacity)
+            }
             if !text.isEmpty {
                 MarkdownView(text: text, streaming: st != nil)
-            } else if let st, st.isThinking, !toolCalls.contains(where: { $0.status == .running }) {
-                HStack(spacing: 10) {
-                    if let status = st.status {
-                        ShimmerText(text: status + " …")
-                    } else {
-                        TypingDots()
-                    }
+            } else if let st, st.isThinking, reasoning.isEmpty, !toolCalls.contains(where: { $0.status == .running }) {
+                if let status = st.status {
+                    ShimmerText(text: status + " …")
+                        .padding(.vertical, 4)
+                } else {
+                    TypingDots()
                 }
-                .padding(.vertical, 4)
             }
             if let status = st?.status, !text.isEmpty, !toolCalls.contains(where: { $0.status == .running }) {
                 ShimmerText(text: status + " …")
@@ -142,14 +149,15 @@ struct AssistantMessage: View {
                 }
             }
             if st == nil {
-                actions
-                    .padding(.top, 2)
+                footer
+                    .padding(.top, -2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(Theme.spring, value: runningImage?.id)
         .sheet(isPresented: $showStats) {
             StatsSheet(message: message)
-                .presentationDetents([.height(320)])
+                .presentationDetents([.height(340)])
         }
     }
 
@@ -158,156 +166,178 @@ struct AssistantMessage: View {
         return message.text
     }
 
-    private func header(streaming: Bool) -> some View {
-        HStack(spacing: 7) {
-            Image(systemName: store.symbol(for: message.modelRef))
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 22, height: 22)
-                .background(Theme.accent.gradient, in: Circle())
-            Text(message.modelLabel ?? store.settings.assistantName)
-                .font(Typo.captionStrong)
+    /// „Claude Sonnet 5.5 · Anthropic“ – woher die Antwort kommt, leise unter jeder Antwort.
+    private var originLabel: String {
+        let name = message.modelLabel ?? store.settings.assistantName
+        let place = store.providerName(message.modelRef)
+        return place.isEmpty ? name : "\(name) · \(place)"
+    }
+
+    @ViewBuilder private var footer: some View {
+        HStack(spacing: 2) {
+            if isLast {
+                ActionIcon(symbol: copied ? "checkmark" : "doc.on.doc", label: copied ? "Kopiert" : "Kopieren", tint: copied ? Theme.success : nil) {
+                    copy(displayedText)
+                    withAnimation(Theme.quick) { copied = true }
+                    Task {
+                        try? await Task.sleep(nanoseconds: 1_500_000_000)
+                        withAnimation(Theme.quick) { copied = false }
+                    }
+                }
+                ActionIcon(symbol: "arrow.clockwise", label: "Neu generieren") {
+                    session.regenerate(message.id)
+                }
+                ActionIcon(symbol: Speaker.shared.speakingID == message.id ? "stop.circle" : "speaker.wave.2", label: "Vorlesen") {
+                    Speaker.shared.toggle(displayedText, id: message.id, voice: store.settings.speechVoice, rate: store.settings.speechRate)
+                }
+                ShareLink(item: displayedText) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 15, weight: .regular))
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
+                }
                 .foregroundStyle(Theme.inkSecondary)
-            if streaming {
-                ProgressView().controlSize(.mini)
+                .accessibilityLabel("Teilen")
             }
-            Spacer()
-            if !message.alternatives.isEmpty && !streaming {
+            moreMenu
+            if !message.alternatives.isEmpty {
                 alternativesPager
+                    .padding(.leading, 4)
             }
+            Spacer(minLength: 8)
+            Text(statsSuffix.isEmpty ? originLabel : "\(originLabel) · \(statsSuffix)")
+                .font(Typo.caption)
+                .monospacedDigit()
+                .foregroundStyle(Theme.inkTertiary)
+                .lineLimit(1)
+                .truncationMode(.middle)
         }
+        .padding(.leading, -8)
+    }
+
+    private var statsSuffix: String {
+        guard store.settings.showTokenStats, let tps = message.stats?.tokensPerSecond, tps > 0 else { return "" }
+        return String(format: "%.0f tok/s", tps)
+    }
+
+    private var moreMenu: some View {
+        Menu {
+            if !isLast {
+                Button { copy(displayedText); store.show("Kopiert", symbol: "doc.on.doc.fill") } label: { Label("Kopieren", systemImage: "doc.on.doc") }
+                Button { session.regenerate(message.id) } label: { Label("Neu generieren", systemImage: "arrow.clockwise") }
+                ShareLink(item: displayedText) { Label("Teilen", systemImage: "square.and.arrow.up") }
+            }
+            Menu {
+                ForEach(ModelMenuItems.quick(store: store), id: \.self) { ref in
+                    Button { session.regenerate(message.id, using: ref) } label: {
+                        Label(store.displayName(ref), systemImage: store.symbol(for: ref))
+                    }
+                }
+            } label: {
+                Label("Neu generieren mit …", systemImage: "arrow.triangle.branch")
+            }
+            Button { store.addMemory(String(displayedText.prefix(300)), source: .user); store.show("Gemerkt", symbol: "brain") } label: {
+                Label("Als Erinnerung speichern", systemImage: "brain")
+            }
+            Button { showStats = true } label: { Label("Details", systemImage: "info.circle") }
+            Divider()
+            Button(role: .destructive) { session.delete(message.id) } label: { Label("Löschen", systemImage: "trash") }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 15, weight: .regular))
+                .frame(width: 36, height: 36)
+                .contentShape(Rectangle())
+        }
+        .foregroundStyle(Theme.inkSecondary)
+        .accessibilityLabel("Mehr")
     }
 
     private var alternativesPager: some View {
         let total = message.alternatives.count + 1
         let current = (altIndex ?? message.alternatives.count) + 1
-        return HStack(spacing: 6) {
+        return HStack(spacing: 4) {
             Button {
                 let i = (altIndex ?? message.alternatives.count) - 1
                 if i >= 0 { withAnimation(Theme.quick) { altIndex = i } }
-            } label: { Image(systemName: "chevron.left") }
+            } label: { Image(systemName: "chevron.left").frame(width: 24, height: 32) }
                 .disabled(current <= 1)
-            Text("\(current)/\(total)").font(Typo.caption).monospacedDigit()
+            Text("\(current)/\(total)")
+                .font(Typo.caption)
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(current)))
             Button {
                 let i = (altIndex ?? message.alternatives.count) + 1
                 withAnimation(Theme.quick) { altIndex = i >= message.alternatives.count ? nil : i }
-            } label: { Image(systemName: "chevron.right") }
+            } label: { Image(systemName: "chevron.right").frame(width: 24, height: 32) }
                 .disabled(current >= total)
         }
         .font(.caption.weight(.semibold))
         .foregroundStyle(Theme.inkSecondary)
         .buttonStyle(.plain)
-    }
-
-    private var actions: some View {
-        HStack(spacing: 4) {
-            ActionIcon(symbol: "doc.on.doc", label: "Kopieren") {
-                copy(displayedText)
-                store.show("Kopiert", symbol: "doc.on.doc.fill")
-            }
-            ActionIcon(symbol: "arrow.clockwise", label: "Neu generieren") {
-                session.regenerate(message.id)
-            }
-            ActionIcon(symbol: Speaker.shared.speakingID == message.id ? "stop.circle" : "speaker.wave.2", label: "Vorlesen") {
-                Speaker.shared.toggle(displayedText, id: message.id, voice: store.settings.speechVoice, rate: store.settings.speechRate)
-            }
-            ShareLink(item: displayedText) {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.system(size: 14, weight: .medium))
-                    .frame(width: 34, height: 32)
-            }
-            .foregroundStyle(Theme.inkSecondary)
-            .accessibilityLabel("Teilen")
-            ActionIcon(symbol: message.feedback == 1 ? "hand.thumbsup.fill" : "hand.thumbsup", label: "Gute Antwort") {
-                session.setFeedback(message.id, 1)
-            }
-            ActionIcon(symbol: message.feedback == -1 ? "hand.thumbsdown.fill" : "hand.thumbsdown", label: "Schlechte Antwort") {
-                session.setFeedback(message.id, -1)
-            }
-            Menu {
-                Menu {
-                    ForEach(ModelMenuItems.quick(store: store), id: \.self) { ref in
-                        Button { session.regenerate(message.id, using: ref) } label: {
-                            Label(store.displayName(ref), systemImage: store.symbol(for: ref))
-                        }
-                    }
-                } label: {
-                    Label("Neu generieren mit …", systemImage: "arrow.triangle.branch")
-                }
-                Button { showStats = true } label: { Label("Details", systemImage: "info.circle") }
-                Button { store.addMemory(String(displayedText.prefix(300)), source: .user); store.show("Gemerkt", symbol: "brain") } label: {
-                    Label("Als Erinnerung speichern", systemImage: "brain")
-                }
-                Button(role: .destructive) { session.delete(message.id) } label: { Label("Löschen", systemImage: "trash") }
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 14, weight: .medium))
-                    .frame(width: 34, height: 32)
-                    .contentShape(Rectangle())
-            }
-            .foregroundStyle(Theme.inkSecondary)
-            .accessibilityLabel("Mehr")
-            Spacer()
-            if store.settings.showTokenStats, let tps = message.stats?.tokensPerSecond, tps > 0 {
-                Text(String(format: "%.0f tok/s", tps))
-                    .font(Typo.caption)
-                    .monospacedDigit()
-                    .foregroundStyle(Theme.inkTertiary)
-            }
-        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Variante \(current) von \(total)")
     }
 }
 
 struct ActionIcon: View {
     var symbol: String
     var label: String
+    var tint: Color? = nil
     var action: () -> Void
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: 15, weight: .regular))
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 34, height: 32)
+                .frame(width: 36, height: 36)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(Theme.inkSecondary)
+        .foregroundStyle(tint ?? Theme.inkSecondary)
         .accessibilityLabel(label)
     }
 }
 
+/// „Denkt nach · 12 s“ (live, schimmernd) → „Nachgedacht für 12 s“ (eingeklappt, aufklappbar).
 struct ReasoningDisclosure: View {
     var text: String
     var live: Bool
+    var startedAt: Date?
+    var seconds: Double?
     @Binding var expanded: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             Button {
                 withAnimation(Theme.spring) { expanded.toggle() }
             } label: {
                 HStack(spacing: 6) {
-                    Image(systemName: "brain.head.profile")
-                    if live {
-                        ShimmerText(text: "Denkt nach")
+                    if live, let startedAt {
+                        TimelineView(.periodic(from: startedAt, by: 1)) { ctx in
+                            ShimmerText(text: "Denkt nach · \(Int(max(0, ctx.date.timeIntervalSince(startedAt)))) s")
+                        }
                     } else {
-                        Text("Gedankengang").font(Typo.callout.weight(.medium))
+                        Text(seconds.map { "Nachgedacht für \(Int($0.rounded())) s" } ?? "Gedankengang")
+                            .font(Typo.callout.weight(.medium))
+                            .foregroundStyle(Theme.inkSecondary)
                     }
                     Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Theme.inkTertiary)
                         .rotationEffect(.degrees(expanded ? 90 : 0))
                 }
-                .foregroundStyle(Theme.inkSecondary)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityHint(expanded ? "Gedankengang ausblenden" : "Gedankengang anzeigen")
             if expanded {
                 Text(text)
-                    .font(Typo.callout)
+                    .font(Typo.subhead)
                     .foregroundStyle(Theme.inkSecondary)
                     .lineSpacing(3)
-                    .padding(.leading, 12)
+                    .padding(.leading, 14)
                     .overlay(alignment: .leading) {
-                        Rectangle().fill(Theme.accentLine).frame(width: 2)
+                        Capsule().fill(Theme.hairline).frame(width: 2)
                     }
                     .textSelection(.enabled)
                     .transition(.opacity.combined(with: .move(edge: .top)))
@@ -316,6 +346,7 @@ struct ReasoningDisclosure: View {
     }
 }
 
+/// Werkzeug-Aufrufe als ruhige, benannte Zeilen; abgeschlossene lassen sich aufklappen.
 struct ToolActivityList: View {
     var calls: [ToolCallRecord]
     @State private var expanded: String?
@@ -323,30 +354,35 @@ struct ToolActivityList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(calls) { c in
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     Button {
-                        withAnimation(Theme.quick) { expanded = expanded == c.id ? nil : c.id }
+                        withAnimation(Theme.spring) { expanded = expanded == c.id ? nil : c.id }
                     } label: {
                         HStack(spacing: 8) {
                             Group {
                                 switch c.status {
                                 case .running, .pending: ProgressView().controlSize(.mini)
-                                case .done: Image(systemName: ToolLabels.symbol(c.name)).foregroundStyle(Theme.accent)
-                                case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)
+                                case .done: Image(systemName: ToolLabels.symbol(c.name)).foregroundStyle(Theme.inkSecondary)
+                                case .failed: Image(systemName: "exclamationmark.triangle").foregroundStyle(Theme.warning)
                                 }
                             }
+                            .font(.footnote.weight(.medium))
                             .frame(width: 18)
-                            Text(c.status == .running ? ToolLabels.running(c.name) : ToolLabels.done(c.name))
-                                .font(Typo.callout.weight(.medium))
-                                .foregroundStyle(Theme.inkSecondary)
+                            Group {
+                                if c.status == .running || c.status == .pending {
+                                    ShimmerText(text: ToolLabels.running(c.name))
+                                } else {
+                                    Text(ToolLabels.done(c.name))
+                                        .font(Typo.callout.weight(.medium))
+                                        .foregroundStyle(Theme.inkSecondary)
+                                }
+                            }
                             Image(systemName: "chevron.right")
                                 .font(.caption2.weight(.bold))
                                 .foregroundStyle(Theme.inkTertiary)
                                 .rotationEffect(.degrees(expanded == c.id ? 90 : 0))
                         }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(Theme.accentFaint, in: Capsule())
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     if expanded == c.id {
@@ -354,18 +390,73 @@ struct ToolActivityList: View {
                             Text("Eingabe").font(Typo.captionStrong).foregroundStyle(Theme.inkTertiary)
                             Text(c.arguments).font(Typo.monoSmall).foregroundStyle(Theme.inkSecondary).textSelection(.enabled)
                             if !c.result.isEmpty {
-                                Text("Ergebnis").font(Typo.captionStrong).foregroundStyle(Theme.inkTertiary)
+                                Text("Ergebnis").font(Typo.captionStrong).foregroundStyle(Theme.inkTertiary).padding(.top, 4)
                                 Text(String(c.result.prefix(1500))).font(Typo.monoSmall).foregroundStyle(Theme.inkSecondary).textSelection(.enabled)
                             }
                         }
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Theme.codeBackground, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .background(Theme.sunken, in: RoundedRectangle(cornerRadius: Theme.radiusS, style: .continuous))
                         .transition(.opacity)
                     }
                 }
             }
         }
+    }
+}
+
+/// Platzhalter, während ein Bild entsteht: Fläche im Zielformat mit diagonalem Schimmer und Sekundenzähler.
+struct ImagePlaceholder: View {
+    var call: ToolCallRecord
+    @State private var sweep = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var ratio: CGFloat {
+        let a = JSONValue.parse(call.arguments)?["aspect"]?.string ?? "square"
+        switch a {
+        case "portrait": return 2.0 / 3.0
+        case "landscape": return 3.0 / 2.0
+        default: return 1
+        }
+    }
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous)
+            .fill(Theme.sunken)
+            .overlay {
+                if !reduceMotion {
+                    GeometryReader { geo in
+                        LinearGradient(colors: [.clear, .white.opacity(0.75), .clear], startPoint: .topLeading, endPoint: .bottomTrailing)
+                            .frame(width: geo.size.width * 0.7, height: geo.size.height * 1.6)
+                            .rotationEffect(.degrees(12))
+                            .offset(x: sweep ? geo.size.width * 1.1 : -geo.size.width * 0.8, y: -geo.size.height * 0.3)
+                    }
+                    .clipped()
+                    .allowsHitTesting(false)
+                }
+            }
+            .overlay(alignment: .bottomLeading) {
+                TimelineView(.periodic(from: call.startedAt, by: 1)) { ctx in
+                    HStack(spacing: 6) {
+                        Image(systemName: "photo")
+                            .symbolEffect(.breathe.plain, isActive: !reduceMotion)
+                        Text("Erstellt Bild · \(Int(max(0, ctx.date.timeIntervalSince(call.startedAt)))) s")
+                            .monospacedDigit()
+                    }
+                    .font(Typo.footnoteMedium)
+                    .foregroundStyle(Theme.inkSecondary)
+                    .padding(14)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous))
+            .aspectRatio(ratio, contentMode: .fit)
+            .frame(maxWidth: ratio < 1 ? 280 : 380)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.linear(duration: 1.8).repeatForever(autoreverses: false)) { sweep = true }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Bild wird erstellt")
     }
 }
 
@@ -415,6 +506,7 @@ struct ErrorBanner: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)
+                .symbolEffect(.wiggle, options: .nonRepeating, value: text)
             Text(text).font(Typo.callout).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button("Erneut", action: retry)
@@ -423,8 +515,7 @@ struct ErrorBanner: View {
                 .foregroundStyle(Theme.accent)
         }
         .padding(14)
-        .background(Color(hex: 0xFFF7ED), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color(hex: 0xFED7AA), lineWidth: 0.75))
+        .background(Theme.warningTint, in: RoundedRectangle(cornerRadius: Theme.radiusS, style: .continuous))
     }
 }
 
@@ -466,8 +557,7 @@ struct GeneratedImagesGrid: View {
                     StoredImage(name: g.storedName)
                         .aspectRatio(g.width > 0 && g.height > 0 ? CGFloat(g.width) / CGFloat(g.height) : 1, contentMode: .fit)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.5))
-                        .shadow(color: .black.opacity(0.06), radius: 12, y: 6)
+                        .softShadow()
                         .matchedTransitionSource(id: g.id, in: zoom)
                 }
                 .buttonStyle(.plain)

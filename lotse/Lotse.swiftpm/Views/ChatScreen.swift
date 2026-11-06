@@ -30,9 +30,11 @@ struct ChatScreen: View {
                     }
                 }
                 ToolbarItem(placement: .principal) {
-                    titleMenu(session)
+                    titleView(session)
+                        .animation(Theme.spring, value: session.conversation.title)
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    moreMenu(session)
                     Button {
                         sessions.newChat()
                         Haptics.tap(store)
@@ -41,10 +43,6 @@ struct ChatScreen: View {
                     }
                     .keyboardShortcut("n", modifiers: .command)
                     .accessibilityLabel("Neuer Chat")
-                }
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                ToolbarItem(placement: .topBarTrailing) {
-                    moreMenu(session)
                 }
             }
             .alert("Chat umbenennen", isPresented: $renaming) {
@@ -69,67 +67,30 @@ struct ChatScreen: View {
             }
     }
 
-    private func titleMenu(_ session: ChatSession) -> some View {
-        Menu {
-            let favorites = ModelMenuItems.quick(store: store)
-            Section("Modell") {
-                ForEach(favorites, id: \.self) { ref in
-                    Button {
-                        session.setModel(ref)
-                        Haptics.select(store)
-                    } label: {
-                        if ref == session.model {
-                            Label(store.displayName(ref), systemImage: "checkmark")
-                        } else {
-                            Label(store.displayName(ref), systemImage: store.symbol(for: ref))
-                        }
-                    }
-                }
-            }
+    /// Ruhiger Titel ohne eigenes Glas – die Modellwahl sitzt im Eingabefeld.
+    @ViewBuilder
+    private func titleView(_ session: ChatSession) -> some View {
+        if session.conversation.isIncognito {
+            Label("Privater Chat", systemImage: "eye.slash")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.ink)
+                .labelStyle(.titleAndIcon)
+        } else if !session.isEmpty {
             Button {
-                router.sheet = .modelPicker
+                renameText = session.conversation.title
+                renaming = true
             } label: {
-                Label("Alle Modelle …", systemImage: "square.grid.2x2")
-            }
-            if session.isEmpty == false {
-                Divider()
-                Button {
-                    renameText = session.conversation.title
-                    renaming = true
-                } label: {
-                    Label("Umbenennen", systemImage: "pencil")
-                }
-            }
-        } label: {
-            VStack(spacing: 1) {
-                Text(session.conversation.isIncognito ? "Privater Chat" : (session.isEmpty ? store.settings.assistantName : session.conversation.title))
-                    .font(.headline)
+                Text(session.conversation.title)
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.ink)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .frame(maxWidth: 190)
-                HStack(spacing: 4) {
-                    if session.conversation.isIncognito {
-                        Image(systemName: "eye.slash").font(.system(size: 10, weight: .semibold))
-                    }
-                    Image(systemName: store.symbol(for: session.model))
-                        .font(.system(size: 10, weight: .semibold))
-                    Text(store.displayName(session.model))
-                        .font(.caption)
-                        .lineLimit(1)
-                        .frame(maxWidth: 150)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 8, weight: .bold))
-                }
-                .foregroundStyle(Theme.inkSecondary)
+                    .frame(maxWidth: 220)
+                    .contentTransition(.opacity)
             }
-            .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 5)
-            .contentShape(Capsule())
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .buttonStyle(.plain)
+            .accessibilityHint("Tippen zum Umbenennen")
         }
-        .accessibilityLabel("Modell: \(store.displayName(session.model))")
     }
 
     private func moreMenu(_ session: ChatSession) -> some View {
@@ -158,17 +119,6 @@ struct ChatScreen: View {
                 Button { editingSystem = true } label: {
                     Label("Anweisung für diesen Chat", systemImage: "text.badge.star")
                 }
-                Menu {
-                    ForEach(ReasoningLevel.allCases, id: \.self) { lvl in
-                        Button {
-                            session.reasoning = lvl
-                        } label: {
-                            if session.reasoning == lvl { Label(lvl.label, systemImage: "checkmark") } else { Text(lvl.label) }
-                        }
-                    }
-                } label: {
-                    Label("Denken: \(session.reasoning.label)", systemImage: "brain.head.profile")
-                }
             }
             Section {
                 Button {
@@ -180,6 +130,12 @@ struct ChatScreen: View {
             }
             if !session.isEmpty && !session.conversation.isIncognito {
                 Section {
+                    Button {
+                        renameText = session.conversation.title
+                        renaming = true
+                    } label: {
+                        Label("Umbenennen", systemImage: "pencil")
+                    }
                     Button {
                         store.togglePin(session.id)
                         session.conversation.pinned.toggle()

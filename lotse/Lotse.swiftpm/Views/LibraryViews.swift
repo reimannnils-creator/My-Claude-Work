@@ -147,7 +147,7 @@ struct SkillsView: View {
 
     private func row(_ s: Skill) -> some View {
         HStack(spacing: 12) {
-            IconTile(symbol: s.icon, tint: s.enabled ? Color(hex: 0x245E86) : Theme.inkTertiary, size: 34)
+            IconTile(symbol: s.icon, tint: s.enabled ? Theme.accent : Theme.inkTertiary, size: 34)
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.name).font(Typo.bodyMedium).foregroundStyle(s.enabled ? Theme.ink : Theme.inkTertiary)
                 Text(s.summary).font(Typo.caption).foregroundStyle(Theme.inkTertiary).lineLimit(2)
@@ -292,7 +292,7 @@ struct ChainsView: View {
             Section {
                 ForEach(store.chains) { c in
                     HStack(spacing: 12) {
-                        IconTile(symbol: c.icon, tint: Color(hex: 0x3D5A80), size: 34)
+                        IconTile(symbol: c.icon, size: 34)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(c.name).font(Typo.bodyMedium)
                             Text("\(c.steps.count) Schritte · \(c.summary)").font(Typo.caption).foregroundStyle(Theme.inkTertiary).lineLimit(2)
@@ -407,7 +407,7 @@ struct ChainInputSheet: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 12) {
-                    IconTile(symbol: chain.icon, tint: Color(hex: 0x3D5A80), size: 40)
+                    IconTile(symbol: chain.icon, size: 40)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(chain.name).font(.headline)
                         Text(chain.steps.map(\.title).joined(separator: " → ")).font(Typo.caption).foregroundStyle(Theme.inkTertiary).lineLimit(2)

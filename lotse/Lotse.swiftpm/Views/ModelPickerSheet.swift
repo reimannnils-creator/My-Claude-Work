@@ -93,7 +93,7 @@ struct ModelPickerSheet: View {
             dismiss()
         } label: {
             HStack(spacing: 12) {
-                IconTile(symbol: symbol, tint: ref.isApple ? Color(hex: 0x3B3F8C) : (ref.isLocal ? Color(hex: 0x2E5E4E) : Theme.accent), size: 32)
+                IconTile(symbol: symbol, size: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(Typo.bodyMedium).foregroundStyle(enabled ? Theme.ink : Theme.inkTertiary)
                     Text(subtitle).font(Typo.caption).foregroundStyle(Theme.inkTertiary).lineLimit(2)

@@ -35,7 +35,7 @@ struct LocalModelsView: View {
                     ForEach(store.localModels) { e in
                         Button { info = e } label: {
                             HStack(spacing: 12) {
-                                IconTile(symbol: "cpu", tint: Color(hex: 0x2E5E4E), size: 34)
+                                IconTile(symbol: "cpu", size: 34)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(e.displayName).font(Typo.bodyMedium).foregroundStyle(Theme.ink)
                                     Text("\(e.quantization) · \(Fmt.bytes(e.sizeBytes)) · \(e.family)").font(Typo.caption).foregroundStyle(Theme.inkTertiary)

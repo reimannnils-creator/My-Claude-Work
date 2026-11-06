@@ -6,26 +6,29 @@ struct ChatView: View {
     @Bindable var session: ChatSession
     @Environment(AppStore.self) private var store
     @State private var atBottom = true
-    @State private var scrollTarget: String?
 
     private let bottomID = "bottom-anchor"
 
     var body: some View {
+        let messages = session.conversation.messages
+        let lastAssistantID = messages.last(where: { $0.role == .assistant })?.id
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 22) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     if session.isEmpty {
                         ChatEmptyState(session: session)
-                            .padding(.top, 40)
+                            .containerRelativeFrame(.vertical, alignment: .bottomLeading) { h, _ in max(0, h - 44) }
                     }
-                    ForEach(session.conversation.messages) { m in
-                        MessageRow(message: m, session: session)
+                    ForEach(Array(messages.enumerated()), id: \.element.id) { i, m in
+                        MessageRow(message: m, session: session, isLast: m.id == lastAssistantID)
+                            .padding(.top, i == 0 ? 0 : (m.role == .user ? 30 : 16))
                             .id(m.id)
                     }
                     if !session.followUps.isEmpty && !session.isGenerating {
                         FollowUpChips(items: session.followUps) { s in
                             session.send(s)
                         }
+                        .padding(.top, 18)
                         .transition(.opacity.combined(with: .move(edge: .bottom)))
                     }
                     Color.clear.frame(height: 1).id(bottomID)
@@ -34,14 +37,16 @@ struct ChatView: View {
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 12)
-                .padding(.bottom, 16)
+                .padding(.bottom, 20)
                 .readableWidth()
+                .typesettingLanguage(Locale.Language(identifier: "de"))
             }
             .scrollDismissesKeyboard(.interactively)
             .defaultScrollAnchor(.bottom)
+            .scrollEdgeEffectStyle(.soft, for: .bottom)
             .background(AppBackground())
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 8) {
+            .safeAreaBar(edge: .bottom, spacing: 0) {
+                VStack(spacing: 10) {
                     if !atBottom && !session.isEmpty {
                         Button {
                             withAnimation(Theme.spring) { proxy.scrollTo(bottomID, anchor: .bottom) }
@@ -50,11 +55,12 @@ struct ChatView: View {
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(Theme.ink)
                                 .frame(width: 40, height: 40)
+                                .contentShape(Circle())
                         }
                         .buttonStyle(.plain)
                         .glassEffect(.regular.interactive(), in: .circle)
-                        .transition(.scale.combined(with: .opacity))
-                        .accessibilityLabel("Nach unten scrollen")
+                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                        .accessibilityLabel("Zum Neuesten")
                     }
                     ComposerView(session: session)
                 }
@@ -69,6 +75,9 @@ struct ChatView: View {
             .onChange(of: session.streaming?.imageIDs.count ?? 0) { _, _ in
                 withAnimation(Theme.spring) { proxy.scrollTo(bottomID, anchor: .bottom) }
             }
+            .onChange(of: session.streaming?.toolCalls.count ?? 0) { _, _ in
+                if atBottom { withAnimation(Theme.spring) { proxy.scrollTo(bottomID, anchor: .bottom) } }
+            }
         }
     }
 }
@@ -79,6 +88,8 @@ struct ChatEmptyState: View {
     var session: ChatSession
     @Environment(AppStore.self) private var store
     @Environment(AppRouter.self) private var router
+    @State private var appeared = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
@@ -86,34 +97,41 @@ struct ChatEmptyState: View {
         switch h {
         case 5..<11: base = "Guten Morgen"
         case 11..<17: base = "Hallo"
-        case 17..<22: base = "Guten Abend"
-        default: base = "Schön, dass du da bist"
+        case 17..<23: base = "Guten Abend"
+        default: base = "Noch wach"
         }
         let name = store.settings.userName.split(separator: " ").first.map(String.init) ?? ""
         return name.isEmpty ? base : "\(base), \(name)"
     }
 
+    private enum StarterAction { case draft(String), chain(String) }
     private struct Starter: Identifiable {
-        let id = UUID()
+        let id: String
         let symbol: String
         let title: String
-        let prompt: String
+        let action: StarterAction
     }
 
+    /// Vorschläge aus echten Fähigkeiten: Bild, Ketten, Schreiben, Denken.
     private var starters: [Starter] {
-        [
-            Starter(symbol: "photo.badge.plus", title: "Bild erzeugen", prompt: "Erzeuge ein Bild: "),
-            Starter(symbol: "text.magnifyingglass", title: "Text zusammenfassen", prompt: "Fasse diesen Text in fünf Punkten zusammen:\n"),
-            Starter(symbol: "envelope", title: "E-Mail formulieren", prompt: "Formuliere eine freundliche, klare E-Mail an "),
-            Starter(symbol: "lightbulb", title: "Ideen sammeln", prompt: "Sammle zehn originelle Ideen für "),
-            Starter(symbol: "chevron.left.forwardslash.chevron.right", title: "Code erklären", prompt: "Erkläre diesen Code Schritt für Schritt:\n```\n\n```"),
-            Starter(symbol: "character.book.closed", title: "Lernen", prompt: "Erkläre mir einfach und mit Beispiel: ")
+        var out: [Starter] = [
+            Starter(id: "img", symbol: "photo", title: "Bild erzeugen", action: .draft("Erzeuge ein Bild: ")),
+            Starter(id: "mail", symbol: "envelope", title: "E-Mail schreiben", action: .draft("Schreib eine freundliche, klare E-Mail an ")),
+            Starter(id: "sum", symbol: "text.page", title: "Zusammenfassen", action: .draft("Fasse das in fünf Punkten zusammen:\n")),
+            Starter(id: "idea", symbol: "lightbulb", title: "Ideen sammeln", action: .draft("Sammle zehn originelle Ideen für ")),
+            Starter(id: "learn", symbol: "graduationcap", title: "Etwas lernen", action: .draft("Erklär mir einfach und mit Beispiel: "))
         ]
+        if let c = store.chains.first {
+            out.insert(Starter(id: "chain", symbol: c.icon, title: c.name, action: .chain(c.id)), at: 1)
+        }
+        return Array(out.prefix(5))
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 26) {
-            VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 8) {
+                LotseMark(size: 34)
+                    .padding(.bottom, 6)
                 Text(greeting)
                     .font(Typo.greeting)
                     .foregroundStyle(Theme.ink)
@@ -121,79 +139,53 @@ struct ChatEmptyState: View {
                 Text(subtitle)
                     .font(Typo.body)
                     .foregroundStyle(Theme.inkSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if !store.hasAnyModel {
                 setupCard
             } else {
-                VStack(alignment: .leading, spacing: 10) {
-                    SectionLabel(text: "Loslegen")
-                    ForEach(starters) { s in
+                FlowLayout(spacing: 8, lineSpacing: 8) {
+                    ForEach(Array(starters.enumerated()), id: \.element.id) { i, s in
                         Button {
-                            session.draft = s.prompt
+                            switch s.action {
+                            case .draft(let p): session.draft = p
+                            case .chain(let id): router.sheet = .chainInput(id)
+                            }
                             Haptics.select(store)
                         } label: {
-                            HStack(spacing: 14) {
-                                Image(systemName: s.symbol)
-                                    .font(.system(size: 16, weight: .medium))
-                                    .foregroundStyle(Theme.accent)
-                                    .frame(width: 24)
-                                Text(s.title)
-                                    .font(Typo.bodyMedium)
-                                    .foregroundStyle(Theme.ink)
-                                Spacer()
-                                Image(systemName: "arrow.up.left")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(Theme.inkTertiary)
-                            }
-                            .padding(.horizontal, 16)
-                            .frame(height: 50)
-                            .contentShape(Rectangle())
+                            Label(s.title, systemImage: s.symbol)
+                                .font(Typo.subhead.weight(.medium))
+                                .labelStyle(StarterLabelStyle())
                         }
                         .buttonStyle(StarterStyle())
-                    }
-                }
-                if !store.chains.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
-                        SectionLabel(text: "Ketten")
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(store.chains.prefix(6)) { c in
-                                    Button { router.sheet = .chainInput(c.id) } label: {
-                                        Label(c.name, systemImage: c.icon)
-                                            .font(Typo.callout.weight(.medium))
-                                            .padding(.horizontal, 14)
-                                            .frame(height: 38)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .foregroundStyle(Theme.accent)
-                                    .background(Theme.accentSoft, in: Capsule())
-                                }
-                            }
-                        }
-                        .scrollClipDisabled()
+                        .opacity(appeared ? 1 : 0)
+                        .offset(y: appeared ? 0 : 6)
+                        .animation(reduceMotion ? nil : Theme.spring.delay(0.05 * Double(i)), value: appeared)
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 8)
+        .onAppear { appeared = true }
     }
 
     private var subtitle: String {
         if session.conversation.isIncognito { return "Privater Chat – wird nicht gespeichert und nutzt keine Erinnerung." }
-        guard let m = session.model else { return "Richte zuerst ein Modell ein." }
-        if m.isApple { return "Apple Intelligence – privat auf diesem Gerät." }
-        if m.isLocal { return "\(store.displayName(m)) – läuft lokal, ohne Internet." }
+        guard let m = session.model else { return "Richte zuerst ein Modell ein – das dauert eine Minute." }
+        if m.isApple { return "Apple Intelligence · privat auf diesem Gerät" }
+        if m.isLocal { return "\(store.displayName(m)) · läuft lokal, auch ohne Internet" }
         return "Womit kann ich helfen?"
     }
 
     private var setupCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Noch kein Modell eingerichtet").font(.headline).foregroundStyle(Theme.ink)
-            Text("Lade ein kleines Modell auf dein Gerät, aktiviere Apple Intelligence oder hinterlege einen eigenen API-Schlüssel.")
+            Text("Lade ein kleines Modell auf dein Gerät oder hinterlege einen eigenen API-Schlüssel.")
                 .font(Typo.callout)
                 .foregroundStyle(Theme.inkSecondary)
             HStack(spacing: 10) {
-                Button { router.sheet = .models } label: { Label("Modell laden", systemImage: "arrow.down.circle") }
+                Button { router.sheet = .models } label: { Label("Modell laden", systemImage: "arrow.down") }
                     .buttonStyle(.glassProminent)
                     .tint(Theme.accent)
                 Button { router.sheet = .providers } label: { Label("API-Schlüssel", systemImage: "key") }
@@ -204,16 +196,57 @@ struct ChatEmptyState: View {
     }
 }
 
+struct StarterLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 7) {
+            configuration.icon
+                .foregroundStyle(Theme.accent)
+                .imageScale(.medium)
+            configuration.title
+                .foregroundStyle(Theme.ink)
+        }
+    }
+}
+
 struct StarterStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(
-                RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous)
-                    .fill(configuration.isPressed ? Theme.accentSoft : Theme.surface)
-            )
-            .overlay(RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+            .padding(.horizontal, 14)
+            .frame(height: 38)
+            .background(Capsule().fill(configuration.isPressed ? Theme.accentSoft : Theme.surface))
+            .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.75))
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(Theme.quick, value: configuration.isPressed)
+    }
+}
+
+/// Zeilenumbrechendes Layout für Chips.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+    var lineSpacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxW = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, lineH: CGFloat = 0, widest: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > 0 && x + s.width > maxW { x = 0; y += lineH + lineSpacing; lineH = 0 }
+            x += s.width + spacing
+            widest = max(widest, x - spacing)
+            lineH = max(lineH, s.height)
+        }
+        return CGSize(width: proposal.width ?? widest, height: y + lineH)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, lineH: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + s.width > bounds.maxX { x = bounds.minX; y += lineH + lineSpacing; lineH = 0 }
+            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
+            x += s.width + spacing
+            lineH = max(lineH, s.height)
+        }
     }
 }
 
@@ -224,15 +257,19 @@ struct FollowUpChips: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(items, id: \.self) { s in
                 Button { onTap(s) } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "arrow.turn.down.right").font(.caption.weight(.semibold))
-                        Text(s).font(Typo.callout).multilineTextAlignment(.leading)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Image(systemName: "arrow.turn.down.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.accent)
+                        Text(s)
+                            .font(Typo.callout)
+                            .foregroundStyle(Theme.ink)
+                            .multilineTextAlignment(.leading)
                     }
-                    .foregroundStyle(Theme.accent)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 9)
-                    .background(Theme.accentFaint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.accentLine.opacity(0.6), lineWidth: 0.75))
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
                 }
                 .buttonStyle(.plain)
             }

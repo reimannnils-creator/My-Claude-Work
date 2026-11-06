@@ -14,34 +14,42 @@ extension Color {
 }
 
 enum Theme {
-    // Akzent (Dunkelblau)
-    static let accent = Color(hex: 0x1F3A6B)          // Navy, Kontrast auf Weiß ≈ 11:1
+    // Akzent (Dunkelblau) – nur für eine Hauptaktion pro Ansicht, Auswahl und Links
+    static let accent = Color(hex: 0x1F3A6B)          // Navy, Kontrast auf Papierweiß 10,6 : 1
     static let accentPressed = Color(hex: 0x172C52)
-    static let accentMid = Color(hex: 0x3A5A94)
-    static let accentSoft = Color(hex: 0xE9EFF8)      // weiche Fläche (Nutzerblase, Auswahl)
-    static let accentFaint = Color(hex: 0xF3F6FB)
-    static let accentLine = Color(hex: 0xC9D5EA)
+    static let accentMid = Color(hex: 0x3A5A94)       // nur für kleine Grafik (Punkte, Linien)
+    static let accentSoft = Color(hex: 0xECF0F6)      // Nutzerblase, Auswahl
+    static let accentFaint = Color(hex: 0xF3F5F9)     // sehr leichte Fläche
+    static let accentLine = Color(hex: 0xCFD8E7)
+    static let accentTile = Color(hex: 0xE6EBF3)      // Hintergrund von Symbol-Kacheln
 
-    // Text
-    static let ink = Color(hex: 0x111827)
-    static let inkSecondary = Color(hex: 0x4B5563)
-    static let inkTertiary = Color(hex: 0x8A93A3)
+    // Text – Navy-Schwarz statt reinem Schwarz, alle Stufen ≥ 4,5 : 1 außer `inkQuaternary`
+    static let ink = Color(hex: 0x15181E)
+    static let inkSecondary = Color(hex: 0x555B67)
+    static let inkTertiary = Color(hex: 0x6B7180)
+    static let inkQuaternary = Color(hex: 0xA3A7AF)   // nur Deaktiviertes/Deko, kein Lesetext
 
-    // Flächen
-    static let canvas = Color(hex: 0xF7F8FA)
+    // Flächen – warmes Papierweiß, Weiß nur für erhöhte Flächen
+    static let canvas = Color(hex: 0xFAF9F6)
+    static let grouped = Color(hex: 0xF3F2EE)
     static let surface = Color.white
-    static let surfaceRaised = Color(hex: 0xFCFDFE)
-    static let hairline = Color(hex: 0xE4E7EC)
-    static let codeBackground = Color(hex: 0xF3F5F8)
+    static let surfaceRaised = Color.white
+    static let sunken = Color(hex: 0xF0EFEB)
+    static let hairline = Color(hex: 0xE4E2DD)
+    static let codeBackground = Color(hex: 0xF3F2EE)
 
-    // Status
-    static let success = Color(hex: 0x1E7A4F)
-    static let warning = Color(hex: 0xA15C07)
-    static let danger = Color(hex: 0xB42318)
+    // Status – dunkel und entsättigt, damit sie neben Navy ruhig bleiben
+    static let success = Color(hex: 0x287251)
+    static let successTint = Color(hex: 0xEAF1ED)
+    static let warning = Color(hex: 0x9A5B0B)
+    static let warningTint = Color(hex: 0xF7F0E6)
+    static let danger = Color(hex: 0xB3261E)
+    static let dangerTint = Color(hex: 0xF9EEED)
 
-    // Radien
-    static let radiusS: CGFloat = 10
-    static let radiusM: CGFloat = 16
+    // Radien (kontinuierlich): 8 Chips · 12 Code/Vorschauen · 20 Blasen · 26 Karten
+    static let radiusXS: CGFloat = 8
+    static let radiusS: CGFloat = 12
+    static let radiusM: CGFloat = 18
     static let radiusL: CGFloat = 22
     static let radiusXL: CGFloat = 28
 
@@ -54,38 +62,42 @@ enum Theme {
     static let s6: CGFloat = 24
     static let s8: CGFloat = 32
 
-    static let maxReadableWidth: CGFloat = 760
+    /// Lesespalte auf dem iPad (entspricht der „readable content“-Breite von UIKit).
+    static let maxReadableWidth: CGFloat = 700
 
-    // Bewegung
-    static let spring = Animation.spring(response: 0.38, dampingFraction: 0.86)
-    static let quick = Animation.spring(response: 0.26, dampingFraction: 0.9)
-    static let gentle = Animation.smooth(duration: 0.45)
+    // Bewegung: vier ruhige Federn, kaum Nachfedern
+    static let quick = Animation.snappy(duration: 0.22)            // Drücken, Umschalten
+    static let spring = Animation.smooth(duration: 0.35)           // Erscheinen, Chips, Listen
+    static let gentle = Animation.smooth(duration: 0.45)           // Seitenleiste, Panels
+    static let settle = Animation.spring(duration: 0.4, bounce: 0.12) // Loslassen, Morphen
 }
 
 enum Typo {
-    static let greeting = Font.system(.largeTitle, design: .serif).weight(.regular)
+    /// Begrüßung und große Titel: New York (Serif) – nur an wenigen Stellen.
+    static let greeting = Font.system(.largeTitle, design: .serif, weight: .medium)
+    static let display = Font.system(.title, design: .serif, weight: .medium)
     static let screenTitle = Font.system(.title2, design: .default).weight(.semibold)
     static let body = Font.system(.body)
     static let bodyMedium = Font.system(.body).weight(.medium)
     static let callout = Font.system(.callout)
+    static let subhead = Font.system(.subheadline)
     static let caption = Font.system(.caption)
     static let captionStrong = Font.system(.caption).weight(.semibold)
     static let mono = Font.system(.callout, design: .monospaced)
     static let monoSmall = Font.system(.footnote, design: .monospaced)
     static let sectionLabel = Font.system(.footnote).weight(.semibold)
+    static let footnoteMedium = Font.system(.footnote).weight(.medium)
 }
 
 // MARK: - Hintergrund
 
-/// Ruhiger Hintergrund mit sehr leichtem Blauverlauf oben – gibt dem Glas etwas zum Brechen.
+/// Ruhiges Papierweiß mit einem kaum sichtbaren, kühlen Schimmer oben (< 2 % Helligkeitsunterschied).
 struct AppBackground: View {
     var body: some View {
         ZStack {
             Theme.canvas
-            LinearGradient(colors: [Color(hex: 0xE6EDF8), Color(hex: 0xF1F4FA).opacity(0.6), .clear],
-                           startPoint: .top, endPoint: .center)
-            RadialGradient(colors: [Color(hex: 0xDCE6F6).opacity(0.55), .clear],
-                           center: UnitPoint(x: 0.92, y: 0.02), startRadius: 10, endRadius: 420)
+            LinearGradient(colors: [Color(hex: 0xF1F3F7), Theme.canvas.opacity(0)],
+                           startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.42))
         }
         .ignoresSafeArea()
     }
@@ -93,17 +105,21 @@ struct AppBackground: View {
 
 // MARK: - Bausteine
 
-/// Farbige Symbol-Kachel für Listen (Einstellungen).
+/// Symbol-Kachel: Navy-Symbol auf hellem Navy-Grund – ruhig statt bunt.
+/// `filled` zeigt die kräftige Variante (z. B. für das gewählte Element).
 struct IconTile: View {
     var symbol: String
     var tint: Color = Theme.accent
     var size: CGFloat = 30
+    var filled = false
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: size * 0.5, weight: .semibold))
-            .foregroundStyle(.white)
+            .font(.system(size: size * 0.46, weight: .medium))
+            .symbolRenderingMode(.hierarchical)
+            .foregroundStyle(filled ? Color.white : tint)
             .frame(width: size, height: size)
-            .background(tint.gradient, in: RoundedRectangle(cornerRadius: size * 0.27, style: .continuous))
+            .background(filled ? AnyShapeStyle(tint) : AnyShapeStyle(tint == Theme.accent ? Theme.accentTile : tint.opacity(0.11)),
+                        in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -129,9 +145,8 @@ struct Pill: View {
 struct SectionLabel: View {
     var text: String
     var body: some View {
-        Text(text.uppercased())
+        Text(text)
             .font(Typo.sectionLabel)
-            .tracking(0.6)
             .foregroundStyle(Theme.inkTertiary)
     }
 }
@@ -142,14 +157,20 @@ struct CardBackground: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
-            .shadow(color: Color(hex: 0x0B1B3A, opacity: 0.04), radius: 10, x: 0, y: 4)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
+            .softShadow()
     }
 }
 
 extension View {
     func card(padding: CGFloat = Theme.s4) -> some View { modifier(CardBackground(padding: padding)) }
+
+    /// Zweilagiger, sehr weicher Schatten für Inhaltskarten (nie auf Glas, nie zusammen mit Rahmen).
+    func softShadow() -> some View {
+        self
+            .shadow(color: Theme.ink.opacity(0.035), radius: 1, x: 0, y: 1)
+            .shadow(color: Color(hex: 0x1F3A6B, opacity: 0.06), radius: 16, x: 0, y: 8)
+    }
 
     /// Lesbare Breite auf dem iPad.
     func readableWidth() -> some View {
@@ -190,9 +211,9 @@ struct ShimmerText: View {
             .overlay {
                 if !reduceMotion {
                     GeometryReader { geo in
-                        LinearGradient(colors: [.clear, Theme.accent.opacity(0.85), .clear],
+                        LinearGradient(colors: [.clear, Theme.ink, .clear],
                                        startPoint: .leading, endPoint: .trailing)
-                            .frame(width: geo.size.width * 0.6)
+                            .frame(width: max(40, geo.size.width * 0.45))
                             .offset(x: phase * geo.size.width * 1.3)
                     }
                     .mask(Text(text).font(Typo.callout.weight(.medium)))
@@ -201,27 +222,25 @@ struct ShimmerText: View {
             }
             .onAppear {
                 guard !reduceMotion else { return }
-                withAnimation(.linear(duration: 1.6).repeatForever(autoreverses: false)) { phase = 1 }
+                withAnimation(.linear(duration: 1.8).repeatForever(autoreverses: false)) { phase = 1 }
             }
     }
 }
 
-/// Drei pulsierende Punkte.
+/// Ruhiger, atmender Punkt, solange noch kein Text da ist (statt hüpfender Punkte).
 struct TypingDots: View {
     @State private var on = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        HStack(spacing: 5) {
-            ForEach(0..<3, id: \.self) { i in
-                Circle()
-                    .fill(Theme.accentMid)
-                    .frame(width: 7, height: 7)
-                    .scaleEffect(on ? 1 : 0.55)
-                    .opacity(on ? 1 : 0.35)
-                    .animation(.easeInOut(duration: 0.55).repeatForever().delay(Double(i) * 0.16), value: on)
-            }
-        }
-        .onAppear { on = true }
-        .accessibilityLabel("Antwort wird erstellt")
+        Circle()
+            .fill(Theme.accent)
+            .frame(width: 10, height: 10)
+            .scaleEffect(on ? 1 : 0.72)
+            .opacity(on ? 0.95 : 0.45)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: on)
+            .onAppear { on = true }
+            .padding(.vertical, 6)
+            .accessibilityLabel("Antwort wird erstellt")
     }
 }
 

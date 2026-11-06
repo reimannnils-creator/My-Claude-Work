@@ -49,28 +49,75 @@ struct MarkdownView: View {
     var body: some View {
         let blocks = streaming ? Markdown.parse(text) : MarkdownCache.shared.blocks(text)
         VStack(alignment: .leading, spacing: 12) {
-            ForEach(Array(blocks.enumerated()), id: \.offset) { _, b in
-                MDBlockView(block: b)
+            ForEach(Array(blocks.enumerated()), id: \.offset) { i, b in
+                MDBlockView(block: b, growing: streaming && i == blocks.count - 1)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
+/// Blendet beim Streamen neu ankommende Zeichen weich ein, statt sie hart erscheinen zu lassen.
+/// `revealed` zählt die sichtbaren Glyphen; die letzten `window` Glyphen laufen in der Deckkraft hoch.
+struct StreamRevealRenderer: TextRenderer, Animatable {
+    var revealed: Double
+    var window: Double = 14
+    var animatableData: Double {
+        get { revealed }
+        set { revealed = newValue }
+    }
+    func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
+        var index = 0.0
+        for line in layout {
+            for run in line {
+                for slice in run {
+                    let o = min(1, max(0, (revealed - index) / window))
+                    if o >= 0.999 {
+                        ctx.draw(slice)
+                    } else if o > 0.001 {
+                        var c = ctx
+                        c.opacity = o
+                        c.draw(slice)
+                    }
+                    index += 1
+                }
+            }
+        }
+    }
+}
+
+/// Text eines wachsenden Blocks: neue Zeichen werden eingeblendet (nur während des Streamens).
+struct RevealingText: View {
+    var text: AttributedString
+    var growing: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        let count = Double(text.characters.count)
+        if growing && !reduceMotion {
+            Text(text)
+                .textRenderer(StreamRevealRenderer(revealed: count + 14))
+                .animation(.linear(duration: 0.32), value: count)
+        } else {
+            Text(text)
+        }
+    }
+}
+
 struct MDBlockView: View {
     var block: MDBlock
+    var growing = false
 
     var body: some View {
         switch block {
         case .heading(let level, let text):
-            Text(InlineMD.attributed(text))
+            RevealingText(text: InlineMD.attributed(text), growing: growing)
                 .font(level <= 1 ? .title2.weight(.bold) : level == 2 ? .title3.weight(.semibold) : .headline)
                 .foregroundStyle(Theme.ink)
                 .padding(.top, level <= 2 ? 6 : 2)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
         case .paragraph(let text):
-            Text(InlineMD.attributed(text))
+            RevealingText(text: InlineMD.attributed(text), growing: growing)
                 .font(Typo.body)
                 .lineSpacing(4)
                 .foregroundStyle(Theme.ink)
@@ -95,7 +142,7 @@ struct MDBlockView: View {
                         .font(Typo.body)
                         .frame(minWidth: ordered ? 22 : 12, alignment: .trailing)
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(InlineMD.attributed(item.text))
+                            RevealingText(text: InlineMD.attributed(item.text), growing: growing && idx == items.count - 1 && item.children.isEmpty)
                                 .font(Typo.body)
                                 .lineSpacing(3)
                                 .foregroundStyle(Theme.ink)
@@ -235,11 +282,12 @@ struct TableBlockView: View {
 
 /// Leichte Syntaxfärbung per regulären Ausdrücken (Schlüsselwörter, Texte, Kommentare, Zahlen).
 enum SyntaxHighlighter {
-    static let keywordColor = Color(hex: 0x7A2E8E)
-    static let stringColor = Color(hex: 0x9A3412)
-    static let commentColor = Color(hex: 0x6B7280)
-    static let numberColor = Color(hex: 0x1D4ED8)
-    static let typeColor = Color(hex: 0x0F766E)
+    // ruhige Farben ohne Lila: Navy, Rostbraun, Petrol, Grau
+    static let keywordColor = Color(hex: 0x1F3A6B)
+    static let stringColor = Color(hex: 0x9A4A12)
+    static let commentColor = Color(hex: 0x6B7180)
+    static let numberColor = Color(hex: 0x0F6A73)
+    static let typeColor = Color(hex: 0x2D6A4F)
 
     static let keywords: Set<String> = [
         "func", "let", "var", "if", "else", "guard", "return", "for", "while", "in", "switch", "case", "default", "struct", "class", "enum", "protocol", "extension", "import", "init", "self", "Self", "true", "false", "nil", "try", "catch", "throw", "throws", "async", "await", "public", "private", "static", "some", "any", "where", "do", "break", "continue",

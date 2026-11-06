@@ -30,27 +30,27 @@ struct SettingsView: View {
             Section("Modelle") {
                 nav("Standardmodell", "star.circle", detail: store.displayName(store.effectiveDefaultModel)) { DefaultModelsView() }
                 nav("Anbieter & API-Schlüssel", "key", detail: "\(store.providers.count)") { ProvidersView() }
-                nav("Lokale Modelle", "cpu", tint: Color(hex: 0x2E5E4E), detail: "\(store.localModels.count)") { LocalModelsView() }
-                nav("Apple Intelligence", "apple.intelligence", tint: Color(hex: 0x3B3F8C), detail: AppleIntelligence.isAvailable ? "Bereit" : "Aus") { AppleSettingsView() }
+                nav("Lokale Modelle", "cpu", detail: "\(store.localModels.count)") { LocalModelsView() }
+                nav("Apple Intelligence", "apple.intelligence", detail: AppleIntelligence.isAvailable ? "Bereit" : "Aus") { AppleSettingsView() }
             }
 
             Section("Fähigkeiten") {
-                nav("Bilder", "photo.badge.plus", tint: Color(hex: 0x7C4A1E), detail: store.settings.imageEngine == .apple ? "Auf dem Gerät" : store.settings.imageEngine.displayName) { ImageSettingsView() }
-                nav("Erinnerung", "brain", tint: Color(hex: 0x6B3A7A), detail: store.settings.memoryEnabled ? "\(store.memories.count)" : "Aus") { MemoryView() }
-                nav("Skills", "wand.and.stars", tint: Color(hex: 0x245E86), detail: "\(store.skills.filter(\.enabled).count)") { SkillsView() }
-                nav("Ketten", "link", tint: Color(hex: 0x3D5A80), detail: "\(store.chains.count)") { ChainsView() }
-                nav("Werkzeuge", "wrench.and.screwdriver", tint: Color(hex: 0x52606D)) { ToolSettingsView() }
+                nav("Bilder", "photo.badge.plus", detail: store.settings.imageEngine == .apple ? "Auf dem Gerät" : store.settings.imageEngine.displayName) { ImageSettingsView() }
+                nav("Erinnerung", "brain", detail: store.settings.memoryEnabled ? "\(store.memories.count)" : "Aus") { MemoryView() }
+                nav("Skills", "wand.and.stars", detail: "\(store.skills.filter(\.enabled).count)") { SkillsView() }
+                nav("Ketten", "link", detail: "\(store.chains.count)") { ChainsView() }
+                nav("Werkzeuge", "wrench.and.screwdriver") { ToolSettingsView() }
             }
 
             Section("Gespräch") {
-                nav("Antworten", "text.bubble", tint: Color(hex: 0x2B6CB0)) { ResponseSettingsView() }
-                nav("Sprache & Stimme", "waveform", tint: Color(hex: 0x9B2C2C)) { VoiceSettingsView() }
-                nav("Bedienung", "hand.tap", tint: Color(hex: 0x4A5568)) { BehaviorSettingsView() }
+                nav("Antworten", "text.bubble") { ResponseSettingsView() }
+                nav("Sprache & Stimme", "waveform") { VoiceSettingsView() }
+                nav("Bedienung", "hand.tap") { BehaviorSettingsView() }
             }
 
             Section("Daten") {
-                nav("Datenschutz & Speicher", "lock.shield", tint: Color(hex: 0x276749)) { DataSettingsView() }
-                nav("Diagnose", "stethoscope", tint: Color(hex: 0x4A5568)) { DiagnosticsView() }
+                nav("Datenschutz & Speicher", "lock.shield") { DataSettingsView() }
+                nav("Diagnose", "stethoscope") { DiagnosticsView() }
                 nav("Über Lotse", "info.circle", tint: Theme.accentMid) { AboutView() }
             }
         }
@@ -480,19 +480,19 @@ struct AboutView: View {
     }
 }
 
-/// Wortmarke: Kompassnadel im Kreis (dunkelblau).
+/// Das Lotse-Zeichen: Kompassnadel im Navy-Kreis (wie das App-Symbol).
 struct LotseMark: View {
-    var size: CGFloat
+    var size: CGFloat = 34
     var body: some View {
         ZStack {
-            Circle().fill(Theme.accent.gradient)
+            Circle().fill(Theme.accent)
             Image(systemName: "location.north.fill")
                 .font(.system(size: size * 0.42, weight: .semibold))
                 .foregroundStyle(.white)
                 .rotationEffect(.degrees(28))
         }
         .frame(width: size, height: size)
-        .shadow(color: Theme.accent.opacity(0.25), radius: size * 0.2, y: size * 0.08)
+        .shadow(color: Theme.ink.opacity(size >= 60 ? 0.12 : 0), radius: size * 0.16, y: size * 0.06)
         .accessibilityHidden(true)
     }
 }
