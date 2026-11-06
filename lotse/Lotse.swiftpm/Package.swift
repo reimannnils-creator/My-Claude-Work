@@ -38,7 +38,8 @@ let package = Package(
                 .camera(purposeString: "Lotse nutzt die Kamera, um Fotos an Nachrichten anzuhängen."),
                 .photoLibrary(purposeString: "Lotse hängt Fotos aus deiner Mediathek an Nachrichten an."),
                 .photoLibraryAdd(purposeString: "Lotse sichert erzeugte Bilder in deiner Mediathek."),
-                .localNetwork(purposeString: "Lotse verbindet sich mit KI-Servern in deinem WLAN (z. B. Ollama oder LM Studio).")
+                .localNetwork(purposeString: "Lotse verbindet sich mit KI-Servern in deinem WLAN (z. B. Ollama oder LM Studio)."),
+                .faceID(purposeString: "Lotse kann mit Face ID gesperrt werden, damit niemand deine Chats liest.")
             ]
         )
     ],

@@ -42,7 +42,21 @@ jobs:
             xcrun simctl shutdown $DEV || true
           }
           IPHONE=$(pick "iPhone 1"); echo "iPhone: $IPHONE"
-          [ -n "$IPHONE" ] && shoot $IPHONE iphone onboarding empty chat streaming sidebar picker settings models skills chains memory images studio providers
+          [ -n "$IPHONE" ] && shoot $IPHONE iphone ${SHOTS:-onboarding empty chat streaming sidebar picker settings models skills chains memory images studio providers}
+          # Selbsttest in der App: Agent-Schleife, Kette, lokales Modell auf der Simulator-GPU
+          if [ -n "$IPHONE" ]; then
+            curl -sSL -o /tmp/qwen.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
+            xcrun simctl boot $IPHONE || true; xcrun simctl bootstatus $IPHONE -b
+            xcrun simctl install $IPHONE "$APP"
+            DATA=$(xcrun simctl get_app_container $IPHONE $BUNDLE data); mkdir -p "$DATA/Documents"
+            cp /tmp/qwen.gguf "$DATA/Documents/"
+            xcrun simctl launch $IPHONE $BUNDLE -LotseDemo selftest >/dev/null
+            for i in $(seq 1 120); do grep -q '"done"' "$DATA/Documents/selftest.json" 2>/dev/null && break; sleep 2; done
+            xcrun simctl io $IPHONE screenshot /tmp/shots/iphone-selftest.png >/dev/null 2>&1 || true
+            echo "=== SELFTEST"; cat "$DATA/Documents/selftest.json" || echo "kein Bericht"
+            cp "$DATA/Documents/selftest.json" /tmp/shots/ 2>/dev/null || true
+            xcrun simctl shutdown $IPHONE || true
+          fi
           IPAD=$(pick "iPad Pro"); [ -z "$IPAD" ] && IPAD=$(pick "iPad"); echo "iPad: $IPAD"
           [ -n "$IPAD" ] && shoot $IPAD ipad chat settings empty
           ls -la /tmp/shots

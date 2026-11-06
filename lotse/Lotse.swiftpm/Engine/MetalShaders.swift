@@ -342,7 +342,7 @@ kernel void attention(KARGS) {
         float s = 0.0f;
         for (uint d = 0; d < hd; d++) s += qs[d] * float(kr[d]);
         s *= scale;
-        if (softcap > 0.0f) s = tanh(s / softcap) * softcap;
+        if (softcap > 0.0f) s = tanh(clamp(s / softcap, -12.0f, 12.0f)) * softcap;
         sc[j] = s;
         mx = max(mx, s);
     }
@@ -392,7 +392,7 @@ kernel void silu_mul(KARGS) {
     device float* g = (device float*)B0;
     device const float* u = (device const float*)B1;
     const float x = g[i];
-    g[i] = x / (1.0f + exp(-x)) * u[i];
+    g[i] = x / (1.0f + exp(clamp(-x, -80.0f, 80.0f))) * u[i];
 }
 
 // G = gelu_tanh(G) * U. u0 n
@@ -402,7 +402,9 @@ kernel void gelu_mul(KARGS) {
     device float* g = (device float*)B0;
     device const float* u = (device const float*)B1;
     const float x = g[i];
-    const float y = 0.5f * x * (1.0f + tanh(0.7978845608f * (x + 0.044715f * x * x * x)));
+    // tanh-Argument begrenzen: schnelles tanh liefert bei großen Werten sonst NaN
+    const float t = clamp(0.7978845608f * (x + 0.044715f * x * x * x), -12.0f, 12.0f);
+    const float y = 0.5f * x * (1.0f + tanh(t));
     g[i] = y * u[i];
 }
 

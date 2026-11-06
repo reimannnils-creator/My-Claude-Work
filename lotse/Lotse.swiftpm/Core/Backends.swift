@@ -48,6 +48,7 @@ enum Backends {
                                 thinking: s.localThinking && e.supportsThinking, sampling: s.localSampling,
                                 toolsEnabled: s.localTools && e.supportsTools)
         }
+        if DemoMode.isActive && m.providerID == "demo-mock" { return MockBackend() }
         guard let p = store.provider(m.providerID) else { throw ProviderError.unavailable("Anbieter nicht gefunden.") }
         let key = store.apiKey(for: p)
         if p.kind.needsKey && (key ?? "").isEmpty { throw ProviderError.missingKey(p.name) }
@@ -137,7 +138,7 @@ enum Backends {
         tf.dateFormat = "HH:mm"
 
         // Erinnerungen
-        let mems = s.memoryEnabled ? store.memories.filter(\.enabled) : []
+        let mems = (s.memoryEnabled && !conversation.isIncognito) ? store.memories.filter(\.enabled) : []
         let memLimit = cls.compact ? 12 : 80
         let memText = mems.isEmpty ? "(noch keine Erinnerungen gespeichert)" : mems.prefix(memLimit).map { "- \($0.text)" }.joined(separator: "\n")
 

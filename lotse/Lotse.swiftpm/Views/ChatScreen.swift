@@ -101,22 +101,28 @@ struct ChatScreen: View {
             }
         } label: {
             VStack(spacing: 1) {
-                Text(session.isEmpty ? store.settings.assistantName : session.conversation.title)
+                Text(session.conversation.isIncognito ? "Privater Chat" : (session.isEmpty ? store.settings.assistantName : session.conversation.title))
                     .font(.headline)
                     .foregroundStyle(Theme.ink)
                     .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: 190)
                 HStack(spacing: 4) {
+                    if session.conversation.isIncognito {
+                        Image(systemName: "eye.slash").font(.system(size: 10, weight: .semibold))
+                    }
                     Image(systemName: store.symbol(for: session.model))
                         .font(.system(size: 10, weight: .semibold))
                     Text(store.displayName(session.model))
                         .font(.caption)
                         .lineLimit(1)
+                        .frame(maxWidth: 150)
                     Image(systemName: "chevron.down")
                         .font(.system(size: 8, weight: .bold))
                 }
                 .foregroundStyle(Theme.inkSecondary)
             }
-            .frame(maxWidth: 240)
+            .fixedSize(horizontal: true, vertical: false)
             .contentShape(Rectangle())
         }
         .accessibilityLabel("Modell: \(store.displayName(session.model))")
@@ -160,7 +166,15 @@ struct ChatScreen: View {
                     Label("Denken: \(session.reasoning.label)", systemImage: "brain.head.profile")
                 }
             }
-            if !session.isEmpty {
+            Section {
+                Button {
+                    sessions.newChat(incognito: true)
+                    store.show("Privater Chat – wird nicht gespeichert", symbol: "eye.slash")
+                } label: {
+                    Label("Privater Chat", systemImage: "eye.slash")
+                }
+            }
+            if !session.isEmpty && !session.conversation.isIncognito {
                 Section {
                     Button {
                         store.togglePin(session.id)

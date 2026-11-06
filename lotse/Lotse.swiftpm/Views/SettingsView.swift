@@ -65,8 +65,15 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 IconTile(symbol: symbol, tint: tint)
                 Text(title)
-                Spacer()
-                if let detail { Text(detail).foregroundStyle(Theme.inkTertiary).lineLimit(1) }
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                Spacer(minLength: 8)
+                if let detail {
+                    Text(detail)
+                        .foregroundStyle(Theme.inkTertiary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
             }
         }
     }
@@ -388,6 +395,11 @@ struct DataSettingsView: View {
 
     var body: some View {
         Form {
+            Section {
+                Toggle("App mit Face ID sperren", isOn: Binding(get: { store.settings.appLock }, set: { store.settings.appLock = $0 }))
+            } footer: {
+                Text("Beim Zurückkehren in die App wird nach Face ID, Touch ID oder Code gefragt.")
+            }
             Section {
                 Text("Chats, Erinnerungen und Anhänge liegen nur auf diesem Gerät. API-Schlüssel liegen im Schlüsselbund. Bei Cloud-Modellen wird der Chatinhalt an den gewählten Anbieter gesendet.")
                     .font(Typo.callout)

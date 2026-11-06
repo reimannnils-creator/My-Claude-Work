@@ -161,7 +161,7 @@ final class ChatSession: Identifiable {
     private func runAgent(model: ModelRef, stream st: StreamState, alternatives: [String]) async {
         let cls = Backends.modelClass(model, store: store)
         let allAttachments = conversation.messages.flatMap(\.attachments)
-        let ctx = ToolContext(conversationID: conversation.id, currentModel: model, attachments: allAttachments)
+        let ctx = ToolContext(conversationID: conversation.id, currentModel: model, attachments: allAttachments, incognito: conversation.isIncognito)
         let specs = tools.specs(for: model, context: ctx, compact: cls.compact)
         let system = Backends.systemPrompt(for: model, conversation: conversation, store: store, toolNames: specs.map(\.name))
         var messages = buildMessages(model: model, cls: cls, excluding: st.messageID)
@@ -299,7 +299,7 @@ final class ChatSession: Identifiable {
         if s.suggestFollowUps, let fast = Backends.resolve(hint: .fast, current: model, store: store), !fast.isLocal {
             await generateFollowUps(with: fast)
         }
-        if s.autoMemory && s.memoryEnabled, let fast = Backends.resolve(hint: .fast, current: model, store: store), !fast.isLocal {
+        if s.autoMemory && s.memoryEnabled && !conversation.isIncognito, let fast = Backends.resolve(hint: .fast, current: model, store: store), !fast.isLocal {
             await extractMemories(with: fast)
         }
     }
@@ -522,12 +522,13 @@ final class SessionManager {
         store.selectedID = id
     }
 
-    func newChat(model: ModelRef? = nil) {
-        if current.isEmpty && !current.isGenerating {
+    func newChat(model: ModelRef? = nil, incognito: Bool = false) {
+        if current.isEmpty && !current.isGenerating && current.conversation.isIncognito == incognito {
             if let model { current.conversation.model = model }
             return
         }
-        let c = Conversation(model: model ?? current.conversation.model ?? store.effectiveDefaultModel)
+        var c = Conversation(model: model ?? current.conversation.model ?? store.effectiveDefaultModel)
+        if incognito { c.incognito = true }
         let s = ChatSession(conversation: c, store: store)
         sessions[c.id] = s
         current = s

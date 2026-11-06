@@ -193,10 +193,16 @@ struct Conversation: Codable, Identifiable, Equatable, Sendable {
     var titleGenerated: Bool = false
     var archived: Bool = false
     var folder: String? = nil
+    /// Privater Chat: wird nicht gespeichert und nutzt keine Erinnerung.
+    var incognito: Bool? = nil
+    var isIncognito: Bool { incognito == true }
 
     var preview: String {
-        let last = messages.last { $0.role == .user || $0.role == .assistant }
-        return String((last?.text ?? "").prefix(140))
+        let last = messages.last { ($0.role == .user || $0.role == .assistant) && !$0.text.isEmpty }
+        var t = String((last?.text ?? "").prefix(220))
+        for token in ["**", "__", "`", "#", "> ", "|"] { t = t.replacingOccurrences(of: token, with: "") }
+        t = t.replacingOccurrences(of: "\n", with: " ")
+        return String(t.trimmingCharacters(in: .whitespaces).prefix(140))
     }
 }
 
@@ -373,4 +379,5 @@ struct AppSettings: Codable, Equatable, Sendable {
     var speechRate: Double = 0.5
     var dictationLocale = "de-DE"
     var advancedSystemPrompt: String? = nil
+    var appLock = false
 }

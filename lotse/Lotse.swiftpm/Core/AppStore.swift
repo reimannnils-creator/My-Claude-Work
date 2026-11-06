@@ -73,6 +73,7 @@ final class AppStore {
     func saveImages() { if demo { return }; JSONStore.save(images, to: AppPaths.state.appendingPathComponent("images.json")) }
 
     func save(_ c: Conversation) {
+        if c.isIncognito { return }
         if let i = conversations.firstIndex(where: { $0.id == c.id }) {
             conversations[i] = c
         } else {

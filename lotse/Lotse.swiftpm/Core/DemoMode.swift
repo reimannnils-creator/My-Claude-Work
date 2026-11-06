@@ -107,6 +107,8 @@ enum DemoMode {
         case "images": router.sheet = .images
         case "studio": router.sheet = .imageStudio("Ein Leuchtturm im Abendlicht")
         case "providers": router.sheet = .providers
+        case "selftest":
+            Task { await SelfTest.run(store: store, sessions: sessions) }
         default: break
         }
     }
@@ -160,4 +162,105 @@ enum DemoMode {
         .font(.system(size: 120, weight: .black))
     ```
     """
+}
+
+// MARK: - Selbsttest (nur im Vorführmodus „selftest“)
+
+/// Simulierter Cloud-Anbieter: ruft ein Werkzeug auf und antwortet danach.
+struct MockBackend: ChatBackend {
+    func stream(_ r: ChatRequest) -> AsyncThrowingStream<StreamEvent, Error> {
+        AsyncThrowingStream { c in
+            Task {
+                let lastIsTool = r.messages.last?.role == .tool
+                try? await Task.sleep(nanoseconds: 200_000_000)
+                if lastIsTool {
+                    for w in "Das Ergebnis ist **42**. Werkzeug-Antwort: \(r.messages.last?.text ?? "")".split(separator: " ") {
+                        c.yield(.text(String(w) + " "))
+                        try? await Task.sleep(nanoseconds: 30_000_000)
+                    }
+                } else if r.system.contains("Pipeline") || r.system.contains("pipeline") {
+                    c.yield(.text("Schritt erledigt: \(r.messages.last?.text.prefix(40) ?? "")"))
+                } else {
+                    c.yield(.reasoning("Ich sollte das exakt ausrechnen."))
+                    c.yield(.text("Ich rechne kurz nach."))
+                    c.yield(.toolCall(ProviderToolCall(id: "call_1", name: "calculate", arguments: "{\"expression\":\"6*7\"}")))
+                }
+                c.yield(.usage(input: 120, output: 30))
+                c.yield(.finished(reason: "stop"))
+                c.finish()
+            }
+        }
+    }
+}
+
+@MainActor
+enum SelfTest {
+    static var report: [String: String] = [:]
+
+    static func write() {
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        if let d = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
+            try? d.write(to: docs.appendingPathComponent("selftest.json"))
+        }
+    }
+
+    static func run(store: AppStore, sessions: SessionManager) async {
+        report["start"] = Date().description
+        // 1) Agent-Schleife mit Werkzeug (simulierter Anbieter)
+        var mock = ProviderConfig(kind: .custom, name: "Mock", baseURL: "https://example.invalid")
+        mock.id = "demo-mock"
+        mock.models = ["mock-1"]
+        store.providers.append(mock)
+        Keychain.set("mock", for: mock.keychainAccount)
+        sessions.newChat(model: ModelRef(providerID: "demo-mock", modelID: "mock-1"))
+        let s = sessions.current
+        s.send("Was ist 6*7?")
+        for _ in 0..<100 where s.isGenerating { try? await Task.sleep(nanoseconds: 100_000_000) }
+        let last = s.conversation.messages.last
+        report["agent.messages"] = "\(s.conversation.messages.count)"
+        report["agent.text"] = last?.text ?? ""
+        report["agent.tools"] = last?.toolCalls.map { "\($0.name)=\($0.result)" }.joined(separator: ";") ?? ""
+        report["agent.ok"] = (last?.text.contains("42") == true && last?.toolCalls.first?.result.contains("42") == true) ? "ja" : "nein"
+        write()
+
+        // 2) Kette mit simuliertem Modell
+        if let chain = store.chains.first(where: { $0.id == "builtin.chain.text-cards" }) {
+            store.settings.fastModel = ModelRef(providerID: "demo-mock", modelID: "mock-1")
+            s.runChain(chain, input: "Photosynthese wandelt Licht in chemische Energie um.")
+            for _ in 0..<100 where s.isGenerating { try? await Task.sleep(nanoseconds: 100_000_000) }
+            let run = s.conversation.messages.last?.chainRun
+            report["chain.steps"] = run?.steps.map { "\($0.title):\($0.status.rawValue)" }.joined(separator: ";") ?? "keine"
+            report["chain.ok"] = run?.steps.allSatisfy { $0.status == .done } == true ? "ja" : "nein"
+            write()
+        }
+
+        // 3) Lokales Modell (falls CI eine Datei in „Dokumente“ gelegt hat)
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        if let file = (try? FileManager.default.contentsOfDirectory(at: docs, includingPropertiesForKeys: nil))?.first(where: { $0.pathExtension == "gguf" }) {
+            let dest = AppPaths.models.appendingPathComponent(file.lastPathComponent)
+            try? FileManager.default.removeItem(at: dest)
+            try? FileManager.default.copyItem(at: file, to: dest)
+            switch await ModelDownloader.inspect(dest) {
+            case .success(let e):
+                store.localModels = [e]
+                report["local.arch"] = "\(e.architecture) \(e.quantization) tools=\(e.supportsTools) think=\(e.supportsThinking)"
+                sessions.newChat(model: ModelRef(providerID: ModelRef.localProvider, modelID: e.id))
+                let ls = sessions.current
+                store.settings.localTools = false
+                ls.send("Nenne drei Farben. Antworte kurz.")
+                for _ in 0..<1200 where ls.isGenerating { try? await Task.sleep(nanoseconds: 100_000_000) }
+                let m = ls.conversation.messages.last
+                report["local.text"] = m?.text ?? ""
+                report["local.error"] = m?.error ?? ""
+                report["local.tps"] = String(format: "%.1f", m?.stats?.tokensPerSecond ?? 0)
+                report["local.backend"] = LocalLLM.shared.info?.backend ?? "?"
+                report["local.gpuNote"] = LocalLLM.shared.info?.gpuNote ?? ""
+            case .failure(let err):
+                report["local.error"] = err.localizedDescription
+            }
+            write()
+        }
+        report["done"] = "ja"
+        write()
+    }
 }

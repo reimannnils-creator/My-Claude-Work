@@ -120,7 +120,7 @@ struct AssistantMessage: View {
             }
             if !text.isEmpty {
                 MarkdownView(text: text, streaming: st != nil)
-            } else if let st, st.isThinking {
+            } else if let st, st.isThinking, !toolCalls.contains(where: { $0.status == .running }) {
                 HStack(spacing: 10) {
                     if let status = st.status {
                         ShimmerText(text: status + " …")
@@ -130,7 +130,7 @@ struct AssistantMessage: View {
                 }
                 .padding(.vertical, 4)
             }
-            if let status = st?.status, !text.isEmpty {
+            if let status = st?.status, !text.isEmpty, !toolCalls.contains(where: { $0.status == .running }) {
                 ShimmerText(text: status + " …")
             }
             if !images.isEmpty {

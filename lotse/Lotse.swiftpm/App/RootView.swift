@@ -9,6 +9,8 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var hsc
     @State private var columns: NavigationSplitViewVisibility = .all
     @State private var drag: CGFloat = 0
+    @State private var lock = AppLock()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         @Bindable var router = router
@@ -24,6 +26,11 @@ struct RootView: View {
             } else {
                 drawer
             }
+            if lock.locked {
+                LockScreen(lock: lock)
+                    .transition(.opacity)
+                    .zIndex(20)
+            }
             if let t = store.toast {
                 ToastView(toast: t)
                     .padding(.top, 8)
@@ -38,7 +45,11 @@ struct RootView: View {
         .fullScreenCover(isPresented: Binding(get: { !store.settings.onboardingDone }, set: { _ in })) {
             OnboardingView()
         }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background && store.settings.appLock { lock.locked = true }
+        }
         .task {
+            if store.settings.appLock && !DemoMode.isActive { lock.locked = true }
             if DemoMode.isActive {
                 try? await Task.sleep(nanoseconds: 300_000_000)
                 DemoMode.route(store: store, sessions: sessions, router: router)

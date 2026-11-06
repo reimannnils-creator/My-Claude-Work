@@ -179,6 +179,7 @@ struct ChatEmptyState: View {
     }
 
     private var subtitle: String {
+        if session.conversation.isIncognito { return "Privater Chat – wird nicht gespeichert und nutzt keine Erinnerung." }
         guard let m = session.model else { return "Richte zuerst ein Modell ein." }
         if m.isApple { return "Apple Intelligence – privat auf diesem Gerät." }
         if m.isLocal { return "\(store.displayName(m)) – läuft lokal, ohne Internet." }

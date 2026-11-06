@@ -224,10 +224,12 @@ struct TableBlockView: View {
                 }
             }
             .textSelection(.enabled)
+            .background(Theme.surface)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.radiusS + 2, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.radiusS + 2, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
+            .padding(1)
         }
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusS + 2, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.radiusS + 2, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
-        .clipShape(RoundedRectangle(cornerRadius: Theme.radiusS + 2, style: .continuous))
+        .scrollClipDisabled()
     }
 }
 

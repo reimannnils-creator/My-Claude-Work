@@ -7,6 +7,7 @@ struct ToolContext {
     var currentModel: ModelRef?
     var attachments: [Attachment]
     var depth: Int = 0
+    var incognito: Bool = false
 }
 
 struct ToolResult: Sendable {
@@ -37,7 +38,7 @@ final class ToolBox {
                                         "style": imageStyles,
                                         "aspect": ["type": "string", "enum": ["square", "portrait", "landscape"], "description": "Seitenverhältnis"]],
                          "required": ["prompt"]]))
-        if s.memoryEnabled {
+        if s.memoryEnabled && !context.incognito {
             out.append(ToolSpec(name: "remember",
                 description: "Speichert eine dauerhafte Information über den Nutzer (Vorlieben, Projekte, Personen, Ziele), wenn er darum bittet oder sie für künftige Gespräche klar nützlich ist. Keine sensiblen Daten wie Passwörter oder Kontonummern.",
                 parameters: ["type": "object", "properties": ["fact": ["type": "string", "description": "Kurzer, eigenständiger Satz in der dritten Person, z. B. 'Arbeitet als Lehrerin in Kiel'"]], "required": ["fact"]]))
