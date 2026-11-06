@@ -213,7 +213,7 @@ struct IntroPageView: View {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 Illustration(kind: page.art, animated: active)
-                    .frame(maxWidth: min(geo.size.width - 24, sizeClass == .regular ? 620 : 520))
+                    .frame(maxWidth: min(geo.size.width - 24, sizeClass == .regular ? 700 : 520))
                     .scaleEffect(shown || reduceMotion ? 1 : 0.94)
                     .opacity(shown || reduceMotion ? 1 : 0)
                     .padding(.bottom, 28)

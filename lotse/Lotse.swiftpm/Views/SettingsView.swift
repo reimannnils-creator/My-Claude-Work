@@ -42,7 +42,7 @@ struct SettingsView: View {
             Section("Gespräche") {
                 nav("Antworten", "text.alignleft") { ResponseSettingsView() }
                 nav("Gedächtnis", "bookmark", detail: store.settings.memoryEnabled ? "\(store.memories.count)" : "Aus") { MemoryView() }
-                nav("Bilder", "photo", detail: store.settings.imageEngine.shortName) { ImageSettingsView() }
+                nav("Bilder", "photo", detail: store.imageEngineReady(store.settings.imageEngine) ? store.settings.imageEngine.shortName : "Einrichten") { ImageSettingsView() }
                 nav("Sprache & Stimme", "waveform") { VoiceSettingsView() }
             }
 

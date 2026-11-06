@@ -61,7 +61,7 @@ struct GalleryView: View {
             ImageViewer(image: g)
                 .navigationTransition(.zoom(sourceID: g.id, in: zoom))
         }
-        .sheet(isPresented: $studio) { NavigationStack { ImageStudioView(initialPrompt: "").environment(\.isSheetRoot, true) } }
+        .sheet(isPresented: $studio) { NavigationStack { ImageStudioView(initialPrompt: "").environment(\.isSheetRoot, true) }.presentationSizing(.page) }
     }
 }
 
@@ -229,15 +229,7 @@ struct ImageStudioView: View {
     }
 
     private var readyEngines: [ImageEngine] {
-        ImageEngine.allCases.filter { e in
-            switch e {
-            case .apple: return ImageGenerator.appleAvailable
-            case .openai: return store.firstProvider(of: .openai) != nil
-            case .gemini: return store.firstProvider(of: .gemini) != nil
-            case .xai: return store.firstProvider(of: .xai) != nil
-            case .openrouter: return store.firstProvider(of: .openrouter) != nil
-            }
-        }
+        ImageEngine.allCases.filter { store.imageEngineReady($0) }
     }
 
     /// Kein Bildmodell nutzbar: kurz erklären und direkt zu den Anbietern führen.

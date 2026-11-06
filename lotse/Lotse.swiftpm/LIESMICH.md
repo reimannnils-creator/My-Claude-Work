@@ -6,7 +6,7 @@ Lotse verbindet drei Arten von KI in einer App:
 - **Lokale Modelle** – GGUF-Modelle herunterladen und offline nutzen (eigene Swift-/Metal-Engine)
 - **Eigene Schlüssel (BYOK)** – OpenAI, Anthropic, Google Gemini, xAI, Mistral, OpenRouter, Groq, DeepSeek, Ollama, LM Studio, eigene Server
 
-Dazu: Bilder erzeugen (Image Playground auf dem Gerät oder Cloud-Bildmodelle), Erinnerung, Skills, KI-Ketten, Uploads (Fotos, Kamera, PDFs, Textdateien, Drag & Drop auf dem iPad), Diktat und Vorlesen, Verlauf mit Suche, private Chats und Face-ID-Sperre.
+Dazu: Bilder erzeugen (Image Playground auf dem Gerät oder Cloud-Bildmodelle), Gedächtnis, Skills, KI-Ketten, Uploads (Fotos, Kamera, PDFs, Textdateien, Drag & Drop auf dem iPad), Diktat und Vorlesen, Verlauf mit Suche, private Chats und Face-ID-Sperre.
 
 ## Installation auf dem iPad (Swift Playgrounds)
 
@@ -25,8 +25,8 @@ Beim ersten Start führt eine kurze Einführung mit Grafiken durch Lotse (wische
 - **API-Schlüssel**: Einstellungen → Anbieter & Schlüssel → +.
 - **Bild erzeugen**: einfach im Chat darum bitten, oder `+` → Bild erzeugen.
 - **Denken**: `+` → Denken (Kurz / Mittel / Gründlich) – erscheint dann als Chip im Eingabefeld.
-- **Skills / Ketten / Bilder / Erinnerung**: Seitenleiste → Bibliothek (vier Kacheln oben). Im Eingabefeld `/` tippen.
-- **Merken**: „Merk dir, dass …“ – verwalten unter Erinnerung.
+- **Skills / Ketten / Bilder / Gedächtnis**: Seitenleiste → Bibliothek (vier Kacheln oben). Im Eingabefeld `/` tippen.
+- **Merken**: „Merk dir, dass …“ – verwalten unter Gedächtnis.
 - **Ollama / LM Studio im WLAN**: Anbieter hinzufügen, Adresse z. B. `http://192.168.0.10:11434/v1`. Unverschlüsseltes http ist nur für Heimnetz-Adressen freigegeben.
 
 ## Design

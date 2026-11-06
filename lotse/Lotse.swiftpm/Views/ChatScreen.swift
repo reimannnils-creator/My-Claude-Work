@@ -17,6 +17,9 @@ struct ChatScreen: View {
         ChatView(session: session)
             .id(session.id)
             .navigationBarTitleDisplayMode(.inline)
+            // iPad (Seitenleiste fest sichtbar): deckende Titelleiste, gescrollter Text scheint dort sonst durch
+            .toolbarBackground(Theme.canvas, for: .navigationBar)
+            .toolbarBackgroundVisibility(showsSidebarButton ? .automatic : .visible, for: .navigationBar)
             .toolbar {
                 if showsSidebarButton {
                     ToolbarItem(placement: .topBarLeading) {

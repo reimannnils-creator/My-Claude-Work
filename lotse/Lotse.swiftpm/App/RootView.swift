@@ -127,7 +127,7 @@ struct SheetHost: View {
             }
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
-        case .imageStudio(let prompt): NavigationStack { ImageStudioView(initialPrompt: prompt ?? "").environment(\.isSheetRoot, true) }
+        case .imageStudio(let prompt): NavigationStack { ImageStudioView(initialPrompt: prompt ?? "").environment(\.isSheetRoot, true) }.presentationSizing(.page)
         case .chainInput(let id):
             if let chain = store.chains.first(where: { $0.id == id }) {
                 ChainInputSheet(chain: chain)

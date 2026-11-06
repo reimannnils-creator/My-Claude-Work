@@ -50,13 +50,6 @@ struct ChatView: View {
             // unten kein Kanten-Effekt: er endete über dem Home-Indikator als sichtbare Linie
             .scrollEdgeEffectHidden(true, for: .bottom)
             .scrollEdgeEffectStyle(.hard, for: .top)
-            // deckende Fläche hinter Statusleiste und Titel: gescrollter Text scheint dort nicht durch (v. a. iPad)
-            .overlay(alignment: .top) {
-                Theme.canvas
-                    .frame(height: 0)
-                    .ignoresSafeArea(edges: .top)
-                    .allowsHitTesting(false)
-            }
             .background(AppBackground())
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 VStack(spacing: 10) {

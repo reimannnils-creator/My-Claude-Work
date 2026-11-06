@@ -182,6 +182,17 @@ final class AppStore {
 
     func provider(_ id: String) -> ProviderConfig? { providers.first { $0.id == id } }
 
+    /// Bildmodell hier wirklich nutzbar? (Apple: Image Playground vorhanden; Cloud: Anbieter mit Schlüssel)
+    func imageEngineReady(_ e: ImageEngine) -> Bool {
+        switch e {
+        case .apple: return ImageGenerator.appleAvailable
+        case .openai: return firstProvider(of: .openai) != nil
+        case .gemini: return firstProvider(of: .gemini) != nil
+        case .xai: return firstProvider(of: .xai) != nil
+        case .openrouter: return firstProvider(of: .openrouter) != nil
+        }
+    }
+
     func firstProvider(of kind: ProviderKind) -> ProviderConfig? {
         providers.first { $0.kind == kind && $0.enabled && (!kind.needsKey || apiKey(for: $0)?.isEmpty == false) }
     }
