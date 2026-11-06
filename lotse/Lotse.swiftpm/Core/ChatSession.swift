@@ -382,7 +382,7 @@ final class ChatSession: Identifiable {
                 changed += 1
             }
         }
-        if changed > 0 { store.show("Erinnerung aktualisiert", symbol: "brain") }
+        if changed > 0 { store.show("Gedächtnis aktualisiert", symbol: "bookmark") }
     }
 
     // MARK: Nachrichten für den Anbieter
@@ -462,7 +462,7 @@ enum ToolLabels {
         case "generate_image": return "Erzeugt Bild"
         case "remember": return "Merkt sich etwas"
         case "forget": return "Vergisst etwas"
-        case "search_memory": return "Durchsucht Erinnerungen"
+        case "search_memory": return "Durchsucht Gedächtnis"
         case "use_skill": return "Lädt Skill"
         case "ask_model": return "Fragt ein anderes Modell"
         case "run_chain": return "Führt Kette aus"
@@ -478,7 +478,7 @@ enum ToolLabels {
         case "generate_image": return "Bild erzeugt"
         case "remember": return "Gemerkt"
         case "forget": return "Vergessen"
-        case "search_memory": return "Erinnerungen durchsucht"
+        case "search_memory": return "Gedächtnis durchsucht"
         case "use_skill": return "Skill geladen"
         case "ask_model": return "Anderes Modell befragt"
         case "run_chain": return "Kette ausgeführt"
@@ -492,10 +492,10 @@ enum ToolLabels {
     static func symbol(_ name: String) -> String {
         switch name {
         case "generate_image": return "photo.badge.plus"
-        case "remember": return "brain"
-        case "forget": return "brain"
+        case "remember": return "bookmark"
+        case "forget": return "bookmark.slash"
         case "search_memory": return "magnifyingglass"
-        case "use_skill": return "wand.and.stars"
+        case "use_skill": return "book.closed"
         case "ask_model": return "arrow.triangle.branch"
         case "run_chain": return "link"
         case "read_attachment": return "doc.text.magnifyingglass"

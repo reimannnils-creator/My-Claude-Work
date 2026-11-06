@@ -1,6 +1,7 @@
 // LotseApp.swift – Einstiegspunkt der App.
 
 import SwiftUI
+import UIKit
 
 @main
 struct LotseApp: App {
@@ -16,6 +17,21 @@ struct LotseApp: App {
         _store = State(initialValue: s)
         _sessions = State(initialValue: SessionManager(store: s))
         _downloader = State(initialValue: d)
+        Self.styleNavigationTitles()
+    }
+
+    /// Große Titel in derselben Serifenschrift wie Begrüßung und Einführung, Farbe Tinte statt Schwarz.
+    private static func styleNavigationTitles() {
+        let ink = UIColor(Theme.ink)
+        let bar = UINavigationBar.appearance()
+        let base = UIFontDescriptor.preferredFontDescriptor(withTextStyle: .largeTitle)
+        if let serif = base.withDesign(.serif) {
+            let medium = serif.addingAttributes([.traits: [UIFontDescriptor.TraitKey.weight: UIFont.Weight.medium]])
+            bar.largeTitleTextAttributes = [.font: UIFont(descriptor: medium, size: 0), .foregroundColor: ink]
+        } else {
+            bar.largeTitleTextAttributes = [.foregroundColor: ink]
+        }
+        bar.titleTextAttributes = [.foregroundColor: ink]
     }
 
     var body: some Scene {

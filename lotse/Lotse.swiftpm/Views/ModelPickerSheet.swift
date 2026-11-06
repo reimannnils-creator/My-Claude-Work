@@ -60,6 +60,7 @@ struct ModelPickerSheet: View {
                             Label("Lokales Modell laden", systemImage: "arrow.down.circle")
                                 .foregroundStyle(Theme.accent)
                         }
+                        .listRowBackground(Theme.surface)
                     }
                 } header: {
                     Text("Auf diesem Gerät")
@@ -76,6 +77,7 @@ struct ModelPickerSheet: View {
                                 Text("Noch keine Modelle geladen – öffne den Anbieter, um die Liste abzurufen.")
                                     .font(Typo.footnote)
                                     .foregroundStyle(Theme.inkTertiary)
+                                    .listRowBackground(Theme.surface)
                             }
                             ForEach(list, id: \.self) { m in
                                 row(ModelRef(providerID: p.id, modelID: m), title: ModelCatalog.prettyName(m), subtitle: m,
@@ -89,6 +91,7 @@ struct ModelPickerSheet: View {
                                         .font(Typo.subhead.weight(.medium))
                                         .foregroundStyle(Theme.accent)
                                 }
+                                .listRowBackground(Theme.surface)
                             }
                         } header: {
                             Text(p.name)
@@ -104,6 +107,7 @@ struct ModelPickerSheet: View {
                         Label(connectedProviders.isEmpty ? "Anbieter verbinden" : "Anbieter & Schlüssel verwalten", systemImage: "key")
                             .foregroundStyle(Theme.accent)
                     }
+                    .listRowBackground(Theme.surface)
                 }
             }
             .paperList()
@@ -141,20 +145,12 @@ struct ModelPickerSheet: View {
                                 .accessibilityLabel("Favorit")
                         }
                     }
-                    Text(subtitle)
+                    Text(sees ? subtitle + " · sieht Bilder" : subtitle)
                         .font(Typo.footnote)
                         .foregroundStyle(Theme.inkTertiary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
-                HStack(spacing: 8) {
-                    if sees {
-                        Image(systemName: "eye").accessibilityLabel("Versteht Bilder")
-                    }
-
-                }
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Theme.inkTertiary)
                 Image(systemName: "checkmark")
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Theme.accent)
@@ -165,6 +161,7 @@ struct ModelPickerSheet: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .listRowBackground(Theme.surface)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .swipeActions(edge: .trailing) {
             if let provider {

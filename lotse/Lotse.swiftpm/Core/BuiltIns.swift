@@ -172,7 +172,7 @@ enum BuiltIns {
               4. Rufe generate_image auf. Danach: ein Satz zum Ergebnis und zwei konkrete Variationsideen (z. B. „wärmeres Licht“, „von oben“).
               Für Logos: flach, einfache Formen, wenige Farben, viel Weißraum; Text im Bild vermeiden, da Bildmodelle Schrift oft falsch darstellen.
               """),
-        skill("brainstorm", "Ideenwerkstatt", "sparkles",
+        skill("brainstorm", "Ideenwerkstatt", "rectangle.3.group",
               "Wenn Ideen, Namen, Konzepte oder kreative Lösungen gesammelt werden sollen.",
               """
               Erzeuge viele, wirklich unterschiedliche Ideen und hilf dann beim Auswählen.

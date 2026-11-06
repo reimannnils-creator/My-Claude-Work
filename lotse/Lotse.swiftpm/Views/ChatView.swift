@@ -50,6 +50,13 @@ struct ChatView: View {
             // unten kein Kanten-Effekt: er endete über dem Home-Indikator als sichtbare Linie
             .scrollEdgeEffectHidden(true, for: .bottom)
             .scrollEdgeEffectStyle(.hard, for: .top)
+            // deckende Fläche hinter Statusleiste und Titel: gescrollter Text scheint dort nicht durch (v. a. iPad)
+            .overlay(alignment: .top) {
+                Theme.canvas
+                    .frame(height: 0)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+            }
             .background(AppBackground())
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 VStack(spacing: 10) {
@@ -230,7 +237,7 @@ struct ChatEmptyState: View {
 
     /// Nur zeigen, wenn es etwas Neues sagt (der Modell-Chip steht schon im Eingabefeld).
     private var subtitle: String? {
-        if session.conversation.isIncognito { return "Privater Chat – wird nicht gespeichert und nutzt keine Erinnerung." }
+        if session.conversation.isIncognito { return "Privater Chat – wird nicht gespeichert und nutzt kein Gedächtnis." }
         if session.model == nil { return "Richte zuerst ein Modell ein – das dauert eine Minute." }
         return nil
     }
@@ -281,6 +288,8 @@ struct StarterStyle: ButtonStyle {
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
     var lineSpacing: CGFloat = 8
+    /// Zeilen mittig ausrichten (z. B. für Vorschlags-Chips unter zentriertem Text).
+    var centered = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let maxW = proposal.width ?? .infinity
@@ -296,13 +305,25 @@ struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX, y = bounds.minY, lineH: CGFloat = 0
-        for v in subviews {
+        // erst Zeilen bilden, dann (optional zentriert) platzieren
+        var rows: [[(Int, CGSize)]] = [[]]
+        var x: CGFloat = 0
+        for (i, v) in subviews.enumerated() {
             let s = v.sizeThatFits(.unspecified)
-            if x > bounds.minX && x + s.width > bounds.maxX { x = bounds.minX; y += lineH + lineSpacing; lineH = 0 }
-            v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
+            if x > 0 && x + s.width > bounds.width { rows.append([]); x = 0 }
+            rows[rows.count - 1].append((i, s))
             x += s.width + spacing
-            lineH = max(lineH, s.height)
+        }
+        var y = bounds.minY
+        for row in rows where !row.isEmpty {
+            let rowW = row.reduce(0) { $0 + $1.1.width } + spacing * CGFloat(row.count - 1)
+            let lineH = row.map { $0.1.height }.max() ?? 0
+            var px = bounds.minX + (centered ? max(0, (bounds.width - rowW) / 2) : 0)
+            for (i, s) in row {
+                subviews[i].place(at: CGPoint(x: px, y: y), proposal: ProposedViewSize(s))
+                px += s.width + spacing
+            }
+            y += lineH + lineSpacing
         }
     }
 }

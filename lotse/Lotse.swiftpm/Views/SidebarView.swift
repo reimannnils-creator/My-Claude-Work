@@ -142,7 +142,7 @@ struct SidebarView: View {
             libraryTile("Bilder", "photo") { router.sheet = .images }
             libraryTile("Skills", "book.closed") { router.sheet = .skills }
             libraryTile("Ketten", "link") { router.sheet = .chains }
-            libraryTile("Erinnerung", "bookmark") { router.sheet = .memory }
+            libraryTile("Gedächtnis", "bookmark") { router.sheet = .memory }
         }
         .padding(.horizontal, 14)
         .padding(.top, 6)
@@ -163,7 +163,8 @@ struct SidebarView: View {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(Theme.ink)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.75)
+                    .padding(.horizontal, 6)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 64)

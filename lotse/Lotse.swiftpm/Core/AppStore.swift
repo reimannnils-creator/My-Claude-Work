@@ -183,7 +183,7 @@ final class AppStore {
     func provider(_ id: String) -> ProviderConfig? { providers.first { $0.id == id } }
 
     func firstProvider(of kind: ProviderKind) -> ProviderConfig? {
-        providers.first { $0.kind == kind && $0.enabled && (!kind.needsKey || Keychain.get($0.keychainAccount)?.isEmpty == false) }
+        providers.first { $0.kind == kind && $0.enabled && (!kind.needsKey || apiKey(for: $0)?.isEmpty == false) }
     }
 
     func upsertProvider(_ p: ProviderConfig) {

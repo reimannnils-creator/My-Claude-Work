@@ -108,14 +108,14 @@ final class ToolBox {
             guard let fact = args["fact"]?.string, !fact.isEmpty else { return ToolResult(text: "Fehler: 'fact' fehlt.", isError: true) }
             guard store.settings.memoryEnabled else { return ToolResult(text: "Das Gedächtnis ist in den Einstellungen ausgeschaltet.", isError: true) }
             let m = store.addMemory(fact, source: .assistant)
-            store.show("Gemerkt", symbol: "brain")
+            store.show("Gemerkt", symbol: "bookmark")
             return ToolResult(text: "Gespeichert: \(m?.text ?? fact)")
         case "forget":
             let q = args["fact"]?.string ?? ""
             let hits = store.searchMemories(q, limit: 3)
             if let exact = store.memories.first(where: { $0.text.localizedCaseInsensitiveContains(q) }) ?? hits.first {
                 store.deleteMemory(exact.id)
-                store.show("Erinnerung gelöscht", symbol: "trash")
+                store.show("Aus dem Gedächtnis gelöscht", symbol: "trash")
                 return ToolResult(text: "Gelöscht: \(exact.text)")
             }
             return ToolResult(text: "Keine passende Erinnerung gefunden.")

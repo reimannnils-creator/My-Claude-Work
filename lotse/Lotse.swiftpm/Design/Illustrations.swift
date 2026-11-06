@@ -224,27 +224,6 @@ private struct ArtFade: View {
     }
 }
 
-/// Kleiner Funkelstern, der langsam atmet.
-private struct ArtTwinkle: View {
-    let g: ArtGrid
-    let t: Double
-    let x: CGFloat
-    let y: CGFloat
-    let size: CGFloat
-    var phase: Double = 0
-    var color: Color = Theme.accentMid
-
-    var body: some View {
-        let w = ArtMotion.wave(t, period: 3.2, phase: phase)
-        ArtSparkleShape()
-            .fill(color)
-            .artFrame(g, size, size)
-            .scaleEffect(0.82 + 0.18 * w)
-            .opacity(Double(0.6 + 0.4 * w))
-            .artPlace(g, x, y)
-    }
-}
-
 /// Punkte, die nacheinander aufleuchten (z. B. „wird gespeichert“, „ist verbunden“).
 private struct ArtTravelDots: View {
     let g: ArtGrid
@@ -393,8 +372,6 @@ private struct ArtWelcomeScene: View {
             ArtBackdrop(g: g, cx: 200, cy: 146, w: 304, h: 244)
             waves
             BubbleRiser(g: g, t: t, bubbles: ArtWelcomeScene.bubbles, fromY: 204, toY: 46)
-            ArtTwinkle(g: g, t: t, x: 304, y: 90, size: 16)
-            ArtTwinkle(g: g, t: t, x: 100, y: 112, size: 11, phase: 2.2)
             Jelly(size: g.s(104), mood: .happy, animated: live)
                 .artPlace(g, 200, 128)
         }
@@ -613,12 +590,32 @@ private struct ArtImagesScene: View {
                 .artPlace(g, 292, 266)
             easel
             canvasBoard
+            // Pinsel hängt an der rechten Tentakelspitze und schwingt mit ihr
             ArtBrush(g: g)
-                .rotationEffect(.degrees(48))
-                .artPlace(g, 182, 184)
+                .rotationEffect(.degrees(40))
+                .artPlace(g, brushAt.x, brushAt.y)
             Jelly(size: g.s(96), mood: .writing, animated: live)
                 .artPlace(g, 118, 152)
         }
+    }
+
+    /// Mittelpunkt des Pinsels: rechte Tentakelspitze (gleiche Formel wie JellyPainter, Stimmung „schreibt“)
+    /// plus halbe Pinsellänge in Pinselrichtung.
+    private var brushAt: CGPoint {
+        let w: Double = 96, h = w * 1.3
+        let ph = live ? (t / 1.9).truncatingRemainder(dividingBy: 1) : 0
+        let pulse = 0.5 - 0.5 * cos(2 * .pi * ph)
+        let float = -0.03 * h * 0.9 * sin(2 * .pi * ph - 0.9)
+        let bw = w * 0.90 * (1 - 0.10 * pulse)
+        let bh = w * 0.50 * (1 + 0.08 * pulse)
+        let yb = h * 0.07 + float + bh
+        let x0 = w / 2 + bw * 0.30
+        let len = h * 0.33 * (1 - 0.06 * pulse)
+        let tipX = x0 + w * 0.07 * 1.1 * sin(2 * .pi * (ph - 0.85) + 3 * 1.3) + 0.30 * w * 0.12 * pulse
+        let tipY = yb - w * 0.03 + len
+        let gx = 118 - w / 2 + tipX, gy = 152 - h / 2 + tipY
+        let a = 40.0 * .pi / 180, r = 29.0
+        return CGPoint(x: gx + r * sin(a), y: gy - r * cos(a))
     }
 
     private var easel: some View {
@@ -855,68 +852,75 @@ private struct ArtSkillsScene: View {
     var body: some View {
         ZStack {
             ArtBackdrop(g: g, cx: 206, cy: 150, w: 316, h: 244)
-            wand
-            pencil
-            magnifier
-            tray
+            Ellipse()
+                .fill(Theme.accentLine.opacity(0.45))
+                .artFrame(g, 176, 12)
+                .artPlace(g, 284, 230)
+            book
             Jelly(size: g.s(100), mood: .happy, animated: live)
                 .artPlace(g, 116, 152)
         }
     }
 
-    /// Stift mit runder Spitze (bewusst kein Zauberstab mit Funkeln).
-    private var wand: some View {
+    /// Aufgeschlagenes Buch mit Lesezeichen – wie das Buch-Symbol der Skills in der Seitenleiste.
+    private var book: some View {
         ZStack {
-            ArtSegmentShape(a: g.pt(250, 206), b: g.pt(238, 120))
-                .stroke(Theme.accentMid, style: StrokeStyle(lineWidth: g.s(6), lineCap: .round))
-            Circle()
-                .fill(Theme.accent)
-                .artFrame(g, 20, 20)
-                .scaleEffect(0.94 + 0.06 * ArtMotion.wave(t, period: 2.6))
-                .artPlace(g, 237, 110)
-        }
-    }
-
-    /// Stift: Schaft mit dunklerer Kappe.
-    private var pencil: some View {
-        ZStack {
-            Capsule()
-                .fill(Theme.accentLine)
-                .artFrame(g, 16, 80)
-            Capsule()
+            // Lesezeichen hängt unten aus dem Buch, wippt kaum merklich
+            ArtBookmarkShape()
                 .fill(Theme.accentMid)
-                .artFrame(g, 16, 18)
-                .offset(y: g.s(-31))
-        }
-        .rotationEffect(.degrees(8))
-        .artPlace(g, 284, 166)
-    }
-
-    /// Lupe: Ring mit Griff.
-    private var magnifier: some View {
-        ZStack {
-            ArtSegmentShape(a: g.pt(318, 146), b: g.pt(310, 206))
-                .stroke(Theme.accent, style: StrokeStyle(lineWidth: g.s(6), lineCap: .round))
-            Circle()
-                .strokeBorder(Theme.accent, lineWidth: g.s(5.5))
-                .artFrame(g, 32, 32)
-                .artPlace(g, 322, 132)
-        }
-    }
-
-    /// Werkzeugkasten (vorn, verdeckt die Enden der Werkzeuge).
-    private var tray: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: g.s(16), style: .continuous)
+                .artFrame(g, 14, 46)
+                .rotationEffect(.degrees(live ? 2 * Double(ArtMotion.wave(t, period: 3.2)) : 0), anchor: .top)
+                .artPlace(g, 302, 226)
+            // Einband (navy, etwas größer als die Seiten)
+            ArtBookPageShape()
                 .fill(Theme.accent)
-            Capsule()
-                .fill(Theme.accentMid)
-                .artFrame(g, 40, 8)
-                .offset(y: g.s(-4))
+                .scaleEffect(x: -1, y: 1)
+                .artFrame(g, 90, 112)
+                .artPlace(g, 239, 166)
+            ArtBookPageShape()
+                .fill(Theme.accent)
+                .artFrame(g, 90, 112)
+                .artPlace(g, 329, 166)
+            // Seiten
+            page(mirrored: true)
+                .artPlace(g, 242, 158)
+            page(mirrored: false)
+                .artPlace(g, 326, 158)
         }
-        .artFrame(g, 140, 62)
-        .artShadow(g)
-        .artPlace(g, 282, 216)
+    }
+
+    private func page(mirrored: Bool) -> some View {
+        ZStack(alignment: .topLeading) {
+            ArtBookPageShape()
+                .fill(Theme.surface)
+                .scaleEffect(x: mirrored ? -1 : 1, y: 1)
+            VStack(alignment: .leading, spacing: g.s(9)) {
+                ForEach(0..<4, id: \.self) { i in
+                    Capsule()
+                        .fill(i == 0 ? Theme.accentMid.opacity(0.75) : Theme.accentLine)
+                        .frame(width: g.s(i == 0 ? 34 : (i == 3 ? 40 : 56)), height: g.s(i == 0 ? 6 : 5))
+                }
+            }
+            .padding(.top, g.s(26))
+            .padding(.leading, g.s(mirrored ? 14 : 16))
+        }
+        .artFrame(g, 82, 104)
+    }
+}
+
+/// Eine Buchseite (Rücken links): oben und unten zum Rücken hin leicht durchhängend.
+struct ArtBookPageShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.minY + h * 0.09))
+        p.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY + h * 0.02),
+                       control: CGPoint(x: rect.minX + w * 0.42, y: rect.minY - h * 0.01))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - h * 0.06))
+        p.addQuadCurve(to: CGPoint(x: rect.minX, y: rect.maxY),
+                       control: CGPoint(x: rect.minX + w * 0.42, y: rect.maxY - h * 0.08))
+        p.closeSubpath()
+        return p
     }
 }
 

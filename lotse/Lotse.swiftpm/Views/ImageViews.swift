@@ -89,6 +89,13 @@ struct ImageStudioView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
+                if results.isEmpty && !working {
+                    Illustration(kind: .images)
+                        .frame(maxWidth: 240)
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, -6)
+                        .transition(.opacity)
+                }
                 TextField("Beschreibe dein Bild – Motiv, Stimmung, Licht …", text: $prompt, axis: .vertical)
                     .lineLimit(3...10)
                     .focused($focused)
@@ -97,13 +104,16 @@ struct ImageStudioView: View {
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
 
-                option("Bildmodell") {
-                    ForEach(ImageEngine.allCases) { e in
-                        ChoiceChip(title: e.shortName, symbol: e.symbol, selected: engine == e) {
-                            withAnimation(Theme.quick) { engine = e }
+                // nur Bildmodelle, die hier wirklich funktionieren (Apple verfügbar bzw. Schlüssel vorhanden)
+                if readyEngines.isEmpty {
+                    noEngineHint
+                } else {
+                    option("Bildmodell") {
+                        ForEach(readyEngines) { e in
+                            ChoiceChip(title: e.shortName, symbol: e.symbol, selected: engine == e) {
+                                withAnimation(Theme.quick) { engine = e }
+                            }
                         }
-                        .disabled(e == .apple && !ImageGenerator.appleAvailable)
-                        .opacity(e == .apple && !ImageGenerator.appleAvailable ? 0.45 : 1)
                     }
                 }
                 if engine == .apple {
@@ -143,7 +153,7 @@ struct ImageStudioView: View {
                 .buttonStyle(.glassProminent)
                 .tint(Theme.accent)
                 .controlSize(.large)
-                .disabled(prompt.trimmingCharacters(in: .whitespaces).isEmpty || working)
+                .disabled(prompt.trimmingCharacters(in: .whitespaces).isEmpty || working || readyEngines.isEmpty)
 
                 if let error {
                     Label(error, systemImage: "exclamationmark.triangle.fill")
@@ -165,13 +175,6 @@ struct ImageStudioView: View {
                 if working {
                     ImageLoadingCard(ratio: engine == .apple ? 1 : aspect.widthOverHeight, startedAt: startedAt, label: status)
                         .frame(maxWidth: .infinity)
-                        .transition(.opacity)
-                }
-                if results.isEmpty && !working && error == nil {
-                    Illustration(kind: .images)
-                        .frame(maxWidth: 300)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 8)
                         .transition(.opacity)
                 }
                 ForEach(results) { g in
@@ -210,7 +213,7 @@ struct ImageStudioView: View {
         .onAppear {
             prompt = initialPrompt
             engine = store.settings.imageEngine
-            if engine == .apple && !ImageGenerator.appleAvailable, let e = ImageEngine.allCases.first(where: { $0 != .apple }) { engine = e }
+            if !readyEngines.contains(engine), let e = readyEngines.first { engine = e }
             style = store.settings.appleImageStyle
             enhance = store.settings.enhanceImagePrompts
             if prompt.isEmpty { focused = true }
@@ -220,11 +223,42 @@ struct ImageStudioView: View {
     private func option<C: View>(_ title: String, @ViewBuilder _ chips: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             SectionLabel(text: title)
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) { chips() }
-            }
-            .scrollClipDisabled()
+            // umbrechen statt seitlich scrollen: nichts wird am Rand abgeschnitten
+            FlowLayout(spacing: 8, lineSpacing: 8) { chips() }
         }
+    }
+
+    private var readyEngines: [ImageEngine] {
+        ImageEngine.allCases.filter { e in
+            switch e {
+            case .apple: return ImageGenerator.appleAvailable
+            case .openai: return store.firstProvider(of: .openai) != nil
+            case .gemini: return store.firstProvider(of: .gemini) != nil
+            case .xai: return store.firstProvider(of: .xai) != nil
+            case .openrouter: return store.firstProvider(of: .openrouter) != nil
+            }
+        }
+    }
+
+    /// Kein Bildmodell nutzbar: kurz erklären und direkt zu den Anbietern führen.
+    private var noEngineHint: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Noch kein Bildmodell bereit")
+                .font(Typo.body.weight(.semibold))
+                .foregroundStyle(Theme.ink)
+            Text("Image Playground gibt es nur mit Apple Intelligence. Alternativ einen Schlüssel für OpenAI, Gemini, Grok oder OpenRouter hinzufügen.")
+                .font(Typo.footnote)
+                .foregroundStyle(Theme.inkSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            NavigationLink { ProvidersView().environment(\.isSheetRoot, false) } label: {
+                Text("Schlüssel hinzufügen").font(Typo.subhead.weight(.semibold))
+            }
+            .tint(Theme.accent)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
     }
 
     private func generate() async {

@@ -16,7 +16,7 @@ enum IntroContent {
         IntroPage(id: 0, art: .welcome, title: "Hallo, ich bin Lotse",
                   text: "Dein ruhiger KI-Begleiter. Frag mich einfach alles."),
         IntroPage(id: 1, art: .privacy, title: "Privat zuerst",
-                  text: "Auf dem Gerät läuft alles ohne Internet. Nichts verlässt dein iPad."),
+                  text: "Auf dem Gerät läuft alles ohne Internet. Nichts verlässt dein Gerät."),
         IntroPage(id: 2, art: .models, title: "Deine KI, deine Regeln",
                   text: "Apple, lokal oder dein eigener Schlüssel – du bestimmst, welches Modell antwortet."),
         IntroPage(id: 3, art: .images, title: "Bilder auf Zuruf",
@@ -31,6 +31,7 @@ struct OnboardingView: View {
     @State private var page = 0
     @State private var name = ""
     @FocusState private var nameFocused: Bool
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var introCount: Int { IntroContent.pages.count }
     private var totalCount: Int { introCount + 1 }
@@ -84,57 +85,64 @@ struct OnboardingView: View {
     // MARK: Name
 
     private var personal: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                Jelly(size: 84, mood: name.trimmingCharacters(in: .whitespaces).isEmpty ? .idle : .happy)
-                    .padding(.top, 36)
-                    .padding(.bottom, 8)
-                Text("Wie darf ich dich nennen?")
-                    .font(.system(.title, design: .serif, weight: .medium))
-                    .foregroundStyle(Theme.ink)
-                    .multilineTextAlignment(.center)
-                Text("Damit Lotse dich persönlich begrüßt. Optional.")
-                    .font(Typo.subhead)
-                    .foregroundStyle(Theme.inkSecondary)
-                TextField("Vorname", text: $name)
-                    .font(.title3)
-                    .multilineTextAlignment(.center)
-                    .textContentType(.givenName)
-                    .submitLabel(.done)
-                    .focused($nameFocused)
-                    .onSubmit { finish() }
-                    .padding(.vertical, 14)
-                    .padding(.horizontal, 16)
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
-                    .frame(maxWidth: 360)
-                    .padding(.top, 8)
-                VStack(spacing: 10) {
-                    Text("Oder gleich ausprobieren")
-                        .font(Typo.footnote)
-                        .foregroundStyle(Theme.inkTertiary)
-                    FlowLayout(spacing: 8, lineSpacing: 8) {
-                        ForEach(starters, id: \.0) { s in
-                            Button {
-                                finish(draft: s.2)
-                            } label: {
-                                Label(s.0, systemImage: s.1)
-                                    .font(Typo.subhead.weight(.medium))
-                                    .labelStyle(StarterLabelStyle())
-                            }
-                            .buttonStyle(StarterStyle())
-                        }
+        GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 16) {
+                    ZStack {
+                        ArtBlobShape(radii: [1.0, 0.95, 0.99, 0.93, 1.0, 0.96, 0.98, 0.94])
+                            .fill(ArtStyle.backdrop)
+                            .frame(width: 168, height: 150)
+                        Jelly(size: 84, mood: name.trimmingCharacters(in: .whitespaces).isEmpty ? .idle : .happy)
                     }
-                    .frame(maxWidth: 360)
+                    .padding(.bottom, 8)
+                    Text("Wie darf ich dich nennen?")
+                        .font(Font.system(sizeClass == .regular ? .largeTitle : .title, design: .serif, weight: .medium))
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center)
+                    Text("Damit Lotse dich persönlich begrüßt. Optional.")
+                        .font(Typo.subhead)
+                        .foregroundStyle(Theme.inkSecondary)
+                    TextField("Vorname", text: $name)
+                        .font(.title3)
+                        .multilineTextAlignment(.center)
+                        .textContentType(.givenName)
+                        .submitLabel(.done)
+                        .focused($nameFocused)
+                        .onSubmit { finish() }
+                        .padding(.vertical, 14)
+                        .padding(.horizontal, 16)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
+                        .frame(maxWidth: 360)
+                        .padding(.top, 8)
+                    VStack(spacing: 10) {
+                        Text("Oder gleich ausprobieren")
+                            .font(Typo.footnote)
+                            .foregroundStyle(Theme.inkTertiary)
+                        FlowLayout(spacing: 8, lineSpacing: 8, centered: true) {
+                            ForEach(starters, id: \.0) { s in
+                                Button {
+                                    finish(draft: s.2)
+                                } label: {
+                                    Label(s.0, systemImage: s.1)
+                                        .font(Typo.subhead.weight(.medium))
+                                        .labelStyle(StarterLabelStyle())
+                                }
+                                .buttonStyle(StarterStyle())
+                            }
+                        }
+                        .frame(maxWidth: sizeClass == .regular ? 560 : 360)
+                    }
+                    .padding(.top, 20)
                 }
-                .padding(.top, 20)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 24)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                .readableWidth()
             }
-            .padding(.horizontal, 24)
-            .frame(maxWidth: .infinity)
-            .readableWidth()
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .scrollDismissesKeyboard(.interactively)
     }
 
     // MARK: Fußzeile
@@ -154,6 +162,7 @@ struct OnboardingView: View {
             .buttonStyle(.glassProminent)
             .tint(Theme.accent)
             .controlSize(.large)
+            .frame(maxWidth: sizeClass == .regular ? 420 : .infinity)
             .animation(Theme.quick, value: buttonTitle)
         }
         .padding(.horizontal, 24)
@@ -197,19 +206,22 @@ struct IntroPageView: View {
     var active: Bool
     @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         GeometryReader { geo in
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 Illustration(kind: page.art, animated: active)
-                    .frame(maxWidth: min(geo.size.width - 24, 560))
+                    .frame(maxWidth: min(geo.size.width - 24, sizeClass == .regular ? 620 : 520))
                     .scaleEffect(shown || reduceMotion ? 1 : 0.94)
                     .opacity(shown || reduceMotion ? 1 : 0)
                     .padding(.bottom, 28)
                 VStack(spacing: 12) {
                     Text(page.title)
-                        .font(.system(.largeTitle, design: .serif, weight: .medium))
+                        .font(sizeClass == .regular
+                              ? Font.system(size: 44, weight: .medium, design: .serif)
+                              : Font.system(.largeTitle, design: .serif, weight: .medium))
                         .foregroundStyle(Theme.ink)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -221,11 +233,13 @@ struct IntroPageView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: 420)
                 }
+                // feste Mindesthöhe: ein- oder zweizeilige Titel lassen die Grafik beim Wischen nicht springen
+                .frame(minHeight: sizeClass == .regular ? 150 : 168, alignment: .top)
                 .padding(.horizontal, 28)
                 .offset(y: shown || reduceMotion ? 0 : 10)
                 .opacity(shown || reduceMotion ? 1 : 0)
                 Spacer(minLength: 0)
-                Spacer(minLength: 0)
+                if sizeClass != .regular { Spacer(minLength: 0) }
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
@@ -260,6 +274,7 @@ struct PageDots: View {
 /// Die Einführung erneut ansehen (aus den Einstellungen) – nur die Grafik-Seiten.
 struct IntroTourView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var page = 0
 
     var body: some View {
@@ -292,6 +307,7 @@ struct IntroTourView: View {
                     .buttonStyle(.glassProminent)
                     .tint(Theme.accent)
                     .controlSize(.large)
+                    .frame(maxWidth: sizeClass == .regular ? 420 : .infinity)
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 14)

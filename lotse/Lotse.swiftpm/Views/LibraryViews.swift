@@ -20,7 +20,7 @@ struct MemoryView: View {
         @Bindable var store = store
         List {
             Section {
-                Toggle("Erinnerung nutzen", isOn: $store.settings.memoryEnabled)
+                Toggle("Gedächtnis nutzen", isOn: $store.settings.memoryEnabled)
                 Toggle("Automatisch merken", isOn: $store.settings.autoMemory)
                     .disabled(!store.settings.memoryEnabled)
             } footer: {
@@ -28,7 +28,7 @@ struct MemoryView: View {
             }
             Section {
                 HStack {
-                    TextField("Neue Erinnerung", text: $newText, axis: .vertical)
+                    TextField("Etwas merken …", text: $newText, axis: .vertical)
                     Button {
                         if store.addMemory(newText, source: .user) != nil { newText = ""; Haptics.success(store) }
                     } label: { Image(systemName: "plus.circle.fill").font(.title3) }
@@ -51,7 +51,7 @@ struct MemoryView: View {
                     .listRowBackground(Color.clear)
                 }
             } else {
-                Section("\(store.memories.count) Erinnerungen") {
+                Section(store.memories.count == 1 ? "1 Eintrag" : "\(store.memories.count) Einträge") {
                     ForEach(items) { m in
                         HStack(alignment: .top, spacing: 12) {
                             Text(m.text).foregroundStyle(m.enabled ? Theme.ink : Theme.inkTertiary)
@@ -74,7 +74,7 @@ struct MemoryView: View {
         }
         .paperList()
         .modifier(SearchIfMany(query: $query, count: store.memories.count))
-        .navigationTitle("Erinnerung")
+        .navigationTitle("Gedächtnis")
         .toolbar { SheetCloseToolbar(dismiss: dismiss, isRoot: isSheetRoot) }
         .sheet(item: $editing) { m in
             MemoryEditSheet(item: m)
@@ -95,7 +95,7 @@ struct MemoryEditSheet: View {
                 Button("Löschen", role: .destructive) { store.deleteMemory(item.id); dismiss() }
             }
             .paperList()
-            .navigationTitle("Erinnerung")
+            .navigationTitle("Gedächtnis")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
@@ -155,14 +155,11 @@ struct SkillsView: View {
 
     private func row(_ s: Skill) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: s.icon)
-                .font(.body)
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(s.enabled ? Theme.inkSecondary : Theme.inkQuaternary)
-                .frame(width: 28)
+            IconTile(symbol: s.icon)
+                .opacity(s.enabled ? 1 : 0.45)
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.name).font(Typo.body).foregroundStyle(s.enabled ? Theme.ink : Theme.inkTertiary)
-                Text(s.summary).font(Typo.footnote).foregroundStyle(Theme.inkTertiary).lineLimit(1)
+                Text(s.summary).font(Typo.footnote).foregroundStyle(Theme.inkTertiary).lineLimit(2)
             }
             Spacer(minLength: 8)
             if !s.enabled {
@@ -189,7 +186,7 @@ struct SkillEditor: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
-    static let icons = ["book.closed", "pencil.and.outline", "envelope", "globe", "character.book.closed", "graduationcap", "chevron.left.forwardslash.chevron.right", "ladybug", "photo.artframe", "lightbulb", "scalemass", "magnifyingglass", "airplane", "fork.knife", "rectangle.on.rectangle", "person.2", "shippingbox", "calendar", "chart.bar", "music.note", "gamecontroller", "heart", "leaf", "hammer", "doc.text", "text.quote", "brain", "theatermasks", "list.bullet.clipboard"]
+    static let icons = ["book.closed", "pencil.and.outline", "envelope", "globe", "character.book.closed", "graduationcap", "chevron.left.forwardslash.chevron.right", "ladybug", "photo.artframe", "lightbulb", "scalemass", "magnifyingglass", "airplane", "fork.knife", "rectangle.on.rectangle", "person.2", "shippingbox", "calendar", "chart.bar", "music.note", "gamecontroller", "heart", "leaf", "hammer", "doc.text", "text.quote", "theatermasks", "list.bullet.clipboard"]
 
     var body: some View {
         Form {
@@ -312,15 +309,11 @@ struct ChainsView: View {
                         Task { try? await Task.sleep(nanoseconds: 400_000_000); router.sheet = .chainInput(c.id) }
                     } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: c.icon)
-                                .font(.body)
-                                .symbolRenderingMode(.hierarchical)
-                                .foregroundStyle(Theme.inkSecondary)
-                                .frame(width: 28)
+                            IconTile(symbol: c.icon)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(c.name.replacingOccurrences(of: " → ", with: " · "))
                                     .font(Typo.body).foregroundStyle(Theme.ink).lineLimit(1)
-                                Text("\(c.steps.count) Schritte · \(c.summary)").font(Typo.footnote).foregroundStyle(Theme.inkTertiary).lineLimit(1)
+                                Text("\(c.steps.count) Schritte · \(c.summary)").font(Typo.footnote).foregroundStyle(Theme.inkTertiary).lineLimit(2)
                             }
                             Spacer(minLength: 8)
                             Image(systemName: "play.fill")

@@ -205,7 +205,7 @@ struct AssistantMessage: View {
                 Label("Neu generieren mit …", systemImage: "arrow.triangle.branch")
             }
             Button { store.addMemory(String(displayedText.prefix(300)), source: .user); store.show("Gemerkt", symbol: "bookmark.fill") } label: {
-                Label("Als Erinnerung speichern", systemImage: "bookmark")
+                Label("Merken", systemImage: "bookmark")
             }
             Button { showStats = true } label: { Label("Details", systemImage: "info.circle") }
             Divider()

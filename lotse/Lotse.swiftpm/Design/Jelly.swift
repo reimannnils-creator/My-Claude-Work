@@ -115,16 +115,23 @@ struct JellyPainter {
 
         // Augen – groß, tief sitzend (Kindchenschema), mit gelegentlichem Blinzeln
         var ey = y0 + bh * 0.63
-        var ex = bw * 0.17
+        let ex = bw * 0.17
         let ew = w * 0.095, eh = w * 0.125
+        // Blickrichtung macht die Zustände auch im Standbild unterscheidbar:
+        // denkt nach = Blick nach oben rechts, schreibt = konzentriert nach unten links
+        var look = 0.0
+        var squint = 1.0
         switch mood {
         case .thinking:
-            ey -= eh * 0.25
-            ex += w * 0.012 * sin(t * 1.7)
+            ey -= eh * 0.38
+            look = w * 0.035 + w * 0.01 * sin(t * 1.7)
         case .writing:
-            ey += eh * 0.12
+            ey += eh * 0.32
+            look = -w * 0.025
+            squint = 0.8
         default: break
         }
+        let lx = cx + look
         let blink = t.truncatingRemainder(dividingBy: 4.3) > 4.14
         let stroke = StrokeStyle(lineWidth: w * 0.042, lineCap: .round)
         switch mood {
@@ -148,9 +155,9 @@ struct JellyPainter {
                 ctx.stroke(a, with: .color(eye), style: stroke)
             }
         default:
-            let eyeH = blink ? eh * 0.14 : (mood == .sad ? eh * 0.78 : eh)
+            let eyeH = blink ? eh * 0.14 : (mood == .sad ? eh * 0.78 : eh * squint)
             for sgn in [-1.0, 1.0] {
-                let r = CGRect(x: cx + sgn * ex - ew / 2, y: ey - eyeH / 2, width: ew, height: eyeH)
+                let r = CGRect(x: lx + sgn * ex - ew / 2, y: ey - eyeH / 2, width: ew, height: eyeH)
                 ctx.fill(Path(ellipseIn: r), with: .color(eye))
             }
             if mood == .sad {

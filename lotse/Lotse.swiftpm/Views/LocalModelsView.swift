@@ -173,7 +173,8 @@ struct CatalogRow: View {
                     Text("\(item.publisher) · \(Fmt.bytes(item.sizeBytes))")
                         .font(Typo.footnote).foregroundStyle(Theme.inkTertiary)
                     HStack(spacing: 6) {
-                        fitBadge
+                        // nur warnen, wenn es knapp wird – „passt“ ist der Normalfall und braucht kein Etikett
+                        if fit != .good { fitBadge }
                         ForEach(item.tags.prefix(1), id: \.self) { t in
                             Text(t)
                                 .font(.caption2.weight(.medium))
@@ -200,7 +201,7 @@ struct CatalogRow: View {
     private var fitBadge: some View {
         let (text, color, tint): (String, Color, Color) = {
             switch fit {
-            case .good: return ("Passt gut", Theme.success, Theme.successTint)
+            case .good: return ("Passt", Theme.success, Theme.successTint)
             case .tight: return ("Knapp", Theme.warning, Theme.warningTint)
             case .tooBig: return ("Zu groß für dieses Gerät", Theme.danger, Theme.dangerTint)
             }

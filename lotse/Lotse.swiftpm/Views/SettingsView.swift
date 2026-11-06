@@ -29,7 +29,7 @@ struct SettingsView: View {
             }
 
             Section {
-                nav("Standardmodell", "star", detail: store.effectiveDefaultModel?.isApple == true ? "Apple" : store.displayName(store.effectiveDefaultModel)) { DefaultModelsView() }
+                nav("Standardmodell", "star", detail: defaultModelDetail) { DefaultModelsView() }
                 nav("Anbieter & Schlüssel", "key", detail: providerDetail) { ProvidersView() }
                 nav("Lokale Modelle", "cpu", detail: localDetail) { LocalModelsView() }
                 nav("Apple Intelligence", "apple.intelligence", detail: AppleIntelligence.isAvailable ? "Bereit" : "Nicht verfügbar") { AppleSettingsView() }
@@ -41,7 +41,7 @@ struct SettingsView: View {
 
             Section("Gespräche") {
                 nav("Antworten", "text.alignleft") { ResponseSettingsView() }
-                nav("Erinnerung", "bookmark", detail: store.settings.memoryEnabled ? "\(store.memories.count)" : "Aus") { MemoryView() }
+                nav("Gedächtnis", "bookmark", detail: store.settings.memoryEnabled ? "\(store.memories.count)" : "Aus") { MemoryView() }
                 nav("Bilder", "photo", detail: store.settings.imageEngine.shortName) { ImageSettingsView() }
                 nav("Sprache & Stimme", "waveform") { VoiceSettingsView() }
             }
@@ -66,13 +66,23 @@ struct SettingsView: View {
 
     private var providerDetail: String {
         let n = store.providers.filter { $0.enabled && (!$0.kind.needsKey || store.apiKey(for: $0) != nil) }.count
-        return n == 0 ? "Keine" : (n == 1 ? "1 verbunden" : "\(n) verbunden")
+        return n == 0 ? "Keine" : "\(n) aktiv"
     }
 
     private var localDetail: String {
-        guard !store.localModels.isEmpty else { return "Keine" }
-        let bytes = store.localModels.reduce(0) { $0 + $1.sizeBytes }
-        return "\(store.localModels.count) · \(Fmt.bytes(bytes))"
+        let n = store.localModels.count
+        return n == 0 ? "Keine" : (n == 1 ? "1 Modell" : "\(n) Modelle")
+    }
+
+    /// Kurzer Modellname für die Zeile („Sonnet 5.5“ statt „Claude Sonnet 5.5“).
+    private var defaultModelDetail: String {
+        guard let ref = store.effectiveDefaultModel else { return "Keins" }
+        if ref.isApple { return "Apple" }
+        var name = store.displayName(ref)
+        for prefix in ["Claude ", "Anthropic "] where name.hasPrefix(prefix) {
+            name = String(name.dropFirst(prefix.count))
+        }
+        return name
     }
 
     private func nav<D: View>(_ title: String, _ symbol: String, tint: Color = Theme.accent, detail: String? = nil, @ViewBuilder destination: @escaping () -> D) -> some View {
@@ -144,7 +154,7 @@ struct DefaultModelsView: View {
         Form {
             Section {
                 row("Standard", "Für neue Chats", store.settings.defaultModel, .standard)
-                row("Schnell", "Titel, Vorschläge, Erinnerung", store.settings.fastModel, .fast)
+                row("Schnell", "Titel, Vorschläge, Gedächtnis", store.settings.fastModel, .fast)
                 row("Stark", "Ketten und schwierige Teilaufgaben", store.settings.smartModel, .smart)
             } footer: {
                 Text("Ohne Auswahl nutzt Lotse das jeweils passende verfügbare Modell.")
@@ -298,7 +308,7 @@ struct ToolSettingsView: View {
             Section {
                 Toggle("Werkzeuge erlauben", isOn: $store.settings.toolsEnabled)
             } footer: {
-                Text("Die KI darf selbst Bilder erzeugen, rechnen, Erinnerungen speichern, Skills laden und andere Modelle fragen.")
+                Text("Die KI darf selbst Bilder erzeugen, rechnen, sich Dinge merken, Skills laden und andere Modelle fragen.")
             }
             Section {
                 Toggle("Webseiten abrufen", isOn: $store.settings.webFetchEnabled)
@@ -451,7 +461,7 @@ struct DataSettingsView: View {
                 Text("Beim Zurückkehren in die App wird nach Face ID, Touch ID oder Code gefragt.")
             }
             Section {
-                Text("Chats, Erinnerungen und Anhänge liegen nur auf diesem Gerät. API-Schlüssel liegen im Schlüsselbund. Bei Cloud-Modellen wird der Chatinhalt an den gewählten Anbieter gesendet.")
+                Text("Chats, Gedächtnis und Anhänge liegen nur auf diesem Gerät. API-Schlüssel liegen im Schlüsselbund. Bei Cloud-Modellen wird der Chatinhalt an den gewählten Anbieter gesendet.")
                     .font(Typo.callout)
                     .foregroundStyle(Theme.inkSecondary)
             }
