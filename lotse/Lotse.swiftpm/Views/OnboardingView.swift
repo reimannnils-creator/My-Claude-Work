@@ -38,10 +38,10 @@ struct OnboardingView: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer(minLength: 24)
-            LotseMark(size: 64)
+            LotseMark(size: 92, mood: page == 0 ? .idle : .happy)
                 .scaleEffect(appeared ? 1 : 0.85)
                 .opacity(appeared ? 1 : 0)
-                .padding(.bottom, 26)
+                .padding(.bottom, 18)
             Text("Willkommen bei Lotse")
                 .font(.system(.largeTitle, design: .serif, weight: .medium))
                 .foregroundStyle(Theme.ink)

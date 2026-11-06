@@ -35,7 +35,7 @@ enum InlineMD {
                 a[run.range].foregroundColor = Theme.accentPressed
             }
             if run.link != nil {
-                a[run.range].foregroundColor = Theme.accentMid
+                a[run.range].foregroundColor = Theme.accent
             }
         }
         return a
@@ -136,7 +136,7 @@ struct MDBlockView: View {
                             } else if ordered {
                                 Text("\(start + idx).").monospacedDigit().foregroundStyle(Theme.inkSecondary)
                             } else {
-                                Circle().fill(Theme.accentMid).frame(width: 5.5, height: 5.5).offset(y: -3)
+                                Circle().fill(Theme.inkSecondary).frame(width: 5, height: 5).offset(y: -3)
                             }
                         }
                         .font(Typo.body)

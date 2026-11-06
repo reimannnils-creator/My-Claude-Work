@@ -130,15 +130,16 @@ struct AssistantMessage: View {
             if !text.isEmpty {
                 MarkdownView(text: text, streaming: st != nil)
             } else if let st, st.isThinking, reasoning.isEmpty, !toolCalls.contains(where: { $0.status == .running }) {
-                if let status = st.status {
-                    ShimmerText(text: status + " …")
-                        .padding(.vertical, 4)
-                } else {
-                    TypingDots()
-                }
+                JellyStatus(text: st.status.map { $0 + " …" }, mood: .thinking)
+                    .padding(.vertical, 2)
             }
             if let status = st?.status, !text.isEmpty, !toolCalls.contains(where: { $0.status == .running }) {
-                ShimmerText(text: status + " …")
+                JellyStatus(text: status + " …", mood: .thinking)
+            } else if st != nil, !text.isEmpty {
+                // Die Qualle schreibt mit – dort, wo gleich die Aktionsleiste erscheint
+                Jelly(size: 18, mood: .writing)
+                    .padding(.top, -2)
+                    .transition(.opacity)
             }
             if !images.isEmpty {
                 GeneratedImagesGrid(ids: images)
@@ -323,6 +324,7 @@ struct ReasoningDisclosure: View {
             } label: {
                 HStack(spacing: 6) {
                     if live, let startedAt {
+                        Jelly(size: 18, mood: .thinking)
                         TimelineView(.periodic(from: startedAt, by: 1)) { ctx in
                             ShimmerText(text: "Denkt nach · \(Int(max(0, ctx.date.timeIntervalSince(startedAt)))) s")
                         }
@@ -456,11 +458,13 @@ struct ImageLoadingCard: View {
                     .allowsHitTesting(false)
                 }
             }
+            .overlay {
+                Jelly(size: 44, mood: .thinking)
+            }
             .overlay(alignment: .bottomLeading) {
                 TimelineView(.periodic(from: startedAt, by: 1)) { ctx in
                     HStack(spacing: 6) {
                         Image(systemName: "photo")
-                            .symbolEffect(.breathe.plain, isActive: !reduceMotion)
                         Text("\(label.replacingOccurrences(of: " …", with: "")) · \(Int(max(0, ctx.date.timeIntervalSince(startedAt)))) s")
                             .monospacedDigit()
                     }
@@ -524,8 +528,8 @@ struct ErrorBanner: View {
     var retry: () -> Void
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)
-                .symbolEffect(.wiggle, options: .nonRepeating, value: text)
+            Jelly(size: 22, mood: .sad)
+                .padding(.top, -2)
             Text(text).font(Typo.callout).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             Button("Erneut", action: retry)

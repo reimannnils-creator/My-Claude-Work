@@ -133,6 +133,8 @@ struct SheetHost: View {
                 ChainInputSheet(chain: chain)
                     .presentationDetents([.medium])
             }
+        case .mascot:
+            JellyShowcase()
         case .exportChat(let id):
             if let c = store.conversation(id) {
                 ShareSheet(items: [ChatExport.markdown(c, store: store)])

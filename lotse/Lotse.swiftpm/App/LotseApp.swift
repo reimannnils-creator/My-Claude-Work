@@ -44,9 +44,11 @@ enum AppSheet: Identifiable, Equatable {
     case imageStudio(String?)
     case chainInput(String)
     case exportChat(String)
+    case mascot
 
     var id: String {
         switch self {
+        case .mascot: return "mascot"
         case .settings: return "settings"
         case .models: return "models"
         case .providers: return "providers"

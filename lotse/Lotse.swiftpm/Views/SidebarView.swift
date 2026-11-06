@@ -38,6 +38,7 @@ struct SidebarView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            brand
             header
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2, pinnedViews: []) {
@@ -86,6 +87,22 @@ struct SidebarView: View {
         } message: {
             Text("Der Verlauf und seine Anhänge werden entfernt.")
         }
+    }
+
+    /// Marke oben: die Qualle und der Name.
+    private var brand: some View {
+        HStack(spacing: 10) {
+            Jelly(size: 26, mood: sessions.current.isGenerating ? .thinking : .idle)
+            Text("Lotse")
+                .font(.system(.title2, design: .serif, weight: .medium))
+                .foregroundStyle(Theme.ink)
+            Spacer()
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .padding(.bottom, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Lotse")
     }
 
     private var header: some View {

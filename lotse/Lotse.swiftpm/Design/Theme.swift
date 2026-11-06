@@ -234,20 +234,11 @@ struct ShimmerText: View {
     }
 }
 
-/// Ruhiger, atmender Punkt, solange noch kein Text da ist (statt hüpfender Punkte).
+/// Wartezustand, solange noch kein Text da ist: die Qualle denkt nach (erscheint erst nach 0,35 s).
 struct TypingDots: View {
-    @State private var on = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        Circle()
-            .fill(Theme.accent)
-            .frame(width: 10, height: 10)
-            .scaleEffect(on ? 1 : 0.72)
-            .opacity(on ? 0.95 : 0.45)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: on)
-            .onAppear { on = true }
-            .padding(.vertical, 6)
-            .accessibilityLabel("Antwort wird erstellt")
+        JellyStatus(text: nil, mood: .thinking)
+            .padding(.vertical, 2)
     }
 }
 

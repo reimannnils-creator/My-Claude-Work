@@ -13,7 +13,10 @@ struct ProvidersView: View {
             if store.providers.isEmpty {
                 Section {
                     ContentUnavailableView {
-                        Label("Noch kein Anbieter", systemImage: "key")
+                        VStack(spacing: 12) {
+                            Jelly(size: 52, mood: .idle)
+                            Text("Noch kein Anbieter")
+                        }
                     } description: {
                         Text("Verbinde OpenAI, Anthropic, Google, xAI, Mistral, OpenRouter oder Ollama im Heimnetz. Dein Schlüssel bleibt im Schlüsselbund dieses Geräts.")
                     } actions: {

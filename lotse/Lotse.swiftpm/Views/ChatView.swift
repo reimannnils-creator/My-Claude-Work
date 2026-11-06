@@ -184,8 +184,8 @@ struct ChatEmptyState: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             VStack(alignment: .leading, spacing: 8) {
-                LotseMark(size: 34)
-                    .padding(.bottom, 6)
+                LotseMark(size: 54, mood: session.conversation.isIncognito ? .sleeping : .idle)
+                    .padding(.bottom, 2)
                 Text(greeting)
                     .font(Typo.greeting)
                     .foregroundStyle(Theme.ink)

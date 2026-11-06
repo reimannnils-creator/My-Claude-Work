@@ -490,7 +490,7 @@ struct AboutView: View {
         Form {
             Section {
                 VStack(spacing: 10) {
-                    LotseMark(size: 72)
+                    LotseMark(size: 84, mood: .happy)
                     Text("Lotse").font(.title2.weight(.semibold))
                     Text("Version 1.0").font(Typo.caption).foregroundStyle(Theme.inkTertiary)
                 }
@@ -507,46 +507,11 @@ struct AboutView: View {
     }
 }
 
-/// Das Lotse-Zeichen: Kompassnadel (Nord weiß, Süd hellblau) im Navy-Kreis – wie das App-Symbol.
+/// Das Lotse-Zeichen ist die Qualle – das Maskottchen der KI.
 struct LotseMark: View {
     var size: CGFloat = 34
+    var mood: JellyMood = .idle
     var body: some View {
-        ZStack {
-            Circle().fill(Theme.accent)
-            CompassNeedle(north: .white, south: Color(hex: 0x8EA6D1), hub: Theme.accent)
-                .frame(width: size * 0.72, height: size * 0.72)
-                .rotationEffect(.degrees(35))
-        }
-        .frame(width: size, height: size)
-        .shadow(color: Theme.ink.opacity(size >= 60 ? 0.12 : 0), radius: size * 0.16, y: size * 0.06)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Zweifarbige Kompassnadel (senkrecht, Spitze oben), gezeichnet statt Bild – bleibt bei jeder Größe scharf.
-struct CompassNeedle: View {
-    var north: Color
-    var south: Color
-    var hub: Color
-    var body: some View {
-        Canvas { ctx, size in
-            let c = CGPoint(x: size.width / 2, y: size.height / 2)
-            let l = size.height / 2
-            let b = size.width * 0.17
-            var n = Path()
-            n.move(to: CGPoint(x: c.x, y: c.y - l))
-            n.addLine(to: CGPoint(x: c.x + b, y: c.y))
-            n.addLine(to: CGPoint(x: c.x - b, y: c.y))
-            n.closeSubpath()
-            var s = Path()
-            s.move(to: CGPoint(x: c.x, y: c.y + l))
-            s.addLine(to: CGPoint(x: c.x - b, y: c.y))
-            s.addLine(to: CGPoint(x: c.x + b, y: c.y))
-            s.closeSubpath()
-            ctx.fill(s, with: .color(south))
-            ctx.fill(n, with: .color(north))
-            let r = size.width * 0.045
-            ctx.fill(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)), with: .color(hub))
-        }
+        Jelly(size: size, mood: mood)
     }
 }

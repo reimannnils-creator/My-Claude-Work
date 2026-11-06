@@ -99,6 +99,18 @@ enum DemoMode {
                 st.toolCalls = [ToolCallRecord(name: "generate_image", arguments: "{}", status: .running)]
                 s.streaming = st
             }
+        case "thinking", "waiting":
+            sessions.newChat()
+            let s = sessions.current
+            s.conversation.messages.append(Message(role: .user, text: "Erklär mir kurz, wie Ebbe und Flut entstehen."))
+            let m = Message(role: .assistant, text: "", modelLabel: "Claude Sonnet 5.5", modelRef: s.model)
+            s.conversation.messages.append(m)
+            let st = StreamState(messageID: m.id)
+            st.startedAt = Date().addingTimeInterval(-6)
+            if screen == "thinking" { st.reasoning = "Mond und Sonne ziehen am Wasser …" }
+            s.streaming = st
+        case "mascot":
+            router.sheet = .mascot
         case "sidebar":
             sessions.open("demo-chat")
             router.showSidebar = true

@@ -40,9 +40,15 @@ struct MemoryView: View {
             }
             if store.memories.isEmpty {
                 Section {
-                    ContentUnavailableView("Noch nichts gemerkt", systemImage: "brain",
-                                           description: Text("Sag im Chat „Merk dir, dass ich vegetarisch esse“ oder füge oben etwas hinzu."))
-                        .listRowBackground(Color.clear)
+                    ContentUnavailableView {
+                        VStack(spacing: 12) {
+                            Jelly(size: 52, mood: .sleeping)
+                            Text("Noch nichts gemerkt")
+                        }
+                    } description: {
+                        Text("Sag im Chat „Merk dir, dass ich vegetarisch esse“ oder füge oben etwas hinzu.")
+                    }
+                    .listRowBackground(Color.clear)
                 }
             } else {
                 Section("\(store.memories.count) Erinnerungen") {

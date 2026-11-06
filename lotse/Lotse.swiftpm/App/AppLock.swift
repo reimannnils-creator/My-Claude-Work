@@ -32,7 +32,7 @@ struct LockScreen: View {
             AppBackground()
             Rectangle().fill(.ultraThinMaterial).ignoresSafeArea()
             VStack(spacing: 22) {
-                LotseMark(size: 72)
+                LotseMark(size: 84, mood: .sleeping)
                 Text("Lotse ist gesperrt")
                     .font(.system(size: 26, weight: .regular, design: .serif))
                     .foregroundStyle(Theme.ink)

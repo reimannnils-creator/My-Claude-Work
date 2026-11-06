@@ -15,7 +15,10 @@ struct GalleryView: View {
         ScrollView {
             if store.images.isEmpty {
                 ContentUnavailableView {
-                    Label("Noch keine Bilder", systemImage: "photo.on.rectangle")
+                    VStack(spacing: 12) {
+                        Jelly(size: 52, mood: .sleeping)
+                        Text("Noch keine Bilder")
+                    }
                 } description: {
                     Text("Bitte im Chat um ein Bild – zum Beispiel „Zeichne einen Leuchtturm im Abendlicht“ – oder öffne das Bild-Studio.")
                 } actions: {
@@ -80,6 +83,7 @@ struct ImageStudioView: View {
     @FocusState private var focused: Bool
 
     @State private var startedAt = Date()
+    @State private var justFinished = false
 
     var body: some View {
         ScrollView {
@@ -145,6 +149,15 @@ struct ImageStudioView: View {
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(Theme.warningTint, in: RoundedRectangle(cornerRadius: Theme.radiusS, style: .continuous))
+                }
+                if !working, !results.isEmpty, justFinished {
+                    HStack(spacing: 10) {
+                        Jelly(size: 24, mood: .happy)
+                        Text("Fertig – tippe aufs Bild für die Vollansicht.")
+                            .font(Typo.subhead)
+                            .foregroundStyle(Theme.inkSecondary)
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
                 }
                 if working {
                     ImageLoadingCard(ratio: engine == .apple ? 1 : aspect.widthOverHeight, startedAt: startedAt, label: status)
@@ -228,7 +241,11 @@ struct ImageStudioView: View {
             let r = try await ImageGenerator.generate(ImageRequest(prompt: finalPrompt, style: engine == .apple ? style : nil, aspect: aspect),
                                                       engine: engine, provider: p, apiKey: key, model: model)
             let g = store.saveImage(r, prompt: finalPrompt, provider: engine.displayName, style: engine == .apple ? style : nil, conversationID: nil)
-            withAnimation(Theme.spring) { results.insert(g, at: 0) }
+            withAnimation(Theme.spring) { results.insert(g, at: 0); justFinished = true }
+            Task {
+                try? await Task.sleep(nanoseconds: 4_000_000_000)
+                withAnimation(Theme.gentle) { justFinished = false }
+            }
             if let note = r.note { store.show(note, symbol: "info.circle.fill") }
             Haptics.success(store)
         } catch {
