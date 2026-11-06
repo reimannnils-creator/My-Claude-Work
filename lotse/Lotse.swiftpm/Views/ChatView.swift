@@ -1,11 +1,14 @@
 // ChatView.swift – Nachrichtenliste mit Auto-Scroll, leerer Startzustand und Eingabeleiste.
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ChatView: View {
     @Bindable var session: ChatSession
     @Environment(AppStore.self) private var store
     @State private var atBottom = true
+    @State private var dropTargeted = false
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private let bottomID = "bottom-anchor"
 
@@ -17,7 +20,8 @@ struct ChatView: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if session.isEmpty {
                         ChatEmptyState(session: session)
-                            .containerRelativeFrame(.vertical, alignment: .bottomLeading) { h, _ in max(0, h - 44) }
+                            // iPhone: nah am Eingabefeld (Daumen); iPad: ruhig in der Mitte
+                            .containerRelativeFrame(.vertical, alignment: sizeClass == .regular ? .leading : .bottomLeading) { h, _ in max(0, h - 44) }
                     }
                     ForEach(Array(messages.enumerated()), id: \.element.id) { i, m in
                         MessageRow(message: m, session: session, isLast: m.id == lastAssistantID)
@@ -77,6 +81,56 @@ struct ChatView: View {
             }
             .onChange(of: session.streaming?.toolCalls.count ?? 0) { _, _ in
                 if atBottom { withAnimation(Theme.spring) { proxy.scrollTo(bottomID, anchor: .bottom) } }
+            }
+        }
+        // iPad: Bilder und Dateien einfach in den Chat ziehen
+        .onDrop(of: [.image, .fileURL, .pdf, .plainText, .item], isTargeted: $dropTargeted) { providers in
+            accept(providers)
+            return true
+        }
+        .overlay {
+            if dropTargeted {
+                RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous)
+                    .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
+                    .background(Theme.accentSoft.opacity(0.55), in: RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous))
+                    .overlay {
+                        Label("Loslassen zum Anhängen", systemImage: "paperclip")
+                            .font(.headline)
+                            .foregroundStyle(Theme.accent)
+                    }
+                    .padding(12)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+        }
+        .animation(Theme.quick, value: dropTargeted)
+    }
+
+    private func accept(_ providers: [NSItemProvider]) {
+        for p in providers {
+            let name = p.suggestedName ?? "Anhang"
+            if p.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
+                p.loadDataRepresentation(forTypeIdentifier: UTType.image.identifier) { data, _ in
+                    guard let data else { return }
+                    Task { @MainActor in
+                        if let a = await AttachmentProcessor.image(data, filename: name) {
+                            withAnimation(Theme.quick) { session.draftAttachments.append(a) }
+                        }
+                    }
+                }
+            } else {
+                p.loadFileRepresentation(forTypeIdentifier: UTType.item.identifier) { url, _ in
+                    guard let url else { return }
+                    let tmp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "-" + url.lastPathComponent)
+                    guard (try? FileManager.default.copyItem(at: url, to: tmp)) != nil else { return }
+                    Task { @MainActor in
+                        if let a = await AttachmentProcessor.file(tmp) {
+                            withAnimation(Theme.quick) { session.draftAttachments.append(a) }
+                        } else {
+                            store.show("„\(url.lastPathComponent)“ konnte nicht gelesen werden", symbol: "exclamationmark.triangle.fill", error: true)
+                        }
+                    }
+                }
             }
         }
     }

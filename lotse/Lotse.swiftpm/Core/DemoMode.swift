@@ -29,13 +29,16 @@ enum DemoMode {
 
         var openai = ProviderConfig(kind: .openai, name: "OpenAI", baseURL: ProviderKind.openai.defaultBaseURL)
         openai.id = "demo-openai"
-        openai.models = ["gpt-5.1", "gpt-5-mini", "gpt-4.1", "gpt-4o", "o4-mini"]
-        openai.favoriteModels = ["gpt-5.1", "gpt-5-mini"]
+        openai.models = ["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.4-mini", "gpt-5.4-nano", "gpt-image-2"]
+        openai.favoriteModels = ["gpt-5.6-sol", "gpt-5.6-luna"]
         var anthropic = ProviderConfig(kind: .anthropic, name: "Anthropic", baseURL: ProviderKind.anthropic.defaultBaseURL)
         anthropic.id = "demo-anthropic"
         anthropic.models = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
         anthropic.favoriteModels = ["claude-sonnet-5-5", "claude-haiku-5-5"]
         store.providers = [anthropic, openai]
+        // Platzhalter-Schlüssel nur für Vorführ-Screenshots (Simulator), damit die Anbieter „verbunden“ wirken.
+        Keychain.set("demo", for: anthropic.keychainAccount)
+        Keychain.set("demo", for: openai.keychainAccount)
 
         var local = LocalModelEntry(displayName: "Qwen3 1.7B", filename: "Qwen3-1.7B-Q4_K_M.gguf", sizeBytes: 1_107_409_472)
         local.id = "demo-local"
@@ -61,6 +64,7 @@ enum DemoMode {
         c.messages.append(Message(role: .user, text: "Ich brauche ein Poster für ein Hafenfest in Hamburg. Mach mir ein Bild und einen kurzen Plan für die Gestaltung."))
         var a = Message(role: .assistant, text: demoAnswer, modelLabel: "Claude Sonnet 5.5", modelRef: model)
         a.reasoning = "Der Nutzer möchte ein Poster. Erst ein Motiv erzeugen, dann Gestaltungsregeln: Hierarchie, Farben, Schrift."
+        a.thoughtSeconds = 7
         a.toolCalls = [ToolCallRecord(name: "generate_image", arguments: "{\"prompt\":\"harbor festival poster, lighthouse, evening\"}", result: "Bild erzeugt", status: .done)]
         if let img = demoImage(store) { a.imageIDs = [img.id] }
         a.stats = MessageStats(inputTokens: 1840, outputTokens: 412, tokensPerSecond: 86, seconds: 4.8)

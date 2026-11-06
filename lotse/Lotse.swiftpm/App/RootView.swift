@@ -114,13 +114,13 @@ struct SheetHost: View {
 
     var body: some View {
         switch sheet {
-        case .settings: NavigationStack { SettingsView().environment(\.isSheetRoot, true) }
-        case .models: NavigationStack { LocalModelsView().environment(\.isSheetRoot, true) }
-        case .providers: NavigationStack { ProvidersView().environment(\.isSheetRoot, true) }
-        case .skills: NavigationStack { SkillsView().environment(\.isSheetRoot, true) }
-        case .chains: NavigationStack { ChainsView().environment(\.isSheetRoot, true) }
-        case .memory: NavigationStack { MemoryView().environment(\.isSheetRoot, true) }
-        case .images: NavigationStack { GalleryView().environment(\.isSheetRoot, true) }
+        case .settings: NavigationStack { SettingsView().environment(\.isSheetRoot, true) }.presentationSizing(.page)
+        case .models: NavigationStack { LocalModelsView().environment(\.isSheetRoot, true) }.presentationSizing(.page)
+        case .providers: NavigationStack { ProvidersView().environment(\.isSheetRoot, true) }.presentationSizing(.page)
+        case .skills: NavigationStack { SkillsView().environment(\.isSheetRoot, true) }.presentationSizing(.page)
+        case .chains: NavigationStack { ChainsView().environment(\.isSheetRoot, true) }.presentationSizing(.page)
+        case .memory: NavigationStack { MemoryView().environment(\.isSheetRoot, true) }.presentationSizing(.page)
+        case .images: NavigationStack { GalleryView().environment(\.isSheetRoot, true) }.presentationSizing(.page)
         case .modelPicker:
             ModelPickerSheet(selected: sessions.current.model) { ref in
                 sessions.current.setModel(ref)
