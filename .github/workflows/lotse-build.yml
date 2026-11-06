@@ -6,30 +6,72 @@ on:
 env:
   APP_DIR: lotse/Lotse.swiftpm
   SCHEME: Lotse
+  BUNDLE: com.nilsreimann.lotse
 jobs:
   build:
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - name: Select newest Xcode
         run: |
-          ls -d /Applications/Xcode*.app || true
           XC=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
-          echo "Using $XC"
-          sudo xcode-select -s "$XC"
-          xcodebuild -version
-          xcodebuild -showsdks
-          sw_vers
+          echo "Using $XC"; sudo xcode-select -s "$XC"; xcodebuild -version
       - name: Build (iOS Simulator)
         run: |
           cd "$APP_DIR"
-          xcodebuild -list || true
           set -o pipefail
           xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath /tmp/dd build CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | head -400
-      - name: Upload log
+      - name: Screenshots
+        if: ${{ !contains(github.event.head_commit.message, '[no-shots]') }}
+        run: |
+          APP=$(find /tmp/dd/Build/Products -name "Lotse.app" -maxdepth 3 | head -1); echo "APP=$APP"
+          mkdir -p /tmp/shots
+          pick() { xcrun simctl list devices available -j | python3 -c "import sys,json; d=json.load(sys.stdin)['devices']; c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('$1')]; c.sort(key=lambda x: x['name']); print(c[-1]['udid'] if c else '')"; }
+          shoot() {
+            DEV=$1; PREFIX=$2; shift 2
+            xcrun simctl boot $DEV || true; xcrun simctl bootstatus $DEV -b
+            xcrun simctl status_bar $DEV override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+            xcrun simctl install $DEV "$APP"
+            for s in "$@"; do
+              xcrun simctl terminate $DEV $BUNDLE 2>/dev/null || true
+              xcrun simctl launch $DEV $BUNDLE -LotseDemo $s >/dev/null
+              sleep 5
+              xcrun simctl io $DEV screenshot /tmp/shots/$PREFIX-$s.png >/dev/null 2>&1 || true
+            done
+            xcrun simctl shutdown $DEV || true
+          }
+          IPHONE=$(pick "iPhone 1"); echo "iPhone: $IPHONE"
+          [ -n "$IPHONE" ] && shoot $IPHONE iphone onboarding empty chat streaming sidebar picker settings models skills chains memory images studio providers
+          IPAD=$(pick "iPad Pro"); [ -z "$IPAD" ] && IPAD=$(pick "iPad"); echo "iPad: $IPAD"
+          [ -n "$IPAD" ] && shoot $IPAD ipad chat settings empty
+          ls -la /tmp/shots
+      - name: Metal engine check (echte Apple-GPU)
+        if: ${{ contains(github.event.head_commit.message, '[metal]') }}
+        run: |
+          cd lotse/dev/macos
+          for f in GGUF GGMLTypes Tokenizer ModelConfig CPUBackend GPUBackend MetalDevice MetalShaders; do cp ../../Lotse.swiftpm/Engine/$f.swift Sources/MetalCheck/; done
+          swift build -c release 2>&1 | grep -E "error|Compiling|Build" | tail -5
+          BIN=.build/release/MetalCheck
+          python3 -m venv /tmp/venv && /tmp/venv/bin/pip -q install gguf numpy
+          mkdir -p /tmp/rand
+          for q in F16 BF16 Q4_0 Q4_1 Q5_0 Q5_1 Q8_0 Q2_K Q3_K Q4_K Q5_K Q6_K IQ4_NL IQ4_XS; do
+            /tmp/venv/bin/python ../ref/mkrand.py qwen3 $q /tmp/rand/m.gguf >/dev/null && echo "--- qwen3 $q" && $BIN /tmp/rand/m.gguf check | tail -3 || echo "FAILED qwen3 $q"
+          done
+          for a in llama qwen2 gemma3; do
+            /tmp/venv/bin/python ../ref/mkrand.py $a Q4_K /tmp/rand/m.gguf >/dev/null && echo "--- $a Q4_K" && $BIN /tmp/rand/m.gguf check | tail -3 || echo "FAILED $a"
+          done
+          mkdir -p /tmp/models; cd /tmp/models
+          curl -sSL -O https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
+          curl -sSL -O https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf
+          curl -sSL -O https://huggingface.co/unsloth/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf
+          cd -
+          for m in /tmp/models/*.gguf; do echo "=== $m"; $BIN $m both || echo "FAILED $m"; done
+      - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: build-log
-          path: /tmp/build.log
+          name: lotse-ci
+          path: |
+            /tmp/build.log
+            /tmp/shots

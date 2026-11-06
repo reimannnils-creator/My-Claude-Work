@@ -38,6 +38,12 @@ struct RootView: View {
         .fullScreenCover(isPresented: Binding(get: { !store.settings.onboardingDone }, set: { _ in })) {
             OnboardingView()
         }
+        .task {
+            if DemoMode.isActive {
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                DemoMode.route(store: store, sessions: sessions, router: router)
+            }
+        }
     }
 
     // MARK: iPhone-Schublade

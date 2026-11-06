@@ -1,0 +1,163 @@
+// DemoMode.swift – Vorführ-/Screenshot-Modus (Startargument „-LotseDemo <ansicht>“).
+// Füllt die App mit Beispieldaten, ohne echte Daten zu verändern. Wird für automatische
+// Oberflächen-Screenshots im Simulator genutzt.
+
+import Foundation
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
+
+enum DemoMode {
+    static var screen: String? {
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-LotseDemo"), i + 1 < a.count else { return nil }
+        return a[i + 1]
+    }
+    static var isActive: Bool { screen != nil }
+
+    @MainActor
+    static func populate(_ store: AppStore) {
+        var s = AppSettings()
+        s.onboardingDone = screen != "onboarding"
+        s.userName = "Nils"
+        s.aboutMe = "Entwickler, baut Apps und Spiele."
+        s.showTokenStats = true
+        store.settings = s
+        store.skills = BuiltIns.mergeSkills(stored: nil)
+        store.chains = BuiltIns.chains
+
+        var openai = ProviderConfig(kind: .openai, name: "OpenAI", baseURL: ProviderKind.openai.defaultBaseURL)
+        openai.id = "demo-openai"
+        openai.models = ["gpt-5.1", "gpt-5-mini", "gpt-4.1", "gpt-4o", "o4-mini"]
+        openai.favoriteModels = ["gpt-5.1", "gpt-5-mini"]
+        var anthropic = ProviderConfig(kind: .anthropic, name: "Anthropic", baseURL: ProviderKind.anthropic.defaultBaseURL)
+        anthropic.id = "demo-anthropic"
+        anthropic.models = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]
+        anthropic.favoriteModels = ["claude-sonnet-5-5", "claude-haiku-5-5"]
+        store.providers = [anthropic, openai]
+
+        var local = LocalModelEntry(displayName: "Qwen3 1.7B", filename: "Qwen3-1.7B-Q4_K_M.gguf", sizeBytes: 1_107_409_472)
+        local.id = "demo-local"
+        local.architecture = "qwen3"
+        local.quantization = "Q4_K"
+        local.family = "ChatML"
+        local.contextTrain = 40960
+        local.supportsTools = true
+        local.supportsThinking = true
+        store.localModels = [local]
+
+        store.memories = [
+            MemoryItem(text: "Heißt Nils und wohnt in Hamburg", source: .user),
+            MemoryItem(text: "Entwickelt Apps mit SwiftUI auf dem iPad", source: .assistant),
+            MemoryItem(text: "Mag kurze, direkte Antworten", source: .automatic)
+        ]
+
+        let model = ModelRef(providerID: "demo-anthropic", modelID: "claude-sonnet-5-5")
+        store.settings.defaultModel = model
+        var c = Conversation(title: "Leuchtturm-Poster gestalten", model: model)
+        c.id = "demo-chat"
+        c.titleGenerated = true
+        c.messages.append(Message(role: .user, text: "Ich brauche ein Poster für ein Hafenfest in Hamburg. Mach mir ein Bild und einen kurzen Plan für die Gestaltung."))
+        var a = Message(role: .assistant, text: demoAnswer, modelLabel: "Claude Sonnet 5.5", modelRef: model)
+        a.reasoning = "Der Nutzer möchte ein Poster. Erst ein Motiv erzeugen, dann Gestaltungsregeln: Hierarchie, Farben, Schrift."
+        a.toolCalls = [ToolCallRecord(name: "generate_image", arguments: "{\"prompt\":\"harbor festival poster, lighthouse, evening\"}", result: "Bild erzeugt", status: .done)]
+        if let img = demoImage(store) { a.imageIDs = [img.id] }
+        a.stats = MessageStats(inputTokens: 1840, outputTokens: 412, tokensPerSecond: 86, seconds: 4.8)
+        c.messages.append(a)
+        c.messages.append(Message(role: .user, text: "Super. Wie viel kostet der Druck von 200 Stück in A2?"))
+        c.messages.append(Message(role: .assistant, text: "Grob **180–320 €** für 200 Plakate in A2 (4/0-farbig, 135 g/m² Bilderdruck) bei Online-Druckereien – inklusive Versand. Mit 170 g/m² wirken sie wertiger, kosten aber etwa 15 % mehr.", modelLabel: "Claude Sonnet 5.5", modelRef: model))
+        store.conversations = [c]
+        var c2 = Conversation(title: "Latein Lektion 12 üben", model: model)
+        c2.messages = [Message(role: .user, text: "Frag mich die Vokabeln ab")]
+        c2.updatedAt = Date().addingTimeInterval(-86_400)
+        var c3 = Conversation(title: "SwiftUI Liquid Glass Fragen", model: model)
+        c3.messages = [Message(role: .user, text: "Wie nutze ich glassEffect?")]
+        c3.updatedAt = Date().addingTimeInterval(-3 * 86_400)
+        c3.pinned = true
+        store.conversations += [c3, c2]
+    }
+
+    @MainActor
+    static func route(store: AppStore, sessions: SessionManager, router: AppRouter) {
+        guard let screen else { return }
+        switch screen {
+        case "empty", "onboarding": sessions.newChat()
+        case "chat", "streaming":
+            sessions.open("demo-chat")
+            if screen == "streaming" {
+                let s = sessions.current
+                let m = Message(role: .assistant, text: "", modelLabel: "Claude Sonnet 5.5", modelRef: s.model)
+                s.conversation.messages.append(m)
+                let st = StreamState(messageID: m.id)
+                st.text = "Gute Idee! Für ein Hafenfest-Poster würde ich so vorgehen:\n\n1. **Motiv**: Leuchtturm bei Abendlicht"
+                st.status = "Erzeugt Bild"
+                st.toolCalls = [ToolCallRecord(name: "generate_image", arguments: "{}", status: .running)]
+                s.streaming = st
+            }
+        case "sidebar":
+            sessions.open("demo-chat")
+            router.showSidebar = true
+        case "models": router.sheet = .models
+        case "settings": router.sheet = .settings
+        case "picker": sessions.open("demo-chat"); router.sheet = .modelPicker
+        case "skills": router.sheet = .skills
+        case "chains": router.sheet = .chains
+        case "memory": router.sheet = .memory
+        case "images": router.sheet = .images
+        case "studio": router.sheet = .imageStudio("Ein Leuchtturm im Abendlicht")
+        case "providers": router.sheet = .providers
+        default: break
+        }
+    }
+
+    @MainActor
+    private static func demoImage(_ store: AppStore) -> GeneratedImage? {
+        #if canImport(UIKit)
+        let size = CGSize(width: 768, height: 768)
+        let img = UIGraphicsImageRenderer(size: size).image { ctx in
+            let cg = ctx.cgContext
+            let colors = [UIColor(red: 0.07, green: 0.14, blue: 0.32, alpha: 1).cgColor, UIColor(red: 0.95, green: 0.55, blue: 0.35, alpha: 1).cgColor]
+            if let grad = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1]) {
+                cg.drawLinearGradient(grad, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
+            }
+            UIColor(white: 0.97, alpha: 1).setFill()
+            cg.fill(CGRect(x: 350, y: 300, width: 68, height: 330))
+            UIColor(red: 0.75, green: 0.15, blue: 0.15, alpha: 1).setFill()
+            cg.fill(CGRect(x: 350, y: 380, width: 68, height: 40))
+            cg.fill(CGRect(x: 350, y: 480, width: 68, height: 40))
+            UIColor(red: 1, green: 0.92, blue: 0.6, alpha: 1).setFill()
+            cg.fillEllipse(in: CGRect(x: 359, y: 255, width: 50, height: 50))
+            UIColor(red: 0.05, green: 0.1, blue: 0.2, alpha: 1).setFill()
+            cg.fill(CGRect(x: 0, y: 620, width: size.width, height: 148))
+        }
+        guard let d = img.pngData() else { return nil }
+        return store.saveImage(ImageResult(data: d, mime: "image/png"), prompt: "Hafenfest-Poster mit Leuchtturm im Abendlicht", provider: "Demo", style: "illustration", conversationID: "demo-chat")
+        #else
+        return nil
+        #endif
+    }
+
+    private static let demoAnswer = """
+    Hier ist ein erstes Motiv – darunter der Plan für das Poster.
+
+    ## Gestaltung
+
+    1. **Motiv groß** – der Leuchtturm füllt das obere Drittel, Blick von unten.
+    2. **Titel** in kräftiger Grotesk, z. B. *HAFENFEST 2026*, darunter Datum und Ort.
+    3. **Farben**: Nachtblau, warmes Orange, Weiß für Text.
+
+    | Element | Größe (A2) | Schrift |
+    |:--|--:|:--|
+    | Titel | 120 pt | Fett |
+    | Datum & Ort | 48 pt | Halbfett |
+    | Programm | 24 pt | Normal |
+
+    > Tipp: Lass 10 % Rand rundum frei – dann wirkt es hochwertiger.
+
+    ```swift
+    Text("HAFENFEST")
+        .font(.system(size: 120, weight: .black))
+    ```
+    """
+}

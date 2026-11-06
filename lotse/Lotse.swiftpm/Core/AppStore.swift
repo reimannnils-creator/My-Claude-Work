@@ -27,8 +27,16 @@ final class AppStore {
         var isError = false
     }
 
+    /// Vorführmodus: nichts wird gespeichert.
+    @ObservationIgnored private(set) var demo = false
+
     init() {
-        load()
+        if DemoMode.isActive {
+            demo = true
+            DemoMode.populate(self)
+        } else {
+            load()
+        }
     }
 
     // MARK: Laden & Speichern
@@ -56,13 +64,13 @@ final class AppStore {
         localModels.removeAll { !fm.fileExists(atPath: AppPaths.models.appendingPathComponent($0.filename).path) }
     }
 
-    func saveSettings() { JSONStore.save(settings, to: AppPaths.state.appendingPathComponent("settings.json")) }
-    func saveMemories() { JSONStore.save(memories, to: AppPaths.state.appendingPathComponent("memory.json")) }
-    func saveSkills() { JSONStore.save(skills, to: AppPaths.state.appendingPathComponent("skills.json")) }
-    func saveChains() { JSONStore.save(chains, to: AppPaths.state.appendingPathComponent("chains.json")) }
-    func saveProviders() { JSONStore.save(providers, to: AppPaths.state.appendingPathComponent("providers.json")) }
-    func saveLocalModels() { JSONStore.save(localModels, to: AppPaths.state.appendingPathComponent("localmodels.json")) }
-    func saveImages() { JSONStore.save(images, to: AppPaths.state.appendingPathComponent("images.json")) }
+    func saveSettings() { if demo { return }; JSONStore.save(settings, to: AppPaths.state.appendingPathComponent("settings.json")) }
+    func saveMemories() { if demo { return }; JSONStore.save(memories, to: AppPaths.state.appendingPathComponent("memory.json")) }
+    func saveSkills() { if demo { return }; JSONStore.save(skills, to: AppPaths.state.appendingPathComponent("skills.json")) }
+    func saveChains() { if demo { return }; JSONStore.save(chains, to: AppPaths.state.appendingPathComponent("chains.json")) }
+    func saveProviders() { if demo { return }; JSONStore.save(providers, to: AppPaths.state.appendingPathComponent("providers.json")) }
+    func saveLocalModels() { if demo { return }; JSONStore.save(localModels, to: AppPaths.state.appendingPathComponent("localmodels.json")) }
+    func saveImages() { if demo { return }; JSONStore.save(images, to: AppPaths.state.appendingPathComponent("images.json")) }
 
     func save(_ c: Conversation) {
         if let i = conversations.firstIndex(where: { $0.id == c.id }) {
@@ -71,6 +79,7 @@ final class AppStore {
             conversations.insert(c, at: 0)
         }
         conversations.sort { ($0.pinned ? 1 : 0, $0.updatedAt) > ($1.pinned ? 1 : 0, $1.updatedAt) }
+        if demo { return }
         JSONStore.save(c, to: AppPaths.conversations.appendingPathComponent("\(c.id).json"))
     }
 
