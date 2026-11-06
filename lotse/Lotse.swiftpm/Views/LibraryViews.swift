@@ -7,6 +7,7 @@ import SwiftUI
 struct MemoryView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isSheetRoot) private var isSheetRoot
     @State private var newText = ""
     @State private var editing: MemoryItem?
     @State private var query = ""
@@ -39,7 +40,8 @@ struct MemoryView: View {
             }
             if store.memories.isEmpty {
                 Section {
-                    EmptyStateView(symbol: "brain", title: "Noch nichts gemerkt", message: "Sag im Chat „Merk dir, dass …“ oder füge hier etwas hinzu.")
+                    ContentUnavailableView("Noch nichts gemerkt", systemImage: "brain",
+                                           description: Text("Sag im Chat „Merk dir, dass ich vegetarisch esse“ oder füge oben etwas hinzu."))
                         .listRowBackground(Color.clear)
                 }
             } else {
@@ -64,15 +66,16 @@ struct MemoryView: View {
                             Button {
                                 var n = m; n.enabled.toggle(); store.updateMemory(n)
                             } label: { Label(m.enabled ? "Pausieren" : "Aktivieren", systemImage: m.enabled ? "pause" : "play") }
-                                .tint(Theme.accentMid)
+                                .tint(Theme.accent)
                         }
                     }
                 }
             }
         }
+        .paperList()
         .searchable(text: $query, prompt: "Erinnerungen durchsuchen")
         .navigationTitle("Erinnerung")
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
+        .toolbar { SheetCloseToolbar(dismiss: dismiss, isRoot: isSheetRoot) }
         .sheet(item: $editing) { m in
             MemoryEditSheet(item: m)
                 .presentationDetents([.medium])
@@ -91,6 +94,7 @@ struct MemoryEditSheet: View {
                 TextEditor(text: $text).frame(minHeight: 120)
                 Button("Löschen", role: .destructive) { store.deleteMemory(item.id); dismiss() }
             }
+            .paperList()
             .navigationTitle("Erinnerung")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -109,25 +113,28 @@ struct MemoryEditSheet: View {
 struct SkillsView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isSheetRoot) private var isSheetRoot
     @State private var editing: Skill?
     @State private var creatingWithAI = false
 
     var body: some View {
         List {
-            Section {
-                Text("Skills sind wiederverwendbare Anleitungen. Die KI sieht ihre Kurzbeschreibung und lädt die volle Anleitung, wenn eine Aufgabe passt. Mit „/“ im Eingabefeld kannst du einen Skill gezielt einschalten.")
-                    .font(Typo.callout)
-                    .foregroundStyle(Theme.inkSecondary)
-            }
             let custom = store.skills.filter { !$0.builtIn }
             if !custom.isEmpty {
                 Section("Eigene") { ForEach(custom) { row($0) } }
             }
-            Section("Eingebaut") { ForEach(store.skills.filter(\.builtIn)) { row($0) } }
+            Section {
+                ForEach(store.skills.filter(\.builtIn)) { row($0) }
+            } header: {
+                Text("Eingebaut")
+            } footer: {
+                Text("Skills sind wiederverwendbare Anleitungen. Die KI nutzt sie von selbst, wenn eine Aufgabe passt – oder du schaltest einen mit „/“ im Eingabefeld gezielt ein.")
+            }
         }
+        .paperList()
         .navigationTitle("Skills")
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } }
+            SheetCloseToolbar(dismiss: dismiss, isRoot: isSheetRoot)
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button { editing = Skill(name: "", icon: "sparkles", summary: "", instructions: "") } label: { Label("Leerer Skill", systemImage: "square.and.pencil") }
@@ -147,17 +154,23 @@ struct SkillsView: View {
 
     private func row(_ s: Skill) -> some View {
         HStack(spacing: 12) {
-            IconTile(symbol: s.icon, tint: s.enabled ? Theme.accent : Theme.inkTertiary, size: 34)
+            Image(systemName: s.icon)
+                .font(.body)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(s.enabled ? Theme.accent : Theme.inkQuaternary)
+                .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
-                Text(s.name).font(Typo.bodyMedium).foregroundStyle(s.enabled ? Theme.ink : Theme.inkTertiary)
-                Text(s.summary).font(Typo.caption).foregroundStyle(Theme.inkTertiary).lineLimit(2)
+                Text(s.name).font(Typo.body).foregroundStyle(s.enabled ? Theme.ink : Theme.inkTertiary)
+                Text(s.summary).font(Typo.footnote).foregroundStyle(Theme.inkTertiary).lineLimit(1)
             }
-            Spacer()
+            Spacer(minLength: 8)
             Toggle("", isOn: Binding(get: { s.enabled }, set: { v in
                 if let i = store.skills.firstIndex(where: { $0.id == s.id }) { store.skills[i].enabled = v; store.saveSkills() }
             }))
             .labelsHidden()
+            .tint(Theme.accent)
         }
+        .padding(.vertical, 2)
         .contentShape(Rectangle())
         .onTapGesture { editing = s }
         .swipeActions {
@@ -206,6 +219,7 @@ struct SkillEditor: View {
                 Text("Schreibe, wie die KI vorgehen soll: Ziel, Schritte, Format, Dos & Don'ts.")
             }
         }
+        .paperList()
         .navigationTitle(skill.name.isEmpty ? "Neuer Skill" : skill.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -247,6 +261,7 @@ struct SkillGeneratorSheet: View {
                 }
                 .disabled(idea.trimmingCharacters(in: .whitespaces).isEmpty || working)
             }
+            .paperList()
             .navigationTitle("Skill mit KI")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } } }
@@ -280,42 +295,52 @@ struct ChainsView: View {
     @Environment(AppStore.self) private var store
     @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isSheetRoot) private var isSheetRoot
     @State private var editing: Chain?
 
     var body: some View {
         List {
             Section {
-                Text("Ketten verbinden mehrere KI-Schritte: Ein Modell schreibt, ein zweites prüft, ein Bildmodell malt. Ergebnisse fließen mit {{previous}}, {{step1}} … in den nächsten Schritt.")
-                    .font(Typo.callout)
-                    .foregroundStyle(Theme.inkSecondary)
-            }
-            Section {
                 ForEach(store.chains) { c in
                     HStack(spacing: 12) {
-                        IconTile(symbol: c.icon, size: 34)
+                        Image(systemName: c.icon)
+                            .font(.body)
+                            .symbolRenderingMode(.hierarchical)
+                            .foregroundStyle(Theme.accent)
+                            .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(c.name).font(Typo.bodyMedium)
-                            Text("\(c.steps.count) Schritte · \(c.summary)").font(Typo.caption).foregroundStyle(Theme.inkTertiary).lineLimit(2)
+                            Text(c.name).font(Typo.body).foregroundStyle(Theme.ink)
+                            Text("\(c.steps.count) Schritte · \(c.summary)").font(Typo.footnote).foregroundStyle(Theme.inkTertiary).lineLimit(1)
                         }
-                        Spacer()
+                        Spacer(minLength: 8)
                         Button {
                             dismiss()
                             Task { try? await Task.sleep(nanoseconds: 400_000_000); router.sheet = .chainInput(c.id) }
-                        } label: { Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(Theme.accent) }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("\(c.name) ausführen")
+                        } label: {
+                            Image(systemName: "play.fill")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(Theme.accent)
+                                .frame(width: 32, height: 32)
+                                .background(Theme.accentSoft, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("\(c.name) ausführen")
                     }
+                    .padding(.vertical, 2)
                     .contentShape(Rectangle())
                     .onTapGesture { editing = c }
                     .swipeActions {
                         Button(role: .destructive) { store.chains.removeAll { $0.id == c.id }; store.saveChains() } label: { Label("Löschen", systemImage: "trash") }
                     }
                 }
+            } footer: {
+                Text("Eine Kette führt mehrere KI-Schritte nacheinander aus – zum Beispiel schreiben, prüfen und daraus ein Bild malen. Jeder Schritt kann ein anderes Modell nutzen.")
             }
         }
+        .paperList()
         .navigationTitle("Ketten")
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } }
+            SheetCloseToolbar(dismiss: dismiss, isRoot: isSheetRoot)
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     editing = Chain(name: "", icon: "link", summary: "", steps: [ChainStep(title: "Schritt 1", prompt: "{{input}}")])
@@ -380,6 +405,7 @@ struct ChainEditor: View {
                 }
             }
         }
+        .paperList()
         .navigationTitle(chain.name.isEmpty ? "Neue Kette" : chain.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

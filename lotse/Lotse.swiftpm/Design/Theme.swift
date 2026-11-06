@@ -86,6 +86,7 @@ enum Typo {
     static let mono = Font.system(.callout, design: .monospaced)
     static let monoSmall = Font.system(.footnote, design: .monospaced)
     static let sectionLabel = Font.system(.footnote).weight(.semibold)
+    static let footnote = Font.system(.footnote)
     static let footnoteMedium = Font.system(.footnote).weight(.medium)
 }
 
@@ -170,6 +171,12 @@ extension View {
         self
             .shadow(color: Theme.ink.opacity(0.035), radius: 1, x: 0, y: 1)
             .shadow(color: Color(hex: 0x1F3A6B, opacity: 0.06), radius: 16, x: 0, y: 8)
+    }
+
+    /// Listen und Formulare auf warmem Papiergrau statt kühlem Systemgrau.
+    func paperList() -> some View {
+        scrollContentBackground(.hidden)
+            .background(Theme.grouped)
     }
 
     /// Lesbare Breite auf dem iPad.
@@ -307,6 +314,31 @@ struct ProgressRing: View {
                 .stroke(Theme.accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.smooth, value: fraction)
+        }
+    }
+}
+
+// MARK: - Schließen-Knopf für Blätter
+
+private struct SheetRootKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// true, wenn die Ansicht die oberste Seite eines Blatts ist (dann bekommt sie den Schließen-Knopf).
+    var isSheetRoot: Bool {
+        get { self[SheetRootKey.self] }
+        set { self[SheetRootKey.self] = newValue }
+    }
+}
+
+/// Schließen-Knopf im Stil von iOS 26 (rundes Glas mit ✕) – nur auf der obersten Seite eines Blatts.
+struct SheetCloseToolbar: ToolbarContent {
+    var dismiss: DismissAction
+    var isRoot: Bool
+    var body: some ToolbarContent {
+        if isRoot {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(role: .close) { dismiss() }
+                    .accessibilityLabel("Schließen")
+            }
         }
     }
 }

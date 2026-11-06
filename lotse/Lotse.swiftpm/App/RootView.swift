@@ -114,20 +114,20 @@ struct SheetHost: View {
 
     var body: some View {
         switch sheet {
-        case .settings: NavigationStack { SettingsView() }
-        case .models: NavigationStack { LocalModelsView() }
-        case .providers: NavigationStack { ProvidersView() }
-        case .skills: NavigationStack { SkillsView() }
-        case .chains: NavigationStack { ChainsView() }
-        case .memory: NavigationStack { MemoryView() }
-        case .images: NavigationStack { GalleryView() }
+        case .settings: NavigationStack { SettingsView().environment(\.isSheetRoot, true) }
+        case .models: NavigationStack { LocalModelsView().environment(\.isSheetRoot, true) }
+        case .providers: NavigationStack { ProvidersView().environment(\.isSheetRoot, true) }
+        case .skills: NavigationStack { SkillsView().environment(\.isSheetRoot, true) }
+        case .chains: NavigationStack { ChainsView().environment(\.isSheetRoot, true) }
+        case .memory: NavigationStack { MemoryView().environment(\.isSheetRoot, true) }
+        case .images: NavigationStack { GalleryView().environment(\.isSheetRoot, true) }
         case .modelPicker:
             ModelPickerSheet(selected: sessions.current.model) { ref in
                 sessions.current.setModel(ref)
             }
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)
-        case .imageStudio(let prompt): NavigationStack { ImageStudioView(initialPrompt: prompt ?? "") }
+        case .imageStudio(let prompt): NavigationStack { ImageStudioView(initialPrompt: prompt ?? "").environment(\.isSheetRoot, true) }
         case .chainInput(let id):
             if let chain = store.chains.first(where: { $0.id == id }) {
                 ChainInputSheet(chain: chain)

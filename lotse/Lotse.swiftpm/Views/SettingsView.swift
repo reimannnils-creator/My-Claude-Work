@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(AppStore.self) private var store
     @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isSheetRoot) private var isSheetRoot
 
     var body: some View {
         @Bindable var store = store
@@ -17,50 +18,66 @@ struct SettingsView: View {
                             .font(.system(size: 22, weight: .semibold))
                             .foregroundStyle(.white)
                             .frame(width: 54, height: 54)
-                            .background(Theme.accent.gradient, in: Circle())
+                            .background(Theme.accent, in: Circle())
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(store.settings.userName.isEmpty ? "Profil einrichten" : store.settings.userName).font(.headline)
-                            Text("Name, Über mich, Antwortstil").font(Typo.caption).foregroundStyle(Theme.inkTertiary)
+                            Text(store.settings.userName.isEmpty ? "Profil einrichten" : store.settings.userName).font(.title3.weight(.semibold))
+                            Text("Name, Über mich, Antwortstil").font(Typo.subhead).foregroundStyle(Theme.inkSecondary)
                         }
                     }
                     .padding(.vertical, 4)
                 }
             }
 
-            Section("Modelle") {
-                nav("Standardmodell", "star.circle", detail: store.displayName(store.effectiveDefaultModel)) { DefaultModelsView() }
-                nav("Anbieter & API-Schlüssel", "key", detail: "\(store.providers.count)") { ProvidersView() }
-                nav("Lokale Modelle", "cpu", detail: "\(store.localModels.count)") { LocalModelsView() }
-                nav("Apple Intelligence", "apple.intelligence", detail: AppleIntelligence.isAvailable ? "Bereit" : "Aus") { AppleSettingsView() }
+            Section {
+                nav("Standardmodell", "star", detail: store.displayName(store.effectiveDefaultModel)) { DefaultModelsView() }
+                nav("Anbieter & Schlüssel", "key", detail: providerDetail) { ProvidersView() }
+                nav("Lokale Modelle", "cpu", detail: localDetail) { LocalModelsView() }
+                nav("Apple Intelligence", "apple.intelligence", detail: AppleIntelligence.isAvailable ? "Bereit" : "Nicht verfügbar") { AppleSettingsView() }
+            } footer: {
+                Text("Modelle auf dem Gerät arbeiten privat und offline. Cloud-Modelle nutzen deinen eigenen Schlüssel – Lotse hat keinen eigenen Server.")
             }
 
-            Section("Fähigkeiten") {
-                nav("Bilder", "photo.badge.plus", detail: store.settings.imageEngine == .apple ? "Auf dem Gerät" : store.settings.imageEngine.displayName) { ImageSettingsView() }
+            Section("Gespräche") {
+                nav("Antworten", "text.alignleft") { ResponseSettingsView() }
                 nav("Erinnerung", "brain", detail: store.settings.memoryEnabled ? "\(store.memories.count)" : "Aus") { MemoryView() }
-                nav("Skills", "wand.and.stars", detail: "\(store.skills.filter(\.enabled).count)") { SkillsView() }
+                nav("Skills", "wand.and.stars", detail: "\(store.skills.filter(\.enabled).count) aktiv") { SkillsView() }
                 nav("Ketten", "link", detail: "\(store.chains.count)") { ChainsView() }
-                nav("Werkzeuge", "wrench.and.screwdriver") { ToolSettingsView() }
-            }
-
-            Section("Gespräch") {
-                nav("Antworten", "text.bubble") { ResponseSettingsView() }
+                nav("Bilder", "photo", detail: store.settings.imageEngine.shortName) { ImageSettingsView() }
                 nav("Sprache & Stimme", "waveform") { VoiceSettingsView() }
-                nav("Bedienung", "hand.tap") { BehaviorSettingsView() }
             }
 
-            Section("Daten") {
-                nav("Datenschutz & Speicher", "lock.shield") { DataSettingsView() }
+            Section("Datenschutz") {
+                nav("Datenschutz & Speicher", "lock", detail: store.settings.appLock ? "Gesperrt" : nil) { DataSettingsView() }
+            }
+
+            Section {
+                nav("Bedienung", "hand.tap") { BehaviorSettingsView() }
+                nav("Werkzeuge", "wrench.adjustable") { ToolSettingsView() }
                 nav("Diagnose", "stethoscope") { DiagnosticsView() }
-                nav("Über Lotse", "info.circle", tint: Theme.accentMid) { AboutView() }
+                nav("Über Lotse", "info.circle") { AboutView() }
+            } header: {
+                Text("Erweitert")
             }
         }
+        .paperList()
         .navigationTitle("Einstellungen")
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
+        .toolbar { SheetCloseToolbar(dismiss: dismiss, isRoot: isSheetRoot) }
+    }
+
+    private var providerDetail: String {
+        let n = store.providers.filter { $0.enabled && (!$0.kind.needsKey || store.apiKey(for: $0) != nil) }.count
+        return n == 0 ? "Keine" : (n == 1 ? "1 verbunden" : "\(n) verbunden")
+    }
+
+    private var localDetail: String {
+        guard !store.localModels.isEmpty else { return "Keine" }
+        let bytes = store.localModels.reduce(0) { $0 + $1.sizeBytes }
+        return "\(store.localModels.count) · \(Fmt.bytes(bytes))"
     }
 
     private func nav<D: View>(_ title: String, _ symbol: String, tint: Color = Theme.accent, detail: String? = nil, @ViewBuilder destination: @escaping () -> D) -> some View {
         NavigationLink {
-            destination()
+            destination().environment(\.isSheetRoot, false)
         } label: {
             HStack(spacing: 12) {
                 IconTile(symbol: symbol, tint: tint)
@@ -112,6 +129,7 @@ struct ProfileSettingsView: View {
                 TextField("Antwortsprache", text: $store.settings.language)
             } header: { Text("Assistent") }
         }
+        .paperList()
         .navigationTitle("Profil")
     }
 }
@@ -132,6 +150,7 @@ struct DefaultModelsView: View {
                 Text("Ohne Auswahl nutzt Lotse das jeweils passende verfügbare Modell.")
             }
         }
+        .paperList()
         .navigationTitle("Standardmodell")
         .sheet(item: $picking) { slot in
             ModelPickerSheet(selected: current(slot)) { ref in
@@ -190,6 +209,7 @@ struct AppleSettingsView: View {
                 Text("Apples Modell läuft privat auf dem Gerät. Es ist schnell und kostenlos, kennt aber nur etwa 4 000 Token Kontext – für lange Dokumente eignen sich Cloud-Modelle besser.")
             }
         }
+        .paperList()
         .navigationTitle("Apple Intelligence")
     }
 }
@@ -227,6 +247,7 @@ struct ImageSettingsView: View {
                 Text("Im Bild-Studio formuliert ein Sprachmodell deine Idee zuerst zu einem detaillierten Bild-Prompt aus.")
             }
         }
+        .paperList()
         .navigationTitle("Bilder")
     }
 
@@ -290,6 +311,7 @@ struct ToolSettingsView: View {
                 }
             }
         }
+        .paperList()
         .navigationTitle("Werkzeuge")
     }
 }
@@ -320,6 +342,7 @@ struct ResponseSettingsView: View {
                 Text("Ersetzt den eingebauten Haupt-Prompt für Cloud-Modelle. Platzhalter wie {{memory}} und {{skills_index}} bleiben erhalten.")
             }
         }
+        .paperList()
         .navigationTitle("Antworten")
         .sheet(isPresented: $showPrompt) { SystemPromptEditor() }
     }
@@ -383,6 +406,7 @@ struct VoiceSettingsView: View {
                 Text("Bessere Stimmen lassen sich unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen laden.")
             }
         }
+        .paperList()
         .navigationTitle("Sprache & Stimme")
     }
 }
@@ -396,6 +420,7 @@ struct BehaviorSettingsView: View {
             Toggle("Mit Return senden", isOn: $store.settings.sendWithReturn)
             Toggle("Token-Geschwindigkeit anzeigen", isOn: $store.settings.showTokenStats)
         }
+        .paperList()
         .navigationTitle("Bedienung")
     }
 }
@@ -444,6 +469,7 @@ struct DataSettingsView: View {
                 Button("Alle Bilder löschen", role: .destructive) { confirmImages = true }
             }
         }
+        .paperList()
         .navigationTitle("Datenschutz & Speicher")
         .confirmationDialog("Alle Chats löschen?", isPresented: $confirmChats, titleVisibility: .visible) {
             Button("Alle löschen", role: .destructive) {
@@ -476,6 +502,7 @@ struct AboutView: View {
                     .font(Typo.callout)
             }
         }
+        .paperList()
         .navigationTitle("Über Lotse")
     }
 }

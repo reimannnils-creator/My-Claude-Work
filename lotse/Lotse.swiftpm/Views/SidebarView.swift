@@ -66,7 +66,7 @@ struct SidebarView: View {
             .scrollDismissesKeyboard(.immediately)
             profile
         }
-        .background(Theme.canvas.opacity(0.98).ignoresSafeArea())
+        .background(Theme.canvas.ignoresSafeArea())
         .alert("Chat umbenennen", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Titel", text: $renameText)
             Button("Abbrechen", role: .cancel) { renaming = nil }
@@ -121,7 +121,7 @@ struct SidebarView: View {
             navRow("Skills", "wand.and.stars", count: store.skills.filter(\.enabled).count) { router.sheet = .skills }
             navRow("Ketten", "link", count: store.chains.count) { router.sheet = .chains }
             navRow("Erinnerung", "brain", count: store.memories.count) { router.sheet = .memory }
-            navRow("Modelle", "square.stack.3d.up", count: nil) { router.sheet = .models }
+            navRow("Lokale Modelle", "cpu", count: store.localModels.count) { router.sheet = .models }
         }
         .padding(.horizontal, 8)
         .padding(.top, 4)
@@ -135,10 +135,11 @@ struct SidebarView: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: symbol)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.system(size: 16, weight: .regular))
+                    .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(Theme.accent)
                     .frame(width: 26)
-                Text(title).font(Typo.bodyMedium).foregroundStyle(Theme.ink)
+                Text(title).font(Typo.body).foregroundStyle(Theme.ink)
                 Spacer()
                 if let count, count > 0 {
                     Text("\(count)").font(Typo.caption).monospacedDigit().foregroundStyle(Theme.inkTertiary)
@@ -160,18 +161,10 @@ struct SidebarView: View {
             onPick()
         } label: {
             HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(c.title)
-                        .font(Typo.callout.weight(selected ? .semibold : .regular))
-                        .foregroundStyle(Theme.ink)
-                        .lineLimit(1)
-                    if !c.preview.isEmpty {
-                        Text(c.preview)
-                            .font(Typo.caption)
-                            .foregroundStyle(Theme.inkTertiary)
-                            .lineLimit(1)
-                    }
-                }
+                Text(c.title)
+                    .font(Typo.body.weight(selected ? .medium : .regular))
+                    .foregroundStyle(selected ? Theme.ink : Theme.ink.opacity(0.88))
+                    .lineLimit(1)
                 Spacer(minLength: 4)
                 if busy {
                     ProgressView().controlSize(.mini)
@@ -180,10 +173,11 @@ struct SidebarView: View {
                 }
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 9)
+            .frame(minHeight: 42)
             .contentShape(Rectangle())
         }
         .buttonStyle(SidebarRowStyle(selected: selected))
+        .accessibilityValue(c.preview)
         .padding(.horizontal, 8)
         .contextMenu {
             Button { renameText = c.title; renaming = c } label: { Label("Umbenennen", systemImage: "pencil") }
@@ -209,7 +203,7 @@ struct SidebarView: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 34, height: 34)
-                    .background(Theme.accent.gradient, in: Circle())
+                    .background(Theme.accent, in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
                     Text(store.settings.userName.isEmpty ? "Profil & Einstellungen" : store.settings.userName)
                         .font(Typo.callout.weight(.semibold))

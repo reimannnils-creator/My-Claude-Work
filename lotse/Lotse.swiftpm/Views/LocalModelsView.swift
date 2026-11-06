@@ -8,6 +8,7 @@ struct LocalModelsView: View {
     @Environment(AppStore.self) private var store
     @Environment(ModelDownloader.self) private var downloader
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isSheetRoot) private var isSheetRoot
     @State private var customURL = ""
     @State private var importing = false
     @State private var confirmDelete: LocalModelEntry?
@@ -18,16 +19,10 @@ struct LocalModelsView: View {
     var body: some View {
         List {
             Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) {
-                        Image(systemName: "lock.shield").foregroundStyle(Theme.accent)
-                        Text("Läuft vollständig auf deinem Gerät").font(Typo.bodyMedium)
-                    }
-                    Text("Lokale Modelle funktionieren ohne Internet und ohne Konto. Gerätespeicher: \(Fmt.bytes(ram)). Kleine Modelle (0,5–2 GB) laufen am flüssigsten.")
-                        .font(Typo.caption)
-                        .foregroundStyle(Theme.inkSecondary)
-                }
-                .padding(.vertical, 4)
+                StorageMeter(modelBytes: store.localModels.reduce(0) { $0 + $1.sizeBytes })
+                    .padding(.vertical, 6)
+            } footer: {
+                Text("Lokale Modelle laufen vollständig auf diesem Gerät – ohne Internet, ohne Konto. Arbeitsspeicher: \(Fmt.bytes(ram)). Modelle bis etwa 2 GB laufen am flüssigsten.")
             }
 
             if !store.localModels.isEmpty {
@@ -35,16 +30,17 @@ struct LocalModelsView: View {
                     ForEach(store.localModels) { e in
                         Button { info = e } label: {
                             HStack(spacing: 12) {
-                                IconTile(symbol: "cpu", size: 34)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(e.displayName).font(Typo.bodyMedium).foregroundStyle(Theme.ink)
-                                    Text("\(e.quantization) · \(Fmt.bytes(e.sizeBytes)) · \(e.family)").font(Typo.caption).foregroundStyle(Theme.inkTertiary)
+                                    Text(e.displayName).font(Typo.body).foregroundStyle(Theme.ink)
+                                    Text("\(Fmt.bytes(e.sizeBytes)) · \(e.quantization) · \(e.family)").font(Typo.footnote).foregroundStyle(Theme.inkTertiary)
                                 }
                                 Spacer()
                                 if store.settings.defaultModel == ModelRef(providerID: ModelRef.localProvider, modelID: e.id) {
-                                    Pill(text: "Standard")
+                                    Text("Standard").font(Typo.footnoteMedium).foregroundStyle(Theme.inkTertiary)
                                 }
+                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.inkQuaternary)
                             }
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .swipeActions {
@@ -69,7 +65,7 @@ struct LocalModelsView: View {
             } header: {
                 Text("Empfohlen")
             } footer: {
-                Text("Größe = Download und ungefährer Speicherbedarf. „Passt“ bezieht sich auf dieses Gerät.")
+                Text("Die Größe ist Download und ungefährer Speicherbedarf. „Passt gut“ bezieht sich auf dieses Gerät.")
             }
 
             Section {
@@ -93,7 +89,7 @@ struct LocalModelsView: View {
                 Text("Unterstützt GGUF-Dateien der Architekturen Llama, Qwen 2/3, Gemma 3 und SmolLM in den Formaten Q2_K bis Q8_0, IQ4, F16 und BF16.")
             }
 
-            Section("Engine") {
+            Section("Erweitert") {
                 Picker("Kontextlänge", selection: Binding(get: { store.settings.localContext }, set: { store.settings.localContext = $0 })) {
                     ForEach([2048, 4096, 8192, 16384], id: \.self) { Text("\($0) Token").tag($0) }
                 }
@@ -104,8 +100,9 @@ struct LocalModelsView: View {
                 NavigationLink("Diagnose & Leistungstest") { DiagnosticsView() }
             }
         }
+        .paperList()
         .navigationTitle("Lokale Modelle")
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
+        .toolbar { SheetCloseToolbar(dismiss: dismiss, isRoot: isSheetRoot) }
         .fileImporter(isPresented: $importing, allowedContentTypes: [UTType(filenameExtension: "gguf") ?? .data, .data], allowsMultipleSelection: false) { r in
             if case .success(let urls) = r, let u = urls.first {
                 Task { await downloader.importFile(u) }
@@ -152,82 +149,151 @@ struct CatalogRow: View {
     @Environment(ModelDownloader.self) private var downloader
     @State private var expanded = false
 
-    private var fit: (String, Color) {
+    private enum Fit { case good, tight, tooBig }
+    private var fit: Fit {
         let need = Double(item.sizeBytes) * 1.25 + 400_000_000
         let ram = Double(MemoryInfo.physical)
-        if need < ram * 0.45 { return ("Passt gut", Theme.success) }
-        if need < ram * 0.65 { return ("Knapp", Theme.warning) }
-        return ("Zu groß", Theme.danger)
+        if need < ram * 0.45 { return .good }
+        if need < ram * 0.65 { return .tight }
+        return .tooBig
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 6) {
-                        Text(item.name).font(Typo.bodyMedium).foregroundStyle(Theme.ink)
-                        if item.recommended { Pill(text: "Tipp", tint: Theme.accent) }
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Text(item.name).font(Typo.body.weight(.medium)).foregroundStyle(fit == .tooBig ? Theme.inkTertiary : Theme.ink)
+                        if item.recommended {
+                            Text("Empfohlen")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .background(Theme.accentSoft, in: Capsule())
+                        }
                     }
-                    Text("\(item.publisher) · \(item.params) · \(item.quant) · \(Fmt.bytes(item.sizeBytes))")
-                        .font(Typo.caption).foregroundStyle(Theme.inkTertiary)
+                    Text("\(item.publisher) · \(item.params) · \(Fmt.bytes(item.sizeBytes))")
+                        .font(Typo.footnote).foregroundStyle(Theme.inkTertiary)
                     HStack(spacing: 6) {
-                        Circle().fill(fit.1).frame(width: 7, height: 7)
-                        Text(fit.0).font(Typo.caption.weight(.medium)).foregroundStyle(fit.1)
+                        fitBadge
                         ForEach(item.tags, id: \.self) { t in
-                            Text(t).font(Typo.caption).foregroundStyle(Theme.inkSecondary)
+                            Text(t)
+                                .font(.caption2.weight(.medium))
+                                .foregroundStyle(Theme.inkSecondary)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .background(Theme.sunken, in: Capsule())
                         }
                     }
                 }
-                Spacer()
+                Spacer(minLength: 8)
                 actionButton
             }
             if expanded {
-                Text(item.summary).font(Typo.caption).foregroundStyle(Theme.inkSecondary)
-                Text("Lizenz: \(item.license)").font(Typo.caption).foregroundStyle(Theme.inkTertiary)
+                Text(item.summary).font(Typo.footnote).foregroundStyle(Theme.inkSecondary)
+                Text("Lizenz: \(item.license) · Format \(item.quant)").font(Typo.caption).foregroundStyle(Theme.inkTertiary)
             }
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
-        .onTapGesture { withAnimation(Theme.quick) { expanded.toggle() } }
+        .onTapGesture { withAnimation(Theme.spring) { expanded.toggle() } }
+    }
+
+    private var fitBadge: some View {
+        let (text, color, tint): (String, Color, Color) = {
+            switch fit {
+            case .good: return ("Passt gut", Theme.success, Theme.successTint)
+            case .tight: return ("Knapp", Theme.warning, Theme.warningTint)
+            case .tooBig: return ("Zu groß für dieses Gerät", Theme.danger, Theme.dangerTint)
+            }
+        }()
+        return Text(text)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(tint, in: Capsule())
     }
 
     @ViewBuilder private var actionButton: some View {
         if installed {
-            Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(Theme.success)
+            Label("Geladen", systemImage: "checkmark")
+                .font(Typo.footnoteMedium)
+                .foregroundStyle(Theme.inkTertiary)
+                .labelStyle(.titleAndIcon)
                 .accessibilityLabel("Installiert")
         } else if let j = downloader.job(item.id) {
             switch j.state {
             case .running, .verifying:
                 Button { downloader.pause(item.id) } label: {
                     ZStack {
-                        ProgressRing(fraction: j.fraction)
+                        ProgressRing(fraction: j.fraction, lineWidth: 2.5)
                         Image(systemName: "pause.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.accent)
                     }
-                    .frame(width: 30, height: 30)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Pausieren")
+                .accessibilityLabel("Pausieren, \(Int(j.fraction * 100)) Prozent")
             case .paused, .failed:
                 Button { downloader.resume(item.id) } label: {
-                    Image(systemName: "arrow.clockwise.circle").font(.title2).foregroundStyle(Theme.accent)
+                    Text("Fortsetzen").font(Typo.footnoteMedium)
+                        .foregroundStyle(Theme.accent)
+                        .padding(.horizontal, 12)
+                        .frame(height: 30)
+                        .background(Theme.accentSoft, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Fortsetzen")
             case .done:
-                Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(Theme.success)
+                Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Theme.success)
             }
         } else {
             Button {
                 downloader.start(id: item.id, name: item.name, url: item.url, filename: item.filename)
             } label: {
-                Image(systemName: "arrow.down.circle.fill")
-                    .font(.title2)
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Theme.accent)
+                Text("Laden").font(Typo.footnoteMedium.weight(.semibold))
+                    .foregroundStyle(fit == .tooBig ? Theme.inkTertiary : Theme.accent)
+                    .padding(.horizontal, 14)
+                    .frame(height: 30)
+                    .background(fit == .tooBig ? Theme.sunken : Theme.accentSoft, in: Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(item.name) laden")
         }
+    }
+}
+
+/// Speicheranzeige wie in den iPhone-Einstellungen: Modelle · Frei.
+struct StorageMeter: View {
+    var modelBytes: Int
+    private var free: Int64 {
+        let v = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return v?.volumeAvailableCapacityForImportantUsage ?? 0
+    }
+    var body: some View {
+        let f = Double(max(free, 0))
+        let m = Double(modelBytes)
+        let total = max(f + m, 1)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Speicher").font(Typo.body.weight(.medium)).foregroundStyle(Theme.ink)
+                Spacer()
+                Text("\(Fmt.bytes(Int64(free))) frei").font(Typo.footnote).foregroundStyle(Theme.inkTertiary).monospacedDigit()
+            }
+            GeometryReader { geo in
+                HStack(spacing: 2) {
+                    Capsule().fill(Theme.accent).frame(width: max(m > 0 ? 6 : 0, geo.size.width * m / total))
+                    Capsule().fill(Theme.sunken)
+                }
+            }
+            .frame(height: 8)
+            HStack(spacing: 6) {
+                Circle().fill(Theme.accent).frame(width: 8, height: 8)
+                Text("Modelle \(Fmt.bytes(modelBytes))").font(Typo.footnote).foregroundStyle(Theme.inkSecondary).monospacedDigit()
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -238,7 +304,7 @@ struct DownloadRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(job.name).font(Typo.callout.weight(.medium)).lineLimit(1)
+                Text(job.name).font(Typo.body.weight(.medium)).lineLimit(1)
                 Spacer()
                 Button { downloader.cancel(job.id) } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.inkTertiary) }
                     .buttonStyle(.plain)
@@ -250,9 +316,10 @@ struct DownloadRow: View {
                 switch job.state {
                 case .running:
                     Text("\(Fmt.bytes(job.received)) von \(job.total > 0 ? Fmt.bytes(job.total) : "?")")
+                        .contentTransition(.numericText())
                     Spacer()
                     if job.bytesPerSecond > 0, job.total > 0 {
-                        Text("\(Fmt.speed(job.bytesPerSecond)) · noch \(Fmt.duration(Double(job.total - job.received) / job.bytesPerSecond))")
+                        Text("noch ca. \(Fmt.duration(Double(job.total - job.received) / job.bytesPerSecond))")
                     }
                 case .paused: Text("Pausiert")
                 case .verifying: Text("Prüfe Datei …")
@@ -298,6 +365,7 @@ struct LocalModelInfoView: View {
                 }
             }
         }
+        .paperList()
         .navigationTitle(entry.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { name = entry.displayName }
@@ -330,6 +398,7 @@ struct SamplingSettingsView: View {
                 Button("Zurücksetzen") { store.settings.localSampling = SamplingParams() }
             }
         }
+        .paperList()
         .navigationTitle("Sampling")
     }
 

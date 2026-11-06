@@ -60,6 +60,7 @@ struct DiagnosticsView: View {
                 Button("Protokoll kopieren") { copy(AppLog.shared.all.joined(separator: "\n")) }
             } header: { Text("Protokoll") }
         }
+        .paperList()
         .navigationTitle("Diagnose")
         .onAppear {
             logs = AppLog.shared.all

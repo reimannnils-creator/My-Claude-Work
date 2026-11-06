@@ -189,6 +189,7 @@ struct SystemOverrideSheet: View {
                     Text("Gilt nur für diesen Chat, zusätzlich zu deinen allgemeinen Anweisungen. Beispiel: „Antworte nur auf Englisch und korrigiere meine Fehler.“")
                 }
             }
+            .paperList()
             .navigationTitle("Anweisung")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

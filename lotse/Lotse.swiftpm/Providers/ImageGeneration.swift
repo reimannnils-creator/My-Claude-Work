@@ -17,6 +17,20 @@ enum ImageAspect: String, Codable, CaseIterable, Sendable {
         case .landscape: return "Querformat"
         }
     }
+    var symbol: String {
+        switch self {
+        case .square: return "square"
+        case .portrait: return "rectangle.portrait"
+        case .landscape: return "rectangle"
+        }
+    }
+    var widthOverHeight: CGFloat {
+        switch self {
+        case .square: return 1
+        case .portrait: return 2.0 / 3.0
+        case .landscape: return 3.0 / 2.0
+        }
+    }
     var openAISize: String {
         switch self {
         case .square: return "1024x1024"

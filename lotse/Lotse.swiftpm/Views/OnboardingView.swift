@@ -10,6 +10,9 @@ struct OnboardingView: View {
     @State private var name = ""
     @State private var about = ""
     @State private var appeared = false
+    @State private var choice: Start = .apple
+
+    private enum Start { case apple, local, key }
 
     var body: some View {
         ZStack {
@@ -27,118 +30,133 @@ struct OnboardingView: View {
         }
         .onAppear {
             name = store.settings.userName
+            if !AppleIntelligence.isAvailable { choice = .local }
             withAnimation(.smooth(duration: 0.9)) { appeared = true }
         }
     }
 
     private var welcome: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            Spacer()
-            LotseMark(size: 76)
-                .scaleEffect(appeared ? 1 : 0.8)
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer(minLength: 24)
+            LotseMark(size: 64)
+                .scaleEffect(appeared ? 1 : 0.85)
                 .opacity(appeared ? 1 : 0)
-            Text("Lotse")
-                .font(.system(size: 44, weight: .regular, design: .serif))
+                .padding(.bottom, 26)
+            Text("Willkommen bei Lotse")
+                .font(.system(.largeTitle, design: .serif, weight: .medium))
                 .foregroundStyle(Theme.ink)
-            Text("Deine KI – auf dem Gerät, lokal oder mit deinen eigenen Schlüsseln. Mit Bildern, Erinnerung, Skills und Ketten.")
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 10)
+            Text("Deine KI – auf dem Gerät, lokal oder mit deinen eigenen Schlüsseln.")
                 .font(.title3)
                 .foregroundStyle(Theme.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 14) {
-                feature("lock.shield", "Privat zuerst", "Apple Intelligence und lokale Modelle laufen ohne Internet.")
-                feature("key", "Eigene Schlüssel", "OpenAI, Claude, Gemini, Grok, Mistral, OpenRouter, Ollama …")
-                feature("photo.badge.plus", "Bilder & Ketten", "Die KI ruft selbst Bildmodelle und andere Modelle auf.")
+                .padding(.bottom, 34)
+            VStack(alignment: .leading, spacing: 22) {
+                feature("lock", "Privat zuerst", "Apple Intelligence und lokale Modelle laufen ohne Internet. Nichts verlässt dein Gerät.")
+                feature("key", "Deine eigenen Schlüssel", "Claude, GPT, Gemini, Grok, Mistral, OpenRouter, Ollama – direkt beim Anbieter, ohne Umweg.")
+                feature("photo", "Bilder, Erinnerung, Ketten", "Die KI erzeugt Bilder, merkt sich, was dir wichtig ist, und verbindet mehrere Modelle.")
             }
-            .padding(.top, 8)
-            Spacer()
+            Spacer(minLength: 24)
         }
-        .padding(28)
+        .padding(.horizontal, 28)
         .readableWidth()
     }
 
     private func feature(_ symbol: String, _ title: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: 16) {
             Image(systemName: symbol)
-                .font(.system(size: 18, weight: .medium))
+                .font(.system(size: 24, weight: .regular))
+                .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(Theme.accent)
-                .frame(width: 28)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Typo.bodyMedium).foregroundStyle(Theme.ink)
-                Text(text).font(Typo.callout).foregroundStyle(Theme.inkSecondary)
+                .frame(width: 34)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.headline).foregroundStyle(Theme.ink)
+                Text(text).font(Typo.subhead).foregroundStyle(Theme.inkSecondary).fixedSize(horizontal: false, vertical: true)
             }
         }
+        .opacity(appeared ? 1 : 0)
+        .offset(y: appeared ? 0 : 8)
     }
 
     private var models: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 14) {
                 Text("Womit möchtest du starten?")
-                    .font(.system(size: 30, weight: .regular, design: .serif))
+                    .font(.system(.title, design: .serif, weight: .medium))
                     .foregroundStyle(Theme.ink)
-                    .padding(.top, 40)
+                    .padding(.top, 48)
                 Text("Du kannst später jederzeit wechseln oder alles kombinieren.")
-                    .font(Typo.callout)
+                    .font(Typo.subhead)
                     .foregroundStyle(Theme.inkSecondary)
-                option(symbol: "apple.intelligence", title: "Apple Intelligence",
-                       text: AppleIntelligence.isAvailable ? "Sofort bereit, privat und kostenlos." : AppleIntelligence.statusText,
-                       badge: AppleIntelligence.isAvailable ? "Bereit" : nil, enabled: AppleIntelligence.isAvailable) {
-                    store.settings.defaultModel = .apple
-                    page = 2
-                }
+                    .padding(.bottom, 10)
+                option(.apple, symbol: "apple.intelligence", title: "Auf dem Gerät",
+                       text: AppleIntelligence.isAvailable ? "Apple Intelligence – sofort bereit. Nichts verlässt das Gerät." : AppleIntelligence.statusText,
+                       enabled: AppleIntelligence.isAvailable)
                 if let rec = ModelCatalog.local.first(where: \.recommended) {
-                    let job = downloader.job(rec.id)
-                    option(symbol: "cpu", title: "Lokales Modell laden",
-                           text: "\(rec.name) · \(Fmt.bytes(rec.sizeBytes)) – läuft ohne Internet auf diesem Gerät.",
-                           badge: job.map { _ in "Lädt …" }, enabled: true) {
-                        downloader.start(id: rec.id, name: rec.name, url: rec.url, filename: rec.filename)
-                        page = 2
-                    }
+                    option(.local, symbol: "arrow.down.circle", title: "Lokales Modell laden",
+                           text: "\(rec.name), \(Fmt.bytes(rec.sizeBytes)). Lädt im Hintergrund, danach offline nutzbar.",
+                           enabled: true)
                 }
-                option(symbol: "key", title: "Eigener API-Schlüssel",
-                       text: "Für die stärksten Modelle (Claude, GPT, Gemini, Grok …). Kosten beim Anbieter.",
-                       badge: nil, enabled: true) {
-                    finish()
-                    Task { try? await Task.sleep(nanoseconds: 600_000_000); router.sheet = .providers }
-                }
+                option(.key, symbol: "key", title: "Eigener API-Schlüssel",
+                       text: "Die stärksten Modelle. Deine Nachrichten gehen direkt an den Anbieter, Kosten laufen dort.",
+                       enabled: true)
             }
-            .padding(28)
+            .padding(.horizontal, 28)
             .readableWidth()
         }
+        .scrollBounceBehavior(.basedOnSize)
     }
 
-    private func option(symbol: String, title: String, text: String, badge: String?, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: { Haptics.select(store); action() }) {
+    private func option(_ value: Start, symbol: String, title: String, text: String, enabled: Bool) -> some View {
+        let selected = choice == value
+        return Button {
+            guard enabled else { return }
+            withAnimation(Theme.quick) { choice = value }
+        } label: {
             HStack(alignment: .top, spacing: 14) {
-                IconTile(symbol: symbol, size: 40)
+                Image(systemName: symbol)
+                    .font(.system(size: 21, weight: .regular))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(enabled ? Theme.accent : Theme.inkQuaternary)
+                    .frame(width: 30)
+                    .padding(.top, 1)
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(title).font(.headline).foregroundStyle(Theme.ink)
-                        if let badge { Pill(text: badge) }
-                    }
-                    Text(text).font(Typo.callout).foregroundStyle(Theme.inkSecondary).multilineTextAlignment(.leading)
+                    Text(title).font(.headline).foregroundStyle(enabled ? Theme.ink : Theme.inkTertiary)
+                    Text(text).font(Typo.subhead).foregroundStyle(Theme.inkSecondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").foregroundStyle(Theme.inkTertiary).padding(.top, 4)
+                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(selected ? Theme.accent : Theme.inkQuaternary)
+                    .contentTransition(.symbolEffect(.replace))
             }
-            .card(padding: 16)
-            .opacity(enabled ? 1 : 0.55)
+            .padding(16)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous)
+                .strokeBorder(selected ? Theme.accent : Theme.hairline, lineWidth: selected ? 1.5 : 0.75))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .sensoryFeedback(.selection, trigger: selected)
     }
 
     private var personal: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Wie darf ich dich nennen?")
-                    .font(.system(size: 30, weight: .regular, design: .serif))
+                    .font(.system(.title, design: .serif, weight: .medium))
                     .foregroundStyle(Theme.ink)
-                    .padding(.top, 40)
+                    .padding(.top, 48)
                 TextField("Vorname", text: $name)
                     .font(.title3)
                     .padding(16)
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous).strokeBorder(Theme.hairline))
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
                 Text("Erzähl etwas über dich (optional)")
                     .font(Typo.callout.weight(.medium))
                     .foregroundStyle(Theme.inkSecondary)
@@ -146,8 +164,11 @@ struct OnboardingView: View {
                 TextField("z. B. „Ich bin Entwickler, mag kurze Antworten und lerne Latein.“", text: $about, axis: .vertical)
                     .lineLimit(3...6)
                     .padding(16)
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous).strokeBorder(Theme.hairline))
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
+                Text("Lotse nutzt das, um Antworten passend zu machen. Du kannst es jederzeit in den Einstellungen ändern.")
+                    .font(Typo.footnote)
+                    .foregroundStyle(Theme.inkTertiary)
             }
             .padding(28)
             .readableWidth()
@@ -155,37 +176,54 @@ struct OnboardingView: View {
     }
 
     private var footer: some View {
-        HStack {
+        VStack(spacing: 16) {
             HStack(spacing: 6) {
                 ForEach(0..<3, id: \.self) { i in
                     Capsule().fill(i == page ? Theme.accent : Theme.accentLine)
-                        .frame(width: i == page ? 22 : 7, height: 7)
-                        .animation(Theme.spring, value: page)
+                        .frame(width: i == page ? 18 : 6, height: 6)
                 }
             }
-            Spacer()
-            if page > 0 {
-                Button("Zurück") { page -= 1 }
-                    .foregroundStyle(Theme.inkSecondary)
-                    .padding(.trailing, 8)
-            }
+            .animation(Theme.spring, value: page)
+            .accessibilityElement()
+            .accessibilityLabel("Seite \(page + 1) von 3")
             Button {
-                if page < 2 { page += 1 } else { finish() }
+                if page < 2 { withAnimation(Theme.spring) { page += 1 } } else { finish() }
             } label: {
-                Text(page < 2 ? "Weiter" : "Los geht's").fontWeight(.semibold).padding(.horizontal, 8)
+                Text(page < 2 ? "Weiter" : "Los geht’s")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 30)
             }
             .buttonStyle(.glassProminent)
             .tint(Theme.accent)
             .controlSize(.large)
+            if page > 0 {
+                Button("Zurück") { withAnimation(Theme.spring) { page -= 1 } }
+                    .font(Typo.subhead.weight(.medium))
+                    .foregroundStyle(Theme.inkSecondary)
+            } else {
+                Text(" ").font(Typo.subhead).accessibilityHidden(true)
+            }
         }
         .padding(.horizontal, 28)
-        .padding(.bottom, 24)
+        .padding(.bottom, 12)
         .readableWidth()
     }
 
     private func finish() {
         store.settings.userName = name.trimmingCharacters(in: .whitespaces)
         if !about.trimmingCharacters(in: .whitespaces).isEmpty { store.settings.aboutMe = about }
+        switch choice {
+        case .apple:
+            if AppleIntelligence.isAvailable { store.settings.defaultModel = .apple }
+        case .local:
+            if let rec = ModelCatalog.local.first(where: \.recommended), downloader.job(rec.id) == nil,
+               !store.localModels.contains(where: { $0.catalogID == rec.id }) {
+                downloader.start(id: rec.id, name: rec.name, url: rec.url, filename: rec.filename)
+            }
+        case .key:
+            Task { try? await Task.sleep(nanoseconds: 700_000_000); router.sheet = .providers }
+        }
         store.settings.onboardingDone = true
         Haptics.success(store)
     }

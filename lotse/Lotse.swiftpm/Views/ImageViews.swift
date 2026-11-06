@@ -5,26 +5,34 @@ import SwiftUI
 struct GalleryView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isSheetRoot) private var isSheetRoot
     @State private var viewer: GeneratedImage?
     @State private var studio = false
     @Namespace private var zoom
-    private let columns = [GridItem(.adaptive(minimum: 110), spacing: 6)]
+    private let columns = [GridItem(.adaptive(minimum: 110, maximum: 240), spacing: 2)]
 
     var body: some View {
         ScrollView {
             if store.images.isEmpty {
-                EmptyStateView(symbol: "photo.on.rectangle.angled", title: "Noch keine Bilder",
-                               message: "Bitte im Chat um ein Bild oder öffne das Bild-Studio.",
-                               actionTitle: "Bild erzeugen") { studio = true }
-                    .padding(.top, 60)
+                ContentUnavailableView {
+                    Label("Noch keine Bilder", systemImage: "photo.on.rectangle")
+                } description: {
+                    Text("Bitte im Chat um ein Bild – zum Beispiel „Zeichne einen Leuchtturm im Abendlicht“ – oder öffne das Bild-Studio.")
+                } actions: {
+                    Button("Bild erzeugen") { studio = true }
+                        .buttonStyle(.glassProminent)
+                        .tint(Theme.accent)
+                }
+                .padding(.top, 60)
             } else {
-                LazyVGrid(columns: columns, spacing: 6) {
+                LazyVGrid(columns: columns, spacing: 2) {
                     ForEach(store.images) { g in
                         Button { viewer = g } label: {
                             Color.clear
                                 .aspectRatio(1, contentMode: .fit)
                                 .overlay { StoredImage(name: g.storedName).scaledToFill() }
-                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .clipped()
+                                .contentShape(Rectangle())
                                 .matchedTransitionSource(id: g.id, in: zoom)
                         }
                         .buttonStyle(.plain)
@@ -35,13 +43,12 @@ struct GalleryView: View {
                         .accessibilityLabel(g.prompt)
                     }
                 }
-                .padding(8)
             }
         }
         .background(AppBackground())
         .navigationTitle("Bilder")
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } }
+            SheetCloseToolbar(dismiss: dismiss, isRoot: isSheetRoot)
             ToolbarItem(placement: .primaryAction) {
                 Button { studio = true } label: { Image(systemName: "plus") }.accessibilityLabel("Bild erzeugen")
             }
@@ -50,7 +57,7 @@ struct GalleryView: View {
             ImageViewer(image: g)
                 .navigationTransition(.zoom(sourceID: g.id, in: zoom))
         }
-        .sheet(isPresented: $studio) { NavigationStack { ImageStudioView(initialPrompt: "") } }
+        .sheet(isPresented: $studio) { NavigationStack { ImageStudioView(initialPrompt: "").environment(\.isSheetRoot, true) } }
     }
 }
 
@@ -59,6 +66,7 @@ struct ImageStudioView: View {
     @Environment(AppStore.self) private var store
     @Environment(SessionManager.self) private var sessions
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isSheetRoot) private var isSheetRoot
     @State private var prompt = ""
     @State private var aspect: ImageAspect = .square
     @State private var style = "illustration"
@@ -71,10 +79,12 @@ struct ImageStudioView: View {
     @State private var viewer: GeneratedImage?
     @FocusState private var focused: Bool
 
+    @State private var startedAt = Date()
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                TextField("Beschreibe dein Bild …", text: $prompt, axis: .vertical)
+            VStack(alignment: .leading, spacing: 22) {
+                TextField("Beschreibe dein Bild – Motiv, Stimmung, Licht …", text: $prompt, axis: .vertical)
                     .lineLimit(3...10)
                     .focused($focused)
                     .font(Typo.body)
@@ -82,39 +92,44 @@ struct ImageStudioView: View {
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
 
-                VStack(alignment: .leading, spacing: 10) {
-                    SectionLabel(text: "Bildmodell")
-                    Picker("Bildmodell", selection: $engine) {
-                        ForEach(ImageEngine.allCases) { Text($0 == .apple ? "Gerät" : $0.displayName).tag($0) }
+                option("Bildmodell") {
+                    ForEach(ImageEngine.allCases) { e in
+                        ChoiceChip(title: e.shortName, symbol: e.symbol, selected: engine == e) {
+                            withAnimation(Theme.quick) { engine = e }
+                        }
                     }
-                    .pickerStyle(.segmented)
                 }
                 if engine == .apple {
-                    VStack(alignment: .leading, spacing: 10) {
-                        SectionLabel(text: "Stil")
-                        Picker("Stil", selection: $style) {
-                            ForEach(AppleImageStyles.all, id: \.id) { Text($0.label).tag($0.id) }
+                    option("Stil") {
+                        ForEach(AppleImageStyles.all, id: \.id) { st in
+                            ChoiceChip(title: st.label, symbol: nil, selected: style == st.id) {
+                                withAnimation(Theme.quick) { style = st.id }
+                            }
                         }
-                        .pickerStyle(.segmented)
                     }
                 } else {
-                    VStack(alignment: .leading, spacing: 10) {
-                        SectionLabel(text: "Format")
-                        Picker("Format", selection: $aspect) {
-                            ForEach(ImageAspect.allCases, id: \.self) { Text($0.label).tag($0) }
+                    option("Format") {
+                        ForEach(ImageAspect.allCases, id: \.self) { a in
+                            ChoiceChip(title: a.label, symbol: a.symbol, selected: aspect == a) {
+                                withAnimation(Theme.quick) { aspect = a }
+                            }
                         }
-                        .pickerStyle(.segmented)
                     }
                 }
-                Toggle("Prompt mit KI verbessern", isOn: $enhance)
-                    .font(Typo.callout)
+                Toggle(isOn: $enhance) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Prompt verbessern").font(Typo.body)
+                        Text("Ein Sprachmodell formuliert deine Idee zuerst aus.").font(Typo.footnote).foregroundStyle(Theme.inkTertiary)
+                    }
+                }
+                .tint(Theme.accent)
 
                 Button {
                     Task { await generate() }
                 } label: {
-                    HStack {
+                    HStack(spacing: 8) {
                         if working { ProgressView().tint(.white) }
-                        Text(working ? status : "Erzeugen").fontWeight(.semibold)
+                        Text(working ? status : "Bild erzeugen").fontWeight(.semibold)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -124,22 +139,37 @@ struct ImageStudioView: View {
                 .disabled(prompt.trimmingCharacters(in: .whitespaces).isEmpty || working)
 
                 if let error {
-                    Text(error).font(Typo.callout).foregroundStyle(Theme.danger)
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .font(Typo.callout)
+                        .foregroundStyle(Theme.ink)
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.warningTint, in: RoundedRectangle(cornerRadius: Theme.radiusS, style: .continuous))
+                }
+                if working {
+                    ImageLoadingCard(ratio: engine == .apple ? 1 : aspect.widthOverHeight, startedAt: startedAt, label: status)
+                        .frame(maxWidth: .infinity)
+                        .transition(.opacity)
                 }
                 ForEach(results) { g in
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 10) {
                         Button { viewer = g } label: {
                             StoredImage(name: g.storedName)
                                 .aspectRatio(g.width > 0 && g.height > 0 ? CGFloat(g.width) / CGFloat(g.height) : 1, contentMode: .fit)
                                 .clipShape(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
-                                .shadow(color: .black.opacity(0.08), radius: 16, y: 8)
+                                .softShadow()
                         }
                         .buttonStyle(.plain)
-                        HStack {
-                            Button { insertIntoChat(g) } label: { Label("In den Chat", systemImage: "bubble.left.and.text.bubble.right") }
+                        HStack(spacing: 10) {
+                            Button { insertIntoChat(g) } label: { Label("In den Chat", systemImage: "arrow.turn.down.left") }
                                 .buttonStyle(.glass)
+                            ShareLink(item: AppPaths.images.appendingPathComponent(g.storedName)) {
+                                Image(systemName: "square.and.arrow.up")
+                            }
+                            .buttonStyle(.glass)
+                            .accessibilityLabel("Teilen")
                             Spacer()
-                            Text(g.provider).font(Typo.caption).foregroundStyle(Theme.inkTertiary)
+                            Text(g.provider).font(Typo.caption).foregroundStyle(Theme.inkTertiary).lineLimit(1)
                         }
                     }
                     .transition(.scale(scale: 0.97).combined(with: .opacity))
@@ -151,8 +181,9 @@ struct ImageStudioView: View {
         .background(AppBackground())
         .navigationTitle("Bild-Studio")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
+        .toolbar { SheetCloseToolbar(dismiss: dismiss, isRoot: isSheetRoot) }
         .fullScreenCover(item: $viewer) { g in ImageViewer(image: g) }
+        .animation(Theme.spring, value: working)
         .onAppear {
             prompt = initialPrompt
             engine = store.settings.imageEngine
@@ -162,7 +193,18 @@ struct ImageStudioView: View {
         }
     }
 
+    private func option<C: View>(_ title: String, @ViewBuilder _ chips: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionLabel(text: title)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) { chips() }
+            }
+            .scrollClipDisabled()
+        }
+    }
+
     private func generate() async {
+        startedAt = Date()
         working = true
         error = nil
         defer { working = false }
@@ -206,5 +248,30 @@ struct ImageStudioView: View {
         }
         s.persist()
         dismiss()
+    }
+}
+
+/// Auswahl-Kapsel (Bildmodell, Format, Stil): gewählt = helles Navy, sonst Weiß mit Haarlinie.
+struct ChoiceChip: View {
+    var title: String
+    var symbol: String?
+    var selected: Bool
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let symbol { Image(systemName: symbol).font(.system(size: 13, weight: .medium)) }
+                Text(title).font(Typo.subhead.weight(.medium))
+            }
+            .foregroundStyle(selected ? Theme.accent : Theme.ink)
+            .padding(.horizontal, 14)
+            .frame(height: 36)
+            .background(Capsule().fill(selected ? Theme.accentSoft : Theme.surface))
+            .overlay(Capsule().strokeBorder(selected ? Theme.accentLine : Theme.hairline, lineWidth: 0.75))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .sensoryFeedback(.selection, trigger: selected)
     }
 }

@@ -5,16 +5,23 @@ import SwiftUI
 struct ProvidersView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.isSheetRoot) private var isSheetRoot
     @State private var adding = false
 
     var body: some View {
         List {
             if store.providers.isEmpty {
                 Section {
-                    EmptyStateView(symbol: "key.horizontal", title: "Eigene Schlüssel",
-                                   message: "Verbinde OpenAI, Anthropic, Google, xAI, Mistral, OpenRouter oder einen eigenen Server. Schlüssel bleiben im Schlüsselbund dieses Geräts.",
-                                   actionTitle: "Anbieter hinzufügen") { adding = true }
-                        .listRowBackground(Color.clear)
+                    ContentUnavailableView {
+                        Label("Noch kein Anbieter", systemImage: "key")
+                    } description: {
+                        Text("Verbinde OpenAI, Anthropic, Google, xAI, Mistral, OpenRouter oder Ollama im Heimnetz. Dein Schlüssel bleibt im Schlüsselbund dieses Geräts.")
+                    } actions: {
+                        Button("Anbieter verbinden") { adding = true }
+                            .buttonStyle(.glassProminent)
+                            .tint(Theme.accent)
+                    }
+                    .listRowBackground(Color.clear)
                 }
             } else {
                 Section {
@@ -23,10 +30,17 @@ struct ProvidersView: View {
                             ProviderDetailView(providerID: p.id)
                         } label: {
                             HStack(spacing: 12) {
-                                IconTile(symbol: p.kind.symbol, tint: Theme.accent, size: 32)
+                                IconTile(symbol: p.kind.symbol, size: 32)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(p.name).font(Typo.bodyMedium)
-                                    Text(status(p)).font(Typo.caption).foregroundStyle(Theme.inkTertiary)
+                                    Text(p.name).font(Typo.body)
+                                    HStack(spacing: 4) {
+                                        if isReady(p) {
+                                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.success)
+                                        }
+                                        Text(status(p))
+                                    }
+                                    .font(Typo.footnote)
+                                    .foregroundStyle(Theme.inkTertiary)
                                 }
                             }
                         }
@@ -35,13 +49,14 @@ struct ProvidersView: View {
                         for i in idx { store.deleteProvider(store.providers[i].id) }
                     }
                 } footer: {
-                    Text("Kosten entstehen direkt beim jeweiligen Anbieter. Lotse speichert nichts auf fremden Servern.")
+                    Text("Dein Schlüssel bleibt im iOS-Schlüsselbund und wird nur direkt an den Anbieter gesendet – Lotse hat keinen eigenen Server. Kosten entstehen beim Anbieter.")
                 }
             }
         }
+        .paperList()
         .navigationTitle("Anbieter")
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } }
+            SheetCloseToolbar(dismiss: dismiss, isRoot: isSheetRoot)
             ToolbarItem(placement: .primaryAction) {
                 Button { adding = true } label: { Image(systemName: "plus") }
                     .accessibilityLabel("Anbieter hinzufügen")
@@ -53,11 +68,15 @@ struct ProvidersView: View {
         }
     }
 
+    private func isReady(_ p: ProviderConfig) -> Bool {
+        (!p.kind.needsKey || store.apiKey(for: p) != nil) && !p.models.isEmpty
+    }
+
     private func status(_ p: ProviderConfig) -> String {
         let hasKey = store.apiKey(for: p) != nil
         if p.kind.needsKey && !hasKey { return "Schlüssel fehlt" }
-        if p.models.isEmpty { return "Verbunden · Modelle noch nicht geladen" }
-        return "\(p.models.count) Modelle\(p.favoriteModels.isEmpty ? "" : " · \(p.favoriteModels.count) Favoriten")"
+        if p.models.isEmpty { return "Verbunden · Modelle noch nicht abgerufen" }
+        return "Bereit · \(p.models.count) Modelle"
     }
 }
 
@@ -296,6 +315,7 @@ struct ProviderDetailView: View {
                     }
                 }
             }
+            .paperList()
             .searchable(text: $filter, prompt: "Modelle filtern")
             .navigationTitle(p.name)
             .onAppear { key = store.apiKey(for: p) ?? "" }

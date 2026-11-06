@@ -312,6 +312,21 @@ enum ImageEngine: String, Codable, CaseIterable, Identifiable, Sendable {
         case .openrouter: return "OpenRouter"
         }
     }
+    var shortName: String {
+        switch self {
+        case .apple: return "Auf dem Gerät"
+        case .openai: return "OpenAI"
+        case .gemini: return "Gemini"
+        case .xai: return "Grok"
+        case .openrouter: return "OpenRouter"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .apple: return "apple.image.playground"
+        case .openai, .gemini, .xai, .openrouter: return "cloud"
+        }
+    }
 }
 
 enum ResponseLength: String, Codable, CaseIterable, Identifiable, Sendable {

@@ -205,14 +205,24 @@ struct AssistantMessage: View {
                     .padding(.leading, 4)
             }
             Spacer(minLength: 8)
-            Text(statsSuffix.isEmpty ? originLabel : "\(originLabel) · \(statsSuffix)")
-                .font(Typo.caption)
-                .monospacedDigit()
-                .foregroundStyle(Theme.inkTertiary)
-                .lineLimit(1)
-                .truncationMode(.middle)
+            // So viel Herkunft wie Platz ist: „Modell · Anbieter · tok/s“ → „Modell · Anbieter“ → „Modell“
+            ViewThatFits(in: .horizontal) {
+                if !statsSuffix.isEmpty { caption("\(originLabel) · \(statsSuffix)") }
+                caption(originLabel)
+                caption(message.modelLabel ?? store.settings.assistantName)
+                caption("")
+            }
         }
         .padding(.leading, -8)
+    }
+
+    private func caption(_ t: String) -> some View {
+        Text(t)
+            .font(Typo.caption)
+            .monospacedDigit()
+            .foregroundStyle(Theme.inkTertiary)
+            .lineLimit(1)
+            .fixedSize()
     }
 
     private var statsSuffix: String {
@@ -405,15 +415,12 @@ struct ToolActivityList: View {
     }
 }
 
-/// Platzhalter, während ein Bild entsteht: Fläche im Zielformat mit diagonalem Schimmer und Sekundenzähler.
+/// Platzhalter, während ein Bild entsteht (im Chat).
 struct ImagePlaceholder: View {
     var call: ToolCallRecord
-    @State private var sweep = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var ratio: CGFloat {
-        let a = JSONValue.parse(call.arguments)?["aspect"]?.string ?? "square"
-        switch a {
+        switch JSONValue.parse(call.arguments)?["aspect"]?.string ?? "square" {
         case "portrait": return 2.0 / 3.0
         case "landscape": return 3.0 / 2.0
         default: return 1
@@ -421,26 +428,40 @@ struct ImagePlaceholder: View {
     }
 
     var body: some View {
+        ImageLoadingCard(ratio: ratio, startedAt: call.startedAt, label: "Erstellt Bild")
+            .frame(maxWidth: ratio < 1 ? 280 : 380, alignment: .leading)
+    }
+}
+
+/// Fläche im Zielformat mit diagonalem Schimmer und Sekundenzähler.
+struct ImageLoadingCard: View {
+    var ratio: CGFloat
+    var startedAt: Date
+    var label: String
+    @State private var sweep = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
         RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous)
             .fill(Theme.sunken)
+            .aspectRatio(ratio, contentMode: .fit)
             .overlay {
                 if !reduceMotion {
                     GeometryReader { geo in
-                        LinearGradient(colors: [.clear, .white.opacity(0.75), .clear], startPoint: .topLeading, endPoint: .bottomTrailing)
-                            .frame(width: geo.size.width * 0.7, height: geo.size.height * 1.6)
-                            .rotationEffect(.degrees(12))
-                            .offset(x: sweep ? geo.size.width * 1.1 : -geo.size.width * 0.8, y: -geo.size.height * 0.3)
+                        LinearGradient(colors: [.clear, .white.opacity(0.8), .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: geo.size.width * 0.55, height: geo.size.height * 2)
+                            .rotationEffect(.degrees(18))
+                            .offset(x: sweep ? geo.size.width * 1.2 : -geo.size.width * 0.8, y: -geo.size.height * 0.5)
                     }
-                    .clipped()
                     .allowsHitTesting(false)
                 }
             }
             .overlay(alignment: .bottomLeading) {
-                TimelineView(.periodic(from: call.startedAt, by: 1)) { ctx in
+                TimelineView(.periodic(from: startedAt, by: 1)) { ctx in
                     HStack(spacing: 6) {
                         Image(systemName: "photo")
                             .symbolEffect(.breathe.plain, isActive: !reduceMotion)
-                        Text("Erstellt Bild · \(Int(max(0, ctx.date.timeIntervalSince(call.startedAt)))) s")
+                        Text("\(label.replacingOccurrences(of: " …", with: "")) · \(Int(max(0, ctx.date.timeIntervalSince(startedAt)))) s")
                             .monospacedDigit()
                     }
                     .font(Typo.footnoteMedium)
@@ -449,8 +470,6 @@ struct ImagePlaceholder: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous))
-            .aspectRatio(ratio, contentMode: .fit)
-            .frame(maxWidth: ratio < 1 ? 280 : 380)
             .onAppear {
                 guard !reduceMotion else { return }
                 withAnimation(.linear(duration: 1.8).repeatForever(autoreverses: false)) { sweep = true }
@@ -535,6 +554,7 @@ struct StatsSheet: View {
                 LabeledContent("Zeichen", value: "\(message.text.count)")
                 if !message.toolCalls.isEmpty { LabeledContent("Werkzeuge", value: message.toolCalls.map(\.name).joined(separator: ", ")) }
             }
+            .scrollContentBackground(.hidden)
             .navigationTitle("Details")
             .navigationBarTitleDisplayMode(.inline)
         }
