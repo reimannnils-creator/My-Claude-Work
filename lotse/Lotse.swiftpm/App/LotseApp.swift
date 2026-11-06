@@ -1,0 +1,71 @@
+// LotseApp.swift – Einstiegspunkt der App.
+
+import SwiftUI
+
+@main
+struct LotseApp: App {
+    @State private var store: AppStore
+    @State private var sessions: SessionManager
+    @State private var downloader: ModelDownloader
+    @State private var router = AppRouter()
+
+    init() {
+        let s = AppStore()
+        let d = ModelDownloader()
+        d.store = s
+        _store = State(initialValue: s)
+        _sessions = State(initialValue: SessionManager(store: s))
+        _downloader = State(initialValue: d)
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(store)
+                .environment(sessions)
+                .environment(downloader)
+                .environment(router)
+                .preferredColorScheme(.light)
+                .tint(Theme.accent)
+        }
+    }
+}
+
+/// Alle modalen Ziele der App.
+enum AppSheet: Identifiable, Equatable {
+    case settings
+    case models
+    case providers
+    case skills
+    case chains
+    case memory
+    case images
+    case modelPicker
+    case imageStudio(String?)
+    case chainInput(String)
+    case exportChat(String)
+
+    var id: String {
+        switch self {
+        case .settings: return "settings"
+        case .models: return "models"
+        case .providers: return "providers"
+        case .skills: return "skills"
+        case .chains: return "chains"
+        case .memory: return "memory"
+        case .images: return "images"
+        case .modelPicker: return "modelPicker"
+        case .imageStudio(let p): return "imageStudio\(p ?? "")"
+        case .chainInput(let id): return "chainInput\(id)"
+        case .exportChat(let id): return "export\(id)"
+        }
+    }
+}
+
+/// Navigation zwischen den Bereichen (vom Sidebar oder aus dem Chat).
+@MainActor
+@Observable
+final class AppRouter {
+    var sheet: AppSheet?
+    var showSidebar = false
+}

@@ -4,8 +4,8 @@ on:
     branches: [ lotse-app ]
   workflow_dispatch:
 env:
-  APP_DIR: lotse/Probe.swiftpm
-  SCHEME: Probe
+  APP_DIR: lotse/Lotse.swiftpm
+  SCHEME: Lotse
 jobs:
   build:
     runs-on: macos-latest
@@ -26,7 +26,7 @@ jobs:
           cd "$APP_DIR"
           xcodebuild -list || true
           set -o pipefail
-          xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath /tmp/dd build CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/build.log | grep -E "error:|warning: |BUILD (SUCCEEDED|FAILED)" | head -600
+          xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath /tmp/dd build CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | head -400
       - name: Upload log
         if: always()
         uses: actions/upload-artifact@v4

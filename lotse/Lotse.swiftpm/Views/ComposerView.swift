@@ -1,0 +1,415 @@
+// ComposerView.swift – Eingabeleiste auf Glas: Anhänge, Diktat, Senden/Stopp, Schrägstrich-Befehle.
+
+import SwiftUI
+import PhotosUI
+import UniformTypeIdentifiers
+
+struct ComposerView: View {
+    @Bindable var session: ChatSession
+    @Environment(AppStore.self) private var store
+    @Environment(AppRouter.self) private var router
+    @State private var dictation = Dictation()
+    @State private var showPhotos = false
+    @State private var photoItems: [PhotosPickerItem] = []
+    @State private var showFiles = false
+    @State private var showCamera = false
+    @State private var importing = 0
+    @FocusState private var focused: Bool
+    @Namespace private var glass
+
+    private var canSend: Bool {
+        !session.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !session.draftAttachments.isEmpty
+    }
+
+    private var slashQuery: String? {
+        let d = session.draft
+        guard d.hasPrefix("/"), !d.contains("\n") else { return nil }
+        let q = String(d.dropFirst())
+        return q.contains(" ") ? nil : q.lowercased()
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            if let q = slashQuery {
+                SlashCommandList(query: q) { cmd in
+                    apply(cmd)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            if !session.conversation.activeSkillIDs.isEmpty || session.reasoning != .off {
+                activeChips
+            }
+            VStack(spacing: 6) {
+                if !session.draftAttachments.isEmpty || importing > 0 {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(session.draftAttachments) { a in
+                                AttachmentThumb(attachment: a, removable: true) {
+                                    withAnimation(Theme.quick) { session.draftAttachments.removeAll { $0.id == a.id } }
+                                }
+                            }
+                            if importing > 0 {
+                                ProgressView()
+                                    .frame(width: 64, height: 64)
+                                    .background(Theme.accentFaint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            }
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.top, 10)
+                    }
+                }
+                HStack(alignment: .bottom, spacing: 8) {
+                    plusMenu
+                    TextField(placeholder, text: $session.draft, axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(Typo.body)
+                        .lineLimit(1...7)
+                        .focused($focused)
+                        .padding(.vertical, 11)
+                        .submitLabel(store.settings.sendWithReturn ? .send : .return)
+                        .onSubmit { if store.settings.sendWithReturn { session.send() } }
+                    trailingButton
+                }
+                .padding(.horizontal, 6)
+                .padding(.bottom, 4)
+                .padding(.top, session.draftAttachments.isEmpty ? 4 : 0)
+            }
+            .glassEffect(.regular, in: .rect(cornerRadius: 26))
+            .overlay(alignment: .top) {
+                if dictation.isRecording {
+                    DictationLevel(level: dictation.level)
+                        .padding(.top, -14)
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+        .readableWidth()
+        .animation(Theme.quick, value: slashQuery)
+        .animation(Theme.quick, value: session.draftAttachments.count)
+        .photosPicker(isPresented: $showPhotos, selection: $photoItems, maxSelectionCount: 6, matching: .images)
+        .onChange(of: photoItems) { _, items in
+            guard !items.isEmpty else { return }
+            let list = items
+            photoItems = []
+            for item in list {
+                importing += 1
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self),
+                       let a = await AttachmentProcessor.image(data, filename: "Foto.jpg") {
+                        withAnimation(Theme.quick) { session.draftAttachments.append(a) }
+                    }
+                    importing -= 1
+                }
+            }
+        }
+        .fileImporter(isPresented: $showFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            guard case .success(let urls) = result else { return }
+            for url in urls {
+                importing += 1
+                Task {
+                    if let a = await AttachmentProcessor.file(url) {
+                        withAnimation(Theme.quick) { session.draftAttachments.append(a) }
+                    } else {
+                        store.show("„\(url.lastPathComponent)“ konnte nicht gelesen werden", symbol: "exclamationmark.triangle.fill", error: true)
+                    }
+                    importing -= 1
+                }
+            }
+        }
+        .fullScreenCover(isPresented: $showCamera) {
+            CameraPicker { data in
+                importing += 1
+                Task {
+                    if let a = await AttachmentProcessor.image(data, filename: "Kamera.jpg") {
+                        withAnimation(Theme.quick) { session.draftAttachments.append(a) }
+                    }
+                    importing -= 1
+                }
+            }
+            .ignoresSafeArea()
+        }
+        .onChange(of: dictation.transcript) { _, t in
+            if dictation.isRecording && !t.isEmpty { session.draft = dictationBase + t }
+        }
+        .onChange(of: dictation.error) { _, e in
+            if let e { store.show(e, symbol: "mic.slash", error: true) }
+        }
+    }
+
+    @State private var dictationBase = ""
+
+    private var placeholder: String {
+        if dictation.isRecording { return "Ich höre zu …" }
+        if let m = session.model, m.isLocal || m.isApple { return "Nachricht (privat auf dem Gerät)" }
+        return "Nachricht an \(store.settings.assistantName)"
+    }
+
+    private var plusMenu: some View {
+        Menu {
+            Section {
+                Button { showPhotos = true } label: { Label("Fotos", systemImage: "photo.on.rectangle") }
+                if CameraPicker.isAvailable {
+                    Button { showCamera = true } label: { Label("Kamera", systemImage: "camera") }
+                }
+                Button { showFiles = true } label: { Label("Dateien", systemImage: "folder") }
+            }
+            Section {
+                Button { router.sheet = .imageStudio(session.draft.isEmpty ? nil : session.draft) } label: {
+                    Label("Bild erzeugen", systemImage: "photo.badge.plus")
+                }
+                Menu {
+                    ForEach(store.chains) { c in
+                        Button { router.sheet = .chainInput(c.id) } label: { Label(c.name, systemImage: c.icon) }
+                    }
+                } label: { Label("Kette starten", systemImage: "link") }
+                Menu {
+                    ForEach(store.skills.filter(\.enabled)) { sk in
+                        Button { toggleSkill(sk) } label: {
+                            if session.conversation.activeSkillIDs.contains(sk.id) { Label(sk.name, systemImage: "checkmark") } else { Label(sk.name, systemImage: sk.icon) }
+                        }
+                    }
+                } label: { Label("Skill verwenden", systemImage: "wand.and.stars") }
+            }
+            Section {
+                Picker(selection: $session.reasoning) {
+                    ForEach(ReasoningLevel.allCases, id: \.self) { Text($0.label).tag($0) }
+                } label: {
+                    Label("Denken", systemImage: "brain.head.profile")
+                }
+                .pickerStyle(.menu)
+            }
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(Theme.ink)
+                .frame(width: 40, height: 40)
+                .contentShape(Circle())
+        }
+        .accessibilityLabel("Anhängen und Werkzeuge")
+    }
+
+    @ViewBuilder private var trailingButton: some View {
+        ZStack {
+            if session.isGenerating {
+                Button { session.stop(); Haptics.soft(store) } label: {
+                    Image(systemName: "stop.fill")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 40, height: 40)
+                        .background(Theme.ink, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .transition(.scale.combined(with: .opacity))
+                .accessibilityLabel("Antwort stoppen")
+            } else if canSend {
+                Button {
+                    if dictation.isRecording { dictation.stop() }
+                    session.send()
+                } label: {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 40, height: 40)
+                        .background(Theme.accent, in: Circle())
+                }
+                .buttonStyle(.plain)
+                .transition(.scale.combined(with: .opacity))
+                .keyboardShortcut(.return, modifiers: .command)
+                .accessibilityLabel("Senden")
+            } else {
+                Button {
+                    if !dictation.isRecording { dictationBase = session.draft.isEmpty ? "" : session.draft + " " }
+                    Task { await dictation.toggle(locale: store.settings.dictationLocale) }
+                    Haptics.tap(store)
+                } label: {
+                    Image(systemName: dictation.isRecording ? "waveform" : "mic")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(dictation.isRecording ? .white : Theme.ink)
+                        .symbolEffect(.variableColor.iterative, isActive: dictation.isRecording)
+                        .frame(width: 40, height: 40)
+                        .background(dictation.isRecording ? AnyShapeStyle(Theme.danger) : AnyShapeStyle(Color.clear), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .transition(.scale.combined(with: .opacity))
+                .accessibilityLabel(dictation.isRecording ? "Diktat beenden" : "Diktieren")
+            }
+        }
+        .animation(Theme.quick, value: session.isGenerating)
+        .animation(Theme.quick, value: canSend)
+        .padding(.bottom, 2)
+    }
+
+    private var activeChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                if session.reasoning != .off {
+                    Button { session.reasoning = .off } label: {
+                        HStack(spacing: 4) {
+                            Pill(text: "Denken: \(session.reasoning.label)", symbol: "brain.head.profile")
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+                ForEach(store.skills.filter { session.conversation.activeSkillIDs.contains($0.id) }) { sk in
+                    Button { toggleSkill(sk) } label: {
+                        HStack(spacing: 4) {
+                            Pill(text: sk.name, symbol: sk.icon)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Tippen zum Entfernen")
+                }
+            }
+            .padding(.horizontal, 6)
+        }
+    }
+
+    private func toggleSkill(_ sk: Skill) {
+        if let i = session.conversation.activeSkillIDs.firstIndex(of: sk.id) {
+            session.conversation.activeSkillIDs.remove(at: i)
+        } else {
+            session.conversation.activeSkillIDs.append(sk.id)
+            store.show("Skill „\(sk.name)“ aktiv", symbol: sk.icon)
+        }
+        if !session.isEmpty { session.persist() }
+    }
+
+    private func apply(_ cmd: SlashCommand) {
+        Haptics.select(store)
+        switch cmd {
+        case .image:
+            session.draft = ""
+            router.sheet = .imageStudio(nil)
+        case .skill(let sk):
+            session.draft = ""
+            toggleSkill(sk)
+        case .chain(let c):
+            session.draft = ""
+            router.sheet = .chainInput(c.id)
+        case .newChat:
+            session.draft = ""
+        }
+    }
+}
+
+enum SlashCommand: Identifiable {
+    case image, newChat
+    case skill(Skill)
+    case chain(Chain)
+    var id: String {
+        switch self {
+        case .image: return "image"
+        case .newChat: return "new"
+        case .skill(let s): return "s" + s.id
+        case .chain(let c): return "c" + c.id
+        }
+    }
+}
+
+struct SlashCommandList: View {
+    var query: String
+    var onPick: (SlashCommand) -> Void
+    @Environment(AppStore.self) private var store
+
+    private var items: [(SlashCommand, String, String, String)] {
+        var out: [(SlashCommand, String, String, String)] = [(.image, "photo.badge.plus", "Bild", "Bild direkt erzeugen")]
+        for s in store.skills where s.enabled { out.append((.skill(s), s.icon, s.name, s.summary)) }
+        for c in store.chains { out.append((.chain(c), c.icon, c.name, c.summary)) }
+        guard !query.isEmpty else { return Array(out.prefix(8)) }
+        return Array(out.filter { $0.2.lowercased().contains(query) || $0.3.lowercased().contains(query) }.prefix(8))
+    }
+
+    var body: some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(items, id: \.0.id) { item in
+                    Button { onPick(item.0) } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: item.1).foregroundStyle(Theme.accent).frame(width: 22)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(item.2).font(Typo.callout.weight(.semibold)).foregroundStyle(Theme.ink)
+                                Text(item.3).font(Typo.caption).foregroundStyle(Theme.inkTertiary).lineLimit(1)
+                            }
+                            Spacer()
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 9)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.vertical, 6)
+            .glassEffect(.regular, in: .rect(cornerRadius: 20))
+        }
+    }
+}
+
+struct DictationLevel: View {
+    var level: Float
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(0..<9, id: \.self) { i in
+                let h = 4 + CGFloat(level) * 18 * CGFloat([0.4, 0.7, 1, 0.8, 0.5, 0.9, 0.6, 0.75, 0.45][i])
+                Capsule().fill(Theme.danger).frame(width: 3, height: h)
+            }
+        }
+        .animation(.easeOut(duration: 0.1), value: level)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .glassEffect(.regular, in: .capsule)
+    }
+}
+
+struct AttachmentThumb: View {
+    var attachment: Attachment
+    var removable: Bool
+    var onRemove: () -> Void
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            Group {
+                if attachment.kind == .image {
+                    StoredImage(name: attachment.storedName, folder: AppPaths.attachments)
+                        .scaledToFill()
+                        .frame(width: 64, height: 64)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                } else {
+                    HStack(spacing: 8) {
+                        Image(systemName: attachment.kind == .pdf ? "doc.richtext" : "doc.text")
+                            .font(.system(size: 20))
+                            .foregroundStyle(Theme.accent)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(attachment.filename).font(Typo.caption.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                            Text(detail).font(Typo.caption).foregroundStyle(Theme.inkTertiary)
+                        }
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(width: 180, height: 64, alignment: .leading)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
+                }
+            }
+            if removable {
+                Button(action: onRemove) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 20, height: 20)
+                        .background(Theme.ink.opacity(0.75), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .offset(x: 6, y: -6)
+                .accessibilityLabel("Anhang entfernen")
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private var detail: String {
+        var parts = [Fmt.bytes(attachment.byteSize)]
+        if let p = attachment.pageCount { parts.append("\(p) S.") }
+        return parts.joined(separator: " · ")
+    }
+}

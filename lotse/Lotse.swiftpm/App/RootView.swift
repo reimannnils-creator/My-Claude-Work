@@ -1,0 +1,125 @@
+// RootView.swift – Grundaufbau: iPad mit Seitenleiste, iPhone mit Schublade (Wischen vom Rand).
+
+import SwiftUI
+
+struct RootView: View {
+    @Environment(AppStore.self) private var store
+    @Environment(SessionManager.self) private var sessions
+    @Environment(AppRouter.self) private var router
+    @Environment(\.horizontalSizeClass) private var hsc
+    @State private var columns: NavigationSplitViewVisibility = .all
+    @State private var drag: CGFloat = 0
+
+    var body: some View {
+        @Bindable var router = router
+        ZStack(alignment: .top) {
+            if hsc == .regular {
+                NavigationSplitView(columnVisibility: $columns) {
+                    SidebarView(onPick: { })
+                        .navigationSplitViewColumnWidth(min: 280, ideal: 310, max: 360)
+                } detail: {
+                    ChatScreen(showsSidebarButton: false)
+                }
+                .navigationSplitViewStyle(.balanced)
+            } else {
+                drawer
+            }
+            if let t = store.toast {
+                ToastView(toast: t)
+                    .padding(.top, 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .zIndex(10)
+                    .onTapGesture { withAnimation(.smooth) { store.toast = nil } }
+            }
+        }
+        .sheet(item: $router.sheet) { sheet in
+            SheetHost(sheet: sheet)
+        }
+        .fullScreenCover(isPresented: Binding(get: { !store.settings.onboardingDone }, set: { _ in })) {
+            OnboardingView()
+        }
+    }
+
+    // MARK: iPhone-Schublade
+
+    private var drawerWidth: CGFloat { 316 }
+
+    private var drawer: some View {
+        GeometryReader { geo in
+            let width = min(drawerWidth, geo.size.width * 0.86)
+            let open = router.showSidebar
+            let offset = max(0, min(width, (open ? width : 0) + drag))
+            ZStack(alignment: .leading) {
+                SidebarView(onPick: { withAnimation(Theme.spring) { router.showSidebar = false } })
+                    .frame(width: width)
+                    .offset(x: offset - width)
+                    .opacity(offset > 0 ? 1 : 0)
+                NavigationStack {
+                    ChatScreen(showsSidebarButton: true)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: offset > 0 ? 30 : 0, style: .continuous))
+                .shadow(color: .black.opacity(offset > 0 ? 0.12 : 0), radius: 24, x: -4, y: 0)
+                .offset(x: offset)
+                .overlay {
+                    if offset > 0 {
+                        Color.black.opacity(0.0001)
+                            .offset(x: offset)
+                            .onTapGesture { withAnimation(Theme.spring) { router.showSidebar = false } }
+                    }
+                }
+            }
+            .gesture(
+                DragGesture(minimumDistance: 18)
+                    .onChanged { v in
+                        let fromEdge = v.startLocation.x < 32
+                        if open || fromEdge { drag = v.translation.width }
+                    }
+                    .onEnded { v in
+                        let fromEdge = v.startLocation.x < 32
+                        guard open || fromEdge else { drag = 0; return }
+                        let predicted = (open ? width : 0) + v.predictedEndTranslation.width
+                        withAnimation(Theme.spring) {
+                            router.showSidebar = predicted > width * 0.5
+                            drag = 0
+                        }
+                    }
+            )
+            .background(AppBackground())
+        }
+    }
+}
+
+/// Zeigt den Inhalt eines Sheets an.
+struct SheetHost: View {
+    var sheet: AppSheet
+    @Environment(SessionManager.self) private var sessions
+    @Environment(AppStore.self) private var store
+
+    var body: some View {
+        switch sheet {
+        case .settings: NavigationStack { SettingsView() }
+        case .models: NavigationStack { LocalModelsView() }
+        case .providers: NavigationStack { ProvidersView() }
+        case .skills: NavigationStack { SkillsView() }
+        case .chains: NavigationStack { ChainsView() }
+        case .memory: NavigationStack { MemoryView() }
+        case .images: NavigationStack { GalleryView() }
+        case .modelPicker:
+            ModelPickerSheet(selected: sessions.current.model) { ref in
+                sessions.current.setModel(ref)
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        case .imageStudio(let prompt): NavigationStack { ImageStudioView(initialPrompt: prompt ?? "") }
+        case .chainInput(let id):
+            if let chain = store.chains.first(where: { $0.id == id }) {
+                ChainInputSheet(chain: chain)
+                    .presentationDetents([.medium])
+            }
+        case .exportChat(let id):
+            if let c = store.conversation(id) {
+                ShareSheet(items: [ChatExport.markdown(c, store: store)])
+            }
+        }
+    }
+}
