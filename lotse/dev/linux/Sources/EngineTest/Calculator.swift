@@ -1,1 +1,1 @@
-/home/claude/lotse/Lotse.swiftpm/Core/Calculator.swift
+../../../../Lotse.swiftpm/Core/Calculator.swift

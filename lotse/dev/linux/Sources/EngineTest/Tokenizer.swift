@@ -1,1 +1,1 @@
-/home/claude/lotse/Lotse.swiftpm/Engine/Tokenizer.swift
+../../../../Lotse.swiftpm/Engine/Tokenizer.swift

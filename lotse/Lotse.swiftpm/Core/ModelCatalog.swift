@@ -100,20 +100,25 @@ enum ModelCatalog {
     static func suggestedFavorites(kind: ProviderKind, available: [String]) -> [String] {
         let prefs: [String]
         switch kind {
-        case .openai: prefs = ["gpt-5.1", "gpt-5", "gpt-5-mini", "gpt-4.1", "gpt-4o", "o4-mini", "gpt-4o-mini"]
-        case .anthropic: prefs = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-1", "claude-sonnet-4-5", "claude-opus-4-1", "claude-haiku-4-5", "claude-3-7-sonnet"]
-        case .gemini: prefs = ["gemini-3-pro", "gemini-3-flash", "gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
-        case .xai: prefs = ["grok-4", "grok-4-fast", "grok-3", "grok-3-mini"]
+        // Stand November 2026; Präfixe greifen auch für neuere Varianten (z. B. „gpt-5.6“ → „gpt-5.6-sol“).
+        case .openai: prefs = ["gpt-6", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.6", "gpt-5.5", "gpt-5.4-mini", "gpt-5"]
+        case .anthropic: prefs = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-1", "claude-opus-5", "claude-sonnet-5", "claude-sonnet-4-6", "claude-haiku-4-5"]
+        case .gemini: prefs = ["gemini-4", "gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash", "gemini-3.1-pro", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-pro", "gemini-2.5-flash"]
+        case .xai: prefs = ["grok-5", "grok-4.3", "grok-4.2", "grok-4-1-fast", "grok-4", "grok-3-mini"]
         case .mistral: prefs = ["mistral-large-latest", "mistral-medium-latest", "mistral-small-latest", "magistral-medium-latest"]
-        case .openrouter: prefs = ["anthropic/claude-sonnet", "openai/gpt-5", "google/gemini-2.5-pro", "x-ai/grok-4", "deepseek/deepseek-chat"]
-        case .groq: prefs = ["llama-3.3-70b", "openai/gpt-oss-120b", "qwen/qwen3-32b", "moonshotai/kimi-k2"]
+        case .openrouter: prefs = ["anthropic/claude-sonnet-5", "openai/gpt-5.6", "google/gemini-3", "x-ai/grok-4", "deepseek/deepseek"]
+        case .groq: prefs = ["openai/gpt-oss-120b", "moonshotai/kimi-k2", "qwen/qwen3", "llama-3.3-70b"]
         case .deepseek: prefs = ["deepseek-chat", "deepseek-reasoner"]
         case .ollama, .lmstudio, .custom: return Array(available.prefix(4))
         }
         var out: [String] = []
         for p in prefs {
-            // exakter Treffer oder neueste Variante mit diesem Präfix
-            if let m = available.first(where: { $0 == p }) ?? available.filter({ $0.hasPrefix(p) }).sorted().last, !out.contains(m) {
+            // exakter Treffer, sonst die kürzeste Chat-Variante mit diesem Präfix (meist der Alias ohne Datum)
+            let chatOnly = available.filter { id in
+                let l = id.lowercased()
+                return !["audio", "realtime", "tts", "transcribe", "image", "embed", "search", "moderation", "whisper", "dall-e", "-live", "preview-tts", "computer-use"].contains { l.contains($0) }
+            }
+            if let m = chatOnly.first(where: { $0 == p }) ?? chatOnly.filter({ $0.hasPrefix(p) }).sorted(by: { ($0.count, $0) < ($1.count, $1) }).first, !out.contains(m) {
                 out.append(m)
             }
             if out.count >= 4 { break }

@@ -36,6 +36,51 @@ struct GeminiBackend: ChatBackend {
         return .object(out)
     }
 
+    /// Gemini 3 und neuer steuern das Denken über `thinkingLevel`, Gemini 2.x über `thinkingBudget`.
+    static func thinkingStyle(_ id: String) -> (thinks: Bool, levels: Bool) {
+        let m = id.lowercased()
+        guard m.contains("gemini") else { return (false, false) }
+        if m.contains("gemini-1") || m.contains("gemini-2.0") { return (false, false) }
+        if m.contains("gemini-2") { return (true, false) }
+        return (true, true)
+    }
+
+    /// Anfrage-Varianten von „genau wie gewünscht“ bis „ohne Denk-Einstellungen“.
+    func buildBodies(_ r: ChatRequest) -> [JSONValue] {
+        guard case .object(var base) = buildBody(r), case .object(var gen)? = base["generationConfig"] else { return [buildBody(r)] }
+        let style = GeminiBackend.thinkingStyle(r.model)
+        guard style.thinks else { return [.object(base)] }
+        // Denk-Token zählen bei Gemini zu maxOutputTokens – genug Luft lassen.
+        let need = r.reasoning == .off ? 2048 : (r.reasoning == .high ? 32000 : 16000)
+        gen["maxOutputTokens"] = .number(Double(max(r.maxTokens, need)))
+        base["generationConfig"] = .object(gen)
+        func with(_ cfg: JSONValue?) -> JSONValue {
+            var g = gen
+            if let cfg { g["thinkingConfig"] = cfg } else { g.removeValue(forKey: "thinkingConfig") }
+            var b = base
+            b["generationConfig"] = .object(g)
+            return .object(b)
+        }
+        if style.levels {
+            switch r.reasoning {
+            case .off:
+                return [with(["thinkingLevel": "minimal"]), with(["thinkingLevel": "low"]), with(nil)]
+            case .low:
+                return [with(["includeThoughts": true, "thinkingLevel": "low"]), with(["includeThoughts": true]), with(nil)]
+            case .medium:
+                return [with(["includeThoughts": true, "thinkingLevel": "medium"]), with(["includeThoughts": true, "thinkingLevel": "high"]), with(["includeThoughts": true]), with(nil)]
+            case .high:
+                return [with(["includeThoughts": true, "thinkingLevel": "high"]), with(["includeThoughts": true]), with(nil)]
+            }
+        }
+        switch r.reasoning {
+        case .off: return [with(["thinkingBudget": 0]), with(nil)]
+        case .low: return [with(["includeThoughts": true, "thinkingBudget": 1024]), with(nil)]
+        case .medium: return [with(["includeThoughts": true, "thinkingBudget": 4096]), with(nil)]
+        case .high: return [with(["includeThoughts": true, "thinkingBudget": 12000]), with(["includeThoughts": true, "thinkingBudget": -1]), with(nil)]
+        }
+    }
+
     func buildBody(_ r: ChatRequest) -> JSONValue {
         var contents: [JSONValue] = []
         func append(_ role: String, _ parts: [JSONValue]) {
@@ -73,12 +118,6 @@ struct GeminiBackend: ChatBackend {
         }
         var gen: [String: JSONValue] = ["maxOutputTokens": .number(Double(r.maxTokens))]
         if let t = r.temperature { gen["temperature"] = .number(t) }
-        switch r.reasoning {
-        case .off: break
-        case .low: gen["thinkingConfig"] = ["includeThoughts": true, "thinkingBudget": 1024]
-        case .medium: gen["thinkingConfig"] = ["includeThoughts": true, "thinkingBudget": 4096]
-        case .high: gen["thinkingConfig"] = ["includeThoughts": true, "thinkingBudget": 12000]
-        }
         var body: [String: JSONValue] = ["contents": .array(contents), "generationConfig": .object(gen)]
         if !r.system.isEmpty { body["systemInstruction"] = ["parts": [["text": .string(r.system)]]] }
         if !r.tools.isEmpty {
@@ -95,11 +134,13 @@ struct GeminiBackend: ChatBackend {
                 do {
                     let base = baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
                     let model = r.model.hasPrefix("models/") ? String(r.model.dropFirst(7)) : r.model
-                    let req = try HTTP.request("\(base)/models/\(model):streamGenerateContent?alt=sse",
-                                               headers: ["x-goog-api-key": try key()], body: buildBody(r))
+                    let k = try key()
+                    let reqs = try buildBodies(r).map {
+                        try HTTP.request("\(base)/models/\(model):streamGenerateContent?alt=sse", headers: ["x-goog-api-key": k], body: $0)
+                    }
                     var finish: String?
                     var n = 0
-                    for try await line in HTTP.sse(req) {
+                    for try await line in HTTP.sse(variants: reqs) {
                         guard let j = JSONValue.parse(line) else { continue }
                         if let err = j["error"] { throw ProviderError.http(err["code"]?.int ?? 0, err["message"]?.string ?? "") }
                         if let u = j["usageMetadata"] {

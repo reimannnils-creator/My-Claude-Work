@@ -71,6 +71,7 @@ enum StreamEvent: Sendable {
     case thinkingBlock(ThinkingBlock)
     case usage(input: Int?, output: Int?)
     case stats(tokensPerSecond: Double)
+    case status(String)
     case finished(reason: String?)
 }
 
@@ -147,21 +148,49 @@ enum HTTP {
         return j
     }
 
+    /// Wie `json`, mit Ausweich-Varianten bei 400/422 (z. B. unbekannter Parameter).
+    static func json(variants: [URLRequest]) async throws -> JSONValue {
+        var last: Error = ProviderError.http(0, "Keine Anfrage")
+        for (i, req) in variants.enumerated() {
+            do { return try await json(req) }
+            catch ProviderError.http(let code, let msg) where (code == 400 || code == 422) && i < variants.count - 1 {
+                AppLog.shared.add("Variante \(i + 1) abgelehnt (\(code)): \(msg.prefix(160))")
+                last = ProviderError.http(code, msg)
+            }
+        }
+        throw last
+    }
+
     /// Liefert die `data:`-Zeilen eines SSE-Streams.
     static func sse(_ req: URLRequest) -> AsyncThrowingStream<String, Error> {
+        sse(variants: [req])
+    }
+
+    /// Wie `sse`, aber mit Ausweich-Varianten: Lehnt der Server eine Anfrage mit 400/422
+    /// ab (z. B. weil ein Modell einen Denk-Parameter nicht kennt), wird die nächste,
+    /// vorsichtigere Variante gesendet. Greift nur, solange noch keine Daten geflossen sind.
+    static func sse(variants: [URLRequest]) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    let (bytes, resp) = try await session.bytes(for: req)
-                    let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-                    if !(200..<300).contains(code) {
+                    var chosen: (URLSession.AsyncBytes, Int)?
+                    for (i, req) in variants.enumerated() {
+                        let (bytes, resp) = try await session.bytes(for: req)
+                        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                        if (200..<300).contains(code) { chosen = (bytes, code); break }
                         var body = Data()
                         for try await b in bytes {
                             body.append(b)
                             if body.count > 8000 { break }
                         }
-                        throw ProviderError.http(code, errorMessage(from: body))
+                        let msg = errorMessage(from: body)
+                        if (code == 400 || code == 422), i < variants.count - 1 {
+                            AppLog.shared.add("Anfrage-Variante \(i + 1) abgelehnt (\(code)): \(msg.prefix(160)) – versuche kompatiblere Variante")
+                            continue
+                        }
+                        throw ProviderError.http(code, msg)
                     }
+                    guard let bytes = chosen?.0 else { throw ProviderError.http(0, "Keine Anfrage-Variante angenommen") }
                     for try await line in bytes.lines {
                         if Task.isCancelled { break }
                         if line.hasPrefix("data:") {
@@ -187,3 +216,4 @@ enum HTTP {
 extension Data {
     var base64: String { base64EncodedString() }
 }
+

@@ -1,1 +1,1 @@
-/home/claude/lotse/Lotse.swiftpm/Engine/GGMLTypes.swift
+../../../../Lotse.swiftpm/Engine/GGMLTypes.swift

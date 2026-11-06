@@ -22,6 +22,10 @@ jobs:
           cd "$APP_DIR"
           set -o pipefail
           xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath /tmp/dd build CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | head -400
+          grep -c "warning:" /tmp/build.log || true
+          grep "warning:" /tmp/build.log | grep -v "appintents" | sort -u | head -40 || true
+          APP=$(find /tmp/dd/Build/Products -name "Lotse.app" -maxdepth 3 | head -1)
+          echo "=== Info.plist (ATS)"; plutil -p "$APP/Info.plist" | grep -A 30 NSAppTransportSecurity | head -40 || echo "KEIN ATS-EINTRAG"
       - name: Screenshots
         if: ${{ !contains(github.event.head_commit.message, '[no-shots]') }}
         run: |

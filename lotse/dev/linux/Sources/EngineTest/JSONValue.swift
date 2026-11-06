@@ -1,1 +1,1 @@
-/home/claude/lotse/Lotse.swiftpm/Core/JSONValue.swift
+../../../../Lotse.swiftpm/Core/JSONValue.swift

@@ -136,6 +136,9 @@ struct AppleBackend: ChatBackend {
         if d.contains("assetsUnavailable") {
             return ProviderError.unavailable("Das Apple-Modell ist noch nicht geladen.")
         }
+        if d.contains("GenerationError") || d.contains("FoundationModels") {
+            return ProviderError.unavailable("Apple Intelligence konnte nicht antworten. Prüfe, ob Apple Intelligence aktiviert und das Modell vollständig geladen ist (Einstellungen → Apple Intelligence & Siri).")
+        }
         return error
     }
 }

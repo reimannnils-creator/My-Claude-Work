@@ -219,6 +219,8 @@ final class ChatSession: Identifiable {
                         if let o { stats.outputTokens = (stats.outputTokens ?? 0) + o }
                     case .stats(let tps):
                         stats.tokensPerSecond = tps
+                    case .status(let text):
+                        if st.firstTokenAt == nil { st.status = text }
                     case .finished:
                         break
                     }

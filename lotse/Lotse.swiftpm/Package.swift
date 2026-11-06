@@ -40,7 +40,8 @@ let package = Package(
                 .photoLibraryAdd(purposeString: "Lotse sichert erzeugte Bilder in deiner Mediathek."),
                 .localNetwork(purposeString: "Lotse verbindet sich mit KI-Servern in deinem WLAN (z. B. Ollama oder LM Studio)."),
                 .faceID(purposeString: "Lotse kann mit Face ID gesperrt werden, damit niemand deine Chats liest.")
-            ]
+            ],
+            additionalInfoPlistContentFilePath: "Resources/AppInfo.plist"
         )
     ],
     targets: [

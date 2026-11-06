@@ -216,14 +216,10 @@ struct ImageSettingsView: View {
                     }
                     .pickerStyle(.segmented)
                 }
-            case .openai:
-                Section("Modell") { TextField("Modell", text: $store.settings.imageModelOpenAI).textInputAutocapitalization(.never) }
-            case .gemini:
-                Section("Modell") { TextField("Modell", text: $store.settings.imageModelGemini).textInputAutocapitalization(.never) }
-            case .xai:
-                Section("Modell") { TextField("Modell", text: $store.settings.imageModelXAI).textInputAutocapitalization(.never) }
-            case .openrouter:
-                Section("Modell") { TextField("Modell", text: $store.settings.imageModelOpenRouter).textInputAutocapitalization(.never) }
+            case .openai: imageModelSection($store.settings.imageModelOpenAI, engine: .openai)
+            case .gemini: imageModelSection($store.settings.imageModelGemini, engine: .gemini)
+            case .xai: imageModelSection($store.settings.imageModelXAI, engine: .xai)
+            case .openrouter: imageModelSection($store.settings.imageModelOpenRouter, engine: .openrouter)
             }
             Section {
                 Toggle("Prompts automatisch verbessern", isOn: $store.settings.enhanceImagePrompts)
@@ -232,6 +228,34 @@ struct ImageSettingsView: View {
             }
         }
         .navigationTitle("Bilder")
+    }
+
+    @ViewBuilder
+    private func imageModelSection(_ value: Binding<String>, engine: ImageEngine) -> some View {
+        Section {
+            HStack {
+                TextField("Modell", text: value)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .font(.body.monospaced())
+                Menu {
+                    ForEach(ImageGenerator.knownModels(engine), id: \.self) { m in
+                        Button { value.wrappedValue = m } label: {
+                            if value.wrappedValue == m { Label(m, systemImage: "checkmark") } else { Text(m) }
+                        }
+                    }
+                } label: {
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                        .frame(width: 32, height: 32)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Bekannte Modelle")
+            }
+        } header: { Text("Modell") } footer: {
+            Text("Ist das Modell beim Anbieter nicht (mehr) verfügbar, nimmt Lotse automatisch das nächste bekannte.")
+        }
     }
 
     private var engineHint: String {

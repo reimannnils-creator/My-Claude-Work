@@ -27,7 +27,9 @@ struct LocalBackend: ChatBackend {
                     guard FileManager.default.fileExists(atPath: path) else {
                         throw ProviderError.unavailable("Die Modelldatei fehlt. Bitte unter Modelle erneut laden.")
                     }
+                    if LocalLLM.shared.loadedPath != path { continuation.yield(.status("Lädt \(entry.displayName)")) }
                     _ = try await LocalLLM.shared.load(path: path, contextLength: contextLength, preferGPU: useGPU)
+                    continuation.yield(.status("Liest deine Nachricht"))
                     var system = r.system
                     let useTools = toolsEnabled && !r.tools.isEmpty
                     if useTools { system += "\n\n" + LocalBackend.toolBlock(r.tools) }

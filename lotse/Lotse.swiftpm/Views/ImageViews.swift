@@ -187,6 +187,7 @@ struct ImageStudioView: View {
                                                       engine: engine, provider: p, apiKey: key, model: model)
             let g = store.saveImage(r, prompt: finalPrompt, provider: engine.displayName, style: engine == .apple ? style : nil, conversationID: nil)
             withAnimation(Theme.spring) { results.insert(g, at: 0) }
+            if let note = r.note { store.show(note, symbol: "info.circle.fill") }
             Haptics.success(store)
         } catch {
             self.error = error.localizedDescription

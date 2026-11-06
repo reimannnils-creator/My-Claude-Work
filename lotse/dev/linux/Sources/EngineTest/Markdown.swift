@@ -1,1 +1,1 @@
-/home/claude/lotse/Lotse.swiftpm/Core/Markdown.swift
+../../../../Lotse.swiftpm/Core/Markdown.swift

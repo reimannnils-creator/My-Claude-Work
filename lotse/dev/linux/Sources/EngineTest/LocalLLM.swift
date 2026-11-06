@@ -1,1 +1,1 @@
-/home/claude/lotse/Lotse.swiftpm/Engine/LocalLLM.swift
+../../../../Lotse.swiftpm/Engine/LocalLLM.swift

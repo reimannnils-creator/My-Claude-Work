@@ -1,1 +1,1 @@
-/home/claude/lotse/Lotse.swiftpm/Providers/TagStreamParser.swift
+../../../../Lotse.swiftpm/Providers/TagStreamParser.swift

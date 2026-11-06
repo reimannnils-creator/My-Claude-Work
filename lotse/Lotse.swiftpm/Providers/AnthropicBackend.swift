@@ -11,6 +11,46 @@ struct AnthropicBackend: ChatBackend {
         return ["x-api-key": k, "anthropic-version": "2023-06-01", "Accept": "text/event-stream"]
     }
 
+    /// Ältere Claude-Modelle (bis 4.5) denken mit festem Budget; ab 4.6 bzw. Claude 5
+    /// gibt es nur noch „adaptives“ Denken mit `output_config.effort`.
+    static func usesBudgetThinking(_ id: String) -> Bool {
+        let m = id.lowercased()
+        guard m.contains("claude") else { return true }   // fremde Modelle hinter Anthropic-kompatiblen Endpunkten
+        if m.contains("claude-3") { return true }
+        let legacy = ["opus-4-0", "sonnet-4-0", "opus-4-1", "opus-4-5", "sonnet-4-5", "haiku-4-5", "opus-4-2025", "sonnet-4-2025", "claude-opus-4@", "claude-sonnet-4@"]
+        return legacy.contains { m.contains($0) }
+    }
+
+    /// Alle Anfrage-Varianten, von der besten zur kompatibelsten. Lehnt die API eine
+    /// Variante ab (400), wird automatisch die nächste gesendet.
+    func buildBodies(_ r: ChatRequest) -> [JSONValue] {
+        guard case .object(let base) = buildBody(r) else { return [buildBody(r)] }
+        guard r.reasoning != .off else { return [.object(base)] }
+        let effort: String = { switch r.reasoning { case .low: return "low"; case .medium: return "medium"; default: return "high" } }()
+        let budget: Int = { switch r.reasoning { case .low: return 2048; case .medium: return 6000; default: return 16000 } }()
+        let roomy = Double(max(r.maxTokens, r.reasoning == .high ? 32000 : 16000))
+        func adaptive(display: Bool) -> JSONValue {
+            var b = base
+            var t: [String: JSONValue] = ["type": "adaptive"]
+            if display { t["display"] = "summarized" }
+            b["thinking"] = .object(t)
+            b["output_config"] = ["effort": .string(effort)]
+            b["max_tokens"] = .number(roomy)
+            return .object(b)
+        }
+        func fixed() -> JSONValue {
+            var b = base
+            b["thinking"] = ["type": "enabled", "budget_tokens": .number(Double(budget))]
+            b["max_tokens"] = .number(Double(max(r.maxTokens, budget + 2048)))
+            return .object(b)
+        }
+        let plain = JSONValue.object(base)
+        if AnthropicBackend.usesBudgetThinking(r.model) {
+            return [fixed(), adaptive(display: false), plain]
+        }
+        return [adaptive(display: true), adaptive(display: false), fixed(), plain]
+    }
+
     func buildBody(_ r: ChatRequest) -> JSONValue {
         // Nachrichten zusammenführen, damit sich Rollen abwechseln
         var msgs: [(role: String, content: [JSONValue])] = []
@@ -57,16 +97,7 @@ struct AnthropicBackend: ChatBackend {
             "messages": .array(msgs.map { ["role": .string($0.role), "content": .array($0.content)] })
         ]
         if !r.system.isEmpty { body["system"] = .string(r.system) }
-        if r.reasoning != .off {
-            let budget: Int
-            switch r.reasoning {
-            case .low: budget = 2048
-            case .medium: budget = 6000
-            default: budget = 16000
-            }
-            body["thinking"] = ["type": "enabled", "budget_tokens": .number(Double(budget))]
-            body["max_tokens"] = .number(Double(max(r.maxTokens, budget + 2048)))
-        } else if let t = r.temperature {
+        if r.reasoning == .off, let t = r.temperature {
             body["temperature"] = .number(min(max(t, 0), 1))
         }
         if !r.tools.isEmpty {
@@ -79,12 +110,13 @@ struct AnthropicBackend: ChatBackend {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    let req = try HTTP.request(baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/messages",
-                                               headers: try headers(), body: buildBody(r))
+                    let url = baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/messages"
+                    let h = try headers()
+                    let reqs = try buildBodies(r).map { try HTTP.request(url, headers: h, body: $0) }
                     struct Block { var type: String; var id = ""; var name = ""; var json = ""; var thinking = ""; var signature = "" }
                     var blocks: [Int: Block] = [:]
                     var stop: String?
-                    for try await line in HTTP.sse(req) {
+                    for try await line in HTTP.sse(variants: reqs) {
                         guard let j = JSONValue.parse(line), let type = j["type"]?.string else { continue }
                         switch type {
                         case "message_start":

@@ -1,1 +1,1 @@
-/home/claude/lotse/Lotse.swiftpm/Core/ModelCatalog.swift
+../../../../Lotse.swiftpm/Core/ModelCatalog.swift

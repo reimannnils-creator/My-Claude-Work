@@ -1,1 +1,1 @@
-/home/claude/lotse/Lotse.swiftpm/Engine/GGUF.swift
+../../../../Lotse.swiftpm/Engine/GGUF.swift

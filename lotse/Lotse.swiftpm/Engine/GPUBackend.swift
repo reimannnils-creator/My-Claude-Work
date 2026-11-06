@@ -88,6 +88,9 @@ final class GPUBackend: InferenceBackend {
 
     private let dev: GPUDevice
     private let gguf: GGUFFile
+    /// Wird abgeschaltet, falls der Matrix-Kernel beim Selbsttest abweicht.
+    private(set) var useMatrixKernel = false
+    private(set) var matrixCheck = ""
     private var chunks: [(start: Int, length: Int, buf: GPUBuf)] = []
     private var ownedCopies: [GPUBuf] = []
     private let consts: GPUBuf
@@ -103,7 +106,7 @@ final class GPUBackend: InferenceBackend {
         self.config = config
         self.weights = weights
         self.contextLength = contextLength
-        name = "GPU (\(device.deviceName)\(device.supportsMatrixKernel ? ", Matrix" : ""))"
+        name = "GPU (\(device.deviceName))"
         let c = config
         let mb = microBatch
         func buf(_ bytes: Int) throws -> GPUBuf { try device.makeBuffer(length: max(bytes, 16)) }
@@ -152,6 +155,42 @@ final class GPUBackend: InferenceBackend {
         constOffsets = offs
 
         try mapWeights()
+        if device.supportsMatrixKernel { try verifyMatrixKernel() }
+    }
+
+    /// Vergleicht den schnellen Matrix-Kernel einmalig mit dem einfachen Kernel.
+    private func verifyMatrixKernel() throws {
+        let w = weights.layers[0].wq
+        let nTok = 12
+        let rows = min(w.nOut, 64)
+        let probe = w.rows(0, rows)
+        let x = try dev.makeBuffer(length: nTok * w.nIn * 4)
+        let xp = x.contents.assumingMemoryBound(to: Float.self)
+        var seed: UInt64 = 0x9E37_79B9
+        for i in 0..<(nTok * w.nIn) {
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            xp[i] = Float(Int64(seed >> 40) - (1 << 23)) / Float(1 << 23)
+        }
+        let y1 = try dev.makeBuffer(length: nTok * rows * 4)
+        let y2 = try dev.makeBuffer(length: nTok * rows * 4)
+        var p = KParams()
+        p[u: 0] = UInt32(probe.nIn); p[u: 1] = UInt32(rows); p[u: 2] = UInt32(nTok); p[u: 3] = probe.type.kernelID
+        p[u: 4] = UInt32(probe.rowBytes); p[u: 5] = UInt32(rows); p[u: 6] = 0; p[u: 7] = UInt32(probe.nIn)
+        try dev.begin()
+        dev.dispatch(.matmul, pad([bind(probe), GPUBinding(x), GPUBinding(y1), GPUBinding(dummy)]), p, groups: ((rows + 3) / 4, (nTok + 7) / 8, 1), threads: (128, 1, 1))
+        dev.dispatch(.matmulMM, pad([bind(probe), GPUBinding(x), GPUBinding(y2), GPUBinding(dummy)]), p, groups: ((rows + 31) / 32, (nTok + 31) / 32, 1), threads: (128, 1, 1))
+        try dev.commit()
+        let a = y1.contents.assumingMemoryBound(to: Float.self)
+        let b = y2.contents.assumingMemoryBound(to: Float.self)
+        var maxDiff: Float = 0
+        var scale: Float = 1e-6
+        for i in 0..<(nTok * rows) {
+            maxDiff = max(maxDiff, abs(a[i] - b[i]))
+            scale = max(scale, abs(a[i]))
+        }
+        let ok = maxDiff / scale < 1e-3 && !maxDiff.isNaN
+        useMatrixKernel = ok
+        matrixCheck = ok ? "Matrix-Kernel geprüft" : "Matrix-Kernel abweichend (\(maxDiff)) – deaktiviert"
     }
 
     // MARK: Gewichte einbinden
@@ -225,7 +264,7 @@ final class GPUBackend: InferenceBackend {
         p[u: 5] = UInt32(yStride)
         p[u: 6] = bias == nil ? 0 : 1
         p[u: 7] = UInt32(xStride)
-        if nTok >= 8 && dev.supportsMatrixKernel && w.nIn % 32 == 0 {
+        if nTok >= 8 && useMatrixKernel && w.nIn % 32 == 0 {
             dev.dispatch(.matmulMM, pad([bind(w), x, y, bias ?? GPUBinding(dummy)]), p,
                          groups: ((w.nOut + 31) / 32, (nTok + 31) / 32, 1), threads: (128, 1, 1))
         } else {

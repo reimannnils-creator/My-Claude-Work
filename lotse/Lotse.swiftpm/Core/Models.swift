@@ -355,10 +355,10 @@ struct AppSettings: Codable, Equatable, Sendable {
     var toolsEnabled = true
     var webFetchEnabled = false
     var imageEngine: ImageEngine = .apple
-    var imageModelOpenAI = "gpt-image-1"
-    var imageModelGemini = "gemini-2.5-flash-image"
-    var imageModelXAI = "grok-2-image"
-    var imageModelOpenRouter = "google/gemini-2.5-flash-image"
+    var imageModelOpenAI = "gpt-image-2"
+    var imageModelGemini = "gemini-3.1-flash-image"
+    var imageModelXAI = "grok-imagine-image"
+    var imageModelOpenRouter = "google/gemini-3.1-flash-image-preview"
     var appleImageStyle = "illustration"
     var enhanceImagePrompts = true
     var temperature: Double = 0.7

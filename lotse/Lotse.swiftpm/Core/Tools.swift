@@ -185,7 +185,8 @@ final class ToolBox {
             let r = try await ImageGenerator.generate(ImageRequest(prompt: prompt, style: style, aspect: aspect),
                                                       engine: s.imageEngine, provider: provider, apiKey: key, model: model)
             let g = store.saveImage(r, prompt: prompt, provider: s.imageEngine.displayName, style: style, conversationID: context.conversationID)
-            return ToolResult(text: "Das Bild wurde erzeugt und wird dem Nutzer bereits angezeigt (Bild-ID \(g.id)). Beschreibe es nicht ausführlich nach, sondern antworte kurz.", imageIDs: [g.id])
+            let hint = r.note.map { " Hinweis für den Nutzer: \($0)" } ?? ""
+            return ToolResult(text: "Das Bild wurde erzeugt und wird dem Nutzer bereits angezeigt (Bild-ID \(g.id)). Beschreibe es nicht ausführlich nach, sondern antworte kurz.\(hint)", imageIDs: [g.id])
         } catch {
             return ToolResult(text: "Bild konnte nicht erzeugt werden: \(error.localizedDescription)", isError: true)
         }

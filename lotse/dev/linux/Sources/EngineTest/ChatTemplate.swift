@@ -1,1 +1,1 @@
-/home/claude/lotse/Lotse.swiftpm/Engine/ChatTemplate.swift
+../../../../Lotse.swiftpm/Engine/ChatTemplate.swift

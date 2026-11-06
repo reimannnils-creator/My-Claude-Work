@@ -200,7 +200,7 @@ case "gpucheck":
             print("decode @\(pos): maxdiff \(r.0) cos \(r.1)")
             pos += 1
         }
-        print("dispatches \(emu.dispatches), emulated threads \(emu_thread_runs())")
+        print("dispatches \(emu.dispatches), emulated threads \(emu_thread_runs()), \(gpu.matrixCheck)")
     } catch { fail("gpucheck: \(error)") }
 case "chat":
     // Kompletter Pfad über LocalLLM (CPU), zwei Runden mit Präfix-Cache

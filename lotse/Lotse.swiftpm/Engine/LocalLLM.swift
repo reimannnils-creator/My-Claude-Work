@@ -198,7 +198,10 @@ final class LocalLLM: @unchecked Sendable {
         if preferGPU {
             do {
                 let dev = try MetalDevice()
-                be = try GPUBackend(device: dev, gguf: g, config: c, weights: w, contextLength: ctx)
+                let gb = try GPUBackend(device: dev, gguf: g, config: c, weights: w, contextLength: ctx)
+                be = gb
+                if !gb.matrixCheck.isEmpty { gpuNote = gb.matrixCheck }
+                else if let n = dev.matrixNote { gpuNote = "Ohne Matrix-Kernel: \(n)" }
             } catch {
                 gpuNote = error.localizedDescription
                 be = nil

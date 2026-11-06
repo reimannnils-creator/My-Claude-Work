@@ -12,7 +12,11 @@ struct OpenAIBackend: ChatBackend {
 
     static func isReasoningModel(_ id: String) -> Bool {
         let m = id.lowercased()
-        return m.hasPrefix("o1") || m.hasPrefix("o3") || m.hasPrefix("o4") || m.hasPrefix("gpt-5") || m.contains("/o3") || m.contains("/o4") || m.contains("gpt-5")
+        let name = m.split(separator: "/").last.map(String.init) ?? m
+        if name.hasPrefix("o1") || name.hasPrefix("o3") || name.hasPrefix("o4") { return true }
+        // gpt-5, gpt-5.6-sol, gpt-6 … (alle Generationen ab 5 sind Denkmodelle)
+        if name.hasPrefix("gpt-"), let major = Int(name.dropFirst(4).prefix(while: { $0.isNumber })), major >= 5 { return true }
+        return false
     }
 
     func headers() throws -> [String: String] {
@@ -24,6 +28,26 @@ struct OpenAIBackend: ChatBackend {
             h["X-Title"] = "Lotse"
         }
         return h
+    }
+
+    /// Varianten für OpenAI-Denkmodelle: Die erlaubten `reasoning_effort`-Werte hängen
+    /// vom Modell ab (none/minimal/low/medium/high/xhigh). Abgelehnte Werte → nächste Variante.
+    func buildBodies(_ r: ChatRequest) -> [JSONValue] {
+        guard isOpenAI, OpenAIBackend.isReasoningModel(r.model), case .object(var base) = buildBody(r) else { return [buildBody(r)] }
+        // Denk-Token zählen zu max_completion_tokens – sonst bleibt die Antwort leer.
+        let need = r.reasoning == .off ? 2048 : (r.reasoning == .high ? 32000 : 16000)
+        base["max_completion_tokens"] = .number(Double(max(r.maxTokens, need)))
+        func with(_ effort: String?) -> JSONValue {
+            var b = base
+            if let effort { b["reasoning_effort"] = .string(effort) }
+            return .object(b)
+        }
+        switch r.reasoning {
+        case .off: return [with("none"), with("minimal"), with("low"), with(nil)]
+        case .low: return [with("low"), with(nil)]
+        case .medium: return [with("medium"), with(nil)]
+        case .high: return [with("high"), with(nil)]
+        }
     }
 
     func buildBody(_ r: ChatRequest) -> JSONValue {
@@ -76,12 +100,8 @@ struct OpenAIBackend: ChatBackend {
         if let t = r.temperature, !(isOpenAI && reasoningModel) {
             body["temperature"] = .number(t)
         }
-        if r.reasoning != .off {
-            if isOpenAI && reasoningModel {
-                body["reasoning_effort"] = .string(r.reasoning.rawValue)
-            } else if kind == .openrouter {
-                body["reasoning"] = ["effort": .string(r.reasoning.rawValue)]
-            }
+        if r.reasoning != .off, kind == .openrouter {
+            body["reasoning"] = ["effort": .string(r.reasoning.rawValue)]
         }
         if !r.tools.isEmpty {
             body["tools"] = .array(r.tools.map { t in
@@ -96,12 +116,13 @@ struct OpenAIBackend: ChatBackend {
         AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    let req = try HTTP.request(baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/chat/completions",
-                                               headers: try headers(), body: buildBody(r))
+                    let url = baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/chat/completions"
+                    let h = try headers()
+                    let reqs = try buildBodies(r).map { try HTTP.request(url, headers: h, body: $0) }
                     var calls: [Int: ProviderToolCall] = [:]
                     var finish: String?
                     var inThink = false
-                    for try await line in HTTP.sse(req) {
+                    for try await line in HTTP.sse(variants: reqs) {
                         guard let j = JSONValue.parse(line) else { continue }
                         if let err = j["error"] {
                             throw ProviderError.http(0, err["message"]?.string ?? err.jsonString)

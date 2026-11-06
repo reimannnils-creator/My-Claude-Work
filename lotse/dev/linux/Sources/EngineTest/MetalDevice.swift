@@ -1,1 +1,1 @@
-/home/claude/lotse/Lotse.swiftpm/Engine/MetalDevice.swift
+../../../../Lotse.swiftpm/Engine/MetalDevice.swift
