@@ -70,7 +70,7 @@ final class ChatSession: Identifiable {
         // Schrägstrich-Befehl für Ketten: "/kette Name: Eingabe" wird im Composer aufgelöst
         if conversation.model == nil { conversation.model = store.effectiveDefaultModel }
         let user = Message(role: .user, text: text, attachments: draftAttachments)
-        conversation.messages.append(user)
+        withAnimation(Theme.spring) { conversation.messages.append(user) }
         draft = ""
         draftAttachments = []
         followUps = []
@@ -84,14 +84,14 @@ final class ChatSession: Identifiable {
         task?.cancel()
     }
 
-    func regenerate(_ messageID: String) {
+    func regenerate(_ messageID: String, using other: ModelRef? = nil) {
         guard !isGenerating, let idx = conversation.messages.firstIndex(where: { $0.id == messageID }) else { return }
         let old = conversation.messages[idx]
         conversation.messages.removeSubrange(idx...)
         var alts = old.alternatives
         if !old.text.isEmpty { alts.append(old.text) }
         followUps = []
-        generate(alternatives: alts)
+        generate(alternatives: alts, modelOverride: other)
     }
 
     func edit(_ messageID: String, newText: String) {
@@ -141,8 +141,8 @@ final class ChatSession: Identifiable {
 
     // MARK: Agent-Schleife
 
-    private func generate(alternatives: [String] = []) {
-        guard let model else {
+    private func generate(alternatives: [String] = [], modelOverride: ModelRef? = nil) {
+        guard let model = modelOverride ?? self.model else {
             lastError = "Kein Modell eingerichtet. Lege in den Einstellungen einen Anbieter an oder lade ein lokales Modell."
             store.show(lastError!, symbol: "exclamationmark.triangle.fill", error: true)
             return
@@ -162,7 +162,12 @@ final class ChatSession: Identifiable {
         let cls = Backends.modelClass(model, store: store)
         let allAttachments = conversation.messages.flatMap(\.attachments)
         let ctx = ToolContext(conversationID: conversation.id, currentModel: model, attachments: allAttachments, incognito: conversation.isIncognito)
-        let specs = tools.specs(for: model, context: ctx, compact: cls.compact)
+        var specs = tools.specs(for: model, context: ctx, compact: cls.compact)
+        if case .local = cls {
+            // Kleine Modelle: nur wenige, wichtige Werkzeuge (kürzerer Prompt, weniger Fehlaufrufe)
+            let keep: Set<String> = ["generate_image", "calculate", "remember", "ask_model"]
+            specs = specs.filter { keep.contains($0.name) }
+        }
         let system = Backends.systemPrompt(for: model, conversation: conversation, store: store, toolNames: specs.map(\.name))
         var messages = buildMessages(model: model, cls: cls, excluding: st.messageID)
         var stats = MessageStats()
@@ -191,7 +196,11 @@ final class ChatSession: Identifiable {
                 for try await ev in backend.stream(req) {
                     switch ev {
                     case .text(let t):
-                        if st.firstTokenAt == nil { st.firstTokenAt = Date(); st.status = nil }
+                        if st.firstTokenAt == nil {
+                            st.firstTokenAt = Date()
+                            st.status = nil
+                            Haptics.soft(store)
+                        }
                         roundText += t
                         buffer += t
                         if Date().timeIntervalSince(lastFlush) > 0.045 || buffer.count > 400 {

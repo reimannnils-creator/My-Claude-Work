@@ -260,6 +260,75 @@ enum SelfTest {
             }
             write()
         }
+        // 4) Apple Intelligence (falls verfügbar)
+        report["apple.status"] = AppleIntelligence.statusText
+        if AppleIntelligence.isAvailable {
+            sessions.newChat(model: .apple)
+            let a = sessions.current
+            a.send("Sag in einem Satz Hallo.")
+            for _ in 0..<300 where a.isGenerating { try? await Task.sleep(nanoseconds: 100_000_000) }
+            report["apple.text"] = a.conversation.messages.last?.text ?? ""
+            report["apple.error"] = a.conversation.messages.last?.error ?? ""
+            write()
+        }
+        report["imageplayground.available"] = ImageGenerator.appleAvailable ? "ja" : "nein"
+        if ImageGenerator.appleAvailable {
+            do {
+                let r = try await ImageGenerator.apple(ImageRequest(prompt: "a lighthouse at sunset", style: "illustration"))
+                report["imageplayground.bytes"] = "\(r.data.count)"
+            } catch {
+                report["imageplayground.error"] = error.localizedDescription
+            }
+            write()
+        }
+
+        // 5) Anhänge: PDF-Text und Texterkennung
+        #if canImport(UIKit)
+        let tmp = FileManager.default.temporaryDirectory
+        let pdfURL = tmp.appendingPathComponent("Test.pdf")
+        let pdf = UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 595, height: 842)).pdfData { ctx in
+            ctx.beginPage()
+            ("Lotse PDF Test Seite eins" as NSString).draw(at: CGPoint(x: 60, y: 80), withAttributes: [.font: UIFont.systemFont(ofSize: 24)])
+            ctx.beginPage()
+            ("Zweite Seite mit Zahl 4711" as NSString).draw(at: CGPoint(x: 60, y: 80), withAttributes: [.font: UIFont.systemFont(ofSize: 24)])
+        }
+        try? pdf.write(to: pdfURL)
+        if let att = await AttachmentProcessor.file(pdfURL) {
+            report["pdf.pages"] = "\(att.pageCount ?? 0)"
+            report["pdf.ok"] = (att.extractedText ?? "").contains("4711") ? "ja" : "nein"
+        } else {
+            report["pdf.ok"] = "nein (nicht gelesen)"
+        }
+        let img = UIGraphicsImageRenderer(size: CGSize(width: 900, height: 300)).image { _ in
+            UIColor.white.setFill()
+            UIRectFill(CGRect(x: 0, y: 0, width: 900, height: 300))
+            ("Hafenfest Hamburg 2026" as NSString).draw(at: CGPoint(x: 40, y: 110), withAttributes: [.font: UIFont.boldSystemFont(ofSize: 56), .foregroundColor: UIColor.black])
+        }
+        if let d = img.pngData(), let att = await AttachmentProcessor.image(d, filename: "ocr.png") {
+            report["ocr.text"] = att.extractedText ?? ""
+            report["ocr.ok"] = (att.extractedText ?? "").contains("Hamburg") ? "ja" : "nein"
+        }
+        write()
+        #endif
+
+        // 6) Download-Manager mit kleinem Modell
+        let dl = ModelDownloader()
+        dl.store = store
+        if let url = URL(string: "https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF/resolve/main/SmolLM2-360M-Instruct-Q4_K_M.gguf") {
+            dl.start(id: "test-smollm2", name: "SmolLM2 360M", url: url, filename: "SmolLM2-360M-Instruct-Q4_K_M.gguf")
+            for _ in 0..<900 {
+                if let j = dl.job("test-smollm2"), j.state == .done { break }
+                if let j = dl.job("test-smollm2"), case .failed = j.state { break }
+                try? await Task.sleep(nanoseconds: 200_000_000)
+            }
+            if let j = dl.job("test-smollm2") {
+                report["download.state"] = "\(j.state)"
+                report["download.bytes"] = "\(j.received)/\(j.total)"
+            }
+            report["download.registered"] = store.localModels.contains { $0.catalogID == "test-smollm2" } ? "ja" : "nein"
+            write()
+        }
+
         report["done"] = "ja"
         write()
     }

@@ -22,7 +22,7 @@ do {
     let c = try ModelConfig(gguf: g)
     let w = try ModelWeights(gguf: g, config: c)
     let dev = try MetalDevice()
-    print("GPU: \(dev.deviceName), Shader-Kompilierung \(String(format: "%.2f", dev.compileSeconds)) s, maxBuffer \(dev.maxBufferLength / 1_048_576) MB")
+    print("GPU: \(dev.deviceName), Shader-Kompilierung \(String(format: "%.2f", dev.compileSeconds)) s, maxBuffer \(dev.maxBufferLength / 1_048_576) MB, Matrix-Kernel: \(dev.supportsMatrixKernel ? "ja" : "nein (\(dev.matrixNote ?? "-"))")")
     let ctx = 1024
     let gpu = try GPUBackend(device: dev, gguf: g, config: c, weights: w, contextLength: ctx)
     let ids: [Int32] = (0..<41).map { Int32(($0 * 37 + 11) % max(c.nVocab - 1, 1)) }

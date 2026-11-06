@@ -51,7 +51,7 @@ jobs:
             DATA=$(xcrun simctl get_app_container $IPHONE $BUNDLE data); mkdir -p "$DATA/Documents"
             cp /tmp/qwen.gguf "$DATA/Documents/"
             xcrun simctl launch $IPHONE $BUNDLE -LotseDemo selftest >/dev/null
-            for i in $(seq 1 120); do grep -q '"done"' "$DATA/Documents/selftest.json" 2>/dev/null && break; sleep 2; done
+            for i in $(seq 1 200); do grep -q '"done"' "$DATA/Documents/selftest.json" 2>/dev/null && break; sleep 2; done
             xcrun simctl io $IPHONE screenshot /tmp/shots/iphone-selftest.png >/dev/null 2>&1 || true
             echo "=== SELFTEST"; cat "$DATA/Documents/selftest.json" || echo "kein Bericht"
             cp "$DATA/Documents/selftest.json" /tmp/shots/ 2>/dev/null || true

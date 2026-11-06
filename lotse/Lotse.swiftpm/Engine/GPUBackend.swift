@@ -10,7 +10,10 @@ protocol GPUBuf: AnyObject {
 }
 
 enum GPUKernel: Int, CaseIterable {
-    case matmul = 0, rmsNorm, rope, storeHalf, attention, siluMul, geluMul, addInplace
+    case matmul = 0, rmsNorm, rope, storeHalf, attention, siluMul, geluMul, addInplace, matmulMM
+
+    /// Kernel der Hauptbibliothek (ohne optionalen Matrix-Kernel).
+    static var core: [GPUKernel] { allCases.filter { $0 != .matmulMM } }
 
     var functionName: String {
         switch self {
@@ -22,6 +25,7 @@ enum GPUKernel: Int, CaseIterable {
         case .siluMul: return "silu_mul"
         case .geluMul: return "gelu_mul"
         case .addInplace: return "add_inplace"
+        case .matmulMM: return "matmul_mm"
         }
     }
 }
@@ -49,6 +53,8 @@ protocol GPUDevice: AnyObject {
     var deviceName: String { get }
     var maxBufferLength: Int { get }
     var recommendedWorkingSet: Int { get }
+    /// Schneller Prefill-Kernel (Simdgruppen-Matrizen) verfügbar?
+    var supportsMatrixKernel: Bool { get }
     func makeBuffer(length: Int) throws -> GPUBuf
     /// Bindet vorhandenen Speicher ohne Kopie ein (seitenausgerichtet). nil = nicht möglich.
     func wrap(pointer: UnsafeMutableRawPointer, length: Int) -> GPUBuf?
@@ -97,7 +103,7 @@ final class GPUBackend: InferenceBackend {
         self.config = config
         self.weights = weights
         self.contextLength = contextLength
-        name = "GPU (\(device.deviceName))"
+        name = "GPU (\(device.deviceName)\(device.supportsMatrixKernel ? ", Matrix" : ""))"
         let c = config
         let mb = microBatch
         func buf(_ bytes: Int) throws -> GPUBuf { try device.makeBuffer(length: max(bytes, 16)) }
@@ -219,8 +225,13 @@ final class GPUBackend: InferenceBackend {
         p[u: 5] = UInt32(yStride)
         p[u: 6] = bias == nil ? 0 : 1
         p[u: 7] = UInt32(xStride)
-        dev.dispatch(.matmul, pad([bind(w), x, y, bias ?? GPUBinding(dummy)]), p,
-                     groups: ((w.nOut + 3) / 4, (nTok + 7) / 8, 1), threads: (128, 1, 1))
+        if nTok >= 8 && dev.supportsMatrixKernel && w.nIn % 32 == 0 {
+            dev.dispatch(.matmulMM, pad([bind(w), x, y, bias ?? GPUBinding(dummy)]), p,
+                         groups: ((w.nOut + 31) / 32, (nTok + 31) / 32, 1), threads: (128, 1, 1))
+        } else {
+            dev.dispatch(.matmul, pad([bind(w), x, y, bias ?? GPUBinding(dummy)]), p,
+                         groups: ((w.nOut + 3) / 4, (nTok + 7) / 8, 1), threads: (128, 1, 1))
+        }
     }
 
     private func rmsNorm(_ x: GPUBinding, weight: GPUBinding, out: GPUBinding, n: Int, rows: Int) {

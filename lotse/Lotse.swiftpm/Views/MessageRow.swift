@@ -225,6 +225,15 @@ struct AssistantMessage: View {
                 session.setFeedback(message.id, -1)
             }
             Menu {
+                Menu {
+                    ForEach(ModelMenuItems.quick(store: store), id: \.self) { ref in
+                        Button { session.regenerate(message.id, using: ref) } label: {
+                            Label(store.displayName(ref), systemImage: store.symbol(for: ref))
+                        }
+                    }
+                } label: {
+                    Label("Neu generieren mit …", systemImage: "arrow.triangle.branch")
+                }
                 Button { showStats = true } label: { Label("Details", systemImage: "info.circle") }
                 Button { store.addMemory(String(displayedText.prefix(300)), source: .user); store.show("Gemerkt", symbol: "brain") } label: {
                     Label("Als Erinnerung speichern", systemImage: "brain")
@@ -447,6 +456,7 @@ struct GeneratedImagesGrid: View {
     var ids: [String]
     @Environment(AppStore.self) private var store
     @State private var viewer: GeneratedImage?
+    @Namespace private var zoom
 
     var body: some View {
         let imgs = ids.compactMap { store.image($0) }
@@ -458,6 +468,7 @@ struct GeneratedImagesGrid: View {
                         .clipShape(RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.5))
                         .shadow(color: .black.opacity(0.06), radius: 12, y: 6)
+                        .matchedTransitionSource(id: g.id, in: zoom)
                 }
                 .buttonStyle(.plain)
                 .transition(.scale(scale: 0.96).combined(with: .opacity))
@@ -465,7 +476,10 @@ struct GeneratedImagesGrid: View {
             }
         }
         .frame(maxWidth: imgs.count == 1 ? 420 : .infinity, alignment: .leading)
-        .fullScreenCover(item: $viewer) { g in ImageViewer(image: g) }
+        .fullScreenCover(item: $viewer) { g in
+            ImageViewer(image: g)
+                .navigationTransition(.zoom(sourceID: g.id, in: zoom))
+        }
     }
 }
 

@@ -7,6 +7,7 @@ struct GalleryView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewer: GeneratedImage?
     @State private var studio = false
+    @Namespace private var zoom
     private let columns = [GridItem(.adaptive(minimum: 110), spacing: 6)]
 
     var body: some View {
@@ -24,6 +25,7 @@ struct GalleryView: View {
                                 .aspectRatio(1, contentMode: .fit)
                                 .overlay { StoredImage(name: g.storedName).scaledToFill() }
                                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .matchedTransitionSource(id: g.id, in: zoom)
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
@@ -44,7 +46,10 @@ struct GalleryView: View {
                 Button { studio = true } label: { Image(systemName: "plus") }.accessibilityLabel("Bild erzeugen")
             }
         }
-        .fullScreenCover(item: $viewer) { g in ImageViewer(image: g) }
+        .fullScreenCover(item: $viewer) { g in
+            ImageViewer(image: g)
+                .navigationTransition(.zoom(sourceID: g.id, in: zoom))
+        }
         .sheet(isPresented: $studio) { NavigationStack { ImageStudioView(initialPrompt: "") } }
     }
 }

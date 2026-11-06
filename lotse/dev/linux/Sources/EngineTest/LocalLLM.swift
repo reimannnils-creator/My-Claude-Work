@@ -1,0 +1,1 @@
+/home/claude/lotse/Lotse.swiftpm/Engine/LocalLLM.swift

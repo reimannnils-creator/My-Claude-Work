@@ -72,7 +72,8 @@ struct SettingsView: View {
                     Text(detail)
                         .foregroundStyle(Theme.inkTertiary)
                         .lineLimit(1)
-                        .truncationMode(.middle)
+                        .truncationMode(.tail)
+                        .frame(maxWidth: 150, alignment: .trailing)
                 }
             }
         }

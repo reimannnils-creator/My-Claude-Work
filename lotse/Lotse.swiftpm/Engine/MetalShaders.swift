@@ -5,7 +5,8 @@
 // damit der Host-Code einfach bleibt. Parameterbelegung steht bei jedem Kernel.
 
 enum MetalShaders {
-    static let source: String = #"""
+    /// Gemeinsame Definitionen (Parameter, Hilfsfunktionen, Dequantisierung).
+    static let common: String = #"""
 #include <metal_stdlib>
 using namespace metal;
 
@@ -216,6 +217,10 @@ inline void dq32(uint type, device const uchar* row, uint sb, thread float* w) {
     }
 }
 
+"""#
+
+    /// Hauptkernel (laufen auf jeder Metal-GPU).
+    static let kernels: String = #"""
 // Y[t][row] = W[row] · X[t] (+ bias[row])
 // u0 nIn, u1 nOut, u2 nTok, u3 type, u4 rowBytes, u5 yStride, u6 hasBias, u7 xStride
 // B0 W, B1 X(float), B2 Y(float), B3 bias(float)
@@ -417,6 +422,86 @@ kernel void add_inplace(KARGS) {
     x[i] = x[i] + y[i];
 }
 """#
+
+    /// Schneller Prefill-Kernel mit Simdgruppen-Matrizen (wird separat kompiliert, optional).
+    static let matrix: String = #"""
+// Prefill-Matrixmultiplikation mit Simdgroup-Matrizen (Apple7+, z. B. M1/M2/A14+).
+// Y[t][n] = W[n] · X[t] für eine Kachel aus 32 Zeilen × 32 Token.
+// u0 nIn, u1 nOut, u2 nTok, u3 type, u4 rowBytes, u5 yStride, u6 hasBias, u7 xStride
+// Gitter: (ceil(nOut/32), ceil(nTok/32)), 128 Threads (4 Simdgruppen à 16×16).
+kernel void matmul_mm(KARGS) {
+    threadgroup float Ws[1024];
+    threadgroup float Xs[1024];
+    threadgroup float Cs[1024];
+    const uint n0 = tg.x * 32;
+    const uint t0 = tg.y * 32;
+    const uint tid = tp.x;
+    const uint nIn = P.u[0];
+    const uint nOut = P.u[1];
+    const uint nTok = P.u[2];
+    device const float* X = (device const float*)B1;
+    const uint sr = (sg / 2) * 16;
+    const uint st = (sg % 2) * 16;
+    simdgroup_float8x8 c00 = make_filled_simdgroup_matrix<float, 8>(0.0f);
+    simdgroup_float8x8 c01 = make_filled_simdgroup_matrix<float, 8>(0.0f);
+    simdgroup_float8x8 c10 = make_filled_simdgroup_matrix<float, 8>(0.0f);
+    simdgroup_float8x8 c11 = make_filled_simdgroup_matrix<float, 8>(0.0f);
+    float w[32];
+    const uint nsb = nIn / 32;
+    for (uint sb = 0; sb < nsb; sb++) {
+        if (tid < 32) {
+            const uint row = n0 + tid;
+            if (row < nOut) {
+                dq32(P.u[3], B0 + row * P.u[4], sb, w);
+                for (uint i = 0; i < 32; i++) Ws[tid * 32 + i] = w[i];
+            } else {
+                for (uint i = 0; i < 32; i++) Ws[tid * 32 + i] = 0.0f;
+            }
+        }
+        for (uint i = tid; i < 1024; i += 128) {
+            const uint t = i / 32;
+            const uint k = i % 32;
+            Xs[i] = (t0 + t < nTok) ? X[(t0 + t) * P.u[7] + sb * 32 + k] : 0.0f;
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        for (uint kk = 0; kk < 32; kk += 8) {
+            simdgroup_float8x8 a0;
+            simdgroup_float8x8 a1;
+            simdgroup_float8x8 b0;
+            simdgroup_float8x8 b1;
+            simdgroup_load(a0, Ws + sr * 32 + kk, 32);
+            simdgroup_load(a1, Ws + (sr + 8) * 32 + kk, 32);
+            simdgroup_load(b0, Xs + st * 32 + kk, 32, 0, true);
+            simdgroup_load(b1, Xs + (st + 8) * 32 + kk, 32, 0, true);
+            simdgroup_multiply_accumulate(c00, a0, b0, c00);
+            simdgroup_multiply_accumulate(c01, a0, b1, c01);
+            simdgroup_multiply_accumulate(c10, a1, b0, c10);
+            simdgroup_multiply_accumulate(c11, a1, b1, c11);
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+    simdgroup_store(c00, Cs + sr * 32 + st, 32);
+    simdgroup_store(c01, Cs + sr * 32 + st + 8, 32);
+    simdgroup_store(c10, Cs + (sr + 8) * 32 + st, 32);
+    simdgroup_store(c11, Cs + (sr + 8) * 32 + st + 8, 32);
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    device float* Y = (device float*)B2;
+    device const float* bias = (device const float*)B3;
+    for (uint i = tid; i < 1024; i += 128) {
+        const uint n = i / 32;
+        const uint t = i % 32;
+        if (n0 + n < nOut && t0 + t < nTok) {
+            float v = Cs[i];
+            if (P.u[6] != 0) v += bias[n0 + n];
+            Y[(t0 + t) * P.u[5] + n0 + n] = v;
+        }
+    }
+}
+"""#
+
+    static var source: String { common + "\n" + kernels }
+    static var matrixSource: String { common + "\n" + matrix }
+
 
     static let kernelNames = ["matmul", "rms_norm", "rope", "store_half", "attention", "silu_mul", "gelu_mul", "add_inplace"]
 }

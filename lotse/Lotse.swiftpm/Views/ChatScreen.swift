@@ -39,6 +39,7 @@ struct ChatScreen: View {
                     } label: {
                         Image(systemName: "square.and.pencil")
                     }
+                    .keyboardShortcut("n", modifiers: .command)
                     .accessibilityLabel("Neuer Chat")
                 }
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
@@ -123,7 +124,10 @@ struct ChatScreen: View {
                 .foregroundStyle(Theme.inkSecondary)
             }
             .fixedSize(horizontal: true, vertical: false)
-            .contentShape(Rectangle())
+            .padding(.horizontal, 16)
+            .padding(.vertical, 5)
+            .contentShape(Capsule())
+            .glassEffect(.regular.interactive(), in: .capsule)
         }
         .accessibilityLabel("Modell: \(store.displayName(session.model))")
     }

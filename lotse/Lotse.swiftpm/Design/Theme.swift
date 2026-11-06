@@ -63,7 +63,7 @@ enum Theme {
 }
 
 enum Typo {
-    static let greeting = Font.system(size: 34, weight: .regular, design: .serif)
+    static let greeting = Font.system(.largeTitle, design: .serif).weight(.regular)
     static let screenTitle = Font.system(.title2, design: .default).weight(.semibold)
     static let body = Font.system(.body)
     static let bodyMedium = Font.system(.body).weight(.medium)

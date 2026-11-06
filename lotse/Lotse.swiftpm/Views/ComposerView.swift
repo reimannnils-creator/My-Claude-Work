@@ -16,6 +16,7 @@ struct ComposerView: View {
     @State private var importing = 0
     @FocusState private var focused: Bool
     @Namespace private var glass
+    @State private var sendBounce = 0
 
     private var canSend: Bool {
         !session.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !session.draftAttachments.isEmpty
@@ -205,9 +206,11 @@ struct ComposerView: View {
             } else if canSend {
                 Button {
                     if dictation.isRecording { dictation.stop() }
+                    sendBounce += 1
                     session.send()
                 } label: {
                     Image(systemName: "arrow.up")
+                        .symbolEffect(.bounce.up, value: sendBounce)
                         .font(.system(size: 17, weight: .bold))
                         .foregroundStyle(.white)
                         .frame(width: 40, height: 40)
