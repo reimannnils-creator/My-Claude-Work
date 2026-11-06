@@ -41,14 +41,14 @@ tent = (0xA9, 0xBC, 0xDD)
 eye = (0x1F, 0x3A, 0x6B)
 
 cx = ox + w / 2
-bw = w * 0.80
-bh = w * 0.56
+bw = w * 0.90
+bh = w * 0.50
 y0 = oy + h * 0.07
 yb = y0 + bh
 
 # Tentakel (Ruhepose, leichte Welle), zur Spitze dünner
-xs = [-0.28, -0.095, 0.095, 0.28]
-lens = [0.38, 0.45, 0.43, 0.36]
+xs = [-0.30, -0.10, 0.10, 0.30]
+lens = [0.34, 0.42, 0.40, 0.33]
 ph = 0.15
 for i, f in enumerate(xs):
     x0 = cx + bw * f
@@ -60,7 +60,7 @@ for i, f in enumerate(xs):
         amp = w * 0.07 * s
         x = x0 + amp * math.sin(2 * math.pi * (ph - s * 0.85) + i * 1.3)
         y = yb - w * 0.03 + L * s
-        lw = w * 0.068 * (1 - 0.55 * s)
+        lw = w * 0.056 * (1 - 0.5 * s)
         d.line([prev, (x, y)], fill=tent, width=int(lw))
         r = lw / 2
         d.ellipse([x - r, y - r, x + r, y + r], fill=tent)
@@ -68,11 +68,11 @@ for i, f in enumerate(xs):
 
 # Glocke
 left = (cx - bw / 2, yb); right = (cx + bw / 2, yb)
-pts = cubic(left, (cx - bw / 2, yb - bh * 0.62), (cx - bw * 0.27, y0), (cx, y0))
-pts += cubic((cx, y0), (cx + bw * 0.27, y0), (cx + bw / 2, yb - bh * 0.62), right)[1:]
+pts = cubic(left, (cx - bw / 2, yb - bh * 0.56), (cx - bw * 0.27, y0), (cx, y0))
+pts += cubic((cx, y0), (cx + bw * 0.27, y0), (cx + bw / 2, yb - bh * 0.56), right)[1:]
 for j in range(4):
     xa = right[0] - bw * j / 4; xb = right[0] - bw * (j + 1) / 4
-    pts += quad((xa, yb), ((xa + xb) / 2, yb + w * 0.06), (xb, yb))[1:]
+    pts += quad((xa, yb), ((xa + xb) / 2, yb + w * 0.05), (xb, yb))[1:]
 d.polygon(pts, fill=body)
 
 # Augen

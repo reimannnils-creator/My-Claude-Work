@@ -31,6 +31,10 @@ Voraussetzungen: iPadOS 26 oder neuer, Swift Playgrounds 4.6 oder neuer. Für Ap
 
 Warmes Papierweiß, Navy (#1F3A6B) nur für die Hauptaktion, Liquid Glass nur auf der Bedienebene (Eingabefeld, Werkzeugleisten, Blätter). Schrift: SF Pro, New York nur für Begrüßung und große Titel. Antworten blenden beim Schreiben weich ein; Denken und Werkzeuge erscheinen als ruhige, benannte Zeilen.
 
+**Die Qualle** ist das Maskottchen und steht für die KI. Sie ist gezeichnet (keine Bilddatei) und zeigt den Zustand: schwebt ruhig (bereit), pulsiert schneller (denkt nach), schreibt mit, freut sich (Bild fertig), ist traurig (Fehler), schläft (leere Listen, Sperre). Bei „Bewegung reduzieren“ steht sie still. Übersicht: Einstellungen → Erweitert → Über Lotse → Die Qualle.
+
+Das App-Symbol entsteht reproduzierbar mit `dev/icon/make_icon.py` (gleiche Geometrie wie die Qualle in der App).
+
 ## Aufbau des Quellcodes
 
 | Ordner | Inhalt |

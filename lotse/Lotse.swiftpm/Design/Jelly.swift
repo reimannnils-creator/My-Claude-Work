@@ -20,7 +20,9 @@ struct Jelly: View {
 
     var body: some View {
         let live = animated && !reduceMotion
-        TimelineView(.animation(minimumInterval: 1.0 / 40.0, paused: !live)) { timeline in
+        // ruhige Stimmungen brauchen weniger Bilder pro Sekunde (spart Akku, z. B. in der iPad-Seitenleiste)
+        let fps: Double = (mood == .idle || mood == .sleeping || mood == .sad) ? 24 : 40
+        TimelineView(.animation(minimumInterval: 1.0 / fps, paused: !live)) { timeline in
             let t = live ? timeline.date.timeIntervalSinceReferenceDate : 0
             Canvas { ctx, canvasSize in
                 JellyPainter(mood: mood, tint: tint, eye: eye, tentacle: tentacle ?? tint.opacity(0.78))
@@ -58,14 +60,14 @@ struct JellyPainter {
         let hf = 1 + 0.08 * pulse
         let float = -0.03 * h * lift * sin(2 * .pi * ph - 0.9)
         let cx = w / 2
-        let bw = w * 0.80 * wf
-        let bh = w * 0.56 * hf
+        let bw = w * 0.90 * wf
+        let bh = w * 0.50 * hf
         let y0 = h * 0.07 + float + (mood == .sad ? h * 0.025 : 0)
         let yb = y0 + bh
 
         // Tentakel (hinter der Glocke), zur Spitze hin dünner
-        let xs: [Double] = [-0.28, -0.095, 0.095, 0.28]
-        let lens: [Double] = [0.38, 0.45, 0.43, 0.36]
+        let xs: [Double] = [-0.30, -0.10, 0.10, 0.30]
+        let lens: [Double] = [0.34, 0.42, 0.40, 0.33]
         for (i, f) in xs.enumerated() {
             let x0 = cx + bw * f
             let len = h * lens[i] * (1 - 0.06 * pulse) * (mood == .sad ? 0.9 : 1)
@@ -81,7 +83,7 @@ struct JellyPainter {
                 seg.move(to: prev)
                 seg.addLine(to: p)
                 ctx.stroke(seg, with: .color(tentacle),
-                           style: StrokeStyle(lineWidth: w * 0.068 * (1 - 0.55 * s), lineCap: .round, lineJoin: .round))
+                           style: StrokeStyle(lineWidth: w * 0.056 * (1 - 0.5 * s), lineCap: .round, lineJoin: .round))
                 prev = p
             }
         }
@@ -92,13 +94,13 @@ struct JellyPainter {
         let right = CGPoint(x: cx + bw / 2, y: yb)
         bell.move(to: left)
         bell.addCurve(to: CGPoint(x: cx, y: y0),
-                      control1: CGPoint(x: cx - bw / 2, y: yb - bh * 0.62),
+                      control1: CGPoint(x: cx - bw / 2, y: yb - bh * 0.56),
                       control2: CGPoint(x: cx - bw * 0.27, y: y0))
         bell.addCurve(to: right,
                       control1: CGPoint(x: cx + bw * 0.27, y: y0),
-                      control2: CGPoint(x: cx + bw / 2, y: yb - bh * 0.62))
+                      control2: CGPoint(x: cx + bw / 2, y: yb - bh * 0.56))
         let bumps = 4
-        let depth = w * 0.06
+        let depth = w * 0.05
         for j in 0..<bumps {
             let xa = right.x - bw * Double(j) / Double(bumps)
             let xb = right.x - bw * Double(j + 1) / Double(bumps)

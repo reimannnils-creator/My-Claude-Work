@@ -491,7 +491,7 @@ struct AboutView: View {
             Section {
                 VStack(spacing: 10) {
                     LotseMark(size: 84, mood: .happy)
-                    Text("Lotse").font(.title2.weight(.semibold))
+                    Text("Lotse").font(.system(.title, design: .serif, weight: .medium))
                     Text("Version 1.0").font(Typo.caption).foregroundStyle(Theme.inkTertiary)
                 }
                 .frame(maxWidth: .infinity)
@@ -500,6 +500,19 @@ struct AboutView: View {
             Section {
                 Text("Lotse verbindet Apples Modell auf dem Gerät, eigene lokale Modelle und Cloud-Modelle mit deinen eigenen Schlüsseln. Die lokale KI-Engine (GGUF, Metal) ist vollständig in Swift geschrieben.")
                     .font(Typo.callout)
+            }
+            Section {
+                NavigationLink {
+                    JellyShowcase().navigationTitle("Die Qualle").navigationBarTitleDisplayMode(.inline)
+                } label: {
+                    HStack(spacing: 12) {
+                        Jelly(size: 24, mood: .idle)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Die Qualle")
+                            Text("So zeigt sie, was die KI gerade tut").font(Typo.footnote).foregroundStyle(Theme.inkTertiary)
+                        }
+                    }
+                }
             }
         }
         .paperList()
