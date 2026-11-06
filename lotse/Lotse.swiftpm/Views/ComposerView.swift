@@ -181,13 +181,13 @@ struct ComposerView: View {
                             if session.conversation.activeSkillIDs.contains(sk.id) { Label(sk.name, systemImage: "checkmark") } else { Label(sk.name, systemImage: sk.icon) }
                         }
                     }
-                } label: { Label("Skill verwenden", systemImage: "wand.and.stars") }
+                } label: { Label("Skill verwenden", systemImage: "book.closed") }
             }
             Section {
                 Picker(selection: $session.reasoning) {
                     ForEach(ReasoningLevel.allCases, id: \.self) { Text($0.label).tag($0) }
                 } label: {
-                    Label("Denken", systemImage: "brain.head.profile")
+                    Label("Denken", systemImage: "lightbulb")
                 }
                 .pickerStyle(.menu)
             }
@@ -249,7 +249,7 @@ struct ComposerView: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Image(systemName: "brain")
+                Image(systemName: "lightbulb")
                     .font(.system(size: 11, weight: .semibold))
                 Text(session.reasoning.label)
                     .font(Typo.footnoteMedium)

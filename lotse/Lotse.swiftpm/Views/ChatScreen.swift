@@ -114,7 +114,7 @@ struct ChatScreen: View {
                         }
                     }
                 } label: {
-                    Label("Skills für diesen Chat", systemImage: "wand.and.stars")
+                    Label("Skills für diesen Chat", systemImage: "book.closed")
                 }
                 Button { editingSystem = true } label: {
                     Label("Anweisung für diesen Chat", systemImage: "text.badge.star")

@@ -33,15 +33,15 @@ struct SettingsView: View {
                 nav("Anbieter & Schlüssel", "key", detail: providerDetail) { ProvidersView() }
                 nav("Lokale Modelle", "cpu", detail: localDetail) { LocalModelsView() }
                 nav("Apple Intelligence", "apple.intelligence", detail: AppleIntelligence.isAvailable ? "Bereit" : "Nicht verfügbar") { AppleSettingsView() }
+            } header: {
+                Text("Modelle")
             } footer: {
                 Text("Modelle auf dem Gerät arbeiten privat und offline. Cloud-Modelle nutzen deinen eigenen Schlüssel – Lotse hat keinen eigenen Server.")
             }
 
             Section("Gespräche") {
                 nav("Antworten", "text.alignleft") { ResponseSettingsView() }
-                nav("Erinnerung", "brain", detail: store.settings.memoryEnabled ? "\(store.memories.count)" : "Aus") { MemoryView() }
-                nav("Skills", "wand.and.stars", detail: "\(store.skills.filter(\.enabled).count) aktiv") { SkillsView() }
-                nav("Ketten", "link", detail: "\(store.chains.count)") { ChainsView() }
+                nav("Erinnerung", "bookmark", detail: store.settings.memoryEnabled ? "\(store.memories.count)" : "Aus") { MemoryView() }
                 nav("Bilder", "photo", detail: store.settings.imageEngine.shortName) { ImageSettingsView() }
                 nav("Sprache & Stimme", "waveform") { VoiceSettingsView() }
             }
@@ -486,6 +486,7 @@ struct DataSettingsView: View {
 }
 
 struct AboutView: View {
+    @State private var showIntro = false
     var body: some View {
         Form {
             Section {
@@ -502,6 +503,12 @@ struct AboutView: View {
                     .font(Typo.callout)
             }
             Section {
+                Button {
+                    showIntro = true
+                } label: {
+                    Label("Einführung ansehen", systemImage: "play.rectangle")
+                        .foregroundStyle(Theme.ink)
+                }
                 NavigationLink {
                     JellyShowcase().navigationTitle("Die Qualle").navigationBarTitleDisplayMode(.inline)
                 } label: {
@@ -517,6 +524,7 @@ struct AboutView: View {
         }
         .paperList()
         .navigationTitle("Über Lotse")
+        .fullScreenCover(isPresented: $showIntro) { IntroTourView() }
     }
 }
 

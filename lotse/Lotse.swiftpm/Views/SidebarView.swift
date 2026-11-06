@@ -4,6 +4,8 @@ import SwiftUI
 
 struct SidebarView: View {
     var onPick: () -> Void
+    /// Auf dem iPad sitzt „Neuer Chat“ schon in der Werkzeugleiste – dort nicht doppelt zeigen.
+    var showsNewChat = true
     @Environment(AppStore.self) private var store
     @Environment(SessionManager.self) private var sessions
     @Environment(AppRouter.self) private var router
@@ -121,10 +123,12 @@ struct SidebarView: View {
             .padding(.horizontal, 14)
             .frame(height: 44)
             .glassEffect(.regular, in: .capsule)
-            GlassIconButton(symbol: "square.and.pencil", label: "Neuer Chat") {
-                sessions.newChat()
-                Haptics.tap(store)
-                onPick()
+            if showsNewChat {
+                GlassIconButton(symbol: "square.and.pencil", label: "Neuer Chat") {
+                    sessions.newChat()
+                    Haptics.tap(store)
+                    onPick()
+                }
             }
         }
         .padding(.horizontal, 14)
@@ -132,41 +136,43 @@ struct SidebarView: View {
         .padding(.bottom, 6)
     }
 
+    /// Bibliothek als eine kompakte Reihe – der Verlauf bleibt oben sichtbar.
     private var sections: some View {
-        VStack(spacing: 2) {
-            navRow("Bilder", "photo.on.rectangle.angled", count: store.images.count) { router.sheet = .images }
-            navRow("Skills", "wand.and.stars", count: store.skills.filter(\.enabled).count) { router.sheet = .skills }
-            navRow("Ketten", "link", count: store.chains.count) { router.sheet = .chains }
-            navRow("Erinnerung", "brain", count: store.memories.count) { router.sheet = .memory }
-            navRow("Lokale Modelle", "cpu", count: store.localModels.count) { router.sheet = .models }
+        HStack(spacing: 8) {
+            libraryTile("Bilder", "photo") { router.sheet = .images }
+            libraryTile("Skills", "book.closed") { router.sheet = .skills }
+            libraryTile("Ketten", "link") { router.sheet = .chains }
+            libraryTile("Erinnerung", "bookmark") { router.sheet = .memory }
         }
-        .padding(.horizontal, 8)
-        .padding(.top, 4)
+        .padding(.horizontal, 14)
+        .padding(.top, 6)
     }
 
-    private func navRow(_ title: String, _ symbol: String, count: Int?, action: @escaping () -> Void) -> some View {
+    private func libraryTile(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button {
             Haptics.select(store)
             action()
             onPick()
         } label: {
-            HStack(spacing: 12) {
+            VStack(spacing: 6) {
                 Image(systemName: symbol)
-                    .font(.system(size: 16, weight: .regular))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 26)
-                Text(title).font(Typo.body).foregroundStyle(Theme.ink)
-                Spacer()
-                if let count, count > 0 {
-                    Text("\(count)").font(Typo.caption).monospacedDigit().foregroundStyle(Theme.inkTertiary)
-                }
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(Theme.inkSecondary)
+                    .frame(height: 22)
+                Text(title)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            .padding(.horizontal, 12)
-            .frame(height: 44)
-            .contentShape(Rectangle())
+            .frame(maxWidth: .infinity)
+            .frame(height: 64)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusS + 2, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.radiusS + 2, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
+            .contentShape(RoundedRectangle(cornerRadius: Theme.radiusS + 2, style: .continuous))
         }
-        .buttonStyle(SidebarRowStyle(selected: false))
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 
     private func row(_ c: Conversation) -> some View {
@@ -222,16 +228,17 @@ struct SidebarView: View {
                     .frame(width: 34, height: 34)
                     .background(Theme.accent, in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(store.settings.userName.isEmpty ? "Profil & Einstellungen" : store.settings.userName)
+                    Text(store.settings.userName.isEmpty ? "Profil" : store.settings.userName)
                         .font(Typo.callout.weight(.semibold))
                         .foregroundStyle(Theme.ink)
-                    Text(store.displayName(store.effectiveDefaultModel))
+                    Text("Einstellungen")
                         .font(Typo.caption)
                         .foregroundStyle(Theme.inkTertiary)
-                        .lineLimit(1)
                 }
                 Spacer()
-                Image(systemName: "gearshape").foregroundStyle(Theme.inkSecondary)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.inkQuaternary)
             }
             .padding(.horizontal, 14)
             .frame(height: 58)

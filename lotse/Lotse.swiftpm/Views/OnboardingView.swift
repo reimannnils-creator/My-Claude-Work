@@ -1,230 +1,302 @@
-// OnboardingView.swift – erster Start: Begrüßung, Modell wählen, Personalisierung.
+// OnboardingView.swift – erster Start: Durchklick-Einführung mit Grafiken (4 Seiten),
+// danach Startwahl (Gerät / lokales Modell / eigener Schlüssel) und Name.
 
 import SwiftUI
+
+/// Eine Seite der Einführung.
+struct IntroPage: Identifiable {
+    let id: Int
+    let art: ArtKind
+    let title: String
+    let text: String
+}
+
+enum IntroContent {
+    static let pages: [IntroPage] = [
+        IntroPage(id: 0, art: .welcome, title: "Hallo, ich bin Lotse",
+                  text: "Dein ruhiger KI-Begleiter. Frag mich einfach alles."),
+        IntroPage(id: 1, art: .privacy, title: "Privat zuerst",
+                  text: "Auf dem Gerät läuft alles ohne Internet. Nichts verlässt dein iPad."),
+        IntroPage(id: 2, art: .models, title: "Deine KI, deine Regeln",
+                  text: "Apple, lokal oder dein eigener Schlüssel – du bestimmst, welches Modell antwortet."),
+        IntroPage(id: 3, art: .images, title: "Bilder auf Zuruf",
+                  text: "Bitte um ein Bild – Lotse malt es direkt im Chat und merkt sich, was dir wichtig ist.")
+    ]
+}
 
 struct OnboardingView: View {
     @Environment(AppStore.self) private var store
     @Environment(AppRouter.self) private var router
-    @Environment(ModelDownloader.self) private var downloader
+    @Environment(SessionManager.self) private var sessions
     @State private var page = 0
     @State private var name = ""
-    @State private var about = ""
-    @State private var appeared = false
-    @State private var choice: Start = .apple
+    @FocusState private var nameFocused: Bool
 
-    private enum Start { case apple, local, key }
+    private var introCount: Int { IntroContent.pages.count }
+    private var totalCount: Int { introCount + 1 }
+    private var isIntro: Bool { page < introCount }
 
     var body: some View {
         ZStack {
             AppBackground()
             VStack(spacing: 0) {
+                topBar
                 TabView(selection: $page) {
-                    welcome.tag(0)
-                    models.tag(1)
-                    personal.tag(2)
+                    ForEach(IntroContent.pages) { p in
+                        IntroPageView(page: p, active: page == p.id)
+                            .tag(p.id)
+                    }
+                    personal.tag(introCount)
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
-                .animation(Theme.spring, value: page)
                 footer
             }
         }
+        .sensoryFeedback(.selection, trigger: page)
         .onAppear {
             name = store.settings.userName
-            if !AppleIntelligence.isAvailable { choice = .local }
-            withAnimation(.smooth(duration: 0.9)) { appeared = true }
+            if let s = DemoMode.screen, s.hasPrefix("onboarding"), let n = Int(s.dropFirst("onboarding".count)) {
+                page = min(max(0, n), totalCount - 1)
+            }
         }
     }
 
-    private var welcome: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Spacer(minLength: 24)
-            LotseMark(size: 92, mood: page == 0 ? .idle : .happy)
-                .scaleEffect(appeared ? 1 : 0.85)
-                .opacity(appeared ? 1 : 0)
-                .padding(.bottom, 18)
-            Text("Willkommen bei Lotse")
-                .font(.system(.largeTitle, design: .serif, weight: .medium))
-                .foregroundStyle(Theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 10)
-            Text("Deine KI – auf dem Gerät, lokal oder mit deinen eigenen Schlüsseln.")
-                .font(.title3)
+    // MARK: Kopfzeile
+
+    private var topBar: some View {
+        HStack {
+            Spacer()
+            if isIntro {
+                Button("Überspringen") {
+                    withAnimation(Theme.spring) { page = introCount }
+                }
+                .font(Typo.subhead.weight(.medium))
                 .foregroundStyle(Theme.inkSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 34)
-            VStack(alignment: .leading, spacing: 22) {
-                feature("lock", "Privat zuerst", "Apple Intelligence und lokale Modelle laufen ohne Internet. Nichts verlässt dein Gerät.")
-                feature("key", "Deine eigenen Schlüssel", "Claude, GPT, Gemini, Grok, Mistral, OpenRouter, Ollama – direkt beim Anbieter, ohne Umweg.")
-                feature("photo", "Bilder, Erinnerung, Ketten", "Die KI erzeugt Bilder, merkt sich, was dir wichtig ist, und verbindet mehrere Modelle.")
+                .padding(.horizontal, 20)
+                .frame(height: 44)
+                .transition(.opacity)
             }
-            Spacer(minLength: 24)
         }
-        .padding(.horizontal, 28)
-        .readableWidth()
+        .frame(height: 44)
+        .animation(Theme.quick, value: isIntro)
     }
 
-    private func feature(_ symbol: String, _ title: String, _ text: String) -> some View {
-        HStack(alignment: .top, spacing: 16) {
-            Image(systemName: symbol)
-                .font(.system(size: 24, weight: .regular))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(Theme.accent)
-                .frame(width: 34)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline).foregroundStyle(Theme.ink)
-                Text(text).font(Typo.subhead).foregroundStyle(Theme.inkSecondary).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .opacity(appeared ? 1 : 0)
-        .offset(y: appeared ? 0 : 8)
-    }
-
-    private var models: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Womit möchtest du starten?")
-                    .font(.system(.title, design: .serif, weight: .medium))
-                    .foregroundStyle(Theme.ink)
-                    .padding(.top, 48)
-                Text("Du kannst später jederzeit wechseln oder alles kombinieren.")
-                    .font(Typo.subhead)
-                    .foregroundStyle(Theme.inkSecondary)
-                    .padding(.bottom, 10)
-                option(.apple, symbol: "apple.intelligence", title: "Auf dem Gerät",
-                       text: AppleIntelligence.isAvailable ? "Apple Intelligence – sofort bereit. Nichts verlässt das Gerät." : AppleIntelligence.statusText,
-                       enabled: AppleIntelligence.isAvailable)
-                if let rec = ModelCatalog.local.first(where: \.recommended) {
-                    option(.local, symbol: "arrow.down.circle", title: "Lokales Modell laden",
-                           text: "\(rec.name), \(Fmt.bytes(rec.sizeBytes)). Lädt im Hintergrund, danach offline nutzbar.",
-                           enabled: true)
-                }
-                option(.key, symbol: "key", title: "Eigener API-Schlüssel",
-                       text: "Die stärksten Modelle. Deine Nachrichten gehen direkt an den Anbieter, Kosten laufen dort.",
-                       enabled: true)
-            }
-            .padding(.horizontal, 28)
-            .readableWidth()
-        }
-        .scrollBounceBehavior(.basedOnSize)
-    }
-
-    private func option(_ value: Start, symbol: String, title: String, text: String, enabled: Bool) -> some View {
-        let selected = choice == value
-        return Button {
-            guard enabled else { return }
-            withAnimation(Theme.quick) { choice = value }
-        } label: {
-            HStack(alignment: .top, spacing: 14) {
-                Image(systemName: symbol)
-                    .font(.system(size: 21, weight: .regular))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(enabled ? Theme.accent : Theme.inkQuaternary)
-                    .frame(width: 30)
-                    .padding(.top, 1)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.headline).foregroundStyle(enabled ? Theme.ink : Theme.inkTertiary)
-                    Text(text).font(Typo.subhead).foregroundStyle(Theme.inkSecondary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    .font(.title3)
-                    .foregroundStyle(selected ? Theme.accent : Theme.inkQuaternary)
-                    .contentTransition(.symbolEffect(.replace))
-            }
-            .padding(16)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous)
-                .strokeBorder(selected ? Theme.accent : Theme.hairline, lineWidth: selected ? 1.5 : 0.75))
-            .contentShape(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .disabled(!enabled)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .sensoryFeedback(.selection, trigger: selected)
-    }
+    // MARK: Name
 
     private var personal: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(spacing: 16) {
+                Jelly(size: 84, mood: name.trimmingCharacters(in: .whitespaces).isEmpty ? .idle : .happy)
+                    .padding(.top, 36)
+                    .padding(.bottom, 8)
                 Text("Wie darf ich dich nennen?")
                     .font(.system(.title, design: .serif, weight: .medium))
                     .foregroundStyle(Theme.ink)
-                    .padding(.top, 48)
+                    .multilineTextAlignment(.center)
+                Text("Damit Lotse dich persönlich begrüßt. Optional.")
+                    .font(Typo.subhead)
+                    .foregroundStyle(Theme.inkSecondary)
                 TextField("Vorname", text: $name)
                     .font(.title3)
-                    .padding(16)
+                    .multilineTextAlignment(.center)
+                    .textContentType(.givenName)
+                    .submitLabel(.done)
+                    .focused($nameFocused)
+                    .onSubmit { finish() }
+                    .padding(.vertical, 14)
+                    .padding(.horizontal, 16)
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
-                Text("Erzähl etwas über dich (optional)")
-                    .font(Typo.callout.weight(.medium))
-                    .foregroundStyle(Theme.inkSecondary)
-                    .padding(.top, 6)
-                TextField("z. B. „Ich bin Entwickler, mag kurze Antworten und lerne Latein.“", text: $about, axis: .vertical)
-                    .lineLimit(3...6)
-                    .padding(16)
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: Theme.radiusL, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
-                Text("Lotse nutzt das, um Antworten passend zu machen. Du kannst es jederzeit in den Einstellungen ändern.")
-                    .font(Typo.footnote)
-                    .foregroundStyle(Theme.inkTertiary)
+                    .frame(maxWidth: 360)
+                    .padding(.top, 8)
+                VStack(spacing: 10) {
+                    Text("Oder gleich ausprobieren")
+                        .font(Typo.footnote)
+                        .foregroundStyle(Theme.inkTertiary)
+                    FlowLayout(spacing: 8, lineSpacing: 8) {
+                        ForEach(starters, id: \.0) { s in
+                            Button {
+                                finish(draft: s.2)
+                            } label: {
+                                Label(s.0, systemImage: s.1)
+                                    .font(Typo.subhead.weight(.medium))
+                                    .labelStyle(StarterLabelStyle())
+                            }
+                            .buttonStyle(StarterStyle())
+                        }
+                    }
+                    .frame(maxWidth: 360)
+                }
+                .padding(.top, 20)
             }
-            .padding(28)
+            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity)
             .readableWidth()
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
     }
 
+    // MARK: Fußzeile
+
     private var footer: some View {
-        VStack(spacing: 16) {
-            HStack(spacing: 6) {
-                ForEach(0..<3, id: \.self) { i in
-                    Capsule().fill(i == page ? Theme.accent : Theme.accentLine)
-                        .frame(width: i == page ? 18 : 6, height: 6)
-                }
-            }
-            .animation(Theme.spring, value: page)
-            .accessibilityElement()
-            .accessibilityLabel("Seite \(page + 1) von 3")
+        VStack(spacing: 18) {
+            PageDots(count: totalCount, current: page)
             Button {
-                if page < 2 { withAnimation(Theme.spring) { page += 1 } } else { finish() }
+                advance()
             } label: {
-                Text(page < 2 ? "Weiter" : "Los geht’s")
+                Text(buttonTitle)
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .frame(height: 30)
+                    .contentTransition(.opacity)
             }
             .buttonStyle(.glassProminent)
             .tint(Theme.accent)
             .controlSize(.large)
-            if page > 0 {
-                Button("Zurück") { withAnimation(Theme.spring) { page -= 1 } }
-                    .font(Typo.subhead.weight(.medium))
-                    .foregroundStyle(Theme.inkSecondary)
-            } else {
-                Text(" ").font(Typo.subhead).accessibilityHidden(true)
-            }
+            .animation(Theme.quick, value: buttonTitle)
         }
-        .padding(.horizontal, 28)
-        .padding(.bottom, 12)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 14)
+        .padding(.top, 8)
         .readableWidth()
     }
 
-    private func finish() {
-        store.settings.userName = name.trimmingCharacters(in: .whitespaces)
-        if !about.trimmingCharacters(in: .whitespaces).isEmpty { store.settings.aboutMe = about }
-        switch choice {
-        case .apple:
-            if AppleIntelligence.isAvailable { store.settings.defaultModel = .apple }
-        case .local:
-            if let rec = ModelCatalog.local.first(where: \.recommended), downloader.job(rec.id) == nil,
-               !store.localModels.contains(where: { $0.catalogID == rec.id }) {
-                downloader.start(id: rec.id, name: rec.name, url: rec.url, filename: rec.filename)
-            }
-        case .key:
-            Task { try? await Task.sleep(nanoseconds: 700_000_000); router.sheet = .providers }
+    private let starters: [(String, String, String)] = [
+        ("Bild erzeugen", "photo", "Erzeuge ein Bild: ein Leuchtturm im Abendlicht"),
+        ("E-Mail schreiben", "envelope", "Schreib eine freundliche, klare E-Mail an "),
+        ("Ideen sammeln", "lightbulb", "Sammle zehn originelle Ideen für ")
+    ]
+
+    private var buttonTitle: String {
+        page < totalCount - 1 ? "Weiter" : "Los geht’s"
+    }
+
+    private func advance() {
+        if page < totalCount - 1 {
+            withAnimation(Theme.spring) { page += 1 }
+        } else {
+            finish()
         }
+    }
+
+    /// Fertig: gute Voreinstellung wählen (Apple auf dem Gerät, wenn vorhanden) und ab in den Chat.
+    /// Fehlt ein Modell, zeigt der leere Chat danach die Einrichtung (lokal laden oder Schlüssel).
+    private func finish(draft: String? = nil) {
+        store.settings.userName = name.trimmingCharacters(in: .whitespaces)
+        if store.settings.defaultModel == nil, AppleIntelligence.isAvailable { store.settings.defaultModel = .apple }
+        if let draft { sessions.current.draft = draft }
         store.settings.onboardingDone = true
         Haptics.success(store)
+    }
+}
+
+/// Eine Seite der Einführung: große Grafik, Titel, ein bis zwei Zeilen Text.
+struct IntroPageView: View {
+    var page: IntroPage
+    var active: Bool
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { geo in
+            VStack(spacing: 0) {
+                Spacer(minLength: 8)
+                Illustration(kind: page.art, animated: active)
+                    .frame(maxWidth: min(geo.size.width - 40, 440))
+                    .scaleEffect(shown || reduceMotion ? 1 : 0.94)
+                    .opacity(shown || reduceMotion ? 1 : 0)
+                Spacer(minLength: 20)
+                VStack(spacing: 12) {
+                    Text(page.title)
+                        .font(.system(.largeTitle, design: .serif, weight: .medium))
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(page.text)
+                        .font(Typo.body)
+                        .foregroundStyle(Theme.inkSecondary)
+                        .multilineTextAlignment(.center)
+                        .lineSpacing(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: 420)
+                }
+                .padding(.horizontal, 28)
+                .offset(y: shown || reduceMotion ? 0 : 10)
+                .opacity(shown || reduceMotion ? 1 : 0)
+                Spacer(minLength: 12)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .onChange(of: active, initial: true) { _, isActive in
+            if isActive {
+                shown = false
+                withAnimation(Theme.gentle.delay(0.05)) { shown = true }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Seitenpunkte: aktive Seite als kurze Kapsel.
+struct PageDots: View {
+    var count: Int
+    var current: Int
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<count, id: \.self) { i in
+                Capsule()
+                    .fill(i == current ? Theme.accent : Theme.accentLine)
+                    .frame(width: i == current ? 18 : 6, height: 6)
+            }
+        }
+        .animation(Theme.spring, value: current)
+        .accessibilityElement()
+        .accessibilityLabel("Seite \(current + 1) von \(count)")
+    }
+}
+
+/// Die Einführung erneut ansehen (aus den Einstellungen) – nur die Grafik-Seiten.
+struct IntroTourView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var page = 0
+
+    var body: some View {
+        ZStack {
+            AppBackground()
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    Button(role: .close) { dismiss() }
+                        .accessibilityLabel("Schließen")
+                        .padding(.horizontal, 16)
+                }
+                .frame(height: 52)
+                TabView(selection: $page) {
+                    ForEach(IntroContent.pages) { p in
+                        IntroPageView(page: p, active: page == p.id).tag(p.id)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                VStack(spacing: 18) {
+                    PageDots(count: IntroContent.pages.count, current: page)
+                    Button {
+                        if page < IntroContent.pages.count - 1 { withAnimation(Theme.spring) { page += 1 } } else { dismiss() }
+                    } label: {
+                        Text(page < IntroContent.pages.count - 1 ? "Weiter" : "Fertig")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 30)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(Theme.accent)
+                    .controlSize(.large)
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 14)
+                .readableWidth()
+            }
+        }
+        .sensoryFeedback(.selection, trigger: page)
     }
 }

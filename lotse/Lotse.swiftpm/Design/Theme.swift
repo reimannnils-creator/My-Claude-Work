@@ -92,15 +92,10 @@ enum Typo {
 
 // MARK: - Hintergrund
 
-/// Ruhiges Papierweiß mit einem kaum sichtbaren, kühlen Schimmer oben (< 2 % Helligkeitsunterschied).
+/// Einheitlicher Hintergrund überall: ruhiges Papierweiß, kein Verlauf.
 struct AppBackground: View {
     var body: some View {
-        ZStack {
-            Theme.canvas
-            LinearGradient(colors: [Color(hex: 0xF1F3F7), Theme.canvas.opacity(0)],
-                           startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.42))
-        }
-        .ignoresSafeArea()
+        Theme.canvas.ignoresSafeArea()
     }
 }
 
@@ -326,7 +321,7 @@ struct SheetCloseToolbar: ToolbarContent {
     var isRoot: Bool
     var body: some ToolbarContent {
         if isRoot {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .topBarLeading) {
                 Button(role: .close) { dismiss() }
                     .accessibilityLabel("Schließen")
             }

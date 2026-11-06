@@ -46,8 +46,23 @@ enum Haptics {
 }
 
 enum Fmt {
-    static func bytes(_ n: Int) -> String { ByteCountFormatter.string(fromByteCount: Int64(n), countStyle: .file) }
-    static func bytes(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
+    /// Größen immer deutsch formatiert („1,11 GB“), unabhängig von der Gerätesprache.
+    static func bytes(_ n: Int) -> String { bytes(Int64(n)) }
+    static func bytes(_ n: Int64) -> String {
+        let v = Double(max(n, 0))
+        let (value, unit, digits): (Double, String, Int) = {
+            if v >= 1_000_000_000 { return (v / 1_000_000_000, "GB", v >= 100_000_000_000 ? 0 : (v >= 10_000_000_000 ? 1 : 2)) }
+            if v >= 1_000_000 { return (v / 1_000_000, "MB", 0) }
+            if v >= 1_000 { return (v / 1_000, "KB", 0) }
+            return (v, "Byte", 0)
+        }()
+        let f = NumberFormatter()
+        f.locale = Locale(identifier: "de_DE")
+        f.numberStyle = .decimal
+        f.minimumFractionDigits = 0
+        f.maximumFractionDigits = digits
+        return "\(f.string(from: NSNumber(value: value)) ?? String(value)) \(unit)"
+    }
 
     static func relativeDay(_ d: Date) -> String {
         let cal = Calendar.current
@@ -75,7 +90,7 @@ enum Fmt {
     }
 
     static func speed(_ bps: Double) -> String {
-        bps <= 0 ? "" : ByteCountFormatter.string(fromByteCount: Int64(bps), countStyle: .file) + "/s"
+        bps <= 0 ? "" : bytes(Int64(bps)) + "/s"
     }
 
     static func duration(_ seconds: Double) -> String {

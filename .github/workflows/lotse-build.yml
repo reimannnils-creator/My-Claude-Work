@@ -46,7 +46,7 @@ jobs:
             xcrun simctl shutdown $DEV || true
           }
           IPHONE=$(pick "iPhone 1"); echo "iPhone: $IPHONE"
-          [ -n "$IPHONE" ] && shoot $IPHONE iphone ${SHOTS:-onboarding empty chat streaming thinking waiting mascot sidebar picker settings models skills chains memory images studio providers}
+          [ -n "$IPHONE" ] && shoot $IPHONE iphone ${SHOTS:-onboarding0 onboarding1 onboarding2 onboarding3 onboarding4 onboarding5 art empty chat streaming thinking waiting mascot sidebar picker settings models skills chains memory images studio providers}
           # Selbsttest in der App: Agent-Schleife, Kette, lokales Modell auf der Simulator-GPU
           if [ -n "$IPHONE" ]; then
             curl -sSL -o /tmp/qwen.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
@@ -62,7 +62,7 @@ jobs:
             xcrun simctl shutdown $IPHONE || true
           fi
           IPAD=$(pick "iPad Pro"); [ -z "$IPAD" ] && IPAD=$(pick "iPad"); echo "iPad: $IPAD"
-          [ -n "$IPAD" ] && shoot $IPAD ipad chat settings empty
+          [ -n "$IPAD" ] && shoot $IPAD ipad chat settings empty onboarding0 onboarding4
           ls -la /tmp/shots
       - name: Metal engine check (echte Apple-GPU)
         if: ${{ contains(github.event.head_commit.message, '[metal]') }}

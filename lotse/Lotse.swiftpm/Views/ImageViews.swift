@@ -9,14 +9,14 @@ struct GalleryView: View {
     @State private var viewer: GeneratedImage?
     @State private var studio = false
     @Namespace private var zoom
-    private let columns = [GridItem(.adaptive(minimum: 110, maximum: 240), spacing: 2)]
+    private let columns = [GridItem(.adaptive(minimum: 150, maximum: 260), spacing: 12)]
 
     var body: some View {
         ScrollView {
             if store.images.isEmpty {
                 ContentUnavailableView {
-                    VStack(spacing: 12) {
-                        Jelly(size: 52, mood: .sleeping)
+                    VStack(spacing: 14) {
+                        Illustration(kind: .gallery).frame(maxWidth: 260)
                         Text("Noch keine Bilder")
                     }
                 } description: {
@@ -28,14 +28,14 @@ struct GalleryView: View {
                 }
                 .padding(.top, 60)
             } else {
-                LazyVGrid(columns: columns, spacing: 2) {
+                LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(store.images) { g in
                         Button { viewer = g } label: {
                             Color.clear
                                 .aspectRatio(1, contentMode: .fit)
                                 .overlay { StoredImage(name: g.storedName).scaledToFill() }
-                                .clipped()
-                                .contentShape(Rectangle())
+                                .clipShape(RoundedRectangle(cornerRadius: Theme.radiusS, style: .continuous))
+                                .contentShape(RoundedRectangle(cornerRadius: Theme.radiusS, style: .continuous))
                                 .matchedTransitionSource(id: g.id, in: zoom)
                         }
                         .buttonStyle(.plain)
@@ -46,6 +46,7 @@ struct GalleryView: View {
                         .accessibilityLabel(g.prompt)
                     }
                 }
+                .padding(20)
             }
         }
         .background(AppBackground())
@@ -101,6 +102,8 @@ struct ImageStudioView: View {
                         ChoiceChip(title: e.shortName, symbol: e.symbol, selected: engine == e) {
                             withAnimation(Theme.quick) { engine = e }
                         }
+                        .disabled(e == .apple && !ImageGenerator.appleAvailable)
+                        .opacity(e == .apple && !ImageGenerator.appleAvailable ? 0.45 : 1)
                     }
                 }
                 if engine == .apple {
@@ -164,6 +167,13 @@ struct ImageStudioView: View {
                         .frame(maxWidth: .infinity)
                         .transition(.opacity)
                 }
+                if results.isEmpty && !working && error == nil {
+                    Illustration(kind: .images)
+                        .frame(maxWidth: 300)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 8)
+                        .transition(.opacity)
+                }
                 ForEach(results) { g in
                     VStack(alignment: .leading, spacing: 10) {
                         Button { viewer = g } label: {
@@ -193,13 +203,14 @@ struct ImageStudioView: View {
         }
         .background(AppBackground())
         .navigationTitle("Bild-Studio")
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.large)
         .toolbar { SheetCloseToolbar(dismiss: dismiss, isRoot: isSheetRoot) }
         .fullScreenCover(item: $viewer) { g in ImageViewer(image: g) }
         .animation(Theme.spring, value: working)
         .onAppear {
             prompt = initialPrompt
             engine = store.settings.imageEngine
+            if engine == .apple && !ImageGenerator.appleAvailable, let e = ImageEngine.allCases.first(where: { $0 != .apple }) { engine = e }
             style = store.settings.appleImageStyle
             enhance = store.settings.enhanceImagePrompts
             if prompt.isEmpty { focused = true }

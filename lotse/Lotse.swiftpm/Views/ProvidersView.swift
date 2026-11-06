@@ -13,8 +13,8 @@ struct ProvidersView: View {
             if store.providers.isEmpty {
                 Section {
                     ContentUnavailableView {
-                        VStack(spacing: 12) {
-                            Jelly(size: 52, mood: .idle)
+                        VStack(spacing: 14) {
+                            Illustration(kind: .providers).frame(maxWidth: 260)
                             Text("Noch kein Anbieter")
                         }
                     } description: {

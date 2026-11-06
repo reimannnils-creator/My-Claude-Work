@@ -130,16 +130,11 @@ struct AssistantMessage: View {
             if !text.isEmpty {
                 MarkdownView(text: text, streaming: st != nil)
             } else if let st, st.isThinking, reasoning.isEmpty, !toolCalls.contains(where: { $0.status == .running }) {
-                JellyStatus(text: st.status.map { $0 + " …" }, mood: .thinking)
+                JellyStatus(text: (st.status ?? "Denkt nach") + " …", mood: .thinking)
                     .padding(.vertical, 2)
             }
             if let status = st?.status, !text.isEmpty, !toolCalls.contains(where: { $0.status == .running }) {
                 JellyStatus(text: status + " …", mood: .thinking)
-            } else if st != nil, !text.isEmpty {
-                // Die Qualle schreibt mit – dort, wo gleich die Aktionsleiste erscheint
-                Jelly(size: 18, mood: .writing)
-                    .padding(.top, -2)
-                    .transition(.opacity)
             }
             if !images.isEmpty {
                 GeneratedImagesGrid(ids: images)
@@ -149,9 +144,10 @@ struct AssistantMessage: View {
                     session.regenerate(message.id)
                 }
             }
-            if st == nil {
+            if st == nil && isLast && message.error == nil {
                 footer
                     .padding(.top, -2)
+                    .transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -167,77 +163,38 @@ struct AssistantMessage: View {
         return message.text
     }
 
-    /// „Claude Sonnet 5.5 · Anthropic“ – woher die Antwort kommt, leise unter jeder Antwort.
-    private var originLabel: String {
-        let name = message.modelLabel ?? store.settings.assistantName
-        let place = store.providerName(message.modelRef)
-        return place.isEmpty ? name : "\(name) · \(place)"
-    }
-
+    /// Nur drei Knöpfe: Kopieren, Neu, Mehr. Herkunft und Geschwindigkeit stehen unter „Mehr → Details“.
     @ViewBuilder private var footer: some View {
         HStack(spacing: 2) {
-            if isLast {
-                ActionIcon(symbol: copied ? "checkmark" : "doc.on.doc", label: copied ? "Kopiert" : "Kopieren", tint: copied ? Theme.success : nil) {
-                    copy(displayedText)
-                    withAnimation(Theme.quick) { copied = true }
-                    Task {
-                        try? await Task.sleep(nanoseconds: 1_500_000_000)
-                        withAnimation(Theme.quick) { copied = false }
-                    }
+            ActionIcon(symbol: copied ? "checkmark" : "doc.on.doc", label: copied ? "Kopiert" : "Kopieren", tint: copied ? Theme.success : nil) {
+                copy(displayedText)
+                withAnimation(Theme.quick) { copied = true }
+                Task {
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    withAnimation(Theme.quick) { copied = false }
                 }
-                ActionIcon(symbol: "arrow.clockwise", label: "Neu generieren") {
-                    session.regenerate(message.id)
-                }
-                ActionIcon(symbol: Speaker.shared.speakingID == message.id ? "stop.circle" : "speaker.wave.2", label: "Vorlesen") {
-                    Speaker.shared.toggle(displayedText, id: message.id, voice: store.settings.speechVoice, rate: store.settings.speechRate)
-                }
-                ShareLink(item: displayedText) {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 15, weight: .regular))
-                        .frame(width: 36, height: 36)
-                        .contentShape(Rectangle())
-                }
-                .foregroundStyle(Theme.inkSecondary)
-                .accessibilityLabel("Teilen")
+            }
+            ActionIcon(symbol: "arrow.clockwise", label: "Neu generieren") {
+                session.regenerate(message.id)
             }
             moreMenu
             if !message.alternatives.isEmpty {
                 alternativesPager
-                    .padding(.leading, 4)
+                    .padding(.leading, 6)
             }
             Spacer(minLength: 8)
-            // So viel Herkunft wie Platz ist: „Modell · Anbieter · tok/s“ → „Modell · Anbieter“ → „Modell“
-            ViewThatFits(in: .horizontal) {
-                if !statsSuffix.isEmpty { caption("\(originLabel) · \(statsSuffix)") }
-                caption(originLabel)
-                caption(message.modelLabel ?? store.settings.assistantName)
-                caption("")
-            }
         }
         .padding(.leading, -8)
     }
 
-    private func caption(_ t: String) -> some View {
-        Text(t)
-            .font(Typo.caption)
-            .monospacedDigit()
-            .foregroundStyle(Theme.inkTertiary)
-            .lineLimit(1)
-            .fixedSize()
-    }
-
-    private var statsSuffix: String {
-        guard store.settings.showTokenStats, let tps = message.stats?.tokensPerSecond, tps > 0 else { return "" }
-        return String(format: "%.0f tok/s", tps)
-    }
-
     private var moreMenu: some View {
         Menu {
-            if !isLast {
-                Button { copy(displayedText); store.show("Kopiert", symbol: "doc.on.doc.fill") } label: { Label("Kopieren", systemImage: "doc.on.doc") }
-                Button { session.regenerate(message.id) } label: { Label("Neu generieren", systemImage: "arrow.clockwise") }
-                ShareLink(item: displayedText) { Label("Teilen", systemImage: "square.and.arrow.up") }
+            Button {
+                Speaker.shared.toggle(displayedText, id: message.id, voice: store.settings.speechVoice, rate: store.settings.speechRate)
+            } label: {
+                Label(Speaker.shared.speakingID == message.id ? "Vorlesen stoppen" : "Vorlesen", systemImage: "speaker.wave.2")
             }
+            ShareLink(item: displayedText) { Label("Teilen", systemImage: "square.and.arrow.up") }
             Menu {
                 ForEach(ModelMenuItems.quick(store: store), id: \.self) { ref in
                     Button { session.regenerate(message.id, using: ref) } label: {
@@ -247,8 +204,8 @@ struct AssistantMessage: View {
             } label: {
                 Label("Neu generieren mit …", systemImage: "arrow.triangle.branch")
             }
-            Button { store.addMemory(String(displayedText.prefix(300)), source: .user); store.show("Gemerkt", symbol: "brain") } label: {
-                Label("Als Erinnerung speichern", systemImage: "brain")
+            Button { store.addMemory(String(displayedText.prefix(300)), source: .user); store.show("Gemerkt", symbol: "bookmark.fill") } label: {
+                Label("Als Erinnerung speichern", systemImage: "bookmark")
             }
             Button { showStats = true } label: { Label("Details", systemImage: "info.circle") }
             Divider()
@@ -459,7 +416,11 @@ struct ImageLoadingCard: View {
                 }
             }
             .overlay {
-                Jelly(size: 44, mood: .thinking)
+                GeometryReader { geo in
+                    Illustration(kind: .images)
+                        .frame(width: geo.size.width * 0.78)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
             .overlay(alignment: .bottomLeading) {
                 TimelineView(.periodic(from: startedAt, by: 1)) { ctx in
@@ -523,22 +484,36 @@ struct ChainRunCard: View {
     }
 }
 
+/// Fehler ruhig zeigen: traurige Qualle, Ursache, ein Knopf.
 struct ErrorBanner: View {
     var text: String
     var retry: () -> Void
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Jelly(size: 22, mood: .sad)
-                .padding(.top, -2)
-            Text(text).font(Typo.callout).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            Button("Erneut", action: retry)
-                .font(Typo.callout.weight(.semibold))
+        HStack(alignment: .top, spacing: 12) {
+            Jelly(size: 30, mood: .sad)
+                .padding(.top, -4)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Das hat nicht geklappt")
+                    .font(Typo.subhead.weight(.semibold))
+                    .foregroundStyle(Theme.ink)
+                Text(text)
+                    .font(Typo.footnote)
+                    .foregroundStyle(Theme.inkSecondary)
+                    .lineLimit(4)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(action: retry) {
+                    Label("Erneut versuchen", systemImage: "arrow.clockwise")
+                        .font(Typo.footnoteMedium.weight(.semibold))
+                }
                 .buttonStyle(.plain)
                 .foregroundStyle(Theme.accent)
+                .padding(.top, 4)
+            }
+            Spacer(minLength: 0)
         }
         .padding(14)
-        .background(Theme.warningTint, in: RoundedRectangle(cornerRadius: Theme.radiusS, style: .continuous))
+        .background(Theme.sunken, in: RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -548,6 +523,7 @@ struct StatsSheet: View {
         NavigationStack {
             List {
                 if let l = message.modelLabel { LabeledContent("Modell", value: l) }
+                if let r = message.modelRef { LabeledContent("Herkunft", value: r.isApple ? "Auf dem Gerät" : (r.isLocal ? "Lokal" : "Cloud")) }
                 LabeledContent("Zeit", value: Fmt.time(message.createdAt))
                 if let s = message.stats {
                     if let i = s.inputTokens { LabeledContent("Eingabe-Token", value: "\(i)") }

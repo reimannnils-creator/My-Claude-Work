@@ -15,24 +15,21 @@ struct LocalModelsView: View {
     @State private var info: LocalModelEntry?
 
     private var ram: Int { MemoryInfo.physical }
+    private var freeSpace: Int64 {
+        let v = try? URL(fileURLWithPath: NSHomeDirectory()).resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return v?.volumeAvailableCapacityForImportantUsage ?? 0
+    }
 
     var body: some View {
         List {
-            Section {
-                StorageMeter(modelBytes: store.localModels.reduce(0) { $0 + $1.sizeBytes })
-                    .padding(.vertical, 6)
-            } footer: {
-                Text("Lokale Modelle laufen vollständig auf diesem Gerät – ohne Internet, ohne Konto. Arbeitsspeicher: \(Fmt.bytes(ram)). Modelle bis etwa 2 GB laufen am flüssigsten.")
-            }
-
             if !store.localModels.isEmpty {
-                Section("Installiert") {
+                Section("Auf diesem Gerät") {
                     ForEach(store.localModels) { e in
                         Button { info = e } label: {
                             HStack(spacing: 12) {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(e.displayName).font(Typo.body).foregroundStyle(Theme.ink)
-                                    Text("\(Fmt.bytes(e.sizeBytes)) · \(e.quantization) · \(e.family)").font(Typo.footnote).foregroundStyle(Theme.inkTertiary)
+                                    Text(Fmt.bytes(e.sizeBytes)).font(Typo.footnote).foregroundStyle(Theme.inkTertiary)
                                 }
                                 Spacer()
                                 if store.settings.defaultModel == ModelRef(providerID: ModelRef.localProvider, modelID: e.id) {
@@ -59,13 +56,13 @@ struct LocalModelsView: View {
             }
 
             Section {
-                ForEach(ModelCatalog.local) { item in
-                    CatalogRow(item: item, installed: store.localModels.contains { $0.catalogID == item.id || $0.filename == item.filename })
+                ForEach(ModelCatalog.local.filter { item in !store.localModels.contains { $0.catalogID == item.id || $0.filename == item.filename } }) { item in
+                    CatalogRow(item: item, installed: false)
                 }
             } header: {
-                Text("Empfohlen")
+                Text("Zum Laden")
             } footer: {
-                Text("Die Größe ist Download und ungefährer Speicherbedarf. „Passt gut“ bezieht sich auf dieses Gerät.")
+                Text("Lokale Modelle laufen ganz auf diesem Gerät – ohne Internet, ohne Konto. Noch \(Fmt.bytes(freeSpace)) frei.")
             }
 
             Section {
@@ -173,11 +170,11 @@ struct CatalogRow: View {
                                 .background(Theme.accentSoft, in: Capsule())
                         }
                     }
-                    Text("\(item.publisher) · \(item.params) · \(Fmt.bytes(item.sizeBytes))")
+                    Text("\(item.publisher) · \(Fmt.bytes(item.sizeBytes))")
                         .font(Typo.footnote).foregroundStyle(Theme.inkTertiary)
                     HStack(spacing: 6) {
                         fitBadge
-                        ForEach(item.tags, id: \.self) { t in
+                        ForEach(item.tags.prefix(1), id: \.self) { t in
                             Text(t)
                                 .font(.caption2.weight(.medium))
                                 .foregroundStyle(Theme.inkSecondary)
@@ -192,7 +189,7 @@ struct CatalogRow: View {
             }
             if expanded {
                 Text(item.summary).font(Typo.footnote).foregroundStyle(Theme.inkSecondary)
-                Text("Lizenz: \(item.license) · Format \(item.quant)").font(Typo.caption).foregroundStyle(Theme.inkTertiary)
+                Text("\(item.params) Parameter · Format \(item.quant) · Lizenz \(item.license)").font(Typo.caption).foregroundStyle(Theme.inkTertiary)
             }
         }
         .padding(.vertical, 4)

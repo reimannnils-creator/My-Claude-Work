@@ -45,10 +45,14 @@ enum AppSheet: Identifiable, Equatable {
     case chainInput(String)
     case exportChat(String)
     case mascot
+    case art
+    case intro
 
     var id: String {
         switch self {
         case .mascot: return "mascot"
+        case .art: return "art"
+        case .intro: return "intro"
         case .settings: return "settings"
         case .models: return "models"
         case .providers: return "providers"

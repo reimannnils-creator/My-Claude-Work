@@ -104,16 +104,14 @@ struct ModelPickerSheet: View {
                         Label(connectedProviders.isEmpty ? "Anbieter verbinden" : "Anbieter & Schlüssel verwalten", systemImage: "key")
                             .foregroundStyle(Theme.accent)
                     }
-                } footer: {
-                    Text("Wische nach links, um ein Modell als Favorit oben anzuzeigen. Langes Drücken setzt es als Standard.")
                 }
             }
-            .scrollContentBackground(.hidden)
+            .paperList()
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Modell suchen")
             .navigationTitle("Modell")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItem(placement: .topBarLeading) {
                     Button(role: .close) { dismiss() }
                         .accessibilityLabel("Schließen")
                 }
@@ -124,7 +122,6 @@ struct ModelPickerSheet: View {
     private func row(_ ref: ModelRef, title: String, subtitle: String, enabled: Bool = true, favorite: Bool = false, provider: ProviderConfig? = nil) -> some View {
         let isSelected = ref == selected
         let sees = Backends.supportsVision(ref, store: store)
-        let isPrivate = ref.isApple || ref.isLocal
         return Button {
             guard enabled else { return }
             onPick(ref)
@@ -154,9 +151,7 @@ struct ModelPickerSheet: View {
                     if sees {
                         Image(systemName: "eye").accessibilityLabel("Versteht Bilder")
                     }
-                    if isPrivate {
-                        Image(systemName: "lock").accessibilityLabel("Privat")
-                    }
+
                 }
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Theme.inkTertiary)

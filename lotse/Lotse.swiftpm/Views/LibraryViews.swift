@@ -24,11 +24,11 @@ struct MemoryView: View {
                 Toggle("Automatisch merken", isOn: $store.settings.autoMemory)
                     .disabled(!store.settings.memoryEnabled)
             } footer: {
-                Text("Die KI kennt diese Fakten in jedem Chat. „Automatisch merken“ lässt nach Antworten ein schnelles Cloud-Modell neue Fakten erkennen – sonst nur, wenn du darum bittest („Merk dir …“).")
+                Text("Lotse kennt diese Fakten in jedem Chat. Sag einfach „Merk dir …“.")
             }
             Section {
                 HStack {
-                    TextField("Neue Erinnerung, z. B. „Ich bin Vegetarier“", text: $newText, axis: .vertical)
+                    TextField("Neue Erinnerung", text: $newText, axis: .vertical)
                     Button {
                         if store.addMemory(newText, source: .user) != nil { newText = ""; Haptics.success(store) }
                     } label: { Image(systemName: "plus.circle.fill").font(.title3) }
@@ -41,8 +41,8 @@ struct MemoryView: View {
             if store.memories.isEmpty {
                 Section {
                     ContentUnavailableView {
-                        VStack(spacing: 12) {
-                            Jelly(size: 52, mood: .sleeping)
+                        VStack(spacing: 14) {
+                            Illustration(kind: .memory).frame(maxWidth: 240)
                             Text("Noch nichts gemerkt")
                         }
                     } description: {
@@ -54,17 +54,11 @@ struct MemoryView: View {
                 Section("\(store.memories.count) Erinnerungen") {
                     ForEach(items) { m in
                         HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: m.source == .user ? "person.fill" : (m.source == .assistant ? "sparkles" : "wand.and.rays"))
-                                .font(.caption)
-                                .foregroundStyle(Theme.inkTertiary)
-                                .frame(width: 16)
-                                .padding(.top, 3)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(m.text).foregroundStyle(m.enabled ? Theme.ink : Theme.inkTertiary)
-                                Text(Fmt.time(m.updatedAt)).font(Typo.caption).foregroundStyle(Theme.inkTertiary)
-                            }
+                            Text(m.text).foregroundStyle(m.enabled ? Theme.ink : Theme.inkTertiary)
                             Spacer()
+                            if !m.enabled { Text("Pausiert").font(Typo.footnote).foregroundStyle(Theme.inkTertiary) }
                         }
+                        .padding(.vertical, 2)
                         .contentShape(Rectangle())
                         .onTapGesture { editing = m }
                         .swipeActions(edge: .trailing) {
@@ -79,7 +73,7 @@ struct MemoryView: View {
             }
         }
         .paperList()
-        .searchable(text: $query, prompt: "Erinnerungen durchsuchen")
+        .modifier(SearchIfMany(query: $query, count: store.memories.count))
         .navigationTitle("Erinnerung")
         .toolbar { SheetCloseToolbar(dismiss: dismiss, isRoot: isSheetRoot) }
         .sheet(item: $editing) { m in
@@ -132,9 +126,10 @@ struct SkillsView: View {
             Section {
                 ForEach(store.skills.filter(\.builtIn)) { row($0) }
             } header: {
-                Text("Eingebaut")
-            } footer: {
-                Text("Skills sind wiederverwendbare Anleitungen. Die KI nutzt sie von selbst, wenn eine Aufgabe passt – oder du schaltest einen mit „/“ im Eingabefeld gezielt ein.")
+                VStack(alignment: .leading, spacing: 18) {
+                    ArtHeader(kind: .skills, text: "Skills sind Anleitungen für wiederkehrende Aufgaben. Die KI nutzt sie von selbst – oder du wählst einen mit „/“ im Eingabefeld.")
+                    Text("Eingebaut")
+                }
             }
         }
         .paperList()
@@ -143,8 +138,8 @@ struct SkillsView: View {
             SheetCloseToolbar(dismiss: dismiss, isRoot: isSheetRoot)
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    Button { editing = Skill(name: "", icon: "sparkles", summary: "", instructions: "") } label: { Label("Leerer Skill", systemImage: "square.and.pencil") }
-                    Button { creatingWithAI = true } label: { Label("Mit KI erstellen", systemImage: "sparkles") }
+                    Button { editing = Skill(name: "", icon: "book.closed", summary: "", instructions: "") } label: { Label("Leerer Skill", systemImage: "square.and.pencil") }
+                    Button { creatingWithAI = true } label: { Label("Mit KI entwerfen", systemImage: "text.badge.plus") }
                 } label: { Image(systemName: "plus") }
                     .accessibilityLabel("Skill hinzufügen")
             }
@@ -163,18 +158,16 @@ struct SkillsView: View {
             Image(systemName: s.icon)
                 .font(.body)
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(s.enabled ? Theme.accent : Theme.inkQuaternary)
+                .foregroundStyle(s.enabled ? Theme.inkSecondary : Theme.inkQuaternary)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(s.name).font(Typo.body).foregroundStyle(s.enabled ? Theme.ink : Theme.inkTertiary)
                 Text(s.summary).font(Typo.footnote).foregroundStyle(Theme.inkTertiary).lineLimit(1)
             }
             Spacer(minLength: 8)
-            Toggle("", isOn: Binding(get: { s.enabled }, set: { v in
-                if let i = store.skills.firstIndex(where: { $0.id == s.id }) { store.skills[i].enabled = v; store.saveSkills() }
-            }))
-            .labelsHidden()
-            .tint(Theme.accent)
+            if !s.enabled {
+                Text("Aus").font(Typo.footnote).foregroundStyle(Theme.inkTertiary)
+            }
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
@@ -183,6 +176,10 @@ struct SkillsView: View {
             if !s.builtIn {
                 Button(role: .destructive) { store.skills.removeAll { $0.id == s.id }; store.saveSkills() } label: { Label("Löschen", systemImage: "trash") }
             }
+            Button {
+                if let i = store.skills.firstIndex(where: { $0.id == s.id }) { store.skills[i].enabled.toggle(); store.saveSkills() }
+            } label: { Label(s.enabled ? "Ausschalten" : "Einschalten", systemImage: s.enabled ? "pause" : "play") }
+                .tint(Theme.accent)
         }
     }
 }
@@ -192,13 +189,15 @@ struct SkillEditor: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
-    static let icons = ["sparkles", "wand.and.stars", "pencil.and.outline", "envelope", "globe", "character.book.closed", "graduationcap", "chevron.left.forwardslash.chevron.right", "ladybug", "photo.artframe", "lightbulb", "scalemass", "magnifyingglass", "airplane", "fork.knife", "rectangle.on.rectangle", "person.2", "shippingbox", "calendar", "chart.bar", "music.note", "gamecontroller", "heart", "leaf", "hammer", "doc.text", "text.quote", "brain", "theatermasks", "list.bullet.clipboard"]
+    static let icons = ["book.closed", "pencil.and.outline", "envelope", "globe", "character.book.closed", "graduationcap", "chevron.left.forwardslash.chevron.right", "ladybug", "photo.artframe", "lightbulb", "scalemass", "magnifyingglass", "airplane", "fork.knife", "rectangle.on.rectangle", "person.2", "shippingbox", "calendar", "chart.bar", "music.note", "gamecontroller", "heart", "leaf", "hammer", "doc.text", "text.quote", "brain", "theatermasks", "list.bullet.clipboard"]
 
     var body: some View {
         Form {
             Section("Allgemein") {
                 TextField("Name", text: $skill.name)
                 TextField("Kurzbeschreibung – wann soll die KI ihn nutzen?", text: $skill.summary, axis: .vertical)
+                Toggle("Aktiv", isOn: $skill.enabled)
+                    .tint(Theme.accent)
             }
             Section("Symbol") {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -284,7 +283,7 @@ struct SkillGeneratorSheet: View {
                 error = "Antwort konnte nicht gelesen werden."
                 return
             }
-            let skill = Skill(name: j["name"]?.string ?? "Neuer Skill", icon: j["icon"]?.string ?? "sparkles",
+            let skill = Skill(name: j["name"]?.string ?? "Neuer Skill", icon: j["icon"]?.string ?? "book.closed",
                               summary: j["summary"]?.string ?? j["description"]?.string ?? "", instructions: j["instructions"]?.string ?? "")
             dismiss()
             try? await Task.sleep(nanoseconds: 400_000_000)
@@ -308,39 +307,42 @@ struct ChainsView: View {
         List {
             Section {
                 ForEach(store.chains) { c in
-                    HStack(spacing: 12) {
-                        Image(systemName: c.icon)
-                            .font(.body)
-                            .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(Theme.accent)
-                            .frame(width: 28)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(c.name).font(Typo.body).foregroundStyle(Theme.ink)
-                            Text("\(c.steps.count) Schritte · \(c.summary)").font(Typo.footnote).foregroundStyle(Theme.inkTertiary).lineLimit(1)
-                        }
-                        Spacer(minLength: 8)
-                        Button {
-                            dismiss()
-                            Task { try? await Task.sleep(nanoseconds: 400_000_000); router.sheet = .chainInput(c.id) }
-                        } label: {
+                    Button {
+                        dismiss()
+                        Task { try? await Task.sleep(nanoseconds: 400_000_000); router.sheet = .chainInput(c.id) }
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: c.icon)
+                                .font(.body)
+                                .symbolRenderingMode(.hierarchical)
+                                .foregroundStyle(Theme.inkSecondary)
+                                .frame(width: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(c.name.replacingOccurrences(of: " → ", with: " · "))
+                                    .font(Typo.body).foregroundStyle(Theme.ink).lineLimit(1)
+                                Text("\(c.steps.count) Schritte · \(c.summary)").font(Typo.footnote).foregroundStyle(Theme.inkTertiary).lineLimit(1)
+                            }
+                            Spacer(minLength: 8)
                             Image(systemName: "play.fill")
-                                .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(Theme.accent)
-                                .frame(width: 32, height: 32)
-                                .background(Theme.accentSoft, in: Circle())
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(Theme.inkTertiary)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("\(c.name) ausführen")
+                        .padding(.vertical, 2)
+                        .contentShape(Rectangle())
                     }
-                    .padding(.vertical, 2)
-                    .contentShape(Rectangle())
-                    .onTapGesture { editing = c }
-                    .swipeActions {
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("\(c.name) ausführen")
+                    .contextMenu {
+                        Button { editing = c } label: { Label("Bearbeiten", systemImage: "pencil") }
                         Button(role: .destructive) { store.chains.removeAll { $0.id == c.id }; store.saveChains() } label: { Label("Löschen", systemImage: "trash") }
                     }
+                    .swipeActions {
+                        Button(role: .destructive) { store.chains.removeAll { $0.id == c.id }; store.saveChains() } label: { Label("Löschen", systemImage: "trash") }
+                        Button { editing = c } label: { Label("Bearbeiten", systemImage: "pencil") }.tint(Theme.accent)
+                    }
                 }
-            } footer: {
-                Text("Eine Kette führt mehrere KI-Schritte nacheinander aus – zum Beispiel schreiben, prüfen und daraus ein Bild malen. Jeder Schritt kann ein anderes Modell nutzen.")
+            } header: {
+                ArtHeader(kind: .chains, text: "Eine Kette führt mehrere KI-Schritte nacheinander aus – schreiben, prüfen, daraus ein Bild malen. Tippen startet sie.")
             }
         }
         .paperList()
@@ -469,5 +471,39 @@ struct ChainInputSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } } }
             .onAppear { input = sessions.current.draft; focused = true }
         }
+    }
+}
+
+/// Suche erst ab zehn Einträgen – vorher wäre sie nur ein zweites Eingabefeld.
+struct SearchIfMany: ViewModifier {
+    @Binding var query: String
+    var count: Int
+    func body(content: Content) -> some View {
+        if count >= 10 {
+            content.searchable(text: $query, prompt: "Durchsuchen")
+        } else {
+            content
+        }
+    }
+}
+
+/// Kleine Grafik mit Erklärsatz als Listenkopf (ersetzt lange Erklärtexte).
+struct ArtHeader: View {
+    var kind: ArtKind
+    var text: String
+    var body: some View {
+        VStack(spacing: 12) {
+            Illustration(kind: kind)
+                .frame(maxWidth: 260)
+            Text(text)
+                .font(Typo.footnote)
+                .foregroundStyle(Theme.inkSecondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 420)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 8)
+        .textCase(nil)
     }
 }

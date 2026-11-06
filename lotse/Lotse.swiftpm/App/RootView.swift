@@ -17,7 +17,7 @@ struct RootView: View {
         ZStack(alignment: .top) {
             if hsc == .regular {
                 NavigationSplitView(columnVisibility: $columns) {
-                    SidebarView(onPick: { })
+                    SidebarView(onPick: { }, showsNewChat: false)
                         .navigationSplitViewColumnWidth(min: 280, ideal: 310, max: 360)
                 } detail: {
                     ChatScreen(showsSidebarButton: false)
@@ -135,6 +135,10 @@ struct SheetHost: View {
             }
         case .mascot:
             JellyShowcase()
+        case .art:
+            IllustrationShowcase()
+        case .intro:
+            IntroTourView()
         case .exportChat(let id):
             if let c = store.conversation(id) {
                 ShareSheet(items: [ChatExport.markdown(c, store: store)])

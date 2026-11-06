@@ -47,7 +47,9 @@ struct ChatView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .defaultScrollAnchor(.bottom)
-            .scrollEdgeEffectStyle(.soft, for: .bottom)
+            // unten kein Kanten-Effekt: er endete über dem Home-Indikator als sichtbare Linie
+            .scrollEdgeEffectHidden(true, for: .bottom)
+            .scrollEdgeEffectStyle(.hard, for: .top)
             .background(AppBackground())
             .safeAreaBar(edge: .bottom, spacing: 0) {
                 VStack(spacing: 10) {
@@ -166,39 +168,38 @@ struct ChatEmptyState: View {
         let action: StarterAction
     }
 
-    /// Vorschläge aus echten Fähigkeiten: Bild, Ketten, Schreiben, Denken.
+    /// Vier Vorschläge aus echten Fähigkeiten.
     private var starters: [Starter] {
-        var out: [Starter] = [
+        [
             Starter(id: "img", symbol: "photo", title: "Bild erzeugen", action: .draft("Erzeuge ein Bild: ")),
             Starter(id: "mail", symbol: "envelope", title: "E-Mail schreiben", action: .draft("Schreib eine freundliche, klare E-Mail an ")),
-            Starter(id: "sum", symbol: "text.page", title: "Zusammenfassen", action: .draft("Fasse das in fünf Punkten zusammen:\n")),
-            Starter(id: "idea", symbol: "lightbulb", title: "Ideen sammeln", action: .draft("Sammle zehn originelle Ideen für ")),
-            Starter(id: "learn", symbol: "graduationcap", title: "Etwas lernen", action: .draft("Erklär mir einfach und mit Beispiel: "))
+            Starter(id: "sum", symbol: "text.alignleft", title: "Zusammenfassen", action: .draft("Fasse das in fünf Punkten zusammen:\n")),
+            Starter(id: "idea", symbol: "lightbulb", title: "Ideen sammeln", action: .draft("Sammle zehn originelle Ideen für "))
         ]
-        if let c = store.chains.first {
-            out.insert(Starter(id: "chain", symbol: c.icon, title: c.name, action: .chain(c.id)), at: 1)
-        }
-        return Array(out.prefix(5))
     }
 
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 8) {
-                LotseMark(size: 54, mood: session.conversation.isIncognito ? .sleeping : .idle)
-                    .padding(.bottom, 2)
+        VStack(alignment: .leading, spacing: 26) {
+            VStack(alignment: .leading, spacing: 10) {
+                LotseMark(size: 76, mood: session.conversation.isIncognito ? .sleeping : .idle)
+                    .padding(.leading, -4)
                 Text(greeting)
                     .font(Typo.greeting)
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(subtitle)
-                    .font(Typo.body)
-                    .foregroundStyle(Theme.inkSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(Typo.body)
+                        .foregroundStyle(Theme.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             if !store.hasAnyModel {
                 setupCard
             } else {
-                FlowLayout(spacing: 8, lineSpacing: 8) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: sizeClass == .regular ? 4 : 2), spacing: 10) {
                     ForEach(Array(starters.enumerated()), id: \.element.id) { i, s in
                         Button {
                             switch s.action {
@@ -210,6 +211,7 @@ struct ChatEmptyState: View {
                             Label(s.title, systemImage: s.symbol)
                                 .font(Typo.subhead.weight(.medium))
                                 .labelStyle(StarterLabelStyle())
+                                .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(StarterStyle())
                         .opacity(appeared ? 1 : 0)
@@ -224,12 +226,11 @@ struct ChatEmptyState: View {
         .onAppear { appeared = true }
     }
 
-    private var subtitle: String {
+    /// Nur zeigen, wenn es etwas Neues sagt (der Modell-Chip steht schon im Eingabefeld).
+    private var subtitle: String? {
         if session.conversation.isIncognito { return "Privater Chat – wird nicht gespeichert und nutzt keine Erinnerung." }
-        guard let m = session.model else { return "Richte zuerst ein Modell ein – das dauert eine Minute." }
-        if m.isApple { return "Apple Intelligence · privat auf diesem Gerät" }
-        if m.isLocal { return "\(store.displayName(m)) · läuft lokal, auch ohne Internet" }
-        return "Womit kann ich helfen?"
+        if session.model == nil { return "Richte zuerst ein Modell ein – das dauert eine Minute." }
+        return nil
     }
 
     private var setupCard: some View {
@@ -254,7 +255,7 @@ struct StarterLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 7) {
             configuration.icon
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.inkSecondary)
                 .imageScale(.medium)
             configuration.title
                 .foregroundStyle(Theme.ink)
@@ -266,7 +267,7 @@ struct StarterStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .padding(.horizontal, 14)
-            .frame(height: 38)
+            .frame(height: 44)
             .background(Capsule().fill(configuration.isPressed ? Theme.accentSoft : Theme.surface))
             .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.75))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)

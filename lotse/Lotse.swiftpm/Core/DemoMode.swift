@@ -19,7 +19,7 @@ enum DemoMode {
     @MainActor
     static func populate(_ store: AppStore) {
         var s = AppSettings()
-        s.onboardingDone = screen != "onboarding"
+        s.onboardingDone = !(screen?.hasPrefix("onboarding") ?? false)
         s.userName = "Nils"
         s.aboutMe = "Entwickler, baut Apps und Spiele."
         s.showTokenStats = true
@@ -86,7 +86,9 @@ enum DemoMode {
     static func route(store: AppStore, sessions: SessionManager, router: AppRouter) {
         guard let screen else { return }
         switch screen {
-        case "empty", "onboarding": sessions.newChat()
+        case "empty": sessions.newChat()
+        case let x where x.hasPrefix("onboarding"): sessions.newChat()
+        case "art": router.sheet = .art
         case "chat", "streaming":
             sessions.open("demo-chat")
             if screen == "streaming" {

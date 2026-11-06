@@ -18,12 +18,14 @@ Voraussetzungen: iPadOS 26 oder neuer, Swift Playgrounds 4.6 oder neuer. Für Ap
 
 ## Erste Schritte
 
+Beim ersten Start führt eine kurze Einführung mit Grafiken durch Lotse (wischen oder „Weiter“, jederzeit „Überspringen“). Danach direkt in den Chat – mit Apple Intelligence, wenn verfügbar. Erneut ansehen: Einstellungen → Erweitert → Über Lotse → Einführung ansehen.
+
 - **Modell wählen**: im Eingabefeld auf den Modellnamen tippen. „Alle Modelle …“ zeigt alles.
 - **Lokales Modell laden**: Seitenleiste → Lokale Modelle → „Qwen3 1.7B“ (Empfohlen) → Laden.
 - **API-Schlüssel**: Einstellungen → Anbieter & Schlüssel → +.
 - **Bild erzeugen**: einfach im Chat darum bitten, oder `+` → Bild erzeugen.
 - **Denken**: `+` → Denken (Kurz / Mittel / Gründlich) – erscheint dann als Chip im Eingabefeld.
-- **Skills / Ketten**: im Eingabefeld `/` tippen.
+- **Skills / Ketten / Bilder / Erinnerung**: Seitenleiste → Bibliothek (vier Kacheln oben). Im Eingabefeld `/` tippen.
 - **Merken**: „Merk dir, dass …“ – verwalten unter Erinnerung.
 - **Ollama / LM Studio im WLAN**: Anbieter hinzufügen, Adresse z. B. `http://192.168.0.10:11434/v1`. Unverschlüsseltes http ist nur für Heimnetz-Adressen freigegeben.
 
