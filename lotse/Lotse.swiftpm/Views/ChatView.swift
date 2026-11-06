@@ -172,8 +172,8 @@ struct ChatEmptyState: View {
     private var starters: [Starter] {
         [
             Starter(id: "img", symbol: "photo", title: "Bild erzeugen", action: .draft("Erzeuge ein Bild: ")),
-            Starter(id: "mail", symbol: "envelope", title: "E-Mail schreiben", action: .draft("Schreib eine freundliche, klare E-Mail an ")),
-            Starter(id: "sum", symbol: "text.alignleft", title: "Zusammenfassen", action: .draft("Fasse das in fünf Punkten zusammen:\n")),
+            Starter(id: "mail", symbol: "envelope", title: "E-Mail", action: .draft("Schreib eine freundliche, klare E-Mail an ")),
+            Starter(id: "sum", symbol: "text.alignleft", title: "Kürzen", action: .draft("Fasse das in fünf Punkten zusammen:\n")),
             Starter(id: "idea", symbol: "lightbulb", title: "Ideen sammeln", action: .draft("Sammle zehn originelle Ideen für "))
         ]
     }
@@ -211,6 +211,8 @@ struct ChatEmptyState: View {
                             Label(s.title, systemImage: s.symbol)
                                 .font(Typo.subhead.weight(.medium))
                                 .labelStyle(StarterLabelStyle())
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(StarterStyle())
@@ -266,7 +268,7 @@ struct StarterLabelStyle: LabelStyle {
 struct StarterStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 12)
             .frame(height: 44)
             .background(Capsule().fill(configuration.isPressed ? Theme.accentSoft : Theme.surface))
             .overlay(Capsule().strokeBorder(Theme.hairline, lineWidth: 0.75))

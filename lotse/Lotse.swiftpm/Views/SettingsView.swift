@@ -29,7 +29,7 @@ struct SettingsView: View {
             }
 
             Section {
-                nav("Standardmodell", "star", detail: store.displayName(store.effectiveDefaultModel)) { DefaultModelsView() }
+                nav("Standardmodell", "star", detail: store.effectiveDefaultModel?.isApple == true ? "Apple" : store.displayName(store.effectiveDefaultModel)) { DefaultModelsView() }
                 nav("Anbieter & Schlüssel", "key", detail: providerDetail) { ProvidersView() }
                 nav("Lokale Modelle", "cpu", detail: localDetail) { LocalModelsView() }
                 nav("Apple Intelligence", "apple.intelligence", detail: AppleIntelligence.isAvailable ? "Bereit" : "Nicht verfügbar") { AppleSettingsView() }

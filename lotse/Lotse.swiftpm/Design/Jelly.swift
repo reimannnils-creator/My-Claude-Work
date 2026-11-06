@@ -25,7 +25,8 @@ struct Jelly: View {
         TimelineView(.animation(minimumInterval: 1.0 / fps, paused: !live)) { timeline in
             let t = live ? timeline.date.timeIntervalSinceReferenceDate : 0
             Canvas { ctx, canvasSize in
-                JellyPainter(mood: mood, tint: tint, eye: eye, tentacle: tentacle ?? tint.opacity(0.78))
+                // deckende Tentakelfarbe: halbtransparente Segmente würden an den Gelenken dunkle Punkte bilden
+                JellyPainter(mood: mood, tint: tint, eye: eye, tentacle: tentacle ?? (tint == Theme.accent ? Color(hex: 0x4A628C) : tint))
                     .draw(in: &ctx, size: canvasSize, time: t)
             }
         }
@@ -66,8 +67,10 @@ struct JellyPainter {
         let yb = y0 + bh
 
         // Tentakel (hinter der Glocke), zur Spitze hin dünner
-        let xs: [Double] = [-0.30, -0.10, 0.10, 0.30]
-        let lens: [Double] = [0.34, 0.42, 0.40, 0.33]
+        // klein (unter 28 pt): drei Tentakel, damit es nicht unruhig wirkt
+        let small = w < 28
+        let xs: [Double] = small ? [-0.24, 0, 0.24] : [-0.30, -0.10, 0.10, 0.30]
+        let lens: [Double] = small ? [0.34, 0.40, 0.34] : [0.34, 0.42, 0.40, 0.33]
         for (i, f) in xs.enumerated() {
             let x0 = cx + bw * f
             let len = h * lens[i] * (1 - 0.06 * pulse) * (mood == .sad ? 0.9 : 1)
@@ -83,7 +86,7 @@ struct JellyPainter {
                 seg.move(to: prev)
                 seg.addLine(to: p)
                 ctx.stroke(seg, with: .color(tentacle),
-                           style: StrokeStyle(lineWidth: w * 0.056 * (1 - 0.5 * s), lineCap: .round, lineJoin: .round))
+                           style: StrokeStyle(lineWidth: w * (small ? 0.075 : 0.056) * (1 - 0.5 * s), lineCap: .round, lineJoin: .round))
                 prev = p
             }
         }
@@ -109,9 +112,6 @@ struct JellyPainter {
         bell.closeSubpath()
         ctx.fill(bell, with: .color(tint))
 
-        // dezenter Glanz oben links
-        let gloss = Path(ellipseIn: CGRect(x: cx - bw * 0.31, y: y0 + bh * 0.17, width: bw * 0.15, height: bh * 0.11))
-        ctx.fill(gloss, with: .color(.white.opacity(0.2)))
 
         // Augen – groß, tief sitzend (Kindchenschema), mit gelegentlichem Blinzeln
         var ey = y0 + bh * 0.63

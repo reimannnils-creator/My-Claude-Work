@@ -174,7 +174,11 @@ final class AppStore {
 
     // MARK: Anbieter
 
-    func apiKey(for p: ProviderConfig) -> String? { Keychain.get(p.keychainAccount) }
+    func apiKey(for p: ProviderConfig) -> String? {
+        // Vorführ-Screenshots im Simulator: dort fehlt die Schlüsselbund-Berechtigung
+        if DemoMode.isActive && p.id.hasPrefix("demo-") { return "demo" }
+        return Keychain.get(p.keychainAccount)
+    }
 
     func provider(_ id: String) -> ProviderConfig? { providers.first { $0.id == id } }
 

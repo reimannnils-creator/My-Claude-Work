@@ -117,7 +117,7 @@ struct ImageStudioView: View {
                 } else {
                     option("Format") {
                         ForEach(ImageAspect.allCases, id: \.self) { a in
-                            ChoiceChip(title: a.label, symbol: a.symbol, selected: aspect == a) {
+                            ChoiceChip(title: a == .square ? "Quadrat" : (a == .portrait ? "Hoch" : "Quer"), symbol: a.symbol, selected: aspect == a) {
                                 withAnimation(Theme.quick) { aspect = a }
                             }
                         }

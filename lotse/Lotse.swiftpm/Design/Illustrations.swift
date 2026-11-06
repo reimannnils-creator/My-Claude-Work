@@ -834,9 +834,9 @@ private struct ArtChainsScene: View {
                 Capsule().fill(Theme.accentLine).artFrame(g, 20, 6)
             }
         case 1:
-            ArtSparkleShape()
+            ArtMountainShape()
                 .fill(Theme.accentMid)
-                .artFrame(g, 20, 20)
+                .artFrame(g, 26, 16)
         default:
             ArtCheckShape()
                 .stroke(Color.white, style: StrokeStyle(lineWidth: g.s(3.4), lineCap: .round, lineJoin: .round))
@@ -859,24 +859,21 @@ private struct ArtSkillsScene: View {
             pencil
             magnifier
             tray
-            ArtTwinkle(g: g, t: t, x: 208, y: 84, size: 10, phase: 1.2)
-            ArtTwinkle(g: g, t: t, x: 264, y: 70, size: 8, phase: 3.0)
             Jelly(size: g.s(100), mood: .happy, animated: live)
                 .artPlace(g, 116, 152)
         }
     }
 
-    /// Zauberstab mit Vier-Zacken-Stern.
+    /// Stift mit runder Spitze (bewusst kein Zauberstab mit Funkeln).
     private var wand: some View {
         ZStack {
             ArtSegmentShape(a: g.pt(250, 206), b: g.pt(238, 120))
                 .stroke(Theme.accentMid, style: StrokeStyle(lineWidth: g.s(6), lineCap: .round))
-            ArtSparkleShape()
+            Circle()
                 .fill(Theme.accent)
-                .artFrame(g, 30, 30)
-                .scaleEffect(0.92 + 0.08 * ArtMotion.wave(t, period: 2.6))
-                .rotationEffect(.degrees(6 * Double(ArtMotion.wave(t, period: 5.2))))
-                .artPlace(g, 236, 104)
+                .artFrame(g, 20, 20)
+                .scaleEffect(0.94 + 0.06 * ArtMotion.wave(t, period: 2.6))
+                .artPlace(g, 237, 110)
         }
     }
 

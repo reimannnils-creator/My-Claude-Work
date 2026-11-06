@@ -201,12 +201,12 @@ struct IntroPageView: View {
     var body: some View {
         GeometryReader { geo in
             VStack(spacing: 0) {
-                Spacer(minLength: 8)
+                Spacer(minLength: 0)
                 Illustration(kind: page.art, animated: active)
-                    .frame(maxWidth: min(geo.size.width - 40, 440))
+                    .frame(maxWidth: min(geo.size.width - 24, 560))
                     .scaleEffect(shown || reduceMotion ? 1 : 0.94)
                     .opacity(shown || reduceMotion ? 1 : 0)
-                Spacer(minLength: 20)
+                    .padding(.bottom, 28)
                 VStack(spacing: 12) {
                     Text(page.title)
                         .font(.system(.largeTitle, design: .serif, weight: .medium))
@@ -224,7 +224,8 @@ struct IntroPageView: View {
                 .padding(.horizontal, 28)
                 .offset(y: shown || reduceMotion ? 0 : 10)
                 .opacity(shown || reduceMotion ? 1 : 0)
-                Spacer(minLength: 12)
+                Spacer(minLength: 0)
+                Spacer(minLength: 0)
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
