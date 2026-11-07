@@ -1,0 +1,115 @@
+name: Lotse IPA
+# Startet, wenn lotse_ipa.py einen Tag "lotse-ipa-b<Build>-<Modus>" anlegt.
+# Modus: ipa (signierte IPA), upload (signierte IPA + TestFlight-Upload), unsigned (unsignierte IPA, ohne Schlüssel)
+on:
+  push:
+    tags: [ 'lotse-ipa-*' ]
+env:
+  APP_DIR: lotse/Lotse.swiftpm
+  SCHEME: Lotse
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select newest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          echo "Using $XC"; sudo xcode-select -s "$XC"; xcodebuild -version
+      - name: Parameter aus dem Tag
+        id: p
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          BUILD=$(echo "$TAG" | sed -E 's/^lotse-ipa-b([0-9]+)-.*$/\1/')
+          MODE=$(echo "$TAG" | sed -E 's/^lotse-ipa-b[0-9]+-([a-z]+)$/\1/')
+          case "$MODE" in ipa|upload|unsigned) ;; *) echo "Unbekannter Modus: $MODE"; exit 1;; esac
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"; echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "Build-Nummer $BUILD, Modus $MODE"
+      - name: App-Daten setzen (Bundle-ID, Team, Build-Nummer, Export-Hinweis)
+        env:
+          TEAM: ${{ secrets.ASC_TEAM_ID }}
+          BUNDLE: ${{ secrets.LOTSE_BUNDLE_ID }}
+        run: |
+          cd "$APP_DIR"
+          [ -n "$BUNDLE" ] && sed -i '' -E "s/bundleIdentifier: \"[^\"]*\"/bundleIdentifier: \"$BUNDLE\"/" Package.swift
+          [ -n "$TEAM" ] && sed -i '' -E "s/teamIdentifier: \"[^\"]*\"/teamIdentifier: \"$TEAM\"/" Package.swift
+          sed -i '' -E "s/bundleVersion: \"[^\"]*\"/bundleVersion: \"${{ steps.p.outputs.build }}\"/" Package.swift
+          # nur Standard-HTTPS -> von der Exportkontrolle ausgenommen; spart die Frage in TestFlight
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" Resources/AppInfo.plist || true
+          grep -E "bundleIdentifier|teamIdentifier|bundleVersion|displayVersion" Package.swift
+      - name: Signierte IPA bauen
+        if: steps.p.outputs.mode != 'unsigned'
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.ASC_TEAM_ID }}
+        run: |
+          set -o pipefail
+          if [ -z "$P8" ] || [ -z "$KEY_ID" ] || [ -z "$ISSUER" ] || [ -z "$TEAM" ]; then
+            echo "FEHLER: Schlüssel-Secrets fehlen (ASC_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID, ASC_TEAM_ID)."; exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/keys"
+          KEY="$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8"
+          echo "$P8" | base64 --decode > "$KEY"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          cd "$APP_DIR"
+          xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS' -configuration Release \
+            -archivePath "$RUNNER_TEMP/Lotse.xcarchive" -derivedDataPath "$RUNNER_TEMP/dd" "${AUTH[@]}" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic archive 2>&1 | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)|Signing Identity|Provisioning Profile" | head -100
+          opts() {
+            cat > "$RUNNER_TEMP/export-$1.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>$1</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          EOF
+          }
+          opts export
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Lotse.xcarchive" -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/export-export.plist" "${AUTH[@]}" 2>&1 | tail -30
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "$RUNNER_TEMP/export/"*.ipa "$RUNNER_TEMP/out/Lotse-${{ steps.p.outputs.build }}.ipa"
+          if [ "${{ steps.p.outputs.mode }}" = "upload" ]; then
+            opts upload
+            xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Lotse.xcarchive" -exportPath "$RUNNER_TEMP/upload" \
+              -exportOptionsPlist "$RUNNER_TEMP/export-upload.plist" "${AUTH[@]}" 2>&1 | tail -30
+            echo "Upload zu App Store Connect abgeschlossen (Verarbeitung für TestFlight dauert meist 5–30 Minuten)."
+          fi
+          rm -f "$KEY"
+          ls -la "$RUNNER_TEMP/out"
+      - name: Unsignierte IPA bauen
+        if: steps.p.outputs.mode == 'unsigned'
+        run: |
+          set -o pipefail
+          cd "$APP_DIR"
+          xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS' -configuration Release \
+            -archivePath "$RUNNER_TEMP/Lotse.xcarchive" -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive 2>&1 | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" | head -100
+          APP=$(find "$RUNNER_TEMP/Lotse.xcarchive/Products/Applications" -name "*.app" -maxdepth 1 | head -1)
+          mkdir -p "$RUNNER_TEMP/pkg/Payload" "$RUNNER_TEMP/out"
+          cp -R "$APP" "$RUNNER_TEMP/pkg/Payload/"
+          (cd "$RUNNER_TEMP/pkg" && zip -qry "$RUNNER_TEMP/out/Lotse-${{ steps.p.outputs.build }}-unsigned.ipa" Payload)
+          ls -la "$RUNNER_TEMP/out"
+      - name: Protokoll bei Fehler
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lotse-ipa-log
+          path: ${{ runner.temp }}/archive.log
+          retention-days: 3
+          if-no-files-found: ignore
+      - name: IPA bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: lotse-ipa
+          path: ${{ runner.temp }}/out/*.ipa
+          retention-days: 3
+          if-no-files-found: error
