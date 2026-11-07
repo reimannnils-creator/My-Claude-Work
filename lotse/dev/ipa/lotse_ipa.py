@@ -132,7 +132,7 @@ class GitHub:
         except urllib.error.HTTPError as e:
             msg = e.read().decode(errors="replace")[:300]
             raise SystemExit(f"GitHub-Fehler {e.code} bei {method} {path}: {msg}\n"
-                             "Prüfe Token-Rechte: Actions, Secrets, Contents (je Lesen+Schreiben).")
+                             "Prüfe Token-Rechte: Actions, Secrets, Contents, Workflows (je Lesen+Schreiben).")
         if raw: return payload
         return json.loads(payload) if payload else {}
 
