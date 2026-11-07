@@ -60,8 +60,8 @@ jobs:
           if [ -z "$P8" ] || [ -z "$KEY_ID" ] || [ -z "$ISSUER" ] || [ -z "$TEAM" ]; then
             echo "FEHLER: Schlüssel-Secrets fehlen (P8KEY, KEYID, ISSUERID, TEAMID)."; exit 1
           fi
-          mkdir -p "$RUNNER_TEMP/keys"
-          KEY="$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8"
+          W="$RUNNER_TEMP/sign"; mkdir -p "$W"
+          KEY="$W/AuthKey_$KEY_ID.p8"
           # .p8 als Text (PEM) oder Base64 – beides geht
           if printf '%s' "$P8" | grep -q "BEGIN PRIVATE KEY"; then
             printf '%s\n' "$P8" > "$KEY"
@@ -69,11 +69,37 @@ jobs:
             printf '%s' "$P8" | base64 --decode > "$KEY"
           fi
           grep -q "BEGIN PRIVATE KEY" "$KEY" || { echo "FEHLER: P8KEY ist weder PEM-Text noch gültiges Base64."; exit 1; }
-          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          export ASC_KEY_FILE="$KEY" ASC_KEY_ID="$KEY_ID" ASC_ISSUER_ID="$ISSUER"
+
+          # Zertifikat + App-Store-Profil über die API (keine registrierten Geräte nötig)
+          python3 -m venv "$W/venv" && "$W/venv/bin/pip" install -q pyjwt cryptography
+          BUNDLE=$(grep -E 'bundleIdentifier:' "$APP_DIR/Package.swift" | sed -E 's/.*"([^"]+)".*/\1/')
+          "$W/venv/bin/python" lotse/dev/ipa/asc_sign.py prepare "$BUNDLE" "$W"
+          PROFILE_NAME=$(python3 -c "import json;print(json.load(open('$W/state.json'))['profile_name'])")
+          PROFILE_UUID=$(python3 -c "import json;print(json.load(open('$W/state.json'))['profile_uuid'])")
+
+          # eigener Schlüsselbund nur für diesen Lauf
+          KC="$W/build.keychain-db"; PW=$(uuidgen)
+          security create-keychain -p "$PW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$PW" "$KC"
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          curl -fsSL -o "$W/wwdr.cer" https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer && security import "$W/wwdr.cer" -k "$KC" >/dev/null 2>&1 || true
+          /usr/bin/openssl x509 -inform DER -in "$W/dist.cer" -out "$W/dist.pem"
+          /usr/bin/openssl pkcs12 -export -inkey "$W/dist.key" -in "$W/dist.pem" -out "$W/dist.p12" -passout pass:"$PW"
+          security import "$W/dist.p12" -k "$KC" -P "$PW" -T /usr/bin/codesign -T /usr/bin/security >/dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$PW" "$KC" >/dev/null
+          security find-identity -v -p codesigning "$KC" | sed -E 's/[0-9A-F]{40}/<id>/'
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d"; cp "$W/profile.mobileprovision" "$d/$PROFILE_UUID.mobileprovision"
+          done
+
           cd "$APP_DIR"
           xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS' -configuration Release \
-            -archivePath "$RUNNER_TEMP/Lotse.xcarchive" -derivedDataPath "$RUNNER_TEMP/dd" "${AUTH[@]}" \
-            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic archive 2>&1 | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)|Signing Identity|Provisioning Profile" | head -100
+            -archivePath "$RUNNER_TEMP/Lotse.xcarchive" -derivedDataPath "$RUNNER_TEMP/dd" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" OTHER_CODE_SIGN_FLAGS="--keychain $KC" \
+            archive 2>&1 | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" | head -100
           opts() {
             cat > "$RUNNER_TEMP/export-$1.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
@@ -82,25 +108,32 @@ jobs:
             <key>method</key><string>app-store-connect</string>
             <key>destination</key><string>$1</string>
             <key>teamID</key><string>$TEAM</string>
-            <key>signingStyle</key><string>automatic</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>$BUNDLE</key><string>$PROFILE_NAME</string></dict>
             <key>manageAppVersionAndBuildNumber</key><false/>
             <key>uploadSymbols</key><true/>
           </dict></plist>
           EOF
           }
+          AUTH=(-authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
           opts export
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Lotse.xcarchive" -exportPath "$RUNNER_TEMP/export" \
-            -exportOptionsPlist "$RUNNER_TEMP/export-export.plist" "${AUTH[@]}" 2>&1 | tail -30
+            -exportOptionsPlist "$RUNNER_TEMP/export-export.plist" 2>&1 | tee -a "$RUNNER_TEMP/archive.log" | tail -30
           mkdir -p "$RUNNER_TEMP/out"
           cp "$RUNNER_TEMP/export/"*.ipa "$RUNNER_TEMP/out/Lotse-${{ steps.p.outputs.build }}.ipa"
           if [ "${{ steps.p.outputs.mode }}" = "upload" ]; then
             opts upload
             xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Lotse.xcarchive" -exportPath "$RUNNER_TEMP/upload" \
-              -exportOptionsPlist "$RUNNER_TEMP/export-upload.plist" "${AUTH[@]}" 2>&1 | tail -30
+              -exportOptionsPlist "$RUNNER_TEMP/export-upload.plist" "${AUTH[@]}" 2>&1 | tee -a "$RUNNER_TEMP/archive.log" | tail -30
             echo "Upload zu App Store Connect abgeschlossen (Verarbeitung für TestFlight dauert meist 5–30 Minuten)."
           fi
-          rm -f "$KEY"
           ls -la "$RUNNER_TEMP/out"
+      - name: Schlüssel vom Runner entfernen
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/sign/build.keychain-db" ] && security delete-keychain "$RUNNER_TEMP/sign/build.keychain-db" || true
+          rm -rf "$RUNNER_TEMP/sign"
       - name: Unsignierte IPA bauen
         if: steps.p.outputs.mode == 'unsigned'
         run: |
