@@ -11,7 +11,7 @@ env:
   SCHEME: Lotse
 jobs:
   ipa:
-    if: startsWith(github.ref, 'refs/tags/lotse-ipa-') || contains(github.event.head_commit.message, '[ipa-unsigned]')
+    if: startsWith(github.ref, 'refs/tags/lotse-ipa-') || contains(github.event.head_commit.message, '[ipa-unsigned]') || contains(github.event.head_commit.message, '[ipa-signed]') || contains(github.event.head_commit.message, '[ipa-upload]')
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
@@ -20,11 +20,17 @@ jobs:
         run: |
           XC=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
           echo "Using $XC"; sudo xcode-select -s "$XC"; xcodebuild -version
-      - name: Parameter aus dem Tag
+      - name: Parameter aus Tag oder Commit-Nachricht
         id: p
+        env:
+          MSG: ${{ github.event.head_commit.message }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then TAG="lotse-ipa-b$(date -u +%y%m%d%H%M)-unsigned"; fi
+          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then
+            M=unsigned
+            case "$MSG" in *"[ipa-upload]"*) M=upload;; *"[ipa-signed]"*) M=ipa;; esac
+            TAG="lotse-ipa-b$(date -u +%y%m%d%H%M)-$M"
+          fi
           BUILD=$(echo "$TAG" | sed -E 's/^lotse-ipa-b([0-9]+)-.*$/\1/')
           MODE=$(echo "$TAG" | sed -E 's/^lotse-ipa-b[0-9]+-([a-z]+)$/\1/')
           case "$MODE" in ipa|upload|unsigned) ;; *) echo "Unbekannter Modus: $MODE"; exit 1;; esac
@@ -32,7 +38,7 @@ jobs:
           echo "Build-Nummer $BUILD, Modus $MODE"
       - name: App-Daten setzen (Bundle-ID, Team, Build-Nummer, Export-Hinweis)
         env:
-          TEAM: ${{ secrets.ASC_TEAM_ID }}
+          TEAM: ${{ secrets.TEAMID || secrets.ASC_TEAM_ID }}
           BUNDLE: ${{ secrets.LOTSE_BUNDLE_ID }}
         run: |
           cd "$APP_DIR"
@@ -45,18 +51,24 @@ jobs:
       - name: Signierte IPA bauen
         if: steps.p.outputs.mode != 'unsigned'
         env:
-          P8: ${{ secrets.ASC_KEY_P8 }}
-          KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
-          TEAM: ${{ secrets.ASC_TEAM_ID }}
+          P8: ${{ secrets.P8KEY || secrets.ASC_KEY_P8 }}
+          KEY_ID: ${{ secrets.KEYID || secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ISSUERID || secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.TEAMID || secrets.ASC_TEAM_ID }}
         run: |
           set -o pipefail
           if [ -z "$P8" ] || [ -z "$KEY_ID" ] || [ -z "$ISSUER" ] || [ -z "$TEAM" ]; then
-            echo "FEHLER: Schlüssel-Secrets fehlen (ASC_KEY_P8, ASC_KEY_ID, ASC_ISSUER_ID, ASC_TEAM_ID)."; exit 1
+            echo "FEHLER: Schlüssel-Secrets fehlen (P8KEY, KEYID, ISSUERID, TEAMID)."; exit 1
           fi
           mkdir -p "$RUNNER_TEMP/keys"
           KEY="$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8"
-          echo "$P8" | base64 --decode > "$KEY"
+          # .p8 als Text (PEM) oder Base64 – beides geht
+          if printf '%s' "$P8" | grep -q "BEGIN PRIVATE KEY"; then
+            printf '%s\n' "$P8" > "$KEY"
+          else
+            printf '%s' "$P8" | base64 --decode > "$KEY"
+          fi
+          grep -q "BEGIN PRIVATE KEY" "$KEY" || { echo "FEHLER: P8KEY ist weder PEM-Text noch gültiges Base64."; exit 1; }
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
           cd "$APP_DIR"
           xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS' -configuration Release \
