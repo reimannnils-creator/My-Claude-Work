@@ -65,7 +65,7 @@ def prepare(bundle, work):
     cert = call("POST", "/certificates", {"data": {"type": "certificates", "attributes": {
         "certificateType": "DISTRIBUTION", "csrContent": open(csr).read()}}})["data"]
     open(os.path.join(work, "dist.cer"), "wb").write(base64.b64decode(cert["attributes"]["certificateContent"]))
-    print(f"Zertifikat erstellt: {cert['attributes'].get('name')} ({cert['id']})")
+    print("Apple-Distribution-Zertifikat erstellt.")
     state = {"certificate": cert["id"]}
     json.dump(state, open(os.path.join(work, "state.json"), "w"))
 
