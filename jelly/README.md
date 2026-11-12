@@ -58,7 +58,10 @@ GIF-Frames). Ablauf und Gesamtdauer sind exakt gleich wie im Original.
 | `Jelly-Walking.gif` | `Clawd-Walking.gif` | 28 |
 | `Jelly-Waving.gif` | `Clawd-Waving.gif` | 17 |
 
-`vorschau/` enthält 4K-Übersichten (3840×2160) mit je 4 Frames pro Animation.
+`jelly-alle.zip` enthält alle 20 Dateien.
+`vorschau/jelly-viewer.html` ist eine eigenständige Ansicht (ohne Internet) mit
+Einzel-Download, Auswahl und ZIP-Export.
+`vorschau/` enthält außerdem 4K-Übersichten (3840×2160) mit je 4 Frames pro Animation.
 
 Nicht enthalten: die beiden Lottie-Dateien (`Clawd-Laptop`, `Clawd-Soccer`),
 da es hier nur um die GIFs geht. Soccer gibt es als GIF.
