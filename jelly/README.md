@@ -24,9 +24,9 @@ weil die Helligkeit jedes Pixels relativ zum Körperton erhalten wird.
 
 | Rolle | Farbe |
 |---|---|
-| Körper | `#58C478` (88, 196, 120) |
-| Schatten / Schirmsaum | `#2E8C52` (46, 140, 82) |
-| Glanzpunkt | `#C4F2CE` (196, 242, 206) |
+| Körper | `#96CE40` (150, 206, 64) |
+| Schatten / Schirmsaum | `#5C9422` (92, 148, 34) |
+| Glanzpunkt | `#E8F8B0` (232, 248, 176) |
 | Augen | unverändert (`#000000`, Micro: `#2A1F1B`) |
 
 ## Dateien

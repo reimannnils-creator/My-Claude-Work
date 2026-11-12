@@ -18,9 +18,9 @@ from PIL import Image, ImageSequence
 BODY = np.array([217, 119, 87])
 
 # Jelly-Palette
-G_MAIN = np.array([88, 196, 120])      # Koerper
-G_DARK = np.array([46, 140, 82])       # Schattierung / Schirmsaum
-G_LIGHT = np.array([196, 242, 206])    # Glanzpunkt
+G_MAIN = np.array([150, 206, 64])      # Koerper (gelbgruen)
+G_DARK = np.array([92, 148, 34])       # Schattierung / Schirmsaum
+G_LIGHT = np.array([232, 248, 176])    # Glanzpunkt
 
 T, B, K, S, P = 0, 1, 2, 3, 4          # Zellklassen
 
