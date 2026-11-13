@@ -377,6 +377,7 @@ a{color:var(--link)}
 <div class="toasts" id="toasts"></div>
 <input type="file" id="fileIn" hidden multiple>
 
+<script src="templates/three-d-stage.js"></script>
 <script>
 (() => {
 'use strict';
@@ -874,7 +875,7 @@ h1{grid-column:1/-1;font-weight:400;font-size:44px;letter-spacing:-.02em;border-
 h3{font:600 12px system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}.side p,.main p{font-size:15px;line-height:1.6;margin-bottom:14px}.main b{font-weight:500;font-size:18px;display:block}.main small{color:var(--muted);font:13px system-ui}
 .sk{display:flex;flex-wrap:wrap;gap:6px}.sk i{font:12px system-ui;font-style:normal;border:1px solid var(--line);padding:3px 9px;border-radius:99px}`,
   `<div class="r"><h1>${esc(t)}<small>Product designer</small></h1><div class="side rv"><h3>Contact</h3><p>name@example.com<br>+00 000 000 00</p><h3>Skills</h3><div class="sk"><i>Research</i><i>Prototyping</i><i>Systems</i><i>Motion</i></div></div><div class="main rv"><h3>Experience</h3><p><b>Senior Designer, Studio One</b><small>2022 — now</small><br>Placeholder text about responsibilities and results.</p><p><b>Designer, Agency Two</b><small>2019 — 2022</small><br>Placeholder text about responsibilities and results.</p><h3>Education</h3><p><b>BA Design</b><small>2015 — 2019</small></p></div></div>`);
-PG.cube = t => shell(t, `body{height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--accent) 14%,var(--paper)),var(--paper) 70%);overflow:hidden}
+PG.cubeInline = t => shell(t, `body{height:100vh;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--accent) 14%,var(--paper)),var(--paper) 70%);overflow:hidden}
 .sc{perspective:900px}.cb{width:180px;height:180px;position:relative;transform-style:preserve-3d;animation:rot 12s linear infinite}
 .cb div{position:absolute;inset:0;border:2px solid var(--ink);background:color-mix(in srgb,var(--accent) 70%,transparent);display:grid;place-items:center;font:500 22px Georgia,serif;color:#fff;backface-visibility:visible}
 .cb div:nth-child(1){transform:translateZ(90px)}.cb div:nth-child(2){transform:rotateY(180deg) translateZ(90px)}.cb div:nth-child(3){transform:rotateY(90deg) translateZ(90px)}.cb div:nth-child(4){transform:rotateY(-90deg) translateZ(90px)}.cb div:nth-child(5){transform:rotateX(90deg) translateZ(90px)}.cb div:nth-child(6){transform:rotateX(-90deg) translateZ(90px)}
@@ -895,6 +896,8 @@ PG.type = t => shell(t, `body{padding:7vh 6vw}.top{display:grid;grid-template-co
 .sw{display:grid;grid-template-columns:repeat(4,1fr);height:140px;border-radius:var(--radius);overflow:hidden;margin-bottom:6vh}.sw div{display:flex;align-items:flex-end;padding:12px;font:12px ui-monospace,monospace;color:#fff}
 .sp{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:30px}.sp h3{font:600 12px system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}.sp p{font-size:20px;line-height:1.5}.sp .s{font-family:system-ui,sans-serif;font-size:16px}`,
   `<div class="top"><div class="aa rv">Aa</div><h1 class="rv">${esc(t)}</h1></div><div class="sw rv"><div style="background:var(--accent)">ACCENT</div><div style="background:var(--ink)">INK</div><div style="background:#8a867e">MUTED</div><div style="background:var(--paper);color:var(--ink)">PAPER</div></div><div class="sp"><div class="rv"><h3>Heading · Serif</h3><p>The quick brown fox jumps over the lazy dog.</p></div><div class="rv"><h3>Body · Sans</h3><p class="s">The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs.</p></div></div>`);
+/* Template-Dateien (templates/*.js) haben Vorrang; fehlen sie, gilt der eingebaute Fallback */
+PG.cube = t => (window.JellyTemplates && window.JellyTemplates.threeDStage) ? window.JellyTemplates.threeDStage.page(shell, esc, t) : PG.cubeInline(t);
 function makePage(tpl, title, headline) { return (PG[tpl] || PG.blank)(title, headline); }
 
 /* Mini-Vorschau für die Projektliste */

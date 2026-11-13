@@ -22,3 +22,8 @@ Maskottchen und Name: **Jelly** (Körper `#96CE40`, Schatten `#5C9422`). Dark- u
 | --- | --- |
 | `jelly.html` | die komplette App (HTML, CSS, JavaScript, eingebettetes Logo und die wichtigsten Maskottchen-GIFs) |
 | `jelly-assets/` | zugeschnittene Jelly-Animationen; ein Klick auf das Logo zeigt eine zufällige |
+| `templates/three-d-stage.js` | Template-Datei für „3D object“: 3D-Bühne zum Ziehen (Orbit), Zoomen und Umschalten der Form. Fehlt die Datei, nutzt `jelly.html` den eingebauten Fallback |
+
+### Eigene Template-Dateien
+
+Lege eine Datei in `templates/` an, die sich registriert (`window.JellyTemplates.meinName = { page(shell, esc, title) { … } }`), und binde sie in `jelly.html` per `<script src="templates/meinName.js">` ein. Als Vorbild dient `three-d-stage.js`.
