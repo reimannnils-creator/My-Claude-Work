@@ -328,6 +328,7 @@ a{color:var(--link)}
 .comp.out{opacity:0}
 .comp span{background:var(--panel);border:1px solid var(--line-2);border-radius:12px 12px 12px 2px;padding:7px 12px;font-size:13px;box-shadow:var(--shadow);margin-bottom:10px;white-space:nowrap}
 .send:not([disabled]):hover{background:#a6dd4f}
+.sq.on{border-color:var(--accent);color:var(--accent-fg);font-weight:600;font-size:12.5px}
 
 .banner>span:first-child{color:var(--accent-fg);display:flex}
 .banner .chip{background:var(--panel);border:1px solid var(--line)}
@@ -378,6 +379,12 @@ a{color:var(--link)}
 <input type="file" id="fileIn" hidden multiple>
 
 <script src="templates/three-d-stage.js"></script>
+<script src="templates/mobile-app.js"></script>
+<script src="templates/color-type.js"></script>
+<script src="templates/slides-deck.js"></script>
+<script src="templates/animation-stage.js"></script>
+<script src="templates/resume-page.js"></script>
+<script src="templates/email-page.js"></script>
 <script>
 (() => {
 'use strict';
@@ -897,7 +904,14 @@ PG.type = t => shell(t, `body{padding:7vh 6vw}.top{display:grid;grid-template-co
 .sp{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:30px}.sp h3{font:600 12px system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}.sp p{font-size:20px;line-height:1.5}.sp .s{font-family:system-ui,sans-serif;font-size:16px}`,
   `<div class="top"><div class="aa rv">Aa</div><h1 class="rv">${esc(t)}</h1></div><div class="sw rv"><div style="background:var(--accent)">ACCENT</div><div style="background:var(--ink)">INK</div><div style="background:#8a867e">MUTED</div><div style="background:var(--paper);color:var(--ink)">PAPER</div></div><div class="sp"><div class="rv"><h3>Heading · Serif</h3><p>The quick brown fox jumps over the lazy dog.</p></div><div class="rv"><h3>Body · Sans</h3><p class="s">The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs.</p></div></div>`);
 /* Template-Dateien (templates/*.js) haben Vorrang; fehlen sie, gilt der eingebaute Fallback */
-PG.cube = t => (window.JellyTemplates && window.JellyTemplates.threeDStage) ? window.JellyTemplates.threeDStage.page(shell, esc, t) : PG.cubeInline(t);
+const PG_BUILTIN = Object.assign({}, PG);
+[['cube', 'threeDStage'], ['mobile', 'mobileApp'], ['type', 'colorType'], ['slides', 'slidesDeck'], ['anim', 'animationStage'], ['resume', 'resumePage'], ['email', 'emailPage']].forEach(([k, n]) => {
+  PG[k] = (t, hl) => {
+    const m = window.JellyTemplates && window.JellyTemplates[n];
+    try { if (m) return m.page(shell, esc, t, hl); } catch (e) { console.error('template ' + n, e); }
+    return (k === 'cube' ? PG.cubeInline : PG_BUILTIN[k])(t, hl);
+  };
+});
 function makePage(tpl, title, headline) { return (PG[tpl] || PG.blank)(title, headline); }
 
 /* Mini-Vorschau für die Projektliste */
@@ -1302,13 +1316,13 @@ function showProject(p) {
         <div class="c-top"><button data-act="cDs" id="cDs"></button>${keyChip()}<button data-act="dsInfo" title="Design system details" class="icon-btn" style="width:24px;height:24px">${ico('layout', 17)}</button></div>
         <div class="c-atts" id="cAtts" hidden></div>
         <textarea id="cText" rows="2" placeholder="Describe what you want to create..."></textarea>
-        <div class="c-bot"><button class="sq" data-act="cPlus" title="Attach files">${ico('plus')}</button><button class="sq" data-act="mic" id="micB" title="Voice input">${ico('wave')}</button><span class="grow"></span>
+        <div class="c-bot"><button class="sq" data-act="cPlus" title="Attach files">${ico('plus')}</button><button class="sq" data-act="mic" id="micB" title="Voice input">${ico('wave')}</button><button class="sq" data-act="cLoop" id="cLoop" title="Auto-improve loop (needs a live AI)">${ico('refresh')}</button><span class="grow"></span>
           <button class="msel" data-act="cModel" id="cModel"></button><button class="send sm" data-act="cSend" id="cSend" title="Send" disabled>${ico('play', 17)}</button><button class="stop" data-act="cStop" id="cStop" title="Stop" disabled>${ico('stop', 16)}</button></div>
       </div>
     </aside>
     <section class="stage" id="stage"><div class="exitp">Presenting – press Esc to exit</div>
       <div class="tb" id="tb"></div>
-      <div class="canvas" id="canvas"><div class="zw" id="zw"><iframe id="pv" title="Preview" sandbox="allow-scripts allow-modals allow-popups allow-forms"></iframe></div><div class="cov" id="cov"></div><div id="emptyP" class="empty" hidden>${gifImg('lurking', 2)}<small>TIP</small><p>Copy pages in the Pages menu so you can riff without losing your place.</p></div></div>
+      <div class="canvas" id="canvas"><div class="zw" id="zw"><iframe id="pv" title="Preview" sandbox="allow-scripts allow-modals allow-popups allow-forms allow-downloads"></iframe></div><div class="cov" id="cov"></div><div id="emptyP" class="empty" hidden>${gifImg('lurking', 2)}<small>TIP</small><p>Copy pages in the Pages menu so you can riff without losing your place.</p></div></div>
     </section>
   </div>`;
   renderPTitle(); renderChat(true); renderTB(); renderComposerBits(); loadPreview(); renderPins();
@@ -1337,6 +1351,7 @@ function startRename() {
 }
 function renderComposerBits() {
   $('#cDs').innerHTML = `${esc(P.dsys)} ${ico('chevD', 13)}`;
+  { const lb = $('#cLoop'), n = +P.loopRounds || 1; lb.classList.toggle('on', n > 1); lb.innerHTML = n > 1 ? '×' + n : ico('refresh'); lb.title = n > 1 ? 'Loop: up to ' + n + ' rounds' : 'Auto-improve loop (needs a live AI)'; }
   $('#cModel').innerHTML = `<span>${esc(P.model)} <em>${esc(P.effort)}</em></span>${ico('chevD', 13)}`;
   updateCSend();
 }
@@ -1350,7 +1365,7 @@ function updateCSend() {
 const fmt = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
 function chatHTML(m, i) {
   switch (m.t) {
-    case 'user': return `<div class="msg mu"><div class="bub">${esc(m.text)}</div></div>`;
+    case 'user': return m.auto ? `<div class="msg"><div class="notice">${m.total > 1 ? 'Loop round ' + m.auto + '/' + m.total + ': review &amp; improve' : 'Retrying'}</div></div>` : `<div class="msg mu"><div class="bub">${esc(m.text)}</div></div>`;
     case 'ai': return `<div class="msg"><div class="aitext">${fmt(m.text)}</div><div class="react"><button data-act="react" title="Good response">${ico('thumbUp', 15)}</button><button data-act="react" title="Bad response">${ico('thumbDown', 15)}</button></div>${m.cta ? '<button class="btn" data-act="keyModal" style="align-self:flex-start;height:30px">Add API key</button>' : ''}</div>`;
     case 'tool': return `<div class="msg"><button class="tool" data-act="toolToggle" data-i="${i}">${ico('bolt', 15)}<span>${esc(m.label)}</span>${ico(m.open ? 'chevU' : 'chevD', 15)}</button>${m.open && m.items && m.items.length ? `<div class="tool-body">${m.items.map(x => `<div>• ${esc(x)}</div>`).join('')}</div>` : ''}</div>`;
     case 'file': return `<div class="msg"><div class="filecard ${m.busy ? 'busy' : ''}"><span class="fbox">${m.busy ? gifImg('painter') : jellySvg(17)}</span><span>${esc(m.text)}</span></div></div>`;
@@ -1370,7 +1385,7 @@ function renderChat(toEnd) {
 
 /* ----- "Fake-KI": nur ein Ablaufskript, keine echte KI! ----- */
 const COLORS = { red:'#d4493b', rot:'#d4493b', orange:'#e0862f', yellow:'#e6b422', gelb:'#e6b422', green:'#3f9b6b', grün:'#3f9b6b', gruen:'#3f9b6b', blue:'#3a74d6', blau:'#3a74d6', purple:'#7d5bd0', lila:'#7d5bd0', violet:'#7d5bd0', pink:'#d9559a', rosa:'#d9559a', brown:'#8a5a1f', braun:'#8a5a1f', teal:'#2a9d9a', black:'#1d1c1a', schwarz:'#1d1c1a', gold:'#b8772a' };
-function runAI(text) { return KeyStore.key() ? runReal(text) : runDemo(text); }
+function runAI(text) { return KeyStore.key() ? runLoop(text) : runDemo(text); }
 async function runDemo(text) {
   if (gen) return;
   const token = { cancel: false }; gen = token;
@@ -1407,7 +1422,7 @@ function endGen(token) {
   gen = null; if (P) { P.chat = P.chat.filter(m => !(m.t === 'status') ); P.chat.forEach(m => { if (m.busy) m.busy = false; }); persist(); }
   if ($('#msgs')) { renderChat(true); updateCSend(); }
 }
-function stopAI() { if (!gen) return; const t = gen; t.cancel = true; if (t.ctrl) t.ctrl.abort(); if (t.cleanup) t.cleanup(); endGen(t); P.chat.push({ t: 'notice', text: 'Stopped' }); renderChat(true); toast('Stopped'); }
+function stopAI() { if (loopState) loopState.cancelled = true; if (!gen) return; const t = gen; t.cancel = true; if (t.ctrl) t.ctrl.abort(); if (t.cleanup) t.cleanup(); endGen(t); P.chat.push({ t: 'notice', text: 'Stopped' }); renderChat(true); toast('Stopped'); }
 /* =====================================================================
    8b. BYOK – Bring Your Own Key: echte KI mit deinem eigenen Anthropic-API-Key.
    Der Browser schickt die Anfrage direkt an die API – es gibt keinen Jelly-Server dazwischen.
@@ -1460,13 +1475,20 @@ async function readStream(res, onText) {
   }
   return out;
 }
+const sleepAbortable = (ms, signal) => new Promise((res, rej) => { const t = setTimeout(res, ms); if (signal) signal.addEventListener('abort', () => { clearTimeout(t); rej(new DOMException('Aborted', 'AbortError')); }, { once: true }); });
+async function backoff(n, retryAfter, o) {
+  const ra = retryAfter ? Math.min(60, parseFloat(retryAfter) || 0) : 0, secs = ra || [2, 5, 12, 25][n - 1] || 25;
+  if (o.onRetry) o.onRetry('Waiting ' + secs + ' s, then retrying (' + n + '/4)…');
+  await sleepAbortable(secs * 1000, o.signal);
+}
 /* POST /v1/messages – roher HTTP-Aufruf per fetch (eine einzelne HTML-Datei hat keinen Build-Schritt für ein SDK). */
 async function callMessages(o) {
   const key = o.key || KeyStore.key(), base = (o.base || KeyStore.cfg().base || DEF_BASE).replace(/\/+$/, '');
   if (!key) throw new ApiError('no-key', 'No API key set.');
   const known = Object.values(MODEL_IDS).includes(o.model);
   let useFb = FALLBACK_MODELS.includes(o.model);
-  for (let attempt = 0; attempt < 2; attempt++) {
+  let tries = 0;
+  for (let attempt = 0; attempt < 10; attempt++) {
     const body = { model: o.model, max_tokens: o.maxTokens || (known ? 32000 : 16000), system: o.system, messages: o.messages };
     if (o.stream) body.stream = true;
     if (known && o.effort && EFFORT_API[o.effort]) body.output_config = { effort: EFFORT_API[o.effort] };
@@ -1474,10 +1496,15 @@ async function callMessages(o) {
     if (useFb) { body.fallbacks = 'default'; headers['anthropic-beta'] = 'server-side-fallback-2026-07-01'; }
     let res;
     try { res = await fetch(base + '/v1/messages', { method: 'POST', headers, body: JSON.stringify(body), signal: o.signal }); }
-    catch (e) { if (e && e.name === 'AbortError') throw e; throw new ApiError('network', 'Could not reach ' + base + '. Check your connection, the base URL, or a content blocker.'); }
+    catch (e) {
+      if (e && e.name === 'AbortError') throw e;
+      if (tries < 4) { tries++; await backoff(tries, null, o); continue; }
+      throw new ApiError('network', 'Could not reach ' + base + '. Check your connection, the base URL, or a content blocker.');
+    }
     if (!res.ok) {
       const err = await readError(res);
       if (useFb && res.status === 400 && /fallback|beta/i.test(err.message)) { useFb = false; continue; }   // Konto ohne Fallback-Beta: einmal ohne wiederholen
+      if ([429, 500, 502, 503, 529].includes(res.status) && tries < 4) { tries++; await backoff(tries, res.headers.get('retry-after'), o); continue; }   // kurze Ausfälle überbrücken
       throw err;
     }
     return o.stream ? readStream(res, o.onText) : res.json();
@@ -1485,6 +1512,15 @@ async function callMessages(o) {
 }
 
 /* ----- Prompt bauen ----- */
+const TPL_HINTS = {
+  cube: 'Template hint: build a REAL 3D model with Three.js r128 (UMD builds from jsDelivr): https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js, and from the same package examples/js/controls/OrbitControls.js, examples/js/exporters/GLTFExporter.js and examples/js/exporters/STLExporter.js. Model the object the user asks for out of real geometry (several meshes, lathe or extruded shapes, proper materials), not a placeholder cube. Add orbit controls, lights, a ground grid and, at the bottom, two buttons "Download GLB" (THREE.GLTFExporter, binary: true) and "Download STL" (THREE.STLExporter, binary: true) that export the model group (call updateMatrixWorld(true) first) and save it through a blob link with the download attribute.',
+  mobile: 'Template hint: make a clickable mobile app prototype in a phone frame: a working tab bar with at least four screens, tappable list items that open a bottom sheet, toggles and filter chips that really work.',
+  type: 'Template hint: build an interactive color and type tool: a color picker, harmony palettes, WCAG contrast checks, Google Fonts pairs with a live specimen, and buttons to copy the CSS variables and download tokens.css and palette.json.',
+  slides: 'Template hint: make a real slide deck: keyboard navigation (arrows), click navigation, a progress indicator, an overview grid (G), fullscreen (F) and print-to-PDF styles.',
+  anim: 'Template hint: build a looping animation with playback controls: play/pause, speed, loop toggle and a scrubbable timeline (Web Animations API).',
+  resume: 'Template hint: make the résumé editable in place (contenteditable toggle) with an accent color picker, print/PDF styles and a "Download HTML" button.',
+  email: 'Template hint: build a table-free but email-safe HTML layout with a desktop/mobile width toggle and buttons to copy the HTML and download it as .html.'
+};
 function buildSystem() {
   const d = dsOf(P.dsys), t = TPLS.find(x => x.id === P.template);
   return [
@@ -1494,14 +1530,15 @@ function buildSystem() {
       '- When asked to create or change a design, output the COMPLETE document in exactly one fenced block that starts with ```html and ends with ```. Never output snippets or diffs. When the user only asks a question, answer in text and output no code block.',
       '- When changing an existing design, keep everything that already works and change only what was asked.'].join('\n'),
     ['Rules for the HTML:',
-      '- One self-contained file: <!doctype html>, inline <style> and <script>. The only external resource allowed is an optional Google Fonts <link>. No remote images: draw with CSS or inline SVG.',
+      '- One self-contained file: <!doctype html>, inline <style> and <script>. The only external resources allowed are an optional Google Fonts <link> and the jsDelivr scripts a template hint names. No remote images: draw with CSS or inline SVG.',
       '- Do not use localStorage, sessionStorage or cookies; the preview runs in a sandbox without them.',
       '- Put colors on :root as CSS variables and always define --accent (main brand color) and --radius (corner radius); use them throughout so the Tweaks panel can restyle the design. Also support html[data-pv="dark"] by redefining your variables for a dark variant.',
       '- Responsive and accessible (contrast, focus states, semantic tags), careful typography and spacing. Purposeful motion (CSS keyframes, IntersectionObserver scroll reveals, hover states) that respects prefers-reduced-motion.',
       '- Use realistic, specific content that fits the request instead of lorem ipsum, and keep any text the user gives you exactly.',
       '- Keep the file under about 20,000 tokens.'].join('\n'),
     d.colors.length ? 'Design system "' + d.name + '": ' + d.desc + '. Palette: ' + d.colors.join(', ') + '.' : 'No design system is selected: choose a fitting, distinctive style.',
-    t ? 'Template: ' + t.name + ' (' + t.ph + ').' : ''
+    t ? 'Template: ' + t.name + ' (' + t.ph + ').' : '',
+    TPL_HINTS[P.template] || ''
   ].filter(Boolean).join('\n\n');
 }
 function buildMessages(text) {
@@ -1528,18 +1565,19 @@ function parseReply(t) {
 }
 
 /* ----- Echte KI-Antwort (Streaming) ----- */
-async function runReal(text) {
-  if (gen) return;
+async function runReal(text, opts) {
+  opts = opts || {};
+  if (gen) return 'busy';
   const ctrl = new AbortController(), token = { cancel: false, ctrl }; gen = token;
   const messages = buildMessages(text), system = buildSystem(), model = modelId(P.model);
   const first = !P.pages.length;
   let name = first ? nice(text) : curPage().name;
   const upd = () => { if (P && $('#msgs')) renderChat(true); };
   const rm = o => { const i = P.chat.indexOf(o); if (i >= 0) P.chat.splice(i, 1); };
-  P.chat.push({ t: 'user', text }); updateCSend();
+  P.chat.push({ t: 'user', text, auto: opts.auto, total: opts.total }); updateCSend();
   const st = { t: 'status', text: 'Thinking…' }; P.chat.push(st); upd();
   const tool = { t: 'tool', label: 'Designing', open: true, items: [] };
-  let aiMsg = null, busy = null, lastDraw = 0;
+  let aiMsg = null, busy = null, lastDraw = 0, result = 'error';
   token.cleanup = () => { rm(st); rm(busy); rm(tool); };   // bei "Stop": halbfertige Karten wieder entfernen
   const onText = full => {
     if (token.cancel) return;
@@ -1551,10 +1589,13 @@ async function runReal(text) {
     const now = Date.now(); if (now - lastDraw > 120) { lastDraw = now; upd(); }
   };
   try {
-    const res = await callMessages({ model, system, messages, effort: P.effort, stream: true, signal: ctrl.signal, onText });
-    if (token.cancel) return;
+    const res = await callMessages({ model, system, messages, effort: P.effort, stream: true, signal: ctrl.signal, onText, onRetry: m => { if (P.chat.includes(st)) { st.text = m; upd(); } else P.chat.push(st), st.text = m, upd(); } });
+    if (token.cancel) return 'cancel';
     rm(st);
-    const { say, html } = parseReply(res.text);
+    let { say, html } = parseReply(res.text);
+    let flag = '';
+    if (html && res.stop === 'max_tokens') { html = null; flag = 'truncated'; }          // abgeschnittenes HTML nie übernehmen
+    if (!html && /^\s*DONE\b/i.test(say) && res.stop !== 'max_tokens') { say = ''; flag = 'done'; P.chat.push({ t: 'notice', text: 'The model considers the design finished.' }); }
     if (aiMsg) { if (say) aiMsg.text = say; else rm(aiMsg); } else if (say) P.chat.push(aiMsg = { t: 'ai', text: say });
     if (html) {
       const doc = /<html|<!doctype/i.test(html) ? html : shell(name, '', html);
@@ -1572,14 +1613,35 @@ async function runReal(text) {
     const u = res.usage || {};
     P.chat.push({ t: 'notice', text: (u.input_tokens || 0).toLocaleString('en-US') + ' tokens in · ' + (u.output_tokens || 0).toLocaleString('en-US') + ' out · ' + (res.model || model) });
     if (html) P.chat.push({ t: 'mascot', gif: 'happy' });
+    result = flag || (html ? 'ok' : 'noop');
     persist(); renderTB(); loadPreview();
   } catch (e) {
-    if (token.cancel || (e && e.name === 'AbortError')) return;
+    if (token.cancel || (e && e.name === 'AbortError')) return 'cancel';
     rm(st); if (busy) { rm(busy); rm(tool); }
     P.chat.push({ t: 'notice', text: 'Error: ' + ((e && e.message) || e) });
     if (e && (e.status === 401 || e.kind === 'no-key')) P.chat.push({ t: 'ai', text: 'The API did not accept the key. Check it in the key dialog.', cta: true });
   }
   endGen(token);
+  return result;
+}
+
+/* ----- Modell-Schleife: automatisch prüfen und verbessern (auch für lange Läufe) -----
+   Runde 1 = dein Prompt. Danach prüft das Modell sein eigenes Ergebnis und verbessert es, bis es "DONE" antwortet,
+   die Rundenzahl erreicht ist, die Zeitgrenze (45 min) abläuft oder du auf Stop drückst. Der Bildschirm bleibt dabei wach. */
+let loopState = null;
+async function runLoop(text) {
+  const total = Math.max(1, +P.loopRounds || 1), t0 = Date.now(); let wl = null;
+  loopState = { cancelled: false };
+  try { if (total > 1 && navigator.wakeLock) wl = await navigator.wakeLock.request('screen'); } catch (e) {}
+  let r = await runReal(text);
+  if (r === 'truncated' && !loopState.cancelled) { P.chat.push({ t: 'notice', text: 'Cut off at the length limit – asking for a more compact version.' }); r = await runReal('Your previous answer hit the length limit and was cut off. Return the COMPLETE document again, but more compact (shorter copy, no unused CSS, no comments).', { auto: 1, total: 1 }); }
+  for (let n = 2; n <= total && r === 'ok' && !loopState.cancelled && P; n++) {
+    if (Date.now() - t0 > 45 * 60e3) { P.chat.push({ t: 'notice', text: 'Loop stopped: 45 minute time limit.' }); break; }
+    r = await runReal('Round ' + n + '/' + total + '. Critically review the current design against my original request ("' + text.slice(0, 300) + '"): layout, spacing, contrast, typography, motion, responsiveness and accessibility. Fix the most important problems and return the COMPLETE updated document. If nothing important is left to improve, reply with only the word DONE and no code block.', { auto: n, total });
+    if (r === 'truncated' && !loopState.cancelled) { r = await runReal('Your previous answer hit the length limit and was cut off. Return the COMPLETE document again, but more compact.', { auto: n, total }); }
+  }
+  if (total > 1 && P && $('#msgs') && !loopState.cancelled) { P.chat.push({ t: 'notice', text: 'Loop finished after ' + Math.round((Date.now() - t0) / 1000) + ' s.' }); renderChat(true); }
+  persist(); loopState = null; try { if (wl) wl.release(); } catch (e) {}
 }
 
 /* ----- Dialoge ----- */
@@ -1661,7 +1723,8 @@ function pvSrc(html, t) {
   if (/<\/head>/i.test(h)) h = h.replace(/<\/head>/i, () => style + '</head>');
   else if (/<head[^>]*>/i.test(h)) h = h.replace(/<head[^>]*>/i, m => m + style);
   else h = style + h;
-  h = /<\/body>/i.test(h) ? h.replace(/<\/body>/i, () => bridge + '</body>') : h + bridge;
+  const bi = h.toLowerCase().lastIndexOf('</body>');   // das LETZTE </body>: Skripte können selbst '</body>' als Text enthalten
+  h = bi >= 0 ? h.slice(0, bi) + bridge + h.slice(bi) : h + bridge;
   if (t && t.dark && /<html/i.test(h)) h = h.replace(/<html/i, '<html data-pv="dark"');
   return h;
 }
@@ -1748,7 +1811,7 @@ function openShare(anchor) {
 async function openNewTab() {
   // Neuer Tab: die Seite steckt wieder in einer Sandbox, damit sie nie an Speicher/API-Key der App kommt
   const html = await currentHtml(), esc2 = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-  const wrap = '<!doctype html><meta charset="utf-8"><title>' + esc(curPage().name) + '</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}</style><iframe sandbox="allow-scripts allow-popups allow-forms allow-modals" srcdoc="' + esc2(html) + '"></iframe>';
+  const wrap = '<!doctype html><meta charset="utf-8"><title>' + esc(curPage().name) + '</title><style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%;display:block}</style><iframe sandbox="allow-scripts allow-popups allow-forms allow-modals allow-downloads" srcdoc="' + esc2(html) + '"></iframe>';
   const u = URL.createObjectURL(new Blob([wrap], { type: 'text/html' })); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000);
 }
 function openTweaks(anchor) {
@@ -1832,6 +1895,7 @@ const A = {
   toolToggle: el => { const m = P.chat[+el.dataset.i]; m.open = !m.open; renderChat(); },
   react: el => el.classList.toggle('on'),
   review: () => reviewModal(), cDs: el => dsMenu(el, () => P.dsys, n => { P.dsys = n; persist(); renderComposerBits(); toast('Design system: ' + n); }), dsInfo: el => dsInfo(el),
+  cLoop: el => openMenu(el, [{ text: 'Auto-improve loop: the model reviews and refines its own result' }].concat([1, 2, 3, 5, 8, 12].map(n => ({ label: n === 1 ? 'Off (single run)' : 'Up to ' + n + ' rounds', check: (+P.loopRounds || 1) === n, onClick: () => { P.loopRounds = n; persist(); renderComposerBits(); if (n > 1 && !KeyStore.key()) toast('The loop needs the real AI – add your API key first'); } }))), { align: 'right' }),
   cModel: el => modelMenu(el, () => P.model, m => { P.model = m; persist(); renderComposerBits(); }, () => P.effort, e => { P.effort = e; persist(); renderComposerBits(); }),
   cPlus: () => $('#fileIn').click(), attX: el => { atts.splice(+el.dataset.i, 1); renderAtts(); },
   mic: el => micToggle(el), cSend: () => sendChat(), cStop: () => stopAI(),
@@ -1873,7 +1937,8 @@ function micToggle(btn) {
    ===================================================================== */
 function go(id) { const h = id ? '#/p/' + id : '#/'; if (location.hash === h) route(); else location.hash = h; }
 function route() {
-  closePops(); closeModal(); if (gen) { gen.cancel = true; if (gen.ctrl) gen.ctrl.abort(); gen = null; }
+  closePops(); closeModal(); if (loopState) loopState.cancelled = true;
+  if (gen) { gen.cancel = true; if (gen.ctrl) gen.ctrl.abort(); gen = null; }
   if (mode === 'edit') mode = 'select';
   const m = location.hash.match(/^#\/p\/([\w-]+)/), p = m && getP(m[1]);
   if (p) showProject(p);

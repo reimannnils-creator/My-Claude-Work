@@ -22,7 +22,11 @@ Maskottchen und Name: **Jelly** (Körper `#96CE40`, Schatten `#5C9422`). Dark- u
 | --- | --- |
 | `jelly.html` | die komplette App (HTML, CSS, JavaScript, eingebettetes Logo und die wichtigsten Maskottchen-GIFs) |
 | `jelly-assets/` | zugeschnittene Jelly-Animationen; ein Klick auf das Logo zeigt eine zufällige |
-| `templates/three-d-stage.js` | Template-Datei für „3D object“: 3D-Bühne zum Ziehen (Orbit), Zoomen und Umschalten der Form. Fehlt die Datei, nutzt `jelly.html` den eingebauten Fallback |
+| `templates/*.js` | eigene Template-Dateien, die `jelly.html` bevorzugt (Fallback: eingebaute Version): `three-d-stage.js` (echtes Three.js-3D-Modell mit **Download GLB / STL**), `mobile-app.js` (klickbarer App-Prototyp), `color-type.js` (Paletten, Kontrast, Schriftpaare, Export), `slides-deck.js`, `animation-stage.js`, `resume-page.js`, `email-page.js` |
+
+### Modell-Schleife (lange Läufe)
+
+Mit echter KI (BYOK) zeigt der Schleifen-Button neben dem Mikrofon „Up to N rounds“. Nach deinem Prompt prüft das Modell sein Ergebnis selbst und verbessert es, bis es `DONE` antwortet, die Rundenzahl erreicht ist, 45 Minuten vorbei sind oder du Stop drückst. Überlastung (429/5xx) und Netzfehler werden bis zu 4× mit Wartezeit wiederholt, abgeschnittene Antworten werden einmal kompakt neu angefragt, und der Bildschirm bleibt wach.
 
 ### Eigene Template-Dateien
 
