@@ -111,6 +111,31 @@ def cmd_plan(args):
     print(f"\n{len(rows)} videos pending, uploads (default limit: 100 per day)")
 
 
+def token_from_env():
+    """Exchanges the refresh token for a short-lived access token. Reads YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN (GitHub Actions secrets)."""
+    import os
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+    try:
+        data = urllib.parse.urlencode({"client_id": os.environ["YT_CLIENT_ID"], "client_secret": os.environ["YT_CLIENT_SECRET"], "refresh_token": os.environ["YT_REFRESH_TOKEN"], "grant_type": "refresh_token"}).encode()
+    except KeyError as e:
+        sys.exit(f"missing environment variable {e} (set the three secrets YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN)")
+    try:
+        with urllib.request.urlopen(urllib.request.Request("https://oauth2.googleapis.com/token", data=data, method="POST"), timeout=60) as r:
+            return json.loads(r.read().decode())["access_token"]
+    except urllib.error.HTTPError as e:
+        sys.exit(f"token refresh failed: HTTP {e.code} {e.read().decode()[:300]}")
+
+
+def cmd_secrets(_):
+    """Prints the three values for GitHub -> Settings -> Secrets and variables -> Actions (after `auth`)."""
+    c = json.loads(CLIENT.read_text()); c = c.get("installed") or c.get("web")
+    t = json.loads(TOKEN.read_text())
+    print("Add these three repository secrets (never share or commit them):")
+    print("YT_CLIENT_ID     =", c["client_id"]); print("YT_CLIENT_SECRET =", c["client_secret"]); print("YT_REFRESH_TOKEN =", t["refresh_token"])
+
+
 def http_upload(path, body, token=None):
     """Resumable upload with plain HTTPS (no Google libraries). Without --access-token no Authorization header is sent: the cloud container's proxy adds the saved credential."""
     import urllib.error
@@ -149,7 +174,7 @@ def cmd_upload(args):
         if args.dry_run:
             continue
         if args.http:
-            resp = http_upload(path, body, args.access_token)
+            resp = http_upload(path, body, args.access_token or (token_from_env() if args.env_auth else None))
             log = load_log(); log[r["episode"]] = {"videoId": resp["id"], "publishAt": body["status"].get("publishAt"), "privacy": body["status"]["privacyStatus"], "at": dt.datetime.now().isoformat(timespec="seconds")}
             LOG.write_text(json.dumps(log, indent=1))
             print(f"   done: https://studio.youtube.com/video/{resp['id']}/edit")
@@ -176,6 +201,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("auth").set_defaults(fn=cmd_auth)
+    sub.add_parser("secrets").set_defaults(fn=cmd_secrets)
     for name, fn in (("plan", cmd_plan), ("upload", cmd_upload)):
         p = sub.add_parser(name); p.set_defaults(fn=fn)
         p.add_argument("--only", nargs="*", help="episode folder names to handle (default: all pending rows of plan.csv)")
@@ -186,6 +212,7 @@ def main():
         if name == "upload":
             p.add_argument("--dry-run", action="store_true")
             p.add_argument("--http", action="store_true", help="plain HTTPS upload without Google libraries (needs --access-token, or a proxy that adds the credential)")
+            p.add_argument("--env-auth", action="store_true", help="with --http: get the access token from YT_CLIENT_ID / YT_CLIENT_SECRET / YT_REFRESH_TOKEN (GitHub secrets)")
             p.add_argument("--access-token", help="OAuth access token with the youtube.upload scope (e.g. from developers.google.com/oauthplayground), valid ~1 hour")
     a = ap.parse_args()
     a.fn(a)

@@ -1,0 +1,63 @@
+# Uploads finished shorts to YouTube with the official YouTube Data API v3 - no password, no browser automation.
+# Credentials live ONLY in the repository secrets (Settings -> Secrets and variables -> Actions):
+#   YT_CLIENT_ID, YT_CLIENT_SECRET, YT_REFRESH_TOKEN      (create them with XX_animations/youtube/CLASSROOM.md)
+# Start it by hand: Actions -> "YouTube upload" -> Run workflow. The file must be on the repository's default branch to show up there.
+name: YouTube upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "How many videos (from plan.csv, skipping uploaded ones)"
+        default: "3"
+      first_day:
+        description: "First publish day, YYYY-MM-DD (empty = tomorrow)"
+        default: ""
+      times:
+        description: "Publish times, Europe/Berlin, comma separated (empty = upload privately without schedule)"
+        default: "15:30,17:00,18:30"
+      only:
+        description: "Only this episode folder (optional, e.g. 45_math_point-one-plus-point-two)"
+        default: ""
+      dry_run:
+        description: "Dry run (shows the request, uploads nothing)"
+        type: boolean
+        default: true
+  # schedule:                       # optional: let it run by itself every day at 12:00 UTC
+  #   - cron: "0 12 * * *"
+
+permissions:
+  contents: write        # only to commit uploaded.json (the list of uploaded episodes) back
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Upload
+        env:                                   # inputs go through env vars, never straight into the shell command (script injection)
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          IN_LIMIT: ${{ inputs.limit }}
+          IN_FIRST_DAY: ${{ inputs.first_day }}
+          IN_TIMES: ${{ inputs.times }}
+          IN_ONLY: ${{ inputs.only }}
+          IN_DRY: ${{ inputs.dry_run }}
+        run: |
+          args=(upload --http --env-auth --limit "${IN_LIMIT:-3}")
+          [ -n "$IN_FIRST_DAY" ] && args+=(--first-day "$IN_FIRST_DAY")
+          [ -n "$IN_TIMES" ] && args+=(--times "$IN_TIMES")
+          [ -n "$IN_ONLY" ] && args+=(--only "$IN_ONLY")
+          [ "$IN_DRY" = "true" ] && args+=(--dry-run)
+          python XX_animations/youtube/upload_youtube.py "${args[@]}"
+      - name: Remember what was uploaded
+        if: ${{ !inputs.dry_run }}
+        run: |
+          git config user.name "youtube-upload-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add XX_animations/youtube/uploaded.json || true
+          git diff --cached --quiet || (git commit -m "youtube: record uploaded episodes" && git push)
