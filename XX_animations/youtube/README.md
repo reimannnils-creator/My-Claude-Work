@@ -10,6 +10,7 @@ python zernio_upload.py upload --only 44_math_rope-around-earth --visibility pri
 python zernio_upload.py upload --limit 3 --first-day 2026-11-17 --times 15:30,17:00,18:30       # 3 Videos, öffentlich zu den Uhrzeiten
 ```
 Titel/Beschreibung/Tags aus `plan.csv`, schon Hochgeladenes merkt sich `uploaded.json`. Getestet: Upload als privates Video, Studio-Link kommt aus `uploaded.json` bzw. der Ausgabe.
+Statistiken (alle Videos, Likes, Kommentare, Abos): `python zernio_stats.py` (optional `--comments 5`, `--json`).
 Der Rest dieser Datei beschreibt den Weg über die Google-API (aufwendiger, nur wenn nötig).
 
 # YouTube-Upload per Google-API (Schritt für Schritt)
