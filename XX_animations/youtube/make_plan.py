@@ -1,0 +1,49 @@
+"""Writes youtube/plan.csv (title, description, tags, category per episode). Edit the table below, run:  python make_plan.py"""
+import csv
+import pathlib
+
+HERE = pathlib.Path(__file__).resolve().parent
+MC = "20"      # Gaming
+EDU = "27"     # Education
+TAGS_MC = "minecraft,minecraft animation,stickman,shorts"
+TAGS_MA = "math,mathematics,math animation,shorts"
+CT = " Animating your strange comments."
+ROWS = [
+ # episode folder, title, one-line description, extra tags, category
+ ("07_math_golden-angle", "Math! The golden angle: 137.5 degrees", "Why a sunflower turns 137.5 degrees for every new seed.", "golden angle,sunflower", EDU),
+ ("08_math_gauss-5050", "Math! Gauss adds 1 to 100 in seconds", "The story of Gauss and 5050, with the picture that proves it.", "gauss,sum", EDU),
+ ("09_math_exponential-paper-folds", "Math! Fold a paper 42 times", "Exponential growth: 30 folds reach space, 42 folds reach the Moon.", "exponential growth,paper folding", EDU),
+ ("10_math_hilberts-hotel", "Math! The hotel that is full - and still has room", "Hilbert's hotel: infinity does not behave like a number.", "hilbert hotel,infinity", EDU),
+ ("11_minecraft_nether-bed", "Never sleep in the Nether (Minecraft)", "Beds explode in the Nether.", "nether,bed,explosion", MC),
+ ("12_minecraft_fishing-boots", "Minecraft fishing: only leather boots", "When the lake only gives you boots.", "fishing,leather boots", MC),
+ ("13_minecraft_pickaxe-tiers", "Minecraft pickaxe tiers: wood to netherite", "Every pickaxe tier mines its ore - the gold one is only wood tier.", "pickaxe,netherite", MC),
+ ("15_minecraft_shift-craft", "Minecraft shift-click crafting", "One shift-click and 18 hoes appear.", "crafting,shift click", MC),
+ ("20_minecraft_ghast-tears", "I tried to comfort a crying ghast (Minecraft)", "Return to sender, with a ghast tear as reward.", "ghast,ghast tear,nether", MC),
+ ("21_math_fibonacci-golden-ratio", "Math! Fibonacci and the golden ratio", "Squares, a spiral, and the number 1.618.", "fibonacci,golden ratio", EDU),
+ ("23_math_zero-point-nine-repeating", "Math! 0.999... = 1 (three proofs)", "Three short proofs that 0.999... is exactly 1.", "0.999,infinity,proof", EDU),
+ ("25_minecraft_happy-ghast-fortress", "Happy Ghast vs Nether fortress (Minecraft)", "Riding the happy ghast to a Nether fortress.", "happy ghast,nether fortress", MC),
+ ("26_math_pascal-fibonacci", "Math! Pascal's triangle hides Fibonacci", "Add the shallow diagonals and the Fibonacci numbers appear.", "pascal triangle,fibonacci", EDU),
+ ("27_math_halving-series", "Math! 1 + 1/2 + 1/4 + ... = 2", "Infinitely many terms, a finite sum.", "series,infinity,limit", EDU),
+ ("28_math_ulam-spiral", "Math! The Ulam spiral: primes on diagonals", "Write the numbers in a spiral and mark the primes.", "prime numbers,ulam spiral", EDU),
+ ("32_math_no-biggest-prime", "The shortest proof that there is no biggest prime", "Multiply the primes and add one: 2x3x5x7x11x13+1 = 30031 = 59 x 509.", "prime numbers,euclid,proof", EDU),
+ ("36_minecraft_comment-food-saturation", "Minecraft food: hunger and saturation" + "" , "Answer to a viewer comment:" + " how much hunger and saturation do steak, golden apple, bread, apple and melon give?", "food,saturation,hunger", MC),
+ ("37_minecraft_comment-elytra", "Minecraft elytra: jump from the height limit", "Answer to a viewer comment: can you animate the elytra fall? Sure.", "elytra,fall", MC),
+ ("38_minecraft_comment-stack-limit", "What is the limit of stacking blocks in Minecraft?", "Answer to a viewer comment: build limit Y 319, world height 384 blocks.", "build limit,pillar", MC),
+ ("39_minecraft_comment-hockey", "Minecraft hockey with a creeper goalie", "Answer to a viewer comment: here is hockey.", "hockey,creeper", MC),
+ ("40_minecraft_cant-sleep", "Why can't I sleep in Minecraft?!", "You may not rest now, there are monsters nearby.", "sleep,zombie,bed", MC),
+ ("41_minecraft_powder-snow", "Never walk on powder snow without leather boots", "You sink, you freeze, you cannot climb out - leather boots are the fix.", "powder snow,leather boots,tips", MC),
+ ("42_minecraft_diamond-level", "Where to find diamonds in Minecraft (Y -59)", "Best diamond level, lava below Y -54, and strip mining.", "diamonds,y level,tips", MC),
+ ("43_math_collatz-27", "Math! Collatz: 27 takes 111 steps", "Halve if even, triple and add one if odd - nobody can prove it always ends at 1.", "collatz,3n+1,unsolved", EDU),
+ ("44_math_rope-around-earth", "Math! A rope around the Earth, one metre longer", "How high does it float? 15.9 cm - for every circle.", "pi,circles", EDU),
+ ("45_math_point-one-plus-point-two", "Math! 0.1 + 0.2 is not 0.3", "Why computers answer 0.30000000000000004.", "floating point,binary,programming", EDU),
+]
+COMMENT_EPS = {r[0] for r in ROWS if "_comment-" in r[0]}
+with open(HERE / "plan.csv", "w", newline="", encoding="utf-8") as f:
+    w = csv.writer(f)
+    w.writerow(["episode", "title", "description", "tags", "category"])
+    for ep, title, desc, extra, cat in ROWS:
+        tags = (TAGS_MC if cat == MC else TAGS_MA) + "," + extra
+        if ep in COMMENT_EPS:
+            title = title
+        w.writerow([ep, title[:100], desc + "\n\nMore animations every day - follow for more!\n#shorts #" + ("minecraft" if cat == MC else "math"), tags, cat])
+print("plan.csv:", len(ROWS), "rows")

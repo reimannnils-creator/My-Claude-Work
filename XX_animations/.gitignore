@@ -2,3 +2,7 @@
 __pycache__/
 **/audio/mix_raw.wav
 **/audio/mix.wav
+
+# YouTube upload secrets - never commit
+youtube/client_secret*.json
+youtube/token.json
