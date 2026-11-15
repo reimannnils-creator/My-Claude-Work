@@ -55,6 +55,11 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`43_math_collatz-27`](episodes/43_math_collatz-27/README.md) | 21,5 s | **Math! Collatz**: 27 braucht 111 Schritte, Maximum 9232 | `episodes/43_math_collatz-27/out/*.mp4` |
 | [`44_math_rope-around-earth`](episodes/44_math_rope-around-earth/README.md) | 21,1 s | **Math! Seil um die Erde +1 m**: Abstand 15,9 cm für jeden Kreis, auch den Basketball | `episodes/44_math_rope-around-earth/out/*.mp4` |
 | [`45_math_point-one-plus-point-two`](episodes/45_math_point-one-plus-point-two/README.md) | 23,8 s | **Math! 0.1 + 0.2 ≠ 0.3**: binär nie endlich, 0.30000000000000004 | `episodes/45_math_point-one-plus-point-two/out/*.mp4` |
+| [`46_minecraft_fishing-part-2`](episodes/46_minecraft_fishing-part-2/README.md) | 20,0 s | **Fishing part 2**: wieder Stiefel - und ein Mending-Buch landet auf dem Stiefelberg | `episodes/46_minecraft_fishing-part-2/out/*.mp4` |
+| [`47_minecraft_sword-tiers`](episodes/47_minecraft_sword-tiers/README.md) | 22,1 s | **Schwert-Stufen**: Schläge pro Zombie (Holz 6, Gold 6, Stein 5, Eisen 4, Diamant 3, Netherit 3; Zombie-Rüstung) | `episodes/47_minecraft_sword-tiers/out/*.mp4` |
+| [`48_minecraft_comment-villager`](episodes/48_minecraft_comment-villager/README.md) | 20,6 s | **Kommentar-Short: Never hit villagers**: Eisengolem schleudert ihn hoch, Mohnblume für den Dorfbewohner | `episodes/48_minecraft_comment-villager/out/*.mp4` |
+| [`49_math_tetration`](episodes/49_math_tetration/README.md) | 37,5 s | **Math! You were right**: 9↑↑9 und 9↑↑↑3 (Antwort auf die Kommentare) | `episodes/49_math_tetration/out/*.mp4` |
+| [`50_math_zero-factorial`](episodes/50_math_zero-factorial/README.md) | 38,1 s | **Math! 0! = 1**: drei Wege - runterteilen, Anordnungen zählen, leeres Produkt | `episodes/50_math_zero-factorial/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 

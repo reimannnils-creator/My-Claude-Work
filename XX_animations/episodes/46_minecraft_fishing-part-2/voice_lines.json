@@ -1,0 +1,90 @@
+{
+ "f0": {
+  "text": "Fishing. Day two.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af992841995366e935cd1cd",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/208b645c8_speech-2026-11-15T11-07-47-900Z.mp3",
+  "file": "audio/voice/f0.mp3",
+  "sha256": "e8edbff351a78c8bae1804180e0fce14131d5c48d0549f6fd722e08a71383c8b",
+  "seconds": 1.515
+ },
+ "fb1": {
+  "text": "Boots.",
+  "voice": "honey",
+  "speed": 0.95,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af992864e9734520a62b4a1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/dc188f236_speech-2026-11-15T11-07-49-968Z.mp3",
+  "file": "audio/voice/fb1.mp3",
+  "sha256": "e3c93b9347b7b35f7949e20ae2e3ebcec08e439e47055eaf2c3c7fd60b40dd29",
+  "seconds": 0.653
+ },
+ "fb2": {
+  "text": "Boots again.",
+  "voice": "honey",
+  "speed": 0.95,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af99288e3fb5cebd5b4528e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cec386fba_speech-2026-11-15T11-07-51-859Z.mp3",
+  "file": "audio/voice/fb2.mp3",
+  "sha256": "6a3a2a484da31fc6a7cafe9065162fd0c21cf3f5e765c923ffc3b2de6886f416",
+  "seconds": 1.097
+ },
+ "fb3": {
+  "text": "Wait. An enchanted book? Mending!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9928a9466a33c72b8e82c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/15a23c562_speech-2026-11-15T11-07-54-005Z.mp3",
+  "file": "audio/voice/fb3.mp3",
+  "sha256": "c81c17b4ce66139201669e493028bc2d8365b0097ab351e559c0df66e8bb4b8f",
+  "seconds": 2.325
+ },
+ "fb4": {
+  "text": "No, no, no! Not that one!",
+  "voice": "honey",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9928d846db5e6af83e44e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d855885c9_speech-2026-11-15T11-07-56-229Z.mp3",
+  "file": "audio/voice/fb4.mp3",
+  "sha256": "09fefee70aabe2d0b62d204c6b693ce3586e3c4867e1118fb3616ddcf5692bce",
+  "seconds": 1.489
+ },
+ "fl": {
+  "text": "It landed right on top of the boot pile.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9928f3fccd92a786c46f9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7f90bc45b_speech-2026-11-15T11-07-58-313Z.mp3",
+  "file": "audio/voice/fl.mp3",
+  "sha256": "ae9ecd7907647f74d2b1015c5118ecd6e9466fb74ea4c99af28959620c649cb7",
+  "seconds": 1.985
+ },
+ "fe": {
+  "text": "Great. Now I have to find it.",
+  "voice": "honey",
+  "speed": 0.95,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af992913beadf35a5e875e9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e3d428407_speech-2026-11-15T11-08-00-377Z.mp3",
+  "file": "audio/voice/fe.mp3",
+  "sha256": "233199628d66caad6c4af57d7c7fb1b2b9b206d151779ca4b288e3aaff04cd29",
+  "seconds": 1.698
+ },
+ "fol": {
+  "text": "Follow for more!",
+  "voice": "sunny",
+  "speed": 1.05,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af992931060b1ccc8cc221d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fd4502d22_speech-2026-11-15T11-08-02-750Z.mp3",
+  "file": "audio/voice/fol.mp3",
+  "sha256": "4b8c12d38b7b6d0dec5685dd9b99564698de1311f8b086310c38538137982148",
+  "seconds": 1.097
+ }
+}

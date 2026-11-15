@@ -46,7 +46,7 @@ FILES=(
   gui/sprites/hud/heart/full.png gui/sprites/hud/heart/half.png gui/sprites/hud/heart/container.png gui/sprites/hud/heart/frozen_full.png
   item/cooked_beef.png item/cooked_porkchop.png item/golden_apple.png item/apple.png item/bread.png item/melon_slice.png
   item/leather_boots.png item/leather_boots_overlay.png item/firework_rocket.png item/rotten_flesh.png
-  entity/equipment/wings/elytra.png entity/zombie/zombie.png
+  entity/equipment/wings/elytra.png entity/zombie/zombie.png item/enchanted_book.png entity/villager/villager.png entity/iron_golem/iron_golem.png entity/villager/profession/farmer.png item/iron_sword.png item/wooden_sword.png item/stone_sword.png item/golden_sword.png item/diamond_sword.png item/netherite_sword.png item/emerald.png
   block/powder_snow.png block/snow.png block/packed_ice.png block/ice.png block/iron_bars.png block/black_concrete.png block/bedrock.png
 )
 

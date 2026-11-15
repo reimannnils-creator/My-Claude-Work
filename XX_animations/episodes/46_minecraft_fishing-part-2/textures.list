@@ -1,0 +1,13 @@
+# name  path (relative to assets/minecraft/textures)
+sun     environment/celestial/sun.png
+sand    block/sand.png
+planks  block/oak_planks.png
+log     block/oak_log.png
+water   block/water_still.png
+lily    block/lily_pad.png
+boots   item/leather_boots.png
+bootov  item/leather_boots_overlay.png
+rod     item/fishing_rod_cast.png
+hook    entity/fishing_hook.png
+font    font/ascii.png
+book    item/enchanted_book.png

@@ -1,0 +1,68 @@
+{
+ "t1": {
+  "text": "In my last video, nine to the nine to the nine was the biggest number with three nines.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af99296a19b9349996b8597",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/348aa0e8d_speech-2026-11-15T11-08-05-265Z.mp3",
+  "file": "audio/voice/t1.mp3",
+  "sha256": "a5753aa7f26a78b903a5240bfec29915c38b0ee26cc72ebb196472778291bbc5",
+  "seconds": 4.31
+ },
+ "t2": {
+  "text": "But you wrote in the comments: nine tetrated to nine. You are right. It is far bigger.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9929803fb74c752a2947c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/32af8d6e6_speech-2026-11-15T11-08-07-827Z.mp3",
+  "file": "audio/voice/t2.mp3",
+  "sha256": "1eadb15827753a4f9bf9a76826f70fe11a2bc81b0d2c2c25d0f55b4c134e00c8",
+  "seconds": 4.78
+ },
+ "t3": {
+  "text": "Tetration is a power tower. Nine double arrow two is nine to the nine. Nine double arrow three is nine to the nine to the nine.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9929b3de5877d1eff34ad",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f92c630a1_speech-2026-11-15T11-08-10-383Z.mp3",
+  "file": "audio/voice/t3.mp3",
+  "sha256": "7f4d8cf48b00451fb4219ef73d27356dbd78302103207b3e27e9459b1b8c9740",
+  "seconds": 7.419
+ },
+ "t4": {
+  "text": "Nine double arrow four is so big, that even the number of its digits has three hundred sixty-nine million digits.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9929d82be469f050605af",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c20b2745b_speech-2026-11-15T11-08-12-883Z.mp3",
+  "file": "audio/voice/t4.mp3",
+  "sha256": "d70d6d884310e412659a32e32461051a94c6f10617e1f9e50b0551d383e9bb49",
+  "seconds": 6.4
+ },
+ "t5": {
+  "text": "Nine double arrow nine is a tower of nine nines. And nine triple arrow three is a tower of nines that is nine double arrow nine high.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af992a09695d5a3d1c24dfe",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c075086bc_speech-2026-11-15T11-08-15-391Z.mp3",
+  "file": "audio/voice/t5.mp3",
+  "sha256": "f0aafe444246634ad32d84e116abed7d9f349c681234d4fcd05cdb37fb75f7b3",
+  "seconds": 8.803
+ },
+ "t6": {
+  "text": "Thanks for the comments. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af992a49c13f875bb9507b8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a5369df15_speech-2026-11-15T11-08-19-723Z.mp3",
+  "file": "audio/voice/t6.mp3",
+  "sha256": "be4a80c62a4bb4046f29905b073320759c2454baa56649575f195d7459fa43aa",
+  "seconds": 2.038
+ }
+}

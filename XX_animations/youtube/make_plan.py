@@ -35,6 +35,11 @@ ROWS = [
  ("42_minecraft_diamond-level", "Where to find diamonds in Minecraft (Y -59)", "Best diamond level, lava below Y -54, and strip mining.", "diamonds,y level,tips", MC),
  ("43_math_collatz-27", "Math! Collatz: 27 takes 111 steps", "Halve if even, triple and add one if odd - nobody can prove it always ends at 1.", "collatz,3n+1,unsolved", EDU),
  ("44_math_rope-around-earth", "Math! A rope around the Earth, one metre longer", "How high does it float? 15.9 cm - for every circle.", "pi,circles", EDU),
+ ("46_minecraft_fishing-part-2", "Fishing part 2: I caught Mending #minecraftanimation", "Boots, boots... and then an enchanted book. Out of habit.", "fishing,mending,enchanted book,boots", MC),
+ ("48_minecraft_comment-villager", "Never hit villagers #minecraftanimation", "A viewer asked: what happens if you hit a villager? The iron golem saw it.", "villager,iron golem,never", MC),
+ ("49_math_tetration", "Math! You were right: 9 tetrated to 9", "Answering your comments: tetration, power towers and why 9^^9 beats 9^9^9.", "tetration,big numbers,power tower,hyperoperation", EDU),
+ ("47_minecraft_sword-tiers", "Minecraft sword tiers: hits to kill a zombie #minecraftanimation", "Wood to netherite: how many hits each sword needs.", "sword,netherite,zombie,tiers", MC),
+ ("50_math_zero-factorial", "Math! Why is 0! = 1?", "Zero factorial is one - three ways to see it.", "factorial,zero,combinatorics", EDU),
  ("45_math_point-one-plus-point-two", "Math! 0.1 + 0.2 is not 0.3", "Why computers answer 0.30000000000000004.", "floating point,binary,programming", EDU),
 ]
 COMMENT_EPS = {r[0] for r in ROWS if "_comment-" in r[0]}

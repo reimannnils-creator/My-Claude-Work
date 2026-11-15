@@ -1,0 +1,79 @@
+{
+ "s1": {
+  "text": "How many hits does each sword need to kill a zombie?",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af995621fbb071e64ae1619",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3b04ea693_speech-2026-11-15T11-20-01-805Z.mp3",
+  "file": "audio/voice/s1.mp3",
+  "sha256": "174c039eadb3865db880bff338d7460818e5af86bad537769b437ff6fbee10af",
+  "seconds": 2.926
+ },
+ "s2": {
+  "text": "Let's find out!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af99566ec2b5ce54f07ff08",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a5dafb91b_speech-2026-11-15T11-20-05-165Z.mp3",
+  "file": "audio/voice/s2.mp3",
+  "sha256": "4179306bcc0dd3a2fc0127ffd034cb66425a282f279c2c6ad43167a8d6f068ff",
+  "seconds": 1.254
+ },
+ "s3": {
+  "text": "Wooden sword: six hits. Not five, because zombies have a little natural armor.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af995682a4d53f5b5f555c7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/867e099cf_speech-2026-11-15T11-20-07-997Z.mp3",
+  "file": "audio/voice/s3.mp3",
+  "sha256": "8614b74017eeb472a44f6919a874164e19d18507e65a5791e6688139e2ac025a",
+  "seconds": 4.833
+ },
+ "s4": {
+  "text": "Golden sword: also six. Stone: five. Iron: four.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9956b1cd70aa2ac464936",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/58ce41c5b_speech-2026-11-15T11-20-10-483Z.mp3",
+  "file": "audio/voice/s4.mp3",
+  "sha256": "6da0329852fead4e4b10c4ef4b341e78159e9f40203f8aee96e03605f0dcde67",
+  "seconds": 3.344
+ },
+ "s5": {
+  "text": "Diamond: three. Netherite: also three.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9956dd1dd86d5392e1973",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/290019c1a_speech-2026-11-15T11-20-12-753Z.mp3",
+  "file": "audio/voice/s5.mp3",
+  "sha256": "8329b36c2666d61fd1e601376fa2d7f7a2a231925db813923d13c3dcc3d08a38",
+  "seconds": 2.638
+ },
+ "s6": {
+  "text": "So diamond is enough?",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9956fc038b28971117f15",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/06f2dc4a3_speech-2026-11-15T11-20-14-965Z.mp3",
+  "file": "audio/voice/s6.mp3",
+  "sha256": "86e27408ccec68ccc0a2eb1885c123618fd35c6e1d44553b3e9bc01f731e9a6a",
+  "seconds": 1.437
+ },
+ "s7": {
+  "text": "For zombies, yes. Follow for more!",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9957254ec1b2ac0950895",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c76a517ee_speech-2026-11-15T11-20-17-408Z.mp3",
+  "file": "audio/voice/s7.mp3",
+  "sha256": "77f0387d7b8a432c9021c1b03498bf72a9983ab484a2d16728b0ed7f96dc39c1",
+  "seconds": 2.325
+ }
+}

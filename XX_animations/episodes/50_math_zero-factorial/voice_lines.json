@@ -1,0 +1,57 @@
+{
+ "z1": {
+  "text": "Why is zero factorial equal to one? Here are three ways to see it.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af995741f677e4be395dd43",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8c314287e_speech-2026-11-15T11-20-19-899Z.mp3",
+  "file": "audio/voice/z1.mp3",
+  "sha256": "ebf79b4f4186c47e0e51f0082fc5de6da2e7c114bda0e293d269a3cd81abf2f3",
+  "seconds": 4.075
+ },
+ "z2": {
+  "text": "First: walk down. Four factorial is twenty-four. Divide by four: six. Divide by three: two. Divide by two: one. Divide by one: still one. That is zero factorial.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af99578f351f9398373c7fe",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/afbc10fb2_speech-2026-11-15T11-20-22-951Z.mp3",
+  "file": "audio/voice/z2.mp3",
+  "sha256": "ecc923b17c46ec928d7935600569cddbfa81bff469cdb6060fedceec1da1f3c6",
+  "seconds": 12.617
+ },
+ "z3": {
+  "text": "Second: counting. Three things can be lined up in six ways. Zero things can be lined up in exactly one way: the empty line.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9957a432b65dfcae1989e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e6e5c0ab8_speech-2026-11-15T11-20-25-993Z.mp3",
+  "file": "audio/voice/z3.mp3",
+  "sha256": "a40060452a2053ec2d230a62f0b868ab320e71eba55104a948110e3d4392a53d",
+  "seconds": 8.673
+ },
+ "z4": {
+  "text": "Third: multiplying nothing gives one, just like adding nothing gives zero. It is the number that changes nothing.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9957d6536c3e641cf331b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/518e314aa_speech-2026-11-15T11-20-28-522Z.mp3",
+  "file": "audio/voice/z4.mp3",
+  "sha256": "938759950f616b2637d0c5a29138d17060c6c9ae0c1f961cf7e96fad13d1694b",
+  "seconds": 6.766
+ },
+ "z5": {
+  "text": "So zero factorial is one. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9957f2b0b4cf40a8907ab",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a66e6d3f0_speech-2026-11-15T11-20-30-990Z.mp3",
+  "file": "audio/voice/z5.mp3",
+  "sha256": "89ddf8c67c910171175b9eeb8410e6a75f34b25bd7b0c2a075303c9451046819",
+  "seconds": 2.508
+ }
+}
