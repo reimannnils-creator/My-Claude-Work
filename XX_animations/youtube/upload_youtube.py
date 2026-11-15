@@ -11,7 +11,9 @@ Run it on YOUR computer (not in the cloud container). One-time setup: see README
 
 Rules: titles/descriptions/tags come from plan.csv (python make_plan.py rewrites it). Uploaded episodes are remembered in uploaded.json and skipped
 next time. With --times the videos are uploaded as private with a publishAt time (YouTube publishes them by itself, times are Europe/Berlin).
-Quota: one upload costs about 1600 units, the default daily quota is 10 000 -> about 6 uploads per day.
+Quota (Google docs, checked 15 Nov 2026): videos.insert has its own bucket, default 100 uploads per day. Since 2 Nov 2026 Google no longer forces uploads from
+unverified API projects to private. Test with ONE private video first anyway.
+No-library mode:  python upload_youtube.py upload --http --access-token <token from the OAuth Playground> ...
 """
 import argparse
 import csv
@@ -106,7 +108,30 @@ def cmd_plan(args):
     for r, t in zip(rows, times):
         when = t.astimezone(TZ).strftime("%a %d.%m. %H:%M") if t else "-"
         print(f"{when:16s} {r['episode']:42s} {r['title']}")
-    print(f"\n{len(rows)} videos pending, about {len(rows) * 1600} quota units (daily default 10 000)")
+    print(f"\n{len(rows)} videos pending, uploads (default limit: 100 per day)")
+
+
+def http_upload(path, body, token=None):
+    """Resumable upload with plain HTTPS (no Google libraries). Without --access-token no Authorization header is sent: the cloud container's proxy adds the saved credential."""
+    import urllib.error
+    import urllib.request
+    size = path.stat().st_size
+    hdr = {"Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Type": "video/mp4", "X-Upload-Content-Length": str(size)}
+    if token:
+        hdr["Authorization"] = "Bearer " + token
+    req = urllib.request.Request("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", data=json.dumps(body).encode(), headers=hdr, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            session = r.headers["Location"]
+    except urllib.error.HTTPError as e:
+        sys.exit(f"start of upload refused: HTTP {e.code} {e.read().decode()[:400]}")
+    with open(path, "rb") as f:
+        put = urllib.request.Request(session, data=f.read(), headers={"Content-Type": "video/mp4", "Content-Length": str(size)}, method="PUT")
+    try:
+        with urllib.request.urlopen(put, timeout=900) as r:
+            return json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        sys.exit(f"upload failed: HTTP {e.code} {e.read().decode()[:400]}")
 
 
 def cmd_upload(args):
@@ -115,13 +140,19 @@ def cmd_upload(args):
         return print("nothing to upload")
     times = slots(args.first_day, args.times, len(rows)) if args.times else [None] * len(rows)
     yt = None
-    if not args.dry_run:
+    if not args.dry_run and not args.http:
         from googleapiclient.discovery import build
         yt = build("youtube", "v3", credentials=credentials(), cache_discovery=False)
     for r, t in zip(rows, times):
         body, path = body_for(r, args.privacy, t), video_path(r["episode"])
         print(f"\n== {r['episode']}  ({path.stat().st_size / 1e6:.1f} MB)\n{json.dumps(body, indent=1, ensure_ascii=False)}")
         if args.dry_run:
+            continue
+        if args.http:
+            resp = http_upload(path, body, args.access_token)
+            log = load_log(); log[r["episode"]] = {"videoId": resp["id"], "publishAt": body["status"].get("publishAt"), "privacy": body["status"]["privacyStatus"], "at": dt.datetime.now().isoformat(timespec="seconds")}
+            LOG.write_text(json.dumps(log, indent=1))
+            print(f"   done: https://studio.youtube.com/video/{resp['id']}/edit")
             continue
         from googleapiclient.errors import HttpError
         from googleapiclient.http import MediaFileUpload
@@ -154,6 +185,8 @@ def main():
         p.add_argument("--privacy", default="private", choices=["private", "unlisted", "public"], help="used when --times is not given (default private)")
         if name == "upload":
             p.add_argument("--dry-run", action="store_true")
+            p.add_argument("--http", action="store_true", help="plain HTTPS upload without Google libraries (needs --access-token, or a proxy that adds the credential)")
+            p.add_argument("--access-token", help="OAuth access token with the youtube.upload scope (e.g. from developers.google.com/oauthplayground), valid ~1 hour")
     a = ap.parse_args()
     a.fn(a)
 
