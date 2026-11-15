@@ -1,0 +1,68 @@
+{
+ "a1": {
+  "text": "Here is a proof that one equals two. Find the mistake.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9c8ffe57af2fea6adcb6b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a185825f6_speech-2026-11-15T15-00-14-560Z.mp3",
+  "file": "audio/voice/a1.mp3",
+  "sha256": "3d51d84b02f722cf186d3484fbbace833de2f80a5f3f149dbdf6b60c8de58f20",
+  "seconds": 3.109
+ },
+ "a2": {
+  "text": "Let a equal b. Multiply both sides by a: a squared equals a b.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9c902b109828052118bd1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f3a4bdce4_speech-2026-11-15T15-00-17-426Z.mp3",
+  "file": "audio/voice/a2.mp3",
+  "sha256": "e9727c1a6b38f1f2814433c272e48f89f3c997543edf04e617ffd5dfd881b5ba",
+  "seconds": 4.075
+ },
+ "a3": {
+  "text": "Subtract b squared on both sides.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9c9057604cce524f78251",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/60138e6c3_speech-2026-11-15T15-00-20-552Z.mp3",
+  "file": "audio/voice/a3.mp3",
+  "sha256": "f07e5cfe09c15fd96bb9b92ce99c107223988c63e75db3c7bf5b7fca574545e8",
+  "seconds": 1.985
+ },
+ "a4": {
+  "text": "Factor both sides. Then divide by a minus b.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9c9081679f5b393c98d86",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0adb9b02b_speech-2026-11-15T15-00-23-172Z.mp3",
+  "file": "audio/voice/a4.mp3",
+  "sha256": "eab8c0267acb1649dd4314e0c920e1d30bc05e722192decca512279c20c538fb",
+  "seconds": 2.821
+ },
+ "a5": {
+  "text": "Since a equals b, two b equals b. So two equals one?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9c90ac4eb7f082c339d57",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/181ec09e7_speech-2026-11-15T15-00-25-583Z.mp3",
+  "file": "audio/voice/a5.mp3",
+  "sha256": "b3d7e71881c53b7929c2c6981052c29e299f330673b8b3f1be1c4e73e5e19aa0",
+  "seconds": 3.344
+ },
+ "a6": {
+  "text": "The mistake: a minus b is zero. We divided by zero, and that is never allowed. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6af9c90dfbb148e4056ce0ab",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6cf55d816_speech-2026-11-15T15-00-28-413Z.mp3",
+  "file": "audio/voice/a6.mp3",
+  "sha256": "2be815c6608f76b2a706c4ae51a24b069e628040d7ca99e84dcaf258033bc824",
+  "seconds": 7.001
+ }
+}

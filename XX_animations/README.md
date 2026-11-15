@@ -60,6 +60,8 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`48_minecraft_comment-villager`](episodes/48_minecraft_comment-villager/README.md) | 20,6 s | **Kommentar-Short: Never hit villagers**: Eisengolem schleudert ihn hoch, Mohnblume für den Dorfbewohner | `episodes/48_minecraft_comment-villager/out/*.mp4` |
 | [`49_math_tetration`](episodes/49_math_tetration/README.md) | 37,5 s | **Math! You were right**: 9↑↑9 und 9↑↑↑3 (Antwort auf die Kommentare) | `episodes/49_math_tetration/out/*.mp4` |
 | [`50_math_zero-factorial`](episodes/50_math_zero-factorial/README.md) | 38,1 s | **Math! 0! = 1**: drei Wege - runterteilen, Anordnungen zählen, leeres Produkt | `episodes/50_math_zero-factorial/out/*.mp4` |
+| [`51_math_one-equals-two`](episodes/51_math_one-equals-two/README.md) | 26,2 s | **Math! 1 = 2?**: Fehler finden - Division durch a − b = 0 | `episodes/51_math_one-equals-two/out/*.mp4` |
+| [`52_math_ones-squared`](episodes/52_math_ones-squared/README.md) | 24,3 s | **Math! 111111111²**: 12345678987654321, Spalten zählen | `episodes/52_math_ones-squared/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 

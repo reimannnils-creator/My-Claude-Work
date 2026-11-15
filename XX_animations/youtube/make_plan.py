@@ -40,6 +40,8 @@ ROWS = [
  ("49_math_tetration", "Math! You were right: 9 tetrated to 9", "Answering your comments: tetration, power towers and why 9^^9 beats 9^9^9.", "tetration,big numbers,power tower,hyperoperation", EDU),
  ("47_minecraft_sword-tiers", "Minecraft sword tiers: hits to kill a zombie #minecraftanimation", "Wood to netherite: how many hits each sword needs.", "sword,netherite,zombie,tiers", MC),
  ("50_math_zero-factorial", "Math! Why is 0! = 1?", "Zero factorial is one - three ways to see it.", "factorial,zero,combinatorics", EDU),
+    ("51_math_one-equals-two", "Math! 1 = 2? Find the mistake", "Every step looks fine. One of them is not.", "algebra,proof,division by zero,puzzle", EDU),
+    ("52_math_ones-squared", "Math! 111111111 x 111111111 = 12345678987654321", "Why the digits climb up and back down.", "multiplication,pattern,repunit", EDU),
  ("45_math_point-one-plus-point-two", "Math! 0.1 + 0.2 is not 0.3", "Why computers answer 0.30000000000000004.", "floating point,binary,programming", EDU),
 ]
 COMMENT_EPS = {r[0] for r in ROWS if "_comment-" in r[0]}
