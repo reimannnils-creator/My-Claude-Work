@@ -6,3 +6,4 @@ __pycache__/
 # YouTube upload secrets - never commit
 youtube/client_secret*.json
 youtube/token.json
+youtube/.env

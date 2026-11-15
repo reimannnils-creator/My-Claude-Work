@@ -1,4 +1,18 @@
-# YouTube-Upload per API (Schritt für Schritt)
+# YouTube-Upload
+
+## Einfachster Weg: Zernio (empfohlen, ohne Google Cloud)
+`zernio_upload.py` lädt über den Dienst [Zernio](https://zernio.com) hoch (Gratis: erste 2 Konten, unbegrenzte Beiträge). Zernio hat die Google-App, du brauchst nichts bei Google einzurichten.
+Einmalig: Konto bei Zernio anlegen → im Dashboard den YouTube-Kanal verbinden → API-Schlüssel kopieren und als `ZERNIO_API_KEY` setzen (Umgebungsvariable oder Zeile in `youtube/.env`, ist gitignored).
+```
+python zernio_upload.py accounts                                   # prüft den Schlüssel
+python zernio_upload.py plan   --first-day 2026-11-17 --times 15:30,17:00,18:30
+python zernio_upload.py upload --only 44_math_rope-around-earth --visibility private --now      # privater Test
+python zernio_upload.py upload --limit 3 --first-day 2026-11-17 --times 15:30,17:00,18:30       # 3 Videos, öffentlich zu den Uhrzeiten
+```
+Titel/Beschreibung/Tags aus `plan.csv`, schon Hochgeladenes merkt sich `uploaded.json`. Getestet: Upload als privates Video, Studio-Link kommt aus `uploaded.json` bzw. der Ausgabe.
+Der Rest dieser Datei beschreibt den Weg über die Google-API (aufwendiger, nur wenn nötig).
+
+# YouTube-Upload per Google-API (Schritt für Schritt)
 
 Das Skript `upload_youtube.py` lädt die fertigen Shorts mit Titel, Beschreibung, Tags und geplanter Veröffentlichungszeit hoch. Es läuft auf **deinem Computer**.
 Alles unten ist einmalige Einrichtung (ca. 20–30 Minuten). Die Menüs bei Google ändern sich ab und zu: Wenn ein Name leicht anders heißt, nimm den ähnlichsten.
