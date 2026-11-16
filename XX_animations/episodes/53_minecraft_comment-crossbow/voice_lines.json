@@ -1,0 +1,57 @@
+{
+ "g1": {
+  "text": "A viewer asked: make him kill a zombie with a gun.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e0ab92604eb3834f30f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e1b9060db_speech-2026-11-16T14-07-05-337Z.mp3",
+  "file": "audio/voice/g1.mp3",
+  "sha256": "4b8a9ad054e01be1d3acc14c173aa7afd86ae3a2c289910272347ae93a47b5d7",
+  "seconds": 2.926
+ },
+ "g2": {
+  "text": "But Minecraft has no guns.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e0d44409b57028c3b23",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2314d8452_speech-2026-11-16T14-07-08-420Z.mp3",
+  "file": "audio/voice/g2.mp3",
+  "sha256": "756cf369fa294d5891cb25fed025acbb6908d9bdcdc993d166b18b259b760aab",
+  "seconds": 1.567
+ },
+ "g3": {
+  "text": "It has a crossbow. Load it, aim, and fire.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e10168c9328ee7f5ba7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/616cbe758_speech-2026-11-16T14-07-11-103Z.mp3",
+  "file": "audio/voice/g3.mp3",
+  "sha256": "17d052829cba38d4b8867990ca42b7e3574b353a2ab52d006e68b48e2d8a66dc",
+  "seconds": 2.691
+ },
+ "g4": {
+  "text": "Take this!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e14b71e5592924b86dd",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c8c16f70a_speech-2026-11-16T14-07-15-053Z.mp3",
+  "file": "audio/voice/g4.mp3",
+  "sha256": "2f5ee9ed628c1f1fcb7638e89309f8ba992ea42f99b9eae1e51c118841fceeed",
+  "seconds": 1.019
+ },
+ "g5": {
+  "text": "Three bolts later, the zombie is down. No gun needed. Follow for more!",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e1751fcfdf2b6e4cfe0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/01dbfb2fc_speech-2026-11-16T14-07-17-908Z.mp3",
+  "file": "audio/voice/g5.mp3",
+  "sha256": "9966910e005b078c65a3ac2f1aeec3973684320edab247a120429478f7778a3e",
+  "seconds": 4.31
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "o1": {
+  "text": "How long does it take to mine obsidian?",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e1c05ad13949b36f7e6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/09605ee85_speech-2026-11-16T14-07-23-058Z.mp3",
+  "file": "audio/voice/o1.mp3",
+  "sha256": "92e90ee16edfa13440486271da569d4042803d24774a5d06dc0f6ac752f15946",
+  "seconds": 2.116
+ },
+ "o2": {
+  "text": "Diamond pickaxe: nine point four seconds.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e1e392d124031fc8fc1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9d92fd35f_speech-2026-11-16T14-07-25-444Z.mp3",
+  "file": "audio/voice/o2.mp3",
+  "sha256": "b49673c7a64220d8e334cf8358f72d52b580b428b940b2606b3f3fd661c8176b",
+  "seconds": 2.743
+ },
+ "o3": {
+  "text": "Netherite pickaxe: eight point three five seconds.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e20ff79b516477dde9f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1d8dd86c3_speech-2026-11-16T14-07-27-648Z.mp3",
+  "file": "audio/voice/o3.mp3",
+  "sha256": "ca83cf4c663fa13fb83ca65b8eb3c5a202e5813ea7586d448345144317c2423a",
+  "seconds": 3.056
+ },
+ "o4": {
+  "text": "Diamond with Efficiency five: only two point two five seconds.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e257295caaebebca9cf",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7ab82736e_speech-2026-11-16T14-07-30-612Z.mp3",
+  "file": "audio/voice/o4.mp3",
+  "sha256": "107a7af534d7ab58971987821cae54a41f630905049ecd716f59b3ec94947129",
+  "seconds": 4.023
+ },
+ "o5": {
+  "text": "Time for a Nether portal!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e28aa759705a79e2033",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/dc988f065_speech-2026-11-16T14-07-34-850Z.mp3",
+  "file": "audio/voice/o5.mp3",
+  "sha256": "a01dfb4a4d6cd7646002bc9b711d76ae442c2018f17232318e55b617cc1ed280",
+  "seconds": 1.567
+ },
+ "o6": {
+  "text": "Efficiency five is worth it. Follow for more!",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e2b4227561512b73925",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e99b5c441_speech-2026-11-16T14-07-38-416Z.mp3",
+  "file": "audio/voice/o6.mp3",
+  "sha256": "e54c923d9ed5598170401ad715c9d6a7a6e3cad62e16317b72b9daa7b9b5a6f3",
+  "seconds": 2.638
+ }
+}

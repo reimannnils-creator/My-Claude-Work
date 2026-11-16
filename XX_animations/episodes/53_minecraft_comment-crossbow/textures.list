@@ -1,0 +1,14 @@
+# name     path (relative to assets/minecraft/textures)
+font       font/ascii.png
+zombie     entity/zombie/zombie.png
+grass      block/grass_block_top.png
+dirt       block/dirt.png
+xb         item/crossbow_standby.png
+xb0        item/crossbow_pulling_0.png
+xb1        item/crossbow_pulling_1.png
+xb2        item/crossbow_pulling_2.png
+xbl        item/crossbow_arrow.png
+arrow      item/arrow.png
+deepslate  block/deepslate.png
+cobble     block/cobblestone.png
+torch      block/torch.png

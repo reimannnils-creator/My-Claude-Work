@@ -62,6 +62,10 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`50_math_zero-factorial`](episodes/50_math_zero-factorial/README.md) | 38,1 s | **Math! 0! = 1**: drei Wege - runterteilen, Anordnungen zählen, leeres Produkt | `episodes/50_math_zero-factorial/out/*.mp4` |
 | [`51_math_one-equals-two`](episodes/51_math_one-equals-two/README.md) | 26,2 s | **Math! 1 = 2?**: Fehler finden - Division durch a − b = 0 | `episodes/51_math_one-equals-two/out/*.mp4` |
 | [`52_math_ones-squared`](episodes/52_math_ones-squared/README.md) | 24,3 s | **Math! 111111111²**: 12345678987654321, Spalten zählen | `episodes/52_math_ones-squared/out/*.mp4` |
+| [`53_minecraft_comment-crossbow`](episodes/53_minecraft_comment-crossbow/README.md) | 19,4 s | **Kommentar-Short: Zombie mit Waffe**: kein Gewehr, also Armbrust, drei Bolzen | `episodes/53_minecraft_comment-crossbow/out/*.mp4` |
+| [`54_minecraft_obsidian-time`](episodes/54_minecraft_obsidian-time/README.md) | 19,5 s | **Obsidian abbauen**: Diamant 9,4 s, Netherit 8,35 s, Diamant + Effizienz V 2,25 s | `episodes/54_minecraft_obsidian-time/out/*.mp4` |
+| [`55_math_one-over-89`](episodes/55_math_one-over-89/README.md) | 29,8 s | **Math! 1/89**: verschobene Fibonacci-Zahlen ergeben 0,0112359… | `episodes/55_math_one-over-89/out/*.mp4` |
+| [`56_math_pizza-cuts`](episodes/56_math_pizza-cuts/README.md) | 23,3 s | **Math! 4 Schnitte, 11 Stücke**: Lazy-Caterer-Folge n(n+1)/2 + 1 | `episodes/56_math_pizza-cuts/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 

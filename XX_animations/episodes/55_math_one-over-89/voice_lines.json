@@ -1,0 +1,57 @@
+{
+ "f1": {
+  "text": "One divided by eighty-nine looks random. But it hides the Fibonacci numbers.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e2e510017e4154f4da9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9328dc2a4_speech-2026-11-16T14-07-41-082Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "2997ab9e5acd2b108ad978636f7b0217523f156ad0bb4c4fe1136c6a0b9d5b72",
+  "seconds": 4.493
+ },
+ "f2": {
+  "text": "Write the Fibonacci numbers: one, one, two, three, five, eight, thirteen. Shift each one place further to the right.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e3178ba23a9f1e669b1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f8a71d121_speech-2026-11-16T14-07-44-149Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "4747044ad7133726c4d19dedef3aa52a3686f322dc8ce0f40a4f635d95f2c2e8",
+  "seconds": 6.818
+ },
+ "f3": {
+  "text": "Add them up, and the sum is one over eighty-nine.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e338ba83517abfc8e8d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/eabe675f5_speech-2026-11-16T14-07-46-548Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "670156bd25b3e9bfe630f88c9337cabd23563e44bd286b4f0b551e3446f782b4",
+  "seconds": 2.769
+ },
+ "f4": {
+  "text": "Zero point zero one one two three five eight. The digits follow Fibonacci, until thirteen starts to carry over.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e3641ccef0f81a1a58f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/054d74dc1_speech-2026-11-16T14-07-49-265Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "2bdd26e18e256a22691b59229217aaaff5891074dd423083236973e276a680bf",
+  "seconds": 6.687
+ },
+ "f5": {
+  "text": "It works because the endless Fibonacci sum is exactly one over eighty-nine. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afb0e38f669d643cb5079a2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/efafe5c83_speech-2026-11-16T14-07-51-788Z.mp3",
+  "file": "audio/voice/f5.mp3",
+  "sha256": "3af9d37af027496e4e521cdef86b04fb8460d538ff19a00b582d88b535daefc6",
+  "seconds": 5.669
+ }
+}
