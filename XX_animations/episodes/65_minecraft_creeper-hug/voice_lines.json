@@ -1,0 +1,79 @@
+{
+ "e1": {
+  "text": "Why do creepers explode? Because nobody gives them a hug.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fc15e3bc8e90d20cbc0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8c804d4d3_speech-2026-11-17T18-41-04-562Z.mp3",
+  "file": "audio/voice/e1.mp3",
+  "sha256": "85d3c418a3891e9fdb669364290bc7b45b4d4a072e9ebfb9c5fc6ff4747db6ff",
+  "seconds": 3.187
+ },
+ "e2": {
+  "text": "Come here, buddy!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fc5a52957c1746b8019",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2134b16e3_speech-2026-11-17T18-41-07-482Z.mp3",
+  "file": "audio/voice/e2.mp3",
+  "sha256": "cc102cc270f126efc75fbbe5f9bd849f360f0574aabaa36d87a56b8eb96321a5",
+  "seconds": 1.149
+ },
+ "e3": {
+  "text": "Aww. That did not go well.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fc887e055d3c0812607",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1a894523c_speech-2026-11-17T18-41-10-990Z.mp3",
+  "file": "audio/voice/e3.mp3",
+  "sha256": "962790812f3920dedeeb1b386488deec93cf0d5da0b3e54dd03d51be68ec26f3",
+  "seconds": 1.515
+ },
+ "e4": {
+  "text": "I regret everything.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fcbc69a8a2589d055f3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3785edc32_speech-2026-11-17T18-41-14-030Z.mp3",
+  "file": "audio/voice/e4.mp3",
+  "sha256": "ebc643dacf614880ea29edc0b78f2cd65d61236c24218fc6e0cd7dd238a9286e",
+  "seconds": 1.332
+ },
+ "e5": {
+  "text": "In a thunderstorm it gets worse. A charged creeper explodes twice as strong.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fd0081a9633993b0fb0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/275ea2867_speech-2026-11-17T18-41-19-087Z.mp3",
+  "file": "audio/voice/e5.mp3",
+  "sha256": "b4d8b23a0df0717aa7ee65cea7126965bea0322ae7e1cf6d579856df36885cff",
+  "seconds": 4.833
+ },
+ "e6": {
+  "text": "Noted. Never hugging again.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fd201bcc083fb726057",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/75ad7eea6_speech-2026-11-17T18-41-21-714Z.mp3",
+  "file": "audio/voice/e6.mp3",
+  "sha256": "e0fa32eb83f0ffde066c27b95ade271216da2640283e9b8f3583c5737f3aff12",
+  "seconds": 1.855
+ },
+ "e7": {
+  "text": "Would you hug a creeper? Comment yes or no, and subscribe!",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fd5b948cfd4f9f619c6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/787a82785_speech-2026-11-17T18-41-24-487Z.mp3",
+  "file": "audio/voice/e7.mp3",
+  "sha256": "1bf75b273887589db1d494c2a252aa5eb0b580dc34c99c932fdbffebec3044ca",
+  "seconds": 3.84
+ }
+}

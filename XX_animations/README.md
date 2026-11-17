@@ -70,6 +70,11 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`58_minecraft_furnace-fuel`](episodes/58_minecraft_furnace-fuel/README.md) | 18,6 s | **Brennstoffe im Ofen**: Planke 1,5, Kohle 8, Lavaeimer 100 | `episodes/58_minecraft_furnace-fuel/out/*.mp4` |
 | [`59_math_odd-numbers-squares`](episodes/59_math_odd-numbers-squares/README.md) | 30,1 s | **Math! Ungerade Zahlen → Quadrate**: L-Formen bauen n×n | `episodes/59_math_odd-numbers-squares/out/*.mp4` |
 | [`60_math_142857`](episodes/60_math_142857/README.md) | 26,7 s | **Math! 142857**: rotierende Ziffern, ×7 = 999999 | `episodes/60_math_142857/out/*.mp4` |
+| [`61_math_pizza-size`](episodes/61_math_pizza-size/README.md) | 26,2 s | **Pizza 18" vs 2×12"**: Fläche, +12,5 % (Foto, Frage A/B, Abo-Button) | `episodes/61_math_pizza-size/out/*.mp4` |
+| [`62_math_watermelon-water`](episodes/62_math_watermelon-water/README.md) | 29,3 s | **Wassermelone 99 % → 98 %**: 100 kg werden 50 kg | `episodes/62_math_watermelon-water/out/*.mp4` |
+| [`63_math_socks-dark`](episodes/63_math_socks-dark/README.md) | 24,2 s | **Socken im Dunkeln**: 3 Socken reichen (Schubfachprinzip) | `episodes/63_math_socks-dark/out/*.mp4` |
+| [`64_math_manhole-round`](episodes/64_math_manhole-round/README.md) | 21,9 s | **Warum sind Gullydeckel rund?**: Diagonale √2 > Seite | `episodes/64_math_manhole-round/out/*.mp4` |
+| [`65_minecraft_creeper-hug`](episodes/65_minecraft_creeper-hug/README.md) | 20,5 s | **Creeper umarmen**: Boom, Gewitter, geladener Creeper (×2) | `episodes/65_minecraft_creeper-hug/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 

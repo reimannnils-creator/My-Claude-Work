@@ -1,0 +1,79 @@
+{
+ "a1": {
+  "text": "One big eighteen-inch pizza, or two small twelve-inch pizzas?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f5eacce5ad686beb6ea",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/40bd9db0a_speech-2026-11-17T18-39-25-370Z.mp3",
+  "file": "audio/voice/a1.mp3",
+  "sha256": "3fe274c836e8baaee44c357ae96f10db77d65b9959f4f9baeed46f60c90313b2",
+  "seconds": 3.422
+ },
+ "a2": {
+  "text": "Two! More pizzas, more pizza!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f6014451478855d3947",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8b06dbc84_speech-2026-11-17T18-39-27-841Z.mp3",
+  "file": "audio/voice/a2.mp3",
+  "sha256": "ef62210ec3388410aeb36370033f28cdbbfb28a0e87483376b7e4956b3a53700",
+  "seconds": 1.907
+ },
+ "a3": {
+  "text": "Plot twist: pizza is measured by area. The big one is about two hundred fifty-four square inches.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afca01e011b28100c97e17f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d66981d9f_speech-2026-11-17T18-42-37-698Z.mp3",
+  "file": "audio/voice/a3.mp3",
+  "sha256": "2176af507ac26148be576a2fc5a427fe50cd83137297ae37b9f1dfb0b6aa7148",
+  "seconds": 6.034
+ },
+ "a4": {
+  "text": "The two small ones? Only about two hundred twenty-six.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f66875a26d0aff4ca0e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f3d4c5c5e_speech-2026-11-17T18-39-33-517Z.mp3",
+  "file": "audio/voice/a4.mp3",
+  "sha256": "0ec6648e5a533df180913a78300b63cd4b63e6f7993f284c989a1748e3cba5a2",
+  "seconds": 2.952
+ },
+ "a5": {
+  "text": "I have been lied to my whole life!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f697bf1f8dcc104153c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9de8e12d4_speech-2026-11-17T18-39-36-408Z.mp3",
+  "file": "audio/voice/a5.mp3",
+  "sha256": "0ebba75d5394a12aaeed0db886398073f8f3d70b3c9bfb43d4fbea705e9bdb0e",
+  "seconds": 2.038
+ },
+ "a6": {
+  "text": "The big pizza gives you twelve and a half percent more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f6c79f58a32146a1d21",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/920efd94f_speech-2026-11-17T18-39-39-459Z.mp3",
+  "file": "audio/voice/a6.mp3",
+  "sha256": "9afbe400c52e56ff6d1c7292bfe5d3fe84bd050ee28116816f3c27af7ff3d340",
+  "seconds": 2.952
+ },
+ "a7": {
+  "text": "Which one do you pick? Comment A or B, and subscribe for more pizza math!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f6fd50d8d78aa6d97f3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/11e61de62_speech-2026-11-17T18-39-42-140Z.mp3",
+  "file": "audio/voice/a7.mp3",
+  "sha256": "229e2851f8067925787deae267a241d9abba3d8a36e78873151400b075a35b95",
+  "seconds": 4.075
+ }
+}

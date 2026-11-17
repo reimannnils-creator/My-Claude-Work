@@ -1,0 +1,90 @@
+{
+ "b1": {
+  "text": "A farmer has a hundred kilos of watermelons. Ninety-nine percent of that is water.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f715eb96adbdb99c001",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9e31bcd05_speech-2026-11-17T18-39-44-830Z.mp3",
+  "file": "audio/voice/b1.mp3",
+  "sha256": "9dde9aa820b49dde5b1c4b1d495333027ecc45c8f45f750f5be2c222352971c0",
+  "seconds": 4.598
+ },
+ "b2": {
+  "text": "He lets them dry in the sun, until they are ninety-eight percent water.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f74aa23c0b38e1d7834",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fb464d813_speech-2026-11-17T18-39-47-529Z.mp3",
+  "file": "audio/voice/b2.mp3",
+  "sha256": "ddd4ba714f089763a1b2a02e0d779d185f1205c881771b4a0c9bd8b2bae8f079",
+  "seconds": 4.023
+ },
+ "b3": {
+  "text": "Pfff, that is only one percent. Who cares?",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f76a7767fedadb6b047",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d61e4ee60_speech-2026-11-17T18-39-49-814Z.mp3",
+  "file": "audio/voice/b3.mp3",
+  "sha256": "763a92b5200c695074ca670b32fe8eb539338c1ec404f759cfd157261021d08b",
+  "seconds": 2.638
+ },
+ "b4": {
+  "text": "So how heavy are they now?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f79b672f8cd14d029da",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/47474d5e7_speech-2026-11-17T18-39-52-355Z.mp3",
+  "file": "audio/voice/b4.mp3",
+  "sha256": "86eac5689f43a5c725024aa60eb3be3d1b6beebf7b184fc1eb2c9c21b050a683",
+  "seconds": 1.489
+ },
+ "b5": {
+  "text": "Only fifty kilos! Half of the weight is gone!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f7b3dfb6a3d96a7835e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b1ed2f835_speech-2026-11-17T18-39-54-583Z.mp3",
+  "file": "audio/voice/b5.mp3",
+  "sha256": "e8a71686b577af6d68768ac4c7af294472ee2e9477c95cfd8453a5e63c8fe136",
+  "seconds": 2.873
+ },
+ "b6": {
+  "text": "The dry part is one kilo, and one kilo is two percent. So everything weighs fifty.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f7e1f2544e43a14d3d2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2544e7325_speech-2026-11-17T18-39-57-475Z.mp3",
+  "file": "audio/voice/b6.mp3",
+  "sha256": "7b84f546417f2e8211fa62db6f5e94e5211fb99476cb518fed7e5690c166b88f",
+  "seconds": 5.094
+ },
+ "b7": {
+  "text": "My brain just left the chat.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f816508ac9169f39780",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4993d7706_speech-2026-11-17T18-39-59-753Z.mp3",
+  "file": "audio/voice/b7.mp3",
+  "sha256": "696bdaa3846615dfd14d37fd79494697aaeaea67703dd2870a8dcd2272312291",
+  "seconds": 1.567
+ },
+ "b8": {
+  "text": "What was your guess? Comment it, and subscribe for more brain twisters!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9f848eeae35936e70bb7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/954e07953_speech-2026-11-17T18-40-02-906Z.mp3",
+  "file": "audio/voice/b8.mp3",
+  "sha256": "8449f7723a8adfea34d5f65f4cc449c502154431631b70ae509d994f53ca16f5",
+  "seconds": 3.997
+ }
+}

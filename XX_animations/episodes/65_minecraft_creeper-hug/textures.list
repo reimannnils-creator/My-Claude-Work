@@ -1,0 +1,5 @@
+# name     path (relative to assets/minecraft/textures)
+font       font/ascii.png
+creeper    entity/creeper/creeper.png
+grass      block/grass_block_top.png
+dirt       block/dirt.png

@@ -1,0 +1,79 @@
+{
+ "d1": {
+  "text": "Why are manhole covers round?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fac1e368069d6cb13c3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e1f55b511_speech-2026-11-17T18-40-43-065Z.mp3",
+  "file": "audio/voice/d1.mp3",
+  "sha256": "9f9c10bef2904a96bf5f3909e0e8f8fc958c3e3d07957187333c7c3b066dbfa5",
+  "seconds": 1.698
+ },
+ "d2": {
+  "text": "Because squares are scared of circles?",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fae4ff6a73b24b2109f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5309dea77_speech-2026-11-17T18-40-45-829Z.mp3",
+  "file": "audio/voice/d2.mp3",
+  "sha256": "ac20ce18a0a689cc99c8d1de315f9866d1153b5bf2e30a1fa5c86f7d45ed24c1",
+  "seconds": 2.325
+ },
+ "d3": {
+  "text": "A square cover has a problem. Its diagonal is longer than its sides.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fb30a230a7f283d069f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c8f63a231_speech-2026-11-17T18-40-49-989Z.mp3",
+  "file": "audio/voice/d3.mp3",
+  "sha256": "13ca7b4a5885051cb13467d6905c0f2622e0a745c576dc92465d89005e7a40ad",
+  "seconds": 4.023
+ },
+ "d4": {
+  "text": "Tilt it, and it slips straight through the hole.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fb603df9d9e9588db58",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c3d2d06aa_speech-2026-11-17T18-40-53-734Z.mp3",
+  "file": "audio/voice/d4.mp3",
+  "sha256": "c0461840a00ae130f206eacc226bf23580a41bfd4806c5959b3fb6d369523a0a",
+  "seconds": 2.351
+ },
+ "d5": {
+  "text": "Whoaaa! Help!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fb9d311eb8661bcd678",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0b709f47a_speech-2026-11-17T18-40-56-238Z.mp3",
+  "file": "audio/voice/d5.mp3",
+  "sha256": "e7c0127fde8d73ae490bbc65660b717b8fb223de97feb88d78f7a4651cd8dde3",
+  "seconds": 1.202
+ },
+ "d6": {
+  "text": "A circle is equally wide in every direction. It can never fall in.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fbce1ca79f19413b589",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ec20f068d_speech-2026-11-17T18-40-59-114Z.mp3",
+  "file": "audio/voice/d6.mp3",
+  "sha256": "e9a4ca0389c06e302cb0cf32c4bd4d506955993f961c716908acd058e9a4f06d",
+  "seconds": 3.944
+ },
+ "d7": {
+  "text": "What else should be round? Comment your idea, and subscribe!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc9fbe15e6d16f2c0f927d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2b31d4421_speech-2026-11-17T18-41-01-626Z.mp3",
+  "file": "audio/voice/d7.mp3",
+  "sha256": "4fe3df8ff1fe66d400e19950c53dffe8ffebf695024f78f0e28afaf10148e112",
+  "seconds": 3.527
+ }
+}

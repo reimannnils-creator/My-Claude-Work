@@ -50,6 +50,11 @@ ROWS = [
     ("58_minecraft_furnace-fuel", "How many items does each fuel smelt in Minecraft? #minecraftanimation", "Planks, coal, blaze rod, dried kelp block and lava bucket compared.", "furnace,fuel,lava bucket,coal", MC),
     ("59_math_odd-numbers-squares", "Math! Odd numbers add up to squares", "1 + 3 + 5 + 7 = 16 = 4 squared - and why.", "odd numbers,square numbers,proof without words", EDU),
     ("60_math_142857", "Math! 142857: the number that rotates", "Multiply 142857 by 2 to 6 and the digits rotate. By 7 you get 999999.", "142857,cyclic number,1/7,pattern", EDU),
+    ("61_math_pizza-size", "18-inch pizza or two 12-inch pizzas? Which is MORE? (Math)", "One big 18-inch pizza or two 12-inch pizzas - which one is more pizza? Comment A or B before you watch the answer!", "pizza,area,math puzzle,geometry,funny", EDU),
+    ("62_math_watermelon-water", "100 kg of watermelons dry out by 1% - how heavy now? (Math puzzle)", "99% water becomes 98% water. How much do they weigh now? Write your guess in the comments!", "watermelon,percent,math puzzle,brain teaser,funny", EDU),
+    ("63_math_socks-dark", "How many socks do you grab in the dark? (Math puzzle)", "Red and blue socks in the dark: how many to be sure of a matching pair? Comment how many socks YOU have lost!", "socks,pigeonhole principle,math puzzle,funny", EDU),
+    ("64_math_manhole-round", "Why are manhole covers round? (Math)", "A square cover falls into its own hole - a circle never does. What else should be round? Comment your idea!", "manhole cover,geometry,math,funny,circle", EDU),
+    ("65_minecraft_creeper-hug", "Why do creepers explode? Nobody hugs them #minecraftanimation", "Would you hug a creeper? Comment yes or no! (A charged creeper explodes twice as strong.)", "creeper,minecraft animation,stickman,funny,thunderstorm", MC),
  ("45_math_point-one-plus-point-two", "Math! 0.1 + 0.2 is not 0.3", "Why computers answer 0.30000000000000004.", "floating point,binary,programming", EDU),
 ]
 COMMENT_EPS = {r[0] for r in ROWS if "_comment-" in r[0]}
