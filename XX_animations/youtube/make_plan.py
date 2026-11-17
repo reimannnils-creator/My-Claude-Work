@@ -46,6 +46,10 @@ ROWS = [
     ("52_math_ones-squared", "Math! 111111111 x 111111111 = 12345678987654321", "Why the digits climb up and back down.", "multiplication,pattern,repunit", EDU),
     ("55_math_one-over-89", "Math! 1/89 hides the Fibonacci numbers", "Shift the Fibonacci numbers and add them up: 0.0112359...", "fibonacci,1/89,decimal,pattern", EDU),
     ("56_math_pizza-cuts", "Math! Four cuts, eleven pizza pieces", "The lazy caterer sequence: n(n+1)/2 + 1.", "pizza,combinatorics,sequence,geometry", EDU),
+    ("57_minecraft_pickaxe-durability", "How many blocks can each pickaxe mine? #minecraftanimation", "Gold 32, wood 59, stone 131, iron 250, diamond 1561, netherite 2031.", "pickaxe,durability,netherite,tiers", MC),
+    ("58_minecraft_furnace-fuel", "How many items does each fuel smelt in Minecraft? #minecraftanimation", "Planks, coal, blaze rod, dried kelp block and lava bucket compared.", "furnace,fuel,lava bucket,coal", MC),
+    ("59_math_odd-numbers-squares", "Math! Odd numbers add up to squares", "1 + 3 + 5 + 7 = 16 = 4 squared - and why.", "odd numbers,square numbers,proof without words", EDU),
+    ("60_math_142857", "Math! 142857: the number that rotates", "Multiply 142857 by 2 to 6 and the digits rotate. By 7 you get 999999.", "142857,cyclic number,1/7,pattern", EDU),
  ("45_math_point-one-plus-point-two", "Math! 0.1 + 0.2 is not 0.3", "Why computers answer 0.30000000000000004.", "floating point,binary,programming", EDU),
 ]
 COMMENT_EPS = {r[0] for r in ROWS if "_comment-" in r[0]}

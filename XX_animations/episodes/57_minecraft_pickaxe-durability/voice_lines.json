@@ -1,0 +1,68 @@
+{
+ "d1": {
+  "text": "How many blocks can each pickaxe mine before it breaks?",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc798b3996507360610640",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3525de9fa_speech-2026-11-17T15-58-01-880Z.mp3",
+  "file": "audio/voice/d1.mp3",
+  "sha256": "19579c0856c9dafa5cd1391fbf155e7aa04b83fc9c05fd07ca3bdda27d64f2f4",
+  "seconds": 3.161
+ },
+ "d2": {
+  "text": "Golden pickaxe: thirty-two. Wooden: fifty-nine.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc798d05a0926c9ea1c3bd",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f5cec676c_speech-2026-11-17T15-58-04-823Z.mp3",
+  "file": "audio/voice/d2.mp3",
+  "sha256": "553b15be3c4c0979d60513b86a0f95d95a2a6893bef4837d65e00ea42186614b",
+  "seconds": 3.161
+ },
+ "d3": {
+  "text": "Stone: one hundred thirty-one. Iron: two hundred fifty.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc7990b5b1383a664fa5f3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3fafba32b_speech-2026-11-17T15-58-07-844Z.mp3",
+  "file": "audio/voice/d3.mp3",
+  "sha256": "b1821710fb3160e39041807a9562a43886efee74566e186c4d95b05d7d834a13",
+  "seconds": 3.605
+ },
+ "d4": {
+  "text": "Diamond: one thousand five hundred sixty-one. Netherite: two thousand thirty-one.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc79930b344d07a1cf8dd6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bd6c6a4f2_speech-2026-11-17T15-58-10-431Z.mp3",
+  "file": "audio/voice/d4.mp3",
+  "sha256": "618f401e7e578e8deb50a381acf317e096f4a5a184b2b19894002e81e435cc11",
+  "seconds": 5.094
+ },
+ "d5": {
+  "text": "That is a lot of blocks!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc7996a287db9228e0ac0e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4af53447f_speech-2026-11-17T15-58-13-341Z.mp3",
+  "file": "audio/voice/d5.mp3",
+  "sha256": "c31aeb328f2fdfa37743ed4fe0d6fe31c25a664831f5075c74e1aee49f7e874e",
+  "seconds": 1.62
+ },
+ "d6": {
+  "text": "And Unbreaking makes them last even longer. Follow for more!",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc7998aa75f3d5cac51782",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1be526932_speech-2026-11-17T15-58-15-955Z.mp3",
+  "file": "audio/voice/d6.mp3",
+  "sha256": "febaf01e6e87487c9d8b2908e450a63375cac056062fc59f89c521f470fbae96",
+  "seconds": 3.37
+ }
+}

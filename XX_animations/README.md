@@ -66,6 +66,10 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`54_minecraft_obsidian-time`](episodes/54_minecraft_obsidian-time/README.md) | 19,5 s | **Obsidian abbauen**: Diamant 9,4 s, Netherit 8,35 s, Diamant + Effizienz V 2,25 s | `episodes/54_minecraft_obsidian-time/out/*.mp4` |
 | [`55_math_one-over-89`](episodes/55_math_one-over-89/README.md) | 29,8 s | **Math! 1/89**: verschobene Fibonacci-Zahlen ergeben 0,0112359… | `episodes/55_math_one-over-89/out/*.mp4` |
 | [`56_math_pizza-cuts`](episodes/56_math_pizza-cuts/README.md) | 23,3 s | **Math! 4 Schnitte, 11 Stücke**: Lazy-Caterer-Folge n(n+1)/2 + 1 | `episodes/56_math_pizza-cuts/out/*.mp4` |
+| [`57_minecraft_pickaxe-durability`](episodes/57_minecraft_pickaxe-durability/README.md) | 23,4 s | **Haltbarkeit der Spitzhacken**: Gold 32 … Netherit 2031 Blöcke | `episodes/57_minecraft_pickaxe-durability/out/*.mp4` |
+| [`58_minecraft_furnace-fuel`](episodes/58_minecraft_furnace-fuel/README.md) | 18,6 s | **Brennstoffe im Ofen**: Planke 1,5, Kohle 8, Lavaeimer 100 | `episodes/58_minecraft_furnace-fuel/out/*.mp4` |
+| [`59_math_odd-numbers-squares`](episodes/59_math_odd-numbers-squares/README.md) | 30,1 s | **Math! Ungerade Zahlen → Quadrate**: L-Formen bauen n×n | `episodes/59_math_odd-numbers-squares/out/*.mp4` |
+| [`60_math_142857`](episodes/60_math_142857/README.md) | 26,7 s | **Math! 142857**: rotierende Ziffern, ×7 = 999999 | `episodes/60_math_142857/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 

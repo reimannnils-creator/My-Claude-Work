@@ -1,0 +1,57 @@
+{
+ "q1": {
+  "text": "One plus three plus five plus seven equals sixteen. That is four squared.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc79ad8c9a3f6477322d62",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c87f4ca26_speech-2026-11-17T15-58-36-288Z.mp3",
+  "file": "audio/voice/q1.mp3",
+  "sha256": "eea286235d8b52f03b8e785d4be0671d8eac942548b492de33f908204c6bdc4c",
+  "seconds": 4.258
+ },
+ "q2": {
+  "text": "Add the first odd numbers, and you always get a square number.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc79b034dfd6a4907b9e47",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1b39cc2b8_speech-2026-11-17T15-58-39-326Z.mp3",
+  "file": "audio/voice/q2.mp3",
+  "sha256": "afb20f1bf76cf5a4080f137fc659a23937434aa31e0811d0f4243f24d92133cb",
+  "seconds": 3.187
+ },
+ "q3": {
+  "text": "Why? Start with one square. Add an L-shaped border of three squares: now it is a two by two square.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc79b34cad0d5221f150a7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5bedcdf54_speech-2026-11-17T15-58-42-446Z.mp3",
+  "file": "audio/voice/q3.mp3",
+  "sha256": "cf6a80b49cfd939164e8c84d39ee7c4a2b1ca690cf43c42aa67d700108333256",
+  "seconds": 6.635
+ },
+ "q4": {
+  "text": "Add an L of five: three by three. An L of seven: four by four.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc79b64f49c59edc341c7c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/76587c6d0_speech-2026-11-17T15-58-45-117Z.mp3",
+  "file": "audio/voice/q4.mp3",
+  "sha256": "c093e35c67f6a79ee586a57a66576e32359a278f74d17f74dbbefa4ef4429099",
+  "seconds": 3.657
+ },
+ "q5": {
+  "text": "Each new L has exactly two more squares than the last one. So the first n odd numbers always make an n by n square. Follow for more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6afc79b9be1ee9cf4a04a99f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d5508bc9b_speech-2026-11-17T15-58-48-289Z.mp3",
+  "file": "audio/voice/q5.mp3",
+  "sha256": "703df0e063033e621b90d4e5c5016c65b33f525cacf4b5edaa78387a4bfd4099",
+  "seconds": 8.96
+ }
+}
