@@ -1,0 +1,582 @@
+{
+ "in1": {
+  "text": "Ten math puzzles. Every one has an answer that feels completely wrong, and every one is true.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/13cdf4268_speech-2026-11-18T07-00-07-825Z.mp3",
+  "file": "audio/voice/in1.mp3",
+  "sha256": "6929ec806f7eb433f88c7bbec22f8de39b3fd0340468b96b66ab02d10c21b8ff",
+  "seconds": 5.277
+ },
+ "in2": {
+  "text": "I will ask a question. You get three seconds to guess. Then I will melt your brain.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a3dd7ebef_speech-2026-11-18T07-00-11-629Z.mp3",
+  "file": "audio/voice/in2.mp3",
+  "sha256": "1633482dcde3513d210bc5f2bfdba224bdec5d24e3b4bd026f60d7d4ee61feed",
+  "seconds": 5.016
+ },
+ "in3": {
+  "text": "Is it going to hurt?",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/36887f7fb_speech-2026-11-18T07-00-14-277Z.mp3",
+  "file": "audio/voice/in3.mp3",
+  "sha256": "3219789cc847e1edcac418cede5221e2bb0e56ea0002b01c1f0087c27c94ed50",
+  "seconds": 1.384
+ },
+ "in4": {
+  "text": "Only a little. Let's start with pizza.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/dce5e6e3b_speech-2026-11-18T07-00-17-124Z.mp3",
+  "file": "audio/voice/in4.mp3",
+  "sha256": "92e34e7e1c216184987051675e9581c824c252623a2bd788a08598eca9d8b2ce",
+  "seconds": 2.168
+ },
+ "p1a": {
+  "text": "Paradox number one. You can have one big eighteen-inch pizza, or two smaller twelve-inch pizzas. Which one is more pizza?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9da439455_speech-2026-11-18T07-00-22-089Z.mp3",
+  "file": "audio/voice/p1a.mp3",
+  "sha256": "42d19ade5505cc2882fe87ec0eb278a5bc37f614f6737fba37b6e9cf9e41daf5",
+  "seconds": 7.131
+ },
+ "p1b": {
+  "text": "The big one! Pizza is measured by area, not by width.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bdacea05b_speech-2026-11-18T07-00-24-651Z.mp3",
+  "file": "audio/voice/p1b.mp3",
+  "sha256": "bc09525ca99027224575b4c1f0ef9cfbcd6900424d887c2c5d6a6ebb2d92861d",
+  "seconds": 3.37
+ },
+ "p1c": {
+  "text": "The big pizza has about two hundred fifty-four square inches. The two small ones add up to only two hundred twenty-six.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/db8e28506_speech-2026-11-18T07-00-27-382Z.mp3",
+  "file": "audio/voice/p1c.mp3",
+  "sha256": "b15ffdfeaf8b14040a478799d73040b2baf522a784bbcc7026a675bd7d361b7b",
+  "seconds": 6.922
+ },
+ "p1d": {
+  "text": "That is twelve and a half percent more, because area grows with the square of the width.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/494bb4764_speech-2026-11-18T07-00-29-900Z.mp3",
+  "file": "audio/voice/p1d.mp3",
+  "sha256": "cef8902b2bb3bafa397fd7e9fbf8632856ad11eb7ebaa7dc44d9349e8914accb",
+  "seconds": 4.624
+ },
+ "p1e": {
+  "text": "I have been lied to my whole life.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1d8444091_speech-2026-11-18T07-00-32-401Z.mp3",
+  "file": "audio/voice/p1e.mp3",
+  "sha256": "29c472a6d979dbc8f6cc490d4902904914647a91835f0be7cb33be0ad96e5690",
+  "seconds": 2.09
+ },
+ "p2a": {
+  "text": "Paradox number two. A farmer has a hundred kilos of watermelons. Ninety-nine percent of the weight is water. He lets them dry in the sun, until they are only ninety-eight percent water. How much do they weigh now?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/23f49b6d2_speech-2026-11-18T07-00-37-521Z.mp3",
+  "file": "audio/voice/p2a.mp3",
+  "sha256": "595ad4070b2f12af02c3f4ae2a7c89b63ba56d14dccdf9d2c947369ac2669f24",
+  "seconds": 12.904
+ },
+ "p2b": {
+  "text": "Only fifty kilos! Half of the weight is gone.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bf1ddf494_speech-2026-11-18T07-00-40-028Z.mp3",
+  "file": "audio/voice/p2b.mp3",
+  "sha256": "847f22a002662588584fedfe672ceb85c510bdd45fe940bce6305b0921084af6",
+  "seconds": 2.508
+ },
+ "p2c": {
+  "text": "The dry part is one kilo, and it never leaves. One kilo has to be two percent of the new total, so the total is fifty kilos.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3578c0f38_speech-2026-11-18T07-00-42-908Z.mp3",
+  "file": "audio/voice/p2c.mp3",
+  "sha256": "508c15b7e5793dc876416454039ea595e6d057eb4c93535954d208c40139598e",
+  "seconds": 8.124
+ },
+ "p2d": {
+  "text": "My brain just left the chat.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ebbb50a84_speech-2026-11-18T07-00-45-354Z.mp3",
+  "file": "audio/voice/p2d.mp3",
+  "sha256": "1cc2f398db2dd071c01f0af9182dfaf47288cbc4fafc17b2012efe56a88c7a37",
+  "seconds": 1.567
+ },
+ "p3a": {
+  "text": "Paradox number three. It is dark, and your drawer holds red socks and blue socks. How many socks must you grab to be sure you have a matching pair?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/054cc4bdb_speech-2026-11-18T07-00-48-457Z.mp3",
+  "file": "audio/voice/p3a.mp3",
+  "sha256": "25a1716ddcf21e3586348258f69b15e0b6664e4900f84b214bcedf4162585da0",
+  "seconds": 8.385
+ },
+ "p3b": {
+  "text": "Just three! Two socks might be one red and one blue. But the third sock must match one of them.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/532304bc3_speech-2026-11-18T07-00-51-080Z.mp3",
+  "file": "audio/voice/p3b.mp3",
+  "sha256": "4fa042ff8ed8a071e6ef74245b4634a486f3c959a42dabd538beccb86b20cc02",
+  "seconds": 5.46
+ },
+ "p3c": {
+  "text": "Mathematicians call this the pigeonhole principle: if you have more pigeons than holes, at least one hole holds two pigeons.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/405a64d86_speech-2026-11-18T07-00-54-198Z.mp3",
+  "file": "audio/voice/p3c.mp3",
+  "sha256": "bbf8bbee951cdf892420510843c325c0695622d55e5d4608032db56e61c20001",
+  "seconds": 6.949
+ },
+ "p3d": {
+  "text": "So the washing machine is cheating.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/77c5d081e_speech-2026-11-18T07-00-57-194Z.mp3",
+  "file": "audio/voice/p3d.mp3",
+  "sha256": "14a57fa5bfaa9dd4297e9a0df0f9fd66ba23e709c3830514302e59881265ff73",
+  "seconds": 1.985
+ },
+ "p4a": {
+  "text": "Paradox number four: the Monty Hall problem. There are three doors. Behind one is a car, behind the other two are goats. You pick door one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/47329c09c_speech-2026-11-18T07-00-59-840Z.mp3",
+  "file": "audio/voice/p4a.mp3",
+  "sha256": "96b20fb6ca26713996a1f992a5d1b03f1a1865d41bd771354895dd080ca46ea4",
+  "seconds": 8.725
+ },
+ "p4b": {
+  "text": "The host knows where the car is. He opens door three, and there is a goat. Now he asks: do you want to switch to door two?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7d41ce021_speech-2026-11-18T07-01-03-049Z.mp3",
+  "file": "audio/voice/p4b.mp3",
+  "sha256": "0453ee5688c5871272e0610aaaaee080fe5158c8c18e325e8609a9592ebeaa41",
+  "seconds": 6.766
+ },
+ "p4c": {
+  "text": "Yes, switch! If you stay, you win one time in three. If you switch, you win two times in three.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fca77bfe2_speech-2026-11-18T07-01-31-793Z.mp3",
+  "file": "audio/voice/p4c.mp3",
+  "sha256": "8f05bd953ec2924f398762b318a4ee39ce9c33a43629ed9b46fb2c16b341dfde",
+  "seconds": 4.963
+ },
+ "p4d": {
+  "text": "Your first pick was a one-in-three guess. The host never opens the car door, so he gives away the answer for the other two doors.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4c7ad3936_speech-2026-11-18T07-01-34-096Z.mp3",
+  "file": "audio/voice/p4d.mp3",
+  "sha256": "a594d41ecc5755d007b70025ef55529d370e8819e0bff03567f7b64bdd25977b",
+  "seconds": 6.713
+ },
+ "p4e": {
+  "text": "So the goat is the hero of this story.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/02b14182c_speech-2026-11-18T07-01-36-711Z.mp3",
+  "file": "audio/voice/p4e.mp3",
+  "sha256": "0aac3835bcaa829aeac93827975cd79ee4bb76fb2dbe88f56157d293b1f73acb",
+  "seconds": 2.351
+ },
+ "p5a": {
+  "text": "Paradox number five: the birthday paradox. How many people must be in a room, so that two of them share a birthday with a fifty percent chance?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3cceccded_speech-2026-11-18T07-01-39-560Z.mp3",
+  "file": "audio/voice/p5a.mp3",
+  "sha256": "ca2ef8c7d730ee9facd8ffecf1bea26cab2b19f355eeb8dab3bd0ba5caa6a56d",
+  "seconds": 8.072
+ },
+ "p5b": {
+  "text": "Only twenty-three! With twenty-three people there are two hundred fifty-three pairs, and every pair is a chance for a match. The probability is fifty point seven percent.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c82f1be19_speech-2026-11-18T07-01-42-521Z.mp3",
+  "file": "audio/voice/p5b.mp3",
+  "sha256": "98390585a56b8358abae59e5195f8a40a6f593f072139e05be3e311c827284a5",
+  "seconds": 10.162
+ },
+ "p5c": {
+  "text": "With seventy people, it is more than ninety-nine point nine percent.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6af9e3cf7_speech-2026-11-18T07-01-45-328Z.mp3",
+  "file": "audio/voice/p5c.mp3",
+  "sha256": "4c9280b8bf59daca5764d8fd2b1e417ec90291bddae6ac05a4202e9aec2c79df",
+  "seconds": 3.892
+ },
+ "p5d": {
+  "text": "So at every party, someone has my birthday. Awkward.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/29b979e8e_speech-2026-11-18T07-01-47-619Z.mp3",
+  "file": "audio/voice/p5d.mp3",
+  "sha256": "c5b66a05b0fca6a0514934ef73b185b387dd1e03e6b5ca52961a3d45f1ee1285",
+  "seconds": 3.291
+ },
+ "p6a": {
+  "text": "Paradox number six. Is zero point nine nine nine, repeating forever, smaller than one, or exactly equal to one?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/40b6c7fa3_speech-2026-11-18T07-01-51-661Z.mp3",
+  "file": "audio/voice/p6a.mp3",
+  "sha256": "6146c86266f057330e26360314658e42939f76077f0a913100db254009c27ec7",
+  "seconds": 7.053
+ },
+ "p6b": {
+  "text": "It is exactly one. One third is zero point three three three, repeating. Multiply both sides by three: three thirds is zero point nine nine nine, repeating.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e6362cc98_speech-2026-11-18T07-01-54-676Z.mp3",
+  "file": "audio/voice/p6b.mp3",
+  "sha256": "e965abca0cb4a1dfad0a1bedc5a3cb200d3e3543e8ba14cb67bc31b35f6e52ad",
+  "seconds": 10.214
+ },
+ "p6c": {
+  "text": "And three thirds is one. There is no number between them, so they must be the same number.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0685f599f_speech-2026-11-18T07-01-57-286Z.mp3",
+  "file": "audio/voice/p6c.mp3",
+  "sha256": "b6f033d93e6d1d94658ce085dfe4ddcd70a6660e1626300cfd3e96acca1f5a03",
+  "seconds": 4.78
+ },
+ "p6d": {
+  "text": "That feels like cheating.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/037c2ea03_speech-2026-11-18T07-02-00-138Z.mp3",
+  "file": "audio/voice/p6d.mp3",
+  "sha256": "6620ebe55ee3a3e04d50740d9dbd0b029bbfe84b0ffc2a65b06eb71ffa32d5c8",
+  "seconds": 1.332
+ },
+ "p7a": {
+  "text": "Paradox number seven. A rope is tied tightly around the whole Earth, along the equator. Now you make the rope exactly one meter longer, and lift it evenly all around. How high does it float? The width of a hair? A finger?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8ead1c6d3_speech-2026-11-18T07-02-03-334Z.mp3",
+  "file": "audio/voice/p7a.mp3",
+  "sha256": "a81a5c95c63578d5dbb9d885dbba3663cb8eb0b3106a1906c82306ed1e843564",
+  "seconds": 14.054
+ },
+ "p7b": {
+  "text": "Almost sixteen centimeters, all the way around! The circumference grows by one meter, so the radius grows by one meter divided by two pi: fifteen point nine centimeters.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/448bb2cb4_speech-2026-11-18T07-02-07-485Z.mp3",
+  "file": "audio/voice/p7b.mp3",
+  "sha256": "2fe4eb11db8670dbc4958650cee1ca0a5eb210b7f63d536e9adb2cb654ef3ad4",
+  "seconds": 10.031
+ },
+ "p7c": {
+  "text": "And that is true for every circle. A rope around a basketball gets exactly the same gap.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/54766711b_speech-2026-11-18T07-02-09-934Z.mp3",
+  "file": "audio/voice/p7c.mp3",
+  "sha256": "90b784edbbad6f6bb29c774e7038e52d90dc730ca05e33384eb91116588a3c88",
+  "seconds": 5.251
+ },
+ "p7d": {
+  "text": "The Earth is just a very big basketball.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fea0f0df3_speech-2026-11-18T07-02-12-178Z.mp3",
+  "file": "audio/voice/p7d.mp3",
+  "sha256": "29e097618ef013e8a37932efba6dc67c1d10c40e04f0a96ba0e1f7742a69d75c",
+  "seconds": 2.403
+ },
+ "p8a": {
+  "text": "Paradox number eight: Hilbert's hotel. A hotel with infinitely many rooms is completely full. A new guest arrives. Is there a room for him?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8b4f15c7e_speech-2026-11-18T07-02-14-665Z.mp3",
+  "file": "audio/voice/p8a.mp3",
+  "sha256": "7c35363f7422ec18dbbab0de63392e0eed519e5b291f4a004314a3e4765da618",
+  "seconds": 9.195
+ },
+ "p8b": {
+  "text": "Yes! The manager asks every guest to move to the next room: room one to room two, room two to room three, and so on. Room one is free.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/01f7ded26_speech-2026-11-18T07-02-17-404Z.mp3",
+  "file": "audio/voice/p8b.mp3",
+  "sha256": "45651aa72dd5737a149489fe345ebc5f3ff2bb4c0f643b9a5a338b4d9aea3952",
+  "seconds": 9.091
+ },
+ "p8c": {
+  "text": "Even infinitely many new guests fit: everybody moves to double their room number, and all the odd rooms are free.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7af542b02_speech-2026-11-18T07-02-20-217Z.mp3",
+  "file": "audio/voice/p8c.mp3",
+  "sha256": "ace6a7b9824b04f77ed6aacfbf6f1c12580849166b338831f3f081c554675c7a",
+  "seconds": 6.348
+ },
+ "p8d": {
+  "text": "Infinity is not a number. Infinity is a lifestyle.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fdf6cc2f6_speech-2026-11-18T07-02-23-127Z.mp3",
+  "file": "audio/voice/p8d.mp3",
+  "sha256": "e2aabdfac16013c58bbf58532f68877516d881ccb509edc1682c72fb86a8e52e",
+  "seconds": 3.239
+ },
+ "p9a": {
+  "text": "Paradox number nine. Put one grain of rice on the first square of a chessboard, two on the second, four on the third, and keep doubling. How many grains are on the last square?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3b387efdb_speech-2026-11-18T07-02-43-505Z.mp3",
+  "file": "audio/voice/p9a.mp3",
+  "sha256": "4cc2911ee2094df631ee6dcff5c08ac587b1175bb07c9c0f323733b8e0cc945e",
+  "seconds": 10.214
+ },
+ "p9b": {
+  "text": "More than nine quintillion! The whole board holds about eighteen quintillion grains. That is hundreds of years of the world's entire rice harvest.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/953d9ac20_speech-2026-11-18T07-02-46-308Z.mp3",
+  "file": "audio/voice/p9b.mp3",
+  "sha256": "b96c9663aedeb44f9130aa97cb07ed4a79129f40f4ed44141cd5a6b5d822bdda",
+  "seconds": 8.594
+ },
+ "p9c": {
+  "text": "Doubling is stronger than your intuition. Sixty-three doublings turn one grain into a mountain.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7c7a5825a_speech-2026-11-18T07-02-49-182Z.mp3",
+  "file": "audio/voice/p9c.mp3",
+  "sha256": "76fa69a222b4fbca3231238b8001157e4b215a23eb8d4d7c8c966361ed68c7d2",
+  "seconds": 5.669
+ },
+ "p9d": {
+  "text": "Never play chess with a rice farmer.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/454774721_speech-2026-11-18T07-02-51-443Z.mp3",
+  "file": "audio/voice/p9d.mp3",
+  "sha256": "c7627ba93615881ccb36eacfe6304bcd7a0fd179d67e231e16c3b928aa3d3bc5",
+  "seconds": 2.09
+ },
+ "p10a": {
+  "text": "Paradox number ten. Why are manhole covers round?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/62bdbf474_speech-2026-11-18T07-02-53-959Z.mp3",
+  "file": "audio/voice/p10a.mp3",
+  "sha256": "51dc145e0d373d6c96699c484253c116f8f2051eed094c8fc20be40eba3a3532",
+  "seconds": 2.952
+ },
+ "p10b": {
+  "text": "Because a square cover can fall into its own hole. The diagonal of a square is longer than its sides, so you can tilt it and drop it through. A circle has the same width in every direction, so it can never fall in.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/55170951e_speech-2026-11-18T07-02-57-252Z.mp3",
+  "file": "audio/voice/p10b.mp3",
+  "sha256": "ca28f5540e645193b9bb116701b2c707b2214c9897a7bb051746bc66cf2895d4",
+  "seconds": 13.14
+ },
+ "p10c": {
+  "text": "Whoa! Help! I am in the hole!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5a703f5df_speech-2026-11-18T07-02-59-721Z.mp3",
+  "file": "audio/voice/p10c.mp3",
+  "sha256": "ec7f516db36be7f4981cb3b23be4d1fecf6512792b3f3f803b81bbb959018b3c",
+  "seconds": 2.09
+ },
+ "o1": {
+  "text": "Ten paradoxes, and your brain is officially melted.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/11f77ad98_speech-2026-11-18T07-03-02-629Z.mp3",
+  "file": "audio/voice/o1.mp3",
+  "sha256": "d574cf84f028e3fc8f2f1e7020b45678e913d46ad10b55f5d9a61abb6a9389e4",
+  "seconds": 3.161
+ },
+ "o2": {
+  "text": "Completely. Send help.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/feea2fdcd_speech-2026-11-18T07-03-06-006Z.mp3",
+  "file": "audio/voice/o2.mp3",
+  "sha256": "d3055e4b28283c9b9247c46dcf67e31943374d5900be3c76d9ffddf4681e84a7",
+  "seconds": 1.437
+ },
+ "o3": {
+  "text": "Which paradox melted your brain the most? Write its number, one to ten, in the comments. And subscribe, because there are plenty more puzzles where these came from.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0bad24481_speech-2026-11-18T07-03-08-646Z.mp3",
+  "file": "audio/voice/o3.mp3",
+  "sha256": "0881a32e5095da34954982d44287f5055b93fb4af141f64859011deac045fbda",
+  "seconds": 8.673
+ },
+ "o4": {
+  "text": "Watch out for square manholes!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ed551872b_speech-2026-11-18T07-03-11-255Z.mp3",
+  "file": "audio/voice/o4.mp3",
+  "sha256": "afb9febe21fbffd9bb272aa2908f8948d01d4e992b2c3829947ac22fb3a9065a",
+  "seconds": 1.933
+ },
+ "p1f": {
+  "text": "Remember: double the width, and you get four times the pizza. So the biggest pizza is almost always the best deal.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/afc92cb81_speech-2026-11-18T07-06-22-240Z.mp3",
+  "file": "audio/voice/p1f.mp3",
+  "sha256": "a9148e2b5017b945a4089c3f5a5c3934e4f00bc6ef8cc27f9b5c946563d59d58",
+  "seconds": 6.635
+ },
+ "p2e": {
+  "text": "So the water drops from ninety-nine kilos to forty-nine, and the dry part stays at one kilo.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4d9a904f2_speech-2026-11-18T07-06-24-892Z.mp3",
+  "file": "audio/voice/p2e.mp3",
+  "sha256": "a7045799dd8ba54b1cd337470545faeeb04ef77f4705e63963ef0b3be492f013",
+  "seconds": 6.165
+ },
+ "p3e": {
+  "text": "With three colors, you need four socks. The rule is always: number of colors, plus one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/807f79af3_speech-2026-11-18T07-06-27-428Z.mp3",
+  "file": "audio/voice/p3e.mp3",
+  "sha256": "54b0552ce41d6c414f708f62942da0a043b7133ea09d238e9e13140585ae78c5",
+  "seconds": 5.198
+ },
+ "p4f": {
+  "text": "Do not trust me? Let's play it a thousand times. Staying wins about a third of the games. Switching wins about two thirds.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2bab7f96a_speech-2026-11-18T07-06-31-660Z.mp3",
+  "file": "audio/voice/p4f.mp3",
+  "sha256": "e0455244a022788aa43d2248e861146210a2937930f650681a675934134afd50",
+  "seconds": 6.583
+ },
+ "p5e": {
+  "text": "It feels wrong because we think about matching our own birthday. But here, any two people in the room can match.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5fc927500_speech-2026-11-18T07-06-34-328Z.mp3",
+  "file": "audio/voice/p5e.mp3",
+  "sha256": "7a461992102fc99a88d0fa59d219b09807864b8ad55fa06cd8a4e258fb6bf4ff",
+  "seconds": 6.217
+ },
+ "h1": {
+  "text": "Halftime! Count how many of the first five you guessed right, and write your score in the comments.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d5418a878_speech-2026-11-18T07-06-36-781Z.mp3",
+  "file": "audio/voice/h1.mp3",
+  "sha256": "d1562707657e14c57784ea2cd37051bf1a6950146bb4665732008cea932e342e",
+  "seconds": 5.251
+ },
+ "h2": {
+  "text": "I got zero. But I was very confident.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a7d1d6cff_speech-2026-11-18T07-06-39-449Z.mp3",
+  "file": "audio/voice/h2.mp3",
+  "sha256": "cc8749a69411e969c410c007e18105b92e6299102b8d477a81b7cdc003f31f0c",
+  "seconds": 2.403
+ },
+ "p6e": {
+  "text": "Here is another way to see it: the difference would have to be zero point zero zero zero, with a one at the very end. But the nines never end, so the one never arrives.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b7f801c80_speech-2026-11-18T07-06-41-880Z.mp3",
+  "file": "audio/voice/p6e.mp3",
+  "sha256": "43d773b847db115579ee25e54e932d52064e6a9a967c1f43b1af47e2183c017e",
+  "seconds": 10.632
+ },
+ "p9e": {
+  "text": "On square thirty-two, that single square already holds more than two billion grains. And that is only the middle of the board.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/34515fca9_speech-2026-11-18T07-06-44-290Z.mp3",
+  "file": "audio/voice/p9e.mp3",
+  "sha256": "718d4651764e8b0ed5ee9baa9357ed1b00ca48699995c33b6629f972451c228e",
+  "seconds": 7.34
+ }
+}
