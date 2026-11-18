@@ -30,4 +30,4 @@ node pipeline/render.js episodes/67_longform_math-paradoxes --stills 20,60,120 -
 * Masking: `work/logs/build_audio.log` (limit -9 dB under speech): loudest -9.9 dB (p9b), no line flagged.
 * Loudness: `work/checks/final_video.txt`; 435.87 s, 1920x1080, 30 fps, -14.7 LUFS integrated, LRA 6.5 LU, peak -1.5 dBFS.
 * Stills reviewed: intro, every chapter at 8-16 times, halftime, outro, end screen, thumbnail, 12 evenly spaced frames + contact sheet.
-* Open: not listened to by a human. Scheduled on YouTube via Zernio for Sun 22.11.2026 17:00 (Europe/Berlin).
+* Open: not listened to by a human. Published on YouTube via Zernio on 18.11.2026 18:29 (Europe/Berlin): https://www.youtube.com/watch?v=TkF9JR7Re_M

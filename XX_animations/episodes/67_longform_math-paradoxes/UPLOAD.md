@@ -28,4 +28,4 @@ Subscribe for more Math Bites and Minecraft stickman sketches.
 
 **Pinned comment:** Which paradox melted your brain the most? Write its number (1-10)! And tell me your halftime score: how many of the first five did you guess right?
 
-**Thumbnail:** `out/thumbnail.png` (1280x720). **Slot:** Sunday 22.11.2026, 17:00 Europe/Berlin, public (one day after the Minecraft numbers video). **Scheduled via Zernio** on 18.11.2026 (post `6afddd8ac1d62e216e8a36f3`, custom thumbnail and first comment attached; pin the first comment by hand in YouTube Studio).
+**Thumbnail:** `out/thumbnail.png` (1280x720). **Published** on 18.11.2026 at 18:29 Europe/Berlin, public, via Zernio (post `6afddd8ac1d62e216e8a36f3`, video https://www.youtube.com/watch?v=TkF9JR7Re_M; it was first scheduled for Sunday 17:00, then published right away on request). Custom thumbnail and first comment were sent with the upload; pin the first comment by hand in YouTube Studio (the API cannot pin on YouTube).

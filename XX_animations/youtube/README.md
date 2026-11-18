@@ -18,6 +18,10 @@ python zernio_upload.py upload --only 66_longform_minecraft-numbers --first-day 
 **Longform (16:9):** Die Zeilen 66–68 in `plan.csv` liest `make_plan.py` aus der `UPLOAD.md` der Folge (Titel, Beschreibung mit Kapiteln, Tags, Erstkommentar). Beim Upload hängt das Skript `out/thumbnail.png` als eigenes Vorschaubild an (`mediaItems[].thumbnail`)
 und setzt `platformSpecificData.firstComment` (Zernio schreibt den Kommentar direkt nach dem Upload; **anpinnen geht nur von Hand in YouTube Studio**: Kommentar → ⋮ → „Anheften"). Shorts bekommen kein eigenes Vorschaubild und keinen Erstkommentar.
 Termine werden in Zernio als „scheduled" gespeichert (Liste: `GET /v1/posts?status=scheduled`); bis zur Uhrzeit lässt sich ein Beitrag im Zernio-Dashboard noch ändern oder löschen.
+Schon hochgeladene (geplante) Folgen sofort veröffentlichen, ohne zweiten Upload (aktualisiert den Beitrag mit `publishNow`):
+```
+python zernio_upload.py publish --only 61_math_pizza-size 66_longform_minecraft-numbers
+```
 Statistiken (alle Videos, Likes, Kommentare, Abos): `python zernio_stats.py` (optional `--comments 5`, `--json`).
 Der Rest dieser Datei beschreibt den Weg über die Google-API (aufwendiger, nur wenn nötig).
 

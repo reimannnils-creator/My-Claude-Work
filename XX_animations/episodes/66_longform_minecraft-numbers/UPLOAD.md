@@ -32,4 +32,4 @@ Unofficial fan animation. Minecraft textures (c) Mojang Studios. Not affiliated 
 
 **Pinned comment:** Which of the 10 numbers surprised you the most? Write the chapter number below, and tell me which numbers I should explain in part 2!
 
-**Thumbnail:** `out/thumbnail.png` (1280x720). **Slot:** Saturday 21.11.2026, 17:00 Europe/Berlin, public. **Scheduled via Zernio** on 18.11.2026 (post `6afddd71f763540a0cc09b70`, custom thumbnail and first comment attached; pin the first comment by hand in YouTube Studio).
+**Thumbnail:** `out/thumbnail.png` (1280x720). **Published** on 18.11.2026 at 18:29 Europe/Berlin, public, via Zernio (post `6afddd71f763540a0cc09b70`, video https://www.youtube.com/watch?v=zqWO6t3eACk; it was first scheduled for Saturday 17:00, then published right away on request). Custom thumbnail and first comment were sent with the upload; pin the first comment by hand in YouTube Studio (the API cannot pin on YouTube).
