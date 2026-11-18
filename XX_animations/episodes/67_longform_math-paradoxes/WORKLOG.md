@@ -23,7 +23,7 @@ node pipeline/render.js episodes/67_longform_math-paradoxes --stills 20,60,120 -
 
 ## 6. Problems & fixes
 * Layout fixed on stills: intro title overlapped by the "10", "AREA x4" label touching the pizza, BEST DEAL badge wider than its text, melon label under "BEFORE", "IT IS DARK" under the countdown ring, "NO MATCH" over the slots, tiny pigeons in the holes, "SWITCH?" label under the headline (doors moved down), the goat looked like an ant (redrawn), the 0.999... row did not scale correctly (positions interpolated instead of scaled), the "1" of the zero stream was hidden behind the zeros (real mono advance measured), outro tiles under the bubble (tiles smaller, Stick lower), end-screen Stick hidden under the dim layer (drawn above it).
-* Chessboard fill and the question overlap by about 0.5 s ("SQUARE 56" next to "SQUARE 64 = ?"); cosmetic, not re-rendered.
+* Found on the final video and fixed with a second render: the chessboard counter showed "SQUARE 56" above "SQUARE 64 = ?" for about 0.5 s (the label is now hidden while the question is shown) and the halftime question was partly hidden by the Stick's bubble (halftime texts moved left).
 * Voice lines p1e, p9d, p10c have exactly the same file size (2.09 s each); the texts differ (credit counts and checksums differ) - plausible quantisation of the MP3 frames.
 
 ## 7. Final checks

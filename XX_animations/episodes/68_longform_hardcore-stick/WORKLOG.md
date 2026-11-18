@@ -29,7 +29,7 @@ node pipeline/render.js episodes/68_longform_hardcore-stick --stills 20,60,120 -
 * The boot icon for the hotbar / pile is the grey base texture tinted leather brown (#A06540) plus the untinted overlay, as in the game.
 
 ## 7. Final checks
-* Masking: `work/logs/build_audio.log` (limit -9 dB under speech): no line flagged.
-* Loudness: `work/checks/final_video.txt` (__LOUD__).
+* Masking: `work/logs/build_audio.log` (limit -9 dB under speech): loudest -9.5 dB (j1c) and -9.6 dB (b4), no line flagged.
+* Loudness: `work/checks/final_video.txt` 389.43 s, 1920x1080, 30 fps, -14.5 LUFS integrated, LRA 5.2 LU, peak -1.3 dBFS.
 * Stills reviewed: intro, every chapter at 8-24 times, outro, end screen, thumbnail, 12 evenly spaced frames + contact sheet.
 * Open: not listened to by a human; not uploaded to YouTube; Day 100 uses a stylised dragon (no original dragon model).
