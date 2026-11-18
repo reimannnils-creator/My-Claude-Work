@@ -7,3 +7,7 @@ __pycache__/
 youtube/client_secret*.json
 youtube/token.json
 youtube/.env
+
+# longform episodes: heavy intermediates are rebuilt by make.sh (the mp4 and the voice lines stay in git)
+episodes/6[6-9]_longform_*/audio/mix.flac
+episodes/6[6-9]_longform_*/work/stems/

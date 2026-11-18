@@ -75,6 +75,9 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`63_math_socks-dark`](episodes/63_math_socks-dark/README.md) | 24,2 s | **Socken im Dunkeln**: 3 Socken reichen (Schubfachprinzip) | `episodes/63_math_socks-dark/out/*.mp4` |
 | [`64_math_manhole-round`](episodes/64_math_manhole-round/README.md) | 21,9 s | **Warum sind Gullydeckel rund?**: Diagonale √2 > Seite | `episodes/64_math_manhole-round/out/*.mp4` |
 | [`65_minecraft_creeper-hug`](episodes/65_minecraft_creeper-hug/README.md) | 20,5 s | **Creeper umarmen**: Boom, Gewitter, geladener Creeper (×2) | `episodes/65_minecraft_creeper-hug/out/*.mp4` |
+| [`66_longform_minecraft-numbers`](episodes/66_longform_minecraft-numbers/README.md) | 8:02 | **Longform (16:9): 10 Minecraft-Zahlen** – Haltbarkeit, Schwert-Treffer, Brennstoff, Obsidian-Zeit, Fallschaden, Essen, Diamanten-Ebene −59, Tag/Nacht, XP, Inventar; Pro-Tipps, Stickman-Gags, Endscreen | `episodes/66_longform_minecraft-numbers/out/*.mp4` |
+| [`67_longform_math-paradoxes`](episodes/67_longform_math-paradoxes/README.md) | 7:15 | **Longform (16:9): 10 Mathe-Paradoxe** – Pizza, Wassermelone, Socken, Monty Hall (1000-Spiele-Simulation), Geburtstag, 0,999…=1, Seil um die Erde, Hilberts Hotel, Reiskörner, Gullydeckel; Rate-Countdown, Gehirn-Schmelz-Anzeige, Halbzeit | `episodes/67_longform_math-paradoxes/out/*.mp4` |
+| [`68_longform_hardcore-stick`](episodes/68_longform_hardcore-stick/README.md) | 6:29 | **Longform (16:9): Hardcore-Minecraft, 100 Tage mit dem Stickman** – zehn Tage, zehn Geschichten (erste Nacht, Treppenbau, Angeln/Stiefel, Creeper, Pulverschnee, Nether, Diamanten, Wassereimer, Mending, Enderdrache) mit Running Gags und A/B-Abstimmung für Teil 2 | `episodes/68_longform_hardcore-stick/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 

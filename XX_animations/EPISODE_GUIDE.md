@@ -63,3 +63,14 @@ episodes/NN_name/
 ## Licence note
 
 Minecraft textures are Mojang's property; they are copied into `assets/textures` of the episodes that use them for reproducibility. Use only under Mojang's guidelines for videos / fan content.
+
+
+## Longform (16:9, 6-9 Minuten) - Episoden 66-68
+Longform-Folgen laufen mit derselben Pipeline, nur im Querformat und mit eigenen Hilfen:
+* `format.json` im Episodenordner: `{"w": 1920, "h": 1080, "crf": 23}` (der Renderer injiziert es als `window.FORMAT`, die Engine liest `W`/`H` daraus). Dateigroesse ca. 45 MB pro 7-8 Minuten (GitHub-Limit 100 MB pro Datei beachten).
+* `pipeline/longkit.js`: `lfPanel`, `lfHUD` (Marke, Kapitelzaehler, Fortschrittsleiste mit Kapitel-Ticks), `lfCard` (Kapitelkarte), `lfBoard` (Rangliste mit Icons/Balken), `lfCountdown` (3-2-1-Ring), `lfEndScreen` (18 s Endscreen mit zwei Video-Kacheln + Abo-Kreis), `lfCaptions`, `lfSkyGround`.
+* `pipeline/longlib.py`: `items(cue, parts)` teilt einen gesprochenen Block in seine Saetze (proportional zu den Buchstaben, an erkannte Pausen gerastet) - so erscheinen Zahlen genau, wenn sie gesprochen werden; `music_long` (Musik wechselt alle ~70 s), `no_voice_overlap`.
+* `pipeline/voice_batch.py <episode>`: laedt alle Sprachbloecke aus `script_plan.py` (`PLAN = [(id, voice, text) | ("pause", id, sekunden)]`) + `voice_map.txt` (Zeilen `id url-praefix zeitstempel`, aus den Claude-Hub-Ergebnissen) und ruft `fetch_voice.py` auf.
+* `pipeline/longdocs.py <episode> "Titel1|Titel2|..."`: schreibt `script.md` und gibt die YouTube-Kapitelliste aus (fuer `UPLOAD.md`).
+* Ablauf: `script_plan.py` -> TTS in Paketen zu ~20 Aufrufen -> `voice_batch.py` -> `build_audio.py` (Fakten pruefen, Timeline, Events `E`, Sound) -> Szenen (`scene_a/b/c.js`, jede Funktion eine reine Funktion von `t`) -> schnelle Layout-Checks mit `node pipeline/render.js <ep> --stills t1,t2 --out /tmp/x` (kein Audio-Rebuild!) -> `./make.sh <ep>` (ca. 10-14 Minuten) -> Thumbnail mit `--stills -1` (Szene malt bei `t < 0` das Thumbnail), auf 1280x720 skalieren -> `UPLOAD.md`.
+* Schwere Zwischenstaende (`audio/mix.flac`, `work/stems/`) stehen in `.gitignore`; sie entstehen bei jedem `make.sh` neu.

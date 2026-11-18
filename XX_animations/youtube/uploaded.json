@@ -89,5 +89,33 @@
   "scheduledFor": null,
   "visibility": "public",
   "at": "2026-11-17T15:57:14"
+ },
+ "42_minecraft_diamond-level": {
+  "via": "zernio",
+  "postId": "6afd45a6085cbc19e5ec63f0",
+  "scheduledFor": "2026-11-18T15:00:00",
+  "visibility": "public",
+  "at": "2026-11-18T06:28:56"
+ },
+ "43_math_collatz-27": {
+  "via": "zernio",
+  "postId": "6afd45a9d34dd1719548c723",
+  "scheduledFor": "2026-11-18T19:00:00",
+  "visibility": "public",
+  "at": "2026-11-18T06:28:58"
+ },
+ "40_minecraft_cant-sleep": {
+  "via": "zernio",
+  "postId": "6afd45ac085cbc19e5ec6411",
+  "scheduledFor": "2026-11-19T15:00:00",
+  "visibility": "public",
+  "at": "2026-11-18T06:29:02"
+ },
+ "41_minecraft_powder-snow": {
+  "via": "zernio",
+  "postId": "6afd45af085cbc19e5ec6421",
+  "scheduledFor": "2026-11-19T19:00:00",
+  "visibility": "public",
+  "at": "2026-11-18T06:29:04"
  }
 }

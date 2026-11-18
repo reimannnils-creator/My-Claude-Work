@@ -49,7 +49,10 @@ FILES=(
   entity/equipment/wings/elytra.png entity/zombie/zombie.png item/enchanted_book.png entity/villager/villager.png entity/iron_golem/iron_golem.png entity/villager/profession/farmer.png item/iron_sword.png item/wooden_sword.png item/stone_sword.png item/golden_sword.png item/diamond_sword.png item/netherite_sword.png item/emerald.png
   item/crossbow_standby.png item/crossbow_pulling_0.png item/crossbow_pulling_1.png item/crossbow_pulling_2.png item/crossbow_arrow.png item/arrow.png
   item/coal.png item/blaze_rod.png item/lava_bucket.png block/dried_kelp_side.png block/furnace_front.png block/furnace_front_on.png block/furnace_side.png block/furnace_top.png block/oak_planks.png item/stick.png
+  item/charcoal.png item/iron_ingot.png item/experience_bottle.png item/ender_pearl.png item/egg.png item/snowball.png block/cobweb.png block/slime_block.png block/oak_log.png block/red_wool.png block/white_wool.png block/deepslate_diamond_ore.png block/lava_still.png block/water_still.png item/totem_of_undying.png item/leather_boots.png block/oak_leaves.png block/crafting_table_top.png block/crafting_table_side.png
   block/powder_snow.png block/snow.png block/packed_ice.png block/ice.png block/iron_bars.png block/black_concrete.png block/bedrock.png
+  gui/sprites/hud/heart/container_hardcore.png gui/sprites/hud/heart/hardcore_full.png gui/sprites/hud/heart/hardcore_half.png gui/sprites/hud/heart/frozen_hardcore_full.png
+  item/bow.png item/cod.png item/flint_and_steel.png block/end_stone.png environment/celestial/moon/full_moon.png block/fire_0.png block/short_grass.png
 )
 
 ok=0; fail=0

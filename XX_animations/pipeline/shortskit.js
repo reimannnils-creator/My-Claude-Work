@@ -57,7 +57,7 @@ function subscribeCTA(t, t0, x, y, o = {}) {
 // "your turn" prompt: a title and coloured answer chips, bouncing arrow pointing down at the comments
 function commentPrompt(t, t0, y, o = {}) {
   if (t < t0) return; const k = ease.outBack(prog(t, t0, t0 + .4)), chips = o.chips || [];
-  ctx.save(); ctx.translate(540, y); ctx.scale(k, k);
+  ctx.save(); ctx.translate(o.x ?? 540, y); ctx.scale(k, k);
   text(o.title || 'YOUR TURN!', 0, -70, { size: 64, color: '#fff', stroke: '#000', strokeW: 14, weight: '800' });
   const cw = o.chipW || 420, gap = 40, tot = chips.length * cw + (chips.length - 1) * gap;
   chips.forEach((c, i) => { const x = -tot / 2 + cw / 2 + i * (cw + gap), pop = ease.outBack(prog(t, t0 + .25 + i * .2, t0 + .6 + i * .2));
