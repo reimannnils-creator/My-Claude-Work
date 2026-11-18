@@ -1,185 +1,247 @@
-episode,title,description,tags,category
+episode,title,description,tags,category,first_comment
 07_math_golden-angle,Math! The golden angle: 137.5 degrees,"Why a sunflower turns 137.5 degrees for every new seed.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,golden angle,sunflower",27
+#shorts #math","math,mathematics,math animation,shorts,golden angle,sunflower",27,
 08_math_gauss-5050,Math! Gauss adds 1 to 100 in seconds,"The story of Gauss and 5050, with the picture that proves it.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,gauss,sum",27
+#shorts #math","math,mathematics,math animation,shorts,gauss,sum",27,
 09_math_exponential-paper-folds,Math! Fold a paper 42 times,"Exponential growth: 30 folds reach space, 42 folds reach the Moon.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,exponential growth,paper folding",27
+#shorts #math","math,mathematics,math animation,shorts,exponential growth,paper folding",27,
 10_math_hilberts-hotel,Math! The hotel that is full - and still has room,"Hilbert's hotel: infinity does not behave like a number.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,hilbert hotel,infinity",27
+#shorts #math","math,mathematics,math animation,shorts,hilbert hotel,infinity",27,
 11_minecraft_nether-bed,Never sleep in the Nether (Minecraft),"Beds explode in the Nether.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,nether,bed,explosion",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,nether,bed,explosion",20,
 12_minecraft_fishing-boots,Minecraft fishing: only leather boots,"When the lake only gives you boots.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,fishing,leather boots",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,fishing,leather boots",20,
 13_minecraft_pickaxe-tiers,Minecraft pickaxe tiers: wood to netherite,"Every pickaxe tier mines its ore - the gold one is only wood tier.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,pickaxe,netherite",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,pickaxe,netherite",20,
 15_minecraft_shift-craft,Minecraft shift-click crafting,"One shift-click and 18 hoes appear.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,crafting,shift click",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,crafting,shift click",20,
 20_minecraft_ghast-tears,I tried to comfort a crying ghast (Minecraft),"Return to sender, with a ghast tear as reward.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,ghast,ghast tear,nether",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,ghast,ghast tear,nether",20,
 21_math_fibonacci-golden-ratio,Math! Fibonacci and the golden ratio,"Squares, a spiral, and the number 1.618.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,fibonacci,golden ratio",27
+#shorts #math","math,mathematics,math animation,shorts,fibonacci,golden ratio",27,
 23_math_zero-point-nine-repeating,Math! 0.999... = 1 (three proofs),"Three short proofs that 0.999... is exactly 1.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,0.999,infinity,proof",27
+#shorts #math","math,mathematics,math animation,shorts,0.999,infinity,proof",27,
 25_minecraft_happy-ghast-fortress,Happy Ghast vs Nether fortress (Minecraft),"Riding the happy ghast to a Nether fortress.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,happy ghast,nether fortress",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,happy ghast,nether fortress",20,
 26_math_pascal-fibonacci,Math! Pascal's triangle hides Fibonacci,"Add the shallow diagonals and the Fibonacci numbers appear.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,pascal triangle,fibonacci",27
+#shorts #math","math,mathematics,math animation,shorts,pascal triangle,fibonacci",27,
 27_math_halving-series,Math! 1 + 1/2 + 1/4 + ... = 2,"Infinitely many terms, a finite sum.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,series,infinity,limit",27
+#shorts #math","math,mathematics,math animation,shorts,series,infinity,limit",27,
 28_math_ulam-spiral,Math! The Ulam spiral: primes on diagonals,"Write the numbers in a spiral and mark the primes.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,prime numbers,ulam spiral",27
+#shorts #math","math,mathematics,math animation,shorts,prime numbers,ulam spiral",27,
 32_math_no-biggest-prime,The shortest proof that there is no biggest prime,"Multiply the primes and add one: 2x3x5x7x11x13+1 = 30031 = 59 x 509.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,prime numbers,euclid,proof",27
+#shorts #math","math,mathematics,math animation,shorts,prime numbers,euclid,proof",27,
 36_minecraft_comment-food-saturation,Minecraft food: hunger and saturation,"Answer to a viewer comment: how much hunger and saturation do steak, golden apple, bread, apple and melon give?
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,food,saturation,hunger",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,food,saturation,hunger",20,
 37_minecraft_comment-elytra,Minecraft elytra: jump from the height limit,"Answer to a viewer comment: can you animate the elytra fall? Sure.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,elytra,fall",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,elytra,fall",20,
 38_minecraft_comment-stack-limit,What is the limit of stacking blocks in Minecraft?,"Answer to a viewer comment: build limit Y 319, world height 384 blocks.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,build limit,pillar",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,build limit,pillar",20,
 39_minecraft_comment-hockey,Minecraft hockey with a creeper goalie,"Answer to a viewer comment: here is hockey.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,hockey,creeper",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,hockey,creeper",20,
 40_minecraft_cant-sleep,Why can't I sleep in Minecraft?!,"You may not rest now, there are monsters nearby. How often did this happen to you? Tell us in the comments!
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,sleep,zombie,bed",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,sleep,zombie,bed",20,
 41_minecraft_powder-snow,Never walk on powder snow without leather boots,"You sink, you freeze, you cannot climb out - leather boots are the fix. Did you ever get stuck in powder snow? Tell us in the comments!
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,powder snow,leather boots,tips",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,powder snow,leather boots,tips",20,
 42_minecraft_diamond-level,Where to find diamonds in Minecraft (Y -59),"Best diamond level, lava below Y -54, and strip mining. Which Y level do YOU mine at? Tell us in the comments!
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,diamonds,y level,tips",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,diamonds,y level,tips",20,
 43_math_collatz-27,Math! Collatz: 27 takes 111 steps,"Halve if even, triple and add one if odd - nobody can prove it always ends at 1. Which start number is your favourite? Tell us in the comments!
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,collatz,3n+1,unsolved",27
+#shorts #math","math,mathematics,math animation,shorts,collatz,3n+1,unsolved",27,
 44_math_rope-around-earth,"Math! A rope around the Earth, one metre longer","How high does it float? 15.9 cm - for every circle.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,pi,circles",27
+#shorts #math","math,mathematics,math animation,shorts,pi,circles",27,
 46_minecraft_fishing-part-2,Fishing part 2: I caught Mending #minecraftanimation,"Boots, boots... and then an enchanted book. Out of habit.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,fishing,mending,enchanted book,boots",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,fishing,mending,enchanted book,boots",20,
 48_minecraft_comment-villager,Never hit villagers #minecraftanimation,"A viewer asked: what happens if you hit a villager? The iron golem saw it.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,villager,iron golem,never",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,villager,iron golem,never",20,
 49_math_tetration,Math! You were right: 9 tetrated to 9,"Answering your comments: tetration, power towers and why 9^^9 beats 9^9^9.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,tetration,big numbers,power tower,hyperoperation",27
+#shorts #math","math,mathematics,math animation,shorts,tetration,big numbers,power tower,hyperoperation",27,
 47_minecraft_sword-tiers,Minecraft sword tiers: hits to kill a zombie #minecraftanimation,"Wood to netherite: how many hits each sword needs.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,sword,netherite,zombie,tiers",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,sword,netherite,zombie,tiers",20,
 53_minecraft_comment-crossbow,Make him kill a zombie with a gun? #minecraftanimation,"A viewer asked for a gun. Minecraft has none - so here is a crossbow.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,crossbow,zombie,comment,weapons",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,crossbow,zombie,comment,weapons",20,
 54_minecraft_obsidian-time,How long does it take to mine obsidian? #minecraftanimation,"Diamond, netherite and Efficiency V compared.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,obsidian,pickaxe,efficiency,nether portal",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,obsidian,pickaxe,efficiency,nether portal",20,
 50_math_zero-factorial,Math! Why is 0! = 1?,"Zero factorial is one - three ways to see it.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,factorial,zero,combinatorics",27
+#shorts #math","math,mathematics,math animation,shorts,factorial,zero,combinatorics",27,
 51_math_one-equals-two,Math! 1 = 2? Find the mistake,"Every step looks fine. One of them is not.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,algebra,proof,division by zero,puzzle",27
+#shorts #math","math,mathematics,math animation,shorts,algebra,proof,division by zero,puzzle",27,
 52_math_ones-squared,Math! 111111111 x 111111111 = 12345678987654321,"Why the digits climb up and back down.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,multiplication,pattern,repunit",27
+#shorts #math","math,mathematics,math animation,shorts,multiplication,pattern,repunit",27,
 55_math_one-over-89,Math! 1/89 hides the Fibonacci numbers,"Shift the Fibonacci numbers and add them up: 0.0112359...
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,fibonacci,1/89,decimal,pattern",27
+#shorts #math","math,mathematics,math animation,shorts,fibonacci,1/89,decimal,pattern",27,
 56_math_pizza-cuts,"Math! Four cuts, eleven pizza pieces","The lazy caterer sequence: n(n+1)/2 + 1.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,pizza,combinatorics,sequence,geometry",27
+#shorts #math","math,mathematics,math animation,shorts,pizza,combinatorics,sequence,geometry",27,
 57_minecraft_pickaxe-durability,How many blocks can each pickaxe mine? #minecraftanimation,"Gold 32, wood 59, stone 131, iron 250, diamond 1561, netherite 2031.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,pickaxe,durability,netherite,tiers",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,pickaxe,durability,netherite,tiers",20,
 58_minecraft_furnace-fuel,How many items does each fuel smelt in Minecraft? #minecraftanimation,"Planks, coal, blaze rod, dried kelp block and lava bucket compared.
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,furnace,fuel,lava bucket,coal",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,furnace,fuel,lava bucket,coal",20,
 59_math_odd-numbers-squares,Math! Odd numbers add up to squares,"1 + 3 + 5 + 7 = 16 = 4 squared - and why.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,odd numbers,square numbers,proof without words",27
+#shorts #math","math,mathematics,math animation,shorts,odd numbers,square numbers,proof without words",27,
 60_math_142857,Math! 142857: the number that rotates,"Multiply 142857 by 2 to 6 and the digits rotate. By 7 you get 999999.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,142857,cyclic number,1/7,pattern",27
+#shorts #math","math,mathematics,math animation,shorts,142857,cyclic number,1/7,pattern",27,
 61_math_pizza-size,18-inch pizza or two 12-inch pizzas? Which is MORE? (Math),"One big 18-inch pizza or two 12-inch pizzas - which one is more pizza? Comment A or B before you watch the answer!
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,pizza,area,math puzzle,geometry,funny",27
+#shorts #math","math,mathematics,math animation,shorts,pizza,area,math puzzle,geometry,funny",27,
 62_math_watermelon-water,100 kg of watermelons dry out by 1% - how heavy now? (Math puzzle),"99% water becomes 98% water. How much do they weigh now? Write your guess in the comments!
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,watermelon,percent,math puzzle,brain teaser,funny",27
+#shorts #math","math,mathematics,math animation,shorts,watermelon,percent,math puzzle,brain teaser,funny",27,
 63_math_socks-dark,How many socks do you grab in the dark? (Math puzzle),"Red and blue socks in the dark: how many to be sure of a matching pair? Comment how many socks YOU have lost!
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,socks,pigeonhole principle,math puzzle,funny",27
+#shorts #math","math,mathematics,math animation,shorts,socks,pigeonhole principle,math puzzle,funny",27,
 64_math_manhole-round,Why are manhole covers round? (Math),"A square cover falls into its own hole - a circle never does. What else should be round? Comment your idea!
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,manhole cover,geometry,math,funny,circle",27
+#shorts #math","math,mathematics,math animation,shorts,manhole cover,geometry,math,funny,circle",27,
 65_minecraft_creeper-hug,Why do creepers explode? Nobody hugs them #minecraftanimation,"Would you hug a creeper? Comment yes or no! (A charged creeper explodes twice as strong.)
 
 More animations every day - follow for more!
-#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,creeper,minecraft animation,stickman,funny,thunderstorm",20
+#shorts #minecraft","minecraft,minecraft animation,stickman,shorts,creeper,minecraft animation,stickman,funny,thunderstorm",20,
 45_math_point-one-plus-point-two,Math! 0.1 + 0.2 is not 0.3,"Why computers answer 0.30000000000000004.
 
 More animations every day - follow for more!
-#shorts #math","math,mathematics,math animation,shorts,floating point,binary,programming",27
+#shorts #math","math,mathematics,math animation,shorts,floating point,binary,programming",27,
+66_longform_minecraft-numbers,10 Minecraft Numbers Every Player Must Know (Stickman Edition),"Ten numbers that change how you play Minecraft - explained by a stickman who learns everything the hard way.
+
+0:00 Intro
+0:16 1. Pickaxe durability
+1:06 2. Swords vs. zombie
+1:55 3. Furnace fuel
+2:37 4. Obsidian time
+3:19 5. Fall damage
+4:08 6. Food
+4:50 7. Diamond level
+5:27 8. Day and night
+6:03 9. Experience
+6:39 10. Inventory space
+7:24 Recap
+
+All numbers are for Minecraft Java Edition 1.21 and calculated from the game rules (damage formula, break-time formula, smelting ticks, experience formulas).
+
+Which number surprised you the most? Write it in the comments!
+Subscribe for more Minecraft stickman sketches and math animations.
+
+Unofficial fan animation. Minecraft textures (c) Mojang Studios. Not affiliated with Mojang or Microsoft.
+#minecraft #minecraftanimation #stickman","minecraft,minecraft numbers,minecraft facts,minecraft tips,minecraft durability,minecraft fall damage,minecraft obsidian,minecraft furnace fuel,minecraft diamond level,minecraft xp,minecraft tutorial,stickman,minecraft animation",20,"Which of the 10 numbers surprised you the most? Write the chapter number below, and tell me which numbers I should explain in part 2!"
+67_longform_math-paradoxes,"10 Math Paradoxes That Will Melt Your Brain (Pizza, Monty Hall, Birthday & More)","Ten math puzzles. Every one has an answer that feels completely wrong - and every one is true. You get three seconds to guess, then your brain melts.
+
+0:00 Intro
+0:15 1. Pizza: one 18-inch or two 12-inch?
+0:54 2. The drying watermelons
+1:33 3. Socks in the dark
+2:08 4. The Monty Hall problem
+2:52 5. The birthday paradox
+3:40 6. Is 0.999... smaller than 1?
+4:21 7. A rope around the Earth
+5:00 8. Hilbert's hotel
+5:35 9. Rice on a chessboard
+6:16 10. Why are manhole covers round?
+6:40 Which paradox melted your brain?
+
+Halftime challenge: how many of the first five did you guess right? Write your score in the comments - and the number of the paradox that melted your brain the most!
+Subscribe for more Math Bites and Minecraft stickman sketches.
+#math #mathparadox #brainteaser","math paradoxes,math puzzles,brain teasers,monty hall problem,birthday paradox,0.999 equals 1,hilbert's hotel,rope around the earth,chessboard rice problem,pizza math,pigeonhole principle,math for fun,counterintuitive math,math animation",27,Which paradox melted your brain the most? Write its number (1-10)! And tell me your halftime score: how many of the first five did you guess right?
+68_longform_hardcore-stick,Hardcore Minecraft: 100 Days as a Stickman (Funny Animation),"One life. One stickman. One hundred days of Hardcore Minecraft - told in ten chapters with every classic mistake: fishing for nothing but boots, hugging a creeper, powder snow, lava behind the wall and a very bad idea on a mountain.
+
+0:00 Intro
+0:19 Day 1: the first night
+0:53 Day 4: stair mining
+1:25 Day 9: fishing for boots
+2:03 Day 17: the creeper
+2:49 Day 25: powder snow
+3:21 Day 33: the Nether
+3:57 Day 47: diamonds
+4:19 Day 60: the fall
+4:47 Day 75: Mending
+5:18 Day 100: the End
+5:51 Part 2 is up to you
+
+Every number in the video is a real game fact (Java Edition 1.21, checked on the Minecraft Wiki): fishing odds, creeper fuse and damage, powder snow, fall damage, obsidian time, Mending and the Ender Dragon.
+
+PART 2: How should he finish the Ender Dragon - A) beds or B) bow? Vote in the comments!
+Subscribe so you do not miss his next hundred days.
+
+Unofficial fan animation. Minecraft textures (c) Mojang Studios. Not affiliated with Mojang or Microsoft.
+#minecraft #hardcoreminecraft #stickman #minecraftanimation","minecraft hardcore,hardcore minecraft 100 days,minecraft stickman,minecraft animation,funny minecraft,minecraft creeper,minecraft fishing boots,powder snow,return to sender,mending,ender dragon,minecraft facts,minecraft story",20,Part 2: how should he finish the Ender Dragon? A) with beds or B) with a bow? Vote with A or B - and tell me your own Hardcore death!

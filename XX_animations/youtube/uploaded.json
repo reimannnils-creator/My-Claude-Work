@@ -117,5 +117,47 @@
   "scheduledFor": "2026-11-19T19:00:00",
   "visibility": "public",
   "at": "2026-11-18T06:29:04"
+ },
+ "66_longform_minecraft-numbers": {
+  "via": "zernio",
+  "postId": "6afddd71f763540a0cc09b70",
+  "scheduledFor": "2026-11-21T17:00:00",
+  "visibility": "public",
+  "at": "2026-11-18T17:16:38"
+ },
+ "67_longform_math-paradoxes": {
+  "via": "zernio",
+  "postId": "6afddd8ac1d62e216e8a36f3",
+  "scheduledFor": "2026-11-22T17:00:00",
+  "visibility": "public",
+  "at": "2026-11-18T17:17:01"
+ },
+ "61_math_pizza-size": {
+  "via": "zernio",
+  "postId": "6afddd91f5cf6d00d6d9da5c",
+  "scheduledFor": "2026-11-20T15:00:00",
+  "visibility": "public",
+  "at": "2026-11-18T17:17:07"
+ },
+ "65_minecraft_creeper-hug": {
+  "via": "zernio",
+  "postId": "6afddd955519f8f03820e2c8",
+  "scheduledFor": "2026-11-20T19:00:00",
+  "visibility": "public",
+  "at": "2026-11-18T17:17:11"
+ },
+ "62_math_watermelon-water": {
+  "via": "zernio",
+  "postId": "6afddd99f5cf6d00d6d9daac",
+  "scheduledFor": "2026-11-21T15:00:00",
+  "visibility": "public",
+  "at": "2026-11-18T17:17:14"
+ },
+ "64_math_manhole-round": {
+  "via": "zernio",
+  "postId": "6afddd9cf5cf6d00d6d9dac8",
+  "scheduledFor": "2026-11-21T19:00:00",
+  "visibility": "public",
+  "at": "2026-11-18T17:17:18"
  }
 }

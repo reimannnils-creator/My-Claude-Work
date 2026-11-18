@@ -74,11 +74,30 @@ def post_body(row, account_id, args, when):
     tags = [t.strip() for t in row["tags"].split(",") if t.strip()]
     while sum(len(t) for t in tags) > 480:
         tags.pop()
+    data = {"title": row["title"][:100], "visibility": args.visibility, "madeForKids": False, "categoryId": row["category"],
+            "defaultLanguage": "en", "defaultAudioLanguage": "en", "containsSyntheticMedia": False}
+    if (row.get("first_comment") or "").strip():     # longform rows: the comment that is pinned by hand afterwards (the API cannot pin)
+        data["firstComment"] = row["first_comment"].strip()[:10000]
     return {"content": row["description"][:4900], "tags": tags, "mediaItems": None,
-            "platforms": [{"platform": "youtube", "accountId": account_id, "platformSpecificData": {
-                "title": row["title"][:100], "visibility": args.visibility, "madeForKids": False, "categoryId": row["category"],
-                "defaultLanguage": "en", "defaultAudioLanguage": "en", "containsSyntheticMedia": False}}],
+            "platforms": [{"platform": "youtube", "accountId": account_id, "platformSpecificData": data}],
             **({"publishNow": True} if args.now else ({"scheduledFor": when.astimezone(TZ).strftime("%Y-%m-%dT%H:%M:%S"), "timezone": "Europe/Berlin"} if when else {"isDraft": True}))}
+
+
+def put_media(path, ctype):
+    """POST /media/presign -> PUT the file to the returned uploadUrl -> its publicUrl."""
+    pre = call("POST", "/media/presign", {"filename": path.name, "contentType": ctype})
+    put = urllib.request.Request(pre["uploadUrl"], data=path.read_bytes(), headers={"Content-Type": ctype}, method="PUT")
+    try:
+        urllib.request.urlopen(put, timeout=900).read()
+    except urllib.error.HTTPError as e:
+        sys.exit(f"media upload failed: HTTP {e.code} {e.read().decode()[:300]}")
+    return pre["publicUrl"]
+
+
+def thumbnail_for(episode):
+    """Longform episodes carry a custom thumbnail (out/thumbnail.png, 1280x720); shorts use YouTube's own frame."""
+    p = video_path(episode).parent / "thumbnail.png"
+    return p if "_longform_" in episode and p.exists() else None
 
 
 def cmd_accounts(_):
@@ -102,17 +121,15 @@ def cmd_upload(args):
     acc = None if args.dry_run else youtube_account()
     for r, t in zip(rows, times):
         path = video_path(r["episode"])
+        thumb = thumbnail_for(r["episode"])
         body = post_body(r, acc["_id"] if acc else "<accountId>", args, t)
-        print(f"\n== {r['episode']}  ({path.stat().st_size / 1e6:.1f} MB)  {json.dumps({k: v for k, v in body.items() if k != 'content'}, ensure_ascii=False)[:600]}")
+        print(f"\n== {r['episode']}  ({path.stat().st_size / 1e6:.1f} MB{', thumbnail ' + thumb.name if thumb else ''})  {json.dumps({k: v for k, v in body.items() if k != 'content'}, ensure_ascii=False)[:900]}")
         if args.dry_run:
             continue
-        pre = call("POST", "/media/presign", {"filename": path.name, "contentType": "video/mp4"})
-        put = urllib.request.Request(pre["uploadUrl"], data=path.read_bytes(), headers={"Content-Type": "video/mp4"}, method="PUT")
-        try:
-            urllib.request.urlopen(put, timeout=900).read()
-        except urllib.error.HTTPError as e:
-            sys.exit(f"media upload failed: HTTP {e.code} {e.read().decode()[:300]}")
-        body["mediaItems"] = [{"type": "video", "url": pre["publicUrl"]}]
+        item = {"type": "video", "url": put_media(path, "video/mp4")}
+        if thumb:
+            item["thumbnail"] = put_media(thumb, "image/png")
+        body["mediaItems"] = [item]
         res = call("POST", "/posts", body, headers={"Idempotency-Key": f"xx-{r['episode']}-{args.visibility}-{body.get('scheduledFor', 'now')}"}, timeout=600)
         post = res.get("post", res)
         st = [(p.get("platform"), p.get("status"), p.get("platformPostUrl") or p.get("error")) for p in post.get("platforms", [])]

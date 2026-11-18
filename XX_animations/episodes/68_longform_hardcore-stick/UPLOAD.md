@@ -32,4 +32,4 @@ Unofficial fan animation. Minecraft textures (c) Mojang Studios. Not affiliated 
 
 **Pinned comment:** Part 2: how should he finish the Ender Dragon? A) with beds or B) with a bow? Vote with A or B - and tell me your own Hardcore death!
 
-**Thumbnail:** `out/thumbnail.png` (1280x720). **Suggested slot:** Wednesday 17:00 Europe/Berlin, public (a few days after the two other longforms). Not uploaded yet (longform upload was not requested).
+**Thumbnail:** `out/thumbnail.png` (1280x720). **Suggested slot:** Wednesday 25.11.2026, 17:00 Europe/Berlin, public (a few days after the two other longforms). Not uploaded yet; plan row exists, so `python youtube/zernio_upload.py upload --only 68_longform_hardcore-stick --first-day 2026-11-25 --times 17:00` schedules it with thumbnail and first comment.

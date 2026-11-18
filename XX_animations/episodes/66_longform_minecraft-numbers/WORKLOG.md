@@ -31,4 +31,4 @@ node pipeline/render.js episodes/66_longform_minecraft-numbers --stills 10,60,12
 * Masking: `work/logs/build_audio.log` (limit -9 dB under speech): loudest -10.4 dB (c2c), no line flagged.
 * Loudness: `work/checks/final_video.txt`; 482.73 s, 1920x1080, 30 fps, -14.5 LUFS integrated, LRA 5.7 LU, peak -0.5 dBFS measured on the final mp4 (slightly above the -1.5 dBFS target after the AAC encode, below 0 dBFS, no clipping).
 * Stills reviewed: every chapter at several times, 12 evenly spaced frames + contact sheet, thumbnail.
-* Open: not listened to by a human; not uploaded to YouTube.
+* Open: not listened to by a human. Scheduled on YouTube via Zernio for Sat 21.11.2026 17:00 (Europe/Berlin).

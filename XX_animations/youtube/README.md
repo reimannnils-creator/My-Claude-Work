@@ -10,6 +10,14 @@ python zernio_upload.py upload --only 44_math_rope-around-earth --visibility pri
 python zernio_upload.py upload --limit 3 --first-day 2026-11-17 --times 15:30,17:00,18:30       # 3 Videos, öffentlich zu den Uhrzeiten
 ```
 Titel/Beschreibung/Tags aus `plan.csv`, schon Hochgeladenes merkt sich `uploaded.json`. Getestet: Upload als privates Video, Studio-Link kommt aus `uploaded.json` bzw. der Ausgabe.
+Ein Video pro Aufruf mit eigenem Termin (Reihenfolge und Uhrzeit frei wählbar), z. B. der Stand vom 18.11.2026:
+```
+python zernio_upload.py upload --only 61_math_pizza-size            --first-day 2026-11-20 --times 15:00
+python zernio_upload.py upload --only 66_longform_minecraft-numbers --first-day 2026-11-21 --times 17:00
+```
+**Longform (16:9):** Die Zeilen 66–68 in `plan.csv` liest `make_plan.py` aus der `UPLOAD.md` der Folge (Titel, Beschreibung mit Kapiteln, Tags, Erstkommentar). Beim Upload hängt das Skript `out/thumbnail.png` als eigenes Vorschaubild an (`mediaItems[].thumbnail`)
+und setzt `platformSpecificData.firstComment` (Zernio schreibt den Kommentar direkt nach dem Upload; **anpinnen geht nur von Hand in YouTube Studio**: Kommentar → ⋮ → „Anheften"). Shorts bekommen kein eigenes Vorschaubild und keinen Erstkommentar.
+Termine werden in Zernio als „scheduled" gespeichert (Liste: `GET /v1/posts?status=scheduled`); bis zur Uhrzeit lässt sich ein Beitrag im Zernio-Dashboard noch ändern oder löschen.
 Statistiken (alle Videos, Likes, Kommentare, Abos): `python zernio_stats.py` (optional `--comments 5`, `--json`).
 Der Rest dieser Datei beschreibt den Weg über die Google-API (aufwendiger, nur wenn nötig).
 

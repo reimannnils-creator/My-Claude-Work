@@ -1,6 +1,7 @@
 """Writes youtube/plan.csv (title, description, tags, category per episode). Edit the table below, run:  python make_plan.py"""
 import csv
 import pathlib
+import re
 
 HERE = pathlib.Path(__file__).resolve().parent
 MC = "20"      # Gaming
@@ -58,12 +59,27 @@ ROWS = [
  ("45_math_point-one-plus-point-two", "Math! 0.1 + 0.2 is not 0.3", "Why computers answer 0.30000000000000004.", "floating point,binary,programming", EDU),
 ]
 COMMENT_EPS = {r[0] for r in ROWS if "_comment-" in r[0]}
+# longform episodes (16:9, 6-8 min): title, description (with chapters), tags and the first comment come from the episode's own UPLOAD.md
+LONG = [("66_longform_minecraft-numbers", MC), ("67_longform_math-paradoxes", EDU), ("68_longform_hardcore-stick", MC)]
+
+
+def longform(ep, cat):
+    text = (HERE.parent / "episodes" / ep / "UPLOAD.md").read_text(encoding="utf-8")
+    title = re.search(r"\*\*Title:\*\* (.+)", text).group(1).strip()
+    desc = re.search(r"\*\*Description:\*\*\s*```\n(.*?)\n```", text, re.S).group(1).strip()
+    tags = re.search(r"\*\*Tags:\*\* (.+)", text).group(1).strip().replace(", ", ",")
+    comment = re.search(r"\*\*Pinned comment:\*\* (.+)", text).group(1).strip()
+    return [ep, title[:100], desc, tags, cat, comment]
+
+
 with open(HERE / "plan.csv", "w", newline="", encoding="utf-8") as f:
     w = csv.writer(f)
-    w.writerow(["episode", "title", "description", "tags", "category"])
+    w.writerow(["episode", "title", "description", "tags", "category", "first_comment"])
     for ep, title, desc, extra, cat in ROWS:
         tags = (TAGS_MC if cat == MC else TAGS_MA) + "," + extra
         if ep in COMMENT_EPS:
             title = title
-        w.writerow([ep, title[:100], desc + "\n\nMore animations every day - follow for more!\n#shorts #" + ("minecraft" if cat == MC else "math"), tags, cat])
-print("plan.csv:", len(ROWS), "rows")
+        w.writerow([ep, title[:100], desc + "\n\nMore animations every day - follow for more!\n#shorts #" + ("minecraft" if cat == MC else "math"), tags, cat, ""])
+    for ep, cat in LONG:
+        w.writerow(longform(ep, cat))
+print("plan.csv:", len(ROWS) + len(LONG), "rows")
