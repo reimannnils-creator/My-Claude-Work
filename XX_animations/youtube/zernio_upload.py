@@ -10,6 +10,7 @@ copy the API key, and set it in the environment:   export ZERNIO_API_KEY=sk_... 
   python zernio_upload.py upload --limit 3 --first-day 2026-11-17 --times 15:30,17:00,18:30         # 3 videos, public at those times (Europe/Berlin)
   python zernio_upload.py upload --dry-run ...                      # shows the request, sends nothing
   python zernio_upload.py publish --only 61_math_pizza-size ...     # already uploaded + scheduled episodes: publish right away (no second upload)
+  python zernio_upload.py thumbnail --only 66_longform_minecraft-numbers ...   # (re)sets the custom thumbnail of published longforms; YouTube needs a phone-verified channel
 
 Flow per video: POST /v1/media/presign -> PUT the mp4 to the returned uploadUrl -> POST /v1/posts with the publicUrl (+ title/visibility/tags/schedule).
 Titles, descriptions and tags come from plan.csv; uploaded episodes are remembered in uploaded.json (shared with upload_youtube.py).
@@ -144,6 +145,23 @@ def cmd_status(args):
     print(json.dumps(p, indent=1)[:2500])
 
 
+def cmd_thumbnail(args):
+    """Sets the custom thumbnail (out/thumbnail.png) of longform videos that are already published: POST /v1/posts/{id}/update-metadata with thumbnailUrl.
+    YouTube only accepts custom thumbnails on phone-verified channels; otherwise it answers 403 and nothing changes."""
+    for ep in args.only:
+        entry, thumb = load_log().get(ep), thumbnail_for(ep)
+        if not entry or entry.get("via") != "zernio" or not entry.get("postId") or not thumb:
+            print(f"{ep}: no Zernio post in uploaded.json or no out/thumbnail.png (longform only), skipped")
+            continue
+        try:
+            res = call("POST", f"/posts/{entry['postId']}/update-metadata", {"platform": "youtube", "thumbnailUrl": put_media(thumb, "image/png")}, timeout=180)
+        except SystemExit as e:
+            msg = str(e.code)
+            print(f"{ep}: thumbnail NOT set -> " + ("YouTube refuses custom thumbnails: verify the channel by phone first (https://www.youtube.com/verify)" if "custom video thumbnails" in msg else msg[:400]))
+            continue
+        print(f"{ep}: thumbnail set {json.dumps(res, ensure_ascii=False)[:300]}")
+
+
 def cmd_publish(args):
     """Publishes posts that are already uploaded (scheduled in Zernio) right away: PUT /v1/posts/{id} with publishNow, no second upload."""
     for ep in args.only:
@@ -167,6 +185,7 @@ def main():
     sub.add_parser("accounts").set_defaults(fn=cmd_accounts)
     s = sub.add_parser("status"); s.add_argument("post_id"); s.set_defaults(fn=cmd_status)
     s = sub.add_parser("publish", help="publish already uploaded (scheduled) episodes right away"); s.add_argument("--only", nargs="+", required=True); s.set_defaults(fn=cmd_publish)
+    s = sub.add_parser("thumbnail", help="set out/thumbnail.png on already published longform episodes (needs a phone-verified channel)"); s.add_argument("--only", nargs="+", required=True); s.set_defaults(fn=cmd_thumbnail)
     for name, fn in (("plan", cmd_plan), ("upload", cmd_upload)):
         p = sub.add_parser(name); p.set_defaults(fn=fn)
         p.add_argument("--only", nargs="*"); p.add_argument("--limit", type=int)

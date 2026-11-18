@@ -22,6 +22,12 @@ Schon hochgeladene (geplante) Folgen sofort veröffentlichen, ohne zweiten Uploa
 ```
 python zernio_upload.py publish --only 61_math_pizza-size 66_longform_minecraft-numbers
 ```
+**Eigene Vorschaubilder brauchen einen telefonverifizierten Kanal.** Ohne Verifizierung nimmt YouTube das Thumbnail nicht an (Fehler 403 „doesn't have permissions to upload and set custom video thumbnails"); der Upload selbst klappt trotzdem, das Video zeigt dann einen automatischen Frame.
+Verifizieren: https://www.youtube.com/verify (Telefonnummer, SMS-Code). Danach setzt dieser Befehl die Thumbnails der schon veröffentlichten Longforms nach:
+```
+python zernio_upload.py thumbnail --only 66_longform_minecraft-numbers 67_longform_math-paradoxes
+```
+(Alternativ in YouTube Studio → Inhalte → Video → Vorschaubild hochladen, die Dateien liegen in `episodes/<Folge>/out/thumbnail.png`.)
 Statistiken (alle Videos, Likes, Kommentare, Abos): `python zernio_stats.py` (optional `--comments 5`, `--json`).
 Der Rest dieser Datei beschreibt den Weg über die Google-API (aufwendiger, nur wenn nötig).
 
