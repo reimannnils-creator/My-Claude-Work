@@ -53,6 +53,7 @@ FILES=(
   block/powder_snow.png block/snow.png block/packed_ice.png block/ice.png block/iron_bars.png block/black_concrete.png block/bedrock.png
   gui/sprites/hud/heart/container_hardcore.png gui/sprites/hud/heart/hardcore_full.png gui/sprites/hud/heart/hardcore_half.png gui/sprites/hud/heart/frozen_hardcore_full.png
   item/bow.png item/cod.png item/flint_and_steel.png block/end_stone.png environment/celestial/moon/full_moon.png block/fire_0.png block/short_grass.png
+  item/netherite_ingot.png block/gravel.png
 )
 
 ok=0; fail=0

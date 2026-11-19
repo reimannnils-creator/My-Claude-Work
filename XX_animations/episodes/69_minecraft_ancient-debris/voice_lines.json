@@ -1,0 +1,79 @@
+{
+ "e1": {
+  "text": "Where do you find netherite? Dig at Y sixteen, in the Nether.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff1047cbee1df82392f5ad",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5de139d4d_speech-2026-11-19T15-05-41-789Z.mp3",
+  "file": "audio/voice/e1.mp3",
+  "sha256": "9f6da64f7184d2f7b0d22cb9cb9decbd38fa7d28874c24e8e9de02757310f5f6",
+  "seconds": 3.579
+ },
+ "e2": {
+  "text": "Found one!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff1049772018be936b4d09",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b6baa336c_speech-2026-11-19T15-05-44-491Z.mp3",
+  "file": "audio/voice/e2.mp3",
+  "sha256": "dbf8ab7cfa7d1184bf12c8adb2c93c25e3eb623ba518afed57b1a25bf4f9b087",
+  "seconds": 0.784
+ },
+ "e3": {
+  "text": "One ingot needs four ancient debris. A full set needs ten ingots.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff104c780e8d33e660fc23",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/395eba5a5_speech-2026-11-19T15-05-47-314Z.mp3",
+  "file": "audio/voice/e3.mp3",
+  "sha256": "5b9e16c923c7dc51bd59085cae14e368600bdc39806337bf7e12a4dbcceb16e1",
+  "seconds": 4.206
+ },
+ "e4": {
+  "text": "Forty?! Okay. Beds.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff10538ff9916207a26abc",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0bcdf9de1_speech-2026-11-19T15-05-53-840Z.mp3",
+  "file": "audio/voice/e4.mp3",
+  "sha256": "2f9957ed3eed5703017cd78bba7f3ab4e7feaba27b7a41a3193e959d7ecc4ce9",
+  "seconds": 2.325
+ },
+ "e5": {
+  "text": "Ancient debris is immune to explosions.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff10563b628437cc55410f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/40d1dcd74_speech-2026-11-19T15-05-57-492Z.mp3",
+  "file": "audio/voice/e5.mp3",
+  "sha256": "236998bf6f8fc2e186773365f09625ff7eff94db8d0a062f562720530871d42a",
+  "seconds": 2.508
+ },
+ "e6": {
+  "text": "Only thirty-one more.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff1058776431ef6ac2cd1e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f39d3a446_speech-2026-11-19T15-05-59-783Z.mp3",
+  "file": "audio/voice/e6.mp3",
+  "sha256": "e8dc2d2f7e82ec9bf9b08de68c23a48234aa38a2530a8ff617629f00e9a92922",
+  "seconds": 1.437
+ },
+ "e7": {
+  "text": "How many have you found? Comment your number, and subscribe!",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff105b841b4034abbc2c8a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/74e70f45a_speech-2026-11-19T15-06-02-670Z.mp3",
+  "file": "audio/voice/e7.mp3",
+  "sha256": "45e9b98607227cca86e5b94d457df6a9cbbd03a9c8d8d5c8309992a64ca68fb9",
+  "seconds": 3.37
+ }
+}

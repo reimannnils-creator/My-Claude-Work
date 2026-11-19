@@ -1,0 +1,68 @@
+{
+ "g1": {
+  "text": "Never dig straight up under gravel.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff12c325fa83fc39b2e8c7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/dec3b8cf8_speech-2026-11-19T15-16-18-672Z.mp3",
+  "file": "audio/voice/g1.mp3",
+  "sha256": "2a25bc206da1608bb33e33d235382189e975b38cad51df71c43e4efea3950f41",
+  "seconds": 2.038
+ },
+ "g2": {
+  "text": "What could go wrong?",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff12c70dc5c0305a1e8c2d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6a8a3c8d6_speech-2026-11-19T15-16-21-814Z.mp3",
+  "file": "audio/voice/g2.mp3",
+  "sha256": "99aed0a76ae7013a62ed0c084d121b763f1c20ce510d80561c5d5d793155b73b",
+  "seconds": 1.28
+ },
+ "g3": {
+  "text": "Gravel falls. Inside it, you suffocate.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff12c95b0dbb5514a51f17",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f8ed87ab6_speech-2026-11-19T15-16-24-768Z.mp3",
+  "file": "audio/voice/g3.mp3",
+  "sha256": "310e8f6f7ac844b51de8b528d93d2fd374a4ae42a75ba0108996c3b4e7350742",
+  "seconds": 2.508
+ },
+ "g4": {
+  "text": "Dig stairs instead.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff12cc8b320e28539b387e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ad10e54f5_speech-2026-11-19T15-16-27-339Z.mp3",
+  "file": "audio/voice/g4.mp3",
+  "sha256": "6ba149e3433a00ca50b1d2c1ff870bd4c1b09731830b723aee2dd0c53775f7ff",
+  "seconds": 1.384
+ },
+ "g5": {
+  "text": "Easy.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff12cff781582c13457047",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3baea5b5c_speech-2026-11-19T15-16-30-361Z.mp3",
+  "file": "audio/voice/g5.mp3",
+  "sha256": "4afa29c90921b47c925dafbfdf214f7def3e686053b0809660fd8e2fb67db03e",
+  "seconds": 0.836
+ },
+ "g6": {
+  "text": "Ever been buried in gravel? Comment yes or no, and subscribe!",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff12d3018708ae10b92b7e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/43deaadf3_speech-2026-11-19T15-16-33-612Z.mp3",
+  "file": "audio/voice/g6.mp3",
+  "sha256": "c9eed7615e42b700aa9a2f291158530ca8ad9316b9f34a41daafe6850eb17259",
+  "seconds": 3.997
+ }
+}

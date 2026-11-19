@@ -156,8 +156,29 @@
  "64_math_manhole-round": {
   "via": "zernio",
   "postId": "6afddd9cf5cf6d00d6d9dac8",
-  "scheduledFor": "2026-11-21T19:00:00",
+  "scheduledFor": "2026-11-19T17:00:00",
   "visibility": "public",
-  "at": "2026-11-18T17:17:18"
+  "at": "2026-11-19T14:59:38"
+ },
+ "69_minecraft_ancient-debris": {
+  "via": "zernio",
+  "postId": "6aff14b278af528380579500",
+  "scheduledFor": "2026-11-20T15:00:00",
+  "visibility": "public",
+  "at": "2026-11-19T15:24:35"
+ },
+ "71_math_1001-trick": {
+  "via": "zernio",
+  "postId": "6aff14b644f6148e4378fd28",
+  "scheduledFor": "2026-11-20T17:00:00",
+  "visibility": "public",
+  "at": "2026-11-19T15:24:39"
+ },
+ "70_minecraft_gravel-trap": {
+  "via": "zernio",
+  "postId": "6aff14b9ff38cea2b5f34ee9",
+  "scheduledFor": "2026-11-20T19:00:00",
+  "visibility": "public",
+  "at": "2026-11-19T15:24:42"
  }
 }

@@ -1,0 +1,79 @@
+{
+ "m1": {
+  "text": "Pick any three-digit number.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff13b51edc4500f5a58dde",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/86ca8a675_speech-2026-11-19T15-20-20-771Z.mp3",
+  "file": "audio/voice/m1.mp3",
+  "sha256": "6db90c75a7560c72f54378bde24f9fa521a554d98e421b4a7a576e4acd514838",
+  "seconds": 1.515
+ },
+ "m2": {
+  "text": "Four seven two.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff13b92a873d83c2616014",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/68b6025e3_speech-2026-11-19T15-20-23-488Z.mp3",
+  "file": "audio/voice/m2.mp3",
+  "sha256": "deead2f58f3b899df51ce6d0fc16e2e8eccfc84733c130d42625b881fe966622",
+  "seconds": 1.332
+ },
+ "m3": {
+  "text": "Write it twice.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff13bb53576c181b429151",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9eb54a599_speech-2026-11-19T15-20-26-660Z.mp3",
+  "file": "audio/voice/m3.mp3",
+  "sha256": "9f6db564c93d24fec4654249ee854461beb79548c629e9b7dd57cf9af9094cd6",
+  "seconds": 1.149
+ },
+ "m4": {
+  "text": "Now divide by seven, then eleven, then thirteen.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff13bf6cd668d5948a1578",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8273046dd_speech-2026-11-19T15-20-29-563Z.mp3",
+  "file": "audio/voice/m4.mp3",
+  "sha256": "81bfe7672187d470e30d1104e60c3d05b25fc5e350dde7d07da77aad7604bd7e",
+  "seconds": 2.821
+ },
+ "m5": {
+  "text": "Wait. What?!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff13c168d4fd9303b43f29",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4d9ff469c_speech-2026-11-19T15-20-32-373Z.mp3",
+  "file": "audio/voice/m5.mp3",
+  "sha256": "cd5446951086dd1c2f3fdfd5ab2f8765ef6c1b2a0f4b883d9b58dc2da2414e7b",
+  "seconds": 0.967
+ },
+ "m6": {
+  "text": "Because seven times eleven times thirteen is one thousand and one. And writing a number twice multiplies it by one thousand and one.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff13c42e8fccf052e8f0c7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8fb655b8e_speech-2026-11-19T15-20-35-359Z.mp3",
+  "file": "audio/voice/m6.mp3",
+  "sha256": "b7871551449bb13ccdfd469409ec5baab7dc9987e0a474c84426ace2c408627d",
+  "seconds": 8.124
+ },
+ "m7": {
+  "text": "Which number did you pick? Comment it, and subscribe!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff13c78b2f519f520d615e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bce082762_speech-2026-11-19T15-20-38-193Z.mp3",
+  "file": "audio/voice/m7.mp3",
+  "sha256": "f719be03ae0a71dd6e7d5c3bdc93b18a9fb3f7b4c57bb7ad49589a121561abac",
+  "seconds": 2.821
+ }
+}

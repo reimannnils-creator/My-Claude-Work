@@ -56,6 +56,9 @@ ROWS = [
     ("63_math_socks-dark", "How many socks do you grab in the dark? (Math puzzle)", "Red and blue socks in the dark: how many to be sure of a matching pair? Comment how many socks YOU have lost!", "socks,pigeonhole principle,math puzzle,funny", EDU),
     ("64_math_manhole-round", "Why are manhole covers round? (Math)", "A square cover falls into its own hole - a circle never does. What else should be round? Comment your idea!", "manhole cover,geometry,math,funny,circle", EDU),
     ("65_minecraft_creeper-hug", "Why do creepers explode? Nobody hugs them #minecraftanimation", "Would you hug a creeper? Comment yes or no! (A charged creeper explodes twice as strong.)", "creeper,minecraft animation,stickman,funny,thunderstorm", MC),
+    ("69_minecraft_ancient-debris", "Where to find Netherite in Minecraft (Y 16)", "Ancient debris is most common at Y 16 in the Nether - and a full netherite set needs 40 of them. So he tried beds. How many ancient debris have you found? Comment your number!", "netherite,ancient debris,y level,tips,funny", MC),
+    ("70_minecraft_gravel-trap", "Never dig straight up under gravel! #minecraftanimation", "Gravel falls when the block under it is gone, and inside it you suffocate. Dig stairs instead! Have you ever been buried in gravel? Comment yes or no!", "gravel,suffocation,never dig,mining,tips,funny", MC),
+    ("71_math_1001-trick", "Pick any 3-digit number. This math trick always works!", "Write any 3-digit number twice (472 -> 472472), then divide by 7, by 11 and by 13: you get your number back, because 7 x 11 x 13 = 1001. Which number did you pick? Comment it!", "math trick,1001,number trick,divisibility,math puzzle,funny", EDU),
  ("45_math_point-one-plus-point-two", "Math! 0.1 + 0.2 is not 0.3", "Why computers answer 0.30000000000000004.", "floating point,binary,programming", EDU),
 ]
 COMMENT_EPS = {r[0] for r in ROWS if "_comment-" in r[0]}
