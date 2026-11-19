@@ -81,6 +81,7 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`69_minecraft_ancient-debris`](episodes/69_minecraft_ancient-debris/README.md) | 21,6 s | **Wo findet man Netherit (Y 16)**: Balkendiagramm (Wiki: im Schnitt die meisten Debris bei Y 16), 4 Debris = 1 Barren, Vollset = 10 Barren = 40 Debris, Bett-Explosion (Debris ist immun), Zähler 9 / 40 | `episodes/69_minecraft_ancient-debris/out/*.mp4` |
 | [`70_minecraft_gravel-trap`](episodes/70_minecraft_gravel-trap/README.md) | 16,6 s | **Never dig straight up under gravel**: Kies fällt in den Schacht, Erstickung (Herzen), zweiter Versuch mit Treppe | `episodes/70_minecraft_gravel-trap/out/*.mp4` |
 | [`71_math_1001-trick`](episodes/71_math_1001-trick/README.md) | 21,5 s | **Math Bites #36: der 1001-Trick**: dreistellige Zahl doppelt schreiben, durch 7, 11, 13 teilen, Zahl kommt zurück (7·11·13 = 1001) | `episodes/71_math_1001-trick/out/*.mp4` |
+| [`72_minecraft_animation-inception`](episodes/72_minecraft_animation-inception/README.md) | 14,2 s | **Kommentar-Short: Animation einer Animation …**: Droste-Zoom durch vier Monitor-Ebenen, die tiefste ist „dieses Video“, Loop-Ende | `episodes/72_minecraft_animation-inception/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 

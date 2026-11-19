@@ -1,0 +1,35 @@
+{
+ "c1": {
+  "text": "A viewer asked: animate an animation, which animated an animation, which animated an animator, which animated a video.",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff154c3cc90a46a9ca64c0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cae18b4c2_speech-2026-11-19T15-27-05-944Z.mp3",
+  "file": "audio/voice/c1.mp3",
+  "sha256": "65297540792fd58b49f98ea68e0911ba0e7c2da7ecca3ec75bf16d9dc2f007fd",
+  "seconds": 7.602
+ },
+ "c2": {
+  "text": "Wait. Is that this video?!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff154e53e190e6cab783de",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fbcf81125_speech-2026-11-19T15-27-09-648Z.mp3",
+  "file": "audio/voice/c2.mp3",
+  "sha256": "bfee7510fe70b3324b7a46741c336b0f97e49b36aa6cfd66f30936372913dc4a",
+  "seconds": 1.567
+ },
+ "c3": {
+  "text": "Send me your weirdest idea in the comments, and subscribe!",
+  "voice": "sunny",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6aff1551b65f2c143301d2f7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/930800eb0_speech-2026-11-19T15-27-12-305Z.mp3",
+  "file": "audio/voice/c3.mp3",
+  "sha256": "41acdc0187c8d507778d23707190c0c75b8637db83383dc0716a5a1a084e5bf0",
+  "seconds": 3.37
+ }
+}
