@@ -1,0 +1,13 @@
+== 84_minecraft_speedrun-3d-short-realphonk.mp4
+codec_name=h264
+width=1080
+height=1920
+r_frame_rate=30/1
+codec_name=aac
+r_frame_rate=0/0
+duration=57.133333
+size=65059497
+== loudness (target -14 LUFS, true peak <= -1.5 dBFS)
+    I:         -14.5 LUFS
+    LRA:         4.0 LU
+    Peak:       -2.4 dBFS
