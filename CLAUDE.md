@@ -1,0 +1,11 @@
+# Hinweise für Claude Code in diesem Repository
+
+Vor jeder Arbeit **`XX_animations/RULES.md` lesen**: alle Regeln des Kanal-Inhabers (Stil, Rhythmus, Longform-Regeln, Arbeitsweise).
+
+Die wichtigsten Punkte:
+* **Keine Agenten / Unter-Sitzungen verwenden.** Alles selbst erledigen.
+* **Nichts hochladen**, außer der Inhaber verlangt es ausdrücklich.
+* Antworten auf Deutsch; keine Rückfragen, Annahmen benennen.
+* Jede Idee als Short und als langes Video; täglich ein Short + ein langes Video, möglichst 15:00 Uhr (Europe/Berlin).
+* Longform: Titel <= 60 Zeichen, Titel als Satz in der Beschreibung, `#animation`/`#minecraftanimation`, genau 10 Tags, Thumbnail passt zum Titel.
+* Entwicklungsbranch `claude/gifted-planck-jwuydv`; keine Schlüssel committen.

@@ -1,0 +1,36 @@
+# Regeln für XX_animations (alle Vorgaben des Kanal-Inhabers, Stand 21.11.2026)
+
+## Arbeitsweise
+1. **Keine Agenten / Unter-Sitzungen.** Alles selbst machen (Recherche, Bau, Prüfung). Nur Werkzeuge der eigenen Sitzung benutzen.
+2. **Nichts hochladen**, solange der Inhaber es nicht ausdrücklich verlangt. Fertige Videos bleiben im Repo (`episodes/NN_name/out/`).
+3. Chat-Antworten auf **Deutsch**, kurz und ehrlich (Ergebnisse, Fehler, offene Punkte). Keine Rückfragen, sondern sinnvolle Annahmen nennen.
+4. Branch `claude/gifted-planck-jwuydv`, kein Pull Request ohne Auftrag. Commit-Nachrichten enden mit den Zeilen `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` und `Claude-Session: https://claude.ai/code/session_013VzaznUMpPy9ShqJGTxv8V`. Keine Modellnamen in Dateien des Repos.
+5. **Schlüssel nie committen** (Zernio-Key nur als Umgebungsvariable im Befehl, `youtube/.env` ist ignoriert). Rotation der im Chat genannten Schlüssel empfehlen.
+6. Jede Folge in `episodes/NN_name/` mit README, WORKLOG, script/voice/Events, Build-Skripten und `out/` (siehe `EPISODE_GUIDE.md`). Erst bauen, Standbilder ansehen (Kontaktbogen), dann Endbau und Lautheit prüfen.
+7. Recherche: Originalseiten lesen und im Text kennzeichnen, was gelesen/getestet/nicht lesbar ist (siehe `TOOLS_AND_MUSIC.md`).
+
+## Rhythmus (Veröffentlichung)
+* **Jeden Tag ein Short und ein langes Video, möglichst beides um 15:00 Uhr (Europe/Berlin).** Jede Idee wird immer als Short UND als langes Video gebaut (das Short ist ein Zuschnitt/Zeitraffer-Schnitt des langen Videos oder eine eigene kurze Fassung).
+* Tags/Zeitpunkte setzen nur beim Hochladen (Zernio, `youtube/zernio_upload.py`), und nur auf Anweisung.
+
+## Longform-Regeln (Titel, Beschreibung, Tags), prüfbar mit `youtube/check_longform.py`
+1. Titel höchstens **60 Zeichen**.
+2. Der Titel steht in der Beschreibung als **ausgeschriebener Satz** (erste Zeile).
+3. Beschreibung **nicht zu lang** (Richtwert höchstens ca. 900 Zeichen).
+4. Immer `#animation` bzw. `#minecraftanimation`.
+5. Das **Thumbnail muss zum Titel passen** (eigene Thumbnails gehen erst nach Telefon-Verifizierung des Kanals).
+6. Immer **genau 10** passende, gute Tags. Tags und Texte für später in der `UPLOAD.md` der Folge speichern.
+
+## Stil der neuen Videos ("Becker-Stil", Referenzen: die beiden Re-Upload-Shorts, die der Inhaber gezeigt hat)
+* 2D-Stickmen (eine Linienstärke, orange/blau/rot/grün/gelb bzw. unser weißer Stickman) **auf einer echten Minecraft-Welt** aus Original-Texturen (1.21.11), 3D-Mobs aus Boxmodellen (Drache, Creeper ...) mit Originaltexturen.
+* **Block-Platzieren-Animation** (Block erscheint mit Pop, Staub), **Block-Abbauen** mit Rissstufen und Splittern, **Partikel** (Original-Explosionsfolge, Rauch, Funken, Weißblitz), **Kisten-Öffnen** (Deckel klappt, Gegenstände springen heraus), herumliegende Gegenstände drehen sich und schweben, Aufsammeln fliegt zum Spieler.
+* **HUD:** Hotbar mit wechselnder Auswahl und Anzahlen, Herzen, Speedrun-Timer, Kill-Feed ("FINAL KILL!"), Pixeltitel ("BED DESTROYED!", "VICTORY!").
+* **Tempo-Rampen** (Zeitraffer mit laufendem Timer, Echtzeit bei Höhepunkten), Weißblitz als Schnitt, Screen-Shake, Tod = Entsättigen + dünnere Linie + Timer einfrieren.
+* **Ton:** teils echte **Vanilla-Sounds** (aus den Spieldateien, nicht im Repo), teils Musik; keine Rauschen-Effekte aus der eigenen Synthese. Musik nur CC0, CC BY (Credit in der Beschreibung) oder von Mojang freigegebene Minecraft-Musik; Quellen und Bedingungen in `TOOLS_AND_MUSIC.md`.
+* Meist **ohne Sprecher** (wie die Referenzen), Text über Titel/Kill-Feed/Sprechblasen. Länge: Bedwars-Animation ca. 1:18, Speedrun länger; Shorts 15-55 s.
+* Alles Original: keine Figuren, Szenen oder Choreografien der Referenzvideos (Alan Becker) nachbauen, nur Techniken.
+
+## Technische Regeln (Pipeline)
+* Bild = reine Funktion von `t` (Canvas, Playwright), Ton aus derselben Ereignisliste (`timeline.json`/`script.json`).
+* Format: Short 1080x1920, Longform 1920x1080, 30 fps, -14 LUFS, True Peak <= -1.5 dBFS; Masking-Prüfung bei Sprache <= -9 dB.
+* Texturen: `pipeline/download_textures.sh`; Sounds: `pipeline/download_sounds.sh`; beides bleibt außerhalb von Git (Mojang-Eigentum), nur Skripte werden committet.
