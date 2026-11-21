@@ -1,6 +1,6 @@
 # Upload text - 84_minecraft_speedrun-3d-short-realphonk (real-phonk version of 80_minecraft_speedrun-3d-short)
 
-**Title:** Stickman vs Minecraft player: speedrun race
+**Title:** Stickman vs Minecraft player: speedrun phonk edit
 
 **Description:**
 ```

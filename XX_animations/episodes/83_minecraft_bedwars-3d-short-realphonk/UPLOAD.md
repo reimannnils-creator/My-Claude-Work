@@ -1,6 +1,6 @@
 # Upload text - 83_minecraft_bedwars-3d-short-realphonk (real-phonk version of 78_minecraft_bedwars-3d-short)
 
-**Title:** Stickmen vs Minecraft players in Bedwars
+**Title:** Stickmen vs Minecraft players: Bedwars phonk edit
 
 **Description:**
 ```

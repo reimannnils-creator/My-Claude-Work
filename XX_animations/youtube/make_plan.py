@@ -65,6 +65,18 @@ ROWS = [
 COMMENT_EPS = {r[0] for r in ROWS if "_comment-" in r[0]}
 # longform episodes (16:9, 6-8 min): title, description (with chapters), tags and the first comment come from the episode's own UPLOAD.md
 LONG = [("66_longform_minecraft-numbers", MC), ("67_longform_math-paradoxes", EDU), ("68_longform_hardcore-stick", MC)]
+# 3D-style shorts (episodes 78-84): text from the episode's own UPLOAD.md
+SHORTS = [("78_minecraft_bedwars-3d-short", MC), ("80_minecraft_speedrun-3d-short", MC),
+          ("83_minecraft_bedwars-3d-short-realphonk", MC), ("84_minecraft_speedrun-3d-short-realphonk", MC)]
+
+
+def short_from_upload(ep, cat):
+    text = (HERE.parent / "episodes" / ep / "UPLOAD.md").read_text(encoding="utf-8")
+    title = re.search(r"\*\*Title:\*\* (.+)", text).group(1).strip()
+    desc = re.search(r"\*\*Description:\*\*\s*```\n(.*?)\n```", text, re.S).group(1).strip()
+    tags = re.search(r"\*\*Tags:\*\* (.+)", text).group(1).strip().replace(", ", ",")
+    comment = re.search(r"\*\*First comment:\*\* (.+)", text).group(1).strip()
+    return [ep, title[:100], desc, tags, cat, comment]
 
 
 def longform(ep, cat):
@@ -86,4 +98,6 @@ with open(HERE / "plan.csv", "w", newline="", encoding="utf-8") as f:
         w.writerow([ep, title[:100], desc + "\n\nMore animations every day - follow for more!\n#shorts #" + ("minecraft" if cat == MC else "math"), tags, cat, ""])
     for ep, cat in LONG:
         w.writerow(longform(ep, cat))
-print("plan.csv:", len(ROWS) + len(LONG), "rows")
+    for ep, cat in SHORTS:
+        w.writerow(short_from_upload(ep, cat))
+print("plan.csv:", len(ROWS) + len(LONG) + len(SHORTS), "rows")
