@@ -1,25 +1,25 @@
+[page] [.WebGL-0x168400160800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
 frame 0/1735  1s
-[page] [.WebGL-0xb2c00168800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
-[page] [.WebGL-0xb2c00168800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
-[page] [.WebGL-0xb2c00168800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
-[page] [.WebGL-0xb2c00168800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
-frame 90/1735  30s
-frame 180/1735  77s
-frame 270/1735  123s
-frame 360/1735  169s
-frame 450/1735  226s
-frame 540/1735  270s
-frame 630/1735  313s
-frame 720/1735  361s
-frame 810/1735  423s
-frame 900/1735  469s
-frame 990/1735  520s
+[page] [.WebGL-0x168400160800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x168400160800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x168400160800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+frame 90/1735  37s
+frame 180/1735  99s
+frame 270/1735  166s
+frame 360/1735  211s
+frame 450/1735  263s
+frame 540/1735  307s
+frame 630/1735  344s
+frame 720/1735  383s
+frame 810/1735  444s
+frame 900/1735  484s
+frame 990/1735  526s
 frame 1080/1735  569s
-frame 1170/1735  617s
-frame 1260/1735  662s
-frame 1350/1735  703s
-frame 1440/1735  742s
-frame 1530/1735  801s
-frame 1620/1735  843s
-frame 1710/1735  875s
-done -> /home/user/My-Claude-Work/XX_animations/episodes/78_minecraft_bedwars-3d-short/out/78_minecraft_bedwars-3d-short.mp4 (890s)
+frame 1170/1735  614s
+frame 1260/1735  654s
+frame 1350/1735  691s
+frame 1440/1735  733s
+frame 1530/1735  789s
+frame 1620/1735  829s
+frame 1710/1735  860s
+done -> /home/user/My-Claude-Work/XX_animations/episodes/78_minecraft_bedwars-3d-short/out/78_minecraft_bedwars-3d-short.mp4 (872s)
