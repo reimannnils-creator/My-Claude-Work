@@ -46,10 +46,10 @@ const SK = (() => {
     if (!cams.length) return { x: 0, y: 0, w: 16 };
     let i = 0; while (i < cams.length - 1 && t >= cams[i + 1].t) i++;
     const a = cams[i], b = cams[i + 1];
-    const wOf = c => PORTRAIT ? (c.wp ?? c.w * .55) : c.w;
-    if (!b || b.cut) return { x: a.x, y: a.y, w: wOf(a) };
+    const wOf = c => PORTRAIT ? (c.wp ?? c.w * .55) : c.w, xOf = c => PORTRAIT ? (c.xp ?? c.x) : c.x;
+    if (!b || b.cut) return { x: xOf(a), y: a.y, w: wOf(a) };
     const u = clamp((t - a.t) / Math.max(.001, b.t - a.t)), k = b.lin ? u : ease.inOut(u);
-    return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), w: Math.exp(lerp(Math.log(wOf(a)), Math.log(wOf(b)), k)) };
+    return { x: lerp(xOf(a), xOf(b), k), y: lerp(a.y, b.y, k), w: Math.exp(lerp(Math.log(wOf(a)), Math.log(wOf(b)), k)) };
   }
   function view(t) {
     const c = camAt(t), B = W / c.w, anch = PORTRAIT ? .44 : .62;
@@ -251,13 +251,13 @@ const SK = (() => {
     ctx.restore();
   }
   function background(t, P) {
-    const b = S.bg || 'sky', cx = P.cx, B = P.B;
+    const bgE = last(of('bg'), t), b = bgE ? bgE.name : (S.bg || 'sky'), cx = P.cx, B = P.B;
     if (b === 'end') {
       const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0a0514'); g.addColorStop(.6, '#241346'); g.addColorStop(1, '#3d2468'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       const r = rng(5); ctx.fillStyle = '#fff'; for (let i = 0; i < 90; i++) { const x = ((r() * W * 1.4 - cx * B * .04) % W + W) % W, y = r() * H * .85, s = 2 + r() * 3; ctx.globalAlpha = .35 + .5 * Math.abs(Math.sin(t * .8 + i)); ctx.fillRect(x, y, s, s); } ctx.globalAlpha = 1;
     } else if (b === 'nether') {
       ctx.fillStyle = '#2a0a0a'; ctx.fillRect(0, 0, W, H); const im = I('block_netherrack'), s = B * 2; ctx.imageSmoothingEnabled = false; for (let y = 0; y < H + s; y += s) for (let x = -((cx * B * .3) % s); x < W + s; x += s) ctx.drawImage(im, x, y, s, s);
-      ctx.fillStyle = 'rgba(40,0,0,.64)'; ctx.fillRect(0, 0, W, H); const g = ctx.createLinearGradient(0, H * .55, 0, H); g.addColorStop(0, 'rgba(255,90,0,0)'); g.addColorStop(1, 'rgba(255,90,0,.38)'); ctx.fillStyle = g; ctx.fillRect(0, H * .55, W, H * .45);
+      ctx.fillStyle = 'rgba(26,0,0,.86)'; ctx.fillRect(0, 0, W, H); const g = ctx.createLinearGradient(0, H * .5, 0, H); g.addColorStop(0, 'rgba(255,90,0,0)'); g.addColorStop(1, 'rgba(255,90,0,.30)'); ctx.fillStyle = g; ctx.fillRect(0, H * .5, W, H * .5);
     } else if (b === 'cave') {
       ctx.fillStyle = '#14181d'; ctx.fillRect(0, 0, W, H); const im = I('block_stone'), s = B * 2; ctx.imageSmoothingEnabled = false; for (let y = 0; y < H + s; y += s) for (let x = -((cx * B * .3) % s); x < W + s; x += s) ctx.drawImage(im, x, y, s, s); ctx.fillStyle = 'rgba(6,10,18,.76)'; ctx.fillRect(0, 0, W, H);
     } else {
@@ -316,6 +316,12 @@ const SK = (() => {
     const feeds = of('feed').filter(e => t >= e.t && t < e.t + 5);
     feeds.forEach((e, i) => { const a = clamp((e.t + 5 - t) / .5), y = (PORTRAIT ? 230 : 130) + i * 40, w = mcWidth(e.text, 3.4) + 24; ctx.save(); ctx.globalAlpha = a; panel(W - w - 20, y - 18, w, 36, .5); mcText(e.text, W - 32, y, { k: 3.4, align: 'right', color: e.color || '#fff', outline: false }); ctx.restore(); });
     const chats = of('chat').filter(e => t >= e.t && t < e.t + (e.dur || 5.5)); chats.slice(-6).forEach((e, i) => { const a = clamp((e.t + (e.dur || 5.5) - t) / .5), y = (PORTRAIT ? 330 : 190) + i * 36, w = mcWidth(e.text, 3.2) + 20; ctx.save(); ctx.globalAlpha = a; panel(18, y - 17, w, 34, .45); mcText(e.text, 28, y, { k: 3.2, align: 'left', color: e.color || '#fff', outline: false }); ctx.restore(); });
+    for (const e of of('toast')) if (t >= e.t && t < e.t + (e.dur || 4)) {
+      const d = e.dur || 4, k = Math.min(ease.outBack(clamp((t - e.t) / .35)), clamp((e.t + d - t) / .35)), w = Math.max(560, Math.max(mcWidth(e.title, 3.6), mcWidth(e.text, 4)) + 190), h = 128, x = PORTRAIT ? W / 2 - w / 2 : W - w - 24, y = (PORTRAIT ? 250 : 96) - (1 - clamp(k)) * 220;
+      ctx.save(); ctx.fillStyle = '#212121'; ctx.fillRect(x, y, w, h); ctx.strokeStyle = '#6d6d6d'; ctx.lineWidth = 6; ctx.strokeRect(x + 3, y + 3, w - 6, h - 6); ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h);
+      const d2 = DEF.items[e.item]; if (d2) { const im = itemImg(d2, t); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#3a3a3a'; ctx.fillRect(x + 20, y + 24, 80, 80); ctx.drawImage(im, 0, 0, im.width, im.width, x + 28, y + 32, 64, 64); }
+      mcText(e.title || 'Advancement Made!', x + 120, y + 44, { k: 3.6, align: 'left', color: '#ffff55', outline: false }); mcText(e.text, x + 120, y + 88, { k: 4, align: 'left', color: '#ffffff', outline: false }); ctx.restore();
+    }
     const sb = last(of('sidebar'), t);
     if (sb && !sb.hide && !PORTRAIT) { const k = PORTRAIT ? 3 : 3.2, lw = Math.max(mcWidth(sb.title, k * 1.1), ...sb.lines.map(l => mcWidth(l[0], k))) + 30, lh = k * 11, h = lh * (sb.lines.length + 1) + 14, x = W - lw - 14, y = H * (PORTRAIT ? .42 : .3) - h / 2; panel(x, y, lw, h, .4); mcText(sb.title, x + lw / 2, y + lh * .8, { k: k * 1.1, color: sb.titleColor || '#ffaa00', outline: false }); sb.lines.forEach((l, i) => mcText(l[0], x + 14, y + lh * (i + 1.8), { k, align: 'left', color: l[1] || '#fff', outline: false })); }
   }
@@ -357,7 +363,7 @@ const SK = (() => {
       if (g.vig > .01) { const gr = ctx.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, H * .85); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${.75 * g.vig})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); }
     }
     for (const e of of('flash')) if (t >= e.t && t < e.t + e.dur) { ctx.fillStyle = e.color || '#fff'; ctx.globalAlpha = (e.a ?? .85) * (1 - (t - e.t) / e.dur); ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
-    drawHotbar(t, P); drawOverlays(t, P);
+    if (!window.NO_HUD) { drawHotbar(t, P); drawOverlays(t, P); }                  // window.NO_HUD is set by pipeline/thumb.js (clean frames for thumbnails)
     for (const h of (SK.hooks.hud || [])) h(t, P);
     for (const e of of('fade')) if (t >= e.t && t < e.t + e.dur + (e.hold || 0)) { const k = e.out ? prog(t, e.t, e.t + e.dur) : 1 - prog(t, e.t, e.t + e.dur); ctx.fillStyle = `rgba(${e.rgb || '0,0,0'},${k})`; ctx.fillRect(0, 0, W, H); }
     for (const e of of('fade')) if (e.out && t >= e.t + e.dur + (e.hold || 0) && e.keep) { ctx.fillStyle = `rgba(${e.rgb || '0,0,0'},1)`; ctx.fillRect(0, 0, W, H); }

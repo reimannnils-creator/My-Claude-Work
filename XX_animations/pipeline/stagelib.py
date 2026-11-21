@@ -52,6 +52,7 @@ BLOCKS = {
     "coal_ore": _b("block_coal_ore"), "iron_ore": _b("block_iron_ore"), "gold_ore": _b("block_gold_ore"), "diamond_ore": _b("block_diamond_ore"),
     "ancient_debris": _b("block_ancient_debris_side"), "crafting": _b("block_crafting_table_front", "wood"), "furnace": _b("block_furnace_front"),
     "frame": _b("block_end_portal_frame_side"),
+    "furnace_on": _b("block_furnace_front_on"), "stone_bricks": _b("block_stone_bricks"), "log_top": _b("block_oak_log_top", "wood"),
     "lava": _b("block_lava_still", "stone", anim=True, fps=6), "water": _b("block_water_still", "stone", anim=True, fps=6, tint="#3f76e4", alpha=0.8),
     "portal": _b("block_nether_portal", "glass", anim=True, fps=10, alpha=0.82), "web": _b("block_cobweb", "wool", alpha=1),
 }
@@ -74,6 +75,7 @@ ITEMS = {
 }
 for _n, _d in BLOCKS.items():
     ITEMS["b_" + _n] = dict(block=_n, size=0.62, dropSize=0.42, kind="block")
+ITEMS["bed"] = dict(block="wool_red", size=0.62, dropSize=0.42, kind="block")
 
 # material -> vanilla sound events (place / break / step); files come from assets/minecraft/sounds/manifest.json
 MATS = {
@@ -96,7 +98,10 @@ TEX_PATHS = {
     "gui_sprites_hud_heart_container": "gui/sprites/hud/heart/container.png", "gui_sprites_hud_heart_full": "gui/sprites/hud/heart/full.png",
     "gui_sprites_hud_heart_half": "gui/sprites/hud/heart/half.png",
     "entity_chest_normal": "entity/chest/normal.png", "entity_chest_ender": "entity/chest/ender.png", "entity_villager_villager": "entity/villager/villager.png",
+    "entity_enderman_enderman": "entity/enderman/enderman.png", "entity_enderman_enderman_eyes": "entity/enderman/enderman_eyes.png", "entity_blaze": "entity/blaze.png",
+    "entity_end_crystal_end_crystal": "entity/end_crystal/end_crystal.png", "entity_enderdragon_dragon": "entity/enderdragon/dragon.png",
 }
+MOB_TEXTURES = ["entity_enderman_enderman", "entity_enderman_enderman_eyes", "entity_blaze", "entity_end_crystal_end_crystal", "entity_enderdragon_dragon"]
 
 
 def tex_path(key):
@@ -368,6 +373,62 @@ class Story:
             e["gone"] = gone
         self.ev("bed", t, **e)
 
+    # ---- mobs and big effects (stagekit_mobs.js): blaze, enderman, crystal, dragon
+    def mob(self, id, kind, t, x, y, face=1, size=None, gone=None):
+        e = dict(id=id, kind=kind, x=x, y=y, face=face)
+        if size:
+            e["size"] = size
+        if gone is not None:
+            e["gone"] = gone
+        self.ev("mob", t, **e)
+        self._mpts = getattr(self, "_mpts", {})
+        self._mpts[id] = [[t, x, y, face]]
+        return self.events[-1]
+
+    def mpath(self, id, pts):
+        """movement of a mob: pts = [[t, x, y, face(optional), smooth(optional), arc(optional)], ...] - equal times = teleport"""
+        self._mpts[id] = [list(p) for p in pts]
+        self.ev("mpath", pts[0][0], id=id, pts=[list(p) for p in pts])
+
+    def mob_pos(self, id, t):
+        p = self._mpts[id]
+        i = 0
+        while i < len(p) - 1 and t >= p[i + 1][0]:
+            i += 1
+        a, b = p[i], p[min(i + 1, len(p) - 1)]
+        k = clamp((t - a[0]) / (b[0] - a[0])) if b[0] - a[0] > 1e-4 else 1.0
+        return lerp(a[1], b[1], k), lerp(a[2], b[2], k)
+
+    def mact(self, id, t, kind, dur=0.5):
+        self.ev("mact", t, id=id, kind=kind, dur=dur)
+
+    def mpose(self, id, t, to, dur=0.8):
+        self.ev("mpose", t, id=id, to=to, dur=dur)
+
+    def sprite(self, t, item, x, y, size=0.6, t1=None, bob=True, spin=False, glow=None):
+        e = dict(item=item, x=x, y=y, size=size, bob=bob, spin=spin)
+        if t1 is not None:
+            e["t1"] = t1
+        if glow:
+            e["glow"] = glow
+        self.ev("sprite", t, **e)
+
+    def endportal(self, t, x0, y0, x1, y1, t1=None):
+        e = dict(x0=x0, y0=y0, x1=x1, y1=y1)
+        if t1 is not None:
+            e["t1"] = t1
+        self.ev("endportal", t, **e)
+
+    def beam(self, t, dur, x0, y0, x1, y1, color="#ff7bff", w=0.22):
+        self.ev("beam", t, dur=dur, x0=x0, y0=y0, x1=x1, y1=y1, color=color, w=w)
+
+    def beam_mobs(self, t, dur, frm, to, color="#ff7bff", w=0.22):
+        """beam between two mobs that follows them (end crystal heals the dragon)"""
+        self.ev("beam", t, dur=dur, x0=0, y0=0, x1=0, y1=0, color=color, w=w, **{"from": frm, "to": to})
+
+    def rays(self, t, dur, x, y, n=9, seed=3):
+        self.ev("rays", t, dur=dur, x=x, y=y, n=n, seed=seed)
+
     def villager(self, t, x, y, name=None, yaw=-18, nameColor=None):
         self.ev("mob", t, kind="villager", x=x, y=y, name=name, yaw=yaw, nameColor=nameColor)
 
@@ -421,6 +482,15 @@ class Story:
     def hearts(self, t, hp, hide=False):
         self.ev("hearts", t, hp=hp, hide=hide)
 
+    def set_bg(self, t, name):
+        """switch the background (sky, cave, nether, end) at time t"""
+        self.ev("bg", t, name=name)
+
+    def toast(self, t, text, item=None, title="Advancement Made!", dur=4.0):
+        """vanilla-style advancement toast (top right)"""
+        self.ev("toast", t, text=text, item=item, title=title, dur=dur)
+        self.snd(t, "ui.toast.challenge_complete", 0.5, prio=1)
+
     def fade(self, t, dur, out=False, hold=0.0, rgb="0,0,0", keep=False):
         self.ev("fade", t, dur=dur, out=out, hold=hold, rgb=rgb, keep=keep)
 
@@ -433,11 +503,13 @@ class Story:
             self.extra["timerHide"] = list(hide)
 
     # ---------------------------------------------------------------- camera
-    def cam(self, t, x, y, w, wp=None, cut=False, lin=False):
+    def cam(self, t, x, y, w, wp=None, cut=False, lin=False, xp=None):
         """camera keyframe: centre (x, y) in blocks, visible width w (landscape) / wp (portrait, default 0.62 w); cut=True jumps (no blend from the previous)"""
         c = dict(type="cam", t=round(t, 4), x=x, y=y, w=w)
         if wp is not None:
             c["wp"] = wp
+        if xp is not None:
+            c["xp"] = xp                     # centre x in portrait only (the narrow frame needs another centre)
         if cut:
             c["cut"] = True
         if lin:
@@ -647,7 +719,7 @@ class Story:
         # explosions are very peaky: a soft limiter first, then loudness normalisation with headroom for the AAC overshoot (+2.5 dB seen on this material)
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(ep / "audio" / "mix_raw.wav"), "-af", "alimiter=limit=0.5:attack=3:release=50:level=disabled",
                         str(ep / "audio" / "mix_lim.wav")], check=True)
-        A.master(ep / "audio" / "mix_lim.wav", ep / "audio" / "mix.wav", true_peak=-4.0)
+        A.master(ep / "audio" / "mix_lim.wav", ep / "audio" / "mix.wav", true_peak=-4.8)
         (ep / "audio" / "mix_raw.wav").unlink()
         (ep / "audio" / "mix_lim.wav").unlink()
         return total

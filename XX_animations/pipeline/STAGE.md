@@ -51,6 +51,15 @@ The Short's `build_audio.py`: `s = story.build(); s.short_map(story.short_parts(
 Sounds come with automatic material sounds (place / break / footsteps from the block under the feet). `prio` 2 = always in the Short, 1 = dropped while the Short runs fast,
 0 = only at normal speed.
 
+## Mobs and big effects (stagekit_mobs.js, load after stagekit.js; needs the mob textures: `stagelib.py textures <ep> entity_enderman_enderman entity_enderman_enderman_eyes entity_blaze entity_end_crystal_end_crystal entity_enderdragon_dragon`)
+| call | what it does |
+|---|---|
+| `mob(id, kind, t, x, y, face, size, gone)` | kind `enderman` (3.1 blocks, glowing eyes), `blaze` (hovering head + 12 orbiting rods), `crystal` (two rotating cubes + glow, y = top of the pillar), `dragon` (33 vanilla cubes, flapping wings) |
+| `mpath(id, [[t,x,y,face?,smooth?,arc?], ...])` | movement; two points with the same time = teleport; `mact(id,t,kind,dur)` = hurt / die / scream / shoot / armsup; `mpose(id,t,to,dur)` dragon 0 flying, 1 perched with lowered head |
+| `sprite(t,item,x,y,...)`, `endportal(t,x0,y0,x1,y1)`, `beam(...)`, `beam_mobs(t,dur,from,to)`, `rays(t,dur,x,y)` | eye in a frame, End portal starfield, glowing line (crystal heals dragon), light rays (dragon dies) |
+| `set_bg(t,name)`, `toast(t,text,item)` | background switch (sky cave nether end), vanilla advancement toast |
+`mc3d.drawBoxes` got `swingZ2` (a second rotation per part) for the wing tips. `node pipeline/thumb.js <ep> <t> out.png` renders one clean frame without HUD for thumbnails.
+
 ## Short = time map
 `short_map(parts)` maps the Short's time to story time piecewise-linearly (`speed` > 1 = fast forward, jumps = cuts, the same story part may appear twice = cold-open teaser).
 Events marked `s.only("short", event)` exist only in the Short. The camera uses `wp` (narrower portrait width), the HUD re-flows for 9:16 (no scoreboard, hotbar above the
@@ -66,3 +75,6 @@ Music must have a credit line in the description (Scott Buckley: `"<Title>" by S
 * One time-function for everything: positions, cracks, chips, sounds and camera are all derived from event times, so picture and sound cannot drift.
 * Never let a follow camera average in an actor that fell into the void (follow the survivor only).
 * Check every new scene with `--stills` at the event times first (explosion, title, clutch ...), then render.
+* `follow()` samples the actor's position when it is called: call it AFTER the movement of that scene has been written, otherwise the camera stands still.
+* `fill(x0,y0,x1,y1)` needs y0 <= y1 (a downward range silently fills nothing).
+* Dark backgrounds need a contrast to the foreground blocks (nether: background darker than the netherrack ground).

@@ -33,4 +33,5 @@
 ## Technische Regeln (Pipeline)
 * Bild = reine Funktion von `t` (Canvas, Playwright), Ton aus derselben Ereignisliste (`timeline.json`/`script.json`).
 * Format: Short 1080x1920, Longform 1920x1080, 30 fps, -14 LUFS, True Peak <= -1.5 dBFS; Masking-Prüfung bei Sprache <= -9 dB.
-* Texturen: `pipeline/download_textures.sh`; Sounds: `pipeline/download_sounds.sh`; beides bleibt außerhalb von Git (Mojang-Eigentum), nur Skripte werden committet.
+* Texturen: `pipeline/download_textures.sh`; Sounds: `pipeline/download_sounds.py`; Musik: `pipeline/download_music.sh`; alles bleibt außerhalb von Git (Mojang-/Künstler-Eigentum), nur Skripte werden committet (die Texturkopien in den Folgenordnern folgen der bisherigen Praxis).
+* **Baukasten für Becker-Stil-Videos:** `pipeline/STAGE.md` (stagekit.js, stagelib.py, stagekit_mobs.js). Ein Story-Skript erzeugt Long (16:9) und Short (9:16, Zeitkarte). Beispiele: Folgen 73/74 (Bedwars), 75/76 (Speedrun).
