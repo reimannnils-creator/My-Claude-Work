@@ -54,6 +54,12 @@ FILES=(
   gui/sprites/hud/heart/container_hardcore.png gui/sprites/hud/heart/hardcore_full.png gui/sprites/hud/heart/hardcore_half.png gui/sprites/hud/heart/frozen_hardcore_full.png
   item/bow.png item/cod.png item/flint_and_steel.png block/end_stone.png environment/celestial/moon/full_moon.png block/fire_0.png block/short_grass.png
   item/netherite_ingot.png block/gravel.png
+  entity/enderdragon/dragon.png entity/enderdragon/dragon_eyes.png entity/enderdragon/dragon_exploding.png entity/enderdragon/dragon_fireball.png entity/end_crystal/end_crystal_beam.png
+  gui/sprites/hud/hotbar.png gui/sprites/hud/hotbar_selection.png particle/flash.png
+  particle/explosion_0.png particle/explosion_1.png particle/explosion_2.png particle/explosion_3.png particle/explosion_4.png particle/explosion_5.png particle/explosion_6.png particle/explosion_7.png
+  particle/explosion_8.png particle/explosion_9.png particle/explosion_10.png particle/explosion_11.png particle/explosion_12.png particle/explosion_13.png particle/explosion_14.png particle/explosion_15.png
+  particle/generic_0.png particle/generic_1.png particle/generic_2.png particle/generic_3.png particle/generic_4.png particle/generic_5.png particle/generic_6.png particle/generic_7.png
+  particle/big_smoke_0.png particle/big_smoke_1.png particle/big_smoke_2.png particle/big_smoke_3.png particle/big_smoke_4.png particle/big_smoke_5.png particle/big_smoke_6.png particle/big_smoke_7.png particle/big_smoke_8.png particle/big_smoke_9.png particle/big_smoke_10.png particle/big_smoke_11.png
 )
 
 ok=0; fail=0
