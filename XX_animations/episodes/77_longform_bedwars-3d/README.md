@@ -1,4 +1,4 @@
-# 77_longform_bedwars-3d - Bedwars v2 "Stickmen vs Minecraft Players" (longform, 2:14, 16:9)
+# 77_longform_bedwars-3d - Bedwars v2 "Stickmen vs Minecraft Players" (longform, 1:59, 16:9)
 
 Remake of the Bedwars animation in the v2 style the channel owner asked for: a real 3D Minecraft world (three.js: floating islands in several depth layers,
 fog, sun, shaded blocks), flat Becker-style stickmen without outlines (RED + YELLOW) against 3D Minecraft players with skins and armour (STEVE + ALEX),
@@ -10,7 +10,7 @@ flip kick back) -> RED crosses over, reflects a fireball, TNT: BLUE BED DESTROYE
 STEVE -> pearl home, arrows (dodge, cut, hit), RED re-bridges the gap and is one second too late: RED BED DESTROYED (breakdown, filtered music, stare-down)
 -> re-drop: 2 v 1 against ALEX, pearl chase, YELLOW reflects her fireball, double hit, FINAL KILL -> VICTORY, fireworks, end card.
 
-Final video: `out/77_longform_bedwars-3d.mp4` (1920x1080, 30 fps, 134.0 s, -14.7 LUFS, true peak -4.0 dBFS). Thumbnail: `out/thumbnail.png` (`make_thumbnail.py`).
+Final video: `out/77_longform_bedwars-3d.mp4` (1920x1080, 30 fps, 119.9 s, -14.7 LUFS, true peak -4.0 dBFS). Thumbnail: `out/thumbnail.png` (`make_thumbnail.py`).
 Music: "Furious Freak" by Kevin MacLeod (incompetech.com), CC BY 4.0 (credit in `UPLOAD.md`). The 9:16 Short of the same script is episode 78.
 
 Files: `story.py` (choreography, shared with the Short), `build_audio.py`, `scene.html`, `textures.list`, `UPLOAD.md`, `WORKLOG.md`, `make_thumbnail.py`, `work/`, `out/`.
