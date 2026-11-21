@@ -20,6 +20,10 @@ if [[ ! -s "$OUT/junkala_level2.wav" ]]; then
   python3 -c "import zipfile,sys; z=zipfile.ZipFile('$OUT/chip.zip'); [open('$OUT/junkala_'+n.split('] ')[1].lower().replace(' ','_'),'wb').write(z.read(n)) for n in z.namelist() if n.endswith('.wav')]"
   rm -f "$OUT/chip.zip"
 fi
+# Real phonk, CC0 (Alec Penn Radio, "AI co-created", public domain dedication) - episodes 81-84
+AP="https://archive.org/download/alecpennradio-phonk"
+get "$AP/Midnight%20Club.mp3" ap_midnight_club.mp3
+get "$AP/Burnin%27%20Rubber.mp3" ap_burnin_rubber.mp3
 ls "$OUT"
 # MUSIC_CREDITS (paste into the YouTube description when the track is used):
 #   Ambush by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au

@@ -20,6 +20,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent / "pipeline"))
 from stagelib import Story, filter_music  # noqa: E402
 import phonk  # noqa: E402
+import realphonk  # noqa: E402
 import audio_lib as A  # noqa: E402
 import numpy as np  # noqa: E402
 
@@ -33,7 +34,7 @@ STOP = BRK2 + 3.4
 START = BEAT - 0.12                # the video starts on the title (no intro before it)
 SX = 40                            # the stronghold region is moved this far east (away from the Nether's background)                  # the dragon explodes, the run timer stops
 MUSIC_GAIN = 0.9
-LOOK = {"bloom": 0.2, "vig": 0.62, "warm": "#ffd9a0", "contrast": 1.12, "sat": 1.05}   # light vignette + a bit more contrast
+LOOK = {"bloom": 0.2, "vig": 0.82, "warm": "#ffd9a0", "contrast": 1.24, "sat": 1.1}   # light vignette + a bit more contrast
 DY = 1.0
 FINAL_TIME = 731.4                 # 12:11.40
 TIMER = [(BEAT, 0), (BRK1, 268), (BACK1, 330), (BACK1 + 16.2, 452), (BACK1 + 24.0, 575), (PEAK, 655), (STOP, FINAL_TIME)]
@@ -1019,13 +1020,17 @@ def build():
     return s
 
 
-def music(total, s):
+def music(total, s, real=False):
     """phonk (own synthesis): groove from the title, breakdowns on the Nether arrival and the dragon's death (low-pass filtered), peak in the End"""
     v = lambda t: t - START                                                            # noqa: E731
     secs = [(v(BEAT), v(BEAT) + 19.2, "drive"), (v(BEAT) + 19.2, v(BRK1), "full"), (v(BRK1), v(BACK1), "break"), (v(BACK1), v(BACK1) + 20.2, "drive"),
             (v(BACK1) + 20.2, v(PEAK), "full"), (v(PEAK), v(BRK2), "full"), (v(BRK2), v(GROOVE), "break"), (v(GROOVE), v(GROOVE) + 8.0, "full"),
             (v(GROOVE) + 8.0, total + 0.5, "outro")]
-    x = phonk.track(total + 0.5, [(max(0.0, a), b, k) for a, b, k in secs])
+    if real:                                                                           # real phonk (CC0): "Burnin' Rubber"
+        x, kk = realphonk.cut("ap_burnin_rubber.mp3", 40.0, total + 0.5)
+        phonk.KICKS[:] = kk
+    else:
+        x = phonk.track(total + 0.5, [(max(0.0, a), b, k) for a, b, k in secs])
     x = filter_music(x, [(v(BRK1) + 0.1, v(BACK1) - 1.2, 0.4, 1.2), (v(BRK2) + 0.2, v(GROOVE) - 1.0, 0.4, 1.0), (total - 5.5, total + 1, 2.5, 0.0)], cutoff=700.0)
     fo = int(2.0 * phonk.SR)
     x[-fo:] *= np.linspace(1, 0, fo)
@@ -1052,13 +1057,17 @@ def short_parts(s):
     ]
 
 
-def music_short(total, s):
+def music_short(total, s, real=False):
     """phonk for the Short: groove from the title, breakdown on the Nether arrival and on the dragon's death, peak in the End, outro"""
     tsf = lambda t: s.to_short(t)[0]                                                   # noqa: E731
     a, b, c, d, e = tsf(BRK1 + 0.4), tsf(BACK1), tsf(PEAK), tsf(BRK2 - 0.3), tsf(GROOVE)
     mid = a * 0.5
     secs = [(0.0, mid, "drive"), (mid, a, "full"), (a, b, "break"), (b, c, "drive"), (c, d, "full"), (d, e, "break"), (e, total + 0.5, "outro")]
-    x = phonk.track(total + 0.5, secs)
+    if real:
+        x, kk = realphonk.cut("ap_burnin_rubber.mp3", 40.0, total + 0.5)
+        phonk.KICKS[:] = kk
+    else:
+        x = phonk.track(total + 0.5, secs)
     x = filter_music(x, [(a + 0.1, b - 0.4, 0.3, 0.4), (d + 0.2, e - 0.3, 0.3, 0.4), (total - 3.0, total + 1, 1.5, 0.0)], cutoff=700.0)
     fo = int(1.5 * phonk.SR)
     x[-fo:] *= np.linspace(1, 0, fo)

@@ -90,6 +90,10 @@ Animierte YouTube-Shorts (1080×1920, 30 fps, englische Stimme) in zwei Formaten
 | [`78_minecraft_bedwars-3d-short`](episodes/78_minecraft_bedwars-3d-short/README.md) | 59,9 s (9:16) | **Short-Schnitt von 77**: Kaltstart Bett-Explosion, Titel, Zeitraffer, beide Betten, Finale | `episodes/78_minecraft_bedwars-3d-short/out/*.mp4` |
 | [`79_longform_speedrun-3d`](episodes/79_longform_speedrun-3d/README.md) | 146,0 s (16:9) | **v2 in 3D, Speedrun-Rennen**: Stickman RED gegen 3D-Spieler KAI, Oberwelt mit Wäldern, Nether mit Lavasee und Festungsbrücke (Duell), Stronghold, Ende mit Drache; Timer startet auf dem Beat, stoppt beim Drachentod (12:11.40, fiktiv); Musik "Shiny Tech" mit Filter | `episodes/79_longform_speedrun-3d/out/*.mp4` |
 | [`80_minecraft_speedrun-3d-short`](episodes/80_minecraft_speedrun-3d-short/README.md) | 59,7 s (9:16) | **Short-Schnitt von 79**: Kaltstart letzte Bettbombe, Titel, Zeitraffer mit Timer, Duell, Drache, GG | `episodes/80_minecraft_speedrun-3d-short/out/*.mp4` |
+| [`81_longform_bedwars-3d-realphonk`](episodes/81_longform_bedwars-3d-realphonk/README.md) | 119,9 s (16:9) | **77 mit echtem Phonk** (CC0, "Midnight Club"), Bildvibration auf die erkannten Kicks | `episodes/81_longform_bedwars-3d-realphonk/out/*.mp4` |
+| [`82_longform_speedrun-3d-realphonk`](episodes/82_longform_speedrun-3d-realphonk/README.md) | 139,1 s (16:9) | **79 mit echtem Phonk** (CC0, "Burnin' Rubber") | `episodes/82_longform_speedrun-3d-realphonk/out/*.mp4` |
+| [`83_minecraft_bedwars-3d-short-realphonk`](episodes/83_minecraft_bedwars-3d-short-realphonk/README.md) | 57,8 s (9:16) | **78 mit echtem Phonk** | `episodes/83_minecraft_bedwars-3d-short-realphonk/out/*.mp4` |
+| [`84_minecraft_speedrun-3d-short-realphonk`](episodes/84_minecraft_speedrun-3d-short-realphonk/README.md) | 57,1 s (9:16) | **80 mit echtem Phonk** | `episodes/84_minecraft_speedrun-3d-short-realphonk/out/*.mp4` |
 
 ## So wird eine Episode gebaut
 

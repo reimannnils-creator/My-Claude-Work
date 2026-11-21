@@ -205,7 +205,9 @@ def track(total, sections, seed=140):
     duck = 1.0 - 0.55 * np.clip(env / (env.max() + 1e-9) * 2.2, 0, 1)
     sub = A.fft_filter(bass, None, 90) * 1.0                            # extra sub weight: the 808 under 90 Hz
     chop_ = A.fft_filter(layers["chop"], 400, 3500)
-    mix = kick_ * 0.7 + layers["clap"] * 0.7 + hat_ * 1.2 + bass * 0.55 + sub * 0.55 + (cow * 1.7 + cow2 * 1.1 + chop_ * 1.2 + layers["pad"] * 0.9) * duck + layers["fx"] * 0.6
+    chop_ = chop_ + 0.5 * np.roll(chop_, int(0.2142 * SR)) + 0.3 * np.roll(chop_, int(0.4284 * SR))        # dub echo: the stabs ring out into the room
+    padl = layers["pad"] + 0.4 * np.roll(layers["pad"], int(0.35 * SR)) + 0.25 * np.roll(layers["pad"], int(0.7 * SR))
+    mix = kick_ * 0.7 + layers["clap"] * 0.7 + hat_ * 1.2 + bass * 0.55 + sub * 0.55 + (cow * 1.7 + cow2 * 1.1 + chop_ * 1.2 + padl * 0.9) * duck + layers["fx"] * 0.6
     mix = mix / (np.percentile(np.abs(mix), 99.5) + 1e-9) * 0.9          # soft limiter: no flat clipping
     mix = np.tanh(mix * 1.25) / np.tanh(1.25)
     return mix[: int(total * SR)].astype(np.float32)

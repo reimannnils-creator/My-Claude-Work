@@ -18,6 +18,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent / "pipeline"))
 from stagelib import Story, filter_music  # noqa: E402
 import phonk  # noqa: E402
+import realphonk  # noqa: E402
 import audio_lib as A  # noqa: E402
 import numpy as np  # noqa: E402
 
@@ -27,7 +28,7 @@ MS = 16.0                                 # music offset: track time = video tim
 HIT, DROP, P3, P4, P5, BRK, REDROP, VIC = 14.2, 29.35, 44.47, 59.6, 74.72, 89.85, 104.95, 120.07
 TOTAL = 134.0
 MUSIC_GAIN = 0.9
-LOOK = {"bloom": 0.2, "vig": 0.62, "warm": "#ffd9a0", "contrast": 1.12, "sat": 1.05}   # light vignette + a bit more contrast
+LOOK = {"bloom": 0.2, "vig": 0.82, "warm": "#ffd9a0", "contrast": 1.24, "sat": 1.1}   # light vignette + a bit more contrast
 START = HIT - 0.12                        # the video starts on the title (no intro before it)
 DY = 1.0
 
@@ -916,12 +917,16 @@ def build():
     return s
 
 
-def music(total, s):
+def music(total, s, real=False):
     """phonk (own synthesis, pipeline/phonk.py): drops on the clash, the breakdown on RED BED DESTROYED (low-pass filtered), re-drop, outro"""
     v = lambda t: t - START                                                            # noqa: E731
     secs = [(v(HIT), v(DROP), "drive"), (v(DROP), v(P3), "full"), (v(P3), v(P4), "drive"), (v(P4), v(P5), "full"), (v(P5), v(BRK), "full"),
             (v(BRK), v(REDROP), "break"), (v(REDROP), v(VIC), "full"), (v(VIC), total + 0.5, "outro")]
-    x = phonk.track(total + 0.5, [(max(0.0, a), b, k) for a, b, k in secs])
+    if real:                                                                           # real phonk (CC0): "Midnight Club" from a kick in its loud part
+        x, kk = realphonk.cut("ap_midnight_club.mp3", 55.0, total + 0.5)
+        phonk.KICKS[:] = kk
+    else:
+        x = phonk.track(total + 0.5, [(max(0.0, a), b, k) for a, b, k in secs])
     x = filter_music(x, [(v(BRK) + 0.1, v(REDROP) - 1.2, 0.4, 1.2), (total - 6.0, total + 1, 2.5, 0.0)], cutoff=700.0)
     fo = int(2.0 * phonk.SR)
     x[-fo:] *= np.linspace(1, 0, fo)
@@ -950,13 +955,17 @@ def short_parts(s):
     ]
 
 
-def music_short(total, s):
+def music_short(total, s, real=False):
     """phonk for the Short: groove from the title, the drop on the first clash, breakdown on RED BED DESTROYED, final fight, outro"""
     tsf = lambda t: s.to_short(t)[0]                                                   # noqa: E731
     tb = s.key["bed_blue"]
     b0, b1 = tsf(BRK - 0.5), tsf(BRK + 3.4)
     secs = [(0.0, tsf(DROP), "drive"), (tsf(DROP), b0, "full"), (b0, b1, "break"), (b1, tsf(VIC - 0.2), "full"), (tsf(VIC - 0.2), total + 0.5, "outro")]
-    x = phonk.track(total + 0.5, secs)
+    if real:
+        x, kk = realphonk.cut("ap_midnight_club.mp3", 55.0, total + 0.5)
+        phonk.KICKS[:] = kk
+    else:
+        x = phonk.track(total + 0.5, secs)
     x = filter_music(x, [(b0 + 0.1, b1 - 0.5, 0.3, 0.5), (total - 3.0, total + 1, 1.5, 0.0)], cutoff=700.0)
     fo = int(1.5 * phonk.SR)
     x[-fo:] *= np.linspace(1, 0, fo)
