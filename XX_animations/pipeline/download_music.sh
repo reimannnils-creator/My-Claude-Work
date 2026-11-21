@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Downloads the licence-checked music used by the stage videos into assets/music/ (outside git).
+#   CC0  : Juhani Junkala "5 Chiptunes (Action)" (OpenGameArt)  -> no credit needed
+#   CC BY: Scott Buckley tracks (scottbuckley.com.au)           -> credit in the YouTube description, see MUSIC_CREDITS below
+set -euo pipefail
+OUT="$(cd "$(dirname "$0")/.." && pwd)/assets/music"
+mkdir -p "$OUT"
+get() { [[ -s "$OUT/$2" ]] || curl -sS -L -m 300 -o "$OUT/$2" "$1"; echo "ok $2 ($(du -h "$OUT/$2" | cut -f1))"; }
+get "https://www.scottbuckley.com.au/wp-content/audio/sb_ambush.mp3" ambush.mp3
+get "https://www.scottbuckley.com.au/wp-content/audio/sb_hunted.mp3" hunted.mp3
+get "https://www.scottbuckley.com.au/wp-content/audio/sb_legionnaire.mp3" legionnaire.mp3
+if [[ ! -s "$OUT/junkala_level2.wav" ]]; then
+  curl -sS -L -m 300 -o "$OUT/chip.zip" "https://opengameart.org/sites/default/files/5%20Action%20Chiptunes%20By%20Juhani%20Junkala.zip"
+  python3 -c "import zipfile,sys; z=zipfile.ZipFile('$OUT/chip.zip'); [open('$OUT/junkala_'+n.split('] ')[1].lower().replace(' ','_'),'wb').write(z.read(n)) for n in z.namelist() if n.endswith('.wav')]"
+  rm -f "$OUT/chip.zip"
+fi
+ls "$OUT"
+# MUSIC_CREDITS (paste into the YouTube description when the track is used):
+#   Ambush by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+#   Hunted by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+#   Legionnaire by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+#   Junkala tracks are CC0: no credit needed (credit is welcome: Juhani Junkala).

@@ -31,6 +31,7 @@ function drawBoxes(ox, oy, T, parts, o) {
     let [x, y, z] = p;
     if (part.swingX) { const { cy, cz, a } = part.swingX, c = Math.cos(a), s = Math.sin(a), yy = y - cy, zz = z - cz; y = cy + yy * c - zz * s; z = cz + yy * s + zz * c; }
     if (part.swingZ) { const { cx, cy, a } = part.swingZ, c = Math.cos(a), s = Math.sin(a), xx = x - cx, yy = y - cy; x = cx + xx * c - yy * s; y = cy + xx * s + yy * c; }
+    if (part.swingZ2) { const { cx, cy, a } = part.swingZ2, c = Math.cos(a), s = Math.sin(a), xx = x - cx, yy = y - cy; x = cx + xx * c - yy * s; y = cy + xx * s + yy * c; }   // second rotation (wing tip after wing)
     return rot3([x * k, y * k, z * k], roll, yaw, pitch);
   };
   for (const part of parts) {

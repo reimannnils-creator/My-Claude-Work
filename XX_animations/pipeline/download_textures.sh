@@ -60,6 +60,14 @@ FILES=(
   particle/explosion_8.png particle/explosion_9.png particle/explosion_10.png particle/explosion_11.png particle/explosion_12.png particle/explosion_13.png particle/explosion_14.png particle/explosion_15.png
   particle/generic_0.png particle/generic_1.png particle/generic_2.png particle/generic_3.png particle/generic_4.png particle/generic_5.png particle/generic_6.png particle/generic_7.png
   particle/big_smoke_0.png particle/big_smoke_1.png particle/big_smoke_2.png particle/big_smoke_3.png particle/big_smoke_4.png particle/big_smoke_5.png particle/big_smoke_6.png particle/big_smoke_7.png particle/big_smoke_8.png particle/big_smoke_9.png particle/big_smoke_10.png particle/big_smoke_11.png
+  block/blue_wool.png block/green_wool.png block/yellow_wool.png block/lime_wool.png block/orange_wool.png block/light_blue_wool.png block/purple_wool.png
+  block/iron_block.png block/gold_block.png block/diamond_block.png block/emerald_block.png block/end_portal_frame_side.png block/end_portal_frame_top.png block/end_portal_frame_eye.png block/glass.png
+  block/sandstone.png block/sandstone_top.png entity/chest/normal.png entity/chest/ender.png entity/enderman/enderman.png entity/enderman/enderman_eyes.png entity/end_crystal/end_crystal.png entity/blaze.png
+  item/ender_eye.png item/diamond_sword.png item/golden_sword.png item/stone_sword.png item/iron_axe.png item/wooden_axe.png item/stone_axe.png item/diamond_axe.png item/emerald.png item/flint.png item/shears.png
+  item/redstone.png item/iron_helmet.png item/iron_boots.png item/diamond_pickaxe.png block/crafting_table_top.png block/crafting_table_side.png block/spruce_log.png block/spruce_planks.png block/stripped_oak_log.png
+  block/tnt_top.png block/tnt_bottom.png block/lava_flow.png block/water_flow.png block/white_concrete.png block/red_concrete.png block/blue_concrete.png block/green_concrete.png block/yellow_concrete.png
+  block/magma.png block/glowstone.png block/gravel.png block/snow.png block/jack_o_lantern.png block/carved_pumpkin.png block/pumpkin_side.png item/bucket.png block/cobblestone.png block/obsidian.png
+  item/blaze_powder.png item/bone_meal.png block/furnace_front_on.png block/crying_obsidian.png block/nether_wart_stage2.png entity/bed/red.png
 )
 
 ok=0; fail=0

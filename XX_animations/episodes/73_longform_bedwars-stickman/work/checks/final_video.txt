@@ -1,0 +1,13 @@
+== 73_longform_bedwars-stickman.mp4
+codec_name=h264
+width=1920
+height=1080
+r_frame_rate=30/1
+codec_name=aac
+r_frame_rate=0/0
+duration=78.000000
+size=36709879
+== loudness (target -14 LUFS, true peak <= -1.5 dBFS)
+    I:         -14.5 LUFS
+    LRA:         4.8 LU
+    Peak:       -2.7 dBFS
