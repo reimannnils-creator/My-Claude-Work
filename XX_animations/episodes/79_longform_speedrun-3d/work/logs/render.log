@@ -1,52 +1,52 @@
+[page] [.WebGL-0x2f4402998200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
 frame 0/4174  4s
-[page] [.WebGL-0x189c02998200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
-[page] [.WebGL-0x189c02998200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
-[page] [.WebGL-0x189c02998200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
-[page] [.WebGL-0x189c02998200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
-frame 90/4174  133s
-frame 180/4174  257s
-frame 270/4174  378s
-frame 360/4174  467s
-frame 450/4174  547s
-frame 540/4174  631s
-frame 630/4174  711s
-frame 720/4174  808s
-frame 810/4174  902s
-frame 900/4174  962s
-frame 990/4174  1021s
-frame 1080/4174  1079s
-frame 1170/4174  1140s
-frame 1260/4174  1188s
-frame 1350/4174  1233s
-frame 1440/4174  1272s
-frame 1530/4174  1310s
-frame 1620/4174  1348s
-frame 1710/4174  1385s
-frame 1800/4174  1422s
-frame 1890/4174  1461s
-frame 1980/4174  1496s
-frame 2070/4174  1532s
-frame 2160/4174  1564s
-frame 2250/4174  1593s
-frame 2340/4174  1621s
-frame 2430/4174  1660s
-frame 2520/4174  1692s
-frame 2610/4174  1721s
-frame 2700/4174  1748s
-frame 2790/4174  1775s
-frame 2880/4174  1802s
-frame 2970/4174  1828s
-frame 3060/4174  1853s
-frame 3150/4174  1881s
-frame 3240/4174  1909s
-frame 3330/4174  1936s
-frame 3420/4174  1963s
-frame 3510/4174  1987s
-frame 3600/4174  2013s
-frame 3690/4174  2038s
-frame 3780/4174  2062s
-frame 3870/4174  2086s
-frame 3960/4174  2111s
-frame 4050/4174  2136s
-frame 4140/4174  2160s
-done -> /home/user/My-Claude-Work/XX_animations/episodes/79_longform_speedrun-3d/out/79_longform_speedrun-3d.mp4 (2170s)
+[page] [.WebGL-0x2f4402998200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x2f4402998200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x2f4402998200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+frame 90/4174  118s
+frame 180/4174  218s
+frame 270/4174  315s
+frame 360/4174  391s
+frame 450/4174  458s
+frame 540/4174  526s
+frame 630/4174  603s
+frame 720/4174  692s
+frame 810/4174  781s
+frame 900/4174  853s
+frame 990/4174  919s
+frame 1080/4174  989s
+frame 1170/4174  1063s
+frame 1260/4174  1124s
+frame 1350/4174  1192s
+frame 1440/4174  1250s
+frame 1530/4174  1303s
+frame 1620/4174  1358s
+frame 1710/4174  1412s
+frame 1800/4174  1465s
+frame 1890/4174  1525s
+frame 1980/4174  1585s
+frame 2070/4174  1643s
+frame 2160/4174  1702s
+frame 2250/4174  1751s
+frame 2340/4174  1797s
+frame 2430/4174  1857s
+frame 2520/4174  1902s
+frame 2610/4174  1946s
+frame 2700/4174  1982s
+frame 2790/4174  2020s
+frame 2880/4174  2055s
+frame 2970/4174  2088s
+frame 3060/4174  2121s
+frame 3150/4174  2157s
+frame 3240/4174  2195s
+frame 3330/4174  2231s
+frame 3420/4174  2264s
+frame 3510/4174  2297s
+frame 3600/4174  2331s
+frame 3690/4174  2365s
+frame 3780/4174  2398s
+frame 3870/4174  2428s
+frame 3960/4174  2460s
+frame 4050/4174  2491s
+frame 4140/4174  2520s
+done -> /home/user/My-Claude-Work/XX_animations/episodes/79_longform_speedrun-3d/out/79_longform_speedrun-3d.mp4 (2530s)

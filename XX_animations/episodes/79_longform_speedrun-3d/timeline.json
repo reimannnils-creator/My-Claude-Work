@@ -107390,10 +107390,10 @@
   "world3d": true,
   "look": {
    "bloom": 0.2,
-   "vig": 0.62,
+   "vig": 0.82,
    "warm": "#ffd9a0",
-   "contrast": 1.12,
-   "sat": 1.05
+   "contrast": 1.24,
+   "sat": 1.1
   },
   "timerFrozen": 120.0,
   "pulses": [
