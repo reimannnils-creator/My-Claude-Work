@@ -18,7 +18,14 @@ dur = s.short_map(story.short_parts(s))
 t_end_long = s.tmap[-1][3]
 s.fade(t_end_long - 0.5, 0.5, out=True, keep=True)
 s.only("short", s.events[-1])
-total = s.write(HERE)
+import phonk  # noqa: E402
+
+total = s.tmap[-1][1]
+music = None
 if not os.environ.get("STAGE_NOAUDIO"):
-    s.build_audio(HERE, music=story.music_short(total, s), music_gain=story.MUSIC_GAIN)
+    music = story.music_short(total, s)
+    s.extra["pulses"] = [[round(t, 3), v] for t, v in sorted(phonk.KICKS)]
+total = s.write(HERE)
+if music is not None:
+    s.build_audio(HERE, music=music, music_gain=story.MUSIC_GAIN)
 print(f"short {total:.2f}s, events {len(s.events)}, sounds {len(s.sounds)}")

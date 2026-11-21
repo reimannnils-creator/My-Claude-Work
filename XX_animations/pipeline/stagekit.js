@@ -52,9 +52,19 @@ const SK = (() => {
       const k = ease.out(clamp((t - e.t) / rin)) * (1 - ease.in(clamp((t - (e.t + e.dur - rout)) / rout)));
       const w = PORTRAIT ? (e.wp ?? e.w * .62) : e.w, w1 = PORTRAIT ? (e.wp1 ?? (e.w1 ?? e.w) * .62) : (e.w1 ?? e.w), wt = lerp(w, w1, u);
       const vh = wt * H / W, anch = PORTRAIT ? .44 : .62, fy = st.y + (e.dy ?? 1.55), cy = fy - (anch - .42) * vh;
-      c.x = lerp(c.x, st.x + (e.dx ?? 0), k); c.y = lerp(c.y, cy, k); c.w = Math.exp(lerp(Math.log(c.w), Math.log(wt), k));
+      let f = 0; for (let q = 0; q < 6; q++) f += actorPos(a, t - q * .1).face; f /= 6;
+      c.x = lerp(c.x, st.x + (e.dx ?? 0) + f * .1 * wt, k); c.y = lerp(c.y, cy, k); c.w = Math.exp(lerp(Math.log(c.w), Math.log(wt), k));
     }
+    else_leadRoom(c, t);
     return c;
+  }
+  function else_leadRoom(c, t) {                                           // composition: a single actor in view sits off-centre, looking into the free space
+    if (zoomOn(t)) return;
+    let n = 0, who = null, bd = 1e9;
+    for (const id in actors) { const st = actorPos(actors[id], t); if (st.hidden) continue; const dx = Math.abs(st.x - c.x), dy = Math.abs(st.y + 1 - c.y); if (dx < c.w * .55 && dy < c.w * .5) { n++; if (dx < bd) { bd = dx; who = id; } } }
+    if (n !== 1) return;
+    let f = 0; for (let k = 0; k < 6; k++) f += actorPos(actors[who], t - k * .1).face; f /= 6;
+    c.x += f * .15 * c.w * clamp(1 - bd / (c.w * .3));
   }
   function camBase(t) {
     if (!cams.length) return { x: 0, y: 0, w: 16 };
@@ -68,7 +78,14 @@ const SK = (() => {
   function view(t) {
     const c = camAt(t), B = W / c.w, anch = PORTRAIT ? .44 : .62;
     let sh = [0, 0]; for (const e of of('shake')) if (t >= e.t && t < e.t + e.dur) { const a = e.amp * B * (1 - (t - e.t) / e.dur); sh[0] += Math.sin(t * 93 + e.t) * a; sh[1] += Math.cos(t * 71 + e.t) * a; }
-    return { B, cx: c.x, cy: c.y, sx: x => W / 2 + (x - c.x) * B + sh[0], sy: y => H * anch - (y - c.y) * B + sh[1], t };
+    let vb = 0, B2 = B; const PL = S.pulses;
+    if (PL && PL.length) {                                                  // bass vibration: micro shake + a punch on every kick (pulses are in VIDEO time)
+      let lo = 0, hi = PL.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (PL[m][0] <= curTs) lo = m; else hi = m - 1; }
+      for (let i = lo; i >= 0 && curTs - PL[i][0] < .45; i--) { const dt = curTs - PL[i][0], e = PL[i][1] * Math.exp(-dt * 26); vb = Math.max(vb, e); }
+      if (PL[lo] && curTs >= PL[lo][0]) { const mic = PL[lo][1] * Math.exp(-(curTs - PL[lo][0]) * 2.2); sh[0] += Math.sin(curTs * 151) * mic * W * .0014; sh[1] += Math.cos(curTs * 173) * mic * W * .0014; }
+      sh[1] += Math.sin(curTs * 97) * vb * W * .006; sh[0] += Math.cos(curTs * 83) * vb * W * .003; B2 = B * (1 + .012 * vb);
+    }
+    return { B: B2, cx: c.x, cy: c.y, sx: x => W / 2 + (x - c.x) * B2 + sh[0], sy: y => H * anch - (y - c.y) * B2 + sh[1], t };
   }
 
   // ------------------------------------------------------------ actors
@@ -388,11 +405,13 @@ const SK = (() => {
     ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = L.bloom ?? .2; ctx.imageSmoothingEnabled = true; ctx.drawImage(lookC, 0, 0, W, H); ctx.restore();
     if (L.warm) { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = L.warm; ctx.globalAlpha = .18; ctx.fillRect(0, 0, W, H); ctx.restore(); }
     if (L.contrast) { if (!conC) conC = canvasOf(W, H); const g2 = conC.getContext('2d'); g2.clearRect(0, 0, W, H); g2.drawImage(cv, 0, 0); ctx.save(); ctx.filter = `contrast(${L.contrast}) saturate(${L.sat ?? 1})`; ctx.drawImage(conC, 0, 0); ctx.restore(); }
-    const gr = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .72); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${L.vig ?? .32})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+    const gr = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .28, W / 2, H / 2, Math.max(W, H) * .7); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${L.vig ?? .32})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
   }
 
   // ------------------------------------------------------------ frame
+  let curTs = 0;
   function draw(ts) {
+    curTs = ts;
     const t = longT(Math.min(ts, TL.total)), P = view(t), B = P.B;
     ctx.save();
     background(t, P);

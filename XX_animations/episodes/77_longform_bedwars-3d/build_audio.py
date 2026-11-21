@@ -11,8 +11,15 @@ sys.path.insert(0, str(HERE.parent.parent / "pipeline"))
 sys.path.insert(0, str(HERE))
 import story  # noqa: E402
 
+import phonk  # noqa: E402
+
 s = story.build()
-total = s.write(HERE)
+total = s.tmap[-1][1]
+music = None
 if not os.environ.get("STAGE_NOAUDIO"):
-    s.build_audio(HERE, music=story.music(total, s), music_gain=story.MUSIC_GAIN)
+    music = story.music(total, s)
+    s.extra["pulses"] = [[round(t, 3), v] for t, v in sorted(phonk.KICKS)]       # the picture vibrates on every kick
+total = s.write(HERE)
+if music is not None:
+    s.build_audio(HERE, music=music, music_gain=story.MUSIC_GAIN)
 print(f"total {total:.2f}s, events {len(s.events)}, sounds {len(s.sounds)}")

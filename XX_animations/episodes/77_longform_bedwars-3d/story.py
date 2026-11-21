@@ -27,7 +27,7 @@ MS = 16.0                                 # music offset: track time = video tim
 HIT, DROP, P3, P4, P5, BRK, REDROP, VIC = 14.2, 29.35, 44.47, 59.6, 74.72, 89.85, 104.95, 120.07
 TOTAL = 134.0
 MUSIC_GAIN = 0.9
-LOOK = {"bloom": 0.2, "vig": 0.36, "warm": "#ffd9a0", "contrast": 1.12, "sat": 1.05}   # light vignette + a bit more contrast
+LOOK = {"bloom": 0.2, "vig": 0.62, "warm": "#ffd9a0", "contrast": 1.12, "sat": 1.05}   # light vignette + a bit more contrast
 START = HIT - 0.12                        # the video starts on the title (no intro before it)
 DY = 1.0
 

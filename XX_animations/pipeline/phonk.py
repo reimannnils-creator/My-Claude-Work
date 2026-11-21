@@ -18,7 +18,8 @@ G = {"G1": 49.0, "Eb2": 77.78, "F2": 87.31, "D2": 73.42, "Bb1": 58.27, "C2": 65.
 PHRASE_A = [(0, 0), (3, 3), (6, 7), (8, 5), (10, 3), (12, 0), (14, -2)]
 PHRASE_B = [(0, 7), (2, 5), (4, 3), (7, 0), (10, 3), (12, 5), (14, 7)]
 PHRASE_C = [(0, 12), (3, 10), (6, 7), (8, 10), (11, 7), (13, 5)]
-ROOTS = ["G1", "Eb2", "F2", "D2"]
+ROOTS = ["G1", "G1", "Eb2", "F2", "G1", "D2", "Eb2", "F2"]       # 8-bar progression (i i VI VII i v VI VII)
+KICKS = []                                                          # (video time, strength) of every kick: the picture vibrates on them
 ROOT_SEMI = {"G1": 0, "Eb2": 8, "F2": 10, "D2": 7}                    # pad chord roots relative to G
 RNG = np.random.default_rng(140)
 
@@ -90,6 +91,17 @@ def pad_chord(root_semi, dur, vol=1.0):
     return A.fft_filter((out * env).astype(np.float32), None, 900) * vol * 0.12
 
 
+def chop(freq, dur=0.22, vol=1.0):
+    """dark vocal-like stab: saw stack through two formant bands ('ah'), short envelope"""
+    t = np.arange(int(dur * SR)) / SR
+    x = np.zeros_like(t)
+    for det in (-0.01, 0.0, 0.012):
+        x += 2 * ((t * freq * (1 + det)) % 1.0) - 1
+    x = A.fft_filter(x.astype(np.float32), 500, 1200) * 1.0 + A.fft_filter(x.astype(np.float32), 1900, 2800) * 0.5
+    env = np.minimum(1, t / 0.006) * np.exp(-t * 9)
+    return (x * env).astype(np.float32) * vol
+
+
 def riser(dur, vol=1.0):
     n = int(dur * SR)
     x = RNG.uniform(-1, 1, n).astype(np.float32)
@@ -114,7 +126,7 @@ def _section(buf, layers, t0, t1, kind, sec_idx, lvl=1.0):
     st = bar / 16
     for b in range(n_bars):
         T = t0 + b * bar
-        root = ROOTS[(b // 1) % 4]
+        root = ROOTS[b % 8]
         last = b >= n_bars - 2
         phrase = [PHRASE_A, PHRASE_B, PHRASE_A, PHRASE_C][b % 4]
         full = kind in ("full",)
@@ -122,6 +134,10 @@ def _section(buf, layers, t0, t1, kind, sec_idx, lvl=1.0):
             ks = [0, 6, 10] + ([14] if b % 2 else []) + ([3] if full and b % 2 == 0 else [])
             for s in ks:
                 _add(layers["kick"], kick(1.0), T + s * st)
+                KICKS.append((T + s * st, 1.0 if full else 0.7))
+            if b % 4 == 3:                                              # drum fill: snare roll in the last half bar
+                for k in range(8):
+                    _add(layers["clap"], clap(0.3 + 0.6 * k / 7), T + (8 + k) * st)
             for s in (4, 12):
                 _add(layers["clap"], clap(0.9), T + s * st)
             for s in range(16):
@@ -135,7 +151,7 @@ def _section(buf, layers, t0, t1, kind, sec_idx, lvl=1.0):
             _add(layers["hat"], hat(True, 0.7), T + 14 * st)
             sub = 0.95 if full else 0.8
             _add(layers["bass"], bass808(G[root], st * 6.5, vol=sub, drive=3.0 if full else 2.3), T)
-            nxt = ROOTS[(b + 1) % 4]
+            nxt = ROOTS[(b + 1) % 8]
             _add(layers["bass"], bass808(G[root] * (2 if G[root] < 60 else 1), st * 5, glide_to=G[nxt] * (2 if G[root] < 60 else 1) * 0.5, vol=0.75), T + 10 * st)
             if full:
                 _add(layers["bass"], bass808(G[root], st * 2, vol=0.6), T + 7 * st)
@@ -153,6 +169,9 @@ def _section(buf, layers, t0, t1, kind, sec_idx, lvl=1.0):
             _add(layers["cow"], cowbell(f, 0.3, vol), T + s * st)
             if kind == "full":
                 _add(layers["cow2"], cowbell(f * 2, 0.22, vol * 0.35), T + (s + 0.5) * st)
+        if kind in ("full", "outro") or (kind == "drive" and b % 2 == 1):  # dark vocal-chop stabs on the off-beats
+            for s_, semi in ((2, 0), (5, 3), (9, 7), (13, 3)) if b % 2 == 0 else ((2, 5), (6, 3), (10, 0), (13, -2)):
+                _add(layers["chop"], chop(196.0 * 2 ** (semi / 12.0), 0.2, 0.8 if full else 0.5), T + s_ * st)
         # pad
         _add(layers["pad"], pad_chord(ROOT_SEMI[root], bar * 1.02, 1.0), T)
     if kind in ("drive", "full") and sec_idx >= 0:
@@ -163,8 +182,9 @@ def track(total, sections, seed=140):
     """returns mono float32 music (SR) of `total` seconds; `sections` as described in the module docstring"""
     global RNG
     RNG = np.random.default_rng(seed)
+    KICKS.clear()
     n = int((total + 3.0) * SR)
-    names = ("kick", "clap", "hat", "bass", "cow", "cow2", "pad", "fx")
+    names = ("kick", "clap", "hat", "bass", "cow", "cow2", "pad", "fx", "chop")
     layers = {k: np.zeros(n, dtype=np.float32) for k in names}
     for idx, (t0, t1, kind) in enumerate(sections):
         _section(None, layers, t0, t1, kind, idx)
@@ -183,7 +203,9 @@ def track(total, sections, seed=140):
     k = int(0.09 * SR)
     env = np.convolve(env, np.ones(k) / k, mode="same")
     duck = 1.0 - 0.55 * np.clip(env / (env.max() + 1e-9) * 2.2, 0, 1)
-    mix = kick_ * 0.6 + layers["clap"] * 0.7 + hat_ * 1.1 + bass * 0.42 + (cow * 1.5 + cow2 * 1.0 + layers["pad"] * 0.8) * duck + layers["fx"] * 0.5
-    mix = mix / (np.percentile(np.abs(mix), 99.7) + 1e-9) * 0.9          # soft limiter: no flat clipping
-    mix = np.tanh(mix * 1.1) / np.tanh(1.1)
+    sub = A.fft_filter(bass, None, 90) * 1.0                            # extra sub weight: the 808 under 90 Hz
+    chop_ = A.fft_filter(layers["chop"], 400, 3500)
+    mix = kick_ * 0.7 + layers["clap"] * 0.7 + hat_ * 1.2 + bass * 0.55 + sub * 0.55 + (cow * 1.7 + cow2 * 1.1 + chop_ * 1.2 + layers["pad"] * 0.9) * duck + layers["fx"] * 0.6
+    mix = mix / (np.percentile(np.abs(mix), 99.5) + 1e-9) * 0.9          # soft limiter: no flat clipping
+    mix = np.tanh(mix * 1.25) / np.tanh(1.25)
     return mix[: int(total * SR)].astype(np.float32)
