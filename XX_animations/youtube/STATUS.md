@@ -1,0 +1,90 @@
+# Upload-Status (Stand 21.11.2026 18:57, aus Zernio abgerufen)
+
+Kanal @xx_animations: **337 Abonnenten**, 95503 Aufrufe, 49 Videos.
+
+## Tagesplan (Hauptprodukt)
+Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr (Europe/Berlin), per `zernio_upload.py` (siehe RULES.md).
+
+## Noch NICHT hochgeladen (Reihenfolge = nächste Uploads)
+
+| # | Folge | Titel |
+|---|---|---|
+| 1 | `23_math_zero-point-nine-repeating` | Math! 0.999... = 1 (three proofs) |
+| 2 | `37_minecraft_comment-elytra` | Minecraft elytra: jump from the height limit |
+| 3 | `38_minecraft_comment-stack-limit` | What is the limit of stacking blocks in Minecraft? |
+| 4 | `39_minecraft_comment-hockey` | Minecraft hockey with a creeper goalie |
+| 5 | `47_minecraft_sword-tiers` | Minecraft sword tiers: hits to kill a zombie #minecraftanimation |
+| 6 | `53_minecraft_comment-crossbow` | Make him kill a zombie with a gun? #minecraftanimation |
+| 7 | `54_minecraft_obsidian-time` | How long does it take to mine obsidian? #minecraftanimation |
+| 8 | `50_math_zero-factorial` | Math! Why is 0! = 1? |
+| 9 | `51_math_one-equals-two` | Math! 1 = 2? Find the mistake |
+| 10 | `52_math_ones-squared` | Math! 111111111 x 111111111 = 12345678987654321 |
+| 11 | `55_math_one-over-89` | Math! 1/89 hides the Fibonacci numbers |
+| 12 | `56_math_pizza-cuts` | Math! Four cuts, eleven pizza pieces |
+| 13 | `57_minecraft_pickaxe-durability` | How many blocks can each pickaxe mine? #minecraftanimation |
+| 14 | `58_minecraft_furnace-fuel` | How many items does each fuel smelt in Minecraft? #minecraftanimation |
+| 15 | `59_math_odd-numbers-squares` | Math! Odd numbers add up to squares |
+| 16 | `60_math_142857` | Math! 142857: the number that rotates |
+| 17 | `63_math_socks-dark` | How many socks do you grab in the dark? (Math puzzle) |
+| 18 | `68_longform_hardcore-stick` | Hardcore Minecraft: 100 Days as a Stickman (Funny Animation) |
+
+## Nebenprodukt (Super-Quality, ohne Stimme): NICHT hochladen, nur auf ausdrückliche Anweisung
+Folgen 77-84 (Bedwars / Speedrun, lang + Short, eigener Phonk und echter Phonk). Bedwars-/Speedrun-Shorts in keiner Version hochladen.
+
+## Fehler zu beheben
+Doppelt geplante Posts (09, 10, 11, 12 waren schon am 01.11. veröffentlicht) für 22.11. 15/16/17/19 Uhr: im Zernio-Dashboard unter Scheduled löschen (IDs in `uploaded.json`).
+
+## Bereits veröffentlicht (50 Videos laut Zernio, neueste zuerst)
+
+| Datum | Aufrufe | Likes | Komm. | Titel |
+|---|---|---|---|---|
+| 2026-11-21 | 949 | 5 | 2 | Animation inside an animation inside an animation (your idea!) #minecr |
+| 2026-11-20 | 1112 | 16 | 1 | Never dig straight up under gravel! #minecraftanimation |
+| 2026-11-20 | 1220 | 15 | 3 | Pick any 3-digit number. This math trick always works! |
+| 2026-11-20 | 1494 | 14 | 4 | Where to find Netherite in Minecraft (Y 16) |
+| 2026-11-19 | 1273 | 23 | 0 | Never walk on powder snow without leather boots |
+| 2026-11-19 | 1091 | 6 | 1 | Why are manhole covers round? (Math) |
+| 2026-11-19 | 1718 | 27 | 0 | Why can't I sleep in Minecraft?! |
+| 2026-11-18 | 1021 | 7 | 0 | Math! Collatz: 27 takes 111 steps |
+| 2026-11-18 | 128 | 1 | 1 | 10 Minecraft Numbers Every Player Must Know (Stickman Edition) |
+| 2026-11-18 | 4 | 1 | 1 | 10 Math Paradoxes That Will Melt Your Brain (Pizza, Monty Hall, Birthd |
+| 2026-11-18 | 1022 | 7 | 0 | 100 kg of watermelons dry out by 1% - how heavy now? (Math puzzle) |
+| 2026-11-18 | 1335 | 19 | 2 | Why do creepers explode? Nobody hugs them #minecraftanimation |
+| 2026-11-18 | 1191 | 7 | 3 | 18-inch pizza or two 12-inch pizzas? Which is MORE? (Math) |
+| 2026-11-18 | 4993 | 71 | 0 | Where to find diamonds in Minecraft (Y -59) |
+| 2026-11-17 | 976 | 10 | 1 | Minecraft food: hunger and saturation |
+| 2026-11-17 | 1361 | 20 | 0 | Math! The Ulam spiral: primes on diagonals |
+| 2026-11-17 | 1353 | 13 | 0 | Math! Pascal's triangle hides Fibonacci |
+| 2026-11-17 | 1535 | 21 | 1 | Happy Ghast vs Nether fortress (Minecraft) |
+| 2026-11-17 | 1653 | 19 | 0 | Math! Fibonacci and the golden ratio |
+| 2026-11-16 | 1534 | 29 | 0 | I tried to comfort a crying ghast (Minecraft) |
+| 2026-11-16 | 1008 | 16 | 1 | Math! Gauss adds 1 to 100 in seconds |
+| 2026-11-16 | 1730 | 22 | 2 | Math! The golden angle: 137.5 degrees |
+| 2026-11-15 | 278 | 5 | 2 | Never hit villagers #minecraftanimation |
+| 2026-11-15 | 1557 | 25 | 7 | Math! You were right: 9 tetrated to 9 |
+| 2026-11-15 | 8 | 1 | 1 | Fishing part 2: I caught Mending #minecraftanimation |
+| 2026-11-02 | 4412 | 59 | 2 | 13 #minecraftanimation  pickaxe tiers |
+| 2026-11-02 | 1336 | 11 | 3 | 15 #minecraftanimation  shift craft |
+| 2026-11-02 | 1250 | 7 | 2 | 27 Math! halving series |
+| 2026-11-02 | 1245 | 8 | 1 | 32 Math! biggest prime |
+| 2026-11-01 | 2776 | 27 | 2 | #minecraftanimation nether bed |
+| 2026-11-01 | 1054 | 12 | 1 | Math! hilberts hotel |
+| 2026-11-01 | 19859 | 123 | 2 | #minecraftanimation fishing boots |
+| 2026-11-01 | 1158 | 9 | 0 | Math! exponential paper folds |
+| 2026-10-31 | 3503 | 34 | 2 | #minecraftanimation  forgot pickaxe |
+| 2026-10-31 | 2101 | 24 | 0 | Math! chessboard rice |
+| 2026-10-31 | 6255 | 39 | 5 | #minecraftanimation Never dig straight up |
+| 2026-10-31 | 2109 | 20 | 10 | Math! three nines |
+| 2026-10-31 | 1238 | 11 | 1 | Math! third times three |
+| 2026-10-30 | 1329 | 21 | 6 | Minecraft java vs bedrock #minecraftanimation |
+| 2026-10-30 | 187 | 3 | 2 | Math birthday paradox |
+| 2026-10-30 | 372 | 10 | 8 | minecraft fall challenge |
+| 2026-10-30 | 1343 | 15 | 2 | math monty hall |
+| 2026-10-30 | 1308 | 21 | 4 | math pi from randomness |
+| 2026-10-30 | 1794 | 28 | 5 | math koch snowflake |
+| 2026-10-29 | 154 | 9 | 2 | Happy is born! #minecraft |
+| 2026-10-29 | 157 | 10 | 8 | #Minecraft comment! |
+| 2026-10-29 | 144 | 6 | 5 | Math axioms |
+| 2026-10-29 | 2784 | 36 | 2 | Math! 0.0001 9.9999 |
+| 2026-10-29 | 2535 | 25 | 7 | Never Ding straight down! |
+| 2026-10-29 | 8732 | 396 | 26 | My First Video! Pleeeeease sub |

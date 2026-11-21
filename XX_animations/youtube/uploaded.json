@@ -189,31 +189,47 @@
   "at": "2026-11-19T15:31:01"
  },
  "09_math_exponential-paper-folds": {
-  "via": "zernio",
-  "postId": "6b01e705fa36008616e00c14",
-  "scheduledFor": "2026-11-22T15:00:00",
+  "via": "manual",
   "visibility": "public",
-  "at": "2026-11-21T18:46:31"
+  "note": "already published by hand (YouTube title: Math! exponential paper folds); duplicate Zernio post scheduled for 22.11. by mistake - delete it",
+  "duplicateScheduledPostId": "6b01e705fa36008616e00c14"
  },
  "10_math_hilberts-hotel": {
-  "via": "zernio",
-  "postId": "6b01e708fa36008616e00c2a",
-  "scheduledFor": "2026-11-22T16:00:00",
+  "via": "manual",
   "visibility": "public",
-  "at": "2026-11-21T18:46:33"
+  "note": "already published by hand (YouTube title: Math! hilberts hotel); duplicate Zernio post scheduled for 22.11. by mistake - delete it",
+  "duplicateScheduledPostId": "6b01e708fa36008616e00c2a"
  },
  "11_minecraft_nether-bed": {
-  "via": "zernio",
-  "postId": "6b01e70bfa36008616e00c3c",
-  "scheduledFor": "2026-11-22T17:00:00",
+  "via": "manual",
   "visibility": "public",
-  "at": "2026-11-21T18:46:36"
+  "note": "already published by hand (YouTube title: #minecraftanimation nether bed); duplicate Zernio post scheduled for 22.11. by mistake - delete it",
+  "duplicateScheduledPostId": "6b01e70bfa36008616e00c3c"
  },
  "12_minecraft_fishing-boots": {
-  "via": "zernio",
-  "postId": "6b01e70efa36008616e00c62",
-  "scheduledFor": "2026-11-22T19:00:00",
+  "via": "manual",
   "visibility": "public",
-  "at": "2026-11-21T18:46:39"
+  "note": "already published by hand (YouTube title: #minecraftanimation fishing boots); duplicate Zernio post scheduled for 22.11. by mistake - delete it",
+  "duplicateScheduledPostId": "6b01e70efa36008616e00c62"
+ },
+ "13_minecraft_pickaxe-tiers": {
+  "via": "manual",
+  "visibility": "public",
+  "note": "already published by hand (YouTube title: 13 #minecraftanimation pickaxe tiers)"
+ },
+ "15_minecraft_shift-craft": {
+  "via": "manual",
+  "visibility": "public",
+  "note": "already published by hand (YouTube title: 15 #minecraftanimation shift craft)"
+ },
+ "27_math_halving-series": {
+  "via": "manual",
+  "visibility": "public",
+  "note": "already published by hand (YouTube title: 27 Math! halving series)"
+ },
+ "32_math_no-biggest-prime": {
+  "via": "manual",
+  "visibility": "public",
+  "note": "already published by hand (YouTube title: 32 Math! biggest prime)"
  }
 }
