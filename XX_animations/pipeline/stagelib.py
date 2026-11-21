@@ -39,22 +39,22 @@ def _b(side, mat="stone", **kw):
 
 
 BLOCKS = {
-    "grass": _b("block_grass_block_side", "grass", overlay="block_grass_block_side_overlay", tint="#79c05a"),
+    "grass": _b("block_grass_block_side", "grass", overlay="block_grass_block_side_overlay", tint="#79c05a", top="block_grass_block_top", topTint="#79c05a", bottom="block_dirt"),
     "dirt": _b("block_dirt", "gravel"), "stone": _b("block_stone"), "cobble": _b("block_cobblestone"), "deepslate": _b("block_deepslate"),
-    "planks": _b("block_oak_planks", "wood"), "log": _b("block_oak_log", "wood"), "leaves": _b("block_oak_leaves", "grass", tint="#5da13d"),
+    "planks": _b("block_oak_planks", "wood"), "log": _b("block_oak_log", "wood", top="block_oak_log_top"), "leaves": _b("block_oak_leaves", "grass", tint="#5da13d", cutout=True),
     "spruce": _b("block_spruce_planks", "wood"),
-    "sand": _b("block_sand", "sand"), "sandstone": _b("block_sandstone"), "gravel": _b("block_gravel", "gravel"),
-    "glass": _b("block_glass", "glass", alpha=0.9), "obsidian": _b("block_obsidian"), "end_stone": _b("block_end_stone"),
+    "sand": _b("block_sand", "sand"), "sandstone": _b("block_sandstone", top="block_sandstone_top"), "gravel": _b("block_gravel", "gravel"),
+    "glass": _b("block_glass", "glass", alpha=0.9, cutout=True), "obsidian": _b("block_obsidian"), "end_stone": _b("block_end_stone"),
     "iron_block": _b("block_iron_block"), "gold_block": _b("block_gold_block"), "diamond_block": _b("block_diamond_block"), "emerald_block": _b("block_emerald_block"),
-    "tnt": _b("block_tnt_side", "grass"), "netherrack": _b("block_netherrack", "netherrack"), "soul_sand": _b("block_soul_sand", "sand"),
+    "tnt": _b("block_tnt_side", "grass", top="block_tnt_top", bottom="block_tnt_bottom"), "netherrack": _b("block_netherrack", "netherrack"), "soul_sand": _b("block_soul_sand", "sand"),
     "nether_bricks": _b("block_nether_bricks"), "blackstone": _b("block_blackstone"), "glowstone": _b("block_glowstone", "glass"), "magma": _b("block_magma"),
     "bedrock": _b("block_bedrock"), "ice": _b("block_ice", "glass"), "snow": _b("block_snow", "grass"), "bricks": _b("block_stone_bricks"),
     "coal_ore": _b("block_coal_ore"), "iron_ore": _b("block_iron_ore"), "gold_ore": _b("block_gold_ore"), "diamond_ore": _b("block_diamond_ore"),
-    "ancient_debris": _b("block_ancient_debris_side"), "crafting": _b("block_crafting_table_front", "wood"), "furnace": _b("block_furnace_front"),
-    "frame": _b("block_end_portal_frame_side"),
-    "furnace_on": _b("block_furnace_front_on"), "stone_bricks": _b("block_stone_bricks"), "log_top": _b("block_oak_log_top", "wood"),
+    "ancient_debris": _b("block_ancient_debris_side"), "crafting": _b("block_crafting_table_front", "wood", top="block_crafting_table_top"), "furnace": _b("block_furnace_front", top="block_furnace_top"),
+    "frame": _b("block_end_portal_frame_side", top="block_end_portal_frame_top"),
+    "furnace_on": _b("block_furnace_front_on", top="block_furnace_top"), "stone_bricks": _b("block_stone_bricks"), "log_top": _b("block_oak_log_top", "wood"),
     "lava": _b("block_lava_still", "stone", anim=True, fps=6), "water": _b("block_water_still", "stone", anim=True, fps=6, tint="#3f76e4", alpha=0.8),
-    "portal": _b("block_nether_portal", "glass", anim=True, fps=10, alpha=0.82), "web": _b("block_cobweb", "wool", alpha=1),
+    "portal": _b("block_nether_portal", "glass", anim=True, fps=10, alpha=0.82), "web": _b("block_cobweb", "wool", cutout=True),
 }
 for _n in WOOLS:
     BLOCKS["wool_" + _n] = _b(f"block_{_n}_wool", "wool")
@@ -100,13 +100,27 @@ TEX_PATHS = {
     "entity_chest_normal": "entity/chest/normal.png", "entity_chest_ender": "entity/chest/ender.png", "entity_villager_villager": "entity/villager/villager.png",
     "entity_enderman_enderman": "entity/enderman/enderman.png", "entity_enderman_enderman_eyes": "entity/enderman/enderman_eyes.png", "entity_blaze": "entity/blaze.png",
     "entity_end_crystal_end_crystal": "entity/end_crystal/end_crystal.png", "entity_enderdragon_dragon": "entity/enderdragon/dragon.png",
+    "entity_enderdragon_dragon_eyes": "entity/enderdragon/dragon_eyes.png",
 }
-MOB_TEXTURES = ["entity_enderman_enderman", "entity_enderman_enderman_eyes", "entity_blaze", "entity_end_crystal_end_crystal", "entity_enderdragon_dragon"]
+
+
+def tex_path_any(key):
+    if key in TEX_PATHS:
+        return TEX_PATHS[key]
+    for pre, folder in (("entity_player_wide_", "entity/player/wide/"), ("entity_equipment_humanoid_leggings_", "entity/equipment/humanoid_leggings/"),
+                        ("entity_equipment_humanoid_", "entity/equipment/humanoid/")):
+        if key.startswith(pre):
+            return folder + key[len(pre):] + ".png"
+    return None
+MOB_TEXTURES = ["entity_enderman_enderman", "entity_enderman_enderman_eyes", "entity_blaze", "entity_end_crystal_end_crystal", "entity_enderdragon_dragon", "entity_enderdragon_dragon_eyes"]
+PLAYER_TEXTURES = [f"entity_player_wide_{n}" for n in ("steve", "alex", "ari", "kai", "noor", "zuri", "sunny", "efe", "makena")] + \
+    [f"entity_equipment_humanoid_{m}" for m in ("iron", "diamond", "leather")] + [f"entity_equipment_humanoid_leggings_{m}" for m in ("iron", "diamond", "leather")]
 
 
 def tex_path(key):
-    if key in TEX_PATHS:
-        return TEX_PATHS[key]
+    p = tex_path_any(key)
+    if p:
+        return p
     folder, rest = key.split("_", 1)
     return f"{folder}/{rest}.png"
 
@@ -122,11 +136,11 @@ STAGE_TEXTURES = (
 def texture_keys(extra=()):
     keys = list(STAGE_TEXTURES)
     for d in BLOCKS.values():
-        keys += [d["side"]] + ([d["overlay"]] if "overlay" in d else [])
+        keys += [d["side"]] + ([d["overlay"]] if "overlay" in d else []) + [d[k] for k in ("top", "bottom") if k in d]
     for d in ITEMS.values():
         if "tex" in d:
             keys.append(d["tex"])
-    keys += [f"block_{n}_wool" for n in WOOLS] + list(extra)
+    keys += [f"block_{n}_wool" for n in WOOLS] + MOB_TEXTURES + PLAYER_TEXTURES + list(extra)   # 3D players / mobs always available
     seen, out = set(), []
     for k in keys:
         if k not in seen:
@@ -233,30 +247,48 @@ class Story:
         return f"{p}{self._uid}"
 
     # ---------------------------------------------------------------- world blocks
-    def fill(self, x0, y0, x1, y1, block, only=None):
-        """instantly present cells (inclusive ranges), no sound"""
+    def fill(self, x0, y0, x1, y1, block, only=None, z=0, depth=1):
+        """instantly present cells (inclusive ranges, y0 <= y1), no sound; z = layer (0 action plane, >0 behind), depth = layers z..z+depth-1"""
         for x in range(int(x0), int(x1) + 1):
             for y in range(int(y0), int(y1) + 1):
                 if only and not only(x, y):
                     continue
                 b = block(x, y) if callable(block) else block
                 if b:
-                    self.ev("place", -1, x=x, y=y, block=b, dur=0)
-                    self.cells.setdefault((x, y), []).append([-1, math.inf, b])
+                    for zz in range(z, z + depth):
+                        if zz:
+                            self.ev("place", -1, x=x, y=y, z=zz, block=b, dur=0)
+                        else:
+                            self.ev("place", -1, x=x, y=y, block=b, dur=0)
+                    for zz in range(z, z + depth):
+                        self.cells.setdefault((x, y) if not zz else (x, y, zz), []).append([-1, math.inf, b])
 
-    def place(self, t, x, y, block, dur=0.22, sound=True, vol=1.0, pitch=None):
-        self.ev("place", t, x=x, y=y, block=block, dur=dur)
-        self.cells.setdefault((x, y), []).append([t, math.inf, block])
+    def terrain(self, kind, **kw):
+        """procedural background layers for the 3D world (world3d.js): hills, islands, wall, slab, pillars"""
+        self.ev("terrain", -1, kind=kind, **kw)
+
+    def use_3d(self, look=None):
+        """render the world with world3d.js (three.js) - blocks, props, mobs and 3D players; optional look filter {bloom, vig, warm}"""
+        self.extra["world3d"] = True
+        self.extra["look"] = look or {"bloom": 0.18, "vig": 0.3}
+
+    def place(self, t, x, y, block, dur=0.22, sound=True, vol=1.0, pitch=None, z=0):
+        e = self.ev("place", t, x=x, y=y, block=block, dur=dur)
+        if z:
+            e["z"] = z
+        self.cells.setdefault((x, y) if not z else (x, y, z), []).append([t, math.inf, block])
         if sound:
             self.snd(t, MATS[self.mat(block)]["place"], GAIN["place"] * vol, pitch=pitch, prio=1)
 
-    def brk(self, t, x, y, dur=0.5, sound=True, drop=None, vol=1.0):
-        c = self.cell_at(x, y, t)
+    def brk(self, t, x, y, dur=0.5, sound=True, drop=None, vol=1.0, z=0):
+        c = self.cell_at(x, y, t, z)
         if c is None:
             raise ValueError(f"nothing to break at {x},{y} @ {t}")
         c[1] = t + dur
         m = MATS[self.mat(c[2])]
-        self.ev("brk", t, x=x, y=y, dur=dur)
+        e = self.ev("brk", t, x=x, y=y, dur=dur)
+        if z:
+            e["z"] = z
         if sound:
             n = max(1, int(dur / 0.22))
             for i in range(n):
@@ -266,17 +298,19 @@ class Story:
             self.drop(t + dur, drop, x + 0.5, y + 0.5, x + 0.5 + self.rnd.uniform(-0.5, 0.5), y + 0.12)
         return t + dur
 
-    def pop(self, t, x, y, chips=False):
-        c = self.cell_at(x, y, t)
+    def pop(self, t, x, y, chips=False, z=0):
+        c = self.cell_at(x, y, t, z)
         if c is None:
             return
         c[1] = t
-        self.ev("pop", t, x=x, y=y)
+        e = self.ev("pop", t, x=x, y=y)
+        if z:
+            e["z"] = z
         if chips:
             self.burst(t, "chips", x + 0.5, y + 0.5, block=c[2], n=10, seed=int(x * 7 + y * 3))
 
-    def cell_at(self, x, y, t):
-        for c in reversed(self.cells.get((x, y), [])):
+    def cell_at(self, x, y, t, z=0):
+        for c in reversed(self.cells.get((x, y) if not z else (x, y, z), [])):
             if c[0] <= t + 1e-6 and t < c[1]:
                 return c
         return None
@@ -289,8 +323,13 @@ class Story:
         self.ev("blink", t, x=x, y=y, dur=dur)
 
     # ---------------------------------------------------------------- actors
-    def actor(self, id, x, y, color, name=None, hold=None, h=1.8, face=1, nameColor=None, fill=None, hidden=False):
+    def actor(self, id, x, y, color, name=None, hold=None, h=1.8, face=1, nameColor=None, fill=None, hidden=False, model=None, skin="steve", armor=None,
+              armorColor=None, style=None, lw=None):
+        """stickman (2D, Becker style) or model="player" (3D Minecraft player with skin / armour, posed from the same moves and acts)"""
         self.actors[id] = dict(id=id, x=x, y=y, color=color, name=name, hold=hold, h=h, face=face, nameColor=nameColor or color, fill=fill, hidden0=hidden)
+        for k, v in (("model", model), ("skin", skin if model else None), ("armor", armor), ("armorColor", armorColor), ("style", style), ("lw", lw)):
+            if v is not None:
+                self.actors[id][k] = v
         self.segs[id] = []
         return id
 
@@ -309,7 +348,7 @@ class Story:
 
     def go(self, a, t, dur, x, y=None, mode="walk", arc=0.0, face=None, end="stand", steps=True, sound_vol=1.0):
         x0, y0 = self.pos(a, t)
-        y1 = y0 if y is None else y
+        y1 = self.ground_y(a, t) if y is None else y          # not the arc height of a jump that is still running
         seg = dict(type="move", t=round(t, 4), dur=dur, actor=a, x0=x0, y0=y0, x1=x, y1=y1, mode=mode, arc=arc, end=end)
         if face is not None:
             seg["face"] = face
@@ -327,6 +366,14 @@ class Story:
                 tt += stride
         return t + dur
 
+    def ground_y(self, a, t):
+        """height the actor's current movement ends on (pos() includes the arc of a jump / knock-back, this does not)"""
+        s = None
+        for q in self.segs[a]:
+            if t >= q["t"]:
+                s = q
+        return self.actors[a]["y"] if s is None else s["y1"]
+
     def teleport(self, a, t, x, y, face=None):
         seg = dict(type="move", t=round(t, 4), dur=0.001, actor=a, x0=x, y0=y, x1=x, y1=y, mode="stand", arc=0, end="stand")
         if face is not None:
@@ -343,6 +390,10 @@ class Story:
     def act(self, a, t, kind, dur=0.3, **kw):
         self.ev("act", t, actor=a, kind=kind, dur=dur, **kw)
         return t + dur
+
+    def zmove(self, a, t, z, dur=0.35):
+        """3D player steps to another depth lane (0 = action plane, >0 = behind); blocks for that lane: place(..., z=)"""
+        self.ev("zmove", t, actor=a, z=z, dur=dur)
 
     def hold(self, a, t, item):
         self.ev("hold", t, actor=a, item=item)
@@ -429,8 +480,10 @@ class Story:
     def rays(self, t, dur, x, y, n=9, seed=3):
         self.ev("rays", t, dur=dur, x=x, y=y, n=n, seed=seed)
 
-    def villager(self, t, x, y, name=None, yaw=-18, nameColor=None):
-        self.ev("mob", t, kind="villager", x=x, y=y, name=name, yaw=yaw, nameColor=nameColor)
+    def villager(self, t, x, y, name=None, yaw=-18, nameColor=None, z=0):
+        e = self.ev("mob", t, kind="villager", x=x, y=y, name=name, yaw=yaw, nameColor=nameColor)
+        if z:
+            e["z"] = z
 
     def drop(self, t, item, x, y, rx, ry, count=1, id=None, fly=0.55, hop=1.1, sound=False):
         id = id or self.uid("d")
@@ -561,8 +614,9 @@ class Story:
 
     def hit(self, t, attacker, victim, dmg_hp=None, kb=2.5, kb_up=1.0, sound=True, spark=True, crit=False, dur=0.5):
         """sword hit: attacker swings, victim is knocked back (arc) and flashes red"""
-        ax, ay = self.pos(attacker, t)
-        vx, vy = self.pos(victim, t)
+        ax, _ = self.pos(attacker, t)
+        vx, _ = self.pos(victim, t)
+        ay, vy = self.ground_y(attacker, t), self.ground_y(victim, t)
         d = 1 if vx >= ax else -1
         self.act(attacker, t - 0.05, "swing", 0.28)
         self.go(attacker, t - 0.05, 0.01, ax, ay, mode="stand", steps=False, face=d)
@@ -581,7 +635,7 @@ class Story:
         if hide_after:
             self.vis(a, t + dur, False)
 
-    def tnt(self, t, x, y, fuse=1.5, r2=10, min_y=0, resist=("bedrock", "obsidian", "glass", "end_stone"), seed=3):
+    def tnt(self, t, x, y, fuse=1.5, r2=10, min_y=0, resist=("bedrock", "obsidian", "glass", "end_stone"), seed=3, zdepth=3):
         """places a TNT block that blinks and blows up after the fuse; every cell with dx^2+dy^2 <= r2 and y >= min_y is removed (ground stays).
         returns the explosion time"""
         self.place(t, x, y, "tnt", dur=0.15)
@@ -596,6 +650,10 @@ class Story:
                     b = self.block_at(x + dx, y + dy, te)
                     if b and b not in resist:
                         self.pop(te, x + dx, y + dy, chips=((dx * 7 + dy * 3) % 2 == 0))
+                    for zz in range(1, zdepth):                    # the layers behind the action plane go too
+                        c = self.cell_at(x + dx, y + dy, te, zz)
+                        if c and c[2] not in resist and dx * dx + dy * dy + zz * zz <= r2:
+                            self.pop(te, x + dx, y + dy, z=zz)
         self.explode(te, x + 0.5, y + 0.5, size=2.8, big=True, seed=seed)
         return te
 
@@ -624,6 +682,18 @@ class Story:
             ts += d
         self.tmap = tmap
         return ts
+
+    def speed_map(self, slow):
+        """long video with slow-motion: slow = [(t0, t1, speed), ...] (speed < 1 = slower); everything else plays 1:1. Returns the new duration."""
+        parts, t = [], 0.0
+        for a, b, sp in sorted(slow):
+            if a > t:
+                parts.append((t, a, 1.0))
+            parts.append((a, b, sp))
+            t = b
+        if t < self.total:
+            parts.append((t, self.total, 1.0))
+        return self.short_map(parts)
 
     def to_short(self, tl):
         """story time -> (short time, speed) or None if that moment is cut out"""
@@ -737,6 +807,54 @@ def music_segment(name, start, length, fade_in=1.0, fade_out=1.5, gain=1.0, targ
     if fo:
         seg[-fo:] *= np.linspace(1, 0, fo) ** 1.5
     return seg.astype(np.float32)
+
+
+def lowpass(x, cutoff=700.0, room=True):
+    """muffled copy of a signal (ffmpeg lowpass, a little room echo) - the "filter" used in edits for intros, breaks and slow motion"""
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        a, b = pathlib.Path(d) / "a.wav", pathlib.Path(d) / "b.wav"
+        A.write_wav(a, np.clip(x, -1, 1))
+        af = f"lowpass=f={cutoff}:p=2,lowpass=f={cutoff * 1.4}" + (",aecho=0.8:0.5:45|90:0.18|0.1" if room else "")
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(a), "-af", af, str(b)], check=True)
+        y = A.decode(b)
+    n = min(len(x), len(y))
+    out = x.copy()
+    out[:n] = y[:n] * 1.35
+    return out
+
+
+def filter_music(x, spans, cutoff=700.0):
+    """spans = [(t0, t1, ramp_in, ramp_out), ...]: inside a span the music is muffled (low-pass), ramps sweep in/out"""
+    y = lowpass(x, cutoff)
+    w = np.zeros(len(x), dtype=np.float32)
+    for t0, t1, r0, r1 in spans:
+        i0, i1 = int(t0 * A.SR), int(t1 * A.SR)
+        w[max(0, i0):max(0, i1)] = 1.0
+        if r0 > 0:
+            k = int(r0 * A.SR)
+            w[max(0, i0 - k):max(0, i0)] = np.linspace(0, 1, max(0, i0) - max(0, i0 - k))
+        if r1 > 0:
+            k = int(r1 * A.SR)
+            seg = w[max(0, i1):max(0, i1) + k]
+            w[max(0, i1):max(0, i1) + len(seg)] = np.maximum(seg, np.linspace(1, 0, len(seg)))
+    return (x * (1 - w) + y * w).astype(np.float32)
+
+
+def gain_spans(x, spans):
+    """spans = [(t0, t1, gain_db, ramp), ...]: lift quiet passages of a track (intro / breakdown) so they do not fall silent under the mix"""
+    g = np.ones(len(x), dtype=np.float32)
+    for t0, t1, db, ramp in spans:
+        k = 10 ** (db / 20.0)
+        i0, i1, r = int(t0 * A.SR), int(t1 * A.SR), max(1, int(ramp * A.SR))
+        env = np.ones(max(0, i1 - i0), dtype=np.float32) * k
+        if len(env) > 2 * r:
+            env[:r] = np.linspace(1, k, r)
+            env[-r:] = np.linspace(k, 1, r)
+        seg = g[max(0, i0):max(0, i1)]
+        g[max(0, i0):max(0, i0) + len(seg)] = env[:len(seg)]
+    return (x * g).astype(np.float32)
 
 
 def beat_grid(name, start, length, bpm, phase):

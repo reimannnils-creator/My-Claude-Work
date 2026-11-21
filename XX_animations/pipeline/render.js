@@ -19,7 +19,7 @@ const arg = (name, def) => {
   const fps = tl.fps;
   const fmtFile = path.join(dir, 'format.json');
   const fmt = fs.existsSync(fmtFile) ? JSON.parse(fs.readFileSync(fmtFile)) : { w: 1080, h: 1920 };
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: fmt.w, height: fmt.h }, deviceScaleFactor: 1 });
   let failed = false;
   page.on('console', m => console.log('[page]', m.text()));

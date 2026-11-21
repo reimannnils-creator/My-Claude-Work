@@ -1,0 +1,13 @@
+== 77_longform_bedwars-3d.mp4
+codec_name=h264
+width=1920
+height=1080
+r_frame_rate=30/1
+codec_name=aac
+r_frame_rate=0/0
+duration=134.000000
+size=73492282
+== loudness (target -14 LUFS, true peak <= -1.5 dBFS)
+    I:         -14.7 LUFS
+    LRA:         9.7 LU
+    Peak:       -4.0 dBFS

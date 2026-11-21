@@ -30,8 +30,16 @@
 * Meist **ohne Sprecher** (wie die Referenzen), Text über Titel/Kill-Feed/Sprechblasen. Länge: Bedwars-Animation ca. 1:18, Speedrun länger; Shorts 15-55 s.
 * Alles Original: keine Figuren, Szenen oder Choreografien der Referenzvideos (Alan Becker) nachbauen, nur Techniken.
 
+### v2-Stil (Feedback des Inhabers zu 73-76, gilt ab Folge 77)
+* **Echte 3D-Welt mit Ebenen** (`use_3d`, `pipeline/world3d.js`): Inseln/Gelände in mehreren Tiefenebenen, Nebel, Sonne, schattierte Blöcke; Hintergrund-Gelände (`terrain`).
+* **Gegner/Mitspieler als 3D-Minecraft-Spieler** (Skin + Rüstung, `actor(..., model="player")`), **Stickmen flach im Becker-Look: keine/kaum Outlines**, kein Gesicht, Schwert-Schweif, Saltos, Tritte.
+* **Kein Countdown** (kein 3...2...1...0); der Titel/Start sitzt auf dem ersten Musik-Schlag.
+* **Gute Musik mit "Filter":** energiegeladene Elektro-Tracks (Kevin MacLeod, CC BY 4.0), Tiefpass-Filter auf Intro/Breakdown/Abspann mit Sweeps in die Drops (`filter_music`), leise Stellen anheben (`gain_spans`); Schnitte auf die Musikabschnitte legen.
+* **Bildfilter:** Bloom + warme Tönung + Vignette (`look`).
+* **Länger:** lange Videos über 2 Minuten, Shorts knapp unter 60 s.
+
 ## Technische Regeln (Pipeline)
 * Bild = reine Funktion von `t` (Canvas, Playwright), Ton aus derselben Ereignisliste (`timeline.json`/`script.json`).
 * Format: Short 1080x1920, Longform 1920x1080, 30 fps, -14 LUFS, True Peak <= -1.5 dBFS; Masking-Prüfung bei Sprache <= -9 dB.
 * Texturen: `pipeline/download_textures.sh`; Sounds: `pipeline/download_sounds.py`; Musik: `pipeline/download_music.sh`; alles bleibt außerhalb von Git (Mojang-/Künstler-Eigentum), nur Skripte werden committet (die Texturkopien in den Folgenordnern folgen der bisherigen Praxis).
-* **Baukasten für Becker-Stil-Videos:** `pipeline/STAGE.md` (stagekit.js, stagelib.py, stagekit_mobs.js). Ein Story-Skript erzeugt Long (16:9) und Short (9:16, Zeitkarte). Beispiele: Folgen 73/74 (Bedwars), 75/76 (Speedrun).
+* **Baukasten für Becker-Stil-Videos:** `pipeline/STAGE.md` (stagekit.js, stagelib.py, stagekit_mobs.js). Ein Story-Skript erzeugt Long (16:9) und Short (9:16, Zeitkarte). Beispiele: Folgen 73/74 (Bedwars), 75/76 (Speedrun); v2 in 3D: 77/78 (Bedwars: Stickmen vs Players), 79/80 (Speedrun-Rennen).

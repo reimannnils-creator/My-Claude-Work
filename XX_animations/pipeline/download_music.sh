@@ -9,6 +9,12 @@ get() { [[ -s "$OUT/$2" ]] || curl -sS -L -m 300 -o "$OUT/$2" "$1"; echo "ok $2 
 get "https://www.scottbuckley.com.au/wp-content/audio/sb_ambush.mp3" ambush.mp3
 get "https://www.scottbuckley.com.au/wp-content/audio/sb_hunted.mp3" hunted.mp3
 get "https://www.scottbuckley.com.au/wp-content/audio/sb_legionnaire.mp3" legionnaire.mp3
+# Kevin MacLeod (incompetech.com, CC BY 4.0) - energetic electronic tracks for the 3D stage videos (episodes 77-80)
+KM="https://incompetech.com/music/royalty-free/mp3-royaltyfree"
+get "$KM/Furious%20Freak.mp3" km_furious_freak.mp3
+get "$KM/Shiny%20Tech.mp3" km_shiny_tech.mp3
+get "$KM/Voxel%20Revolution.mp3" km_voxel_revolution.mp3
+get "$KM/Rhinoceros.mp3" km_rhinoceros.mp3
 if [[ ! -s "$OUT/junkala_level2.wav" ]]; then
   curl -sS -L -m 300 -o "$OUT/chip.zip" "https://opengameart.org/sites/default/files/5%20Action%20Chiptunes%20By%20Juhani%20Junkala.zip"
   python3 -c "import zipfile,sys; z=zipfile.ZipFile('$OUT/chip.zip'); [open('$OUT/junkala_'+n.split('] ')[1].lower().replace(' ','_'),'wb').write(z.read(n)) for n in z.namelist() if n.endswith('.wav')]"
@@ -19,4 +25,6 @@ ls "$OUT"
 #   Ambush by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
 #   Hunted by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
 #   Legionnaire by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
+#   "Furious Freak" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License https://creativecommons.org/licenses/by/4.0/
+#   "Shiny Tech" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License https://creativecommons.org/licenses/by/4.0/
 #   Junkala tracks are CC0: no credit needed (credit is welcome: Juhani Junkala).

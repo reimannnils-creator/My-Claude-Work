@@ -1,0 +1,25 @@
+frame 0/1796  1s
+[page] [.WebGL-0x1034015a0800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x1034015a0800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x1034015a0800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x1034015a0800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+frame 90/1796  19s
+frame 180/1796  37s
+frame 270/1796  60s
+frame 360/1796  85s
+frame 450/1796  108s
+frame 540/1796  130s
+frame 630/1796  151s
+frame 720/1796  170s
+frame 810/1796  190s
+frame 900/1796  210s
+frame 990/1796  232s
+frame 1080/1796  253s
+frame 1170/1796  279s
+frame 1260/1796  301s
+frame 1350/1796  323s
+frame 1440/1796  340s
+frame 1530/1796  363s
+frame 1620/1796  385s
+frame 1710/1796  407s
+done -> /home/user/My-Claude-Work/XX_animations/episodes/78_minecraft_bedwars-3d-short/out/78_minecraft_bedwars-3d-short.mp4 (425s)

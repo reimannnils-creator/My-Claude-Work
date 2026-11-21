@@ -2,7 +2,7 @@
 
 Coloured 2D stickmen act over a Minecraft block world seen from the side: block-place pop, cracks + chips when blocks break, chests that open,
 spinning item drops, particles, hotbar / hearts / timer / kill-feed / chat / scoreboard, camera cuts and follow shots, death desaturation,
-vanilla Minecraft sounds + licensed music. Used by episodes 73/74 (Bedwars) and 75/76 (Speedrun).
+vanilla Minecraft sounds + licensed music. Used by episodes 73/74 (Bedwars) and 75/76 (Speedrun); the v2 3D world (below) by 77/78 and 79/80.
 
 ```
 pipeline/stagekit.js    JS renderer (canvas). Reads timeline.json["events"]. Every frame is a pure function of time.
@@ -78,3 +78,22 @@ Music must have a credit line in the description (Scott Buckley: `"<Title>" by S
 * `follow()` samples the actor's position when it is called: call it AFTER the movement of that scene has been written, otherwise the camera stands still.
 * `fill(x0,y0,x1,y1)` needs y0 <= y1 (a downward range silently fills nothing).
 * Dark backgrounds need a contrast to the foreground blocks (nether: background darker than the netherrack ground).
+
+## 3D world (v2, episodes 77-80) - `pipeline/world3d.js` + `pipeline/vendor/three.min.js` (three.js r149, MIT)
+`s.use_3d(look={"bloom": .2, "vig": .3, "warm": "#ffd9a0"})` renders all blocks, props and mobs with three.js (WebGL via SwiftShader in headless Chromium; textures are
+data URIs from textures.js) under the 2D overlays (stickmen, particles, HUD). The camera looks along -z; the action plane is layer z = 0 and maps exactly to the
+2D mapping, so all old calls keep working.
+| call | what it does |
+|---|---|
+| `fill(..., z=, depth=)`, `place/brk/pop(..., z=)` | blocks in depth layers (z = 0 action plane, z > 0 behind); `tnt()` also clears the layers behind |
+| `terrain(kind, ...)` | static background: `hills` (x0,x1,z0,z1,y,rise,trees), `islands` (x0,x1,z0,z1,y,dy,n), `wall` (x0,x1,y0,y1,z0,z1,id,ores), `slab`, `pillars` (list) |
+| `actor(..., model="player", skin="steve"/"alex"/"kai"..., armor="iron"/"diamond"/"leather", armorColor=)` | 3D Minecraft player posed from the same moves / acts (walk run jump knock fall swing mine place flip kick punch block crouch die cheer) |
+| `zmove(a, t, z, dur)` | a 3D player steps into another depth lane (bridges behind the action, sneaking past in the back) |
+| `villager(..., z=)`, mob event key `z3` | props / mobs one or more layers back |
+| `act(a, t, "flip"/"kick"/"punch"/"block"/"taunt"/"die")` | new moves for stickmen and players; sword swings of stickmen draw a white trail |
+| `ground_y(a, t)` | height a movement ends on (knock-backs no longer keep the arc height) |
+| `filter_music(x, spans, cutoff)`, `gain_spans(x, spans)`, `lowpass(x)` | the music "filter" (low-pass copy crossfaded in, sweeps out) and lifts for quiet passages |
+| `speed_map(slow)` | slow motion inside the long video (time map like the Short) |
+Stickmen use `beckerStick` (flat colour, round caps, filled head, no outline, no face); `style="classic"` brings back the v1 look.
+Render speed: about 5 frames/s at 1080p for island maps, slower for big hill landscapes. Lessons: keep background terrain of one region out of the camera of the next
+(ranges / regions far apart); 3D player skins must be in textures.list (now always included); `fade(keep=True)` holds until the next fade starts.

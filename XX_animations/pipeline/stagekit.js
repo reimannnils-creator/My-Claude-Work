@@ -84,10 +84,17 @@ const SK = (() => {
     point: () => ({ armF: [95, 5], lean: 4 }),
     wave: u => ({ armF: [150 + 18 * Math.sin(u * 20), 20], lean: 0 }),
     crouch: () => ({ lean: 14, legF: [50, -70], legB: [-30, -60], armF: [40, 30], armB: [-20, 30], air: 0 }),
+    flip: u => ({ lean: 10, legF: [70, -110], legB: [50, -100], armF: [120, 20], armB: [-60, 40], air: 0 }),
+    kick: u => ({ lean: -18, legF: [lerp(20, 105, Math.sin(Math.min(1, u * 1.6) * Math.PI)), 0], legB: [-8, 4], armF: [60, 40], armB: [-70, 30] }),
+    punch: u => ({ lean: 14, armF: [lerp(40, 92, Math.sin(Math.min(1, u * 1.5) * Math.PI)), 0], armB: [-40, 60] }),
+    block: () => ({ lean: -4, armF: [110, 60], armB: [80, 70] }),
+    die: u => ({ lean: lerp(0, -85, ease.in(Math.min(1, u * 1.4))), armF: [40, 20], armB: [-40, 20], legF: [10, 0], legB: [-10, 0], air: 0 }),
+    taunt: u => ({ armF: [150 + 20 * Math.sin(u * 30), 30], armB: [-20, 30], lean: -3 }),
   };
   const mixc = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), k)).toString(16).padStart(2, '0')).join('');
   function drawActor(a, t, P) {
     const st = actorPos(a, t); if (st.hidden) return;
+    if (a.model) { if (a.name) { const lz = a._lane || 0, p = lz && window.W3 ? W3.project(st.x, st.y + 2.25, lz) : null, sh = lz ? 1 / (1 + lz * .06) : 1; mcText(a.name, p ? p[0] : P.sx(st.x), p ? p[1] : P.sy(st.y + 2.25), { k: Math.max(2, P.B / 36 * sh), color: a.nameColor || '#fff', outline: true }); } return; }
     const hs = last(a.holds, t), held = hs ? hs.item : a.hold;
     let pose = { lean: 2, armF: [10, 14], armB: [-10, 14], legF: [4, 0], legB: [-4, 0], air: Math.sin(t * 3 + a.x) * .6 }, face = { eyes: 'dot', mouth: 'smile', look: 3 };
     const ph = st.dist * 2.9;
@@ -108,9 +115,32 @@ const SK = (() => {
     if (hurtK) col = mixc(a.color, '#ff2a2a', hurtK * .85);
     const B = P.B, sc = (a.h || 1.8) * B / 222, X = P.sx(st.x), Y = P.sy(st.y), dir = st.face;
     const itemFn = held && !(ovr && ovr.kind === 'cheer') ? (it => skHeld(it, held, dir, B, t)) : null;
-    const J = drawStick({ x: X, y: Y, s: sc, dir, color: col, outline: a.outline || '#000', outlineW: 4.5, lw: 8.5, headFill: a.fill || col, faceColor: a.faceColor || '#111', pose, face, item: itemFn });
-    if (a.name) mcText(a.name, J.hd[0], J.headTop - B * .26, { k: Math.max(2, B / 36), color: a.nameColor || '#fff', outline: true });
+    let flipA = 0; for (const q of a.acts) if (q.kind === 'flip' && t >= q.t && t < q.t + q.dur) flipA = ease.inOut(clamp((t - q.t) / q.dur)) * Math.PI * 2 * (q.dir || 1) * dir;
+    if (flipA) { ctx.save(); ctx.translate(X, Y - B * .9); ctx.rotate(flipA); ctx.translate(-X, -(Y - B * .9)); }
+    for (const q of a.acts) if (q.kind === 'swing' && held && t >= q.t && t < q.t + q.dur * 1.25) trail(X, Y, sc, dir, clamp((t - q.t) / q.dur), q, B);
+    const J = a.style === 'classic' ? drawStick({ x: X, y: Y, s: sc, dir, color: col, outline: a.outline || '#000', outlineW: 4.5, lw: 8.5, headFill: a.fill || col, faceColor: a.faceColor || '#111', pose, face, item: itemFn })
+      : beckerStick({ x: X, y: Y, s: sc, dir, color: col, pose, item: itemFn, lw: a.lw || 10.5 });
+    if (flipA) ctx.restore();
+    if (a.name && !flipA) mcText(a.name, J.hd[0], J.headTop - B * .26, { k: Math.max(2, B / 36), color: a.nameColor || '#fff', outline: true });
     a._J = J; return J;
+  }
+  function trail(X, Y, s, dir, u, q, B) {                                    // white crescent behind a sword swing (Becker-style smear)
+    const cx = X + dir * 6 * s, cy = Y - 170 * s, R = 120 * s, a0 = -2.2, a1 = lerp(-2.2, .9, ease.out(Math.min(1, u))), fade = u > 1 ? 1 - (u - 1) * 4 : 1;
+    if (a1 - a0 < .2) return; ctx.save(); ctx.translate(cx, cy); ctx.scale(dir, 1); ctx.globalAlpha = .55 * fade;
+    const g = ctx.createRadialGradient(0, 0, R * .55, 0, 0, R * 1.05); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,255,255,.95)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * 1.05, Math.max(a0, a1 - 1.6), a1); ctx.arc(0, 0, R * .62, a1, Math.max(a0, a1 - 1.6), true); ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function shade(hex, k) { return '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join(''); }
+  function beckerStick(o) {                                                 // flat colour, round caps, filled head, no outline, no face (the back limbs a touch darker)
+    const J = stickJoints(o), { s, hip, sh, hd, legB, legF, armB, armF } = J, lw = o.lw * s, back = shade(o.color, .8);
+    const line = (pts, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); if (pts.length === 3) { ctx.lineTo(pts[1][0], pts[1][1]); ctx.lineTo(pts[2][0], pts[2][1]); } else ctx.lineTo(pts[1][0], pts[1][1]); ctx.stroke(); };
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    line(armB, back, lw * .95); line(legB, back, lw);
+    line([hip, sh], o.color, lw * 1.08); line(legF, o.color, lw); line(armF, o.color, lw * .95);
+    ctx.fillStyle = o.color; ctx.beginPath(); ctx.arc(hd[0], hd[1], 27 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    if (o.item) o.item({ hand: armF[2], elbow: armF[1], handAngle: J.p.armF[0] + J.p.armF[1], d: J.d, s, head: hd, shoulder: sh, hip, flat: true });
+    return J;
   }
   function skHeld(it, item, dir, B, t) {                                    // held item at the hand; blade/tool follows the forearm
     const d = DEF.items[item]; if (!d) return;
@@ -122,7 +152,7 @@ const SK = (() => {
     ctx.imageSmoothingEnabled = false;
     if (kind === 'tool') ctx.rotate(fa + rad(5));
     const ox = kind === 'tool' ? -sz * .12 : -sz / 2, oy = kind === 'tool' ? -sz * .88 : -sz / 2 - sz * .15;
-    for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) ctx.drawImage(sil, 0, 0, w, w, ox + dx, oy + dy, sz, sz);
+    if (!it.flat) for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) ctx.drawImage(sil, 0, 0, w, w, ox + dx, oy + dy, sz, sz);
     ctx.drawImage(im, 0, 0, w, w, ox, oy, sz, sz); ctx.restore();
   }
 
@@ -255,6 +285,10 @@ const SK = (() => {
     if (b === 'end') {
       const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0a0514'); g.addColorStop(.6, '#241346'); g.addColorStop(1, '#3d2468'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       const r = rng(5); ctx.fillStyle = '#fff'; for (let i = 0; i < 90; i++) { const x = ((r() * W * 1.4 - cx * B * .04) % W + W) % W, y = r() * H * .85, s = 2 + r() * 3; ctx.globalAlpha = .35 + .5 * Math.abs(Math.sin(t * .8 + i)); ctx.fillRect(x, y, s, s); } ctx.globalAlpha = 1;
+    } else if (b === 'nether' && window.W3) {
+      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#1c0503'); g.addColorStop(1, '#5a1608'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    } else if (b === 'cave' && window.W3) {
+      ctx.fillStyle = '#07090c'; ctx.fillRect(0, 0, W, H);
     } else if (b === 'nether') {
       ctx.fillStyle = '#2a0a0a'; ctx.fillRect(0, 0, W, H); const im = I('block_netherrack'), s = B * 2; ctx.imageSmoothingEnabled = false; for (let y = 0; y < H + s; y += s) for (let x = -((cx * B * .3) % s); x < W + s; x += s) ctx.drawImage(im, x, y, s, s);
       ctx.fillStyle = 'rgba(26,0,0,.86)'; ctx.fillRect(0, 0, W, H); const g = ctx.createLinearGradient(0, H * .5, 0, H); g.addColorStop(0, 'rgba(255,90,0,0)'); g.addColorStop(1, 'rgba(255,90,0,.30)'); ctx.fillStyle = g; ctx.fillRect(0, H * .5, W, H * .5);
@@ -263,9 +297,10 @@ const SK = (() => {
     } else {
       const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, S.skyTop || '#4f86e6'); g.addColorStop(.55, S.skyMid || '#9fcdfb'); g.addColorStop(1, S.skyBot || '#e1f1ff'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       const sx = W * .82 - cx * B * .01, sy = H * .13, ss = Math.min(200, Math.max(56, B * 1.5));                  // pixel sun (square, soft rings)
-      ctx.fillStyle = 'rgba(255,245,170,.18)'; ctx.fillRect(sx - ss * 1.0, sy - ss * 1.0, ss * 2, ss * 2); ctx.fillStyle = 'rgba(255,245,170,.3)'; ctx.fillRect(sx - ss * .75, sy - ss * .75, ss * 1.5, ss * 1.5);
-      ctx.fillStyle = '#fff6b0'; ctx.fillRect(sx - ss / 2, sy - ss / 2, ss, ss); ctx.fillStyle = '#ffe75a'; ctx.fillRect(sx - ss * .32, sy - ss * .32, ss * .64, ss * .64);
-      far(t, P, 17, .10, .30, .50); clouds(t, P, .05, H * .10, 7, 31, .9, .9); far(t, P, 23, .20, .50, .75); clouds(t, P, .12, H * .34, 12, 47, .95, 1.1);
+      { const gl = ctx.createRadialGradient(sx, sy, 0, sx, sy, ss * 1.8); gl.addColorStop(0, 'rgba(255,250,215,.55)'); gl.addColorStop(1, 'rgba(255,250,215,0)'); ctx.fillStyle = gl; ctx.fillRect(sx - ss * 2, sy - ss * 2, ss * 4, ss * 4); }
+      ctx.fillStyle = '#fffbe0'; ctx.fillRect(sx - ss / 2, sy - ss / 2, ss, ss); ctx.fillStyle = '#fff3a6'; ctx.fillRect(sx - ss * .36, sy - ss * .36, ss * .72, ss * .72);
+      if (window.W3) { clouds(t, P, .03, H * .06, 5, 31, .92, .8); clouds(t, P, .07, H * .2, 9, 47, .9, 1.0); }
+      else { far(t, P, 17, .10, .30, .50); clouds(t, P, .05, H * .10, 7, 31, .9, .9); far(t, P, 23, .20, .50, .75); clouds(t, P, .12, H * .34, 12, 47, .95, 1.1); }
     }
   }
 
@@ -330,13 +365,25 @@ const SK = (() => {
   const grades = of('grade');
   function gradeAt(t) { let st = { sat: 0, bright: 1, vig: 0 }; for (const g of grades) { if (t < g.t) break; const k = clamp((t - g.t) / Math.max(.001, g.dur)); st = { sat: lerp(st.sat, g.sat, k), bright: lerp(st.bright, g.bright, k), vig: lerp(st.vig, g.vig ?? 0, k) }; } return st; }
 
+  // ------------------------------------------------------------ "look" filter: soft bloom, a little contrast, vignette (S.look = {bloom, vig, warm})
+  let lookC = null;
+  function look(t) {
+    const L = S.look, sw = Math.round(W / 6), shh = Math.round(H / 6);
+    if (!lookC) lookC = canvasOf(sw, shh);
+    const g = lookC.getContext('2d'); g.filter = 'blur(3px) brightness(1.15)'; g.clearRect(0, 0, sw, shh); g.drawImage(cv, 0, 0, sw, shh); g.filter = 'none';
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = L.bloom ?? .2; ctx.imageSmoothingEnabled = true; ctx.drawImage(lookC, 0, 0, W, H); ctx.restore();
+    if (L.warm) { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = L.warm; ctx.globalAlpha = .18; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+    const gr = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .72); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${L.vig ?? .32})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
+  }
+
   // ------------------------------------------------------------ frame
   function draw(ts) {
     const t = longT(Math.min(ts, TL.total)), P = view(t), B = P.B;
     ctx.save();
     background(t, P);
     ctx.imageSmoothingEnabled = false;
-    for (const c of cellList) {
+    if (window.W3) { ctx.drawImage(W3.render(t, P), 0, 0); }
+    else for (const c of cellList) {
       if (t < c.t0 || t >= c.t1) continue; const x = P.sx(c.x), y = P.sy(c.y + 1); if (x < -B * 2 || x > W + B || y < -B * 2 || y > H + B) continue;
       const k = c.anim > 0 ? clamp((t - c.t0) / c.anim) : 1, d = DEF.blocks[c.id], img = blockImg(c.id, t), bl = blinks.get(c.x + ',' + c.y);
       let pulse = 0; if (bl) for (const b of bl) if (t >= b.t && t < b.t + b.dur) pulse = (Math.floor((t - b.t) * 8) % 2) ? 1 : 0;
@@ -344,11 +391,10 @@ const SK = (() => {
       else ctx.drawImage(img, x, y, B + 1, B + 1);
       if (c.c0 !== null && t >= c.c0) ctx.drawImage(I('block_destroy_stage_' + Math.min(9, Math.floor(prog(t, c.c0, c.t1) * 10))), x, y, B + 1, B + 1);
     }
-    for (const e of of('chest')) drawChest(e, t, P);
-    for (const e of of('mob')) if (e.kind === 'villager') drawVillager(e, t, P);
-    for (const e of of('bed')) drawBed(e, t, P);
+    if (!window.W3) { for (const e of of('chest')) drawChest(e, t, P); for (const e of of('mob')) if (e.kind === 'villager') drawVillager(e, t, P); for (const e of of('bed')) drawBed(e, t, P); }
+    else for (const e of of('mob')) if (e.kind === 'villager' && e.name && t >= e.t) { const p = e.z ? W3.project(e.x + .5, e.y + 2.35, e.z + .5) : null; mcText(e.name, p ? p[0] : P.sx(e.x + .5), p ? p[1] : P.sy(e.y + 2.35), { k: Math.max(2, P.B / 36 / (1 + (e.z || 0) * .06)), color: e.nameColor || '#ffe45a', outline: true }); }
     for (const h of (SK.hooks.world || [])) h(t, P);
-    for (const id in items) drawItem(items[id], t, P);
+    if (!window.W3) for (const id in items) drawItem(items[id], t, P);
     for (const id in actors) drawActor(actors[id], t, P);
     for (const h of (SK.hooks.actors || [])) h(t, P);
     for (const c of cellList) if (c.chips && t >= c.t1 && t < c.t1 + .9) chips(blockImg(c.id, t), c.x + .5, c.y + .5, c.t1, t, P, 12, c.x * 13 + c.y * 7 + 3, 1);
@@ -357,6 +403,7 @@ const SK = (() => {
     for (const h of (SK.hooks.fx || [])) h(t, P);
     ctx.restore();
     for (const e of of('streaks')) drawStreaks(e, t, P);
+    if (S.look) look(t);
     const g = gradeAt(t);                                                    // death desaturation / darkening, flashes, HUD
     if (g.sat > .01 || g.bright < .99 || g.vig > .01) {
       const o = canvasOf(W, H); o.getContext('2d').drawImage(cv, 0, 0); ctx.save(); ctx.filter = `grayscale(${g.sat}) brightness(${g.bright})`; ctx.drawImage(o, 0, 0); ctx.restore();
@@ -366,7 +413,7 @@ const SK = (() => {
     if (!window.NO_HUD) { drawHotbar(t, P); drawOverlays(t, P); }                  // window.NO_HUD is set by pipeline/thumb.js (clean frames for thumbnails)
     for (const h of (SK.hooks.hud || [])) h(t, P);
     for (const e of of('fade')) if (t >= e.t && t < e.t + e.dur + (e.hold || 0)) { const k = e.out ? prog(t, e.t, e.t + e.dur) : 1 - prog(t, e.t, e.t + e.dur); ctx.fillStyle = `rgba(${e.rgb || '0,0,0'},${k})`; ctx.fillRect(0, 0, W, H); }
-    for (const e of of('fade')) if (e.out && t >= e.t + e.dur + (e.hold || 0) && e.keep) { ctx.fillStyle = `rgba(${e.rgb || '0,0,0'},1)`; ctx.fillRect(0, 0, W, H); }
+    for (const e of of('fade')) if (e.out && t >= e.t + e.dur + (e.hold || 0) && e.keep && !of('fade').some(f => f.t > e.t && t >= f.t)) { ctx.fillStyle = `rgba(${e.rgb || '0,0,0'},1)`; ctx.fillRect(0, 0, W, H); }   // keep = until the next fade starts
   }
   return { draw, S, ev, of, actors, view, longT, camAt, actorPos, blockImg, itemImg, drawBurst, chips, hooks: {}, timerText, I, PORTRAIT, panel };
 })();

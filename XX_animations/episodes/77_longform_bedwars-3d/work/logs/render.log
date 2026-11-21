@@ -1,0 +1,50 @@
+frame 0/4020  1s
+[page] [.WebGL-0x2a34001a4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x2a34001a4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x2a34001a4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0x2a34001a4800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+frame 90/4020  15s
+frame 180/4020  32s
+frame 270/4020  49s
+frame 360/4020  66s
+frame 450/4020  81s
+frame 540/4020  96s
+frame 630/4020  112s
+frame 720/4020  128s
+frame 810/4020  145s
+frame 900/4020  164s
+frame 990/4020  182s
+frame 1080/4020  200s
+frame 1170/4020  217s
+frame 1260/4020  233s
+frame 1350/4020  250s
+frame 1440/4020  267s
+frame 1530/4020  286s
+frame 1620/4020  301s
+frame 1710/4020  316s
+frame 1800/4020  333s
+frame 1890/4020  349s
+frame 1980/4020  365s
+frame 2070/4020  381s
+frame 2160/4020  398s
+frame 2250/4020  415s
+frame 2340/4020  432s
+frame 2430/4020  449s
+frame 2520/4020  464s
+frame 2610/4020  480s
+frame 2700/4020  497s
+frame 2790/4020  520s
+frame 2880/4020  546s
+frame 2970/4020  568s
+frame 3060/4020  588s
+frame 3150/4020  610s
+frame 3240/4020  631s
+frame 3330/4020  651s
+frame 3420/4020  667s
+frame 3510/4020  685s
+frame 3600/4020  704s
+frame 3690/4020  722s
+frame 3780/4020  738s
+frame 3870/4020  752s
+frame 3960/4020  767s
+done -> /home/user/My-Claude-Work/XX_animations/episodes/77_longform_bedwars-3d/out/77_longform_bedwars-3d.mp4 (778s)

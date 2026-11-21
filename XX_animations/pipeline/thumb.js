@@ -9,7 +9,7 @@ const path = require('path');
   const tl = JSON.parse(fs.readFileSync(path.join(dir, 'timeline.json')));
   const fmtFile = path.join(dir, 'format.json');
   const fmt = fs.existsSync(fmtFile) ? JSON.parse(fs.readFileSync(fmtFile)) : { w: 1080, h: 1920 };
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const page = await browser.newPage({ viewport: { width: fmt.w, height: fmt.h }, deviceScaleFactor: 1 });
   page.on('pageerror', e => console.error('[pageerror]', e.message));
   await page.addInitScript(x => { window.TIMELINE = x; }, tl);

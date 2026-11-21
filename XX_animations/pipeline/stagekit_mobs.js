@@ -132,10 +132,13 @@
     for (const e of of('endportal')) drawEndPortal(e, t, P);
     for (const id in mobs) {
       const m = mobs[id]; if (t < m.t || (m.gone !== undefined && t >= m.gone)) continue; const st = mobPos(m, t);
+      if (window.W3) continue;                                               // drawn in 3D by world3d.js
       if (m.kind === 'enderman') drawEnderman(m, t, P, st); else if (m.kind === 'blaze') drawBlaze(m, t, P, st); else if (m.kind === 'crystal') drawCrystal(m, t, P, st); else if (m.kind === 'dragon') drawDragon(m, t, P, st);
     }
     for (const e of of('sprite')) drawSprite(e, t, P);
   }]);
   SK.hooks.fx = (SK.hooks.fx || []).concat([(t, P) => { for (const e of of('beam')) drawBeam(e, t, P); for (const e of of('rays')) drawRays(e, t, P); }]);
   SK.mobPos = (id, t) => mobPos(mobs[id], t);
+  SK.mobActs = id => mobs[id] ? mobs[id].acts : [];
+  SK.mobPoseK = (id, t) => mobs[id] ? poseK(mobs[id], t) : 0;
 })();

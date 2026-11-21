@@ -68,6 +68,11 @@ FILES=(
   block/tnt_top.png block/tnt_bottom.png block/lava_flow.png block/water_flow.png block/white_concrete.png block/red_concrete.png block/blue_concrete.png block/green_concrete.png block/yellow_concrete.png
   block/magma.png block/glowstone.png block/gravel.png block/snow.png block/jack_o_lantern.png block/carved_pumpkin.png block/pumpkin_side.png item/bucket.png block/cobblestone.png block/obsidian.png
   item/blaze_powder.png item/bone_meal.png block/furnace_front_on.png block/crying_obsidian.png block/nether_wart_stage2.png entity/bed/red.png
+  entity/player/wide/steve.png entity/player/wide/alex.png entity/player/wide/ari.png entity/player/wide/kai.png entity/player/wide/noor.png entity/player/wide/zuri.png
+  entity/player/wide/sunny.png entity/player/wide/efe.png entity/player/wide/makena.png entity/player/slim/alex.png entity/villager/villager.png
+  entity/equipment/humanoid/iron.png entity/equipment/humanoid/diamond.png entity/equipment/humanoid/leather.png entity/equipment/humanoid/leather_overlay.png
+  entity/equipment/humanoid_leggings/iron.png entity/equipment/humanoid_leggings/diamond.png entity/equipment/humanoid_leggings/leather.png
+  entity/piglin/piglin.png entity/bed/blue.png entity/end_portal.png environment/end_sky.png block/end_portal_frame_eye.png
 )
 
 ok=0; fail=0
