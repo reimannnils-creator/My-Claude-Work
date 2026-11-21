@@ -8,18 +8,17 @@ Rules: `youtube/LONGFORM_RULES.md` (checked with `python3 youtube/check_longform
 ```
 Stickmen vs Minecraft players is a Bedwars animation where two stickmen fight two real players.
 
-0:00 Spawn and shop
-0:14 Bridges and loot chest
-0:29 First fight
-0:44 Attack on the red base
-0:59 TNT on the blue bed
-1:14 Final kill
-1:29 Red bed destroyed
-1:44 Two against one
-2:00 Victory
+0:00 Title, bridges and loot chest
+0:15 First fight
+0:30 Attack on the red base
+0:45 TNT on the blue bed
+1:00 Final kill
+1:15 Red bed destroyed
+1:30 Two against one
+1:45 Victory
 
 Who should the stickmen fight next? Tell us in the comments!
-Music: "Furious Freak" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License https://creativecommons.org/licenses/by/4.0/
+Music: phonk by XX_animations (own synthesis, no third-party samples).
 Unofficial fan animation. Minecraft textures and sounds (c) Mojang Studios. Not affiliated with Mojang or Microsoft.
 #minecraftanimation #animation #bedwars
 ```

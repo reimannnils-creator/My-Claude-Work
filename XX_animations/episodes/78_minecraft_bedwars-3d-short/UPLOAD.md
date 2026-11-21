@@ -4,8 +4,8 @@
 
 **Description:**
 ```
-Two stickmen against two Minecraft players - TNT, clutches and a final kill in Bedwars. Full 2:14 video on the channel.
-Music: "Furious Freak" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License https://creativecommons.org/licenses/by/4.0/
+Two stickmen against two Minecraft players - TNT, clutches and a final kill in Bedwars. Full 2:00 video on the channel.
+Music: phonk by XX_animations (own synthesis, no third-party samples).
 Unofficial fan animation. Minecraft textures and sounds (c) Mojang Studios. Not affiliated with Mojang or Microsoft.
 #shorts #minecraftanimation #bedwars #stickman
 ```

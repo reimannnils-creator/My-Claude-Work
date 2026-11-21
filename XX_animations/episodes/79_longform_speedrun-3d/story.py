@@ -18,7 +18,8 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent / "pipeline"))
-from stagelib import Story, music_segment, filter_music  # noqa: E402
+from stagelib import Story, filter_music  # noqa: E402
+import phonk  # noqa: E402
 import audio_lib as A  # noqa: E402
 import numpy as np  # noqa: E402
 
@@ -29,9 +30,10 @@ BEAT = 7.0
 BRK1, BACK1, PEAK, BRK2, GROOVE = 68.0 - MS, 83.5 - MS, 124.0 - MS, 139.2 - MS, 153.0 - MS
 TOTAL = round(GROOVE + 15.6, 1)
 STOP = BRK2 + 3.4
+START = BEAT - 0.12                # the video starts on the title (no intro before it)
 SX = 40                            # the stronghold region is moved this far east (away from the Nether's background)                  # the dragon explodes, the run timer stops
 MUSIC_GAIN = 0.9
-LOOK = {"bloom": 0.2, "vig": 0.3, "warm": "#ffd9a0"}
+LOOK = {"bloom": 0.2, "vig": 0.36, "warm": "#ffd9a0", "contrast": 1.12, "sat": 1.05}   # light vignette + a bit more contrast
 DY = 1.0
 FINAL_TIME = 731.4                 # 12:11.40
 TIMER = [(BEAT, 0), (BRK1, 268), (BACK1, 330), (BACK1 + 16.2, 452), (BACK1 + 24.0, 575), (PEAK, 655), (STOP, FINAL_TIME)]
@@ -337,6 +339,7 @@ def wood(s):
     s.hold("red", te, "wood_pickaxe")
     hud(s, te, [("wood_pickaxe", 1), ("b_planks", 5), ("stick", 2)])
     s.chat(te, "Crafted: Wooden Pickaxe", "#ffffff")
+    s.facezoom("red", te + 0.1, 1.0, 3.0, 2.5)
     s.hold("kai", tk + 1.8, "wood_pickaxe")
     runto(s, "kai", te - 0.6, 40.0, speed=6.5)                              # KAI runs off east - behind RED
     s.act("red", te + 0.2, "shock", 0.6)
@@ -412,6 +415,7 @@ def dig(s, t0):
         did = s.drop(t + 0.35, "diamond", x + 0.5, y + 0.5, 27.0, -8.95, fly=0.4, hop=1.2)
         s.pickup(t + 0.9, did, "red")
         t += 0.4
+    s.facezoom("red", t + 0.2, 1.1, 3.0, 2.5)
     s.syn(t + 0.4, "sparkle", 0.3, prio=2, base=1568.0, n=6, step=0.05)
     s.toast(t + 0.4, "Diamonds!", item="diamond", dur=3.0)
     s.key["dig_end"] = t + 1.0
@@ -441,6 +445,7 @@ def kai_portal(s, t0):
     s.hold("kai", t + 0.9, "flint_steel")
     s.act("kai", t + 1.0, "place", 0.4)
     s.snd(t + 1.15, "item.flintandsteel.use", 0.7, prio=2)
+    s.facezoom("kai", t + 1.0, 1.3, 3.0, 2.5)
     for k, (x, y) in enumerate([(69, 1), (70, 1), (69, 2), (70, 2), (69, 3), (70, 3)]):
         s.place(t + 1.4 + 0.08 * k, x, y, "portal", dur=0.25, sound=False, z=1)
     s.snd(t + 1.4, "block.portal.trigger", 0.7, prio=2)
@@ -518,6 +523,7 @@ def portal(s, t0):
     hud(s, t, [("diamond_pickaxe", 1), ("bucket", 1), ("flint_steel", 1), None], sel=2)
     s.act("red", t, "place", 0.4)
     s.snd(t + 0.15, "item.flintandsteel.use", 0.7, prio=2)
+    s.facezoom("red", t + 0.3, 1.3, 3.0, 2.5)
     s.burst(t + 0.2, "spark", 41.6, -8.8, n=10, color="#ffb347", r=1.0)
     for k, (x, y) in enumerate([(41, -8), (42, -8), (41, -7), (42, -7), (41, -6), (42, -6)]):
         s.place(t + 0.45 + 0.1 * k, x, y, "portal", dur=0.25, sound=False)
@@ -547,6 +553,7 @@ def nether_arrival(s):
     s.cam(t0, 104.5, 1.2, 8, cut=True, wp=5.5)
     s.cam(t0 + 2.5, 108.0, 1.6, 12, wp=8)
     s.act("red", t0 + 1.3, "shock", 0.8)
+    s.facezoom("red", t0 + 0.6, 1.7, 3.0, 2.4)
     s.cam(t0 + 3.6, 125.0, 1.0, 46, cut=True, wp=22)                         # the reveal
     s.cam(t0 + 7.0, 121.0, 1.0, 40, wp=19, lin=True)
     s.chat(t0 + 3.8, "KAI is 0:41 ahead", "#55c8ff")
@@ -616,6 +623,7 @@ def fortress(s):
     s.pickup(tk + 0.05, r2, "kai")
     s.cam(t_end + 0.3, 137.0, 1.4, 12, cut=True, wp=8)
     s.act("red", tk + 0.3, "shock", 0.5)
+    s.facezoom("kai", tk + 0.4, 1.0, 3.0, 2.5)
     s.chat(tk + 0.3, "<KAI> thanks for the rod :)", "#ffffff")
     s.act("kai", tk + 0.5, "point", 0.5)
     s.hold("red", t_end + 0.4, "diamond_sword")
@@ -659,6 +667,8 @@ def fortress(s):
     s.act("red", tl + 1.2, "taunt", 1.0)
     splits(s, tl + 1.2, split_rows({"Overworld": fmt(268)}), "respawning...")
     s.key["kai_lava"] = tl + 0.55
+    s.facezoom("kai", tl + 0.3, 1.1, 3.0, 2.5)
+    s.facezoom("red", tl + 1.6, 1.3, 3.0, 2.4)
     s.key["fortress_end"] = tl + 2.2
     return tl + 2.2
 
@@ -708,6 +718,7 @@ def ender_eyes(s, t):
     s.snd(t + 0.7, "ui.button.click", 0.5, prio=1)
     s.flash(t + 0.75, 0.12, 0.4, "#9dffb0")
     s.syn(t + 0.75, "ding", 0.3, prio=2, freq=1568, dur=0.6)
+    s.facezoom("red", t + 0.7, 1.2, 3.0, 2.5)
     s.hold("red", t + 0.8, "eye")
     hud(s, t + 0.8, [("diamond_sword", 1), ("b_cobble", 20), ("eye", 12), ("bucket", 1)], sel=2)
     s.chat(t + 0.8, "Crafted: Eye of Ender x12", "#55ff55")
@@ -786,6 +797,7 @@ def stronghold(s, t0):
     s.shake(tk + 0.45, 0.3, 0.12)
     s.cam(tk - 0.1, SX + 196.0, -7.6, 15, cut=True, wp=9.5)
     s.act("red", tk + 0.5, "shock", 0.6)
+    s.facezoom("kai", tk + 0.55, 1.0, 3.0, 2.5)
     s.chat(tk + 0.6, "<KAI> not so fast", "#ffffff")
     # short duel in the portal room, then both into the portal - RED one step ahead
     d = tk + 1.0
@@ -884,6 +896,7 @@ def the_end(s):
     s.burst(tf, "spark", 329.0, 1.5, n=18, color="#ffffff", r=1.4)
     s.shake(tf, 0.35, 0.18)
     s.feed(tf + 0.3, "KAI was flung by the Ender Dragon", "#ffffff")
+    s.facezoom("kai", tf - 0.05, 0.9, 3.2, 2.7)
     s.cam(tk - 0.4, 328.0, 2.0, 14, cut=True, wp=9)
     s.cam(tf + 0.1, 318.0, 4.0, 34, wp=20)
     # RED: bed bombs; the third explosion lands exactly on the breakdown
@@ -917,6 +930,7 @@ def dragon_dies(s):
     td = BRK2
     s.mact("dragon", td, "die", 3.4)
     s.act("red", td + 0.5, "shock", 1.0)
+    s.facezoom("red", td + 0.3, 1.8, 3.0, 2.4)
     s.act("red", td + 1.8, "block", 1.2)
     s.snd(td, "entity.ender_dragon.death", 1.0, prio=3)
     s.rays(td, 3.6, 331.0, 3.0, n=10, seed=4)
@@ -934,6 +948,7 @@ def dragon_dies(s):
     s.hold("red", tc, None)
     s.toast(tc + 0.4, "Free the End", item="diamond", dur=3.5)
     s.snd(tc + 0.4, "entity.player.levelup", 0.6, prio=2)
+    s.facezoom("red", tc + 0.9, 1.5, 3.0, 2.5)
     s.title(tc + 0.6, "SPEEDRUN COMPLETE!", 4.0, sub=f"{int(FINAL_TIME // 60):02d}:{FINAL_TIME % 60:05.2f}  -  RED WINS", color="#55ff55", k=11, y=0.26, subColor="#ffffff")
     splits(s, tc + 0.4, split_rows({"Overworld": fmt(268), "Nether": fmt(575), "Stronghold": fmt(655), "The End": fmt(FINAL_TIME)}), "DNF")
     s.act("red", tc + 0.6, "cheer", 2.0)
@@ -943,6 +958,8 @@ def dragon_dies(s):
     s.go("red", tc + 4.0, 0.01, 325.2, 0, mode="stand", face=-1, steps=False)
     s.cam(tc + 4.0, 323.8, 1.4, 9, cut=True, wp=6)
     s.cam(GROOVE - 0.2, 323.8, 1.4, 7.5, wp=5, lin=True)
+    s.facezoom("kai", t + 0.15, 1.3, 3.0, 2.5)
+    s.facezoom("red", t + 1.55, 1.2, 3.0, 2.5)
     s.chat(t + 0.2, "<KAI> gg. rematch?", "#ffffff")
     s.act("kai", t + 0.4, "point", 0.6)
     s.act("red", t + 1.6, "taunt", 1.0)
@@ -982,6 +999,7 @@ def build():
     s.actor("kai", 4.0, 0, KAIC, name="KAI", model="player", skin="kai", armor=None, hold=None, face=-1, hidden=True)
     s.set_timer([(a, b) for a, b in TIMER], frozen=STOP)
     intro(s)
+    s.facezoom("red", BEAT - 0.15, 2.2, 3.0, 2.6)       # the title slams over RED's face while both start to sprint
     t = wood(s)
     t = dig(s, t)
     t = kai_portal(s, t + 0.2)
@@ -997,22 +1015,28 @@ def build():
     the_end(s)
     dragon_dies(s)
     celebration(s)
+    s.short_map([(START, TOTAL, 1.0)])                   # the long video starts on the title
     return s
 
 
 def music(total, s):
-    """Shiny Tech from the start; low-pass over the quiet intro, the Nether breakdown, the dragon's death and the end card"""
-    seg = music_segment(TRACK, MS, total + 0.5, fade_in=0.6, fade_out=2.0)
-    return filter_music(seg, [(0.0, BEAT - 0.9, 0.0, 0.9), (BRK1 + 0.1, BACK1 - 1.2, 0.4, 1.2), (BRK2 + 0.2, GROOVE - 1.0, 0.4, 1.0),
-                              (TOTAL - 7.5, TOTAL + 1, 2.5, 0.0)], cutoff=650.0)
+    """phonk (own synthesis): groove from the title, breakdowns on the Nether arrival and the dragon's death (low-pass filtered), peak in the End"""
+    v = lambda t: t - START                                                            # noqa: E731
+    secs = [(v(BEAT), v(BEAT) + 19.2, "drive"), (v(BEAT) + 19.2, v(BRK1), "full"), (v(BRK1), v(BACK1), "break"), (v(BACK1), v(BACK1) + 20.2, "drive"),
+            (v(BACK1) + 20.2, v(PEAK), "full"), (v(PEAK), v(BRK2), "full"), (v(BRK2), v(GROOVE), "break"), (v(GROOVE), v(GROOVE) + 8.0, "full"),
+            (v(GROOVE) + 8.0, total + 0.5, "outro")]
+    x = phonk.track(total + 0.5, [(max(0.0, a), b, k) for a, b, k in secs])
+    x = filter_music(x, [(v(BRK1) + 0.1, v(BACK1) - 1.2, 0.4, 1.2), (v(BRK2) + 0.2, v(GROOVE) - 1.0, 0.4, 1.0), (total - 5.5, total + 1, 2.5, 0.0)], cutoff=700.0)
+    fo = int(2.0 * phonk.SR)
+    x[-fo:] *= np.linspace(1, 0, fo)
+    return x
 
 
 # ---------------------------------------------------------------------------------------------- the Short (episode 80)
 def short_parts(s):
     k = s.key
     return [
-        (BRK2 - 0.3, BRK2 + 2.2, 1.0),                 # cold open: last bed bomb, the dragon starts to die
-        (BEAT - 0.15, BEAT + 1.8, 1.0),                # title + start
+        (BEAT - 0.12, BEAT + 1.8, 1.0),                # title + start (the Short starts on the title)
         (BEAT + 1.8, k["wood_end"], 2.6),              # wood
         (k["wood_end"], k["dig_end"], 3.6),            # staircase, iron, diamonds
         (k["dig_end"] + 0.2, k["kai_portal_end"], 2.6),  # KAI's ruined portal
@@ -1029,8 +1053,13 @@ def short_parts(s):
 
 
 def music_short(total, s):
-    """Shiny Tech: the start of the groove lands on the title of the Short"""
-    t_beat = s.to_short(BEAT)[0]
-    start = BEAT + MS - t_beat
-    seg = music_segment(TRACK, start, total + 0.3, fade_in=0.2, fade_out=1.2)
-    return filter_music(seg, [(total - 3.0, total + 1, 1.5, 0.0)], cutoff=650.0)
+    """phonk for the Short: groove from the title, breakdown on the Nether arrival and on the dragon's death, peak in the End, outro"""
+    tsf = lambda t: s.to_short(t)[0]                                                   # noqa: E731
+    a, b, c, d, e = tsf(BRK1 + 0.4), tsf(BACK1), tsf(PEAK), tsf(BRK2 - 0.3), tsf(GROOVE)
+    mid = a * 0.5
+    secs = [(0.0, mid, "drive"), (mid, a, "full"), (a, b, "break"), (b, c, "drive"), (c, d, "full"), (d, e, "break"), (e, total + 0.5, "outro")]
+    x = phonk.track(total + 0.5, secs)
+    x = filter_music(x, [(a + 0.1, b - 0.4, 0.3, 0.4), (d + 0.2, e - 0.3, 0.3, 0.4), (total - 3.0, total + 1, 1.5, 0.0)], cutoff=700.0)
+    fo = int(1.5 * phonk.SR)
+    x[-fo:] *= np.linspace(1, 0, fo)
+    return x

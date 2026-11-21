@@ -4,8 +4,8 @@
 
 **Description:**
 ```
-A stickman and a Minecraft player race to the Ender Dragon - who wins? Full 2:26 video on the channel.
-Music: "Shiny Tech" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License https://creativecommons.org/licenses/by/4.0/
+A stickman and a Minecraft player race to the Ender Dragon - who wins? Full 2:19 video on the channel.
+Music: phonk by XX_animations (own synthesis, no third-party samples).
 Unofficial fan animation. Minecraft textures and sounds (c) Mojang Studios. Not affiliated with Mojang or Microsoft.
 #shorts #minecraftanimation #speedrun #stickman
 ```

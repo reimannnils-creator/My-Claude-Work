@@ -37,6 +37,7 @@
 * **Gute Musik mit "Filter":** energiegeladene Elektro-Tracks (Kevin MacLeod, CC BY 4.0), Tiefpass-Filter auf Intro/Breakdown/Abspann mit Sweeps in die Drops (`filter_music`), leise Stellen anheben (`gain_spans`); Schnitte auf die Musikabschnitte legen.
 * **Bildfilter:** Bloom + warme Tönung + Vignette (`look`).
 * **Länger:** lange Videos über 2 Minuten, Shorts knapp unter 60 s.
+* **v3-Regeln (Feedback zu 77-80):** das Video **beginnt auf dem Titel** (kein Intro, kein stilles/gefiltertes Anfangsstück vor dem ersten Schlag); **Phonk-Musik** (eigene Synthese `pipeline/phonk.py`: Cowbell-Melodie, 808-Bass, Kick, Claps, Hi-Hats; Abschnitte `drive`/`full`/`break`/`outro` folgen der Geschichte); **Gesichts-Zooms** an den Emotionspunkten (`s.facezoom`, Namensschilder dann ausgeblendet); **leichte Vignette (0.36) und etwas mehr Kontrast** (`LOOK contrast 1.12`, `sat 1.05`). Das gilt auch für die Shorts (kein Kaltstart vor dem Titel).
 
 ## Technische Regeln (Pipeline)
 * Bild = reine Funktion von `t` (Canvas, Playwright), Ton aus derselben Ereignisliste (`timeline.json`/`script.json`).

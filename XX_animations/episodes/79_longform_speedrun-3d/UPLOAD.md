@@ -8,20 +8,19 @@ Rules: `youtube/LONGFORM_RULES.md` (checked with `python3 youtube/check_longform
 ```
 Speedrun race: a stickman and a Minecraft player race each other to kill the Ender Dragon first.
 
-0:00 The challenge
-0:07 Wood and tools
-0:13 Iron and diamonds
-0:26 The ruined portal
-0:33 Lava and obsidian
-0:45 The Nether
-1:00 Blaze and duel
-1:17 Eyes of Ender
-1:25 Stronghold
-1:41 The Ender Dragon
-1:56 Timer stops
+0:00 Wood and tools
+0:06 Iron and diamonds
+0:19 The ruined portal
+0:26 Lava and obsidian
+0:38 The Nether
+0:54 Blaze and duel
+1:10 Eyes of Ender
+1:18 Stronghold
+1:34 The Ender Dragon
+1:49 Timer stops
 
 Can you beat 12:11? Tell us your best time in the comments!
-Music: "Shiny Tech" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License https://creativecommons.org/licenses/by/4.0/
+Music: phonk by XX_animations (own synthesis, no third-party samples).
 Unofficial fan animation. Minecraft textures and sounds (c) Mojang Studios. Not affiliated with Mojang or Microsoft.
 #minecraftanimation #animation #speedrun
 ```

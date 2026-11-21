@@ -391,6 +391,10 @@ class Story:
         self.ev("act", t, actor=a, kind=kind, dur=dur, **kw)
         return t + dur
 
+    def facezoom(self, a, t, dur=1.2, w=3.4, w1=None, dy=1.55, dx=0.0):
+        """camera punches in on the actor's face for dur s (w = visible width in blocks, w1 = end width for a slow push), then eases back to the scene camera"""
+        self.ev("zoom", t, actor=a, dur=dur, w=w, w1=w1 if w1 is not None else w * 0.85, dy=dy, dx=dx)
+
     def zmove(self, a, t, z, dur=0.35):
         """3D player steps to another depth lane (0 = action plane, >0 = behind); blocks for that lane: place(..., z=)"""
         self.ev("zmove", t, actor=a, z=z, dur=dur)

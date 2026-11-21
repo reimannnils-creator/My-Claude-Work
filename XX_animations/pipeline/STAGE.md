@@ -97,3 +97,11 @@ data URIs from textures.js) under the 2D overlays (stickmen, particles, HUD). Th
 Stickmen use `beckerStick` (flat colour, round caps, filled head, no outline, no face); `style="classic"` brings back the v1 look.
 Render speed: about 5 frames/s at 1080p for island maps, slower for big hill landscapes. Lessons: keep background terrain of one region out of the camera of the next
 (ranges / regions far apart); 3D player skins must be in textures.list (now always included); `fade(keep=True)` holds until the next fade starts.
+
+### v3 additions (episodes 77-80)
+| call | what it does |
+|---|---|
+| `facezoom(a, t, dur, w, w1, dy, dx)` | camera punches in on the actor's head (w blocks wide, slow push to w1), then eases back; name tags are hidden while a zoom runs |
+| `short_map([(start, TOTAL, 1.0)])` on the long video | starts the long video later (on the title) without touching the story times |
+| `use_3d(look)` keys `contrast`, `sat` | contrast / saturation filter before the vignette (`{"contrast": 1.12, "sat": 1.05}`) |
+| `pipeline/phonk.py` `track(total, [(t0, t1, kind)])` | own phonk (cowbell, 808, kick, claps, hats, pad, risers); every section gets whole bars at ~140 BPM |

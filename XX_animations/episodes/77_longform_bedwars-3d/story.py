@@ -16,7 +16,8 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent / "pipeline"))
-from stagelib import Story, music_segment, filter_music, gain_spans  # noqa: E402
+from stagelib import Story, filter_music  # noqa: E402
+import phonk  # noqa: E402
 import audio_lib as A  # noqa: E402
 import numpy as np  # noqa: E402
 
@@ -26,7 +27,8 @@ MS = 16.0                                 # music offset: track time = video tim
 HIT, DROP, P3, P4, P5, BRK, REDROP, VIC = 14.2, 29.35, 44.47, 59.6, 74.72, 89.85, 104.95, 120.07
 TOTAL = 134.0
 MUSIC_GAIN = 0.9
-LOOK = {"bloom": 0.2, "vig": 0.32, "warm": "#ffd9a0"}
+LOOK = {"bloom": 0.2, "vig": 0.36, "warm": "#ffd9a0", "contrast": 1.12, "sat": 1.05}   # light vignette + a bit more contrast
+START = HIT - 0.12                        # the video starts on the title (no intro before it)
 DY = 1.0
 
 RED_BED, BLUE_BED = 2, 62                 # beds occupy x..x+1
@@ -861,6 +863,31 @@ def victory(s):
     s.fade(TOTAL - 1.4, 1.4, out=True, keep=True)
 
 
+def zooms(s):
+    """camera punches in on faces at the emotional beats (stickman faces are flat, the players' faces are the real skins)"""
+    z, k = s.facezoom, s.key
+    te = k["bed_blue"]
+    z("red", HIT - 0.15, 2.1, 3.0, 2.5)               # the title slams over RED's face
+    z("red", 24.75, 1.1, 3.0, 2.5)                    # stand-off
+    z("steve", 26.05, 1.1, 2.8, 2.3)
+    z("steve", DROP - 1.2, 1.0, 2.8, 2.3)             # last look before the drop
+    z("red", DROP + 0.25, 0.7, 3.4, 2.9)              # after the first clash
+    z("red", DROP + 8.1 + 2.0, 1.3, 3.0, 2.4)         # RED taunts after the void kill
+    z("yel", 43.95, 0.9, 3.0, 2.5)                    # YELLOW sees ALEX
+    z("alex", P3 + 0.6, 0.9, 3.0, 2.5)
+    z("red", te - 2.3, 1.0, 3.0, 2.5)                 # TNT is placed
+    z("steve", te + 0.4, 1.4, 3.0, 2.5)               # BED DESTROYED
+    z("steve", P5 + 4.1, 0.9, 3.0, 2.5)               # kick before the final kill
+    z("red", P5 + 5.7, 1.4, 3.0, 2.4)
+    b = BRK + 0.12 + 2.5                              # the stare-down in the breakdown
+    z("red", b + 0.15, 1.4, 3.0, 2.3)
+    z("alex", b + 1.75, 1.6, 3.0, 2.3)
+    z("yel", b + 3.55, 1.4, 3.0, 2.4)
+    z("alex", k["final_kill"] - 0.3, 1.1, 3.0, 2.4)   # the last kill
+    z("red", VIC + 0.3, 1.8, 3.0, 2.5)                # victory
+    z("yel", VIC + 2.2, 1.6, 3.0, 2.5)
+
+
 def build():
     s = Story(total=TOTAL, bg="sky")
     s.use_3d(LOOK)
@@ -884,14 +911,21 @@ def build():
     breakdown(s)
     final_fight(s)
     victory(s)
+    zooms(s)
+    s.short_map([(START, TOTAL, 1.0)])               # the long video starts on the title
     return s
 
 
 def music(total, s):
-    """Furious Freak from MS on; low-pass "filter" over the intro, the breakdown and the end card, opened by sweeps into the hits"""
-    seg = music_segment(TRACK, MS, total + 0.5, fade_in=0.4, fade_out=2.0)
-    seg = gain_spans(seg, [(0.0, HIT - 0.2, 5.0, 0.4), (BRK + 0.1, REDROP - 0.1, 13.0, 0.6)])     # the quiet parts of the track, lifted
-    return filter_music(seg, [(0.0, HIT - 1.2, 0.0, 1.2), (BRK + 0.1, REDROP - 1.3, 0.35, 1.3), (TOTAL - 8.0, TOTAL + 1, 2.5, 0.0)], cutoff=650.0)
+    """phonk (own synthesis, pipeline/phonk.py): drops on the clash, the breakdown on RED BED DESTROYED (low-pass filtered), re-drop, outro"""
+    v = lambda t: t - START                                                            # noqa: E731
+    secs = [(v(HIT), v(DROP), "drive"), (v(DROP), v(P3), "full"), (v(P3), v(P4), "drive"), (v(P4), v(P5), "full"), (v(P5), v(BRK), "full"),
+            (v(BRK), v(REDROP), "break"), (v(REDROP), v(VIC), "full"), (v(VIC), total + 0.5, "outro")]
+    x = phonk.track(total + 0.5, [(max(0.0, a), b, k) for a, b, k in secs])
+    x = filter_music(x, [(v(BRK) + 0.1, v(REDROP) - 1.2, 0.4, 1.2), (total - 6.0, total + 1, 2.5, 0.0)], cutoff=700.0)
+    fo = int(2.0 * phonk.SR)
+    x[-fo:] *= np.linspace(1, 0, fo)
+    return x
 
 
 # ---------------------------------------------------------------------------------------------- the Short (episode 78)
@@ -900,8 +934,7 @@ def short_parts(s):
     k = s.key
     tb = k["bed_blue"]
     return [
-        (tb - 0.4, tb + 1.6, 1.0),               # cold open: TNT -> BED DESTROYED
-        (HIT - 0.15, HIT + 1.6, 1.0),            # title slam
+        (HIT - 0.12, HIT + 1.6, 1.0),            # title slam (the Short starts on the title)
         (HIT + 1.6, 23.3, 2.6),                  # bridges + loot chest
         (DROP - 1.0, DROP + 9.2, 1.15),          # stand-off end + fight 1 + void
         (P3 - 0.5, P3 + 6.6, 1.35),              # ALEX vs YELLOW + clutch
@@ -918,8 +951,13 @@ def short_parts(s):
 
 
 def music_short(total, s):
-    """Furious Freak: build-up under the cold open/title, the drop lands on fight 1 of the Short"""
-    t_drop = s.to_short(DROP)[0]
-    start = (DROP + MS) - t_drop
-    seg = music_segment(TRACK, start, total + 0.3, fade_in=0.2, fade_out=1.2)
-    return filter_music(seg, [(total - 3.0, total + 1, 1.5, 0.0)], cutoff=650.0)
+    """phonk for the Short: groove from the title, the drop on the first clash, breakdown on RED BED DESTROYED, final fight, outro"""
+    tsf = lambda t: s.to_short(t)[0]                                                   # noqa: E731
+    tb = s.key["bed_blue"]
+    b0, b1 = tsf(BRK - 0.5), tsf(BRK + 3.4)
+    secs = [(0.0, tsf(DROP), "drive"), (tsf(DROP), b0, "full"), (b0, b1, "break"), (b1, tsf(VIC - 0.2), "full"), (tsf(VIC - 0.2), total + 0.5, "outro")]
+    x = phonk.track(total + 0.5, secs)
+    x = filter_music(x, [(b0 + 0.1, b1 - 0.5, 0.3, 0.5), (total - 3.0, total + 1, 1.5, 0.0)], cutoff=700.0)
+    fo = int(1.5 * phonk.SR)
+    x[-fo:] *= np.linspace(1, 0, fo)
+    return x

@@ -42,7 +42,21 @@ const SK = (() => {
 
   // ------------------------------------------------------------ camera
   const cams = of('cam');
+  const zooms = of('zoom');
+  const zoomOn = t => zooms.some(e => t >= e.t - .05 && t <= e.t + e.dur + .05);       // name tags are hidden during a face zoom
   function camAt(t) {
+    const c = camBase(t);
+    for (const e of zooms) {                                               // face zoom: punch in on an actor's head over whatever the camera does
+      if (t < e.t || t > e.t + e.dur) continue; const a = actors[e.actor]; if (!a) continue;
+      const st = actorPos(a, t), u = (t - e.t) / e.dur, rin = Math.min(.16, e.dur * .3), rout = Math.min(.3, e.dur * .4);
+      const k = ease.out(clamp((t - e.t) / rin)) * (1 - ease.in(clamp((t - (e.t + e.dur - rout)) / rout)));
+      const w = PORTRAIT ? (e.wp ?? e.w * .62) : e.w, w1 = PORTRAIT ? (e.wp1 ?? (e.w1 ?? e.w) * .62) : (e.w1 ?? e.w), wt = lerp(w, w1, u);
+      const vh = wt * H / W, anch = PORTRAIT ? .44 : .62, fy = st.y + (e.dy ?? 1.55), cy = fy - (anch - .42) * vh;
+      c.x = lerp(c.x, st.x + (e.dx ?? 0), k); c.y = lerp(c.y, cy, k); c.w = Math.exp(lerp(Math.log(c.w), Math.log(wt), k));
+    }
+    return c;
+  }
+  function camBase(t) {
     if (!cams.length) return { x: 0, y: 0, w: 16 };
     let i = 0; while (i < cams.length - 1 && t >= cams[i + 1].t) i++;
     const a = cams[i], b = cams[i + 1];
@@ -94,7 +108,7 @@ const SK = (() => {
   const mixc = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(lerp(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), k)).toString(16).padStart(2, '0')).join('');
   function drawActor(a, t, P) {
     const st = actorPos(a, t); if (st.hidden) return;
-    if (a.model) { if (a.name) { const lz = a._lane || 0, p = lz && window.W3 ? W3.project(st.x, st.y + 2.25, lz) : null, sh = lz ? 1 / (1 + lz * .06) : 1; mcText(a.name, p ? p[0] : P.sx(st.x), p ? p[1] : P.sy(st.y + 2.25), { k: Math.max(2, P.B / 36 * sh), color: a.nameColor || '#fff', outline: true }); } return; }
+    if (a.model) { if (a.name && !zoomOn(t)) { const lz = a._lane || 0, p = lz && window.W3 ? W3.project(st.x, st.y + 2.25, lz) : null, sh = lz ? 1 / (1 + lz * .06) : 1; mcText(a.name, p ? p[0] : P.sx(st.x), p ? p[1] : P.sy(st.y + 2.25), { k: Math.max(2, P.B / 36 * sh), color: a.nameColor || '#fff', outline: true }); } return; }
     const hs = last(a.holds, t), held = hs ? hs.item : a.hold;
     let pose = { lean: 2, armF: [10, 14], armB: [-10, 14], legF: [4, 0], legB: [-4, 0], air: Math.sin(t * 3 + a.x) * .6 }, face = { eyes: 'dot', mouth: 'smile', look: 3 };
     const ph = st.dist * 2.9;
@@ -121,7 +135,7 @@ const SK = (() => {
     const J = a.style === 'classic' ? drawStick({ x: X, y: Y, s: sc, dir, color: col, outline: a.outline || '#000', outlineW: 4.5, lw: 8.5, headFill: a.fill || col, faceColor: a.faceColor || '#111', pose, face, item: itemFn })
       : beckerStick({ x: X, y: Y, s: sc, dir, color: col, pose, item: itemFn, lw: a.lw || 10.5 });
     if (flipA) ctx.restore();
-    if (a.name && !flipA) mcText(a.name, J.hd[0], J.headTop - B * .26, { k: Math.max(2, B / 36), color: a.nameColor || '#fff', outline: true });
+    if (a.name && !flipA && !zoomOn(t)) mcText(a.name, J.hd[0], J.headTop - B * .26, { k: Math.max(2, B / 36), color: a.nameColor || '#fff', outline: true });
     a._J = J; return J;
   }
   function trail(X, Y, s, dir, u, q, B) {                                    // white crescent behind a sword swing (Becker-style smear)
@@ -366,13 +380,14 @@ const SK = (() => {
   function gradeAt(t) { let st = { sat: 0, bright: 1, vig: 0 }; for (const g of grades) { if (t < g.t) break; const k = clamp((t - g.t) / Math.max(.001, g.dur)); st = { sat: lerp(st.sat, g.sat, k), bright: lerp(st.bright, g.bright, k), vig: lerp(st.vig, g.vig ?? 0, k) }; } return st; }
 
   // ------------------------------------------------------------ "look" filter: soft bloom, a little contrast, vignette (S.look = {bloom, vig, warm})
-  let lookC = null;
+  let lookC = null, conC = null;
   function look(t) {
     const L = S.look, sw = Math.round(W / 6), shh = Math.round(H / 6);
     if (!lookC) lookC = canvasOf(sw, shh);
     const g = lookC.getContext('2d'); g.filter = 'blur(3px) brightness(1.15)'; g.clearRect(0, 0, sw, shh); g.drawImage(cv, 0, 0, sw, shh); g.filter = 'none';
     ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = L.bloom ?? .2; ctx.imageSmoothingEnabled = true; ctx.drawImage(lookC, 0, 0, W, H); ctx.restore();
     if (L.warm) { ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = L.warm; ctx.globalAlpha = .18; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+    if (L.contrast) { if (!conC) conC = canvasOf(W, H); const g2 = conC.getContext('2d'); g2.clearRect(0, 0, W, H); g2.drawImage(cv, 0, 0); ctx.save(); ctx.filter = `contrast(${L.contrast}) saturate(${L.sat ?? 1})`; ctx.drawImage(conC, 0, 0); ctx.restore(); }
     const gr = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .72); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, `rgba(0,0,0,${L.vig ?? .32})`); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
   }
 
@@ -392,7 +407,7 @@ const SK = (() => {
       if (c.c0 !== null && t >= c.c0) ctx.drawImage(I('block_destroy_stage_' + Math.min(9, Math.floor(prog(t, c.c0, c.t1) * 10))), x, y, B + 1, B + 1);
     }
     if (!window.W3) { for (const e of of('chest')) drawChest(e, t, P); for (const e of of('mob')) if (e.kind === 'villager') drawVillager(e, t, P); for (const e of of('bed')) drawBed(e, t, P); }
-    else for (const e of of('mob')) if (e.kind === 'villager' && e.name && t >= e.t) { const p = e.z ? W3.project(e.x + .5, e.y + 2.35, e.z + .5) : null; mcText(e.name, p ? p[0] : P.sx(e.x + .5), p ? p[1] : P.sy(e.y + 2.35), { k: Math.max(2, P.B / 36 / (1 + (e.z || 0) * .06)), color: e.nameColor || '#ffe45a', outline: true }); }
+    else if (!zoomOn(t)) for (const e of of('mob')) if (e.kind === 'villager' && e.name && t >= e.t) { const p = e.z ? W3.project(e.x + .5, e.y + 2.35, e.z + .5) : null; mcText(e.name, p ? p[0] : P.sx(e.x + .5), p ? p[1] : P.sy(e.y + 2.35), { k: Math.max(2, P.B / 36 / (1 + (e.z || 0) * .06)), color: e.nameColor || '#ffe45a', outline: true }); }
     for (const h of (SK.hooks.world || [])) h(t, P);
     if (!window.W3) for (const id in items) drawItem(items[id], t, P);
     for (const id in actors) drawActor(actors[id], t, P);
