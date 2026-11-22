@@ -36,3 +36,6 @@ ls "$OUT"
 #   "Furious Freak" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License https://creativecommons.org/licenses/by/4.0/
 #   "Shiny Tech" Kevin MacLeod (incompetech.com) Licensed under Creative Commons: By Attribution 4.0 License https://creativecommons.org/licenses/by/4.0/
 #   Junkala tracks are CC0: no credit needed (credit is welcome: Juhani Junkala).
+
+# Vanilla music "Aria Math" (C418, Minecraft) for episode 85:
+#   curl -o assets/music/aria_math.ogg https://assets.mcasset.cloud/1.21.11/assets/minecraft/sounds/music/game/creative/aria_math.ogg
