@@ -231,5 +231,40 @@
   "via": "manual",
   "visibility": "public",
   "note": "already published by hand (YouTube title: 32 Math! biggest prime)"
+ },
+ "85_longform_bedwars-3d-cowbell": {
+  "via": "zernio",
+  "postId": "6b031b6b63ff62520718f408",
+  "scheduledFor": "2026-11-23T15:00:00",
+  "visibility": "public",
+  "at": "2026-11-22T16:42:22"
+ },
+ "23_math_zero-point-nine-repeating": {
+  "via": "zernio",
+  "postId": "6b031b70e367fbd4aefbbc6a",
+  "scheduledFor": "2026-11-23T16:00:00",
+  "visibility": "public",
+  "at": "2026-11-22T16:42:25"
+ },
+ "87_minecraft_bedwars-3d-short-cowbell": {
+  "via": "zernio",
+  "postId": "6b031b74e770114cd3976ef6",
+  "scheduledFor": "2026-11-23T17:00:00",
+  "visibility": "public",
+  "at": "2026-11-22T16:42:30"
+ },
+ "50_math_zero-factorial": {
+  "via": "zernio",
+  "postId": "6b031b78e367fbd4aefbbca1",
+  "scheduledFor": "2026-11-23T19:00:00",
+  "visibility": "public",
+  "at": "2026-11-22T16:42:33"
+ },
+ "86_longform_speedrun-3d-ariamath": {
+  "via": "zernio",
+  "postId": "6b031b82e770114cd3976f2f",
+  "scheduledFor": "2026-11-24T15:00:00",
+  "visibility": "public",
+  "at": "2026-11-22T16:42:46"
  }
 }

@@ -64,9 +64,10 @@ ROWS = [
 ]
 COMMENT_EPS = {r[0] for r in ROWS if "_comment-" in r[0]}
 # longform episodes (16:9, 6-8 min): title, description (with chapters), tags and the first comment come from the episode's own UPLOAD.md
-LONG = [("66_longform_minecraft-numbers", MC), ("67_longform_math-paradoxes", EDU), ("68_longform_hardcore-stick", MC)]
+LONG = [("66_longform_minecraft-numbers", MC), ("67_longform_math-paradoxes", EDU), ("68_longform_hardcore-stick", MC),
+        ("85_longform_bedwars-3d-cowbell", MC), ("86_longform_speedrun-3d-ariamath", MC)]
 # 3D-style shorts (episodes 78-84): text from the episode's own UPLOAD.md
-SHORTS = []        # 3D shorts (78/80/83/84) are NOT uploaded: the owner said no Bedwars / Speedrun short in any version
+SHORTS = [("87_minecraft_bedwars-3d-short-cowbell", MC), ("88_minecraft_speedrun-3d-short-ariamath", MC)]   # side product shorts uploaded on request (owner, 22.11.)
 
 
 def short_from_upload(ep, cat):
