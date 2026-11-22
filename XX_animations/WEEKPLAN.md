@@ -50,7 +50,7 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 
 ### Tag 0: So 22.11. (heute, schon erledigt bzw. offen)
 - Eingeplant: Mo 23.11. 15:00 Langvideo 85, 16:00 Mathe 23, 17:00 Short 87, 19:00 Mathe 50; Di 24.11. 15:00 Langvideo 86.
-- **Offen:** Short 88 (Speedrun, Aria Math) nach dem Render für **Di 17:00** einplanen.
+- Short 88 (Speedrun, Aria Math) ist für Di 24.11. 17:00 eingeplant.
 - **Offen beim Inhaber:** den doppelten Post „Fishing boots“ (heute 19:00, Zernio-ID `6b01e70efa36008616e00c62`) löschen oder mir das Löschen erlauben; die drei schon veröffentlichten Doppelungen in YouTube Studio entfernen oder lassen.
 
 ### Tag 1: Mo 23.11.: „Community-Montag“
