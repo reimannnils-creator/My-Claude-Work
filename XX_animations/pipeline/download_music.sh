@@ -24,6 +24,10 @@ fi
 AP="https://archive.org/download/alecpennradio-phonk"
 get "$AP/Midnight%20Club.mp3" ap_midnight_club.mp3
 get "$AP/Burnin%27%20Rubber.mp3" ap_burnin_rubber.mp3
+# Instrumental phonk loops (35 s), CC BY 4.0, credit: BudgetPixel AI (https://budgetpixel.com/background-music/<slug>) - CC BY 4.0
+BP="https://cdn.budgetpixel.com/audio-library/music"
+get "$BP/drift-phonk-aggressive-hard-hitting-1t0ja5c.mp3" bp_aggressive_drift_phonk_ride.mp3     # slug aggressive-drift-phonk-ride-727a1e10
+get "$BP/night-phonk-eerie-slow-808-g08ga8.mp3" bp_eerie_night_phonk_bells.mp3                  # slug eerie-night-phonk-bells-f5ef1acb
 ls "$OUT"
 # MUSIC_CREDITS (paste into the YouTube description when the track is used):
 #   Ambush by Scott Buckley - released under CC-BY 4.0. www.scottbuckley.com.au
