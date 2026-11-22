@@ -10,6 +10,8 @@
 7. Recherche: Originalseiten lesen und im Text kennzeichnen, was gelesen/getestet/nicht lesbar ist (siehe `TOOLS_AND_MUSIC.md`).
 
 ## Rhythmus (Veröffentlichung)
+**Aktueller Wochenplan:** `WEEKPLAN.md` (23.–29.11.2026, Ziel 1.100 Abos); `do this day` = heutigen Tag daraus ausführen, Ergebnis in `youtube/WEEK_LOG.md`.
+
 **Zwei Produktlinien (Stand 21.11.2026, vom Inhaber klargestellt):**
 1. **Normale Shorts (Hauptprodukt, mit Stimme):** jeden Tag **2 Mathe-Shorts (Math Bites) + 2 Minecraft-Shorts**, geplant per Zernio zu den Uhrzeiten **15:00, 16:00, 17:00, 19:00 (Europe/Berlin)**; der Inhaber hat gelernt: Veröffentlichung zwischen 15 und 19 Uhr bringt ca. 6,5x mehr Aufrufe/Likes/Kommentare. Stimme: die KI-Stimme von früher (Math: ElevenLabs `river`, Minecraft: `cedar`), Musik bei Mathe gern "Adria math". Nächste offene Folgen in `youtube/plan.csv` (Reihenfolge = Plan), Upload-Befehl siehe `youtube/README.md`: `python zernio_upload.py upload --limit 4 --first-day <Tag> --times 15:00,16:00,17:00,19:00` (Trockenlauf mit `--dry-run`). Vergangene Uhrzeiten des heutigen Tages: jetzt hochladen bzw. auf den nächsten Tag legen.
 2. **Nebenprodukt: "Super-Quality"-Shorts ohne Stimme** (3D-Stil, aktuell Bedwars und Speedrun, Folgen 77-84) plus die langen Videos dazu. **Diese werden nur auf ausdrückliche Anweisung hochgeladen. Aktuell: die Bedwars-/Speedrun-Shorts in KEINER Version hochladen** (Anweisung vom 21.11.); sie stehen deshalb nicht in `plan.csv`.

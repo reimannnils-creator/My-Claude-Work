@@ -9,3 +9,4 @@ Die wichtigsten Punkte:
 * Jede Idee als Short und als langes Video; täglich ein Short + ein langes Video, möglichst 15:00 Uhr (Europe/Berlin).
 * Longform: Titel <= 60 Zeichen, Titel als Satz in der Beschreibung, `#animation`/`#minecraftanimation`, genau 10 Tags, Thumbnail passt zum Titel.
 * Entwicklungsbranch `claude/gifted-planck-jwuydv`; keine Schlüssel committen.
+* **Wenn der Inhaber `do this day` schreibt:** `XX_animations/WEEKPLAN.md` lesen und den Abschnitt für das heutige Datum (Europe/Berlin) komplett abarbeiten, dann `XX_animations/youtube/WEEK_LOG.md` ergänzen, committen, pushen, kurz berichten.
