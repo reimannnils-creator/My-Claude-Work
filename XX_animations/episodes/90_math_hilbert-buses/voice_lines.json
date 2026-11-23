@@ -1,0 +1,90 @@
+{
+ "h0": {
+  "text": "You asked: what if infinitely many buses arrive, each with infinitely many guests?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03ded7334ae5112b58cada",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/586ce820d_speech-2026-11-23T06-36-06-072Z.mp3",
+  "file": "audio/voice/h0.mp3",
+  "sha256": "760b16a1363e4d016e291cb01c592517228323e67d801154fda9b219824d90eb",
+  "seconds": 5.042
+ },
+ "h1": {
+  "text": "The hotel is full. First, every guest moves to room two to the power of their room number.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03ded917cf8b5a6e00fd28",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b3d8207e7_speech-2026-11-23T06-36-08-648Z.mp3",
+  "file": "audio/voice/h1.mp3",
+  "sha256": "6ec6efe666151ccb073e265a04658dd549e3c424521f0f12ce3ade79a7327c2d",
+  "seconds": 5.329
+ },
+ "h2": {
+  "text": "Room one goes to two, room two to four, room three to eight.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03dedb3dac12b823796ca1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0feb61625_speech-2026-11-23T06-36-10-958Z.mp3",
+  "file": "audio/voice/h2.mp3",
+  "sha256": "9caa8b9cb0e9add31a2b8f6ca5bae9d19e04bf18dd6e3a1edd1aa032620937fc",
+  "seconds": 3.37
+ },
+ "h3": {
+  "text": "Bus one gets the powers of three: three, nine, twenty-seven.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03dede4ae3144040979ff9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b2eb1d872_speech-2026-11-23T06-36-13-390Z.mp3",
+  "file": "audio/voice/h3.mp3",
+  "sha256": "05977f85fcc5a1d7467f70fa66e39f8425764e107731be331d5c29f70308d032",
+  "seconds": 3.474
+ },
+ "h4": {
+  "text": "Bus two gets the powers of five. Every bus gets its own prime.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03dee4bcd170d84a42f98f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/31f51fa51_speech-2026-11-23T06-36-19-224Z.mp3",
+  "file": "audio/voice/h4.mp3",
+  "sha256": "07fd3f364ba151082ebec37d0a5f8b26d67e86c2dfc9b7a249cabd032cf96c53",
+  "seconds": 3.527
+ },
+ "h5": {
+  "text": "Powers of different primes never collide, so everyone gets a room.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03dee71b90eb9d7e969252",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e114ebc63_speech-2026-11-23T06-36-22-154Z.mp3",
+  "file": "audio/voice/h5.mp3",
+  "sha256": "18823c694f01a89d499bc43ec037ae38caeaec3c90a9e53a506664695b5928dd",
+  "seconds": 3.709
+ },
+ "h6": {
+  "text": "And rooms like six, ten and twelve even stay empty!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03dee9ca8191e9acb26382",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3efe365ff_speech-2026-11-23T06-36-24-654Z.mp3",
+  "file": "audio/voice/h6.mp3",
+  "sha256": "e7a6df1c05a2937a5b242d97dadf1b327b97f31ed161ccca257169e9abb390ed",
+  "seconds": 3.004
+ },
+ "h7": {
+  "text": "Infinitely many buses, and the full hotel still has room. Follow for more!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b03deec2f7f927b84c0259d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/de1738112_speech-2026-11-23T06-36-26-862Z.mp3",
+  "file": "audio/voice/h7.mp3",
+  "sha256": "3e30a24f888e51cb37f8e8ce7a177b336566d83b10d91ff95f8426bd1799e40a",
+  "seconds": 4.415
+ }
+}

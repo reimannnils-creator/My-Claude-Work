@@ -1,22 +1,32 @@
-# Upload-Status (Stand 21.11.2026 18:57, aus Zernio abgerufen)
+# Upload-Status (Stand 23.11.2026 ca. 09:30, aus Zernio abgerufen)
 
-Kanal @xx_animations: **337 Abonnenten**, 95503 Aufrufe, 49 Videos.
+Kanal @xx_animations: **338 Abonnenten**, 95996 Aufrufe, 50 Videos.
 
 ## Tagesplan (Hauptprodukt)
 Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr (Europe/Berlin), per `zernio_upload.py` (siehe RULES.md).
 
-## Noch NICHT hochgeladen (Reihenfolge = nächste Uploads)
+## Eingeplant in Zernio (geplant, noch nicht öffentlich)
+| Zeit (Berlin) | Folge |
+|---|---|
+| Mo 23.11. 15:00 | `85_longform_bedwars-3d-cowbell` (Nebenprodukt, auf Anweisung) |
+| Mo 23.11. 15:30 | `39_minecraft_comment-hockey` |
+| Mo 23.11. 16:00 | `23_math_zero-point-nine-repeating` |
+| Mo 23.11. 17:00 | `87_minecraft_bedwars-3d-short-cowbell` (Nebenprodukt, auf Anweisung) |
+| Mo 23.11. 18:00 | `53_minecraft_comment-crossbow` |
+| Mo 23.11. 19:00 | `50_math_zero-factorial` |
+| Di 24.11. 15:00 | `86_longform_speedrun-3d-ariamath` (Nebenprodukt, auf Anweisung) |
+| Di 24.11. 17:00 | `88_minecraft_speedrun-3d-short-ariamath` (Nebenprodukt, auf Anweisung) |
+| Mi 25.11. 15:00 | `89_minecraft_fishing-odds` **neu** (Fishing part 3) |
+| Mi 25.11. 16:00 | `90_math_hilbert-buses` **neu** (Hilbert's Hotel Part 2) |
+
+## Noch NICHT hochgeladen (Reihenfolge = nächste Uploads, Wochenplan hat Vorrang)
 
 | # | Folge | Titel |
 |---|---|---|
-| 1 | `23_math_zero-point-nine-repeating` | Math! 0.999... = 1 (three proofs) |
 | 2 | `37_minecraft_comment-elytra` | Minecraft elytra: jump from the height limit |
 | 3 | `38_minecraft_comment-stack-limit` | What is the limit of stacking blocks in Minecraft? |
-| 4 | `39_minecraft_comment-hockey` | Minecraft hockey with a creeper goalie |
 | 5 | `47_minecraft_sword-tiers` | Minecraft sword tiers: hits to kill a zombie #minecraftanimation |
-| 6 | `53_minecraft_comment-crossbow` | Make him kill a zombie with a gun? #minecraftanimation |
 | 7 | `54_minecraft_obsidian-time` | How long does it take to mine obsidian? #minecraftanimation |
-| 8 | `50_math_zero-factorial` | Math! Why is 0! = 1? |
 | 9 | `51_math_one-equals-two` | Math! 1 = 2? Find the mistake |
 | 10 | `52_math_ones-squared` | Math! 111111111 x 111111111 = 12345678987654321 |
 | 11 | `55_math_one-over-89` | Math! 1/89 hides the Fibonacci numbers |

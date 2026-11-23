@@ -57,12 +57,12 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 | Zeit | Video | Status |
 |---|---|---|
 | 15:00 | Langvideo 85 Bedwars (Nebenprodukt) | eingeplant |
-| 15:30 | **Minecraft 39 Hockey** (Wunsch @janetfish552) | einplanen |
+| 15:30 | **Minecraft 39 Hockey** (Wunsch @janetfish552) | eingeplant (23.11.) |
 | 16:00 | Mathe 23: 0.999… = 1 | eingeplant |
 | 17:00 | Short 87 Bedwars (Nebenprodukt) | eingeplant |
-| 18:00 | **Minecraft 53 Crossbow** („kill a zombie with a gun“) | einplanen |
+| 18:00 | **Minecraft 53 Crossbow** („kill a zombie with a gun“) | eingeplant (23.11.) |
 | 19:00 | Mathe 50: 0! = 1 | eingeplant |
-- **Produktion:** neu **Fishing part 3: how rare are boots really?** (Minecraft) und neu **Hilbert's Hotel Part 2: infinitely many buses** (Mathe).
+- **Produktion:** neu **Fishing part 3: how rare are boots really?** (Minecraft) und neu **Hilbert's Hotel Part 2: infinitely many buses** (Mathe). **Erledigt 23.11.:** Folgen 89 (25,5 s) und 90 (37 s).
 - **Analyse:** „Fishing part 2“ mit 7 Aufrufen prüfen; die erste volle 30-Tage-Auswertung ins Log.
 - **Kommentare:** Antwort-Endpunkt testen; jedem Wunsch-Kommentator antworten („Your idea is coming this week!“).
 
@@ -80,8 +80,8 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 ### Tag 3: Mi 25.11.: „Hit-Fortsetzung“
 | Zeit | Video |
 |---|---|
-| 15:00 | **neu Fishing part 3** (bester Slot für den stärksten Kandidaten) |
-| 16:00 | **neu Hilbert's Hotel Part 2** |
+| 15:00 | **neu Fishing part 3** (bester Slot für den stärksten Kandidaten), Folge 89, eingeplant am 23.11. |
+| 16:00 | **neu Hilbert's Hotel Part 2**, Folge 90, eingeplant am 23.11. |
 | 17:00 | Minecraft 47 Sword tiers |
 | 19:00 | Mathe 55: 1/89 |
 - **Produktion:** neu **Minecraft but it's GTA** (Minecraft, Parodie) und neu **Solve it in 3 seconds** (Mathe).
