@@ -23,7 +23,7 @@ FILES=(
   block/destroy_stage_4.png block/destroy_stage_5.png block/destroy_stage_6.png block/destroy_stage_7.png
   block/destroy_stage_8.png block/destroy_stage_9.png
   item/wooden_pickaxe.png item/stone_pickaxe.png item/iron_pickaxe.png item/diamond_pickaxe.png
-  item/diamond.png item/stick.png block/torch.png
+  item/diamond.png item/stick.png block/torch.png item/diamond_spear.png block/deepslate_coal_ore.png block/deepslate_iron_ore.png
   entity/creeper/creeper.png
   font/ascii.png
   environment/celestial/sun.png environment/clouds.png

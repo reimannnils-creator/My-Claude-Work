@@ -18,6 +18,10 @@ Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr
 | Di 24.11. 17:00 | `88_minecraft_speedrun-3d-short-ariamath` (Nebenprodukt, auf Anweisung) |
 | Mi 25.11. 15:00 | `89_minecraft_fishing-odds` **neu** (Fishing part 3) |
 | Mi 25.11. 16:00 | `90_math_hilbert-buses` **neu** (Hilbert's Hotel Part 2) |
+| Mi 25.11. 18:00 | `93_minecraft_dig-down-realistic` **neu** (Never dig straight down part 2) |
+| Do 26.11. 15:00 | `91_minecraft_spear-shift-craft` **neu** (Shift-craft part 2: the spear) |
+| Do 26.11. 16:00 | `94_math_pentation` **neu** (You asked: 9 pentated to 9) |
+| Do 26.11. 18:00 | `92_math_six-divided-two` **neu** (6 ÷ 2(1+2) in 3 seconds) |
 
 ## Noch NICHT hochgeladen (Reihenfolge = nächste Uploads, Wochenplan hat Vorrang)
 

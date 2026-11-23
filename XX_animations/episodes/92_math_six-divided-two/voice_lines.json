@@ -1,0 +1,79 @@
+{
+ "q0": {
+  "text": "Solve it in three seconds.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044b087bb76c8c08e13a5e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0b36ffa62378a04d127298bfb8cdee99_speech-2026-11-23T14-17-43-159Z.mp3",
+  "file": "audio/voice/q0.mp3",
+  "sha256": "cd58f7b996c85c3e64052ca847ac6ca8cb6c310d214974693ada10e9faac5d4b",
+  "seconds": 1.384
+ },
+ "q1": {
+  "text": "Time's up. Did you get one, or nine?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044b0bdceb2e046edbcb38",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2809dd0c2f25c82ad3d19baf1a237822_speech-2026-11-23T14-17-45-407Z.mp3",
+  "file": "audio/voice/q1.mp3",
+  "sha256": "d13065715de5fa5e9cc6c050fba3972ea2b43309288eb6af5132b282271dede6",
+  "seconds": 2.038
+ },
+ "q2": {
+  "text": "First the brackets: one plus two is three.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044b0e75c6b8a951c511ca",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/29526e6149cbe5964d804b48fa29a5f1_speech-2026-11-23T14-17-49-204Z.mp3",
+  "file": "audio/voice/q2.mp3",
+  "sha256": "e5f107d7a54ec8cdcd9cc76094337b3f7fed285bc20538187c54ce101bc05fd9",
+  "seconds": 2.403
+ },
+ "q3": {
+  "text": "Division and multiplication have the same rank, so we go from left to right.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044b11dcea09ef01fb1d2c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bd6d5627c555ac4ef42ad19003fc1dac_speech-2026-11-23T14-17-51-835Z.mp3",
+  "file": "audio/voice/q3.mp3",
+  "sha256": "11a3f21b9a951b63d400250bb971fd5b4e4a1ae1ad52c28aa97b7d9bb79447ba",
+  "seconds": 4.415
+ },
+ "q4": {
+  "text": "Six divided by two is three. And three times three is nine.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044b13d7d065a3a7c5c75e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ea14024842159ab5a613c91bef2352c1_speech-2026-11-23T14-17-54-497Z.mp3",
+  "file": "audio/voice/q4.mp3",
+  "sha256": "1286e8500949ef679a0b1c0f94df37b3479c5bf91cba42764a52164615040365",
+  "seconds": 3.527
+ },
+ "q5": {
+  "text": "But some calculators say one, because they treat two times three as one block.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044b1876ebf56fa3057660",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e2885a7011f8f92e93beedc0a77bad19_speech-2026-11-23T14-17-59-639Z.mp3",
+  "file": "audio/voice/q5.mp3",
+  "sha256": "9797fb1f3676b4aea5df8d1359c7f37a9384e3b507bfa68848c36503a59207ba",
+  "seconds": 4.676
+ },
+ "q6": {
+  "text": "So, team nine or team one? Comment below!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044b1a2f268c6a4a636aae",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a0d96a185f043e75f27a50184052fdac_speech-2026-11-23T14-18-01-934Z.mp3",
+  "file": "audio/voice/q6.mp3",
+  "sha256": "e17a96742b095071ff9417456d755e1e16d903dbbdfa0ebfc8eab7feee939ad8",
+  "seconds": 2.273
+ }
+}

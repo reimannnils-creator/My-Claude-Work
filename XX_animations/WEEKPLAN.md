@@ -42,7 +42,7 @@ Es gelten alle Regeln aus `RULES.md`: keine Agenten, normale Shorts mit Stimme, 
 2. **Alle neuen Kommentare lesen.** Wünsche in die Tabelle oben eintragen und auf einen Tag legen.
 3. **Kommentare beantworten** (Zernio-Inbox, als Kanal; nur kurze, freundliche Antworten mit einer Gegenfrage, kein Spam, keine Politik). Am Tag 1 den YouTube-Antwort-Endpunkt einmal testen; geht er nicht, steht eine Liste für den Inhaber im Bericht.
 4. **Uploads des Tages** per `youtube/zernio_upload.py` im Fenster 15–19 Uhr einplanen. Vorher `--dry-run`, und vorher `youtube/STATUS.md` und die Zernio-Liste „scheduled“ prüfen, damit nichts doppelt hochgeht. Fehler vom 21.11.: Folgen, die schon von Hand hochgeladen waren, nicht nochmal hochladen.
-5. **Produktion:** die neuen Shorts für die nächsten Tage bauen (Regeln: `EPISODE_GUIDE.md`, `RULES.md`). Normale Shorts mit Stimme (Mathe `river`, Minecraft `cedar`) und **starkem Haken in Sekunde 1**. Am Ende eine Frage an die Zuschauer und eine Abo-Bitte („Follow for part 2“).
+5. **Produktion:** die neuen Shorts für die nächsten Tage bauen (Regeln: `EPISODE_GUIDE.md`, `RULES.md`). Normale Shorts mit Stimme (Mathe `river`, Minecraft Erzähler `sunny` + Strichmännchen `honey`) und **starkem Haken in Sekunde 1**. Am Ende eine Frage an die Zuschauer und eine Abo-Bitte („Follow for part 2“).
 6. **Commit und Push**, `STATUS.md` aktualisieren, kurzer Bericht.
 
 ## 3. Tage
@@ -75,7 +75,7 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 | 17:00 | Short 88 Speedrun (Nebenprodukt) |
 | 18:00 | Minecraft 38 Stack limit |
 | 19:00 | Mathe 52: 111111111² |
-- **Produktion:** neu **You asked: 9 pentated to 9** (Mathe) und neu **Shift-craft part 2: the spear** (Minecraft).
+- **Produktion:** neu **You asked: 9 pentated to 9** (Mathe) und neu **Shift-craft part 2: the spear** (Minecraft). **Schon erledigt am 23.11.** (Folgen 94 und 91), Zeit dafür in GTA-Parodie und ω-Folge stecken.
 
 ### Tag 3: Mi 25.11.: „Hit-Fortsetzung“
 | Zeit | Video |
@@ -83,6 +83,7 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 | 15:00 | **neu Fishing part 3** (bester Slot für den stärksten Kandidaten), Folge 89, eingeplant am 23.11. |
 | 16:00 | **neu Hilbert's Hotel Part 2**, Folge 90, eingeplant am 23.11. |
 | 17:00 | Minecraft 47 Sword tiers |
+| 18:00 | **neu Never dig straight down part 2 (realistic)**, Folge 93, vorgezogen und eingeplant am 23.11. |
 | 19:00 | Mathe 55: 1/89 |
 - **Produktion:** neu **Minecraft but it's GTA** (Minecraft, Parodie) und neu **Solve it in 3 seconds** (Mathe).
 - **Zwischenbilanz:** Abos seit Montag; wenn Fishing part 3 über 5.000 kommt, sofort Part 4 einplanen.
@@ -90,9 +91,10 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 ### Tag 4: Do 26.11.: „Ihr habt gefragt“
 | Zeit | Video |
 |---|---|
-| 15:00 | **neu Shift-craft part 2: the spear** |
-| 16:00 | **neu You asked: 9 pentated to 9** |
+| 15:00 | **neu Shift-craft part 2: the spear**, Folge 91, eingeplant am 23.11. |
+| 16:00 | **neu You asked: 9 pentated to 9**, Folge 94, eingeplant am 23.11. |
 | 17:00 | Minecraft 54 Obsidian |
+| 18:00 | **neu Solve it in 3 seconds (6 ÷ 2(1+2))**, Folge 92, vorgezogen und eingeplant am 23.11. |
 | 19:00 | Mathe 56: Pizza cuts |
 - **Produktion:** Start des Wochenend-Highlights **„Animating your strange comments #1“**, Langvideo 16:9 mit dem fertigen Jingle (Folge 35). Es enthält 5–6 Kommentar-Wünsche als Szenen (Spear, Zombie, Happy Ghast, Animation-Inception, Infinity buses, GTA-Parodie), dazu 2 Shorts-Schnitte. Nebenprodukt: es geht nur raus, weil es in diesem Plan steht.
 
@@ -100,7 +102,7 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 | Zeit | Video |
 |---|---|
 | 15:00 | **neu Minecraft but it's GTA** |
-| 16:00 | **neu Solve it in 3 seconds** |
+| 16:00 | ~~Solve it in 3 seconds~~ (schon Do 18:00) -> frei für **0.000…1 with ω zeros?** oder Fishing part 4 |
 | 17:00 | Minecraft 57 Pickaxe durability |
 | 19:00 | Mathe 59: Odd numbers → squares |
 - **Produktion:** „Animating your strange comments #1“ fertig rendern, plus 2 Shorts-Schnitte. Neu **0.000…1 with ω zeros?** (Mathe).
@@ -118,7 +120,7 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 ### Tag 7: So 29.11.: „Bilanz“
 | Zeit | Video |
 |---|---|
-| 15:00 | **neu Never dig straight down part 2** |
+| 15:00 | ~~Never dig straight down part 2~~ (schon Mi 18:00) -> frei für Fishing part 4 / bestes neues Format |
 | 16:00 | **neu 0.000…1 with ω zeros?** |
 | 17:00 | Short-Schnitt 2 aus dem Kommentar-Video |
 | 18:00 | **neu Meilenstein-Short** |

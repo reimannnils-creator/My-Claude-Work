@@ -1,0 +1,68 @@
+{
+ "p0": {
+  "text": "You asked: what is nine pentated to nine?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044d3f56e193de8d20e86d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9616c534d00ddeb1e51ebadebf2c72f9_speech-2026-11-23T14-27-10-271Z.mp3",
+  "file": "audio/voice/p0.mp3",
+  "sha256": "6c12beec9bf7a8df6324d05a9e7d90c183b5cf17c5699a5049e721c313ab8a0c",
+  "seconds": 2.351
+ },
+ "p1": {
+  "text": "Tetration was a power tower. Nine tetrated to nine is a tower of nine nines.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044d410e0b38e96816d66e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d4dff5f6bff16cca286cceb95eb6470f_speech-2026-11-23T14-27-12-597Z.mp3",
+  "file": "audio/voice/p1.mp3",
+  "sha256": "dae4de8e055fa94f5a205f42da2c542a158961f1ae134f14824d6da7f90417c8",
+  "seconds": 5.016
+ },
+ "p2": {
+  "text": "Pentation stacks towers. Nine pentated to three is a tower of nines, and its height is that whole number.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044d4415cfb2ff6950065b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c7c4a13aff2f4c2160b8f0ff208b4929_speech-2026-11-23T14-27-15-646Z.mp3",
+  "file": "audio/voice/p2.mp3",
+  "sha256": "3637f0dc7763d8d5afeb0df6a33104a0cd98e1bf9127c19c3c27e7de048ba46d",
+  "seconds": 6.713
+ },
+ "p3": {
+  "text": "Nine pentated to nine repeats this again and again. Even its height could never be written down.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044d48aa9bb97600f7de4a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9a15fd55bcda53b09f9a2ccd18a22a07_speech-2026-11-23T14-27-18-909Z.mp3",
+  "file": "audio/voice/p3.mp3",
+  "sha256": "0756913499b7f790a09207e27895199e918956273484b904664ac2d0bf4b8289",
+  "seconds": 5.616
+ },
+ "p4": {
+  "text": "And with four arrows, Graham's number only begins.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044d4a542c45ef7bbbca9c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/84845cf9576f4c32708def096fdd2805_speech-2026-11-23T14-27-21-840Z.mp3",
+  "file": "audio/voice/p4.mp3",
+  "sha256": "c4621c77b175ffe5fe5af3edc292333b80a85233297ca96a8cb0f789c0e82ff8",
+  "seconds": 2.926
+ },
+ "p5": {
+  "text": "Which giant number should I animate next? Comment below!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b044d4f2f0dad2483ad3e5a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/099c2a636fff3298b8b9d8a21bcc6eec_speech-2026-11-23T14-27-25-928Z.mp3",
+  "file": "audio/voice/p5.mp3",
+  "sha256": "6140b175a038790d03d9f4b9ae32fe9d3b27922989583588d987056d0c5b84fc",
+  "seconds": 3.291
+ }
+}
