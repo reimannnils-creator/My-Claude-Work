@@ -2,22 +2,37 @@
 
 import SwiftUI
 import UIKit
+import UserNotifications
 
 @main
 struct LotseApp: App {
     @State private var store: AppStore
     @State private var sessions: SessionManager
     @State private var downloader: ModelDownloader
+    @State private var imageModels: LocalImageManager
     @State private var router = AppRouter()
 
     init() {
         let s = AppStore()
         let d = ModelDownloader()
         d.store = s
+        let im = LocalImageManager()
+        im.store = s
+        let sm = SessionManager(store: s)
         _store = State(initialValue: s)
-        _sessions = State(initialValue: SessionManager(store: s))
+        _sessions = State(initialValue: sm)
         _downloader = State(initialValue: d)
+        _imageModels = State(initialValue: im)
         Self.styleNavigationTitles()
+        // Tipp auf eine Mitteilung einer geplanten Kette: neuen Chat öffnen und die Kette starten.
+        NotificationRouter.shared.onChain = { [weak s, weak sm] chainID, input in
+            guard let s, let sm, let chain = s.chains.first(where: { $0.id == chainID }) else { return }
+            sm.newChat()
+            sm.current.runChain(chain, input: input.isEmpty ? chain.name : input)
+        }
+        if !DemoMode.isActive {
+            UNUserNotificationCenter.current().delegate = NotificationRouter.shared
+        }
     }
 
     /// Große Titel in derselben Serifenschrift wie Begrüßung und Einführung, Farbe Tinte statt Schwarz.
@@ -40,6 +55,7 @@ struct LotseApp: App {
                 .environment(store)
                 .environment(sessions)
                 .environment(downloader)
+                .environment(imageModels)
                 .environment(router)
                 .preferredColorScheme(.light)
                 .tint(Theme.accent)
@@ -91,3 +107,4 @@ final class AppRouter {
     var sheet: AppSheet?
     var showSidebar = false
 }
+
