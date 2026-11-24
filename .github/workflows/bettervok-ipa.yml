@@ -1,124 +1,173 @@
-name: better/vok · .ipa bauen
-
-# Baut BetterVok/ auf einem macOS-Runner und legt die .ipa als Artefakt und als GitHub-Release ab.
-# Signiert wird automatisch mit dem App-Store-Connect-API-Schlüssel (.p8) aus den Repository-Secrets.
-#
-# Erwartete Secrets (Namen bitte prüfen, Alternativen in Klammern werden ebenfalls gelesen):
-#   ASC_KEY_P8      (APPSTORE_CONNECT_KEY, APP_STORE_CONNECT_API_KEY, P8_KEY)  Inhalt der .p8-Datei, Klartext ODER base64
-#   ASC_KEY_ID      (APPSTORE_CONNECT_KEY_ID, KEY_ID)                           Schlüssel-ID
-#   ASC_ISSUER_ID   (APPSTORE_CONNECT_ISSUER_ID, ISSUER_ID)                     Issuer-ID
-#   APPLE_TEAM_ID   (TEAM_ID, DEVELOPER_TEAM_ID)                                Team-ID (10 Zeichen)
-
+name: better/vok IPA
+# Löst bei jedem Push auf claude/bettervok-ios aus, der BetterVok/ oder diese Datei ändert.
+# Commit-Nachricht entscheidet über den Modus:
+#   (nichts)        -> unsignierter Testbau (prüft nur, ob der Code kompiliert)
+#   [ipa-signed]    -> signierte IPA als Artefakt
+#   [ipa-upload]    -> signierte IPA + Upload zu App Store Connect (TestFlight / Prüfung)
+# Signatur über die App-Store-Connect-API (ohne registrierte Geräte), wie bei Lotse.
 on:
-  workflow_dispatch:
-    inputs:
-      upload_testflight:
-        description: "Nach dem Bauen zu TestFlight hochladen"
-        type: boolean
-        default: false
-      export_method:
-        description: "Exportart (app-store-connect = TestFlight/App Store, release-testing = Ad Hoc, debugging = Development)"
-        type: choice
-        options: [app-store-connect, release-testing, debugging]
-        default: app-store-connect
   push:
-    branches: [claude/bettervok-ios]
-    paths: ["BetterVok/**", ".github/workflows/bettervok-ipa.yml"]
-
-permissions:
-  contents: write
-
+    branches: [ claude/bettervok-ios ]
+    paths: [ 'BetterVok/**', '.github/workflows/bettervok-ipa.yml' ]
+env:
+  BUNDLE: com.nilsreimann.bettervok
 jobs:
-  build:
-    runs-on: macos-26
+  ipa:
+    runs-on: macos-latest
     timeout-minutes: 60
-    env:
-      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 || secrets.APPSTORE_CONNECT_KEY || secrets.APP_STORE_CONNECT_API_KEY || secrets.P8_KEY }}
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID || secrets.APPSTORE_CONNECT_KEY_ID || secrets.KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID || secrets.APPSTORE_CONNECT_ISSUER_ID || secrets.ISSUER_ID }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID || secrets.TEAM_ID || secrets.DEVELOPER_TEAM_ID }}
-      METHOD: ${{ inputs.export_method || 'app-store-connect' }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Prüfen, ob alle Secrets da sind
-        run: |
-          for v in ASC_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID APPLE_TEAM_ID; do
-            if [ -z "${!v}" ]; then echo "::error::Secret für $v fehlt (siehe Kommentar oben in der Workflow-Datei)"; exit 1; fi
-          done
-
+        with:
+          fetch-depth: 0
       - name: Neueste Xcode-Version wählen
         run: |
-          XC=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
-          echo "Verwende $XC"; sudo xcode-select -s "$XC"; xcodebuild -version; swift --version
-
+          XC=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          echo "Using $XC"; sudo xcode-select -s "$XC"; xcodebuild -version
+      - name: Modus bestimmen
+        id: p
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          M=unsigned
+          case "$MSG" in *"[ipa-upload]"*) M=upload;; *"[ipa-signed]"*) M=ipa;; esac
+          echo "mode=$M" >> "$GITHUB_OUTPUT"
+          echo "build=$(date -u +%y%m%d%H%M)" >> "$GITHUB_OUTPUT"
+          echo "Modus $M"
       - name: XcodeGen installieren
         run: brew install xcodegen
-
-      - name: .p8-Schlüssel ablegen
+      - name: Signatur vorbereiten (Zertifikat und Profil über die API)
+        if: steps.p.outputs.mode != 'unsigned'
+        env:
+          P8: ${{ secrets.P8KEY || secrets.ASC_KEY_P8 }}
+          KEY_ID: ${{ secrets.KEYID || secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ISSUERID || secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.TEAMID || secrets.ASC_TEAM_ID }}
         run: |
-          mkdir -p ~/.appstoreconnect/private_keys "$RUNNER_TEMP/keys"
-          KEY="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
-          if printf '%s' "$ASC_KEY_P8" | grep -q "BEGIN PRIVATE KEY"; then printf '%s\n' "$ASC_KEY_P8" > "$KEY"; else printf '%s' "$ASC_KEY_P8" | base64 --decode > "$KEY"; fi
-          chmod 600 "$KEY"; echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
-          head -1 "$KEY" | sed 's/./*/g' >/dev/null
-
+          set -o pipefail
+          if [ -z "$P8" ] || [ -z "$KEY_ID" ] || [ -z "$ISSUER" ] || [ -z "$TEAM" ]; then
+            echo "FEHLER: Schlüssel-Secrets fehlen (P8KEY, KEYID, ISSUERID, TEAMID)."; exit 1
+          fi
+          W="$RUNNER_TEMP/sign"; mkdir -p "$W"
+          KEY="$W/AuthKey_$KEY_ID.p8"
+          if printf '%s' "$P8" | grep -q "BEGIN PRIVATE KEY"; then
+            printf '%s\n' "$P8" > "$KEY"
+          else
+            printf '%s' "$P8" | base64 --decode > "$KEY"
+          fi
+          grep -q "BEGIN PRIVATE KEY" "$KEY" || { echo "FEHLER: P8KEY ist weder PEM-Text noch gültiges Base64."; exit 1; }
+          git show origin/lotse-app:lotse/dev/ipa/asc_sign.py > "$W/asc_sign.py"
+          export ASC_KEY_FILE="$KEY" ASC_KEY_ID="$KEY_ID" ASC_ISSUER_ID="$ISSUER"
+          python3 -m venv "$W/venv" && "$W/venv/bin/pip" install -q pyjwt cryptography
+          "$W/venv/bin/python" "$W/asc_sign.py" prepare "$BUNDLE" "$W"
+          PROFILE_NAME=$(python3 -c "import json;print(json.load(open('$W/state.json'))['profile_name'])")
+          PROFILE_UUID=$(python3 -c "import json;print(json.load(open('$W/state.json'))['profile_uuid'])")
+          KC="$W/build.keychain-db"; PW=$(uuidgen)
+          security create-keychain -p "$PW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$PW" "$KC"
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          curl -fsSL -o "$W/wwdr.cer" https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer && security import "$W/wwdr.cer" -k "$KC" >/dev/null 2>&1 || true
+          /usr/bin/openssl x509 -inform DER -in "$W/dist.cer" -out "$W/dist.pem"
+          /usr/bin/openssl pkcs12 -export -inkey "$W/dist.key" -in "$W/dist.pem" -out "$W/dist.p12" -passout pass:"$PW"
+          security import "$W/dist.p12" -k "$KC" -P "$PW" -T /usr/bin/codesign -T /usr/bin/security >/dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$PW" "$KC" >/dev/null
+          security find-identity -v -p codesigning "$KC" | sed -E 's/[0-9A-F]{40}/<id>/'
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d"; cp "$W/profile.mobileprovision" "$d/$PROFILE_UUID.mobileprovision"
+          done
+          echo "KC=$KC" >> "$GITHUB_ENV"
+          echo "PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
+          echo "APPLE_TEAM_ID=$TEAM" >> "$GITHUB_ENV"
+          echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
+          echo "KEY_ID=$KEY_ID" >> "$GITHUB_ENV"
+          echo "ISSUER=$ISSUER" >> "$GITHUB_ENV"
       - name: Xcode-Projekt erzeugen
         working-directory: BetterVok
-        run: xcodegen generate
-
-      - name: Archivieren (automatische Signierung per API-Schlüssel)
+        env:
+          APPLE_TEAM_ID: ${{ env.APPLE_TEAM_ID }}
+        run: |
+          python3 - <<'PY'
+          import os
+          s = open("project.yml").read()
+          if os.environ.get("PROFILE_NAME"):
+              add = ('        CODE_SIGN_STYLE: Manual\n'
+                     '        CODE_SIGN_IDENTITY: "Apple Distribution"\n'
+                     '        PROVISIONING_PROFILE_SPECIFIER: "${PROFILE_NAME}"\n')
+              s = s.replace("        GENERATE_INFOPLIST_FILE: NO\n", "        GENERATE_INFOPLIST_FILE: NO\n" + add)
+              open("project.yml", "w").write(s)
+          PY
+          xcodegen generate
+          ls -la
+      - name: Archivieren
         working-directory: BetterVok
         run: |
           set -o pipefail
-          xcodebuild archive \
-            -project BetterVok.xcodeproj -scheme BetterVok -configuration Release \
+          BUILD=${{ steps.p.outputs.build }}
+          if [ "${{ steps.p.outputs.mode }}" = "unsigned" ]; then
+            SIGN="CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO"
+          else
+            SIGN="OTHER_CODE_SIGN_FLAGS=--keychain=$KC"
+          fi
+          xcodebuild archive -project BetterVok.xcodeproj -scheme BetterVok -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/BetterVok.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            | tee "$RUNNER_TEMP/archive.log" | tail -n 60
-
-      - name: .ipa exportieren
-        working-directory: BetterVok
+            -derivedDataPath "$RUNNER_TEMP/dd" -skipMacroValidation -skipPackagePluginValidation \
+            CURRENT_PROJECT_VERSION=$BUILD $SIGN 2>&1 | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)|Resolve Package|fatal" | sort -u | head -150
+      - name: IPA erzeugen
         run: |
-          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          set -o pipefail
+          BUILD=${{ steps.p.outputs.build }}
+          mkdir -p "$RUNNER_TEMP/out"
+          if [ "${{ steps.p.outputs.mode }}" = "unsigned" ]; then
+            APP=$(find "$RUNNER_TEMP/BetterVok.xcarchive/Products/Applications" -name "*.app" -maxdepth 1 | head -1)
+            mkdir -p "$RUNNER_TEMP/pkg/Payload"; cp -R "$APP" "$RUNNER_TEMP/pkg/Payload/"
+            (cd "$RUNNER_TEMP/pkg" && zip -qry "$RUNNER_TEMP/out/BetterVok-$BUILD-unsigned.ipa" Payload)
+            ls -la "$RUNNER_TEMP/out"; exit 0
+          fi
+          opts() {
+            cat > "$RUNNER_TEMP/export-$1.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
-            <key>method</key><string>${METHOD}</string>
-            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>uploadSymbols</key><true/>
-            <key>stripSwiftSymbols</key><true/>
+          <key>method</key><string>app-store-connect</string>
+          <key>destination</key><string>$1</string>
+          <key>teamID</key><string>$APPLE_TEAM_ID</string>
+          <key>signingStyle</key><string>manual</string>
+          <key>signingCertificate</key><string>Apple Distribution</string>
+          <key>provisioningProfiles</key><dict><key>$BUNDLE</key><string>$PROFILE_NAME</string></dict>
+          <key>manageAppVersionAndBuildNumber</key><false/>
+          <key>uploadSymbols</key><true/>
           </dict></plist>
-          PLIST
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/BetterVok.xcarchive" \
-            -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
-          mkdir -p "$GITHUB_WORKSPACE/out"; cp "$RUNNER_TEMP"/export/*.ipa "$GITHUB_WORKSPACE/out/better-vok.ipa"; ls -la "$GITHUB_WORKSPACE/out"
-
-      - name: Zu TestFlight hochladen (optional)
-        if: ${{ inputs.upload_testflight == true }}
-        run: xcrun altool --upload-app --type ios -f out/better-vok.ipa --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
-
-      - name: Artefakt hochladen
-        uses: actions/upload-artifact@v4
-        with:
-          name: better-vok-ipa
-          path: out/better-vok.ipa
-          if-no-files-found: error
-
-      - name: Archiv-Log bei Fehler hochladen
+          EOF
+          }
+          opts export
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/BetterVok.xcarchive" -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/export-export.plist" 2>&1 | tee -a "$RUNNER_TEMP/archive.log" | tail -30
+          cp "$RUNNER_TEMP/export/"*.ipa "$RUNNER_TEMP/out/BetterVok-$BUILD.ipa"
+          if [ "${{ steps.p.outputs.mode }}" = "upload" ]; then
+            opts upload
+            xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/BetterVok.xcarchive" -exportPath "$RUNNER_TEMP/upload" \
+              -exportOptionsPlist "$RUNNER_TEMP/export-upload.plist" \
+              -authenticationKeyPath "$KEY_PATH" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" 2>&1 | tee -a "$RUNNER_TEMP/archive.log" | tail -30
+            echo "Upload zu App Store Connect abgeschlossen (Verarbeitung dauert meist 5 bis 30 Minuten)."
+          fi
+          ls -la "$RUNNER_TEMP/out"
+      - name: Schlüssel vom Runner entfernen
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/sign/build.keychain-db" ] && security delete-keychain "$RUNNER_TEMP/sign/build.keychain-db" || true
+          rm -rf "$RUNNER_TEMP/sign"
+      - name: Protokoll bei Fehler
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: build-log
+          name: bettervok-log
           path: ${{ runner.temp }}/archive.log
+          retention-days: 3
           if-no-files-found: ignore
-
-      - name: GitHub-Release mit .ipa anlegen
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "bettervok-build-${{ github.run_number }}" out/better-vok.ipa --title "better/vok Build ${{ github.run_number }}" --notes "Automatisch gebaut aus ${{ github.sha }} (Exportart: ${METHOD})." --prerelease
+      - name: IPA bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: bettervok-ipa
+          path: ${{ runner.temp }}/out/*.ipa
+          retention-days: 3
+          if-no-files-found: error
