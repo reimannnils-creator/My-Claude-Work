@@ -186,6 +186,11 @@ final class LocalLLM: @unchecked Sendable {
 
     private func loadSync(path: String, contextLength: Int, preferGPU: Bool) throws -> LocalModelInfo {
         if loadedPath == path, let info, info.contextUsed == contextLength, backend != nil { return info }
+        // Offensichtlich zu große Modelle gar nicht erst laden (sonst beendet iOS die App).
+        if let attrs = try? FileManager.default.attributesOfItem(atPath: path), let n = attrs[.size] as? NSNumber,
+           n.intValue > Int(Double(MemoryInfo.physical) * 1.25) {
+            throw GGUFError.invalid("Das Modell (\(n.intValue / 1_000_000_000) GB) ist für den Arbeitsspeicher dieses Geräts viel zu groß. Bitte ein kleineres Modell wählen.")
+        }
         unloadSync()
         let g = try GGUFFile(path: path)
         let c = try ModelConfig(gguf: g)
@@ -346,3 +351,4 @@ final class LocalLLM: @unchecked Sendable {
         return stats
     }
 }
+
