@@ -18,7 +18,7 @@ let package = Package(
             targets: ["AppModule"],
             bundleIdentifier: "com.nilsreimann.lotse",
             teamIdentifier: "",
-            displayVersion: "1.0",
+            displayVersion: "1.1",
             bundleVersion: "1",
             appIcon: .asset("AppIcon"),
             accentColor: .asset("AccentColor"),
@@ -44,10 +44,17 @@ let package = Package(
             additionalInfoPlistContentFilePath: "Resources/AppInfo.plist"
         )
     ],
+    dependencies: [
+        // Apples Core-ML-Stable-Diffusion für die lokalen Bildmodelle (Version 1.1)
+        .package(url: "https://github.com/apple-aiml-research/ml-stable-diffusion.git", from: "1.1.0")
+    ],
     targets: [
         .executableTarget(
             name: "AppModule",
+            dependencies: [
+                .product(name: "StableDiffusion", package: "ml-stable-diffusion")
+            ],
             path: "."
         )
     ]
-)
+)
