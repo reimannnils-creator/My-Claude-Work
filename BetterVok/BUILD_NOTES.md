@@ -9,3 +9,5 @@ Die Commit-Nachricht bestimmt den Modus:
 
 Signiert wird über die App-Store-Connect-API ohne registrierte Geräte (wie bei Lotse).
 Bundle-ID: com.nilsreimann.bettervok
+
+- 24.11.2026: Upload-Build für App Store Connect (App-ID 6838849798).
