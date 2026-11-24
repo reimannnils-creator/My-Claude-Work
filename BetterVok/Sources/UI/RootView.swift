@@ -25,7 +25,19 @@ enum AppTab: Hashable {
 
 /// Tab-Leiste unten: Lernen, Tutor, Einstellungen.
 struct MainTabView: View {
-    @State private var tab: AppTab = .learn
+    @EnvironmentObject private var store: AppStore
+    @EnvironmentObject private var engineStore: EngineStore
+    @State private var tab: AppTab = MainTabView.startTab()
+    @State private var demoPlay: LessonPlay? = nil
+
+    /// Startreiter: normal „Lernen“, nur im Screenshot-Modus abweichend.
+    private static func startTab() -> AppTab {
+        switch DemoMode.screen {
+        case "tutor": return .tutor
+        case "settings": return .settings
+        default: return .learn
+        }
+    }
 
     var body: some View {
         TabView(selection: $tab) {
@@ -42,5 +54,15 @@ struct MainTabView: View {
                 .tag(AppTab.settings)
         }
         .tint(Theme.forest)
+        .fullScreenCover(item: $demoPlay) { request in
+            LessonView(course: request.course, lesson: request.lesson)
+                .environmentObject(store)
+                .environmentObject(engineStore)
+        }
+        .onAppear {
+            if DemoMode.screen == "lesson", demoPlay == nil, let next = store.nextLesson() {
+                demoPlay = LessonPlay(course: next.course, lesson: next.lesson)
+            }
+        }
     }
 }

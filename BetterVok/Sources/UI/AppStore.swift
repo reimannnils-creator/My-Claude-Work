@@ -69,6 +69,22 @@ final class AppStore: ObservableObject {
             completedLessonIDs = []
             lastCourseID = nil
         }
+
+        // Nur für Store-Screenshots (Startargument -BVDemo), sonst wirkungslos.
+        if let demo = DemoMode.screen {
+            if demo == "onboarding" {
+                profile.onboardingDone = false
+            } else {
+                profile.firstName = "Mia"
+                profile.onboardingDone = true
+                xp = 240
+                streak = 6
+                lastDay = nil
+                if let first = courses.first?.lessons.first {
+                    completedLessonIDs.insert(first.id)
+                }
+            }
+        }
     }
 
     static func makeSampleCourse() -> Course {
