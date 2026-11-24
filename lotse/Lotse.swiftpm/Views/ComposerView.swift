@@ -17,6 +17,7 @@ struct ComposerView: View {
     @FocusState private var focused: Bool
     @Namespace private var glass
     @State private var sendBounce = 0
+    @State private var showAutoChainSettings = false
 
     private var canSend: Bool {
         !session.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !session.draftAttachments.isEmpty
@@ -75,6 +76,7 @@ struct ComposerView: View {
                 HStack(spacing: 2) {
                     plusMenu
                     modelChip
+                    autoChainButton
                     if session.reasoning != .off {
                         reasoningChip
                             .transition(.scale(scale: 0.9).combined(with: .opacity))
@@ -93,6 +95,7 @@ struct ComposerView: View {
                 }
             }
             .animation(Theme.spring, value: session.reasoning)
+            .animation(Theme.spring, value: store.settings.autoChain.enabled)
             .animation(Theme.spring, value: session.conversation.activeSkillIDs)
         }
         .padding(.horizontal, 12)
@@ -148,6 +151,47 @@ struct ComposerView: View {
         .onChange(of: dictation.error) { _, e in
             if let e { store.show(e, symbol: "mic.slash", error: true) }
         }
+        .sheet(isPresented: $showAutoChainSettings) {
+            NavigationStack {
+                AutoChainSettingsView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) { Button("Fertig") { showAutoChainSettings = false } }
+                    }
+            }
+            .presentationDetents([.medium, .large])
+        }
+    }
+
+    /// „Nachdenken“: schaltet die dauerhafte Modellkette (Planer → Antwortmodell) ein und aus.
+    private var autoChainButton: some View {
+        let on = store.settings.autoChain.enabled
+        return Button {
+            store.settings.autoChain.enabled.toggle()
+            Haptics.select(store)
+            store.show(on ? "Modellkette aus" : "Modellkette an: erst planen, dann antworten", symbol: "brain")
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "brain")
+                    .font(.system(size: on ? 11 : 15, weight: .semibold))
+                if on {
+                    Text("Nachdenken")
+                        .font(Typo.footnoteMedium)
+                }
+            }
+            .foregroundStyle(on ? Theme.accent : Theme.inkSecondary)
+            .padding(.horizontal, on ? 10 : 6)
+            .frame(minWidth: 34, minHeight: 30)
+            .background(on ? Theme.accentSoft : Color.clear, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, 4)
+        .contextMenu {
+            Button { showAutoChainSettings = true } label: { Label("Modellkette einstellen …", systemImage: "slider.horizontal.3") }
+        }
+        .accessibilityLabel("Nachdenken mit Modellkette")
+        .accessibilityValue(on ? "An" : "Aus")
+        .accessibilityHint("Jede Nachricht wird zuerst geplant und dann beantwortet. Lange drücken für Einstellungen.")
     }
 
     @State private var dictationBase = ""
@@ -190,6 +234,9 @@ struct ComposerView: View {
                     Label("Denken", systemImage: "lightbulb")
                 }
                 .pickerStyle(.menu)
+                Button { showAutoChainSettings = true } label: {
+                    Label("Modellkette einstellen …", systemImage: "brain")
+                }
             }
         } label: {
             Image(systemName: "plus")

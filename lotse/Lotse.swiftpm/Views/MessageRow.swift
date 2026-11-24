@@ -451,6 +451,7 @@ struct ImageLoadingCard: View {
 struct ChainRunCard: View {
     var run: ChainRun
     @Environment(AppStore.self) private var store
+    @State private var expanded: Set<Int> = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -478,7 +479,24 @@ struct ChainRunCard: View {
                             if let m = s.modelLabel { Text("· \(m)").font(Typo.caption).foregroundStyle(Theme.inkTertiary).lineLimit(1) }
                         }
                         if !s.output.isEmpty && s.imageID == nil && i < run.steps.count - 1 {
-                            Text(s.output).font(Typo.caption).foregroundStyle(Theme.inkSecondary).lineLimit(3)
+                            let open = expanded.contains(i)
+                            Text(s.output)
+                                .font(Typo.caption)
+                                .foregroundStyle(Theme.inkSecondary)
+                                .lineLimit(open ? nil : 3)
+                                .textSelection(.enabled)
+                            if s.output.count > 160 {
+                                Button {
+                                    withAnimation(Theme.quick) {
+                                        if open { expanded.remove(i) } else { expanded.insert(i) }
+                                    }
+                                } label: {
+                                    Text(open ? "Weniger" : "Ganz anzeigen")
+                                        .font(Typo.caption.weight(.semibold))
+                                        .foregroundStyle(Theme.accent)
+                                }
+                                .buttonStyle(.plain)
+                            }
                         }
                     }
                 }

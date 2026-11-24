@@ -41,6 +41,7 @@ struct SettingsView: View {
 
             Section("Gespräche") {
                 nav("Antworten", "text.alignleft") { ResponseSettingsView() }
+                nav("Modellkette", "brain", detail: store.settings.autoChain.enabled ? "An" : "Aus") { AutoChainSettingsView() }
                 nav("Gedächtnis", "bookmark", detail: store.settings.memoryEnabled ? "\(store.memories.count)" : "Aus") { MemoryView() }
                 nav("Bilder", "photo", detail: store.imageEngineReady(store.settings.imageEngine) ? store.settings.imageEngine.shortName : "Einrichten") { ImageSettingsView() }
                 nav("Sprache & Stimme", "waveform") { VoiceSettingsView() }
