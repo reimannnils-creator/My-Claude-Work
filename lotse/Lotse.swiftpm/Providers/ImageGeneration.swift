@@ -71,6 +71,7 @@ enum ImageGenerator {
     static func generate(_ r: ImageRequest, engine: ImageEngine, provider: ProviderConfig?, apiKey: String?, model: String) async throws -> ImageResult {
         switch engine {
         case .apple: return try await apple(r)
+        case .local: return try await LocalImageEngine.generate(modelID: model, prompt: r.prompt)
         case .openai:
             let base = provider?.baseURL ?? ProviderKind.openai.defaultBaseURL
             return try await withModelFallback(model, engine: engine) { try await openAI(r, base: base, key: apiKey, model: $0) }
@@ -90,7 +91,7 @@ enum ImageGenerator {
     /// Kennt der Anbieter das eingestellte Modell nicht (mehr), probiert Lotse diese der Reihe nach.
     static func knownModels(_ engine: ImageEngine) -> [String] {
         switch engine {
-        case .apple: return []
+        case .apple, .local: return []
         case .openai: return ["gpt-image-2", "gpt-image-1.5", "gpt-image-1"]
         case .gemini: return ["gemini-3.1-flash-image", "gemini-3.1-flash-image-preview", "gemini-3-pro-image", "gemini-2.5-flash-image"]
         case .xai: return ["grok-imagine-image", "grok-imagine-image-quality", "grok-2-image"]
@@ -316,3 +317,4 @@ enum ImageCreatorSupport {
     static var supported: Bool { ImagePlaygroundViewController.isAvailable }
 }
 #endif
+

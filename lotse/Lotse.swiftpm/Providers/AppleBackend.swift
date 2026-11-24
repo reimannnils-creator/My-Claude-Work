@@ -62,6 +62,8 @@ struct AppleBackend: ChatBackend {
                     if enabledTools.contains("use_skill") { tools.append(FMSkillTool(run: executor)) }
                     if enabledTools.contains("calculate") { tools.append(FMCalculatorTool(run: executor)) }
                     if enabledTools.contains("ask_model") { tools.append(FMAskModelTool(run: executor)) }
+                    if enabledTools.contains("create_file") { tools.append(FMFileTool(run: executor)) }
+                    if enabledTools.contains("run_code") { tools.append(FMCodeTool(run: executor)) }
 
                     // Verlauf (ohne letzte Nutzernachricht) kompakt in die Anweisungen
                     var history: [String] = []
@@ -221,6 +223,38 @@ struct FMCalculatorTool: Tool {
 }
 
 @available(iOS 26.0, *)
+struct FMFileTool: Tool {
+    let name = "create_file"
+    let description = "Erstellt eine Datei (txt, md, csv, json, html oder pdf) mit dem vollständigen Inhalt und zeigt sie im Chat zum Öffnen und Teilen."
+    let run: ToolExecutorFn
+    @Generable
+    struct Arguments {
+        @Guide(description: "Dateiname mit Endung, z. B. Notizen.md")
+        var fileName: String
+        @Guide(description: "Kompletter Inhalt der Datei")
+        var content: String
+    }
+    func call(arguments: Arguments) async throws -> String {
+        await run(name, JSONValue.object(["name": .string(arguments.fileName), "content": .string(arguments.content)]).jsonString)
+    }
+}
+
+@available(iOS 26.0, *)
+struct FMCodeTool: Tool {
+    let name = "run_code"
+    let description = "Führt JavaScript-Code auf dem Gerät aus (ohne Netzwerk) und liefert die Ausgabe von console.log."
+    let run: ToolExecutorFn
+    @Generable
+    struct Arguments {
+        @Guide(description: "JavaScript-Code, Ausgaben mit console.log")
+        var code: String
+    }
+    func call(arguments: Arguments) async throws -> String {
+        await run(name, JSONValue.object(["code": .string(arguments.code)]).jsonString)
+    }
+}
+
+@available(iOS 26.0, *)
 struct FMAskModelTool: Tool {
     let name = "ask_model"
     let description = "Gibt eine schwierige Teilaufgabe an ein stärkeres Modell weiter und liefert dessen Ergebnis."
@@ -235,3 +269,4 @@ struct FMAskModelTool: Tool {
     }
 }
 #endif
+
