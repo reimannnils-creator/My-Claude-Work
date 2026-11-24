@@ -690,15 +690,18 @@ private struct ConfettiView: View {
 
     private let pieces: [Piece] = {
         let colors: [Color] = [Theme.gold, Theme.leaf, Theme.blue, Theme.forest, Theme.red]
-        return (0..<36).map { i in
-            Piece(id: i,
-                  x: CGFloat((i * 37) % 100) / 100,
-                  size: CGFloat(8 + (i * 7) % 8),
-                  delay: Double((i * 13) % 20) / 10,
-                  duration: 2.4 + Double((i * 11) % 15) / 10,
-                  rotation: Double((i * 53) % 360),
-                  color: colors[i % colors.count])
+        var result: [Piece] = []
+        for i in 0..<36 {
+            let x: CGFloat = CGFloat((i * 37) % 100) / 100
+            let size: CGFloat = CGFloat(8 + (i * 7) % 8)
+            let delay: Double = Double((i * 13) % 20) / 10
+            let duration: Double = 2.4 + Double((i * 11) % 15) / 10
+            let rotation: Double = Double((i * 53) % 360)
+            let color: Color = colors[i % colors.count]
+            result.append(Piece(id: i, x: x, size: size, delay: delay,
+                                duration: duration, rotation: rotation, color: color))
         }
+        return result
     }()
 
     var body: some View {
