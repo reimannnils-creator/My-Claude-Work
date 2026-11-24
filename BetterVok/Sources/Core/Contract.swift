@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 // ============================================================================
 // GEMEINSAMER VERTRAG zwischen KI-Schicht (Sources/AI) und App/UI (Sources/UI, Features).

@@ -28,7 +28,7 @@ targets:
       - package: MLXExamples
         product: MLXLMCommon
     info:
-      path: Resources/Info.plist
+      path: Info.plist
       properties:
         CFBundleDisplayName: better/vok
         UILaunchScreen: {}
