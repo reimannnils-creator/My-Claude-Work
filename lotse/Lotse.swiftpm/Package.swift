@@ -18,7 +18,7 @@ let package = Package(
             targets: ["AppModule"],
             bundleIdentifier: "com.nilsreimann.lotse",
             teamIdentifier: "",
-            displayVersion: "1.1",
+            displayVersion: "1.2",
             bundleVersion: "1",
             appIcon: .asset("AppIcon"),
             accentColor: .asset("AccentColor"),
