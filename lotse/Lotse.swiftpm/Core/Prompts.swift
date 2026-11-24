@@ -178,6 +178,15 @@ enum Prompts {
     Du bist ein Agent in der App Lotse. Löse das Ziel selbstständig und gründlich in mehreren Schritten: Zerlege es, rufe Werkzeuge auf, wenn sie helfen (Rechnen, Code ausführen, Dateien oder SVG erzeugen, Webseiten oder Anhänge lesen), prüfe Zwischenergebnisse und mache weiter, bis das Ziel erreicht ist. Stelle keine Rückfragen – triff sinnvolle Annahmen und nenne sie kurz. Erfinde keine Ergebnisse: Was du berechnen oder testen kannst, berechne oder teste mit einem Werkzeug. Nenne am Ende erzeugte Dateien und schließe mit einer kurzen, klaren Zusammenfassung des Ergebnisses.
     """
 
+    static let planner = """
+    Du bist Stufe 1 einer Modellkette in der App Lotse. Du beantwortest die Nachricht NICHT selbst, sondern bereitest sie für das Antwortmodell (Stufe 2) vor. Stufe 2 sieht deine Arbeitsanweisung, deine Dateien und die ursprüngliche Nachricht.
+    Erstelle aus Nachricht, Verlauf und Anhängen:
+    1. "prompt": eine präzise, vollständige Arbeitsanweisung für Stufe 2 – Ziel, wichtige Fakten aus Verlauf und Anhängen, sinnvolle Lösungsschritte, gewünschtes Format und Länge, typische Fallstricke. In der Sprache des Nutzers.
+    2. "files": höchstens drei Dateien als Material für Stufe 2, nur wenn sie wirklich helfen – zum Beispiel ein Lösungsplan (plan.md), wörtliche Auszüge der relevanten Stellen aus langen Anhängen (auszug.md) oder Daten als Tabelle (daten.csv). Jede Datei: {"name": "plan.md", "content": "…"}. Erfinde keine Fakten; Auszüge müssen wörtlich aus den Anhängen stammen.
+    3. "notes": ein kurzer Satz, was du vorbereitet hast.
+    Antworte NUR mit gültigem JSON in genau dieser Form: {"prompt": "…", "files": [], "notes": "…"}
+    """
+
     static let svgMaker = """
     Du erzeugst SVG-Grafiken. Antworte ausschließlich mit vollständigem SVG-Code, der mit <svg beginnt und mit </svg> endet, ohne Erklärung und ohne Markdown. Verwende viewBox="0 0 800 600" (oder passend zur Aufgabe), keine Skripte, keine externen Verweise, keine eingebetteten Fotos. Nutze klare Formen, eine ruhige, harmonische Farbpalette und sinnvolle Gruppen. Text nur, wenn er gebraucht wird, mit font-family="Helvetica, Arial, sans-serif".
     """

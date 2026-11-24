@@ -377,6 +377,20 @@ enum ToneStyle: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Einstellungen der dauerhaften Modellkette (Stufe 1 plant, Stufe 2 antwortet).
+struct AutoChainSettings: Codable, Equatable, Sendable {
+    /// An = jede Nutzernachricht läuft automatisch durch die Kette.
+    var enabled = false
+    /// Modell für Stufe 1 (Planer); nil = schnelles Modell.
+    var planner: ModelRef? = nil
+    /// Modell für Stufe 2 (Antwort); nil = Modell des Chats.
+    var answerer: ModelRef? = nil
+    var plannerThinking = true
+    var answererThinking = false
+    /// Stufe 1 darf Dateien (Plan, Auszüge, Daten) für Stufe 2 anlegen.
+    var plannerFiles = true
+}
+
 struct AppSettings: Codable, Equatable, Sendable {
     var onboardingDone = false
     var userName = ""
@@ -405,6 +419,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var codeRunEnabled = true
     var agentMaxSteps = 8
     var notifyWhenDone = true
+    /// Always-on-Modellkette: jede Nachricht läuft über Planer → Antwortmodell.
+    var autoChain = AutoChainSettings()
     var temperature: Double = 0.7
     var maxOutputTokens = 4096
     var reasoningDefault = false

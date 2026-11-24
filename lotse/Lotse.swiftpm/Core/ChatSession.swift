@@ -153,17 +153,134 @@ final class ChatSession: Identifiable {
             return
         }
         lastError = nil
-        let assistant = Message(role: .assistant, text: "", modelLabel: store.displayName(model), modelRef: model)
+        let useChain = store.settings.autoChain.enabled
+        let chainModels = autoChainModels(chat: model)
+        let shownModel = useChain ? chainModels.answerer : model
+        let label = useChain ? "Modellkette · \(store.displayName(chainModels.answerer))" : store.displayName(model)
+        let assistant = Message(role: .assistant, text: "", modelLabel: label, modelRef: shownModel)
         conversation.messages.append(assistant)
         let st = StreamState(messageID: assistant.id)
         streaming = st
         generationCount += 1
         // Cloud-Antworten dürfen kurz im Hintergrund weiterlaufen; lokale Modelle nutzen die GPU und pausieren dann.
-        if case .cloud = Backends.modelClass(model, store: store) { beginBackgroundWork() }
+        if case .cloud = Backends.modelClass(shownModel, store: store) { beginBackgroundWork() }
         if store.settings.notifyWhenDone { Task { await Notifier.requestIfUndetermined() } }
         task = Task { [weak self] in
-            await self?.runAgent(model: model, stream: st, alternatives: alternatives)
+            if useChain {
+                await self?.runAutoChain(planner: chainModels.planner, answerer: chainModels.answerer, stream: st, alternatives: alternatives)
+            } else {
+                await self?.runAgent(model: model, stream: st, alternatives: alternatives)
+            }
         }
+    }
+
+    // MARK: Modellkette (immer an)
+
+    /// Modelle der beiden Stufen: Einstellung, sonst schnelles Modell (Stufe 1) bzw. Chat-Modell (Stufe 2).
+    func autoChainModels(chat: ModelRef) -> (planner: ModelRef, answerer: ModelRef) {
+        let cfg = store.settings.autoChain
+        let answerer = cfg.answerer.flatMap { store.isUsable($0) ? $0 : nil } ?? chat
+        let planner = cfg.planner.flatMap { store.isUsable($0) ? $0 : nil }
+            ?? Backends.resolve(hint: .fast, current: answerer, store: store) ?? answerer
+        return (planner, answerer)
+    }
+
+    /// Stufe 1 plant (Arbeitsanweisung + Dateien), Stufe 2 antwortet mit diesem Material über die normale Agent-Schleife.
+    private func runAutoChain(planner: ModelRef, answerer: ModelRef, stream st: StreamState, alternatives: [String]) async {
+        let cfg = store.settings.autoChain
+        let question = conversation.messages.last { $0.role == .user && $0.id != st.messageID }
+        var run = ChainRun(chainID: ChatSession.autoChainID, chainName: "Modellkette", input: question?.text ?? "",
+                           steps: [ChainRun.StepResult(stepID: "plan", title: "Stufe 1 · Planen", modelLabel: store.displayName(planner), status: .running),
+                                   ChainRun.StepResult(stepID: "answer", title: "Stufe 2 · Antworten", modelLabel: store.displayName(answerer), status: .pending)])
+        st.chainRun = run
+        st.status = "Plant"
+
+        // Eingabe für Stufe 1: kurzer Verlauf, Nachricht, Anhänge
+        var input = ""
+        let history = conversation.messages.filter { m in
+            m.id != st.messageID && m.id != question?.id && (m.role == .user || m.role == .assistant) && !m.text.isEmpty
+        }.suffix(4)
+        if !history.isEmpty {
+            input += "Bisheriger Verlauf (Auszug):\n"
+            input += history.map { ($0.role == .user ? "Nutzer: " : "Assistent: ") + String($0.text.prefix(800)) }.joined(separator: "\n")
+            input += "\n\n"
+        }
+        input += "Nachricht des Nutzers:\n" + (question?.text ?? "")
+        for a in question?.attachments ?? [] {
+            if a.kind == .image {
+                input += "\n\n[Bild „\(a.filename)“]"
+                if let info = a.imageInfo, !info.isEmpty { input += " Inhalt laut Bilderkennung: \(info)" }
+                if let t = a.extractedText, !t.isEmpty { input += "\nErkannter Text:\n" + String(t.prefix(4000)) }
+            } else {
+                input += AttachmentText.block(a, budget: 12_000)
+            }
+        }
+        var system = Prompts.planner
+        if !cfg.plannerFiles { system += "\nLege keine Dateien an: \"files\" bleibt eine leere Liste." }
+
+        var plannerText = ""
+        let start = Date()
+        do {
+            let backend = try Backends.make(for: planner, store: store) { _, _ in "Werkzeuge sind in Stufe 1 nicht verfügbar." }
+            let req = ChatRequest(model: planner.modelID, system: system, messages: [ProviderMessage(role: .user, text: input)],
+                                  tools: [], temperature: 0.3, maxTokens: 3000,
+                                  reasoning: cfg.plannerThinking ? .medium : .off)
+            var header = false
+            for try await ev in backend.stream(req) {
+                try Task.checkCancellation()
+                switch ev {
+                case .text(let t): plannerText += t
+                case .reasoning(let r):
+                    if !header { st.reasoning += "Stufe 1 · Planen\n"; header = true }
+                    st.reasoning += r
+                case .status(let s): st.status = s
+                default: break
+                }
+            }
+        } catch is CancellationError {
+            run.steps[0].status = .failed
+            run.steps[0].output = "Abgebrochen."
+            st.chainRun = run
+            finish(st, stats: nil, error: nil, alternatives: alternatives)
+            return
+        } catch {
+            if Task.isCancelled {
+                run.steps[0].status = .failed
+                st.chainRun = run
+                finish(st, stats: nil, error: nil, alternatives: alternatives)
+                return
+            }
+            run.steps[0].status = .failed
+            run.steps[0].output = error.localizedDescription
+            st.chainRun = run
+            finish(st, stats: MessageStats(seconds: Date().timeIntervalSince(start)),
+                   error: "Stufe 1 (Planen) ist fehlgeschlagen: \(error.localizedDescription)", alternatives: alternatives)
+            return
+        }
+
+        // Ergebnis von Stufe 1 auswerten und Material-Dateien anlegen
+        let plan = AutoChainPlan.parse(plannerText, fallback: question?.text ?? "")
+        var names: [String] = []
+        var brief = "Arbeitsanweisung (vorbereitet von Stufe 1 der Modellkette):\n" + plan.prompt
+        for f in plan.files.prefix(cfg.plannerFiles ? 3 : 0) {
+            let format = FileFormat.normalize(nil, name: f.name)
+            if let saved = try? store.saveFile(name: f.name, format: format, content: f.content, conversationID: conversation.id) {
+                st.fileIDs.append(saved.id)
+                names.append(saved.name)
+            }
+            brief += "\n\n<datei name=\"\(f.name)\">\n\(String(f.content.prefix(20_000)))\n</datei>"
+        }
+        run.steps[0].output = plan.prompt + (names.isEmpty ? "" : "\n\nDateien für Stufe 2: " + names.joined(separator: ", "))
+        run.steps[0].status = .done
+        run.steps[1].status = .running
+        st.chainRun = run
+        st.status = nil
+        if !st.reasoning.isEmpty && !st.reasoning.hasSuffix("\n\n") { st.reasoning += "\n\n" }
+
+        // Stufe 2: normale Agent-Schleife mit dem Material aus Stufe 1
+        let answerReasoning: ReasoningLevel = cfg.answererThinking ? (reasoning == .off ? .medium : reasoning) : reasoning
+        await runAgent(model: answerer, stream: st, alternatives: alternatives,
+                       brief: brief, reasoningOverride: answerReasoning, reasoningHeader: "Stufe 2 · Antworten\n")
     }
 
     #if canImport(UIKit)
@@ -196,7 +313,8 @@ final class ChatSession: Identifiable {
         #endif
     }
 
-    private func runAgent(model: ModelRef, stream st: StreamState, alternatives: [String]) async {
+    private func runAgent(model: ModelRef, stream st: StreamState, alternatives: [String],
+                          brief: String? = nil, reasoningOverride: ReasoningLevel? = nil, reasoningHeader: String? = nil) async {
         let cls = Backends.modelClass(model, store: store)
         let allAttachments = conversation.messages.flatMap(\.attachments)
         let ctx = ToolContext(conversationID: conversation.id, currentModel: model, attachments: allAttachments, incognito: conversation.isIncognito)
@@ -212,6 +330,12 @@ final class ChatSession: Identifiable {
         }
         let system = Backends.systemPrompt(for: model, conversation: conversation, store: store, toolNames: specs.map(\.name))
         var messages = buildMessages(model: model, cls: cls, excluding: st.messageID)
+        // Modellkette: Arbeitsanweisung und Dateien aus Stufe 1 vor die letzte Nutzernachricht setzen
+        if let brief, let idx = messages.lastIndex(where: { $0.role == .user }) {
+            messages[idx].text = brief + "\n\n---\nUrsprüngliche Nachricht des Nutzers:\n" + messages[idx].text
+        }
+        let effectiveReasoning = reasoningOverride ?? reasoning
+        var headerShown = false
         var stats = MessageStats()
         let start = Date()
         let executor: ToolExecutorFn = { [weak self] name, args in
@@ -228,7 +352,7 @@ final class ChatSession: Identifiable {
                 try Task.checkCancellation()
                 let req = ChatRequest(model: model.modelID, system: system, messages: messages,
                                       tools: usesFrameworkTools ? [] : specs,
-                                      temperature: store.settings.temperature, maxTokens: maxTokens, reasoning: reasoning)
+                                      temperature: store.settings.temperature, maxTokens: maxTokens, reasoning: effectiveReasoning)
                 var roundText = ""
                 var calls: [ProviderToolCall] = []
                 var thinking: [ThinkingBlock] = []
@@ -250,6 +374,7 @@ final class ChatSession: Identifiable {
                             lastFlush = Date()
                         }
                     case .reasoning(let r):
+                        if let h = reasoningHeader, !headerShown { st.reasoning += h; headerShown = true }
                         st.reasoning += r
                     case .toolCall(let c):
                         calls.append(c)
@@ -318,6 +443,13 @@ final class ChatSession: Identifiable {
             streaming = nil
             task = nil
             return
+        }
+        // Modellkette: laufende Stufe abschließen
+        if var run = st.chainRun, run.chainID == ChatSession.autoChainID {
+            for k in run.steps.indices where run.steps[k].status == .running || run.steps[k].status == .pending {
+                run.steps[k].status = (error == nil && !Task.isCancelled && run.steps[k].status == .running) ? .done : .failed
+            }
+            st.chainRun = run
         }
         var m = conversation.messages[i]
         m.text = st.text.trimmingCharacters(in: .whitespacesAndNewlines)
