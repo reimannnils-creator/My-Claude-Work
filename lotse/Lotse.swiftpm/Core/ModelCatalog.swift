@@ -61,7 +61,61 @@ enum ModelCatalog {
         CatalogModel(id: "smollm3-3b-q4km", name: "SmolLM3 3B", publisher: "Hugging Face", params: "3 Mrd.", quant: "Q4_K_M",
                      repo: "unsloth/SmolLM3-3B-GGUF", filename: "SmolLM3-3B-Q4_K_M.gguf", sizeBytes: 1_915_306_528,
                      license: "Apache 2.0", summary: "Mehrsprachig (inkl. Deutsch) mit Denkmodus.",
-                     tags: ["Mehrsprachig"])
+                     tags: ["Mehrsprachig"]),
+
+        // Neu in 1.1 – kleine Helfer
+        CatalogModel(id: "gemma-3-270m-q8", name: "Gemma 3 270M", publisher: "Google", params: "0,27 Mrd.", quant: "Q8_0",
+                     repo: "unsloth/gemma-3-270m-it-GGUF", filename: "gemma-3-270m-it-Q8_0.gguf", sizeBytes: 291_546_144,
+                     license: "Gemma Terms", summary: "Winzig und blitzschnell. Für kurze Antworten, Umformulieren und Tests – nicht für schwierige Aufgaben.",
+                     tags: ["Schnell"]),
+        CatalogModel(id: "smollm2-360m-q8", name: "SmolLM2 360M Instruct", publisher: "Hugging Face", params: "0,36 Mrd.", quant: "Q8_0",
+                     repo: "bartowski/SmolLM2-360M-Instruct-GGUF", filename: "SmolLM2-360M-Instruct-Q8_0.gguf", sizeBytes: 386_405_280,
+                     license: "Apache 2.0", summary: "Sehr klein, offen trainiert, vor allem für Englisch. Läuft auch auf älteren Geräten.",
+                     tags: ["Schnell", "Englisch"]),
+
+        // Neu in 1.1 – stark für unterwegs
+        CatalogModel(id: "qwen3-4b-thinking-2507-q4km", name: "Qwen3 4B Thinking 2507", publisher: "Alibaba Qwen", params: "4 Mrd.", quant: "Q4_K_M",
+                     repo: "unsloth/Qwen3-4B-Thinking-2507-GGUF", filename: "Qwen3-4B-Thinking-2507-Q4_K_M.gguf", sizeBytes: 2_497_281_152,
+                     license: "Apache 2.0", summary: "Denkt immer erst nach, bevor es antwortet. Gut für Logik, Mathe und knifflige Aufgaben; die Antwort dauert dafür länger.",
+                     tags: ["Denken", "Stark"]),
+        CatalogModel(id: "qwen2.5-coder-7b-q4km", name: "Qwen2.5 Coder 7B Instruct", publisher: "Alibaba Qwen", params: "7,6 Mrd.", quant: "Q4_K_M",
+                     repo: "bartowski/Qwen2.5-Coder-7B-Instruct-GGUF", filename: "Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf", sizeBytes: 4_683_074_336,
+                     license: "Apache 2.0", summary: "Spezialist fürs Programmieren: schreibt, erklärt und repariert Code in vielen Sprachen. Groß – braucht viel freien Speicher.",
+                     tags: ["Code", "Groß"]),
+        CatalogModel(id: "mistral-7b-v0.3-q4km", name: "Mistral 7B Instruct v0.3", publisher: "Mistral AI", params: "7,2 Mrd.", quant: "Q4_K_M",
+                     repo: "bartowski/Mistral-7B-Instruct-v0.3-GGUF", filename: "Mistral-7B-Instruct-v0.3-Q4_K_M.gguf", sizeBytes: 4_372_812_000,
+                     license: "Apache 2.0", summary: "Der europäische Klassiker, gute Texte und solides Deutsch. Groß – langsamer als kleine Modelle.",
+                     tags: ["Mehrsprachig", "Groß"]),
+
+        // Neu in 1.1 – groß und langsam, dafür besonders klug
+        CatalogModel(id: "qwen3-8b-q4km", name: "Qwen3 8B", publisher: "Alibaba Qwen", params: "8,2 Mrd.", quant: "Q4_K_M",
+                     repo: "unsloth/Qwen3-8B-GGUF", filename: "Qwen3-8B-Q4_K_M.gguf", sizeBytes: 5_027_784_512,
+                     license: "Apache 2.0", summary: "Sehr gutes Deutsch, Denkmodus und Werkzeuge. Deutlich klüger als die kleinen Modelle, braucht aber ca. 5 GB und rechnet merklich langsamer.",
+                     tags: ["Denken", "Groß"]),
+        CatalogModel(id: "qwen2.5-7b-q4km", name: "Qwen2.5 7B Instruct", publisher: "Alibaba Qwen", params: "7,6 Mrd.", quant: "Q4_K_M",
+                     repo: "bartowski/Qwen2.5-7B-Instruct-GGUF", filename: "Qwen2.5-7B-Instruct-Q4_K_M.gguf", sizeBytes: 4_683_074_240,
+                     license: "Apache 2.0", summary: "Zuverlässiger Allrounder ohne Denkmodus, stark bei Texten und Werkzeugen. Groß und langsamer.",
+                     tags: ["Werkzeuge", "Groß"]),
+        CatalogModel(id: "llama-3.1-8b-q4km", name: "Llama 3.1 8B Instruct", publisher: "Meta", params: "8 Mrd.", quant: "Q4_K_M",
+                     repo: "bartowski/Meta-Llama-3.1-8B-Instruct-GGUF", filename: "Meta-Llama-3.1-8B-Instruct-Q4_K_M.gguf", sizeBytes: 4_920_739_232,
+                     license: "Llama 3.1 Community", summary: "Metas bewährtes Modell: ausgewogen, gute Allgemeinbildung, lange Texte. Groß und langsamer.",
+                     tags: ["Ausgewogen", "Groß"]),
+        CatalogModel(id: "hermes-3-llama-3.1-8b-q4km", name: "Hermes 3 (Llama 3.1 8B)", publisher: "Nous Research", params: "8 Mrd.", quant: "Q4_K_M",
+                     repo: "NousResearch/Hermes-3-Llama-3.1-8B-GGUF", filename: "Hermes-3-Llama-3.1-8B.Q4_K_M.gguf", sizeBytes: 4_920_733_824,
+                     license: "Llama 3.1 Community", summary: "Auf Anweisungen, Rollenspiel und Werkzeugaufrufe trainiert. Groß und langsamer.",
+                     tags: ["Werkzeuge", "Groß"]),
+        CatalogModel(id: "gemma-3-12b-q4km", name: "Gemma 3 12B", publisher: "Google", params: "12 Mrd.", quant: "Q4_K_M",
+                     repo: "unsloth/gemma-3-12b-it-GGUF", filename: "gemma-3-12b-it-Q4_K_M.gguf", sizeBytes: 7_300_778_336,
+                     license: "Gemma Terms", summary: "Googles starkes Mittelklasse-Modell mit hervorragendem Deutsch. Sehr groß (7,3 GB): läuft nur mit viel freiem Speicher und braucht Geduld.",
+                     tags: ["Mehrsprachig", "Sehr groß"]),
+        CatalogModel(id: "qwen2.5-14b-q4km", name: "Qwen2.5 14B Instruct", publisher: "Alibaba Qwen", params: "14,7 Mrd.", quant: "Q4_K_M",
+                     repo: "bartowski/Qwen2.5-14B-Instruct-GGUF", filename: "Qwen2.5-14B-Instruct-Q4_K_M.gguf", sizeBytes: 8_988_110_976,
+                     license: "Apache 2.0", summary: "Sehr starke Antworten, auch bei langen Aufgaben. Mit 9 GB für die meisten Geräte an der Grenze – rechnet sehr langsam.",
+                     tags: ["Stark", "Sehr groß"]),
+        CatalogModel(id: "qwen3-14b-q4km", name: "Qwen3 14B", publisher: "Alibaba Qwen", params: "14,8 Mrd.", quant: "Q4_K_M",
+                     repo: "unsloth/Qwen3-14B-GGUF", filename: "Qwen3-14B-Q4_K_M.gguf", sizeBytes: 9_001_753_984,
+                     license: "Apache 2.0", summary: "Das klügste Modell im Katalog: Denkmodus, Werkzeuge, sehr gutes Deutsch. Mit 9 GB nur für Geräte mit viel Speicher; Antworten dauern lange.",
+                     tags: ["Denken", "Sehr groß"])
     ]
 
     /// Lesbarer Name aus einer Modell-ID ("claude-sonnet-4-5-20250929" → "Claude Sonnet 4.5").
@@ -127,3 +181,4 @@ enum ModelCatalog {
         return out
     }
 }
+

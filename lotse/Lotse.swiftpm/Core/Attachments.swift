@@ -25,7 +25,10 @@ enum AttachmentProcessor {
         do { try jpeg.write(to: AppPaths.attachments.appendingPathComponent(stored), options: .atomic) } catch { return nil }
         let name = filename.lowercased().hasSuffix(".jpg") || filename.lowercased().hasSuffix(".jpeg") ? filename : ((filename as NSString).deletingPathExtension + ".jpg")
         var a = Attachment(kind: .image, filename: name, mime: "image/jpeg", storedName: stored, byteSize: jpeg.count)
-        if let cg = scaled.cgImage { a.extractedText = await recognizeText(cg) }
+        if let cg = scaled.cgImage {
+            a.extractedText = await recognizeText(cg)
+            a.imageInfo = await AttachmentAnalysis.analyzeImage(cg)
+        }
         return a
         #else
         return nil
@@ -47,12 +50,22 @@ enum AttachmentProcessor {
         do { try data.write(to: AppPaths.attachments.appendingPathComponent(stored), options: .atomic) } catch { return nil }
         if type.conforms(to: .pdf) {
             var a = Attachment(kind: .pdf, filename: filename, mime: "application/pdf", storedName: stored, byteSize: data.count)
-            let (text, pages) = pdfText(data)
+            let (text, pages) = await AttachmentAnalysis.pdfText(data)
             a.extractedText = text
             a.pageCount = pages
             return a
         }
-        if let text = decodeText(data) {
+        if OfficeText.extensions.contains(ext), let text = OfficeText.extract(data, ext: ext) {
+            return Attachment(kind: .text, filename: filename, mime: type.preferredMIMEType ?? "application/octet-stream", storedName: stored, byteSize: data.count, extractedText: text)
+        }
+        if ext == "rtf", let text = AttachmentAnalysis.rtfText(data) {
+            return Attachment(kind: .text, filename: filename, mime: "application/rtf", storedName: stored, byteSize: data.count, extractedText: text)
+        }
+        if ext == "html" || ext == "htm", let raw = decodeText(data) {
+            return Attachment(kind: .text, filename: filename, mime: "text/html", storedName: stored, byteSize: data.count, extractedText: HTMLText.extract(raw))
+        }
+        if var text = decodeText(data) {
+            if let hint = AttachmentAnalysis.tableHint(text, ext: ext) { text = hint + "\n" + text }
             return Attachment(kind: .text, filename: filename, mime: type.preferredMIMEType ?? "text/plain", storedName: stored, byteSize: data.count, extractedText: text)
         }
         return Attachment(kind: .file, filename: filename, mime: type.preferredMIMEType ?? "application/octet-stream", storedName: stored, byteSize: data.count)
@@ -124,3 +137,4 @@ enum AttachmentProcessor {
         ByteCountFormatter.string(fromByteCount: Int64(n), countStyle: .file)
     }
 }
+

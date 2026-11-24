@@ -328,6 +328,21 @@ enum BuiltIns {
             ChainStep(id: "s1", title: "Plan", model: .smart, prompt: "Erstelle einen realistischen Plan in Phasen mit Meilensteinen für dieses Ziel: {{input}}"),
             ChainStep(id: "s2", title: "Erster Schritt", model: .fast,
                       prompt: "Formuliere aus diesem Plan die allererste Aufgabe, die heute in unter 20 Minuten erledigt werden kann – konkret, mit Checkliste.\n\n{{step1}}")
+        ]),
+        chain("idea-pdf", "Idee → PDF-Dokument", "doc.richtext", "Schreibt ein gegliedertes Dokument und speichert es als PDF.", [
+            ChainStep(id: "s1", title: "Dokument schreiben", model: .smart,
+                      prompt: "Schreibe ein gut gegliedertes, vollständiges Dokument zu diesem Thema. Nutze Markdown: eine Überschrift (#), Zwischenüberschriften (##) und kurze Absätze oder Listen.\n\nThema: {{input}}"),
+            ChainStep(id: "s2", title: "Dokument", kind: .file, prompt: "{{step1}}", fileFormat: "pdf")
+        ]),
+        chain("data-agent", "Daten → Auswertung", "chart.bar", "Ein Agent rechnet mit Code, speichert eine CSV-Tabelle und fasst die Erkenntnisse zusammen.", [
+            ChainStep(id: "s1", title: "Agent wertet aus", kind: .agent, model: .smart,
+                      prompt: "Werte diese Daten aus. Rechne mit dem Werkzeug run_code, speichere die wichtigsten Ergebnisse mit create_file als CSV-Datei „Auswertung.csv“ und schließe mit einer kurzen Zusammenfassung der Erkenntnisse ab.\n\nDaten:\n{{input}}")
+        ]),
+        chain("describe-svg", "Beschreibung → SVG-Grafik", "photo.artframe", "Verfeinert deine Idee und zeichnet daraus eine Vektorgrafik.", [
+            ChainStep(id: "s1", title: "Motiv ausarbeiten", model: .fast,
+                      prompt: "Beschreibe dieses Motiv als einfache Vektorgrafik: wenige klare Formen, Farbpalette (Hex-Werte), Anordnung. Höchstens 80 Wörter.\n\nIdee: {{input}}"),
+            ChainStep(id: "s2", title: "Grafik", kind: .svg, model: .smart, prompt: "Zeichne diese Grafik als SVG:\n{{step1}}")
         ])
     ]
 }
+

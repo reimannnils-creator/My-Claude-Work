@@ -31,7 +31,8 @@ enum Backends {
                 guard AppleIntelligence.isAvailable else { throw ProviderError.unavailable(AppleIntelligence.statusText) }
                 var tools: Set<String> = []
                 if s.toolsEnabled {
-                    tools = ["generate_image", "calculate", "ask_model"]
+                    tools = ["generate_image", "calculate", "ask_model", "create_file"]
+                    if s.codeRunEnabled { tools.insert("run_code") }
                     if s.memoryEnabled { tools.formUnion(["remember", "search_memory"]) }
                     if store.skills.contains(where: \.enabled) { tools.insert("use_skill") }
                 }
@@ -186,3 +187,4 @@ enum Backends {
         return template
     }
 }
+

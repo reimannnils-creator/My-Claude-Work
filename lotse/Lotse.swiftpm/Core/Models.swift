@@ -140,6 +140,8 @@ struct Attachment: Codable, Identifiable, Equatable, Sendable {
     /// Extrahierter Text (PDF, Textdatei, OCR).
     var extractedText: String? = nil
     var pageCount: Int? = nil
+    /// Automatische Bildanalyse (Motive, Codes) für Modelle, die keine Bilder sehen können.
+    var imageInfo: String? = nil
 }
 
 struct ToolCallRecord: Codable, Identifiable, Equatable, Sendable {
@@ -168,6 +170,8 @@ struct Message: Codable, Identifiable, Equatable, Sendable {
     var attachments: [Attachment] = []
     /// IDs erzeugter Bilder (GeneratedImage.id)
     var imageIDs: [String] = []
+    /// IDs erzeugter Dateien (GeneratedFile.id) – optional, damit ältere Chats weiter laden.
+    var fileIDs: [String]? = nil
     var toolCalls: [ToolCallRecord] = []
     var createdAt: Date = Date()
     var modelLabel: String? = nil
@@ -233,7 +237,8 @@ struct Skill: Codable, Identifiable, Equatable, Sendable {
 }
 
 struct ChainStep: Codable, Identifiable, Equatable, Sendable {
-    enum Kind: String, Codable, CaseIterable, Sendable { case text, image }
+    /// text = Sprachmodell, image = Bild, agent = Agent mit Werkzeugen, file = Ergebnis als Datei speichern, svg = SVG-Grafik
+    enum Kind: String, Codable, CaseIterable, Sendable { case text, image, agent, file, svg }
     enum ModelHint: String, Codable, CaseIterable, Sendable { case current, fast, smart, local, apple }
     var id: String = UUID().uuidString
     var title: String
@@ -241,6 +246,18 @@ struct ChainStep: Codable, Identifiable, Equatable, Sendable {
     var model: ModelHint = .current
     var specificModel: ModelRef? = nil
     var prompt: String
+    /// Nur für Dateischritte: Format der Datei (txt, md, csv, json, html, pdf). Der Titel ist der Dateiname.
+    var fileFormat: String? = nil
+}
+
+/// Wiederkehrende Ausführung einer Kette: Lotse erinnert zur eingestellten Zeit, ein Tipp startet die Kette.
+struct ChainSchedule: Codable, Equatable, Sendable {
+    var hour: Int
+    var minute: Int
+    /// 1 = Sonntag … 7 = Samstag (Kalender-Wochentage); leer = täglich
+    var weekdays: [Int] = []
+    /// Eingabe, mit der die Kette startet
+    var input: String
 }
 
 struct Chain: Codable, Identifiable, Equatable, Sendable {
@@ -251,6 +268,7 @@ struct Chain: Codable, Identifiable, Equatable, Sendable {
     var steps: [ChainStep]
     var builtIn: Bool = false
     var createdAt: Date = Date()
+    var schedule: ChainSchedule? = nil
 }
 
 struct ChainRun: Codable, Equatable, Sendable {
@@ -259,6 +277,7 @@ struct ChainRun: Codable, Equatable, Sendable {
         var title: String
         var output: String = ""
         var imageID: String? = nil
+        var fileID: String? = nil
         var modelLabel: String? = nil
         var status: ToolCallRecord.Status = .running
     }
@@ -301,11 +320,12 @@ struct LocalModelEntry: Codable, Identifiable, Equatable, Sendable {
 // MARK: - Einstellungen
 
 enum ImageEngine: String, Codable, CaseIterable, Identifiable, Sendable {
-    case apple, openai, gemini, xai, openrouter
+    case apple, local, openai, gemini, xai, openrouter
     var id: String { rawValue }
     var displayName: String {
         switch self {
         case .apple: return "Image Playground (auf dem Gerät)"
+        case .local: return "Lokales Bildmodell (Stable Diffusion)"
         case .openai: return "OpenAI"
         case .gemini: return "Google Gemini"
         case .xai: return "xAI Grok"
@@ -315,6 +335,7 @@ enum ImageEngine: String, Codable, CaseIterable, Identifiable, Sendable {
     var shortName: String {
         switch self {
         case .apple: return "Auf dem Gerät"
+        case .local: return "Lokal"
         case .openai: return "OpenAI"
         case .gemini: return "Gemini"
         case .xai: return "Grok"
@@ -324,6 +345,7 @@ enum ImageEngine: String, Codable, CaseIterable, Identifiable, Sendable {
     var symbol: String {
         switch self {
         case .apple: return "apple.image.playground"
+        case .local: return "cpu"
         case .openai, .gemini, .xai, .openrouter: return "cloud"
         }
     }
@@ -377,7 +399,12 @@ struct AppSettings: Codable, Equatable, Sendable {
     var imageModelXAI = "grok-imagine-image"
     var imageModelOpenRouter = "google/gemini-3.1-flash-image-preview"
     var appleImageStyle = "illustration"
+    /// Aktives lokales Bildmodell (ID aus LocalImageCatalog)
+    var localImageModel = "sd15"
     var enhanceImagePrompts = true
+    var codeRunEnabled = true
+    var agentMaxSteps = 8
+    var notifyWhenDone = true
     var temperature: Double = 0.7
     var maxOutputTokens = 4096
     var reasoningDefault = false
@@ -398,3 +425,4 @@ struct AppSettings: Codable, Equatable, Sendable {
     var advancedSystemPrompt: String? = nil
     var appLock = false
 }
+

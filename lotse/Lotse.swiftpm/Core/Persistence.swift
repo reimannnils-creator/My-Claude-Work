@@ -21,6 +21,15 @@ enum AppPaths {
     static var conversations: URL { dir("Chats") }
     static var attachments: URL { dir("Anhaenge") }
     static var images: URL { dir("Bilder") }
+    static var files: URL { dir("Dateien") }
+    static var imageModels: URL {
+        let u = dir("Bildmodelle")
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var copy = u
+        try? copy.setResourceValues(values)
+        return u
+    }
     static var models: URL {
         let u = dir("Modelle")
         // Modelle nicht ins iCloud-Backup aufnehmen (mehrere GB)
@@ -140,3 +149,4 @@ final class AppLog: @unchecked Sendable {
     var all: [String] { lock.withLock { lines } }
     func clear() { lock.withLock { lines.removeAll() } }
 }
+

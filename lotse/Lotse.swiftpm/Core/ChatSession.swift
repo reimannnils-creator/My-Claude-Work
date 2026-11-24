@@ -4,6 +4,9 @@
 import Foundation
 import Observation
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 @MainActor
 @Observable
@@ -13,6 +16,7 @@ final class StreamState {
     var reasoning = ""
     var toolCalls: [ToolCallRecord] = []
     var imageIDs: [String] = []
+    var fileIDs: [String] = []
     var status: String?
     var startedAt = Date()
     var firstTokenAt: Date?
@@ -20,7 +24,7 @@ final class StreamState {
 
     init(messageID: String) { self.messageID = messageID }
 
-    var isThinking: Bool { text.isEmpty && imageIDs.isEmpty && chainRun == nil }
+    var isThinking: Bool { text.isEmpty && imageIDs.isEmpty && fileIDs.isEmpty && chainRun == nil }
 }
 
 @MainActor
@@ -134,6 +138,7 @@ final class ChatSession: Identifiable {
             }
             st.chainRun = outcome.run
             st.imageIDs = outcome.imageIDs
+            st.fileIDs = outcome.fileIDs
             st.text = outcome.finalText
             self.finish(st, stats: nil, error: outcome.run.steps.contains { $0.status == .failed } ? "Ein Schritt der Kette ist fehlgeschlagen." : nil, alternatives: [])
         }
@@ -153,9 +158,42 @@ final class ChatSession: Identifiable {
         let st = StreamState(messageID: assistant.id)
         streaming = st
         generationCount += 1
+        // Cloud-Antworten dürfen kurz im Hintergrund weiterlaufen; lokale Modelle nutzen die GPU und pausieren dann.
+        if case .cloud = Backends.modelClass(model, store: store) { beginBackgroundWork() }
+        if store.settings.notifyWhenDone { Task { await Notifier.requestIfUndetermined() } }
         task = Task { [weak self] in
             await self?.runAgent(model: model, stream: st, alternatives: alternatives)
         }
+    }
+
+    #if canImport(UIKit)
+    @ObservationIgnored private var backgroundID: UIBackgroundTaskIdentifier = .invalid
+    #endif
+
+    private func beginBackgroundWork() {
+        #if canImport(UIKit)
+        endBackgroundWork()
+        backgroundID = UIApplication.shared.beginBackgroundTask(withName: "lotse.answer") { [weak self] in
+            Task { @MainActor in self?.endBackgroundWork() }
+        }
+        #endif
+    }
+
+    private func endBackgroundWork() {
+        #if canImport(UIKit)
+        if backgroundID != .invalid {
+            UIApplication.shared.endBackgroundTask(backgroundID)
+            backgroundID = .invalid
+        }
+        #endif
+    }
+
+    private var appIsActive: Bool {
+        #if canImport(UIKit)
+        return UIApplication.shared.applicationState == .active
+        #else
+        return true
+        #endif
     }
 
     private func runAgent(model: ModelRef, stream st: StreamState, alternatives: [String]) async {
@@ -165,7 +203,11 @@ final class ChatSession: Identifiable {
         var specs = tools.specs(for: model, context: ctx, compact: cls.compact)
         if case .local = cls {
             // Kleine Modelle: nur wenige, wichtige Werkzeuge (kürzerer Prompt, weniger Fehlaufrufe)
-            let keep: Set<String> = ["generate_image", "calculate", "remember", "ask_model"]
+            var keep: Set<String> = ["generate_image", "calculate", "remember", "ask_model"]
+            // Größere lokale Modelle (ab ca. 1,8 GB) kommen mit mehr Werkzeugen zurecht.
+            if let entry = store.localModels.first(where: { $0.id == model.modelID }), entry.sizeBytes > 1_800_000_000 {
+                keep.formUnion(["create_file", "create_svg", "run_code", "read_attachment", "set_reminder"])
+            }
             specs = specs.filter { keep.contains($0.name) }
         }
         let system = Backends.systemPrompt(for: model, conversation: conversation, store: store, toolNames: specs.map(\.name))
@@ -262,11 +304,16 @@ final class ChatSession: Identifiable {
             withAnimation(.smooth) { st.imageIDs += result.imageIDs }
             Haptics.success(store)
         }
+        if !result.fileIDs.isEmpty {
+            withAnimation(.smooth) { st.fileIDs += result.fileIDs }
+            Haptics.success(store)
+        }
         st.status = nil
         return result.text
     }
 
     private func finish(_ st: StreamState, stats: MessageStats?, error: String?, alternatives: [String]) {
+        endBackgroundWork()
         guard let i = conversation.messages.firstIndex(where: { $0.id == st.messageID }) else {
             streaming = nil
             task = nil
@@ -277,6 +324,7 @@ final class ChatSession: Identifiable {
         m.reasoning = st.reasoning.isEmpty ? nil : st.reasoning
         m.toolCalls = st.toolCalls
         m.imageIDs = st.imageIDs
+        m.fileIDs = st.fileIDs.isEmpty ? nil : st.fileIDs
         m.chainRun = st.chainRun
         m.stats = stats
         m.error = error
@@ -286,7 +334,7 @@ final class ChatSession: Identifiable {
         }
         if let tps = stats?.tokensPerSecond, tps > 0 { m.stats?.tokensPerSecond = tps }
         else if let s = stats, let out = s.outputTokens, let secs = s.seconds, secs > 0 { m.stats?.tokensPerSecond = Double(out) / secs }
-        if m.text.isEmpty && m.imageIDs.isEmpty && error == nil && m.chainRun == nil {
+        if m.text.isEmpty && m.imageIDs.isEmpty && (m.fileIDs ?? []).isEmpty && error == nil && m.chainRun == nil {
             m.text = "_(keine Antwort)_"
         }
         conversation.messages[i] = m
@@ -298,6 +346,12 @@ final class ChatSession: Identifiable {
             Haptics.error(store)
         } else {
             Task { await afterReply() }
+        }
+        // Mitteilung, wenn die Antwort fertig wurde, während Lotse nicht im Vordergrund war.
+        if store.settings.notifyWhenDone, !appIsActive, !conversation.isIncognito {
+            let title = conversation.title == "Neuer Chat" ? "Antwort ist fertig" : conversation.title
+            let body = error ?? (m.text.isEmpty ? "Dein Ergebnis liegt bereit." : String(m.text.prefix(140)))
+            Task { await Notifier.notifyDone(title: title, body: body) }
         }
     }
 
@@ -405,6 +459,10 @@ final class ChatSession: Identifiable {
             if m.role == .assistant {
                 var t = m.text
                 if t.isEmpty && !m.imageIDs.isEmpty { t = "[Bild erzeugt]" }
+                let madeFiles = (m.fileIDs ?? []).compactMap { store.file($0)?.name }
+                if !madeFiles.isEmpty {
+                    t += (t.isEmpty ? "" : "\n") + madeFiles.map { "[Datei erstellt: \($0)]" }.joined(separator: "\n")
+                }
                 if m.error != nil && t.isEmpty { continue }
                 if !m.imageIDs.isEmpty {
                     let prompts = m.imageIDs.compactMap { store.image($0)?.prompt }.map { "[Erzeugtes Bild: \($0.prefix(200))]" }
@@ -422,8 +480,10 @@ final class ChatSession: Identifiable {
                 case .image:
                     if vision && imageMessageIDs.contains(m.id), let d = try? Data(contentsOf: url) {
                         images.append(BinaryPayload(data: d, mime: a.mime, name: a.filename))
-                    } else if let t = a.extractedText, !t.isEmpty {
-                        text += "\n\n[Bild „\(a.filename)“ – erkannter Text]\n" + String(t.prefix(budget))
+                    } else if (a.extractedText ?? "").isEmpty == false || (a.imageInfo ?? "").isEmpty == false {
+                        text += "\n\n[Bild „\(a.filename)“ – das Modell sieht das Bild nicht, hier die automatische Analyse]"
+                        if let info = a.imageInfo, !info.isEmpty { text += "\nInhalt (Bilderkennung): " + info }
+                        if let t = a.extractedText, !t.isEmpty { text += "\nErkannter Text:\n" + String(t.prefix(budget)) }
                     } else {
                         text += "\n\n[Bild „\(a.filename)“ angehängt – dieses Modell kann keine Bilder sehen]"
                     }
@@ -470,6 +530,11 @@ enum ToolLabels {
         case "calculate": return "Rechnet"
         case "current_datetime": return "Prüft Datum"
         case "fetch_url": return "Lädt Webseite"
+        case "create_file": return "Erstellt Datei"
+        case "create_svg": return "Zeichnet Grafik"
+        case "run_code": return "Führt Code aus"
+        case "set_reminder": return "Plant Erinnerung"
+        case "run_agent": return "Agent arbeitet"
         default: return "Arbeitet"
         }
     }
@@ -486,6 +551,11 @@ enum ToolLabels {
         case "calculate": return "Gerechnet"
         case "current_datetime": return "Datum geprüft"
         case "fetch_url": return "Webseite gelesen"
+        case "create_file": return "Datei erstellt"
+        case "create_svg": return "Grafik erstellt"
+        case "run_code": return "Code ausgeführt"
+        case "set_reminder": return "Erinnerung geplant"
+        case "run_agent": return "Agent fertig"
         default: return name
         }
     }
@@ -502,6 +572,11 @@ enum ToolLabels {
         case "calculate": return "function"
         case "current_datetime": return "calendar"
         case "fetch_url": return "globe"
+        case "create_file": return "doc.badge.plus"
+        case "create_svg": return "photo.artframe"
+        case "run_code": return "curlybraces"
+        case "set_reminder": return "bell"
+        case "run_agent": return "sparkles"
         default: return "gearshape"
         }
     }
@@ -553,3 +628,4 @@ final class SessionManager {
         if current.id == id { newChat() }
     }
 }
+

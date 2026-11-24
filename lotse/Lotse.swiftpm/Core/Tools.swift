@@ -13,6 +13,7 @@ struct ToolContext {
 struct ToolResult: Sendable {
     var text: String
     var imageIDs: [String] = []
+    var fileIDs: [String] = []
     var isError = false
 }
 
@@ -21,7 +22,7 @@ final class ToolBox {
     let store: AppStore
     init(store: AppStore) { self.store = store }
 
-    static let names = ["generate_image", "remember", "forget", "search_memory", "use_skill", "ask_model", "run_chain", "read_attachment", "calculate", "current_datetime", "fetch_url"]
+    static let names = ["generate_image", "create_file", "create_svg", "run_code", "set_reminder", "run_agent", "remember", "forget", "search_memory", "use_skill", "ask_model", "run_chain", "read_attachment", "calculate", "current_datetime", "fetch_url"]
 
     /// Werkzeugliste passend zu Modell und Einstellungen.
     func specs(for model: ModelRef?, context: ToolContext, compact: Bool) -> [ToolSpec] {
@@ -38,6 +39,43 @@ final class ToolBox {
                                         "style": imageStyles,
                                         "aspect": ["type": "string", "enum": ["square", "portrait", "landscape"], "description": "Seitenverhältnis"]],
                          "required": ["prompt"]]))
+        out.append(ToolSpec(name: "create_file",
+            description: "Erstellt eine Datei (txt, md, csv, json, html, svg oder pdf) mit dem vollständigen Inhalt. Sie erscheint im Chat zum Öffnen und Teilen. Bei pdf wird der Text (Markdown-Überschriften und Listen werden gesetzt) in ein mehrseitiges PDF umgewandelt.",
+            parameters: ["type": "object",
+                         "properties": ["name": ["type": "string", "description": "Dateiname, z. B. Einkaufsliste.csv"],
+                                        "content": ["type": "string", "description": "Kompletter Inhalt der Datei"],
+                                        "format": ["type": "string", "enum": ["txt", "md", "csv", "json", "html", "svg", "pdf"], "description": "Dateiformat (sonst aus der Endung des Namens)"]],
+                         "required": ["name", "content"]]))
+        out.append(ToolSpec(name: "create_svg",
+            description: "Erzeugt eine Vektorgrafik (SVG) und zeigt sie im Chat mit Vorschau und Export. Schreibe vollständigen SVG-Code mit viewBox, ohne Skripte und ohne externe Verweise.",
+            parameters: ["type": "object",
+                         "properties": ["svg": ["type": "string", "description": "Vollständiger SVG-Code, beginnend mit <svg und endend mit </svg>"],
+                                        "title": ["type": "string", "description": "Kurzer Titel der Grafik"]],
+                         "required": ["svg"]]))
+        if s.codeRunEnabled {
+            out.append(ToolSpec(name: "run_code",
+                description: "Führt JavaScript auf dem Gerät aus (ohne Netzwerk, ohne Dateizugriff, höchstens 8 Sekunden) und liefert die Ausgabe. Nutze console.log für Ausgaben. Gut zum Rechnen, Umformen von Daten, Testen von Algorithmen.",
+                parameters: ["type": "object",
+                             "properties": ["code": ["type": "string", "description": "JavaScript-Code (ES2020), Ausgaben mit console.log"]],
+                             "required": ["code"]]))
+        }
+        if !compact {
+            out.append(ToolSpec(name: "set_reminder",
+                description: "Plant eine lokale Mitteilung (Erinnerung) auf diesem Gerät. Entweder in 'minutes' Minuten oder zu einem Zeitpunkt 'at' (ISO 8601, z. B. 2026-12-24T18:00).",
+                parameters: ["type": "object",
+                             "properties": ["title": ["type": "string", "description": "Kurzer Titel der Erinnerung"],
+                                            "message": ["type": "string", "description": "Optionaler Text"],
+                                            "minutes": ["type": "integer", "description": "Minuten ab jetzt"],
+                                            "at": ["type": "string", "description": "Zeitpunkt in ISO 8601, lokale Zeit"]],
+                             "required": ["title"]]))
+        }
+        if context.depth == 0 && !compact {
+            out.append(ToolSpec(name: "run_agent",
+                description: "Startet einen Agenten, der ein mehrschrittiges Ziel selbstständig mit Werkzeugen (Rechnen, Code, Dateien, SVG, Webseiten, Anhänge) bearbeitet und das Ergebnis samt erzeugter Dateien liefert. Für größere Aufgaben, die mehrere Werkzeuge nacheinander brauchen.",
+                parameters: ["type": "object",
+                             "properties": ["goal": ["type": "string", "description": "Vollständiges Ziel mit allem nötigen Kontext"]],
+                             "required": ["goal"]]))
+        }
         if s.memoryEnabled && !context.incognito {
             out.append(ToolSpec(name: "remember",
                 description: "Speichert eine dauerhafte Information über den Nutzer (Vorlieben, Projekte, Personen, Ziele), wenn er darum bittet oder sie für künftige Gespräche klar nützlich ist. Keine sensiblen Daten wie Passwörter oder Kontonummern.",
@@ -74,9 +112,10 @@ final class ToolBox {
         }
         if !context.attachments.isEmpty {
             out.append(ToolSpec(name: "read_attachment",
-                description: "Liest den Text eines hochgeladenen Anhangs (auch Teile, die nicht im Chat stehen).",
+                description: "Liest den Text eines hochgeladenen Anhangs (auch Teile, die nicht im Chat stehen). Mit 'query' sucht es Stellen im Anhang und liefert die Treffer samt Umgebung – ideal für lange Dokumente.",
                 parameters: ["type": "object",
                              "properties": ["name": ["type": "string", "description": "Dateiname"],
+                                            "query": ["type": "string", "description": "Optional: Suchbegriff, liefert nur die Fundstellen"],
                                             "start": ["type": "integer", "description": "Startzeichen (Standard 0)"],
                                             "length": ["type": "integer", "description": "Anzahl Zeichen (Standard 12000)"]],
                              "required": ["name"]]))
@@ -104,6 +143,16 @@ final class ToolBox {
         switch name {
         case "generate_image":
             return await generateImage(args, context: context)
+        case "create_file":
+            return createFile(args, context: context)
+        case "create_svg":
+            return createSVG(args, context: context)
+        case "run_code":
+            return await runCode(args)
+        case "set_reminder":
+            return await setReminder(args)
+        case "run_agent":
+            return await runAgent(args, context: context)
         case "remember":
             guard let fact = args["fact"]?.string, !fact.isEmpty else { return ToolResult(text: "Fehler: 'fact' fehlt.", isError: true) }
             guard store.settings.memoryEnabled else { return ToolResult(text: "Das Gedächtnis ist in den Einstellungen ausgeschaltet.", isError: true) }
@@ -138,13 +187,25 @@ final class ToolBox {
             }
             let runner = ChainRunner(store: store)
             let result = await runner.run(chain, input: args["input"]?.string ?? "", conversationID: context.conversationID, currentModel: context.currentModel) { _ in }
-            return ToolResult(text: result.finalText.isEmpty ? "Die Kette hat kein Textergebnis geliefert." : result.finalText, imageIDs: result.imageIDs)
+            return ToolResult(text: result.finalText.isEmpty ? "Die Kette hat kein Textergebnis geliefert." : result.finalText, imageIDs: result.imageIDs, fileIDs: result.fileIDs)
         case "read_attachment":
             let n = (args["name"]?.string ?? "").lowercased()
             guard let a = context.attachments.first(where: { $0.filename.lowercased() == n }) ?? context.attachments.first(where: { $0.filename.lowercased().contains(n) }) ?? context.attachments.first else {
                 return ToolResult(text: "Kein Anhang gefunden.", isError: true)
             }
             let text = a.extractedText ?? ""
+            if let q = args["query"]?.string?.trimmingCharacters(in: .whitespacesAndNewlines), !q.isEmpty {
+                var hits: [String] = []
+                var searchRange = text.startIndex..<text.endIndex
+                while hits.count < 6, let r = text.range(of: q, options: [.caseInsensitive, .diacriticInsensitive], range: searchRange) {
+                    let lo = text.index(r.lowerBound, offsetBy: -300, limitedBy: text.startIndex) ?? text.startIndex
+                    let hi = text.index(r.upperBound, offsetBy: 500, limitedBy: text.endIndex) ?? text.endIndex
+                    hits.append("…" + String(text[lo..<hi]) + "…")
+                    searchRange = hi..<text.endIndex
+                }
+                if hits.isEmpty { return ToolResult(text: "Keine Treffer für „\(q)“ in \(a.filename).") }
+                return ToolResult(text: "\(hits.count) Treffer für „\(q)“ in \(a.filename):\n\n" + hits.joined(separator: "\n\n---\n\n"))
+            }
             let start = max(0, args["start"]?.int ?? 0)
             let len = min(max(500, args["length"]?.int ?? 12000), 40000)
             guard start < text.count else { return ToolResult(text: "Ende des Anhangs erreicht (\(text.count) Zeichen).") }
@@ -192,10 +253,77 @@ final class ToolBox {
         }
     }
 
+    // MARK: Dateien, SVG, Code, Erinnerungen, Agent
+
+    private func createFile(_ args: JSONValue, context: ToolContext) -> ToolResult {
+        let name = (args["name"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let content = args["content"]?.string ?? ""
+        guard !name.isEmpty, !content.isEmpty else { return ToolResult(text: "Fehler: 'name' und 'content' werden gebraucht.", isError: true) }
+        let format = FileFormat.normalize(args["format"]?.string, name: name)
+        do {
+            let f = try store.saveFile(name: name, format: format, content: content, conversationID: context.conversationID)
+            store.show("Datei erstellt", symbol: "doc.badge.plus")
+            return ToolResult(text: "Die Datei „\(f.name)“ (\(FileFormat.label(f.format)), \(Fmt.bytes(f.byteSize))) wurde erstellt und erscheint im Chat zum Öffnen und Teilen. Antworte kurz und gib den Inhalt nicht noch einmal aus.", fileIDs: [f.id])
+        } catch {
+            return ToolResult(text: error.localizedDescription, isError: true)
+        }
+    }
+
+    private func createSVG(_ args: JSONValue, context: ToolContext) -> ToolResult {
+        let svg = args["svg"]?.string ?? args["code"]?.string ?? ""
+        guard !svg.isEmpty else { return ToolResult(text: "Fehler: 'svg' fehlt.", isError: true) }
+        let title = (args["title"]?.string ?? "Grafik").trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            let f = try store.saveFile(name: title.isEmpty ? "Grafik" : title, format: "svg", content: svg, conversationID: context.conversationID)
+            return ToolResult(text: "Die SVG-Grafik „\(f.name)“ wurde erstellt und wird dem Nutzer bereits als Vorschau angezeigt (Export und Teilen sind möglich). Antworte kurz und biete eine konkrete Variation an.", fileIDs: [f.id])
+        } catch {
+            return ToolResult(text: error.localizedDescription + " Korrigiere den SVG-Code und rufe das Werkzeug erneut auf.", isError: true)
+        }
+    }
+
+    private func runCode(_ args: JSONValue) async -> ToolResult {
+        guard store.settings.codeRunEnabled else { return ToolResult(text: "Die Codeausführung ist in den Einstellungen ausgeschaltet.", isError: true) }
+        let code = args["code"]?.string ?? ""
+        guard !code.isEmpty else { return ToolResult(text: "Fehler: 'code' fehlt.", isError: true) }
+        let o = await CodeRunner.runJavaScript(code)
+        return ToolResult(text: "Ausgabe (JavaScript, auf dem Gerät ausgeführt):\n" + o.text, isError: o.isError)
+    }
+
+    private func setReminder(_ args: JSONValue) async -> ToolResult {
+        let title = (args["title"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return ToolResult(text: "Fehler: 'title' fehlt.", isError: true) }
+        var seconds: TimeInterval?
+        if let m = args["minutes"]?.double, m > 0 { seconds = m * 60 }
+        else if let at = args["at"]?.string, let d = Notifier.parseDate(at) { seconds = d.timeIntervalSinceNow }
+        guard let secs = seconds, secs > 0 else { return ToolResult(text: "Fehler: Gib 'minutes' (Minuten ab jetzt) oder einen Zeitpunkt in der Zukunft in 'at' an (ISO 8601).", isError: true) }
+        guard secs < 60 * 60 * 24 * 365 else { return ToolResult(text: "Fehler: Der Zeitpunkt liegt zu weit in der Zukunft.", isError: true) }
+        let ok = await Notifier.schedule(title: title, body: args["message"]?.string ?? "", after: secs)
+        guard ok else { return ToolResult(text: "Mitteilungen sind für Lotse nicht erlaubt. Der Nutzer kann sie unter Einstellungen → Mitteilungen aktivieren.", isError: true) }
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "de_DE")
+        f.dateFormat = "EEEE, d. MMMM, HH:mm 'Uhr'"
+        store.show("Erinnerung geplant", symbol: "bell")
+        return ToolResult(text: "Erinnerung „\(title)“ ist geplant für \(f.string(from: Date().addingTimeInterval(secs))).")
+    }
+
+    private func runAgent(_ args: JSONValue, context: ToolContext) async -> ToolResult {
+        let goal = args["goal"]?.string ?? ""
+        guard !goal.isEmpty else { return ToolResult(text: "Fehler: 'goal' fehlt.", isError: true) }
+        guard let ref = context.currentModel ?? store.effectiveDefaultModel else { return ToolResult(text: "Kein Modell eingerichtet.", isError: true) }
+        let runner = AgentRunner(store: store)
+        let o = await runner.run(goal: goal, model: ref, conversationID: context.conversationID, attachments: context.attachments, maxRounds: store.settings.agentMaxSteps)
+        var text = "Agent fertig (\(o.toolSteps) Werkzeugaufrufe)."
+        if !o.fileIDs.isEmpty { text += " Erzeugte Dateien werden im Chat angezeigt." }
+        text += "\n" + (o.text.isEmpty ? "(keine Textantwort)" : o.text)
+        if let e = o.error { text += "\nHinweis: \(e)" }
+        return ToolResult(text: text, imageIDs: o.imageIDs, fileIDs: o.fileIDs, isError: o.error != nil && o.text.isEmpty)
+    }
+
     func imageBackend() -> (ProviderConfig?, String?, String) {
         let s = store.settings
         switch s.imageEngine {
         case .apple: return (nil, nil, "")
+        case .local: return (nil, nil, s.localImageModel)
         case .openai:
             let p = store.firstProvider(of: .openai)
             return (p, p.flatMap { store.apiKey(for: $0) }, s.imageModelOpenAI)
@@ -265,3 +393,4 @@ enum HTMLText {
         return s.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
+

@@ -14,6 +14,7 @@ final class AppStore {
     var providers: [ProviderConfig] = []
     var localModels: [LocalModelEntry] = []
     var images: [GeneratedImage] = []
+    var files: [GeneratedFile] = []
     var settings = AppSettings() { didSet { if settings != oldValue { saveSettings() } } }
 
     /// Aktuell geöffneter Chat (nil = neuer, noch leerer Chat).
@@ -47,6 +48,8 @@ final class AppStore {
         providers = JSONStore.load([ProviderConfig].self, from: AppPaths.state.appendingPathComponent("providers.json")) ?? []
         localModels = JSONStore.load([LocalModelEntry].self, from: AppPaths.state.appendingPathComponent("localmodels.json")) ?? []
         images = JSONStore.load([GeneratedImage].self, from: AppPaths.state.appendingPathComponent("images.json")) ?? []
+        files = (JSONStore.load([GeneratedFile].self, from: AppPaths.state.appendingPathComponent("files.json")) ?? [])
+            .filter { FileManager.default.fileExists(atPath: AppPaths.files.appendingPathComponent($0.storedName).path) }
         let storedSkills = JSONStore.load([Skill].self, from: AppPaths.state.appendingPathComponent("skills.json"))
         skills = BuiltIns.mergeSkills(stored: storedSkills)
         let storedChains = JSONStore.load([Chain].self, from: AppPaths.state.appendingPathComponent("chains.json"))
@@ -186,6 +189,7 @@ final class AppStore {
     func imageEngineReady(_ e: ImageEngine) -> Bool {
         switch e {
         case .apple: return ImageGenerator.appleAvailable
+        case .local: return !LocalImageCatalog.installed().isEmpty
         case .openai: return firstProvider(of: .openai) != nil
         case .gemini: return firstProvider(of: .gemini) != nil
         case .xai: return firstProvider(of: .xai) != nil
@@ -311,3 +315,4 @@ final class AppStore {
         return url
     }
 }
+
