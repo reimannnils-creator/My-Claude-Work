@@ -109,6 +109,7 @@ struct AssistantMessage: View {
         let reasoning = st?.reasoning ?? (message.reasoning ?? "")
         let toolCalls = st?.toolCalls ?? message.toolCalls
         let images = st?.imageIDs ?? message.imageIDs
+        let files = st?.fileIDs ?? (message.fileIDs ?? [])
         let chain = st?.chainRun ?? message.chainRun
         let runningImage = toolCalls.last(where: { $0.name == "generate_image" && ($0.status == .running || $0.status == .pending) })
         VStack(alignment: .leading, spacing: 12) {
@@ -138,6 +139,9 @@ struct AssistantMessage: View {
             }
             if !images.isEmpty {
                 GeneratedImagesGrid(ids: images)
+            }
+            if !files.isEmpty {
+                GeneratedFilesList(ids: files)
             }
             if let err = message.error, st == nil {
                 ErrorBanner(text: err) {
@@ -602,3 +606,4 @@ final class ImageCacheStore {
     }
 }
 #endif
+

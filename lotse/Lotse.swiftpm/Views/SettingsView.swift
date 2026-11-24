@@ -246,6 +246,18 @@ struct ImageSettingsView: View {
                     }
                     .pickerStyle(.segmented)
                 }
+            case .local:
+                Section {
+                    NavigationLink { LocalImageModelsView() } label: {
+                        HStack {
+                            Text("Bildmodelle verwalten")
+                            Spacer()
+                            Text(LocalImageCatalog.model(store.settings.localImageModel).flatMap { LocalImageCatalog.isInstalled($0) ? $0.name : nil } ?? "Keins geladen")
+                                .foregroundStyle(Theme.inkTertiary)
+                                .lineLimit(1)
+                        }
+                    }
+                } header: { Text("Modell") }
             case .openai: imageModelSection($store.settings.imageModelOpenAI, engine: .openai)
             case .gemini: imageModelSection($store.settings.imageModelGemini, engine: .gemini)
             case .xai: imageModelSection($store.settings.imageModelXAI, engine: .xai)
@@ -292,6 +304,7 @@ struct ImageSettingsView: View {
     private var engineHint: String {
         switch store.settings.imageEngine {
         case .apple: return ImageGenerator.appleAvailable ? "Privat auf dem Gerät, ohne Kosten. Stile: Illustration, Animation, Skizze." : "Image Playground ist auf diesem Gerät nicht verfügbar."
+        case .local: return LocalImageCatalog.installed().isEmpty ? "Lade ein Stable-Diffusion-Modell herunter. Danach entstehen Bilder privat auf dem Gerät, ohne Internet." : "Stable Diffusion läuft privat auf dem Gerät, ohne Internet. Bilder sind quadratisch."
         case .openai: return store.firstProvider(of: .openai) == nil ? "Benötigt einen OpenAI-Schlüssel (Anbieter)." : "Nutzt deinen OpenAI-Schlüssel."
         case .gemini: return store.firstProvider(of: .gemini) == nil ? "Benötigt einen Google-Gemini-Schlüssel (Anbieter)." : "Nutzt deinen Gemini-Schlüssel."
         case .xai: return store.firstProvider(of: .xai) == nil ? "Benötigt einen xAI-Schlüssel (Anbieter)." : "Nutzt deinen xAI-Schlüssel."
@@ -308,12 +321,23 @@ struct ToolSettingsView: View {
             Section {
                 Toggle("Werkzeuge erlauben", isOn: $store.settings.toolsEnabled)
             } footer: {
-                Text("Die KI darf selbst Bilder erzeugen, rechnen, sich Dinge merken, Skills laden und andere Modelle fragen.")
+                Text("Die KI darf selbst Bilder, Dateien und SVG-Grafiken erzeugen, rechnen, Code ausführen, Erinnerungen planen, sich Dinge merken, Skills laden, Agenten starten und andere Modelle fragen.")
             }
             Section {
                 Toggle("Webseiten abrufen", isOn: $store.settings.webFetchEnabled)
             } footer: {
                 Text("Erlaubt der KI, eine Adresse zu öffnen, wenn du sie nennst. Ausgeschaltet bleibt alles ohne Internetzugriff durch die KI.")
+            }
+            Section {
+                Toggle("Code ausführen (JavaScript)", isOn: $store.settings.codeRunEnabled)
+                Stepper("Agent: höchstens \(store.settings.agentMaxSteps) Runden", value: $store.settings.agentMaxSteps, in: 2...16)
+            } footer: {
+                Text("Code läuft isoliert auf dem Gerät – ohne Netzwerk und ohne Zugriff auf deine Dateien, höchstens 8 Sekunden. Ein Agent plant mehrere Schritte selbst und nutzt dabei die Werkzeuge; die Rundenzahl begrenzt seinen Aufwand.")
+            }
+            Section {
+                Toggle("Melden, wenn eine Antwort fertig ist", isOn: $store.settings.notifyWhenDone)
+            } footer: {
+                Text("Wenn Lotse im Hintergrund eine längere Antwort fertigstellt, erscheint eine Mitteilung. Lotse fragt dafür einmal um Erlaubnis. Erinnerungen und Ketten-Zeitpläne nutzen dieselbe Erlaubnis.")
             }
             Section("Verfügbare Werkzeuge") {
                 ForEach(ToolBox.names, id: \.self) { n in
@@ -546,3 +570,4 @@ struct LotseMark: View {
         Jelly(size: size, mood: mood)
     }
 }
+

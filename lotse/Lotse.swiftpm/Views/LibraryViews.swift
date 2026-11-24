@@ -327,10 +327,10 @@ struct ChainsView: View {
                     .accessibilityLabel("\(c.name) ausführen")
                     .contextMenu {
                         Button { editing = c } label: { Label("Bearbeiten", systemImage: "pencil") }
-                        Button(role: .destructive) { store.chains.removeAll { $0.id == c.id }; store.saveChains() } label: { Label("Löschen", systemImage: "trash") }
+                        Button(role: .destructive) { deleteChain(c) } label: { Label("Löschen", systemImage: "trash") }
                     }
                     .swipeActions {
-                        Button(role: .destructive) { store.chains.removeAll { $0.id == c.id }; store.saveChains() } label: { Label("Löschen", systemImage: "trash") }
+                        Button(role: .destructive) { deleteChain(c) } label: { Label("Löschen", systemImage: "trash") }
                         Button { editing = c } label: { Label("Bearbeiten", systemImage: "pencil") }.tint(Theme.accent)
                     }
                 }
@@ -351,6 +351,12 @@ struct ChainsView: View {
         }
         .sheet(item: $editing) { c in NavigationStack { ChainEditor(chain: c) } }
     }
+
+    private func deleteChain(_ c: Chain) {
+        store.chains.removeAll { $0.id == c.id }
+        store.saveChains()
+        Task { await Notifier.cancel(prefix: "chain-\(c.id)") }
+    }
 }
 
 struct ChainEditor: View {
@@ -370,15 +376,22 @@ struct ChainEditor: View {
                     Picker("Art", selection: $step.kind) {
                         Text("Text").tag(ChainStep.Kind.text)
                         Text("Bild").tag(ChainStep.Kind.image)
+                        Text("Agent mit Werkzeugen").tag(ChainStep.Kind.agent)
+                        Text("SVG-Grafik").tag(ChainStep.Kind.svg)
+                        Text("Datei speichern").tag(ChainStep.Kind.file)
                     }
-                    .pickerStyle(.segmented)
-                    if step.kind == .text {
+                    if step.kind == .text || step.kind == .agent || step.kind == .svg {
                         Picker("Modell", selection: $step.model) {
                             Text("Aktuelles").tag(ChainStep.ModelHint.current)
                             Text("Schnell").tag(ChainStep.ModelHint.fast)
                             Text("Stark").tag(ChainStep.ModelHint.smart)
                             Text("Lokal").tag(ChainStep.ModelHint.local)
                             Text("Apple").tag(ChainStep.ModelHint.apple)
+                        }
+                    }
+                    if step.kind == .file {
+                        Picker("Format", selection: Binding(get: { step.fileFormat ?? "md" }, set: { step.fileFormat = $0 })) {
+                            ForEach(["md", "txt", "csv", "json", "html", "pdf"], id: \.self) { Text($0.uppercased()).tag($0) }
                         }
                     }
                     TextEditor(text: $step.prompt)
@@ -394,7 +407,7 @@ struct ChainEditor: View {
                         }
                     }
                 } footer: {
-                    Text(step.kind == .image ? "Der Text wird als Bild-Prompt verwendet." : "Platzhalter: {{input}}, {{previous}}, {{step1}}, {{step2}} …")
+                    Text(stepFooter(step.kind))
                 }
             }
             Section {
@@ -404,6 +417,41 @@ struct ChainEditor: View {
                 Button { chain.steps.append(ChainStep(title: "Bild", kind: .image, prompt: "{{previous}}")) } label: {
                     Label("Bildschritt hinzufügen", systemImage: "photo.badge.plus")
                 }
+                Button { chain.steps.append(ChainStep(title: "Agent", kind: .agent, prompt: "{{previous}}")) } label: {
+                    Label("Agentenschritt hinzufügen", systemImage: "sparkles")
+                }
+                Button { chain.steps.append(ChainStep(title: "Grafik", kind: .svg, prompt: "Zeichne eine passende Grafik zu:\n{{previous}}")) } label: {
+                    Label("SVG-Schritt hinzufügen", systemImage: "photo.artframe")
+                }
+                Button { chain.steps.append(ChainStep(title: "Ergebnis", kind: .file, prompt: "{{previous}}", fileFormat: "md")) } label: {
+                    Label("Dateischritt hinzufügen", systemImage: "doc.badge.plus")
+                }
+            }
+            Section {
+                Toggle("Zu fester Zeit erinnern", isOn: scheduleOn)
+                if chain.schedule != nil {
+                    DatePicker("Uhrzeit", selection: timeBinding, displayedComponents: .hourAndMinute)
+                    HStack(spacing: 6) {
+                        ForEach(Self.weekdays) { d in
+                            Button { toggleWeekday(d.number) } label: {
+                                Text(d.label)
+                                    .font(Typo.footnoteMedium.weight(.semibold))
+                                    .frame(maxWidth: .infinity, minHeight: 34)
+                                    .foregroundStyle(isDaySelected(d.number) ? Color.white : Theme.accent)
+                                    .background(isDaySelected(d.number) ? Theme.accent : Theme.accentSoft, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(d.full)
+                            .accessibilityAddTraits(isDaySelected(d.number) ? .isSelected : [])
+                        }
+                    }
+                    TextField("Eingabe für die Kette", text: Binding(get: { chain.schedule?.input ?? "" }, set: { chain.schedule?.input = $0 }), axis: .vertical)
+                        .lineLimit(1...4)
+                }
+            } header: {
+                Text("Automatisch")
+            } footer: {
+                Text("Lotse erinnert dich zur eingestellten Zeit (ohne Auswahl täglich). Ein Tipp auf die Mitteilung öffnet Lotse und startet die Kette sofort mit dieser Eingabe.")
             }
         }
         .paperList()
@@ -415,11 +463,61 @@ struct ChainEditor: View {
                 Button("Sichern") {
                     if let i = store.chains.firstIndex(where: { $0.id == chain.id }) { store.chains[i] = chain } else { store.chains.insert(chain, at: 0) }
                     store.saveChains()
+                    let saved = chain
+                    Task { await ChainScheduler.sync(saved, store: store) }
                     dismiss()
                 }
                 .disabled(chain.name.trimmingCharacters(in: .whitespaces).isEmpty || chain.steps.isEmpty)
             }
         }
+    }
+
+    private func stepFooter(_ kind: ChainStep.Kind) -> String {
+        switch kind {
+        case .image: return "Der Text wird als Bild-Prompt verwendet."
+        case .agent: return "Ein Agent bearbeitet die Aufgabe selbstständig in mehreren Schritten und nutzt dabei Werkzeuge (Rechnen, Code, Dateien, Webseiten)."
+        case .svg: return "Das Modell zeichnet aus der Beschreibung eine SVG-Grafik, die als Datei gespeichert und im Chat gezeigt wird."
+        case .file: return "Der Text wird als Datei gespeichert. Der Titel des Schritts ist der Dateiname. Platzhalter: {{previous}}, {{input}}, {{step1}} …"
+        case .text: return "Platzhalter: {{input}}, {{previous}}, {{step1}}, {{step2}} …"
+        }
+    }
+
+    struct Weekday: Identifiable {
+        let number: Int
+        let label: String
+        let full: String
+        var id: Int { number }
+    }
+
+    static let weekdays: [Weekday] = [
+        Weekday(number: 2, label: "Mo", full: "Montag"), Weekday(number: 3, label: "Di", full: "Dienstag"),
+        Weekday(number: 4, label: "Mi", full: "Mittwoch"), Weekday(number: 5, label: "Do", full: "Donnerstag"),
+        Weekday(number: 6, label: "Fr", full: "Freitag"), Weekday(number: 7, label: "Sa", full: "Samstag"),
+        Weekday(number: 1, label: "So", full: "Sonntag")
+    ]
+
+    private func isDaySelected(_ n: Int) -> Bool { chain.schedule?.weekdays.contains(n) ?? false }
+
+    private func toggleWeekday(_ n: Int) {
+        guard var s = chain.schedule else { return }
+        if let i = s.weekdays.firstIndex(of: n) { s.weekdays.remove(at: i) } else { s.weekdays.append(n) }
+        chain.schedule = s
+    }
+
+    private var scheduleOn: Binding<Bool> {
+        Binding(get: { chain.schedule != nil }, set: { on in
+            chain.schedule = on ? ChainSchedule(hour: 8, minute: 0, weekdays: [], input: "") : nil
+        })
+    }
+
+    private var timeBinding: Binding<Date> {
+        Binding(get: {
+            Calendar.current.date(bySettingHour: chain.schedule?.hour ?? 8, minute: chain.schedule?.minute ?? 0, second: 0, of: Date()) ?? Date()
+        }, set: { d in
+            let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+            chain.schedule?.hour = c.hour ?? 8
+            chain.schedule?.minute = c.minute ?? 0
+        })
     }
 }
 
@@ -500,3 +598,4 @@ struct ArtHeader: View {
         .textCase(nil)
     }
 }
+

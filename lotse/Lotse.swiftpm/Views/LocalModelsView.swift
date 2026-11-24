@@ -66,6 +66,23 @@ struct LocalModelsView: View {
             }
 
             Section {
+                NavigationLink { LocalImageModelsView() } label: {
+                    HStack(spacing: 12) {
+                        IconTile(symbol: "photo.artframe")
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Bildmodelle").font(Typo.body).foregroundStyle(Theme.ink)
+                            Text("Stable Diffusion auf dem Gerät").font(Typo.footnote).foregroundStyle(Theme.inkTertiary)
+                        }
+                        Spacer(minLength: 8)
+                        Text(LocalImageCatalog.installed().isEmpty ? "Keine" : "\(LocalImageCatalog.installed().count) geladen")
+                            .font(Typo.footnote).foregroundStyle(Theme.inkTertiary)
+                    }
+                }
+            } footer: {
+                Text("Große Modelle (ab etwa 5 GB) brauchen viel freien Arbeitsspeicher und rechnen deutlich langsamer. Ob ein Modell zu deinem Gerät passt, zeigt die Markierung neben dem Namen. Modelle, die den Arbeitsspeicher um mehr als ein Viertel übersteigen, lehnt Lotse beim Laden ab.")
+            }
+
+            Section {
                 TextField("https://huggingface.co/…/datei.gguf", text: $customURL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -83,7 +100,7 @@ struct LocalModelsView: View {
             } header: {
                 Text("Eigenes Modell")
             } footer: {
-                Text("Unterstützt GGUF-Dateien der Architekturen Llama, Qwen 2/3, Gemma 3 und SmolLM in den Formaten Q2_K bis Q8_0, IQ4, F16 und BF16.")
+                Text("Unterstützt GGUF-Dateien der Architekturen Llama (auch Mistral), Qwen 2/3, Gemma 3 und SmolLM in den Formaten Q2_K bis Q8_0, IQ4, F16 und BF16.")
             }
 
             Section("Erweitert") {
@@ -203,7 +220,7 @@ struct CatalogRow: View {
             switch fit {
             case .good: return ("Passt", Theme.success, Theme.successTint)
             case .tight: return ("Knapp", Theme.warning, Theme.warningTint)
-            case .tooBig: return ("Zu groß für dieses Gerät", Theme.danger, Theme.dangerTint)
+            case .tooBig: return ("Sehr groß – läuft langsam", Theme.danger, Theme.dangerTint)
             }
         }()
         return Text(text)
@@ -411,3 +428,4 @@ struct SamplingSettingsView: View {
         }
     }
 }
+
