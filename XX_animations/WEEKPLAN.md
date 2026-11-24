@@ -69,13 +69,13 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 ### Tag 2: Di 24.11.: „Fortsetzungen“
 | Zeit | Video |
 |---|---|
-| 15:00 | Langvideo 86 Speedrun (eingeplant) |
-| 15:30 | Minecraft 37 Elytra |
-| 16:00 | Mathe 51: 1 = 2? Find the mistake |
-| 17:00 | Short 88 Speedrun (Nebenprodukt) |
-| 18:00 | Minecraft 38 Stack limit |
-| 19:00 | Mathe 52: 111111111² |
-- **Produktion:** neu **You asked: 9 pentated to 9** (Mathe) und neu **Shift-craft part 2: the spear** (Minecraft). **Schon erledigt am 23.11.** (Folgen 94 und 91), Zeit dafür in GTA-Parodie und ω-Folge stecken.
+| 15:00 | Langvideo 86 Speedrun (veröffentlicht) |
+| 15:45 | Minecraft 37 Elytra (eingeplant 24.11.; 15:30 war beim Einplanen schon zu knapp) |
+| 16:00 | Mathe 51: 1 = 2? Find the mistake (eingeplant) |
+| 17:00 | Short 88 Speedrun (Nebenprodukt, eingeplant) |
+| 18:00 | Minecraft 38 Stack limit (eingeplant) |
+| 19:00 | Mathe 52: 111111111² (eingeplant) |
+- **Produktion:** neu **You asked: 9 pentated to 9** (Mathe) und neu **Shift-craft part 2: the spear** (Minecraft). **Schon erledigt am 23.11.** (Folgen 94 und 91), Zeit dafür in GTA-Parodie und ω-Folge stecken. **Erledigt 24.11.:** Folge 95 „Minecraft, but it's GTA“ und Folge 96 „0.000…1 with ω zeros?“, beide für Fr 27.11. eingeplant.
 
 ### Tag 3: Mi 25.11.: „Hit-Fortsetzung“
 | Zeit | Video |
@@ -101,11 +101,11 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 ### Tag 5: Fr 27.11.: „Mitmachen“
 | Zeit | Video |
 |---|---|
-| 15:00 | **neu Minecraft but it's GTA** |
-| 16:00 | ~~Solve it in 3 seconds~~ (schon Do 18:00) -> frei für **0.000…1 with ω zeros?** oder Fishing part 4 |
+| 15:00 | **neu Minecraft but it's GTA**, Folge 95, eingeplant am 24.11. |
+| 16:00 | **neu 0.000…1 with ω zeros?**, Folge 96, eingeplant am 24.11. (Solve it in 3 seconds läuft schon Do 18:00) |
 | 17:00 | Minecraft 57 Pickaxe durability |
 | 19:00 | Mathe 59: Odd numbers → squares |
-- **Produktion:** „Animating your strange comments #1“ fertig rendern, plus 2 Shorts-Schnitte. Neu **0.000…1 with ω zeros?** (Mathe).
+- **Produktion:** „Animating your strange comments #1“ fertig rendern, plus 2 Shorts-Schnitte. ~~Neu 0.000…1 with ω zeros?~~ (schon am 24.11. fertig, Folge 96).
 
 ### Tag 6: Sa 28.11.: „Kommentar-Samstag“
 | Zeit | Video |

@@ -1,0 +1,68 @@
+{
+ "w0": {
+  "text": "You asked: zero point zero zero zero... one, with omega zeros. Is that a real number?",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b059f5c9d4e2d7f01e483a0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c83e97562da6ceef80f43a8883637cec_speech-2026-11-24T14-29-47-439Z.mp3",
+  "file": "audio/voice/w0.mp3",
+  "sha256": "e5c9896c29f05eb0209e1115aba384fbf72a0543a02512289d1843d7e4712d2b",
+  "seconds": 4.78
+ },
+ "w1": {
+  "text": "Every digit of a decimal sits at a place: the first, the second, the third, and so on, forever.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b059f63de1c80972b3ea5e8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/104bacf8763299893d061be2572ab428_speech-2026-11-24T14-29-53-969Z.mp3",
+  "file": "audio/voice/w1.mp3",
+  "sha256": "7071b69f96994a8442dcb41ca9f3bdada56d070f16cc8d8a0037f78fb05016e9",
+  "seconds": 6.165
+ },
+ "w2": {
+  "text": "But there is no place number omega. So a one after infinitely many zeros has nowhere to stand.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b059f6518b658dc7026b3a2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1b6e7feb420c3c53af2c9c0b52282b42_speech-2026-11-24T14-29-56-714Z.mp3",
+  "file": "audio/voice/w2.mp3",
+  "sha256": "d90f3fa2358854151927aecf57fcbd044db460c6816337f804061a8fbb5b9582",
+  "seconds": 6.034
+ },
+ "w3": {
+  "text": "And zero point one, zero point zero one, zero point zero zero one shrink toward exactly zero.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b059f6815cac48f59ce4c06",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/da881147a3d2bd55b861c37c6784f836_speech-2026-11-24T14-29-59-522Z.mp3",
+  "file": "audio/voice/w3.mp3",
+  "sha256": "bbc7e15fb233be6985a0551ba5edbf1e62a6eb8c0db714eb6e2aa83af3e4d1d2",
+  "seconds": 6.4
+ },
+ "w4": {
+  "text": "Infinitely small numbers only exist in special number systems, like the hyperreals.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b059f6bf653359e43f17fc3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0da81aee0ce6c4821d4a5e5ea5704c7a_speech-2026-11-24T14-30-02-753Z.mp3",
+  "file": "audio/voice/w4.mp3",
+  "sha256": "34d4b0458489dd35f4173dfb825a30f5c2f0d2c50028b2836bde179ee55c0158",
+  "seconds": 5.042
+ },
+ "w5": {
+  "text": "So in normal math, it's just zero. Team zero, or team tiny? Comment below!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b059f6e74feceed2061c484",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2c94fa37639e460df706d3eb50ee24b1_speech-2026-11-24T14-30-05-427Z.mp3",
+  "file": "audio/voice/w5.mp3",
+  "sha256": "606033292a023fde317018403d463c2c5269ad09c0e5b144fb38adb67b4a313c",
+  "seconds": 5.094
+ }
+}

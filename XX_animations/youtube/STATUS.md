@@ -1,6 +1,6 @@
-# Upload-Status (Stand 23.11.2026 ca. 09:30, aus Zernio abgerufen)
+# Upload-Status (Stand 24.11.2026 ca. 16:00, aus Zernio abgerufen)
 
-Kanal @xx_animations: **338 Abonnenten**, 95996 Aufrufe, 50 Videos.
+Kanal @xx_animations: **342 Abonnenten**, 102030 Aufrufe, 60 Videos.
 
 ## Tagesplan (Hauptprodukt)
 Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr (Europe/Berlin), per `zernio_upload.py` (siehe RULES.md).
@@ -22,17 +22,16 @@ Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr
 | Do 26.11. 15:00 | `91_minecraft_spear-shift-craft` **neu** (Shift-craft part 2: the spear) |
 | Do 26.11. 16:00 | `94_math_pentation` **neu** (You asked: 9 pentated to 9) |
 | Do 26.11. 18:00 | `92_math_six-divided-two` **neu** (6 ÷ 2(1+2) in 3 seconds) |
+| Di 24.11. 15:45 / 16:00 / 18:00 / 19:00 | `37_minecraft_comment-elytra`, `51_math_one-equals-two`, `38_minecraft_comment-stack-limit`, `52_math_ones-squared` |
+| Fr 27.11. 15:00 | `95_minecraft_gta` **neu** (Minecraft, but it's GTA) |
+| Fr 27.11. 16:00 | `96_math_omega-zeros` **neu** (0.000…1 with ω zeros?) |
 
 ## Noch NICHT hochgeladen (Reihenfolge = nächste Uploads, Wochenplan hat Vorrang)
 
 | # | Folge | Titel |
 |---|---|---|
-| 2 | `37_minecraft_comment-elytra` | Minecraft elytra: jump from the height limit |
-| 3 | `38_minecraft_comment-stack-limit` | What is the limit of stacking blocks in Minecraft? |
 | 5 | `47_minecraft_sword-tiers` | Minecraft sword tiers: hits to kill a zombie #minecraftanimation |
 | 7 | `54_minecraft_obsidian-time` | How long does it take to mine obsidian? #minecraftanimation |
-| 9 | `51_math_one-equals-two` | Math! 1 = 2? Find the mistake |
-| 10 | `52_math_ones-squared` | Math! 111111111 x 111111111 = 12345678987654321 |
 | 11 | `55_math_one-over-89` | Math! 1/89 hides the Fibonacci numbers |
 | 12 | `56_math_pizza-cuts` | Math! Four cuts, eleven pizza pieces |
 | 13 | `57_minecraft_pickaxe-durability` | How many blocks can each pickaxe mine? #minecraftanimation |
