@@ -1,0 +1,79 @@
+{
+ "m0": {
+  "text": "DIAMONDS! Finally!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06d2d7ea99dc9cd6e4781a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/99fbd571d2af32fc7d12d0452f1ed0c7_speech-2026-11-25T12-21-41-808Z.mp3",
+  "file": "audio/voice/m0.mp3",
+  "sha256": "b042a027aef2ede0d945fd413ec8f0be5dfb0422f57de04f8ba8735a5d8dd789",
+  "seconds": 1.437
+ },
+ "m1": {
+  "text": "He mined them... with a wooden pickaxe.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06d2da33cabd3e6ff2888e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0ca31252c66bcf860774e5ba1160b934_speech-2026-11-25T12-21-45-010Z.mp3",
+  "file": "audio/voice/m1.mp3",
+  "sha256": "79700ff76ce13d029c9984d04b4d662c64837435ca4386ccc9b3a8b2c9a96417",
+  "seconds": 2.325
+ },
+ "m2": {
+  "text": "Where are my diamonds?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06d2ddd349f0edc9ad3e88",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5fe1bc260d5d05bd274bbf741643361f_speech-2026-11-25T12-21-47-943Z.mp3",
+  "file": "audio/voice/m2.mp3",
+  "sha256": "6c977c9e2a806fb1c7708068d6fc0f54e7683064dd08e6f33732645b293b3177",
+  "seconds": 1.489
+ },
+ "m3": {
+  "text": "Diamond ore needs an iron pickaxe. Wood drops nothing.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06d2df788bfe4a1bad61e7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d60aa0d7328e15e807e9028b56d0dda4_speech-2026-11-25T12-21-50-535Z.mp3",
+  "file": "audio/voice/m3.mp3",
+  "sha256": "d097ed85bb82428aa491513c5e10728902c3825d27d5410033b233cfc35ae842",
+  "seconds": 3.187
+ },
+ "m4": {
+  "text": "Hit like, and he gets an iron pickaxe.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06d2e2b8540933c3709b71",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e58beb461d02ce8493c21dd0607837d7_speech-2026-11-25T12-21-53-367Z.mp3",
+  "file": "audio/voice/m4.mp3",
+  "sha256": "8c27400ac2ee5e371e29545b62d0a8d4faa2d4f5f505f569d8623e31308be76c",
+  "seconds": 2.403
+ },
+ "m5": {
+  "text": "Ow! ...Thanks.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06d2e4331d4280a6a6372e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/71cbc13cb9fa5620ec8f48ac5439bd89_speech-2026-11-25T12-21-55-614Z.mp3",
+  "file": "audio/voice/m5.mp3",
+  "sha256": "a12183c6bf126f05c9b9633f2c0d825a571097a2d950414d7e3787e762b64a72",
+  "seconds": 1.567
+ },
+ "m6": {
+  "text": "Has this ever happened to you? Comment, and subscribe for part two!",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b06d2e727627a7b9b48f294",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/20d44c42274dd5aba3f179dbd5154b4e_speech-2026-11-25T12-21-58-472Z.mp3",
+  "file": "audio/voice/m6.mp3",
+  "sha256": "95a8ef8579e46c7504d968998ae3ebb2b53f954d5f78c9ba0659f5d0ad80714a",
+  "seconds": 4.023
+ }
+}

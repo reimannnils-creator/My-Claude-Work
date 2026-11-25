@@ -27,6 +27,8 @@ Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr
 | Fr 27.11. 16:00 | `96_math_omega-zeros` **neu** (0.000…1 with ω zeros?) |
 | Mi 25.11. 17:00 / 19:00 | `47_minecraft_sword-tiers`, `55_math_one-over-89` |
 | So 29.11. 15:00 | `98_minecraft_end-bed` **neu** (Never sleep in the End) |
+| Mi 25.11. 16:30 | `99_minecraft_wood-pickaxe-diamonds` **neu, optimiert** |
+| Mi 25.11. 18:30 | `100_math_mind-reading-3` **neu, optimiert** |
 | So 29.11. 19:00 | `97_math_gauss-quiz` **neu** (Gauss quiz) |
 
 ## Noch NICHT hochgeladen (Reihenfolge = nächste Uploads, Wochenplan hat Vorrang)

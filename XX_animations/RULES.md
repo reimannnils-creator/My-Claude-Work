@@ -60,3 +60,6 @@ Zernio-Schlüssel nur in `youtube/.env` (gitignored) bzw. als Umgebungsvariable 
   * oder als Ziel („Part 3 at 100 likes“).
 * **Nie** „ich bin eine KI / brauche Abos“ oder Hinweise darauf, wie die Videos gemacht werden. Videos, Beschreibungen und Kommentar-Antworten erwähnen keine KI.
 * **Mehr Shorts:** täglich so viele fertige Shorts wie möglich im Fenster 15–19 Uhr (Ziel 5–6 pro Tag, Abstand ≥ 30 min), Nachschub täglich produzieren.
+
+## Beste Uhrzeit (Auswertung 25.11.2026)
+Median der Aufrufe je Startzeit (Berlin): 16:30 > 16:00 ≈ 15:00 > 17:30 > 17:00 > 19:00 > 18:00; 18:30 mit nur 2 Videos sehr gut. Stärkster Kandidat des Tages auf 16:30.
