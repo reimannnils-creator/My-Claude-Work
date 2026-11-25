@@ -1,0 +1,21 @@
+# Nur für das Prüfvideo (Workflow review-videos.yml): ergänzt project.yml um ein UI-Test-Ziel.
+include:
+  - project.yml
+targets:
+  BetterVok:
+    scheme:
+      testTargets:
+        - BetterVokUITests
+  BetterVokUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: BetterVok
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.nilsreimann.bettervok.uitests
+        TEST_TARGET_NAME: BetterVok
+        TARGETED_DEVICE_FAMILY: "1,2"
