@@ -1,0 +1,7 @@
+# name     path (relative to assets/minecraft/textures)
+endstone   block/end_stone.png
+obsidian   block/obsidian.png
+redwool    block/red_wool.png
+whitewool  block/white_wool.png
+planks     block/oak_planks.png
+font       font/ascii.png

@@ -25,14 +25,15 @@ Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr
 | Di 24.11. 15:45 / 16:00 / 18:00 / 19:00 | `37_minecraft_comment-elytra`, `51_math_one-equals-two`, `38_minecraft_comment-stack-limit`, `52_math_ones-squared` |
 | Fr 27.11. 15:00 | `95_minecraft_gta` **neu** (Minecraft, but it's GTA) |
 | Fr 27.11. 16:00 | `96_math_omega-zeros` **neu** (0.000…1 with ω zeros?) |
+| Mi 25.11. 17:00 / 19:00 | `47_minecraft_sword-tiers`, `55_math_one-over-89` |
+| So 29.11. 15:00 | `98_minecraft_end-bed` **neu** (Never sleep in the End) |
+| So 29.11. 19:00 | `97_math_gauss-quiz` **neu** (Gauss quiz) |
 
 ## Noch NICHT hochgeladen (Reihenfolge = nächste Uploads, Wochenplan hat Vorrang)
 
 | # | Folge | Titel |
 |---|---|---|
-| 5 | `47_minecraft_sword-tiers` | Minecraft sword tiers: hits to kill a zombie #minecraftanimation |
 | 7 | `54_minecraft_obsidian-time` | How long does it take to mine obsidian? #minecraftanimation |
-| 11 | `55_math_one-over-89` | Math! 1/89 hides the Fibonacci numbers |
 | 12 | `56_math_pizza-cuts` | Math! Four cuts, eleven pizza pieces |
 | 13 | `57_minecraft_pickaxe-durability` | How many blocks can each pickaxe mine? #minecraftanimation |
 | 14 | `58_minecraft_furnace-fuel` | How many items does each fuel smelt in Minecraft? #minecraftanimation |

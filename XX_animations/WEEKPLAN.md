@@ -82,9 +82,9 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 |---|---|
 | 15:00 | **neu Fishing part 3** (bester Slot für den stärksten Kandidaten), Folge 89, eingeplant am 23.11. |
 | 16:00 | **neu Hilbert's Hotel Part 2**, Folge 90, eingeplant am 23.11. |
-| 17:00 | Minecraft 47 Sword tiers |
+| 17:00 | Minecraft 47 Sword tiers (eingeplant 25.11.) |
 | 18:00 | **neu Never dig straight down part 2 (realistic)**, Folge 93, vorgezogen und eingeplant am 23.11. |
-| 19:00 | Mathe 55: 1/89 |
+| 19:00 | Mathe 55: 1/89 (eingeplant 25.11.) |
 - **Produktion:** neu **Minecraft but it's GTA** (Minecraft, Parodie) und neu **Solve it in 3 seconds** (Mathe).
 - **Zwischenbilanz:** Abos seit Montag; wenn Fishing part 3 über 5.000 kommt, sofort Part 4 einplanen.
 
@@ -120,14 +120,16 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 ### Tag 7: So 29.11.: „Bilanz“
 | Zeit | Video |
 |---|---|
-| 15:00 | ~~Never dig straight down part 2~~ (schon Mi 18:00) -> frei für Fishing part 4 / bestes neues Format |
+| 15:00 | **neu Never sleep in the End** (Folge 98, eingeplant 25.11.) |
 | 16:00 | **neu 0.000…1 with ω zeros?** |
 | 17:00 | Short-Schnitt 2 aus dem Kommentar-Video |
 | 18:00 | **neu Meilenstein-Short** |
-| 19:00 | **neu Gauss quiz** |
+| 19:00 | **neu Gauss quiz** (Folge 97, eingeplant 25.11.) |
 - **Wochenbilanz:** Abos, Aufrufe, Top-Videos und was gewirkt hat. Dann den Plan für die nächste Woche schreiben: was gut lief, öfter machen.
 
 ## 4. Zusätzliche Hebel
+0. **Neu (Inhaber 25.11.):** jeder Short endet mit Like-/Abo-Bitte mit Grund (siehe RULES.md), nie KI erwähnen; mehr Shorts pro Tag (5–6).
+
 1. **Shorts zusätzlich auf TikTok und Instagram Reels.** Zernio kann das, die Konten müssen aber zuerst im Zernio-Dashboard verbunden werden. Minecraft-Stickman-Shorts laufen dort oft sehr gut, und die Profil-Links bringen Abos.
 2. **Bei jedem neuen Video einen Kommentar mit einer Frage anpinnen.** Das Anpinnen geht nur von Hand in YouTube Studio; Zernio schreibt den Kommentar, anpinnen muss der Inhaber.
 3. **Serien-Titel** („Part 2“, „You asked:“) und ein Haken in der ersten Sekunde. Kein Intro-Vorspann.
