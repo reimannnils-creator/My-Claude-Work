@@ -5,8 +5,10 @@ ohne registrierte Geräte: Bundle-ID (anlegen, falls neu), Apple-Distribution-Ze
 App-Store-Provisioning-Profil. Läuft im GitHub-Workflow lotse-ipa.yml.
 
   prepare <bundle-id> <arbeitsordner>   -> dist.key, dist.cer, profile.mobileprovision, state.json
+  cleanup <arbeitsordner>               -> widerruft Zertifikat und löscht Profil dieses Laufs (aus state.json)
 
-Zertifikat und Profil bleiben bestehen (eine heruntergeladene IPA muss beim späteren Hochladen gültig signiert sein).
+Modus "upload": cleanup läuft am Ende immer (if: always()), damit das Zertifikat-Limit nicht voll läuft.
+Modus "ipa": Zertifikat und Profil bleiben bestehen (eine heruntergeladene IPA muss beim späteren Hochladen gültig signiert sein).
 Apple erlaubt nur wenige Distribution-Zertifikate: Bei „Limit erreicht“ alte unter
 developer.apple.com → Certificates widerrufen (veröffentlichte Apps bleiben davon unberührt).
 
@@ -85,6 +87,30 @@ def prepare(bundle, work):
             f.write(f"profile_name={name}\nprofile_uuid={prof['attributes']['uuid']}\n")
 
 
+def cleanup(work):
+    """Widerruft NUR das Zertifikat und löscht NUR das Profil, die dieser Lauf angelegt hat (IDs aus state.json).
+    Andere Zertifikate (z. B. iOS Distribution, Development) werden nie angefasst."""
+    path = os.path.join(work, "state.json")
+    if not os.path.exists(path):
+        print("Nichts aufzuräumen (kein state.json – Zertifikat wurde nicht angelegt).")
+        return
+    state = json.load(open(path))
+    failed = False
+    for kind, key in (("profiles", "profile"), ("certificates", "certificate")):
+        rid = state.get(key)
+        if not rid:
+            continue
+        try:
+            call("DELETE", f"/{kind}/{rid}")
+            print("Profil dieses Laufs gelöscht." if kind == "profiles" else "Zertifikat dieses Laufs widerrufen.")
+        except SystemExit as e:
+            failed = True
+            print(f"WARNUNG: {e}")
+    if failed:
+        raise SystemExit("Aufräumen nicht vollständig – bitte im Developer-Portal prüfen.")
+
+
 if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "prepare": prepare(sys.argv[2], sys.argv[3])
-    else: raise SystemExit("Aufruf: asc_sign.py prepare <bundle-id> <arbeitsordner>")
+    elif len(sys.argv) == 3 and sys.argv[1] == "cleanup": cleanup(sys.argv[2])
+    else: raise SystemExit("Aufruf: asc_sign.py prepare <bundle-id> <arbeitsordner> | cleanup <arbeitsordner>")
