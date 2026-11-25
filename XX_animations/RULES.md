@@ -53,7 +53,10 @@ Zernio-Schlüssel nur in `youtube/.env` (gitignored) bzw. als Umgebungsvariable 
 * **Baukasten für Becker-Stil-Videos:** `pipeline/STAGE.md` (stagekit.js, stagelib.py, stagekit_mobs.js). Ein Story-Skript erzeugt Long (16:9) und Short (9:16, Zeitkarte). Beispiele: Folgen 73/74 (Bedwars), 75/76 (Speedrun); v2 in 3D: 77/78 (Bedwars: Stickmen vs Players), 79/80 (Speedrun-Rennen).
 * **v5 (Feedback nach 77-80):** Kamera-Vibration auf den Bass (`pulses`), mehr Bass, Figuren außermittig mit Blickraum, **stärkere Vignette (0.82) und höherer Kontrast (1.24)**; jedes Video in **zwei Musikfassungen**: eigene Phonk-Synthese (Folgen 77-80) und **echter lizenzfreier Phonk** (Folgen 81-84, CC0, Alec Penn Radio, archive.org; `pipeline/realphonk.py`).
 
-## Abo- und Like-Bitte in jedem Short (Inhaber, 25.11.2026)
-* Jeder neue Short endet mit einer **aktiven Bitte um Like und Abo mit Grund**, z. B. „Like for part three, and subscribe so you don't miss it!“, „Like if you knew the trick, and subscribe for a new puzzle every day!“, dazu Buttons im Bild (LIKE = PART 3 / SUBSCRIBE).
+## Abo- und Like-Bitte (Inhaber, 25.11.2026, präzisiert)
+* **Nicht in jedem Short und nicht immer am Ende.** Etwa in jedem zweiten bis dritten Short eine Bitte um Like/Abo, mit Grund und abwechslungsreich:
+  * passend **in der Mitte** (z. B. kurz vor der Auflösung: „Like if you think he survives!“),
+  * **lustig eingebunden** (z. B. das Strichmännchen stolpert über einen Abo-Knopf, der Golem drückt „SUBSCRIBE“, der Dorfbewohner verlangt einen Like statt Smaragden),
+  * oder als Ziel („Part 3 at 100 likes“).
 * **Nie** „ich bin eine KI / brauche Abos“ oder Hinweise darauf, wie die Videos gemacht werden. Videos, Beschreibungen und Kommentar-Antworten erwähnen keine KI.
 * **Mehr Shorts:** täglich so viele fertige Shorts wie möglich im Fenster 15–19 Uhr (Ziel 5–6 pro Tag, Abstand ≥ 30 min), Nachschub täglich produzieren.

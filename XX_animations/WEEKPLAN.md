@@ -128,7 +128,7 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 - **Wochenbilanz:** Abos, Aufrufe, Top-Videos und was gewirkt hat. Dann den Plan für die nächste Woche schreiben: was gut lief, öfter machen.
 
 ## 4. Zusätzliche Hebel
-0. **Neu (Inhaber 25.11.):** jeder Short endet mit Like-/Abo-Bitte mit Grund (siehe RULES.md), nie KI erwähnen; mehr Shorts pro Tag (5–6).
+0. **Neu (Inhaber 25.11.):** in etwa jedem zweiten bis dritten Short eine Like-/Abo-Bitte mit Grund, mal in der Mitte, mal lustig eingebunden, nicht immer am Ende (siehe RULES.md); nie KI erwähnen; mehr Shorts pro Tag (5–6).
 
 1. **Shorts zusätzlich auf TikTok und Instagram Reels.** Zernio kann das, die Konten müssen aber zuerst im Zernio-Dashboard verbunden werden. Minecraft-Stickman-Shorts laufen dort oft sehr gut, und die Profil-Links bringen Abos.
 2. **Bei jedem neuen Video einen Kommentar mit einer Frage anpinnen.** Das Anpinnen geht nur von Hand in YouTube Studio; Zernio schreibt den Kommentar, anpinnen muss der Inhaber.
