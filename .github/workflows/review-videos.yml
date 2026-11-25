@@ -10,7 +10,7 @@ on:
 jobs:
   web:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[videos]')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -93,7 +93,7 @@ jobs:
   pack:
     needs: [web, ios]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
         with: { path: in }
