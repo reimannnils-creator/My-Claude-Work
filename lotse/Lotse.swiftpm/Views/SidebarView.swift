@@ -9,7 +9,9 @@ struct SidebarView: View {
     @Environment(AppStore.self) private var store
     @Environment(SessionManager.self) private var sessions
     @Environment(AppRouter.self) private var router
+    @Environment(AgentCenter.self) private var agents
     @State private var query = ""
+    @State private var creatingAgent = false
     @State private var renaming: Conversation?
     @State private var renameText = ""
     @State private var confirmDelete: Conversation?
@@ -41,19 +43,22 @@ struct SidebarView: View {
     var body: some View {
         VStack(spacing: 0) {
             brand
+            modePicker
             header
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2, pinnedViews: []) {
                     sections
                         .padding(.bottom, 10)
-                    if groups.isEmpty {
+                    if router.mode == .agent {
+                        AgentSidebarList(query: query, onPick: onPick)
+                    } else if groups.isEmpty {
                         Text(query.isEmpty ? "Noch keine Chats" : "Keine Treffer")
                             .font(Typo.callout)
                             .foregroundStyle(Theme.inkTertiary)
                             .padding(.horizontal, 20)
                             .padding(.top, 20)
                     }
-                    ForEach(groups, id: \.0) { title, items in
+                    ForEach(router.mode == .chat ? groups : [], id: \.0) { title, items in
                         SectionLabel(text: title)
                             .padding(.horizontal, 20)
                             .padding(.top, 16)
@@ -70,6 +75,10 @@ struct SidebarView: View {
             profile
         }
         .background(Theme.canvas.ignoresSafeArea())
+        .sheet(isPresented: $creatingAgent) {
+            NewAgentSheet()
+                .presentationSizing(.page)
+        }
         .alert("Chat umbenennen", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Titel", text: $renameText)
             Button("Abbrechen", role: .cancel) { renaming = nil }
@@ -107,11 +116,29 @@ struct SidebarView: View {
         .accessibilityLabel("Lotse")
     }
 
+    /// Umschalter zwischen Chat und Agent-Modus.
+    private var modePicker: some View {
+        @Bindable var router = router
+        return Picker("Bereich", selection: $router.mode) {
+            ForEach(AppMode.allCases) { m in
+                Label(m.label, systemImage: m.symbol).tag(m)
+            }
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, 14)
+        .padding(.top, 8)
+        .onChange(of: router.mode) { _, _ in
+            query = ""
+            Haptics.select(store)
+        }
+        .accessibilityLabel("Bereich wählen: Chat oder Agent")
+    }
+
     private var header: some View {
         HStack(spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.inkTertiary)
-                TextField("Chats durchsuchen", text: $query)
+                TextField(router.mode == .agent ? "Agenten durchsuchen" : "Chats durchsuchen", text: $query)
                     .textFieldStyle(.plain)
                     .submitLabel(.search)
                 if !query.isEmpty {
@@ -123,7 +150,12 @@ struct SidebarView: View {
             .padding(.horizontal, 14)
             .frame(height: 44)
             .glassEffect(.regular, in: .capsule)
-            if showsNewChat {
+            if router.mode == .agent {
+                GlassIconButton(symbol: "plus", label: "Neuer Agent") {
+                    creatingAgent = true
+                    Haptics.tap(store)
+                }
+            } else if showsNewChat {
                 GlassIconButton(symbol: "square.and.pencil", label: "Neuer Chat") {
                     sessions.newChat()
                     Haptics.tap(store)
@@ -142,6 +174,7 @@ struct SidebarView: View {
             libraryTile("Bilder", "photo") { router.sheet = .images }
             libraryTile("Skills", "book.closed") { router.sheet = .skills }
             libraryTile("Ketten", "link") { router.sheet = .chains }
+            libraryTile("Skripte", "scroll") { router.sheet = .scripts }
             libraryTile("Gedächtnis", "bookmark") { router.sheet = .memory }
         }
         .padding(.horizontal, 14)
@@ -264,3 +297,4 @@ struct SidebarRowStyle: ButtonStyle {
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
+

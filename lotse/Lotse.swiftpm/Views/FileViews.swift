@@ -217,6 +217,9 @@ struct FileViewer: View {
                 PDFFileView(url: store.fileURL(file))
             case "svg":
                 SVGWebView(svg: text)
+            case "html":
+                // Neu in 1.3: HTML-Seiten und kleine Apps live ausprobieren (ohne Internet)
+                HTMLFileViewer(file: file)
             default:
                 ScrollView {
                     Text(text)

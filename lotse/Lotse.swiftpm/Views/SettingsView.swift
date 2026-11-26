@@ -42,6 +42,8 @@ struct SettingsView: View {
             Section("Gespräche") {
                 nav("Antworten", "text.alignleft") { ResponseSettingsView() }
                 nav("Modellkette", "brain", detail: store.settings.autoChain.enabled ? "An" : "Aus") { AutoChainSettingsView() }
+                nav("Agent-Modus", "bolt.horizontal.circle", detail: "\(store.settings.agent.maxRounds) Runden") { AgentSettingsView() }
+                nav("Skripte", "scroll", detail: store.scripts.isEmpty ? nil : "\(store.scripts.count)") { ScriptsView() }
                 nav("Gedächtnis", "bookmark", detail: store.settings.memoryEnabled ? "\(store.memories.count)" : "Aus") { MemoryView() }
                 nav("Bilder", "photo", detail: store.imageEngineReady(store.settings.imageEngine) ? store.settings.imageEngine.shortName : "Einrichten") { ImageSettingsView() }
                 nav("Sprache & Stimme", "waveform") { VoiceSettingsView() }
@@ -325,15 +327,32 @@ struct ToolSettingsView: View {
                 Text("Die KI darf selbst Bilder, Dateien und SVG-Grafiken erzeugen, rechnen, Code ausführen, Erinnerungen planen, sich Dinge merken, Skills laden, Agenten starten und andere Modelle fragen.")
             }
             Section {
-                Toggle("Webseiten abrufen", isOn: $store.settings.webFetchEnabled)
+                Toggle("Websuche und Webseiten", isOn: $store.settings.webFetchEnabled)
             } footer: {
-                Text("Erlaubt der KI, eine Adresse zu öffnen, wenn du sie nennst. Ausgeschaltet bleibt alles ohne Internetzugriff durch die KI.")
+                Text("Erlaubt der KI, im Internet zu suchen (Wikipedia und DuckDuckGo-Kurzantworten, ohne Konto) und Adressen zu öffnen. Ausgeschaltet bleibt alles ohne Internetzugriff durch die KI.")
             }
             Section {
                 Toggle("Code ausführen (JavaScript)", isOn: $store.settings.codeRunEnabled)
-                Stepper("Agent: höchstens \(store.settings.agentMaxSteps) Runden", value: $store.settings.agentMaxSteps, in: 2...16)
+                Toggle("Python ausführen", isOn: $store.settings.pythonEnabled)
+                    .disabled(!PythonRunner.isAvailable)
+                LabeledContent("Python", value: PythonRunner.shared.statusText)
+                if PythonRunner.isAvailable {
+                    Button("Python neu starten (Variablen löschen)") {
+                        PythonRunner.shared.reset()
+                        store.show("Python zurückgesetzt", symbol: "arrow.counterclockwise")
+                    }
+                }
+                Stepper("Agent im Chat: höchstens \(store.settings.agentMaxSteps) Runden", value: $store.settings.agentMaxSteps, in: 2...16)
             } footer: {
-                Text("Code läuft isoliert auf dem Gerät – ohne Netzwerk und ohne Zugriff auf deine Dateien, höchstens 8 Sekunden. Ein Agent plant mehrere Schritte selbst und nutzt dabei die Werkzeuge; die Rundenzahl begrenzt seinen Aufwand.")
+                Text("Code läuft isoliert auf dem Gerät – ohne Netzwerk. JavaScript höchstens 8 Sekunden, Python (CPython 3.12 mit Standardbibliothek) bis zu 90 Sekunden; Python sieht nur angehängte Textdateien. Für lange Aufgaben mit Hunderten Runden gibt es den Agent-Modus.")
+            }
+            Section {
+                Toggle("Werkzeuge automatisch wählen", isOn: $store.settings.autoToolSelection)
+                Toggle("Lange Chats automatisch zusammenfassen", isOn: $store.settings.compactLongChats)
+            } header: {
+                Text("Automatik")
+            } footer: {
+                Text("Kleine Modelle auf dem Gerät bekommen pro Nachricht nur die passenden Werkzeuge – so bleibt der Prompt kurz und trotzdem ist alles erreichbar. Lange Chats werden für sie zusammengefasst, statt den Anfang zu vergessen.")
             }
             Section {
                 Toggle("Melden, wenn eine Antwort fertig ist", isOn: $store.settings.notifyWhenDone)
@@ -571,4 +590,4 @@ struct LotseMark: View {
         Jelly(size: size, mood: mood)
     }
 }
-
+

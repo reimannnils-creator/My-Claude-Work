@@ -11,6 +11,7 @@ struct ChatScreen: View {
     @State private var renameText = ""
     @State private var editingSystem = false
     @State private var confirmDelete = false
+    @State private var pdf: SharedURL?
 
     var body: some View {
         let session = sessions.current
@@ -59,6 +60,10 @@ struct ChatScreen: View {
             }
             .sheet(isPresented: $editingSystem) {
                 SystemOverrideSheet(session: session)
+                    .presentationDetents([.medium, .large])
+            }
+            .sheet(item: $pdf) { item in
+                ShareSheet(items: [item.url])
                     .presentationDetents([.medium, .large])
             }
             .confirmationDialog("Diesen Chat löschen?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -148,6 +153,15 @@ struct ChatScreen: View {
                     Button { router.sheet = .exportChat(session.id) } label: {
                         Label("Als Text teilen", systemImage: "square.and.arrow.up")
                     }
+                    Button {
+                        if let url = ChatPDF.make(session.conversation, store: store) {
+                            pdf = SharedURL(url: url)
+                        } else {
+                            store.show("PDF konnte nicht erstellt werden", symbol: "exclamationmark.triangle.fill", error: true)
+                        }
+                    } label: {
+                        Label("Als PDF teilen", systemImage: "doc.richtext")
+                    }
                     Button(role: .destructive) { confirmDelete = true } label: {
                         Label("Chat löschen", systemImage: "trash")
                     }
@@ -210,3 +224,4 @@ struct SystemOverrideSheet: View {
         }
     }
 }
+

@@ -26,6 +26,7 @@ struct UserBubble: View {
     var message: Message
     var session: ChatSession
     @Environment(AppStore.self) private var store
+    @Environment(SessionManager.self) private var sessions
     @State private var editing = false
     @State private var editText = ""
 
@@ -54,6 +55,11 @@ struct UserBubble: View {
                     .contextMenu {
                         Button { copy(message.text) } label: { Label("Kopieren", systemImage: "doc.on.doc") }
                         Button { editText = message.text; editing = true } label: { Label("Bearbeiten & neu senden", systemImage: "pencil") }
+                        if !session.conversation.isIncognito {
+                            Button {
+                                ChatBranching.branch(session: session, at: message.id, store: store, sessions: sessions)
+                            } label: { Label("Ab hier verzweigen", systemImage: "arrow.triangle.branch") }
+                        }
                         Button(role: .destructive) { session.delete(message.id) } label: { Label("Löschen", systemImage: "trash") }
                     }
             }
@@ -81,6 +87,22 @@ struct UserBubble: View {
     }
 }
 
+/// Chat ab einer Nachricht in einem neuen Chat fortsetzen (wie „Branch“ bei ChatGPT).
+@MainActor
+enum ChatBranching {
+    static func branch(session: ChatSession, at messageID: String, store: AppStore, sessions: SessionManager) {
+        guard !session.isGenerating else { return }
+        // ungesicherte Änderungen zuerst speichern, damit der Zweig den aktuellen Stand enthält
+        session.persist()
+        guard let id = store.branch(session.id, upTo: messageID) else {
+            store.show("Verzweigen nicht möglich", symbol: "exclamationmark.triangle.fill", error: true)
+            return
+        }
+        sessions.open(id)
+        store.show("Neuer Zweig geöffnet", symbol: "arrow.triangle.branch")
+    }
+}
+
 func copy(_ s: String) {
     #if canImport(UIKit)
     UIPasteboard.general.string = s
@@ -94,6 +116,7 @@ struct AssistantMessage: View {
     var session: ChatSession
     var isLast = false
     @Environment(AppStore.self) private var store
+    @Environment(SessionManager.self) private var sessions
     @State private var showReasoning = false
     @State private var showStats = false
     @State private var altIndex: Int?
@@ -212,6 +235,11 @@ struct AssistantMessage: View {
                 Label("Merken", systemImage: "bookmark")
             }
             Button { showStats = true } label: { Label("Details", systemImage: "info.circle") }
+            if !session.conversation.isIncognito {
+                Button {
+                    ChatBranching.branch(session: session, at: message.id, store: store, sessions: sessions)
+                } label: { Label("Ab hier in neuem Chat weiter", systemImage: "arrow.triangle.branch") }
+            }
             Divider()
             Button(role: .destructive) { session.delete(message.id) } label: { Label("Löschen", systemImage: "trash") }
         } label: {
@@ -361,7 +389,9 @@ struct ToolActivityList: View {
                     if expanded == c.id {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Eingabe").font(Typo.captionStrong).foregroundStyle(Theme.inkTertiary)
-                            Text(c.arguments).font(Typo.monoSmall).foregroundStyle(Theme.inkSecondary).textSelection(.enabled)
+                            // Bugfix: sehr lange Eingaben (ganze Dateien) machten die Liste träge – gekürzt anzeigen
+                            Text(c.arguments.count > 3_000 ? String(c.arguments.prefix(3_000)) + " …" : c.arguments)
+                                .font(Typo.monoSmall).foregroundStyle(Theme.inkSecondary).textSelection(.enabled)
                             if !c.result.isEmpty {
                                 Text("Ergebnis").font(Typo.captionStrong).foregroundStyle(Theme.inkTertiary).padding(.top, 4)
                                 Text(String(c.result.prefix(1500))).font(Typo.monoSmall).foregroundStyle(Theme.inkSecondary).textSelection(.enabled)
@@ -624,4 +654,4 @@ final class ImageCacheStore {
     }
 }
 #endif
-
+

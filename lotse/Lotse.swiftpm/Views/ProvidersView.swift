@@ -195,6 +195,15 @@ struct AddProviderSheet: View {
         case .openrouter: return "Hunderte Modelle, ein Schlüssel"
         case .groq: return "Sehr schnell"
         case .deepseek: return "DeepSeek"
+        case .cerebras: return "Extrem schnell, offene Modelle"
+        case .together: return "Viele offene Modelle"
+        case .fireworks: return "Schnelle offene Modelle"
+        case .perplexity: return "Antworten mit Websuche"
+        case .moonshot: return "Kimi, lange Kontexte"
+        case .qwen: return "Qwen-Modelle"
+        case .zai: return "GLM-Modelle"
+        case .huggingface: return "Viele Anbieter, ein Schlüssel"
+        case .nvidia: return "NVIDIA-gehostete Modelle"
         case .ollama: return "Eigener Rechner im WLAN"
         case .lmstudio: return "Eigener Rechner im WLAN"
         case .custom: return "OpenAI-kompatibler Server"
@@ -342,12 +351,28 @@ struct ProviderDetailView: View {
 }
 
 enum ProviderModels {
+    /// Bekannte Modelle für Anbieter ohne (zuverlässige) Modell-Liste.
+    static let fallbackModels: [ProviderKind: [String]] = [
+        .perplexity: ["sonar-pro", "sonar", "sonar-reasoning-pro", "sonar-deep-research"],
+        .zai: ["glm-4.6", "glm-4.5", "glm-4.5-air"],
+        .moonshot: ["kimi-k2.5", "kimi-k2-thinking", "kimi-k2-0905-preview"],
+        .qwen: ["qwen3-max", "qwen-plus", "qwen-flash", "qwen3-coder-plus"]
+    ]
+
     static func fetch(_ p: ProviderConfig, key: String?) async throws -> [String] {
         switch p.kind.wire {
         case .anthropic: return try await AnthropicBackend(baseURL: p.baseURL, apiKey: key).listModels()
         case .gemini: return try await GeminiBackend(baseURL: p.baseURL, apiKey: key).listModels()
         case .openai:
-            let all = try await OpenAIBackend(kind: p.kind, baseURL: p.baseURL, apiKey: key).listModels()
+            let all: [String]
+            do {
+                all = try await OpenAIBackend(kind: p.kind, baseURL: p.baseURL, apiKey: key).listModels()
+            } catch ProviderError.http(let code, let msg) where code == 404 || code == 405 {
+                // Manche Anbieter (z. B. Perplexity) haben keine Modell-Liste – dann bekannte Modelle anbieten.
+                if let fallback = fallbackModels[p.kind] { return fallback }
+                throw ProviderError.http(code, msg)
+            }
+            if all.isEmpty, let fallback = fallbackModels[p.kind] { return fallback }
             if p.kind == .openai {
                 // Nur Chat-taugliche Modelle anzeigen
                 let skip = ["embedding", "whisper", "tts", "dall-e", "moderation", "davinci", "babbage", "audio", "realtime", "transcribe", "search", "image"]
@@ -357,3 +382,4 @@ enum ProviderModels {
         }
     }
 }
+
