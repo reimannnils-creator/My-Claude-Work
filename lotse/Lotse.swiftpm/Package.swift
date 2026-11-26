@@ -18,7 +18,7 @@ let package = Package(
             targets: ["AppModule"],
             bundleIdentifier: "com.nilsreimann.lotse",
             teamIdentifier: "",
-            displayVersion: "1.2",
+            displayVersion: "1.3",
             bundleVersion: "1",
             appIcon: .asset("AppIcon"),
             accentColor: .asset("AccentColor"),
@@ -57,4 +57,4 @@ let package = Package(
             path: "."
         )
     ]
-)
+)
