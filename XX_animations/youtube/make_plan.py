@@ -72,6 +72,7 @@ ROWS = [
     ("98_minecraft_end-bed", "Never sleep in the End (Minecraft) #minecraftanimation", "No monsters, no lava... but beds explode in the End too - and the void is right below. Like for part 3, and subscribe so you don't miss it!", "end,bed,explosion,void,never,funny", MC),
     ("99_minecraft_wood-pickaxe-diamonds", "POV: you mine diamonds with a wooden pickaxe #minecraftanimation", "Diamond ore only drops diamonds with an iron pickaxe or better - wood, stone and gold get nothing. Has this ever happened to you? Comment, and subscribe for part 2!", "diamonds,wooden pickaxe,iron pickaxe,mining,fail,funny,stickman", MC),
     ("100_math_mind-reading-3", "I can read your mind: you got 3! (Math trick)", "Think of any number, double it, add 6, divide by 2, subtract your number: it is always 3, because your number cancels out. Which number did you pick? Comment it, and subscribe for more tricks!", "math trick,mind reading,think of a number,mental math,algebra,magic trick", EDU),
+    ("103_minecraft_iron-pickaxe-obsidian", "POV: you mine obsidian with an iron pickaxe #minecraftanimation", "Obsidian only drops with a diamond (or netherite) pickaxe - iron takes forever and gives you nothing. Should he build a Nether portal next? Comment, and subscribe for part 3!", "obsidian,iron pickaxe,diamond pickaxe,mining,fail,funny,stickman", MC),
  ("45_math_point-one-plus-point-two", "Math! 0.1 + 0.2 is not 0.3", "Why computers answer 0.30000000000000004.", "floating point,binary,programming", EDU),
 ]
 COMMENT_EPS = {r[0] for r in ROWS if "_comment-" in r[0]}

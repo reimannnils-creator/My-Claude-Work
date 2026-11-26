@@ -1,3 +1,5 @@
+72297eebb73cbd9c5f9815f427ec58f62ea487f98bfc365e586a08fee9ff99ff  ./README.md
+04e00a60378a61c9f1a7877f676e0aea18a1d920827ba03ca78aab45903a8e02  ./WORKLOG.md
 a9646f290314ddff5edf4e8cfcaeabf5cd3679f35256547f9ab606139fd66cf7  ./assets/textures/block/destroy_stage_0.png
 888c47b9ddfa60a35d3a8323829aa2db75ae19d2e04b82951510b755a5f7b6db  ./assets/textures/block/destroy_stage_1.png
 b4d1779c587523960817b862611bd13375415892a739751cd518b82574d108b4  ./assets/textures/block/destroy_stage_2.png
@@ -23,9 +25,11 @@ a01dfb4a4d6cd7646002bc9b711d76ae442c2018f17232318e55b617cc1ed280  ./audio/voice/
 e54c923d9ed5598170401ad715c9d6a7a6e3cad62e16317b72b9daa7b9b5a6f3  ./audio/voice/o6.mp3
 1307af8840ab4451c5cf7f8be205c7fd6e43ba11b5544cc930974e8007545ffe  ./build_audio.py
 e510da409bf8b694219be08ff005a72e227debfb3ba3534c93d98372e5a5d697  ./format.json
-a7d0a2085d4f6b7103b27fba8a9a51cc09ae890aebaa86929f968a8e8cc15558  ./out/54_minecraft_obsidian-time.mp4
+e81df64a58dfaea1d553be5b568f221f8927663cb74aa5f2599a15c470245269  ./out/54_minecraft_obsidian-time.mp4
+a7d0a2085d4f6b7103b27fba8a9a51cc09ae890aebaa86929f968a8e8cc15558  ./out/54_minecraft_obsidian-time.no-outro.mp4
 f6b43683c4d3f71dcfe037f370b4d11bfe8e9866de614185f0e60a00e799a9dd  ./scene.html
 004c875b26ea62aaace6158d3f95b5f889a5faa225102551bdecae16116bb830  ./scene.js
+bc7c7d54483ad2afcc2bc18af658b84287f31502654cf06514de69a94fc91b48  ./script.md
 395bd35b65cdda5d02547289deaf189ad2fe79c859c975b557eaf58d98c650e2  ./textures.js
 52cf685ca91580146cb03ec17c843610de85dfca541a21819858925c36c09f53  ./textures.list
 62d9c67cfb3dcc4b9f8d1d48d388614faf3ee41faa35b085d177fb41d33bad4d  ./timeline.json

@@ -8,7 +8,8 @@ dae4de8e055fa94f5a205f42da2c542a158961f1ae134f14824d6da7f90417c8  ./audio/voice/
 c4621c77b175ffe5fe5af3edc292333b80a85233297ca96a8cb0f789c0e82ff8  ./audio/voice/p4.mp3
 6140b175a038790d03d9f4b9ae32fe9d3b27922989583588d987056d0c5b84fc  ./audio/voice/p5.mp3
 2889a0e32dbc5819a83f3922b531e6f79b78c9cb84ebfaf1c511fcb9218ee2bb  ./build_audio.py
-c9fde14bfe7a675b6ea6a31a31f2efc5099b79d62c746c3e6e8103c9da4ae221  ./out/94_math_pentation.mp4
+39ef3af3da45a42bfa2ca0d9f07db9cc55a5e06eac6d157d2ad696a343c17ea6  ./out/94_math_pentation.mp4
+c9fde14bfe7a675b6ea6a31a31f2efc5099b79d62c746c3e6e8103c9da4ae221  ./out/94_math_pentation.no-outro.mp4
 13559f01f4fdb44a3f74e4c2048078639f10a506e62a50d2f2210e2b14af3b2f  ./scene.html
 c292bcd74c984d6166a09665b7a38606ca9063f1098c534f9455b5eddaaa2abb  ./scene.js
 900b69bae8baebdc6c759a0ccfa65745e6c72c4e4dc3030d4abaffc4293b7c56  ./script.md

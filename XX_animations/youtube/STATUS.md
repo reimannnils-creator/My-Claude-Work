@@ -1,6 +1,6 @@
 # Upload-Status (Stand 24.11.2026 ca. 16:00, aus Zernio abgerufen)
 
-Kanal @xx_animations: **342 Abonnenten**, 102030 Aufrufe, 60 Videos.
+Kanal @xx_animations: **344 Abonnenten**, 108556 Aufrufe, 66 Videos (26.11. morgens).
 
 ## Tagesplan (Hauptprodukt)
 Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr (Europe/Berlin), per `zernio_upload.py` (siehe RULES.md).
@@ -29,14 +29,14 @@ Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr
 | So 29.11. 15:00 | `98_minecraft_end-bed` **neu** (Never sleep in the End) |
 | Mi 25.11. 16:30 | `99_minecraft_wood-pickaxe-diamonds` **neu, optimiert** |
 | Mi 25.11. 18:30 | `100_math_mind-reading-3` **neu, optimiert** |
+| Do 26.11. 16:30 | `103_minecraft_iron-pickaxe-obsidian` **neu** |
+| Do 26.11. 17:00 / 19:00 | `54_minecraft_obsidian-time`, `56_math_pizza-cuts` (mit Abo-Abspann) |
 | So 29.11. 19:00 | `97_math_gauss-quiz` **neu** (Gauss quiz) |
 
 ## Noch NICHT hochgeladen (Reihenfolge = nächste Uploads, Wochenplan hat Vorrang)
 
 | # | Folge | Titel |
 |---|---|---|
-| 7 | `54_minecraft_obsidian-time` | How long does it take to mine obsidian? #minecraftanimation |
-| 12 | `56_math_pizza-cuts` | Math! Four cuts, eleven pizza pieces |
 | 13 | `57_minecraft_pickaxe-durability` | How many blocks can each pickaxe mine? #minecraftanimation |
 | 14 | `58_minecraft_furnace-fuel` | How many items does each fuel smelt in Minecraft? #minecraftanimation |
 | 15 | `59_math_odd-numbers-squares` | Math! Odd numbers add up to squares |

@@ -88,15 +88,16 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 - **Produktion:** neu **Minecraft but it's GTA** (Minecraft, Parodie) und neu **Solve it in 3 seconds** (Mathe).
 - **Zwischenbilanz:** Abos seit Montag; wenn Fishing part 3 über 5.000 kommt, sofort Part 4 einplanen.
 
-### Tag 4: Do 26.11.: „Ihr habt gefragt“
+### Tag 4: Do 26.11.: „Ihr habt gefragt“ (Inhaber: heute nur Videos mit Abo-Bitte)
 | Zeit | Video |
 |---|---|
-| 15:00 | **neu Shift-craft part 2: the spear**, Folge 91, eingeplant am 23.11. |
-| 16:00 | **neu You asked: 9 pentated to 9**, Folge 94, eingeplant am 23.11. |
-| 17:00 | Minecraft 54 Obsidian |
-| 18:00 | **neu Solve it in 3 seconds (6 ÷ 2(1+2))**, Folge 92, vorgezogen und eingeplant am 23.11. |
-| 19:00 | Mathe 56: Pizza cuts |
-- **Produktion:** Start des Wochenend-Highlights **„Animating your strange comments #1“**, Langvideo 16:9 mit dem fertigen Jingle (Folge 35). Es enthält 5–6 Kommentar-Wünsche als Szenen (Spear, Zombie, Happy Ghast, Animation-Inception, Infinity buses, GTA-Parodie), dazu 2 Shorts-Schnitte. Nebenprodukt: es geht nur raus, weil es in diesem Plan steht.
+| 15:00 | **neu Shift-craft part 2: the spear**, Folge 91 + Abo-Abspann (Video im geplanten Post am 26.11. getauscht) |
+| 16:00 | **neu You asked: 9 pentated to 9**, Folge 94 + Abo-Abspann (getauscht) |
+| 16:30 | **neu POV: obsidian with an iron pickaxe**, Folge 103 (Fortsetzung des Tageshits 99, Abo-Gag in der Mitte) |
+| 17:00 | Minecraft 54 Obsidian + Abo-Abspann |
+| 18:00 | **neu Solve it in 3 seconds (6 ÷ 2(1+2))**, Folge 92 + Abo-Abspann (getauscht) |
+| 19:00 | Mathe 56: Pizza cuts + Abo-Abspann |
+- **Produktion:** Abo-Abspanne 101 (Minecraft) und 102 (Mathe), `youtube/append_outro.sh`; neu Folge 103. Das Langvideo „Animating your strange comments #1“ ist **gestrichen**: Langvideos 85/86 kamen nur auf 13 bzw. 44 Aufrufe, Shorts bringen die Abos. Die Zeit geht in Shorts.
 
 ### Tag 5: Fr 27.11.: „Mitmachen“
 | Zeit | Video |
@@ -110,7 +111,7 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 ### Tag 6: Sa 28.11.: „Kommentar-Samstag“
 | Zeit | Video |
 |---|---|
-| 15:00 | **Langvideo „Animating your strange comments #1“** |
+| 15:00 | ~~Langvideo „Animating your strange comments #1“~~ (gestrichen 26.11.) -> bester neuer Short |
 | 15:30 | Short-Schnitt 1 daraus |
 | 16:00 | Mathe 60: 142857 |
 | 17:00 | Minecraft 58 Furnace fuel |

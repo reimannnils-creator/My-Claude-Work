@@ -1,0 +1,13 @@
+{
+ "o1": {
+  "text": "Want more stickman fails? Hit subscribe!",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b07d5fe95a742fb2e1ff434",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/614c0fa9e69f38545cdc9f9b983bc2cb_speech-2026-11-26T06-47-24-983Z.mp3",
+  "file": "audio/voice/o1.mp3",
+  "sha256": "6a33250df40e51a9a964cc0d5f33e7cccda1cdfe10091639322accb379d3c2ce",
+  "seconds": 2.456
+ }
+}
