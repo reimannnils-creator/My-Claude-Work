@@ -10,6 +10,7 @@ struct LotseApp: App {
     @State private var sessions: SessionManager
     @State private var downloader: ModelDownloader
     @State private var imageModels: LocalImageManager
+    @State private var agents: AgentCenter
     @State private var router = AppRouter()
 
     init() {
@@ -23,6 +24,7 @@ struct LotseApp: App {
         _sessions = State(initialValue: sm)
         _downloader = State(initialValue: d)
         _imageModels = State(initialValue: im)
+        _agents = State(initialValue: AgentCenter(store: s))
         Self.styleNavigationTitles()
         // Tipp auf eine Mitteilung einer geplanten Kette: neuen Chat öffnen und die Kette starten.
         NotificationRouter.shared.onChain = { [weak s, weak sm] chainID, input in
@@ -56,6 +58,7 @@ struct LotseApp: App {
                 .environment(sessions)
                 .environment(downloader)
                 .environment(imageModels)
+                .environment(agents)
                 .environment(router)
                 .preferredColorScheme(.light)
                 .tint(Theme.accent)
@@ -76,12 +79,14 @@ enum AppSheet: Identifiable, Equatable {
     case imageStudio(String?)
     case chainInput(String)
     case exportChat(String)
+    case scripts
     case mascot
     case art
     case intro
 
     var id: String {
         switch self {
+        case .scripts: return "scripts"
         case .mascot: return "mascot"
         case .art: return "art"
         case .intro: return "intro"
@@ -106,5 +111,14 @@ enum AppSheet: Identifiable, Equatable {
 final class AppRouter {
     var sheet: AppSheet?
     var showSidebar = false
+    /// Chat oder Agent-Modus (eigener Bereich mit eigener Liste).
+    var mode: AppMode = .chat
 }
-
+
+enum AppMode: String, CaseIterable, Identifiable {
+    case chat, agent
+    var id: String { rawValue }
+    var label: String { self == .chat ? "Chat" : "Agent" }
+    var symbol: String { self == .chat ? "bubble.left.and.bubble.right" : "bolt.horizontal.circle" }
+}
+

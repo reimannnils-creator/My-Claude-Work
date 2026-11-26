@@ -6,6 +6,7 @@ struct RootView: View {
     @Environment(AppStore.self) private var store
     @Environment(SessionManager.self) private var sessions
     @Environment(AppRouter.self) private var router
+    @Environment(AgentCenter.self) private var agents
     @Environment(\.horizontalSizeClass) private var hsc
     @State private var columns: NavigationSplitViewVisibility = .all
     @State private var drag: CGFloat = 0
@@ -20,7 +21,11 @@ struct RootView: View {
                     SidebarView(onPick: { }, showsNewChat: false)
                         .navigationSplitViewColumnWidth(min: 280, ideal: 310, max: 360)
                 } detail: {
-                    ChatScreen(showsSidebarButton: false)
+                    if router.mode == .agent {
+                        NavigationStack { AgentScreen(showsSidebarButton: false) }
+                    } else {
+                        ChatScreen(showsSidebarButton: false)
+                    }
                 }
                 .navigationSplitViewStyle(.balanced)
             } else {
@@ -47,9 +52,15 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background && store.settings.appLock { lock.locked = true }
+            agents.sceneChanged(active: phase == .active, background: phase == .background)
         }
         .task {
             if store.settings.appLock && !DemoMode.isActive { lock.locked = true }
+            // Agenten fortsetzen, die beim letzten Beenden liefen (nur Offline-Modelle, wenn eingestellt)
+            if !DemoMode.isActive {
+                try? await Task.sleep(nanoseconds: 1_200_000_000)
+                agents.sceneChanged(active: true, background: false)
+            }
             if DemoMode.isActive {
                 try? await Task.sleep(nanoseconds: 300_000_000)
                 DemoMode.route(store: store, sessions: sessions, router: router)
@@ -72,7 +83,11 @@ struct RootView: View {
                     .offset(x: offset - width)
                     .opacity(offset > 0 ? 1 : 0)
                 NavigationStack {
-                    ChatScreen(showsSidebarButton: true)
+                    if router.mode == .agent {
+                        AgentScreen(showsSidebarButton: true)
+                    } else {
+                        ChatScreen(showsSidebarButton: true)
+                    }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: offset > 0 ? 30 : 0, style: .continuous))
                 .shadow(color: .black.opacity(offset > 0 ? 0.12 : 0), radius: 24, x: -4, y: 0)
@@ -121,6 +136,7 @@ struct SheetHost: View {
         case .chains: NavigationStack { ChainsView().environment(\.isSheetRoot, true) }.presentationSizing(.page)
         case .memory: NavigationStack { MemoryView().environment(\.isSheetRoot, true) }.presentationSizing(.page)
         case .images: NavigationStack { GalleryView().environment(\.isSheetRoot, true) }.presentationSizing(.page)
+        case .scripts: NavigationStack { ScriptsView().environment(\.isSheetRoot, true) }.presentationSizing(.page)
         case .modelPicker:
             ModelPickerSheet(selected: sessions.current.model) { ref in
                 sessions.current.setModel(ref)
@@ -146,3 +162,4 @@ struct SheetHost: View {
         }
     }
 }
+
