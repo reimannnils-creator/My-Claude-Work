@@ -13,6 +13,8 @@ enum ModelClass {
         default: return true
         }
     }
+
+    var isCloud: Bool { !compact }
 }
 
 @MainActor
@@ -70,7 +72,9 @@ enum Backends {
         case .xai: return id.contains("vision") || id.contains("grok-4") || id.contains("grok-2-v")
         case .mistral: return id.contains("pixtral") || id.contains("medium") || id.contains("small-3") || id.contains("large")
         case .groq: return id.contains("llama-4") || id.contains("vision") || id.contains("scout") || id.contains("maverick")
-        case .deepseek: return false
+        case .deepseek, .cerebras, .perplexity, .zai: return id.contains("vision") || id.contains("-vl") || id.contains("4.5v") || id.contains("glm-4v")
+        case .together, .fireworks, .huggingface, .nvidia, .qwen, .moonshot:
+            return id.contains("vision") || id.contains("-vl") || id.contains("vl-") || id.contains("llama-4") || id.contains("gemma-3") || id.contains("kimi-k2.5") || id.contains("qwen-vl") || id.contains("qvq")
         case .openrouter: return !id.contains("deepseek")
         case .ollama, .lmstudio, .custom:
             return id.contains("vision") || id.contains("llava") || id.contains("gemma3") || id.contains("qwen2.5vl") || id.contains("-vl")
@@ -187,4 +191,4 @@ enum Backends {
         return template
     }
 }
-
+

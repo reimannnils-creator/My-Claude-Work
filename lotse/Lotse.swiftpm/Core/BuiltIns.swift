@@ -345,4 +345,79 @@ enum BuiltIns {
         ])
     ]
 }
-
+
+// MARK: - Start-Skripte (Lotse 1.3)
+
+extension BuiltIns {
+    static let starterScripts: [SavedScript] = [
+        SavedScript(name: "CSV-Statistik", language: .python, code: """
+        import csv, io, os, statistics
+
+        # Nimmt die erste CSV-Datei im Arbeitsordner oder den Text aus INPUT.
+        files = [f for f in os.listdir('.') if f.lower().endswith('.csv')]
+        text = open(files[0], encoding='utf-8').read() if files else INPUT
+        if not text.strip():
+            print("Keine CSV-Daten gefunden – hänge eine CSV-Datei an oder gib sie als Eingabe mit.")
+        else:
+            sample = text[:2000]
+            dialect = csv.Sniffer().sniff(sample, delimiters=",;\\t") if sample else csv.excel
+            rows = list(csv.reader(io.StringIO(text), dialect))
+            head, body = rows[0], rows[1:]
+            print(f"{len(body)} Zeilen, {len(head)} Spalten")
+            for i, name in enumerate(head):
+                values = []
+                for r in body:
+                    if i < len(r):
+                        try:
+                            values.append(float(r[i].replace('.', '').replace(',', '.')) if ',' in r[i] else float(r[i]))
+                        except ValueError:
+                            pass
+                if len(values) >= 2:
+                    print(f"- {name}: Summe {sum(values):.2f}, Mittel {statistics.mean(values):.2f}, Median {statistics.median(values):.2f}, Min {min(values):.2f}, Max {max(values):.2f}")
+                else:
+                    distinct = {r[i] for r in body if i < len(r)}
+                    print(f"- {name}: {len(distinct)} verschiedene Werte")
+        """, summary: "Zählt Zeilen und berechnet Summe, Mittelwert, Median, Minimum und Maximum je Zahlenspalte."),
+        SavedScript(name: "Zinseszins", language: .javascript, code: """
+        // Eingabe: "Betrag; Zins in %; Jahre; monatliche Sparrate (optional)" – z. B. "10000; 4; 10; 100"
+        const parts = (INPUT || "10000; 4; 10; 0").split(/[;\\n]/).map(s => parseFloat(s.replace(",", ".")) || 0);
+        let [kapital, zins, jahre, rate] = parts;
+        const r = zins / 100 / 12;
+        let einzahlung = kapital;
+        for (let m = 1; m <= jahre * 12; m++) {
+          kapital = kapital * (1 + r) + (rate || 0);
+          einzahlung += (rate || 0);
+          if (m % 12 === 0) console.log(`Jahr ${m / 12}: ${kapital.toFixed(2)} €`);
+        }
+        console.log(`Eingezahlt: ${einzahlung.toFixed(2)} €, Zinsen: ${(kapital - einzahlung).toFixed(2)} €`);
+        """, summary: "Rechnet Zinseszins mit optionaler monatlicher Sparrate Jahr für Jahr aus."),
+        SavedScript(name: "Text-Statistik", language: .python, code: """
+        import re, collections, os
+
+        files = [f for f in os.listdir('.') if f.lower().endswith(('.txt', '.md'))]
+        text = INPUT or (open(files[0], encoding='utf-8').read() if files else "")
+        words = re.findall(r"[\\wÄÖÜäöüß'-]+", text.lower())
+        sentences = [s for s in re.split(r"[.!?]+", text) if s.strip()]
+        print(f"Zeichen: {len(text)}, Wörter: {len(words)}, Sätze: {len(sentences)}")
+        if sentences:
+            print(f"Ø Wörter pro Satz: {len(words) / len(sentences):.1f}")
+        stop = set("der die das und oder ein eine einer zu in im ist es nicht mit von den dem des für auf auch sich sie er wir ich du".split())
+        common = collections.Counter(w for w in words if w not in stop and len(w) > 2).most_common(10)
+        print("Häufigste Wörter: " + ", ".join(f"{w} ({n})" for w, n in common))
+        """, summary: "Zählt Zeichen, Wörter und Sätze und zeigt die häufigsten Wörter."),
+        SavedScript(name: "Datumsrechner", language: .python, code: """
+        from datetime import date, timedelta
+
+        # Eingabe: "2026-12-24" (Tage bis dahin) oder "2026-01-01 + 100" (Datum in 100 Tagen)
+        s = (INPUT or "2026-12-24").strip()
+        if "+" in s:
+            d, n = s.split("+")
+            ziel = date.fromisoformat(d.strip()) + timedelta(days=int(n))
+            print(f"{d.strip()} + {int(n)} Tage = {ziel.isoformat()} ({['Mo','Di','Mi','Do','Fr','Sa','So'][ziel.weekday()]})")
+        else:
+            ziel = date.fromisoformat(s)
+            diff = (ziel - date.today()).days
+            print(f"Bis {ziel.isoformat()} sind es {diff} Tage ({diff // 7} Wochen und {diff % 7} Tage).")
+        """, summary: "Berechnet Tage bis zu einem Datum oder ein Datum in n Tagen.")
+    ]
+}

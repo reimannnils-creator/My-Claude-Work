@@ -51,7 +51,11 @@ indirect enum JSONValue: Codable, Equatable, Sendable {
         default: return nil
         }
     }
-    var int: Int? { double.map { Int($0) } }
+    /// Bugfix: NaN, Unendlich oder riesige Zahlen vom Modell ließen die App abstürzen.
+    var int: Int? {
+        guard let d = double, d.isFinite, abs(d) < 9.0e18 else { return nil }
+        return Int(d)
+    }
     var bool: Bool? { if case .bool(let b) = self { return b }; return nil }
     var array: [JSONValue]? { if case .array(let a) = self { return a }; return nil }
     var object: [String: JSONValue]? { if case .object(let o) = self { return o }; return nil }
@@ -79,4 +83,5 @@ extension JSONValue: ExpressibleByStringLiteral, ExpressibleByBooleanLiteral, Ex
     }
     init(arrayLiteral elements: JSONValue...) { self = .array(elements) }
 }
+
 

@@ -320,15 +320,27 @@ final class ChatSession: Identifiable {
         let ctx = ToolContext(conversationID: conversation.id, currentModel: model, attachments: allAttachments, incognito: conversation.isIncognito)
         var specs = tools.specs(for: model, context: ctx, compact: cls.compact)
         if case .local = cls {
-            // Kleine Modelle: nur wenige, wichtige Werkzeuge (kürzerer Prompt, weniger Fehlaufrufe)
-            var keep: Set<String> = ["generate_image", "calculate", "remember", "ask_model"]
-            // Größere lokale Modelle (ab ca. 1,8 GB) kommen mit mehr Werkzeugen zurecht.
-            if let entry = store.localModels.first(where: { $0.id == model.modelID }), entry.sizeBytes > 1_800_000_000 {
-                keep.formUnion(["create_file", "create_svg", "run_code", "read_attachment", "set_reminder"])
+            let large = (store.localModels.first(where: { $0.id == model.modelID })?.sizeBytes ?? 0) > 1_800_000_000
+            if store.settings.autoToolSelection {
+                // Werkzeuge passend zur Nachricht wählen: kurzer Prompt für kleine Modelle, trotzdem alles erreichbar.
+                let lastUser = conversation.messages.last { $0.role == .user && $0.id != st.messageID }
+                specs = ToolRouter.select(specs, message: lastUser?.text ?? "", hasAttachments: !(lastUser?.attachments.isEmpty ?? true),
+                                          cls: cls, largeLocal: large)
+            } else {
+                // Kleine Modelle: nur wenige, wichtige Werkzeuge (kürzerer Prompt, weniger Fehlaufrufe)
+                var keep: Set<String> = ["generate_image", "calculate", "remember", "ask_model"]
+                if large { keep.formUnion(["create_file", "create_svg", "run_code", "read_attachment", "set_reminder"]) }
+                specs = specs.filter { keep.contains($0.name) }
             }
-            specs = specs.filter { keep.contains($0.name) }
         }
-        let system = Backends.systemPrompt(for: model, conversation: conversation, store: store, toolNames: specs.map(\.name))
+        // Lange Chats für kleine Modelle verdichten, statt alte Nachrichten einfach abzuschneiden
+        if !cls.isCloud && store.settings.compactLongChats && !conversation.isIncognito {
+            await compactIfNeeded(model: model, excluding: st.messageID, status: st)
+        }
+        var system = Backends.systemPrompt(for: model, conversation: conversation, store: store, toolNames: specs.map(\.name))
+        if let summary = conversation.contextSummary, !summary.isEmpty, (conversation.contextSummaryCount ?? 0) > 0 {
+            system += "\n\n# Zusammenfassung des früheren Gesprächs\n" + summary
+        }
         var messages = buildMessages(model: model, cls: cls, excluding: st.messageID)
         // Modellkette: Arbeitsanweisung und Dateien aus Stufe 1 vor die letzte Nutzernachricht setzen
         if let brief, let idx = messages.lastIndex(where: { $0.role == .user }) {
@@ -348,7 +360,8 @@ final class ChatSession: Identifiable {
             if case .local = cls { maxTokens = min(maxTokens, max(256, store.settings.localContext / 2)) }
             if case .apple = cls { maxTokens = min(maxTokens, 1500) }
             let usesFrameworkTools: Bool = { if case .apple = cls { return true }; return false }()
-            for round in 0..<8 {
+            let maxRounds = 12
+            for round in 0..<maxRounds {
                 try Task.checkCancellation()
                 let req = ChatRequest(model: model.modelID, system: system, messages: messages,
                                       tools: usesFrameworkTools ? [] : specs,
@@ -393,10 +406,21 @@ final class ChatSession: Identifiable {
                 }
                 if !buffer.isEmpty { st.text += buffer }
                 if calls.isEmpty { break }
+                // Bugfix: In der letzten Runde wurden Werkzeuge noch ausgeführt, das Modell bekam aber keine
+                // Gelegenheit mehr zu antworten – die Antwort fehlte. Jetzt endet die Schleife mit einer Antwort.
+                if round == maxRounds - 1 {
+                    if st.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        st.text = "Ich habe sehr viele Arbeitsschritte gebraucht und hier angehalten. Schreib „weiter“, dann mache ich an dieser Stelle weiter."
+                    }
+                    break
+                }
                 messages.append(ProviderMessage(role: .assistant, text: roundText, toolCalls: calls, thinking: thinking))
                 for c in calls {
                     try Task.checkCancellation()
-                    let out = await runTool(name: c.name, arguments: c.arguments, context: ctx, stream: st)
+                    var out = await runTool(name: c.name, arguments: c.arguments, context: ctx, stream: st)
+                    if round >= maxRounds - 3 && c.id == calls.last?.id {
+                        out += "\n\n(Hinweis von Lotse: Das Werkzeuglimit ist fast erreicht. Antworte jetzt abschließend mit dem, was du hast.)"
+                    }
                     messages.append(ProviderMessage(role: .tool, text: out, toolCallID: c.id, toolName: c.name))
                 }
             }
@@ -571,6 +595,35 @@ final class ChatSession: Identifiable {
         if changed > 0 { store.show("Gedächtnis aktualisiert", symbol: "bookmark") }
     }
 
+    // MARK: Kontext-Verdichtung (kleine Modelle)
+
+    /// Fasst ältere Nachrichten zusammen, wenn ein lokales/Apple-Modell sonst Verlauf verlieren würde.
+    private func compactIfNeeded(model: ModelRef, excluding: String, status st: StreamState) async {
+        // gleicher Filter wie in buildMessages, damit die übersprungene Anzahl genau passt
+        let msgs = conversation.messages.filter { $0.id != excluding && ($0.role == .user || $0.role == .assistant) }
+        let done = conversation.contextSummaryCount ?? 0
+        let keepRecent = 8
+        // erst verdichten, wenn deutlich mehr als die letzten Nachrichten ungefasst sind
+        guard msgs.count - done > keepRecent + 8 else { return }
+        let upTo = msgs.count - keepRecent
+        guard upTo > done else { return }
+        let chunk = msgs[done..<upTo].filter { !$0.text.isEmpty }
+            .map { ($0.role == .user ? "Nutzer: " : "Assistent: ") + String($0.text.prefix(1_500)) }.joined(separator: "\n")
+        var input = ""
+        if let old = conversation.contextSummary, !old.isEmpty { input += "Bisherige Zusammenfassung:\n\(old)\n\n" }
+        input += "Neue Nachrichten:\n" + String(chunk.suffix(12_000))
+        st.status = "Fasst den Verlauf zusammen"
+        // schnelles Modell bevorzugen (Cloud, wenn eingerichtet), sonst das Chat-Modell selbst
+        let helper = Backends.resolve(hint: .fast, current: model, store: store) ?? model
+        let summary = (try? await Backends.complete(model: helper, system: Prompts.summarize, user: input, store: store, maxTokens: 600, temperature: 0.2)) ?? ""
+        st.status = nil
+        let clean = AgentCenter.stripThink(summary)
+        guard clean.count > 40 else { return }
+        conversation.contextSummary = String(clean.prefix(3_000))
+        conversation.contextSummaryCount = upTo
+        persist()
+    }
+
     // MARK: Nachrichten für den Anbieter
 
     private func buildMessages(model: ModelRef, cls: ModelClass, excluding: String) -> [ProviderMessage] {
@@ -583,7 +636,14 @@ final class ChatSession: Identifiable {
         case .local: budget = max(1_500, store.settings.localContext * 2)
         }
         var msgs = conversation.messages.filter { $0.id != excluding && ($0.role == .user || $0.role == .assistant) }
-        if case .cloud = cls { msgs = Array(msgs.suffix(80)) } else { msgs = Array(msgs.suffix(20)) }
+        if case .cloud = cls {
+            msgs = Array(msgs.suffix(80))
+        } else {
+            // bereits zusammengefasste Nachrichten weglassen (stehen als Zusammenfassung im System-Prompt)
+            let skip = min(conversation.contextSummaryCount ?? 0, max(0, msgs.count - 2))
+            if skip > 0 && conversation.contextSummary?.isEmpty == false { msgs = Array(msgs.dropFirst(skip)) }
+            msgs = Array(msgs.suffix(20))
+        }
         // Bilder nur für die letzten drei Nutzernachrichten mit Bildern mitsenden
         let imageMessageIDs = Set(msgs.filter { m in m.role == .user && m.attachments.contains { $0.kind == .image } }.suffix(3).map(\.id))
         var out: [ProviderMessage] = []
@@ -667,6 +727,22 @@ enum ToolLabels {
         case "run_code": return "Führt Code aus"
         case "set_reminder": return "Plant Erinnerung"
         case "run_agent": return "Agent arbeitet"
+        case "create_chart": return "Zeichnet Diagramm"
+        case "run_python": return "Führt Python aus"
+        case "run_script": return "Führt Skript aus"
+        case "save_script": return "Speichert Skript"
+        case "run_subagents", "spawn_subagents": return "Hilfs-Agenten arbeiten"
+        case "web_search": return "Sucht im Netz"
+        case "next_step": return "Plant nächste Runde"
+        case "finish": return "Schließt ab"
+        case "ask_user": return "Stellt eine Frage"
+        case "update_plan": return "Aktualisiert Plan"
+        case "ws_write": return "Schreibt Datei"
+        case "ws_edit": return "Ändert Datei"
+        case "ws_read": return "Liest Datei"
+        case "ws_list": return "Sieht Dateien durch"
+        case "ws_delete": return "Löscht Datei"
+        case "ws_search": return "Durchsucht Dateien"
         default: return "Arbeitet"
         }
     }
@@ -688,6 +764,22 @@ enum ToolLabels {
         case "run_code": return "Code ausgeführt"
         case "set_reminder": return "Erinnerung geplant"
         case "run_agent": return "Agent fertig"
+        case "create_chart": return "Diagramm gezeichnet"
+        case "run_python": return "Python ausgeführt"
+        case "run_script": return "Skript ausgeführt"
+        case "save_script": return "Skript gespeichert"
+        case "run_subagents", "spawn_subagents": return "Hilfs-Agenten fertig"
+        case "web_search": return "Im Netz gesucht"
+        case "next_step": return "Nächste Runde geplant"
+        case "finish": return "Abgeschlossen"
+        case "ask_user": return "Frage gestellt"
+        case "update_plan": return "Plan aktualisiert"
+        case "ws_write": return "Datei geschrieben"
+        case "ws_edit": return "Datei geändert"
+        case "ws_read": return "Datei gelesen"
+        case "ws_list": return "Dateien gelistet"
+        case "ws_delete": return "Datei gelöscht"
+        case "ws_search": return "Dateien durchsucht"
         default: return name
         }
     }
@@ -709,6 +801,21 @@ enum ToolLabels {
         case "run_code": return "curlybraces"
         case "set_reminder": return "bell"
         case "run_agent": return "sparkles"
+        case "create_chart": return "chart.bar.xaxis"
+        case "run_python": return "chevron.left.forwardslash.chevron.right"
+        case "run_script", "save_script": return "scroll"
+        case "run_subagents", "spawn_subagents": return "person.3"
+        case "web_search": return "magnifyingglass.circle"
+        case "next_step": return "arrow.right.circle"
+        case "finish": return "checkmark.seal"
+        case "ask_user": return "questionmark.bubble"
+        case "update_plan": return "checklist"
+        case "ws_write": return "square.and.pencil"
+        case "ws_edit": return "pencil.line"
+        case "ws_read": return "doc.text"
+        case "ws_list": return "folder"
+        case "ws_delete": return "trash"
+        case "ws_search": return "text.magnifyingglass"
         default: return "gearshape"
         }
     }
@@ -760,4 +867,4 @@ final class SessionManager {
         if current.id == id { newChat() }
     }
 }
-
+

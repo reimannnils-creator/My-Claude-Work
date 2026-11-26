@@ -40,7 +40,7 @@ struct AgentOutcome {
 struct AgentRunner {
     let store: AppStore
 
-    static let localTools: Set<String> = ["calculate", "run_code", "create_file", "create_svg", "read_attachment", "current_datetime", "fetch_url"]
+    static let localTools: Set<String> = ["calculate", "run_code", "run_python", "create_file", "create_svg", "create_chart", "read_attachment", "current_datetime", "fetch_url", "web_search"]
 
     func run(goal: String, model: ModelRef, conversationID: String, attachments: [Attachment],
              maxRounds: Int = 8, onStatus: @escaping (String) -> Void = { _ in }) async -> AgentOutcome {

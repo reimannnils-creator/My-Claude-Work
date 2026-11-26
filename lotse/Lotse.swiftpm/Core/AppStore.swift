@@ -15,6 +15,7 @@ final class AppStore {
     var localModels: [LocalModelEntry] = []
     var images: [GeneratedImage] = []
     var files: [GeneratedFile] = []
+    var scripts: [SavedScript] = []
     var settings = AppSettings() { didSet { if settings != oldValue { saveSettings() } } }
 
     /// Aktuell geöffneter Chat (nil = neuer, noch leerer Chat).
@@ -50,6 +51,7 @@ final class AppStore {
         images = JSONStore.load([GeneratedImage].self, from: AppPaths.state.appendingPathComponent("images.json")) ?? []
         files = (JSONStore.load([GeneratedFile].self, from: AppPaths.state.appendingPathComponent("files.json")) ?? [])
             .filter { FileManager.default.fileExists(atPath: AppPaths.files.appendingPathComponent($0.storedName).path) }
+        scripts = JSONStore.load([SavedScript].self, from: AppPaths.state.appendingPathComponent("scripts.json")) ?? BuiltIns.starterScripts
         let storedSkills = JSONStore.load([Skill].self, from: AppPaths.state.appendingPathComponent("skills.json"))
         skills = BuiltIns.mergeSkills(stored: storedSkills)
         let storedChains = JSONStore.load([Chain].self, from: AppPaths.state.appendingPathComponent("chains.json"))
@@ -74,6 +76,63 @@ final class AppStore {
     func saveProviders() { if demo { return }; JSONStore.save(providers, to: AppPaths.state.appendingPathComponent("providers.json")) }
     func saveLocalModels() { if demo { return }; JSONStore.save(localModels, to: AppPaths.state.appendingPathComponent("localmodels.json")) }
     func saveImages() { if demo { return }; JSONStore.save(images, to: AppPaths.state.appendingPathComponent("images.json")) }
+    func saveScripts() { if demo { return }; JSONStore.save(scripts, to: AppPaths.state.appendingPathComponent("scripts.json")) }
+
+    // MARK: Skripte
+
+    /// Legt ein Skript an oder aktualisiert eines mit gleichem Namen.
+    @discardableResult
+    func upsertScript(name: String, language: SavedScript.Language, code: String, summary: String) -> SavedScript {
+        if let i = scripts.firstIndex(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) {
+            scripts[i].language = language
+            scripts[i].code = code
+            if !summary.isEmpty { scripts[i].summary = summary }
+            scripts[i].updatedAt = Date()
+            saveScripts()
+            return scripts[i]
+        }
+        let s = SavedScript(name: name, language: language, code: code, summary: summary)
+        scripts.insert(s, at: 0)
+        saveScripts()
+        return s
+    }
+
+    func updateScript(_ s: SavedScript) {
+        guard let i = scripts.firstIndex(where: { $0.id == s.id }) else { scripts.insert(s, at: 0); saveScripts(); return }
+        var n = s
+        n.updatedAt = Date()
+        scripts[i] = n
+        saveScripts()
+    }
+
+    func deleteScript(_ id: String) {
+        scripts.removeAll { $0.id == id }
+        saveScripts()
+    }
+
+    func recordScriptOutput(_ id: String, _ text: String) {
+        guard let i = scripts.firstIndex(where: { $0.id == id }) else { return }
+        scripts[i].lastOutput = String(text.prefix(4_000))
+        saveScripts()
+    }
+
+    // MARK: Chat verzweigen
+
+    /// Neuer Chat mit dem Verlauf bis einschließlich der Nachricht `messageID`.
+    func branch(_ conversationID: String, upTo messageID: String) -> String? {
+        guard let c = conversation(conversationID), let idx = c.messages.firstIndex(where: { $0.id == messageID }) else { return nil }
+        var n = c
+        n.id = UUID().uuidString
+        n.messages = Array(c.messages[...idx])
+        n.title = c.title + " (Zweig)"
+        n.createdAt = Date()
+        n.updatedAt = Date()
+        n.pinned = false
+        n.contextSummary = nil
+        n.contextSummaryCount = nil
+        save(n)
+        return n.id
+    }
 
     func save(_ c: Conversation) {
         if c.isIncognito { return }
@@ -100,6 +159,9 @@ final class AppStore {
                 for a in m.attachments { try? FileManager.default.removeItem(at: AppPaths.attachments.appendingPathComponent(a.storedName)) }
             }
         }
+        // Bugfix: erzeugte Dateien des Chats blieben unsichtbar im Speicher liegen
+        let orphaned = files.filter { $0.conversationID == id }.map(\.id)
+        for f in orphaned { deleteFile(f) }
         conversations.removeAll { $0.id == id }
         try? FileManager.default.removeItem(at: AppPaths.conversations.appendingPathComponent("\(id).json"))
         if selectedID == id { selectedID = nil }
@@ -315,4 +377,4 @@ final class AppStore {
         return url
     }
 }
-
+

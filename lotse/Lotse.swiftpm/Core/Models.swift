@@ -5,7 +5,10 @@ import Foundation
 // MARK: - Modelle & Anbieter
 
 enum ProviderKind: String, Codable, CaseIterable, Identifiable, Sendable {
-    case openai, anthropic, gemini, xai, mistral, openrouter, groq, deepseek, ollama, lmstudio, custom
+    case openai, anthropic, gemini, xai, mistral, openrouter, groq, deepseek
+    // Neu in 1.3 – alle OpenAI-kompatibel
+    case cerebras, together, fireworks, perplexity, moonshot, qwen, zai, huggingface, nvidia
+    case ollama, lmstudio, custom
 
     var id: String { rawValue }
 
@@ -19,6 +22,15 @@ enum ProviderKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .openrouter: return "OpenRouter"
         case .groq: return "Groq"
         case .deepseek: return "DeepSeek"
+        case .cerebras: return "Cerebras"
+        case .together: return "Together AI"
+        case .fireworks: return "Fireworks AI"
+        case .perplexity: return "Perplexity"
+        case .moonshot: return "Moonshot (Kimi)"
+        case .qwen: return "Qwen (Alibaba Cloud)"
+        case .zai: return "Z.ai (GLM)"
+        case .huggingface: return "Hugging Face"
+        case .nvidia: return "NVIDIA NIM"
         case .ollama: return "Ollama"
         case .lmstudio: return "LM Studio"
         case .custom: return "Eigener Server"
@@ -35,11 +47,23 @@ enum ProviderKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .openrouter: return "https://openrouter.ai/api/v1"
         case .groq: return "https://api.groq.com/openai/v1"
         case .deepseek: return "https://api.deepseek.com/v1"
+        case .cerebras: return "https://api.cerebras.ai/v1"
+        case .together: return "https://api.together.xyz/v1"
+        case .fireworks: return "https://api.fireworks.ai/inference/v1"
+        case .perplexity: return "https://api.perplexity.ai"
+        case .moonshot: return "https://api.moonshot.ai/v1"
+        case .qwen: return "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+        case .zai: return "https://api.z.ai/api/paas/v4"
+        case .huggingface: return "https://router.huggingface.co/v1"
+        case .nvidia: return "https://integrate.api.nvidia.com/v1"
         case .ollama: return "http://192.168.0.10:11434/v1"
         case .lmstudio: return "http://192.168.0.10:1234/v1"
         case .custom: return "https://"
         }
     }
+
+    /// Läuft im eigenen Netz und kostet nichts pro Anfrage (Agent darf ohne Nachfrage weiterarbeiten).
+    var isSelfHosted: Bool { [.ollama, .lmstudio].contains(self) }
 
     /// Wire-Format der API.
     var wire: Wire {
@@ -63,6 +87,15 @@ enum ProviderKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .openrouter: return "arrow.triangle.branch"
         case .groq: return "bolt"
         case .deepseek: return "water.waves"
+        case .cerebras: return "cpu"
+        case .together: return "square.stack.3d.up"
+        case .fireworks: return "sparkles"
+        case .perplexity: return "magnifyingglass"
+        case .moonshot: return "moon"
+        case .qwen: return "cloud"
+        case .zai: return "z.square"
+        case .huggingface: return "face.smiling"
+        case .nvidia: return "memorychip"
         case .ollama: return "server.rack"
         case .lmstudio: return "desktopcomputer"
         case .custom: return "link"
@@ -91,6 +124,15 @@ enum ProviderKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .openrouter: return "openrouter.ai/keys"
         case .groq: return "console.groq.com/keys"
         case .deepseek: return "platform.deepseek.com"
+        case .cerebras: return "cloud.cerebras.ai"
+        case .together: return "api.together.ai"
+        case .fireworks: return "fireworks.ai/account/api-keys"
+        case .perplexity: return "perplexity.ai/settings/api"
+        case .moonshot: return "platform.moonshot.ai"
+        case .qwen: return "modelstudio.console.alibabacloud.com"
+        case .zai: return "z.ai/manage-apikey"
+        case .huggingface: return "huggingface.co/settings/tokens"
+        case .nvidia: return "build.nvidia.com"
         default: return nil
         }
     }
@@ -202,6 +244,10 @@ struct Conversation: Codable, Identifiable, Equatable, Sendable {
     /// Privater Chat: wird nicht gespeichert und nutzt keine Erinnerung.
     var incognito: Bool? = nil
     var isIncognito: Bool { incognito == true }
+    /// Zusammenfassung älterer Nachrichten für kleine Modelle (automatische Kontext-Verdichtung).
+    var contextSummary: String? = nil
+    /// Wie viele Nachrichten am Anfang die Zusammenfassung ersetzt.
+    var contextSummaryCount: Int? = nil
 
     var preview: String {
         let last = messages.last { ($0.role == .user || $0.role == .assistant) && !$0.text.isEmpty }
@@ -391,6 +437,26 @@ struct AutoChainSettings: Codable, Equatable, Sendable {
     var plannerFiles = true
 }
 
+/// Voreinstellungen für den Agent-Modus.
+struct AgentDefaults: Codable, Equatable, Sendable {
+    /// Höchstzahl Runden eines Agent-Laufs.
+    var maxRounds = 300
+    /// Cloud-Modelle: nach so vielen Runden fragt der Agent, ob er weitermachen darf (Kosten).
+    var approvalEvery = 10
+    /// Höchstzahl Werkzeugaufrufe innerhalb einer Runde.
+    var toolCallsPerRound = 14
+    /// Bildschirm bleibt an, solange ein Agent arbeitet und Lotse offen ist.
+    var keepAwake = true
+    /// Offline-Agenten nach einem Neustart der App von selbst fortsetzen.
+    var autoResumeOffline = true
+    /// Kontextlänge für lokale Modelle im Agent-Modus (Token).
+    var localContext = 8192
+    /// Alle so viele Runden einen Schnappschuss des Arbeitsordners anlegen.
+    var checkpointEvery = 10
+    /// Mitteilung, wenn ein Agent fertig ist, fragt oder auf Freigabe wartet.
+    var notify = true
+}
+
 struct AppSettings: Codable, Equatable, Sendable {
     var onboardingDone = false
     var userName = ""
@@ -421,6 +487,14 @@ struct AppSettings: Codable, Equatable, Sendable {
     var notifyWhenDone = true
     /// Always-on-Modellkette: jede Nachricht läuft über Planer → Antwortmodell.
     var autoChain = AutoChainSettings()
+    /// Python auf dem Gerät (Pyodide/WebAssembly, ohne Netz).
+    var pythonEnabled = true
+    /// Werkzeuge pro Nachricht automatisch passend auswählen (wichtig für kleine Modelle).
+    var autoToolSelection = true
+    /// Lange Chats für kleine Modelle automatisch zusammenfassen statt abzuschneiden.
+    var compactLongChats = true
+    /// Agent-Modus
+    var agent = AgentDefaults()
     var temperature: Double = 0.7
     var maxOutputTokens = 4096
     var reasoningDefault = false
@@ -441,4 +515,4 @@ struct AppSettings: Codable, Equatable, Sendable {
     var advancedSystemPrompt: String? = nil
     var appLock = false
 }
-
+

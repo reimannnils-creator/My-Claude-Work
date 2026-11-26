@@ -22,7 +22,7 @@ final class ToolBox {
     let store: AppStore
     init(store: AppStore) { self.store = store }
 
-    static let names = ["generate_image", "create_file", "create_svg", "run_code", "set_reminder", "run_agent", "remember", "forget", "search_memory", "use_skill", "ask_model", "run_chain", "read_attachment", "calculate", "current_datetime", "fetch_url"]
+    static let names = ["generate_image", "create_file", "create_svg", "create_chart", "run_code", "run_python", "run_script", "save_script", "set_reminder", "run_agent", "run_subagents", "remember", "forget", "search_memory", "use_skill", "ask_model", "run_chain", "read_attachment", "calculate", "current_datetime", "web_search", "fetch_url"]
 
     /// Werkzeugliste passend zu Modell und Einstellungen.
     func specs(for model: ModelRef?, context: ToolContext, compact: Bool) -> [ToolSpec] {
@@ -40,12 +40,23 @@ final class ToolBox {
                                         "aspect": ["type": "string", "enum": ["square", "portrait", "landscape"], "description": "Seitenverhältnis"]],
                          "required": ["prompt"]]))
         out.append(ToolSpec(name: "create_file",
-            description: "Erstellt eine Datei (txt, md, csv, json, html, svg oder pdf) mit dem vollständigen Inhalt. Sie erscheint im Chat zum Öffnen und Teilen. Bei pdf wird der Text (Markdown-Überschriften und Listen werden gesetzt) in ein mehrseitiges PDF umgewandelt.",
+            description: "Erstellt eine Datei mit dem vollständigen Inhalt: txt, md, csv, json, html (Web-Seite oder kleine App – lässt sich in Lotse live ausprobieren), svg, pdf oder Code (py, js, swift, css …). Sie erscheint im Chat zum Öffnen und Teilen. Bei pdf wird der Text (Markdown-Überschriften und Listen werden gesetzt) in ein mehrseitiges PDF umgewandelt.",
             parameters: ["type": "object",
-                         "properties": ["name": ["type": "string", "description": "Dateiname, z. B. Einkaufsliste.csv"],
+                         "properties": ["name": ["type": "string", "description": "Dateiname mit Endung, z. B. Einkaufsliste.csv oder spiel.html"],
                                         "content": ["type": "string", "description": "Kompletter Inhalt der Datei"],
-                                        "format": ["type": "string", "enum": ["txt", "md", "csv", "json", "html", "svg", "pdf"], "description": "Dateiformat (sonst aus der Endung des Namens)"]],
+                                        "format": ["type": "string", "description": "Optional: Dateiformat (sonst aus der Endung des Namens)"]],
                          "required": ["name", "content"]]))
+        out.append(ToolSpec(name: "create_chart",
+            description: "Zeichnet ein Diagramm (Balken, Linie, Fläche, Kreis, Ring, Punkte) aus Zahlen und zeigt es im Chat als Grafik. Nutze es, wenn Zahlen anschaulich werden sollen.",
+            parameters: Schema.object(["type": Schema.string("bar, line, area, pie, donut oder scatter"),
+                                       "title": Schema.string("Überschrift"),
+                                       "labels": Schema.array(Schema.string("Beschriftung"), "Beschriftungen der X-Achse bzw. der Kreisstücke"),
+                                       "series": Schema.array(Schema.object(["name": Schema.string("Name der Reihe"),
+                                                                             "values": Schema.array(Schema.number("Wert"), "Zahlenwerte")], required: ["values"]),
+                                                              "Datenreihen (bei Kreis nur die erste)"),
+                                       "x_label": Schema.string("Optional: Achsentitel X"),
+                                       "y_label": Schema.string("Optional: Achsentitel Y")],
+                                      required: ["type", "series"])))
         out.append(ToolSpec(name: "create_svg",
             description: "Erzeugt eine Vektorgrafik (SVG) und zeigt sie im Chat mit Vorschau und Export. Schreibe vollständigen SVG-Code mit viewBox, ohne Skripte und ohne externe Verweise.",
             parameters: ["type": "object",
@@ -58,6 +69,24 @@ final class ToolBox {
                 parameters: ["type": "object",
                              "properties": ["code": ["type": "string", "description": "JavaScript-Code (ES2020), Ausgaben mit console.log"]],
                              "required": ["code"]]))
+        }
+        if s.pythonEnabled && PythonRunner.isAvailable {
+            out.append(ToolSpec(name: "run_python",
+                description: "Führt Python 3 (Standardbibliothek: math, statistics, csv, json, re, datetime, random, itertools …; ohne Internet, ohne Zusatzpakete) auf dem Gerät aus. Angehängte Textdateien (z. B. CSV) liegen im aktuellen Verzeichnis; neu geschriebene Dateien erscheinen im Chat. Ausgaben mit print(). Variablen bleiben zwischen Aufrufen erhalten.",
+                parameters: Schema.object(["code": Schema.string("Python-Code")], required: ["code"])))
+        }
+        if !store.scripts.isEmpty {
+            let names = store.scripts.prefix(30).map { "\($0.name) (\($0.language.label))" }.joined(separator: ", ")
+            out.append(ToolSpec(name: "run_script",
+                description: "Führt ein gespeichertes Skript des Nutzers aus. Verfügbar: \(names). 'input' steht im Skript als Variable INPUT bereit.",
+                parameters: Schema.object(["name": Schema.string("Name des Skripts"), "input": Schema.string("Optionale Eingabe")], required: ["name"])))
+        }
+        if !compact {
+            out.append(ToolSpec(name: "save_script",
+                description: "Speichert ein wiederverwendbares Skript (JavaScript oder Python) in der Skript-Bibliothek des Nutzers, wenn er das möchte. Es lässt sich später per Knopfdruck oder mit run_script ausführen.",
+                parameters: Schema.object(["name": Schema.string("Kurzer Name"), "language": Schema.string("javascript oder python"),
+                                           "code": Schema.string("Vollständiger Code"), "summary": Schema.string("Was das Skript tut, ein Satz")],
+                                          required: ["name", "language", "code"])))
         }
         if !compact {
             out.append(ToolSpec(name: "set_reminder",
@@ -75,6 +104,11 @@ final class ToolBox {
                 parameters: ["type": "object",
                              "properties": ["goal": ["type": "string", "description": "Vollständiges Ziel mit allem nötigen Kontext"]],
                              "required": ["goal"]]))
+            let task = Schema.object(["title": Schema.string("Kurzer Titel"), "task": Schema.string("Vollständige, eigenständige Aufgabe mit allem Kontext")], required: ["task"])
+            out.append(ToolSpec(name: "run_subagents",
+                description: "Verteilt bis zu fünf unabhängige Teilaufgaben an Hilfs-Agenten (jeder mit Werkzeugen) und liefert alle Ergebnisse gesammelt zurück – z. B. mehrere Themen recherchieren, Varianten entwerfen, Teile eines Dokuments schreiben.",
+                parameters: Schema.object(["tasks": Schema.array(task, "Teilaufgaben"),
+                                           "model": Schema.string("Optional: current, fast, smart oder local")], required: ["tasks"])))
         }
         if s.memoryEnabled && !context.incognito {
             out.append(ToolSpec(name: "remember",
@@ -129,6 +163,9 @@ final class ToolBox {
                 parameters: ["type": "object", "properties": ["format": ["type": "string", "description": "optional: 'kurz' oder 'lang'"]]]))
         }
         if s.webFetchEnabled {
+            out.append(ToolSpec(name: "web_search",
+                description: "Sucht im Internet (Wikipedia und DuckDuckGo-Kurzantworten) und liefert Treffer mit Adressen. Für Fakten, Begriffe, Personen, Orte und aktuelle Themen; danach bei Bedarf fetch_url für den ganzen Text.",
+                parameters: Schema.object(["query": Schema.string("Suchbegriffe"), "language": Schema.string("Optional: Sprachkürzel, z. B. de oder en")], required: ["query"])))
             out.append(ToolSpec(name: "fetch_url",
                 description: "Lädt eine Webseite und liefert ihren Text, wenn der Nutzer eine Adresse nennt oder Inhalte einer Seite braucht.",
                 parameters: ["type": "object", "properties": ["url": ["type": "string", "description": "Vollständige https-Adresse"]], "required": ["url"]]))
@@ -149,10 +186,24 @@ final class ToolBox {
             return createSVG(args, context: context)
         case "run_code":
             return await runCode(args)
+        case "run_python":
+            return await runPython(args, context: context)
+        case "create_chart":
+            return createChart(args, context: context)
+        case "web_search":
+            guard store.settings.webFetchEnabled else { return ToolResult(text: "Webzugriff ist ausgeschaltet (Einstellungen → Werkzeuge).", isError: true) }
+            let text = await WebSearch.search(args["query"]?.string ?? "", language: args["language"]?.string ?? "de")
+            return ToolResult(text: text)
+        case "run_script":
+            return await runScript(args, context: context)
+        case "save_script":
+            return saveScript(args)
         case "set_reminder":
             return await setReminder(args)
         case "run_agent":
             return await runAgent(args, context: context)
+        case "run_subagents":
+            return await runSubagents(args, context: context)
         case "remember":
             guard let fact = args["fact"]?.string, !fact.isEmpty else { return ToolResult(text: "Fehler: 'fact' fehlt.", isError: true) }
             guard store.settings.memoryEnabled else { return ToolResult(text: "Das Gedächtnis ist in den Einstellungen ausgeschaltet.", isError: true) }
@@ -289,6 +340,111 @@ final class ToolBox {
         return ToolResult(text: "Ausgabe (JavaScript, auf dem Gerät ausgeführt):\n" + o.text, isError: o.isError)
     }
 
+    // MARK: Neu in 1.3: Python, Diagramme, Skripte, Hilfs-Agenten
+
+    /// Textdateien aus den Anhängen des Chats (für Python).
+    private func attachmentFiles(_ context: ToolContext) -> [String: String] {
+        var files: [String: String] = [:]
+        for a in context.attachments where a.kind != .image {
+            if let t = a.extractedText, !t.isEmpty { files[PythonRunner.cleanName(a.filename)] = t }
+        }
+        return files
+    }
+
+    private func runPython(_ args: JSONValue, context: ToolContext) async -> ToolResult {
+        guard store.settings.pythonEnabled else { return ToolResult(text: "Python ist in den Einstellungen ausgeschaltet.", isError: true) }
+        let code = args["code"]?.string ?? ""
+        guard !code.isEmpty else { return ToolResult(text: "Fehler: 'code' fehlt.", isError: true) }
+        let input = attachmentFiles(context)
+        let o = await PythonRunner.shared.run(code, files: input, timeout: 90)
+        var ids: [String] = []
+        var names: [String] = []
+        for (name, content) in o.files.sorted(by: { $0.key < $1.key }) where input[name] != content && !content.isEmpty {
+            let format = FileFormat.normalize(nil, name: name)
+            if let f = try? store.saveFile(name: (name as NSString).lastPathComponent, format: format, content: content, conversationID: context.conversationID) {
+                ids.append(f.id)
+                names.append(f.name)
+            }
+            if ids.count >= 6 { break }
+        }
+        var text = "Ausgabe (Python, auf dem Gerät ausgeführt, \(String(format: "%.1f", o.seconds)) s):\n" + o.report
+        if !names.isEmpty { text += "\nErzeugte Dateien (werden im Chat angezeigt): " + names.joined(separator: ", ") }
+        return ToolResult(text: text, fileIDs: ids, isError: o.isError)
+    }
+
+    private func createChart(_ args: JSONValue, context: ToolContext) -> ToolResult {
+        var series: [ChartMaker.Series] = []
+        for s in args["series"]?.array ?? [] {
+            if let vals = s["values"]?.array {
+                series.append(ChartMaker.Series(name: s["name"]?.string ?? "", values: vals.compactMap(\.double)))
+            } else if let vals = s.array {
+                series.append(ChartMaker.Series(name: "", values: vals.compactMap(\.double)))
+            }
+        }
+        if series.isEmpty, let vals = args["values"]?.array {
+            series = [ChartMaker.Series(name: "", values: vals.compactMap(\.double))]
+        }
+        guard !series.isEmpty, !series[0].values.isEmpty else { return ToolResult(text: "Fehler: 'series' mit Zahlen fehlt.", isError: true) }
+        let labels: [String] = (args["labels"]?.array ?? []).map { v in
+            if let s = v.string { return s }
+            if let d = v.double { return ChartMaker.num(d) }
+            return ""
+        }
+        let title = args["title"]?.string ?? "Diagramm"
+        let svg = ChartMaker.svg(type: args["type"]?.string ?? "bar", title: title, labels: labels, series: series,
+                                 xLabel: args["x_label"]?.string ?? "", yLabel: args["y_label"]?.string ?? "")
+        do {
+            let f = try store.saveFile(name: title, format: "svg", content: svg, conversationID: context.conversationID)
+            return ToolResult(text: "Das Diagramm „\(f.name)“ wird dem Nutzer bereits angezeigt (als Bild teilbar). Fasse die wichtigste Erkenntnis in einem Satz zusammen.", fileIDs: [f.id])
+        } catch {
+            return ToolResult(text: "Diagramm konnte nicht gespeichert werden: \(error.localizedDescription)", isError: true)
+        }
+    }
+
+    private func runScript(_ args: JSONValue, context: ToolContext) async -> ToolResult {
+        let n = (args["name"]?.string ?? "").lowercased()
+        guard let s = store.scripts.first(where: { $0.name.lowercased() == n }) ?? store.scripts.first(where: { !n.isEmpty && $0.name.lowercased().contains(n) }) else {
+            return ToolResult(text: "Skript nicht gefunden. Verfügbar: " + store.scripts.map(\.name).joined(separator: ", "), isError: true)
+        }
+        let r = await ScriptRunner.run(s, input: args["input"]?.string ?? "", files: attachmentFiles(context))
+        store.recordScriptOutput(s.id, r.text)
+        return ToolResult(text: "Ausgabe von „\(s.name)“ (\(s.language.label)):\n" + r.text, isError: r.isError)
+    }
+
+    private func saveScript(_ args: JSONValue) -> ToolResult {
+        let name = (args["name"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let code = args["code"]?.string ?? ""
+        guard !name.isEmpty, !code.isEmpty else { return ToolResult(text: "Fehler: 'name' und 'code' werden gebraucht.", isError: true) }
+        let lang: SavedScript.Language = (args["language"]?.string ?? "").lowercased().hasPrefix("py") ? .python : .javascript
+        let s = store.upsertScript(name: name, language: lang, code: code, summary: args["summary"]?.string ?? "")
+        store.show("Skript gespeichert", symbol: "curlybraces")
+        return ToolResult(text: "Skript „\(s.name)“ (\(s.language.label)) ist in der Skript-Bibliothek gespeichert.")
+    }
+
+    private func runSubagents(_ args: JSONValue, context: ToolContext) async -> ToolResult {
+        let items = (args["tasks"]?.array ?? []).prefix(5)
+        guard !items.isEmpty else { return ToolResult(text: "Fehler: 'tasks' fehlt.", isError: true) }
+        guard let current = context.currentModel ?? store.effectiveDefaultModel else { return ToolResult(text: "Kein Modell eingerichtet.", isError: true) }
+        let hint = ChainStep.ModelHint(rawValue: args["model"]?.string ?? "current") ?? .current
+        let model = Backends.resolve(hint: hint, current: current, store: store) ?? current
+        let runner = AgentRunner(store: store)
+        var parts: [String] = []
+        var images: [String] = []
+        var files: [String] = []
+        for (i, item) in items.enumerated() {
+            if Task.isCancelled { break }
+            let title = item["title"]?.string ?? "Teilaufgabe \(i + 1)"
+            let task = item["task"]?.string ?? item.string ?? ""
+            guard !task.isEmpty else { continue }
+            let o = await runner.run(goal: task, model: model, conversationID: context.conversationID, attachments: context.attachments,
+                                     maxRounds: store.settings.agentMaxSteps)
+            images += o.imageIDs
+            files += o.fileIDs
+            parts.append("## \(title)\n" + (o.text.isEmpty ? "(kein Ergebnis)" : o.text) + (o.error.map { "\n(Hinweis: \($0))" } ?? ""))
+        }
+        return ToolResult(text: "Ergebnisse der Hilfs-Agenten (\(store.displayName(model))):\n\n" + parts.joined(separator: "\n\n"), imageIDs: images, fileIDs: files)
+    }
+
     private func setReminder(_ args: JSONValue) async -> ToolResult {
         let title = (args["title"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return ToolResult(text: "Fehler: 'title' fehlt.", isError: true) }
@@ -393,4 +549,4 @@ enum HTMLText {
         return s.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
-
+

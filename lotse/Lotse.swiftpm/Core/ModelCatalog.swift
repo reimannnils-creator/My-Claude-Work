@@ -115,7 +115,73 @@ enum ModelCatalog {
         CatalogModel(id: "qwen3-14b-q4km", name: "Qwen3 14B", publisher: "Alibaba Qwen", params: "14,8 Mrd.", quant: "Q4_K_M",
                      repo: "unsloth/Qwen3-14B-GGUF", filename: "Qwen3-14B-Q4_K_M.gguf", sizeBytes: 9_001_753_984,
                      license: "Apache 2.0", summary: "Das klügste Modell im Katalog: Denkmodus, Werkzeuge, sehr gutes Deutsch. Mit 9 GB nur für Geräte mit viel Speicher; Antworten dauern lange.",
-                     tags: ["Denken", "Sehr groß"])
+                     tags: ["Denken", "Sehr groß"]),
+
+        // Neu in 1.3 – Programmieren (gut für den Agent-Modus)
+        CatalogModel(id: "qwen2.5-coder-1.5b-q4km", name: "Qwen2.5 Coder 1.5B Instruct", publisher: "Alibaba Qwen", params: "1,5 Mrd.", quant: "Q4_K_M",
+                     repo: "Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF", filename: "qwen2.5-coder-1.5b-instruct-q4_k_m.gguf", sizeBytes: 1_117_320_768,
+                     license: "Apache 2.0", summary: "Kleiner Programmier-Helfer: schnell, gut für kurze Skripte, Formeln und Code-Erklärungen.",
+                     tags: ["Code", "Schnell"]),
+        CatalogModel(id: "qwen2.5-coder-3b-q4km", name: "Qwen2.5 Coder 3B Instruct", publisher: "Alibaba Qwen", params: "3,1 Mrd.", quant: "Q4_K_M",
+                     repo: "Qwen/Qwen2.5-Coder-3B-Instruct-GGUF", filename: "qwen2.5-coder-3b-instruct-q4_k_m.gguf", sizeBytes: 2_104_932_800,
+                     license: "Qwen Research", summary: "Solider Programmierer für unterwegs. Guter Kompromiss für lange Agent-Läufe auf dem iPad.",
+                     tags: ["Code", "Werkzeuge"]),
+        CatalogModel(id: "qwen2.5-coder-14b-q4km", name: "Qwen2.5 Coder 14B Instruct", publisher: "Alibaba Qwen", params: "14,7 Mrd.", quant: "Q4_K_M",
+                     repo: "bartowski/Qwen2.5-Coder-14B-Instruct-GGUF", filename: "Qwen2.5-Coder-14B-Instruct-Q4_K_M.gguf", sizeBytes: 8_988_111_072,
+                     license: "Apache 2.0", summary: "Der stärkste Programmierer im Katalog. 9 GB, sehr langsam – ideal für stundenlange Agent-Läufe über Nacht.",
+                     tags: ["Code", "Sehr groß"]),
+
+        // Neu in 1.3 – Denkmodelle (R1-Destillate, OpenThinker)
+        CatalogModel(id: "deepseek-r1-qwen-1.5b-q4km", name: "DeepSeek R1 Distill Qwen 1.5B", publisher: "DeepSeek", params: "1,8 Mrd.", quant: "Q4_K_M",
+                     repo: "bartowski/DeepSeek-R1-Distill-Qwen-1.5B-GGUF", filename: "DeepSeek-R1-Distill-Qwen-1.5B-Q4_K_M.gguf", sizeBytes: 1_117_320_800,
+                     license: "MIT", summary: "Kleines Denkmodell: rechnet und knobelt Schritt für Schritt, vor allem auf Englisch.",
+                     tags: ["Denken", "Schnell"]),
+        CatalogModel(id: "deepseek-r1-qwen-7b-q4km", name: "DeepSeek R1 Distill Qwen 7B", publisher: "DeepSeek", params: "7,6 Mrd.", quant: "Q4_K_M",
+                     repo: "bartowski/DeepSeek-R1-Distill-Qwen-7B-GGUF", filename: "DeepSeek-R1-Distill-Qwen-7B-Q4_K_M.gguf", sizeBytes: 4_683_073_504,
+                     license: "MIT", summary: "Starkes Denkmodell für Mathe und Logik. Denkt lange nach, bevor es antwortet. Groß und langsamer.",
+                     tags: ["Denken", "Groß"]),
+        CatalogModel(id: "deepseek-r1-llama-8b-q4km", name: "DeepSeek R1 Distill Llama 8B", publisher: "DeepSeek", params: "8 Mrd.", quant: "Q4_K_M",
+                     repo: "bartowski/DeepSeek-R1-Distill-Llama-8B-GGUF", filename: "DeepSeek-R1-Distill-Llama-8B-Q4_K_M.gguf", sizeBytes: 4_920_736_608,
+                     license: "MIT / Llama 3.1", summary: "Denkmodell auf Llama-Basis mit guter Allgemeinbildung. Groß und langsamer.",
+                     tags: ["Denken", "Groß"]),
+        CatalogModel(id: "deepseek-r1-qwen-14b-q4km", name: "DeepSeek R1 Distill Qwen 14B", publisher: "DeepSeek", params: "14,8 Mrd.", quant: "Q4_K_M",
+                     repo: "bartowski/DeepSeek-R1-Distill-Qwen-14B-GGUF", filename: "DeepSeek-R1-Distill-Qwen-14B-Q4_K_M.gguf", sizeBytes: 8_988_110_240,
+                     license: "MIT", summary: "Sehr starkes Denkmodell (9 GB). Nur mit viel freiem Speicher; braucht für Antworten viel Zeit.",
+                     tags: ["Denken", "Sehr groß"]),
+        CatalogModel(id: "openthinker3-7b-q4km", name: "OpenThinker3 7B", publisher: "Open Thoughts", params: "7,6 Mrd.", quant: "Q4_K_M",
+                     repo: "bartowski/open-thoughts_OpenThinker3-7B-GGUF", filename: "open-thoughts_OpenThinker3-7B-Q4_K_M.gguf", sizeBytes: 4_683_074_336,
+                     license: "Apache 2.0", summary: "Offen trainiertes Denkmodell für Mathe, Naturwissenschaft und Code. Groß und langsamer.",
+                     tags: ["Denken", "Groß"]),
+
+        // Neu in 1.3 – Allrounder in weiteren Größen
+        CatalogModel(id: "qwen3-4b-q4km", name: "Qwen3 4B", publisher: "Alibaba Qwen", params: "4 Mrd.", quant: "Q4_K_M",
+                     repo: "unsloth/Qwen3-4B-GGUF", filename: "Qwen3-4B-Q4_K_M.gguf", sizeBytes: 2_497_281_312,
+                     license: "Apache 2.0", summary: "Kann wahlweise nachdenken oder direkt antworten, mit Werkzeugen. Sehr guter Agent für das iPad.",
+                     tags: ["Denken", "Werkzeuge"]),
+        CatalogModel(id: "qwen3-1.7b-q8", name: "Qwen3 1.7B (hohe Qualität)", publisher: "Alibaba Qwen", params: "1,7 Mrd.", quant: "Q8_0",
+                     repo: "unsloth/Qwen3-1.7B-GGUF", filename: "Qwen3-1.7B-Q8_0.gguf", sizeBytes: 1_834_426_944,
+                     license: "Apache 2.0", summary: "Wie Qwen3 1.7B, aber weniger stark komprimiert – etwas genauer, etwas größer.",
+                     tags: ["Denken", "Werkzeuge"]),
+        CatalogModel(id: "qwen2.5-3b-q4km", name: "Qwen2.5 3B Instruct", publisher: "Alibaba Qwen", params: "3,1 Mrd.", quant: "Q4_K_M",
+                     repo: "Qwen/Qwen2.5-3B-Instruct-GGUF", filename: "qwen2.5-3b-instruct-q4_k_m.gguf", sizeBytes: 2_104_932_768,
+                     license: "Qwen Research", summary: "Zuverlässig bei Werkzeugen und JSON, ohne Denkmodus. Gut für Agenten mit festen Abläufen.",
+                     tags: ["Werkzeuge", "Ausgewogen"]),
+        CatalogModel(id: "qwen2.5-0.5b-q8", name: "Qwen2.5 0.5B Instruct", publisher: "Alibaba Qwen", params: "0,5 Mrd.", quant: "Q8_0",
+                     repo: "Qwen/Qwen2.5-0.5B-Instruct-GGUF", filename: "qwen2.5-0.5b-instruct-q8_0.gguf", sizeBytes: 675_710_816,
+                     license: "Apache 2.0", summary: "Sehr klein. Für Tests, Umformulieren und als schneller Planer in der Modellkette.",
+                     tags: ["Schnell"]),
+        CatalogModel(id: "llama-3.2-3b-q8", name: "Llama 3.2 3B Instruct (hohe Qualität)", publisher: "Meta", params: "3,2 Mrd.", quant: "Q8_0",
+                     repo: "bartowski/Llama-3.2-3B-Instruct-GGUF", filename: "Llama-3.2-3B-Instruct-Q8_0.gguf", sizeBytes: 3_421_899_296,
+                     license: "Llama 3.2 Community", summary: "Llama 3.2 3B mit wenig Kompression – genauer, braucht 3,4 GB.",
+                     tags: ["Ausgewogen"]),
+        CatalogModel(id: "dolphin3-llama3.2-3b-q4km", name: "Dolphin 3.0 (Llama 3.2 3B)", publisher: "Cognitive Computations", params: "3,2 Mrd.", quant: "Q4_K_M",
+                     repo: "bartowski/Dolphin3.0-Llama3.2-3B-GGUF", filename: "Dolphin3.0-Llama3.2-3B-Q4_K_M.gguf", sizeBytes: 2_019_382_400,
+                     license: "Llama 3.2 Community", summary: "Folgt Anweisungen und System-Prompts besonders genau, gut für Rollen und Agenten.",
+                     tags: ["Werkzeuge"]),
+        CatalogModel(id: "mistral-nemo-12b-q4km", name: "Mistral Nemo 12B Instruct", publisher: "Mistral AI & NVIDIA", params: "12,2 Mrd.", quant: "Q4_K_M",
+                     repo: "bartowski/Mistral-Nemo-Instruct-2407-GGUF", filename: "Mistral-Nemo-Instruct-2407-Q4_K_M.gguf", sizeBytes: 7_477_208_192,
+                     license: "Apache 2.0", summary: "Großes europäisches Modell mit sehr gutem Deutsch und langem Kontext. 7,5 GB – nur mit viel Speicher.",
+                     tags: ["Mehrsprachig", "Sehr groß"])
     ]
 
     /// Lesbarer Name aus einer Modell-ID ("claude-sonnet-4-5-20250929" → "Claude Sonnet 4.5").
@@ -163,6 +229,15 @@ enum ModelCatalog {
         case .openrouter: prefs = ["anthropic/claude-sonnet-5", "openai/gpt-5.6", "google/gemini-3", "x-ai/grok-4", "deepseek/deepseek"]
         case .groq: prefs = ["openai/gpt-oss-120b", "moonshotai/kimi-k2", "qwen/qwen3", "llama-3.3-70b"]
         case .deepseek: prefs = ["deepseek-chat", "deepseek-reasoner"]
+        case .cerebras: prefs = ["gpt-oss-120b", "qwen-3-235b", "llama-4-maverick", "qwen-3-coder", "llama3.3-70b"]
+        case .together: prefs = ["moonshotai/Kimi-K2", "deepseek-ai/DeepSeek-V3", "Qwen/Qwen3-Coder", "meta-llama/Llama-4-Maverick", "openai/gpt-oss-120b"]
+        case .fireworks: prefs = ["accounts/fireworks/models/kimi-k2", "accounts/fireworks/models/deepseek-v3", "accounts/fireworks/models/qwen3-coder", "accounts/fireworks/models/gpt-oss-120b"]
+        case .perplexity: prefs = ["sonar-pro", "sonar-reasoning-pro", "sonar", "sonar-deep-research"]
+        case .moonshot: prefs = ["kimi-k2.5", "kimi-k2-thinking", "kimi-k2", "kimi-latest"]
+        case .qwen: prefs = ["qwen3-max", "qwen-plus", "qwen3-coder-plus", "qwen-flash", "qwen-turbo"]
+        case .zai: prefs = ["glm-5", "glm-4.6", "glm-4.5", "glm-4.5-air"]
+        case .huggingface: prefs = ["openai/gpt-oss-120b", "moonshotai/Kimi-K2", "Qwen/Qwen3-Coder", "deepseek-ai/DeepSeek-V3", "meta-llama/Llama-3.3-70B-Instruct"]
+        case .nvidia: prefs = ["nvidia/llama-3.3-nemotron-super", "deepseek-ai/deepseek-v3", "qwen/qwen3-coder", "meta/llama-4-maverick", "openai/gpt-oss-120b"]
         case .ollama, .lmstudio, .custom: return Array(available.prefix(4))
         }
         var out: [String] = []
@@ -181,4 +256,4 @@ enum ModelCatalog {
         return out
     }
 }
-
+

@@ -40,11 +40,14 @@ enum FileToolError: LocalizedError {
 
 enum FileFormat {
     static let supported = ["txt", "md", "csv", "json", "html", "svg", "pdf"]
+    /// Quelltext-Endungen bleiben erhalten (früher wurde aus „app.py“ fälschlich „app.txt“).
+    static let code = ["py", "js", "mjs", "ts", "tsx", "jsx", "swift", "css", "xml", "yaml", "yml", "sh", "sql", "kt", "java",
+                       "c", "cpp", "h", "hpp", "rb", "go", "rs", "toml", "ini", "tex", "php", "lua", "r", "ipynb", "log"]
 
     static func normalize(_ requested: String?, name: String) -> String {
-        if let r = requested?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ". ")), supported.contains(r) { return r }
+        if let r = requested?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ". ")), supported.contains(r) || code.contains(r) { return r }
         let ext = (name as NSString).pathExtension.lowercased()
-        if supported.contains(ext) { return ext }
+        if supported.contains(ext) || code.contains(ext) { return ext }
         return "txt"
     }
 
@@ -56,7 +59,7 @@ enum FileFormat {
         case "html": return "globe"
         case "svg": return "photo.artframe"
         case "md": return "text.alignleft"
-        default: return "doc.text"
+        default: return code.contains(format) ? "chevron.left.forwardslash.chevron.right" : "doc.text"
         }
     }
 
@@ -68,7 +71,7 @@ enum FileFormat {
         case "html": return "HTML"
         case "svg": return "SVG-Grafik"
         case "md": return "Markdown"
-        default: return "Textdatei"
+        default: return code.contains(format) ? "Code (.\(format))" : "Textdatei"
         }
     }
 
@@ -76,7 +79,7 @@ enum FileFormat {
     static func safeName(_ raw: String, format: String) -> String {
         var base = (raw as NSString).lastPathComponent
         let ext = (base as NSString).pathExtension.lowercased()
-        if supported.contains(ext) { base = (base as NSString).deletingPathExtension }
+        if supported.contains(ext) || code.contains(ext) { base = (base as NSString).deletingPathExtension }
         let bad = CharacterSet(charactersIn: "/\\:*?\"<>|\n\r\t")
         base = base.components(separatedBy: bad).joined(separator: "-").trimmingCharacters(in: .whitespaces)
         if base.isEmpty { base = "Datei" }
@@ -229,6 +232,18 @@ extension AppStore {
             data = Data(svg.utf8)
         case "json":
             data = FileFactory.prettyJSON(content)
+        case "html":
+            // Bugfix: HTML-Seiten ohne Zeichensatz zeigten Umlaute falsch an.
+            let lower = content.lowercased()
+            if !lower.contains("charset"), let r = content.range(of: "<head>", options: .caseInsensitive) {
+                var c = content
+                c.insert(contentsOf: "<meta charset=\"utf-8\">", at: r.upperBound)
+                data = Data(c.utf8)
+            } else if !lower.contains("<html") {
+                data = Data(("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body>\n" + content + "\n</body></html>").utf8)
+            } else {
+                data = Data(content.utf8)
+            }
         default:
             data = Data(content.utf8)
         }
