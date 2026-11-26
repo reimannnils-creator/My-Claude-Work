@@ -11,10 +11,12 @@ struct ChatTurn {
 }
 
 enum ChatFamily: String {
-    case chatml, llama3, gemma, phi3, mistral
+    case chatml, llama3, gemma, phi3, mistral, deepseek
 
     static func detect(gguf: GGUFFile) -> ChatFamily {
         let tpl = gguf.string("tokenizer.chat_template") ?? ""
+        // DeepSeek-R1-Destillate (Qwen- und Llama-Basis) nutzen eigene Rollen-Marker mit Vollbreiten-Strichen.
+        if tpl.contains("<｜User｜>") && tpl.contains("<｜Assistant｜>") { return .deepseek }
         if tpl.contains("<|im_start|>") { return .chatml }
         if tpl.contains("<|start_header_id|>") { return .llama3 }
         if tpl.contains("<start_of_turn>") { return .gemma }
@@ -37,6 +39,7 @@ enum ChatFamily: String {
         case .gemma: return "Gemma"
         case .phi3: return "Phi"
         case .mistral: return "Mistral"
+        case .deepseek: return "DeepSeek"
         }
     }
 
@@ -48,6 +51,7 @@ enum ChatFamily: String {
         case .gemma: return ["<end_of_turn>", "<start_of_turn>"]
         case .phi3: return ["<|end|>", "<|user|>"]
         case .mistral: return ["</s>", "[INST]"]
+        case .deepseek: return ["<｜end▁of▁sentence｜>", "<｜User｜>"]
         }
     }
 
@@ -116,7 +120,22 @@ enum ChatFamily: String {
                     p += [.special("[INST]"), .text(" " + content + " "), .special("[/INST]")]
                 }
             }
+        case .deepseek:
+            // Format der R1-Destillate: System-Text vorn, dann <｜User｜>…<｜Assistant｜>…<｜end▁of▁sentence｜>
+            if let system, !system.isEmpty { p += [.text(system)] }
+            for t in turns {
+                switch t.role {
+                case .assistant:
+                    p += [.special("<｜Assistant｜>"), .text(t.content), .special("<｜end▁of▁sentence｜>")]
+                case .tool:
+                    p += [.special("<｜User｜>"), .text("<tool_response>\n" + t.content + "\n</tool_response>")]
+                default:
+                    p += [.special("<｜User｜>"), .text(t.content)]
+                }
+            }
+            p += [.special("<｜Assistant｜>")]
         }
         return p
     }
 }
+
