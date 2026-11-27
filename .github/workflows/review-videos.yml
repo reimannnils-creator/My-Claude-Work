@@ -1,0 +1,112 @@
+name: Review-Videos
+# Nimmt Prüfvideos auf: better/vok im iOS-Simulator (UI-Test + simctl recordVideo),
+# Key Storage und TaskFlow als Web-Oberfläche in WebKit/iPhone-Größe (Playwright).
+# Läuft nur, wenn die Commit-Nachricht [videos] enthält, oder per Hand.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ claude/bettervok-ios ]
+    paths: [ 'videos/**', 'BetterVok/UITests/**', 'BetterVok/project-video.yml', '.github/workflows/review-videos.yml' ]
+jobs:
+  web:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[videos]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Playwright installieren
+        run: |
+          npm init -y >/dev/null
+          npm i playwright@1.49.1
+          npx playwright install --with-deps webkit
+      - name: Aufnehmen
+        run: node videos/record.mjs out
+      - name: In MP4 umwandeln
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir -p mp4
+          for f in out/*.webm; do
+            n=$(basename "$f" .webm)
+            ffmpeg -y -loglevel error -i "$f" -c:v libx264 -pix_fmt yuv420p -crf 26 -preset medium -movflags +faststart "mp4/$n.mp4"
+          done
+          ls -la mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: web-videos, path: mp4, retention-days: 5 }
+
+  ios:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[videos]')
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Neueste Xcode-Version wählen
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          echo "Using $XC"; sudo xcode-select -s "$XC"; xcodebuild -version
+      - name: XcodeGen installieren
+        run: brew install xcodegen
+      - name: Projekt mit UI-Test erzeugen und bauen
+        working-directory: BetterVok
+        env:
+          APPLE_TEAM_ID: ""
+        run: |
+          set -o pipefail
+          xcodegen generate --spec project-video.yml
+          DEV=$(xcrun simctl list devices available -j | python3 -c "
+          import sys,json
+          d=json.load(sys.stdin)['devices']
+          for n in ['iPhone 17 Pro','iPhone 16 Pro','iPhone 17','iPhone 16','iPhone 15 Pro']:
+              c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name']==n]
+              if c: print(c[-1]['udid']); break")
+          echo "DEV=$DEV" >> $GITHUB_ENV; echo "Simulator: $DEV"
+          xcodebuild build-for-testing -project BetterVok.xcodeproj -scheme BetterVok -configuration Debug \
+            -destination "id=$DEV" -derivedDataPath /tmp/dd \
+            -skipMacroValidation -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee /tmp/build.log | grep -E "error:|\*\* (TEST BUILD|BUILD) (SUCCEEDED|FAILED)" | sort -u | head -50
+      - name: Aufnehmen
+        working-directory: BetterVok
+        run: |
+          xcrun simctl boot $DEV || true; xcrun simctl bootstatus $DEV -b
+          xcrun simctl status_bar $DEV override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          xcrun simctl ui $DEV appearance light || true
+          sleep 5
+          mkdir -p /tmp/vid
+          xcrun simctl io $DEV recordVideo --codec h264 --force /tmp/vid/bettervok.mov &
+          REC=$!
+          sleep 3
+          xcodebuild test-without-building -project BetterVok.xcodeproj -scheme BetterVok \
+            -destination "id=$DEV" -derivedDataPath /tmp/dd \
+            -only-testing:BetterVokUITests/BetterVokUITests/testReviewWalkthrough 2>&1 | tail -40 || true
+          sleep 2
+          kill -INT $REC; wait $REC || true
+          ls -la /tmp/vid
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-video
+          path: |
+            /tmp/vid
+            /tmp/build.log
+          retention-days: 5
+
+  pack:
+    needs: [web, ios]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: in }
+      - name: Zusammenstellen
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          mkdir -p review-videos
+          cp in/web-videos/*.mp4 review-videos/ 2>/dev/null || true
+          MOV=$(find in/ios-video -name '*.mov' | head -1)
+          if [ -n "$MOV" ]; then
+            ffmpeg -y -loglevel error -i "$MOV" -vf "scale=-2:1600" -c:v libx264 -pix_fmt yuv420p -crf 27 -preset medium -an -movflags +faststart review-videos/bettervok.mp4
+          fi
+          ls -la review-videos
+      - uses: actions/upload-artifact@v4
+        with: { name: review-videos, path: review-videos, retention-days: 7 }

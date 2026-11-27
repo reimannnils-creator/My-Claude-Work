@@ -1,0 +1,44 @@
+name: TaskFlow IPA Upload
+# Setzt die in Teilen abgelegte, schon signierte Base44-IPA zusammen und lädt sie zu App Store Connect hoch.
+# Läuft nur, wenn die Commit-Nachricht [taskflow-upload] enthält.
+on:
+  push:
+    branches: [ claude/bettervok-ios ]
+    paths: [ 'taskflow/**', '.github/workflows/taskflow-upload.yml' ]
+jobs:
+  upload:
+    if: contains(github.event.head_commit.message, '[taskflow-upload]')
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Neueste Xcode-Version wählen
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          echo "Using $XC"; sudo xcode-select -s "$XC"; xcodebuild -version
+      - name: IPA zusammensetzen
+        run: |
+          cat taskflow/TaskFlow.ipa.part* > TaskFlow.ipa
+          ls -la TaskFlow.ipa
+          shasum -a 256 TaskFlow.ipa
+          unzip -l TaskFlow.ipa | tail -2
+      - name: Zu App Store Connect hochladen
+        env:
+          P8: ${{ secrets.P8KEY || secrets.ASC_KEY_P8 }}
+          KEY_ID: ${{ secrets.KEYID || secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ISSUERID || secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          if [ -z "$P8" ] || [ -z "$KEY_ID" ] || [ -z "$ISSUER" ]; then
+            echo "FEHLER: Schlüssel-Secrets fehlen (P8KEY, KEYID, ISSUERID)."; exit 1
+          fi
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          KEY="$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8"
+          if printf '%s' "$P8" | grep -q "BEGIN PRIVATE KEY"; then
+            printf '%s\n' "$P8" > "$KEY"
+          else
+            printf '%s' "$P8" | base64 --decode > "$KEY"
+          fi
+          grep -q "BEGIN PRIVATE KEY" "$KEY" || { echo "FEHLER: P8KEY ist weder PEM-Text noch gültiges Base64."; exit 1; }
+          xcrun altool --upload-app --type ios -f TaskFlow.ipa --apiKey "$KEY_ID" --apiIssuer "$ISSUER" 2>&1 | tee /tmp/upload.log | tail -40
+          rm -f "$KEY"

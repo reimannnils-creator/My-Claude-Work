@@ -1,0 +1,80 @@
+name: better/vok Screenshots
+# Läuft nur, wenn die Commit-Nachricht [shots] enthält.
+# Baut für den Simulator, startet die App mit -BVDemo <Bildschirm> und legt RGB-Screenshots als Artefakt ab.
+on:
+  push:
+    branches: [ claude/bettervok-ios ]
+    paths: [ 'BetterVok/**', '.github/workflows/bettervok-shots.yml' ]
+env:
+  BUNDLE: com.nilsreimann.bettervok
+jobs:
+  shots:
+    if: contains(github.event.head_commit.message, '[shots]')
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Neueste Xcode-Version wählen
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          echo "Using $XC"; sudo xcode-select -s "$XC"; xcodebuild -version
+      - name: XcodeGen installieren
+        run: brew install xcodegen
+      - name: Bauen (Simulator)
+        working-directory: BetterVok
+        env:
+          APPLE_TEAM_ID: ""
+        run: |
+          set -o pipefail
+          xcodegen generate
+          xcodebuild build -project BetterVok.xcodeproj -scheme BetterVok -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd \
+            -skipMacroValidation -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee /tmp/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | head -50
+      - name: Screenshots
+        run: |
+          APP=$(find /tmp/dd/Build/Products -name "BetterVok.app" -maxdepth 3 | head -1); echo "APP=$APP"
+          mkdir -p /tmp/shots
+          xcrun simctl list devices available | grep -E "iPhone|iPad" | head -40
+          pick() {
+            for n in "$@"; do
+              U=$(xcrun simctl list devices available -j | python3 -c "import sys,json; d=json.load(sys.stdin)['devices']; c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name']=='$n']; print(c[-1]['udid'] if c else '')")
+              if [ -n "$U" ]; then echo "$U"; return; fi
+            done
+          }
+          shoot() {
+            DEV=$1; PREFIX=$2; shift 2
+            xcrun simctl boot $DEV || true; xcrun simctl bootstatus $DEV -b
+            xcrun simctl status_bar $DEV override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+            xcrun simctl install $DEV "$APP"
+            for s in "$@"; do
+              xcrun simctl terminate $DEV $BUNDLE 2>/dev/null || true
+              xcrun simctl launch $DEV $BUNDLE -BVDemo $s >/dev/null
+              sleep 8
+              xcrun simctl io $DEV screenshot /tmp/shots/$PREFIX-$s.png >/dev/null 2>&1 || true
+            done
+            xcrun simctl shutdown $DEV || true
+          }
+          IPHONE=$(pick "iPhone 17 Pro" "iPhone 16 Pro" "iPhone 17" "iPhone 16" "iPhone 15 Pro" "iPhone 15"); echo "iPhone: $IPHONE"
+          IPAD=$(pick "iPad Pro 13-inch (M5)" "iPad Pro 13-inch (M4)" "iPad Pro (12.9-inch) (6th generation)"); echo "iPad: $IPAD"
+          [ -n "$IPHONE" ] && shoot $IPHONE iphone onboarding home lesson tutor settings
+          [ -n "$IPAD" ] && shoot $IPAD ipad onboarding home lesson tutor settings
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
+          /tmp/v/bin/python - <<'PY'
+          import glob
+          from PIL import Image
+          for p in sorted(glob.glob('/tmp/shots/*.png')):
+              im = Image.open(p)
+              print(p, im.size, im.mode)
+              im.convert('RGB').save(p)
+          PY
+          ls -la /tmp/shots
+      - name: Artefakt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bettervok-shots
+          path: |
+            /tmp/shots
+            /tmp/build.log
+          retention-days: 3

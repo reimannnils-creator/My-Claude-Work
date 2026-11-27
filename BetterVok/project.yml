@@ -34,12 +34,15 @@ targets:
         CFBundleDisplayName: better/vok
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         CFBundleDevelopmentRegion: de
         CFBundleLocalizations: [de]
         NSCameraUsageDescription: "better/vok nutzt die Kamera, um Fotos von deinem Lernstoff (Vokabelliste, Heft, Buchseite) in einen Kurs zu verwandeln."
         NSMicrophoneUsageDescription: "better/vok nutzt das Mikrofon für den Sprachmodus und für Sprech-Aufgaben."
         NSSpeechRecognitionUsageDescription: "better/vok wandelt deine gesprochene Antwort in Text um, damit Piks sie bewerten kann."
+        NSLocalNetworkUsageDescription: "Damit better/vok ein KI-Modell in deinem WLAN (z. B. Ollama oder LM Studio) erreichen kann."
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: false
     settings:
