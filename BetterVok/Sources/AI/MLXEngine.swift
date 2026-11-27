@@ -17,6 +17,9 @@ import MLXLMCommon
 struct MLXEngine: LLMEngine {
     let kind: EngineKind
 
+    /// Gemma 3 1B und Qwen3 0,6B laufen hier als reine Text-Modelle: kein Bildverständnis (Fotos liest die Texterkennung).
+    var supportsVision: Bool { false }
+
     init(kind: EngineKind) {
         self.kind = kind
     }

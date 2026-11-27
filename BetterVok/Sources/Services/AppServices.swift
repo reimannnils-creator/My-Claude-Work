@@ -1,0 +1,88 @@
+import Foundation
+import Combine
+
+// ============================================================================
+// AppServices: hält alle Dienste und verdrahtet sie miteinander (Vertrag: CONTRACT_V2.md Punkt 6).
+// Die Oberfläche legt eine Instanz in die Umgebung (BetterVokApp) und liest `services.speech`, `.ai`, `.voice` usw.
+//
+// Verdrahtung:
+//  - store.ttsAvailable   -> SpeechService.hasVoice(for:)   (Hör-Aufgaben nur, wenn es eine Stimme gibt)
+//  - store.micAvailable   -> DictationService.isAvailable   (Sprech-Aufgaben nur, wenn Spracherkennung geht)
+//  - store.sessionHook    -> KI-Bewertung freier Antworten in jeder neuen Lektion (session.semanticGrader)
+//  - Sprachmodus          -> gleiche KI-Bewertung und Rückmeldungs-Töne
+//  - speech.rate          -> profile.speechRate (Vorlesetempo aus den Einstellungen)
+//  - engines/speech       -> objectWillChange, damit Ansichten auf Engine- und Stimmwechsel reagieren
+// ============================================================================
+
+@MainActor
+final class AppServices: ObservableObject {
+
+    let store: AppStore
+    let engines: EngineStore
+    let speech: SpeechService
+    let dictation: DictationService
+    let voice: VoiceChatService
+    let ai: ExerciseAI
+    let builder: CourseBuilder
+    let feedback: Feedback
+    let notifications: NotificationService
+
+    private var cancellables = Set<AnyCancellable>()
+
+    init(store: AppStore = AppStore()) {
+        let engines = EngineStore()
+        let speech = SpeechService()
+        let dictation = DictationService()
+        let ai = ExerciseAI(engines: engines, store: store)
+        let feedback = Feedback(store: store)
+        let voice = VoiceChatService(store: store, engines: engines, speech: speech, dictation: dictation)
+        let builder = CourseBuilder(engines: engines, store: store)
+        let notifications = NotificationService()
+
+        self.store = store
+        self.engines = engines
+        self.speech = speech
+        self.dictation = dictation
+        self.ai = ai
+        self.feedback = feedback
+        self.voice = voice
+        self.builder = builder
+        self.notifications = notifications
+
+        // Fähigkeiten des Geräts für den Aufgaben-Bau
+        store.ttsAvailable = { [weak speech] lang in speech?.hasVoice(for: lang) ?? false }
+        store.micAvailable = { [weak dictation] in dictation?.isAvailable ?? false }
+
+        // KI-Bewertung freier Antworten (ohne KI fällt ExerciseAI.grade auf die Regeln zurück)
+        store.sessionHook = { [weak ai] session in
+            session.semanticGrader = { ctx in
+                if let ai = ai { return await ai.grade(ctx: ctx) }
+                return AIGrade(verdict: AnswerJudge.judge(ctx.correct, ctx.userAnswer ?? ""), feedback: "")
+            }
+        }
+        voice.semanticGrader = { [weak ai] ctx in
+            if let ai = ai { return await ai.grade(ctx: ctx) }
+            return AIGrade(verdict: AnswerJudge.judge(ctx.correct, ctx.userAnswer ?? ""), feedback: "")
+        }
+        voice.feedback = feedback
+
+        // Vorlesetempo aus dem Profil (auch bei späteren Änderungen in den Einstellungen)
+        speech.rate = store.profile.speechRate
+        store.$state
+            .map { $0.profile.profile.speechRate }
+            .removeDuplicates()
+            .sink { [weak speech] rate in speech?.rate = rate }
+            .store(in: &cancellables)
+
+        // Ansichten, die `services` beobachten, sollen auf Engine- und Stimmwechsel reagieren
+        // (Dictation und Sprachchat melden sich nicht weiter: ihr Pegel ändert sich 20-mal pro Sekunde).
+        engines.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        speech.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
+        feedback.prepare()
+    }
+}

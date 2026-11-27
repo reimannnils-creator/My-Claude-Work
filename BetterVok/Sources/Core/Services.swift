@@ -110,6 +110,7 @@ protocol VoiceChatting: ObservableObject {
     var level: Double { get }
     var partialTranscript: String { get }
     var subjectLocale: String { get }
+    var lastError: String? { get }                       // deutscher Hinweistext (kein Mikro, keine Erlaubnis, keine KI …)
     func start(course: Course?, character: CharacterKind)
     func pressMic()                                      // Tippen = Start/Stop (oder halten)
     func releaseMic()

@@ -1,0 +1,207 @@
+import SwiftUI
+
+// ============================================================================
+// Abschluss der Lektion (lesson.js finish): Ergebnis-Karten, Abzeichen, Serie, danach die Belohnungs-Folge
+// (Serie zündet, Liga). Fortschritt im Pfad wird gesichert, falls die Sitzung ihn nicht schon gesetzt hat.
+// ============================================================================
+
+@MainActor struct LessonFinishView: View {
+    let launch: LessonLaunch
+    let result: LessonResult
+
+    @EnvironmentObject private var store: AppStore
+    @EnvironmentObject private var services: AppServices
+    @EnvironmentObject private var router: AppRouter
+    @State private var shown = false
+    @State private var confetti = 0
+    @State private var sharePayload: SharePayload? = nil
+
+    private var accuracy: Int {
+        return result.total > 0 ? Int((Double(result.correct) / Double(result.total) * 100).rounded()) : 0
+    }
+
+    private var newBadges: [BadgeDef] {
+        return store.allBadges.filter { result.newBadgeIDs.contains($0.id) }
+    }
+
+    var body: some View {
+        ZStack {
+            ScrollView {
+                VStack(spacing: 18) {
+                    ZStack {
+                        MascotView(kind: .piks, mood: result.perfect ? .cheer : .happy, width: 190)
+                    }
+                    .padding(.top, 20)
+                    Text(launch.mode == .focus ? "Sprint geschafft!" : (result.perfect ? "Fehlerfrei!" : "Lektion geschafft!"))
+                        .bvDisplay(32, relativeTo: .largeTitle).foregroundStyle(Theme.goldInk).multilineTextAlignment(.center)
+                    Text(launch.title).bvFont(16, .bold).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
+
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                        statCard(title: "XP", tint: Theme.gold, ink: Theme.goldInk) {
+                            HStack(spacing: 6) { AcornView(size: 26); CountUpText(value: result.xp).bvDisplay(26) }
+                        }
+                        statCard(title: "Richtig", tint: Theme.greenB, ink: Theme.greenInk) {
+                            Text("\(result.correct) von \(result.total)").bvDisplay(24)
+                        }
+                        statCard(title: "Treffer", tint: Theme.blueT, ink: Theme.blueInk) {
+                            Text("\(accuracy) %").bvDisplay(26)
+                        }
+                        statCard(title: "Zeit", tint: Theme.heart, ink: Theme.redInk) {
+                            Text(Fmt.time(seconds: result.durationSeconds)).bvDisplay(26)
+                        }
+                    }
+                    .frame(maxWidth: 420)
+
+                    if result.weakAdded > 0 {
+                        NoticeCard(style: .info, text: result.weakAdded == 1 ? "1 Wort kommt zum Üben dazu." : "\(result.weakAdded) Wörter kommen zum Üben dazu.",
+                                   detail: "Du findest sie unter Üben → Fehler üben.")
+                            .frame(maxWidth: 420)
+                    }
+                    if result.streakUp {
+                        HStack(spacing: 10) {
+                            FlameView(size: 48, lit: true, sparks: false, glow: false)
+                            Text("Deine Serie wächst auf \(store.streak) \(store.streak == 1 ? "Tag" : "Tage").")
+                                .bvFont(17, .heavy).foregroundStyle(Theme.orangeInk)
+                        }
+                        .padding(12)
+                        .frame(maxWidth: 420, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.orangeL))
+                    }
+                    ForEach(newBadges) { b in
+                        HStack(spacing: 10) {
+                            ArtIcon.il(ArtNames.safeIL(b.icon), 36)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Neues Abzeichen").bvFont(12, .heavy, relativeTo: .caption).foregroundStyle(Theme.goldInk)
+                                Text(b.name).bvFont(17, .heavy).foregroundStyle(Theme.ink)
+                            }
+                            Spacer()
+                        }
+                        .padding(12)
+                        .frame(maxWidth: 420)
+                        .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.goldL))
+                    }
+                    questBlock
+                    Spacer(minLength: 90)
+                }
+                .padding(.horizontal, 20)
+                .frame(maxWidth: .infinity)
+            }
+            ConfettiView(trigger: confetti)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 8) {
+                ChunkyButton(wide: true, action: { proceed() }, label: { Text("Weiter") })
+                Button("Ergebnis teilen") { sharePayload = makePayload() }
+                    .bvFont(16, .heavy).foregroundStyle(Theme.blue).frame(minHeight: 44)
+            }
+            .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 8)
+            .frame(maxWidth: 640).frame(maxWidth: .infinity)
+            .background(Theme.paper.shadow(color: Theme.shadowBase.opacity(0.12), radius: 8, x: 0, y: -4).ignoresSafeArea(edges: .bottom))
+        }
+        .sheet(item: $sharePayload) { p in ShareCardSheet(payload: p) }
+        .onAppear {
+            if !shown {
+                shown = true
+                services.feedback.play(result.perfect ? .levelUp : .win)
+                confetti += 1
+            }
+        }
+    }
+
+    private func statCard<C: View>(title: String, tint: Color, ink: Color, @ViewBuilder _ value: () -> C) -> some View {
+        VStack(spacing: 0) {
+            Text(title).bvFont(13, .heavy, relativeTo: .caption).foregroundStyle(ink).frame(maxWidth: .infinity).padding(.vertical, 7)
+            value()
+                .foregroundStyle(ink)
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Color.white))
+        }
+        .padding(.horizontal, 3).padding(.bottom, 3)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(tint))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func makePayload() -> SharePayload {
+        return SharePayload(title: result.perfect ? "Fehlerfrei!" : "Lektion geschafft!",
+                            subtitle: launch.title,
+                            stats: [("XP", Fmt.n(result.xp)), ("Richtig", "\(result.correct) von \(result.total)"), ("Serie", "\(store.streak) \(store.streak == 1 ? "Tag" : "Tage")")],
+                            streak: store.streak, name: store.profile.displayName)
+    }
+
+    private func proceed() {
+        var covers: [Cover] = []
+        if result.streakUp { covers.append(.streak(store.streak)) }
+        if let m = launch.session.milestoneReward {
+            // Die XP sind schon gutgeschrieben (LessonSession.finish), die Truhe zeigt sie nur.
+            covers.append(.chest(ChestLaunch(rarity: m.rarity, title: "\(store.streak) Tage Serie", xp: m.xp)))
+        }
+        if let lr = store.leagueResult { covers.append(.leaguePromotion(lr)) }
+        if covers.isEmpty { router.dismissCover() } else { router.presentSequence(covers) }
+    }
+
+    /// Fortschritt der Aufgaben (Tag, Woche, Monat) durch diese Lektion.
+    @ViewBuilder private var questBlock: some View {
+        let deltas = launch.session.questDeltas
+        if !deltas.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Aufgaben").bvFont(13, .heavy, relativeTo: .caption).foregroundStyle(Theme.wolf).textCase(.uppercase)
+                ForEach(deltas) { d in
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack {
+                            Text(d.title).bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.ink)
+                            Spacer(minLength: 6)
+                            Text("\(min(d.val, d.goal)) von \(d.goal)").bvFont(13, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
+                        }
+                        BVProgressBar(value: Double(d.val) / Double(max(1, d.goal)), tint: d.done ? Theme.gold : Theme.greenB, height: 10)
+                        if d.done && !d.wasDone {
+                            Text(d.claimed ? "Geschafft" : "Geschafft. Die Truhe holst du unter Aufgaben ab.").bvFont(12, .heavy, relativeTo: .caption).foregroundStyle(Theme.goldInk)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: 420, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.snow))
+            .liftSmall()
+        }
+    }
+}
+
+// MARK: - Keine Herzen mehr
+
+@MainActor struct LessonFailedView: View {
+    let launch: LessonLaunch
+    @ObservedObject var session: LessonSession
+    @EnvironmentObject private var store: AppStore
+    @EnvironmentObject private var router: AppRouter
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Spacer()
+            MascotView(kind: .piks, mood: .sad, width: 200)
+            Text("Keine Herzen mehr").bvDisplay(30, relativeTo: .largeTitle).foregroundStyle(Theme.redInk)
+            Text("Das passiert jedem. Hol dir mit ein paar Fehler-Wörtern ein Herz zurück, oder lern später weiter. Alle zehn Minuten kommt von allein eins.")
+                .bvFont(16, .bold).foregroundStyle(Theme.wolf).multilineTextAlignment(.center).frame(maxWidth: 440)
+            Spacer()
+            VStack(spacing: 8) {
+                if !store.weakCards().isEmpty {
+                    ChunkyButton(tone: .red, wide: true, action: {
+                        let cards = Array(store.weakCards().prefix(8))
+                        let s = store.makeLesson(cards: cards, mode: .refill)
+                        session.quit()
+                        router.present(.lesson(LessonLaunch(session: s, title: "Herz zurückholen", mode: .refill)))
+                    }, label: { Text("Fehler üben, Herz zurückholen") })
+                }
+                ChunkyButton(tone: .white, wide: true, action: {
+                    session.quit()
+                    router.dismissCover()
+                }, label: { Text("Später weiter") })
+            }
+            .frame(maxWidth: 440)
+            .padding(.bottom, 12)
+        }
+        .padding(.horizontal, 20)
+        .frame(maxWidth: .infinity)
+    }
+}

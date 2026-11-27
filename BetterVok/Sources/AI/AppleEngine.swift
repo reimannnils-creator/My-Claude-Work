@@ -15,6 +15,8 @@ import FoundationModels
 @available(iOS 26.0, *)
 struct AppleEngine: LLMEngine {
     var kind: EngineKind { .apple }
+    /// Apples System-Modell ist ein reines Text-Modell: kein Bildverständnis (Fotos liest die Texterkennung).
+    var supportsVision: Bool { false }
 
     private static let defaultInstructions = "Du bist ein hilfreicher Lern-Assistent. Antworte knapp und auf Deutsch."
 
