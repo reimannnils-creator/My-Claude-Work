@@ -67,11 +67,17 @@ enum AppleImageStyles {
     static let all: [(id: String, label: String)] = [("illustration", "Illustration"), ("animation", "Animation"), ("sketch", "Skizze")]
 }
 
+/// Stile für Stable Diffusion im Bild-Studio (werden in ImagePrompting zu Prompt-Begriffen).
+enum LocalImageStyles {
+    static let all: [(id: String, label: String)] = [("photo", "Foto"), ("illustration", "Illustration"), ("painting", "Gemälde"),
+                                                     ("watercolor", "Aquarell"), ("3d", "3D"), ("anime", "Anime"), ("pixel", "Pixel-Art")]
+}
+
 enum ImageGenerator {
     static func generate(_ r: ImageRequest, engine: ImageEngine, provider: ProviderConfig?, apiKey: String?, model: String) async throws -> ImageResult {
         switch engine {
         case .apple: return try await apple(r)
-        case .local: return try await LocalImageEngine.generate(modelID: model, prompt: r.prompt)
+        case .local: return try await LocalImageEngine.generate(modelID: model, prompt: r.prompt, style: r.style)
         case .openai:
             let base = provider?.baseURL ?? ProviderKind.openai.defaultBaseURL
             return try await withModelFallback(model, engine: engine) { try await openAI(r, base: base, key: apiKey, model: $0) }
@@ -311,10 +317,133 @@ enum ImageGenerator {
     }
 }
 
+// MARK: - Prompt-Aufbereitung für die Bildmodelle auf dem Gerät
+
+/// Ursache der blassen, farblosen Bilder (neben dem SDXL-Faktor in LocalImageEngine):
+/// Stable Diffusion liest Prompts mit CLIP, das nur Englisch versteht und nur etwa 75 Token auswertet.
+/// Deutsche Wünsche kamen bisher unverändert an und ergaben graue, verwaschene Motive; Farb- und
+/// Qualitätsangaben fehlten ganz. Hier wird übersetzt, gekürzt und um Farbe und Qualität ergänzt.
+enum ImagePrompting {
+    private static let germanMarkers = ["ä", "ö", "ü", "ß", " der ", " die ", " das ", " und ", " ein ", " eine ", " einen ", " einem ", " einer ",
+                                        " mit ", " im ", " auf ", " von ", " zeichne", " male ", " erstelle", " bild ", " bitte", " ich ", " vor "]
+
+    static func isLikelyEnglish(_ s: String) -> Bool {
+        let p = " " + s.lowercased().replacingOccurrences(of: "\n", with: " ") + " "
+        return !germanMarkers.contains { p.contains($0) }
+    }
+
+    private static let monoWords = ["black and white", "monochrome", "grayscale", "greyscale", "pencil", "sketch", "charcoal", "schwarz-weiß", "skizze", "bleistift"]
+
+    static func wantsMonochrome(_ s: String) -> Bool {
+        let low = s.lowercased()
+        return monoWords.contains { low.contains($0) }
+    }
+
+    /// Stilbegriffe (Werkzeug-Argument „style“) in Stable-Diffusion-Sprache.
+    private static let styleTerms: [(key: String, text: String)] = [
+        ("foto", "professional photograph, natural vivid colors, sharp focus"),
+        ("photo", "professional photograph, natural vivid colors, sharp focus"),
+        ("aquarell", "watercolor painting, bright translucent colors"),
+        ("watercolor", "watercolor painting, bright translucent colors"),
+        ("öl", "oil painting, rich saturated colors, visible brush strokes"),
+        ("painting", "oil painting, rich saturated colors, visible brush strokes"),
+        ("3d", "3d render, vibrant colors, soft global illumination"),
+        ("anime", "anime style, vibrant colors, cel shading"),
+        ("pixel", "pixel art, colorful, 16-bit"),
+        ("animation", "3d animation film still, vibrant colors, soft lighting"),
+        ("comic", "comic illustration, bold outlines, vibrant colors"),
+        ("illustration", "colorful digital illustration, vibrant palette, clean shapes"),
+        ("sketch", "detailed pencil sketch"),
+        ("skizze", "detailed pencil sketch")
+    ]
+
+    /// Motiv zuerst, dann Stil, Farbe und Qualität. Lange Prompts werden gekürzt, damit die Zusätze noch gelesen werden.
+    static func forStableDiffusion(_ prompt: String, style: String?) -> String {
+        var p = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        let words = p.split(whereSeparator: { $0 == " " || $0 == "\n" })
+        if words.count > 45 { p = words.prefix(45).joined(separator: " ") }
+        let s = (style ?? "").lowercased()
+        var extras: [String] = []
+        if !s.isEmpty, let term = styleTerms.first(where: { s.contains($0.key) })?.text { extras.append(term) }
+        if !wantsMonochrome(p + " " + s) { extras.append("vibrant colors, rich color palette") }
+        extras.append("highly detailed, beautiful lighting, sharp focus, high quality")
+        return p + ", " + extras.joined(separator: ", ")
+    }
+
+    static func negative(for promptAndStyle: String) -> String {
+        var parts = ["lowres", "low quality", "worst quality", "blurry", "jpeg artifacts", "deformed", "disfigured", "bad anatomy",
+                     "extra limbs", "watermark", "text", "signature", "nsfw"]
+        if !wantsMonochrome(promptAndStyle) {
+            parts.insert(contentsOf: ["monochrome", "grayscale", "desaturated", "washed out", "dull colors", "low contrast"], at: 0)
+        }
+        return parts.joined(separator: ", ")
+    }
+
+    /// Nicht-englische Wünsche für Stable Diffusion und Image Playground übersetzen
+    /// (Apple-Modell bevorzugt, sonst das schnelle Modell; ohne Sprachmodell ein kleines Wörterbuch).
+    @MainActor
+    static func prepare(_ prompt: String, engine: ImageEngine, current: ModelRef?, store: AppStore) async -> String {
+        guard engine == .local || engine == .apple, !isLikelyEnglish(prompt) else { return prompt }
+        var model: ModelRef? = AppleIntelligence.isAvailable ? .apple : Backends.resolve(hint: .fast, current: current, store: store)
+        // kein lokales Sprachmodell neben Stable Diffusion laden – zusammen sprengt das den Arbeitsspeicher
+        if engine == .local, model?.isLocal == true { model = nil }
+        if let model {
+            let target = engine == .local ? "Stable Diffusion (only English, short and concrete)" : "Apple Image Playground (short, clear, no real people)"
+            if let raw = try? await Backends.complete(model: model, system: Prompts.imageEnhancer, user: "Target model: \(target)\nIdea: \(prompt)",
+                                                     store: store, maxTokens: 300, temperature: 0.4),
+               let p = parsePrompt(raw) {
+                return p
+            }
+        }
+        return glossary(prompt)
+    }
+
+    static func parsePrompt(_ raw: String) -> String? {
+        guard let s = raw.firstIndex(of: "{"), let e = raw.lastIndex(of: "}"), s < e,
+              let j = JSONValue.parse(String(raw[s...e])),
+              let p = j["prompt"]?.string?.trimmingCharacters(in: .whitespacesAndNewlines), !p.isEmpty else { return nil }
+        return p
+    }
+
+    /// Notlösung ohne Sprachmodell: häufige Bildwörter Wort für Wort übersetzen, Füllwörter weglassen.
+    static func glossary(_ prompt: String) -> String {
+        let drop: Set<String> = ["bitte", "zeichne", "zeichnen", "male", "malen", "erstelle", "erstellen", "erzeuge", "erzeugen", "mach", "mache",
+                                 "mir", "ein", "eine", "einen", "einem", "einer", "der", "die", "das", "den", "dem", "des", "bild", "foto", "von", "vom", "zum", "zur"]
+        let words: [String: String] = [
+            "und": "and", "mit": "with", "im": "in the", "in": "in", "auf": "on", "unter": "under", "über": "above", "vor": "in front of", "hinter": "behind",
+            "neben": "next to", "am": "at the", "bei": "at", "aus": "made of", "ohne": "without",
+            "hund": "dog", "katze": "cat", "pferd": "horse", "vogel": "bird", "fisch": "fish", "fuchs": "fox", "bär": "bear", "löwe": "lion", "drache": "dragon",
+            "einhorn": "unicorn", "qualle": "jellyfish", "wal": "whale", "eule": "owl", "schmetterling": "butterfly", "hase": "rabbit",
+            "mann": "man", "frau": "woman", "kind": "child", "kinder": "children", "mädchen": "girl", "junge": "boy", "roboter": "robot", "ritter": "knight",
+            "haus": "house", "häuser": "houses", "stadt": "city", "dorf": "village", "burg": "castle", "schloss": "castle", "turm": "tower", "leuchtturm": "lighthouse",
+            "brücke": "bridge", "straße": "street", "auto": "car", "zug": "train", "schiff": "ship", "boot": "boat", "flugzeug": "airplane", "rakete": "rocket",
+            "wald": "forest", "baum": "tree", "bäume": "trees", "blume": "flower", "blumen": "flowers", "wiese": "meadow", "garten": "garden", "berg": "mountain",
+            "berge": "mountains", "see": "lake", "meer": "sea", "ozean": "ocean", "strand": "beach", "insel": "island", "fluss": "river", "wüste": "desert",
+            "himmel": "sky", "wolken": "clouds", "sonne": "sun", "mond": "moon", "sterne": "stars", "weltall": "outer space", "planet": "planet",
+            "regen": "rain", "schnee": "snow", "nebel": "fog", "gewitter": "thunderstorm", "winter": "winter", "sommer": "summer", "herbst": "autumn", "frühling": "spring",
+            "sonnenuntergang": "sunset", "sonnenaufgang": "sunrise", "abendlicht": "evening light", "nacht": "night", "morgen": "morning", "abend": "evening",
+            "rot": "red", "rote": "red", "roter": "red", "rotes": "red", "blau": "blue", "blaue": "blue", "blauer": "blue", "blaues": "blue", "grün": "green", "grüne": "green",
+            "gelb": "yellow", "gelbe": "yellow", "orange": "orange", "lila": "purple", "rosa": "pink", "bunt": "colorful", "bunte": "colorful", "bunter": "colorful",
+            "golden": "golden", "goldene": "golden", "schwarz": "black", "weiß": "white", "klein": "small", "kleine": "small", "kleiner": "small", "groß": "big",
+            "große": "big", "großer": "big", "alt": "old", "alte": "old", "alter": "old", "schön": "beautiful", "schöne": "beautiful", "süß": "cute", "süße": "cute",
+            "fröhlich": "happy", "dunkel": "dark", "hell": "bright", "magisch": "magical", "futuristisch": "futuristic", "gemütlich": "cozy", "fliegend": "flying",
+            "fliegt": "flying", "schwimmt": "swimming", "läuft": "running", "sitzt": "sitting", "spielt": "playing", "liest": "reading", "lächelt": "smiling",
+            "aquarell": "watercolor", "ölgemälde": "oil painting", "zeichnung": "drawing", "comic": "comic", "realistisch": "photorealistic", "logo": "logo"
+        ]
+        var out: [String] = []
+        for raw in prompt.split(whereSeparator: { $0 == " " || $0 == "\n" || $0 == "," }) {
+            let w = raw.lowercased().trimmingCharacters(in: .punctuationCharacters)
+            if w.isEmpty || drop.contains(w) { continue }
+            out.append(words[w] ?? w)
+        }
+        let joined = out.joined(separator: " ")
+        return joined.isEmpty ? prompt : joined
+    }
+}
+
 #if canImport(ImagePlayground)
 @available(iOS 18.4, *)
 enum ImageCreatorSupport {
     static var supported: Bool { ImagePlaygroundViewController.isAvailable }
 }
 #endif
-

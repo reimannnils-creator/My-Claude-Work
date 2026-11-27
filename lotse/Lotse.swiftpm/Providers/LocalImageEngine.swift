@@ -29,25 +29,36 @@ struct LocalImageModel: Identifiable, Equatable, Sendable {
     var skip: [String]
     var hasSafetyChecker: Bool
     var stepCount: Int
+    /// Wie stark sich das Bild an den Prompt hält (CFG). Zu niedrig: blass und beliebig.
+    var guidance: Float
+    /// VAE-Faktor: SD 1.x/2.x 0.18215, SDXL 0.13025.
+    var latentScale: Float
+    /// Arbeitsspeicher, ab dem das Modell empfohlen wird
+    var recommendedRAM: UInt64
 }
 
 enum LocalImageCatalog {
     static let all: [LocalImageModel] = [
-        LocalImageModel(id: "sd15", name: "Stable Diffusion 1.5", summary: "Der Klassiker: vielseitig, schnell, mit eingebautem Inhaltsfilter. Quadratische Bilder mit 512 Pixeln.",
-                        repo: "apple/coreml-stable-diffusion-v1-5-palettized", folder: "split_einsum_v2/compiled", kind: .sd,
-                        sizeBytes: 1_497_226_809, resolution: 512, license: "CreativeML OpenRAIL-M",
-                        skip: ["VAEEncoder.mlmodelc"], hasSafetyChecker: true, stepCount: 25),
-        LocalImageModel(id: "sd21", name: "Stable Diffusion 2.1 Base", summary: "Verstehtheller Prompts und Komposition als 1.5, ebenfalls 512 Pixel. Der kleinste Download.",
-                        repo: "apple/coreml-stable-diffusion-2-1-base-palettized", folder: "split_einsum_v2/compiled", kind: .sd,
-                        sizeBytes: 1_072_887_285, resolution: 512, license: "CreativeML OpenRAIL++-M",
-                        skip: ["VAEEncoder.mlmodelc"], hasSafetyChecker: false, stepCount: 25),
-        LocalImageModel(id: "sdxl", name: "Stable Diffusion XL", summary: "Deutlich detailreicher, 768 Pixel. Braucht viel Arbeitsspeicher und dauert länger – für iPads und iPhones mit viel RAM.",
+        LocalImageModel(id: "sdxl", name: "Stable Diffusion XL", summary: "Die beste Bildqualität auf dem Gerät: kräftige Farben, viele Details, 768 Pixel. Braucht viel Arbeitsspeicher (ab 6 GB, z. B. iPad mit M-Chip oder iPhone Pro) und etwa 1–3 Minuten pro Bild.",
                         repo: "apple/coreml-stable-diffusion-xl-base-ios", folder: "coreml-stable-diffusion-xl-base-ios_split_einsum_compiled", kind: .sdxl,
                         sizeBytes: 3_052_951_670, resolution: 768, license: "OpenRAIL++",
-                        skip: [], hasSafetyChecker: false, stepCount: 24)
+                        skip: [], hasSafetyChecker: false, stepCount: 25, guidance: 7.0, latentScale: 0.13025, recommendedRAM: 6_000_000_000),
+        LocalImageModel(id: "sd15", name: "Stable Diffusion 1.5", summary: "Schnell und vielseitig, mit eingebautem Inhaltsfilter. 512 Pixel – gut für Geräte mit weniger Arbeitsspeicher.",
+                        repo: "apple/coreml-stable-diffusion-v1-5-palettized", folder: "split_einsum_v2/compiled", kind: .sd,
+                        sizeBytes: 1_497_226_809, resolution: 512, license: "CreativeML OpenRAIL-M",
+                        skip: ["VAEEncoder.mlmodelc"], hasSafetyChecker: true, stepCount: 30, guidance: 7.5, latentScale: 0.18215, recommendedRAM: 0),
+        LocalImageModel(id: "sd21", name: "Stable Diffusion 2.1 Base", summary: "Der kleinste Download, 512 Pixel. Hält sich gut an längere Beschreibungen, wirkt aber nüchterner als die anderen.",
+                        repo: "apple/coreml-stable-diffusion-2-1-base-palettized", folder: "split_einsum_v2/compiled", kind: .sd,
+                        sizeBytes: 1_072_887_285, resolution: 512, license: "CreativeML OpenRAIL++-M",
+                        skip: ["VAEEncoder.mlmodelc"], hasSafetyChecker: false, stepCount: 30, guidance: 8.0, latentScale: 0.18215, recommendedRAM: 0)
     ]
 
     static func model(_ id: String) -> LocalImageModel? { all.first { $0.id == id } }
+
+    /// Empfohlenes Modell für dieses Gerät: SDXL ab 6 GB Arbeitsspeicher, sonst SD 1.5.
+    static var recommendedID: String {
+        ProcessInfo.processInfo.physicalMemory >= 6_000_000_000 ? "sdxl" : "sd15"
+    }
 
     static func directory(_ m: LocalImageModel) -> URL {
         AppPaths.imageModels.appendingPathComponent(m.id, isDirectory: true)
@@ -244,7 +255,11 @@ final class LocalImageManager {
             tasks[m.id] = nil
             installedTick += 1
             store?.show("\(m.name) ist bereit", symbol: "arrow.down.circle.fill")
-            if store?.settings.imageEngine != .local, LocalImageCatalog.installed().count == 1 { store?.settings.localImageModel = m.id }
+            if let store {
+                // gewähltes Modell fehlt noch → das eben geladene nehmen; ohne anderes Bildmodell gleich lokal erzeugen
+                if !LocalImageCatalog.installed().contains(where: { $0.id == store.settings.localImageModel }) { store.settings.localImageModel = m.id }
+                if !store.imageEngineReady(store.settings.imageEngine) { store.settings.imageEngine = .local }
+            }
         } catch is CancellationError {
             jobs[m.id] = nil
             tasks[m.id] = nil
@@ -291,7 +306,7 @@ enum LocalImageEngine {
     private static var isCancelled: Bool { flag.withLock { cancelRequested } }
     private static func setCancelled(_ v: Bool) { flag.withLock { cancelRequested = v } }
 
-    static func generate(modelID: String, prompt: String) async throws -> ImageResult {
+    static func generate(modelID: String, prompt: String, style: String? = nil) async throws -> ImageResult {
         let installed = LocalImageCatalog.installed()
         guard let m = installed.first(where: { $0.id == modelID }) ?? installed.first else {
             throw ProviderError.unavailable("Kein lokales Bildmodell geladen. Lade eines unter Einstellungen → Bilder → Lokale Bildmodelle.")
@@ -301,7 +316,7 @@ enum LocalImageEngine {
             try await withCheckedThrowingContinuation { (cont: CheckedContinuation<ImageResult, Error>) in
                 queue.async {
                     setCancelled(false)
-                    do { cont.resume(returning: try run(m, prompt: prompt)) }
+                    do { cont.resume(returning: try run(m, prompt: prompt, style: style)) }
                     catch { cont.resume(throwing: error) }
                 }
             }
@@ -310,7 +325,7 @@ enum LocalImageEngine {
         }
     }
 
-    private static func run(_ m: LocalImageModel, prompt: String) throws -> ImageResult {
+    private static func run(_ m: LocalImageModel, prompt: String, style: String?) throws -> ImageResult {
         let dir = LocalImageCatalog.directory(m)
         if cached?.id != m.id {
             cached = nil
@@ -327,12 +342,22 @@ enum LocalImageEngine {
                 cached = Cached(id: m.id, sd: nil, xl: p)
             }
         }
-        var conf = PipelineConfiguration(prompt: prompt)
-        conf.negativePrompt = "low quality, blurry, distorted, deformed, watermark, text, nsfw"
+        // Motiv zuerst, dann Stil, Farbe und Qualität (CLIP liest nur ~75 Token)
+        var conf = PipelineConfiguration(prompt: ImagePrompting.forStableDiffusion(prompt, style: style))
+        conf.negativePrompt = ImagePrompting.negative(for: prompt + " " + (style ?? ""))
         conf.stepCount = m.stepCount
-        conf.guidanceScale = 7.5
+        conf.guidanceScale = m.guidance
         conf.seed = UInt32.random(in: 0..<UInt32.max)
         conf.schedulerType = .dpmSolverMultistepScheduler
+        // Bugfix „farblos“: SDXL braucht den VAE-Faktor 0.13025 (wie Apples eigenes Kommandozeilen-Werkzeug).
+        // Mit dem voreingestellten Wert 0.18215 kamen die Latents um gut 28 % zu schwach im Decoder an –
+        // das Ergebnis waren flaue, graue Bilder mit wenig Kontrast.
+        conf.encoderScaleFactor = m.latentScale
+        conf.decoderScaleFactor = m.latentScale
+        if m.kind == .sdxl {
+            conf.originalSize = Float32(m.resolution)
+            conf.targetSize = Float32(m.resolution)
+        }
         let images: [CGImage?]
         if let sd = cached?.sd {
             images = try sd.generateImages(configuration: conf) { _ in !isCancelled }
@@ -403,7 +428,17 @@ struct LocalImageModelsView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(m.name).font(Typo.body.weight(.medium)).foregroundStyle(Theme.ink)
+                    HStack(spacing: 6) {
+                        Text(m.name).font(Typo.body.weight(.medium)).foregroundStyle(Theme.ink)
+                        if m.id == LocalImageCatalog.recommendedID {
+                            Text("Empfohlen")
+                                .font(Typo.caption.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2)
+                                .background(Theme.accentSoft, in: Capsule())
+                        }
+                    }
                     Text("\(Fmt.bytes(m.sizeBytes)) · \(m.resolution) × \(m.resolution) Pixel")
                         .font(Typo.footnote).foregroundStyle(Theme.inkTertiary)
                 }
