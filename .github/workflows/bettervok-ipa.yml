@@ -7,7 +7,7 @@ name: better/vok IPA
 # Signatur über die App-Store-Connect-API (ohne registrierte Geräte), wie bei Lotse.
 on:
   push:
-    branches: [ claude/bettervok-ios ]
+    branches: [ claude/bettervok-ios, claude/bettervok-v2 ]
     paths: [ 'BetterVok/**', '.github/workflows/bettervok-ipa.yml' ]
 env:
   BUNDLE: com.nilsreimann.bettervok
