@@ -1,0 +1,6 @@
+{
+  "name": "jelly-design-mod",
+  "version": "0.1.0",
+  "description": "Jelly-Design-Mod: animiertes Jelly-Theme, Projekt-Banner (Branch, Dateien, Tasks), klare Tool-Zeilen, Toasts und Quick-Actions (/jelly-check, /jelly-diff, /jelly-status).",
+  "types": "./types/index.d.ts"
+}
