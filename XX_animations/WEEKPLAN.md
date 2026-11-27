@@ -102,11 +102,12 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 ### Tag 5: Fr 27.11.: „Mitmachen“
 | Zeit | Video |
 |---|---|
-| 15:00 | **neu Minecraft but it's GTA**, Folge 95, eingeplant am 24.11. |
-| 16:00 | **neu 0.000…1 with ω zeros?**, Folge 96, eingeplant am 24.11. (Solve it in 3 seconds läuft schon Do 18:00) |
-| 17:00 | Minecraft 57 Pickaxe durability |
-| 19:00 | Mathe 59: Odd numbers → squares |
-- **Produktion:** „Animating your strange comments #1“ fertig rendern, plus 2 Shorts-Schnitte. ~~Neu 0.000…1 with ω zeros?~~ (schon am 24.11. fertig, Folge 96).
+| 15:00 | **neu Minecraft but it's GTA**, Folge 95 (eingeplant 24.11.) |
+| 16:00 | **neu 0.000…1 with ω zeros?**, Folge 96 (eingeplant 24.11.) |
+| 16:30 | **neu POV: you think the gold pickaxe is the best**, Folge 104 (POV-Serie nach dem Hit 99) |
+| 17:00 | Minecraft 57 Pickaxe durability (eingeplant 27.11.) |
+| 19:00 | Mathe 59: Odd numbers → squares (eingeplant 27.11.) |
+- **Produktion:** Folge 104 (Langvideo gestrichen, siehe Tag 4). Container war über Nacht neu: `youtube/.env` (Zernio-Schlüssel) und die Texturen neu angelegt.
 
 ### Tag 6: Sa 28.11.: „Kommentar-Samstag“
 | Zeit | Video |

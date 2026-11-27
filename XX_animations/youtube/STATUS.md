@@ -1,6 +1,6 @@
 # Upload-Status (Stand 24.11.2026 ca. 16:00, aus Zernio abgerufen)
 
-Kanal @xx_animations: **344 Abonnenten**, 108556 Aufrufe, 66 Videos (26.11. morgens).
+Kanal @xx_animations: **357 Abonnenten**, 115397 Aufrufe, 73 Videos (27.11. morgens).
 
 ## Tagesplan (Hauptprodukt)
 Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr (Europe/Berlin), per `zernio_upload.py` (siehe RULES.md).
@@ -31,15 +31,15 @@ Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr
 | Mi 25.11. 18:30 | `100_math_mind-reading-3` **neu, optimiert** |
 | Do 26.11. 16:30 | `103_minecraft_iron-pickaxe-obsidian` **neu** |
 | Do 26.11. 17:00 / 19:00 | `54_minecraft_obsidian-time`, `56_math_pizza-cuts` (mit Abo-Abspann) |
+| Fr 27.11. 16:30 | `104_minecraft_gold-pickaxe` **neu** |
+| Fr 27.11. 17:00 / 19:00 | `57_minecraft_pickaxe-durability`, `59_math_odd-numbers-squares` |
 | So 29.11. 19:00 | `97_math_gauss-quiz` **neu** (Gauss quiz) |
 
 ## Noch NICHT hochgeladen (Reihenfolge = nächste Uploads, Wochenplan hat Vorrang)
 
 | # | Folge | Titel |
 |---|---|---|
-| 13 | `57_minecraft_pickaxe-durability` | How many blocks can each pickaxe mine? #minecraftanimation |
 | 14 | `58_minecraft_furnace-fuel` | How many items does each fuel smelt in Minecraft? #minecraftanimation |
-| 15 | `59_math_odd-numbers-squares` | Math! Odd numbers add up to squares |
 | 16 | `60_math_142857` | Math! 142857: the number that rotates |
 | 17 | `63_math_socks-dark` | How many socks do you grab in the dark? (Math puzzle) |
 | 18 | `68_longform_hardcore-stick` | Hardcore Minecraft: 100 Days as a Stickman (Funny Animation) |

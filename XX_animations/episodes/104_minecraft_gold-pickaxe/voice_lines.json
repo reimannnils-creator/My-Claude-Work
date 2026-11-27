@@ -1,0 +1,79 @@
+{
+ "g0": {
+  "text": "Gold pickaxe! The fastest pickaxe in the game!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b09287836740daa0a23e4ba",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fe06d389b948fffed194e3fc2a603460_speech-2026-11-27T06-51-35-282Z.mp3",
+  "file": "audio/voice/g0.mp3",
+  "sha256": "ef930bc87c21af648ada83d29e58fcd28d914f668bc4c96ad85180823d8f1ea7",
+  "seconds": 2.743
+ },
+ "g1": {
+  "text": "And it really is the fastest. But then: iron ore.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b09287a9f2a93d081e49dd9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f325cb60263164bb81dfcc3d86c27fd1_speech-2026-11-27T06-51-37-646Z.mp3",
+  "file": "audio/voice/g1.mp3",
+  "sha256": "04f7a92b3b3bbeda7971a2136268f82f7b26175d29043d2e4089b1f549e980e9",
+  "seconds": 2.926
+ },
+ "g2": {
+  "text": "Where is my iron?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b09287c1b9bccaa6a3b2297",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d3f92db58dd53fd727d60bf72e4e9e04_speech-2026-11-27T06-51-39-814Z.mp3",
+  "file": "audio/voice/g2.mp3",
+  "sha256": "adc49f4eb7c80088eb5b093c118e1e637b1eaa97c92b6f94f1a03f44da7cd2c1",
+  "seconds": 1.332
+ },
+ "g3": {
+  "text": "Gold mines like wood. Iron ore needs at least a stone pickaxe.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b09287fb428c36594a120d3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fe747bc278105b8a8e65dd2b067f0b0c_speech-2026-11-27T06-51-42-097Z.mp3",
+  "file": "audio/voice/g3.mp3",
+  "sha256": "b5bdde0286375bf45c4a7f81b521e0a01ee0753e013ddb3464c78c81146e4655",
+  "seconds": 3.84
+ },
+ "g4": {
+  "text": "Hit like if you fell for gold too.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0928815e797efb6ef4b59e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/36cd12f757fe525e0c2b10703ebd1c84_speech-2026-11-27T06-51-44-384Z.mp3",
+  "file": "audio/voice/g4.mp3",
+  "sha256": "405dbfbffb21372ae3a97b65081b94d4ecb0454609d76818db0323b090395a47",
+  "seconds": 2.09
+ },
+ "g5": {
+  "text": "And now it broke?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b09288318fcf23c58822dba",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fe3c96a6b11b776a95df9dae0615896a_speech-2026-11-27T06-51-46-238Z.mp3",
+  "file": "audio/voice/g5.mp3",
+  "sha256": "9cb8c92b39db33c5550d89d14e63fad3d7ac8b0e38e4794fcc21d2d9b6db2191",
+  "seconds": 1.254
+ },
+ "g6": {
+  "text": "Gold lasts only thirty-two blocks. Which pickaxe is your favorite? Comment below!",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b092885a5af5ec42cd649a8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ec167b4b983206b0ad035de469f98f1b_speech-2026-11-27T06-51-48-440Z.mp3",
+  "file": "audio/voice/g6.mp3",
+  "sha256": "b382fbfe40d49f0a3784a1abbeeb80307578cba0770a685f6c518ccbd28d6046",
+  "seconds": 5.016
+ }
+}
