@@ -67,7 +67,8 @@ struct ChainRunner {
                 let tb = ToolBox(store: store)
                 let (p, key, model) = tb.imageBackend()
                 do {
-                    let r = try await ImageGenerator.generate(ImageRequest(prompt: String(prompt.prefix(3800))), engine: store.settings.imageEngine, provider: p, apiKey: key, model: model)
+                    let imagePrompt = await ImagePrompting.prepare(String(prompt.prefix(3800)), engine: store.settings.imageEngine, current: currentModel, store: store)
+                    let r = try await ImageGenerator.generate(ImageRequest(prompt: imagePrompt), engine: store.settings.imageEngine, provider: p, apiKey: key, model: model)
                     let g = store.saveImage(r, prompt: prompt, provider: store.settings.imageEngine.displayName, style: nil, conversationID: conversationID)
                     images.append(g.id)
                     run.steps[i].imageID = g.id

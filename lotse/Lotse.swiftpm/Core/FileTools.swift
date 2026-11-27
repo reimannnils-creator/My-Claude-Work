@@ -469,7 +469,7 @@ enum ChainScheduler {
             await Notifier.cancel(prefix: id)
             return
         }
-        let ok = await Notifier.scheduleRepeating(title: chain.name, body: "Tippe, um die Kette zu starten.",
+        let ok = await Notifier.scheduleRepeating(title: chain.name, body: "Tippe, um den Ablauf zu starten.",
                                                   hour: s.hour, minute: s.minute, weekdays: s.weekdays, id: id,
                                                   info: ["chainID": chain.id, "input": s.input])
         if !ok { store.show("Mitteilungen sind für Lotse ausgeschaltet", symbol: "bell.slash", error: true) }

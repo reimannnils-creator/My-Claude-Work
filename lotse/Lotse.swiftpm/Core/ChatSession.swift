@@ -84,7 +84,8 @@ final class ChatSession: Identifiable {
     }
 
     func stop() {
-        LocalLLM.shared.requestStop()
+        // Bugfix: nur die lokale Engine anhalten, wenn dieser Chat sie nutzt – sonst stoppte „Stopp“ auch einen lokalen Agenten.
+        if model?.isLocal == true { LocalLLM.shared.requestStop() }
         task?.cancel()
     }
 
@@ -123,9 +124,9 @@ final class ChatSession: Identifiable {
     func runChain(_ chain: Chain, input: String) {
         guard !isGenerating else { return }
         if conversation.model == nil { conversation.model = store.effectiveDefaultModel }
-        conversation.messages.append(Message(role: .user, text: "⛓ \(chain.name): \(input)"))
+        conversation.messages.append(Message(role: .user, text: "\(chain.name): \(input)"))
         persist()
-        let assistant = Message(role: .assistant, text: "", modelLabel: "Kette · \(chain.name)")
+        let assistant = Message(role: .assistant, text: "", modelLabel: "Ablauf · \(chain.name)")
         conversation.messages.append(assistant)
         let st = StreamState(messageID: assistant.id)
         streaming = st
@@ -140,7 +141,7 @@ final class ChatSession: Identifiable {
             st.imageIDs = outcome.imageIDs
             st.fileIDs = outcome.fileIDs
             st.text = outcome.finalText
-            self.finish(st, stats: nil, error: outcome.run.steps.contains { $0.status == .failed } ? "Ein Schritt der Kette ist fehlgeschlagen." : nil, alternatives: [])
+            self.finish(st, stats: nil, error: outcome.run.steps.contains { $0.status == .failed } ? "Ein Schritt des Ablaufs ist fehlgeschlagen." : nil, alternatives: [])
         }
     }
 
@@ -156,7 +157,7 @@ final class ChatSession: Identifiable {
         let useChain = store.settings.autoChain.enabled
         let chainModels = autoChainModels(chat: model)
         let shownModel = useChain ? chainModels.answerer : model
-        let label = useChain ? "Modellkette · \(store.displayName(chainModels.answerer))" : store.displayName(model)
+        let label = useChain ? "Mit Plan · \(store.displayName(chainModels.answerer))" : store.displayName(model)
         let assistant = Message(role: .assistant, text: "", modelLabel: label, modelRef: shownModel)
         conversation.messages.append(assistant)
         let st = StreamState(messageID: assistant.id)
@@ -189,7 +190,7 @@ final class ChatSession: Identifiable {
     private func runAutoChain(planner: ModelRef, answerer: ModelRef, stream st: StreamState, alternatives: [String]) async {
         let cfg = store.settings.autoChain
         let question = conversation.messages.last { $0.role == .user && $0.id != st.messageID }
-        var run = ChainRun(chainID: ChatSession.autoChainID, chainName: "Modellkette", input: question?.text ?? "",
+        var run = ChainRun(chainID: ChatSession.autoChainID, chainName: "Plan", input: question?.text ?? "",
                            steps: [ChainRun.StepResult(stepID: "plan", title: "Stufe 1 · Planen", modelLabel: store.displayName(planner), status: .running),
                                    ChainRun.StepResult(stepID: "answer", title: "Stufe 2 · Antworten", modelLabel: store.displayName(answerer), status: .pending)])
         st.chainRun = run
@@ -261,7 +262,7 @@ final class ChatSession: Identifiable {
         // Ergebnis von Stufe 1 auswerten und Material-Dateien anlegen
         let plan = AutoChainPlan.parse(plannerText, fallback: question?.text ?? "")
         var names: [String] = []
-        var brief = "Arbeitsanweisung (vorbereitet von Stufe 1 der Modellkette):\n" + plan.prompt
+        var brief = "Arbeitsanweisung (vorbereitet im Planungsschritt):\n" + plan.prompt
         for f in plan.files.prefix(cfg.plannerFiles ? 3 : 0) {
             let format = FileFormat.normalize(nil, name: f.name)
             if let saved = try? store.saveFile(name: f.name, format: format, content: f.content, conversationID: conversation.id) {
@@ -717,7 +718,7 @@ enum ToolLabels {
         case "search_memory": return "Durchsucht Gedächtnis"
         case "use_skill": return "Lädt Skill"
         case "ask_model": return "Fragt ein anderes Modell"
-        case "run_chain": return "Führt Kette aus"
+        case "run_chain": return "Führt Ablauf aus"
         case "read_attachment": return "Liest Anhang"
         case "calculate": return "Rechnet"
         case "current_datetime": return "Prüft Datum"
@@ -754,7 +755,7 @@ enum ToolLabels {
         case "search_memory": return "Gedächtnis durchsucht"
         case "use_skill": return "Skill geladen"
         case "ask_model": return "Anderes Modell befragt"
-        case "run_chain": return "Kette ausgeführt"
+        case "run_chain": return "Ablauf ausgeführt"
         case "read_attachment": return "Anhang gelesen"
         case "calculate": return "Gerechnet"
         case "current_datetime": return "Datum geprüft"
@@ -800,7 +801,7 @@ enum ToolLabels {
         case "create_svg": return "photo.artframe"
         case "run_code": return "curlybraces"
         case "set_reminder": return "bell"
-        case "run_agent": return "sparkles"
+        case "run_agent": return "bolt.horizontal.circle"
         case "create_chart": return "chart.bar.xaxis"
         case "run_python": return "chevron.left.forwardslash.chevron.right"
         case "run_script", "save_script": return "scroll"
@@ -867,4 +868,3 @@ final class SessionManager {
         if current.id == id { newChat() }
     }
 }
-

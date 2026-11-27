@@ -168,7 +168,7 @@ enum ModelCatalog {
                      tags: ["Werkzeuge", "Ausgewogen"]),
         CatalogModel(id: "qwen2.5-0.5b-q8", name: "Qwen2.5 0.5B Instruct", publisher: "Alibaba Qwen", params: "0,5 Mrd.", quant: "Q8_0",
                      repo: "Qwen/Qwen2.5-0.5B-Instruct-GGUF", filename: "qwen2.5-0.5b-instruct-q8_0.gguf", sizeBytes: 675_710_816,
-                     license: "Apache 2.0", summary: "Sehr klein. Für Tests, Umformulieren und als schneller Planer in der Modellkette.",
+                     license: "Apache 2.0", summary: "Sehr klein. Für Tests, Umformulieren und als schneller Planer beim „Erst planen“.",
                      tags: ["Schnell"]),
         CatalogModel(id: "llama-3.2-3b-q8", name: "Llama 3.2 3B Instruct (hohe Qualität)", publisher: "Meta", params: "3,2 Mrd.", quant: "Q8_0",
                      repo: "bartowski/Llama-3.2-3B-Instruct-GGUF", filename: "Llama-3.2-3B-Instruct-Q8_0.gguf", sizeBytes: 3_421_899_296,
@@ -256,4 +256,3 @@ enum ModelCatalog {
         return out
     }
 }
-

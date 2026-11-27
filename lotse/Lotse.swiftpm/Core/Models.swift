@@ -89,7 +89,7 @@ enum ProviderKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .deepseek: return "water.waves"
         case .cerebras: return "cpu"
         case .together: return "square.stack.3d.up"
-        case .fireworks: return "sparkles"
+        case .fireworks: return "flame"
         case .perplexity: return "magnifyingglass"
         case .moonshot: return "moon"
         case .qwen: return "cloud"
@@ -515,4 +515,3 @@ struct AppSettings: Codable, Equatable, Sendable {
     var advancedSystemPrompt: String? = nil
     var appLock = false
 }
-

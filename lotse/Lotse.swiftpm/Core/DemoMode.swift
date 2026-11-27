@@ -119,10 +119,13 @@ enum DemoMode {
         case "models": router.sheet = .models
         case "settings": router.sheet = .settings
         case "picker": sessions.open("demo-chat"); router.sheet = .modelPicker
-        case "skills": router.sheet = .skills
+        case "skills", "knowledge": router.mode = .knowledge
         case "chains": router.sheet = .chains
         case "memory": router.sheet = .memory
-        case "images": router.sheet = .images
+        case "images": router.mode = .images
+        case "files": router.mode = .files
+        case "scripts": router.mode = .scripts
+        case "agent": router.mode = .agent
         case "studio": router.sheet = .imageStudio("Ein Leuchtturm im Abendlicht")
         case "providers": router.sheet = .providers
         case "selftest":

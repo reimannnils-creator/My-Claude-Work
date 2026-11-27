@@ -30,8 +30,10 @@ final class ToolBox {
         guard s.toolsEnabled else { return [] }
         var out: [ToolSpec] = []
         let imageStyles: JSONValue = s.imageEngine == .apple
-            ? ["type": "string", "enum": ["illustration", "animation", "sketch"], "description": "Bildstil"]
+            ? ["type": "string", "enum": ["illustration", "animation", "sketch"], "description": "Bildstil: illustration = farbige Illustration (Standard), animation = farbiger 3D-Animationslook, sketch = schwarz-weiße Bleistiftskizze (nur wenn ausdrücklich eine Skizze gewünscht ist)"]
             : ["type": "string", "description": "Optionaler Stil, z. B. Foto, Aquarell, 3D-Render, Pixel-Art"]
+        // nur anbieten, wenn ein Bildmodell wirklich bereit ist – sonst verspricht die KI Bilder, die nicht kommen
+        if store.imageEngineReady(s.imageEngine) {
         out.append(ToolSpec(name: "generate_image",
             description: "Erzeugt ein Bild und zeigt es dem Nutzer direkt im Chat. Nutze es, wenn der Nutzer ein Bild, Logo, Motiv oder eine Illustration möchte. Schreibe einen ausführlichen, bildhaften Prompt (Motiv, Komposition, Stil, Licht, Farben).",
             parameters: ["type": "object",
@@ -39,6 +41,7 @@ final class ToolBox {
                                         "style": imageStyles,
                                         "aspect": ["type": "string", "enum": ["square", "portrait", "landscape"], "description": "Seitenverhältnis"]],
                          "required": ["prompt"]]))
+        }
         out.append(ToolSpec(name: "create_file",
             description: "Erstellt eine Datei mit dem vollständigen Inhalt: txt, md, csv, json, html (Web-Seite oder kleine App – lässt sich in Lotse live ausprobieren), svg, pdf oder Code (py, js, swift, css …). Sie erscheint im Chat zum Öffnen und Teilen. Bei pdf wird der Text (Markdown-Überschriften und Listen werden gesetzt) in ein mehrseitiges PDF umgewandelt.",
             parameters: ["type": "object",
@@ -130,17 +133,19 @@ final class ToolBox {
         }
         if context.depth == 0 {
             out.append(ToolSpec(name: "ask_model",
-                description: "Gibt eine Teilaufgabe an ein anderes KI-Modell (Kette/Sub-Agent) und liefert dessen Ergebnis zurück. 'smart' = stärkstes Modell, 'fast' = schnelles Modell, 'local' = lokales Modell auf dem Gerät, 'apple' = Apple-Modell.",
+                description: "Gibt eine Teilaufgabe an ein anderes KI-Modell (Sub-Agent) und liefert dessen Ergebnis zurück. 'smart' = stärkstes Modell, 'fast' = schnelles Modell, 'local' = lokales Modell auf dem Gerät, 'apple' = Apple-Modell.",
                 parameters: ["type": "object",
                              "properties": ["task": ["type": "string", "description": "Vollständige, eigenständige Aufgabenbeschreibung inkl. Kontext"],
                                             "model": ["type": "string", "enum": ["smart", "fast", "local", "apple"], "description": "Welches Modell"]],
                              "required": ["task"]]))
-            if !store.chains.isEmpty && !compact {
-                let names = store.chains.map(\.name).joined(separator: ", ")
+            // nur selbst angelegte Abläufe anbieten – die mitgelieferten Beispiele sollen die KI nicht ablenken
+            let ownChains = store.chains.filter { !$0.builtIn }
+            if !ownChains.isEmpty && !compact {
+                let names = ownChains.map(\.name).joined(separator: ", ")
                 out.append(ToolSpec(name: "run_chain",
-                    description: "Startet eine gespeicherte KI-Kette (mehrere Schritte mit verschiedenen Modellen). Verfügbar: \(names).",
+                    description: "Startet einen vom Nutzer gespeicherten Ablauf (mehrere Schritte mit verschiedenen Modellen). Verfügbar: \(names).",
                     parameters: ["type": "object",
-                                 "properties": ["chain": ["type": "string", "description": "Name der Kette"], "input": ["type": "string", "description": "Eingabe für den ersten Schritt"]],
+                                 "properties": ["chain": ["type": "string", "description": "Name des Ablaufs"], "input": ["type": "string", "description": "Eingabe für den ersten Schritt"]],
                                  "required": ["chain", "input"]]))
             }
         }
@@ -234,11 +239,11 @@ final class ToolBox {
         case "run_chain":
             let n = (args["chain"]?.string ?? "").lowercased()
             guard let chain = store.chains.first(where: { $0.name.lowercased() == n }) ?? store.chains.first(where: { $0.name.lowercased().contains(n) && !n.isEmpty }) else {
-                return ToolResult(text: "Kette nicht gefunden.", isError: true)
+                return ToolResult(text: "Ablauf nicht gefunden.", isError: true)
             }
             let runner = ChainRunner(store: store)
             let result = await runner.run(chain, input: args["input"]?.string ?? "", conversationID: context.conversationID, currentModel: context.currentModel) { _ in }
-            return ToolResult(text: result.finalText.isEmpty ? "Die Kette hat kein Textergebnis geliefert." : result.finalText, imageIDs: result.imageIDs, fileIDs: result.fileIDs)
+            return ToolResult(text: result.finalText.isEmpty ? "Der Ablauf hat kein Textergebnis geliefert." : result.finalText, imageIDs: result.imageIDs, fileIDs: result.fileIDs)
         case "read_attachment":
             let n = (args["name"]?.string ?? "").lowercased()
             guard let a = context.attachments.first(where: { $0.filename.lowercased() == n }) ?? context.attachments.first(where: { $0.filename.lowercased().contains(n) }) ?? context.attachments.first else {
@@ -288,9 +293,15 @@ final class ToolBox {
         var prompt = args["prompt"]?.string ?? ""
         guard !prompt.isEmpty else { return ToolResult(text: "Fehler: 'prompt' fehlt.", isError: true) }
         let aspect = ImageAspect(rawValue: args["aspect"]?.string ?? "square") ?? .square
-        let style = args["style"]?.string ?? (s.imageEngine == .apple ? s.appleImageStyle : nil)
-        if let style, s.imageEngine != .apple, !style.isEmpty, !prompt.lowercased().contains(style.lowercased()) {
-            prompt += ", style: \(style)"
+        var style = args["style"]?.string ?? (s.imageEngine == .apple ? s.appleImageStyle : nil)
+        // Modelle wählen bei „Zeichne …“ gern „sketch“ – das ergibt farblose Bleistiftbilder. Nur bei ausdrücklichem Wunsch.
+        if style == "sketch", !ImagePrompting.wantsMonochrome(prompt) {
+            style = s.appleImageStyle == "sketch" ? "illustration" : s.appleImageStyle
+        }
+        // Stable Diffusion und Image Playground verstehen Deutsch schlecht → vorher übersetzen
+        prompt = await ImagePrompting.prepare(prompt, engine: s.imageEngine, current: context.currentModel, store: store)
+        if let st = style, s.imageEngine != .apple, s.imageEngine != .local, !st.isEmpty, !prompt.lowercased().contains(st.lowercased()) {
+            prompt += ", style: \(st)"
         }
         let (provider, key, model) = imageBackend()
         do {
@@ -475,9 +486,9 @@ final class ToolBox {
         return ToolResult(text: text, imageIDs: o.imageIDs, fileIDs: o.fileIDs, isError: o.error != nil && o.text.isEmpty)
     }
 
-    func imageBackend() -> (ProviderConfig?, String?, String) {
+    func imageBackend(for engine: ImageEngine? = nil) -> (ProviderConfig?, String?, String) {
         let s = store.settings
-        switch s.imageEngine {
+        switch engine ?? s.imageEngine {
         case .apple: return (nil, nil, "")
         case .local: return (nil, nil, s.localImageModel)
         case .openai:
@@ -549,4 +560,3 @@ enum HTMLText {
         return s.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
-

@@ -133,7 +133,7 @@ struct AgentTemplate: Identifiable, Equatable {
                       summary: "Erstellt Lernplan, Erklärungen, Übungen und Lösungen zu einem Thema.",
                       goalHint: "z. B. „Bereite mich in 4 Wochen auf die Mathe-Abiturprüfung Analysis vor.“",
                       instructions: "Arbeite wie ein guter Lehrer: Erstelle einen Lernplan nach Wochen, schreibe zu jedem Thema eine verständliche Erklärung mit Beispielen, Übungsaufgaben in steigender Schwierigkeit und getrennte, mit run_python geprüfte Lösungen."),
-        AgentTemplate(id: "free", title: "Frei", symbol: "sparkles",
+        AgentTemplate(id: "free", title: "Frei", symbol: "square.and.pencil",
                       summary: "Beliebiges Ziel – der Agent plant selbst.",
                       goalHint: "Beschreibe dein Ziel so genau wie möglich.",
                       instructions: "")
