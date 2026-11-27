@@ -7,6 +7,24 @@ import Foundation
 
 enum CourseKind: String, Codable { case vocab, qa }
 
+/// Die vier Figuren. piks = Hauptmaskottchen (Igel), flitz = blauer Vogel (Spiele, Blitz, Quests),
+/// baer = Bär mit Zeitung („Die Waldpost“: Tagesbericht, Lesetexte), fuchs = Fuchs mit Brille („Prof. Fuchs“: Erklärungen, Hinweise, Foto-Fragen, Prüfung).
+enum CharacterKind: String, Codable, CaseIterable, Identifiable {
+    case piks, flitz, baer, fuchs
+    var id: String { rawValue }
+    var title: String { switch self { case .piks: return "Piks"; case .flitz: return "Flitz"; case .baer: return "Bär Waldpost"; case .fuchs: return "Prof. Fuchs" } }
+    var role: String {
+        switch self {
+        case .piks: return "Dein Lernbegleiter"
+        case .flitz: return "Spiele und Tempo"
+        case .baer: return "Tagesbericht und Lesetexte"
+        case .fuchs: return "Erklärt, warum"
+        }
+    }
+    /// Präfix der SVG-Dateien in Resources/Art, z. B. "piks" → piks-idle.svg ; baer → char-baer-idle.svg ; fuchs → char-fuchs-idle.svg
+    var artPrefix: String { switch self { case .piks: return "piks"; case .flitz: return "flitz"; case .baer: return "char-baer"; case .fuchs: return "char-fuchs" } }
+}
+
 /// Karte: a = Begriff/Fremdwort, b = Erklärung/Deutsch, ex = [Beispielsatz, Übersetzung], nt = nicht tippen.
 struct Card: Codable, Identifiable, Hashable {
     var id: String
@@ -54,6 +72,11 @@ struct Profile: Codable, Equatable {
     var speak = false                // Vorlesen
     var reminderHour: Int? = nil     // tägliche Erinnerung (Stunde), nil = aus
     var chosenMemory: EngineKind? = nil
+    var companion: CharacterKind = .piks   // wer in Lektionen Rückmeldung gibt (Piks, Flitz, Bär, Fuchs)
+    var speechRate: Double = 0.9           // Vorlesetempo 0.5 ... 1.2
+    var autoSpeakNewWords = false
+    var hapticsOn = true
+    var focusMinutes = 5                   // Fokus-Sprint
     var displayName: String { firstName.isEmpty ? "Du" : firstName }
 }
 
@@ -80,7 +103,7 @@ struct McOption: Hashable, Identifiable { var id: String; var text: String }
 
 struct Cloze: Hashable { var pre: String; var word: String; var post: String }
 
-enum QuestionType: String { case intro, mc, type, build, match }
+enum QuestionType: String { case intro, mc, type, build, match, speak, dictation }
 
 /// Eine Aufgabe. dir: "ab" (A→B), "ba" (B→A), "hr" (Hören), "cz" (Lückentext).
 struct Question: Identifiable, Hashable {
@@ -131,3 +154,50 @@ struct VoiceTurn: Identifiable, Equatable {
     var text: String
     var task: VoiceTask? = nil
 }
+
+// ---------------------------------------------------------------- weitere gemeinsame Typen
+
+enum LessonMode: String { case lesson, test, weak, refill, due, focus, mini }
+
+/// Rückmeldung nach einer Antwort.
+struct AnswerFeedback: Equatable {
+    enum Kind: String { case correct, typo, wrong, skipped }
+    var kind: Kind
+    var correctText: String          // richtige Lösung als Text
+    var line: String                 // Piks-/Figuren-Satz im gewählten Ton
+    var heartLost: Bool
+    var comboNow: Int
+}
+
+struct LessonResult: Equatable {
+    var xp: Int; var correct: Int; var total: Int; var perfect: Bool
+    var streakUp: Bool; var newBadgeIDs: [String]; var hearts: Int
+    var weakAdded: Int; var durationSeconds: Int
+}
+
+enum QuestScope: String, CaseIterable, Identifiable { case day, week, month; var id: String { rawValue } }
+struct QuestItem: Identifiable, Equatable { var id: String; var scope: QuestScope; var icon: String; var title: String; var goal: Int; var val: Int; var reward: Int; var done: Bool; var claimed: Bool }
+struct BadgeDef: Identifiable, Equatable { var id: String; var name: String; var desc: String; var icon: String; var earned: Bool }
+struct DayBar: Identifiable, Equatable { var id: Int; var label: String; var xp: Int; var today: Bool }
+struct LeagueRow: Identifiable, Equatable { var id: String; var name: String; var avatar: Int; var xp: Int; var me: Bool }
+struct LeagueResult: Equatable { var from: Int; var to: Int; var rank: Int; var xp: Int }
+enum BoardKind: String, CaseIterable { case league, serie, xp }
+struct TierDef: Equatable { var name: String; var desc: String }
+
+enum ChestRarity: String, CaseIterable, Codable { case wald, selten, episch, mega
+    var xp: Int { switch self { case .wald: return 5; case .selten: return 10; case .episch: return 20; case .mega: return 40 } }
+    var title: String { switch self { case .wald: return "Waldtruhe"; case .selten: return "Seltene Truhe"; case .episch: return "Epische Truhe"; case .mega: return "Mega-Truhe" } }
+}
+struct UnitStat: Equatable { var n: Int; var total: Int; var done: Bool }
+
+enum GameKind: String, CaseIterable, Identifiable { case mem, race, salat, blitz; var id: String { rawValue } }
+
+/// Spaced Repetition (Leitner): Box 0...5; fällig, wenn nextDue <= heute.
+struct SRSEntry: Codable, Equatable { var box: Int = 0; var nextDue: Date = Date(); var lapses: Int = 0; var seen: Int = 0 }
+
+/// Ergebnis der Fehlermuster-Analyse.
+struct WeaknessReport: Equatable { var summary: String; var tips: [String]; var focusCardIDs: [String] }
+
+/// Lesetext der Waldpost (Bär) mit Verständnisfragen.
+struct ReadingPassage: Equatable { var title: String; var text: String; var language: String; var questions: [ReadingQuestion] }
+struct ReadingQuestion: Equatable, Identifiable { var id = UUID(); var q: String; var options: [String]; var correctIndex: Int; var explanation: String }

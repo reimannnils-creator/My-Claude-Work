@@ -1,0 +1,478 @@
+{
+ "SUBJECTS": [
+  {
+   "id": "en",
+   "n": "Englisch",
+   "k": "vocab",
+   "la": "Englisch",
+   "lb": "Deutsch",
+   "tts": "en-GB"
+  },
+  {
+   "id": "la",
+   "n": "Latein",
+   "k": "vocab",
+   "la": "Latein",
+   "lb": "Deutsch"
+  },
+  {
+   "id": "fr",
+   "n": "Französisch",
+   "k": "vocab",
+   "la": "Französisch",
+   "lb": "Deutsch",
+   "tts": "fr-FR"
+  },
+  {
+   "id": "es",
+   "n": "Spanisch",
+   "k": "vocab",
+   "la": "Spanisch",
+   "lb": "Deutsch",
+   "tts": "es-ES"
+  },
+  {
+   "id": "bio",
+   "n": "Biologie",
+   "k": "qa",
+   "la": "Begriff",
+   "lb": "Erklärung"
+  },
+  {
+   "id": "ma",
+   "n": "Mathe",
+   "k": "qa",
+   "la": "Begriff",
+   "lb": "Erklärung"
+  },
+  {
+   "id": "ge",
+   "n": "Geschichte",
+   "k": "qa",
+   "la": "Jahr / Begriff",
+   "lb": "Ereignis"
+  },
+  {
+   "id": "ch",
+   "n": "Chemie",
+   "k": "qa",
+   "la": "Begriff",
+   "lb": "Erklärung"
+  }
+ ],
+ "SUBJ_ALL": [
+  {
+   "id": "en",
+   "n": "Englisch",
+   "k": "vocab",
+   "la": "Englisch",
+   "lb": "Deutsch",
+   "tts": "en-GB"
+  },
+  {
+   "id": "la",
+   "n": "Latein",
+   "k": "vocab",
+   "la": "Latein",
+   "lb": "Deutsch"
+  },
+  {
+   "id": "fr",
+   "n": "Französisch",
+   "k": "vocab",
+   "la": "Französisch",
+   "lb": "Deutsch",
+   "tts": "fr-FR"
+  },
+  {
+   "id": "es",
+   "n": "Spanisch",
+   "k": "vocab",
+   "la": "Spanisch",
+   "lb": "Deutsch",
+   "tts": "es-ES"
+  },
+  {
+   "id": "bio",
+   "n": "Biologie",
+   "k": "qa",
+   "la": "Begriff",
+   "lb": "Erklärung"
+  },
+  {
+   "id": "ma",
+   "n": "Mathe",
+   "k": "qa",
+   "la": "Begriff",
+   "lb": "Erklärung"
+  },
+  {
+   "id": "ge",
+   "n": "Geschichte",
+   "k": "qa",
+   "la": "Jahr / Begriff",
+   "lb": "Ereignis"
+  },
+  {
+   "id": "ch",
+   "n": "Chemie",
+   "k": "qa",
+   "la": "Begriff",
+   "lb": "Erklärung"
+  },
+  {
+   "id": "it",
+   "n": "Italienisch",
+   "k": "vocab",
+   "la": "Italienisch",
+   "lb": "Deutsch",
+   "tts": "it-IT"
+  },
+  {
+   "id": "xx",
+   "n": "Anderes Fach",
+   "k": "qa",
+   "la": "Begriff",
+   "lb": "Erklärung"
+  }
+ ],
+ "LEVELS": [
+  "5.–6. Klasse",
+  "7.–8. Klasse",
+  "9.–10. Klasse",
+  "Oberstufe",
+  "Ausbildung / Studium"
+ ],
+ "GOALS": [
+  {
+   "xp": 10,
+   "n": "Locker",
+   "d": "≈ 1 Lektion"
+  },
+  {
+   "xp": 20,
+   "n": "Normal",
+   "d": "≈ 2 Lektionen"
+  },
+  {
+   "xp": 30,
+   "n": "Ernst",
+   "d": "≈ 3 Lektionen"
+  },
+  {
+   "xp": 50,
+   "n": "Profi",
+   "d": "≈ 4 Lektionen"
+  }
+ ],
+ "TONES": [
+  {
+   "id": "locker",
+   "n": "Locker",
+   "d": "Wie ein Kumpel",
+   "ex": "Läuft bei dir. Nächste Runde?"
+  },
+  {
+   "id": "ermutigend",
+   "n": "Ermutigend",
+   "d": "Viel Lob",
+   "ex": "Das war richtig stark. Du wirst jeden Tag besser!"
+  },
+  {
+   "id": "sachlich",
+   "n": "Sachlich",
+   "d": "Kurz und klar",
+   "ex": "Korrekt. Weiter mit der nächsten Aufgabe."
+  },
+  {
+   "id": "witzig",
+   "n": "Witzig",
+   "d": "Mit Igel-Witzen",
+   "ex": "Stachelig gut. Ich bin kurz stolz."
+  }
+ ],
+ "TIERS": [
+  {
+   "n": "Bronze",
+   "d": "Hier startest du."
+  },
+  {
+   "n": "Silber",
+   "d": "Du hältst deinen Platz."
+  },
+  {
+   "n": "Gold",
+   "d": "Jede Woche ein Stück weiter."
+  },
+  {
+   "n": "Smaragd",
+   "d": "Selten und wertvoll."
+  },
+  {
+   "n": "Saphir",
+   "d": "Klar im Kopf, tief im Stoff."
+  },
+  {
+   "n": "Obsidian",
+   "d": "Hart wie Vulkanglas."
+  },
+  {
+   "n": "Diamant",
+   "d": "Die höchste Liga."
+  }
+ ],
+ "BOT_NAMES": [
+  "Brombeere",
+  "Kastanie",
+  "Laubhaufen",
+  "Pfifferling",
+  "Eichhörnchen",
+  "Wühlmaus",
+  "Haselnuss",
+  "Morgentau",
+  "Buchfink",
+  "Fliegenpilz",
+  "Löwenzahn",
+  "Igelbaby",
+  "Nachtigall",
+  "Herbstblatt",
+  "Schneeglöckchen",
+  "Tannenzapfen",
+  "Maulwurf",
+  "Glühwürmchen",
+  "Hagebutte",
+  "Holunder",
+  "Marienkäfer",
+  "Mondschein",
+  "Moosbeere",
+  "Pusteblume",
+  "Rotkehlchen",
+  "Sternschnuppe",
+  "Steinpilz",
+  "Waldkauz",
+  "Walnuss",
+  "Zaunkönig",
+  "Apfelbaum",
+  "Bachstelze",
+  "Distel",
+  "Efeu",
+  "Farnwedel",
+  "Gänseblümchen",
+  "Hummel",
+  "Johannisbeere",
+  "Kleeblatt",
+  "Lavendel",
+  "Mohnblume",
+  "Nebelkrähe",
+  "Otter",
+  "Quitte",
+  "Regenwurm",
+  "Salbei",
+  "Veilchen",
+  "Waldmeister",
+  "Zitronenfalter",
+  "Birkenzweig"
+ ],
+ "PHOTO_PAIRS": [
+  [
+   "bread",
+   "Brot"
+  ],
+  [
+   "cheese",
+   "Käse"
+  ],
+  [
+   "butter",
+   "Butter"
+  ],
+  [
+   "vegetables",
+   "Gemüse"
+  ],
+  [
+   "breakfast",
+   "Frühstück"
+  ],
+  [
+   "hungry",
+   "hungrig"
+  ],
+  [
+   "thirsty",
+   "durstig"
+  ],
+  [
+   "to cook",
+   "kochen"
+  ]
+ ],
+ "KB": [
+  {
+   "k": "photosyn",
+   "t": "Photosynthese",
+   "x": "Pflanzen wandeln Lichtenergie in chemische Energie um. Aus Wasser (H₂O) und Kohlenstoffdioxid (CO₂) entstehen Traubenzucker (Glucose) und Sauerstoff (O₂). Das passiert in den Chloroplasten, das grüne Chlorophyll fängt das Licht ein.",
+   "f": "6 CO₂ + 6 H₂O → C₆H₁₂O₆ + 6 O₂"
+  },
+  {
+   "k": "zellatm|atmung",
+   "t": "Zellatmung",
+   "x": "Zellen gewinnen Energie (ATP) aus Traubenzucker und Sauerstoff. Das läuft vor allem in den Mitochondrien ab. Dabei entstehen Kohlenstoffdioxid und Wasser.",
+   "f": "C₆H₁₂O₆ + 6 O₂ → 6 CO₂ + 6 H₂O + Energie"
+  },
+  {
+   "k": "pythag",
+   "t": "Satz des Pythagoras",
+   "x": "In einem rechtwinkligen Dreieck ist die Summe der Quadrate der Katheten gleich dem Quadrat der Hypotenuse. Beispiel: a = 3, b = 4 → c² = 9 + 16 = 25 → c = 5.",
+   "f": "a² + b² = c²"
+  },
+  {
+   "k": "present perfect|perfect",
+   "t": "Present Perfect",
+   "x": "have/has + 3. Form des Verbs. Du nutzt es, wenn eine Handlung bis jetzt wirkt oder der genaue Zeitpunkt egal ist. Signalwörter: already, yet, just, ever, never, since, for.",
+   "f": "I have seen that film."
+  },
+  {
+   "k": "ablativ",
+   "t": "Ablativ (Latein)",
+   "x": "Ein lateinischer Fall. Je nach Zusammenhang beantwortet er „womit?“, „woher?“, „wo?“ oder „wann?“. Beispiele: cum amico = mit dem Freund, in villa = in der Villa, a terra = von der Erde weg.",
+   "f": ""
+  },
+  {
+   "k": "franz.*revol|revolution",
+   "t": "Französische Revolution",
+   "x": "Sie begann 1789 in Frankreich. Auslöser waren Staatsschulden, Hunger und die Ungleichheit der Stände. Am 14. Juli 1789 stürmten Pariser die Bastille, im August folgte die Erklärung der Menschen- und Bürgerrechte. Leitidee: Freiheit, Gleichheit, Brüderlichkeit.",
+   "f": ""
+  },
+  {
+   "k": "prozent",
+   "t": "Prozentrechnung",
+   "x": "Prozentwert = Grundwert · Prozentsatz ÷ 100. Beispiel: 20 % von 50 € sind 50 · 20 ÷ 100 = 10 €.",
+   "f": ""
+  },
+  {
+   "k": "dreisatz",
+   "t": "Dreisatz",
+   "x": "Erst auf eine Einheit zurückrechnen, dann hochrechnen. Beispiel: 3 Hefte kosten 6 € → 1 Heft kostet 2 € → 5 Hefte kosten 10 €.",
+   "f": ""
+  }
+ ],
+ "KB_NAMES": [
+  "Photosynthese",
+  "Pythagoras",
+  "Present Perfect",
+  "Ablativ",
+  "Dreisatz"
+ ],
+ "EN_PROMPTS": [
+  "Let's chat in English! What did you do after school yesterday?",
+  "Nice! What is your favourite subject, and why?",
+  "Tell me about your best friend. What do you like doing together?",
+  "What are you going to do this weekend?",
+  "If you could travel anywhere, where would you go?",
+  "What did you eat for breakfast today?"
+ ],
+ "EN_PRAISE": [
+  "Nice one!",
+  "Great sentence!",
+  "Good job!",
+  "That sounds fun!",
+  "Well said!"
+ ],
+ "EN_WORDS": [
+  [
+   "really",
+   "wirklich",
+   "Bau es vor ein Adjektiv: “really good”."
+  ],
+  [
+   "because",
+   "weil",
+   "Damit begründest du: “I like it because …”."
+  ],
+  [
+   "maybe",
+   "vielleicht",
+   "Gut für Pläne: “Maybe we will …”."
+  ],
+  [
+   "quite",
+   "ziemlich",
+   "“It was quite cold.”"
+  ],
+  [
+   "although",
+   "obwohl",
+   "“Although it rained, we went out.”"
+  ]
+ ],
+ "PIKS_TIPS": [
+  "Kurz und täglich schlägt lang und selten.",
+  "Sag neue Wörter laut. Das hilft vielen beim Merken.",
+  "Fehler sind Futter: Was du heute falsch hast, kommt im Piks-Training wieder.",
+  "Mach nach dem Lernen kurz Pause, bevor du das Nächste startest."
+ ],
+ "SAY": {
+  "locker": {
+   "ok": [
+    "Richtig!",
+    "Sitzt!",
+    "Läuft!",
+    "Genau so!"
+   ],
+   "no": [
+    "Knapp daneben.",
+    "Hoppla.",
+    "Nicht ganz."
+   ],
+   "typo": "Fast. Achte auf die Schreibweise:",
+   "done": "Geschafft. Das lief rund.",
+   "hi": "Moin {name}!",
+   "nudge": "Eine Runde geht noch."
+  },
+  "ermutigend": {
+   "ok": [
+    "Super gemacht!",
+    "Stark, weiter so!",
+    "Das war richtig gut!"
+   ],
+   "no": [
+    "Nicht schlimm, Fehler gehören dazu.",
+    "Fast, du schaffst das!"
+   ],
+   "typo": "Fast perfekt! Schau auf die Schreibweise:",
+   "done": "Klasse, du bist drangeblieben!",
+   "hi": "Schön, dass du da bist, {name}!",
+   "nudge": "Du bist gut dabei, noch eine Runde?"
+  },
+  "sachlich": {
+   "ok": [
+    "Richtig.",
+    "Korrekt."
+   ],
+   "no": [
+    "Falsch.",
+    "Nicht korrekt."
+   ],
+   "typo": "Schreibweise abweichend:",
+   "done": "Lektion abgeschlossen.",
+   "hi": "Hallo {name}.",
+   "nudge": "Nächste Lektion verfügbar."
+  },
+  "witzig": {
+   "ok": [
+    "Stachelig gut!",
+    "Volltreffer, ich bin begeistert!",
+    "Richtig. Ich rolle mich vor Freude ein."
+   ],
+   "no": [
+    "Autsch, das pikst.",
+    "Fast. Ich verzeihe dir."
+   ],
+   "typo": "Fast! Ein Buchstabe hat sich verlaufen:",
+   "done": "Geschafft. Ich bin kurz stolz.",
+   "hi": "Na, {name}? Bereit zum Pieksen?",
+   "nudge": "Noch eine Runde, ich habe noch Stacheln übrig."
+  }
+ }
+}
