@@ -29,15 +29,36 @@ struct ChatMessage: Codable, Hashable {
     enum Role: String, Codable { case system, user, assistant }
     var role: Role
     var content: String
-    init(_ role: Role, _ content: String) { self.role = role; self.content = content }
+    /// Optionale Bilder (JPEG-Daten) zu dieser Nachricht. Engines ohne Bildverständnis ignorieren sie
+    /// (der Dienst-Layer macht dann vorher Texterkennung, siehe AIServices).
+    var images: [Data] = []
+    init(_ role: Role, _ content: String, images: [Data] = []) { self.role = role; self.content = content; self.images = images }
 }
 
+/// Alle Anbieter für „Eigener Schlüssel“. Alle außer anthropic und gemini sprechen das OpenAI-kompatible Chat-Format.
 enum BYOKProvider: String, Codable, CaseIterable, Identifiable {
-    case anthropic, openai, gemini
+    case anthropic, openai, gemini, mistral, groq, deepseek, xai, openrouter, together, perplexity, fireworks, ollama, lmstudio, custom
     var id: String { rawValue }
     var title: String {
-        switch self { case .anthropic: return "Anthropic (Claude)"; case .openai: return "OpenAI"; case .gemini: return "Google Gemini" }
+        switch self {
+        case .anthropic: return "Anthropic (Claude)"
+        case .openai: return "OpenAI"
+        case .gemini: return "Google Gemini"
+        case .mistral: return "Mistral"
+        case .groq: return "Groq"
+        case .deepseek: return "DeepSeek"
+        case .xai: return "xAI (Grok)"
+        case .openrouter: return "OpenRouter"
+        case .together: return "Together AI"
+        case .perplexity: return "Perplexity"
+        case .fireworks: return "Fireworks AI"
+        case .ollama: return "Ollama (im WLAN)"
+        case .lmstudio: return "LM Studio (im WLAN)"
+        case .custom: return "Eigener Endpunkt (OpenAI-kompatibel)"
+        }
     }
+    /// Braucht einen API-Schlüssel? (Ollama/LM Studio meist nicht.)
+    var needsKey: Bool { self != .ollama && self != .lmstudio }
 }
 
 enum EngineError: LocalizedError {
@@ -60,9 +81,11 @@ enum EngineError: LocalizedError {
 /// Eine KI-Engine. Alle Engines (Apple, MLX, BYOK) implementieren das.
 protocol LLMEngine {
     var kind: EngineKind { get }
+    /// true, wenn die Engine ChatMessage.images wirklich versteht (Cloud-Modelle mit Bild-Eingabe).
+    var supportsVision: Bool { get }
     /// Ganze Antwort auf einmal.
     func generate(_ messages: [ChatMessage], maxTokens: Int) async throws -> String
-    /// Antwort Stück für Stück (für Chat). Jedes Element ist ein NEUES Textstück (kein Gesamttext).
+    /// Antwort Stück für Stück. Jedes Element ist ein NEUES Textstück (kein Gesamttext). Echtes Streaming wo der Anbieter es kann.
     func stream(_ messages: [ChatMessage], maxTokens: Int) -> AsyncThrowingStream<String, Error>
 }
 
@@ -73,83 +96,38 @@ enum ModelState: Equatable {
     case failed(String)
 }
 
-/// Von der KI-Schicht (Agent A) bereitgestellt, von der UI (Agent B) benutzt.
-/// Konkrete Klasse heißt `EngineStore` und erfüllt dieses Protokoll (siehe AI/EngineStore.swift).
+/// Einstellungen je BYOK-Anbieter (persistiert vom EngineStore; der Schlüssel liegt NUR in der Keychain).
+struct ProviderConfig: Equatable {
+    var provider: BYOKProvider
+    var baseURL: String        // z. B. https://api.openai.com/v1 (bei ollama/lmstudio/custom vom Nutzer eingetragen)
+    var model: String          // Modellname, vom Nutzer änderbar
+    var hasKey: Bool
+    var supportsVision: Bool   // Annahme je Anbieter/Modell, vom Nutzer überschreibbar
+}
+
+/// Von der KI-Schicht (Agent A) bereitgestellt, von der UI (Agent B) benutzt. Konkrete Klasse: `EngineStore`.
 @MainActor
 protocol EngineProviding: ObservableObject {
     var selected: EngineKind { get set }
     var modelStates: [EngineKind: ModelState] { get }
     var appleIntelligenceAvailable: Bool { get }
     var byokProvider: BYOKProvider { get set }
-    var hasByokKey: Bool { get }
+    var hasByokKey: Bool { get }                       // Schlüssel für den gewählten Anbieter vorhanden (oder nicht nötig)
+    func config(for provider: BYOKProvider) -> ProviderConfig
     func setByokKey(_ key: String, for provider: BYOKProvider)
     func clearByokKey(for provider: BYOKProvider)
-    func download(_ kind: EngineKind)          // startet Download, aktualisiert modelStates
+    func setModel(_ model: String, for provider: BYOKProvider)
+    func setBaseURL(_ url: String, for provider: BYOKProvider)
+    func setVision(_ on: Bool, for provider: BYOKProvider)
+    /// Schickt eine winzige Testanfrage; liefert nil bei Erfolg, sonst eine deutsche Fehlermeldung.
+    func testConnection(_ provider: BYOKProvider) async -> String?
+    /// Fragt die Modellliste des Anbieters ab (GET /models), leer bei Fehler.
+    func fetchModels(_ provider: BYOKProvider) async -> [String]
+    func download(_ kind: EngineKind)
     func cancelDownload(_ kind: EngineKind)
     func deleteModel(_ kind: EngineKind)
-    /// Engine für die aktuelle Auswahl, nil wenn nicht benutzbar (nicht geladen / kein Schlüssel / nicht verfügbar).
     func currentEngine() -> LLMEngine?
-    /// Beste verfügbare Engine als Rückfall (Apple → geladenes Modell → BYOK), nil wenn keine.
     func bestAvailableEngine() -> LLMEngine?
-}
-
-// ---------------------------------------------------------------- Lerninhalt
-
-struct VocabItem: Codable, Hashable, Identifiable {
-    var id = UUID()
-    var term: String
-    var translation: String
-}
-
-enum ExerciseKind: String, Codable {
-    case multipleChoice   // prompt, options (4), answer = richtige Option
-    case typeAnswer       // prompt, answer (Tippen)
-    case match            // pairs: [[links, rechts]] (4 Paare)
-    case buildSentence    // prompt (Übersetzung), words = Wörter gemischt, answer = richtiger Satz
-}
-
-struct Exercise: Codable, Identifiable, Hashable {
-    var id = UUID()
-    var kind: ExerciseKind
-    var prompt: String
-    var options: [String] = []
-    var answer: String = ""
-    var pairs: [[String]] = []
-    var words: [String] = []
-    var hint: String? = nil
-}
-
-struct Lesson: Codable, Identifiable, Hashable {
-    var id = UUID()
-    var title: String
-    var exercises: [Exercise]
-}
-
-struct Course: Codable, Identifiable, Hashable {
-    var id = UUID()
-    var title: String
-    var subject: String        // z. B. "Englisch", "Geschichte"
-    var vocab: [VocabItem]     // Grundlage der Lektionen
-    var lessons: [Lesson]
-    var createdAt = Date()
-}
-
-struct UserProfile: Codable, Equatable {
-    var firstName = ""
-    var lastName = ""
-    var age = 0
-    var onboardingDone = false
-    var chosenMemory: EngineKind? = nil   // Antwort auf "besseres Gedächtnis importieren?"
-}
-
-/// Von der KI-Schicht (Agent A): macht aus Thema/Text Vokabeln und Kurzantworten.
-/// Konkrete Struktur `LessonAI` (AI/LessonAI.swift).
-struct LessonAIResult { var vocab: [VocabItem] }
-protocol LessonAIProviding {
-    /// Erzeugt `count` Vokabelpaare zu einem Thema (JSON-robust geparst; wirft bei komplett unbrauchbarer Antwort).
-    func makeVocab(topic: String, subject: String, level: String, count: Int, engine: LLMEngine) async throws -> [VocabItem]
-    /// Erklärt/antwortet kurz auf Deutsch (Tutor).
-    func explain(_ question: String, context: String, engine: LLMEngine) async throws -> String
-    /// Liest Vokabeln aus erkanntem Text (OCR-Zeilen "term - übersetzung" o. ä.) und säubert sie.
-    func parseVocab(fromText text: String, engine: LLMEngine?) async -> [VocabItem]
+    /// Beste Engine, die Bilder versteht (nur BYOK mit Vision), sonst nil.
+    func visionEngine() -> LLMEngine?
 }
