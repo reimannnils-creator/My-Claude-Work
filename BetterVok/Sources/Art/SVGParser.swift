@@ -124,7 +124,7 @@ final class SVGElement {
     func bounds() -> CGRect {
         if let b = cachedBounds { return b }
         var r = CGRect.null
-        if let p = path, !p.isEmpty { r = p.boundingRect }
+        if let p = path, !p.isEmpty { r = p.tightBounds }
         for c in children {
             let cb = c.bounds()
             if cb.isNull { continue }
@@ -510,5 +510,83 @@ enum SVGPathParser {
             path.addCurve(to: e3, control1: e1, control2: e2)
             th += delta
         }
+    }
+}
+
+// MARK: - Exaktes Umgebungsrechteck
+
+extension Path {
+    /// Enges Umgebungsrechteck wie `getBBox()` im Browser: bei Kurven zählen die Extrempunkte der Kurve,
+    /// nicht die Kontrollpunkte. (Ob `Path.boundingRect` Kontrollpunkte mitzählt, ist nicht eindeutig
+    /// dokumentiert; der Drehpunkt der Zustands-Transformationen und die Verlaufsflächen hängen davon ab.)
+    var tightBounds: CGRect {
+        var minX = CGFloat.infinity, minY = CGFloat.infinity
+        var maxX = -CGFloat.infinity, maxY = -CGFloat.infinity
+        var cur = CGPoint.zero
+        var seen = false
+
+        func add(_ p: CGPoint) {
+            seen = true
+            if p.x < minX { minX = p.x }
+            if p.x > maxX { maxX = p.x }
+            if p.y < minY { minY = p.y }
+            if p.y > maxY { maxY = p.y }
+        }
+        /// Nullstellen der Ableitung einer kubischen Bézier-Koordinate, im offenen Bereich (0, 1).
+        func cubicRoots(_ p0: CGFloat, _ c1: CGFloat, _ c2: CGFloat, _ p3: CGFloat) -> [CGFloat] {
+            let a = -p0 + 3 * c1 - 3 * c2 + p3
+            let b = 2 * (p0 - 2 * c1 + c2)
+            let c = c1 - p0
+            var roots: [CGFloat] = []
+            if abs(a) < 1e-12 {
+                if abs(b) > 1e-12 { roots.append(-c / b) }
+            } else {
+                let disc = b * b - 4 * a * c
+                if disc >= 0 {
+                    let q = disc.squareRoot()
+                    roots.append((-b + q) / (2 * a))
+                    roots.append((-b - q) / (2 * a))
+                }
+            }
+            return roots.filter { $0 > 0 && $0 < 1 }
+        }
+        func cubicAt(_ t: CGFloat, _ p0: CGFloat, _ c1: CGFloat, _ c2: CGFloat, _ p3: CGFloat) -> CGFloat {
+            let u = 1 - t
+            return u * u * u * p0 + 3 * u * u * t * c1 + 3 * u * t * t * c2 + t * t * t * p3
+        }
+
+        forEach { element in
+            switch element {
+            case .move(let p):
+                add(p); cur = p
+            case .line(let p):
+                add(cur); add(p); cur = p
+            case .quadCurve(let p, let c):
+                // Quadratische Kurve als kubische schreiben, dann wie oben behandeln.
+                let c1 = CGPoint(x: cur.x + 2.0 / 3.0 * (c.x - cur.x), y: cur.y + 2.0 / 3.0 * (c.y - cur.y))
+                let c2 = CGPoint(x: p.x + 2.0 / 3.0 * (c.x - p.x), y: p.y + 2.0 / 3.0 * (c.y - p.y))
+                add(cur); add(p)
+                for t in cubicRoots(cur.x, c1.x, c2.x, p.x) {
+                    add(CGPoint(x: cubicAt(t, cur.x, c1.x, c2.x, p.x), y: cubicAt(t, cur.y, c1.y, c2.y, p.y)))
+                }
+                for t in cubicRoots(cur.y, c1.y, c2.y, p.y) {
+                    add(CGPoint(x: cubicAt(t, cur.x, c1.x, c2.x, p.x), y: cubicAt(t, cur.y, c1.y, c2.y, p.y)))
+                }
+                cur = p
+            case .curve(let p, let c1, let c2):
+                add(cur); add(p)
+                for t in cubicRoots(cur.x, c1.x, c2.x, p.x) {
+                    add(CGPoint(x: cubicAt(t, cur.x, c1.x, c2.x, p.x), y: cubicAt(t, cur.y, c1.y, c2.y, p.y)))
+                }
+                for t in cubicRoots(cur.y, c1.y, c2.y, p.y) {
+                    add(CGPoint(x: cubicAt(t, cur.x, c1.x, c2.x, p.x), y: cubicAt(t, cur.y, c1.y, c2.y, p.y)))
+                }
+                cur = p
+            case .closeSubpath:
+                break
+            }
+        }
+        if !seen { return .zero }
+        return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
     }
 }

@@ -152,9 +152,10 @@ enum SVGDocumentParser {
             let m = SVGTransformParser.parse(ct)
             if m != .identity { el.cssTransform = m }
             if let o = a["data-origin"] {
-                var sc = SVGScanner(o)
-                let ox = sc.readNumber() ?? 0
-                let oy = sc.readNumber() ?? 0
+                // Werte stehen mit Einheit da ("53.4px 186.15px"); der Zahlenleser würde nach "px" abbrechen.
+                let parts = o.split(whereSeparator: { $0 == " " || $0 == "," || $0 == "\t" || $0 == "\n" }).map { String($0) }
+                let ox = parts.count > 0 ? (SVGNum.length(parts[0]) ?? 0) : 0
+                let oy = parts.count > 1 ? (SVGNum.length(parts[1]) ?? 0) : 0
                 el.cssOrigin = CGPoint(x: ox, y: oy)
             }
         }

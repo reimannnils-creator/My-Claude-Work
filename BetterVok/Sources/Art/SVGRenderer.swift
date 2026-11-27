@@ -184,7 +184,7 @@ enum SVGRenderer {
 
     private static func drawShape(_ el: SVGElement, path: Path, in g: inout GraphicsContext, doc: SVGDocument, tint: Color, opacity: Double) {
         let st = el.style
-        let bounds = path.boundingRect
+        let bounds = path.tightBounds
         let fill = shading(st.fill, opacity: st.fillOpacity, bounds: bounds, doc: doc, tint: tint)
         var stroke: GraphicsContext.Shading? = nil
         if st.strokeWidth > 0 {

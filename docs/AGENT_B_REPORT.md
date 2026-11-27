@@ -12,6 +12,8 @@ Stand: 69 Swift-Dateien, 12535 Zeilen in `Sources/Art`, `Sources/UI`, `Sources/F
 - Alle `struct ... : View` sind `@MainActor` (124 Stück per Skript), weil Hilfsmethoden `@MainActor`-Store und -Dienste aufrufen.
 
 ## Fehlt noch außerhalb meiner Ordner
+> Stand-Hinweis des Koordinators (27.11.2026): Beide Punkte sind inzwischen erledigt. `AppServices` und `VoiceChatService` gibt es, `VoiceChatting` hat `lastError`.
+
 - `AppServices` existiert noch nicht in den Quellen (Agent A, siehe `docs/CONTRACT_V2.md`). Ohne sie baut `BetterVokApp.swift` nicht. Details und weitere Wünsche: `docs/CONTRACT_CHANGES.md`.
 - `VoiceChatService` fehlt noch (nur das Protokoll `VoiceChatting` liegt vor).
 

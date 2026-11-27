@@ -29,7 +29,9 @@ final class AppServices: ObservableObject {
 
     private var cancellables = Set<AnyCancellable>()
 
-    init(store: AppStore = AppStore()) {
+    /// `store` darf nil sein; dann wird hier (auf dem MainActor) ein neuer AppStore angelegt.
+    init(store givenStore: AppStore? = nil) {
+        let store = givenStore ?? AppStore()
         let engines = EngineStore()
         let speech = SpeechService()
         let dictation = DictationService()

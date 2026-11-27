@@ -9,6 +9,8 @@ cp -r BetterVok "$D/BetterVok"
 mkdir -p "$D/docs" "$D/tools" "$D/.github/workflows"
 cp docs/CONTRACT_V2.md docs/AGENT_*_REPORT.md docs/CONTRACT_CHANGES.md "$D/docs/" 2>/dev/null || true
 cp tools/*.py tools/*.js tools/*.sh "$D/tools/" 2>/dev/null || true
+cp -r tools/linux_checks tools/agent_a_tests "$D/tools/" 2>/dev/null || true
 cp .github/workflows/bettervok-ipa.yml "$D/.github/workflows/"
 rm -f "$OUT"; (cd "$T" && zip -qr "$OUT" better-vok-swift)
+find "$D/tools/linux_checks" \( -name "*.swiftmodule" -o -name "*.swiftdoc" -o -name "*.swiftsourceinfo" \) -delete
 unzip -l "$OUT" | tail -1; rm -rf "$T"
