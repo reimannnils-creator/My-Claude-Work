@@ -26,7 +26,7 @@ struct LotseApp: App {
         _imageModels = State(initialValue: im)
         _agents = State(initialValue: AgentCenter(store: s))
         Self.styleNavigationTitles()
-        // Tipp auf eine Mitteilung einer geplanten Kette: neuen Chat öffnen und die Kette starten.
+        // Tipp auf eine Mitteilung eines geplanten Ablaufs: neuen Chat öffnen und den Ablauf starten.
         NotificationRouter.shared.onChain = { [weak s, weak sm] chainID, input in
             guard let s, let sm, let chain = s.chains.first(where: { $0.id == chainID }) else { return }
             sm.newChat()
@@ -111,14 +111,47 @@ enum AppSheet: Identifiable, Equatable {
 final class AppRouter {
     var sheet: AppSheet?
     var showSidebar = false
-    /// Chat oder Agent-Modus (eigener Bereich mit eigener Liste).
+    /// Aktiver Hauptbereich (Chats, Agenten, Bilder, Skripte, Wissen).
     var mode: AppMode = .chat
+    /// Öffnet einen Bereich; auf dem iPhone schließt sich danach die Schublade.
+    func go(_ m: AppMode) {
+        mode = m
+        showSidebar = false
+    }
 }
 
+/// Hauptbereiche der App – feste Ziele in der Seitenleiste statt Blätter über dem Chat.
 enum AppMode: String, CaseIterable, Identifiable {
-    case chat, agent
+    case chat, agent, images, files, scripts, knowledge
     var id: String { rawValue }
-    var label: String { self == .chat ? "Chat" : "Agent" }
-    var symbol: String { self == .chat ? "bubble.left.and.bubble.right" : "bolt.horizontal.circle" }
+    var label: String {
+        switch self {
+        case .chat: return "Chats"
+        case .agent: return "Agenten"
+        case .images: return "Bilder"
+        case .files: return "Dateien"
+        case .scripts: return "Skripte"
+        case .knowledge: return "Wissen"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .chat: return "bubble.left.and.bubble.right"
+        case .agent: return "bolt.horizontal.circle"
+        case .images: return "photo.on.rectangle"
+        case .files: return "doc.on.doc"
+        case .scripts: return "chevron.left.forwardslash.chevron.right"
+        case .knowledge: return "books.vertical"
+        }
+    }
+    var subtitle: String {
+        switch self {
+        case .chat: return "Fragen, schreiben, Anhänge"
+        case .agent: return "Arbeitet selbstständig, über viele Runden"
+        case .images: return "Bild-Studio und Galerie"
+        case .files: return "Alles, was Lotse für dich erstellt hat"
+        case .scripts: return "Python und JavaScript auf dem Gerät"
+        case .knowledge: return "Skills und Gedächtnis"
+        }
+    }
 }
-

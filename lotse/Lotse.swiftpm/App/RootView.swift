@@ -21,20 +21,16 @@ struct RootView: View {
                     SidebarView(onPick: { }, showsNewChat: false)
                         .navigationSplitViewColumnWidth(min: 280, ideal: 310, max: 360)
                 } detail: {
-                    if router.mode == .agent {
-                        NavigationStack { AgentScreen(showsSidebarButton: false) }
-                    } else {
+                    if router.mode == .chat {
                         ChatScreen(showsSidebarButton: false)
+                    } else {
+                        NavigationStack { AreaDetail(showsSidebarButton: false) }
+                            .id(router.mode)
                     }
                 }
                 .navigationSplitViewStyle(.balanced)
             } else {
                 drawer
-            }
-            if lock.locked {
-                LockScreen(lock: lock)
-                    .transition(.opacity)
-                    .zIndex(20)
             }
             if let t = store.toast {
                 ToastView(toast: t)
@@ -50,8 +46,16 @@ struct RootView: View {
         .fullScreenCover(isPresented: Binding(get: { !store.settings.onboardingDone }, set: { _ in })) {
             OnboardingView()
         }
+        .onChange(of: lock.locked) { _, locked in
+            // Sperre im eigenen Fenster über allen Blättern (vorher blieben offene Blätter sichtbar)
+            if locked { LockOverlay.show(lock) } else { LockOverlay.hide() }
+        }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background && store.settings.appLock { lock.locked = true }
+            // beim Wechsel in den Hintergrund sperren; das Sperrfenster liegt über allen Blättern
+            // (nicht schon bei „inaktiv“ – das passiert auch bei Kontrollzentrum und Berechtigungsabfragen)
+            if store.settings.appLock, phase == .background {
+                lock.locked = true
+            }
             agents.sceneChanged(active: phase == .active, background: phase == .background)
         }
         .task {
@@ -83,12 +87,9 @@ struct RootView: View {
                     .offset(x: offset - width)
                     .opacity(offset > 0 ? 1 : 0)
                 NavigationStack {
-                    if router.mode == .agent {
-                        AgentScreen(showsSidebarButton: true)
-                    } else {
-                        ChatScreen(showsSidebarButton: true)
-                    }
+                    AreaDetail(showsSidebarButton: true)
                 }
+                .id(router.mode)
                 .clipShape(RoundedRectangle(cornerRadius: offset > 0 ? 30 : 0, style: .continuous))
                 .shadow(color: .black.opacity(offset > 0 ? 0.12 : 0), radius: 24, x: -4, y: 0)
                 .offset(x: offset)
@@ -162,4 +163,3 @@ struct SheetHost: View {
         }
     }
 }
-
