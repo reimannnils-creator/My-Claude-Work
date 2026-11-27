@@ -171,7 +171,8 @@ struct AssistantMessage: View {
                     session.regenerate(message.id)
                 }
             }
-            if st == nil && isLast && message.error == nil {
+            // Aktionen (Kopieren, Neu, Mehr) unter jeder fertigen Antwort, nicht nur unter der letzten
+            if st == nil && message.error == nil && (isLast || !displayedText.isEmpty) {
                 footer
                     .padding(.top, -2)
                     .transition(.opacity)
@@ -201,8 +202,11 @@ struct AssistantMessage: View {
                     withAnimation(Theme.quick) { copied = false }
                 }
             }
+            // Neu generieren löscht alles danach – deshalb nur unter der letzten Antwort
+            if isLast {
             ActionIcon(symbol: "arrow.clockwise", label: "Neu generieren") {
                 session.regenerate(message.id)
+            }
             }
             moreMenu
             if !message.alternatives.isEmpty {
@@ -222,6 +226,7 @@ struct AssistantMessage: View {
                 Label(Speaker.shared.speakingID == message.id ? "Vorlesen stoppen" : "Vorlesen", systemImage: "speaker.wave.2")
             }
             ShareLink(item: displayedText) { Label("Teilen", systemImage: "square.and.arrow.up") }
+            if isLast {
             Menu {
                 ForEach(ModelMenuItems.quick(store: store), id: \.self) { ref in
                     Button { session.regenerate(message.id, using: ref) } label: {
@@ -230,6 +235,7 @@ struct AssistantMessage: View {
                 }
             } label: {
                 Label("Neu generieren mit …", systemImage: "arrow.triangle.branch")
+            }
             }
             Button { store.addMemory(String(displayedText.prefix(300)), source: .user); store.show("Gemerkt", symbol: "bookmark.fill") } label: {
                 Label("Merken", systemImage: "bookmark")
@@ -654,4 +660,3 @@ final class ImageCacheStore {
     }
 }
 #endif
-

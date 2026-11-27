@@ -41,10 +41,8 @@ struct SettingsView: View {
 
             Section("Gespräche") {
                 nav("Antworten", "text.alignleft") { ResponseSettingsView() }
-                nav("Modellkette", "brain", detail: store.settings.autoChain.enabled ? "An" : "Aus") { AutoChainSettingsView() }
-                nav("Agent-Modus", "bolt.horizontal.circle", detail: "\(store.settings.agent.maxRounds) Runden") { AgentSettingsView() }
-                nav("Skripte", "scroll", detail: store.scripts.isEmpty ? nil : "\(store.scripts.count)") { ScriptsView() }
-                nav("Gedächtnis", "bookmark", detail: store.settings.memoryEnabled ? "\(store.memories.count)" : "Aus") { MemoryView() }
+                nav("Erst planen, dann antworten", "list.number", detail: store.settings.autoChain.enabled ? "An" : "Aus") { AutoChainSettingsView() }
+                nav("Agenten", "bolt.horizontal.circle", detail: "\(store.settings.agent.maxRounds) Runden") { AgentSettingsView() }
                 nav("Bilder", "photo", detail: store.imageEngineReady(store.settings.imageEngine) ? store.settings.imageEngine.shortName : "Einrichten") { ImageSettingsView() }
                 nav("Sprache & Stimme", "waveform") { VoiceSettingsView() }
             }
@@ -56,6 +54,7 @@ struct SettingsView: View {
             Section {
                 nav("Bedienung", "hand.tap") { BehaviorSettingsView() }
                 nav("Werkzeuge", "wrench.adjustable") { ToolSettingsView() }
+                nav("Abläufe", "arrow.triangle.branch", detail: store.chains.isEmpty ? nil : "\(store.chains.count)") { ChainsView() }
                 nav("Diagnose", "stethoscope") { DiagnosticsView() }
                 nav("Über Lotse", "info.circle") { AboutView() }
             } header: {
@@ -158,7 +157,7 @@ struct DefaultModelsView: View {
             Section {
                 row("Standard", "Für neue Chats", store.settings.defaultModel, .standard)
                 row("Schnell", "Titel, Vorschläge, Gedächtnis", store.settings.fastModel, .fast)
-                row("Stark", "Ketten und schwierige Teilaufgaben", store.settings.smartModel, .smart)
+                row("Stark", "Agenten, Planung und schwierige Teilaufgaben", store.settings.smartModel, .smart)
             } footer: {
                 Text("Ohne Auswahl nutzt Lotse das jeweils passende verfügbare Modell.")
             }
@@ -357,7 +356,7 @@ struct ToolSettingsView: View {
             Section {
                 Toggle("Melden, wenn eine Antwort fertig ist", isOn: $store.settings.notifyWhenDone)
             } footer: {
-                Text("Wenn Lotse im Hintergrund eine längere Antwort fertigstellt, erscheint eine Mitteilung. Lotse fragt dafür einmal um Erlaubnis. Erinnerungen und Ketten-Zeitpläne nutzen dieselbe Erlaubnis.")
+                Text("Wenn Lotse im Hintergrund eine längere Antwort fertigstellt, erscheint eine Mitteilung. Lotse fragt dafür einmal um Erlaubnis. Erinnerungen und geplante Abläufe nutzen dieselbe Erlaubnis.")
             }
             Section("Verfügbare Werkzeuge") {
                 ForEach(ToolBox.names, id: \.self) { n in
@@ -472,7 +471,6 @@ struct BehaviorSettingsView: View {
         Form {
             Toggle("Haptisches Feedback", isOn: $store.settings.haptics)
             Toggle("Mit Return senden", isOn: $store.settings.sendWithReturn)
-            Toggle("Token-Geschwindigkeit anzeigen", isOn: $store.settings.showTokenStats)
         }
         .paperList()
         .navigationTitle("Bedienung")
@@ -486,15 +484,21 @@ struct DataSettingsView: View {
     @State private var confirmChats = false
     @State private var confirmImages = false
 
-    private var storageText: String {
-        func size(_ url: URL) -> Int {
-            let keys: Set<URLResourceKey> = [.fileSizeKey]
-            guard let e = FileManager.default.enumerator(at: url, includingPropertiesForKeys: Array(keys)) else { return 0 }
-            var total = 0
-            for case let f as URL in e { total += (try? f.resourceValues(forKeys: keys).fileSize) ?? 0 }
-            return total
-        }
-        return "Modelle \(Fmt.bytes(size(AppPaths.models))) · Bilder \(Fmt.bytes(size(AppPaths.images))) · Anhänge \(Fmt.bytes(size(AppPaths.attachments)))"
+    @State private var storageText = "Wird berechnet …"
+
+    /// Bugfix: die Größe von GB-großen Modellordnern wird im Hintergrund gezählt statt beim Zeichnen.
+    private static func computeStorage(models: URL, imageModels: URL, images: URL, files: URL, attachments: URL) async -> String {
+        await Task.detached(priority: .utility) {
+            func size(_ url: URL) -> Int64 {
+                let keys: Set<URLResourceKey> = [.fileSizeKey]
+                guard let e = FileManager.default.enumerator(at: url, includingPropertiesForKeys: Array(keys)) else { return 0 }
+                var total: Int64 = 0
+                for case let f as URL in e { total += Int64((try? f.resourceValues(forKeys: keys).fileSize) ?? 0) }
+                return total
+            }
+            let m = size(models) + size(imageModels)
+            return "Modelle \(Fmt.bytes(m)) · Bilder \(Fmt.bytes(size(images))) · Dateien \(Fmt.bytes(size(files))) · Anhänge \(Fmt.bytes(size(attachments)))"
+        }.value
     }
 
     var body: some View {
@@ -511,6 +515,10 @@ struct DataSettingsView: View {
             }
             Section("Speicher") {
                 Text(storageText).font(Typo.callout)
+                    .task {
+                        storageText = await Self.computeStorage(models: AppPaths.models, imageModels: AppPaths.imageModels,
+                                                                images: AppPaths.images, files: AppPaths.files, attachments: AppPaths.attachments)
+                    }
             }
             Section {
                 Button("Alles exportieren (JSON)") { exportURL = store.exportAll() }
@@ -547,7 +555,8 @@ struct AboutView: View {
                 VStack(spacing: 10) {
                     LotseMark(size: 84, mood: .happy)
                     Text("Lotse").font(.system(.title, design: .serif, weight: .medium))
-                    Text("Version 1.0").font(Typo.caption).foregroundStyle(Theme.inkTertiary)
+                    Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3")")
+                        .font(Typo.caption).foregroundStyle(Theme.inkTertiary)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
@@ -590,4 +599,3 @@ struct LotseMark: View {
         Jelly(size: size, mood: mood)
     }
 }
-

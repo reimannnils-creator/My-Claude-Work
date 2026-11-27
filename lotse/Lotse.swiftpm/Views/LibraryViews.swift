@@ -299,14 +299,14 @@ struct ChainsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isSheetRoot) private var isSheetRoot
     @State private var editing: Chain?
+    @State private var running: Chain?
 
     var body: some View {
         List {
             Section {
                 ForEach(store.chains) { c in
                     Button {
-                        dismiss()
-                        Task { try? await Task.sleep(nanoseconds: 400_000_000); router.sheet = .chainInput(c.id) }
+                        running = c
                     } label: {
                         HStack(spacing: 12) {
                             IconTile(symbol: c.icon)
@@ -335,21 +335,25 @@ struct ChainsView: View {
                     }
                 }
             } header: {
-                ArtHeader(kind: .chains, text: "Eine Kette führt mehrere KI-Schritte nacheinander aus – schreiben, prüfen, daraus ein Bild malen. Tippen startet sie.")
+                ArtHeader(kind: .chains, text: "Ein Ablauf führt mehrere KI-Schritte nacheinander aus – schreiben, prüfen, daraus ein Bild malen. Tippen startet ihn.")
             }
         }
         .paperList()
-        .navigationTitle("Ketten")
+        .navigationTitle("Abläufe")
         .toolbar {
             SheetCloseToolbar(dismiss: dismiss, isRoot: isSheetRoot)
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     editing = Chain(name: "", icon: "link", summary: "", steps: [ChainStep(title: "Schritt 1", prompt: "{{input}}")])
                 } label: { Image(systemName: "plus") }
-                    .accessibilityLabel("Kette hinzufügen")
+                    .accessibilityLabel("Ablauf hinzufügen")
             }
         }
         .sheet(item: $editing) { c in NavigationStack { ChainEditor(chain: c) } }
+        .sheet(item: $running) { c in
+            ChainInputSheet(chain: c)
+                .presentationDetents([.medium])
+        }
     }
 
     private func deleteChain(_ c: Chain) {
@@ -418,7 +422,7 @@ struct ChainEditor: View {
                     Label("Bildschritt hinzufügen", systemImage: "photo.badge.plus")
                 }
                 Button { chain.steps.append(ChainStep(title: "Agent", kind: .agent, prompt: "{{previous}}")) } label: {
-                    Label("Agentenschritt hinzufügen", systemImage: "sparkles")
+                    Label("Agentenschritt hinzufügen", systemImage: "bolt.horizontal.circle")
                 }
                 Button { chain.steps.append(ChainStep(title: "Grafik", kind: .svg, prompt: "Zeichne eine passende Grafik zu:\n{{previous}}")) } label: {
                     Label("SVG-Schritt hinzufügen", systemImage: "photo.artframe")
@@ -445,17 +449,17 @@ struct ChainEditor: View {
                             .accessibilityAddTraits(isDaySelected(d.number) ? .isSelected : [])
                         }
                     }
-                    TextField("Eingabe für die Kette", text: Binding(get: { chain.schedule?.input ?? "" }, set: { chain.schedule?.input = $0 }), axis: .vertical)
+                    TextField("Eingabe für den Ablauf", text: Binding(get: { chain.schedule?.input ?? "" }, set: { chain.schedule?.input = $0 }), axis: .vertical)
                         .lineLimit(1...4)
                 }
             } header: {
                 Text("Automatisch")
             } footer: {
-                Text("Lotse erinnert dich zur eingestellten Zeit (ohne Auswahl täglich). Ein Tipp auf die Mitteilung öffnet Lotse und startet die Kette sofort mit dieser Eingabe.")
+                Text("Lotse erinnert dich zur eingestellten Zeit (ohne Auswahl täglich). Ein Tipp auf die Mitteilung öffnet Lotse und startet den Ablauf sofort mit dieser Eingabe.")
             }
         }
         .paperList()
-        .navigationTitle(chain.name.isEmpty ? "Neue Kette" : chain.name)
+        .navigationTitle(chain.name.isEmpty ? "Neuer Ablauf" : chain.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
@@ -524,6 +528,7 @@ struct ChainEditor: View {
 struct ChainInputSheet: View {
     var chain: Chain
     @Environment(SessionManager.self) private var sessions
+    @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
     @State private var input = ""
     @FocusState private var focused: Bool
@@ -538,17 +543,21 @@ struct ChainInputSheet: View {
                         Text(chain.steps.map(\.title).joined(separator: " → ")).font(Typo.caption).foregroundStyle(Theme.inkTertiary).lineLimit(2)
                     }
                 }
-                TextField("Eingabe für die Kette", text: $input, axis: .vertical)
+                TextField("Eingabe für den Ablauf", text: $input, axis: .vertical)
                     .lineLimit(3...10)
                     .focused($focused)
                     .padding(14)
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: Theme.radiusM, style: .continuous).strokeBorder(Theme.hairline))
                 Button {
+                    // in einem frischen Chat starten und dorthin wechseln (auch aus den Einstellungen heraus)
+                    if !sessions.current.isEmpty { sessions.newChat() }
                     sessions.current.runChain(chain, input: input)
+                    router.mode = .chat
+                    router.sheet = nil
                     dismiss()
                 } label: {
-                    Label("Kette starten", systemImage: "play.fill").frame(maxWidth: .infinity)
+                    Label("Ablauf starten", systemImage: "play.fill").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)
                 .tint(Theme.accent)
@@ -557,7 +566,7 @@ struct ChainInputSheet: View {
                 Spacer()
             }
             .padding(20)
-            .navigationTitle("Kette ausführen")
+            .navigationTitle("Ablauf ausführen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } } }
             .onAppear { input = sessions.current.draft; focused = true }
@@ -598,4 +607,3 @@ struct ArtHeader: View {
         .textCase(nil)
     }
 }
-

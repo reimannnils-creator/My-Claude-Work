@@ -28,9 +28,9 @@ struct AutoChainSettingsView: View {
         let answerThink = ThinkingSupport.status(answererRef, store: store)
         Form {
             Section {
-                Toggle("Modellkette immer verwenden", isOn: $store.settings.autoChain.enabled)
+                Toggle("Erst planen, dann antworten", isOn: $store.settings.autoChain.enabled)
             } footer: {
-                Text("Jede Nachricht läuft dann automatisch über zwei Stufen: Stufe 1 liest Nachricht und Anhänge und schreibt eine Arbeitsanweisung samt Material-Dateien, Stufe 2 antwortet damit. Im Eingabefeld schaltest du die Kette mit „Nachdenken“ ein und aus.")
+                Text("Jede Nachricht läuft dann automatisch über zwei Stufen: Stufe 1 liest Nachricht und Anhänge und schreibt eine Arbeitsanweisung samt Material-Dateien, Stufe 2 antwortet damit. Ein- und ausschalten lässt es sich auch im Plus-Menü des Eingabefelds.")
             }
 
             Section {
@@ -59,7 +59,7 @@ struct AutoChainSettingsView: View {
             }
         }
         .paperList()
-        .navigationTitle("Modellkette")
+        .navigationTitle("Erst planen")
         .sheet(item: $picking) { stage in
             ModelPickerSheet(selected: stage == .planner ? store.settings.autoChain.planner : store.settings.autoChain.answerer) { ref in
                 if stage == .planner { store.settings.autoChain.planner = ref } else { store.settings.autoChain.answerer = ref }

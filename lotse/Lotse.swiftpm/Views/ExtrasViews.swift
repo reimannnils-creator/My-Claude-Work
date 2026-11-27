@@ -103,6 +103,14 @@ struct ScriptsView: View {
     var body: some View {
         List {
             Section {
+                if store.scripts.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Noch keine Skripte").font(Typo.bodyMedium).foregroundStyle(Theme.ink)
+                        Text("Tippe auf +, um ein Python- oder JavaScript-Skript zu schreiben. Die KI kann auch selbst Skripte anlegen, wenn du sie im Chat darum bittest.")
+                            .font(Typo.footnote).foregroundStyle(Theme.inkSecondary)
+                    }
+                    .padding(.vertical, 6)
+                }
                 ForEach(store.scripts) { s in
                     NavigationLink {
                         ScriptEditorView(script: s)
@@ -150,6 +158,7 @@ extension SavedScript: Hashable {
 struct ScriptEditorView: View {
     var script: SavedScript
     var isNew = false
+    @State private var savedOnce = false
     @Environment(AppStore.self) private var store
     @State private var name = ""
     @State private var language: SavedScript.Language = .python
@@ -228,6 +237,7 @@ struct ScriptEditorView: View {
         s.language = language
         s.code = code
         store.updateScript(s)
+        savedOnce = true
         store.show("Skript gesichert", symbol: "checkmark.circle.fill")
     }
 
@@ -240,7 +250,8 @@ struct ScriptEditorView: View {
         output = r.text
         outputIsError = r.isError
         if !r.files.isEmpty { output += "\n\nDateien: " + r.files.keys.sorted().joined(separator: ", ") }
-        if !isNew { store.recordScriptOutput(script.id, r.text) }
+        // Bugfix: auch neue Skripte merken sich ihre Ausgabe, sobald sie einmal gesichert wurden
+        if !isNew || savedOnce { store.recordScriptOutput(script.id, r.text) }
         running = false
     }
 }

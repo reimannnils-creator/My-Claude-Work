@@ -16,7 +16,7 @@ enum IntroContent {
         IntroPage(id: 0, art: .welcome, title: "Hallo, ich bin Lotse",
                   text: "Dein ruhiger KI-Begleiter. Frag mich einfach alles."),
         IntroPage(id: 1, art: .privacy, title: "Privat zuerst",
-                  text: "Auf dem Gerät läuft alles ohne Internet. Nichts verlässt dein Gerät."),
+                  text: "Modelle auf dem Gerät arbeiten ohne Internet. Nur wenn du ein Cloud-Modell wählst, geht deine Nachricht an diesen Anbieter – Lotse selbst hat keinen Server."),
         IntroPage(id: 2, art: .models, title: "Deine KI, deine Regeln",
                   text: "Apple, lokal oder dein eigener Schlüssel – du bestimmst, welches Modell antwortet."),
         IntroPage(id: 3, art: .images, title: "Bilder auf Zuruf",

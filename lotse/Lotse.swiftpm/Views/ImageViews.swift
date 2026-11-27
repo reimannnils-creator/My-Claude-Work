@@ -69,11 +69,13 @@ struct ImageStudioView: View {
     var initialPrompt: String
     @Environment(AppStore.self) private var store
     @Environment(SessionManager.self) private var sessions
+    @Environment(AppRouter.self) private var router
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isSheetRoot) private var isSheetRoot
     @State private var prompt = ""
     @State private var aspect: ImageAspect = .square
     @State private var style = "illustration"
+    @State private var localStyle = "photo"
     @State private var engine: ImageEngine = .apple
     @State private var working = false
     @State private var status = ""
@@ -121,6 +123,14 @@ struct ImageStudioView: View {
                         ForEach(AppleImageStyles.all, id: \.id) { st in
                             ChoiceChip(title: st.label, symbol: nil, selected: style == st.id) {
                                 withAnimation(Theme.quick) { style = st.id }
+                            }
+                        }
+                    }
+                } else if engine == .local {
+                    option("Stil") {
+                        ForEach(LocalImageStyles.all, id: \.id) { st in
+                            ChoiceChip(title: st.label, symbol: nil, selected: localStyle == st.id) {
+                                withAnimation(Theme.quick) { localStyle = st.id }
                             }
                         }
                     }
@@ -173,7 +183,7 @@ struct ImageStudioView: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
                 if working {
-                    ImageLoadingCard(ratio: engine == .apple ? 1 : aspect.widthOverHeight, startedAt: startedAt, label: status)
+                    ImageLoadingCard(ratio: engine == .apple || engine == .local ? 1 : aspect.widthOverHeight, startedAt: startedAt, label: status)
                         .frame(maxWidth: .infinity)
                         .transition(.opacity)
                 }
@@ -238,12 +248,17 @@ struct ImageStudioView: View {
             Text("Noch kein Bildmodell bereit")
                 .font(Typo.body.weight(.semibold))
                 .foregroundStyle(Theme.ink)
-            Text("Image Playground gibt es nur mit Apple Intelligence. Alternativ einen Schlüssel für OpenAI, Gemini, Grok oder OpenRouter hinzufügen.")
+            Text("Lade ein Bildmodell auf dieses Gerät – es arbeitet ohne Internet und ohne Konto. Oder füge einen Schlüssel für OpenAI, Gemini, Grok oder OpenRouter hinzu.")
                 .font(Typo.footnote)
                 .foregroundStyle(Theme.inkSecondary)
                 .fixedSize(horizontal: false, vertical: true)
-            NavigationLink { ProvidersView().environment(\.isSheetRoot, false) } label: {
-                Text("Schlüssel hinzufügen").font(Typo.subhead.weight(.semibold))
+            HStack(spacing: 18) {
+                NavigationLink { LocalImageModelsView() } label: {
+                    Text("Bildmodell laden").font(Typo.subhead.weight(.semibold))
+                }
+                NavigationLink { ProvidersView().environment(\.isSheetRoot, false) } label: {
+                    Text("Schlüssel hinzufügen").font(Typo.subhead.weight(.semibold))
+                }
             }
             .tint(Theme.accent)
         }
@@ -268,16 +283,17 @@ struct ImageStudioView: View {
                 finalPrompt = p
             }
         }
-        status = "Erzeuge Bild …"
-        let tb = ToolBox(store: store)
-        let previous = store.settings.imageEngine
-        store.settings.imageEngine = engine
-        let (p, key, model) = tb.imageBackend()
-        store.settings.imageEngine = previous
+        if engine == .local || engine == .apple, !ImagePrompting.isLikelyEnglish(finalPrompt) {
+            status = "Übersetze Beschreibung …"
+            finalPrompt = await ImagePrompting.prepare(finalPrompt, engine: engine, current: sessions.current.model, store: store)
+        }
+        status = engine == .local ? "Erzeuge Bild auf dem Gerät …" : "Erzeuge Bild …"
+        let (p, key, model) = ToolBox(store: store).imageBackend(for: engine)
         do {
-            let r = try await ImageGenerator.generate(ImageRequest(prompt: finalPrompt, style: engine == .apple ? style : nil, aspect: aspect),
+            let chosenStyle: String? = engine == .apple ? style : (engine == .local ? localStyle : nil)
+            let r = try await ImageGenerator.generate(ImageRequest(prompt: finalPrompt, style: chosenStyle, aspect: engine == .local ? .square : aspect),
                                                       engine: engine, provider: p, apiKey: key, model: model)
-            let g = store.saveImage(r, prompt: finalPrompt, provider: engine.displayName, style: engine == .apple ? style : nil, conversationID: nil)
+            let g = store.saveImage(r, prompt: finalPrompt, provider: engine.displayName, style: chosenStyle, conversationID: nil)
             withAnimation(Theme.spring) { results.insert(g, at: 0); justFinished = true }
             Task {
                 try? await Task.sleep(nanoseconds: 4_000_000_000)
@@ -292,15 +308,19 @@ struct ImageStudioView: View {
     }
 
     private func insertIntoChat(_ g: GeneratedImage) {
+        // nicht in einen Chat schreiben, der gerade antwortet – dann einen neuen beginnen
+        if sessions.current.isGenerating { sessions.newChat() }
         let s = sessions.current
+        let idea = prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? g.prompt : prompt
         if s.conversation.model == nil { s.conversation.model = store.effectiveDefaultModel }
-        s.conversation.messages.append(Message(role: .user, text: "Bild erzeugen: \(prompt)"))
+        s.conversation.messages.append(Message(role: .user, text: "Bild erzeugen: \(idea)"))
         s.conversation.messages.append(Message(role: .assistant, text: "", imageIDs: [g.id], modelLabel: g.provider))
         if !s.conversation.titleGenerated {
-            s.conversation.title = ChatSession.heuristicTitle(prompt)
+            s.conversation.title = ChatSession.heuristicTitle(idea)
             s.conversation.titleGenerated = true
         }
         s.persist()
+        router.mode = .chat
         dismiss()
     }
 }

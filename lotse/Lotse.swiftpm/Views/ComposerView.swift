@@ -76,7 +76,11 @@ struct ComposerView: View {
                 HStack(spacing: 2) {
                     plusMenu
                     modelChip
-                    autoChainButton
+                    // nur sichtbar, solange „Erst planen“ an ist – eingeschaltet wird es im Plus-Menü
+                    if store.settings.autoChain.enabled {
+                        autoChainButton
+                            .transition(.scale(scale: 0.9).combined(with: .opacity))
+                    }
                     if session.reasoning != .off {
                         reasoningChip
                             .transition(.scale(scale: 0.9).combined(with: .opacity))
@@ -114,6 +118,8 @@ struct ComposerView: View {
                     if let data = try? await item.loadTransferable(type: Data.self),
                        let a = await AttachmentProcessor.image(data, filename: "Foto.jpg") {
                         withAnimation(Theme.quick) { session.draftAttachments.append(a) }
+                    } else {
+                        store.show("Ein Foto konnte nicht geladen werden", symbol: "exclamationmark.triangle.fill", error: true)
                     }
                     importing -= 1
                 }
@@ -162,19 +168,19 @@ struct ComposerView: View {
         }
     }
 
-    /// „Nachdenken“: schaltet die dauerhafte Modellkette (Planer → Antwortmodell) ein und aus.
+    /// „Erst planen“: Anzeige und Aus-Schalter für den Planungsschritt vor jeder Antwort.
     private var autoChainButton: some View {
         let on = store.settings.autoChain.enabled
         return Button {
             store.settings.autoChain.enabled.toggle()
             Haptics.select(store)
-            store.show(on ? "Modellkette aus" : "Modellkette an: erst planen, dann antworten", symbol: "brain")
+            store.show(on ? "Erst planen: aus" : "Erst planen, dann antworten: an", symbol: "list.number")
         } label: {
             HStack(spacing: 4) {
-                Image(systemName: "brain")
+                Image(systemName: "list.number")
                     .font(.system(size: on ? 11 : 15, weight: .semibold))
                 if on {
-                    Text("Nachdenken")
+                    Text("Plan")
                         .font(Typo.footnoteMedium)
                 }
             }
@@ -187,11 +193,11 @@ struct ComposerView: View {
         .buttonStyle(.plain)
         .padding(.leading, 4)
         .contextMenu {
-            Button { showAutoChainSettings = true } label: { Label("Modellkette einstellen …", systemImage: "slider.horizontal.3") }
+            Button { showAutoChainSettings = true } label: { Label("Planen einstellen …", systemImage: "slider.horizontal.3") }
         }
-        .accessibilityLabel("Nachdenken mit Modellkette")
+        .accessibilityLabel("Erst planen, dann antworten")
         .accessibilityValue(on ? "An" : "Aus")
-        .accessibilityHint("Jede Nachricht wird zuerst geplant und dann beantwortet. Lange drücken für Einstellungen.")
+        .accessibilityHint("Tippen schaltet es aus. Lange drücken für Einstellungen.")
     }
 
     @State private var dictationBase = ""
@@ -215,11 +221,6 @@ struct ComposerView: View {
                     Label("Bild erzeugen", systemImage: "photo.badge.plus")
                 }
                 Menu {
-                    ForEach(store.chains) { c in
-                        Button { router.sheet = .chainInput(c.id) } label: { Label(c.name, systemImage: c.icon) }
-                    }
-                } label: { Label("Kette starten", systemImage: "link") }
-                Menu {
                     ForEach(store.skills.filter(\.enabled)) { sk in
                         Button { toggleSkill(sk) } label: {
                             if session.conversation.activeSkillIDs.contains(sk.id) { Label(sk.name, systemImage: "checkmark") } else { Label(sk.name, systemImage: sk.icon) }
@@ -234,8 +235,9 @@ struct ComposerView: View {
                     Label("Denken", systemImage: "lightbulb")
                 }
                 .pickerStyle(.menu)
-                Button { showAutoChainSettings = true } label: {
-                    Label("Modellkette einstellen …", systemImage: "brain")
+                Toggle(isOn: Binding(get: { store.settings.autoChain.enabled },
+                                     set: { store.settings.autoChain.enabled = $0; Haptics.select(store) })) {
+                    Label("Erst planen, dann antworten", systemImage: "list.number")
                 }
             }
         } label: {
@@ -443,7 +445,6 @@ struct SlashCommandList: View {
     private var items: [(SlashCommand, String, String, String)] {
         var out: [(SlashCommand, String, String, String)] = [(.image, "photo.badge.plus", "Bild", "Bild direkt erzeugen")]
         for s in store.skills where s.enabled { out.append((.skill(s), s.icon, s.name, s.summary)) }
-        for c in store.chains { out.append((.chain(c), c.icon, c.name, c.summary)) }
         guard !query.isEmpty else { return Array(out.prefix(8)) }
         return Array(out.filter { $0.2.lowercased().contains(query) || $0.3.lowercased().contains(query) }.prefix(8))
     }

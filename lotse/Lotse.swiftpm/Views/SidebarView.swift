@@ -43,12 +43,16 @@ struct SidebarView: View {
     var body: some View {
         VStack(spacing: 0) {
             brand
-            modePicker
-            header
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2, pinnedViews: []) {
-                    sections
-                        .padding(.bottom, 10)
+                    areas
+                        .padding(.bottom, 6)
+                    Rectangle()
+                        .fill(Theme.hairline)
+                        .frame(height: 0.75)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 4)
+                    header
                     if router.mode == .agent {
                         AgentSidebarList(query: query, onPick: onPick)
                     } else if groups.isEmpty {
@@ -58,7 +62,7 @@ struct SidebarView: View {
                             .padding(.horizontal, 20)
                             .padding(.top, 20)
                     }
-                    ForEach(router.mode == .chat ? groups : [], id: \.0) { title, items in
+                    ForEach(router.mode == .agent ? [] : groups, id: \.0) { title, items in
                         SectionLabel(text: title)
                             .padding(.horizontal, 20)
                             .padding(.top, 16)
@@ -116,22 +120,62 @@ struct SidebarView: View {
         .accessibilityLabel("Lotse")
     }
 
-    /// Umschalter zwischen Chat und Agent-Modus.
-    private var modePicker: some View {
-        @Bindable var router = router
-        return Picker("Bereich", selection: $router.mode) {
+    /// Hauptbereiche als feste Ziele: Chats, Agenten, Bilder, Dateien, Skripte, Wissen.
+    private var areas: some View {
+        VStack(spacing: 2) {
             ForEach(AppMode.allCases) { m in
-                Label(m.label, systemImage: m.symbol).tag(m)
+                areaRow(m)
             }
         }
-        .pickerStyle(.segmented)
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 8)
         .padding(.top, 8)
-        .onChange(of: router.mode) { _, _ in
-            query = ""
+    }
+
+    private func areaRow(_ m: AppMode) -> some View {
+        let selected = router.mode == m
+        return Button {
+            if router.mode != m { query = "" }
+            router.mode = m
             Haptics.select(store)
+            onPick()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: m.symbol)
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(selected ? Theme.accent : Theme.inkSecondary)
+                    .frame(width: 24)
+                Text(m.label)
+                    .font(Typo.body.weight(selected ? .semibold : .regular))
+                    .foregroundStyle(Theme.ink)
+                Spacer(minLength: 4)
+                if let badge = areaBadge(m) {
+                    Text(badge)
+                        .font(Typo.caption)
+                        .foregroundStyle(Theme.inkTertiary)
+                        .monospacedDigit()
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 40)
+            .contentShape(Rectangle())
         }
-        .accessibilityLabel("Bereich wählen: Chat oder Agent")
+        .buttonStyle(SidebarRowStyle(selected: selected))
+        .accessibilityLabel(m.label)
+        .accessibilityHint(m.subtitle)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// Kleine Zahl rechts: laufende Agenten, Anzahl Bilder/Dateien/Skripte.
+    private func areaBadge(_ m: AppMode) -> String? {
+        switch m {
+        case .agent:
+            let running = agents.projects.filter { $0.status == .running }.count
+            return running > 0 ? "\(running) aktiv" : nil
+        case .images: return store.images.isEmpty ? nil : "\(store.images.count)"
+        case .files: return store.files.isEmpty ? nil : "\(store.files.count)"
+        case .scripts: return store.scripts.isEmpty ? nil : "\(store.scripts.count)"
+        default: return nil
+        }
     }
 
     private var header: some View {
@@ -155,9 +199,10 @@ struct SidebarView: View {
                     creatingAgent = true
                     Haptics.tap(store)
                 }
-            } else if showsNewChat {
+            } else if showsNewChat || router.mode != .chat {
                 GlassIconButton(symbol: "square.and.pencil", label: "Neuer Chat") {
                     sessions.newChat()
+                    router.mode = .chat
                     Haptics.tap(store)
                     onPick()
                 }
@@ -165,48 +210,7 @@ struct SidebarView: View {
         }
         .padding(.horizontal, 14)
         .padding(.top, 10)
-        .padding(.bottom, 6)
-    }
-
-    /// Bibliothek als eine kompakte Reihe – der Verlauf bleibt oben sichtbar.
-    private var sections: some View {
-        HStack(spacing: 8) {
-            libraryTile("Bilder", "photo") { router.sheet = .images }
-            libraryTile("Skills", "book.closed") { router.sheet = .skills }
-            libraryTile("Ketten", "link") { router.sheet = .chains }
-            libraryTile("Skripte", "scroll") { router.sheet = .scripts }
-            libraryTile("Gedächtnis", "bookmark") { router.sheet = .memory }
-        }
-        .padding(.horizontal, 14)
-        .padding(.top, 6)
-    }
-
-    private func libraryTile(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
-        Button {
-            Haptics.select(store)
-            action()
-            onPick()
-        } label: {
-            VStack(spacing: 6) {
-                Image(systemName: symbol)
-                    .font(.system(size: 17, weight: .regular))
-                    .foregroundStyle(Theme.inkSecondary)
-                    .frame(height: 22)
-                Text(title)
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                    .padding(.horizontal, 4)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 64)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.radiusS + 2, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Theme.radiusS + 2, style: .continuous).strokeBorder(Theme.hairline, lineWidth: 0.75))
-            .contentShape(RoundedRectangle(cornerRadius: Theme.radiusS + 2, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
+        .padding(.bottom, 2)
     }
 
     private func row(_ c: Conversation) -> some View {
@@ -214,6 +218,7 @@ struct SidebarView: View {
         let busy = sessionsBusy(c.id)
         return Button {
             sessions.open(c.id)
+            router.mode = .chat
             Haptics.select(store)
             onPick()
         } label: {
@@ -297,4 +302,3 @@ struct SidebarRowStyle: ButtonStyle {
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
-

@@ -3,6 +3,25 @@
 import SwiftUI
 #if canImport(UIKit)
 import UIKit
+import Photos
+
+/// Bild in Fotos sichern und das Ergebnis melden (UIImageWriteToSavedPhotosAlbum meldete nie einen Fehler).
+enum PhotoSaver {
+    @MainActor
+    static func save(_ image: UIImage, done: @escaping @MainActor (Bool) -> Void) {
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else {
+                Task { @MainActor in done(false) }
+                return
+            }
+            PHPhotoLibrary.shared().performChanges({
+                PHAssetChangeRequest.creationRequestForAsset(from: image)
+            }) { ok, _ in
+                Task { @MainActor in done(ok) }
+            }
+        }
+    }
+}
 #endif
 
 #if canImport(UIKit)
@@ -91,8 +110,11 @@ struct ImageViewer: View {
                         }
                         .glassEffect(.regular.interactive(), in: .circle)
                         GlassIconButton(symbol: "square.and.arrow.down", tint: .white, label: "In Fotos sichern") {
-                            UIImageWriteToSavedPhotosAlbum(ui, nil, nil, nil)
-                            store.show("In Fotos gesichert", symbol: "photo")
+                            // Bugfix: Erfolg erst melden, wenn Fotos das Bild wirklich gespeichert hat
+                            PhotoSaver.save(ui) { ok in
+                                store.show(ok ? "In Fotos gesichert" : "Sichern nicht möglich – Lotse braucht Zugriff auf Fotos (Einstellungen → Lotse)",
+                                           symbol: ok ? "photo" : "exclamationmark.triangle.fill", error: !ok)
+                            }
                         }
                     }
                     #endif

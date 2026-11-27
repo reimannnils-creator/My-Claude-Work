@@ -160,7 +160,7 @@ struct ChatEmptyState: View {
         return name.isEmpty ? base : "\(base), \(name)"
     }
 
-    private enum StarterAction { case draft(String), chain(String) }
+    private enum StarterAction { case draft(String), studio }
     private struct Starter: Identifiable {
         let id: String
         let symbol: String
@@ -171,7 +171,7 @@ struct ChatEmptyState: View {
     /// Vier Vorschläge aus echten Fähigkeiten.
     private var starters: [Starter] {
         [
-            Starter(id: "img", symbol: "photo", title: "Bild erzeugen", action: .draft("Erzeuge ein Bild: ")),
+            Starter(id: "img", symbol: "photo", title: "Bild erzeugen", action: .studio),
             Starter(id: "mail", symbol: "envelope", title: "E-Mail", action: .draft("Schreib eine freundliche, klare E-Mail an ")),
             Starter(id: "sum", symbol: "text.alignleft", title: "Kürzen", action: .draft("Fasse das in fünf Punkten zusammen:\n")),
             Starter(id: "idea", symbol: "lightbulb", title: "Ideen sammeln", action: .draft("Sammle zehn originelle Ideen für "))
@@ -204,7 +204,7 @@ struct ChatEmptyState: View {
                         Button {
                             switch s.action {
                             case .draft(let p): session.draft = p
-                            case .chain(let id): router.sheet = .chainInput(id)
+                            case .studio: router.sheet = .imageStudio(nil)
                             }
                             Haptics.select(store)
                         } label: {

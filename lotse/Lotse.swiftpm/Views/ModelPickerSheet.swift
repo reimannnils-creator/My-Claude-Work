@@ -53,10 +53,8 @@ struct ModelPickerSheet: View {
                             subtitle: "Lokal · \(Fmt.bytes(e.sizeBytes))\(e.supportsThinking ? " · denkt mit" : "")")
                     }
                     if store.localModels.isEmpty && query.isEmpty {
-                        Button {
-                            dismiss()
-                            Task { try? await Task.sleep(nanoseconds: 350_000_000); router.sheet = .models }
-                        } label: {
+                        // im Blatt weiter navigieren statt ein anderes Blatt zu ersetzen (funktioniert auch aus Einstellungen und Agenten)
+                        NavigationLink { LocalModelsView().environment(\.isSheetRoot, false) } label: {
                             Label("Lokales Modell laden", systemImage: "arrow.down.circle")
                                 .foregroundStyle(Theme.accent)
                         }
@@ -100,10 +98,7 @@ struct ModelPickerSheet: View {
                 }
 
                 Section {
-                    Button {
-                        dismiss()
-                        Task { try? await Task.sleep(nanoseconds: 350_000_000); router.sheet = .providers }
-                    } label: {
+                    NavigationLink { ProvidersView().environment(\.isSheetRoot, false) } label: {
                         Label(connectedProviders.isEmpty ? "Anbieter verbinden" : "Anbieter & Schlüssel verwalten", systemImage: "key")
                             .foregroundStyle(Theme.accent)
                     }
@@ -178,7 +173,7 @@ struct ModelPickerSheet: View {
         .contextMenu {
             Button { store.settings.defaultModel = ref; store.show("Standardmodell gesetzt") } label: { Label("Als Standard", systemImage: "star") }
             Button { store.settings.fastModel = ref; store.show("Als schnelles Modell gesetzt") } label: { Label("Als schnelles Modell (Titel, Vorschläge)", systemImage: "hare") }
-            Button { store.settings.smartModel = ref; store.show("Als starkes Modell gesetzt") } label: { Label("Als starkes Modell (Ketten)", systemImage: "graduationcap") }
+            Button { store.settings.smartModel = ref; store.show("Als starkes Modell gesetzt") } label: { Label("Als starkes Modell (Agenten, Teilaufgaben)", systemImage: "graduationcap") }
         }
     }
 }

@@ -13,6 +13,7 @@ struct AgentScreen: View {
     @Environment(AgentCenter.self) private var agents
     @Environment(AppRouter.self) private var router
     @State private var creating = false
+    @State private var newTemplate = "code"
 
     var body: some View {
         Group {
@@ -20,7 +21,8 @@ struct AgentScreen: View {
                 AgentProjectView(projectID: id)
                     .id(id)
             } else {
-                AgentHomeView { creating = true }
+                AgentHomeView(onNew: { newTemplate = "code"; creating = true },
+                              onTemplate: { newTemplate = $0; creating = true })
             }
         }
         .background(AppBackground())
@@ -37,6 +39,16 @@ struct AgentScreen: View {
                     .accessibilityLabel("Seitenleiste")
                 }
             }
+            // zurück zur Übersicht aller Agenten (vorher gab es keinen Weg zurück)
+            if agents.selectedID != nil, agents.project(agents.selectedID) != nil {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        withAnimation(Theme.spring) { agents.selectedID = nil }
+                        Haptics.select(store)
+                    } label: { Label("Übersicht", systemImage: "square.grid.2x2") }
+                    .accessibilityLabel("Alle Agenten")
+                }
+            }
             ToolbarItem(placement: .principal) {
                 Text(agents.project(agents.selectedID)?.title ?? "Agenten")
                     .font(.subheadline.weight(.semibold))
@@ -45,12 +57,12 @@ struct AgentScreen: View {
                     .frame(maxWidth: 240)
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button { creating = true } label: { Image(systemName: "plus") }
+                Button { newTemplate = "code"; creating = true } label: { Image(systemName: "plus") }
                     .accessibilityLabel("Neuer Agent")
             }
         }
         .sheet(isPresented: $creating) {
-            NewAgentSheet()
+            NewAgentSheet(initialTemplate: newTemplate)
                 .presentationSizing(.page)
         }
     }
@@ -60,6 +72,7 @@ struct AgentScreen: View {
 
 struct AgentHomeView: View {
     var onNew: () -> Void
+    var onTemplate: (String) -> Void = { _ in }
     @Environment(AgentCenter.self) private var agents
 
     var body: some View {
@@ -96,14 +109,21 @@ struct AgentHomeView: View {
                 SectionLabel(text: "Vorlagen")
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 12)], spacing: 12) {
                     ForEach(AgentTemplate.all) { t in
-                        VStack(alignment: .leading, spacing: 8) {
-                            IconTile(symbol: t.symbol, size: 32)
-                            Text(t.title).font(Typo.bodyMedium).foregroundStyle(Theme.ink)
-                            Text(t.summary).font(Typo.caption).foregroundStyle(Theme.inkTertiary)
-                                .fixedSize(horizontal: false, vertical: true)
+                        // Vorlagen sind antippbar und öffnen „Neuer Agent“ mit dieser Vorlage
+                        Button { onTemplate(t.id) } label: {
+                            VStack(alignment: .leading, spacing: 8) {
+                                IconTile(symbol: t.symbol, size: 32)
+                                Text(t.title).font(Typo.bodyMedium).foregroundStyle(Theme.ink)
+                                Text(t.summary).font(Typo.caption).foregroundStyle(Theme.inkTertiary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .card(padding: 14)
+                            .contentShape(Rectangle())
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .card(padding: 14)
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Startet einen neuen Agenten mit dieser Vorlage")
                     }
                 }
             }
@@ -237,6 +257,8 @@ struct AgentSidebarList: View {
 // MARK: - Neuer Agent
 
 struct NewAgentSheet: View {
+    /// Vorlage, mit der das Blatt startet (aus den Vorlagen-Karten)
+    var initialTemplate: String = "code"
     @Environment(AppStore.self) private var store
     @Environment(AgentCenter.self) private var agents
     @Environment(\.dismiss) private var dismiss
@@ -329,6 +351,7 @@ struct NewAgentSheet: View {
             .onAppear {
                 maxRounds = store.settings.agent.maxRounds
                 approvalEvery = store.settings.agent.approvalEvery
+                templateID = initialTemplate
             }
         }
     }
