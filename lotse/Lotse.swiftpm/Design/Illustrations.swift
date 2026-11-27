@@ -17,7 +17,7 @@ enum ArtKind: String, CaseIterable, Identifiable {
         case .models: return "Modelle"
         case .images: return "Bilder"
         case .memory: return "Gedächtnis"
-        case .chains: return "Ketten"
+        case .chains: return "Abläufe"
         case .skills: return "Skills"
         case .gallery: return "Galerie"
         case .localModels: return "Lokale Modelle"
