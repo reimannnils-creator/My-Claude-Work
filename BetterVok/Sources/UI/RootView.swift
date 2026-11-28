@@ -9,7 +9,7 @@ import SwiftUI
     @StateObject private var router = AppRouter()
     @AppStorage(Appearance.storageKey) private var appearanceRaw = Appearance.system.rawValue
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var showSplash = true
+    @State private var showSplash = ScreenshotMode.tab == nil   // Screenshot-Läufe ohne Startbild
 
     var body: some View {
         Group {
@@ -23,12 +23,14 @@ import SwiftUI
         .tint(Theme.green)
         .preferredColorScheme((Appearance(rawValue: appearanceRaw) ?? .system).scheme)
         .animation(.settle, value: store.onboarded)
+        .onAppear { ScreenshotMode.prepare(store: store, router: router) }
         .overlay {
             if showSplash {
                 SplashView().transition(.opacity).zIndex(10)
             }
         }
         .task {
+            guard showSplash else { return }
             try? await Task.sleep(nanoseconds: reduceMotion ? 600_000_000 : 1_500_000_000)
             withAnimation(.settle) { showSplash = false }
         }

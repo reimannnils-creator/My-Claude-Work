@@ -177,7 +177,9 @@ enum MLXBridge {
     /// `MLXLMCommon.generate(input:parameters:context:didGenerate:)` (Callback bekommt die
     /// bisher erzeugten Token-IDs kumulativ und gibt `.more` oder `.stop` zurück),
     /// `context.tokenizer.decode(tokens:)`.
-    /// Das Token-Limit wird im Callback selbst geprüft (kein `maxTokens`-Parameter im Paket nötig).
+    /// Das Token-Limit wird im Callback selbst geprüft (kein maxTokens-Parameter im Paket nötig).
+    /// Geprüft gegen 2.29.1: generate(input:parameters:context:didGenerate:) gibt es zweimal (Callback mit Int
+    /// und mit [Int]), deshalb ist der Closure-Typ unten ausdrücklich angegeben.
     static func generateText(container: ModelContainer,
                              kind: EngineKind,
                              messages: [ChatMessage],
@@ -196,7 +198,7 @@ enum MLXBridge {
             var emitted = ""
             var lastText = ""
 
-            _ = try MLXLMCommon.generate(input: lmInput, parameters: parameters, context: context) { tokens in
+            _ = try MLXLMCommon.generate(input: lmInput, parameters: parameters, context: context) { (tokens: [Int]) -> GenerateDisposition in
                 if Task.isCancelled { return .stop }
                 var text = context.tokenizer.decode(tokens: tokens)
                 var reachedEnd = false

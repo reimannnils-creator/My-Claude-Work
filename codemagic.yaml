@@ -1,0 +1,137 @@
+# Codemagic (Mac-Builds ohne GitHub-Minuten, 500 Gratis-Minuten im Monat).
+# bettervok-compile: unsignierter Testbau, prueft nur, ob der Code kompiliert.
+# Start: Codemagic -> App -> Start new build -> Workflow waehlen (kein automatischer Ausloeser).
+workflows:
+  bettervok-compile:
+    name: better/vok Testbau (unsigniert)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Metal-Toolchain laden (Xcode 26, fuer MLX-Shader)
+        script: |
+          xcodebuild -downloadComponent MetalToolchain
+      - name: Xcode-Projekt erzeugen
+        script: |
+          brew install xcodegen
+          cd BetterVok
+          xcodegen generate
+      - name: Kompilieren ohne Signatur
+        script: |
+          set -o pipefail
+          cd BetterVok
+          xcodebuild -version
+          xcodebuild archive -project BetterVok.xcodeproj -scheme BetterVok -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$CM_BUILD_DIR/BetterVok.xcarchive" \
+            -derivedDataPath "$CM_BUILD_DIR/dd" -skipMacroValidation -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 \
+            | tee "$CM_BUILD_DIR/archive.log" \
+            | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)|fatal" | sort -u | head -300
+    artifacts:
+      - archive.log
+
+  # bettervok-shots: App-Store-Screenshots im Simulator (Startargument -BVShot <tab>, siehe ScreenshotMode.swift).
+  bettervok-shots:
+    name: better/vok Screenshots (Simulator)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Metal-Toolchain laden (Xcode 26, fuer MLX-Shader)
+        script: |
+          xcodebuild -downloadComponent MetalToolchain
+      - name: Xcode-Projekt erzeugen
+        script: |
+          brew install xcodegen
+          cd BetterVok
+          xcodegen generate
+      - name: Fuer den Simulator bauen
+        script: |
+          set -o pipefail
+          cd BetterVok
+          xcodebuild build -project BetterVok.xcodeproj -scheme BetterVok -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$CM_BUILD_DIR/dds" \
+            -skipMacroValidation -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee "$CM_BUILD_DIR/sim-build.log" \
+            | grep -E "error:|BUILD (SUCCEEDED|FAILED)|fatal" | sort -u | head -300
+      - name: Screenshots aufnehmen
+        script: |
+          APP=$(find "$CM_BUILD_DIR/dds/Build/Products" -maxdepth 2 -name "BetterVok.app" -path "*iphonesimulator*" | head -1)
+          echo "App: $APP"
+          mkdir -p "$CM_BUILD_DIR/shots"
+          xcrun simctl list devices available | grep -E "iPhone|iPad" | head -40
+          shoot() {
+            UDID=$(xcrun simctl list devices available | grep -E "$1 \(" | head -1 | grep -oE "[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}")
+            if [ -z "$UDID" ]; then echo "Kein Simulator fuer $1"; return 0; fi
+            echo "== $1 ($UDID)"
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+            xcrun simctl install "$UDID" "$APP"
+            # Systembanner nach dem Hochfahren ("Ready for Apple Intelligence") abwarten
+            sleep 40
+            for t in learn practice league quests me; do
+              xcrun simctl terminate "$UDID" com.nilsreimann.bettervok 2>/dev/null || true
+              xcrun simctl launch "$UDID" com.nilsreimann.bettervok -BVShot "$t"
+              sleep 9
+              xcrun simctl io "$UDID" screenshot "$CM_BUILD_DIR/shots/$2-$t.png"
+            done
+            xcrun simctl shutdown "$UDID" || true
+          }
+          shoot "iPhone 17 Pro Max" iphone
+          shoot "iPad Pro 13-inch" ipad
+          ls -la "$CM_BUILD_DIR/shots"
+    artifacts:
+      - shots/*.png
+      - sim-build.log
+
+  # bettervok-diag: startet die App im Simulator und sammelt Konsole, Absturzberichte und Systemlog.
+  bettervok-diag:
+    name: better/vok Diagnose (Simulator)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: latest
+    scripts:
+      - name: Metal-Toolchain laden (Xcode 26, fuer MLX-Shader)
+        script: |
+          xcodebuild -downloadComponent MetalToolchain
+      - name: Xcode-Projekt erzeugen
+        script: |
+          brew install xcodegen
+          cd BetterVok
+          xcodegen generate
+      - name: Fuer den Simulator bauen (Debug)
+        script: |
+          set -o pipefail
+          cd BetterVok
+          xcodebuild build -project BetterVok.xcodeproj -scheme BetterVok -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$CM_BUILD_DIR/dds" \
+            -skipMacroValidation -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | grep -E "error:|BUILD (SUCCEEDED|FAILED)|fatal" | sort -u | head -100
+      - name: Starten und Diagnose sammeln
+        script: |
+          D="$CM_BUILD_DIR/diag"; mkdir -p "$D"
+          APP=$(find "$CM_BUILD_DIR/dds/Build/Products" -maxdepth 2 -name "BetterVok.app" -path "*iphonesimulator*" | head -1)
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone 17 Pro Max \(" | head -1 | grep -oE "[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}")
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          run() {
+            xcrun simctl terminate "$UDID" com.nilsreimann.bettervok 2>/dev/null || true
+            xcrun simctl launch --stdout="$D/$1-stdout.txt" --stderr="$D/$1-stderr.txt" "$UDID" com.nilsreimann.bettervok $2 || echo "launch fehlgeschlagen ($1)"
+            for s in 4 12 30; do sleep $((s==4?4:(s==12?8:18))); xcrun simctl io "$UDID" screenshot "$D/$1-${s}s.png"; done
+            xcrun simctl spawn "$UDID" launchctl list | grep -i bettervok > "$D/$1-running.txt" || echo "laeuft nicht" > "$D/$1-running.txt"
+          }
+          run plain ""
+          run shot "-BVShot learn"
+          xcrun simctl spawn "$UDID" log show --last 5m --style compact --predicate 'process == "BetterVok"' > "$D/oslog.txt" 2>&1 || true
+          cp ~/Library/Logs/DiagnosticReports/BetterVok* "$D/" 2>/dev/null || true
+          ls -la "$D"
+          for f in "$D"/*stderr.txt "$D"/*stdout.txt "$D"/*running.txt; do echo "== $f"; tail -40 "$f"; done
+          tail -80 "$D/oslog.txt"
+          for f in "$D"/BetterVok*; do [ -f "$f" ] && { echo "== $f"; head -120 "$f"; }; done
+    artifacts:
+      - diag/*

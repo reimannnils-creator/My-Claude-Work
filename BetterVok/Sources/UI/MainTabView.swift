@@ -88,6 +88,7 @@ import SwiftUI
 
     /// Nach dem Start: gerissene Serie → „Willkommen zurück“; abends in Gefahr → Rettungsblatt. Nie beides, nie über etwas anderem.
     private func greet() {
+        guard ScreenshotMode.tab == nil else { return }   // Screenshot-Läufe: keine Begrüßung über dem Tab
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             guard router.cover == nil, router.sheet == nil, store.onboarded else { return }

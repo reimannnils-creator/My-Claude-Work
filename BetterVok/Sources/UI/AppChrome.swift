@@ -60,6 +60,8 @@ import SwiftUI
         } else {
             Text(router.tab.title)
                 .bvFont(22, .heavy, relativeTo: .title2)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
         }

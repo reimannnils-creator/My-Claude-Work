@@ -290,6 +290,8 @@ extension View {
                 .saturation(gray ? 0 : 1)
                 .opacity(gray ? 0.55 : 1)
             Text(value).bvFont(18, .heavy).monospacedDigit().foregroundStyle(gray ? Theme.wolf : color)
+                .lineLimit(1)
+                .fixedSize()   // Zahl nie umbrechen ("35" stand sonst in zwei Zeilen)
         }
         .frame(minHeight: 46)
         .padding(.horizontal, 8)

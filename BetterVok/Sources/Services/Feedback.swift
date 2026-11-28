@@ -29,11 +29,12 @@ final class Feedback: Feedbacking {
         self.store = store
     }
 
-    /// Lässt Haptik und Ton schon vor dem ersten Einsatz warm laufen (weniger Verzögerung beim ersten Tippen).
+    /// Lässt die Haptik schon vor dem ersten Einsatz warm laufen.
+    /// Die Ton-Engine startet bewusst erst beim ersten Ton: AVAudioEngine beim App-Start auf dem Hauptthread
+    /// blockierte im Simulator ohne Audiogerät ~9 s und CoreAudio brach die App ab ("RPC timeout. Apparently deadlocked").
     func prepare() {
         selection.prepare()
         notification.prepare()
-        if soundOn { startEngineIfNeeded() }
     }
 
     func play(_ e: FeedbackEvent) {
@@ -90,6 +91,8 @@ final class Feedback: Feedbacking {
     // MARK: Ton
 
     private func sound(_ e: FeedbackEvent) {
+        // Screenshot-Läufe im Simulator haben kein Audiogerät: dort keine Töne.
+        if ScreenshotMode.tab != nil { return }
         guard startEngineIfNeeded(), let player = player, let engine = engine, engine.isRunning else { return }
         guard let buffer = buffer(for: e) else { return }
         player.scheduleBuffer(buffer, at: nil, options: [.interrupts], completionHandler: nil)

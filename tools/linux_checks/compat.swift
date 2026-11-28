@@ -15,3 +15,6 @@ extension URLSession {
     func bytes(for request: URLRequest) async throws -> (CompatAsyncBytes, URLResponse) { fatalError() }
 }
 func CFAbsoluteTimeGetCurrent() -> Double { Date().timeIntervalSinceReferenceDate }
+
+// Services/Feedback.swift fragt ScreenshotMode (liegt in UI/, wird hier nicht geprüft): Attrappe ohne Screenshot-Modus.
+enum ScreenshotMode { static var tab: Int? { return nil } }
