@@ -1,0 +1,24 @@
+# Codemagic (Mac-Builds ohne GitHub-Minuten). lotse-compile: Simulator-Build ohne Signatur,
+# gleiche Befehle wie .github/workflows/lotse-build.yml (ohne Screenshots). Start nur von Hand.
+workflows:
+  lotse-compile:
+    name: Lotse Testbau (Simulator, unsigniert)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Metal-Toolchain laden (Xcode 26)
+        script: |
+          xcodebuild -downloadComponent MetalToolchain || true
+      - name: Kompilieren (iOS Simulator)
+        script: |
+          set -o pipefail
+          cd lotse/Lotse.swiftpm
+          xcodebuild -version
+          xcodebuild -scheme Lotse -destination 'generic/platform=iOS Simulator' -configuration Debug \
+            -derivedDataPath "$CM_BUILD_DIR/dd" build CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee "$CM_BUILD_DIR/build.log" \
+            | grep -E "error:|BUILD (SUCCEEDED|FAILED)|fatal" | sort -u | head -400
+    artifacts:
+      - build.log
