@@ -112,12 +112,11 @@ Zeiten Europe/Berlin. „neu“ heißt: diese Woche zu bauen. Die Fertig-Folgen 
 ### Tag 6: Sa 28.11.: „Kommentar-Samstag“
 | Zeit | Video |
 |---|---|
-| 15:00 | ~~Langvideo „Animating your strange comments #1“~~ (gestrichen 26.11.) -> bester neuer Short |
-| 15:30 | Short-Schnitt 1 daraus |
-| 16:00 | Mathe 60: 142857 |
-| 17:00 | Minecraft 58 Furnace fuel |
+| 16:30 | Minecraft 58 Furnace fuel (eingeplant erst 16:01, 15:00/16:00 waren schon vorbei) |
+| 17:00 | Mathe 60: 142857 |
+| 18:00 | **neu Meilenstein-Short „We hit 400 subscribers!“**, Folge 105 (echte Zahl 413) |
 | 19:00 | Mathe 63: Socks in the dark |
-- **Produktion:** neu **Never dig straight down part 2 (realistic edition)** (Minecraft), neu **Meilenstein-Short** (Minecraft, „We are X subscribers – thank you, I animated your comments“, im Stil von „My first video“, mit Abo-Bitte; X = echte Zahl vom Samstag), neu **Gauss quiz** (Mathe).
+- **Produktion:** Meilenstein-Short (Folge 105). Never dig straight down part 2 (93) und Gauss quiz (97) waren schon fertig. Versprechen im Video: bei 500 Abos bekommt er eine Netherite-Spitzhacke -> Short dazu bauen, sobald 500 erreicht sind.
 
 ### Tag 7: So 29.11.: „Bilanz“
 | Zeit | Video |

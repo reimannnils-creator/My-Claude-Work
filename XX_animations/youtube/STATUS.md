@@ -1,6 +1,6 @@
 # Upload-Status (Stand 24.11.2026 ca. 16:00, aus Zernio abgerufen)
 
-Kanal @xx_animations: **357 Abonnenten**, 115397 Aufrufe, 73 Videos (27.11. morgens).
+Kanal @xx_animations: **413 Abonnenten**, 133749 Aufrufe, 84 Videos (28.11. 16 Uhr).
 
 ## Tagesplan (Hauptprodukt)
 Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr (Europe/Berlin), per `zernio_upload.py` (siehe RULES.md).
@@ -33,15 +33,14 @@ Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr
 | Do 26.11. 17:00 / 19:00 | `54_minecraft_obsidian-time`, `56_math_pizza-cuts` (mit Abo-Abspann) |
 | Fr 27.11. 16:30 | `104_minecraft_gold-pickaxe` **neu** |
 | Fr 27.11. 17:00 / 19:00 | `57_minecraft_pickaxe-durability`, `59_math_odd-numbers-squares` |
+| Sa 28.11. 16:30 / 17:00 / 19:00 | `58_minecraft_furnace-fuel`, `60_math_142857`, `63_math_socks-dark` |
+| Sa 28.11. 18:00 | `105_minecraft_milestone-400` **neu** |
 | So 29.11. 19:00 | `97_math_gauss-quiz` **neu** (Gauss quiz) |
 
 ## Noch NICHT hochgeladen (Reihenfolge = nächste Uploads, Wochenplan hat Vorrang)
 
 | # | Folge | Titel |
 |---|---|---|
-| 14 | `58_minecraft_furnace-fuel` | How many items does each fuel smelt in Minecraft? #minecraftanimation |
-| 16 | `60_math_142857` | Math! 142857: the number that rotates |
-| 17 | `63_math_socks-dark` | How many socks do you grab in the dark? (Math puzzle) |
 | 18 | `68_longform_hardcore-stick` | Hardcore Minecraft: 100 Days as a Stickman (Funny Animation) |
 
 ## Nebenprodukt (Super-Quality, ohne Stimme): NICHT hochladen, nur auf ausdrückliche Anweisung
