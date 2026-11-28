@@ -135,3 +135,45 @@ workflows:
           for f in "$D"/BetterVok*; do [ -f "$f" ] && { echo "== $f"; head -120 "$f"; }; done
     artifacts:
       - diag/*
+
+  # bettervok-release: signierter App-Store-Build + Upload zu App Store Connect (Schlüssel "PC-Upload Claude",
+  # Zertifikat "codemagic-distribution" in Codemagic). Einreichen zur Prüfung passiert danach in App Store Connect.
+  bettervok-release:
+    name: better/vok App Store (signiert + Upload)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: PC-Upload Claude
+    environment:
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.nilsreimann.bettervok
+    scripts:
+      - name: Metal-Toolchain laden (Xcode 26, fuer MLX-Shader)
+        script: |
+          xcodebuild -downloadComponent MetalToolchain
+      - name: Xcode-Projekt erzeugen
+        script: |
+          brew install xcodegen
+          cd BetterVok
+          xcodegen generate
+      - name: Signierprofile ins Projekt
+        script: |
+          xcode-project use-profiles --project BetterVok/BetterVok.xcodeproj
+      - name: IPA bauen
+        script: |
+          BN=$(date -u +%y%m%d%H%M)
+          echo "Build-Nummer $BN"
+          xcode-project build-ipa \
+            --project BetterVok/BetterVok.xcodeproj \
+            --scheme BetterVok \
+            --archive-flags="-destination 'generic/platform=iOS' -skipMacroValidation -skipPackagePluginValidation" \
+            --archive-xcargs "CURRENT_PROJECT_VERSION=$BN"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
