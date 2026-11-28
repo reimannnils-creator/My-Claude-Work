@@ -7,11 +7,11 @@ Werbespruch: **„Lerne *deinen* Schulstoff.“** · Figuren: **Piks, der Igel**
 ## 0. Das Wichtigste in 7 Zeilen
 1. Im Zip ist die **komplette Swift-App neu** (119 Swift-Dateien, 23.767 Zeilen; Stand v2.1), mit allen Funktionen und der exakten Grafik des HTML-Prototyps (107 SVG-Grafiken: 97 aus dem Prototyp, 10 neue für Bär und Fuchs).
 2. **Es gibt keine .ipa von mir.** Ich habe keinen Mac und kein Xcode. GitHub startet bei dir keine Mac-Builds mehr (Zahlung fehlgeschlagen oder Ausgabenlimit erreicht). Siehe Abschnitt 9.
-3. **Der Code wurde nie auf Apple-Software kompiliert.** Was ich stattdessen geprüft habe und was nicht, steht in Abschnitt 8.
+3. **Von mir wurde der Code nie auf Apple-Software kompiliert.** Auf dem Branch liegen aber Codemagic-Commits von dir (Mac-Testbau, MLX- und CoreAudio-Fixes, Screenshot-Modus). Daraus schließe ich, dass v2 schon auf einem Mac gebaut und im Simulator gestartet wurde. Die Logs habe ich nicht gesehen. **Die v2.1-Änderungen (Abschnitt 13) sind noch auf keinem Mac gebaut.** Was ich geprüft habe und was nicht, steht in Abschnitt 8.
 4. Die Prüfungen haben **2 echte Fehler** gefunden, beide sind behoben.
 5. Fotos werden nur von Cloud-Modellen mit Bildverständnis wirklich „gesehen“ (eigener Schlüssel). Apple Intelligence, Gemma und Qwen lesen nur Text. Die App sagt das offen.
 6. Alles liegt auf dem Branch `claude/bettervok-v2` (getrennt von `claude/bettervok-ios`, den andere Chats nutzen).
-7. **Nächste Aktion für dich:** GitHub → Settings → Billing and plans → Zahlungsmethode prüfen oder Ausgabenlimit erhöhen. Danach baut jeder Push auf `claude/bettervok-v2` automatisch einen Testbau; Log schicken, ich behebe die Fehler.
+7. **Nächste Aktion für dich:** Codemagic → better/vok → Start new build → Workflow `bettervok-compile` auf Branch `claude/bettervok-v2`. Fehlerzeilen aus `archive.log` schicken, ich behebe sie. (GitHub-Mac-Minuten gehen weiter nur nach Klärung der Zahlung, Abschnitt 9.)
 
 ---------------------------------------------------------------------------
 ## 1. Was ist better/vok?
@@ -197,3 +197,5 @@ Alternative, falls GitHub nicht zu klären ist: ein Mac mit Xcode 26, `brew inst
 **Geprüft (Linux):** Syntax aller 119 Dateien 0 Fehler; Typprüfung von Core/Domain/AI/Services 0 Fehler; `run_logic.sh` führt die echte Domänenlogik aus (51 Einzelprüfungen: Serie, Winterschlaf, Pilze, Lichtstrahl, alter Spielstand lädt weiter, Erinnerungen).
 **Nicht geprüft:** alle neuen SwiftUI-Bildschirme (rund 13.300 Zeilen UI insgesamt) nie kompiliert; Dark-Mode-Farben nie auf einem Gerät gesehen (Kontrast ungemessen); Bewegung, Ton und Gefühl der Feier nicht erlebt; Piks-Stimmungen nur auf vorhandene Grafiken geprüft.
 **Bewusst nicht gebaut:** Widget (braucht eigenes WidgetKit-Ziel, App Group und Signierung); „Piks’ Lichtung“ (Geschichte + Aufgabe für eine Figur) als eigene Folgeaufgabe.
+
+**Mit deinem Codemagic-Stand zusammengeführt (28.11.2026):** 12 Commits von dir waren schon auf dem Branch (`codemagic.yaml` mit den Workflows `bettervok-compile`, `bettervok-shots`, `bettervok-diag`; `MLXEngine.swift` überarbeitet; Ton-Engine startet erst beim ersten Ton; Kopfzeile bricht Zahlen nicht mehr um; Screenshot-Modus `-BVShot`). Ich habe sie per Merge übernommen, nichts überschrieben. Zwei Anpassungen von mir: Startbild und Begrüßung (Willkommen zurück, Rettungsblatt) sind im Screenshot-Modus aus, damit sie keine Store-Bilder verdecken; `RootView` folgt jetzt der Darstellungs-Einstellung statt fest „hell“.
