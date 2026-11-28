@@ -108,7 +108,7 @@ import SwiftUI
                     Text(r.summary).bvFont(16, .bold).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
                     ForEach(r.tips.indices, id: \.self) { i in
                         HStack(alignment: .top, spacing: 8) {
-                            Text("\(i + 1).").bvFont(15, .heavy).foregroundStyle(Theme.green)
+                            Text("\(i + 1).").bvFont(15, .heavy).foregroundStyle(Theme.greenInk)
                             Text(r.tips[i]).bvFont(15, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf).fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -208,7 +208,7 @@ import SwiftUI
             if services.speech.hasVoice(for: speakLang ?? "") {
                 HStack(spacing: 10) {
                     Button { services.speech.speak(passage.text, lang: speakLang) } label: {
-                        HStack(spacing: 6) { ArtIcon.ic("speaker", 18, tint: Theme.blue); Text("Vorlesen").bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.blue) }
+                        HStack(spacing: 6) { ArtIcon.ic("speaker", 18, tint: Theme.blue); Text("Vorlesen").bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.blueInk) }
                             .frame(minHeight: 44).padding(.horizontal, 6)
                     }
                     Button { services.speech.stop() } label: {

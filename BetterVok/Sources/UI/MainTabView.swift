@@ -29,7 +29,7 @@ import SwiftUI
         .sheet(item: $router.sheet) { s in sheetContent(s) }
         .fullScreenCover(item: $router.cover) { c in coverContent(c) }
         .overlay(ToastHost())
-        .onAppear { refreshReminder() }
+        .onAppear { refreshReminder(); greet() }
         .onChange(of: store.profile.reminderHour) { _, _ in refreshReminder() }
         .onChange(of: store.learnedToday) { _, _ in refreshReminder() }
     }
@@ -64,6 +64,8 @@ import SwiftUI
         case .courseSwitcher: CourseSwitcherSheet()
         case .stat(let k): StatSheet(kind: k)
         case .createChoice: CreateChoiceSheet()
+        case .today: TodaySheet()
+        case .rescue: RescueSheet()
         }
     }
 
@@ -76,10 +78,25 @@ import SwiftUI
         case .building(let b): BuildingView(launch: b)
         case .focus: FocusSprintView()
         case .waldpost: WaldpostView()
-        case .chest(let ch): ChestOpenView(launch: ch)
+        case .chest(let ch): ChestOpenView(launch: ch).environment(\.colorScheme, .light)
         case .streak(let n): StreakIgnitionView(streak: n)
-        case .leaguePromotion(let r): LeaguePromotionView(result: r)
+        case .comeback(let n): ComebackView(lostStreak: n)
+        case .leaguePromotion(let r): LeaguePromotionView(result: r).environment(\.colorScheme, .light)
         case .share: ShareCardView()
+        }
+    }
+
+    /// Nach dem Start: gerissene Serie → „Willkommen zurück“; abends in Gefahr → Rettungsblatt. Nie beides, nie über etwas anderem.
+    private func greet() {
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard router.cover == nil, router.sheet == nil, store.onboarded else { return }
+            if store.shouldShowComeback, case .lost(let n) = store.streakMood {
+                router.present(.comeback(n))
+            } else if store.shouldShowRescue {
+                store.markRescueShown()
+                router.sheet = .rescue
+            }
         }
     }
 

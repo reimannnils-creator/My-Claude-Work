@@ -201,7 +201,7 @@ import UIKit
                 } label: {
                     HStack(spacing: 6) {
                         ArtIcon.ic("pencil", 18, tint: Theme.blue)
-                        Text(typing ? "Tastatur aus" : "Tippen").bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.blue)
+                        Text(typing ? "Tastatur aus" : "Tippen").bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.blueInk)
                     }
                     .frame(minHeight: 48).padding(.horizontal, 10)
                 }
@@ -261,7 +261,7 @@ import UIKit
             Button("Einstellungen öffnen") {
                 if let u = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(u) }
             }
-            .bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.blue).frame(minHeight: 44)
+            .bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.blueInk).frame(minHeight: 44)
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)

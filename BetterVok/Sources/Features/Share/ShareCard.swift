@@ -85,7 +85,7 @@ struct SharePayload: Identifiable {
     }
 
     private func render() {
-        let renderer = ImageRenderer(content: ShareCardArt(payload: payload))
+        let renderer = ImageRenderer(content: ShareCardArt(payload: payload).environment(\.colorScheme, .light))
         renderer.scale = 3
         image = renderer.uiImage
     }

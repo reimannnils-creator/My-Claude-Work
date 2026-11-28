@@ -31,6 +31,10 @@ final class AppStore: ObservableObject, AppStoring {
     @Published private(set) var state: AppState
     /// true, wenn der letzte addXp-Aufruf die Serie von heute verlängert hat (für den Serien-Bildschirm nach Spielen).
     @Published private(set) var lastXpExtendedStreak = false
+    /// Serien-Zahl, für die LessonSession den Meilenstein-Bonus schon gutgeschrieben hat (der Serien-Bildschirm vergibt ihn dann nicht noch einmal).
+    var lastMilestoneAwarded = 0
+    /// true, wenn die letzte Lektion mit dem Lichtstrahl (×1,5 XP) gezählt wurde.
+    var lastLessonBoosted = false
 
     private let content = ContentStore.shared
     private let persist: Bool
@@ -107,7 +111,7 @@ final class AppStore: ObservableObject, AppStoring {
         if let data = StateFile.encode(state) { StateFile.write(data) }
     }
 
-    private func mutate(_ f: (inout AppState) -> Void) {
+    func mutate(_ f: (inout AppState) -> Void) {
         f(&state)
         scheduleSave()
     }
@@ -149,10 +153,13 @@ final class AppStore: ObservableObject, AppStoring {
     var gamesPlayed: Int { return state.st.games }
 
     /// Serie: zählt nur, wenn heute oder gestern gelernt wurde (Prototyp: streakNow).
+    /// Mit Winterschlaf: Ein verpasster Tag wird aufgefangen (vorgestern gelernt, Winterschlaf im Vorrat).
     var streak: Int {
         let t = now()
         let s = state.st
-        return (s.last == CalendarKeys.dayKey(0, now: t) || s.last == CalendarKeys.dayKey(-1, now: t)) ? s.streak : 0
+        if s.last == CalendarKeys.dayKey(0, now: t) || s.last == CalendarKeys.dayKey(-1, now: t) { return s.streak }
+        if s.last == CalendarKeys.dayKey(-2, now: t), state.ex.freezes > 0 { return s.streak }
+        return 0
     }
 
     private func dayStats(_ key: String) -> DayStats { return state.ds[key] ?? DayStats() }
@@ -175,6 +182,7 @@ final class AppStore: ObservableObject, AppStoring {
         ensureLeague()
         let t = now()
         let today = CalendarKeys.dayKey(0, now: t), yesterday = CalendarKeys.dayKey(-1, now: t)
+        let twoDaysAgo = CalendarKeys.dayKey(-2, now: t)
         var up = false
         mutate { s in
             s.st.xp += n
@@ -183,7 +191,17 @@ final class AppStore: ObservableObject, AppStoring {
             s.ds[today] = d
             s.lg.xp += n
             if s.st.last != today {
-                s.st.streak = (s.st.last == yesterday) ? s.st.streak + 1 : 1
+                if s.st.last == yesterday {
+                    s.st.streak += 1
+                } else if s.st.last == twoDaysAgo, s.ex.freezes > 0, s.st.streak > 0 {
+                    // Winterschlaf: der verpasste Tag (gestern) wird gerettet, die Serie läuft weiter.
+                    s.ex.freezes -= 1
+                    s.ex.frozenDays.append(yesterday)
+                    if s.ex.frozenDays.count > 40 { s.ex.frozenDays.removeFirst(s.ex.frozenDays.count - 40) }
+                    s.st.streak += 1
+                } else {
+                    s.st.streak = 1
+                }
                 s.st.last = today
                 s.st.maxStreak = max(s.st.maxStreak, s.st.streak)
                 up = true
@@ -626,6 +644,7 @@ final class AppStore: ObservableObject, AppStoring {
         let r = chestRarity(unitID: unitID, node: node)
         mutate { $0.chests[unitID] = true }
         bonusXp(r.xp)
+        grantChestExtras(r)
         return ChestReward(rarity: r, xp: r.xp)
     }
 
@@ -646,6 +665,7 @@ final class AppStore: ObservableObject, AppStoring {
             s.claimed[Quests.key(scope, qid, now: t)] = true
         }
         bonusXp(q.reward)
+        grantChestExtras(Chests.scopeRarity(scope))
         mutate { s in
             s.st.claims += 1
             Quests.pruneClaimed(&s.claimed, now: t)

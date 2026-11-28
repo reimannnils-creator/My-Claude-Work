@@ -2,9 +2,9 @@ import Foundation
 import UserNotifications
 
 // ============================================================================
-// Erinnerungen (Notifying): tägliche Lern-Erinnerung zur gewählten Stunde und „Serie in Gefahr“ am Abend.
-// Es werden einzelne, nicht wiederholende Mitteilungen für die nächsten Tage eingeplant (Texte wechseln, heute entfällt,
-// wenn schon gelernt wurde). Jeder Aufruf von schedule() ersetzt die geplanten Mitteilungen. Alles bleibt auf dem Gerät.
+// Erinnerungen (Notifying), ehrlich und mit Rückzug: höchstens 3 tägliche Erinnerungen im Voraus; die letzte sagt offen,
+// dass sie die letzte ist. Dazu „Serie in Gefahr“ am Abend, nur wenn es etwas zu verlieren gibt. Wer die App öffnet,
+// bekommt neu geplant. Es werden einzelne, nicht wiederholende Mitteilungen eingeplant. Alles bleibt auf dem Gerät.
 // ============================================================================
 
 @MainActor
@@ -14,8 +14,10 @@ final class NotificationService: Notifying {
 
     static let dailyPrefix = "bv.daily."
     static let streakPrefix = "bv.streak."
-    /// So viele Tage im Voraus werden geplant (iOS erlaubt höchstens 64 ausstehende Mitteilungen).
-    static let daysAhead = 7
+    /// So viele Tage im Voraus wird höchstens geplant. Wer nicht kommt, bekommt höchstens drei Erinnerungen (die letzte sagt es offen).
+    static let daysAhead = 3
+    /// Ältere Versionen haben bis zu 7 Tage geplant; beim Neuplanen werden auch diese Kennungen entfernt.
+    private static let removeUpTo = 7
 
     // MARK: Erlaubnis
 
@@ -51,7 +53,7 @@ final class NotificationService: Notifying {
 
     private func reschedule(hour: Int?, streak: Int, learnedToday: Bool, name: String, now: Date = Date()) async {
         var ids: [String] = []
-        for i in 0..<Self.daysAhead { ids.append(Self.dailyPrefix + "\(i)") }
+        for i in 0..<Self.removeUpTo { ids.append(Self.dailyPrefix + "\(i)") }
         for i in 0..<3 { ids.append(Self.streakPrefix + "\(i)") }
         center.removePendingNotificationRequests(withIdentifiers: ids)
 
@@ -86,40 +88,46 @@ final class NotificationService: Notifying {
         let who = (name.isEmpty || name == "Du") ? "" : name
         let startOfToday = calendar.startOfDay(for: now)
 
-        // Tägliche Erinnerung
-        let bodies = [
-            "%@5 Minuten reichen: Eine kurze Runde Vokabeln?",
-            "Piks wartet auf dich. Eine kleine Lektion?",
-            "Kurz und täglich schlägt lang und selten. Los geht's!",
-            "Dein Wald ruft: Zeit für eine Lektion.",
-            "Ein paar Wörter heute, viel Wissen morgen.",
-            "Hol dir deine XP für heute. Es geht schnell!",
-            "Bleib dran, dein Gedächtnis dankt es dir."
-        ]
-        for i in 0..<daysAhead {
-            if i == 0 && learnedToday { continue }
-            guard let day = calendar.date(byAdding: .day, value: i, to: startOfToday),
-                  let when = calendar.date(bySettingHour: h, minute: 0, second: 0, of: day), when > now else { continue }
-            var body = bodies[(dayOfYear(day, calendar) + i) % bodies.count]
-            body = body.replacingOccurrences(of: "%@", with: who.isEmpty ? "" : who + ", ")
-            if who.isEmpty { body = body.prefix(1).uppercased() + body.dropFirst() }
-            if i == 0 && streak >= 2 { body += " Deine Serie: \(streak) Tage." }
-            out.append(Plan(id: dailyPrefix + "\(i)", date: when, title: "better/vok", body: body))
+        // „Serie in Gefahr“: nur heute Abend, nur wenn es etwas zu verlieren gibt. Ehrlich und konkret (Mitternacht), kein Drängen.
+        let dangerHour = (abs(h - 20) < 1) ? 21 : 20
+        var dangerToday = false
+        if !learnedToday, streak >= 1,
+           let when = calendar.date(bySettingHour: dangerHour, minute: 0, second: 0, of: startOfToday), when > now {
+            let body = streak == 1 ? "Dein erster Tag endet um Mitternacht. Eine Lektion macht daraus eine Serie."
+                                   : "Deine Serie von \(streak) Tagen endet um Mitternacht. Eine kurze Lektion reicht."
+            out.append(Plan(id: streakPrefix + "0", date: when, title: "Serie in Gefahr", body: body))
+            dangerToday = true
         }
 
-        // „Serie in Gefahr“: abends, nur wenn es etwas zu verlieren gibt. Heute nur, wenn noch nicht gelernt.
-        let dangerHour = (abs(h - 20) < 1) ? 21 : 20
-        for i in 0..<3 {
-            if i == 0 && (learnedToday || streak < 1) { continue }
+        // Tägliche Erinnerung mit Rückzug: höchstens `daysAhead` Tage, die letzte sagt offen, dass sie die letzte ist.
+        var days: [(i: Int, when: Date)] = []
+        for i in 0..<daysAhead {
+            if i == 0 && learnedToday { continue }
+            // Ab 18 Uhr ersetzt die Serien-Mitteilung die Erinnerung von heute, damit nicht zwei am selben Abend kommen.
+            if i == 0 && dangerToday && h >= 18 { continue }
             guard let day = calendar.date(byAdding: .day, value: i, to: startOfToday),
-                  let when = calendar.date(bySettingHour: dangerHour, minute: 0, second: 0, of: day), when > now else { continue }
-            let body: String
-            if i == 0 {
-                body = streak == 1 ? "Deine Serie ist in Gefahr! Eine Lektion rettet den einen Tag." : "Deine Serie von \(streak) Tagen ist in Gefahr! Eine kurze Lektion rettet sie."
+                  let when = calendar.date(bySettingHour: h, minute: 0, second: 0, of: day), when > now else { continue }
+            days.append((i: i, when: when))
+        }
+        let openers = [
+            "%@Piks hat Wörter für dich bereitgelegt. Fünf Minuten reichen.",
+            "Eine kurze Runde, dann hast du Ruhe. Piks wartet.",
+            "Heute nur eine Lektion. Mehr muss nicht.",
+            "%@Dein Pfad liegt da, wo du ihn gelassen hast."
+        ]
+        for (n, d) in days.enumerated() {
+            let isLast = n == days.count - 1 && days.count >= 2
+            var body: String
+            if isLast {
+                body = "Das war meine letzte Erinnerung für jetzt. Ich melde mich erst wieder, wenn du zurück bist."
+            } else if d.i == 0 && streak >= 2 {
+                body = "Deine Serie steht bei \(streak) Tagen. Fünf Minuten halten sie am Leben."
             } else {
-                body = "Hast du heute schon gelernt? Eine Lektion hält deine Serie am Leben."
+                body = openers[(dayOfYear(d.when, calendar) + d.i) % openers.count]
+                body = body.replacingOccurrences(of: "%@", with: who.isEmpty ? "" : who + ", ")
+                if who.isEmpty { body = body.prefix(1).uppercased() + body.dropFirst() }
             }
-            out.append(Plan(id: streakPrefix + "\(i)", date: when, title: "Serie in Gefahr", body: body))
+            out.append(Plan(id: dailyPrefix + "\(d.i)", date: d.when, title: "Piks", body: body))
         }
         return out
     }

@@ -225,12 +225,12 @@ extension SpeechBubble where Content == Text {
 }
 
 extension View {
-    /// Sheet im Prototyp-Stil: runde obere Ecken (30), weißer Grund, Griff.
+    /// Sheet im Prototyp-Stil: runde obere Ecken, weißer Grund, Griff.
     func bvSheetStyle(_ detents: Set<PresentationDetent> = [.medium, .large]) -> some View {
         self
             .presentationDetents(detents)
             .presentationDragIndicator(.visible)
-            .presentationCornerRadius(30)
+            .presentationCornerRadius(Theme.rL)
             .presentationBackground(Theme.snow)
     }
 

@@ -25,12 +25,25 @@ import SwiftUI
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var services: AppServices
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var piksMood: MascotMood = .idle
+    @State private var piksOverride: MascotMood? = nil
     @State private var flitzMood: MascotMood = .idle
     @State private var tip: String? = nil
     @State private var tipTask: Task<Void, Never>? = nil
 
     private var theme: WorldTheme { return WorldTheme.all[max(0, min(3, themeIndex))] }
+
+    /// Piks' Gesicht folgt der Serie: froh (heute gelernt), besorgt (gestern gelernt, heute noch nicht), schlafend (Winterschlaf wacht),
+    /// traurig (Serie gerissen). Ein Tippen schaltet kurz auf Jubel.
+    private var piksMood: MascotMood {
+        if let o = piksOverride { return o }
+        switch store.streakMood {
+        case .safe: return .happy
+        case .atRisk: return .think
+        case .sleeping: return .sleep
+        case .lost: return .sad
+        case .none: return .idle
+        }
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -71,7 +84,7 @@ import SwiftUI
                     let k = slice.count
                     Button { onAdd() } label: {
                         ZStack {
-                            Circle().fill(Color.white.opacity(0.7))
+                            Circle().fill(Theme.snow.opacity(0.7))
                             Circle().strokeBorder(theme.sc.opacity(0.6), style: StrokeStyle(lineWidth: 3, dash: [6, 5]))
                             ArtIcon.ic("plus", nd * 0.42, tint: theme.sc)
                         }
@@ -91,7 +104,7 @@ import SwiftUI
                 pageArrows(w: w, h: h)
             }
             .frame(width: w, height: h)
-            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.rL, style: .continuous))
             .contentShape(Rectangle())
             .onTapGesture { if popStepID != nil { popStepID = nil } }
             .gesture(
@@ -114,7 +127,7 @@ import SwiftUI
 
     private var header: some View {
         HStack {
-            Text("Weiter lernen").bvDisplay(24, relativeTo: .title2).foregroundStyle(theme.scD)
+            Text("Weiter lernen").bvDisplay(24, relativeTo: .title2).foregroundStyle(theme.ink)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             if pages > 1 {
@@ -129,7 +142,7 @@ import SwiftUI
                     .accessibilityElement()
                     .accessibilityLabel("Seite \(page + 1) von \(pages)")
                 } else {
-                    Text("\(page + 1)/\(pages)").bvFont(15, .heavy).foregroundStyle(theme.scD)
+                    Text("\(page + 1)/\(pages)").bvFont(15, .heavy).foregroundStyle(theme.ink)
                 }
             }
         }
@@ -150,10 +163,10 @@ import SwiftUI
 
     private func arrow(left: Bool) -> some View {
         Button { onPage(left ? -1 : 1) } label: {
-            ArtIcon.ic("caret", 20, tint: theme.scD)
+            ArtIcon.ic("caret", 20, tint: theme.ink)
                 .rotationEffect(.degrees(left ? 90 : -90))
                 .frame(width: 44, height: 44)
-                .background(Circle().fill(Color.white.opacity(0.7)))
+                .background(Circle().fill(Theme.snow.opacity(0.7)))
         }
         .buttonStyle(PressableStyle(scale: 0.9))
         .accessibilityLabel(left ? "Frühere Schritte" : "Spätere Schritte")
@@ -205,7 +218,7 @@ import SwiftUI
                     .foregroundStyle(Theme.ink)
                     .padding(.horizontal, 12).padding(.vertical, 9)
                     .frame(width: 180, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white))
+                    .background(RoundedRectangle(cornerRadius: Theme.rS, style: .continuous).fill(Theme.snow))
                     .liftSmall()
                     .offset(x: at.0 > 50 ? -50 : 50, y: -64)
                     .transition(.opacity)
@@ -261,9 +274,9 @@ import SwiftUI
                 .buttonStyle(NodePressStyle())
                 .accessibilityLabel(label)
                 if isHere {
-                    Text("Start").bvFont(13, .heavy, relativeTo: .caption).foregroundStyle(theme.scD)
+                    Text("Start").bvFont(13, .heavy, relativeTo: .caption).foregroundStyle(theme.ink)
                         .padding(.horizontal, 10).padding(.vertical, 3)
-                        .background(Capsule().fill(Color.white))
+                        .background(Capsule().fill(Theme.snow))
                         .liftSmall()
                         .offset(y: -nd * 0.72)
                         .allowsHitTesting(false)
@@ -285,7 +298,7 @@ import SwiftUI
             onLocked(step)
         } else {
             services.feedback.play(.tap)
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
+            withAnimation(.settle) {
                 popStepID = popStepID == step.id ? nil : step.id
             }
         }
@@ -293,10 +306,10 @@ import SwiftUI
 
     private func piksTapped() {
         services.feedback.play(.tap)
-        piksMood = .cheer
+        piksOverride = .cheer
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 1_300_000_000)
-            piksMood = .idle
+            piksOverride = nil
         }
     }
 
@@ -304,7 +317,7 @@ import SwiftUI
         let tot = max(1, store.nodeTotal(of: step.unit))
         let pr = Double(min(store.unitStat(step.unit).n, tot)) / Double(tot)
         return ZStack {
-            Circle().stroke(Color(hex: 0xE6E0CF), lineWidth: 7)
+            Circle().stroke(Theme.swan, lineWidth: 7)
             Circle().trim(from: 0, to: CGFloat(pr)).stroke(Theme.gold, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                 .rotationEffect(.degrees(-90))
         }
@@ -319,7 +332,8 @@ import SwiftUI
     private func popCard(step: PathStep, k: Int, w: CGFloat, h: CGFloat, nd: CGFloat) -> some View {
         let chunks = store.chunks(of: step.unit)
         let cards: [Card] = step.test ? step.unit.cards : (step.k < chunks.count ? chunks[step.k] : [])
-        let xp = step.test ? 20 : 10
+        let baseXP = step.test ? 20 : 10
+        let xp = store.boostActive ? Int((Double(baseXP) * AppStore.boostFactor).rounded()) : baseXP
         let pw = min(320, w - 24)
         let cx = w * CGFloat(PathModel.wx[k] / 100)
         let cy = h * CGFloat(PathModel.wy[k] / 100)
@@ -330,6 +344,19 @@ import SwiftUI
         return VStack(alignment: .leading, spacing: 9) {
             Text(step.unit.title).bvDisplay(21, relativeTo: .title3).foregroundStyle(.white)
             Text(sub).bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(.white.opacity(0.92))
+            if store.boostActive {
+                TimelineView(.periodic(from: Date(), by: 1)) { _ in
+                    HStack(spacing: 6) {
+                        ArtIcon.il("bolt", 20)
+                        Text(store.boostActive ? "Lichtstrahl ×1,5 · noch \(Fmt.time(seconds: store.boostSecondsLeft))" : "Lichtstrahl ist vorbei")
+                            .bvFont(14, .heavy, relativeTo: .footnote).foregroundStyle(Color(hex: 0x3F2A03))
+                            .monospacedDigit()
+                    }
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(Capsule().fill(Theme.gold))
+                }
+                .accessibilityElement(children: .combine)
+            }
             FlowLayout(spacing: 6, lineSpacing: 6) {
                 ForEach(Array(cards.prefix(3)), id: \.id) { c in
                     Text(c.a).bvFont(14, .heavy, relativeTo: .footnote).foregroundStyle(.white)
@@ -402,14 +429,14 @@ struct NodePressStyle: ButtonStyle {
 
     private var face: Color {
         switch state {
-        case .lock: return Color(hex: 0xE6E0CF)
+        case .lock: return Theme.swan
         case .done: return test ? Theme.gold : theme.sc
         case .cur: return test ? Theme.gold : theme.sc
         }
     }
     private var lip: Color {
         switch state {
-        case .lock: return Color(hex: 0xCDC4AD)
+        case .lock: return Color(light: 0xCDC4AD, dark: 0x1D221C)
         case .done, .cur: return test ? Color(hex: 0xC78A0C) : theme.scD
         }
     }

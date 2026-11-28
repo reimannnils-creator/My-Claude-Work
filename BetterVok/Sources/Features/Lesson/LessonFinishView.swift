@@ -13,11 +13,41 @@ import SwiftUI
     @EnvironmentObject private var services: AppServices
     @EnvironmentObject private var router: AppRouter
     @State private var shown = false
+    @State private var pop = false
     @State private var confetti = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sharePayload: SharePayload? = nil
 
     private var accuracy: Int {
         return result.total > 0 ? Int((Double(result.correct) / Double(result.total) * 100).rounded()) : 0
+    }
+
+    /// Überschrift im gewählten Ton: kurz, wie ein Mensch, nie dasselbe Wort für gut und schlecht.
+    private var headline: String {
+        if launch.mode == .focus { return "Sprint geschafft" }
+        let tone = store.profile.tone
+        if result.perfect {
+            switch tone {
+            case "sachlich": return "Fehlerfrei."
+            case "witzig": return "Stachelig gut. Kein einziger Fehler."
+            case "ermutigend": return "Fehlerfrei! Das war richtig stark."
+            default: return "Fehlerfrei. Läuft bei dir."
+            }
+        }
+        if accuracy >= 80 {
+            switch tone {
+            case "sachlich": return "Gut gelöst."
+            case "witzig": return "Fast ohne Stacheln im Fuß."
+            case "ermutigend": return "Starke Runde! Du wirst jeden Tag besser."
+            default: return "Starke Runde."
+            }
+        }
+        switch tone {
+        case "sachlich": return "Geschafft. Fehler stehen unter Üben."
+        case "witzig": return "Geschafft. Die Fehlerwörter bekommen Stachelbesuch."
+        case "ermutigend": return "Geschafft! Aus Fehlern wird Wissen."
+        default: return "Geschafft. Die schweren Wörter üben wir noch."
+        }
     }
 
     private var newBadges: [BadgeDef] {
@@ -30,10 +60,13 @@ import SwiftUI
                 VStack(spacing: 18) {
                     ZStack {
                         MascotView(kind: .piks, mood: result.perfect ? .cheer : .happy, width: 190)
+                            .scaleEffect(pop || reduceMotion ? 1 : 0.7)
+                            .opacity(pop || reduceMotion ? 1 : 0)
                     }
                     .padding(.top, 20)
-                    Text(launch.mode == .focus ? "Sprint geschafft!" : (result.perfect ? "Fehlerfrei!" : "Lektion geschafft!"))
+                    Text(headline)
                         .bvDisplay(32, relativeTo: .largeTitle).foregroundStyle(Theme.goldInk).multilineTextAlignment(.center)
+                        .padding(.horizontal, Space.s)
                     Text(launch.title).bvFont(16, .bold).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
 
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
@@ -56,6 +89,29 @@ import SwiftUI
                         NoticeCard(style: .info, text: result.weakAdded == 1 ? "1 Wort kommt zum Üben dazu." : "\(result.weakAdded) Wörter kommen zum Üben dazu.",
                                    detail: "Du findest sie unter Üben → Fehler üben.")
                             .frame(maxWidth: 420)
+                    }
+                    if launch.mode == .lesson || launch.mode == .test {
+                        HStack(spacing: Space.xs) {
+                            ArtIcon.il("mushroom", 30)
+                            Text("+\(result.perfect ? 2 : 1) \(result.perfect ? "Pilze" : "Pilz")").bvFont(17, .heavy).foregroundStyle(Theme.ink)
+                            Spacer()
+                            Text("\(store.pilze) gesamt").bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
+                        }
+                        .padding(Space.s)
+                        .frame(maxWidth: 420)
+                        .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.polar))
+                        .accessibilityElement(children: .combine)
+                    }
+                    if store.lastLessonBoosted && result.xp > 0 {
+                        HStack(spacing: Space.xs) {
+                            ArtIcon.il("bolt", 30)
+                            Text("Lichtstrahl: deine XP zählten ×1,5").bvFont(16, .heavy).foregroundStyle(Theme.goldInk)
+                            Spacer()
+                        }
+                        .padding(Space.s)
+                        .frame(maxWidth: 420)
+                        .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.goldL))
+                        .accessibilityElement(children: .combine)
                     }
                     if result.streakUp {
                         HStack(spacing: 10) {
@@ -86,13 +142,13 @@ import SwiftUI
                 .padding(.horizontal, 20)
                 .frame(maxWidth: .infinity)
             }
-            ConfettiView(trigger: confetti)
+            ConfettiView(trigger: confetti, count: result.perfect ? 110 : 64)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
                 ChunkyButton(wide: true, action: { proceed() }, label: { Text("Weiter") })
                 Button("Ergebnis teilen") { sharePayload = makePayload() }
-                    .bvFont(16, .heavy).foregroundStyle(Theme.blue).frame(minHeight: 44)
+                    .bvFont(16, .heavy).foregroundStyle(Theme.blueInk).frame(minHeight: 44)
             }
             .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 8)
             .frame(maxWidth: 640).frame(maxWidth: .infinity)
@@ -104,6 +160,14 @@ import SwiftUI
                 shown = true
                 services.feedback.play(result.perfect ? .levelUp : .win)
                 confetti += 1
+                withAnimation(.settle) { pop = true }
+                // Fehlerfrei bekommt eine zweite Welle: große Momente dürfen groß sein.
+                if result.perfect && !reduceMotion {
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 750_000_000)
+                        confetti += 1
+                    }
+                }
             }
         }
     }
@@ -114,7 +178,7 @@ import SwiftUI
             value()
                 .foregroundStyle(ink)
                 .frame(maxWidth: .infinity, minHeight: 56)
-                .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Color.white))
+                .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Theme.snow))
         }
         .padding(.horizontal, 3).padding(.bottom, 3)
         .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(tint))
@@ -130,11 +194,9 @@ import SwiftUI
 
     private func proceed() {
         var covers: [Cover] = []
+        // Der Serien-Bildschirm zeigt bei einem Meilenstein selbst die Truhe (die XP sind in LessonSession.finish schon vergeben).
+        // Früher kam sie hier ein zweites Mal: doppelte Truhe und doppelte XP.
         if result.streakUp { covers.append(.streak(store.streak)) }
-        if let m = launch.session.milestoneReward {
-            // Die XP sind schon gutgeschrieben (LessonSession.finish), die Truhe zeigt sie nur.
-            covers.append(.chest(ChestLaunch(rarity: m.rarity, title: "\(store.streak) Tage Serie", xp: m.xp)))
-        }
         if let lr = store.leagueResult { covers.append(.leaguePromotion(lr)) }
         if covers.isEmpty { router.dismissCover() } else { router.presentSequence(covers) }
     }

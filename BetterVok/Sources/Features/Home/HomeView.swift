@@ -1,7 +1,7 @@
 import SwiftUI
 
 // ============================================================================
-// Home: Nächster Schritt, Lernpfad-Seite (6 Plätze), Piks-Tipp, Waldpost, Heute fällig.
+// Home: der Lernpfad (6 Plätze pro Seite) mit einer schmalen Heute-Zeile darüber. Tipp, Waldpost und fällige Wörter liegen im Heute-Blatt.
 // ============================================================================
 
 @MainActor struct HomeView: View {
@@ -11,8 +11,9 @@ import SwiftUI
 
     @State private var page: Int? = nil
     @State private var popID: String? = nil
-    @State private var tip = ""
     @State private var showSamples = false
+
+    private var actions: LearnActions { return LearnActions(store: store, services: services, router: router) }
 
     var body: some View {
         Group {
@@ -23,7 +24,6 @@ import SwiftUI
             }
         }
         .sheet(isPresented: $showSamples) { SampleCoursesSheet() }
-        .onAppear { if tip.isEmpty { tip = store.tip() } }
     }
 
     // MARK: Leer
@@ -62,8 +62,9 @@ import SwiftUI
 
         return GeometryReader { geo in
             ScrollView {
-                VStack(spacing: 18) {
-                    NextStepCard(step: store.nextStep(), onGo: { runNextStep(store.nextStep(), co) })
+                VStack(spacing: Space.s) {
+                    // Ein Job pro Bildschirm: oben eine schmale Zeile, darunter der Pfad. Alles andere liegt im Heute-Blatt.
+                    TodayBar(onTap: { openToday() })
                     PathScene(slice: slice, hereIndex: here, themeIndex: th, page: pageNow, pages: pages, homePage: homeIdx, showAdd: showAdd,
                               popStepID: $popID,
                               flitzTip: { flitzTipText(all) },
@@ -73,41 +74,21 @@ import SwiftUI
                               onLocked: { locked($0) },
                               onAdd: { router.present(.upload(firstCourse: false)) },
                               onPage: { d in turnPage(d, pageNow: pageNow, pages: pages) })
-                        .frame(height: min(580, max(450, geo.size.height * 0.72)))
-                    if !tip.isEmpty { PiksTipCard(text: tip) }
-                    if store.dueCount > 0 { dueCard }
-                    WaldpostCard(onOpen: { router.present(.waldpost) })
+                        .frame(height: min(760, max(450, geo.size.height - 92)))
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 6)
-                .padding(.bottom, 24)
+                .padding(.horizontal, Space.m)
+                .padding(.top, Space.xxs)
+                .padding(.bottom, Space.l)
                 .frame(maxWidth: Theme.columnWide)
                 .frame(maxWidth: .infinity)
             }
         }
     }
 
-    private var dueCard: some View {
-        Button {
-            startDue()
-        } label: {
-            HStack(spacing: 12) {
-                ArtIcon.il("calendar", 32)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Heute fällig").bvFont(18, .heavy).foregroundStyle(Theme.ink)
-                    Text(store.dueCount == 1 ? "1 Wort wartet auf Wiederholung" : "\(store.dueCount) Wörter warten auf Wiederholung")
-                        .bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
-                }
-                Spacer()
-                ArtIcon.ic("caret", 18, tint: Theme.wolf).rotationEffect(.degrees(-90))
-            }
-            .padding(14)
-            .frame(minHeight: 64)
-            .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.snow))
-            .liftSmall()
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
+    /// Serie in Gefahr ohne Winterschlaf: die Zeile führt direkt zum Rettungsblatt, sonst zu Heute.
+    private func openToday() {
+        services.feedback.play(.tap)
+        if store.streakMood == .atRisk && store.freezes == 0 { router.sheet = .rescue } else { router.sheet = .today }
     }
 
     // MARK: Logik
@@ -126,7 +107,7 @@ import SwiftUI
         if np < 0 || np >= pages { return }
         services.feedback.play(.tap)
         popID = nil
-        withAnimation(.easeInOut(duration: 0.3)) { page = np }
+        withAnimation(.settle) { page = np }
     }
 
     private func locked(_ s: PathStep) {
@@ -143,58 +124,22 @@ import SwiftUI
             return
         }
         if let r = store.openChest(unitID: s.unit.id, node: s.k) {
-            router.present(.chest(ChestLaunch(rarity: r.rarity, title: s.unit.title, xp: r.xp)))
+            router.present(.chest(ChestLaunch(rarity: r.rarity, title: s.unit.title, xp: r.xp, extras: Chests.extras(r.rarity))))
         }
     }
 
     private func startStep(_ s: PathStep, _ co: Course) {
         popID = nil
-        if store.hearts == 0 {
-            services.feedback.play(.wrong)
-            router.toast("Keine Herzen mehr. Übe Fehler, um eins zurückzuholen.")
-            router.sheet = .stat("heart")
-            return
-        }
-        let session = store.lessonForNode(unit: s.unit, node: s.k)
-        router.present(.lesson(LessonLaunch(session: session, title: s.unit.title, courseID: co.id, unitID: s.unit.id, node: s.k, mode: s.test ? .test : .lesson)))
-    }
-
-    private func startDue() {
-        let cards = store.dueCards(limit: 12)
-        if cards.isEmpty { router.toast("Heute ist nichts fällig."); return }
-        let session = store.makeLesson(cards: cards, mode: .due)
-        router.present(.lesson(LessonLaunch(session: session, title: "Heute fällig", mode: .due)))
-    }
-
-    private func runNextStep(_ n: NextStep, _ co: Course) {
-        switch n.kind {
-        case .continueUnit:
-            if let id = n.unitID, let f = store.findUnit(id) {
-                let tot = store.nodeTotal(of: f.unit)
-                let node = max(0, min(store.unitStat(f.unit).n, tot - 1))
-                let steps = PathModel.steps(for: co, store: store)
-                if let s = steps.first(where: { !$0.chest && $0.unit.id == f.unit.id && $0.k == node }) {
-                    startStep(s, co)
-                    return
-                }
-            }
-            if let s = PathModel.steps(for: co, store: store).first(where: { !$0.chest && !$0.done }) { startStep(s, co) }
-        case .dueReview: startDue()
-        case .weakTraining:
-            let cards = Array(store.weakCards().prefix(12))
-            if cards.isEmpty { router.toast("Gerade gibt es keine schwachen Wörter."); return }
-            router.present(.lesson(LessonLaunch(session: store.makeLesson(cards: cards, mode: .weak), title: "Fehler üben", mode: .weak)))
-        case .newCourse: router.present(.upload(firstCourse: false))
-        case .readNews: router.present(.waldpost)
-        case .dailyGoal: router.present(.focus)
-        }
+        actions.startStep(s, co)
     }
 
     private static let generalTips = [
         "Fünf richtige in Folge, dann blitzt es.",
         "Truhen auf dem Weg gehen nach der halben Einheit auf.",
         "Jeden Tag ein bisschen hält die Flamme am Leben.",
-        "Im Tab Üben kannst du mit Piks sprechen."
+        "Im Tab Üben kannst du mit Piks sprechen.",
+        "Pilze gibt es für Lektionen und aus Truhen. Für \(AppStore.freezeCost) holt dir Piks einen Winterschlaf.",
+        "Aus seltenen Truhen kommt ein Lichtstrahl: Deine XP zählen kurz ×1,5."
     ]
 
     private func flitzTipText(_ all: [PathStep]) -> String {

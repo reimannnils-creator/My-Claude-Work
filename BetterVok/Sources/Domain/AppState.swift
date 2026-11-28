@@ -59,6 +59,26 @@ struct StatsState: Codable, Equatable {
     }
 }
 
+/// Neu in v2.1: Winterschlaf (Serien-Schutz), Pilze (eigene Währung), Lichtstrahl-Bonus und „schon gezeigt“-Marken.
+/// Jedes Feld hat einen Standardwert, damit ältere state.json-Dateien ohne diese Felder weiter laden.
+struct ExtraState: Codable, Equatable {
+    var pilze = 0
+    var freezes = 0                  // Winterschlaf-Vorrat
+    var frozenDays: [String] = []    // Tage, die der Winterschlaf gerettet hat ("2026-11-27")
+    var boostUntil: Double = 0       // Lichtstrahl endet (ms seit 1970); 0 = aus
+    var comebackDay = ""             // Tag, an dem „Willkommen zurück“ kam
+    var rescueDay = ""               // Tag, an dem das Rettungsblatt von selbst kam
+    init() {}
+    enum CodingKeys: String, CodingKey { case pilze, freezes, frozenDays, boostUntil, comebackDay, rescueDay }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        pilze = max(0, c.tol(.pilze, 0)); freezes = max(0, min(9, c.tol(.freezes, 0)))
+        frozenDays = c.tol(.frozenDays, [])
+        boostUntil = c.tol(.boostUntil, 0)
+        comebackDay = c.tol(.comebackDay, ""); rescueDay = c.tol(.rescueDay, "")
+    }
+}
+
 /// Profil mit lauter optionalen Feldern, damit ältere Dateien ohne neue Felder weiter laden.
 struct StoredProfile: Codable, Equatable {
     var firstName: String?
@@ -133,10 +153,11 @@ struct AppState: Codable {
     var chests: [String: Bool] = [:]       // Einheit → Truhe geöffnet
     var lg = LeagueState()
     var srs: [String: SRSEntry] = [:]      // Karte → Spaced-Repetition-Eintrag
+    var ex = ExtraState()                  // v2.1: Winterschlaf, Pilze, Lichtstrahl
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case v, ob, profile, st, courses, cur, prog, badges, ds, claimed, best, chests, lg, srs
+    enum CodingKeys: String, CodingKey { case v, ob, profile, st, courses, cur, prog, badges, ds, claimed, best, chests, lg, srs, ex
         case weakMap = "weak" }
 
     init(from decoder: Decoder) throws {
@@ -156,6 +177,7 @@ struct AppState: Codable {
         best = c.tol(.best, [:])
         chests = c.tol(.chests, [:])
         lg = c.tol(.lg, LeagueState())
+        ex = c.tol(.ex, ExtraState())
         let lossySRS: [String: Lossy<SRSEntry>] = c.tol(.srs, [:])
         var s: [String: SRSEntry] = [:]
         for (k, e) in lossySRS { if let x = e.value { s[k] = x } }

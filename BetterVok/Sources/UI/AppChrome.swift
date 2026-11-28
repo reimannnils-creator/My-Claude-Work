@@ -34,7 +34,7 @@ import SwiftUI
                     HStack(spacing: 6) {
                         Text(SubjectFlag.text(c.subj))
                             .bvFont(14, .heavy)
-                            .foregroundStyle(Theme.snow)
+                            .foregroundStyle(Color.white)
                             .padding(.horizontal, 6)
                             .frame(minWidth: 36, minHeight: 30)
                             .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(CourseTint.of(c.color).cd))
@@ -229,7 +229,7 @@ import SwiftUI
         } label: {
             HStack(spacing: 12) {
                 Text(SubjectFlag.text(c.subj))
-                    .bvFont(15, .heavy).foregroundStyle(Theme.snow)
+                    .bvFont(15, .heavy).foregroundStyle(Color.white)
                     .frame(minWidth: 44, minHeight: 36)
                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(tint.cd))
                 VStack(alignment: .leading, spacing: 2) {
@@ -256,6 +256,7 @@ import SwiftUI
     let kind: String
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var router: AppRouter
+    @EnvironmentObject private var services: AppServices
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -281,18 +282,77 @@ import SwiftUI
         }
     }
 
+    private var fireLine: String {
+        switch store.streakMood {
+        case .none: return "Noch keine Serie. Eine Lektion heute, und die Flamme brennt."
+        case .safe: return "Heute hast du schon gelernt. Die Serie läuft weiter."
+        case .atRisk: return store.freezes > 0 ? "Heute noch nicht gelernt. Der Winterschlaf schützt dich, falls es heute nichts mehr wird."
+                                               : "Heute noch nicht gelernt. Eine Lektion hält die Serie am Leben."
+        case .sleeping: return "Gestern ist ausgefallen. Der Winterschlaf fängt das auf, sobald du heute lernst."
+        case .lost(let n): return "Die Serie von \(n) Tagen ist gerissen. Eine Lektion, und du fängst neu an."
+        }
+    }
+
     private var fire: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Space.s) {
             FlameView(size: 120, lit: store.streak > 0)
             Text(store.streak == 1 ? "1 Tag in Folge" : "\(store.streak) Tage in Folge")
                 .bvDisplay(28).foregroundStyle(Theme.orangeInk)
-            Text(store.learnedToday ? "Heute hast du schon gelernt. Die Serie läuft weiter." : "Heute noch nicht gelernt. Eine Lektion hält die Serie am Leben.")
-                .bvFont(16, .bold).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
+            weekRow
+            Text(fireLine).bvFont(16, .bold).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
             if store.maxStreak > 0 {
                 Text("Längste Serie: \(store.maxStreak) \(store.maxStreak == 1 ? "Tag" : "Tage")")
                     .bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.goldInk)
             }
+            winterschlaf
         }
+    }
+
+    private var weekRow: some View {
+        HStack(spacing: Space.xs) {
+            ForEach(store.weekRow()) { d in
+                VStack(spacing: Space.xxs) {
+                    Text(d.label).bvFont(12, .heavy, relativeTo: .caption).foregroundStyle(d.today ? Theme.orangeInk : Theme.wolf)
+                    ZStack {
+                        Circle().fill(d.learned ? Theme.flame : (d.frozen ? Theme.blueB : Theme.polar)).frame(width: 30, height: 30)
+                        if d.learned { ArtIcon.ic("check", 16, tint: .white) }
+                        else if d.frozen { ArtIcon.ic("clock", 16, tint: .white) }
+                    }
+                    .overlay(Circle().strokeBorder(d.today ? Theme.flame : Color.clear, lineWidth: 2.5).frame(width: 36, height: 36))
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(d.label): \(d.learned ? "gelernt" : (d.frozen ? "vom Winterschlaf gerettet" : (d.future ? "kommt noch" : "nicht gelernt")))")
+            }
+        }
+    }
+
+    /// Winterschlaf: Vorrat, Pilze, Kauf. Die Zahlen stehen offen da.
+    private var winterschlaf: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(spacing: Space.xs) {
+                MascotView(kind: .piks, mood: store.freezes > 0 ? .sleep : .idle, width: 56)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Winterschlaf").bvFont(17, .heavy).foregroundStyle(Theme.blueInk)
+                    Text(store.freezes > 0 ? "\(store.freezes) von \(AppStore.maxFreezes) bereit. Er fängt einen verpassten Tag auf."
+                                           : "Fängt einen verpassten Tag auf. Kostet \(AppStore.freezeCost) Pilze.")
+                        .bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
+                }
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: Space.xs) {
+                ArtIcon.il("mushroom", 24)
+                Text("\(store.pilze) \(store.pilze == 1 ? "Pilz" : "Pilze")").bvFont(16, .heavy).foregroundStyle(Theme.ink)
+                Spacer()
+                if store.freezes < AppStore.maxFreezes {
+                    ChunkyButton(tone: .blue, small: true, action: { if store.buyFreeze() { services.feedback.play(.win) } else { services.feedback.play(.wrong) } },
+                                 label: { Text("Holen") })
+                        .disabled(!store.canBuyFreeze)
+                }
+            }
+            Text("Pilze gibt es für Lektionen (fehlerfrei doppelt) und aus Truhen.").bvFont(13, .bold, relativeTo: .caption).foregroundStyle(Theme.wolf)
+        }
+        .padding(Space.m)
+        .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.blueL))
     }
 
     private var xp: some View {

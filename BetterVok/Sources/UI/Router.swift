@@ -73,6 +73,8 @@ struct ChestLaunch: Identifiable {
     var awarded = true
     /// Wird beim Öffnen aufgerufen (XP vergeben usw.).
     var onOpened: (() -> Void)? = nil
+    /// Pilze und Lichtstrahl, die diese Truhe zusätzlich gibt (nur Anzeige; vergeben wird an anderer Stelle).
+    var extras: ChestExtras = .none
 }
 
 enum Cover: Identifiable {
@@ -85,6 +87,7 @@ enum Cover: Identifiable {
     case waldpost
     case chest(ChestLaunch)
     case streak(Int)
+    case comeback(Int)                  // Serie gerissen: Zahl = die alte Serie
     case leaguePromotion(LeagueResult)
     case share
 
@@ -99,6 +102,7 @@ enum Cover: Identifiable {
         case .waldpost: return "waldpost"
         case .chest(let c): return "chest-\(c.id.uuidString)"
         case .streak(let n): return "streak-\(n)"
+        case .comeback(let n): return "comeback-\(n)"
         case .leaguePromotion(let r): return "league-\(r.from)-\(r.to)-\(r.rank)"
         case .share: return "share"
         }
@@ -109,12 +113,16 @@ enum SheetRoute: Identifiable {
     case courseSwitcher
     case stat(String)                   // "fire", "xp", "heart"
     case createChoice
+    case today                          // „Heute“: Nächster Schritt, Tipp, fällige Wörter, Waldpost
+    case rescue                         // Serie in Gefahr
 
     var id: String {
         switch self {
         case .courseSwitcher: return "courses"
         case .stat(let k): return "stat-\(k)"
         case .createChoice: return "create"
+        case .today: return "today"
+        case .rescue: return "rescue"
         }
     }
 }

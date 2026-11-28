@@ -167,7 +167,7 @@ struct UploadFile: Identifiable {
                             Button {
                                 pages.removeAll { $0.id == p.id }
                             } label: {
-                                ArtIcon.ic("x", 14, tint: Theme.snow)
+                                ArtIcon.ic("x", 14, tint: Color.white)
                                     .frame(width: 26, height: 26)
                                     .background(Circle().fill(Theme.eel.opacity(0.85)))
                                     .frame(width: 44, height: 44)
@@ -178,7 +178,7 @@ struct UploadFile: Identifiable {
                             .accessibilityLabel("Seite \(idx + 1) entfernen")
                         }
                         .overlay(alignment: .bottomLeading) {
-                            Text("\(idx + 1)").bvFont(12, .heavy, relativeTo: .caption).foregroundStyle(Theme.snow)
+                            Text("\(idx + 1)").bvFont(12, .heavy, relativeTo: .caption).foregroundStyle(Color.white)
                                 .padding(.horizontal, 7).padding(.vertical, 2)
                                 .background(Capsule().fill(Theme.eel.opacity(0.8)))
                                 .padding(6)
@@ -245,7 +245,7 @@ struct UploadFile: Identifiable {
                     ForEach(languages, id: \.id) { l in Button(l.name) { dictLang = l.id } }
                 } label: {
                     Text(languages.first(where: { $0.id == dictLang })?.name ?? "Deutsch")
-                        .bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.blue)
+                        .bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.blueInk)
                         .frame(minHeight: 44)
                 }
             }

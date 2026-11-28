@@ -8,7 +8,24 @@ import UIKit
 // Kein Schwarz als Umriss; Texte sind „eel/ink“ (warmes Dunkelbraun).
 // ============================================================================
 
+extension UIColor {
+    convenience init(hex: UInt32, alpha: CGFloat = 1) {
+        self.init(red: CGFloat((hex >> 16) & 0xFF) / 255,
+                  green: CGFloat((hex >> 8) & 0xFF) / 255,
+                  blue: CGFloat(hex & 0xFF) / 255,
+                  alpha: alpha)
+    }
+}
+
 extension Color {
+    /// Eine Farbe, die sich mit Hell/Dunkel mitändert (UIColor mit dynamicProvider).
+    /// Achtung: mixed(with:) rechnet die Farbe einmal aus und folgt dem Modus danach nicht mehr. Dafür nur feste Farben nehmen.
+    init(light: UInt32, dark: UInt32) {
+        self.init(UIColor(dynamicProvider: { traits in
+            traits.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light)
+        }))
+    }
+
     init(hex: UInt32, opacity: Double = 1) {
         self.init(.sRGB,
                   red: Double((hex >> 16) & 0xFF) / 255,
@@ -34,71 +51,107 @@ extension Color {
     }
 }
 
+/// Abstandsleiter. Alle Abstände der App kommen von hier (4er-Raster).
+enum Space {
+    static let xxs: CGFloat = 4
+    static let xs: CGFloat = 8
+    static let s: CGFloat = 12
+    static let m: CGFloat = 16
+    static let l: CGFloat = 24
+    static let xl: CGFloat = 32
+}
+
+/// Darstellung: folgt dem System oder ist fest hell/dunkel. Liegt in UserDefaults, nicht im Spielstand.
+enum Appearance: Int, CaseIterable {
+    case system = 0, light = 1, dark = 2
+    static let storageKey = "bv.appearance"
+    var title: String {
+        switch self {
+        case .system: return "System"
+        case .light: return "Hell"
+        case .dark: return "Dunkel"
+        }
+    }
+    var scheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+}
+
 enum Theme {
     // Neutrale Töne
-    static let snow = Color(hex: 0xFFFFFF)
-    static let paper = Color(hex: 0xF8F5EC)
-    static let polar = Color(hex: 0xF2EEE1)
-    static let swan = Color(hex: 0xE6E0CF)
-    static let hare = Color(hex: 0xA59E88)
-    static let wolf = Color(hex: 0x686350)
-    static let eel = Color(hex: 0x3A3728)
-    static let ink = Color(hex: 0x2E2A1C)
-    static let barTrack = Color(hex: 0xE9E3D1)
+    // Hell: warmes Papier. Dunkel: Wald bei Nacht (grünlich-braun, nie reines Schwarz). Höhere Fläche = heller.
+    static let snow = Color(light: 0xFFFFFF, dark: 0x262C26)       // Karten, Sheets
+    static let paper = Color(light: 0xF8F5EC, dark: 0x171B16)      // Seitengrund
+    static let polar = Color(light: 0xF2EEE1, dark: 0x1F241E)      // zweiter Grund, Eingabefelder
+    static let swan = Color(light: 0xE6E0CF, dark: 0x364036)       // Linien, Spuren
+    static let hare = Color(light: 0xA59E88, dark: 0x8C9585)       // gedämpft, deaktiviert
+    static let wolf = Color(light: 0x686350, dark: 0xB4BAA9)       // Nebentext
+    static let eel = Color(light: 0x3A3728, dark: 0xE8E6DA)
+    static let ink = Color(light: 0x2E2A1C, dark: 0xF1EFE4)        // Haupttext
+    static let barTrack = Color(light: 0xE9E3D1, dark: 0x2F372E)
+    /// Glanz oben auf weißen Knöpfen: hell im Hellmodus, ein Hauch heller als die Karte im Dunkelmodus.
+    static let glossTop = Color(light: 0xFFFFFF, dark: 0x303830)
+    /// Kante unter weißen Knöpfen und gesperrten Elementen.
+    static let lipNeutral = Color(light: 0xD9D1BD, dark: 0x10130E)
 
     // Grün
     static let green = Color(hex: 0x23795F)
     static let greenD = Color(hex: 0x185A47)
     static let greenB = Color(hex: 0x3FA583)
     static let greenH = Color(hex: 0x79D1AE)
-    static let greenL = Color(hex: 0xDCF1E6)
-    static let greenInk = Color(hex: 0x185A47)
+    static let greenL = Color(light: 0xDCF1E6, dark: 0x1F3A2E)
+    static let greenInk = Color(light: 0x185A47, dark: 0x8FDDBD)
 
     // Blau
     static let blue = Color(hex: 0x2C7B99)
     static let blueD = Color(hex: 0x1F5F78)
     static let blueB = Color(hex: 0x7FC4DA)
-    static let blueL = Color(hex: 0xDCEDF3)
+    static let blueL = Color(light: 0xDCEDF3, dark: 0x1E3641)
     static let blueT = Color(hex: 0x3A9BBD)
-    static let blueInk = Color(hex: 0x1F5F78)
+    static let blueInk = Color(light: 0x1F5F78, dark: 0x9CD6EA)
 
     // Rot
     static let red = Color(hex: 0xC1403A)
     static let redD = Color(hex: 0x962F2A)
-    static let redL = Color(hex: 0xFBE4E0)
-    static let redInk = Color(hex: 0xA2322D)
+    static let redL = Color(light: 0xFBE4E0, dark: 0x40231F)
+    static let redInk = Color(light: 0xA2322D, dark: 0xF2958E)
     static let heart = Color(hex: 0xE0534B)
 
     // Orange
     static let orange = Color(hex: 0xB9541A)
     static let orangeD = Color(hex: 0x8F3F12)
     static let flame = Color(hex: 0xF0842B)
-    static let orangeInk = Color(hex: 0x984515)
-    static let orangeL = Color(hex: 0xFDEBD8)
+    static let orangeInk = Color(light: 0x984515, dark: 0xF5B07A)
+    static let orangeL = Color(light: 0xFDEBD8, dark: 0x43301D)
 
     // Gold
     static let gold = Color(hex: 0xEFAE22)
     static let goldD = Color(hex: 0xC78A0C)
-    static let goldInk = Color(hex: 0x76510A)
-    static let goldL = Color(hex: 0xFDF1CD)
-    static let honeyL = Color(hex: 0xFFF1C9)
+    static let goldInk = Color(light: 0x76510A, dark: 0xF0CB6A)
+    static let goldL = Color(light: 0xFDF1CD, dark: 0x40361A)
+    static let honeyL = Color(light: 0xFFF1C9, dark: 0x43391C)
 
     // Lila
     static let purple = Color(hex: 0x7A5CAB)
     static let purpleD = Color(hex: 0x5F478C)
     static let purpleB = Color(hex: 0xB49BD8)
-    static let purpleL = Color(hex: 0xECE6F7)
-    static let purpleInk = Color(hex: 0x5F478C)
+    static let purpleL = Color(light: 0xECE6F7, dark: 0x2E2640)
+    static let purpleInk = Color(light: 0x5F478C, dark: 0xC9B6EE)
 
     // Holz (Memory-Karten)
-    static let wood = Color(hex: 0xF4D9A0)
+    static let wood = Color(light: 0xF4D9A0, dark: 0x4A3A22)
     static let woodD = Color(hex: 0xC28A4F)
-    static let woodInk = Color(hex: 0x6B4A1C)
+    static let woodInk = Color(light: 0x6B4A1C, dark: 0xF0D9A8)
 
     // Schatten-Grundfarbe (warmes Braun statt Schwarz)
-    static let shadowBase = Color(red: 70.0 / 255, green: 55.0 / 255, blue: 20.0 / 255)
+    static let shadowBase = Color(light: 0x463714, dark: 0x000000)
 
-    // Radien
+    // Radien: ein System, immer .continuous (weiche Ecken wie bei Apple). XS Chips und Etiketten, S Felder, M Karten, L große Flächen.
+    static let rXS: CGFloat = 10
     static let rS: CGFloat = 14
     static let rM: CGFloat = 20
     static let rL: CGFloat = 28
@@ -193,19 +246,24 @@ struct CourseTint {
     static let all: [(id: String, name: String)] = [("green", "Grün"), ("blue", "Blau"), ("purple", "Lila"), ("orange", "Orange"), ("red", "Rot")]
 }
 
-/// Farbwelt einer Lernpfad-Landschaft (.th-0 … .th-3).
+/// Farbwelt einer Lernpfad-Landschaft (.th-0 … .th-3). Hell: Tag im Wald. Dunkel: dieselbe Landschaft bei Nacht, der Mond ersetzt die Sonne.
 struct WorldTheme {
-    let sc: Color
-    let scD: Color
+    let sc: Color      // Weg-Farbe, fest
+    let scD: Color     // dunkle Farbe für Flächen (Sprechblase), fest
+    let ink: Color     // Schrift auf dem Grund: dunkel im Hellmodus, hell im Dunkelmodus
     let bg: Color
     let path: Color
     let sun: Color
 
     static let all: [WorldTheme] = [
-        WorldTheme(sc: Color(hex: 0x2F8A62), scD: Color(hex: 0x1D5C42), bg: Color(hex: 0xE4F1DA), path: Color(hex: 0xFAF5E4), sun: Color(hex: 0xFFF1BF)),
-        WorldTheme(sc: Color(hex: 0xD4672B), scD: Color(hex: 0xA14A2A), bg: Color(hex: 0xFBE7D9), path: Color(hex: 0xFFF8EF), sun: Color(hex: 0xFFECCB)),
-        WorldTheme(sc: Color(hex: 0x2C7B99), scD: Color(hex: 0x1C5A72), bg: Color(hex: 0xDBECF2), path: Color(hex: 0xF9F6EA), sun: Color(hex: 0xFFF6D0)),
-        WorldTheme(sc: Color(hex: 0xA5476F), scD: Color(hex: 0x78304F), bg: Color(hex: 0xF4E1E9), path: Color(hex: 0xFDF6EE), sun: Color(hex: 0xFFECCC))
+        WorldTheme(sc: Color(hex: 0x2F8A62), scD: Color(hex: 0x1D5C42), ink: Color(light: 0x1D5C42, dark: 0x8FD9B5),
+                   bg: Color(light: 0xE4F1DA, dark: 0x1B2A21), path: Color(light: 0xFAF5E4, dark: 0x384538), sun: Color(light: 0xFFF1BF, dark: 0xD9C98A)),
+        WorldTheme(sc: Color(hex: 0xD4672B), scD: Color(hex: 0xA14A2A), ink: Color(light: 0xA14A2A, dark: 0xF0A878),
+                   bg: Color(light: 0xFBE7D9, dark: 0x2E2218), path: Color(light: 0xFFF8EF, dark: 0x45372B), sun: Color(light: 0xFFECCB, dark: 0xDCC08F)),
+        WorldTheme(sc: Color(hex: 0x2C7B99), scD: Color(hex: 0x1C5A72), ink: Color(light: 0x1C5A72, dark: 0x8CCBE3),
+                   bg: Color(light: 0xDBECF2, dark: 0x182830), path: Color(light: 0xF9F6EA, dark: 0x2F4048), sun: Color(light: 0xFFF6D0, dark: 0xE2D8A8)),
+        WorldTheme(sc: Color(hex: 0xA5476F), scD: Color(hex: 0x78304F), ink: Color(light: 0x78304F, dark: 0xE2A2C0),
+                   bg: Color(light: 0xF4E1E9, dark: 0x2D1D25), path: Color(light: 0xFDF6EE, dark: 0x44303A), sun: Color(light: 0xFFECCC, dark: 0xDCC4A8))
     ]
 
     static func forCourseColor(_ id: String) -> Int {

@@ -21,7 +21,7 @@ enum ChunkyTone {
     /// Kante unten (Prototyp: color-mix 64 % + dunkel). Ein warmes Dunkelbraun statt reinem Schwarz.
     var lip: Color {
         switch self {
-        case .white: return Color(hex: 0xD9D1BD)
+        case .white: return Theme.lipNeutral
         default: return base.mixed(with: Color(hex: 0x1E1A0E), by: 0.36)
         }
     }
@@ -40,7 +40,7 @@ enum ChunkyTone {
         switch self {
         case .white: return Theme.greenInk
         case .gold: return Theme.goldInk
-        default: return Theme.snow
+        default: return Color.white
         }
     }
 }
@@ -64,9 +64,9 @@ struct ChunkyButtonStyle: ButtonStyle {
 
     var body: some View {
         let pressed = configuration.isPressed && isEnabled
-        let bg: Color = isEnabled ? tone.base : Color(hex: 0xEBE6D8)
-        let lip: Color = isEnabled ? tone.lip : Color(hex: 0xD8D1BF)
-        let fg: Color = isEnabled ? tone.text : Color(hex: 0x756F5C)
+        let bg: Color = isEnabled ? tone.base : Color(light: 0xEBE6D8, dark: 0x2A312A)
+        let lip: Color = isEnabled ? tone.lip : Color(light: 0xD8D1BF, dark: 0x1B201A)
+        let fg: Color = isEnabled ? tone.text : Color(light: 0x756F5C, dark: 0x7B8476)
 
         return configuration.label
             .bvFont(small ? 17 : 19, .heavy)
@@ -84,7 +84,7 @@ struct ChunkyButtonStyle: ButtonStyle {
                         // Glanz oben
                         GeometryReader { geo in
                             Capsule()
-                                .fill(LinearGradient(colors: [Color.white.opacity(tone == .white ? 0.95 : 0.46), Color.white.opacity(tone == .white ? 0 : 0.05)],
+                                .fill(LinearGradient(colors: [(tone == .white ? Theme.glossTop : Color.white).opacity(tone == .white ? 0.95 : 0.46), (tone == .white ? Theme.glossTop : Color.white).opacity(tone == .white ? 0 : 0.05)],
                                                      startPoint: .top, endPoint: .bottom))
                                 .frame(width: geo.size.width * 0.88, height: geo.size.height * 0.44)
                                 .offset(x: geo.size.width * 0.06, y: 3)
@@ -104,7 +104,7 @@ struct ChunkyButtonStyle: ButtonStyle {
 
     private func face(_ bg: Color) -> LinearGradient {
         if tone == .white && isEnabled {
-            return LinearGradient(colors: [Color.white, Color(hex: 0xF7F3E9)], startPoint: .top, endPoint: .bottom)
+            return LinearGradient(colors: [Theme.glossTop, Theme.snow], startPoint: .top, endPoint: .bottom)
         }
         return LinearGradient(colors: [bg.mixed(with: .white, by: 0.16), bg, bg.mixed(with: Color(hex: 0x1E1A0E), by: 0.10)],
                               startPoint: .top, endPoint: .bottom)
@@ -244,11 +244,11 @@ struct PressableStyle: ButtonStyle {
 
     var body: some View {
         Button {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { isOn.toggle() }
+            withAnimation(.settleQuick) { isOn.toggle() }
         } label: {
             ZStack(alignment: .leading) {
                 Capsule().fill(isOn ? Theme.green : Theme.swan).frame(width: 58, height: 34)
-                Circle().fill(Theme.snow).frame(width: 26, height: 26)
+                Circle().fill(Color.white).frame(width: 26, height: 26)
                     .shadow(color: Theme.shadowBase.opacity(0.25), radius: 2, x: 0, y: 1)
                     .offset(x: isOn ? 28 : 4)
             }

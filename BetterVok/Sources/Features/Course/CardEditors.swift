@@ -41,7 +41,7 @@ enum CardFactory {
             }
             HStack {
                 Button(more ? "Weniger" : "Beispiel und Eselsbrücke") { withAnimation(.easeOut(duration: 0.15)) { more.toggle() } }
-                    .bvFont(14, .heavy, relativeTo: .footnote).foregroundStyle(Theme.blue).frame(minHeight: 44)
+                    .bvFont(14, .heavy, relativeTo: .footnote).foregroundStyle(Theme.blueInk).frame(minHeight: 44)
                 Spacer()
                 Button(role: .destructive, action: onDelete) {
                     HStack(spacing: 4) {
@@ -84,7 +84,7 @@ enum CardFactory {
             HStack(spacing: 10) {
                 if i.suggestion != nil, let a = onApplySuggestion {
                     Button("Vorschlag übernehmen", action: a)
-                        .bvFont(14, .heavy, relativeTo: .footnote).foregroundStyle(Theme.green).frame(minHeight: 44)
+                        .bvFont(14, .heavy, relativeTo: .footnote).foregroundStyle(Theme.greenInk).frame(minHeight: 44)
                 }
                 if let d = onDismissIssue {
                     Button("Passt so", action: d)

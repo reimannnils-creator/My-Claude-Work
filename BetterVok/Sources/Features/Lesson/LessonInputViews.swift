@@ -35,7 +35,7 @@ import SwiftUI
                     .buttonStyle(PressableStyle(scale: 0.93))
                     .accessibilityLabel("Wort anhören")
                     Button { speakSlow(c) } label: {
-                        Text("Langsam").bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.blue)
+                        Text("Langsam").bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.blueInk)
                             .padding(.horizontal, 14).frame(minHeight: 44)
                             .background(Capsule().fill(Theme.blueL))
                     }

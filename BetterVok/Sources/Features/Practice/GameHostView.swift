@@ -265,7 +265,7 @@ enum GameStyle {
             Text(stat.value).bvDisplay(24).foregroundStyle(stat.ink)
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, minHeight: 54)
-                .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Color.white))
+                .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Theme.snow))
         }
         .padding(.horizontal, 3).padding(.bottom, 3)
         .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(stat.tint))

@@ -163,7 +163,7 @@ import SwiftUI
                 } label: {
                     HStack {
                         Text(showRaw ? "Erkannten Rohtext ausblenden" : "Erkannten Rohtext anzeigen")
-                            .bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.blue)
+                            .bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.blueInk)
                         Spacer()
                         ArtIcon.ic("caret", 16, tint: Theme.blue).rotationEffect(.degrees(showRaw ? 180 : 0))
                     }

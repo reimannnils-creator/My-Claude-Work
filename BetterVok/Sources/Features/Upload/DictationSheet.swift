@@ -42,7 +42,7 @@ enum DictationHints {
             if let e = error { NoticeCard(style: .error, text: e) }
             HStack(spacing: 12) {
                 Button { toggle() } label: {
-                    ArtIcon.ic("mic", 30, tint: Theme.snow)
+                    ArtIcon.ic("mic", 30, tint: Color.white)
                         .frame(width: 72, height: 72)
                         .background(Circle().fill(dictation.isListening ? Theme.red : Theme.blue))
                         .overlay(Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 2))

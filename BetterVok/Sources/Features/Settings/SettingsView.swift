@@ -10,6 +10,7 @@ import SwiftUI
     @EnvironmentObject private var services: AppServices
     @EnvironmentObject private var router: AppRouter
 
+    @AppStorage(Appearance.storageKey) private var appearanceRaw = Appearance.system.rawValue
     @State private var ageText = ""
     @State private var confirmReset = false
     @State private var reminderNote: String? = nil
@@ -19,6 +20,7 @@ import SwiftUI
         PageScaffold(title: "Einstellungen") {
             profileGroup
             companionGroup
+            appearanceGroup
             SettingsGroup(title: "KI") {
                 NavRow(icon: "talk", title: "KI-Zentrale", detail: aiSummary) { router.push(.aiCenter) }
             }
@@ -61,6 +63,16 @@ import SwiftUI
     }
 
     // MARK: Gruppen
+
+    private var appearanceGroup: some View {
+        SettingsGroup(title: "Darstellung") {
+            LabeledField(title: "Hell, dunkel oder wie das iPad") {
+                BVSegmented(options: Appearance.allCases.map { (value: $0.rawValue, title: $0.title) }, selection: $appearanceRaw)
+            }
+            Text("Im Dunkelmodus wird der Wald zur Nacht. Die Farben bleiben, nur die Flächen werden ruhig.")
+                .bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
+        }
+    }
 
     private var profileGroup: some View {
         SettingsGroup(title: "Profil") {

@@ -1,11 +1,11 @@
-# better/vok · Komplette Zusammenfassung (Version 2, native App neu gebaut)
+# better/vok · Komplette Zusammenfassung (Version 2.1, native App)
 
-Stand: 27.11.2026 · Besitzer: Nils Reimann · Gerät: iPad Air M2 (Touch ist Pflicht)
+Stand: 28.11.2026 (v2.1: Dark Mode, Serie mit Gefühlen, Winterschlaf, Pilze, Lichtstrahl, Startbild) · Besitzer: Nils Reimann · Gerät: iPad Air M2 (Touch ist Pflicht)
 Werbespruch: **„Lerne *deinen* Schulstoff.“** · Figuren: **Piks, der Igel** (schaut nach rechts) · **Flitz, der blaue Vogel** · **Bär mit Zeitung** · **Fuchs mit Brille**
 
 ---------------------------------------------------------------------------
 ## 0. Das Wichtigste in 7 Zeilen
-1. Im Zip ist die **komplette Swift-App neu** (113 Swift-Dateien, 22.882 Zeilen), mit allen Funktionen und der exakten Grafik des HTML-Prototyps (107 SVG-Grafiken: 97 aus dem Prototyp, 10 neue für Bär und Fuchs).
+1. Im Zip ist die **komplette Swift-App neu** (119 Swift-Dateien, 23.767 Zeilen; Stand v2.1), mit allen Funktionen und der exakten Grafik des HTML-Prototyps (107 SVG-Grafiken: 97 aus dem Prototyp, 10 neue für Bär und Fuchs).
 2. **Es gibt keine .ipa von mir.** Ich habe keinen Mac und kein Xcode. GitHub startet bei dir keine Mac-Builds mehr (Zahlung fehlgeschlagen oder Ausgabenlimit erreicht). Siehe Abschnitt 9.
 3. **Der Code wurde nie auf Apple-Software kompiliert.** Was ich stattdessen geprüft habe und was nicht, steht in Abschnitt 8.
 4. Die Prüfungen haben **2 echte Fehler** gefunden, beide sind behoben.
@@ -156,11 +156,11 @@ Alternative, falls GitHub nicht zu klären ist: ein Mac mit Xcode 26, `brew inst
 
 ---------------------------------------------------------------------------
 ## 11. Bekannte Lücken (aus beiden Agenten-Berichten)
-- Kein Dark Mode (erzwingt hell). Keine Schriften Fredoka/Nunito (Systemschrift gerundet). iPad: eine zentrierte Spalte, keine Split-View.
+- Dark Mode gibt es seit v2.1, aber ich habe die dunklen Farben nie auf einem Gerät gesehen. Keine Schriften Fredoka/Nunito (Systemschrift gerundet). iPad: eine zentrierte Spalte, keine Split-View.
 - Kein Vollbild-Blitz bei 10er-Combo (nur der Combo-Stempel). Memory ohne 3D-Umdrehen.
 - Fotos lassen sich nicht zu einem bestehenden Kurs hinzufügen (jeder Upload legt einen neuen an).
 - Sprachmodus: Tippen schaltet die Aufnahme an und aus (kein Halten); Antworten kommen komplett statt gestreamt.
-- Erinnerungen höchstens 7 Tage im Voraus, neu geplant bei jedem App-Start. Liga-Gleichstand nur angenähert.
+- Erinnerungen höchstens 3 Tage im Voraus (seit v2.1), neu geplant bei jedem App-Start. Liga-Gleichstand nur angenähert.
 - Ranglisten simuliert. Keine Unit- und UI-Tests für die neue App.
 
 ---------------------------------------------------------------------------
@@ -169,3 +169,31 @@ Alternative, falls GitHub nicht zu klären ist: ein Mac mit Xcode 26, `brew inst
 2. Auf dem iPad prüfen: Modell-Download, Apple Intelligence, eigener Schlüssel, Sprachmodus, Foto-Upload mit echtem Heftfoto.
 3. Danach: signierte IPA, TestFlight.
 4. Später: Dark Mode, Fotos zu bestehendem Kurs, echte Ranglisten.
+
+---------------------------------------------------------------------------
+## 13. Version 2.1 (28.11.2026): Was ich aus deinen 19 Bildern gelernt habe
+**Deutung:** „die App“ = die native Swift-App. Ich habe Prinzipien und Abläufe übernommen, **keine** Figuren, Farben oder Grafiken von Duolingo. Piks, Waldlicht-Farben und alle Texte bleiben eigen.
+
+**Aus den Folien (5 Regeln) → in der App:**
+1. *Eine Aufgabe pro Bildschirm:* Startseite zeigt zuerst den Lernpfad. Fällige Wörter, Tagesziel und Aufgaben liegen im Blatt „Heute“ (Zeile über dem Pfad).
+2. *Ein System:* eine Abstandsleiter (`Space`), vier Radien (`Theme.rXS…rL`), alle fortlaufend gerundet, eine Bewegung (`Animation.settle`).
+3. *Bewegung, die zur Ruhe kommt:* alle Federn laufen über `settle`; mit „Bewegung reduzieren“ bleibt es still (Startbild 0,6 s statt 1,5 s, kein Zoom, keine zweite Konfetti-Welle).
+4. *Texte wie ein Mensch:* Überschrift am Lektionsende folgt dem gewählten Ton (locker, ermutigend, sachlich, witzig); „Download fehlgeschlagen“ → „Das Laden hat nicht geklappt“; zwei neue Tipps.
+5. *Die Momente, die KI auslässt:* Startbild, „Willkommen zurück“ nach gerissener Serie, Rettungsblatt am Abend, größere Feier (Piks springt rein, bei Fehlerfrei zweite Konfetti-Welle).
+
+**Aus deinen Duolingo-Bildern → eigene Umsetzung:**
+- **Dark Mode** (du nutzt ihn): dynamische Farben (`Color(light:dark:)`), Einstellung System/Hell/Dunkel (`Appearance`, Schlüssel `bv.appearance`).
+- **Serie mit Gefühl:** Piks schaut nach Serienstand (`StreakMood`: keine Serie, sicher, in Gefahr, schläft, gerissen). Serienblatt zeigt Wochenpunkte Mo–So und einen ehrlichen Satz zum Stand.
+- **Winterschlaf** (Serien-Schutz): kostet **30 Pilze**, höchstens **2** im Vorrat, fängt **genau einen** verpassten Tag auf. Mit Rettungsblatt (kommt von selbst abends, einmal pro Tag, nur bei Serie ≥ 2, ohne Winterschlaf im Vorrat und höchstens 5 Stunden vor Mitternacht; zusätzlich öffnet die Heute-Zeile es, solange die Serie in Gefahr ist und kein Winterschlaf bereitliegt).
+- **Pilze** (eigene Währung): Lektion 1, fehlerfrei 2 (Lektionen und Tests); Truhen: Wald 2, Selten 5, Episch 10, Mega 20.
+- **Lichtstrahl** (×1,5 XP): aus Truhen (Selten 10, Episch 15, Mega 20 Minuten), höchstens 30 Minuten gestapelt; Rest-Zeit steht im Pfad-Popover.
+- **Erinnerungen:** höchstens 3 Tage im Voraus (vorher 7); die letzte sagt offen, dass sie die letzte ist, bis du wieder da bist. Dazu am Abend eine Mitteilung „Serie in Gefahr“, nur wenn du eine Serie hast.
+- **Ein Fehler aus v2 behoben:** Meilenstein-Truhe und Meilenstein-XP wurden im Lektionsablauf doppelt vergeben.
+
+**Alle Zahlen sind Spielwerte, die ich frei gewählt habe** (keine Angaben von Duolingo). Du kannst sie in `AppStore+Extras.swift` und `Chests.swift` ändern.
+
+**Neue Dateien:** `Domain/AppStore+Extras.swift`, `Features/Home/LearnActions.swift`, `Features/Reward/ComebackView.swift`, `RescueSheet.swift`, `SplashView.swift`, `tools/linux_checks/run_logic.sh` (+ `logic/main.swift`).
+
+**Geprüft (Linux):** Syntax aller 119 Dateien 0 Fehler; Typprüfung von Core/Domain/AI/Services 0 Fehler; `run_logic.sh` führt die echte Domänenlogik aus (51 Einzelprüfungen: Serie, Winterschlaf, Pilze, Lichtstrahl, alter Spielstand lädt weiter, Erinnerungen).
+**Nicht geprüft:** alle neuen SwiftUI-Bildschirme (rund 13.300 Zeilen UI insgesamt) nie kompiliert; Dark-Mode-Farben nie auf einem Gerät gesehen (Kontrast ungemessen); Bewegung, Ton und Gefühl der Feier nicht erlebt; Piks-Stimmungen nur auf vorhandene Grafiken geprüft.
+**Bewusst nicht gebaut:** Widget (braucht eigenes WidgetKit-Ziel, App Group und Signierung); „Piks’ Lichtung“ (Geschichte + Aufgabe für eine Figur) als eigene Folgeaufgabe.

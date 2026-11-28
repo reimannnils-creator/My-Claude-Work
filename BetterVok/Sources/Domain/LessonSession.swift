@@ -349,7 +349,10 @@ final class LessonSession: ObservableObject, LessonRunning {
         case .mini: xp = counts ? 10 : 0
         case .focus: xp = counts ? 12 : 0
         }
+        xp = store.boostedXP(xp)       // Lichtstrahl: ×1,5, solange er läuft
         let up = xp > 0 ? store.addXp(xp) : false
+        // Pilze: eine Lektion 1, fehlerfrei 2 (nur echte Lektionen und Tests)
+        if (mode == .lesson || mode == .test) && counts { store.addPilze(perfect ? 2 : 1) }
 
         switch mode {
         case .lesson, .test:
@@ -371,6 +374,8 @@ final class LessonSession: ObservableObject, LessonRunning {
         milestoneReward = nil
         if up, store.streak > streakBefore, let r = Chests.milestone(streak: store.streak) {
             store.bonusXp(r.xp)
+            store.grantChestExtras(r)
+            store.lastMilestoneAwarded = store.streak
             milestoneReward = ChestReward(rarity: r, xp: r.xp)
         }
 

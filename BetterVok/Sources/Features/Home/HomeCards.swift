@@ -95,7 +95,7 @@ import SwiftUI
                     Text("Die Waldpost").bvDisplay(22, relativeTo: .title3).foregroundStyle(Theme.woodInk)
                     Text(summary).bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(Theme.woodInk.opacity(0.85))
                         .multilineTextAlignment(.leading)
-                    Text("Tagesbericht und Lesetext lesen").bvFont(14, .heavy, relativeTo: .footnote).foregroundStyle(Theme.green)
+                    Text("Tagesbericht und Lesetext lesen").bvFont(14, .heavy, relativeTo: .footnote).foregroundStyle(Theme.greenInk)
                 }
                 Spacer(minLength: 0)
             }

@@ -73,7 +73,7 @@ import SwiftUI
             VStack(spacing: 6) {
                 ChunkyButton(wide: true, action: { advance() }, label: { Text("Piks einrichten") })
                 Button("Später einrichten") { finish(openUpload: false, sample: false) }
-                    .bvFont(16, .heavy).foregroundStyle(Theme.blue).frame(minHeight: 44)
+                    .bvFont(16, .heavy).foregroundStyle(Theme.blueInk).frame(minHeight: 44)
             }
             .padding(.horizontal, 20).padding(.bottom, 10)
             .frame(maxWidth: 560).frame(maxWidth: .infinity)

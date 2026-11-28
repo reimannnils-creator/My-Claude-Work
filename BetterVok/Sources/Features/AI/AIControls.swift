@@ -57,7 +57,7 @@ enum EngineInfo {
                         .frame(minHeight: 44)
                 }
             case .failed(let msg):
-                NoticeCard(style: .error, text: "Download fehlgeschlagen", detail: msg)
+                NoticeCard(style: .error, text: "Das Laden hat nicht geklappt", detail: msg)
                 ChunkyButton(tone: .blue, small: true, action: { engines.download(kind) }, label: { Text("Nochmal versuchen") })
             }
         }

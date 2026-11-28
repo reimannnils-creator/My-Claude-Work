@@ -36,7 +36,7 @@ import SwiftUI
                         if feedback.heartLost {
                             Text("−1 Herz").bvFont(13, .heavy, relativeTo: .caption).foregroundStyle(Theme.redInk)
                                 .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(Capsule().fill(Color.white.opacity(0.7)))
+                                .background(Capsule().fill(Theme.snow.opacity(0.7)))
                         }
                     }
                     if !feedback.line.isEmpty {
@@ -59,7 +59,7 @@ import SwiftUI
                     }
                 }
                 .padding(12)
-                .background(RoundedRectangle(cornerRadius: Theme.rS, style: .continuous).fill(Color.white.opacity(0.7)))
+                .background(RoundedRectangle(cornerRadius: Theme.rS, style: .continuous).fill(Theme.snow.opacity(0.7)))
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Richtig ist: \(feedback.correctText)")
             }

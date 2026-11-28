@@ -104,7 +104,7 @@ import SwiftUI
         return HStack(spacing: 10) {
             ZStack {
                 Circle().fill(done ? Theme.green : (active ? Theme.goldL : Theme.polar)).frame(width: 26, height: 26)
-                if done { ArtIcon.ic("check", 14, tint: Theme.snow) }
+                if done { ArtIcon.ic("check", 14, tint: Color.white) }
                 else if active { ProgressView().scaleEffect(0.6) }
             }
             Text(title).bvFont(16, active ? .heavy : .bold).foregroundStyle(done || active ? Theme.ink : Theme.hare)

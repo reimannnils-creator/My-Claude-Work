@@ -1,0 +1,15 @@
+#!/bin/bash
+# Echter Lauf der Spiellogik unter Linux (Serie, Winterschlaf, Pilze, Lichtstrahl, alter Spielstand, Erinnerungen).
+# Baut die Attrappen als Bibliotheken in einen Temp-Ordner, kompiliert Core + Domain + NotificationService + logic/main.swift und startet es.
+set -e
+HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."; export PATH=/opt/swift/usr/bin:$PATH
+S="$ROOT/BetterVok/Sources"; W=$(mktemp -d); B=$(mktemp -d)
+cp -r "$HERE/stubs" "$W/stubs"; (cd "$W/stubs"; rm -f *.swiftmodule *.swiftdoc *.swiftsourceinfo
+  for m in Combine CoreGraphics AVFoundation Speech UserNotifications UIKit NaturalLanguage Vision ImageIO Security; do
+    swiftc -parse-as-library -emit-module -emit-library -module-name $m $m.swift -I . -o lib$m.so -swift-version 5 2>&1 | grep error || true
+  done)
+for d in Core Domain; do mkdir -p "$B/$d"; cp "$S/$d/"*.swift "$B/$d/"; done
+cp "$S/Services/NotificationService.swift" "$B/"; cp "$HERE/compat.swift" "$B/"; cp "$HERE/logic/main.swift" "$B/main.swift"
+swiftc -swift-version 5 -I "$W/stubs" -L "$W/stubs" -lCombine -lCoreGraphics -lAVFoundation -lSpeech -lUserNotifications -lUIKit -lNaturalLanguage -lVision -lImageIO -lSecurity \
+  -Xlinker -rpath -Xlinker "$W/stubs" "$B/main.swift" "$B/compat.swift" "$B/NotificationService.swift" "$B/Core/"*.swift "$B/Domain/"*.swift -o "$B/logic_test"
+"$B/logic_test"; R=$?; rm -rf "$W" "$B"; exit $R

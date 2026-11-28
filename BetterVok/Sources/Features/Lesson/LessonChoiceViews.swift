@@ -87,7 +87,7 @@ enum AskContextFactory {
                     }
                     SoftDivider()
                     Text(c.labelB).bvFont(13, .heavy, relativeTo: .caption).foregroundStyle(Theme.wolf)
-                    Text(c.card.b).bvDisplay(26, relativeTo: .title2).foregroundStyle(Theme.green)
+                    Text(c.card.b).bvDisplay(26, relativeTo: .title2).foregroundStyle(Theme.greenInk)
                         .fixedSize(horizontal: false, vertical: true)
                     exampleBlock(c, more)
                     mnemonicBlock(c, more)

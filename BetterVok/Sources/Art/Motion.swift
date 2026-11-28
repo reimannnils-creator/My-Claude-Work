@@ -4,6 +4,14 @@ import SwiftUI
 // Zeitfunktionen für Hand-Animationen (CSS cubic-bezier, Schlüsselbilder).
 // ============================================================================
 
+extension Animation {
+    /// Die eine Bewegung der App für alles, was sich einordnet (Popover, Seitenwechsel, Blätter, Karten):
+    /// setzt sich in etwa 0,6 s mit kleinem Überschwingen. Keine zweite Feder daneben.
+    static let settle = Animation.spring(response: 0.55, dampingFraction: 0.78)
+    /// Dieselbe Bewegung, nur kürzer (Schalter, Chips, kleine Dinge).
+    static let settleQuick = Animation.spring(response: 0.32, dampingFraction: 0.8)
+}
+
 enum Motion {
     /// CSS cubic-bezier(x1, y1, x2, y2) an der Stelle t (0...1).
     static func bezier(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double, _ t: Double) -> Double {

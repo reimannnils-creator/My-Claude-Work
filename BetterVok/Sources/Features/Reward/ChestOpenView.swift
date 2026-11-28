@@ -226,11 +226,38 @@ import SwiftUI
                 .frame(width: min(size.width * 0.7, 300), height: min(size.width * 0.44, 190))
             Text(launch.rarity.title + (launch.title.isEmpty ? "" : " · " + launch.title))
                 .bvFont(18, .heavy).foregroundStyle(pal.ink)
+            extrasRow
             Spacer()
             Spacer().frame(height: 70)
         }
         .padding(.horizontal, 20)
         .transition(.scale(scale: 0.6).combined(with: .opacity))
+    }
+
+    /// Pilze und Lichtstrahl, falls diese Truhe sie gibt.
+    @ViewBuilder private var extrasRow: some View {
+        let e = launch.extras
+        if e.pilze > 0 || e.boostMinutes > 0 {
+            HStack(spacing: 10) {
+                if e.pilze > 0 {
+                    HStack(spacing: 6) {
+                        ArtIcon.il("mushroom", 26)
+                        Text("+\(e.pilze) \(e.pilze == 1 ? "Pilz" : "Pilze")").bvFont(17, .heavy).foregroundStyle(Theme.ink)
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(Capsule().fill(Color.white.opacity(0.94)))
+                }
+                if e.boostMinutes > 0 {
+                    HStack(spacing: 6) {
+                        ArtIcon.il("bolt", 26)
+                        Text("Lichtstrahl ×1,5 · \(e.boostMinutes) Min.").bvFont(17, .heavy).foregroundStyle(Theme.ink)
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(Capsule().fill(Color.white.opacity(0.94)))
+                }
+            }
+            .accessibilityElement(children: .combine)
+        }
     }
 
     // MARK: Ablauf

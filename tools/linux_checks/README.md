@@ -6,5 +6,6 @@ Voraussetzung: Swift 6.x für Linux (Pfad `/opt/swift/usr/bin`), für den SVG-Te
 1. `./build_stubs.sh`   Attrappen der Apple-Frameworks bauen (Signaturen aus dem Gedächtnis nachgebaut, daher Fehlerquelle: falsche Attrappe).
 2. `./check.sh`         Typprüfung von Core, Domain, AI, Services (44 Dateien). Leere Ausgabe = keine Fehler.
 3. `./run_svgtest.sh`   Echter SVG-Parser der App gegen Chromium: alle 107 Grafiken, Pixelvergleich.
+4. `./run_logic.sh`     Führt die echte Domänenlogik aus (Serie, Winterschlaf, Pilze, Lichtstrahl, alter Spielstand, Erinnerungen): 51 Einzelprüfungen. Braucht vorher `build_stubs.sh`.
 
 Nicht abgedeckt: alle SwiftUI-Dateien (UI, Features, Art/SVGRenderer, Art/SVGView, Mascot/Chest/Flame), echte Frameworks (Speech, AVFoundation, Vision), MLX-Paket.

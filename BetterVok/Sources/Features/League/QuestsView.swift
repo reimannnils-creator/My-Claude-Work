@@ -123,7 +123,7 @@ import SwiftUI
     private func claim(_ q: QuestItem) {
         let n = store.claimQuest(q.scope, id: q.id)
         if n <= 0 { return }
-        router.present(.chest(ChestLaunch(rarity: rarity(q.scope), title: q.title, xp: n)))
+        router.present(.chest(ChestLaunch(rarity: rarity(q.scope), title: q.title, xp: n, extras: Chests.extras(rarity(q.scope)))))
     }
 }
 

@@ -5,7 +5,24 @@ import Foundation
 // und je Serien-Meilenstein (reward.js MILE). XP je Seltenheit steckt in `ChestRarity.xp` (5/10/20/40).
 // ============================================================================
 
+/// Zusätzliche Belohnungen einer Truhe (neben den XP): Pilze und Lichtstrahl-Minuten (×1,5 XP).
+struct ChestExtras: Equatable {
+    var pilze = 0
+    var boostMinutes = 0
+    static let none = ChestExtras()
+}
+
 enum Chests {
+    /// Waldtruhe: 2 Pilze. Selten: 5 Pilze, 10 Min. Lichtstrahl. Episch: 10 Pilze, 15 Min. Mega: 20 Pilze, 20 Min.
+    static func extras(_ r: ChestRarity) -> ChestExtras {
+        switch r {
+        case .wald: return ChestExtras(pilze: 2, boostMinutes: 0)
+        case .selten: return ChestExtras(pilze: 5, boostMinutes: 10)
+        case .episch: return ChestExtras(pilze: 10, boostMinutes: 15)
+        case .mega: return ChestExtras(pilze: 20, boostMinutes: 20)
+        }
+    }
+
     /// Reihenfolge im Pfad: nach Einheit-Index im Kurs (PATH_CH[i % 5]).
     static let pathRarities: [ChestRarity] = [.wald, .selten, .episch, .selten, .mega]
 

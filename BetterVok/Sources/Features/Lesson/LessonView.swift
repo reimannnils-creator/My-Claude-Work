@@ -264,7 +264,7 @@ import SwiftUI
             Text("COMBO ×\(combo)").bvDisplay(34, relativeTo: .largeTitle).foregroundStyle(Theme.blueInk)
         }
         .padding(.horizontal, 30).padding(.vertical, 20)
-        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Color.white.opacity(0.95)))
+        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.snow.opacity(0.95)))
         .lift()
         .accessibilityElement()
         .accessibilityLabel("Combo \(combo)")

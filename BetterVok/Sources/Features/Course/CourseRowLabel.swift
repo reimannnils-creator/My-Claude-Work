@@ -10,7 +10,7 @@ import SwiftUI
         let tint = CourseTint.of(course.color)
         HStack(spacing: 12) {
             Text(SubjectFlag.text(course.subj))
-                .bvFont(15, .heavy).foregroundStyle(Theme.snow)
+                .bvFont(15, .heavy).foregroundStyle(Color.white)
                 .frame(minWidth: 46, minHeight: 38)
                 .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(tint.cd))
                 .accessibilityHidden(true)

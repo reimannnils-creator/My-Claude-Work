@@ -26,7 +26,7 @@ import SwiftUI
                     VStack(spacing: 10) {
                         ForEach(Array(badges.prefix(4))) { b in BadgeRow(badge: b) }
                         Button { router.push(.badges) } label: {
-                            Text("Alle \(badges.count) Abzeichen ansehen").bvFont(16, .heavy).foregroundStyle(Theme.blue).frame(maxWidth: .infinity, minHeight: 48)
+                            Text("Alle \(badges.count) Abzeichen ansehen").bvFont(16, .heavy).foregroundStyle(Theme.blueInk).frame(maxWidth: .infinity, minHeight: 48)
                         }
                         .buttonStyle(PressableStyle(scale: 0.98))
                     }
