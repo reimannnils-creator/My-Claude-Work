@@ -30,3 +30,57 @@ workflows:
             | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)|fatal" | sort -u | head -300
     artifacts:
       - archive.log
+
+  # bettervok-shots: App-Store-Screenshots im Simulator (Startargument -BVShot <tab>, siehe ScreenshotMode.swift).
+  bettervok-shots:
+    name: better/vok Screenshots (Simulator)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Metal-Toolchain laden (Xcode 26, fuer MLX-Shader)
+        script: |
+          xcodebuild -downloadComponent MetalToolchain
+      - name: Xcode-Projekt erzeugen
+        script: |
+          brew install xcodegen
+          cd BetterVok
+          xcodegen generate
+      - name: Fuer den Simulator bauen
+        script: |
+          set -o pipefail
+          cd BetterVok
+          xcodebuild build -project BetterVok.xcodeproj -scheme BetterVok -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$CM_BUILD_DIR/dds" \
+            -skipMacroValidation -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee "$CM_BUILD_DIR/sim-build.log" \
+            | grep -E "error:|BUILD (SUCCEEDED|FAILED)|fatal" | sort -u | head -300
+      - name: Screenshots aufnehmen
+        script: |
+          APP=$(find "$CM_BUILD_DIR/dds/Build/Products" -maxdepth 2 -name "BetterVok.app" -path "*iphonesimulator*" | head -1)
+          echo "App: $APP"
+          mkdir -p "$CM_BUILD_DIR/shots"
+          xcrun simctl list devices available | grep -E "iPhone|iPad" | head -40
+          shoot() {
+            UDID=$(xcrun simctl list devices available | grep -E "$1 \(" | head -1 | grep -oE "[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}")
+            if [ -z "$UDID" ]; then echo "Kein Simulator fuer $1"; return 0; fi
+            echo "== $1 ($UDID)"
+            xcrun simctl boot "$UDID" || true
+            xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+            xcrun simctl install "$UDID" "$APP"
+            for t in learn practice league quests me; do
+              xcrun simctl terminate "$UDID" com.nilsreimann.bettervok 2>/dev/null || true
+              xcrun simctl launch "$UDID" com.nilsreimann.bettervok -BVShot "$t"
+              sleep 9
+              xcrun simctl io "$UDID" screenshot "$CM_BUILD_DIR/shots/$2-$t.png"
+            done
+            xcrun simctl shutdown "$UDID" || true
+          }
+          shoot "iPhone 17 Pro Max" iphone
+          shoot "iPad Pro 13-inch" ipad
+          ls -la "$CM_BUILD_DIR/shots"
+    artifacts:
+      - shots/*.png
+      - sim-build.log
