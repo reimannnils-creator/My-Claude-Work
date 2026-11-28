@@ -58,10 +58,18 @@ import SwiftUI
         ZStack {
             ScrollView {
                 VStack(spacing: 18) {
-                    ZStack {
+                    // Piks feiert mit der Fach-Figur (Latein → Prof. Fuchs, Englisch → Otti …)
+                    let buddy = CharacterKind.forSubject(store.course(id: launch.courseID ?? "")?.subj ?? "")
+                    HStack(alignment: .bottom, spacing: -10) {
                         MascotView(kind: .piks, mood: result.perfect ? .cheer : .happy, width: 190)
                             .scaleEffect(pop || reduceMotion ? 1 : 0.7)
                             .opacity(pop || reduceMotion ? 1 : 0)
+                        if buddy != .piks {
+                            MascotView(kind: buddy, mood: result.perfect ? .cheer : .happy, width: 118)
+                                .scaleEffect(pop || reduceMotion ? 1 : 0.5, anchor: .bottom)
+                                .opacity(pop || reduceMotion ? 1 : 0)
+                                .animation(.spring(response: 0.45, dampingFraction: 0.6).delay(0.25), value: pop)
+                        }
                     }
                     .padding(.top, 20)
                     Text(headline)
@@ -234,8 +242,7 @@ import SwiftUI
             }
             .padding(14)
             .frame(maxWidth: 420, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.snow))
-            .liftSmall()
+            .bvTile(radius: Theme.rM)
         }
     }
 }

@@ -82,8 +82,7 @@ import SwiftUI
             }
             .padding(14)
             .frame(minHeight: 64)
-            .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.snow))
-            .liftSmall()
+            .bvTile(radius: Theme.rM)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())

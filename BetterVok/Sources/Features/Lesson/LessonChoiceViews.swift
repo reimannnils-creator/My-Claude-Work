@@ -26,11 +26,10 @@ enum AskContextFactory {
             Button {
                 services.speech.speak(text, lang: lang)
             } label: {
-                ArtIcon.ic("speaker", size, tint: Theme.blue)
-                    .frame(width: 48, height: 48)
-                    .background(Circle().fill(Theme.blueL))
+                ArtIcon.ic("speaker", size, tint: .white)
+                    .frame(width: 52, height: 50)
             }
-            .buttonStyle(PressableStyle(scale: 0.9))
+            .buttonStyle(TileButtonStyle(fill: Theme.blue, border: Theme.blue, lip: Theme.blueD, radius: Theme.rS))
             .accessibilityLabel("Vorlesen")
         }
     }
@@ -40,8 +39,9 @@ enum AskContextFactory {
     let text: String
     var body: some View {
         Text(text)
-            .bvFont(15, .heavy, relativeTo: .subheadline)
-            .foregroundStyle(Theme.wolf)
+            .bvDisplay(24, relativeTo: .title2)
+            .foregroundStyle(Theme.ink)
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -94,8 +94,7 @@ enum AskContextFactory {
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: Theme.rL, style: .continuous).fill(Theme.snow))
-                .lift()
+                .bvTile(radius: Theme.rL)
 
                 if (c.card.ex ?? []).isEmpty && more == nil {
                     enrichButton(c)
@@ -182,12 +181,10 @@ enum AskContextFactory {
         case "hr":
             HStack(spacing: 14) {
                 Button { services.speech.speak(c.card.a, lang: c.tts) } label: {
-                    ArtIcon.ic("speaker", 40, tint: .white)
-                        .frame(width: 96, height: 96)
-                        .background(Circle().fill(Theme.blue))
-                        .liftSmall()
+                    ArtIcon.ic("speaker", 44, tint: .white)
+                        .frame(width: 104, height: 96)
                 }
-                .buttonStyle(PressableStyle(scale: 0.93))
+                .buttonStyle(TileButtonStyle(fill: Theme.blue, border: Theme.blue, lip: Theme.blueD, radius: Theme.rL))
                 .accessibilityLabel("Wort anhören")
                 Text("Tippe zum Anhören, dann wähle die Übersetzung.").bvFont(15, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
             }
@@ -203,16 +200,9 @@ enum AskContextFactory {
                 }
             }
         case "ba":
-            HStack {
-                Text(c.card.b).bvDisplay(32, relativeTo: .largeTitle).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
-                Spacer()
-            }
+            CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, speech: services.speech)
         default:
-            HStack {
-                Text(c.card.a).bvDisplay(32, relativeTo: .largeTitle).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                SpeakerButton(text: c.card.a, lang: c.tts)
-            }
+            CharacterPrompt(text: c.card.a, lang: c.tts, courseID: c.courseID, speech: services.speech)
         }
     }
 
@@ -220,26 +210,25 @@ enum AskContextFactory {
         let selected = draft.selected == o.id
         let isCorrect = locked && feedback != nil && o.text == feedback?.correctText
         let isWrongPick = locked && selected && !isCorrect
-        let bg: Color = isCorrect ? Theme.greenL : (isWrongPick ? Theme.redL : (selected ? Theme.blueL : Theme.snow))
-        let border: Color = isCorrect ? Theme.green : (isWrongPick ? Theme.red : (selected ? Theme.blueB : Theme.swan))
+        let state: TileState = isCorrect ? .correct : (isWrongPick ? .wrong : (selected ? .selected : (locked ? .disabled : .normal)))
+        let n = (question.opts.firstIndex(where: { $0.id == o.id }) ?? 0) + 1
         return Button {
             if locked { return }
             services.feedback.play(.select)
             draft.selected = o.id
         } label: {
-            HStack {
-                Text(o.text).bvFont(18, .heavy).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
+            HStack(spacing: 12) {
+                TileNumber(n: n, state: state)
+                Text(o.text).bvFont(18, .heavy).foregroundStyle(state.text).multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
-                if isCorrect { ArtIcon.ic("check", 22, tint: Theme.green) }
-                if isWrongPick { ArtIcon.ic("x", 22, tint: Theme.red) }
+                if isCorrect { ArtIcon.ic("check", 22, tint: Theme.greenInk) }
+                if isWrongPick { ArtIcon.ic("x", 22, tint: Theme.redInk) }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 14)
             .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(bg))
-            .overlay(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).strokeBorder(border, lineWidth: 2.5))
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressableStyle(scale: 0.98))
+        .buttonStyle(state.style)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityLabel(o.text + (isCorrect ? ", richtig" : (isWrongPick ? ", falsch" : "")))
     }
@@ -287,21 +276,17 @@ enum AskContextFactory {
         let done = matched.contains(id)
         let picked = left ? leftPick == id : rightPick == id
         let flash = wrongFlash.contains((left ? "l" : "r") + id)
-        let bg: Color = done ? Theme.greenL : (flash ? Theme.redL : (picked ? Theme.blueL : Theme.snow))
-        let border: Color = done ? Theme.green : (flash ? Theme.red : (picked ? Theme.blueB : Theme.swan))
+        let state: TileState = done ? .disabled : (flash ? .wrong : (picked ? .selected : .normal))
         return Button {
             tapped(id: id, left: left)
         } label: {
-            Text(text).bvFont(17, .heavy).foregroundStyle(done ? Theme.greenInk : Theme.ink)
+            Text(text).bvFont(17, .heavy).foregroundStyle(state.text)
                 .multilineTextAlignment(.center)
                 .padding(8)
-                .frame(maxWidth: .infinity, minHeight: 64)
-                .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(bg))
-                .overlay(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).strokeBorder(border, lineWidth: 2.5))
-                .opacity(done ? 0.7 : 1)
+                .frame(maxWidth: .infinity, minHeight: 62)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(PressableStyle(scale: 0.97))
+        .buttonStyle(state.style)
         .disabled(done)
         .accessibilityLabel(text + (done ? ", gepaart" : (picked ? ", ausgewählt" : "")))
     }

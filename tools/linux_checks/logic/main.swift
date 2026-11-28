@@ -283,5 +283,28 @@ func at(_ day: Int, _ hour: Int = 12, _ minute: Int = 0) -> Date {
     check(ExplainJudge.judge(model: "Der Genitiv zeigt die Zugehörigkeit und antwortet auf die Frage wessen.", answer: "keine Ahnung") == .no, "Erklärung ohne Inhalt: falsch")
 }
 
-MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
+@MainActor func runV4() {
+    print("17) Laden: Lichtstrahl für Pilze")
+    let s = AppStore(initialState: AppState(), persist: false)
+    s.now = { at(12, 10, 0) }
+    check(!s.canBuyBoost && !s.buyBoost(), "ohne Pilze kein Lichtstrahl")
+    s.addPilze(AppStore.boostCost * 3)
+    check(s.buyBoost() && s.boostSecondsLeft == AppStore.boostShopMinutes * 60 && s.pilze == AppStore.boostCost * 2, "1. Kauf: 15 Min., 20 Pilze weg")
+    check(s.buyBoost() && s.boostSecondsLeft == 1800, "2. Kauf verlängert auf 30 Min.")
+    check(!s.canBuyBoost && !s.buyBoost() && s.pilze == AppStore.boostCost, "voll: kein 3. Kauf, Pilze bleiben")
+    s.now = { at(12, 10, 20) }
+    check(s.canBuyBoost && s.buyBoost() && s.boostSecondsLeft == 1500, "nach 20 Min.: wieder Platz, 10 + 15 Min.")
+
+    print("18) Figuren je Fach")
+    check(CharacterKind.forSubject("la") == .fuchs && CharacterKind.forSubject("en") == .otti && CharacterKind.forSubject("ma") == .nuss, "Latein Fuchs, Englisch Otti, Mathe Nuss")
+    check(CharacterKind.forSubject("bio") == .bruno && CharacterKind.forSubject("fr") == .hoppel && CharacterKind.forSubject("Deutsch") == .baer, "Bio Bruno, Französisch Hoppel, Deutsch Bär")
+    check(CharacterKind.forSubject("xx") == .piks, "unbekanntes Fach: Piks")
+    let h = CharacterKind.helpers(for: "la")
+    check(h.first == .fuchs && h.count == 9 && !h.contains(.piks) && Set(h).count == 9, "Weg-Tiere: Fach-Figur zuerst, alle 9 ohne Piks")
+    check(CharacterKind.allCases.count == 10 && Set(CharacterKind.allCases.map { $0.artPrefix }).count == 10, "10 Figuren, eigene Dateinamen")
+    check(CharacterKind.nuss.artPrefix == "char-nuss" && CharacterKind.piks.artPrefix == "piks" && CharacterKind.flitz.artPrefix == "flitz", "Dateinamen-Schema")
+    check(Set(CharacterKind.allCases.map { $0.animationSeed }).count == 10, "jede Figur blinzelt zu eigener Zeit")
+}
+
+MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
 exit(fails == 0 ? 0 : 1)

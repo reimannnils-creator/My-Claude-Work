@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Illustrations-Icons v3 (32×32): rund, ohne Umriss, mit Tiefe wie Spielsteine:
-jede Fläche hat eine dunklere Unterkante (2 px tiefer) und einen weichen Glanz oben links.
+"""Illustrations-Icons (32×32), v4 flach: rund, ohne Umriss, flache Farben wie die Figuren:
+jede Fläche hat eine dunklere Unterkante (2 px tiefer) und einen kleinen, scharfen Glanzfleck oben links (keine Verläufe).
 Aufruf: python3 -I tools/art/icons_v3.py BetterVok/Resources/Art"""
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -14,14 +14,10 @@ class Icon:
         cid = self.uid()
         self.defs += f'<clipPath id="{cid}"><path d="{d}"/></clipPath>'
         self.body += f'<path d="{d}" fill="{dark}" transform="translate(0 {lip})"/>'
-        if light:
-            gid = self.uid()
-            self.defs += f'<linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{light}"/><stop offset="1" stop-color="{base}"/></linearGradient>'
-            self.body += f'<path d="{d}" fill="url(#{gid})"/>'
-        else:
-            self.body += f'<path d="{d}" fill="{base}"/>'
+        self.body += f'<path d="{d}" fill="{base}"/>'
         if gloss:
-            self.body += f'<g clip-path="url(#{cid})"><ellipse cx="9" cy="7" rx="13" ry="7" fill="#ffffff" opacity="{gloss * .5}"/></g>'
+            # kleiner, scharfer Glanzfleck (wie bei den Figuren), auf die Fläche geschnitten
+            self.body += f'<g clip-path="url(#{cid})"><ellipse cx="10" cy="8.5" rx="4.2" ry="2.2" transform="rotate(-32 10 8.5)" fill="#ffffff" opacity="{min(.6, gloss * 1.2):.2f}"/></g>'
     def flat(self, d, fill, extra=''): self.body += f'<path d="{d}" fill="{fill}"{extra}/>'
     def stroke(self, d, col, w): self.body += f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"/>'
     def circle(self, cx, cy, r, fill, extra=''): self.body += f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(r)}" fill="{fill}"{extra}/>'

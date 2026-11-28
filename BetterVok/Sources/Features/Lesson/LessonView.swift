@@ -82,14 +82,15 @@ import SwiftUI
                 services.feedback.play(fb.heartLost ? .heartLost : .wrong)
             }
         }
-        .confirmationDialog("Lektion abbrechen?", isPresented: $confirmQuit, titleVisibility: .visible) {
-            Button("Abbrechen und schließen", role: .destructive) {
+        .sheet(isPresented: $confirmQuit) {
+            QuitLessonSheet(progress: session.progress, onStay: { confirmQuit = false }, onQuit: {
+                confirmQuit = false
                 session.quit()
                 router.dismissCover()
-            }
-            Button("Weiter lernen", role: .cancel) {}
-        } message: {
-            Text("Der Fortschritt dieser Lektion geht verloren.")
+            })
+            .presentationDetents([.height(430)])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(Theme.rL)
         }
         .sheet(isPresented: $showFuchs) {
             FuchsSheet(mode: .ask, ctx: session.ctx, answered: session.feedback != nil)
@@ -136,7 +137,7 @@ import SwiftUI
                 }
                 .buttonStyle(PressableStyle(scale: 0.9))
                 .accessibilityLabel("Lektion schließen")
-                BVProgressBar(value: session.progress, tint: session.combo >= 5 ? Theme.blueT : Theme.greenB, height: 14)
+                BVProgressBar(value: session.progress, tint: session.combo >= 5 ? Theme.flame : Theme.greenB, height: 16)
                     .accessibilityLabel("Fortschritt der Lektion")
                 HStack(spacing: 4) {
                     ArtIcon.il("heart", 26)
@@ -152,10 +153,11 @@ import SwiftUI
             if session.combo >= 2 {
                 HStack(spacing: 4) {
                     BoltView(height: 18)
-                    Text("COMBO ×\(session.combo)").bvFont(14, .heavy, relativeTo: .footnote).foregroundStyle(Theme.blueInk)
+                    Text("\(session.combo) richtig in Folge").bvFont(14, .black, relativeTo: .footnote)
+                        .textCase(.uppercase).tracking(0.6)
+                        .foregroundStyle(session.combo >= 5 ? Theme.orangeInk : Theme.blueInk)
                 }
                 .padding(.horizontal, 12).padding(.vertical, 4)
-                .background(Capsule().fill(Theme.blueL))
                 .transition(.scale.combined(with: .opacity))
                 .accessibilityLabel("Combo: \(session.combo) richtige in Folge")
             }
@@ -223,9 +225,8 @@ import SwiftUI
                 }
                 HStack(spacing: 12) {
                     if q.t != .intro {
-                        Button("Weiß nicht") { session.skipUnknown() }
-                            .bvFont(16, .heavy).foregroundStyle(Theme.wolf)
-                            .frame(minWidth: 88, minHeight: 54)
+                        ChunkyButton(tone: .white, small: false, action: { session.skipUnknown() }, label: { Text("Weiß nicht") })
+                            .fixedSize()
                             .accessibilityHint("Zeigt die Lösung und zählt als Fehler")
                     }
                     if q.t == .match {
@@ -244,7 +245,13 @@ import SwiftUI
             .padding(.bottom, 8)
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
-            .background(Theme.paper.shadow(color: Theme.shadowBase.opacity(0.12), radius: 8, x: 0, y: -4).ignoresSafeArea(edges: .bottom))
+            .background(
+                VStack(spacing: 0) {
+                    Rectangle().fill(Theme.swan).frame(height: 2)
+                    Theme.paper
+                }
+                .ignoresSafeArea(edges: .bottom)
+            )
         }
     }
 
@@ -295,5 +302,39 @@ import SwiftUI
         .lift()
         .accessibilityElement()
         .accessibilityLabel("Combo \(combo)")
+    }
+}
+
+/// Abbrechen-Frage als eigenes Blatt: trauriger Piks, ehrlicher Satz, großer „Weiterlernen“-Knopf, „Beenden“ als Text.
+@MainActor struct QuitLessonSheet: View {
+    let progress: Double
+    var onStay: () -> Void
+    var onQuit: () -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            MascotView(kind: .piks, mood: .sad, width: 168)
+                .padding(.top, 18)
+            Text("Warte, nicht gehen!").bvDisplay(26, relativeTo: .title2).foregroundStyle(Theme.ink)
+            Text(progress > 0.05
+                 ? "Du hast schon \(Int((progress * 100).rounded())) % dieser Lektion geschafft. Wenn du jetzt aufhörst, ist dieser Fortschritt weg."
+                 : "Wenn du jetzt aufhörst, zählt diese Lektion nicht.")
+                .bvFont(16, .bold).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 8)
+            ChunkyButton(tone: .blue, wide: true, action: onStay) { Text("Weiterlernen") }
+                .padding(.top, 6)
+            Button(action: onQuit) {
+                Text("Lektion beenden").bvFont(16, .black).textCase(.uppercase).tracking(0.8)
+                    .foregroundStyle(Theme.redInk)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .buttonStyle(PressableStyle(scale: 0.97))
+        }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 12)
+        .frame(maxWidth: 520)
+        .frame(maxWidth: .infinity)
+        .background(Theme.paper.ignoresSafeArea())
     }
 }

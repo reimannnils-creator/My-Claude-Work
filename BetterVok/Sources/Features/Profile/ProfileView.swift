@@ -22,6 +22,7 @@ import SwiftUI
                         .padding(14).frame(maxWidth: .infinity).bvCard()
                 }
                 coursesSection
+                section("Die Tiere im Wald") { cast }
                 section("Abzeichen") {
                     VStack(spacing: 10) {
                         ForEach(Array(badges.prefix(4))) { b in BadgeRow(badge: b) }
@@ -71,6 +72,8 @@ import SwiftUI
             tile(icon: AnyView(ArtIcon.il("acorn", 36)), value: Fmt.n(store.xp), label: "XP gesamt") { router.sheet = .stat("xp") }
             tile(icon: AnyView(ArtIcon.tier(store.leagueTier, 36)), value: tierName, label: "Liga (simuliert)") { router.tab = .league }
             tile(icon: AnyView(ArtIcon.il("star", 36)), value: "\(got)/\(total)", label: "Abzeichen") { router.push(.badges) }
+            tile(icon: AnyView(ArtIcon.il("book", 36)), value: Fmt.n(store.lessonsDone), label: store.lessonsDone == 1 ? "Lektion" : "Lektionen") { router.push(.statistics) }
+            tile(icon: AnyView(ArtIcon.il("mushroom", 36)), value: Fmt.n(store.pilze), label: store.pilze == 1 ? "Pilz · Laden" : "Pilze · Laden") { router.push(.shop) }
         }
     }
 
@@ -79,19 +82,48 @@ import SwiftUI
             HStack(spacing: 10) {
                 icon
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(value).bvFont(21, .heavy).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(label).bvFont(12, .bold, relativeTo: .caption).foregroundStyle(Theme.wolf).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(value).bvDisplay(22).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(label).bvFont(13, .bold, relativeTo: .caption).foregroundStyle(Theme.wolf).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 0)
             }
             .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.snow))
-            .liftSmall()
+            .frame(maxWidth: .infinity, minHeight: 66, alignment: .leading)
         }
-        .buttonStyle(PressableStyle(scale: 0.97))
+        .buttonStyle(TileButtonStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(value) \(label)")
+    }
+
+    // MARK: Figuren
+
+    /// Alle Tiere mit ihrer Rolle. Tippen macht das Tier zum Lernbegleiter.
+    private var cast: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(CharacterKind.allCases) { k in
+                    let on = store.profile.companion == k
+                    Button {
+                        store.profile.companion = k
+                    } label: {
+                        VStack(spacing: 4) {
+                            MascotView(kind: k, mood: on ? .happy : .idle, width: k == .piks ? 104 : 86, animated: on)
+                                .frame(height: 84)
+                            Text(k.title).bvFont(15, .heavy).foregroundStyle(on ? Theme.blueInk : Theme.ink).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(k.role).bvFont(12, .bold, relativeTo: .caption).foregroundStyle(Theme.wolf)
+                                .multilineTextAlignment(.center).lineLimit(2).frame(height: 32, alignment: .top)
+                        }
+                        .padding(10)
+                        .frame(width: 132)
+                    }
+                    .buttonStyle(on ? TileState.selected.style : TileState.normal.style)
+                    .accessibilityLabel("\(k.title), \(k.animal): \(k.role)\(on ? ", dein Lernbegleiter" : "")")
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 2)
+            .padding(.bottom, 2)
+        }
     }
 
     // MARK: Kurse

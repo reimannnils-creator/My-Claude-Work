@@ -146,8 +146,7 @@ struct UploadFile: Identifiable {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
         .frame(minHeight: 120)
-        .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.snow))
-        .liftSmall()
+        .bvTile(radius: Theme.rM)
         .contentShape(Rectangle())
     }
 
@@ -221,8 +220,7 @@ struct UploadFile: Identifiable {
                     .accessibilityLabel("Datei \(f.name) entfernen")
                 }
                 .padding(.horizontal, 12)
-                .background(RoundedRectangle(cornerRadius: Theme.rS, style: .continuous).fill(Theme.snow))
-                .liftSmall()
+                .bvTile(radius: Theme.rS)
             }
         }
     }

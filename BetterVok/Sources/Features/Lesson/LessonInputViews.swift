@@ -27,24 +27,23 @@ import SwiftUI
             if question.t == .dictation {
                 HStack(spacing: 14) {
                     Button { services.speech.speak(c.card.a, lang: c.tts) } label: {
-                        ArtIcon.ic("speaker", 40, tint: .white)
-                            .frame(width: 96, height: 96)
-                            .background(Circle().fill(Theme.blue))
-                            .liftSmall()
+                        ArtIcon.ic("speaker", 44, tint: .white)
+                            .frame(width: 104, height: 96)
                     }
-                    .buttonStyle(PressableStyle(scale: 0.93))
+                    .buttonStyle(TileButtonStyle(fill: Theme.blue, border: Theme.blue, lip: Theme.blueD, radius: Theme.rL))
                     .accessibilityLabel("Wort anhören")
                     Button { speakSlow(c) } label: {
-                        Text("Langsam").bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.blueInk)
-                            .padding(.horizontal, 14).frame(minHeight: 44)
-                            .background(Capsule().fill(Theme.blueL))
+                        HStack(spacing: 6) {
+                            MascotView(kind: .tilda, mood: .idle, width: 30, animated: false, autoBlink: false)
+                            Text("Langsam").bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.blueInk)
+                        }
+                        .padding(.horizontal, 12).frame(minHeight: 56)
                     }
-                    .buttonStyle(PressableStyle(scale: 0.95))
+                    .buttonStyle(TileButtonStyle(fill: Theme.blueL, border: Theme.blueB, radius: Theme.rM))
                 }
                 Text("Schreibe, was du hörst.").bvFont(15, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
             } else {
-                Text(c.card.b).bvDisplay(32, relativeTo: .largeTitle).foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+                CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, speech: services.speech)
             }
             BVField(placeholder: "Deine Antwort", text: $draft.typed, capitalization: .never, autocorrect: false, autoFocus: question.t == .type) {
                 if !locked { onSubmit() }
@@ -66,10 +65,8 @@ import SwiftUI
                     } label: {
                         Text(k).bvFont(20, .heavy).foregroundStyle(Theme.ink)
                             .frame(width: 44, height: 44)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.snow))
-                            .liftSmall()
                     }
-                    .buttonStyle(PressableStyle(scale: 0.92))
+                    .buttonStyle(TileButtonStyle(radius: Theme.rS))
                     .accessibilityLabel("Sonderzeichen \(k)")
                 }
             }
@@ -114,17 +111,24 @@ private struct BankToken: Identifiable, Equatable {
         let prompt = ex.count > 1 && !ex[1].isEmpty ? ex[1] : c.card.b
         return VStack(alignment: .leading, spacing: 16) {
             QuestionTitle(text: "Baue den Satz auf \(c.labelA)")
-            Text(prompt).bvDisplay(26, relativeTo: .title2).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+            CharacterPrompt(text: prompt, lang: nil, courseID: c.courseID, size: 24, speech: services.speech)
 
             FlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(placed) { t in
                     chip(t.text, filled: true) { remove(t) }
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.polar))
-            .overlay(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).strokeBorder(Theme.swan, lineWidth: 2))
+            .frame(maxWidth: .infinity, minHeight: 118, alignment: .topLeading)
+            .padding(.vertical, 4)
+            .background(alignment: .top) {
+                // Schreiblinien wie im Heft: die Wörter landen auf den Linien
+                VStack(spacing: 0) {
+                    Color.clear.frame(height: 58)
+                    Rectangle().fill(Theme.swan).frame(height: 2)
+                    Color.clear.frame(height: 56)
+                    Rectangle().fill(Theme.swan).frame(height: 2)
+                }
+            }
             .accessibilityLabel("Dein Satz: " + (placed.isEmpty ? "noch leer" : placed.map { $0.text }.joined(separator: " ")))
 
             FlowLayout(spacing: 8, lineSpacing: 8) {
@@ -143,14 +147,12 @@ private struct BankToken: Identifiable, Equatable {
             services.feedback.play(.select)
             action()
         } label: {
-            Text(text).bvFont(18, .heavy).foregroundStyle(Theme.ink)
+            Text(text).bvFont(18, .heavy).foregroundStyle(locked ? Theme.wolf : Theme.ink)
                 .padding(.horizontal, 14)
-                .frame(minHeight: 48)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(filled ? Theme.blueL : Theme.snow))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(filled ? Theme.blueB : Theme.swan, lineWidth: 2))
+                .frame(minHeight: 46)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(PressableStyle(scale: 0.95))
+        .buttonStyle(TileButtonStyle(radius: Theme.rS))
     }
 
     private func setup(_ c: EnrichedCard) {
@@ -211,20 +213,24 @@ private struct BankToken: Identifiable, Equatable {
     private func content(_ c: EnrichedCard) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             QuestionTitle(text: "Sag es auf \(c.labelA)")
-            Text(c.card.b).bvDisplay(32, relativeTo: .largeTitle).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+            CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, speech: services.speech)
             Text("Tippe auf das Mikrofon und sprich. Nochmal tippen beendet die Aufnahme.")
                 .bvFont(15, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
 
             VStack(spacing: 12) {
                 LevelWaveView(level: dictation.level, active: dictation.isListening)
                 Button { toggle(c) } label: {
-                    ArtIcon.ic("mic", 34, tint: .white)
-                        .frame(width: 84, height: 84)
-                        .background(Circle().fill(dictation.isListening ? Theme.red : Theme.blue))
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 2))
-                        .liftSmall()
+                    HStack(spacing: 10) {
+                        ArtIcon.ic("mic", 26, tint: dictation.isListening ? .white : Theme.blue)
+                        Text(dictation.isListening ? "Fertig gesprochen" : "Tippen und sprechen")
+                            .bvFont(17, .black).textCase(.uppercase).tracking(0.6)
+                            .foregroundStyle(dictation.isListening ? Color.white : Theme.blueInk)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 64)
                 }
-                .buttonStyle(PressableStyle(scale: 0.92))
+                .buttonStyle(dictation.isListening
+                             ? TileButtonStyle(fill: Theme.red, border: Theme.red, lip: Theme.redD)
+                             : TileButtonStyle())
                 .disabled(locked)
                 .accessibilityLabel(dictation.isListening ? "Aufnahme beenden" : "Aufnahme starten")
             }
@@ -251,8 +257,7 @@ private struct BankToken: Identifiable, Equatable {
                         .bvFont(12, .bold, relativeTo: .caption).foregroundStyle(Theme.hare)
                 }
                 .padding(14)
-                .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.snow))
-                .liftSmall()
+                .bvTile(radius: Theme.rM)
             }
         }
         .onDisappear { if dictation.isListening { _ = dictation.stop() } }

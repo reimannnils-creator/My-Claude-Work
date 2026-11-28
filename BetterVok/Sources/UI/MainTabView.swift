@@ -57,6 +57,7 @@ import SwiftUI
         case .newCourse: NewCourseView()
         case .bulkPaste(let id): BulkPasteView(courseID: id)
         case .dataTools: DataToolsView()
+        case .shop: ShopView()
         }
     }
 

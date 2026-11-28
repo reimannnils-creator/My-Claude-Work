@@ -110,13 +110,15 @@ import SwiftUI
 
     private var welcome: some View {
         VStack(spacing: 14) {
-            MascotView(kind: .piks, mood: .idle, width: 260)
+            MascotView(kind: .piks, mood: .happy, width: 250)
                 .padding(.top, 8)
-            (Text("Lerne ") + Text("deinen").foregroundColor(Theme.green) + Text(" Schulstoff."))
+            CastLineup(kinds: [.fuchs, .otti, .nuss, .bruno, .hoppel], size: 66)
+                .padding(.top, -6)
+            (Text("Lerne ") + Text("deinen").foregroundColor(Theme.greenInk) + Text(" Schulstoff."))
                 .bvDisplay(34, relativeTo: .largeTitle)
                 .foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.center)
-            Text("Fotografiere deine Vokabellisten und Merkzettel. Piks macht daraus einen Kurs mit Lektionen, Spielen, Serie und Liga.")
+            Text("Fotografiere deine Vokabellisten und Merkzettel. Piks und seine Freunde aus dem Wald machen daraus einen Kurs mit Lektionen, Spielen, Rollenspielen, Serie und Liga.")
                 .bvFont(17, .bold).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
@@ -258,8 +260,7 @@ import SwiftUI
             }
             .padding(14)
             .frame(minHeight: 84)
-            .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.snow))
-            .lift()
+            .bvTile(radius: Theme.rM)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())

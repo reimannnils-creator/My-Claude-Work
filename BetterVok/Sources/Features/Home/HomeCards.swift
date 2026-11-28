@@ -51,8 +51,7 @@ import SwiftUI
             }
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: Theme.rL, style: .continuous).fill(Theme.snow))
-        .lift()
+        .bvTile(radius: Theme.rL)
         .accessibilityElement(children: .contain)
     }
 }

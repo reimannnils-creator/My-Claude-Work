@@ -50,8 +50,7 @@ import SwiftUI
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.snow))
-            .liftSmall()
+            .bvTile(radius: Theme.rM)
         }
     }
 }

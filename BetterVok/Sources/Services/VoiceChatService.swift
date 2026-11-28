@@ -1107,6 +1107,12 @@ final class VoiceChatService: ObservableObject, VoiceChatting {
         case .flitz: return "Flitz, ein flinker blauer Vogel, der Tempo und Spiele liebt"
         case .baer: return "Bär Waldpost, ein ruhiger Bär, der gern Geschichten und Zeitungstexte erzählt"
         case .fuchs: return "Prof. Fuchs, ein kluger Fuchs mit Brille, der erklärt, warum etwas so ist"
+        case .nuss: return "Nuss, ein flinkes Eichhörnchen, das gern zählt, rechnet und Nüsse sortiert"
+        case .bruno: return "Bruno Biber, ein neugieriger Forscher mit Helm und Lupe, der Dinge genau untersucht"
+        case .otti: return "Otti Otter, ein höflicher Otter, der gern Tee trinkt und Englisch spricht"
+        case .rocco: return "Rocco, ein verschmitzter Waschbär, der Spiele und Rollenspiele leitet"
+        case .tilda: return "Tilda, eine geduldige Schildkröte, die alles in Ruhe wiederholt"
+        case .hoppel: return "Hoppel, ein Hase mit Kopfhörern, der genau hinhört und auf die Aussprache achtet"
         }
     }
 

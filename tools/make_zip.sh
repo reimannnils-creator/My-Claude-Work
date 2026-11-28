@@ -7,7 +7,7 @@ cp BetterVok/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png "$D/app-
 cp docs/ZUSAMMENFASSUNG.md "$D/ZUSAMMENFASSUNG.md"
 cp -r BetterVok "$D/BetterVok"
 mkdir -p "$D/docs" "$D/tools" "$D/.github/workflows"
-cp docs/CONTRACT_V2.md docs/AGENT_*_REPORT.md docs/CONTRACT_CHANGES.md "$D/docs/" 2>/dev/null || true
+cp docs/CONTRACT_V2.md docs/AGENT_*_REPORT.md docs/CONTRACT_CHANGES.md docs/REFERENZ_DUOLINGO.md "$D/docs/" 2>/dev/null || true
 cp tools/*.py tools/*.js tools/*.sh "$D/tools/" 2>/dev/null || true
 cp -r tools/linux_checks tools/agent_a_tests tools/art tools/sound "$D/tools/" 2>/dev/null || true
 cp .github/workflows/bettervok-ipa.yml "$D/.github/workflows/"

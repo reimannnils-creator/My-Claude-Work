@@ -38,6 +38,7 @@ import SwiftUI
                 }
                 group(week)
                 monthCard(month)
+                shopCard
             }
             .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 24)
             .bvColumn(Theme.column)
@@ -120,6 +121,25 @@ import SwiftUI
         .accessibilityElement(children: .contain)
     }
 
+    /// Weg zum Pilz-Laden.
+    private var shopCard: some View {
+        Button { router.push(.shop) } label: {
+            HStack(spacing: 12) {
+                MascotView(kind: .nuss, mood: .idle, width: 64, animated: false)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Pilz-Laden").bvDisplay(20, relativeTo: .title3).foregroundStyle(Theme.ink)
+                    Text("\(store.pilze) \(store.pilze == 1 ? "Pilz" : "Pilze") · Winterschlaf und Lichtstrahl").bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
+                }
+                Spacer(minLength: 0)
+                ArtIcon.ic("caret", 18, tint: Theme.hare).rotationEffect(.degrees(-90))
+            }
+            .padding(14)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(TileButtonStyle())
+        .accessibilityLabel("Pilz-Laden öffnen, \(store.pilze) Pilze")
+    }
+
     private func claim(_ q: QuestItem) {
         let n = store.claimQuest(q.scope, id: q.id)
         if n <= 0 { return }
@@ -151,14 +171,12 @@ import SwiftUI
 
     var body: some View {
         HStack(spacing: 12) {
-            ZStack {
-                Circle().fill(item.done ? Theme.goldL : Theme.polar)
-                ArtIcon.il(ArtNames.safeIL(item.icon), 28)
-            }
-            .frame(width: 48, height: 48)
+            ArtIcon.il(ArtNames.safeIL(item.icon), 40)
+                .frame(width: 48, height: 48)
             VStack(alignment: .leading, spacing: 5) {
                 Text(item.title).bvFont(16, .heavy).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
-                BVProgressBar(value: Double(item.val) / Double(max(1, item.goal)), tint: item.done ? Theme.gold : Theme.greenB, height: 10)
+                BVProgressBar(value: Double(item.val) / Double(max(1, item.goal)), tint: item.done ? Theme.gold : Theme.greenB, height: 18,
+                              label: "\(min(item.val, item.goal)) / \(item.goal)")
                 Text(detail).bvFont(12, .bold, relativeTo: .caption).foregroundStyle(Theme.wolf)
             }
             chest

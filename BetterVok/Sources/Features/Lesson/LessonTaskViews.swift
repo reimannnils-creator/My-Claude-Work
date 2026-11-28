@@ -291,8 +291,7 @@ import SwiftUI
                     }
                 }
                 .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.snow))
-                .liftSmall()
+                .bvTile(radius: 14)
             }
         }
     }

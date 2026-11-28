@@ -32,6 +32,9 @@ extension AppStore {
     static let maxFreezes = 2
     static let boostFactor = 1.5
     static let boostCapSeconds = 30 * 60
+    /// Laden: Lichtstrahl (15 Minuten ×1,5 XP) für Pilze.
+    static let boostCost = 20
+    static let boostShopMinutes = 15
 
     // MARK: Zahlen
 
@@ -123,6 +126,21 @@ extension AppStore {
             s.ex.pilze -= AppStore.freezeCost
             s.ex.freezes += 1
         }
+        return true
+    }
+
+    // MARK: Laden
+
+    /// Lichtstrahl kaufen geht, wenn genug Pilze da sind und noch Platz bis zur 30-Minuten-Grenze ist.
+    var canBuyBoost: Bool {
+        return state.ex.pilze >= AppStore.boostCost && boostSecondsLeft <= AppStore.boostCapSeconds - AppStore.boostShopMinutes * 60
+    }
+
+    @discardableResult
+    func buyBoost() -> Bool {
+        guard canBuyBoost else { return false }
+        mutate { $0.ex.pilze -= AppStore.boostCost }
+        startBoost(minutes: AppStore.boostShopMinutes)
         return true
     }
 

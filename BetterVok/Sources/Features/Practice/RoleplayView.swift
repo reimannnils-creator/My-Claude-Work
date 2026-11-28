@@ -21,31 +21,31 @@ struct RoleplayScenario: Identifiable, Equatable {
 
     static let all: [RoleplayScenario] = [
         RoleplayScenario(id: "cafe", title: "Im Café in London", setting: "Ein kleines Café in Camden, morgens.", role: "freundlicher Barista Sam",
-                         character: .flitz, lang: "en-GB", langName: "Englisch",
+                         character: .otti, lang: "en-GB", langName: "Englisch",
                          goals: ["Begrüße und bestelle ein Getränk", "Frag nach dem Preis", "Bestelle etwas zu essen dazu", "Bezahle und verabschiede dich"],
                          opening: "Good morning! What can I get you today?", subjects: ["en"]),
         RoleplayScenario(id: "airport", title: "Am Flughafen", setting: "Check-in-Schalter am Flughafen Heathrow.", role: "Mitarbeiterin am Check-in",
-                         character: .fuchs, lang: "en-GB", langName: "Englisch",
+                         character: .flitz, lang: "en-GB", langName: "Englisch",
                          goals: ["Zeig, wohin du fliegst", "Beantworte die Frage zum Gepäck", "Wähle einen Sitzplatz", "Frag nach dem Gate"],
                          opening: "Hello! Can I see your passport, please? Where are you flying today?", subjects: ["en"]),
         RoleplayScenario(id: "newkid", title: "Neue Mitschülerin", setting: "Erster Schultag, Pause auf dem Schulhof in Manchester.", role: "neue Mitschülerin Emma",
-                         character: .piks, lang: "en-GB", langName: "Englisch",
+                         character: .hoppel, lang: "en-GB", langName: "Englisch",
                          goals: ["Stell dich vor", "Frag nach ihren Hobbys", "Erzähl von deinem Lieblingsfach", "Verabrede dich für die Pause morgen"],
                          opening: "Hi! I'm Emma, I'm new here. Do you know where the canteen is?", subjects: ["en"]),
         RoleplayScenario(id: "forum", title: "Auf dem Forum Romanum", setting: "Rom, 50 v. Chr., Marktstand auf dem Forum.", role: "Händler Marcus (spricht einfaches Latein, hilft auf Deutsch)",
-                         character: .baer, lang: "it-IT", langName: "Latein",
+                         character: .fuchs, lang: "it-IT", langName: "Latein",
                          goals: ["Grüße auf Latein (salve)", "Frag, was er verkauft", "Nenne eine Zahl oder Menge", "Verabschiede dich (vale)"],
                          opening: "Salve, amice! Quid emere vis? (Hallo, Freund! Was willst du kaufen?)", subjects: ["la"]),
         RoleplayScenario(id: "boulangerie", title: "À la boulangerie", setting: "Bäckerei in Paris.", role: "Bäckerin Madame Petit",
-                         character: .flitz, lang: "fr-FR", langName: "Französisch",
+                         character: .hoppel, lang: "fr-FR", langName: "Französisch",
                          goals: ["Grüße höflich", "Bestelle ein Baguette und ein Croissant", "Frag nach dem Preis", "Bedanke dich"],
                          opening: "Bonjour ! Qu'est-ce que je vous sers ?", subjects: ["fr"]),
         RoleplayScenario(id: "mercado", title: "En el mercado", setting: "Markt in Madrid.", role: "Obsthändler Pablo",
-                         character: .flitz, lang: "es-ES", langName: "Spanisch",
+                         character: .rocco, lang: "es-ES", langName: "Spanisch",
                          goals: ["Grüße", "Frag nach Äpfeln", "Frag nach dem Preis", "Verabschiede dich"],
                          opening: "¡Hola! ¿Qué te pongo hoy?", subjects: ["es"]),
         RoleplayScenario(id: "zeitzeuge", title: "Interview mit einer Römerin", setting: "Du bist Reporter und triffst Livia im alten Rom.", role: "Römerin Livia (antwortet auf Deutsch)",
-                         character: .fuchs, lang: "de-DE", langName: "Deutsch",
+                         character: .bruno, lang: "de-DE", langName: "Deutsch",
                          goals: ["Frag nach ihrem Alltag", "Frag nach Schule und Lernen", "Frag nach dem Essen", "Bedanke dich für das Interview"],
                          opening: "Salve! Ich bin Livia. Du willst wissen, wie wir in Rom leben? Frag mich!", subjects: []),
         RoleplayScenario(id: "erklaer", title: "Erklär es dem Bären", setting: "Bär versteht ein Thema aus deinem Kurs nicht. Du erklärst es ihm.", role: "neugieriger Bär, der nachfragt",
@@ -226,8 +226,7 @@ struct RoleplayLine: Identifiable, Equatable {
                             Spacer(minLength: 0)
                         }
                         .padding(12)
-                        .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.snow))
-                        .liftSmall()
+                        .bvTile(radius: Theme.rM)
                     }
                     .buttonStyle(PressableStyle(scale: 0.98))
                     .disabled(!services.engines.hasUsableEngine)

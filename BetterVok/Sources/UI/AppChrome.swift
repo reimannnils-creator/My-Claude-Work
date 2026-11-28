@@ -16,7 +16,13 @@ import SwiftUI
             Spacer(minLength: 4)
             HStack(spacing: 2) {
                 statButton("fire", icon: "flame", value: store.streak, off: store.streak == 0, color: Theme.orangeInk, label: "Serie: \(store.streak) Tage")
-                statButton("xp", icon: "acorn", value: store.xp, off: false, color: Theme.goldInk, label: "XP gesamt: \(store.xp)")
+                Button {
+                    router.push(.shop)
+                } label: {
+                    StatBadge(icon: "mushroom", value: Fmt.n(store.pilze), color: Theme.redInk, gray: false)
+                }
+                .buttonStyle(PressableStyle(scale: 0.94))
+                .accessibilityLabel("Pilze: \(store.pilze), Laden öffnen")
                 statButton("heart", icon: "heart", value: store.hearts, off: store.hearts == 0, color: Theme.redInk, label: "Herzen: \(store.hearts)")
             }
         }
@@ -43,12 +49,10 @@ import SwiftUI
                         ArtIcon.ic("caret", 18, tint: Theme.wolf)
                     }
                     .padding(.leading, 6)
-                    .padding(.trailing, 12)
-                    .frame(minHeight: 46)
-                    .background(Capsule().fill(Theme.snow))
-                    .liftSmall()
+                    .padding(.trailing, 10)
+                    .frame(minHeight: 44)
                 }
-                .buttonStyle(PressableStyle(scale: 0.96))
+                .buttonStyle(TileButtonStyle(radius: Theme.rS))
                 .accessibilityLabel("Kurs wechseln, jetzt: \(c.title)")
             } else {
                 HStack(spacing: 0) {
@@ -98,9 +102,11 @@ import SwiftUI
         .frame(maxWidth: Theme.columnWide)
         .frame(maxWidth: .infinity)
         .background(
-            Theme.snow
-                .shadow(color: Theme.shadowBase.opacity(0.22), radius: 12, x: 0, y: -6)
-                .ignoresSafeArea(edges: .bottom)
+            VStack(spacing: 0) {
+                Rectangle().fill(Theme.swan).frame(height: 2)
+                Theme.snow
+            }
+            .ignoresSafeArea(edges: .bottom)
         )
     }
 
@@ -121,14 +127,19 @@ import SwiftUI
                 }
                 Text(t.title)
                     .bvFont(12, .heavy, relativeTo: .caption)
-                    .foregroundStyle(selected ? Theme.ink : Theme.wolf)
+                    .foregroundStyle(selected ? Theme.blueInk : Theme.wolf)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
             .frame(maxWidth: 80)
             .frame(maxWidth: .infinity)
             .frame(height: 60)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(selected ? Theme.goldL : Color.clear))
+            .background(
+                RoundedRectangle(cornerRadius: Theme.rM, style: .continuous)
+                    .fill(selected ? Theme.blueL : Color.clear)
+                    .overlay(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous)
+                        .strokeBorder(selected ? Theme.blueB : Color.clear, lineWidth: Theme.border))
+            )
             .overlay(alignment: .topTrailing) {
                 if hasDot {
                     Circle().fill(Theme.heart).frame(width: 12, height: 12)

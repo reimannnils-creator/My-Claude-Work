@@ -42,6 +42,7 @@ enum Route: Hashable {
     case newCourse
     case bulkPaste(String)              // Kurs-ID
     case dataTools
+    case shop                           // v4: Pilz-Laden
 }
 
 /// Eine gestartete Lektion (Sitzung + Herkunft, damit nach dem Abschluss der Fortschritt stimmt).

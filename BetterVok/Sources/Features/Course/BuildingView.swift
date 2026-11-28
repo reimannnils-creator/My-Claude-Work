@@ -66,8 +66,7 @@ import SwiftUI
                 }
                 .padding(16)
                 .frame(maxWidth: 420, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.snow))
-                .liftSmall()
+                .bvTile(radius: Theme.rM)
 
                 HStack(spacing: 10) {
                     foundBadge(count: progress.foundCards, singular: "Karte", plural: "Karten")

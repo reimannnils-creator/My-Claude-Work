@@ -10,19 +10,101 @@ enum CourseKind: String, Codable { case vocab, qa }
 /// Die vier Figuren. piks = Hauptmaskottchen (Igel), flitz = blauer Vogel (Spiele, Blitz, Quests),
 /// baer = Bär mit Zeitung („Die Waldpost“: Tagesbericht, Lesetexte), fuchs = Fuchs mit Brille („Prof. Fuchs“: Erklärungen, Hinweise, Foto-Fragen, Prüfung).
 enum CharacterKind: String, Codable, CaseIterable, Identifiable {
-    case piks, flitz, baer, fuchs
+    case piks, flitz, baer, fuchs, nuss, bruno, otti, rocco, tilda, hoppel
     var id: String { rawValue }
-    var title: String { switch self { case .piks: return "Piks"; case .flitz: return "Flitz"; case .baer: return "Bär Waldpost"; case .fuchs: return "Prof. Fuchs" } }
+    var title: String {
+        switch self {
+        case .piks: return "Piks"
+        case .flitz: return "Flitz"
+        case .baer: return "Bär Waldpost"
+        case .fuchs: return "Prof. Fuchs"
+        case .nuss: return "Nuss"
+        case .bruno: return "Bruno Biber"
+        case .otti: return "Otti Otter"
+        case .rocco: return "Rocco"
+        case .tilda: return "Tilda"
+        case .hoppel: return "Hoppel"
+        }
+    }
+    /// Tierart (für Texte und die KI-Rolle).
+    var animal: String {
+        switch self {
+        case .piks: return "Igel"
+        case .flitz: return "Blaumeise"
+        case .baer: return "Bär"
+        case .fuchs: return "Fuchs"
+        case .nuss: return "Eichhörnchen"
+        case .bruno: return "Biber"
+        case .otti: return "Otter"
+        case .rocco: return "Waschbär"
+        case .tilda: return "Schildkröte"
+        case .hoppel: return "Hase"
+        }
+    }
     var role: String {
         switch self {
         case .piks: return "Dein Lernbegleiter"
-        case .flitz: return "Spiele und Tempo"
+        case .flitz: return "Tempo und Blitzrunden"
         case .baer: return "Tagesbericht und Lesetexte"
-        case .fuchs: return "Erklärt, warum"
+        case .fuchs: return "Latein und Grammatik"
+        case .nuss: return "Mathe und Zahlen"
+        case .bruno: return "Wissen und Forschen"
+        case .otti: return "Englisch und Small Talk"
+        case .rocco: return "Spiele und Rollenspiele"
+        case .tilda: return "Wiederholen in Ruhe"
+        case .hoppel: return "Hören und Aussprechen"
         }
     }
-    /// Präfix der SVG-Dateien in Resources/Art, z. B. "piks" → piks-idle.svg ; baer → char-baer-idle.svg ; fuchs → char-fuchs-idle.svg
-    var artPrefix: String { switch self { case .piks: return "piks"; case .flitz: return "flitz"; case .baer: return "char-baer"; case .fuchs: return "char-fuchs" } }
+    /// Präfix der SVG-Dateien in Resources/Art, z. B. "piks" → piks-idle.svg ; baer → char-baer-idle.svg
+    var artPrefix: String {
+        switch self {
+        case .piks: return "piks"
+        case .flitz: return "flitz"
+        default: return "char-\(rawValue)"
+        }
+    }
+    /// Startwert für unregelmäßige Bewegungen, damit nicht alle Figuren gleichzeitig blinzeln.
+    var animationSeed: Int {
+        switch self {
+        case .piks: return 11
+        case .flitz: return 23
+        case .baer: return 37
+        case .fuchs: return 51
+        case .nuss: return 61
+        case .bruno: return 73
+        case .otti: return 83
+        case .rocco: return 97
+        case .tilda: return 109
+        case .hoppel: return 127
+        }
+    }
+    /// Passende Figur zu einem Fach: Fach-ID des Kurses (la, en, ma, de, bio, ge, ch, ph, fr, es, it) oder Fachname.
+    static func forSubject(_ subject: String) -> CharacterKind {
+        let s = subject.lowercased()
+        switch s {
+        case "la": return .fuchs
+        case "en": return .otti
+        case "ma": return .nuss
+        case "de": return .baer
+        case "bio", "ge", "ch", "ph", "geo", "ek": return .bruno
+        case "fr", "es", "it": return .hoppel
+        default: break
+        }
+        if s.contains("latein") { return .fuchs }
+        if s.contains("engl") { return .otti }
+        if s.contains("mathe") || s.contains("rechn") || s.contains("zahl") { return .nuss }
+        if s.contains("deutsch") || s.contains("lesen") { return .baer }
+        if s.contains("bio") || s.contains("physik") || s.contains("chemie") || s.contains("geo") || s.contains("wissen") || s.contains("gesch") { return .bruno }
+        if s.contains("franz") || s.contains("span") || s.contains("ital") { return .hoppel }
+        return .piks
+    }
+    /// Die Tiere am Weg der Lernwelt (alle außer Piks), die Fach-Figur zuerst.
+    static func helpers(for subject: String) -> [CharacterKind] {
+        let first = forSubject(subject)
+        var list: [CharacterKind] = [.flitz, .baer, .fuchs, .nuss, .bruno, .otti, .rocco, .tilda, .hoppel]
+        if first != .piks, let i = list.firstIndex(of: first) { list.remove(at: i); list.insert(first, at: 0) }
+        return list
+    }
 }
 
 /// Karte: a = Begriff/Fremdwort, b = Erklärung/Deutsch, ex = [Beispielsatz, Übersetzung], nt = nicht tippen.

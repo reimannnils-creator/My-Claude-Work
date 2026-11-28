@@ -65,8 +65,7 @@ import SwiftUI
                                 ArtIcon.ic("caret", 16, tint: Theme.wolf).rotationEffect(.degrees(-90))
                             }
                             .padding(14)
-                            .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.snow))
-                            .liftSmall()
+                            .bvTile(radius: Theme.rM)
                         }
                         .buttonStyle(PressableStyle(scale: 0.98))
                     }
@@ -133,8 +132,7 @@ import SwiftUI
             colorRow
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: Theme.rL, style: .continuous).fill(Theme.snow))
-        .lift()
+        .bvTile(radius: Theme.rL)
     }
 
     private var colorRow: some View {

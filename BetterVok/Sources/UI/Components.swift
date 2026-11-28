@@ -62,21 +62,38 @@ struct FlowLayout: Layout {
     }
 }
 
-/// Fortschrittsbalken (.pbar): Höhe 14 oder 10, abgerundet.
+/// Fortschrittsbalken: dick, rund, mit hellem Glanzstreifen oben in der Füllung.
 @MainActor struct BVProgressBar: View {
     var value: Double
     var tint: Color = Theme.greenB
-    var height: CGFloat = 14
+    var height: CGFloat = 16
     var track: Color = Theme.barTrack
+    /// Text mitten im Balken, z. B. „3 / 5“ (nur bei Balken ab 16 pt).
+    var label: String? = nil
 
     var body: some View {
         GeometryReader { geo in
+            let w = max(height, geo.size.width * CGFloat(Motion.clamp01(value)))
             ZStack(alignment: .leading) {
                 Capsule().fill(track)
-                Capsule()
-                    .fill(tint)
-                    .frame(width: max(height, geo.size.width * CGFloat(Motion.clamp01(value))))
-                    .opacity(value <= 0 ? 0 : 1)
+                ZStack(alignment: .top) {
+                    Capsule().fill(tint)
+                    Capsule().fill(Color.white.opacity(0.32))
+                        .frame(height: max(3, height * 0.26))
+                        .padding(.horizontal, height * 0.45)
+                        .padding(.top, height * 0.2)
+                }
+                .frame(width: w)
+                .opacity(value <= 0 ? 0 : 1)
+            }
+            .overlay {
+                if let l = label {
+                    Text(l)
+                        .bvFont(min(13, height * 0.72), .black, relativeTo: .caption)
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.eel.opacity(0.8))
+                        .lineLimit(1)
+                }
             }
         }
         .frame(height: height)
@@ -99,23 +116,37 @@ struct FlowLayout: Layout {
             .padding(.vertical, 12)
             .background(
                 ZStack(alignment: tail == .bottom ? .bottom : .leading) {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous).fill(fill)
+                    // Spitze zuerst als Rand, dann die Blase mit 2 pt Rand, dann die Spitze als Füllung darüber
+                    if tail == .left {
+                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            .fill(Theme.swan)
+                            .frame(width: 19, height: 19)
+                            .rotationEffect(.degrees(45))
+                            .offset(x: -8, y: 0)
+                    } else if tail == .bottom {
+                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            .fill(Theme.swan)
+                            .frame(width: 19, height: 19)
+                            .rotationEffect(.degrees(45))
+                            .offset(y: 9)
+                    }
+                    RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(fill)
+                    RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).strokeBorder(Theme.swan, lineWidth: Theme.border)
                     if tail == .left {
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
                             .fill(fill)
-                            .frame(width: 16, height: 16)
+                            .frame(width: 15, height: 15)
                             .rotationEffect(.degrees(45))
-                            .offset(x: -6, y: 0)
+                            .offset(x: -5.5, y: 0)
                     } else if tail == .bottom {
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
                             .fill(fill)
-                            .frame(width: 16, height: 16)
+                            .frame(width: 15, height: 15)
                             .rotationEffect(.degrees(45))
-                            .offset(y: 7)
+                            .offset(y: 6.5)
                     }
                 }
             )
-            .liftSmall()
     }
 }
 
@@ -348,5 +379,36 @@ extension View {
         .padding(12)
         .background(RoundedRectangle(cornerRadius: Theme.rS, style: .continuous).fill(colors.bg))
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Reihe von Tieren, die nacheinander kurz hüpfen (Begrüßung, Leerzustände).
+@MainActor struct CastLineup: View {
+    var kinds: [CharacterKind] = [.flitz, .baer, .fuchs, .nuss, .otti]
+    var size: CGFloat = 64
+    @State private var hop: Int = -1
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: -size * 0.12) {
+            ForEach(Array(kinds.enumerated()), id: \.offset) { i, k in
+                MascotView(kind: k, mood: hop == i ? .happy : .idle, width: size)
+                    .offset(y: hop == i ? -size * 0.12 : 0)
+                    .animation(.spring(response: 0.3, dampingFraction: 0.55), value: hop)
+                    .zIndex(Double(kinds.count - abs(i - kinds.count / 2)))
+            }
+        }
+        .accessibilityHidden(true)
+        .task {
+            guard !reduceMotion else { return }
+            var i = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_400_000_000)
+                hop = i % max(1, kinds.count)
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                hop = -1
+                i += 1
+            }
+        }
     }
 }

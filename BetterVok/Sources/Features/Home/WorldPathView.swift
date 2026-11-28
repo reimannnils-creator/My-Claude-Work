@@ -5,7 +5,7 @@ import SwiftUI
 //  - Einheiten-Banner bleibt oben kleben (Abschnitt, Einheit, Titel, Wörter-Knopf).
 //  - Knoten pendeln links/rechts (0, 44, 70, 44, 0, −44, −70, −44 pt), verbunden durch einen weichen Weg mit Mittellinie.
 //  - Geschafftes ist eingefärbt, der aktuelle Knoten hat Fortschrittsring, hüpfende „Start“-Blase und Piks daneben.
-//  - Am Rand wächst der Wald (Farne, Pilze, Blumen, Steine), Flitz, Bär und Fuchs sitzen am Weg und geben Tipps.
+//  - Am Rand wächst der Wald (Farne, Pilze, Blumen, Steine), die Tiere (Fach-Figur zuerst) sitzen am Weg und geben Tipps.
 //  - Unten rechts springt ein Knopf zurück zum aktuellen Knoten, wenn er aus dem Bild ist.
 // ============================================================================
 
@@ -250,7 +250,7 @@ struct WorldUnitGroup: Identifiable {
     private func helper(for step: PathStep, i: Int, x: CGFloat, grp: WorldUnitGroup, width: CGFloat) -> some View {
         let pos = grp.steps.firstIndex(where: { $0.index == i }) ?? 0
         if pos == 1 && i != current && width > 330 {
-            let kinds: [CharacterKind] = [.flitz, .baer, .fuchs]
+            let kinds = CharacterKind.helpers(for: course.subj)
             let kind = kinds[grp.unitIndex % kinds.count]
             let side: CGFloat = x >= 0 ? -1 : 1
             let key = "\(grp.unit.id)-\(kind.rawValue)"
@@ -262,8 +262,7 @@ struct WorldUnitGroup: Identifiable {
                         .multilineTextAlignment(.center)
                         .padding(10)
                         .frame(width: 190)
-                        .background(RoundedRectangle(cornerRadius: Theme.rS, style: .continuous).fill(Theme.snow))
-                        .liftSmall()
+                        .bvTile(radius: Theme.rS)
                         .offset(y: -86)
                         .transition(.scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
                 }
@@ -339,18 +338,20 @@ struct WorldUnitGroup: Identifiable {
     var body: some View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(label).bvFont(12, .heavy, relativeTo: .caption).foregroundStyle(.white.opacity(0.82)).tracking(0.6)
-                Text(group.unit.title).bvDisplay(21, relativeTo: .title3).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
+                Text(label).bvFont(13, .black, relativeTo: .caption).foregroundStyle(.white.opacity(0.85)).tracking(0.8)
+                Text(group.unit.title).bvDisplay(22, relativeTo: .title3).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
             }
             .padding(.leading, 18).padding(.vertical, 12)
             Spacer(minLength: 8)
-            Rectangle().fill(theme.scD.opacity(0.5)).frame(width: 2).padding(.vertical, 8)
+            Rectangle().fill(theme.scD).frame(width: 2)
             Button(action: onWords) {
                 VStack(spacing: 2) {
                     ArtIcon.il(done ? "crown" : "book", 28)
-                    Text("Wörter").bvFont(11, .heavy, relativeTo: .caption2).foregroundStyle(.white.opacity(0.9))
+                    Text("Wörter").bvFont(11, .black, relativeTo: .caption2).foregroundStyle(.white.opacity(0.92)).textCase(.uppercase)
                 }
-                .frame(width: 70)
+                .frame(width: 58, height: 50)
+                .background(RoundedRectangle(cornerRadius: Theme.rS, style: .continuous).strokeBorder(Color.white.opacity(0.45), lineWidth: Theme.border))
+                .padding(.horizontal, 8)
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
             }
@@ -361,10 +362,8 @@ struct WorldUnitGroup: Identifiable {
         .frame(maxWidth: Theme.columnWide)
         .background(
             ZStack {
-                RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(theme.scD).offset(y: 5)
+                RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(theme.scD).offset(y: Theme.lipH)
                 RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(theme.sc)
-                RoundedRectangle(cornerRadius: Theme.rM, style: .continuous)
-                    .fill(LinearGradient(colors: [.white.opacity(0.16), .clear], startPoint: .top, endPoint: .center))
             }
         )
         .frame(maxWidth: .infinity)
@@ -458,8 +457,8 @@ struct ForestDecor: View {
     }
     private var lip: Color {
         switch state {
-        case .lock: return Color(light: 0xCDC4AD, dark: 0x1D221C)
-        case .done, .cur: return test ? Color(hex: 0xC78A0C) : theme.scD
+        case .lock: return Color(light: 0xC9CDC4, dark: 0x1D221C)
+        case .done, .cur: return test ? Theme.goldD : theme.scD
         }
     }
 
@@ -467,12 +466,14 @@ struct ForestDecor: View {
         ZStack {
             Ellipse().fill(lip).frame(width: size, height: size * 0.92).offset(y: 8)
             Ellipse().fill(face).frame(width: size, height: size * 0.92)
-            Ellipse().fill(LinearGradient(colors: [.white.opacity(0.35), .white.opacity(0)], startPoint: .top, endPoint: .center))
-                .frame(width: size * 0.82, height: size * 0.6).offset(y: -size * 0.14)
+            // flacher Glanzfleck oben links (keine Verläufe, keine weichen Schatten)
+            Ellipse().fill(Color.white.opacity(state == .lock ? 0.35 : 0.28))
+                .frame(width: size * 0.26, height: size * 0.14)
+                .rotationEffect(.degrees(-28))
+                .offset(x: -size * 0.2, y: -size * 0.24)
             glyph.offset(y: -1)
         }
         .frame(width: size, height: size + 8)
-        .shadow(color: lip.opacity(0.3), radius: 6, x: 0, y: 8)
     }
 
     @ViewBuilder private var glyph: some View {

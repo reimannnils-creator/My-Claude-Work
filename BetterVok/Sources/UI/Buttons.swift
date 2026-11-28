@@ -1,7 +1,8 @@
 import SwiftUI
 
 // ============================================================================
-// Knöpfe und Auswahl-Bausteine im Prototyp-Stil (glanz.css .btn: Verlauf, 4 pt Kante, Glanz, beim Drücken 3 pt runter).
+// Knöpfe v4: runde Rechtecke (Radius 16), flache Farbe, 4 pt Kante in der dunkleren Farbe, beim Drücken 4 pt nach unten
+// (die Kante verschwindet). Beschriftung in Großbuchstaben, Nunito Black, leicht gesperrt.
 // ============================================================================
 
 enum ChunkyTone {
@@ -18,28 +19,22 @@ enum ChunkyTone {
         case .white: return Theme.snow
         }
     }
-    /// Kante unten (Prototyp: color-mix 64 % + dunkel). Ein warmes Dunkelbraun statt reinem Schwarz.
+    /// Kante unten: die dunkle Stufe derselben Farbe.
     var lip: Color {
         switch self {
-        case .white: return Theme.lipNeutral
-        default: return base.mixed(with: Color(hex: 0x1E1A0E), by: 0.36)
-        }
-    }
-    var shadow: Color {
-        switch self {
-        case .green: return Color(red: 24 / 255, green: 90 / 255, blue: 71 / 255).opacity(0.55)
-        case .blue: return Color(red: 31 / 255, green: 95 / 255, blue: 120 / 255).opacity(0.5)
-        case .red: return Color(red: 150 / 255, green: 47 / 255, blue: 42 / 255).opacity(0.5)
-        case .purple: return Color(red: 95 / 255, green: 71 / 255, blue: 140 / 255).opacity(0.5)
-        case .orange: return Color(red: 143 / 255, green: 63 / 255, blue: 18 / 255).opacity(0.5)
-        case .gold: return Color(red: 160 / 255, green: 110 / 255, blue: 12 / 255).opacity(0.5)
-        case .white: return Color(red: 70 / 255, green: 55 / 255, blue: 20 / 255).opacity(0.35)
+        case .green: return Theme.greenD
+        case .blue: return Theme.blueD
+        case .red: return Theme.redD
+        case .purple: return Theme.purpleD
+        case .orange: return Theme.orangeD
+        case .gold: return Theme.goldD
+        case .white: return Theme.swan
         }
     }
     var text: Color {
         switch self {
-        case .white: return Theme.greenInk
-        case .gold: return Theme.goldInk
+        case .white: return Theme.blueInk
+        case .gold: return Color(hex: 0x5C3D00)
         default: return Color.white
         }
     }
@@ -64,50 +59,40 @@ struct ChunkyButtonStyle: ButtonStyle {
 
     var body: some View {
         let pressed = configuration.isPressed && isEnabled
-        let bg: Color = isEnabled ? tone.base : Color(light: 0xEBE6D8, dark: 0x2A312A)
-        let lip: Color = isEnabled ? tone.lip : Color(light: 0xD8D1BF, dark: 0x1B201A)
-        let fg: Color = isEnabled ? tone.text : Color(light: 0x756F5C, dark: 0x7B8476)
+        let bg: Color = isEnabled ? tone.base : Theme.swan
+        let lip: Color = isEnabled ? tone.lip : Theme.swan
+        let fg: Color = isEnabled ? tone.text : Theme.hare
+        let shape = RoundedRectangle(cornerRadius: small ? 14 : 16, style: .continuous)
 
         return configuration.label
-            .bvFont(small ? 17 : 19, .heavy)
+            .bvFont(small ? 15 : 17, .black)
+            .textCase(.uppercase)
+            .tracking(0.8)
             .multilineTextAlignment(.center)
             .foregroundStyle(fg)
-            .padding(.horizontal, small ? 20 : 28)
+            .padding(.horizontal, small ? 18 : 24)
             .padding(.vertical, 6)
-            .frame(minHeight: small ? 46 : 54)
+            .frame(minHeight: small ? 44 : 52)
             .frame(maxWidth: wide ? CGFloat.infinity : nil)
             .background(
-                ZStack {
-                    Capsule().fill(lip).offset(y: pressed ? 1 : 4)
-                    Capsule().fill(face(bg))
-                    if isEnabled {
-                        // Glanz oben
-                        GeometryReader { geo in
-                            Capsule()
-                                .fill(LinearGradient(colors: [(tone == .white ? Theme.glossTop : Color.white).opacity(tone == .white ? 0.95 : 0.46), (tone == .white ? Theme.glossTop : Color.white).opacity(tone == .white ? 0 : 0.05)],
-                                                     startPoint: .top, endPoint: .bottom))
-                                .frame(width: geo.size.width * 0.88, height: geo.size.height * 0.44)
-                                .offset(x: geo.size.width * 0.06, y: 3)
-                        }
-                        .allowsHitTesting(false)
-                        Capsule().strokeBorder(tone == .white ? Theme.swan : Color.white.opacity(0.0), lineWidth: 2)
+                ZStack(alignment: .top) {
+                    shape.fill(lip).offset(y: pressed || !isEnabled ? 0 : Theme.lipH)
+                    shape.fill(bg)
+                    if tone == .white || !isEnabled {
+                        shape.strokeBorder(isEnabled ? Theme.swan : Theme.swan, lineWidth: Theme.border)
+                    } else {
+                        // schmaler Lichtstreifen oben (wie eine glatte Kunststoff-Kante)
+                        Capsule().fill(Color.white.opacity(0.24))
+                            .frame(height: 4)
+                            .padding(.horizontal, small ? 12 : 16)
+                            .padding(.top, 5)
                     }
                 }
             )
-            .compositingGroup()
-            .shadow(color: isEnabled && !pressed ? tone.shadow : Color.clear, radius: 9, x: 0, y: 9)
-            .offset(y: pressed ? 3 : 0)
-            .padding(.bottom, 4)
-            .animation(.easeOut(duration: 0.12), value: pressed)
+            .offset(y: pressed ? Theme.lipH : 0)
+            .padding(.bottom, Theme.lipH)
+            .animation(.easeOut(duration: 0.09), value: pressed)
             .contentShape(Rectangle())
-    }
-
-    private func face(_ bg: Color) -> LinearGradient {
-        if tone == .white && isEnabled {
-            return LinearGradient(colors: [Theme.glossTop, Theme.snow], startPoint: .top, endPoint: .bottom)
-        }
-        return LinearGradient(colors: [bg.mixed(with: .white, by: 0.16), bg, bg.mixed(with: Color(hex: 0x1E1A0E), by: 0.10)],
-                              startPoint: .top, endPoint: .bottom)
     }
 }
 
@@ -153,6 +138,75 @@ extension ChunkyButton where Label == Text {
     }
 }
 
+/// Antwort-/Listenkachel: flache Fläche mit Rand und Kante, sinkt beim Drücken um die Kante ein.
+struct TileButtonStyle: ButtonStyle {
+    var fill: Color = Theme.snow
+    var border: Color = Theme.swan
+    var lip: Color? = nil
+    var radius: CGFloat = Theme.rM
+
+    func makeBody(configuration: Configuration) -> some View {
+        let p = configuration.isPressed
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return configuration.label
+            .background(
+                ZStack {
+                    shape.fill(lip ?? border).offset(y: p ? 1 : Theme.lipH)
+                    shape.fill(fill)
+                    shape.strokeBorder(border, lineWidth: Theme.border)
+                }
+            )
+            .offset(y: p ? Theme.lipH - 1 : 0)
+            .padding(.bottom, Theme.lipH)
+            .animation(.easeOut(duration: 0.08), value: p)
+    }
+}
+
+/// Farben einer Antwortkachel je Zustand.
+enum TileState {
+    case normal, selected, correct, wrong, done, disabled
+    var fill: Color {
+        switch self {
+        case .normal, .disabled: return Theme.snow
+        case .selected: return Theme.blueL
+        case .correct, .done: return Theme.greenL
+        case .wrong: return Theme.redL
+        }
+    }
+    var border: Color {
+        switch self {
+        case .normal, .disabled: return Theme.swan
+        case .selected: return Theme.blueB
+        case .correct, .done: return Theme.greenH
+        case .wrong: return Color(hex: 0xFF9EA3)
+        }
+    }
+    var text: Color {
+        switch self {
+        case .normal: return Theme.ink
+        case .disabled: return Theme.hare
+        case .selected: return Theme.blueInk
+        case .correct, .done: return Theme.greenInk
+        case .wrong: return Theme.redInk
+        }
+    }
+    var style: TileButtonStyle { TileButtonStyle(fill: fill, border: border) }
+}
+
+/// Kleines Nummernfeld links in Antwortkacheln (1, 2, 3 …).
+@MainActor struct TileNumber: View {
+    let n: Int
+    var state: TileState = .normal
+    var body: some View {
+        Text("\(n)")
+            .bvFont(14, .heavy, relativeTo: .footnote)
+            .foregroundStyle(state == .normal ? Theme.hare : state.text)
+            .frame(width: 30, height: 30)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(state == .normal ? Theme.swan : state.border, lineWidth: Theme.border))
+            .accessibilityHidden(true)
+    }
+}
+
 /// Leichtes Eindrücken für Karten und Kacheln.
 struct PressableStyle: ButtonStyle {
     var scale: CGFloat = 0.97
@@ -194,14 +248,13 @@ struct PressableStyle: ButtonStyle {
         Button(action: action) {
             HStack(spacing: 8) {
                 if let i = icon { ArtIcon.il(i, 22) }
-                Text(title).bvFont(16, .heavy).foregroundStyle(Theme.ink)
+                Text(title).bvFont(16, .heavy).foregroundStyle(selected ? Theme.blueInk : Theme.ink)
             }
             .padding(.horizontal, 18)
             .frame(minHeight: 46)
-            .background(Capsule().fill(selected ? Theme.goldL : Theme.snow))
-            .overlay(Capsule().strokeBorder(selected ? Theme.gold : Color.clear, lineWidth: 2.5))
-            .liftSmall()
-            .contentShape(Capsule())
+            .bvTile(fill: selected ? Theme.blueL : Theme.snow, border: selected ? Theme.blueB : Theme.swan, radius: Theme.rS)
+            .padding(.bottom, Theme.lipH)
+            .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle(scale: 0.96))
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -224,16 +277,20 @@ struct PressableStyle: ButtonStyle {
                         .bvFont(16, .heavy)
                         .foregroundStyle(selection == o.value ? Theme.ink : Theme.wolf)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(Capsule().fill(selection == o.value ? Theme.snow : Color.clear))
-                        .shadow(color: selection == o.value ? Theme.shadowBase.opacity(0.2) : Color.clear, radius: 4, x: 0, y: 3)
+                        .background(
+                            RoundedRectangle(cornerRadius: Theme.rS, style: .continuous)
+                                .fill(selection == o.value ? Theme.snow : Color.clear)
+                                .overlay(RoundedRectangle(cornerRadius: Theme.rS, style: .continuous)
+                                    .strokeBorder(selection == o.value ? Theme.swan : Color.clear, lineWidth: Theme.border))
+                        )
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selection == o.value ? .isSelected : [])
             }
         }
         .padding(4)
-        .background(Capsule().fill(Theme.polar))
-        .overlay(Capsule().strokeBorder(Theme.shadowBase.opacity(0.06), lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.polar))
+        .overlay(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).strokeBorder(Theme.swan, lineWidth: Theme.border))
     }
 }
 
