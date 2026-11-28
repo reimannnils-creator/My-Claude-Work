@@ -9,6 +9,9 @@ workflows:
     environment:
       xcode: latest
     scripts:
+      - name: Metal-Toolchain laden (Xcode 26, fuer MLX-Shader)
+        script: |
+          xcodebuild -downloadComponent MetalToolchain
       - name: Xcode-Projekt erzeugen
         script: |
           brew install xcodegen
