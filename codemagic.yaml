@@ -22,3 +22,93 @@ workflows:
             | grep -E "error:|BUILD (SUCCEEDED|FAILED)|fatal" | sort -u | head -400
     artifacts:
       - build.log
+
+  # lotse-release: signierter App-Store-Build mit Python-Laufzeit (Pyodide 0.27.8, Prüfsummen wie in lotse-ipa.yml)
+  # + Upload zu App Store Connect. Schlüssel "PC-Upload Claude", Profil "Lotse AppStore Codemagic".
+  lotse-release:
+    name: Lotse App Store (signiert + Upload)
+    instance_type: mac_mini_m2
+    max_build_duration: 75
+    integrations:
+      app_store_connect: PC-Upload Claude
+    environment:
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.nilsreimann.lotse
+    scripts:
+      - name: Metal-Toolchain laden (Xcode 26)
+        script: |
+          xcodebuild -downloadComponent MetalToolchain || true
+      - name: App-Daten setzen (Team aus dem Profil, Build-Nummer)
+        script: |
+          set -e
+          PROF=$(ls "$HOME/Library/MobileDevice/Provisioning Profiles/"*.mobileprovision | head -1)
+          security cms -D -i "$PROF" > /tmp/prof.plist
+          TEAM=$(/usr/libexec/PlistBuddy -c "Print :TeamIdentifier:0" /tmp/prof.plist)
+          PNAME=$(/usr/libexec/PlistBuddy -c "Print :Name" /tmp/prof.plist)
+          BN=$(date -u +%y%m%d%H%M)
+          echo "TEAM=$TEAM" >> "$CM_ENV"
+          echo "PNAME=$PNAME" >> "$CM_ENV"
+          echo "BN=$BN" >> "$CM_ENV"
+          echo "Profil: $PNAME  Build: $BN"
+          cd lotse/Lotse.swiftpm
+          sed -i '' -E "s/teamIdentifier: \"[^\"]*\"/teamIdentifier: \"$TEAM\"/" Package.swift
+          sed -i '' -E "s/bundleVersion: \"[^\"]*\"/bundleVersion: \"$BN\"/" Package.swift
+          /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" Resources/AppInfo.plist || true
+          grep -E "bundleIdentifier|bundleVersion|displayVersion" Package.swift
+      - name: Archivieren (signiert)
+        script: |
+          set -o pipefail
+          cd lotse/Lotse.swiftpm
+          xcodebuild -scheme Lotse -destination 'generic/platform=iOS' -configuration Release \
+            -archivePath "$CM_BUILD_DIR/Lotse.xcarchive" -derivedDataPath "$CM_BUILD_DIR/dd" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
+            PROVISIONING_PROFILE_SPECIFIER="$PNAME" archive 2>&1 \
+            | tee "$CM_BUILD_DIR/archive.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)|fatal" | sort -u | head -300
+      - name: Python-Laufzeit einbinden und neu versiegeln
+        script: |
+          set -e
+          APPDIR=$(find "$CM_BUILD_DIR/Lotse.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -1)
+          PY="$APPDIR/Python"; mkdir -p "$PY"
+          while read -r f h; do
+            curl -fsSL --retry 3 -o "$PY/$f" "https://cdn.jsdelivr.net/npm/pyodide@0.27.8/$f"
+            got=$(/usr/bin/openssl dgst -sha256 -binary "$PY/$f" | base64)
+            [ "$got" = "$h" ] || { echo "FEHLER: Pruefsumme von $f stimmt nicht."; exit 1; }
+          done <<'SUMS'
+          pyodide.js ETlHdLAvpnu0UT25QztqgwOjkm2pBuQlXshayXtxm0s=
+          pyodide.asm.js i9gXXWuX7k//+Fxar0QTD60+kyKTmCbypS0n14bviQg=
+          pyodide.asm.wasm khYBAtCf7rjHOKB8hwveR/1MFB/XC1N2GIvdlR356iM=
+          python_stdlib.zip y1+Nfq44T88nxXTYsTkB3hdTpQ+TA4Ewwyb4W4jJASs=
+          pyodide-lock.json yxhymxjbfOJILRliCcgFHYEiRBuBf8L2RNZDtE5eGw8=
+          SUMS
+          echo "Python-Laufzeit eingebunden:"; ls -la "$PY"
+          /usr/bin/codesign --force --sign "Apple Distribution" \
+            --preserve-metadata=identifier,entitlements,flags "$APPDIR" 2>&1 | sed -E 's/[0-9A-F]{40}/<id>/' | tail -3
+      - name: IPA exportieren
+        script: |
+          set -e
+          cat > "$CM_BUILD_DIR/export.plist" <<EOP
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>destination</key><string>export</string>
+          <key>teamID</key><string>$TEAM</string>
+          <key>signingStyle</key><string>manual</string>
+          <key>signingCertificate</key><string>Apple Distribution</string>
+          <key>provisioningProfiles</key><dict><key>com.nilsreimann.lotse</key><string>$PNAME</string></dict>
+          <key>manageAppVersionAndBuildNumber</key><false/>
+          <key>uploadSymbols</key><true/>
+          </dict></plist>
+          EOP
+          xcodebuild -exportArchive -archivePath "$CM_BUILD_DIR/Lotse.xcarchive" \
+            -exportPath "$CM_BUILD_DIR/build/ios/ipa" -exportOptionsPlist "$CM_BUILD_DIR/export.plist" 2>&1 | tail -30
+          ls -la "$CM_BUILD_DIR/build/ios/ipa"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - archive.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
