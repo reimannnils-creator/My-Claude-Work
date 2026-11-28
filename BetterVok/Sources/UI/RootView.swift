@@ -20,5 +20,6 @@ import SwiftUI
         .tint(Theme.green)
         .preferredColorScheme(.light)
         .animation(.easeInOut(duration: 0.3), value: store.onboarded)
+        .onAppear { ScreenshotMode.prepare(store: store, router: router) }
     }
 }
