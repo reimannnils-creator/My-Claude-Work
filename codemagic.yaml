@@ -1,0 +1,29 @@
+# Codemagic (Mac-Builds ohne GitHub-Minuten, 500 Gratis-Minuten im Monat).
+# bettervok-compile: unsignierter Testbau, prueft nur, ob der Code kompiliert.
+# Start: Codemagic -> App -> Start new build -> Workflow waehlen (kein automatischer Ausloeser).
+workflows:
+  bettervok-compile:
+    name: better/vok Testbau (unsigniert)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Xcode-Projekt erzeugen
+        script: |
+          brew install xcodegen
+          cd BetterVok
+          xcodegen generate
+      - name: Kompilieren ohne Signatur
+        script: |
+          set -o pipefail
+          cd BetterVok
+          xcodebuild -version
+          xcodebuild archive -project BetterVok.xcodeproj -scheme BetterVok -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$CM_BUILD_DIR/BetterVok.xcarchive" \
+            -derivedDataPath "$CM_BUILD_DIR/dd" -skipMacroValidation -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 \
+            | tee "$CM_BUILD_DIR/archive.log" \
+            | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)|fatal" | sort -u | head -300
+    artifacts:
+      - archive.log
