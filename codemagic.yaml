@@ -84,3 +84,52 @@ workflows:
     artifacts:
       - shots/*.png
       - sim-build.log
+
+  # bettervok-diag: startet die App im Simulator und sammelt Konsole, Absturzberichte und Systemlog.
+  bettervok-diag:
+    name: better/vok Diagnose (Simulator)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: latest
+    scripts:
+      - name: Metal-Toolchain laden (Xcode 26, fuer MLX-Shader)
+        script: |
+          xcodebuild -downloadComponent MetalToolchain
+      - name: Xcode-Projekt erzeugen
+        script: |
+          brew install xcodegen
+          cd BetterVok
+          xcodegen generate
+      - name: Fuer den Simulator bauen (Debug)
+        script: |
+          set -o pipefail
+          cd BetterVok
+          xcodebuild build -project BetterVok.xcodeproj -scheme BetterVok -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$CM_BUILD_DIR/dds" \
+            -skipMacroValidation -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | grep -E "error:|BUILD (SUCCEEDED|FAILED)|fatal" | sort -u | head -100
+      - name: Starten und Diagnose sammeln
+        script: |
+          D="$CM_BUILD_DIR/diag"; mkdir -p "$D"
+          APP=$(find "$CM_BUILD_DIR/dds/Build/Products" -maxdepth 2 -name "BetterVok.app" -path "*iphonesimulator*" | head -1)
+          UDID=$(xcrun simctl list devices available | grep -E "iPhone 17 Pro Max \(" | head -1 | grep -oE "[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}")
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          run() {
+            xcrun simctl terminate "$UDID" com.nilsreimann.bettervok 2>/dev/null || true
+            xcrun simctl launch --stdout="$D/$1-stdout.txt" --stderr="$D/$1-stderr.txt" "$UDID" com.nilsreimann.bettervok $2 || echo "launch fehlgeschlagen ($1)"
+            for s in 4 12 30; do sleep $((s==4?4:(s==12?8:18))); xcrun simctl io "$UDID" screenshot "$D/$1-${s}s.png"; done
+            xcrun simctl spawn "$UDID" launchctl list | grep -i bettervok > "$D/$1-running.txt" || echo "laeuft nicht" > "$D/$1-running.txt"
+          }
+          run plain ""
+          run shot "-BVShot learn"
+          xcrun simctl spawn "$UDID" log show --last 5m --style compact --predicate 'process == "BetterVok"' > "$D/oslog.txt" 2>&1 || true
+          cp ~/Library/Logs/DiagnosticReports/BetterVok* "$D/" 2>/dev/null || true
+          ls -la "$D"
+          for f in "$D"/*stderr.txt "$D"/*stdout.txt "$D"/*running.txt; do echo "== $f"; tail -40 "$f"; done
+          tail -80 "$D/oslog.txt"
+          for f in "$D"/BetterVok*; do [ -f "$f" ] && { echo "== $f"; head -120 "$f"; }; done
+    artifacts:
+      - diag/*
