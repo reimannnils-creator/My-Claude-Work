@@ -153,8 +153,12 @@ workflows:
       - name: Metal-Toolchain laden (Xcode 26, fuer MLX-Shader)
         script: |
           xcodebuild -downloadComponent MetalToolchain
-      - name: Xcode-Projekt erzeugen
+      - name: Xcode-Projekt erzeugen (mit neuer Build-Nummer)
         script: |
+          # Build-Nummer muss höher sein als jede schon hochgeladene (1.0 hatte "1").
+          BN=$(date -u +%y%m%d%H%M)
+          sed -i '' -E "s/CURRENT_PROJECT_VERSION: \"[^\"]*\"/CURRENT_PROJECT_VERSION: \"$BN\"/" BetterVok/project.yml
+          grep -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" BetterVok/project.yml
           brew install xcodegen
           cd BetterVok
           xcodegen generate
@@ -163,13 +167,10 @@ workflows:
           xcode-project use-profiles --project BetterVok/BetterVok.xcodeproj
       - name: IPA bauen
         script: |
-          BN=$(date -u +%y%m%d%H%M)
-          echo "Build-Nummer $BN"
           xcode-project build-ipa \
             --project BetterVok/BetterVok.xcodeproj \
             --scheme BetterVok \
-            --archive-flags="-destination 'generic/platform=iOS' -skipMacroValidation -skipPackagePluginValidation" \
-            --archive-xcargs "CURRENT_PROJECT_VERSION=$BN"
+            --archive-flags="-destination 'generic/platform=iOS' -skipMacroValidation -skipPackagePluginValidation"
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
