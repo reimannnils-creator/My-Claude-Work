@@ -70,6 +70,8 @@ workflows:
             xcrun simctl bootstatus "$UDID" -b
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
             xcrun simctl install "$UDID" "$APP"
+            # Systembanner nach dem Hochfahren ("Ready for Apple Intelligence") abwarten
+            sleep 40
             for t in learn practice league quests me; do
               xcrun simctl terminate "$UDID" com.nilsreimann.bettervok 2>/dev/null || true
               xcrun simctl launch "$UDID" com.nilsreimann.bettervok -BVShot "$t"
