@@ -126,6 +126,86 @@ final class LessonSession: ObservableObject, LessonRunning {
         verdict(x, id == c.card.id ? .ok : .no, target: LessonBuilder.targetOf(x))
     }
 
+    // MARK: v3-Aufgaben
+
+    /// Auswahl bei Stimmt-das, Form, Genus, Was-passt-nicht.
+    func submitChoice(_ id: String) {
+        guard phase == .asking, let x = current, [.trueFalse, .forms, .gender, .oddOne].contains(x.t), x.card != nil else { return }
+        lastAnswer = x.opts.first(where: { $0.id == id })?.text
+        verdict(x, id == x.correctID ? .ok : .no, target: LessonBuilder.targetOf(x))
+    }
+
+    /// Text bei Buchstaben legen, Stammform, Rechnen (Erklären: submitExplain).
+    func submitText(_ text: String) {
+        guard phase == .asking, let x = current, x.card != nil else { return }
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.isEmpty { return }
+        lastAnswer = t
+        switch x.t {
+        case .spell: verdict(x, AnswerJudge.norm(t) == AnswerJudge.norm(x.answer) ? .ok : .no, target: x.answer)
+        case .parts: verdict(x, AnswerJudge.judge(x.answer, t), target: x.answer)
+        case .numeric: verdict(x, NumberJudge.equal(x.answer, t) ? .ok : .no, target: x.answer)
+        default: break
+        }
+    }
+
+    /// Erklärung: mit KI nach Bedeutung, sonst über wichtige Wörter der Musterantwort.
+    func submitExplain(_ text: String) async {
+        guard phase == .asking, let x = current, x.t == .explain, x.card != nil else { return }
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.isEmpty { return }
+        lastAnswer = t
+        isGrading = true
+        var v = ExplainJudge.judge(model: x.answer, answer: t)
+        if let grader = semanticGrader, var ctx = makeContext(for: x) {
+            ctx.userAnswer = t
+            ctx.correct = x.answer
+            let g = await grader(ctx)
+            v = g.verdict
+        }
+        isGrading = false
+        guard current?.id == x.id, phase == .asking else { return }
+        verdict(x, v, target: x.answer)
+    }
+
+    /// Reihenfolge: alle Elemente an der richtigen Stelle.
+    func submitOrder(_ items: [String]) {
+        guard phase == .asking, let x = current, x.t == .order, x.card != nil, items.count == x.answers.count else { return }
+        lastAnswer = items.joined(separator: " → ")
+        verdict(x, items == x.answers ? .ok : .no, target: LessonBuilder.targetOf(x))
+    }
+
+    /// Sortieren: Gruppe je Element (gleiche Reihenfolge wie x.items).
+    func submitSort(_ chosen: [String]) {
+        guard phase == .asking, let x = current, x.t == .sort, x.card != nil, chosen.count == x.answers.count else { return }
+        let wrong = zip(chosen, x.answers).filter { $0.0 != $0.1 }.count
+        lastAnswer = zip(x.items, chosen).map { "\($0.0) → \($0.1)" }.joined(separator: ", ")
+        verdict(x, wrong == 0 ? .ok : (wrong == 1 && x.answers.count >= 6 ? .typo : .no), target: LessonBuilder.targetOf(x))
+    }
+
+    /// KI-Aufgaben nachträglich einfügen (kommen meist 2–6 s nach dem Start). Verteilt über den Rest, Lektion bleibt ≤ 20 Aufgaben.
+    func insertAI(_ new: [Question]) {
+        guard !isFinished, !failed, !new.isEmpty else { return }
+        let room = max(0, 20 - questions.filter { !$0.retry }.count)
+        let take = Array(new.prefix(max(room, min(3, new.count))))
+        if take.isEmpty { return }
+        var qs = questions
+        // Platz machen: wenn über 20, zuerst doppelte Auswahl-Aufgaben am Ende entfernen
+        var over = qs.filter { !$0.retry }.count + take.count - 20
+        var k = qs.count - 1
+        while over > 0 && k > index + 1 {
+            if qs[k].t == .mc && !qs[k].retry { qs.remove(at: k); over -= 1 }
+            k -= 1
+        }
+        let start = min(qs.count, index + 2)
+        let remaining = max(1, qs.count - start)
+        for (i, q) in take.enumerated() {
+            let pos = min(qs.count, start + (remaining * (i + 1)) / (take.count + 1) + i)
+            qs.insert(q, at: pos)
+        }
+        questions = qs
+    }
+
     /// Tippaufgabe oder Diktat.
     func submitTyped(_ text: String) {
         guard phase == .asking, let x = current, x.t == .type || x.t == .dictation, let c = x.card else { return }
@@ -422,6 +502,14 @@ final class LessonSession: ObservableObject, LessonRunning {
             return "Diktat: Das Wort wird vorgelesen"
         case .intro, .match:
             return c.card.a
+        case .trueFalse, .forms, .gender, .spell, .parts, .numeric, .explain:
+            return x.prompt + (x.subject.isEmpty ? "" : ": " + x.subject)
+        case .order:
+            return x.prompt + ": " + x.items.joined(separator: ", ")
+        case .sort:
+            return x.prompt + " (" + x.groups.joined(separator: " / ") + "): " + x.items.joined(separator: ", ")
+        case .oddOne:
+            return x.prompt + ": " + x.opts.map { $0.text }.joined(separator: ", ")
         }
     }
 

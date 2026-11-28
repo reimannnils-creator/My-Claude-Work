@@ -171,7 +171,8 @@ import SwiftUI
                     services.speech.speak("Hello! I am Piks. Let us learn some words.", lang: "en-GB")
                 }, label: { Text("Probe hören") })
             }
-            if !voices.isEmpty {
+            CloudVoicePicker(speech: services.speech)
+            if !voices.isEmpty && services.speech.cloud.provider == .device {
                 LabeledField(title: "Stimme (Englisch)") {
                     Menu {
                         Button("Automatisch") { services.speech.voiceID = nil }
@@ -250,5 +251,80 @@ import SwiftUI
             Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
                 .bvFont(14, .heavy, relativeTo: .footnote).foregroundStyle(Theme.hare)
         }
+    }
+}
+
+// MARK: - Natürliche Stimme (v3)
+
+/// Wahl der Stimme: Gerät (offline) oder Cloud mit eigenem Schlüssel. Zeigt ehrlich, was fehlt.
+@MainActor struct CloudVoicePicker: View {
+    @ObservedObject var speech: SpeechService
+    @State private var elevenKey = ""
+    @State private var testing = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            LabeledField(title: "Stimme") {
+                Menu {
+                    ForEach(CloudVoiceProvider.allCases) { p in
+                        Button(p.title) {
+                            speech.cloud.provider = p
+                            speech.cloud.voice = p.defaultVoice
+                        }
+                    }
+                } label: { menuLabel(speech.cloud.provider.title) }
+            }
+            if speech.cloud.provider == .device {
+                if speech.onlyBasicVoices(for: "en-GB") || speech.onlyBasicVoices(for: "de-DE") {
+                    NoticeCard(style: .info, text: "Bessere Stimmen laden",
+                               detail: "In den iPad-Einstellungen: Bedienungshilfen → Gesprochene Inhalte → Stimmen. Dort eine Stimme mit „Premium“ oder „Erweitert“ laden. better/vok nimmt sie dann automatisch.")
+                }
+            } else {
+                if speech.cloud.provider.voices.count > 1 {
+                    LabeledField(title: "Sprecher") {
+                        Menu {
+                            ForEach(speech.cloud.provider.voices, id: \.self) { v in Button(v) { speech.cloud.voice = v } }
+                        } label: { menuLabel(speech.cloud.voice.isEmpty ? speech.cloud.provider.defaultVoice : speech.cloud.voice) }
+                    }
+                }
+                if speech.cloud.provider == .elevenlabs {
+                    LabeledField(title: "ElevenLabs-Schlüssel") {
+                        SecureField(CloudVoice.hasKey(.elevenlabs) ? "gespeichert" : "Schlüssel einfügen", text: $elevenKey)
+                            .bvFont(16, .bold)
+                            .padding(.horizontal, 14).frame(minHeight: 52)
+                            .background(RoundedRectangle(cornerRadius: Theme.rS, style: .continuous).fill(Theme.polar))
+                            .onSubmit { CloudVoice.saveElevenLabsKey(elevenKey); elevenKey = "" }
+                    }
+                    LabeledField(title: "Stimmen-ID (optional)") {
+                        TextField("21m00Tcm4TlvDq8ikWAM", text: $speech.cloud.voice)
+                            .bvFont(15, .bold).textInputAutocapitalization(.never).autocorrectionDisabled()
+                            .padding(.horizontal, 14).frame(minHeight: 52)
+                            .background(RoundedRectangle(cornerRadius: Theme.rS, style: .continuous).fill(Theme.polar))
+                    }
+                } else if !CloudVoice.hasKey(speech.cloud.provider) {
+                    NoticeCard(style: .error, text: "Kein Schlüssel für \(speech.cloud.provider.title)",
+                               detail: "Trag ihn unter KI-Modell → Eigener Schlüssel ein. Bis dahin spricht die Gerätestimme.")
+                }
+                if let err = speech.cloudError {
+                    NoticeCard(style: .error, text: "Cloud-Stimme gerade nicht erreichbar", detail: err + " Die Gerätestimme springt ein.")
+                }
+                Text("Jeder Satz wird einmal geladen und dann auf dem Gerät gespeichert. Das kostet beim Anbieter wenige Cent pro hundert Sätze.")
+                    .bvFont(13, .semibold, relativeTo: .caption).foregroundStyle(Theme.wolf)
+            }
+            ChunkyButton(tone: .white, small: true, action: {
+                if !elevenKey.isEmpty { CloudVoice.saveElevenLabsKey(elevenKey); elevenKey = "" }
+                speech.speak("Hallo, ich bin Piks. Heute lernen wir zusammen. The weather is lovely today.", lang: "de-DE")
+            }, label: { Text("Stimme anhören") })
+        }
+    }
+
+    private func menuLabel(_ text: String) -> some View {
+        HStack {
+            Text(text).bvFont(16, .heavy).foregroundStyle(Theme.ink)
+            Spacer()
+            ArtIcon.ic("caret", 16, tint: Theme.wolf)
+        }
+        .padding(.horizontal, 14).frame(minHeight: 52)
+        .background(RoundedRectangle(cornerRadius: Theme.rS, style: .continuous).fill(Theme.polar))
     }
 }

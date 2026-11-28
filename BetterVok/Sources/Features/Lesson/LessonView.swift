@@ -38,8 +38,9 @@ import SwiftUI
                 lessonColumn
             }
             if let c = stampCombo {
-                ComboStampView(combo: c)
-                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+                ComboStrikeOverlay(combo: c)
+                    .id(c)
+                    .transition(.opacity)
                     .zIndex(10)
                     .allowsHitTesting(false)
             }
@@ -64,11 +65,16 @@ import SwiftUI
             case .correct:
                 services.feedback.play(.correct)
                 if fb.comboNow >= 5 && fb.comboNow % 5 == 0 {
-                    services.feedback.play(.combo)
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { stampCombo = fb.comboNow }
+                    // Blitz schlägt ein (HTML-Version): Donner, dann Combo-Klang
+                    services.feedback.play(.lightning)
                     Task { @MainActor in
-                        try? await Task.sleep(nanoseconds: 1_200_000_000)
-                        withAnimation(.easeOut(duration: 0.25)) { stampCombo = nil }
+                        try? await Task.sleep(nanoseconds: 180_000_000)
+                        services.feedback.play(.combo)
+                    }
+                    stampCombo = fb.comboNow
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: fb.comboNow % 10 == 0 ? 2_600_000_000 : 1_650_000_000)
+                        withAnimation(.easeOut(duration: 0.3)) { if stampCombo == fb.comboNow { stampCombo = nil } }
                     }
                 }
             case .typo: services.feedback.play(.correct)
@@ -181,6 +187,16 @@ import SwiftUI
             MatchQuestionView(question: q, session: session)
         case .speak:
             SpeakQuestionView(question: q, draft: draft, locked: locked, ctx: session.ctx)
+        case .trueFalse, .forms, .gender, .oddOne:
+            ChoiceTaskView(question: q, draft: draft, locked: locked, feedback: session.feedback)
+        case .spell:
+            SpellTaskView(question: q, draft: draft, locked: locked)
+        case .parts, .numeric, .explain:
+            EntryTaskView(question: q, draft: draft, locked: locked, onSubmit: { checkAnswer(q) })
+        case .order:
+            OrderTaskView(question: q, draft: draft, locked: locked)
+        case .sort:
+            SortTaskView(question: q, draft: draft, locked: locked)
         }
     }
 
@@ -238,6 +254,10 @@ import SwiftUI
         case .type, .dictation: return !draft.typed.bvTrimmed.isEmpty
         case .build: return !draft.built.isEmpty
         case .speak: return !draft.spoken.bvTrimmed.isEmpty
+        case .trueFalse, .forms, .gender, .oddOne: return draft.selected != nil
+        case .spell, .parts, .numeric, .explain: return !draft.typed.bvTrimmed.isEmpty && !session.isGrading
+        case .order: return draft.built.count == q.items.count
+        case .sort: return draft.sorted.count == q.items.count
         default: return false
         }
     }
@@ -249,6 +269,13 @@ import SwiftUI
         case .type, .dictation: session.submitTyped(draft.typed)
         case .build: session.submitBuilt(draft.built)
         case .speak: session.submitSpoken(draft.spoken)
+        case .trueFalse, .forms, .gender, .oddOne: if let s = draft.selected { session.submitChoice(s) }
+        case .spell, .parts, .numeric: session.submitText(draft.typed)
+        case .explain:
+            let text = draft.typed
+            Task { await session.submitExplain(text) }
+        case .order: session.submitOrder(draft.built)
+        case .sort: session.submitSort((0..<q.items.count).map { draft.sorted[$0] ?? "" })
         default: break
         }
     }

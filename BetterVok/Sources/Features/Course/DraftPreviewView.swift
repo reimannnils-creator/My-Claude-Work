@@ -22,6 +22,7 @@ import SwiftUI
     @State private var showRaw = false
     @State private var confirmClose = false
     @State private var error: String? = nil
+    @State private var showTable = false
 
     init(draft: CourseDraft, inputs: CourseInputs, firstCourse: Bool) {
         self.draft = draft
@@ -51,6 +52,24 @@ import SwiftUI
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     summaryCard
+                    if let t = course.info, !t.rows.isEmpty {
+                        Button { showTable = true } label: {
+                            HStack(spacing: 12) {
+                                ArtIcon.il("table", 40)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Info-Tabelle ansehen").bvFont(17, .heavy).foregroundStyle(Theme.ink)
+                                    Text("\(t.rows.count) Einträge sortiert" + (t.facts.isEmpty ? "" : ", \(t.facts.count) Merksätze") + " · 2 Lesungen und 4 Analysen je Foto")
+                                        .bvFont(13, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
+                                }
+                                Spacer()
+                                ArtIcon.ic("caret", 16, tint: Theme.wolf).rotationEffect(.degrees(-90))
+                            }
+                            .padding(14)
+                            .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.snow))
+                            .liftSmall()
+                        }
+                        .buttonStyle(PressableStyle(scale: 0.98))
+                    }
                     recognitionNotices
                     if !issues.isEmpty { issueSummary }
                     ForEach($course.units) { $u in
@@ -76,6 +95,9 @@ import SwiftUI
             .scrollDismissesKeyboard(.interactively)
 
             footer
+        }
+        .sheet(isPresented: $showTable) {
+            if let t = course.info { InfoTableView(table: t, title: course.title) }
         }
         .confirmationDialog("Entwurf verwerfen?", isPresented: $confirmClose, titleVisibility: .visible) {
             Button("Verwerfen", role: .destructive) { router.dismissCover() }

@@ -8,6 +8,10 @@ import SwiftUI
 struct BetterVokApp: App {
     @StateObject private var services = AppServices()
 
+    init() {
+        BVFonts.registerAll()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()

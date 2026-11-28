@@ -7,6 +7,8 @@ import SwiftUI
 @MainActor struct TopBar: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var router: AppRouter
+    /// Schwebend über der Lernwelt (durchsichtig, ohne eigene Fläche).
+    var floating = false
 
     var body: some View {
         HStack(spacing: 10) {
@@ -22,7 +24,7 @@ import SwiftUI
         .frame(minHeight: 56)
         .frame(maxWidth: Theme.columnWide)
         .frame(maxWidth: .infinity)
-        .background(Theme.paper)
+        .background(floating ? Color.clear : Theme.paper)
     }
 
     @ViewBuilder private var leading: some View {

@@ -19,6 +19,8 @@ import SwiftUI
 
     private var course: Course? { return store.course(id: courseID) }
 
+    @State private var showTable = false
+
     var body: some View {
         PageScaffold(title: "Kurs bearbeiten") {
             if let c = course {
@@ -64,6 +66,14 @@ import SwiftUI
             if c.id != store.currentCourseID {
                 ChunkyButton(tone: .blue, small: true, wide: true, action: { store.currentCourseID = c.id }) { Text("Zum aktuellen Kurs machen") }
             }
+            ChunkyButton(tone: .white, small: true, wide: true, action: { showTable = true }) {
+                Text(c.info == nil ? "Info-Tabelle erstellen" : "Info-Tabelle ansehen")
+            }
+        }
+        .sheet(isPresented: $showTable) {
+            InfoTableView(table: c.info ?? InfoTableBuilder.fromCourse(c, subjectName: store.subject(id: c.subj).name,
+                                                                        analysis: ["Aus den Karten erstellt (ohne Fotos, ohne KI)."]),
+                          title: c.title)
         }
 
         VStack(alignment: .leading, spacing: 8) {

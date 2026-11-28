@@ -7,6 +7,9 @@ open class AVSpeechSynthesisVoice {
     public var name: String { "" }
     public var language: String { "" }
     public var quality: AVSpeechSynthesisVoiceQuality { .default }
+    public struct Traits: OptionSet { public let rawValue: UInt; public init(rawValue: UInt) { self.rawValue = rawValue }
+        public static let isNoveltyVoice = Traits(rawValue: 1); public static let isPersonalVoice = Traits(rawValue: 2) }
+    public var voiceTraits: Traits { [] }
     public class func speechVoices() -> [AVSpeechSynthesisVoice] { [] }
     public class func currentLanguageCode() -> String { "de-DE" }
 }
@@ -43,7 +46,7 @@ open class AVSpeechSynthesizer {
 }
 // --- Audio-Sitzung
 public struct AVAudioSessionCategory: Equatable, Hashable { public static let playback = AVAudioSessionCategory(); public static let playAndRecord = AVAudioSessionCategory(); public static let ambient = AVAudioSessionCategory() }
-public struct AVAudioSessionMode: Equatable, Hashable { public static let spokenAudio = AVAudioSessionMode(); public static let measurement = AVAudioSessionMode(); public static let `default` = AVAudioSessionMode() }
+public struct AVAudioSessionMode: Equatable, Hashable { public static let spokenAudio = AVAudioSessionMode(); public static let measurement = AVAudioSessionMode(); public static let voiceChat = AVAudioSessionMode(); public static let `default` = AVAudioSessionMode() }
 public final class AVAudioSession {
     public struct CategoryOptions: OptionSet { public let rawValue: UInt; public init(rawValue: UInt) { self.rawValue = rawValue }
         public static let defaultToSpeaker = CategoryOptions(rawValue: 1), allowBluetooth = CategoryOptions(rawValue: 2), duckOthers = CategoryOptions(rawValue: 4), mixWithOthers = CategoryOptions(rawValue: 8) }
@@ -66,8 +69,24 @@ public final class AVAudioApplication {
 // --- Audio-Engine
 public typealias AVAudioFrameCount = UInt32
 public typealias AVAudioNodeBus = Int
-open class AVAudioFormat { public init?(standardFormatWithSampleRate sampleRate: Double, channels: UInt32) {}; public var sampleRate: Double { 0 }; public var channelCount: UInt32 { 0 } }
-open class AVAudioBuffer {}
+open class AVAudioFormat: Equatable { public init?(standardFormatWithSampleRate sampleRate: Double, channels: UInt32) {}; public var sampleRate: Double { 0 }; public var channelCount: UInt32 { 0 }
+    public static func == (a: AVAudioFormat, b: AVAudioFormat) -> Bool { a === b } }
+open class AVAudioBuffer { public var format: AVAudioFormat { AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)! } }
+public typealias AVAudioFramePosition = Int64
+public typealias AVAudioPacketCount = UInt32
+open class AVAudioFile {
+    public init(forReading fileURL: URL) throws {}
+    public var length: AVAudioFramePosition { 0 }
+    public var processingFormat: AVAudioFormat { AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)! }
+    public func read(into buffer: AVAudioPCMBuffer) throws {}
+}
+public enum AVAudioConverterInputStatus: Int { case haveData, noDataNow, endOfStream }
+public enum AVAudioConverterOutputStatus: Int { case haveData, inputRanDry, endOfStream, error }
+public typealias AVAudioConverterInputBlock = (AVAudioPacketCount, UnsafeMutablePointer<AVAudioConverterInputStatus>) -> AVAudioBuffer?
+open class AVAudioConverter {
+    public init?(from fromFormat: AVAudioFormat, to toFormat: AVAudioFormat) {}
+    public func convert(to outputBuffer: AVAudioBuffer, error outError: UnsafeMutablePointer<NSError?>?, withInputFrom inputBlock: AVAudioConverterInputBlock) -> AVAudioConverterOutputStatus { .haveData }
+}
 open class AVAudioPCMBuffer: AVAudioBuffer {
     public init?(pcmFormat: AVAudioFormat, frameCapacity: AVAudioFrameCount) {}
     public var frameLength: AVAudioFrameCount = 0
@@ -83,11 +102,12 @@ open class AVAudioNode {
 }
 public typealias AVAudioNodeTapBlock = (AVAudioPCMBuffer, AVAudioTime) -> Void
 open class AVAudioMixerNode: AVAudioNode { public var outputVolume: Float = 1 }
-open class AVAudioInputNode: AVAudioNode {}
+open class AVAudioInputNode: AVAudioNode { public func setVoiceProcessingEnabled(_ enabled: Bool) throws {}; public var isVoiceProcessingEnabled: Bool { false }; public var isVoiceProcessingAGCEnabled: Bool = true }
 open class AVAudioPlayerNode: AVAudioNode {
     public struct BufferOptions: OptionSet { public let rawValue: UInt; public init(rawValue: UInt) { self.rawValue = rawValue }; public static let interrupts = BufferOptions(rawValue: 2) }
     public func scheduleBuffer(_ buffer: AVAudioPCMBuffer, at when: AVAudioTime?, options: BufferOptions = [], completionHandler: (() -> Void)? = nil) {}
     public var isPlaying: Bool { false }
+    public var volume: Float = 1
     public func play() {}
     public func stop() {}
 }
@@ -103,3 +123,23 @@ open class AVAudioEngine {
     public func stop() {}
 }
 public extension Notification.Name { static let AVAudioEngineConfigurationChange = Notification.Name("AVAudioEngineConfigurationChangeNotification") }
+
+// --- AVAudioPlayer (Cloud-Stimme)
+public protocol AVAudioPlayerDelegate: AnyObject {
+    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool)
+}
+open class AVAudioPlayer {
+    public init(contentsOf url: URL) throws {}
+    public init(data: Data) throws {}
+    public weak var delegate: AVAudioPlayerDelegate?
+    public var enableRate: Bool = false
+    public var rate: Float = 1
+    public var volume: Float = 1
+    public var isPlaying: Bool { false }
+    public var duration: TimeInterval { 0 }
+    public var currentTime: TimeInterval = 0
+    @discardableResult public func prepareToPlay() -> Bool { true }
+    @discardableResult public func play() -> Bool { true }
+    public func stop() {}
+    public func pause() {}
+}

@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import CoreText
 
 // ============================================================================
 // Theme „Waldlicht“: Farben, Schriften, Radien und Schatten, gemessen aus app.css / glanz.css des HTML-Prototyps.
@@ -164,30 +165,86 @@ enum Theme {
 
 // MARK: - Schrift
 
+/// Eigene Schriften (SIL Open Font License, Dateien in Resources/Fonts):
+///  - Nunito (600, 700, 800, 900): Text, Knöpfe, Vokabeln. Deckt Latein mit Längenzeichen (ā ē ī ō ū) ab.
+///  - Fredoka (500, 600, 700): Überschriften und große Zahlen. Fehlende Zeichen ergänzt iOS automatisch aus der Systemschrift.
+/// Fehlt eine Datei, fällt alles auf SF Rounded zurück.
+enum BVFonts {
+    static let files = ["Nunito-SemiBold", "Nunito-Bold", "Nunito-ExtraBold", "Nunito-Black", "Fredoka-Medium", "Fredoka-SemiBold", "Fredoka-Bold"]
+    private static var registered = false
+
+    /// Registriert die Schriften zur Laufzeit (zusätzlich zu UIAppFonts in der Info.plist, falls die Dateien in einem Unterordner landen).
+    static func registerAll() {
+        guard !registered else { return }
+        registered = true
+        for name in files where UIFont(name: name, size: 12) == nil {
+            let url = Bundle.main.url(forResource: name, withExtension: "ttf")
+                ?? Bundle.main.url(forResource: name, withExtension: "ttf", subdirectory: "Fonts")
+                ?? Bundle.main.url(forResource: name, withExtension: "ttf", subdirectory: "Resources/Fonts")
+            if let url = url { CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil) }
+        }
+    }
+
+    private static var cache: [String: Bool] = [:]
+    static func available(_ name: String) -> Bool {
+        if let v = cache[name] { return v }
+        registerAll()
+        let ok = UIFont(name: name, size: 12) != nil
+        cache[name] = ok
+        return ok
+    }
+
+    static func text(_ weight: Font.Weight) -> String {
+        switch weight {
+        case .black: return "Nunito-Black"
+        case .heavy: return "Nunito-ExtraBold"
+        case .bold: return "Nunito-Bold"
+        default: return "Nunito-SemiBold"
+        }
+    }
+
+    static func display(_ weight: Font.Weight) -> String {
+        switch weight {
+        case .medium, .regular, .light, .thin, .ultraLight: return "Fredoka-Medium"
+        case .semibold: return "Fredoka-SemiBold"
+        default: return "Fredoka-Bold"
+        }
+    }
+
+    /// Schrift in fester Größe (Größe ist schon skaliert).
+    static func font(_ name: String, size: CGFloat, fallback weight: Font.Weight) -> Font {
+        if available(name) { return Font.custom(name, fixedSize: size) }
+        return .system(size: size, weight: weight, design: .rounded)
+    }
+}
+
 struct BVFontModifier: ViewModifier {
     @ScaledMetric private var scaled: CGFloat
     private let weight: Font.Weight
+    private let display: Bool
 
-    init(size: CGFloat, weight: Font.Weight, relativeTo: Font.TextStyle) {
+    init(size: CGFloat, weight: Font.Weight, relativeTo: Font.TextStyle, display: Bool = false) {
         _scaled = ScaledMetric(wrappedValue: size, relativeTo: relativeTo)
         self.weight = weight
+        self.display = display
     }
 
     func body(content: Content) -> some View {
-        content.font(.system(size: scaled, weight: weight, design: .rounded))
+        let name = display ? BVFonts.display(weight) : BVFonts.text(weight)
+        return content.font(BVFonts.font(name, size: scaled, fallback: weight))
     }
 }
 
 extension View {
-    /// Schrift im Prototyp-Stil (Nunito → SF Rounded), skaliert mit Dynamic Type.
-    /// Gewichte: .bold = 700 (Fließtext), .heavy = 800 (Knöpfe, Titel).
+    /// Textschrift (Nunito), skaliert mit Dynamic Type.
+    /// Gewichte: .semibold = 600 (Nebentext), .bold = 700 (Fließtext), .heavy = 800 (Knöpfe, Titel), .black = 900 (große Vokabeln).
     func bvFont(_ size: CGFloat, _ weight: Font.Weight = .heavy, relativeTo: Font.TextStyle = .body) -> some View {
         modifier(BVFontModifier(size: size, weight: weight, relativeTo: relativeTo))
     }
 
-    /// Fredoka-Ersatz für Überschriften und große Zahlen (700).
-    func bvDisplay(_ size: CGFloat, relativeTo: Font.TextStyle = .title) -> some View {
-        modifier(BVFontModifier(size: size, weight: .bold, relativeTo: relativeTo))
+    /// Überschriften und große Zahlen (Fredoka 700).
+    func bvDisplay(_ size: CGFloat, relativeTo: Font.TextStyle = .title, weight: Font.Weight = .bold) -> some View {
+        modifier(BVFontModifier(size: size, weight: weight, relativeTo: relativeTo, display: true))
     }
 }
 

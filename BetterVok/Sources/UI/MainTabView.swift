@@ -13,7 +13,8 @@ import SwiftUI
     var body: some View {
         NavigationStack(path: $router.path) {
             VStack(spacing: 0) {
-                TopBar()
+                // Lernen läuft im Vollbild: die Welt bringt ihre eigene, schwebende Kopfzeile mit.
+                if router.tab != .learn || store.currentCourse == nil { TopBar() }
                 OfflineBanner()
                 tabContent
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -81,6 +82,8 @@ import SwiftUI
         case .chest(let ch): ChestOpenView(launch: ch).environment(\.colorScheme, .light)
         case .streak(let n): StreakIgnitionView(streak: n)
         case .comeback(let n): ComebackView(lostStreak: n)
+        case .boost(let m): BoostCelebrationView(minutes: m)
+        case .roleplay(let t): RoleplayView(topic: t)
         case .leaguePromotion(let r): LeaguePromotionView(result: r).environment(\.colorScheme, .light)
         case .share: ShareCardView()
         }

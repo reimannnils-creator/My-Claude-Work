@@ -11,6 +11,7 @@ final class AnswerDraft: ObservableObject {
     @Published var typed = ""
     @Published var built: [String] = []
     @Published var spoken = ""
+    @Published var sorted: [Int: String] = [:]
     @Published var hintLevel = 0
     @Published var hintText: String? = nil
     @Published var hintLoading = false
@@ -20,6 +21,7 @@ final class AnswerDraft: ObservableObject {
         typed = ""
         built = []
         spoken = ""
+        sorted = [:]
         hintLevel = 0
         hintText = nil
         hintLoading = false
@@ -38,6 +40,7 @@ enum LessonText {
             default: break
             }
         }
+        if !q.prompt.isEmpty { return q.prompt }
         switch q.t {
         case .intro: return "Neue Wörter"
         case .match: return "Finde die Paare"
@@ -52,6 +55,7 @@ enum LessonText {
             case "cz": return "Ergänze die Lücke"
             default: return "Wähle die Übersetzung"
             }
+        default: return TaskKind.of(q).title
         }
     }
 }

@@ -1,7 +1,8 @@
 import SwiftUI
 
 // ============================================================================
-// Home: der Lernpfad (6 Plätze pro Seite) mit einer schmalen Heute-Zeile darüber. Tipp, Waldpost und fällige Wörter liegen im Heute-Blatt.
+// Home v3: die Lernwelt im Vollbild (WorldPathView): ein durchgehender Weg, Banner je Einheit, Figuren am Weg.
+// Tipp, Waldpost und fällige Wörter liegen weiter im Heute-Blatt.
 // ============================================================================
 
 @MainActor struct HomeView: View {
@@ -31,6 +32,7 @@ import SwiftUI
     private func emptyContent(_ c: Course?) -> some View {
         ScrollView {
             VStack(spacing: 14) {
+                if c != nil { TopBar() }
                 EmptyStateView(kind: .piks, mood: .idle,
                                title: c == nil ? "Noch kein Kurs" : "Noch keine Einheit",
                                message: c == nil ? "Erstelle deinen Kurs aus Fotos deiner Vokabellisten und Merkzettel. Oder probiere erst einen Beispielkurs."
@@ -50,39 +52,15 @@ import SwiftUI
     private func pathContent(_ co: Course) -> some View {
         let all = PathModel.steps(for: co, store: store)
         let cur = PathModel.currentIndex(all)
-        let pages = max(1, Int((Double(all.count) / Double(PathModel.perPage)).rounded(.up)))
-        let homeIdx = (cur < 0 ? max(0, all.count - 1) : cur) / PathModel.perPage
-        let pageNow = page == nil ? homeIdx : max(0, min(pages - 1, page ?? 0))
-        let lo = pageNow * PathModel.perPage
-        let hi = min(all.count, lo + PathModel.perPage)
-        let slice = lo < hi ? Array(all[lo..<hi]) : []
-        let here = (cur >= 0 && cur / PathModel.perPage == pageNow) ? cur - lo : -1
-        let showAdd = pageNow == pages - 1 && slice.count < PathModel.perPage
-        let th = themeIndex(co, slice)
-
-        return GeometryReader { geo in
-            ScrollView {
-                VStack(spacing: Space.s) {
-                    // Ein Job pro Bildschirm: oben eine schmale Zeile, darunter der Pfad. Alles andere liegt im Heute-Blatt.
-                    TodayBar(onTap: { openToday() })
-                    PathScene(slice: slice, hereIndex: here, themeIndex: th, page: pageNow, pages: pages, homePage: homeIdx, showAdd: showAdd,
-                              popStepID: $popID,
-                              flitzTip: { flitzTipText(all) },
-                              onStart: { startStep($0, co) },
-                              onEdit: { s in popID = nil; router.push(.unitEditor(co.id, s.unit.id)) },
-                              onChest: { openChest($0) },
-                              onLocked: { locked($0) },
-                              onAdd: { router.present(.upload(firstCourse: false)) },
-                              onPage: { d in turnPage(d, pageNow: pageNow, pages: pages) })
-                        .frame(height: min(760, max(450, geo.size.height - 92)))
-                }
-                .padding(.horizontal, Space.m)
-                .padding(.top, Space.xxs)
-                .padding(.bottom, Space.l)
-                .frame(maxWidth: Theme.columnWide)
-                .frame(maxWidth: .infinity)
-            }
-        }
+        return WorldPathView(course: co, steps: all, current: cur,
+                             onStart: { startStep($0, co) },
+                             onEdit: { s in router.push(.unitEditor(co.id, s.unit.id)) },
+                             onChest: { openChest($0) },
+                             onLocked: { locked($0) },
+                             onAdd: { router.present(.upload(firstCourse: false)) },
+                             onToday: { openToday() },
+                             tipText: { flitzTipText(all) })
+            .id(co.id)
     }
 
     /// Serie in Gefahr ohne Winterschlaf: die Zeile führt direkt zum Rettungsblatt, sonst zu Heute.

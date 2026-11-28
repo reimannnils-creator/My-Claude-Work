@@ -1,7 +1,7 @@
 import SwiftUI
 
 // ============================================================================
-// Tab „Üben“: Sprachmodus, Fehler üben, vier Spiele.
+// Tab „Üben“: Sprachmodus, Rollenspiele (v3), Fehler üben, sieben Spiele.
 // ============================================================================
 
 @MainActor struct PracticeView: View {
@@ -18,6 +18,7 @@ import SwiftUI
                                    buttonTitle: "Kurs erstellen", action: { router.sheet = .createChoice })
                 } else {
                     voiceCard
+                    roleplayCard
                     weakCard
                     SectionLabel(text: "Spiele")
                     let cols = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
@@ -61,6 +62,34 @@ import SwiftUI
         }
         .buttonStyle(PressableStyle(scale: 0.98))
         .accessibilityLabel("Sprachmodus. Sprich mit Piks. Er fragt dich ab.")
+    }
+
+    // MARK: Rollenspiele (v3)
+
+    private var roleplayCard: some View {
+        Button { router.present(.roleplay(nil)) } label: {
+            HStack(spacing: 14) {
+                ZStack {
+                    Circle().fill(Theme.purpleL)
+                    ArtIcon.il("masks", 40)
+                }
+                .frame(width: 64, height: 64)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Rollenspiele").bvDisplay(22, relativeTo: .title3).foregroundStyle(Theme.ink)
+                    Text("Bestell im Café in London, handle auf dem Forum. Die KI spielt mit.").bvFont(15, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                ArtIcon.ic("caret", 20, tint: Theme.hare)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity)
+            .background(RoundedRectangle(cornerRadius: Theme.rL, style: .continuous).fill(Theme.snow))
+            .overlay(RoundedRectangle(cornerRadius: Theme.rL, style: .continuous).strokeBorder(Theme.purpleB, lineWidth: 2.5))
+            .liftSmall()
+        }
+        .buttonStyle(PressableStyle(scale: 0.98))
+        .accessibilityLabel("Rollenspiele. Die KI spielt eine Rolle, du erreichst Ziele.")
     }
 
     // MARK: Fehler üben

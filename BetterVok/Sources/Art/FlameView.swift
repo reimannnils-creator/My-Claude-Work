@@ -1,7 +1,8 @@
 import SwiftUI
 
 // ============================================================================
-// Flamme (app.css .flm, glanz.css flo/flm/fli): drei Schichten flackern verschieden, Glühen, aufsteigende Funken.
+// Flamme v3: roter Rand, warme Innenflamme, glühender Kern, Glanz, rosa Schatten (tools/art/flame_v3.py).
+// Rand, Innenflamme und Kern flackern verschieden schnell, der Kern pulsiert, der Schatten atmet mit. Funken steigen auf.
 // ============================================================================
 
 @MainActor struct FlameView: View {
@@ -20,7 +21,7 @@ import SwiftUI
                 if lit && glow {
                     let k = animated ? Motion.clamp01(0.5 - 0.5 * cos(2 * Double.pi * t / 2.4)) : 0
                     Circle()
-                        .fill(RadialGradient(colors: [Color(red: 1, green: 0.886, blue: 0.549, opacity: 0.75), Color(red: 1, green: 0.667, blue: 0.235, opacity: 0)],
+                        .fill(RadialGradient(colors: [Color(red: 1, green: 0.72, blue: 0.55, opacity: 0.6), Color(red: 1, green: 0.45, blue: 0.45, opacity: 0)],
                                              center: .center, startRadius: 0, endRadius: size * 0.875))
                         .frame(width: size * 1.75, height: size * 1.75)
                         .scaleEffect(1 + 0.12 * k)
@@ -64,10 +65,13 @@ import SwiftUI
             skewX: Motion.keyframes(um, [(0, 0), (0.3, 2), (0.65, -2.4), (1, 0)]),
             origin: origin)
         let i = SVGPartState(
-            scaleX: Motion.keyframes(ui, [(0, 1), (0.4, 0.92), (0.7, 1.06), (1, 1)]),
-            scaleY: Motion.keyframes(ui, [(0, 1), (0.4, 1.1), (0.7, 0.94), (1, 1)]),
-            origin: origin)
-        return ["fl-o": o, "fl-m": m, "fl-i": i]
+            scaleX: Motion.keyframes(ui, [(0, 1), (0.4, 0.93), (0.7, 1.07), (1, 1)]),
+            scaleY: Motion.keyframes(ui, [(0, 1), (0.4, 1.08), (0.7, 0.95), (1, 1)]),
+            origin: .box(0.5, 0.6),
+            opacity: 0.86 + 0.14 * (0.5 - 0.5 * cos(2 * Double.pi * t / 0.9)))
+        let gl = SVGPartState(dy: Motion.keyframes(uo, [(0, 0), (0.25, -1), (0.55, 0.6), (1, 0)]), opacity: 0.8 + 0.2 * (0.5 - 0.5 * cos(2 * Double.pi * t / 1.7)))
+        let sh = SVGPartState(scaleX: Motion.keyframes(uo, [(0, 1), (0.25, 0.96), (0.55, 1.04), (1, 1)]), origin: .box(0.5, 0.5))
+        return ["fl-o": o, "fl-m": m, "fl-i": i, "fl-g": gl, "fl-s": sh]
     }
 
     private func sparkLayer(t: Double) -> some View {

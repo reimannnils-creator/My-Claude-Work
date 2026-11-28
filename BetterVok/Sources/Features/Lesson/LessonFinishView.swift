@@ -69,21 +69,21 @@ import SwiftUI
                         .padding(.horizontal, Space.s)
                     Text(launch.title).bvFont(16, .bold).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
 
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                        statCard(title: "XP", tint: Theme.gold, ink: Theme.goldInk) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
+                        statCard(title: "XP", tint: Theme.gold, ink: Theme.goldInk, order: 0) {
                             HStack(spacing: 6) { AcornView(size: 26); CountUpText(value: result.xp).bvDisplay(26) }
                         }
-                        statCard(title: "Richtig", tint: Theme.greenB, ink: Theme.greenInk) {
+                        statCard(title: "Richtig", tint: Theme.greenB, ink: Theme.greenInk, order: 1) {
                             Text("\(result.correct) von \(result.total)").bvDisplay(24)
                         }
-                        statCard(title: "Treffer", tint: Theme.blueT, ink: Theme.blueInk) {
+                        statCard(title: accuracy >= 95 ? "Stark" : (accuracy >= 80 ? "Gut" : "Treffer"), tint: Theme.blueT, ink: Theme.blueInk, order: 2) {
                             Text("\(accuracy) %").bvDisplay(26)
                         }
-                        statCard(title: "Zeit", tint: Theme.heart, ink: Theme.redInk) {
+                        statCard(title: "Zeit", tint: Theme.heart, ink: Theme.redInk, order: 3) {
                             Text(Fmt.time(seconds: result.durationSeconds)).bvDisplay(26)
                         }
                     }
-                    .frame(maxWidth: 420)
+                    .frame(maxWidth: 680)
 
                     if result.weakAdded > 0 {
                         NoticeCard(style: .info, text: result.weakAdded == 1 ? "1 Wort kommt zum Üben dazu." : "\(result.weakAdded) Wörter kommen zum Üben dazu.",
@@ -172,16 +172,26 @@ import SwiftUI
         }
     }
 
-    private func statCard<C: View>(title: String, tint: Color, ink: Color, @ViewBuilder _ value: () -> C) -> some View {
+    /// Kachel: farbige Kopfzeile mit Wort, weißes Feld mit Zahl, Unterkante; erscheint nacheinander (je 0,09 s).
+    private func statCard<C: View>(title: String, tint: Color, ink: Color, order: Int, @ViewBuilder _ value: () -> C) -> some View {
         VStack(spacing: 0) {
-            Text(title).bvFont(13, .heavy, relativeTo: .caption).foregroundStyle(ink).frame(maxWidth: .infinity).padding(.vertical, 7)
+            Text(title.uppercased()).bvFont(13, .black, relativeTo: .caption).foregroundStyle(.white).tracking(0.8)
+                .frame(maxWidth: .infinity).padding(.vertical, 7)
             value()
                 .foregroundStyle(ink)
-                .frame(maxWidth: .infinity, minHeight: 56)
-                .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Theme.snow))
+                .frame(maxWidth: .infinity, minHeight: 60)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.snow))
         }
         .padding(.horizontal, 3).padding(.bottom, 3)
-        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(tint))
+        .background(
+            ZStack {
+                RoundedRectangle(cornerRadius: 20, style: .continuous).fill(tint.opacity(0.55)).offset(y: 4)
+                RoundedRectangle(cornerRadius: 20, style: .continuous).fill(tint)
+            }
+        )
+        .scaleEffect(pop || reduceMotion ? 1 : 0.6)
+        .opacity(pop || reduceMotion ? 1 : 0)
+        .animation(.spring(response: 0.42, dampingFraction: 0.62).delay(0.25 + Double(order) * 0.09), value: pop)
         .accessibilityElement(children: .combine)
     }
 

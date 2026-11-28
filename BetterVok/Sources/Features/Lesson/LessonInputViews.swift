@@ -62,7 +62,7 @@ import SwiftUI
                 ForEach(keys, id: \.self) { k in
                     Button {
                         draft.typed += k
-                        services.feedback.play(.tap)
+                        services.feedback.play(.select)
                     } label: {
                         Text(k).bvFont(20, .heavy).foregroundStyle(Theme.ink)
                             .frame(width: 44, height: 44)
@@ -140,7 +140,7 @@ private struct BankToken: Identifiable, Equatable {
     private func chip(_ text: String, filled: Bool, action: @escaping () -> Void) -> some View {
         Button {
             if locked { return }
-            services.feedback.play(.tap)
+            services.feedback.play(.select)
             action()
         } label: {
             Text(text).bvFont(18, .heavy).foregroundStyle(Theme.ink)

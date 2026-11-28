@@ -18,6 +18,8 @@ struct LessonBuilder {
     var rnd: (Int) -> Int = { n in n <= 1 ? 0 : Int.random(in: 0..<n) }
     /// Zufallszahl 0..<1.
     var chance: () -> Double = { Double.random(in: 0..<1) }
+    /// v3: fachgerechte Zusatzaufgaben und Länge 8–20 (nil = wie im Prototyp).
+    var planner: LessonPlanner? = nil
 
     init(poolFor: @escaping (EnrichedCard) -> [EnrichedCard], canHear: @escaping (EnrichedCard) -> Bool, micAvailable: Bool) {
         self.poolFor = poolFor
@@ -98,6 +100,14 @@ struct LessonBuilder {
             return c.card.a
         case .intro, .match:
             return ""
+        case .trueFalse, .forms, .gender, .oddOne, .spell, .parts, .numeric, .explain:
+            return q.answer
+        case .order:
+            return q.answers.joined(separator: " → ")
+        case .sort:
+            return q.groups.map { g in
+                g + ": " + zip(q.items, q.answers).filter { $0.1 == g }.map { $0.0 }.joined(separator: ", ")
+            }.joined(separator: " · ")
         }
     }
 
@@ -263,6 +273,11 @@ struct LessonBuilder {
                 else { q.append(altQuestion(c, i + 1)) }
             }
         }
-        return q.compactMap { $0 }
+        var out = q.compactMap { $0 }
+        // v3: fachgerechte Aufgaben dazu, Länge 8–20 (nur echte Lektionen, Tests und Mini-Lektionen)
+        if let p = planner, mode == .lesson || mode == .test || mode == .mini, let first = cards.first {
+            out = p.compose(base: out, extras: p.extras(cards, pool: poolFor(first)))
+        }
+        return out
     }
 }

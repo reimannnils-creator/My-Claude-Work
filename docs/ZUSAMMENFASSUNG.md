@@ -1,11 +1,11 @@
-# better/vok · Komplette Zusammenfassung (Version 2.1, native App)
+# better/vok · Komplette Zusammenfassung (Version 3, native App)
 
-Stand: 28.11.2026 (v2.1: Dark Mode, Serie mit Gefühlen, Winterschlaf, Pilze, Lichtstrahl, Startbild) · Besitzer: Nils Reimann · Gerät: iPad Air M2 (Touch ist Pflicht)
+Stand: 28.11.2026 abends (v3: neue Figuren, Lernwelt im Vollbild, Klänge, Stimmen, Foto-Analyse, 20 Aufgabenarten, Sprachmodus freihändig, Spiele, Rollenspiele) · Besitzer: Nils Reimann · Gerät: iPad Air M2 (Touch ist Pflicht)
 Werbespruch: **„Lerne *deinen* Schulstoff.“** · Figuren: **Piks, der Igel** (schaut nach rechts) · **Flitz, der blaue Vogel** · **Bär mit Zeitung** · **Fuchs mit Brille**
 
 ---------------------------------------------------------------------------
 ## 0. Das Wichtigste in 7 Zeilen
-1. Im Zip ist die **komplette Swift-App neu** (119 Swift-Dateien, 23.767 Zeilen; Stand v2.1), mit allen Funktionen und der exakten Grafik des HTML-Prototyps (107 SVG-Grafiken: 97 aus dem Prototyp, 10 neue für Bär und Fuchs).
+1. Im Zip ist die **komplette Swift-App neu** (134 Swift-Dateien, 28.582 Zeilen; Stand v3), mit allen Funktionen und der exakten Grafik des HTML-Prototyps (107 SVG-Grafiken: 97 aus dem Prototyp, 10 neue für Bär und Fuchs).
 2. **Es gibt keine .ipa von mir.** Ich habe keinen Mac und kein Xcode. GitHub startet bei dir keine Mac-Builds mehr (Zahlung fehlgeschlagen oder Ausgabenlimit erreicht). Siehe Abschnitt 9.
 3. **Von mir wurde der Code nie auf Apple-Software kompiliert.** Auf dem Branch liegen aber Codemagic-Commits von dir (Mac-Testbau, MLX- und CoreAudio-Fixes, Screenshot-Modus). Daraus schließe ich, dass v2 schon auf einem Mac gebaut und im Simulator gestartet wurde. Die Logs habe ich nicht gesehen. **Die v2.1-Änderungen (Abschnitt 13) sind noch auf keinem Mac gebaut.** Was ich geprüft habe und was nicht, steht in Abschnitt 8.
 4. Die Prüfungen haben **2 echte Fehler** gefunden, beide sind behoben.
@@ -199,3 +199,43 @@ Alternative, falls GitHub nicht zu klären ist: ein Mac mit Xcode 26, `brew inst
 **Bewusst nicht gebaut:** Widget (braucht eigenes WidgetKit-Ziel, App Group und Signierung); „Piks’ Lichtung“ (Geschichte + Aufgabe für eine Figur) als eigene Folgeaufgabe.
 
 **Mit deinem Codemagic-Stand zusammengeführt (28.11.2026):** 12 Commits von dir waren schon auf dem Branch (`codemagic.yaml` mit den Workflows `bettervok-compile`, `bettervok-shots`, `bettervok-diag`; `MLXEngine.swift` überarbeitet; Ton-Engine startet erst beim ersten Ton; Kopfzeile bricht Zahlen nicht mehr um; Screenshot-Modus `-BVShot`). Ich habe sie per Merge übernommen, nichts überschrieben. Zwei Anpassungen von mir: Startbild und Begrüßung (Willkommen zurück, Rettungsblatt) sind im Screenshot-Modus aus, damit sie keine Store-Bilder verdecken; `RootView` folgt jetzt der Darstellungs-Einstellung statt fest „hell“.
+
+---------------------------------------------------------------------------
+## 14. Version 3 (28.11.2026 abends): „viel besser, premium, nicht nach KI“
+**Mobbin:** Der Mobbin-Zugang ist in deinem Konto verbunden, antwortet aber „Mobbin MCP requires a paid plan“. Ich habe ohne Mobbin gearbeitet, nach den Mustern guter Lern-Apps und deinen Screenshots. Mit Abo kann ich Vorlagen nachziehen.
+
+**Aussehen**
+1. **Schrift:** Nunito (Text, Knöpfe, Vokabeln; kann Latein mit ā ē ī ō ū) und Fredoka (Überschriften, Zahlen), beide SIL Open Font License, eingebettet in `Resources/Fonts` (+ Lizenztexte). `bvFont`/`bvDisplay` nutzen sie, sonst SF Rounded.
+2. **Figuren neu:** Piks, Flitz, Bär, Fuchs rund, ohne Umriss, mit Verläufen, je 8 Stimmungen (idle, happy, cheer, sad, think, sleep, zap, blink), alle 240×240 mit gleichen Ebenen. Erzeugt von `tools/art/characters_v3.py`.
+3. **Animation:** Atmen, Blinzeln (unregelmäßig, manchmal doppelt), Umherschauen, Ohrenzucken, Schwanzwedeln, Winken, Flügelschlag, Stacheln sträuben, Zeitung senken (Bär hört zu), Brille hochschieben (Fuchs), Mund im Silbentakt, Kopfneigen beim Zuhören, „Plopp“ beim Stimmungswechsel. Drehpunkte: `Art/MascotRig.swift` (erzeugt).
+4. **Flamme:** roter Rand, warme Innenflamme, glühender runder Kern, Glanz, rosa Schatten wie auf deinem Bild. Die Umrissform ist bewusst die eigene runde Form aus der HTML-Version (dein Bild sieht nach dem Serien-Symbol von Duolingo aus, das kopiere ich nicht).
+5. **Blitz aus der HTML-Version:** echter Einschlag von ganz oben bis ganz unten mit Ästen und fünffachem Flackern, Blitzkranz um den Stempel, Lichtblitz und Donner; bei jeder 10er-Kombo der große Moment mit Piks im Blitzkranz (`Art/LightningView.swift`).
+6. **Icons:** 28 runde Spielstein-Icons mit Unterkante und Glanz (`tools/art/icons_v3.py`), neu u. a. Mikrofon, Masken, Controller, Tabelle, Funkeln, Scan, Zielscheibe.
+7. **Lernwelt im Vollbild:** durchgehender Weg zum Scrollen, Einheiten-Banner bleibt oben, Knoten pendeln, weicher Weg mit Mittellinie (Geschafftes eingefärbt), Fortschrittsring und hüpfende „Start“-Blase, Wald am Rand, Flitz/Bär/Fuchs am Weg mit Tipps, Knopf „zurück zum aktuellen Schritt“, schwebende Kopfzeile.
+8. **Feiern:** Abschluss-Kacheln nacheinander, eigener Lichtstrahl-Bildschirm (×1,5) nach Truhen.
+
+**Klang und Stimme**
+1. **21 neue Klänge** (richtig, falsch, Combo, Blitz, Truhe, Level, Flamme, Lichtstrahl, Pilz, Freischalten, Übergang, Mikrofon an/aus …), synthetisch erzeugt (`tools/sound/make_sounds.py`), auf Ziel-Lautheit gebracht (−24 bis −13 LUFS, Spitze ≤ −1 dBFS), Spektrogramme ohne Knackser geprüft (`tools/sound/messwerte.json`). Vier Spieler, damit sich Klänge nicht abschneiden.
+2. **Natürlichere Stimme:** Gerätestimme Premium vor Erweitert vor Standard, nie Eloquence- oder Spaßstimmen; Sätze mit kurzen Pausen, Vokabeln etwas langsamer. **Cloud-Stimmen** mit eigenem Schlüssel: OpenAI (gpt-4o-mini-tts), Google Gemini TTS, ElevenLabs; jeder Satz wird gespeichert (Cache), bei Fehlern springt die Gerätestimme ein. Einstellungen → Stimme.
+
+**Fotos → Info-Tabelle**
+1. Jedes Foto wird **zweimal gelesen** (Original mit Sprachkorrektur, aufbereitetes Bild in Graustufen/Kontrast/geschärft ohne Korrektur) und zeilenweise abgeglichen (`OCRConsensus`): sicherere Lesung gewinnt, Abweichungen werden markiert, fehlende Zeilen eingefügt.
+2. **Vier Analysen** je Foto (`PageAnalysis`): Aufbau (Tabelle/Liste/Text), Sprachen je Spalte (Latein per eigener Regel), Inhalt (Vokabelliste, Grammatik, Fließtext, Mathe, Merkzettel), KI-Blick (Cloud-Modell sieht das Foto, sonst prüft die KI die Lesung).
+3. Die KI baut eine **sortierte Info-Tabelle** (Reihenfolge wie im Buch, Einheiten, Wortart, Formen, Genus, Stammformen, Hinweis, Merksätze) und darf Lesefehler verbessern, aber keine anderen Wörter einsetzen. Ohne KI erkennen Regeln schon „amicus, -i m.“, „bonus, a, um“, „amare, amo, amavi, amatum“, „go – went – gone“, „der/die/das“, „le/la“. Ansicht: sortierbar (wie im Buch, A–Z, Wortart), mit Suche und Lese-Protokoll.
+
+**Lernen**
+1. **20 Aufgabenarten** (`TaskCatalog`): Einführung, Übersetzung wählen, rückwärts wählen, schreiben, Satz bauen, Paare, Nachsprechen, Diktat, Lückentext, Hören, Stimmt das?, Buchstaben legen, Form bestimmen, Stammformen, Genus/Artikel, Reihenfolge, Rechnen, Sortieren, Erklären, Was passt nicht? Je Fach passend (Latein ohne Hören, Mathe mit Rechnen, Deutsch mit Artikeln …).
+2. **Lektionen mit 8 bis 20 Aufgaben** (`LessonPlanner`), Erkennen vorn, Bilden hinten; die KI schreibt zusätzlich Aufgaben (geprüft, Kaputtes fliegt raus) und fügt sie nach dem Start ein.
+3. **Lernwünsche** („mehr Verben“, „kein Hören“, „leichter“) ändern Auswahl und Länge.
+
+**Sprachmodus**
+1. **Freihändig:** Mikrofon bleibt im Gespräch an, nach jeder Antwort hört Piks wieder zu, nach Stille pausiert er.
+2. **Dazwischenreden:** spricht der Schüler, während Piks redet, hört Piks auf (Echo-Unterdrückung an; eigene Wörter von Piks zählen nicht).
+3. **KI versteht alles in normaler Sprache** und handelt: abfragen, Lernwunsch speichern/löschen, sich etwas merken, Lektion/Spiel/Rollenspiel starten, Englisch plaudern, Tagesplan.
+
+**Spiele und Rollenspiele**
+- Neu: **Wortregen**, **Buchstabenraten**, **Wisch-Quiz** (jetzt 7 Spiele).
+- **8 Rollenspiele** (Café in London, Flughafen, neue Mitschülerin, Forum Romanum, Boulangerie, Mercado, Interview mit einer Römerin, Erklär es dem Bären): Figur spielt die Rolle, Ziele werden abgehakt, Tipps zu Fehlern, am Ende Sterne und Feedback.
+
+**Geprüft (Linux):** Syntax aller 134 Dateien 0 Fehler; Typprüfung Core/Domain/AI/Services 0 Fehler; `run_logic.sh` 106 Einzelprüfungen grün (neu: zwei Lesungen, vier Analysen, Info-Tabelle, 20 Arten, Länge 8–20, Lernwünsche, KI-Aufgaben-Prüfung, Zahlen- und Erklärungsbewertung); SVG-Test 119 von 120 Grafiken pixelgleich mit dem App-Parser (ic-info wie bisher 4 Pixel); Klänge gemessen.
+**Nicht geprüft:** alle SwiftUI-Bildschirme (Lernwelt, Aufgaben-Ansichten, Spiele, Rollenspiele, Sprachmodus-Oberfläche) nie kompiliert; Animationen, Klänge und Stimmen nie auf dem iPad gesehen/gehört; Dazwischenreden (gleichzeitig Wiedergabe und Aufnahme) ist das größte Risiko, im Sprachmodus abschaltbar; Cloud-Stimmen und KI-Prompts nie gegen echte Dienste getestet; Texterkennung nie mit echten Heftfotos.

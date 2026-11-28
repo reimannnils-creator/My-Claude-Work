@@ -1,5 +1,5 @@
 #!/bin/bash
-# Echter Lauf der Spiellogik unter Linux (Serie, Winterschlaf, Pilze, Lichtstrahl, alter Spielstand, Erinnerungen).
+# Echter Lauf der Logik unter Linux (Serie, Winterschlaf, Pilze, Lichtstrahl, alter Spielstand, Erinnerungen; v3: Foto-Analyse, Info-Tabelle, Lektionsplan).
 # Baut die Attrappen als Bibliotheken in einen Temp-Ordner, kompiliert Core + Domain + NotificationService + logic/main.swift und startet es.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."; export PATH=/opt/swift/usr/bin:$PATH
@@ -10,6 +10,9 @@ cp -r "$HERE/stubs" "$W/stubs"; (cd "$W/stubs"; rm -f *.swiftmodule *.swiftdoc *
   done)
 for d in Core Domain; do mkdir -p "$B/$d"; cp "$S/$d/"*.swift "$B/$d/"; done
 cp "$S/Services/NotificationService.swift" "$B/"; cp "$HERE/compat.swift" "$B/"; cp "$HERE/logic/main.swift" "$B/main.swift"
+# v3: Foto-Analyse, Info-Tabelle, Lektionsplan (reine Logik)
+mkdir -p "$B/Svc"; for f in OCRConsensus PageAnalysis InfoTableBuilder OCRLayout CourseJSON PairParser LessonPlanner TaskCatalog; do [ -f "$S/Services/$f.swift" ] && cp "$S/Services/$f.swift" "$B/Svc/"; done
+(echo "import Foundation"; awk '/^struct ThinkTagFilter/{f=1} f{print} f&&/^}/{exit}' "$S/AI/ByokEngine.swift") > "$B/Svc/ThinkTagFilter.swift"
 swiftc -swift-version 5 -I "$W/stubs" -L "$W/stubs" -lCombine -lCoreGraphics -lAVFoundation -lSpeech -lUserNotifications -lUIKit -lNaturalLanguage -lVision -lImageIO -lSecurity \
-  -Xlinker -rpath -Xlinker "$W/stubs" "$B/main.swift" "$B/compat.swift" "$B/NotificationService.swift" "$B/Core/"*.swift "$B/Domain/"*.swift -o "$B/logic_test"
+  -Xlinker -rpath -Xlinker "$W/stubs" "$B/main.swift" "$B/compat.swift" "$B/NotificationService.swift" "$B/Core/"*.swift "$B/Domain/"*.swift "$B/Svc/"*.swift -o "$B/logic_test"
 "$B/logic_test"; R=$?; rm -rf "$W" "$B"; exit $R

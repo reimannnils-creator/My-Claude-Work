@@ -92,6 +92,7 @@ final class CourseBuilder: CourseBuilding {
         var usedAI = false
         var aiFailures = 0
         var aiDisabled = false
+        var analyses: [PageAnalysis] = []
         var cardCount: Int { return units.reduce(0) { $0 + $1.cards.count } }
         func note(_ s: String) { if !notes.contains(s) { notes.append(s) } }
     }
@@ -131,8 +132,24 @@ final class CourseBuilder: CourseBuilding {
         for (i, data) in photos.enumerated() {
             try Task.checkCancellation()
             let label = photos.count == 1 ? "Foto" : "Seite \(i + 1) von \(photos.count)"
-            report(.reading, 0.02 + 0.18 * Double(i) / Double(photos.count), "\(label) wird gelesen …")
-            let result = await OCRReader.read(photo: data, languageCorrection: inputs.subjectHint != "la")
+            let base = 0.02 + 0.18 * Double(i) / Double(photos.count)
+            let step = 0.18 / Double(photos.count)
+            // v3: zwei Lesungen (Original mit Sprachkorrektur, aufbereitetes Bild ohne), dann Abgleich
+            let langs = Self.ocrLanguages(subject: inputs.subjectHint)
+            report(.reading, base, "\(label): Lesung 1 von 2 …")
+            let resultA = await OCRReader.read(photo: data, languages: langs, languageCorrection: inputs.subjectHint != "la")
+            try Task.checkCancellation()
+            report(.reading, base + step * 0.4, "\(label): Lesung 2 von 2 (Bild aufbereitet) …")
+            let resultB = await OCRReader.read(photo: data, languages: langs, languageCorrection: false, enhanced: true)
+            report(.reading, base + step * 0.8, "\(label): Analyse 1–3 (Aufbau, Sprachen, Inhalt) …")
+            let merged = OCRConsensus.merge(resultA?.layout ?? PageLayout(), resultB?.layout ?? PageLayout())
+            var analysis = PageAnalyzer.analyze(label: label, merge: merged)
+            analysis.aiCheck = visionEngine != nil ? "Analyse 4: KI sieht das Foto selbst an" : (textEngine != nil ? "Analyse 4: KI prüft die Lesung" : "Analyse 4: ohne KI")
+            run.analyses.append(analysis)
+            if merged.agreement < 0.7 && !merged.layout.lines.isEmpty {
+                run.note("\(label): Die beiden Lesungen weichen oft voneinander ab (\(Int((merged.agreement * 100).rounded())) % gleich). Prüfe die markierten Wörter.")
+            }
+            let result: OCRReader.PageResult? = (resultA == nil && resultB == nil) ? nil : OCRReader.PageResult(layout: merged.layout, observationCount: merged.layout.lines.count)
             let layout = result?.layout ?? PageLayout()
             let image: Data? = visionEngine != nil ? PhotoPrep.jpeg(data, maxSide: 1800, quality: 0.8) : nil
             if result == nil {
@@ -241,6 +258,41 @@ final class CourseBuilder: CourseBuilding {
             try await enrich(&course, engine: e, profile: profile, run: run, level: level, report: report)
         }
 
+        // ---------------------------------------------------------------- 4b. Info-Tabelle (v3)
+        try Task.checkCancellation()
+        report(.enriching, 0.88, "Info-Tabelle wird gebaut …")
+        var protocolLines = run.analyses.map { $0.summary }
+        if photos.isEmpty { protocolLines.append("Nur Text: keine Lesung nötig.") }
+        var table = InfoTableBuilder.fromCourse(course, subjectName: content.subject(id: course.subj).name, analysis: protocolLines)
+        if let e = textEngine, !run.aiDisabled, !table.rows.isEmpty {
+            let profile = EngineProfile(e)
+            let briefing = PageAnalyzer.briefing(run.analyses)
+            let source = pages.map { $0.material }.joined(separator: "\n")
+            var offset = 0
+            var fixed = 0
+            while offset < table.rows.count {
+                try Task.checkCancellation()
+                let chunk = Array(table.rows[offset..<min(table.rows.count, offset + 40)])
+                report(.enriching, 0.88 + 0.04 * Double(offset) / Double(table.rows.count), "Info-Tabelle: Zeile \(offset + 1) bis \(offset + chunk.count) …")
+                let msgs = InfoTableBuilder.prompt(rows: chunk, subjectName: content.subject(id: course.subj).name, subject: course.subj,
+                                                   briefing: briefing, sourceText: offset == 0 ? source : "")
+                do {
+                    let reply = try await AITimeout.run(seconds: profile.timeout) { try await e.generate(msgs, maxTokens: min(5000, 200 + chunk.count * 70)) }
+                    fixed += InfoTableBuilder.apply(reply: reply, to: &table, offset: offset, count: chunk.count)
+                    table.madeByAI = true
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    run.note("Die Info-Tabelle ist nur teilweise von der KI geprüft (\(error.localizedDescription)).")
+                    break
+                }
+                offset += chunk.count
+            }
+            if fixed > 0 { run.note("Die KI hat \(fixed) Lesefehler in der Tabelle verbessert.") }
+        }
+        InfoTableBuilder.applyToCards(table, course: &course)
+        course.info = table
+
         // ---------------------------------------------------------------- 5. Prüfen
         try Task.checkCancellation()
         report(.checking, 0.93, "Karten werden geprüft …")
@@ -251,6 +303,22 @@ final class CourseBuilder: CourseBuilding {
         let unitsText = course.units.count == 1 ? "1 Einheit" : "\(course.units.count) Einheiten"
         report(.done, 1.0, "Fertig: \(totalCards) Karten in \(unitsText).")
         return CourseDraft(course: course, issues: issues, usedVisionModel: run.usedVision, notes: run.notes)
+    }
+
+    /// Erkennungssprachen: Fachsprache zuerst, Deutsch immer dabei.
+    static func ocrLanguages(subject: String?) -> [String] {
+        let first: String?
+        switch subject {
+        case "en": first = "en-GB"
+        case "fr": first = "fr-FR"
+        case "es": first = "es-ES"
+        case "it": first = "it-IT"
+        case "la": first = "it-IT"      // Vision kennt kein Latein; Italienisch liest lateinische Wörter am besten
+        default: first = nil
+        }
+        var out = OCRReader.defaultLanguages
+        if let f = first { out.removeAll { $0 == f }; out.insert(f, at: 0) }
+        return out
     }
 
     /// Prüft einen (bearbeiteten) Kurs erneut. Mit KI werden für fehlende Übersetzungen Vorschläge gemacht.

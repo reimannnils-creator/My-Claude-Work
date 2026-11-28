@@ -141,5 +141,147 @@ func at(_ day: Int, _ hour: Int = 12, _ minute: Int = 0) -> Date {
     check(p.first!.body.first!.isUppercase, "ohne Namen beginnt der Satz groß")
     check(p.allSatisfy { !$0.body.contains("%@") }, "kein Platzhalter bleibt stehen")
 }
-MainActor.assumeIsolated { runAll(); runNotifications(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
+
+@MainActor func runPhotoAnalysis() {
+    print("10) Zwei Lesungen abgleichen")
+    func L(_ t: [String], _ c: Double = 0.9) -> PageLayout {
+        var p = PageLayout()
+        p.lines = t.map { LayoutLine(kind: .text, cells: [$0], confidence: c) }
+        return p
+    }
+    var m = OCRConsensus.merge(L(["amicus – Freund", "villa – Landhaus"]), L(["amicus – Freund", "villa – Landhaus"]))
+    check(m.agreement == 1 && m.layout.lines.count == 2 && m.disputed.isEmpty, "gleiche Lesungen: 100 %, nichts strittig")
+    m = OCRConsensus.merge(L(["arnicus – Freund", "villa – Landhaus"], 0.5), L(["amicus – Freund", "villa – Landhaus"], 0.95))
+    check(m.layout.lines[0].text == "amicus – Freund", "sicherere Lesung gewinnt (amicus statt arnicus)")
+    check(m.disputed.contains("arnicus") && m.disputed.contains("amicus"), "abweichende Wörter sind markiert")
+    check(m.layout.lowConfidenceWords.contains("arnicus"), "strittiges Wort landet bei den unsicheren")
+    m = OCRConsensus.merge(L(["servus – Sklave", "porta – Tür"]), L(["servus – Sklave", "dominus – Herr", "porta – Tür"]))
+    check(m.layout.lines.count == 3 && m.layout.lines[1].text == "dominus – Herr" && m.addedLines == 1, "Zeile nur in Lesung 2: an richtiger Stelle eingefügt")
+    m = OCRConsensus.merge(L(["a – b"]), PageLayout())
+    check(m.layout.lines.count == 1, "leere zweite Lesung: erste bleibt")
+    check(OCRConsensus.similarity("Haus", "haus.") == 1, "Ähnlichkeit ignoriert Groß/klein und Satzzeichen")
+
+    print("11) Vier Analysen")
+    var t = PageLayout(); t.columns = 2
+    t.lines = [LayoutLine(kind: .table, cells: ["amicus", "Freund"]), LayoutLine(kind: .table, cells: ["servus", "Sklave"]),
+               LayoutLine(kind: .table, cells: ["dominus", "Herr"]), LayoutLine(kind: .table, cells: ["villa", "Landhaus"])]
+    check(PageAnalyzer.layoutText(t) == "Tabelle mit 2 Spalten", "Aufbau: Tabelle mit 2 Spalten")
+    check(PageAnalyzer.contentType(t) == .vocabList, "Inhalt: Vokabelliste")
+    check(PageAnalyzer.latinScore("amicus servus dominus est in villa") >= 0.45, "Latein wird an Endungen erkannt")
+    check(PageAnalyzer.language(of: "amicus servus dominus est in villa") == "la", "Sprache der ersten Spalte: Latein")
+    let math = L(["3/4 + 1/8 = 7/8", "2x + 3 = 11", "x = 4"])
+    check(PageAnalyzer.contentType(math) == .math, "Inhalt: Mathe")
+    let gram = L(["Nominativ: amicus", "Genitiv: amici", "Dativ: amico", "Akkusativ: amicum"])
+    check(PageAnalyzer.contentType(gram) == .grammarTable, "Inhalt: Grammatik-Tabelle")
+    var an = PageAnalyzer.analyze(label: "Foto", merge: OCRMergeResult(layout: t, agreement: 0.94, disputed: [], addedLines: 0))
+    an.aiCheck = "Analyse 4: KI prüft die Lesung"
+    check(an.summary.contains("94 %") && an.summary.contains("Vokabelliste") && an.summary.contains("Analyse 4"), "Protokollzeile nennt Lesungen, Inhalt und Analyse 4")
+
+    print("12) Info-Tabelle ohne KI (Regeln)")
+    func r(_ a: String, _ b: String, _ subj: String) -> (pos: String?, gender: String?, forms: String?, parts: [String]?) {
+        return InfoTableBuilder.rules(Card(id: "x", a: a, b: b), subject: subj)
+    }
+    var x = r("amicus, -i m.", "Freund", "la")
+    check(x.pos == "Nomen" && x.gender == "m" && (x.forms ?? "").contains("-i"), "Latein: amicus, -i m. → Nomen, m, Gen. -i")
+    x = r("bonus, a, um", "gut", "la")
+    check(x.pos == "Adjektiv", "Latein: bonus, a, um → Adjektiv")
+    x = r("amare, amo, amavi, amatum", "lieben", "la")
+    check(x.pos == "Verb" && x.parts?.count == 4, "Latein: Stammformen → Verb mit 4 Formen")
+    x = r("go – went – gone", "gehen", "en")
+    check(x.pos == "Verb" && x.parts == ["go", "went", "gone"], "Englisch: go – went – gone → Stammformen")
+    x = r("to borrow", "ausleihen", "en")
+    check(x.pos == "Verb", "Englisch: to … → Verb")
+    x = r("la maison", "das Haus", "fr")
+    check(x.pos == "Nomen" && x.gender == "f", "Französisch: la maison → Nomen, f")
+    x = r("der Hund", "Haustier mit vier Beinen", "de")
+    check(x.gender == "m" && x.pos == "Nomen", "Deutsch: der Hund → m")
+
+    var course = Course(id: "c", title: "Latein 12", subj: "la", kind: .vocab, units: [
+        CourseUnit(id: "u1", title: "Lektion 12", cards: [Card(id: "k1", a: "arnicus, -i m.", b: "Freund"), Card(id: "k2", a: "amare", b: "lieben")])])
+    var table = InfoTableBuilder.fromCourse(course, subjectName: "Latein", analysis: ["Foto: …"])
+    check(table.columns.first == "Latein" && table.columns.contains("Genus") && table.rows.count == 2, "Spalten je Fach (Latein mit Genus)")
+    let reply = #"Hier: {"rows":[{"i":0,"a":"amicus, -i m.","note":"o-Deklination"},{"i":1,"pos":"Verb","parts":["amare","amo","amavi","amatum"],"note":"a-Konjugation"}],"facts":[{"term":"Genitiv","info":"Zeigt die Zugehörigkeit (wessen?)."}]}"#
+    let fixed = InfoTableBuilder.apply(reply: reply, to: &table, offset: 0, count: 2)
+    check(fixed == 1 && table.rows[0].a == "amicus, -i m.", "KI verbessert Lesefehler arnicus → amicus")
+    check(table.rows[1].parts?.count == 4 && table.rows[1].note == "a-Konjugation", "KI ergänzt Stammformen und Hinweis")
+    check(table.facts.count == 1, "Wissens-Eintrag übernommen")
+    InfoTableBuilder.applyToCards(table, course: &course)
+    check(course.units[0].cards[1].parts?.count == 4 && course.units[0].cards[0].a.hasPrefix("amicus"), "Karten tragen jetzt Stammformen und verbesserte Lesung")
+    let alpha = InfoTableBuilder.sorted(table.rows, by: .alpha).map { $0.a }
+    check(alpha.first == "amare", "Sortieren A–Z")
+    let bad = InfoTableBuilder.apply(reply: #"{"rows":[{"i":0,"a":"völlig anderes Wort"}]}"#, to: &table, offset: 0, count: 2)
+    check(bad == 0, "KI darf keine ganz anderen Wörter einsetzen")
+}
+
+@MainActor func runPlanner() {
+    print("13) Lektionsplaner: 20 Aufgabenarten")
+    check(TaskKind.allCases.count == 20, "es gibt genau 20 Aufgabenarten")
+    check(TaskKind.available(subject: "la", kind: .vocab).contains(.parts) && TaskKind.available(subject: "la", kind: .vocab).contains(.gender), "Latein: Stammformen und Genus")
+    check(!TaskKind.available(subject: "la", kind: .vocab).contains(.speak), "Latein: kein Nachsprechen")
+    check(TaskKind.available(subject: "ma", kind: .qa).contains(.numeric) && !TaskKind.available(subject: "ma", kind: .qa).contains(.gender), "Mathe: Rechnen, kein Genus")
+    func E(_ a: String, _ b: String, pos: String? = nil, g: String? = nil, forms: String? = nil, parts: [String]? = nil, kind: CourseKind = .vocab) -> EnrichedCard {
+        var c = Card(id: a, a: a, b: b); c.pos = pos; c.gender = g; c.forms = forms; c.parts = parts
+        return EnrichedCard(card: c, unitID: "u", courseID: "c", kind: kind, labelA: "Latein", labelB: "Deutsch", tts: nil, subjectName: "Latein")
+    }
+    var seq = 0
+    var p = LessonPlanner(subject: "la")
+    p.rnd = { n in seq += 1; return n <= 1 ? 0 : seq % n }
+    p.chance = { 0.3 }
+    let cards = [E("amicus, -i m.", "Freund", pos: "Nomen", g: "m", forms: "Gen. -i"), E("porta, -ae f.", "Tür", pos: "Nomen", g: "f", forms: "Gen. -ae"),
+                 E("templum, -i n.", "Tempel", pos: "Nomen", g: "n", forms: "Gen. -i"), E("amare", "lieben", pos: "Verb", parts: ["amare", "amo", "amavi", "amatum"]),
+                 E("videre", "sehen", pos: "Verb", parts: ["videre", "video", "vidi", "visum"])]
+    let g = p.gender(cards[1])
+    check(g?.correctID == "f" && g?.opts.count == 3 && g?.subject == "porta", "Genus-Aufgabe: porta → feminin")
+    let f = p.forms(cards[0])
+    check(f?.answer == "amici" && (f?.opts.count ?? 0) >= 3 && f?.opts.first(where: { $0.id == f?.correctID })?.text == "amici", "Form: Genitiv von amicus = amici")
+    let f2 = p.forms(cards[1])
+    check(f2?.answer == "portae", "Form: Genitiv von porta = portae")
+    let pa = p.parts(cards[3])
+    check(pa != nil && pa!.subject.contains("____") && ["amo", "amavi", "amatum"].contains(pa!.answer), "Stammform ergänzen")
+    let po = p.partsOrder(cards[4])
+    check(po?.answers == ["videre", "video", "vidi", "visum"] && po?.items != po?.answers, "Stammformen ordnen (gemischt)")
+    let so = p.sort(cards)
+    check(so != nil && so!.groups.count == 2 && so!.items.count == so!.answers.count && so!.items.count >= 4, "Sortieren nach Wortart")
+    let tf = p.trueFalse(cards[0], pool: cards)
+    check(tf?.correctID == "yes" || tf?.correctID == "no", "Stimmt-das-Aufgabe")
+    var odd = LessonPlanner(subject: "la")
+    odd.rnd = { _ in 0 }
+    let oq = odd.oddOne(cards + [E("servus, -i m.", "Sklave", pos: "Nomen", g: "m")])
+    check(oq != nil && oq!.opts.first(where: { $0.id == oq!.correctID })?.text != nil && (oq!.answer.contains("Verb")), "Was passt nicht: das Verb unter Nomen")
+    let sp = LessonPlanner(subject: "en").spell(E("house", "Haus"))
+    check(sp?.answer == "house" && (sp?.items.count ?? 0) == 7, "Buchstaben legen: 5 + 2 Ablenker")
+
+    print("14) Länge 8–20 und Lernwünsche")
+    var base: [Question] = [Question(t: .intro, cards: cards)]
+    for c in cards { base.append(Question(t: .mc, card: c, dir: "ab")) }
+    for c in cards { base.append(Question(t: .type, card: c)) }
+    let ex = p.extras(cards, pool: cards)
+    check(ex.contains { $0.t == .gender } && ex.contains { $0.t == .forms } && ex.contains { $0.t == .parts || $0.t == .order }, "Extras: Genus, Formen, Stammformen")
+    let lesson = p.compose(base: base, extras: ex)
+    check(lesson.count >= 8 && lesson.count <= 20, "Lektion hat 8 bis 20 Aufgaben (\(lesson.count))")
+    check(lesson.first?.t == .intro, "Einführung bleibt vorn")
+    let kinds = Set(lesson.map { TaskKind.of($0) })
+    check(kinds.count >= 5, "mindestens 5 verschiedene Arten (\(kinds.count))")
+    let tiny = p.compose(base: [Question(t: .mc, card: cards[0], dir: "ab")], extras: [])
+    check(tiny.count >= 8, "zu kurze Lektion wird auf 8 aufgefüllt")
+    let prefs = LessonPrefs.from(wishes: ["Bitte mehr Verben", "kein Hören", "etwas leichter"])
+    check(prefs.focusPos == "Verb" && prefs.avoid.contains(.listen) && prefs.easier, "Wünsche: Verben, kein Hören, leichter")
+    var easy = p; easy.prefs = prefs
+    check(easy.compose(base: base, extras: ex).count <= 12, "leichter = höchstens 12 Aufgaben")
+
+    print("15) KI-Aufgaben werden geprüft")
+    let reply = #"{"tasks":[{"type":"trueFalse","card":0,"statement":"amicus heißt Feind.","answer":false},{"type":"forms","card":0,"prompt":"Genitiv von amicus?","options":["amici","amicum","amico"],"answer":"amici"},{"type":"order","card":3,"prompt":"Ordne","items":["amare","amo","amavi","amatum"]},{"type":"sort","card":0,"prompt":"Nomen oder Verb?","groups":["Nomen","Verb"],"items":[{"text":"amicus","group":"Nomen"},{"text":"porta","group":"Nomen"},{"text":"amare","group":"Verb"},{"text":"videre","group":"Verb"}]},{"type":"forms","card":0,"prompt":"kaputt","options":["a","a"],"answer":"a"},{"type":"numeric","card":0,"prompt":"1/2 + 1/4","answer":"drei viertel"},{"type":"explain","card":0,"prompt":"Was ist ein Genitiv?","answer":"Der Fall, der Zugehörigkeit zeigt."}]}"#
+    let ai = p.parseAI(reply, cards: cards)
+    check(ai.count == 5, "5 gültige Aufgaben übernommen, 2 kaputte verworfen (\(ai.count))")
+    check(ai.first?.correctID == "no" && ai.allSatisfy { $0.fromAI }, "Stimmt-das: falsch erkannt, als KI-Aufgabe markiert")
+    check(ai.first { $0.t == .order }?.answers == ["amare", "amo", "amavi", "amatum"], "Reihenfolge: richtige Folge gespeichert")
+
+    print("16) Antworten prüfen: Zahlen und Erklärungen")
+    check(NumberJudge.equal("7/8", "0,875") && NumberJudge.equal("4", "x = 4") && NumberJudge.equal("1 1/2", "1.5") && NumberJudge.equal("50 %", "0,5"), "Zahlen: Bruch, Komma, x =, gemischt, Prozent")
+    check(!NumberJudge.equal("7/8", "0,8"), "falsche Zahl bleibt falsch")
+    check(ExplainJudge.judge(model: "Der Genitiv zeigt die Zugehörigkeit und antwortet auf die Frage wessen.", answer: "Er zeigt Zugehörigkeit, Frage: wessen?") == .ok, "Erklärung mit den wichtigen Wörtern: richtig")
+    check(ExplainJudge.judge(model: "Der Genitiv zeigt die Zugehörigkeit und antwortet auf die Frage wessen.", answer: "keine Ahnung") == .no, "Erklärung ohne Inhalt: falsch")
+}
+
+MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
 exit(fails == 0 ? 0 : 1)

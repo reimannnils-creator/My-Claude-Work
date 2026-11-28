@@ -56,10 +56,27 @@ final class AppServices: ObservableObject {
         store.micAvailable = { [weak dictation] in dictation?.isAvailable ?? false }
 
         // KI-Bewertung freier Antworten (ohne KI fällt ExerciseAI.grade auf die Regeln zurück)
-        store.sessionHook = { [weak ai] session in
+        store.sessionHook = { [weak ai, weak engines, weak store] session in
             session.semanticGrader = { ctx in
                 if let ai = ai { return await ai.grade(ctx: ctx) }
                 return AIGrade(verdict: AnswerJudge.judge(ctx.correct, ctx.userAnswer ?? ""), feedback: "")
+            }
+            // v3: Die KI baut zusätzlich fachgerechte Aufgaben aus Karten, Info-Tabelle und Lernwünschen.
+            // Sie kommen nach ein paar Sekunden in den Rest der Lektion; die Lektion startet sofort mit den Regel-Aufgaben.
+            guard session.mode == .lesson || session.mode == .test || session.mode == .mini,
+                  let engines = engines, let store = store, let course = store.currentCourse,
+                  let engine = engines.currentEngine() ?? engines.bestAvailableEngine(),
+                  engine.kind == .byok || engine.kind == .apple,
+                  let planner = store.lessonBuilder().planner else { return }
+            let cards = Array(session.sourceCards.prefix(12))
+            if cards.count < 2 { return }
+            let msgs = planner.aiPrompt(cards: cards, count: session.mode == .test ? 5 : 4,
+                                        subjectName: store.subject(id: course.subj).name, level: store.profile.level,
+                                        wishes: store.learnerWishes(for: course))
+            Task { @MainActor [weak session] in
+                guard let reply = try? await AITimeout.run(seconds: 14, { try await engine.generate(msgs, maxTokens: 1500) }) else { return }
+                let qs = planner.parseAI(reply, cards: cards)
+                session?.insertAI(qs)
             }
         }
         voice.semanticGrader = { [weak ai] ctx in

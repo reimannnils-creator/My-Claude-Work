@@ -33,6 +33,49 @@ struct Card: Codable, Identifiable, Hashable {
     var ex: [String]? = nil
     var nt: Bool? = nil
     var mnemonic: String? = nil      // Eselsbrücke (KI), optional
+    // v3: Angaben aus der Info-Tabelle (alle optional, alte Kurse bleiben gültig)
+    var pos: String? = nil           // Wortart: Nomen, Verb, Adjektiv, Adverb, Präposition, Konjunktion, Pronomen, Ausdruck, Zahl, Begriff
+    var gender: String? = nil        // m, f, n (bei Sprachen mit Genus)
+    var forms: String? = nil         // z. B. Genitiv „amici“, Plural „mice“, Steigerung
+    var parts: [String]? = nil       // Stammformen: amare, amo, amavi, amatum · go, went, gone
+}
+
+// ---------------------------------------------------------------- Info-Tabelle (v3)
+
+/// Eine Zeile der Info-Tabelle: ein Eintrag aus den Fotos, mit allem, was die Analyse herausgefunden hat.
+struct InfoRow: Codable, Hashable, Identifiable {
+    var id: String
+    var cardID: String? = nil
+    var unit: String = ""            // Einheit/Abschnitt der Vorlage
+    var order: Int = 0               // Reihenfolge wie auf der Seite
+    var a: String
+    var b: String
+    var pos: String? = nil
+    var gender: String? = nil
+    var forms: String? = nil
+    var parts: [String]? = nil
+    var note: String? = nil
+    var example: String? = nil
+    var exampleTr: String? = nil
+}
+
+/// Wissen, das keine Vokabel ist (Regel, Definition, Formel, Datum).
+struct InfoFact: Codable, Hashable, Identifiable {
+    var id: String
+    var term: String
+    var info: String
+    var unit: String = ""
+    var order: Int = 0
+}
+
+/// Die Info-Tabelle eines Kurses: geordnet, mit Spaltennamen je Fach und einem ehrlichen Analyse-Protokoll.
+struct InfoTable: Codable, Hashable {
+    var columns: [String] = []       // Anzeige-Namen, z. B. ["Latein", "Deutsch", "Wortart", "Formen", "Genus", "Hinweis"]
+    var rows: [InfoRow] = []
+    var facts: [InfoFact] = []
+    var analysis: [String] = []      // „Foto 1: 2 Lesungen, 94 % gleich · Tabelle mit 2 Spalten · Latein/Deutsch · Vokabelliste · KI-Bildprüfung“
+    var madeByAI = false
+    var createdAt = Date()
 }
 
 struct CourseSection: Codable, Hashable { var t: String; var d: String }
@@ -57,6 +100,8 @@ struct Course: Codable, Identifiable, Hashable {
     var units: [CourseUnit]
     var createdAt: Date = Date()
     var aiMade: Bool = false         // aus Fotos/Text von der KI gebaut
+    var info: InfoTable? = nil       // v3: Info-Tabelle aus der Foto-Analyse
+    var wishes: [String]? = nil      // v3: Lernwünsche für diesen Kurs (aus dem Sprachmodus), z. B. „mehr Verben“
 }
 
 /// Antwort auf „Besseres Gedächtnis importieren?“ + Profil (Prototyp: S.p).
@@ -103,18 +148,41 @@ struct McOption: Hashable, Identifiable { var id: String; var text: String }
 
 struct Cloze: Hashable { var pre: String; var word: String; var post: String }
 
-enum QuestionType: String { case intro, mc, type, build, match, speak, dictation }
+/// Aufgabentypen. Die ersten sieben stammen aus dem Prototyp; v3 ergänzt fachgerechte Typen (siehe TaskCatalog: 20 Arten).
+enum QuestionType: String {
+    case intro, mc, type, build, match, speak, dictation
+    // v3
+    case trueFalse     // Stimmt das? (Paar oder Aussage)
+    case spell         // Wort aus Buchstaben legen
+    case forms         // Form bestimmen (Genitiv, Plural, Steigerung)
+    case parts         // fehlende Stammform ergänzen
+    case gender        // Genus / Artikel wählen
+    case order         // in die richtige Reihenfolge bringen
+    case numeric       // Rechenaufgabe mit Zahl
+    case sort          // in zwei Gruppen sortieren
+    case explain       // in eigenen Worten erklären (KI bewertet)
+    case oddOne        // Was passt nicht dazu?
+}
 
 /// Eine Aufgabe. dir: "ab" (A→B), "ba" (B→A), "hr" (Hören), "cz" (Lückentext).
 struct Question: Identifiable, Hashable {
     var id = UUID()
     var t: QuestionType
-    var card: EnrichedCard? = nil          // mc, type, build
+    var card: EnrichedCard? = nil          // mc, type, build (v3: bei allen Typen die Karte, um die es geht)
     var cards: [EnrichedCard] = []         // intro, match
     var dir: String = "ab"
     var opts: [McOption] = []
     var cloze: Cloze? = nil
     var retry = false                      // falsch beantwortet, kommt am Ende nochmal
+    // v3: allgemeine Felder der neuen Typen
+    var prompt: String = ""                // Aufgabenstellung („Welches Genus hat …?“)
+    var subject: String = ""               // groß gezeigter Begriff
+    var correctID: String? = nil           // richtige Option (trueFalse, forms, gender, oddOne)
+    var items: [String] = []               // Buchstaben (spell), Elemente (order, sort)
+    var answer: String = ""                // erwartete Antwort (spell, parts, numeric, explain)
+    var answers: [String] = []             // richtige Reihenfolge (order) oder Gruppe je Element (sort)
+    var groups: [String] = []              // Gruppennamen (sort)
+    var fromAI = false                     // von der KI gebaut
 }
 
 enum Verdict: String { case ok, typo, no }
@@ -190,7 +258,8 @@ enum ChestRarity: String, CaseIterable, Codable { case wald, selten, episch, meg
 }
 struct UnitStat: Equatable { var n: Int; var total: Int; var done: Bool }
 
-enum GameKind: String, CaseIterable, Identifiable { case mem, race, salat, blitz; var id: String { rawValue } }
+/// v3: regen (Wortregen), raten (Buchstabenraten), wisch (Wisch-Quiz) dazu.
+enum GameKind: String, CaseIterable, Identifiable { case mem, race, salat, blitz, regen, raten, wisch; var id: String { rawValue } }
 
 /// Spaced Repetition (Leitner): Box 0...5; fällig, wenn nextDue <= heute.
 struct SRSEntry: Codable, Equatable { var box: Int = 0; var nextDue: Date = Date(); var lapses: Int = 0; var seen: Int = 0 }

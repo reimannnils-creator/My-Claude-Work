@@ -746,7 +746,16 @@ final class AppStore: ObservableObject, AppStoring {
                      need: "Für den Wortsalat brauchst du mindestens 3 einzelne Wörter bis 12 Buchstaben."),
             GameInfo(id: .blitz, name: "Blitzrunde", color: "red", icon: "bolt", minCards: 4, subtitle: "60 Sekunden, 4 Antworten", xpText: "bis 25 XP",
                      rule: "Du hast 60 Sekunden und vier Antworten pro Frage. Je mehr richtig, desto höher dein Rekord.",
-                     need: "Für die Blitzrunde brauchst du mindestens 4 Wörter in deinem Kurs.")
+                     need: "Für die Blitzrunde brauchst du mindestens 4 Wörter in deinem Kurs."),
+            GameInfo(id: .regen, name: "Wortregen", color: "blue", icon: "leaf", minCards: 6, subtitle: "Wörter fallen, fang sie auf", xpText: "bis 25 XP",
+                     rule: "Ein Wort fällt vom Himmel. Tippe unten die richtige Übersetzung, bevor es den Boden erreicht. Es wird immer schneller. Drei Wörter dürfen fallen.",
+                     need: "Für den Wortregen brauchst du mindestens 6 verschiedene Wörter in deinem Kurs."),
+            GameInfo(id: .raten, name: "Buchstabenraten", color: "gold", icon: "mushroom", minCards: 3, subtitle: "Wort Buchstabe für Buchstabe", xpText: "bis 20 XP",
+                     rule: "Du siehst die Übersetzung. Rate das Wort Buchstabe für Buchstabe. Sechs Fehlversuche hast du je Wort, fünf Wörter je Runde.",
+                     need: "Für das Buchstabenraten brauchst du mindestens 3 einzelne Wörter bis 12 Buchstaben."),
+            GameInfo(id: .wisch, name: "Wisch-Quiz", color: "green", icon: "cards", minCards: 4, subtitle: "Stimmt oder stimmt nicht?", xpText: "bis 20 XP",
+                     rule: "Ein Paar erscheint. Wisch nach rechts, wenn es stimmt, nach links, wenn nicht. 45 Sekunden, so viele wie möglich.",
+                     need: "Für das Wisch-Quiz brauchst du mindestens 4 Wörter in deinem Kurs.")
         ]
     }
 
@@ -768,9 +777,9 @@ final class AppStore: ObservableObject, AppStoring {
     func gamePool(_ g: GameKind, preferShort: Bool? = nil) -> GamePool? {
         let info = gameInfo(g)
         var filter: ((EnrichedCard) -> Bool)? = nil
-        if g == .salat { filter = { [unowned self] c in self.saladOk(c) } }
+        if g == .salat || g == .raten { filter = { [unowned self] c in self.saladOk(c) } }
         let activeFilter = filter
-        let short = preferShort ?? (g == .mem || g == .race)
+        let short = preferShort ?? (g == .mem || g == .race || g == .regen || g == .wisch)
         let uniq: ([EnrichedCard]) -> [EnrichedCard] = { cards in
             var a = Set<String>(), b = Set<String>()
             var out: [EnrichedCard] = []
@@ -807,7 +816,9 @@ final class AppStore: ObservableObject, AppStoring {
         switch g {
         case .mem: return "Rekord: \(b) Züge"
         case .race: return "Rekord: \(b) Paare"
-        case .blitz: return "Rekord: \(b) richtig"
+        case .blitz, .wisch: return "Rekord: \(b) richtig"
+        case .regen: return "Rekord: \(b) gefangen"
+        case .raten: return "Rekord: \(b) Wörter"
         case .salat: return ""
         }
     }
@@ -819,7 +830,7 @@ final class AppStore: ObservableObject, AppStoring {
         switch g {
         case .mem:
             if let b = best(g) { isRecord = score < b } else { isRecord = true }
-        case .race, .blitz:
+        case .race, .blitz, .regen, .raten, .wisch:
             if score > 0 {
                 if let b = best(g) { isRecord = score > b } else { isRecord = true }
             }
@@ -839,7 +850,7 @@ final class AppStore: ObservableObject, AppStoring {
     /// Baut die Aufgaben-Fabrik mit den Fähigkeiten des Geräts (Stimme, Mikrofon).
     func lessonBuilder() -> LessonBuilder {
         let tts = ttsAvailable
-        return LessonBuilder(
+        var b = LessonBuilder(
             poolFor: { [unowned self] c in
                 if let f = self.findUnit(c.unitID) { return self.courseCards(f.course) }
                 return [c]
@@ -849,6 +860,64 @@ final class AppStore: ObservableObject, AppStoring {
                 return tts(lang)
             },
             micAvailable: micAvailable())
+        if let c = currentCourse {
+            var p = LessonPlanner(subject: c.subj, prefs: LessonPrefs.from(wishes: learnerWishes(for: c)), facts: c.info?.facts ?? [])
+            p.cardsKind = c.kind
+            b.planner = p
+        }
+        return b
+    }
+
+    /// v3: Lernwünsche für einen Kurs (aus dem Sprachmodus) plus allgemeine Wünsche.
+    func learnerWishes(for c: Course) -> [String] {
+        return (c.wishes ?? []) + (state.ex.wishes ?? [])
+    }
+
+    /// v3: Lernwunsch speichern (für den aktuellen Kurs oder allgemein). Höchstens 8 je Liste, neue zuerst.
+    func addWish(_ text: String, courseWide: Bool = true) {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        let id = currentCourseID
+        if courseWide && !id.isEmpty {
+            mutate { s in
+                if let i = s.courses.firstIndex(where: { $0.id == id }) {
+                    var w = s.courses[i].wishes ?? []
+                    w.removeAll { $0.lowercased() == t.lowercased() }
+                    w.insert(t, at: 0)
+                    s.courses[i].wishes = Array(w.prefix(8))
+                }
+            }
+        } else {
+            mutate { s in
+                var w = s.ex.wishes ?? []
+                w.removeAll { $0.lowercased() == t.lowercased() }
+                w.insert(t, at: 0)
+                s.ex.wishes = Array(w.prefix(8))
+            }
+        }
+    }
+
+    /// v3: Was sich der Sprachmodus über das Lernen merkt (höchstens 12 kurze Sätze, neue zuerst).
+    var voiceMemory: [String] { return state.ex.voiceMemory ?? [] }
+    func addVoiceMemory(_ text: String) {
+        let t = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(160))
+        guard !t.isEmpty else { return }
+        mutate { s in
+            var m = s.ex.voiceMemory ?? []
+            m.removeAll { $0.lowercased() == t.lowercased() }
+            m.insert(t, at: 0)
+            s.ex.voiceMemory = Array(m.prefix(12))
+        }
+    }
+    func clearVoiceMemory() { mutate { $0.ex.voiceMemory = nil } }
+
+    /// v3: Lernwünsche löschen (aktueller Kurs und allgemein).
+    func clearWishes() {
+        let id = currentCourseID
+        mutate { s in
+            s.ex.wishes = nil
+            if let i = s.courses.firstIndex(where: { $0.id == id }) { s.courses[i].wishes = nil }
+        }
     }
 
     /// Vier Antworten zu einer Karte (Prototyp: mcOpts); die Spiele (Blitzrunde) und der Sprachmodus brauchen das auch.

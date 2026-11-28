@@ -51,6 +51,21 @@ enum ToneSynth {
         case .lose:
             return [Note(freq: 392, duration: 0.18, gain: 0.45, wave: .triangle), Note(freq: 330, duration: 0.18, gain: 0.45, wave: .triangle),
                     Note(freq: 262, duration: 0.34, gain: 0.45, wave: .triangle)]
+        // Ersatz, falls eine Klangdatei fehlt (die echten Klänge liegen in Resources/Sounds).
+        case .select, .pop:
+            return [Note(freq: 1046.5, duration: 0.04, gain: 0.25)]
+        case .lightning:
+            return [Note(freq: 1800, sweepTo: 120, duration: 0.35, gain: 0.4, wave: .triangle)]
+        case .boost:
+            return [Note(freq: 440, sweepTo: 1760, duration: 0.4, gain: 0.35, wave: .soft)]
+        case .pilz, .quest, .unlock:
+            return [Note(freq: 659.25, duration: 0.06, gain: 0.35), Note(freq: 987.77, duration: 0.14, gain: 0.4, wave: .soft)]
+        case .whoosh, .tick:
+            return [Note(freq: 1318.5, duration: 0.02, gain: 0.15)]
+        case .listenOn:
+            return [Note(freq: 660, duration: 0.06, gain: 0.25), Note(freq: 990, duration: 0.08, gain: 0.25)]
+        case .listenOff:
+            return [Note(freq: 990, duration: 0.06, gain: 0.25), Note(freq: 660, duration: 0.08, gain: 0.25)]
         }
     }
 

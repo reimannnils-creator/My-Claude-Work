@@ -122,7 +122,11 @@ protocol VoiceChatting: ObservableObject {
 
 // ---------------------------------------------------------------- Rückmeldung: Haptik + Ton, Benachrichtigungen
 
-enum FeedbackEvent: String { case tap, correct, wrong, combo, chestOpen, levelUp, heartLost, streak, win, lose }
+/// v3: zehn neue Ereignisse (Auswahl, Blitz, Lichtstrahl, Pilz, Freischalten, Übergang, Uhr, Aufgabe, Mikrofon an/aus).
+enum FeedbackEvent: String, CaseIterable {
+    case tap, correct, wrong, combo, chestOpen, levelUp, heartLost, streak, win, lose
+    case select, pop, lightning, boost, pilz, unlock, whoosh, tick, quest, listenOn, listenOff
+}
 
 @MainActor
 protocol Feedbacking: AnyObject {

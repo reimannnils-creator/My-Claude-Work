@@ -29,8 +29,8 @@ import UIKit
     }
 }
 
-@MainActor private struct VoiceInner<V: VoiceChatting>: View {
-    @ObservedObject var voice: V
+@MainActor private struct VoiceInner: View {
+    @ObservedObject var voice: VoiceChatService
     @EnvironmentObject private var services: AppServices
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var router: AppRouter
@@ -53,6 +53,26 @@ import UIKit
             voice.start(course: store.currentCourse, character: .piks)
         }
         .onDisappear { endSession() }
+        .onChange(of: voice.appAction) { _, a in
+            guard let a = a else { return }
+            voice.appAction = nil
+            perform(a)
+        }
+    }
+
+    /// Aktion aus dem Gespräch ausführen: Lektion, Spiel oder Rollenspiel starten.
+    private func perform(_ a: VoiceAppAction) {
+        let actions = LearnActions(store: store, services: services, router: router)
+        endSession()
+        router.dismissCover()
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 550_000_000)
+            switch a {
+            case .lesson: actions.startNextLesson()
+            case .game(let g): router.tab = .practice; if let g = g { router.present(.game(g)) }
+            case .roleplay(let topic): router.present(.roleplay(topic))
+            }
+        }
     }
 
     private func endSession() {
@@ -152,7 +172,9 @@ import UIKit
 
     private var statusText: String {
         switch voice.phase {
-        case .idle: return typing ? "Schreibe deine Antwort" : "Tippe aufs Mikrofon und sprich"
+        case .idle:
+            if voice.handsFree && voice.listeningPaused { return "Pause. Tippe aufs Mikrofon" }
+            return typing ? "Schreibe deine Antwort" : (voice.handsFree ? "Gleich höre ich wieder zu" : "Tippe aufs Mikrofon und sprich")
         case .listening: return "Piks hört zu"
         case .thinking: return "Piks überlegt"
         case .speaking: return "Piks spricht"
@@ -195,6 +217,7 @@ import UIKit
                 }
             }
 
+            optionsRow
             HStack(spacing: 12) {
                 Button {
                     typing.toggle()
@@ -229,6 +252,50 @@ import UIKit
         .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 10)
         .frame(maxWidth: 560).frame(maxWidth: .infinity)
         .background(Theme.paper.shadow(color: Theme.shadowBase.opacity(0.12), radius: 8, x: 0, y: -4).ignoresSafeArea(edges: .bottom))
+    }
+
+    /// Freihändig, Dazwischenreden und die aktuellen Lernwünsche (die KI kann sie im Gespräch ändern).
+    private var optionsRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                toggleChip(title: "Freihändig", on: voice.handsFree, icon: "mic") { voice.handsFree.toggle() }
+                if voice.handsFree {
+                    toggleChip(title: "Dazwischenreden", on: voice.bargeIn, icon: "chat") { voice.bargeIn.toggle() }
+                }
+                Spacer(minLength: 0)
+            }
+            if let c = store.currentCourse {
+                let wishes = store.learnerWishes(for: c)
+                if !wishes.isEmpty {
+                    HStack(spacing: 6) {
+                        ArtIcon.il("sparkle", 20)
+                        Text("Wünsche: " + wishes.prefix(3).joined(separator: " · "))
+                            .bvFont(13, .heavy, relativeTo: .caption).foregroundStyle(Theme.purpleInk).lineLimit(1)
+                        Spacer(minLength: 4)
+                        Button("Löschen") { store.clearWishes(); services.feedback.play(.tap) }
+                            .bvFont(13, .heavy, relativeTo: .caption).foregroundStyle(Theme.wolf)
+                    }
+                    .padding(.horizontal, 10).frame(minHeight: 36)
+                    .background(Capsule().fill(Theme.purpleL))
+                }
+            }
+        }
+    }
+
+    private func toggleChip(title: String, on: Bool, icon: String, action: @escaping () -> Void) -> some View {
+        Button {
+            services.feedback.play(.select)
+            action()
+        } label: {
+            HStack(spacing: 6) {
+                ArtIcon.ic(icon, 16, tint: on ? .white : Theme.wolf)
+                Text(title).bvFont(13, .heavy, relativeTo: .caption).foregroundStyle(on ? .white : Theme.wolf)
+            }
+            .padding(.horizontal, 12).frame(minHeight: 36)
+            .background(Capsule().fill(on ? Theme.green : Theme.polar))
+        }
+        .buttonStyle(PressableStyle(scale: 0.95))
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private var micButton: some View {

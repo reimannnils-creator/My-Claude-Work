@@ -1,0 +1,149 @@
+{
+ "sfx-correct": {
+  "dauer_s": 1.486,
+  "spitze_dbfs": -4.59,
+  "lufs": -14.0,
+  "schwerpunkt_hz": 2907,
+  "gleichanteil": -0.0
+ },
+ "sfx-wrong": {
+  "dauer_s": 1.007,
+  "spitze_dbfs": -4.76,
+  "lufs": -16.0,
+  "schwerpunkt_hz": 1900,
+  "gleichanteil": -0.0
+ },
+ "sfx-tap": {
+  "dauer_s": 0.06,
+  "spitze_dbfs": -12.12,
+  "lufs": -22.0,
+  "schwerpunkt_hz": 6464,
+  "gleichanteil": 2e-05
+ },
+ "sfx-select": {
+  "dauer_s": 0.641,
+  "spitze_dbfs": -9.02,
+  "lufs": -20.0,
+  "schwerpunkt_hz": 3146,
+  "gleichanteil": -1e-05
+ },
+ "sfx-pop": {
+  "dauer_s": 0.604,
+  "spitze_dbfs": -5.38,
+  "lufs": -20.0,
+  "schwerpunkt_hz": 891,
+  "gleichanteil": -0.00018
+ },
+ "sfx-combo": {
+  "dauer_s": 2.227,
+  "spitze_dbfs": -3.45,
+  "lufs": -13.0,
+  "schwerpunkt_hz": 3160,
+  "gleichanteil": 0.0
+ },
+ "sfx-lightning": {
+  "dauer_s": 2.504,
+  "spitze_dbfs": -1.45,
+  "lufs": -13.8,
+  "schwerpunkt_hz": 7978,
+  "gleichanteil": 0.00017
+ },
+ "sfx-chest": {
+  "dauer_s": 2.822,
+  "spitze_dbfs": -1.73,
+  "lufs": -13.0,
+  "schwerpunkt_hz": 2071,
+  "gleichanteil": -0.0
+ },
+ "sfx-levelup": {
+  "dauer_s": 2.99,
+  "spitze_dbfs": -3.15,
+  "lufs": -13.0,
+  "schwerpunkt_hz": 2738,
+  "gleichanteil": 0.0
+ },
+ "sfx-win": {
+  "dauer_s": 2.358,
+  "spitze_dbfs": -1.65,
+  "lufs": -14.0,
+  "schwerpunkt_hz": 2786,
+  "gleichanteil": -0.0
+ },
+ "sfx-lose": {
+  "dauer_s": 2.135,
+  "spitze_dbfs": -5.19,
+  "lufs": -17.0,
+  "schwerpunkt_hz": 3135,
+  "gleichanteil": 1e-05
+ },
+ "sfx-heart": {
+  "dauer_s": 0.716,
+  "spitze_dbfs": -2.95,
+  "lufs": -17.0,
+  "schwerpunkt_hz": 400,
+  "gleichanteil": -4e-05
+ },
+ "sfx-streak": {
+  "dauer_s": 3.082,
+  "spitze_dbfs": -1.0,
+  "lufs": -13.7,
+  "schwerpunkt_hz": 1788,
+  "gleichanteil": -0.0
+ },
+ "sfx-boost": {
+  "dauer_s": 2.759,
+  "spitze_dbfs": -4.51,
+  "lufs": -14.0,
+  "schwerpunkt_hz": 2402,
+  "gleichanteil": 0.0
+ },
+ "sfx-pilz": {
+  "dauer_s": 0.715,
+  "spitze_dbfs": -3.28,
+  "lufs": -17.0,
+  "schwerpunkt_hz": 1234,
+  "gleichanteil": -0.00016
+ },
+ "sfx-unlock": {
+  "dauer_s": 1.399,
+  "spitze_dbfs": -7.07,
+  "lufs": -16.0,
+  "schwerpunkt_hz": 7387,
+  "gleichanteil": 0.0
+ },
+ "sfx-whoosh": {
+  "dauer_s": 0.45,
+  "spitze_dbfs": -10.26,
+  "lufs": -20.0,
+  "schwerpunkt_hz": 4124,
+  "gleichanteil": -0.0
+ },
+ "sfx-tick": {
+  "dauer_s": 0.06,
+  "spitze_dbfs": -21.48,
+  "lufs": -24.0,
+  "schwerpunkt_hz": 7908,
+  "gleichanteil": -0.0
+ },
+ "sfx-quest": {
+  "dauer_s": 1.381,
+  "spitze_dbfs": -6.69,
+  "lufs": -16.0,
+  "schwerpunkt_hz": 2497,
+  "gleichanteil": 0.0
+ },
+ "sfx-listen-on": {
+  "dauer_s": 0.696,
+  "spitze_dbfs": -5.86,
+  "lufs": -21.0,
+  "schwerpunkt_hz": 817,
+  "gleichanteil": -2e-05
+ },
+ "sfx-listen-off": {
+  "dauer_s": 0.684,
+  "spitze_dbfs": -7.19,
+  "lufs": -22.0,
+  "schwerpunkt_hz": 1086,
+  "gleichanteil": -0.0
+ }
+}

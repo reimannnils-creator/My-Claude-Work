@@ -68,14 +68,18 @@ struct ExtraState: Codable, Equatable {
     var boostUntil: Double = 0       // Lichtstrahl endet (ms seit 1970); 0 = aus
     var comebackDay = ""             // Tag, an dem „Willkommen zurück“ kam
     var rescueDay = ""               // Tag, an dem das Rettungsblatt von selbst kam
+    var wishes: [String]? = nil      // v3: allgemeine Lernwünsche aus dem Sprachmodus
+    var voiceMemory: [String]? = nil // v3: was die KI sich im Sprachmodus über das Lernen merkt (kurze Sätze)
     init() {}
-    enum CodingKeys: String, CodingKey { case pilze, freezes, frozenDays, boostUntil, comebackDay, rescueDay }
+    enum CodingKeys: String, CodingKey { case pilze, freezes, frozenDays, boostUntil, comebackDay, rescueDay, wishes, voiceMemory }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         pilze = max(0, c.tol(.pilze, 0)); freezes = max(0, min(9, c.tol(.freezes, 0)))
         frozenDays = c.tol(.frozenDays, [])
         boostUntil = c.tol(.boostUntil, 0)
         comebackDay = c.tol(.comebackDay, ""); rescueDay = c.tol(.rescueDay, "")
+        wishes = try? c.decodeIfPresent([String].self, forKey: .wishes)
+        voiceMemory = try? c.decodeIfPresent([String].self, forKey: .voiceMemory)
     }
 }
 

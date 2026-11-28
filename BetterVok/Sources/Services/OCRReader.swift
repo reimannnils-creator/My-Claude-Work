@@ -1,6 +1,9 @@
 import Foundation
 import Vision
 import CoreGraphics
+#if canImport(CoreImage)
+import CoreImage
+#endif
 
 // ============================================================================
 // Texterkennung mit Apples Vision-Framework (VNRecognizeTextRequest, .accurate).
@@ -20,22 +23,54 @@ enum OCRReader {
 
     /// Liest ein Foto. nil, wenn das Bild nicht lesbar ist oder Vision einen Fehler meldet.
     /// Läuft auf einer Hintergrund-Warteschlange (Vision rechnet synchron und lange).
-    static func read(photo: Data, languages: [String] = defaultLanguages, languageCorrection: Bool = true) async -> PageResult? {
+    /// enhanced = zweite Lesung (v3): Bild in Graustufen, mehr Kontrast, geschärft, kleine Schrift vergrößert; auch sehr kleine Zeilen.
+    static func read(photo: Data, languages: [String] = defaultLanguages, languageCorrection: Bool = true, enhanced: Bool = false) async -> PageResult? {
         return await withCheckedContinuation { (cont: CheckedContinuation<PageResult?, Never>) in
             DispatchQueue.global(qos: .userInitiated).async {
-                cont.resume(returning: readSync(photo: photo, languages: languages, languageCorrection: languageCorrection))
+                cont.resume(returning: readSync(photo: photo, languages: languages, languageCorrection: languageCorrection, enhanced: enhanced))
             }
         }
     }
 
-    private static func readSync(photo: Data, languages: [String], languageCorrection: Bool) -> PageResult? {
+    /// Bild für die zweite Lesung aufbereiten (nur auf Apple-Geräten; sonst unverändert).
+    static func enhance(_ image: CGImage) -> CGImage {
+        #if canImport(CoreImage)
+        var ci = CIImage(cgImage: image)
+        if let f = CIFilter(name: "CIColorControls") {
+            f.setValue(ci, forKey: kCIInputImageKey)
+            f.setValue(0.0, forKey: kCIInputSaturationKey)
+            f.setValue(1.35, forKey: kCIInputContrastKey)
+            f.setValue(0.02, forKey: kCIInputBrightnessKey)
+            if let o = f.outputImage { ci = o }
+        }
+        if let f = CIFilter(name: "CISharpenLuminance") {
+            f.setValue(ci, forKey: kCIInputImageKey)
+            f.setValue(0.7, forKey: kCIInputSharpnessKey)
+            if let o = f.outputImage { ci = o }
+        }
+        let short = min(image.width, image.height)
+        if short < 1800, let f = CIFilter(name: "CILanczosScaleTransform") {
+            f.setValue(ci, forKey: kCIInputImageKey)
+            f.setValue(min(2.0, 1800.0 / Double(max(1, short))), forKey: kCIInputScaleKey)
+            f.setValue(1.0, forKey: kCIInputAspectRatioKey)
+            if let o = f.outputImage { ci = o }
+        }
+        let ctx = CIContext(options: nil)
+        if let out = ctx.createCGImage(ci, from: ci.extent) { return out }
+        #endif
+        return image
+    }
+
+    private static func readSync(photo: Data, languages: [String], languageCorrection: Bool, enhanced: Bool) -> PageResult? {
         // Aufrecht gedrehtes Bild in hoher Auflösung (EXIF-Ausrichtung ist eingerechnet).
-        guard let image = PhotoPrep.uprightImage(photo, maxSide: 4096), image.width > 0, image.height > 0 else { return nil }
+        guard let upright = PhotoPrep.uprightImage(photo, maxSide: 4096), upright.width > 0, upright.height > 0 else { return nil }
+        let image = enhanced ? enhance(upright) : upright
         let aspect = Double(image.width) / Double(image.height)
 
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.usesLanguageCorrection = languageCorrection
+        if enhanced { request.minimumTextHeight = 0.006 }
         let langs = supportedLanguages(request, wanted: languages)
         if !langs.isEmpty { request.recognitionLanguages = langs }
         request.automaticallyDetectsLanguage = true

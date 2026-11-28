@@ -22,7 +22,7 @@ enum MainTab: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .learn: return "signpost"
-        case .practice: return "dice"
+        case .practice: return "target"
         case .league: return "cup"
         case .quests: return "chest"
         case .me: return "profile"
@@ -88,6 +88,8 @@ enum Cover: Identifiable {
     case chest(ChestLaunch)
     case streak(Int)
     case comeback(Int)                  // Serie gerissen: Zahl = die alte Serie
+    case boost(Int)                     // Lichtstrahl-Feier: Minuten
+    case roleplay(String?)              // v3: Rollenspiel (Thema oder Auswahl)
     case leaguePromotion(LeagueResult)
     case share
 
@@ -103,6 +105,8 @@ enum Cover: Identifiable {
         case .chest(let c): return "chest-\(c.id.uuidString)"
         case .streak(let n): return "streak-\(n)"
         case .comeback(let n): return "comeback-\(n)"
+        case .boost(let m): return "boost-\(m)"
+        case .roleplay(let t): return "roleplay-\(t ?? "")"
         case .leaguePromotion(let r): return "league-\(r.from)-\(r.to)-\(r.rank)"
         case .share: return "share"
         }

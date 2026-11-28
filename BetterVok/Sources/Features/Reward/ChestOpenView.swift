@@ -139,7 +139,19 @@ import SwiftUI
                 if phase == .reward {
                     VStack {
                         Spacer()
-                        ChunkyButton(wide: true, action: { router.dismissCover() }, label: { Text("Weiter") })
+                        ChunkyButton(wide: true, action: {
+                            // Truhe mit Lichtstrahl: danach die eigene Feier (×1,5)
+                            if launch.extras.boostMinutes > 0 {
+                                let minutes = launch.extras.boostMinutes
+                                router.dismissCover()
+                                Task { @MainActor in
+                                    try? await Task.sleep(nanoseconds: 500_000_000)
+                                    router.present(.boost(minutes))
+                                }
+                            } else {
+                                router.dismissCover()
+                            }
+                        }, label: { Text("Weiter") })
                             .frame(maxWidth: 420)
                             .padding(.horizontal, 20).padding(.bottom, 12)
                     }

@@ -224,7 +224,7 @@ enum AskContextFactory {
         let border: Color = isCorrect ? Theme.green : (isWrongPick ? Theme.red : (selected ? Theme.blueB : Theme.swan))
         return Button {
             if locked { return }
-            services.feedback.play(.tap)
+            services.feedback.play(.select)
             draft.selected = o.id
         } label: {
             HStack {
@@ -308,7 +308,7 @@ enum AskContextFactory {
 
     private func tapped(id: String, left: Bool) {
         if submitted { return }
-        services.feedback.play(.tap)
+        services.feedback.play(.select)
         if left { leftPick = leftPick == id ? nil : id } else { rightPick = rightPick == id ? nil : id }
         guard let l = leftPick, let r = rightPick else { return }
         if l == r {

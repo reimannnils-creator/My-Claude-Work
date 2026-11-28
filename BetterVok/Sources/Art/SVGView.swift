@@ -98,7 +98,8 @@ enum ArtNames {
     /// Ikonen, die es als il-*.svg gibt (für sichere Zugriffe).
     static let il: Set<String> = [
         "acorn", "bolt", "book", "calendar", "camera", "cards", "chest", "crown", "cup", "dice", "dumbbell", "fern", "flame", "flower",
-        "heart", "leaf", "lock", "mushroom", "piks", "profile", "signpost", "star", "stone", "talk", "tiles", "timer"
+        "heart", "leaf", "lock", "mushroom", "piks", "profile", "signpost", "star", "stone", "talk", "tiles", "timer",
+        "mic", "masks", "gamepad", "table", "sparkle", "scan", "target"
     ]
 
     static func safeIL(_ n: String) -> String { return il.contains(n) ? n : "star" }

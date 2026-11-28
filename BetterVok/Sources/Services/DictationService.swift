@@ -45,6 +45,8 @@ final class DictationService: ObservableObject, Dictating {
     var autoStopSilence: Double = 1.8
     /// Längste Aufnahme in Sekunden.
     var maxDuration: Double = 60
+    /// v3: Echo-Unterdrückung des Geräts einschalten (Sprachmodus: Piks spricht, während das Mikrofon offen ist).
+    var voiceProcessing = false
     /// Wird aufgerufen, wenn die Aufnahme von selbst endet (Stille, Endergebnis, Fehler, Zeitlimit), nicht bei stop().
     var onFinished: ((String) -> Void)?
 
@@ -105,6 +107,7 @@ final class DictationService: ObservableObject, Dictating {
         try AudioSessionCoordinator.shared.beginRecording()
         let audio = AVAudioEngine()
         let input = audio.inputNode
+        if voiceProcessing { try? input.setVoiceProcessingEnabled(true) }
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
             AudioSessionCoordinator.shared.endRecording()

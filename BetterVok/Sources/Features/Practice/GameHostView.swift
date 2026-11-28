@@ -133,13 +133,16 @@ enum GameStyle {
                     case .race: RaceGameView(pool: p, onFinish: { finish($0) })
                     case .salat: SaladGameView(pool: p, onFinish: { finish($0) })
                     case .blitz: BlitzGameView(pool: p, onFinish: { finish($0) })
+                    case .regen: WordRainGameView(pool: p, onFinish: { finish($0) })
+                    case .raten: LetterGuessGameView(pool: p, onFinish: { finish($0) })
+                    case .wisch: SwipeQuizGameView(pool: p, onFinish: { finish($0) })
                     }
                 }
                 .id(runID)
                 .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 24)
                 .bvColumn(560)
             }
-            .scrollDisabled(kind == .race || kind == .blitz)
+            .scrollDisabled(kind == .race || kind == .blitz || kind == .regen || kind == .wisch)
         } else {
             EmptyStateView(title: "Zu wenige Wörter", message: info?.need ?? "")
         }

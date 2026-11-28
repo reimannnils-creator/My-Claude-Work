@@ -57,6 +57,22 @@ final class VoiceChatService: ObservableObject, VoiceChatting {
     /// Antworten werden laut vorgelesen (Prototyp: „Ton an/aus“, speichert profile.speak).
     @Published private(set) var speaksAnswers = true
     @Published private(set) var character: CharacterKind = .piks
+    /// v3: Freihändig – nach jeder Antwort hört Piks von selbst wieder zu (Mikrofon bleibt im Gespräch offen).
+    @Published var handsFree: Bool = UserDefaults.standard.object(forKey: "bettervok.voice.handsfree") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(handsFree, forKey: "bettervok.voice.handsfree")
+            AudioSessionCoordinator.shared.conversation = handsFree && sessionActive
+            if handsFree && sessionActive && phase == .idle && !busy { scheduleAutoListen(epoch: epoch) }
+        }
+    }
+    /// v3: Dazwischenreden – spricht der Schüler, während Piks redet, hört Piks auf und hört zu.
+    @Published var bargeIn: Bool = UserDefaults.standard.object(forKey: "bettervok.voice.bargein") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(bargeIn, forKey: "bettervok.voice.bargein") }
+    }
+    /// v3: Etwas, das die Oberfläche tun soll (Lektion, Spiel, Rollenspiel starten). Die Ansicht setzt es danach zurück.
+    @Published var appAction: VoiceAppAction? = nil
+    /// v3: Zuhören ist pausiert (lange Stille oder „Pause“). Tippen aufs Mikrofon setzt fort.
+    @Published private(set) var listeningPaused = false
 
     /// Nach einer beantworteten Aufgabe gleich die nächste stellen (ein durchgehender Frage-Antwort-Fluss).
     var autoContinue = true
@@ -100,6 +116,10 @@ final class VoiceChatService: ObservableObject, VoiceChatting {
     private var lastCardID: String?
     private var speakInitialised = false
     private var verdictToken = 0
+    private var sessionActive = false
+    private var silentRetries = 0
+    private var bargeCancellable: AnyCancellable?
+    private var spokenNow = ""
 
     private enum TaskKind { case either, choice, input, match }
     private struct PairItem { var id: String; var left: String; var right: String }
@@ -149,6 +169,10 @@ final class VoiceChatService: ObservableObject, VoiceChatting {
 
     func start(course: Course?, character: CharacterKind) {
         resetSession()
+        sessionActive = true
+        listeningPaused = false
+        silentRetries = 0
+        AudioSessionCoordinator.shared.conversation = handsFree
         self.character = character
         let co = course ?? store.currentCourse
         courseID = co?.id
@@ -157,7 +181,9 @@ final class VoiceChatService: ObservableObject, VoiceChatting {
             speakInitialised = true
             speaksAnswers = speech.hasVoice(for: Self.de)
         }
-        let hello = "\(store.say(.hi)) Ich bin \(character.title). Sprich mit mir: Ich frage dich ab, erkläre dir Themen oder übe Englisch mit dir. Mit „Stopp“ machen wir Pause."
+        let hello = handsFree
+            ? "\(store.say(.hi)) Ich bin \(character.title). Sprich einfach mit mir, das Mikrofon bleibt an. Sag mir auch, was ich in deinen Lektionen ändern soll, zum Beispiel „mehr Verben“. Mit „Pause“ höre ich auf zuzuhören."
+            : "\(store.say(.hi)) Ich bin \(character.title). Sprich mit mir: Ich frage dich ab, erkläre dir Themen oder übe Englisch mit dir. Mit „Stopp“ machen wir Pause."
         turns = [VoiceTurn(fromUser: false, text: hello)]
         refreshSuggestions()
         // Die Oberfläche hat keine Startknöpfe: Piks stellt gleich die erste Aufgabe.
@@ -177,7 +203,12 @@ final class VoiceChatService: ObservableObject, VoiceChatting {
         job?.cancel()
         job = nil
         speech.stop()
+        bargeCancellable = nil
         stopDictationIfNeeded()
+        dictation.voiceProcessing = false
+        dictation.autoStopSilence = 1.8
+        sessionActive = false
+        AudioSessionCoordinator.shared.conversation = false
         busy = false
         phase = .idle
         level = 0
@@ -210,7 +241,10 @@ final class VoiceChatService: ObservableObject, VoiceChatting {
             finishListening()
             return
         }
+        if phase == .speaking { stopSpeaking() }
         if busy { return }
+        listeningPaused = false
+        silentRetries = 0
         beginListening()
     }
 
@@ -242,7 +276,10 @@ final class VoiceChatService: ObservableObject, VoiceChatting {
         epoch += 1
         let my = epoch
         speech.stop()
+        bargeCancellable = nil
         stopDictationIfNeeded()
+        dictation.voiceProcessing = handsFree
+        dictation.autoStopSilence = handsFree ? 1.15 : 1.8
         partialTranscript = ""
         lastError = nil
         pressStart = Date()
@@ -289,9 +326,22 @@ final class VoiceChatService: ObservableObject, VoiceChatting {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if t.isEmpty {
             phase = .idle
+            if handsFree && sessionActive {
+                // Stille: noch zweimal leise weiter zuhören, dann Pause (Akku, Datenschutz)
+                silentRetries += 1
+                if silentRetries <= 2 {
+                    scheduleAutoListen(epoch: epoch, delay: 0.15)
+                } else {
+                    listeningPaused = true
+                    feedback?.play(.listenOff)
+                    post("Ich höre gerade nicht zu. Tippe aufs Mikrofon, wenn du weitermachen willst.")
+                }
+                return
+            }
             post(dictation.lastError ?? "Ich habe nichts gehört. Tippe aufs Mikrofon und sprich deutlich.", isError: true)
             return
         }
+        silentRetries = 0
         send(text: t)
         if phase == .listening { phase = .idle }
     }
@@ -455,7 +505,19 @@ final class VoiceChatService: ObservableObject, VoiceChatting {
         }
 
         refreshSuggestions()
-        var r = await buildReply(raw)
+        // v3: Mit KI versteht Piks alles in normaler Sprache (agentReply). Ohne KI greifen die festen Regeln.
+        let intent = VoiceRules.intent(for: raw, mode: mode)
+        var r: Reply
+        if intent == .stop {
+            if handsFree { listeningPaused = true; feedback?.play(.listenOff) }
+            r = await buildReply(raw)
+        } else if intent == .englishAnswer || (intent == .quiz && mode == .quiz) {
+            r = await buildReply(raw)
+        } else if let a = await agentReply(raw) {
+            r = a
+        } else {
+            r = await buildReply(raw)
+        }
         let minWait = 0.52 + min(0.7, Double(raw.count) * 0.014)
         let elapsed = Date().timeIntervalSince(started)
         if elapsed < minWait { try? await Task.sleep(nanoseconds: UInt64((minWait - elapsed) * 1_000_000_000)) }
@@ -506,8 +568,15 @@ final class VoiceChatService: ObservableObject, VoiceChatting {
         var segs = r.speech
         if let b = r.task { segs.append(contentsOf: b.speech) }
         phase = .speaking
+        startBargeMonitor(text: segs.map { $0.text }.joined(separator: " ") + " " + text, epoch: my)
         await speakOrHold(segs, text: text, epoch: my)
-        if my == epoch && phase == .speaking { phase = .idle }
+        stopBargeMonitor(epoch: my)
+        if my == epoch && phase == .speaking {
+            phase = .idle
+            // Freihändig: gleich wieder zuhören (außer bei Paare-Aufgaben, die man antippt)
+            let tapOnly = r.task.map { $0.task.kind == .match } ?? false
+            if handsFree && sessionActive && !listeningPaused && !tapOnly { scheduleAutoListen(epoch: my) }
+        }
     }
 
     private func speakOrHold(_ segs: [Segment], text: String, epoch my: Int) async {
@@ -1131,5 +1200,155 @@ final class VoiceChatService: ObservableObject, VoiceChatting {
             }
         }
         return t.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+// MARK: - v3: Freihändig, Dazwischenreden, KI-Gesprächspartner
+
+/// Was die Oberfläche nach einer Antwort im Sprachmodus tun soll.
+enum VoiceAppAction: Equatable {
+    case lesson
+    case game(GameKind?)
+    case roleplay(String?)
+}
+
+extension VoiceChatService {
+
+    /// Nach kurzer Pause wieder zuhören (nur wenn nichts anderes läuft).
+    private func scheduleAutoListen(epoch my: Int, delay: Double = 0.3) {
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            guard let self = self, self.sessionActive, self.handsFree, !self.listeningPaused,
+                  my == self.epoch, self.phase == .idle, !self.busy else { return }
+            self.feedback?.play(.listenOn)
+            self.beginListening()
+        }
+    }
+
+    /// Wörter eines Textes (klein, ohne Satzzeichen) – für den Echo-Vergleich.
+    static func words(_ s: String) -> [String] {
+        return s.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init).filter { $0.count >= 2 }
+    }
+
+    /// Während Piks spricht, hört ein zweites Ohr mit (Echo-Unterdrückung an). Sagt der Schüler etwas,
+    /// das nicht in Piks' eigenem Satz vorkommt, hört Piks auf und hört zu.
+    private func startBargeMonitor(text: String, epoch my: Int) {
+        guard handsFree, bargeIn, sessionActive, dictation.isAvailable else { return }
+        spokenNow = text
+        dictation.voiceProcessing = true
+        dictation.autoStopSilence = 0
+        dictation.onFinished = nil
+        do { try dictation.start(localeID: listenLocale(), hints: []) } catch { return }
+        let started = Date()
+        bargeCancellable = dictation.$transcript.sink { [weak self] t in
+            guard let self = self, Date().timeIntervalSince(started) > 0.5 else { return }
+            self.checkBarge(t, epoch: my)
+        }
+    }
+
+    private func stopBargeMonitor(epoch my: Int) {
+        guard bargeCancellable != nil else { return }
+        bargeCancellable = nil
+        if phase != .listening { stopDictationIfNeeded() }
+    }
+
+    private func checkBarge(_ heardText: String, epoch my: Int) {
+        guard my == epoch, phase == .speaking else { return }
+        let spoken = Set(Self.words(spokenNow))
+        let heard = Self.words(heardText)
+        let foreign = heard.filter { !spoken.contains($0) }
+        // Mindestens zwei fremde Wörter (Echo von Piks' Satz zählt nicht)
+        guard foreign.count >= 2 else { return }
+        bargeCancellable = nil
+        epoch += 1
+        let mine = epoch
+        speech.stop()
+        feedback?.play(.listenOn)
+        phase = .listening
+        dictation.autoStopSilence = 1.15
+        dictation.onFinished = { [weak self] text in self?.micFinished(text, epoch: mine) }
+        partialTranscript = foreign.joined(separator: " ")
+    }
+
+    // MARK: KI-Gesprächspartner
+
+    /// Kontext für die KI: Kurs, ein Auszug der Wörter, Schwächen, Wünsche und Gemerktes.
+    private func agentContext() -> String {
+        var lines: [String] = []
+        let p = store.profile
+        if !p.firstName.isEmpty { lines.append("Schüler: \(p.firstName)" + (p.level.isEmpty ? "" : ", \(p.level)")) }
+        if let co = (courseID.flatMap { store.course(id: $0) }) ?? store.currentCourse {
+            lines.append("Kurs: \(co.title) (\(store.subject(id: co.subj).name))")
+            let cards = store.courseCards(co).prefix(40).map { "\($0.card.a) = \($0.card.b)" }
+            if !cards.isEmpty { lines.append("Wörter (Auszug): " + cards.joined(separator: "; ")) }
+            let wishes = store.learnerWishes(for: co)
+            lines.append("Aktuelle Lernwünsche: " + (wishes.isEmpty ? "keine" : wishes.joined(separator: "; ")))
+            if let facts = co.info?.facts, !facts.isEmpty {
+                lines.append("Merksätze: " + facts.prefix(6).map { "\($0.term): \($0.info)" }.joined(separator: " | "))
+            }
+        }
+        let memory = store.voiceMemory
+        if !memory.isEmpty { lines.append("Gemerkt über das Lernen: " + memory.joined(separator: "; ")) }
+        lines.append("Serie: \(store.streak) Tage, heute \(store.xpToday) XP")
+        return lines.joined(separator: "\n")
+    }
+
+    /// Freie Antwort mit Aktion. nil = keine KI oder keine brauchbare Antwort (dann greifen die Regeln).
+    private func agentReply(_ raw: String) async -> Reply? {
+        guard engines.hasUsableEngine else { return nil }
+        var system = "Du bist \(personaDescription()) in einer Lern-App und führst ein Gespräch mit einem Schüler. "
+        system += "Was du sagst, wird laut vorgelesen: 1 bis 3 kurze, natürliche Sätze auf Deutsch, \(toneStyle()), kein Markdown, keine Emojis, Zahlen ausgeschrieben, wenn es hilft. "
+        system += "Erfinde nichts. Antworte NUR mit JSON: {\"say\":\"…\",\"action\":\"none\",\"value\":\"\"}. "
+        system += "Aktionen: quiz (er will abgefragt werden; value = Schwerpunkt oder leer), "
+        system += "wish (er sagt, was seine künftigen Lektionen anders machen sollen: mehr oder weniger von etwas, schwerer, leichter, bestimmte Wörter, kein Hören …; value = kurzer Wunsch, z. B. \"mehr Verben\", \"schwerer\", \"kein Hören\"), "
+        system += "forget_wishes (alle Wünsche löschen), remember (er erzählt etwas über sein Lernen, das du dir merken sollst; value = kurzer Satz), "
+        system += "lesson (eine Lektion starten), game (ein Spiel; value = blitz, mem, race, salat, regen, raten, wisch oder leer), roleplay (Rollenspiel; value = Thema oder leer), "
+        system += "english (Englisch plaudern), plan (Plan für heute), none. "
+        system += "Bei wish bestätige kurz, was sich ab der nächsten Lektion ändert. Frag am Ende gern, ob er weitermachen will.\n"
+        system += agentContext()
+        guard let text = await aiRun(system: system, maxTokens: 360) else { return nil }
+        var say = text
+        var action = "none"
+        var value = ""
+        if let obj = CourseJSON.extractJSON(from: text) as? [String: Any] {
+            say = (obj["say"] as? String) ?? ""
+            action = ((obj["action"] as? String) ?? "none").lowercased()
+            value = ((obj["value"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        } else if text.contains("{") {
+            return nil
+        }
+        let clean = Self.cleanSpoken(say)
+        switch action {
+        case "quiz":
+            var r = quizStart()
+            if !clean.isEmpty { r.lines.insert(clean, at: 0); r.speech.insert(Segment(clean, Self.de), at: 0) }
+            return r
+        case "english":
+            var r = englishStart()
+            if !clean.isEmpty { r.lines.insert(clean, at: 0); r.speech.insert(Segment(clean, Self.de), at: 0) }
+            return r
+        case "plan":
+            return planReply()
+        case "wish":
+            if !value.isEmpty {
+                store.addWish(value)
+                post("Lernwunsch gespeichert: „\(value)“. Gilt ab der nächsten Lektion.")
+            }
+        case "forget_wishes":
+            store.clearWishes()
+            post("Alle Lernwünsche gelöscht.")
+        case "remember":
+            if !value.isEmpty { store.addVoiceMemory(value) }
+        case "lesson":
+            appAction = .lesson
+        case "game":
+            appAction = .game(GameKind(rawValue: value))
+        case "roleplay":
+            appAction = .roleplay(value.isEmpty ? nil : value)
+        default:
+            break
+        }
+        if clean.isEmpty { return nil }
+        return makeReply([clean])
     }
 }
