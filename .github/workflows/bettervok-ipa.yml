@@ -153,6 +153,13 @@ jobs:
             echo "Upload zu App Store Connect abgeschlossen (Verarbeitung dauert meist 5 bis 30 Minuten)."
           fi
           ls -la "$RUNNER_TEMP/out"
+      - name: Zertifikat und Profil dieses Laufs widerrufen (nur Upload-Modus)
+        if: always() && steps.p.outputs.mode == 'upload'
+        run: |
+          W="$RUNNER_TEMP/sign"
+          if [ ! -f "$W/state.json" ] || [ ! -x "$W/venv/bin/python" ]; then echo "Nichts aufzuräumen."; exit 0; fi
+          export ASC_KEY_FILE="$KEY_PATH" ASC_KEY_ID="$KEY_ID" ASC_ISSUER_ID="$ISSUER"
+          "$W/venv/bin/python" "$W/asc_sign.py" cleanup "$W"
       - name: Schlüssel vom Runner entfernen
         if: always()
         run: |
