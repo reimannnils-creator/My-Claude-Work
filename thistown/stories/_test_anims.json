@@ -1,0 +1,14 @@
+{
+  "id": "test-anims",
+  "world": {"location": "park", "time": "day", "weather": "clear", "seed": 4},
+  "cast": {
+    "me": {"name": "me", "skin": "yellow", "shirt": "#0d69ac", "pants": "#5b7f2b", "face": "smile", "hair": {"style": "short", "color": "brown"}, "acc": ["cap"], "at": [-14, 6], "yaw": 0.3},
+    "ben": {"name": "ben", "skin": "tan", "shirt": "#c0392b", "pants": "#2c3e50", "face": "grin", "hair": {"style": "pony", "color": "red"}, "acc": ["sunglasses", "backpack"], "at": [8, 6], "yaw": -1.2}
+  },
+  "beats": [
+    {"say": "Walk then run across the park today.", "dur": 4, "shot": {"cam": "full", "on": "me"}, "do": [{"who": "me", "at": 0.2, "walk": [-2, 6], "dur": 2}, {"who": "me", "at": 2.2, "run": [8, 6], "dur": 1.6}]},
+    {"say": "Sit on the bench and wave.", "dur": 4, "shot": {"cam": "medium", "on": "me"}, "do": [{"who": "me", "at": 0.1, "walk": "anchor:bench4"}, {"who": "me", "at": 2.4, "anim": "sit"}, {"who": "ben", "at": 1.5, "anim": "wave", "dur": 2}, {"who": "ben", "at": 1.0, "emote": "!"}]},
+    {"say": "Shock and dance and cry.", "dur": 4, "shot": {"cam": "full", "on": ["me", "ben"]}, "do": [{"who": "me", "at": 0.1, "anim": null}, {"who": "ben", "at": 0.1, "anim": "shock", "dur": 1.4, "face": "shock"}, {"who": "ben", "at": 1.6, "anim": "dance", "dur": 2}, {"who": "me", "at": 2.0, "anim": "cry", "face": "cry", "dur": 2}]},
+    {"say": "Point at the fountain and think.", "dur": 4, "shot": {"cam": "low", "on": "ben"}, "do": [{"who": "ben", "at": 0.2, "anim": "point", "dur": 1.5}, {"who": "ben", "at": 1.8, "anim": "think", "dur": 2, "face": "worried"}, {"who": "ben", "at": 0.0, "hold": {"item": "phone", "hand": "left"}}]}
+  ]
+}
