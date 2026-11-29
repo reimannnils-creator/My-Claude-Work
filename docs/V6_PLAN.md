@@ -60,3 +60,10 @@ die Serien-Flamme, die Truhen und Edelstein-Grafiken werden nicht kopiert. Alles
   /home/claude/agents/BRIEF2.md: alle im Bau des Duolingo-Vogels, Piks von der SEITE. B1 (Sonnet, proportionsgenau) bisher am besten,
   B3/B4 (Haiku) zu eulenhaft, B2 (Sonnet, mit Haltung) läuft noch.
 - Danach: Sieger wählen → Stimmungen (idle, blink, happy, cheer, sad, think, sleep, zap) im Teile-Vertrag + Sticker/Statue + Avatare.
+
+## Stand 29.11. ca. 22:30
+- B2 gewählt (Vergleich `/home/claude/agents/VERGLEICH_runde2.png`), 80 Stimmungen + Sticker/Statuen/Avatare/Drehpunkte in der App.
+- Bildschirme fertig: Serie, Truhe, Missionen, Boost, Perfekt-Band, Combo-Blitz, „Unglaublich!“, Liga, Profil, Kurs-Umschalter,
+  Startbild, Sprech-Knopf, Hereinschauen, Knoten-Feier am Weg.
+- Offen (nächste Runde): Karteikarten-Stapel (7368), Freundes-/Partner-Missionen (7509, nur mit echten Daten), Truhen-Upgrade-Spiel (7514),
+  Morph-Übergänge (7378/7479), Dunkelmodus auf dem Gerät prüfen.

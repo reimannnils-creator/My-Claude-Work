@@ -227,27 +227,13 @@ private struct BankToken: Identifiable, Equatable {
         VStack(alignment: .leading, spacing: 16) {
             QuestionTitle(text: "Sag es auf \(c.labelA)")
             CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, speech: services.speech)
-            Text("Tippe auf das Mikrofon und sprich. Nochmal tippen beendet die Aufnahme.")
-                .bvFont(15, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
+            Text(dictation.isListening ? "Ich höre zu … nochmal tippen beendet die Aufnahme." : "Tippe auf den Knopf und sprich.")
+                .bvFont(17, .medium, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
 
-            VStack(spacing: 12) {
-                LevelWaveView(level: dictation.level, active: dictation.isListening)
-                Button { toggle(c) } label: {
-                    HStack(spacing: 10) {
-                        ArtIcon.ic("mic", 26, tint: dictation.isListening ? .white : Theme.blue)
-                        Text(dictation.isListening ? "Fertig gesprochen" : "Tippen und sprechen")
-                            .bvFont(17, .black).textCase(.uppercase).tracking(0.6)
-                            .foregroundStyle(dictation.isListening ? Color.white : Theme.blueInk)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 64)
-                }
-                .buttonStyle(dictation.isListening
-                             ? TileButtonStyle(fill: Theme.red, border: Theme.red, lip: Theme.redD)
-                             : TileButtonStyle())
+            SpeakButton(listening: dictation.isListening, level: dictation.level) { toggle(c) }
                 .disabled(locked)
-                .accessibilityLabel(dictation.isListening ? "Aufnahme beenden" : "Aufnahme starten")
-            }
-            .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 8)
 
             let heard = dictation.isListening ? dictation.transcript : draft.spoken
             if !heard.isEmpty {

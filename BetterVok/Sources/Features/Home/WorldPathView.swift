@@ -41,6 +41,7 @@ struct WorldUnitGroup: Identifiable {
 
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var services: AppServices
+    @EnvironmentObject private var router: AppRouter
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var popStepID: String? = nil
     @State private var currentVisible = true
@@ -49,6 +50,10 @@ struct WorldUnitGroup: Identifiable {
     @State private var helperTalk: String? = nil
     @State private var helperMood: [String: MascotMood] = [:]
     @State private var didScroll = false
+    /// Gerade erledigter Knoten (Referenz 7512): springt hoch, bekommt einen Glanzstrich, landet wieder.
+    @State private var celebrateIndex: Int? = nil
+    /// Erledigter Knoten, dessen Feier noch aussteht (läuft erst, wenn kein Vollbild mehr darüber liegt).
+    @State private var pendingCelebrate: (done: Int, next: Int)? = nil
 
     static let pattern: [CGFloat] = [0, 45, 70, 45, 0, -45, -70, -45]
     static let rowH: CGFloat = 86
@@ -110,6 +115,16 @@ struct WorldUnitGroup: Identifiable {
                         }
                     }
                     .coordinateSpace(name: "world")
+                    .onChange(of: current) { old, new in
+                        // nach einer Lektion: alter Knoten springt und glänzt, dann rollt der Weg zum neuen.
+                        // Die Lektion liegt dann noch als Vollbild darüber, daher erst merken und beim Schließen abspielen.
+                        guard new > old, old >= 0, !reduceMotion else { return }
+                        pendingCelebrate = (old, new)
+                        if router.cover == nil { playCelebration(proxy) }
+                    }
+                    .onChange(of: router.cover == nil) { _, free in
+                        if free { playCelebration(proxy) }
+                    }
                     .onAppear {
                         guard !didScroll, current >= 0, current < steps.count else { return }
                         didScroll = true
@@ -150,7 +165,7 @@ struct WorldUnitGroup: Identifiable {
         let isHere = i == current
         ZStack {
             helper(for: step, i: i, x: x, grp: grp, width: width)
-            node(step, isHere: isHere, theme: theme)
+            node(step, isHere: isHere, theme: theme, celebrating: celebrateIndex == i)
                 .offset(x: x)
             if isHere {
                 PathFigure(kind: .piks, mood: piksMood, statue: false, stars: 0, width: 92)
@@ -181,7 +196,7 @@ struct WorldUnitGroup: Identifiable {
     }
 
     @ViewBuilder
-    private func node(_ step: PathStep, isHere: Bool, theme: WorldTheme) -> some View {
+    private func node(_ step: PathStep, isHere: Bool, theme: WorldTheme, celebrating: Bool = false) -> some View {
         if step.chest {
             let mode: ChestMode = step.open ? .open : (step.ready ? .ready : .off)
             Button { popStepID = nil; onChest(step) } label: {
@@ -199,6 +214,16 @@ struct WorldUnitGroup: Identifiable {
                         .offset(y: -1)
                 }
                 .buttonStyle(NodeCoinStyle(look: look, theme: theme))
+                .overlay(alignment: .topLeading) {
+                    if celebrating {
+                        Capsule().fill(Color(hex: 0xA2FFFE)).frame(width: 20, height: 6)
+                            .rotationEffect(.degrees(-32))
+                            .offset(x: 20, y: 18)
+                            .transition(.scale(scale: 0.2).combined(with: .opacity))
+                    }
+                }
+                .offset(y: celebrating ? -12 : 0)
+                .animation(.spring(response: 0.34, dampingFraction: 0.45), value: celebrating)
                 .accessibilityLabel((step.test ? "Test" : "Lektion \(step.k + 1)") + ", \(step.unit.title), " +
                                     (step.done ? "geschafft" : (isHere ? "du bist dran" : "gesperrt")))
                 if isHere && popStepID != step.id {
@@ -206,6 +231,26 @@ struct WorldUnitGroup: Identifiable {
                 }
             }
             .frame(width: 110, height: 86)
+        }
+    }
+
+    private func playCelebration(_ proxy: ScrollViewProxy) {
+        guard let p = pendingCelebrate else { return }
+        pendingCelebrate = nil
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            if p.done < steps.count {
+                withAnimation(.settle) { proxy.scrollTo(steps[p.done].id, anchor: UnitPoint(x: 0.5, y: 0.5)) }
+            }
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            celebrateIndex = p.done
+            services.feedback.play(.tap)
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            celebrateIndex = nil
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            if p.next < steps.count {
+                withAnimation(.settle) { proxy.scrollTo(steps[p.next].id, anchor: UnitPoint(x: 0.5, y: 0.5)) }
+            }
         }
     }
 

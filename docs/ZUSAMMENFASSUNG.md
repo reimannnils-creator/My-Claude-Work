@@ -1,11 +1,11 @@
-# better/vok · Komplette Zusammenfassung (Version 5, native App)
+# better/vok · Komplette Zusammenfassung (Version 6, native App)
 
-Stand: 29.11.2026 (v5: plastische Figuren, Piks von der Seite neu, 3D-Truhen, runde Flamme, Animationen nach deinen 54 Screenshots) · Besitzer: Nils Reimann · Gerät: iPad Air M2 (Touch ist Pflicht)
+Stand: 29.11.2026 abends (v6: alles im Duolingo-App-Stil nach den 54 Screenshots, Figuren aus 4 Agenten-Versionen gewählt) · Besitzer: Nils Reimann · Gerät: iPad Air M2 (Touch ist Pflicht)
 Werbespruch: **„Lerne *deinen* Schulstoff.“** · Figuren: **Piks, der Igel** (schaut nach rechts) · **Flitz, der blaue Vogel** · **Bär mit Zeitung** · **Fuchs mit Brille**
 
 ---------------------------------------------------------------------------
 ## 0. Das Wichtigste in 7 Zeilen
-1. Im Zip ist die **komplette Swift-App neu** (137 Swift-Dateien, 29.761 Zeilen; Stand v5), mit allen Funktionen und der exakten Grafik des HTML-Prototyps (107 SVG-Grafiken: 97 aus dem Prototyp, 10 neue für Bär und Fuchs).
+1. Im Zip ist die **komplette Swift-App neu** (138 Swift-Dateien, 30.381 Zeilen; Stand v6), mit allen Funktionen und der exakten Grafik des HTML-Prototyps (107 SVG-Grafiken: 97 aus dem Prototyp, 10 neue für Bär und Fuchs).
 2. **Es gibt keine .ipa von mir.** Ich habe keinen Mac und kein Xcode. GitHub startet bei dir keine Mac-Builds mehr (Zahlung fehlgeschlagen oder Ausgabenlimit erreicht). Siehe Abschnitt 9.
 3. **Von mir wurde der Code nie auf Apple-Software kompiliert.** Auf dem Branch liegen aber Codemagic-Commits von dir (Mac-Testbau, MLX- und CoreAudio-Fixes, Screenshot-Modus). Daraus schließe ich, dass v2 schon auf einem Mac gebaut und im Simulator gestartet wurde. Die Logs habe ich nicht gesehen. **Die v2.1-Änderungen (Abschnitt 13) sind noch auf keinem Mac gebaut.** Was ich geprüft habe und was nicht, steht in Abschnitt 8.
 4. Die Prüfungen haben **2 echte Fehler** gefunden, beide sind behoben.
@@ -285,3 +285,38 @@ Jedes Bild angesehen; Auswertung Bild für Bild in `docs/REFERENZ_DUOLINGO.md` (
 
 **Geprüft (Linux):** Syntax 137 Dateien 0 Fehler; Typprüfung Core/Domain/AI/Services 0 Fehler; `run_logic.sh` 118 grün; SVG-Test 169 Grafiken, 167 pixelgleich (ic-info 4 Pixel, flitz-think 2 Pixel).
 **Nicht geprüft:** SwiftUI nie kompiliert, keine Animation je auf dem iPad gesehen (Zeiten und Federwerte sind gesetzt, nicht am Gerät abgestimmt).
+
+---------------------------------------------------------------------------
+## 17. Version 6 (29.11.2026 abends): „alles exakt im Duolingo-Stil, mit meinen Funktionen und Wald-Stil“
+Grundlage: alle 54 Screenshots einzeln vermessen (`docs/REFERENZ_V6.md`, Farben nach Umrechnung Display P3 → sRGB),
+Design-Werte in `docs/DESIGN_V6.md`, Plan und Stand in `docs/V6_PLAN.md`. Keine Duolingo-Figuren, -Logos, -Flamme oder -Truhen kopiert.
+
+**Figuren: 4 Agenten, 4 Versionen, beste gewählt**
+1. Runde 1 (A1–A4) verworfen. Runde 2 nach deinem Wunsch „Igel von der Seite, mehr im Stil des Duolingo-Vogels“:
+   2 Sonnet- und 2 Haiku-Agenten zeichneten je alle 10 Tiere. Gewählt: **B2** (Sonnet, „mit Haltung“) – Vergleichsbild `VERGLEICH_runde2.png`.
+2. B2 bekam danach: Blaumeise eindeutiger (weiße Wangen, Augenstreif, Kragen), Piks' Vorderpfote, **8 Stimmungen** je Tier
+   (idle, blink, happy, cheer, sad, think, sleep, zap) im Teile-Vertrag der App (Kopf, Augen, Pupillen, Mund, Arme, Ohren, Schwanz, Effekte).
+3. Daraus erzeugt: Sticker (heller Rand, für „Perfekte Lektion“), Statuen (gesperrte Figuren am Weg), 11 Avatare, Drehpunkte
+   (`tools/art/chars_b2/`, `tools/art/integrate_chars_v6.py`). Pupillen verschwinden jetzt beim Blinzeln mit.
+
+**Bildschirme (alle nach Referenz-Maßen)**
+1. Schrift M PLUS Rounded 1c (OFL) + Fredoka (Sticker-Schrift); Farben und Maße 1:1 gemessen.
+2. Lernweg: Münz-Knoten 70 × 57 + Lippe 7,5, Ring, START-Blase, Popover, Banner 75 pt, Figuren auf Scheiben, Statuen;
+   erledigter Knoten springt nach der Lektion hoch und glänzt, dann rollt der Weg zum nächsten.
+3. Kopf- und Tab-Leiste, Rückmeldeleiste (grün/rot/Combo-Cyan), Lektionskopf (Balken 17 pt, „COMBO x27“), Wortbank (Kacheln 19 pt, Lippe 5),
+   großer Sprech-Knopf 187 × 87 mit Wellenform, Piks schaut vom Rand herein.
+4. Abschluss: Überschrift 37 pt, Karten 102 × 86 (XP, Genauigkeit, Zeit), „Teilen“ + „XP abholen“, Aufgaben als pinke Missions-Leisten mit Truhe
+   und gelber Glanzkarte.
+5. Serie: graue Flamme liegt gestaucht, Farbe fließt von unten ein, streckt sich, Zahl rollt; Wochenkarte; nächste Serien-Truhe.
+6. Truhe: Vollbild in Seltenheitsfarbe, „Zum Öffnen antippen!“, Truhe springt, Licht von oben, Lichtkegel, „+10 XP“ als Sticker-Schrift.
+7. Lichtstrahl-Boost lila mit Blasen und eigenem Lichtglas; „Perfekte Lektion!“ mit Band und Piks-Sticker; Combo-Blitz;
+   Zwischenbild „Unglaublich!“; Liga-Tabelle mit Medaillen und Aufstiegszone; Profil; Kurs-Umschalter mit Fach-Kacheln; grünes Startbild.
+8. App-Symbol neu: Piks-Gesicht von vorn auf Grün (flach, wie das Startbild).
+
+**Vorschau ohne Xcode:** `v6_vorschau.png` und `v6_vorschau_2.png` (HTML-Nachbau mit denselben Grafiken und Werten,
+`tools/preview/v6_preview.py`). Das ist nicht die App selbst.
+
+**Geprüft (Linux):** Syntax 138 Dateien 0 Fehler; Typprüfung Core/Domain/AI/Services 0 Fehler; `run_logic.sh` 118 grün;
+SVG-Test 216 Grafiken, 210 pixelgleich, 6 mit 1–4 Pixeln Abweichung; alle Grafik-Namen im Code existieren; alle Aufrufe eigener Views
+haben gültige Parameter (eigenes Prüfskript).
+**Nicht geprüft:** SwiftUI nie kompiliert (kein Mac), keine Animation auf dem iPad gesehen, Figuren-Stimmungen nur als Bilder geprüft.

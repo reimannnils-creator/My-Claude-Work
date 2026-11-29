@@ -51,8 +51,9 @@ import SwiftUI
                 RoundedRectangle(cornerRadius: Theme.rL, style: .continuous).fill(Theme.blueL)
                     .frame(height: 170)
                     .overlay(alignment: .bottom) {
-                        MascotView(kind: store.profile.companion, mood: streak > 0 ? .happy : .idle, width: 168)
-                            .offset(y: 10)
+                        // Figur steht groß auf und wird unten von der Karte angeschnitten (Referenz 7351)
+                        MascotView(kind: store.profile.companion, mood: streak > 0 ? .happy : .idle, width: 220)
+                            .offset(y: 34)
                     }
                     .clipShape(RoundedRectangle(cornerRadius: Theme.rL, style: .continuous))
                 IconButton(icon: "gear", label: "Einstellungen", tint: Theme.blue, size: 26) { router.push(.settings) }

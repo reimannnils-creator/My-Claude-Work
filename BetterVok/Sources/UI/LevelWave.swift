@@ -31,3 +31,49 @@ import SwiftUI
         .accessibilityHidden(true)
     }
 }
+
+/// Großer Sprech-Knopf (Referenz 7352/7353): 187 × 87 pt inkl. Lippe 6,5 pt, Fläche #1CB0F6, Lippe #189EDF, Radius 16.
+/// In Ruhe 9 weiße Punkte, beim Sprechen 9 weiße Kapseln (6 pt breit, 13 pt Mitte zu Mitte, 15–30 pt hoch, Mitte länger),
+/// die der Mikrofon-Pegel bewegt.
+@MainActor struct SpeakButton: View {
+    var listening: Bool
+    var level: Double
+    var action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        Button(action: action) {
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !listening || reduceMotion)) { tl in
+                let t = tl.date.timeIntervalSinceReferenceDate
+                HStack(spacing: 7) {
+                    ForEach(0..<9, id: \.self) { i in
+                        let dist = abs(Double(i) - 4) / 4
+                        let env = 1 - dist * 0.5
+                        let wob = reduceMotion ? 0.6 : 0.55 + 0.45 * sin(t * 8 + Double(i) * 0.9)
+                        let h: CGFloat = listening ? 15 + CGFloat(Motion.clamp01(max(0.25, level)) * env * wob) * 15 + CGFloat(env) * 4 : 6
+                        Capsule().fill(Color.white).frame(width: 6, height: h)
+                    }
+                }
+                .frame(width: 187, height: 80.5)
+            }
+        }
+        .buttonStyle(SpeakButtonStyle(enabled: isEnabled))
+        .accessibilityLabel(listening ? "Aufnahme beenden" : "Tippen und sprechen")
+    }
+}
+
+private struct SpeakButtonStyle: ButtonStyle {
+    var enabled: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        let face = enabled ? Theme.blue : Theme.swan
+        let lip = enabled ? Color(hex: 0x189EDF) : Theme.hare
+        return configuration.label
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(face))
+            .offset(y: pressed ? 6.5 : 0)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(lip).offset(y: 6.5))
+            .padding(.bottom, 6.5)
+            .animation(.easeOut(duration: 0.08), value: pressed)
+    }
+}

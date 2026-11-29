@@ -9,7 +9,7 @@ import SwiftUI
 
 @MainActor struct PeekInView: View {
     let text: String
-    @State private var tilt: Double = -28
+    @State private var tilt: Double = -40
     @State private var bubble = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -19,8 +19,9 @@ import SwiftUI
                 MascotView(kind: .piks, mood: .think, width: 150, talking: bubble)
                     .rotationEffect(.degrees(tilt), anchor: .bottomLeading)
                     .offset(x: -42)
+                // Referenz 7369: Blase Rand 2 pt, Spitze links, Text 19 pt normal
                 SpeechBubble(tail: .left) {
-                    Text(text).bvFont(17, .heavy).foregroundStyle(Theme.ink)
+                    Text(text).bvFont(19, .regular).foregroundStyle(Theme.eel)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: 340, alignment: .leading)
@@ -32,8 +33,8 @@ import SwiftUI
             .offset(y: -geo.size.height * 0.12)
         }
         .onAppear {
-            if reduceMotion { tilt = 18; bubble = true; return }
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.55)) { tilt = 18 }
+            if reduceMotion { tilt = 25; bubble = true; return }
+            withAnimation(.spring(response: 0.55, dampingFraction: 0.55)) { tilt = 25 }
             withAnimation(.spring(response: 0.45, dampingFraction: 0.6).delay(0.25)) { bubble = true }
         }
         .accessibilityElement(children: .combine)
