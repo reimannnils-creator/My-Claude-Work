@@ -3,9 +3,10 @@ import UIKit
 import CoreText
 
 // ============================================================================
-// Theme v4 „Frisch“: helle, satte Farben auf Weiß, flache Karten mit Rand und Kante, Knöpfe als runde Rechtecke mit Kante.
-// Schriften: Nunito (Text) und Fredoka (Überschriften), eingebettet (SIL OFL), Rückfall SF Rounded.
-// Kein Schwarz als Umriss; Texte sind „ink/eel“ (dunkles Grüngrau).
+// Theme v6 „Duolingo-genau, Wald“: Werte aus 54 Screenshots gemessen (Display P3 → sRGB umgerechnet), siehe docs/DESIGN_V6.md.
+// Weiß, Text #4B4B4B, Linien/Ränder/Spuren 2 pt #E5E5E5, Knöpfe mit Lippe, Großbuchstaben-Knöpfe.
+// Schriften: M PLUS Rounded 1c (Text, Titel, Knöpfe; misst sich wie DIN Rounded) und Fredoka (nur Sticker-Schrift), beide SIL OFL.
+// Dunkel: #131F24 / #202F36 / #37464F, Text #F1F7FB, Akzent #49C0F8.
 // ============================================================================
 
 extension UIColor {
@@ -82,98 +83,140 @@ enum Appearance: Int, CaseIterable {
 }
 
 enum Theme {
-    // v4 „Frisch“: helle, satte Farben auf Weiß, flache Flächen mit 2 pt Rand und 4 pt Kante (statt weicher Schatten).
-    // Knopf-Farben tragen weiße, fette Schrift (Kontrast ≥ 3:1 für große, fette Schrift); Text auf Weiß nutzt die *Ink-Töne (≥ 4,5:1).
-    // Neutrale Töne. Dunkel: Wald bei Nacht (grünlich, nie reines Schwarz), höhere Fläche = heller.
-    static let snow = Color(light: 0xFFFFFF, dark: 0x232A24)       // Karten, Sheets
-    static let paper = Color(light: 0xFFFFFF, dark: 0x161B17)      // Seitengrund
-    static let polar = Color(light: 0xF5F7F3, dark: 0x1D231E)      // zweiter Grund, Eingabefelder
-    static let swan = Color(light: 0xE3E6DF, dark: 0x343D35)       // Ränder, Linien, Spuren
-    static let hare = Color(light: 0xA7ACA3, dark: 0x7F897C)       // gedämpft, deaktiviert
-    static let wolf = Color(light: 0x6C7168, dark: 0xB2B9AE)       // Nebentext
-    static let eel = Color(light: 0x454A43, dark: 0xE6E8E1)
-    static let ink = Color(light: 0x33382F, dark: 0xF2F3EE)        // Haupttext
-    static let barTrack = Color(light: 0xE3E6DF, dark: 0x303A31)
-    /// Glanz oben auf weißen Knöpfen.
-    static let glossTop = Color(light: 0xFFFFFF, dark: 0x2C342D)
-    /// Kante unter weißen Knöpfen, Karten und gesperrten Elementen.
-    static let lipNeutral = Color(light: 0xD3D7CE, dark: 0x0F130F)
+    // Neutrale Töne (offizielle Palette: Snow, Polar, Swan, Hare, Wolf, Eel)
+    static let snow = Color(light: 0xFFFFFF, dark: 0x131F24)       // Karten, Sheets (dunkel: Fläche = Grund, nur Rand)
+    static let paper = Color(light: 0xFFFFFF, dark: 0x131F24)      // Seitengrund
+    static let polar = Color(light: 0xF7F7F7, dark: 0x202F36)      // zweite Fläche, Szenen-Karten, Eingabefelder
+    static let swan = Color(light: 0xE5E5E5, dark: 0x37464F)       // Ränder, Linien, Spuren, Lippe weißer Knöpfe, gesperrt
+    static let hare = Color(light: 0xAFAFAF, dark: 0x52656D)       // inaktiv, Schloss, sekundärer Knopftext
+    static let label = Color(light: 0x9D9D9D, dark: 0x52656D)      // Abschnitts-Etiketten, Zähler, XP in Listen
+    static let wolf = Color(light: 0x777777, dark: 0xDCE6EC)       // Unterzeilen, Nebentext
+    static let eel = Color(light: 0x4B4B4B, dark: 0xF1F7FB)        // Haupttext
+    static let ink = Color(light: 0x4B4B4B, dark: 0xF1F7FB)        // Haupttext (gleich eel)
+    static let barTrack = Color(light: 0xE5E5E5, dark: 0x37464F)
+    /// Obere Fläche weißer Knöpfe (bleibt weiß bzw. Grund).
+    static let glossTop = Color(light: 0xFFFFFF, dark: 0x131F24)
+    /// Lippe unter weißen Knöpfen, Kacheln und Karten (= Randfarbe).
+    static let lipNeutral = Color(light: 0xE5E5E5, dark: 0x37464F)
+    /// Dunkle Schrift auf hellen Akzentknöpfen im Dunkelmodus (z. B. „WEITER“ auf #49C0F8).
+    static let onAccentDark = Color(hex: 0x131F24)
 
-    // Grün (Hauptfarbe: Weiter, Prüfen, richtig)
-    static let green = Color(hex: 0x3FA70E)
-    static let greenD = Color(hex: 0x2E8205)
-    static let greenB = Color(hex: 0x58C52A)
-    static let greenH = Color(hex: 0x9BE46E)
-    static let greenL = Color(light: 0xE4F8D5, dark: 0x1D3A14)
-    static let greenInk = Color(light: 0x2F7D0E, dark: 0x93E36D)
+    // Grün (Feather Green, Mask Green, Tree Frog, Sea Sponge, Turtle)
+    static let green = Color(hex: 0x58CC02)
+    static let greenD = Color(hex: 0x58A700)       // Lippe von Knöpfen
+    static let greenNodeLip = Color(hex: 0x46A302) // Lippe von Lernweg-Knoten
+    static let greenB = Color(hex: 0x89E219)       // Licht-Grün (Figuren, Glanz)
+    static let greenH = Color(hex: 0xA5ED6E)       // Rand/Lippe in der grünen Rückmeldung
+    static let greenL = Color(light: 0xD7FFB8, dark: 0x202F36)
+    static let greenInk = Color(light: 0x58A700, dark: 0x93D333)
 
-    // Blau (Auswahl, Hören, Info)
-    static let blue = Color(hex: 0x1A9CE6)
-    static let blueD = Color(hex: 0x0E78B6)
-    static let blueB = Color(hex: 0x7ECDF7)
-    static let blueL = Color(light: 0xDDF2FE, dark: 0x102E40)
-    static let blueT = Color(hex: 0x35AEEE)
-    static let blueInk = Color(light: 0x0C6FAE, dark: 0x92D5FB)
+    // Blau (Macaw, Whale, Iguana, Blue Jay)
+    static let blue = Color(light: 0x1CB0F6, dark: 0x49C0F8)
+    static let blueD = Color(hex: 0x1899D6)
+    static let blueB = Color(light: 0x84D8FF, dark: 0x3F85A7)      // Rand der Auswahl (Tab, Kurs)
+    static let blueL = Color(light: 0xDDF4FF, dark: 0x202F36)      // Fläche der Auswahl
+    static let blueT = Color(hex: 0x49C0F8)
+    static let blueInk = Color(light: 0x1899D6, dark: 0x49C0F8)
 
-    // Rot (falsch, Herzen)
-    static let red = Color(hex: 0xF0404A)
-    static let redD = Color(hex: 0xC4262F)
-    static let redL = Color(light: 0xFFE3E3, dark: 0x45201F)
-    static let redInk = Color(light: 0xC42730, dark: 0xFF9E9E)
-    static let heart = Color(hex: 0xFF4B57)
+    // Rot (Cardinal, Fire Ant, Walking Fish)
+    static let red = Color(hex: 0xFF4B4B)
+    static let redD = Color(hex: 0xEA2B2B)
+    static let redL = Color(light: 0xFFDFE0, dark: 0x202F36)
+    static let redInk = Color(light: 0xEA2B2B, dark: 0xFF4B4B)
+    static let heart = Color(hex: 0xFF4B4B)
 
-    // Orange (Serie, Flamme)
-    static let orange = Color(hex: 0xE5730C)
-    static let orangeD = Color(hex: 0xB85805)
-    static let flame = Color(hex: 0xFF9A1F)
-    static let orangeInk = Color(light: 0xB35206, dark: 0xFFBA7A)
-    static let orangeL = Color(light: 0xFFEBD4, dark: 0x45301A)
+    // Orange (Fox) – Freunde, Serie bis 99 Tage
+    static let orange = Color(hex: 0xFF9600)
+    static let orangeD = Color(hex: 0xE08300)
+    static let flame = Color(hex: 0xFF9600)
+    static let orangeInk = Color(light: 0xE08300, dark: 0xFFB100)
+    static let orangeL = Color(light: 0xFFF2DD, dark: 0x202F36)
 
-    // Gold (XP, Truhen, Kronen)
-    static let gold = Color(hex: 0xFFC21A)
-    static let goldD = Color(hex: 0xE09A00)
-    static let goldInk = Color(light: 0x8A5D00, dark: 0xFFD666)
-    static let goldL = Color(light: 0xFFF5CC, dark: 0x42371A)
-    static let honeyL = Color(light: 0xFFF3C4, dark: 0x43391C)
+    // Gold (Bee, Duck, Camel, Guinea Pig) – Legendär, XP-Karten, Truhen-Beschläge
+    static let gold = Color(hex: 0xFFC800)
+    static let goldD = Color(hex: 0xE7A601)
+    static let goldStar = Color(hex: 0xCD7900)
+    static let goldInk = Color(light: 0xCD7900, dark: 0xFFC800)
+    static let goldL = Color(light: 0xFFF0BE, dark: 0x223036)
+    static let honeyL = Color(light: 0xFFF6D2, dark: 0x2E3D44)
+    static let duck = Color(hex: 0xFBE56D)
 
-    // Lila (Lichtstrahl, Boosts, KI)
-    static let purple = Color(hex: 0x9A5BE6)
-    static let purpleD = Color(hex: 0x7440C2)
-    static let purpleB = Color(hex: 0xCBA6F7)
-    static let purpleL = Color(light: 0xF2E8FF, dark: 0x2F2245)
-    static let purpleInk = Color(light: 0x7440C2, dark: 0xD4B4FF)
+    // Lila (Betta, Butterfly, Beetle) – Boost, „Neues Konzept“, KI
+    static let purple = Color(hex: 0x9069CD)
+    static let purpleD = Color(hex: 0x6F4EA1)
+    static let purpleB = Color(hex: 0xCE82FF)
+    static let purpleL = Color(light: 0xF5E4FF, dark: 0x2A2340)
+    static let purpleInk = Color(light: 0x9069CD, dark: 0xCE82FF)
+    static let boostTop = Color(hex: 0x8554C7)
+    static let boostMid = Color(hex: 0x7648BC)
+    static let boostBottom = Color(hex: 0x5B33A7)
 
-    // Holz (Memory-Karten)
+    // Pink (Missionen)
+    static let pink = Color(hex: 0xD84F9E)
+    static let pinkH = Color(hex: 0xDF72B2)
+    static let pinkD = Color(hex: 0x980E5E)
+    static let pinkCard = Color(light: 0xF6D3E6, dark: 0x3A2233)
+
+    // Mint (Einheitsfarbe)
+    static let mint = Color(hex: 0x00CD9C)
+    static let mintD = Color(hex: 0x00A37D)
+
+    // Combo (Cyan) und Blitz
+    static let comboBg = Color(light: 0xA7FFFE, dark: 0x153B44)
+    static let comboBorder = Color(hex: 0x00E7FF)
+    static let comboBtn = Color(hex: 0x02B3FC)
+    static let comboLip = Color(hex: 0x009BDC)
+    static let comboInk = Color(light: 0x1899D6, dark: 0x7AF0F2)
+    static let bolt = Color(hex: 0xA2FFFE)
+    static let boltEdge = Color(hex: 0xFCE56D)
+    static let comboA = Color(hex: 0x0FFFD7)
+    static let comboB = Color(hex: 0x1ABAED)
+
+    // Serie: rote Flamme (ab 100 Tagen), orange Flamme (1–99), Eis (geschützt)
+    static let streakShell = Color(hex: 0xF21A30)
+    static let streakCore = Color(hex: 0xFF8D3C)
+    static let streakTop = Color(hex: 0xFF3A4F)
+    static let streakBottom = Color(hex: 0xFF0A10)
+    static let streakShadow = Color(light: 0xFFC7CF, dark: 0x60313C)
+    static let frost = Color(hex: 0x1CAEF4)
+    static let frostL = Color(hex: 0x70D0FD)
+
+    // Holz (Truhen, Memory-Karten)
     static let wood = Color(light: 0xF4D9A0, dark: 0x4A3A22)
-    static let woodD = Color(hex: 0xC28A4F)
-    static let woodInk = Color(light: 0x6B4A1C, dark: 0xF0D9A8)
+    static let woodD = Color(hex: 0xCE7C04)
+    static let woodInk = Color(light: 0xCD7900, dark: 0xFFC800)
 
     // Schatten-Grundfarbe (nur noch für schwebende Dinge wie Blasen und Sheets)
     static let shadowBase = Color(light: 0x2A3324, dark: 0x000000)
 
-    // Radien: ein System, immer .continuous. XS Chips, S Felder und Kacheln, M Karten und Knöpfe, L große Flächen.
-    static let rXS: CGFloat = 10
+    // Radien (gemessen): Kachel 12, Knopf/Banner 14, Karte/Popover 16, Sheet 20.
+    static let rXS: CGFloat = 8
     static let rS: CGFloat = 12
-    static let rM: CGFloat = 16
-    static let rL: CGFloat = 24
-    /// Randstärke flacher Karten und Kacheln, Höhe der Kante darunter.
+    static let rM: CGFloat = 14
+    static let rL: CGFloat = 16
+    static let rSheet: CGFloat = 20
+    /// Randstärke flacher Karten und Kacheln, Höhe der Lippe darunter.
     static let border: CGFloat = 2
     static let lipH: CGFloat = 4
+    static let lipTile: CGFloat = 5
+    static let lipBig: CGFloat = 7
 
-    // Spaltenbreite (iPhone voll, iPad zentriert)
+    // Spaltenbreite (iPhone voll, iPad zentriert, gemessen 824 pt)
     static let column: CGFloat = 640
-    static let columnWide: CGFloat = 680
+    static let columnWide: CGFloat = 824
     static let tabHeight: CGFloat = 72
 }
 
 // MARK: - Schrift
 
 /// Eigene Schriften (SIL Open Font License, Dateien in Resources/Fonts):
-///  - Nunito (600, 700, 800, 900): Text, Knöpfe, Vokabeln. Deckt Latein mit Längenzeichen (ā ē ī ō ū) ab.
-///  - Fredoka (500, 600, 700): Überschriften und große Zahlen. Fehlende Zeichen ergänzt iOS automatisch aus der Systemschrift.
+///  - M PLUS Rounded 1c (400, 500, 700, 800, 900): alle Texte, Titel, Knöpfe. Gemessen gegen die Screenshots: gleiche Breiten
+///    bei gleicher Höhe wie die Originalschrift. Deckt Latein mit Längenzeichen (ā ē ī ō ū) ab.
+///  - Fredoka (700): nur die Sticker-Schrift (COMBO x25, +4 PILZE, Banner).
 /// Fehlt eine Datei, fällt alles auf SF Rounded zurück.
 enum BVFonts {
-    static let files = ["Nunito-SemiBold", "Nunito-Bold", "Nunito-ExtraBold", "Nunito-Black", "Fredoka-Medium", "Fredoka-SemiBold", "Fredoka-Bold"]
+    static let files = ["MPLUSRounded1c-Regular", "MPLUSRounded1c-Medium", "MPLUSRounded1c-Bold", "MPLUSRounded1c-ExtraBold",
+                        "MPLUSRounded1c-Black", "Fredoka-Bold"]
     private static var registered = false
 
     /// Registriert die Schriften zur Laufzeit (zusätzlich zu UIAppFonts in der Info.plist, falls die Dateien in einem Unterordner landen).
@@ -197,22 +240,27 @@ enum BVFonts {
         return ok
     }
 
+    /// Semantische Stufen von bvFont: .bold = Fließtext (Medium 500), .heavy = Titel/Namen (Bold 700),
+    /// .black = Knöpfe, Etiketten, große Wörter (ExtraBold 800). .regular/.medium für leichten Text.
     static func text(_ weight: Font.Weight) -> String {
         switch weight {
-        case .black: return "Nunito-Black"
-        case .heavy: return "Nunito-ExtraBold"
-        case .bold: return "Nunito-Bold"
-        default: return "Nunito-SemiBold"
+        case .black: return "MPLUSRounded1c-ExtraBold"
+        case .heavy: return "MPLUSRounded1c-Bold"
+        case .bold, .semibold, .medium: return "MPLUSRounded1c-Medium"
+        default: return "MPLUSRounded1c-Regular"
         }
     }
 
+    /// Überschriften und große Zahlen: .bold/.heavy = ExtraBold 800, .black = Black 900, darunter Bold 700.
     static func display(_ weight: Font.Weight) -> String {
         switch weight {
-        case .medium, .regular, .light, .thin, .ultraLight: return "Fredoka-Medium"
-        case .semibold: return "Fredoka-SemiBold"
-        default: return "Fredoka-Bold"
+        case .black: return "MPLUSRounded1c-Black"
+        case .bold, .heavy: return "MPLUSRounded1c-ExtraBold"
+        default: return "MPLUSRounded1c-Bold"
         }
     }
+
+    static let sticker = "Fredoka-Bold"
 
     /// Schrift in fester Größe (Größe ist schon skaliert).
     static func font(_ name: String, size: CGFloat, fallback weight: Font.Weight) -> Font {
@@ -224,30 +272,40 @@ enum BVFonts {
 struct BVFontModifier: ViewModifier {
     @ScaledMetric private var scaled: CGFloat
     private let weight: Font.Weight
-    private let display: Bool
+    private let kind: Int   // 0 Text, 1 Überschrift, 2 Sticker
 
-    init(size: CGFloat, weight: Font.Weight, relativeTo: Font.TextStyle, display: Bool = false) {
+    init(size: CGFloat, weight: Font.Weight, relativeTo: Font.TextStyle, kind: Int = 0) {
         _scaled = ScaledMetric(wrappedValue: size, relativeTo: relativeTo)
         self.weight = weight
-        self.display = display
+        self.kind = kind
     }
 
     func body(content: Content) -> some View {
-        let name = display ? BVFonts.display(weight) : BVFonts.text(weight)
+        let name: String
+        switch kind {
+        case 1: name = BVFonts.display(weight)
+        case 2: name = BVFonts.sticker
+        default: name = BVFonts.text(weight)
+        }
         return content.font(BVFonts.font(name, size: scaled, fallback: weight))
     }
 }
 
 extension View {
-    /// Textschrift (Nunito), skaliert mit Dynamic Type.
-    /// Gewichte: .semibold = 600 (Nebentext), .bold = 700 (Fließtext), .heavy = 800 (Knöpfe, Titel), .black = 900 (große Vokabeln).
+    /// Textschrift (M PLUS Rounded 1c), skaliert mit Dynamic Type.
+    /// Stufen: .bold = Fließtext (500), .heavy = Titel/Namen (700), .black = Knöpfe/Etiketten/große Wörter (800).
     func bvFont(_ size: CGFloat, _ weight: Font.Weight = .heavy, relativeTo: Font.TextStyle = .body) -> some View {
         modifier(BVFontModifier(size: size, weight: weight, relativeTo: relativeTo))
     }
 
-    /// Überschriften und große Zahlen (Fredoka 700).
+    /// Überschriften und große Zahlen (M PLUS Rounded 1c ExtraBold, .black = Black).
     func bvDisplay(_ size: CGFloat, relativeTo: Font.TextStyle = .title, weight: Font.Weight = .bold) -> some View {
-        modifier(BVFontModifier(size: size, weight: weight, relativeTo: relativeTo, display: true))
+        modifier(BVFontModifier(size: size, weight: weight, relativeTo: relativeTo, kind: 1))
+    }
+
+    /// Sticker-Schrift (Fredoka Bold) für COMBO, Belohnungen und Banner.
+    func bvSticker(_ size: CGFloat) -> some View {
+        modifier(BVFontModifier(size: size, weight: .bold, relativeTo: .largeTitle, kind: 2))
     }
 }
 
@@ -308,7 +366,7 @@ struct BVCardShape: View {
 
 // MARK: - Kursfarben und Farbwelten
 
-/// Kursfarbe (--c, --cd, --cl) aus Course.color.
+/// Kursfarbe aus Course.color: Fläche c, Lippe cd, helle Fläche cl (offizielle Palette, gemessen an Bannern und Knoten).
 struct CourseTint {
     let c: Color
     let cd: Color
@@ -316,36 +374,38 @@ struct CourseTint {
 
     static func of(_ id: String) -> CourseTint {
         switch id {
-        case "blue": return CourseTint(c: Theme.blue, cd: Theme.blueD, cl: Theme.blueL)
-        case "purple": return CourseTint(c: Theme.purple, cd: Theme.purpleD, cl: Theme.purpleL)
-        case "orange": return CourseTint(c: Theme.orange, cd: Theme.orangeD, cl: Theme.orangeL)
-        case "red": return CourseTint(c: Theme.red, cd: Theme.redD, cl: Theme.redL)
-        case "teal": return CourseTint(c: Color(hex: 0x14A098), cd: Color(hex: 0x0C7A74), cl: Color(light: 0xD9F6F3, dark: 0x123331))
-        default: return CourseTint(c: Theme.green, cd: Theme.greenD, cl: Theme.greenL)
+        case "blue": return CourseTint(c: Color(hex: 0x1CB0F6), cd: Color(hex: 0x1899D6), cl: Color(light: 0xDDF4FF, dark: 0x202F36))
+        case "purple": return CourseTint(c: Color(hex: 0xCE82FF), cd: Color(hex: 0xA568CC), cl: Color(light: 0xF5E4FF, dark: 0x202F36))
+        case "orange": return CourseTint(c: Color(hex: 0xFF9600), cd: Color(hex: 0xE08300), cl: Color(light: 0xFFF2DD, dark: 0x202F36))
+        case "red": return CourseTint(c: Color(hex: 0xFF4B4B), cd: Color(hex: 0xEA2B2B), cl: Color(light: 0xFFDFE0, dark: 0x202F36))
+        case "teal": return CourseTint(c: Color(hex: 0x00CD9C), cd: Color(hex: 0x00A37D), cl: Color(light: 0xD3F9EE, dark: 0x202F36))
+        default: return CourseTint(c: Color(hex: 0x58CC02), cd: Color(hex: 0x58A700), cl: Color(light: 0xD7FFB8, dark: 0x202F36))
         }
     }
 
-    static let all: [(id: String, name: String)] = [("green", "Grün"), ("blue", "Blau"), ("purple", "Lila"), ("orange", "Orange"), ("red", "Rot")]
+    static let all: [(id: String, name: String)] = [("green", "Moos"), ("teal", "Farn"), ("blue", "See"), ("purple", "Flieder"), ("orange", "Herbst"), ("red", "Beere")]
 }
 
-/// Farbwelt einer Lernpfad-Landschaft (.th-0 … .th-3). Hell: Tag im Wald. Dunkel: dieselbe Landschaft bei Nacht, der Mond ersetzt die Sonne.
+/// Farbwelt einer Lernpfad-Einheit. Grund ist wie im Original weiß (dunkel #131F24); die Einheitsfarbe färbt Banner und Knoten.
 struct WorldTheme {
-    let sc: Color      // Weg-Farbe, fest
-    let scD: Color     // dunkle Farbe für Flächen (Sprechblase), fest
-    let ink: Color     // Schrift auf dem Grund: dunkel im Hellmodus, hell im Dunkelmodus
+    let sc: Color      // Einheitsfarbe
+    let scD: Color     // Lippe
+    let ink: Color     // Schrift in Einheitsfarbe auf dem Grund
     let bg: Color
     let path: Color
     let sun: Color
 
     static let all: [WorldTheme] = [
-        WorldTheme(sc: Color(hex: 0x3FA70E), scD: Color(hex: 0x2E8205), ink: Color(light: 0x2C6E0C, dark: 0x93E36D),
-                   bg: Color(light: 0xEEF9E4, dark: 0x16241A), path: Color(light: 0xFFFFFF, dark: 0x2E3B30), sun: Color(light: 0xFFF1BF, dark: 0xD9C98A)),
-        WorldTheme(sc: Color(hex: 0xE5730C), scD: Color(hex: 0xB85805), ink: Color(light: 0x9E4A06, dark: 0xFFBA7A),
-                   bg: Color(light: 0xFFF2E2, dark: 0x2A1F15), path: Color(light: 0xFFFFFF, dark: 0x41352A), sun: Color(light: 0xFFECCB, dark: 0xDCC08F)),
-        WorldTheme(sc: Color(hex: 0x1A9CE6), scD: Color(hex: 0x0E78B6), ink: Color(light: 0x0B5F95, dark: 0x92D5FB),
-                   bg: Color(light: 0xE6F5FE, dark: 0x13232E), path: Color(light: 0xFFFFFF, dark: 0x2B3C47), sun: Color(light: 0xFFF6D0, dark: 0xE2D8A8)),
-        WorldTheme(sc: Color(hex: 0x9A5BE6), scD: Color(hex: 0x7440C2), ink: Color(light: 0x6436AD, dark: 0xD4B4FF),
-                   bg: Color(light: 0xF5EEFF, dark: 0x221A30), path: Color(light: 0xFFFFFF, dark: 0x3B3149), sun: Color(light: 0xFFECCC, dark: 0xDCC4A8))
+        WorldTheme(sc: Color(hex: 0x58CC02), scD: Color(hex: 0x58A700), ink: Color(light: 0x58A700, dark: 0x93D333),
+                   bg: Theme.paper, path: Theme.swan, sun: Color(hex: 0xFFC800)),
+        WorldTheme(sc: Color(hex: 0xFF9600), scD: Color(hex: 0xE08300), ink: Color(light: 0xE08300, dark: 0xFFB100),
+                   bg: Theme.paper, path: Theme.swan, sun: Color(hex: 0xFFC800)),
+        WorldTheme(sc: Color(hex: 0x1CB0F6), scD: Color(hex: 0x1899D6), ink: Color(light: 0x1899D6, dark: 0x49C0F8),
+                   bg: Theme.paper, path: Theme.swan, sun: Color(hex: 0xFFC800)),
+        WorldTheme(sc: Color(hex: 0xCE82FF), scD: Color(hex: 0xA568CC), ink: Color(light: 0xA568CC, dark: 0xCE82FF),
+                   bg: Theme.paper, path: Theme.swan, sun: Color(hex: 0xFFC800)),
+        WorldTheme(sc: Color(hex: 0x00CD9C), scD: Color(hex: 0x00A37D), ink: Color(light: 0x00A37D, dark: 0x00CD9C),
+                   bg: Theme.paper, path: Theme.swan, sun: Color(hex: 0xFFC800))
     ]
 
     static func forCourseColor(_ id: String) -> Int {
@@ -354,6 +414,7 @@ struct WorldTheme {
         case "orange": return 1
         case "blue": return 2
         case "purple", "red": return 3
+        case "teal": return 4
         default: return 0
         }
     }

@@ -34,7 +34,7 @@ targets:
         CFBundleDisplayName: better/vok
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        UIAppFonts: [Nunito-SemiBold.ttf, Nunito-Bold.ttf, Nunito-ExtraBold.ttf, Nunito-Black.ttf, Fredoka-Medium.ttf, Fredoka-SemiBold.ttf, Fredoka-Bold.ttf]
+        UIAppFonts: [MPLUSRounded1c-Regular.ttf, MPLUSRounded1c-Medium.ttf, MPLUSRounded1c-Bold.ttf, MPLUSRounded1c-ExtraBold.ttf, MPLUSRounded1c-Black.ttf, Fredoka-Bold.ttf]
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
