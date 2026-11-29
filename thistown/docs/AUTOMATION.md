@@ -12,6 +12,7 @@ cd <repo>; git fetch origin claude/youtube-roblox-channel-names-xsxczw && git ch
 python3 -c "import numpy, PIL, requests; print('python ok')"; node -e "require('/opt/node-tools/node_modules/playwright'); console.log('playwright ok')"
 cd thistown && python3 tools/zernio.py accounts          # must list youtube animatedthistown (key = network secret for zernio.com)
 ```
+**If this prints 401/Unauthorized the key is missing in the environment (the user has to add it under Network secrets, host zernio.com): stop, produce nothing, say so in the final report.**
 If the repo is not in the session, attach it with the `add_repo` tool (reimannnils-creator/my-claude-work, access: push).
 Never print, log or commit the Zernio API key. Python deps missing -> `pip install numpy pillow requests` (piper only if the Hub voice fails).
 
@@ -31,22 +32,23 @@ If the first slot is less than ~2 h away, plan for tomorrow (`--date`) instead.
 
 ## 3. Write 4 stories
 * Four different genres/locations/times of day (see CONTENT_GUIDE topic bank). `me` narrates in first person, 8-12 beats, 30-45 s.
+* Cast: use `{"preset":"me"}` etc. from `TT.CAST` (engine/characters.js) or build characters from hair styles / outfits (STORY_FORMAT.md, `tools/char_sheet.mjs` renders a line-up).
 * Save as `stories/<YYYY-MM-DD>_<slug>.json` using STORY_FORMAT.md. Use the recurring cast from CONTENT_GUIDE.
 * Check every story: `node tools/preview_story.mjs stories/<id>.json /tmp/prev_<id> auto 360 640`, make a contact sheet with PIL and LOOK at it.
   Fix: camera inside/behind objects, faces hidden, actors floating/in walls, unreadable text, missing props.
 
 ## 4. Voice (per story)
-For each beat with `say`, call the Claude_Hub tool `invoke_generate_speech` with the values from `channel.json -> voice`
-(model, voice, speed, instructions; response_format mp3). **Send all calls of one story in a single message** (parallel). Then:
-```bash
-python3 tools/fetch_voice.py work/<id> <url_beat0> <url_beat1> ...      # URLs in beat order; beats without "say" are skipped
-```
-Fallback if the Hub is unavailable: add `--tts piper` to the make_video command (needs `pip install piper-tts` and
-`python3 -m piper.download_voices en_US-ryan-high --data-dir /tmp/piper_voices`).
+Scheduled sessions normally have **no connector tools** (no Claude_Hub). Check your tool list:
+* **Claude_Hub available:** for each beat with `say` call `invoke_generate_speech` with the values from `channel.json -> voice`
+  (model, voice, speed, instructions; response_format mp3). Send all calls of one story in a single message (parallel). Then
+  `python3 tools/fetch_voice.py work/<id> <url_beat0> <url_beat1> ...` (URLs in beat order; beats without "say" are skipped).
+* **No Hub tools (usual case):** local voice. One-time setup per session:
+  `pip install piper-tts && python3 -m piper.download_voices en_US-ryan-high --data-dir /tmp/piper_voices`
+  (huggingface.co is on the network allow-list), then pass `--tts piper` to `make_video.py` in step 5 (no voice clips needed).
 
 ## 5. Produce (sequential; ~25 min each - start the next story's voice while one renders)
 ```bash
-nohup python3 tools/make_video.py stories/<id>.json --voice-speed 1.2 --workers 4 > /tmp/<id>.log 2>&1 &
+nohup python3 tools/make_video.py stories/<id>.json --voice-speed 1.2 --workers 4 [--tts piper] > /tmp/<id>.log 2>&1 &
 ```
 Wait for `OK ->` (or `QC FAILED`). Then extract 4 frames (`ffmpeg -ss T -i out/<id>/final.mp4 -frames:v 1 ...`) and look at them.
 `out/<id>/qc.json` must have `"problems": []`.

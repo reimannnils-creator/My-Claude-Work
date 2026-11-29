@@ -42,18 +42,30 @@ durations for narrated beats*.
 * Any point can also be written as `[x, z]` (or `[x, y, z]`). The street runs along x (road at z=0, sidewalks at z=+-7.5).
 
 ## cast
+Fastest way: **presets** (`TT.CAST` in `engine/characters.js`) - any field can be overridden next to `preset`:
 ```json
-"me": {"name":"me", "skin":"yellow", "shirt":"#0d69ac", "pants":"#4c8b2f", "face":"smile",
-       "hair":{"style":"short","color":"brown"}, "acc":["cap","sunglasses"], "at":[-29.6,-8.7], "yaw":1.75}
+"me":  {"preset":"me", "face":"smile", "acc":["cap","sunglasses"], "at":[-29.6,-8.7], "yaw":1.75},
+"mia": {"preset":"mia", "face":"grin", "at":"anchor:door", "hair":{"style":"bob","color":"red"}}
 ```
-* `skin`: yellow tan brown dark pale peach gray (or hex). `hair.style`: short long spiky bun pony curly none.
-  `hair.color`: black brown blond red blue pink white green (or hex).
+Presets: `me` (blue hoodie, red cap, star - the narrator, always use it) `mia ben tony lily mrs grandpa cop teacher kid nerd cool chef punk ghost`.
+Custom character (everything optional):
+```json
+"sam": {"name":"sam", "skin":"tan", "shirt":"#c0392b", "pants":"#2c3e50", "outfit":"polo", "face":"smile",
+        "hair":{"style":"messy","color":"black"}, "beard":"stubble", "eyes":"#3d7ab8", "lashes":false,
+        "graphic":{"type":"star","color":"#ffd23a","size":0.1,"x":0.27,"y":0.3}, "acc":["glasses"], "at":[1,2], "yaw":0}
+```
+* `skin`: yellow tan brown dark pale peach gray (or hex). `eyes`: iris colour, `lashes:true` adds lashes.
+* `hair.style`: short messy spiky long bob pony pigtails bun braid curly afro mohawk buzz swept sidefringe granny balding none.
+  `hair.color`: black darkbrown brown ginger red blond white gray blue pink green purple (or hex). Hair on top of the head hides automatically while a hat is worn.
+* `outfit`: tee vneck polo hoodie jacket stripes. `sleeve`: short long none (default: long for hoodie/jacket). `shirt2`: jacket inner shirt / waist band colour.
+  `graphic` on the chest: type star heart smiley bolt pizza circle text (+ `text`), colour, size, x, y (0..1 on the chest). `stripe` + `stripes` (count) for horizontal stripes.
+  `shoes` / `sole` colours, `shorts:true`, `belt` colour (or `false`), `beard`: stubble mustache goatee full.
 * `acc`: cap cap_blue cap_black cap_back beanie tophat crown sunglasses glasses headphones scarf backpack mask bowtie cape star.
-  Head accessories can be toggled with `{"wear":"sunglasses"}` / `{"unwear":"sunglasses"}`.
-  Extras: `shirt2` (belt colour), `logo` (chest patch colour), `sleeves` (long sleeve colour), `shoes`, `capColor`, `scale`.
+  Accessories can be toggled with `{"wear":"sunglasses"}` / `{"unwear":"sunglasses"}`. Colours: `capColor`, `beanieColor`, `scarfColor`, `packColor`, `capeColor`. Also `scale`.
+* `tools/char_sheet.mjs <specs.json> <out.png> front|three|side|back|head|face` renders a line-up (or the expression sheet) to check a design.
 * `at` start position (anchor or `[x,z]`), `yaw` facing in radians (0 = facing +z = towards the default camera,
   `1.5708` = facing +x, `3.14` = facing -z, `-1.5708` = facing -x).
-* The narrator/main character is **`me`** (yellow skin, blue shirt, green pants, red cap, sunglasses). Keep it identical in every story.
+* The narrator/main character is **`me`** (`{"preset":"me"}`: yellow skin, blue hoodie with star, jeans, red cap, sunglasses). Keep it identical in every story.
 
 ## beats
 ```jsonc

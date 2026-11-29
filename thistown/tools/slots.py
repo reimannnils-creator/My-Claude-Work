@@ -68,7 +68,11 @@ def plan(date, n):
     rows = load()
     st = hour_stats(rows)
     N = max(1, sum(s['n'] for s in st.values()))
-    cands = CHANNEL['slotCandidatesUtc']
+    now = datetime.now(timezone.utc) + timedelta(minutes=75)
+    used = {(r.get('scheduled') or '')[:16] for r in rows}  # 'YYYY-MM-DDTHH:MM' slots that already carry a post
+    cands = [h for h in CHANNEL['slotCandidatesUtc']
+             if (date + 'T' + h) not in used
+             and datetime.strptime(date + ' ' + h, '%Y-%m-%d %H:%M').replace(tzinfo=timezone.utc) > now]
     scored = []
     for h in cands:
         s = st.get(h)
