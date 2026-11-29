@@ -3,72 +3,524 @@
   "topic": "mystery/creepy-funny: delivery guy was already at the door",
   "title": "I Didn't Order Pizza... But He Was Already At My Door (Roblox Story)",
   "description": "A weird Friday night in This Town. Would you open the door? Follow @animatedthistown for a new Roblox story every day!",
-  "hashtags": ["shorts", "roblox", "robloxstory", "thistown", "scarystory"],
-  "music": {"mood": "suspense", "seed": 3, "level": 0.24},
-  "world": {"location": "suburb", "time": "night", "weather": "clear", "seed": 11},
+  "hashtags": [
+    "shorts",
+    "roblox",
+    "robloxstory",
+    "thistown",
+    "scarystory"
+  ],
+  "music": {
+    "mood": "suspense",
+    "seed": 3,
+    "level": 0.24
+  },
+  "world": {
+    "location": "suburb",
+    "time": "night",
+    "weather": "clear",
+    "seed": 11
+  },
   "hook_text": "I DIDN'T ORDER PIZZA",
   "thumb_time": 1.2,
   "cast": {
-    "me": {"name": "me", "skin": "yellow", "shirt": "#0d69ac", "pants": "#4c8b2f", "face": "smile", "acc": ["cap", "sunglasses"], "at": [-29.6, -8.7], "yaw": 1.75},
-    "tony": {"name": "tony", "skin": "pale", "shirt": "#c0392b", "pants": "#1f1f24", "face": "smirk", "hair": {"style": "short", "color": "black"}, "acc": ["cap"], "at": [-26.0, -9.0], "yaw": 0.35, "logo": "#ffd23a"}
+    "me": {
+      "name": "me",
+      "skin": "yellow",
+      "shirt": "#0d69ac",
+      "pants": "#4c8b2f",
+      "face": "smile",
+      "acc": [
+        "cap",
+        "sunglasses"
+      ],
+      "at": [
+        -29.6,
+        -8.7
+      ],
+      "yaw": 1.75
+    },
+    "tony": {
+      "name": "tony",
+      "skin": "pale",
+      "shirt": "#c0392b",
+      "pants": "#1f1f24",
+      "face": "smirk",
+      "hair": {
+        "style": "short",
+        "color": "black"
+      },
+      "acc": [
+        "cap"
+      ],
+      "at": [
+        -26.0,
+        -9.0
+      ],
+      "yaw": 0.35,
+      "logo": "#ffd23a"
+    }
   },
   "props": [
-    {"type": "pizza_box", "id": "box1", "at": [-26.6, 0.55, -8.6], "yaw": 0.5},
-    {"type": "note", "id": "note1", "at": [-26.6, 0.92, -8.6], "yaw": 0.5, "pitch": -1.5708, "scale": 1.5, "opts": {"text": "SEE YOU TOMORROW"}}
+    {
+      "type": "pizza_box",
+      "id": "box1",
+      "at": [
+        -26.6,
+        0.55,
+        -8.6
+      ],
+      "yaw": 0.5
+    },
+    {
+      "type": "note",
+      "id": "note1",
+      "at": [
+        -26.6,
+        0.92,
+        -8.6
+      ],
+      "yaw": 0.5,
+      "pitch": -1.5708,
+      "scale": 1.5,
+      "opts": {
+        "text": "SEE YOU TOMORROW"
+      }
+    }
   ],
   "beats": [
-    {"say": "I did NOT order pizza... but the delivery guy was already standing at my door.",
-     "shot": {"cam": "close", "on": "me", "az": 25},
-     "do": [
-       {"who": "me", "at": 0.0, "unwear": "sunglasses"}, {"who": "me", "at": 0.05, "face": "shock"}, {"who": "me", "at": 0.1, "look": "tony"},
-       {"who": "me", "at": 0.9, "emote": "!"}, {"who": "tony", "at": 0.0, "anim": "carry_low"},
-       {"who": "tony", "at": 0.0, "hold": {"item": "pizza_box", "hand": "left", "pos": [-1.5, -0.35, 0.95], "rot": [0, 0.8, 0], "scale": 0.85}},
-       {"who": "box1", "at": 0.0, "hide": true}, {"who": "note1", "at": 0.0, "hide": true}
-     ], "fx": [{"name": "shake", "at": 1.8, "dur": 0.4, "amp": 0.35}]},
-    {"say": "It was Friday night. I was walking home, and the whole street was dead quiet.",
-     "shot": {"cam": "wide", "on": "me", "move": "push"},
-     "do": [
-       {"who": "me", "at": 0.0, "place": [-46, -5.8], "yaw": 1.5708}, {"who": "me", "at": 0.0, "wear": "sunglasses"}, {"who": "me", "at": 0.0, "face": "smile"}, {"who": "me", "at": 0.0, "look": null},
-       {"who": "me", "at": 0.1, "walk": [-34, -5.8], "dur": 4.2}, {"who": "tony", "at": 0.0, "hide": true}
-     ]},
-    {"say": "Then I saw him. A pizza guy, standing right at my front door.",
-     "shot": {"cam": "medium", "on": "tony", "az": 15},
-     "do": [{"who": "tony", "at": 0.0, "show": true}, {"who": "tony", "at": 0.0, "face": "smirk"}], "sfx": ["switch"]},
-    {"say": "I walked up and said, sorry, I didn't order anything.",
-     "shot": {"cam": "medium", "on": ["me", "tony"], "az": 10},
-     "do": [
-       {"who": "me", "at": 0.0, "place": [-32.5, -7.4]}, {"who": "me", "at": 0.05, "walk": [-29.6, -8.7], "dur": 1.1}, {"who": "me", "at": 0.1, "face": "worried"},
-       {"who": "me", "at": 1.2, "turn": "tony"}, {"who": "tony", "at": 0.3, "look": "me"}, {"who": "me", "at": 1.4, "anim": "shrug", "dur": 1.2}
-     ]},
-    {"say": "He just smiled and said, it's already paid for. By you. Tomorrow.", "hold": 0.5,
-     "shot": {"cam": "close", "on": "tony", "az": -20, "move": "push", "amt": 0.2},
-     "do": [{"who": "tony", "at": 0.0, "face": "smirk"}, {"who": "tony", "at": 0.1, "look": "me"}],
-     "sfx": [{"name": "stinger", "at": "55%"}]},
-    {"say": "I froze. My brain just left the building.",
-     "shot": {"cam": "close", "on": "me", "az": 22, "punch": true},
-     "do": [{"who": "me", "at": 0.0, "face": "shock"}, {"who": "me", "at": 0.0, "unwear": "sunglasses"}, {"who": "me", "at": 0.0, "anim": "shock", "dur": 1.6}, {"who": "me", "at": 0.1, "look": "tony"}, {"who": "me", "at": 0.9, "emote": "..."}],
-     "sfx": ["gasp"], "fx": [{"name": "shake", "at": 0.0, "dur": 0.35, "amp": 0.3}]},
-    {"say": "I ran inside, locked the door, and counted to ten.",
-     "shot": {"cam": "wide", "on": "me", "az": 12, "move": "static"},
-     "do": [
-       {"who": "me", "at": 0.1, "anim": null}, {"who": "me", "at": 0.1, "face": "scared"}, {"who": "me", "at": 0.1, "look": null},
-       {"who": "me", "at": 0.2, "run": [-27.7, -10.3], "dur": 0.9}, {"who": "me", "at": "end-1.6", "hide": true}
-     ],
-     "sfx": [{"name": "door", "at": "end-1.6"}]},
-    {"say": "When I looked outside... nobody was there.", "hold": 0.45,
-     "shot": {"cam": "medium", "on": [-27.7, 0, -9.6], "az": 8, "dist": 12},
-     "do": [{"who": "tony", "at": 0.2, "hide": true}], "sfx": [{"name": "creak", "at": 0.1}]},
-    {"say": "Just a pizza box. With my name on it.",
-     "shot": {"cam": "low", "on": "box1", "dist": 7, "h": 2.4, "az": 10},
-     "do": [{"who": "box1", "at": 0.0, "show": true}], "sfx": [{"name": "thud", "at": 0.0}]},
-    {"say": "Inside was a note. See you tomorrow.", "hold": 0.5,
-     "shot": {"cam": "high", "on": "note1", "dist": 4, "h": 7, "az": 0, "move": "push", "amt": 0.1},
-     "do": [{"who": "note1", "at": 0.1, "show": true}], "sfx": [{"name": "stinger", "at": "60%"}]},
-    {"say": "And no. I am still not ordering pizza.",
-     "shot": {"cam": "medium", "on": "me", "az": 18},
-     "do": [
-       {"who": "me", "at": 0.0, "place": [-27.7, -9.4], "yaw": 0.2}, {"who": "me", "at": 0.0, "show": true}, {"who": "me", "at": 0.0, "wear": "sunglasses"}, {"who": "me", "at": 0.0, "face": "smirk"},
-       {"who": "me", "at": 0.6, "anim": "shrug", "dur": 1.4}
-     ]}
+    {
+      "say": "I did NOT order pizza... but the delivery guy was already standing at my door.",
+      "shot": {
+        "cam": "close",
+        "on": "me",
+        "az": -35
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": 0.0,
+          "unwear": "sunglasses"
+        },
+        {
+          "who": "me",
+          "at": 0.05,
+          "face": "shock"
+        },
+        {
+          "who": "me",
+          "at": 0.1,
+          "look": "tony"
+        },
+        {
+          "who": "me",
+          "at": 0.9,
+          "emote": "!"
+        },
+        {
+          "who": "tony",
+          "at": 0.0,
+          "anim": "carry_low"
+        },
+        {
+          "who": "tony",
+          "at": 0.0,
+          "hold": {
+            "item": "pizza_box",
+            "hand": "left",
+            "pos": [
+              -1.5,
+              -0.35,
+              0.95
+            ],
+            "rot": [
+              0,
+              0.8,
+              0
+            ],
+            "scale": 0.85
+          }
+        },
+        {
+          "who": "box1",
+          "at": 0.0,
+          "hide": true
+        },
+        {
+          "who": "note1",
+          "at": 0.0,
+          "hide": true
+        }
+      ],
+      "fx": [
+        {
+          "name": "shake",
+          "at": 1.8,
+          "dur": 0.4,
+          "amp": 0.35
+        }
+      ]
+    },
+    {
+      "say": "It was Friday night. I was walking home, and the whole street was dead quiet.",
+      "shot": {
+        "cam": "wide",
+        "on": "me",
+        "move": "push"
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": 0.0,
+          "place": [
+            -46,
+            -5.8
+          ],
+          "yaw": 1.5708
+        },
+        {
+          "who": "me",
+          "at": 0.0,
+          "wear": "sunglasses"
+        },
+        {
+          "who": "me",
+          "at": 0.0,
+          "face": "smile"
+        },
+        {
+          "who": "me",
+          "at": 0.0,
+          "look": null
+        },
+        {
+          "who": "me",
+          "at": 0.1,
+          "walk": [
+            -34,
+            -5.8
+          ],
+          "dur": 4.2
+        },
+        {
+          "who": "tony",
+          "at": 0.0,
+          "hide": true
+        }
+      ]
+    },
+    {
+      "say": "Then I saw him. A pizza guy, standing right at my front door.",
+      "shot": {
+        "cam": "medium",
+        "on": "tony",
+        "az": 15
+      },
+      "do": [
+        {
+          "who": "tony",
+          "at": 0.0,
+          "show": true
+        },
+        {
+          "who": "tony",
+          "at": 0.0,
+          "face": "smirk"
+        }
+      ],
+      "sfx": [
+        "switch"
+      ]
+    },
+    {
+      "say": "I walked up and said, sorry, I didn't order anything.",
+      "shot": {
+        "cam": "medium",
+        "on": [
+          "me",
+          "tony"
+        ],
+        "az": 10
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": 0.0,
+          "place": [
+            -32.5,
+            -7.4
+          ]
+        },
+        {
+          "who": "me",
+          "at": 0.05,
+          "walk": [
+            -29.6,
+            -8.7
+          ],
+          "dur": 1.1
+        },
+        {
+          "who": "me",
+          "at": 0.1,
+          "face": "worried"
+        },
+        {
+          "who": "me",
+          "at": 1.2,
+          "turn": "tony"
+        },
+        {
+          "who": "tony",
+          "at": 0.3,
+          "look": "me"
+        },
+        {
+          "who": "me",
+          "at": 1.4,
+          "anim": "shrug",
+          "dur": 1.2
+        }
+      ]
+    },
+    {
+      "say": "He just smiled and said, it's already paid for. By you. Tomorrow.",
+      "hold": 0.5,
+      "shot": {
+        "cam": "close",
+        "on": "tony",
+        "az": -20,
+        "move": "push",
+        "amt": 0.2
+      },
+      "do": [
+        {
+          "who": "tony",
+          "at": 0.0,
+          "face": "smirk"
+        },
+        {
+          "who": "tony",
+          "at": 0.1,
+          "look": "me"
+        }
+      ],
+      "sfx": [
+        {
+          "name": "stinger",
+          "at": "55%"
+        }
+      ]
+    },
+    {
+      "say": "I froze. My brain just left the building.",
+      "shot": {
+        "cam": "close",
+        "on": "me",
+        "az": 22,
+        "punch": true
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": 0.0,
+          "face": "shock"
+        },
+        {
+          "who": "me",
+          "at": 0.0,
+          "unwear": "sunglasses"
+        },
+        {
+          "who": "me",
+          "at": 0.0,
+          "anim": "shock",
+          "dur": 1.6
+        },
+        {
+          "who": "me",
+          "at": 0.1,
+          "look": "tony"
+        },
+        {
+          "who": "me",
+          "at": 0.9,
+          "emote": "..."
+        }
+      ],
+      "sfx": [
+        "gasp"
+      ],
+      "fx": [
+        {
+          "name": "shake",
+          "at": 0.0,
+          "dur": 0.35,
+          "amp": 0.3
+        }
+      ]
+    },
+    {
+      "say": "I ran inside, locked the door, and counted to ten.",
+      "shot": {
+        "cam": "wide",
+        "on": "me",
+        "az": 12,
+        "move": "static"
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": 0.1,
+          "anim": null
+        },
+        {
+          "who": "me",
+          "at": 0.1,
+          "face": "scared"
+        },
+        {
+          "who": "me",
+          "at": 0.1,
+          "look": null
+        },
+        {
+          "who": "me",
+          "at": 0.2,
+          "run": [
+            -27.7,
+            -10.3
+          ],
+          "dur": 0.9
+        },
+        {
+          "who": "me",
+          "at": "end-1.6",
+          "hide": true
+        }
+      ],
+      "sfx": [
+        {
+          "name": "door",
+          "at": "end-1.6"
+        }
+      ]
+    },
+    {
+      "say": "When I looked outside... nobody was there.",
+      "hold": 0.45,
+      "shot": {
+        "cam": "medium",
+        "on": [
+          -27.7,
+          0,
+          -9.6
+        ],
+        "az": 8,
+        "dist": 12
+      },
+      "do": [
+        {
+          "who": "tony",
+          "at": 0.2,
+          "hide": true
+        }
+      ],
+      "sfx": [
+        {
+          "name": "creak",
+          "at": 0.1
+        }
+      ]
+    },
+    {
+      "say": "Just a pizza box. With my name on it.",
+      "shot": {
+        "cam": "low",
+        "on": "box1",
+        "dist": 7,
+        "h": 2.4,
+        "az": 10
+      },
+      "do": [
+        {
+          "who": "box1",
+          "at": 0.0,
+          "show": true
+        }
+      ],
+      "sfx": [
+        {
+          "name": "thud",
+          "at": 0.0
+        }
+      ]
+    },
+    {
+      "say": "Inside was a note. See you tomorrow.",
+      "hold": 0.5,
+      "shot": {
+        "cam": "high",
+        "on": "note1",
+        "dist": 4,
+        "h": 7,
+        "az": 0,
+        "move": "push",
+        "amt": 0.1
+      },
+      "do": [
+        {
+          "who": "note1",
+          "at": 0.1,
+          "show": true
+        }
+      ],
+      "sfx": [
+        {
+          "name": "stinger",
+          "at": "60%"
+        }
+      ]
+    },
+    {
+      "say": "And no. I am still not ordering pizza.",
+      "shot": {
+        "cam": "medium",
+        "on": "me",
+        "az": 18
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": 0.0,
+          "place": [
+            -27.7,
+            -9.4
+          ],
+          "yaw": 0.2
+        },
+        {
+          "who": "me",
+          "at": 0.0,
+          "show": true
+        },
+        {
+          "who": "me",
+          "at": 0.0,
+          "wear": "sunglasses"
+        },
+        {
+          "who": "me",
+          "at": 0.0,
+          "face": "smirk"
+        },
+        {
+          "who": "me",
+          "at": 0.6,
+          "anim": "shrug",
+          "dur": 1.4
+        }
+      ]
+    }
   ]
 }

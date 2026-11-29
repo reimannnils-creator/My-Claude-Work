@@ -28,7 +28,7 @@
       opts = opts || {};
       this.story = story; this.glc = glCanvas; this.out = outCanvas; this.ctx2 = outCanvas.getContext('2d');
       this.W = glCanvas.width; this.H = glCanvas.height;
-      this.R = new TT.Renderer(glCanvas, { shadowSize: opts.shadowSize || 2048 });
+      this.R = new TT.Renderer(glCanvas, { shadowSize: opts.shadowSize || 2048, antialias: opts.aa !== false });
       this.world = new TT.World(this.R, Object.assign({ seed: story.seed || 7 }, story.world || {}));
       this.actors = {}; this.nodes = {};
       this._buildCast();
@@ -479,8 +479,10 @@
       return env;
     }
     // hide props that stand between the camera and its subject (trees, lamps, cars, sofas ...)
-    _occlude(cam) {
+    _occlude(cam, states) {
       const A = cam.pos, B = cam.target;
+      // a character the camera would sit inside of is hidden for that frame
+      Object.keys(this.actors).forEach((id) => { const st = states && states[id]; if (!st || (this._focusIds && this._focusIds.has(id))) return; if (Math.hypot(st.x - A[0], st.z - A[2]) < 2.8 && A[1] < st.y + 7) this.actors[id].ch.root.visible = false; });
       const abx = B[0] - A[0], abz = B[2] - A[2], len2 = abx * abx + abz * abz || 1;
       for (const n of this.world.placed) {
         const px = n.pos[0] - A[0], pz = n.pos[2] - A[2];
@@ -488,7 +490,8 @@
         const cx = A[0] + abx * s - n.pos[0], cz = A[2] + abz * s - n.pos[2];
         const dist = Math.hypot(cx, cz);
         const isTarget = n.id && this._focusIds && this._focusIds.has(n.id);
-        const blocks = !isTarget && s > -0.08 && s < 0.92 && dist < n.occR;
+        const camInside = Math.hypot(n.pos[0] - A[0], n.pos[2] - A[2]) < n.occR * 1.25 && A[1] < (n.occR * 2.6 + 4);
+        const blocks = !isTarget && ((s > -0.08 && s < 0.92 && dist < n.occR) || camInside);
         // only when the camera looks roughly horizontally (a high camera sees over props)
         const low = A[1] < 12;
         n.visible = n._storyVis !== false && !(blocks && low);
@@ -497,7 +500,7 @@
     renderAt(t) {
       const states = this._updateNodes(t);
       const cam = this._camera(t, states); this._lastCam = cam;
-      this._occlude(cam);
+      this._occlude(cam, states);
       this.R.render(this.world.root, cam, this._env(t), t);
       this._composite(t);
       return this.out;
@@ -537,9 +540,11 @@
     _topText(text, lt, dur) {
       const c = this.ctx2, W = this.W, H = this.H;
       const a = clamp(lt / 0.2, 0, 1) * clamp((dur - lt) / 0.2, 0, 1);
-      const size = Math.round(W * 0.075);
+      let size = Math.round(W * 0.075);
       c.save(); c.globalAlpha = a; c.font = '900 ' + size + 'px Inter, "DejaVu Sans", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      const lines = String(text).split('\n'); const lh = size * 1.1; const y0 = H * 0.13 - (lines.length - 1) * lh / 2;
+      const lines = String(text).split('\n');
+      const widest = Math.max(...lines.map((l) => c.measureText(l).width));
+      if (widest > W * 0.86) { size = Math.floor(size * W * 0.86 / widest); c.font = '900 ' + size + 'px Inter, "DejaVu Sans", sans-serif'; } const lh = size * 1.1; const y0 = H * 0.13 - (lines.length - 1) * lh / 2;
       lines.forEach((ln, i) => { const y = y0 + i * lh; c.lineJoin = 'round'; c.strokeStyle = '#000'; c.lineWidth = size * 0.28; c.strokeText(ln, W / 2, y); c.fillStyle = '#ffffff'; c.fillText(ln, W / 2, y); });
       c.restore();
     }

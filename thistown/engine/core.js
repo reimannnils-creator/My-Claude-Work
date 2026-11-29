@@ -121,7 +121,7 @@
     const hv = [hx, hy, hz];
     const maxR = Math.min(hx, hy, hz) - 1e-4;
     R = Math.min(R, maxR);
-    const K = 6;
+    const K = TT.RBOX_K || 6;
     const pos = [], nor = [], uv = [], idx = [], faces = [];
     FACES.forEach((f) => {
       const ar = f.r.findIndex((v) => v !== 0), au = f.u.findIndex((v) => v !== 0);

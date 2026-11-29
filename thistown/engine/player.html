@@ -16,7 +16,8 @@ window.initPlayer = function (story, timings, o) {
   const W = o.w || 1080, H = o.h || 1920;
   const gl = document.getElementById('gl'), out = document.getElementById('out');
   gl.width = out.width = W; gl.height = out.height = H;
-  TT.player = new TT.Player(gl, out, story, timings, { shadowSize: o.shadow || 2048 });
+  if (o.k) TT.RBOX_K = o.k;
+  TT.player = new TT.Player(gl, out, story, timings, { shadowSize: o.shadow || 2048, aa: o.aa });
   window.READY = true;
   return { duration: TT.player.duration, timeline: TT.player.timeline() };
 };

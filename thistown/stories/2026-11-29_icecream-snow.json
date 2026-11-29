@@ -1,0 +1,405 @@
+{
+  "id": "2026-11-29_icecream-snow",
+  "topic": "wholesome-mystery: ice cream truck in a snowstorm",
+  "title": "An Ice Cream Truck Showed Up In A Snowstorm (Roblox Story)",
+  "description": "Minus ten degrees and one very strange ice cream truck in This Town. Would you buy a scoop? Follow for a new Roblox story every day!",
+  "hashtags": [
+    "shorts",
+    "roblox",
+    "robloxstory",
+    "thistown",
+    "mystery"
+  ],
+  "music": {
+    "mood": "mystery",
+    "seed": 8,
+    "level": 0.24
+  },
+  "world": {
+    "location": "street",
+    "time": "dawn",
+    "weather": "snow",
+    "seed": 33
+  },
+  "hook_text": "ICE CREAM IN A SNOWSTORM",
+  "thumb_time": 1.0,
+  "cast": {
+    "me": {
+      "name": "me",
+      "skin": "yellow",
+      "shirt": "#0d69ac",
+      "pants": "#4c8b2f",
+      "face": "worried",
+      "acc": [
+        "cap",
+        "sunglasses",
+        "scarf"
+      ],
+      "scarfColor": "#e8e8e8",
+      "at": [
+        -8,
+        -6.6
+      ],
+      "yaw": 1.2
+    },
+    "scoop": {
+      "name": "scoop",
+      "skin": "tan",
+      "shirt": "#f4f4f4",
+      "pants": "#2c3e50",
+      "face": "grin",
+      "hair": {
+        "style": "short",
+        "color": "brown"
+      },
+      "acc": [
+        "beanie"
+      ],
+      "beanieColor": "#ff9ec4",
+      "at": [
+        5.5,
+        -6.1
+      ],
+      "yaw": 0.0
+    }
+  },
+  "props": [
+    {
+      "type": "car",
+      "id": "truck",
+      "at": [
+        4.0,
+        0.05,
+        -2.9
+      ],
+      "yaw": 3.1416,
+      "opts": {
+        "color": "#ff9ec4"
+      }
+    },
+    {
+      "type": "icecream",
+      "id": "cone1",
+      "at": [
+        4.7,
+        3.6,
+        -6.0
+      ],
+      "yaw": 0
+    }
+  ],
+  "beats": [
+    {
+      "say": "An ice cream truck showed up in the middle of a snowstorm.",
+      "shot": {
+        "cam": "wide",
+        "on": [
+          "me",
+          "truck"
+        ],
+        "az": 8
+      },
+      "do": [
+        {
+          "who": "truck",
+          "at": 0.0,
+          "place": [
+            4.0,
+            0.05,
+            -2.9
+          ]
+        },
+        {
+          "who": "cone1",
+          "at": 0.0,
+          "hide": true
+        },
+        {
+          "who": "me",
+          "at": 0.1,
+          "walk": [
+            -4,
+            -6.6
+          ],
+          "dur": 4.5
+        }
+      ]
+    },
+    {
+      "say": "It was minus ten degrees, and nobody was outside. Except me, obviously.",
+      "shot": {
+        "cam": "medium",
+        "on": "me",
+        "az": 14
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": 0.1,
+          "face": "worried"
+        },
+        {
+          "who": "me",
+          "at": 2.0,
+          "face": "grin"
+        }
+      ]
+    },
+    {
+      "say": "Then I heard it. A little jingle, getting closer and closer.",
+      "shot": {
+        "cam": "wide",
+        "on": [
+          "me",
+          "truck"
+        ],
+        "az": 12,
+        "move": "pull"
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": 0.1,
+          "turn": "truck"
+        },
+        {
+          "who": "me",
+          "at": 0.2,
+          "face": "surprised"
+        },
+        {
+          "who": "me",
+          "at": 0.2,
+          "emote": "?"
+        },
+        {
+          "who": "truck",
+          "at": 0.0,
+          "place": [
+            -28,
+            0.05,
+            -2.9
+          ],
+          "yaw": 0
+        },
+        {
+          "who": "truck",
+          "at": 0.1,
+          "drive": {
+            "to": [
+              4.0,
+              -2.9
+            ],
+            "dur": 4.0
+          }
+        }
+      ]
+    },
+    {
+      "say": "The truck stopped right in front of me. And a guy in a pink hat leaned out.",
+      "shot": {
+        "cam": "close",
+        "on": "scoop",
+        "az": 10
+      },
+      "do": [
+        {
+          "who": "scoop",
+          "at": 0.1,
+          "face": "grin"
+        },
+        {
+          "who": "scoop",
+          "at": 0.1,
+          "anim": "wave",
+          "dur": 1.5
+        }
+      ],
+      "sfx": [
+        "horn"
+      ]
+    },
+    {
+      "say": "He said: Welcome to the only ice cream shop that is open all winter.",
+      "shot": {
+        "cam": "medium",
+        "on": [
+          "me",
+          "scoop"
+        ],
+        "az": 8
+      },
+      "do": [
+        {
+          "who": "scoop",
+          "at": 0.0,
+          "anim": "talk",
+          "dur": 3.5
+        },
+        {
+          "who": "me",
+          "at": 0.1,
+          "turn": "scoop"
+        },
+        {
+          "who": "me",
+          "at": 0.1,
+          "face": "shock"
+        }
+      ]
+    },
+    {
+      "say": "I said: are you crazy? It is freezing! He smiled and said: exactly. Nobody else ever comes.",
+      "hold": 0.4,
+      "shot": {
+        "cam": "close",
+        "on": "me",
+        "az": 18
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": 0.1,
+          "unwear": "sunglasses"
+        },
+        {
+          "who": "me",
+          "at": 0.1,
+          "anim": "shrug",
+          "dur": 1.4
+        }
+      ]
+    },
+    {
+      "say": "I got a triple scoop. For free. And honestly? Best ice cream of my life.",
+      "shot": {
+        "cam": "medium",
+        "on": "me",
+        "az": -14
+      },
+      "do": [
+        {
+          "who": "cone1",
+          "at": 0.0,
+          "hide": true
+        },
+        {
+          "who": "me",
+          "at": 0.1,
+          "face": "laugh"
+        },
+        {
+          "who": "me",
+          "at": 0.1,
+          "hold": {
+            "item": "icecream",
+            "hand": "right",
+            "pos": [
+              0,
+              -0.2,
+              0.9
+            ],
+            "rot": [
+              0,
+              0.6,
+              0
+            ],
+            "scale": 0.8
+          }
+        },
+        {
+          "who": "me",
+          "at": 0.1,
+          "anim": "hold_up",
+          "dur": 2.5
+        },
+        {
+          "who": "me",
+          "at": 0.2,
+          "wear": "sunglasses"
+        }
+      ],
+      "sfx": [
+        "sparkle"
+      ]
+    },
+    {
+      "say": "Then my teeth started to hurt. A lot.",
+      "shot": {
+        "cam": "close",
+        "on": "me",
+        "az": 12,
+        "punch": true
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": 0.0,
+          "unwear": "sunglasses"
+        },
+        {
+          "who": "me",
+          "at": 0.0,
+          "face": "scared"
+        },
+        {
+          "who": "me",
+          "at": 0.0,
+          "anim": "scared",
+          "dur": 2
+        }
+      ],
+      "sfx": [
+        "error"
+      ],
+      "fx": [
+        {
+          "name": "shake",
+          "at": 0.5,
+          "dur": 0.5,
+          "amp": 0.3
+        }
+      ]
+    },
+    {
+      "say": "Anyway. If you ever hear a jingle in the snow... follow it.",
+      "shot": {
+        "cam": "wide",
+        "on": [
+          "me",
+          "truck"
+        ],
+        "az": 10,
+        "move": "pull"
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": 0.0,
+          "wear": "sunglasses"
+        },
+        {
+          "who": "me",
+          "at": 0.0,
+          "face": "smirk"
+        },
+        {
+          "who": "truck",
+          "at": "70%",
+          "drive": {
+            "to": [
+              40,
+              -2.9
+            ],
+            "dur": 4
+          }
+        },
+        {
+          "who": "scoop",
+          "at": "60%",
+          "hide": true
+        }
+      ]
+    }
+  ]
+}

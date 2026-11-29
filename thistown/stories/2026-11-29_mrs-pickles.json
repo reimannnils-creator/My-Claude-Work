@@ -1,0 +1,344 @@
+{
+  "id": "2026-11-29_mrs-pickles",
+  "topic": "funny/neighbor: nosy neighbour predicts my day",
+  "title": "My Neighbor Knows Everything I Do... Even The Future (Roblox Story)",
+  "description": "Mrs. Pickles from This Town is either a genius or a wizard. Which one? Follow for a new Roblox story every day!",
+  "hashtags": [
+    "shorts",
+    "roblox",
+    "robloxstory",
+    "thistown",
+    "funny"
+  ],
+  "music": {
+    "mood": "upbeat",
+    "seed": 5,
+    "level": 0.22
+  },
+  "world": {
+    "location": "suburb",
+    "time": "day",
+    "weather": "clear",
+    "seed": 21
+  },
+  "hook_text": "SHE KNEW EVERYTHING",
+  "thumb_time": 1.0,
+  "cast": {
+    "me": {
+      "name": "me",
+      "skin": "yellow",
+      "shirt": "#0d69ac",
+      "pants": "#4c8b2f",
+      "face": "smile",
+      "acc": [
+        "cap",
+        "sunglasses"
+      ],
+      "at": [
+        -40,
+        -5.6
+      ],
+      "yaw": 1.5708
+    },
+    "mrs": {
+      "name": "mrs",
+      "skin": "pale",
+      "shirt": "#8e44ad",
+      "pants": "#7f8c8d",
+      "face": "smirk",
+      "hair": {
+        "style": "long",
+        "color": "white"
+      },
+      "acc": [
+        "glasses"
+      ],
+      "at": [
+        -21.8,
+        -8.4
+      ],
+      "yaw": -1.0
+    }
+  },
+  "beats": [
+    {
+      "say": "My neighbor Mrs. Pickles knows EVERYTHING about me. And today she went too far.",
+      "shot": {
+        "cam": "medium",
+        "on": "mrs",
+        "az": 18
+      },
+      "do": [
+        {
+          "who": "mrs",
+          "at": 0.1,
+          "anim": "talk",
+          "dur": 2.5
+        },
+        {
+          "who": "me",
+          "at": 0.0,
+          "walk": [
+            -32,
+            -5.6
+          ],
+          "dur": 4
+        }
+      ]
+    },
+    {
+      "say": "I was just walking to school, minding my own business.",
+      "shot": {
+        "cam": "wide",
+        "on": "me"
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": 0.0,
+          "walk": [
+            -27,
+            -5.6
+          ],
+          "dur": 3.2
+        }
+      ]
+    },
+    {
+      "say": "Then she yelled from her porch: You had pancakes for breakfast!",
+      "shot": {
+        "cam": "medium",
+        "on": [
+          "me",
+          "mrs"
+        ],
+        "az": 8
+      },
+      "do": [
+        {
+          "who": "mrs",
+          "at": 0.2,
+          "anim": "point",
+          "dur": 1.8
+        },
+        {
+          "who": "mrs",
+          "at": 0.2,
+          "face": "grin"
+        },
+        {
+          "who": "me",
+          "at": 0.3,
+          "turn": "mrs"
+        },
+        {
+          "who": "me",
+          "at": 0.3,
+          "face": "surprised"
+        },
+        {
+          "who": "me",
+          "at": 0.3,
+          "emote": "?"
+        }
+      ]
+    },
+    {
+      "say": "Okay. Lucky guess. But then she said: And you forgot to lock your bike!",
+      "shot": {
+        "cam": "close",
+        "on": "me",
+        "az": 20
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": 0.0,
+          "face": "worried"
+        },
+        {
+          "who": "me",
+          "at": 0.0,
+          "unwear": "sunglasses"
+        },
+        {
+          "who": "me",
+          "at": 1.6,
+          "face": "shock"
+        },
+        {
+          "who": "me",
+          "at": 1.6,
+          "emote": "!"
+        }
+      ]
+    },
+    {
+      "say": "I had NEVER told her about my bike. I started to sweat.",
+      "shot": {
+        "cam": "close",
+        "on": "mrs",
+        "az": -15,
+        "move": "push",
+        "amt": 0.2
+      },
+      "do": [
+        {
+          "who": "mrs",
+          "at": 0.1,
+          "face": "smirk"
+        }
+      ],
+      "sfx": [
+        "stinger"
+      ]
+    },
+    {
+      "say": "Then she smiled and whispered: And in three seconds, you will trip on the third step.",
+      "hold": 0.5,
+      "shot": {
+        "cam": "medium",
+        "on": "mrs",
+        "az": 10,
+        "move": "push",
+        "amt": 0.12
+      },
+      "do": [
+        {
+          "who": "mrs",
+          "at": 0.1,
+          "anim": "talk",
+          "dur": 3
+        },
+        {
+          "who": "mrs",
+          "at": 0.1,
+          "face": "wink"
+        }
+      ]
+    },
+    {
+      "say": "I laughed. No way. I walked up the steps like a champion.",
+      "shot": {
+        "cam": "wide",
+        "on": [
+          "me",
+          "mrs"
+        ],
+        "az": 5
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": 0.0,
+          "wear": "sunglasses"
+        },
+        {
+          "who": "me",
+          "at": 0.0,
+          "face": "smirk"
+        },
+        {
+          "who": "me",
+          "at": 0.1,
+          "walk": [
+            -27.7,
+            -9.4
+          ],
+          "dur": 2.6
+        },
+        {
+          "who": "me",
+          "at": 0.1,
+          "look": null
+        }
+      ]
+    },
+    {
+      "say": "One. Two. Three... and I tripped.",
+      "shot": {
+        "cam": "low",
+        "on": "me",
+        "dist": 9,
+        "h": 1.6,
+        "az": 12
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": "55%",
+          "anim": "stumble",
+          "dur": 1.4
+        },
+        {
+          "who": "me",
+          "at": "55%",
+          "face": "shock"
+        }
+      ],
+      "sfx": [
+        {
+          "name": "thud",
+          "at": "70%"
+        },
+        {
+          "name": "bruh",
+          "at": "85%"
+        }
+      ]
+    },
+    {
+      "say": "She did not even blink. She just said: Told you.",
+      "shot": {
+        "cam": "close",
+        "on": "mrs",
+        "az": 12
+      },
+      "do": [
+        {
+          "who": "mrs",
+          "at": 0.2,
+          "face": "grin"
+        },
+        {
+          "who": "mrs",
+          "at": 0.2,
+          "anim": "thumbs",
+          "dur": 2
+        }
+      ],
+      "sfx": [
+        {
+          "name": "ding",
+          "at": 0.3
+        }
+      ]
+    },
+    {
+      "say": "Tomorrow I am taking a different street.",
+      "shot": {
+        "cam": "medium",
+        "on": "me",
+        "az": 15
+      },
+      "do": [
+        {
+          "who": "me",
+          "at": 0.0,
+          "anim": null
+        },
+        {
+          "who": "me",
+          "at": 0.0,
+          "face": "worried"
+        },
+        {
+          "who": "me",
+          "at": 0.3,
+          "anim": "shake_head",
+          "dur": 1.2
+        }
+      ]
+    }
+  ]
+}

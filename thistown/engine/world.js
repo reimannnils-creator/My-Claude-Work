@@ -99,7 +99,8 @@
 
   // ---------------------------------------------------------------- outdoor helpers
   function groundBase(W, tex, color) {
-    const n = W.tinted([700, 0.4, 700], [0, -0.22, 0], color || '#6fae4a', tex || 'grass', [16, 16], { cast: false });
+    const snow = W.weather === 'snow';
+    const n = W.tinted([700, 0.4, 700], [0, -0.22, 0], snow ? '#eef3fb' : (color || '#6fae4a'), snow ? null : (tex || 'grass'), [16, 16], { cast: false });
     n.mat.spec = 0.02; return n;
   }
   function backdrop(W, o) {
@@ -158,7 +159,7 @@
     W.place('billboard', null, [90, -22], 0, { text: 'THIS TOWN' });
     // cars
     const cx = [-44, -30, -6, 6, 34, 56];
-    cx.forEach((x, i) => carParked(W, 'car' + i, x, i % 2 ? 2.9 : -2.9, i % 2 ? PI : 0, CAR_COLORS[(i * 3) % CAR_COLORS.length]));
+    if (!o.noCars) cx.forEach((x, i) => carParked(W, 'car' + i, x, i % 2 ? 2.9 : -2.9, i % 2 ? PI : 0, CAR_COLORS[(i * 3) % CAR_COLORS.length]));
     W.anchor('center', 0, 0, 0); W.anchor('road', 0, 0, 0); W.anchor('north_walk', 0, -7.6, 0); W.anchor('south_walk', 0, 7.6, PI); W.anchor('crosswalk', 14, 0, 0);
     W.anchor('curb_n', 0, -5.6, 0); W.anchor('curb_s', 0, 5.6, PI);
     W.bounds = [-60, 60, -9.5, 9.5]; W.camBounds = [-75, 75, -9.4, 9.4];
@@ -318,7 +319,7 @@
     room(W, { w: 32, d: 22, wall: '#e8e2cc', floorTex: 'tiles', floorTile: [6, 6], window: false, h: 10 });
     W.place('whiteboard', 'board', [0, 5.6, -10.7], 0, { text: o.boardText || 'WELCOME' });
     W.place('desk', 'teacher', [-8, -8], 0, { computer: false });
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const x = -9 + c * 6, z = -2 + r * 5; W.place('school_desk', 'sd' + r + c, [x, z], 0, {}); W.place('chair', 'sc' + r + c, [x, z + 1.8], PI, { color: '#3a74c8' }); W.anchor('seat' + r + c, x, z + 1.8, PI, { seat: 1.9, sit: true }); }
+    for (let r = (o.frontClear ? 1 : 0); r < 3; r++) for (let c = 0; c < 4; c++) { const x = -9 + c * 6, z = -2 + r * 5; W.place('school_desk', 'sd' + r + c, [x, z], 0, {}); W.place('chair', 'sc' + r + c, [x, z + 1.8], PI, { color: '#3a74c8' }); W.anchor('seat' + r + c, x, z + 1.8, PI, { seat: 1.9, sit: true }); }
     W.place('locker', null, [12, 0, 10.2], PI, { n: 7 }); W.place('clock', null, [8, 7.5, -10.7], 0); W.place('door', 'door', [-15.9, 0, 6], PI / 2, {}); W.anchor('door', -14.5, 6, PI / 2); W.anchor('board_front', 0, -7, 0);
     [-10, 10].forEach((x) => W.place('window', null, [x, 3.2, -10.7], 0, { w: 6, h: 5, night: W.night }));
   };
