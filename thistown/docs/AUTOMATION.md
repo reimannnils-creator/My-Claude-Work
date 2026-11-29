@@ -31,6 +31,7 @@ python3 tools/slots.py plan --date $(date -u +%F)     # prints 4 UTC slots (expl
 If the first slot is less than ~2 h away, plan for tomorrow (`--date`) instead.
 
 ## 3. Write 4 stories
+**Channel format (hard rules, details in CONTENT_GUIDE.md): Shorts only. Every video = an "In This Town ..." rule/peculiarity of the town + an interesting story about it. Title starts with `In This Town`; never "roblox"/"animation" in a title.**
 * Four different genres/locations/times of day (see CONTENT_GUIDE topic bank). `me` narrates in first person, 8-12 beats, 30-45 s.
 * Cast: use `{"preset":"me"}` etc. from `TT.CAST` (engine/characters.js) or build characters from hair styles / outfits (STORY_FORMAT.md, `tools/char_sheet.mjs` renders a line-up).
 * Save as `stories/<YYYY-MM-DD>_<slug>.json` using STORY_FORMAT.md. Use the recurring cast from CONTENT_GUIDE.

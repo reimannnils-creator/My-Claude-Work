@@ -14,6 +14,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 
@@ -66,6 +67,22 @@ def upload_media(path, content_type='video/mp4'):
     return p['publicUrl']
 
 
+def check_title(meta):
+    """Hard channel rules: every title starts with 'In This Town' and never contains roblox / animation."""
+    rules = CHANNEL.get('titleRules', {})
+    t = meta['title'].strip()
+    bad = [w for w in rules.get('banned', []) if re.search(w, t, re.I)]
+    if bad:
+        raise SystemExit('TITLE RULE: title must not contain ' + ', '.join(bad) + ' -> ' + t)
+    if rules.get('prefix') and not t.lower().startswith(rules['prefix'].lower()):
+        raise SystemExit("TITLE RULE: title must start with '%s' -> %s" % (rules['prefix'], t))
+    if len(t) > rules.get('maxLen', 100):
+        raise SystemExit('TITLE RULE: title longer than %d chars' % rules.get('maxLen', 100))
+    first3 = [h.lstrip('#').lower() for h in (meta.get('hashtags') or CHANNEL['defaultHashtags'])[:3]]
+    if any('roblox' in h or 'anima' in h for h in first3):
+        raise SystemExit('TITLE RULE: the first 3 hashtags are shown next to the title - keep roblox/animation out of them')
+
+
 def build_content(meta):
     tags = ['#' + t.lstrip('#') for t in (meta.get('hashtags') or CHANNEL['defaultHashtags'])]
     desc = (meta.get('description') or '').strip()
@@ -73,6 +90,7 @@ def build_content(meta):
 
 
 def create_post(video_url, meta, thumb_url=None, at=None, now=False, tz='UTC', idem=None):
+    check_title(meta)
     item = {'type': 'video', 'url': video_url}
     if thumb_url:
         item['thumbnail'] = thumb_url
@@ -120,6 +138,24 @@ def cmd_upload(a):
     return data
 
 
+def cmd_retitle(a):
+    """Change title/description/hashtags of a scheduled post (PUT) or, with --published, of a live video (edit endpoint)."""
+    meta = json.load(open(a.meta)); check_title(meta)
+    if a.published:  # live YouTube video: title/description/tags go through update-metadata (the edit endpoint only changes the description)
+        tags = ['#' + t.lstrip('#') for t in (meta.get('hashtags') or CHANNEL['defaultHashtags'])]
+        r = api('POST', '/posts/%s/update-metadata' % a.post_id, json={
+            'platform': 'youtube', 'accountId': CHANNEL['accountId'], 'title': meta['title'][:100],
+            'description': ((meta.get('description') or '').strip() + '\n\n' + ' '.join(tags)).strip(), 'tags': meta.get('tags') or CHANNEL['defaultTags']})
+    else:
+        body = {'content': build_content(meta), 'tags': meta.get('tags') or CHANNEL['defaultTags'],
+                'platforms': [{'platform': 'youtube', 'accountId': CHANNEL['accountId'],
+                               'platformSpecificData': {'title': meta['title'][:100], 'visibility': 'public', 'categoryId': CHANNEL['categoryId'],
+                                                        'madeForKids': CHANNEL['madeForKids'], 'containsSyntheticMedia': CHANNEL.get('containsSyntheticMedia', False)}}]}
+        r = api('PUT', '/posts/%s' % a.post_id, json=body)
+    print('HTTP', r.status_code, r.text[:600])
+    return r
+
+
 def cmd_analytics(a):
     from datetime import date, timedelta
     to = date.today(); fr = to - timedelta(days=a.days)
@@ -135,6 +171,7 @@ def main():
     sp = ap.add_subparsers(dest='cmd')
     sp.add_parser('accounts')
     u = sp.add_parser('upload'); u.add_argument('video'); u.add_argument('meta'); u.add_argument('--thumb'); u.add_argument('--at'); u.add_argument('--now', action='store_true'); u.add_argument('--tz', default='UTC')
+    rt = sp.add_parser('retitle'); rt.add_argument('post_id'); rt.add_argument('meta'); rt.add_argument('--published', action='store_true')
     an = sp.add_parser('analytics'); an.add_argument('--days', type=int, default=14); an.add_argument('--raw', action='store_true')
     po = sp.add_parser('posts'); po.add_argument('--limit', type=int, default=50)
     a = ap.parse_args()
@@ -143,6 +180,8 @@ def main():
             print(x.get('platform'), x.get('username'), x['_id'], 'followers', x.get('followersCount'), x.get('platformStatus'))
     elif a.cmd == 'upload':
         cmd_upload(a)
+    elif a.cmd == 'retitle':
+        cmd_retitle(a)
     elif a.cmd == 'analytics':
         cmd_analytics(a)
     elif a.cmd == 'posts':

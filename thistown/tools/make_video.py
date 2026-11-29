@@ -86,6 +86,8 @@ def main():
     a = ap.parse_args()
 
     story = json.load(open(a.story))
+    import zernio  # noqa: E402
+    zernio.check_title({'title': story['title'], 'hashtags': story.get('hashtags')})  # channel rules: 'In This Town ...', never roblox/animation in the title
     sid = story.get('id') or os.path.splitext(os.path.basename(a.story))[0]
     workdir = a.workdir or os.path.join(ROOT, 'work', sid)
     out = a.out or os.path.join(ROOT, 'out', sid)

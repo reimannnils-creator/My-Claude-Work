@@ -17,18 +17,23 @@
   },
   "defaultHashtags": [
     "shorts",
+    "thistown",
+    "story",
     "roblox",
     "robloxstory",
-    "thistown"
+    "storytime"
   ],
   "defaultTags": [
+    "this town",
+    "in this town",
+    "storytime",
+    "story time",
+    "shorts",
     "roblox",
     "roblox story",
-    "roblox animation",
     "roblox shorts",
-    "storytime",
-    "roblox storytime",
-    "this town"
+    "funny story",
+    "mystery"
   ],
   "timezone": "UTC",
   "videosPerDay": 4,
@@ -46,5 +51,14 @@
     "height": 1920,
     "fps": 30,
     "workers": 3
+  },
+  "titleRules": {
+    "prefix": "In This Town",
+    "banned": [
+      "roblox",
+      "animation",
+      "animated"
+    ],
+    "maxLen": 100
   }
 }

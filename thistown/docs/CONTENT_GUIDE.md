@@ -1,8 +1,19 @@
 # ThisTown content guide
 
-Channel: **@animatedthistown** - Roblox-style 3D animated stories from a town called *This Town*.
-Format: YouTube **Shorts**, vertical, 30-45 s, ONE narrator voice (the main character "me"), light background music, burned-in captions.
-Language: English (biggest audience for Roblox content; narrator voice + captions + titles all English).
+Channel: **@animatedthistown** - 3D stories from a town called *This Town*.
+Format: YouTube **Shorts only** (vertical, 30-45 s, never long-form), ONE narrator voice (the main character "me"), light background music, burned-in captions.
+Language: English (narrator voice + captions + titles all English).
+
+## THE FORMAT (hard rules from the channel owner)
+1. **Every video is an "In This Town ..." video**: it presents a *peculiarity of the town* (a strange rule, law, tradition, phenomenon or ability that exists only in This Town)
+   and then tells **an interesting story** that happens because of it, told by `me` in first person.
+   Example premise: *"In This Town, on your eighteenth birthday you get a superpower - but it is the opposite of what you want."*
+   Then the story: what I wanted, what I got, the twist.
+2. **Title always starts with `In This Town`** (e.g. `In This Town, You Get A Superpower On Your 18th Birthday... The Opposite One`).
+3. **Never write "roblox" or "animation" (or "animated") in a title** - also not as a suffix like "(Roblox Story)". `tools/zernio.py` and `tools/make_video.py` refuse such titles.
+   Hashtags may contain them, but not among the first three (YouTube shows those next to the title).
+4. **Shorts only** - no long videos, no tutorials/"learning" videos.
+5. The spoken hook (beat 0) states the town rule in one sentence ("In This Town, ..."), the hook text on screen starts with `IN THIS TOWN`.
 
 ## What the research says (2026 sources, all directional, none official)
 * The first 3 seconds decide: start mid-action with a curiosity gap (a line that raises a question), plus visible motion.
@@ -15,11 +26,11 @@ Language: English (biggest audience for Roblox content; narrator voice + caption
 * Roblox "storytime / roleplay story" videos with narrated blocky characters are an established niche (audience mostly 10-18).
 
 ## Story shape (every video)
-1. **Hook (beat 0, <= 3.5 s)**: the most surprising moment or the question, said in first person, with a reaction shot + hook_text.
-2. **Setup (1-2 beats)**: where/when, one concrete detail. Cut away from the hook scene (flashback with `place`).
-3. **Escalation (3-5 beats)**: each beat adds a new fact, new camera, new face, a sound effect on the reveal.
+1. **Hook (beat 0, <= 3.5 s)**: the town rule / peculiarity ("In This Town, ...") in one punchy sentence, first person, with a reaction shot + hook_text.
+2. **Setup (1-2 beats)**: how the rule works for normal people + what I wanted. One concrete detail.
+3. **Escalation (3-5 beats)**: the rule hits me; each beat adds a new fact, new camera, new face, a sound effect on the reveal.
 4. **Twist / punchline (1-2 beats)**: the thing nobody expected. Short sentence. Pause (`hold: 0.4`) before it.
-5. **Loop line (last beat)**: callback to the hook so the video restarts naturally.
+5. **Loop line (last beat)**: callback to the town rule so the video restarts naturally ("...because in This Town, that's just how it works.").
 Narration: 8-16 words per beat, short sentences, concrete nouns, no filler ("so basically", "um"). Total 30-45 s.
 
 ## Tone and safety rules (hard rules)
@@ -30,10 +41,10 @@ Narration: 8-16 words per beat, short sentences, concrete nouns, no filler ("so 
 * Do not claim real events as true if they are not; phrasing like "so this happened in This Town" is fine (it is fiction).
 * Channel setting: `madeForKids: false` (see channel.json). Content is aimed at a general/teen audience; keep it that way.
 
-## Recurring cast (keep looks identical in every story)
+## Recurring cast (use the presets in `TT.CAST`, see STORY_FORMAT.md; keep looks identical in every story)
 | id | role | look |
 |----|------|------|
-| `me` | narrator, main character | yellow skin, blue shirt `#0d69ac`, green pants `#4c8b2f`, red cap + sunglasses (take sunglasses off for big reactions) |
+| `me` | narrator, main character | `{"preset":"me"}`: yellow skin, blue hoodie with star, jeans, red cap + sunglasses (take sunglasses off for big reactions) |
 | `ben` | best friend, gets into trouble | tan skin, red shirt `#c0392b`, dark pants `#2c3e50`, spiky black hair, grin |
 | `tony` | pizza delivery guy, suspicious | pale skin, red shirt with yellow `logo`, black pants, red cap, smirk |
 | `mrs_pickles` | nosy neighbour | pale skin, purple shirt `#8e44ad`, grey pants, long white hair, glasses |
@@ -41,19 +52,22 @@ Narration: 8-16 words per beat, short sentences, concrete nouns, no filler ("so 
 | `lily` | little sister / classmate | peach skin, pink shirt `#ec6fb0`, jeans `#34495e`, pony hair (pink) |
 New one-off characters are fine; invent colours that contrast with the background.
 
-## Topic bank (rotate genres; log the topic label in `topic`)
-* creepy-light: the delivery that arrives early, the mailbox that moves, the neighbour's lights always blink at 3 AM, a new house that appeared overnight, the ice-cream truck in winter, the escalator that goes nowhere, the town's clock that runs backwards
-* funny fail: I tried to prank my best friend, my dog ran the whole town, I locked myself out in pyjamas, I pressed the big red button
-* wholesome twist: the grumpy neighbour secretly leaves gifts, the lost letter, the "stranger" was my teacher
-* mini-mystery: who stole the school trophy, the treasure map in the library book, the secret room in the cafe
-* "worst day ever / best day ever", "I got what I ordered vs what arrived", "karma" stories, "I was wrong about X"
-* series hooks: "Part 2 tomorrow" is allowed only if the next day's story really continues it (log it in `topic` as `series:<name>`)
-Check `data/posts.jsonl` before writing: do not repeat a topic from the last 14 days; do more of what the report ranks best.
+## Town-rule bank ("In This Town ..."; rotate genres; log the rule in `topic`)
+* abilities / birthdays: on your 18th birthday you get a superpower - the opposite of what you want; at 13 you get one lie you can never be caught in; everyone gets one free rewind per year
+* laws & customs: you must wave at the town clock every day; nobody is allowed to say the word "tomorrow"; the mayor is chosen by a coin flip each Monday; every Friday the whole town swaps houses for a day
+* weather & nature: it only rains on people who lied; the fog rolls in at 3 AM and returns things you lost; the lake gives back whatever you drop in it - plus one extra thing
+* objects & places: every mailbox answers one letter a year; the elevator has a 13th floor everyone pretends is normal; the town clock runs backwards at night; one house is always for sale but nobody sees who lives there
+* jobs & people: the ice-cream truck only drives in snowstorms; your neighbour knows what you will do tomorrow; the school closet is a lost-and-found run by a ghost; the pizza guy arrives before you order
+* mini-mysteries and wholesome twists inside a rule: the grumpy neighbour secretly follows the rule to help people, the "stranger" is the one who made the rule, the rule has a loophole I found
+* series hooks: "Part 2 tomorrow" only if the next day's story really continues it (log as `series:<name>`)
+Each rule needs a **consequence for me** (funny, spooky-light or wholesome), a **twist**, and must be understood in 5 seconds.
+Check `data/posts.jsonl` before writing: do not reuse a rule from the last 14 days; do more of what the report ranks best.
 
 ## Titles, description, hashtags
-* Title: hook first, <= 70 chars is ideal, 100 max, end with `(Roblox Story)` or similar; no ALL CAPS spam, at most one emoji.
-* Description: 1-2 sentences (what happens + a question to the audience), then the hashtags (added automatically).
-* Hashtags: `shorts roblox robloxstory thistown` + 1 topic tag (`scarystory`, `funny`, `mystery`, `wholesome`).
+* Title: **`In This Town, <the rule or the hook>`**, <= 80 chars ideal, 100 max; title case; no ALL CAPS spam, at most one emoji.
+  **Never** "roblox", "animation", "animated" in the title (checked in code).
+* Description: 1-2 sentences ("In This Town, ... Would you ...?") + `Follow @animatedthistown for a new story from This Town every day!` (hashtags are added automatically). Do not write "Roblox" in the first lines either.
+* Hashtags (order matters, the first three show above the title): `shorts thistown story` then `roblox robloxstory storytime` + optional topic tag (`funny`, `mystery`, `scarystory`, `wholesome`).
 * Comments: first comment is not needed; end narrations with a question only if it feels natural.
 
 ## Visual checklist

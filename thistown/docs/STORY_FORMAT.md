@@ -1,6 +1,6 @@
 # Story format (stories/*.json)
 
-A story is one Short (25-45 s). The engine turns it into a Roblox-style 3D animation. Each **beat** is one
+A story is one Short (25-45 s). The engine turns it into a Roblox-style 3D video. Each **beat** is one
 narrated sentence/shot; its length is the length of the voice clip (+ a short pause), so *you never write
 durations for narrated beats*.
 
@@ -8,13 +8,13 @@ durations for narrated beats*.
 {
   "id": "2026-11-30_slug",              // unique, also the folder name in work/ and out/
   "topic": "short topic label",          // used for the performance report (keep labels consistent)
-  "title": "I Didn't Order Pizza... (Roblox Story)",   // <= 100 chars, hook first
+  "title": "In This Town, The Pizza Guy Shows Up Before You Order",   // MUST start with "In This Town", <= 100 chars, never roblox/animation/animated
   "description": "1-2 sentences + call to action.",
-  "hashtags": ["shorts","roblox","robloxstory","thistown"],   // 3-5; the first three are shown on YouTube
-  "tags": ["roblox story", ...],         // optional, else channel defaults
+  "hashtags": ["shorts","thistown","story","roblox","robloxstory"],   // the first three are shown next to the title: no roblox/animation there
+  "tags": ["this town", "in this town", ...],         // optional, else channel defaults
   "music": {"mood": "suspense", "seed": 3, "level": 0.24},    // moods: lofi suspense upbeat sad hype mystery
   "world": {"location": "suburb", "time": "night", "weather": "clear", "seed": 11},
-  "hook_text": "I DIDN'T ORDER PIZZA",   // big text at the top during beat 0 (optional, \n for 2 lines)
+  "hook_text": "IN THIS TOWN...\nTHE PIZZA ARRIVES EARLY",   // big text at the top during beat 0 (optional, \n for 2 lines)
   "thumb_time": 1.2,                     // second used for the thumbnail frame
   "watermark": "@animatedthistown",      // default, set "" to hide
   "cast": { "me": {...}, "tony": {...} },
