@@ -1,11 +1,11 @@
-# better/vok · Komplette Zusammenfassung (Version 4, native App)
+# better/vok · Komplette Zusammenfassung (Version 5, native App)
 
-Stand: 28.11.2026 spätabends (v4: Piks wie vorher, 9 Tiere im flachen Stil, neue Flamme, helle Farben, flache Knöpfe und Kacheln, Lektion mit Figur-Sprechblase, Laden) · Besitzer: Nils Reimann · Gerät: iPad Air M2 (Touch ist Pflicht)
+Stand: 29.11.2026 (v5: plastische Figuren, Piks von der Seite neu, 3D-Truhen, runde Flamme, Animationen nach deinen 54 Screenshots) · Besitzer: Nils Reimann · Gerät: iPad Air M2 (Touch ist Pflicht)
 Werbespruch: **„Lerne *deinen* Schulstoff.“** · Figuren: **Piks, der Igel** (schaut nach rechts) · **Flitz, der blaue Vogel** · **Bär mit Zeitung** · **Fuchs mit Brille**
 
 ---------------------------------------------------------------------------
 ## 0. Das Wichtigste in 7 Zeilen
-1. Im Zip ist die **komplette Swift-App neu** (136 Swift-Dateien, 29.351 Zeilen; Stand v4), mit allen Funktionen und der exakten Grafik des HTML-Prototyps (107 SVG-Grafiken: 97 aus dem Prototyp, 10 neue für Bär und Fuchs).
+1. Im Zip ist die **komplette Swift-App neu** (137 Swift-Dateien, 29.761 Zeilen; Stand v5), mit allen Funktionen und der exakten Grafik des HTML-Prototyps (107 SVG-Grafiken: 97 aus dem Prototyp, 10 neue für Bär und Fuchs).
 2. **Es gibt keine .ipa von mir.** Ich habe keinen Mac und kein Xcode. GitHub startet bei dir keine Mac-Builds mehr (Zahlung fehlgeschlagen oder Ausgabenlimit erreicht). Siehe Abschnitt 9.
 3. **Von mir wurde der Code nie auf Apple-Software kompiliert.** Auf dem Branch liegen aber Codemagic-Commits von dir (Mac-Testbau, MLX- und CoreAudio-Fixes, Screenshot-Modus). Daraus schließe ich, dass v2 schon auf einem Mac gebaut und im Simulator gestartet wurde. Die Logs habe ich nicht gesehen. **Die v2.1-Änderungen (Abschnitt 13) sind noch auf keinem Mac gebaut.** Was ich geprüft habe und was nicht, steht in Abschnitt 8.
 4. Die Prüfungen haben **2 echte Fehler** gefunden, beide sind behoben.
@@ -264,3 +264,24 @@ Alternative, falls GitHub nicht zu klären ist: ein Mac mit Xcode 26, `brew inst
 
 **Geprüft (Linux):** Syntax 136 Dateien 0 Fehler; Typprüfung Core/Domain/AI/Services 0 Fehler; `run_logic.sh` 118 Prüfungen grün (neu: Laden, Figuren je Fach); SVG-Test 168 Grafiken, 167 pixelgleich mit Chromium (ic-info 4 Pixel wie bisher).
 **Nicht geprüft:** alle SwiftUI-Änderungen nie kompiliert und nie auf dem Gerät gesehen (Farben, Knöpfe, Kacheln, Figur-Sprechblase, Laden, Abbrechen-Blatt, Animation der neuen Tiere). Die Duolingo-Screenshots selbst habe ich ohne Browser nicht gesehen, nur Beschreibungen und Messwerte.
+
+---------------------------------------------------------------------------
+## 16. Version 5 (29.11.2026): nach deinen 54 Duolingo-Screenshots
+Jedes Bild angesehen; Auswertung Bild für Bild in `docs/REFERENZ_DUOLINGO.md` (Tabelle am Ende). Übernommen sind Bewegungs- und Aufbau-Prinzipien, keine Figuren, Logos oder Grafiken.
+
+**Figuren (plastisch statt flach)**
+1. Neuer Zeichenstil (`tools/art/vol.py`): jede Form dreistufig (Schatten-Sichel, Grund, Lichtfleck), Konturlinie in einer dunkleren Stufe derselben Farbe, konische Arme mit Pfoten, große Augen mit Stern-Glanz.
+2. **Piks neu, von der Seite** wie das Original: runde Stachel-Masse mit nach hinten gekämmten Spitzen, spitze Schnauze mit Kugelnase, großes Auge, Ohr, Arme, Füße; erhobener Arm kommt hinter dem Kopf hervor. Gleiche Ebenen wie die anderen Tiere, dadurch volle Animation (Stacheln atmen/sträuben sich, Ohr zuckt, Kopf nickt, Mund spricht, Blinzeln).
+3. Flitz, Bär, Fuchs und die 6 anderen im selben plastischen Stil (`characters_v5.py`, nutzt Aufbau und Posen aus v4).
+
+**3D-Truhen** (`chest_v5.py`): eigene Truhe in 3/4-Ansicht mit gewölbtem Deckel, Metallbändern mit Nieten, rundem Schloss (episch/mega mit Edelstein). **Öffnen:** Truhe duckt sich, zittert stärker, Naht blitzt, Deckel fliegt hoch, dreht sich und federt zurück, Truhe streckt sich, Funken steigen auf, Eicheln fliegen in Bögen zum Zähler, der bei jeder Ankunft hüpft.
+
+**Runde Flamme** (`flame_v5.py`, aus: `flame-off.svg`): dicker runder Bauch, drei runde Zungen, Verlauf, heller Kern. **Serie:** Tage poppen nacheinander, graue Flamme duckt sich, zündet mit Strecken und halber Drehung, wippt nach, Funken steigen, die Zahl rollt Ziffer für Ziffer hoch und hüpft, heute bekommt den Haken. Eine exakte Kopie der Duolingo-Flamme baue ich weiterhin nicht.
+
+**Animationen**
+1. Lektion: Combo-Etikett reitet auf der Balkenspitze, Balken ab 5 in Folge türkis-blau, Funkenkranz an der Spitze bei jedem Fortschritt; Wortbank behält Lücken, Wörter fliegen zwischen Bank und Linie; Rückmeldeleiste: Symbol dreht sich ein, Überschrift springt, Glanzstreifen, ab 5 in Folge eigener Combo-Stil; Zwischenruf („Unglaublich!“) nach 3 richtigen in Folge mit zuckenden Blitzen; Piks schaut vor der Fehler-Wiederholung schräg vom Rand herein.
+2. Abschluss: fehlerfrei → türkises Band schießt durchs Bild, Piks fliegt als Sticker darauf; Ergebnis-Karten fallen nacheinander ein, kippen und wippen nach.
+3. Weg: Popover in Einheitsfarbe (Lichtstrahl: lila) springt aus dem Knoten, Start-Knopf mit wanderndem Glanz. Aufgaben: geschaffte Zeilen golden mit Glanz. Lichtstrahl-Feier lila.
+
+**Geprüft (Linux):** Syntax 137 Dateien 0 Fehler; Typprüfung Core/Domain/AI/Services 0 Fehler; `run_logic.sh` 118 grün; SVG-Test 169 Grafiken, 167 pixelgleich (ic-info 4 Pixel, flitz-think 2 Pixel).
+**Nicht geprüft:** SwiftUI nie kompiliert, keine Animation je auf dem iPad gesehen (Zeiten und Federwerte sind gesetzt, nicht am Gerät abgestimmt).

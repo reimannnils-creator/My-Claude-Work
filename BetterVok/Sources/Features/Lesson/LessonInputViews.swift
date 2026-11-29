@@ -100,6 +100,7 @@ private struct BankToken: Identifiable, Equatable {
 
     @State private var bank: [BankToken] = []
     @State private var placed: [BankToken] = []
+    @Namespace private var wordSpace
 
     var body: some View {
         guard let c = question.card else { return AnyView(EmptyView()) }
@@ -116,6 +117,7 @@ private struct BankToken: Identifiable, Equatable {
             FlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(placed) { t in
                     chip(t.text, filled: true) { remove(t) }
+                        .matchedGeometryEffect(id: t.id, in: wordSpace)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 118, alignment: .topLeading)
@@ -131,9 +133,20 @@ private struct BankToken: Identifiable, Equatable {
             }
             .accessibilityLabel("Dein Satz: " + (placed.isEmpty ? "noch leer" : placed.map { $0.text }.joined(separator: " ")))
 
+            // Die Wortbank behält ihre Plätze: genommene Wörter hinterlassen eine graue Lücke, das Wort fliegt nach oben
             FlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(bank) { t in
-                    chip(t.text, filled: false) { add(t) }
+                    if placed.contains(t) {
+                        Text(t.text).bvFont(18, .heavy).foregroundStyle(Color.clear)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 46)
+                            .background(RoundedRectangle(cornerRadius: Theme.rS, style: .continuous).fill(Theme.swan))
+                            .padding(.bottom, Theme.lipH)
+                            .accessibilityHidden(true)
+                    } else {
+                        chip(t.text, filled: false) { add(t) }
+                            .matchedGeometryEffect(id: t.id, in: wordSpace)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -168,16 +181,14 @@ private struct BankToken: Identifiable, Equatable {
     }
 
     private func add(_ t: BankToken) {
-        guard let i = bank.firstIndex(of: t) else { return }
-        bank.remove(at: i)
-        placed.append(t)
+        guard bank.contains(t), !placed.contains(t) else { return }
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.74)) { placed.append(t) }
         draft.built = placed.map { $0.text }
     }
 
     private func remove(_ t: BankToken) {
         guard let i = placed.firstIndex(of: t) else { return }
-        placed.remove(at: i)
-        bank.append(t)
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.74)) { _ = placed.remove(at: i) }
         draft.built = placed.map { $0.text }
     }
 }

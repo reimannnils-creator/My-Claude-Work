@@ -99,6 +99,12 @@ import SwiftUI
     @State private var confetti = 0
     @State private var shownXP: Double = 0
     @State private var counterPulse = false
+    // v5: Quetschen/Strecken der Truhe, Funken aus der Öffnung, Eicheln fliegen zum Zähler
+    @State private var sqX: CGFloat = 1
+    @State private var sqY: CGFloat = 1
+    @State private var sparkStart: Date? = nil
+    @State private var flyStart: Date? = nil
+    @State private var hintBob = false
 
     private var pal: ChestPalette { return ChestPalette.of(launch.rarity) }
 
@@ -131,6 +137,17 @@ import SwiftUI
                     rewardColumn(geo.size)
                 } else {
                     chestColumn(geo.size)
+                }
+
+                if let ss = sparkStart, phase != .reward {
+                    RisingSparkles(start: ss, origin: CGPoint(x: geo.size.width / 2, y: geo.size.height * 0.46),
+                                   width: min(geo.size.width * 0.5, 220), count: 16, color: .white)
+                }
+                if let fs = flyStart {
+                    FlyingItems(start: fs, from: CGPoint(x: geo.size.width / 2, y: geo.size.height * 0.46),
+                                to: CGPoint(x: geo.size.width - 64, y: 34), count: launch.rarity == .mega ? 10 : 7, size: 36) {
+                        AcornView(size: 34)
+                    }
                 }
 
                 BurstView(trigger: burst, count: 18, radius: 170)
@@ -209,15 +226,19 @@ import SwiftUI
                         .transition(.opacity)
                     }
                     ChestView(rarity: launch.rarity, mode: open ? .open : .closed, width: w, shaking: phase == .shaking, idleShake: phase == .waiting)
+                        .scaleEffect(x: sqX, y: sqY, anchor: .bottom)
                 }
                 .frame(width: w, height: w * 112 / 120)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(launch.rarity.title) öffnen")
-            Text("Zum Öffnen antippen")
-                .bvFont(20, .heavy).foregroundStyle(Theme.ink)
+            Text("Zum Öffnen antippen!")
+                .bvDisplay(22, relativeTo: .title3).foregroundStyle(Theme.ink)
                 .opacity(phase == .waiting ? 1 : 0)
+                .offset(y: hintBob && !reduceMotion ? -5 : 0)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: hintBob)
+                .onAppear { hintBob = true }
             Spacer()
             Spacer().frame(height: 70)
         }
@@ -280,12 +301,39 @@ import SwiftUI
         withAnimation(.easeOut(duration: 0.2)) { phase = .shaking }
         services.feedback.play(.tap)
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: quick ? 100_000_000 : 900_000_000)
+            if !quick {
+                // Ausholen: Truhe duckt sich, dann zittert sie immer stärker (ChestView: Naht blitzt)
+                withAnimation(.easeOut(duration: 0.12)) { sqX = 1.12; sqY = 0.84 }
+                try? await Task.sleep(nanoseconds: 120_000_000)
+                withAnimation(.spring(response: 0.28, dampingFraction: 0.35)) { sqX = 0.96; sqY = 1.05 }
+                try? await Task.sleep(nanoseconds: 380_000_000)
+                withAnimation(.easeIn(duration: 0.25)) { sqX = 1.08; sqY = 0.9 }
+                try? await Task.sleep(nanoseconds: 300_000_000)
+            } else {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
             services.feedback.play(.chestOpen)
             launch.onOpened?()
             withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { phase = .open }
             burst += 1
-            try? await Task.sleep(nanoseconds: quick ? 200_000_000 : 1_100_000_000)
+            if !quick {
+                // Aufspringen: strecken, dann federnd zurück
+                withAnimation(.easeOut(duration: 0.08)) { sqX = 0.88; sqY = 1.16 }
+                sparkStart = Date()
+                try? await Task.sleep(nanoseconds: 90_000_000)
+                withAnimation(.spring(response: 0.45, dampingFraction: 0.45)) { sqX = 1; sqY = 1 }
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                // Eicheln fliegen zum Zähler, der Zähler hüpft bei jeder Ankunft
+                flyStart = Date()
+                for _ in 0..<3 {
+                    try? await Task.sleep(nanoseconds: 260_000_000)
+                    withAnimation(.spring(response: 0.18, dampingFraction: 0.45)) { counterPulse = true }
+                    try? await Task.sleep(nanoseconds: 120_000_000)
+                    withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) { counterPulse = false }
+                }
+            } else {
+                try? await Task.sleep(nanoseconds: 200_000_000)
+            }
             withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { phase = .reward }
             confetti += 1
             let target = Double(store.xp)
@@ -293,6 +341,7 @@ import SwiftUI
             withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { counterPulse = true }
             try? await Task.sleep(nanoseconds: 700_000_000)
             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { counterPulse = false }
+            flyStart = nil
         }
     }
 }

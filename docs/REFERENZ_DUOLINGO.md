@@ -23,3 +23,19 @@
 
 ## Bewusst NICHT übernommen
 - Duolingo-Figuren, Logo, Flamme, Schrift (Feather/DIN Round) und Markenfarben-Werte. Alle Figuren, die Flamme und Icons sind eigene Entwürfe; Schriften Nunito und Fredoka (SIL OFL).
+
+## Deine 54 Screenshots (29.11.2026) – was ich daraus übernehme
+Bild für Bild angesehen (iPad, hell und dunkel). Übernommen werden Bewegungs- und Aufbau-Prinzipien, keine Figuren, Logos oder Grafiken.
+
+| Bilder | Was zu sehen ist | Umsetzung in better/vok |
+|---|---|---|
+| 7347–7349, 7381, 7382, 7482, 7514 | Truhen in 3/4-Ansicht, Seltenheiten in Farben, Vollbild in Truhenfarbe, „Zum Öffnen antippen“, Deckel springt, Lichtkegel, Funken, wackelnde Truhe mit Chancen | eigene 3D-Truhe (gewölbter Deckel, Rundschloss, Eckkappen), Vollbild-Öffnen mit Wackeln, Aufsprung, Lichtstrahlen, Funken, Belohnung fliegt heraus |
+| 7372, 7373, 7375, 7478, 7479 | Serie: graue Flamme, zündet mit Quetschen/Strecken, Zahl zählt hoch, Wochentage mit Haken | eigene runde Flamme, Zündung in Stufen (grau → Quetschen → Strecken → Wippen), Zahl rollt, Tage poppen nacheinander |
+| 7350, 7384, 7475, 7483, 7499, 7503, 7504, 7512, 7513 | Weg mit Knoten, Figur steht am Weg, Popover in Einheitsfarbe mit „ANFANGEN +XP“, Glanz über dem Knopf, Ring um den aktuellen Knoten, Freischalten mit Funkeln, Hoch-Knopf | Popover mit Glanzstreifen und Partikeln, Knoten-Freischalten, Figuren am Weg |
+| 7352, 7353, 7365, 7367, 7368, 7500, 7505, 7506 | Lektion: Figur + Sprechblase mit gepunkteten Wörtern, Wortbank mit Lücken, großer blauer Sprechknopf mit Welle, „KANN GERADE NICHT SPRECHEN“, Combo-Zahl reitet auf dem Balken, Balken wird türkis-blau, Combo-Blitz durchs Bild, Rückmeldung mit Glanzstreifen | Combo-Etikett am Balken, Balkenfarbe nach Combo, Wortbank-Lücken, Sprechknopf mit Welle, Rückmeldeleiste mit Glanz und Blitz bei Combo |
+| 7366, 7369 | Zwischenruf „Unglaublich!“ mit Blitzen; Figur schaut vom Rand herein mit Sprechblase | Zwischenruf nach Serien richtiger Antworten, Piks schaut vor der Fehler-Wiederholung herein |
+| 7370, 7371, 7501, 7502, 7507, 7508 | Abschluss: große Figur, goldene Überschrift, Karten fallen nacheinander ein (XP, Genauigkeit, Zeit), „Perfekte Lektion!“ fliegt auf türkisem Band diagonal ins Bild | Karten mit Aufprall und Zählen, Perfekt-Band mit Sticker-Figur |
+| 7380, 7480, 7509 | Aufgaben-Fortschritt: Balken füllen sich, Partikel an der Spitze, geschaffte Zeile mit Glanzstreifen | Aufgaben-Balken mit Spitzen-Funken, Glanz über geschafften Zeilen |
+| 7481, 7383 | Boost-Bildschirm lila mit schwebenden Blasen; Belohnung mit großem Zähler | Lichtstrahl-Bildschirm mit Blasen, Pilz-Belohnung mit Zähler |
+| 7510, 7511 | Liga: eigene Zeile rutscht nach oben, Aufstiegszone | Zeile gleitet beim Aufstieg |
+| 7351, 7376–7379, 7474, 7476, 7477, 7492 | Profil, Freunde, Startbild, Eis-Serie, Kurswahl, Banner „Schwierigere Partie“ | Banner-Einflug für Prüfungen; Freunde/Familie nicht (kein Server) |

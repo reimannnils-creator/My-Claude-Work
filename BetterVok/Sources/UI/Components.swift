@@ -70,6 +70,14 @@ struct FlowLayout: Layout {
     var track: Color = Theme.barTrack
     /// Text mitten im Balken, z. B. „3 / 5“ (nur bei Balken ab 16 pt).
     var label: String? = nil
+    /// Zweite Farbe: Füllung läuft als Verlauf von `tint` nach `tint2` (z. B. Combo: türkis → blau).
+    var tint2: Color? = nil
+    /// Funken an der Spitze, wenn der Wert steigt.
+    var sparkOnGrow = true
+
+    @State private var sparkID = 0
+    @State private var lastValue: Double = -1
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geo in
@@ -77,7 +85,11 @@ struct FlowLayout: Layout {
             ZStack(alignment: .leading) {
                 Capsule().fill(track)
                 ZStack(alignment: .top) {
-                    Capsule().fill(tint)
+                    if let t2 = tint2 {
+                        Capsule().fill(LinearGradient(colors: [tint, t2], startPoint: .leading, endPoint: .trailing))
+                    } else {
+                        Capsule().fill(tint)
+                    }
                     Capsule().fill(Color.white.opacity(0.32))
                         .frame(height: max(3, height * 0.26))
                         .padding(.horizontal, height * 0.45)
@@ -85,6 +97,13 @@ struct FlowLayout: Layout {
                 }
                 .frame(width: w)
                 .opacity(value <= 0 ? 0 : 1)
+                // Funken an der Spitze (bei jedem Zuwachs neu)
+                if sparkOnGrow && !reduceMotion && sparkID > 0 {
+                    TipSpark(color: tint2 ?? tint)
+                        .id(sparkID)
+                        .frame(width: height * 3.2, height: height * 3.2)
+                        .position(x: w - height * 0.4, y: height / 2)
+                }
             }
             .overlay {
                 if let l = label {
@@ -97,9 +116,43 @@ struct FlowLayout: Layout {
             }
         }
         .frame(height: height)
-        .animation(.easeOut(duration: 0.5), value: value)
+        .animation(.spring(response: 0.55, dampingFraction: 0.72), value: value)
+        .onAppear { lastValue = value }
+        .onChange(of: value) { old, new in
+            if new > old + 0.0001 && lastValue >= 0 {
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 320_000_000)
+                    sparkID += 1
+                }
+            }
+            lastValue = new
+        }
         .accessibilityElement()
         .accessibilityValue("\(Int(Motion.clamp01(value) * 100)) Prozent")
+    }
+}
+
+/// Kleiner Funkenkranz an der Balkenspitze: Ring dehnt sich aus, vier Funken fliegen weg.
+@MainActor struct TipSpark: View {
+    var color: Color
+    @State private var go = false
+
+    var body: some View {
+        ZStack {
+            Circle().strokeBorder(color.opacity(0.7), lineWidth: 3)
+                .scaleEffect(go ? 1 : 0.2)
+                .opacity(go ? 0 : 1)
+            ForEach(0..<5, id: \.self) { i in
+                let a = Double(i) / 5 * 2 * Double.pi - Double.pi / 2
+                SparkShape().fill(i % 2 == 0 ? Color.white : color)
+                    .frame(width: 9, height: 9)
+                    .offset(x: go ? CGFloat(cos(a)) * 26 : 0, y: go ? CGFloat(sin(a)) * 26 : 0)
+                    .scaleEffect(go ? 0.3 : 1)
+                    .opacity(go ? 0 : 1)
+            }
+        }
+        .allowsHitTesting(false)
+        .onAppear { withAnimation(.easeOut(duration: 0.55)) { go = true } }
     }
 }
 

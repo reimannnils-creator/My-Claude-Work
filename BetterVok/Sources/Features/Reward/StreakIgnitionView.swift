@@ -14,10 +14,16 @@ import SwiftUI
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var lit = false
-    @State private var squash = true
     @State private var burst = 0
-    @State private var shownN: Double = 0
+    @State private var shownN: Int = 0
     @State private var weekLit = false
+    // v5: Zünden in Stufen (Ducken, Strecken mit halber Drehung, Nachwippen), Zahl rollt, Tage poppen nacheinander
+    @State private var fx: CGFloat = 1
+    @State private var fy: CGFloat = 1
+    @State private var spin: Double = 0
+    @State private var numberPop: CGFloat = 1
+    @State private var daysShown = 0
+    @State private var sparkStart: Date? = nil
     @State private var line = ""
     @State private var dots: [WeekDot] = []
 
@@ -32,16 +38,23 @@ import SwiftUI
             VStack(spacing: Space.s) {
                 Spacer()
                 ZStack {
+                    if let ss = sparkStart {
+                        RisingSparkles(start: ss, origin: CGPoint(x: 160, y: 190), width: 120, count: 12, color: Color(hex: 0xFFC94A), lifetime: 1.4)
+                            .frame(width: 320, height: 240)
+                    }
                     FlameView(size: 190, lit: lit, sparks: lit, glow: lit)
-                        .scaleEffect(x: squash ? 1.24 : 1, y: squash ? 0.48 : 1, anchor: .bottom)
-                        .animation(.spring(response: 0.45, dampingFraction: 0.45), value: squash)
+                        .rotation3DEffect(.degrees(spin), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
+                        .scaleEffect(x: fx, y: fy, anchor: .bottom)
                     BurstView(trigger: burst, count: 22, colors: [Color(hex: 0xFFB347), Color(hex: 0xFF5A3A), Color(hex: 0xFFE08A), .white], radius: 170)
                         .frame(width: 320, height: 320)
                 }
                 .frame(height: 200)
-                CountingNumber(value: shownN)
-                    .bvDisplay(84, relativeTo: .largeTitle)
+                Text("\(shownN)")
+                    .bvDisplay(92, relativeTo: .largeTitle)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(shownN)))
                     .foregroundStyle(lit ? Theme.orangeInk : Theme.hare)
+                    .scaleEffect(numberPop)
                     .accessibilityLabel("\(streak) \(streak == 1 ? "Tag" : "Tage") in Folge")
                 Text(streak == 1 ? "Tag in Folge" : "Tage in Folge").bvFont(20, .heavy).foregroundStyle(Theme.orangeInk)
                 weekRow
@@ -95,8 +108,9 @@ import SwiftUI
 
     private var weekRow: some View {
         HStack(spacing: Space.xs) {
-            ForEach(dots) { d in
+            ForEach(Array(dots.enumerated()), id: \.element.id) { idx, d in
                 let on = d.today ? weekLit : d.learned
+                let shown = idx < daysShown || reduceMotion
                 VStack(spacing: Space.xxs) {
                     Text(d.label).bvFont(12, .heavy, relativeTo: .caption).foregroundStyle(d.today ? Theme.orangeInk : Theme.wolf)
                     ZStack {
@@ -105,6 +119,10 @@ import SwiftUI
                         else if d.frozen { ArtIcon.ic("clock", 16, tint: .white) }
                     }
                     .scaleEffect(d.today && weekLit ? 1.15 : 1)
+                    .scaleEffect(shown ? 1 : 0.2)
+                    .opacity(shown ? 1 : 0)
+                    .animation(.spring(response: 0.36, dampingFraction: 0.5), value: shown)
+                    .animation(.spring(response: 0.36, dampingFraction: 0.45), value: weekLit)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("\(d.label): \(on ? "gelernt" : (d.frozen ? "vom Winterschlaf gerettet" : (d.future ? "kommt noch" : "nicht gelernt")))")
@@ -114,20 +132,38 @@ import SwiftUI
     }
 
     private func run() {
-        let from = Double(max(0, streak - 1))
+        let from = max(0, streak - 1)
         shownN = from
         if reduceMotion {
-            lit = true; squash = false; shownN = Double(streak); weekLit = true
+            lit = true; shownN = streak; weekLit = true; daysShown = dots.count
             return
         }
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 520_000_000)
+            // Tage tauchen nacheinander auf
+            for i in 0..<dots.count {
+                try? await Task.sleep(nanoseconds: 50_000_000)
+                daysShown = i + 1
+            }
+            try? await Task.sleep(nanoseconds: 220_000_000)
+            // 1) Ducken (graue Flamme holt Luft)
+            withAnimation(.easeOut(duration: 0.22)) { fx = 1.22; fy = 0.72 }
+            try? await Task.sleep(nanoseconds: 240_000_000)
+            // 2) Zünden: strecken, halbe Drehung, Farbe kommt
             lit = true
-            squash = false
             burst += 1
+            sparkStart = Date()
             services.feedback.play(.streak)
-            withAnimation(.easeOut(duration: 0.9)) { shownN = Double(streak) }
-            try? await Task.sleep(nanoseconds: 1_400_000_000)
+            withAnimation(.easeOut(duration: 0.16)) { fx = 0.82; fy = 1.26; spin = 180 }
+            try? await Task.sleep(nanoseconds: 160_000_000)
+            // 3) Nachwippen und fertig drehen
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.42)) { fx = 1; fy = 1; spin = 360 }
+            // 4) Zahl rollt hoch und hüpft
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { shownN = streak }
+            withAnimation(.spring(response: 0.22, dampingFraction: 0.4)) { numberPop = 1.18 }
+            try? await Task.sleep(nanoseconds: 180_000_000)
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) { numberPop = 1 }
+            try? await Task.sleep(nanoseconds: 900_000_000)
+            // 5) Heute bekommt seinen Haken
             withAnimation(.settle) { weekLit = true }
             services.feedback.play(.tap)
         }

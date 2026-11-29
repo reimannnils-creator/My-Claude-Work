@@ -183,6 +183,13 @@ import SwiftUI
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
         .frame(minHeight: 72)
+        .background(
+            // geschafft, aber noch nicht abgeholt: goldener Grund mit wanderndem Glanz
+            RoundedRectangle(cornerRadius: Theme.rS, style: .continuous)
+                .fill(item.done && !item.claimed ? Theme.goldL : Color.clear)
+                .shineSweep(item.done && !item.claimed, period: 2.2, opacity: 0.6)
+                .padding(4)
+        )
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(item.title). \(detail).")
     }

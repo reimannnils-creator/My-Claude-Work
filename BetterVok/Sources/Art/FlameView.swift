@@ -1,7 +1,7 @@
 import SwiftUI
 
 // ============================================================================
-// Flamme v3: roter Rand, warme Innenflamme, glühender Kern, Glanz, rosa Schatten (tools/art/flame_v3.py).
+// Flamme v5: runde Flamme mit Volumen (tools/art/flame_v5.py), aus: graue Flamme (flame-off.svg).
 // Rand, Innenflamme und Kern flackern verschieden schnell, der Kern pulsiert, der Schatten atmet mit. Funken steigen auf.
 // ============================================================================
 
@@ -28,7 +28,7 @@ import SwiftUI
                         .opacity(1 - 0.25 * k)
                         .offset(y: size * 0.12)
                 }
-                SVGView(name: "flame", parts: layerStates(t: t, animated: animated), bleed: 0.06)
+                SVGView(name: lit ? "flame" : "flame-off", parts: layerStates(t: t, animated: animated), bleed: 0.06)
                     .frame(width: size, height: size)
                 if lit && sparks && animated {
                     sparkLayer(t: t)
@@ -37,8 +37,7 @@ import SwiftUI
             .frame(width: size, height: size)
         }
         .frame(width: size, height: size)
-        .saturation(lit ? 1 : 0)
-        .opacity(lit ? 1 : 0.65)
+        .opacity(lit ? 1 : 0.9)
         .accessibilityHidden(true)
     }
 

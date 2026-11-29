@@ -12,6 +12,11 @@ import SwiftUI
 
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var services: AppServices
+    @State private var iconIn = false
+    @State private var headIn = false
+
+    /// Ab 5 richtigen in Folge: Combo-Stil (türkis-blau statt grün).
+    private var comboStyle: Bool { return feedback.kind == .correct && feedback.comboNow >= 5 }
 
     private static let praise = ["Richtig!", "Super!", "Klasse!", "Genau so!", "Stark!", "Perfekt!", "Sehr gut!", "Spitze!"]
 
@@ -19,6 +24,9 @@ import SwiftUI
         switch feedback.kind {
         case .correct:
             let i = abs((question?.id.uuidString ?? "").hashValue) % Self.praise.count
+            if feedback.comboNow >= 5 {
+                return (Color(light: 0xD7F7FF, dark: 0x0F3442), Theme.blueInk, .blue, Self.praise[i], "check", Theme.blue)
+            }
             return (Theme.greenL, Theme.greenInk, .green, Self.praise[i], "check", Theme.green)
         case .typo: return (Theme.goldL, Theme.goldInk, .gold, "Fast richtig!", "info", Theme.goldD)
         case .wrong: return (Theme.redL, Theme.redInk, .red, "Nicht ganz.", "x", Theme.red)
@@ -37,10 +45,13 @@ import SwiftUI
                     ArtIcon.ic(t.icon, 24, tint: t.solid)
                 }
                 .frame(width: 44, height: 44)
-                .transition(.scale(scale: 0.3).combined(with: .opacity))
+                .scaleEffect(iconIn ? 1 : 0.2)
+                .rotationEffect(.degrees(iconIn ? 0 : -120))
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
                         Text(t.head).bvDisplay(25, relativeTo: .title2).foregroundStyle(t.fg)
+                            .scaleEffect(headIn ? 1 : 0.6, anchor: .leading)
+                            .opacity(headIn ? 1 : 0)
                         if feedback.heartLost {
                             Text("−1 Herz").bvFont(13, .heavy, relativeTo: .caption).foregroundStyle(Theme.redInk)
                                 .padding(.horizontal, 8).padding(.vertical, 2)
@@ -90,11 +101,13 @@ import SwiftUI
         .background(
             VStack(spacing: 0) {
                 Rectangle().fill(t.solid.opacity(0.35)).frame(height: 2)
-                t.bg
+                t.bg.shineSweep(feedback.kind == .correct, period: comboStyle ? 1.6 : 3.2, opacity: comboStyle ? 0.5 : 0.35)
             }
             .ignoresSafeArea(edges: .bottom)
         )
         .onAppear {
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.5).delay(0.05)) { iconIn = true }
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.6).delay(0.12)) { headIn = true }
             if store.profile.speak, let c = card, feedback.kind == .correct, question?.t != .build {
                 services.speech.speak(feedback.correctText.isEmpty ? c.card.a : feedback.correctText, lang: c.tts)
             }

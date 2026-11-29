@@ -97,9 +97,8 @@ enum MascotMotion {
     @State private var born = Date()
     @State private var moodStart = Date()
 
-    /// Piks ist die Original-Zeichnung aus der HTML-Version (Seitenansicht, 522×344), alle anderen Figuren sind 240×240.
-    private var aspect: CGFloat { return kind == .piks ? 522.0 / 344.0 : 1 }
-    private var height: CGFloat { return width / aspect }
+    /// Alle Figuren sind 240×240 (Piks in Seitenansicht, die anderen von vorn).
+    private var height: CGFloat { return width }
     private var seed: Int {
         return kind.animationSeed
     }
@@ -125,11 +124,7 @@ enum MascotMotion {
         return "\(kind.artPrefix)-\(m.rawValue)"
     }
 
-    @ViewBuilder private func figure(at date: Date?) -> some View {
-        if kind == .piks { piksFigure(at: date) } else { castFigure(at: date) }
-    }
-
-    private func castFigure(at date: Date?) -> some View {
+    private func figure(at date: Date?) -> some View {
         let t = date.map { $0.timeIntervalSince(moodStart) } ?? 100
         let tg = date.map { $0.timeIntervalSince(born) } ?? 0
         let moving = date != nil
@@ -322,7 +317,15 @@ enum MascotMotion {
         let joyful = mood == .happy || mood == .cheer
         switch kind {
         case .piks:
-            break
+            parts["ear"] = SVGPartState(rotate: twitch + perk, origin: pivot("ear"))
+            // Stacheln: atmen mit, sträuben sich beim Blitz, wackeln vor Freude, liegen an, wenn er traurig ist
+            var sc = 1 + 0.03 * MascotMotion.wave(tg, 3.1)
+            var rot = 0.0
+            if mood == .zap { sc = Int(tg / 0.07) % 2 == 0 ? 1.08 : 1.14 }
+            if joyful { rot = 3 * sin(tg * 2 * Double.pi / 0.3) }
+            if mood == .sad { sc = 0.97 }
+            if listening { sc *= 1.03 }
+            parts["spikes"] = SVGPartState(rotate: rot, scaleX: sc, scaleY: sc, origin: pivot("spikes"))
         case .flitz:
             let cr = MascotMotion.irregular(tg, seed: seed + 13, min: 2.6, max: 4.2)
             var crest = cr.since < 0.4 ? MascotMotion.kf(cr.since / 0.4, [(0, 0), (0.3, -10), (0.7, 7), (1, 0)]) : 0
@@ -422,128 +425,5 @@ enum MascotMotion {
         default:
             break
         }
-    }
-}
-
-// ============================================================================
-// Piks: Original-Igel aus der HTML-Version (Ebenen pk-feet, pk-head, pk-body = Stacheln, pk-face,
-// ey-open/ey-closed/ey-happy, mo-smile/mo-open/mo-sad/mo-o, blush, tear, pk-brow, brow-sad).
-// Bewegung wie vorher, dazu unregelmäßiges Blinzeln, Sprechen im Silbentakt und atmende Stacheln.
-// ============================================================================
-
-extension MascotView {
-    fileprivate func piksFigure(at date: Date?) -> some View {
-        let t = date.map { $0.timeIntervalSince(moodStart) } ?? 100
-        let tg = date.map { $0.timeIntervalSince(born) } ?? 0
-        let moving = date != nil
-        var blinking = false
-        if moving && autoBlink && (mood == .idle || mood == .think || mood == .sad) {
-            let b = MascotMotion.irregular(tg, seed: 11, min: 2.4, max: 4.6)
-            let double = MascotMotion.rand(b.index, 14) < 0.25
-            blinking = b.since < 0.12 || (double && b.since > 0.22 && b.since < 0.33)
-        }
-        let name = "piks-\((blinking ? MascotMood.blink : mood).rawValue)"
-        let pose = piksPose(t: t, tg: tg, moving: moving)
-        var parts = moving ? piksPartStates(t: t, tg: tg) : [:]
-        var openMouth = false
-        if moving && talking && mood != .happy && mood != .cheer {
-            openMouth = MascotMotion.rand(Int(tg / 0.11), 22) > 0.38
-            if openMouth {
-                parts["mo-smile"] = SVGPartState.hiddenPart
-                parts["mo-o"] = SVGPartState.hiddenPart
-                parts["mo-sad"] = SVGPartState.hiddenPart
-            }
-        }
-        let anchor = UnitPoint(x: 0.5, y: 0.96)
-        return ZStack {
-            SVGView(name: name, parts: parts, bleed: 0.22)
-            if openMouth {
-                SVGView(name: "piks-happy", parts: [:], only: ["mo-open"], bleed: 0.22)
-            }
-        }
-        .scaleEffect(x: pose.sx, y: pose.sy, anchor: anchor)
-        .rotationEffect(.degrees(pose.rotate), anchor: anchor)
-        .offset(x: pose.dx, y: pose.dy)
-    }
-
-    fileprivate func piksPose(t: Double, tg: Double, moving: Bool) -> MascotPose {
-        var p = MascotPose()
-        guard moving else { return p }
-        switch mood {
-        case .happy: p = MascotMotion.hop(t, duration: 0.6, count: 1, height: height)
-        case .cheer:
-            if t < 3 * 0.7 {
-                p = MascotMotion.hop(t, duration: 0.7, count: 3, height: height)
-            } else {
-                let u = (t - 2.1).truncatingRemainder(dividingBy: 1.4)
-                p = MascotMotion.hop(u, duration: 0.55, count: 1, height: height * 0.6)
-            }
-        case .sad:
-            let k = MascotMotion.ease(t / 0.5)
-            p.sx = CGFloat(1 + 0.02 * k)
-            p.sy = CGFloat(1 - 0.03 * k)
-        case .think: p.rotate = -2
-        case .sleep:
-            let w = MascotMotion.wave(tg, 3.6)
-            p.sx = CGFloat(1 + 0.012 * w)
-            p.sy = CGFloat(1 - 0.016 * w)
-        case .zap:
-            let u = tg.truncatingRemainder(dividingBy: 0.52) / 0.52
-            p.dy = CGFloat(MascotMotion.kf(u, [(0, 0), (0.38, -0.10 * Double(height)), (0.7, 0), (1, 0)]))
-            p.sx = CGFloat(MascotMotion.kf(u, [(0, 1), (0.38, 0.97), (0.7, 1.05), (1, 1)]))
-            p.sy = CGFloat(MascotMotion.kf(u, [(0, 1), (0.38, 1.05), (0.7, 0.95), (1, 1)]))
-        default: break
-        }
-        if t < 0.35 && mood != .happy && mood != .cheer {
-            let k = MascotMotion.kf(t / 0.35, [(0, 0.95), (0.55, 1.03), (1, 1)])
-            p.sx *= CGFloat(k)
-            p.sy *= CGFloat(2 - k)
-        }
-        return p
-    }
-
-    fileprivate func piksPartStates(t: Double, tg: Double) -> [String: SVGPartState] {
-        var parts: [String: SVGPartState] = [:]
-        // Stacheln atmen (Schlaf tiefer)
-        let w = MascotMotion.wave(tg, mood == .sleep ? 3.8 : 3.4)
-        let depth = mood == .sleep ? 0.035 : 0.022
-        parts["pk-body"] = SVGPartState(scaleX: 1 + 0.55 * depth * w, scaleY: 1 + depth * w, origin: .box(0.5, 1.0))
-        if mood == .happy || mood == .cheer {
-            let k = sin(tg * 2 * Double.pi / 0.32)
-            parts["pk-body"] = SVGPartState(rotate: 2.2 * k, scaleX: 1.02, scaleY: 1.04, origin: .box(0.55, 1.0))
-        }
-        if mood == .sad {
-            parts["pk-body"] = SVGPartState(scaleX: 0.98, scaleY: 0.95, origin: .box(0.5, 1.0))
-        }
-        if talking {
-            let k = MascotMotion.wave(tg, 0.72)
-            parts["pk-body"] = SVGPartState(dy: -6 * k, scaleX: 1 + 0.012 * k, scaleY: 1 + 0.012 * k, origin: .box(0.5, 1.0))
-            parts["pk-head"] = SVGPartState(dy: -2 * MascotMotion.wave(tg, 0.31), rotate: -1.5 * sin(tg * 2 * Double.pi / 0.62), origin: .box(0.3, 1.0))
-            parts["pk-face"] = parts["pk-head"]
-        }
-        if listening {
-            let k = MascotMotion.wave(tg, 2.4)
-            parts["pk-head"] = SVGPartState(dy: -2 * k, rotate: -4.5 * k, origin: .box(0.5, 1.0))
-            parts["pk-face"] = parts["pk-head"]
-        }
-        if mood == .zap {
-            let on = Int(tg / 0.09) % 2 == 0
-            parts["pk-body"] = SVGPartState(dx: on ? 0 : 3, dy: on ? 0 : -4, scaleX: on ? 1.05 : 1.09, scaleY: on ? 1.15 : 1.22, skewX: on ? -5 : -8, origin: .box(0.72, 1.0))
-            let h = MascotMotion.wave(tg, 0.9)
-            parts["pk-head"] = SVGPartState(dy: -4 * h, rotate: -2 - 7 * h, origin: .box(0.15, 0.85))
-            parts["pk-face"] = parts["pk-head"]
-            let f = Int(tg / 0.125) % 2 == 0
-            parts["pk-feet"] = SVGPartState(dx: f ? 0 : 8, rotate: f ? 0 : 4, origin: .box(0.5, 0))
-            parts["ey-open"] = SVGPartState(scaleX: 1.3, scaleY: 1.3, origin: .box(0.5, 0.5))
-        }
-        if mood == .idle {
-            // ab und zu ein kleines Trippeln mit den Füßen
-            let st = MascotMotion.irregular(tg, seed: 31, min: 5, max: 9)
-            if st.since < 0.5 {
-                let f = Int(st.since / 0.125) % 2 == 0
-                parts["pk-feet"] = SVGPartState(dx: f ? 0 : 5, rotate: f ? 0 : 3, origin: .box(0.5, 0))
-            }
-        }
-        return parts
     }
 }

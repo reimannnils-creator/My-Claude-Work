@@ -17,6 +17,7 @@ import SwiftUI
     @State private var confetti = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sharePayload: SharePayload? = nil
+    @State private var swoosh = false
 
     private var accuracy: Int {
         return result.total > 0 ? Int((Double(result.correct) / Double(result.total) * 100).rounded()) : 0
@@ -151,6 +152,11 @@ import SwiftUI
                 .frame(maxWidth: .infinity)
             }
             ConfettiView(trigger: confetti, count: result.perfect ? 110 : 64)
+            if swoosh {
+                PerfectSwooshView()
+                    .transition(.opacity)
+                    .zIndex(20)
+            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 8) {
@@ -167,6 +173,17 @@ import SwiftUI
             if !shown {
                 shown = true
                 services.feedback.play(result.perfect ? .levelUp : .win)
+                if result.perfect && !reduceMotion && launch.mode != .focus {
+                    // Fehlerfrei: erst das Band mit Piks quer durchs Bild, dann der Abschluss
+                    swoosh = true
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 1_900_000_000)
+                        withAnimation(.easeOut(duration: 0.35)) { swoosh = false }
+                        confetti += 1
+                        withAnimation(.settle) { pop = true }
+                    }
+                    return
+                }
                 confetti += 1
                 withAnimation(.settle) { pop = true }
                 // Fehlerfrei bekommt eine zweite Welle: große Momente dürfen groß sein.
@@ -197,9 +214,12 @@ import SwiftUI
                 RoundedRectangle(cornerRadius: 20, style: .continuous).fill(tint)
             }
         )
-        .scaleEffect(pop || reduceMotion ? 1 : 0.6)
+        // fällt von oben ein, kippt, prallt auf und wippt nach (nacheinander)
+        .offset(y: pop || reduceMotion ? 0 : -54)
+        .rotationEffect(.degrees(pop || reduceMotion ? 0 : (order % 2 == 0 ? -9 : 9)))
+        .scaleEffect(pop || reduceMotion ? 1 : 0.55)
         .opacity(pop || reduceMotion ? 1 : 0)
-        .animation(.spring(response: 0.42, dampingFraction: 0.62).delay(0.25 + Double(order) * 0.09), value: pop)
+        .animation(.spring(response: 0.5, dampingFraction: 0.5).delay(0.3 + Double(order) * 0.16), value: pop)
         .accessibilityElement(children: .combine)
     }
 

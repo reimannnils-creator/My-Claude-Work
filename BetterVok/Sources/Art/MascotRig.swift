@@ -1,15 +1,24 @@
 import CoreGraphics
 
 // ============================================================================
-// Drehpunkte der Figuren-Teile (viewBox 240×240). ERZEUGT von tools/art/characters_v4.py + make_rig_swift.py, nicht von Hand ändern.
-// Piks ist die Original-Zeichnung (522×344) und nutzt Kasten-Drehpunkte in MascotView.
+// Drehpunkte der Figuren-Teile (viewBox 240×240). ERZEUGT von tools/art/characters_v5.py + make_rig_swift.py, nicht von Hand ändern.
 // ============================================================================
 
 enum MascotRig {
     static func pivot(_ kind: CharacterKind, _ part: String) -> CGPoint {
         switch kind {
         case .piks:
-            return CGPoint(x: 120, y: 120)
+            switch part {
+            case "arm-l": return CGPoint(x: 154, y: 176)
+            case "arm-r": return CGPoint(x: 174, y: 188)
+            case "body": return CGPoint(x: 128, y: 216)
+            case "ear": return CGPoint(x: 152, y: 110)
+            case "feet": return CGPoint(x: 132, y: 216)
+            case "head": return CGPoint(x: 160, y: 176)
+            case "pupils": return CGPoint(x: 178, y: 123)
+            case "spikes": return CGPoint(x: 118, y: 196)
+            default: return CGPoint(x: 120, y: 120)
+            }
         case .flitz:
             switch part {
             case "body": return CGPoint(x: 120, y: 214)

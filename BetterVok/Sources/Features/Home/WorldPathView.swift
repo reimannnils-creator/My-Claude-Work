@@ -201,7 +201,7 @@ struct WorldUnitGroup: Identifiable {
                 NodePopover(step: step, theme: theme, onStart: { popStepID = nil; onStart(step) }, onEdit: { popStepID = nil; onEdit(step) })
                     .frame(maxWidth: min(340, width - 28))
                     .offset(x: max(-(width / 2 - 180), min(width / 2 - 180, x)), y: Self.rowH * 0.5 + 72)
-                    .transition(.scale(scale: 0.7, anchor: .top).combined(with: .opacity))
+                    .transition(.scale(scale: 0.15, anchor: .top).combined(with: .opacity))
             }
         }
         .frame(width: width, height: Self.rowH)
@@ -586,15 +586,21 @@ struct Triangle: Shape {
                 }
             }
             Button(action: onStart) {
-                Text("\(step.done ? "Wiederholen" : (step.test ? "Test starten" : "Los geht’s")) · +\(xp) XP")
-                    .bvFont(18, .heavy).foregroundStyle(theme.scD)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.55)).offset(y: 4)
-                            RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white)
-                        }
-                    )
+                HStack(spacing: 6) {
+                    Text(step.done ? "Wiederholen" : (step.test ? "Test starten" : "Anfangen"))
+                    ArtIcon.il("bolt", 20)
+                    Text("\(xp) XP")
+                }
+                .bvFont(17, .black).textCase(.uppercase).tracking(0.8)
+                .foregroundStyle(store.boostActive ? Theme.purpleInk : theme.ink)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.55)).offset(y: 4)
+                        RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white)
+                            .shineSweep(true, period: 2.4, opacity: 0.9)
+                    }
+                )
             }
             .buttonStyle(NodePressStyle())
             Button(action: onEdit) {
@@ -608,12 +614,16 @@ struct Triangle: Shape {
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 6)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(theme.scD))
+        .background(
+            ZStack {
+                RoundedRectangle(cornerRadius: 20, style: .continuous).fill(store.boostActive ? Theme.purpleD : theme.scD).offset(y: Theme.lipH)
+                RoundedRectangle(cornerRadius: 20, style: .continuous).fill(store.boostActive ? Theme.purple : theme.sc)
+            }
+        )
         .overlay(alignment: .top) {
-            RoundedRectangle(cornerRadius: 4, style: .continuous).fill(theme.scD)
+            RoundedRectangle(cornerRadius: 4, style: .continuous).fill(store.boostActive ? Theme.purple : theme.sc)
                 .frame(width: 18, height: 18).rotationEffect(.degrees(45)).offset(y: -8)
         }
-        .shadow(color: theme.scD.opacity(0.45), radius: 16, x: 0, y: 12)
         .accessibilityElement(children: .contain)
     }
 }

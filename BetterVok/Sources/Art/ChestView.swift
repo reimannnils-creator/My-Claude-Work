@@ -1,7 +1,8 @@
 import SwiftUI
 
 // ============================================================================
-// Truhe (art.js chestSvg, glanz.css .chest): 4 Seltenheiten, Deckel mit lidpop, Innenleben, Glühen, Funkeln, Naht.
+// Truhe v5 (tools/art/chest_v5.py): 3D in 3/4-Ansicht, 4 Seltenheiten, Deckel fliegt beim Öffnen hoch und federt nach,
+// Innenleben glüht, Funkeln, Naht blitzt beim Aufbrechen.
 // Die Innenseite (ch-in) ist im Export nicht enthalten und wird hier nativ als Zusatzzeichnung nach „ch-base“ gemalt.
 // ============================================================================
 
@@ -31,7 +32,7 @@ enum ChestMode {
     private var needsClock: Bool {
         if reduceMotion { return false }
         if mode == .ready || mode == .closed || shaking || idleShake || glow { return true }
-        if mode == .open, let s = openStart, Date().timeIntervalSince(s) < 1.0 { return true }
+        if mode == .open, let s = openStart, Date().timeIntervalSince(s) < 1.2 { return true }
         return false
     }
 
@@ -62,16 +63,17 @@ enum ChestMode {
         // Deckel
         if mode == .open {
             let since = openStart.map { date.timeIntervalSince($0) } ?? 100
-            let u = reduceMotion ? 1 : Motion.clamp01(since / 0.75)
+            let u = reduceMotion ? 1 : Motion.clamp01(since / 0.9)
             var dx = 0.0
             var dy = 0.0
             var rot = 0.0
-            if u < 0.45 {
-                let k = Motion.pop(u / 0.45)
-                dx = 0; dy = -52 * k; rot = 14 * k
+            // Deckel fliegt hoch, dreht sich, fällt zurück und federt in der offenen Lage nach
+            if u < 0.38 {
+                let k = Motion.pop(u / 0.38)
+                dx = -3 * k; dy = -78 * k; rot = 24 * k
             } else {
-                let k = Motion.pop((u - 0.45) / 0.55)
-                dx = 2 * k; dy = -52 + 26 * k; rot = 14 - 7 * k
+                let k = Motion.pop((u - 0.38) / 0.62)
+                dx = -3 + 5 * k; dy = -78 + 48 * k; rot = 24 - 11 * k
             }
             parts["ch-lid"] = SVGPartState(dx: dx, dy: dy, rotate: rot, origin: .point(CGPoint(x: 98, y: 52)))
         }

@@ -2,7 +2,7 @@ import SwiftUI
 
 // ============================================================================
 // Lichtstrahl-Feier (v3): eigener Vollbild-Moment, wenn eine Truhe ×1,5 XP auf Zeit schenkt.
-// Warmes Licht von oben, aufsteigende Lichtkugeln mit Blitzen, große Zahl „×1,5“, ein klarer Satz, ein Knopf.
+// v5 lila wie der Lichtstrahl im Laden und am Weg. Licht von oben, aufsteigende Lichtkugeln mit Blitzen, große Zahl „×1,5“, ein klarer Satz, ein Knopf.
 // ============================================================================
 
 @MainActor struct BoostCelebrationView: View {
@@ -15,7 +15,7 @@ import SwiftUI
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: 0xFFB347), Color(hex: 0xF07A2A), Color(hex: 0xC4502A)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Color(hex: 0xB07CF5), Color(hex: 0x8E52E6), Color(hex: 0x6A33C2)], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
             // Lichtkegel von oben
             RadialGradient(colors: [Color.white.opacity(0.55), Color.white.opacity(0)], center: UnitPoint(x: 0.5, y: 0), startRadius: 10, endRadius: 520)
@@ -30,10 +30,10 @@ import SwiftUI
                         .scaleEffect(shown || reduceMotion ? 1 : 0.4)
                         .rotationEffect(.degrees(shown ? 0 : -25))
                 }
-                BubbleText(text: "×1,5", size: 64, fill: .white, stroke: Color(hex: 0xE07A12), deep: Color(hex: 0xA34A0C))
+                BubbleText(text: "×1,5", size: 64, fill: .white, stroke: Color(hex: 0x8E52E6), deep: Color(hex: 0x4E2296))
                     .scaleEffect(shown || reduceMotion ? 1 : 1.8)
                     .opacity(shown ? 1 : 0)
-                (Text("Lichtstrahl! In den nächsten ") + Text("\(minutes) Minuten").foregroundColor(Color(hex: 0xFFF3B0)) + Text(" zählen deine XP anderthalbfach."))
+                (Text("Lichtstrahl! In den nächsten ") + Text("\(minutes) Minuten").foregroundColor(Color(hex: 0xFFD84A)) + Text(" zählen deine XP anderthalbfach."))
                     .bvFont(20, .heavy).foregroundStyle(.white).multilineTextAlignment(.center)
                     .frame(maxWidth: 460)
                     .opacity(shown ? 1 : 0)

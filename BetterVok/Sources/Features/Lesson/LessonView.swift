@@ -26,6 +26,9 @@ import SwiftUI
     @State private var showFuchs = false
     @State private var showWhy = false
     @State private var stampCombo: Int? = nil
+    @State private var peekText: String? = nil
+    @State private var didPeekRetry = false
+    @State private var cheerWord: String? = nil
 
     var body: some View {
         ZStack {
@@ -44,6 +47,19 @@ import SwiftUI
                     .zIndex(10)
                     .allowsHitTesting(false)
             }
+            if let p = peekText {
+                PeekInView(text: p)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+                    .zIndex(11)
+                    .allowsHitTesting(false)
+            }
+            if let w = cheerWord {
+                CheerWordOverlay(word: w)
+                    .id(w)
+                    .transition(.opacity)
+                    .zIndex(12)
+                    .allowsHitTesting(false)
+            }
         }
         .onAppear {
             services.speech.rate = store.profile.speechRate
@@ -52,6 +68,15 @@ import SwiftUI
         .onChange(of: session.current?.id) { _, _ in
             draft.reset()
             autoSpeakIfNeeded()
+            // Vor der ersten Fehler-Wiederholung schaut Piks vom Rand herein
+            if session.current?.retry == true && !didPeekRetry {
+                didPeekRetry = true
+                withAnimation(.spring(response: 0.5, dampingFraction: 0.68)) { peekText = "Jetzt verbessern wir die Aufgaben, bei denen du Fehler hattest!" }
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 2_600_000_000)
+                    withAnimation(.easeIn(duration: 0.3)) { peekText = nil }
+                }
+            }
         }
         .onChange(of: session.isFinished) { _, done in
             if done && !finishCalled {
@@ -75,6 +100,16 @@ import SwiftUI
                     Task { @MainActor in
                         try? await Task.sleep(nanoseconds: fb.comboNow % 10 == 0 ? 2_600_000_000 : 1_650_000_000)
                         withAnimation(.easeOut(duration: 0.3)) { if stampCombo == fb.comboNow { stampCombo = nil } }
+                    }
+                }
+                if fb.comboNow == 3 || (fb.comboNow > 5 && fb.comboNow % 5 == 3) {
+                    let words = ["Unglaublich!", "Stark!", "Du bist on fire!", "Weiter so!", "Spitze!"]
+                    let w = words[(fb.comboNow / 5) % words.count]
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 250_000_000)
+                        withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { cheerWord = w }
+                        try? await Task.sleep(nanoseconds: 1_500_000_000)
+                        withAnimation(.easeIn(duration: 0.25)) { if cheerWord == w { cheerWord = nil } }
                     }
                 }
             case .typo: services.feedback.play(.correct)
@@ -137,7 +172,27 @@ import SwiftUI
                 }
                 .buttonStyle(PressableStyle(scale: 0.9))
                 .accessibilityLabel("Lektion schließen")
-                BVProgressBar(value: session.progress, tint: session.combo >= 5 ? Theme.flame : Theme.greenB, height: 16)
+                // Balken: grün, ab 5 richtigen in Folge Verlauf türkis → blau; das Combo-Etikett reitet auf der Spitze
+                BVProgressBar(value: session.progress,
+                              tint: session.combo >= 5 ? Color(hex: 0x3EE6D3) : Theme.greenB,
+                              height: 16,
+                              tint2: session.combo >= 5 ? Theme.blue : nil)
+                    .overlay(alignment: .topLeading) {
+                        GeometryReader { geo in
+                            if session.combo >= 2 {
+                                HStack(spacing: 3) {
+                                    BoltView(height: 14)
+                                    Text("Combo ×\(session.combo)").bvFont(12, .black, relativeTo: .caption2)
+                                        .textCase(.uppercase).tracking(0.5)
+                                        .foregroundStyle(session.combo >= 5 ? Theme.blueInk : Theme.greenInk)
+                                        .contentTransition(.numericText(value: Double(session.combo)))
+                                }
+                                .fixedSize()
+                                .position(x: max(44, min(geo.size.width - 44, geo.size.width * CGFloat(Motion.clamp01(session.progress)))), y: -12)
+                                .transition(.scale(scale: 0.3, anchor: .bottom).combined(with: .opacity))
+                            }
+                        }
+                    }
                     .accessibilityLabel("Fortschritt der Lektion")
                 HStack(spacing: 4) {
                     ArtIcon.il("heart", 26)
@@ -151,19 +206,13 @@ import SwiftUI
                 FocusTimerPill(session: session)
             }
             if session.combo >= 2 {
-                HStack(spacing: 4) {
-                    BoltView(height: 18)
-                    Text("\(session.combo) richtig in Folge").bvFont(14, .black, relativeTo: .footnote)
-                        .textCase(.uppercase).tracking(0.6)
-                        .foregroundStyle(session.combo >= 5 ? Theme.orangeInk : Theme.blueInk)
-                }
-                .padding(.horizontal, 12).padding(.vertical, 4)
-                .transition(.scale.combined(with: .opacity))
-                .accessibilityLabel("Combo: \(session.combo) richtige in Folge")
+                Color.clear.frame(height: 1)
+                    .accessibilityElement()
+                    .accessibilityLabel("Combo: \(session.combo) richtige in Folge")
             }
         }
         .padding(.horizontal, 14)
-        .padding(.top, 4)
+        .padding(.top, 18)
         .frame(maxWidth: 640)
         .frame(maxWidth: .infinity)
         .animation(.spring(response: 0.35, dampingFraction: 0.7), value: session.combo)
