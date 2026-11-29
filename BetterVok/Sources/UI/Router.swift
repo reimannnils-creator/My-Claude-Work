@@ -21,7 +21,7 @@ enum MainTab: String, CaseIterable, Identifiable {
     /// il-Symbol (Liga zeigt das Emblem der aktuellen Liga).
     var icon: String {
         switch self {
-        case .learn: return "signpost"
+        case .learn: return "home"
         case .practice: return "target"
         case .league: return "cup"
         case .quests: return "chest"

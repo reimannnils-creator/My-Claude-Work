@@ -431,15 +431,16 @@ struct ChestPalette {
     let bg2: Color
 
     static func of(_ r: ChestRarity) -> ChestPalette {
+        // v6: Farben der Truhen aus tools/art/chest_v6.py; bg1/bg2 = Grund des Truhen-Bildschirms (oben hell, unten satt).
         switch r {
         case .wald:
-            return ChestPalette(body1: Color(hex: 0xC4844A), body2: Color(hex: 0x8D5425), ink: Color(hex: 0x5C3414), inside: Color(hex: 0x3D230E), glow: Color(hex: 0xFFE3A1), bg1: Color(hex: 0xF6E3BF), bg2: Color(hex: 0xE2B77A))
+            return ChestPalette(body1: Color(hex: 0xCE7C04), body2: Color(hex: 0xB66D00), ink: Color(hex: 0xCD7900), inside: Color(hex: 0x5C3000), glow: Color(hex: 0xFFE3A1), bg1: Color(hex: 0xFFF0D6), bg2: Color(hex: 0xF7C77E))
         case .selten:
-            return ChestPalette(body1: Color(hex: 0x4AA8F5), body2: Color(hex: 0x1F6CCF), ink: Color(hex: 0x164A92), inside: Color(hex: 0x0F2F62), glow: Color(hex: 0xD9F1FF), bg1: Color(hex: 0xBFE6FF), bg2: Color(hex: 0x5FB4F5))
+            return ChestPalette(body1: Color(hex: 0x1CB0F6), body2: Color(hex: 0x1899D6), ink: Color(hex: 0x1899D6), inside: Color(hex: 0x0B4A78), glow: Color(hex: 0xDDF4FF), bg1: Color(hex: 0xDDF4FF), bg2: Color(hex: 0x56C7FF))
         case .episch:
-            return ChestPalette(body1: Color(hex: 0xA874F2), body2: Color(hex: 0x6A3BCC), ink: Color(hex: 0x43208F), inside: Color(hex: 0x2A145E), glow: Color(hex: 0xF1E2FF), bg1: Color(hex: 0xE4D3FF), bg2: Color(hex: 0x9D70F0))
+            return ChestPalette(body1: Color(hex: 0x9069CD), body2: Color(hex: 0x6F4EA1), ink: Color(hex: 0x6F4EA1), inside: Color(hex: 0x2E1C52), glow: Color(hex: 0xF5E4FF), bg1: Color(hex: 0xF0E3FF), bg2: Color(hex: 0xB593EE))
         case .mega:
-            return ChestPalette(body1: Color(hex: 0xFF6150), body2: Color(hex: 0xCF2430), ink: Color(hex: 0x86131F), inside: Color(hex: 0x4D0A12), glow: Color(hex: 0xFFF0C2), bg1: Color(hex: 0xFFD9C2), bg2: Color(hex: 0xFF7A55))
+            return ChestPalette(body1: Color(hex: 0xFF4B4B), body2: Color(hex: 0xEA2B2B), ink: Color(hex: 0xEA2B2B), inside: Color(hex: 0x5E0B12), glow: Color(hex: 0xFFF0C2), bg1: Color(hex: 0xFFE3E3), bg2: Color(hex: 0xFF7878))
         }
     }
 }

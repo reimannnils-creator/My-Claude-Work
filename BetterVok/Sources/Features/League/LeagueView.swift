@@ -26,8 +26,6 @@ import SwiftUI
                 BVSegmented(options: [(value: BoardKind.league, title: "Liga"), (value: BoardKind.serie, title: "Serie"), (value: BoardKind.xp, title: "Gesamt")], selection: $board)
                 Text(subtitle(topTier: topTier, bottomTier: bottomTier)).bvFont(15, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                if isLeague && !topTier { zone(up: true, text: "Aufstieg: Plätze 1 bis 10") }
-                if rows.count >= 3 { podium(rows) }
                 list(rows, topTier: topTier, bottomTier: bottomTier)
                 note
             }
@@ -53,101 +51,93 @@ import SwiftUI
     private func head(rows: [LeagueRow], myIndex: Int, tier: Int) -> some View {
         let name = store.tiers.indices.contains(tier) ? store.tiers[tier].name : ""
         let d = store.daysLeftWeek
-        return HStack(spacing: 14) {
+        return VStack(spacing: 6) {
             Button { ladder = true } label: {
-                ArtIcon.tier(tier, 64).frame(width: 76, height: 84).contentShape(Rectangle())
+                ArtIcon.tier(tier, 96).frame(width: 110, height: 110).contentShape(Rectangle())
             }
             .buttonStyle(PressableStyle(scale: 0.94))
             .accessibilityLabel("Alle Ligen ansehen, deine Liga: \(name)")
-            VStack(alignment: .leading, spacing: 3) {
-                Text("\(name)-Liga").bvDisplay(28, relativeTo: .title).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
-                Text("Platz \(myIndex + 1) von \(rows.count) · \(Fmt.n(store.leagueXP)) XP").bvFont(15, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
-                HStack(spacing: 4) {
-                    ArtIcon.ic("clock", 15, tint: Theme.orangeInk)
-                    Text("Noch \(Fmt.plural(d, "Tag", "Tage"))").bvFont(13, .heavy, relativeTo: .footnote).foregroundStyle(Theme.orangeInk)
-                }
-            }
-            Spacer(minLength: 0)
+            Text("\(name)-Liga").bvFont(24, .black, relativeTo: .title).foregroundStyle(Theme.eel).accessibilityAddTraits(.isHeader)
+            Text("Platz \(myIndex + 1) von \(rows.count) · \(Fmt.n(store.leagueXP)) XP").bvFont(17, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
+            Text("Noch \(Fmt.plural(d, "Tag", "Tage"))").bvFont(17, .black, relativeTo: .subheadline).foregroundStyle(Theme.redD)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: Zonen
 
+    /// Trenner wie Referenz 7510: „⬆ AUFSTIEGSZONE ⬆“ fett 17 pt grün (Abstieg rot), mittig zwischen den Plätzen.
     private func zone(up: Bool, text: String) -> some View {
-        HStack(spacing: 6) {
-            ArtIcon.ic(up ? "up" : "down", 16, tint: up ? Theme.greenInk : Theme.redInk)
-            Text(text).bvFont(13, .heavy, relativeTo: .footnote).foregroundStyle(up ? Theme.greenInk : Theme.redInk)
-            Spacer(minLength: 0)
+        HStack(spacing: 8) {
+            ArtIcon.ic(up ? "up" : "down", 16, tint: up ? Theme.greenInk : Theme.redD)
+            Text(text.uppercased()).bvFont(17, .black, relativeTo: .footnote).tracking(0.4).foregroundStyle(up ? Theme.greenInk : Theme.redD)
+            ArtIcon.ic(up ? "up" : "down", 16, tint: up ? Theme.greenInk : Theme.redD)
         }
-        .padding(.horizontal, 12).padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(up ? Theme.greenL : Theme.redL))
+        .frame(maxWidth: .infinity, minHeight: 44)
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: Podium
-
-    private func podium(_ rows: [LeagueRow]) -> some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            podiumSlot(rows[1], place: 2, height: 64, color: Theme.hare)
-            podiumSlot(rows[0], place: 1, height: 92, color: Theme.gold)
-            podiumSlot(rows[2], place: 3, height: 48, color: Theme.woodD)
-        }
-        .padding(.top, 6)
-        .accessibilityElement(children: .contain)
-    }
-
-    private func podiumSlot(_ r: LeagueRow, place: Int, height: CGFloat, color: Color) -> some View {
-        VStack(spacing: 4) {
-            if place == 1 { ArtIcon.il("crown", 26) } else { Color.clear.frame(height: 26) }
-            ArtIcon.avatar(r.avatar, place == 1 ? 56 : 46)
-            Text(displayName(r)).bvFont(14, .heavy, relativeTo: .footnote).foregroundStyle(r.me ? Theme.greenInk : Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
-            Text("\(Fmt.n(r.xp)) \(unit)").bvFont(12, .bold, relativeTo: .caption).foregroundStyle(Theme.wolf).lineLimit(1)
-            Text("\(place)").bvDisplay(24).foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: height)
-                .background(UnevenRoundedRectangle(topLeadingRadius: 14, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 14, style: .continuous).fill(color))
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 6)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(r.me ? Theme.greenL.opacity(0.7) : Color.clear))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Platz \(place): \(displayName(r)), \(Fmt.n(r.xp)) \(unit)")
-    }
-
-    private func displayName(_ r: LeagueRow) -> String { return r.name + (r.me && r.name != "Du" ? " (du)" : "") }
-
-    // MARK: Liste
+    // MARK: Tabelle
 
     private func list(_ rows: [LeagueRow], topTier: Bool, bottomTier: Bool) -> some View {
         VStack(spacing: 0) {
-            ForEach(3..<max(3, rows.count), id: \.self) { i in
+            ForEach(rows.indices, id: \.self) { i in
                 let r = rows[i]
-                if isLeague && !bottomTier && i == 25 {
-                    zone(up: false, text: "Abstieg: Plätze 26 bis 30").padding(8)
+                if isLeague && !topTier && i == 10 && rows.count > 10 {
+                    zone(up: true, text: "Aufstiegszone")
+                }
+                if isLeague && !bottomTier && i == 25 && rows.count > 25 {
+                    zone(up: false, text: "Abstiegszone")
                 }
                 row(r, index: i, up: isLeague && !topTier && i < 10, down: isLeague && !bottomTier && i >= 25)
             }
         }
-        .bvCard()
+        .padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: Theme.rL, style: .continuous).strokeBorder(Theme.swan, lineWidth: Theme.border))
+    }
+
+    /// Farben der eigenen Zeile = Medaillenfarbe des Platzes (Referenz 7511), sonst Hellblau.
+    private func meColors(_ place: Int) -> (Color, Color) {
+        switch place {
+        case 1: return (Theme.goldL, Theme.goldInk)
+        case 2: return (Color(light: 0xE0EBF3, dark: 0x2B3A45), Color(light: 0x849FB5, dark: 0xB7CAD8))
+        case 3: return (Color(light: 0xFBDEC5, dark: 0x3D2E22), Color(light: 0xD7975D, dark: 0xE8B07D))
+        default: return (Theme.blueL, Theme.blue)
+        }
+    }
+
+    private func medal(_ place: Int) -> some View {
+        let c: (Color, Color) = place == 1 ? (Theme.gold, Theme.goldD) : (place == 2 ? (Color(hex: 0xC9D6E0), Color(hex: 0x849FB5)) : (Color(hex: 0xF0B888), Color(hex: 0xD7975D)))
+        return ZStack {
+            Circle().fill(c.1).offset(y: 2)
+            Circle().fill(c.0)
+            Text("\(place)").bvFont(15, .black).foregroundStyle(.white)
+        }
+        .frame(width: 30, height: 30)
     }
 
     private func row(_ r: LeagueRow, index: Int, up: Bool, down: Bool) -> some View {
-        HStack(spacing: 10) {
-            Text("\(index + 1)").bvFont(16, .heavy).foregroundStyle(up ? Theme.greenInk : (down ? Theme.redInk : Theme.wolf)).frame(width: 30)
-            ArtIcon.avatar(r.avatar, 38)
-            Text(displayName(r)).bvFont(16, .heavy).foregroundStyle(Theme.ink).lineLimit(1)
+        let place = index + 1
+        let mc = meColors(place)
+        return HStack(spacing: 14) {
+            Group {
+                if place <= 3 { medal(place) }
+                else { Text("\(place)").bvFont(17, .black).foregroundStyle(up ? Theme.greenInk : (down ? Theme.redD : Theme.label)) }
+            }
+            .frame(width: 32)
+            ArtIcon.avatar(r.avatar, 48)
+            Text(displayName(r)).bvFont(19, .black).foregroundStyle(r.me ? mc.1 : Theme.eel).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 6)
-            Text("\(Fmt.n(r.xp)) \(unit)").bvFont(15, .heavy).foregroundStyle(Theme.wolf).monospacedDigit()
+            Text("\(Fmt.n(r.xp)) \(unit)").bvFont(17, .bold).foregroundStyle(r.me ? mc.1 : Theme.label).monospacedDigit()
         }
-        .padding(.horizontal, 12)
-        .frame(minHeight: 54)
-        .background(r.me ? Theme.greenL : Color.clear)
-        .overlay(alignment: .leading) {
-            Rectangle().fill(up ? Theme.greenB : (down ? Theme.red : Color.clear)).frame(width: 4)
-        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 72)
+        .background(r.me ? mc.0 : Color.clear)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Platz \(index + 1): \(displayName(r)), \(Fmt.n(r.xp)) \(unit)" + (r.me ? ", das bist du" : ""))
+        .accessibilityLabel("Platz \(place): \(displayName(r)), \(Fmt.n(r.xp)) \(unit)" + (r.me ? ", das bist du" : ""))
     }
+
+    private func displayName(_ r: LeagueRow) -> String { return r.name + (r.me && r.name != "Du" ? " (du)" : "") }
 
     private var note: some View {
         HStack(alignment: .top, spacing: 8) {

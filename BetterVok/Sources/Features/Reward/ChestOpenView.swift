@@ -1,43 +1,17 @@
 import SwiftUI
 
 // ============================================================================
-// Truhe öffnen (reward.js openChest): Vollbild in der Farbe der Seltenheit, Strahlen, antippen → Wackeln → Deckel springt auf,
-// Funken, danach „+XP“ und ein Haufen Eicheln. Die XP sind beim Aufrufer schon vergeben (store.openChest); hier wird nur gezählt.
+// Truhe öffnen (v6, Ablauf wie Referenz 7381 → 7382 → 7383, eigene Waldtruhen):
+// 1) Vollbild in der Seltenheitsfarbe, oben „SELTEN“, unten „Zum Öffnen antippen!“, Truhe wippt, weiße Funkeln pulsieren.
+//    Gewöhnliche Holztruhe (Referenz 7514): weißer Grund, Titel in Holzfarbe.
+// 2) Antippen: Truhe duckt sich, springt hoch und streckt sich, der Schatten bleibt am Boden, der Deckel fliegt auf,
+//    Licht flutet von oben, zwei Lichtkegel, weiße Funkeln steigen.
+// 3) Inhalt auf Weiß: „+10 XP“ als Sticker-Schrift, Eichel-Häufchen auf grauer Bodenellipse, Pilze/Lichtstrahl darunter,
+//    Zähler oben rechts zählt mit Hüpfer hoch, „Weiter“ unten rechts.
+// Die XP sind beim Aufrufer schon vergeben (store.openChest) oder werden in `onOpened` vergeben; hier wird nur gezählt.
 // ============================================================================
 
-@MainActor struct RaysView: View {
-    var opacity: Double = 0.3
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { tl in
-            Canvas { ctx, size in
-                let t = tl.date.timeIntervalSinceReferenceDate
-                let rot = reduceMotion ? 0 : (t.truncatingRemainder(dividingBy: 22) / 22) * 360
-                let c = CGPoint(x: size.width / 2, y: size.height * 0.44)
-                let r = max(size.width, size.height)
-                var i = 0
-                while i < 18 {
-                    let a0 = Double(i) * 20 + rot
-                    var p = Path()
-                    p.move(to: c)
-                    p.addArc(center: c, radius: r, startAngle: .degrees(a0), endAngle: .degrees(a0 + 7), clockwise: false)
-                    p.closeSubpath()
-                    ctx.fill(p, with: .color(Color.white.opacity(0.34)))
-                    i += 1
-                }
-            }
-        }
-        .mask(
-            RadialGradient(colors: [Color.white, Color.white.opacity(0)], center: UnitPoint(x: 0.5, y: 0.44), startRadius: 10, endRadius: 520)
-        )
-        .opacity(opacity)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Haufen aus Eicheln mit Aufpoppen nacheinander.
+/// Haufen aus Eicheln (flach, ohne Schatten) auf grauer Bodenellipse; poppen nacheinander auf.
 @MainActor struct AcornPile: View {
     let count: Int
     @State private var pop = false
@@ -49,16 +23,15 @@ import SwiftUI
             let h = geo.size.height
             let size = w * 0.21
             ZStack {
-                Ellipse().fill(Color(red: 40 / 255, green: 20 / 255, blue: 60 / 255).opacity(0.16))
-                    .frame(width: w * 0.84, height: h * 0.2)
-                    .position(x: w / 2, y: h * 0.96)
+                Ellipse().fill(Theme.swan)
+                    .frame(width: w, height: h * 0.26)
+                    .position(x: w / 2, y: h * 0.87)
                 ForEach(0..<count, id: \.self) { i in
                     let pos = position(i, w: w, h: h, size: size)
                     AcornView(size: size)
-                        .shadow(color: Color(red: 90 / 255, green: 45 / 255, blue: 10 / 255).opacity(0.22), radius: 0, x: 0, y: 5)
                         .rotationEffect(.degrees(Double((i * 37) % 31) - 15))
-                        .scaleEffect(pop || reduceMotion ? 1 : 0.01)
-                        .animation(.spring(response: 0.45, dampingFraction: 0.55).delay(Double(i) * 0.07), value: pop)
+                        .scaleEffect(pop || reduceMotion ? 1 : 0.01, anchor: .bottom)
+                        .animation(.spring(response: 0.45, dampingFraction: 0.55).delay(0.15 + Double(i) * 0.07), value: pop)
                         .position(pos)
                 }
             }
@@ -81,7 +54,7 @@ import SwiftUI
         let step = size * 0.92
         let rowW = step * CGFloat(max(1, inRow) - 1)
         let x = w / 2 - rowW / 2 + CGFloat(idx) * step + CGFloat((i * 13) % 5) - 2
-        let y = h * 0.82 - CGFloat(row) * size * 0.62 - size / 2
+        let y = h * 0.84 - CGFloat(row) * size * 0.62 - size / 2
         return CGPoint(x: x, y: y)
     }
 }
@@ -93,87 +66,51 @@ import SwiftUI
     @EnvironmentObject private var router: AppRouter
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private enum Phase { case waiting, shaking, open, reward }
+    private enum Phase { case waiting, opening, open, reward }
     @State private var phase: Phase = .waiting
-    @State private var burst = 0
-    @State private var confetti = 0
     @State private var shownXP: Double = 0
     @State private var counterPulse = false
-    // v5: Quetschen/Strecken der Truhe, Funken aus der Öffnung, Eicheln fliegen zum Zähler
     @State private var sqX: CGFloat = 1
     @State private var sqY: CGFloat = 1
+    @State private var lift: CGFloat = 0          // Truhe springt hoch (pt)
+    @State private var light: Double = 0          // 0 … 1: Licht flutet von oben
+    @State private var cones: Double = 0          // Lichtkegel
     @State private var sparkStart: Date? = nil
-    @State private var flyStart: Date? = nil
     @State private var hintBob = false
 
     private var pal: ChestPalette { return ChestPalette.of(launch.rarity) }
+    /// Gewöhnliche Holztruhe steht auf Weiß (Referenz 7514), die anderen auf ihrer Farbe (7381).
+    private var onColor: Bool { return launch.rarity != .wald }
+    private var textColor: Color { return onColor ? .white : pal.ink }
+    private var groundShadow: Color { return onColor ? Color.black.opacity(0.08) : Color(hex: 0xE7E7E7) }
 
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                LinearGradient(colors: [pal.bg1, pal.bg2], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-                RaysView(opacity: phase == .open || phase == .reward ? 1 : 0.22).ignoresSafeArea()
-                twinkles(geo.size)
-
-                VStack {
-                    HStack {
-                        Spacer()
-                        HStack(spacing: 6) {
-                            AcornView(size: 28)
-                            CountingNumber(value: shownXP).bvFont(20, .heavy).foregroundStyle(Theme.goldInk)
-                        }
-                        .padding(.leading, 8).padding(.trailing, 14).padding(.vertical, 6)
-                        .background(Capsule().fill(Color.white.opacity(0.94)))
-                        .scaleEffect(counterPulse ? 1.25 : 1)
-                        .liftSmall()
-                        .accessibilityElement()
-                        .accessibilityLabel("XP gesamt: \(Int(shownXP))")
-                    }
-                    .padding(.horizontal, 16).padding(.top, 12)
-                    Spacer()
-                }
-
+                (onColor ? pal.bg2 : Theme.paper).ignoresSafeArea()
+                // Licht flutet von oben (Verlauf hell → Seltenheitsfarbe)
+                LinearGradient(colors: [pal.glow, pal.bg1, onColor ? pal.bg2 : Theme.paper], startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+                    .opacity(light)
                 if phase == .reward {
+                    Theme.paper.ignoresSafeArea().transition(.opacity)
                     rewardColumn(geo.size)
                 } else {
+                    twinkles(geo.size)
                     chestColumn(geo.size)
                 }
-
                 if let ss = sparkStart, phase != .reward {
-                    RisingSparkles(start: ss, origin: CGPoint(x: geo.size.width / 2, y: geo.size.height * 0.46),
-                                   width: min(geo.size.width * 0.5, 220), count: 16, color: .white)
-                }
-                if let fs = flyStart {
-                    FlyingItems(start: fs, from: CGPoint(x: geo.size.width / 2, y: geo.size.height * 0.46),
-                                to: CGPoint(x: geo.size.width - 64, y: 34), count: launch.rarity == .mega ? 10 : 7, size: 36) {
-                        AcornView(size: 34)
-                    }
-                }
-
-                BurstView(trigger: burst, count: 18, radius: 170)
-                ConfettiView(trigger: confetti)
-
-                if phase == .reward {
-                    VStack {
-                        Spacer()
-                        ChunkyButton(wide: true, action: {
-                            // Truhe mit Lichtstrahl: danach die eigene Feier (×1,5)
-                            if launch.extras.boostMinutes > 0 {
-                                let minutes = launch.extras.boostMinutes
-                                router.dismissCover()
-                                Task { @MainActor in
-                                    try? await Task.sleep(nanoseconds: 500_000_000)
-                                    router.present(.boost(minutes))
-                                }
-                            } else {
-                                router.dismissCover()
-                            }
-                        }, label: { Text("Weiter") })
-                            .frame(maxWidth: 420)
-                            .padding(.horizontal, 20).padding(.bottom, 12)
-                    }
+                    RisingSparkles(start: ss, origin: CGPoint(x: geo.size.width / 2, y: geo.size.height * 0.44),
+                                   width: min(geo.size.width * 0.4, 180), count: 14, color: .white, lifetime: 1.6)
+                        .allowsHitTesting(false)
                 }
             }
+        }
+        .overlay(alignment: .topTrailing) {
+            if phase == .reward { counter.padding(.horizontal, 20).padding(.top, 14).transition(.opacity) }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if phase == .reward { footer.transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
         .onAppear {
             shownXP = Double(max(0, launch.awarded ? store.xp - launch.xp : store.xp))
@@ -182,166 +119,216 @@ import SwiftUI
 
     // MARK: Teile
 
+    /// Weiße Rauten und 4-Zack-Funkeln, halbtransparent, pulsieren langsam (Referenz 7381).
     private func twinkles(_ size: CGSize) -> some View {
-        let spots: [(CGFloat, CGFloat, CGFloat)] = [(0.12, 0.16, 20), (0.80, 0.12, 26), (0.22, 0.62, 14), (0.86, 0.52, 20), (0.08, 0.40, 28), (0.68, 0.74, 16), (0.44, 0.09, 14), (0.30, 0.82, 22)]
+        let spots: [(CGFloat, CGFloat, CGFloat)] = [(0.18, 0.30, 22), (0.80, 0.26, 30), (0.26, 0.58, 14), (0.84, 0.56, 20),
+                                                     (0.12, 0.46, 30), (0.70, 0.70, 16), (0.40, 0.20, 14), (0.32, 0.74, 20)]
+        let color: Color = onColor ? .white : Theme.gold
         return ZStack {
             ForEach(spots.indices, id: \.self) { i in
-                TwinkleView(size: spots[i].2, color: .white, period: 2.6, delay: Double(i) * 0.33)
+                TwinkleView(size: spots[i].2, color: color.opacity(i % 3 == 0 ? 0.7 : 0.45), period: 2.8, delay: Double(i) * 0.33)
                     .position(x: size.width * spots[i].0, y: size.height * spots[i].1)
             }
         }
+        .opacity(phase == .waiting ? 1 : 0)
         .allowsHitTesting(false)
     }
 
     private func chestColumn(_ size: CGSize) -> some View {
-        let w = min(size.width * 0.66, 320)
+        let w = min(size.width * 0.62, 250)
         let open = phase == .open
-        return VStack(spacing: 16) {
+        return VStack(spacing: 0) {
             Spacer()
-            Text(launch.title.isEmpty ? launch.rarity.title : launch.title)
-                .bvDisplay(34, relativeTo: .largeTitle).foregroundStyle(Theme.ink)
-                .multilineTextAlignment(.center)
-                .shadow(color: Color.white.opacity(0.55), radius: 0, x: 0, y: 3)
-                .opacity(open ? 0 : 1)
-                .padding(.horizontal, 20)
-            Button { openIt() } label: {
-                ZStack {
-                    Circle()
-                        .fill(RadialGradient(colors: [pal.glow, pal.glow.opacity(0)], center: .center, startRadius: 0, endRadius: w * 0.8))
-                        .frame(width: w * 1.6, height: w * 1.6)
-                        .opacity(open ? 1 : 0.55)
-                        .scaleEffect(open ? 1.3 : 1)
-                        .animation(.spring(response: 0.7, dampingFraction: 0.6), value: open)
-                    if open {
-                        Path { p in
-                            p.move(to: CGPoint(x: w * 0.13, y: w * 0.5))
-                            p.addLine(to: CGPoint(x: w * 0.87, y: w * 0.5))
-                            p.addLine(to: CGPoint(x: w * 1.0, y: -w * 0.8))
-                            p.addLine(to: CGPoint(x: 0, y: -w * 0.8))
-                            p.closeSubpath()
-                        }
-                        .fill(LinearGradient(colors: [Color.white.opacity(0.95), Color.white.opacity(0)], startPoint: .bottom, endPoint: .top))
-                        .frame(width: w, height: w)
-                        .offset(y: -w * 0.35)
-                        .transition(.opacity)
-                    }
-                    ChestView(rarity: launch.rarity, mode: open ? .open : .closed, width: w, shaking: phase == .shaking, idleShake: phase == .waiting)
-                        .scaleEffect(x: sqX, y: sqY, anchor: .bottom)
+            VStack(spacing: 4) {
+                Text(launch.rarity.label.uppercased())
+                    .bvFont(32, .black, relativeTo: .largeTitle).tracking(0.6)
+                    .foregroundStyle(textColor)
+                if !launch.title.isEmpty {
+                    Text(launch.title).bvFont(19, .bold).foregroundStyle(textColor.opacity(0.85))
                 }
-                .frame(width: w, height: w * 112 / 120)
+            }
+            .multilineTextAlignment(.center)
+            .opacity(phase == .waiting ? 1 : 0)
+            .padding(.horizontal, 24)
+            Spacer().frame(height: 40)
+            Button { openIt() } label: {
+                ZStack(alignment: .bottom) {
+                    // Schatten bleibt am Boden, wenn die Truhe hochspringt
+                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(groundShadow)
+                        .frame(width: w * 0.66 * (1 - lift / 400), height: 26)
+                        .offset(y: 8)
+                    if open { lightCones(w).offset(y: -w * 0.52 - lift) }
+                    ChestView(rarity: launch.rarity, mode: open ? .open : .closed, width: w,
+                              shaking: phase == .opening, idleShake: phase == .waiting, showShadow: false)
+                        .scaleEffect(x: sqX, y: sqY, anchor: .bottom)
+                        .offset(y: -lift)
+                }
+                .frame(width: w, height: w * 112 / 120 + 10)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(launch.rarity.title) öffnen")
+            Spacer().frame(height: 56)
             Text("Zum Öffnen antippen!")
-                .bvDisplay(22, relativeTo: .title3).foregroundStyle(Theme.ink)
+                .bvFont(22, .black, relativeTo: .title3).foregroundStyle(textColor)
                 .opacity(phase == .waiting ? 1 : 0)
-                .offset(y: hintBob && !reduceMotion ? -5 : 0)
+                .offset(y: hintBob && !reduceMotion ? -4 : 0)
                 .animation(reduceMotion ? nil : .easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: hintBob)
                 .onAppear { hintBob = true }
             Spacer()
-            Spacer().frame(height: 70)
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
         .onTapGesture { openIt() }
     }
 
+    /// Zwei Lichtkegel schräg nach oben-außen (weiß 40 %), Kern in der Öffnung glüht.
+    private func lightCones(_ w: CGFloat) -> some View {
+        ZStack {
+            Canvas { ctx, size in
+                let c = CGPoint(x: size.width / 2, y: size.height * 0.78)
+                var l = Path()
+                l.move(to: CGPoint(x: c.x - w * 0.30, y: c.y))
+                l.addLine(to: CGPoint(x: c.x - w * 0.04, y: c.y))
+                l.addLine(to: CGPoint(x: c.x - w * 0.36, y: 0))
+                l.addLine(to: CGPoint(x: c.x - w * 0.92, y: size.height * 0.12))
+                l.closeSubpath()
+                var r = Path()
+                r.move(to: CGPoint(x: c.x + w * 0.04, y: c.y))
+                r.addLine(to: CGPoint(x: c.x + w * 0.30, y: c.y))
+                r.addLine(to: CGPoint(x: c.x + w * 0.92, y: size.height * 0.12))
+                r.addLine(to: CGPoint(x: c.x + w * 0.36, y: 0))
+                r.closeSubpath()
+                let g = Gradient(colors: [Color.white.opacity(0.42), Color.white.opacity(0)])
+                ctx.fill(l, with: .linearGradient(g, startPoint: c, endPoint: CGPoint(x: c.x - w * 0.6, y: 0)))
+                ctx.fill(r, with: .linearGradient(g, startPoint: c, endPoint: CGPoint(x: c.x + w * 0.6, y: 0)))
+            }
+            .frame(width: w * 2.2, height: w * 1.3)
+            Circle()
+                .fill(RadialGradient(colors: [Color.white, Color.white.opacity(0)], center: .center, startRadius: 0, endRadius: w * 0.32))
+                .frame(width: w * 0.64, height: w * 0.64)
+                .offset(y: w * 0.36)
+        }
+        .opacity(cones)
+        .allowsHitTesting(false)
+    }
+
+    private var counter: some View {
+        HStack(spacing: 6) {
+            AcornView(size: 26)
+            CountingNumber(value: shownXP).bvFont(17, .black).foregroundStyle(Theme.goldD).monospacedDigit()
+        }
+        .scaleEffect(counterPulse ? 1.22 : 1)
+        .accessibilityElement()
+        .accessibilityLabel("XP gesamt: \(Int(shownXP))")
+    }
+
     private func rewardColumn(_ size: CGSize) -> some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 18) {
             Spacer()
-            Text("+\(launch.xp) XP")
-                .bvDisplay(58, relativeTo: .largeTitle)
-                .foregroundStyle(Color.white)
-                .shadow(color: pal.ink, radius: 0, x: 0, y: 4)
-                .shadow(color: pal.ink.opacity(0.5), radius: 10, x: 0, y: 8)
+            StickerText(text: "+\(launch.xp) XP", size: 44, outline: Theme.goldD)
             AcornPile(count: launch.rarity == .mega ? 10 : (launch.rarity == .wald ? 3 : 6))
-                .frame(width: min(size.width * 0.7, 300), height: min(size.width * 0.44, 190))
+                .frame(width: min(size.width * 0.6, 240), height: min(size.width * 0.4, 160))
             Text(launch.rarity.title + (launch.title.isEmpty ? "" : " · " + launch.title))
-                .bvFont(18, .heavy).foregroundStyle(pal.ink)
+                .bvFont(19, .black).foregroundStyle(Theme.eel).multilineTextAlignment(.center)
             extrasRow
             Spacer()
-            Spacer().frame(height: 70)
         }
-        .padding(.horizontal, 20)
-        .transition(.scale(scale: 0.6).combined(with: .opacity))
+        .padding(.horizontal, 24)
+        .transition(.scale(scale: 0.7).combined(with: .opacity))
     }
 
     /// Pilze und Lichtstrahl, falls diese Truhe sie gibt.
     @ViewBuilder private var extrasRow: some View {
         let e = launch.extras
         if e.pilze > 0 || e.boostMinutes > 0 {
-            HStack(spacing: 10) {
+            HStack(spacing: 22) {
                 if e.pilze > 0 {
                     HStack(spacing: 6) {
-                        ArtIcon.il("mushroom", 26)
-                        Text("+\(e.pilze) \(e.pilze == 1 ? "Pilz" : "Pilze")").bvFont(17, .heavy).foregroundStyle(Theme.ink)
+                        ArtIcon.il("mushroom", 28)
+                        Text("+\(e.pilze) \(e.pilze == 1 ? "Pilz" : "Pilze")").bvFont(17, .black).foregroundStyle(Theme.red)
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(Capsule().fill(Color.white.opacity(0.94)))
                 }
                 if e.boostMinutes > 0 {
                     HStack(spacing: 6) {
-                        ArtIcon.il("bolt", 26)
-                        Text("Lichtstrahl ×1,5 · \(e.boostMinutes) Min.").bvFont(17, .heavy).foregroundStyle(Theme.ink)
+                        ArtIcon.il("bolt", 28)
+                        Text("×1,5 XP · \(e.boostMinutes) Min.").bvFont(17, .black).foregroundStyle(Theme.purple)
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(Capsule().fill(Color.white.opacity(0.94)))
                 }
             }
             .accessibilityElement(children: .combine)
         }
     }
 
+    private var footer: some View {
+        HStack {
+            Spacer(minLength: 0)
+            ChunkyButton(tone: .blue, wide: true, action: { proceed() }, label: { Text("Weiter") })
+                .frame(maxWidth: 343)
+        }
+        .padding(.horizontal, 24).padding(.top, 16).padding(.bottom, 12)
+        .frame(maxWidth: Theme.columnWide).frame(maxWidth: .infinity)
+        .background(
+            VStack(spacing: 0) {
+                Rectangle().fill(Theme.swan).frame(height: 2)
+                Theme.paper
+            }
+            .ignoresSafeArea(edges: .bottom)
+        )
+    }
+
     // MARK: Ablauf
+
+    private func proceed() {
+        // Truhe mit Lichtstrahl: danach die eigene Feier (×1,5)
+        if launch.extras.boostMinutes > 0 {
+            let minutes = launch.extras.boostMinutes
+            router.dismissCover()
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                router.present(.boost(minutes))
+            }
+        } else {
+            router.dismissCover()
+        }
+    }
 
     private func openIt() {
         guard phase == .waiting else { return }
         let quick = reduceMotion
-        withAnimation(.easeOut(duration: 0.2)) { phase = .shaking }
+        phase = .opening
         services.feedback.play(.tap)
         Task { @MainActor in
             if !quick {
-                // Ausholen: Truhe duckt sich, dann zittert sie immer stärker (ChestView: Naht blitzt)
-                withAnimation(.easeOut(duration: 0.12)) { sqX = 1.12; sqY = 0.84 }
-                try? await Task.sleep(nanoseconds: 120_000_000)
-                withAnimation(.spring(response: 0.28, dampingFraction: 0.35)) { sqX = 0.96; sqY = 1.05 }
+                // Anspannen: ducken, dann zittern (ChestView lässt die Naht blitzen)
+                withAnimation(.easeOut(duration: 0.14)) { sqX = 1.14; sqY = 0.82 }
                 try? await Task.sleep(nanoseconds: 380_000_000)
-                withAnimation(.easeIn(duration: 0.25)) { sqX = 1.08; sqY = 0.9 }
-                try? await Task.sleep(nanoseconds: 300_000_000)
-            } else {
-                try? await Task.sleep(nanoseconds: 100_000_000)
             }
             services.feedback.play(.chestOpen)
             launch.onOpened?()
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { phase = .open }
-            burst += 1
+            // Hochspringen und strecken, Deckel fliegt, Licht flutet
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { phase = .open }
             if !quick {
-                // Aufspringen: strecken, dann federnd zurück
-                withAnimation(.easeOut(duration: 0.08)) { sqX = 0.88; sqY = 1.16 }
+                withAnimation(.easeOut(duration: 0.18)) { sqX = 0.86; sqY = 1.16; lift = 46 }
+                withAnimation(.easeOut(duration: 0.45)) { light = 1 }
+                withAnimation(.easeOut(duration: 0.3).delay(0.1)) { cones = 1 }
                 sparkStart = Date()
-                try? await Task.sleep(nanoseconds: 90_000_000)
-                withAnimation(.spring(response: 0.45, dampingFraction: 0.45)) { sqX = 1; sqY = 1 }
-                try? await Task.sleep(nanoseconds: 500_000_000)
-                // Eicheln fliegen zum Zähler, der Zähler hüpft bei jeder Ankunft
-                flyStart = Date()
-                for _ in 0..<3 {
-                    try? await Task.sleep(nanoseconds: 260_000_000)
-                    withAnimation(.spring(response: 0.18, dampingFraction: 0.45)) { counterPulse = true }
-                    try? await Task.sleep(nanoseconds: 120_000_000)
-                    withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) { counterPulse = false }
-                }
-            } else {
                 try? await Task.sleep(nanoseconds: 200_000_000)
+                withAnimation(.spring(response: 0.5, dampingFraction: 0.5)) { sqX = 1; sqY = 1; lift = 30 }
+                try? await Task.sleep(nanoseconds: 1_150_000_000)
+            } else {
+                light = 1; cones = 1
+                try? await Task.sleep(nanoseconds: 250_000_000)
             }
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { phase = .reward }
-            confetti += 1
+            // Inhalt
+            withAnimation(.easeInOut(duration: 0.35)) { phase = .reward }
+            services.feedback.play(.win)
+            try? await Task.sleep(nanoseconds: 450_000_000)
             let target = Double(store.xp)
             if quick { shownXP = target } else { withAnimation(.easeOut(duration: 0.8)) { shownXP = target } }
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { counterPulse = true }
-            try? await Task.sleep(nanoseconds: 700_000_000)
+            withAnimation(.spring(response: 0.22, dampingFraction: 0.45)) { counterPulse = true }
+            try? await Task.sleep(nanoseconds: 220_000_000)
             withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { counterPulse = false }
-            flyStart = nil
         }
     }
 }

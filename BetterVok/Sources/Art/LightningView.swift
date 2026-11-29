@@ -188,60 +188,107 @@ enum LightningGeometry {
     }
 }
 
-/// Combo-Einschlag über der ganzen Lektion.
+/// Combo-Einschlag (Referenz 7365): ein dicker Zickzack-Blitz (Fläche #A2FFFE, Rand 5 pt #FCE56D, ≈ 85 pt breit) schlägt von der
+/// Spitze der Fortschrittsleiste bis nach unten ein, um die Spitze ein Cyan-Kringel mit drei Funkeln, mittig „COMBO x25“
+/// als Sticker-Schrift (weiß, dicker blauer Umriss, Extrusion nach unten). Kein Abdunkeln.
 @MainActor struct ComboStrikeOverlay: View {
     let combo: Int
+    /// Fortschritt der Lektion (0 … 1) = Lage der Leistenspitze.
+    var progress: Double = 0.5
     static let zapTitles = ["Unglaublich!", "Blitzschnell!", "Nicht zu stoppen!", "Wahnsinn!"]
     @State private var start = Date()
     @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ZStack {
-            // Lichtblitz
-            TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { tl in
-                let t = tl.date.timeIntervalSince(start)
-                Color(red: 0.85, green: 0.96, blue: 1).opacity(reduceMotion ? 0 : max(0, 0.42 - t * 2.2) + (t > 0.17 && t < 0.22 ? 0.18 : 0))
-            }
-            .ignoresSafeArea()
-            LightningStrike(seed: UInt64(combo) &* 101 &+ 7, start: start)
-                .ignoresSafeArea()
-            if combo % 10 == 0 {
-                // Jede 10. richtige in Folge: großer Blitz-Moment mit Piks im Blitzkranz (HTML: zapScreen)
-                Color.black.opacity(shown ? 0.28 : 0).ignoresSafeArea()
-                VStack(spacing: 10) {
-                    BubbleText(text: Self.zapTitles[(combo / 10 - 1) % Self.zapTitles.count], size: 44)
-                        .scaleEffect(shown ? 1 : (reduceMotion ? 1 : 0.3))
-                        .opacity(shown ? 1 : 0)
-                    ZStack {
-                        LightningBurst(bolts: 8, arcs: 4, inner: 0.26, outer: 0.7)
-                            .frame(width: 330, height: 330)
-                        MascotView(kind: .piks, mood: .zap, width: 190)
+        GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            let col = min(w, 1080)
+            let left = (w - col) / 2 + 70
+            let right = (w + col) / 2 - 84
+            let tip = CGPoint(x: left + CGFloat(Motion.clamp01(progress)) * max(1, right - left), y: 36)
+            let end = CGPoint(x: w * 0.5 + (tip.x < w * 0.5 ? 60 : -60), y: h - 70)
+            ZStack {
+                TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { tl in
+                    let t = reduceMotion ? 0.5 : tl.date.timeIntervalSince(start)
+                    Canvas { ctx, _ in
+                        guard t >= 0, t < 1.5 else { return }
+                        // Aufblitzen: von oben einschlagen, 2× flackern, ausblenden
+                        let reveal = min(1, t / 0.12)
+                        var alpha = 1.0
+                        if t > 0.16 && t < 0.22 { alpha = 0.45 }
+                        if t > 0.3 && t < 0.35 { alpha = 0.7 }
+                        if t > 1.05 { alpha = max(0, 1 - (t - 1.05) / 0.4) }
+                        let bolt = Self.boltPath(from: tip, to: end, halfWidth: 42, seed: UInt64(combo))
+                        var c = ctx
+                        c.opacity = alpha
+                        c.clip(to: Path(CGRect(x: 0, y: 0, width: w, height: tip.y + (end.y - tip.y + 40) * CGFloat(reveal))))
+                        c.fill(bolt, with: .color(Color(hex: 0xA2FFFE)))
+                        c.stroke(bolt, with: .color(Color(hex: 0xFCE56D)), style: StrokeStyle(lineWidth: 5, lineJoin: .round))
+                        // Kringel und Funkeln an der Leistenspitze
+                        let spin = t * 220
+                        var ring = Path()
+                        ring.addArc(center: tip, radius: 22, startAngle: .degrees(spin), endAngle: .degrees(spin + 300), clockwise: false)
+                        c.stroke(ring, with: .color(Color(hex: 0x4FC9B9)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        let stars: [(CGFloat, CGFloat, CGFloat)] = [(-30, -14, 9), (28, -20, 11), (34, 16, 7)]
+                        for (dx, dy, r) in stars {
+                            c.fill(Self.star4(CGPoint(x: tip.x + dx, y: tip.y + dy), r), with: .color(dx < 0 ? Color(hex: 0x4FC9B9) : Color(hex: 0xA2FFFE)))
+                        }
                     }
-                    Text("\(combo) richtig in Folge").bvFont(20, .heavy).foregroundStyle(.white)
-                        .padding(.horizontal, 16).padding(.vertical, 8)
-                        .background(Capsule().fill(Color(red: 0.05, green: 0.35, blue: 0.66)))
-                        .opacity(shown ? 1 : 0)
                 }
-            } else {
-                ZStack {
-                    LightningBurst(bolts: 6, arcs: 0, inner: 0.18, outer: 0.78)
-                        .frame(width: 360, height: 220)
-                    BubbleText(text: "COMBO ×\(combo)", size: 48)
-                        .scaleEffect(shown ? 1 : (reduceMotion ? 1 : 2.2))
-                        .rotationEffect(.degrees(shown ? -3 : -8))
-                        .opacity(shown ? 1 : 0)
-                }
+                StickerText(text: "COMBO x\(combo)", size: 60, outline: Theme.blue, stroke: 9)
+                    .scaleEffect(shown ? 1 : (reduceMotion ? 1 : 2.2))
+                    .rotationEffect(.degrees(shown ? -3 : -9))
+                    .opacity(shown ? 1 : 0)
+                    .position(x: w / 2, y: h * 0.4)
             }
-            BurstView(trigger: shown ? 1 : 0, colors: [Color(red: 0.5, green: 0.9, blue: 1), .white, Color(red: 1, green: 0.88, blue: 0.4)])
-                .frame(width: 340, height: 340)
         }
         .allowsHitTesting(false)
         .onAppear {
             start = Date()
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.55)) { shown = true }
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.55).delay(0.08)) { shown = true }
         }
         .accessibilityElement()
         .accessibilityLabel("Combo \(combo)")
+    }
+
+    /// Dicker Zickzack-Blitz als Fläche: Mittellinie mit drei Knicken, Breite läuft zur Spitze aus.
+    static func boltPath(from a: CGPoint, to b: CGPoint, halfWidth: CGFloat, seed: UInt64) -> Path {
+        let dx = b.x - a.x, dy = b.y - a.y
+        let len = max(1, sqrt(dx * dx + dy * dy))
+        let ux = dx / len, uy = dy / len          // Richtung
+        let nx = -uy, ny = ux                     // Normale
+        let flip: CGFloat = seed % 2 == 0 ? 1 : -1
+        // (Anteil der Länge, Querversatz in pt)
+        let spine: [(CGFloat, CGFloat)] = [(0, 0), (0.3, 70 * flip), (0.36, -40 * flip), (0.64, 60 * flip), (0.7, -50 * flip), (1, 0)]
+        let pts = spine.map { CGPoint(x: a.x + ux * len * $0.0 + nx * $0.1, y: a.y + uy * len * $0.0 + ny * $0.1) }
+        var leftEdge: [CGPoint] = []
+        var rightEdge: [CGPoint] = []
+        for (i, p) in pts.enumerated() {
+            let t = spine[i].0
+            let hw = halfWidth * (1 - 0.8 * t) * (i == 0 ? 0.55 : 1)
+            leftEdge.append(CGPoint(x: p.x + ux * hw, y: p.y + uy * hw))     // Versatz längs: ergibt die typische Stufe
+            rightEdge.append(CGPoint(x: p.x - ux * hw, y: p.y - uy * hw))
+        }
+        var path = Path()
+        path.move(to: leftEdge[0])
+        for q in leftEdge.dropFirst().dropLast() { path.addLine(to: q) }
+        path.addLine(to: pts[pts.count - 1])
+        for q in rightEdge.reversed().dropFirst().dropLast() { path.addLine(to: q) }
+        path.addLine(to: rightEdge[0])
+        path.closeSubpath()
+        return path
+    }
+
+    static func star4(_ c: CGPoint, _ r: CGFloat) -> Path {
+        var p = Path()
+        let k = r * 0.28
+        p.move(to: CGPoint(x: c.x, y: c.y - r))
+        p.addQuadCurve(to: CGPoint(x: c.x + r, y: c.y), control: CGPoint(x: c.x + k, y: c.y - k))
+        p.addQuadCurve(to: CGPoint(x: c.x, y: c.y + r), control: CGPoint(x: c.x + k, y: c.y + k))
+        p.addQuadCurve(to: CGPoint(x: c.x - r, y: c.y), control: CGPoint(x: c.x - k, y: c.y + k))
+        p.addQuadCurve(to: CGPoint(x: c.x, y: c.y - r), control: CGPoint(x: c.x - k, y: c.y - k))
+        p.closeSubpath()
+        return p
     }
 }

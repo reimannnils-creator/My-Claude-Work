@@ -1,8 +1,10 @@
 import SwiftUI
 
 // ============================================================================
-// Lichtstrahl-Feier (v3): eigener Vollbild-Moment, wenn eine Truhe ×1,5 XP auf Zeit schenkt.
-// v5 lila wie der Lichtstrahl im Laden und am Weg. Licht von oben, aufsteigende Lichtkugeln mit Blitzen, große Zahl „×1,5“, ein klarer Satz, ein Knopf.
+// Lichtstrahl-Feier (v6, Aufbau wie Referenz 7481, eigenes Symbol „Lichtglas“):
+// Lila-Verlauf #8554C7 → #7648BC → #5B33A7, aufsteigende Blasen (hellere Lila-Kreise mit Ring-Band und Glanzpunkt,
+// manche mit Blitz), mittig das Lichtglas, „× 1,5“ groß in Weiß, Satz mit hervorgehobener Minutenzahl in Gold,
+// weißer Knopf mit lila Lippe und lila Schrift unten rechts.
 // ============================================================================
 
 @MainActor struct BoostCelebrationView: View {
@@ -15,37 +17,39 @@ import SwiftUI
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: 0xB07CF5), Color(hex: 0x8E52E6), Color(hex: 0x6A33C2)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Theme.boostTop, Theme.boostMid, Theme.boostBottom], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea()
-            // Lichtkegel von oben
-            RadialGradient(colors: [Color.white.opacity(0.55), Color.white.opacity(0)], center: UnitPoint(x: 0.5, y: 0), startRadius: 10, endRadius: 520)
-                .ignoresSafeArea()
-            orbs.ignoresSafeArea()
-            VStack(spacing: Space.m) {
+            bubbles.ignoresSafeArea()
+            VStack(spacing: 18) {
                 Spacer()
-                ZStack {
-                    LightningBurst(bolts: 7, arcs: 2, inner: 0.24, outer: 0.7, gold: true)
-                        .frame(width: 260, height: 260)
-                    ArtIcon.il("bolt", 120)
-                        .scaleEffect(shown || reduceMotion ? 1 : 0.4)
-                        .rotationEffect(.degrees(shown ? 0 : -25))
-                }
-                BubbleText(text: "×1,5", size: 64, fill: .white, stroke: Color(hex: 0x8E52E6), deep: Color(hex: 0x4E2296))
-                    .scaleEffect(shown || reduceMotion ? 1 : 1.8)
-                    .opacity(shown ? 1 : 0)
-                (Text("Lichtstrahl! In den nächsten ") + Text("\(minutes) Minuten").foregroundColor(Color(hex: 0xFFD84A)) + Text(" zählen deine XP anderthalbfach."))
-                    .bvFont(20, .heavy).foregroundStyle(.white).multilineTextAlignment(.center)
-                    .frame(maxWidth: 460)
-                    .opacity(shown ? 1 : 0)
+                ArtIcon.il("jar", 150)
+                    .scaleEffect(shown || reduceMotion ? 1 : 0.4, anchor: .bottom)
+                    .rotationEffect(.degrees(shown || reduceMotion ? 0 : -14))
+                Text("× 1,5")
+                    .bvFont(52, .black, relativeTo: .largeTitle)
+                    .foregroundStyle(.white)
+                    .scaleEffect(shown || reduceMotion ? 1 : 1.6)
+                    .opacity(shown || reduceMotion ? 1 : 0)
+                (Text("Gut gemacht! In den nächsten ") + Text("\(minutes) Minuten").foregroundColor(Theme.gold) + Text(" zählen deine XP anderthalbfach."))
+                    .bvFont(22, .black).foregroundStyle(.white).multilineTextAlignment(.center)
+                    .frame(maxWidth: 480)
+                    .opacity(shown || reduceMotion ? 1 : 0)
+                    .offset(y: shown || reduceMotion ? 0 : 12)
                 Spacer()
-                ChunkyButton(tone: .white, wide: true, action: {
+            }
+            .padding(.horizontal, 24)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            HStack {
+                Spacer(minLength: 0)
+                ChunkyButton(tone: .custom(base: .white, lip: Color(hex: 0xDFD6EE), text: Theme.purple), wide: true, action: {
                     services.feedback.play(.tap)
                     router.dismissCover()
                 }, label: { Text("Weiter") })
-                .frame(maxWidth: 440)
-                .padding(.bottom, Space.m)
+                .frame(maxWidth: 343)
             }
-            .padding(.horizontal, Space.l)
+            .padding(.horizontal, 24).padding(.bottom, 16)
+            .frame(maxWidth: Theme.columnWide).frame(maxWidth: .infinity)
         }
         .environment(\.colorScheme, .light)
         .onAppear {
@@ -56,29 +60,48 @@ import SwiftUI
         .accessibilityElement(children: .contain)
     }
 
-    /// Aufsteigende Lichtkugeln, manche mit kleinem Blitz.
-    private var orbs: some View {
+    /// Aufsteigende Blasen: hellere Lila-Kreise (15–30 %), dickes helleres Ring-Band, Glanzpunkt oben rechts,
+    /// jede dritte mit Blitz; 40–230 pt, an den Rändern angeschnitten.
+    private var bubbles: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { tl in
-            let t = tl.date.timeIntervalSince(born)
+            let t = reduceMotion ? 0 : tl.date.timeIntervalSince(born)
             Canvas { ctx, size in
-                var rng = SeededRandom(seed: 99)
-                for i in 0..<16 {
-                    let speed = rng.range(18, 46)
-                    let r = rng.range(14, 70)
-                    let x = rng.range(0, 1) * Double(size.width)
-                    let start = rng.range(0, 1) * Double(size.height + 200)
-                    let y = (start - t * speed).truncatingRemainder(dividingBy: Double(size.height) + 200)
-                    let yy = y < -100 ? y + Double(size.height) + 200 : y
-                    let sway = 14 * sin(t * 0.6 + Double(i))
-                    let rect = CGRect(x: x + sway - r, y: yy - r, width: 2 * r, height: 2 * r)
-                    ctx.fill(Path(ellipseIn: rect), with: .color(.white.opacity(0.13)))
-                    ctx.fill(Path(ellipseIn: rect.insetBy(dx: r * 0.18, dy: r * 0.18)), with: .color(.white.opacity(0.08)))
+                var rng = SeededRandom(seed: 1481)
+                let fillC = Color(hex: 0xA070D7)
+                let ringC = Color(hex: 0x9562D1)
+                let boltC = Color(hex: 0xB58BE5)
+                for i in 0..<14 {
+                    let speed = rng.range(10, 26)
+                    let r = rng.range(20, 115)
+                    let x = rng.range(-0.05, 1.05) * Double(size.width)
+                    let span = Double(size.height) + 2 * r
+                    let start = rng.range(0, 1) * span
+                    var y = (start - t * speed).truncatingRemainder(dividingBy: span)
+                    if y < 0 { y += span }
+                    let cy = y - r
+                    let sway = 8 * sin(t * 0.5 + Double(i))
+                    let rect = CGRect(x: x + sway - r, y: cy - r, width: 2 * r, height: 2 * r)
+                    let alpha = rng.range(0.15, 0.3)
+                    ctx.fill(Path(ellipseIn: rect), with: .color(fillC.opacity(alpha)))
+                    ctx.stroke(Path(ellipseIn: rect.insetBy(dx: r * 0.07, dy: r * 0.07)), with: .color(ringC.opacity(alpha + 0.12)), lineWidth: r * 0.14)
+                    ctx.fill(Path(ellipseIn: CGRect(x: rect.midX + r * 0.36, y: rect.minY + r * 0.3, width: r * 0.2, height: r * 0.2)),
+                             with: .color(Color.white.opacity(alpha + 0.1)))
                     if i % 3 == 0 {
-                        ctx.fill(Path(ellipseIn: CGRect(x: rect.midX - r * 0.42, y: rect.minY + r * 0.2, width: r * 0.34, height: r * 0.34)), with: .color(.white.opacity(0.22)))
+                        let s = r * 0.5
+                        var b = Path()
+                        b.move(to: CGPoint(x: rect.midX + s * 0.12, y: rect.midY - s * 0.5))
+                        b.addLine(to: CGPoint(x: rect.midX - s * 0.32, y: rect.midY + s * 0.08))
+                        b.addLine(to: CGPoint(x: rect.midX - s * 0.02, y: rect.midY + s * 0.08))
+                        b.addLine(to: CGPoint(x: rect.midX - s * 0.12, y: rect.midY + s * 0.5))
+                        b.addLine(to: CGPoint(x: rect.midX + s * 0.32, y: rect.midY - s * 0.08))
+                        b.addLine(to: CGPoint(x: rect.midX + s * 0.02, y: rect.midY - s * 0.08))
+                        b.closeSubpath()
+                        ctx.fill(b, with: .color(boltC.opacity(min(1, alpha + 0.35))))
                     }
                 }
             }
         }
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

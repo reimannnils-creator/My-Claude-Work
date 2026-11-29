@@ -170,26 +170,25 @@ import SwiftUI
     }
 
     var body: some View {
-        HStack(spacing: 12) {
+        let shine = item.done && !item.claimed
+        return HStack(alignment: .center, spacing: 14) {
             ArtIcon.il(ArtNames.safeIL(item.icon), 40)
                 .frame(width: 48, height: 48)
-            VStack(alignment: .leading, spacing: 5) {
-                Text(item.title).bvFont(16, .heavy).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
-                BVProgressBar(value: Double(item.val) / Double(max(1, item.goal)), tint: item.done ? Theme.gold : Theme.greenB, height: 18,
-                              label: "\(min(item.val, item.goal)) / \(item.goal)")
-                Text(detail).bvFont(12, .bold, relativeTo: .caption).foregroundStyle(Theme.wolf)
+            VStack(alignment: .leading, spacing: 8) {
+                // Titel fett 19 pt; erledigte Mission auf der Glanzkarte in Gold (Referenz 7380)
+                Text(item.title).bvFont(19, .black).foregroundStyle(shine ? Theme.goldInk : Theme.eel)
+                    .fixedSize(horizontal: false, vertical: true)
+                MissionBar(value: Double(item.val) / Double(max(1, item.goal)), label: "\(min(item.val, item.goal)) / \(item.goal)") {
+                    chest
+                }
+                if item.claimed || !item.done {
+                    Text(detail).bvFont(13, .bold, relativeTo: .caption).foregroundStyle(Theme.hare)
+                }
             }
-            chest
         }
-        .padding(.horizontal, 12).padding(.vertical, 10)
-        .frame(minHeight: 72)
-        .background(
-            // geschafft, aber noch nicht abgeholt: goldener Grund mit wanderndem Glanz
-            RoundedRectangle(cornerRadius: Theme.rS, style: .continuous)
-                .fill(item.done && !item.claimed ? Theme.goldL : Color.clear)
-                .shineSweep(item.done && !item.claimed, period: 2.2, opacity: 0.6)
-                .padding(4)
-        )
+        .padding(.horizontal, shine ? 16 : 4).padding(.vertical, shine ? 14 : 10)
+        .frame(minHeight: 96)
+        .background { if shine { GoldShimmerCard() } }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(item.title). \(detail).")
     }
@@ -197,23 +196,21 @@ import SwiftUI
     @ViewBuilder
     private var chest: some View {
         if item.claimed {
-            ChestView(rarity: rarity, mode: .open, width: 50)
-                .frame(width: 56, height: 52)
+            ChestView(rarity: rarity, mode: .open, width: 54)
+                .frame(width: 58, height: 52)
                 .accessibilityHidden(true)
         } else if item.done {
             Button(action: onClaim) {
-                ChestView(rarity: rarity, mode: .ready, width: 50, glow: true)
-                    .frame(width: 56, height: 52)
+                ChestView(rarity: rarity, mode: .ready, width: 54)
+                    .frame(width: 58, height: 52)
                     .contentShape(Rectangle())
             }
             .buttonStyle(PressableStyle(scale: 0.92))
             .accessibilityLabel("Truhe öffnen, plus \(item.reward) XP")
         } else {
-            VStack(spacing: 0) {
-                ChestView(rarity: rarity, mode: .closed, width: 44).frame(width: 56, height: 40)
-                Text("+\(item.reward)").bvFont(12, .heavy, relativeTo: .caption).foregroundStyle(Theme.goldInk)
-            }
-            .accessibilityHidden(true)
+            ChestView(rarity: rarity, mode: .closed, width: 54)
+                .frame(width: 58, height: 52)
+                .accessibilityHidden(true)
         }
     }
 }

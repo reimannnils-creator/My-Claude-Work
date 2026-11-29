@@ -18,6 +18,7 @@ import SwiftUI
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sharePayload: SharePayload? = nil
     @State private var swoosh = false
+    @State private var questGrow = false
 
     private var accuracy: Int {
         return result.total > 0 ? Int((Double(result.correct) / Double(result.total) * 100).rounded()) : 0
@@ -74,25 +75,26 @@ import SwiftUI
                     }
                     .padding(.top, 20)
                     Text(headline)
-                        .bvDisplay(32, relativeTo: .largeTitle).foregroundStyle(Theme.goldInk).multilineTextAlignment(.center)
+                        .bvFont(37, .black, relativeTo: .largeTitle).tracking(-0.9)
+                        .foregroundStyle(result.perfect ? Theme.blue : Theme.gold).multilineTextAlignment(.center)
                         .padding(.horizontal, Space.s)
-                    Text(launch.title).bvFont(16, .bold).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
+                    Text(launch.title).bvFont(24, .medium, relativeTo: .title3).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
 
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
-                        statCard(title: "XP", tint: Theme.gold, ink: Theme.goldInk, order: 0) {
-                            HStack(spacing: 6) { AcornView(size: 26); CountUpText(value: result.xp).bvDisplay(26) }
+                    // Statistik-Karten wie im Original: 102 × 86 pt, Kopfband in Farbe, weißes Feld mit Rand, fallen nacheinander ein
+                    HStack(spacing: 10) {
+                        statCard(title: store.lastLessonBoosted ? "XP mit Boost" : "XP insgesamt", tint: store.lastLessonBoosted ? Theme.purpleB : Theme.gold,
+                                 ink: store.lastLessonBoosted ? Theme.purpleB : Theme.gold, order: 0) {
+                            HStack(spacing: 5) { AcornView(size: 20); CountUpText(value: result.xp).bvFont(19, .black) }
                         }
-                        statCard(title: "Richtig", tint: Theme.greenB, ink: Theme.greenInk, order: 1) {
-                            Text("\(result.correct) von \(result.total)").bvDisplay(24)
+                        statCard(title: accuracy >= 95 ? "Genial" : (accuracy >= 80 ? "Gut" : "Treffer"), tint: Theme.green, ink: Theme.green, order: 1) {
+                            Text("\(accuracy) %").bvFont(19, .black)
                         }
-                        statCard(title: accuracy >= 95 ? "Stark" : (accuracy >= 80 ? "Gut" : "Treffer"), tint: Theme.blueT, ink: Theme.blueInk, order: 2) {
-                            Text("\(accuracy) %").bvDisplay(26)
-                        }
-                        statCard(title: "Zeit", tint: Theme.heart, ink: Theme.redInk, order: 3) {
-                            Text(Fmt.time(seconds: result.durationSeconds)).bvDisplay(26)
+                        statCard(title: result.durationSeconds < 150 ? "Blitzartig" : "Zeit", tint: result.durationSeconds < 150 ? Theme.mint : Theme.blue,
+                                 ink: result.durationSeconds < 150 ? Theme.mint : Theme.blue, order: 2) {
+                            Text(Fmt.time(seconds: result.durationSeconds)).bvFont(19, .black).monospacedDigit()
                         }
                     }
-                    .frame(maxWidth: 680)
+                    .padding(.top, 8)
 
                     if result.weakAdded > 0 {
                         NoticeCard(style: .info, text: result.weakAdded == 1 ? "1 Wort kommt zum Üben dazu." : "\(result.weakAdded) Wörter kommen zum Üben dazu.",
@@ -159,14 +161,21 @@ import SwiftUI
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 8) {
-                ChunkyButton(wide: true, action: { proceed() }, label: { Text("Weiter") })
-                Button("Ergebnis teilen") { sharePayload = makePayload() }
-                    .bvFont(16, .heavy).foregroundStyle(Theme.blueInk).frame(minHeight: 44)
+            HStack(spacing: 16) {
+                ChunkyButton(tone: .white, wide: true, action: { sharePayload = makePayload() }, label: { Text("Teilen") })
+                ChunkyButton(tone: .blue, wide: true, action: { proceed() }, label: { Text("XP abholen") })
             }
-            .padding(.horizontal, 20).padding(.top, 10).padding(.bottom, 8)
-            .frame(maxWidth: 640).frame(maxWidth: .infinity)
-            .background(Theme.paper.shadow(color: Theme.shadowBase.opacity(0.12), radius: 8, x: 0, y: -4).ignoresSafeArea(edges: .bottom))
+            .opacity(pop || reduceMotion ? 1 : 0.1)
+            .animation(.easeOut(duration: 0.35).delay(1.6), value: pop)
+            .padding(.horizontal, 24).padding(.top, 16).padding(.bottom, 12)
+            .frame(maxWidth: 824).frame(maxWidth: .infinity)
+            .background(
+                VStack(spacing: 0) {
+                    Rectangle().fill(Theme.swan).frame(height: 2)
+                    Theme.paper
+                }
+                .ignoresSafeArea(edges: .bottom)
+            )
         }
         .sheet(item: $sharePayload) { p in ShareCardSheet(payload: p) }
         .onAppear {
@@ -197,29 +206,31 @@ import SwiftUI
         }
     }
 
-    /// Kachel: farbige Kopfzeile mit Wort, weißes Feld mit Zahl, Unterkante; erscheint nacheinander (je 0,09 s).
+    /// Statistik-Karte (gemessen 102 × 86 pt): Kopfband in Farbe mit weißem Etikett, darin weißes Feld mit Farbrand und Wert.
+    /// Fällt nacheinander mit Überschwingen ein (1,15 → 1,0), danach ein heller Lichthof.
     private func statCard<C: View>(title: String, tint: Color, ink: Color, order: Int, @ViewBuilder _ value: () -> C) -> some View {
         VStack(spacing: 0) {
-            Text(title.uppercased()).bvFont(13, .black, relativeTo: .caption).foregroundStyle(.white).tracking(0.8)
-                .frame(maxWidth: .infinity).padding(.vertical, 7)
+            Text(title.uppercased()).bvFont(11, .black, relativeTo: .caption2).foregroundStyle(.white).tracking(0.6)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity).frame(height: 22)
             value()
                 .foregroundStyle(ink)
-                .frame(maxWidth: .infinity, minHeight: 60)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.snow))
+                .frame(maxWidth: .infinity, minHeight: 56)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.snow)
+                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(tint, lineWidth: 2))
+                )
         }
-        .padding(.horizontal, 3).padding(.bottom, 3)
-        .background(
-            ZStack {
-                RoundedRectangle(cornerRadius: 20, style: .continuous).fill(tint.opacity(0.55)).offset(y: 4)
-                RoundedRectangle(cornerRadius: 20, style: .continuous).fill(tint)
-            }
-        )
-        // fällt von oben ein, kippt, prallt auf und wippt nach (nacheinander)
-        .offset(y: pop || reduceMotion ? 0 : -54)
-        .rotationEffect(.degrees(pop || reduceMotion ? 0 : (order % 2 == 0 ? -9 : 9)))
-        .scaleEffect(pop || reduceMotion ? 1 : 0.55)
+        .padding(.horizontal, 2.5).padding(.bottom, 2.5)
+        .frame(width: 102)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint))
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(tint.opacity(0.14)).padding(-7)
+                        .opacity(pop || reduceMotion ? 1 : 0)
+                        .animation(.easeOut(duration: 0.4).delay(0.75 + Double(order) * 0.35), value: pop))
+        .scaleEffect(pop || reduceMotion ? 1 : 1.18)
+        .offset(y: pop || reduceMotion ? 0 : -16)
         .opacity(pop || reduceMotion ? 1 : 0)
-        .animation(.spring(response: 0.5, dampingFraction: 0.5).delay(0.3 + Double(order) * 0.16), value: pop)
+        .animation(.spring(response: 0.45, dampingFraction: 0.6).delay(0.45 + Double(order) * 0.35), value: pop)
         .accessibilityElement(children: .combine)
     }
 
@@ -240,29 +251,46 @@ import SwiftUI
     }
 
     /// Fortschritt der Aufgaben (Tag, Woche, Monat) durch diese Lektion.
+    /// Aufgaben nach der Lektion wie Referenz 7380: pinke Überschrift, Missions-Leisten (24 pt) füllen sich vom alten
+    /// auf den neuen Stand, Truhe am Leistenende; gerade geschaffte Aufgabe liegt auf der gelben Glanzkarte.
     @ViewBuilder private var questBlock: some View {
         let deltas = launch.session.questDeltas
         if !deltas.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Aufgaben").bvFont(13, .heavy, relativeTo: .caption).foregroundStyle(Theme.wolf).textCase(.uppercase)
+            VStack(alignment: .leading, spacing: 14) {
+                Text(deltas.contains(where: { $0.fresh }) ? "Aufgabe geschafft!" : "Fortschritt bei deinen Aufgaben")
+                    .bvFont(24, .black, relativeTo: .title2).foregroundStyle(Theme.pink)
+                    .frame(maxWidth: .infinity)
                 ForEach(deltas) { d in
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack {
-                            Text(d.title).bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.ink)
-                            Spacer(minLength: 6)
-                            Text("\(min(d.val, d.goal)) von \(d.goal)").bvFont(13, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
+                    let shown = questGrow || reduceMotion ? d.val : d.valBefore
+                    let shine = d.fresh
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(d.title).bvFont(19, .black).foregroundStyle(shine ? Theme.goldInk : Theme.eel)
+                            .fixedSize(horizontal: false, vertical: true)
+                        MissionBar(value: Double(min(shown, d.goal)) / Double(max(1, d.goal)), label: "\(min(shown, d.goal)) / \(d.goal)") {
+                            ChestView(rarity: Chests.scopeRarity(d.scope), mode: shine ? .ready : .closed, width: 50)
+                                .frame(width: 54, height: 48)
                         }
-                        BVProgressBar(value: Double(d.val) / Double(max(1, d.goal)), tint: d.done ? Theme.gold : Theme.greenB, height: 10)
-                        if d.done && !d.wasDone {
-                            Text(d.claimed ? "Geschafft" : "Geschafft. Die Truhe holst du unter Aufgaben ab.").bvFont(12, .heavy, relativeTo: .caption).foregroundStyle(Theme.goldInk)
+                        .animation(.easeOut(duration: 0.7), value: questGrow)
+                        if shine {
+                            Text(d.claimed ? "Geschafft" : "Die Truhe holst du unter Aufgaben ab.")
+                                .bvFont(14, .black, relativeTo: .caption).foregroundStyle(Theme.goldInk)
                         }
                     }
+                    .padding(.horizontal, shine ? 16 : 0).padding(.vertical, shine ? 14 : 4)
+                    .background { if shine { GoldShimmerCard() } }
                     .accessibilityElement(children: .combine)
+                    .accessibilityLabel("\(d.title): \(min(d.val, d.goal)) von \(d.goal)\(shine ? ", geschafft" : "")")
                 }
             }
-            .padding(14)
-            .frame(maxWidth: 420, alignment: .leading)
-            .bvTile(radius: Theme.rM)
+            .frame(maxWidth: 560)
+            .padding(.top, 10)
+            .onAppear {
+                if reduceMotion { questGrow = true; return }
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 1_700_000_000)
+                    questGrow = true
+                }
+            }
         }
     }
 }

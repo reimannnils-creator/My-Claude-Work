@@ -1,7 +1,9 @@
 import SwiftUI
 
 // ============================================================================
-// Startbild: Piks, Wortmarke, der Satz. Kurz (1,5 s), blendet weich aus. Mit „Bewegung reduzieren“ nur 0,6 s und ohne Zoom.
+// Startbild (v6, Aufbau wie Referenz 7474): vollflächig Grün, mittig Piks' Gesicht von vorn (piks-face, ≈ 300 pt),
+// unten die Wortmarke „better/vok“ in Weiß. Das Gesicht ploppt federnd auf, dann blendet alles weich aus.
+// Mit „Bewegung reduzieren“ ohne Ploppen.
 // ============================================================================
 
 @MainActor struct SplashView: View {
@@ -10,23 +12,32 @@ import SwiftUI
 
     var body: some View {
         ZStack {
-            Theme.paper.ignoresSafeArea()
-            VStack(spacing: Space.m) {
-                MascotView(kind: .piks, mood: .happy, width: 150)
-                    .scaleEffect(shown || reduceMotion ? 1 : 0.8)
-                HStack(spacing: 0) {
-                    Text("better").foregroundStyle(Theme.ink)
-                    Text("/").foregroundStyle(Theme.green)
-                    Text("vok").foregroundStyle(Theme.ink)
+            Color(hex: 0x58CC02).ignoresSafeArea()
+            GeometryReader { geo in
+                let face = min(300, geo.size.width * 0.7)
+                VStack(spacing: 0) {
+                    Spacer()
+                    SVGView(name: "piks-face", bleed: 0.04)
+                        .frame(width: face, height: face)
+                        .scaleEffect(shown || reduceMotion ? 1 : 0.6)
+                        .opacity(shown || reduceMotion ? 1 : 0)
+                    Spacer()
+                    HStack(spacing: 0) {
+                        Text("better")
+                        Text("/").foregroundStyle(Color(hex: 0xD7FFB8))
+                        Text("vok")
+                    }
+                    .bvFont(52, .black, relativeTo: .largeTitle)
+                    .foregroundStyle(.white)
+                    .padding(.bottom, max(40, geo.size.height * 0.08))
                 }
-                .bvDisplay(46, relativeTo: .largeTitle)
-                (Text("Lerne ") + Text("deinen").italic().fontWeight(.heavy) + Text(" Schulstoff."))
-                    .bvFont(19, .bold).foregroundStyle(Theme.wolf)
+                .frame(maxWidth: .infinity)
             }
-            .opacity(shown || reduceMotion ? 1 : 0)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("better vok. Lerne deinen Schulstoff.")
-        .onAppear { withAnimation(.settle) { shown = true } }
+        .accessibilityLabel("better vok")
+        .onAppear {
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.6)) { shown = true }
+        }
     }
 }

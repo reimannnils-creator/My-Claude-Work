@@ -227,12 +227,14 @@ enum MascotMotion {
         if talking { headRot += 3 * sin(tg * 2 * Double.pi / 0.62); headDy -= 1.5 * MascotMotion.wave(tg, 0.31) }
         parts["head"] = SVGPartState(dy: headDy, rotate: headRot, origin: pivot("head"))
 
-        // Blinzeln: unregelmäßig alle 2,4 bis 4,6 s, manchmal doppelt
+        // Blinzeln: unregelmäßig alle 2,4 bis 4,6 s, manchmal doppelt (Pupillen verschwinden mit, sonst schweben sie)
+        var blinkClosed = false
         if autoBlink && eyesOpenMood && !(mood == .zap) {
             let b = MascotMotion.irregular(tg, seed: sd, min: 2.4, max: 4.6)
             let double = MascotMotion.rand(b.index, sd + 3) < 0.25
             let closed = b.since < 0.12 || (double && b.since > 0.22 && b.since < 0.33)
             if closed {
+                blinkClosed = true
                 parts["eyes"] = SVGPartState.hiddenPart
                 parts["eyes-closed"] = SVGPartState(opacityOverride: 1)
                 parts["brows"] = SVGPartState(dy: 1.5)
@@ -252,6 +254,7 @@ enum MascotMotion {
             let scale = kind == .flitz ? 1.4 : 1.0
             parts["pupils"] = SVGPartState(dx: dx * scale, dy: dy * scale)
         }
+        if blinkClosed { parts["pupils"] = SVGPartState.hiddenPart }
 
         // Mund beim Sprechen: offen/zu im Silbentakt (unregelmäßig, wirkt lebendig)
         if talking {

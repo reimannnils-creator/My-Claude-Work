@@ -10,24 +10,40 @@ import SwiftUI
     /// Schwebend über der Lernwelt (durchsichtig, ohne eigene Fläche).
     var floating = false
 
+    // v6 wie im Original (gemessen): Avatar links, dann die Werte gleichmäßig verteilt (Fach, Serie, Pilze, Herzen),
+    // Symbole 26 pt, Zahlen 15 pt ExtraBold in der Farbe des Werts, inaktiv #AFAFAF.
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 0) {
             leading
-            Spacer(minLength: 4)
-            HStack(spacing: 2) {
-                statButton("fire", icon: "flame", value: store.streak, off: store.streak == 0, color: Theme.orangeInk, label: "Serie: \(store.streak) Tage")
-                Button {
-                    router.push(.shop)
-                } label: {
-                    StatBadge(icon: "mushroom", value: Fmt.n(store.pilze), color: Theme.redInk, gray: false)
+            if router.tab == .learn {
+                Spacer(minLength: 6)
+                courseButton.frame(maxWidth: .infinity)
+                statButton("fire", icon: "flame", value: store.streak, off: !store.learnedToday,
+                           color: store.streak >= 100 ? Theme.streakShell : Theme.orange, label: "Serie: \(store.streak) Tage")
+                    .frame(maxWidth: .infinity)
+                Button { router.push(.shop) } label: {
+                    StatBadge(icon: "mushroom", value: Fmt.n(store.pilze), color: Theme.red, gray: false)
                 }
                 .buttonStyle(PressableStyle(scale: 0.94))
                 .accessibilityLabel("Pilze: \(store.pilze), Laden öffnen")
-                statButton("heart", icon: "heart", value: store.hearts, off: store.hearts == 0, color: Theme.redInk, label: "Herzen: \(store.hearts)")
+                .frame(maxWidth: .infinity)
+                statButton("heart", icon: "heart", value: store.hearts, off: store.hearts == 0, color: Theme.red, label: "Herzen: \(store.hearts)")
+                    .frame(maxWidth: .infinity)
+            } else {
+                Spacer(minLength: 4)
+                HStack(spacing: 2) {
+                    statButton("fire", icon: "flame", value: store.streak, off: !store.learnedToday,
+                               color: store.streak >= 100 ? Theme.streakShell : Theme.orange, label: "Serie: \(store.streak) Tage")
+                    Button { router.push(.shop) } label: {
+                        StatBadge(icon: "mushroom", value: Fmt.n(store.pilze), color: Theme.red, gray: false)
+                    }
+                    .buttonStyle(PressableStyle(scale: 0.94))
+                    .accessibilityLabel("Pilze: \(store.pilze), Laden öffnen")
+                }
             }
         }
         .padding(.horizontal, 14)
-        .frame(minHeight: 56)
+        .frame(minHeight: 60)
         .frame(maxWidth: Theme.columnWide)
         .frame(maxWidth: .infinity)
         .background(floating ? Color.clear : Theme.paper)
@@ -35,34 +51,11 @@ import SwiftUI
 
     @ViewBuilder private var leading: some View {
         if router.tab == .learn {
-            if let c = store.currentCourse {
-                Button {
-                    router.sheet = .courseSwitcher
-                } label: {
-                    HStack(spacing: 6) {
-                        Text(SubjectFlag.text(c.subj))
-                            .bvFont(14, .heavy)
-                            .foregroundStyle(Color.white)
-                            .padding(.horizontal, 6)
-                            .frame(minWidth: 36, minHeight: 30)
-                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(CourseTint.of(c.color).cd))
-                        ArtIcon.ic("caret", 18, tint: Theme.wolf)
-                    }
-                    .padding(.leading, 6)
-                    .padding(.trailing, 10)
-                    .frame(minHeight: 44)
-                }
-                .buttonStyle(TileButtonStyle(radius: Theme.rS))
-                .accessibilityLabel("Kurs wechseln, jetzt: \(c.title)")
-            } else {
-                HStack(spacing: 0) {
-                    Text("better").foregroundStyle(Theme.ink)
-                    Text("/").foregroundStyle(Theme.green)
-                    Text("vok").foregroundStyle(Theme.ink)
-                }
-                .bvDisplay(24)
-                .accessibilityLabel("better vok")
+            Button { router.tab = .me } label: {
+                ProfileAvatar(size: 44)
             }
+            .buttonStyle(PressableStyle(scale: 0.92))
+            .accessibilityLabel("Profil öffnen")
         } else {
             Text(router.tab.title)
                 .bvFont(22, .heavy, relativeTo: .title2)
@@ -70,6 +63,29 @@ import SwiftUI
                 .minimumScaleFactor(0.7)
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    /// Fach-Wahl: farbige Fach-Kachel (wie die Flagge im Original) + Stufe des Fachs.
+    @ViewBuilder private var courseButton: some View {
+        if let c = store.currentCourse {
+            Button { router.sheet = .courseSwitcher } label: {
+                HStack(spacing: 6) {
+                    SubjectTile(subject: c.subj, color: c.color, width: 30)
+                    Text("\(store.courseLevel(c))").bvFont(15, .black).monospacedDigit().foregroundStyle(Theme.ink)
+                }
+                .frame(minHeight: 44)
+            }
+            .buttonStyle(PressableStyle(scale: 0.94))
+            .accessibilityLabel("Fach wechseln, jetzt: \(c.title)")
+        } else {
+            HStack(spacing: 0) {
+                Text("better").foregroundStyle(Theme.ink)
+                Text("/").foregroundStyle(Theme.green)
+                Text("vok").foregroundStyle(Theme.ink)
+            }
+            .bvDisplay(20)
+            .accessibilityLabel("better vok")
         }
     }
 
@@ -84,6 +100,46 @@ import SwiftUI
     }
 }
 
+/// Fach-Kachel wie die Kurs-Flagge im Original: farbige runde Kachel (Seitenverhältnis 4:3) mit weißem Kürzel.
+@MainActor struct SubjectTile: View {
+    let subject: String
+    let color: String
+    var width: CGFloat = 30
+    var body: some View {
+        let t = CourseTint.of(color)
+        Text(SubjectFlag.text(subject))
+            .font(BVFonts.font(BVFonts.text(.black), size: width * 0.36, fallback: .black))
+            .foregroundStyle(Color.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .padding(.horizontal, 2)
+            .frame(width: width, height: width * 0.76)
+            .background(
+                ZStack {
+                    RoundedRectangle(cornerRadius: width * 0.2, style: .continuous).fill(t.cd).offset(y: 2)
+                    RoundedRectangle(cornerRadius: width * 0.2, style: .continuous).fill(t.c)
+                }
+            )
+            .padding(.bottom, 2)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Avatar des Nutzers (gewähltes Tier oder Piks-Gesicht) im Kreis.
+@MainActor struct ProfileAvatar: View {
+    @EnvironmentObject private var store: AppStore
+    var size: CGFloat = 44
+    var body: some View {
+        ZStack {
+            Circle().fill(Theme.polar)
+            SVGView(name: "piks-face").padding(size * 0.06)
+        }
+        .frame(width: size, height: size)
+        .overlay(Circle().strokeBorder(Theme.swan, lineWidth: 2))
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Tab-Leiste
 
 @MainActor struct TabBar: View {
@@ -91,14 +147,16 @@ import SwiftUI
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var services: AppServices
 
+    // v6 wie im Original: nur Symbole (34 pt), gewählter Tab in einem 48-pt-Quadrat (Fläche #DDF4FF, Rand 1,5 pt #84D8FF,
+    // Radius 12), Linie 2 pt oben, rote Hinweis-Punkte.
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             ForEach(MainTab.allCases) { t in
                 tabButton(t)
             }
         }
         .padding(.horizontal, 8)
-        .frame(height: Theme.tabHeight)
+        .frame(height: 64)
         .frame(maxWidth: Theme.columnWide)
         .frame(maxWidth: .infinity)
         .background(
@@ -116,41 +174,38 @@ import SwiftUI
         return Button {
             if router.tab != t {
                 services.feedback.play(.tap)
-                router.tab = t
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { router.tab = t }
             }
         } label: {
-            VStack(spacing: 3) {
-                if t == .league {
-                    ArtIcon.tier(store.leagueTier, 30)
-                } else {
-                    ArtIcon.il(t.icon, 30)
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Theme.blueL)
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.blueB, lineWidth: 1.5))
+                    .frame(width: 48, height: 48)
+                    .scaleEffect(selected ? 1 : 0.6)
+                    .opacity(selected ? 1 : 0)
+                Group {
+                    if t == .league {
+                        ArtIcon.tier(store.leagueTier, 34)
+                    } else {
+                        ArtIcon.il(t.icon, 34)
+                    }
                 }
-                Text(t.title)
-                    .bvFont(12, .heavy, relativeTo: .caption)
-                    .foregroundStyle(selected ? Theme.blueInk : Theme.wolf)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                .scaleEffect(selected ? 1.06 : 1)
             }
-            .frame(maxWidth: 80)
             .frame(maxWidth: .infinity)
-            .frame(height: 60)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.rM, style: .continuous)
-                    .fill(selected ? Theme.blueL : Color.clear)
-                    .overlay(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous)
-                        .strokeBorder(selected ? Theme.blueB : Color.clear, lineWidth: Theme.border))
-            )
+            .frame(height: 56)
             .overlay(alignment: .topTrailing) {
                 if hasDot {
-                    Circle().fill(Theme.heart).frame(width: 12, height: 12)
-                        .overlay(Circle().strokeBorder(Theme.snow, lineWidth: 2))
-                        .padding(.top, 3)
-                        .padding(.trailing, 14)
+                    Circle().fill(Theme.red).frame(width: 10, height: 10)
+                        .offset(x: -18, y: 34)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .offset(x: 18)
                 }
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressableStyle(scale: 0.94))
+        .buttonStyle(PressableStyle(scale: 0.92))
         .accessibilityLabel(t.title + (hasDot ? ", Neuigkeit" : ""))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
@@ -210,22 +265,28 @@ import SwiftUI
     @EnvironmentObject private var router: AppRouter
     @Environment(\.dismiss) private var dismiss
 
+    // Aufbau wie Referenz 7477: Fach-Kacheln 70 × 54 pt in einer waagerechten Reihe, Name 19 pt darunter,
+    // gewählter Kurs mit 3-pt-Rahmen #49C0F8 im Abstand 5 pt; darunter die Stufen-Karte des Kurses.
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 18) {
                 SheetHeader(title: "Deine Kurse")
                 if store.courses.isEmpty {
                     Text("Du hast noch keinen Kurs. Lade Fotos oder Text hoch, Piks baut daraus deine Lektionen.")
-                        .bvFont(16, .bold).foregroundStyle(Theme.wolf)
+                        .bvFont(17, .bold).foregroundStyle(Theme.wolf)
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 26) {
+                            ForEach(store.courses) { c in courseTile(c) }
+                            addTile
+                        }
+                        .padding(.horizontal, 4).padding(.vertical, 6)
+                    }
+                    if let cur = store.courses.first(where: { $0.id == store.currentCourseID }) ?? store.courses.first {
+                        levelCard(cur)
+                    }
                 }
-                ForEach(store.courses) { c in
-                    courseRow(c)
-                }
-                ChunkyButton(wide: true, action: {
-                    dismiss()
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { router.present(.upload(firstCourse: false)) }
-                }, label: { Text("Neuen Kurs erstellen") })
-                ChunkyButton(tone: .white, small: true, wide: true, action: {
+                ChunkyButton(tone: .white, wide: true, action: {
                     dismiss()
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { router.push(.courses) }
                 }, label: { Text("Kurse verwalten") })
@@ -235,33 +296,62 @@ import SwiftUI
         .bvSheetStyle()
     }
 
-    private func courseRow(_ c: Course) -> some View {
-        let tint = CourseTint.of(c.color)
+    private func courseTile(_ c: Course) -> some View {
         let current = c.id == store.currentCourseID
         return Button {
             store.currentCourseID = c.id
             dismiss()
         } label: {
-            HStack(spacing: 12) {
-                Text(SubjectFlag.text(c.subj))
-                    .bvFont(15, .heavy).foregroundStyle(Color.white)
-                    .frame(minWidth: 44, minHeight: 36)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(tint.cd))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(c.title).bvFont(17, .heavy).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
-                    Text("\(Fmt.plural(c.units.count, "Einheit", "Einheiten")) · \(Fmt.plural(store.wordCount(c), "Karte", "Karten"))")
-                        .bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
-                }
-                Spacer(minLength: 4)
-                if current { ArtIcon.ic("check", 22, tint: Theme.green) }
+            VStack(spacing: 8) {
+                SubjectTile(subject: c.subj, color: c.color, width: 70)
+                    .padding(5)
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(current ? Theme.blueT : Color.clear, lineWidth: 3))
+                Text(c.title).bvFont(17, .black).foregroundStyle(current ? Theme.blue : Theme.eel)
+                    .lineLimit(2).multilineTextAlignment(.center).frame(width: 96)
             }
-            .padding(12)
-            .frame(minHeight: 60)
-            .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(current ? tint.cl : Theme.polar))
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(PressableStyle(scale: 0.95))
         .accessibilityLabel("\(c.title)\(current ? ", aktuell" : "")")
+    }
+
+    private var addTile: some View {
+        Button {
+            dismiss()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { router.present(.upload(firstCourse: false)) }
+        } label: {
+            VStack(spacing: 8) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.swan, style: StrokeStyle(lineWidth: 2.5, dash: [6, 4]))
+                    ArtIcon(.raw("gl-plus"), size: 22, tint: Theme.hare)
+                }
+                .frame(width: 70, height: 54)
+                .padding(5)
+                Text("Neuer Kurs").bvFont(17, .black).foregroundStyle(Theme.hare).frame(width: 96)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle(scale: 0.95))
+        .accessibilityLabel("Neuen Kurs erstellen")
+    }
+
+    /// Stufen-Karte: Rand 2 pt, Radius 12; Stufe links, Leiste 12 pt grün mit Lichtstreifen, nächste Stufe rechts.
+    private func levelCard(_ c: Course) -> some View {
+        let done = store.courseLevel(c)
+        let total = max(1, c.units.count)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Text("\(done)").bvFont(19, .black).foregroundStyle(Theme.eel).monospacedDigit()
+                BVProgressBar(value: Double(done) / Double(total), tint: Color(hex: 0x93D333), height: 12)
+                Text("\(total)").bvFont(19, .black).foregroundStyle(Theme.eel).monospacedDigit()
+            }
+            Text("\(c.title): \(done) von \(Fmt.plural(total, "Einheit", "Einheiten")) geschafft · \(Fmt.plural(store.wordCount(c), "Karte", "Karten")).")
+                .bvFont(17, .medium).foregroundStyle(Theme.wolf)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.swan, lineWidth: 2))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -310,7 +400,7 @@ import SwiftUI
 
     private var fire: some View {
         VStack(spacing: Space.s) {
-            FlameView(size: 120, lit: store.streak > 0)
+            FlameView(size: 120, lit: store.streak > 0, tone: .forStreak(store.streak))
             Text(store.streak == 1 ? "1 Tag in Folge" : "\(store.streak) Tage in Folge")
                 .bvDisplay(28).foregroundStyle(Theme.orangeInk)
             weekRow

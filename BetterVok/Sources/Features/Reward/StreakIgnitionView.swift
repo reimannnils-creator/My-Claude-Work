@@ -1,9 +1,13 @@
 import SwiftUI
 
 // ============================================================================
-// Serie zündet: graue Flamme, Stauchen, Zünden mit Funken, Zahl rollt hoch, Wochenreihe Mo bis So, Piks sagt etwas Persönliches
-// („X Stunden vor Tagesende“). Hat der Winterschlaf gestern gerettet, steht das da. Bei Meilenstein folgt eine Truhe.
-// Hell: Morgenlicht. Dunkel: Glut im Wald. Eine Bewegung für alles: .settle.
+// Serie zündet (v6, Ablauf wie Referenz 7372 → 7375 → 7373 → 7374, eigene Wald-Flamme):
+// 1) weißer Bildschirm, graue Flamme liegt gestaucht, alte Zahl riesig in Grau,
+// 2) Farbe fließt von unten ein, alte Zahl verschwindet,
+// 3) Flamme streckt sich mit Überschwingen nach oben, neue Zahl rollt ein (Verlauf in Flammenfarbe),
+// 4) Wochenkarte: heute bekommt seinen Haken. Darunter Piks' Satz (Stunden von der Uhr, nie erfunden)
+//    und die nächste Serien-Truhe als Belohnungs-Zeile („TAG 7 · Epische Truhe“).
+// Ab 100 Tagen ist die Flamme rot (FlameTone.forStreak). Hat der Winterschlaf gestern gerettet, steht das da.
 // ============================================================================
 
 @MainActor struct StreakIgnitionView: View {
@@ -13,66 +17,62 @@ import SwiftUI
     @EnvironmentObject private var router: AppRouter
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var lit = false
-    @State private var burst = 0
+    @State private var fill: CGFloat = 0          // 0 … 1: Farbe fließt von unten ein
+    @State private var fx: CGFloat = 1.24         // Stauchen (breit)
+    @State private var fy: CGFloat = 0.62         // Stauchen (flach)
     @State private var shownN: Int = 0
-    @State private var weekLit = false
-    // v5: Zünden in Stufen (Ducken, Strecken mit halber Drehung, Nachwippen), Zahl rollt, Tage poppen nacheinander
-    @State private var fx: CGFloat = 1
-    @State private var fy: CGFloat = 1
-    @State private var spin: Double = 0
+    @State private var numberLit = false
+    @State private var oldGone = false
     @State private var numberPop: CGFloat = 1
-    @State private var daysShown = 0
-    @State private var sparkStart: Date? = nil
+    @State private var weekLit = false
+    @State private var restShown = false
     @State private var line = ""
     @State private var dots: [WeekDot] = []
 
     private var milestone: ChestRarity? { return Chests.milestone(streak: streak) }
+    private var tone: FlameTone { return FlameTone.forStreak(streak) }
+    private static let milestoneDays = [3, 7, 14, 30, 50, 100, 200, 365]
 
-    private static let bgTop = Color(light: 0xFFF4DC, dark: 0x2B1E14)
-    private static let bgBottom = Color(light: 0xFFD9A8, dark: 0x3D2512)
+    /// Zahl-Verlauf oben → unten (gemessen #FF3A50 → #FF080E bei Rot; Orange in eigener Abstufung).
+    private var numberGradient: LinearGradient {
+        switch tone {
+        case .red: return LinearGradient(colors: [Theme.streakTop, Theme.streakBottom], startPoint: .top, endPoint: .bottom)
+        default: return LinearGradient(colors: [Color(hex: 0xFFB100), Theme.orange], startPoint: .top, endPoint: .bottom)
+        }
+    }
+    private var toneInk: Color { return tone == .red ? Theme.streakShell : Theme.orange }
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [StreakIgnitionView.bgTop, StreakIgnitionView.bgBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-            VStack(spacing: Space.s) {
-                Spacer()
-                ZStack {
-                    if let ss = sparkStart {
-                        RisingSparkles(start: ss, origin: CGPoint(x: 160, y: 190), width: 120, count: 12, color: Color(hex: 0xFFC94A), lifetime: 1.4)
-                            .frame(width: 320, height: 240)
-                    }
-                    FlameView(size: 190, lit: lit, sparks: lit, glow: lit)
-                        .rotation3DEffect(.degrees(spin), axis: (x: 0, y: 1, z: 0), perspective: 0.6)
-                        .scaleEffect(x: fx, y: fy, anchor: .bottom)
-                    BurstView(trigger: burst, count: 22, colors: [Color(hex: 0xFFB347), Color(hex: 0xFF5A3A), Color(hex: 0xFFE08A), .white], radius: 170)
-                        .frame(width: 320, height: 320)
+            Theme.paper.ignoresSafeArea()
+            VStack(spacing: 0) {
+                Spacer(minLength: 24)
+                flame
+                number
+                Text(streak == 1 ? "Tag in Folge" : "Tage in Folge")
+                    .bvFont(26, .black, relativeTo: .title2)
+                    .foregroundStyle(numberLit ? toneInk : Theme.hare)
+                    .padding(.top, -6)
+                weekCard
+                    .padding(.top, 22)
+                    .opacity(restShown || reduceMotion ? 1 : 0)
+                    .offset(y: restShown || reduceMotion ? 0 : 14)
+                if let next = nextReward {
+                    rewardRow(day: next.day, rarity: next.rarity, now: next.day == streak)
+                        .padding(.top, 14)
+                        .opacity(restShown || reduceMotion ? 1 : 0)
                 }
-                .frame(height: 200)
-                Text("\(shownN)")
-                    .bvDisplay(92, relativeTo: .largeTitle)
-                    .monospacedDigit()
-                    .contentTransition(.numericText(value: Double(shownN)))
-                    .foregroundStyle(lit ? Theme.orangeInk : Theme.hare)
-                    .scaleEffect(numberPop)
-                    .accessibilityLabel("\(streak) \(streak == 1 ? "Tag" : "Tage") in Folge")
-                Text(streak == 1 ? "Tag in Folge" : "Tage in Folge").bvFont(20, .heavy).foregroundStyle(Theme.orangeInk)
-                weekRow
-                pikSays
-                if let m = milestone {
-                    HStack(spacing: Space.xs) {
-                        ChestView(rarity: m, mode: .ready, width: 48)
-                        Text("Meilenstein! Eine \(m.title) wartet.").bvFont(16, .heavy).foregroundStyle(Theme.ink)
-                    }
-                    .padding(Space.s)
-                    .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.snow.opacity(0.85)))
-                }
-                Spacer()
-                ChunkyButton(tone: .orange, wide: true, action: { proceed() }, label: { Text(milestone == nil ? "Weiter" : "Truhe öffnen") })
-                    .frame(maxWidth: 420)
-                    .padding(.bottom, Space.s)
+                Spacer(minLength: 24)
             }
-            .padding(.horizontal, Space.l)
+            .padding(.horizontal, 24)
+            .frame(maxWidth: 520)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ChunkyButton(tone: .blue, wide: true, action: { proceed() }, label: { Text(milestone == nil ? "Weiter" : "Truhe öffnen") })
+                .frame(maxWidth: Theme.columnWide)
+                .padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 16)
+                .opacity(restShown || reduceMotion ? 1 : 0)
+                .animation(.easeOut(duration: 0.3), value: restShown)
         }
         .onAppear {
             dots = store.weekRow()
@@ -81,18 +81,102 @@ import SwiftUI
         }
     }
 
-    /// Piks sagt es: kurz, konkret, nie erfunden. Die Stunden kommen von der Uhr, nicht aus einer Vorlage.
-    private var pikSays: some View {
-        HStack(alignment: .center, spacing: Space.xs) {
-            MascotView(kind: .piks, mood: lit ? .cheer : .idle, width: 84)
-            SpeechBubble(tail: .left) {
-                Text(line).bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+    // MARK: Teile
+
+    /// Graue Flamme unten, farbige Flamme darüber, die von unten nach oben einfließt (Maske).
+    private var flame: some View {
+        let size: CGFloat = 176
+        return ZStack {
+            FlameView(size: size, lit: false, sparks: false)
+            FlameView(size: size, lit: true, sparks: false, tone: tone)
+                .mask(alignment: .bottom) {
+                    Rectangle().frame(height: size * 1.12 * fill)
+                }
+        }
+        .frame(width: size, height: size)
+        .scaleEffect(x: fx, y: fy, anchor: .bottom)
+        .accessibilityHidden(true)
+    }
+
+    /// Alte Zahl grau, neue im Flammen-Verlauf; dieselbe Lage, rollt ein.
+    private var number: some View {
+        ZStack {
+            Text("\(max(0, streak - 1))")
+                .bvDisplay(150, relativeTo: .largeTitle).monospacedDigit()
+                .foregroundStyle(Theme.swan)
+                .opacity(oldGone ? 0 : 1)
+                .scaleEffect(oldGone ? 0.86 : 1)
+            if numberLit {
+                Text("\(shownN)")
+                    .bvDisplay(150, relativeTo: .largeTitle).monospacedDigit()
+                    .foregroundStyle(numberGradient)
+                    .contentTransition(.numericText(value: Double(shownN)))
+                    .scaleEffect(numberPop)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
             }
         }
-        .frame(maxWidth: 420)
+        .lineLimit(1).minimumScaleFactor(0.5)
+        .frame(height: 150)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(streak) \(streak == 1 ? "Tag" : "Tage") in Folge")
+    }
+
+    /// Wochenkarte (Rand 2 pt, Radius 16): Tage Mo bis So, gelernte Tage in Flammenfarbe mit Haken,
+    /// Winterschlaf-Tage blau, darunter Piks' Satz.
+    private var weekCard: some View {
+        VStack(spacing: 14) {
+            HStack(spacing: 0) {
+                ForEach(dots) { d in
+                    let on = d.today ? weekLit : d.learned
+                    VStack(spacing: 8) {
+                        Text(d.label).bvFont(15, .black, relativeTo: .footnote)
+                            .foregroundStyle(d.today ? toneInk : Theme.hare)
+                        ZStack {
+                            Circle().fill(on ? toneInk : (d.frozen ? Theme.frost : Theme.swan))
+                            if on { ArtIcon(.raw("gl-check"), size: 16, tint: .white) }
+                            else if d.frozen { ArtIcon.il("freeze", 20) }
+                        }
+                        .frame(width: 30, height: 30)
+                        .scaleEffect(d.today && weekLit && !reduceMotion ? 1.12 : 1)
+                        .animation(.spring(response: 0.36, dampingFraction: 0.45), value: weekLit)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("\(d.label): \(on ? "gelernt" : (d.frozen ? "vom Winterschlaf gerettet" : (d.future ? "kommt noch" : "nicht gelernt")))")
+                }
+            }
+            Rectangle().fill(Theme.swan).frame(height: 2)
+            HStack(alignment: .center, spacing: 10) {
+                MascotView(kind: .piks, mood: numberLit ? .happy : .idle, width: 44)
+                Text(line).bvFont(16, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Piks sagt: \(line)")
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: Theme.rL, style: .continuous).strokeBorder(Theme.swan, lineWidth: Theme.border))
+    }
+
+    /// Belohnungs-Zeile wie in der Referenz: Truhe links, Etikett grau in Großbuchstaben, Titel dunkel.
+    private func rewardRow(day: Int, rarity: ChestRarity, now: Bool) -> some View {
+        HStack(spacing: 14) {
+            ChestView(rarity: rarity, mode: .ready, width: 58)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(now ? "HEUTE ERREICHT" : "TAG \(day) · NOCH \(day - streak) \(day - streak == 1 ? "TAG" : "TAGE")")
+                    .bvFont(14, .black, relativeTo: .caption).tracking(0.6).foregroundStyle(now ? toneInk : Theme.hare)
+                Text(rarity.title).bvFont(19, .black).foregroundStyle(Theme.eel)
+            }
+            Spacer(minLength: 0)
+        }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Piks sagt: \(line)")
+    }
+
+    private var nextReward: (day: Int, rarity: ChestRarity)? {
+        if let m = milestone { return (streak, m) }
+        guard let d = StreakIgnitionView.milestoneDays.first(where: { $0 > streak }), let r = Chests.milestone(streak: d) else { return nil }
+        return (d, r)
     }
 
     private func personalLine() -> String {
@@ -106,64 +190,35 @@ import SwiftUI
         return "Knapp! Nur noch \(m) \(m == 1 ? "Minute" : "Minuten") bis Mitternacht, und du bist durch."
     }
 
-    private var weekRow: some View {
-        HStack(spacing: Space.xs) {
-            ForEach(Array(dots.enumerated()), id: \.element.id) { idx, d in
-                let on = d.today ? weekLit : d.learned
-                let shown = idx < daysShown || reduceMotion
-                VStack(spacing: Space.xxs) {
-                    Text(d.label).bvFont(12, .heavy, relativeTo: .caption).foregroundStyle(d.today ? Theme.orangeInk : Theme.wolf)
-                    ZStack {
-                        Circle().fill(on ? Theme.flame : (d.frozen ? Theme.blueB : Theme.snow.opacity(d.future ? 0.35 : 0.7))).frame(width: 30, height: 30)
-                        if on { ArtIcon.ic("check", 16, tint: .white) }
-                        else if d.frozen { ArtIcon.ic("clock", 16, tint: .white) }
-                    }
-                    .scaleEffect(d.today && weekLit ? 1.15 : 1)
-                    .scaleEffect(shown ? 1 : 0.2)
-                    .opacity(shown ? 1 : 0)
-                    .animation(.spring(response: 0.36, dampingFraction: 0.5), value: shown)
-                    .animation(.spring(response: 0.36, dampingFraction: 0.45), value: weekLit)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(d.label): \(on ? "gelernt" : (d.frozen ? "vom Winterschlaf gerettet" : (d.future ? "kommt noch" : "nicht gelernt")))")
-            }
-        }
-        .padding(.vertical, 6)
-    }
+    // MARK: Ablauf
 
     private func run() {
-        let from = max(0, streak - 1)
-        shownN = from
+        shownN = max(0, streak - 1)
         if reduceMotion {
-            lit = true; shownN = streak; weekLit = true; daysShown = dots.count
+            fill = 1; fx = 1; fy = 1; oldGone = true; numberLit = true; shownN = streak; weekLit = true; restShown = true
             return
         }
         Task { @MainActor in
-            // Tage tauchen nacheinander auf
-            for i in 0..<dots.count {
-                try? await Task.sleep(nanoseconds: 50_000_000)
-                daysShown = i + 1
-            }
-            try? await Task.sleep(nanoseconds: 220_000_000)
-            // 1) Ducken (graue Flamme holt Luft)
-            withAnimation(.easeOut(duration: 0.22)) { fx = 1.22; fy = 0.72 }
-            try? await Task.sleep(nanoseconds: 240_000_000)
-            // 2) Zünden: strecken, halbe Drehung, Farbe kommt
-            lit = true
-            burst += 1
-            sparkStart = Date()
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            // 2) Farbe fließt ein, alte Zahl geht
+            withAnimation(.easeInOut(duration: 0.42)) { fill = 1 }
+            withAnimation(.easeIn(duration: 0.25)) { oldGone = true }
+            try? await Task.sleep(nanoseconds: 420_000_000)
+            // 3) Strecken mit Überschwingen
             services.feedback.play(.streak)
-            withAnimation(.easeOut(duration: 0.16)) { fx = 0.82; fy = 1.26; spin = 180 }
-            try? await Task.sleep(nanoseconds: 160_000_000)
-            // 3) Nachwippen und fertig drehen
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.42)) { fx = 1; fy = 1; spin = 360 }
-            // 4) Zahl rollt hoch und hüpft
-            withAnimation(.spring(response: 0.5, dampingFraction: 0.7)) { shownN = streak }
-            withAnimation(.spring(response: 0.22, dampingFraction: 0.4)) { numberPop = 1.18 }
-            try? await Task.sleep(nanoseconds: 180_000_000)
+            withAnimation(.easeOut(duration: 0.14)) { fx = 0.86; fy = 1.2 }
+            try? await Task.sleep(nanoseconds: 140_000_000)
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.42)) { fx = 1; fy = 1 }
+            // neue Zahl rollt ein und hüpft
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) { numberLit = true }
+            try? await Task.sleep(nanoseconds: 120_000_000)
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.75)) { shownN = streak }
+            withAnimation(.spring(response: 0.22, dampingFraction: 0.4)) { numberPop = 1.1 }
+            try? await Task.sleep(nanoseconds: 200_000_000)
             withAnimation(.spring(response: 0.35, dampingFraction: 0.55)) { numberPop = 1 }
-            try? await Task.sleep(nanoseconds: 900_000_000)
-            // 5) Heute bekommt seinen Haken
+            // 4) Wochenkarte, heute bekommt den Haken
+            withAnimation(.settle) { restShown = true }
+            try? await Task.sleep(nanoseconds: 450_000_000)
             withAnimation(.settle) { weekLit = true }
             services.feedback.play(.tap)
         }

@@ -41,7 +41,7 @@ import SwiftUI
                 lessonColumn
             }
             if let c = stampCombo {
-                ComboStrikeOverlay(combo: c)
+                ComboStrikeOverlay(combo: c, progress: session.progress)
                     .id(c)
                     .transition(.opacity)
                     .zIndex(10)
@@ -147,9 +147,9 @@ import SwiftUI
                             .id(q.id)
                     }
                     .padding(.horizontal, 20)
-                    .padding(.top, 8)
+                    .padding(.top, 14)
                     .padding(.bottom, 24)
-                    .frame(maxWidth: 600)
+                    .frame(maxWidth: Theme.columnWide)
                     .frame(maxWidth: .infinity)
                 }
                 .scrollDismissesKeyboard(.interactively)
@@ -168,35 +168,32 @@ import SwiftUI
         VStack(spacing: 6) {
             HStack(spacing: 10) {
                 Button { confirmQuit = true } label: {
-                    ArtIcon.ic("x", 24, tint: Theme.wolf).frame(width: 44, height: 44).contentShape(Rectangle())
+                    ArtIcon(.raw("gl-x"), size: 20, tint: Theme.hare).frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(PressableStyle(scale: 0.9))
                 .accessibilityLabel("Lektion schließen")
-                // Balken: grün, ab 5 richtigen in Folge Verlauf türkis → blau; das Combo-Etikett reitet auf der Spitze
+                // Balken (gemessen): 17 pt, grün; ab 5 richtigen in Folge Verlauf mint → blau; „COMBO x27“ reitet über der Spitze
                 BVProgressBar(value: session.progress,
-                              tint: session.combo >= 5 ? Color(hex: 0x3EE6D3) : Theme.greenB,
-                              height: 16,
-                              tint2: session.combo >= 5 ? Theme.blue : nil)
+                              tint: session.combo >= 5 ? Theme.comboA : Theme.green,
+                              height: 17,
+                              tint2: session.combo >= 5 ? Theme.comboB : nil)
                     .overlay(alignment: .topLeading) {
                         GeometryReader { geo in
                             if session.combo >= 2 {
-                                HStack(spacing: 3) {
-                                    BoltView(height: 14)
-                                    Text("Combo ×\(session.combo)").bvFont(12, .black, relativeTo: .caption2)
-                                        .textCase(.uppercase).tracking(0.5)
-                                        .foregroundStyle(session.combo >= 5 ? Theme.blueInk : Theme.greenInk)
-                                        .contentTransition(.numericText(value: Double(session.combo)))
-                                }
-                                .fixedSize()
-                                .position(x: max(44, min(geo.size.width - 44, geo.size.width * CGFloat(Motion.clamp01(session.progress)))), y: -12)
-                                .transition(.scale(scale: 0.3, anchor: .bottom).combined(with: .opacity))
+                                Text("COMBO x\(session.combo)").bvFont(13, .black, relativeTo: .caption2)
+                                    .tracking(0.5)
+                                    .foregroundStyle(session.combo >= 5 ? Theme.blue : Theme.greenInk)
+                                    .contentTransition(.numericText(value: Double(session.combo)))
+                                    .fixedSize()
+                                    .position(x: max(44, min(geo.size.width - 44, geo.size.width * CGFloat(Motion.clamp01(session.progress)))), y: -11)
+                                    .transition(.scale(scale: 0.3, anchor: .bottom).combined(with: .opacity))
                             }
                         }
                     }
                     .accessibilityLabel("Fortschritt der Lektion")
-                HStack(spacing: 4) {
+                HStack(spacing: 6) {
                     ArtIcon.il("heart", 26)
-                    Text("\(session.hearts)").bvFont(18, .heavy).monospacedDigit().foregroundStyle(Theme.redInk)
+                    Text("\(session.hearts)").bvFont(16, .black).monospacedDigit().foregroundStyle(Theme.red)
                 }
                 .frame(minHeight: 44)
                 .accessibilityElement(children: .combine)
@@ -212,8 +209,8 @@ import SwiftUI
             }
         }
         .padding(.horizontal, 14)
-        .padding(.top, 18)
-        .frame(maxWidth: 640)
+        .padding(.top, 14)
+        .frame(maxWidth: 1080)
         .frame(maxWidth: .infinity)
         .animation(.spring(response: 0.35, dampingFraction: 0.7), value: session.combo)
     }
@@ -274,7 +271,7 @@ import SwiftUI
                 }
                 HStack(spacing: 12) {
                     if q.t != .intro {
-                        ChunkyButton(tone: .white, small: false, action: { session.skipUnknown() }, label: { Text("Weiß nicht") })
+                        ChunkyButton(tone: .ghost, small: false, action: { session.skipUnknown() }, label: { Text("Weiß nicht") })
                             .fixedSize()
                             .accessibilityHint("Zeigt die Lösung und zählt als Fehler")
                     }
@@ -284,15 +281,15 @@ import SwiftUI
                     } else if q.t == .intro {
                         ChunkyButton(wide: true, action: { session.advanceIntro() }, label: { Text("Weiter") })
                     } else {
-                        ChunkyButton(wide: true, action: { checkAnswer(q) }, label: { Text("Prüfen") })
+                        ChunkyButton(wide: true, action: { checkAnswer(q) }, label: { Text("Überprüfen") })
                             .disabled(!canCheck(q))
                     }
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 10)
-            .padding(.bottom, 8)
-            .frame(maxWidth: 640)
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
+            .padding(.bottom, 12)
+            .frame(maxWidth: 1080)
             .frame(maxWidth: .infinity)
             .background(
                 VStack(spacing: 0) {

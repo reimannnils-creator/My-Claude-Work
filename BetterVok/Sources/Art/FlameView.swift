@@ -1,15 +1,29 @@
 import SwiftUI
 
 // ============================================================================
-// Flamme v5: runde Flamme mit Volumen (tools/art/flame_v5.py), aus: graue Flamme (flame-off.svg).
+// Flamme v6: runde Flamme (tools/art/flame_v6.py) – Schale, Innenflamme mit Verlauf, glühender Kern, Glanz, Bodenellipse.
+// Farbe nach Serie: orange (1–99 Tage), rot (ab 100), blau (geschützt), grau (heute noch nicht gelernt).
 // Rand, Innenflamme und Kern flackern verschieden schnell, der Kern pulsiert, der Schatten atmet mit. Funken steigen auf.
 // ============================================================================
+
+enum FlameTone {
+    case orange, red, frost
+    static func forStreak(_ days: Int) -> FlameTone { return days >= 100 ? .red : .orange }
+    var file: String {
+        switch self {
+        case .orange: return "flame"
+        case .red: return "flame-red"
+        case .frost: return "flame-frost"
+        }
+    }
+}
 
 @MainActor struct FlameView: View {
     var size: CGFloat = 120
     var lit = true
     var sparks = true
-    var glow = true
+    var glow = false
+    var tone: FlameTone = .orange
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -28,7 +42,7 @@ import SwiftUI
                         .opacity(1 - 0.25 * k)
                         .offset(y: size * 0.12)
                 }
-                SVGView(name: lit ? "flame" : "flame-off", parts: layerStates(t: t, animated: animated), bleed: 0.06)
+                SVGView(name: lit ? tone.file : "flame-off", parts: layerStates(t: t, animated: animated), bleed: 0.06)
                     .frame(width: size, height: size)
                 if lit && sparks && animated {
                     sparkLayer(t: t)

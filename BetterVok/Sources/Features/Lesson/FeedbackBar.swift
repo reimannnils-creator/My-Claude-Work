@@ -1,7 +1,12 @@
 import SwiftUI
 
 // ============================================================================
-// Rückmeldung nach der Antwort: Farbe nach Ergebnis, Satz der Begleitfigur im gewählten Ton, richtige Lösung, „Warum?“, Weiter.
+// Rückmeldung v6 – wie im Original gemessen:
+//  richtig: Fläche #D7FFB8, Häkchen-Kreis 60 pt #58A700, Titel 24 pt fett #58A700, Knöpfe „ERKLÄR MIR MEINE ANTWORT“
+//           (Umriss: Rand + Lippe #A5ED6E) und „WEITER“ (#58CC02 / Lippe #58A700);
+//  Combo (ab 5 in Folge): Fläche #A7FFFE, Kreis/Knopf cyan, Text #1899D6, Lichtstreifen fährt durch;
+//  falsch: Fläche #FFDFE0, Titel „Richtige Lösung:“ #EA2B2B, Lösung darunter, Knopf „OK“ rot.
+//  Breit (iPad): Text links, Knöpfe rechts; schmal (iPhone): Knöpfe darunter über die ganze Breite.
 // ============================================================================
 
 @MainActor struct FeedbackBar: View {
@@ -15,103 +20,154 @@ import SwiftUI
     @State private var iconIn = false
     @State private var headIn = false
 
-    /// Ab 5 richtigen in Folge: Combo-Stil (türkis-blau statt grün).
+    /// Ab 5 richtigen in Folge: Combo-Stil (cyan statt grün).
     private var comboStyle: Bool { return feedback.kind == .correct && feedback.comboNow >= 5 }
 
-    private static let praise = ["Richtig!", "Super!", "Klasse!", "Genau so!", "Stark!", "Perfekt!", "Sehr gut!", "Spitze!"]
+    private static let praise = ["Super gemacht!", "Super!", "Klasse!", "Richtig!", "Stark!", "Sehr schön!", "Genau!", "Spitze!"]
 
-    private var tint: (bg: Color, fg: Color, tone: ChunkyTone, head: String, icon: String, solid: Color) {
+    private struct Look {
+        var bg: Color
+        var ink: Color
+        var circle: Color
+        var glyph: String
+        var head: String
+        var primary: ChunkyTone
+        var outline: ChunkyTone
+        var nextTitle: String
+    }
+
+    private var look: Look {
+        let i = abs((question?.id.uuidString ?? "").hashValue) % Self.praise.count
         switch feedback.kind {
         case .correct:
-            let i = abs((question?.id.uuidString ?? "").hashValue) % Self.praise.count
-            if feedback.comboNow >= 5 {
-                return (Color(light: 0xD7F7FF, dark: 0x0F3442), Theme.blueInk, .blue, Self.praise[i], "check", Theme.blue)
+            if comboStyle {
+                return Look(bg: Theme.comboBg, ink: Theme.comboInk, circle: Theme.comboBtn, glyph: "check", head: Self.praise[i],
+                            primary: .combo, outline: .outline(fill: Theme.comboBg, border: Theme.comboBorder, text: Color(hex: 0x019EDC)),
+                            nextTitle: "Weiter")
             }
-            return (Theme.greenL, Theme.greenInk, .green, Self.praise[i], "check", Theme.green)
-        case .typo: return (Theme.goldL, Theme.goldInk, .gold, "Fast richtig!", "info", Theme.goldD)
-        case .wrong: return (Theme.redL, Theme.redInk, .red, "Nicht ganz.", "x", Theme.red)
-        case .skipped: return (Theme.redL, Theme.redInk, .red, "Das ist die Lösung.", "info", Theme.red)
+            return Look(bg: Theme.greenL, ink: Theme.greenInk, circle: Theme.greenD, glyph: "check", head: Self.praise[i],
+                        primary: .green, outline: .outline(fill: Theme.greenL, border: Theme.greenH, text: Theme.greenInk), nextTitle: "Weiter")
+        case .typo:
+            return Look(bg: Theme.greenL, ink: Theme.greenInk, circle: Theme.greenD, glyph: "check", head: "Achte auf Tippfehler",
+                        primary: .green, outline: .outline(fill: Theme.greenL, border: Theme.greenH, text: Theme.greenInk), nextTitle: "Weiter")
+        case .wrong:
+            return Look(bg: Theme.redL, ink: Theme.redInk, circle: Theme.red, glyph: "x", head: "Richtige Lösung:",
+                        primary: .red, outline: .outline(fill: Theme.redL, border: Color(hex: 0xFFB2B2), text: Theme.redInk), nextTitle: "OK")
+        case .skipped:
+            return Look(bg: Theme.redL, ink: Theme.redInk, circle: Theme.red, glyph: "x", head: "Richtige Lösung:",
+                        primary: .red, outline: .outline(fill: Theme.redL, border: Color(hex: 0xFFB2B2), text: Theme.redInk), nextTitle: "OK")
         }
     }
 
     private var card: EnrichedCard? { return question?.card ?? question?.cards.first }
+    private var showsSolution: Bool { return feedback.kind != .correct && !feedback.correctText.isEmpty }
 
     var body: some View {
-        let t = tint
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 12) {
-                ZStack {
-                    Circle().fill(Theme.snow)
-                    ArtIcon.ic(t.icon, 24, tint: t.solid)
-                }
-                .frame(width: 44, height: 44)
-                .scaleEffect(iconIn ? 1 : 0.2)
-                .rotationEffect(.degrees(iconIn ? 0 : -120))
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Text(t.head).bvDisplay(25, relativeTo: .title2).foregroundStyle(t.fg)
-                            .scaleEffect(headIn ? 1 : 0.6, anchor: .leading)
-                            .opacity(headIn ? 1 : 0)
-                        if feedback.heartLost {
-                            Text("−1 Herz").bvFont(13, .heavy, relativeTo: .caption).foregroundStyle(Theme.redInk)
-                                .padding(.horizontal, 8).padding(.vertical, 2)
-                                .background(Capsule().fill(Theme.snow.opacity(0.7)))
-                        }
-                    }
-                    if !feedback.line.isEmpty {
-                        Text(feedback.line).bvFont(15, .bold, relativeTo: .subheadline).foregroundStyle(t.fg)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                Spacer(minLength: 0)
-                MascotView(kind: store.profile.companion, mood: feedback.kind == .correct || feedback.kind == .typo ? .happy : .sad, width: store.profile.companion == .piks ? 82 : 60)
+        let l = look
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 16) {
+                info(l)
+                Spacer(minLength: 12)
+                buttons(l, compact: false)
             }
-            if feedback.kind != .correct && !feedback.correctText.isEmpty {
-                HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Richtig ist").bvFont(12, .heavy, relativeTo: .caption).foregroundStyle(t.fg.opacity(0.8))
-                        Text(feedback.correctText).bvFont(19, .heavy).foregroundStyle(t.fg)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer()
-                    if let c = card, question?.t != .build {
-                        SpeakerButton(text: feedback.correctText, lang: c.tts, size: 22)
-                    }
-                }
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: Theme.rS, style: .continuous).fill(Theme.snow.opacity(0.75)))
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("Richtig ist: \(feedback.correctText)")
-            }
-            HStack(spacing: 12) {
-                ChunkyButton(tone: .white, small: true, action: onWhy, label: {
-                    HStack(spacing: 6) {
-                        MascotView(kind: .fuchs, mood: .think, width: 26, animated: false, autoBlink: false)
-                        Text("Warum?")
-                    }
-                })
-                ChunkyButton(tone: t.tone, wide: true, action: onNext, label: { Text("Weiter") })
+            .frame(minWidth: 760)
+            VStack(alignment: .leading, spacing: 14) {
+                info(l)
+                buttons(l, compact: true)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 14)
-        .padding(.bottom, 10)
-        .frame(maxWidth: 640)
+        .padding(.horizontal, 24)
+        .padding(.top, 20)
+        .padding(.bottom, 14)
+        .frame(maxWidth: 1080)
         .frame(maxWidth: .infinity)
         .background(
-            VStack(spacing: 0) {
-                Rectangle().fill(t.solid.opacity(0.35)).frame(height: 2)
-                t.bg.shineSweep(feedback.kind == .correct, period: comboStyle ? 1.6 : 3.2, opacity: comboStyle ? 0.5 : 0.35)
-            }
-            .ignoresSafeArea(edges: .bottom)
+            l.bg
+                .overlay { if comboStyle { ComboStreak() } }
+                .ignoresSafeArea(edges: .bottom)
         )
         .onAppear {
             withAnimation(.spring(response: 0.42, dampingFraction: 0.5).delay(0.05)) { iconIn = true }
-            withAnimation(.spring(response: 0.38, dampingFraction: 0.6).delay(0.12)) { headIn = true }
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.62).delay(0.1)) { headIn = true }
             if store.profile.speak, let c = card, feedback.kind == .correct, question?.t != .build {
                 services.speech.speak(feedback.correctText.isEmpty ? c.card.a : feedback.correctText, lang: c.tts)
             }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder private func info(_ l: Look) -> some View {
+        HStack(alignment: showsSolution ? .top : .center, spacing: 14) {
+            ZStack {
+                Circle().fill(l.circle)
+                ArtIcon(.raw(l.glyph == "check" ? "gl-check" : "gl-x"), size: 30, tint: .white)
+            }
+            .frame(width: 60, height: 60)
+            .scaleEffect(iconIn ? 1 : 0.2)
+            .rotationEffect(.degrees(iconIn ? 0 : -90))
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Text(l.head).bvFont(24, .heavy, relativeTo: .title2).foregroundStyle(l.ink)
+                        .scaleEffect(headIn ? 1 : 0.7, anchor: .leading)
+                        .opacity(headIn ? 1 : 0)
+                    if feedback.heartLost {
+                        Text("−1 Herz").bvFont(13, .black, relativeTo: .caption).foregroundStyle(Theme.redInk)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(Capsule().fill(Theme.snow))
+                    }
+                }
+                if showsSolution {
+                    HStack(spacing: 8) {
+                        Text(feedback.correctText).bvFont(19, .bold).foregroundStyle(l.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if let c = card, question?.t != .build {
+                            SpeakerButton(text: feedback.correctText, lang: c.tts, size: 20)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Richtige Lösung: \(feedback.correctText)")
+                } else if !feedback.line.isEmpty {
+                    Text(feedback.line).bvFont(19, .bold).foregroundStyle(l.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func buttons(_ l: Look, compact: Bool) -> some View {
+        if compact {
+            VStack(spacing: 10) {
+                ChunkyButton(tone: l.primary, wide: true, action: onNext, label: { Text(l.nextTitle) })
+                ChunkyButton(tone: l.outline, wide: true, action: onWhy, label: { Text("Erklär mir meine Antwort") })
+            }
+        } else {
+            HStack(spacing: 14) {
+                ChunkyButton(tone: l.outline, action: onWhy, label: { Text("Erklär mir meine Antwort") })
+                    .frame(width: 306)
+                ChunkyButton(tone: l.primary, wide: true, action: onNext, label: { Text(l.nextTitle) })
+                    .frame(width: 150)
+            }
+        }
+    }
+}
+
+/// Combo: ein heller Cyan-Streifen fährt schräg durch die Leiste (wie im Original), alle 1,8 s.
+@MainActor private struct ComboStreak: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var body: some View {
+        GeometryReader { geo in
+            TimelineView(.animation(minimumInterval: 1.0 / 40.0, paused: reduceMotion)) { tl in
+                let t = tl.date.timeIntervalSinceReferenceDate
+                let u = (t.truncatingRemainder(dividingBy: 1.8)) / 1.8
+                let x = -80 + (geo.size.width + 160) * CGFloat(u)
+                Rectangle().fill(Color.white.opacity(0.55))
+                    .frame(width: 34, height: geo.size.height * 1.6)
+                    .rotationEffect(.degrees(18))
+                    .position(x: x, y: geo.size.height / 2)
+                    .opacity(reduceMotion ? 0 : 1)
+            }
+        }
+        .clipped()
+        .allowsHitTesting(false)
     }
 }

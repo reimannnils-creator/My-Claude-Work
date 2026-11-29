@@ -14,15 +14,15 @@ import SwiftUI
         let badges = store.allBadges
         let got = badges.filter { $0.earned }.count
         return ScrollView {
-            VStack(spacing: 18) {
+            VStack(spacing: 34) {
                 head(lv: lv, streak: s)
-                tiles(streak: s, got: got, total: badges.count)
+                section("Übersicht") { tiles(streak: s, got: got, total: badges.count) }
                 section("Diese Woche") {
                     WeekBarsView(bars: store.weekBars(), goal: store.profile.goal)
                         .padding(14).frame(maxWidth: .infinity).bvCard()
                 }
                 coursesSection
-                section("Die Tiere im Wald") { cast }
+                section("Lernbegleiter") { cast }
                 section("Abzeichen") {
                     VStack(spacing: 10) {
                         ForEach(Array(badges.prefix(4))) { b in BadgeRow(badge: b) }
@@ -46,77 +46,85 @@ import SwiftUI
     // MARK: Kopf
 
     private func head(lv: (n: Int, into: Int), streak: Int) -> some View {
-        ZStack(alignment: .topTrailing) {
-            VStack(spacing: 6) {
-                MascotView(kind: store.profile.companion, mood: streak > 0 ? .happy : .idle, width: 170)
-                Text(store.profile.displayName).bvDisplay(30, relativeTo: .largeTitle).foregroundStyle(Theme.ink)
-                VStack(spacing: 6) {
-                    Text("Stufe \(lv.n) · \(lv.into) von 100 XP").bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
-                    BVProgressBar(value: Double(lv.into) / 100, tint: Theme.gold, height: 12)
-                        .frame(maxWidth: 260)
-                }
-                .accessibilityElement(children: .combine)
+        VStack(alignment: .leading, spacing: 14) {
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: Theme.rL, style: .continuous).fill(Theme.blueL)
+                    .frame(height: 170)
+                    .overlay(alignment: .bottom) {
+                        MascotView(kind: store.profile.companion, mood: streak > 0 ? .happy : .idle, width: 168)
+                            .offset(y: 10)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.rL, style: .continuous))
+                IconButton(icon: "gear", label: "Einstellungen", tint: Theme.blue, size: 26) { router.push(.settings) }
+                    .padding(8)
             }
-            .frame(maxWidth: .infinity)
-            IconButton(icon: "gear", label: "Einstellungen", tint: Theme.wolf, size: 26) { router.push(.settings) }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(store.profile.displayName).bvFont(28, .black, relativeTo: .largeTitle).foregroundStyle(Theme.eel)
+                Text("Stufe \(lv.n) · \(lv.into) von 100 XP").bvFont(17, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
+                BVProgressBar(value: Double(lv.into) / 100, tint: Theme.gold, height: 12)
+                    .frame(maxWidth: 320)
+            }
+            .accessibilityElement(children: .combine)
+            Rectangle().fill(Theme.swan).frame(height: 2)
         }
     }
 
-    // MARK: Kacheln
+        // MARK: Kacheln
 
     private func tiles(streak: Int, got: Int, total: Int) -> some View {
         let cols = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
         let tierName = store.tiers.indices.contains(store.leagueTier) ? store.tiers[store.leagueTier].name : ""
         return LazyVGrid(columns: cols, spacing: 12) {
-            tile(icon: AnyView(ArtIcon.il("flame", 36)), value: "\(streak)", label: streak == 1 ? "Tag Serie" : "Tage Serie") { router.sheet = .stat("fire") }
-            tile(icon: AnyView(ArtIcon.il("acorn", 36)), value: Fmt.n(store.xp), label: "XP gesamt") { router.sheet = .stat("xp") }
-            tile(icon: AnyView(ArtIcon.tier(store.leagueTier, 36)), value: tierName, label: "Liga (simuliert)") { router.tab = .league }
-            tile(icon: AnyView(ArtIcon.il("star", 36)), value: "\(got)/\(total)", label: "Abzeichen") { router.push(.badges) }
-            tile(icon: AnyView(ArtIcon.il("book", 36)), value: Fmt.n(store.lessonsDone), label: store.lessonsDone == 1 ? "Lektion" : "Lektionen") { router.push(.statistics) }
-            tile(icon: AnyView(ArtIcon.il("mushroom", 36)), value: Fmt.n(store.pilze), label: store.pilze == 1 ? "Pilz · Laden" : "Pilze · Laden") { router.push(.shop) }
+            tile(icon: AnyView(FlameView(size: 28, lit: streak > 0, sparks: false, tone: .forStreak(streak))), value: "\(streak)", label: streak == 1 ? "Tag Serie" : "Tage Serie") { router.sheet = .stat("fire") }
+            tile(icon: AnyView(ArtIcon.il("acorn", 28)), value: Fmt.n(store.xp), label: "XP gesamt") { router.sheet = .stat("xp") }
+            tile(icon: AnyView(ArtIcon.tier(store.leagueTier, 28)), value: tierName, label: "Liga (simuliert)") { router.tab = .league }
+            tile(icon: AnyView(ArtIcon.il("star", 28)), value: "\(got)/\(total)", label: "Abzeichen") { router.push(.badges) }
+            tile(icon: AnyView(ArtIcon.il("book", 28)), value: Fmt.n(store.lessonsDone), label: store.lessonsDone == 1 ? "Lektion" : "Lektionen") { router.push(.statistics) }
+            tile(icon: AnyView(ArtIcon.il("mushroom", 28)), value: Fmt.n(store.pilze), label: store.pilze == 1 ? "Pilz · Laden" : "Pilze · Laden") { router.push(.shop) }
         }
     }
 
     private func tile(icon: AnyView, value: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                icon
+            HStack(alignment: .top, spacing: 10) {
+                icon.frame(width: 28, height: 28)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(value).bvDisplay(22).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(label).bvFont(13, .bold, relativeTo: .caption).foregroundStyle(Theme.wolf).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(value).bvFont(19, .black).foregroundStyle(Theme.eel).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(label).bvFont(15, .bold, relativeTo: .caption).foregroundStyle(Theme.label).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, minHeight: 66, alignment: .leading)
+            .padding(.horizontal, 14).padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
         }
         .buttonStyle(TileButtonStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(value) \(label)")
     }
 
-    // MARK: Figuren
+        // MARK: Figuren
 
     /// Alle Tiere mit ihrer Rolle. Tippen macht das Tier zum Lernbegleiter.
     private var cast: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                ForEach(CharacterKind.allCases) { k in
+            HStack(alignment: .top, spacing: 18) {
+                ForEach(Array(CharacterKind.allCases.enumerated()), id: \.element) { i, k in
                     let on = store.profile.companion == k
                     Button {
                         store.profile.companion = k
                     } label: {
-                        VStack(spacing: 4) {
-                            MascotView(kind: k, mood: on ? .happy : .idle, width: k == .piks ? 104 : 86, animated: on)
-                                .frame(height: 84)
-                            Text(k.title).bvFont(15, .heavy).foregroundStyle(on ? Theme.blueInk : Theme.ink).lineLimit(1).minimumScaleFactor(0.8)
-                            Text(k.role).bvFont(12, .bold, relativeTo: .caption).foregroundStyle(Theme.wolf)
-                                .multilineTextAlignment(.center).lineLimit(2).frame(height: 32, alignment: .top)
+                        VStack(spacing: 8) {
+                            ArtIcon.avatar(i, 64)
+                                .padding(5)
+                                .overlay(Circle().strokeBorder(on ? Theme.blueT : Color.clear, lineWidth: 3))
+                            Text(k.title).bvFont(15, .black).foregroundStyle(on ? Theme.blue : Theme.eel).lineLimit(1).minimumScaleFactor(0.7)
+                            Text(k.role).bvFont(13, .bold, relativeTo: .caption).foregroundStyle(Theme.label)
+                                .multilineTextAlignment(.center).lineLimit(2).frame(height: 34, alignment: .top)
                         }
-                        .padding(10)
-                        .frame(width: 132)
+                        .frame(width: 96)
+                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(on ? TileState.selected.style : TileState.normal.style)
+                    .buttonStyle(PressableStyle(scale: 0.95))
                     .accessibilityLabel("\(k.title), \(k.animal): \(k.role)\(on ? ", dein Lernbegleiter" : "")")
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
@@ -126,7 +134,7 @@ import SwiftUI
         }
     }
 
-    // MARK: Kurse
+        // MARK: Kurse
 
     private var coursesSection: some View {
         section("Meine Kurse") {
@@ -159,7 +167,7 @@ import SwiftUI
     }
 
     private func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 16) {
             SectionLabel(text: title).padding(.leading, 4)
             content()
         }

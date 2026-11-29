@@ -22,12 +22,12 @@ import SwiftUI
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: up ? [Color(hex: 0xFFF1BF), Color(hex: 0xFFD25A)] : [Theme.polar, Theme.swan], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            Theme.paper.ignoresSafeArea()
             VStack(spacing: 14) {
                 Spacer()
                 MascotView(kind: .flitz, mood: up ? .cheer : (down ? .sad : .happy), width: 130)
                 Text(up ? "Aufstieg!" : (down ? "Abstieg" : "Du bleibst dabei"))
-                    .bvDisplay(36, relativeTo: .largeTitle).foregroundStyle(up ? Theme.goldInk : Theme.ink)
+                    .bvFont(34, .black, relativeTo: .largeTitle).foregroundStyle(up ? Theme.green : (down ? Theme.redD : Theme.eel))
                 HStack(spacing: 18) {
                     ArtIcon.tier(result.from, 72).opacity(up || down ? 0.55 : 1)
                     if result.from != result.to { ArtIcon.ic("caret", 26, tint: Theme.wolf).rotationEffect(.degrees(-90)) }
@@ -37,17 +37,21 @@ import SwiftUI
                     }
                 }
                 Text(up ? "Jetzt in der \(tierName(result.to))." : (down ? "Zurück in die \(tierName(result.to))." : "Du bleibst in der \(tierName(result.to))."))
-                    .bvFont(19, .heavy).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
+                    .bvFont(22, .black).foregroundStyle(Theme.eel).multilineTextAlignment(.center)
                 Text("Platz \(result.rank) mit \(Fmt.n(result.xp)) XP in der letzten Woche.")
-                    .bvFont(16, .bold).foregroundStyle(Theme.wolf)
+                    .bvFont(19, .bold).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
                 NoticeCard(style: .info, text: "Die Liga ist simuliert.", detail: "Deine Mitspieler sind Beispielspieler, keine echten Menschen. Es gibt keinen Online-Vergleich.")
                     .frame(maxWidth: 420)
                 Spacer()
-                ChunkyButton(wide: true, action: { store.dismissLeagueResult(); router.dismissCover() }, label: { Text("Weiter") })
-                    .frame(maxWidth: 420)
-                    .padding(.bottom, 12)
+                HStack {
+                    Spacer(minLength: 0)
+                    ChunkyButton(tone: .blue, wide: true, action: { store.dismissLeagueResult(); router.dismissCover() }, label: { Text("Weiter") })
+                        .frame(maxWidth: 343)
+                }
+                .frame(maxWidth: Theme.columnWide)
+                .padding(.bottom, 12)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 24)
             ConfettiView(trigger: confetti)
         }
         .onAppear {

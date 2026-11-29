@@ -1,12 +1,21 @@
 import SwiftUI
 
 // ============================================================================
-// Knöpfe v4: runde Rechtecke (Radius 16), flache Farbe, 4 pt Kante in der dunkleren Farbe, beim Drücken 4 pt nach unten
-// (die Kante verschwindet). Beschriftung in Großbuchstaben, Nunito Black, leicht gesperrt.
+// Knöpfe v6 (gemessen): 48 pt hoch inkl. 4 pt Lippe in der dunkleren Farbe, Radius 14, flache Farbe OHNE Glanzstreifen,
+// beim Drücken 4 pt nach unten (die Lippe verschwindet). Beschriftung 15 pt ExtraBold, Großbuchstaben, Sperrung 0,8.
+// Weiße Knöpfe: Rand 2 pt + Lippe #E5E5E5, Text blau (oder grau bei .ghost).
 // ============================================================================
 
-enum ChunkyTone {
+enum ChunkyTone: Equatable {
     case green, blue, red, purple, orange, gold, white
+    /// Weiß mit grauer Schrift („KANN GERADE NICHT SPRECHEN“).
+    case ghost
+    /// Combo-Hauptknopf (Cyan).
+    case combo
+    /// Umriss-Knopf in einer Rückmeldeleiste: Fläche = Leiste, Rand + Lippe in Randfarbe, Text in Schriftfarbe.
+    case outline(fill: Color, border: Color, text: Color)
+    /// Frei: Fläche, Lippe, Text (z. B. Popover-Knopf in Einheitsfarbe).
+    case custom(base: Color, lip: Color, text: Color)
 
     var base: Color {
         switch self {
@@ -16,10 +25,13 @@ enum ChunkyTone {
         case .purple: return Theme.purple
         case .orange: return Theme.orange
         case .gold: return Theme.gold
-        case .white: return Theme.snow
+        case .white, .ghost: return Theme.snow
+        case .combo: return Theme.comboBtn
+        case .outline(let f, _, _): return f
+        case .custom(let b, _, _): return b
         }
     }
-    /// Kante unten: die dunkle Stufe derselben Farbe.
+    /// Lippe unten: die dunkle Stufe derselben Farbe.
     var lip: Color {
         switch self {
         case .green: return Theme.greenD
@@ -28,14 +40,28 @@ enum ChunkyTone {
         case .purple: return Theme.purpleD
         case .orange: return Theme.orangeD
         case .gold: return Theme.goldD
-        case .white: return Theme.swan
+        case .white, .ghost: return Theme.swan
+        case .combo: return Theme.comboLip
+        case .outline(_, let b, _): return b
+        case .custom(_, let l, _): return l
         }
     }
     var text: Color {
         switch self {
-        case .white: return Theme.blueInk
-        case .gold: return Color(hex: 0x5C3D00)
+        case .white: return Theme.blue
+        case .ghost: return Theme.hare
+        case .gold: return Color(hex: 0x7A4A00)
+        case .outline(_, _, let t): return t
+        case .custom(_, _, let t): return t
         default: return Color.white
+        }
+    }
+    /// Rand (nur weiße und Umriss-Knöpfe).
+    var border: Color? {
+        switch self {
+        case .white, .ghost: return Theme.swan
+        case .outline(_, let b, _): return b
+        default: return nil
         }
     }
 }
@@ -62,30 +88,24 @@ struct ChunkyButtonStyle: ButtonStyle {
         let bg: Color = isEnabled ? tone.base : Theme.swan
         let lip: Color = isEnabled ? tone.lip : Theme.swan
         let fg: Color = isEnabled ? tone.text : Theme.hare
-        let shape = RoundedRectangle(cornerRadius: small ? 14 : 16, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: small ? 12 : Theme.rM, style: .continuous)
 
         return configuration.label
-            .bvFont(small ? 15 : 17, .black)
+            .bvFont(small ? 14 : 15, .black)
             .textCase(.uppercase)
             .tracking(0.8)
             .multilineTextAlignment(.center)
             .foregroundStyle(fg)
-            .padding(.horizontal, small ? 18 : 24)
+            .padding(.horizontal, small ? 16 : 22)
             .padding(.vertical, 6)
-            .frame(minHeight: small ? 44 : 52)
+            .frame(minHeight: small ? 40 : 44)
             .frame(maxWidth: wide ? CGFloat.infinity : nil)
             .background(
                 ZStack(alignment: .top) {
                     shape.fill(lip).offset(y: pressed || !isEnabled ? 0 : Theme.lipH)
                     shape.fill(bg)
-                    if tone == .white || !isEnabled {
-                        shape.strokeBorder(isEnabled ? Theme.swan : Theme.swan, lineWidth: Theme.border)
-                    } else {
-                        // schmaler Lichtstreifen oben (wie eine glatte Kunststoff-Kante)
-                        Capsule().fill(Color.white.opacity(0.24))
-                            .frame(height: 4)
-                            .padding(.horizontal, small ? 12 : 16)
-                            .padding(.top, 5)
+                    if let b = tone.border, isEnabled {
+                        shape.strokeBorder(b, lineWidth: Theme.border)
                     }
                 }
             )
@@ -178,7 +198,7 @@ enum TileState {
         case .normal, .disabled: return Theme.swan
         case .selected: return Theme.blueB
         case .correct, .done: return Theme.greenH
-        case .wrong: return Color(hex: 0xFF9EA3)
+        case .wrong: return Color(hex: 0xFFB2B2)
         }
     }
     var text: Color {

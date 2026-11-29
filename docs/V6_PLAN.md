@@ -47,3 +47,16 @@ die Serien-Flamme, die Truhen und Edelstein-Grafiken werden nicht kopiert. Alles
 - Dunkelmodus: #131F24 / #202F36 / #37464F / Text #F1F7FB / Akzent #49C0F8.
 - Viele Feier-Bildschirme: Combo-Blitz, Unglaublich, Perfekt-Band, Karten-Ablauf, Missionen-Puls, Truhe (antippen → Licht),
   Boost-Blasen, Banner, Liga-Rangtausch, Knoten-Hüpfer, Popover-Feder.
+
+## Stand 29.11. ca. 21:10
+- P2 erledigt: Theme v6 (Farben, Schrift M PLUS Rounded 1c + Fredoka Sticker), Knöpfe (48 pt, Lippe 4, ghost/outline/custom/combo),
+  Fortschrittsbalken (17 pt, Lichtstreifen, Zähler zweifarbig), Kopfleiste (Avatar, Fach-Kachel, Serie, Pilze, Herzen gleich verteilt),
+  Tab-Leiste (nur Symbole, Auswahl-Quadrat 48), Lernweg neu (WorldPathView: Münz-Knoten 70×57+7,5, Ring, START-Blase, Popover 563,
+  Banner 75, Figuren auf Scheiben + Sterne, Statuen), Rückmeldeleiste neu (FeedbackBar), Lektionskopf/-fuß, Abschluss-Karten.
+- Grafiken v6 fertig: gl-* (weiße Knoten-Symbole), il-* (35 farbige Symbole, il-home = Waldhütte), Flammen (flame, flame-red,
+  flame-frost, flame-off – EIGENE runde Form; Nutzer wollte exakte Kopie → abgelehnt, eigene angeboten), Truhen (chest-*),
+  Liga-Abzeichen tier-0…6, spark.
+- Figuren: Nutzer fand meine (chars_v6.py) „scheiße“; mag piks-face.svg. Agenten-Runde 1 (A1–A4) verworfen, Runde 2 (B1–B4) nach
+  /home/claude/agents/BRIEF2.md: alle im Bau des Duolingo-Vogels, Piks von der SEITE. B1 (Sonnet, proportionsgenau) bisher am besten,
+  B3/B4 (Haiku) zu eulenhaft, B2 (Sonnet, mit Haltung) läuft noch.
+- Danach: Sieger wählen → Stimmungen (idle, blink, happy, cheer, sad, think, sleep, zap) im Teile-Vertrag + Sticker/Statue + Avatare.

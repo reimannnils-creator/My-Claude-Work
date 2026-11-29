@@ -134,12 +134,13 @@ private struct BankToken: Identifiable, Equatable {
             .accessibilityLabel("Dein Satz: " + (placed.isEmpty ? "noch leer" : placed.map { $0.text }.joined(separator: " ")))
 
             // Die Wortbank behält ihre Plätze: genommene Wörter hinterlassen eine graue Lücke, das Wort fliegt nach oben
-            FlowLayout(spacing: 8, lineSpacing: 8) {
+            // (wie im Original zentriert, Abstand 6 pt)
+            FlowLayout(spacing: 6, lineSpacing: 10, alignment: .center) {
                 ForEach(bank) { t in
                     if placed.contains(t) {
-                        Text(t.text).bvFont(18, .heavy).foregroundStyle(Color.clear)
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 46)
+                        Text(t.text).bvFont(19, .bold).foregroundStyle(Color.clear)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 40)
                             .background(RoundedRectangle(cornerRadius: Theme.rS, style: .continuous).fill(Theme.swan))
                             .padding(.bottom, Theme.lipH)
                             .accessibilityHidden(true)
@@ -149,7 +150,8 @@ private struct BankToken: Identifiable, Equatable {
                     }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, alignment: .top)
+            .padding(.top, 24)
         }
         .onAppear { if bank.isEmpty && placed.isEmpty { setup(c) } }
     }
@@ -160,9 +162,9 @@ private struct BankToken: Identifiable, Equatable {
             services.feedback.play(.select)
             action()
         } label: {
-            Text(text).bvFont(18, .heavy).foregroundStyle(locked ? Theme.wolf : Theme.ink)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 46)
+            Text(text).bvFont(19, .bold).foregroundStyle(locked ? Theme.hare : Theme.ink)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 40)
                 .contentShape(Rectangle())
         }
         .buttonStyle(TileButtonStyle(radius: Theme.rS))

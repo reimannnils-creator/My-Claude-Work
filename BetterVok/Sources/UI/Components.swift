@@ -62,11 +62,12 @@ struct FlowLayout: Layout {
     }
 }
 
-/// Fortschrittsbalken: dick, rund, mit hellem Glanzstreifen oben in der Füllung.
+/// Fortschrittsbalken (gemessen): Lektion 17 pt, Missionen 24 pt, Score 12 pt; Spur #E5E5E5; in der Füllung ein
+/// Lichtstreifen (Weiß 20 %, ≈ 0,19 × Höhe, 4 pt unter der Oberkante, 0,42 × Höhe eingerückt).
 @MainActor struct BVProgressBar: View {
     var value: Double
-    var tint: Color = Theme.greenB
-    var height: CGFloat = 16
+    var tint: Color = Theme.green
+    var height: CGFloat = 17
     var track: Color = Theme.barTrack
     /// Text mitten im Balken, z. B. „3 / 5“ (nur bei Balken ab 16 pt).
     var label: String? = nil
@@ -90,10 +91,10 @@ struct FlowLayout: Layout {
                     } else {
                         Capsule().fill(tint)
                     }
-                    Capsule().fill(Color.white.opacity(0.32))
-                        .frame(height: max(3, height * 0.26))
-                        .padding(.horizontal, height * 0.45)
-                        .padding(.top, height * 0.2)
+                    Capsule().fill(Color.white.opacity(0.2))
+                        .frame(height: max(2.5, height * 0.19))
+                        .padding(.horizontal, height * 0.42)
+                        .padding(.top, height >= 16 ? 4 : height * 0.22)
                 }
                 .frame(width: w)
                 .opacity(value <= 0 ? 0 : 1)
@@ -107,11 +108,13 @@ struct FlowLayout: Layout {
             }
             .overlay {
                 if let l = label {
-                    Text(l)
-                        .bvFont(min(13, height * 0.72), .black, relativeTo: .caption)
-                        .monospacedDigit()
-                        .foregroundStyle(Theme.eel.opacity(0.8))
-                        .lineLimit(1)
+                    // Zähler wie im Original: weiß über der Füllung, grau über der Spur (Farbwechsel genau an der Kante)
+                    let text = Text(l).bvFont(min(13, height * 0.62), .black, relativeTo: .caption).monospacedDigit().lineLimit(1)
+                    ZStack {
+                        text.foregroundStyle(Theme.label).frame(maxWidth: .infinity)
+                        text.foregroundStyle(Color.white).frame(maxWidth: .infinity)
+                            .mask(alignment: .leading) { Rectangle().frame(width: value <= 0 ? 0 : w) }
+                    }
                 }
             }
         }
@@ -328,11 +331,12 @@ extension View {
 @MainActor struct SectionLabel: View {
     let text: String
     var body: some View {
+        // gemessen (Referenz 7351): Großbuchstaben 15 pt fett, gesperrt 0,8, #9D9D9D
         Text(text)
-            .bvFont(14, .heavy, relativeTo: .footnote)
-            .foregroundStyle(Theme.wolf)
+            .bvFont(15, .black, relativeTo: .footnote)
+            .foregroundStyle(Theme.label)
             .textCase(.uppercase)
-            .tracking(0.6)
+            .tracking(0.8)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -369,16 +373,17 @@ extension View {
     var gray = false
 
     var body: some View {
-        HStack(spacing: 5) {
+        // v6 wie im Original: Symbol 26 pt, Zahl 16 pt ExtraBold in der Farbe des Werts, inaktiv grau (#AFAFAF).
+        HStack(spacing: 6) {
             ArtIcon.il(icon, 26)
                 .saturation(gray ? 0 : 1)
-                .opacity(gray ? 0.55 : 1)
-            Text(value).bvFont(18, .heavy).monospacedDigit().foregroundStyle(gray ? Theme.wolf : color)
+                .opacity(gray ? 0.45 : 1)
+            Text(value).bvFont(16, .black).monospacedDigit().foregroundStyle(gray ? Theme.hare : color)
                 .lineLimit(1)
                 .fixedSize()   // Zahl nie umbrechen ("35" stand sonst in zwei Zeilen)
         }
-        .frame(minHeight: 46)
-        .padding(.horizontal, 8)
+        .frame(minHeight: 44)
+        .padding(.horizontal, 6)
     }
 }
 
@@ -462,6 +467,87 @@ extension View {
                 hop = -1
                 i += 1
             }
+        }
+    }
+}
+
+/// Sticker-Schrift (Referenz 7383 „+4 GEMS“, 7366 „Unglaublich!“): runde, fette, leicht schräge Schrift,
+/// weiß gefüllt mit dickem farbigem Umriss. Der Umriss entsteht aus 16 versetzten Kopien (ohne Unschärfe).
+@MainActor struct StickerText: View {
+    let text: String
+    var size: CGFloat = 40
+    var fill: Color = .white
+    var outline: Color = Theme.blue
+    /// Umrissbreite; Standard ≈ 12 % der Schriftgröße.
+    var stroke: CGFloat? = nil
+    /// Schräge wie kursiv (0 = gerade).
+    var slant: CGFloat = 0.14
+
+    var body: some View {
+        let w = stroke ?? max(2.5, size * 0.12)
+        ZStack {
+            ForEach(0..<16, id: \.self) { i in
+                let a = Double(i) / 16 * 2 * Double.pi
+                Text(text).bvSticker(size).foregroundStyle(outline)
+                    .offset(x: CGFloat(cos(a)) * w, y: CGFloat(sin(a)) * w)
+            }
+            // kleiner Versatz nach unten = Dicke des Stickers
+            Text(text).bvSticker(size).foregroundStyle(outline).offset(y: w * 1.25)
+            Text(text).bvSticker(size).foregroundStyle(fill)
+        }
+        .lineLimit(1)
+        .fixedSize()
+        .padding(w * 1.3)
+        .transformEffect(CGAffineTransform(a: 1, b: 0, c: -slant, d: 1, tx: size * slant * 0.5, ty: 0))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+    }
+}
+
+/// Gelbe Glanzkarte (Referenz 7380, erledigte Mission): Fläche #FFF0BE, Radius 20, zwei schräge helle Bänder (#FFF6D2) wandern durch.
+@MainActor struct GoldShimmerCard: View {
+    var radius: CGFloat = 20
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { tl in
+            let t = tl.date.timeIntervalSinceReferenceDate
+            let u = reduceMotion ? 0.4 : (t.truncatingRemainder(dividingBy: 2.8)) / 2.8
+            Canvas { ctx, size in
+                let w = size.width
+                let h = size.height
+                ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Theme.goldL))
+                let x0 = -0.5 * w + CGFloat(u) * 1.9 * w
+                let bands: [(CGFloat, CGFloat)] = [(0, 0.14), (0.2, 0.06)]
+                for (dx, bw) in bands {
+                    let x = x0 + dx * w
+                    var p = Path()
+                    p.move(to: CGPoint(x: x, y: h))
+                    p.addLine(to: CGPoint(x: x + bw * w, y: h))
+                    p.addLine(to: CGPoint(x: x + bw * w + h * 0.7, y: 0))
+                    p.addLine(to: CGPoint(x: x + h * 0.7, y: 0))
+                    p.closeSubpath()
+                    ctx.fill(p, with: .color(Theme.honeyL))
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .accessibilityHidden(true)
+    }
+}
+
+/// Missions-Leiste (Referenz 7380): 24 pt hoch, Pink mit Lichtstreifen, Zähler „1 / 2“ mittig,
+/// die Truhe sitzt überlappend am rechten Ende.
+@MainActor struct MissionBar<Trailing: View>: View {
+    var value: Double
+    var label: String
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: 0) {
+            BVProgressBar(value: value, tint: Theme.pink, height: 24, label: label)
+            trailing()
+                .padding(.leading, -22)
         }
     }
 }

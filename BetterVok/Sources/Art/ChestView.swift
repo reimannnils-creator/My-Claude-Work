@@ -1,7 +1,7 @@
 import SwiftUI
 
 // ============================================================================
-// Truhe v5 (tools/art/chest_v5.py): 3D in 3/4-Ansicht, 4 Seltenheiten, Deckel fliegt beim Öffnen hoch und federt nach,
+// Truhe v6 (tools/art/chest_v6.py): flache Waldtruhe von vorn (Oberseiten heller, Eichel-Schloss), 4 Seltenheiten, Deckel fliegt beim Öffnen hoch und federt nach,
 // Innenleben glüht, Funkeln, Naht blitzt beim Aufbrechen.
 // Die Innenseite (ch-in) ist im Export nicht enthalten und wird hier nativ als Zusatzzeichnung nach „ch-base“ gemalt.
 // ============================================================================
@@ -23,6 +23,8 @@ enum ChestMode {
     var shaking = false
     /// Sanftes Wackeln der Vollbild-Truhe (chidle).
     var idleShake = false
+    /// Pillen-Schatten aus der Datei zeigen. Der Truhen-Bildschirm malt seinen eigenen (bleibt beim Hochspringen am Boden).
+    var showShadow = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var openStart: Date? = nil
@@ -58,6 +60,7 @@ enum ChestMode {
         let t = date.timeIntervalSinceReferenceDate
         let moving = !reduceMotion
         var parts: [String: SVGPartState] = [:]
+        if !showShadow { parts["ch-sh"] = SVGPartState.hiddenPart }
         var pose = MascotPose()
 
         // Deckel
@@ -120,16 +123,12 @@ enum ChestMode {
             let inside = pal.inside
             let glowColor = pal.glow
             overlays["ch-base"] = { ctx in
-                var inner = Path()
-                inner.move(to: CGPoint(x: 16, y: 55))
-                inner.addLine(to: CGPoint(x: 35, y: 49.4))
-                inner.addLine(to: CGPoint(x: 101, y: 49.4))
-                inner.addLine(to: CGPoint(x: 83, y: 55))
-                inner.closeSubpath()
+                // v6: Öffnung oben auf dem Korpus (Vorderansicht) – dunkles Inneres, darauf ein flacher Lichtschein
+                let inner = Path(roundedRect: CGRect(x: 18, y: 45, width: 84, height: 11), cornerRadius: 5.5)
                 ctx.fill(inner, with: .color(inside))
                 var g = ctx
-                g.translateBy(x: 59, y: 52.3)
-                g.scaleBy(x: 1, y: 3.6 / 36)
+                g.translateBy(x: 60, y: 50)
+                g.scaleBy(x: 1, y: 5.0 / 36)
                 let disc = Path(ellipseIn: CGRect(x: -36, y: -36, width: 72, height: 72))
                 let grad = Gradient(stops: [
                     Gradient.Stop(color: glowColor, location: 0),
