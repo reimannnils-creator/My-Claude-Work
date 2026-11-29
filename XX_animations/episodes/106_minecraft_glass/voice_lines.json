@@ -1,0 +1,79 @@
+{
+ "k0": {
+  "text": "Glass! I'll build a window!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c5009fc33696c77b1a886",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/05d8f999d2d796f02f82e291b40a5d11_speech-2026-11-29T16-17-12-596Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "b608b78deae0a1962ec51b361747cc4ad5cfde9385453bb332488ef5250e8d31",
+  "seconds": 1.672
+ },
+ "k1": {
+  "text": "He mines it very carefully.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c500bf49d5798e11ba030",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/42359ef999ba903bae27c1e6a53c98a0_speech-2026-11-29T16-17-14-958Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "a85e733b882529482656d9a5245b1c79cd64564cc31eaa24054fe5cec4d1fa32",
+  "seconds": 1.698
+ },
+ "k2": {
+  "text": "Where is my glass?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c500ed24616d40e1d8c9f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f86ccefd2a002bcd18b959fee971ac34_speech-2026-11-29T16-17-17-543Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "45a66371d6ca2ae93e3691cf26bac56682c26fc788bb672a61b4312fd6826376",
+  "seconds": 1.437
+ },
+ "k3": {
+  "text": "Glass only drops with Silk Touch. Without it: nothing.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c501087d618b84d76ed33",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6988ce8df6b7f7ce3eb3a6f55764c77a_speech-2026-11-29T16-17-19-975Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "4df0213b371c8b6b883ca92e09d999df72aeddd2e22f2cbd16ed113daaa363f1",
+  "seconds": 3.579
+ },
+ "k4": {
+  "text": "Subscribe, and he gets Silk Touch.",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c5013de0c59cf6808a70e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3247b07ebeac92730cb0cc3eb8450923_speech-2026-11-29T16-17-22-800Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "14472bb22ebdc0bc72ae48808be39b1fd178c39f40f74eda1e9c08c1a525ad94",
+  "seconds": 2.403
+ },
+ "k5": {
+  "text": "Ow! ...Thanks.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c50165a820aeb7b6a0b8b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/20e18e4ceb548a5a434868fa7633deb4_speech-2026-11-29T16-17-25-231Z.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8eb4816c721ab1ecc893d6ec0a4c71e6f58c379eef3b08b498451e8a27cbee7e",
+  "seconds": 1.437
+ },
+ "k6": {
+  "text": "What should he mine next? Comment below!",
+  "voice": "sunny",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c50186ea1f57eb32488d0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cac1395ff756a53c6f4fb1feb30fa26d_speech-2026-11-29T16-17-27-821Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "3e2ef50bcd5bfd1c509c31baa0a9b10352b1527c9e0fb77c61a1f7cfd51c5d06",
+  "seconds": 2.273
+ }
+}

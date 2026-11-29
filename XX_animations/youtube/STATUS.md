@@ -103,3 +103,6 @@ Doppelt geplante Posts (09, 10, 11, 12 waren schon am 01.11. veröffentlicht) f�
 | 2026-10-29 | 2784 | 36 | 2 | Math! 0.0001 9.9999 |
 | 2026-10-29 | 2535 | 25 | 7 | Never Ding straight down! |
 | 2026-10-29 | 8732 | 396 | 26 | My First Video! Pleeeeease sub |
+
+## Fertig produziert, noch nicht hochgeladen (29.11.)
+`106_minecraft_glass`, `107_minecraft_ice`, `108_math_1089-trick`, `109_math_8-div-2`: für Mo 30.11. 15:00 / 16:00 / 16:30 / 17:30 vorgesehen (WEEKPLAN.md).

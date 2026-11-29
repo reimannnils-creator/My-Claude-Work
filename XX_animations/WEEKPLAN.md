@@ -36,7 +36,7 @@
 ## 4. Tage
 | Tag | Produktion (neu) | Uploads |
 |---|---|---|
-| Mo 30.11. | POV glass, POV ice, Math 1089-Trick, Math 8÷2(2+2) | die 4 neuen (15:00, 16:00, 16:30, 17:30) |
+| Mo 30.11. | **schon am 29.11. fertig produziert:** 106 POV glass, 107 POV ice, 108 1089-Trick, 109 8÷2(2+2); neu am Montag: 1–2 weitere | die 4 fertigen (15:00 Mathe 108, 16:00 Minecraft 107, 16:30 Minecraft 106, 17:30 Mathe 109) |
 | Di 01.12. | POV ancient debris, Never dig straight up 2, Math 37-Trick, Math find the mistake √(a²) | 4–5 neue |
 | Mi 02.12. | POV spawner, Fishing part 4, Math 0^0 (Debatte), Math missing dollar | 4–5 neue |
 | Do 03.12. | POV bee nest, Wunsch aus den Kommentaren, Math 2+2×2, Math is 0 even? | 4–5 neue |

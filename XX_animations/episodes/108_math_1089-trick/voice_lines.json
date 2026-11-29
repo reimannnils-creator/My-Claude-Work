@@ -1,0 +1,68 @@
+{
+ "t0": {
+  "text": "Pick a three-digit number. The first and last digit must differ by two or more.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c5029d7231a193282a3de",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ff5e4078232bc306fe2becee1b83e621_speech-2026-11-29T16-17-44-465Z.mp3",
+  "file": "audio/voice/t0.mp3",
+  "sha256": "33801b37af979f12b00357255e629396f7dd3ee585d45f2e8fff31629eee64ac",
+  "seconds": 4.415
+ },
+ "t1": {
+  "text": "Reverse it, and subtract the smaller from the bigger.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c502bad6773eba763f1ca",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9f15c8f0c95c2c21bc6e541d1af89722_speech-2026-11-29T16-17-46-672Z.mp3",
+  "file": "audio/voice/t1.mp3",
+  "sha256": "4567ede4be06e95daf86423820625f430fbb8023f39c87baa2dafe5eaab77e4d",
+  "seconds": 2.926
+ },
+ "t2": {
+  "text": "Now reverse the result, and add.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c502edcdf399218555ca4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/34a241fc0d8447e12e3bcb8942505019_speech-2026-11-29T16-17-49-161Z.mp3",
+  "file": "audio/voice/t2.mp3",
+  "sha256": "9cce8b4bc84e503b0cbc46c9f4d3b8e80d84a614d5221d6db8cfc6546ca45d66",
+  "seconds": 1.802
+ },
+ "t3": {
+  "text": "You got one thousand eighty-nine. Right? If it worked, hit like!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c5031d79e48462dd15792",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/78afe3f2702c7a4c40351837e4a3332c_speech-2026-11-29T16-17-52-750Z.mp3",
+  "file": "audio/voice/t3.mp3",
+  "sha256": "a2dd889df19a8cc8400520bcb4b6d3bad47dde33d88ef66b2e1b7146bc992601",
+  "seconds": 3.344
+ },
+ "t4": {
+  "text": "The middle digit is always nine, and the outer digits always add up to nine. That's why it ends at one thousand eighty-nine.",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c503478ae503f75ecc1d5",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5ae4dfb9eb5d6bfb25612b5a26302f8d_speech-2026-11-29T16-17-55-892Z.mp3",
+  "file": "audio/voice/t4.mp3",
+  "sha256": "67b80e513def342dc710df7457d2d030fd740cbce580cd25727f3b997735871e",
+  "seconds": 6.504
+ },
+ "t5": {
+  "text": "Which number did you pick? Comment it, and subscribe for more tricks!",
+  "voice": "river",
+  "speed": 0.97,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c503775ac604e257ba3e7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/490e023cf6fa5e7f82298dfd0f262fad_speech-2026-11-29T16-17-58-280Z.mp3",
+  "file": "audio/voice/t5.mp3",
+  "sha256": "b2d292950bbf109a7098ba0fd9daa12e4edf2fd66a203f24b1b425893cc806a3",
+  "seconds": 3.84
+ }
+}
