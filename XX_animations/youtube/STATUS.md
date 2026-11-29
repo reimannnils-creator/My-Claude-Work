@@ -1,6 +1,6 @@
 # Upload-Status (Stand 24.11.2026 ca. 16:00, aus Zernio abgerufen)
 
-Kanal @xx_animations: **413 Abonnenten**, 133749 Aufrufe, 84 Videos (28.11. 16 Uhr).
+Kanal @xx_animations: **433 Abonnenten**, 139187 Aufrufe, 88 Videos (29.11. 17 Uhr). Keine fertigen normalen Shorts mehr im Lager, siehe WEEKPLAN.md.
 
 ## Tagesplan (Hauptprodukt)
 Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr (Europe/Berlin), per `zernio_upload.py` (siehe RULES.md).
