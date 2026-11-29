@@ -1,0 +1,15 @@
+{
+  "id": "test-pipeline",
+  "title": "Test", "description": "pipeline test", "music": {"mood": "lofi", "seed": 2},
+  "world": {"location": "street", "time": "sunset", "weather": "clear", "seed": 3},
+  "cast": {
+    "me": {"name": "me", "skin": "yellow", "shirt": "#0d69ac", "pants": "#5b7f2b", "face": "smile", "hair": {"style": "short", "color": "brown"}, "acc": ["cap"], "at": [-12, -7.6], "yaw": 1.2},
+    "ben": {"name": "ben", "skin": "tan", "shirt": "#c0392b", "pants": "#2c3e50", "face": "grin", "hair": {"style": "spiky", "color": "black"}, "acc": ["sunglasses"], "at": [6, -7.6], "yaw": -1.2}
+  },
+  "hook_text": "WAIT FOR IT...",
+  "beats": [
+    {"say": "So there I was, walking down Maple Street like any other day.", "shot": {"cam": "wide", "on": ["me", "ben"]}, "do": [{"who": "me", "at": 0.2, "walk": [-2, -7.6]}]},
+    {"say": "When my friend Ben waved at me from across the street.", "shot": {"cam": "medium", "on": "ben"}, "do": [{"who": "ben", "at": 0.3, "anim": "wave", "dur": 1.6}, {"who": "me", "at": 0.2, "turn": "ben"}, {"who": "ben", "at": 0.2, "emote": "!"}]},
+    {"say": "He looked worried. Really worried.", "shot": {"cam": "close", "on": "ben"}, "do": [{"who": "ben", "at": 0.1, "face": "worried"}], "sfx": ["stinger"]}
+  ]
+}

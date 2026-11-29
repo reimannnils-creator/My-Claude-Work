@@ -125,6 +125,7 @@
       this.legL = this.hips.add(new TT.Node('legL')); this.legL.pos = [0.5, 0, 0];
       this.legR = this.hips.add(new TT.Node('legR')); this.legR.pos = [-0.5, 0, 0];
       [this.legL, this.legR].forEach((l) => { mk(l, 0.5, LEG / 2, 0.5, 0.12, pants, [0, -LEG / 2, 0]); if (spec.shoes) mk(l, 0.51, 0.22, 0.54, 0.1, spec.shoes, [0, -LEG + 0.22, 0.02]); });
+      this.accGroups = {};
       this._accessories(spec);
       this.root.scale = spec.scale || 1;
       this.pose = {};
@@ -145,6 +146,7 @@
         else if (st === 'curly') { mk(H, 0.7, 0.3, 0.7, 0.2, c, [0, 1.1, -0.02]); mk(H, 0.7, 0.5, 0.25, 0.15, c, [0, 0.75, -0.48]); }
       }
       (spec.acc || []).forEach((a) => {
+        const H = this.neck.add(new TT.Node('acc_' + a)); this.accGroups[a] = H; // per-accessory group (can be toggled by the story)
         switch (a) {
           case 'cap': case 'cap_red': case 'cap_blue': case 'cap_black': {
             const col = a === 'cap_blue' ? '#2e5fd1' : a === 'cap_black' ? '#232327' : (spec.capColor || '#d62b2b');
@@ -233,6 +235,7 @@
   C.phone = (t) => ({ arp: 2.2, arr: -0.1, hpitch: 0.35, alp: 0.2 });
   C.hold_up = () => ({ arp: 1.5, arr: 0.2 });
   C.carry = () => ({ alp: 1.3, arp: 1.3, alr: -0.25, arr: -0.25 });
+  C.carry_low = () => ({ alp: 0.8, arp: 0.8, alr: -0.3, arr: -0.3 });
   C.thumbs = () => ({ arp: 1.4, arr: 0.3 });
   C.fall = (t) => { const u = clamp(t / 0.5, 0, 1); return { roll: 0, tpitch: -1.3 * u, hpitch: -0.6 * u, alr: 1.5 * u, arr: 1.5 * u, y: -0.9 * u, llp: 0.4 * u, lrp: -0.2 * u }; };
   C.faint = (t) => { const u = clamp(t / 0.8, 0, 1); return { troll: 0, roll: 1.55 * u, y: 0.9 * u, alr: 0.5, arr: 0.5, hroll: 0.3 * u }; };

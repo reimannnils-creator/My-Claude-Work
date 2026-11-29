@@ -1,0 +1,76 @@
+# Daily automation runbook (for the scheduled Claude session)
+
+You are the producer of **@animatedthistown** (Roblox-style 3D animated Shorts). A scheduled task wakes you once a day.
+Goal of every run: **4 new Shorts, written, voiced, rendered, quality-checked, uploaded as scheduled posts, logged and pushed.**
+Work alone; nobody answers questions. If something fails, fix it or skip that video - never publish a video that failed QC.
+
+Read first (5 min): `thistown/README.md`, `thistown/docs/STORY_FORMAT.md`, `thistown/docs/CONTENT_GUIDE.md`, `thistown/docs/PIPELINE.md`, `thistown/channel.json`.
+
+## 0. Setup
+```bash
+cd <repo>; git fetch origin claude/youtube-roblox-channel-names-xsxczw && git checkout claude/youtube-roblox-channel-names-xsxczw && git pull
+python3 -c "import numpy, PIL, requests; print('python ok')"; node -e "require('/opt/node-tools/node_modules/playwright'); console.log('playwright ok')"
+cd thistown && python3 tools/zernio.py accounts          # must list youtube animatedthistown (key = network secret for zernio.com)
+```
+If the repo is not in the session, attach it with the `add_repo` tool (reimannnils-creator/my-claude-work, access: push).
+Never print, log or commit the Zernio API key. Python deps missing -> `pip install numpy pillow requests` (piper only if the Hub voice fails).
+
+## 1. Learn from the past
+```bash
+python3 tools/slots.py refresh && python3 tools/slots.py report
+tail -n 40 data/posts.jsonl
+```
+Use the report: which hours / moods / topics get the most views per day. Make more of the winners, retire the losers, keep exploring.
+Do not repeat a topic from the last 14 days. If a story clearly flopped (very low views after 3 days), say why in `docs/LEARNINGS.md` (append 1-3 lines per run).
+
+## 2. Posting slots
+```bash
+python3 tools/slots.py plan --date $(date -u +%F)     # prints 4 UTC slots (explores untested hours first, later favours the best)
+```
+If the first slot is less than ~2 h away, plan for tomorrow (`--date`) instead.
+
+## 3. Write 4 stories
+* Four different genres/locations/times of day (see CONTENT_GUIDE topic bank). `me` narrates in first person, 8-12 beats, 30-45 s.
+* Save as `stories/<YYYY-MM-DD>_<slug>.json` using STORY_FORMAT.md. Use the recurring cast from CONTENT_GUIDE.
+* Check every story: `node tools/preview_story.mjs stories/<id>.json /tmp/prev_<id> auto 360 640`, make a contact sheet with PIL and LOOK at it.
+  Fix: camera inside/behind objects, faces hidden, actors floating/in walls, unreadable text, missing props.
+
+## 4. Voice (per story)
+For each beat with `say`, call the Claude_Hub tool `invoke_generate_speech` with the values from `channel.json -> voice`
+(model, voice, speed, instructions; response_format mp3). **Send all calls of one story in a single message** (parallel). Then:
+```bash
+python3 tools/fetch_voice.py work/<id> <url_beat0> <url_beat1> ...      # URLs in beat order; beats without "say" are skipped
+```
+Fallback if the Hub is unavailable: add `--tts piper` to the make_video command (needs `pip install piper-tts` and
+`python3 -m piper.download_voices en_US-ryan-high --data-dir /tmp/piper_voices`).
+
+## 5. Produce (sequential; ~25 min each - start the next story's voice while one renders)
+```bash
+nohup python3 tools/make_video.py stories/<id>.json --voice-speed 1.2 --workers 4 > /tmp/<id>.log 2>&1 &
+```
+Wait for `OK ->` (or `QC FAILED`). Then extract 4 frames (`ffmpeg -ss T -i out/<id>/final.mp4 -frames:v 1 ...`) and look at them.
+`out/<id>/qc.json` must have `"problems": []`.
+
+## 6. Upload + log (per finished video)
+```bash
+python3 tools/zernio.py upload out/<id>/final.mp4 out/<id>/meta.json --thumb out/<id>/thumb.jpg --at <SLOT_ISO_UTC>
+python3 tools/slots.py record out/<id>/meta.json <post _id printed by upload> <SLOT_ISO_UTC>
+```
+The upload command is idempotent (same title+slot+file = same key). If it prints an error, run `python3 tools/zernio.py posts` before retrying
+so that no duplicate is created.
+
+## 7. Save the work
+```bash
+git add stories data docs && git commit -m "ThisTown <date>: 4 stories + log" && git push -u origin claude/youtube-roblox-channel-names-xsxczw
+```
+Do not commit `work/`, `out/` or any key. If the engine needed a fix, commit it too (separate commit message).
+
+## 8. Final message (short)
+Titles + slot times + links, anything that failed, what you learned from the report.
+
+## Rules
+* Safety rules of CONTENT_GUIDE are hard rules (PG teen audience, original stories, no brands/real people).
+* Never post to any other channel/account. The only target is the account in `channel.json`.
+* If renders are too slow for the time you have, produce fewer videos rather than rushing quality; upload what passed QC.
+* Keep the main character identical, keep the channel look consistent, improve the engine only when it clearly raises quality
+  (preview before/after).

@@ -45,7 +45,7 @@
       this.night = this.time === 'night';
       this.rnd = TT.rng(o.seed || 7);
       this.root = new TT.Node('world');
-      this.props = {}; this.anchors = {}; this.zones = []; this.lights = []; this.placed = []; this.camBounds = null;
+      this.props = {}; this.anchors = {}; this.zones = []; this.lights = []; this.placed = []; this.solids = []; this.camBounds = null;
       this.indoor = false; this.bounds = [-60, 60, -40, 40];
       this.ctx = { R, W: this, rnd: this.rnd };
       const loc = TT.Locations[o.location || 'street'];
@@ -62,6 +62,10 @@
       node.pos = [p[0], p[1], p[2]]; node.rot = [yaw || 0, 0, 0];
       node.propType = type; node.id = id || null;
       if (opts && opts.scale) node.scale = opts.scale;
+      if (node.size && ['building', 'house', 'shop', 'school', 'skyscraper'].includes(type)) { // camera collision volume
+        const w = node.size[0], h = node.size[1], d = node.size[2], front = Math.cos(yaw || 0) > 0 ? 1 : -1, fm = type === 'house' ? 3.4 : 1.6;
+        this.solids.push({ x0: p[0] - w / 2 - 0.6, x1: p[0] + w / 2 + 0.6, z0: front > 0 ? p[2] - d / 2 - 0.6 : p[2] - d / 2 - fm, z1: front > 0 ? p[2] + d / 2 + fm : p[2] + d / 2 + 0.6, h: h + 3 });
+      }
       const occR = TT.OCCLUDE_R[type];
       if (occR && !(opts && opts.occlude === false)) { node.occR = occR; this.placed.push(node); }
       this.root.add(node);
@@ -174,14 +178,14 @@
       const x = -44 + i * 20;
       // north houses face +z
       W.place('house', 'hn' + i, [x, -17], 0, { color: colors[i % 6], roof: roofs[i % 4], door: doors[i % 4], w: 15 + (i % 2) * 2, d: 12, garage: i % 3 === 0 });
-      W.anchor('house' + (i + 1) + '_door', x - 15 * 0.22 - (i % 2) * 0.4, -9.2, 0);
+      W.anchor('house' + (i + 1) + '_door', x - (15 + (i % 2) * 2) * 0.22, -9.2, 0); W.zone(x - (15 + (i % 2) * 2) * 0.22 - 2.3, x - (15 + (i % 2) * 2) * 0.22 + 2.3, -11, -8.6, 0.5);
       W.tinted([5, 0.1, 9], [x + 11, 0.02, -11], '#b5b2aa', 'concrete', [4, 4], { cast: false });
       W.place('tree', null, [x + 12, -22], r() * 6, { size: 1.0 + r() * 0.3 }); W.place('bush', null, [x - 5, -9.8], 0, { size: 0.9 });
       W.place('fence', null, [x - 3, -7.7], 0, { n: 5 });
       W.place('mailbox', i === 1 ? 'mailbox1' : null, [x + 4, -6.6], 0, { color: ['#2c5fd1', '#d62b2b', '#2fa05a'][i % 3] });
       // south houses face -z
       W.place('house', 'hs' + i, [x + 8, 17], PI, { color: colors[(i + 3) % 6], roof: roofs[(i + 2) % 4], door: doors[(i + 1) % 4], w: 16, d: 12 });
-      W.anchor('house' + (i + 7) + '_door', x + 8 + 15 * 0.22, 9.2, PI);
+      W.anchor('house' + (i + 7) + '_door', x + 8 + 16 * 0.22, 9.2, PI); W.zone(x + 8 + 16 * 0.22 - 2.3, x + 8 + 16 * 0.22 + 2.3, 8.6, 11, 0.5);
       W.place('tree', null, [x + 20, 21], r() * 6, { size: 1.0 + r() * 0.3 }); W.place('flowerbed', null, [x + 3, 9.6], PI, { w: 5 });
     }
     W.anchor('mailbox1', -35.2 + 5, -8, 0);

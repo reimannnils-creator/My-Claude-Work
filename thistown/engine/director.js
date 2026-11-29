@@ -55,7 +55,7 @@
         const st = this._resolveXZ(spec.at, { x: i * 3 - 3, z: 0, yaw: 0 });
         const a = {
           id, ch, spec, start: { x: st.x, z: st.z, yaw: spec.yaw !== undefined ? spec.yaw : (st.yaw || 0) },
-          segs: [], yawKeys: [], anims: [], faces: [{ t: -1, expr: spec.face || 'smile' }], looks: [], holds: [], emotes: [], vis: [], attach: [],
+          segs: [], yawKeys: [], anims: [], faces: [{ t: -1, expr: spec.face || 'smile' }], looks: [], holds: [], emotes: [], vis: [], attach: [], accs: [],
           seed: hash(i * 7.3 + 1) * 10, lastAnchor: null, items: [],
         };
         this.actors[id] = a;
@@ -67,6 +67,7 @@
         const at = this._resolveXZ(p.at, { x: 0, z: 0 });
         const node = this.world.place(p.type, p.id, at.y !== undefined && p.at && p.at.length === 3 ? [at.x, at.y, at.z] : [at.x, at.z], p.yaw !== undefined ? p.yaw : (at.yaw || 0), p.opts || {});
         if (p.scale) node.scale = p.scale;
+        if (p.pitch) node.rot[1] = p.pitch;
       });
       Object.keys(this.world.props).forEach((id) => { this.nodes[id] = this.world.props[id]; });
     }
@@ -156,6 +157,10 @@
         const speed = a.speed || (k === 'run' ? 13 : k === 'sneak' ? 3.2 : 6.5);
         const dur = a.dur !== undefined ? a.dur : Math.max(0.2, dist / speed);
         actor.segs.push({ t0, t1: t0 + dur, from: { x: from.x, z: from.z }, to: { x: tgt.x, z: tgt.z }, kind: k, dist });
+        { // footsteps
+          const stride = k === 'run' ? 7 : k === 'sneak' ? 3.4 : 4.6, n = Math.min(60, Math.floor(dist / (stride / 2)));
+          for (let i = 0; i < n; i++) this.sfx.push({ t: t0 + (i + 0.5) * dur / n, name: 'step', vol: k === 'run' ? 0.7 : k === 'sneak' ? 0.3 : 0.5 });
+        }
         if (dist > 0.05) actor.yawKeys.push({ t0, t1: t0 + 0.22, to: Math.atan2(dx, dz) });
         const anc = typeof toSpec === 'string' ? this.world.anchors[toSpec.replace('anchor:', '')] : null;
         if (anc) actor.lastAnchor = anc;
@@ -209,7 +214,10 @@
         b.mat.faceTex = { front: TT.textTex(this.R, sym === '<3' ? '♥' : sym, { bg, fg: '#ffffff', border: false, size: 340 }) }; b.mat.tex = TT.getTex(this.R, 'plaster'); b.cast = false; node.visible = false;
         this.world.root.add(node);
         actor.emotes.push({ t0, t1: t0 + (a.dur || 1.5), node });
+        this.sfx.push({ t: t0, name: sym === '!' ? 'ding' : 'pop', vol: 0.8 });
       }
+      // ---- accessories on/off: {"wear":"sunglasses"} / {"unwear":"sunglasses"}
+      if (actor && (a.wear || a.unwear)) actor.accs.push({ t: t0, name: a.wear || a.unwear, on: !!a.wear });
       // ---- visibility
       if (a.show !== undefined || a.hide !== undefined) {
         (actor ? actor.vis : (this._visFor(who))).push({ t: t0, v: a.show !== undefined ? !!a.show : !a.hide });
@@ -341,12 +349,18 @@
       let expr = a.faces[0].expr; for (const f of a.faces) if (t >= f.t) expr = f.expr;
       const blink = ((t * 0.83 + a.seed) % 3.7) < 0.11;
       a.ch.setFace(expr, blink); a.ch.setPose(pose); a.ch.root.visible = vis; a.ch.root.scale = (a.spec.scale || 1) * popS;
+      // accessories
+      Object.keys(a.ch.accGroups).forEach((nm) => {
+        let on = !((a.spec.acc_off || []).includes(nm));
+        for (const e of a.accs) if (e.name === nm && t >= e.t) on = e.on;
+        a.ch.accGroups[nm].visible = on;
+      });
       // held items
       a.holds.forEach((h) => { h.node.visible = t >= h.t0 && t < h.t1; });
       // emotes
       a.emotes.forEach((e) => {
         const on = t >= e.t0 && t < e.t1; e.node.visible = on && vis;
-        if (on) { const u = t - e.t0, sc = (0.2 + 0.8 * easeOut(u / 0.25)) * (1 + 0.08 * Math.sin(u * 14)) * (e.t1 - t < 0.2 ? (e.t1 - t) / 0.2 : 1); e.node.scale = sc; e.node.pos = [x, pose.y + 7.4 + 0.15 * Math.sin(u * 6), z]; e.node.rot = [this._camYaw || 0, 0, 0]; }
+        if (on) { const u = t - e.t0, sc = (0.2 + 0.8 * easeOut(u / 0.25)) * (1 + 0.08 * Math.sin(u * 14)) * (e.t1 - t < 0.2 ? (e.t1 - t) / 0.2 : 1); e.node.scale = sc; e.node.pos = [x, pose.y + 7.0 + 0.15 * Math.sin(u * 6), z]; e.node.rot = [this._camYaw || 0, 0, 0]; }
       });
       return { x, z, y: pose.y, yaw: yawF, vis };
     }
@@ -357,9 +371,10 @@
       for (const b of this.beatList) { if (t >= b.t0) r = b; else break; }
       return r;
     }
+    _camYawTmp(pos, tgt) { return Math.atan2(pos[0] - tgt[0], pos[2] - tgt[2]); }
     _focus(spec, t, states) {
       // returns {x,y,z, yaw?, h}
-      const list = Array.isArray(spec) ? spec : [spec];
+      const list = Array.isArray(spec) && typeof spec[0] !== 'number' ? spec : [spec]; // [x,z] / [x,y,z] is one point
       let sx = 0, sy = 0, sz = 0, n = 0, yaw = null;
       for (const s of list) {
         if (typeof s === 'string' && this.actors[s]) { const st = states[s]; sx += st.x; sz += st.z; sy += st.y + LEG + 1.7; n++; if (list.length === 1) yaw = st.yaw; continue; }
@@ -374,7 +389,7 @@
       const first = Object.keys(this.actors)[0];
       const onSpec = sh.on !== undefined ? sh.on : (first || [0, 0]);
       const foc = this._focus(onSpec, t, states);
-      this._focusIds = new Set((Array.isArray(onSpec) ? onSpec : [onSpec]).filter((x) => typeof x === 'string').map((x) => x.replace('prop:', '')));
+      this._focusIds = new Set((Array.isArray(onSpec) && typeof onSpec[0] !== 'number' ? onSpec : [onSpec]).filter((x) => typeof x === 'string').map((x) => x.replace('prop:', '')));
       const cam = sh.cam || 'medium';
       const P = { wide: { d: 20, h: 8, fov: 1.05, ty: 3.2 }, full: { d: 14, h: 5, fov: 0.95, ty: 3.4 }, medium: { d: 10, h: 5.4, fov: 0.85, ty: 0 }, close: { d: 6.8, h: 0, fov: 0.78, ty: 0 }, extreme: { d: 3.4, h: 0, fov: 0.75, ty: 0 }, low: { d: 10, h: 1.2, fov: 0.95, ty: 1 }, high: { d: 13, h: 18, fov: 0.85, ty: 0 }, side: { d: 12, h: 5, fov: 0.85, ty: 0 }, follow: { d: 9, h: 5.5, fov: 0.85, ty: 0 }, top: { d: 4, h: 28, fov: 0.85, ty: 0 }, ots: { d: 7, h: 6.2, fov: 0.8, ty: 0 } }[cam] || { d: 10, h: 5.4, fov: 0.85, ty: 0 };
       let d = sh.dist || P.d, hgt = sh.h !== undefined ? sh.h : P.h, fov = sh.fov || P.fov;
@@ -396,8 +411,14 @@
       if (mv === 'pan') tgt[0] += (sh.pan || 4) * (smooth(u) - 0.5);
       // in a street corridor, always shoot from the side that has free space
       if (world.camBounds && base === 0 && sh.az === undefined && sh.side === undefined && foc.z > 1.5) az += PI;
-      const ang = base + az;
-      const pos = [tgt[0] + Math.sin(ang) * d, (cam === 'wide' || cam === 'full' ? 0 : tgt[1] * 0) + hgt + (cam === 'close' || cam === 'extreme' ? foc.y : cam === 'wide' || cam === 'full' ? 0 : foc.y * 0.4), tgt[2] + Math.cos(ang) * d];
+      const ang0 = base + az;
+      const mkPos = (ang) => [tgt[0] + Math.sin(ang) * d, (cam === 'wide' || cam === 'full' ? 0 : tgt[1] * 0) + hgt + (cam === 'close' || cam === 'extreme' ? foc.y : cam === 'wide' || cam === 'full' ? 0 : foc.y * 0.4), tgt[2] + Math.cos(ang) * d];
+      // pick the first free viewing angle (not inside a building)
+      const inSolid = (p) => !world.indoor && world.solids.some((so) => p[0] > so.x0 && p[0] < so.x1 && p[2] > so.z0 && p[2] < so.z1 && p[1] < so.h);
+      let pos = mkPos(ang0);
+      if (inSolid(pos) || (world.camBounds && sh.noflip !== true && false)) {
+        for (const k of [0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7, 2.3, -2.3, PI]) { const cand = mkPos(ang0 + k); if (!inSolid(cand)) { pos = cand; break; } }
+      }
       if (cam === 'close' || cam === 'extreme') pos[1] = foc.y + 0.2 + (sh.h || 0);
       if (cam === 'low') { pos[1] = hgt; tgt[1] = foc.y + 0.4; }
       if (cam === 'high' || cam === 'top') { pos[1] = hgt; tgt[1] = 0.5; }
@@ -418,6 +439,16 @@
       if (world.indoor) {
         const bb = world.bounds; pos[0] = clamp(pos[0], bb[0] - 0.6, bb[1] + 0.6); pos[2] = clamp(pos[2], bb[2] - 0.6, bb[3] + 0.6); pos[1] = clamp(pos[1], 0.8, 9.0);
       } else pos[1] = Math.max(0.6, pos[1]);
+      // several subjects: widen the lens if they would not fit (camera is limited by walls/buildings)
+      if (Array.isArray(onSpec) && typeof onSpec[0] !== 'number' && onSpec.length > 1 && sh.fit !== false) {
+        let minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+        onSpec.forEach((sp) => { const p = this._resolveTarget(sp, t); if (!p) return; minx = Math.min(minx, p.x); maxx = Math.max(maxx, p.x); minz = Math.min(minz, p.z); maxz = Math.max(maxz, p.z); });
+        const cx = Math.cos(this._camYawTmp(pos, tgt)), sx2 = Math.sin(this._camYawTmp(pos, tgt));
+        const spread = Math.hypot(maxx - minx, maxz - minz) * 0.5 + 2.6; // half-width needed (with margin)
+        const dist = Math.hypot(pos[0] - tgt[0], pos[2] - tgt[2]) || 1, aspect = this.W / this.H;
+        const needFov = 2 * Math.atan(spread / (dist * aspect));
+        if (needFov > fov) fov = Math.min(needFov, 1.7);
+      }
       this._camYaw = Math.atan2(pos[0] - tgt[0], pos[2] - tgt[2]);
       return { pos, target: tgt, fov, focus: [foc.x, 0, foc.z] };
     }
