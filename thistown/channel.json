@@ -8,12 +8,43 @@
   "madeForKids": false,
   "containsSyntheticMedia": false,
   "language": "en",
-  "voice": {"provider": "hub", "model": "gpt_4o_mini_tts", "voice": "ash", "speed": 1.08,
-            "instructions": "Energetic teen storyteller telling a wild true story to a friend. Quick pace, close to the microphone, expressive, with small pauses before twists. Natural, never robotic."},
-  "defaultHashtags": ["shorts", "roblox", "robloxstory", "thistown"],
-  "defaultTags": ["roblox", "roblox story", "roblox animation", "roblox shorts", "brookhaven", "storytime", "roblox storytime", "this town"],
+  "voice": {
+    "provider": "hub",
+    "model": "gpt_4o_mini_tts",
+    "voice": "ash",
+    "speed": 1.08,
+    "instructions": "Energetic teen storyteller telling a wild true story to a friend. Quick pace, close to the microphone, expressive, with small pauses before twists. Natural, never robotic."
+  },
+  "defaultHashtags": [
+    "shorts",
+    "roblox",
+    "robloxstory",
+    "thistown"
+  ],
+  "defaultTags": [
+    "roblox",
+    "roblox story",
+    "roblox animation",
+    "roblox shorts",
+    "storytime",
+    "roblox storytime",
+    "this town"
+  ],
   "timezone": "UTC",
   "videosPerDay": 4,
-  "slotCandidatesUtc": ["07:00", "10:00", "13:00", "15:00", "17:00", "19:00", "21:00"],
-  "render": {"width": 1080, "height": 1920, "fps": 30, "workers": 3}
+  "slotCandidatesUtc": [
+    "07:00",
+    "10:00",
+    "13:00",
+    "15:00",
+    "17:00",
+    "19:00",
+    "21:00"
+  ],
+  "render": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "workers": 3
+  }
 }

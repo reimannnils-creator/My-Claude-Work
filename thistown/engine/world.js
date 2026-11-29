@@ -100,7 +100,7 @@
   // ---------------------------------------------------------------- outdoor helpers
   function groundBase(W, tex, color) {
     const snow = W.weather === 'snow';
-    const n = W.tinted([700, 0.4, 700], [0, -0.22, 0], snow ? '#eef3fb' : (color || '#6fae4a'), snow ? null : (tex || 'grass'), [16, 16], { cast: false });
+    const n = W.tinted([700, 0.4, 700], [0, -0.22, 0], '#ffffff', snow ? 'snow' : (tex || 'grass'), [14, 14], { cast: false });
     n.mat.spec = 0.02; return n;
   }
   function backdrop(W, o) {
@@ -123,7 +123,7 @@
     const r = W.rnd;
     W.tinted([300, 0.1, 10], [0, 0, 0], '#ffffff', 'asphalt', [10, 10], { cast: false }).mat.color = [1, 1, 1];
     [-1, 1].forEach((s) => {
-      W.slab([300, 0.5, 5], [0, 0.0, s * 7.5], '#fff', 'concrete', [5, 5], { cast: false });
+      W.slab([300, 0.5, 5], [0, 0.0, s * 7.5], '#fff', 'concrete', [8, 8], { cast: false });
       B(W.ctx, W.root, [300, 0.45, 0.4], [0, 0.05, s * 5.1], '#b5b2aa', { cast: false });
     });
     W.zone(-200, 200, -10, -5, 0.2); W.zone(-200, 200, 5, 10, 0.2);
@@ -172,7 +172,7 @@
     const r = W.rnd;
     W.tinted([300, 0.1, 8], [0, 0, 0], '#fff', 'asphalt', [8, 8], { cast: false }).mat.color = [1, 1, 1];
     for (let x = -120; x < 120; x += 8) B(W.ctx, W.root, [3.4, 0.03, 0.3], [x, 0.07, 0], '#e8c43a', { cast: false });
-    [-1, 1].forEach((s) => { W.slab([300, 0.4, 3.2], [0, 0.0, s * 5.6], '#fff', 'concrete', [4, 4], { cast: false }); });
+    [-1, 1].forEach((s) => { W.slab([300, 0.4, 3.2], [0, 0.0, s * 5.6], '#fff', 'concrete', [8, 8], { cast: false }); });
     W.zone(-200, 200, -7.2, -4, 0.2); W.zone(-200, 200, 4, 7.2, 0.2);
     const colors = ['#e8d7b0', '#c8dbe8', '#e8c8c8', '#d3e8c8', '#f2e2a0', '#d8c8e8'], roofs = ['#8c3b2a', '#3f4a5c', '#5a3a2a', '#2f5a3f'], doors = ['#3b5b9c', '#b03a3a', '#2f7a4a', '#8a5a2b'];
     for (let i = 0; i < 6; i++) {
@@ -180,7 +180,7 @@
       // north houses face +z
       W.place('house', 'hn' + i, [x, -17], 0, { color: colors[i % 6], roof: roofs[i % 4], door: doors[i % 4], w: 15 + (i % 2) * 2, d: 12, garage: i % 3 === 0 });
       W.anchor('house' + (i + 1) + '_door', x - (15 + (i % 2) * 2) * 0.22, -9.2, 0); W.zone(x - (15 + (i % 2) * 2) * 0.22 - 2.3, x - (15 + (i % 2) * 2) * 0.22 + 2.3, -11, -8.6, 0.5);
-      W.tinted([5, 0.1, 9], [x + 11, 0.02, -11], '#b5b2aa', 'concrete', [4, 4], { cast: false });
+      W.tinted([5, 0.1, 9], [x + 11, 0.02, -11], '#dcd9d2', 'concrete', [8, 8], { cast: false });
       W.place('tree', null, [x + 12, -22], r() * 6, { size: 1.0 + r() * 0.3 }); W.place('bush', null, [x - 5, -9.8], 0, { size: 0.9 });
       W.place('fence', null, [x - 3, -7.7], 0, { n: 5 });
       W.place('mailbox', i === 1 ? 'mailbox1' : null, [x + 4, -6.6], 0, { color: ['#2c5fd1', '#d62b2b', '#2fa05a'][i % 3] });
@@ -203,9 +203,9 @@
     groundBase(W);
     const r = W.rnd;
     // paths
-    W.tinted([120, 0.1, 6], [0, 0.0, 0], '#cdbf9a', 'concrete', [5, 5], { cast: false });
-    W.tinted([6, 0.1, 80], [-12, 0.0, 0], '#cdbf9a', 'concrete', [5, 5], { cast: false });
-    W.tinted([6, 0.1, 80], [26, 0.0, 0], '#cdbf9a', 'concrete', [5, 5], { cast: false });
+    W.tinted([120, 0.1, 6], [0, 0.0, 0], '#ecdcb4', 'concrete', [8, 8], { cast: false });
+    W.tinted([6, 0.1, 80], [-12, 0.0, 0], '#ecdcb4', 'concrete', [8, 8], { cast: false });
+    W.tinted([6, 0.1, 80], [26, 0.0, 0], '#ecdcb4', 'concrete', [8, 8], { cast: false });
     W.zone(-60, 60, -3, 3, 0.05); W.zone(-15, -9, -40, 40, 0.05); W.zone(23, 29, -40, 40, 0.05);
     W.place('pond', 'pond', [-26, -18], 0, { w: 16, d: 11 }); W.anchor('pond_edge', -26, -10, 0);
     W.place('fountain', 'fountain', [6, -10], 0); W.anchor('fountain', 6, -4.5, 0);
@@ -229,9 +229,9 @@
 
   // ---------------------------------------------------------------- forest (spooky / night)
   L.forest = (W, o) => {
-    groundBase(W, 'grass', '#4a7a3a');
+    groundBase(W, 'grass', '#9aab88');
     const r = W.rnd;
-    W.tinted([8, 0.1, 140], [0, 0, 0], '#7a5d3a', 'dirt', [6, 6], { cast: false });
+    W.tinted([8, 0.1, 140], [0, 0, 0], '#ffffff', 'dirt', [8, 8], { cast: false });
     W.zone(-4, 4, -70, 70, 0.05);
     for (let i = 0; i < 120; i++) {
       const x = -50 + r() * 100, z = -60 + r() * 120;
@@ -251,8 +251,8 @@
     groundBase(W);
     const r = W.rnd;
     W.place('school', 'school', [0, -24], 0, {}); W.anchor('school_door', 0, -14.8, 0);
-    W.tinted([60, 0.1, 16], [0, 0.0, -8], '#b5b2aa', 'concrete', [5, 5], { cast: false }); W.zone(-30, 30, -16, 0, 0.05);
-    W.tinted([70, 0.1, 40], [0, 0.0, 28], '#4f9a3a', 'grass', [8, 8], { cast: false });
+    W.tinted([60, 0.1, 16], [0, 0.0, -8], '#dcd9d2', 'concrete', [8, 8], { cast: false }); W.zone(-30, 30, -16, 0, 0.05);
+    W.tinted([70, 0.1, 40], [0, 0.0, 28], '#ffffff', 'grass', [10, 10], { cast: false });
     W.place('soccer_goal', null, [-18, 40], PI, {}); W.place('soccer_goal', null, [18, 40], 0, {});
     W.place('bus', 'bus', [-40, 6], 0, {}); W.place('flag', null, [14, -12], 0, {});
     for (let i = 0; i < 8; i++) W.place('tree', null, [-44 + i * 12, -18 + (i % 2) * 40], r() * 6, { size: 1 + r() * 0.3 });
@@ -267,7 +267,7 @@
   function room(W, o) {
     W.indoor = true;
     const w = o.w, d = o.d, h = o.h || 10;
-    const floor = W.tinted([w + 2, 0.6, d + 2], [0, -0.3, 0], o.floorColor || '#ffffff', o.floorTex || 'wood', o.floorTile || [6, 6], { cast: false });
+    const floor = W.tinted([w + 2, 0.6, d + 2], [0, -0.3, 0], o.floorColor || '#ffffff', o.floorTex || 'wood', o.floorTile || [10, 10], { cast: false });
     floor.mat.spec = 0.3;
     const wallTex = o.wallTex || 'plaster', wc = o.wall || '#e8dcc4';
     W.tinted([w + 1.2, h, 0.6], [0, h / 2, -d / 2 - 0.3], wc, wallTex, [6, 6], { cast: false });
@@ -287,7 +287,7 @@
   }
 
   L.living_room = (W, o) => {
-    room(W, { w: 28, d: 20, wall: '#e6d3b8', floorTex: 'wood', floorColor: '#ffffff' });
+    room(W, { w: 28, d: 20, wall: '#e6d3b8', floorTex: 'wood', floorColor: '#ffffff', floorTile: [12, 12] });
     W.place('rug', null, [0, 2], 0, { w: 14, d: 9, color: '#b04a4a' });
     W.place('sofa', 'sofa', [0, 4.6], PI, { color: '#5b6fb5', w: 9 }); W.anchor('sofa', 0, 4.6, PI, { seat: 1.9, sit: true });
     W.place('coffee_table', 'table', [0, 0.6], 0, {}); W.place('tv', 'tv', [0, -8.2], 0, {}); W.anchor('tv_front', 0, -4, PI);

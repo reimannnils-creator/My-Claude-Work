@@ -112,7 +112,7 @@
   P.crosswalk = (ctx, S) => { ctx.fillStyle = '#3d4046'; ctx.fillRect(0, 0, S, S); ctx.fillStyle = '#f2f2f2'; for (let i = 0; i < 4; i++) ctx.fillRect(i * S / 4 + S / 16, 0, S / 8, S); speckle(ctx, S, 30, S * 2, 1.4, 0, 120, 0.4); };
 
   // Building facade tile: one floor x one window bay. o: {wall, glass, frame, cols}
-  P.facade = (ctx, S, o) => {
+  P.window_cell = (ctx, S, o) => {
     o = o || {};
     ctx.fillStyle = o.wall || '#d9c7a0'; ctx.fillRect(0, 0, S, S);
     speckle(ctx, S, 31, S * 2, 1.4, 0, 255, 0.07);
@@ -124,6 +124,7 @@
     ctx.fillStyle = o.frame || '#f4f1ea'; ctx.fillRect(gx + gw / 2 - 2, gy, 4, gh); ctx.fillRect(gx, gy + gh / 2 - 2, gw, 4);
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(gx - 8, gy + gh + 6, gw + 16, 6);
   };
+  P.facade = P.window_cell;
   P.storefront = (ctx, S, o) => { // big shop window + door band
     o = o || {};
     ctx.fillStyle = o.wall || '#cfa77a'; ctx.fillRect(0, 0, S, S);
@@ -148,12 +149,43 @@
   };
   P.sky_photo = (ctx, S) => { const g = ctx.createLinearGradient(0, 0, 0, S); g.addColorStop(0, '#79b9f2'); g.addColorStop(1, '#e8f4ff'); ctx.fillStyle = g; ctx.fillRect(0, 0, S, S); };
 
+  // ---- generated photo textures (engine/assets/tex/*.jpg, see tools/make_textures.py) take precedence over the painters above
+  TT.IMG = TT.IMG || {};
+  TT.loadAssets = function () {
+    const list = TT.ASSET_LIST || [];
+    return Promise.all(list.map((n) => new Promise((res) => {
+      const im = new Image(); TT.IMG[n] = im;
+      im.onload = () => res(); im.onerror = () => { delete TT.IMG[n]; res(); };
+      im.src = 'assets/tex/' + n + '.jpg';
+    })));
+  };
+  const CLAMP = new Set(['door_front', 'storefront']);
+  const FACADE_PALETTE = { '': [232, 215, 168], blue: [157, 184, 216], pink: [232, 184, 200], green: [184, 212, 176], gray: [184, 188, 196], peach: [232, 192, 160], white: [236, 234, 228] };
+  function facadeVariant(wall) {
+    const c = TT.hex(wall || '#d9c7a0').map((v) => v * 255);
+    let best = '', bd = 1e9;
+    Object.keys(FACADE_PALETTE).forEach((k) => { const p = FACADE_PALETTE[k], d = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 + (p[2] - c[2]) ** 2; if (d < bd) { bd = d; best = k; } });
+    return best ? 'facade_' + best : 'facade';
+  }
+  const ready = (n) => TT.IMG[n] && TT.IMG[n].complete && TT.IMG[n].naturalWidth > 0;
+
   TT.getTex = function (renderer, name, opts) {
-    const key = name + (opts ? JSON.stringify(opts) : '');
+    let n = name;
+    if (name === 'facade') n = facadeVariant(opts && opts.wall);
+    if (ready(n)) return renderer.textureFromImage('img:' + n, TT.IMG[n], { clamp: CLAMP.has(n) });
+    if (name === 'crosswalk' && ready('asphalt')) {
+      return renderer.texture('crosswalk_photo', 512, (ctx, S) => {
+        ctx.drawImage(TT.IMG.asphalt, 0, 0, S, S);
+        ctx.fillStyle = 'rgba(244,244,240,0.92)';
+        for (let i = 0; i < 4; i++) ctx.fillRect(i * S / 4 + S / 16, 0, S / 8, S);
+        const g = ctx.getImageData(0, 0, S, S), d = g.data; // roughen the paint so it looks worn
+        for (let i = 0; i < d.length; i += 4) { const k = 0.85 + 0.15 * ((i * 2654435761 % 1000) / 1000); d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; }
+        ctx.putImageData(g, 0, 0);
+      });
+    }
     const painter = P[name];
     if (!painter) throw new Error('unknown texture ' + name);
-    const size = name === 'facade' || name === 'storefront' || name === 'door' || name === 'garage' || name === 'screen' ? 256 : 256;
-    return renderer.texture(key, size, (ctx, S) => painter(ctx, S, opts), opts && opts.clamp ? { clamp: true } : undefined);
+    return renderer.texture(name + (opts ? JSON.stringify(opts) : ''), 256, (ctx, S) => painter(ctx, S, opts), opts && opts.clamp ? { clamp: true } : undefined);
   };
   TT.TEXTURE_NAMES = Object.keys(P);
 })(typeof window !== 'undefined' ? window : globalThis);

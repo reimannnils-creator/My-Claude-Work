@@ -49,7 +49,7 @@
     _buildCast() {
       const cast = this.story.cast || {};
       Object.keys(cast).forEach((id, i) => {
-        const spec = Object.assign({ name: id }, cast[id]);
+        const spec = Object.assign({ name: id }, (cast[id] && cast[id].preset && TT.CAST[cast[id].preset]) || {}, cast[id]);
         const ch = new TT.Character(this.R, spec);
         this.world.root.add(ch.root);
         const st = this._resolveXZ(spec.at, { x: i * 3 - 3, z: 0, yaw: 0 });
@@ -355,6 +355,7 @@
         for (const e of a.accs) if (e.name === nm && t >= e.t) on = e.on;
         a.ch.accGroups[nm].visible = on;
       });
+      a.ch._syncHat();
       // held items
       a.holds.forEach((h) => { h.node.visible = t >= h.t0 && t < h.t1; });
       // emotes

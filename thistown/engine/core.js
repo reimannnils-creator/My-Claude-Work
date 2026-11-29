@@ -31,9 +31,19 @@
     // T * Ry(yaw) * Rx(pitch) * Rz(roll) * S
     trs(p, yaw, pitch, roll, s) {
       let m = M.mul(M.rotY(yaw || 0), M.mul(M.rotX(pitch || 0), M.rotZ(roll || 0)));
-      if (s !== undefined && s !== 1) m = M.mul(m, M.scale(s));
+      if (Array.isArray(s)) { for (let i = 0; i < 3; i++) { m[i] *= s[0]; m[4 + i] *= s[1]; m[8 + i] *= s[2]; } }
+      else if (s !== undefined && s !== 1) m = M.mul(m, M.scale(s));
       m[12] = p[0]; m[13] = p[1]; m[14] = p[2];
       return m;
+    },
+    // inverse-transpose of the upper 3x3 (correct normals under non-uniform scale)
+    normalMat(m) {
+      const a = m[0], b = m[1], c = m[2], d = m[4], e = m[5], f = m[6], g = m[8], h = m[9], i = m[10];
+      const A = e * i - f * h, B = f * g - d * i, C = d * h - e * g;
+      let det = a * A + b * B + c * C; det = det ? 1 / det : 1;
+      return new Float32Array([A * det, (c * h - b * i) * det, (b * f - c * e) * det,
+        B * det, (a * i - c * g) * det, (c * d - a * f) * det,
+        C * det, (b * g - a * h) * det, (a * e - b * d) * det]);
     },
     persp(fovy, aspect, n, f) {
       const t = 1 / Math.tan(fovy / 2);
@@ -194,14 +204,42 @@
     return { pos, nor, uv, idx, faces: null };
   }
 
+  // dome: sphere cap from the pole down to latDeg (90 = hemisphere); unit radius, +Y up
+  function buildDome(seg, latDeg) {
+    const pos = [], nor = [], uv = [], idx = [];
+    const rings = Math.max(6, Math.round(seg * latDeg / 360 * 1.4)), vmax = latDeg * Math.PI / 180;
+    for (let j = 0; j <= rings; j++) {
+      const v = (j / rings) * vmax;
+      for (let i = 0; i <= seg; i++) {
+        const u = (i / seg) * Math.PI * 2, x = Math.sin(v) * Math.cos(u), y = Math.cos(v), z = Math.sin(v) * Math.sin(u);
+        pos.push(x, y, z); nor.push(x, y, z); uv.push(i / seg, j / rings);
+      }
+    }
+    for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) { const k0 = j * (seg + 1) + i, k1 = k0 + 1, k2 = k0 + seg + 1, k3 = k2 + 1; idx.push(k0, k2, k3, k0, k3, k1); }
+    return { pos, nor, uv, idx, faces: null };
+  }
+  function buildCone(r, h, seg) { // base at y=0, tip at y=h
+    const pos = [], nor = [], uv = [], idx = [], sl = r / Math.hypot(r, h), cl = h / Math.hypot(r, h);
+    for (let i = 0; i <= seg; i++) {
+      const a = (i / seg) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      pos.push(r * c, 0, r * s); nor.push(c * cl, sl, s * cl); uv.push(i / seg, 1);
+      pos.push(0, h, 0); nor.push(c * cl, sl, s * cl); uv.push(i / seg, 0);
+    }
+    for (let i = 0; i < seg; i++) { const k = i * 2; idx.push(k, k + 1, k + 3, k, k + 3, k + 2); }
+    const base = pos.length / 3; pos.push(0, 0, 0); nor.push(0, -1, 0); uv.push(0.5, 0.5);
+    for (let i = 0; i <= seg; i++) { const a = (i / seg) * Math.PI * 2; pos.push(r * Math.cos(a), 0, r * Math.sin(a)); nor.push(0, -1, 0); uv.push(0.5, 0.5); }
+    for (let i = 0; i < seg; i++) idx.push(base, base + i + 1, base + i + 2);
+    return { pos, nor, uv, idx, faces: null };
+  }
+
   // ------------------------------------------------------------------ shaders
   const MAIN_VS = `#version 300 es
 layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec2 aUv;
-uniform mat4 uModel, uVP, uLightVP; uniform vec2 uUvScale;
+uniform mat4 uModel, uVP, uLightVP; uniform mat3 uNormalMat; uniform vec2 uUvScale;
 out vec3 vWorld; out vec3 vN; out vec2 vUv; out vec4 vLight;
 void main(){
   vec4 w = uModel * vec4(aPos, 1.0);
-  vWorld = w.xyz; vN = mat3(uModel) * aNor; vUv = aUv * uUvScale; vLight = uLightVP * w;
+  vWorld = w.xyz; vN = normalize(uNormalMat * aNor); vUv = aUv * uUvScale; vLight = uLightVP * w;
   gl_Position = uVP * w;
 }`;
 
@@ -385,10 +423,38 @@ void main(){
       if (!this.meshCache.has(key)) this.meshCache.set(key, this._upload(buildCylinder(r, h, seg || 20)));
       return this.meshCache.get(key);
     }
+    dome(seg, latDeg) {
+      const key = ['d', seg, latDeg].join(',');
+      if (!this.meshCache.has(key)) this.meshCache.set(key, this._upload(buildDome(seg || 24, latDeg || 90)));
+      return this.meshCache.get(key);
+    }
+    cone(r, h, seg) {
+      const key = ['n', r, h, seg || 14].join(',');
+      if (!this.meshCache.has(key)) this.meshCache.set(key, this._upload(buildCone(r, h, seg || 14)));
+      return this.meshCache.get(key);
+    }
     sphere(r, seg) {
       const key = ['s', r, seg || 18].join(',');
       if (!this.meshCache.has(key)) this.meshCache.set(key, this._upload(buildSphere(r, seg || 18)));
       return this.meshCache.get(key);
+    }
+
+    // ---- textures from an image element (generated photo textures)
+    textureFromImage(key, img, opts) {
+      if (this.texCache.has(key)) return this.texCache.get(key);
+      const gl = this.gl, t = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      const wrap = opts && opts.clamp ? gl.CLAMP_TO_EDGE : gl.REPEAT;
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      if (this.aniso) gl.texParameterf(gl.TEXTURE_2D, this.aniso.TEXTURE_MAX_ANISOTROPY_EXT, 16);
+      this.texCache.set(key, t);
+      return t;
     }
 
     // ---- textures from canvas
@@ -434,6 +500,7 @@ void main(){
     update(parentWorld) {
       let local = M.trs(this.pos, this.rot[0], this.rot[1], this.rot[2], this.scale);
       this.world = parentWorld ? M.mul(parentWorld, local) : local;
+      this.nmat = M.normalMat(this.world);
       for (const c of this.children) c.update(this.world);
     }
   }
@@ -451,6 +518,7 @@ void main(){
       emissive: o.emissive ? hex(o.emissive) : [0, 0, 0],
       alpha: o.alpha === undefined ? 1 : o.alpha,
       faceTex: o.faceTex || null,
+      uv: o.uv || null,
     };
   };
 
@@ -465,6 +533,7 @@ void main(){
     const gl = this.gl, mesh = node.mesh, mat = node.mat;
     gl.bindVertexArray(mesh.vao);
     gl.uniformMatrix4fv(this.U(prog, 'uModel'), false, node.world);
+    if (!shadowPass) gl.uniformMatrix3fv(this.U(prog, 'uNormalMat'), false, node.nmat);
     if (shadowPass) {
       gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
       this.stats.draws++;
@@ -491,7 +560,7 @@ void main(){
         this.stats.draws++;
       }
     } else {
-      setCommon(mat.tex, 1, 1);
+      setCommon(mat.tex, mat.uv ? mat.uv[0] : 1, mat.uv ? mat.uv[1] : 1);
       gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
       this.stats.draws++;
     }
