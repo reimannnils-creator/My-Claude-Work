@@ -1,0 +1,623 @@
+{
+ "id": "2026-11-29_birthday-power",
+ "topic": "town-rule/ability: 18th birthday gives the opposite superpower",
+ "title": "In This Town, Your 18th Birthday Gives You The Opposite Superpower",
+ "description": "In This Town, on your 18th birthday you get a superpower - but it is always the opposite of what you wished for. What would YOU get? Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 5,
+  "level": 0.22
+ },
+ "world": {
+  "location": "living_room",
+  "time": "night",
+  "weather": "clear",
+  "seed": 14
+ },
+ "hook_text": "IN THIS TOWN...\nYOUR 18TH BIRTHDAY\nGIVES YOU A SUPERPOWER",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "worried",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    0,
+    3.4
+   ],
+   "yaw": 0
+  },
+  "mia": {
+   "preset": "mia",
+   "name": "mia",
+   "face": "grin",
+   "at": [
+    -4.5,
+    -0.5
+   ],
+   "yaw": 0.5
+  },
+  "ben": {
+   "preset": "ben",
+   "name": "ben",
+   "face": "grin",
+   "at": [
+    4.5,
+    -0.5
+   ],
+   "yaw": -0.5
+  },
+  "lily": {
+   "preset": "lily",
+   "name": "lily",
+   "face": "worried",
+   "scale": 0.85,
+   "at": [
+    -10.5,
+    3.5
+   ],
+   "yaw": 0.9,
+   "hair": {
+    "style": "pigtails",
+    "color": "brown"
+   }
+  }
+ },
+ "props": [
+  {
+   "type": "cake",
+   "id": "cake",
+   "at": [
+    0,
+    1.55,
+    0.6
+   ],
+   "yaw": 0,
+   "scale": 0.9
+  },
+  {
+   "type": "balloon",
+   "id": "b1",
+   "at": [
+    -11,
+    0,
+    -4
+   ],
+   "yaw": 0,
+   "opts": {
+    "color": "#ff4d6d"
+   }
+  },
+  {
+   "type": "balloon",
+   "id": "b2",
+   "at": [
+    11,
+    0,
+    -3
+   ],
+   "yaw": 0,
+   "opts": {
+    "color": "#3aa0ff"
+   }
+  },
+  {
+   "type": "spotlight",
+   "id": "spot",
+   "at": [
+    0,
+    0,
+    3.4
+   ],
+   "yaw": 0
+  }
+ ],
+ "beats": [
+  {
+   "say": "In This Town, your eighteenth birthday gives you a superpower. The opposite of what you want.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 12,
+    "move": "push"
+   },
+   "do": [
+    {
+     "who": "spot",
+     "at": 0,
+     "hide": true
+    },
+    {
+     "who": "cake",
+     "at": 0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "anim": "think",
+     "dur": 2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "Everyone knows the rule. So for weeks, I wished for just one thing: to be invisible. I hate being looked at.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "mia",
+     "ben",
+     "lily"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0,
+     "face": "sad"
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "sad"
+    },
+    {
+     "who": "mia",
+     "at": 0.5,
+     "anim": "wave",
+     "dur": 1.2
+    },
+    {
+     "who": "ben",
+     "at": 0.8,
+     "anim": "cheer",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "say": "Then my birthday party started. Cake, candles, and everybody staring right at me.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "mia",
+     "ben"
+    ],
+    "az": 8,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "cake",
+     "at": 0,
+     "show": true
+    },
+    {
+     "who": "me",
+     "at": 0,
+     "anim": null
+    },
+    {
+     "who": "me",
+     "at": 0.1,
+     "face": "scared"
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "scared"
+    },
+    {
+     "who": "mia",
+     "at": 0.1,
+     "turn": "me"
+    },
+    {
+     "who": "ben",
+     "at": 0.1,
+     "turn": "me"
+    },
+    {
+     "who": "mia",
+     "at": 0.4,
+     "face": "smile"
+    },
+    {
+     "who": "ben",
+     "at": 0.4,
+     "face": "smile"
+    },
+    {
+     "who": "ben",
+     "at": 0.6,
+     "anim": "dance",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    "sparkle"
+   ]
+  },
+  {
+   "say": "I blew out the candles. And the whole room went black.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8,
+    "move": "push"
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0,
+     "anim": null
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "neutral"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "surprised"
+    }
+   ],
+   "fx": [
+    {
+     "name": "fade_out",
+     "at": "55%",
+     "dur": 0.5
+    }
+   ],
+   "sfx": [
+    {
+     "name": "whoosh",
+     "at": "40%"
+    },
+    {
+     "name": "riser",
+     "at": "45%"
+    }
+   ]
+  },
+  {
+   "say": "Then a spotlight dropped from the ceiling. Right onto me.",
+   "shot": {
+    "cam": "low",
+    "on": "me",
+    "az": 0,
+    "dist": 9
+   },
+   "do": [
+    {
+     "who": "spot",
+     "at": 0.2,
+     "show": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "shock"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "shock",
+     "dur": 1.2
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "emote": "!"
+    }
+   ],
+   "fx": [
+    {
+     "name": "fade_in",
+     "at": 0,
+     "dur": 0.4
+    },
+    {
+     "name": "flash",
+     "at": 0.25,
+     "dur": 0.3
+    }
+   ],
+   "sfx": [
+    {
+     "name": "stinger",
+     "at": 0.2
+    },
+    {
+     "name": "sparkle",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "That was my power. I can never be ignored. Ever.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -10,
+    "move": "push",
+    "punch": true
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0,
+     "anim": null
+    },
+    {
+     "who": "me",
+     "at": 0.1,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "look": "mia"
+    },
+    {
+     "who": "me",
+     "at": 1.5,
+     "look": null
+    }
+   ],
+   "sfx": [
+    "gasp"
+   ]
+  },
+  {
+   "say": "Ben walked up, saw me, and screamed like I was a movie star.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 12
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0,
+     "face": "laugh"
+    },
+    {
+     "who": "ben",
+     "at": 0.1,
+     "walk": [
+      3.2,
+      3.3
+     ],
+     "dur": 0.8
+    },
+    {
+     "who": "ben",
+     "at": 1.0,
+     "anim": "jump",
+     "dur": 0.7
+    },
+    {
+     "who": "ben",
+     "at": 1.8,
+     "anim": "cheer",
+     "dur": 1.5
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "shock"
+    },
+    {
+     "who": "mia",
+     "at": 0.5,
+     "anim": "cheer",
+     "dur": 2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 1.0
+    }
+   ]
+  },
+  {
+   "say": "I tried to hide in the corner. The spotlight followed me. Even the cat stared.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "mia",
+     "ben"
+    ],
+    "az": -10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.1,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "sneak": [
+      -7,
+      1.5
+     ],
+     "dur": 2.4
+    },
+    {
+     "who": "spot",
+     "at": 0.2,
+     "tween": {
+      "pos": [
+       -7,
+       0,
+       1.5
+      ],
+      "dur": 2.4
+     }
+    },
+    {
+     "who": "mia",
+     "at": 0.3,
+     "turn": [
+      -7,
+      1.5
+     ]
+    },
+    {
+     "who": "ben",
+     "at": 0.3,
+     "turn": [
+      -7,
+      1.5
+     ]
+    },
+    {
+     "who": "mia",
+     "at": 0.4,
+     "anim": "point",
+     "dur": 1.5
+    }
+   ],
+   "sfx": [
+    {
+     "name": "step",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "Then my little sister Lily, who never says a word, stepped into my light. And for the first time, the whole room listened.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "lily"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "lily",
+     "at": 0.2,
+     "walk": [
+      -5.4,
+      1.9
+     ],
+     "dur": 1.4
+    },
+    {
+     "who": "lily",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "turn": 0.5
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "face": "smile"
+    },
+    {
+     "who": "lily",
+     "at": 1.7,
+     "turn": 0.15
+    },
+    {
+     "who": "lily",
+     "at": 1.6,
+     "face": "grin"
+    },
+    {
+     "who": "lily",
+     "at": 1.7,
+     "anim": "talk",
+     "dur": 2.5
+    },
+    {
+     "who": "mia",
+     "at": 1.8,
+     "turn": "lily"
+    },
+    {
+     "who": "ben",
+     "at": 1.8,
+     "turn": "lily"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "sparkle",
+     "at": 1.5
+    }
+   ]
+  },
+  {
+   "say": "That's This Town. You never get the power you want. You get the one you needed.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 14,
+    "move": "push"
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.1,
+     "face": "wink"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "thumbs",
+     "dur": 1.5
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.5
+  }
+ ]
+}

@@ -1,0 +1,425 @@
+{
+ "id": "2026-11-29_liar-rain",
+ "topic": "town-rule/weather: it only rains on people who lie",
+ "title": "In This Town, It Only Rains On People Who Lie",
+ "description": "In This Town, a tiny cloud follows everyone who lies. One person has never been rained on in sixty years. Who? Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 12,
+  "level": 0.24
+ },
+ "world": {
+  "location": "suburb",
+  "time": "day",
+  "weather": "clear",
+  "seed": 31
+ },
+ "hook_text": "IN THIS TOWN...\nIT ONLY RAINS\nON LIARS",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -33,
+    -5.6
+   ],
+   "yaw": 1.5708
+  },
+  "mrs": {
+   "preset": "mrs",
+   "name": "mrs",
+   "face": "smirk",
+   "at": [
+    -29,
+    -5.6
+   ],
+   "yaw": -1.5708
+  },
+  "ben": {
+   "preset": "ben",
+   "name": "ben",
+   "face": "grin",
+   "at": [
+    -12,
+    -5.6
+   ],
+   "yaw": -1.5708
+  }
+ },
+ "props": [
+  {
+   "type": "raincloud",
+   "id": "cloud",
+   "at": [
+    -33,
+    0,
+    -5.6
+   ],
+   "yaw": 0
+  },
+  {
+   "type": "raincloud",
+   "id": "storm",
+   "at": [
+    -12,
+    0,
+    -5.6
+   ],
+   "yaw": 0,
+   "scale": 1.6,
+   "opts": {
+    "color": "#4a5160"
+   }
+  },
+  {
+   "type": "dog",
+   "id": "dog",
+   "at": [
+    -27.2,
+    0,
+    -4.6
+   ],
+   "yaw": -1.57
+  }
+ ],
+ "beats": [
+  {
+   "say": "In This Town, it only rains on people who lie.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 14,
+    "move": "push"
+   },
+   "do": [
+    {
+     "who": "cloud",
+     "at": 0,
+     "hide": true
+    },
+    {
+     "who": "storm",
+     "at": 0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "point_up",
+     "dur": 1.4
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "Tell the truth, and you stay dry all day. Lie, and a tiny cloud finds you.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "mrs"
+    ],
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "talk",
+     "dur": 2.6
+    },
+    {
+     "who": "mrs",
+     "at": 0.5,
+     "anim": "wave",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "say": "Mrs. Pickles asked if I had walked her dog. I said: of course I did.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "mrs"
+    ],
+    "az": 0,
+    "dist": 9
+   },
+   "do": [
+    {
+     "who": "mrs",
+     "at": 0.1,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.9,
+     "face": "wink"
+    },
+    {
+     "who": "me",
+     "at": 1.0,
+     "anim": "nod",
+     "dur": 1.2
+    },
+    {
+     "who": "mrs",
+     "at": 1.4,
+     "face": "smirk"
+    }
+   ]
+  },
+  {
+   "say": "Instantly, a cloud popped out of nowhere. Right above my head.",
+   "shot": {
+    "cam": "low",
+    "on": "me",
+    "az": 8,
+    "dist": 9
+   },
+   "do": [
+    {
+     "who": "cloud",
+     "at": 0.3,
+     "show": true
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "shock"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "shock",
+     "dur": 1.2
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "emote": "!"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "splash",
+     "at": 0.3
+    },
+    {
+     "name": "stinger",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "I said: that's not me, that's just the weather. It rained even harder.",
+   "shot": {
+    "cam": "medium",
+    "on": "me",
+    "az": -10,
+    "dist": 9
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.1,
+     "anim": "shake_head",
+     "dur": 1.6
+    },
+    {
+     "who": "cloud",
+     "at": 1.4,
+     "tween": {
+      "scale": 1.5,
+      "dur": 0.8
+     }
+    },
+    {
+     "who": "me",
+     "at": 1.6,
+     "anim": "cower"
+    },
+    {
+     "who": "me",
+     "at": 1.6,
+     "face": "scared"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "thud",
+     "at": 1.5
+    }
+   ]
+  },
+  {
+   "say": "So I confessed. The cloud sighed, and floated away.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "mrs"
+    ],
+    "az": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0,
+     "anim": null
+    },
+    {
+     "who": "me",
+     "at": 0.1,
+     "anim": "bow",
+     "dur": 1.4
+    },
+    {
+     "who": "cloud",
+     "at": 1.6,
+     "tween": {
+      "pos": [
+       -33,
+       9,
+       -5.6
+      ],
+      "scale": 0.3,
+      "dur": 1.6
+     }
+    },
+    {
+     "who": "me",
+     "at": 1.8,
+     "face": "smile"
+    },
+    {
+     "who": "mrs",
+     "at": 1.8,
+     "face": "smile"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "sparkle",
+     "at": 1.7
+    }
+   ]
+  },
+  {
+   "say": "Then Ben walked by, under a full thunderstorm, swearing he never ate the last pizza slice.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "ben",
+     "me"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "storm",
+     "at": 0.1,
+     "show": true
+    },
+    {
+     "who": "ben",
+     "at": 0.1,
+     "walk": [
+      -18,
+      -5.6
+     ],
+     "dur": 3
+    },
+    {
+     "who": "storm",
+     "at": 0.1,
+     "tween": {
+      "pos": [
+       -18,
+       0,
+       -5.6
+      ],
+      "dur": 3
+     }
+    },
+    {
+     "who": "ben",
+     "at": 0.2,
+     "face": "worried"
+    }
+   ],
+   "fx": [
+    {
+     "name": "flash",
+     "at": 1.6,
+     "dur": 0.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "boom",
+     "at": 1.6
+    }
+   ]
+  },
+  {
+   "say": "And Mrs. Pickles? Not rained on once in sixty years. She never lies. She just knows everything.",
+   "shot": {
+    "cam": "close",
+    "on": "mrs",
+    "az": 8,
+    "move": "push"
+   },
+   "do": [
+    {
+     "who": "mrs",
+     "at": 0.1,
+     "face": "smirk"
+    },
+    {
+     "who": "mrs",
+     "at": 0.5,
+     "anim": "nod",
+     "dur": 1.2
+    },
+    {
+     "who": "mrs",
+     "at": 2.0,
+     "face": "wink"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.5
+  }
+ ]
+}

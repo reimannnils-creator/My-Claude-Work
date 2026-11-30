@@ -305,6 +305,27 @@
     [-0.95, 0.95].forEach((x) => add(R.sphere(1, 12), [0.26, 0.15, 0.04], [x * 0.78, 2.1, 1.0], { color: '#ff9cb8', emissive: '#ff9cb8', alpha: 0.5 }));
     return g;
   };
+  // stage spotlight: warm beam from the ceiling with a bright pool of light on the floor (place it at an actor's feet)
+  P.spotlight = (ctx, o) => {
+    const g = new TT.Node('spotlight'), R = ctx.R, c = (o && o.color) || '#fff0b0', r = (o && o.radius) || 2.6, h = (o && o.height) || 12;
+    const add = (mesh, sc, pos, ex) => { const n = new TT.Node(); n.mesh = mesh; n.scale = sc; n.pos = pos; n.mat = TT.mat(Object.assign({ color: c, emissive: c, spec: 0 }, ex)); n.cast = false; g.add(n); return n; };
+    add(R.cone(1, 1, 28), [r, h, r], [0, 0, 0], { alpha: 0.16 });
+    add(R.cone(1, 1, 28), [r * 0.62, h, r * 0.62], [0, 0, 0], { alpha: 0.12 });
+    add(R.cylinder(1, 0.06, 32), [r, 1, r], [0, 0.04, 0], { alpha: 0.5 });
+    add(R.cylinder(1, 0.07, 32), [r * 0.55, 1, r * 0.55], [0, 0.06, 0], { alpha: 0.5, color: '#ffffff', emissive: '#ffffff' });
+    return g;
+  };
+  // small personal rain cloud with falling drops and a puddle (origin on the ground below the cloud; the cloud floats at ~5)
+  P.raincloud = (ctx, o) => {
+    const g = new TT.Node('raincloud'), R = ctx.R, c = (o && o.color) || '#8d97a8', y0 = (o && o.height) || 5.2;
+    const add = (mesh, sc, pos, ex) => { const n = new TT.Node(); n.mesh = mesh; n.scale = sc; n.pos = pos; n.mat = TT.mat(Object.assign({ color: c, spec: 0.05 }, ex)); n.cast = false; g.add(n); return n; };
+    [[0, 0, 0, 1.15], [1.1, -0.12, 0.2, 0.95], [-1.1, -0.1, -0.1, 1.0], [0.55, 0.38, -0.2, 0.9], [-0.5, 0.42, 0.2, 0.85], [0.1, -0.25, 0.7, 0.75], [-0.2, -0.2, -0.7, 0.8]].forEach(([x, y, z, r], i) => add(R.sphere(1, 18), [r, r * 0.78, r], [x, y0 + y, z], { color: i % 2 ? shadeHex(c, -0.12) : c }));
+    const rnd = TT.rng(5);
+    for (let i = 0; i < 26; i++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 1.5; add(R.cylinder(0.045, 0.8, 6), [1, 1, 1], [Math.cos(a) * d, 0.6 + rnd() * (y0 - 1.6), Math.sin(a) * d], { color: '#a8d8ff', emissive: '#6aaeea', alpha: 0.7 }); }
+    add(R.cylinder(1.7, 0.03, 28), [1, 1, 1], [0, 0.03, 0], { color: '#7fb4e8', alpha: 0.4, spec: 0.9 });
+    return g;
+  };
+  function shadeHex(hex, k) { return TT.shade ? TT.shade(hex, k) : hex; }
   P.skeleton_hand = (ctx) => P.ghost(ctx);
 
   // ---------------------------------------------------------------- shop-specific setups
