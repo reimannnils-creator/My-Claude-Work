@@ -188,7 +188,7 @@ enum LightningGeometry {
     }
 }
 
-/// Combo-Einschlag (Referenz 7365): ein dicker Zickzack-Blitz (Fläche #A2FFFE, Rand 5 pt #FCE56D, ≈ 85 pt breit) schlägt von der
+/// Combo-Einschlag: ein dünner, verästelter Blitz komplett in Blau (Saum #1899D6, Kern #1CB0F6, Mitte #84D8FF) schlägt von der
 /// Spitze der Fortschrittsleiste bis nach unten ein, um die Spitze ein Cyan-Kringel mit drei Funkeln, mittig „COMBO x25“
 /// als Sticker-Schrift (weiß, dicker blauer Umriss, Extrusion nach unten). Kein Abdunkeln.
 @MainActor struct ComboStrikeOverlay: View {
@@ -223,23 +223,23 @@ enum LightningGeometry {
                         var c = ctx
                         c.opacity = alpha
                         c.clip(to: Path(CGRect(x: 0, y: 0, width: w, height: tip.y + (end.y - tip.y + 40) * CGFloat(reveal))))
-                        // dünn und verästelt: gelber Saum, cyan Kern, weiße Mitte (Hauptast dicker als Nebenäste)
+                        // dünn und verästelt, komplett blau: dunkelblauer Saum, blauer Kern, hellblaue Mitte
                         for (k, l) in lines.enumerated() {
                             let s: CGFloat = k == 0 ? 1 : 0.6
                             var p = Path()
                             p.addLines(l)
-                            c.stroke(p, with: .color(Color(hex: 0xFCE56D)), style: StrokeStyle(lineWidth: 9 * s, lineCap: .round, lineJoin: .round))
-                            c.stroke(p, with: .color(Color(hex: 0xA2FFFE)), style: StrokeStyle(lineWidth: 5.5 * s, lineCap: .round, lineJoin: .round))
-                            c.stroke(p, with: .color(.white), style: StrokeStyle(lineWidth: 2 * s, lineCap: .round, lineJoin: .round))
+                            c.stroke(p, with: .color(Theme.blueD), style: StrokeStyle(lineWidth: 9 * s, lineCap: .round, lineJoin: .round))
+                            c.stroke(p, with: .color(Theme.blue), style: StrokeStyle(lineWidth: 5.5 * s, lineCap: .round, lineJoin: .round))
+                            c.stroke(p, with: .color(Theme.blueB), style: StrokeStyle(lineWidth: 2 * s, lineCap: .round, lineJoin: .round))
                         }
                         // Kringel und Funkeln an der Leistenspitze
                         let spin = t * 220
                         var ring = Path()
                         ring.addArc(center: tip, radius: 22, startAngle: .degrees(spin), endAngle: .degrees(spin + 300), clockwise: false)
-                        c.stroke(ring, with: .color(Color(hex: 0x4FC9B9)), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                        c.stroke(ring, with: .color(Theme.blue), style: StrokeStyle(lineWidth: 4, lineCap: .round))
                         let stars: [(CGFloat, CGFloat, CGFloat)] = [(-30, -14, 9), (28, -20, 11), (34, 16, 7)]
                         for (dx, dy, r) in stars {
-                            c.fill(Self.star4(CGPoint(x: tip.x + dx, y: tip.y + dy), r), with: .color(dx < 0 ? Color(hex: 0x4FC9B9) : Color(hex: 0xA2FFFE)))
+                            c.fill(Self.star4(CGPoint(x: tip.x + dx, y: tip.y + dy), r), with: .color(dx < 0 ? Theme.blue : Theme.blueB))
                         }
                     }
                 }

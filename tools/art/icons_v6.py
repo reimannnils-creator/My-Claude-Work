@@ -225,13 +225,40 @@ TIERS = [('#E5A259', '#F2C48F', '#B26E3E'),   # Bronze
          ('#7AF0F2', '#DDFFFF', '#1CB0F6')]   # Diamant
 
 def tier_svg(i):
+    """Jede Liga mit eigener Form, von schlicht (Bronze-Medaille) bis prächtig (Diamant mit Blätter-Flügeln):
+    Grundfarbe + helle Facette oben links + dunkle Facette unten rechts, weißes Funkeln, keine Umrisse."""
     base, light, dark = TIERS[i]
-    shield = [(16, 1.5), (30.5, 8), (30.5, 21), (16, 34.5), (1.5, 21), (1.5, 8)]
-    out = [F(rpoly(shield, 4.5), base),
-           F(rpoly([(16, 1.5), (30.5, 8), (30.5, 21), (16, 18)], [4.5, 4.5, 2, 1]), light),
-           F(rpoly([(16, 18), (30.5, 21), (16, 34.5)], [1, 2, 4.5]), dark),
-           F(rpoly([(1.5, 21), (16, 18), (16, 34.5)], [2, 1, 4.5]), base),
-           F(star4(16, 17, 6.5, 0.36), '#FFFFFF')]
+    out = []
+    if i == 0:      # Medaille mit Blatt
+        out += [F(circle(16, 19, 14), dark), F(circle(16, 18, 14), base), F(rpoly([(5, 12), (16, 4), (27, 12), (16, 18)], [6, 8, 6, 2]), light),
+                F(rpoly([(16, 9), (22, 17), (16, 27), (10, 17)], [3, 5, 3, 5]), '#FFFFFF')]
+    elif i == 1:    # Schild mit Eichel-Stern
+        shield = [(16, 1.5), (30.5, 8), (30.5, 21), (16, 34.5), (1.5, 21), (1.5, 8)]
+        out += [F(rpoly(shield, 4.5), base), F(rpoly([(16, 1.5), (30.5, 8), (30.5, 21), (16, 18)], [4.5, 4.5, 2, 1]), light),
+                F(rpoly([(16, 18), (30.5, 21), (16, 34.5)], [1, 2, 4.5]), dark), F(star4(16, 17, 6.5, 0.36), '#FFFFFF')]
+    elif i == 2:    # Schild mit Flügeln
+        out += [F(rpoly([(1, 10), (9, 8), (8, 24)], 3), dark), F(rpoly([(31, 10), (23, 8), (24, 24)], 3), dark)]
+        shield = [(16, 2), (27, 7), (27, 21), (16, 34), (5, 21), (5, 7)]
+        out += [F(rpoly(shield, 4), base), F(rpoly([(16, 2), (27, 7), (27, 20), (16, 17)], [4, 4, 2, 1]), light),
+                F(rpoly([(16, 17), (27, 20), (16, 34)], [1, 2, 4]), dark), F(star5(16, 18, 6.5, 0.5, rr=1), '#FFFFFF')]
+    elif i == 3:    # Sechseck-Kristall
+        hexa = [(16, 1.5), (29.5, 9.5), (29.5, 26.5), (16, 34.5), (2.5, 26.5), (2.5, 9.5)]
+        out += [F(rpoly(hexa, 3.5), base), F(rpoly([(16, 1.5), (29.5, 9.5), (16, 14), (2.5, 9.5)], [3.5, 3, 1, 3]), light),
+                F(rpoly([(16, 22), (29.5, 26.5), (16, 34.5)], [1, 3, 3.5]), dark), F(rpoly([(9, 13), (23, 13), (23, 23), (9, 23)], 2), light),
+                F(star4(16, 18, 5, 0.36), '#FFFFFF')]
+    elif i == 4:    # Tropfen-Juwel
+        out += [F(rpoly([(16, 1.5), (28, 16), (16, 34.5), (4, 16)], [3, 6, 4, 6]), base),
+                F(rpoly([(16, 1.5), (28, 16), (16, 16), (4, 16)], [3, 6, 1, 6]), light),
+                F(rpoly([(16, 16), (28, 16), (16, 34.5)], [1, 6, 4]), dark), F(star4(15, 15, 6, 0.36), '#FFFFFF')]
+    elif i == 5:    # Kronen-Kristall
+        crown = [(3, 33), (2, 12), (9, 18), (16, 3), (23, 18), (30, 12), (29, 33)]
+        out += [F(rpoly(crown, [3, 2.5, 2, 2.5, 2, 2.5, 3]), base), F(rpoly([(2, 12), (9, 18), (16, 3), (16, 22), (3, 24)], [2.5, 2, 2.5, 1, 2]), light),
+                F(rpoly([(16, 22), (29, 24), (29, 33), (16, 33)], [1, 2, 3, 1]), dark), F(star4(16, 20, 5.5, 0.36), '#FFFFFF')]
+    else:           # Diamant mit Blätter-Flügeln
+        out += [F(rpoly([(0.5, 6), (8, 12), (6, 24)], 3), '#58CC02'), F(rpoly([(31.5, 6), (24, 12), (26, 24)], 3), '#58CC02')]
+        out += [F(rpoly([(9, 4), (23, 4), (30, 13), (16, 34), (2, 13)], [3, 3, 3, 3, 3]), base),
+                F(rpoly([(9, 4), (23, 4), (30, 13), (2, 13)], [3, 3, 2, 2]), light),
+                F(rpoly([(16, 13), (30, 13), (16, 34)], [1, 2, 3]), dark), F(star4(14, 10, 4.5, 0.36), '#FFFFFF'), F(star4(21, 19, 3, 0.36), '#FFFFFF')]
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 36" width="32" height="36">' + ''.join(out) + '</svg>'
 
 def write_tiers(out):

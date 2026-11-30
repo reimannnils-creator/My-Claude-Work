@@ -14,6 +14,8 @@ import SwiftUI
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
     @State private var born = Date()
+    @State private var ring: CGFloat = 0
+    @State private var wobble = false
 
     var body: some View {
         ZStack {
@@ -22,14 +24,22 @@ import SwiftUI
             bubbles.ignoresSafeArea()
             VStack(spacing: 18) {
                 Spacer()
-                ArtIcon.il("jar", 150)
-                    .scaleEffect(shown || reduceMotion ? 1 : 0.4, anchor: .bottom)
-                    .rotationEffect(.degrees(shown || reduceMotion ? 0 : -14))
-                Text("× 1,5")
-                    .bvFont(52, .black, relativeTo: .largeTitle)
-                    .foregroundStyle(.white)
-                    .scaleEffect(shown || reduceMotion ? 1 : 1.6)
+                // Lichtglas im Zeit-Ring: der goldene Ring füllt sich auf die geschenkten Minuten (Vollkreis = 30 Min.)
+                ZStack {
+                    Circle().stroke(Color.white.opacity(0.18), lineWidth: 12)
+                    Circle().trim(from: 0, to: ring)
+                        .stroke(Theme.gold, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    ArtIcon.il("jar", 132)
+                        .rotationEffect(.degrees(wobble ? 6 : -6))
+                        .scaleEffect(shown || reduceMotion ? 1 : 0.4, anchor: .bottom)
+                }
+                .frame(width: 210, height: 210)
+                StickerText(text: "× 1,5", size: 56, outline: Theme.boostBottom)
+                    .scaleEffect(shown || reduceMotion ? 1 : 1.8)
+                    .rotationEffect(.degrees(shown || reduceMotion ? -4 : -14))
                     .opacity(shown || reduceMotion ? 1 : 0)
+                    .padding(.top, -26)
                 (Text("Gut gemacht! In den nächsten ") + Text("\(minutes) Minuten").foregroundColor(Theme.gold) + Text(" zählen deine XP anderthalbfach."))
                     .bvFont(22, .black).foregroundStyle(.white).multilineTextAlignment(.center)
                     .frame(maxWidth: 480)
@@ -56,6 +66,10 @@ import SwiftUI
             born = Date()
             services.feedback.play(.boost)
             withAnimation(.spring(response: 0.55, dampingFraction: 0.6).delay(0.1)) { shown = true }
+            let target = CGFloat(min(1, Double(minutes) / 30))
+            if reduceMotion { ring = target; return }
+            withAnimation(.easeOut(duration: 1.1).delay(0.35)) { ring = target }
+            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true).delay(0.4)) { wobble = true }
         }
         .accessibilityElement(children: .contain)
     }

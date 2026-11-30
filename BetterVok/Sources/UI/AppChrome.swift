@@ -13,6 +13,21 @@ import SwiftUI
     // v6 wie im Original (gemessen): Avatar links, dann die Werte gleichmäßig verteilt (Fach, Serie, Pilze, Herzen),
     // Symbole 26 pt, Zahlen 15 pt ExtraBold in der Farbe des Werts, inaktiv #AFAFAF.
     var body: some View {
+        VStack(spacing: 8) {
+            bar
+            if store.boostActive && router.tab == .learn {
+                BoostStrip()
+                    .padding(.horizontal, 14)
+                    .frame(maxWidth: Theme.columnWide)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .padding(.bottom, store.boostActive && router.tab == .learn ? 8 : 0)
+        .background(floating ? Color.clear : Theme.paper)
+        .animation(.settle, value: store.boostActive)
+    }
+
+    private var bar: some View {
         HStack(spacing: 0) {
             leading
             if router.tab == .learn {
@@ -46,7 +61,6 @@ import SwiftUI
         .frame(minHeight: 60)
         .frame(maxWidth: Theme.columnWide)
         .frame(maxWidth: .infinity)
-        .background(floating ? Color.clear : Theme.paper)
     }
 
     @ViewBuilder private var leading: some View {
@@ -253,6 +267,49 @@ import SwiftUI
                 Button(action: a) { content }.buttonStyle(.plain)
             } else {
                 content
+            }
+        }
+    }
+}
+
+// MARK: - Lichtstrahl aktiv (Leiste unter der Kopfleiste)
+
+/// Läuft ein Lichtstrahl (×1,5 XP), zeigt diese lila Leiste Lichtglas, „×1,5 XP“ und die Restzeit (zählt sekundengenau),
+/// ein Glanz wandert durch. Der Balken schrumpft mit der Zeit. Tippen öffnet den Laden (verlängern).
+@MainActor struct BoostStrip: View {
+    @EnvironmentObject private var store: AppStore
+    @EnvironmentObject private var router: AppRouter
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            let left = max(0, store.boostSecondsLeft)
+            let frac = min(1, Double(left) / Double(AppStore.boostCapSeconds))
+            if left > 0 {
+            Button { router.push(.shop) } label: {
+                HStack(spacing: 10) {
+                    ArtIcon.il("jar", 30)
+                    Text("×1,5 XP").bvFont(17, .black).foregroundStyle(.white)
+                    Spacer(minLength: 6)
+                    Text(String(format: "%d:%02d", left / 60, left % 60)).bvFont(17, .black).monospacedDigit().foregroundStyle(.white)
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .background(
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.boostBottom)
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(LinearGradient(colors: [Color(hex: 0xCE82FF), Theme.boostTop], startPoint: .leading, endPoint: .trailing))
+                                .frame(width: max(28, g.size.width * CGFloat(frac)))
+                        }
+                    }
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .shineSweep(true, period: 3.2, opacity: 0.35)
+                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(hex: 0x4A2A8C)).offset(y: 4))
+            }
+            .buttonStyle(PressableStyle(scale: 0.98))
+            .accessibilityLabel("Lichtstrahl aktiv, XP zählen anderthalbfach, noch \(left / 60) Minuten")
             }
         }
     }

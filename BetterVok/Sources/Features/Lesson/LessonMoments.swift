@@ -50,7 +50,7 @@ import SwiftUI
     @State private var stamp = false
     @State private var t0 = Date()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private static let cyan = Color(hex: 0x3CFEFE)
+    private static let cyan = Theme.blue   // Blitze und Elektro-Umriss blau
 
     var body: some View {
         ZStack {

@@ -26,14 +26,31 @@ import SwiftUI
             VStack(spacing: 14) {
                 Spacer()
                 MascotView(kind: .flitz, mood: up ? .cheer : (down ? .sad : .happy), width: 130)
-                Text(up ? "Aufstieg!" : (down ? "Abstieg" : "Du bleibst dabei"))
-                    .bvFont(34, .black, relativeTo: .largeTitle).foregroundStyle(up ? Theme.green : (down ? Theme.redD : Theme.eel))
+                if up {
+                    StickerText(text: "Aufstieg!", size: 46, outline: Theme.green)
+                        .scaleEffect(arrived ? 1 : 1.6)
+                        .animation(.spring(response: 0.45, dampingFraction: 0.55).delay(0.5), value: arrived)
+                } else {
+                    Text(down ? "Abstieg" : "Du bleibst dabei")
+                        .bvFont(34, .black, relativeTo: .largeTitle).foregroundStyle(down ? Theme.redD : Theme.eel)
+                }
                 HStack(spacing: 18) {
                     ArtIcon.tier(result.from, 72).opacity(up || down ? 0.55 : 1)
                     if result.from != result.to { ArtIcon.ic("caret", 26, tint: Theme.wolf).rotationEffect(.degrees(-90)) }
                     if result.from != result.to {
-                        ArtIcon.tier(result.to, 96).scaleEffect(arrived ? 1 : 0.3)
-                            .animation(.spring(response: 0.6, dampingFraction: 0.5), value: arrived)
+                        ZStack {
+                            // heller Ring mit Funkeln hinter dem neuen Abzeichen
+                            Circle().fill(up ? Theme.goldL : Theme.polar).frame(width: 140, height: 140)
+                            ForEach(0..<6, id: \.self) { k in
+                                let a = Double(k) / 6 * 2 * Double.pi
+                                TwinkleView(size: k % 2 == 0 ? 16 : 11, color: Theme.gold, period: 2.2, delay: Double(k) * 0.3)
+                                    .offset(x: CGFloat(cos(a)) * 78, y: CGFloat(sin(a)) * 78)
+                                    .opacity(up ? 1 : 0)
+                            }
+                            ArtIcon.tier(result.to, 104)
+                        }
+                        .scaleEffect(arrived ? 1 : 0.3)
+                        .animation(.spring(response: 0.6, dampingFraction: 0.5), value: arrived)
                     }
                 }
                 Text(up ? "Jetzt in der \(tierName(result.to))." : (down ? "Zurück in die \(tierName(result.to))." : "Du bleibst in der \(tierName(result.to))."))

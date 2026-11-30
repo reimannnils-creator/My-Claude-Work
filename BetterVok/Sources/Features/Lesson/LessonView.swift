@@ -173,10 +173,11 @@ import SwiftUI
                 .buttonStyle(PressableStyle(scale: 0.9))
                 .accessibilityLabel("Lektion schließen")
                 // Balken (gemessen): 17 pt, grün; ab 5 richtigen in Folge Verlauf mint → blau; „COMBO x27“ reitet über der Spitze
+                // Lichtstrahl aktiv: Balken lila (Referenz 7483); Combo hat Vorrang
                 BVProgressBar(value: session.progress,
-                              tint: session.combo >= 5 ? Theme.comboA : Theme.green,
+                              tint: session.combo >= 5 ? Theme.comboA : (store.boostActive ? Color(hex: 0xCE82FF) : Theme.green),
                               height: 17,
-                              tint2: session.combo >= 5 ? Theme.comboB : nil)
+                              tint2: session.combo >= 5 ? Theme.comboB : (store.boostActive ? Theme.boostTop : nil))
                     .overlay(alignment: .topLeading) {
                         GeometryReader { geo in
                             if session.combo >= 2 {

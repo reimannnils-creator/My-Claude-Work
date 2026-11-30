@@ -330,3 +330,12 @@ haben gültige Parameter (eigenes Prüfskript).
    runder Körper aus einem Stück, heller Bauch, große weiße Pillen-Augen mit Pupille oben, Gefühle nur über Lid- und Wangenschnitte,
    keine Augenbrauen, Arme als dicke Kapseln, Pillen-Füße, höchstens ein Zubehör, keine Umrisse, keine Kleinteile (keine Winkel-Linien
    auf dem Bauch, keine Pfoten-Zehen). Piks bleibt von der Seite. Übersicht: `docs/v6_bilder/tiere_v7_alle_stimmungen.png`.
+
+### 17.2 Booster, Blitz, Liga (30.11.2026 abends)
+1. **Lichtstrahl (XP-Booster):** lila Leiste unter der Kopfleiste mit Lichtglas, „×1,5 XP“ und sekundengenauer Restzeit (Balken schrumpft,
+   Tippen öffnet den Laden); Lektionsbalken ist lila, solange er läuft; Feier-Bildschirm mit goldenem Zeit-Ring um das wackelnde Glas
+   und „× 1,5“ als Sticker-Schrift.
+2. **Combo-Blitz komplett blau** (Saum #1899D6, Kern #1CB0F6, Mitte #84D8FF), auch Kringel, Funkeln und die Blitze im Zwischenbild.
+3. **Liga:** 7 eigene Abzeichen-Formen (Medaille, Schild, Flügel-Schild, Sechseck-Kristall, Tropfen-Juwel, Kronen-Kristall, Diamant mit
+   Blättern); Kopf mit Abzeichen-Reihe (eigene groß und wippend, kommende grau mit Schloss); Abstandskarte aus echten Tabellenwerten
+   („Noch 25 XP bis Platz 1“); Aufstieg mit Sticker-Schrift und Funkel-Ring.

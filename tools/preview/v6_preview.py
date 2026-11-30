@@ -116,7 +116,10 @@ def screen_path():
     for i, n in enumerate(['home', 'cards', 'cup', 'target', 'profile']):
         sel = 'background:#DDF4FF;border:1.5px solid #84D8FF;' if i == 0 else 'border:1.5px solid transparent;'
         tab += f'<div style="width:48px;height:48px;border-radius:12px;{sel}display:flex;align-items:center;justify-content:center">{img("il-" + n, 34)}</div>'
-    return f'''<div class=phone><div class=status></div>{topbar()}<div style="height:2px;background:#E5E5E5"></div>{banner}
+    boost = f'''<div class=row style="margin:0 16px 8px;height:44px;border-radius:14px;background:#5B33A7;box-shadow:0 4px 0 #4A2A8C;overflow:hidden;position:relative">
+<div style="position:absolute;left:0;top:0;bottom:0;width:62%;background:linear-gradient(90deg,#CE82FF,#8554C7)"></div>
+<div class=row style="position:relative;gap:10px;padding:0 12px;width:100%">{img('il-jar', 30)}<span style="font:800 17px MP;color:#fff;flex:1">×1,5 XP</span><span style="font:800 17px MP;color:#fff">11:24</span></div></div>'''
+    return f'''<div class=phone><div class=status></div>{topbar()}{boost}<div style="height:2px;background:#E5E5E5"></div>{banner}
 {''.join(nodes)}{fig}{statue}
 <div style="position:absolute;left:0;right:0;bottom:0;height:82px;background:#fff;border-top:2px solid #E5E5E5;display:flex;justify-content:space-around;padding-top:10px">{tab}</div></div>'''
 
@@ -208,11 +211,11 @@ def screen_league():
 <div style="flex:1;font:800 19px MP;color:{ink}">{n}</div><div style="font:700 17px MP;color:{'#849FB5' if me else '#9D9D9D'}">{xp} XP</div></div>'''
     zone = f'''<div class=row style="justify-content:center;gap:8px;height:44px;font:800 17px MP;color:#58A700;letter-spacing:.4px">{ico('gl-up', 16, '#58A700')}AUFSTIEGSZONE{ico('gl-up', 16, '#58A700')}</div>'''
     return f'''<div class=phone><div class=status></div>
-<div style="display:flex;justify-content:center;margin-top:18px">{img('tier-3', 96)}</div>
-<div style="text-align:center;font:800 24px MP;color:#4B4B4B;margin-top:6px">Kristall-Liga</div>
-<div style="text-align:center;font:700 17px MP;color:#777;margin-top:4px">Platz 2 von 30 · 388 XP</div>
+<div class=row style="justify-content:center;gap:14px;margin-top:14px">{''.join((img('tier-%d' % i, 84 if i == 3 else 50) if i <= 3 else '<div style="opacity:.35;filter:grayscale(1)">' + img('tier-%d' % i, 50) + '</div>') for i in range(1, 6))}</div>
+<div style="text-align:center;font:800 24px MP;color:#4B4B4B;margin-top:8px">Smaragd-Liga</div>
 <div style="text-align:center;font:800 17px MP;color:#EA2B2B;margin-top:4px">Noch 3 Tage</div>
-<div style="margin:18px 16px 0;border:2px solid #E5E5E5;border-radius:16px;padding:6px 0;overflow:hidden">{out}{zone}</div></div>'''
+<div class=row style="margin:12px 16px 0;padding:12px 14px;gap:12px;border:2px solid #E5E5E5;box-shadow:0 4px 0 #E5E5E5;border-radius:16px">{img('avatar-10', 40)}<div style="flex:1;font:800 17px MP;color:#4B4B4B">Noch 25 XP bis Platz 1.</div><div style="font:800 15px MP;color:#1CB0F6;background:#DDF4FF;border-radius:99px;padding:6px 10px">Platz 2</div></div>
+<div style="margin:14px 16px 0;border:2px solid #E5E5E5;border-radius:16px;padding:6px 0;overflow:hidden">{out}{zone}</div></div>'''
 
 
 def screen_boost():
@@ -272,9 +275,9 @@ def screen_combo():
     for k, l in enumerate(lines):
         sc = 1 if k == 0 else 0.6
         d = 'M' + 'L'.join(f'{x:.1f} {y:.1f}' for x, y in l)
-        for col, w in (('#FCE56D', 9), ('#A2FFFE', 5.5), ('#FFFFFF', 2)):
+        for col, w in (('#1899D6', 9), ('#1CB0F6', 5.5), ('#84D8FF', 2)):
             paths += f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w * sc}" stroke-linecap="round" stroke-linejoin="round"/>'
-    bolt = f'<svg viewBox="0 0 390 844" style="position:absolute;left:0;top:0;width:390px;height:844px">{paths}<circle cx="256" cy="56" r="22" fill="none" stroke="#4FC9B9" stroke-width="4" stroke-dasharray="110 30" stroke-linecap="round"/></svg>'
+    bolt = f'<svg viewBox="0 0 390 844" style="position:absolute;left:0;top:0;width:390px;height:844px">{paths}<circle cx="256" cy="56" r="22" fill="none" stroke="#1CB0F6" stroke-width="4" stroke-dasharray="110 30" stroke-linecap="round"/></svg>'
     sticker = '''<div style="position:absolute;left:0;right:0;top:300px;text-align:center;font:700 58px FR;color:#fff;transform:skewX(-8deg) rotate(-3deg);
 -webkit-text-stroke:0;text-shadow:0 0 0 #1CB0F6;">
 <span style="paint-order:stroke fill;-webkit-text-stroke:14px #1CB0F6;filter:drop-shadow(0 8px 0 #1899D6)">COMBO x25</span></div>'''

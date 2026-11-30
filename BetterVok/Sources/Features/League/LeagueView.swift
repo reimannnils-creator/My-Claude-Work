@@ -48,23 +48,82 @@ import SwiftUI
 
     // MARK: Kopf
 
+    /// Kopf: Reihe aller Liga-Abzeichen (erreichte farbig, die eigene groß und hüpfend, kommende als Schloss-Silhouette),
+    /// darunter Liga-Name, Satz zur Woche und Restzeit in Rot.
     private func head(rows: [LeagueRow], myIndex: Int, tier: Int) -> some View {
         let name = store.tiers.indices.contains(tier) ? store.tiers[tier].name : ""
         let d = store.daysLeftWeek
-        return VStack(spacing: 6) {
+        return VStack(spacing: 8) {
             Button { ladder = true } label: {
-                ArtIcon.tier(tier, 96).frame(width: 110, height: 110).contentShape(Rectangle())
+                ScrollViewReader { proxy in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .center, spacing: 14) {
+                            ForEach(0..<max(1, store.tiers.count), id: \.self) { i in
+                                tierBadge(i, current: tier)
+                                    .id(i)
+                            }
+                        }
+                        .padding(.horizontal, 30).padding(.vertical, 8)
+                    }
+                    .onAppear { proxy.scrollTo(tier, anchor: .center) }
+                }
+                .frame(height: 112)
             }
-            .buttonStyle(PressableStyle(scale: 0.94))
+            .buttonStyle(.plain)
             .accessibilityLabel("Alle Ligen ansehen, deine Liga: \(name)")
             Text("\(name)-Liga").bvFont(24, .black, relativeTo: .title).foregroundStyle(Theme.eel).accessibilityAddTraits(.isHeader)
-            Text("Platz \(myIndex + 1) von \(rows.count) · \(Fmt.n(store.leagueXP)) XP").bvFont(17, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
-            Text("Noch \(Fmt.plural(d, "Tag", "Tage"))").bvFont(17, .black, relativeTo: .subheadline).foregroundStyle(Theme.redD)
+            HStack(spacing: 6) {
+                ArtIcon.ic("clock", 16, tint: Theme.redD)
+                Text("Noch \(Fmt.plural(d, "Tag", "Tage"))").bvFont(17, .black, relativeTo: .subheadline).foregroundStyle(Theme.redD)
+            }
+            if isLeague, myIndex < rows.count { gapCard(rows: rows, myIndex: myIndex) }
         }
         .frame(maxWidth: .infinity)
     }
 
-    // MARK: Zonen
+    @State private var badgeBob = false
+
+    private func tierBadge(_ i: Int, current: Int) -> some View {
+        let here = i == current
+        let reached = i <= current
+        return ArtIcon.tier(i, here ? 84 : 50)
+            .saturation(reached ? 1 : 0)
+            .opacity(reached ? 1 : 0.35)
+            .overlay {
+                if !reached { ArtIcon(.raw("gl-lock"), size: 16, tint: Theme.hare) }
+            }
+            .offset(y: here && badgeBob ? -4 : 0)
+            .animation(here ? .easeInOut(duration: 1.1).repeatForever(autoreverses: true) : nil, value: badgeBob)
+            .onAppear { if here { badgeBob = true } }
+            .accessibilityHidden(true)
+    }
+
+    /// Ehrlicher Abstand aus der Tabelle: wie viele XP bis zum Platz darüber bzw. bis zur Aufstiegszone.
+    private func gapCard(rows: [LeagueRow], myIndex: Int) -> some View {
+        let me = rows[myIndex]
+        let text: String
+        if myIndex == 0 {
+            text = rows.count > 1 ? "Du führst mit \(Fmt.n(me.xp - rows[1].xp)) XP Vorsprung." : "Du führst."
+        } else {
+            let above = rows[myIndex - 1]
+            let need = max(1, above.xp - me.xp + 1)
+            text = myIndex >= 10
+                ? "Noch \(Fmt.n(max(1, rows[9].xp - me.xp + 1))) XP bis zur Aufstiegszone."
+                : "Noch \(Fmt.n(need)) XP bis Platz \(myIndex)."
+        }
+        return HStack(spacing: 12) {
+            ArtIcon.avatar(10, 40)
+            Text(text).bvFont(17, .black).foregroundStyle(Theme.eel).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Text("Platz \(myIndex + 1)").bvFont(15, .black).foregroundStyle(Theme.blue)
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .background(Capsule().fill(Theme.blueL))
+        }
+        .padding(14)
+        .bvCard()
+        .padding(.top, 8)
+        .accessibilityElement(children: .combine)
+    }
 
     /// Trenner wie Referenz 7510: „⬆ AUFSTIEGSZONE ⬆“ fett 17 pt grün (Abstieg rot), mittig zwischen den Plätzen.
     private func zone(up: Bool, text: String) -> some View {
