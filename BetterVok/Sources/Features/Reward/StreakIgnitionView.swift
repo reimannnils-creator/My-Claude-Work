@@ -33,14 +33,9 @@ import SwiftUI
     private var tone: FlameTone { return FlameTone.forStreak(streak) }
     private static let milestoneDays = [3, 7, 14, 30, 50, 100, 200, 365]
 
-    /// Zahl-Verlauf oben → unten (gemessen #FF3A50 → #FF080E bei Rot; Orange in eigener Abstufung).
-    private var numberGradient: LinearGradient {
-        switch tone {
-        case .red: return LinearGradient(colors: [Theme.streakTop, Theme.streakBottom], startPoint: .top, endPoint: .bottom)
-        default: return LinearGradient(colors: [Color(hex: 0xFFB100), Theme.orange], startPoint: .top, endPoint: .bottom)
-        }
-    }
-    private var toneInk: Color { return tone == .red ? Theme.streakShell : Theme.orange }
+    /// Zahl-Verlauf und Schriftfarbe kommen aus der Flammenfarbe (Vorlage streak-v2-auswahl.svg).
+    private var numberGradient: LinearGradient { return tone.numberGradient }
+    private var toneInk: Color { return tone.ink }
 
     var body: some View {
         ZStack {

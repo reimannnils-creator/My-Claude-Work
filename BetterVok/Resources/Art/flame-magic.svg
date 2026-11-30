@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="26 36 460 460" width="460" height="460"><defs>
+<linearGradient id="flamme-magie-nacht-fl-body" gradientUnits="userSpaceOnUse" x1="200.5" y1="165" x2="313.5" y2="361"><stop offset="0" stop-color="#FF7AD9" /><stop offset="0.25" stop-color="#B07BFF" /><stop offset="0.5" stop-color="#5B8CFF" /><stop offset="0.75" stop-color="#3DD6F5" /><stop offset="1" stop-color="#7BFFC8" /></linearGradient>
+<clipPath id="flamme-magie-nacht-fl-inner"><path d="M369.96 289A118.46 118.46 0 0 1 133.04 289L165.05 153.7A10.5 10.5 0 0 1 183.84 150.06L212.51 190.62A2.25 2.25 0 0 0 216.02 190.83L234.58 170.1A9 9 0 0 1 248.53 170.77L269.57 199.31A2.25 2.25 0 0 0 272.17 200.08L322.38 181.18A9 9 0 0 1 334.05 186.62L369.96 289Z" /></clipPath>
+</defs>
+<g class="fl-s"><ellipse cx="262" cy="404" rx="126" ry="58" fill="#2B2F9E" opacity=".26" />
+</g><g class="fl-o"><path d="M105 288L143.15 69.27A14 14 0 0 1 169.21 64.93L202.65 125.73A3 3 0 0 0 207.76 125.98L229.18 94.77A12 12 0 0 1 249.49 95.61L274.62 139.59A3 3 0 0 0 278.51 140.81L339.95 111.71A12 12 0 0 1 356.41 118.58L399 240A151 148 0 1 1 105 288Z" fill="#2B2F9E" />
+</g><g class="fl-m"><path d="M369.96 289A118.46 118.46 0 0 1 133.04 289L165.05 153.7A10.5 10.5 0 0 1 183.84 150.06L212.51 190.62A2.25 2.25 0 0 0 216.02 190.83L234.58 170.1A9 9 0 0 1 248.53 170.77L269.57 199.31A2.25 2.25 0 0 0 272.17 200.08L322.38 181.18A9 9 0 0 1 334.05 186.62L369.96 289Z" fill="url(#flamme-magie-nacht-fl-body)" />
+<ellipse cx="254" cy="399" rx="114" ry="44" fill="#14175E" clip-path="url(#flamme-magie-nacht-fl-inner)" />
+</g><g class="fl-g"><path d="M220.65 202.14A9 9 0 0 1 206.6 201.33L187.02 173.61A9 9 0 0 0 170.91 176.73L155.36 242.44A9 9 0 0 0 168.27 252.5L198.03 237.02A9 9 0 0 0 201.27 234.18L231.85 190.22A0.84 0.84 0 0 0 232 189.74L232 189.74A0.1 0.1 0 0 0 231.82 189.67" fill="#E6EAFF" opacity=".3" />
+</g><g class="fl-i"><path d="M264.59 246.06A9 9 0 0 1 277.59 247.77L304.62 285.34A52.5 52.5 0 1 1 228.76 275.36Z" fill="#fff" transform="translate(-41.92 -48.00) scale(1.16)" opacity="0.18" />
+<path d="M264.59 246.06A9 9 0 0 1 277.59 247.77L304.62 285.34A52.5 52.5 0 1 1 228.76 275.36Z" fill="#fff" transform="translate(-20.96 -24.00) scale(1.08)" opacity="0.35" />
+<path d="M264.59 246.06A9 9 0 0 1 277.59 247.77L304.62 285.34A52.5 52.5 0 1 1 228.76 275.36Z" fill="#fff" />
+</g></svg>

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 700" width="700" height="700" role="img" aria-label="Streak v2: Auswahl">
+<title>streak_v2_auswahl</title>
+<rect width="700" height="700" fill="#fff"/>
+<svg id="flamme-magie-nacht" x="20" y="20" width="320" height="320" viewBox="26 36 460 460">
+<defs>
+<linearGradient id="flamme-magie-nacht-fl-body" gradientUnits="userSpaceOnUse" x1="200.5" y1="165" x2="313.5" y2="361"><stop offset="0" stop-color="#FF7AD9"/><stop offset="0.25" stop-color="#B07BFF"/><stop offset="0.5" stop-color="#5B8CFF"/><stop offset="0.75" stop-color="#3DD6F5"/><stop offset="1" stop-color="#7BFFC8"/></linearGradient>
+<clipPath id="flamme-magie-nacht-fl-inner"><path d="M369.96 289A118.46 118.46 0 0 1 133.04 289L165.05 153.7A10.5 10.5 0 0 1 183.84 150.06L212.51 190.62A2.25 2.25 0 0 0 216.02 190.83L234.58 170.1A9 9 0 0 1 248.53 170.77L269.57 199.31A2.25 2.25 0 0 0 272.17 200.08L322.38 181.18A9 9 0 0 1 334.05 186.62L369.96 289Z"/></clipPath>
+<filter id="flamme-magie-nacht-fl-glow" filterUnits="userSpaceOnUse" x="170" y="220" width="170" height="180"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<ellipse cx="262" cy="404" rx="126" ry="58" fill="#2B2F9E" opacity=".26"/>
+<path d="M105 288L143.15 69.27A14 14 0 0 1 169.21 64.93L202.65 125.73A3 3 0 0 0 207.76 125.98L229.18 94.77A12 12 0 0 1 249.49 95.61L274.62 139.59A3 3 0 0 0 278.51 140.81L339.95 111.71A12 12 0 0 1 356.41 118.58L399 240A151 148 0 1 1 105 288Z" fill="#2B2F9E"/>
+<path d="M369.96 289A118.46 118.46 0 0 1 133.04 289L165.05 153.7A10.5 10.5 0 0 1 183.84 150.06L212.51 190.62A2.25 2.25 0 0 0 216.02 190.83L234.58 170.1A9 9 0 0 1 248.53 170.77L269.57 199.31A2.25 2.25 0 0 0 272.17 200.08L322.38 181.18A9 9 0 0 1 334.05 186.62L369.96 289Z" fill="url(#flamme-magie-nacht-fl-body)"/>
+<ellipse cx="254" cy="399" rx="114" ry="44" fill="#14175E" clip-path="url(#flamme-magie-nacht-fl-inner)"/>
+<path d="M220.65 202.14A9 9 0 0 1 206.6 201.33L187.02 173.61A9 9 0 0 0 170.91 176.73L155.36 242.44A9 9 0 0 0 168.27 252.5L198.03 237.02A9 9 0 0 0 201.27 234.18L231.85 190.22A0.84 0.84 0 0 0 232 189.74L232 189.74A0.1 0.1 0 0 0 231.82 189.67" fill="#E6EAFF" opacity=".3"/>
+<path d="M264.59 246.06A9 9 0 0 1 277.59 247.77L304.62 285.34A52.5 52.5 0 1 1 228.76 275.36Z" fill="#fff" filter="url(#flamme-magie-nacht-fl-glow)"/>
+<path d="M264.59 246.06A9 9 0 0 1 277.59 247.77L304.62 285.34A52.5 52.5 0 1 1 228.76 275.36Z" fill="#fff"/>
+</svg>
+<svg id="flamme-original-u2" x="360" y="20" width="320" height="320" viewBox="26 36 460 460">
+<defs>
+<linearGradient id="flamme-original-u2-fl-body" gradientUnits="userSpaceOnUse" x1="200.5" y1="165" x2="313.5" y2="361">
+<stop offset="0" stop-color="#F07E39"/><stop offset=".3" stop-color="#ED5B41"/><stop offset=".6" stop-color="#EA5468"/><stop offset="1" stop-color="#E03B5D"/>
+</linearGradient>
+<clipPath id="flamme-original-u2-fl-inner"><path d="M369.96 289A118.46 118.46 0 0 1 133.04 289L165.05 153.7A10.5 10.5 0 0 1 183.84 150.06L212.51 190.62A2.25 2.25 0 0 0 216.02 190.83L234.58 170.1A9 9 0 0 1 248.53 170.77L269.57 199.31A2.25 2.25 0 0 0 272.17 200.08L322.38 181.18A9 9 0 0 1 334.05 186.62L369.96 289Z"/></clipPath>
+<filter id="flamme-original-u2-fl-glow" filterUnits="userSpaceOnUse" x="170" y="220" width="170" height="180"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<ellipse cx="262" cy="404" rx="126" ry="58" fill="#DE3856" opacity=".26"/>
+<path d="M105 288L143.15 69.27A14 14 0 0 1 169.21 64.93L202.65 125.73A3 3 0 0 0 207.76 125.98L229.18 94.77A12 12 0 0 1 249.49 95.61L274.62 139.59A3 3 0 0 0 278.51 140.81L339.95 111.71A12 12 0 0 1 356.41 118.58L399 240A151 148 0 1 1 105 288Z" fill="#DE3856"/>
+<path d="M369.96 289A118.46 118.46 0 0 1 133.04 289L165.05 153.7A10.5 10.5 0 0 1 183.84 150.06L212.51 190.62A2.25 2.25 0 0 0 216.02 190.83L234.58 170.1A9 9 0 0 1 248.53 170.77L269.57 199.31A2.25 2.25 0 0 0 272.17 200.08L322.38 181.18A9 9 0 0 1 334.05 186.62L369.96 289Z" fill="url(#flamme-original-u2-fl-body)"/>
+<ellipse cx="254" cy="399" rx="114" ry="44" fill="#AF2D5D" clip-path="url(#flamme-original-u2-fl-inner)"/>
+<path d="M220.65 202.14A9 9 0 0 1 206.6 201.33L187.02 173.61A9 9 0 0 0 170.91 176.73L155.36 242.44A9 9 0 0 0 168.27 252.5L198.03 237.02A9 9 0 0 0 201.27 234.18L231.85 190.22A0.84 0.84 0 0 0 232 189.74L232 189.74A0.1 0.1 0 0 0 231.82 189.67" fill="#FBF5DE" opacity=".3"/>
+<path d="M264.59 246.06A9 9 0 0 1 277.59 247.77L304.62 285.34A52.5 52.5 0 1 1 228.76 275.36Z" fill="#fff" filter="url(#flamme-original-u2-fl-glow)"/>
+<path d="M264.59 246.06A9 9 0 0 1 277.59 247.77L304.62 285.34A52.5 52.5 0 1 1 228.76 275.36Z" fill="#fff"/>
+</svg>
+<svg id="flamme-orange-u1" x="20" y="360" width="320" height="320" viewBox="26 36 460 460">
+<defs>
+<linearGradient id="flamme-orange-u1-fl-body" gradientUnits="userSpaceOnUse" x1="200.5" y1="165" x2="313.5" y2="361"><stop offset="0" stop-color="#FFE93D"/><stop offset="0.3" stop-color="#FFC731"/><stop offset="0.6" stop-color="#FFAE27"/><stop offset="1" stop-color="#F28E1D"/></linearGradient>
+<clipPath id="flamme-orange-u1-fl-inner"><path d="M369.96 289A118.46 118.46 0 0 1 133.04 289L165.05 153.7A10.5 10.5 0 0 1 183.84 150.06L212.51 190.62A2.25 2.25 0 0 0 216.02 190.83L234.58 170.1A9 9 0 0 1 248.53 170.77L269.57 199.31A2.25 2.25 0 0 0 272.17 200.08L322.38 181.18A9 9 0 0 1 334.05 186.62L369.96 289Z"/></clipPath>
+<filter id="flamme-orange-u1-fl-glow" filterUnits="userSpaceOnUse" x="170" y="220" width="170" height="180"><feGaussianBlur stdDeviation="5"/></filter>
+</defs>
+<ellipse cx="262" cy="404" rx="126" ry="58" fill="#E88A1A" opacity=".26"/>
+<path d="M105 288L143.15 69.27A14 14 0 0 1 169.21 64.93L202.65 125.73A3 3 0 0 0 207.76 125.98L229.18 94.77A12 12 0 0 1 249.49 95.61L274.62 139.59A3 3 0 0 0 278.51 140.81L339.95 111.71A12 12 0 0 1 356.41 118.58L399 240A151 148 0 1 1 105 288Z" fill="#E88A1A"/>
+<path d="M369.96 289A118.46 118.46 0 0 1 133.04 289L165.05 153.7A10.5 10.5 0 0 1 183.84 150.06L212.51 190.62A2.25 2.25 0 0 0 216.02 190.83L234.58 170.1A9 9 0 0 1 248.53 170.77L269.57 199.31A2.25 2.25 0 0 0 272.17 200.08L322.38 181.18A9 9 0 0 1 334.05 186.62L369.96 289Z" fill="url(#flamme-orange-u1-fl-body)"/>
+<ellipse cx="254" cy="399" rx="114" ry="44" fill="#B25D0F" clip-path="url(#flamme-orange-u1-fl-inner)"/>
+<path d="M220.65 202.14A9 9 0 0 1 206.6 201.33L187.02 173.61A9 9 0 0 0 170.91 176.73L155.36 242.44A9 9 0 0 0 168.27 252.5L198.03 237.02A9 9 0 0 0 201.27 234.18L231.85 190.22A0.84 0.84 0 0 0 232 189.74L232 189.74A0.1 0.1 0 0 0 231.82 189.67" fill="#FFF9CF" opacity=".3"/>
+<path d="M264.59 246.06A9 9 0 0 1 277.59 247.77L304.62 285.34A52.5 52.5 0 1 1 228.76 275.36Z" fill="#fff" filter="url(#flamme-orange-u1-fl-glow)"/>
+<path d="M264.59 246.06A9 9 0 0 1 277.59 247.77L304.62 285.34A52.5 52.5 0 1 1 228.76 275.36Z" fill="#fff"/>
+</svg>
+<svg id="eis-flamme-original-u1" x="360" y="360" width="320" height="320" viewBox="0 0 124 124">
+<g transform="translate(26 9)" fill-rule="evenodd">
+<path d="M2.06 74.64A4.7 4.7 0 0 1 0.12 70.61L2.58 17.97A4.7 4.7 0 0 1 10.13 14.45L19.09 21.31A1 1 0 0 0 20.57 21.01L31.92 1.14A4.7 4.7 0 0 1 40.08 1.14L51.43 21.01A1 1 0 0 0 52.91 21.31L61.89 14.43A4.7 4.7 0 0 1 69.44 17.93L71.84 66.21A8.2 8.2 0 0 1 69.96 71.86L55.14 89.7A5.8 5.8 0 0 1 50.68 91.79L27.68 91.79A5.8 5.8 0 0 1 24.28 90.69" fill="#71BAFF"/>
+<path d="M6 76L11.75 91.44A2.4 2.4 0 0 0 16.25 91.44L22 76" fill="#71BAFF"/>
+<path d="M24 82L32.38 104.19A2.8 2.8 0 0 0 37.62 104.19L46 82" fill="#71BAFF"/>
+<path d="M48 70L55.71 94.33A2.4 2.4 0 0 0 60.29 94.33L68 70" fill="#71BAFF"/>
+<path d="M10.4 54.6L12.11 30.98A3.76 3.76 0 0 1 18.24 28.34L23.6 32.73A0.8 0.8 0 0 0 24.82 32.49L32.08 18.78A3.76 3.76 0 0 1 38.72 18.78L45.98 32.49A0.8 0.8 0 0 0 47.2 32.73L52.56 28.34A3.76 3.76 0 0 1 58.69 30.98L60.4 54.6A25 24.46 0 0 1 10.4 54.6Z" fill="#1C8CF6"/>
+<path d="M33.23 51.71A3.5 3.5 0 0 1 37.57 51.71L41.96 55.18A10.6 10.6 0 1 1 28.84 55.18Z" fill="#1CACF6"/>
+<path d="M51.22 28.26A0.63 0.63 0 0 1 50.29 28.07L37.91 6.41A2.2 2.2 0 0 0 34.09 6.41L22.6 26.52A2.2 2.2 0 0 1 19.36 27.17L10.43 20.35A2.2 2.2 0 0 0 6.9 21.99L5.04 61.67A2.2 2.2 0 0 0 8.64 63.47L51.24 28.28A0.01 0.01 0 0 0 51.22 28.26" fill="#B4DAFF" opacity=".593"/>
+<path d="M50.26 87.29A2.2 2.2 0 0 0 51.95 86.5L66.87 68.53A2.2 2.2 0 0 0 67.38 67.02L66.78 55.01A2.2 2.2 0 0 0 63 53.59L33.93 83.56A2.2 2.2 0 0 0 35.51 87.29" fill="#B4DAFF" opacity=".593"/>
+<rect x="8.75" y="32.75" width="10.5" height="10.5" rx="3.6" transform="rotate(45 14 38)" fill="#fff"/>
+<rect x="52.77" y="57.85" width="7.5" height="7.5" rx="3.0" transform="rotate(45 56.52 61.6)" fill="#fff"/>
+</g>
+</svg>
+</svg>

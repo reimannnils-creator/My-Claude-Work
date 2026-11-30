@@ -49,14 +49,7 @@ def chest_icon(body='#CE7C04', bodyD='#A56644', band='#FFC800', bandD='#E7A601')
             F(rrect(36, 20, 28, 6, 3), '#E5A259')]
 I['chest'] = chest_icon()
 
-# Flamme wie die Serien-Flamme (gleiche Bézier-Pfade, zwei Spitzen), auf 100 × 100 verkleinert
-I['flame'] = ['<g transform="translate(5 3) scale(0.45)">'
-              '<path d="M100 208C55 208 26 180 26 140C26 112 36 90 44 70C47 61 50 54 53 50C56 46 61 47 63 53C66 64 71 76 79 88'
-              'C83 63 94 38 112 18C116 13 122 12 125 18C143 48 174 88 174 140C174 180 145 208 100 208Z" fill="#FF9600"/>'
-              '<path d="M100 198C70 198 50 178 50 152C50 132 59 116 68 104C70 101 74 101 75 105C78 113 82 120 88 126'
-              'C92 106 100 88 112 74C115 70 119 70 121 74C135 96 150 120 150 152C150 178 130 198 100 198Z" fill="#FFC800"/>'
-              '<path d="M100 186C84 186 77 174 77 160C78 146 90 134 102 118C104 115 107 115 108 118C116 134 123 146 123 160C122 174 116 186 100 186Z" fill="#FFF5D3"/>'
-              '</g>']
+# il-flame, il-flame-red, il-flame-magic kommen aus flame_v7.py (Nils' Vorlage streak-v2-auswahl.svg)
 
 I['mushroom'] = [F(rpoly([(36, 56), (64, 56), (68, 90), (32, 90)], [6, 6, 10, 10]), '#FFE3B8'),
                  F(rpoly([(52, 56), (64, 56), (68, 90), (54, 90)], [0, 6, 10, 0]), '#F5C98A'),

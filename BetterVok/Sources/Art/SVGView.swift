@@ -97,7 +97,7 @@ enum ArtMetrics {
 enum ArtNames {
     /// Ikonen, die es als il-*.svg gibt (für sichere Zugriffe).
     static let il: Set<String> = [
-        "acorn", "bolt", "book", "calendar", "camera", "cards", "chest", "crown", "cup", "dice", "dumbbell", "fern", "flame", "flower",
+        "acorn", "bolt", "book", "calendar", "camera", "cards", "chest", "crown", "cup", "dice", "dumbbell", "fern", "flame", "flame-red", "flame-magic", "flower",
         "heart", "leaf", "lock", "mushroom", "piks", "profile", "signpost", "star", "stone", "talk", "tiles", "timer",
         "mic", "masks", "gamepad", "table", "sparkle", "scan", "target", "home", "freeze", "jar", "boost", "xp", "flask-10", "flask-15", "coin-15", "coin-2", "coin-3", "coin-5"
     ]

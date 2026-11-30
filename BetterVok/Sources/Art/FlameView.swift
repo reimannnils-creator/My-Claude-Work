@@ -1,19 +1,51 @@
 import SwiftUI
 
 // ============================================================================
-// Flamme v6: runde Flamme (tools/art/flame_v6.py) – Schale, Innenflamme mit Verlauf, glühender Kern, Glanz, Bodenellipse.
-// Farbe nach Serie: orange (1–99 Tage), rot (ab 100), blau (geschützt), grau (heute noch nicht gelernt).
+// Flamme v7: Nils' Vorlage streak-v2-auswahl.svg (tools/art/flame_v7.py) – Schatten, Schale, Innenflamme mit Verlauf, Glanz, weißer Kern.
+// Farbe nach Serie: orange (1–99 Tage), rot (ab 100), Magie (besondere Zahlen 5, 10, 25, 40, 50, 75, dann jede 50 – StreakMagic),
+// Eis (geschützt), grau (heute noch nicht gelernt).
 // Rand, Innenflamme und Kern flackern verschieden schnell, der Kern pulsiert, der Schatten atmet mit. Funken steigen auf.
 // ============================================================================
 
 enum FlameTone {
-    case orange, red, frost
-    static func forStreak(_ days: Int) -> FlameTone { return days >= 100 ? .red : .orange }
+    case orange, red, magic, frost
+    static func forStreak(_ days: Int) -> FlameTone {
+        if StreakMagic.isMagic(days) { return .magic }
+        return days >= 100 ? .red : .orange
+    }
     var file: String {
         switch self {
         case .orange: return "flame"
         case .red: return "flame-red"
+        case .magic: return "flame-magic"
         case .frost: return "flame-frost"
+        }
+    }
+    /// Symbol für Kopfleiste und Kacheln (il-*).
+    var icon: String {
+        switch self {
+        case .orange, .frost: return "flame"
+        case .red: return "flame-red"
+        case .magic: return "flame-magic"
+        }
+    }
+    /// Schriftfarbe (Schalenfarbe der Vorlage).
+    var ink: Color {
+        switch self {
+        case .orange: return Color(hex: 0xE88A1A)
+        case .red: return Color(hex: 0xDE3856)
+        case .magic: return Color(hex: 0x2B2F9E)
+        case .frost: return Theme.frost
+        }
+    }
+    /// Verlauf der großen Serienzahl (Farben der Innenflamme der Vorlage).
+    var numberGradient: LinearGradient {
+        switch self {
+        case .orange: return LinearGradient(colors: [Color(hex: 0xFFC731), Color(hex: 0xF28E1D)], startPoint: .top, endPoint: .bottom)
+        case .red: return LinearGradient(colors: [Color(hex: 0xF07E39), Color(hex: 0xE03B5D)], startPoint: .top, endPoint: .bottom)
+        case .magic: return LinearGradient(colors: [Color(hex: 0xFF7AD9), Color(hex: 0xB07BFF), Color(hex: 0x5B8CFF), Color(hex: 0x3DD6F5)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing)
+        case .frost: return LinearGradient(colors: [Color(hex: 0x71BAFF), Color(hex: 0x1C8CF6)], startPoint: .top, endPoint: .bottom)
         }
     }
 }

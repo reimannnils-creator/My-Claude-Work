@@ -1,4 +1,4 @@
-"""flame_v6.py – runde Serien-Flamme v6 (eigene Silhouette aus Bézier-Pfaden: zwei Flammenenden).
+"""ABGELÖST durch flame_v7.py (Nils' Vorlage). flame_v6.py – runde Serien-Flamme v6 (eigene Silhouette aus Bézier-Pfaden: zwei Flammenenden).
 Aufbau wie im Original-Serienbildschirm gemessen: Schale (fl-o), Innenflamme mit Verlauf (fl-m), dunkle Innenschale unten,
 glühender weißer Kern mit weichem Schein (fl-i), schräger Glanzstreifen (fl-g), Bodenellipse (fl-s).
 Varianten: flame (orange, 1–99 Tage), flame-red (ab 100 Tagen), flame-off (heute noch nicht gelernt), flame-frost (geschützt).

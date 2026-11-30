@@ -11,7 +11,7 @@ ANIMALS = ['piks', 'flitz', 'char-baer', 'char-fuchs', 'char-nuss', 'char-bruno'
 
 # Belohnungen und Fortschritt (Serie & Co.)
 REWARD_GROUPS = [
-    ('Serie (Flammen)', ['flame', 'flame-red', 'flame-off', 'flame-frost', 'il-flame', 'il-freeze']),
+    ('Serie (Flammen)', ['flame', 'flame-red', 'flame-magic', 'flame-off', 'flame-frost', 'il-flame', 'il-flame-red', 'il-flame-magic', 'il-freeze']),
     ('Truhen', ['chest-wald', 'chest-selten', 'chest-episch', 'chest-mega', 'il-chest']),
     ('XP und Münzen', ['xp', 'il-xp', 'il-coin-15', 'il-coin-2', 'il-coin-3', 'il-coin-5', 'acorn', 'il-acorn']),
     ('Lichtstrahl (XP-Booster)', ['il-flask-10', 'il-flask-15', 'il-jar', 'il-boost', 'bolt', 'il-bolt']),

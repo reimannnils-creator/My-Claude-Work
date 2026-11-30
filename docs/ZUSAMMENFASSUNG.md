@@ -364,3 +364,9 @@ haben gültige Parameter (eigenes Prüfskript).
    Armwinkel und Effekte; idle = Vorlage. Zähne (Nuss, Bruno, Hoppel) und Tildas Lider bleiben erhalten.
 3. Truhen = Vorlagen (Wald, Selten, Episch, Mega) mit Deckel als eigenem Teil; Scharnier und Innenleben in `ChestView` angepasst.
 4. Sticker, Statuen, Avatare und Drehpunkte neu erzeugt. Übersicht: `docs/v6_bilder/tiere_v8_alle_stimmungen.png`.
+
+### 17.6 Serien-Flammen nach Nils' Vorlage (streak-v2-auswahl.svg)
+- Vorlage liegt unverändert in `tools/art/vorlagen_nils/streak-v2-auswahl.svg`; `python3 -I tools/art/flame_v7.py VORLAGE OUTDIR` erzeugt daraus flame (orange-u1), flame-red (original-u2), flame-magic (magie-nacht), flame-frost (eis-flamme), flame-off (u2 in Grau) und il-flame / il-flame-red / il-flame-magic.
+- Magie-Flamme an besonderen Serienzahlen: 5, 10, 25, 40, 50, 75, danach jede volle 50 (`Domain/StreakMagic.swift`, Logiktest 19). Sonst orange bis 99, rot ab 100.
+- Kopfleiste, Profil, Serien-Sheet und Serien-Bildschirm nehmen Symbol, Schriftfarbe und Zahl-Verlauf aus `FlameTone` (FlameView.swift).
+- Einzige Abweichung von der Vorlage: der weiche Schein um den Kern (feGaussianBlur) ist durch zwei vergrößerte, halb durchsichtige Kopien ersetzt.

@@ -306,6 +306,15 @@ func at(_ day: Int, _ hour: Int = 12, _ minute: Int = 0) -> Date {
     check(Set(CharacterKind.allCases.map { $0.animationSeed }).count == 10, "jede Figur blinzelt zu eigener Zeit")
 }
 
+@MainActor func runStreakMagic() {
+    print("19) Magie-Serie")
+    let magic = (1...400).filter { StreakMagic.isMagic($0) }
+    check(magic == [5, 10, 25, 40, 50, 75, 100, 150, 200, 250, 300, 350, 400], "Magie-Zahlen 5 … 400")
+    check(!StreakMagic.isMagic(0) && !StreakMagic.isMagic(99) && !StreakMagic.isMagic(125), "keine Magie bei 0, 99, 125")
+    check(StreakMagic.next(after: 0) == 5 && StreakMagic.next(after: 5) == 10 && StreakMagic.next(after: 75) == 100, "nächste Zahl früh")
+    check(StreakMagic.next(after: 100) == 150 && StreakMagic.next(after: 149) == 150 && StreakMagic.next(after: 350) == 400, "nächste Zahl ab 100")
+}
+
 @MainActor func runCoins() {
     print("18) XP-Münzen")
     let s = AppStore(initialState: AppState(), persist: false)
@@ -325,5 +334,5 @@ func at(_ day: Int, _ hour: Int = 12, _ minute: Int = 0) -> Date {
     check(ChestRarity.mega.coinChance == 100, "Mega-Truhe hat immer eine Münze")
 }
 
-MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
+MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); runStreakMagic(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
 exit(fails == 0 ? 0 : 1)
