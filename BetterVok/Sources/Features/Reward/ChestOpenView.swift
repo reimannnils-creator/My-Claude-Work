@@ -232,6 +232,18 @@ import SwiftUI
             Text(launch.rarity.title + (launch.title.isEmpty ? "" : " · " + launch.title))
                 .bvFont(19, .black).foregroundStyle(Theme.eel).multilineTextAlignment(.center)
             extrasRow
+            if let c = store.lastGrantedCoin {
+                HStack(spacing: 10) {
+                    CoinView(coin: c, size: 52)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("XP-Münze · \(c.rarityName)").bvFont(14, .black, relativeTo: .caption).textCase(.uppercase).foregroundStyle(Theme.label)
+                        Text("Vor einer Lektion einsetzen: \(c.label) XP").bvFont(17, .black).foregroundStyle(Theme.purple)
+                    }
+                }
+                .padding(.top, 4)
+                .transition(.scale(scale: 0.5).combined(with: .opacity))
+                .accessibilityElement(children: .combine)
+            }
             Spacer()
         }
         .padding(.horizontal, 24)

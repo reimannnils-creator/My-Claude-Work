@@ -22,6 +22,7 @@ import SwiftUI
                         .padding(14).frame(maxWidth: .infinity).bvCard()
                 }
                 coursesSection
+                section("XP-Münzen") { coinsSection }
                 section("Lernbegleiter") { cast }
                 section("Abzeichen") {
                     VStack(spacing: 10) {
@@ -135,7 +136,30 @@ import SwiftUI
         }
     }
 
-        // MARK: Kurse
+        // MARK: XP-Münzen
+
+    /// Vorrat aller Münzen mit Anzahl und Seltenheit; einsetzen geht vor einer Lektion am Lernweg.
+    private var coinsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                ForEach(XPCoin.allCases) { c in
+                    VStack(spacing: 4) {
+                        CoinView(coin: c, size: 56).opacity(store.coinCount(c) > 0 || store.armedCoin == c ? 1 : 0.35)
+                        Text("\(store.coinCount(c))× · \(c.rarityName)").bvFont(13, .black, relativeTo: .caption).foregroundStyle(Theme.label)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            Text(store.coinTotal == 0 && store.armedCoin == nil
+                 ? "Münzen findest du in Truhen. Vor einer Lektion tippst du am Weg auf eine Münze, dann zählen die XP dieser Lektion mehrfach."
+                 : "Vor einer Lektion am Weg antippen, dann zählen die XP dieser Lektion mehrfach.")
+                .bvFont(15, .medium, relativeTo: .footnote).foregroundStyle(Theme.wolf).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .bvCard()
+    }
+
+    // MARK: Kurse
 
     private var coursesSection: some View {
         section("Meine Kurse") {

@@ -35,6 +35,9 @@ final class AppStore: ObservableObject, AppStoring {
     var lastMilestoneAwarded = 0
     /// true, wenn die letzte Lektion mit dem Lichtstrahl (×1,5 XP) gezählt wurde.
     var lastLessonBoosted = false
+    /// v6: XP-Münze, die in der letzten Lektion gewirkt hat, und die zuletzt aus einer Truhe gezogene.
+    var lastLessonCoin: XPCoin? = nil
+    var lastGrantedCoin: XPCoin? = nil
 
     private let content = ContentStore.shared
     private let persist: Bool

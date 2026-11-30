@@ -82,8 +82,9 @@ import SwiftUI
 
                     // Statistik-Karten wie im Original: 102 × 86 pt, Kopfband in Farbe, weißes Feld mit Rand, fallen nacheinander ein
                     HStack(spacing: 10) {
-                        statCard(title: store.lastLessonBoosted ? "XP mit Boost" : "XP insgesamt", tint: store.lastLessonBoosted ? Theme.purpleB : Theme.gold,
-                                 ink: store.lastLessonBoosted ? Theme.purpleB : Theme.gold, order: 0) {
+                        statCard(title: store.lastLessonCoin != nil ? "XP mit Münze" : (store.lastLessonBoosted ? "XP mit Boost" : "XP insgesamt"),
+                                 tint: (store.lastLessonBoosted || store.lastLessonCoin != nil) ? Theme.purpleB : Theme.gold,
+                                 ink: (store.lastLessonBoosted || store.lastLessonCoin != nil) ? Theme.purpleB : Theme.gold, order: 0) {
                             HStack(spacing: 5) { AcornView(size: 20); CountUpText(value: result.xp).bvFont(19, .black) }
                         }
                         statCard(title: accuracy >= 95 ? "Genial" : (accuracy >= 80 ? "Gut" : "Treffer"), tint: Theme.green, ink: Theme.green, order: 1) {
@@ -111,6 +112,17 @@ import SwiftUI
                         .padding(Space.s)
                         .frame(maxWidth: 420)
                         .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.polar))
+                        .accessibilityElement(children: .combine)
+                    }
+                    if let c = store.lastLessonCoin, result.xp > 0 {
+                        HStack(spacing: Space.xs) {
+                            CoinView(coin: c, size: 34)
+                            Text("Münze \(c.label) eingesetzt: deine XP zählten \(c.label.replacingOccurrences(of: "×", with: ""))-fach").bvFont(16, .heavy).foregroundStyle(Theme.purple)
+                            Spacer()
+                        }
+                        .padding(Space.s)
+                        .frame(maxWidth: 420)
+                        .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.purpleL))
                         .accessibilityElement(children: .combine)
                     }
                     if store.lastLessonBoosted && result.xp > 0 {

@@ -551,3 +551,64 @@ extension View {
         }
     }
 }
+
+/// XP-Münze zum Einsetzen: lila Rand, Innenfarbe nach Seltenheit, Wert („×2“) groß in Weiß darüber.
+@MainActor struct CoinView: View {
+    let coin: XPCoin
+    var size: CGFloat = 44
+
+    var body: some View {
+        ZStack {
+            ArtIcon.il("coin-" + String(coin.rawValue.dropFirst()), size)
+            Text(coin.label)
+                .font(BVFonts.font(BVFonts.text(.black), size: size * 0.3, fallback: .black))
+                .foregroundStyle(.white)
+                .shadow(color: Color(hex: 0x3B1F7A).opacity(0.45), radius: 0, x: 0, y: max(1, size * 0.03))
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(width: size * 0.56)
+        }
+        .frame(width: size, height: size)
+        .accessibilityElement()
+        .accessibilityLabel("XP-Münze \(coin.label), \(coin.rarityName)")
+    }
+}
+
+/// Münzen vor der Lektion einsetzen: alle Münzen aus dem Vorrat mit Anzahl; Antippen setzt ein (weißer Ring + Haken),
+/// nochmal antippen nimmt zurück. Gilt für genau die nächste Lektion.
+@MainActor struct CoinPicker: View {
+    @EnvironmentObject private var store: AppStore
+    var onDark = true
+
+    var body: some View {
+        let armed = store.armedCoin
+        VStack(alignment: .leading, spacing: 8) {
+            Text(armed == nil ? "XP-Münze einsetzen" : "Münze \(armed!.label) gilt für diese Lektion")
+                .bvFont(14, .black, relativeTo: .footnote).textCase(.uppercase).tracking(0.6)
+                .foregroundStyle(onDark ? Color.white.opacity(0.92) : Theme.label)
+            HStack(spacing: 10) {
+                ForEach(XPCoin.allCases) { c in
+                    let n = store.coinCount(c) + (armed == c ? 1 : 0)
+                    if n > 0 {
+                        Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.55)) { store.toggleCoin(c) } } label: {
+                            CoinView(coin: c, size: 46)
+                                .padding(3)
+                                .overlay(Circle().strokeBorder(armed == c ? (onDark ? Color.white : Theme.blueT) : Color.clear, lineWidth: 3))
+                                .overlay(alignment: .topTrailing) {
+                                    Text(armed == c ? "✓" : "\(n)")
+                                        .bvFont(12, .black).foregroundStyle(.white)
+                                        .frame(minWidth: 20, minHeight: 20)
+                                        .background(Circle().fill(armed == c ? Theme.green : Theme.eel))
+                                        .offset(x: 4, y: -4)
+                                }
+                                .scaleEffect(armed == c ? 1.08 : 1)
+                        }
+                        .buttonStyle(PressableStyle(scale: 0.92))
+                        .accessibilityLabel("\(c.label)-Münze, \(n) im Vorrat\(armed == c ? ", eingesetzt" : "")")
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+}

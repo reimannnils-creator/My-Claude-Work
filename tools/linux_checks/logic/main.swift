@@ -306,5 +306,24 @@ func at(_ day: Int, _ hour: Int = 12, _ minute: Int = 0) -> Date {
     check(Set(CharacterKind.allCases.map { $0.animationSeed }).count == 10, "jede Figur blinzelt zu eigener Zeit")
 }
 
-MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
+@MainActor func runCoins() {
+    print("18) XP-Münzen")
+    let s = AppStore(initialState: AppState(), persist: false)
+    check(s.coinTotal == 0 && s.armedCoin == nil, "leerer Vorrat")
+    s.grantCoin(.x2); s.grantCoin(.x5)
+    check(s.coinCount(.x2) == 1 && s.coinTotal == 2, "zwei Münzen im Vorrat")
+    s.toggleCoin(.x2)
+    check(s.armedCoin == .x2 && s.coinCount(.x2) == 0, "×2 eingesetzt, aus dem Vorrat genommen")
+    s.toggleCoin(.x5)
+    check(s.armedCoin == .x5 && s.coinCount(.x2) == 1 && s.coinCount(.x5) == 0, "Tausch: ×2 zurück, ×5 eingesetzt")
+    check(s.boostedXP(10) == 50 && s.lastLessonCoin == .x5 && s.armedCoin == nil, "×5: 10 XP werden 50, Münze verbraucht")
+    check(s.boostedXP(10) == 10, "nächste Lektion ohne Münze")
+    s.toggleCoin(.x2); s.toggleCoin(.x2)
+    check(s.armedCoin == nil && s.coinCount(.x2) == 1, "nochmal tippen nimmt zurück")
+    check(XPCoin.pick(roll: 0) == .x15 && XPCoin.pick(roll: 59) == .x15 && XPCoin.pick(roll: 60) == .x2 && XPCoin.pick(roll: 88) == .x3 && XPCoin.pick(roll: 98) == .x5,
+          "Gewichte 60/28/10/2")
+    check(ChestRarity.mega.coinChance == 100, "Mega-Truhe hat immer eine Münze")
+}
+
+MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
 exit(fails == 0 ? 0 : 1)

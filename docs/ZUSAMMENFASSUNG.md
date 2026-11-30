@@ -345,3 +345,13 @@ haben gültige Parameter (eigenes Prüfskript).
    Eichel überall, wo XP angezeigt werden (Zähler, Abschluss-Karte, Truhen-Häufchen, Profil, XP-Aufgaben, Abzeichen „Hundert“).
 2. **Gefäß je Dauer:** bis 10 Min. Reagenzglas (`il-flask-10`), bis 15 Min. Rundkolben (`il-flask-15`, Laden), länger das Lichtglas
    (`il-jar`). Gilt für Feier, Truhe, lila Leiste (nach Restzeit) und Banner am Weg.
+
+### 17.4 XP-Münzen zum Einsetzen (30.11.2026 abends)
+1. Münzen mit lila Rand, Wert in der Mitte: **×1,5 (oft, 60 %)**, **×2 (normal, 28 %)**, **×3 (selten, 10 %)**, **×5 (legendär, 2 %)**
+   (`Domain/Coins.swift`, Bilder `il-coin-15/2/3/5.svg`, Übersicht `docs/v6_bilder/xp_muenzen.png`).
+2. **Bekommen:** aus Truhen – Waldtruhe 25 %, selten 50 %, episch 80 %, Mega immer; der Wert wird nach den Gewichten gezogen.
+   Die Truhe zeigt die gefundene Münze.
+3. **Einsetzen:** im Start-Fenster eines Knotens am Lernweg auf die Münze tippen (nochmal tippen = zurück). Der Knopf zeigt die
+   XP schon mit Münze. Die Münze gilt für genau die nächste Lektion und wird dabei verbraucht; mit Lichtstrahl multipliziert sich beides.
+4. **Abschluss** zeigt „Münze ×2 eingesetzt“ und die Karte „XP mit Münze“. **Profil** zeigt den Vorrat.
+5. Gespeichert in `state.json` (`ex.coins`, `ex.armedCoin`); ältere Spielstände laden weiter. 9 neue Logiktests (127 gesamt).

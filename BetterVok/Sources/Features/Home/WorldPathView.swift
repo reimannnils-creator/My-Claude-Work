@@ -613,7 +613,8 @@ struct Triangle: Shape {
     var body: some View {
         let baseXP = step.test ? 20 : 10
         let boost = store.boostActive
-        let xp = boost ? Int((Double(baseXP) * AppStore.boostFactor).rounded()) : baseXP
+        let coin = store.armedCoin
+        let xp = Int((Double(baseXP) * (boost ? AppStore.boostFactor : 1) * (coin?.factor ?? 1)).rounded())
         let sub = (step.test ? "Test über die ganze Einheit" : "Lektion \(step.k + 1) von \(step.chunkCount)") + (step.done ? " · Wiederholung" : "")
         let ink: Color = boost ? Theme.purple : theme.sc
         let btnFill: Color = boost ? Color(hex: 0xF5E4FF) : Color.white.mixed(with: theme.sc, by: 0.1)
@@ -624,7 +625,7 @@ struct Triangle: Shape {
             Button(action: onStart) {
                 HStack(spacing: 6) {
                     Text(step.done ? "Wiederholen" : (step.test ? "Test starten" : "Anfangen"))
-                    if boost { ArtIcon(.raw("gl-bolt"), size: 16, tint: ink) } else { Text("+") }
+                    if let c = coin { CoinView(coin: c, size: 24) } else if boost { ArtIcon(.raw("gl-bolt"), size: 16, tint: ink) } else { Text("+") }
                     Text("\(xp) XP")
                 }
                 .frame(maxWidth: .infinity)
@@ -632,9 +633,13 @@ struct Triangle: Shape {
             .buttonStyle(ChunkyButtonStyle(tone: .custom(base: btnFill, lip: btnLip, text: ink), wide: true))
             .shineSweep(true, period: 2.4, opacity: 0.8)
             .padding(.top, 8)
+            if store.coinTotal > 0 || coin != nil {
+                CoinPicker()
+                    .padding(.top, 6)
+            }
             if boost {
                 TimelineView(.periodic(from: Date(), by: 1)) { _ in
-                    (Text("Noch ") + Text("\(max(1, store.boostSecondsLeft / 60)) Min.").bold() + Text(" doppelte XP"))
+                    (Text("Noch ") + Text("\(max(1, store.boostSecondsLeft / 60)) Min.").bold() + Text(" ×1,5 XP"))
                         .bvFont(15, .medium, relativeTo: .footnote).foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                 }

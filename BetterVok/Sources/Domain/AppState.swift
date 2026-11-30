@@ -70,8 +70,10 @@ struct ExtraState: Codable, Equatable {
     var rescueDay = ""               // Tag, an dem das Rettungsblatt von selbst kam
     var wishes: [String]? = nil      // v3: allgemeine Lernwünsche aus dem Sprachmodus
     var voiceMemory: [String]? = nil // v3: was die KI sich im Sprachmodus über das Lernen merkt (kurze Sätze)
+    var coins: [String: Int] = [:]   // v6: XP-Münzen im Vorrat (Schlüssel = XPCoin.rawValue)
+    var armedCoin: String? = nil     // v6: für die nächste Lektion eingesetzte Münze
     init() {}
-    enum CodingKeys: String, CodingKey { case pilze, freezes, frozenDays, boostUntil, comebackDay, rescueDay, wishes, voiceMemory }
+    enum CodingKeys: String, CodingKey { case pilze, freezes, frozenDays, boostUntil, comebackDay, rescueDay, wishes, voiceMemory, coins, armedCoin }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         pilze = max(0, c.tol(.pilze, 0)); freezes = max(0, min(9, c.tol(.freezes, 0)))
@@ -80,6 +82,8 @@ struct ExtraState: Codable, Equatable {
         comebackDay = c.tol(.comebackDay, ""); rescueDay = c.tol(.rescueDay, "")
         wishes = try? c.decodeIfPresent([String].self, forKey: .wishes)
         voiceMemory = try? c.decodeIfPresent([String].self, forKey: .voiceMemory)
+        coins = (try? c.decodeIfPresent([String: Int].self, forKey: .coins)) ?? [:]
+        armedCoin = try? c.decodeIfPresent(String.self, forKey: .armedCoin)
     }
 }
 

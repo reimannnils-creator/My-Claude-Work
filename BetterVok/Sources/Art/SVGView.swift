@@ -99,7 +99,7 @@ enum ArtNames {
     static let il: Set<String> = [
         "acorn", "bolt", "book", "calendar", "camera", "cards", "chest", "crown", "cup", "dice", "dumbbell", "fern", "flame", "flower",
         "heart", "leaf", "lock", "mushroom", "piks", "profile", "signpost", "star", "stone", "talk", "tiles", "timer",
-        "mic", "masks", "gamepad", "table", "sparkle", "scan", "target", "home", "freeze", "jar", "boost", "xp", "flask-10", "flask-15"
+        "mic", "masks", "gamepad", "table", "sparkle", "scan", "target", "home", "freeze", "jar", "boost", "xp", "flask-10", "flask-15", "coin-15", "coin-2", "coin-3", "coin-5"
     ]
 
     static func safeIL(_ n: String) -> String { return il.contains(n) ? n : "star" }

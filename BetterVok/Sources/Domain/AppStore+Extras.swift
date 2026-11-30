@@ -164,14 +164,51 @@ extension AppStore {
         mutate { $0.ex.boostUntil = end }
     }
 
-    /// XP mit Lichtstrahl. Merkt sich, ob er gewirkt hat (für den Ergebnis-Bildschirm).
+    /// XP mit Lichtstrahl und eingesetzter XP-Münze (beide multiplizieren sich). Merkt sich, was gewirkt hat
+    /// (für den Ergebnis-Bildschirm). Die Münze wird dabei verbraucht.
     func boostedXP(_ xp: Int) -> Int {
-        guard boostActive, xp > 0 else {
-            lastLessonBoosted = false
-            return xp
+        lastLessonBoosted = false
+        lastLessonCoin = nil
+        guard xp > 0 else { return xp }
+        var f = 1.0
+        if boostActive { f *= AppStore.boostFactor; lastLessonBoosted = true }
+        if let c = armedCoin {
+            f *= c.factor
+            lastLessonCoin = c
+            mutate { $0.ex.armedCoin = nil }
         }
-        lastLessonBoosted = true
-        return Int((Double(xp) * AppStore.boostFactor).rounded())
+        return Int((Double(xp) * f).rounded())
+    }
+
+    // MARK: XP-Münzen
+
+    func coinCount(_ c: XPCoin) -> Int { return max(0, state.ex.coins[c.rawValue] ?? 0) }
+    var coinTotal: Int { return XPCoin.allCases.reduce(0) { $0 + coinCount($1) } }
+    var armedCoin: XPCoin? { return state.ex.armedCoin.flatMap { XPCoin(rawValue: $0) } }
+
+    func grantCoin(_ c: XPCoin, count: Int = 1) {
+        guard count > 0 else { return }
+        mutate { $0.ex.coins[c.rawValue] = ($0.ex.coins[c.rawValue] ?? 0) + count }
+    }
+
+    /// Münze für die nächste Lektion einsetzen; eine schon eingesetzte geht zurück in den Vorrat.
+    /// Dieselbe Münze nochmal antippen = zurücknehmen.
+    func toggleCoin(_ c: XPCoin) {
+        if armedCoin == c { disarmCoin(); return }
+        guard coinCount(c) > 0 else { return }
+        disarmCoin()
+        mutate {
+            $0.ex.coins[c.rawValue] = max(0, ($0.ex.coins[c.rawValue] ?? 0) - 1)
+            $0.ex.armedCoin = c.rawValue
+        }
+    }
+
+    func disarmCoin() {
+        guard let c = armedCoin else { return }
+        mutate {
+            $0.ex.coins[c.rawValue] = ($0.ex.coins[c.rawValue] ?? 0) + 1
+            $0.ex.armedCoin = nil
+        }
     }
 
     /// Pilze und Lichtstrahl einer Truhe gutschreiben (die XP vergibt der Aufrufer).
@@ -180,6 +217,13 @@ extension AppStore {
         let e = Chests.extras(r)
         addPilze(e.pilze)
         startBoost(minutes: e.boostMinutes)
+        // XP-Münze mit der Chance der Seltenheit, Wert nach Gewicht
+        lastGrantedCoin = nil
+        if Int.random(in: 0..<100) < r.coinChance {
+            let c = XPCoin.pick(roll: Int.random(in: 0..<100))
+            grantCoin(c)
+            lastGrantedCoin = c
+        }
         return e
     }
 }
