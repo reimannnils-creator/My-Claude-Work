@@ -1,6 +1,6 @@
 """flame_v7.py – Serien-Flammen aus Nils' Vorlage tools/art/vorlagen_nils/streak-v2-auswahl.svg (1:1 übernommen).
-  flame        = flamme-orange-u1      (1–99 Tage)
-  flame-red    = flamme-original-u2    (ab 100 Tagen)
+  flame        = flamme-orange-u1      (Standard)
+  flame-red    = flamme-original-u2    (5+ Tage am Stück ohne Eis-Tag)
   flame-magic  = flamme-magie-nacht    (besondere Zahlen: 5, 10, 25, 40, 50, 75, danach jede 50: 100, 150, 200 …)
   flame-frost  = eis-flamme-original-u1 (Serie geschützt)
   flame-off    = Form von u2 in Grautönen (heute noch nicht gelernt; nicht in der Vorlage)

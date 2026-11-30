@@ -7,7 +7,7 @@ import SwiftUI
 // 3) Flamme streckt sich mit Überschwingen nach oben, neue Zahl rollt ein (Verlauf in Flammenfarbe),
 // 4) Wochenkarte: heute bekommt seinen Haken. Darunter Piks' Satz (Stunden von der Uhr, nie erfunden)
 //    und die nächste Serien-Truhe als Belohnungs-Zeile („TAG 7 · Epische Truhe“).
-// Ab 100 Tagen ist die Flamme rot (FlameTone.forStreak). Hat der Winterschlaf gestern gerettet, steht das da.
+// Rot ab 5 Tagen am Stück ohne Eis-Tag, Magie an besonderen Zahlen (FlameTone.of). Hat der Winterschlaf gestern gerettet, steht das da.
 // ============================================================================
 
 @MainActor struct StreakIgnitionView: View {
@@ -30,7 +30,7 @@ import SwiftUI
     @State private var dots: [WeekDot] = []
 
     private var milestone: ChestRarity? { return Chests.milestone(streak: streak) }
-    private var tone: FlameTone { return FlameTone.forStreak(streak) }
+    private var tone: FlameTone { return FlameTone.of(streak: streak, run: store.cleanRun) }
     private static let milestoneDays = [3, 7, 14, 30, 50, 100, 200, 365]
 
     /// Zahl-Verlauf und Schriftfarbe kommen aus der Flammenfarbe (Vorlage streak-v2-auswahl.svg).

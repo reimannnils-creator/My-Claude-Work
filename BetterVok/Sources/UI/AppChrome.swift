@@ -33,8 +33,8 @@ import SwiftUI
             if router.tab == .learn {
                 Spacer(minLength: 6)
                 courseButton.frame(maxWidth: .infinity)
-                statButton("fire", icon: FlameTone.forStreak(store.streak).icon, value: store.streak, off: !store.learnedToday,
-                           color: FlameTone.forStreak(store.streak).ink, label: "Serie: \(store.streak) Tage")
+                statButton("fire", icon: FlameTone.of(store).icon, value: store.streak, off: !store.learnedToday,
+                           color: FlameTone.of(store).ink, label: "Serie: \(store.streak) Tage")
                     .frame(maxWidth: .infinity)
                 Button { router.push(.shop) } label: {
                     StatBadge(icon: "mushroom", value: Fmt.n(store.pilze), color: Theme.red, gray: false)
@@ -47,8 +47,8 @@ import SwiftUI
             } else {
                 Spacer(minLength: 4)
                 HStack(spacing: 2) {
-                    statButton("fire", icon: FlameTone.forStreak(store.streak).icon, value: store.streak, off: !store.learnedToday,
-                               color: FlameTone.forStreak(store.streak).ink, label: "Serie: \(store.streak) Tage")
+                    statButton("fire", icon: FlameTone.of(store).icon, value: store.streak, off: !store.learnedToday,
+                               color: FlameTone.of(store).ink, label: "Serie: \(store.streak) Tage")
                     Button { router.push(.shop) } label: {
                         StatBadge(icon: "mushroom", value: Fmt.n(store.pilze), color: Theme.red, gray: false)
                     }
@@ -457,7 +457,7 @@ import SwiftUI
 
     private var fire: some View {
         VStack(spacing: Space.s) {
-            FlameView(size: 120, lit: store.streak > 0, tone: .forStreak(store.streak))
+            FlameView(size: 120, lit: store.streak > 0, tone: .of(store))
             Text(store.streak == 1 ? "1 Tag in Folge" : "\(store.streak) Tage in Folge")
                 .bvDisplay(28).foregroundStyle(Theme.orangeInk)
             weekRow

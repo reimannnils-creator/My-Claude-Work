@@ -312,6 +312,23 @@ func at(_ day: Int, _ hour: Int = 12, _ minute: Int = 0) -> Date {
     check(magic == [5, 10, 25, 40, 50, 75, 100, 150, 200, 250, 300, 350, 400], "Magie-Zahlen 5 … 400")
     check(!StreakMagic.isMagic(0) && !StreakMagic.isMagic(99) && !StreakMagic.isMagic(125), "keine Magie bei 0, 99, 125")
     check(StreakMagic.next(after: 0) == 5 && StreakMagic.next(after: 5) == 10 && StreakMagic.next(after: 75) == 100, "nächste Zahl früh")
+    check(StreakFlame.of(streak: 10, run: 10) == .magic && StreakFlame.of(streak: 7, run: 7) == .red, "Magie geht vor Rot")
+    check(StreakFlame.of(streak: 7, run: 4) == .orange && StreakFlame.of(streak: 130, run: 2) == .orange, "unter 5 am Stück orange, auch bei langer Serie")
+    var s = AppStore(initialState: AppState(), persist: false)
+    for d in 1...4 { s.now = { at(d) }; _ = s.addXp(10) }
+    check(s.streak == 4 && s.cleanRun == 4 && s.streakFlame == .orange, "4 Tage am Stück: orange")
+    s.now = { at(6, 9) }
+    check(s.cleanRun == 0 && s.streakFlame == .orange, "Lücke ohne Winterschlaf: neu")
+    s = AppStore(initialState: AppState(), persist: false)
+    for d in 1...6 { s.now = { at(d) }; _ = s.addXp(10) }
+    check(s.cleanRun == 6 && s.streakFlame == .red, "6 Tage am Stück: rot")
+    s.now = { at(7, 9) }
+    check(s.cleanRun == 6 && s.streakFlame == .red, "heute noch offen: bleibt rot (zählt bis gestern)")
+    s.addPilze(30); _ = s.buyFreeze()
+    s.now = { at(8, 10) }; _ = s.addXp(10)   // Tag 7 vom Winterschlaf gerettet
+    check(s.streak == 7 && s.cleanRun == 1 && s.streakFlame == .orange, "nach Eis-Tag: Serie 7, aber nur 1 am Stück → orange")
+    for d in 9...12 { s.now = { at(d) }; _ = s.addXp(10) }
+    check(s.streak == 11 && s.cleanRun == 5 && s.streakFlame == .red, "5 Tage nach dem Eis-Tag: wieder rot")
     check(StreakMagic.next(after: 100) == 150 && StreakMagic.next(after: 149) == 150 && StreakMagic.next(after: 350) == 400, "nächste Zahl ab 100")
 }
 

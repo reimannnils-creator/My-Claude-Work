@@ -2,17 +2,23 @@ import SwiftUI
 
 // ============================================================================
 // Flamme v7: Nils' Vorlage streak-v2-auswahl.svg (tools/art/flame_v7.py) – Schatten, Schale, Innenflamme mit Verlauf, Glanz, weißer Kern.
-// Farbe nach Serie: orange (1–99 Tage), rot (ab 100), Magie (besondere Zahlen 5, 10, 25, 40, 50, 75, dann jede 50 – StreakMagic),
+// Farbe nach Serie: rot ab 5 Tagen am Stück ohne Eis-Tag, sonst orange; Magie (besondere Zahlen 5, 10, 25, 40, 50, 75, dann jede 50 – StreakMagic),
 // Eis (geschützt), grau (heute noch nicht gelernt).
 // Rand, Innenflamme und Kern flackern verschieden schnell, der Kern pulsiert, der Schatten atmet mit. Funken steigen auf.
 // ============================================================================
 
 enum FlameTone {
     case orange, red, magic, frost
-    static func forStreak(_ days: Int) -> FlameTone {
-        if StreakMagic.isMagic(days) { return .magic }
-        return days >= 100 ? .red : .orange
+    init(_ f: StreakFlame) {
+        switch f {
+        case .orange: self = .orange
+        case .red: self = .red
+        case .magic: self = .magic
+        }
     }
+    /// Farbe aus Serienlänge und Tagen am Stück ohne Eis-Tag (Magie vor Rot vor Orange).
+    static func of(streak: Int, run: Int) -> FlameTone { return FlameTone(StreakFlame.of(streak: streak, run: run)) }
+    @MainActor static func of(_ store: AppStore) -> FlameTone { return FlameTone(store.streakFlame) }
     var file: String {
         switch self {
         case .orange: return "flame"

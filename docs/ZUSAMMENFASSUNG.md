@@ -367,6 +367,6 @@ haben gültige Parameter (eigenes Prüfskript).
 
 ### 17.6 Serien-Flammen nach Nils' Vorlage (streak-v2-auswahl.svg)
 - Vorlage liegt unverändert in `tools/art/vorlagen_nils/streak-v2-auswahl.svg`; `python3 -I tools/art/flame_v7.py VORLAGE OUTDIR` erzeugt daraus flame (orange-u1), flame-red (original-u2), flame-magic (magie-nacht), flame-frost (eis-flamme), flame-off (u2 in Grau) und il-flame / il-flame-red / il-flame-magic.
-- Magie-Flamme an besonderen Serienzahlen: 5, 10, 25, 40, 50, 75, danach jede volle 50 (`Domain/StreakMagic.swift`, Logiktest 19). Sonst orange bis 99, rot ab 100.
+- Magie-Flamme an besonderen Serienzahlen: 5, 10, 25, 40, 50, 75, danach jede volle 50 (`Domain/StreakMagic.swift`, Logiktest 19). Rot, sobald 5 oder mehr Tage am Stück ohne Eis-Tag gelernt wurden (`AppStore.cleanRun`, `StreakFlame`); ein vom Winterschlaf geretteter Tag setzt die Zählung zurück. Magie geht vor Rot, sonst orange.
 - Kopfleiste, Profil, Serien-Sheet und Serien-Bildschirm nehmen Symbol, Schriftfarbe und Zahl-Verlauf aus `FlameTone` (FlameView.swift).
 - Einzige Abweichung von der Vorlage: der weiche Schein um den Kern (feGaussianBlur) ist durch zwei vergrößerte, halb durchsichtige Kopien ersetzt.

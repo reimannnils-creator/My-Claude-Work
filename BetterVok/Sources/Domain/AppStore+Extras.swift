@@ -80,6 +80,22 @@ extension AppStore {
         return out
     }
 
+    /// Tage am Stück, an denen wirklich gelernt wurde (ohne Eis-Tag dazwischen), gezählt bis heute bzw. gestern,
+    /// falls heute noch nichts gelernt ist. Ein vom Winterschlaf geretteter Tag (0 XP) beendet die Zählung.
+    var cleanRun: Int {
+        let t = now()
+        var off = (state.ds[CalendarKeys.dayKey(0, now: t)]?.xp ?? 0) > 0 ? 0 : -1
+        var n = 0
+        while n < 4000, (state.ds[CalendarKeys.dayKey(off, now: t)]?.xp ?? 0) > 0 {
+            n += 1
+            off -= 1
+        }
+        return min(n, streak)
+    }
+
+    /// Flammenfarbe für die aktuelle Serie (StreakFlame).
+    var streakFlame: StreakFlame { return StreakFlame.of(streak: streak, run: cleanRun) }
+
     /// Hat der Winterschlaf gestern die Serie gerettet?
     var freezeSavedYesterday: Bool {
         return state.ex.frozenDays.contains(CalendarKeys.dayKey(-1, now: now()))

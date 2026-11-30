@@ -77,7 +77,7 @@ import SwiftUI
         let cols = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
         let tierName = store.tiers.indices.contains(store.leagueTier) ? store.tiers[store.leagueTier].name : ""
         return LazyVGrid(columns: cols, spacing: 12) {
-            tile(icon: AnyView(FlameView(size: 28, lit: streak > 0, sparks: false, tone: .forStreak(streak))), value: "\(streak)", label: streak == 1 ? "Tag Serie" : "Tage Serie") { router.sheet = .stat("fire") }
+            tile(icon: AnyView(FlameView(size: 28, lit: streak > 0, sparks: false, tone: .of(streak: streak, run: store.cleanRun))), value: "\(streak)", label: streak == 1 ? "Tag Serie" : "Tage Serie") { router.sheet = .stat("fire") }
             tile(icon: AnyView(ArtIcon.il("xp", 28)), value: Fmt.n(store.xp), label: "XP gesamt") { router.sheet = .stat("xp") }
             tile(icon: AnyView(ArtIcon.tier(store.leagueTier, 28)), value: tierName, label: "Liga (simuliert)") { router.tab = .league }
             tile(icon: AnyView(ArtIcon.il("star", 28)), value: "\(got)/\(total)", label: "Abzeichen") { router.push(.badges) }

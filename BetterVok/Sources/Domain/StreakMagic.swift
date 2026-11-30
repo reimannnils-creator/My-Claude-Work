@@ -16,3 +16,14 @@ enum StreakMagic {
         return max(100, (days / 50 + 1) * 50)
     }
 }
+
+/// Flammenfarbe der Serie. Reihenfolge: Magie (besondere Zahl) vor Rot (5+ Tage am Stück ohne Eis-Tag) vor Orange.
+enum StreakFlame: Equatable {
+    case orange, red, magic
+    static let redRun = 5
+
+    static func of(streak: Int, run: Int) -> StreakFlame {
+        if StreakMagic.isMagic(streak) { return .magic }
+        return run >= redRun ? .red : .orange
+    }
+}
