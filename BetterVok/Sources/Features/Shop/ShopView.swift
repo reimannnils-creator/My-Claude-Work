@@ -68,7 +68,7 @@ import SwiftUI
                     RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(id == "freeze" ? Theme.blueL : Theme.purpleL)
                     if id == "boost" {
                         // Lichtstrahl: das Lichtglas statt einer Figur, wackelt nach dem Kauf
-                        ArtIcon.il("jar", 70)
+                        ArtIcon.il(BoostArt.name(minutes: AppStore.boostShopMinutes), 70)
                             .rotationEffect(.degrees(bought == id ? 8 : 0))
                             .animation(.spring(response: 0.3, dampingFraction: 0.3), value: bought)
                     } else {

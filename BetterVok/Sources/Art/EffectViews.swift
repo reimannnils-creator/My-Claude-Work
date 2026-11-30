@@ -58,7 +58,16 @@ struct SparkShape: Shape {
 @MainActor struct AcornView: View {
     var size: CGFloat = 24
     var body: some View {
-        SVGView(name: "acorn").frame(width: size, height: size).accessibilityHidden(true)
+        SVGView(name: "xp").frame(width: size, height: size).accessibilityHidden(true)   // XP-Münze (gold, Blitz)
+    }
+}
+
+/// Lichtstrahl-Gefäß je Dauer: bis 10 Min. Reagenzglas, bis 15 Min. Rundkolben, länger das große Lichtglas.
+enum BoostArt {
+    static func name(minutes: Int) -> String {
+        if minutes <= 10 { return "flask-10" }
+        if minutes <= 15 { return "flask-15" }
+        return "jar"
     }
 }
 

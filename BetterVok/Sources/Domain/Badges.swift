@@ -19,7 +19,7 @@ enum Badges {
         Def(id: "fire", name: "Feuer", desc: "3 Tage Serie", icon: "flame", ok: { $0.st.maxStreak >= 3 }),
         Def(id: "perfect", name: "Makellos", desc: "Lektion ohne Fehler", icon: "star", ok: { $0.st.perfect >= 1 }),
         Def(id: "talk", name: "Plauderer", desc: "5 Nachrichten an Piks", icon: "talk", ok: { $0.st.msgs >= 5 }),
-        Def(id: "xp100", name: "Hundert", desc: "100 XP gesammelt", icon: "acorn", ok: { $0.st.xp >= 100 }),
+        Def(id: "xp100", name: "Hundert", desc: "100 XP gesammelt", icon: "xp", ok: { $0.st.xp >= 100 }),
         Def(id: "game", name: "Spieler", desc: "Erstes Spiel gespielt", icon: "dice", ok: { $0.st.games >= 1 }),
         Def(id: "league", name: "Aufsteiger", desc: "In eine höhere Liga aufgestiegen", icon: "crown", ok: { $0.st.promos >= 1 }),
         Def(id: "quest", name: "Schatzsucher", desc: "Erste Belohnung abgeholt", icon: "chest", ok: { $0.st.claims >= 1 })

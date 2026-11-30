@@ -346,7 +346,7 @@ import SwiftUI
             if store.boostActive {
                 TimelineView(.periodic(from: Date(), by: 1)) { _ in
                     HStack(spacing: 6) {
-                        ArtIcon.il("jar", 22)
+                        ArtIcon.il(BoostArt.name(minutes: (store.boostSecondsLeft + 59) / 60), 22)
                         Text(store.boostActive ? "Lichtstrahl ×1,5 · noch \(Fmt.time(seconds: store.boostSecondsLeft))" : "Lichtstrahl ist vorbei")
                             .bvFont(14, .heavy, relativeTo: .footnote).foregroundStyle(Color(hex: 0x3F2A03))
                             .monospacedDigit()

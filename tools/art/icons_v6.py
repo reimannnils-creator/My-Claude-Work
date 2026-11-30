@@ -205,6 +205,45 @@ I['boost'] = [
     F(rpoly([(54, 44), (72, 44), (40, 84), (48, 56)], [2, 4, 4, 2]), '#E7A601'),
     F(star4(78, 74, 8), '#FFFFFF'), F(star4(22, 74, 5), '#E4BDFF')]
 
+# Lichtstrahl-Gefäße je Dauer: 10 Min. Reagenzglas (nur lang), 15 Min. Rundkolben (unten rund, oben langer Hals), ab 20 Min. Lichtglas
+def _bolt(cx, cy, k):
+    pts = [(cx + 5 * k, cy - 11 * k), (cx - 9 * k, cy + 3 * k), (cx - 1 * k, cy + 3 * k), (cx - 5 * k, cy + 13 * k), (cx + 9 * k, cy - 2 * k), (cx + 1 * k, cy - 2 * k)]
+    side = [pts[5], pts[4], pts[3], pts[2]]
+    return [F(rpoly(pts, [1.5, 1.5, 0.8, 1.5, 1.5, 0.8]), '#FFC800'), F(rpoly(side, [0.8, 1.5, 1.5, 0.8]), '#E7A601')]
+
+def _glow(x, y, r):
+    return [F(circle(x, y, r), '#FFE98A'), F(circle(x, y, r * 0.48), '#FFC800')]
+
+I['flask-10'] = ([F(rrect(36, 12, 28, 82, 14), '#ECD0FF'), F(rrect(54, 22, 10, 70, 5), '#DFBDFB'),
+                  F(rrect(39, 44, 22, 47, 11), '#C27FF2'), F(rrect(53, 46, 8, 44, 4), '#A568CC'), F(pill(50, 45, 22, 5), '#E4BDFF')]
+                 + _bolt(50, 68, 1.0) + _glow(45, 84, 3.2)
+                 + [F(rrect(32, 14, 36, 9, 4.5), '#D7B4F5'), F(rrect(38, 2, 24, 14, 5), '#A56644'), F(rrect(38, 2, 24, 5, 2.5), '#C98A5E'),
+                    F(rrect(40, 26, 5, 22, 2.5), '#FFFFFF'), F(star4(80, 26, 7), '#FFC800'), F(star4(20, 40, 5), '#FFC800')])
+
+def _sphere_low(cx, cy, r, yl):
+    """Untere Kugelkappe ab Höhe yl als Pfad."""
+    import math as _m
+    a0 = _m.asin(max(-1, min(1, (yl - cy) / r)))
+    pts = []
+    for i in range(19):
+        a = a0 + (_m.pi - 2 * a0) * i / 18
+        pts.append((cx + r * _m.cos(a), cy + r * _m.sin(a)))
+    return 'M' + 'L'.join(P(*q) for q in pts) + 'Z'
+
+I['flask-15'] = ([F(rrect(41, 12, 18, 40, 7), '#ECD0FF'), F(circle(50, 66, 30), '#ECD0FF'),
+                  F(_sphere_low(50, 66, 30, 56), '#DFBDFB'), F(_sphere_low(50, 66, 26, 58), '#C27FF2'),
+                  F(pill(50, 59, 46, 6), '#E4BDFF'), F(blob([(64, 62), (74, 66), (74, 76), (68, 86), (60, 90), (66, 78)], 1.0), '#A568CC')]
+                 + _bolt(48, 74, 1.1) + _glow(34, 74, 3.6) + _glow(64, 82, 3)
+                 + [F(rrect(37, 12, 26, 8, 4), '#D7B4F5'), F(rrect(41, 1, 18, 14, 5), '#A56644'), F(rrect(41, 1, 18, 5, 2.5), '#C98A5E'),
+                    F(blob([(26, 58), (32, 46), (36, 48), (31, 60), (30, 70), (25, 68)], 1.0), '#FFFFFF'),
+                    F(rrect(44, 22, 4, 22, 2), '#FFFFFF'), F(star4(84, 30, 8), '#FFC800'), F(star4(16, 36, 5.5), '#FFC800')])
+
+# XP-Münze: gleicher Aufbau wie das Booster-Abzeichen (Rand, Innenkreis, Blitz, Funkeln), in Gold
+I['xp'] = [F(circle(50, 54, 42), '#CD7900'), F(circle(50, 50, 42), '#FFB100'), F(circle(50, 50, 33), '#FFC800'),
+           F(rpoly([(58, 20), (32, 55), (48, 55), (41, 81), (70, 44), (54, 44)], [4, 4, 2, 4, 4, 2]), '#FFFFFF'),
+           F(rpoly([(54, 44), (70, 44), (41, 81), (48, 55)], [2, 4, 4, 2]), '#FBE56D'),
+           F(star4(77, 25, 7), '#FFFFFF')]
+
 I['profile'] = []   # wird aus piks-face.svg übernommen (siehe main)
 I['piks'] = []
 
@@ -224,7 +263,7 @@ def main():
             svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">' + ''.join(items) + '</svg>'
         open(os.path.join(out, f'il-{name}.svg'), 'w').write(svg)
     # Einzeldateien für Währung und Blitz (gleiches Bild wie il-*)
-    for name in ('acorn', 'bolt'):
+    for name in ('acorn', 'bolt', 'xp'):
         svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">' + ''.join(I[name]) + '</svg>'
         open(os.path.join(out, f'{name}.svg'), 'w').write(svg)
     print('ok', len(I), 'Symbole')

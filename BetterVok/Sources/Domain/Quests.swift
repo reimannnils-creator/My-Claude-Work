@@ -47,7 +47,7 @@ enum Quests {
         switch scope {
         case .day:
             return [
-                Def(id: "xp", icon: "acorn", reward: 10,
+                Def(id: "xp", icon: "xp", reward: 10,
                     title: { "Sammle \($0.profile.goal ?? 20) XP" }, goal: { $0.profile.goal ?? 20 },
                     val: { s, now in today(s, now).xp }),
                 Def(id: "les", icon: "book", reward: 10,
@@ -65,7 +65,7 @@ enum Quests {
                 Def(id: "days", icon: "calendar", reward: 30,
                     title: { _ in "Lerne an 5 Tagen" }, goal: { _ in 5 },
                     val: { s, now in sum(CalendarKeys.weekKeys(now: now), s) { $0.xp > 0 ? 1 : 0 } }),
-                Def(id: "xp", icon: "acorn", reward: 30,
+                Def(id: "xp", icon: "xp", reward: 30,
                     title: { _ in "Sammle 150 XP" }, goal: { _ in 150 },
                     val: { s, now in sum(CalendarKeys.weekKeys(now: now), s) { $0.xp } }),
                 Def(id: "games", icon: "dice", reward: 20,
@@ -77,7 +77,7 @@ enum Quests {
                 Def(id: "days", icon: "calendar", reward: 100,
                     title: { _ in "Lerne an 15 Tagen" }, goal: { _ in 15 },
                     val: { s, now in sum(CalendarKeys.monthKeys(now: now), s) { $0.xp > 0 ? 1 : 0 } }),
-                Def(id: "xp", icon: "acorn", reward: 50,
+                Def(id: "xp", icon: "xp", reward: 50,
                     title: { _ in "Sammle 500 XP" }, goal: { _ in 500 },
                     val: { s, now in sum(CalendarKeys.monthKeys(now: now), s) { $0.xp } })
             ]

@@ -287,7 +287,7 @@ import SwiftUI
             if left > 0 {
             Button { router.push(.shop) } label: {
                 HStack(spacing: 10) {
-                    ArtIcon.il("jar", 30)
+                    ArtIcon.il(BoostArt.name(minutes: (left + 59) / 60), 30)
                     Text("×1,5 XP").bvFont(17, .black).foregroundStyle(.white)
                     Spacer(minLength: 6)
                     Text(String(format: "%d:%02d", left / 60, left % 60)).bvFont(17, .black).monospacedDigit().foregroundStyle(.white)
@@ -439,7 +439,7 @@ import SwiftUI
     private var title: String {
         switch kind {
         case "fire": return "Serie"
-        case "xp": return "Eicheln"
+        case "xp": return "XP"
         default: return "Herzen"
         }
     }

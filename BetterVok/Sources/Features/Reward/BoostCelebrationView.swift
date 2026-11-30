@@ -30,7 +30,7 @@ import SwiftUI
                     Circle().trim(from: 0, to: ring)
                         .stroke(Theme.gold, style: StrokeStyle(lineWidth: 12, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    ArtIcon.il("jar", 132)
+                    ArtIcon.il(BoostArt.name(minutes: minutes), 132)
                         .rotationEffect(.degrees(wobble ? 6 : -6))
                         .scaleEffect(shown || reduceMotion ? 1 : 0.4, anchor: .bottom)
                 }

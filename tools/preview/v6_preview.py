@@ -150,7 +150,7 @@ def screen_finish():
         return f'''<div style="width:102px;border-radius:14px;background:{col};padding:0 2.5px 2.5px">
 <div style="height:22px;display:flex;align-items:center;justify-content:center;font:800 11px MP;color:#fff;letter-spacing:.6px">{title}</div>
 <div style="height:56px;border-radius:12px;background:#fff;border:2px solid {col};display:flex;align-items:center;justify-content:center;gap:5px;font:800 19px MP;color:{col}">{val}</div></div>'''
-    acorn = img('acorn', 20)
+    acorn = img('xp', 20)
     return f'''<div class=phone><div class=status></div>
 <div style="display:flex;justify-content:center;margin-top:40px">{img('piks-cheer', 230)}</div>
 <div style="text-align:center;font:800 37px MP;color:#1CB0F6;letter-spacing:-.9px;line-height:1.1;margin-top:6px">Fehlerfrei.<br>Läuft bei dir.</div>
@@ -309,7 +309,7 @@ def screen_quests():
 
 
 def screen_profile():
-    stats = [('flame', '12', 'Tage Serie'), ('acorn', '1.240', 'XP gesamt'), ('tier-3', 'Kristall', 'Liga (simuliert)'), ('il-star', '7/24', 'Abzeichen')]
+    stats = [('flame', '12', 'Tage Serie'), ('il-xp', '1.240', 'XP gesamt'), ('tier-3', 'Kristall', 'Liga (simuliert)'), ('il-star', '7/24', 'Abzeichen')]
     cells = ''.join(f'''<div style="border:2px solid #E5E5E5;box-shadow:0 4px 0 #E5E5E5;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start">{img(i, 28)}
 <div><div style="font:800 19px MP;color:#4B4B4B">{v}</div><div style="font:700 15px MP;color:#9D9D9D">{l}</div></div></div>''' for i, v, l in stats)
     av = ''.join(f'''<div style="display:flex;flex-direction:column;align-items:center;gap:6px;width:76px"><div style="padding:4px;border-radius:50%;border:3px solid {'#49C0F8' if k == 0 else 'transparent'}">{img('avatar-' + str(k), 56)}</div>

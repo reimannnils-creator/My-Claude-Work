@@ -339,3 +339,9 @@ haben gültige Parameter (eigenes Prüfskript).
 3. **Liga:** 7 eigene Abzeichen-Formen (Medaille, Schild, Flügel-Schild, Sechseck-Kristall, Tropfen-Juwel, Kronen-Kristall, Diamant mit
    Blättern); Kopf mit Abzeichen-Reihe (eigene groß und wippend, kommende grau mit Schloss); Abstandskarte aus echten Tabellenwerten
    („Noch 25 XP bis Platz 1“); Aufstieg mit Sticker-Schrift und Funkel-Ring.
+
+### 17.3 XP-Münzen und Lichtstrahl-Gefäße (30.11.2026 abends)
+1. **XP-Münze** (`xp.svg`, `il-xp.svg`): goldene Münze wie das Booster-Abzeichen gebaut (Rand, Innenkreis, weißer Blitz). Ersetzt die
+   Eichel überall, wo XP angezeigt werden (Zähler, Abschluss-Karte, Truhen-Häufchen, Profil, XP-Aufgaben, Abzeichen „Hundert“).
+2. **Gefäß je Dauer:** bis 10 Min. Reagenzglas (`il-flask-10`), bis 15 Min. Rundkolben (`il-flask-15`, Laden), länger das Lichtglas
+   (`il-jar`). Gilt für Feier, Truhe, lila Leiste (nach Restzeit) und Banner am Weg.
