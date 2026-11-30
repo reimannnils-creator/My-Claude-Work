@@ -1,7 +1,7 @@
 import SwiftUI
 
 // ============================================================================
-// Truhe v6 (tools/art/chest_v6.py): flache Waldtruhe von vorn (Oberseiten heller, Eichel-Schloss), 4 Seltenheiten, Deckel fliegt beim Öffnen hoch und federt nach,
+// Truhe v8 (Vorlage Nils, tools/art/chars_v8.py → chest-*.svg): gewölbter Deckel, Beschläge, Schlüsselloch-Schloss, 4 Seltenheiten, Deckel fliegt beim Öffnen hoch und federt nach,
 // Innenleben glüht, Funkeln, Naht blitzt beim Aufbrechen.
 // Die Innenseite (ch-in) ist im Export nicht enthalten und wird hier nativ als Zusatzzeichnung nach „ch-base“ gemalt.
 // ============================================================================
@@ -78,7 +78,7 @@ enum ChestMode {
                 let k = Motion.pop((u - 0.38) / 0.62)
                 dx = -3 + 5 * k; dy = -78 + 48 * k; rot = 24 - 11 * k
             }
-            parts["ch-lid"] = SVGPartState(dx: dx, dy: dy, rotate: rot, origin: .point(CGPoint(x: 98, y: 52)))
+            parts["ch-lid"] = SVGPartState(dx: dx, dy: dy, rotate: rot, origin: .point(CGPoint(x: 104, y: 66)))   // v8: Scharnier hinten rechts am Deckelrand (Vorlage Nils)
         }
 
         // Funkeln auf dem Deckel (twk 2,4 s)
@@ -124,10 +124,10 @@ enum ChestMode {
             let glowColor = pal.glow
             overlays["ch-base"] = { ctx in
                 // v6: Öffnung oben auf dem Korpus (Vorderansicht) – dunkles Inneres, darauf ein flacher Lichtschein
-                let inner = Path(roundedRect: CGRect(x: 18, y: 45, width: 84, height: 11), cornerRadius: 5.5)
+                let inner = Path(roundedRect: CGRect(x: 22, y: 56, width: 76, height: 9), cornerRadius: 4.5)
                 ctx.fill(inner, with: .color(inside))
                 var g = ctx
-                g.translateBy(x: 60, y: 50)
+                g.translateBy(x: 60, y: 60)
                 g.scaleBy(x: 1, y: 5.0 / 36)
                 let disc = Path(ellipseIn: CGRect(x: -36, y: -36, width: 72, height: 72))
                 let grad = Gradient(stops: [

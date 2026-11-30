@@ -355,3 +355,12 @@ haben gültige Parameter (eigenes Prüfskript).
    XP schon mit Münze. Die Münze gilt für genau die nächste Lektion und wird dabei verbraucht; mit Lichtstrahl multipliziert sich beides.
 4. **Abschluss** zeigt „Münze ×2 eingesetzt“ und die Karte „XP mit Münze“. **Profil** zeigt den Vorrat.
 5. Gespeichert in `state.json` (`ex.coins`, `ex.armedCoin`); ältere Spielstände laden weiter. 9 neue Logiktests (127 gesamt).
+
+### 17.5 Figuren und Truhen nach Nils' Vorlagen (30.11.2026 abends)
+1. Vorlagen (10 Figuren, 4 Truhen) liegen unverändert in `tools/art/vorlagen_nils/`. `tools/art/chars_v8.py` übernimmt jede Vorlage
+   1:1 (alle Pfade und Farben, nur aufs 240er-Raster skaliert, Bodenschatten weg; `svgflat.py` rechnet Gruppen-Transformationen und
+   Beschneidungen ein) und sortiert die Teile in den Teile-Vertrag (Kopf, Augen, Pupillen, Mund, Arme, Ohren, Schwanz, Füße).
+2. 8 Stimmungen je Figur entstehen nur durch Augen (Lid-/Wangenschnitt, geschlossen, zugekniffen, kleine Pupillen), Mund,
+   Armwinkel und Effekte; idle = Vorlage. Zähne (Nuss, Bruno, Hoppel) und Tildas Lider bleiben erhalten.
+3. Truhen = Vorlagen (Wald, Selten, Episch, Mega) mit Deckel als eigenem Teil; Scharnier und Innenleben in `ChestView` angepasst.
+4. Sticker, Statuen, Avatare und Drehpunkte neu erzeugt. Übersicht: `docs/v6_bilder/tiere_v8_alle_stimmungen.png`.

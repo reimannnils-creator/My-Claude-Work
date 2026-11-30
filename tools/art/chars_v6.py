@@ -657,6 +657,8 @@ def sticker_svg(svg, color='#C7FFFE', width=22):
     # ausgeblendete Gruppen und fx entfernen
     vis = re.sub(r'<g class="[^"]*" opacity="0">.*?</g>', '', body)
     vis = re.sub(r'<g class="fx">.*?</g>', '', vis)
+    vis = re.sub(r'<g clip-path="[^"]*">.*?</g>', '', vis, flags=re.S)   # beschnittene Flächen ragen sonst über die Figur
+    vis = re.sub(r'<defs>.*?</defs>', '', vis, flags=re.S)
     ds = re.findall(r'<path d="([^"]+)" fill="(?!none)', vis)
     outline = ''.join(f'<path d="{d}" fill="{color}" stroke="{color}" stroke-width="{width}" stroke-linejoin="round"/>' for d in ds)
     head = svg[:svg.index('>') + 1]
