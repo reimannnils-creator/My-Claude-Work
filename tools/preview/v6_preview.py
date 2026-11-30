@@ -3,7 +3,7 @@
 Das ist NICHT die App (SwiftUI läuft hier nicht), sondern ein Nachbau mit denselben SVG-Dateien, Farben, Maßen und Schriften,
 damit man das Design ohne Xcode sehen kann. Aufruf: python3 -I tools/preview/v6_preview.py OUT.png
 """
-import sys, os, re, base64
+import sys, os, re, base64, math
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 ART = os.path.join(ROOT, 'BetterVok', 'Resources', 'Art')
@@ -245,7 +245,36 @@ def screen_perfect():
 
 def screen_combo():
     pts = [(250, 56), (150, 300), (215, 330), (120, 560), (190, 590), (170, 790)]
-    bolt = '<svg viewBox="0 0 390 844" style="position:absolute;left:0;top:0;width:390px;height:844px"><path d="M262 56 L132 300 L200 316 L104 560 L176 578 L170 790 L236 574 L170 556 L268 324 L198 306 Z" fill="#A2FFFE" stroke="#FCE56D" stroke-width="5" stroke-linejoin="round"/><circle cx="256" cy="56" r="22" fill="none" stroke="#4FC9B9" stroke-width="4" stroke-dasharray="110 30" stroke-linecap="round"/></svg>'
+    import random
+    random.seed(36)
+
+    def jag(p, q, rough, depth):
+        pts = [p, q]
+        amp = rough
+        for _ in range(depth):
+            nx = [pts[0]]
+            for i in range(1, len(pts)):
+                u, v = pts[i - 1], pts[i]
+                dx, dy = v[0] - u[0], v[1] - u[1]
+                L = max(1, math.hypot(dx, dy))
+                off = random.uniform(-1, 1) * amp
+                nx += [((u[0] + v[0]) / 2 - dy / L * off, (u[1] + v[1]) / 2 + dx / L * off), v]
+            pts = nx
+            amp *= 0.55
+        return pts
+    main_l = jag((256, 56), (170, 790), 130, 6)
+    lines = [main_l]
+    for k in range(4):
+        p = main_l[int(len(main_l) * (0.22 + 0.17 * k))]
+        sd = 1 if k % 2 == 0 else -1
+        lines.append(jag(p, (p[0] + sd * random.uniform(40, 80), p[1] + random.uniform(40, 90)), 26, 4))
+    paths = ''
+    for k, l in enumerate(lines):
+        sc = 1 if k == 0 else 0.6
+        d = 'M' + 'L'.join(f'{x:.1f} {y:.1f}' for x, y in l)
+        for col, w in (('#FCE56D', 9), ('#A2FFFE', 5.5), ('#FFFFFF', 2)):
+            paths += f'<path d="{d}" fill="none" stroke="{col}" stroke-width="{w * sc}" stroke-linecap="round" stroke-linejoin="round"/>'
+    bolt = f'<svg viewBox="0 0 390 844" style="position:absolute;left:0;top:0;width:390px;height:844px">{paths}<circle cx="256" cy="56" r="22" fill="none" stroke="#4FC9B9" stroke-width="4" stroke-dasharray="110 30" stroke-linecap="round"/></svg>'
     sticker = '''<div style="position:absolute;left:0;right:0;top:300px;text-align:center;font:700 58px FR;color:#fff;transform:skewX(-8deg) rotate(-3deg);
 -webkit-text-stroke:0;text-shadow:0 0 0 #1CB0F6;">
 <span style="paint-order:stroke fill;-webkit-text-stroke:14px #1CB0F6;filter:drop-shadow(0 8px 0 #1899D6)">COMBO x25</span></div>'''
@@ -269,7 +298,7 @@ def screen_quests():
 <div class=row><div style="flex:1;height:24px;border-radius:12px;background:#E5E5E5;position:relative;overflow:hidden">
 <div style="position:absolute;left:0;top:0;bottom:0;width:{pct}%;background:#D84F9E;border-radius:12px"><div style="position:absolute;left:10px;right:10px;top:4px;height:4.5px;border-radius:3px;background:#DF72B2"></div></div>
 <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 13px MP;color:{'#fff' if pct > 55 else '#AFAFAF'}">{val} / {goal}</div></div>
-<div style="margin-left:-22px">{img(rarity, 54, 50)}</div></div></div>'''
+<div style="margin-left:10px">{img(rarity, 54, 50)}</div></div></div>'''
     return f'''<div class=phone><div class=status></div>
 <div style="text-align:center;font:800 24px MP;color:#D84F9E;margin-top:60px">Aufgabe geschafft!</div>
 <div style="padding:24px 22px 0">{mission('Mach 2 Lektionen', 2, 2, True)}{mission('Sammle 30 XP', 18, 30)}{mission('Lerne 3 Tage diese Woche', 1, 3, rarity='chest-episch')}</div>
@@ -293,8 +322,8 @@ def screen_profile():
 
 
 def screen_splash():
-    return f'''<div class=phone style="background:#58CC02"><div style="position:absolute;left:45px;top:230px">{img('piks-face', 300)}</div>
-<div style="position:absolute;left:0;right:0;bottom:70px;text-align:center;font:800 52px MP;color:#fff">better<span style="color:#D7FFB8">/</span>vok</div></div>'''
+    return f'''<div class=phone><div style="position:absolute;left:45px;top:230px">{img('piks-face', 300)}</div>
+<div style="position:absolute;left:0;right:0;bottom:70px;text-align:center;font:800 52px MP;color:#58CC02">better<span style="color:#58A700">/</span>vok</div></div>'''
 
 
 def main():

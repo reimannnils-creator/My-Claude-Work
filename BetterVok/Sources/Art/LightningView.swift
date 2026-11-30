@@ -219,12 +219,19 @@ enum LightningGeometry {
                         if t > 0.16 && t < 0.22 { alpha = 0.45 }
                         if t > 0.3 && t < 0.35 { alpha = 0.7 }
                         if t > 1.05 { alpha = max(0, 1 - (t - 1.05) / 0.4) }
-                        let bolt = Self.boltPath(from: tip, to: end, halfWidth: 42, seed: UInt64(combo))
+                        let lines = Self.boltLines(from: tip, to: end, seed: UInt64(combo) &+ 11)
                         var c = ctx
                         c.opacity = alpha
                         c.clip(to: Path(CGRect(x: 0, y: 0, width: w, height: tip.y + (end.y - tip.y + 40) * CGFloat(reveal))))
-                        c.fill(bolt, with: .color(Color(hex: 0xA2FFFE)))
-                        c.stroke(bolt, with: .color(Color(hex: 0xFCE56D)), style: StrokeStyle(lineWidth: 5, lineJoin: .round))
+                        // dünn und verästelt: gelber Saum, cyan Kern, weiße Mitte (Hauptast dicker als Nebenäste)
+                        for (k, l) in lines.enumerated() {
+                            let s: CGFloat = k == 0 ? 1 : 0.6
+                            var p = Path()
+                            p.addLines(l)
+                            c.stroke(p, with: .color(Color(hex: 0xFCE56D)), style: StrokeStyle(lineWidth: 9 * s, lineCap: .round, lineJoin: .round))
+                            c.stroke(p, with: .color(Color(hex: 0xA2FFFE)), style: StrokeStyle(lineWidth: 5.5 * s, lineCap: .round, lineJoin: .round))
+                            c.stroke(p, with: .color(.white), style: StrokeStyle(lineWidth: 2 * s, lineCap: .round, lineJoin: .round))
+                        }
                         // Kringel und Funkeln an der Leistenspitze
                         let spin = t * 220
                         var ring = Path()
@@ -252,7 +259,40 @@ enum LightningGeometry {
         .accessibilityLabel("Combo \(combo)")
     }
 
-    /// Dicker Zickzack-Blitz als Fläche: Mittellinie mit drei Knicken, Breite läuft zur Spitze aus.
+    /// Dünner, gezackter Blitz: Hauptast per Mittelpunkt-Verschiebung (64 Stücke), dazu 4 kurze Nebenäste.
+    static func boltLines(from a: CGPoint, to b: CGPoint, seed: UInt64) -> [[CGPoint]] {
+        var rng = SeededRandom(seed: seed)
+        func jag(_ p: CGPoint, _ q: CGPoint, _ rough: CGFloat, _ depth: Int) -> [CGPoint] {
+            var pts = [p, q]
+            var amp = rough
+            for _ in 0..<depth {
+                var next: [CGPoint] = [pts[0]]
+                for i in 1..<pts.count {
+                    let u = pts[i - 1], v = pts[i]
+                    let dx = v.x - u.x, dy = v.y - u.y
+                    let len = max(1, sqrt(dx * dx + dy * dy))
+                    let off = CGFloat(rng.range(-1, 1)) * amp
+                    next.append(CGPoint(x: (u.x + v.x) / 2 - dy / len * off, y: (u.y + v.y) / 2 + dx / len * off))
+                    next.append(v)
+                }
+                pts = next
+                amp *= 0.55
+            }
+            return pts
+        }
+        let main = jag(a, b, 130, 6)
+        var out = [main]
+        for k in 0..<4 {
+            let i = Int(Double(main.count) * (0.22 + 0.17 * Double(k)))
+            let p = main[min(main.count - 1, i)]
+            let side: CGFloat = k % 2 == 0 ? 1 : -1
+            let q = CGPoint(x: p.x + side * CGFloat(rng.range(40, 80)), y: p.y + CGFloat(rng.range(40, 90)))
+            out.append(jag(p, q, 26, 4))
+        }
+        return out
+    }
+
+    /// Dicker Zickzack-Blitz als Fläche (alt, nicht mehr benutzt): Mittellinie mit drei Knicken, Breite läuft zur Spitze aus.
     static func boltPath(from a: CGPoint, to b: CGPoint, halfWidth: CGFloat, seed: UInt64) -> Path {
         let dx = b.x - a.x, dy = b.y - a.y
         let len = max(1, sqrt(dx * dx + dy * dy))

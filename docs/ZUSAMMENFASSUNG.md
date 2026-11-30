@@ -320,3 +320,13 @@ Design-Werte in `docs/DESIGN_V6.md`, Plan und Stand in `docs/V6_PLAN.md`. Keine 
 SVG-Test 216 Grafiken, 210 pixelgleich, 6 mit 1–4 Pixeln Abweichung; alle Grafik-Namen im Code existieren; alle Aufrufe eigener Views
 haben gültige Parameter (eigenes Prüfskript).
 **Nicht geprüft:** SwiftUI nie kompiliert (kein Mac), keine Animation auf dem iPad gesehen, Figuren-Stimmungen nur als Bilder geprüft.
+
+### 17.1 Nachbesserung (30.11.2026 morgens, nach deinem Feedback)
+1. **Flamme** aus echten Bézier-Pfaden statt Kreis + Dreiecke, mit **2 Flammenenden** (auch das Flammen-Symbol).
+2. **Truhen** an den Missions-Leisten stehen jetzt neben der Leiste, nicht mehr darauf.
+3. **Startbild** weiß statt grün (Wortmarke grün).
+4. **Combo-Blitz** dünn und verästelt: gezackter Hauptast (64 Stücke) plus 4 Nebenäste, gelber Saum, Cyan-Kern, weiße Mitte.
+5. **Alle 10 Tiere neu** nach dem Skill „duolingo-character-style“, am Aufbau des Duolingo-Vogels orientiert (`tools/art/chars_v7.py`):
+   runder Körper aus einem Stück, heller Bauch, große weiße Pillen-Augen mit Pupille oben, Gefühle nur über Lid- und Wangenschnitte,
+   keine Augenbrauen, Arme als dicke Kapseln, Pillen-Füße, höchstens ein Zubehör, keine Umrisse, keine Kleinteile (keine Winkel-Linien
+   auf dem Bauch, keine Pfoten-Zehen). Piks bleibt von der Seite. Übersicht: `docs/v6_bilder/tiere_v7_alle_stimmungen.png`.

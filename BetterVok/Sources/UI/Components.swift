@@ -537,7 +537,7 @@ extension View {
 }
 
 /// Missions-Leiste (Referenz 7380): 24 pt hoch, Pink mit Lichtstreifen, Zähler „1 / 2“ mittig,
-/// die Truhe sitzt überlappend am rechten Ende.
+/// die Truhe steht rechts daneben (nicht überlappt).
 @MainActor struct MissionBar<Trailing: View>: View {
     var value: Double
     var label: String
@@ -547,7 +547,7 @@ extension View {
         HStack(spacing: 0) {
             BVProgressBar(value: value, tint: Theme.pink, height: 24, label: label)
             trailing()
-                .padding(.leading, -22)
+                .padding(.leading, 10)
         }
     }
 }
