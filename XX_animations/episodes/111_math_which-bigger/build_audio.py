@@ -13,7 +13,7 @@ sys.path.insert(0, str(HERE.parent.parent / "pipeline"))
 import audio_lib as A  # noqa: E402
 
 assert 3 ** 4 == 81 > 4 ** 3 == 64 and 2 ** 100 / 100 ** 10 > 1e10 and round(math.e ** math.pi, 2) == 23.14 > round(math.pi ** math.e, 2) == 22.46
-THINK = 3.0
+THINK = 2.5
 SEQ = [{"id": "open", "pause": 0.15}, {"id": "w0", "voice": "voice/w0.mp3", "gap": 0.2}, {"id": "w1", "voice": "voice/w1.mp3", "gap": 0.1}, {"id": "t1", "pause": THINK},
        {"id": "w2", "voice": "voice/w2.mp3", "gap": 0.35}, {"id": "w3", "voice": "voice/w3.mp3", "gap": 0.1}, {"id": "t2", "pause": THINK},
        {"id": "w4", "voice": "voice/w4.mp3", "gap": 0.35}, {"id": "w5", "voice": "voice/w5.mp3", "gap": 0.1}, {"id": "t3", "pause": THINK},
@@ -21,7 +21,8 @@ SEQ = [{"id": "open", "pause": 0.15}, {"id": "w0", "voice": "voice/w0.mp3", "gap
 cues, total, clips = A.build_timeline(HERE, SEQ)
 st = {k: v["start"] for k, v in cues.items()}
 en = {k: v["end"] for k, v in cues.items()}
-E = dict(d1=st["w1"] + 0.05, t1=st["t1"], a1=st["w2"], d2=st["w3"] + 0.05, t2=st["t2"], a2=st["w4"] + 0.7, d3=st["w5"] + 0.05, t3=st["t3"], a3=st["w6"] + 0.2, a3b=st["w6"] + 2.6,
+P = lambda cid, i, side: cues[cid]["pauses"][i][side]   # noqa: E731
+E = dict(d1=st["w1"] + 0.05, t1=st["t1"], a1=st["w2"], d2=st["w3"] + 0.05, t2=st["t2"], a2=st["w4"] + 0.7, d3=st["w5"] + 0.05, t3=st["t3"], a3=st["w6"] + 0.2, a3b=P("w6", 1, 1),
          ask=st["w7"] + 0.1, cmt=st["w7"] + 1.0)
 A.write_timeline(HERE, cues, total, E)
 mx = A.Mixer(total)

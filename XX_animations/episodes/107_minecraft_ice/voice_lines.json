@@ -12,14 +12,14 @@
  },
  "k1": {
   "text": "He mines it with a normal pickaxe.",
-  "voice": "sunny",
+  "voice": "spark",
   "speed": 1.0,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0c501d0ba4c28bc8447e24",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/938880b0b7a8ff76f723a8895936e59a_speech-2026-11-29T16-17-32-358Z.mp3",
+  "file_id": "6b0dc15ffd69b0e19fd47310",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/27b9eea2c531f6a30345bcdbd90046f8_speech-2026-11-30T18-33-02-785Z.mp3",
   "file": "audio/voice/k1.mp3",
-  "sha256": "382488388e650070d8367ca071f3ddbedaedabf87a4478d6d6e3ab86a1ba9a0c",
-  "seconds": 2.168
+  "sha256": "e836aa9d65fbb0e71b4e62bc8538a88530971de49a6c1a411b08e6c21718272b",
+  "seconds": 2.038
  },
  "k2": {
   "text": "Why is it water?!",
@@ -34,25 +34,25 @@
  },
  "k3": {
   "text": "Ice only stays ice with Silk Touch. Otherwise it melts into water.",
-  "voice": "sunny",
+  "voice": "spark",
   "speed": 1.0,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0c5022114ed1bfced0e976",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/965d31d09364d5029c8609516c8842c0_speech-2026-11-29T16-17-37-362Z.mp3",
+  "file_id": "6b0dc1636d069179527ba709",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/434d202ad082e2e3ba7ffc02c04ebd9d_speech-2026-11-30T18-33-05-727Z.mp3",
   "file": "audio/voice/k3.mp3",
-  "sha256": "dd0f86d10aea36a5c63e16514868528dbc472fe5af30148d3379dea354834068",
-  "seconds": 4.127
+  "sha256": "e9000b4be3763b774428f4a5830fc3cca993f7d6de2eb5ab653ebe5cd793ac6d",
+  "seconds": 4.545
  },
  "k4": {
   "text": "Hit like, and he gets Silk Touch.",
-  "voice": "sunny",
+  "voice": "spark",
   "speed": 1.0,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0c5024b5f544dd8b8c318b",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b73b41edd03707c606e19ada314064bb_speech-2026-11-29T16-17-39-834Z.mp3",
+  "file_id": "6b0dc166dfa383330f8a3784",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a23ab2c01feb8aed5c8c6d565ca6a733_speech-2026-11-30T18-33-09-682Z.mp3",
   "file": "audio/voice/k4.mp3",
-  "sha256": "489844069e10e07ab6179c4c90157ba5bae0fa141907d77fe3d19b31e517bc3d",
-  "seconds": 2.116
+  "sha256": "aa608545634acf15027b9c3543e62442a3e8336b83528dd15be7aa88324446dd",
+  "seconds": 2.508
  },
  "k5": {
   "text": "Ow! ...Thanks.",
@@ -67,13 +67,13 @@
  },
  "k6": {
   "text": "Ice road ready. Which block should he try next? Comment below!",
-  "voice": "sunny",
+  "voice": "spark",
   "speed": 1.0,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0c5027a1b0c4caf8e2b9bd",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/94a3806e0fb57cab75b08a6dcf10e835_speech-2026-11-29T16-17-42-247Z.mp3",
+  "file_id": "6b0dc16a9d71862ce5dab334",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ebd7a37b54c0c0b078b268c67519f292_speech-2026-11-30T18-33-12-940Z.mp3",
   "file": "audio/voice/k6.mp3",
-  "sha256": "33fe248618046a8483a4180cf3c658c2dc812de6b62315ffe82bc70fafa34961",
-  "seconds": 3.84
+  "sha256": "bbacefc213a3d71b54eb3f4783a20140eae64777760d89ab3ac4461aad4f78ba",
+  "seconds": 4.258
  }
 }

@@ -18,7 +18,7 @@ function power(base, exp, x, y, size, col, a = 1) {
   text(exp, x - (bw + ew) / 2 + bw, y - size * .55, { size: size * .55, color: col, font: MONO, align: 'left', alpha: a });
 }
 function duel(t, d, idx) {
-  const th = d.th, left = 3 - (t - th), a = show(t, d.t), rev = t >= d.a;
+  const th = d.th, len = d.a - d.th - .35, left = len - (t - th), a = show(t, d.t), rev = t >= d.a;
   const lc = rev ? (d.win === 'l' ? G : '#777') : B, rc = rev ? (d.win === 'r' ? G : '#777') : Y;
   ctx.save(); ctx.globalAlpha *= a;
   text(`DUEL ${idx + 1} / 3`, 540, 292, { size: 56, color: Y, glow: Y, glowBlur: 14 });
@@ -30,7 +30,7 @@ function duel(t, d, idx) {
   text('VS', 540, 600, { size: 60, color: '#fff', alpha: .7 });
   if (t >= th && t < d.a) {
     ctx.strokeStyle = '#333'; ctx.lineWidth = 16; ctx.beginPath(); ctx.arc(540, 960, 90, 0, 7); ctx.stroke();
-    const col = left > 1 ? Y : R; ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 18; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(540, 960, 90, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * clamp(left / 3)); ctx.stroke(); ctx.shadowBlur = 0;
+    const col = left > 1 ? Y : R; ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 18; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(540, 960, 90, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * clamp(left / len)); ctx.stroke(); ctx.shadowBlur = 0;
     text(String(Math.max(1, Math.ceil(left))), 540, 968, { size: 110, color: col, font: MONO });
   }
   if (rev) {

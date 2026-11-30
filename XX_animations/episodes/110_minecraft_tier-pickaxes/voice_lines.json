@@ -1,58 +1,58 @@
 {
  "p0": {
   "text": "Ranking every pickaxe, from S to F.",
-  "voice": "sunny",
+  "voice": "spark",
   "speed": 1.0,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0db5966216658d9e00afeb",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/42b778d308292b9f01c1e91d899539ef_speech-2026-11-30T17-42-45-631Z.mp3",
+  "file_id": "6b0dc02c15c1610f1dd96966",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e2e797f9cde61911a07aab9656866eb7_speech-2026-11-30T18-27-54-752Z.mp3",
   "file": "audio/voice/p0.mp3",
-  "sha256": "2517ba94d0878a0e03d25af555a9dd439fcf989a832bef2d097df93db2fbeb51",
-  "seconds": 2.508
+  "sha256": "bc4eda2602e9037811d0ef1c794d3eeb0fa6650cba36f66b7110f03821987c32",
+  "seconds": 2.403
  },
  "p1": {
   "text": "Netherite: two thousand blocks and it survives lava. S tier.",
-  "voice": "sunny",
+  "voice": "spark",
   "speed": 1.0,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0db59a1c92a5befb4e25a1",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b3eff3a9dd6140e640f8a6de346426c0_speech-2026-11-30T17-42-48-365Z.mp3",
+  "file_id": "6b0dc02e8276329dace92cbb",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5ba95650a305ca198a99b381d7a73b4b_speech-2026-11-30T18-27-57-725Z.mp3",
   "file": "audio/voice/p1.mp3",
-  "sha256": "4d783ff0a3d6bff0564ab84023daa6a8f6960a7fc9494237aab7f06d6aeb7118",
-  "seconds": 3.84
+  "sha256": "77c9962e39bc4c95f371ba8cbab31d8bb128cb2f80bec5c89ee9e388c792e090",
+  "seconds": 4.624
  },
  "p2": {
   "text": "Diamond: fifteen hundred blocks. A tier.",
-  "voice": "sunny",
+  "voice": "spark",
   "speed": 1.0,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0db59d2fd084d8087493b3",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8516365271a5e2fe3567b21f197698f3_speech-2026-11-30T17-42-52-264Z.mp3",
+  "file_id": "6b0dc031ea91977bdb33d34b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/89d86bc5f1e7c6e7f83f57b7abba4158_speech-2026-11-30T18-28-00-046Z.mp3",
   "file": "audio/voice/p2.mp3",
-  "sha256": "230320c4c65bb328d5eb2bd42809651f92177cffe92437943126a11e77cf843d",
-  "seconds": 2.586
+  "sha256": "344a3f98b84cc68d1547070f548f08c2b14d7fdaf86cb2882be6133ccea3fffd",
+  "seconds": 2.743
  },
  "p3": {
   "text": "Iron: two hundred fifty blocks. B tier. Stone and wood are C and D.",
-  "voice": "sunny",
+  "voice": "spark",
   "speed": 1.0,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0db59f4a21e0801e7fda68",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a29d9987e959e4406d18bccf8a9d68a4_speech-2026-11-30T17-42-54-913Z.mp3",
+  "file_id": "6b0dc0350f4f9453f4ee0b15",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ea7a69caef766180127c2bd1d011598f_speech-2026-11-30T18-28-03-359Z.mp3",
   "file": "audio/voice/p3.mp3",
-  "sha256": "8b41b49c606139c0701d79cdeabefdf15628ec4f181be0b21c2558bc9586b07e",
-  "seconds": 4.911
+  "sha256": "e7e949d46f1b4732ba95af99531de04d0376af76c82114a301fe9acb3229a6ab",
+  "seconds": 4.676
  },
  "p4": {
   "text": "Gold is the fastest of all, but it breaks after thirty-two blocks. F tier!",
-  "voice": "sunny",
+  "voice": "spark",
   "speed": 1.0,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0db5a303ab3630e568785a",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1476b1ae7c2862be9b4aac3fd13805e5_speech-2026-11-30T17-42-58-500Z.mp3",
+  "file_id": "6b0dc038230a8f0fd0e71d0b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0a9fa54bd829f4d24238a090103ae3d3_speech-2026-11-30T18-28-06-744Z.mp3",
   "file": "audio/voice/p4.mp3",
-  "sha256": "0d8838a1d67773dd7bb67d8af004a83e129bbedd6ee3d6cc278533ec3f0c25b0",
-  "seconds": 4.859
+  "sha256": "22d836e9b768a4ddd5d9bc6ac03e041b2640bc73fe3c095eb8b1d5deccaa9ea1",
+  "seconds": 5.146
  },
  "p5": {
   "text": "But gold is my favorite!",
@@ -67,13 +67,13 @@
  },
  "p6": {
   "text": "Agree? Hit like. Disagree? Comment your own tier list, and subscribe for the next ranking!",
-  "voice": "sunny",
+  "voice": "spark",
   "speed": 1.0,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0db5aa5bf7fdd1b4605b69",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a9dc76ee9d153b715e19eb7903b92406_speech-2026-11-30T17-43-05-825Z.mp3",
+  "file_id": "6b0dc03a778b7e126044ddf4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/333b86476fe79226f0859f45beb08452_speech-2026-11-30T18-28-09-820Z.mp3",
   "file": "audio/voice/p6.mp3",
-  "sha256": "4f9cc7ec2f92cacaf6c8bfb8845e51cf746f9c5fea9a8f196f4bc9d7d14fd50b",
-  "seconds": 5.46
+  "sha256": "447346929044e03d1b1a0297b1d458901b2ca465f81f601da0f5be8b85230914",
+  "seconds": 5.878
  }
 }

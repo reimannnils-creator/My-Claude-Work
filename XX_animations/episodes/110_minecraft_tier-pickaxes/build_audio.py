@@ -17,8 +17,8 @@ SEQ = [{"id": "open", "pause": 0.15}] + [{"id": f"p{i}", "voice": f"voice/p{i}.m
 cues, total, clips = A.build_timeline(HERE, SEQ)
 st = {k: v["start"] for k, v in cues.items()}
 P = lambda cid, i, side: cues[cid]["pauses"][i][side]   # noqa: E731
-E = dict(S=st["p1"] + 0.55, A=st["p2"] + 0.7, B=st["p3"] + 0.65, C=st["p3"] + 3.3, D=st["p3"] + 4.0, speed=st["p4"] + 0.1, F=st["p4"] + 1.7, brk=st["p4"] + 3.5,
-         fav=st["p5"], like=st["p6"] + 0.75, cmt=st["p6"] + 1.5, sub=st["p6"] + 3.5)
+E = dict(S=st["p1"] + 0.55, A=st["p2"] + 0.7, B=st["p3"] + 0.65, C=P("p3", 2, 1) + 0.25, D=P("p3", 2, 1) + 0.95, speed=st["p4"] + 0.1, F=st["p4"] + 1.6, brk=P("p4", 0, 0),
+         fav=st["p5"], like=P("p6", 0, 1), cmt=P("p6", 2, 1), sub=st["p6"] + 4.0)
 A.write_timeline(HERE, cues, total, E)
 mx = A.Mixer(total)
 mx.add_voice(clips)

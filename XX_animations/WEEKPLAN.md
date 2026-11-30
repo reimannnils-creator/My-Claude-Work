@@ -34,6 +34,7 @@
 - debate: 0^0, is 0 even?, 1 ÷ 0
 
 ## 3b. Stand und Ergänzungen vom Mo 30.11. (Inhaber-Wünsche)
+* **Stimmen:** ab sofort nur männliche Erzähler (ElevenLabs über Claude Hub): Minecraft `spark`, Mathe `storm`; siehe `RULES.md`.
 * **Mo 30.11. erledigt:** erst um 18 Uhr gestartet; 106 Glas (19:00), 108 1089-Trick (19:30), 107 Eis (20:00) eingeplant, Videos mit dem neuen, hochwertigeren Render ausgetauscht.
 * **Di 01.12. schon eingeplant:** 109 (8÷2(2+2)) um 15:00, **110 Pickaxe-Tier-Liste** um 16:30 (neues Format), **111 Which is bigger?** um 17:30 (neues Format).
 * **Hashtags:** drei Sets im Wechsel (siehe `youtube/HASHTAGS.md`), Auswertung am So 06.12.

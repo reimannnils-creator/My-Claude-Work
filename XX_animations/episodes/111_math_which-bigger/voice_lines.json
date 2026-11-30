@@ -1,90 +1,90 @@
 {
  "w0": {
   "text": "Which is bigger? Three seconds each. Go!",
-  "voice": "river",
+  "voice": "storm",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0db5ad5ad0d3c7fcdc694a",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fa648aa96c990c4e79ed0321c3a4adb8_speech-2026-11-30T17-43-08-902Z.mp3",
+  "file_id": "6b0dc03d7c4b4b4ce41c796b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fe592a0f859a59d8791fbbccae968ae6_speech-2026-11-30T18-28-12-282Z.mp3",
   "file": "audio/voice/w0.mp3",
-  "sha256": "5d710098f521aa2589022649e18b0d83d904e758fcb398512bc69275fe364eb9",
-  "seconds": 2.325
+  "sha256": "cdbb737e66a4af47fedb0009ee8e463273198dc458aa9dd03e6fefe613560152",
+  "seconds": 3.239
  },
  "w1": {
   "text": "Three to the power of four, or four to the power of three?",
-  "voice": "river",
+  "voice": "storm",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0db5b1c80b78993ae0b28c",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4074657968a826189484d04c244cc2a0_speech-2026-11-30T17-43-12-122Z.mp3",
+  "file_id": "6b0dc040f1802dae55be811b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/21fe934ecfefe002906333e88098bc80_speech-2026-11-30T18-28-15-230Z.mp3",
   "file": "audio/voice/w1.mp3",
-  "sha256": "d4b8437e17f1b3bc287efbef59f62dcbd58861bfbe6ad37b616cf541e075d965",
-  "seconds": 3.161
+  "sha256": "c74972561c1947907be776fbc0161867356a91141774d8054151b04980bd631c",
+  "seconds": 4.127
  },
  "w2": {
   "text": "Eighty-one beats sixty-four.",
-  "voice": "river",
+  "voice": "storm",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0db5b47c66c5d9b930fcf9",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/43a408da183d571e6db83efe0677dd10_speech-2026-11-30T17-43-14-879Z.mp3",
+  "file_id": "6b0dc0437b105ff4212b0398",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8e98775ead49f2c40449ddb2afeba342_speech-2026-11-30T18-28-18-225Z.mp3",
   "file": "audio/voice/w2.mp3",
-  "sha256": "946b564f2c9c4d97637c4418119b53040108429816cbada1cdd49db8ea57516c",
-  "seconds": 1.698
+  "sha256": "86df5294064355d6155280ea4af306f44076ec79bd87e8fae8d24b9bca3d5219",
+  "seconds": 2.09
  },
  "w3": {
   "text": "Next: two to the power of one hundred, or one hundred to the power of ten?",
-  "voice": "river",
+  "voice": "storm",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0db5b8a17fa636efc32e0e",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/96f518dd19d1f34393bb35150de78639_speech-2026-11-30T17-43-18-720Z.mp3",
+  "file_id": "6b0dc047f4363dd0dbe0aed3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0016da8b6fb278ee5d9b4b5e7d31b4c1_speech-2026-11-30T18-28-21-689Z.mp3",
   "file": "audio/voice/w3.mp3",
-  "sha256": "76d89a36e1dbb8d16564d4ea8f2da6aac289cbe82ba993d9403b020ceb5cb20a",
-  "seconds": 4.493
+  "sha256": "df14298223edec8217635a3d9066e3ec96696a7774f01d197186c462b615f63d",
+  "seconds": 6.348
  },
  "w4": {
   "text": "Two to the hundred wins, by more than ten billion times.",
-  "voice": "river",
+  "voice": "storm",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0db5bb81cf5836262537ae",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/aa06dd5f19225300fcced28b2f649080_speech-2026-11-30T17-43-22-863Z.mp3",
+  "file_id": "6b0dc0492b7942d1e178c3f6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9eb3bc3241d5525d24249f5aaf849842_speech-2026-11-30T18-28-24-480Z.mp3",
   "file": "audio/voice/w4.mp3",
-  "sha256": "3ce965bf64332832fe258ca013612c584d4bb1626d357ec11813cf2f4184daf9",
-  "seconds": 3.004
+  "sha256": "90a6bf8e7b007c2358d60465579205dc0ee7257dd35214f91c9b66359557e842",
+  "seconds": 4.258
  },
  "w5": {
   "text": "Last one: e to the power of pi, or pi to the power of e?",
-  "voice": "river",
+  "voice": "storm",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0db5bfdd23f58bacbd8d00",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8944b3aa2ff439f96f1b514c2883fd3d_speech-2026-11-30T17-43-26-144Z.mp3",
+  "file_id": "6b0dc04d19e661fb5fc3ce06",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e5a3ca884632fa98127446f63c8cd596_speech-2026-11-30T18-28-27-768Z.mp3",
   "file": "audio/voice/w5.mp3",
-  "sha256": "7b9c7173d00c9d2629da3a5b1a9c9032898f37732cbe3d0627d2a7530baaf08c",
-  "seconds": 3.344
+  "sha256": "84a2b4105995ba5218c8bcfd2eb810737371e0be4acabb57787317cc844fb694",
+  "seconds": 5.669
  },
  "w6": {
   "text": "E to the pi is twenty-three point one four. Pi to the e is only twenty-two point four six.",
-  "voice": "river",
+  "voice": "storm",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0db5c2dd2a0bfe807e985f",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6b29df472322839dbb0661bb19577f21_speech-2026-11-30T17-43-29-063Z.mp3",
+  "file_id": "6b0dc050a363324567d6da7d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f3010c222a5f3ec52228552ff7867e82_speech-2026-11-30T18-28-31-433Z.mp3",
   "file": "audio/voice/w6.mp3",
-  "sha256": "040a3bea77081b160a3a26ffe6aa696c50c006e3132f955ebcdac0f36ef9846a",
-  "seconds": 5.851
+  "sha256": "a2c4eba12e903f3496e0a26773adcfcb12c74b6e9e51854287f3e22fbfc5a34d",
+  "seconds": 7.367
  },
  "w7": {
   "text": "How many did you get right? Comment your score!",
-  "voice": "river",
+  "voice": "storm",
   "speed": 0.97,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0db5c582c2973a8676ae1d",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fdc8409f26c2becdb220cefc7b2cd562_speech-2026-11-30T17-43-32-343Z.mp3",
+  "file_id": "6b0dc053b17bd87017a3f36e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b63da03b0c81e948d129978792584151_speech-2026-11-30T18-28-34-035Z.mp3",
   "file": "audio/voice/w7.mp3",
-  "sha256": "3f3fc50301d6422db01f77d570332c61986dfc99d7b2dbe14edf4f66db23eefc",
-  "seconds": 2.325
+  "sha256": "5d1d5ca2045396f6b8014128f06f6177052f9a55b42ed66d12021d443bc76a34",
+  "seconds": 3.056
  }
 }

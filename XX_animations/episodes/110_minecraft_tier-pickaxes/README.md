@@ -4,3 +4,4 @@ New format (tier list): board S-F, pickaxe icons slide into the rows with their 
 
 Facts: Java durabilities of the pickaxes; golden tools have the highest mining speed (12) but the lowest durability.
 Rebuild: `./make.sh 110_minecraft_tier-pickaxes`. Scheduled via Zernio: Tue 01.12. 16:30. Rendered with the upgraded encoder (crf 14, preset slow, tune animation, bt709).
+Voices (30.11., owner: no female narrator): spark (narrator) + honey (stickman). Narrator voices measured by pitch: spark 136 Hz, storm 142 Hz.

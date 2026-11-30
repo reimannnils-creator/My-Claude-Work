@@ -19,8 +19,8 @@ SEQ = [{"id": "open", "pause": 0.15}, {"id": "e0", "voice": "voice/e0.mp3", "gap
 cues, total, clips = A.build_timeline(HERE, SEQ)
 at = lambda cid, off: cues[cid]["start"] + off   # noqa: E731
 P = lambda cid, i, side: cues[cid]["pauses"][i][side]   # noqa: E731
-E = dict(count0=cues["count"]["start"] + 0.05, up=at("e1", 0.0), br=at("e2", 0.1), br4=P("e2", 0, 1) + 0.2, ltr=at("e3", 0.1), div=at("e3", 1.0), r16=at("e3", 3.2),
-         calc=at("e4", 0.1), one=P("e4", 0, 1) + 0.3, team=at("e5", 0.1), like=P("e5", 1, 1))
+E = dict(count0=cues["count"]["start"] + 0.05, up=at("e1", 0.0), br=at("e2", 0.1), br4=P("e2", 0, 1) + 0.2, ltr=at("e3", 0.1), div=P("e3", 0, 1) + 1.0, r16=P("e3", 2, 1),
+         calc=at("e4", 0.1), one=P("e4", 0, 1) + 0.3, team=at("e5", 0.1), like=P("e5", 2, 1))
 A.write_timeline(HERE, cues, total, E)
 mx = A.Mixer(total)
 mx.add_voice(clips)
