@@ -251,7 +251,7 @@ import SwiftUI
                 }
                 if e.boostMinutes > 0 {
                     HStack(spacing: 6) {
-                        ArtIcon.il("bolt", 28)
+                        ArtIcon.il("boost", 28)
                         Text("×1,5 XP · \(e.boostMinutes) Min.").bvFont(17, .black).foregroundStyle(Theme.purple)
                     }
                 }

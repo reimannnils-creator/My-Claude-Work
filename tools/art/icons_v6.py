@@ -178,15 +178,32 @@ I['freeze'] = [F(rpoly([(50, 4), (90, 28), (90, 72), (50, 96), (10, 72), (10, 28
                S('M50 22V78', W, 6), S('M26 36L74 64', W, 6), S('M74 36L26 64', W, 6)]
 
 
-# Lichtglas (Lichtstrahl-Boost ×1,5): Glas #ECD0FF, Holzdeckel, Lila-Licht mit Blasen und goldenem Blitz
-I['jar'] = [F(rrect(20, 28, 60, 66, 20), '#ECD0FF'),
-            F(rpoly([(24, 52), (76, 52), (78, 74), (66, 90), (34, 90), (22, 74)], [6, 6, 10, 12, 12, 10]), '#C27FF2'),
-            F(rpoly([(24, 52), (76, 52), (77, 60), (23, 60)], [6, 6, 2, 2]), '#E4BDFF'),
-            F(circle(36, 72, 3.5), '#E4BDFF'), F(circle(64, 80, 2.8), '#E4BDFF'), F(circle(58, 66, 2.2), '#E4BDFF'),
-            F(rpoly([(54, 58), (40, 76), (50, 76), (45, 88), (61, 70), (51, 70)], [2, 2, 1, 2, 2, 1]), '#FFC800'),
-            F(rrect(28, 18, 44, 14, 5), '#ECD0FF'),
-            F(rrect(24, 6, 52, 16, 7), '#A56644'), F(rpoly([(24, 14), (76, 14), (76, 15), (70, 22), (30, 22), (24, 15)], [0, 0, 7, 4, 4, 7]), '#8E5536'),
-            F(rrect(27, 33, 7, 15, 3.5), '#FFFFFF')]
+# Lichtglas (Lichtstrahl-Boost ×1,5), v2: bauchiges Glas mit Hals und Korken, leuchtendes Lila mit Glühwürmchen
+# und goldenem Blitz, Glanzlichter, zwei Funkeln außen. Flach: je Farbe höchstens eine dunklere Stufe, keine Transparenz.
+JAR_BODY = [(30, 32), (70, 32), (80, 44), (88, 64), (84, 84), (70, 95), (30, 95), (16, 84), (12, 64), (20, 44)]
+LIQ = [(20, 60), (80, 60), (84, 72), (80, 85), (69, 92), (31, 92), (20, 85), (16, 72)]
+I['jar'] = [
+    F(blob(JAR_BODY, 1.0), '#ECD0FF'),                                                                   # Glas
+    F(blob([(64, 33), (74, 38), (84, 54), (87, 72), (80, 88), (68, 95), (62, 94), (72, 82), (76, 64), (72, 46)], 1.0), '#DFBDFB'),
+    F(blob(LIQ, 1.0), '#C27FF2'),                                                                         # Licht-Flüssigkeit
+    F(blob([(66, 61), (79, 61), (83, 73), (79, 85), (68, 91), (62, 90), (71, 80), (73, 69)], 1.0), '#A568CC'),
+    F(pill(50, 60, 62, 6), '#E4BDFF'),                                                                   # Oberfläche
+    F(circle(29, 77, 4.6), '#FFE98A'), F(circle(29, 77, 2.2), '#FFC800'),                                # Glühwürmchen
+    F(circle(72, 70, 4), '#FFE98A'), F(circle(72, 70, 1.9), '#FFC800'),
+    F(circle(62, 87, 3.4), '#FFE98A'), F(circle(62, 87, 1.6), '#FFC800'),
+    F(rpoly([(55, 61), (38, 79), (49, 79), (44, 91), (62, 72), (51, 72)], [2, 2, 1, 2, 2, 1]), '#FFC800'),  # Blitz
+    F(rpoly([(51, 72), (62, 72), (44, 91), (49, 79)], [1, 2, 2, 1]), '#E7A601'),
+    F(rrect(29, 23, 42, 12, 6), '#D7B4F5'),                                                              # Hals-Ring
+    F(rrect(33, 7, 34, 18, 6), '#A56644'), F(rrect(33, 7, 34, 7, 3.5), '#C98A5E'),                       # Korken
+    F(blob([(20, 52), (26, 42), (30, 44), (26, 56), (24, 70), (19, 68)], 1.0), '#FFFFFF'),                # Glanz
+    F(star4(88, 22, 8), '#FFC800'), F(star4(10, 30, 5.5), '#FFC800')]
+
+# Booster-Abzeichen (×1,5 XP) für Belohnungs-Zeilen: lila Medaille mit goldenem Blitz und Funkeln
+I['boost'] = [
+    F(circle(50, 53, 42), '#5B33A7'), F(circle(50, 50, 42), '#8554C7'), F(circle(50, 50, 33), '#9562D1'),
+    F(rpoly([(58, 18), (30, 56), (48, 56), (40, 84), (72, 44), (54, 44)], [4, 4, 2, 4, 4, 2]), '#FFC800'),
+    F(rpoly([(54, 44), (72, 44), (40, 84), (48, 56)], [2, 4, 4, 2]), '#E7A601'),
+    F(star4(78, 74, 8), '#FFFFFF'), F(star4(22, 74, 5), '#E4BDFF')]
 
 I['profile'] = []   # wird aus piks-face.svg übernommen (siehe main)
 I['piks'] = []

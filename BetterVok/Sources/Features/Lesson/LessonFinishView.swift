@@ -115,7 +115,7 @@ import SwiftUI
                     }
                     if store.lastLessonBoosted && result.xp > 0 {
                         HStack(spacing: Space.xs) {
-                            ArtIcon.il("bolt", 30)
+                            ArtIcon.il("boost", 30)
                             Text("Lichtstrahl: deine XP zählten ×1,5").bvFont(16, .heavy).foregroundStyle(Theme.goldInk)
                             Spacer()
                         }

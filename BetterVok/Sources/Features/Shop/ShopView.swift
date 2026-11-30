@@ -66,7 +66,14 @@ import SwiftUI
             HStack(alignment: .top, spacing: 14) {
                 ZStack {
                     RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(id == "freeze" ? Theme.blueL : Theme.purpleL)
-                    MascotView(kind: kind, mood: bought == id ? .cheer : .idle, width: 64)
+                    if id == "boost" {
+                        // Lichtstrahl: das Lichtglas statt einer Figur, wackelt nach dem Kauf
+                        ArtIcon.il("jar", 70)
+                            .rotationEffect(.degrees(bought == id ? 8 : 0))
+                            .animation(.spring(response: 0.3, dampingFraction: 0.3), value: bought)
+                    } else {
+                        MascotView(kind: kind, mood: bought == id ? .cheer : .idle, width: 64)
+                    }
                 }
                 .frame(width: 84, height: 84)
                 VStack(alignment: .leading, spacing: 4) {
