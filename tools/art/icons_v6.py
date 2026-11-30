@@ -244,18 +244,21 @@ I['xp'] = [F(circle(50, 54, 42), '#CD7900'), F(circle(50, 50, 42), '#FFB100'), F
            F(rpoly([(54, 44), (70, 44), (41, 81), (48, 55)], [2, 4, 4, 2]), '#FBE56D'),
            F(star4(77, 25, 7), '#FFFFFF')]
 
-# XP-Münzen zum Einsetzen (lila Rand wie das Booster-Abzeichen, Innenfarbe nach Seltenheit; die Zahl setzt die App darüber)
-COINS = {'15': ('#B593EE', '#9562D1'), '2': ('#1CB0F6', '#1899D6'), '3': ('#FFC800', '#E7A601'), '5': ('#FF4B4B', '#EA2B2B')}
-for _k, (_face, _faceD) in COINS.items():
-    _out = []
-    if _k == '5':   # legendär: goldener Strahlenkranz hinter der Münze
-        _pts = [(50 + (49 if _j % 2 == 0 else 41) * math.cos(math.radians(_j * 15 - 90)), 50 + (49 if _j % 2 == 0 else 41) * math.sin(math.radians(_j * 15 - 90))) for _j in range(24)]
-        _out.append(F(rpoly(_pts, [2.5 if _j % 2 == 0 else 1 for _j in range(24)]), '#FFC800'))
-    _out += [F(circle(50, 54, 40), '#5B33A7'), F(circle(50, 50, 40), '#8554C7'), F(circle(50, 52, 31), _faceD), F(circle(50, 50, 31), _face),
-             F(blob([(25, 44), (29, 33), (38, 25), (35, 31), (30, 38), (28, 47)], 1.0), '#FFFFFF')]
-    if _k in ('3', '5'):
-        _out += [F(star4(86, 14, 9), '#FFC800' if _k == '3' else '#84D8FF'), F(star4(13, 86, 6), '#FFC800' if _k == '3' else '#84D8FF')]
-    I['coin-' + _k] = _out
+# XP-Münzen zum Einsetzen: echte Münzform (Rand lila, sichtbare Münzkante unten, eingeprägter Innenring), Blitz in der Mitte
+# mit Prägeschatten; Innenfarbe nach Seltenheit. Keine Sterne. Den Wert zeigt die App als Etikett unter der Münze.
+COINS = {'15': ('#B593EE', '#9562D1', '#D7C2F7'), '2': ('#1CB0F6', '#1899D6', '#84D8FF'),
+         '3': ('#FFC800', '#E7A601', '#FBE56D'), '5': ('#FF4B4B', '#EA2B2B', '#FF9A9A')}
+for _k, (_face, _faceD, _faceL) in COINS.items():
+    I['coin-' + _k] = [
+        F(rrect(10, 46, 80, 14, 0), '#4A2A8C'), F(circle(50, 58, 40), '#4A2A8C'),        # Münzkante (Dicke)
+        F(circle(50, 50, 40), '#8554C7'),                                                 # Rand
+        F(circle(50, 50, 33), '#5B33A7'),                                                 # Prägekante innen
+        F(circle(50, 52, 31), _faceD), F(circle(50, 51, 30), _face),                      # Fläche
+        F(circle(50, 51, 25), _faceD), F(circle(50, 52, 23.5), _face),                    # eingeprägter Innenring
+        F(rpoly([(59.1, 22.4), (33.1, 56.2), (48.7, 56.2), (40.9, 82.2), (69.5, 44.5), (53.9, 44.5)], [3, 3, 1.5, 3, 3, 1.5]), _faceD),   # Prägeschatten
+        F(rpoly([(56.5, 19.8), (30.5, 53.6), (46.1, 53.6), (38.3, 79.6), (66.9, 41.9), (51.3, 41.9)], [3, 3, 1.5, 3, 3, 1.5]), '#FFFFFF'),
+        F(rpoly([(51.3, 41.9), (66.9, 41.9), (38.3, 79.6), (46.1, 53.6)], [1.5, 3, 3, 1.5]), _faceL),                        # Blitz Schattenseite
+        F(blob([(21, 42), (26, 30), (36, 21), (32, 28), (27, 36), (24, 46)], 1.0), '#A98AE0')]                # Glanz am Rand
 
 I['profile'] = []   # wird aus piks-face.svg übernommen (siehe main)
 I['piks'] = []

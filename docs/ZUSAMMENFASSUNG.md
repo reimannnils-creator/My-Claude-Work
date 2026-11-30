@@ -347,7 +347,7 @@ haben gültige Parameter (eigenes Prüfskript).
    (`il-jar`). Gilt für Feier, Truhe, lila Leiste (nach Restzeit) und Banner am Weg.
 
 ### 17.4 XP-Münzen zum Einsetzen (30.11.2026 abends)
-1. Münzen mit lila Rand, Wert in der Mitte: **×1,5 (oft, 60 %)**, **×2 (normal, 28 %)**, **×3 (selten, 10 %)**, **×5 (legendär, 2 %)**
+1. Münzen mit lila Rand, Münzkante und Blitz in der Mitte (ohne Sterne), Wert als Etikett unten: **×1,5 (oft, 60 %)**, **×2 (normal, 28 %)**, **×3 (selten, 10 %)**, **×5 (legendär, 2 %)**
    (`Domain/Coins.swift`, Bilder `il-coin-15/2/3/5.svg`, Übersicht `docs/v6_bilder/xp_muenzen.png`).
 2. **Bekommen:** aus Truhen – Waldtruhe 25 %, selten 50 %, episch 80 %, Mega immer; der Wert wird nach den Gewichten gezogen.
    Die Truhe zeigt die gefundene Münze.

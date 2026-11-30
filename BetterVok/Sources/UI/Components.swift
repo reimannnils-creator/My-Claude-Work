@@ -552,23 +552,36 @@ extension View {
     }
 }
 
-/// XP-Münze zum Einsetzen: lila Rand, Innenfarbe nach Seltenheit, Wert („×2“) groß in Weiß darüber.
+/// XP-Münze zum Einsetzen: echte Münze (lila Rand, Kante, Blitz in der Mitte), Innenfarbe nach Seltenheit;
+/// der Wert („×2“) steht als kleines Etikett unten auf der Münzkante.
 @MainActor struct CoinView: View {
     let coin: XPCoin
     var size: CGFloat = 44
 
-    var body: some View {
-        ZStack {
-            ArtIcon.il("coin-" + String(coin.rawValue.dropFirst()), size)
-            Text(coin.label)
-                .font(BVFonts.font(BVFonts.text(.black), size: size * 0.3, fallback: .black))
-                .foregroundStyle(.white)
-                .shadow(color: Color(hex: 0x3B1F7A).opacity(0.45), radius: 0, x: 0, y: max(1, size * 0.03))
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .frame(width: size * 0.56)
+    private var tag: Color {
+        switch coin {
+        case .x15: return Theme.purple
+        case .x2: return Theme.blueD
+        case .x3: return Theme.goldD
+        case .x5: return Theme.redD
         }
-        .frame(width: size, height: size)
+    }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            ArtIcon.il("coin-" + String(coin.rawValue.dropFirst()), size)
+                .frame(width: size, height: size)
+                .frame(maxHeight: .infinity, alignment: .top)
+            Text(coin.label)
+                .font(BVFonts.font(BVFonts.text(.black), size: max(9, size * 0.24), fallback: .black))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, size * 0.1).padding(.vertical, size * 0.02)
+                .background(Capsule().fill(tag))
+                .overlay(Capsule().strokeBorder(Color.white, lineWidth: max(1.5, size * 0.04)))
+        }
+        .frame(width: size, height: size * 1.12)
         .accessibilityElement()
         .accessibilityLabel("XP-Münze \(coin.label), \(coin.rarityName)")
     }
