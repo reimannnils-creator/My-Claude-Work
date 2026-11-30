@@ -1,4 +1,4 @@
-# Wochenplan 30.11.–06.12.2026: Ziel 550 Abonnenten (500 = Netherite-Short)
+# Wochenplan 30.11.–06.12.2026: Zwischenziel 520 Abonnenten / 190.000 Aufrufe (Gesamtziel: `PLAN_BIS_SILVESTER.md`, 660 Abos und 1 Mio Aufrufe bis 31.12.)
 
 **So wird er benutzt:** Der Inhaber schreibt `do this day`. Dann den Tag unten abarbeiten, `youtube/WEEK_LOG.md` ergänzen, committen, pushen, kurz auf Deutsch berichten. Alle Regeln aus `RULES.md` gelten (keine Agenten, nichts ohne Plan hochladen, keine KI-Erwähnung, Schlüssel nie committen). Uploads laufen über **Zernio** (`youtube/zernio_upload.py`, Schlüssel in `youtube/.env`, bei neuem Container aus dem Inhaber-Schlüssel neu anlegen).
 
