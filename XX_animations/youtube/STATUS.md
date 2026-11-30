@@ -1,6 +1,6 @@
 # Upload-Status (Stand 24.11.2026 ca. 16:00, aus Zernio abgerufen)
 
-Kanal @xx_animations: **433 Abonnenten**, 139187 Aufrufe, 88 Videos (29.11. 17 Uhr). Keine fertigen normalen Shorts mehr im Lager, siehe WEEKPLAN.md.
+Kanal @xx_animations: **444 Abonnenten**, 142850 Aufrufe, 90 Videos (30.11. 18 Uhr). Keine fertigen normalen Shorts mehr im Lager, siehe WEEKPLAN.md.
 
 ## Tagesplan (Hauptprodukt)
 Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr (Europe/Berlin), per `zernio_upload.py` (siehe RULES.md).
@@ -104,5 +104,5 @@ Doppelt geplante Posts (09, 10, 11, 12 waren schon am 01.11. veröffentlicht) f�
 | 2026-10-29 | 2535 | 25 | 7 | Never Ding straight down! |
 | 2026-10-29 | 8732 | 396 | 26 | My First Video! Pleeeeease sub |
 
-## Fertig produziert, noch nicht hochgeladen (29.11.)
-`106_minecraft_glass`, `107_minecraft_ice`, `108_math_1089-trick`, `109_math_8-div-2`: für Mo 30.11. 15:00 / 16:00 / 16:30 / 17:30 vorgesehen (WEEKPLAN.md).
+## Eingeplant (30.11.)
+Mo 30.11.: 19:00 `106_minecraft_glass`, 19:30 `108_math_1089-trick`, 20:00 `107_minecraft_ice`. Di 01.12.: 15:00 `109_math_8-div-2`, 16:30 `110_minecraft_tier-pickaxes`, 17:30 `111_math_which-bigger`.

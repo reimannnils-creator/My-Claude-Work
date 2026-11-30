@@ -79,6 +79,8 @@ ROWS = [
     ("107_minecraft_ice", "POV: you mine ice #minecraftanimation", "Ice only stays ice with Silk Touch - otherwise it melts into water. Hit like if this happened to you! Which block should he try next? Comment below!", "ice,silk touch,water,mining,fail,funny,stickman", MC),
     ("108_math_1089-trick", "The 1089 trick: every number ends at 1089! (Math)", "Pick a 3-digit number (first and last digit differ by 2+), reverse it, subtract the smaller from the bigger, reverse the result and add: you always get 1089! Which number did you pick? Comment it, and subscribe for more tricks!", "1089 trick,math trick,mental math,magic number,math puzzle,brain teaser", EDU),
     ("109_math_8-div-2", "8 ÷ 2(2+2) = ? Solve it in 5 seconds! (Math)", "Left to right (division and multiplication have the same rank): 8 ÷ 2 × 4 = 16. Some calculators glue 2(2+2) together and say 1. Team 16 or team 1? Comment below, and like if you were right!", "order of operations,math puzzle,viral math problem,8\u00f72(2+2),pemdas,brain teaser", EDU),
+    ("110_minecraft_tier-pickaxes", "Ranking EVERY pickaxe: S to F tier list (Minecraft)", "Netherite 2031 blocks, diamond 1561, iron 250, stone 131, wood 59 - and gold is the fastest but breaks after 32 blocks. Do you agree with the tier list? Like if yes, comment your own, and subscribe for the next ranking!", "tier list,pickaxe,minecraft tier list,netherite pickaxe,durability,ranking,minecraft facts", MC),
+    ("111_math_which-bigger", "Which is bigger? 3 quick math duels (can you get 3/3?)", "3^4 or 4^3? 2^100 or 100^10? e^pi or pi^e? Three seconds each! Comment your score, and subscribe for more duels!", "which is bigger,math quiz,exponents,pi,euler's number,math challenge,brain teaser", EDU),
  ("45_math_point-one-plus-point-two", "Math! 0.1 + 0.2 is not 0.3", "Why computers answer 0.30000000000000004.", "floating point,binary,programming", EDU),
 ]
 COMMENT_EPS = {r[0] for r in ROWS if "_comment-" in r[0]}
@@ -107,6 +109,21 @@ def longform(ep, cat):
     return [ep, title[:100], desc, tags, cat, comment]
 
 
+# Hashtag experiment (owner wish 30.11.): from episode 106 on the description hashtags rotate through three sets per
+# category (episode number mod 3) so the views can be compared per set (see HASHTAGS.md). Older episodes keep the old line.
+HASHTAG_SETS = {
+    MC: ["#shorts #minecrafttips #minecraftfacts", "#shorts #minecraft #stickman #minecrafthumor", "#shorts #minecraftshorts #gamingfails #minecraftmemes"],
+    EDU: ["#shorts #mathtrick #mentalmath", "#shorts #mathpuzzle #brainteaser", "#shorts #mindblown #mathfacts #learnsomethingnew"],
+}
+
+
+def hashtags(ep, cat):
+    n = int(ep.split("_")[0])
+    if n < 106:
+        return "#shorts #" + ("minecraft" if cat == MC else "math")
+    return HASHTAG_SETS[cat][n % 3]
+
+
 with open(HERE / "plan.csv", "w", newline="", encoding="utf-8") as f:
     w = csv.writer(f)
     w.writerow(["episode", "title", "description", "tags", "category", "first_comment"])
@@ -114,7 +131,7 @@ with open(HERE / "plan.csv", "w", newline="", encoding="utf-8") as f:
         tags = (TAGS_MC if cat == MC else TAGS_MA) + "," + extra
         if ep in COMMENT_EPS:
             title = title
-        w.writerow([ep, title[:100], desc + "\n\nMore animations every day - follow for more!\n#shorts #" + ("minecraft" if cat == MC else "math"), tags, cat, ""])
+        w.writerow([ep, title[:100], desc + "\n\nMore animations every day - follow for more!\n" + hashtags(ep, cat), tags, cat, ""])
     for ep, cat in LONG:
         w.writerow(longform(ep, cat))
     for ep, cat in SHORTS:

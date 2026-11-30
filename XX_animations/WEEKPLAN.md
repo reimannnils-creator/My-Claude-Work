@@ -33,6 +33,14 @@
 - think of a number: the 1089 trick, the 37 trick (three equal digits ÷ sum = 37)
 - debate: 0^0, is 0 even?, 1 ÷ 0
 
+## 3b. Stand und Ergänzungen vom Mo 30.11. (Inhaber-Wünsche)
+* **Mo 30.11. erledigt:** erst um 18 Uhr gestartet; 106 Glas (19:00), 108 1089-Trick (19:30), 107 Eis (20:00) eingeplant, Videos mit dem neuen, hochwertigeren Render ausgetauscht.
+* **Di 01.12. schon eingeplant:** 109 (8÷2(2+2)) um 15:00, **110 Pickaxe-Tier-Liste** um 16:30 (neues Format), **111 Which is bigger?** um 17:30 (neues Format).
+* **Hashtags:** drei Sets im Wechsel (siehe `youtube/HASHTAGS.md`), Auswertung am So 06.12.
+* **Qualität:** neuer Render (crf 14, slow, bt709, JPEG 0,99), Checkliste in `RULES.md`.
+* **Neue Formate in der Rotation:** Tier-Listen, Duelle, Wahr/falsch, „Wie viele Treffer?“ (Ideen-Pool in `WEEKPLAN_2026-12-07.md`).
+* **Nächste Woche:** `WEEKPLAN_2026-12-07.md` (ab Mo 07.12. gilt dieser Plan).
+
 ## 4. Tage
 | Tag | Produktion (neu) | Uploads |
 |---|---|---|

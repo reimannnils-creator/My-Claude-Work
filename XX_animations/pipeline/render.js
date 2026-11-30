@@ -34,7 +34,7 @@ const arg = (name, def) => {
     const out = arg('--out', path.join(dir, 'out', 'stills'));
     fs.mkdirSync(out, { recursive: true });
     for (const t of stills) {
-      const b64 = await page.evaluate(t => { window.__frame(t); return document.getElementById('c').toDataURL('image/png').slice(22); }, t);
+      const b64 = await page.evaluate(t => { window.__frame(t); return document.getElementById('c').toDataURL('image/jpeg', 0.99).slice(23); }, t);
       fs.writeFileSync(path.join(out, `t${t.toFixed(2).padStart(6, '0')}.png`), Buffer.from(b64, 'base64'));
     }
     console.log('stills ->', out);
@@ -48,14 +48,14 @@ const arg = (name, def) => {
   const frames = Math.ceil(tl.total * fps);
   const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
     '-i', path.join(dir, 'audio', 'mix.wav'), '-t', String(frames / fps),
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', String(fmt.crf || 17), '-pix_fmt', 'yuv420p', '-r', String(fps),
+    '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'slow', '-tune', 'animation', '-crf', String(fmt.crf || 14), '-profile:v', 'high', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-r', String(fps),
     '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', outFile], { stdio: ['pipe', 'inherit', 'inherit'] });
   const done = new Promise(r => ff.on('close', r));
   const t0 = Date.now();
   for (let i = 0; i < frames; i++) {
     const b64 = await page.evaluate(i => {
       window.__frame(i / window.TIMELINE.fps);
-      return document.getElementById('c').toDataURL('image/jpeg', 0.94).slice(23);
+      return document.getElementById('c').toDataURL('image/jpeg', 0.99).slice(23);
     }, i);
     if (!ff.stdin.write(Buffer.from(b64, 'base64'))) await new Promise(r => ff.stdin.once('drain', r));
     if (i % 90 === 0) console.log(`frame ${i}/${frames}  ${((Date.now() - t0) / 1000).toFixed(0)}s`);

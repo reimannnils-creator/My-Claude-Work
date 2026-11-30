@@ -63,3 +63,9 @@ Zernio-Schlüssel nur in `youtube/.env` (gitignored) bzw. als Umgebungsvariable 
 
 ## Beste Uhrzeit (Auswertung 25.11.2026)
 Median der Aufrufe je Startzeit (Berlin): 16:30 > 16:00 ≈ 15:00 > 17:30 > 17:00 > 19:00 > 18:00; 18:30 mit nur 2 Videos sehr gut. Stärkster Kandidat des Tages auf 16:30.
+
+## Qualität (Inhaber-Wunsch 30.11.2026: „higher quality on all“)
+* **Render** (`pipeline/render.js`, gilt für alle neuen Videos automatisch): Frames als JPEG 0,99, x264 `preset slow`, `tune animation`, `crf 14`, Farbraum bt709 (getaggt), AAC 192 kb/s, 1080x1920, 30 fps. Vorher JPEG 0,94 / medium / crf 17 / ohne Farbtags.
+* **Checkliste vor jedem Upload:** (1) Haken im ersten Bild (Titel/Frage sichtbar, erste Stimme < 0,5 s); (2) Standbilder geprüft: nichts überlappt, nichts verdeckt Gesicht oder Untertitel, Text groß genug (≥ 46 px, Mathe ≥ 56); (3) Lautstärke −14 ± 1 LUFS, True Peak ≤ −1,5 dBFS (nach dem Render in `work/checks/final_video.txt` prüfen, bei Überschreitung Effekte leiser); (4) Effekte nie auf Sprache lauter als −9 dB (Masking-Check im Log); (5) Fakten im Skript belegt/nachgerechnet; (6) Stimme `river` (Mathe) bzw. `sunny` + `honey` (Minecraft), Sprechtempo nicht schneller als 1,05; (7) Länge: Haupt-Shorts 18–30 s, Mathe-Duelle/Quiz bis 38 s; (8) Beschreibung mit Hashtag-Set (siehe `youtube/HASHTAGS.md`).
+* Bereits eingeplante Videos können im Zernio-Post mit `PUT /posts/<id>` (mediaItems / content) ausgetauscht werden, ohne den Termin zu ändern.
+* Nach einem Neuaufsetzen des Containers fehlen `youtube/.env` und `assets/` (Texturen): `bash pipeline/download_textures.sh` und den Zernio-Schlüssel neu anlegen. `render.js` allein braucht `audio/mix.wav`; für ein Neu-Rendern immer `./make.sh <episode>` benutzen.
