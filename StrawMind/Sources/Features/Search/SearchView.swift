@@ -39,7 +39,19 @@ struct SearchView: View {
                         .listRowInsets(EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 12))
                     }
                     if query.isEmpty {
-                        if !recent.isEmpty {
+                        if recent.isEmpty {
+                            Section {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Label("Chats und Projekte", systemImage: "bubble.left.and.text.bubble.right")
+                                    Label("Agenten-Aufgaben und Ergebnisse", systemImage: "brain.head.profile")
+                                    Label("Notizen, Dokumente, Dateien", systemImage: "note.text")
+                                    Label("Bilder, Videos, Präsentationen", systemImage: "photo.on.rectangle")
+                                }
+                                .font(.subheadline)
+                                .foregroundStyle(kit.secondaryText)
+                                .padding(.vertical, 4)
+                            } header: { Text("Durchsucht alles von dir") }
+                        } else {
                             Section("Letzte Suchen") {
                                 ForEach(recent, id: \.self) { r in
                                     Button { query = r } label: { Label(r, systemImage: "clock.arrow.circlepath") }.foregroundStyle(.primary)

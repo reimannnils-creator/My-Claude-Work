@@ -139,6 +139,8 @@ enum Notifier {
     }
 
     static func schedule(id: String, title: String, body: String, after seconds: TimeInterval) async {
+        // Im Demo-Modus (Bildschirmfotos) keine Berechtigungsabfrage auslösen.
+        if ProcessInfo.processInfo.arguments.contains("-SMDemo") { return }
         guard await requestPermission() else { return }
         let content = UNMutableNotificationContent()
         content.title = title

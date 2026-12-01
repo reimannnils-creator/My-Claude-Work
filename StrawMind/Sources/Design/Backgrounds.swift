@@ -14,7 +14,9 @@ struct StyleBackground: View {
                 switch kit.design {
                 case .classic: classic
                 case .glass:
-                    MeshLayer(colors: kit.gradientColors, base: Color(uiColor: .systemBackground), strength: kit.scheme == .dark ? 0.16 : 0.10, animated: !reduceMotion)
+                    // Kühler, iOS-typischer Verlauf, damit das Glas sichtbar bricht – Farbe kommt nur über den Akzent.
+                    MeshLayer(colors: kit.theme == .strawmind ? [Color(hex: 0x60A5FA), Color(hex: 0xA78BFA), Color(hex: 0x5EEAD4)] : kit.gradientColors,
+                              base: Color(uiColor: .systemBackground), strength: kit.scheme == .dark ? 0.30 : 0.24, animated: !reduceMotion)
                 case .aurora:
                     MeshLayer(colors: kit.gradientColors + [Color(hex: 0x22D3EE)], base: Color(hex: 0x05040A), strength: 0.55, animated: !reduceMotion, speed: 0.06)
                         .overlay(Color.black.opacity(0.25))
