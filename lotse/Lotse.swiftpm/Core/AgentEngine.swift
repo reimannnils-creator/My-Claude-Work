@@ -362,7 +362,7 @@ final class AgentCenter {
     }
 
     private func backgroundExpired(_ id: String) {
-        bgTasks[id] = nil
+        bgTasks.removeValue(forKey: id)?.setTaskCompleted(success: false)
         guard project(id)?.status == .running else { return }
         resumeOnActive.insert(id)
         pause(id, note: AgentCenter.backgroundNote)
@@ -731,6 +731,10 @@ final class AgentCenter {
                 throw ProviderError.unavailable("Lokales Modell nicht gefunden.")
             }
             let s = store.settings
+            if e.usesLlama {
+                return LlamaBackend(entry: e, contextLength: max(s.localContext, s.agent.localContext), useGPU: s.localUseGPU,
+                                    thinking: project.thinking && e.supportsThinking, sampling: s.localSampling, toolsEnabled: true)
+            }
             return LocalBackend(entry: e, contextLength: max(s.localContext, s.agent.localContext), useGPU: s.localUseGPU,
                                 thinking: project.thinking && e.supportsThinking, sampling: s.localSampling, toolsEnabled: true)
         }
