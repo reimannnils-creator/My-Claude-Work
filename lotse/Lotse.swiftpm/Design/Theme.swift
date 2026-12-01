@@ -14,37 +14,40 @@ extension Color {
 }
 
 enum Theme {
-    // Akzent (Dunkelblau) – nur für eine Hauptaktion pro Ansicht, Auswahl und Links
-    static let accent = Color(hex: 0x1F3A6B)          // Navy, Kontrast auf Papierweiß 10,6 : 1
-    static let accentPressed = Color(hex: 0x172C52)
-    static let accentMid = Color(hex: 0x3A5A94)       // nur für kleine Grafik (Punkte, Linien)
-    static let accentSoft = Color(hex: 0xECF0F6)      // Nutzerblase, Auswahl
-    static let accentFaint = Color(hex: 0xF3F5F9)     // sehr leichte Fläche
-    static let accentLine = Color(hex: 0xCFD8E7)
-    static let accentTile = Color(hex: 0xE6EBF3)      // Hintergrund von Symbol-Kacheln
+    /// Aktives Farbschema (1.4). Standard: Navy #1F3A6B auf Papierweiß. Gesetzt über Theme.apply(_:).
+    static var palette = ResolvedPalette.standard
 
-    // Text – Navy-Schwarz statt reinem Schwarz, alle Stufen ≥ 4,5 : 1 außer `inkQuaternary`
-    static let ink = Color(hex: 0x15181E)
-    static let inkSecondary = Color(hex: 0x555B67)
-    static let inkTertiary = Color(hex: 0x6B7180)
-    static let inkQuaternary = Color(hex: 0xA3A7AF)   // nur Deaktiviertes/Deko, kein Lesetext
+    // Akzent – nur für eine Hauptaktion pro Ansicht, Auswahl und Links
+    static var accent: Color { palette.accent }
+    static var accentPressed: Color { palette.accentPressed }
+    static var accentMid: Color { palette.accentMid }
+    static var accentSoft: Color { palette.accentSoft }
+    static var accentFaint: Color { palette.accentFaint }
+    static var accentLine: Color { palette.accentLine }
+    static var accentTile: Color { palette.accentTile }
 
-    // Flächen – warmes Papierweiß, Weiß nur für erhöhte Flächen
-    static let canvas = Color(hex: 0xFAF9F6)
-    static let grouped = Color(hex: 0xF3F2EE)
-    static let surface = Color.white
-    static let surfaceRaised = Color.white
-    static let sunken = Color(hex: 0xF0EFEB)
-    static let hairline = Color(hex: 0xE4E2DD)
-    static let codeBackground = Color(hex: 0xF3F2EE)
+    // Text
+    static var ink: Color { palette.ink }
+    static var inkSecondary: Color { palette.inkSecondary }
+    static var inkTertiary: Color { palette.inkTertiary }
+    static var inkQuaternary: Color { palette.inkQuaternary }
+
+    // Flächen
+    static var canvas: Color { palette.canvas }
+    static var grouped: Color { palette.grouped }
+    static var surface: Color { palette.surface }
+    static var surfaceRaised: Color { palette.surface }
+    static var sunken: Color { palette.sunken }
+    static var hairline: Color { palette.hairline }
+    static var codeBackground: Color { palette.code }
 
     // Status – dunkel und entsättigt, damit sie neben Navy ruhig bleiben
-    static let success = Color(hex: 0x287251)
-    static let successTint = Color(hex: 0xEAF1ED)
-    static let warning = Color(hex: 0x9A5B0B)
-    static let warningTint = Color(hex: 0xF7F0E6)
-    static let danger = Color(hex: 0xB3261E)
-    static let dangerTint = Color(hex: 0xF9EEED)
+    static var success: Color { palette.isDark ? Color(hex: 0x6FBF95) : Color(hex: 0x287251) }
+    static var successTint: Color { palette.isDark ? Color(hex: 0x1C2B24) : Color(hex: 0xEAF1ED) }
+    static var warning: Color { palette.isDark ? Color(hex: 0xE0A458) : Color(hex: 0x9A5B0B) }
+    static var warningTint: Color { palette.isDark ? Color(hex: 0x2E261A) : Color(hex: 0xF7F0E6) }
+    static var danger: Color { palette.isDark ? Color(hex: 0xF08A82) : Color(hex: 0xB3261E) }
+    static var dangerTint: Color { palette.isDark ? Color(hex: 0x33201F) : Color(hex: 0xF9EEED) }
 
     // Radien (kontinuierlich): 8 Chips · 12 Code/Vorschauen · 20 Blasen · 26 Karten
     static let radiusXS: CGFloat = 8
