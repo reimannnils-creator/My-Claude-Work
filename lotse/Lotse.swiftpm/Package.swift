@@ -18,7 +18,7 @@ let package = Package(
             targets: ["AppModule"],
             bundleIdentifier: "com.nilsreimann.lotse",
             teamIdentifier: "",
-            displayVersion: "1.3",
+            displayVersion: "1.4",
             bundleVersion: "1",
             appIcon: .asset("AppIcon"),
             accentColor: .asset("AccentColor"),
@@ -49,10 +49,18 @@ let package = Package(
         .package(url: "https://github.com/apple-aiml-research/ml-stable-diffusion.git", from: "1.1.0")
     ],
     targets: [
+        // 1.4: llama.cpp (PrismML-Ausgabe mit den ternären Bonsai-Formaten) als fertiges XCFramework.
+        // Prüfsumme = SHA-256 laut GitHub-Release prism-b12220-41c86f7.
+        .binaryTarget(
+            name: "llama",
+            url: "https://github.com/PrismML-Eng/llama.cpp/releases/download/prism-b12220-41c86f7/llama-prism-b12220-41c86f7-xcframework.zip",
+            checksum: "0147185d53333abd984fe6a1a28ab86cf78a28bb1e9c1126e58add80a7c8132b"
+        ),
         .executableTarget(
             name: "AppModule",
             dependencies: [
-                .product(name: "StableDiffusion", package: "ml-stable-diffusion")
+                .product(name: "StableDiffusion", package: "ml-stable-diffusion"),
+                "llama"
             ],
             path: "."
         )
