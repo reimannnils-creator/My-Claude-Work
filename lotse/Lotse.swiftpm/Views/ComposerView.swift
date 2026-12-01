@@ -19,6 +19,8 @@ struct ComposerView: View {
     @Namespace private var glass
     @State private var sendBounce = 0
     @State private var showAutoChainSettings = false
+    @State private var showTemplates = false
+    @State private var showCompare = false
 
     private var canSend: Bool {
         !session.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !session.draftAttachments.isEmpty
@@ -162,6 +164,16 @@ struct ComposerView: View {
         .onChange(of: dictation.error) { _, e in
             if let e { store.show(e, symbol: "mic.slash", error: true) }
         }
+        .sheet(isPresented: $showTemplates) {
+            TemplatesSheet { t in
+                session.draft = t.filled(with: session.draft)
+                focused = true
+            }
+        }
+        .sheet(isPresented: $showCompare) {
+            CompareModelsView(initialPrompt: session.draft)
+                .presentationSizing(.page)
+        }
         .sheet(isPresented: $showAutoChainSettings) {
             NavigationStack {
                 AutoChainSettingsView()
@@ -280,6 +292,8 @@ struct ComposerView: View {
                         }
                     }
                 } label: { Label("Skill verwenden", systemImage: "book.closed") }
+                Button { showTemplates = true } label: { Label("Vorlage einfügen …", systemImage: "text.badge.star") }
+                Button { showCompare = true } label: { Label("Zwei Modelle vergleichen …", systemImage: "rectangle.split.2x1") }
             }
             Section {
                 Picker(selection: $session.reasoning) {

@@ -240,6 +240,29 @@ struct AssistantMessage: View {
             Button { store.addMemory(String(displayedText.prefix(300)), source: .user); store.show("Gemerkt", symbol: "bookmark.fill") } label: {
                 Label("Merken", systemImage: "bookmark")
             }
+            // 1.4: Merkliste und Weiterbearbeiten
+            Button {
+                Library14.shared.toggleStar(text: displayedText, chatTitle: session.conversation.title,
+                                            conversationID: session.conversation.id, messageID: message.id)
+                store.show(Library14.shared.isStarred(message.id) ? "Gemerkt – unter Wissen → Gemerkt" : "Nicht mehr gemerkt", symbol: "star")
+            } label: {
+                Label(Library14.shared.isStarred(message.id) ? "Nicht mehr merken" : "Merken (Stern)",
+                      systemImage: Library14.shared.isStarred(message.id) ? "star.slash" : "star")
+            }
+            Button {
+                _ = Library14.shared.addNote(title: session.conversation.title, body: displayedText)
+                store.show("Als Notiz gesichert", symbol: "note.text")
+            } label: { Label("Als Notiz sichern", systemImage: "note.text") }
+            Menu {
+                ForEach(AnswerActions.all) { a in
+                    Button {
+                        guard !session.isGenerating else { return }
+                        session.send(AnswerActions.message(a, answer: displayedText))
+                    } label: { Label(a.title, systemImage: a.symbol) }
+                }
+            } label: {
+                Label("Weiterbearbeiten", systemImage: "wand.and.rays")
+            }
             Button { showStats = true } label: { Label("Details", systemImage: "info.circle") }
             if !session.conversation.isIncognito {
                 Button {

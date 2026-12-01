@@ -18,6 +18,10 @@ struct AreaDetail: View {
             GalleryView().areaToolbar(showsSidebarButton)
         case .files:
             FilesAreaView().areaToolbar(showsSidebarButton)
+        case .notes:
+            NotesAreaView().areaToolbar(showsSidebarButton)
+        case .tools:
+            ToolkitView().areaToolbar(showsSidebarButton)
         case .scripts:
             ScriptsView().areaToolbar(showsSidebarButton)
         case .knowledge:
@@ -188,9 +192,13 @@ struct FilesAreaView: View {
 
 // MARK: - Wissen
 
-/// Skills und Gedächtnis an einem Ort.
+/// Skills, Gedächtnis und die Sammlungen (Gemerkt, Lernkarten, Vorlagen) an einem Ort.
 struct KnowledgeView: View {
     @Environment(AppStore.self) private var store
+    @Environment(SessionManager.self) private var sessions
+    @Environment(AppRouter.self) private var router
+    @State private var lib = Library14.shared
+    @State private var showTemplates = false
 
     var body: some View {
         List {
@@ -208,9 +216,28 @@ struct KnowledgeView: View {
             } footer: {
                 Text("Skills und Gedächtnis bleiben auf diesem Gerät. An Cloud-Modelle geht nur, was für eine Antwort gebraucht wird.")
             }
+            Section {
+                NavigationLink { StarredView() } label: {
+                    entry("Gemerkt", "star", "Antworten, die du mit einem Stern gemerkt hast.", count: lib.starred.count)
+                }
+                NavigationLink { DecksView() } label: {
+                    entry("Lernkarten", "rectangle.on.rectangle.angled", "Aus Texten Karten erstellen und dich abfragen lassen.", count: lib.decks.count)
+                }
+                Button { showTemplates = true } label: {
+                    entry("Vorlagen", "text.badge.star", "\(PromptLibrary.builtIn.count) fertige Prompts und deine eigenen.", count: lib.allTemplates.count)
+                }
+                .buttonStyle(.plain)
+            } header: { Text("Sammlungen") }
         }
         .paperList()
         .navigationTitle("Wissen")
+        .sheet(isPresented: $showTemplates) {
+            TemplatesSheet { t in
+                sessions.newChat()
+                sessions.current.draft = t.filled(with: "")
+                router.go(.chat)
+            }
+        }
     }
 
     private func entry(_ title: String, _ symbol: String, _ detail: String, count: Int) -> some View {
@@ -227,5 +254,42 @@ struct KnowledgeView: View {
             }
         }
         .padding(.vertical, 6)
+        .contentShape(Rectangle())
+    }
+}
+
+// MARK: - Tastaturkürzel (1.4)
+
+/// Unsichtbare Knöpfe mit Tastaturkürzeln für iPad mit Tastatur.
+struct KeyboardShortcutsLayer: View {
+    @Environment(AppRouter.self) private var router
+    @Environment(SessionManager.self) private var sessions
+
+    private var areas: [AppMode] { AppMode.allCases.filter { $0 != .agent } }
+
+    var body: some View {
+        ZStack {
+            Button("Neuer Chat") {
+                sessions.newChat()
+                router.go(.chat)
+            }
+            .keyboardShortcut("n", modifiers: .command)
+            Button("Einstellungen") { router.sheet = .settings }
+                .keyboardShortcut(",", modifiers: .command)
+            Button("Bild-Studio") { router.sheet = .imageStudio(nil) }
+                .keyboardShortcut("b", modifiers: [.command, .shift])
+            Button("Neue Notiz") {
+                _ = Library14.shared.addNote(title: "", body: "")
+                router.go(.notes)
+            }
+            .keyboardShortcut("n", modifiers: [.command, .shift])
+            ForEach(Array(areas.prefix(7).enumerated()), id: \.offset) { i, m in
+                Button(m.label) { router.go(m) }
+                    .keyboardShortcut(KeyEquivalent(Character(String(i + 1))), modifiers: .command)
+            }
+        }
+        .frame(width: 0, height: 0)
+        .opacity(0)
+        .accessibilityHidden(true)
     }
 }

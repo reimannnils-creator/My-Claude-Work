@@ -60,6 +60,7 @@ struct SettingsView: View {
                 nav("Werkzeuge", "wrench.adjustable") { ToolSettingsView() }
                 nav("Abläufe", "arrow.triangle.branch", detail: store.chains.isEmpty ? nil : "\(store.chains.count)") { ChainsView() }
                 nav("Diagnose", "stethoscope") { DiagnosticsView() }
+                nav("Statistik", "chart.bar") { UsageStatsView() }
                 nav("Über Lotse", "info.circle") { AboutView() }
             } header: {
                 Text("Erweitert")
@@ -475,6 +476,17 @@ struct BehaviorSettingsView: View {
         Form {
             Toggle("Haptisches Feedback", isOn: $store.settings.haptics)
             Toggle("Mit Return senden", isOn: $store.settings.sendWithReturn)
+            Picker("Schriftgröße", selection: $store.settings.textSize) {
+                Text("Klein").tag("klein")
+                Text("Standard").tag("standard")
+                Text("Groß").tag("gross")
+                Text("Sehr groß").tag("sehrgross")
+            }
+            Section {
+                Text("⌘N neuer Chat · ⌘1–7 Bereiche · ⌘, Einstellungen · ⌘⇧B Bild-Studio · ⌘⇧N neue Notiz")
+                    .font(Typo.footnote)
+                    .foregroundStyle(Theme.inkSecondary)
+            } header: { Text("Tastaturkürzel (iPad mit Tastatur)") }
         }
         .paperList()
         .navigationTitle("Bedienung")
