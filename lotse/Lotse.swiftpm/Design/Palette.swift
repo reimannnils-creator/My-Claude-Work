@@ -47,7 +47,7 @@ struct PalettePreset: Identifiable, Equatable {
     var base: PaletteBase
 
     static let all: [PalettePreset] = [
-        PalettePreset(id: "lotse", name: "Lotse", accent: 0x1F3A6B, base: .paper),
+        PalettePreset(id: "lotse", name: "Lotse (klassisch)", accent: 0x1F3A6B, base: .paper),
         PalettePreset(id: "nordsee", name: "Nordsee", accent: 0x1D5A63, base: .paper),
         PalettePreset(id: "wald", name: "Wald", accent: 0x2E5A3C, base: .paper),
         PalettePreset(id: "terrakotta", name: "Terrakotta", accent: 0x8E3F22, base: .sand),
@@ -110,6 +110,7 @@ extension Color {
 
 extension Theme {
     /// Aktives Schema setzen (aus LotseApp bei jeder Änderung der Einstellung).
+    @MainActor
     static func apply(_ s: AppearanceSettings) {
         let resolved = ResolvedPalette.resolve(s)
         guard resolved != palette else { return }
