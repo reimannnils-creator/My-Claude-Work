@@ -257,7 +257,13 @@ struct AssistantMessage: View {
                 ForEach(AnswerActions.all) { a in
                     Button {
                         guard !session.isGenerating else { return }
+                        // angefangenen Entwurf samt Anhängen behalten
+                        let draft = session.draft
+                        let attachments = session.draftAttachments
+                        session.draftAttachments = []
                         session.send(AnswerActions.message(a, answer: displayedText))
+                        session.draft = draft
+                        session.draftAttachments = attachments
                     } label: { Label(a.title, systemImage: a.symbol) }
                 }
             } label: {

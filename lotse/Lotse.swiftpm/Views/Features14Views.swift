@@ -62,7 +62,10 @@ struct MiniToolView: View {
     @State private var param = ""
     @FocusState private var focused: Bool
 
-    private var output: String { tool.run(input, param) }
+    /// Ergebnis wird gespeichert, damit Zufallswerte beim Kopieren gleich bleiben
+    @State private var output = ""
+
+    private func recompute() { output = tool.run(input, param) }
 
     var body: some View {
         ScrollView {
@@ -110,6 +113,9 @@ struct MiniToolView: View {
                         router.go(.chat)
                     } label: { Label("In den Chat", systemImage: "arrow.turn.down.left") }
                     .buttonStyle(.glass)
+                    Button { recompute() } label: { Image(systemName: "arrow.clockwise") }
+                        .buttonStyle(.glass)
+                        .accessibilityLabel("Neu berechnen")
                     Spacer()
                     if tool.inputLabel != "(leer lassen)" {
                         Button("Einfügen") { input = UIPasteboard.general.string ?? input }
@@ -123,8 +129,11 @@ struct MiniToolView: View {
         .background(AppBackground())
         .navigationTitle(tool.name)
         .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: input) { _, _ in recompute() }
+        .onChange(of: param) { _, _ in recompute() }
         .onAppear {
             if param.isEmpty { param = tool.paramDefault }
+            recompute()
             if tool.inputLabel != "(leer lassen)" { focused = true }
         }
     }
@@ -234,7 +243,10 @@ struct NotesAreaView: View {
 
     private var filtered: [Note] {
         let q = query.lowercased()
-        let base = lib.notes.sorted { ($0.pinned ? 1 : 0, $0.updatedAt) > ($1.pinned ? 1 : 0, $1.updatedAt) }
+        let base = lib.notes.sorted { a, b in
+            if a.pinned != b.pinned { return a.pinned }
+            return a.updatedAt > b.updatedAt
+        }
         return q.isEmpty ? base : base.filter { $0.title.lowercased().contains(q) || $0.body.lowercased().contains(q) }
     }
 
@@ -263,7 +275,7 @@ struct NotesAreaView: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack {
                                     if n.pinned { Image(systemName: "pin.fill").font(.caption2).foregroundStyle(Theme.inkTertiary) }
-                                    Text(n.title).font(Typo.bodyMedium).foregroundStyle(Theme.ink).lineLimit(1)
+                                    Text(n.title.isEmpty ? "Neue Notiz" : n.title).font(Typo.bodyMedium).foregroundStyle(Theme.ink).lineLimit(1)
                                 }
                                 Text(n.body.isEmpty ? "Leer" : n.body).font(Typo.footnote).foregroundStyle(Theme.inkSecondary).lineLimit(2)
                                 Text(Fmt.relativeDay(n.updatedAt)).font(Typo.caption).foregroundStyle(Theme.inkTertiary)
@@ -347,14 +359,12 @@ struct NoteEditorView: View {
             loaded = true
         }
         .onDisappear { persist() }
-        .onChange(of: title) { _, _ in persist() }
-        .onChange(of: body_) { _, _ in persist() }
     }
 
     private func persist() {
         guard loaded, var n = lib.notes.first(where: { $0.id == noteID }) else { return }
         guard n.title != title || n.body != body_ else { return }
-        n.title = title.isEmpty ? "Neue Notiz" : title
+        n.title = title
         n.body = body_
         lib.updateNote(n)
     }

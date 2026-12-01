@@ -269,11 +269,6 @@ struct KeyboardShortcutsLayer: View {
 
     var body: some View {
         ZStack {
-            Button("Neuer Chat") {
-                sessions.newChat()
-                router.go(.chat)
-            }
-            .keyboardShortcut("n", modifiers: .command)
             Button("Einstellungen") { router.sheet = .settings }
                 .keyboardShortcut(",", modifiers: .command)
             Button("Bild-Studio") { router.sheet = .imageStudio(nil) }
