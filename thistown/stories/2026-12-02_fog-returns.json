@@ -1,0 +1,220 @@
+{
+ "id": "2026-12-02_fog-returns",
+ "topic": "town-rule: the fog returns what you lost at 3 AM",
+ "title": "In This Town, The Fog Returns Something You Lost At 3 AM",
+ "description": "In This Town, the fog returns one lost thing every night at 3 AM. Just not always to the right person. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "mystery",
+  "seed": 24,
+  "level": 0.23
+ },
+ "world": {
+  "location": "street",
+  "time": "night",
+  "weather": "fog",
+  "seed": 34
+ },
+ "hook_text": "IN THIS TOWN...\nTHE FOG RETURNS WHAT YOU LOST",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "sad",
+   "acc": [],
+   "at": [
+    -2.6,
+    -7.4
+   ],
+   "yaw": 0.2
+  },
+  "mrs": {
+   "preset": "mrs",
+   "name": "mrs",
+   "face": "smirk",
+   "acc": [
+    "cap"
+   ],
+   "capColor": "#2a6f2a",
+   "at": [
+    3.2,
+    -7.4
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, every night at 3 AM, the fog returns something you lost.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "mrs",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "sad"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "Last week, I lost my favorite cap. I cried a little.",
+   "shot": {
+    "cam": "medium",
+    "on": "me",
+    "az": -6
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "cry"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "cry",
+     "dur": 2.0
+    }
+   ]
+  },
+  {
+   "say": "The fog rolled in. Thick, cold, and weirdly polite.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "mrs"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "worried"
+    }
+   ],
+   "fx": [
+    {
+     "name": "fade_in",
+     "at": 0,
+     "dur": 0.6
+    }
+   ]
+  },
+  {
+   "say": "It dropped a cap at my feet. Not mine.",
+   "shot": {
+    "cam": "medium",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "surprised"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "anim": "shrug",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "thud",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "It belonged to Mrs. Pickles. From 1974.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "mrs"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "mrs",
+     "at": 0.1,
+     "show": true
+    },
+    {
+     "who": "mrs",
+     "at": 0.5,
+     "face": "smirk"
+    },
+    {
+     "who": "mrs",
+     "at": 0.8,
+     "anim": "wave",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "sparkle",
+     "at": 0.6
+    }
+   ]
+  },
+  {
+   "say": "In This Town, the fog always returns what you lost. Just not always to you.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "shrug",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.5
+  }
+ ]
+}

@@ -1,0 +1,217 @@
+{
+ "id": "2026-12-01_fridge-3am",
+ "topic": "town-rule: your fridge holds what you need at 3 AM",
+ "title": "In This Town, Your Fridge Holds Exactly What You Need At 3 AM",
+ "description": "In This Town, your fridge always holds the one thing you need at 3 AM. Mine was not food. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "lofi",
+  "seed": 13,
+  "level": 0.23
+ },
+ "world": {
+  "location": "kitchen",
+  "time": "night",
+  "weather": "clear",
+  "seed": 23
+ },
+ "hook_text": "IN THIS TOWN...\nYOUR FRIDGE KNOWS",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "worried",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    1.5,
+    -3.2
+   ],
+   "yaw": 0
+  }
+ },
+ "props": [
+  {
+   "type": "note",
+   "id": "note1",
+   "at": [
+    1.5,
+    5.2,
+    -4.4
+   ],
+   "yaw": 0,
+   "scale": 2.0,
+   "opts": {
+    "text": "CALL YOUR GRANDMA"
+   }
+  }
+ ],
+ "beats": [
+  {
+   "say": "In This Town, your fridge holds exactly what you need at 3 AM.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "note1",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.8
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "My neighbor opened hers. A full roast dinner. She cried.",
+   "shot": {
+    "cam": "medium",
+    "on": "me",
+    "az": -6
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "talk",
+     "dur": 2.2
+    }
+   ]
+  },
+  {
+   "say": "At 3 AM, I opened mine. Hungry. Tired. Hopeful.",
+   "shot": {
+    "cam": "medium",
+    "on": "me",
+    "az": 0,
+    "dist": 9
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "neutral"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "push",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "creak",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "Inside was a single note. It said: call your grandma.",
+   "shot": {
+    "cam": "medium",
+    "on": "note1",
+    "az": 0,
+    "dist": 8,
+    "h": 4.5
+   },
+   "do": [
+    {
+     "who": "note1",
+     "at": 0.2,
+     "show": true
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "surprised"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "I stood there for ten minutes. Then I called.",
+   "shot": {
+    "cam": "medium",
+    "on": "me",
+    "az": 10
+   },
+   "do": [
+    {
+     "who": "note1",
+     "at": 0.1,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "sad"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "phone",
+     "dur": 3
+    }
+   ]
+  },
+  {
+   "say": "In This Town, the fridge doesn't give you what you want. It gives you what's missing.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smile"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.5
+  }
+ ]
+}

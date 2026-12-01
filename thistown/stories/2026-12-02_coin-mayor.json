@@ -1,0 +1,236 @@
+{
+ "id": "2026-12-02_coin-mayor",
+ "topic": "town-rule: the mayor is chosen by a coin flip every Monday",
+ "title": "In This Town, The Mayor Is Chosen By A Coin Flip Every Monday",
+ "description": "In This Town, a coin flip picks a new mayor every Monday. This week it was my best friend. Chaos followed. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 30,
+  "level": 0.23
+ },
+ "world": {
+  "location": "park",
+  "time": "day",
+  "weather": "clear",
+  "seed": 40
+ },
+ "hook_text": "IN THIS TOWN...\nA COIN PICKS THE MAYOR",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "smirk",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.6,
+    3
+   ],
+   "yaw": 0.3
+  },
+  "ben": {
+   "preset": "ben",
+   "name": "ben",
+   "face": "grin",
+   "acc": [
+    "crown"
+   ],
+   "at": [
+    2.6,
+    3
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, the mayor is chosen by a coin flip every Monday.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "This Monday, the coin landed on my best friend, Ben.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.3,
+     "face": "shock"
+    },
+    {
+     "who": "ben",
+     "at": 0.5,
+     "anim": "jump",
+     "dur": 0.7
+    },
+    {
+     "who": "ben",
+     "at": 1.3,
+     "anim": "cheer",
+     "dur": 1.5
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "He put on the crown and said: my first law is pizza Fridays.",
+   "shot": {
+    "cam": "close",
+    "on": "ben",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.2,
+     "face": "grin"
+    },
+    {
+     "who": "ben",
+     "at": 0.4,
+     "anim": "point_up",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    "laugh"
+   ]
+  },
+  {
+   "say": "Everyone cheered. Then he added: and I am never wrong.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "cheer",
+     "dur": 1.2
+    },
+    {
+     "who": "ben",
+     "at": 1.6,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 2.0,
+     "face": "worried"
+    }
+   ]
+  },
+  {
+   "say": "By Wednesday, he had banned homework, Mondays, and the word no.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.3,
+     "anim": "flex",
+     "dur": 2.0
+    },
+    {
+     "who": "me",
+     "at": 0.8,
+     "anim": "facepalm",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 1.5
+    }
+   ]
+  },
+  {
+   "say": "In This Town, power lasts one week. Just long enough to be dangerous.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "wink"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "shrug",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.5
+  }
+ ]
+}

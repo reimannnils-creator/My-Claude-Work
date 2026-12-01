@@ -1,0 +1,206 @@
+{
+ "id": "2026-12-01_clock-rewind",
+ "topic": "town-rule: the clock runs backwards at midnight, redo one minute",
+ "title": "In This Town, The Clock Runs Backwards At Midnight",
+ "description": "In This Town, everyone gets to redo one minute at midnight. But nobody forgets the first one. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 4,
+  "level": 0.23
+ },
+ "world": {
+  "location": "living_room",
+  "time": "night",
+  "weather": "clear",
+  "seed": 14
+ },
+ "hook_text": "IN THIS TOWN...\nTHE CLOCK RUNS BACKWARDS",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "smirk",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.6,
+    2.5
+   ],
+   "yaw": 0.3
+  },
+  "mia": {
+   "preset": "mia",
+   "name": "mia",
+   "face": "grin",
+   "at": [
+    2.6,
+    2.5
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, the clock runs backwards at midnight. Everyone redoes one minute.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "worried"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "Tonight, I told my crush her new haircut looked like a helmet.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "mia"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "mia",
+     "at": 0.9,
+     "face": "angry"
+    },
+    {
+     "who": "me",
+     "at": 1.0,
+     "anim": "facepalm",
+     "dur": 1.6
+    }
+   ]
+  },
+  {
+   "say": "Midnight struck. The whole room spun backwards.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "mia"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "shock"
+    }
+   ],
+   "sfx": [
+    "riser"
+   ],
+   "fx": [
+    {
+     "name": "glitch",
+     "at": 0.3,
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "say": "I redid it. This time I said: nice haircut.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "mia"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "wink"
+    },
+    {
+     "who": "mia",
+     "at": 0.8,
+     "face": "smile"
+    },
+    {
+     "who": "mia",
+     "at": 1.0,
+     "emote": "<3"
+    }
+   ],
+   "sfx": [
+    "sparkle"
+   ]
+  },
+  {
+   "say": "She smiled. Then she said: I still remember the helmet.",
+   "shot": {
+    "cam": "close",
+    "on": "mia",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "mia",
+     "at": 0.4,
+     "face": "smirk"
+    }
+   ],
+   "sfx": [
+    "record_scratch"
+   ]
+  },
+  {
+   "say": "In This Town, you can redo a minute. You can't make anyone forget it.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "sad"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "sad",
+     "dur": 1.6
+    }
+   ],
+   "hold": 0.5
+  }
+ ]
+}

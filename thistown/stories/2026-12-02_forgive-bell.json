@@ -1,0 +1,234 @@
+{
+ "id": "2026-12-02_forgive-bell",
+ "topic": "town-rule: the school bell rings once a year just for you: you are forgiven",
+ "title": "In This Town, The School Bell Rings Once A Year Just For You",
+ "description": "In This Town, the school bell rings once a year only for you. It means you are forgiven. Mine was very loud. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "lofi",
+  "seed": 21,
+  "level": 0.23
+ },
+ "world": {
+  "location": "school",
+  "time": "dawn",
+  "weather": "clear",
+  "seed": 31
+ },
+ "hook_text": "IN THIS TOWN...\nTHE BELL RINGS FOR YOU",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "worried",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.2,
+    -9
+   ],
+   "yaw": 0.3
+  },
+  "hale": {
+   "preset": "teacher",
+   "name": "teacher",
+   "face": "neutral",
+   "at": [
+    2.6,
+    -9
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, the school bell rings once a year, just for you. It means you're forgiven.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "Last year, I broke Mrs. Hale's window. With a very expensive soccer ball.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "hale"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.8,
+     "face": "scared"
+    },
+    {
+     "who": "hale",
+     "at": 0.6,
+     "face": "angry"
+    },
+    {
+     "who": "me",
+     "at": 1.0,
+     "anim": "cower",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "boom",
+     "at": 0.9
+    }
+   ]
+  },
+  {
+   "say": "I waited all year. Every bell made me flinch.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "scared",
+     "dur": 2.0
+    }
+   ],
+   "sfx": [
+    "heartbeat"
+   ]
+  },
+  {
+   "say": "Then, one Tuesday morning, the bell rang. Only for me.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "hale"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "shock"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "shock",
+     "dur": 1.2
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "emote": "!"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "alarm",
+     "at": 0.3
+    }
+   ],
+   "fx": [
+    {
+     "name": "flash",
+     "at": 0.3,
+     "dur": 0.25
+    }
+   ]
+  },
+  {
+   "say": "Everyone turned. Mrs. Hale just nodded. Slowly.",
+   "shot": {
+    "cam": "close",
+    "on": "hale",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "hale",
+     "at": 0.6,
+     "face": "smile"
+    },
+    {
+     "who": "hale",
+     "at": 0.8,
+     "anim": "nod",
+     "dur": 1.4
+    }
+   ]
+  },
+  {
+   "say": "In This Town, forgiveness has a sound. And it's way too loud.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "laugh",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.5
+  }
+ ]
+}

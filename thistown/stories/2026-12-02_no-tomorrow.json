@@ -1,0 +1,239 @@
+{
+ "id": "2026-12-02_no-tomorrow",
+ "topic": "town-rule: nobody is allowed to say the word tomorrow",
+ "title": "In This Town, Nobody Is Allowed To Say The Word Tomorrow",
+ "description": "In This Town, the word 'tomorrow' is banned. I tried to get around it in class. Creatively. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 27,
+  "level": 0.23
+ },
+ "world": {
+  "location": "classroom",
+  "time": "day",
+  "weather": "clear",
+  "seed": 37,
+  "frontClear": true
+ },
+ "hook_text": "IN THIS TOWN...\nYOU CAN'T SAY 'TOMORROW'",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "worried",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.4,
+    -3.2
+   ],
+   "yaw": 0.2
+  },
+  "teach": {
+   "preset": "teacher",
+   "name": "teacher",
+   "face": "neutral",
+   "at": [
+    2.6,
+    -3.6
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, nobody is allowed to say the word tomorrow.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "My teacher asked when my homework would be done. I froze.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "teach"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "teach",
+     "at": 0.3,
+     "face": "angry"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "face": "scared"
+    },
+    {
+     "who": "me",
+     "at": 0.8,
+     "anim": "cower",
+     "dur": 1.6
+    }
+   ]
+  },
+  {
+   "say": "I said: the day after today. She gasped.",
+   "shot": {
+    "cam": "close",
+    "on": "teach",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "teach",
+     "at": 0.8,
+     "face": "shock"
+    },
+    {
+     "who": "teach",
+     "at": 0.9,
+     "emote": "!"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "gasp",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "She screamed: that's the same thing! Detention. For sixty seconds.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "teach"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "teach",
+     "at": 0.1,
+     "face": "angry"
+    },
+    {
+     "who": "teach",
+     "at": 0.2,
+     "anim": "point",
+     "dur": 1.6
+    },
+    {
+     "who": "me",
+     "at": 1.0,
+     "anim": "facepalm",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 1.6
+    }
+   ]
+  },
+  {
+   "say": "Then she called me creative, and gave me a gold star.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "teach"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "teach",
+     "at": 0.2,
+     "face": "smile"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "face": "surprised"
+    },
+    {
+     "who": "me",
+     "at": 1.2,
+     "emote": "<3"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 1.0
+    }
+   ]
+  },
+  {
+   "say": "In This Town, you can't say tomorrow. But you can always say later.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "wink"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "thumbs",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.5
+  }
+ ]
+}

@@ -1,7 +1,8 @@
 # Daily automation runbook (for the scheduled Claude session)
 
 You are the producer of **@animatedthistown** (Roblox-style 3D animated Shorts). A scheduled task wakes you once a day.
-Goal of every run: **4 new Shorts, written, voiced, rendered, quality-checked, uploaded as scheduled posts, logged and pushed.**
+Goal of every run: **4 new Shorts for TOMORROW (UTC date + 1), written, voiced, rendered, quality-checked, uploaded as scheduled posts, logged and pushed.**
+**Always work one day ahead** (Monday's run produces Tuesday's 4 videos, etc.). First check `python3 tools/zernio.py posts` / `data/posts.jsonl`: if TODAY (UTC) still has fewer than 4 posts at later slots, top those up first, then do tomorrow. Target length 20-30 s (6 beats of ~10 words); `tools/story_kit.py` writes stories compactly (see `tools/make_stories_2026-12-01.py`).
 Work alone; nobody answers questions. If something fails, fix it or skip that video - never publish a video that failed QC.
 
 Read first (5 min): `thistown/README.md`, `thistown/docs/STORY_FORMAT.md`, `thistown/docs/CONTENT_GUIDE.md`, `thistown/docs/PIPELINE.md`, `thistown/channel.json`.
@@ -26,9 +27,9 @@ Do not repeat a topic from the last 14 days. If a story clearly flopped (very lo
 
 ## 2. Posting slots
 ```bash
-python3 tools/slots.py plan --date $(date -u +%F)     # prints 4 UTC slots (explores untested hours first, later favours the best)
+python3 tools/slots.py plan --date $(date -u -d tomorrow +%F)     # 4 UTC slots for TOMORROW (explores untested hours first, later favours the best)
 ```
-If the first slot is less than ~2 h away, plan for tomorrow (`--date`) instead.
+For a top-up of today use `--date $(date -u +%F)` (slots closer than 75 min are skipped automatically).
 
 ## 3. Write 4 stories
 **Channel format (hard rules, details in CONTENT_GUIDE.md): Shorts only. Every video = an "In This Town ..." rule/peculiarity of the town + an interesting story about it. Title starts with `In This Town`; never "roblox"/"animation" in a title.**

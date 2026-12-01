@@ -1,0 +1,244 @@
+{
+ "id": "2026-12-01_bench-fine",
+ "topic": "town-rule: say I'm fine three times and a bench appears",
+ "title": "In This Town, Say I'm Fine Three Times And A Bench Appears",
+ "description": "In This Town, if you say 'I'm fine' three times, a bench pops out of the ground. And somebody always sits down next to you. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "lofi",
+  "seed": 6,
+  "level": 0.23
+ },
+ "world": {
+  "location": "park",
+  "time": "day",
+  "weather": "clear",
+  "seed": 16
+ },
+ "hook_text": "IN THIS TOWN...\nSAY 'I'M FINE' 3 TIMES",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "smile",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.2,
+    3
+   ],
+   "yaw": 0.2
+  },
+  "mrs": {
+   "preset": "mrs",
+   "name": "mrs",
+   "face": "smile",
+   "at": [
+    8,
+    3
+   ],
+   "yaw": -1.5708
+  }
+ },
+ "props": [
+  {
+   "type": "bench",
+   "id": "bench",
+   "at": [
+    -0.2,
+    0,
+    -1.6
+   ],
+   "yaw": 0
+  }
+ ],
+ "beats": [
+  {
+   "say": "In This Town, say 'I'm fine' three times, and a bench appears.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 10
+   },
+   "do": [
+    {
+     "who": "mrs",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "bench",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.8
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "Last Monday, I told everyone I was fine. My teacher. My best friend.",
+   "shot": {
+    "cam": "medium",
+    "on": "me",
+    "az": -6
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "talk",
+     "dur": 2.6
+    }
+   ]
+  },
+  {
+   "say": "Then I told myself. A third time.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "sad"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "sad",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    "heartbeat"
+   ]
+  },
+  {
+   "say": "A bench popped out of the ground, right behind me.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "bench"
+    ],
+    "az": 0,
+    "dist": 12
+   },
+   "do": [
+    {
+     "who": "bench",
+     "at": 0.3,
+     "show": true
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "surprised"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "emote": "!"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "pop",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "Mrs. Pickles sat down first. She didn't say a word. She just stayed.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "mrs"
+    ],
+    "az": 0,
+    "dist": 12
+   },
+   "do": [
+    {
+     "who": "mrs",
+     "at": 0.1,
+     "show": true
+    },
+    {
+     "who": "mrs",
+     "at": 0.2,
+     "walk": [
+      0.9,
+      -1.9
+     ],
+     "dur": 1.6
+    },
+    {
+     "who": "mrs",
+     "at": 2.0,
+     "turn": 0
+    },
+    {
+     "who": "me",
+     "at": 2.2,
+     "face": "smile"
+    }
+   ]
+  },
+  {
+   "say": "In This Town, you can't fake fine three times. Someone always shows up.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smile"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "nod",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.5
+  }
+ ]
+}
