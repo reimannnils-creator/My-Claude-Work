@@ -9,6 +9,8 @@ import LocalAuthentication
 @MainActor
 @Observable
 final class AppLock {
+    /// Kaltstart-Sperre schon gesetzt (RootView wird beim Farbschema-Wechsel neu aufgebaut)
+    static var didInitialLock = false
     var locked = false
     var failed = false
     /// true, solange die Face-ID-Abfrage läuft (sie macht die App kurz „inaktiv“ – dann nicht erneut sperren)

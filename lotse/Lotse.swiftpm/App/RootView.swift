@@ -59,7 +59,11 @@ struct RootView: View {
             agents.sceneChanged(active: phase == .active, background: phase == .background)
         }
         .task {
-            if store.settings.appLock && !DemoMode.isActive { lock.locked = true }
+            // nur beim Kaltstart sperren – nicht, wenn die Oberfläche nach einem Farbschema-Wechsel neu aufgebaut wird
+            if store.settings.appLock && !DemoMode.isActive && !AppLock.didInitialLock {
+                AppLock.didInitialLock = true
+                lock.locked = true
+            }
             // Agenten fortsetzen, die beim letzten Beenden liefen (nur Offline-Modelle, wenn eingestellt)
             if !DemoMode.isActive {
                 try? await Task.sleep(nanoseconds: 1_200_000_000)
