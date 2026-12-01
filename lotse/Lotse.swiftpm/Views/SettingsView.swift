@@ -47,6 +47,10 @@ struct SettingsView: View {
                 nav("Sprache & Stimme", "waveform") { VoiceSettingsView() }
             }
 
+            Section("Darstellung") {
+                nav("Farbschema", "paintpalette", detail: AppearanceSettingsView.label(store.settings.appearance)) { AppearanceSettingsView() }
+            }
+
             Section("Datenschutz") {
                 nav("Datenschutz & Speicher", "lock", detail: store.settings.appLock ? "Gesperrt" : nil) { DataSettingsView() }
             }

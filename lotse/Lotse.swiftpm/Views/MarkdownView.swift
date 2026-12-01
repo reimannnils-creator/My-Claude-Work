@@ -283,11 +283,11 @@ struct TableBlockView: View {
 /// Leichte Syntaxfärbung per regulären Ausdrücken (Schlüsselwörter, Texte, Kommentare, Zahlen).
 enum SyntaxHighlighter {
     // ruhige Farben ohne Lila: Navy, Rostbraun, Petrol, Grau
-    static let keywordColor = Color(hex: 0x1F3A6B)
-    static let stringColor = Color(hex: 0x9A4A12)
-    static let commentColor = Color(hex: 0x6B7180)
-    static let numberColor = Color(hex: 0x0F6A73)
-    static let typeColor = Color(hex: 0x2D6A4F)
+    static var keywordColor: Color { Theme.palette.isDark ? Color(hex: 0x9DB8E8) : Color(hex: 0x1F3A6B) }
+    static var stringColor: Color { Theme.palette.isDark ? Color(hex: 0xE3A372) : Color(hex: 0x9A4A12) }
+    static var commentColor: Color { Theme.palette.isDark ? Color(hex: 0x8E95A1) : Color(hex: 0x6B7180) }
+    static var numberColor: Color { Theme.palette.isDark ? Color(hex: 0x7CC7CF) : Color(hex: 0x0F6A73) }
+    static var typeColor: Color { Theme.palette.isDark ? Color(hex: 0x8CCBA8) : Color(hex: 0x2D6A4F) }
 
     static let keywords: Set<String> = [
         "func", "let", "var", "if", "else", "guard", "return", "for", "while", "in", "switch", "case", "default", "struct", "class", "enum", "protocol", "extension", "import", "init", "self", "Self", "true", "false", "nil", "try", "catch", "throw", "throws", "async", "await", "public", "private", "static", "some", "any", "where", "do", "break", "continue",

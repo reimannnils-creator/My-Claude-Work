@@ -18,7 +18,7 @@ struct AgentScreen: View {
     var body: some View {
         Group {
             if let id = agents.selectedID, agents.project(id) != nil {
-                AgentProjectView(projectID: id)
+                AgentChatView(projectID: id)
                     .id(id)
             } else {
                 AgentHomeView(onNew: { newTemplate = "code"; creating = true },
@@ -171,6 +171,7 @@ struct AgentSidebarList: View {
     var onPick: () -> Void
     @Environment(AppStore.self) private var store
     @Environment(AgentCenter.self) private var agents
+    @Environment(AppRouter.self) private var router
     @State private var renaming: AgentProject?
     @State private var renameText = ""
     @State private var confirmDelete: AgentProject?
@@ -183,7 +184,7 @@ struct AgentSidebarList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            SectionLabel(text: "Agenten")
+            SectionLabel(text: "Agenten-Chats")
                 .padding(.horizontal, 20)
                 .padding(.top, 16)
                 .padding(.bottom, 4)
@@ -217,9 +218,10 @@ struct AgentSidebarList: View {
     }
 
     private func row(_ p: AgentProject) -> some View {
-        let selected = agents.selectedID == p.id
+        let selected = router.mode == .agent && agents.selectedID == p.id
         return Button {
             agents.selectedID = p.id
+            router.mode = .agent
             Haptics.select(store)
             onPick()
         } label: {
@@ -1059,11 +1061,12 @@ struct AgentSettingsView: View {
                 Text("Modelle auf dem Gerät (und eigene Server im WLAN) arbeiten ohne Nachfrage weiter. Cloud-Modelle fragen nach der eingestellten Rundenzahl, weil jede Runde Guthaben kostet.")
             }
             Section {
+                Toggle("Im Hintergrund weiterarbeiten", isOn: $store.settings.agent.backgroundWork)
                 Toggle("Bildschirm anlassen, solange ein Agent arbeitet", isOn: $store.settings.agent.keepAwake)
                 Toggle("Offline-Agenten nach Neustart fortsetzen", isOn: $store.settings.agent.autoResumeOffline)
                 Toggle("Mitteilung bei Fertig, Frage oder Freigabe", isOn: $store.settings.agent.notify)
             } footer: {
-                Text("iOS erlaubt Apps nicht, stundenlang im Hintergrund zu rechnen. Lotse pausiert Agenten deshalb im Hintergrund und setzt sie beim Öffnen automatisch fort. Für lange Läufe Lotse geöffnet lassen und das Gerät ans Ladekabel hängen.")
+                Text("Mit „Im Hintergrund weiterarbeiten“ arbeiten Agenten mit Cloud-Modellen weiter, wenn du Lotse verlässt – iOS zeigt den Fortschritt an und du kannst dort abbrechen. Modelle auf dem Gerät brauchen die Grafikeinheit, die iOS im Hintergrund nicht freigibt: Sie pausieren und machen beim Öffnen automatisch weiter. Wird Lotse im App-Umschalter beendet, stoppt iOS jeden Agenten.")
             }
             Section {
                 Stepper("Kontext lokaler Modelle: \(store.settings.agent.localContext) Token", value: $store.settings.agent.localContext, in: 4096...32768, step: 2048)

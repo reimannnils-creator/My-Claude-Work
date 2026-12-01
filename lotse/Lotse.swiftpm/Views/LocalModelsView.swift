@@ -56,7 +56,7 @@ struct LocalModelsView: View {
             }
 
             Section {
-                ForEach(ModelCatalog.local.filter { item in !store.localModels.contains { $0.catalogID == item.id || $0.filename == item.filename } }) { item in
+                ForEach(ModelCatalog.local.filter { item in (item.engine != "llama" || LlamaEngine.isAvailable) && !store.localModels.contains { $0.catalogID == item.id || $0.filename == item.filename } }) { item in
                     CatalogRow(item: item, installed: false)
                 }
             } header: {
@@ -207,7 +207,8 @@ struct CatalogRow: View {
             }
             if expanded {
                 Text(item.summary).font(Typo.footnote).foregroundStyle(Theme.inkSecondary)
-                Text("\(item.params) Parameter · Format \(item.quant) · Lizenz \(item.license)").font(Typo.caption).foregroundStyle(Theme.inkTertiary)
+                Text("\(item.params) Parameter · Format \(item.quant) · Lizenz \(item.license) · \(item.engine == "llama" ? "läuft über llama.cpp" : "Lotse-Engine")")
+                    .font(Typo.caption).foregroundStyle(Theme.inkTertiary)
             }
         }
         .padding(.vertical, 4)
@@ -366,6 +367,7 @@ struct LocalModelInfoView: View {
                 LabeledContent("Architektur", value: entry.architecture)
                 LabeledContent("Quantisierung", value: entry.quantization)
                 LabeledContent("Chat-Format", value: entry.family)
+                LabeledContent("Engine", value: entry.engineLabel)
                 LabeledContent("Trainierter Kontext", value: "\(entry.contextTrain) Token")
                 LabeledContent("Dateigröße", value: Fmt.bytes(entry.sizeBytes))
                 LabeledContent("Werkzeuge", value: entry.supportsTools ? "Ja" : "Nein")
@@ -428,4 +430,3 @@ struct SamplingSettingsView: View {
         }
     }
 }
-

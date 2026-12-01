@@ -8,6 +8,7 @@ struct ComposerView: View {
     @Bindable var session: ChatSession
     @Environment(AppStore.self) private var store
     @Environment(AppRouter.self) private var router
+    @Environment(AgentCenter.self) private var agents
     @State private var dictation = Dictation()
     @State private var showPhotos = false
     @State private var photoItems: [PhotosPickerItem] = []
@@ -71,13 +72,17 @@ struct ComposerView: View {
                     .padding(.top, 13)
                     .padding(.bottom, 6)
                     .submitLabel(store.settings.sendWithReturn ? .send : .return)
-                    .onSubmit { if store.settings.sendWithReturn { session.send() } }
+                    .onSubmit { if store.settings.sendWithReturn { submit() } }
                     .accessibilityLabel("Nachricht")
                 HStack(spacing: 2) {
                     plusMenu
                     modelChip
                     // nur sichtbar, solange „Erst planen“ an ist – eingeschaltet wird es im Plus-Menü
-                    if store.settings.autoChain.enabled {
+                    if session.agentMode {
+                        agentChip
+                            .transition(.scale(scale: 0.9).combined(with: .opacity))
+                    }
+                    if store.settings.autoChain.enabled && !session.agentMode {
                         autoChainButton
                             .transition(.scale(scale: 0.9).combined(with: .opacity))
                     }
@@ -202,8 +207,56 @@ struct ComposerView: View {
 
     @State private var dictationBase = ""
 
+    /// Senden: normale Nachricht oder – mit „Agent“ – Start eines Agenten, der im eigenen Chat weiterarbeitet.
+    private func submit() {
+        if session.agentMode { startAgent() } else { session.send() }
+    }
+
+    private func startAgent() {
+        let text = session.draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        var goal = text
+        // Zusammenhang aus dem bisherigen Chat mitgeben
+        let recent = session.conversation.messages.suffix(6).filter { !$0.text.isEmpty }
+        if !recent.isEmpty {
+            goal += "\n\nBisheriger Chat (Auszug):\n" + recent.map { ($0.role == .user ? "Nutzer: " : "Lotse: ") + String($0.text.prefix(800)) }.joined(separator: "\n")
+        }
+        let model: ModelRef? = session.model.flatMap { $0.isApple ? nil : $0 }
+        let a = store.settings.agent
+        let p = agents.create(goal: goal, title: ChatSession.heuristicTitle(text), model: model, templateID: nil,
+                              thinking: session.reasoning != .off, maxRounds: a.maxRounds, approvalEvery: a.approvalEvery)
+        agents.start(p.id)
+        session.draft = ""
+        session.agentMode = false
+        router.mode = .agent
+        Haptics.tap(store)
+    }
+
+    /// Chip „Agent“: zeigt, dass die nächste Nachricht einen Agenten startet; Tippen schaltet aus.
+    private var agentChip: some View {
+        Button {
+            withAnimation(Theme.spring) { session.agentMode = false }
+            Haptics.select(store)
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "bolt.horizontal.circle").font(.system(size: 11, weight: .semibold))
+                Text("Agent").font(Typo.footnoteMedium)
+            }
+            .foregroundStyle(Theme.accent)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 30)
+            .background(Theme.accentSoft, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, 4)
+        .accessibilityLabel("Agent-Modus an")
+        .accessibilityHint("Die nächste Nachricht startet einen Agenten. Tippen schaltet aus.")
+    }
+
     private var placeholder: String {
         if dictation.isRecording { return "Ich höre zu …" }
+        if session.agentMode { return "Aufgabe für den Agenten – er arbeitet selbstständig …" }
         return "Nachricht an \(store.settings.assistantName)"
     }
 
@@ -235,6 +288,10 @@ struct ComposerView: View {
                     Label("Denken", systemImage: "lightbulb")
                 }
                 .pickerStyle(.menu)
+                Toggle(isOn: Binding(get: { session.agentMode },
+                                     set: { v in withAnimation(Theme.spring) { session.agentMode = v }; Haptics.select(store) })) {
+                    Label("Agent: arbeitet selbstständig", systemImage: "bolt.horizontal.circle")
+                }
                 Toggle(isOn: Binding(get: { store.settings.autoChain.enabled },
                                      set: { store.settings.autoChain.enabled = $0; Haptics.select(store) })) {
                     Label("Erst planen, dann antworten", systemImage: "list.number")
@@ -342,7 +399,7 @@ struct ComposerView: View {
                 if dictation.isRecording { dictation.stop() }
                 sendBounce += 1
                 Haptics.tap(store)
-                session.send()
+                submit()
             case .mic, .recording:
                 if !dictation.isRecording { dictationBase = session.draft.isEmpty ? "" : session.draft + " " }
                 Task { await dictation.toggle(locale: store.settings.dictationLocale) }

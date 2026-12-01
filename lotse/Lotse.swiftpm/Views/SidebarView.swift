@@ -53,16 +53,18 @@ struct SidebarView: View {
                         .padding(.horizontal, 20)
                         .padding(.vertical, 4)
                     header
-                    if router.mode == .agent {
+                    // 1.4: Agenten sind Chats – sie stehen oben in der Liste, wenn es welche gibt
+                    if !agents.projects.isEmpty {
                         AgentSidebarList(query: query, onPick: onPick)
-                    } else if groups.isEmpty {
+                    }
+                    if groups.isEmpty {
                         Text(query.isEmpty ? "Noch keine Chats" : "Keine Treffer")
                             .font(Typo.callout)
                             .foregroundStyle(Theme.inkTertiary)
                             .padding(.horizontal, 20)
                             .padding(.top, 20)
                     }
-                    ForEach(router.mode == .agent ? [] : groups, id: \.0) { title, items in
+                    ForEach(groups, id: \.0) { title, items in
                         SectionLabel(text: title)
                             .padding(.horizontal, 20)
                             .padding(.top, 16)
@@ -123,7 +125,8 @@ struct SidebarView: View {
     /// Hauptbereiche als feste Ziele: Chats, Agenten, Bilder, Dateien, Skripte, Wissen.
     private var areas: some View {
         VStack(spacing: 2) {
-            ForEach(AppMode.allCases) { m in
+            // Agenten haben keinen eigenen Bereich mehr: sie entstehen im Chat und stehen in der Chat-Liste
+            ForEach(AppMode.allCases.filter { $0 != .agent }) { m in
                 areaRow(m)
             }
         }
@@ -182,7 +185,7 @@ struct SidebarView: View {
         HStack(spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").foregroundStyle(Theme.inkTertiary)
-                TextField(router.mode == .agent ? "Agenten durchsuchen" : "Chats durchsuchen", text: $query)
+                TextField("Chats durchsuchen", text: $query)
                     .textFieldStyle(.plain)
                     .submitLabel(.search)
                 if !query.isEmpty {
@@ -194,12 +197,7 @@ struct SidebarView: View {
             .padding(.horizontal, 14)
             .frame(height: 44)
             .glassEffect(.regular, in: .capsule)
-            if router.mode == .agent {
-                GlassIconButton(symbol: "plus", label: "Neuer Agent") {
-                    creatingAgent = true
-                    Haptics.tap(store)
-                }
-            } else if showsNewChat || router.mode != .chat {
+            if showsNewChat || router.mode != .chat {
                 GlassIconButton(symbol: "square.and.pencil", label: "Neuer Chat") {
                     sessions.newChat()
                     router.mode = .chat
@@ -214,7 +212,7 @@ struct SidebarView: View {
     }
 
     private func row(_ c: Conversation) -> some View {
-        let selected = sessions.current.id == c.id
+        let selected = router.mode == .chat && sessions.current.id == c.id
         let busy = sessionsBusy(c.id)
         return Button {
             sessions.open(c.id)
