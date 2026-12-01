@@ -1,6 +1,6 @@
 # Upload-Status (Stand Di 01.12.2026 ca. 18 Uhr, aus Zernio)
 
-Kanal @xx_animations: **452 Abonnenten**, 146.111 Aufrufe. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. (`PLAN_BIS_SILVESTER.md`). Regel: `do this day` = heute + nächster Tag.
+Kanal @xx_animations: **452 Abonnenten**, 146.111 Aufrufe. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. (`PLAN_BIS_SILVESTER.md`). Regel: `do this day` = ab jetzt immer nur der nächste Tag (Mi 02.12. ist fertig).
 
 ## Eingeplant (Europe/Berlin)
 | Zeit | Folge |
