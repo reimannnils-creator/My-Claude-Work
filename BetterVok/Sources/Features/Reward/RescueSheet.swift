@@ -24,7 +24,10 @@ import SwiftUI
     var body: some View {
         ScrollView {
             VStack(spacing: Space.m) {
-                MascotView(kind: .piks, mood: bought ? .sleep : .think, width: 150)
+                ZStack(alignment: .bottomTrailing) {
+                    MascotView(kind: .piks, mood: bought ? .sleep : .think, width: 150)
+                    if bought { FrostFlameIn(size: 72).offset(x: 46, y: 6) }   // Eis-Flamme friert ein
+                }
                 Text(bought ? "Piks hält Winterschlaf" : "Deine Serie endet in \(untilMidnight)")
                     .bvDisplay(26, relativeTo: .title).foregroundStyle(bought ? Theme.blueInk : Theme.orangeInk).multilineTextAlignment(.center)
                 Text(bought

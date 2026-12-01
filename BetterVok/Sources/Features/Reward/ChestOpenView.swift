@@ -4,17 +4,19 @@ import SwiftUI
 // Truhe öffnen (v6, Ablauf wie Referenz 7381 → 7382 → 7383, eigene Waldtruhen):
 // 1) Vollbild in der Seltenheitsfarbe, oben „SELTEN“, unten „Zum Öffnen antippen!“, Truhe wippt, weiße Funkeln pulsieren.
 //    Gewöhnliche Holztruhe (Referenz 7514): weißer Grund, Titel in Holzfarbe.
-// 2) Antippen: Truhe duckt sich, springt hoch und streckt sich, der Schatten bleibt am Boden, der Deckel fliegt auf,
-//    Licht flutet von oben, zwei Lichtkegel, weiße Funkeln steigen.
-// 3) Inhalt auf Weiß: „+10 XP“ als Sticker-Schrift, Eichel-Häufchen auf grauer Bodenellipse, Pilze/Lichtstrahl darunter,
+// 2) Antippen (eine Uhr, docs/ANIMATIONEN.md): 0,00–0,55 s rüttelt dreimal, jedes Mal stärker (Naht blitzt) · 0,55 duckt sich ·
+//    0,68 Absprung gestreckt, Schatten bleibt am Boden · 0,80 Deckel springt in der Luft auf · 1,22 Landung mit Stauchen,
+//    Licht flutet, Lichtkegel wachsen aus der Öffnung, Funken steigen · 2,5 Inhalt.
+// 3) Inhalt auf Weiß: „+10 XP“ stempelt auf, XP-Münzen werden auf den Haufen geworfen (Wurfbahn, Aufprall), Pilze/Lichtstrahl darunter,
 //    Zähler oben rechts zählt mit Hüpfer hoch, „Weiter“ unten rechts.
 // Die XP sind beim Aufrufer schon vergeben (store.openChest) oder werden in `onOpened` vergeben; hier wird nur gezählt.
 // ============================================================================
 
-/// Haufen aus Eicheln (flach, ohne Schatten) auf grauer Bodenellipse; poppen nacheinander auf.
+/// Haufen aus XP-Münzen auf grauer Bodenellipse: jede Münze wird von oben auf ihren Platz geworfen (Wurfbahn, dreht sich im Flug),
+/// prallt mit Stauchen auf und federt; unterste Reihe zuerst, 0,07 s Versatz.
 @MainActor struct AcornPile: View {
     let count: Int
-    @State private var pop = false
+    @State private var start: Date? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -22,21 +24,33 @@ import SwiftUI
             let w = geo.size.width
             let h = geo.size.height
             let size = w * 0.21
-            ZStack {
-                Ellipse().fill(Theme.swan)
-                    .frame(width: w, height: h * 0.26)
-                    .position(x: w / 2, y: h * 0.87)
-                ForEach(0..<count, id: \.self) { i in
-                    let pos = position(i, w: w, h: h, size: size)
-                    AcornView(size: size)
-                        .rotationEffect(.degrees(Double((i * 37) % 31) - 15))
-                        .scaleEffect(pop || reduceMotion ? 1 : 0.01, anchor: .bottom)
-                        .animation(.spring(response: 0.45, dampingFraction: 0.55).delay(0.15 + Double(i) * 0.07), value: pop)
-                        .position(pos)
+            TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion || start == nil)) { tl in
+                let t = reduceMotion ? 9 : (start.map { tl.date.timeIntervalSince($0) } ?? -1)
+                ZStack {
+                    Ellipse().fill(Theme.swan)
+                        .frame(width: w, height: h * 0.26)
+                        .position(x: w / 2, y: h * 0.87)
+                    ForEach(0..<count, id: \.self) { i in
+                        let pos = position(i, w: w, h: h, size: size)
+                        let d = 0.15 + Double(i) * 0.07
+                        let u = Motion.window(t, d, d + 0.38)
+                        let fromX = w / 2 + CGFloat((i % 2 == 0 ? -1 : 1) * 18)
+                        let fromY = -h * 0.6
+                        let x = fromX + (pos.x - fromX) * CGFloat(u)
+                        let y = fromY + (pos.y - fromY) * CGFloat(Motion.easeInCubic(u) * 0.7 + u * 0.3) - CGFloat(Motion.arc(u, Double(h) * 0.25))
+                        let land = t >= d + 0.38 ? -0.22 * (1 - Motion.spring(t - d - 0.38, response: 0.28, damping: 0.4)) : 0
+                        let sq = Motion.squash(land)
+                        let spin = (1 - u) * 300 * (i % 2 == 0 ? 1 : -1)
+                        AcornView(size: size)
+                            .scaleEffect(x: CGFloat(sq.x), y: CGFloat(sq.y), anchor: .bottom)
+                            .rotationEffect(.degrees(Double((i * 37) % 31) - 15 + spin))
+                            .opacity(t < d ? 0 : 1)
+                            .position(x: x, y: y)
+                    }
                 }
             }
         }
-        .onAppear { pop = true }
+        .onAppear { start = Date() }
         .accessibilityHidden(true)
     }
 
@@ -70,11 +84,7 @@ import SwiftUI
     @State private var phase: Phase = .waiting
     @State private var shownXP: Double = 0
     @State private var counterPulse = false
-    @State private var sqX: CGFloat = 1
-    @State private var sqY: CGFloat = 1
-    @State private var lift: CGFloat = 0          // Truhe springt hoch (pt)
-    @State private var light: Double = 0          // 0 … 1: Licht flutet von oben
-    @State private var cones: Double = 0          // Lichtkegel
+    @State private var openStart: Date? = nil     // Uhr des Öffnens (Antippen = 0)
     @State private var sparkStart: Date? = nil
     @State private var hintBob = false
 
@@ -89,9 +99,11 @@ import SwiftUI
             ZStack {
                 (onColor ? pal.bg2 : Theme.paper).ignoresSafeArea()
                 // Licht flutet von oben (Verlauf hell → Seltenheitsfarbe)
-                LinearGradient(colors: [pal.glow, pal.bg1, onColor ? pal.bg2 : Theme.paper], startPoint: .top, endPoint: .bottom)
-                    .ignoresSafeArea()
-                    .opacity(light)
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: openStart == nil || phase == .reward)) { tl in
+                    LinearGradient(colors: [pal.glow, pal.bg1, onColor ? pal.bg2 : Theme.paper], startPoint: .top, endPoint: .bottom)
+                        .opacity(Self.light(openT(tl.date)))
+                }
+                .ignoresSafeArea()
                 if phase == .reward {
                     Theme.paper.ignoresSafeArea().transition(.opacity)
                     rewardColumn(geo.size)
@@ -152,16 +164,22 @@ import SwiftUI
             .padding(.horizontal, 24)
             Spacer().frame(height: 40)
             Button { openIt() } label: {
-                ZStack(alignment: .bottom) {
-                    // Schatten bleibt am Boden, wenn die Truhe hochspringt
-                    RoundedRectangle(cornerRadius: 14, style: .continuous).fill(groundShadow)
-                        .frame(width: w * 0.66 * (1 - lift / 400), height: 26)
-                        .offset(y: 8)
-                    if open { lightCones(w).offset(y: -w * 0.52 - lift) }
-                    ChestView(rarity: launch.rarity, mode: open ? .open : .closed, width: w,
-                              shaking: phase == .opening, idleShake: phase == .waiting, showShadow: false)
-                        .scaleEffect(x: sqX, y: sqY, anchor: .bottom)
-                        .offset(y: -lift)
+                TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: openStart == nil || phase == .reward)) { tl in
+                    let t = openT(tl.date)
+                    let lift = CGFloat(Self.lift(t))
+                    let sq = Motion.squash(Self.squashK(t))
+                    ZStack(alignment: .bottom) {
+                        // Schatten bleibt am Boden, wird kleiner, wenn die Truhe hochspringt
+                        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(groundShadow)
+                            .frame(width: w * 0.66 * (1 - lift / 260), height: 26)
+                            .offset(y: 8)
+                        if open { lightCones(w, t: t).offset(y: -w * 0.52 - lift) }
+                        ChestView(rarity: launch.rarity, mode: open ? .open : .closed, width: w,
+                                  shaking: phase == .opening, idleShake: phase == .waiting, showShadow: false)
+                            .scaleEffect(x: CGFloat(sq.x), y: CGFloat(sq.y), anchor: .bottom)
+                            .rotationEffect(.degrees(Self.rattle(t)), anchor: .bottom)
+                            .offset(y: -lift)
+                    }
                 }
                 .frame(width: w, height: w * 112 / 120 + 10)
                 .contentShape(Rectangle())
@@ -182,8 +200,40 @@ import SwiftUI
         .onTapGesture { openIt() }
     }
 
-    /// Zwei Lichtkegel schräg nach oben-außen (weiß 40 %), Kern in der Öffnung glüht.
-    private func lightCones(_ w: CGFloat) -> some View {
+    // MARK: Uhr des Öffnens
+
+    private func openT(_ now: Date) -> Double {
+        if reduceMotion { return openStart == nil ? -1 : 9 }
+        return openStart.map { now.timeIntervalSince($0) } ?? -1
+    }
+
+    /// Drei Rüttel-Stöße, jeder stärker (3°, 5°, 8°), 16 Hz, klingen innerhalb des Stoßes ab.
+    static func rattle(_ t: Double) -> Double {
+        let bursts: [(Double, Double, Double)] = [(0.0, 0.12, 3), (0.18, 0.32, 5), (0.38, 0.55, 8)]
+        var r = 0.0
+        for (a, b, amp) in bursts where t >= a && t < b {
+            let u = (t - a) / (b - a)
+            r += amp * sin(2 * Double.pi * 16 * (t - a)) * (1 - u)
+        }
+        return r
+    }
+
+    /// Sprunghöhe: Absprung 0,68 s, Landung 1,22 s (Wurfparabel, 70 pt).
+    static func lift(_ t: Double) -> Double { return Motion.arc(Motion.window(t, 0.68, 1.22), 70) }
+
+    /// Strecken/Stauchen: ducken vor dem Sprung, gestreckt beim Absprung, gestaucht bei der Landung, nachfedern.
+    static func squashK(_ t: Double) -> Double {
+        if t < 0.55 { return 0 }
+        if t < 0.68 { return -0.18 * Motion.easeOutCubic(Motion.window(t, 0.55, 0.68)) }
+        if t < 1.22 { return 0.16 * (1 - Motion.window(t, 0.68, 0.92)) }
+        return -0.17 * (1 - Motion.spring(t - 1.22, response: 0.3, damping: 0.38))
+    }
+
+    /// Licht flutet nach der Landung.
+    static func light(_ t: Double) -> Double { return Motion.easeOutCubic(Motion.window(t, 1.22, 1.6)) }
+
+    /// Zwei Lichtkegel schräg nach oben-außen (weiß 40 %), wachsen ab der Landung aus der Öffnung; Kern in der Öffnung glüht.
+    private func lightCones(_ w: CGFloat, t: Double) -> some View {
         ZStack {
             Canvas { ctx, size in
                 let c = CGPoint(x: size.width / 2, y: size.height * 0.78)
@@ -209,7 +259,8 @@ import SwiftUI
                 .frame(width: w * 0.64, height: w * 0.64)
                 .offset(y: w * 0.36)
         }
-        .opacity(cones)
+        .scaleEffect(x: 1, y: CGFloat(max(0.001, Motion.spring(t - 1.25, response: 0.45, damping: 0.7))), anchor: UnitPoint(x: 0.5, y: 0.78))
+        .opacity(Motion.window(t, 0.82, 1.0))
         .allowsHitTesting(false)
     }
 
@@ -226,7 +277,7 @@ import SwiftUI
     private func rewardColumn(_ size: CGSize) -> some View {
         VStack(spacing: 18) {
             Spacer()
-            StickerText(text: "+\(launch.xp) XP", size: 44, outline: Theme.goldD)
+            StampIn(delay: 0.05) { StickerText(text: "+\(launch.xp) XP", size: 44, outline: Theme.goldD) }
             AcornPile(count: launch.rarity == .mega ? 10 : (launch.rarity == .wald ? 3 : 6))
                 .frame(width: min(size.width * 0.6, 240), height: min(size.width * 0.4, 160))
             Text(launch.rarity.title + (launch.title.isEmpty ? "" : " · " + launch.title))
@@ -309,27 +360,19 @@ import SwiftUI
         guard phase == .waiting else { return }
         let quick = reduceMotion
         phase = .opening
+        openStart = Date()
         services.feedback.play(.tap)
         Task { @MainActor in
-            if !quick {
-                // Anspannen: ducken, dann zittern (ChestView lässt die Naht blitzen)
-                withAnimation(.easeOut(duration: 0.14)) { sqX = 1.14; sqY = 0.82 }
-                try? await Task.sleep(nanoseconds: 380_000_000)
-            }
-            services.feedback.play(.chestOpen)
+            if !quick { try? await Task.sleep(nanoseconds: 800_000_000) }   // rütteln, ducken, abspringen
+            services.feedback.play(.chestOpen)                               // Deckel springt in der Luft auf
             launch.onOpened?()
-            // Hochspringen und strecken, Deckel fliegt, Licht flutet
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { phase = .open }
+            phase = .open
             if !quick {
-                withAnimation(.easeOut(duration: 0.18)) { sqX = 0.86; sqY = 1.16; lift = 46 }
-                withAnimation(.easeOut(duration: 0.45)) { light = 1 }
-                withAnimation(.easeOut(duration: 0.3).delay(0.1)) { cones = 1 }
+                try? await Task.sleep(nanoseconds: 420_000_000)              // Landung
                 sparkStart = Date()
-                try? await Task.sleep(nanoseconds: 200_000_000)
-                withAnimation(.spring(response: 0.5, dampingFraction: 0.5)) { sqX = 1; sqY = 1; lift = 30 }
-                try? await Task.sleep(nanoseconds: 1_150_000_000)
+                services.feedback.play(.tap)
+                try? await Task.sleep(nanoseconds: 1_280_000_000)
             } else {
-                light = 1; cones = 1
                 try? await Task.sleep(nanoseconds: 250_000_000)
             }
             // Inhalt

@@ -41,6 +41,8 @@ import SwiftUI
     var action: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var isEnabled
+    /// Geglättete Lautstärke: schneller Anstieg (0,06 s), langsames Abklingen (0,35 s) – wie ein echter Pegel.
+    @State private var smooth: Double = 0
 
     var body: some View {
         Button(action: action) {
@@ -50,8 +52,9 @@ import SwiftUI
                     ForEach(0..<9, id: \.self) { i in
                         let dist = abs(Double(i) - 4) / 4
                         let env = 1 - dist * 0.5
-                        let wob = reduceMotion ? 0.6 : 0.55 + 0.45 * sin(t * 8 + Double(i) * 0.9)
-                        let h: CGFloat = listening ? 15 + CGFloat(Motion.clamp01(max(0.25, level)) * env * wob) * 15 + CGFloat(env) * 4 : 6
+                        // jeder Balken eigenes Rauschen (keine gleichmäßige Welle), Mitte höher (Hüllkurve)
+                        let wob = reduceMotion ? 0.6 : 0.55 + 0.45 * Motion.noise(t * 4.7, Double(i) * 1.37)
+                        let h: CGFloat = listening ? 15 + CGFloat(Motion.clamp01(max(0.22, smooth)) * env * wob) * 15 + CGFloat(env) * 4 : 6
                         Capsule().fill(Color.white).frame(width: 6, height: h)
                     }
                 }
@@ -59,6 +62,10 @@ import SwiftUI
             }
         }
         .buttonStyle(SpeakButtonStyle(enabled: isEnabled))
+        .onChange(of: level) { old, new in
+            withAnimation(.easeOut(duration: new > smooth ? 0.06 : 0.35)) { smooth = new }
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.6), value: listening)
         .accessibilityLabel(listening ? "Aufnahme beenden" : "Tippen und sprechen")
     }
 }

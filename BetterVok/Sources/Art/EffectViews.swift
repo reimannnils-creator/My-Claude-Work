@@ -37,15 +37,19 @@ struct SparkShape: Shape {
                 SparkShape().fill(color).frame(width: size, height: size).opacity(0.8)
             } else {
                 TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
+                    // Glitzern wie echtes Licht: blitzt in 0,15 s auf, verglüht in 0,5 s und dreht sich dabei um 45°;
+                    // dazwischen Pause, deren Länge sich jeden Takt ändert (kein Gleichtakt).
                     let t = tl.date.timeIntervalSinceReferenceDate - delay
-                    let v = t.truncatingRemainder(dividingBy: period)
-                    let u = (v < 0 ? v + period : v) / period
-                    let k = u <= 0.5 ? u * 2 : (1 - u) * 2
+                    let cycle = floor(t / period)
+                    var rng = SeededRandom(seed: UInt64(abs(Int(cycle)) % 100_000 + 17) &* 2654435761 &+ UInt64(abs(Int(delay * 1000))))
+                    let at = rng.range(0, max(0.01, period - 0.7))
+                    let u = t - cycle * period - at
+                    let k = u < 0 || u > 0.65 ? 0 : (u < 0.15 ? Motion.easeOutCubic(u / 0.15) : 1 - Motion.easeInCubic((u - 0.15) / 0.5))
                     SparkShape()
                         .fill(color)
                         .frame(width: size, height: size)
-                        .scaleEffect(0.3 + 0.7 * k)
-                        .rotationEffect(.degrees(45 * k))
+                        .scaleEffect(0.2 + 0.9 * k)
+                        .rotationEffect(.degrees(45 * Motion.clamp01(u / 0.65)))
                         .opacity(k)
                 }
             }
@@ -80,6 +84,8 @@ enum BoostArt {
 }
 
 // MARK: - Konfetti
+/// Schuss von unten (docs/ANIMATIONEN.md): Schnipsel fliegen hoch, werden vom Luftwiderstand gebremst, sinken pendelnd und flattern
+/// (Breite schwankt = Drehen um die eigene Achse), verblassen am Ende.
 
 @MainActor struct ConfettiView: View {
     /// Ändert sich der Wert, startet ein neuer Schauer.
@@ -99,7 +105,7 @@ enum BoostArt {
         var list: [Piece] = []
         var i = 0
         while i < count {
-            list.append(Piece(x: rnd.range(0.15, 0.85), vx: rnd.range(-110, 110), vy: rnd.range(-520, -220), spin: rnd.range(-7, 7),
+            list.append(Piece(x: rnd.range(0.15, 0.85), vx: rnd.range(-260, 260), vy: rnd.range(-1250, -650), spin: rnd.range(-7, 7),
                               phase: rnd.range(0, 6.28), w: rnd.range(6, 11), h: rnd.range(4, 7), round: rnd.next() < 0.25, color: i % max(1, colors.count)))
             i += 1
         }
@@ -117,8 +123,11 @@ enum BoostArt {
                         if t < 0 || t > 3.4 { return }
                         let list = pieces()
                         for p in list {
-                            let x = size.width * p.x + p.vx * t
-                            let y = size.height * 0.55 + p.vy * t + 0.5 * 760 * t * t
+                            // Papierschnipsel: Schuss, Luftwiderstand (k = 1,6), Schwerkraft, Pendeln beim Sinken
+                            let k = 1.6, g = 1100.0
+                            let d = (1 - exp(-k * t)) / k
+                            let x = size.width * p.x + p.vx * d + 22 * sin(2.3 * t + p.phase) * min(1, t)
+                            let y = size.height * 0.62 + p.vy * d + g / k * (t - d)
                             let fade = t > 2.6 ? max(0, 1 - (t - 2.6) / 0.8) : 1
                             if y > size.height + 30 || fade <= 0 { continue }
                             var g = ctx
@@ -219,7 +228,7 @@ enum BoostArt {
         if reduceMotion {
             shown = Double(target)
         } else {
-            withAnimation(.easeOut(duration: duration)) { shown = Double(target) }
+            withAnimation(.timingCurve(0.15, 0.85, 0.25, 1, duration: duration)) { shown = Double(target) }   // schnell los, langsam einrasten
         }
     }
 }
@@ -245,11 +254,14 @@ enum BoostArt {
                 ForEach(0..<count, id: \.self) { i in
                     let u = (t - Double(i) * stagger) / duration
                     if u > 0 && u < 1 {
-                        let p = point(i, Motion.ease(u))
+                        // herausschleudern (schnell), oben kurz schweben, dann ins Ziel ziehen (beschleunigt); Münze kippt dabei
+                        let e = u < 0.45 ? Motion.easeOutCubic(u / 0.45) * 0.45 : 0.45 + 0.55 * Motion.easeInCubic((u - 0.45) / 0.55)
+                        let p = point(i, e)
                         item()
                             .frame(width: size, height: size)
-                            .scaleEffect(CGFloat(1.15 - 0.55 * u) * CGFloat(u < 0.12 ? u / 0.12 : 1))
-                            .rotationEffect(.degrees((i % 2 == 0 ? 1 : -1) * 360 * u))
+                            .scaleEffect(x: CGFloat(abs(cos(u * Double.pi * 3 + Double(i)))) * 0.75 + 0.25, y: 1)
+                            .scaleEffect(CGFloat(1.15 - 0.55 * u) * CGFloat(u < 0.12 ? Motion.easeOutCubic(u / 0.12) : 1))
+                            .rotationEffect(.degrees((i % 2 == 0 ? 1 : -1) * 20 * sin(u * Double.pi)))
                             .position(p)
                     }
                 }
@@ -346,5 +358,93 @@ struct ShineSweep: ViewModifier {
 extension View {
     func shineSweep(_ active: Bool = true, period: Double = 2.6, opacity: Double = 0.45) -> some View {
         modifier(ShineSweep(active: active, period: period, opacity: opacity))
+    }
+}
+
+/// Zählwerk (Serie, Zahlen, docs/ANIMATIONEN.md): Jede Ziffer, die sich ändert, rollt nach oben weg, die neue rollt von unten
+/// nach und federt ein – die Einerstelle zuerst, jede weitere 0,06 s später. Gleiche Ziffern bleiben stehen und wechseln nur die Farbe.
+/// `t` = Sekunden seit Beginn des Rollens (< 0: alte Zahl).
+@MainActor struct RollingNumber: View {
+    let from: Int
+    let to: Int
+    let t: Double
+    var size: CGFloat = 150
+    var oldColor: Color = Theme.swan
+    var newStyle: LinearGradient = LinearGradient(colors: [Theme.orange, Theme.orange], startPoint: .top, endPoint: .bottom)
+
+    var body: some View {
+        let a = Array(String(max(0, from)))
+        let b = Array(String(max(0, to)))
+        let n = max(a.count, b.count)
+        let pa = Array(repeating: Character(" "), count: n - a.count) + a
+        let pb = Array(repeating: Character(" "), count: n - b.count) + b
+        return HStack(spacing: 0) {
+            ForEach(0..<n, id: \.self) { i in
+                digit(pa[i], pb[i], order: n - 1 - i)
+            }
+        }
+    }
+
+    private func glyph(_ c: Character) -> Text {
+        return Text(c == " " ? "" : String(c))
+    }
+
+    @ViewBuilder private func digit(_ old: Character, _ new: Character, order: Int) -> some View {
+        let h = size * 1.08
+        if old == new {
+            let w = Motion.window(t, Double(order) * 0.06, Double(order) * 0.06 + 0.22)
+            ZStack {
+                glyph(old).foregroundStyle(oldColor).opacity(1 - w)
+                glyph(new).foregroundStyle(newStyle).opacity(w)
+            }
+            .bvDisplay(size, relativeTo: .largeTitle).monospacedDigit()
+        } else {
+            let e = Motion.spring(t - Double(order) * 0.06, response: 0.46, damping: 0.62)
+            ZStack {
+                glyph(old).foregroundStyle(oldColor).offset(y: -h * e)
+                glyph(new).foregroundStyle(newStyle).offset(y: h * (1 - e))
+                    .scaleEffect(x: 1, y: 1 + 0.08 * max(0, 1 - e) * (t > 0 ? 1 : 0), anchor: .bottom)
+            }
+            .bvDisplay(size, relativeTo: .largeTitle).monospacedDigit()
+            .frame(height: h)
+            .clipped()
+        }
+    }
+}
+
+/// Stempel (docs/ANIMATIONEN.md): Inhalt fällt nach `delay` Sekunden von 1,7-facher Größe in 0,13 s auf, staucht beim Aufprall
+/// und federt aus – wie ein Stempel auf Papier. Ohne Bewegung: sofort da.
+@MainActor struct StampIn<Content: View>: View {
+    var delay: Double = 0
+    @ViewBuilder var content: () -> Content
+    @State private var start: Date? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion || start == nil)) { tl in
+            let t = reduceMotion ? 9 : (start.map { tl.date.timeIntervalSince($0) } ?? -1) - delay
+            let fall = Motion.easeInCubic(Motion.window(t, 0, 0.13))
+            let k = t >= 0.13 ? -0.14 * (1 - Motion.spring(t - 0.13, response: 0.3, damping: 0.4)) : 0
+            let sq = Motion.squash(k)
+            let sc = t < 0.13 ? 1.7 - 0.7 * fall : 1
+            content()
+                .scaleEffect(x: CGFloat(sc * sq.x), y: CGFloat(sc * sq.y))
+                .opacity(t < 0 ? 0 : Motion.clamp01(t / 0.05))
+        }
+        .onAppear { start = Date() }
+    }
+}
+
+/// Kopfschütteln (falsche Antwort): seitliches Zittern, das abklingt. `amount` 0 → 1 animieren.
+struct ShakeEffect: GeometryEffect {
+    var amount: CGFloat
+    var travel: CGFloat = 7
+    var animatableData: CGFloat {
+        get { return amount }
+        set { amount = newValue }
+    }
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        let x = travel * sin(amount * .pi * 6) * (1 - amount)
+        return ProjectionTransform(CGAffineTransform(translationX: x, y: 0))
     }
 }

@@ -22,6 +22,13 @@ struct MascotPose {
 }
 
 enum MascotMotion {
+    /// Atemkurve 0 … 1 … 0: Einatmen in 42 % der Zeit (weich), Ausatmen langsamer.
+    static func breath(_ t: Double, _ period: Double) -> Double {
+        let u = ((t.truncatingRemainder(dividingBy: period)) + period).truncatingRemainder(dividingBy: period) / period
+        if u < 0.42 { return ease(u / 0.42) }
+        return 1 - ease((u - 0.42) / 0.58)
+    }
+
     static func ease(_ x: Double) -> Double {
         let c = max(0, min(1, x))
         return c * c * (3 - 2 * c)
@@ -186,11 +193,12 @@ enum MascotMotion {
             let w = MascotMotion.wave(tg, 0.9)
             p.dy += CGFloat(-0.015 * h * w)
         }
-        // kleiner Plopp beim Stimmungswechsel (0,35 s)
-        if t < 0.35 && mood != .happy && mood != .cheer {
-            let k = MascotMotion.kf(t / 0.35, [(0, 0.94), (0.55, 1.04), (1, 1)])
+        // Stimmungswechsel: ausholen (stauchen), kleiner Hüpfer, Landung in der neuen Stimmung (0,38 s)
+        if t < 0.38 && mood != .happy && mood != .cheer {
+            let k = MascotMotion.kf(t / 0.38, [(0, 0.92), (0.3, 1.05), (0.75, 0.97), (1, 1)])
             p.sx *= CGFloat(k)
             p.sy *= CGFloat(2 - k)
+            p.dy -= CGFloat(Motion.arc(Motion.window(t, 0.08, 0.3), 0.035 * Double(h)))
         }
         return p
     }
@@ -207,9 +215,10 @@ enum MascotMotion {
         var parts: [String: SVGPartState] = [:]
         let sd = seed
 
-        // Atmen: Körper hebt und senkt sich leicht (Schlaf tiefer)
-        let breathPeriod = mood == .sleep ? 3.6 : 3.1 + Double(sd % 5) * 0.12
-        let br = MascotMotion.wave(tg, breathPeriod)
+        // Atmen wie echt (docs/ANIMATIONEN.md): einatmen kürzer (≈ 42 %), ausatmen länger; Schlaf tiefer und langsamer.
+        // Der Kopf folgt dem Körper mit 0,15 s Verzögerung.
+        let breathPeriod = mood == .sleep ? 4.6 : 3.6 + Double(sd % 5) * 0.12
+        let br = MascotMotion.breath(tg, breathPeriod)
         let depth = mood == .sleep ? 0.035 : 0.02
         parts["body"] = SVGPartState(scaleX: 1 - depth * 0.35 * br, scaleY: 1 + depth * br, origin: pivot("body"))
 
@@ -225,12 +234,13 @@ enum MascotMotion {
         }
         if listening { headRot = -8 + 1.5 * sin(tg * 2.2); headDy -= 2 }
         if talking { headRot += 3 * sin(tg * 2 * Double.pi / 0.62); headDy -= 1.5 * MascotMotion.wave(tg, 0.31) }
+        headDy -= (mood == .sleep ? 2.2 : 1.2) * MascotMotion.breath(tg - 0.15, breathPeriod)
         parts["head"] = SVGPartState(dy: headDy, rotate: headRot, origin: pivot("head"))
 
-        // Blinzeln: unregelmäßig alle 2,4 bis 4,6 s, manchmal doppelt (Pupillen verschwinden mit, sonst schweben sie)
+        // Blinzeln: unregelmäßig alle 2 bis 6 s (zu, kurz halten, auf ≈ 0,12 s), manchmal doppelt (Pupillen verschwinden mit, sonst schweben sie)
         var blinkClosed = false
         if autoBlink && eyesOpenMood && !(mood == .zap) {
-            let b = MascotMotion.irregular(tg, seed: sd, min: 2.4, max: 4.6)
+            let b = MascotMotion.irregular(tg, seed: sd, min: 2.0, max: 6.0)
             let double = MascotMotion.rand(b.index, sd + 3) < 0.25
             let closed = b.since < 0.12 || (double && b.since > 0.22 && b.since < 0.33)
             if closed {

@@ -5,6 +5,9 @@ import SwiftUI
 // Lila-Verlauf #8554C7 → #7648BC → #5B33A7, aufsteigende Blasen (hellere Lila-Kreise mit Ring-Band und Glanzpunkt,
 // manche mit Blitz), mittig das Lichtglas, „× 1,5“ groß in Weiß, Satz mit hervorgehobener Minutenzahl in Gold,
 // weißer Knopf mit lila Lippe und lila Schrift unten rechts.
+// Ablauf (docs/ANIMATIONEN.md): 0,10 s das Gefäß wird hochgeworfen, überschlägt sich einmal, wird bei 0,62 s gefangen (Stauchen),
+// die Flüssigkeit schwappt nach (gedämpftes Pendeln) · 0,5 s goldener Zeitring zeichnet sich im Uhrzeigersinn · 0,9 s „× 1,5“ stempelt
+// · 1,2 s Satz gleitet hoch.
 // ============================================================================
 
 @MainActor struct BoostCelebrationView: View {
@@ -12,10 +15,7 @@ import SwiftUI
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var services: AppServices
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var shown = false
     @State private var born = Date()
-    @State private var ring: CGFloat = 0
-    @State private var wobble = false
 
     var body: some View {
         ZStack {
@@ -25,26 +25,40 @@ import SwiftUI
             VStack(spacing: 18) {
                 Spacer()
                 // Lichtglas im Zeit-Ring: der goldene Ring füllt sich auf die geschenkten Minuten (Vollkreis = 30 Min.)
-                ZStack {
-                    Circle().stroke(Color.white.opacity(0.18), lineWidth: 12)
-                    Circle().trim(from: 0, to: ring)
-                        .stroke(Theme.gold, style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    ArtIcon.il(BoostArt.name(minutes: minutes), 132)
-                        .rotationEffect(.degrees(wobble ? 6 : -6))
-                        .scaleEffect(shown || reduceMotion ? 1 : 0.4, anchor: .bottom)
+                TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { tl in
+                    let t = reduceMotion ? 9 : tl.date.timeIntervalSince(born)
+                    let target = min(1, Double(minutes) / 30)
+                    let fly = Motion.window(t, 0.1, 0.62)
+                    let land = t >= 0.62 ? -0.18 * (1 - Motion.spring(t - 0.62, response: 0.3, damping: 0.4)) : (t > 0.1 ? 0.1 * (1 - fly) : 0)
+                    let sq = Motion.squash(land)
+                    let tl2 = max(0, t - 0.62)
+                    let slosh = t < 0.62 ? 360 * Motion.easeInOutCubic(fly) : 9 * exp(-3 * tl2) * sin(2 * Double.pi * 1.6 * tl2) + 3 * Motion.noise(t * 0.6, 2)
+                    let text = Motion.spring(t - 1.2, response: 0.5, damping: 0.78)
+                    VStack(spacing: 18) {
+                        ZStack {
+                            Circle().stroke(Color.white.opacity(0.18), lineWidth: 12)
+                            Circle().trim(from: 0, to: CGFloat(target * Motion.easeInOutCubic(Motion.window(t, 0.5, 1.6))))
+                                .stroke(Theme.gold, style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                            ArtIcon.il(BoostArt.name(minutes: minutes), 132)
+                                .scaleEffect(x: CGFloat(sq.x), y: CGFloat(sq.y), anchor: .bottom)
+                                .rotationEffect(.degrees(slosh), anchor: t < 0.62 ? .center : .bottom)
+                                .offset(y: -CGFloat(Motion.arc(fly, 90)))
+                                .opacity(t < 0.1 ? 0 : 1)
+                        }
+                        .frame(width: 210, height: 210)
+                        StampIn(delay: 0.9) {
+                            StickerText(text: "× 1,5", size: 56, outline: Theme.boostBottom)
+                                .rotationEffect(.degrees(-4))
+                        }
+                        .padding(.top, -26)
+                        (Text("Gut gemacht! In den nächsten ") + Text("\(minutes) Minuten").foregroundColor(Theme.gold) + Text(" zählen deine XP anderthalbfach."))
+                            .bvFont(22, .black).foregroundStyle(.white).multilineTextAlignment(.center)
+                            .frame(maxWidth: 480)
+                            .opacity(Motion.clamp01(text * 1.4))
+                            .offset(y: 16 * (1 - text))
+                    }
                 }
-                .frame(width: 210, height: 210)
-                StickerText(text: "× 1,5", size: 56, outline: Theme.boostBottom)
-                    .scaleEffect(shown || reduceMotion ? 1 : 1.8)
-                    .rotationEffect(.degrees(shown || reduceMotion ? -4 : -14))
-                    .opacity(shown || reduceMotion ? 1 : 0)
-                    .padding(.top, -26)
-                (Text("Gut gemacht! In den nächsten ") + Text("\(minutes) Minuten").foregroundColor(Theme.gold) + Text(" zählen deine XP anderthalbfach."))
-                    .bvFont(22, .black).foregroundStyle(.white).multilineTextAlignment(.center)
-                    .frame(maxWidth: 480)
-                    .opacity(shown || reduceMotion ? 1 : 0)
-                    .offset(y: shown || reduceMotion ? 0 : 12)
                 Spacer()
             }
             .padding(.horizontal, 24)
@@ -65,11 +79,6 @@ import SwiftUI
         .onAppear {
             born = Date()
             services.feedback.play(.boost)
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.6).delay(0.1)) { shown = true }
-            let target = CGFloat(min(1, Double(minutes) / 30))
-            if reduceMotion { ring = target; return }
-            withAnimation(.easeOut(duration: 1.1).delay(0.35)) { ring = target }
-            withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true).delay(0.4)) { wobble = true }
         }
         .accessibilityElement(children: .contain)
     }

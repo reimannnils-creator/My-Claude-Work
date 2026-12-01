@@ -301,11 +301,12 @@ import SwiftUI
                             RoundedRectangle(cornerRadius: 14, style: .continuous)
                                 .fill(LinearGradient(colors: [Color(hex: 0xCE82FF), Theme.boostTop], startPoint: .leading, endPoint: .trailing))
                                 .frame(width: max(28, g.size.width * CGFloat(frac)))
+                                .animation(.linear(duration: 1), value: left)   // nimmt gleichmäßig ab, nicht sekundenweise
                         }
                     }
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .shineSweep(true, period: 3.2, opacity: 0.35)
+                .shineSweep(true, period: 5, opacity: 0.35)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(hex: 0x4A2A8C)).offset(y: 4))
             }
             .buttonStyle(PressableStyle(scale: 0.98))

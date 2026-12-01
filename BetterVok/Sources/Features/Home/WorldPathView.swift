@@ -52,6 +52,7 @@ struct WorldUnitGroup: Identifiable {
     @State private var didScroll = false
     /// Gerade erledigter Knoten (Referenz 7512): springt hoch, bekommt einen Glanzstrich, landet wieder.
     @State private var celebrateIndex: Int? = nil
+    @State private var celebrateStart = Date.distantPast
     /// Erledigter Knoten, dessen Feier noch aussteht (läuft erst, wenn kein Vollbild mehr darüber liegt).
     @State private var pendingCelebrate: (done: Int, next: Int)? = nil
 
@@ -214,16 +215,9 @@ struct WorldUnitGroup: Identifiable {
                         .offset(y: -1)
                 }
                 .buttonStyle(NodeCoinStyle(look: look, theme: theme))
-                .overlay(alignment: .topLeading) {
-                    if celebrating {
-                        Capsule().fill(Color(hex: 0xA2FFFE)).frame(width: 20, height: 6)
-                            .rotationEffect(.degrees(-32))
-                            .offset(x: 20, y: 18)
-                            .transition(.scale(scale: 0.2).combined(with: .opacity))
-                    }
-                }
-                .offset(y: celebrating ? -12 : 0)
-                .animation(.spring(response: 0.34, dampingFraction: 0.45), value: celebrating)
+                // Gefeiert (docs/ANIMATIONEN.md): Knoten sinkt auf seine Lippe (0–0,1 s), springt hoch und landet federnd,
+                // ein Ring dehnt sich aus, Funken stieben, der Glanzstreifen blitzt auf.
+                .modifier(NodeCelebration(active: celebrating, start: celebrateStart))
                 .accessibilityLabel((step.test ? "Test" : "Lektion \(step.k + 1)") + ", \(step.unit.title), " +
                                     (step.done ? "geschafft" : (isHere ? "du bist dran" : "gesperrt")))
                 if isHere && popStepID != step.id {
@@ -243,6 +237,7 @@ struct WorldUnitGroup: Identifiable {
                 withAnimation(.settle) { proxy.scrollTo(steps[p.done].id, anchor: UnitPoint(x: 0.5, y: 0.5)) }
             }
             try? await Task.sleep(nanoseconds: 300_000_000)
+            celebrateStart = Date()
             celebrateIndex = p.done
             services.feedback.play(.tap)
             try? await Task.sleep(nanoseconds: 900_000_000)
@@ -668,5 +663,52 @@ struct Triangle: Shape {
                 .offset(x: arrowX, y: -13)
         }
         .accessibilityElement(children: .contain)
+    }
+}
+
+/// Feier eines geschafften Pfad-Knotens auf einer Uhr: drücken, Sprung, Landung, Ring, Funken.
+private struct NodeCelebration: ViewModifier {
+    let active: Bool
+    let start: Date
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: !active || reduceMotion)) { tl in
+            let t = active && !reduceMotion ? tl.date.timeIntervalSince(start) : 9
+            let press = sin(Motion.window(t, 0, 0.12) * Double.pi) * 5
+            let hop = Motion.arc(Motion.window(t, 0.1, 0.46), 22)
+            let land = t > 0.46 ? -0.12 * (1 - Motion.spring(t - 0.46, response: 0.3, damping: 0.4)) : 0
+            let sq = Motion.squash(land)
+            let ring = Motion.window(t, 0.12, 0.7)
+            content
+                .scaleEffect(x: CGFloat(sq.x), y: CGFloat(sq.y), anchor: .bottom)
+                .offset(y: CGFloat(press - hop))
+                .background {
+                    if ring > 0 && ring < 1 {
+                        Circle().stroke(Color(hex: 0xA2FFFE), lineWidth: 5 * CGFloat(1 - ring))
+                            .frame(width: 70 + 70 * CGFloat(Motion.easeOutCubic(ring)), height: 70 + 70 * CGFloat(Motion.easeOutCubic(ring)))
+                            .opacity(1 - ring)
+                    }
+                }
+                .overlay {
+                    if t > 0.12 && t < 0.9 {
+                        Canvas { ctx, size in
+                            let u = Motion.window(t, 0.12, 0.9)
+                            var i = 0
+                            while i < 7 {
+                                let a = Double(i) / 7 * 2 * Double.pi - Double.pi / 2
+                                let d = 30 + 46 * Motion.easeOutCubic(u)
+                                let r = 7 * (1 - u)
+                                let c = CGPoint(x: size.width / 2 + CGFloat(cos(a) * d), y: size.height / 2 + CGFloat(sin(a) * d))
+                                ctx.fill(SparkShape().path(in: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r)),
+                                         with: .color(i % 2 == 0 ? Theme.gold : Color(hex: 0xA2FFFE)))
+                                i += 1
+                            }
+                        }
+                        .frame(width: 200, height: 200)
+                        .allowsHitTesting(false)
+                    }
+                }
+        }
     }
 }

@@ -111,7 +111,8 @@ struct ChunkyButtonStyle: ButtonStyle {
             )
             .offset(y: pressed ? Theme.lipH : 0)
             .padding(.bottom, Theme.lipH)
-            .animation(.easeOut(duration: 0.09), value: pressed)
+            // drückt sich schnell auf die Lippe (0,06 s), federt beim Loslassen hoch (docs/ANIMATIONEN.md)
+            .animation(pressed ? .easeOut(duration: 0.06) : .spring(response: 0.26, dampingFraction: 0.5), value: pressed)
             .contentShape(Rectangle())
     }
 }

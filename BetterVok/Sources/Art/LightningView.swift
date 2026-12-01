@@ -188,17 +188,38 @@ enum LightningGeometry {
     }
 }
 
-/// Combo-Einschlag: ein dünner, verästelter Blitz komplett in Blau (Saum #1899D6, Kern #1CB0F6, Mitte #84D8FF) schlägt von der
-/// Spitze der Fortschrittsleiste bis nach unten ein, um die Spitze ein Cyan-Kringel mit drei Funkeln, mittig „COMBO x25“
-/// als Sticker-Schrift (weiß, dicker blauer Umriss, Extrusion nach unten). Kein Abdunkeln.
+/// Combo-Einschlag wie echter Blitz (docs/ANIMATIONEN.md), komplett blau (Saum #1899D6, Kern #1CB0F6, Mitte #84D8FF):
+/// 0,00–0,24 s Leitblitz: dünn, halb durchsichtig, wächst ruckartig in Stufen von der Leistenspitze nach unten, Äste wachsen mit.
+/// 0,24 s Hauptschlag: voller Blitz, Bildschirm blitzt kurz weiß, Ring und Funken spritzen an der Leistenspitze.
+/// danach zweimal Nachflackern, dann verglühen erst die Äste, dann der Hauptast (wird dabei dünner).
+/// 0,26 s „COMBO ×N“ wird aus dem Einschlag geschleudert (gestreckt im Flug), landet mit Stauchen, kippt aus; geht bei 1,4 s mit Ausholen weg.
 @MainActor struct ComboStrikeOverlay: View {
     let combo: Int
     /// Fortschritt der Lektion (0 … 1) = Lage der Leistenspitze.
     var progress: Double = 0.5
     static let zapTitles = ["Unglaublich!", "Blitzschnell!", "Nicht zu stoppen!", "Wahnsinn!"]
     @State private var start = Date()
-    @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static let hit = 0.24
+    /// Stufen des Leitblitzes (Zeit, erreichter Anteil): ungleichmäßig, mit Pausen.
+    static let leader: [(Double, Double)] = [(0.0, 0.08), (0.035, 0.2), (0.07, 0.27), (0.11, 0.45), (0.15, 0.52), (0.18, 0.7), (0.215, 0.86), (0.235, 1)]
+
+    static func leaderReach(_ t: Double) -> Double {
+        var r = 0.0
+        for (tt, f) in leader where t >= tt { r = f }
+        return r
+    }
+
+    /// Helligkeit nach dem Einschlag (Nachflackern).
+    static func strikeAlpha(_ t: Double) -> Double {
+        if t < hit { return 0 }
+        if t < 0.30 { return 1 }
+        if t < 0.34 { return 0.18 }
+        if t < 0.42 { return 1 }
+        if t < 0.46 { return 0.35 }
+        return 1
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -208,55 +229,114 @@ enum LightningGeometry {
             let right = (w + col) / 2 - 84
             let tip = CGPoint(x: left + CGFloat(Motion.clamp01(progress)) * max(1, right - left), y: 36)
             let end = CGPoint(x: w * 0.5 + (tip.x < w * 0.5 ? 60 : -60), y: h - 70)
-            ZStack {
-                TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { tl in
-                    let t = reduceMotion ? 0.5 : tl.date.timeIntervalSince(start)
+            let home = CGPoint(x: w / 2, y: h * 0.4)
+            TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { tl in
+                let t = reduceMotion ? 0.9 : tl.date.timeIntervalSince(start)
+                ZStack {
+                    // weißes Aufblitzen beim Hauptschlag
+                    Color.white.opacity(0.5 * (1 - Motion.window(t, Self.hit, Self.hit + 0.12)) * (t >= Self.hit ? 1 : 0))
                     Canvas { ctx, _ in
-                        guard t >= 0, t < 1.5 else { return }
-                        // Aufblitzen: von oben einschlagen, 2× flackern, ausblenden
-                        let reveal = min(1, t / 0.12)
-                        var alpha = 1.0
-                        if t > 0.16 && t < 0.22 { alpha = 0.45 }
-                        if t > 0.3 && t < 0.35 { alpha = 0.7 }
-                        if t > 1.05 { alpha = max(0, 1 - (t - 1.05) / 0.4) }
+                        guard t >= 0, t < 1.2 else { return }
                         let lines = Self.boltLines(from: tip, to: end, seed: UInt64(combo) &+ 11)
-                        var c = ctx
-                        c.opacity = alpha
-                        c.clip(to: Path(CGRect(x: 0, y: 0, width: w, height: tip.y + (end.y - tip.y + 40) * CGFloat(reveal))))
-                        // dünn und verästelt, komplett blau: dunkelblauer Saum, blauer Kern, hellblaue Mitte
-                        for (k, l) in lines.enumerated() {
-                            let s: CGFloat = k == 0 ? 1 : 0.6
-                            var p = Path()
-                            p.addLines(l)
-                            c.stroke(p, with: .color(Theme.blueD), style: StrokeStyle(lineWidth: 9 * s, lineCap: .round, lineJoin: .round))
-                            c.stroke(p, with: .color(Theme.blue), style: StrokeStyle(lineWidth: 5.5 * s, lineCap: .round, lineJoin: .round))
-                            c.stroke(p, with: .color(Theme.blueB), style: StrokeStyle(lineWidth: 2 * s, lineCap: .round, lineJoin: .round))
-                        }
-                        // Kringel und Funkeln an der Leistenspitze
-                        let spin = t * 220
-                        var ring = Path()
-                        ring.addArc(center: tip, radius: 22, startAngle: .degrees(spin), endAngle: .degrees(spin + 300), clockwise: false)
-                        c.stroke(ring, with: .color(Theme.blue), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                        let stars: [(CGFloat, CGFloat, CGFloat)] = [(-30, -14, 9), (28, -20, 11), (34, 16, 7)]
-                        for (dx, dy, r) in stars {
-                            c.fill(Self.star4(CGPoint(x: tip.x + dx, y: tip.y + dy), r), with: .color(dx < 0 ? Theme.blue : Theme.blueB))
+                        if t < Self.hit {
+                            Self.drawLeader(lines, reach: Self.leaderReach(t), ctx: &ctx)
+                        } else {
+                            let a = Self.strikeAlpha(t)
+                            let mainFade = 1 - Motion.window(t, 0.62, 1.0)
+                            let branchFade = 1 - Motion.window(t, 0.5, 0.7)
+                            for (k, l) in lines.enumerated() {
+                                let fade = k == 0 ? mainFade : branchFade
+                                guard fade > 0 else { continue }
+                                let s: CGFloat = (k == 0 ? 1 : 0.6) * CGFloat(0.55 + 0.45 * fade)
+                                var c = ctx
+                                c.opacity = a * fade
+                                var p = Path()
+                                p.addLines(l)
+                                if t < Self.hit + 0.08 {   // erster Schlag mit breitem Leuchten
+                                    c.stroke(p, with: .color(Theme.blueB.opacity(0.35)), style: StrokeStyle(lineWidth: 22 * s, lineCap: .round, lineJoin: .round))
+                                }
+                                c.stroke(p, with: .color(Theme.blueD), style: StrokeStyle(lineWidth: 9 * s, lineCap: .round, lineJoin: .round))
+                                c.stroke(p, with: .color(Theme.blue), style: StrokeStyle(lineWidth: 5.5 * s, lineCap: .round, lineJoin: .round))
+                                c.stroke(p, with: .color(Theme.blueB), style: StrokeStyle(lineWidth: 2 * s, lineCap: .round, lineJoin: .round))
+                            }
+                            Self.drawImpact(at: tip, t: t - Self.hit, ctx: &ctx)
                         }
                     }
+                    label(t: t, from: tip, to: home)
                 }
-                StickerText(text: "COMBO x\(combo)", size: 60, outline: Theme.blue, stroke: 9)
-                    .scaleEffect(shown ? 1 : (reduceMotion ? 1 : 2.2))
-                    .rotationEffect(.degrees(shown ? -3 : -9))
-                    .opacity(shown ? 1 : 0)
-                    .position(x: w / 2, y: h * 0.4)
             }
         }
         .allowsHitTesting(false)
-        .onAppear {
-            start = Date()
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.55).delay(0.08)) { shown = true }
-        }
+        .onAppear { start = Date() }
         .accessibilityElement()
         .accessibilityLabel("Combo \(combo)")
+    }
+
+    /// Leitblitz: nur dünne Mitte und schwaches Leuchten, bis zum erreichten Anteil; Äste ab ihrem Abzweig.
+    static func drawLeader(_ lines: [[CGPoint]], reach: Double, ctx: inout GraphicsContext) {
+        guard let main = lines.first, main.count > 1 else { return }
+        let n = max(2, Int(Double(main.count) * reach))
+        var c = ctx
+        c.opacity = 0.55
+        var p = Path()
+        p.addLines(Array(main.prefix(n)))
+        c.stroke(p, with: .color(Theme.blue.opacity(0.5)), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+        c.stroke(p, with: .color(Theme.blueB), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+        let tipY = main[n - 1].y
+        for l in lines.dropFirst() {
+            guard let s = l.first, s.y < tipY else { continue }
+            let k = max(2, Int(Double(l.count) * Motion.clamp01(Double((tipY - s.y) / 120))))
+            var q = Path()
+            q.addLines(Array(l.prefix(k)))
+            c.stroke(q, with: .color(Theme.blueB), style: StrokeStyle(lineWidth: 1.1, lineCap: .round, lineJoin: .round))
+        }
+    }
+
+    /// Einschlag an der Leistenspitze: Ring dehnt sich aus, 8 Funken spritzen und fallen, 3 Sterne blitzen auf.
+    static func drawImpact(at p: CGPoint, t: Double, ctx: inout GraphicsContext) {
+        guard t >= 0, t < 0.9 else { return }
+        let u = Motion.window(t, 0, 0.45)
+        var ring = Path()
+        let r = 10 + 46 * Motion.easeOutCubic(u)
+        ring.addEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r))
+        ctx.stroke(ring, with: .color(Theme.blue.opacity(1 - u)), style: StrokeStyle(lineWidth: 4 * CGFloat(1 - u) + 0.5))
+        var rng = SeededRandom(seed: 77)
+        var i = 0
+        while i < 8 {
+            let ang = Double(i) / 8 * 2 * Double.pi + rng.range(-0.3, 0.3)
+            let sp = rng.range(140, 260)
+            let tt = min(t, 0.6)
+            let x = Double(p.x) + cos(ang) * sp * (1 - exp(-4 * tt)) / 4
+            let y = Double(p.y) + sin(ang) * sp * (1 - exp(-4 * tt)) / 4 + 260 * tt * tt
+            let a = 1 - Motion.window(t, 0.15, 0.6)
+            let rad = 3.2 * (1 - 0.6 * Motion.window(t, 0, 0.6))
+            ctx.fill(Path(ellipseIn: CGRect(x: x - rad, y: y - rad, width: 2 * rad, height: 2 * rad)), with: .color(Theme.blueB.opacity(a)))
+            i += 1
+        }
+        let stars: [(CGFloat, CGFloat, CGFloat, Double)] = [(-30, -14, 9, 0.05), (28, -20, 11, 0.12), (34, 16, 7, 0.2)]
+        for (dx, dy, rr, d) in stars {
+            let k = Motion.window(t, d, d + 0.12) * (1 - Motion.window(t, d + 0.2, d + 0.6))
+            guard k > 0 else { continue }
+            ctx.fill(star4(CGPoint(x: p.x + dx, y: p.y + dy), rr * CGFloat(k)), with: .color(dx < 0 ? Theme.blue : Theme.blueB))
+        }
+    }
+
+    /// „COMBO ×N“: fliegt auf einer Feder vom Einschlag zur Mitte, gestreckt in Fahrtrichtung, landet gestaucht, kippt auf −3°.
+    private func label(t: Double, from a: CGPoint, to b: CGPoint) -> some View {
+        let t0 = t - (Self.hit + 0.02)
+        let e = Motion.spring(t0, response: 0.42, damping: 0.62)
+        let v = Motion.springVelocity(t0, response: 0.42, damping: 0.62)
+        let sq = Motion.squash(0.03 * v - 0.12 * Motion.window(t0, 0.32, 0.38) * (1 - Motion.window(t0, 0.38, 0.55)))
+        let grow = 0.25 + 0.75 * Motion.clamp01(e * 1.15)
+        let leave = Motion.window(t, 1.38, 1.6)
+        let exitScale = leave < 0.35 ? 1 + 0.08 * (leave / 0.35) : 1.08 * (1 - Motion.easeInCubic((leave - 0.35) / 0.65))
+        let x = a.x + (b.x - a.x) * CGFloat(e)
+        let y = a.y + (b.y - a.y) * CGFloat(e)
+        return StickerText(text: "COMBO x\(combo)", size: 60, outline: Theme.blue, stroke: 9)
+            .scaleEffect(x: grow * sq.x * exitScale, y: grow * sq.y * exitScale)
+            .rotationEffect(.degrees(-3 - 14 * (1 - Motion.spring(t0, response: 0.5, damping: 0.45))))
+            .opacity(t0 < 0 ? 0 : 1)
+            .position(x: x, y: y)
     }
 
     /// Dünner, gezackter Blitz: Hauptast per Mittelpunkt-Verschiebung (64 Stücke), dazu 4 kurze Nebenäste.

@@ -17,8 +17,10 @@ import SwiftUI
 
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var services: AppServices
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var iconIn = false
     @State private var headIn = false
+    @State private var shake: CGFloat = 0
 
     /// Ab 5 richtigen in Folge: Combo-Stil (cyan statt grün).
     private var comboStyle: Bool { return feedback.kind == .correct && feedback.comboNow >= 5 }
@@ -89,6 +91,9 @@ import SwiftUI
         .onAppear {
             withAnimation(.spring(response: 0.42, dampingFraction: 0.5).delay(0.05)) { iconIn = true }
             withAnimation(.spring(response: 0.38, dampingFraction: 0.62).delay(0.1)) { headIn = true }
+            if (feedback.kind == .wrong || feedback.kind == .skipped) && !reduceMotion {
+                withAnimation(.linear(duration: 0.45).delay(0.32)) { shake = 1 }
+            }
             if store.profile.speak, let c = card, feedback.kind == .correct, question?.t != .build {
                 services.speech.speak(feedback.correctText.isEmpty ? c.card.a : feedback.correctText, lang: c.tts)
             }
@@ -105,6 +110,7 @@ import SwiftUI
             .frame(width: 60, height: 60)
             .scaleEffect(iconIn ? 1 : 0.2)
             .rotationEffect(.degrees(iconIn ? 0 : -90))
+            .modifier(ShakeEffect(amount: shake))       // falsch: kurzes Kopfschütteln nach dem Einspringen
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Text(l.head).bvFont(24, .heavy, relativeTo: .title2).foregroundStyle(l.ink)

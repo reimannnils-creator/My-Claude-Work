@@ -3,6 +3,9 @@ import SwiftUI
 // ============================================================================
 // Truhe v8 (Vorlage Nils, tools/art/chars_v8.py → chest-*.svg): gewölbter Deckel, Beschläge, Schlüsselloch-Schloss, 4 Seltenheiten, Deckel fliegt beim Öffnen hoch und federt nach,
 // Innenleben glüht, Funkeln, Naht blitzt beim Aufbrechen.
+// Bewegung (docs/ANIMATIONEN.md): Deckel springt mit Feder auf (überschwingt, federt nach), Innenschein wächst mit;
+// .ready steht still und klopft alle 3,4 s zweimal (wie von innen), Funkeln nur ab und zu; idleShake rattert in kurzen Stößen,
+// der Deckel klappert mit.
 // Die Innenseite (ch-in) ist im Export nicht enthalten und wird hier nativ als Zusatzzeichnung nach „ch-base“ gemalt.
 // ============================================================================
 
@@ -34,7 +37,7 @@ enum ChestMode {
     private var needsClock: Bool {
         if reduceMotion { return false }
         if mode == .ready || mode == .closed || shaking || idleShake || glow { return true }
-        if mode == .open, let s = openStart, Date().timeIntervalSince(s) < 1.2 { return true }
+        if mode == .open, let s = openStart, Date().timeIntervalSince(s) < 2.0 { return true }
         return false
     }
 
@@ -63,29 +66,21 @@ enum ChestMode {
         if !showShadow { parts["ch-sh"] = SVGPartState.hiddenPart }
         var pose = MascotPose()
 
-        // Deckel
+        // Deckel: springt mit Feder auf (überschwingt, federt in die offene Lage), bleibt am Scharnier rechts, linke Kante klappt hoch
+        var openK = 1.0
         if mode == .open {
-            let since = openStart.map { date.timeIntervalSince($0) } ?? 100
-            let u = reduceMotion ? 1 : Motion.clamp01(since / 0.9)
-            var dx = 0.0
-            var dy = 0.0
-            var rot = 0.0
-            // Deckel fliegt hoch, dreht sich, fällt zurück und federt in der offenen Lage nach
-            if u < 0.38 {
-                let k = Motion.pop(u / 0.38)
-                dx = -3 * k; dy = -78 * k; rot = 24 * k
-            } else {
-                let k = Motion.pop((u - 0.38) / 0.62)
-                dx = -3 + 5 * k; dy = -78 + 48 * k; rot = 24 - 11 * k
-            }
-            parts["ch-lid"] = SVGPartState(dx: dx, dy: dy, rotate: rot, origin: .point(CGPoint(x: 104, y: 66)))   // v8: Scharnier hinten rechts am Deckelrand (Vorlage Nils)
+            let since = reduceMotion ? 10 : (openStart.map { date.timeIntervalSince($0) } ?? 10)
+            let e = Motion.spring(since, response: 0.36, damping: 0.42)
+            let r = Motion.spring(since - 0.02, response: 0.5, damping: 0.35)
+            openK = Motion.window(since, 0.03, 0.3)
+            parts["ch-lid"] = SVGPartState(dy: -20 * e, rotate: -18 * r, origin: .point(CGPoint(x: 104, y: 66)))   // v8: Scharnier rechts, linke Kante klappt hoch
         }
 
-        // Funkeln auf dem Deckel (twk 2,4 s)
+        // Funkeln auf dem Deckel: nur ab und zu (1,2–1,9 s in jedem 3,4-s-Takt)
         if mode == .closed || mode == .ready {
             if moving {
-                let u = (t.truncatingRemainder(dividingBy: 2.4)) / 2.4
-                let k = u <= 0.5 ? u * 2 : (1 - u) * 2
+                let u = t.truncatingRemainder(dividingBy: 3.4)
+                let k = sin(Motion.window(u, 1.2, 1.9) * Double.pi)
                 parts["ch-tw"] = SVGPartState(rotate: 45 * k, scaleX: 0.3 + 0.7 * k, scaleY: 0.3 + 0.7 * k, origin: .box(0.5, 0.5), opacityOverride: k)
             } else {
                 parts["ch-tw"] = SVGPartState(opacityOverride: 0)
@@ -94,32 +89,34 @@ enum ChestMode {
             parts["ch-tw"] = SVGPartState.hiddenPart
         }
 
-        // Naht blitzt
+        // Naht blitzt beim Aufbrechen (das Rütteln macht der Truhen-Bildschirm)
         if shaking && mode != .open && moving {
-            let on = Int(t / 0.15) % 2 == 0
+            let on = Int(t / 0.09) % 2 == 0
             parts["ch-seam"] = SVGPartState(opacityOverride: on ? 0.35 : 1)
-            pose.dx = CGFloat(Int(t / 0.05) % 2 == 0 ? -2 : 2)
         }
 
         // Ganzer Körper
         if moving {
             if mode == .ready {
-                let u = (t.truncatingRemainder(dividingBy: 2.2)) / 2.2
-                let ty = Motion.keyframes(u, [(0, 0), (0.52, 0), (0.60, -0.09), (0.68, -0.09), (0.76, -0.04), (0.84, 0), (1, 0)])
-                let rot = Motion.keyframes(u, [(0, 0), (0.52, 0), (0.60, -7), (0.68, 7), (0.76, -3), (0.84, 0), (1, 0)])
-                pose.dy = CGFloat(ty) * height
-                pose.rotate = rot
+                // still, dann zweimal klopfen (zweites kleiner), jeweils kleiner Hüpfer mit Kippen
+                let u = t.truncatingRemainder(dividingBy: 3.4)
+                let k1 = Motion.window(u, 2.5, 2.72), k2 = Motion.window(u, 2.84, 3.02)
+                pose.dy = -CGFloat(Motion.arc(k1, 0.06) + Motion.arc(k2, 0.04)) * height
+                pose.rotate = -5 * sin(k1 * Double.pi) + 4 * sin(k2 * Double.pi)
             } else if idleShake && mode == .closed {
-                let u = (t.truncatingRemainder(dividingBy: 2.6)) / 2.6
-                let ty = Motion.keyframes(u, [(0, 0), (0.08, -0.05), (0.16, -0.05), (0.24, -0.02), (0.32, 0), (1, 0)])
-                let rot = Motion.keyframes(u, [(0, 0), (0.08, -5), (0.16, 5), (0.24, -2), (0.32, 0), (1, 0)])
-                pose.dy = CGFloat(ty) * height
-                pose.rotate = rot
+                // kurze Rattel-Stöße alle 2,6 s, Deckel klappert mit
+                let u = t.truncatingRemainder(dividingBy: 2.6)
+                let env = u < 0.5 ? 1 - u / 0.5 : 0
+                let v = sin(2 * Double.pi * 14 * u)
+                pose.rotate = 4.5 * v * env
+                pose.dy = -CGFloat(0.015 * abs(v) * env) * height
+                parts["ch-lid"] = SVGPartState(dy: -2.5 * abs(sin(2 * Double.pi * 14 * u + 0.8)) * env)
             }
         }
 
         var overlays: [String: SVGOverlay] = [:]
         if mode == .open {
+            let openKv = openK
             let inside = pal.inside
             let glowColor = pal.glow
             overlays["ch-base"] = { ctx in
@@ -128,7 +125,8 @@ enum ChestMode {
                 ctx.fill(inner, with: .color(inside))
                 var g = ctx
                 g.translateBy(x: 60, y: 60)
-                g.scaleBy(x: 1, y: 5.0 / 36)
+                g.scaleBy(x: CGFloat(0.2 + 0.8 * openKv), y: CGFloat(5.0 / 36 * (0.2 + 0.8 * openKv)))
+                g.opacity = openKv
                 let disc = Path(ellipseIn: CGRect(x: -36, y: -36, width: 72, height: 72))
                 let grad = Gradient(stops: [
                     Gradient.Stop(color: glowColor, location: 0),

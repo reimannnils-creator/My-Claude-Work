@@ -370,3 +370,11 @@ haben gültige Parameter (eigenes Prüfskript).
 - Magie-Flamme an besonderen Serienzahlen: 5, 10, 25, 40, 50, 75, danach jede volle 50 (`Domain/StreakMagic.swift`, Logiktest 19). Rot, sobald 5 oder mehr Tage am Stück ohne Eis-Tag gelernt wurden (`AppStore.cleanRun`, `StreakFlame`); ein vom Winterschlaf geretteter Tag setzt die Zählung zurück. Magie geht vor Rot, sonst orange.
 - Kopfleiste, Profil, Serien-Sheet und Serien-Bildschirm nehmen Symbol, Schriftfarbe und Zahl-Verlauf aus `FlameTone` (FlameView.swift).
 - Einzige Abweichung von der Vorlage: der weiche Schein um den Kern (feGaussianBlur) ist durch zwei vergrößerte, halb durchsichtige Kopien ersetzt.
+
+### 17.7 Animationen v7 (jede einzeln, docs/ANIMATIONEN.md)
+- Jede Animation hat einen eigenen Ablauf nach echtem Vorbild bzw. Duolingo-Rhythmus; alles auf einer Uhr (`TimelineView` + `Motion.spring/window/noise/squash/arc`, neu in Motion.swift).
+- Serie: `FlameIgnition` (Funke → welliges Feuer → Hochschießen → Kern → Glut), `RollingNumber` (Zählwerk), Wochenpunkt füllt/Haken/Hüpfer; `FlameView` flackert mit Rauschen und Auflodern; `FrostFlameIn` im Rettungsfenster.
+- Lektion: Combo-Blitz (Leitblitz in Stufen, Einschlag, Nachflackern, COMBO fliegt aus dem Einschlag), Perfekt-Band (rollt ab, Sticker klatscht, Zeilen stempeln), Anfeuern (Sprung + Landung), Reinschauen (seitlich, Kopf zuerst), Fortschritt, Sprechen-Pegel, Antwort-Leiste mit Kopfschütteln.
+- Belohnungen: Truhe (rütteln ×3, Sprung, Deckel am Scharnier, Landung, Licht), Münzhaufen geworfen, `StampIn`, Konfetti mit Luftwiderstand, Funkeln, Lichtstrahl (Wurf + Schwappen), Münze werfen, Gold-Glanz, Booster-Leiste gleichmäßig.
+- Figuren: Atmen ungleichmäßig + Kopf verzögert, Blinzeln 2–6 s, Hüpfer beim Stimmungswechsel; Startbild, Liga-Aufstieg (Medaillen-Drehung), Liga-Schweben, Pfad-Knoten-Feier, Knopf federt.
+- Vorschau: `tools/preview/anim_previews.py` (gleiche Formeln, `anim_curves.py`) → Abschnitt „Animationen“ der Übersichts-SVG; Prüfwerkzeug `tools/preview/anim_filmstrip.py` (Einzelbilder zu festen Zeiten).

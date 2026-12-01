@@ -1,11 +1,12 @@
 """art_overview_svg.py – EINE große SVG mit allen Grafiken aus BetterVok/Resources/Art und allen Animationen der App.
 Jede Datei wird als eingebettetes <svg> gezeigt (IDs mit Präfix, damit sich Verläufe/Clips nicht stören), darunter der Dateiname.
 Einfarbige Symbole (gl-*, ic-*, currentColor) stehen weiß auf blauer Kachel.
-Abschnitt „Animationen“: jede Animation der App mit ihrem Bild, Ort im Code und einer kurzen Beschreibung; die Kachel
-bewegt sich als vereinfachte Vorschau (CSS in der SVG, läuft im Browser).
+Abschnitt „Animationen“: jede Animation der App bewegt sich mit denselben Formeln und Zeiten wie im App-Code
+(anim_previews.py / anim_curves.py ↔ Motion.swift), dazu Ort im Code und Ablauf in einem Satz (docs/ANIMATIONEN.md).
 Aufruf: python3 -I tools/preview/art_overview_svg.py OUT.svg
 """
 import sys, os, re, html
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ART = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'BetterVok', 'Resources', 'Art'))
 W = 2400
@@ -25,46 +26,46 @@ GROUPS = [
     ('Liga-Abzeichen', ['tier-0', 'tier-1', 'tier-2', 'tier-3', 'tier-4', 'tier-5', 'tier-6', 'il-cup', 'il-crown']),
 ]
 
-# (Titel, Bilddatei(en), Code-Ort, Beschreibung, Vorschau-Art)
+# (Titel, Vorschau-Art aus anim_previews.py, Code-Ort, Beschreibung) – Abläufe in docs/ANIMATIONEN.md
 ANIMS = [
     ('Serie', [
-        ('Flackernde Flamme', ['flame-red'], 'FlameView', 'Schale, Innenflamme und Kern flackern verschieden schnell, Funken steigen auf.', 'flame'),
-        ('Serie entzündet', ['flame-magic'], 'StreakIgnitionView', 'Graue Flamme liegt gestaucht, Farbe füllt sich von unten, Flamme streckt sich, Zahl rollt.', 'ignite'),
-        ('Wochenpunkte', ['il-flame'], 'StreakIgnitionView', 'Heutiger Punkt springt mit Feder auf, Haken erscheint.', 'pop'),
-        ('Eis-Rettung', ['flame-frost'], 'RescueSheet / ComebackView', 'Eis-Flamme schwebt ein, Winterschlaf-Symbol pulsiert.', 'bob'),
+        ('Serie entzündet', 'ignite', 'StreakIgnitionView / FlameIgnition', 'Funke fliegt zum Fuß, Feuer frisst sich wellig hoch, Flamme holt aus und schießt hoch, Kern blüht auf, Glut stiebt, Zählwerk rollt.'),
+        ('Flackernde Flamme', 'flame', 'FlameView', 'Unregelmäßiges Flackern (Rauschen), Spitzen wandern mehr als der Fuß, ab und zu Auflodern, Funken treiben weg.'),
+        ('Wochenpunkte', 'week', 'StreakIgnitionView', 'Heutiger Punkt füllt sich aus der Mitte, Haken dreht ein, Punkt hüpft einmal.'),
+        ('Eis-Flamme friert ein', 'frost', 'FrostFlameIn (RescueSheet)', 'Zapfen wachsen nach unten, Körper gefriert aus der Mitte, Kern und Glanz blitzen auf.'),
     ]),
     ('Belohnungen', [
-        ('Truhe öffnen', ['chest-episch'], 'ChestOpenView / ChestView', 'Truhe hüpft, Deckel fliegt auf, Licht flutet, Lichtkegel drehen.', 'chest'),
-        ('Truhe wartet', ['chest-mega'], 'ChestView (.ready)', 'Truhe wippt und glänzt, bis man tippt.', 'wiggle'),
-        ('XP fliegen', ['xp'], 'FlyingItems / AcornPile', 'XP-Münzen fliegen von der Mitte in die Leiste.', 'fly'),
-        ('Zahl zählt hoch', ['il-xp'], 'CountUpText / CountingNumber', 'Zahlen zählen von alt nach neu.', 'count'),
-        ('Konfetti', [], 'ConfettiView', 'Bunte Rechtecke fallen und drehen sich.', 'confetti'),
-        ('Funkeln', ['spark'], 'TwinkleView / RisingSparkles', 'Sterne blinken auf und steigen auf.', 'twinkle'),
-        ('Lichtstrahl aktiv', ['il-jar'], 'BoostCelebrationView', 'Gefäß wackelt im goldenen Zeitring, Blasen steigen.', 'wobble'),
-        ('Booster-Leiste', ['il-flask-15'], 'BoostStrip (AppChrome)', 'Restzeit läuft rückwärts, Füllung schrumpft, Glanz streicht drüber.', 'shine'),
-        ('XP-Münze einsetzen', ['il-coin-5'], 'CoinPicker / CoinView', 'Münze springt beim Auswählen hoch.', 'pop'),
-        ('Gold-Schimmer', ['il-chest'], 'GoldShimmerCard', 'Erledigte Aufgabe: goldene Karte mit wanderndem Glanz.', 'shine'),
+        ('Truhe öffnen', 'chest', 'ChestOpenView / ChestView', 'Rüttelt dreimal immer stärker, duckt sich, springt, Deckel klappt in der Luft auf, Landung, Licht und Lichtkegel.'),
+        ('Truhe wartet', 'chestready', 'ChestView (.ready)', 'Steht still, klopft dann zweimal wie von innen, ab und zu ein Funkeln.'),
+        ('XP fliegen', 'fly', 'FlyingItems', 'Münzen werden herausgeschleudert, kippen im Flug, ziehen ins Ziel; das Ziel hüpft bei jeder Ankunft.'),
+        ('Zählwerk', 'count', 'RollingNumber / CountUpText', 'Ziffern rollen einzeln (Einer zuerst) und federn ein; gleiche Ziffern bleiben stehen.'),
+        ('Konfetti', 'confetti', 'ConfettiView', 'Schuss von unten, Luftwiderstand, Schwerkraft, Schnipsel pendeln und flattern.'),
+        ('Funkeln', 'twinkle', 'TwinkleView', 'Blitzt in 0,15 s auf, verglüht in 0,5 s und dreht sich; unregelmäßige Pausen.'),
+        ('Lichtstrahl aktiv', 'boost', 'BoostCelebrationView', 'Gefäß wird hochgeworfen, überschlägt sich, wird gefangen und schwappt nach; Zeitring zeichnet sich.'),
+        ('Booster-Leiste', 'strip', 'BoostStrip (AppChrome)', 'Füllung nimmt gleichmäßig ab, alle 5 s streicht ein Glanzlicht drüber.'),
+        ('XP-Münze einsetzen', 'coin', 'CoinPicker', 'Münze wird geworfen: steigt, dreht sich einmal, landet mit Stauchen.'),
+        ('Gold-Schimmer', 'shimmer', 'GoldShimmerCard', 'Ein schräges Glanzlicht in 0,9 s, dann Ruhe.'),
     ]),
     ('Lektion', [
-        ('Combo-Blitz', ['bolt'], 'ComboStrikeOverlay / LightningStrike', 'Dünner verzweigter blauer Blitz schlägt in den Balken, „COMBO xN“.', 'flash'),
-        ('Perfekte Lektion', ['piks-sticker'], 'PerfectSwooshView', 'Diagonales Band wischt durch, Piks-Sticker fliegt mit, Konfetti.', 'swoosh'),
-        ('Anfeuern', ['piks-zap'], 'CheerWordOverlay', 'Piks springt mit Blitzen herein, Wort ploppt auf.', 'pop'),
-        ('Reinschauen', ['piks-happy'], 'PeekInView', 'Figur lugt schräg vom Rand herein und sagt einen Satz.', 'peek'),
-        ('Fortschritt', [], 'BVProgressBar / MissionBar', 'Balken füllt sich mit Feder, Glanzstreifen läuft mit.', 'bar'),
-        ('Sprechen', [], 'SpeakButton (LevelWave)', '9 weiße Balken folgen der Lautstärke.', 'wave'),
-        ('Antwort-Leiste', ['gl-check'], 'FeedbackBar', 'Grüne/rote Leiste fährt von unten hoch.', 'slide'),
+        ('Combo-Blitz', 'combo', 'ComboStrikeOverlay', 'Leitblitz wächst in Stufen, heller Einschlag mit Aufblitzen und Funkenring, Nachflackern; COMBO fliegt aus dem Einschlag.'),
+        ('Perfekte Lektion', 'perfect', 'PerfectSwooshView', 'Band rollt sich mit Rolle ab, Sticker wird draufgeklatscht, Konfetti aus dem Aufprall, Zeilen stempeln.'),
+        ('Anfeuern', 'cheer', 'CheerWordOverlay', 'Piks springt im Bogen herein und landet gestaucht, Blitze zucken bei der Landung, Wort steigt hoch.'),
+        ('Reinschauen', 'peek', 'PeekInView', 'Erst nur der Kopf, Zögern, dann ganz herein und anlehnen, Nicken; Blase wächst aus dem Mund.'),
+        ('Fortschritt', 'progress', 'BVProgressBar', 'Füllung schießt vor, überschwingt minimal und glüht kurz auf.'),
+        ('Sprechen', 'speak', 'SpeakButton', 'Pegel: schneller Anstieg, langsames Abklingen; jeder Balken eigenes Rauschen, Mitte höher.'),
+        ('Antwort-Leiste', 'feedback', 'FeedbackBar', 'Fährt mit Feder hoch, Symbol springt ein; bei falsch Kopfschütteln.'),
     ]),
     ('Figuren', [
-        ('Blinzeln', ['piks-idle', 'piks-blink'], 'MascotView', 'Augen schließen sich in zufälligem Takt (jede Figur eigener Takt).', 'blink'),
-        ('Stimmungen', ['flitz-idle', 'flitz-happy', 'flitz-cheer', 'flitz-think'], 'MascotView', 'Wechsel zwischen 8 Stimmungen, Arme drehen um Gelenke.', 'moods'),
-        ('Atmen / Wippen', ['char-baer-idle'], 'MascotView', 'Körper atmet leicht, Kopf wippt.', 'breathe'),
-        ('Startbild', ['piks-face'], 'SplashView', 'Piks-Gesicht ploppt auf, grüne Wortmarke folgt.', 'pop'),
+        ('Blinzeln', 'blink', 'MascotView', 'Zu, kurz halten, auf (≈ 0,12 s), Abstände 2–6 s, manchmal doppelt.'),
+        ('Stimmungswechsel', 'moods', 'MascotView', 'Ausholen, kleiner Hüpfer, Landung in der neuen Stimmung.'),
+        ('Atmen', 'breathe', 'MascotView', 'Einatmen kurz, ausatmen lang; der Kopf folgt verzögert (hier verstärkt gezeigt).'),
+        ('Startbild', 'splash', 'SplashView', 'Gesicht kommt gestreckt von unten, hüpft, landet; Wortmarke wächst Buchstabe für Buchstabe.'),
     ]),
     ('Liga und Pfad', [
-        ('Aufstieg', ['tier-4'], 'LeaguePromotionView', 'Neues Abzeichen mit drehendem Funkelring, „Aufstieg!“.', 'ring'),
-        ('Aktuelle Liga', ['tier-2'], 'LeagueView', 'Aktuelles Abzeichen wippt in der Leiste.', 'bob'),
-        ('Knoten gefeiert', ['il-star'], 'WorldPathView', 'Geschaffter Pfad-Knoten ploppt, Funken, Figur hüpft weiter.', 'pop'),
-        ('Knöpfe', [], 'ChunkyButton (Buttons)', 'Knopf drückt sich auf seine Lippe ein.', 'press'),
+        ('Aufstieg', 'promo', 'LeaguePromotionView', 'Abzeichen dreht sich wie eine geworfene Medaille, immer langsamer; Funkelring dehnt sich aus.'),
+        ('Aktuelle Liga', 'hover', 'LeagueView', 'Schwebt auf und ab, der Schatten wird dabei kleiner.'),
+        ('Knoten gefeiert', 'node', 'WorldPathView', 'Sinkt auf die Lippe, springt, landet federnd; Ring dehnt sich, Funken stieben.'),
+        ('Knöpfe', 'button', 'ChunkyButton', 'Drückt sich in 0,06 s auf die Lippe, federt beim Loslassen hoch.'),
     ]),
 ]
 
@@ -149,171 +150,34 @@ def characters(y):
     return ''.join(out), y + 20
 
 
-CSS = '''
-.an{transform-box:fill-box;transform-origin:50% 100%}
-@keyframes flk{0%,100%{transform:scale(1,1) skewX(0)}25%{transform:scale(.985,1.035) skewX(-1.6deg)}55%{transform:scale(1.02,.975) skewX(1.2deg)}80%{transform:scale(.99,1.02)}}
-@keyframes flk2{0%,100%{transform:scale(1,1)}30%{transform:scale(1.03,.95) skewX(2deg)}65%{transform:scale(.96,1.06) skewX(-2.4deg)}}
-@keyframes core{0%,100%{transform:scale(1,1);opacity:1}40%{transform:scale(.93,1.08);opacity:.86}70%{transform:scale(1.07,.95)}}
-@keyframes ign{0%,15%{transform:scale(1.24,.62);filter:grayscale(1)}45%{transform:scale(1.24,.62);filter:grayscale(0)}65%{transform:scale(.92,1.12)}80%,100%{transform:scale(1,1);filter:grayscale(0)}}
-@keyframes pop{0%,20%{transform:scale(.4);opacity:0}40%{transform:scale(1.15);opacity:1}55%,100%{transform:scale(1)}}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8%)}}
-@keyframes wig{0%,60%,100%{transform:rotate(0)}66%{transform:rotate(-6deg)}74%{transform:rotate(6deg)}82%{transform:rotate(-4deg)}90%{transform:rotate(3deg)}}
-@keyframes jump{0%,10%,40%,100%{transform:translateY(0) scale(1)}20%{transform:translateY(0) scale(1.08,.9)}30%{transform:translateY(-14%) scale(.95,1.06)}}
-@keyframes lid{0%,25%{transform:rotate(0)}40%,85%{transform:rotate(-38deg) translate(0,-14px)}100%{transform:rotate(0)}}
-@keyframes fly{0%{transform:translate(0,0) scale(1);opacity:1}70%{transform:translate(60%,-70%) scale(.5);opacity:1}100%{transform:translate(60%,-70%) scale(.3);opacity:0}}
-@keyframes tw{0%,100%{transform:scale(.3) rotate(0);opacity:.2}50%{transform:scale(1.1) rotate(45deg);opacity:1}}
-@keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
-@keyframes flash{0%,100%{opacity:0;transform:scale(.6)}8%{opacity:1;transform:scale(1.15)}20%{opacity:1;transform:scale(1)}40%{opacity:0}}
-@keyframes swoosh{0%{transform:translateX(-120%) rotate(-12deg);opacity:0}25%,75%{transform:translateX(0) rotate(-6deg);opacity:1}100%{transform:translateX(120%) rotate(-6deg);opacity:0}}
-@keyframes peek{0%,15%{transform:translate(-70%,10%) rotate(-25deg)}35%,80%{transform:translate(0,0) rotate(-8deg)}100%{transform:translate(-70%,10%) rotate(-25deg)}}
-@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.975)}}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes fill{0%{width:4%}70%,100%{width:92%}}
-@keyframes wave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
-@keyframes slide{0%,10%{transform:translateY(100%)}30%,80%{transform:translateY(0)}100%{transform:translateY(100%)}}
-@keyframes press{0%,40%,100%{transform:translateY(0)}50%,60%{transform:translateY(5px)}}
-@keyframes shine{0%,30%{transform:translateX(-140%) skewX(-20deg)}70%,100%{transform:translateX(240%) skewX(-20deg)}}
-@keyframes blink{0%,44%,56%,100%{opacity:0}45%,55%{opacity:1}}
-@keyframes fall{0%{transform:translateY(-30px) rotate(0)}100%{transform:translateY(150px) rotate(540deg)}}
-@keyframes count{0%{opacity:1}100%{opacity:1}}
-@keyframes cyc{0%,24%{opacity:1}25%,100%{opacity:0}}
-'''
-
-
-def anim_preview(kind, files, x, y, s):
-    """Vorschaukachel s × s mit vereinfachter Bewegung."""
-    o = []
-    cx, cy = x + s / 2, y + s / 2
-
-    def g(style, body, origin=None):
-        org = f'transform-origin:{origin};' if origin else ''
-        return f'<g class="an" style="{org}{style}">{body}</g>'
-
-    f0 = files[0] if files else None
-    inset = s * 0.12
-    big = (x + inset, y + inset, s - 2 * inset, s - 2 * inset)
-    if kind == 'flame':
-        src = open(os.path.join(ART, f0 + '.svg')).read()
-        e = embed(f0, *big)
-        e = e.replace('<g class="fl-o">', '<g class="fl-o an" style="transform-origin:45% 100%;animation:flk 1.9s infinite ease-in-out">')
-        e = e.replace('<g class="fl-m">', '<g class="fl-m an" style="transform-origin:45% 100%;animation:flk2 1.35s infinite ease-in-out">')
-        e = e.replace('<g class="fl-i">', '<g class="fl-i an" style="transform-origin:50% 60%;animation:core 1.05s infinite ease-in-out">')
-        o.append(e)
-        for i in range(5):
-            o.append(f'<circle cx="{x + s * (0.32 + i * 0.09):.1f}" cy="{y + s * 0.7:.1f}" r="4" fill="#FFD45A" class="an" '
-                     f'style="transform-origin:50% 50%;animation:fly 2.3s {i * 0.4:.1f}s infinite ease-out"/>')
-        del src
-    elif kind == 'ignite':
-        o.append(g('animation:ign 3s infinite', embed(f0, *big)))
-    elif kind in ('pop', 'bob', 'wiggle', 'wobble', 'breathe'):
-        name = {'pop': 'pop 2s infinite', 'bob': 'bob 1.8s infinite ease-in-out', 'wiggle': 'wig 2.4s infinite',
-                'wobble': 'wob 1.2s infinite ease-in-out', 'breathe': 'breathe 2.6s infinite ease-in-out'}[kind]
-        origin = '50% 50%' if kind in ('pop', 'wobble') else None
-        o.append(g(f'animation:{name}', embed(f0, *big), origin))
-        if kind == 'wobble':
-            o.append(f'<circle cx="{cx}" cy="{cy}" r="{s * 0.44:.1f}" fill="none" stroke="#FFC800" stroke-width="6" stroke-dasharray="40 14" '
-                     f'class="an" style="transform-origin:50% 50%;animation:spin 6s linear infinite"/>')
-    elif kind == 'chest':
-        e = embed(f0, *big)
-        e = e.replace('class="ch-lid"', 'class="ch-lid an" style="transform-origin:87% 60%;animation:lid 2.6s infinite ease-in-out"')
-        o.append(g('animation:jump 2.6s infinite', e))
-    elif kind == 'fly':
-        for i in range(3):
-            o.append(g(f'animation:fly 1.8s {i * 0.3:.1f}s infinite ease-in', embed(f0, x + s * 0.12 + i * 10, y + s * 0.5, s * 0.36, s * 0.36), '50% 50%'))
-    elif kind == 'count':
-        o.append(embed(f0, x + s * 0.06, y + s * 0.3, s * 0.4, s * 0.4))
-        o.append(f'<text x="{x + s * 0.72:.1f}" y="{cy + 14:.1f}" font-size="{s * 0.2:.0f}" font-weight="900" fill="#FFB100" text-anchor="middle">175</text>')
-        for i, v in enumerate(['120', '140', '160']):
-            o.append(f'<text x="{x + s * 0.72:.1f}" y="{cy + 14:.1f}" font-size="{s * 0.2:.0f}" font-weight="900" fill="#FFB100" text-anchor="middle" '
-                     f'style="opacity:0;animation:cyc 2.4s {i * 0.6:.1f}s infinite step-end" stroke="#F7F7F7" stroke-width="30" paint-order="stroke">{v}</text>')
-    elif kind == 'confetti':
-        cols = ['#58CC02', '#1CB0F6', '#FFC800', '#FF4B4B', '#CE82FF', '#FF9600']
-        for i in range(14):
-            px = x + 10 + (i * 37) % (s - 20)
-            o.append(f'<rect x="{px:.1f}" y="{y + 10:.1f}" width="9" height="13" rx="2" fill="{cols[i % 6]}" class="an" '
-                     f'style="transform-origin:50% 50%;animation:fall {1.6 + (i % 4) * 0.3:.1f}s {i * 0.15:.2f}s infinite linear"/>')
-    elif kind == 'twinkle':
-        for i, (dx, dy, k) in enumerate([(0.3, 0.3, 0.3), (0.65, 0.4, 0.4), (0.45, 0.7, 0.25)]):
-            o.append(g(f'animation:tw 1.4s {i * 0.45:.2f}s infinite ease-in-out', embed(f0, x + s * dx - s * k / 2, y + s * dy - s * k / 2, s * k, s * k), '50% 50%'))
-    elif kind == 'shine':
-        o.append(f'<clipPath id="clip-{_n[0]}"><rect x="{x:.1f}" y="{y + s * 0.28:.1f}" width="{s}" height="{s * 0.44:.1f}" rx="16"/></clipPath>')
-        o.append(f'<rect x="{x:.1f}" y="{y + s * 0.28:.1f}" width="{s}" height="{s * 0.44:.1f}" rx="16" fill="{"#FFC800" if f0 == "il-chest" else "#9069CD"}"/>')
-        o.append(embed(f0, x + 10, y + s * 0.31, s * 0.38, s * 0.38))
-        o.append(f'<g clip-path="url(#clip-{_n[0]})"><rect x="{x:.1f}" y="{y:.1f}" width="{s * 0.25:.1f}" height="{s}" fill="#FFFFFF" opacity=".45" '
-                 f'class="an" style="transform-origin:50% 50%;animation:shine 2.2s infinite ease-in-out"/></g>')
-    elif kind == 'flash':
-        o.append(f'<rect x="{x + 8:.1f}" y="{y + s * 0.78:.1f}" width="{s - 16}" height="16" rx="8" fill="{LINE}"/>'
-                 f'<rect x="{x + 8:.1f}" y="{y + s * 0.78:.1f}" width="{(s - 16) * 0.7:.1f}" height="16" rx="8" fill="#1CB0F6"/>')
-        o.append(g('animation:flash 1.6s infinite', embed(f0, x + s * 0.2, y + s * 0.04, s * 0.6, s * 0.7), '50% 50%'))
-    elif kind == 'swoosh':
-        o.append(g('animation:swoosh 2.6s infinite ease-in-out',
-                   f'<rect x="{x - 10:.1f}" y="{y + s * 0.3:.1f}" width="{s + 20}" height="{s * 0.42:.1f}" fill="#58CC02"/>'
-                   + embed(f0, x + s * 0.2, y + s * 0.12, s * 0.6, s * 0.6), '50% 50%'))
-    elif kind == 'peek':
-        o.append(f'<clipPath id="clip-{_n[0]}"><rect x="{x:.1f}" y="{y:.1f}" width="{s}" height="{s}" rx="16"/></clipPath>')
-        o.append(f'<g clip-path="url(#clip-{_n[0]})">' + g('animation:peek 3s infinite ease-in-out', embed(f0, *big), '0% 100%') + '</g>')
-    elif kind == 'bar':
-        o.append(f'<rect x="{x + 10:.1f}" y="{cy - 10:.1f}" width="{s - 20}" height="20" rx="10" fill="{LINE}"/>'
-                 f'<svg x="{x + 10:.1f}" y="{cy - 10:.1f}" width="{s - 20}" height="20" overflow="hidden"><rect x="0" y="0" height="20" rx="10" fill="#58CC02" '
-                 f'style="width:4%;animation:fill 2.4s infinite cubic-bezier(.16,.9,.2,1)"/>'
-                 f'<rect x="8" y="4" height="5" rx="2.5" fill="#FFFFFF" opacity=".35" style="width:4%;animation:fill 2.4s infinite cubic-bezier(.16,.9,.2,1)"/></svg>')
-    elif kind == 'wave':
-        o.append(f'<rect x="{x + 8:.1f}" y="{cy - 34:.1f}" width="{s - 16}" height="68" rx="20" fill="#1CB0F6"/>')
-        for i in range(9):
-            bx = x + 30 + i * (s - 60) / 8
-            o.append(f'<rect x="{bx - 4:.1f}" y="{cy - 22:.1f}" width="8" height="44" rx="4" fill="#FFFFFF" class="an" '
-                     f'style="transform-origin:50% 50%;animation:wave {0.6 + (i % 3) * 0.2:.1f}s {i * 0.07:.2f}s infinite ease-in-out"/>')
-    elif kind == 'slide':
-        o.append(f'<clipPath id="clip-{_n[0]}"><rect x="{x:.1f}" y="{y:.1f}" width="{s}" height="{s}" rx="16"/></clipPath>')
-        o.append(f'<g clip-path="url(#clip-{_n[0]})"><g class="an" style="animation:slide 2.6s infinite ease-in-out">'
-                 f'<rect x="{x:.1f}" y="{y + s * 0.55:.1f}" width="{s}" height="{s * 0.45:.1f}" fill="#D7FFB8"/>'
-                 f'<circle cx="{x + s * 0.2:.1f}" cy="{y + s * 0.72:.1f}" r="{s * 0.1:.1f}" fill="#58CC02"/>'
-                 + embed(f0, x + s * 0.13, y + s * 0.65, s * 0.14, s * 0.14, mono=True)
-                 + f'<text x="{x + s * 0.36:.1f}" y="{y + s * 0.75:.1f}" font-size="{s * 0.11:.0f}" font-weight="900" fill="#58A700">Richtig!</text></g></g>')
-    elif kind == 'blink':
-        o.append(embed(files[0], *big))
-        o.append(f'<g style="opacity:0;animation:blink 2.8s infinite step-end">{embed(files[1], *big)}</g>')
-    elif kind == 'moods':
-        n = len(files)
-        o.append(embed(files[0], *big))
-        for i, f in enumerate(files):
-            if i == 0:
-                continue
-            o.append(f'<g style="opacity:0;animation:cyc {n * 1.0:.1f}s {i * 1.0:.1f}s infinite step-end"><rect x="{x}" y="{y}" width="{s}" height="{s}" fill="#F7F7F7"/>{embed(f, *big)}</g>')
-    elif kind == 'ring':
-        o.append(f'<circle cx="{cx}" cy="{cy}" r="{s * 0.44:.1f}" fill="none" stroke="#FFC800" stroke-width="5" stroke-dasharray="6 16" stroke-linecap="round" '
-                 f'class="an" style="transform-origin:50% 50%;animation:spin 5s linear infinite"/>')
-        o.append(g('animation:pop 2.4s infinite', embed(f0, x + s * 0.2, y + s * 0.18, s * 0.6, s * 0.64), '50% 50%'))
-    elif kind == 'press':
-        o.append(f'<rect x="{x + 14:.1f}" y="{cy - 22:.1f}" width="{s - 28}" height="50" rx="16" fill="#58A700"/>')
-        o.append(g('animation:press 1.4s infinite',
-                   f'<rect x="{x + 14:.1f}" y="{cy - 27:.1f}" width="{s - 28}" height="50" rx="16" fill="#58CC02"/>'
-                   f'<text x="{cx:.1f}" y="{cy + 5:.1f}" font-size="18" font-weight="900" fill="#FFFFFF" text-anchor="middle">WEITER</text>'))
-    return ''.join(o)
+import anim_previews
 
 
 def animations(y):
     out = [text(PAD, y + 34, 'Animationen', 30, INK, 800, 'start'),
-           text(PAD, y + 62, 'Vereinfachte Vorschau (bewegt sich im Browser). Die echte Bewegung steht im genannten SwiftUI-Teil.', 15, MUTED, 600, 'start')]
+           text(PAD, y + 62, 'Bewegt im Browser. Gleiche Formeln und Zeiten wie im App-Code (anim_curves.py = Motion.swift); Abläufe in docs/ANIMATIONEN.md.', 15, MUTED, 600, 'start')]
+    css = []
     y += 90
-    s, cw, gap = 150, 430, 26
+    s, cw, gap = 190, 560, 26
     cols = (W - 2 * PAD + gap) // (cw + gap)
     for title, items in ANIMS:
         out.append(text(PAD, y + 24, title, 22, INK, 800, 'start'))
         y += 40
-        for i, (name, files, where, desc, kind) in enumerate(items):
+        for i, (name, kind, where, desc) in enumerate(items):
             r, c = divmod(i, cols)
             x0, y0 = PAD + c * (cw + gap), y + r * (s + 30)
             out.append(f'<rect x="{x0}" y="{y0}" width="{cw}" height="{s}" rx="20" fill="#F7F7F7"/>')
             cid = f'card-{x0}-{y0}'
+            svg, c2 = anim_previews.preview(kind, x0, y0, s)
+            css.append(c2)
             out.append(f'<clipPath id="{cid}"><rect x="{x0}" y="{y0}" width="{s}" height="{s}" rx="20"/></clipPath>')
-            out.append(f'<g clip-path="url(#{cid})">' + anim_preview(kind, files, x0, y0, s) + '</g>')
-            tx = x0 + s + 16
-            out.append(text(tx, y0 + 32, name, 19, INK, 800, 'start'))
-            out.append(text(tx, y0 + 54, where, 13, BLUE, 700, 'start'))
-            words, line, ly = desc.split(), '', y0 + 80
+            out.append(f'<g clip-path="url(#{cid})"><rect x="{x0}" y="{y0}" width="{s}" height="{s}" fill="#EFEFEF"/>{svg}</g>')
+            tx = x0 + s + 18
+            out.append(text(tx, y0 + 34, name, 20, INK, 800, 'start'))
+            out.append(text(tx, y0 + 57, where, 13, BLUE, 700, 'start'))
+            words, line, ly = desc.split(), '', y0 + 84
             for wd in words:
-                if len(line + ' ' + wd) > 30:
+                if len(line + ' ' + wd) > 38:
                     out.append(text(tx, ly, line.strip(), 14, '#777777', 600, 'start'))
                     line, ly = wd, ly + 19
                 else:
@@ -321,7 +185,7 @@ def animations(y):
             out.append(text(tx, ly, line.strip(), 14, '#777777', 600, 'start'))
         rows = (len(items) + cols - 1) // cols
         y += rows * (s + 30) + 10
-    return ''.join(out), y + 20
+    return ''.join(out), y + 20, ''.join(css)
 
 
 def main():
@@ -359,11 +223,11 @@ def main():
     if rest:
         part, y = grid(rest, y, 110, 'Weitere (Gesichter, Rig-Teile u. a.)')
         body.append(part)
-    part, y = animations(y)
+    part, y, acss = animations(y)
     body.append(part)
     H = int(y + PAD)
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
-           f'font-family="{FONT}"><style>{CSS}</style><rect width="{W}" height="{H}" fill="#FFFFFF"/>' + ''.join(body) + '</svg>')
+           f'font-family="{FONT}"><style>{acss}</style><rect width="{W}" height="{H}" fill="#FFFFFF"/>' + ''.join(body) + '</svg>')
     open(out_path, 'w').write(svg)
     print('ok', out_path, f'{W}×{H}', f'{len(svg) / 1e6:.1f} MB', 'Dateien', total, 'Rest', rest)
 

@@ -62,6 +62,57 @@ enum Motion {
 
     /// Zählt nur dann hoch, wenn Bewegung erlaubt ist (Aufrufer prüft Reduce Motion).
     static func lerp(_ a: Double, _ b: Double, _ t: Double) -> Double { return a + (b - a) * t }
+
+    // MARK: Zeitgesteuerte Bewegung (für TimelineView-Abläufe; dieselben Formeln stehen in tools/preview/anim_curves.py)
+
+    /// Fortschritt 0…1 im Zeitfenster [a, b] (davor 0, danach 1).
+    static func window(_ t: Double, _ a: Double, _ b: Double) -> Double { return clamp01((t - a) / max(0.0001, b - a)) }
+
+    /// Gedämpfte Feder von 0 nach 1 nach `t` Sekunden – wie SwiftUI .spring(response:dampingFraction:), aber als Formel,
+    /// damit mehrere Teile mit Versatz auf derselben Uhr laufen können.
+    static func spring(_ t: Double, response: Double = 0.5, damping: Double = 0.6) -> Double {
+        if t <= 0 { return 0 }
+        let w0 = 2 * Double.pi / max(0.01, response)
+        let z = max(0.01, damping)
+        if z >= 1 { return 1 - (1 + w0 * t) * exp(-w0 * t) }
+        let wd = w0 * (1 - z * z).squareRoot()
+        return 1 - exp(-z * w0 * t) * (cos(wd * t) + z * w0 / wd * sin(wd * t))
+    }
+
+    /// Geschwindigkeit der Feder (Einheiten pro Sekunde) – für Strecken/Stauchen in schneller Bewegung.
+    static func springVelocity(_ t: Double, response: Double = 0.5, damping: Double = 0.6) -> Double {
+        let h = 1.0 / 240.0
+        return (spring(t + h, response: response, damping: damping) - spring(t - h, response: response, damping: damping)) / (2 * h)
+    }
+
+    /// Strecken und Stauchen mit gleichbleibendem Volumen: k > 0 streckt (hoch und schmal), k < 0 staucht.
+    static func squash(_ k: Double) -> (x: Double, y: Double) {
+        let y = max(0.4, 1 + k)
+        return (1 / y.squareRoot(), y)
+    }
+
+    /// Weiches Rauschen −1…1 aus drei Sinus mit unrunden Frequenzen (wirkt nicht wie eine Schleife).
+    static func noise(_ t: Double, _ seed: Double = 0) -> Double {
+        let a = sin(t * 2.13 + seed * 1.7)
+        let b = sin(t * 3.71 + seed * 4.3 + 1.1)
+        let c = sin(t * 7.19 + seed * 2.9 + 2.3)
+        return (a * 0.5 + b * 0.32 + c * 0.18)
+    }
+
+    static func easeOutCubic(_ x: Double) -> Double { let u = 1 - clamp01(x); return 1 - u * u * u }
+    static func easeInCubic(_ x: Double) -> Double { let c = clamp01(x); return c * c * c }
+    static func easeInOutCubic(_ x: Double) -> Double {
+        let c = clamp01(x)
+        return c < 0.5 ? 4 * c * c * c : 1 - pow(-2 * c + 2, 3) / 2
+    }
+    /// Wurfbahn: Höhe einer Parabel, die bei u = 0 und u = 1 auf 0 ist und in der Mitte `h` erreicht.
+    static func arc(_ u: Double, _ h: Double) -> Double { let c = clamp01(u); return 4 * h * c * (1 - c) }
+}
+
+/// Uhr für einen einmaligen Ablauf: Startzeit merken, in TimelineView die vergangenen Sekunden lesen.
+struct MomentClock {
+    var start: Date? = nil
+    func t(_ now: Date) -> Double { guard let s = start else { return -1 }; return now.timeIntervalSince(s) }
 }
 
 /// Einfacher, wiederholbarer Zufall (für Konfetti und Funken, damit Animationen nicht springen).

@@ -92,8 +92,16 @@ import SwiftUI
             .overlay {
                 if !reached { ArtIcon(.raw("gl-lock"), size: 16, tint: Theme.hare) }
             }
-            .offset(y: here && badgeBob ? -4 : 0)
-            .animation(here ? .easeInOut(duration: 1.1).repeatForever(autoreverses: true) : nil, value: badgeBob)
+            // aktuelle Liga schwebt: auf und ab, der Schatten darunter wird beim Hochgehen kleiner und blasser
+            .offset(y: here && badgeBob ? -6 : 0)
+            .background(alignment: .bottom) {
+                if here {
+                    Ellipse().fill(Color.black.opacity(badgeBob ? 0.05 : 0.1))
+                        .frame(width: badgeBob ? 40 : 54, height: 8)
+                        .offset(y: 10)
+                }
+            }
+            .animation(here ? .easeInOut(duration: 1.3).repeatForever(autoreverses: true) : nil, value: badgeBob)
             .onAppear { if here { badgeBob = true } }
             .accessibilityHidden(true)
     }

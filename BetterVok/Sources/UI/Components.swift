@@ -78,6 +78,7 @@ struct FlowLayout: Layout {
 
     @State private var sparkID = 0
     @State private var lastValue: Double = -1
+    @State private var flash: Double = 0          // Aufglühen der Füllung bei Zuwachs
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -96,6 +97,7 @@ struct FlowLayout: Layout {
                         .padding(.horizontal, height * 0.42)
                         .padding(.top, height >= 16 ? 4 : height * 0.22)
                 }
+                .overlay(Capsule().fill(Color.white.opacity(flash)))
                 .frame(width: w)
                 .opacity(value <= 0 ? 0 : 1)
                 // Funken an der Spitze (bei jedem Zuwachs neu)
@@ -119,10 +121,13 @@ struct FlowLayout: Layout {
             }
         }
         .frame(height: height)
-        .animation(.spring(response: 0.55, dampingFraction: 0.72), value: value)
+        // Füllung schießt vor und überschwingt minimal (docs/ANIMATIONEN.md), glüht kurz auf, Funken an der Spitze
+        .animation(.spring(response: 0.5, dampingFraction: 0.6), value: value)
         .onAppear { lastValue = value }
         .onChange(of: value) { old, new in
-            if new > old + 0.0001 && lastValue >= 0 {
+            if new > old + 0.0001 && lastValue >= 0 && !reduceMotion {
+                flash = 0.35
+                withAnimation(.easeOut(duration: 0.45).delay(0.12)) { flash = 0 }
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 320_000_000)
                     sparkID += 1
@@ -512,7 +517,8 @@ extension View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
-            let u = reduceMotion ? 0.4 : (t.truncatingRemainder(dividingBy: 2.8)) / 2.8
+            // ein schräges Glanzlicht läuft in 0,9 s durch, dann 2,6 s Ruhe (wie Licht, das über Gold streicht)
+            let u = reduceMotion ? 0.4 : Motion.easeInOutCubic(min(1, t.truncatingRemainder(dividingBy: 3.5) / 0.9))
             Canvas { ctx, size in
                 let w = size.width
                 let h = size.height
@@ -589,9 +595,14 @@ extension View {
 
 /// Münzen vor der Lektion einsetzen: alle Münzen aus dem Vorrat mit Anzahl; Antippen setzt ein (weißer Ring + Haken),
 /// nochmal antippen nimmt zurück. Gilt für genau die nächste Lektion.
+/// Münzwahl. Einsetzen = Münze wird geworfen (docs/ANIMATIONEN.md): steigt, dreht sich einmal um die senkrechte Achse,
+/// landet mit Stauchen. Abwählen: sinkt mit Feder zurück.
 @MainActor struct CoinPicker: View {
     @EnvironmentObject private var store: AppStore
     var onDark = true
+    @State private var tossed: XPCoin? = nil
+    @State private var tossStart = Date.distantPast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let armed = store.armedCoin
@@ -603,8 +614,20 @@ extension View {
                 ForEach(XPCoin.allCases) { c in
                     let n = store.coinCount(c) + (armed == c ? 1 : 0)
                     if n > 0 {
-                        Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.55)) { store.toggleCoin(c) } } label: {
-                            CoinView(coin: c, size: 46)
+                        Button {
+                            if armed != c { tossed = c; tossStart = Date() }
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.55)) { store.toggleCoin(c) }
+                        } label: {
+                            TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion || tossed != c)) { tl in
+                                let t = tl.date.timeIntervalSince(tossStart)
+                                let air = Motion.window(t, 0, 0.42)
+                                let k = t >= 0.42 ? -0.2 * (1 - Motion.spring(t - 0.42, response: 0.28, damping: 0.4)) : 0
+                                let sq = Motion.squash(tossed == c && !reduceMotion ? k : 0)
+                                CoinView(coin: c, size: 46)
+                                    .rotation3DEffect(.degrees(tossed == c && !reduceMotion ? 360 * Motion.easeOutCubic(air) : 0), axis: (x: 0, y: 1, z: 0))
+                                    .scaleEffect(x: CGFloat(sq.x), y: CGFloat(sq.y), anchor: .bottom)
+                                    .offset(y: tossed == c && !reduceMotion ? -CGFloat(Motion.arc(air, 22)) : 0)
+                            }
                                 .padding(3)
                                 .overlay(Circle().strokeBorder(armed == c ? (onDark ? Color.white : Theme.blueT) : Color.clear, lineWidth: 3))
                                 .overlay(alignment: .topTrailing) {
