@@ -99,24 +99,34 @@ final class LlamaEngine: @unchecked Sendable {
     }
 
     /// Erzeugt Text zu einem fertigen Prompt (Chat-Vorlage schon angewandt). Ein frischer Kontext je Lauf.
-    func generate(prompt: String, contextLength: Int, params: SamplingParams, stopStrings: [String],
+    func generate(pieces: [PromptPiece], contextLength: Int, params: SamplingParams, stopStrings: [String],
                   onText: @escaping @Sendable (String) -> Void) async throws -> LlamaStats {
         lock.withLock { stopRequested = false }
         return try await withCheckedThrowingContinuation { (cont: CheckedContinuation<LlamaStats, Error>) in
             queue.async {
-                do { cont.resume(returning: try self.generateSync(prompt: prompt, contextLength: contextLength, params: params,
+                do { cont.resume(returning: try self.generateSync(pieces: pieces, contextLength: contextLength, params: params,
                                                                   stopStrings: stopStrings, onText: onText)) }
                 catch { cont.resume(throwing: error) }
             }
         }
     }
 
-    private func generateSync(prompt: String, contextLength: Int, params: SamplingParams, stopStrings: [String],
+    private func generateSync(pieces: [PromptPiece], contextLength: Int, params: SamplingParams, stopStrings: [String],
                               onText: @escaping @Sendable (String) -> Void) throws -> LlamaStats {
         #if canImport(llama)
         guard let model else { throw LlamaError.unavailable }
         let vocab = llama_model_get_vocab(model)
-        let tokens = tokenize(vocab, prompt)
+        // Nutzertext ohne Spezial-Token-Erkennung, Vorlagen-Marker mit (sonst könnte Text wie <|im_start|> Steuerzeichen werden)
+        var tokens: [llama_token] = []
+        var first = true
+        for p in pieces {
+            switch p {
+            case .text(let s): tokens += tokenize(vocab, s, addSpecial: first, parseSpecial: false)
+            case .special(let s): tokens += tokenize(vocab, s, addSpecial: first, parseSpecial: true)
+            case .token(let t): tokens.append(llama_token(t))
+            }
+            first = false
+        }
         let maxNew = max(16, params.maxTokens)
         let nCtx = max(512, contextLength)
         if tokens.count + 16 > nCtx { throw LlamaError.tooLong(tokens.count, nCtx) }
@@ -213,14 +223,15 @@ final class LlamaEngine: @unchecked Sendable {
     }
 
     #if canImport(llama)
-    private func tokenize(_ vocab: OpaquePointer?, _ text: String) -> [llama_token] {
+    private func tokenize(_ vocab: OpaquePointer?, _ text: String, addSpecial: Bool, parseSpecial: Bool) -> [llama_token] {
+        if text.isEmpty { return [] }
         let bytes = Array(text.utf8)
         var capacity = bytes.count + 16
         var out = [llama_token](repeating: 0, count: capacity)
         var n: Int32 = bytes.withUnsafeBufferPointer { b in
             b.withMemoryRebound(to: CChar.self) { c in
                 out.withUnsafeMutableBufferPointer { o in
-                    llama_tokenize(vocab, c.baseAddress, Int32(bytes.count), o.baseAddress, Int32(capacity), true, true)
+                    llama_tokenize(vocab, c.baseAddress, Int32(bytes.count), o.baseAddress, Int32(capacity), addSpecial, parseSpecial)
                 }
             }
         }
@@ -230,7 +241,7 @@ final class LlamaEngine: @unchecked Sendable {
             n = bytes.withUnsafeBufferPointer { b in
                 b.withMemoryRebound(to: CChar.self) { c in
                     out.withUnsafeMutableBufferPointer { o in
-                        llama_tokenize(vocab, c.baseAddress, Int32(bytes.count), o.baseAddress, Int32(capacity), true, true)
+                        llama_tokenize(vocab, c.baseAddress, Int32(bytes.count), o.baseAddress, Int32(capacity), addSpecial, parseSpecial)
                     }
                 }
             }
@@ -284,18 +295,11 @@ struct LlamaBackend: ChatBackend {
                     let family = ChatFamily(rawValue: entry.templateFamily ?? "") ?? .chatml
                     let thinkFlag: Bool? = (thinking || r.reasoning != .off) ? nil : false
                     let pieces = family.build(system: system, turns: turns, thinkingSupported: entry.supportsThinking, thinking: thinkFlag)
-                    var prompt = ""
-                    for p in pieces {
-                        switch p {
-                        case .text(let s), .special(let s): prompt += s
-                        case .token: break
-                        }
-                    }
                     var params = sampling
                     params.maxTokens = r.maxTokens
                     if let t = r.temperature { params.temperature = t }
                     let parser = ParserBox()
-                    let stats = try await LlamaEngine.shared.generate(prompt: prompt, contextLength: contextLength, params: params,
+                    let stats = try await LlamaEngine.shared.generate(pieces: pieces, contextLength: contextLength, params: params,
                                                                       stopStrings: family.stopStrings) { piece in
                         for o in parser.feed(piece) { LlamaBackend.forward(o, continuation) }
                     }
