@@ -1,0 +1,48 @@
+{
+  "name": "Announcement",
+  "type": "object",
+  "description": "Ankündigung an alle Nutzer",
+  "properties": {
+    "text": {
+      "type": "string"
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "info",
+        "warning",
+        "success"
+      ],
+      "default": "info"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    },
+    "until": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "text"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

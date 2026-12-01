@@ -1,0 +1,150 @@
+{
+  "name": "AgentTask",
+  "type": "object",
+  "description": "Langlaufende Agenten-Aufgabe (wie Claude): Ziel, Plan, Verlauf, Status",
+  "properties": {
+    "owner_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "goal": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "default": "general"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "queued",
+        "running",
+        "waiting",
+        "sleeping",
+        "done",
+        "failed",
+        "stopped",
+        "paused"
+      ],
+      "default": "queued"
+    },
+    "model": {
+      "type": "string"
+    },
+    "todos": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "progress": {
+      "type": "string"
+    },
+    "transcript": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "step_count": {
+      "type": "integer",
+      "default": 0
+    },
+    "max_steps": {
+      "type": "integer",
+      "default": 200
+    },
+    "next_run_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "lock_until": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "lock_id": {
+      "type": "string"
+    },
+    "deliverables": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "last_error": {
+      "type": "string"
+    },
+    "pending_question": {
+      "type": "object"
+    },
+    "inbox": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "event_seq": {
+      "type": "integer",
+      "default": 0
+    },
+    "result": {
+      "type": "string"
+    },
+    "settings": {
+      "type": "object"
+    },
+    "chat_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "owner_id",
+    "goal"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "data.owner_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "$or": [
+        {
+          "data.owner_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

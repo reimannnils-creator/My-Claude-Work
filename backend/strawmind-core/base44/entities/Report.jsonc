@@ -1,0 +1,63 @@
+{
+  "name": "Report",
+  "type": "object",
+  "description": "Gemeldeter Inhalt",
+  "properties": {
+    "kind": {
+      "type": "string"
+    },
+    "ref_id": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "reporter_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "done",
+        "dismissed"
+      ],
+      "default": "open"
+    }
+  },
+  "required": [
+    "kind",
+    "ref_id"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,49 @@
+name: StrawMind
+options:
+  bundleIdPrefix: com.nilsreimann
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: "${APPLE_TEAM_ID}"
+    CODE_SIGN_STYLE: Automatic
+targets:
+  StrawMind:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: StrawMind
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleURLTypes:
+          - CFBundleURLName: com.nilsreimann.strawmind
+            CFBundleURLSchemes: [strawmind]
+        NSMicrophoneUsageDescription: "StrawMind nutzt das Mikrofon, wenn du eine Nachricht diktierst oder per Sprache mit der KI sprichst."
+        NSSpeechRecognitionUsageDescription: "StrawMind wandelt deine Sprache in Text um, damit du Nachrichten diktieren kannst."
+        NSCameraUsageDescription: "StrawMind nutzt die Kamera, wenn du ein Foto für die KI aufnimmst, z. B. von einer Pflanze oder einer Aufgabe."
+        NSPhotoLibraryAddUsageDescription: "StrawMind speichert Bilder, die du erstellt hast, in deiner Fotomediathek."
+        NSLocationWhenInUseUsageDescription: "StrawMind nutzt deinen ungefähren Standort für Wetter und Sonnenzeiten. Der Standort wird nicht gespeichert."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nilsreimann.strawmind
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_STRICT_CONCURRENCY: minimal
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        ENABLE_PREVIEWS: YES

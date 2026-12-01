@@ -1,0 +1,45 @@
+{
+  "name": "CodeRedemption",
+  "type": "object",
+  "description": "Wer hat welchen Code eingelöst",
+  "properties": {
+    "code_id": {
+      "type": "string"
+    },
+    "code": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "grants": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "code_id",
+    "user_id"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

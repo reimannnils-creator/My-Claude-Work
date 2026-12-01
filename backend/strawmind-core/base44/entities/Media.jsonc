@@ -1,0 +1,97 @@
+{
+  "name": "Media",
+  "type": "object",
+  "description": "Erzeugte Medien (Bild, Video, Audio, Musik, Podcast, App, Datei, Präsentation)",
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": [
+        "image",
+        "video",
+        "audio",
+        "music",
+        "podcast",
+        "app",
+        "file",
+        "presentation"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "prompt": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "file_uri": {
+      "type": "string"
+    },
+    "mime": {
+      "type": "string"
+    },
+    "chat_id": {
+      "type": "string"
+    },
+    "task_id": {
+      "type": "string"
+    },
+    "owner_id": {
+      "type": "string"
+    },
+    "meta": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "kind"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.owner_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.owner_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

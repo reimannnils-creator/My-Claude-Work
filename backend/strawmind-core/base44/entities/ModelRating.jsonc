@@ -1,0 +1,43 @@
+{
+  "name": "ModelRating",
+  "type": "object",
+  "description": "ELO-Wertung je Modell",
+  "properties": {
+    "model": {
+      "type": "string"
+    },
+    "elo": {
+      "type": "number",
+      "default": 1000
+    },
+    "wins": {
+      "type": "integer",
+      "default": 0
+    },
+    "losses": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "required": [
+    "model"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {},
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

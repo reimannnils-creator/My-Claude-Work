@@ -1,0 +1,82 @@
+{
+  "name": "DiscountCode",
+  "type": "object",
+  "description": "Aktions- oder Rabattcode",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "plan",
+        "credits"
+      ],
+      "default": "plan"
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "plus",
+        "pro",
+        "business"
+      ]
+    },
+    "months": {
+      "type": "integer",
+      "default": 1
+    },
+    "image_credits": {
+      "type": "integer",
+      "default": 0
+    },
+    "video_credits": {
+      "type": "integer",
+      "default": 0
+    },
+    "valid_until": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "max_redemptions": {
+      "type": "integer",
+      "default": 1
+    },
+    "redemptions": {
+      "type": "integer",
+      "default": 0
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "code"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

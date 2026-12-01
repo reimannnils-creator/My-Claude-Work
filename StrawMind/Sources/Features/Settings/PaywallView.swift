@@ -1,0 +1,223 @@
+import SwiftUI
+import StoreKit
+
+/// StoreKit 2: Produkte laden, kaufen, Belege ans Backend schicken (store/verify).
+@MainActor
+@Observable
+final class StoreManager {
+    static let shared = StoreManager()
+    static let productIds = ["plus", "pro", "business"].flatMap { ["strawmind.\($0).monthly", "strawmind.\($0).yearly"] }
+
+    var products: [Product] = []
+    var loaded = false
+    var purchasing: String?
+    var message: String?
+    var error: String?
+    private var listener: Task<Void, Never>?
+
+    func start(app: AppModel) {
+        guard listener == nil, !app.isDemo else { return }
+        listener = Task { [weak self] in
+            for await update in Transaction.updates {
+                await self?.handle(update, app: app)
+            }
+        }
+    }
+
+    func load() async {
+        do {
+            products = try await Product.products(for: Self.productIds).sorted { $0.price < $1.price }
+        } catch {
+            self.error = "Abos konnten nicht geladen werden: \(error.localizedDescription)"
+        }
+        loaded = true
+    }
+
+    func product(plan: String, yearly: Bool) -> Product? {
+        products.first { $0.id == "strawmind.\(plan).\(yearly ? "yearly" : "monthly")" }
+    }
+
+    func buy(_ product: Product, app: AppModel) async {
+        purchasing = product.id
+        error = nil
+        message = nil
+        defer { purchasing = nil }
+        do {
+            var options: Set<Product.PurchaseOption> = []
+            if let t = app.me?.store?.account_token, let uuid = UUID(uuidString: t) { options.insert(.appAccountToken(uuid)) }
+            switch try await product.purchase(options: options) {
+            case .success(let result):
+                await handle(result, app: app)
+            case .pending:
+                message = "Der Kauf wartet auf eine Bestätigung (z. B. durch Eltern)."
+            case .userCancelled:
+                break
+            @unknown default:
+                break
+            }
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    func restore(app: AppModel) async {
+        error = nil
+        message = nil
+        do {
+            try await AppStore.sync()
+            var found = 0
+            for await r in Transaction.currentEntitlements {
+                found += 1
+                await handle(r, app: app)
+            }
+            message = found == 0 ? "Keine aktiven Abos gefunden." : "Käufe wiederhergestellt."
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    private func handle(_ result: VerificationResult<Transaction>, app: AppModel) async {
+        guard case .verified(let transaction) = result else {
+            error = "Der Kauf konnte nicht bestätigt werden."
+            return
+        }
+        do {
+            let r = try await API.shared.call("store/verify", ["jws": result.jwsRepresentation])
+            if r["active"].bool == true { message = "Dein Plan ist jetzt aktiv. Danke!" }
+            await transaction.finish()
+            await app.refreshMe()
+        } catch {
+            // Nicht abschließen: StoreKit liefert die Transaktion später erneut.
+            self.error = error.localizedDescription
+        }
+    }
+}
+
+/// Abo-Seite.
+struct PaywallView: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.kit) private var kit
+    @Environment(\.dismiss) private var dismiss
+    @State private var store = StoreManager.shared
+    @State private var yearly = true
+    @State private var manage = false
+    @State private var redeem = false
+
+    private struct PlanInfo: Identifiable {
+        var id: String
+        var title: String
+        var symbol: String
+        var colors: [Color]
+        var points: [String]
+    }
+
+    private let plans: [PlanInfo] = [
+        PlanInfo(id: "plus", title: "Plus", symbol: "star.fill", colors: [Color(hex: 0xEC4899), Color(hex: 0xA855F7)],
+                 points: ["400 Nachrichten pro Tag", "20 Bilder pro Tag", "Sprachausgabe", "3 Agenten gleichzeitig", "Umfragen und 5 Apps", "1 GB Cloud"]),
+        PlanInfo(id: "pro", title: "Pro", symbol: "crown.fill", colors: [Color(hex: 0xA855F7), Color(hex: 0x6366F1)],
+                 points: ["1.500 Nachrichten pro Tag", "Stärkstes Modell", "10 Videos im Monat", "Musik", "10 Agenten gleichzeitig, 2.000 Schritte pro Aufgabe", "5 GB Cloud"]),
+        PlanInfo(id: "business", title: "Business", symbol: "building.2.fill", colors: [Color(hex: 0x0EA5E9), Color(hex: 0x6366F1)],
+                 points: ["4.000 Nachrichten pro Tag", "40 Videos im Monat", "25 Agenten gleichzeitig", "Einladungen für dein Team", "20 GB Cloud"]),
+    ]
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                StyleBackground()
+                ScrollView {
+                    VStack(spacing: Space.l) {
+                        VStack(spacing: Space.s) {
+                            StrawLogo(size: 64)
+                            Text("Mehr StrawMind").font(.largeTitle.weight(.bold)).fontDesign(kit.titleDesign)
+                            Text("Aktuell: \(app.planLabel)").font(.subheadline).foregroundStyle(kit.secondaryText)
+                        }
+                        .padding(.top, Space.m)
+
+                        Picker("Zeitraum", selection: $yearly) {
+                            Text("Monatlich").tag(false)
+                            Text("Jährlich").tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: 320)
+
+                        if let e = store.error { Banner(kind: .error, text: e) }
+                        if let m = store.message { Banner(kind: .success, text: m) }
+
+                        ForEach(plans) { plan in card(plan) }
+
+                        if store.loaded && store.products.isEmpty && !app.isDemo {
+                            Banner(kind: .info, text: "Die Abos sind im App Store noch nicht freigeschaltet. Codes und Einladungen kannst du schon einlösen.")
+                        }
+
+                        VStack(spacing: Space.s) {
+                            Button("Käufe wiederherstellen") { Task { await store.restore(app: app) } }
+                            Button("Abo verwalten") { manage = true }
+                            Button("Angebotscode einlösen") { redeem = true }
+                        }
+                        .buttonStyle(.glass)
+
+                        Text("Abos verlängern sich automatisch, bis du sie mindestens 24 Stunden vor Ablauf in den iPhone-Einstellungen kündigst. Die Zahlung läuft über deine Apple-ID.")
+                            .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        HStack(spacing: Space.l) {
+                            Link("Nutzungsbedingungen", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
+                            Link("Datenschutz", destination: API.baseURL.appendingPathComponent("datenschutz"))
+                        }
+                        .font(.caption)
+                    }
+                    .padding(Space.l)
+                    .readableWidth(560)
+                }
+            }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button { dismiss() } label: { Image(systemName: "xmark") } } }
+            .manageSubscriptionsSheet(isPresented: $manage)
+            .offerCodeRedemption(isPresented: $redeem) { _ in Task { await app.refreshMe() } }
+        }
+        .task {
+            store.start(app: app)
+            if !app.isDemo && !store.loaded { await store.load() }
+        }
+    }
+
+    private func card(_ plan: PlanInfo) -> some View {
+        let product = store.product(plan: plan.id, yearly: yearly)
+        let current = app.me?.account?.plan == plan.id
+        return VStack(alignment: .leading, spacing: Space.m) {
+            HStack {
+                SymbolTile(symbol: plan.symbol, colors: plan.colors, size: 44)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(plan.title).font(.title3.weight(.bold)).fontDesign(kit.titleDesign)
+                    if let product {
+                        Text("\(product.displayPrice) / \(yearly ? "Jahr" : "Monat")").font(.subheadline).foregroundStyle(kit.secondaryText)
+                    }
+                }
+                Spacer()
+                if current { Text("Aktiv").font(.caption.weight(.bold)).padding(.horizontal, 10).padding(.vertical, 4).background(.green.opacity(0.2), in: Capsule()) }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(plan.points, id: \.self) { p in
+                    Label(p, systemImage: "checkmark").font(.subheadline)
+                }
+            }
+            if let product, !current {
+                Button {
+                    Task { await store.buy(product, app: app) }
+                } label: {
+                    HStack {
+                        if store.purchasing == product.id { ProgressView() }
+                        Text("\(plan.title) wählen").frame(maxWidth: .infinity)
+                    }
+                    .padding(.vertical, 4)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(plan.colors.first)
+                .disabled(store.purchasing != nil)
+            }
+        }
+        .strawCard()
+        .overlay {
+            if plan.id == "pro" {
+                RoundedRectangle(cornerRadius: kit.cardRadius, style: .continuous).strokeBorder(LinearGradient(colors: plan.colors, startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2)
+            }
+        }
+    }
+}

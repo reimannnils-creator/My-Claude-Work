@@ -1,0 +1,100 @@
+name: StrawMind iOS
+# Baut die SwiftUI-App bei jedem Push auf claude/strawmind-native (nur wenn StrawMind/ geändert wurde).
+# [shots] in der Commit-Nachricht: zusätzlich Bildschirmfotos aller vier Designs im Simulator.
+on:
+  push:
+    branches: [ claude/strawmind-native ]
+    paths: [ 'StrawMind/**', '.github/workflows/strawmind-build.yml' ]
+  workflow_dispatch:
+env:
+  BUNDLE: com.nilsreimann.strawmind
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Neueste Xcode-Version wählen
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          echo "Using $XC"; sudo xcode-select -s "$XC"; xcodebuild -version
+          xcrun simctl list runtimes | tail -5
+      - name: XcodeGen installieren
+        run: brew install xcodegen
+      - name: Bauen (Simulator)
+        working-directory: StrawMind
+        env:
+          APPLE_TEAM_ID: ""
+        run: |
+          set -o pipefail
+          xcodegen generate
+          xcodebuild build -project StrawMind.xcodeproj -scheme StrawMind -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/build.log | grep -E "error:|warning: .*(deprecated|will be an error)|BUILD (SUCCEEDED|FAILED)" | sort -u | head -150
+      - name: Fehlerliste
+        if: failure()
+        run: |
+          grep -E "error:" /tmp/build.log | sed -E 's#^.*/StrawMind/Sources/##' | sort -u | head -200 > /tmp/errors.txt || true
+          echo "Anzahl Fehler: $(wc -l < /tmp/errors.txt)"
+          cat /tmp/errors.txt
+      - name: Swift-Playgrounds-Paket prüfen
+        if: success()
+        continue-on-error: true
+        working-directory: StrawMind
+        run: |
+          sh tools/make_swiftpm.sh /tmp/pg
+          cd /tmp/pg/StrawMind.swiftpm
+          set -o pipefail
+          xcodebuild build -scheme StrawMind -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/ddpg \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/swiftpm.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | head -60
+      - name: Screenshots
+        if: success() && contains(github.event.head_commit.message, '[shots]')
+        run: |
+          APP=$(find /tmp/dd/Build/Products -name "StrawMind.app" -maxdepth 3 | head -1); echo "APP=$APP"
+          mkdir -p /tmp/shots
+          pick() {
+            for n in "$@"; do
+              U=$(xcrun simctl list devices available -j | python3 -c "import sys,json; d=json.load(sys.stdin)['devices']; c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name']=='$n']; print(c[-1]['udid'] if c else '')")
+              if [ -n "$U" ]; then echo "$U"; return; fi
+            done
+          }
+          shoot() {
+            DEV=$1; PREFIX=$2; DESIGNS=$3; shift 3
+            xcrun simctl boot $DEV || true; xcrun simctl bootstatus $DEV -b
+            xcrun simctl status_bar $DEV override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+            xcrun simctl install $DEV "$APP"
+            for d in $DESIGNS; do
+              for s in "$@"; do
+                xcrun simctl terminate $DEV $BUNDLE 2>/dev/null || true
+                xcrun simctl launch $DEV $BUNDLE -SMDemo $s -SMDesign $d >/dev/null
+                sleep 7
+                xcrun simctl io $DEV screenshot /tmp/shots/$PREFIX-$d-$s.png >/dev/null 2>&1 || true
+              done
+            done
+            xcrun simctl shutdown $DEV || true
+          }
+          IPHONE=$(pick "iPhone 17 Pro" "iPhone 17" "iPhone 16 Pro" "iPhone 16"); echo "iPhone: $IPHONE"
+          IPAD=$(pick "iPad Pro 13-inch (M5)" "iPad Pro 13-inch (M4)" "iPad Air 13-inch (M3)"); echo "iPad: $IPAD"
+          [ -n "$IPHONE" ] && shoot $IPHONE iphone "classic glass aurora studio" onboarding login chat agent agentdetail studio apps search settings
+          [ -n "$IPAD" ] && shoot $IPAD ipad "classic aurora" chat agentdetail
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
+          /tmp/v/bin/python - <<'PY'
+          import glob
+          from PIL import Image
+          for p in sorted(glob.glob('/tmp/shots/*.png')):
+              im = Image.open(p)
+              im.convert('RGB').save(p.replace('.png', '.jpg'), quality=82)
+          PY
+          rm -f /tmp/shots/*.png
+          ls -la /tmp/shots
+      - name: Artefakt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: strawmind-build
+          path: |
+            /tmp/shots
+            /tmp/build.log
+            /tmp/errors.txt
+            /tmp/swiftpm.log
+          retention-days: 5

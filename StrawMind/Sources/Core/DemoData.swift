@@ -1,0 +1,104 @@
+import Foundation
+
+/// Beispieldaten für den Demo-Modus (Bildschirmfotos, Vorschau ohne Netz).
+enum DemoData {
+    static let me = MeResponse(
+        user: UserProfile(id: "demo-user", email: "nils@strawmind.net", full_name: "Nils Reimann", role: "admin", display_name: "Nils", language: "de", design_style: nil, theme: "strawmind", appearance: "system", kids_mode: false, voice: "river", ai_consent_at: "2026-11-30T10:00:00Z", avatar_url: nil, bio: nil, memory_enabled: true),
+        account: AccountInfo(plan: "pro", plan_label: "Pro", plan_source: "store", plan_expires_at: "2027-01-01T00:00:00Z", vip: false, image_credits: 4, video_credits: 0, is_admin: true, unlimited: false,
+                             limits: PlanLimits(label: "Pro", messages_day: 1500, images_day: 40, videos_month: 10, research_day: 200, apps: 30, agent_active: 10, agent_steps_day: 2500, agent_max_steps: 2000, cloud_mb: 5120, file_mb: 100, presentations_month: 40, speech: true, music: true, pro_model: true, surveys: true)),
+        usage: [
+            "message": UsageItem(used: 86, limit: 1500, period: "day"),
+            "image": UsageItem(used: 7, limit: 40, period: "day"),
+            "agent_step": UsageItem(used: 312, limit: 2500, period: "day"),
+            "research": UsageItem(used: 19, limit: 200, period: "day"),
+            "video": UsageItem(used: 1, limit: 10, period: "month"),
+            "presentation": UsageItem(used: 3, limit: 40, period: "month"),
+        ],
+        announcements: [],
+        unread_notifications: 2,
+        store: nil
+    )
+
+    static let chats: [Chat] = [
+        Chat(id: "c1", title: "Lernplan Latein Lektion 12", pinned: true, project_id: "p1", last_preview: "Hier ist dein Plan für die nächsten 7 Tage …", summary: "Wochenplan mit Vokabelblöcken", tags: ["Latein", "Lernplan"], mode: "auto", updated_date: ago(minutes: 12)),
+        Chat(id: "c2", title: "Zinseszins richtig rechnen", pinned: false, project_id: nil, last_preview: "Nach 10 Jahren hast du 1.628,89 €.", summary: nil, tags: nil, mode: "math", updated_date: ago(minutes: 95)),
+        Chat(id: "c3", title: "Poster für das Schulfest", pinned: false, project_id: nil, last_preview: "[Bild erzeugt: Sommerfest-Poster]", summary: nil, tags: nil, mode: "image", updated_date: ago(minutes: 60 * 26)),
+        Chat(id: "c4", title: "SwiftUI Liquid Glass Fragen", pinned: false, project_id: "p2", last_preview: "GlassEffectContainer bündelt mehrere …", summary: nil, tags: nil, mode: "code", updated_date: ago(minutes: 60 * 50)),
+        Chat(id: "c5", title: "Minecraft-Addon Ideen", pinned: false, project_id: nil, last_preview: "Drei Ideen für neue Mobs im End …", summary: nil, tags: nil, mode: "auto", updated_date: ago(minutes: 60 * 24 * 6)),
+    ]
+
+    static let projects: [Project] = [
+        Project(id: "p1", name: "Schule", description: "Latein, Mathe, Referate", instructions: "Erkläre einfach und mit Beispielen.", color: "orange", symbol: "graduationcap"),
+        Project(id: "p2", name: "StrawMind", description: "Die App selbst", instructions: nil, color: "pink", symbol: "sparkles"),
+    ]
+
+    static let conversation: [ChatMessage] = [
+        ChatMessage(id: "m1", role: "user", text: "Ich lege 1.000 € zu 5 % Zinsen an. Wie viel habe ich nach 10 Jahren?", cards: nil, tools: nil, attachments: nil, created: ago(minutes: 4), mode: "math"),
+        ChatMessage(id: "m2", role: "assistant", text: """
+        Mit Zinseszins wächst dein Geld jedes Jahr um 5 % des **aktuellen** Betrags.
+
+        1. Formel: `K = 1000 · 1,05^10`
+        2. `1,05^10 = 1,628894…`
+        3. `1000 · 1,628894 = 1.628,89`
+
+        | Jahr | Kapital |
+        |---|---|
+        | 0 | 1.000,00 € |
+        | 5 | 1.276,28 € |
+        | 10 | 1.628,89 € |
+
+        **Ergebnis:** Nach 10 Jahren hast du **1.628,89 €** – also 628,89 € Zinsen.
+        """, cards: [
+            .object(["type": .string("chart"), "chart": .string("line"), "title": .string("Kapital in €"), "labels": .array((0...10).map { .string("\($0)") }),
+                     "series": .array([.object(["name": .string("Kapital"), "values": .array([1000, 1050, 1102.5, 1157.63, 1215.51, 1276.28, 1340.1, 1407.1, 1477.46, 1551.33, 1628.89].map { .number($0) })])]), "unit": .string("€")]),
+        ], tools: [ToolUse(name: "calculate", label: "Rechnet", ok: true), ToolUse(name: "show_chart", label: "Zeichnet ein Diagramm", ok: true)], attachments: nil, created: ago(minutes: 4), mode: "math"),
+        ChatMessage(id: "m3", role: "user", text: "Mach mir dazu eine Übersicht als Word-Datei und stell einen Timer auf 25 Minuten zum Lernen.", cards: nil, tools: nil, attachments: nil, created: ago(minutes: 2), mode: "auto"),
+        ChatMessage(id: "m4", role: "assistant", text: "Fertig – die Übersicht liegt in deiner StrawCloud, und der Lern-Timer läuft.", cards: [
+            .object(["type": .string("file"), "name": .string("Zinseszins-Übersicht.docx"), "mime": .string("application/vnd.openxmlformats-officedocument.wordprocessingml.document"), "size": .number(18432)]),
+            .object(["type": .string("timer"), "kind": .string("timer"), "seconds": .number(1500), "label": .string("Lernen")]),
+        ], tools: [ToolUse(name: "create_file", label: "Erstellt eine Datei", ok: true), ToolUse(name: "set_timer", label: "Stellt einen Timer", ok: true)], attachments: nil, created: ago(minutes: 1), mode: "auto"),
+    ]
+
+    static let tasks: [AgentTask] = [
+        AgentTask(id: "t1", title: "Marktanalyse KI-Lern-Apps", goal: "Recherchiere die 10 wichtigsten KI-Lern-Apps im deutschsprachigen Raum, vergleiche Preise, Funktionen und Bewertungen und schreibe einen Bericht mit Empfehlung für StrawMind.", kind: "research", status: "running", model: nil,
+                  todos: [AgentTodo(id: 1, text: "Apps und Quellen sammeln", status: "done"), AgentTodo(id: 2, text: "Preise und Funktionen vergleichen", status: "done"), AgentTodo(id: 3, text: "Bewertungen auswerten", status: "in_progress"), AgentTodo(id: 4, text: "Bericht schreiben", status: "pending"), AgentTodo(id: 5, text: "Prüfen und als DOCX exportieren", status: "pending")],
+                  progress: nil, step_count: 23, max_steps: 400, next_run_at: nil, deliverables: [], last_error: nil, pending_question: nil, started_at: ago(minutes: 38), finished_at: nil, event_seq: nil, result: nil, result_paths: nil, chat_id: nil, updated_date: ago(minutes: 1)),
+        AgentTask(id: "t2", title: "Präsentation Photosynthese", goal: "Erstelle eine Präsentation über Photosynthese für die 8. Klasse, 10 Folien, mit Diagrammen.", kind: "presentation", status: "waiting", model: nil,
+                  todos: [AgentTodo(id: 1, text: "Thema recherchieren", status: "done"), AgentTodo(id: 2, text: "Folien planen", status: "in_progress"), AgentTodo(id: 3, text: "Folien gestalten", status: "pending")],
+                  progress: nil, step_count: 9, max_steps: 400, next_run_at: nil, deliverables: [], last_error: nil, pending_question: AgentQuestion(question: "Soll die Präsentation eher verspielt (Klasse 8) oder sachlich wirken?", options: ["Verspielt mit Farben", "Sachlich und klar"]), started_at: ago(minutes: 70), finished_at: nil, event_seq: nil, result: nil, result_paths: nil, chat_id: nil, updated_date: ago(minutes: 20)),
+        AgentTask(id: "t3", title: "Vokabel-Trainer als Web-App", goal: "Baue eine Web-App zum Lernen der Latein-Vokabeln aus Lektion 12 mit Karteikarten und Quiz.", kind: "app", status: "done", model: nil,
+                  todos: [AgentTodo(id: 1, text: "Funktionen planen", status: "done"), AgentTodo(id: 2, text: "App bauen", status: "done"), AgentTodo(id: 3, text: "Testen und verbessern", status: "done")],
+                  progress: nil, step_count: 41, max_steps: 400, next_run_at: nil, deliverables: [AgentDeliverable(name: "Vokabel-Trainer (App)", file_id: nil, presentation_id: nil, mime: "text/html", size: 48211, slides: nil)], last_error: nil, pending_question: nil, started_at: ago(minutes: 60 * 28), finished_at: ago(minutes: 60 * 27), event_seq: nil, result: "Die App „Vokabel-Trainer“ ist fertig: 48 Karteikarten, Quiz-Modus mit Wiederholung falscher Wörter und Fortschrittsanzeige. Sie funktioniert offline und auf dem iPad.", result_paths: ["index.html"], chat_id: nil, updated_date: ago(minutes: 60 * 27)),
+    ]
+
+    static let events: [AgentEvent] = [
+        AgentEvent(id: "e1", seq: 1, kind: "status", title: "Aufgabe angelegt", detail: tasks[0].goal, tool: nil, data: nil, created_date: ago(minutes: 38)),
+        AgentEvent(id: "e2", seq: 2, kind: "thought", title: "Ich verschaffe mir zuerst einen Überblick über den Markt.", detail: "Ich verschaffe mir zuerst einen Überblick über den Markt und lege dann einen Plan an.", tool: nil, data: nil, created_date: ago(minutes: 37)),
+        AgentEvent(id: "e3", seq: 3, kind: "plan", title: "Plan aktualisiert", detail: "✓ Apps und Quellen sammeln\n▸ Preise und Funktionen vergleichen\n○ Bewertungen auswerten\n○ Bericht schreiben", tool: nil, data: nil, created_date: ago(minutes: 36)),
+        AgentEvent(id: "e4", seq: 4, kind: "tool", title: "Recherchiert im Web", detail: "{\"query\":\"beliebteste KI Lern-Apps Deutschland 2026\"}", tool: "web_search", data: nil, created_date: ago(minutes: 35)),
+        AgentEvent(id: "e5", seq: 5, kind: "result", title: "Recherchiert im Web – erledigt", detail: "12 Apps gefunden, darunter Duolingo Max, Simpleclub, Studysmarter …", tool: "web_search", data: nil, created_date: ago(minutes: 34)),
+        AgentEvent(id: "e6", seq: 6, kind: "tool", title: "Gibt eine Teilaufgabe ab", detail: "{\"task\":\"Preise aller 12 Apps mit Quellen\"}", tool: "delegate", data: nil, created_date: ago(minutes: 20)),
+        AgentEvent(id: "e7", seq: 7, kind: "tool", title: "Schreibt eine Datei", detail: "{\"path\":\"vergleich.csv\"}", tool: "file_write", data: nil, created_date: ago(minutes: 9)),
+        AgentEvent(id: "e8", seq: 8, kind: "thought", title: "Jetzt werte ich die App-Store-Bewertungen aus.", detail: "Jetzt werte ich die App-Store-Bewertungen aus, um Stärken und Schwächen je App zu finden.", tool: nil, data: nil, created_date: ago(minutes: 2)),
+    ]
+
+    static let files: [AgentFile] = [
+        AgentFile(id: "f1", path: "quellen.md", size: 4821, mime: "text/markdown", version: 3, url: nil, content: nil, updated_date: ago(minutes: 30)),
+        AgentFile(id: "f2", path: "vergleich.csv", size: 2210, mime: "text/csv", version: 2, url: nil, content: nil, updated_date: ago(minutes: 9)),
+        AgentFile(id: "f3", path: "notizen/bewertungen.md", size: 1330, mime: "text/markdown", version: 1, url: nil, content: nil, updated_date: ago(minutes: 2)),
+    ]
+
+    static let notes: [Note] = [
+        Note(id: "n1", title: "Einkauf", body: "Milch, Erdbeeren, Brot", tags: ["Alltag"], pinned: true, color: "yellow", updated_date: ago(minutes: 30)),
+        Note(id: "n2", title: "Ideen für das Addon", body: "Spectral Mobs im End, neue Musikdisc", tags: ["Minecraft"], pinned: false, color: "pink", updated_date: ago(minutes: 60 * 30)),
+    ]
+
+    static let media: [MediaItem] = [
+        MediaItem(id: "md1", kind: "presentation", title: "Photosynthese", prompt: nil, url: nil, mime: nil, meta: nil, created_date: ago(minutes: 90)),
+        MediaItem(id: "md2", kind: "audio", title: "Lernpodcast Latein", prompt: nil, url: nil, mime: "audio/mpeg", meta: nil, created_date: ago(minutes: 300)),
+        MediaItem(id: "md3", kind: "app", title: "Vokabel-Trainer", prompt: nil, url: nil, mime: "text/html", meta: nil, created_date: ago(minutes: 60 * 27)),
+        MediaItem(id: "md4", kind: "music", title: "Sommer-Jingle", prompt: nil, url: nil, mime: nil, meta: nil, created_date: ago(minutes: 60 * 40)),
+    ]
+
+    static func ago(minutes: Double) -> String { ISO.string(Date().addingTimeInterval(-minutes * 60)) }
+}

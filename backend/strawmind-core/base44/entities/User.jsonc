@@ -1,0 +1,47 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "display_name": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string",
+      "default": "de"
+    },
+    "design_style": {
+      "type": "string",
+      "default": "classic"
+    },
+    "theme": {
+      "type": "string",
+      "default": "strawmind"
+    },
+    "appearance": {
+      "type": "string",
+      "default": "system"
+    },
+    "kids_mode": {
+      "type": "boolean",
+      "default": false
+    },
+    "voice": {
+      "type": "string",
+      "default": "river"
+    },
+    "ai_consent_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "avatar_url": {
+      "type": "string"
+    },
+    "bio": {
+      "type": "string"
+    },
+    "memory_enabled": {
+      "type": "boolean",
+      "default": true
+    }
+  }
+}

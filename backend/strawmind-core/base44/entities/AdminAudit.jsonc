@@ -1,0 +1,47 @@
+{
+  "name": "AdminAudit",
+  "type": "object",
+  "description": "Protokoll jeder Admin-Änderung",
+  "properties": {
+    "admin_id": {
+      "type": "string"
+    },
+    "admin_email": {
+      "type": "string"
+    },
+    "action": {
+      "type": "string"
+    },
+    "target": {
+      "type": "string"
+    },
+    "detail": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "name": "Invite",
+  "type": "object",
+  "description": "Operator-Einladung (Business)",
+  "properties": {
+    "code": {
+      "type": "string"
+    },
+    "owner_id": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "string",
+      "default": "plus"
+    },
+    "months": {
+      "type": "integer",
+      "default": 1
+    },
+    "max_uses": {
+      "type": "integer",
+      "default": 5
+    },
+    "uses": {
+      "type": "integer",
+      "default": 0
+    },
+    "used_by": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "active": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "code",
+    "owner_id"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
