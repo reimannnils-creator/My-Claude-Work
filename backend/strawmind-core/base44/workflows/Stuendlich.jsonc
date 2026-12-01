@@ -1,0 +1,46 @@
+{
+  "name": "St\u00fcndliche Aufgaben",
+  "description": "St\u00fcndlich: h\u00e4ngengebliebene oder f\u00e4llige Agenten-Aufgaben nachholen und lebende Dokumente aus ihren Quellen aktualisieren.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "7 * * * *",
+      "one_time_date": null,
+      "timezone": "Europe/Berlin",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "stuendlich",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "stuendlich": {
+          "call": "invoke_server_route",
+          "with": {
+            "path": "/api/cron/hourly",
+            "method": "POST",
+            "body": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Agenten nachholen, Dokumente aktualisieren",
+            "description": "/api/cron/hourly"
+          }
+        }
+      }
+    ]
+  }
+}

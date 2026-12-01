@@ -1,0 +1,46 @@
+{
+  "name": "Systemtest (manuell)",
+  "description": "Pr\u00fcft die App-API ohne KI-Kosten: legt Testdaten an, pr\u00fcft alle Antworten und r\u00e4umt wieder auf. Nur \u00fcber \u201eJetzt ausf\u00fchren\u201c starten.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "one_time",
+      "cron_expression": null,
+      "one_time_date": "2099-01-01T00:00:00Z",
+      "timezone": "UTC",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "systemtest",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "systemtest": {
+          "call": "invoke_server_route",
+          "with": {
+            "path": "/api/cron/apitest",
+            "method": "POST",
+            "body": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "API-Systemtest",
+            "description": "/api/cron/apitest"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "name": "Agent wartet",
+  "description": "Wenn der Agent eine Pause einlegt (z. B. \u201emorgen erneut pr\u00fcfen\u201c oder nach einem Fehler), wartet dieser Workflow bis zur Weckzeit und l\u00e4sst ihn dann weiterarbeiten.",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "AgentTask",
+      "events": [
+        "update"
+      ]
+    },
+    "condition": "${ .trigger.data.status == \"sleeping\" and (.trigger.changed_fields | index(\"status\") != null) }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "agent_wartet",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "info": {
+          "call": "invoke_server_route",
+          "with": {
+            "path": "/api/cron/sleep-info",
+            "method": "POST",
+            "body": {
+              "task_id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "rechnen",
+          "x-base44": {
+            "title": "Weckzeit lesen"
+          }
+        }
+      },
+      {
+        "rechnen": {
+          "call": "compute_seconds_until",
+          "with": {
+            "target_iso": "${ .info.next_run_at }"
+          },
+          "then": "warten",
+          "x-base44": {
+            "title": "Sekunden bis zur Weckzeit"
+          }
+        }
+      },
+      {
+        "warten": {
+          "wait": {
+            "seconds": "${ .rechnen.seconds }"
+          },
+          "then": "weiter",
+          "x-base44": {
+            "title": "Warten bis zur Weckzeit"
+          }
+        }
+      },
+      {
+        "weiter": {
+          "call": "invoke_server_route",
+          "with": {
+            "path": "/api/cron/agents",
+            "method": "POST",
+            "body": {
+              "task_id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Weiterarbeiten",
+            "description": "/api/cron/agents"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "name": "Agent arbeitet",
+  "description": "Sobald eine Agenten-Aufgabe in die Warteschlange kommt (neu, Nachricht, Fortsetzen oder n\u00e4chster Abschnitt), arbeitet der Agent bis zu ca. 4 Minuten daran. Bleibt Arbeit offen, startet sich der n\u00e4chste Abschnitt von selbst.",
+  "trigger": {
+    "config": {
+      "trigger_type": "entity",
+      "entity_name": "AgentTask",
+      "events": [
+        "create",
+        "update"
+      ]
+    },
+    "condition": "${ .trigger.data.status == \"queued\" and (.trigger.event_type == \"create\" or (.trigger.changed_fields | index(\"status\") != null)) }"
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "agent_arbeitet",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "abschnitt": {
+          "call": "invoke_server_route",
+          "with": {
+            "path": "/api/cron/agents",
+            "method": "POST",
+            "body": {
+              "task_id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Agent arbeitet einen Abschnitt",
+            "description": "/api/cron/agents"
+          }
+        }
+      }
+    ]
+  }
+}

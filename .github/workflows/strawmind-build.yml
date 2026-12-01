@@ -10,7 +10,8 @@ env:
   BUNDLE: com.nilsreimann.strawmind
 jobs:
   build:
-    runs-on: macos-latest
+    # arm64-Runner hatten am 01.12.2026 keine Kapazität – Intel-Runner
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -73,8 +74,9 @@ jobs:
             done
             xcrun simctl shutdown $DEV || true
           }
+          xcrun simctl list devices available | grep -E "iPhone|iPad" | head -30
           IPHONE=$(pick "iPhone 17 Pro" "iPhone 17" "iPhone 16 Pro" "iPhone 16"); echo "iPhone: $IPHONE"
-          IPAD=$(pick "iPad Pro 13-inch (M5)" "iPad Pro 13-inch (M4)" "iPad Air 13-inch (M3)"); echo "iPad: $IPAD"
+          IPAD=$(pick "iPad Pro 13-inch (M5)" "iPad Pro 13-inch (M4)" "iPad Air 13-inch (M3)" "iPad Air 13-inch (M2)"); echo "iPad: $IPAD"
           [ -n "$IPHONE" ] && shoot $IPHONE iphone "classic glass aurora studio" onboarding login chat agent agentdetail studio apps search settings
           [ -n "$IPAD" ] && shoot $IPAD ipad "classic aurora" chat agentdetail
           python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow

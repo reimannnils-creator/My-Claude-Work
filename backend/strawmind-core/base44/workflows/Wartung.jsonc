@@ -1,0 +1,46 @@
+{
+  "name": "T\u00e4gliche Wartung",
+  "description": "T\u00e4glich um 4:17 Uhr: abgelaufene Pl\u00e4ne zur\u00fccksetzen, h\u00e4ngende Agenten-Sperren l\u00f6sen, alte Mitteilungen und Verbrauchsdaten aufr\u00e4umen.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "17 4 * * *",
+      "one_time_date": null,
+      "timezone": "Europe/Berlin",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "taegliche_wartung",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "wartung": {
+          "call": "invoke_server_route",
+          "with": {
+            "path": "/api/cron/maintenance",
+            "method": "POST",
+            "body": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Aufr\u00e4umen und Pl\u00e4ne pr\u00fcfen",
+            "description": "/api/cron/maintenance"
+          }
+        }
+      }
+    ]
+  }
+}
