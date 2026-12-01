@@ -97,13 +97,22 @@ struct DesignGrid: View {
                 Button {
                     app.setDesign(style)
                 } label: {
+                    let preview = previewScheme(for: style)
                     DesignPreviewCard(style: style, selected: app.design == style)
-                        .environment(\.kit, StyleKit(design: style, theme: app.theme, scheme: style == .aurora ? .dark : scheme))
+                        .environment(\.kit, StyleKit(design: style, theme: app.theme, scheme: preview))
+                        .environment(\.colorScheme, preview)
                 }
                 .buttonStyle(.plain)
                 .sensoryFeedback(.selection, trigger: app.design)
             }
         }
+    }
+
+    /// Jedes Design so zeigen, wie es nach dem Umschalten aussähe (Aurora ist immer dunkel; die anderen folgen der Darstellung).
+    private func previewScheme(for style: DesignStyle) -> ColorScheme {
+        if style == .aurora { return .dark }
+        if let fixed = app.appearance.scheme { return fixed }
+        return app.design == .aurora ? .light : scheme
     }
 }
 

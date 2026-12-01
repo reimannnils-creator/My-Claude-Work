@@ -79,6 +79,10 @@ jobs:
             xcrun simctl terminate $DEV com.apple.Preferences 2>/dev/null || true
             xcrun simctl status_bar $DEV override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
             xcrun simctl install $DEV "$APP" || return 0
+            # Aufwärmen: der erste Start auf dem Intel-Simulator braucht lange
+            xcrun simctl launch $DEV $BUNDLE -SMDemo chat >/dev/null 2>&1 || true
+            sleep 40
+            xcrun simctl terminate $DEV $BUNDLE 2>/dev/null || true
             for d in $DESIGNS; do
               for s in "$@"; do
                 xcrun simctl terminate $DEV $BUNDLE 2>/dev/null || true
