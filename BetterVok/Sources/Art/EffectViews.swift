@@ -130,14 +130,14 @@ enum BoostArt {
                             let y = size.height * 0.62 + p.vy * d + g / k * (t - d)
                             let fade = t > 2.6 ? max(0, 1 - (t - 2.6) / 0.8) : 1
                             if y > size.height + 30 || fade <= 0 { continue }
-                            var g = ctx
-                            g.translateBy(x: x, y: y)
-                            g.rotate(by: .radians(p.phase + p.spin * t))
-                            g.scaleBy(x: 1, y: abs(cos(p.phase + t * 5)) * 0.8 + 0.2)
-                            g.opacity = fade
+                            var gc = ctx
+                            gc.translateBy(x: x, y: y)
+                            gc.rotate(by: .radians(p.phase + p.spin * t))
+                            gc.scaleBy(x: 1, y: abs(cos(p.phase + t * 5)) * 0.8 + 0.2)
+                            gc.opacity = fade
                             let rect = CGRect(x: -p.w / 2, y: -p.h / 2, width: p.w, height: p.h)
                             let shape: Path = p.round ? Path(ellipseIn: rect) : Path(roundedRect: rect, cornerRadius: 1.5)
-                            g.fill(shape, with: .color(colors[p.color]))
+                            gc.fill(shape, with: .color(colors[p.color]))
                         }
                     }
                 }

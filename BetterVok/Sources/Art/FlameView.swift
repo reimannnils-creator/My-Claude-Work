@@ -294,7 +294,10 @@ struct WaveFill: Shape {
         p.addLine(to: CGPoint(x: rect.minX - 10, y: top))
         var x = rect.minX - 10
         while x <= rect.maxX + 10 {
-            let y = top + amp * sin(x / rect.width * 9 + phase) + amp * 0.6 * sin(x / rect.width * 17 - phase * 1.3)
+            let xr = Double(x / rect.width)
+            let w1: Double = sin(xr * 9 + phase)
+            let w2: Double = sin(xr * 17 - phase * 1.3)
+            let y: CGFloat = top + amp * CGFloat(w1 + 0.6 * w2)
             p.addLine(to: CGPoint(x: x, y: y))
             x += 4
         }
