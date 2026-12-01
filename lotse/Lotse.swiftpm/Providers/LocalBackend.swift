@@ -28,6 +28,8 @@ struct LocalBackend: ChatBackend {
                         throw ProviderError.unavailable("Die Modelldatei fehlt. Bitte unter Modelle erneut laden.")
                     }
                     if LocalLLM.shared.loadedPath != path { continuation.yield(.status("Lädt \(entry.displayName)")) }
+                    // nie zwei große Modelle gleichzeitig im Speicher (1.4: llama.cpp als zweite Engine)
+                    if LlamaEngine.shared.loadedPath != nil { await LlamaEngine.shared.unload() }
                     _ = try await LocalLLM.shared.load(path: path, contextLength: contextLength, preferGPU: useGPU)
                     continuation.yield(.status("Liest deine Nachricht"))
                     var system = r.system
