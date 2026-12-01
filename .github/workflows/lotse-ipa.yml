@@ -12,7 +12,8 @@ env:
 jobs:
   ipa:
     if: startsWith(github.ref, 'refs/tags/lotse-ipa-') || contains(github.event.head_commit.message, '[ipa-unsigned]') || contains(github.event.head_commit.message, '[ipa-signed]') || contains(github.event.head_commit.message, '[ipa-upload]')
-    runs-on: macos-latest
+    # 01.12.2026: arm64-Runner ohne Kapazität – Intel-Runner
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
