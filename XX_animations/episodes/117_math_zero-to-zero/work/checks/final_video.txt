@@ -5,9 +5,9 @@ height=1920
 r_frame_rate=30/1
 codec_name=aac
 r_frame_rate=0/0
-duration=23.666667
-size=2122771
+duration=22.833333
+size=2105632
 == loudness (target -14 LUFS, true peak <= -1.5 dBFS)
-    I:         -14.0 LUFS
-    LRA:         1.7 LU
-    Peak:       -1.9 dBFS
+    I:         -14.1 LUFS
+    LRA:         1.9 LU
+    Peak:       -1.8 dBFS

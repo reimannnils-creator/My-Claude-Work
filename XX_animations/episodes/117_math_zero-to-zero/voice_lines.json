@@ -1,57 +1,57 @@
 {
  "z0": {
   "text": "What is zero to the power of zero?",
-  "voice": "storm",
-  "speed": 1.15,
+  "voice": "spark",
+  "speed": 1.0,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0eea4574a39fb01054585c",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8f450407232800d0d268dad81fe015fc_speech-2026-12-01T15-39-47-992Z.mp3",
+  "file_id": "6b0f0a4a1012df4779c09a24",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/aacb0a8af9913a3d6f1b7ee7363e0e23_speech-2026-12-01T17-56-25-338Z.mp3",
   "file": "audio/voice/z0.mp3",
-  "sha256": "241fd1105f5d970b0db5d3efaf26b2e935bf835c13ed393cc2de937e3a4106c7",
-  "seconds": 2.168
+  "sha256": "0bc898d0b8c42dfec13b57c0c91ddeee0cf509c93afc33f709718d83998be0c9",
+  "seconds": 2.403
  },
  "z1": {
   "text": "Anything to the power of zero is one. So one?",
-  "voice": "storm",
-  "speed": 1.15,
+  "voice": "spark",
+  "speed": 1.0,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0eea478e9d3fcc3317705a",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/908d75c453fddf17172afa9d18ae581d_speech-2026-12-01T15-39-50-708Z.mp3",
+  "file_id": "6b0f0a4d310bbfb9e0f61f11",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3902d65d4defad6e732cee35005d0ee2_speech-2026-12-01T17-56-29-007Z.mp3",
   "file": "audio/voice/z1.mp3",
-  "sha256": "628036839763a28b765b6882937c05473e129d976bfc9258768d854cbc40548c",
-  "seconds": 3.291
+  "sha256": "c477eb016f53ac310d9c014607ab53691847a70148e43ba15882fdd9fa624fea",
+  "seconds": 3.109
  },
  "z2": {
   "text": "But zero to any power is zero. So zero?",
-  "voice": "storm",
-  "speed": 1.15,
+  "voice": "spark",
+  "speed": 1.0,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0eea4a7f83b2e955ab6107",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9540b5ea34820951ca4e030c4aa4b6ec_speech-2026-12-01T15-39-53-324Z.mp3",
+  "file_id": "6b0f0a50d8f8673fa2d3be1a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3bfbba6272ffccfd21a9d721108d3103_speech-2026-12-01T17-56-31-468Z.mp3",
   "file": "audio/voice/z2.mp3",
-  "sha256": "da5a6d1e394a82447d3709afd6c51f45c01810aed29dd0f9f469fa150d075a18",
-  "seconds": 3.239
+  "sha256": "b83113dab08733454722f78e6a54bbf965a44fff762336a2be5d97d64f34f9ba",
+  "seconds": 3.056
  },
  "z3": {
   "text": "Many mathematicians define it as one, because that makes formulas work. Others leave it undefined.",
-  "voice": "storm",
-  "speed": 1.15,
+  "voice": "spark",
+  "speed": 1.0,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0eea4df40c05228a587a7f",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c9a902535eea26651a1fb8679aa181d2_speech-2026-12-01T15-39-55-979Z.mp3",
+  "file_id": "6b0f0a53090f340d3bbc007c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/573c1f8f324abd29f18a8a10de58457c_speech-2026-12-01T17-56-34-333Z.mp3",
   "file": "audio/voice/z3.mp3",
-  "sha256": "e30815c734a761fac5a41844b8ebea7a9a1d41d25e55c0381be2c7a32d103725",
-  "seconds": 6.583
+  "sha256": "a3e1ea1508a114a34a3ae3b1c972a30a4855530530d4099c28d117e57e7657b9",
+  "seconds": 6.296
  },
  "z4": {
   "text": "Team one or team undefined? Comment below, and hit like if you picked right!",
-  "voice": "storm",
-  "speed": 1.15,
+  "voice": "spark",
+  "speed": 1.0,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b0eea50bb38ae3f8a52320a",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8fe1e51318cd6b7706d60cdeeb8fd2d2_speech-2026-12-01T15-39-58-815Z.mp3",
+  "file_id": "6b0f0a5696718f6e159689e1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5efc664f8020bc157d2272228ec391f6_speech-2026-12-01T17-56-37-445Z.mp3",
   "file": "audio/voice/z4.mp3",
-  "sha256": "dd05f6a0cb7223e010ef79060fc13ea9de3ed85da0c3da3fcf3afce0e70f9226",
-  "seconds": 5.616
+  "sha256": "15cd3d3c1fda5a73f9f8fc22d363f7de047c0d861d809ca85a5e520943d82493",
+  "seconds": 5.198
  }
 }
