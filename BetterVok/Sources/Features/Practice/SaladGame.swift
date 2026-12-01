@@ -47,7 +47,7 @@ import SwiftUI
                 .accessibilityElement(children: .combine)
 
                 slots
-                    .modifier(ShakeEffect(amount: shake))
+                    .modifier(SaladShake(amount: shake))
                 tilesView
                 HStack(spacing: 12) {
                     ChunkyButton(tone: .white, small: true, wide: true, action: { removeLast() }) {
@@ -209,7 +209,7 @@ import SwiftUI
 }
 
 /// Wackeln bei falscher Reihenfolge (ruhig, nur seitlich).
-struct ShakeEffect: ViewModifier, Animatable {
+struct SaladShake: ViewModifier, Animatable {
     var amount: CGFloat
     var animatableData: CGFloat {
         get { amount }
