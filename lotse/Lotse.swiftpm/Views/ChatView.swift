@@ -12,100 +12,124 @@ struct ChatView: View {
 
     private let bottomID = "bottom-anchor"
 
+    // 1.4: in Teile zerlegt – der Compiler brach beim Typ-Check des ganzen Ausdrucks ab
     var body: some View {
-        let messages = session.conversation.messages
-        let lastAssistantID = messages.last(where: { $0.role == .assistant })?.id
         ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    if session.isEmpty {
-                        ChatEmptyState(session: session)
-                            // iPhone: nah am Eingabefeld (Daumen); iPad: ruhig in der Mitte
-                            .containerRelativeFrame(.vertical, alignment: sizeClass == .regular ? .leading : .bottomLeading) { h, _ in max(0, h - 44) }
-                    }
-                    ForEach(Array(messages.enumerated()), id: \.element.id) { i, m in
-                        MessageRow(message: m, session: session, isLast: m.id == lastAssistantID)
-                            .padding(.top, i == 0 ? 0 : (m.role == .user ? 30 : 16))
-                            .id(m.id)
-                    }
-                    if !session.followUps.isEmpty && !session.isGenerating {
-                        FollowUpChips(items: session.followUps) { s in
-                            session.send(s)
-                        }
-                        .padding(.top, 18)
-                        .transition(.opacity.combined(with: .move(edge: .bottom)))
-                    }
-                    Color.clear.frame(height: 1).id(bottomID)
-                        .onAppear { atBottom = true }
-                        .onDisappear { atBottom = false }
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 12)
-                .padding(.bottom, 20)
-                .readableWidth()
-                .typesettingLanguage(Locale.Language(identifier: "de"))
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .defaultScrollAnchor(.bottom)
-            // unten kein Kanten-Effekt: er endete über dem Home-Indikator als sichtbare Linie
-            .scrollEdgeEffectHidden(true, for: .bottom)
-            .scrollEdgeEffectStyle(.hard, for: .top)
-            .background(AppBackground())
-            .safeAreaBar(edge: .bottom, spacing: 0) {
-                VStack(spacing: 10) {
-                    if !atBottom && !session.isEmpty {
-                        Button {
-                            withAnimation(Theme.spring) { proxy.scrollTo(bottomID, anchor: .bottom) }
-                        } label: {
-                            Image(systemName: "arrow.down")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(Theme.ink)
-                                .frame(width: 40, height: 40)
-                                .contentShape(Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .glassEffect(.regular.interactive(), in: .circle)
-                        .transition(.scale(scale: 0.8).combined(with: .opacity))
-                        .accessibilityLabel("Zum Neuesten")
-                    }
-                    ComposerView(session: session)
-                }
-                .animation(Theme.quick, value: atBottom)
-            }
-            .onChange(of: session.streaming?.text.count ?? 0) { _, _ in
-                if atBottom { proxy.scrollTo(bottomID, anchor: .bottom) }
-            }
-            .onChange(of: session.conversation.messages.count) { _, _ in
-                withAnimation(Theme.spring) { proxy.scrollTo(bottomID, anchor: .bottom) }
-            }
-            .onChange(of: session.streaming?.imageIDs.count ?? 0) { _, _ in
-                withAnimation(Theme.spring) { proxy.scrollTo(bottomID, anchor: .bottom) }
-            }
-            .onChange(of: session.streaming?.toolCalls.count ?? 0) { _, _ in
-                if atBottom { withAnimation(Theme.spring) { proxy.scrollTo(bottomID, anchor: .bottom) } }
-            }
+            scrollArea(proxy)
         }
         // iPad: Bilder und Dateien einfach in den Chat ziehen
         .onDrop(of: [.image, .fileURL, .pdf, .plainText, .item], isTargeted: $dropTargeted) { providers in
             accept(providers)
             return true
         }
-        .overlay {
-            if dropTargeted {
-                RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous)
-                    .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
-                    .background(Theme.accentSoft.opacity(0.55), in: RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous))
-                    .overlay {
-                        Label("Loslassen zum Anhängen", systemImage: "paperclip")
-                            .font(.headline)
-                            .foregroundStyle(Theme.accent)
-                    }
-                    .padding(12)
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
-            }
-        }
+        .overlay { dropOverlay }
         .animation(Theme.quick, value: dropTargeted)
+    }
+
+    @ViewBuilder
+    private var dropOverlay: some View {
+        if dropTargeted {
+            RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous)
+                .strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
+                .background(Theme.accentSoft.opacity(0.55), in: RoundedRectangle(cornerRadius: Theme.radiusXL, style: .continuous))
+                .overlay {
+                    Label("Loslassen zum Anhängen", systemImage: "paperclip")
+                        .font(.headline)
+                        .foregroundStyle(Theme.accent)
+                }
+                .padding(12)
+                .allowsHitTesting(false)
+                .transition(.opacity)
+        }
+    }
+
+    private func messageList() -> some View {
+        let messages = session.conversation.messages
+        let lastAssistantID: String? = messages.last(where: { $0.role == .assistant })?.id
+        return LazyVStack(alignment: .leading, spacing: 0) {
+            if session.isEmpty {
+                ChatEmptyState(session: session)
+                    // iPhone: nah am Eingabefeld (Daumen); iPad: ruhig in der Mitte
+                    .containerRelativeFrame(.vertical, alignment: sizeClass == .regular ? .leading : .bottomLeading) { h, _ in max(0, h - 44) }
+            }
+            ForEach(Array(messages.enumerated()), id: \.element.id) { i, m in
+                MessageRow(message: m, session: session, isLast: m.id == lastAssistantID)
+                    .padding(.top, topPadding(i, m))
+                    .id(m.id)
+            }
+            if !session.followUps.isEmpty && !session.isGenerating {
+                FollowUpChips(items: session.followUps) { s in
+                    session.send(s)
+                }
+                .padding(.top, 18)
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+            Color.clear.frame(height: 1).id(bottomID)
+                .onAppear { atBottom = true }
+                .onDisappear { atBottom = false }
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 12)
+        .padding(.bottom, 20)
+        .readableWidth()
+        .typesettingLanguage(Locale.Language(identifier: "de"))
+    }
+
+    private func topPadding(_ i: Int, _ m: Message) -> CGFloat {
+        if i == 0 { return 0 }
+        return m.role == .user ? 30 : 16
+    }
+
+    private func bottomBar(_ proxy: ScrollViewProxy) -> some View {
+        VStack(spacing: 10) {
+            if !atBottom && !session.isEmpty {
+                Button {
+                    withAnimation(Theme.spring) { proxy.scrollTo(bottomID, anchor: .bottom) }
+                } label: {
+                    Image(systemName: "arrow.down")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Theme.ink)
+                        .frame(width: 40, height: 40)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .transition(.scale(scale: 0.8).combined(with: .opacity))
+                .accessibilityLabel("Zum Neuesten")
+            }
+            ComposerView(session: session)
+        }
+        .animation(Theme.quick, value: atBottom)
+    }
+
+    private func scrollArea(_ proxy: ScrollViewProxy) -> some View {
+        let textCount: Int = session.streaming?.text.count ?? 0
+        let imageCount: Int = session.streaming?.imageIDs.count ?? 0
+        let toolCount: Int = session.streaming?.toolCalls.count ?? 0
+        return ScrollView {
+            messageList()
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .defaultScrollAnchor(.bottom)
+        // unten kein Kanten-Effekt: er endete über dem Home-Indikator als sichtbare Linie
+        .scrollEdgeEffectHidden(true, for: .bottom)
+        .scrollEdgeEffectStyle(.hard, for: .top)
+        .background(AppBackground())
+        .safeAreaBar(edge: .bottom, spacing: 0) {
+            bottomBar(proxy)
+        }
+        .onChange(of: textCount) { _, _ in
+            if atBottom { proxy.scrollTo(bottomID, anchor: .bottom) }
+        }
+        .onChange(of: session.conversation.messages.count) { _, _ in
+            withAnimation(Theme.spring) { proxy.scrollTo(bottomID, anchor: .bottom) }
+        }
+        .onChange(of: imageCount) { _, _ in
+            withAnimation(Theme.spring) { proxy.scrollTo(bottomID, anchor: .bottom) }
+        }
+        .onChange(of: toolCount) { _, _ in
+            if atBottom { withAnimation(Theme.spring) { proxy.scrollTo(bottomID, anchor: .bottom) } }
+        }
     }
 
     private func accept(_ providers: [NSItemProvider]) {
