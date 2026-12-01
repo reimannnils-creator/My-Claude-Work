@@ -40,6 +40,7 @@ struct RootView: View {
                     .onTapGesture { withAnimation(.smooth) { store.toast = nil } }
             }
         }
+        .background { KeyboardShortcutsLayer() }
         .sheet(item: $router.sheet) { sheet in
             SheetHost(sheet: sheet)
         }

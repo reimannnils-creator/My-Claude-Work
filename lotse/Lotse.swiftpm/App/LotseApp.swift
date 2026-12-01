@@ -37,6 +37,16 @@ struct LotseApp: App {
         }
     }
 
+    /// 1.4: Schriftgröße aus den Einstellungen (Bereich, damit Bedienungshilfen-Größen weiter wirken)
+    static func typeSize(_ s: String) -> ClosedRange<DynamicTypeSize> {
+        switch s {
+        case "klein": return .xSmall ... .medium
+        case "gross": return .xLarge ... .accessibility2
+        case "sehrgross": return .xxxLarge ... .accessibility5
+        default: return .xSmall ... .accessibility5
+        }
+    }
+
     /// Große Titel in derselben Serifenschrift wie Begrüßung und Einführung, Farbe Tinte statt Schwarz.
     private static func styleNavigationTitles() {
         let ink = UIColor(Theme.ink)
@@ -66,6 +76,7 @@ struct LotseApp: App {
                 .environment(router)
                 .preferredColorScheme(Theme.palette.isDark ? .dark : .light)
                 .tint(Theme.accent)
+                .dynamicTypeSize(LotseApp.typeSize(store.settings.textSize))
         }
     }
 }
@@ -126,7 +137,7 @@ final class AppRouter {
 
 /// Hauptbereiche der App – feste Ziele in der Seitenleiste statt Blätter über dem Chat.
 enum AppMode: String, CaseIterable, Identifiable {
-    case chat, agent, images, files, scripts, knowledge
+    case chat, agent, images, files, notes, tools, scripts, knowledge
     var id: String { rawValue }
     var label: String {
         switch self {
@@ -134,6 +145,8 @@ enum AppMode: String, CaseIterable, Identifiable {
         case .agent: return "Agenten"
         case .images: return "Bilder"
         case .files: return "Dateien"
+        case .notes: return "Notizen"
+        case .tools: return "Werkzeuge"
         case .scripts: return "Skripte"
         case .knowledge: return "Wissen"
         }
@@ -144,6 +157,8 @@ enum AppMode: String, CaseIterable, Identifiable {
         case .agent: return "bolt.horizontal.circle"
         case .images: return "photo.on.rectangle"
         case .files: return "doc.on.doc"
+        case .notes: return "note.text"
+        case .tools: return "wrench.and.screwdriver"
         case .scripts: return "chevron.left.forwardslash.chevron.right"
         case .knowledge: return "books.vertical"
         }
@@ -154,8 +169,10 @@ enum AppMode: String, CaseIterable, Identifiable {
         case .agent: return "Arbeitet selbstständig, über viele Runden"
         case .images: return "Bild-Studio und Galerie"
         case .files: return "Alles, was Lotse für dich erstellt hat"
+        case .notes: return "Eigene Notizen, mit KI überarbeiten"
+        case .tools: return "120 Offline-Werkzeuge"
         case .scripts: return "Python und JavaScript auf dem Gerät"
-        case .knowledge: return "Skills und Gedächtnis"
+        case .knowledge: return "Skills, Gedächtnis, Gemerktes, Lernkarten"
         }
     }
 }
