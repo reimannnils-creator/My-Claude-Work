@@ -210,7 +210,7 @@ final class Library14 {
     // Notizen
     @discardableResult
     func addNote(title: String, body: String) -> Note {
-        let n = Note(title: title.isEmpty ? "Neue Notiz" : title, body: body)
+        let n = Note(title: title, body: body)
         notes.insert(n, at: 0)
         save()
         return n

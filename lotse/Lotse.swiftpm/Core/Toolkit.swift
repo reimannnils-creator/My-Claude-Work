@@ -76,6 +76,12 @@ enum TK {
 
     static func number(_ s: String) -> Double? { numbers(s).first }
 
+    /// Sichere Umwandlung in Int (riesige Zahlen oder NaN brachten Int() zum Absturz).
+    static func int(_ d: Double?, _ fallback: Int) -> Int {
+        guard let d, d.isFinite else { return fallback }
+        return Int(max(-1e15, min(1e15, d)))
+    }
+
     static let formatter: NumberFormatter = {
         let f = NumberFormatter()
         f.locale = Locale(identifier: "de_DE")
@@ -109,7 +115,7 @@ enum TK {
     }
 
     static func dates(_ s: String) -> [Date] {
-        s.components(separatedBy: CharacterSet(charactersIn: " \n;–-")).filter { $0.contains(".") || $0.count == 10 }.compactMap { date($0) }
+        s.components(separatedBy: CharacterSet(charactersIn: " \n;–")).filter { $0.contains(".") || $0.count == 10 }.compactMap { date($0) }
     }
 
     static func show(_ d: Date, time: Bool = false) -> String {
@@ -392,7 +398,7 @@ enum Toolkit {
             let pct = ps.first ?? 10
             let people = max(1, ps.count > 1 ? ps[1] : 1)
             let total = b * (1 + pct / 100)
-            return "Trinkgeld: \(TK.money(b * pct / 100))\nGesamt: \(TK.money(total))\nPro Person (\(Int(people))): \(TK.money(total / people))"
+            return "Trinkgeld: \(TK.money(b * pct / 100))\nGesamt: \(TK.money(total))\nPro Person (\(TK.int(people, 1))): \(TK.money(total / people))"
         },
         MiniTool("prime", .numbers, "Primzahl?", "number.square", "Prüft, ob eine Zahl prim ist.", input: "Ganze Zahl") { t, _ in
             guard let d = TK.number(t), d.isFinite, abs(d) < 1e15 else { return "Bitte eine ganze Zahl eingeben." }
@@ -436,7 +442,7 @@ enum Toolkit {
             return "\(Int(d))! = \(r < 1e15 ? String(Int(r)) : String(format: "%.6e", r))"
         },
         MiniTool("fibonacci", .numbers, "Fibonacci-Folge", "point.3.connected.trianglepath.dotted", "Die ersten n Fibonacci-Zahlen (bis 90).", input: "n") { t, _ in
-            let n = min(90, max(1, Int(TK.number(t) ?? 10)))
+            let n = min(90, max(1, TK.int(TK.number(t), 10)))
             var a = 0, b = 1
             var out: [String] = []
             for _ in 0..<n { out.append(String(a)); (a, b) = (b, a &+ b) }
@@ -444,7 +450,7 @@ enum Toolkit {
         },
         MiniTool("roman", .numbers, "In römische Zahl", "building.columns", "1 bis 3999.", input: "Zahl") { t, _ in
             guard let d = TK.number(t) else { return "Bitte eine Zahl eingeben." }
-            return TK.roman(Int(d))
+            return TK.roman(TK.int(d, 0))
         },
         MiniTool("fromroman", .numbers, "Römische Zahl lesen", "building.columns.fill", "z. B. MMXXVI", input: "Römische Zahl") { t, _ in
             guard let n = TK.fromRoman(t) else { return "Keine gültige römische Zahl." }
@@ -462,7 +468,7 @@ enum Toolkit {
             return "Dezimal: \(v)"
         },
         MiniTool("round", .numbers, "Runden", "plusminus", "Auf n Nachkommastellen.", input: "Zahlen", param: "Stellen", paramDefault: "2") { t, p in
-            let digits = Int(TK.number(p) ?? 2)
+            let digits = TK.int(TK.number(p), 2)
             let n = TK.numbers(t)
             guard !n.isEmpty else { return "Bitte Zahlen eingeben." }
             let f = pow(10.0, Double(max(0, min(10, digits))))
@@ -472,7 +478,7 @@ enum Toolkit {
             guard let k = TK.number(t) else { return "Bitte ein Startkapital eingeben." }
             let ps = TK.numbers(p)
             let z = (ps.first ?? 3) / 100
-            let years = Int(ps.count > 1 ? ps[1] : 10)
+            let years = TK.int(ps.count > 1 ? ps[1] : 10, 10)
             var lines: [String] = []
             for y in stride(from: 1, through: max(1, min(100, years)), by: 1) where y <= 5 || y % 5 == 0 || y == years {
                 lines.append("Jahr \(y): \(TK.money(k * pow(1 + z, Double(y))))")
@@ -562,7 +568,7 @@ enum Toolkit {
         },
         MiniTool("addDays", .date, "Datum plus Tage", "calendar.badge.plus", "Welches Datum ist es in n Tagen?", input: "Datum (leer = heute)", param: "Tage (auch negativ)", paramDefault: "30") { t, p in
             let start = TK.date(t) ?? Date()
-            let n = Int(TK.number(p) ?? 0)
+            let n = TK.int(TK.number(p), 0)
             guard let d = Calendar.current.date(byAdding: .day, value: n, to: start) else { return "Ungültig." }
             return TK.show(d)
         },
@@ -580,8 +586,8 @@ enum Toolkit {
             guard let d = TK.date(t) else { return "Bitte ein Datum eingeben (TT.MM.JJJJ)." }
             let s = d.timeIntervalSinceNow
             if s < 0 { return "Das Datum liegt in der Vergangenheit." }
-            let days = Int(s / 86_400)
-            return "Noch \(days) Tage, \(Int(s.truncatingRemainder(dividingBy: 86_400) / 3600)) Stunden"
+            let days = TK.int(s / 86_400, 0)
+            return "Noch \(days) Tage, \(TK.int(s.truncatingRemainder(dividingBy: 86_400) / 3600, 0)) Stunden"
         },
         MiniTool("workdays", .date, "Arbeitstage zählen", "briefcase", "Mo–Fr zwischen zwei Daten (ohne Feiertage).", input: "Datum Datum") { t, _ in
             let d = TK.dates(t)
@@ -610,11 +616,11 @@ enum Toolkit {
         },
         MiniTool("duration", .date, "Sekunden → Dauer", "timer", "z. B. 9000 → 2 h 30 min", input: "Sekunden") { t, _ in
             guard let s = TK.number(t), s >= 0 else { return "Bitte Sekunden eingeben." }
-            let n = Int(s)
+            let n = TK.int(s, 0)
             return "\(n / 86_400) Tage, \(n % 86_400 / 3600) h, \(n % 3600 / 60) min, \(n % 60) s"
         },
         MiniTool("leap", .date, "Schaltjahr?", "calendar.circle", "Prüft ein Jahr.", input: "Jahr") { t, _ in
-            guard let y = TK.number(t).map({ Int($0) }) else { return "Bitte ein Jahr eingeben." }
+            guard let y = TK.number(t).map({ TK.int($0, 0) }) else { return "Bitte ein Jahr eingeben." }
             let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
             return leap ? "\(y) ist ein Schaltjahr (366 Tage)." : "\(y) ist kein Schaltjahr."
         },
@@ -635,27 +641,27 @@ enum Toolkit {
     // MARK: Zufall & Erzeugen (13)
     static let randomTools: [MiniTool] = [
         MiniTool("password", .random, "Passwort", "key", "Sicheres Zufallspasswort.", input: "(leer lassen)", param: "Länge", paramDefault: "20") { _, p in
-            let n = Int(TK.number(p) ?? 20)
+            let n = TK.int(TK.number(p), 20)
             return (0..<5).map { _ in TK.randomPassword(n, symbols: true) }.joined(separator: "\n")
         },
         MiniTool("passphrase", .random, "Merk-Passwort", "key.horizontal", "Mehrere Wörter mit Zahl – gut zu merken.", input: "(leer lassen)", param: "Wörter", paramDefault: "4") { _, p in
-            let n = max(3, min(10, Int(TK.number(p) ?? 4)))
+            let n = max(3, min(10, TK.int(TK.number(p), 4)))
             return (0..<5).map { _ in
                 (0..<n).map { _ in TK.passWords.randomElement() ?? "Anker" }.joined(separator: "-") + "-\(Int.random(in: 10...99))"
             }.joined(separator: "\n")
         },
         MiniTool("pin", .random, "PIN", "lock", "Zufällige Ziffernfolge.", input: "(leer lassen)", param: "Stellen", paramDefault: "6") { _, p in
-            let n = max(3, min(32, Int(TK.number(p) ?? 6)))
+            let n = max(3, min(32, TK.int(TK.number(p), 6)))
             return (0..<5).map { _ in (0..<n).map { _ in String(Int.random(in: 0...9)) }.joined() }.joined(separator: "\n")
         },
         MiniTool("uuid", .random, "UUID", "number.square", "Eindeutige Kennungen.", input: "(leer lassen)", param: "Anzahl", paramDefault: "5") { _, p in
-            (0..<max(1, min(100, Int(TK.number(p) ?? 5)))).map { _ in UUID().uuidString }.joined(separator: "\n")
+            (0..<max(1, min(100, TK.int(TK.number(p), 5)))).map { _ in UUID().uuidString }.joined(separator: "\n")
         },
         MiniTool("randomnumber", .random, "Zufallszahl", "die.face.3", "Zwischen zwei Grenzen, z. B. 1 100", input: "von bis", param: "Anzahl", paramDefault: "1") { t, p in
             let n = TK.numbers(t)
-            let lo = Int(n.first ?? 1), hi = Int(n.count > 1 ? n[1] : 100)
+            let lo = TK.int(n.first, 1), hi = TK.int(n.count > 1 ? n[1] : 100, 100)
             guard lo <= hi else { return "Die erste Zahl muss kleiner sein." }
-            return (0..<max(1, min(1000, Int(TK.number(p) ?? 1)))).map { _ in String(Int.random(in: lo...hi)) }.joined(separator: ", ")
+            return (0..<max(1, min(1000, TK.int(TK.number(p), 1)))).map { _ in String(Int.random(in: lo...hi)) }.joined(separator: ", ")
         },
         MiniTool("dice", .random, "Würfeln", "dice", "Würfel im Format 2W6 oder 3d20.", input: "z. B. 2W6") { t, _ in
             let s = t.lowercased().replacingOccurrences(of: "w", with: "d")
@@ -672,7 +678,7 @@ enum Toolkit {
         },
         MiniTool("teams", .random, "Teams bilden", "person.3", "Namen zufällig auf Teams verteilen.", input: "Namen (eine Zeile pro Name)", param: "Anzahl Teams", paramDefault: "2") { t, p in
             let names = TK.lines(t).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.shuffled()
-            let k = max(1, min(names.count, Int(TK.number(p) ?? 2)))
+            let k = max(1, min(names.count, TK.int(TK.number(p), 2)))
             guard !names.isEmpty else { return "Bitte Namen eingeben." }
             var teams = Array(repeating: [String](), count: k)
             for (i, n) in names.enumerated() { teams[i % k].append(n) }
@@ -680,7 +686,7 @@ enum Toolkit {
         },
         MiniTool("lorem", .random, "Blindtext", "text.justify", "Lorem ipsum für Entwürfe.", input: "(leer lassen)", param: "Absätze", paramDefault: "2") { _, p in
             let base = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur."
-            return Array(repeating: base, count: max(1, min(20, Int(TK.number(p) ?? 2)))).joined(separator: "\n\n")
+            return Array(repeating: base, count: max(1, min(20, TK.int(TK.number(p), 2)))).joined(separator: "\n\n")
         },
         MiniTool("color", .random, "Zufallsfarbe", "paintpalette", "Ruhige Zufallsfarben als Hex und RGB.", input: "(leer lassen)") { _, _ in
             (0..<5).map { _ -> String in
@@ -701,14 +707,14 @@ enum Toolkit {
     static let developerTools: [MiniTool] = [
         MiniTool("jsonpretty", .developer, "JSON formatieren", "curlybraces", "Lesbar eingerückt und sortiert.", input: "JSON") { t, _ in
             guard let d = t.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d, options: [.fragmentsAllowed]),
-                  let out = try? JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]) else {
+                  let out = try? JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes, .fragmentsAllowed]) else {
                 return "Kein gültiges JSON."
             }
             return String(decoding: out, as: UTF8.self)
         },
         MiniTool("jsonmin", .developer, "JSON verkleinern", "curlybraces.square", "Ohne Leerzeichen und Umbrüche.", input: "JSON") { t, _ in
             guard let d = t.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d, options: [.fragmentsAllowed]),
-                  let out = try? JSONSerialization.data(withJSONObject: o, options: [.withoutEscapingSlashes]) else {
+                  let out = try? JSONSerialization.data(withJSONObject: o, options: [.withoutEscapingSlashes, .fragmentsAllowed]) else {
                 return "Kein gültiges JSON."
             }
             return String(decoding: out, as: UTF8.self)
