@@ -97,7 +97,10 @@ final class AuthService: NSObject, ASWebAuthenticationPresentationContextProvidi
     nonisolated func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         MainActor.assumeIsolated {
             let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-            return scenes.flatMap(\.windows).first(where: \.isKeyWindow) ?? ASPresentationAnchor()
+            if let key = scenes.flatMap(\.windows).first(where: \.isKeyWindow) { return key }
+            if let window = scenes.flatMap(\.windows).first { return window }
+            // Ohne sichtbares Fenster gibt es keinen Login-Dialog; die App hat hier immer eine Szene.
+            return ASPresentationAnchor(windowScene: scenes[0])
         }
     }
 }

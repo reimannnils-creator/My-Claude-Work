@@ -365,7 +365,7 @@ struct MapCard: View {
             .frame(height: 200)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             Button {
-                let item = MKMapItem(placemark: MKPlacemark(coordinate: coord))
+                let item = MKMapItem(location: CLLocation(latitude: coord.latitude, longitude: coord.longitude), address: nil)
                 item.name = title
                 item.openInMaps()
             } label: { Label("In Karten öffnen", systemImage: "arrow.up.right.square") }
