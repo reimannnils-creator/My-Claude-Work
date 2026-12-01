@@ -1,0 +1,9 @@
+# name     path (relative to assets/minecraft/textures)
+stone      block/stone.png
+steak      item/cooked_beef.png
+carrot     item/golden_carrot.png
+bread      item/bread.png
+apple      item/apple.png
+cookie     item/cookie.png
+rotten     item/rotten_flesh.png
+font       font/ascii.png

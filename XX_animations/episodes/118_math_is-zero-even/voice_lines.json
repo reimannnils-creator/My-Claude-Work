@@ -1,0 +1,57 @@
+{
+ "y0": {
+  "text": "Is zero even, odd, or neither?",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea534c0cd8ae506a4d3a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1aa4a92ef75fb0deed0a4c8ef2c0cb52_speech-2026-12-01T15-40-01-562Z.mp3",
+  "file": "audio/voice/y0.mp3",
+  "sha256": "70b6edf960dcb7cc0debee25bf64a2acf8c22d94b33a5fd4fbd5e0b20f61b1b2",
+  "seconds": 1.933
+ },
+ "y1": {
+  "text": "A number is even if you can split it into pairs with nothing left over.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea55cb62f285a9c67702",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/434f64ade37303a76452acfcd7658569_speech-2026-12-01T15-40-04-857Z.mp3",
+  "file": "audio/voice/y1.mp3",
+  "sha256": "a943c3c048e5118e4cd051dd331ba983aac1d90440823194e3d14b0119c5f0de",
+  "seconds": 3.997
+ },
+ "y2": {
+  "text": "Zero things make zero pairs, and nothing is left. So zero is even!",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea592ac99b551d301e25",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6c994440ec29f3b7411073666f058b2b_speech-2026-12-01T15-40-08-478Z.mp3",
+  "file": "audio/voice/y2.mp3",
+  "sha256": "cd5352b7c521586e04edf11811b7ed4f754437fa44d36a54572d1d60aebf0c4c",
+  "seconds": 5.277
+ },
+ "y3": {
+  "text": "It also fits the pattern: odd, even, odd. Minus one, zero, one.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea5d26ff2594da4b61aa",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/91c31a825c12ec064a711dd5ed05eba7_speech-2026-12-01T15-40-12-087Z.mp3",
+  "file": "audio/voice/y3.mp3",
+  "sha256": "caf39c5c08f14fa308b91e1b66a85da53ad0e0430ed628ebeae3d7ea2b40be4a",
+  "seconds": 5.329
+ },
+ "y4": {
+  "text": "Did you get it right? Comment your answer, and subscribe for more number facts!",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea60159bd1b4e7955ed7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/204bd6e6585f291f2f77e109e83f3d57_speech-2026-12-01T15-40-14-986Z.mp3",
+  "file": "audio/voice/y4.mp3",
+  "sha256": "0ea45cd83609ab272687882c4241a97b92383092140cf2ef601f3c2ec21b6516",
+  "seconds": 4.728
+ }
+}

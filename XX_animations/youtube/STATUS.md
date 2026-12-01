@@ -1,6 +1,20 @@
-# Upload-Status (Stand 24.11.2026 ca. 16:00, aus Zernio abgerufen)
+# Upload-Status (Stand Di 01.12.2026 ca. 18 Uhr, aus Zernio)
 
-Kanal @xx_animations: **444 Abonnenten**, 142850 Aufrufe, 90 Videos (30.11. 18 Uhr). Keine fertigen normalen Shorts mehr im Lager, siehe WEEKPLAN.md.
+Kanal @xx_animations: **452 Abonnenten**, 146.111 Aufrufe. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. (`PLAN_BIS_SILVESTER.md`). Regel: `do this day` = heute + nächster Tag.
+
+## Eingeplant (Europe/Berlin)
+| Zeit | Folge |
+|---|---|
+| Di 01.12. 15:00 / 16:30 / 17:30 | `109_math_8-div-2` (6 Aufrufe nach 2,5 h), `110_minecraft_tier-pickaxes`, `111_math_which-bigger` |
+| Di 01.12. 18:30 | `112_minecraft_ancient-debris` |
+| Di 01.12. 19:30 | `113_math_one-equals-minus-one` |
+| Mi 02.12. 15:00 | `117_math_zero-to-zero` |
+| Mi 02.12. 16:00 | `114_minecraft_spawner` |
+| Mi 02.12. 16:30 | `116_minecraft_food-tier-list` |
+| Mi 02.12. 17:30 | `118_math_is-zero-even` |
+| Mi 02.12. 18:30 | `115_minecraft_bookshelf` |
+
+(Alter Stand 24.11. darunter nur noch als Historie.)
 
 ## Tagesplan (Hauptprodukt)
 Jeden Tag 2 Mathe-Shorts + 2 Minecraft-Shorts, 15:00 / 16:00 / 17:00 / 19:00 Uhr (Europe/Berlin), per `zernio_upload.py` (siehe RULES.md).

@@ -73,6 +73,7 @@ FILES=(
   entity/equipment/humanoid/iron.png entity/equipment/humanoid/diamond.png entity/equipment/humanoid/leather.png entity/equipment/humanoid/leather_overlay.png
   entity/equipment/humanoid_leggings/iron.png entity/equipment/humanoid_leggings/diamond.png entity/equipment/humanoid_leggings/leather.png
   entity/piglin/piglin.png entity/bed/blue.png entity/end_portal.png environment/end_sky.png block/end_portal_frame_eye.png
+  block/spawner.png block/bookshelf.png item/book.png item/golden_carrot.png item/cooked_chicken.png item/cookie.png item/pumpkin_pie.png item/baked_potato.png item/mushroom_stew.png item/carrot.png item/potato.png item/beetroot.png item/dried_kelp.png item/sweet_berries.png item/cake.png item/golden_axe.png
 )
 
 ok=0; fail=0

@@ -1,0 +1,68 @@
+{
+ "m0": {
+  "text": "Here is a proof that one equals minus one. Find the mistake.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0ee954e3927954a44a46ff",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1459b1fb08a7a5be7796761549295dbc_speech-2026-12-01T15-35-46-929Z.mp3",
+  "file": "audio/voice/m0.mp3",
+  "sha256": "1a21a107bed04ba9f559013104a0650cca9c257ddef155729a73e4afe76a1ba2",
+  "seconds": 3.762
+ },
+ "m1": {
+  "text": "One is the square root of one.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0ee9566828bc9e5c2d98cc",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fab4c522eee4c32ea0646bbb90406348_speech-2026-12-01T15-35-49-421Z.mp3",
+  "file": "audio/voice/m1.mp3",
+  "sha256": "86068093be0be0120d81503d3d2864c778dbf6e31e647c4d26cfea81d3ad8c00",
+  "seconds": 1.985
+ },
+ "m2": {
+  "text": "One is minus one times minus one. Split the root: root of minus one, times root of minus one.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0ee9591b76d55e9c6e7f96",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/dce320395f669c3f5cb0401d670af87c_speech-2026-12-01T15-35-52-179Z.mp3",
+  "file": "audio/voice/m2.mp3",
+  "sha256": "04d22b9f289ef6a25ad93635233749de3e4bb02c5c7a0bba0af23dfd304cad21",
+  "seconds": 7.053
+ },
+ "m3": {
+  "text": "That is i times i, which is minus one. So one equals minus one?!",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0ee95d059887f4c02dad5c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f677db06ead3af511bb93107d083f48a_speech-2026-12-01T15-35-55-562Z.mp3",
+  "file": "audio/voice/m3.mp3",
+  "sha256": "4a016e5d725bbf3385e557c107bc441e20b32cc08108eb9d3255390110f56823",
+  "seconds": 4.415
+ },
+ "m4": {
+  "text": "The mistake: splitting a root only works if at least one number is positive. With two negatives, it breaks.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0ee9602631bf80bb56e8e5",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7a388a6ffb47bf180155ec498b7a5f87_speech-2026-12-01T15-35-59-527Z.mp3",
+  "file": "audio/voice/m4.mp3",
+  "sha256": "cb6d26895e46924e337707b7f01346280012d6d3a116302812901a2284789fae",
+  "seconds": 6.766
+ },
+ "m5": {
+  "text": "Did you spot it? Comment your answer, and subscribe for more proofs!",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0ee963a70c4dae367c2c81",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4c15c6e3ce4a3191665df66d93bcf0b1_speech-2026-12-01T15-36-02-344Z.mp3",
+  "file": "audio/voice/m5.mp3",
+  "sha256": "7112f21abfbd70e329a1824ccbae3497461a2dd3685a7bfb57c7017bf83420a6",
+  "seconds": 4.023
+ }
+}

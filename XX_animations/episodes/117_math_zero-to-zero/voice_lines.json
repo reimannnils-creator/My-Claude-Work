@@ -1,0 +1,57 @@
+{
+ "z0": {
+  "text": "What is zero to the power of zero?",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea4574a39fb01054585c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8f450407232800d0d268dad81fe015fc_speech-2026-12-01T15-39-47-992Z.mp3",
+  "file": "audio/voice/z0.mp3",
+  "sha256": "241fd1105f5d970b0db5d3efaf26b2e935bf835c13ed393cc2de937e3a4106c7",
+  "seconds": 2.168
+ },
+ "z1": {
+  "text": "Anything to the power of zero is one. So one?",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea478e9d3fcc3317705a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/908d75c453fddf17172afa9d18ae581d_speech-2026-12-01T15-39-50-708Z.mp3",
+  "file": "audio/voice/z1.mp3",
+  "sha256": "628036839763a28b765b6882937c05473e129d976bfc9258768d854cbc40548c",
+  "seconds": 3.291
+ },
+ "z2": {
+  "text": "But zero to any power is zero. So zero?",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea4a7f83b2e955ab6107",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9540b5ea34820951ca4e030c4aa4b6ec_speech-2026-12-01T15-39-53-324Z.mp3",
+  "file": "audio/voice/z2.mp3",
+  "sha256": "da5a6d1e394a82447d3709afd6c51f45c01810aed29dd0f9f469fa150d075a18",
+  "seconds": 3.239
+ },
+ "z3": {
+  "text": "Many mathematicians define it as one, because that makes formulas work. Others leave it undefined.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea4df40c05228a587a7f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c9a902535eea26651a1fb8679aa181d2_speech-2026-12-01T15-39-55-979Z.mp3",
+  "file": "audio/voice/z3.mp3",
+  "sha256": "e30815c734a761fac5a41844b8ebea7a9a1d41d25e55c0381be2c7a32d103725",
+  "seconds": 6.583
+ },
+ "z4": {
+  "text": "Team one or team undefined? Comment below, and hit like if you picked right!",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0eea50bb38ae3f8a52320a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8fe1e51318cd6b7706d60cdeeb8fd2d2_speech-2026-12-01T15-39-58-815Z.mp3",
+  "file": "audio/voice/z4.mp3",
+  "sha256": "dd05f6a0cb7223e010ef79060fc13ea9de3ed85da0c3da3fcf3afce0e70f9226",
+  "seconds": 5.616
+ }
+}

@@ -1,6 +1,6 @@
 # Wochenplan 30.11.–06.12.2026: Zwischenziel 520 Abonnenten / 190.000 Aufrufe (Gesamtziel: `PLAN_BIS_SILVESTER.md`, 660 Abos und 1 Mio Aufrufe bis 31.12.)
 
-**So wird er benutzt:** Der Inhaber schreibt `do this day`. Dann den Tag unten abarbeiten, `youtube/WEEK_LOG.md` ergänzen, committen, pushen, kurz auf Deutsch berichten. Alle Regeln aus `RULES.md` gelten (keine Agenten, nichts ohne Plan hochladen, keine KI-Erwähnung, Schlüssel nie committen). Uploads laufen über **Zernio** (`youtube/zernio_upload.py`, Schlüssel in `youtube/.env`, bei neuem Container aus dem Inhaber-Schlüssel neu anlegen).
+**So wird er benutzt:** Der Inhaber schreibt `do this day`. Dann den Tag unten abarbeiten **und (seit 01.12.) auch schon den nächsten Tag vorproduzieren und einplanen**, `youtube/WEEK_LOG.md` ergänzen, committen, pushen, kurz auf Deutsch berichten. Alle Regeln aus `RULES.md` gelten (keine Agenten, nichts ohne Plan hochladen, keine KI-Erwähnung, Schlüssel nie committen). Uploads laufen über **Zernio** (`youtube/zernio_upload.py`, Schlüssel in `youtube/.env`, bei neuem Container aus dem Inhaber-Schlüssel neu anlegen).
 
 ## 1. Bilanz der Woche 23.–29.11. (Stand So 29.11. 17 Uhr)
 - **Abos: 337 → 433 (+96)**, Aufrufe 95.503 → 139.187 (+43.700). Ziel 1.100 nicht erreicht (war nur mit einem Viral-Hit möglich), aber das Wachstum hat sich fast verdreifacht (vorher ≈ 11/Tag, jetzt ≈ 14–56/Tag).
