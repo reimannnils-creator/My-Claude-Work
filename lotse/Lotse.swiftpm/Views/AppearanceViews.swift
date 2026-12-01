@@ -44,7 +44,7 @@ struct AppearanceSettingsView: View {
             } header: {
                 Text("Schemata")
             } footer: {
-                Text("„Lotse“ ist das Standard-Schema: Navy auf Papierweiß. „Nacht“ ist dunkel und schont abends die Augen.")
+                Text("„Lotse (klassisch)“ ist das bisherige Schema und bleibt Standard: Navy auf Papierweiß. „Nacht“ ist dunkel und schont abends die Augen.")
             }
 
             if current.scheme == "custom" {

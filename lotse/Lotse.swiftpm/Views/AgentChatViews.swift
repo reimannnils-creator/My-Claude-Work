@@ -271,7 +271,7 @@ struct AgentChatLive: View {
         VStack(alignment: .leading, spacing: 8) {
             let text = AgentCenter.stripThink(live.text)
             if !text.isEmpty {
-                MarkdownView(text: text)
+                MarkdownView(text: text.count > 4_000 ? "…" + String(text.suffix(4_000)) : text, streaming: true)
             }
             if let running = live.toolCalls.last(where: { $0.status == .running }) {
                 JellyStatus(text: ToolLabels.running(running.name) + " …", mood: .writing)
