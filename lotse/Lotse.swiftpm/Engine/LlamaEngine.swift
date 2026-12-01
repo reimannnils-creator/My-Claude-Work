@@ -89,7 +89,6 @@ final class LlamaEngine: @unchecked Sendable {
         }
         var mp = llama_model_default_params()
         mp.n_gpu_layers = useGPU ? 999 : 0
-        mp.use_mmap = true
         guard let m = llama_model_load_from_file(path, mp) else { throw LlamaError.loadFailed(name) }
         model = m
         lock.withLock { _loadedPath = path }
