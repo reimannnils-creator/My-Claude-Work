@@ -2,6 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- 1.4: Agenten arbeiten im Hintergrund weiter (iOS 26, BGContinuedProcessingTask, je Agent eine Kennung). -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.nilsreimann.lotse.agent.*</string>
+	</array>
 	<!-- Erlaubt unverschlüsseltes http nur im Heimnetz (Ollama, LM Studio auf dem Mac).
 	     Seit iOS 17 braucht das für IP-Adressen eigene Ausnahmen (CIDR-Bereiche). -->
 	<key>NSAppTransportSecurity</key>
