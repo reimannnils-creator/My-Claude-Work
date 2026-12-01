@@ -1054,5 +1054,43 @@ BUILDERS.update({'chest': chest_open_card, 'chestready': chest_ready_card, 'fly'
                  'hover': hover_card, 'node': node_card, 'button': button_card, 'week': week_card, 'frost': frost_card})
 
 
+def hotbar_card(x, y, s):
+    """BVProgressBar hot: Schrägstreifen wandern, Leuchten, Lichtpunkt an der Spitze, Zuwachs = dicker + Aufglühen."""
+    P = 3.0
+    css = []
+    w = s * 0.84; x0 = x + s * 0.08; cy = y + s / 2; hh = 18
+    steps = [(0.3, 0.45), (1.3, 0.7)]
+    def val(t):
+        v = 0.3
+        for at, to in steps:
+            if t >= at: v = v + (to - v) * spring(t - at, 0.5, 0.6)
+        return v
+    def bump(t):
+        b = 1
+        for at, _ in steps:
+            if t >= at + 0.1: b = max(b, 1 + 0.22 * (1 - spring(t - at - 0.1, 0.34, 0.42)))
+        return b
+    n, c = kf(lambda t: f'transform:scale({val(t):.4f},{bump(t):.3f})', P, 180); css.append(c)
+    n2, c = kf(lambda t: f'transform:translateX({(t * 28) % 22:.1f}px)', P, 120); css.append(c)
+    n3, c = kf(lambda t: f'transform:translateX({w * val(t) - hh * 0.45:.1f}px) scale({0.8 + 0.3 * (0.5 + 0.5 * math.sin(t * 5)):.3f})', P, 180); css.append(c)
+    gid = f'hb{_n[0]}'; cid = f'hc{_n[0]}'; _n[0] += 1
+    stripes = ''.join(f'<path d="M{xx} {hh} L{xx + 9} {hh} L{xx + 9 + hh} 0 L{xx + hh} 0Z" fill="#fff" opacity=".16"/>' for xx in range(-44, int(w) + 22, 22))
+    svg = (f'<defs><linearGradient id="{gid}"><stop offset="0" stop-color="#2FE0C8"/><stop offset="1" stop-color="#1CB0F6"/></linearGradient>'
+           f'<filter id="{gid}f" x="-20%" y="-100%" width="140%" height="300%"><feGaussianBlur stdDeviation="4"/></filter>'
+           f'<clipPath id="{cid}"><rect x="0" y="0" width="{w:.1f}" height="{hh}" rx="9"/></clipPath></defs>'
+           f'<rect x="{x0:.1f}" y="{cy - 9:.1f}" width="{w:.1f}" height="18" rx="9" fill="#E5E5E5"/>'
+           f'<g transform="translate({x0:.1f} {cy:.1f})"><g style="transform-box:view-box;transform-origin:0 0;animation:{n} {P}s linear infinite"><g transform="translate(0 {-hh / 2})">'
+           f'<rect x="0" y="2" width="{w:.1f}" height="{hh}" rx="9" fill="#1CB0F6" opacity=".55" filter="url(#{gid}f)"/>'
+           f'<g clip-path="url(#{cid})"><rect x="0" y="0" width="{w:.1f}" height="{hh}" fill="url(#{gid})"/>'
+           f'<g style="animation:{n2} {P}s linear infinite">{stripes}</g></g>'
+           f'<rect x="8" y="4" width="{w - 16:.1f}" height="4" rx="2" fill="#fff" opacity=".2"/></g></g></g>'
+           f'<radialGradient id="{gid}r"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+           + pivot(x0, cy, f'<circle r="{hh * 0.9:.1f}" fill="url(#{gid}r)"/>', n3, P))
+    return svg, ''.join(css)
+
+
+BUILDERS['hotbar'] = hotbar_card
+
+
 def preview(kind, x, y, s, **kw):
     return BUILDERS[kind](x, y, s, **kw)

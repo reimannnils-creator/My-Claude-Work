@@ -177,7 +177,8 @@ import SwiftUI
                 BVProgressBar(value: session.progress,
                               tint: session.combo >= 5 ? Theme.comboA : (store.boostActive ? Color(hex: 0xCE82FF) : Theme.green),
                               height: 17,
-                              tint2: session.combo >= 5 ? Theme.comboB : (store.boostActive ? Theme.boostTop : nil))
+                              tint2: session.combo >= 5 ? Theme.comboB : (store.boostActive ? Theme.boostTop : nil),
+                              hot: session.combo >= 5 || store.boostActive)
                     .overlay(alignment: .topLeading) {
                         GeometryReader { geo in
                             if session.combo >= 2 {

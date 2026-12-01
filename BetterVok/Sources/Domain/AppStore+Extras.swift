@@ -86,7 +86,8 @@ extension AppStore {
         let t = now()
         var off = (state.ds[CalendarKeys.dayKey(0, now: t)]?.xp ?? 0) > 0 ? 0 : -1
         var n = 0
-        while n < 4000, (state.ds[CalendarKeys.dayKey(off, now: t)]?.xp ?? 0) > 0 {
+        let cap = streak
+        while n < cap, (state.ds[CalendarKeys.dayKey(off, now: t)]?.xp ?? 0) > 0 {
             n += 1
             off -= 1
         }

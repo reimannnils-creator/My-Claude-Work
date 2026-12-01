@@ -315,13 +315,13 @@ struct WaveFill: Shape {
         TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { tl in
             let t = reduceMotion ? 9 : tl.date.timeIntervalSince(start)
             let drip = Motion.spring(t, response: 0.42, damping: 0.6)
-            let body = Motion.spring(t - 0.12, response: 0.4, damping: 0.5)
+            let bodyK = Motion.spring(t - 0.12, response: 0.4, damping: 0.5)
             let core = Motion.spring(t - 0.26, response: 0.32, damping: 0.45)
             let flash = sin(Motion.window(t, 0.36, 0.56) * Double.pi)
             let glint = sin(Motion.window((t - 0.8).truncatingRemainder(dividingBy: 3), 0, 0.4) * Double.pi) * (t > 0.8 ? 1 : 0)
             SVGView(name: "flame-frost", parts: [
                 "fl-o": SVGPartState(scaleX: 0.85 + 0.15 * drip, scaleY: max(0.01, 0.3 + 0.7 * drip), origin: .box(0.5, 0.0)),
-                "fl-m": SVGPartState(scaleX: max(0.01, body), scaleY: max(0.01, body), origin: .box(0.5, 0.55)),
+                "fl-m": SVGPartState(scaleX: max(0.01, bodyK), scaleY: max(0.01, bodyK), origin: .box(0.5, 0.55)),
                 "fl-i": SVGPartState(scaleX: max(0.01, core), scaleY: max(0.01, core), origin: .box(0.5, 0.5)),
                 "fl-g": SVGPartState(scaleX: 1 + 0.5 * flash, scaleY: 1 + 0.5 * flash, origin: .box(0.5, 0.5),
                                      opacity: Motion.window(t, 0.3, 0.45) * (0.75 + 0.25 * max(flash, glint))),

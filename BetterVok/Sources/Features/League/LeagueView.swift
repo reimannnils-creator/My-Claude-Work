@@ -111,13 +111,13 @@ import SwiftUI
         let me = rows[myIndex]
         let text: String
         if myIndex == 0 {
-            text = rows.count > 1 ? "Du führst mit \(Fmt.n(me.xp - rows[1].xp)) XP Vorsprung." : "Du führst."
+            text = rows.count > 1 ? "Du führst mit \(Fmt.n(me.xp - rows[1].xp))\u{00A0}XP Vorsprung." : "Du führst."
         } else {
             let above = rows[myIndex - 1]
             let need = max(1, above.xp - me.xp + 1)
             text = myIndex >= 10
-                ? "Noch \(Fmt.n(max(1, rows[9].xp - me.xp + 1))) XP bis zur Aufstiegszone."
-                : "Noch \(Fmt.n(need)) XP bis Platz \(myIndex)."
+                ? "Noch \(Fmt.n(max(1, rows[9].xp - me.xp + 1)))\u{00A0}XP bis zur Aufstiegszone."
+                : "Noch \(Fmt.n(need))\u{00A0}XP bis Platz\u{00A0}\(myIndex)."   // geschützte Leerzeichen: „Platz 1“ bricht nie auseinander
         }
         return HStack(spacing: 12) {
             ArtIcon.avatar(10, 40)

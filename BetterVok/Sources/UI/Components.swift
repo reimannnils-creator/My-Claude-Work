@@ -64,6 +64,30 @@ struct FlowLayout: Layout {
 
 /// Fortschrittsbalken (gemessen): Lektion 17 pt, Missionen 24 pt, Score 12 pt; Spur #E5E5E5; in der Füllung ein
 /// Lichtstreifen (Weiß 20 %, ≈ 0,19 × Höhe, 4 pt unter der Oberkante, 0,42 × Höhe eingerückt).
+/// Schräge, langsam wandernde Lichtstreifen (Füllung einer „heißen“ Leiste).
+@MainActor struct MovingStripes: View {
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
+            Canvas { ctx, size in
+                let gap: CGFloat = 22
+                let shift = CGFloat(tl.date.timeIntervalSinceReferenceDate * 28).truncatingRemainder(dividingBy: gap)
+                var x = -size.height - gap + shift
+                while x < size.width + gap {
+                    var p = Path()
+                    p.move(to: CGPoint(x: x, y: size.height))
+                    p.addLine(to: CGPoint(x: x + 9, y: size.height))
+                    p.addLine(to: CGPoint(x: x + 9 + size.height, y: 0))
+                    p.addLine(to: CGPoint(x: x + size.height, y: 0))
+                    p.closeSubpath()
+                    ctx.fill(p, with: .color(Color.white.opacity(0.16)))
+                    x += gap
+                }
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
 @MainActor struct BVProgressBar: View {
     var value: Double
     var tint: Color = Theme.green
@@ -75,10 +99,13 @@ struct FlowLayout: Layout {
     var tint2: Color? = nil
     /// Funken an der Spitze, wenn der Wert steigt.
     var sparkOnGrow = true
+    /// „Heiß“ (Combo, Lichtstrahl): wandernde Schrägstreifen in der Füllung, farbiges Leuchten, pulsierender Lichtpunkt an der Spitze.
+    var hot = false
 
     @State private var sparkID = 0
     @State private var lastValue: Double = -1
     @State private var flash: Double = 0          // Aufglühen der Füllung bei Zuwachs
+    @State private var bump: CGFloat = 1          // Füllung wird bei Zuwachs kurz dicker und federt zurück
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -97,9 +124,26 @@ struct FlowLayout: Layout {
                         .padding(.horizontal, height * 0.42)
                         .padding(.top, height >= 16 ? 4 : height * 0.22)
                 }
+                .overlay {
+                    if hot && !reduceMotion { MovingStripes().clipShape(Capsule()) }
+                }
                 .overlay(Capsule().fill(Color.white.opacity(flash)))
                 .frame(width: w)
+                .scaleEffect(x: 1, y: bump, anchor: .center)
+                .shadow(color: (tint2 ?? tint).opacity(hot ? 0.55 : 0), radius: hot ? 6 : 0)
                 .opacity(value <= 0 ? 0 : 1)
+                // Lichtpunkt an der Spitze (heiß): pulsiert weich
+                if hot && !reduceMotion && value > 0 {
+                    TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
+                        let k = 0.5 + 0.5 * sin(tl.date.timeIntervalSinceReferenceDate * 5)
+                        Circle()
+                            .fill(RadialGradient(colors: [Color.white.opacity(0.95), Color.white.opacity(0)], center: .center, startRadius: 0, endRadius: height * 0.9))
+                            .frame(width: height * 1.8, height: height * 1.8)
+                            .scaleEffect(0.8 + 0.3 * k)
+                            .position(x: w - height * 0.45, y: height / 2)
+                    }
+                    .allowsHitTesting(false)
+                }
                 // Funken an der Spitze (bei jedem Zuwachs neu)
                 if sparkOnGrow && !reduceMotion && sparkID > 0 {
                     TipSpark(color: tint2 ?? tint)
@@ -128,6 +172,8 @@ struct FlowLayout: Layout {
             if new > old + 0.0001 && lastValue >= 0 && !reduceMotion {
                 flash = 0.35
                 withAnimation(.easeOut(duration: 0.45).delay(0.12)) { flash = 0 }
+                bump = 1.22
+                withAnimation(.spring(response: 0.34, dampingFraction: 0.42).delay(0.1)) { bump = 1 }
                 Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 320_000_000)
                     sparkID += 1
