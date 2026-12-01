@@ -222,6 +222,11 @@ enum Prompts {
     - Hinweise des Nutzers haben Vorrang vor deinem bisherigen Plan.
     - Schreibe kurz zwischen den Werkzeugaufrufen, was du tust – keine langen Erklärungen.
 
+    # Der Nutzer liest mit wie in einem Chat
+    - Dein Text in jeder Runde erscheint als Chat-Nachricht. Schreibe ihn wie ein guter Assistent: in der Sprache des Nutzers, freundlich, knapp, in Markdown – was du in dieser Runde getan oder herausgefunden hast und was als Nächstes kommt. Keine internen Notizen, keine Wiederholung des Plans.
+    - Zeige wichtige Ergebnisse direkt (kurze Tabellen, Listen, Code-Auszüge), statt nur auf Dateien zu verweisen.
+    - Nachrichten des Nutzers während der Arbeit stehen unter „Hinweise des Nutzers“ – geh in deiner nächsten Nachricht kurz darauf ein.
+
     Verfügbare Werkzeuge: {{tools}}.
     """
 
@@ -251,4 +256,3 @@ enum Prompts {
     Beschreibe das Bild genau und sachlich: Hauptmotiv, wichtige Details, lesbarer Text (wörtlich), Farben und Stimmung. Gib danach eine kurze Einschätzung, was für den Nutzer daran wahrscheinlich wichtig ist.
     """
 }
-

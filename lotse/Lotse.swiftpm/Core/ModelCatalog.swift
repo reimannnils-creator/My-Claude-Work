@@ -16,12 +16,20 @@ struct CatalogModel: Identifiable, Equatable {
     var summary: String
     var tags: [String]
     var recommended = false
+    /// 1.4: „llama“ = nur über llama.cpp lauffähig (neue Architektur/Quantisierung)
+    var engine: String? = nil
 
     var url: URL { URL(string: "https://huggingface.co/\(repo)/resolve/main/\(filename)")! }
 }
 
 enum ModelCatalog {
     static let local: [CatalogModel] = [
+        // 1.4: geprüft auf Hugging Face am 01.12.2026 – prism-ml/Ternary-Bonsai-2.5-27B-GGUF, Apache 2.0,
+        // Datei Ternary-Bonsai-2.5-27B-PTQ1_0.gguf mit 5.993.834.848 Byte (ternär, 1,76 Bit je Gewicht, Basis Qwen3.8-27B).
+        CatalogModel(id: "bonsai-2.5-27b-ptq1", name: "Ternary Bonsai 2.5 27B", publisher: "PrismML", params: "27 Mrd.", quant: "PTQ1_0 (ternär)",
+                     repo: "prism-ml/Ternary-Bonsai-2.5-27B-GGUF", filename: "Ternary-Bonsai-2.5-27B-PTQ1_0.gguf", sizeBytes: 5_993_834_848,
+                     license: "Apache 2.0", summary: "Ein 27-Milliarden-Modell in nur 6 GB: ternäre Gewichte (−1, 0, +1), gebaut für Agenten und Werkzeuge, denkt vor der Antwort. Läuft über llama.cpp und braucht ein Gerät mit viel Arbeitsspeicher (ab etwa 12 GB); auf kleineren Geräten wird es abgelehnt oder sehr langsam.",
+                     tags: ["Denken", "Werkzeuge"], engine: "llama"),
         CatalogModel(id: "qwen3-1.7b-q4km", name: "Qwen3 1.7B", publisher: "Alibaba Qwen", params: "1,7 Mrd.", quant: "Q4_K_M",
                      repo: "unsloth/Qwen3-1.7B-GGUF", filename: "Qwen3-1.7B-Q4_K_M.gguf", sizeBytes: 1_107_409_472,
                      license: "Apache 2.0", summary: "Bester Allrounder für das iPad: gutes Deutsch, kann denken und Werkzeuge aufrufen (Bilder, Rechner).",

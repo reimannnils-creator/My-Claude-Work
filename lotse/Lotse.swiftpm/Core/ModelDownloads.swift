@@ -145,7 +145,8 @@ final class ModelDownloader {
             return
         }
         Task { [weak self] in
-            let result = await ModelDownloader.inspect(dest)
+            let force = ModelCatalog.local.first(where: { $0.id == id })?.engine == "llama"
+            let result = await ModelDownloader.inspect(dest, forceLlama: force)
             guard let self else { return }
             switch result {
             case .success(var entry):
@@ -166,9 +167,28 @@ final class ModelDownloader {
     }
 
     /// Prüft eine GGUF-Datei und erzeugt den Eintrag.
-    nonisolated static func inspect(_ url: URL) async -> Result<LocalModelEntry, Error> {
+    nonisolated static func inspect(_ url: URL, forceLlama: Bool = false) async -> Result<LocalModelEntry, Error> {
         await withCheckedContinuation { (cont: CheckedContinuation<Result<LocalModelEntry, Error>, Never>) in
             DispatchQueue.global(qos: .userInitiated).async {
+                /// 1.4: Kann die eigene Engine das Modell nicht (neue Architektur oder Quantisierung), übernimmt llama.cpp.
+                func llamaEntry(_ g: GGUFFile) -> LocalModelEntry {
+                    let tpl = g.string("tokenizer.chat_template") ?? ""
+                    let fam = ChatFamily.detect(gguf: g)
+                    var e = LocalModelEntry(displayName: g.modelName, filename: url.lastPathComponent, sizeBytes: g.file.size)
+                    e.architecture = g.architecture
+                    e.quantization = g.dominantQuantization
+                    e.family = fam.displayName
+                    e.templateFamily = fam.rawValue
+                    e.contextTrain = g.metadata["\(g.architecture).context_length"]?.intValue ?? 0
+                    e.supportsTools = tpl.contains("tool")
+                    e.supportsThinking = tpl.contains("<think>") || tpl.contains("enable_thinking")
+                    e.engine = "llama"
+                    return e
+                }
+                if forceLlama, LlamaEngine.isAvailable, let g = try? GGUFFile(path: url.path) {
+                    cont.resume(returning: .success(llamaEntry(g)))
+                    return
+                }
                 do {
                     let g = try GGUFFile(path: url.path)
                     let c = try ModelConfig(gguf: g)
@@ -183,9 +203,14 @@ final class ModelDownloader {
                     e.contextTrain = c.contextTrain
                     e.supportsTools = tpl.contains("tool") || tk.id(ofSpecial: "<tool_call>") != nil
                     e.supportsThinking = tk.id(ofSpecial: "<think>") != nil && (c.arch == "qwen3" || tpl.contains("enable_thinking") || tpl.contains("<think>"))
+                    e.templateFamily = fam.rawValue
                     cont.resume(returning: .success(e))
                 } catch {
-                    cont.resume(returning: .failure(error))
+                    if LlamaEngine.isAvailable, let g = try? GGUFFile(path: url.path) {
+                        cont.resume(returning: .success(llamaEntry(g)))
+                    } else {
+                        cont.resume(returning: .failure(error))
+                    }
                 }
             }
         }

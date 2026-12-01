@@ -61,6 +61,14 @@ struct AgentRound: Codable, Identifiable, Equatable, Sendable {
     var error: String? = nil
 }
 
+struct AgentUserMessage: Codable, Identifiable, Equatable, Sendable {
+    var id: String = UUID().uuidString
+    var text: String
+    /// Anzahl abgeschlossener Runden, als die Nachricht kam
+    var afterRound: Int
+    var date: Date = Date()
+}
+
 struct AgentCheckpoint: Codable, Identifiable, Equatable, Sendable {
     var id: String = UUID().uuidString
     var round: Int
@@ -100,6 +108,8 @@ struct AgentProject: Codable, Identifiable, Equatable, Sendable {
     /// Runden hintereinander ohne Werkzeug-Aufruf (Schutz vor Leerlauf).
     var idleRounds: Int = 0
     var pinned: Bool = false
+    /// 1.4: Nachrichten des Nutzers im Agent-Chat (Antworten, Hinweise, neue Aufträge) mit der Runde, nach der sie kamen
+    var userMessages: [AgentUserMessage] = []
 }
 
 // MARK: - Vorlagen

@@ -361,6 +361,13 @@ struct LocalModelEntry: Codable, Identifiable, Equatable, Sendable {
     var contextTrain: Int = 0
     var supportsTools: Bool = false
     var supportsThinking: Bool = false
+    /// 1.4: „llama“ = läuft über llama.cpp, nil = eigene Engine (optional, damit alte Speicherstände laden)
+    var engine: String? = nil
+    /// 1.4: Chat-Vorlage (ChatFamily.rawValue) für llama.cpp
+    var templateFamily: String? = nil
+
+    var usesLlama: Bool { engine == "llama" }
+    var engineLabel: String { usesLlama ? "llama.cpp" : "Lotse-Engine" }
 }
 
 // MARK: - Einstellungen
@@ -455,10 +462,14 @@ struct AgentDefaults: Codable, Equatable, Sendable {
     var checkpointEvery = 10
     /// Mitteilung, wenn ein Agent fertig ist, fragt oder auf Freigabe wartet.
     var notify = true
+    /// 1.4: Agent arbeitet weiter, wenn Lotse in den Hintergrund geht (iOS 26, mit Fortschritt im System)
+    var backgroundWork = true
 }
 
 struct AppSettings: Codable, Equatable, Sendable {
     var onboardingDone = false
+    /// 1.4: Farbschema
+    var appearance = AppearanceSettings()
     var userName = ""
     var aboutMe = ""
     var customStyle = ""

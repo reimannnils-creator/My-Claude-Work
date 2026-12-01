@@ -7,6 +7,7 @@ import Foundation
 import Observation
 import SwiftUI
 import UIKit
+import BackgroundTasks
 
 /// Live-Zustand der laufenden Runde (für die Anzeige).
 @MainActor
@@ -45,6 +46,10 @@ final class AgentCenter {
     @ObservationIgnored private var runTokens: [String: UUID] = [:]
     @ObservationIgnored private var resumeOnActive: Set<String> = []
     @ObservationIgnored private var demo = false
+    /// 1.4: laufende Hintergrund-Aufgaben (BGContinuedProcessingTask) je Agent
+    @ObservationIgnored private var bgTasks: [String: BGTask] = [:]
+    @ObservationIgnored private var bgRegistered = false
+    static let bgPrefix = (Bundle.main.bundleIdentifier ?? "com.nilsreimann.lotse") + ".agent"
 
     static let controlTools: Set<String> = ["next_step", "finish", "ask_user"]
     static let maxStoredRounds = 400
@@ -232,6 +237,7 @@ final class AgentCenter {
         guard var p = project(id), !a.isEmpty else { return }
         let q = p.question ?? ""
         p.notes.append(q.isEmpty ? "Antwort des Nutzers: \(a)" : "Antwort des Nutzers auf deine Frage „\(q)“: \(a)")
+        p.userMessages.append(AgentUserMessage(text: a, afterRound: p.roundCount))
         p.question = nil
         if p.status == .waitingUser { p.status = .paused }
         save(p)
@@ -243,6 +249,7 @@ final class AgentCenter {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard var p = project(id), !t.isEmpty else { return }
         p.notes.append(t)
+        p.userMessages.append(AgentUserMessage(text: t, afterRound: p.roundCount))
         save(p)
         store.show(p.status == .running ? "Hinweis wird in der nächsten Runde gelesen" : "Hinweis gespeichert", symbol: "text.bubble")
     }
@@ -252,6 +259,7 @@ final class AgentCenter {
         let t = instruction.trimmingCharacters(in: .whitespacesAndNewlines)
         guard var p = project(id), !t.isEmpty else { return }
         p.notes.append("Neuer Auftrag des Nutzers: \(t)")
+        p.userMessages.append(AgentUserMessage(text: t, afterRound: p.roundCount))
         p.nextPrompt = t
         p.finalReport = nil
         if p.status == .done || p.status == .failed { p.status = .paused }
@@ -279,13 +287,15 @@ final class AgentCenter {
         }
         updateIdleTimer()
         if store.settings.agent.notify { Task { await Notifier.requestIfUndetermined() } }
+        requestBackground(id)
     }
 
     private func stopTask(_ id: String) {
+        finishBackground(id)
         runTokens[id] = nil
         if let t = tasks[id] {
             t.cancel()
-            if let m = project(id)?.model, m.isLocal { LocalLLM.shared.requestStop() }
+            if let m = project(id)?.model, m.isLocal { LocalLLM.shared.requestStop(); LlamaEngine.shared.requestStop() }
         }
         tasks[id] = nil
         live[id] = nil
@@ -293,9 +303,75 @@ final class AgentCenter {
 
     // MARK: App-Zustand
 
+    // MARK: Hintergrund (1.4)
+
+    /// Läuft der Agent mit einem Cloud-Modell, darf er mit „Im Hintergrund weiterarbeiten“ weitermachen,
+    /// während Lotse geschlossen ist: iOS 26 zeigt dafür einen Fortschritt im System an.
+    /// Lokale Modelle brauchen die Grafikeinheit, die im Hintergrund nicht erlaubt ist – sie pausieren wie bisher.
+    func canWorkInBackground(_ id: String) -> Bool {
+        guard let p = project(id), let m = p.model ?? defaultAgentModel else { return false }
+        return store.settings.agent.backgroundWork && !m.isLocal && !m.isApple
+    }
+
+    var anyInBackground: Bool { !bgTasks.isEmpty }
+
+    private func registerBackgroundIfNeeded() {
+        guard !bgRegistered, !demo else { return }
+        bgRegistered = true
+        _ = BGTaskScheduler.shared.register(forTaskWithIdentifier: AgentCenter.bgPrefix + ".*", using: nil) { [weak self] task in
+            Task { @MainActor in self?.attachBackground(task) }
+        }
+    }
+
+    private func requestBackground(_ id: String) {
+        guard canWorkInBackground(id), bgTasks[id] == nil, appIsActive, let p = project(id) else { return }
+        registerBackgroundIfNeeded()
+        let req = BGContinuedProcessingTaskRequest(identifier: AgentCenter.bgPrefix + "." + id,
+                                                   title: "Agent: \(p.title)", subtitle: "Arbeitet weiter, auch wenn Lotse geschlossen ist")
+        req.strategy = .fail
+        do {
+            try BGTaskScheduler.shared.submit(req)
+        } catch {
+            AppLog.shared.add("Hintergrund-Aufgabe nicht möglich: \(error.localizedDescription)")
+        }
+    }
+
+    private func attachBackground(_ task: BGTask) {
+        let id = String(task.identifier.dropFirst(AgentCenter.bgPrefix.count + 1))
+        guard let p = project(id), p.status == .running else {
+            task.setTaskCompleted(success: true)
+            return
+        }
+        bgTasks[id] = task
+        task.expirationHandler = { [weak self] in
+            Task { @MainActor in self?.backgroundExpired(id) }
+        }
+        updateBackground(id)
+    }
+
+    private func updateBackground(_ id: String) {
+        guard let t = bgTasks[id] as? BGContinuedProcessingTask, let p = project(id) else { return }
+        t.progress.totalUnitCount = Int64(max(1, p.maxRounds))
+        t.progress.completedUnitCount = Int64(min(p.roundCount, p.maxRounds))
+        t.updateTitle("Agent: \(p.title)", subtitle: "Runde \(p.roundCount) von höchstens \(p.maxRounds)")
+    }
+
+    private func finishBackground(_ id: String) {
+        guard let t = bgTasks.removeValue(forKey: id) else { return }
+        t.setTaskCompleted(success: project(id)?.status == .done)
+    }
+
+    private func backgroundExpired(_ id: String) {
+        bgTasks[id] = nil
+        guard project(id)?.status == .running else { return }
+        resumeOnActive.insert(id)
+        pause(id, note: AgentCenter.backgroundNote)
+    }
+
     func sceneChanged(active: Bool, background: Bool) {
         if background {
-            for p in projects where p.status == .running {
+            // mit Hintergrund-Aufgabe weiterlaufen lassen, sonst pausieren
+            for p in projects where p.status == .running && bgTasks[p.id] == nil {
                 resumeOnActive.insert(p.id)
                 pause(p.id, note: AgentCenter.backgroundNote)
             }
@@ -359,6 +435,7 @@ final class AgentCenter {
             switch outcome {
             case .ok:
                 attempt = 0
+                updateBackground(id)
             case .cancelled:
                 return
             case .failed(let msg):
@@ -378,6 +455,7 @@ final class AgentCenter {
             tasks[id] = nil
             runTokens[id] = nil
             live[id] = nil
+            finishBackground(id)
         }
         updateIdleTimer()
     }

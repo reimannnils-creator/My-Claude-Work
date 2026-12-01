@@ -37,6 +37,8 @@ final class ChatSession: Identifiable {
     var draftAttachments: [Attachment] = []
     var followUps: [String] = []
     var reasoning: ReasoningLevel = .off
+    /// 1.4: Nächste Nachricht startet einen Agenten, der selbstständig über viele Runden weiterarbeitet
+    var agentMode = false
     var lastError: String?
     var generationCount = 0
     private var task: Task<Void, Never>?
@@ -85,7 +87,7 @@ final class ChatSession: Identifiable {
 
     func stop() {
         // Bugfix: nur die lokale Engine anhalten, wenn dieser Chat sie nutzt – sonst stoppte „Stopp“ auch einen lokalen Agenten.
-        if model?.isLocal == true { LocalLLM.shared.requestStop() }
+        if model?.isLocal == true { LocalLLM.shared.requestStop(); LlamaEngine.shared.requestStop() }
         task?.cancel()
     }
 

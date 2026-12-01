@@ -47,6 +47,11 @@ enum Backends {
             guard let e = store.localModels.first(where: { $0.id == m.modelID }) else {
                 throw ProviderError.unavailable("Lokales Modell nicht gefunden.")
             }
+            if e.usesLlama {
+                return LlamaBackend(entry: e, contextLength: s.localContext, useGPU: s.localUseGPU,
+                                    thinking: s.localThinking && e.supportsThinking, sampling: s.localSampling,
+                                    toolsEnabled: s.localTools && e.supportsTools)
+            }
             return LocalBackend(entry: e, contextLength: s.localContext, useGPU: s.localUseGPU,
                                 thinking: s.localThinking && e.supportsThinking, sampling: s.localSampling,
                                 toolsEnabled: s.localTools && e.supportsTools)
@@ -191,4 +196,3 @@ enum Backends {
         return template
     }
 }
-
