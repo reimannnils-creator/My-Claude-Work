@@ -53,14 +53,18 @@ struct LotseApp: App {
 
     var body: some Scene {
         WindowGroup {
+            // 1.4: Farbschema vor dem Zeichnen setzen; bei einer Änderung wird die Oberfläche neu aufgebaut
+            let appearance = store.settings.appearance
+            let _ = Theme.apply(appearance)
             RootView()
+                .id(appearance)
                 .environment(store)
                 .environment(sessions)
                 .environment(downloader)
                 .environment(imageModels)
                 .environment(agents)
                 .environment(router)
-                .preferredColorScheme(.light)
+                .preferredColorScheme(Theme.palette.isDark ? .dark : .light)
                 .tint(Theme.accent)
         }
     }

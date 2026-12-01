@@ -90,7 +90,7 @@ struct LockScreen: View {
             }
             .padding(24)
         }
-        .preferredColorScheme(.light)
+        .preferredColorScheme(Theme.palette.isDark ? .dark : .light)
         .task {
             // Face ID erst fragen, wenn Lotse wirklich im Vordergrund ist – sonst schlägt die Abfrage fehl
             for _ in 0..<50 where UIApplication.shared.applicationState != .active {
