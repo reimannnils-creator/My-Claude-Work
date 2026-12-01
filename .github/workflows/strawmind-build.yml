@@ -31,7 +31,8 @@ jobs:
           xcodegen generate
           xcodebuild build -project StrawMind.xcodeproj -scheme StrawMind -configuration Debug \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/build.log | grep -E "error:|warning: .*(deprecated|will be an error)|BUILD (SUCCEEDED|FAILED)" | sort -u | head -150
+            CODE_SIGNING_ALLOWED=NO SWIFT_COMPILATION_MODE=wholemodule OTHER_SWIFT_FLAGS='$(inherited) -continue-building-after-errors' \
+            2>&1 | tee /tmp/build.log | grep -E "error:|warning: .*(deprecated|will be an error)|BUILD (SUCCEEDED|FAILED)" | sort -u | head -150
       - name: Fehlerliste
         if: failure()
         run: |

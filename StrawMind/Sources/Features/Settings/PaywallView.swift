@@ -18,7 +18,7 @@ final class StoreManager {
     func start(app: AppModel) {
         guard listener == nil, !app.isDemo else { return }
         listener = Task { [weak self] in
-            for await update in Transaction.updates {
+            for await update in StoreKit.Transaction.updates {
                 await self?.handle(update, app: app)
             }
         }
@@ -66,7 +66,7 @@ final class StoreManager {
         do {
             try await AppStore.sync()
             var found = 0
-            for await r in Transaction.currentEntitlements {
+            for await r in StoreKit.Transaction.currentEntitlements {
                 found += 1
                 await handle(r, app: app)
             }
@@ -76,7 +76,7 @@ final class StoreManager {
         }
     }
 
-    private func handle(_ result: VerificationResult<Transaction>, app: AppModel) async {
+    private func handle(_ result: VerificationResult<StoreKit.Transaction>, app: AppModel) async {
         guard case .verified(let transaction) = result else {
             error = "Der Kauf konnte nicht bestätigt werden."
             return
