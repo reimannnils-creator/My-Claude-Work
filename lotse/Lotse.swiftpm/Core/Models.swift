@@ -518,6 +518,8 @@ struct AppSettings: Codable, Equatable, Sendable {
     var streamingAnimation = true
     var showTokenStats = false
     var sendWithReturn = false
+    /// 1.4: Schriftgröße der App (klein, standard, gross, sehrgross)
+    var textSize = "standard"
     var titleAuto = true
     var suggestFollowUps = true
     var speechVoice: String? = nil

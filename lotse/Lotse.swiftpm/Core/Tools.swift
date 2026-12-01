@@ -22,7 +22,7 @@ final class ToolBox {
     let store: AppStore
     init(store: AppStore) { self.store = store }
 
-    static let names = ["generate_image", "create_file", "create_svg", "create_chart", "run_code", "run_python", "run_script", "save_script", "set_reminder", "run_agent", "run_subagents", "remember", "forget", "search_memory", "use_skill", "ask_model", "run_chain", "read_attachment", "calculate", "current_datetime", "web_search", "fetch_url"]
+    static let names = ["generate_image", "create_file", "create_svg", "create_chart", "use_toolkit", "run_code", "run_python", "run_script", "save_script", "set_reminder", "run_agent", "run_subagents", "remember", "forget", "search_memory", "use_skill", "ask_model", "run_chain", "read_attachment", "calculate", "current_datetime", "web_search", "fetch_url"]
 
     /// Werkzeugliste passend zu Modell und Einstellungen.
     func specs(for model: ModelRef?, context: ToolContext, compact: Bool) -> [ToolSpec] {
@@ -49,6 +49,14 @@ final class ToolBox {
                                         "content": ["type": "string", "description": "Kompletter Inhalt der Datei"],
                                         "format": ["type": "string", "description": "Optional: Dateiformat (sonst aus der Endung des Namens)"]],
                          "required": ["name", "content"]]))
+        if !compact {
+            out.append(ToolSpec(name: "use_toolkit",
+                description: "Führt ein exaktes Offline-Werkzeug aus (Text umformen, Zahlen/Statistik, Umrechnungen, Datum, Zufall, JSON/Base64/Hash). Nutze es statt zu schätzen. Werkzeuge (id): " + Toolkit.all.map(\.id).joined(separator: ", "),
+                parameters: Schema.object(["tool": Schema.string("id des Werkzeugs"),
+                                           "input": Schema.string("Eingabetext"),
+                                           "param": Schema.string("Optionaler zweiter Wert, z. B. Prozent oder Trennzeichen")],
+                                          required: ["tool", "input"])))
+        }
         out.append(ToolSpec(name: "create_chart",
             description: "Zeichnet ein Diagramm (Balken, Linie, Fläche, Kreis, Ring, Punkte) aus Zahlen und zeigt es im Chat als Grafik. Nutze es, wenn Zahlen anschaulich werden sollen.",
             parameters: Schema.object(["type": Schema.string("bar, line, area, pie, donut oder scatter"),
@@ -195,6 +203,14 @@ final class ToolBox {
             return await runPython(args, context: context)
         case "create_chart":
             return createChart(args, context: context)
+        case "use_toolkit":
+            // 1.4: die 120 Offline-Werkzeuge des Werkzeugkastens
+            let id = args["tool"]?.string ?? ""
+            guard let tool = Toolkit.tool(id) else {
+                return ToolResult(text: "Unbekanntes Werkzeug „\(id)“. Verfügbar: " + Toolkit.all.map(\.id).joined(separator: ", "), isError: true)
+            }
+            let result = tool.run(args["input"]?.string ?? "", args["param"]?.string ?? tool.paramDefault)
+            return ToolResult(text: "\(tool.name):\n\(result)")
         case "web_search":
             guard store.settings.webFetchEnabled else { return ToolResult(text: "Webzugriff ist ausgeschaltet (Einstellungen → Werkzeuge).", isError: true) }
             let text = await WebSearch.search(args["query"]?.string ?? "", language: args["language"]?.string ?? "de")
