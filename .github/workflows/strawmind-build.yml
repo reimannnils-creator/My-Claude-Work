@@ -12,7 +12,7 @@ jobs:
   build:
     # arm64-Runner hatten am 01.12.2026 keine Kapazität – Intel-Runner
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - name: Neueste Xcode-Version wählen
@@ -51,6 +51,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/swiftpm.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | head -60
       - name: Screenshots
         if: success() && contains(github.event.head_commit.message, '[shots]')
+        shell: bash {0}
         run: |
           APP=$(find /tmp/dd/Build/Products -name "StrawMind.app" -maxdepth 3 | head -1); echo "APP=$APP"
           mkdir -p /tmp/shots
@@ -60,16 +61,29 @@ jobs:
               if [ -n "$U" ]; then echo "$U"; return; fi
             done
           }
+          bootdev() {
+            DEV=$1
+            for attempt in 1 2 3; do
+              xcrun simctl boot $DEV 2>/dev/null || true
+              if xcrun simctl bootstatus $DEV -b > /tmp/boot.log 2>&1 && xcrun simctl launch $DEV com.apple.Preferences >/dev/null 2>&1; then
+                echo "Gestartet (Versuch $attempt)"; sleep 15; return 0
+              fi
+              echo "Start fehlgeschlagen (Versuch $attempt), neu …"; tail -3 /tmp/boot.log
+              xcrun simctl shutdown $DEV 2>/dev/null || true; sleep 5
+            done
+            return 1
+          }
           shoot() {
             DEV=$1; PREFIX=$2; DESIGNS=$3; shift 3
-            xcrun simctl boot $DEV || true; xcrun simctl bootstatus $DEV -b
+            bootdev $DEV || return 0
+            xcrun simctl terminate $DEV com.apple.Preferences 2>/dev/null || true
             xcrun simctl status_bar $DEV override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
-            xcrun simctl install $DEV "$APP"
+            xcrun simctl install $DEV "$APP" || return 0
             for d in $DESIGNS; do
               for s in "$@"; do
                 xcrun simctl terminate $DEV $BUNDLE 2>/dev/null || true
-                xcrun simctl launch $DEV $BUNDLE -SMDemo $s -SMDesign $d >/dev/null
-                sleep 7
+                xcrun simctl launch $DEV $BUNDLE -SMDemo $s -SMDesign $d >/dev/null 2>&1 || { sleep 8; xcrun simctl launch $DEV $BUNDLE -SMDemo $s -SMDesign $d >/dev/null 2>&1 || echo "Start fehlgeschlagen: $d $s"; }
+                sleep 8
                 xcrun simctl io $DEV screenshot /tmp/shots/$PREFIX-$d-$s.png >/dev/null 2>&1 || true
               done
             done
