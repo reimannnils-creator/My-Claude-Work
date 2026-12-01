@@ -11,3 +11,4 @@ Signiert wird über die App-Store-Connect-API ohne registrierte Geräte (wie bei
 Bundle-ID: com.nilsreimann.bettervok
 
 - 24.11.2026: Upload-Build für App Store Connect (App-ID 6838849798).
+- 01.12.2026: Version 2.0 (v6) signiert hochladen (GitHub-Workflow, [ipa-upload]); Codemagic hing in 'waiting'.
