@@ -1,4 +1,5 @@
 import SwiftUI
+import QuickLook
 import UniformTypeIdentifiers
 
 // MARK: - StrawNotes
@@ -483,7 +484,8 @@ struct FormulaEngine {
             let v = cellValue(id) ?? 0
             s.replaceSubrange(Range(m.range, in: s)!, with: "(\(v))")
         }
-        return Arith(s.replacingOccurrences(of: ",", with: ".")).parse()
+        var arith = Arith(s.replacingOccurrences(of: ",", with: "."))
+        return arith.parse()
     }
 
     private mutating func call(_ name: String, _ args: String) -> Double? {

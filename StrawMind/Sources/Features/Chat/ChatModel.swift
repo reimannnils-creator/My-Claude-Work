@@ -157,7 +157,7 @@ final class ChatModel {
                 limitHit = e.isLimit
             } catch is CancellationError {
             } catch {
-                if !Task.isCancelled { error = "Verbindung unterbrochen. Bitte versuche es erneut." }
+                if !Task.isCancelled { self.error = "Verbindung unterbrochen. Bitte versuche es erneut." }
             }
             if let finalMessage {
                 messages.append(finalMessage)

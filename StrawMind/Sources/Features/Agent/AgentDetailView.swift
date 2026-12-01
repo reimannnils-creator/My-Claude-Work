@@ -1,4 +1,5 @@
 import SwiftUI
+import QuickLook
 
 /// Eine Aufgabe live: Verlauf jedes Schritts, Plan, Arbeitsordner, Ergebnis – und jederzeit Nachrichten an den Agenten.
 struct AgentDetailView: View {
