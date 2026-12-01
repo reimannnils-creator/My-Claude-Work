@@ -11,7 +11,8 @@ jobs:
   build:
     # Commit-Nachricht mit [skip build] überspringt diesen Lauf (z. B. beim reinen IPA-Commit)
     if: ${{ !contains(github.event.head_commit.message, '[skip build]') }}
-    runs-on: macos-latest
+    # 01.12.2026: arm64-Runner ohne Kapazität – Intel-Runner
+    runs-on: macos-15-intel
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
@@ -48,7 +49,7 @@ jobs:
             xcrun simctl shutdown $DEV || true
           }
           IPHONE=$(pick "iPhone 1"); echo "iPhone: $IPHONE"
-          [ -n "$IPHONE" ] && shoot $IPHONE iphone ${SHOTS:-onboarding0 onboarding1 onboarding2 onboarding3 onboarding4 art empty chat streaming thinking waiting mascot sidebar picker settings models skills chains memory images studio providers}
+          [ -n "$IPHONE" ] && shoot $IPHONE iphone ${SHOTS:-onboarding0 onboarding1 onboarding2 onboarding3 onboarding4 art empty chat streaming thinking waiting mascot sidebar picker settings models knowledge agent files scripts images studio providers}
           # Selbsttest in der App: Agent-Schleife, Kette, lokales Modell auf der Simulator-GPU
           if [ -n "$IPHONE" ]; then
             curl -sSL -o /tmp/qwen.gguf https://huggingface.co/Qwen/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf
