@@ -1,0 +1,9 @@
+masking check (loudest effect vs voice inside each spoken line, after ducking):
+  f0       loudest sfx vs voice:   -7.7 dB at   0.20s  <-- masks the voice
+  f1       loudest sfx vs voice:  -28.0 dB at   5.09s
+  f2       loudest sfx vs voice:  -25.1 dB at   9.01s
+  f3       loudest sfx vs voice:  -19.5 dB at  11.79s
+  f4       loudest sfx vs voice:  -23.8 dB at  20.06s
+  f5       loudest sfx vs voice:  -81.9 dB at  21.07s
+  f6       loudest sfx vs voice:  -25.1 dB at  23.42s
+total 29.32s, events 12, audio ok

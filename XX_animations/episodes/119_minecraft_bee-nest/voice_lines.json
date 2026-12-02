@@ -1,0 +1,79 @@
+{
+ "k0": {
+  "text": "A bee nest! Free honey!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101dff66aed5ded6081893",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/952c3d8849bb5f6c5ddb126bb84894c6_speech-2026-12-02T13-32-46-364Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "462fded18b4e8063fc42b58ebe9ea2e900b28fa86e9ab0d9b4212272014ce18b",
+  "seconds": 1.515
+ },
+ "k1": {
+  "text": "He breaks it with an axe.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e0113989705c4e5ba77",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a732c02fe9d1a08d7f125ba3bbe38682_speech-2026-12-02T13-32-49-018Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "21a4a6aa80e05c15b25a54ea972e60a07d169de0d410a50543f015ee7335aacb",
+  "seconds": 1.672
+ },
+ "k2": {
+  "text": "Why is it empty?! And why are they angry?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e0404930164b5cbb97f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/91b18f02cf74ff16fc6f605305e41b75_speech-2026-12-02T13-32-51-803Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "14f58ff6a9a19ca98f9817ced08aa9777fafe3ca149d551f3d6a31f6795c2f22",
+  "seconds": 2.456
+ },
+ "k3": {
+  "text": "Without Silk Touch, a bee nest drops nothing. And the bees get angry.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e070b5bcc68bedb5296",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/79bab49d46794801022e562ceea5fed5_speech-2026-12-02T13-32-54-510Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "84a2af89c6a44b73dedacb5219e97714d62d921de3feb85b7089b3ef4223698e",
+  "seconds": 4.415
+ },
+ "k4": {
+  "text": "Hit like, and he gets Silk Touch.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0dc166dfa383330f8a3784",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a23ab2c01feb8aed5c8c6d565ca6a733_speech-2026-11-30T18-33-09-682Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "aa608545634acf15027b9c3543e62442a3e8336b83528dd15be7aa88324446dd",
+  "seconds": 2.508
+ },
+ "k5": {
+  "text": "Ow! ...Thanks.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c50165a820aeb7b6a0b8b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/20e18e4ceb548a5a434868fa7633deb4_speech-2026-11-29T16-17-25-231Z.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8eb4816c721ab1ecc893d6ec0a4c71e6f58c379eef3b08b498451e8a27cbee7e",
+  "seconds": 1.437
+ },
+ "k6": {
+  "text": "Nest saved, bees calm. Which block should he mine next? Comment below!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e0a5f06ab261e0b4256",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a3b335d6b48d27c28f2f14b621cff96e_speech-2026-12-02T13-32-57-397Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "815b24bfd6f2b21e9abb73d81b18ae1f0c3cf8f30a31d448279c0a0b13ae9937",
+  "seconds": 4.545
+ }
+}

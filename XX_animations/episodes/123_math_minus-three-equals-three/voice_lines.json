@@ -1,0 +1,57 @@
+{
+ "m0": {
+  "text": "Here is a proof that minus three equals three. Find the mistake.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e4cc58d43bd68309318",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0acb2ea5a3823301f1efd48ef4a7a2bc_speech-2026-12-02T13-34-03-782Z.mp3",
+  "file": "audio/voice/m0.mp3",
+  "sha256": "e943d078a24dc97d25380318930da84a6445eb91586c77c3b7fbc09c73773b2b",
+  "seconds": 4.493
+ },
+ "m1": {
+  "text": "Minus three squared is nine, and three squared is nine too.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e50304a07a197c9d027",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/aba9dd923435946ae0cfb72eda2eeb10_speech-2026-12-02T13-34-07-530Z.mp3",
+  "file": "audio/voice/m1.mp3",
+  "sha256": "9c52418d7756b4a42abf1bd089ba454f59e5d2f4467b9c044c27075f01d15257",
+  "seconds": 3.37
+ },
+ "m2": {
+  "text": "So the squares are equal. Take the square root of both sides: minus three equals three?!",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e5330df8bf56fc4011c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/31bbc68f5471de114ab4d7583cdf721c_speech-2026-12-02T13-34-10-207Z.mp3",
+  "file": "audio/voice/m2.mp3",
+  "sha256": "85df28496220a605fbac85f00b783a021e9be63454b205dfd368426608659d42",
+  "seconds": 5.878
+ },
+ "m3": {
+  "text": "The mistake: the square root of a square is the absolute value. The root of nine is three on both sides, never minus three.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e561490443fe0be1a51",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/767469ba7bde33bf8738b9b9dc89a096_speech-2026-12-02T13-34-13-752Z.mp3",
+  "file": "audio/voice/m3.mp3",
+  "sha256": "4910297b2120354c5a63a3b2d4097028b00a1507a4cf3bd61f45edae70fc2d67",
+  "seconds": 8.594
+ },
+ "m4": {
+  "text": "Did you spot it? Comment your answer, and subscribe for more proofs!",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b101e591009c1028d7be74d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b3502887af45427fc86db6e630003f9f_speech-2026-12-02T13-34-16-595Z.mp3",
+  "file": "audio/voice/m4.mp3",
+  "sha256": "97eab458ff7a3860b15771bde055515475c6538f94dcd40eed1f8a8ef0d39566",
+  "seconds": 4.127
+ }
+}

@@ -1,0 +1,9 @@
+# name     path (relative to assets/minecraft/textures)
+stone      block/stone.png
+nsword     item/netherite_sword.png
+dsword     item/diamond_sword.png
+isword     item/iron_sword.png
+ssword     item/stone_sword.png
+wsword     item/wooden_sword.png
+gsword     item/golden_sword.png
+font       font/ascii.png

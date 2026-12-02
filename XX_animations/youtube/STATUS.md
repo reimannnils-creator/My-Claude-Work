@@ -1,6 +1,6 @@
-# Upload-Status (Stand Di 01.12.2026 ca. 18 Uhr, aus Zernio)
+# Upload-Status (Stand Mi 02.12.2026 ca. 15 Uhr, aus Zernio)
 
-Kanal @xx_animations: **452 Abonnenten**, 146.111 Aufrufe. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. (`PLAN_BIS_SILVESTER.md`). Regel: `do this day` = ab jetzt immer nur der nächste Tag (Mi 02.12. ist fertig).
+Kanal @xx_animations: **459 Abonnenten**, 150.095 Aufrufe. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. (`PLAN_BIS_SILVESTER.md`). Regel: `do this day` = ab jetzt immer nur der nächste Tag (Mi 02.12. ist fertig).
 
 ## Eingeplant (Europe/Berlin)
 | Zeit | Folge |
@@ -13,6 +13,11 @@ Kanal @xx_animations: **452 Abonnenten**, 146.111 Aufrufe. Ziel: 660 Abos / 1 Mi
 | Mi 02.12. 16:30 | `116_minecraft_food-tier-list` |
 | Mi 02.12. 17:30 | `118_math_is-zero-even` |
 | Mi 02.12. 18:30 | `115_minecraft_bookshelf` |
+| Do 03.12. 15:00 | `122_math_37-trick` |
+| Do 03.12. 16:00 | `120_minecraft_sword-tier-list` |
+| Do 03.12. 16:30 | `119_minecraft_bee-nest` |
+| Do 03.12. 17:30 | `123_math_minus-three-equals-three` |
+| Do 03.12. 18:30 | `121_minecraft_gravel-flint` |
 
 (Alter Stand 24.11. darunter nur noch als Historie.)
 
