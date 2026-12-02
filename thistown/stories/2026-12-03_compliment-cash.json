@@ -1,0 +1,253 @@
+{
+ "id": "2026-12-03_compliment-cash",
+ "topic": "town-rule: you can pay for anything with a compliment",
+ "title": "In This Town, You Can Pay For Anything With A Compliment",
+ "description": "In This Town, kindness is cash. I tried to buy a pizza with a very lazy compliment. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 42,
+  "level": 0.23
+ },
+ "world": {
+  "location": "shop_inside",
+  "time": "day",
+  "weather": "clear",
+  "seed": 52
+ },
+ "hook_text": "IN THIS TOWN...\nCOMPLIMENTS ARE MONEY",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "smirk",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -3,
+    -1.2
+   ],
+   "yaw": 0.3
+  },
+  "clerk": {
+   "preset": "mia",
+   "name": "clerk",
+   "face": "smirk",
+   "at": [
+    3,
+    -6.4
+   ],
+   "yaw": 0
+  }
+ },
+ "props": [
+  {
+   "type": "pizza_box",
+   "id": "pz",
+   "at": [
+    0,
+    3.55,
+    -4
+   ],
+   "yaw": 0,
+   "scale": 1.2
+  }
+ ],
+ "beats": [
+  {
+   "say": "In This Town, you can pay for anything with a compliment.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "pz",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "point_up",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I wanted a pizza. I told the cashier: nice shirt.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "clerk"
+    ],
+    "az": 0,
+    "dist": 7.5
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "talk",
+     "dur": 1.4
+    },
+    {
+     "who": "clerk",
+     "at": 0.8,
+     "face": "neutral"
+    }
+   ]
+  },
+  {
+   "say": "She said: too cheap. That's a one-slice compliment.",
+   "shot": {
+    "cam": "close",
+    "on": "clerk",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "clerk",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "clerk",
+     "at": 0.5,
+     "anim": "shake_head",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "record_scratch",
+     "at": 0.2
+    }
+   ]
+  },
+  {
+   "say": "So I upgraded. I said: your smile makes people forget their problems.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "clerk"
+    ],
+    "az": 0,
+    "dist": 7.5
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "wink"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "talk",
+     "dur": 2.2
+    },
+    {
+     "who": "clerk",
+     "at": 2.0,
+     "face": "surprised"
+    }
+   ]
+  },
+  {
+   "say": "She gave me the whole pizza. A coupon. And a blush.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "clerk"
+    ],
+    "az": 0,
+    "dist": 7.5
+   },
+   "do": [
+    {
+     "who": "pz",
+     "at": 0.3,
+     "show": true
+    },
+    {
+     "who": "clerk",
+     "at": 0.4,
+     "face": "smile"
+    },
+    {
+     "who": "clerk",
+     "at": 0.6,
+     "emote": "<3"
+    },
+    {
+     "who": "me",
+     "at": 0.8,
+     "face": "grin"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    },
+    {
+     "name": "sparkle",
+     "at": 0.7
+    }
+   ]
+  },
+  {
+   "say": "In This Town, kindness is cash. And I'm finally rich.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "cheer",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.4
+  }
+ ]
+}

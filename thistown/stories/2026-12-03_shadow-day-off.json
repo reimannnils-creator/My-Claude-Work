@@ -1,0 +1,268 @@
+{
+ "id": "2026-12-03_shadow-day-off",
+ "topic": "town-rule: your shadow gets one day off a year",
+ "title": "In This Town, Your Shadow Gets One Day Off A Year",
+ "description": "In This Town, your shadow takes one day off every year. Mine chose a very relaxing one. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "lofi",
+  "seed": 39,
+  "level": 0.23
+ },
+ "world": {
+  "location": "park",
+  "time": "sunset",
+  "weather": "clear",
+  "seed": 49
+ },
+ "hook_text": "IN THIS TOWN...\nYOUR SHADOW TAKES A DAY OFF",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "worried",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -3,
+    3
+   ],
+   "yaw": 0.3
+  },
+  "shadow": {
+   "preset": "me",
+   "name": "shadow",
+   "skin": "gray",
+   "shirt": "#1c1c22",
+   "pants": "#121216",
+   "face": "smirk",
+   "acc": [
+    "cap_black",
+    "sunglasses"
+   ],
+   "graphic": {
+    "type": "star",
+    "color": "#444"
+   },
+   "at": [
+    4,
+    2
+   ],
+   "yaw": -0.4
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, your shadow gets one day off a year.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "shadow",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "Mine chose today. I looked down. Nothing. Just grass.",
+   "shot": {
+    "cam": "medium",
+    "on": "me",
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "shock"
+    },
+    {
+     "who": "me",
+     "at": 0.8,
+     "anim": "shrug",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "record_scratch",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "I found it at the park. Wearing sunglasses. Eating ice cream.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "shadow"
+    ],
+    "az": 0,
+    "dist": 12
+   },
+   "do": [
+    {
+     "who": "shadow",
+     "at": 0.2,
+     "show": true
+    },
+    {
+     "who": "shadow",
+     "at": 0.3,
+     "hold": {
+      "item": "icecream",
+      "hand": "right",
+      "pos": [
+       0,
+       -0.2,
+       0.5
+      ],
+      "rot": [
+       0,
+       1.2,
+       0
+      ],
+      "scale": 1.2
+     }
+    },
+    {
+     "who": "shadow",
+     "at": 0.5,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.8,
+     "face": "surprised"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "pop",
+     "at": 0.2
+    }
+   ]
+  },
+  {
+   "say": "I yelled: get back here! It waved. Lazily.",
+   "shot": {
+    "cam": "close",
+    "on": "shadow",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "shadow",
+     "at": 0.6,
+     "anim": "wave",
+     "dur": 1.4
+    },
+    {
+     "who": "shadow",
+     "at": 0.5,
+     "face": "smirk"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "At sunset, it came back. Exhausted. It whispered: you should try vacation.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "shadow"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "shadow",
+     "at": 0.1,
+     "walk": [
+      -1.6,
+      3
+     ],
+     "dur": 1.2
+    },
+    {
+     "who": "shadow",
+     "at": 0.9,
+     "face": "sleep"
+    },
+    {
+     "who": "me",
+     "at": 1.0,
+     "face": "sad"
+    }
+   ]
+  },
+  {
+   "say": "In This Town, even your shadow knows you work too hard.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smile"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "nod",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.4
+  }
+ ]
+}

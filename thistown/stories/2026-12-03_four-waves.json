@@ -1,0 +1,254 @@
+{
+ "id": "2026-12-03_four-waves",
+ "topic": "town-rule: wave exactly three times at new neighbors, a fourth wave means they stay forever",
+ "title": "In This Town, A Fourth Wave Means Your Neighbors Stay Forever",
+ "description": "In This Town, you wave at new neighbors exactly three times. A fourth wave means they stay forever. My hand slipped. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 33,
+  "level": 0.23
+ },
+ "world": {
+  "location": "suburb",
+  "time": "day",
+  "weather": "clear",
+  "seed": 43
+ },
+ "hook_text": "IN THIS TOWN...\nA 4TH WAVE = FOREVER",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -3.2,
+    -5.6
+   ],
+   "yaw": 0.3
+  },
+  "mia": {
+   "preset": "mia",
+   "name": "mia",
+   "face": "smile",
+   "at": [
+    3.2,
+    -5.6
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, wave at new neighbors exactly three times. A fourth wave means they stay forever.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "mia",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.8
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "A new family moved in next door. I waved. Once. Twice. Three times.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "mia"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "mia",
+     "at": 0.1,
+     "show": true
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "anim": "wave",
+     "dur": 2.6
+    },
+    {
+     "who": "mia",
+     "at": 0.6,
+     "face": "smile"
+    },
+    {
+     "who": "mia",
+     "at": 1.0,
+     "anim": "wave",
+     "dur": 1.5
+    }
+   ]
+  },
+  {
+   "say": "Perfect. Then my hand slipped. And waved a fourth time.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.8,
+     "face": "shock"
+    },
+    {
+     "who": "me",
+     "at": 0.9,
+     "anim": "wave",
+     "dur": 1.0
+    },
+    {
+     "who": "me",
+     "at": 1.0,
+     "emote": "!"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "record_scratch",
+     "at": 1.0
+    }
+   ]
+  },
+  {
+   "say": "Boom. The moving truck vanished. Their house grew a garden.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "mia"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "scared"
+    },
+    {
+     "who": "mia",
+     "at": 0.8,
+     "face": "grin"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "boom",
+     "at": 0.5
+    },
+    {
+     "name": "sparkle",
+     "at": 1.2
+    }
+   ],
+   "fx": [
+    {
+     "name": "flash",
+     "at": 0.5,
+     "dur": 0.3
+    }
+   ]
+  },
+  {
+   "say": "Mia said: welcome to forever. I said: nice to meet you. Gulp.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "mia"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "mia",
+     "at": 0.1,
+     "anim": "talk",
+     "dur": 2.0
+    },
+    {
+     "who": "me",
+     "at": 1.0,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 1.6,
+     "anim": "shrug",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "say": "In This Town, four waves means forever. Choose your waves wisely.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "wink"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "wave",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.4
+  }
+ ]
+}
