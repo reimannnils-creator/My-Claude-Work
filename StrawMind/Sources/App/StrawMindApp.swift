@@ -13,23 +13,37 @@ struct StrawMindApp: App {
     }
 }
 
-/// Wählt zwischen Einführung, Anmeldung und App. Setzt Design und Farbschema für alles darunter.
+/// Wählt zwischen Start-Animation, Einführung, Anmeldung und App.
 struct RootView: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.colorScheme) private var systemScheme
+    @State private var splashDone = false
 
     var body: some View {
-        content
-            .environment(\.kit, app.kit(for: app.preferredScheme ?? systemScheme))
-            .tint(app.kit(for: app.preferredScheme ?? systemScheme).accent)
-            .fontDesign(app.kit(for: app.preferredScheme ?? systemScheme).bodyDesign)
-            .preferredColorScheme(app.preferredScheme)
-            .task {
-                await app.refreshMe()
-                await app.refreshActiveAgents()
+        ZStack {
+            content
+            if showSplash {
+                SplashView(hold: app.demo == "launch") {
+                    withAnimation(.smooth(duration: 0.45)) { splashDone = true }
+                }
+                .transition(.opacity)
+                .zIndex(10)
             }
-            .animation(.smooth, value: app.isSignedIn)
-            .animation(.smooth, value: app.onboardingDone)
+        }
+        .environment(\.kit, .brand)
+        .tint(Brand.magenta)
+        .preferredColorScheme(.light)
+        .task {
+            await app.refreshMe()
+            await app.refreshActiveAgents()
+        }
+        .animation(.smooth, value: app.isSignedIn)
+        .animation(.smooth, value: app.onboardingDone)
+    }
+
+    /// Bei jedem Start einmal; für Bildschirmfotos nur im Demo-Bildschirm „launch“.
+    private var showSplash: Bool {
+        if splashDone { return false }
+        return app.demo == nil || app.demo == "launch"
     }
 
     @ViewBuilder
@@ -46,7 +60,55 @@ struct RootView: View {
     }
 }
 
-/// Die Haupt-Navigation: Tab-Leiste aus Liquid Glass (auf dem iPad als Seitenleiste).
+/// Start-Animation: weißer Grund, der Schein blendet von oben ein,
+/// unten fließt das große M-Logo von links nach rechts ein.
+struct SplashView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var hold = false
+    var onFinish: () -> Void
+    @State private var reveal: CGFloat = 0
+    @State private var glow = false
+    @State private var leave = false
+
+    var body: some View {
+        GeometryReader { geo in
+            let logoWidth = min(geo.size.width - 48, 640)
+            ZStack(alignment: .bottom) {
+                Color.white
+                TopGlow(height: 360)
+                    .opacity(glow ? 1 : 0)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                BrandLogoMark()
+                    .frame(width: logoWidth)
+                    .mask(alignment: .leading) {
+                        Rectangle().frame(width: logoWidth * reveal)
+                    }
+                    .scaleEffect(leave ? 1.04 : 1)
+                    .opacity(leave ? 0 : 1)
+                    .padding(.bottom, geo.size.height * 0.14 + geo.safeAreaInsets.bottom)
+                    .frame(maxWidth: .infinity)
+            }
+            .ignoresSafeArea()
+        }
+        .task {
+            if reduceMotion {
+                reveal = 1
+                glow = true
+            } else {
+                withAnimation(.easeOut(duration: 0.6)) { glow = true }
+                withAnimation(.timingCurve(0.65, 0, 0.35, 1, duration: 1.0).delay(0.15)) { reveal = 1 }
+            }
+            if hold { return }
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 500 : 1550))
+            withAnimation(.easeIn(duration: 0.3)) { leave = true }
+            try? await Task.sleep(for: .milliseconds(220))
+            onFinish()
+        }
+        .accessibilityLabel("StrawMind")
+    }
+}
+
+/// Die Haupt-Navigation: Tab-Leiste aus Liquid Glass mit vier Bereichen und Umriss-Symbolen.
 struct MainTabs: View {
     @Environment(AppModel.self) private var app
     @Environment(\.kit) private var kit
@@ -55,29 +117,30 @@ struct MainTabs: View {
     var body: some View {
         @Bindable var app = app
         TabView(selection: $app.tab) {
-            Tab("Chat", systemImage: "bubble.left.and.text.bubble.right", value: AppTab.chat) {
+            Tab(value: AppTab.chat) {
                 ChatRootView()
+            } label: {
+                tabLabel("Chat", "bubble.left")
             }
-            Tab("Agent", systemImage: "brain.head.profile", value: AppTab.agent) {
+            Tab(value: AppTab.agent) {
                 AgentHomeView()
+            } label: {
+                tabLabel("Agent", "brain.head.profile")
             }
             .badge(app.activeAgents.filter { $0.state == .waiting }.count)
-            Tab("Studio", systemImage: "sparkles.rectangle.stack", value: AppTab.studio) {
-                StudioView()
-            }
-            Tab("Apps", systemImage: "square.grid.2x2", value: AppTab.apps) {
+            Tab(value: AppTab.apps) {
                 AppsHomeView()
+            } label: {
+                tabLabel("Apps", "square.grid.2x2")
             }
-            Tab("Suche", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
-                SearchView()
+            Tab(value: AppTab.settings) {
+                SettingsView()
+            } label: {
+                tabLabel("Einstellungen", "gearshape")
             }
+            .badge(app.unreadNotifications)
         }
         .tabViewStyle(.sidebarAdaptable)
-        .tabBarMinimizeBehavior(.onScrollDown)
-        .sheet(isPresented: $app.showSettings) {
-            SettingsView()
-                .environment(\.kit, kit)
-        }
         .sheet(isPresented: $app.showPaywall) {
             PaywallView()
                 .environment(\.kit, kit)
@@ -93,9 +156,19 @@ struct MainTabs: View {
             }
         }
     }
+
+    /// Symbole ohne Füllung (die Tab-Leiste würde sonst gefüllte Varianten nehmen).
+    private func tabLabel(_ title: String, _ symbol: String) -> some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(systemName: symbol)
+                .environment(\.symbolVariants, .none)
+        }
+    }
 }
 
-/// Kleine Leiste „Agent arbeitet …“ (im Chat und im Agent-Tab oben).
+/// Kleine Leiste „Agent arbeitet …“.
 struct RunningAgentAccessory: View {
     @Environment(AppModel.self) private var app
     @Environment(\.kit) private var kit
@@ -113,11 +186,11 @@ struct RunningAgentAccessory: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(task.displayTitle).font(.subheadline.weight(.semibold)).lineLimit(1)
                     Text(task.state == .waiting ? "Hat eine Frage an dich" : (task.todos?.first(where: \.isActive)?.text ?? task.state.label))
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .font(.caption).foregroundStyle(kit.secondaryText).lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 if (task.todos ?? []).count > 0 {
-                    Text("\(task.doneTodos)/\(task.todos?.count ?? 0)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Text("\(task.doneTodos)/\(task.todos?.count ?? 0)").font(.caption.monospacedDigit()).foregroundStyle(kit.secondaryText)
                 }
             }
             .padding(.horizontal, 16)

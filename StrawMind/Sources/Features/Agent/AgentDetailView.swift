@@ -130,7 +130,7 @@ struct AgentDetailView: View {
             ForEach(todos) { t in
                 HStack(alignment: .top, spacing: Space.m) {
                     Image(systemName: t.isDone ? "checkmark.circle.fill" : t.isActive ? "circle.dotted.circle" : "circle")
-                        .foregroundStyle(t.isDone ? .green : t.isActive ? kit.accent : .secondary)
+                        .foregroundStyle(t.isDone ? Brand.hotPink : t.isActive ? kit.accent : Brand.ink3)
                         .symbolEffect(.rotate, isActive: t.isActive && (model.task?.state.isWorking ?? false))
                         .font(.title3)
                     Text(t.text).strikethrough(t.isDone, color: .secondary).foregroundStyle(t.isDone ? .secondary : .primary)
@@ -185,24 +185,24 @@ struct AgentDetailView: View {
     // MARK: Leisten
 
     private var messageBar: some View {
-        GlassEffectContainer(spacing: 10) {
-            HStack(alignment: .bottom, spacing: 10) {
-                TextField(model.task?.state == .waiting ? "Antwort an den Agenten …" : "Nachricht an den Agenten …", text: $message, axis: .vertical)
-                    .lineLimit(1...4)
-                    .padding(.horizontal, 14).padding(.vertical, 12)
-                    .strawGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                Button {
-                    let t = message
-                    message = ""
-                    Task { await model.send(t) }
-                } label: {
-                    Image(systemName: "arrow.up").font(.system(size: 18, weight: .bold)).frame(width: 44, height: 44)
-                }
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.circle)
-                .tint(kit.accent)
-                .disabled(message.trimmed.isEmpty || model.busy)
+        InputCapsule {
+            EmptyView()
+        } field: {
+            TextField(model.task?.state == .waiting ? "Antwort an den Agenten" : "Nachricht an den Agenten", text: $message, axis: .vertical)
+                .lineLimit(1...4)
+                .padding(.vertical, 9)
+                .padding(.leading, 10)
+        } trailing: {
+            Button {
+                let t = message
+                message = ""
+                Task { await model.send(t) }
+            } label: {
+                CapsuleIcon(symbol: "arrow.up", filled: true)
+                    .opacity(message.trimmed.isEmpty ? 0.35 : 1)
             }
+            .buttonStyle(.plain)
+            .disabled(message.trimmed.isEmpty || model.busy)
         }
         .padding(.horizontal, Space.l)
         .padding(.bottom, Space.s)
@@ -252,7 +252,7 @@ struct EventRow: View {
                     .frame(width: 28, height: 28)
                     .background(color == .primary ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(color), in: Circle())
                 if !isLast {
-                    Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 2).frame(maxHeight: .infinity)
+                    Rectangle().fill(Brand.line).frame(width: 2).frame(maxHeight: .infinity)
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
@@ -318,13 +318,13 @@ struct EventRow: View {
 
     private var color: Color {
         switch event.kind {
-        case "result": return .green
-        case "error": return .orange
-        case "question": return Color(hex: 0xF59E0B)
-        case "user": return .blue
-        case "done": return .green
-        case "status": return .gray
-        case "tool": return Color(hex: 0x0EA5E9)
+        case "result": return Brand.hotPink
+        case "error": return Brand.berry
+        case "question": return Brand.orange
+        case "user": return Brand.ink
+        case "done": return Brand.hotPink
+        case "status": return Brand.ink3
+        case "tool": return Brand.magenta
         default: return .primary
         }
     }
@@ -338,7 +338,7 @@ struct QuestionCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            Label("Der Agent fragt", systemImage: "questionmark.bubble.fill").font(.headline).foregroundStyle(Color(hex: 0xF59E0B))
+            Label("Der Agent fragt", systemImage: "questionmark.bubble.fill").font(.headline).foregroundStyle(Brand.orange)
             Text(question.question ?? "").font(.body)
             if let options = question.options, !options.isEmpty {
                 GlassEffectContainer(spacing: 8) {

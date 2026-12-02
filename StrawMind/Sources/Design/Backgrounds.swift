@@ -1,78 +1,82 @@
 import SwiftUI
 
-/// Hintergrund je Design. Liegt hinter allen Seiten; Glas bricht darüber.
+/// Hintergrund aller Seiten: reines Weiß. Mit `glow` kommt der animierte Pink-Gelb-Schein von oben dazu.
 struct StyleBackground: View {
-    @Environment(\.kit) private var kit
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var kids = false
+    var glow = false
 
     var body: some View {
-        Group {
-            if kids {
-                MeshLayer(colors: [Color(hex: 0xFFF3C4), Color(hex: 0xFFE0F0), Color(hex: 0xDDF1FF)], base: Color(hex: 0xFFFBF0), strength: 0.9, animated: !reduceMotion)
-            } else {
-                switch kit.design {
-                case .classic: classic
-                case .glass:
-                    // Kühler, iOS-typischer Verlauf, damit das Glas sichtbar bricht – Farbe kommt nur über den Akzent.
-                    MeshLayer(colors: kit.theme == .strawmind ? [Color(hex: 0x60A5FA), Color(hex: 0xA78BFA), Color(hex: 0x5EEAD4)] : kit.gradientColors,
-                              base: Color(uiColor: .systemBackground), strength: kit.scheme == .dark ? 0.30 : 0.24, animated: !reduceMotion)
-                case .aurora:
-                    MeshLayer(colors: kit.gradientColors + [Color(hex: 0x22D3EE)], base: Color(hex: 0x05040A), strength: 0.55, animated: !reduceMotion, speed: 0.06)
-                        .overlay(Color.black.opacity(0.25))
-                case .studio:
-                    (kit.scheme == .dark ? Color(hex: 0x141210) : Color(hex: 0xF6F2EA))
-                }
+        ZStack(alignment: .top) {
+            Color.white
+            if glow || kids {
+                TopGlow(intensity: kids ? 1.1 : 1)
             }
         }
         .ignoresSafeArea()
     }
+}
 
-    private var classic: some View {
-        let colors: [Color] = kit.scheme == .dark
-            ? [Color(hex: 0x1A0A00), Color(hex: 0x1A0010), Color(hex: 0x0D001A)]
-            : [Color(hex: 0xFFF7F0), Color(hex: 0xFDF0F8), Color(hex: 0xF5F0FF)]
-        return LinearGradient(colors: kit.theme == .strawmind ? colors : [Color(uiColor: .systemBackground), Color(uiColor: .secondarySystemBackground)], startPoint: .topLeading, endPoint: .bottomTrailing)
+/// Weicher, langsam fließender Schein in Pink und Gelb am oberen Rand
+/// (wie der Schein am unteren Rand der Gemini-App, nur von oben).
+struct TopGlow: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var intensity: Double = 1
+    var height: CGFloat = 300
+
+    var body: some View {
+        Group {
+            if reduceMotion {
+                GlowBlobs(t: 0, intensity: intensity)
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { ctx in
+                    GlowBlobs(t: ctx.date.timeIntervalSinceReferenceDate, intensity: intensity)
+                }
+            }
+        }
+        .frame(height: height)
+        .frame(maxWidth: .infinity)
+        .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.35), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
-/// Weicher, langsam ziehender Mesh-Verlauf.
-struct MeshLayer: View {
-    var colors: [Color]
-    var base: Color
-    var strength: Double
-    var animated: Bool
-    var speed: Double = 0.035
+private struct GlowBlobs: View {
+    var t: Double
+    var intensity: Double
 
-    var body: some View {
-        if animated {
-            TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { context in
-                mesh(t: context.date.timeIntervalSinceReferenceDate)
-            }
-        } else {
-            mesh(t: 0)
-        }
+    private struct Blob {
+        var color: Color
+        var x: Double      // Mitte (0…1)
+        var speed: Double
+        var phase: Double
+        var width: Double  // Anteil der Breite
+        var opacity: Double
     }
 
-    private func mesh(t: Double) -> some View {
-        let p = speed * t
-        func o(_ a: Double, _ b: Double) -> Float { Float(0.08 * sin(p * a + b)) }
-        let points: [SIMD2<Float>] = [
-            [0, 0], [0.5 + o(1.3, 0.2), 0], [1, 0],
-            [0, 0.5 + o(1.1, 1.0)], [0.5 + o(0.9, 2.0), 0.5 + o(1.2, 0.5)], [1, 0.5 + o(1.4, 3.0)],
-            [0, 1], [0.5 + o(1.0, 4.0), 1], [1, 1],
-        ]
-        let c = colors.isEmpty ? [Color.pink] : colors
-        func pick(_ i: Int) -> Color { c[i % c.count].opacity(strength) }
-        let meshColors: [Color] = [
-            pick(0), .clear, pick(2),
-            .clear, pick(1), .clear,
-            pick(2), .clear, pick(0),
-        ]
-        return ZStack {
-            base
-            MeshGradient(width: 3, height: 3, points: points, colors: meshColors)
-                .blur(radius: 30)
+    private let blobs: [Blob] = [
+        Blob(color: Brand.rose, x: 0.12, speed: 0.31, phase: 0.0, width: 0.75, opacity: 0.55),
+        Blob(color: Brand.yellow, x: 0.42, speed: 0.23, phase: 1.7, width: 0.70, opacity: 0.60),
+        Blob(color: Brand.hotPink, x: 0.80, speed: 0.27, phase: 3.1, width: 0.80, opacity: 0.50),
+        Blob(color: Brand.gold, x: 0.95, speed: 0.19, phase: 4.4, width: 0.55, opacity: 0.45),
+        Blob(color: Brand.candy, x: 0.55, speed: 0.35, phase: 5.2, width: 0.55, opacity: 0.35),
+    ]
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            ZStack {
+                ForEach(Array(blobs.enumerated()), id: \.offset) { _, b in
+                    let dx = sin(t * b.speed + b.phase) * 0.12
+                    let breathe = 0.85 + 0.15 * sin(t * b.speed * 1.6 + b.phase * 2)
+                    Ellipse()
+                        .fill(b.color.opacity(min(1, b.opacity * intensity * breathe)))
+                        .frame(width: w * b.width, height: h * 0.62)
+                        .position(x: w * (b.x + dx), y: h * 0.08)
+                }
+            }
+            .blur(radius: 46)
         }
     }
 }

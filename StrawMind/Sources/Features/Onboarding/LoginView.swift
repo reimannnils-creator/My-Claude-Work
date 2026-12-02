@@ -18,11 +18,11 @@ struct LoginView: View {
 
     var body: some View {
         ZStack {
-            StyleBackground()
+            StyleBackground(glow: true)
             ScrollView {
                 VStack(spacing: Space.xl) {
                     VStack(spacing: Space.m) {
-                        StrawLogo(size: 84, animated: true)
+                        BrandLogoMark().frame(width: 200).padding(.bottom, Space.s)
                         Text("StrawMind").strawTitle(.largeTitle)
                         Text(subtitle).foregroundStyle(kit.secondaryText).multilineTextAlignment(.center)
                     }
@@ -78,18 +78,18 @@ struct LoginView: View {
                     Label("Mit Apple anmelden", systemImage: "apple.logo").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)
-                .tint(kit.scheme == .dark ? .white : .black)
-                .foregroundStyle(kit.scheme == .dark ? .black : .white)
+                .tint(.black)
+                .foregroundStyle(.white)
                 .controlSize(.large)
 
                 Button { web(provider: "google") } label: {
-                    Label("Mit Google anmelden", systemImage: "g.circle.fill").frame(maxWidth: .infinity)
+                    Label("Mit Google anmelden", systemImage: "g.circle").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glass)
                 .controlSize(.large)
 
                 Button { mode = .login } label: {
-                    Label("Mit E-Mail anmelden", systemImage: "envelope.fill").frame(maxWidth: .infinity)
+                    Label("Mit E-Mail anmelden", systemImage: "envelope").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glass)
                 .controlSize(.large)

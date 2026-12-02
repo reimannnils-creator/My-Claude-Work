@@ -225,7 +225,7 @@ struct CodeBlockView: View {
                     .textSelection(.enabled)
             }
         }
-        .background(Color(uiColor: kit.scheme == .dark ? .secondarySystemBackground : .systemGray6).opacity(kit.design == .aurora ? 0.5 : 1), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Brand.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .sensoryFeedback(.success, trigger: copied) { _, new in new }
     }
 }
@@ -246,13 +246,13 @@ struct TableBlockView: View {
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
                                 .frame(minWidth: 70, alignment: .leading)
-                                .background(r == 0 ? kit.accent.opacity(0.10) : (r.isMultiple(of: 2) ? Color.primary.opacity(0.03) : .clear))
+                                .background(r == 0 ? kit.accent.opacity(0.10) : (r.isMultiple(of: 2) ? Color.black.opacity(0.03) : .clear))
                         }
                     }
                     if r < rows.count - 1 { Divider().gridCellUnsizedAxes(.horizontal) }
                 }
             }
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.primary.opacity(0.1)))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Brand.line))
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
     }

@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// Such-Tab: durchsucht Chats, Notizen, Medien, Dateien, Agenten-Aufgaben, Dokumente und Präsentationen.
+/// Suche (aus dem Chat-Verlauf): durchsucht Chats, Notizen, Medien, Dateien, Agenten-Aufgaben, Dokumente und Präsentationen.
 struct SearchView: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var app
     @Environment(\.kit) private var kit
     @State private var query = ""
@@ -29,7 +30,7 @@ struct SearchView: View {
                                         Label(k.1, systemImage: k.2).font(.subheadline.weight(.medium))
                                             .padding(.horizontal, 12).padding(.vertical, 7)
                                             .foregroundStyle(kind == k.0 ? kit.onAccent : .primary)
-                                            .background(kind == k.0 ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Color.primary.opacity(0.06)), in: Capsule())
+                                            .background(kind == k.0 ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.fill), in: Capsule())
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -70,12 +71,12 @@ struct SearchView: View {
                         }
                     }
                 }
-                .scrollContentBackground(.hidden)
+                .brandListBackground()
             }
             .navigationTitle("Suche")
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Alles durchsuchen")
             .task(id: query) { await search() }
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { AvatarButton() } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
         }
     }
 
@@ -125,10 +126,11 @@ struct SearchView: View {
     }
 
     private func open(_ hit: SearchHit) {
+        dismiss()
         switch hit.kind {
         case "chat": app.tab = .chat; app.openChatId = hit.id
         case "agent": app.tab = .agent; app.openAgentId = hit.id
-        default: app.tab = hit.kind == "media" || hit.kind == "presentation" ? .studio : .apps
+        default: app.tab = .apps
         }
     }
 }

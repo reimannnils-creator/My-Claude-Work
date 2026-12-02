@@ -23,7 +23,7 @@ struct TournamentAppView: View {
                     VStack(alignment: .leading, spacing: Space.m) {
                         Text("Gleiche Aufgabe, mehrere KIs – du stimmst blind ab.").font(.subheadline).foregroundStyle(kit.secondaryText)
                         TextField("Aufgabe, z. B. „Erkläre Inflation in 3 Sätzen“", text: $prompt, axis: .vertical).lineLimit(2...5)
-                            .padding(Space.m).background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .padding(Space.m).background(Brand.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         FlowChips(items: models, selected: $chosen)
                         if let error { Banner(kind: .error, text: error) }
                         Button {
@@ -47,7 +47,7 @@ struct TournamentAppView: View {
                                 if !revealed {
                                     Button("Diese ist die beste") { Task { await vote(r.key ?? "") } }.buttonStyle(.glass)
                                 } else if r.model == t.voted_model {
-                                    Label("Deine Wahl", systemImage: "trophy.fill").foregroundStyle(Color(hex: 0xEAB308))
+                                    Label("Deine Wahl", systemImage: "trophy.fill").foregroundStyle(Brand.orange)
                                 }
                             }
                             .strawCard()
@@ -117,7 +117,7 @@ struct FlowChips: View {
                             .font(.subheadline.weight(.medium))
                             .padding(.horizontal, 12).padding(.vertical, 7)
                             .foregroundStyle(on ? kit.onAccent : .primary)
-                            .background(on ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Color.primary.opacity(0.06)), in: Capsule())
+                            .background(on ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.fill), in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }

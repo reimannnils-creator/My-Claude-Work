@@ -298,7 +298,7 @@ struct ConverterAppView: View {
                     if let error { Banner(kind: .error, text: error) }
                     if let output {
                         HStack {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Brand.hotPink)
                             Text(output.lastPathComponent).lineLimit(1)
                             Spacer()
                             ShareLink(item: output) { Label("Teilen", systemImage: "square.and.arrow.up") }

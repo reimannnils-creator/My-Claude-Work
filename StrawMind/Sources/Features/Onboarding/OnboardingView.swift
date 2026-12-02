@@ -1,40 +1,48 @@
 import SwiftUI
 
-/// Erster Start: drei Seiten (Chat, Erstellen, Agent) und die Wahl des Designs.
+/// Erster Start: drei kurze Seiten (Chat, Erstellen, Agent).
 struct OnboardingView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.kit) private var kit
     @State private var page = 0
 
     private let pages: [(symbol: String, title: String, text: String)] = [
-        ("bubble.left.and.text.bubble.right.fill", "Frag einfach", "StrawMind antwortet, rechnet exakt nach, recherchiert mit Quellen und erklärt so einfach oder ausführlich, wie du willst."),
+        ("bubble.left", "Frag einfach", "StrawMind antwortet, rechnet exakt nach, recherchiert mit Quellen und erklärt so einfach oder ausführlich, wie du willst."),
         ("wand.and.sparkles", "Erschaffe Dinge", "Bilder, Präsentationen, Web-Apps, Podcasts, Dokumente und Tabellen – direkt aus dem Gespräch."),
         ("brain.head.profile", "Gib Arbeit ab", "Der Agent übernimmt große Aufgaben und arbeitet selbstständig weiter – auch stundenlang, wenn die App geschlossen ist."),
     ]
 
     var body: some View {
         ZStack {
-            StyleBackground()
-            VStack(spacing: 0) {
+            StyleBackground(glow: true)
+            VStack(spacing: Space.l) {
                 TabView(selection: $page) {
                     ForEach(pages.indices, id: \.self) { i in
                         pageView(pages[i]).tag(i)
                     }
-                    DesignPickerPage().tag(pages.count)
                 }
-                .tabViewStyle(.page(indexDisplayMode: .always))
+                .tabViewStyle(.page(indexDisplayMode: .never))
+
+                HStack(spacing: 8) {
+                    ForEach(pages.indices, id: \.self) { i in
+                        Capsule()
+                            .fill(i == page ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.line))
+                            .frame(width: i == page ? 22 : 8, height: 8)
+                    }
+                }
+                .animation(.smooth, value: page)
 
                 GlassEffectContainer {
                     HStack(spacing: Space.m) {
-                        if page < pages.count {
-                            Button("Überspringen") { withAnimation(.smooth) { page = pages.count } }
+                        if page < pages.count - 1 {
+                            Button("Überspringen") { app.onboardingDone = true }
                                 .buttonStyle(.glass)
                                 .controlSize(.large)
                         }
                         Button {
-                            if page < pages.count { withAnimation(.smooth) { page += 1 } } else { app.onboardingDone = true }
+                            if page < pages.count - 1 { withAnimation(.smooth) { page += 1 } } else { app.onboardingDone = true }
                         } label: {
-                            Text(page < pages.count ? "Weiter" : "Los geht’s").frame(maxWidth: .infinity)
+                            Text(page < pages.count - 1 ? "Weiter" : "Los geht’s").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.glassProminent)
                         .controlSize(.large)
@@ -43,6 +51,7 @@ struct OnboardingView: View {
                 }
                 .padding(.horizontal, Space.xl)
                 .padding(.bottom, Space.l)
+                .readableWidth(560)
             }
         }
     }
@@ -50,9 +59,9 @@ struct OnboardingView: View {
     private func pageView(_ p: (symbol: String, title: String, text: String)) -> some View {
         VStack(spacing: Space.xl) {
             Spacer()
-            StrawLogo(size: 92, animated: true)
+            BrandLogoMark().frame(width: 190)
             Image(systemName: p.symbol)
-                .font(.system(size: 44, weight: .semibold))
+                .font(.system(size: 40, weight: .regular))
                 .foregroundStyle(kit.gradient)
                 .symbolEffect(.bounce, value: page)
             Text(p.title).strawTitle(.largeTitle)
@@ -68,106 +77,6 @@ struct OnboardingView: View {
     }
 }
 
-/// Auswahl der vier Designs mit Live-Vorschau.
-struct DesignPickerPage: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.kit) private var kit
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Space.l) {
-                Text("Wähle dein Design").strawTitle(.largeTitle)
-                Text("Du kannst es jederzeit in den Einstellungen ändern.").foregroundStyle(kit.secondaryText)
-                DesignGrid()
-            }
-            .padding(Space.xl)
-            .readableWidth(720)
-        }
-    }
-}
-
-/// Raster der vier Designs (Einführung und Einstellungen).
-struct DesignGrid: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Space.m)], spacing: Space.m) {
-            ForEach(DesignStyle.allCases) { style in
-                Button {
-                    app.setDesign(style)
-                } label: {
-                    let preview = previewScheme(for: style)
-                    DesignPreviewCard(style: style, selected: app.design == style)
-                        .environment(\.kit, StyleKit(design: style, theme: app.theme, scheme: preview))
-                        .environment(\.colorScheme, preview)
-                }
-                .buttonStyle(.plain)
-                .sensoryFeedback(.selection, trigger: app.design)
-            }
-        }
-    }
-
-    /// Jedes Design so zeigen, wie es nach dem Umschalten aussähe (Aurora ist immer dunkel; die anderen folgen der Darstellung).
-    private func previewScheme(for style: DesignStyle) -> ColorScheme {
-        if style == .aurora { return .dark }
-        if let fixed = app.appearance.scheme { return fixed }
-        return app.design == .aurora ? .light : scheme
-    }
-}
-
-/// Mini-Vorschau eines Designs: Hintergrund, Nachricht, Glasleiste.
-struct DesignPreviewCard: View {
-    @Environment(\.kit) private var kit
-    var style: DesignStyle
-    var selected: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ZStack {
-                StyleBackground().clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Spacer()
-                        Text("Hallo!")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(kit.onAccent)
-                            .padding(.horizontal, 10).padding(.vertical, 6)
-                            .background(kit.gradient, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    }
-                    Text("Wie kann ich helfen?")
-                        .font(.caption)
-                        .padding(.horizontal, 10).padding(.vertical, 6)
-                        .background(kit.aiBubble ? kit.cardFill : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    Spacer(minLength: 0)
-                    HStack(spacing: 6) {
-                        Image(systemName: "plus").font(.caption2.weight(.bold)).frame(width: 22, height: 22).strawGlass(in: Circle())
-                        Text("Frag StrawMind …").font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 8).frame(height: 22).strawGlass(in: Capsule())
-                    }
-                }
-                .padding(10)
-                .foregroundStyle(kit.design == .aurora ? .white : .primary)
-            }
-            .frame(height: 150)
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(selected ? kit.accent : .clear, lineWidth: 2.5))
-
-            HStack(spacing: 6) {
-                Image(systemName: style.symbol).foregroundStyle(kit.accent)
-                Text(style.title).font(.headline).fontDesign(kit.titleDesign)
-                Spacer()
-                if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(kit.accent) }
-            }
-            Text(style.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(3, reservesSpace: true)
-        }
-        .padding(10)
-        .background(Color(uiColor: .secondarySystemBackground).opacity(0.6), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .environment(\.colorScheme, kit.scheme)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
 /// Einwilligung zur Datenverarbeitung durch KI (Pflicht vor der ersten Nachricht).
 struct ConsentView: View {
     @Environment(AppModel.self) private var app
@@ -177,10 +86,10 @@ struct ConsentView: View {
 
     var body: some View {
         ZStack {
-            StyleBackground()
+            StyleBackground(glow: true)
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.l) {
-                    StrawLogo(size: 64)
+                    BrandLogoMark().frame(width: 150).padding(.top, Space.xl)
                     Text("Bevor es losgeht").strawTitle(.largeTitle)
                     Text("StrawMind schickt deine Nachrichten, Anhänge und Aufgaben an KI-Modelle verschiedener Anbieter (z. B. Anthropic, Google, OpenAI), um Antworten zu erzeugen. Die Anbieter nutzen die Daten nicht für eigene Zwecke.")
                     VStack(alignment: .leading, spacing: Space.m) {
@@ -205,7 +114,8 @@ struct ConsentView: View {
                     .controlSize(.large)
                     .tint(kit.accent)
                     .disabled(busy)
-                    Button("Abmelden", role: .destructive) { app.signOut() }
+                    Button("Abmelden") { app.signOut() }
+                        .foregroundStyle(Brand.berry)
                         .frame(maxWidth: .infinity)
                 }
                 .padding(Space.xl)

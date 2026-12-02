@@ -30,7 +30,7 @@ struct ChatRootView: View {
             if let id { selected = id; app.openChatId = nil }
         }
         .onAppear {
-            if app.isDemo, app.demo == "chat" || app.demo == "designs" { selected = "c2" }
+            if app.isDemo, app.demo == "chat" { selected = "c2" }
         }
     }
 
@@ -56,18 +56,15 @@ struct ChatScreen: View {
 
     var body: some View {
         ZStack {
-            StyleBackground(kids: app.kidsMode)
+            StyleBackground(kids: app.kidsMode, glow: true)
             if model.messages.isEmpty && !model.sending && !model.loading {
-                ChatWelcome(model: model)
+                ChatWelcome()
             } else {
                 MessageList(model: model)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: Space.s) {
-                if let running = app.activeAgents.first(where: { $0.state.isActive }), model.messages.isEmpty {
-                    RunningAgentAccessory(task: running).padding(.horizontal, Space.l)
-                }
                 if let error = model.error {
                     Banner(kind: model.limitHit ? .warning : .error, text: error, action: model.limitHit ? (title: "Pläne", run: { app.showPaywall = true }) : nil)
                         .padding(.horizontal, Space.l)
@@ -81,23 +78,20 @@ struct ChatScreen: View {
         .toolbar {
             if sizeClass != .regular {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { showHistory = true } label: { Image(systemName: "clock.arrow.circlepath") }
+                    Button { showHistory = true } label: { Image(systemName: "line.3.horizontal") }
                         .accessibilityLabel("Verlauf")
                 }
             }
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                if !model.messages.isEmpty {
+            if !model.messages.isEmpty {
+                ToolbarItemGroup(placement: .topBarTrailing) {
                     Menu {
                         ShareLink(item: transcript, preview: SharePreview(model.title)) { Label("Chat teilen", systemImage: "square.and.arrow.up") }
                         Button { model.regenerate(app: app) } label: { Label("Letzte Antwort neu", systemImage: "arrow.clockwise") }
-                        Button { onNew() } label: { Label("Neuer Chat", systemImage: "square.and.pencil") }
                     } label: { Image(systemName: "ellipsis") }
                     Button { onNew() } label: { Image(systemName: "square.and.pencil") }
                         .accessibilityLabel("Neuer Chat")
                 }
             }
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            ToolbarItem(placement: .topBarTrailing) { AvatarButton() }
         }
         .sheet(isPresented: $showHistory) {
             NavigationStack {
@@ -122,11 +116,10 @@ struct ChatScreen: View {
     }
 }
 
-/// Startbildschirm eines neuen Chats: Begrüßung und Vorschläge.
+/// Startbildschirm eines neuen Chats: nur Logo und Begrüßung.
 struct ChatWelcome: View {
     @Environment(AppModel.self) private var app
     @Environment(\.kit) private var kit
-    var model: ChatModel
 
     private var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
@@ -135,49 +128,45 @@ struct ChatWelcome: View {
         return name.isEmpty ? base : "\(base), \(name)"
     }
 
-    private var suggestions: [(String, String)] {
-        if app.kidsMode {
-            return [("Warum ist der Himmel blau?", "sun.max"), ("Erzähl mir eine Geschichte über einen Drachen", "book"), ("Wie viele Beine hat eine Spinne?", "ant"), ("Male einen Hund im Weltall", "paintpalette")]
-        }
-        return [
-            ("Mach mir einen Lernplan für die nächste Woche", "calendar"),
-            ("Erstelle ein Bild von einem gemütlichen Café im Regen", "photo"),
-            ("Recherchiere die besten Laptops für Studenten 2026", "magnifyingglass"),
-            ("Baue mir eine App für meine Einkaufsliste", "app.badge"),
-        ]
+    var body: some View {
+        WelcomeBlock(title: greeting, subtitle: app.kidsMode ? "Was möchtest du heute wissen?" : "Wie kann ich dir helfen?")
     }
+}
+
+/// Logo, Titel und Unterzeile – mittig, ohne weitere Elemente (Chat und Agent).
+struct WelcomeBlock: View {
+    @Environment(\.kit) private var kit
+    var title: String
+    var subtitle: String
+    var badge: String? = nil
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: Space.xl) {
-                Spacer(minLength: 40)
-                StrawLogo(size: 76, animated: true)
-                VStack(spacing: Space.s) {
-                    Text(greeting).strawTitle(.largeTitle).multilineTextAlignment(.center)
-                    Text(app.kidsMode ? "Was möchtest du heute wissen?" : "Was steht heute an?")
-                        .font(.title3).foregroundStyle(kit.secondaryText)
+        VStack(spacing: Space.l) {
+            Spacer(minLength: 0)
+            VStack(spacing: Space.s) {
+                BrandLogoMark()
+                    .frame(width: 168)
+                if let badge {
+                    Text(badge)
+                        .font(.system(size: 30, weight: .bold))
+                        .foregroundStyle(LinearGradient(colors: [Brand.orange, Brand.hotPink, Brand.magenta], startPoint: .leading, endPoint: .trailing))
+                        .padding(.top, 2)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: Space.m)], spacing: Space.m) {
-                    ForEach(suggestions, id: \.0) { s in
-                        Button { model.input = s.0 } label: {
-                            HStack(spacing: Space.m) {
-                                Image(systemName: s.1).foregroundStyle(kit.accent).frame(width: 22)
-                                Text(s.0).font(.subheadline).multilineTextAlignment(.leading).foregroundStyle(.primary)
-                                Spacer(minLength: 0)
-                            }
-                            .padding(Space.l)
-                            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-                            .strawGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous), interactive: true)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .padding(.horizontal, Space.l)
             }
-            .readableWidth()
-            .padding(.bottom, 140)
+            .padding(.bottom, Space.s)
+            Text(title)
+                .font(.title2.weight(.semibold))
+                .multilineTextAlignment(.center)
+            Text(subtitle)
+                .font(.body)
+                .foregroundStyle(kit.secondaryText)
+                .multilineTextAlignment(.center)
+            Spacer(minLength: 0)
+            Spacer(minLength: 0)
         }
-        .scrollDismissesKeyboard(.interactively)
+        .padding(.horizontal, Space.xl)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onTapGesture { UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil) }
     }
 }
 
@@ -222,6 +211,7 @@ struct HistoryList: View {
     @State private var query = ""
     @State private var renaming: Chat?
     @State private var newName = ""
+    @State private var showSearch = false
 
     var body: some View {
         List(selection: $selected) {
@@ -244,14 +234,17 @@ struct HistoryList: View {
             }
         }
         .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
-        .background(StyleBackground())
+        .brandListBackground()
         .searchable(text: $query, prompt: "Chats durchsuchen")
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { showSearch = true } label: { Image(systemName: "magnifyingglass") }.accessibilityLabel("Alles durchsuchen")
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button(action: onNew) { Image(systemName: "square.and.pencil") }.accessibilityLabel("Neuer Chat")
             }
         }
+        .sheet(isPresented: $showSearch) { SearchView().environment(\.kit, kit) }
         .refreshable { await load() }
         .task { await load() }
         .alert("Chat umbenennen", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
@@ -322,7 +315,7 @@ struct HistoryList: View {
                 .font(.subheadline.weight(.medium))
                 .padding(.horizontal, 12).padding(.vertical, 7)
                 .foregroundStyle(project == id ? kit.onAccent : .primary)
-                .background(project == id ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Color.primary.opacity(0.06)), in: Capsule())
+                .background(project == id ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.fill), in: Capsule())
         }
         .buttonStyle(.plain)
     }

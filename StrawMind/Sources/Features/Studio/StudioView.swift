@@ -1,36 +1,16 @@
 import SwiftUI
 
-/// Studio: Präsentationen, Medien und eigene Apps an einem Ort.
-struct StudioView: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.kit) private var kit
-    @State private var pane = 0
+/// Studio-Bereiche (Präsentationen, Medien, eigene Apps) als eigene Seiten im Apps-Tab.
+struct StudioPane<Content: View>: View {
+    @ViewBuilder var content: Content
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                StyleBackground()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Space.l) {
-                        Picker("Bereich", selection: $pane) {
-                            Text("Präsentationen").tag(0)
-                            Text("Medien").tag(1)
-                            Text("Apps").tag(2)
-                        }
-                        .pickerStyle(.segmented)
-                        switch pane {
-                        case 0: PresentationsSection()
-                        case 1: MediaSection()
-                        default: AppsSection()
-                        }
-                    }
-                    .padding(Space.l)
-                    .readableWidth(1000)
-                }
-            }
-            .navigationTitle("Studio")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { AvatarButton() } }
+        ScrollView {
+            content
+                .padding(Space.l)
+                .readableWidth(1000)
         }
+        .background(Color.white)
     }
 }
 
@@ -54,7 +34,7 @@ struct PresentationsSection: View {
                 TextField("Thema, Zielgruppe, Folienanzahl …", text: $topic, axis: .vertical)
                     .lineLimit(2...5)
                     .padding(Space.m)
-                    .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Brand.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 if let error { Banner(kind: .error, text: error) }
                 Button {
                     Task {
@@ -122,7 +102,7 @@ struct SlideThumb: View {
                 .allowsHitTesting(false)
         }
         .aspectRatio(16 / 9, contentMode: .fit)
-        .background(Color.primary.opacity(0.05))
+        .background(Brand.fill)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
@@ -249,7 +229,7 @@ struct MediaSection: View {
                         Button { withAnimation(.snappy) { filter = f.0 } } label: {
                             Text(f.1).font(.subheadline.weight(.medium)).padding(.horizontal, 12).padding(.vertical, 7)
                                 .foregroundStyle(filter == f.0 ? kit.onAccent : .primary)
-                                .background(filter == f.0 ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Color.primary.opacity(0.06)), in: Capsule())
+                                .background(filter == f.0 ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.fill), in: Capsule())
                         }
                         .buttonStyle(.plain)
                     }
@@ -311,12 +291,12 @@ struct MediaTile: View {
 
     private var tileColors: [Color] {
         switch item.kind {
-        case "video": return [Color(hex: 0xA855F7), Color(hex: 0x6366F1)]
-        case "audio": return [Color(hex: 0x7C3AED), Color(hex: 0xA855F7)]
-        case "music": return [Color(hex: 0xDB2777), Color(hex: 0xF97316)]
-        case "podcast": return [Color(hex: 0xF59E0B), Color(hex: 0xEF4444)]
-        case "app": return [Color(hex: 0x2563EB), Color(hex: 0x6366F1)]
-        case "presentation": return [Color(hex: 0x16A34A), Color(hex: 0x0D9488)]
+        case "video": return [Brand.hotPink, Brand.berry]
+        case "audio": return [Brand.candy, Brand.fuchsia]
+        case "music": return [Brand.rose, Brand.deepPink]
+        case "podcast": return [Brand.gold, Brand.orange]
+        case "app": return [Brand.orange, Brand.deepPink]
+        case "presentation": return [Brand.peach, Brand.orange]
         default: return kit.gradientColors
         }
     }
@@ -374,7 +354,7 @@ struct AppsSection: View {
             }
             ForEach(items) { a in
                 HStack(spacing: Space.m) {
-                    SymbolTile(symbol: "app.badge.fill", colors: [Color(hex: 0x2563EB), Color(hex: 0x6366F1)], size: 48)
+                    SymbolTile(symbol: "app.badge.fill", colors: [Brand.orange, Brand.deepPink], size: 48)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(a.title ?? "App").font(.headline)
                         Text(a.description ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(2)

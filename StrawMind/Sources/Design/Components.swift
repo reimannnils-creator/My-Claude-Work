@@ -1,48 +1,18 @@
 import SwiftUI
 import UIKit
 
-// MARK: - Logo (Oktagramm als Form, kein Bild)
+// MARK: - Logo
 
-/// Achtzackiger Stern: zwei um 45° gedrehte Quadrate, gefüllt mit dem Markenverlauf.
-struct Octagram: Shape {
-    var inset: CGFloat = 0.12
-    func path(in rect: CGRect) -> Path {
-        let c = CGPoint(x: rect.midX, y: rect.midY)
-        let outer = min(rect.width, rect.height) / 2
-        let inner = outer * (1 - inset) * 0.765
-        var p = Path()
-        for i in 0..<16 {
-            let angle = Double(i) * .pi / 8 - .pi / 2
-            let r = i.isMultiple(of: 2) ? outer : inner
-            let pt = CGPoint(x: c.x + CGFloat(cos(angle)) * r, y: c.y + CGFloat(sin(angle)) * r)
-            if i == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
-        }
-        p.closeSubpath()
-        return p
-    }
-}
-
+/// Das M-Logo in einer Größe, die zu Symbolen passt: `size` ist die gedachte Höhe eines Symbols,
+/// das breite Logo wird entsprechend breiter gezeichnet.
 struct StrawLogo: View {
-    @Environment(\.kit) private var kit
     var size: CGFloat = 44
     var animated = false
-    @State private var spin = false
 
     var body: some View {
-        ZStack {
-            Octagram()
-                .fill(kit.gradient)
-                .shadow(color: kit.gradientColors[1 % kit.gradientColors.count].opacity(0.35), radius: size * 0.18, y: size * 0.06)
-            Octagram(inset: 0.12)
-                .fill(.white.opacity(0.92))
-                .frame(width: size * 0.34, height: size * 0.34)
-                .rotationEffect(.degrees(22.5))
-        }
-        .frame(width: size, height: size)
-        .rotationEffect(.degrees(spin ? 360 : 0))
-        .animation(animated ? .linear(duration: 14).repeatForever(autoreverses: false) : .default, value: spin)
-        .onAppear { if animated { spin = true } }
-        .accessibilityHidden(true)
+        BrandLogoMark()
+            .frame(width: size * 2.4)
+            .accessibilityHidden(true)
     }
 }
 
@@ -100,9 +70,8 @@ struct SectionLabel: View {
     @Environment(\.kit) private var kit
     var text: String
     var body: some View {
-        Text(kit.design == .studio ? text.uppercased() : text)
-            .font(kit.design == .studio ? .caption.weight(.semibold) : .footnote.weight(.semibold))
-            .tracking(kit.design == .studio ? 1.2 : 0)
+        Text(text)
+            .font(.footnote.weight(.semibold))
             .foregroundStyle(kit.secondaryText)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -143,37 +112,12 @@ struct StateBadge: View {
 
     private var color: Color {
         switch state {
-        case .running, .queued: return Color(hex: 0x0EA5E9)
-        case .waiting: return Color(hex: 0xF59E0B)
-        case .sleeping, .paused: return .indigo
-        case .done: return .green
-        case .failed: return .red
-        case .stopped: return .gray
+        case .running, .queued: return Brand.magenta
+        case .waiting: return Brand.orange
+        case .sleeping, .paused, .stopped: return Brand.ink2
+        case .done: return Brand.hotPink
+        case .failed: return Brand.berry
         }
-    }
-}
-
-/// Avatar-Knopf oben rechts (öffnet Profil und Einstellungen).
-struct AvatarButton: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.kit) private var kit
-
-    var body: some View {
-        Button {
-            app.showSettings = true
-        } label: {
-            ZStack(alignment: .topTrailing) {
-                Text(app.user?.initials ?? "S")
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(kit.onAccent)
-                    .frame(width: 32, height: 32)
-                    .background(kit.gradient, in: Circle())
-                if app.unreadNotifications > 0 {
-                    Circle().fill(.red).frame(width: 9, height: 9).offset(x: 2, y: -2)
-                }
-            }
-        }
-        .accessibilityLabel("Profil und Einstellungen")
     }
 }
 
@@ -185,7 +129,7 @@ struct RingView: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(Color.primary.opacity(0.08), lineWidth: lineWidth)
+            Circle().stroke(Brand.line, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: max(0.001, min(1, fraction)))
                 .stroke(kit.gradient, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
@@ -223,10 +167,10 @@ struct Banner: View {
     }
     private var color: Color {
         switch kind {
-        case .info: return .blue
-        case .warning: return .orange
-        case .error: return .red
-        case .success: return .green
+        case .info: return Brand.ink2
+        case .warning: return Brand.orange
+        case .error: return Brand.berry
+        case .success: return Brand.hotPink
         }
     }
 }

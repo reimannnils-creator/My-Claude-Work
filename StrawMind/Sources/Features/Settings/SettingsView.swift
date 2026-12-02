@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// Profil und Einstellungen (Blatt vom Avatar-Knopf).
+/// Einstellungen-Tab: oben das Profil, darunter alles als native SwiftUI-Liste.
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.kit) private var kit
-    @Environment(\.dismiss) private var dismiss
     @State private var code = ""
     @State private var codeResult: String?
     @State private var codeError: String?
@@ -19,7 +18,6 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 profileSection
-                designSection
                 usageSection
                 aiSection
                 codeSection
@@ -37,20 +35,18 @@ struct SettingsView: View {
                 }
                 accountSection
                 Section {
-                    HStack {
-                        StrawLogo(size: 28)
-                        VStack(alignment: .leading) {
-                            Text("StrawMind 2.0").font(.subheadline.weight(.semibold))
-                            Text("Entwickelt von Nils Reimann und Alan Neumann").font(.caption).foregroundStyle(.secondary)
-                        }
+                    VStack(spacing: Space.s) {
+                        BrandLogoMark().frame(width: 120)
+                        Text("StrawMind 2.0").font(.subheadline.weight(.semibold))
+                        Text("Entwickelt von Nils Reimann und Alan Neumann").font(.caption).foregroundStyle(kit.secondaryText)
                     }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, Space.s)
+                    .listRowBackground(Color.clear)
                 }
             }
-            .scrollContentBackground(.hidden)
-            .background(StyleBackground())
+            .brandListBackground()
             .navigationTitle("Einstellungen")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
             .alert("Konto löschen?", isPresented: $confirmDelete) {
                 TextField("LÖSCHEN eingeben", text: $deleteText)
                 Button("Endgültig löschen", role: .destructive) { Task { await deleteAccount() } }
@@ -80,27 +76,13 @@ struct SettingsView: View {
                     .frame(width: 58, height: 58).background(kit.gradient, in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
                     Text(app.user?.name ?? "Gast").font(.headline)
-                    Text(app.user?.email ?? "").font(.subheadline).foregroundStyle(.secondary)
+                    Text(app.user?.email ?? "").font(.subheadline).foregroundStyle(kit.secondaryText)
                     Text(app.planLabel + (app.account?.unlimited == true ? " · unbegrenzt" : ""))
                         .font(.caption.weight(.semibold)).foregroundStyle(kit.onAccent)
                         .padding(.horizontal, 8).padding(.vertical, 3).background(kit.gradient, in: Capsule())
                 }
             }
             Button { showPaywall = true } label: { Label("Plan und Abo", systemImage: "crown") }
-        }
-    }
-
-    private var designSection: some View {
-        Section("Design") {
-            DesignGrid().listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
-            Picker("Farbthema", selection: Binding(get: { app.theme }, set: { app.setTheme($0) })) {
-                ForEach(ThemeKey.allCases) { Text($0.title).tag($0) }
-            }
-            Picker("Darstellung", selection: Binding(get: { app.appearance }, set: { app.setAppearance($0) })) {
-                ForEach(Appearance.allCases) { Text($0.title).tag($0) }
-            }
-            .disabled(app.design == .aurora)
-            if app.design == .aurora { Text("Aurora ist immer dunkel.").font(.caption).foregroundStyle(.secondary) }
         }
     }
 
@@ -116,7 +98,7 @@ struct SettingsView: View {
                             Text(u.limit.map { "\(Int(u.used ?? 0)) / \(Int($0))" } ?? "\(Int(u.used ?? 0)) · unbegrenzt").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
                         }
                         if let limit = u.limit, limit > 0 {
-                            ProgressView(value: min(1, (u.used ?? 0) / limit)).tint((u.used ?? 0) >= limit ? .red : kit.accent)
+                            ProgressView(value: min(1, (u.used ?? 0) / limit)).tint((u.used ?? 0) >= limit ? Brand.berry : kit.accent)
                         }
                     }
                 }
@@ -146,8 +128,8 @@ struct SettingsView: View {
                 TextField("Aktions- oder Einladungscode", text: $code).textInputAutocapitalization(.characters).autocorrectionDisabled()
                 Button("Einlösen") { Task { await redeem() } }.disabled(code.trimmed.count < 4 || busy)
             }
-            if let codeResult { Label(codeResult, systemImage: "checkmark.seal.fill").foregroundStyle(.green) }
-            if let codeError { Label(codeError, systemImage: "xmark.octagon.fill").foregroundStyle(.red) }
+            if let codeResult { Label(codeResult, systemImage: "checkmark.seal.fill").foregroundStyle(Brand.hotPink) }
+            if let codeError { Label(codeError, systemImage: "xmark.octagon.fill").foregroundStyle(Brand.berry) }
         } header: { Text("Code einlösen") }
     }
 
@@ -166,8 +148,8 @@ struct SettingsView: View {
 
     private var accountSection: some View {
         Section("Konto") {
-            Button("Abmelden") { app.signOut(); dismiss() }
-            Button("Konto löschen", role: .destructive) { confirmDelete = true }
+            Button("Abmelden") { app.signOut() }
+            Button("Konto löschen") { confirmDelete = true }.foregroundStyle(Brand.berry)
         }
     }
 
@@ -202,7 +184,6 @@ struct SettingsView: View {
         guard deleteText.trimmed == "LÖSCHEN" else { return }
         if !app.isDemo { _ = try? await API.shared.call("me/delete", ["confirm": "LÖSCHEN"]) }
         app.signOut()
-        dismiss()
     }
 }
 
@@ -241,9 +222,10 @@ struct MemoryView: View {
                 }
             }
             if !items.isEmpty {
-                Button("Alles vergessen", role: .destructive) { confirmClear = true }
+                Button("Alles vergessen") { confirmClear = true }.foregroundStyle(Brand.berry)
             }
         }
+        .brandListBackground()
         .navigationTitle("Gedächtnis")
         .confirmationDialog("Alle gespeicherten Fakten löschen?", isPresented: $confirmClear, titleVisibility: .visible) {
             Button("Alles löschen", role: .destructive) { Task { _ = try? await API.shared.call("memory/clear"); items = [] } }
@@ -266,10 +248,10 @@ struct NotificationsView: View {
             if items.isEmpty { Text("Keine Mitteilungen.").foregroundStyle(.secondary) }
             ForEach(items) { n in
                 Button {
-                    if let link = n.link, let url = URL(string: link) { app.handle(url: url); app.showSettings = false }
+                    if let link = n.link, let url = URL(string: link) { app.handle(url: url) }
                 } label: {
                     HStack(alignment: .top) {
-                        Circle().fill(n.read == true ? Color.clear : Color.accentColor).frame(width: 8, height: 8).padding(.top, 6)
+                        Circle().fill(n.read == true ? Color.clear : Brand.magenta).frame(width: 8, height: 8).padding(.top, 6)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(n.title ?? "").font(.subheadline.weight(.semibold))
                             Text(n.body ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(3)
@@ -280,6 +262,7 @@ struct NotificationsView: View {
                 .foregroundStyle(.primary)
             }
         }
+        .brandListBackground()
         .navigationTitle("Mitteilungen")
         .task {
             if app.isDemo { items = [AppNotification(id: "n1", title: "Fertig: Vokabel-Trainer", body: "Die App ist fertig und getestet.", link: "strawmind://agent/t3", read: false, created_date: DemoData.ago(minutes: 60))]; return }

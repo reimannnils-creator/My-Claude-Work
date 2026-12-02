@@ -1,53 +1,52 @@
 import SwiftUI
 
-/// Agent-Tab: oben die große Eingabe („Was soll ich für dich erledigen?“), darunter laufende und fertige Aufgaben.
+/// Agent-Tab: gleicher Aufbau wie der Chat – Logo mit „Agent“-Schriftzug, Eingabe unten.
+/// Alle Aufgaben liegen hinter dem Knopf oben links.
 struct AgentHomeView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.kit) private var kit
     @State private var model = AgentListModel()
     @State private var path: [String] = []
+    @State private var showTasks = false
 
     var body: some View {
         NavigationStack(path: $path) {
             ZStack {
-                StyleBackground()
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Space.xl) {
-                        AgentComposer(model: model) { task in path.append(task.id) }
-                        if app.kidsMode {
-                            Banner(kind: .info, text: "Der Agent ist im Kindermodus ausgeschaltet.")
-                        }
-                        if let error = model.error { Banner(kind: .error, text: error) }
-                        if !model.active.isEmpty {
-                            SectionLabel(text: "Läuft gerade")
-                            VStack(spacing: Space.m) {
-                                ForEach(model.active) { t in
-                                    NavigationLink(value: t.id) { AgentRow(task: t) }.buttonStyle(.plain)
-                                }
-                            }
-                        }
-                        if !model.finished.isEmpty {
-                            SectionLabel(text: "Abgeschlossen")
-                            VStack(spacing: Space.m) {
-                                ForEach(model.finished) { t in
-                                    NavigationLink(value: t.id) { AgentRow(task: t) }.buttonStyle(.plain)
-                                }
-                            }
-                        }
-                        if model.tasks.isEmpty && !model.loading {
-                            AgentExplainer()
-                        }
-                    }
-                    .padding(Space.l)
-                    .padding(.bottom, Space.xxl)
-                    .readableWidth()
-                }
-                .refreshable { await model.load(demo: app.isDemo) }
+                StyleBackground(glow: true)
+                WelcomeBlock(
+                    title: "Was soll ich für dich erledigen?",
+                    subtitle: "Beschreib die Aufgabe. Ich plane, recherchiere, schreibe und melde mich, wenn alles fertig ist – auch nach Stunden.",
+                    badge: "Agent"
+                )
             }
-            .navigationTitle("Agent")
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { AvatarButton() } }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: Space.s) {
+                    if app.kidsMode {
+                        Banner(kind: .info, text: "Der Agent ist im Kindermodus ausgeschaltet.").padding(.horizontal, Space.l)
+                    }
+                    if let running = model.active.first {
+                        RunningAgentAccessory(task: running).padding(.horizontal, Space.l)
+                    }
+                    AgentComposer(model: model) { task in path.append(task.id) }
+                }
+                .readableWidth()
+            }
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { showTasks = true } label: { Image(systemName: "list.bullet") }
+                        .badge(model.active.count)
+                        .accessibilityLabel("Alle Aufgaben")
+                }
+            }
             .navigationDestination(for: String.self) { id in
                 AgentDetailView(taskId: id)
+            }
+            .sheet(isPresented: $showTasks) {
+                AgentTasksSheet(model: model) { id in
+                    showTasks = false
+                    path = [id]
+                }
+                .environment(\.kit, kit)
             }
         }
         .task { await model.load(demo: app.isDemo) }
@@ -60,7 +59,48 @@ struct AgentHomeView: View {
     }
 }
 
-/// Große Eingabe für neue Aufgaben – wie bei Claude: einfach beschreiben, der Agent plant selbst.
+/// Alle Aufgaben: laufende oben, fertige darunter.
+struct AgentTasksSheet: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    var model: AgentListModel
+    var onOpen: (String) -> Void
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.l) {
+                    if let error = model.error { Banner(kind: .error, text: error) }
+                    if !model.active.isEmpty {
+                        SectionLabel(text: "Läuft gerade")
+                        ForEach(model.active) { t in
+                            Button { onOpen(t.id) } label: { AgentRow(task: t) }.buttonStyle(.plain)
+                        }
+                    }
+                    if !model.finished.isEmpty {
+                        SectionLabel(text: "Abgeschlossen")
+                        ForEach(model.finished) { t in
+                            Button { onOpen(t.id) } label: { AgentRow(task: t) }.buttonStyle(.plain)
+                        }
+                    }
+                    if model.tasks.isEmpty && !model.loading {
+                        AgentExplainer()
+                    }
+                }
+                .padding(Space.l)
+                .readableWidth()
+            }
+            .background(Color.white)
+            .refreshable { await model.load(demo: app.isDemo) }
+            .navigationTitle("Aufgaben")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
+        }
+        .presentationDetents([.large])
+    }
+}
+
+/// Eingabe für neue Aufgaben – wie die Chat-Leiste, aber mit Aufgabenart, Beispielen und „Starten“.
 struct AgentComposer: View {
     @Environment(AppModel.self) private var app
     @Environment(\.kit) private var kit
@@ -88,67 +128,74 @@ struct AgentComposer: View {
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.l) {
-            HStack(spacing: Space.m) {
-                StrawLogo(size: 40)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Was soll ich für dich erledigen?").font(.title3.weight(.semibold)).fontDesign(kit.titleDesign)
-                    Text("Beschreib die Aufgabe – ich plane, recherchiere, schreibe und melde mich, wenn es fertig ist.")
-                        .font(.footnote).foregroundStyle(kit.secondaryText)
-                }
+        VStack(spacing: 8) {
+            if let error {
+                Banner(kind: .error, text: error, action: error.contains("Plan") || error.contains("Limit") ? (title: "Pläne", run: { app.showPaywall = true }) : nil)
             }
-            TextField("Zum Beispiel: Vergleiche die drei besten E-Bikes unter 2.000 € und schreib mir eine Kaufempfehlung …", text: $goal, axis: .vertical)
-                .lineLimit(4...10)
-                .focused($focused)
-                .padding(Space.l)
-                .background(Color.primary.opacity(kit.design == .aurora ? 0.08 : 0.04), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                GlassEffectContainer(spacing: 8) {
-                    HStack(spacing: 8) {
+            InputCapsule(minHeight: 56) {
+                Menu {
+                    Section("Art der Aufgabe") {
                         ForEach(kinds, id: \.0) { k in
-                            Button { withAnimation(.snappy) { kind = k.0 } } label: {
-                                Label(k.1, systemImage: k.2)
-                                    .font(.subheadline.weight(.semibold))
-                                    .padding(.horizontal, 12).frame(height: 34)
-                                    .foregroundStyle(kind == k.0 ? kit.onAccent : .primary)
+                            Button { kind = k.0; focused = true } label: {
+                                Label(k.1, systemImage: kind == k.0 ? "checkmark" : k.2)
                             }
-                            .buttonStyle(.plain)
-                            .strawGlass(in: Capsule(), tint: kind == k.0 ? kit.accent : nil, interactive: true)
                         }
                     }
-                }
-            }
-            .scrollClipDisabled()
-
-            if let error { Banner(kind: .error, text: error, action: error.contains("Plan") || error.contains("Limit") ? (title: "Pläne", run: { app.showPaywall = true }) : nil) }
-
-            HStack {
-                Menu {
-                    ForEach(examples, id: \.0) { e in
-                        Button(e.0) { goal = e.0; kind = e.1 }
+                    Section {
+                        Menu {
+                            ForEach(examples, id: \.0) { e in
+                                Button(e.0) { goal = e.0; kind = e.1 }
+                            }
+                        } label: { Label("Beispiele", systemImage: "lightbulb") }
                     }
                 } label: {
-                    Label("Beispiele", systemImage: "lightbulb")
+                    CapsuleIcon(symbol: "plus")
                 }
-                .buttonStyle(.glass)
-                Spacer()
-                Button(action: start) {
-                    HStack(spacing: 8) {
-                        if busy { ProgressView().tint(kit.onAccent) }
-                        Text("Starten")
-                        Image(systemName: "arrow.right")
+                .accessibilityLabel("Art der Aufgabe und Beispiele")
+            } field: {
+                HStack(alignment: .bottom, spacing: 6) {
+                    if kind != "general", let k = kinds.first(where: { $0.0 == kind }) {
+                        Button { kind = "general" } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: k.2)
+                                Text(k.1)
+                                Image(systemName: "xmark").font(.caption2.weight(.bold))
+                            }
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 9).padding(.vertical, 6)
+                            .foregroundStyle(kit.accent)
+                            .background(kit.accent.opacity(0.10), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.bottom, 7)
                     }
-                    .padding(.horizontal, 6)
+                    TextField("Beschreibe eine Aufgabe", text: $goal, axis: .vertical)
+                        .lineLimit(1...8)
+                        .focused($focused)
+                        .padding(.vertical, 9)
                 }
-                .buttonStyle(.glassProminent)
-                .tint(kit.accent)
-                .controlSize(.large)
-                .disabled(goal.trimmed.count < 5 || busy || app.kidsMode)
+            } trailing: {
+                Button(action: start) {
+                    HStack(spacing: 6) {
+                        if busy { ProgressView().tint(.white).controlSize(.small) }
+                        Text("Starten").font(.subheadline.weight(.semibold))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .frame(height: 44)
+                    .background(kit.gradient, in: Capsule())
+                    .opacity(canStart ? 1 : 0.35)
+                }
+                .buttonStyle(.plain)
+                .disabled(!canStart)
             }
         }
-        .strawCard(padding: Space.l)
+        .padding(.horizontal, Space.l)
+        .padding(.bottom, Space.s)
+        .animation(.smooth, value: kind)
     }
+
+    private var canStart: Bool { goal.trimmed.count >= 5 && !busy && !app.kidsMode }
 
     private func start() {
         Task {

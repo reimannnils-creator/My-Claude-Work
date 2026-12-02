@@ -215,7 +215,7 @@ struct FileCard: View {
                     HStack { if loading { ProgressView() }; Text("Öffnen") }
                 }
                 .buttonStyle(.glass)
-                if let error { Text(error).font(.caption).foregroundStyle(.red) }
+                if let error { Text(error).font(.caption).foregroundStyle(Brand.berry) }
             }
         }
         .quickLookPreview($preview)
@@ -347,7 +347,7 @@ struct ChartCard: View {
                         .foregroundStyle(by: .value("Reihe", p.series))
                 }
             }
-            .chartForegroundStyleScale(range: kit.gradientColors + [.teal, .indigo, .mint])
+            .chartForegroundStyleScale(range: [Brand.magenta, Brand.orange, Brand.rose, Brand.gold, Brand.berry, Brand.peach])
             .frame(height: 220)
         }
     }
@@ -509,7 +509,7 @@ struct SourcesCard: View {
                     if let u = URL(string: s["url"].string ?? "") {
                         Link(destination: u) {
                             HStack(spacing: 8) {
-                                Text("\(i + 1)").font(.caption2.weight(.bold)).frame(width: 18, height: 18).background(Color.primary.opacity(0.08), in: Circle())
+                                Text("\(i + 1)").font(.caption2.weight(.bold)).frame(width: 18, height: 18).background(Brand.line, in: Circle())
                                 Text(s["title"].string ?? u.host() ?? "Quelle").font(.callout).lineLimit(1)
                             }
                         }

@@ -1,81 +1,9 @@
 import SwiftUI
 
-// MARK: - Die vier Designs
-
-/// Vier Design-Vorschläge, in den Einstellungen umschaltbar.
-enum DesignStyle: String, CaseIterable, Identifiable, Codable, Sendable {
-    /// Wie die bisherige StrawMind-App (Verlauf orange → pink → lila, warme Flächen), jetzt mit Liquid Glass.
-    case classic
-    /// Pures Apple-Glas: Systemflächen, ruhiger Mesh-Hintergrund, Glas nur für Steuerelemente.
-    case glass
-    /// Dunkel und leuchtend: bewegtes Polarlicht, klares Glas, Neon-Akzente.
-    case aurora
-    /// Ruhig und redaktionell: Papierton, Serifen-Titel, kaum Farbe, viel Weißraum.
-    case studio
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .classic: return "Klassisch"
-        case .glass: return "Glas"
-        case .aurora: return "Aurora"
-        case .studio: return "Studio"
-        }
-    }
-
-    var subtitle: String {
-        switch self {
-        case .classic: return "Das bekannte StrawMind mit Verlauf – jetzt mit Liquid Glass."
-        case .glass: return "Klar wie iOS selbst: Systemfarben, schwebendes Glas."
-        case .aurora: return "Dunkel, leuchtend, mit langsam ziehendem Polarlicht."
-        case .studio: return "Ruhig und fokussiert: Papierton, Serifen, viel Platz."
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .classic: return "sparkles"
-        case .glass: return "drop.halffull"
-        case .aurora: return "moon.stars.fill"
-        case .studio: return "book.closed.fill"
-        }
-    }
-}
-
-/// Farbthemen (wie in der bisherigen App).
-enum ThemeKey: String, CaseIterable, Identifiable, Codable, Sendable {
-    case strawmind, ocean, mono
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .strawmind: return "StrawMind"
-        case .ocean: return "Ocean"
-        case .mono: return "Mono"
-        }
-    }
-}
-
-enum Appearance: String, CaseIterable, Identifiable, Codable, Sendable {
-    case system, light, dark
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .system: return "System"
-        case .light: return "Hell"
-        case .dark: return "Dunkel"
-        }
-    }
-    var scheme: ColorScheme? {
-        switch self {
-        case .system: return nil
-        case .light: return .light
-        case .dark: return .dark
-        }
-    }
-}
-
-// MARK: - Farben
+// MARK: - Markenfarben
+//
+// Die App nutzt ausschließlich diese 19 Farben plus Weiß und Schwarz
+// (Grautöne entstehen nur als Schwarz mit Deckkraft auf Weiß).
 
 extension Color {
     init(hex: UInt32, opacity: Double = 1) {
@@ -85,83 +13,87 @@ extension Color {
                   blue: Double(hex & 0xFF) / 255,
                   opacity: opacity)
     }
-
-    static let brandOrange = Color(hex: 0xF97316)
-    static let brandPink = Color(hex: 0xEC4899)
-    static let brandPurple = Color(hex: 0xA855F7)
 }
 
-/// Alles, was ein Design ausmacht. Wird über die Umgebung an alle Ansichten gegeben.
+enum Brand {
+    // Gelb und Orange (linke Seite des Logos)
+    static let yellow = Color(hex: 0xFFEB00)
+    static let yellowLight = Color(hex: 0xFFED17)
+    static let gold = Color(hex: 0xFFDA40)
+    static let orange = Color(hex: 0xFF9B31)
+    // Mitte des Logos (Gelb → Rosa)
+    static let lemon = Color(hex: 0xFFF54A)
+    static let cream = Color(hex: 0xFFE486)
+    static let peach = Color(hex: 0xFFB5A4)
+    static let rose = Color(hex: 0xFF69C5)
+    static let candy = Color(hex: 0xFF7DCE)
+    static let pink = Color(hex: 0xFF54BF)
+    static let magenta = Color(hex: 0xFF009E)
+    // Rechte Seite des Logos (Pink)
+    static let berry = Color(hex: 0xE5007F)
+    static let hotPink = Color(hex: 0xFF30B9)
+    static let fuchsia = Color(hex: 0xFF16A6)
+    static let deepPink = Color(hex: 0xFA0090)
+    // Lichter
+    static let lightYellow = Color(hex: 0xFFFFA2)
+    static let ivory = Color(hex: 0xFFFDD5)
+    static let blush = Color(hex: 0xFFC3E7)
+    static let lilac = Color(hex: 0xFFB2EE)
+
+    /// Text und Linien (nur Schwarz in Stufen).
+    static let ink = Color.black
+    static let ink2 = Color.black.opacity(0.56)
+    static let ink3 = Color.black.opacity(0.34)
+    static let line = Color.black.opacity(0.08)
+    static let fill = Color.black.opacity(0.04)
+
+    /// Logo-Verlauf von Gelb nach Pink.
+    static let logoColors: [Color] = [yellow, gold, peach, rose, magenta]
+    /// Pinker Verlauf für Knöpfe und Abzeichen (weiße Schrift gut lesbar).
+    static let pinkColors: [Color] = [hotPink, magenta]
+    /// Warmer Verlauf für gelbe Kacheln.
+    static let warmColors: [Color] = [gold, orange]
+
+    /// Kachel-Farben der Apps: abwechselnd warm und pink, alles aus der Palette.
+    static let tileSets: [[Color]] = [
+        [gold, orange], [rose, magenta], [hotPink, berry], [orange, deepPink],
+        [candy, fuchsia], [peach, orange], [pink, deepPink], [yellow, orange],
+    ]
+}
+
+/// Das eine StrawMind-Design. Wird über die Umgebung an alle Ansichten gegeben,
+/// damit Ansichten Farben nicht selbst festlegen müssen.
 struct StyleKit: Sendable {
-    var design: DesignStyle
-    var theme: ThemeKey
-    var scheme: ColorScheme
-
-    var gradientColors: [Color] {
-        switch theme {
-        case .strawmind:
-            return design == .aurora ? [Color(hex: 0xFF8A3D), Color(hex: 0xFF4FB2), Color(hex: 0xB26BFF)] : [.brandOrange, .brandPink, .brandPurple]
-        case .ocean:
-            return [Color(hex: 0x0D9488), Color(hex: 0x0891B2), Color(hex: 0x2563EB)]
-        case .mono:
-            return scheme == .dark ? [Color(hex: 0xF2F2F7), Color(hex: 0xAEAEB2)] : [Color(hex: 0x1C1C1E), Color(hex: 0x48484A)]
-        }
-    }
-
-    var gradient: LinearGradient {
-        LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing)
-    }
+    var gradientColors: [Color] { Brand.pinkColors }
+    var gradient: LinearGradient { LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
+    var logoGradient: LinearGradient { LinearGradient(colors: Brand.logoColors, startPoint: .leading, endPoint: .trailing) }
 
     /// Hauptfarbe für Tint und wichtige Knöpfe.
-    var accent: Color {
-        switch (design, theme) {
-        case (.studio, .strawmind): return scheme == .dark ? Color(hex: 0xF5A3C7) : Color(hex: 0xC2185B)
-        case (_, .strawmind): return .brandPink
-        case (_, .ocean): return Color(hex: 0x0891B2)
-        case (_, .mono): return scheme == .dark ? .white : .black
-        }
-    }
-
+    var accent: Color { Brand.magenta }
     /// Text auf der Hauptfarbe.
-    var onAccent: Color { theme == .mono && scheme == .dark ? .black : .white }
+    var onAccent: Color { .white }
 
-    var titleDesign: Font.Design { design == .studio ? .serif : .rounded }
-    var bodyDesign: Font.Design { design == .studio ? .default : .rounded }
+    var titleDesign: Font.Design { .default }
+    var bodyDesign: Font.Design { .default }
 
     /// Glasart für schwebende Elemente.
-    var glass: Glass { design == .aurora ? .clear : .regular }
+    var glass: Glass { .regular }
 
-    /// Hintergrund von Karten und Listenzeilen.
-    var cardFill: Color {
-        switch design {
-        case .classic: return scheme == .dark ? Color.white.opacity(0.07) : Color.white.opacity(0.82)
-        case .glass: return Color(uiColor: .secondarySystemBackground)
-        case .aurora: return Color.white.opacity(0.08)
-        case .studio: return scheme == .dark ? Color(hex: 0x1F1D1A) : Color(hex: 0xFFFDF8)
-        }
-    }
+    /// Karten und Listenzeilen: zartes Grau aus Schwarz auf Weiß.
+    var cardFill: Color { Brand.fill }
+    var cardStroke: Color { Color.clear }
+    var cardRadius: CGFloat { 22 }
 
-    var cardStroke: Color {
-        switch design {
-        case .classic: return scheme == .dark ? .white.opacity(0.08) : Color(hex: 0xFED7AA).opacity(0.55)
-        case .glass: return .clear
-        case .aurora: return .white.opacity(0.14)
-        case .studio: return scheme == .dark ? .white.opacity(0.10) : .black.opacity(0.10)
-        }
-    }
+    /// Hintergrund der eigenen Nachrichten.
+    var userBubble: Color { Brand.blush.opacity(0.55) }
 
-    var cardRadius: CGFloat { design == .studio ? 14 : 22 }
+    var secondaryText: Color { Brand.ink2 }
 
-    /// KI-Antworten: mit Fläche (Klassisch, Aurora) oder frei auf dem Grund (Glas, Studio).
-    var aiBubble: Bool { design == .classic || design == .aurora }
-
-    var secondaryText: Color { design == .aurora ? .white.opacity(0.66) : .secondary }
-
-    static let preview = StyleKit(design: .classic, theme: .strawmind, scheme: .light)
+    static let brand = StyleKit()
 }
 
 private struct StyleKitKey: EnvironmentKey {
-    static let defaultValue = StyleKit.preview
+    static let defaultValue = StyleKit.brand
 }
 
 extension EnvironmentValues {
@@ -171,7 +103,7 @@ extension EnvironmentValues {
     }
 }
 
-// MARK: - Abstände und Bewegung
+// MARK: - Abstände
 
 enum Space {
     static let xs: CGFloat = 4
@@ -195,8 +127,8 @@ struct AdaptiveGlass<S: Shape>: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if reduce {
-            content.background(kit.cardFill, in: shape)
-                .overlay(shape.stroke(kit.cardStroke.opacity(0.8), lineWidth: 0.5))
+            content.background(Color.white, in: shape)
+                .overlay(shape.stroke(Brand.line, lineWidth: 1))
         } else {
             content.glassEffect(glass, in: shape)
         }
@@ -211,7 +143,7 @@ struct AdaptiveGlass<S: Shape>: ViewModifier {
 }
 
 extension View {
-    /// Liquid Glass passend zum Design.
+    /// Liquid Glass.
     func strawGlass<S: Shape>(in shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
         modifier(AdaptiveGlass(shape: shape, tint: tint, interactive: interactive))
     }
@@ -220,14 +152,20 @@ extension View {
         modifier(AdaptiveGlass(shape: Capsule(), tint: tint, interactive: interactive))
     }
 
-    /// Karte im Stil des Designs (kein Glas – Inhalte sind laut Apple-Richtlinie kein Glas).
+    /// Karte (kein Glas – Inhalte sind laut Apple-Richtlinie kein Glas).
     func strawCard(padding: CGFloat = Space.l) -> some View {
         modifier(CardModifier(padding: padding))
     }
 
-    /// Titelschrift des Designs.
+    /// Listen und Formulare: helles Grau (Schwarz 4 % auf Weiß) als Grund, weiße Zeilen – wie iOS, aber nur aus Schwarz und Weiß.
+    func brandListBackground() -> some View {
+        scrollContentBackground(.hidden)
+            .background { ZStack { Color.white; Brand.fill }.ignoresSafeArea() }
+    }
+
+    /// Titelschrift.
     func strawTitle(_ style: Font = .largeTitle) -> some View {
-        modifier(TitleFontModifier(font: style))
+        font(style.weight(.bold))
     }
 }
 
@@ -238,36 +176,27 @@ struct CardModifier: ViewModifier {
         content
             .padding(padding)
             .background(kit.cardFill, in: RoundedRectangle(cornerRadius: kit.cardRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: kit.cardRadius, style: .continuous).stroke(kit.cardStroke, lineWidth: 1))
     }
 }
 
-struct TitleFontModifier: ViewModifier {
-    @Environment(\.kit) private var kit
-    var font: Font
-    func body(content: Content) -> some View {
-        content.font(font.weight(kit.design == .studio ? .regular : .bold)).fontDesign(kit.titleDesign)
-    }
-}
-
-/// Farbe je Chat-Modus.
+/// Farbe je Chat-Modus (nur Palette; Gelbtöne als Orange, damit Symbole auf Weiß lesbar bleiben).
 enum ModeColor {
     static func color(_ mode: String) -> Color {
         switch mode {
-        case "image": return Color(hex: 0xEC4899)
-        case "video": return Color(hex: 0xA855F7)
-        case "plant": return Color(hex: 0x16A34A)
-        case "math": return Color(hex: 0xF97316)
-        case "code": return Color(hex: 0x16A34A)
-        case "speech": return Color(hex: 0x7C3AED)
-        case "music": return Color(hex: 0xDB2777)
-        case "podcast": return Color(hex: 0xF59E0B)
-        case "app": return Color(hex: 0x2563EB)
-        case "agent": return Color(hex: 0x0EA5E9)
-        case "research": return Color(hex: 0x0891B2)
-        case "stl": return Color(hex: 0x64748B)
-        case "pro": return Color(hex: 0xEAB308)
-        default: return .brandPink
+        case "image": return Brand.hotPink
+        case "video": return Brand.berry
+        case "plant": return Brand.orange
+        case "math": return Brand.orange
+        case "code": return Brand.deepPink
+        case "speech": return Brand.pink
+        case "music": return Brand.fuchsia
+        case "podcast": return Brand.orange
+        case "app": return Brand.rose
+        case "agent": return Brand.magenta
+        case "research": return Brand.orange
+        case "stl": return Brand.peach
+        case "pro": return Brand.orange
+        default: return Brand.magenta
         }
     }
 }

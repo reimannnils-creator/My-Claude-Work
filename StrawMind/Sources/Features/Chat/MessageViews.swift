@@ -22,7 +22,7 @@ struct MessageRow: View {
                             if a.kind == "image", let url = a.url {
                                 RemoteImage(url: url).frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                             } else {
-                                Label(a.name, systemImage: FileKind.symbol(for: a.name)).font(.caption).padding(8).background(.thinMaterial, in: Capsule())
+                                Label(a.name, systemImage: FileKind.symbol(for: a.name)).font(.caption).padding(8).background(Brand.fill, in: Capsule())
                             }
                         }
                     }
@@ -43,17 +43,9 @@ struct MessageRow: View {
         }
     }
 
-    private var userForeground: Color {
-        kit.design == .studio ? .primary : kit.onAccent
-    }
+    private var userForeground: Color { Brand.ink }
 
-    private var userBackground: AnyShapeStyle {
-        switch kit.design {
-        case .studio: return AnyShapeStyle(kit.scheme == .dark ? Color.white.opacity(0.08) : Color.black.opacity(0.05))
-        case .glass: return AnyShapeStyle(kit.accent)
-        default: return AnyShapeStyle(kit.gradient)
-        }
-    }
+    private var userBackground: Color { kit.userBubble }
 
     private var assistant: some View {
         VStack(alignment: .leading, spacing: Space.s) {
@@ -62,9 +54,6 @@ struct MessageRow: View {
             }
             if let text = message.text, !text.isEmpty {
                 MarkdownView(text: text)
-                    .padding(kit.aiBubble ? 14 : 0)
-                    .background(kit.aiBubble ? kit.cardFill : .clear, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(kit.aiBubble ? kit.cardStroke : .clear))
             }
             ForEach(Array((message.cards ?? []).enumerated()), id: \.offset) { _, card in
                 ResultCard(card: card)
@@ -89,9 +78,8 @@ struct MessageRow: View {
             }
         }
         .font(.footnote)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Brand.ink3)
         .buttonStyle(.borderless)
-        .padding(.leading, kit.aiBubble ? 6 : 0)
     }
 }
 
@@ -113,8 +101,6 @@ struct LiveAnswer: View {
                 .padding(.vertical, 6)
             } else if !model.streamText.isEmpty {
                 MarkdownView(text: model.streamText)
-                    .padding(kit.aiBubble ? 14 : 0)
-                    .background(kit.aiBubble ? kit.cardFill : .clear, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
             ForEach(Array(model.liveCards.enumerated()), id: \.offset) { _, card in ResultCard(card: card) }
         }
@@ -137,13 +123,13 @@ struct ToolChips: View {
                             ProgressView().controlSize(.mini)
                         } else {
                             Image(systemName: t.status == "error" ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                                .foregroundStyle(t.status == "error" ? .orange : .green)
+                                .foregroundStyle(t.status == "error" ? Brand.berry : Brand.hotPink)
                         }
                         Text(t.label)
                     }
                     .font(.caption.weight(.medium))
                     .padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(Color.primary.opacity(0.06), in: Capsule())
+                    .background(Brand.fill, in: Capsule())
                 }
             }
         }

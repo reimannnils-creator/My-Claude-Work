@@ -32,7 +32,7 @@ struct NotesAppView: View {
                             }
                             .frame(maxWidth: .infinity, minHeight: 140, alignment: .topLeading)
                             .padding(14)
-                            .background(noteColor(n.color).opacity(kit.scheme == .dark ? 0.22 : 0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .background(noteColor(n.color).opacity(0.35), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                         }
                         .buttonStyle(.plain)
                     }
@@ -58,11 +58,11 @@ struct NotesAppView: View {
 
     private func noteColor(_ c: String?) -> Color {
         switch c {
-        case "pink": return Color(hex: 0xF9A8D4)
-        case "blue": return Color(hex: 0x93C5FD)
-        case "green": return Color(hex: 0x86EFAC)
-        case "purple": return Color(hex: 0xC4B5FD)
-        default: return Color(hex: 0xFDE68A)
+        case "pink": return Brand.blush
+        case "blue": return Brand.lilac
+        case "green": return Brand.peach
+        case "purple": return Brand.candy
+        default: return Brand.cream
         }
     }
 
@@ -390,11 +390,11 @@ struct SheetsAppView: View {
                 Grid(horizontalSpacing: 0, verticalSpacing: 0) {
                     GridRow {
                         Text("").frame(width: 40, height: 30)
-                        ForEach(cols, id: \.self) { c in Text(c).font(.caption.weight(.bold)).frame(width: 96, height: 30).background(Color.primary.opacity(0.06)) }
+                        ForEach(cols, id: \.self) { c in Text(c).font(.caption.weight(.bold)).frame(width: 96, height: 30).background(Brand.fill) }
                     }
                     ForEach(rows, id: \.self) { r in
                         GridRow {
-                            Text("\(r)").font(.caption.weight(.bold)).frame(width: 40, height: 34).background(Color.primary.opacity(0.06))
+                            Text("\(r)").font(.caption.weight(.bold)).frame(width: 40, height: 34).background(Brand.fill)
                             ForEach(cols, id: \.self) { c in
                                 let id = "\(c)\(r)"
                                 Text(display(id))
@@ -403,7 +403,7 @@ struct SheetsAppView: View {
                                     .frame(width: 96, height: 34, alignment: isNumber(display(id)) ? .trailing : .leading)
                                     .padding(.horizontal, 4)
                                     .background(selected == id ? kit.accent.opacity(0.18) : Color.clear)
-                                    .overlay(Rectangle().stroke(Color.primary.opacity(0.08), lineWidth: 0.5))
+                                    .overlay(Rectangle().stroke(Brand.line, lineWidth: 0.5))
                                     .contentShape(Rectangle())
                                     .onTapGesture { selected = id; edit = cells[id] ?? "" }
                             }

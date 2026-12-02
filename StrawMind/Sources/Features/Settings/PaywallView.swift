@@ -112,11 +112,11 @@ struct PaywallView: View {
     }
 
     private let plans: [PlanInfo] = [
-        PlanInfo(id: "plus", title: "Plus", symbol: "star.fill", colors: [Color(hex: 0xEC4899), Color(hex: 0xA855F7)],
+        PlanInfo(id: "plus", title: "Plus", symbol: "star.fill", colors: [Brand.gold, Brand.orange],
                  points: ["400 Nachrichten pro Tag", "20 Bilder pro Tag", "Sprachausgabe", "3 Agenten gleichzeitig", "Umfragen und 5 Apps", "1 GB Cloud"]),
-        PlanInfo(id: "pro", title: "Pro", symbol: "crown.fill", colors: [Color(hex: 0xA855F7), Color(hex: 0x6366F1)],
+        PlanInfo(id: "pro", title: "Pro", symbol: "crown.fill", colors: [Brand.hotPink, Brand.magenta],
                  points: ["1.500 Nachrichten pro Tag", "Stärkstes Modell", "10 Videos im Monat", "Musik", "10 Agenten gleichzeitig, 2.000 Schritte pro Aufgabe", "5 GB Cloud"]),
-        PlanInfo(id: "business", title: "Business", symbol: "building.2.fill", colors: [Color(hex: 0x0EA5E9), Color(hex: 0x6366F1)],
+        PlanInfo(id: "business", title: "Business", symbol: "building.2.fill", colors: [Brand.fuchsia, Brand.berry],
                  points: ["4.000 Nachrichten pro Tag", "40 Videos im Monat", "25 Agenten gleichzeitig", "Einladungen für dein Team", "20 GB Cloud"]),
     ]
 
@@ -191,7 +191,7 @@ struct PaywallView: View {
                     }
                 }
                 Spacer()
-                if current { Text("Aktiv").font(.caption.weight(.bold)).padding(.horizontal, 10).padding(.vertical, 4).background(.green.opacity(0.2), in: Capsule()) }
+                if current { Text("Aktiv").font(.caption.weight(.bold)).padding(.horizontal, 10).padding(.vertical, 4).background(Brand.blush.opacity(0.6), in: Capsule()) }
             }
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(plan.points, id: \.self) { p in

@@ -93,7 +93,7 @@ struct AdminUserDetail: View {
 
     var body: some View {
         Form {
-            if let info { Text(info).foregroundStyle(.green) }
+            if let info { Text(info).foregroundStyle(Brand.hotPink) }
             Section("Konto") {
                 LabeledContent("E-Mail", value: data["user"]["email"].string ?? "")
                 LabeledContent("Rolle", value: data["user"]["role"].string ?? "user")
@@ -150,7 +150,7 @@ struct AdminCodesView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
                         Text(c["code"].string ?? "").font(.body.monospaced().weight(.semibold))
-                        if c["active"].bool == false { Text("inaktiv").font(.caption2).foregroundStyle(.red) }
+                        if c["active"].bool == false { Text("inaktiv").font(.caption2).foregroundStyle(Brand.berry) }
                     }
                     Text(c["kind"].string == "credits" ? "\(c["image_credits"].int ?? 0) Bilder, \(c["video_credits"].int ?? 0) Videos" : "\((c["plan"].string ?? "plus").uppercased()) · \(c["months"].int ?? 0) Monate")
                         .font(.caption).foregroundStyle(.secondary)
@@ -197,7 +197,7 @@ struct AdminCodeEditor: View {
                     Stepper("Videos: \(videos)", value: $videos, in: 0...1000)
                 }
                 Stepper("Höchstens \(maxUses)× einlösbar", value: $maxUses, in: 1...100000)
-                if let error { Text(error).foregroundStyle(.red) }
+                if let error { Text(error).foregroundStyle(Brand.berry) }
             }
             .navigationTitle("Neuer Code")
             .toolbar {
@@ -253,7 +253,7 @@ struct AdminAnnouncementsView: View {
                     }
                 }
                 .disabled(pushTitle.trimmed.isEmpty)
-                if let info { Text(info).foregroundStyle(.green) }
+                if let info { Text(info).foregroundStyle(Brand.hotPink) }
             }
         }
         .navigationTitle("Hinweise")
@@ -277,7 +277,7 @@ struct AdminSettingsView: View {
                     NavigationLink {
                         AdminTextEditor(key: "prompt.\(k)", initial: settings["prompt.\(k)"]?.string ?? defaults["prompts"][k].string ?? "", isDefault: settings["prompt.\(k)"] == nil)
                     } label: {
-                        HStack { Text(k); Spacer(); if settings["prompt.\(k)"] != nil { Text("angepasst").font(.caption).foregroundStyle(.orange) } }
+                        HStack { Text(k); Spacer(); if settings["prompt.\(k)"] != nil { Text("angepasst").font(.caption).foregroundStyle(Brand.orange) } }
                     }
                 }
             }
@@ -348,7 +348,7 @@ struct AdminReportsView: View {
                 Text("\(r["status"].string ?? "") · \(ISO.relative(r["created_date"].string))").font(.caption2).foregroundStyle(.secondary)
             }
             .swipeActions {
-                Button("Erledigt") { Task { _ = try? await API.shared.call("admin/reports/resolve", ["id": r["id"].string ?? "", "status": "done"]); await load() } }.tint(.green)
+                Button("Erledigt") { Task { _ = try? await API.shared.call("admin/reports/resolve", ["id": r["id"].string ?? "", "status": "done"]); await load() } }.tint(Brand.hotPink)
                 Button("Verwerfen") { Task { _ = try? await API.shared.call("admin/reports/resolve", ["id": r["id"].string ?? "", "status": "dismissed"]); await load() } }
             }
         }
@@ -366,7 +366,7 @@ struct AdminAgentsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(t["title"].string ?? t["goal"].string ?? "Aufgabe").font(.subheadline.weight(.semibold)).lineLimit(1)
                 Text("\(t["status"].string ?? "") · \(t["step_count"].int ?? 0) Schritte · \(ISO.relative(t["updated_date"].string))").font(.caption).foregroundStyle(.secondary)
-                if let e = t["last_error"].string, !e.isEmpty { Text(e).font(.caption2).foregroundStyle(.red).lineLimit(2) }
+                if let e = t["last_error"].string, !e.isEmpty { Text(e).font(.caption2).foregroundStyle(Brand.berry).lineLimit(2) }
             }
             .swipeActions {
                 if ["queued", "running", "waiting", "sleeping", "paused"].contains(t["status"].string ?? "") {

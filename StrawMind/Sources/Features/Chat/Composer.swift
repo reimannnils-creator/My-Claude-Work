@@ -2,35 +2,42 @@ import SwiftUI
 import PhotosUI
 import UniformTypeIdentifiers
 
-/// Eingabeleiste aus Liquid Glass: „+“ (Anhänge und Modi), Textfeld, Mikrofon bzw. Senden.
+/// Eingabeleiste aus Liquid Glass, direkt über der Tab-Leiste:
+/// eine Kapsel mit „+“ (Anhänge, Modus) innen links, Textfeld und Mikrofon bzw. Senden innen rechts.
 struct Composer: View {
     @Environment(AppModel.self) private var app
     @Environment(\.kit) private var kit
     @Bindable var model: ChatModel
-    @State private var expanded = false
     @State private var photoItems: [PhotosPickerItem] = []
+    @State private var photoPickerShown = false
     @State private var showFiles = false
     @State private var showCamera = false
     @State private var dictation = Dictation()
     @FocusState private var focused: Bool
-    @Namespace private var ns
 
     var body: some View {
-        GlassEffectContainer(spacing: 10) {
-            VStack(spacing: 10) {
-                if !model.attachments.isEmpty || model.uploading > 0 { attachmentRow }
-                if expanded { toolsRow.transition(.move(edge: .bottom).combined(with: .opacity)) }
-                HStack(alignment: .bottom, spacing: 10) {
-                    plusButton
-                    inputField
-                    actionButton
+        VStack(spacing: 8) {
+            if !model.attachments.isEmpty || model.uploading > 0 { attachmentRow }
+            InputCapsule {
+                plusMenu
+            } field: {
+                HStack(alignment: .bottom, spacing: 6) {
+                    if model.mode != "auto" { modeChip }
+                    TextField(placeholder, text: $model.input, axis: .vertical)
+                        .lineLimit(1...6)
+                        .focused($focused)
+                        .submitLabel(.send)
+                        .onSubmit { send() }
+                        .padding(.vertical, 7)
                 }
+            } trailing: {
+                actionButton
             }
         }
         .padding(.horizontal, Space.l)
         .padding(.bottom, Space.s)
-        .animation(.bouncy(duration: 0.35), value: expanded)
         .animation(.smooth, value: model.attachments.count)
+        .animation(.smooth, value: model.mode)
         .photosPicker(isPresented: $photoPickerShown, selection: $photoItems, maxSelectionCount: 4, matching: .images)
         .fileImporter(isPresented: $showFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
@@ -51,153 +58,91 @@ struct Composer: View {
         .sensoryFeedback(.impact(weight: .light), trigger: model.messages.count)
     }
 
-    @State private var photoPickerShown = false
-
     // MARK: Teile
 
-    private var plusButton: some View {
-        Button {
-            expanded.toggle()
+    private var plusMenu: some View {
+        Menu {
+            Section {
+                Button { photoPickerShown = true } label: { Label("Fotos", systemImage: "photo.on.rectangle") }
+                if CameraPicker.available {
+                    Button { showCamera = true } label: { Label("Kamera", systemImage: "camera") }
+                }
+                Button { showFiles = true } label: { Label("Dateien", systemImage: "paperclip") }
+            }
+            Section {
+                Menu {
+                    ForEach(ChatMode.all.filter { !app.kidsMode || $0.kidsOK }) { m in
+                        Button {
+                            if isLocked(m) { app.showPaywall = true; return }
+                            model.mode = m.id
+                            focused = true
+                        } label: {
+                            Label(isLocked(m) ? "\(m.title) (Plan)" : m.title, systemImage: model.mode == m.id ? "checkmark" : m.symbol)
+                        }
+                    }
+                } label: {
+                    Label("Modus", systemImage: "slider.horizontal.3")
+                }
+            }
         } label: {
-            Image(systemName: expanded ? "xmark" : "plus")
-                .font(.system(size: 18, weight: .semibold))
-                .frame(width: 44, height: 44)
-                .contentTransition(.symbolEffect(.replace))
+            CapsuleIcon(symbol: "plus")
         }
-        .buttonStyle(.plain)
-        .strawGlass(in: Circle(), interactive: true)
-        .glassEffectID("plus", in: ns)
-        .accessibilityLabel(expanded ? "Werkzeuge schließen" : "Anhänge und Modi")
+        .accessibilityLabel("Hochladen und Modus")
     }
 
-    private var inputField: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            if model.mode != "auto" {
-                let m = ChatMode.find(model.mode)
-                Button { model.mode = "auto" } label: {
-                    Label(m.title, systemImage: m.symbol)
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 9).padding(.vertical, 6)
-                        .foregroundStyle(.white)
-                        .background(ModeColor.color(m.id), in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .padding(.bottom, 7)
-                .accessibilityHint("Tippen, um den Modus zu entfernen")
+    private var modeChip: some View {
+        let m = ChatMode.find(model.mode)
+        return Button { model.mode = "auto" } label: {
+            HStack(spacing: 4) {
+                Image(systemName: m.symbol)
+                Text(m.title)
+                Image(systemName: "xmark").font(.caption2.weight(.bold))
             }
-            TextField(placeholder, text: $model.input, axis: .vertical)
-                .lineLimit(1...6)
-                .focused($focused)
-                .padding(.vertical, 12)
-                .submitLabel(.send)
-                .onSubmit { send() }
+            .font(.caption.weight(.semibold))
+            .padding(.horizontal, 9).padding(.vertical, 6)
+            .foregroundStyle(ModeColor.color(m.id))
+            .background(ModeColor.color(m.id).opacity(0.12), in: Capsule())
         }
-        .padding(.horizontal, 14)
-        .frame(minHeight: 44)
-        .strawGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .buttonStyle(.plain)
+        .padding(.bottom, 5)
+        .accessibilityHint("Tippen, um den Modus zu entfernen")
     }
 
     private var placeholder: String {
         switch model.mode {
         case "image": return "Beschreibe das Bild …"
-        case "agent": return "Beschreibe die Aufgabe für den Agenten …"
+        case "agent": return "Beschreibe die Aufgabe …"
         case "research": return "Was soll ich recherchieren?"
         case "app": return "Welche App soll ich bauen?"
         case "math": return "Aufgabe eingeben …"
-        default: return app.kidsMode ? "Frag mich etwas …" : "Frag StrawMind …"
+        default: return app.kidsMode ? "Frag mich etwas …" : "Frag StrawMind"
         }
     }
 
     @ViewBuilder
     private var actionButton: some View {
         if model.sending {
-            Button { model.stop() } label: {
-                Image(systemName: "stop.fill").font(.system(size: 16, weight: .bold)).frame(width: 44, height: 44)
-            }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.circle)
-            .tint(kit.accent)
-            .glassEffectID("action", in: ns)
-            .accessibilityLabel("Antwort stoppen")
+            Button { model.stop() } label: { CapsuleIcon(symbol: "stop.fill", filled: true) }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Antwort stoppen")
         } else if model.canSend {
-            Button(action: send) {
-                Image(systemName: "arrow.up").font(.system(size: 18, weight: .bold)).frame(width: 44, height: 44)
-            }
-            .buttonStyle(.glassProminent)
-            .buttonBorderShape(.circle)
-            .tint(kit.accent)
-            .glassEffectID("action", in: ns)
-            .contextMenu {
-                Button("Standard") { model.style = ""; send() }
-                Button("Kurz") { model.style = "short"; send() }
-                Button("Ausführlich") { model.style = "long"; send() }
-                Button("Ganz einfach") { model.style = "simple"; send() }
-            }
-            .accessibilityLabel("Senden")
+            Button(action: send) { CapsuleIcon(symbol: "arrow.up", filled: true) }
+                .buttonStyle(.plain)
+                .contextMenu {
+                    Button("Standard") { model.style = ""; send() }
+                    Button("Kurz") { model.style = "short"; send() }
+                    Button("Ausführlich") { model.style = "long"; send() }
+                    Button("Ganz einfach") { model.style = "simple"; send() }
+                }
+                .accessibilityLabel("Senden")
         } else {
             Button { Task { await dictation.toggle() } } label: {
-                Image(systemName: dictation.isRecording ? "waveform" : "mic.fill")
-                    .font(.system(size: 18, weight: .semibold))
-                    .frame(width: 44, height: 44)
+                CapsuleIcon(symbol: dictation.isRecording ? "waveform" : "mic", active: dictation.isRecording)
                     .symbolEffect(.variableColor.iterative, isActive: dictation.isRecording)
-                    .foregroundStyle(dictation.isRecording ? kit.accent : .primary)
             }
             .buttonStyle(.plain)
-            .strawGlass(in: Circle(), interactive: true)
-            .glassEffectID("action", in: ns)
             .accessibilityLabel(dictation.isRecording ? "Diktat beenden" : "Diktieren")
         }
-    }
-
-    private var toolsRow: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                toolButton("Foto", "photo.on.rectangle") { photoPickerShown = true }
-                if CameraPicker.available { toolButton("Kamera", "camera") { showCamera = true } }
-                toolButton("Datei", "paperclip") { showFiles = true }
-                toolButton("Neu", "square.and.pencil") { model.reset() }
-                Spacer(minLength: 0)
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(ChatMode.all.filter { !app.kidsMode || $0.kidsOK }) { m in modePill(m) }
-                }
-                .padding(.horizontal, 2)
-            }
-            .scrollClipDisabled()
-        }
-        .glassEffectID("tools", in: ns)
-    }
-
-    private func toolButton(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol).font(.subheadline.weight(.medium)).padding(.horizontal, 14).frame(height: 40)
-        }
-        .buttonStyle(.plain)
-        .strawGlass(in: Capsule(), interactive: true)
-    }
-
-    private func modePill(_ m: ChatMode) -> some View {
-        let locked = isLocked(m)
-        let active = model.mode == m.id
-        return Button {
-            if locked { app.showPaywall = true; return }
-            model.mode = m.id
-            expanded = false
-            focused = true
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: m.symbol)
-                Text(m.title)
-                if locked { Image(systemName: "lock.fill").font(.caption2) }
-            }
-            .font(.subheadline.weight(.semibold))
-            .padding(.horizontal, 12)
-            .frame(height: 34)
-            .foregroundStyle(active ? .white : .primary)
-        }
-        .buttonStyle(.plain)
-        .strawGlass(in: Capsule(), tint: active ? ModeColor.color(m.id) : ModeColor.color(m.id).opacity(0.18), interactive: true)
     }
 
     private var attachmentRow: some View {
@@ -218,7 +163,7 @@ struct Composer: View {
                     .strawGlass(in: Capsule())
                 }
                 if model.uploading > 0 {
-                    ProgressView().padding(.horizontal, 12).frame(height: 40).strawGlass(in: Capsule())
+                    ProgressView().padding(.horizontal, 12).frame(height: 36).strawGlass(in: Capsule())
                 }
             }
         }
@@ -238,7 +183,6 @@ struct Composer: View {
 
     private func send() {
         if dictation.isRecording { dictation.stop() }
-        expanded = false
         model.send(app: app)
     }
 
@@ -255,6 +199,42 @@ struct Composer: View {
         guard let data = try? Data(contentsOf: url) else { return }
         let type = UTType(filenameExtension: url.pathExtension)
         await model.attach(data: data, name: url.lastPathComponent, mime: type?.preferredMIMEType ?? "application/octet-stream")
+    }
+}
+
+/// Gemeinsame Hülle der Eingabeleisten (Chat und Agent): eine Glas-Kapsel, die bei mehreren Zeilen mitwächst.
+struct InputCapsule<Leading: View, Field: View, Trailing: View>: View {
+    var minHeight: CGFloat = 52
+    @ViewBuilder var leading: Leading
+    @ViewBuilder var field: Field
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 6) {
+            leading
+            field.frame(maxWidth: .infinity, alignment: .leading)
+            trailing
+        }
+        .padding(6)
+        .frame(minHeight: minHeight)
+        .strawGlass(in: RoundedRectangle(cornerRadius: minHeight / 2, style: .continuous))
+    }
+}
+
+/// Runder Knopf in der Eingabeleiste (40 pt): Umriss-Symbol oder gefüllter Senden-Knopf.
+struct CapsuleIcon: View {
+    @Environment(\.kit) private var kit
+    var symbol: String
+    var filled = false
+    var active = false
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 17, weight: filled ? .bold : .regular))
+            .foregroundStyle(filled ? .white : (active ? kit.accent : Brand.ink))
+            .frame(width: 40, height: 40)
+            .background(filled ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Color.clear), in: Circle())
+            .contentShape(Circle())
     }
 }
 
