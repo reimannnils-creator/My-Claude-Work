@@ -93,7 +93,7 @@ jobs:
               for s in "$@"; do
                 xcrun simctl terminate $DEV $BUNDLE 2>/dev/null || true
                 xcrun simctl launch $DEV $BUNDLE -SMDemo $s -SMDesign $d >/dev/null 2>&1 || { sleep 8; xcrun simctl launch $DEV $BUNDLE -SMDemo $s -SMDesign $d >/dev/null 2>&1 || echo "Start fehlgeschlagen: $d $s"; }
-                sleep 18
+                sleep 30
                 xcrun simctl io $DEV screenshot /tmp/shots/$PREFIX-$d-$s.png >/dev/null 2>&1 || true
               done
             done
