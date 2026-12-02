@@ -105,6 +105,7 @@ jobs:
           SCREENS="${{ github.event.inputs.screens || 'launch onboarding login chatempty chat agent agentdetail apps settings' }}"
           IPADSCREENS="${{ github.event.inputs.ipad || 'chat agent apps' }}"
           [ -n "$IPHONE" ] && [ -n "$SCREENS" ] && shoot $IPHONE iphone "brand" $SCREENS
+          [ "$IPADSCREENS" = "none" ] && IPADSCREENS=""
           [ -n "$IPAD" ] && [ -n "$IPADSCREENS" ] && shoot $IPAD ipad "brand" $IPADSCREENS
           python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
           /tmp/v/bin/python - <<'PY'

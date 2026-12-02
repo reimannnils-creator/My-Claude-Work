@@ -78,8 +78,8 @@ struct SettingsView: View {
                     Text(app.user?.name ?? "Gast").font(.headline.weight(.ultraLight))
                     Text(app.user?.email ?? "").font(.subheadline).foregroundStyle(kit.secondaryText)
                     Text(app.planLabel + (app.account?.unlimited == true ? " · unbegrenzt" : ""))
-                        .font(.caption.weight(.ultraLight)).foregroundStyle(kit.onAccent)
-                        .padding(.horizontal, 8).padding(.vertical, 3).background(kit.gradient, in: Capsule())
+                        .font(.caption.weight(.ultraLight)).foregroundStyle(Brand.magenta)
+                        .padding(.horizontal, 8).padding(.vertical, 3).background(Brand.blush.opacity(0.6), in: Capsule())
                 }
             }
             Button { showPaywall = true } label: { Label("Plan und Abo", systemImage: "crown") }

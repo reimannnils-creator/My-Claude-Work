@@ -180,11 +180,10 @@ struct AgentComposer: View {
                         if busy { ProgressView().tint(.white).controlSize(.small) }
                         Text("Starten").font(.subheadline.weight(.ultraLight))
                     }
-                    .foregroundStyle(.white)
+                    .foregroundStyle(canStart ? Color.white : Brand.ink3)
                     .padding(.horizontal, 16)
                     .frame(height: 44)
-                    .background(kit.gradient, in: Capsule())
-                    .opacity(canStart ? 1 : 0.35)
+                    .background(canStart ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.fill), in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .disabled(!canStart)

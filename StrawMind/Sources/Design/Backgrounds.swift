@@ -54,12 +54,13 @@ private struct GlowBlobs: View {
         var opacity: Double
     }
 
+    // Gelb links, Pink rechts, dazwischen nur sehr helle Töne – so entsteht beim Überblenden kein Orange.
     private let blobs: [Blob] = [
-        Blob(color: Brand.rose, x: 0.12, speed: 0.31, phase: 0.0, width: 0.75, opacity: 0.55),
-        Blob(color: Brand.yellow, x: 0.42, speed: 0.23, phase: 1.7, width: 0.70, opacity: 0.60),
-        Blob(color: Brand.hotPink, x: 0.80, speed: 0.27, phase: 3.1, width: 0.80, opacity: 0.50),
-        Blob(color: Brand.gold, x: 0.95, speed: 0.19, phase: 4.4, width: 0.55, opacity: 0.45),
-        Blob(color: Brand.candy, x: 0.55, speed: 0.35, phase: 5.2, width: 0.55, opacity: 0.35),
+        Blob(color: Brand.yellow, x: 0.05, speed: 0.23, phase: 1.7, width: 0.62, opacity: 0.50),
+        Blob(color: Brand.lightYellow, x: 0.30, speed: 0.31, phase: 0.0, width: 0.55, opacity: 0.70),
+        Blob(color: Brand.blush, x: 0.56, speed: 0.35, phase: 5.2, width: 0.55, opacity: 0.65),
+        Blob(color: Brand.rose, x: 0.80, speed: 0.27, phase: 3.1, width: 0.62, opacity: 0.55),
+        Blob(color: Brand.hotPink, x: 1.02, speed: 0.19, phase: 4.4, width: 0.55, opacity: 0.45),
     ]
 
     var body: some View {
@@ -68,7 +69,7 @@ private struct GlowBlobs: View {
             let h = geo.size.height
             ZStack {
                 ForEach(Array(blobs.enumerated()), id: \.offset) { _, b in
-                    let dx = sin(t * b.speed + b.phase) * 0.12
+                    let dx = sin(t * b.speed + b.phase) * 0.06
                     let breathe = 0.85 + 0.15 * sin(t * b.speed * 1.6 + b.phase * 2)
                     Ellipse()
                         .fill(b.color.opacity(min(1, b.opacity * intensity * breathe)))
