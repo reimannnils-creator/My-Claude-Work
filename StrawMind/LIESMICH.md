@@ -5,8 +5,10 @@
 | Bereich | Inhalt |
 |---|---|
 | App | SwiftUI für iOS/iPadOS 26, Liquid Glass, nur SF Symbols (Apple-Icons), keine Fremdbibliotheken |
-| Designs | 4 Vorschläge, in Einstellungen → Design umschaltbar: **Klassisch** (wie bisher, mit Glas), **Glas** (pures iOS), **Aurora** (dunkel, leuchtend), **Studio** (ruhig, Serifen) |
-| Tabs | Chat · Agent · Studio · Apps · Suche (iPad: Seitenleiste) |
+| Design | ein Design: weißer Grund, animierter Pink-Gelb-Schein von oben, M-Logo, nur die 19 Markenfarben plus Weiß/Schwarz (`Design/Design.swift` → `Brand`) |
+| Logo | `Design/BrandLogo.swift` – exakt aus `tools/Logo_deutlich_duenner.svg` erzeugt (`python3 tools/svg_logo_to_swift.py tools/Logo_deutlich_duenner.svg Sources/Design/BrandLogo.swift`) |
+| Start | Start-Animation: großes M-Logo unten fließt von links nach rechts ein |
+| Tabs | Chat · Agent · Apps · Einstellungen, Umriss-Symbole (iPad: Seitenleiste); Suche im Chat-Verlauf, Präsentationen/Medien in „Apps“ |
 | Agent | arbeitet wie Claude: Plan → Werkzeuge → Dateien → Ergebnis, läuft im Backend weiter (auch bei geschlossener App), Rückfragen, Pause/Weiter/Stopp, Live-Protokoll |
 | Backend | neue Base44-App **StrawMind Core** (`6b0efd9faf93924559f7a383`), https://straw-mind-core-59f7a383.base44.app – die alte App „Strawbyte“ ist unverändert |
 
@@ -24,11 +26,11 @@
 
 ### Automatisch (GitHub Actions)
 - Jeder Push auf `claude/strawmind-native` baut die App (`.github/workflows/strawmind-build.yml`).
-- `[shots]` in der Commit-Nachricht: zusätzlich Bildschirmfotos aller 4 Designs (Artefakt `strawmind-build`).
+- `[shots]` in der Commit-Nachricht oder manueller Start: zusätzlich Simulator-Bildschirmfotos (Artefakt `strawmind-build`).
 
 ## Demo-Modus (für Bildschirmfotos)
-Startargumente: `-SMDemo <bildschirm> -SMDesign <classic|glass|aurora|studio> [-SMTheme <strawmind|ocean|mono>]`
-Bildschirme: `onboarding login chat agent agentdetail studio apps search settings designs`
+Startargument: `-SMDemo <bildschirm>`
+Bildschirme: `launch onboarding login chatempty chat agent agentdetail apps settings`
 
 ## Vor dem App-Store-Upload erledigen
 1. **Impressum:** echte ladungsfähige Anschrift eintragen – Admin-Bereich → Prompts, Modelle, Rechtliches → Impressum (überschreibt den Platzhalter).
@@ -42,12 +44,12 @@ Bildschirme: `onboarding login chat agent agentdetail studio apps search setting
 StrawMind/
 ├── project.yml              XcodeGen-Projekt (iOS 26, Info.plist-Texte)
 ├── Playgrounds/Package.swift   Paket für Swift Playgrounds
-├── tools/make_icon.py       erzeugt das App-Icon (hell + dunkel)
+├── tools/svg_logo_to_swift.py   wandelt das Logo-SVG in SwiftUI-Code um
 ├── tools/make_swiftpm.sh    baut StrawMind.swiftpm(.zip)
 └── Sources/
     ├── App/        Start, Tabs, AppModel
     ├── Core/       API (Base44-Backend), Anmeldung, Modelle, Dienste, Demo-Daten
-    ├── Design/     4 Designs, Glas-Bausteine, Markdown
+    ├── Design/     Markenfarben, Logo, Schein, Glas-Bausteine, Markdown
     └── Features/   Chat, Agent, Studio, Apps, Suche, Einstellungen, Abo, Admin, Einführung
 ```
 

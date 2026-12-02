@@ -6,6 +6,13 @@ on:
     branches: [ claude/strawmind-native ]
     paths: [ 'StrawMind/**', '.github/workflows/strawmind-build.yml' ]
   workflow_dispatch:
+    inputs:
+      screens:
+        description: iPhone-Bildschirme
+        default: launch onboarding login chatempty chat agent agentdetail apps settings
+      ipad:
+        description: iPad-Bildschirme
+        default: chat agent apps
 env:
   BUNDLE: com.nilsreimann.strawmind
 jobs:
@@ -80,13 +87,13 @@ jobs:
             xcrun simctl install $DEV "$APP" || return 0
             # Aufwärmen: der erste Start auf dem Intel-Simulator braucht lange
             xcrun simctl launch $DEV $BUNDLE -SMDemo chat >/dev/null 2>&1 || true
-            sleep 40
+            sleep 60
             xcrun simctl terminate $DEV $BUNDLE 2>/dev/null || true
             for d in $DESIGNS; do
               for s in "$@"; do
                 xcrun simctl terminate $DEV $BUNDLE 2>/dev/null || true
                 xcrun simctl launch $DEV $BUNDLE -SMDemo $s -SMDesign $d >/dev/null 2>&1 || { sleep 8; xcrun simctl launch $DEV $BUNDLE -SMDemo $s -SMDesign $d >/dev/null 2>&1 || echo "Start fehlgeschlagen: $d $s"; }
-                sleep 11
+                sleep 18
                 xcrun simctl io $DEV screenshot /tmp/shots/$PREFIX-$d-$s.png >/dev/null 2>&1 || true
               done
             done
@@ -95,8 +102,10 @@ jobs:
           xcrun simctl list devices available | grep -E "iPhone|iPad" | head -30
           IPHONE=$(pick "iPhone 17 Pro" "iPhone 17" "iPhone 16 Pro" "iPhone 16"); echo "iPhone: $IPHONE"
           IPAD=$(pick "iPad Pro 13-inch (M5)" "iPad Pro 13-inch (M4)" "iPad Air 13-inch (M3)" "iPad Air 13-inch (M2)"); echo "iPad: $IPAD"
-          [ -n "$IPHONE" ] && shoot $IPHONE iphone "brand" launch onboarding login chatempty chat agent agentdetail apps settings
-          [ -n "$IPAD" ] && shoot $IPAD ipad "brand" chat agent apps
+          SCREENS="${{ github.event.inputs.screens || 'launch onboarding login chatempty chat agent agentdetail apps settings' }}"
+          IPADSCREENS="${{ github.event.inputs.ipad || 'chat agent apps' }}"
+          [ -n "$IPHONE" ] && [ -n "$SCREENS" ] && shoot $IPHONE iphone "brand" $SCREENS
+          [ -n "$IPAD" ] && [ -n "$IPADSCREENS" ] && shoot $IPAD ipad "brand" $IPADSCREENS
           python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow
           /tmp/v/bin/python - <<'PY'
           import glob
