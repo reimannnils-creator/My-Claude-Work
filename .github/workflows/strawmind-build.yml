@@ -49,7 +49,7 @@ jobs:
           xcodebuild build -scheme StrawMind -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/ddpg \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/swiftpm.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | head -60
       - name: Screenshots
-        if: success() && contains(github.event.head_commit.message, '[shots]')
+        if: success() && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]'))
         shell: bash {0}
         run: |
           APP=$(find /tmp/dd/Build/Products -name "StrawMind.app" -maxdepth 3 | head -1); echo "APP=$APP"
