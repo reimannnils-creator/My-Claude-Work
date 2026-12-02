@@ -1,0 +1,238 @@
+{
+ "id": "2026-12-04_mood-soup",
+ "topic": "town-rule: soup tastes like the mood of the cook",
+ "title": "In This Town, Soup Tastes Like The Mood Of Whoever Cooked It",
+ "description": "In This Town, soup tastes exactly like the mood of whoever cooked it. Grandpa was having a very bad day. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 45,
+  "level": 0.23
+ },
+ "world": {
+  "location": "kitchen",
+  "time": "day",
+  "weather": "clear",
+  "seed": 55
+ },
+ "hook_text": "IN THIS TOWN...\nSOUP TASTES LIKE MOODS",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.2,
+    -3.4
+   ],
+   "yaw": 0.3
+  },
+  "grandpa": {
+   "preset": "grandpa",
+   "name": "grandpa",
+   "face": "angry",
+   "at": [
+    2.8,
+    -3.4
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, soup tastes exactly like the mood of whoever cooked it.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "Grandpa made soup. He had just lost at chess. To a squirrel.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "grandpa"
+    ],
+    "az": 0,
+    "dist": 9
+   },
+   "do": [
+    {
+     "who": "grandpa",
+     "at": 0.2,
+     "face": "angry"
+    },
+    {
+     "who": "grandpa",
+     "at": 0.4,
+     "anim": "point",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 1.6
+    }
+   ]
+  },
+  {
+   "say": "I took one sip. It tasted like a thunderstorm in a bowl.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "shock"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "anim": "shock",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "boom",
+     "at": 0.6
+    }
+   ],
+   "fx": [
+    {
+     "name": "shake",
+     "at": 0.6,
+     "dur": 0.4,
+     "amp": 0.3
+    }
+   ]
+  },
+  {
+   "say": "So I told him a joke. He laughed. Just a little.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "grandpa"
+    ],
+    "az": 0,
+    "dist": 9
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "talk",
+     "dur": 1.6
+    },
+    {
+     "who": "grandpa",
+     "at": 1.4,
+     "face": "smirk"
+    },
+    {
+     "who": "grandpa",
+     "at": 2.0,
+     "face": "laugh"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 2.0
+    }
+   ]
+  },
+  {
+   "say": "Second sip. Sunshine, warm bread, and a hug.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "emote": "<3"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "sparkle",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "In This Town, you can fix the soup by fixing the cook.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "wink"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "thumbs",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.4
+  }
+ ]
+}
