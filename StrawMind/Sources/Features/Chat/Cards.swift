@@ -53,9 +53,9 @@ struct CardFrame<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             HStack(spacing: 10) {
-                Image(systemName: symbol).font(.headline).foregroundStyle(kit.accent).frame(width: 24)
+                Image(systemName: symbol).font(.headline.weight(.ultraLight)).foregroundStyle(kit.accent).frame(width: 24)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(2)
+                    Text(title).font(.subheadline.weight(.ultraLight)).lineLimit(2)
                     if let subtitle { Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                 }
                 Spacer(minLength: 0)
@@ -101,7 +101,7 @@ struct ImageCard: View {
             ZStack(alignment: .topTrailing) {
                 Color.black.ignoresSafeArea()
                 RemoteImage(url: url, contentMode: .fit)
-                Button { fullscreen = false } label: { Image(systemName: "xmark").font(.headline).frame(width: 44, height: 44) }
+                Button { fullscreen = false } label: { Image(systemName: "xmark").font(.headline.weight(.ultraLight)).frame(width: 44, height: 44) }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
                     .padding()
@@ -250,7 +250,7 @@ struct TimerCard: View {
         CardFrame(symbol: kind == "alarm" ? "alarm" : kind == "stopwatch" ? "stopwatch" : "timer", title: card["label"].string ?? "Timer", subtitle: kind == "alarm" ? "Wecker um \(card["time"].string ?? "")" : nil) {
             TimelineView(.periodic(from: .now, by: 0.5)) { ctx in
                 Text(display(now: ctx.date, kind: kind))
-                    .font(.system(size: 44, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(.system(size: 44, weight: .ultraLight, design: .rounded).monospacedDigit())
                     .contentTransition(.numericText())
             }
             HStack {
@@ -347,7 +347,7 @@ struct ChartCard: View {
                         .foregroundStyle(by: .value("Reihe", p.series))
                 }
             }
-            .chartForegroundStyleScale(range: [Brand.magenta, Brand.orange, Brand.rose, Brand.gold, Brand.berry, Brand.peach])
+            .chartForegroundStyleScale(range: [Brand.magenta, Brand.gold, Brand.rose, Brand.berry, Brand.candy, Brand.yellow])
             .frame(height: 220)
         }
     }
@@ -384,7 +384,7 @@ struct WeatherCard: View {
         CardFrame(symbol: weather.map { WeatherService.symbol($0.code) } ?? "cloud.sun", title: weather?.place ?? city, subtitle: weather.map { WeatherService.text($0.code) }) {
             if let w = weather {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("\(Int(w.temperature.rounded()))°").font(.system(size: 48, weight: .semibold, design: .rounded))
+                    Text("\(Int(w.temperature.rounded()))°").font(.system(size: 48, weight: .ultraLight, design: .rounded))
                     Text("Wind \(Int(w.wind.rounded())) km/h").font(.subheadline).foregroundStyle(.secondary)
                 }
                 HStack(spacing: 0) {
@@ -392,7 +392,7 @@ struct WeatherCard: View {
                         VStack(spacing: 4) {
                             Text(dayName(d.date)).font(.caption2).foregroundStyle(.secondary)
                             Image(systemName: WeatherService.symbol(d.code)).symbolRenderingMode(.multicolor)
-                            Text("\(Int(d.max.rounded()))°").font(.caption.weight(.semibold))
+                            Text("\(Int(d.max.rounded()))°").font(.caption.weight(.ultraLight))
                         }
                         .frame(maxWidth: .infinity)
                     }
@@ -509,7 +509,7 @@ struct SourcesCard: View {
                     if let u = URL(string: s["url"].string ?? "") {
                         Link(destination: u) {
                             HStack(spacing: 8) {
-                                Text("\(i + 1)").font(.caption2.weight(.bold)).frame(width: 18, height: 18).background(Brand.line, in: Circle())
+                                Text("\(i + 1)").font(.caption2.weight(.ultraLight)).frame(width: 18, height: 18).background(Brand.line, in: Circle())
                                 Text(s["title"].string ?? u.host() ?? "Quelle").font(.callout).lineLimit(1)
                             }
                         }

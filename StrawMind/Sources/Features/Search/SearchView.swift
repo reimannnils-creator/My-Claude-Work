@@ -27,7 +27,7 @@ struct SearchView: View {
                             HStack(spacing: 8) {
                                 ForEach(kinds, id: \.0) { k in
                                     Button { withAnimation(.snappy) { kind = k.0 } } label: {
-                                        Label(k.1, systemImage: k.2).font(.subheadline.weight(.medium))
+                                        Label(k.1, systemImage: k.2).font(.subheadline.weight(.ultraLight))
                                             .padding(.horizontal, 12).padding(.vertical, 7)
                                             .foregroundStyle(kind == k.0 ? kit.onAccent : .primary)
                                             .background(kind == k.0 ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.fill), in: Capsule())
@@ -98,7 +98,6 @@ struct SearchView: View {
     private func highlighted(_ text: String) -> AttributedString {
         var a = AttributedString(text)
         if let r = a.range(of: query, options: .caseInsensitive) {
-            a[r].inlinePresentationIntent = .stronglyEmphasized
             a[r].foregroundColor = kit.accent
         }
         return a

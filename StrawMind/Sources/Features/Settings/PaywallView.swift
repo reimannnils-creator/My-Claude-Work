@@ -112,7 +112,7 @@ struct PaywallView: View {
     }
 
     private let plans: [PlanInfo] = [
-        PlanInfo(id: "plus", title: "Plus", symbol: "star.fill", colors: [Brand.gold, Brand.orange],
+        PlanInfo(id: "plus", title: "Plus", symbol: "star.fill", colors: [Brand.gold, Brand.rose],
                  points: ["400 Nachrichten pro Tag", "20 Bilder pro Tag", "Sprachausgabe", "3 Agenten gleichzeitig", "Umfragen und 5 Apps", "1 GB Cloud"]),
         PlanInfo(id: "pro", title: "Pro", symbol: "crown.fill", colors: [Brand.hotPink, Brand.magenta],
                  points: ["1.500 Nachrichten pro Tag", "Stärkstes Modell", "10 Videos im Monat", "Musik", "10 Agenten gleichzeitig, 2.000 Schritte pro Aufgabe", "5 GB Cloud"]),
@@ -128,7 +128,7 @@ struct PaywallView: View {
                     VStack(spacing: Space.l) {
                         VStack(spacing: Space.s) {
                             StrawLogo(size: 64)
-                            Text("Mehr StrawMind").font(.largeTitle.weight(.bold)).fontDesign(kit.titleDesign)
+                            Text("Mehr StrawMind").font(.largeTitle.weight(.ultraLight)).fontDesign(kit.titleDesign)
                             Text("Aktuell: \(app.planLabel)").font(.subheadline).foregroundStyle(kit.secondaryText)
                         }
                         .padding(.top, Space.m)
@@ -185,13 +185,13 @@ struct PaywallView: View {
             HStack {
                 SymbolTile(symbol: plan.symbol, colors: plan.colors, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(plan.title).font(.title3.weight(.bold)).fontDesign(kit.titleDesign)
+                    Text(plan.title).font(.title3.weight(.ultraLight)).fontDesign(kit.titleDesign)
                     if let product {
                         Text("\(product.displayPrice) / \(yearly ? "Jahr" : "Monat")").font(.subheadline).foregroundStyle(kit.secondaryText)
                     }
                 }
                 Spacer()
-                if current { Text("Aktiv").font(.caption.weight(.bold)).padding(.horizontal, 10).padding(.vertical, 4).background(Brand.blush.opacity(0.6), in: Capsule()) }
+                if current { Text("Aktiv").font(.caption.weight(.ultraLight)).padding(.horizontal, 10).padding(.vertical, 4).background(Brand.blush.opacity(0.6), in: Capsule()) }
             }
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(plan.points, id: \.self) { p in

@@ -148,14 +148,14 @@ struct WelcomeBlock: View {
                     .frame(width: 168)
                 if let badge {
                     Text(badge)
-                        .font(.system(size: 30, weight: .bold))
-                        .foregroundStyle(LinearGradient(colors: [Brand.orange, Brand.hotPink, Brand.magenta], startPoint: .leading, endPoint: .trailing))
+                        .font(.system(size: 30, weight: .ultraLight))
+                        .foregroundStyle(LinearGradient(colors: [Brand.hotPink, Brand.magenta], startPoint: .leading, endPoint: .trailing))
                         .padding(.top, 2)
                 }
             }
             .padding(.bottom, Space.s)
             Text(title)
-                .font(.title2.weight(.semibold))
+                .font(.title2.weight(.ultraLight))
                 .multilineTextAlignment(.center)
             Text(subtitle)
                 .font(.body)
@@ -282,7 +282,7 @@ struct HistoryList: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
                 if c.pinned == true { Image(systemName: "pin.fill").font(.caption2).foregroundStyle(kit.accent) }
-                Text(c.displayTitle).font(.body.weight(.medium)).lineLimit(1)
+                Text(c.displayTitle).font(.body.weight(.ultraLight)).lineLimit(1)
             }
             if let p = c.summary ?? c.last_preview, !p.isEmpty {
                 Text(p).font(.caption).foregroundStyle(.secondary).lineLimit(2)
@@ -312,7 +312,7 @@ struct HistoryList: View {
     private func pill(_ title: String, symbol: String, id: String?) -> some View {
         Button { withAnimation(.snappy) { project = id } } label: {
             Label(title, systemImage: symbol)
-                .font(.subheadline.weight(.medium))
+                .font(.subheadline.weight(.ultraLight))
                 .padding(.horizontal, 12).padding(.vertical, 7)
                 .foregroundStyle(project == id ? kit.onAccent : .primary)
                 .background(project == id ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.fill), in: Capsule())

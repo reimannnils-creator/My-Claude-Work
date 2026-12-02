@@ -95,7 +95,7 @@ struct LoginView: View {
                 .controlSize(.large)
 
                 Button("Neues Konto erstellen") { mode = .register }
-                    .font(.subheadline.weight(.semibold))
+                    .font(.subheadline.weight(.ultraLight))
                     .padding(.top, Space.s)
             }
         }
@@ -141,7 +141,7 @@ struct LoginView: View {
             TextField("123456", text: $code)
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
-                .font(.system(size: 34, weight: .semibold, design: .monospaced))
+                .font(.system(size: 34, weight: .ultraLight, design: .monospaced))
                 .multilineTextAlignment(.center)
                 .padding(.vertical, Space.m)
                 .strawGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous))

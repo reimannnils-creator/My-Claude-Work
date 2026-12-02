@@ -66,7 +66,7 @@ struct AppsHomeView: View {
                             VStack(spacing: Space.s) {
                                 GlassAppTile(symbol: a.symbol, colors: Brand.tileSets[(i + offset * 3) % Brand.tileSets.count])
                                 Text(a.title)
-                                    .font(.caption.weight(.medium))
+                                    .font(.caption.weight(.ultraLight))
                                     .foregroundStyle(Brand.ink)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.center)
@@ -110,7 +110,7 @@ struct GlassAppTile: View {
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: size * 0.4, weight: .regular))
+            .font(.system(size: size * 0.4, weight: .ultraLight))
             .foregroundStyle(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
             .frame(width: size, height: size)
             .strawGlass(in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous), tint: colors.first?.opacity(0.10), interactive: true)

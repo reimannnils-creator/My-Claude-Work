@@ -159,9 +159,9 @@ struct AgentComposer: View {
                             HStack(spacing: 4) {
                                 Image(systemName: k.2)
                                 Text(k.1)
-                                Image(systemName: "xmark").font(.caption2.weight(.bold))
+                                Image(systemName: "xmark").font(.caption2.weight(.light))
                             }
-                            .font(.caption.weight(.semibold))
+                            .font(.caption.weight(.ultraLight))
                             .padding(.horizontal, 9).padding(.vertical, 6)
                             .foregroundStyle(kit.accent)
                             .background(kit.accent.opacity(0.10), in: Capsule())
@@ -178,7 +178,7 @@ struct AgentComposer: View {
                 Button(action: start) {
                     HStack(spacing: 6) {
                         if busy { ProgressView().tint(.white).controlSize(.small) }
-                        Text("Starten").font(.subheadline.weight(.semibold))
+                        Text("Starten").font(.subheadline.weight(.ultraLight))
                     }
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16)
@@ -224,7 +224,7 @@ struct AgentRow: View {
             HStack(alignment: .top) {
                 Image(systemName: kindSymbol).foregroundStyle(kit.accent).frame(width: 22)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(task.displayTitle).font(.headline).lineLimit(2)
+                    Text(task.displayTitle).font(.headline.weight(.ultraLight)).lineLimit(2)
                     Text(subtitle).font(.subheadline).foregroundStyle(kit.secondaryText).lineLimit(2)
                 }
                 Spacer(minLength: 8)
@@ -271,10 +271,10 @@ struct AgentExplainer: View {
             SectionLabel(text: "So arbeitet der Agent")
             ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
                 HStack(alignment: .top, spacing: Space.m) {
-                    Text("\(i + 1)").font(.subheadline.weight(.bold)).foregroundStyle(kit.onAccent)
+                    Text("\(i + 1)").font(.subheadline.weight(.ultraLight)).foregroundStyle(kit.onAccent)
                         .frame(width: 28, height: 28).background(kit.gradient, in: Circle())
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(s.0).font(.headline)
+                        Text(s.0).font(.headline.weight(.ultraLight))
                         Text(s.1).font(.subheadline).foregroundStyle(kit.secondaryText)
                     }
                 }

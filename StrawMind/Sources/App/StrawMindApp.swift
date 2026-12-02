@@ -4,6 +4,18 @@ import SwiftUI
 struct StrawMindApp: App {
     @State private var app = AppModel()
 
+    init() {
+        // Nur Ultralight-Schrift – auch in den UIKit-Teilen (Navigationstitel, Segmente, Tab-Leiste).
+        let nav = UINavigationBar.appearance()
+        nav.largeTitleTextAttributes = [.font: UIFont.systemFont(ofSize: 34, weight: .ultraLight)]
+        nav.titleTextAttributes = [.font: UIFont.systemFont(ofSize: 17, weight: .ultraLight)]
+        let seg = UISegmentedControl.appearance()
+        seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: 13, weight: .ultraLight)], for: .normal)
+        seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: 13, weight: .ultraLight)], for: .selected)
+        UITabBarItem.appearance().setTitleTextAttributes([.font: UIFont.systemFont(ofSize: 10, weight: .ultraLight)], for: .normal)
+        UITabBarItem.appearance().setTitleTextAttributes([.font: UIFont.systemFont(ofSize: 10, weight: .ultraLight)], for: .selected)
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
@@ -30,6 +42,7 @@ struct RootView: View {
             }
         }
         .environment(\.kit, .brand)
+        .fontWeight(.ultraLight)
         .tint(Brand.magenta)
         .preferredColorScheme(.light)
         .task {
@@ -184,7 +197,7 @@ struct RunningAgentAccessory: View {
                     .foregroundStyle(kit.accent)
                     .symbolEffect(.pulse, isActive: task.state.isWorking)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(task.displayTitle).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(task.displayTitle).font(.subheadline.weight(.ultraLight)).lineLimit(1)
                     Text(task.state == .waiting ? "Hat eine Frage an dich" : (task.todos?.first(where: \.isActive)?.text ?? task.state.label))
                         .font(.caption).foregroundStyle(kit.secondaryText).lineLimit(1)
                 }

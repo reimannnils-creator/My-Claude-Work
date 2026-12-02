@@ -127,7 +127,7 @@ struct ToolChips: View {
                         }
                         Text(t.label)
                     }
-                    .font(.caption.weight(.medium))
+                    .font(.caption.weight(.ultraLight))
                     .padding(.horizontal, 10).padding(.vertical, 5)
                     .background(Brand.fill, in: Capsule())
                 }

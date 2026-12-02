@@ -68,7 +68,7 @@ struct AdminUsersView: View {
             let u = items[i]
             NavigationLink { AdminUserDetail(id: u["id"].string ?? "") } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(u["full_name"].string ?? u["email"].string ?? "").font(.subheadline.weight(.semibold))
+                    Text(u["full_name"].string ?? u["email"].string ?? "").font(.subheadline.weight(.ultraLight))
                     Text("\(u["email"].string ?? "") · \((u["account"]["plan"].string ?? "free").uppercased())\(u["role"].string == "admin" ? " · Admin" : "")\(u["account"]["banned"].bool == true ? " · gesperrt" : "")")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -149,7 +149,7 @@ struct AdminCodesView: View {
                 let c = items[i]
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
-                        Text(c["code"].string ?? "").font(.body.monospaced().weight(.semibold))
+                        Text(c["code"].string ?? "").font(.body.monospaced().weight(.ultraLight))
                         if c["active"].bool == false { Text("inaktiv").font(.caption2).foregroundStyle(Brand.berry) }
                     }
                     Text(c["kind"].string == "credits" ? "\(c["image_credits"].int ?? 0) Bilder, \(c["video_credits"].int ?? 0) Videos" : "\((c["plan"].string ?? "plus").uppercased()) · \(c["months"].int ?? 0) Monate")
@@ -277,7 +277,7 @@ struct AdminSettingsView: View {
                     NavigationLink {
                         AdminTextEditor(key: "prompt.\(k)", initial: settings["prompt.\(k)"]?.string ?? defaults["prompts"][k].string ?? "", isDefault: settings["prompt.\(k)"] == nil)
                     } label: {
-                        HStack { Text(k); Spacer(); if settings["prompt.\(k)"] != nil { Text("angepasst").font(.caption).foregroundStyle(Brand.orange) } }
+                        HStack { Text(k); Spacer(); if settings["prompt.\(k)"] != nil { Text("angepasst").font(.caption).foregroundStyle(Brand.magenta) } }
                     }
                 }
             }
@@ -343,7 +343,7 @@ struct AdminReportsView: View {
         List(items.indices, id: \.self) { i in
             let r = items[i]
             VStack(alignment: .leading, spacing: 4) {
-                Text(r["kind"].string ?? "Meldung").font(.subheadline.weight(.semibold))
+                Text(r["kind"].string ?? "Meldung").font(.subheadline.weight(.ultraLight))
                 Text(r["reason"].string ?? "").font(.caption)
                 Text("\(r["status"].string ?? "") · \(ISO.relative(r["created_date"].string))").font(.caption2).foregroundStyle(.secondary)
             }
@@ -364,7 +364,7 @@ struct AdminAgentsView: View {
         List(items.indices, id: \.self) { i in
             let t = items[i]
             VStack(alignment: .leading, spacing: 2) {
-                Text(t["title"].string ?? t["goal"].string ?? "Aufgabe").font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(t["title"].string ?? t["goal"].string ?? "Aufgabe").font(.subheadline.weight(.ultraLight)).lineLimit(1)
                 Text("\(t["status"].string ?? "") · \(t["step_count"].int ?? 0) Schritte · \(ISO.relative(t["updated_date"].string))").font(.caption).foregroundStyle(.secondary)
                 if let e = t["last_error"].string, !e.isEmpty { Text(e).font(.caption2).foregroundStyle(Brand.berry).lineLimit(2) }
             }

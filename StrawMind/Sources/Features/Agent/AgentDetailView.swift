@@ -82,7 +82,7 @@ struct AgentDetailView: View {
             if (task.todos ?? []).count > 0 {
                 ProgressView(value: task.progressFraction).tint(kit.accent)
                 if let current = task.todos?.first(where: \.isActive) {
-                    Label(current.text, systemImage: "arrow.turn.down.right").font(.subheadline.weight(.medium))
+                    Label(current.text, systemImage: "arrow.turn.down.right").font(.subheadline.weight(.ultraLight))
                 }
             }
             if task.state.isWorking {
@@ -98,7 +98,7 @@ struct AgentDetailView: View {
 
     private func pausedCard(_ text: String) -> some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            Label("Pausiert", systemImage: "pause.circle.fill").font(.headline)
+            Label("Pausiert", systemImage: "pause.circle.fill").font(.headline.weight(.ultraLight))
             Text(text).font(.subheadline).foregroundStyle(kit.secondaryText)
             HStack {
                 Button("Fortsetzen") { Task { await model.control("resume") } }.buttonStyle(.glassProminent).tint(kit.accent)
@@ -149,7 +149,7 @@ struct AgentDetailView: View {
                     HStack(spacing: Space.m) {
                         Image(systemName: f.symbol).frame(width: 26).foregroundStyle(kit.accent)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(f.path).font(.body.weight(.medium)).lineLimit(1)
+                            Text(f.path).font(.body.weight(.ultraLight)).lineLimit(1)
                             Text("\(FileKind.size(f.size)) · Version \(f.version ?? 1) · \(ISO.relative(f.updated_date))").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
@@ -247,7 +247,7 @@ struct EventRow: View {
         HStack(alignment: .top, spacing: Space.m) {
             VStack(spacing: 0) {
                 Image(systemName: symbol)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 13, weight: .ultraLight))
                     .foregroundStyle(color == .primary ? kit.onAccent : .white)
                     .frame(width: 28, height: 28)
                     .background(color == .primary ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(color), in: Circle())
@@ -257,7 +257,7 @@ struct EventRow: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(event.title ?? "").font(event.kind == "thought" ? .body : .subheadline.weight(.semibold))
+                    Text(event.title ?? "").font(event.kind == "thought" ? .body : .subheadline.weight(.ultraLight))
                         .lineLimit(expanded ? nil : 3)
                     Spacer(minLength: 6)
                     Text(time).font(.caption2).foregroundStyle(.tertiary)
@@ -271,7 +271,7 @@ struct EventRow: View {
                         }
                     }
                     Button(expanded ? "Weniger" : "Details") { withAnimation(.snappy) { expanded.toggle() } }
-                        .font(.caption.weight(.semibold))
+                        .font(.caption.weight(.ultraLight))
                         .buttonStyle(.borderless)
                 }
             }
@@ -320,7 +320,7 @@ struct EventRow: View {
         switch event.kind {
         case "result": return Brand.hotPink
         case "error": return Brand.berry
-        case "question": return Brand.orange
+        case "question": return Brand.fuchsia
         case "user": return Brand.ink
         case "done": return Brand.hotPink
         case "status": return Brand.ink3
@@ -338,7 +338,7 @@ struct QuestionCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
-            Label("Der Agent fragt", systemImage: "questionmark.bubble.fill").font(.headline).foregroundStyle(Brand.orange)
+            Label("Der Agent fragt", systemImage: "questionmark.bubble.fill").font(.headline.weight(.ultraLight)).foregroundStyle(Brand.magenta)
             Text(question.question ?? "").font(.body)
             if let options = question.options, !options.isEmpty {
                 GlassEffectContainer(spacing: 8) {
@@ -377,7 +377,7 @@ struct DeliverableRow: View {
                 Image(systemName: item.presentation_id != nil ? "rectangle.on.rectangle" : FileKind.symbol(for: item.name))
                     .font(.title2).foregroundStyle(kit.accent).frame(width: 34)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.name).font(.headline).lineLimit(1)
+                    Text(item.name).font(.headline.weight(.ultraLight)).lineLimit(1)
                     Text(item.slides.map { "\($0) Folien" } ?? FileKind.size(item.size)).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()

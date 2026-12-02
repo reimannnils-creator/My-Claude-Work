@@ -29,9 +29,9 @@ struct SunAppView: View {
                     }
                     if let w = weather {
                         VStack(spacing: Space.s) {
-                            Text(w.place).font(.title2.weight(.semibold)).fontDesign(kit.titleDesign)
+                            Text(w.place).font(.title2.weight(.ultraLight)).fontDesign(kit.titleDesign)
                             Image(systemName: WeatherService.symbol(w.code)).symbolRenderingMode(.multicolor).font(.system(size: 76))
-                            Text("\(Int(w.temperature.rounded()))°").font(.system(size: 84, weight: .thin, design: .rounded))
+                            Text("\(Int(w.temperature.rounded()))°").font(.system(size: 84, weight: .ultraLight, design: .rounded))
                             Text("\(WeatherService.text(w.code)) · Wind \(Int(w.wind.rounded())) km/h").foregroundStyle(kit.secondaryText)
                         }
                         .padding(.vertical, Space.l)
@@ -175,11 +175,11 @@ struct QRAppView: View {
                         ForEach(links) { l in
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(l.label ?? l.target_url).font(.subheadline.weight(.medium)).lineLimit(1)
+                                    Text(l.label ?? l.target_url).font(.subheadline.weight(.ultraLight)).lineLimit(1)
                                     Text(l.target_url).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                                 }
                                 Spacer()
-                                Text("\(l.scans ?? 0)").font(.title3.weight(.semibold).monospacedDigit())
+                                Text("\(l.scans ?? 0)").font(.title3.weight(.ultraLight).monospacedDigit())
                                 Image(systemName: "eye").foregroundStyle(.secondary)
                             }
                             .strawCard(padding: 12)
@@ -276,7 +276,7 @@ struct ConverterAppView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.l) {
                     VStack(alignment: .leading, spacing: Space.m) {
-                        Label("Bilder umwandeln", systemImage: "photo.on.rectangle.angled").font(.headline)
+                        Label("Bilder umwandeln", systemImage: "photo.on.rectangle.angled").font(.headline.weight(.ultraLight))
                         PhotosPicker(selection: $items, maxSelectionCount: 30, matching: .images) {
                             Label(images.isEmpty ? "Bilder auswählen" : "\(images.count) Bilder ausgewählt", systemImage: "plus")
                         }
@@ -290,7 +290,7 @@ struct ConverterAppView: View {
                     .strawCard()
 
                     VStack(alignment: .leading, spacing: Space.m) {
-                        Label("PDF in Bilder zerlegen", systemImage: "doc.on.doc").font(.headline)
+                        Label("PDF in Bilder zerlegen", systemImage: "doc.on.doc").font(.headline.weight(.ultraLight))
                         Button("PDF wählen") { pdfImport = true }.buttonStyle(.glass)
                     }
                     .strawCard()

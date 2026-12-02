@@ -121,9 +121,18 @@ enum MarkdownParser {
         return MDListItem(text: String(t[r.upperBound...]), checked: nil, level: indent(s))
     }
 
+    /// Inline-Markdown. Fett wird nicht fett gesetzt (die App nutzt nur Ultralight),
+    /// sondern in Magenta hervorgehoben.
     static func inline(_ s: String) -> AttributedString {
         let opts = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace, failurePolicy: .returnPartiallyParsedIfPossible)
-        return (try? AttributedString(markdown: s, options: opts)) ?? AttributedString(s)
+        var a = (try? AttributedString(markdown: s, options: opts)) ?? AttributedString(s)
+        for run in a.runs {
+            guard var intent = run.inlinePresentationIntent, intent.contains(.stronglyEmphasized) else { continue }
+            intent.remove(.stronglyEmphasized)
+            a[run.range].inlinePresentationIntent = intent.isEmpty ? nil : intent
+            a[run.range].foregroundColor = Brand.magenta
+        }
+        return a
     }
 }
 
@@ -147,7 +156,7 @@ struct MarkdownView: View {
         switch block {
         case .heading(let level, let t):
             Text(MarkdownParser.inline(t))
-                .font(level == 1 ? .title2.weight(.bold) : level == 2 ? .title3.weight(.semibold) : .headline)
+                .font(level == 1 ? .title2.weight(.ultraLight) : level == 2 ? .title3.weight(.ultraLight) : .headline)
                 .fontDesign(kit.titleDesign)
                 .padding(.top, compact ? 0 : 4)
         case .paragraph(let t):
@@ -201,7 +210,7 @@ struct CodeBlockView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(lang.isEmpty ? "Code" : lang).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text(lang.isEmpty ? "Code" : lang).font(.caption.weight(.ultraLight)).foregroundStyle(.secondary)
                 Spacer()
                 Button {
                     UIPasteboard.general.string = code
@@ -209,11 +218,11 @@ struct CodeBlockView: View {
                     Task { try? await Task.sleep(for: .seconds(1.5)); copied = false }
                 } label: {
                     Label(copied ? "Kopiert" : "Kopieren", systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .font(.caption.weight(.semibold))
+                        .font(.caption.weight(.ultraLight))
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(.borderless)
-                ShareLink(item: code) { Image(systemName: "square.and.arrow.up").font(.caption.weight(.semibold)) }
+                ShareLink(item: code) { Image(systemName: "square.and.arrow.up").font(.caption.weight(.light)) }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -242,7 +251,7 @@ struct TableBlockView: View {
                     GridRow {
                         ForEach(0..<cols, id: \.self) { c in
                             Text(MarkdownParser.inline(c < row.count ? row[c] : ""))
-                                .font(r == 0 ? .subheadline.weight(.semibold) : .subheadline)
+                                .font(r == 0 ? .subheadline.weight(.ultraLight) : .subheadline)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
                                 .frame(minWidth: 70, alignment: .leading)

@@ -48,10 +48,10 @@ struct EmptyStateView: View {
     var body: some View {
         VStack(spacing: Space.m) {
             Image(systemName: symbol)
-                .font(.system(size: 40, weight: .semibold))
+                .font(.system(size: 40, weight: .ultraLight))
                 .foregroundStyle(kit.gradient)
                 .padding(.bottom, Space.xs)
-            Text(title).font(.title3.weight(.semibold)).fontDesign(kit.titleDesign)
+            Text(title).font(.title3.weight(.ultraLight)).fontDesign(kit.titleDesign)
             Text(text).font(.subheadline).foregroundStyle(kit.secondaryText).multilineTextAlignment(.center)
             if let action {
                 Button(action.title, action: action.run)
@@ -71,7 +71,7 @@ struct SectionLabel: View {
     var text: String
     var body: some View {
         Text(text)
-            .font(.footnote.weight(.semibold))
+            .font(.footnote.weight(.ultraLight))
             .foregroundStyle(kit.secondaryText)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -89,7 +89,7 @@ struct SymbolTile: View {
             .frame(width: size, height: size)
             .overlay(
                 Image(systemName: symbol)
-                    .font(.system(size: size * 0.42, weight: .semibold))
+                    .font(.system(size: size * 0.42, weight: .ultraLight))
                     .foregroundStyle(.white)
                     .symbolRenderingMode(.hierarchical)
             )
@@ -102,18 +102,18 @@ struct StateBadge: View {
     var state: AgentState
     var body: some View {
         Label(state.label, systemImage: state.symbol)
-            .font(.caption.weight(.semibold))
+            .font(.caption.weight(.ultraLight))
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .foregroundStyle(color)
-            .background(color.opacity(0.14), in: Capsule())
+            .background(state == .waiting ? Brand.gold.opacity(0.45) : color.opacity(0.12), in: Capsule())
             .symbolEffect(.pulse, isActive: state == .running)
     }
 
     private var color: Color {
         switch state {
         case .running, .queued: return Brand.magenta
-        case .waiting: return Brand.orange
+        case .waiting: return Brand.ink
         case .sleeping, .paused, .stopped: return Brand.ink2
         case .done: return Brand.hotPink
         case .failed: return Brand.berry
@@ -147,10 +147,10 @@ struct Banner: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Space.m) {
-            Image(systemName: symbol).foregroundStyle(color).font(.headline)
+            Image(systemName: symbol).foregroundStyle(color).font(.headline.weight(.ultraLight))
             Text(text).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
             if let action {
-                Button(action.title, action: action.run).font(.subheadline.weight(.semibold)).buttonStyle(.borderless)
+                Button(action.title, action: action.run).font(.subheadline.weight(.ultraLight)).buttonStyle(.borderless)
             }
         }
         .padding(Space.m)
@@ -168,7 +168,7 @@ struct Banner: View {
     private var color: Color {
         switch kind {
         case .info: return Brand.ink2
-        case .warning: return Brand.orange
+        case .warning: return Brand.gold
         case .error: return Brand.berry
         case .success: return Brand.hotPink
         }

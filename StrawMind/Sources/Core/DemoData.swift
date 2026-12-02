@@ -28,7 +28,7 @@ enum DemoData {
     ]
 
     static let projects: [Project] = [
-        Project(id: "p1", name: "Schule", description: "Latein, Mathe, Referate", instructions: "Erkläre einfach und mit Beispielen.", color: "orange", symbol: "graduationcap"),
+        Project(id: "p1", name: "Schule", description: "Latein, Mathe, Referate", instructions: "Erkläre einfach und mit Beispielen.", color: "yellow", symbol: "graduationcap"),
         Project(id: "p2", name: "StrawMind", description: "Die App selbst", instructions: nil, color: "pink", symbol: "sparkles"),
     ]
 

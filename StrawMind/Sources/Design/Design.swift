@@ -2,8 +2,9 @@ import SwiftUI
 
 // MARK: - Markenfarben
 //
-// Die App nutzt ausschließlich diese 19 Farben plus Weiß und Schwarz
+// Die App nutzt ausschließlich diese Farben plus Weiß und Schwarz
 // (Grautöne entstehen nur als Schwarz mit Deckkraft auf Weiß).
+// Orange (#FF9B31) und Lachs (#FFB5A4) kommen nur im Logo selbst vor, nie in der Oberfläche.
 
 extension Color {
     init(hex: UInt32, opacity: Double = 1) {
@@ -20,11 +21,9 @@ enum Brand {
     static let yellow = Color(hex: 0xFFEB00)
     static let yellowLight = Color(hex: 0xFFED17)
     static let gold = Color(hex: 0xFFDA40)
-    static let orange = Color(hex: 0xFF9B31)
     // Mitte des Logos (Gelb → Rosa)
     static let lemon = Color(hex: 0xFFF54A)
     static let cream = Color(hex: 0xFFE486)
-    static let peach = Color(hex: 0xFFB5A4)
     static let rose = Color(hex: 0xFF69C5)
     static let candy = Color(hex: 0xFF7DCE)
     static let pink = Color(hex: 0xFF54BF)
@@ -42,22 +41,22 @@ enum Brand {
 
     /// Text und Linien (nur Schwarz in Stufen).
     static let ink = Color.black
-    static let ink2 = Color.black.opacity(0.56)
-    static let ink3 = Color.black.opacity(0.34)
+    static let ink2 = Color.black.opacity(0.62)
+    static let ink3 = Color.black.opacity(0.40)
     static let line = Color.black.opacity(0.08)
     static let fill = Color.black.opacity(0.04)
 
     /// Logo-Verlauf von Gelb nach Pink.
-    static let logoColors: [Color] = [yellow, gold, peach, rose, magenta]
+    static let logoColors: [Color] = [yellow, gold, rose, magenta]
     /// Pinker Verlauf für Knöpfe und Abzeichen (weiße Schrift gut lesbar).
     static let pinkColors: [Color] = [hotPink, magenta]
-    /// Warmer Verlauf für gelbe Kacheln.
-    static let warmColors: [Color] = [gold, orange]
+    /// Gelber Verlauf.
+    static let warmColors: [Color] = [yellow, gold]
 
-    /// Kachel-Farben der Apps: abwechselnd warm und pink, alles aus der Palette.
+    /// Kachel-Farben der Apps: Gelb und Pink im Wechsel, alles aus der Palette.
     static let tileSets: [[Color]] = [
-        [gold, orange], [rose, magenta], [hotPink, berry], [orange, deepPink],
-        [candy, fuchsia], [peach, orange], [pink, deepPink], [yellow, orange],
+        [gold, rose], [rose, magenta], [hotPink, berry], [gold, hotPink],
+        [candy, fuchsia], [yellow, pink], [pink, deepPink], [gold, magenta],
     ]
 }
 
@@ -165,7 +164,7 @@ extension View {
 
     /// Titelschrift.
     func strawTitle(_ style: Font = .largeTitle) -> some View {
-        font(style.weight(.bold))
+        font(style.weight(.ultraLight))
     }
 }
 
@@ -179,23 +178,23 @@ struct CardModifier: ViewModifier {
     }
 }
 
-/// Farbe je Chat-Modus (nur Palette; Gelbtöne als Orange, damit Symbole auf Weiß lesbar bleiben).
+/// Farbe je Chat-Modus (Pinktöne, damit Symbole auf Weiß lesbar bleiben).
 enum ModeColor {
     static func color(_ mode: String) -> Color {
         switch mode {
         case "image": return Brand.hotPink
         case "video": return Brand.berry
-        case "plant": return Brand.orange
-        case "math": return Brand.orange
+        case "plant": return Brand.rose
+        case "math": return Brand.fuchsia
         case "code": return Brand.deepPink
         case "speech": return Brand.pink
         case "music": return Brand.fuchsia
-        case "podcast": return Brand.orange
+        case "podcast": return Brand.candy
         case "app": return Brand.rose
         case "agent": return Brand.magenta
-        case "research": return Brand.orange
-        case "stl": return Brand.peach
-        case "pro": return Brand.orange
+        case "research": return Brand.hotPink
+        case "stl": return Brand.pink
+        case "pro": return Brand.deepPink
         default: return Brand.magenta
         }
     }

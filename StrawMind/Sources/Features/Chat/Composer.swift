@@ -96,9 +96,9 @@ struct Composer: View {
             HStack(spacing: 4) {
                 Image(systemName: m.symbol)
                 Text(m.title)
-                Image(systemName: "xmark").font(.caption2.weight(.bold))
+                Image(systemName: "xmark").font(.caption2.weight(.light))
             }
-            .font(.caption.weight(.semibold))
+            .font(.caption.weight(.ultraLight))
             .padding(.horizontal, 9).padding(.vertical, 6)
             .foregroundStyle(ModeColor.color(m.id))
             .background(ModeColor.color(m.id).opacity(0.12), in: Capsule())
@@ -230,7 +230,7 @@ struct CapsuleIcon: View {
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 17, weight: filled ? .bold : .regular))
+            .font(.system(size: 18, weight: .light))
             .foregroundStyle(filled ? .white : (active ? kit.accent : Brand.ink))
             .frame(width: 40, height: 40)
             .background(filled ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Color.clear), in: Circle())
