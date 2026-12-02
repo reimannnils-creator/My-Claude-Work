@@ -5,7 +5,7 @@
 | Bereich | Inhalt |
 |---|---|
 | App | SwiftUI für iOS/iPadOS 26, Liquid Glass, nur SF Symbols (Apple-Icons), keine Fremdbibliotheken |
-| Design | ein Design: weißer Grund, animierter Pink-Gelb-Schein von oben, M-Logo, nur die 19 Markenfarben plus Weiß/Schwarz (`Design/Design.swift` → `Brand`) |
+| Design | ein Design: weißer Grund, animierter Pink-Gelb-Schein von oben, M-Logo, nur die Markenfarben plus Weiß/Schwarz (`Design/Design.swift` → `Brand`), kein Orange in der Oberfläche, nur Ultralight-Schrift (Fettes im Chat wird magenta statt fett) |
 | Logo | `Design/BrandLogo.swift` – exakt aus `tools/Logo_deutlich_duenner.svg` erzeugt (`python3 tools/svg_logo_to_swift.py tools/Logo_deutlich_duenner.svg Sources/Design/BrandLogo.swift`) |
 | Start | Start-Animation: großes M-Logo unten fließt von links nach rechts ein |
 | Tabs | Chat · Agent · Apps · Einstellungen, Umriss-Symbole (iPad: Seitenleiste); Suche im Chat-Verlauf, Präsentationen/Medien in „Apps“ |
