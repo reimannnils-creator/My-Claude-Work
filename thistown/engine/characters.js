@@ -134,8 +134,10 @@
   TT.faceTex = faceTex;
 
   // ------------------------------------------------------------------ clothing textures (torso front / back, drawn on canvas)
-  function fabricOverlay(ctx, S, strength, tiles) {
-    const im = TT.IMG && TT.IMG.fabric;
+  const FABRIC_OF = { tee: 'jersey', vneck: 'jersey', polo: 'jersey', stripes: 'jersey', hoodie: 'fleece', jacket: 'leather', sweater: 'knit_chunky', flannel: 'plaid' };
+  const fabricName = (spec) => spec.fabric || FABRIC_OF[spec.outfit || 'tee'] || 'fabric';
+  function fabricOverlay(ctx, S, strength, tiles, name) {
+    const im = TT.IMG && (TT.IMG[name] && TT.IMG[name].complete && TT.IMG[name].naturalWidth ? TT.IMG[name] : TT.IMG.fabric);
     if (!im || !im.complete || !im.naturalWidth) return;
     ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = strength === undefined ? 0.95 : strength;
     const n = tiles || 2, s = S / n;
@@ -144,13 +146,14 @@
   }
   function torsoTex(R, spec, shirt, skin, side) {
     const outfit = spec.outfit || 'tee', g = spec.graphic ? JSON.stringify(spec.graphic) : '';
-    const key = ['torso2', side, outfit, shirt, skin, spec.shirt2 || '', spec.stripe || '', g, spec.collar || ''].join('|');
+    const key = ['torso3', fabricName(spec), side, outfit, shirt, skin, spec.shirt2 || '', spec.stripe || '', g, spec.collar || ''].join('|');
     return R.texture(key, 512, (ctx, S) => {
       const X = (v) => v * S;
       ctx.fillStyle = shirt; ctx.fillRect(0, 0, S, S);
-      fabricOverlay(ctx, S, 0.95, 3);
+      if (outfit === 'flannel' && TT.IMG && TT.IMG.plaid && TT.IMG.plaid.naturalWidth) { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) ctx.drawImage(TT.IMG.plaid, i * S / 2, j * S / 2, S / 2, S / 2); }
+      fabricOverlay(ctx, S, spec.outfit === 'flannel' ? 0 : 0.95, 3, fabricName(spec));
       // stripes (under everything else)
-      if (spec.stripe) { const n = spec.stripes || 6; ctx.fillStyle = spec.stripe; for (let i = 0; i < n; i++) ctx.fillRect(0, X((i + 0.5) / n) - X(0.5 / n) * 0.5, S, X(0.5 / n)); fabricOverlay(ctx, S, 0.6, 3); }
+      if (spec.stripe) { const n = spec.stripes || 6; ctx.fillStyle = spec.stripe; for (let i = 0; i < n; i++) ctx.fillRect(0, X((i + 0.5) / n) - X(0.5 / n) * 0.5, S, X(0.5 / n)); fabricOverlay(ctx, S, 0.6, 3, fabricName(spec)); }
       // soft side shading (cloth wraps around the body)
       let gr = ctx.createLinearGradient(0, 0, S, 0);
       gr.addColorStop(0, 'rgba(0,0,0,0.22)'); gr.addColorStop(0.1, 'rgba(0,0,0,0.0)'); gr.addColorStop(0.9, 'rgba(0,0,0,0.0)'); gr.addColorStop(1, 'rgba(0,0,0,0.22)');
@@ -173,7 +176,7 @@
       }
       // ---- front details
       const col = spec.collar || (outfit === 'tee' ? shade(shirt, -0.3) : shade(shirt, -0.32));
-      if (outfit === 'tee' || outfit === 'stripes') {
+      if (outfit === 'tee' || outfit === 'stripes' || outfit === 'sweater') {
         // crew neck
         ctx.fillStyle = skin; ctx.beginPath(); ctx.ellipse(X(0.5), X(-0.015), X(0.2), X(0.125), 0, 0, 7); ctx.fill();
         const sh = ctx.createLinearGradient(0, 0, 0, X(0.12)); sh.addColorStop(0, 'rgba(0,0,0,0.16)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = sh; ctx.beginPath(); ctx.ellipse(X(0.5), X(-0.015), X(0.2), X(0.125), 0, 0, 7); ctx.fill();
@@ -203,7 +206,7 @@
         ctx.strokeStyle = shade(shirt, -0.38); ctx.lineWidth = X(0.014);
         ctx.beginPath(); ctx.moveTo(X(0.29), 0); ctx.lineTo(X(0.5), X(0.34)); ctx.moveTo(X(0.71), 0); ctx.lineTo(X(0.5), X(0.34)); ctx.stroke();
         [[0.14, 0.66], [0.64, 0.66]].forEach(([x, y]) => { ctx.strokeStyle = shade(shirt, -0.3); ctx.lineWidth = X(0.012); ctx.strokeRect(X(x), X(y), X(0.22), X(0.2)); });
-      } else if (outfit === 'polo') {
+      } else if (outfit === 'polo' || outfit === 'flannel') {
         ctx.fillStyle = skin; ctx.beginPath(); ctx.moveTo(X(0.34), 0); ctx.lineTo(X(0.66), 0); ctx.lineTo(X(0.5), X(0.14)); ctx.closePath(); ctx.fill();
         ctx.fillStyle = shade(shirt, 0.12); ctx.beginPath(); ctx.moveTo(X(0.26), 0); ctx.lineTo(X(0.5), X(0.17)); ctx.lineTo(X(0.34), X(0.01)); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(X(0.74), 0); ctx.lineTo(X(0.5), X(0.17)); ctx.lineTo(X(0.66), X(0.01)); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = shade(shirt, -0.25); ctx.lineWidth = X(0.01); ctx.beginPath(); ctx.moveTo(X(0.5), X(0.17)); ctx.lineTo(X(0.5), X(0.34)); ctx.stroke();
@@ -228,7 +231,7 @@
 
   // ------------------------------------------------------------------ character
   const SKINS = { yellow: '#f5cd30', tan: '#e0b08a', brown: '#a56e45', dark: '#6b4328', pale: '#f4d6bc', peach: '#f0b99b', gray: '#b9bcc2' };
-  const HAIRS = { black: '#27232a', brown: '#5b3a24', darkbrown: '#3a251a', blond: '#f0d27c', red: '#b5442b', blue: '#3a6fd8', pink: '#ec6fb0', white: '#ececec', gray: '#9a9a9e', green: '#3c9a58', purple: '#7a4fc0', ginger: '#c8662a' };
+  const HAIRS = { black: '#27232a', brown: '#5b3a24', darkbrown: '#3a251a', blond: '#f7e08f', red: '#b5442b', blue: '#3a6fd8', pink: '#ec6fb0', white: '#ececec', gray: '#9a9a9e', green: '#3c9a58', purple: '#7a4fc0', ginger: '#d9722f' };
   TT.SKINS = SKINS; TT.HAIRS = HAIRS;
   TT.HAIR_STYLES = ['short', 'messy', 'spiky', 'long', 'bob', 'pony', 'pigtails', 'bun', 'braid', 'curly', 'afro', 'mohawk', 'buzz', 'swept', 'sidefringe', 'granny', 'balding', 'none'];
 
@@ -242,7 +245,7 @@
     tony: { skin: 'pale', shirt: '#c0392b', pants: '#1f1f24', outfit: 'polo', hair: { style: 'short', color: 'black' }, acc: ['cap'], capColor: '#c0392b', graphic: { type: 'pizza', size: 0.1, x: 0.27, y: 0.28 } },
     lily: { skin: 'peach', shirt: '#ec6fb0', pants: '#34495e', outfit: 'tee', lashes: true, hair: { style: 'pony', color: 'pink' } },
     mrs: { skin: 'pale', shirt: '#8e44ad', pants: '#7f8c8d', outfit: 'jacket', shirt2: '#f4f4f4', lashes: true, hair: { style: 'granny', color: 'white' }, acc: ['glasses'], shoes: '#5a4a44' },
-    grandpa: { skin: 'pale', shirt: '#6a8f5a', pants: '#6b6b70', outfit: 'polo', hair: { style: 'balding', color: 'gray' }, beard: 'mustache', acc: ['glasses'] },
+    grandpa: { skin: 'pale', shirt: '#8a9a6a', pants: '#6b6b70', outfit: 'sweater', hair: { style: 'balding', color: 'gray' }, beard: 'mustache', acc: ['glasses'] },
     cop: { skin: 'tan', shirt: '#1d3557', pants: '#16233a', outfit: 'jacket', shirt2: '#e8eef7', hair: { style: 'buzz', color: 'darkbrown' }, acc: ['cap_black'], shoes: '#16161a', beard: 'stubble' },
     teacher: { skin: 'brown', shirt: '#2a7f6a', pants: '#3a3a44', outfit: 'vneck', lashes: true, hair: { style: 'bun', color: 'black' }, acc: ['glasses'] },
     kid: { skin: 'tan', shirt: '#f2b134', pants: '#3b4f73', outfit: 'hoodie', hair: { style: 'curly', color: 'darkbrown' }, scale: 0.85 },
@@ -250,13 +253,14 @@
     cool: { skin: 'dark', shirt: '#222226', pants: '#2c2c34', outfit: 'hoodie', hair: { style: 'afro', color: 'black' }, acc: ['sunglasses', 'headphones'] },
     chef: { skin: 'tan', shirt: '#f4f4f4', pants: '#2c2c34', outfit: 'jacket', shirt2: '#f4f4f4', hair: { style: 'short', color: 'black' }, beard: 'stubble', acc: ['tophat'] },
     punk: { skin: 'pale', shirt: '#2c2c34', pants: '#4a2a2a', outfit: 'tee', hair: { style: 'mohawk', color: 'green' }, graphic: { type: 'bolt', color: '#ff4d6d' } },
+    lumber: { skin: 'tan', shirt: '#ffffff', pants: '#3b4f73', outfit: 'flannel', hair: { style: 'swept', color: 'ginger' }, beard: 'stubble' },
     ghost: { skin: 'gray', shirt: '#e8ecf4', pants: '#e8ecf4', outfit: 'tee', hair: { style: 'none' }, face: 'sad' },
   };
 
   class Character {
     /*
      * spec: { name, skin, shirt, pants, face, hair?:{style,color}, acc?:[...], scale?,
-     *         outfit?:'tee'|'vneck'|'polo'|'hoodie'|'jacket'|'stripes', sleeve?:'short'|'long'|'none', stripe?, graphic?:{type,color,...},
+     *         outfit?:'tee'|'vneck'|'polo'|'hoodie'|'jacket'|'stripes'|'sweater'|'flannel', fabric?(texture name), sleeve?:'short'|'long'|'none', stripe?, graphic?:{type,color,...},
      *         shirt2?, sleeves?, shoes?, shorts?, belt?, eyes?, lashes?, beard?:'stubble'|'mustache'|'goatee'|'full' }
      */
     constructor(R, spec) {
@@ -265,7 +269,7 @@
       this.skin = sk;
       const shirt = spec.shirt || '#0d69ac', pants = spec.pants || '#5b7f2b';
       const outfit = spec.outfit || 'tee';
-      const longSleeve = spec.sleeve ? spec.sleeve === 'long' : (spec.sleeves ? true : (outfit === 'hoodie' || outfit === 'jacket'));
+      const longSleeve = spec.sleeve ? spec.sleeve === 'long' : (spec.sleeves ? true : (outfit === 'hoodie' || outfit === 'jacket' || outfit === 'sweater' || outfit === 'flannel'));
       const noSleeve = spec.sleeve === 'none';
       this.root = new TT.Node(this.name);
       const mk = (parent, hx, hy, hz, r, color, pos, extra) => {
@@ -277,9 +281,9 @@
       this.cyl = (parent, r, h, color, pos, rot, extra) => { const n = new TT.Node(); n.mesh = R.cylinder(r, h, 16); n.mat = TT.mat(Object.assign({ color, spec: 0.3 }, extra || {})); n.pos = pos; if (rot) n.rot = rot; parent.add(n); return n; };
       // body (pivot at hips)
       this.hips = this.root.add(new TT.Node('hips')); this.hips.pos = [0, LEG, 0];
-      const FAB = safeTex(R, 'fabric'), DEN = safeTex(R, 'denim'), KNIT = safeTex(R, 'knit');
+      const FAB = safeTex(R, fabricName(spec)) || safeTex(R, 'fabric'), DEN = safeTex(R, 'denim'), KNIT = safeTex(R, 'knit_chunky') || safeTex(R, 'knit');
       this.tex = { FAB, DEN, KNIT };
-      const torso = mk(this.hips, 1, 1, 0.5, 0.1, shirt, [0, 1, 0], { tex: FAB, tile: [3, 3], spec: 0.08 });
+      const torso = mk(this.hips, 1, 1, 0.5, 0.1, outfit === 'flannel' ? '#ffffff' : shirt, [0, 1, 0], { tex: FAB, tile: [3, 3], spec: 0.08 });
       torso.mat.faceTex = { front: torsoTex(R, spec, shirt, sk, 'front'), back: torsoTex(R, spec, shirt, sk, 'back') };
       // waistband / belt
       if (spec.belt !== false && (outfit === 'tee' || outfit === 'polo' || outfit === 'vneck' || outfit === 'stripes')) {
@@ -305,7 +309,7 @@
       // arms
       this.armL = this.hips.add(new TT.Node('armL')); this.armL.pos = [1.5, 2, 0];
       this.armR = this.hips.add(new TT.Node('armR')); this.armR.pos = [-1.5, 2, 0];
-      const slvCol = spec.sleeves || shirt;
+      const slvCol = spec.sleeves || (outfit === 'flannel' ? '#ffffff' : shirt);
       [this.armL, this.armR].forEach((a) => {
         const m = mk(a, 0.5, 1.05, 0.5, 0.17, '#ffffff', [0, -1.05, 0], { tex: skinTex(R, sk), spec: 0.2 });
         if (!noSleeve) {
@@ -351,11 +355,12 @@
       if (!hair || !hair.style || hair.style === 'none' || hair.style === 'bald') return;
       const R = this.R, H = this.neck.add(new TT.Node('hair')), T = H.add(new TT.Node('hairTop')); this.hairNode = H; this.hairTop = T;
       const base = HAIRS[hair.color] || hair.color || HAIRS.brown;
-      const HT = safeTex(R, 'hair');
+      const TEXOF = { curly: 'hair_curly', afro: 'hair_curly', granny: 'hair_curly', messy: 'hair_wavy', braid: 'hair_wavy', long: 'hair_silk', bob: 'hair_silk', short: 'hair_silk', pony: 'hair_silk', pigtails: 'hair_silk', bun: 'hair_silk', swept: 'hair_silk', sidefringe: 'hair_silk', spiky: 'hair_silk', mohawk: 'hair_silk', buzz: 'hair_silk', balding: 'hair_silk' };
+      const HT = safeTex(R, hair.texture || TEXOF[hair.style] || 'hair') || safeTex(R, 'hair');
       const rnd = TT.rng(31 + String(hair.style).length * 13 + (typeof hair.color === 'string' ? hair.color.length : 0));
       const col = (k) => shade(base, 0.06 + (k || 0) + (rnd() - 0.5) * 0.12);
       const lift = mixHex('#000000', base, 0.14);
-      const M = (extra) => Object.assign({ tex: HT, spec: 0.16, shin: 22, uv: [2, 1], emissive: lift }, extra || {});
+      const M = (extra) => Object.assign({ tex: HT, spec: 0.16, shin: 22, uv: (hair.style === 'curly' || hair.style === 'afro' || hair.style === 'granny') ? [3, 2] : [2, 1], emissive: lift }, extra || {});
       // anything in front of the forehead is part of the top group: it must disappear under a hat
       const front = (pos) => pos[2] > 0.5 && pos[1] > 0.8;
       const box = (hx, hy, hz, r, pos, rot, c, top) => { const n = this.mk(top || front(pos) ? T : H, hx, hy, hz, r, c || col(0), pos, { tex: HT, tile: [1.6, 1.6], spec: 0.12, shin: 20, emissive: lift }); if (rot) n.rot = rot; return n; };

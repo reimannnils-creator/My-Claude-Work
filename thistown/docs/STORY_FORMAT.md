@@ -56,8 +56,8 @@ Custom character (everything optional):
 ```
 * `skin`: yellow tan brown dark pale peach gray (or hex). `eyes`: iris colour, `lashes:true` adds lashes.
 * `hair.style`: short messy spiky long bob pony pigtails bun braid curly afro mohawk buzz swept sidefringe granny balding none.
-  `hair.color`: black darkbrown brown ginger red blond white gray blue pink green purple (or hex). Hair on top of the head hides automatically while a hat is worn.
-* `outfit`: tee vneck polo hoodie jacket stripes. `sleeve`: short long none (default: long for hoodie/jacket). `shirt2`: jacket inner shirt / waist band colour.
+  hair textures are chosen per style (silk / wavy / curly), override with `hair.texture`. `hair.color`: black darkbrown brown ginger red blond white gray blue pink green purple (or hex). Hair on top of the head hides automatically while a hat is worn.
+* `outfit`: tee vneck polo hoodie jacket stripes sweater flannel (each has its own photo fabric: jersey / fleece / leather / chunky knit / plaid; override with `fabric`: jersey fleece leather knit_chunky plaid fabric knit denim). `sleeve`: short long none (default: long for hoodie/jacket). `shirt2`: jacket inner shirt / waist band colour.
   `graphic` on the chest: type star heart smiley bolt pizza circle text (+ `text`), colour, size, x, y (0..1 on the chest). `stripe` + `stripes` (count) for horizontal stripes.
   `shoes` / `sole` colours, `shorts:true`, `belt` colour (or `false`), `beard`: stubble mustache goatee full.
 * `acc`: cap cap_blue cap_black cap_back beanie tophat crown sunglasses glasses headphones scarf backpack mask bowtie cape star.
