@@ -601,6 +601,7 @@ enum AgentTimeline {
         case "delegate": return "person.2"
         case "send_email": return "envelope"
         case "create_app": return "app.badge"
+        case "create_widget": return "square.grid.3x3.square"
         case "todo_write", "update_plan": return "checklist"
         case "ask_user": return "questionmark.bubble"
         case "wait": return "moon.zzz"
@@ -669,6 +670,13 @@ struct ToolGroup: View {
                         Text(sum).font(.footnote).foregroundStyle(Brand.ink3).lineLimit(1)
                     }
                     Spacer(minLength: 4)
+                    if s.tool == "create_widget", s.ok != false {
+                        Text("Ansehen")
+                            .font(.caption2.weight(.light))
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(Brand.lightYellow, in: Capsule())
+                            .onTapGesture { DeepLink.open(URL(string: "strawmind://apps/widgetgen")!) }
+                    }
                     if let p = s.path, FileKind.isHTML(p), s.ok != false {
                         Text("Vorschau")
                             .font(.caption2.weight(.light))

@@ -183,7 +183,7 @@ final class AppModel {
         switch demo {
         case "agent", "agentdetail", "agentnew", "agentmodels": tab = .agent
         case "apps", "studio": tab = .apps
-        case "widgetgen", "widgeteditor":
+        case "widgetgen", "widgetdetail":
             tab = .apps
             openAppId = "widgetgen"
         case "settings": tab = .settings

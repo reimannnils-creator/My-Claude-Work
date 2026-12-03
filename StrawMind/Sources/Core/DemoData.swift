@@ -36,7 +36,7 @@ enum DemoData {
     static let chats: [Chat] = [
         Chat(id: "c1", title: "Photosynthese einfach erklärt", pinned: true, project_id: "p1", last_preview: "1. Woher bekommt die Pflanze ihre Energie? …", summary: "Erklärung mit Alltagsbeispiel und Quizfragen", tags: ["Biologie", "Präsentation"], mode: "auto", updated_date: ago(minutes: 12)),
         Chat(id: "c2", title: "Zinseszins richtig rechnen", pinned: false, project_id: nil, last_preview: "Nach 10 Jahren hast du 1.628,89 €.", summary: nil, tags: nil, mode: "math", updated_date: ago(minutes: 95)),
-        Chat(id: "c3", title: "Poster für das Schulfest", pinned: false, project_id: nil, last_preview: "[Bild erzeugt: Sommerfest-Poster]", summary: nil, tags: nil, mode: "image", updated_date: ago(minutes: 60 * 26)),
+        Chat(id: "c3", title: "Sommerferien-Widget", pinned: false, project_id: nil, last_preview: "Fertig – dein Countdown zählt jeden Tag live herunter.", summary: nil, tags: nil, mode: "auto", updated_date: ago(minutes: 60 * 26)),
         Chat(id: "c4", title: "SwiftUI Liquid Glass Fragen", pinned: false, project_id: "p2", last_preview: "GlassEffectContainer bündelt mehrere …", summary: nil, tags: nil, mode: "code", updated_date: ago(minutes: 60 * 50)),
         Chat(id: "c5", title: "Minecraft-Addon Ideen", pinned: false, project_id: nil, last_preview: "Drei Ideen für neue Mobs im End …", summary: nil, tags: nil, mode: "auto", updated_date: ago(minutes: 60 * 24 * 6)),
     ]
@@ -78,6 +78,16 @@ enum DemoData {
         Tipp: Stell Frage 3 zuletzt – sie sorgt meistens für einen Aha-Moment.
         """, cards: nil, tools: nil, attachments: nil, created: ago(minutes: 12), mode: "auto", tier: "standard", tier_label: "StrawMind", units: 8),
     ]
+
+    /// Drittes Beispielgespräch (Demo „chatwidget“): die KI baut ein echtes Widget.
+    static var conversation3: [ChatMessage] {
+        [
+            ChatMessage(id: "w1", role: "user", text: "Bau mir ein Widget für den Home-Bildschirm: Countdown bis zu den Sommerferien, schön sonnig gelb.", cards: nil, tools: nil, attachments: nil, created: ago(minutes: 3), mode: "auto"),
+            ChatMessage(id: "w2", role: "assistant", text: "Fertig – dein Countdown zählt jeden Tag live herunter. Leg es über **Eigenes Widget** auf deinen Home-Bildschirm.", cards: [
+                .object(["type": .string("widget"), "widget_id": .string("demo-3"), "name": .string("Sommerferien"), "family": .string("small"), "spec": .string(DemoWidgets.holidaySpec)]),
+            ], tools: [ToolUse(name: "create_widget", label: "Baut ein Widget", ok: true)], attachments: nil, created: ago(minutes: 2), mode: "auto", tier: "standard", tier_label: "StrawMind", units: 18),
+        ]
+    }
 
     static let conversation: [ChatMessage] = [
         ChatMessage(id: "m1", role: "user", text: "Ich lege 1.000 € zu 5 % Zinsen an. Wie viel habe ich nach 10 Jahren?", cards: nil, tools: nil, attachments: nil, created: ago(minutes: 4), mode: "math"),

@@ -13,7 +13,7 @@
 | Chat | über der Eingabeleiste drei Mini-Knöpfe mit Text: **Chat · Bild · Video** (Chat ist Standard), rechts daneben die Modellstufe; Antworten mit kleinem Logo, Modellstufe und verbrauchten Einheiten; KI-Karten (Datei, Timer, Diagramm …) als weiße Karten mit Symbol-Plättchen |
 | Modellstufen | **StrawMind Mini** (Gemini 3.8 Flash, 2 E) · **Go** (GPT-6 Luna, 3 E) · **StrawMind** (GPT-6.1 Sol, 8 E) · **Pro** (Claude Sonnet 5, 20 E, ab Plus) · **Ultra** (Claude Opus 5.5, 35 E, ab Pro) – kein Fable, kein Astra; Modelle im Admin-Bereich änderbar (`tier.<stufe>.model`) |
 | Einheiten | jede Aktion kostet Einheiten nach API-Kosten (1 E ≈ 0,1 Cent); Tageslimit, Wochenlimit = 4 Tageslimits; Anzeige unter Einstellungen → Einheiten → „Was kostet was“ |
-| WidgetGen | neue App im Apps-Tab: eigene Widgets aus HTML (einfügen, Datei laden oder per KI, 10 E), Fotos (eigene oder KI, 40 E), Farbe/Verlauf und Live-Ebenen (Uhrzeit, Datum, Wochentag, Kalenderwoche, Akku, Countdown, Text, Begrüßung); Größen klein, mittel, groß, Sperrbildschirm (Rechteck, rund, Zeile); Anzahl nach Plan (Free 1, Plus 5, Pro 20, Business 100) |
+| WidgetGen | die KI baut echte Widgets für Home- und Sperrbildschirm von iPhone und iPad – im Chat („Bau mir ein Widget …“, Werkzeug `create_widget`), im Agenten und in der App WidgetGen im Apps-Tab (beschreiben, Größe wählen, bauen; danach mit KI ändern). Aussehen als HTML (als Bild ins Widget gerendert), Live-Ebenen bleiben aktuell: Uhrzeit, Datum, Wochentag, Kalenderwoche, Akku, Countdown, Begrüßung, Text. Größen: klein, mittel, groß, extragroß (iPad), Sperrbildschirm rechteckig und rund. In WidgetGen stehen nur deine eigenen Widgets. 10 E pro Widget; Anzahl nach Plan (Free 1, Plus 5, Pro 20, Business 100). Auf den Bildschirm: Widget „Eigenes Widget“ hinzufügen und dein Widget auswählen |
 | Kurzbefehle und Siri | „Frag StrawMind“ (mit Modellstufe, gibt die Antwort zurück), „Öffne StrawMind“ (Chat, Agent, Apps, WidgetGen, Einstellungen, StrawNotes …), „Neuer Chat“, „Agent starten“, „Bild erstellen“ (gibt die Bilddatei zurück), „Einheiten abfragen“ – alles zählt auf die Einheiten |
 | Systemfunktionen | Live-Aktivität für laufende Agenten (Sperrbildschirm und Dynamic Island), drei Knöpfe fürs Kontrollzentrum (Frag StrawMind, Agent, WidgetGen), Schnellaktionen auf dem App-Symbol |
 | Agent | wie Claude: ein Verlauf pro Aufgabe, Werkzeug-Schritte als kompakte Zeilen, Plan als kleine Checkliste, Datei-Karten, Stopp-Knopf, Weiterarbeiten per Nachricht; oben Verlauf · Modellwahl · Neu |
@@ -53,7 +53,7 @@
 
 ## Demo-Modus (für Bildschirmfotos)
 Startargument: `-SMDemo <bildschirm>`
-Bildschirme: `launch onboarding login chatempty chatimage chat agent agentdetail htmlpreview apps widgetgen widgeteditor widgets units shortcuts settings paywall`
+Bildschirme: `launch onboarding login chatempty chatimage chat chat2 chatwidget agent agentdetail htmlpreview apps widgetgen widgetdetail widgets units shortcuts settings paywall`
 
 ## Vor dem App-Store-Upload erledigen
 1. **Impressum:** echte ladungsfähige Anschrift eintragen – Admin-Bereich → Prompts, Modelle, Rechtliches → Impressum (überschreibt den Platzhalter).

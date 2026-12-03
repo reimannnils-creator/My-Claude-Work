@@ -32,6 +32,7 @@ struct ChatRootView: View {
         .onAppear {
             if app.isDemo, app.demo == "chat" { selected = "c2" }
             if app.isDemo, app.demo == "chat2" { selected = "c1" }
+            if app.isDemo, app.demo == "chatwidget" { selected = "c3" }
         }
     }
 

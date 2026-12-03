@@ -190,7 +190,7 @@ struct CustomWidget: Widget {
         }
         .configurationDisplayName("Eigenes Widget")
         .description("Deine Widgets aus WidgetGen – mit HTML, Fotos und Live-Daten.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryCircular, .accessoryInline])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge, .accessoryRectangular, .accessoryCircular, .accessoryInline])
         .contentMarginsDisabled()
     }
 }

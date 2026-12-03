@@ -25,6 +25,7 @@ struct ResultCard: View {
         case "survey": SurveyCard(card: card)
         case "plant": PlantCard(card: card)
         case "agent": AgentCard(card: card)
+        case "widget": WidgetResultCard(card: card)
         case "sources": SourcesCard(card: card)
         case "memory": SimpleCard(symbol: "brain", title: "Gemerkt", text: card["text"].string ?? "")
         case "note": SimpleCard(symbol: "note.text", title: "Notiz angelegt", text: card["title"].string ?? "")

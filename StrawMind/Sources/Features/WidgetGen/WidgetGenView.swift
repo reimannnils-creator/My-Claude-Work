@@ -4,9 +4,9 @@ import WebKit
 import WidgetKit
 import UniformTypeIdentifiers
 
-// WidgetGen: eigene Widgets für Home- und Sperrbildschirm.
-// Hintergrund aus Farbe, Verlauf, Foto (eigenes oder KI) oder HTML (eigenes, hochgeladen oder per KI),
-// darüber Live-Daten wie Uhrzeit, Datum, Akku und Countdown. Wie viele Widgets man anlegen kann, hängt vom Plan ab.
+// WidgetGen: Die KI baut echte Widgets für Home- und Sperrbildschirm von iPhone und iPad –
+// hier im Apps-Tab, im Chat („Mach mir ein Widget …“) und im Agenten. Das Aussehen ist HTML (als Bild gerendert),
+// darüber liegen Live-Werte wie Uhrzeit, Datum, Akku und Countdown. Wie viele Widgets man haben kann, hängt vom Plan ab.
 
 // MARK: - HTML → Bild
 
@@ -76,6 +76,7 @@ final class WidgetGenModel {
     var limit: Int?
     var error: String?
     var busy = false
+    var lastCreated: String?
     let demo: Bool
 
     init(demo: Bool) { self.demo = demo }
@@ -99,56 +100,70 @@ final class WidgetGenModel {
         }
         guard let r = try? await API.shared.call("widgets/list") else { return }
         if r["limit"].isNull { limit = nil } else if let l = r["limit"].int { limit = l }
-        let dec = JSONDecoder()
-        dec.dateDecodingStrategy = .iso8601
         var merged: [WGWidget] = []
         for it in r["items"].array {
-            guard let id = it["id"].string else { continue }
-            var w = it["spec"].string?.data(using: .utf8).flatMap { try? dec.decode(WGWidget.self, from: $0) } ?? WGWidget()
-            w.id = id
+            guard let id = it["id"].string, var w = WGWidget.fromSpec(it["spec"].string, id: id) else { continue }
             w.name = it["name"].string ?? w.name
             w.family = WGFamily(rawValue: it["family"].string ?? "") ?? w.family
-            if let local = items.first(where: { $0.id == id }) {
-                w.htmlImage = local.htmlImage ?? w.htmlImage
-                w.photoFile = local.photoFile ?? w.photoFile
+            if let local = items.first(where: { $0.id == id }), local.html == w.html {
+                w.htmlImage = local.htmlImage
+                w.photoFile = local.photoFile
             }
-            if w.background == .html, !w.html.isEmpty, WGStore.image(w.htmlImage) == nil { w.htmlImage = await render(w, name: app.user?.firstName ?? "") }
+            if w.background == .html, !w.html.isEmpty, WGStore.image(w.htmlImage) == nil { w.htmlImage = await Self.render(w, name: app.user?.firstName ?? "") }
             if w.background == .photo, WGStore.image(w.photoFile) == nil, let u = w.photoURL { w.photoFile = await download(u, id: w.id) }
             merged.append(w)
         }
         items = merged
         WGStore.save(items)
-        reloadWidgets()
+        Self.reloadWidgets()
     }
 
-    /// Speichern: HTML neu rendern, beim Backend anlegen bzw. ändern (Plan-Limit), lokal ablegen, Widgets neu laden.
-    func save(_ widget: WGWidget, app: AppModel) async -> WGWidget? {
-        var w = widget
-        w.updated = .now
-        if w.background == .html, !w.html.isEmpty { w.htmlImage = await render(w, name: app.user?.firstName ?? "") }
+    /// Widget aus einer Beschreibung bauen lassen (10 Einheiten) oder ein bestehendes überarbeiten.
+    func create(prompt: String, family: WGFamily, refine: WGWidget? = nil, app: AppModel) async -> WGWidget? {
+        error = nil
         if demo {
-            upsert(w)
-            return w
+            busy = true
+            try? await Task.sleep(for: .seconds(1))
+            busy = false
+            return items.first
         }
-        let isNew = !items.contains { $0.id == w.id }
-        let enc = JSONEncoder()
-        enc.dateEncodingStrategy = .iso8601
-        let spec = (try? String(data: enc.encode(w), encoding: .utf8)) ?? "{}"
-        var body: [String: Any] = ["name": w.name, "family": w.family.rawValue, "spec": spec]
-        if !isNew { body["id"] = w.id }
+        busy = true
+        defer { busy = false }
+        var body: [String: Any] = ["prompt": prompt, "family": family.rawValue]
+        if let refine { body["id"] = refine.id }
         do {
-            let r = try await API.shared.call("widgets/save", body)
-            if let id = r["widget"]["id"].string { w.id = id }
-            upsert(w)
+            let r = try await API.shared.call("widgets/create_ai", body)
+            guard let id = r["widget"]["id"].string, var w = WGWidget.fromSpec(r["widget"]["spec"].string, id: id) else {
+                error = "Das Widget konnte nicht gelesen werden."
+                return nil
+            }
+            w.htmlImage = await Self.render(w, name: app.user?.firstName ?? "")
+            if let i = items.firstIndex(where: { $0.id == id }) { items[i] = w } else { items.insert(w, at: 0) }
+            WGStore.save(items)
+            Self.reloadWidgets()
+            lastCreated = id
+            await app.refreshMe()
             return w
         } catch let e as APIError {
             error = e.message
-            if e.isLimit { app.showPaywall = true }
+            if e.isLimit { app.showPaywall = e.code == "plan" || e.message.contains("Widget") }
             return nil
         } catch {
             self.error = error.localizedDescription
             return nil
         }
+    }
+
+    func rename(_ w: WGWidget, to name: String) async {
+        var w = w
+        w.name = name
+        if !demo {
+            let spec = (try? String(data: JSONEncoder().encode(w), encoding: .utf8)) ?? "{}"
+            _ = try? await API.shared.call("widgets/save", ["id": w.id, "name": name, "family": w.family.rawValue, "spec": spec])
+        }
+        if let i = items.firstIndex(where: { $0.id == w.id }) { items[i] = w }
+        WGStore.save(items)
+        Self.reloadWidgets()
     }
 
     func delete(_ w: WGWidget) async {
@@ -157,58 +172,37 @@ final class WidgetGenModel {
         WGStore.remove(w.photoFile)
         items.removeAll { $0.id == w.id }
         WGStore.save(items)
-        reloadWidgets()
+        Self.reloadWidgets()
     }
 
-    private func upsert(_ w: WGWidget) {
-        if let i = items.firstIndex(where: { $0.id == w.id }) { items[i] = w } else { items.insert(w, at: 0) }
-        WGStore.save(items)
-        reloadWidgets()
-    }
-
-    func reloadWidgets() {
+    static func reloadWidgets() {
         WidgetCenter.shared.reloadTimelines(ofKind: "StrawMindCustom")
     }
 
-    func render(_ w: WGWidget, name: String) async -> String? {
-        let size = w.family.designSize
-        guard let img = await HTMLSnapshotter.render(html: WGTokens.fill(w.html, name: name), size: size), let png = img.pngData() else { return w.htmlImage }
+    /// HTML als Bild in den WidgetGen-Ordner rendern (die Widget-Erweiterung zeigt dieses Bild).
+    static func render(_ w: WGWidget, name: String) async -> String? {
+        guard !w.html.isEmpty,
+              let img = await HTMLSnapshotter.render(html: WGTokens.fill(w.html, name: name), size: w.family.designSize),
+              let png = img.pngData() else { return w.htmlImage }
         return WGStore.write(png, name: "\(w.id)-html.png")
+    }
+
+    /// Ein im Chat oder vom Agenten gebautes Widget sofort für die Widget-Erweiterung ablegen.
+    static func cache(_ w: WGWidget, name: String) async -> WGWidget {
+        var w = w
+        if WGStore.widget(w.id)?.html == w.html, let existing = WGStore.widget(w.id)?.htmlImage, WGStore.image(existing) != nil {
+            w.htmlImage = existing
+        } else {
+            w.htmlImage = await render(w, name: name)
+        }
+        WGStore.upsert(w)
+        reloadWidgets()
+        return w
     }
 
     func download(_ url: String, id: String) async -> String? {
         guard let u = URL(string: url), let (data, _) = try? await URLSession.shared.data(from: u) else { return nil }
         return WGStore.write(Self.downscale(data) ?? data, name: "\(id)-photo.jpg")
-    }
-
-    /// KI-HTML (10 Einheiten).
-    func generateHTML(prompt: String, family: WGFamily, current: String) async -> String? {
-        if demo { return DemoWidgets.morningHTML }
-        busy = true
-        defer { busy = false }
-        do {
-            let r = try await API.shared.call("widgets/generate_html", ["prompt": prompt, "family": family.rawValue, "current_html": current])
-            return r["html"].string
-        } catch {
-            self.error = (error as? APIError)?.message ?? error.localizedDescription
-            return nil
-        }
-    }
-
-    /// KI-Foto (40 Einheiten).
-    func aiPhoto(prompt: String, family: WGFamily, id: String) async -> (file: String, url: String)? {
-        if demo { return nil }
-        busy = true
-        defer { busy = false }
-        do {
-            let ratio = family == .medium ? "16:9" : family == .large ? "1:1" : "1:1"
-            let r = try await API.shared.call("widgets/image", ["prompt": prompt, "aspect_ratio": ratio])
-            guard let url = r["url"].string, let file = await download(url, id: id) else { return nil }
-            return (file, url)
-        } catch {
-            self.error = (error as? APIError)?.message ?? error.localizedDescription
-            return nil
-        }
     }
 
     /// Fotos auf höchstens 1200 px verkleinern (Widgets haben wenig Speicher).
@@ -222,70 +216,151 @@ final class WidgetGenModel {
     }
 }
 
-// MARK: - Übersicht
+// MARK: - WidgetGen im Apps-Tab
 
+/// Beschreiben, Größe wählen, bauen lassen – darunter nur die eigenen, von der KI gebauten Widgets.
 struct WidgetGenHome: View {
     @Environment(AppModel.self) private var app
     @Environment(\.kit) private var kit
     @State private var model = WidgetGenModel(demo: ProcessInfo.processInfo.arguments.contains("-SMDemo"))
-    @State private var editing: WGWidget?
+    @State private var prompt = ""
+    @State private var family: WGFamily = .small
+    @State private var open: WGWidget?
+    @FocusState private var focused: Bool
+
+    private let ideas = [
+        "Minimalistische Uhr mit Datum und Akku",
+        "Countdown bis zu den Sommerferien, sonnig gelb",
+        "Tagesplan mit Begrüßung und kleiner Sonne",
+        "Kalenderwoche groß in Pink",
+        "Fokus-Liste für heute mit drei Punkten",
+    ]
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.l) {
-                header
+            VStack(alignment: .leading, spacing: Space.xl) {
+                composer
                 if let e = model.error { Banner(kind: .error, text: e) }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Space.l)], spacing: Space.l) {
-                    ForEach(model.items) { w in
-                        Button { editing = w } label: { tile(w) }
-                            .buttonStyle(.plain)
-                            .contextMenu {
-                                Button(role: .destructive) { Task { await model.delete(w) } } label: { Label("Löschen", systemImage: "trash") }
-                            }
-                    }
-                    Button(action: newWidget) { addTile }
-                        .buttonStyle(.plain)
-                }
+                gallery
                 howTo
             }
             .padding(Space.l)
             .readableWidth(820)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background { StyleBackground() }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button(action: newWidget) { Image(systemName: "plus") }.accessibilityLabel("Neues Widget")
-            }
-        }
         .task {
             await model.load(app: app)
-            if app.demo == "widgeteditor", editing == nil { editing = model.items.first }
+            if app.demo == "widgetdetail", open == nil { open = model.items.first }
         }
-        .fullScreenCover(item: $editing) { w in
-            WidgetEditor(model: model, widget: w)
+        .sheet(item: $open) { w in
+            WidgetDetail(model: model, widget: w)
                 .environment(\.kit, kit)
         }
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Eigene Widgets aus HTML, Fotos und Live-Daten – für Home- und Sperrbildschirm.")
-                .font(.subheadline)
-                .foregroundStyle(kit.secondaryText)
-            HStack(spacing: 6) {
-                Image(systemName: "square.grid.3x3.square").font(.caption)
-                Text(model.countText).font(.caption.weight(.light))
+    // MARK: Eingabe
+
+    private var composer: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles").font(.system(size: 13))
+                    .frame(width: 30, height: 30)
+                    .background(Brand.lightYellow, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Neues Widget").font(.subheadline.weight(.light))
+                    Text("Die KI baut ein echtes Widget für iPhone und iPad. Auch im Chat: „Mach mir ein Widget …“")
+                        .font(.caption2).foregroundStyle(Brand.ink3)
+                }
             }
-            .foregroundStyle(Brand.ink)
-            .padding(.horizontal, 10).padding(.vertical, 4)
-            .background(Brand.lightYellow, in: Capsule())
+            TextField("Beschreibe dein Widget …", text: $prompt, axis: .vertical)
+                .lineLimit(2...5)
+                .focused($focused)
+                .padding(12)
+                .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Brand.line, lineWidth: 0.75))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(ideas, id: \.self) { idea in
+                        Button { prompt = idea } label: {
+                            Text(idea).font(.caption.weight(.light)).foregroundStyle(Brand.ink2)
+                                .padding(.horizontal, 10).frame(height: 26)
+                                .overlay(Capsule().stroke(Brand.line, lineWidth: 0.75))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(WGFamily.allCases.filter { $0 != .inline }) { f in
+                        chip(f.title, symbol: f.symbol, on: family == f) { withAnimation(.snappy) { family = f } }
+                    }
+                }
+            }
+            Button(action: build) {
+                HStack(spacing: 8) {
+                    if model.busy { ProgressView().tint(.white) } else { Image(systemName: "wand.and.sparkles") }
+                    Text(model.busy ? "Wird gebaut …" : "Widget bauen").font(.body.weight(.light))
+                    if !model.busy { Text("· 10 E").font(.caption.weight(.light)).opacity(0.7) }
+                }
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 46)
+                .background(Brand.ink, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .disabled(prompt.trimmed.isEmpty || model.busy)
+            .opacity(prompt.trimmed.isEmpty ? 0.4 : 1)
+        }
+        .padding(Space.l)
+        .background(Color.white.opacity(0.7), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Brand.line, lineWidth: 0.75))
+    }
+
+    private func build() {
+        guard model.canAdd else { app.showPaywall = true; return }
+        focused = false
+        Task {
+            if let w = await model.create(prompt: prompt, family: family, app: app) {
+                prompt = ""
+                open = w
+            }
+        }
+    }
+
+    // MARK: Meine Widgets
+
+    private var gallery: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            HStack {
+                SectionLabel(text: "Meine Widgets")
+                Spacer()
+                Text(model.countText)
+                    .font(.caption.weight(.light))
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(Brand.lightYellow, in: Capsule())
+            }
+            if model.items.isEmpty {
+                Text("Noch keine Widgets. Beschreibe oben eins – oder frag im Chat danach.")
+                    .font(.footnote).foregroundStyle(Brand.ink3)
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Space.l)], spacing: Space.l) {
+                ForEach(model.items) { w in
+                    Button { open = w } label: { tile(w) }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button(role: .destructive) { Task { await model.delete(w) } } label: { Label("Löschen", systemImage: "trash") }
+                        }
+                }
+            }
         }
     }
 
     private func tile(_ w: WGWidget) -> some View {
         VStack(spacing: 8) {
             WidgetStage(family: w.family, compact: true) {
-                WGWidgetView(widget: w, battery: 0.8, html: WGStore.image(w.htmlImage), photo: WGStore.image(w.photoFile), systemTinted: false)
+                WGWidgetView(widget: w, battery: 0.8, html: WGStore.image(w.htmlImage), photo: WGStore.image(w.photoFile))
             }
             HStack(spacing: 4) {
                 Image(systemName: w.family.symbol).font(.caption2)
@@ -295,437 +370,15 @@ struct WidgetGenHome: View {
         }
     }
 
-    private var addTile: some View {
-        VStack(spacing: 8) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
-                    .foregroundStyle(Brand.ink3)
-                VStack(spacing: 6) {
-                    Image(systemName: model.canAdd ? "plus" : "lock").font(.title3.weight(.light))
-                    Text(model.canAdd ? "Neues Widget" : "Limit erreicht").font(.caption.weight(.light))
-                }
-                .foregroundStyle(Brand.ink2)
-            }
-            .frame(height: 150)
-            Text(" ").font(.caption)
-        }
-    }
-
     private var howTo: some View {
         VStack(alignment: .leading, spacing: 6) {
             SectionLabel(text: "So kommt es auf den Bildschirm")
             Label("Home-Bildschirm gedrückt halten → Bearbeiten → Widget hinzufügen → StrawMind → „Eigenes Widget“.", systemImage: "iphone")
-            Label("Sperrbildschirm gedrückt halten → Anpassen → Sperrbildschirm → Widgets → StrawMind.", systemImage: "lock")
             Label("Widget gedrückt halten → Widget bearbeiten → dein Widget auswählen.", systemImage: "hand.tap")
+            Label("Sperrbildschirm gedrückt halten → Anpassen → Sperrbildschirm → Widgets → StrawMind.", systemImage: "lock")
         }
         .font(.footnote)
         .foregroundStyle(kit.secondaryText)
-        .padding(.top, Space.m)
-    }
-
-    private func newWidget() {
-        guard model.canAdd else { app.showPaywall = true; return }
-        editing = WGWidget(name: "Widget \(model.items.count + 1)", family: .small, background: .gradient, colors: [0xFFFFA2, 0xFFFDD5], layers: [WGLayer(kind: .time, position: .topLeading, size: 38), WGLayer(kind: .date, position: .bottomLeading, size: 14, weight: "light")])
-    }
-}
-
-/// Bühne für die Vorschau: heller Home-Bildschirm oder dunkler Sperrbildschirm.
-struct WidgetStage<Content: View>: View {
-    var family: WGFamily
-    var compact = false
-    @ViewBuilder var content: Content
-
-    var body: some View {
-        let size = family.designSize
-        let shape = RoundedRectangle(cornerRadius: family.cornerRadius, style: .continuous)
-        ZStack {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .fill(family.isLockScreen
-                      ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x1A1A1A), Color(hex: 0x3A2030)], startPoint: .top, endPoint: .bottom))
-                      : AnyShapeStyle(LinearGradient(colors: [Brand.ivory, Brand.blush.opacity(0.7), Brand.lilac.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing)))
-            VStack(spacing: compact ? 4 : 10) {
-                if family.isLockScreen && !compact {
-                    Text("9:41").font(.system(size: 64, weight: .ultraLight)).foregroundStyle(.white.opacity(0.95))
-                }
-                content
-                    .frame(width: size.width, height: size.height)
-                    .background(family.isLockScreen ? Color.white.opacity(0.14) : Color.clear)
-                    .clipShape(shape)
-                    .shadow(color: .black.opacity(family.isLockScreen ? 0 : 0.12), radius: 10, y: 4)
-                    .environment(\.colorScheme, family.isLockScreen ? .dark : .light)
-                    .scaleEffect(compact ? min(1, 130 / max(size.width, size.height * 1.2)) : 1)
-                    .frame(width: compact ? min(size.width, 130 * size.width / max(size.width, size.height * 1.2)) : size.width,
-                           height: compact ? min(size.height, 130 * size.height / max(size.width, size.height * 1.2)) : size.height)
-            }
-            .padding(compact ? 10 : 24)
-        }
-        .frame(height: compact ? 150 : nil)
-    }
-}
-
-// MARK: - Editor
-
-struct WidgetEditor: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.kit) private var kit
-    var model: WidgetGenModel
-    @State var widget: WGWidget
-    @State private var htmlImage: UIImage?
-    @State private var photo: UIImage?
-    @State private var photoItem: PhotosPickerItem?
-    @State private var showHTMLFile = false
-    @State private var aiPrompt = ""
-    @State private var photoPrompt = ""
-    @State private var rendering = false
-    @State private var saving = false
-    @State private var expanded: String?
-    @State private var renderTask: Task<Void, Never>?
-
-    init(model: WidgetGenModel, widget: WGWidget) {
-        self.model = model
-        _widget = State(initialValue: widget)
-    }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Space.xl) {
-                    WidgetStage(family: widget.family) {
-                        WGWidgetView(widget: widget, battery: 0.8, html: htmlImage, photo: photo, systemTinted: false)
-                    }
-                    .overlay(alignment: .topTrailing) {
-                        if rendering { ProgressView().padding(12) }
-                    }
-                    TextField("Name", text: $widget.name)
-                        .padding(.horizontal, Space.l)
-                        .frame(height: 42)
-                        .strawGlass(in: Capsule())
-                    if let e = model.error { Banner(kind: .error, text: e) }
-                    sizeSection
-                    backgroundSection
-                    layersSection
-                }
-                .padding(Space.l)
-                .readableWidth(620)
-            }
-            .background { StyleBackground() }
-            .navigationTitle(widget.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button {
-                        Task {
-                            saving = true
-                            if await model.save(widget, app: app) != nil { dismiss() }
-                            saving = false
-                        }
-                    } label: { if saving { ProgressView() } else { Text("Sichern") } }
-                    .disabled(saving)
-                }
-            }
-            .task {
-                htmlImage = WGStore.image(widget.htmlImage)
-                photo = WGStore.image(widget.photoFile)
-                if widget.background == .html, !widget.html.isEmpty, htmlImage == nil { scheduleRender(delay: 0) }
-            }
-            .onChange(of: widget.family) { _, _ in if widget.background == .html { scheduleRender(delay: 0) } }
-            .onChange(of: photoItem) { _, item in
-                guard let item else { return }
-                Task {
-                    if let data = try? await item.loadTransferable(type: Data.self), let small = WidgetGenModel.downscale(data) {
-                        widget.photoFile = WGStore.write(small, name: "\(widget.id)-photo.jpg")
-                        widget.photoURL = nil
-                        photo = UIImage(data: small)
-                        widget.background = .photo
-                    }
-                    photoItem = nil
-                }
-            }
-            .fileImporter(isPresented: $showHTMLFile, allowedContentTypes: [.html, .plainText]) { result in
-                guard case .success(let url) = result else { return }
-                let ok = url.startAccessingSecurityScopedResource()
-                defer { if ok { url.stopAccessingSecurityScopedResource() } }
-                if let s = try? String(contentsOf: url, encoding: .utf8) {
-                    widget.html = s
-                    widget.background = .html
-                    scheduleRender(delay: 0)
-                }
-            }
-        }
-    }
-
-    // MARK: Größe
-
-    private var sizeSection: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            SectionLabel(text: "Größe")
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(WGFamily.allCases) { f in
-                        chip(f.title, symbol: f.symbol, on: widget.family == f) { withAnimation(.snappy) { widget.family = f } }
-                    }
-                }
-            }
-        }
-    }
-
-    // MARK: Hintergrund
-
-    private static let swatches: [UInt32] = [0xFFFFFF, 0x000000, 0xFFEB00, 0xFFF54A, 0xFFFFA2, 0xFFFDD5, 0xFFC3E7, 0xFFB2EE, 0xFF69C5, 0xFF009E, 0xE5007F]
-    private static let gradients: [[UInt32]] = [
-        [0xFFFFA2, 0xFFFDD5], [0xFFEB00, 0xFFFFA2], [0xFFFFA2, 0xFFFDD5, 0xFFC3E7], [0xFFC3E7, 0xFFB2EE],
-        [0xFF69C5, 0xFF009E], [0xFF30B9, 0xE5007F], [0xFFFFFF, 0xFFFDD5], [0x000000, 0x3A2030],
-    ]
-
-    private var backgroundSection: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
-            SectionLabel(text: "Hintergrund")
-            HStack(spacing: 6) {
-                ForEach(WGBackgroundKind.allCases) { k in
-                    chip(k.title, symbol: icon(k), on: widget.background == k) {
-                        withAnimation(.snappy) { widget.background = k }
-                        if k == .html, !widget.html.isEmpty, htmlImage == nil { scheduleRender(delay: 0) }
-                    }
-                }
-            }
-            switch widget.background {
-            case .color:
-                swatchRow(Self.swatches.map { [$0] })
-            case .gradient:
-                swatchRow(Self.gradients)
-            case .photo:
-                photoControls
-            case .html:
-                htmlControls
-            }
-        }
-    }
-
-    private func icon(_ k: WGBackgroundKind) -> String {
-        switch k {
-        case .color: return "circle.fill"
-        case .gradient: return "circle.lefthalf.filled"
-        case .photo: return "photo"
-        case .html: return "chevron.left.forwardslash.chevron.right"
-        }
-    }
-
-    private func swatchRow(_ sets: [[UInt32]]) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                ForEach(Array(sets.enumerated()), id: \.offset) { _, set in
-                    Button { widget.colors = set } label: {
-                        Circle()
-                            .fill(LinearGradient(colors: set.map { Color(hex: $0) } + (set.count == 1 ? [Color(hex: set[0])] : []), startPoint: .topLeading, endPoint: .bottomTrailing))
-                            .frame(width: 34, height: 34)
-                            .overlay(Circle().stroke(Brand.line, lineWidth: 1))
-                            .overlay(Circle().stroke(Brand.ink, lineWidth: widget.colors == set ? 2 : 0).padding(-3))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(4)
-        }
-    }
-
-    private var photoControls: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            PhotosPicker(selection: $photoItem, matching: .images) {
-                Label("Foto wählen", systemImage: "photo.on.rectangle")
-            }
-            .buttonStyle(.glass)
-            aiRow(prompt: $photoPrompt, placeholder: "KI-Foto beschreiben, z. B. „Sonnenaufgang über Hamburg, Pastell“", cost: 40) {
-                guard let r = await model.aiPhoto(prompt: photoPrompt, family: widget.family, id: widget.id) else { return }
-                widget.photoFile = r.file
-                widget.photoURL = r.url
-                photo = WGStore.image(r.file)
-            }
-        }
-    }
-
-    private var htmlControls: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            TextEditor(text: $widget.html)
-                .font(.caption.monospaced())
-                .scrollContentBackground(.hidden)
-                .frame(height: 150)
-                .padding(8)
-                .background(Color.black.opacity(0.035), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Brand.line, lineWidth: 0.75))
-                .overlay(alignment: .topLeading) {
-                    if widget.html.isEmpty {
-                        Text("<html>…</html> einfügen, Datei laden oder per KI erstellen").font(.caption.monospaced()).foregroundStyle(Brand.ink3).padding(14).allowsHitTesting(false)
-                    }
-                }
-                .onChange(of: widget.html) { _, _ in scheduleRender(delay: 0.8) }
-            HStack(spacing: 8) {
-                Button { showHTMLFile = true } label: { Label("HTML-Datei", systemImage: "doc.badge.arrow.up") }
-                Button { scheduleRender(delay: 0) } label: { Label("Aktualisieren", systemImage: "arrow.clockwise") }
-            }
-            .buttonStyle(.glass)
-            .font(.footnote)
-            aiRow(prompt: $aiPrompt, placeholder: "Widget beschreiben, z. B. „Minimalistischer Tagesplan mit Sonne“", cost: 10) {
-                guard let html = await model.generateHTML(prompt: aiPrompt, family: widget.family, current: widget.html) else { return }
-                widget.html = html
-                scheduleRender(delay: 0)
-            }
-            Text("Platzhalter: {{date}}, {{weekday}}, {{name}}. Uhrzeit und Akku als Ebene darüberlegen – die bleiben live.")
-                .font(.caption2)
-                .foregroundStyle(Brand.ink3)
-        }
-    }
-
-    private func aiRow(prompt: Binding<String>, placeholder: String, cost: Int, run: @escaping () async -> Void) -> some View {
-        HStack(spacing: 8) {
-            TextField(placeholder, text: prompt, axis: .vertical)
-                .lineLimit(1...3)
-                .font(.footnote)
-            Button {
-                Task { await run() }
-            } label: {
-                if model.busy {
-                    ProgressView().frame(width: 30, height: 30)
-                } else {
-                    HStack(spacing: 4) {
-                        Image(systemName: "sparkles")
-                        Text("\(cost) E").font(.caption2.weight(.light))
-                    }
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 10)
-                    .frame(height: 30)
-                    .background(Brand.ink, in: Capsule())
-                }
-            }
-            .buttonStyle(.plain)
-            .disabled(prompt.wrappedValue.trimmed.isEmpty || model.busy)
-            .accessibilityLabel("Mit KI erstellen, \(cost) Einheiten")
-        }
-        .padding(.leading, 14)
-        .padding(.trailing, 6)
-        .padding(.vertical, 6)
-        .strawGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
-
-    private func scheduleRender(delay: Double) {
-        renderTask?.cancel()
-        guard !widget.html.isEmpty else { htmlImage = nil; return }
-        renderTask = Task {
-            if delay > 0 { try? await Task.sleep(for: .seconds(delay)) }
-            if Task.isCancelled { return }
-            rendering = true
-            let img = await HTMLSnapshotter.render(html: WGTokens.fill(widget.html, name: app.user?.firstName ?? ""), size: widget.family.designSize)
-            if !Task.isCancelled, let img { htmlImage = img }
-            rendering = false
-        }
-    }
-
-    // MARK: Ebenen
-
-    private var layersSection: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            HStack {
-                SectionLabel(text: "Ebenen")
-                Spacer()
-                Menu {
-                    ForEach(WGLayerKind.allCases) { k in
-                        Button { addLayer(k) } label: { Label(k.title, systemImage: k.symbol) }
-                    }
-                } label: {
-                    Label("Ebene", systemImage: "plus").font(.footnote.weight(.light))
-                        .padding(.horizontal, 12).frame(height: 30)
-                        .strawGlass(in: Capsule(), interactive: true)
-                }
-            }
-            if widget.layers.isEmpty {
-                Text("Noch keine Ebenen. Füge Uhrzeit, Datum, Akku oder einen Countdown hinzu.")
-                    .font(.footnote).foregroundStyle(Brand.ink3)
-            }
-            ForEach($widget.layers) { $layer in
-                layerRow($layer)
-            }
-        }
-    }
-
-    private func addLayer(_ k: WGLayerKind) {
-        var l = WGLayer(kind: k)
-        switch k {
-        case .time: l.size = widget.family.isLockScreen ? 22 : 38
-        case .countdown: l.text = "Bis zum Urlaub"; l.target = Calendar.current.date(byAdding: .day, value: 14, to: .now); l.position = .center; l.size = 30
-        case .battery: l.position = .bottomTrailing; l.size = 13; l.weight = "light"
-        case .text: l.text = "Hallo"; l.size = 16; l.weight = "light"
-        default: l.size = 15; l.weight = "light"; l.position = .bottomLeading
-        }
-        withAnimation(.snappy) {
-            widget.layers.append(l)
-            expanded = l.id
-        }
-    }
-
-    private func layerRow(_ layer: Binding<WGLayer>) -> some View {
-        let l = layer.wrappedValue
-        let open = expanded == l.id
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                Image(systemName: l.kind.symbol)
-                    .font(.system(size: 13))
-                    .frame(width: 30, height: 30)
-                    .background(Brand.lightYellow, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(l.kind.title).font(.subheadline.weight(.light))
-                    Text("\(l.position.title) · \(Int(l.size)) pt").font(.caption2).foregroundStyle(Brand.ink3)
-                }
-                Spacer()
-                Button { withAnimation(.snappy) { expanded = open ? nil : l.id } } label: {
-                    Image(systemName: "chevron.down").rotationEffect(.degrees(open ? 180 : 0))
-                }
-                Button(role: .destructive) { withAnimation(.snappy) { widget.layers.removeAll { $0.id == l.id } } } label: { Image(systemName: "trash") }
-            }
-            .buttonStyle(.borderless)
-            .foregroundStyle(Brand.ink)
-            if open {
-                if l.kind == .text || l.kind == .countdown {
-                    TextField(l.kind == .countdown ? "Titel, z. B. „Bis zum Urlaub“" : "Text", text: layer.text)
-                        .textFieldStyle(.roundedBorder)
-                }
-                if l.kind == .countdown {
-                    DatePicker("Ziel", selection: Binding(get: { layer.wrappedValue.target ?? .now }, set: { layer.wrappedValue.target = $0 }), displayedComponents: [.date, .hourAndMinute])
-                        .font(.footnote)
-                }
-                HStack {
-                    Text("Größe").font(.footnote)
-                    Slider(value: layer.size, in: 8...72, step: 1)
-                }
-                HStack(spacing: 8) {
-                    Menu {
-                        Picker("Position", selection: layer.position) {
-                            ForEach(WGPosition.allCases) { p in Text(p.title).tag(p) }
-                        }
-                    } label: { Label(l.position.title, systemImage: "arrow.up.and.down.and.arrow.left.and.right").font(.footnote) }
-                    Menu {
-                        Picker("Stärke", selection: layer.weight) {
-                            Text("Ultraleicht").tag("ultraLight"); Text("Leicht").tag("light"); Text("Normal").tag("regular"); Text("Halbfett").tag("semibold"); Text("Fett").tag("bold")
-                        }
-                    } label: { Label("Stärke", systemImage: "bold").font(.footnote) }
-                    Spacer()
-                }
-                HStack(spacing: 8) {
-                    ForEach(WGColor.allCases) { c in
-                        Button { layer.wrappedValue.color = c } label: {
-                            Circle().fill(c.color).frame(width: 24, height: 24)
-                                .overlay(Circle().stroke(Brand.line, lineWidth: 1))
-                                .overlay(Circle().stroke(Brand.ink, lineWidth: l.color == c ? 2 : 0).padding(-3))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-        }
-        .padding(12)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Brand.line, lineWidth: 0.75))
     }
 
     private func chip(_ title: String, symbol: String, on: Bool, action: @escaping () -> Void) -> some View {
@@ -741,6 +394,204 @@ struct WidgetEditor: View {
             .strawGlass(in: Capsule(), interactive: true)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Bühne für die Vorschau: heller Home-Bildschirm (iPhone oder iPad) oder dunkler Sperrbildschirm.
+struct WidgetStage<Content: View>: View {
+    var family: WGFamily
+    var compact = false
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        let size = family.designSize
+        let shape = RoundedRectangle(cornerRadius: family.cornerRadius, style: .continuous)
+        let fit = compact ? min(1, 130 / max(size.width, size.height * 1.2)) : 1
+        ZStack {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(family.isLockScreen
+                      ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x1A1A1A), Color(hex: 0x3A2030)], startPoint: .top, endPoint: .bottom))
+                      : AnyShapeStyle(LinearGradient(colors: [Brand.ivory, Brand.blush.opacity(0.7), Brand.lilac.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing)))
+            VStack(spacing: compact ? 4 : 10) {
+                if family.isLockScreen && !compact {
+                    Text("9:41").font(.system(size: 64, weight: .ultraLight)).foregroundStyle(.white.opacity(0.95))
+                }
+                content
+                    .frame(width: size.width, height: size.height)
+                    .background(family.isLockScreen ? Color.white.opacity(0.14) : Color.clear)
+                    .clipShape(shape)
+                    .shadow(color: .black.opacity(family.isLockScreen ? 0 : 0.12), radius: 10, y: 4)
+                    .environment(\.colorScheme, family.isLockScreen ? .dark : .light)
+                    .scaleEffect(fit)
+                    .frame(width: size.width * fit, height: size.height * fit)
+            }
+            .padding(compact ? 10 : 24)
+        }
+        .frame(height: compact ? 150 : nil)
+    }
+}
+
+/// Bühne, die sich der verfügbaren Breite anpasst (für große Vorschauen, z. B. Extragroß auf dem iPhone).
+struct FittedWidgetStage<Content: View>: View {
+    var family: WGFamily
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        let size = family.designSize
+        let extra: CGFloat = family.isLockScreen ? 140 : 48
+        GeometryReader { g in
+            let s = min(1, (g.size.width - 48) / size.width)
+            WidgetStage(family: family) { content }
+                .scaleEffect(s, anchor: .top)
+                .frame(width: g.size.width, alignment: .center)
+        }
+        .frame(height: size.height * min(1, 340 / size.width) + extra)
+    }
+}
+
+// MARK: - Detail
+
+struct WidgetDetail: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+    var model: WidgetGenModel
+    @State var widget: WGWidget
+    @State private var name = ""
+    @State private var change = ""
+    @State private var confirmDelete = false
+
+    init(model: WidgetGenModel, widget: WGWidget) {
+        self.model = model
+        _widget = State(initialValue: widget)
+        _name = State(initialValue: widget.name)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.xl) {
+                    FittedWidgetStage(family: widget.family) {
+                        WGWidgetView(widget: widget, battery: 0.8, html: WGStore.image(widget.htmlImage), photo: WGStore.image(widget.photoFile))
+                    }
+                    HStack(spacing: 8) {
+                        Label(widget.family.title, systemImage: widget.family.symbol)
+                        if !widget.layers.isEmpty {
+                            Text("· live: " + widget.layers.map(\.kind.title).joined(separator: ", "))
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(Brand.ink3)
+
+                    TextField("Name", text: $name)
+                        .padding(.horizontal, Space.l)
+                        .frame(height: 42)
+                        .strawGlass(in: Capsule())
+                        .onSubmit { Task { await model.rename(widget, to: name) } }
+
+                    VStack(alignment: .leading, spacing: Space.s) {
+                        SectionLabel(text: "Mit KI ändern")
+                        HStack(spacing: 8) {
+                            TextField("z. B. „dunkler Hintergrund und größere Uhr“", text: $change, axis: .vertical)
+                                .lineLimit(1...3)
+                                .font(.footnote)
+                            Button {
+                                Task {
+                                    if let w = await model.create(prompt: change, family: widget.family, refine: widget, app: app) {
+                                        widget = w
+                                        change = ""
+                                    }
+                                }
+                            } label: {
+                                if model.busy {
+                                    ProgressView().frame(width: 30, height: 30)
+                                } else {
+                                    Text("10 E").font(.caption2.weight(.light)).foregroundStyle(.white)
+                                        .padding(.horizontal, 10).frame(height: 30)
+                                        .background(Brand.ink, in: Capsule())
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(change.trimmed.isEmpty || model.busy)
+                        }
+                        .padding(.leading, 14).padding(.trailing, 6).padding(.vertical, 6)
+                        .strawGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        if let e = model.error { Banner(kind: .error, text: e) }
+                    }
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        SectionLabel(text: "Auf den Bildschirm legen")
+                        Label("Home-Bildschirm gedrückt halten → Bearbeiten → Widget hinzufügen.", systemImage: "1.circle")
+                        Label("StrawMind wählen → „Eigenes Widget“ in der Größe \(widget.family.title).", systemImage: "2.circle")
+                        Label("Widget gedrückt halten → Widget bearbeiten → „\(widget.name)“.", systemImage: "3.circle")
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Brand.ink2)
+
+                    Button(role: .destructive) { confirmDelete = true } label: { Label("Widget löschen", systemImage: "trash") }
+                        .font(.footnote)
+                }
+                .padding(Space.l)
+                .readableWidth(760)
+            }
+            .background { StyleBackground() }
+            .navigationTitle(widget.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Fertig") {
+                        Task {
+                            if name != widget.name, !name.trimmed.isEmpty { await model.rename(widget, to: name) }
+                            dismiss()
+                        }
+                    }
+                }
+            }
+            .confirmationDialog("Widget löschen?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Löschen", role: .destructive) { Task { await model.delete(widget); dismiss() } }
+            }
+        }
+        .presentationDetents([.large])
+    }
+}
+
+// MARK: - Karte im Chat
+
+/// Karte, wenn die KI im Chat ein Widget gebaut hat: Vorschau, Hinweis und Weg zu WidgetGen.
+struct WidgetResultCard: View {
+    @Environment(AppModel.self) private var app
+    var card: JSONValue
+    @State private var widget: WGWidget?
+    @State private var showHow = false
+
+    var body: some View {
+        CardFrame(symbol: "square.grid.3x3.square", title: card["name"].string ?? "Widget", subtitle: "Widget · \(WGFamily(rawValue: card["family"].string ?? "")?.title ?? "Klein") · in WidgetGen gespeichert") {
+            if let w = widget {
+                WidgetStage(family: w.family, compact: false) {
+                    WGWidgetView(widget: w, battery: 0.8, html: WGStore.image(w.htmlImage), photo: WGStore.image(w.photoFile))
+                }
+                .scaleEffect(min(1, 300 / (w.family.designSize.width + 48)), anchor: .topLeading)
+                .frame(width: min(w.family.designSize.width + 48, 300), height: (w.family.designSize.height + (w.family.isLockScreen ? 140 : 48)) * min(1, 300 / (w.family.designSize.width + 48)), alignment: .topLeading)
+            } else {
+                ProgressView().frame(maxWidth: .infinity, minHeight: 120)
+            }
+            HStack(spacing: 8) {
+                Button { showHow.toggle() } label: { Label("Hinzufügen", systemImage: "plus.square.on.square") }
+                    .buttonStyle(.glassProminent)
+                    .tint(Brand.ink)
+                Button { app.handle(url: URL(string: "strawmind://apps/widgetgen")!) } label: { Label("WidgetGen", systemImage: "square.grid.3x3.square") }
+                    .buttonStyle(.glass)
+            }
+            .font(.footnote)
+            if showHow {
+                Text("Home-Bildschirm gedrückt halten → Bearbeiten → Widget hinzufügen → StrawMind → „Eigenes Widget“. Danach das Widget gedrückt halten → Widget bearbeiten → „\(card["name"].string ?? "Widget")“ wählen.")
+                    .font(.caption)
+                    .foregroundStyle(Brand.ink2)
+            }
+        }
+        .task {
+            guard widget == nil, let w = WGWidget.fromSpec(card["spec"].string, id: card["widget_id"].string) else { return }
+            widget = await WidgetGenModel.cache(w, name: app.user?.firstName ?? "")
+        }
     }
 }
 
@@ -773,27 +624,71 @@ enum DemoWidgets {
     <ul><li><i></i>Latein Lektion 12</li><li class="y"><i></i>Präsentation Photosynthese</li><li><i></i>StrawMind Screenshots</li><li class="y"><i></i>Sport 18 Uhr</li></ul></body></html>
     """
 
+    static let holidayHTML = """
+    <html><head><style>
+    html,body{margin:0;width:170px;height:170px;overflow:hidden;font-family:-apple-system,system-ui}
+    body{background:linear-gradient(160deg,#FFEB00 0%,#FFF54A 50%,#FFFFA2 100%)}
+    .s{position:absolute;left:-30px;bottom:-40px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,#FFFDD5 0%,rgba(255,253,213,0) 70%)}
+    .t{position:absolute;left:14px;top:14px;font-weight:300;font-size:13px;color:rgba(0,0,0,.65)}
+    .w{position:absolute;right:12px;top:12px;width:34px;height:20px}
+    </style></head><body><div class="s"></div><div class="t">Sommerferien</div>
+    <svg class="w" viewBox="0 0 34 20"><path d="M2 14c5-6 9-6 15 0s10 6 15 0" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="1.5"/></svg></body></html>
+    """
+
+    static let weekHTML = """
+    <html><head><style>
+    html,body{margin:0;width:170px;height:170px;overflow:hidden;font-family:-apple-system,system-ui}
+    body{background:linear-gradient(135deg,#FF69C5 0%,#FF16A6 60%,#E5007F 100%)}
+    .r{position:absolute;right:-26px;top:-26px;width:110px;height:110px;border-radius:50%;border:1.5px solid rgba(255,255,255,.35)}
+    .r2{position:absolute;right:6px;top:6px;width:46px;height:46px;border-radius:50%;background:rgba(255,253,213,.35)}
+    </style></head><body><div class="r"></div><div class="r2"></div></body></html>
+    """
+
+    static let ipadHTML = """
+    <html><head><style>
+    html,body{margin:0;width:720px;height:338px;overflow:hidden;font-family:-apple-system,system-ui;background:#fff}
+    .bg{position:absolute;inset:0;background:radial-gradient(circle at 90% 0%,#FFC3E7 0%,rgba(255,195,231,0) 40%),radial-gradient(circle at 0% 100%,#FFFFA2 0%,rgba(255,255,162,0) 45%)}
+    .days{position:absolute;left:24px;right:24px;top:110px;display:flex;gap:10px}
+    .d{flex:1;border-radius:16px;background:rgba(255,255,255,.75);border:1px solid rgba(0,0,0,.07);padding:12px 10px;height:170px;box-sizing:border-box}
+    .d b{display:block;font-weight:300;font-size:13px;color:rgba(0,0,0,.55)}
+    .d i{display:block;font-style:normal;font-weight:300;font-size:12px;margin-top:10px;padding:6px 8px;border-radius:9px;background:#FFFFA2}
+    .d i.p{background:#FFC3E7}
+    .today{border:1.5px solid #FF009E}
+    </style></head><body><div class="bg"></div><div class="days">
+    <div class="d today"><b>Mo</b><i>Latein 12</i><i class="p">Sport</i></div><div class="d"><b>Di</b><i class="p">Referat</i></div>
+    <div class="d"><b>Mi</b><i>Mathe</i><i>Chor</i></div><div class="d"><b>Do</b><i class="p">Bio-Quiz</i></div><div class="d"><b>Fr</b><i>Kino</i></div>
+    </div></body></html>
+    """
+
     static func make() async -> [WGWidget] {
-        var morning = WGWidget(id: "demo-1", name: "Guten Morgen", family: .medium, background: .html, colors: [], html: morningHTML,
-                               layers: [WGLayer(kind: .time, position: .topLeading, size: 40), WGLayer(kind: .battery, position: .topTrailing, size: 12, weight: "light")])
-        var focus = WGWidget(id: "demo-2", name: "Fokus", family: .large, background: .html, colors: [], html: focusHTML,
-                             layers: [WGLayer(kind: .time, position: .topLeading, size: 44), WGLayer(kind: .date, position: .topTrailing, size: 13, weight: "light")])
-        let holiday = WGWidget(id: "demo-3", name: "Urlaub", family: .small, background: .gradient, colors: [0xFFEB00, 0xFFFFA2],
-                               layers: [WGLayer(kind: .text, text: "Sommerferien", position: .topLeading, size: 14, weight: "light"),
-                                        WGLayer(kind: .countdown, text: "noch", target: Calendar.current.date(byAdding: .day, value: 12, to: .now), position: .bottomLeading, size: 34)])
-        let lock = WGWidget(id: "demo-4", name: "Prüfung", family: .rectangular, background: .color, colors: [0x000000],
-                            layers: [WGLayer(kind: .countdown, text: "Mathe-Prüfung", target: Calendar.current.date(byAdding: .day, value: 3, to: .now), position: .leading, size: 22, weight: "light", color: .white),
-                                     WGLayer(kind: .battery, position: .trailing, size: 12, weight: "light", color: .white)])
-        let pink = WGWidget(id: "demo-5", name: "Woche", family: .small, background: .gradient, colors: [0xFF69C5, 0xFF009E],
-                            layers: [WGLayer(kind: .weekday, position: .topLeading, size: 15, weight: "light", color: .white),
-                                     WGLayer(kind: .week, position: .bottomLeading, size: 34, color: .white)])
-        for i in [0, 1] {
-            var w = i == 0 ? morning : focus
-            if let img = await HTMLSnapshotter.render(html: WGTokens.fill(w.html, name: "Alex"), size: w.family.designSize), let png = img.pngData() {
-                w.htmlImage = WGStore.write(png, name: "\(w.id)-html.png")
-            }
-            if i == 0 { morning = w } else { focus = w }
+        var list: [WGWidget] = [
+            WGWidget(id: "demo-1", name: "Guten Morgen", family: .medium, background: .html, colors: [], html: morningHTML,
+                     layers: [WGLayer(kind: .time, position: .topLeading, size: 40), WGLayer(kind: .battery, position: .topTrailing, size: 12, weight: "light")]),
+            WGWidget(id: "demo-6", name: "Meine Woche", family: .extraLarge, background: .html, colors: [], html: ipadHTML,
+                     layers: [WGLayer(kind: .greeting, position: .topLeading, size: 30), WGLayer(kind: .date, position: .topTrailing, size: 15, weight: "light"), WGLayer(kind: .time, position: .bottomTrailing, size: 14, weight: "light")]),
+            WGWidget(id: "demo-2", name: "Fokus", family: .large, background: .html, colors: [], html: focusHTML,
+                     layers: [WGLayer(kind: .time, position: .topLeading, size: 44), WGLayer(kind: .date, position: .topTrailing, size: 13, weight: "light")]),
+            WGWidget(id: "demo-3", name: "Sommerferien", family: .small, background: .html, colors: [], html: holidayHTML,
+                     layers: [WGLayer(kind: .countdown, text: "noch", target: Calendar.current.date(byAdding: .day, value: 12, to: .now), position: .bottomLeading, size: 34)]),
+            WGWidget(id: "demo-5", name: "Woche", family: .small, background: .html, colors: [], html: weekHTML,
+                     layers: [WGLayer(kind: .weekday, position: .topLeading, size: 15, weight: "light", color: .white),
+                              WGLayer(kind: .week, position: .bottomLeading, size: 34, color: .white)]),
+            WGWidget(id: "demo-4", name: "Prüfung", family: .rectangular, background: .color, colors: [0x000000],
+                     layers: [WGLayer(kind: .countdown, text: "Mathe-Prüfung", target: Calendar.current.date(byAdding: .day, value: 3, to: .now), position: .leading, size: 22, weight: "light", color: .white),
+                              WGLayer(kind: .battery, position: .trailing, size: 12, weight: "light", color: .white)]),
+        ]
+        for i in list.indices where !list[i].html.isEmpty {
+            list[i].htmlImage = await WidgetGenModel.render(list[i], name: "Alex")
         }
-        return [morning, focus, holiday, lock, pink]
+        return list
+    }
+
+    /// Spezifikation wie vom Server (für die Demo-Karte im Chat).
+    static var holidaySpec: String {
+        let w = WGWidget(id: "demo-3", name: "Sommerferien", family: .small, background: .html, colors: [], html: holidayHTML,
+                         layers: [WGLayer(kind: .countdown, text: "noch", target: Calendar.current.date(byAdding: .day, value: 12, to: .now), position: .bottomLeading, size: 34)])
+        let enc = JSONEncoder()
+        enc.dateEncodingStrategy = .iso8601
+        return (try? String(data: enc.encode(w), encoding: .utf8)) ?? "{}"
     }
 }

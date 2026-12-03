@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Größen eines Widgets (Home- und Sperrbildschirm).
 enum WGFamily: String, Codable, CaseIterable, Identifiable, Sendable {
-    case small, medium, large, rectangular, circular, inline
+    case small, medium, large, extraLarge, rectangular, circular, inline
 
     var id: String { rawValue }
 
@@ -14,6 +14,7 @@ enum WGFamily: String, Codable, CaseIterable, Identifiable, Sendable {
         case .small: return "Klein"
         case .medium: return "Mittel"
         case .large: return "Groß"
+        case .extraLarge: return "Extragroß · iPad"
         case .rectangular: return "Sperrbildschirm"
         case .circular: return "Rund"
         case .inline: return "Zeile"
@@ -25,6 +26,7 @@ enum WGFamily: String, Codable, CaseIterable, Identifiable, Sendable {
         case .small: return "square"
         case .medium: return "rectangle"
         case .large: return "square.split.1x2"
+        case .extraLarge: return "ipad.landscape"
         case .rectangular: return "lock.rectangle"
         case .circular: return "circle"
         case .inline: return "minus"
@@ -37,6 +39,7 @@ enum WGFamily: String, Codable, CaseIterable, Identifiable, Sendable {
         case .small: return CGSize(width: 170, height: 170)
         case .medium: return CGSize(width: 364, height: 170)
         case .large: return CGSize(width: 364, height: 382)
+        case .extraLarge: return CGSize(width: 720, height: 338)
         case .rectangular: return CGSize(width: 172, height: 76)
         case .circular: return CGSize(width: 76, height: 76)
         case .inline: return CGSize(width: 234, height: 26)
@@ -148,6 +151,24 @@ struct WGLayer: Codable, Hashable, Identifiable, Sendable {
     var weight: String = "ultraLight"
     var color: WGColor = .ink
 
+    init(id: String = UUID().uuidString, kind: WGLayerKind, text: String = "", target: Date? = nil, position: WGPosition = .topLeading, size: Double = 28, weight: String = "ultraLight", color: WGColor = .ink) {
+        self.id = id; self.kind = kind; self.text = text; self.target = target
+        self.position = position; self.size = size; self.weight = weight; self.color = color
+    }
+
+    /// Tolerant lesen: fehlende Felder bekommen Standardwerte (die KI liefert nicht immer alles).
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decode(String.self, forKey: .id)) ?? UUID().uuidString
+        kind = (try? c.decode(WGLayerKind.self, forKey: .kind)) ?? .text
+        text = (try? c.decode(String.self, forKey: .text)) ?? ""
+        target = WGDate.decode(c, .target)
+        position = (try? c.decode(WGPosition.self, forKey: .position)) ?? .topLeading
+        size = (try? c.decode(Double.self, forKey: .size)) ?? 28
+        weight = (try? c.decode(String.self, forKey: .weight)) ?? "ultraLight"
+        color = (try? c.decode(WGColor.self, forKey: .color)) ?? .ink
+    }
+
     var fontWeight: Font.Weight {
         switch weight {
         case "light": return .light
@@ -190,8 +211,57 @@ struct WGWidget: Codable, Hashable, Identifiable, Sendable {
     var photoURL: String? = nil
     var layers: [WGLayer] = []
     var updated = Date()
+    /// Von der KI gebaut.
+    var ai: Bool = true
 
     var hasTime: Bool { layers.contains { $0.kind == .time || $0.kind == .countdown } }
+
+    init(id: String = UUID().uuidString, name: String = "Mein Widget", family: WGFamily = .small, background: WGBackgroundKind = .gradient, colors: [UInt32] = [0xFFFFA2, 0xFFFDD5], html: String = "", htmlImage: String? = nil, photoFile: String? = nil, photoURL: String? = nil, layers: [WGLayer] = [], updated: Date = Date(), ai: Bool = true) {
+        self.id = id; self.name = name; self.family = family; self.background = background; self.colors = colors
+        self.html = html; self.htmlImage = htmlImage; self.photoFile = photoFile; self.photoURL = photoURL
+        self.layers = layers; self.updated = updated; self.ai = ai
+    }
+
+    /// Tolerant lesen (Server-JSON der KI, ältere Ablagen).
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = (try? c.decode(String.self, forKey: .id)) ?? UUID().uuidString
+        name = (try? c.decode(String.self, forKey: .name)) ?? "Mein Widget"
+        family = (try? c.decode(WGFamily.self, forKey: .family)) ?? .small
+        background = (try? c.decode(WGBackgroundKind.self, forKey: .background)) ?? .html
+        colors = (try? c.decode([UInt32].self, forKey: .colors)) ?? []
+        html = (try? c.decode(String.self, forKey: .html)) ?? ""
+        htmlImage = try? c.decode(String.self, forKey: .htmlImage)
+        photoFile = try? c.decode(String.self, forKey: .photoFile)
+        photoURL = try? c.decode(String.self, forKey: .photoURL)
+        layers = (try? c.decode([WGLayer].self, forKey: .layers)) ?? []
+        updated = WGDate.decode(c, .updated) ?? Date()
+        ai = (try? c.decode(Bool.self, forKey: .ai)) ?? true
+    }
+
+    /// Aus dem „spec“-Text des Servers.
+    static func fromSpec(_ spec: String?, id: String? = nil) -> WGWidget? {
+        guard let data = spec?.data(using: .utf8), var w = try? JSONDecoder().decode(WGWidget.self, from: data) else { return nil }
+        if let id { w.id = id }
+        return w
+    }
+}
+
+/// Datumswerte als ISO-Text mit oder ohne Sekundenbruchteile, oder als Zahl.
+enum WGDate {
+    static func decode<K: CodingKey>(_ c: KeyedDecodingContainer<K>, _ key: K) -> Date? {
+        if let s = try? c.decode(String.self, forKey: key) {
+            let f = ISO8601DateFormatter()
+            f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            if let d = f.date(from: s) { return d }
+            f.formatOptions = [.withInternetDateTime]
+            if let d = f.date(from: s) { return d }
+            f.formatOptions = [.withFullDate, .withTime, .withColonSeparatorInTime]
+            return f.date(from: s)
+        }
+        if let n = try? c.decode(Double.self, forKey: key) { return Date(timeIntervalSinceReferenceDate: n) }
+        return nil
+    }
 }
 
 // MARK: - Ablage (App Group, damit die Widget-Erweiterung mitlesen kann)
@@ -211,9 +281,14 @@ enum WGStore {
 
     static func load() -> [WGWidget] {
         guard let data = try? Data(contentsOf: indexURL) else { return [] }
-        let dec = JSONDecoder()
-        dec.dateDecodingStrategy = .iso8601
-        return (try? dec.decode([WGWidget].self, from: data)) ?? []
+        return (try? JSONDecoder().decode([WGWidget].self, from: data)) ?? []
+    }
+
+    /// Ein Widget ablegen oder ersetzen (z. B. wenn die KI im Chat eins gebaut hat).
+    static func upsert(_ w: WGWidget) {
+        var items = load()
+        if let i = items.firstIndex(where: { $0.id == w.id }) { items[i] = w } else { items.insert(w, at: 0) }
+        save(items)
     }
 
     static func save(_ items: [WGWidget]) {
@@ -285,6 +360,7 @@ struct WGWidgetView: View {
         case .inline: return 0
         case .circular: return 6 * scale
         case .rectangular: return 6 * scale
+        case .extraLarge: return 18 * scale
         default: return 14 * scale
         }
     }

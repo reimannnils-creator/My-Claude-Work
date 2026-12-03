@@ -78,6 +78,10 @@ final class ChatModel {
             messages = DemoData.conversation
             title = "Zinseszins richtig rechnen"
         }
+        if demo && chatId == "c3" {
+            messages = DemoData.conversation3
+            title = "Sommerferien-Widget"
+        }
         if demo && chatId == "c1" {
             messages = DemoData.conversation2
             title = "Photosynthese einfach erklärt"
