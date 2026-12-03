@@ -45,6 +45,7 @@ targets:
         NSPhotoLibraryAddUsageDescription: "StrawMind speichert Bilder, die du erstellt hast, in deiner Fotomediathek."
         NSLocationWhenInUseUsageDescription: "StrawMind nutzt deinen ungefähren Standort für Wetter und Sonnenzeiten. Der Standort wird nicht gespeichert."
         BGTaskSchedulerPermittedIdentifiers: [com.nilsreimann.strawmind.agents]
+        NSSupportsLiveActivities: true
         UIBackgroundModes: [fetch]
     settings:
       base:

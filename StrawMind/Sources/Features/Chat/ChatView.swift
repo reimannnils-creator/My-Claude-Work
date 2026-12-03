@@ -106,9 +106,14 @@ struct ChatScreen: View {
             .presentationDetents([.medium, .large])
         }
         .task { await model.load() }
-        .onAppear {
-            if let p = app.pendingPrompt { model.input = p; app.pendingPrompt = nil }
-        }
+        .onAppear { applyPending() }
+        .onChange(of: app.pendingPrompt) { _, _ in applyPending() }
+        .onChange(of: app.pendingMode) { _, _ in applyPending() }
+    }
+
+    private func applyPending() {
+        if let p = app.pendingPrompt { model.input = p; app.pendingPrompt = nil }
+        if let m = app.pendingMode { model.mode = m; app.pendingMode = nil }
     }
 
     private var transcript: String {

@@ -10,7 +10,7 @@ struct ChatMode: Identifiable, Hashable {
     var kidsOK = true
 
     static let all: [ChatMode] = [
-        ChatMode(id: "auto", title: "Auto", symbol: "sparkles"),
+        ChatMode(id: "auto", title: "Chat", symbol: "bubble.left"),
         ChatMode(id: "agent", title: "Agent", symbol: "wand.and.sparkles", kidsOK: false),
         ChatMode(id: "image", title: "Bild", symbol: "photo.badge.plus"),
         ChatMode(id: "research", title: "Recherche", symbol: "globe.europe.africa", kidsOK: false),
@@ -18,7 +18,7 @@ struct ChatMode: Identifiable, Hashable {
         ChatMode(id: "code", title: "Code", symbol: "chevron.left.forwardslash.chevron.right"),
         ChatMode(id: "app", title: "App", symbol: "app.badge", kidsOK: false),
         ChatMode(id: "speech", title: "Vorlesen", symbol: "waveform", planFlag: "speech"),
-        ChatMode(id: "video", title: "Video", symbol: "film", kidsOK: false),
+        ChatMode(id: "video", title: "Video", symbol: "film", planFlag: "video", kidsOK: false),
         ChatMode(id: "music", title: "Musik", symbol: "music.note", planFlag: "music", kidsOK: false),
         ChatMode(id: "podcast", title: "Podcast", symbol: "mic", planFlag: "speech", kidsOK: false),
         ChatMode(id: "stl", title: "3D-Druck", symbol: "cube", kidsOK: false),
@@ -27,6 +27,9 @@ struct ChatMode: Identifiable, Hashable {
     ]
 
     static func find(_ id: String?) -> ChatMode { all.first { $0.id == id } ?? all[0] }
+
+    /// Die drei Modi über der Eingabeleiste: Chat zuerst, dann Bild und Video.
+    static let bar: [ChatMode] = ["auto", "image", "video"].map { find($0) }
 }
 
 /// Ein Werkzeug, das gerade läuft oder lief (Chips unter der Antwort).
@@ -49,6 +52,10 @@ final class ChatModel {
     // Eingabe
     var input = ""
     var mode = "auto"
+    /// Modellstufe: mini, go, standard, pro, ultra (leer = Standard des Plans; zuletzt gewählte bleibt erhalten).
+    var tier: String = UserDefaults.standard.string(forKey: "chat.tier") ?? "" {
+        didSet { UserDefaults.standard.set(tier, forKey: "chat.tier") }
+    }
     var style = ""
     var attachments: [Attachment] = []
     var uploading = 0
@@ -109,7 +116,7 @@ final class ChatModel {
         if isDemo {
             Task {
                 try? await Task.sleep(for: .seconds(0.8))
-                messages.append(ChatMessage(id: UUID().uuidString, role: "assistant", text: "Das ist die Demo-Ansicht. Melde dich an, um echte Antworten zu bekommen.", cards: nil, tools: nil, attachments: nil, created: ISO.string(), mode: mode))
+                messages.append(ChatMessage(id: UUID().uuidString, role: "assistant", text: "Das ist die Demo-Ansicht. Melde dich an, um echte Antworten zu bekommen.", cards: nil, tools: nil, attachments: nil, created: ISO.string(), mode: mode, tier: app.tier(tier.isEmpty ? nil : tier).id, tier_label: app.tier(tier.isEmpty ? nil : tier).label, units: app.tier(tier.isEmpty ? nil : tier).cost))
                 sending = false
             }
             return
@@ -122,6 +129,7 @@ final class ChatModel {
         ]
         if let chatId { body["chat_id"] = chatId }
         if let projectId { body["project_id"] = projectId }
+        if !tier.isEmpty { body["tier"] = tier }
         if !style.isEmpty { body["style"] = style }
         if let v = app.user?.voice { body["voice"] = v }
 
@@ -169,6 +177,7 @@ final class ChatModel {
             liveCards = []
             sending = false
             if mode == "agent" { await app.refreshActiveAgents() }
+            await app.refreshMe()
         }
     }
 

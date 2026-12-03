@@ -238,7 +238,8 @@ struct AgentModelPicker: View {
     }
 
     private func title(_ m: AgentModelOption) -> String {
-        m.isPro ? "\(m.label) · Pro" : m.label
+        let cost = m.units.map { " · \($0) E/Schritt" } ?? ""
+        return m.label + cost + (m.isAllowed ? "" : " · ab Plus")
     }
 }
 

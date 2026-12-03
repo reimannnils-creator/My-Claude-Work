@@ -30,10 +30,16 @@ struct MessageRow: View {
                 if let text = message.text, !text.isEmpty {
                     Text(text)
                         .foregroundStyle(userForeground)
+                        .lineSpacing(2)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        .background(userBackground, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .background(userBackground, in: UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: 20, bottomTrailingRadius: 6, topTrailingRadius: 20, style: .continuous))
                         .textSelection(.enabled)
+                }
+                if let mode = message.mode, mode == "image" || mode == "video" {
+                    Label(mode == "image" ? "Bild" : "Video", systemImage: mode == "image" ? "photo" : "film")
+                        .font(.caption2)
+                        .foregroundStyle(Brand.ink3)
                 }
             }
         }
@@ -49,6 +55,7 @@ struct MessageRow: View {
 
     private var assistant: some View {
         VStack(alignment: .leading, spacing: Space.s) {
+            AnswerHeader(label: message.tier_label ?? app.tier(message.tier).label, units: message.units)
             if let tools = message.tools, !tools.isEmpty {
                 ToolChips(tools: tools.map { LiveTool(id: UUID().uuidString, label: $0.label ?? "Werkzeug", status: $0.ok == false ? "error" : "done") })
             }
@@ -64,32 +71,56 @@ struct MessageRow: View {
     }
 
     private var actions: some View {
-        HStack(spacing: Space.l) {
-            Button { UIPasteboard.general.string = message.text } label: { Image(systemName: "doc.on.doc") }
-                .accessibilityLabel("Kopieren")
-            Button { Speaker.shared.speak(message.text ?? "", id: message.id) } label: {
-                Image(systemName: Speaker.shared.speakingId == message.id ? "stop.circle" : "speaker.wave.2")
+        HStack(spacing: 2) {
+            actionIcon("doc.on.doc", label: "Kopieren") { UIPasteboard.general.string = message.text }
+            actionIcon(Speaker.shared.speakingId == message.id ? "stop.circle" : "speaker.wave.2", label: "Vorlesen") { Speaker.shared.speak(message.text ?? "", id: message.id) }
+            ShareLink(item: message.text ?? "") {
+                Image(systemName: "square.and.arrow.up").frame(width: 30, height: 28)
             }
-            .accessibilityLabel("Vorlesen")
-            ShareLink(item: message.text ?? "") { Image(systemName: "square.and.arrow.up") }
             if message.id == model.messages.last?.id {
-                Button { model.regenerate(app: app) } label: { Image(systemName: "arrow.clockwise") }
-                    .accessibilityLabel("Neu erzeugen")
+                actionIcon("arrow.clockwise", label: "Neu erzeugen") { model.regenerate(app: app) }
             }
         }
-        .font(.footnote)
+        .font(.system(size: 12.5, weight: .light))
         .foregroundStyle(Brand.ink3)
         .buttonStyle(.borderless)
+        .padding(.leading, -6)
+    }
+
+    private func actionIcon(_ symbol: String, label: String, run: @escaping () -> Void) -> some View {
+        Button(action: run) { Image(systemName: symbol).frame(width: 30, height: 28) }
+            .accessibilityLabel(label)
+    }
+}
+
+/// Kopfzeile einer Antwort: kleines Logo, Modellstufe und verbrauchte Einheiten.
+struct AnswerHeader: View {
+    var label: String
+    var units: Int?
+    var live = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            BrandLogoMark().frame(width: 22)
+                .phaseAnimator(live ? [0.45, 1.0] : [1.0]) { v, p in v.opacity(p) } animation: { _ in .easeInOut(duration: 0.8) }
+            Text(label).font(.caption.weight(.light)).foregroundStyle(Brand.ink2)
+            if let units, units > 0 {
+                Text("· \(units) E").font(.caption2).foregroundStyle(Brand.ink3)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
 /// Die Antwort, während sie noch entsteht.
 struct LiveAnswer: View {
+    @Environment(AppModel.self) private var app
     @Environment(\.kit) private var kit
     var model: ChatModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
+            AnswerHeader(label: app.tier(model.tier.isEmpty ? nil : model.tier).label, units: nil, live: true)
             if !model.liveTools.isEmpty { ToolChips(tools: model.liveTools) }
             if model.streamText.isEmpty && model.liveCards.isEmpty {
                 HStack(spacing: 10) {
@@ -122,14 +153,18 @@ struct ToolChips: View {
                         if t.status == "running" {
                             ProgressView().controlSize(.mini)
                         } else {
-                            Image(systemName: t.status == "error" ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                                .foregroundStyle(t.status == "error" ? Brand.berry : Brand.hotPink)
+                            Image(systemName: t.status == "error" ? "exclamationmark.circle" : "checkmark")
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundStyle(t.status == "error" ? Brand.berry : Brand.ink)
+                                .frame(width: 15, height: 15)
+                                .background(t.status == "error" ? Brand.blush.opacity(0.6) : Brand.lightYellow, in: Circle())
                         }
                         Text(t.label)
                     }
-                    .font(.caption.weight(.ultraLight))
-                    .padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(Brand.fill, in: Capsule())
+                    .font(.caption.weight(.light))
+                    .foregroundStyle(Brand.ink2)
+                    .padding(.leading, 4).padding(.trailing, 10).padding(.vertical, 4)
+                    .overlay(Capsule().stroke(Brand.line, lineWidth: 0.75))
                 }
             }
         }

@@ -182,6 +182,8 @@ struct AgentModelOption: Codable, Hashable, Identifiable, Sendable {
     var group: String?
     var pro: Bool?
     var allowed: Bool?
+    /// Einheiten pro Agenten-Schritt.
+    var units: Int?
 
     var isPro: Bool { pro == true }
     var isAllowed: Bool { allowed != false }
@@ -189,14 +191,14 @@ struct AgentModelOption: Codable, Hashable, Identifiable, Sendable {
     var shortLabel: String { label.replacingOccurrences(of: "Claude ", with: "") }
 }
 
-/// Modellauswahl des Agenten: alle Modelle außer Astra und Fable, Pro-Modelle mit eigenem Tageslimit.
+/// Modellauswahl des Agenten: alle Modelle außer Astra und Fable; jeder Schritt kostet Einheiten je nach Modell.
 @MainActor
 @Observable
 final class AgentModelCatalog {
     var models: [AgentModelOption] = []
-    var defaultId = "claude-sonnet-5"
-    var proUsed = 0
-    var proLimit: Int? = 0
+    var defaultId = "gpt_6_luna"
+    var dayUsed = 0
+    var dayLimit: Int?
     var selected: String = UserDefaults.standard.string(forKey: "agent.model") ?? "" {
         didSet { UserDefaults.standard.set(selected, forKey: "agent.model") }
     }
@@ -218,25 +220,24 @@ final class AgentModelCatalog {
         return order.map { ($0, map[$0] ?? []) }
     }
 
-    /// Text zum Pro-Limit, z. B. „Pro-Modelle: 12 von 40 Schritten heute“.
+    /// Text zum Verbrauch, z. B. „Heute 138 von 240 Einheiten“.
     var proInfo: String {
-        guard let proLimit else { return "Pro-Modelle: ohne Limit" }
-        if proLimit <= 0 { return "Pro-Modelle ab dem Plus-Plan" }
-        return "Pro-Modelle: \(proUsed) von \(proLimit) Schritten heute"
+        guard let dayLimit else { return "Einheiten: ohne Limit" }
+        return "Heute \(dayUsed) von \(dayLimit) Einheiten · Kosten pro Schritt"
     }
 
     func load(demo: Bool) async {
         if demo {
             models = DemoData.agentModels
-            proUsed = 12
-            proLimit = 400
+            dayUsed = 138
+            dayLimit = 240
             return
         }
         guard let r = try? await API.shared.call("agent/models") else { return }
         models = r["models"].array.compactMap { $0.decode(AgentModelOption.self) }
         if let d = r["default"].string { defaultId = d }
-        proUsed = r["pro"]["used"].int ?? 0
-        proLimit = r["pro"]["limit"].isNull ? nil : (r["pro"]["limit"].int ?? 0)
+        dayUsed = r["units"]["day"]["used"].int ?? 0
+        dayLimit = r["units"]["day"]["limit"].isNull ? nil : (r["units"]["day"]["limit"].int ?? 0)
         if !selected.isEmpty, !models.contains(where: { $0.id == selected && $0.isAllowed }) { selected = "" }
     }
 }

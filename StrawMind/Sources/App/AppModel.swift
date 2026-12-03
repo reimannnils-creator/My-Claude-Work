@@ -43,6 +43,9 @@ final class AppModel {
     var showHistory = false
     var openChatId: String?
     var pendingPrompt: String?
+    var pendingMode: String?
+    /// App im Apps-Tab, die geöffnet werden soll (z. B. „widgetgen“).
+    var openAppId: String?
     var openAgentId: String?
     var inviteCode: String?
 
@@ -70,6 +73,13 @@ final class AppModel {
     var isDemo: Bool { demo != nil }
     var user: UserProfile? { me?.user }
     var account: AccountInfo? { me?.account }
+    /// Modellstufen (vom Backend, sonst Standardliste).
+    var tiers: [ModelTier] { me?.tiers ?? ModelTier.fallback }
+    var defaultTier: String { me?.default_tier ?? "standard" }
+    func tier(_ id: String?) -> ModelTier { tiers.first { $0.id == (id ?? defaultTier) } ?? tiers.first { $0.id == defaultTier } ?? ModelTier.fallback[2] }
+    /// Einheiten heute und diese Woche.
+    var unitsDay: UsageItem? { me?.usage?["units_day"] }
+    var unitsWeek: UsageItem? { me?.usage?["units_week"] }
     var isAdmin: Bool { account?.is_admin == true || user?.isAdmin == true }
     var kidsMode: Bool { user?.kids_mode == true }
     var hasConsent: Bool { user?.ai_consent_at != nil }
@@ -149,8 +159,15 @@ final class AppModel {
         switch url.host {
         case "chat":
             tab = .chat
-            if let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "q" })?.value { pendingPrompt = q }
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            if let q = items.first(where: { $0.name == "q" })?.value { pendingPrompt = q }
+            if let m = items.first(where: { $0.name == "mode" })?.value { pendingMode = m }
             if let id = parts.first { openChatId = id }
+        case "apps":
+            tab = .apps
+            openAppId = parts.first
+        case "settings":
+            tab = .settings
         case "agent":
             tab = .agent
             openAgentId = parts.first ?? "new"
@@ -166,9 +183,14 @@ final class AppModel {
         switch demo {
         case "agent", "agentdetail", "agentnew", "agentmodels": tab = .agent
         case "apps", "studio": tab = .apps
+        case "widgetgen", "widgeteditor":
+            tab = .apps
+            openAppId = "widgetgen"
         case "settings": tab = .settings
         default: tab = .chat
         }
         if demo == "agentdetail" { openAgentId = DemoData.tasks.first?.id }
+        if demo == "chatimage" { pendingMode = "image" }
+        if demo == "paywall" { showPaywall = true }
     }
 }

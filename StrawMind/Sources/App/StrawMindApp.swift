@@ -52,6 +52,9 @@ struct RootView: View {
         .preferredColorScheme(.light)
         .task {
             NotificationRouter.shared.handler = { url in app.handle(url: url) }
+            DeepLink.handler = { url in app.handle(url: url) }
+            UIDevice.current.isBatteryMonitoringEnabled = true
+            if UIDevice.current.batteryLevel >= 0 { WGStore.lastBattery = Double(UIDevice.current.batteryLevel) }
             await app.refreshMe()
             await app.refreshActiveAgents()
         }
@@ -69,6 +72,10 @@ struct RootView: View {
     private var content: some View {
         if app.demo == "widgets" {
             NavigationStack { WidgetGallery() }
+        } else if app.demo == "units" {
+            NavigationStack { UnitsView() }
+        } else if app.demo == "shortcuts" {
+            NavigationStack { ShortcutsInfoView() }
         } else if app.demo == "htmlpreview" {
             HTMLFullscreen(title: "vergleich.html", html: DemoData.html)
         } else if !app.onboardingDone {

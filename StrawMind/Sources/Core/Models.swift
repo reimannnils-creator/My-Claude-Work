@@ -50,6 +50,59 @@ struct PlanLimits: Codable, Hashable, Sendable {
     var music: Bool?
     var pro_model: Bool?
     var surveys: Bool?
+    // Einheiten und neue Funktionen
+    var units_day: Int?
+    var units_week: Int?
+    var widgets: Int?
+    var video: Bool?
+    var ultra_model: Bool?
+}
+
+/// Modellstufe von StrawMind (Mini, Go, StrawMind, Pro, Ultra).
+struct ModelTier: Codable, Hashable, Identifiable, Sendable {
+    var id: String
+    var label: String
+    var desc: String?
+    var cost: Int?
+    var allowed: Bool?
+    var needs: String?
+
+    var isAllowed: Bool { allowed != false }
+    /// „Mini“ statt „StrawMind Mini“; die Standardstufe heißt einfach „StrawMind“.
+    var shortLabel: String { label == "StrawMind" ? label : label.replacingOccurrences(of: "StrawMind ", with: "") }
+    var symbol: String {
+        switch id {
+        case "mini": return "hare"
+        case "go": return "bolt"
+        case "pro": return "star"
+        case "ultra": return "crown"
+        default: return "sparkles"
+        }
+    }
+
+    static let fallback: [ModelTier] = [
+        ModelTier(id: "mini", label: "StrawMind Mini", desc: "Blitzschnell und sparsam", cost: 2, allowed: true, needs: nil),
+        ModelTier(id: "go", label: "StrawMind Go", desc: "Für den Alltag", cost: 3, allowed: true, needs: nil),
+        ModelTier(id: "standard", label: "StrawMind", desc: "Klug und ausgewogen", cost: 8, allowed: true, needs: nil),
+        ModelTier(id: "pro", label: "StrawMind Pro", desc: "Für schwierige Aufgaben", cost: 20, allowed: true, needs: "plus"),
+        ModelTier(id: "ultra", label: "StrawMind Ultra", desc: "Das stärkste Modell", cost: 35, allowed: true, needs: "pro"),
+    ]
+}
+
+/// Kostentabelle „Was kostet was“.
+struct UnitTable: Codable, Hashable, Sendable {
+    struct Unit: Codable, Hashable, Sendable { var label: String?; var short: String?; var cent: Double?; var week_factor: Int? }
+    struct Row: Codable, Hashable, Sendable, Identifiable {
+        var group: String
+        var label: String
+        var units: Int
+        var note: String?
+        var id: String { group + label }
+    }
+    var unit: Unit?
+    var day_limit: Int?
+    var week_limit: Int?
+    var rows: [Row]?
 }
 
 struct AccountInfo: Codable, Hashable, Sendable {
@@ -84,6 +137,9 @@ struct MeResponse: Codable, Sendable {
     var announcements: [Announcement]?
     var unread_notifications: Int?
     var store: StoreInfo?
+    var tiers: [ModelTier]?
+    var default_tier: String?
+    var units: UnitTable?
 
     struct StoreInfo: Codable, Sendable {
         var products: [String]?
@@ -116,6 +172,9 @@ struct ChatMessage: Codable, Hashable, Identifiable, Sendable {
     var attachments: [Attachment]?
     var created: String?
     var mode: String?
+    var tier: String?
+    var tier_label: String?
+    var units: Int?
 
     var isUser: Bool { role == "user" }
 }
@@ -188,6 +247,7 @@ struct AgentTask: Codable, Hashable, Identifiable, Sendable {
     var todos: [AgentTodo]?
     var progress: String?
     var step_count: Int?
+    var units_used: Int?
     var max_steps: Int?
     var next_run_at: String?
     var deliverables: [AgentDeliverable]?

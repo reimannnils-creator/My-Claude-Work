@@ -22,13 +22,16 @@ struct SettingsView: View {
                 usageSection
                 aiSection
                 codeSection
-                Section("Mitteilungen und Widgets") {
+                Section("Mitteilungen, Widgets und Kurzbefehle") {
                     NavigationLink { NotificationsView() } label: {
                         Label("Mitteilungen", systemImage: "bell")
                             .badge(app.unreadNotifications)
                     }
                     NavigationLink { WidgetGallery() } label: {
                         Label("Widgets", systemImage: "square.grid.3x2")
+                    }
+                    NavigationLink { ShortcutsInfoView() } label: {
+                        Label("Kurzbefehle, Siri und Kontrollzentrum", systemImage: "square.2.layers.3d")
                     }
                 }
                 privacySection
@@ -82,8 +85,8 @@ struct SettingsView: View {
                     Text(app.user?.name ?? "Gast").font(.headline.weight(.ultraLight))
                     Text(app.user?.email ?? "").font(.subheadline).foregroundStyle(kit.secondaryText)
                     Text(app.planLabel + (app.account?.unlimited == true ? " · unbegrenzt" : ""))
-                        .font(.caption.weight(.ultraLight)).foregroundStyle(Brand.magenta)
-                        .padding(.horizontal, 8).padding(.vertical, 3).background(Brand.blush.opacity(0.6), in: Capsule())
+                        .font(.caption.weight(.light)).foregroundStyle(Brand.ink)
+                        .padding(.horizontal, 8).padding(.vertical, 3).background(Brand.lightYellow, in: Capsule())
                 }
             }
             Button { showPaywall = true } label: { Label("Plan und Abo", systemImage: "crown") }
@@ -91,23 +94,15 @@ struct SettingsView: View {
     }
 
     private var usageSection: some View {
-        Section("Nutzung") {
-            let order: [(String, String)] = [("message", "Nachrichten heute"), ("image", "Bilder heute"), ("research", "Recherchen heute"), ("agent_step", "Agenten-Schritte heute"), ("agent_pro_step", "Pro-Modell-Schritte heute"), ("video", "Videos im Monat"), ("presentation", "Präsentationen im Monat")]
-            ForEach(order, id: \.0) { key, label in
-                if let u = app.me?.usage?[key] {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text(label).font(.subheadline)
-                            Spacer()
-                            Text(u.limit.map { "\(Int(u.used ?? 0)) / \(Int($0))" } ?? "\(Int(u.used ?? 0)) · unbegrenzt").font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
-                        }
-                        if let limit = u.limit, limit > 0 {
-                            ProgressView(value: min(1, (u.used ?? 0) / limit)).tint((u.used ?? 0) >= limit ? Brand.berry : kit.accent)
-                        }
-                    }
-                }
-            }
+        Section {
+            UnitsMeter(title: "Heute", item: app.unitsDay)
+            UnitsMeter(title: "Diese Woche", item: app.unitsWeek)
+            NavigationLink { UnitsView() } label: { Label("Was kostet was", systemImage: "list.bullet.rectangle") }
             if let c = app.account?.image_credits, c > 0 { LabeledContent("Bild-Guthaben", value: "\(c)") }
+        } header: {
+            Text("Einheiten")
+        } footer: {
+            Text("Jede Aktion kostet Einheiten – je nach Aufwand. Das Wochenlimit sind vier Tageslimits.")
         }
     }
 

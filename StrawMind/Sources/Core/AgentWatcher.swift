@@ -19,7 +19,16 @@ final class NotificationRouter {
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        QuickActions.install()
         return true
+    }
+
+    /// Schnellaktionen (App-Symbol gedrückt halten) beim Kaltstart und im laufenden Betrieb.
+    func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        if let item = options.shortcutItem { QuickActions.handle(item) }
+        let config = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        config.delegateClass = QuickActionSceneDelegate.self
+        return config
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
@@ -73,6 +82,7 @@ enum AgentWatcher {
         }
         UserDefaults.standard.set(next, forKey: keyStates)
         saveWidgets(tasks)
+        AgentLiveActivity.sync(tasks)
         if tasks.contains(where: { $0.state.isActive }) { scheduleRefresh() }
     }
 
@@ -154,5 +164,31 @@ enum AgentWatcher {
     private static func isRecent(_ t: AgentTask) -> Bool {
         guard let d = ISO.date(t.finished_at ?? t.updated_date) else { return false }
         return Date().timeIntervalSince(d) < 6 * 3600
+    }
+}
+
+/// Empfängt Schnellaktionen, während die App schon läuft.
+final class QuickActionSceneDelegate: NSObject, UIWindowSceneDelegate {
+    func windowScene(_ windowScene: UIWindowScene, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
+        QuickActions.handle(shortcutItem)
+        completionHandler(true)
+    }
+}
+
+/// Schnellaktionen auf dem App-Symbol: Neuer Chat, Bild erstellen, Agent starten, WidgetGen.
+@MainActor
+enum QuickActions {
+    static func install() {
+        UIApplication.shared.shortcutItems = [
+            UIApplicationShortcutItem(type: "strawmind://chat", localizedTitle: "Neuer Chat", localizedSubtitle: nil, icon: UIApplicationShortcutIcon(systemImageName: "square.and.pencil")),
+            UIApplicationShortcutItem(type: "strawmind://chat?mode=image", localizedTitle: "Bild erstellen", localizedSubtitle: nil, icon: UIApplicationShortcutIcon(systemImageName: "photo")),
+            UIApplicationShortcutItem(type: "strawmind://agent/new", localizedTitle: "Agent starten", localizedSubtitle: nil, icon: UIApplicationShortcutIcon(systemImageName: "wand.and.sparkles")),
+            UIApplicationShortcutItem(type: "strawmind://apps/widgetgen", localizedTitle: "WidgetGen", localizedSubtitle: "Eigene Widgets", icon: UIApplicationShortcutIcon(systemImageName: "square.grid.3x3.square")),
+        ]
+    }
+
+    static func handle(_ item: UIApplicationShortcutItem) {
+        guard let url = URL(string: item.type) else { return }
+        DeepLink.open(url)
     }
 }

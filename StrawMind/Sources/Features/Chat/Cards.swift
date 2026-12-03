@@ -42,7 +42,8 @@ extension JSONValue {
     }
 }
 
-/// Gemeinsamer Rahmen der Karten.
+/// Gemeinsamer Rahmen der KI-Karten: weiße Fläche mit feiner Linie und weichem Schatten,
+/// links ein kleines Symbol-Plättchen (abwechselnd Hellgelb oder Hellrosa, nie gemischt).
 struct CardFrame<Content: View>: View {
     @Environment(\.kit) private var kit
     var symbol: String
@@ -50,19 +51,29 @@ struct CardFrame<Content: View>: View {
     var subtitle: String? = nil
     @ViewBuilder var content: Content
 
+    private var warm: Bool { symbol.unicodeScalars.reduce(0) { $0 + Int($1.value) } % 2 == 0 }
+
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
         VStack(alignment: .leading, spacing: Space.m) {
             HStack(spacing: 10) {
-                Image(systemName: symbol).font(.headline.weight(.ultraLight)).foregroundStyle(kit.accent).frame(width: 24)
+                Image(systemName: symbol)
+                    .font(.system(size: 14, weight: .regular))
+                    .foregroundStyle(warm ? Brand.ink : Brand.berry)
+                    .frame(width: 32, height: 32)
+                    .background(warm ? Brand.lightYellow : Brand.blush.opacity(0.6), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.subheadline.weight(.ultraLight)).lineLimit(2)
-                    if let subtitle { Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+                    Text(title).font(.subheadline.weight(.light)).lineLimit(2)
+                    if let subtitle { Text(subtitle).font(.caption).foregroundStyle(Brand.ink3).lineLimit(1) }
                 }
                 Spacer(minLength: 0)
             }
             content
         }
-        .strawCard(padding: 14)
+        .padding(14)
+        .background(Color.white, in: shape)
+        .overlay(shape.stroke(Brand.line, lineWidth: 0.75))
+        .shadow(color: .black.opacity(0.05), radius: 12, y: 4)
         .frame(maxWidth: 520, alignment: .leading)
     }
 }
@@ -255,7 +266,7 @@ struct TimerCard: View {
             }
             HStack {
                 Button(running ? "Stopp" : "Start") { toggle(kind: kind) }
-                    .buttonStyle(.glassProminent).tint(kit.accent)
+                    .buttonStyle(.glassProminent).tint(Brand.ink)
                 Button("Zurücksetzen") { reset() }.buttonStyle(.glass)
             }
         }

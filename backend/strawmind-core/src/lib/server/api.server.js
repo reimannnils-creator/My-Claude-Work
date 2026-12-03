@@ -720,6 +720,21 @@ async function route(ctx, a, b, request, origin) {
       return { url: res.url, units };
     }
 
+    // ---------------- Kurzbefehl: Bild erstellen ----------------
+    case "image/create": {
+      const prompt = str(b.prompt, 2000).trim();
+      if (!prompt) throw new ApiError(400, "Beschreibe das Bild.", "empty");
+      if (!ctx.user.ai_consent_at) throw new ApiError(412, "Bitte stimme zuerst in der App der Nutzung der KI-Dienste zu.", "consent");
+      if (ctx.user.kids_mode && /blut|waffe|gewalt|nackt|horror/i.test(prompt)) throw new ApiError(403, "Dieses Bild passt nicht in den Kindermodus.", "kids");
+      const ratio = ["1:1", "16:9", "9:16", "4:3", "3:4"].includes(b.aspect_ratio) ? b.aspect_ratio : "1:1";
+      const units = unitCost(ctx, "image");
+      const d = await checkLimit(ctx, "image", units);
+      const res = await sr.integrations.Core.GenerateImage({ prompt: `${prompt}. Aspect ratio ${ratio}.` });
+      await record(ctx, "image", units, { ref: "kurzbefehl" }, d);
+      const media = await sr.entities.Media.create({ kind: "image", owner_id: uid, title: clip(prompt, 60), prompt, url: res.url, mime: "image/png", meta: { aspect_ratio: ratio, source: "kurzbefehl" } }).catch(() => null);
+      return { url: res.url, media_id: media?.id || null, units };
+    }
+
     default:
       throw new ApiError(404, `Unbekannte Aktion: ${a}`, "unknown_action");
   }

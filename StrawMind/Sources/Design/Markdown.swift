@@ -160,15 +160,15 @@ struct MarkdownView: View {
                 .fontDesign(kit.titleDesign)
                 .padding(.top, compact ? 0 : 4)
         case .paragraph(let t):
-            Text(MarkdownParser.inline(t)).fixedSize(horizontal: false, vertical: true)
+            Text(MarkdownParser.inline(t)).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
         case .bullet(let items):
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         if let checked = item.checked {
-                            Image(systemName: checked ? "checkmark.square.fill" : "square").foregroundStyle(checked ? kit.accent : .secondary)
+                            Image(systemName: checked ? "checkmark.square" : "square").foregroundStyle(checked ? Brand.ink : Brand.ink3)
                         } else {
-                            Circle().fill(kit.accent.opacity(0.8)).frame(width: 5, height: 5).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                            Circle().fill(item.level == 0 ? Brand.ink : Brand.ink3).frame(width: 4.5, height: 4.5).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
                         }
                         Text(MarkdownParser.inline(item.text)).fixedSize(horizontal: false, vertical: true)
                     }
@@ -179,7 +179,11 @@ struct MarkdownView: View {
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(Array(items.enumerated()), id: \.offset) { idx, item in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("\(idx + 1).").monospacedDigit().foregroundStyle(kit.secondaryText)
+                        Text("\(idx + 1)")
+                            .font(.caption.weight(.regular).monospacedDigit())
+                            .foregroundStyle(Brand.ink)
+                            .frame(minWidth: 20, minHeight: 20)
+                            .background(Brand.lightYellow, in: Circle())
                         Text(MarkdownParser.inline(item.text)).fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.leading, CGFloat(item.level) * 16)
@@ -187,7 +191,7 @@ struct MarkdownView: View {
             }
         case .quote(let t):
             HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: 2).fill(kit.accent).frame(width: 3)
+                RoundedRectangle(cornerRadius: 2).fill(Brand.lilac).frame(width: 3)
                 Text(MarkdownParser.inline(t)).italic().foregroundStyle(kit.secondaryText)
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -234,7 +238,8 @@ struct CodeBlockView: View {
                     .textSelection(.enabled)
             }
         }
-        .background(Brand.fill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Color.black.opacity(0.035), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Brand.line, lineWidth: 0.75))
         .sensoryFeedback(.success, trigger: copied) { _, new in new }
     }
 }
@@ -255,7 +260,7 @@ struct TableBlockView: View {
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
                                 .frame(minWidth: 70, alignment: .leading)
-                                .background(r == 0 ? kit.accent.opacity(0.10) : (r.isMultiple(of: 2) ? Color.black.opacity(0.03) : .clear))
+                                .background(r == 0 ? Brand.lightYellow.opacity(0.7) : (r.isMultiple(of: 2) ? Color.black.opacity(0.025) : .clear))
                         }
                     }
                     if r < rows.count - 1 { Divider().gridCellUnsizedAxes(.horizontal) }

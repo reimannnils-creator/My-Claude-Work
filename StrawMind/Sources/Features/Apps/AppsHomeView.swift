@@ -3,6 +3,8 @@ import SwiftUI
 /// Apps-Tab: alle Straw-Apps und Studio-Bereiche als Liquid-Glass-Kacheln.
 struct AppsHomeView: View {
     @Environment(\.kit) private var kit
+    @Environment(AppModel.self) private var app
+    @State private var path: [StrawApp] = []
 
     struct StrawApp: Identifiable, Hashable {
         var id: String
@@ -12,6 +14,7 @@ struct AppsHomeView: View {
     }
 
     static let create: [StrawApp] = [
+        StrawApp(id: "widgetgen", title: "WidgetGen", symbol: "square.grid.3x3.square", info: "Eigene Widgets für Home- und Sperrbildschirm"),
         StrawApp(id: "presentations", title: "Präsentationen", symbol: "rectangle.on.rectangle.angled", info: "Folien vom Agenten gestalten lassen"),
         StrawApp(id: "media", title: "Medien", symbol: "photo.stack", info: "Bilder, Videos, Musik und Podcasts"),
         StrawApp(id: "myapps", title: "Meine Apps", symbol: "app.badge", info: "Von der KI gebaute Apps"),
@@ -32,8 +35,10 @@ struct AppsHomeView: View {
         StrawApp(id: "surveys", title: "Umfragen", symbol: "list.bullet.clipboard", info: "Fragen stellen, teilen, auswerten"),
     ]
 
+    static var all: [StrawApp] { create + tools }
+
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ZStack {
                 StyleBackground(glow: true)
                 ScrollView {
@@ -53,6 +58,11 @@ struct AppsHomeView: View {
                     .navigationTitle(a.title)
                     .navigationBarTitleDisplayMode(.inline)
             }
+        }
+        .onChange(of: app.openAppId, initial: true) { _, id in
+            guard let id else { return }
+            app.openAppId = nil
+            if let a = Self.all.first(where: { $0.id == id }) { path = [a] } else { path = [] }
         }
     }
 
@@ -83,6 +93,7 @@ struct AppsHomeView: View {
     @ViewBuilder
     private func destination(_ a: StrawApp) -> some View {
         switch a.id {
+        case "widgetgen": WidgetGenHome()
         case "presentations": StudioPane { PresentationsSection() }
         case "media": StudioPane { MediaSection() }
         case "myapps": StudioPane { AppsSection() }

@@ -5,18 +5,32 @@ enum DemoData {
     static let me = MeResponse(
         user: UserProfile(id: "demo-user", email: "nils@strawmind.net", full_name: "Nils Reimann", role: "admin", display_name: "Nils", language: "de", design_style: nil, theme: "strawmind", appearance: "system", kids_mode: false, voice: "river", ai_consent_at: "2026-11-30T10:00:00Z", avatar_url: nil, bio: nil, memory_enabled: true),
         account: AccountInfo(plan: "pro", plan_label: "Pro", plan_source: "store", plan_expires_at: "2027-01-01T00:00:00Z", vip: false, image_credits: 4, video_credits: 0, is_admin: true, unlimited: false,
-                             limits: PlanLimits(label: "Pro", messages_day: 1500, images_day: 40, videos_month: 10, research_day: 200, apps: 30, agent_active: 10, agent_steps_day: 2500, agent_max_steps: 2000, cloud_mb: 5120, file_mb: 100, presentations_month: 40, speech: true, music: true, pro_model: true, surveys: true)),
+                             limits: PlanLimits(label: "Pro", apps: 30, agent_active: 10, agent_max_steps: 1500, cloud_mb: 5120, file_mb: 100, speech: true, music: true, pro_model: true, surveys: true, units_day: 240, units_week: 960, widgets: 20, video: true, ultra_model: true)),
         usage: [
-            "message": UsageItem(used: 86, limit: 1500, period: "day"),
-            "image": UsageItem(used: 7, limit: 40, period: "day"),
-            "agent_step": UsageItem(used: 312, limit: 2500, period: "day"),
-            "research": UsageItem(used: 19, limit: 200, period: "day"),
-            "video": UsageItem(used: 1, limit: 10, period: "month"),
-            "presentation": UsageItem(used: 3, limit: 40, period: "month"),
+            "units_day": UsageItem(used: 138, limit: 240, period: "day"),
+            "units_week": UsageItem(used: 512, limit: 960, period: "week"),
+            "kind_chat": UsageItem(used: 214, limit: nil, period: "week"),
+            "kind_agent": UsageItem(used: 160, limit: nil, period: "week"),
+            "kind_image": UsageItem(used: 80, limit: nil, period: "week"),
+            "kind_research": UsageItem(used: 40, limit: nil, period: "week"),
+            "kind_ask": UsageItem(used: 18, limit: nil, period: "week"),
         ],
         announcements: [],
         unread_notifications: 2,
-        store: nil
+        store: nil,
+        tiers: ModelTier.fallback,
+        default_tier: "standard",
+        units: UnitTable(unit: .init(label: "Einheiten", short: "E", cent: 0.1, week_factor: 4), day_limit: 240, week_limit: 960, rows: [
+            .init(group: "Chat", label: "Nachricht · StrawMind Mini", units: 2), .init(group: "Chat", label: "Nachricht · StrawMind Go", units: 3),
+            .init(group: "Chat", label: "Nachricht · StrawMind", units: 8), .init(group: "Chat", label: "Nachricht · StrawMind Pro", units: 20),
+            .init(group: "Chat", label: "Nachricht · StrawMind Ultra", units: 35),
+            .init(group: "Erstellen", label: "Bild", units: 40), .init(group: "Erstellen", label: "Video (4 / 6 / 8 Sekunden)", units: 240, note: "240 / 360 / 480"),
+            .init(group: "Erstellen", label: "Vorlesen", units: 8), .init(group: "Erstellen", label: "Widget-HTML per KI", units: 10),
+            .init(group: "Werkzeuge", label: "Websuche", units: 10), .init(group: "Werkzeuge", label: "Web-App ändern", units: 20),
+            .init(group: "Agent", label: "Schritt · GPT-6 Luna", units: 5), .init(group: "Agent", label: "Schritt · Gemini 3.8 Flash", units: 6),
+            .init(group: "Agent", label: "Schritt · GPT-6 Sol", units: 25), .init(group: "Agent", label: "Schritt · Claude Sonnet 5", units: 55),
+            .init(group: "Agent", label: "Schritt · Claude Opus 5.5", units: 90),
+        ])
     )
 
     static let chats: [Chat] = [
@@ -51,12 +65,12 @@ enum DemoData {
         """, cards: [
             .object(["type": .string("chart"), "chart": .string("line"), "title": .string("Kapital in €"), "labels": .array((0...10).map { .string("\($0)") }),
                      "series": .array([.object(["name": .string("Kapital"), "values": .array([1000, 1050, 1102.5, 1157.63, 1215.51, 1276.28, 1340.1, 1407.1, 1477.46, 1551.33, 1628.89].map { .number($0) })])]), "unit": .string("€")]),
-        ], tools: [ToolUse(name: "calculate", label: "Rechnet", ok: true), ToolUse(name: "show_chart", label: "Zeichnet ein Diagramm", ok: true)], attachments: nil, created: ago(minutes: 4), mode: "math"),
+        ], tools: [ToolUse(name: "calculate", label: "Rechnet", ok: true), ToolUse(name: "show_chart", label: "Zeichnet ein Diagramm", ok: true)], attachments: nil, created: ago(minutes: 4), mode: "math", tier: "standard", tier_label: "StrawMind", units: 8),
         ChatMessage(id: "m3", role: "user", text: "Mach mir dazu eine Übersicht als Word-Datei und stell einen Timer auf 25 Minuten zum Lernen.", cards: nil, tools: nil, attachments: nil, created: ago(minutes: 2), mode: "auto"),
         ChatMessage(id: "m4", role: "assistant", text: "Fertig – die Übersicht liegt in deiner StrawCloud, und der Lern-Timer läuft.", cards: [
             .object(["type": .string("file"), "name": .string("Zinseszins-Übersicht.docx"), "mime": .string("application/vnd.openxmlformats-officedocument.wordprocessingml.document"), "size": .number(18432)]),
             .object(["type": .string("timer"), "kind": .string("timer"), "seconds": .number(1500), "label": .string("Lernen")]),
-        ], tools: [ToolUse(name: "create_file", label: "Erstellt eine Datei", ok: true), ToolUse(name: "set_timer", label: "Stellt einen Timer", ok: true)], attachments: nil, created: ago(minutes: 1), mode: "auto"),
+        ], tools: [ToolUse(name: "create_file", label: "Erstellt eine Datei", ok: true), ToolUse(name: "set_timer", label: "Stellt einen Timer", ok: true)], attachments: nil, created: ago(minutes: 1), mode: "auto", tier: "pro", tier_label: "StrawMind Pro", units: 20),
     ]
 
     static let tasks: [AgentTask] = [
@@ -101,12 +115,17 @@ enum DemoData {
     <tr><td>Anton</td><td>0 €</td><td>nein</td></tr></table></body></html>
     """
 
-    static let agentModels: [AgentModelOption] = [
-        ("claude-sonnet-5", "Claude Sonnet 5", "Anthropic", false), ("claude_sonnet_4_6", "Claude Sonnet 4.6", "Anthropic", false),
+    static let agentModels: [AgentModelOption] = [(String, String, String, Bool)]([
+        ("gpt_6_luna", "GPT-6 Luna", "OpenAI", false), ("claude-sonnet-5", "Claude Sonnet 5", "Anthropic", false), ("claude_sonnet_4_6", "Claude Sonnet 4.6", "Anthropic", false),
         ("claude_opus_5_5", "Claude Opus 5.5", "Anthropic", true), ("claude_opus_5", "Claude Opus 5", "Anthropic", true),
-        ("gpt_6_luna", "GPT-6 Luna", "OpenAI", false), ("gpt_6_sol", "GPT-6 Sol", "OpenAI", true), ("gpt_5_6_terra", "GPT-5.6 Terra", "OpenAI", false),
+        ("gpt_6_sol", "GPT-6 Sol", "OpenAI", true), ("gpt_5_6_terra", "GPT-5.6 Terra", "OpenAI", false),
         ("gemini_3_8_flash", "Gemini 3.8 Flash", "Google", false), ("gemini_3_1_pro", "Gemini 3.1 Pro", "Google", true), ("glm_5_2", "GLM 5.2", "Zhipu", false),
-    ].map { AgentModelOption(id: $0.0, label: $0.1, group: $0.2, pro: $0.3, allowed: true) }
+    ]).map { AgentModelOption(id: $0.0, label: $0.1, group: $0.2, pro: $0.3, allowed: true, units: agentStepUnits[$0.0]) }
+
+    static let agentStepUnits: [String: Int] = [
+        "claude-sonnet-5": 55, "claude_sonnet_4_6": 55, "claude_opus_5_5": 90, "claude_opus_5": 90, "gpt_6_luna": 5,
+        "gpt_6_sol": 25, "gpt_5_6_terra": 12, "gemini_3_8_flash": 6, "gemini_3_1_pro": 25, "glm_5_2": 10,
+    ]
 
     static let files: [AgentFile] = [
         AgentFile(id: "f1", path: "quellen.md", size: 4821, mime: "text/markdown", version: 3, url: nil, content: nil, updated_date: ago(minutes: 30)),

@@ -3,7 +3,7 @@ import PhotosUI
 import UniformTypeIdentifiers
 
 /// Eingabeleiste aus Liquid Glass, direkt über der Tab-Leiste:
-/// darüber eine Reihe kleiner runder Modus-Knöpfe, darunter eine Kapsel mit „+“ (Anhänge) innen links,
+/// darüber drei Mini-Knöpfe mit Text (Chat, Bild, Video), darunter eine Kapsel mit „+“ (Anhänge) innen links,
 /// Textfeld und Mikrofon bzw. Senden innen rechts.
 struct Composer: View {
     @Environment(AppModel.self) private var app
@@ -19,8 +19,11 @@ struct Composer: View {
     var body: some View {
         VStack(spacing: 7) {
             if !model.attachments.isEmpty || model.uploading > 0 { attachmentRow }
-            ModeRow(selected: $model.mode, modes: ChatMode.all.filter { $0.id != "auto" && $0.id != "agent" && (!app.kidsMode || $0.kidsOK) }, locked: isLocked) {
-                app.showPaywall = true
+            HStack(spacing: 6) {
+                ModeRow(selected: $model.mode, modes: ChatMode.bar.filter { !app.kidsMode || $0.kidsOK }, locked: isLocked) {
+                    app.showPaywall = true
+                }
+                TierMenu(selected: $model.tier)
             }
             InputCapsule {
                 plusMenu
@@ -143,6 +146,7 @@ struct Composer: View {
         case "speech": return limits.speech != true
         case "music": return limits.music != true
         case "pro_model": return limits.pro_model != true
+        case "video": return limits.video == false
         default: return false
         }
     }
@@ -204,58 +208,83 @@ struct CapsuleIcon: View {
     }
 }
 
-/// Reihe kleiner runder Modus-Knöpfe über der Eingabeleiste.
-/// Der gewählte Modus wird zur Kapsel mit Namen; erneutes Tippen schaltet zurück auf „Auto“.
+/// Drei Mini-Knöpfe über der Eingabeleiste: Symbol mit Text daneben (Chat, Bild, Video).
+/// Der gewählte Modus ist schwarz gefüllt; Chat ist der Standard.
 struct ModeRow: View {
     @Binding var selected: String
     var modes: [ChatMode]
     var locked: (ChatMode) -> Bool = { _ in false }
     var onLocked: () -> Void = {}
-    @Namespace private var ns
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                GlassEffectContainer(spacing: 6) {
-                    HStack(spacing: 6) {
-                        ForEach(modes) { m in
-                            button(m).id(m.id)
-                        }
-                    }
-                    .padding(.horizontal, 2)
-                    .padding(.vertical, 2)
-                }
+        GlassEffectContainer(spacing: 6) {
+            HStack(spacing: 6) {
+                ForEach(modes) { m in button(m) }
+                Spacer(minLength: 0)
             }
-            .scrollClipDisabled()
-            .onChange(of: selected) { _, id in withAnimation(.smooth) { proxy.scrollTo(id, anchor: .center) } }
         }
         .sensoryFeedback(.selection, trigger: selected)
     }
 
     private func button(_ m: ChatMode) -> some View {
-        let on = selected == m.id
+        let on = selected == m.id || (m.id == "auto" && !modes.contains { $0.id == selected })
         return Button {
             if locked(m) { onLocked(); return }
-            withAnimation(.snappy(duration: 0.25)) { selected = on ? "auto" : m.id }
+            withAnimation(.snappy(duration: 0.2)) { selected = m.id }
         } label: {
             HStack(spacing: 4) {
-                Image(systemName: m.symbol)
-                    .font(.system(size: 12.5, weight: .regular))
-                    .frame(width: 16)
-                if on {
-                    Text(m.title).font(.system(size: 12, weight: .light)).fixedSize()
-                    Image(systemName: "xmark").font(.system(size: 8, weight: .semibold)).opacity(0.7)
-                }
+                Image(systemName: locked(m) ? "lock" : m.symbol)
+                    .font(.system(size: 10.5, weight: .regular))
+                Text(m.title)
+                    .font(.system(size: 11.5, weight: on ? .regular : .light))
             }
-            .foregroundStyle(on ? Brand.berry : (locked(m) ? Brand.ink3 : Brand.ink))
-            .padding(.horizontal, on ? 10 : 0)
-            .frame(minWidth: 30, minHeight: 30)
-            .background { if on { Capsule().fill(Brand.blush.opacity(0.55)) } }
+            .foregroundStyle(on ? Color.white : (locked(m) ? Brand.ink3 : Brand.ink))
+            .padding(.horizontal, 10)
+            .frame(height: 26)
+            .background { if on { Capsule().fill(Brand.ink) } }
             .strawGlass(in: Capsule(), interactive: true)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(locked(m) ? "\(m.title), braucht einen höheren Plan" : m.title)
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// Modellstufe rechts neben den Modi: StrawMind Mini, Go, StrawMind, Pro, Ultra – mit Einheiten pro Nachricht.
+struct TierMenu: View {
+    @Environment(AppModel.self) private var app
+    @Binding var selected: String
+
+    var body: some View {
+        let current = app.tier(selected.isEmpty ? nil : selected)
+        Menu {
+            ForEach(app.tiers) { t in
+                Button {
+                    if t.isAllowed { selected = t.id } else { app.showPaywall = true }
+                } label: {
+                    Label {
+                        Text(t.label)
+                        Text("\(t.desc ?? "") · \(t.cost ?? 0) E pro Nachricht\(t.isAllowed ? "" : " · ab \(t.needs == "pro" ? "Pro" : "Plus")")")
+                    } icon: {
+                        Image(systemName: t.id == current.id ? "checkmark" : (t.isAllowed ? t.symbol : "lock"))
+                    }
+                }
+            }
+            if let day = app.unitsDay, let limit = day.limit {
+                Section { Text("Heute \(Int(day.used ?? 0)) von \(Int(limit)) Einheiten genutzt") }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: current.symbol).font(.system(size: 10, weight: .regular))
+                Text(current.shortLabel).font(.system(size: 11.5, weight: .light))
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: 8, weight: .semibold)).opacity(0.6)
+            }
+            .foregroundStyle(Brand.ink)
+            .padding(.horizontal, 10)
+            .frame(height: 26)
+            .strawGlass(in: Capsule(), interactive: true)
+        }
+        .accessibilityLabel("Modell: \(current.label)")
     }
 }
 
