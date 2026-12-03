@@ -1,6 +1,7 @@
 // Werkzeuge für Chat und Agent. Jedes Werkzeug: Schema für das Modell + Ausführung im Backend.
 import { ApiError, calculate, clip, htmlToText, nowIso, randomCode, slugify, safeJson, firstWhere, pageItems, addMinutes, str } from "@/lib/server/util.server";
 import { checkLimit, record, requireFeature, unitCost } from "@/lib/server/plans.server";
+import { WIDGET_GUIDE, normalizeSpec, saveWidget } from "@/lib/server/widgets.server";
 import { uploadPrivate, uploadPublic, markdownToDocx, rowsToXlsx, csvToRows, markdownTableToRows, markdownToHtml, mimeOf, extOf } from "@/lib/server/files.server";
 import { complete, parseArgs } from "@/lib/server/llm.server";
 
@@ -232,6 +233,40 @@ export const TOOLS = {
       const m = await saveMedia(t, "podcast", { title: a.title, prompt: clip(a.script, 300), url: res.url, mime: "audio/mpeg", meta: { mood: a.mood || "calm" } });
       card(t, { type: "podcast", url: res.url, title: a.title, mood: a.mood || "calm", media_id: m?.id });
       return { content: `Podcast „${a.title}“ erstellt: ${res.url}` };
+    },
+  },
+
+  create_widget: {
+    scope: ["chat", "agent"],
+    label: "Baut ein Widget",
+    description: `Baut ein ECHTES Widget für den Home-Bildschirm (oder Sperrbildschirm) von iPhone und iPad. Es erscheint sofort in WidgetGen und lässt sich über das Widget „Eigenes Widget“ auf den Bildschirm legen. Nutze das, wenn jemand ein Widget möchte.\n${WIDGET_GUIDE}`,
+    parameters: obj({
+      name: S("Kurzer Name des Widgets"),
+      family: S("Größe", { enum: ["small", "medium", "large", "extraLarge", "rectangular", "circular"] }),
+      html: S("Vollständiges HTML in genau dieser Größe (Aussehen, ohne Live-Werte)"),
+      layers: {
+        type: "array",
+        description: "Live-Ebenen über dem HTML",
+        items: obj({
+          kind: S("Art", { enum: ["time", "date", "weekday", "battery", "countdown", "text", "greeting", "week"] }),
+          position: S("Position", { enum: ["topLeading", "top", "topTrailing", "leading", "center", "trailing", "bottomLeading", "bottom", "bottomTrailing"] }),
+          size: N("Schriftgröße in pt"),
+          color: S("Farbe", { enum: ["ink", "white", "magenta", "berry", "yellow", "ivory", "blush"] }),
+          weight: S("Strichstärke", { enum: ["ultraLight", "light", "regular", "semibold", "bold"] }),
+          text: S("Text (bei text) oder Titel (bei countdown)"),
+          target: S("Countdown-Ziel als ISO-Datum, z. B. 2026-12-24T18:00:00"),
+        }, ["kind"]),
+      },
+    }, ["name", "family", "html"]),
+    async run(a, t) {
+      const units = unitCost(t.ctx, "widget_html");
+      const d = await checkLimit(t.ctx, "widget_html", units);
+      const spec = normalizeSpec(a);
+      if (!/<(html|body|div|svg|style)/i.test(spec.html)) return { content: "Fehler: Das HTML fehlt oder ist ungültig." };
+      const w = await saveWidget(t.ctx, spec);
+      await record(t.ctx, "widget_html", units, { ref: w.id }, d);
+      card(t, { type: "widget", widget_id: w.id, name: spec.name, family: spec.family, spec: w.spec });
+      return { content: `Widget „${spec.name}“ (${spec.family}) gebaut und in WidgetGen gespeichert (ID ${w.id}). Zum Hinzufügen: Home-Bildschirm gedrückt halten → Bearbeiten → Widget hinzufügen → StrawMind → „Eigenes Widget“ → Widget gedrückt halten → Widget bearbeiten → „${spec.name}“ wählen.` };
     },
   },
 

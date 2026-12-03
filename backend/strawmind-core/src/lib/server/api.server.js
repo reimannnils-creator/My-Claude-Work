@@ -6,6 +6,7 @@ import { sendChat } from "@/lib/server/chat.server";
 import { createAgentTask, runTask, agentControl, publicTask, assertAgentModel } from "@/lib/server/agent.server";
 import { uploadPrivate, uploadPublic, signedUrl, mimeOf, markdownToHtml } from "@/lib/server/files.server";
 import { complete, quick } from "@/lib/server/llm.server";
+import { designWidget, saveWidget, WIDGET_SIZES } from "@/lib/server/widgets.server";
 import { verifyJws, PRODUCTS, accountToken } from "@/lib/server/storekit.server";
 import { adminAction } from "@/lib/server/admin.server";
 import { refreshDoc } from "@/lib/server/cron.server";
@@ -660,7 +661,7 @@ async function route(ctx, a, b, request, origin) {
       return { items, limit: ctx.unlimited ? null : Number(ctx.limits.widgets || 0) };
     }
     case "widgets/save": {
-      const families = ["small", "medium", "large", "rectangular", "circular", "inline"];
+      const families = ["small", "medium", "large", "extraLarge", "rectangular", "circular", "inline"];
       const data = {
         name: str(b.name, 60).trim() || "Mein Widget",
         family: families.includes(b.family) ? b.family : "small",
@@ -683,6 +684,26 @@ async function route(ctx, a, b, request, origin) {
       const w = await getOwned(ctx, "UserWidget", str(b.id, 40));
       await sr.entities.UserWidget.delete(w.id);
       return { ok: true };
+    }
+    case "widgets/create_ai": {
+      // Apps-Tab: Widget aus einer Beschreibung bauen (oder ein bestehendes überarbeiten).
+      const prompt = str(b.prompt, 3000).trim();
+      if (!prompt) throw new ApiError(400, "Beschreibe, wie dein Widget aussehen soll.", "empty");
+      if (!ctx.user.ai_consent_at) throw new ApiError(412, "Bitte stimme zuerst der Nutzung der KI-Dienste zu.", "consent");
+      let current = null;
+      if (b.id) {
+        const w = await getOwned(ctx, "UserWidget", str(b.id, 40));
+        try { current = JSON.parse(w.spec || "{}"); } catch { current = {}; }
+        current.name = current.name || w.name;
+        current.family = current.family || w.family;
+      }
+      const units = unitCost(ctx, "widget_html");
+      const d = await checkLimit(ctx, "widget_html", units);
+      const family = WIDGET_SIZES[b.family] ? b.family : (current?.family || "small");
+      const spec = await designWidget(ctx, { prompt, family, current });
+      const saved = await saveWidget(ctx, spec, b.id ? str(b.id, 40) : null);
+      await record(ctx, "widget_html", units, { ref: saved.id }, d);
+      return { widget: saved, units };
     }
     case "widgets/generate_html": {
       const sizes = { small: [170, 170], medium: [364, 170], large: [364, 382], rectangular: [172, 76], circular: [76, 76], inline: [234, 26] };
