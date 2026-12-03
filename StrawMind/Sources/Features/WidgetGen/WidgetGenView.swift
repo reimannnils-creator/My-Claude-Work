@@ -789,7 +789,7 @@ enum DemoWidgets {
                                      WGLayer(kind: .week, position: .bottomLeading, size: 34, color: .white)])
         for i in [0, 1] {
             var w = i == 0 ? morning : focus
-            if let img = await HTMLSnapshotter.render(html: WGTokens.fill(w.html, name: "Nils"), size: w.family.designSize), let png = img.pngData() {
+            if let img = await HTMLSnapshotter.render(html: WGTokens.fill(w.html, name: "Alex"), size: w.family.designSize), let png = img.pngData() {
                 w.htmlImage = WGStore.write(png, name: "\(w.id)-html.png")
             }
             if i == 0 { morning = w } else { focus = w }

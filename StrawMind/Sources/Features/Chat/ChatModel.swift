@@ -78,6 +78,10 @@ final class ChatModel {
             messages = DemoData.conversation
             title = "Zinseszins richtig rechnen"
         }
+        if demo && chatId == "c1" {
+            messages = DemoData.conversation2
+            title = "Photosynthese einfach erklärt"
+        }
     }
 
     func load() async {

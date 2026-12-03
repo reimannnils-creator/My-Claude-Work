@@ -3,7 +3,7 @@ import Foundation
 /// Beispieldaten für den Demo-Modus (Bildschirmfotos, Vorschau ohne Netz).
 enum DemoData {
     static let me = MeResponse(
-        user: UserProfile(id: "demo-user", email: "nils@strawmind.net", full_name: "Nils Reimann", role: "admin", display_name: "Nils", language: "de", design_style: nil, theme: "strawmind", appearance: "system", kids_mode: false, voice: "river", ai_consent_at: "2026-11-30T10:00:00Z", avatar_url: nil, bio: nil, memory_enabled: true),
+        user: UserProfile(id: "demo-user", email: "alex@strawmind.net", full_name: "Alex Weber", role: "admin", display_name: "Alex", language: "de", design_style: nil, theme: "strawmind", appearance: "system", kids_mode: false, voice: "river", ai_consent_at: "2026-11-30T10:00:00Z", avatar_url: nil, bio: nil, memory_enabled: true),
         account: AccountInfo(plan: "pro", plan_label: "Pro", plan_source: "store", plan_expires_at: "2027-01-01T00:00:00Z", vip: false, image_credits: 4, video_credits: 0, is_admin: true, unlimited: false,
                              limits: PlanLimits(label: "Pro", apps: 30, agent_active: 10, agent_max_steps: 1500, cloud_mb: 5120, file_mb: 100, speech: true, music: true, pro_model: true, surveys: true, units_day: 170, units_week: 680, widgets: 20, video: true, ultra_model: true)),
         usage: [
@@ -34,7 +34,7 @@ enum DemoData {
     )
 
     static let chats: [Chat] = [
-        Chat(id: "c1", title: "Lernplan Latein Lektion 12", pinned: true, project_id: "p1", last_preview: "Hier ist dein Plan für die nächsten 7 Tage …", summary: "Wochenplan mit Vokabelblöcken", tags: ["Latein", "Lernplan"], mode: "auto", updated_date: ago(minutes: 12)),
+        Chat(id: "c1", title: "Photosynthese einfach erklärt", pinned: true, project_id: "p1", last_preview: "1. Woher bekommt die Pflanze ihre Energie? …", summary: "Erklärung mit Alltagsbeispiel und Quizfragen", tags: ["Biologie", "Präsentation"], mode: "auto", updated_date: ago(minutes: 12)),
         Chat(id: "c2", title: "Zinseszins richtig rechnen", pinned: false, project_id: nil, last_preview: "Nach 10 Jahren hast du 1.628,89 €.", summary: nil, tags: nil, mode: "math", updated_date: ago(minutes: 95)),
         Chat(id: "c3", title: "Poster für das Schulfest", pinned: false, project_id: nil, last_preview: "[Bild erzeugt: Sommerfest-Poster]", summary: nil, tags: nil, mode: "image", updated_date: ago(minutes: 60 * 26)),
         Chat(id: "c4", title: "SwiftUI Liquid Glass Fragen", pinned: false, project_id: "p2", last_preview: "GlassEffectContainer bündelt mehrere …", summary: nil, tags: nil, mode: "code", updated_date: ago(minutes: 60 * 50)),
@@ -44,6 +44,39 @@ enum DemoData {
     static let projects: [Project] = [
         Project(id: "p1", name: "Schule", description: "Latein, Mathe, Referate", instructions: "Erkläre einfach und mit Beispielen.", color: "yellow", symbol: "graduationcap"),
         Project(id: "p2", name: "StrawMind", description: "Die App selbst", instructions: nil, color: "pink", symbol: "sparkles"),
+    ]
+
+    /// Zweites Beispielgespräch (Demo „chat2“): Erklärung mit Formatierung und Quizfragen.
+    static let conversation2: [ChatMessage] = [
+        ChatMessage(id: "p1", role: "user", text: "Erklär mir in einfachen Worten, wie Photosynthese funktioniert – mit einem Beispiel aus dem Alltag.", cards: nil, tools: nil, attachments: nil, created: ago(minutes: 14), mode: "auto"),
+        ChatMessage(id: "p2", role: "assistant", text: """
+        ## Kurz gesagt
+        Pflanzen bauen sich ihr Essen **selbst** – mit Licht als Energiequelle.
+
+        1. Die Blätter nehmen **Kohlendioxid** aus der Luft auf.
+        2. Die Wurzeln holen **Wasser** aus dem Boden.
+        3. Das **Chlorophyll** fängt Sonnenlicht ein und macht daraus Zucker.
+        4. Übrig bleibt **Sauerstoff** – den atmen wir ein.
+
+        | Hinein | Heraus |
+        |---|---|
+        | Licht, Wasser, CO₂ | Zucker, Sauerstoff |
+
+        > Alltagsbeispiel: Eine Zimmerpflanze am Fenster wächst zum Licht hin – dort kann sie am meisten Zucker bilden.
+        """, cards: nil, tools: nil, attachments: nil, created: ago(minutes: 14), mode: "auto", tier: "pro", tier_label: "StrawMind Pro", units: 20),
+        ChatMessage(id: "p3", role: "user", text: "Mach daraus 3 Quizfragen für meine Präsentation morgen.", cards: nil, tools: nil, attachments: nil, created: ago(minutes: 12), mode: "auto"),
+        ChatMessage(id: "p4", role: "assistant", text: """
+        Hier sind drei Fragen – von leicht bis knifflig:
+
+        1. **Woher bekommt die Pflanze ihre Energie?**
+           Antwort: aus dem Sonnenlicht.
+        2. **Welches Gas gibt die Pflanze dabei ab?**
+           Antwort: Sauerstoff.
+        3. **Warum sind Blätter grün?**
+           Antwort: Das Chlorophyll schluckt rotes und blaues Licht und wirft grünes zurück.
+
+        Tipp: Stell Frage 3 zuletzt – sie sorgt meistens für einen Aha-Moment.
+        """, cards: nil, tools: nil, attachments: nil, created: ago(minutes: 12), mode: "auto", tier: "standard", tier_label: "StrawMind", units: 8),
     ]
 
     static let conversation: [ChatMessage] = [
