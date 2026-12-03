@@ -408,7 +408,7 @@ struct AgentChat: View {
             VStack(alignment: .leading, spacing: Space.m) {
                 if !md.isEmpty { MarkdownView(text: md) }
                 ForEach(paths, id: \.self) { p in
-                    FileCard(path: p, size: model.files.first { $0.path == p }?.size) { open(path: p) }
+                    AgentFileCard(path: p, size: model.files.first { $0.path == p }?.size) { open(path: p) }
                 }
                 ForEach(deliverables, id: \.name) { d in DeliverableRow(item: d) }
                 HStack(spacing: Space.l) {
@@ -777,7 +777,7 @@ struct WorkingRow: View {
 }
 
 /// Datei-Karte (Ergebnis des Agenten). HTML öffnet als Vollbild-Vorschau.
-struct FileCard: View {
+struct AgentFileCard: View {
     var path: String
     var size: Int?
     var onOpen: () -> Void
