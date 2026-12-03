@@ -18,6 +18,8 @@ struct MDListItem: Hashable {
     var text: String
     var checked: Bool?
     var level: Int
+    /// Nummer aus dem Text („3.“), damit getrennte Listen richtig weiterzählen.
+    var number: Int? = nil
 }
 
 enum MarkdownParser {
@@ -81,8 +83,18 @@ enum MarkdownParser {
                 flushPara()
                 let numbered = numberedItem(line) != nil
                 var items: [MDListItem] = []
-                while i < lines.count, let item = numbered ? numberedItem(lines[i]) : bulletItem(lines[i]) {
-                    items.append(item); i += 1
+                while i < lines.count {
+                    if let item = numbered ? numberedItem(lines[i]) : bulletItem(lines[i]) {
+                        items.append(item); i += 1; continue
+                    }
+                    // Eingerückte Folgezeilen gehören noch zum letzten Punkt.
+                    let l = lines[i]
+                    if !items.isEmpty, l.hasPrefix("  ") || l.hasPrefix("\t"), !l.trimmingCharacters(in: .whitespaces).isEmpty, listItem(l) == nil {
+                        items[items.count - 1].text += "\n" + l.trimmingCharacters(in: .whitespaces)
+                        i += 1
+                        continue
+                    }
+                    break
                 }
                 blocks.append(numbered ? .numbered(items) : .bullet(items))
                 continue
@@ -118,11 +130,12 @@ enum MarkdownParser {
     private static func numberedItem(_ s: String) -> MDListItem? {
         let t = s.trimmingCharacters(in: .whitespaces)
         guard let r = t.range(of: #"^\d{1,3}[.)]\s+"#, options: .regularExpression) else { return nil }
-        return MDListItem(text: String(t[r.upperBound...]), checked: nil, level: indent(s))
+        let n = Int(t[r].filter(\.isNumber))
+        return MDListItem(text: String(t[r.upperBound...]), checked: nil, level: indent(s), number: n)
     }
 
     /// Inline-Markdown. Fett wird nicht fett gesetzt (die App nutzt nur Ultralight),
-    /// sondern in Magenta hervorgehoben.
+    /// sondern wie mit einem hellgelben Textmarker hervorgehoben.
     static func inline(_ s: String) -> AttributedString {
         let opts = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace, failurePolicy: .returnPartiallyParsedIfPossible)
         var a = (try? AttributedString(markdown: s, options: opts)) ?? AttributedString(s)
@@ -130,7 +143,8 @@ enum MarkdownParser {
             guard var intent = run.inlinePresentationIntent, intent.contains(.stronglyEmphasized) else { continue }
             intent.remove(.stronglyEmphasized)
             a[run.range].inlinePresentationIntent = intent.isEmpty ? nil : intent
-            a[run.range].foregroundColor = Brand.magenta
+            a[run.range].foregroundColor = Brand.ink
+            a[run.range].backgroundColor = Brand.lightYellow
         }
         return a
     }
@@ -179,7 +193,7 @@ struct MarkdownView: View {
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(Array(items.enumerated()), id: \.offset) { idx, item in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("\(idx + 1)")
+                        Text("\(item.number ?? idx + 1)")
                             .font(.caption.weight(.regular).monospacedDigit())
                             .foregroundStyle(Brand.ink)
                             .frame(minWidth: 20, minHeight: 20)
@@ -259,7 +273,7 @@ struct TableBlockView: View {
                                 .font(r == 0 ? .subheadline.weight(.ultraLight) : .subheadline)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
-                                .frame(minWidth: 70, alignment: .leading)
+                                .frame(minWidth: 70, maxWidth: .infinity, alignment: .leading)
                                 .background(r == 0 ? Brand.lightYellow.opacity(0.7) : (r.isMultiple(of: 2) ? Color.black.opacity(0.025) : .clear))
                         }
                     }
