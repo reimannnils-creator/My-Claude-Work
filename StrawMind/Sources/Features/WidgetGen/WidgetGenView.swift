@@ -92,7 +92,7 @@ final class WidgetGenModel {
         limit = app.account?.unlimited == true ? nil : (app.account?.limits?.widgets ?? 1)
         items = WGStore.load()
         if demo {
-            if !items.contains(where: { $0.id.hasPrefix("demo-") }) {
+            if !items.contains(where: { $0.id == "demo-6" }) {
                 items = await DemoWidgets.make()
                 WGStore.save(items)
             }
