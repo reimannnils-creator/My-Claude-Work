@@ -116,7 +116,7 @@ struct SplashView: View {
                 Wordmark()
                     .opacity(title ? 1 : 0)
                     .offset(y: title ? 0 : 8)
-                    .padding(.top, 72)
+                    .padding(.top, 40)
                 Spacer()
             }
             BleedLogo(reveal: reveal)
@@ -189,28 +189,35 @@ struct MainTabs: View {
 
     var body: some View {
         @Bindable var app = app
-        ZStack {
-            ForEach(AppTab.allCases, id: \.self) { t in
-                if visited.contains(t) || app.tab == t {
-                    page(t)
-                        .opacity(app.tab == t ? 1 : 0)
-                        .allowsHitTesting(app.tab == t)
-                        .accessibilityHidden(app.tab != t)
+        // Die Leiste liegt unter den Seiten (nicht darüber), damit Eingabeleisten und Listen nie verdeckt werden.
+        GeometryReader { geo in
+            VStack(spacing: 0) {
+                ZStack {
+                    ForEach(AppTab.allCases, id: \.self) { t in
+                        if visited.contains(t) || app.tab == t {
+                            page(t)
+                                .opacity(app.tab == t ? 1 : 0)
+                                .allowsHitTesting(app.tab == t)
+                                .accessibilityHidden(app.tab != t)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if !keyboard {
+                    StrawTabBar(selection: $app.tab, badges: [
+                        .agent: app.activeAgents.filter { $0.state == .waiting }.count,
+                        .settings: app.unreadNotifications,
+                    ])
+                    .padding(.horizontal, Space.bar)
+                    .padding(.top, 2)
+                    // Mit Home-Indikator etwas tiefer, wie die System-Leiste.
+                    .padding(.bottom, geo.safeAreaInsets.bottom > 0 ? -12 : 6)
+                    .readableWidth()
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
                 }
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !keyboard {
-                StrawTabBar(selection: $app.tab, badges: [
-                    .agent: app.activeAgents.filter { $0.state == .waiting }.count,
-                    .settings: app.unreadNotifications,
-                ])
-                .padding(.horizontal, Space.bar)
-                .padding(.bottom, 2)
-                .readableWidth()
-                .transition(.opacity.combined(with: .move(edge: .bottom)))
-            }
-        }
+        .background(Color.white.ignoresSafeArea())
         .onChange(of: app.tab, initial: true) { _, t in visited.insert(t) }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
             withAnimation(.smooth(duration: 0.2)) { keyboard = true }

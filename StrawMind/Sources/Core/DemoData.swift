@@ -89,7 +89,7 @@ enum DemoData {
 
     static let html = """
     <!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
-    body{font:300 15px -apple-system,system-ui;margin:0;padding:56px 18px 24px;color:#000;background:linear-gradient(#FFFFA2,#fff 220px)}
+    html{background:#fff}body{font:300 15px -apple-system,system-ui;margin:0;padding:56px 18px 24px;color:#000;background:#fff linear-gradient(#FFFFA2,#fff 220px) no-repeat;min-height:100vh}
     h1{font-weight:200;font-size:30px;margin:0 0 4px}p{color:#0009}table{width:100%;border-collapse:collapse;margin-top:16px}
     td,th{text-align:left;padding:10px 6px;border-bottom:1px solid #00000014;font-weight:300}th{color:#0008;font-size:12px}
     .tag{display:inline-block;padding:2px 8px;border-radius:99px;background:#FFC3E7;color:#E5007F;font-size:12px}
