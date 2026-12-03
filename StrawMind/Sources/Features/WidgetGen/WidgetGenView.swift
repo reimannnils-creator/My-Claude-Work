@@ -414,7 +414,7 @@ struct WidgetStage<Content: View>: View {
                       : AnyShapeStyle(LinearGradient(colors: [Brand.ivory, Brand.blush.opacity(0.7), Brand.lilac.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing)))
             VStack(spacing: compact ? 4 : 10) {
                 if family.isLockScreen && !compact {
-                    Text("9:41").font(.system(size: 64, weight: .ultraLight)).foregroundStyle(.white.opacity(0.95))
+                    Text("9:41").font(.system(size: 64, weight: .thin)).foregroundStyle(.white.opacity(0.95))
                 }
                 content
                     .frame(width: size.width, height: size.height)

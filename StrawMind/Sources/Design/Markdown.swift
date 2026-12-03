@@ -170,7 +170,7 @@ struct MarkdownView: View {
         switch block {
         case .heading(let level, let t):
             Text(MarkdownParser.inline(t))
-                .font(level == 1 ? .title2.weight(.ultraLight) : level == 2 ? .title3.weight(.ultraLight) : .headline)
+                .font(level == 1 ? .title2.weight(.thin) : level == 2 ? .title3.weight(.thin) : .headline)
                 .fontDesign(kit.titleDesign)
                 .padding(.top, compact ? 0 : 4)
         case .paragraph(let t):
@@ -228,7 +228,7 @@ struct CodeBlockView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(lang.isEmpty ? "Code" : lang).font(.caption.weight(.ultraLight)).foregroundStyle(.secondary)
+                Text(lang.isEmpty ? "Code" : lang).font(.caption.weight(.thin)).foregroundStyle(.secondary)
                 Spacer()
                 Button {
                     UIPasteboard.general.string = code
@@ -236,7 +236,7 @@ struct CodeBlockView: View {
                     Task { try? await Task.sleep(for: .seconds(1.5)); copied = false }
                 } label: {
                     Label(copied ? "Kopiert" : "Kopieren", systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .font(.caption.weight(.ultraLight))
+                        .font(.caption.weight(.thin))
                         .contentTransition(.symbolEffect(.replace))
                 }
                 .buttonStyle(.borderless)
@@ -270,7 +270,7 @@ struct TableBlockView: View {
                     GridRow {
                         ForEach(0..<cols, id: \.self) { c in
                             Text(MarkdownParser.inline(c < row.count ? row[c] : ""))
-                                .font(r == 0 ? .subheadline.weight(.ultraLight) : .subheadline)
+                                .font(r == 0 ? .subheadline.weight(.thin) : .subheadline)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
                                 .frame(minWidth: 70, maxWidth: .infinity, alignment: .leading)

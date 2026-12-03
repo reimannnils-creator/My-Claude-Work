@@ -133,7 +133,7 @@ struct AgentActivityView: View {
             }
             Text(title).font(.system(size: 16, weight: .light)).foregroundStyle(.black).lineLimit(1)
             if !detail.isEmpty {
-                Text(detail).font(.system(size: 12, weight: .ultraLight)).foregroundStyle(.black.opacity(0.7)).lineLimit(1)
+                Text(detail).font(.system(size: 12, weight: .thin)).foregroundStyle(.black.opacity(0.7)).lineLimit(1)
             }
             HStack(spacing: 8) {
                 GeometryReader { g in

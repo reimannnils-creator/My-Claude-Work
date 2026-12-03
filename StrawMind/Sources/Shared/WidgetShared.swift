@@ -94,10 +94,10 @@ struct AskWidgetView: View {
             VStack(alignment: .leading, spacing: 10) {
                 BrandLogoMark().frame(width: 64)
                 Spacer(minLength: 0)
-                Text("Frag StrawMind").font(.system(size: 15, weight: .ultraLight)).foregroundStyle(WC.ink)
+                Text("Frag StrawMind").font(.system(size: 15, weight: .thin)).foregroundStyle(WC.ink)
                 HStack(spacing: 6) {
                     Image(systemName: "plus").font(.system(size: 11, weight: .light))
-                    Text("Nachricht").font(.system(size: 11, weight: .ultraLight)).foregroundStyle(WC.ink2)
+                    Text("Nachricht").font(.system(size: 11, weight: .thin)).foregroundStyle(WC.ink2)
                     Spacer(minLength: 0)
                     Image(systemName: "mic").font(.system(size: 11, weight: .light))
                 }
@@ -174,7 +174,7 @@ struct AgentWidgetView: View {
     private var header: some View {
         HStack(spacing: 6) {
             BrandLogoMark().frame(width: 40)
-            Text("Agent").font(.system(size: 13, weight: .ultraLight)).foregroundStyle(WC.ink)
+            Text("Agent").font(.system(size: 13, weight: .thin)).foregroundStyle(WC.ink)
             Spacer(minLength: 0)
         }
     }
@@ -182,7 +182,7 @@ struct AgentWidgetView: View {
     private var emptyText: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Kein Agent aktiv").font(.system(size: 13, weight: .light)).foregroundStyle(WC.ink)
-            Text("Tippe, um eine Aufgabe zu starten.").font(.system(size: 11, weight: .ultraLight)).foregroundStyle(WC.ink2)
+            Text("Tippe, um eine Aufgabe zu starten.").font(.system(size: 11, weight: .thin)).foregroundStyle(WC.ink2)
         }
     }
 
@@ -195,7 +195,7 @@ struct AgentWidgetView: View {
                     .frame(width: 18)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(a.title).font(.system(size: 12, weight: .light)).foregroundStyle(WC.ink).lineLimit(1)
-                    Text(a.detail.isEmpty ? a.stateLabel : a.detail).font(.system(size: 10, weight: .ultraLight)).foregroundStyle(WC.ink2).lineLimit(1)
+                    Text(a.detail.isEmpty ? a.stateLabel : a.detail).font(.system(size: 10, weight: .thin)).foregroundStyle(WC.ink2).lineLimit(1)
                 }
                 Spacer(minLength: 4)
                 Text(a.progress >= 1 ? "Fertig" : "\(Int(a.progress * 100)) %")

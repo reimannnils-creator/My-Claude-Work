@@ -59,7 +59,7 @@ struct OnboardingView: View {
             Spacer()
             BrandLogoMark().frame(width: 130)
             Image(systemName: p.symbol)
-                .font(.system(size: 30, weight: .ultraLight))
+                .font(.system(size: 30, weight: .thin))
                 .foregroundStyle(Brand.ink)
                 .symbolEffect(.bounce, value: page)
             Text(p.title).strawTitle(.title)

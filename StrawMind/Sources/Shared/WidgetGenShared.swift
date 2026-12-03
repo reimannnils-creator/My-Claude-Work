@@ -175,7 +175,7 @@ struct WGLayer: Codable, Hashable, Identifiable, Sendable {
         case "regular": return .regular
         case "semibold": return .semibold
         case "bold": return .bold
-        default: return .ultraLight
+        default: return .thin
         }
     }
 }
@@ -387,13 +387,13 @@ struct WGWidgetView: View {
             if let photo {
                 Image(uiImage: photo).resizable().scaledToFill()
             } else {
-                Color(hex: 0xFFFDD5).overlay(Image(systemName: "photo").font(.title2.weight(.ultraLight)).foregroundStyle(.black.opacity(0.3)))
+                Color(hex: 0xFFFDD5).overlay(Image(systemName: "photo").font(.title2.weight(.thin)).foregroundStyle(.black.opacity(0.3)))
             }
         case .html:
             if let html {
                 Image(uiImage: html).resizable().scaledToFill()
             } else {
-                Color.white.overlay(Image(systemName: "chevron.left.forwardslash.chevron.right").font(.title3.weight(.ultraLight)).foregroundStyle(.black.opacity(0.3)))
+                Color.white.overlay(Image(systemName: "chevron.left.forwardslash.chevron.right").font(.title3.weight(.thin)).foregroundStyle(.black.opacity(0.3)))
             }
         }
     }

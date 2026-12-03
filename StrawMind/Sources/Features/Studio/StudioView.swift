@@ -28,7 +28,7 @@ struct PresentationsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.l) {
             VStack(alignment: .leading, spacing: Space.m) {
-                Label("Neue Präsentation", systemImage: "rectangle.on.rectangle.angled").font(.headline.weight(.ultraLight))
+                Label("Neue Präsentation", systemImage: "rectangle.on.rectangle.angled").font(.headline.weight(.thin))
                 Text("Der Agent recherchiert das Thema, plant die Folien und gestaltet sie. Das dauert ein paar Minuten – du bekommst eine Mitteilung.")
                     .font(.footnote).foregroundStyle(kit.secondaryText)
                 TextField("Thema, Zielgruppe, Folienanzahl …", text: $topic, axis: .vertical)
@@ -86,7 +86,7 @@ struct PresentationTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             SlideThumb(html: item.cover)
-            Text(item.title ?? "Präsentation").font(.headline.weight(.ultraLight)).lineLimit(1)
+            Text(item.title ?? "Präsentation").font(.headline.weight(.thin)).lineLimit(1)
             Text("\(item.slide_count ?? 0) Folien · \(ISO.relative(item.updated_date))").font(.caption).foregroundStyle(.secondary)
         }
         .strawCard(padding: 10)
@@ -227,7 +227,7 @@ struct MediaSection: View {
                 HStack(spacing: 8) {
                     ForEach(filters, id: \.0) { f in
                         Button { withAnimation(.snappy) { filter = f.0 } } label: {
-                            Text(f.1).font(.subheadline.weight(.ultraLight)).padding(.horizontal, 12).padding(.vertical, 7)
+                            Text(f.1).font(.subheadline.weight(.thin)).padding(.horizontal, 12).padding(.vertical, 7)
                                 .foregroundStyle(filter == f.0 ? kit.onAccent : .primary)
                                 .background(filter == f.0 ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.fill), in: Capsule())
                         }
@@ -269,7 +269,7 @@ struct MediaTile: View {
                 }
                 .frame(height: 130)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                Text(item.title ?? "Ohne Titel").font(.subheadline.weight(.ultraLight)).lineLimit(1)
+                Text(item.title ?? "Ohne Titel").font(.subheadline.weight(.thin)).lineLimit(1)
                 Text(ISO.relative(item.created_date)).font(.caption2).foregroundStyle(.secondary)
             }
         }
@@ -356,7 +356,7 @@ struct AppsSection: View {
                 HStack(spacing: Space.m) {
                     SymbolTile(symbol: "app.badge.fill", colors: [Brand.rose, Brand.deepPink], size: 48)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(a.title ?? "App").font(.headline.weight(.ultraLight))
+                        Text(a.title ?? "App").font(.headline.weight(.thin))
                         Text(a.description ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
                     Spacer()

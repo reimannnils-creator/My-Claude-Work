@@ -168,7 +168,7 @@ extension View {
 
     /// Titelschrift.
     func strawTitle(_ style: Font = .title) -> some View {
-        font(style.weight(.ultraLight))
+        font(style.weight(.thin))
     }
 }
 

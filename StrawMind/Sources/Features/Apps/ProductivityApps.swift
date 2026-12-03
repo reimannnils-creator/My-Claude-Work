@@ -20,7 +20,7 @@ struct NotesAppView: View {
                         Button { editing = n } label: {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack {
-                                    Text(n.title?.isEmpty == false ? n.title! : "Ohne Titel").font(.headline.weight(.ultraLight)).lineLimit(2)
+                                    Text(n.title?.isEmpty == false ? n.title! : "Ohne Titel").font(.headline.weight(.thin)).lineLimit(2)
                                     Spacer(minLength: 0)
                                     if n.pinned == true { Image(systemName: "pin.fill").font(.caption).foregroundStyle(.secondary) }
                                 }
@@ -82,7 +82,7 @@ struct NoteEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Titel", text: Binding(get: { note.title ?? "" }, set: { note.title = $0 })).font(.headline.weight(.ultraLight))
+                TextField("Titel", text: Binding(get: { note.title ?? "" }, set: { note.title = $0 })).font(.headline.weight(.thin))
                 TextField("Notiz", text: Binding(get: { note.body ?? "" }, set: { note.body = $0 }), axis: .vertical).lineLimit(8...40)
                 TextField("Tags (mit Komma getrennt)", text: $tagText)
                 Toggle("Anheften", isOn: Binding(get: { note.pinned ?? false }, set: { note.pinned = $0 }))
@@ -148,7 +148,7 @@ struct DateAppView: View {
                         HStack(spacing: Space.m) {
                             RoundedRectangle(cornerRadius: 2).fill(kit.gradient).frame(width: 4)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(e.title).font(.headline.weight(.ultraLight))
+                                Text(e.title).font(.headline.weight(.thin))
                                 Text(e.all_day == true || (e.time ?? "").isEmpty ? "Ganztägig" : (e.time ?? "")).font(.caption).foregroundStyle(.secondary)
                                 if let n = e.note, !n.isEmpty { Text(n).font(.caption).foregroundStyle(.secondary) }
                             }
@@ -236,7 +236,7 @@ struct CloudAppView: View {
                     HStack(spacing: Space.l) {
                         RingView(fraction: limitMB.map { Double(used) / Double($0 * 1_048_576) } ?? 0).frame(width: 54, height: 54)
                         VStack(alignment: .leading) {
-                            Text(FileKind.size(used)).font(.title3.weight(.ultraLight))
+                            Text(FileKind.size(used)).font(.title3.weight(.thin))
                             Text(limitMB.map { "von \($0 >= 1024 ? "\($0 / 1024) GB" : "\($0) MB")" } ?? "unbegrenzt").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
@@ -332,7 +332,7 @@ struct DocsAppView: View {
                 HStack(spacing: 8) {
                     ForEach(["**", "_", "# ", "- ", "> "], id: \.self) { m in
                         Button(m.trimmingCharacters(in: .whitespaces)) { text += m.hasSuffix(" ") ? "\n\(m)" : m }
-                            .font(.body.monospaced().weight(.ultraLight))
+                            .font(.body.monospaced().weight(.thin))
                             .buttonStyle(.glass)
                     }
                     Spacer()
@@ -378,7 +378,7 @@ struct SheetsAppView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Text(selected ?? "–").font(.subheadline.monospaced().weight(.ultraLight)).frame(width: 44)
+                Text(selected ?? "–").font(.subheadline.monospaced().weight(.thin)).frame(width: 44)
                 TextField("Wert oder Formel, z. B. =SUMME(A1:A5)", text: $edit)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .onSubmit(commit)
@@ -390,11 +390,11 @@ struct SheetsAppView: View {
                 Grid(horizontalSpacing: 0, verticalSpacing: 0) {
                     GridRow {
                         Text("").frame(width: 40, height: 30)
-                        ForEach(cols, id: \.self) { c in Text(c).font(.caption.weight(.ultraLight)).frame(width: 96, height: 30).background(Brand.fill) }
+                        ForEach(cols, id: \.self) { c in Text(c).font(.caption.weight(.thin)).frame(width: 96, height: 30).background(Brand.fill) }
                     }
                     ForEach(rows, id: \.self) { r in
                         GridRow {
-                            Text("\(r)").font(.caption.weight(.ultraLight)).frame(width: 40, height: 34).background(Brand.fill)
+                            Text("\(r)").font(.caption.weight(.thin)).frame(width: 40, height: 34).background(Brand.fill)
                             ForEach(cols, id: \.self) { c in
                                 let id = "\(c)\(r)"
                                 Text(display(id))

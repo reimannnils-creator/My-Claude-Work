@@ -236,11 +236,11 @@ struct ModeRow: View {
                 Image(systemName: locked(m) ? "lock" : m.symbol)
                     .font(.system(size: 10.5, weight: .regular))
                 Text(m.title)
-                    .font(.system(size: 11.5, weight: on ? .regular : .light))
+                    .font(.system(size: 12.5, weight: on ? .regular : .light))
             }
             .foregroundStyle(on ? Color.white : (locked(m) ? Brand.ink3 : Brand.ink))
             .padding(.horizontal, 10)
-            .frame(height: 26)
+            .frame(height: 28)
             .background { if on { Capsule().fill(Brand.ink) } }
             .strawGlass(in: Capsule(), interactive: true)
         }
@@ -276,12 +276,12 @@ struct TierMenu: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: current.symbol).font(.system(size: 10, weight: .regular))
-                Text(current.shortLabel).font(.system(size: 11.5, weight: .light))
+                Text(current.shortLabel).font(.system(size: 12.5, weight: .light))
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 8, weight: .semibold)).opacity(0.6)
             }
             .foregroundStyle(Brand.ink)
             .padding(.horizontal, 10)
-            .frame(height: 26)
+            .frame(height: 28)
             .strawGlass(in: Capsule(), interactive: true)
         }
         .accessibilityLabel("Modell: \(current.label)")

@@ -39,7 +39,7 @@ struct TournamentAppView: View {
                         ForEach(Array((t.results ?? []).enumerated()), id: \.offset) { i, r in
                             VStack(alignment: .leading, spacing: Space.s) {
                                 HStack {
-                                    Text(revealed ? (r.model ?? "Modell") : "Antwort \(i + 1)").font(.headline.weight(.ultraLight))
+                                    Text(revealed ? (r.model ?? "Modell") : "Antwort \(i + 1)").font(.headline.weight(.thin))
                                     Spacer()
                                     if let ms = r.ms { Text(String(format: "%.1f s", Double(ms) / 1000)).font(.caption).foregroundStyle(.secondary) }
                                 }
@@ -114,7 +114,7 @@ struct FlowChips: View {
                         if on { selected.remove(m) } else if selected.count < 4 { selected.insert(m) }
                     } label: {
                         Label(m, systemImage: on ? "checkmark.circle.fill" : "circle")
-                            .font(.subheadline.weight(.ultraLight))
+                            .font(.subheadline.weight(.thin))
                             .padding(.horizontal, 12).padding(.vertical, 7)
                             .foregroundStyle(on ? kit.onAccent : .primary)
                             .background(on ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.fill), in: Capsule())
@@ -146,7 +146,7 @@ struct LivingDocsAppView: View {
                         NavigationLink { LivingDocDetail(doc: d, baseURL: baseURL) } label: {
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack {
-                                    Text(d.title).font(.headline.weight(.ultraLight))
+                                    Text(d.title).font(.headline.weight(.thin))
                                     Spacer()
                                     if d.is_public == true { Image(systemName: "globe").foregroundStyle(.secondary) }
                                 }
@@ -280,7 +280,7 @@ struct SurveysAppView: View {
                     ForEach(surveys) { s in
                         NavigationLink { SurveyResultsView(survey: s, link: baseURL + (s.share_code ?? "")) } label: {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(s.title).font(.headline.weight(.ultraLight))
+                                Text(s.title).font(.headline.weight(.thin))
                                 Text("\(s.questions?.count ?? 0) Fragen · Code \(s.share_code ?? "") · \(s.is_active == false ? "geschlossen" : "offen")").font(.caption).foregroundStyle(.secondary)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -376,7 +376,7 @@ struct SurveyResultsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
                 HStack {
-                    Text("\(total) Antworten").font(.title2.weight(.ultraLight)).fontDesign(kit.titleDesign)
+                    Text("\(total) Antworten").font(.title2.weight(.thin)).fontDesign(kit.titleDesign)
                     Spacer()
                     if let u = URL(string: link) { ShareLink(item: u) { Label("Link teilen", systemImage: "square.and.arrow.up") }.buttonStyle(.glass) }
                 }
@@ -385,7 +385,7 @@ struct SurveyResultsView: View {
                 }
                 ForEach(Array(results.enumerated()), id: \.offset) { _, r in
                     VStack(alignment: .leading, spacing: Space.s) {
-                        Text(r["text"].string ?? "").font(.headline.weight(.ultraLight))
+                        Text(r["text"].string ?? "").font(.headline.weight(.thin))
                         if r["type"].string == "text" {
                             ForEach(Array(r["answers"].array.prefix(20).enumerated()), id: \.offset) { _, a in Text("„\(a.string ?? "")“").font(.callout) }
                         } else {

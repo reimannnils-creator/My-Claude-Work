@@ -191,7 +191,7 @@ struct LoginView: View {
             TextField("123456", text: $code)
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
-                .font(.system(size: 28, weight: .ultraLight, design: .monospaced))
+                .font(.system(size: 28, weight: .thin, design: .monospaced))
                 .multilineTextAlignment(.center)
                 .padding(.vertical, Space.m)
                 .strawGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous))

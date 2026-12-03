@@ -128,7 +128,7 @@ struct PaywallView: View {
                     VStack(spacing: Space.l) {
                         VStack(spacing: Space.s) {
                             StrawLogo(size: 64)
-                            Text("Mehr StrawMind").font(.largeTitle.weight(.ultraLight)).fontDesign(kit.titleDesign)
+                            Text("Mehr StrawMind").font(.largeTitle.weight(.thin)).fontDesign(kit.titleDesign)
                             Text("Aktuell: \(app.planLabel)").font(.subheadline).foregroundStyle(kit.secondaryText)
                         }
                         .padding(.top, Space.m)
@@ -185,13 +185,13 @@ struct PaywallView: View {
             HStack {
                 SymbolTile(symbol: plan.symbol, colors: plan.colors, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(plan.title).font(.title3.weight(.ultraLight)).fontDesign(kit.titleDesign)
+                    Text(plan.title).font(.title3.weight(.thin)).fontDesign(kit.titleDesign)
                     if let product {
                         Text("\(product.displayPrice) / \(yearly ? "Jahr" : "Monat")").font(.subheadline).foregroundStyle(kit.secondaryText)
                     }
                 }
                 Spacer()
-                if current { Text("Aktiv").font(.caption.weight(.ultraLight)).padding(.horizontal, 10).padding(.vertical, 4).background(Brand.blush.opacity(0.6), in: Capsule()) }
+                if current { Text("Aktiv").font(.caption.weight(.thin)).padding(.horizontal, 10).padding(.vertical, 4).background(Brand.blush.opacity(0.6), in: Capsule()) }
             }
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(plan.points, id: \.self) { p in

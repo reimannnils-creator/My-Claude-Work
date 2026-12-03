@@ -27,7 +27,7 @@ struct SearchView: View {
                             HStack(spacing: 8) {
                                 ForEach(kinds, id: \.0) { k in
                                     Button { withAnimation(.snappy) { kind = k.0 } } label: {
-                                        Label(k.1, systemImage: k.2).font(.subheadline.weight(.ultraLight))
+                                        Label(k.1, systemImage: k.2).font(.subheadline.weight(.thin))
                                             .padding(.horizontal, 12).padding(.vertical, 7)
                                             .foregroundStyle(kind == k.0 ? kit.onAccent : .primary)
                                             .background(kind == k.0 ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.fill), in: Capsule())

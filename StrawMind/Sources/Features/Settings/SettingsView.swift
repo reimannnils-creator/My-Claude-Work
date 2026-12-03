@@ -44,7 +44,7 @@ struct SettingsView: View {
                 Section {
                     VStack(spacing: Space.s) {
                         BrandLogoMark().frame(width: 120)
-                        Text("StrawMind 2.0").font(.subheadline.weight(.ultraLight))
+                        Text("StrawMind 2.0").font(.subheadline.weight(.thin))
                         Text("Entwickelt von Nils Reimann und Alan Neumann").font(.caption).foregroundStyle(kit.secondaryText)
                     }
                     .frame(maxWidth: .infinity)
@@ -79,10 +79,10 @@ struct SettingsView: View {
         Section {
             HStack(spacing: Space.m) {
                 Text(app.user?.initials ?? "S")
-                    .font(.title2.weight(.ultraLight)).foregroundStyle(kit.onAccent)
+                    .font(.title2.weight(.thin)).foregroundStyle(kit.onAccent)
                     .frame(width: 58, height: 58).background(kit.gradient, in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(app.user?.name ?? "Gast").font(.headline.weight(.ultraLight))
+                    Text(app.user?.name ?? "Gast").font(.headline.weight(.thin))
                     Text(app.user?.email ?? "").font(.subheadline).foregroundStyle(kit.secondaryText)
                     Text(app.planLabel + (app.account?.unlimited == true ? " · unbegrenzt" : ""))
                         .font(.caption.weight(.light)).foregroundStyle(Brand.ink)
@@ -277,7 +277,7 @@ struct NotificationsView: View {
                     HStack(alignment: .top) {
                         Circle().fill(n.read == true ? Color.clear : Brand.magenta).frame(width: 8, height: 8).padding(.top, 6)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(n.title ?? "").font(.subheadline.weight(.ultraLight))
+                            Text(n.title ?? "").font(.subheadline.weight(.thin))
                             Text(n.body ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(3)
                             Text(ISO.relative(n.created_date)).font(.caption2).foregroundStyle(.tertiary)
                         }

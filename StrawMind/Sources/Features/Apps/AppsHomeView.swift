@@ -76,7 +76,7 @@ struct AppsHomeView: View {
                             VStack(spacing: Space.s) {
                                 GlassAppTile(symbol: a.symbol, style: Brand.tiles[(i + offset * 3) % Brand.tiles.count])
                                 Text(a.title)
-                                    .font(.caption2.weight(.ultraLight))
+                                    .font(.caption2.weight(.thin))
                                     .foregroundStyle(Brand.ink)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.center)

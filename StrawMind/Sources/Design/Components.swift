@@ -48,10 +48,10 @@ struct EmptyStateView: View {
     var body: some View {
         VStack(spacing: Space.m) {
             Image(systemName: symbol)
-                .font(.system(size: 40, weight: .ultraLight))
+                .font(.system(size: 40, weight: .thin))
                 .foregroundStyle(kit.gradient)
                 .padding(.bottom, Space.xs)
-            Text(title).font(.title3.weight(.ultraLight)).fontDesign(kit.titleDesign)
+            Text(title).font(.title3.weight(.thin)).fontDesign(kit.titleDesign)
             Text(text).font(.subheadline).foregroundStyle(kit.secondaryText).multilineTextAlignment(.center)
             if let action {
                 Button(action.title, action: action.run)
@@ -71,7 +71,7 @@ struct SectionLabel: View {
     var text: String
     var body: some View {
         Text(text)
-            .font(.footnote.weight(.ultraLight))
+            .font(.footnote.weight(.thin))
             .foregroundStyle(kit.secondaryText)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -89,7 +89,7 @@ struct SymbolTile: View {
             .frame(width: size, height: size)
             .overlay(
                 Image(systemName: symbol)
-                    .font(.system(size: size * 0.42, weight: .ultraLight))
+                    .font(.system(size: size * 0.42, weight: .thin))
                     .foregroundStyle(.white)
                     .symbolRenderingMode(.hierarchical)
             )
@@ -102,7 +102,7 @@ struct StateBadge: View {
     var state: AgentState
     var body: some View {
         Label(state.label, systemImage: state.symbol)
-            .font(.caption.weight(.ultraLight))
+            .font(.caption.weight(.thin))
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .foregroundStyle(color)
@@ -147,10 +147,10 @@ struct Banner: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Space.m) {
-            Image(systemName: symbol).foregroundStyle(color).font(.headline.weight(.ultraLight))
+            Image(systemName: symbol).foregroundStyle(color).font(.headline.weight(.thin))
             Text(text).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading)
             if let action {
-                Button(action.title, action: action.run).font(.subheadline.weight(.ultraLight)).buttonStyle(.borderless)
+                Button(action.title, action: action.run).font(.subheadline.weight(.thin)).buttonStyle(.borderless)
             }
         }
         .padding(Space.m)

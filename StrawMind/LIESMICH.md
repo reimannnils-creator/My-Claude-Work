@@ -5,7 +5,7 @@
 | Bereich | Inhalt |
 |---|---|
 | App | SwiftUI für iOS/iPadOS 26, Liquid Glass, nur SF Symbols (Apple-Icons), keine Fremdbibliotheken |
-| Design | weißer Grund, animierter Schein von oben (Hellgelb, Elfenbein, zartes Rosa), nur Markenfarben plus Weiß/Schwarz (`Design/Design.swift` → `Brand`), **kein Orange** (Gelb nur hell, Gelb und Pink nie direkt gemischt), nur Ultralight-Schrift, alles zwei Schriftstufen kleiner als das System (bleibt mit „Größerer Text“ skalierbar), Senden-Knöpfe schwarz statt pink |
+| Design | weißer Grund, animierter Schein von oben (Hellgelb, Elfenbein, zartes Rosa), nur Markenfarben plus Weiß/Schwarz (`Design/Design.swift` → `Brand`), **kein Orange** (Gelb nur hell, Gelb und Pink nie direkt gemischt), nur dünne Schrift (Thin), eine Schriftstufe kleiner als das System (bleibt mit „Größerer Text“ skalierbar), Senden-Knöpfe schwarz statt pink |
 | Logo | `Shared/BrandLogo.swift` – exakt aus `tools/Logo_ohne_orange.svg` erzeugt (`python3 tools/svg_logo_to_swift.py tools/Logo_ohne_orange.svg Sources/Shared/BrandLogo.swift`); App-Icon umgefärbt mit `tools/icon_ohne_orange.py` |
 | Start | Start-Animation und Anmeldung im gleichen Aufbau: oben Schriftzug „StrawMind“, ganz unten das große Logo, links und rechts angeschnitten |
 | Anmeldung | oben E-Mail-Feld (Passwortfelder erscheinen nach der E-Mail), „Konto erstellen“, Apple/Google als kleine runde Knöpfe, unten „Ich habe schon ein Konto“ |

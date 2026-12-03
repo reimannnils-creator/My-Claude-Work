@@ -8,11 +8,11 @@ struct StrawMindApp: App {
     init() {
         // Nur Ultralight-Schrift – auch in den UIKit-Teilen (Navigationstitel, Segmente).
         let nav = UINavigationBar.appearance()
-        nav.largeTitleTextAttributes = [.font: UIFont.systemFont(ofSize: 28, weight: .ultraLight)]
-        nav.titleTextAttributes = [.font: UIFont.systemFont(ofSize: 15, weight: .ultraLight)]
+        nav.largeTitleTextAttributes = [.font: UIFont.systemFont(ofSize: 31, weight: .thin)]
+        nav.titleTextAttributes = [.font: UIFont.systemFont(ofSize: 16, weight: .thin)]
         let seg = UISegmentedControl.appearance()
-        seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: 12, weight: .ultraLight)], for: .normal)
-        seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: 12, weight: .ultraLight)], for: .selected)
+        seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: 12, weight: .thin)], for: .normal)
+        seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: 12, weight: .thin)], for: .selected)
     }
 
     var body: some Scene {
@@ -45,9 +45,9 @@ struct RootView: View {
             }
         }
         .environment(\.kit, .brand)
-        // Alles etwas kleiner: zwei Stufen unter der Systemgröße (bleibt mit „Größerer Text“ skalierbar).
-        .environment(\.dynamicTypeSize, systemTypeSize.smaller(by: 2))
-        .fontWeight(.ultraLight)
+        // Etwas kompakter: eine Stufe unter der Systemgröße (bleibt mit „Größerer Text“ skalierbar).
+        .environment(\.dynamicTypeSize, systemTypeSize.smaller(by: 1))
+        .fontWeight(.thin)
         .tint(Brand.magenta)
         .preferredColorScheme(.light)
         .task {
@@ -147,10 +147,10 @@ struct SplashView: View {
 
 /// Schriftzug „StrawMind“ in Ultralight.
 struct Wordmark: View {
-    var size: CGFloat = 38
+    var size: CGFloat = 46
     var body: some View {
         Text("StrawMind")
-            .font(.system(size: size, weight: .ultraLight))
+            .font(.system(size: size, weight: .thin))
             .tracking(-0.5)
             .foregroundStyle(Brand.ink)
             .accessibilityAddTraits(.isHeader)
@@ -275,15 +275,15 @@ struct StrawTabBar: View {
                     VStack(spacing: 1) {
                         Image(systemName: t.symbol)
                             .environment(\.symbolVariants, .none)
-                            .font(.system(size: 17, weight: .light))
-                            .frame(height: 22)
+                            .font(.system(size: 18, weight: .light))
+                            .frame(height: 23)
                             .overlay(alignment: .topTrailing) {
                                 if (badges[t] ?? 0) > 0 {
                                     Circle().fill(Brand.magenta).frame(width: 7, height: 7).offset(x: 4, y: -1)
                                 }
                             }
                         Text(t.title)
-                            .font(.system(size: 9.5, weight: .ultraLight))
+                            .font(.system(size: 10.5, weight: .light))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }

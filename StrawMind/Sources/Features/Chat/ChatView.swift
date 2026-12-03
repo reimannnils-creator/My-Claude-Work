@@ -154,19 +154,19 @@ struct WelcomeBlock: View {
             Spacer(minLength: 0)
             VStack(spacing: 6) {
                 BrandLogoMark()
-                    .frame(width: 118)
+                    .frame(width: 156)
                 if let badge {
                     Text(badge)
-                        .font(.system(size: 24, weight: .ultraLight))
+                        .font(.system(size: 30, weight: .thin))
                         .foregroundStyle(Brand.ink)
                 }
             }
             .padding(.bottom, Space.s)
             Text(title)
-                .font(.title3.weight(.ultraLight))
+                .font(.title2.weight(.thin))
                 .multilineTextAlignment(.center)
             Text(subtitle)
-                .font(.subheadline)
+                .font(.body)
                 .foregroundStyle(kit.secondaryText)
                 .multilineTextAlignment(.center)
             Spacer(minLength: 0)
@@ -290,7 +290,7 @@ struct HistoryList: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
                 if c.pinned == true { Image(systemName: "pin.fill").font(.caption2).foregroundStyle(kit.accent) }
-                Text(c.displayTitle).font(.body.weight(.ultraLight)).lineLimit(1)
+                Text(c.displayTitle).font(.body.weight(.thin)).lineLimit(1)
             }
             if let p = c.summary ?? c.last_preview, !p.isEmpty {
                 Text(p).font(.caption).foregroundStyle(.secondary).lineLimit(2)
@@ -320,7 +320,7 @@ struct HistoryList: View {
     private func pill(_ title: String, symbol: String, id: String?) -> some View {
         Button { withAnimation(.snappy) { project = id } } label: {
             Label(title, systemImage: symbol)
-                .font(.subheadline.weight(.ultraLight))
+                .font(.subheadline.weight(.thin))
                 .padding(.horizontal, 12).padding(.vertical, 7)
                 .foregroundStyle(project == id ? kit.onAccent : .primary)
                 .background(project == id ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.fill), in: Capsule())
