@@ -4,6 +4,6 @@
 cd "$(dirname "$0")/.."
 for s in "$@"; do
   echo "=== $s"
-  python3 tools/make_video.py "$s" --voice-speed 1.35 --workers 4 || echo "FAILED: $s"
+  python3 tools/make_video.py "$s" --voice-speed 1.08 --workers 4 || echo "FAILED: $s"
 done
 echo "=== batch finished"

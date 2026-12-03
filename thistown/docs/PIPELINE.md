@@ -12,7 +12,7 @@ python3 tools/fetch_voice.py work/<id> <url_beat0> <url_beat1> ...
 #    offline fallback instead of Hub:  python3 tools/make_video.py ... --tts piper
 
 # 2. everything else (voice processing, 1080x1920 render, music+sfx mix, mux, thumbnail, quality check):
-python3 tools/make_video.py stories/<id>.json --voice-speed 1.35 --workers 4
+python3 tools/make_video.py stories/<id>.json --voice-speed 1.08 --workers 4
 #    -> out/<id>/final.mp4  thumb.jpg  meta.json  qc.json
 
 # 3. publish (scheduled) and log:
@@ -24,7 +24,7 @@ python3 tools/slots.py record out/<id>/meta.json <post_id> 2026-12-01T15:00:00Z
 ## Notes
 * Render speed (software WebGL, 4 cores): ~1 frame/s at 1080x1920 -> a 43 s video needs ~25 min. Use `--size 720x1280` for drafts.
 * `work/` (frames, voice) and `out/` (videos) are git-ignored; only stories, docs, data and code are committed.
-* Voice clips are tightened with ffmpeg (`--voice-speed 1.35` speeds the Hub voice up 20 %, which fits Shorts pacing).
+* Voice clips are tightened with ffmpeg (`--voice-speed 1.08` speeds the Hub voice up 20 %, which fits Shorts pacing).
 * Loudness: final mix is normalised to -14 LUFS.
 * QC fails the run when: not vertical, duration outside 8-58 s, no audio, audio too quiet, black or identical frames.
 * Tools needing the network: Hub voice download (media.base44.com), Zernio (zernio.com + its storage host).

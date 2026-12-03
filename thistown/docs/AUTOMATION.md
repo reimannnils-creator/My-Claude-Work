@@ -50,7 +50,7 @@ Scheduled sessions normally have **no connector tools** (no Claude_Hub). Check y
 
 ## 5. Produce (sequential; ~25 min each - start the next story's voice while one renders)
 ```bash
-nohup python3 tools/make_video.py stories/<id>.json --voice-speed 1.35 --workers 4 [--tts piper] > /tmp/<id>.log 2>&1 &
+nohup python3 tools/make_video.py stories/<id>.json --voice-speed 1.08 --workers 4 [--tts piper] > /tmp/<id>.log 2>&1 &
 ```
 Wait for `OK ->` (or `QC FAILED`). Then extract 4 frames (`ffmpeg -ss T -i out/<id>/final.mp4 -frames:v 1 ...`) and look at them.
 `out/<id>/qc.json` must have `"problems": []`.

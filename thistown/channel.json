@@ -11,9 +11,9 @@
   "voice": {
     "provider": "hub",
     "model": "gpt_4o_mini_tts",
-    "voice": "verse",
-    "speed": 1.25,
-    "instructions": "Young, bright, energetic teenager (about 16) telling a wild story to friends. Very fast pace, punchy, lots of energy and natural emotion, quick pauses only before twists. Modern casual voice, never old, deep, slow or robotic."
+    "voice": "cedar",
+    "speed": 1.0,
+    "instructions": "Natural young guy in his late teens telling a funny, interesting story to a friend. Warm, relaxed, clear and expressive, conversational medium pace with natural pauses and emotion. Modern and authentic, not an announcer, not old, not deep, not rushed, not robotic."
   },
   "defaultHashtags": [
     "shorts",
