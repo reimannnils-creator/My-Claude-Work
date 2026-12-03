@@ -1,7 +1,7 @@
 // Die API für die native App: POST /api/v1/<aktion> mit JSON (Upload: multipart).
 import { waitUntil } from "base44:runtime";
 import { ApiError, errorResponse, nowIso, clip, str, int, bool, randomCode, slugify, pageItems, firstWhere, listAll, addMinutes, dayKey } from "@/lib/server/util.server";
-import { buildContext, publicAccount, usageSummary, checkLimit, record, requireFeature, AGENT_MODELS } from "@/lib/server/plans.server";
+import { buildContext, publicAccount, usageSummary, checkLimit, record, requireFeature, AGENT_MODELS, unitCost, tierList, defaultTier, resolveTier, costTable, UNIT } from "@/lib/server/plans.server";
 import { sendChat } from "@/lib/server/chat.server";
 import { createAgentTask, runTask, agentControl, publicTask, assertAgentModel } from "@/lib/server/agent.server";
 import { uploadPrivate, uploadPublic, signedUrl, mimeOf, markdownToHtml } from "@/lib/server/files.server";
@@ -86,6 +86,9 @@ async function route(ctx, a, b, request, origin) {
         announcements: LIST_FIELDS(announcements, ["id", "text", "level", "created_date"]),
         unread_notifications: unread,
         store: { products: Object.keys(PRODUCTS), account_token: accountToken(uid) },
+        tiers: tierList(ctx),
+        default_tier: defaultTier(ctx),
+        units: costTable(ctx),
         server_time: nowIso(),
       };
     }
@@ -405,9 +408,10 @@ async function route(ctx, a, b, request, origin) {
     }
     case "docs/refresh": {
       const d = await getOwned(ctx, "LivingDoc", str(b.id, 40));
-      await checkLimit(ctx, "research");
+      const units = unitCost(ctx, "research");
+      const dec = await checkLimit(ctx, "research", units);
       const changed = await refreshDoc(ctx.base44, d);
-      await record(ctx, "research", 1, { ref: d.id });
+      await record(ctx, "research", units, { ref: d.id }, dec);
       return { changed, doc: await sr.entities.LivingDoc.get(d.id) };
     }
     case "docs/versions": {
@@ -425,7 +429,8 @@ async function route(ctx, a, b, request, origin) {
       if (models.length < 2) throw new ApiError(400, "Bitte mindestens zwei Modelle wählen.");
       const promptText = str(b.prompt, 4000);
       if (!promptText) throw new ApiError(400, "Prompt fehlt.");
-      const d = await checkLimit(ctx, "message", models.length);
+      const units = unitCost(ctx, "chat:standard") * models.length;
+      const d = await checkLimit(ctx, "tournament", units);
       const results = await Promise.all(models.map(async (model) => {
         const t0 = Date.now();
         try {
@@ -435,7 +440,7 @@ async function route(ctx, a, b, request, origin) {
           return { model, response: `Fehler: ${e.message}`, ms: Date.now() - t0, tokens: 0, error: true };
         }
       }));
-      await record(ctx, "message", models.length, { ref: "turnier" }, d);
+      await record(ctx, "tournament", units, { ref: "turnier" }, d);
       // Reihenfolge mischen, damit blind abgestimmt werden kann
       const shuffled = results.map((r) => ({ ...r, key: randomCode(4) })).sort(() => Math.random() - 0.5);
       const t = await sr.entities.Tournament.create({ task: str(b.task, 120) || clip(promptText, 60), prompt: promptText, models, results: shuffled, status: "open", owner_id: uid });
@@ -477,7 +482,8 @@ async function route(ctx, a, b, request, origin) {
     case "apps/delete": { const x = await getOwned(ctx, "UserApp", str(b.id, 40)); await sr.entities.UserApp.delete(x.id); return { ok: true }; }
     case "apps/edit": {
       const app = await getOwned(ctx, "UserApp", str(b.id, 40));
-      const d = await checkLimit(ctx, "message");
+      const units = unitCost(ctx, "app_edit");
+      const d = await checkLimit(ctx, "app_edit", units);
       const html = await (await fetch(app.html_url)).text();
       const { message } = await complete(ctx.base44, {
         model: ctx.models.pro,
@@ -491,7 +497,7 @@ async function route(ctx, a, b, request, origin) {
       const next = m ? m[1].trim() : message.content;
       if (!/<html|<!doctype/i.test(next || "")) throw new ApiError(502, "Die KI hat kein gültiges HTML geliefert. Bitte formuliere den Wunsch anders.");
       const html_url = await uploadPublic(sr, `${app.slug}-v${(app.version || 1) + 1}.html`, next, "text/html");
-      await record(ctx, "message", 1, { ref: app.id }, d);
+      await record(ctx, "app_edit", units, { ref: app.id }, d);
       return { app: await sr.entities.UserApp.update(app.id, { html_url, version: (app.version || 1) + 1 }) };
     }
 
@@ -505,7 +511,8 @@ async function route(ctx, a, b, request, origin) {
       const p = await getOwned(ctx, "Presentation", str(b.id, 40));
       const i = int(b.index, 0, 0, (p.slides || []).length - 1);
       const modes = { layout: "Verändere das Layout deutlich, behalte Inhalt und Design-Sprache.", shorter: "Kürze den Text deutlich.", visual: "Mehr visuelle Elemente (Formen, SVG-Diagramme).", formal: "Professioneller und formeller.", simple: "Einfacher und verständlicher.", detail: "Mehr Details und Erklärungen.", custom: str(b.instruction, 2000) };
-      const d = await checkLimit(ctx, "message");
+      const units = unitCost(ctx, "slide_edit");
+      const d = await checkLimit(ctx, "slide_edit", units);
       const { message } = await complete(ctx.base44, {
         model: ctx.models.pro,
         messages: [
@@ -519,7 +526,7 @@ async function route(ctx, a, b, request, origin) {
       if (!/class=["']slide/.test(html || "")) throw new ApiError(502, "Die Folie konnte nicht erzeugt werden.");
       const slides = [...p.slides];
       slides[i] = { ...slides[i], html };
-      await record(ctx, "message", 1, { ref: p.id }, d);
+      await record(ctx, "slide_edit", units, { ref: p.id }, d);
       return { presentation: await sr.entities.Presentation.update(p.id, { slides }) };
     }
 
@@ -565,12 +572,11 @@ async function route(ctx, a, b, request, origin) {
       return new Response(readable, { headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform" } });
     }
     case "agent/models": {
-      const proLimit = ctx.unlimited ? null : Number(ctx.limits.agent_pro_steps_day || 0);
       const usage = await usageSummary(ctx);
       return {
-        models: AGENT_MODELS.map((m) => ({ ...m, allowed: !m.pro || ctx.unlimited || proLimit > 0 })),
+        models: AGENT_MODELS.map((m) => ({ ...m, units: unitCost(ctx, `agent:${m.id}`), allowed: !m.pro || ctx.unlimited || !!ctx.limits.pro_model })),
         default: ctx.models.agent,
-        pro: { used: usage.agent_pro_step?.used || 0, limit: proLimit },
+        units: { day: usage.units_day, week: usage.units_week, label: UNIT.label },
       };
     }
     case "agent/message":
@@ -608,6 +614,111 @@ async function route(ctx, a, b, request, origin) {
     case "report":
       await sr.entities.Report.create({ kind: str(b.kind, 40), ref_id: str(b.ref_id, 60), reason: str(b.reason, 1000), reporter_id: uid, status: "open" });
       return { ok: true };
+
+    // ---------------- Einheiten und Modellstufen ----------------
+    case "units/costs":
+      return { ...costTable(ctx), usage: await usageSummary(ctx) };
+    case "tiers":
+      return { tiers: tierList(ctx), default: defaultTier(ctx) };
+
+    // ---------------- Kurzbefehle: Frag StrawMind ----------------
+    case "ask": {
+      const question = str(b.question || b.text, 4000).trim();
+      if (!question) throw new ApiError(400, "Die Frage fehlt.", "empty");
+      if (!ctx.user.ai_consent_at) throw new ApiError(412, "Bitte stimme zuerst in der App der Nutzung der KI-Dienste zu.", "consent");
+      const tier = resolveTier(ctx, b.tier);
+      const d = await checkLimit(ctx, "ask", tier.cost);
+      const today = new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Berlin" });
+      const { message } = await complete(ctx.base44, {
+        model: tier.model,
+        messages: [
+          { role: "system", content: `Du bist StrawMind und antwortest über einen Kurzbefehl (Siri oder Kurzbefehle-App). Antworte auf Deutsch, direkt und kurz – höchstens vier Sätze, außer die Frage verlangt mehr. Keine Tabellen, keine Überschriften, kaum Markdown, weil die Antwort vorgelesen oder als Mitteilung gezeigt wird. Heute ist ${today}.` },
+          { role: "user", content: question },
+        ],
+        maxTokens: 1500,
+      });
+      const answer = (message.content || "").trim() || "Dazu habe ich gerade keine Antwort.";
+      await record(ctx, "ask", tier.cost, { model: tier.model, ref: "kurzbefehl" }, d);
+      if (b.save !== false) {
+        try {
+          let chat = await firstWhere(sr.entities.Chat, { owner_id: uid, title: "Kurzbefehle" });
+          const now = nowIso();
+          const msgs = [
+            { id: `m_${randomCode(10)}`, role: "user", text: question, created: now, mode: "auto" },
+            { id: `m_${randomCode(10)}`, role: "assistant", text: answer, created: now, mode: "auto", tier: tier.id, tier_label: tier.label, units: tier.cost },
+          ];
+          if (chat) await sr.entities.Chat.update(chat.id, { messages: [...(chat.messages || []), ...msgs].slice(-200), last_preview: clip(answer, 140) });
+          else await sr.entities.Chat.create({ title: "Kurzbefehle", owner_id: uid, project_id: "", mode: "auto", messages: msgs, last_preview: clip(answer, 140) });
+        } catch { /* Verlauf ist optional */ }
+      }
+      return { answer, tier: tier.id, tier_label: tier.label, units: tier.cost };
+    }
+
+    // ---------------- WidgetGen ----------------
+    case "widgets/list": {
+      const items = await ownedList(ctx, "UserWidget", {}, "-updated_date", 200);
+      return { items, limit: ctx.unlimited ? null : Number(ctx.limits.widgets || 0) };
+    }
+    case "widgets/save": {
+      const families = ["small", "medium", "large", "rectangular", "circular", "inline"];
+      const data = {
+        name: str(b.name, 60).trim() || "Mein Widget",
+        family: families.includes(b.family) ? b.family : "small",
+        spec: typeof b.spec === "string" ? str(b.spec, 300000) : JSON.stringify(b.spec || {}).slice(0, 300000),
+      };
+      if (b.id) {
+        await getOwned(ctx, "UserWidget", str(b.id, 40));
+        return { widget: await sr.entities.UserWidget.update(str(b.id, 40), data) };
+      }
+      if (!ctx.unlimited) {
+        const limit = Number(ctx.limits.widgets || 0);
+        const count = pageItems(await sr.entities.UserWidget.filter({ owner_id: uid }, { limit: 500 })).length;
+        if (count >= limit) {
+          throw new ApiError(429, `Im ${ctx.limits.label}-Plan kannst du ${limit} eigene${limit === 1 ? "s Widget" : " Widgets"} anlegen. Lösche eins oder wechsle den Plan.`, "limit", { scope: "widgets", limit, used: count });
+        }
+      }
+      return { widget: await sr.entities.UserWidget.create({ ...data, owner_id: uid }) };
+    }
+    case "widgets/delete": {
+      const w = await getOwned(ctx, "UserWidget", str(b.id, 40));
+      await sr.entities.UserWidget.delete(w.id);
+      return { ok: true };
+    }
+    case "widgets/generate_html": {
+      const sizes = { small: [170, 170], medium: [364, 170], large: [364, 382], rectangular: [172, 76], circular: [76, 76], inline: [234, 26] };
+      const family = sizes[b.family] ? b.family : "small";
+      const [w, h] = sizes[family];
+      const wish = str(b.prompt, 3000).trim();
+      if (!wish) throw new ApiError(400, "Beschreibe, wie das Widget aussehen soll.", "empty");
+      if (!ctx.user.ai_consent_at) throw new ApiError(412, "Bitte stimme zuerst der Nutzung der KI-Dienste zu.", "consent");
+      const units = unitCost(ctx, "widget_html");
+      const d = await checkLimit(ctx, "widget_html", units);
+      const lock = ["rectangular", "circular", "inline"].includes(family);
+      const { message } = await complete(ctx.base44, {
+        model: resolveTier(ctx, "standard").model,
+        messages: [
+          { role: "system", content: `Du gestaltest ein iPhone-Widget als eine einzige HTML-Datei. Größe exakt ${w}×${h} CSS-Pixel: html und body mit margin 0, fester Breite und Höhe, overflow hidden. Alles inline (CSS, SVG), keine externen Dateien, keine Web-Schriften, kein JavaScript – das HTML wird als Bild gerendert. Schrift: -apple-system, system-ui. ${lock ? "Es ist ein Sperrbildschirm-Widget: einfarbig weiß auf transparentem Hintergrund, kräftige Formen, sehr wenig Text." : "Gestalte modern und hochwertig, gut lesbar, mit Abstand zum Rand (mindestens 12 px)."} Uhrzeit und Akkustand NICHT ins HTML schreiben – die legt WidgetGen live darüber. Erlaubte Platzhalter, die beim Rendern ersetzt werden: {{date}} (z. B. 3. Dezember), {{weekday}} (z. B. Donnerstag), {{name}} (Vorname). Gib NUR das vollständige HTML in einem \`\`\`html-Block zurück.` },
+          { role: "user", content: `Wunsch: ${wish}${b.current_html ? `\n\nBisheriges HTML (überarbeiten statt neu):\n\`\`\`html\n${clip(str(b.current_html, 40000), 40000)}\n\`\`\`` : ""}` },
+        ],
+        maxTokens: 8000,
+      });
+      const m = (message.content || "").match(/```html\s*([\s\S]*?)```/i);
+      const html = (m ? m[1] : message.content || "").trim();
+      if (!/<(html|body|div|svg|style)/i.test(html)) throw new ApiError(502, "Die KI hat kein gültiges HTML geliefert. Bitte formuliere den Wunsch anders.", "ai");
+      await record(ctx, "widget_html", units, { ref: family }, d);
+      return { html, units };
+    }
+    case "widgets/image": {
+      const prompt = str(b.prompt, 2000).trim();
+      if (!prompt) throw new ApiError(400, "Beschreibe das Bild.", "empty");
+      if (!ctx.user.ai_consent_at) throw new ApiError(412, "Bitte stimme zuerst der Nutzung der KI-Dienste zu.", "consent");
+      const ratio = ["1:1", "16:9", "9:16"].includes(b.aspect_ratio) ? b.aspect_ratio : "1:1";
+      const units = unitCost(ctx, "image");
+      const d = await checkLimit(ctx, "image", units);
+      const res = await sr.integrations.Core.GenerateImage({ prompt: `${prompt}. Aspect ratio ${ratio}. Clean composition that works as a phone widget background.` });
+      await record(ctx, "image", units, { ref: "widget" }, d);
+      return { url: res.url, units };
+    }
 
     default:
       throw new ApiError(404, `Unbekannte Aktion: ${a}`, "unknown_action");

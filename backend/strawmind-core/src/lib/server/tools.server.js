@@ -1,6 +1,6 @@
 // Werkzeuge für Chat und Agent. Jedes Werkzeug: Schema für das Modell + Ausführung im Backend.
 import { ApiError, calculate, clip, htmlToText, nowIso, randomCode, slugify, safeJson, firstWhere, pageItems, addMinutes, str } from "@/lib/server/util.server";
-import { checkLimit, record, requireFeature } from "@/lib/server/plans.server";
+import { checkLimit, record, requireFeature, unitCost } from "@/lib/server/plans.server";
 import { uploadPrivate, uploadPublic, markdownToDocx, rowsToXlsx, csvToRows, markdownTableToRows, markdownToHtml, mimeOf, extOf } from "@/lib/server/files.server";
 import { complete, parseArgs } from "@/lib/server/llm.server";
 
@@ -64,7 +64,8 @@ export const TOOLS = {
     description: "Sucht aktuelle Informationen im Web und liefert eine Zusammenfassung mit Quellen. Nutze verschiedene, präzise Suchbegriffe.",
     parameters: obj({ query: S("Suchanfrage"), focus: S("Worauf es ankommt (optional)") }, ["query"]),
     async run(a, t) {
-      const d = await checkLimit(t.ctx, "research");
+      const units = unitCost(t.ctx, "research");
+      const d = await checkLimit(t.ctx, "research", units);
       const res = await t.ctx.sr.integrations.Core.InvokeLLM({
         prompt: `Recherchiere im Web: ${a.query}\n${a.focus ? "Schwerpunkt: " + a.focus + "\n" : ""}Antworte auf Deutsch mit den wichtigsten Fakten (mit Datum, wenn zeitabhängig) und nenne die Quellen mit URL. Erfinde keine Quellen.`,
         add_context_from_internet: true,
@@ -77,7 +78,7 @@ export const TOOLS = {
           },
         },
       });
-      await record(t.ctx, "research", 1, { ref: a.query.slice(0, 80) }, d);
+      await record(t.ctx, "research", units, { ref: a.query.slice(0, 80) }, d);
       const r = safeJson(res, {}) || {};
       const sources = (r.sources || []).filter((s) => s?.url).slice(0, 8);
       if (t.mode === "chat" && sources.length) card(t, { type: "sources", query: a.query, sources });
@@ -125,14 +126,15 @@ export const TOOLS = {
     }, ["prompt"]),
     async run(a, t) {
       if (t.ctx.user.kids_mode && /blut|waffe|gewalt|nackt|horror/i.test(a.prompt)) return { content: "Dieses Bild passt nicht in den Kindermodus." };
-      const d = await checkLimit(t.ctx, "image");
+      const units = unitCost(t.ctx, "image");
+      const d = await checkLimit(t.ctx, "image", units);
       const refs = (a.reference_urls || t.attachmentUrls || []).filter(Boolean).slice(0, 3);
       const ratio = a.aspect_ratio || "1:1";
       const res = await t.ctx.sr.integrations.Core.GenerateImage({
         prompt: `${a.prompt}. Aspect ratio ${ratio}.`,
         ...(refs.length ? { existing_image_urls: refs } : {}),
       });
-      await record(t.ctx, "image", 1, { ref: clip(a.prompt, 80) }, d);
+      await record(t.ctx, "image", units, { ref: clip(a.prompt, 80) }, d);
       const title = a.title || clip(a.prompt, 60);
       const m = await saveMedia(t, "image", { title, prompt: a.prompt, url: res.url, mime: "image/png", meta: { aspect_ratio: ratio } });
       if (t.task && a.save_as) {
@@ -155,10 +157,12 @@ export const TOOLS = {
     }, ["prompt"]),
     async run(a, t) {
       if (t.ctx.user.kids_mode) return { content: "Videos sind im Kindermodus ausgeschaltet." };
-      const d = await checkLimit(t.ctx, "video");
+      requireFeature(t.ctx, "video", "Videos");
       const duration = [4, 6, 8].includes(Number(a.duration)) ? Number(a.duration) : 6;
+      const units = unitCost(t.ctx, `video:${duration}`);
+      const d = await checkLimit(t.ctx, "video", units);
       const res = await t.ctx.sr.integrations.Core.GenerateVideo({ prompt: a.prompt, aspect_ratio: a.aspect_ratio === "9:16" ? "9:16" : "16:9", duration });
-      await record(t.ctx, "video", 1, { ref: clip(a.prompt, 80) }, d);
+      await record(t.ctx, "video", units, { ref: clip(a.prompt, 80) }, d);
       const title = a.title || clip(a.prompt, 60);
       const m = await saveMedia(t, "video", { title, prompt: a.prompt, url: res.url, mime: "video/mp4" });
       card(t, { type: "video", url: res.url, title, media_id: m?.id });
@@ -173,8 +177,11 @@ export const TOOLS = {
     parameters: obj({ text: S("Vorlesetext, höchstens 5000 Zeichen"), voice: S("Stimme", { enum: ["river", "honey", "sunny", "storm", "spark"] }), title: S("Kurzer Titel") }, ["text"]),
     async run(a, t) {
       requireFeature(t.ctx, "speech", "Sprachausgabe");
+      const units = unitCost(t.ctx, "speech");
+      const d = await checkLimit(t.ctx, "speech", units);
       const voice = a.voice || t.voice || t.ctx.user.voice || "river";
       const res = await t.ctx.sr.integrations.Core.GenerateSpeech({ text: str(a.text, 5000), voice });
+      await record(t.ctx, "speech", units, { ref: clip(a.text, 60) }, d);
       const title = a.title || clip(a.text, 50);
       const m = await saveMedia(t, "audio", { title, prompt: clip(a.text, 300), url: res.url, mime: "audio/mpeg", meta: { voice } });
       card(t, { type: "audio", url: res.url, title, voice, media_id: m?.id });
@@ -195,6 +202,9 @@ export const TOOLS = {
     }, ["title", "bpm", "notes", "lyrics"]),
     async run(a, t) {
       requireFeature(t.ctx, "music", "Musik");
+      const units = unitCost(t.ctx, "music");
+      const d = await checkLimit(t.ctx, "music", units);
+      await record(t.ctx, "music", units, { ref: clip(a.title, 60) }, d);
       const bpm = Math.min(140, Math.max(60, Number(a.bpm) || 90));
       const notes = (a.notes || []).slice(0, 64).map((n) => ({ note: str(n.note, 4), beats: Math.min(4, Math.max(0.25, Number(n.beats) || 1)) }));
       let url = null;
@@ -215,7 +225,10 @@ export const TOOLS = {
     parameters: obj({ title: S("Titel der Folge"), script: S("Gesprochenes Skript, höchstens 5000 Zeichen"), mood: S("Stimmung", { enum: ["calm", "happy", "sad", "epic"] }) }, ["title", "script"]),
     async run(a, t) {
       requireFeature(t.ctx, "speech", "Podcasts");
+      const units = unitCost(t.ctx, "podcast");
+      const d = await checkLimit(t.ctx, "podcast", units);
       const res = await t.ctx.sr.integrations.Core.GenerateSpeech({ text: str(a.script, 5000), voice: "storm" });
+      await record(t.ctx, "podcast", units, { ref: clip(a.title, 60) }, d);
       const m = await saveMedia(t, "podcast", { title: a.title, prompt: clip(a.script, 300), url: res.url, mime: "audio/mpeg", meta: { mood: a.mood || "calm" } });
       card(t, { type: "podcast", url: res.url, title: a.title, mood: a.mood || "calm", media_id: m?.id });
       return { content: `Podcast „${a.title}“ erstellt: ${res.url}` };
@@ -679,9 +692,10 @@ export const TOOLS = {
       const maxSteps = Math.min(10, Math.max(2, Number(a.max_steps) || 6));
       for (let i = 0; i < maxSteps; i++) {
         if (t.deadline && t.deadline - Date.now() < 45000) break;
-        await checkLimit(t.ctx, "agent_step");
+        const units = unitCost(t.ctx, "delegate_step");
+        await checkLimit(t.ctx, "delegate", units);
         const { message } = await complete(t.ctx.base44, { model: t.ctx.models.fast, messages: msgs, tools, maxTokens: 4000 });
-        await record(t.ctx, "agent_step", 1, { model: t.ctx.models.fast, ref: "delegate" });
+        await record(t.ctx, "delegate", units, { model: t.ctx.models.fast, ref: "delegate" });
         msgs.push(message);
         if (!message.tool_calls?.length) return { content: `Bericht des Hilfsagenten:\n${message.content}` };
         for (const call of message.tool_calls) {

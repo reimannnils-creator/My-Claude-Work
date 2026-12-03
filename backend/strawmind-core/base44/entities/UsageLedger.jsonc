@@ -24,6 +24,12 @@
     },
     "ref": {
       "type": "string"
+    },
+    "v": {
+      "type": "number"
+    },
+    "week": {
+      "type": "string"
     }
   },
   "required": [

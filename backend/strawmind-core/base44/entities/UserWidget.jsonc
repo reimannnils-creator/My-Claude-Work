@@ -1,0 +1,19 @@
+{
+  "name": "UserWidget",
+  "type": "object",
+  "description": "Eigenes Widget aus WidgetGen (Ebenen als JSON)",
+  "properties": {
+    "owner_id": { "type": "string" },
+    "name": { "type": "string" },
+    "family": { "type": "string", "description": "small, medium, large, rectangular, circular, inline" },
+    "spec": { "type": "string", "description": "Ebenen, Hintergrund und HTML als JSON" },
+    "preview_url": { "type": "string" }
+  },
+  "required": ["owner_id", "name"],
+  "rls": {
+    "create": { "user_condition": { "role": "admin" } },
+    "read": { "$or": [ { "data.owner_id": "{{user.id}}" }, { "user_condition": { "role": "admin" } } ] },
+    "update": { "user_condition": { "role": "admin" } },
+    "delete": { "user_condition": { "role": "admin" } }
+  }
+}

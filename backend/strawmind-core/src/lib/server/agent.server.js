@@ -1,7 +1,7 @@
 // StrawMind-Agent: arbeitet selbstständig und lange (über Minuten bis Tage) an einer Aufgabe.
 // Zustand liegt komplett in AgentTask / AgentEvent / AgentFile, damit jeder Lauf dort weitermacht, wo der letzte aufgehört hat.
 import { ApiError, clip, nowIso, addMinutes, randomId, str, pageItems } from "@/lib/server/util.server";
-import { buildContext, checkLimit, record, isProModel, agentModel } from "@/lib/server/plans.server";
+import { buildContext, checkLimit, record, agentModel, unitCost } from "@/lib/server/plans.server";
 import { complete, estimateTokens, quick } from "@/lib/server/llm.server";
 import { PROMPTS, prompt, contextBlock, memoryBlock } from "@/lib/server/prompts.server";
 import { toolSchemas, runTool, toolLabel } from "@/lib/server/tools.server";
@@ -33,8 +33,8 @@ export async function addEvent(sr, task, kind, title, detail = "", extra = {}) {
 export function assertAgentModel(ctx, model) {
   const m = agentModel(model);
   if (!m) throw new ApiError(400, "Dieses Modell gibt es für den Agenten nicht.", "model");
-  if (m.pro && !ctx.unlimited && Number(ctx.limits.agent_pro_steps_day || 0) <= 0) {
-    throw new ApiError(403, `${m.label} ist ein Pro-Modell und ab dem Plus-Plan verfügbar.`, "plan", { feature: "agent_pro_steps_day" });
+  if (m.pro && !ctx.unlimited && !ctx.limits.pro_model) {
+    throw new ApiError(403, `${m.label} ist ein Pro-Modell und ab dem Plus-Plan verfügbar.`, "plan", { feature: "pro_model" });
   }
   return m;
 }
@@ -49,7 +49,6 @@ export async function createAgentTask(ctx, { goal, title, kind = "general", chat
     if (active.length >= Number(ctx.limits.agent_active || 1)) {
       throw new ApiError(429, `Du hast bereits ${active.length} offene Agenten-Aufgaben (Limit ${ctx.limits.agent_active}). Beende zuerst eine davon.`, "limit");
     }
-    if (kind === "presentation") await checkLimit(ctx, "presentation");
   }
   if (model) assertAgentModel(ctx, model);
   const kinds = ["general", "research", "document", "presentation", "app"];
@@ -73,7 +72,6 @@ export async function createAgentTask(ctx, { goal, title, kind = "general", chat
     chat_id: chatId || "",
     settings: { errors: 0, notify_email: true },
   });
-  if (kind === "presentation") await record(ctx, "presentation", 1, { ref: task.id });
   await addEvent(ctx.sr, task, "status", "Aufgabe angelegt", goal);
   await ctx.sr.entities.AgentTask.update(task.id, { event_seq: task.event_seq });
   return task;
@@ -226,17 +224,17 @@ export async function runTask(caller, taskId, { budgetMs = 90000, maxIterations 
         await notifyOwner(ctx, task, `Agent pausiert: ${task.title}`, task.last_error, true);
         break;
       }
-      await checkLimit(ctx, "agent_step");
-      const proModel = isProModel(task.model);
-      if (proModel) await checkLimit(ctx, "agent_pro_step");
+      const stepModel = task.model || ctx.models.agent;
+      const stepCost = unitCost(ctx, `agent:${stepModel}`);
+      await checkLimit(ctx, "agent", stepCost);
       await compactIfNeeded(ctx, task).then((did) => did && emit("status", "Verlauf zusammengefasst", "Damit der Agent den Überblick behält, wurde der bisherige Verlauf zusammengefasst."));
       const files = pageItems(await sr.entities.AgentFile.filter({ task_id: task.id }, { limit: 200, sort: "path" }));
       const system = await systemFor(ctx, task, files);
       const { message } = await complete(caller, { model: task.model || ctx.models.agent, messages: [{ role: "system", content: system }, ...task.transcript], tools, maxTokens: 16000, signal: AbortSignal.timeout(Math.max(5000, hardStop - Date.now())) });
       iterations++;
       task.step_count = (task.step_count || 0) + 1;
-      await record(ctx, "agent_step", 1, { model: task.model, ref: task.id });
-      if (proModel) await record(ctx, "agent_pro_step", 1, { model: task.model, ref: task.id });
+      await record(ctx, "agent", stepCost, { model: stepModel, ref: task.id });
+      task.units_used = (task.units_used || 0) + stepCost;
       task.transcript.push(message);
       if (message.content && message.content.trim()) await emit("thought", clip(message.content.split("\n")[0], 140), message.content);
 
@@ -301,7 +299,16 @@ export async function runTask(caller, taskId, { budgetMs = 90000, maxIterations 
     const errors = (task.settings?.errors || 0) + 1;
     task.settings = { ...(task.settings || {}), errors };
     task.last_error = clip(lastError.message, 500);
-    if (lastError.status === 429 || lastError.status === 403) {
+    if (lastError.status === 429 && lastError.extra?.scope === "day") {
+      // Tageslimit: morgen früh automatisch weiterarbeiten.
+      const next = new Date();
+      next.setUTCDate(next.getUTCDate() + 1);
+      next.setUTCHours(0, 10, 0, 0);
+      task.status = "sleeping";
+      task.next_run_at = next.toISOString();
+      task.settings = { ...(task.settings || {}), errors: 0 };
+      await emit("status", "Wartet bis morgen: Tageslimit erreicht", lastError.message);
+    } else if (lastError.status === 429 || lastError.status === 403) {
       task.status = "paused";
       await emit("status", "Pausiert: Limit erreicht", lastError.message);
     } else if (errors >= 6) {
@@ -351,7 +358,7 @@ export async function runTask(caller, taskId, { budgetMs = 90000, maxIterations 
   }
 
   const patch = {
-    status: task.status, transcript: task.transcript, todos: task.todos || [], step_count: task.step_count, progress: task.progress || "",
+    status: task.status, transcript: task.transcript, todos: task.todos || [], step_count: task.step_count, units_used: task.units_used || 0, progress: task.progress || "",
     deliverables: task.deliverables || [], result: task.result || "", result_paths: task.result_paths || [], pending_question: task.pending_question || null, inbox: task.inbox || [],
     next_run_at: task.status === "running" || task.status === "queued" ? (task.next_run_at && new Date(task.next_run_at) > new Date() ? task.next_run_at : nowIso()) : task.next_run_at || null,
     lock_until: null, lock_id: "", event_seq: task.event_seq, last_error: task.last_error || "", settings: task.settings || {},

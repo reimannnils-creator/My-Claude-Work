@@ -27,6 +27,20 @@ export async function apiSelfTest(routeContext, origin) {
     r = await call("agent/create", { goal: "Testaufgabe Modellprüfung", model: "gpt_6_astra" });
     check("agent/create lehnt Astra ab", r.status === 400 && /Modell/.test(r.json?.error || ""), JSON.stringify(r.json)?.slice(0, 200));
 
+    r = await call("me");
+    check("me: Modellstufen ohne Fable/Astra", r.json?.tiers?.length === 5 && r.json?.tiers?.some((t) => t.id === "ultra") && !JSON.stringify(r.json?.tiers).match(/fable|astra/i), JSON.stringify(r.json?.tiers)?.slice(0, 200));
+    check("me: Einheiten Tag und Woche (Woche = 4 Tage)", r.json?.usage?.units_day && r.json?.usage?.units_week && r.json?.units?.week_limit === r.json?.units?.day_limit * 4, JSON.stringify(r.json?.units)?.slice(0, 200));
+    r = await call("units/costs");
+    check("units/costs", r.status === 200 && r.json?.rows?.length >= 10 && r.json.rows.every((x) => Number(x.units) >= 0), JSON.stringify(r.json)?.slice(0, 200));
+    r = await call("ask", { question: "" });
+    check("ask ohne Frage → 400", r.status === 400, JSON.stringify(r.json)?.slice(0, 200));
+    r = await call("widgets/save", { name: tag, family: "medium", spec: { layers: [{ type: "time" }] } });
+    const widgetId = r.json?.widget?.id;
+    check("widgets/save", r.status === 200 && widgetId && r.json.widget.family === "medium", JSON.stringify(r.json)?.slice(0, 200));
+    if (widgetId) cleanup.push(["widgets/delete", { id: widgetId }]);
+    r = await call("widgets/list");
+    check("widgets/list enthält Test-Widget", r.json?.items?.some((w) => w.id === widgetId), JSON.stringify(r.json)?.slice(0, 200));
+
     r = await call("projects/save", { name: tag, instructions: "Test" });
     check("projects/save", r.status === 200 && r.json?.project?.id, JSON.stringify(r.json));
     if (r.json?.project?.id) cleanup.push(["projects/delete", { id: r.json.project.id }]);

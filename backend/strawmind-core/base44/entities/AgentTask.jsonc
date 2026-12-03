@@ -105,6 +105,10 @@
     },
     "chat_id": {
       "type": "string"
+    },
+    "units_used": {
+      "type": "number",
+      "default": 0
     }
   },
   "required": [

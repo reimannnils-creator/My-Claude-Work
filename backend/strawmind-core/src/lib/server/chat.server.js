@@ -1,7 +1,7 @@
 // Chat: Nachricht senden, Werkzeuge ausführen, Antwort als Server-Sent-Events streamen.
 import { waitUntil } from "base44:runtime";
 import { ApiError, clip, nowIso, randomId, str, pageItems } from "@/lib/server/util.server";
-import { checkLimit, record, requireFeature } from "@/lib/server/plans.server";
+import { checkLimit, record, resolveTier } from "@/lib/server/plans.server";
 import { streamComplete, quick } from "@/lib/server/llm.server";
 import { PROMPTS, prompt, contextBlock, memoryBlock, projectBlock } from "@/lib/server/prompts.server";
 import { toolSchemas, runTool, toolLabel } from "@/lib/server/tools.server";
@@ -98,8 +98,10 @@ export async function sendChat(ctx, input, origin) {
   if (!text && !(input.attachments || []).length) throw new ApiError(400, "Leere Nachricht.", "empty");
   if (!ctx.user.ai_consent_at) throw new ApiError(412, "Bitte stimme zuerst der Nutzung der KI-Dienste zu.", "consent");
   if (ctx.user.kids_mode && ["video", "app", "agent", "research", "music", "podcast", "stl"].includes(mode)) throw new ApiError(403, "Dieser Modus ist im Kindermodus ausgeschaltet.", "kids");
-  if (mode === "pro") requireFeature(ctx, "pro_model", "Pro-KI");
-  const decision = await checkLimit(ctx, "message");
+  // Modellstufe (StrawMind Mini, Go, StrawMind, Pro, Ultra); der alte Modus „pro“ entspricht StrawMind Pro.
+  const tier = resolveTier(ctx, input.tier || (mode === "pro" ? "pro" : null));
+  const units = tier.cost;
+  const decision = await checkLimit(ctx, "chat", units);
 
   // Chat laden oder anlegen
   let chat = null;
@@ -135,12 +137,12 @@ export async function sendChat(ctx, input, origin) {
   const tctx = {
     ctx, mode: "chat", chatId: chat.id, cards: [], origin, attachmentUrls: imageUrls, voice: input.voice, dirty: {},
   };
-  const model = mode === "pro" ? ctx.models.pro : ctx.models.chat;
+  const model = tier.model;
   const tools = toolSchemas("chat", ctx, mode);
 
   const work = (async () => {
     const assistantId = randomId("m_");
-    out.send("start", { chat_id: chat.id, message_id: assistantId, user_message_id: userMsg.id });
+    out.send("start", { chat_id: chat.id, message_id: assistantId, user_message_id: userMsg.id, tier: tier.id, tier_label: tier.label, units });
     const messages = [{ role: "system", content: system }, ...history, { role: "user", content: userContent }];
     let finalText = "";
     const toolLog = [];
@@ -173,7 +175,7 @@ export async function sendChat(ctx, input, origin) {
       if (!finalText && !tctx.cards.length) finalText = "⚠️ " + (e?.message || "Es ist ein Fehler aufgetreten.");
     }
 
-    const assistantMsg = { id: assistantId, role: "assistant", text: finalText, cards: tctx.cards, tools: toolLog, created: nowIso(), mode };
+    const assistantMsg = { id: assistantId, role: "assistant", text: finalText, cards: tctx.cards, tools: toolLog, created: nowIso(), mode, tier: tier.id, tier_label: tier.label, units };
     const allMessages = [...(chat.messages || []), userMsg, assistantMsg].slice(-200);
     const patch = { messages: allMessages, last_preview: clip(finalText || cardSummary(tctx.cards[0] || { type: "Antwort" }), 140), mode };
     const isNew = !(chat.messages || []).length;
@@ -186,7 +188,7 @@ export async function sendChat(ctx, input, origin) {
     } catch (e) {
       out.send("error", { error: "Chat konnte nicht gespeichert werden: " + e.message, code: "save" });
     }
-    await record(ctx, "message", 1, { model, ref: chat.id }, decision);
+    await record(ctx, "chat", units, { model, ref: chat.id }, decision);
     out.send("done", { message: assistantMsg, chat: { id: chat.id, title: chat.title, project_id: chat.project_id || null }, tokens: usageTotal });
     await out.close();
 

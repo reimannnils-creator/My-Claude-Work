@@ -1,6 +1,6 @@
 // Admin-Bereich: Nutzer, Pläne, Codes, Ankündigungen, Einstellungen (Prompts, Modelle, Limits), Meldungen, Statistik.
 import { ApiError, nowIso, str, int, bool, randomCode, pageItems, listAll, firstWhere, dayKey, monthKey, safeJson, clip } from "@/lib/server/util.server";
-import { DEFAULT_PLANS, DEFAULT_MODELS, getAccount } from "@/lib/server/plans.server";
+import { DEFAULT_PLANS, DEFAULT_MODELS, DEFAULT_COSTS, AGENT_STEP_COSTS, TIERS, getAccount } from "@/lib/server/plans.server";
 import { PROMPTS } from "@/lib/server/prompts.server";
 import { selfTest, maintenance } from "@/lib/server/cron.server";
 
@@ -141,15 +141,15 @@ export async function adminAction(ctx, action, b, origin) {
       const map = Object.fromEntries(rows.map((r) => [r.key, r.value]));
       return {
         settings: map,
-        defaults: { plans: DEFAULT_PLANS, models: DEFAULT_MODELS, prompts: PROMPTS },
+        defaults: { plans: DEFAULT_PLANS, models: DEFAULT_MODELS, prompts: PROMPTS, units: { actions: DEFAULT_COSTS, agent: AGENT_STEP_COSTS, tiers: Object.fromEntries(TIERS.map((t) => [t.id, t.cost])) }, tier_models: Object.fromEntries(TIERS.map((t) => [t.id, t.model])) },
         prompt_keys: Object.keys(PROMPTS),
       };
     }
     case "settings/set": {
       const key = str(b.key, 120);
-      const allowed = /^(prompt\.[a-z_]+|model\.(chat|pro|agent|fast|research|vision|tournament)|plans|public_origin|ios_bundle_id|support_email|impressum|datenschutz|maintenance_message)$/;
+      const allowed = /^(prompt\.[a-z_]+|model\.(chat|pro|agent|fast|research|vision|tournament)|plans|units\.costs|tier\.(mini|go|standard|pro|ultra)\.model|public_origin|ios_bundle_id|support_email|impressum|datenschutz|maintenance_message)$/;
       if (!allowed.test(key)) throw new ApiError(400, "Diese Einstellung gibt es nicht.");
-      if (key === "plans" && b.value && !safeJson(typeof b.value === "string" ? b.value : JSON.stringify(b.value), null)) throw new ApiError(400, "Pläne müssen gültiges JSON sein.");
+      if ((key === "plans" || key === "units.costs") && b.value && !safeJson(typeof b.value === "string" ? b.value : JSON.stringify(b.value), null)) throw new ApiError(400, "Pläne und Einheiten müssen gültiges JSON sein.");
       const rec = await setSetting(ctx, key, b.value);
       await audit(ctx, "setting.set", key, { value: clip(typeof b.value === "string" ? b.value : JSON.stringify(b.value), 2000) });
       return { setting: rec };
