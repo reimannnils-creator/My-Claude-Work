@@ -1,0 +1,74 @@
+{
+ "d0": {
+  "text": "Three friends rent a room for thirty dollars. Each pays ten.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118d5e200b8aec7847d379",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/47db1a02eec710e236972deb7b93bd43_speech-2026-12-03T15-40-12-600Z.mp3",
+  "file": "audio/voice/d0.mp3",
+  "sha256": "7a732ced3af6f3785b0ba8f5fb45e0da397b740c527ecb130f37f9bab5d2117f",
+  "seconds": 4.075,
+  "note": "generated at 1.15, slowed with ffmpeg atempo=0.87 (originals in audio/voice_orig)"
+ },
+ "d1": {
+  "text": "The clerk finds the room costs only twenty-five, and sends five dollars back with the bellboy.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118d6133863133180858fb",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/dd14308e6466c0690afba2f4157b61ed_speech-2026-12-03T15-40-15-972Z.mp3",
+  "file": "audio/voice/d1.mp3",
+  "sha256": "aacc60b8326a8551be4210cb5d2eb9d3c88e4f581f6715892e05988a3e9174e9",
+  "seconds": 6.322,
+  "note": "generated at 1.15, slowed with ffmpeg atempo=0.87 (originals in audio/voice_orig)"
+ },
+ "d2": {
+  "text": "The bellboy keeps two dollars and gives each friend one dollar back.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118d63a142c95885622a10",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6ba931483e850aaa5d6d36595d756934_speech-2026-12-03T15-40-18-748Z.mp3",
+  "file": "audio/voice/d2.mp3",
+  "sha256": "4b2c7c8b8722e40635b80e641448815afa95aa4ac5a71e0313933bbb0c89801a",
+  "seconds": 4.441,
+  "note": "generated at 1.15, slowed with ffmpeg atempo=0.87 (originals in audio/voice_orig)"
+ },
+ "d3": {
+  "text": "Now each friend paid nine, that is twenty-seven. Add the bellboy's two, and you get twenty-nine. Where did the last dollar go?",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118d67ea9533dd101d7d0c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c85f885bd81db2cb5a6416a7485e6400_speech-2026-12-03T15-40-22-272Z.mp3",
+  "file": "audio/voice/d3.mp3",
+  "sha256": "3e5bed6b04079d1eb1559c1933453ee8e5c0008a06a126f354053af63ef9fefd",
+  "seconds": 8.673,
+  "note": "generated at 1.15, slowed with ffmpeg atempo=0.87 (originals in audio/voice_orig)"
+ },
+ "d4": {
+  "text": "Nothing is missing. The twenty-seven already includes the bellboy's two. Twenty-five for the room, plus two, plus the three dollars returned, is thirty.",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118d6ac15b21c3d2f229f6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c4678f89bccb101f3a5957c1205f99d1_speech-2026-12-03T15-40-25-305Z.mp3",
+  "file": "audio/voice/d4.mp3",
+  "sha256": "815ef7a95c0ff8406cbcfa47a868e1d8e4242b7b7f4f31772192823bc9871762",
+  "seconds": 10.815,
+  "note": "generated at 1.15, slowed with ffmpeg atempo=0.87 (originals in audio/voice_orig)"
+ },
+ "d5": {
+  "text": "Did you spot the trick? Comment your answer, and subscribe for more puzzles!",
+  "voice": "storm",
+  "speed": 1.15,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118d6d109ed3c5b2662790",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ae9e31f79f0e8dfc7449438b0bc028df_speech-2026-12-03T15-40-28-347Z.mp3",
+  "file": "audio/voice/d5.mp3",
+  "sha256": "d9f6d8473b68078101aee80210c9e63f7f190c7d2e114003c997167178935e64",
+  "seconds": 4.624,
+  "note": "generated at 1.15, slowed with ffmpeg atempo=0.87 (originals in audio/voice_orig)"
+ }
+}

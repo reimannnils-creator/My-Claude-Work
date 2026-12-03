@@ -1,0 +1,13 @@
+== 127_math_half-of-2-plus-2.mp4
+codec_name=h264
+width=1080
+height=1920
+r_frame_rate=30/1
+codec_name=aac
+r_frame_rate=0/0
+duration=30.933333
+size=2363154
+== loudness (target -14 LUFS, true peak <= -1.5 dBFS)
+    I:         -14.1 LUFS
+    LRA:         3.1 LU
+    Peak:       -1.9 dBFS

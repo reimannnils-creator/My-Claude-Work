@@ -75,6 +75,7 @@ FILES=(
   entity/piglin/piglin.png entity/bed/blue.png entity/end_portal.png environment/end_sky.png block/end_portal_frame_eye.png
   block/spawner.png block/bookshelf.png item/book.png item/golden_carrot.png item/cooked_chicken.png item/cookie.png item/pumpkin_pie.png item/baked_potato.png item/mushroom_stew.png item/carrot.png item/potato.png item/beetroot.png item/dried_kelp.png item/sweet_berries.png item/cake.png item/golden_axe.png
   block/bee_nest_front.png block/bee_nest_side.png block/bee_nest_top.png block/bee_nest_bottom.png item/iron_shovel.png item/diamond_shovel.png
+  item/netherite_chestplate.png item/diamond_chestplate.png item/iron_chestplate.png item/chainmail_chestplate.png item/golden_chestplate.png item/leather_chestplate.png block/bedrock.png block/oak_leaves.png item/apple.png item/stick.png item/golden_helmet.png
 )
 
 ok=0; fail=0
@@ -89,3 +90,18 @@ for f in "${FILES[@]}"; do
   fi
 done
 echo "minecraft $MC_VERSION: $ok files present, $fail failed  ->  $OUT"
+
+# plains-green oak leaves for the apple short (the vanilla texture is grey and tinted by the biome in game)
+python3 - "$OUT" <<'PY'
+import sys, pathlib
+from PIL import Image
+out = pathlib.Path(sys.argv[1]) / "block"
+src, dst = out / "oak_leaves.png", out / "oak_leaves_tinted.png"
+if src.exists() and not dst.exists():
+    im = Image.open(src).convert("RGBA"); bg = Image.new("RGBA", im.size, (40, 78, 22, 255))
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]; px[x, y] = (r * 119 // 255, g * 171 // 255, b * 47 // 255, a)
+    bg.alpha_composite(im); bg.save(dst)
+PY

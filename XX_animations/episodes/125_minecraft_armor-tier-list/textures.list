@@ -1,0 +1,9 @@
+# name     path (relative to assets/minecraft/textures)
+stone      block/stone.png
+nchest     item/netherite_chestplate.png
+dchest     item/diamond_chestplate.png
+ichest     item/iron_chestplate.png
+cchest     item/chainmail_chestplate.png
+gchest     item/golden_chestplate.png
+lchest     item/leather_chestplate.png
+font       font/ascii.png

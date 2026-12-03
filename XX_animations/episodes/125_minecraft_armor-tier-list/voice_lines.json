@@ -1,0 +1,79 @@
+{
+ "f0": {
+  "text": "Ranking every armor, from S to F.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118ce67f8dd295ef5a0411",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/60a9146d3740dfec40e3fc6ce2588a19_speech-2026-12-03T15-38-13-236Z.mp3",
+  "file": "audio/voice/f0.mp3",
+  "sha256": "a32bfd926e427cbca963d41a8922a21ac9bd626ccb2a0bc7f083c9135f2e5bdd",
+  "seconds": 2.456
+ },
+ "f1": {
+  "text": "Netherite: twenty armor points, plus knockback resistance. S tier.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118ce9b1aeea73b4546eb8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0c308976e657946ea13085ea81995065_speech-2026-12-03T15-38-16-361Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "cf9a070c1f56dc09e629f8f3758c5beb7c32ec5cbc7950e0b5c182a9b8cd0f0a",
+  "seconds": 4.728
+ },
+ "f2": {
+  "text": "Diamond: twenty armor points too. A tier.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118ceb67c48a2c7733e9c7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0ec309dd47b7b00b04d8e291190a129b_speech-2026-12-03T15-38-18-720Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "cb545cce9e4fc1f506484a7bbfa3a256b3c70e4d2780936a996ab90dd903706a",
+  "seconds": 3.109
+ },
+ "f3": {
+  "text": "Iron: fifteen points. B tier. Chainmail is C, and gold is D.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118cee710d2dde484393eb",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b16f47b512d244f319785411bebc098b_speech-2026-12-03T15-38-21-382Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "a7287a97d679a942d35b3623d8a2aa031aedd2b0942d8e8032183ab3b74696a2",
+  "seconds": 5.512
+ },
+ "f4": {
+  "text": "Leather gives only seven points. F tier!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118cf10ed9a32c48e4e3aa",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d34285294bb98c4b8c76def688ec10c5_speech-2026-12-03T15-38-24-130Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "7f3b16c8a9d4e7453ee1cab8a42a3f27cc5051f01ad15ec196b41e4b39009c34",
+  "seconds": 3.344
+ },
+ "f5": {
+  "text": "But leather comes in any color!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b118cf43444e73e649a2d58",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/61d7ae8773e1d385cb87aeffc2095deb_speech-2026-12-03T15-38-26-866Z.mp3",
+  "file": "audio/voice/f5.mp3",
+  "sha256": "849f327f3391bbc4087a47f1f56b405ed6022eb5ba365e000a95a6af6569049c",
+  "seconds": 1.672
+ },
+ "f6": {
+  "text": "Agree? Hit like. Disagree? Comment your own tier list, and subscribe for the next ranking!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0dc03a778b7e126044ddf4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/333b86476fe79226f0859f45beb08452_speech-2026-11-30T18-28-09-820Z.mp3",
+  "file": "audio/voice/f6.mp3",
+  "sha256": "447346929044e03d1b1a0297b1d458901b2ca465f81f601da0f5be8b85230914",
+  "seconds": 5.878
+ }
+}
