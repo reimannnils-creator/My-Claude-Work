@@ -113,11 +113,11 @@ struct PaywallView: View {
 
     private let plans: [PlanInfo] = [
         PlanInfo(id: "plus", title: "Plus", symbol: "star.fill", colors: [Brand.candy, Brand.rose],
-                 points: ["120 Einheiten pro Tag · 480 pro Woche", "StrawMind Pro freigeschaltet", "Videos und Sprachausgabe", "5 eigene Widgets", "3 Agenten gleichzeitig", "1 GB Cloud"]),
+                 points: ["85 Einheiten pro Tag · 340 pro Woche", "StrawMind Pro freigeschaltet", "Videos und Sprachausgabe", "5 eigene Widgets", "3 Agenten gleichzeitig", "1 GB Cloud"]),
         PlanInfo(id: "pro", title: "Pro", symbol: "crown.fill", colors: [Brand.hotPink, Brand.magenta],
-                 points: ["240 Einheiten pro Tag · 960 pro Woche", "StrawMind Ultra (stärkstes Modell)", "Musik und Podcasts", "20 eigene Widgets", "10 Agenten gleichzeitig", "5 GB Cloud"]),
+                 points: ["170 Einheiten pro Tag · 680 pro Woche", "StrawMind Ultra (stärkstes Modell)", "Musik und Podcasts", "20 eigene Widgets", "10 Agenten gleichzeitig", "5 GB Cloud"]),
         PlanInfo(id: "business", title: "Business", symbol: "building.2.fill", colors: [Brand.fuchsia, Brand.berry],
-                 points: ["650 Einheiten pro Tag · 2.600 pro Woche", "Alle Modellstufen", "100 eigene Widgets", "25 Agenten gleichzeitig", "Einladungen für dein Team", "20 GB Cloud"]),
+                 points: ["490 Einheiten pro Tag · 1.960 pro Woche", "Alle Modellstufen", "100 eigene Widgets", "25 Agenten gleichzeitig", "Einladungen für dein Team", "20 GB Cloud"]),
     ]
 
     var body: some View {

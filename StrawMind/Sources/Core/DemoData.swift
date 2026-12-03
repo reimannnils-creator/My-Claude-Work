@@ -5,10 +5,10 @@ enum DemoData {
     static let me = MeResponse(
         user: UserProfile(id: "demo-user", email: "nils@strawmind.net", full_name: "Nils Reimann", role: "admin", display_name: "Nils", language: "de", design_style: nil, theme: "strawmind", appearance: "system", kids_mode: false, voice: "river", ai_consent_at: "2026-11-30T10:00:00Z", avatar_url: nil, bio: nil, memory_enabled: true),
         account: AccountInfo(plan: "pro", plan_label: "Pro", plan_source: "store", plan_expires_at: "2027-01-01T00:00:00Z", vip: false, image_credits: 4, video_credits: 0, is_admin: true, unlimited: false,
-                             limits: PlanLimits(label: "Pro", apps: 30, agent_active: 10, agent_max_steps: 1500, cloud_mb: 5120, file_mb: 100, speech: true, music: true, pro_model: true, surveys: true, units_day: 240, units_week: 960, widgets: 20, video: true, ultra_model: true)),
+                             limits: PlanLimits(label: "Pro", apps: 30, agent_active: 10, agent_max_steps: 1500, cloud_mb: 5120, file_mb: 100, speech: true, music: true, pro_model: true, surveys: true, units_day: 170, units_week: 680, widgets: 20, video: true, ultra_model: true)),
         usage: [
-            "units_day": UsageItem(used: 138, limit: 240, period: "day"),
-            "units_week": UsageItem(used: 512, limit: 960, period: "week"),
+            "units_day": UsageItem(used: 96, limit: 170, period: "day"),
+            "units_week": UsageItem(used: 412, limit: 680, period: "week"),
             "kind_chat": UsageItem(used: 214, limit: nil, period: "week"),
             "kind_agent": UsageItem(used: 160, limit: nil, period: "week"),
             "kind_image": UsageItem(used: 80, limit: nil, period: "week"),
@@ -20,7 +20,7 @@ enum DemoData {
         store: nil,
         tiers: ModelTier.fallback,
         default_tier: "standard",
-        units: UnitTable(unit: .init(label: "Einheiten", short: "E", cent: 0.1, week_factor: 4), day_limit: 240, week_limit: 960, rows: [
+        units: UnitTable(unit: .init(label: "Einheiten", short: "E", cent: 0.1, week_factor: 4), day_limit: 170, week_limit: 680, rows: [
             .init(group: "Chat", label: "Nachricht · StrawMind Mini", units: 2), .init(group: "Chat", label: "Nachricht · StrawMind Go", units: 3),
             .init(group: "Chat", label: "Nachricht · StrawMind", units: 8), .init(group: "Chat", label: "Nachricht · StrawMind Pro", units: 20),
             .init(group: "Chat", label: "Nachricht · StrawMind Ultra", units: 35),

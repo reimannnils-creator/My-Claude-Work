@@ -229,8 +229,8 @@ final class AgentModelCatalog {
     func load(demo: Bool) async {
         if demo {
             models = DemoData.agentModels
-            dayUsed = 138
-            dayLimit = 240
+            dayUsed = 96
+            dayLimit = 170
             return
         }
         guard let r = try? await API.shared.call("agent/models") else { return }

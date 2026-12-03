@@ -8,28 +8,28 @@ import { ApiError, dayKey, monthKey, nowIso, safeJson, firstWhere, pageItems } f
 // Eine Aktion startet, solange das Tageslimit noch nicht erreicht ist UND das Wochenlimit sie noch deckt.
 // Rechnung (Preise Plus 3,49 €, Pro 6,99 €, Business 19,99 €; abzüglich 19 % MwSt. und 15 % Apple):
 //   höchstens 4,33 Wochen × 4 Tageslimits = 17,3 Tageslimits pro Monat
-//   → selbst wer jede Woche alles ausschöpft, kostet höchstens ~80 % des Netto-Preises; im Schnitt deutlich weniger.
+//   → selbst wer jede Woche alles ausschöpft, kostet höchstens ~60 % des Netto-Preises; im Schnitt deutlich weniger.
 // ---------------------------------------------------------------------------
 export const UNIT = { label: "Einheiten", short: "E", cent: 0.1, week_factor: 4 };
 
 export const DEFAULT_PLANS = {
   free: {
-    label: "Free", units_day: 40, video: false, speech: false, music: false,
+    label: "Free", units_day: 30, video: false, speech: false, music: false,
     apps: 0, widgets: 1, agent_active: 1, agent_max_steps: 60, cloud_mb: 50, file_mb: 5,
     pro_model: false, ultra_model: false, surveys: false,
   },
   plus: {
-    label: "Plus", units_day: 120, video: true, speech: true, music: false,
+    label: "Plus", units_day: 85, video: true, speech: true, music: false,
     apps: 5, widgets: 5, agent_active: 3, agent_max_steps: 300, cloud_mb: 1024, file_mb: 25,
     pro_model: true, ultra_model: false, surveys: true,
   },
   pro: {
-    label: "Pro", units_day: 240, video: true, speech: true, music: true,
+    label: "Pro", units_day: 170, video: true, speech: true, music: true,
     apps: 30, widgets: 20, agent_active: 10, agent_max_steps: 1500, cloud_mb: 5120, file_mb: 100,
     pro_model: true, ultra_model: true, surveys: true,
   },
   business: {
-    label: "Business", units_day: 650, video: true, speech: true, music: true,
+    label: "Business", units_day: 490, video: true, speech: true, music: true,
     apps: 30, widgets: 100, agent_active: 25, agent_max_steps: 5000, cloud_mb: 20480, file_mb: 500,
     pro_model: true, ultra_model: true, surveys: true,
   },
