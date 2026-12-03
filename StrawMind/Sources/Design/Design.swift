@@ -4,31 +4,19 @@ import SwiftUI
 //
 // Die App nutzt ausschließlich diese Farben plus Weiß und Schwarz
 // (Grautöne entstehen nur als Schwarz mit Deckkraft auf Weiß).
-// Orange (#FF9B31) und Lachs (#FFB5A4) kommen nur im Logo selbst vor, nie in der Oberfläche.
-
-extension Color {
-    init(hex: UInt32, opacity: Double = 1) {
-        self.init(.sRGB,
-                  red: Double((hex >> 16) & 0xFF) / 255,
-                  green: Double((hex >> 8) & 0xFF) / 255,
-                  blue: Double(hex & 0xFF) / 255,
-                  opacity: opacity)
-    }
-}
+// Kein Orange: Gelb nur als helles Gelb, und Gelb geht nie direkt in Pink über
+// (dazwischen liegt immer Elfenbein oder Hellrosa, sonst entsteht beim Mischen Orange).
 
 enum Brand {
-    // Gelb und Orange (linke Seite des Logos)
+    // Gelb (linke Seite des Logos) – nur helle, reine Gelbtöne
     static let yellow = Color(hex: 0xFFEB00)
     static let yellowLight = Color(hex: 0xFFED17)
-    static let gold = Color(hex: 0xFFDA40)
-    // Mitte des Logos (Gelb → Rosa)
     static let lemon = Color(hex: 0xFFF54A)
-    static let cream = Color(hex: 0xFFE486)
+    // Pink (Mitte und rechte Seite des Logos)
     static let rose = Color(hex: 0xFF69C5)
     static let candy = Color(hex: 0xFF7DCE)
     static let pink = Color(hex: 0xFF54BF)
     static let magenta = Color(hex: 0xFF009E)
-    // Rechte Seite des Logos (Pink)
     static let berry = Color(hex: 0xE5007F)
     static let hotPink = Color(hex: 0xFF30B9)
     static let fuchsia = Color(hex: 0xFF16A6)
@@ -44,20 +32,32 @@ enum Brand {
     static let ink2 = Color.black.opacity(0.62)
     static let ink3 = Color.black.opacity(0.40)
     static let line = Color.black.opacity(0.08)
-    static let fill = Color.black.opacity(0.04)
+    static let fill = Color.black.opacity(0.045)
 
-    /// Logo-Verlauf von Gelb nach Pink.
-    static let logoColors: [Color] = [yellow, gold, rose, magenta]
-    /// Pinker Verlauf für Knöpfe und Abzeichen (weiße Schrift gut lesbar).
+    /// Logo-Verlauf: Gelb über Elfenbein und Hellrosa nach Pink (kein Orange in der Mitte).
+    static let logoColors: [Color] = [yellow, ivory, blush, magenta]
+    /// Pinker Verlauf für Abzeichen (weiße Schrift gut lesbar).
     static let pinkColors: [Color] = [hotPink, magenta]
-    /// Gelber Verlauf.
-    static let warmColors: [Color] = [yellow, gold]
+    /// Gelber Verlauf (nur Hellgelb).
+    static let warmColors: [Color] = [lemon, lightYellow]
 
-    /// Kachel-Farben der Apps: Gelb und Pink im Wechsel, alles aus der Palette.
-    static let tileSets: [[Color]] = [
-        [gold, rose], [rose, magenta], [hotPink, berry], [gold, hotPink],
-        [candy, fuchsia], [yellow, pink], [pink, deepPink], [gold, magenta],
+    /// Kachel-Stile der Apps: abwechselnd Hellgelb, Hellrosa und Pink – Gelb und Pink werden nie gemischt.
+    static let tiles: [TileStyle] = [
+        TileStyle(colors: [lemon, lightYellow], symbol: ink),
+        TileStyle(colors: [ivory, blush], symbol: berry),
+        TileStyle(colors: [rose, magenta], symbol: .white),
+        TileStyle(colors: [lightYellow, ivory], symbol: ink),
+        TileStyle(colors: [blush, lilac], symbol: berry),
+        TileStyle(colors: [yellowLight, lemon], symbol: ink),
+        TileStyle(colors: [candy, fuchsia], symbol: .white),
+        TileStyle(colors: [ivory, lightYellow], symbol: magenta),
     ]
+}
+
+/// Farben einer App-Kachel: Verlauf und Symbolfarbe.
+struct TileStyle: Hashable {
+    var colors: [Color]
+    var symbol: Color
 }
 
 /// Das eine StrawMind-Design. Wird über die Umgebung an alle Ansichten gegeben,
@@ -67,8 +67,10 @@ struct StyleKit: Sendable {
     var gradient: LinearGradient { LinearGradient(colors: gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing) }
     var logoGradient: LinearGradient { LinearGradient(colors: Brand.logoColors, startPoint: .leading, endPoint: .trailing) }
 
-    /// Hauptfarbe für Tint und wichtige Knöpfe.
+    /// Hauptfarbe für Tint und Auswahl.
     var accent: Color { Brand.magenta }
+    /// Füllung der Senden-Knöpfe: Schwarz statt Pink (weniger Pink in der Oberfläche).
+    var action: Color { Brand.ink }
     /// Text auf der Hauptfarbe.
     var onAccent: Color { .white }
 
@@ -81,10 +83,10 @@ struct StyleKit: Sendable {
     /// Karten und Listenzeilen: zartes Grau aus Schwarz auf Weiß.
     var cardFill: Color { Brand.fill }
     var cardStroke: Color { Color.clear }
-    var cardRadius: CGFloat { 22 }
+    var cardRadius: CGFloat { 18 }
 
-    /// Hintergrund der eigenen Nachrichten.
-    var userBubble: Color { Brand.blush.opacity(0.55) }
+    /// Hintergrund der eigenen Nachrichten: zartes Grau statt Rosa.
+    var userBubble: Color { Color.black.opacity(0.055) }
 
     var secondaryText: Color { Brand.ink2 }
 
@@ -106,12 +108,14 @@ extension EnvironmentValues {
 
 enum Space {
     static let xs: CGFloat = 4
-    static let s: CGFloat = 8
-    static let m: CGFloat = 12
-    static let l: CGFloat = 16
-    static let xl: CGFloat = 24
-    static let xxl: CGFloat = 32
-    static let readable: CGFloat = 760
+    static let s: CGFloat = 7
+    static let m: CGFloat = 10
+    static let l: CGFloat = 14
+    static let xl: CGFloat = 20
+    static let xxl: CGFloat = 28
+    static let readable: CGFloat = 720
+    /// Seitenabstand von Eingabeleiste und Tab-Leiste (beide gleich breit).
+    static let bar: CGFloat = 14
 }
 
 // MARK: - Glas-Helfer (respektieren „Transparenz reduzieren“)
@@ -163,7 +167,7 @@ extension View {
     }
 
     /// Titelschrift.
-    func strawTitle(_ style: Font = .largeTitle) -> some View {
+    func strawTitle(_ style: Font = .title) -> some View {
         font(style.weight(.ultraLight))
     }
 }

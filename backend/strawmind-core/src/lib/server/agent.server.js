@@ -1,7 +1,7 @@
 // StrawMind-Agent: arbeitet selbstständig und lange (über Minuten bis Tage) an einer Aufgabe.
 // Zustand liegt komplett in AgentTask / AgentEvent / AgentFile, damit jeder Lauf dort weitermacht, wo der letzte aufgehört hat.
 import { ApiError, clip, nowIso, addMinutes, randomId, str, pageItems } from "@/lib/server/util.server";
-import { buildContext, checkLimit, record } from "@/lib/server/plans.server";
+import { buildContext, checkLimit, record, isProModel, agentModel } from "@/lib/server/plans.server";
 import { complete, estimateTokens, quick } from "@/lib/server/llm.server";
 import { PROMPTS, prompt, contextBlock, memoryBlock } from "@/lib/server/prompts.server";
 import { toolSchemas, runTool, toolLabel } from "@/lib/server/tools.server";
@@ -29,6 +29,16 @@ export async function addEvent(sr, task, kind, title, detail = "", extra = {}) {
   }
 }
 
+// Prüft, ob das Modell erlaubt ist und der Plan Pro-Modelle enthält.
+export function assertAgentModel(ctx, model) {
+  const m = agentModel(model);
+  if (!m) throw new ApiError(400, "Dieses Modell gibt es für den Agenten nicht.", "model");
+  if (m.pro && !ctx.unlimited && Number(ctx.limits.agent_pro_steps_day || 0) <= 0) {
+    throw new ApiError(403, `${m.label} ist ein Pro-Modell und ab dem Plus-Plan verfügbar.`, "plan", { feature: "agent_pro_steps_day" });
+  }
+  return m;
+}
+
 export async function createAgentTask(ctx, { goal, title, kind = "general", chatId = "", model = null, maxSteps = null }) {
   if (!ctx.user.ai_consent_at) throw new ApiError(412, "Bitte stimme zuerst der Nutzung der KI-Dienste zu.", "consent");
   if (ctx.user.kids_mode) throw new ApiError(403, "Der Agent ist im Kindermodus ausgeschaltet.", "kids");
@@ -41,6 +51,7 @@ export async function createAgentTask(ctx, { goal, title, kind = "general", chat
     }
     if (kind === "presentation") await checkLimit(ctx, "presentation");
   }
+  if (model) assertAgentModel(ctx, model);
   const kinds = ["general", "research", "document", "presentation", "app"];
   const planMax = ctx.unlimited ? 5000 : Number(ctx.limits.agent_max_steps || 80);
   const task = await ctx.sr.entities.AgentTask.create({
@@ -216,6 +227,8 @@ export async function runTask(caller, taskId, { budgetMs = 90000, maxIterations 
         break;
       }
       await checkLimit(ctx, "agent_step");
+      const proModel = isProModel(task.model);
+      if (proModel) await checkLimit(ctx, "agent_pro_step");
       await compactIfNeeded(ctx, task).then((did) => did && emit("status", "Verlauf zusammengefasst", "Damit der Agent den Überblick behält, wurde der bisherige Verlauf zusammengefasst."));
       const files = pageItems(await sr.entities.AgentFile.filter({ task_id: task.id }, { limit: 200, sort: "path" }));
       const system = await systemFor(ctx, task, files);
@@ -223,6 +236,7 @@ export async function runTask(caller, taskId, { budgetMs = 90000, maxIterations 
       iterations++;
       task.step_count = (task.step_count || 0) + 1;
       await record(ctx, "agent_step", 1, { model: task.model, ref: task.id });
+      if (proModel) await record(ctx, "agent_pro_step", 1, { model: task.model, ref: task.id });
       task.transcript.push(message);
       if (message.content && message.content.trim()) await emit("thought", clip(message.content.split("\n")[0], 140), message.content);
 
@@ -393,6 +407,11 @@ export async function agentControl(ctx, taskId, action, payload = {}) {
     const ev = await addEvent(sr, task, "user", "Deine Nachricht", text);
     patch.event_seq = task.event_seq;
     return { task: publicTask(await sr.entities.AgentTask.update(task.id, patch)), event: ev };
+  }
+  if (action === "set_model") {
+    const m = assertAgentModel(ctx, str(payload.model, 60));
+    await addEvent(sr, task, "status", `Modell: ${m.label}`, "");
+    return { task: publicTask(await sr.entities.AgentTask.update(task.id, { model: m.id, event_seq: task.event_seq })) };
   }
   if (action === "pause") {
     await addEvent(sr, task, "status", "Von dir pausiert", "");

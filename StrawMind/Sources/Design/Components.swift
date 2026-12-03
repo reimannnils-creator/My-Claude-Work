@@ -106,7 +106,7 @@ struct StateBadge: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .foregroundStyle(color)
-            .background(state == .waiting ? Brand.gold.opacity(0.45) : color.opacity(0.12), in: Capsule())
+            .background(state == .waiting ? Brand.lightYellow : color.opacity(0.10), in: Capsule())
             .symbolEffect(.pulse, isActive: state == .running)
     }
 
@@ -154,7 +154,7 @@ struct Banner: View {
             }
         }
         .padding(Space.m)
-        .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .background(kind == .warning ? Brand.lightYellow.opacity(0.8) : color.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var symbol: String {
@@ -168,7 +168,7 @@ struct Banner: View {
     private var color: Color {
         switch kind {
         case .info: return Brand.ink2
-        case .warning: return Brand.gold
+        case .warning: return Brand.ink
         case .error: return Brand.berry
         case .success: return Brand.hotPink
         }

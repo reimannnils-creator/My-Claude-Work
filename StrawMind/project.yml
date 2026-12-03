@@ -17,6 +17,12 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+    dependencies:
+      - target: StrawMindWidgets
+    entitlements:
+      path: StrawMind.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.nilsreimann.strawmind]
     info:
       path: Info.plist
       properties:
@@ -38,6 +44,8 @@ targets:
         NSCameraUsageDescription: "StrawMind nutzt die Kamera, wenn du ein Foto für die KI aufnimmst, z. B. von einer Pflanze oder einer Aufgabe."
         NSPhotoLibraryAddUsageDescription: "StrawMind speichert Bilder, die du erstellt hast, in deiner Fotomediathek."
         NSLocationWhenInUseUsageDescription: "StrawMind nutzt deinen ungefähren Standort für Wetter und Sonnenzeiten. Der Standort wird nicht gespeichert."
+        BGTaskSchedulerPermittedIdentifiers: [com.nilsreimann.strawmind.agents]
+        UIBackgroundModes: [fetch]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nilsreimann.strawmind
@@ -48,3 +56,28 @@ targets:
         SWIFT_STRICT_CONCURRENCY: minimal
         SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
         ENABLE_PREVIEWS: YES
+  StrawMindWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Sources/Shared
+    entitlements:
+      path: Widgets/StrawMindWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.nilsreimann.strawmind]
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: StrawMind
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nilsreimann.strawmind.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        SWIFT_STRICT_CONCURRENCY: minimal

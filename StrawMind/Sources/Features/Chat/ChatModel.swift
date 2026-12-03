@@ -11,7 +11,7 @@ struct ChatMode: Identifiable, Hashable {
 
     static let all: [ChatMode] = [
         ChatMode(id: "auto", title: "Auto", symbol: "sparkles"),
-        ChatMode(id: "agent", title: "Agent", symbol: "brain.head.profile", kidsOK: false),
+        ChatMode(id: "agent", title: "Agent", symbol: "wand.and.sparkles", kidsOK: false),
         ChatMode(id: "image", title: "Bild", symbol: "photo.badge.plus"),
         ChatMode(id: "research", title: "Recherche", symbol: "globe.europe.africa", kidsOK: false),
         ChatMode(id: "math", title: "Mathe", symbol: "function"),

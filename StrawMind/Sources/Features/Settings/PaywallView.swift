@@ -112,7 +112,7 @@ struct PaywallView: View {
     }
 
     private let plans: [PlanInfo] = [
-        PlanInfo(id: "plus", title: "Plus", symbol: "star.fill", colors: [Brand.gold, Brand.rose],
+        PlanInfo(id: "plus", title: "Plus", symbol: "star.fill", colors: [Brand.candy, Brand.rose],
                  points: ["400 Nachrichten pro Tag", "20 Bilder pro Tag", "Sprachausgabe", "3 Agenten gleichzeitig", "Umfragen und 5 Apps", "1 GB Cloud"]),
         PlanInfo(id: "pro", title: "Pro", symbol: "crown.fill", colors: [Brand.hotPink, Brand.magenta],
                  points: ["1.500 Nachrichten pro Tag", "Stärkstes Modell", "10 Videos im Monat", "Musik", "10 Agenten gleichzeitig, 2.000 Schritte pro Aufgabe", "5 GB Cloud"]),

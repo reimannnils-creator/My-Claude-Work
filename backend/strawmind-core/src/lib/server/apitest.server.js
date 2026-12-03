@@ -22,6 +22,11 @@ export async function apiSelfTest(routeContext, origin) {
     const isAdmin = r.json?.account?.is_admin;
     check("me: Admin erkannt", isAdmin, "Test muss als Admin laufen");
 
+    r = await call("agent/models");
+    check("agent/models ohne Astra/Fable", r.status === 200 && r.json?.models?.length >= 10 && !r.json.models.some((m) => /astra|fable/.test(m.id)) && r.json.models.some((m) => m.pro), JSON.stringify(r.json)?.slice(0, 200));
+    r = await call("agent/create", { goal: "Testaufgabe Modellprüfung", model: "gpt_6_astra" });
+    check("agent/create lehnt Astra ab", r.status === 400 && /Modell/.test(r.json?.error || ""), JSON.stringify(r.json)?.slice(0, 200));
+
     r = await call("projects/save", { name: tag, instructions: "Test" });
     check("projects/save", r.status === 200 && r.json?.project?.id, JSON.stringify(r.json));
     if (r.json?.project?.id) cleanup.push(["projects/delete", { id: r.json.project.id }]);

@@ -294,9 +294,9 @@ struct MediaTile: View {
         case "video": return [Brand.hotPink, Brand.berry]
         case "audio": return [Brand.candy, Brand.fuchsia]
         case "music": return [Brand.rose, Brand.deepPink]
-        case "podcast": return [Brand.gold, Brand.rose]
+        case "podcast": return [Brand.candy, Brand.rose]
         case "app": return [Brand.rose, Brand.deepPink]
-        case "presentation": return [Brand.gold, Brand.hotPink]
+        case "presentation": return [Brand.rose, Brand.hotPink]
         default: return kit.gradientColors
         }
     }
@@ -378,7 +378,7 @@ struct AppsSection: View {
             if app.isDemo { items = [UserApp(id: "a1", slug: "vokabeln", title: "Vokabel-Trainer", description: "48 Karteikarten mit Quiz-Modus", html_url: nil, is_published: true, version: 3, public_url: nil)]; return }
             items = (try? await API.shared.get("apps/list", key: "items")) ?? items
         }
-        .sheet(item: $open) { a in WebAppSheet(title: a.title ?? "App", url: a.html_url ?? "") }
+        .fullScreenCover(item: $open) { a in WebAppSheet(title: a.title ?? "App", url: a.html_url ?? "") }
         .alert("App ändern", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
             TextField("Was soll sich ändern?", text: $instruction)
             Button("Ändern") { if let a = editing { Task { await edit(a) } } }

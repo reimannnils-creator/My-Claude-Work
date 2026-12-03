@@ -41,7 +41,7 @@ struct AppsHomeView: View {
                         grid("Erstellen", Self.create, offset: 1)
                         grid("Werkzeuge", Self.tools, offset: 0)
                     }
-                    .padding(.horizontal, Space.xl)
+                    .padding(.horizontal, Space.l)
                     .padding(.top, Space.s)
                     .padding(.bottom, Space.xxl)
                     .readableWidth(900)
@@ -59,14 +59,14 @@ struct AppsHomeView: View {
     private func grid(_ title: String, _ apps: [StrawApp], offset: Int) -> some View {
         VStack(alignment: .leading, spacing: Space.m) {
             SectionLabel(text: title)
-            GlassEffectContainer(spacing: 20) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 88, maximum: 130), spacing: Space.l)], spacing: Space.xl) {
+            GlassEffectContainer(spacing: 16) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 72, maximum: 110), spacing: Space.m)], spacing: Space.l) {
                     ForEach(Array(apps.enumerated()), id: \.element.id) { i, a in
                         NavigationLink(value: a) {
                             VStack(spacing: Space.s) {
-                                GlassAppTile(symbol: a.symbol, colors: Brand.tileSets[(i + offset * 3) % Brand.tileSets.count])
+                                GlassAppTile(symbol: a.symbol, style: Brand.tiles[(i + offset * 3) % Brand.tiles.count])
                                 Text(a.title)
-                                    .font(.caption.weight(.ultraLight))
+                                    .font(.caption2.weight(.ultraLight))
                                     .foregroundStyle(Brand.ink)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.center)
@@ -102,17 +102,19 @@ struct AppsHomeView: View {
     }
 }
 
-/// App-Kachel aus Liquid Glass mit Symbol im Markenverlauf.
+/// App-Kachel aus Liquid Glass: heller Verlauf (Gelb oder Rosa) unter Glas, Symbol in kräftigerer Strichstärke.
 struct GlassAppTile: View {
     var symbol: String
-    var colors: [Color]
-    var size: CGFloat = 70
+    var style: TileStyle
+    var size: CGFloat = 56
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
         Image(systemName: symbol)
-            .font(.system(size: size * 0.4, weight: .ultraLight))
-            .foregroundStyle(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
+            .font(.system(size: size * 0.40, weight: .regular))
+            .foregroundStyle(style.symbol)
             .frame(width: size, height: size)
-            .strawGlass(in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous), tint: colors.first?.opacity(0.10), interactive: true)
+            .background(LinearGradient(colors: style.colors, startPoint: .topLeading, endPoint: .bottomTrailing).opacity(0.88), in: shape)
+            .strawGlass(in: shape, interactive: true)
     }
 }

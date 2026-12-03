@@ -1,9 +1,9 @@
 // Die API für die native App: POST /api/v1/<aktion> mit JSON (Upload: multipart).
 import { waitUntil } from "base44:runtime";
 import { ApiError, errorResponse, nowIso, clip, str, int, bool, randomCode, slugify, pageItems, firstWhere, listAll, addMinutes, dayKey } from "@/lib/server/util.server";
-import { buildContext, publicAccount, usageSummary, checkLimit, record, requireFeature } from "@/lib/server/plans.server";
+import { buildContext, publicAccount, usageSummary, checkLimit, record, requireFeature, AGENT_MODELS } from "@/lib/server/plans.server";
 import { sendChat } from "@/lib/server/chat.server";
-import { createAgentTask, runTask, agentControl, publicTask } from "@/lib/server/agent.server";
+import { createAgentTask, runTask, agentControl, publicTask, assertAgentModel } from "@/lib/server/agent.server";
 import { uploadPrivate, uploadPublic, signedUrl, mimeOf, markdownToHtml } from "@/lib/server/files.server";
 import { complete, quick } from "@/lib/server/llm.server";
 import { verifyJws, PRODUCTS, accountToken } from "@/lib/server/storekit.server";
@@ -529,7 +529,8 @@ async function route(ctx, a, b, request, origin) {
       return { items: items.map((t) => publicTask(t)) };
     }
     case "agent/create": {
-      const task = await createAgentTask(ctx, { goal: b.goal, title: b.title || (await quick(ctx.base44, ctx.models.fast, "Formuliere einen kurzen deutschen Titel (höchstens 6 Wörter) für diese Aufgabe. Nur den Titel ausgeben.", str(b.goal, 2000), 30)) || clip(b.goal, 60), kind: b.kind, model: ctx.isAdmin && b.model ? b.model : null, maxSteps: b.max_steps });
+      if (b.model) assertAgentModel(ctx, str(b.model, 60));
+      const task = await createAgentTask(ctx, { goal: b.goal, title: b.title || (await quick(ctx.base44, ctx.models.fast, "Formuliere einen kurzen deutschen Titel (höchstens 6 Wörter) für diese Aufgabe. Nur den Titel ausgeben.", str(b.goal, 2000), 30)) || clip(b.goal, 60), kind: b.kind, model: b.model ? str(b.model, 60) : null, maxSteps: b.max_steps });
       return { task: publicTask(task) };
     }
     case "agent/get": {
@@ -563,8 +564,19 @@ async function route(ctx, a, b, request, origin) {
       waitUntil(work);
       return new Response(readable, { headers: { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache, no-transform" } });
     }
+    case "agent/models": {
+      const proLimit = ctx.unlimited ? null : Number(ctx.limits.agent_pro_steps_day || 0);
+      const usage = await usageSummary(ctx);
+      return {
+        models: AGENT_MODELS.map((m) => ({ ...m, allowed: !m.pro || ctx.unlimited || proLimit > 0 })),
+        default: ctx.models.agent,
+        pro: { used: usage.agent_pro_step?.used || 0, limit: proLimit },
+      };
+    }
     case "agent/message":
       return agentControl(ctx, str(b.id, 40), "message", b);
+    case "agent/set_model":
+      return agentControl(ctx, str(b.id, 40), "set_model", b);
     case "agent/pause":
     case "agent/resume":
     case "agent/stop":

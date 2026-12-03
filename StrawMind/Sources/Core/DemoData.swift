@@ -73,18 +73,44 @@ enum DemoData {
 
     static let events: [AgentEvent] = [
         AgentEvent(id: "e1", seq: 1, kind: "status", title: "Aufgabe angelegt", detail: tasks[0].goal, tool: nil, data: nil, created_date: ago(minutes: 38)),
-        AgentEvent(id: "e2", seq: 2, kind: "thought", title: "Ich verschaffe mir zuerst einen Überblick über den Markt.", detail: "Ich verschaffe mir zuerst einen Überblick über den Markt und lege dann einen Plan an.", tool: nil, data: nil, created_date: ago(minutes: 37)),
-        AgentEvent(id: "e3", seq: 3, kind: "plan", title: "Plan aktualisiert", detail: "✓ Apps und Quellen sammeln\n▸ Preise und Funktionen vergleichen\n○ Bewertungen auswerten\n○ Bericht schreiben", tool: nil, data: nil, created_date: ago(minutes: 36)),
+        AgentEvent(id: "e2", seq: 2, kind: "thought", title: "Ich verschaffe mir zuerst einen Überblick.", detail: "Ich verschaffe mir zuerst einen Überblick über den Markt und lege dann einen Plan an.", tool: nil, data: nil, created_date: ago(minutes: 37)),
         AgentEvent(id: "e4", seq: 4, kind: "tool", title: "Recherchiert im Web", detail: "{\"query\":\"beliebteste KI Lern-Apps Deutschland 2026\"}", tool: "web_search", data: nil, created_date: ago(minutes: 35)),
         AgentEvent(id: "e5", seq: 5, kind: "result", title: "Recherchiert im Web – erledigt", detail: "12 Apps gefunden, darunter Duolingo Max, Simpleclub, Studysmarter …", tool: "web_search", data: nil, created_date: ago(minutes: 34)),
-        AgentEvent(id: "e6", seq: 6, kind: "tool", title: "Gibt eine Teilaufgabe ab", detail: "{\"task\":\"Preise aller 12 Apps mit Quellen\"}", tool: "delegate", data: nil, created_date: ago(minutes: 20)),
-        AgentEvent(id: "e7", seq: 7, kind: "tool", title: "Schreibt eine Datei", detail: "{\"path\":\"vergleich.csv\"}", tool: "file_write", data: nil, created_date: ago(minutes: 9)),
-        AgentEvent(id: "e8", seq: 8, kind: "thought", title: "Jetzt werte ich die App-Store-Bewertungen aus.", detail: "Jetzt werte ich die App-Store-Bewertungen aus, um Stärken und Schwächen je App zu finden.", tool: nil, data: nil, created_date: ago(minutes: 2)),
+        AgentEvent(id: "e5b", seq: 6, kind: "tool", title: "Liest eine Webseite", detail: "{\"url\":\"https://www.simpleclub.com/preise\"}", tool: "fetch_url", data: nil, created_date: ago(minutes: 33)),
+        AgentEvent(id: "e5c", seq: 7, kind: "result", title: "Liest eine Webseite – erledigt", detail: "Preise: Basic 0 €, Plus 9,99 € pro Monat …", tool: "fetch_url", data: nil, created_date: ago(minutes: 33)),
+        AgentEvent(id: "e6", seq: 8, kind: "tool", title: "Gibt eine Teilaufgabe ab", detail: "{\"task\":\"Preise aller 12 Apps mit Quellen\"}", tool: "delegate", data: nil, created_date: ago(minutes: 20)),
+        AgentEvent(id: "e6b", seq: 9, kind: "result", title: "Gibt eine Teilaufgabe ab – erledigt", detail: "Tabelle mit 12 Preisen und Quellen.", tool: "delegate", data: nil, created_date: ago(minutes: 12)),
+        AgentEvent(id: "e7", seq: 10, kind: "tool", title: "Schreibt eine Datei", detail: "{\"path\":\"vergleich.html\"}", tool: "file_write", data: nil, created_date: ago(minutes: 9)),
+        AgentEvent(id: "e7b", seq: 11, kind: "result", title: "Schreibt eine Datei – erledigt", detail: "vergleich.html gespeichert (Version 2).", tool: "file_write", data: nil, created_date: ago(minutes: 9)),
+        AgentEvent(id: "e3", seq: 12, kind: "plan", title: "Plan aktualisiert", detail: "✓ Apps und Quellen sammeln\n✓ Preise und Funktionen vergleichen\n▸ Bewertungen auswerten\n○ Bericht schreiben", tool: nil, data: nil, created_date: ago(minutes: 8)),
+        AgentEvent(id: "e8", seq: 13, kind: "thought", title: "Jetzt werte ich die Bewertungen aus.", detail: "Preise und Funktionen stehen in **vergleich.html**. Jetzt werte ich die App-Store-Bewertungen aus, um Stärken und Schwächen je App zu finden.", tool: nil, data: nil, created_date: ago(minutes: 2)),
+        AgentEvent(id: "e9", seq: 14, kind: "tool", title: "Recherchiert im Web", detail: "{\"query\":\"Studysmarter App Store Bewertungen\"}", tool: "web_search", data: nil, created_date: ago(minutes: 1)),
     ]
+
+    static let html = """
+    <!doctype html><html lang="de"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+    body{font:300 15px -apple-system,system-ui;margin:0;padding:56px 18px 24px;color:#000;background:linear-gradient(#FFFFA2,#fff 220px)}
+    h1{font-weight:200;font-size:30px;margin:0 0 4px}p{color:#0009}table{width:100%;border-collapse:collapse;margin-top:16px}
+    td,th{text-align:left;padding:10px 6px;border-bottom:1px solid #00000014;font-weight:300}th{color:#0008;font-size:12px}
+    .tag{display:inline-block;padding:2px 8px;border-radius:99px;background:#FFC3E7;color:#E5007F;font-size:12px}
+    </style></head><body><h1>KI-Lern-Apps im Vergleich</h1><p>12 Apps · Preise und Funktionen · Stand heute</p>
+    <table><tr><th>App</th><th>Preis</th><th>KI-Tutor</th></tr>
+    <tr><td>Duolingo Max</td><td>13,99 €</td><td><span class="tag">ja</span></td></tr>
+    <tr><td>Simpleclub</td><td>9,99 €</td><td><span class="tag">ja</span></td></tr>
+    <tr><td>Studysmarter</td><td>8,99 €</td><td><span class="tag">ja</span></td></tr>
+    <tr><td>Anton</td><td>0 €</td><td>nein</td></tr></table></body></html>
+    """
+
+    static let agentModels: [AgentModelOption] = [
+        ("claude-sonnet-5", "Claude Sonnet 5", "Anthropic", false), ("claude_sonnet_4_6", "Claude Sonnet 4.6", "Anthropic", false),
+        ("claude_opus_5_5", "Claude Opus 5.5", "Anthropic", true), ("claude_opus_5", "Claude Opus 5", "Anthropic", true),
+        ("gpt_6_luna", "GPT-6 Luna", "OpenAI", false), ("gpt_6_sol", "GPT-6 Sol", "OpenAI", true), ("gpt_5_6_terra", "GPT-5.6 Terra", "OpenAI", false),
+        ("gemini_3_8_flash", "Gemini 3.8 Flash", "Google", false), ("gemini_3_1_pro", "Gemini 3.1 Pro", "Google", true), ("glm_5_2", "GLM 5.2", "Zhipu", false),
+    ].map { AgentModelOption(id: $0.0, label: $0.1, group: $0.2, pro: $0.3, allowed: true) }
 
     static let files: [AgentFile] = [
         AgentFile(id: "f1", path: "quellen.md", size: 4821, mime: "text/markdown", version: 3, url: nil, content: nil, updated_date: ago(minutes: 30)),
-        AgentFile(id: "f2", path: "vergleich.csv", size: 2210, mime: "text/csv", version: 2, url: nil, content: nil, updated_date: ago(minutes: 9)),
+        AgentFile(id: "f2", path: "vergleich.html", size: 2210, mime: "text/html", version: 2, url: nil, content: nil, updated_date: ago(minutes: 9)),
         AgentFile(id: "f3", path: "notizen/bewertungen.md", size: 1330, mime: "text/markdown", version: 1, url: nil, content: nil, updated_date: ago(minutes: 2)),
     ]
 

@@ -67,7 +67,7 @@ struct ChatScreen: View {
             VStack(spacing: Space.s) {
                 if let error = model.error {
                     Banner(kind: model.limitHit ? .warning : .error, text: error, action: model.limitHit ? (title: "Pläne", run: { app.showPaywall = true }) : nil)
-                        .padding(.horizontal, Space.l)
+                        .padding(.horizontal, Space.bar)
                 }
                 Composer(model: model)
             }
@@ -141,24 +141,23 @@ struct WelcomeBlock: View {
     var badge: String? = nil
 
     var body: some View {
-        VStack(spacing: Space.l) {
+        VStack(spacing: Space.m) {
             Spacer(minLength: 0)
-            VStack(spacing: Space.s) {
+            VStack(spacing: 6) {
                 BrandLogoMark()
-                    .frame(width: 168)
+                    .frame(width: 118)
                 if let badge {
                     Text(badge)
-                        .font(.system(size: 30, weight: .ultraLight))
-                        .foregroundStyle(LinearGradient(colors: [Brand.hotPink, Brand.magenta], startPoint: .leading, endPoint: .trailing))
-                        .padding(.top, 2)
+                        .font(.system(size: 24, weight: .ultraLight))
+                        .foregroundStyle(Brand.ink)
                 }
             }
             .padding(.bottom, Space.s)
             Text(title)
-                .font(.title2.weight(.ultraLight))
+                .font(.title3.weight(.ultraLight))
                 .multilineTextAlignment(.center)
             Text(subtitle)
-                .font(.body)
+                .font(.subheadline)
                 .foregroundStyle(kit.secondaryText)
                 .multilineTextAlignment(.center)
             Spacer(minLength: 0)

@@ -3,7 +3,8 @@ import PhotosUI
 import UniformTypeIdentifiers
 
 /// Eingabeleiste aus Liquid Glass, direkt über der Tab-Leiste:
-/// eine Kapsel mit „+“ (Anhänge, Modus) innen links, Textfeld und Mikrofon bzw. Senden innen rechts.
+/// darüber eine Reihe kleiner runder Modus-Knöpfe, darunter eine Kapsel mit „+“ (Anhänge) innen links,
+/// Textfeld und Mikrofon bzw. Senden innen rechts.
 struct Composer: View {
     @Environment(AppModel.self) private var app
     @Environment(\.kit) private var kit
@@ -16,25 +17,25 @@ struct Composer: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 7) {
             if !model.attachments.isEmpty || model.uploading > 0 { attachmentRow }
+            ModeRow(selected: $model.mode, modes: ChatMode.all.filter { $0.id != "auto" && $0.id != "agent" && (!app.kidsMode || $0.kidsOK) }, locked: isLocked) {
+                app.showPaywall = true
+            }
             InputCapsule {
                 plusMenu
             } field: {
-                HStack(alignment: .bottom, spacing: 6) {
-                    if model.mode != "auto" { modeChip }
-                    TextField(placeholder, text: $model.input, axis: .vertical)
-                        .lineLimit(1...6)
-                        .focused($focused)
-                        .submitLabel(.send)
-                        .onSubmit { send() }
-                        .padding(.vertical, 7)
-                }
+                TextField(placeholder, text: $model.input, axis: .vertical)
+                    .lineLimit(1...6)
+                    .focused($focused)
+                    .submitLabel(.send)
+                    .onSubmit { send() }
+                    .padding(.vertical, 6)
             } trailing: {
                 actionButton
             }
         }
-        .padding(.horizontal, Space.l)
+        .padding(.horizontal, Space.bar)
         .padding(.bottom, Space.s)
         .animation(.smooth, value: model.attachments.count)
         .animation(.smooth, value: model.mode)
@@ -62,50 +63,15 @@ struct Composer: View {
 
     private var plusMenu: some View {
         Menu {
-            Section {
-                Button { photoPickerShown = true } label: { Label("Fotos", systemImage: "photo.on.rectangle") }
-                if CameraPicker.available {
-                    Button { showCamera = true } label: { Label("Kamera", systemImage: "camera") }
-                }
-                Button { showFiles = true } label: { Label("Dateien", systemImage: "paperclip") }
+            Button { photoPickerShown = true } label: { Label("Fotos", systemImage: "photo.on.rectangle") }
+            if CameraPicker.available {
+                Button { showCamera = true } label: { Label("Kamera", systemImage: "camera") }
             }
-            Section {
-                Menu {
-                    ForEach(ChatMode.all.filter { !app.kidsMode || $0.kidsOK }) { m in
-                        Button {
-                            if isLocked(m) { app.showPaywall = true; return }
-                            model.mode = m.id
-                            focused = true
-                        } label: {
-                            Label(isLocked(m) ? "\(m.title) (Plan)" : m.title, systemImage: model.mode == m.id ? "checkmark" : m.symbol)
-                        }
-                    }
-                } label: {
-                    Label("Modus", systemImage: "slider.horizontal.3")
-                }
-            }
+            Button { showFiles = true } label: { Label("Dateien", systemImage: "paperclip") }
         } label: {
             CapsuleIcon(symbol: "plus")
         }
-        .accessibilityLabel("Hochladen und Modus")
-    }
-
-    private var modeChip: some View {
-        let m = ChatMode.find(model.mode)
-        return Button { model.mode = "auto" } label: {
-            HStack(spacing: 4) {
-                Image(systemName: m.symbol)
-                Text(m.title)
-                Image(systemName: "xmark").font(.caption2.weight(.light))
-            }
-            .font(.caption.weight(.ultraLight))
-            .padding(.horizontal, 9).padding(.vertical, 6)
-            .foregroundStyle(ModeColor.color(m.id))
-            .background(ModeColor.color(m.id).opacity(0.12), in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, 5)
-        .accessibilityHint("Tippen, um den Modus zu entfernen")
+        .accessibilityLabel("Hochladen")
     }
 
     private var placeholder: String {
@@ -204,24 +170,24 @@ struct Composer: View {
 
 /// Gemeinsame Hülle der Eingabeleisten (Chat und Agent): eine Glas-Kapsel, die bei mehreren Zeilen mitwächst.
 struct InputCapsule<Leading: View, Field: View, Trailing: View>: View {
-    var minHeight: CGFloat = 52
+    var minHeight: CGFloat = 46
     @ViewBuilder var leading: Leading
     @ViewBuilder var field: Field
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 6) {
+        HStack(alignment: .bottom, spacing: 4) {
             leading
             field.frame(maxWidth: .infinity, alignment: .leading)
             trailing
         }
-        .padding(6)
+        .padding(5)
         .frame(minHeight: minHeight)
         .strawGlass(in: RoundedRectangle(cornerRadius: minHeight / 2, style: .continuous))
     }
 }
 
-/// Runder Knopf in der Eingabeleiste (40 pt): Umriss-Symbol oder gefüllter Senden-Knopf.
+/// Runder Knopf in der Eingabeleiste (36 pt): Umriss-Symbol oder schwarz gefüllter Senden-Knopf.
 struct CapsuleIcon: View {
     @Environment(\.kit) private var kit
     var symbol: String
@@ -230,11 +196,66 @@ struct CapsuleIcon: View {
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 18, weight: .light))
+            .font(.system(size: 16, weight: .light))
             .foregroundStyle(filled ? .white : (active ? kit.accent : Brand.ink))
-            .frame(width: 40, height: 40)
-            .background(filled ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Color.clear), in: Circle())
+            .frame(width: 36, height: 36)
+            .background(filled ? AnyShapeStyle(kit.action) : AnyShapeStyle(Color.clear), in: Circle())
             .contentShape(Circle())
+    }
+}
+
+/// Reihe kleiner runder Modus-Knöpfe über der Eingabeleiste.
+/// Der gewählte Modus wird zur Kapsel mit Namen; erneutes Tippen schaltet zurück auf „Auto“.
+struct ModeRow: View {
+    @Binding var selected: String
+    var modes: [ChatMode]
+    var locked: (ChatMode) -> Bool = { _ in false }
+    var onLocked: () -> Void = {}
+    @Namespace private var ns
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                GlassEffectContainer(spacing: 6) {
+                    HStack(spacing: 6) {
+                        ForEach(modes) { m in
+                            button(m).id(m.id)
+                        }
+                    }
+                    .padding(.horizontal, 2)
+                    .padding(.vertical, 2)
+                }
+            }
+            .scrollClipDisabled()
+            .onChange(of: selected) { _, id in withAnimation(.smooth) { proxy.scrollTo(id, anchor: .center) } }
+        }
+        .sensoryFeedback(.selection, trigger: selected)
+    }
+
+    private func button(_ m: ChatMode) -> some View {
+        let on = selected == m.id
+        return Button {
+            if locked(m) { onLocked(); return }
+            withAnimation(.snappy(duration: 0.25)) { selected = on ? "auto" : m.id }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: m.symbol)
+                    .font(.system(size: 12.5, weight: .regular))
+                    .frame(width: 16)
+                if on {
+                    Text(m.title).font(.system(size: 12, weight: .light)).fixedSize()
+                    Image(systemName: "xmark").font(.system(size: 8, weight: .semibold)).opacity(0.7)
+                }
+            }
+            .foregroundStyle(on ? Brand.berry : (locked(m) ? Brand.ink3 : Brand.ink))
+            .padding(.horizontal, on ? 10 : 0)
+            .frame(minWidth: 30, minHeight: 30)
+            .background { if on { Capsule().fill(Brand.blush.opacity(0.55)) } }
+            .strawGlass(in: Capsule(), interactive: true)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(locked(m) ? "\(m.title), braucht einen höheren Plan" : m.title)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

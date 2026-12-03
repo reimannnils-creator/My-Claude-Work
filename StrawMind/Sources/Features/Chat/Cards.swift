@@ -347,7 +347,7 @@ struct ChartCard: View {
                         .foregroundStyle(by: .value("Reihe", p.series))
                 }
             }
-            .chartForegroundStyleScale(range: [Brand.magenta, Brand.gold, Brand.rose, Brand.berry, Brand.candy, Brand.yellow])
+            .chartForegroundStyleScale(range: [Brand.magenta, Brand.yellow, Brand.rose, Brand.berry, Brand.candy, Brand.lilac])
             .frame(height: 220)
         }
     }
@@ -434,7 +434,7 @@ struct AppCard: View {
                 }
             }
         }
-        .sheet(isPresented: $open) {
+        .fullScreenCover(isPresented: $open) {
             WebAppSheet(title: card["title"].string ?? "App", url: card["url"].string ?? "")
         }
     }

@@ -21,7 +21,7 @@ struct StyleBackground: View {
 struct TopGlow: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var intensity: Double = 1
-    var height: CGFloat = 300
+    var height: CGFloat = 260
 
     var body: some View {
         Group {
@@ -54,13 +54,14 @@ private struct GlowBlobs: View {
         var opacity: Double
     }
 
-    // Gelb links, Pink rechts, dazwischen nur sehr helle Töne – so entsteht beim Überblenden kein Orange.
+    // Gelb links, Rosa rechts, dazwischen nur sehr helle Töne – so entsteht beim Überblenden kein Orange.
+    // Pink nur zart, Gelb überwiegt.
     private let blobs: [Blob] = [
-        Blob(color: Brand.yellow, x: 0.05, speed: 0.23, phase: 1.7, width: 0.62, opacity: 0.50),
-        Blob(color: Brand.lightYellow, x: 0.30, speed: 0.31, phase: 0.0, width: 0.55, opacity: 0.70),
-        Blob(color: Brand.blush, x: 0.56, speed: 0.35, phase: 5.2, width: 0.55, opacity: 0.65),
-        Blob(color: Brand.rose, x: 0.80, speed: 0.27, phase: 3.1, width: 0.62, opacity: 0.55),
-        Blob(color: Brand.hotPink, x: 1.02, speed: 0.19, phase: 4.4, width: 0.55, opacity: 0.45),
+        Blob(color: Brand.yellow, x: 0.04, speed: 0.23, phase: 1.7, width: 0.60, opacity: 0.40),
+        Blob(color: Brand.lightYellow, x: 0.30, speed: 0.31, phase: 0.0, width: 0.60, opacity: 0.80),
+        Blob(color: Brand.ivory, x: 0.50, speed: 0.29, phase: 2.6, width: 0.45, opacity: 0.70),
+        Blob(color: Brand.blush, x: 0.68, speed: 0.35, phase: 5.2, width: 0.55, opacity: 0.55),
+        Blob(color: Brand.rose, x: 0.98, speed: 0.19, phase: 4.4, width: 0.55, opacity: 0.30),
     ]
 
     var body: some View {

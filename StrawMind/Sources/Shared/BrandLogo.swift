@@ -22,8 +22,8 @@ struct BrandLogoMark: View {
     }
 
     static func draw(in context: inout GraphicsContext) {
-        context.fill(path0, with: .linearGradient(Gradient(stops: [.init(color: Color(hex: 0xFFF54A), location: 0), .init(color: Color(hex: 0xFFE486), location: 0.17), .init(color: Color(hex: 0xFFB5A4), location: 0.32), .init(color: Color(hex: 0xFF69C5), location: 0.5), .init(color: Color(hex: 0xFF7DCE), location: 0.65), .init(color: Color(hex: 0xFF54BF), location: 0.8), .init(color: Color(hex: 0xFF009E), location: 1)]), startPoint: CGPoint(x: 500, y: 390), endPoint: CGPoint(x: 1240, y: 430)))
-        context.fill(path1, with: .linearGradient(Gradient(stops: [.init(color: Color(hex: 0xFFEB00), location: 0), .init(color: Color(hex: 0xFFED17), location: 0.35), .init(color: Color(hex: 0xFFDA40), location: 0.64), .init(color: Color(hex: 0xFF9B31), location: 1)]), startPoint: CGPoint(x: 160, y: 540), endPoint: CGPoint(x: 710, y: 460)))
+        context.fill(path0, with: .linearGradient(Gradient(stops: [.init(color: Color(hex: 0xFFF54A), location: 0), .init(color: Color(hex: 0xFFFDD5), location: 0.17), .init(color: Color(hex: 0xFFC3E7), location: 0.32), .init(color: Color(hex: 0xFF69C5), location: 0.5), .init(color: Color(hex: 0xFF7DCE), location: 0.65), .init(color: Color(hex: 0xFF54BF), location: 0.8), .init(color: Color(hex: 0xFF009E), location: 1)]), startPoint: CGPoint(x: 500, y: 390), endPoint: CGPoint(x: 1240, y: 430)))
+        context.fill(path1, with: .linearGradient(Gradient(stops: [.init(color: Color(hex: 0xFFEB00), location: 0), .init(color: Color(hex: 0xFFED17), location: 0.35), .init(color: Color(hex: 0xFFF54A), location: 0.64), .init(color: Color(hex: 0xFFFFA2), location: 1)]), startPoint: CGPoint(x: 160, y: 540), endPoint: CGPoint(x: 710, y: 460)))
         context.drawLayer { layer in
             layer.clip(to: path1)
             layer.translateBy(x: 0, y: 300)
@@ -31,7 +31,7 @@ struct BrandLogoMark: View {
             layer.fill(Path(CGRect(x: -2000, y: -2000, width: 6000, height: 6000)), with: .radialGradient(Gradient(stops: [.init(color: Color(hex: 0xFFFFA2).opacity(0.32), location: 0), .init(color: Color(hex: 0xFFFFA2).opacity(0), location: 1)]), center: CGPoint(x: 408, y: 544), startRadius: 0, endRadius: 160))
         }
         context.fill(path2, with: .linearGradient(Gradient(stops: [.init(color: Color(hex: 0xE5007F), location: 0), .init(color: Color(hex: 0xFF30B9), location: 0.38), .init(color: Color(hex: 0xFF16A6), location: 0.67), .init(color: Color(hex: 0xFA0090), location: 1)]), startPoint: CGPoint(x: 1030, y: 440), endPoint: CGPoint(x: 1570, y: 550)))
-        context.fill(path3, with: .linearGradient(Gradient(stops: [.init(color: Color(hex: 0xFFF54A), location: 0), .init(color: Color(hex: 0xFFE486), location: 0.17), .init(color: Color(hex: 0xFFB5A4), location: 0.32), .init(color: Color(hex: 0xFF69C5), location: 0.5), .init(color: Color(hex: 0xFF7DCE), location: 0.65), .init(color: Color(hex: 0xFF54BF), location: 0.8), .init(color: Color(hex: 0xFF009E), location: 1)]), startPoint: CGPoint(x: 500, y: 390), endPoint: CGPoint(x: 1240, y: 430)))
+        context.fill(path3, with: .linearGradient(Gradient(stops: [.init(color: Color(hex: 0xFFF54A), location: 0), .init(color: Color(hex: 0xFFFDD5), location: 0.17), .init(color: Color(hex: 0xFFC3E7), location: 0.32), .init(color: Color(hex: 0xFF69C5), location: 0.5), .init(color: Color(hex: 0xFF7DCE), location: 0.65), .init(color: Color(hex: 0xFF54BF), location: 0.8), .init(color: Color(hex: 0xFF009E), location: 1)]), startPoint: CGPoint(x: 500, y: 390), endPoint: CGPoint(x: 1240, y: 430)))
         context.drawLayer { layer in
             layer.clip(to: path3)
             layer.translateBy(x: 0, y: 182)

@@ -41,25 +41,84 @@ struct WebView: UIViewRepresentable {
     }
 }
 
-/// Vollbild-Blatt für eine von der KI gebaute Web-App.
-struct WebAppSheet: View {
+/// HTML-Vollbild-Vorschau (Agenten-Dateien, von der KI gebaute Apps):
+/// die Seite füllt den ganzen Bildschirm, oben schweben kleine Glas-Knöpfe zum Schließen, Neuladen und Teilen.
+struct HTMLFullscreen: View {
     @Environment(\.dismiss) private var dismiss
+    var title: String
+    var url: URL? = nil
+    var html: String? = nil
+    @State private var reloadKey = UUID()
+    @State private var controls = true
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Color.white.ignoresSafeArea()
+            WebView(url: url, html: html)
+                .id(reloadKey)
+                .ignoresSafeArea(edges: .bottom)
+            if controls {
+                HStack(spacing: 8) {
+                    Button { dismiss() } label: { glassIcon("xmark") }
+                        .accessibilityLabel("Schließen")
+                    Text(title)
+                        .font(.footnote.weight(.light))
+                        .lineLimit(1)
+                        .padding(.horizontal, 12)
+                        .frame(height: 34)
+                        .strawGlass(in: Capsule())
+                    Spacer(minLength: 0)
+                    Button { reloadKey = UUID() } label: { glassIcon("arrow.clockwise") }
+                        .accessibilityLabel("Neu laden")
+                    if let shareURL {
+                        ShareLink(item: shareURL) { glassIcon("square.and.arrow.up") }
+                            .accessibilityLabel("Teilen")
+                    }
+                    Button { withAnimation(.smooth) { controls = false } } label: { glassIcon("arrow.up.left.and.arrow.down.right") }
+                        .accessibilityLabel("Knöpfe ausblenden")
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 12)
+                .padding(.top, 4)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            } else {
+                Button { withAnimation(.smooth) { controls = true } } label: { glassIcon("ellipsis") }
+                    .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 4)
+                    .accessibilityLabel("Knöpfe einblenden")
+            }
+        }
+        .statusBarHidden(!controls)
+    }
+
+    private func glassIcon(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 13, weight: .regular))
+            .foregroundStyle(Color.black)
+            .frame(width: 34, height: 34)
+            .strawGlass(in: Circle(), interactive: true)
+    }
+
+    /// HTML-Text wird als Datei geteilt, Adressen direkt.
+    private var shareURL: URL? {
+        if let url { return url }
+        guard let html else { return nil }
+        let safe = title.replacingOccurrences(of: "/", with: "-")
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(safe.hasSuffix(".html") ? safe : "\(safe).html")
+        try? html.data(using: .utf8)?.write(to: file)
+        return file
+    }
+}
+
+/// Vollbild für eine von der KI gebaute Web-App.
+struct WebAppSheet: View {
     var title: String
     var url: String
 
     var body: some View {
-        NavigationStack {
-            WebView(url: URL(string: url))
-                .ignoresSafeArea(edges: .bottom)
-                .navigationTitle(title)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Schließen") { dismiss() } }
-                    if let u = URL(string: url) {
-                        ToolbarItem(placement: .primaryAction) { ShareLink(item: u) { Image(systemName: "square.and.arrow.up") } }
-                    }
-                }
-        }
+        HTMLFullscreen(title: title, url: URL(string: url))
     }
 }
 

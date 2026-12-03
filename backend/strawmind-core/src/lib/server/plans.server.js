@@ -5,29 +5,59 @@ export const DEFAULT_PLANS = {
   free: {
     label: "Free", messages_day: 30, images_day: 2, videos_month: 0, speech: false, music: false, research_day: 5,
     apps: 0, agent_active: 1, agent_steps_day: 60, agent_max_steps: 80, cloud_mb: 50, file_mb: 5,
-    presentations_month: 2, pro_model: false, surveys: false,
+    presentations_month: 2, pro_model: false, surveys: false, agent_pro_steps_day: 0,
   },
   plus: {
     label: "Plus", messages_day: 400, images_day: 20, videos_month: 0, speech: true, music: false, research_day: 50,
     apps: 5, agent_active: 3, agent_steps_day: 600, agent_max_steps: 400, cloud_mb: 1024, file_mb: 25,
-    presentations_month: 10, pro_model: false, surveys: true,
+    presentations_month: 10, pro_model: false, surveys: true, agent_pro_steps_day: 40,
   },
   pro: {
     label: "Pro", messages_day: 1500, images_day: 40, videos_month: 10, speech: true, music: true, research_day: 200,
     apps: 30, agent_active: 10, agent_steps_day: 2500, agent_max_steps: 2000, cloud_mb: 5120, file_mb: 100,
-    presentations_month: 40, pro_model: true, surveys: true,
+    presentations_month: 40, pro_model: true, surveys: true, agent_pro_steps_day: 400,
   },
   business: {
     label: "Business", messages_day: 4000, images_day: 100, videos_month: 40, speech: true, music: true, research_day: 600,
     apps: 30, agent_active: 25, agent_steps_day: 8000, agent_max_steps: 5000, cloud_mb: 20480, file_mb: 500,
-    presentations_month: 100, pro_model: true, surveys: true,
+    presentations_month: 100, pro_model: true, surveys: true, agent_pro_steps_day: 1500,
   },
 };
+
+// Modelle, die der Agent nutzen darf (alle Gateway-Modelle außer Astra und Fable).
+// pro: true → zählt zusätzlich gegen das Tageslimit „agent_pro_steps_day“.
+export const AGENT_MODELS = [
+  { id: "claude-sonnet-5", label: "Claude Sonnet 5", group: "Anthropic", pro: false },
+  { id: "claude_sonnet_4_6", label: "Claude Sonnet 4.6", group: "Anthropic", pro: false },
+  { id: "claude_opus_5_5", label: "Claude Opus 5.5", group: "Anthropic", pro: true },
+  { id: "claude_opus_5", label: "Claude Opus 5", group: "Anthropic", pro: true },
+  { id: "claude_opus_4_8", label: "Claude Opus 4.8", group: "Anthropic", pro: true },
+  { id: "claude_opus_4_7", label: "Claude Opus 4.7", group: "Anthropic", pro: true },
+  { id: "claude_opus_4_6", label: "Claude Opus 4.6", group: "Anthropic", pro: true },
+  { id: "gpt_6_luna", label: "GPT-6 Luna", group: "OpenAI", pro: false },
+  { id: "gpt_6_sol", label: "GPT-6 Sol", group: "OpenAI", pro: true },
+  { id: "gpt_6_2_sol", label: "GPT-6.2 Sol", group: "OpenAI", pro: true },
+  { id: "gpt_5_6_luna", label: "GPT-5.6 Luna", group: "OpenAI", pro: false },
+  { id: "gpt_5_6_terra", label: "GPT-5.6 Terra", group: "OpenAI", pro: false },
+  { id: "gpt_5_6_sol", label: "GPT-5.6 Sol", group: "OpenAI", pro: true },
+  { id: "gpt_5_4", label: "GPT-5.4", group: "OpenAI", pro: false },
+  { id: "gemini_3_8_flash", label: "Gemini 3.8 Flash", group: "Google", pro: false },
+  { id: "gemini_3_1_pro", label: "Gemini 3.1 Pro", group: "Google", pro: true },
+  { id: "glm_5_2", label: "GLM 5.2", group: "Zhipu", pro: false },
+];
+
+export function agentModel(id) {
+  return AGENT_MODELS.find((m) => m.id === id) || null;
+}
+
+export function isProModel(id) {
+  return !!agentModel(id)?.pro;
+}
 
 export const DEFAULT_MODELS = {
   chat: "automatic",
   pro: "claude-sonnet-5",
-  agent: "claude_opus_5_5",
+  agent: "claude-sonnet-5",
   fast: "gemini_3_8_flash",
   research: "gemini_3_8_flash",
   vision: "automatic",
@@ -41,6 +71,7 @@ const KIND_RULES = {
   video: { period: "month", limit: "videos_month", label: "Videos pro Monat", credits: "video_credits" },
   research: { period: "day", limit: "research_day", label: "Recherchen pro Tag" },
   agent_step: { period: "day", limit: "agent_steps_day", label: "Agenten-Schritte pro Tag" },
+  agent_pro_step: { period: "day", limit: "agent_pro_steps_day", label: "Pro-Modell-Schritte pro Tag" },
   presentation: { period: "month", limit: "presentations_month", label: "Präsentationen pro Monat" },
 };
 

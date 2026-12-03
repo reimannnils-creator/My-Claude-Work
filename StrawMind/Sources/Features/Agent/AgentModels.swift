@@ -24,9 +24,11 @@ final class AgentListModel {
         }
     }
 
-    func create(goal: String, kind: String, demo: Bool) async throws -> AgentTask {
+    func create(goal: String, kind: String = "general", model: String?, demo: Bool) async throws -> AgentTask {
         if demo { return DemoData.tasks[0] }
-        let t: AgentTask = try await API.shared.get("agent/create", ["goal": goal, "kind": kind], key: "task")
+        var body: [String: Any] = ["goal": goal, "kind": kind]
+        if let model, !model.isEmpty { body["model"] = model }
+        let t: AgentTask = try await API.shared.get("agent/create", body, key: "task")
         tasks.insert(t, at: 0)
         return t
     }
@@ -152,8 +154,89 @@ final class AgentDetailModel {
         }
     }
 
+    /// Modell mitten in der Aufgabe wechseln (gilt ab dem nächsten Schritt).
+    func setModel(_ id: String) async {
+        if demo { task?.model = id; return }
+        do {
+            let r = try await API.shared.call("agent/set_model", ["id": taskId, "model": id])
+            if let t = r["task"].decode(AgentTask.self) { task = t }
+            await refresh()
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
     func loadFile(_ path: String) async -> AgentFile? {
-        if demo { return AgentFile(id: "x", path: path, size: 120, mime: "text/markdown", version: 1, url: nil, content: "# \(path)\n\nBeispielinhalt aus dem Arbeitsordner des Agenten.", updated_date: nil) }
+        if demo {
+            if FileKind.isHTML(path) { return AgentFile(id: "x", path: path, size: 2400, mime: "text/html", version: 1, url: nil, content: DemoData.html, updated_date: nil) }
+            return AgentFile(id: "x", path: path, size: 120, mime: "text/markdown", version: 1, url: nil, content: "# \(path)\n\nBeispielinhalt aus dem Arbeitsordner des Agenten.", updated_date: nil)
+        }
         return try? await API.shared.get("agent/file", ["task_id": taskId, "path": path], key: "file")
+    }
+}
+
+/// Ein Modell, das der Agent nutzen kann.
+struct AgentModelOption: Codable, Hashable, Identifiable, Sendable {
+    var id: String
+    var label: String
+    var group: String?
+    var pro: Bool?
+    var allowed: Bool?
+
+    var isPro: Bool { pro == true }
+    var isAllowed: Bool { allowed != false }
+    /// Kurzer Name für die Leiste oben („Sonnet 5“ statt „Claude Sonnet 5“).
+    var shortLabel: String { label.replacingOccurrences(of: "Claude ", with: "") }
+}
+
+/// Modellauswahl des Agenten: alle Modelle außer Astra und Fable, Pro-Modelle mit eigenem Tageslimit.
+@MainActor
+@Observable
+final class AgentModelCatalog {
+    var models: [AgentModelOption] = []
+    var defaultId = "claude-sonnet-5"
+    var proUsed = 0
+    var proLimit: Int? = 0
+    var selected: String = UserDefaults.standard.string(forKey: "agent.model") ?? "" {
+        didSet { UserDefaults.standard.set(selected, forKey: "agent.model") }
+    }
+
+    var currentId: String { selected.isEmpty ? defaultId : selected }
+    var current: AgentModelOption? { models.first { $0.id == currentId } }
+
+    func option(_ id: String?) -> AgentModelOption? { models.first { $0.id == (id ?? defaultId) } }
+
+    /// Modelle nach Anbieter gruppiert, Reihenfolge wie vom Backend.
+    var groups: [(String, [AgentModelOption])] {
+        var order: [String] = []
+        var map: [String: [AgentModelOption]] = [:]
+        for m in models {
+            let g = m.group ?? "Weitere"
+            if map[g] == nil { order.append(g) }
+            map[g, default: []].append(m)
+        }
+        return order.map { ($0, map[$0] ?? []) }
+    }
+
+    /// Text zum Pro-Limit, z. B. „Pro-Modelle: 12 von 40 Schritten heute“.
+    var proInfo: String {
+        guard let proLimit else { return "Pro-Modelle: ohne Limit" }
+        if proLimit <= 0 { return "Pro-Modelle ab dem Plus-Plan" }
+        return "Pro-Modelle: \(proUsed) von \(proLimit) Schritten heute"
+    }
+
+    func load(demo: Bool) async {
+        if demo {
+            models = DemoData.agentModels
+            proUsed = 12
+            proLimit = 400
+            return
+        }
+        guard let r = try? await API.shared.call("agent/models") else { return }
+        models = r["models"].array.compactMap { $0.decode(AgentModelOption.self) }
+        if let d = r["default"].string { defaultId = d }
+        proUsed = r["pro"]["used"].int ?? 0
+        proLimit = r["pro"]["limit"].isNull ? nil : (r["pro"]["limit"].int ?? 0)
+        if !selected.isEmpty, !models.contains(where: { $0.id == selected && $0.isAllowed }) { selected = "" }
     }
 }

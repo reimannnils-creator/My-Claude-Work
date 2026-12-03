@@ -3,6 +3,25 @@ import Observation
 
 enum AppTab: String, Hashable, CaseIterable {
     case chat, agent, apps, settings
+
+    var title: String {
+        switch self {
+        case .chat: return "Chat"
+        case .agent: return "Agent"
+        case .apps: return "Apps"
+        case .settings: return "Einstellungen"
+        }
+    }
+
+    /// Umriss-Symbole der Tab-Leiste.
+    var symbol: String {
+        switch self {
+        case .chat: return "bubble.left"
+        case .agent: return "wand.and.sparkles"
+        case .apps: return "square.grid.2x2"
+        case .settings: return "gearshape"
+        }
+    }
 }
 
 /// Zentraler Zustand: Anmeldung, Profil, Plan, Design, Navigation.
@@ -110,10 +129,15 @@ final class AppModel {
     // MARK: Agenten im Hintergrund beobachten
 
     func refreshActiveAgents() async {
-        if isDemo { activeAgents = DemoData.tasks.filter { $0.state.isActive }; return }
+        if isDemo {
+            activeAgents = DemoData.tasks.filter { $0.state.isActive }
+            AgentWatcher.saveWidgets(DemoData.tasks)
+            return
+        }
         guard token != nil else { return }
         if let items: [AgentTask] = try? await API.shared.get("agent/list", key: "items") {
             activeAgents = items.filter { $0.state.isActive }
+            AgentWatcher.process(items, appActive: true)
         }
     }
 
@@ -129,7 +153,7 @@ final class AppModel {
             if let id = parts.first { openChatId = id }
         case "agent":
             tab = .agent
-            openAgentId = parts.first
+            openAgentId = parts.first ?? "new"
         case "invite":
             inviteCode = parts.first
             tab = .settings
@@ -140,7 +164,7 @@ final class AppModel {
 
     private func applyDemoNavigation() {
         switch demo {
-        case "agent", "agentdetail", "agentnew": tab = .agent
+        case "agent", "agentdetail", "agentnew", "agentmodels": tab = .agent
         case "apps", "studio": tab = .apps
         case "settings": tab = .settings
         default: tab = .chat

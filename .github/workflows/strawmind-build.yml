@@ -9,7 +9,7 @@ on:
     inputs:
       screens:
         description: iPhone-Bildschirme
-        default: launch onboarding login chatempty chat agent agentdetail apps settings
+        default: launch login chatempty chat agent agentdetail htmlpreview apps settings widgets
       ipad:
         description: iPad-Bildschirme
         default: chat agent apps
@@ -102,7 +102,7 @@ jobs:
           xcrun simctl list devices available | grep -E "iPhone|iPad" | head -30
           IPHONE=$(pick "iPhone 17 Pro" "iPhone 17" "iPhone 16 Pro" "iPhone 16"); echo "iPhone: $IPHONE"
           IPAD=$(pick "iPad Pro 13-inch (M5)" "iPad Pro 13-inch (M4)" "iPad Air 13-inch (M3)" "iPad Air 13-inch (M2)"); echo "iPad: $IPAD"
-          SCREENS="${{ github.event.inputs.screens || 'launch onboarding login chatempty chat agent agentdetail apps settings' }}"
+          SCREENS="${{ github.event.inputs.screens || 'launch login chatempty chat agent agentdetail htmlpreview apps settings widgets' }}"
           IPADSCREENS="${{ github.event.inputs.ipad || 'chat agent apps' }}"
           [ -n "$IPHONE" ] && [ -n "$SCREENS" ] && shoot $IPHONE iphone "brand" $SCREENS
           [ "$IPADSCREENS" = "none" ] && IPADSCREENS=""

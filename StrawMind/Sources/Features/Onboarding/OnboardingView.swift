@@ -8,8 +8,8 @@ struct OnboardingView: View {
 
     private let pages: [(symbol: String, title: String, text: String)] = [
         ("bubble.left", "Frag einfach", "StrawMind antwortet, rechnet exakt nach, recherchiert mit Quellen und erklärt so einfach oder ausführlich, wie du willst."),
-        ("wand.and.sparkles", "Erschaffe Dinge", "Bilder, Präsentationen, Web-Apps, Podcasts, Dokumente und Tabellen – direkt aus dem Gespräch."),
-        ("brain.head.profile", "Gib Arbeit ab", "Der Agent übernimmt große Aufgaben und arbeitet selbstständig weiter – auch stundenlang, wenn die App geschlossen ist."),
+        ("paintbrush.pointed", "Erschaffe Dinge", "Bilder, Präsentationen, Web-Apps, Podcasts, Dokumente und Tabellen – direkt aus dem Gespräch."),
+        ("wand.and.sparkles", "Gib Arbeit ab", "Der Agent übernimmt große Aufgaben und arbeitet selbstständig weiter – auch stundenlang, wenn die App geschlossen ist."),
     ]
 
     var body: some View {
@@ -26,8 +26,8 @@ struct OnboardingView: View {
                 HStack(spacing: 8) {
                     ForEach(pages.indices, id: \.self) { i in
                         Capsule()
-                            .fill(i == page ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.line))
-                            .frame(width: i == page ? 22 : 8, height: 8)
+                            .fill(i == page ? Brand.ink : Brand.line)
+                            .frame(width: i == page ? 18 : 6, height: 6)
                     }
                 }
                 .animation(.smooth, value: page)
@@ -37,7 +37,6 @@ struct OnboardingView: View {
                         if page < pages.count - 1 {
                             Button("Überspringen") { app.onboardingDone = true }
                                 .buttonStyle(.glass)
-                                .controlSize(.large)
                         }
                         Button {
                             if page < pages.count - 1 { withAnimation(.smooth) { page += 1 } } else { app.onboardingDone = true }
@@ -45,8 +44,7 @@ struct OnboardingView: View {
                             Text(page < pages.count - 1 ? "Weiter" : "Los geht’s").frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.glassProminent)
-                        .controlSize(.large)
-                        .tint(kit.accent)
+                        .tint(kit.action)
                     }
                 }
                 .padding(.horizontal, Space.xl)
@@ -59,14 +57,14 @@ struct OnboardingView: View {
     private func pageView(_ p: (symbol: String, title: String, text: String)) -> some View {
         VStack(spacing: Space.xl) {
             Spacer()
-            BrandLogoMark().frame(width: 190)
+            BrandLogoMark().frame(width: 130)
             Image(systemName: p.symbol)
-                .font(.system(size: 40, weight: .ultraLight))
-                .foregroundStyle(kit.gradient)
+                .font(.system(size: 30, weight: .ultraLight))
+                .foregroundStyle(Brand.ink)
                 .symbolEffect(.bounce, value: page)
-            Text(p.title).strawTitle(.largeTitle)
+            Text(p.title).strawTitle(.title)
             Text(p.text)
-                .font(.title3)
+                .font(.body)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(kit.secondaryText)
                 .padding(.horizontal, Space.xl)

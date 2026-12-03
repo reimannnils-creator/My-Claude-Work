@@ -62,7 +62,7 @@ struct NotesAppView: View {
         case "blue": return Brand.lilac
         case "green": return Brand.lightYellow
         case "purple": return Brand.candy
-        default: return Brand.cream
+        default: return Brand.ivory
         }
     }
 

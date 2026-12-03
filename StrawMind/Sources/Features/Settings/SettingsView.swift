@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 /// Einstellungen-Tab: oben das Profil, darunter alles als native SwiftUI-Liste.
 struct SettingsView: View {
@@ -21,10 +22,13 @@ struct SettingsView: View {
                 usageSection
                 aiSection
                 codeSection
-                Section("Mitteilungen") {
+                Section("Mitteilungen und Widgets") {
                     NavigationLink { NotificationsView() } label: {
                         Label("Mitteilungen", systemImage: "bell")
                             .badge(app.unreadNotifications)
+                    }
+                    NavigationLink { WidgetGallery() } label: {
+                        Label("Widgets", systemImage: "square.grid.3x2")
                     }
                 }
                 privacySection
@@ -88,7 +92,7 @@ struct SettingsView: View {
 
     private var usageSection: some View {
         Section("Nutzung") {
-            let order: [(String, String)] = [("message", "Nachrichten heute"), ("image", "Bilder heute"), ("research", "Recherchen heute"), ("agent_step", "Agenten-Schritte heute"), ("video", "Videos im Monat"), ("presentation", "Präsentationen im Monat")]
+            let order: [(String, String)] = [("message", "Nachrichten heute"), ("image", "Bilder heute"), ("research", "Recherchen heute"), ("agent_step", "Agenten-Schritte heute"), ("agent_pro_step", "Pro-Modell-Schritte heute"), ("video", "Videos im Monat"), ("presentation", "Präsentationen im Monat")]
             ForEach(order, id: \.0) { key, label in
                 if let u = app.me?.usage?[key] {
                     VStack(alignment: .leading, spacing: 4) {
@@ -243,8 +247,33 @@ struct NotificationsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var items: [AppNotification] = []
 
+    @State private var status: UNAuthorizationStatus = .notDetermined
+    @AppStorage(AgentWatcher.keyDone) private var notifyDone = true
+    @AppStorage(AgentWatcher.keyQuestion) private var notifyQuestion = true
+    @Environment(\.openURL) private var openURL
+
     var body: some View {
         List {
+            Section {
+                switch status {
+                case .authorized, .provisional, .ephemeral:
+                    Toggle(isOn: $notifyDone) { Label("Agent fertig oder gestoppt", systemImage: "checkmark.seal") }
+                    Toggle(isOn: $notifyQuestion) { Label("Agent hat eine Frage", systemImage: "questionmark.bubble") }
+                case .denied:
+                    Button { if let u = URL(string: UIApplication.openSettingsURLString) { openURL(u) } } label: {
+                        Label("In den iPhone-Einstellungen erlauben", systemImage: "gear")
+                    }
+                default:
+                    Button { Task { await AgentWatcher.requestIfNeeded(); status = await AgentWatcher.authorization() } } label: {
+                        Label("Mitteilungen erlauben", systemImage: "bell.badge")
+                    }
+                }
+            } header: {
+                Text("Auf diesem Gerät")
+            } footer: {
+                Text("Du bekommst eine Mitteilung, wenn ein Agent fertig ist, eine Frage hat oder anhält – auch wenn die App geschlossen ist (sobald iOS die App kurz im Hintergrund aktualisiert).")
+            }
+            Section("Verlauf") {
             if items.isEmpty { Text("Keine Mitteilungen.").foregroundStyle(.secondary) }
             ForEach(items) { n in
                 Button {
@@ -261,9 +290,11 @@ struct NotificationsView: View {
                 }
                 .foregroundStyle(.primary)
             }
+            }
         }
         .brandListBackground()
         .navigationTitle("Mitteilungen")
+        .task { status = await AgentWatcher.authorization() }
         .task {
             if app.isDemo { items = [AppNotification(id: "n1", title: "Fertig: Vokabel-Trainer", body: "Die App ist fertig und getestet.", link: "strawmind://agent/t3", read: false, created_date: DemoData.ago(minutes: 60))]; return }
             items = (try? await API.shared.get("notifications/list", key: "items")) ?? []

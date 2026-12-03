@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1728" height="864" viewBox="0 0 1728 864"><title>Schmales M-Logo</title>
+<defs>
+    <linearGradient id="left" gradientUnits="userSpaceOnUse" x1="160" y1="540" x2="710" y2="460">
+      <stop offset="0" stop-color="#ffeb00"/>
+      <stop offset=".35" stop-color="#ffed17"/>
+      <stop offset=".64" stop-color="#fff54a"/>
+      <stop offset="1" stop-color="#ffffa2"/>
+    </linearGradient>
+    <radialGradient id="leftLight" gradientUnits="userSpaceOnUse" cx="408" cy="544" r="160" gradientTransform="translate(0 300) scale(1 .45)">
+      <stop stop-color="#ffffa2" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#ffffa2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="right" gradientUnits="userSpaceOnUse" x1="1030" y1="440" x2="1570" y2="550">
+      <stop offset="0" stop-color="#e5007f"/>
+      <stop offset=".38" stop-color="#ff30b9"/>
+      <stop offset=".67" stop-color="#ff16a6"/>
+      <stop offset="1" stop-color="#fa0090"/>
+    </linearGradient>
+    <linearGradient id="front" gradientUnits="userSpaceOnUse" x1="500" y1="390" x2="1240" y2="430">
+      <stop offset="0" stop-color="#fff54a"/>
+      <stop offset=".17" stop-color="#fffdd5"/>
+      <stop offset=".32" stop-color="#ffc3e7"/>
+      <stop offset=".50" stop-color="#ff69c5"/>
+      <stop offset=".65" stop-color="#ff7dce"/>
+      <stop offset=".80" stop-color="#ff54bf"/>
+      <stop offset="1" stop-color="#ff009e"/>
+    </linearGradient>
+    <radialGradient id="goldHighlight" gradientUnits="userSpaceOnUse" cx="623" cy="405" r="145" gradientTransform="translate(0 182) scale(1 .55)">
+      <stop stop-color="#fffdd5" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#fffdd5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pinkHighlight" gradientUnits="userSpaceOnUse" cx="1003" cy="392" r="143" gradientTransform="translate(0 157) scale(1 .6)">
+      <stop stop-color="#ffc3e7" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#ffc3e7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bottomHighlight" gradientUnits="userSpaceOnUse" cx="855" cy="603" r="110" gradientTransform="translate(0 241) scale(1 .6)">
+      <stop stop-color="#ffb2ee" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#ffb2ee" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+<path d="M 191,512 H 470 C 502,512 528,491 546,460 L 625,322 C 641,294 664,280 691,280 C 718,280 741,295 758,323 L 852,477 Q 864,497 876,477 L 970,323 C 987,295 1010,280 1037,280 C 1064,280 1087,294 1103,322 L 1182,460 C 1200,491 1226,512 1258,512 H 1537 A 32.5,32.5 0 0 1 1537,577 H 1176 C 1150,577 1132,568 1121,550 L 1019,389 L 911,551 C 900,569 883,579 864,579 C 845,579 828,569 817,551 L 709,389 L 607,550 C 596,568 578,577 552,577 H 191 A 32.5,32.5 0 0 1 191,512 Z" fill="url(#front)"/>
+<path d="M 191,512 H 470 C 550,512 622,369 682,369 C 695,369 702,376 709,389 L 607,550 C 596,568 578,577 552,577 H 191 A 32.5,32.5 0 0 1 191,512 Z" fill="url(#left)"/>
+<path d="M 191,512 H 470 C 550,512 622,369 682,369 C 695,369 702,376 709,389 L 607,550 C 596,568 578,577 552,577 H 191 A 32.5,32.5 0 0 1 191,512 Z" fill="url(#leftLight)"/>
+<path d="M 1019,389 C 1026,376 1033,369 1046,369 C 1106,369 1178,512 1258,512 H 1537 A 32.5,32.5 0 0 1 1537,577 H 1176 C 1150,577 1132,568 1121,550 Z" fill="url(#right)"/>
+<path d="M 470,512 C 502,512 528,491 546,460 L 625,322 C 641,294 664,280 691,280 C 718,280 741,295 758,323 L 852,477 Q 864,497 876,477 L 970,323 C 987,295 1010,280 1037,280 C 1064,280 1087,294 1103,322 L 1182,460 C 1200,491 1226,512 1258,512 C 1178,512 1106,369 1046,369 C 1033,369 1026,376 1019,389 L 911,551 C 900,569 883,579 864,579 C 845,579 828,569 817,551 L 709,389 C 702,376 695,369 682,369 C 622,369 550,512 470,512 Z" fill="url(#front)"/>
+<path d="M 470,512 C 502,512 528,491 546,460 L 625,322 C 641,294 664,280 691,280 C 718,280 741,295 758,323 L 852,477 Q 864,497 876,477 L 970,323 C 987,295 1010,280 1037,280 C 1064,280 1087,294 1103,322 L 1182,460 C 1200,491 1226,512 1258,512 C 1178,512 1106,369 1046,369 C 1033,369 1026,376 1019,389 L 911,551 C 900,569 883,579 864,579 C 845,579 828,569 817,551 L 709,389 C 702,376 695,369 682,369 C 622,369 550,512 470,512 Z" fill="url(#goldHighlight)"/>
+<path d="M 470,512 C 502,512 528,491 546,460 L 625,322 C 641,294 664,280 691,280 C 718,280 741,295 758,323 L 852,477 Q 864,497 876,477 L 970,323 C 987,295 1010,280 1037,280 C 1064,280 1087,294 1103,322 L 1182,460 C 1200,491 1226,512 1258,512 C 1178,512 1106,369 1046,369 C 1033,369 1026,376 1019,389 L 911,551 C 900,569 883,579 864,579 C 845,579 828,569 817,551 L 709,389 C 702,376 695,369 682,369 C 622,369 550,512 470,512 Z" fill="url(#pinkHighlight)"/>
+<path d="M 470,512 C 502,512 528,491 546,460 L 625,322 C 641,294 664,280 691,280 C 718,280 741,295 758,323 L 852,477 Q 864,497 876,477 L 970,323 C 987,295 1010,280 1037,280 C 1064,280 1087,294 1103,322 L 1182,460 C 1200,491 1226,512 1258,512 C 1178,512 1106,369 1046,369 C 1033,369 1026,376 1019,389 L 911,551 C 900,569 883,579 864,579 C 845,579 828,569 817,551 L 709,389 C 702,376 695,369 682,369 C 622,369 550,512 470,512 Z" fill="url(#bottomHighlight)"/>
+</svg>

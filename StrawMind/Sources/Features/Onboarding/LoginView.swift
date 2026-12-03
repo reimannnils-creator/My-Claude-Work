@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// Anmeldung: Apple und Google über das sichere Browserfenster, dazu E-Mail mit Passwort und Bestätigungscode.
+/// Startbildschirm (Anmeldung): oben der Schriftzug „StrawMind“ und das E-Mail-Feld,
+/// unten „Ich habe schon ein Konto“, ganz unten das große Logo, links und rechts angeschnitten.
+/// Neues Konto ist der Standard; Apple und Google als kleine runde Knöpfe.
 struct LoginView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.kit) private var kit
 
-    enum Mode { case start, login, register, verify, forgot }
-    @State private var mode: Mode = .start
+    enum Mode { case register, login, verify, forgot }
+    @State private var mode: Mode = .register
     @State private var email = ""
     @State private var password = ""
     @State private var password2 = ""
@@ -14,125 +16,173 @@ struct LoginView: View {
     @State private var busy = false
     @State private var error: String?
     @State private var info: String?
-    @Namespace private var glassNS
+    @FocusState private var focus: Field?
+
+    enum Field { case email, password, password2, code }
 
     var body: some View {
-        ZStack {
-            StyleBackground(glow: true)
-            ScrollView {
-                VStack(spacing: Space.xl) {
-                    VStack(spacing: Space.m) {
-                        BrandLogoMark().frame(width: 200).padding(.bottom, Space.s)
-                        Text("StrawMind").strawTitle(.largeTitle)
-                        Text(subtitle).foregroundStyle(kit.secondaryText).multilineTextAlignment(.center)
-                    }
-                    .padding(.top, Space.xxl)
+        GeometryReader { geo in
+            ZStack {
+                StyleBackground(glow: true)
+                BleedLogo()
+                    .ignoresSafeArea(.keyboard)
+                VStack(spacing: 0) {
+                    ScrollView {
+                        VStack(spacing: Space.l) {
+                            VStack(spacing: 4) {
+                                Wordmark()
+                                Text(subtitle)
+                                    .font(.subheadline)
+                                    .foregroundStyle(kit.secondaryText)
+                                    .multilineTextAlignment(.center)
+                            }
+                            .padding(.top, 40)
+                            .padding(.bottom, Space.s)
 
-                    if let error { Banner(kind: .error, text: error) }
-                    if let info { Banner(kind: .success, text: info) }
+                            if let error { Banner(kind: .error, text: error) }
+                            if let info { Banner(kind: .success, text: info) }
 
-                    Group {
-                        switch mode {
-                        case .start: startButtons
-                        case .login: loginForm
-                        case .register: registerForm
-                        case .verify: verifyForm
-                        case .forgot: forgotForm
+                            Group {
+                                switch mode {
+                                case .register: registerForm
+                                case .login: loginForm
+                                case .verify: verifyForm
+                                case .forgot: forgotForm
+                                }
+                            }
+                            .transition(.blurReplace)
+
+                            if mode == .register || mode == .login { socialRow }
                         }
+                        .padding(.horizontal, Space.xl)
+                        .readableWidth(440)
                     }
-                    .transition(.blurReplace)
+                    .scrollDismissesKeyboard(.interactively)
+                    .scrollBounceBehavior(.basedOnSize)
 
-                    HStack(spacing: Space.l) {
-                        Link("Datenschutz", destination: API.baseURL.appendingPathComponent("datenschutz"))
-                        Link("Impressum", destination: API.baseURL.appendingPathComponent("impressum"))
-                        Link("Hilfe", destination: API.baseURL.appendingPathComponent("support"))
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(kit.secondaryText)
+                    bottomLinks
+                        .padding(.bottom, BleedLogo.height(for: geo.size.width) - geo.safeAreaInsets.bottom + Space.m)
                 }
-                .padding(Space.xl)
-                .readableWidth(460)
             }
-            .scrollDismissesKeyboard(.interactively)
         }
         .animation(.smooth, value: mode)
+        .animation(.smooth, value: showPasswords)
         .disabled(busy)
     }
 
     private var subtitle: String {
         switch mode {
-        case .start: return "Melde dich an, um zu chatten, zu erstellen und Aufgaben abzugeben."
-        case .login: return "Mit E-Mail und Passwort anmelden"
-        case .register: return "Neues Konto erstellen"
+        case .register: return "Erstelle dein Konto"
+        case .login: return "Willkommen zurück"
         case .verify: return "Wir haben dir einen 6-stelligen Code an \(email) geschickt."
         case .forgot: return "Wir schicken dir einen Link zum Zurücksetzen."
         }
     }
 
-    // MARK: Start
+    /// Passwortfelder erscheinen erst, wenn eine E-Mail-Adresse eingetippt ist.
+    private var showPasswords: Bool { email.contains("@") }
 
-    private var startButtons: some View {
-        GlassEffectContainer(spacing: Space.m) {
-            VStack(spacing: Space.m) {
-                Button { web(provider: "apple") } label: {
-                    Label("Mit Apple anmelden", systemImage: "apple.logo").frame(maxWidth: .infinity)
+    // MARK: Unten
+
+    private var bottomLinks: some View {
+        VStack(spacing: Space.s) {
+            switch mode {
+            case .register:
+                Button("Ich habe schon ein Konto") { switchMode(.login) }
+                    .font(.subheadline.weight(.light))
+                    .foregroundStyle(Brand.ink)
+            case .login:
+                Button("Neues Konto erstellen") { switchMode(.register) }
+                    .font(.subheadline.weight(.light))
+                    .foregroundStyle(Brand.ink)
+            case .verify, .forgot:
+                Button("Zurück") { switchMode(.login) }
+                    .font(.subheadline.weight(.light))
+                    .foregroundStyle(Brand.ink)
+            }
+            HStack(spacing: Space.l) {
+                Link("Datenschutz", destination: API.baseURL.appendingPathComponent("datenschutz"))
+                Link("Impressum", destination: API.baseURL.appendingPathComponent("impressum"))
+                Link("Hilfe", destination: API.baseURL.appendingPathComponent("support"))
+            }
+            .font(.caption2)
+            .foregroundStyle(kit.secondaryText)
+        }
+    }
+
+    private func switchMode(_ m: Mode) {
+        error = nil
+        info = nil
+        mode = m
+    }
+
+    /// Apple und Google als kleine runde Glas-Knöpfe.
+    private var socialRow: some View {
+        VStack(spacing: Space.s) {
+            HStack(spacing: Space.s) {
+                Rectangle().fill(Brand.line).frame(height: 1)
+                Text("oder weiter mit").font(.caption2).foregroundStyle(Brand.ink3).fixedSize()
+                Rectangle().fill(Brand.line).frame(height: 1)
+            }
+            GlassEffectContainer(spacing: 12) {
+                HStack(spacing: 12) {
+                    Button { web(provider: "apple") } label: {
+                        Image(systemName: "apple.logo").font(.system(size: 18, weight: .regular)).foregroundStyle(Brand.ink)
+                            .frame(width: 46, height: 46)
+                            .strawGlass(in: Circle(), interactive: true)
+                    }
+                    .accessibilityLabel("Mit Apple anmelden")
+                    Button { web(provider: "google") } label: {
+                        Text("G").font(.system(size: 19, weight: .regular, design: .rounded)).foregroundStyle(Brand.ink)
+                            .frame(width: 46, height: 46)
+                            .strawGlass(in: Circle(), interactive: true)
+                    }
+                    .accessibilityLabel("Mit Google anmelden")
                 }
-                .buttonStyle(.glassProminent)
-                .tint(.black)
-                .foregroundStyle(.white)
-                .controlSize(.large)
-
-                Button { web(provider: "google") } label: {
-                    Label("Mit Google anmelden", systemImage: "g.circle").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glass)
-                .controlSize(.large)
-
-                Button { mode = .login } label: {
-                    Label("Mit E-Mail anmelden", systemImage: "envelope").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glass)
-                .controlSize(.large)
-
-                Button("Neues Konto erstellen") { mode = .register }
-                    .font(.subheadline.weight(.ultraLight))
-                    .padding(.top, Space.s)
+                .buttonStyle(.plain)
             }
         }
+        .padding(.top, Space.s)
     }
 
     // MARK: Formulare
 
     private var loginForm: some View {
-        VStack(spacing: Space.m) {
-            field("E-Mail", text: $email, symbol: "envelope", content: .emailAddress)
+        VStack(spacing: Space.s) {
+            field("E-Mail-Adresse", text: $email, symbol: "envelope", content: .emailAddress)
+                .focused($focus, equals: .email)
             secure("Passwort", text: $password)
+                .focused($focus, equals: .password)
             primary("Anmelden") {
                 try await finish(await AuthService.shared.login(email: email.trimmed, password: password))
             }
             .disabled(email.trimmed.isEmpty || password.isEmpty)
-            HStack {
-                Button("Passwort vergessen?") { mode = .forgot }
-                Spacer()
-                Button("Zurück") { mode = .start }
-            }
-            .font(.subheadline)
+            Button("Passwort vergessen?") { switchMode(.forgot) }
+                .font(.caption)
+                .foregroundStyle(kit.secondaryText)
+                .padding(.top, 2)
         }
     }
 
     private var registerForm: some View {
-        VStack(spacing: Space.m) {
-            field("E-Mail", text: $email, symbol: "envelope", content: .emailAddress)
-            secure("Passwort (mindestens 8 Zeichen)", text: $password)
-            secure("Passwort wiederholen", text: $password2)
+        VStack(spacing: Space.s) {
+            field("E-Mail-Adresse", text: $email, symbol: "envelope", content: .emailAddress)
+                .focused($focus, equals: .email)
+            if showPasswords {
+                secure("Passwort (mindestens 8 Zeichen)", text: $password, new: true)
+                    .focused($focus, equals: .password)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                secure("Passwort wiederholen", text: $password2, new: true)
+                    .focused($focus, equals: .password2)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
             primary("Konto erstellen") {
+                guard showPasswords else { focus = .email; throw APIError(status: 0, message: "Bitte gib deine E-Mail-Adresse ein.", code: "email") }
                 guard password.count >= 8 else { throw APIError(status: 0, message: "Das Passwort braucht mindestens 8 Zeichen.", code: "pw") }
                 guard password == password2 else { throw APIError(status: 0, message: "Die Passwörter stimmen nicht überein.", code: "pw") }
                 try await AuthService.shared.register(email: email.trimmed, password: password)
                 mode = .verify
             }
-            .disabled(email.trimmed.isEmpty || password.isEmpty)
-            Button("Ich habe schon ein Konto") { mode = .login }.font(.subheadline)
         }
     }
 
@@ -141,7 +191,7 @@ struct LoginView: View {
             TextField("123456", text: $code)
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
-                .font(.system(size: 34, weight: .ultraLight, design: .monospaced))
+                .font(.system(size: 28, weight: .ultraLight, design: .monospaced))
                 .multilineTextAlignment(.center)
                 .padding(.vertical, Space.m)
                 .strawGlass(in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -168,7 +218,6 @@ struct LoginView: View {
                 info = "Falls es ein Konto mit dieser E-Mail gibt, kommt gleich ein Link. Danach meldest du dich hier wieder an."
                 mode = .login
             }
-            Button("Zurück") { mode = .login }.font(.subheadline)
         }
     }
 
@@ -176,28 +225,30 @@ struct LoginView: View {
 
     private func field(_ title: String, text: Binding<String>, symbol: String, content: UITextContentType) -> some View {
         HStack(spacing: Space.m) {
-            Image(systemName: symbol).foregroundStyle(.secondary)
+            Image(systemName: symbol).font(.footnote).foregroundStyle(Brand.ink3)
             TextField(title, text: text)
                 .textContentType(content)
                 .keyboardType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .submitLabel(.next)
         }
         .padding(.horizontal, Space.l)
-        .frame(height: 52)
+        .frame(height: 46)
         .strawGlass(in: Capsule())
     }
 
-    private func secure(_ title: String, text: Binding<String>) -> some View {
+    private func secure(_ title: String, text: Binding<String>, new: Bool = false) -> some View {
         HStack(spacing: Space.m) {
-            Image(systemName: "lock").foregroundStyle(.secondary)
-            SecureField(title, text: text).textContentType(.password)
+            Image(systemName: "lock").font(.footnote).foregroundStyle(Brand.ink3)
+            SecureField(title, text: text).textContentType(new ? .newPassword : .password)
         }
         .padding(.horizontal, Space.l)
-        .frame(height: 52)
+        .frame(height: 46)
         .strawGlass(in: Capsule())
     }
 
+    /// Hauptknopf: schwarz mit weißer Schrift (weniger Pink).
     private func primary(_ title: String, action: @escaping () async throws -> Void) -> some View {
         Button {
             Task {
@@ -207,14 +258,17 @@ struct LoginView: View {
             }
         } label: {
             HStack(spacing: 8) {
-                if busy { ProgressView().tint(kit.onAccent) }
-                Text(title)
+                if busy { ProgressView().tint(.white) }
+                Text(title).font(.body.weight(.light))
             }
+            .foregroundStyle(.white)
             .frame(maxWidth: .infinity)
+            .frame(height: 46)
+            .background(kit.action, in: Capsule())
+            .contentShape(Capsule())
         }
-        .buttonStyle(.glassProminent)
-        .tint(kit.accent)
-        .controlSize(.large)
+        .buttonStyle(.plain)
+        .padding(.top, 2)
     }
 
     private func web(provider: String) {
