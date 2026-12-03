@@ -15,7 +15,11 @@ struct ShortcutsInfoView: View {
     }
 
     private let items: [Item] = [
-        Item(symbol: "bubble.left", title: "Frag StrawMind", phrase: "„Hey Siri, frag StrawMind“", info: "Frage stellen, Antwort zurück – mit Wahl des Modells: Mini, Go, StrawMind, Pro oder Ultra. Kostet die Einheiten der Stufe."),
+        Item(symbol: "sparkles", title: "Frag StrawMind", phrase: "„Hey Siri, frag StrawMind“", info: "Frage stellen, Antwort zurück – zum Vorlesen oder Weiterverarbeiten. 8 E."),
+        Item(symbol: "hare", title: "Frag StrawMind Mini", phrase: "„Frag StrawMind Mini“", info: "Eigene Aktion: blitzschnell und sparsam. 2 E."),
+        Item(symbol: "bolt", title: "Frag StrawMind Go", phrase: "„Frag StrawMind Go“", info: "Eigene Aktion: für den Alltag. 3 E."),
+        Item(symbol: "star", title: "Frag StrawMind Pro", phrase: "„Frag StrawMind Pro“", info: "Eigene Aktion: für schwierige Fragen. 20 E, ab Plus."),
+        Item(symbol: "crown", title: "Frag StrawMind Ultra", phrase: "„Frag StrawMind Ultra“", info: "Eigene Aktion: das stärkste Modell. 35 E, ab Pro."),
         Item(symbol: "square.grid.2x2", title: "Öffne StrawMind", phrase: "„Öffne WidgetGen in StrawMind“", info: "Öffnet Chat, Agent, Apps, WidgetGen, Einstellungen oder eine Straw-App."),
         Item(symbol: "square.and.pencil", title: "Neuer Chat", phrase: "„Neuer Chat in StrawMind“", info: "Öffnet einen neuen Chat, auf Wunsch mit vorausgefülltem Text."),
         Item(symbol: "wand.and.sparkles", title: "Agent starten", phrase: "„StrawMind Agent starten“", info: "Gibt dem Agenten eine Aufgabe. Er arbeitet im Hintergrund und meldet sich."),

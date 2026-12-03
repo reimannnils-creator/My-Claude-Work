@@ -33,6 +33,7 @@ struct ChatRootView: View {
             if app.isDemo, app.demo == "chat" { selected = "c2" }
             if app.isDemo, app.demo == "chat2" { selected = "c1" }
             if app.isDemo, app.demo == "chatwidget" { selected = "c3" }
+            if app.isDemo, app.demo == "adchat" { selected = "ad" }
         }
     }
 
@@ -130,7 +131,8 @@ struct ChatWelcome: View {
 
     private var greeting: String {
         let h = Calendar.current.component(.hour, from: Date())
-        let name = app.user?.firstName ?? ""
+        // In Demo-Bildschirmen ohne Namen (für Werbe-Screenshots).
+        let name = app.isDemo ? "" : (app.user?.firstName ?? "")
         let base = h < 5 ? "Gute Nacht" : h < 11 ? "Guten Morgen" : h < 17 ? "Hallo" : h < 22 ? "Guten Abend" : "Gute Nacht"
         return name.isEmpty ? base : "\(base), \(name)"
     }

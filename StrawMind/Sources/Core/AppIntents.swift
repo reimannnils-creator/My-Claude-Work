@@ -65,6 +65,72 @@ struct AskStrawMindIntent: AppIntent {
     }
 }
 
+/// Gemeinsamer Ablauf der Modell-Aktionen.
+@MainActor
+enum AskRunner {
+    static func run(_ tier: String, _ question: String) async throws -> String {
+        let r = try await IntentAuth.call("ask", ["question": question, "tier": tier])
+        return r["answer"].string ?? "Keine Antwort."
+    }
+}
+
+// Jedes Modell als eigene Aktion in der Kurzbefehle-App (und mit eigenem Siri-Satz).
+
+struct AskMiniIntent: AppIntent {
+    static let title: LocalizedStringResource = "Frag StrawMind Mini"
+    static let description = IntentDescription("Blitzschnelle, sparsame Antwort (Gemini 3.8 Flash). 2 Einheiten.")
+    @Parameter(title: "Frage", requestValueDialog: "Was möchtest du wissen?") var question: String
+    init() {}
+    @MainActor func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let a = try await AskRunner.run("mini", question)
+        return .result(value: a, dialog: "\(a)")
+    }
+}
+
+struct AskGoIntent: AppIntent {
+    static let title: LocalizedStringResource = "Frag StrawMind Go"
+    static let description = IntentDescription("Antwort für den Alltag (GPT-6 Luna). 3 Einheiten.")
+    @Parameter(title: "Frage", requestValueDialog: "Was möchtest du wissen?") var question: String
+    init() {}
+    @MainActor func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let a = try await AskRunner.run("go", question)
+        return .result(value: a, dialog: "\(a)")
+    }
+}
+
+struct AskStandardIntent: AppIntent {
+    static let title: LocalizedStringResource = "Frag StrawMind"
+    static let description = IntentDescription("Kluge, ausgewogene Antwort (GPT-6.1 Sol). 8 Einheiten.")
+    @Parameter(title: "Frage", requestValueDialog: "Was möchtest du wissen?") var question: String
+    init() {}
+    @MainActor func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let a = try await AskRunner.run("standard", question)
+        return .result(value: a, dialog: "\(a)")
+    }
+}
+
+struct AskProIntent: AppIntent {
+    static let title: LocalizedStringResource = "Frag StrawMind Pro"
+    static let description = IntentDescription("Für schwierige Fragen (Claude Sonnet 5). 20 Einheiten, ab Plus.")
+    @Parameter(title: "Frage", requestValueDialog: "Was möchtest du wissen?") var question: String
+    init() {}
+    @MainActor func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let a = try await AskRunner.run("pro", question)
+        return .result(value: a, dialog: "\(a)")
+    }
+}
+
+struct AskUltraIntent: AppIntent {
+    static let title: LocalizedStringResource = "Frag StrawMind Ultra"
+    static let description = IntentDescription("Das stärkste Modell (Claude Opus 5.5). 35 Einheiten, ab Pro.")
+    @Parameter(title: "Frage", requestValueDialog: "Was möchtest du wissen?") var question: String
+    init() {}
+    @MainActor func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let a = try await AskRunner.run("ultra", question)
+        return .result(value: a, dialog: "\(a)")
+    }
+}
+
 /// „Agent starten“ – gibt dem Agenten eine Aufgabe; er arbeitet im Hintergrund.
 struct StartAgentIntent: AppIntent {
     static let title: LocalizedStringResource = "StrawMind-Agent starten"
@@ -127,9 +193,12 @@ struct UnitsLeftIntent: AppIntent {
 /// Vorschläge für Siri und die Kurzbefehle-App.
 struct StrawMindShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        AppShortcut(intent: AskStrawMindIntent(), phrases: ["Frag \(.applicationName)", "\(.applicationName) fragen", "Frage an \(.applicationName)"], shortTitle: "Frag StrawMind", systemImageName: "bubble.left")
+        AppShortcut(intent: AskStandardIntent(), phrases: ["Frag \(.applicationName)", "\(.applicationName) fragen", "Frage an \(.applicationName)"], shortTitle: "Frag StrawMind", systemImageName: "sparkles")
+        AppShortcut(intent: AskMiniIntent(), phrases: ["Frag \(.applicationName) Mini", "\(.applicationName) Mini fragen"], shortTitle: "StrawMind Mini", systemImageName: "hare")
+        AppShortcut(intent: AskGoIntent(), phrases: ["Frag \(.applicationName) Go", "\(.applicationName) Go fragen"], shortTitle: "StrawMind Go", systemImageName: "bolt")
+        AppShortcut(intent: AskProIntent(), phrases: ["Frag \(.applicationName) Pro", "\(.applicationName) Pro fragen"], shortTitle: "StrawMind Pro", systemImageName: "star")
+        AppShortcut(intent: AskUltraIntent(), phrases: ["Frag \(.applicationName) Ultra", "\(.applicationName) Ultra fragen"], shortTitle: "StrawMind Ultra", systemImageName: "crown")
         AppShortcut(intent: OpenStrawMindIntent(), phrases: ["Öffne \(.applicationName)", "\(.applicationName) öffnen", "Öffne \(\.$section) in \(.applicationName)"], shortTitle: "Öffne StrawMind", systemImageName: "square.grid.2x2")
-        AppShortcut(intent: NewChatIntent(), phrases: ["Neuer Chat in \(.applicationName)", "Neuer \(.applicationName) Chat"], shortTitle: "Neuer Chat", systemImageName: "square.and.pencil")
         AppShortcut(intent: StartAgentIntent(), phrases: ["Starte einen Agenten in \(.applicationName)", "\(.applicationName) Agent starten"], shortTitle: "Agent starten", systemImageName: "wand.and.sparkles")
         AppShortcut(intent: CreateImageIntent(), phrases: ["Erstelle ein Bild mit \(.applicationName)", "\(.applicationName) Bild erstellen"], shortTitle: "Bild erstellen", systemImageName: "photo")
         AppShortcut(intent: UnitsLeftIntent(), phrases: ["Wie viele Einheiten habe ich in \(.applicationName)", "\(.applicationName) Einheiten"], shortTitle: "Einheiten", systemImageName: "gauge.with.dots.needle.50percent")

@@ -46,6 +46,12 @@ enum DemoData {
         Project(id: "p2", name: "StrawMind", description: "Die App selbst", instructions: nil, color: "pink", symbol: "sparkles"),
     ]
 
+    /// Werbe-Screenshot (Demo „adchat“): genau eine Frage, kurze Antwort.
+    static let adConversation: [ChatMessage] = [
+        ChatMessage(id: "a1", role: "user", text: "Warum ist der Himmel eigentlich blau?", cards: nil, tools: nil, attachments: nil, created: ago(minutes: 1), mode: "auto"),
+        ChatMessage(id: "a2", role: "assistant", text: "Sonnenlicht trifft auf winzige Luftteilchen und wird dabei gestreut – **blaues Licht** viel stärker als rotes. Deshalb erreicht uns aus allen Richtungen vor allem Blau.", cards: nil, tools: nil, attachments: nil, created: ago(minutes: 1), mode: "auto", tier: "standard", tier_label: "StrawMind"),
+    ]
+
     /// Zweites Beispielgespräch (Demo „chat2“): Erklärung mit Formatierung und Quizfragen.
     static let conversation2: [ChatMessage] = [
         ChatMessage(id: "p1", role: "user", text: "Erklär mir in einfachen Worten, wie Photosynthese funktioniert – mit einem Beispiel aus dem Alltag.", cards: nil, tools: nil, attachments: nil, created: ago(minutes: 14), mode: "auto"),
