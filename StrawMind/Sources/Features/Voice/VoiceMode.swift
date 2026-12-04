@@ -585,7 +585,7 @@ struct VoiceModeView: View {
 }
 
 /// Der leuchtende Kreis: weiche Farbwolken aus den Markenfarben, die sich drehen und mit dem Pegel atmen.
-/// Gelb erscheint nur als helles Gelb und berührt Pink nie direkt (kein Orange).
+/// Nur Elfenbein, Lila, Rosa und Pink – kein Gelb neben Pink, damit beim Mischen kein Orange entsteht.
 struct VoiceOrb: View {
     var state: VoiceState
     var level: Double
@@ -605,7 +605,7 @@ struct VoiceOrb: View {
                 blobs.addFilter(.blur(radius: r * 0.22))
                 let speed: Double = state == .thinking ? 1.6 : (state == .speaking ? 0.9 : 0.5)
                 let colors: [Color] = muted ? [Color.gray.opacity(0.35), Color.gray.opacity(0.2), Color.white, Color.gray.opacity(0.25)]
-                    : [Brand.lightYellow, Brand.lilac, Brand.rose, Brand.magenta.opacity(0.85)]
+                    : [Brand.ivory, Brand.lilac, Brand.rose.opacity(0.85), Brand.magenta.opacity(0.6)]
                 for (i, color) in colors.enumerated() {
                     let a = t * speed + Double(i) * 1.57
                     let orbit = r * (0.30 + 0.06 * sin(t * 0.7 + Double(i)))
