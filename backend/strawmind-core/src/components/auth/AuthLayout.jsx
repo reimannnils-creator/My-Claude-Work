@@ -15,8 +15,7 @@ export function AuthLayout({ title, subtitle, footer, children }) {
       <div className="relative w-full max-w-md">
         <div className="mb-8 flex flex-col items-center text-center">
           <Logo width={150} />
-          <p className="mt-3 text-[15px] tracking-[-0.01em] text-black/60" style={{ fontWeight: 300 }}>StrawMind</p>
-          <h1 className="mt-4 text-[34px] leading-tight tracking-[-0.02em]" style={{ fontWeight: 200 }}>{title}</h1>
+          <h1 className="mt-6 text-[34px] leading-tight tracking-[-0.02em]" style={{ fontWeight: 200 }}>{title}</h1>
           {subtitle && <p className="mt-2 text-[17px] text-black/60" style={{ fontWeight: 200 }}>{subtitle}</p>}
         </div>
         <div className="rounded-[28px] bg-white p-7 shadow-[0_0_0_0.5px_rgba(0,0,0,0.08),0_12px_36px_rgba(0,0,0,0.08)]">{children}</div>
