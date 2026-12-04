@@ -15,6 +15,7 @@ struct AppsHomeView: View {
 
     static let create: [StrawApp] = [
         StrawApp(id: "widgetgen", title: "WidgetGen", symbol: "square.grid.3x3.square", info: "Eigene Widgets für Home- und Sperrbildschirm"),
+        StrawApp(id: "sound", title: "StrawSound", symbol: "music.note", info: "Echte Songs als MP3 – mit Gesang oder instrumental"),
         StrawApp(id: "presentations", title: "Präsentationen", symbol: "rectangle.on.rectangle.angled", info: "Folien vom Agenten gestalten lassen"),
         StrawApp(id: "media", title: "Medien", symbol: "photo.stack", info: "Bilder, Videos, Musik und Podcasts"),
         StrawApp(id: "myapps", title: "Meine Apps", symbol: "app.badge", info: "Von der KI gebaute Apps"),
@@ -95,6 +96,7 @@ struct AppsHomeView: View {
     private func destination(_ a: StrawApp) -> some View {
         switch a.id {
         case "widgetgen": WidgetGenHome()
+        case "sound": SoundAppView()
         case "presentations": StudioPane { PresentationsSection() }
         case "media": StudioPane { MediaSection() }
         case "myapps": StudioPane { AppsSection() }

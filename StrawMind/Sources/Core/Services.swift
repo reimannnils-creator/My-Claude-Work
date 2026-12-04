@@ -111,6 +111,7 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     func play(url: String) {
         if playingURL == url { stop(); return }
         stop()
+        MusicPlayer.shared.stop()
         guard let u = URL(string: url) else { return }
         try? AVAudioSession.sharedInstance().setCategory(.playback)
         player = AVPlayer(url: u)

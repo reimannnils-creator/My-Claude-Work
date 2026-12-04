@@ -85,6 +85,18 @@ enum DemoData {
         """, cards: nil, tools: nil, attachments: nil, created: ago(minutes: 12), mode: "auto", tier: "standard", tier_label: "StrawMind", units: 8),
     ]
 
+    /// Musik-Beispiel (Demo „chatmusic“): echter Song als MP3-Karte.
+    static var musicConversation: [ChatMessage] {
+        [
+            ChatMessage(id: "s1", role: "user", text: "Mach mir einen fröhlichen Pop-Song über den Sommer an der Elbe, mit Gesang.", cards: nil, tools: nil, attachments: nil, created: ago(minutes: 3), mode: "music"),
+            ChatMessage(id: "s2", role: "assistant", text: "Fertig – „Erdbeerlicht“ ist ein sonniger Pop-Song mit Gitarre, Synth-Bass und warmer Stimme, etwa eine Minute lang.", cards: [
+                .object(["type": .string("music"), "title": .string("Erdbeerlicht"), "url": .string(""), "style": .string("Pop, Gitarre, Synth-Bass, 112 BPM"), "mood": .string("fröhlich"),
+                         "instrumental": .bool(false), "duration": .number(60),
+                         "lyrics": .string("[Verse]\nDer Morgen malt die Straßen gelb\nich lauf barfuß durch die Welt\n\n[Chorus]\nErdbeerlicht, Erdbeerlicht\nhalt mich fest und lass mich nicht")]),
+            ], tools: [ToolUse(name: "compose_song", label: "Komponiert einen Song", ok: true)], attachments: nil, created: ago(minutes: 2), mode: "music", tier: "standard", tier_label: "StrawMind", units: 108),
+        ]
+    }
+
     /// Drittes Beispielgespräch (Demo „chatwidget“): die KI baut ein echtes Widget.
     static var conversation3: [ChatMessage] {
         [
@@ -191,7 +203,17 @@ enum DemoData {
         MediaItem(id: "md1", kind: "presentation", title: "Photosynthese", prompt: nil, url: nil, mime: nil, meta: nil, created_date: ago(minutes: 90)),
         MediaItem(id: "md2", kind: "audio", title: "Lernpodcast Latein", prompt: nil, url: nil, mime: "audio/mpeg", meta: nil, created_date: ago(minutes: 300)),
         MediaItem(id: "md3", kind: "app", title: "Vokabel-Trainer", prompt: nil, url: nil, mime: "text/html", meta: nil, created_date: ago(minutes: 60 * 27)),
-        MediaItem(id: "md4", kind: "music", title: "Sommer-Jingle", prompt: nil, url: nil, mime: nil, meta: nil, created_date: ago(minutes: 60 * 40)),
+        MediaItem(id: "md4", kind: "music", title: "Sommer-Jingle", prompt: nil, url: nil, mime: nil, meta: .object(["status": .string("done"), "style": .string("Pop"), "instrumental": .bool(true), "duration": .number(30)]), created_date: ago(minutes: 60 * 40)),
+    ]
+
+    static let music: [MediaItem] = [
+        MediaItem(id: "mu0", kind: "music", title: "Neon über der Alster", prompt: "Synthwave bei Nacht", url: nil, mime: "audio/mpeg",
+                  meta: .object(["status": .string("pending"), "style": .string("Synthwave"), "mood": .string("verträumt")]), created_date: ago(minutes: 0.5)),
+        MediaItem(id: "mu1", kind: "music", title: "Erdbeerlicht", prompt: "Sommerabend an der Elbe", url: nil, mime: "audio/mpeg",
+                  meta: .object(["status": .string("done"), "style": .string("Pop"), "mood": .string("fröhlich"), "instrumental": .bool(false), "duration": .number(60),
+                                 "lyrics": .string("[Verse]\nDer Morgen malt die Straßen gelb\nich lauf barfuß durch die Welt\n\n[Chorus]\nErdbeerlicht, Erdbeerlicht\nhalt mich fest und lass mich nicht")]), created_date: ago(minutes: 12)),
+        MediaItem(id: "mu2", kind: "music", title: "Lernmusik für Latein", prompt: "ruhige Lo-Fi-Beats zum Lernen", url: nil, mime: "audio/mpeg",
+                  meta: .object(["status": .string("done"), "style": .string("Lo-Fi"), "mood": .string("ruhig"), "instrumental": .bool(true), "duration": .number(120)]), created_date: ago(minutes: 60 * 26)),
     ]
 
     static func ago(minutes: Double) -> String { ISO.string(Date().addingTimeInterval(-minutes * 60)) }

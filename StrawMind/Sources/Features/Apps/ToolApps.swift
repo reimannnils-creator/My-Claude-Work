@@ -9,6 +9,9 @@ import UniformTypeIdentifiers
 
 struct SunAppView: View {
     @Environment(\.kit) private var kit
+    @Environment(AppModel.self) private var app
+    @State private var advice: String?
+    @State private var adviceBusy = false
     @State private var city = UserDefaults.standard.string(forKey: "sun.city") ?? "Hamburg"
     @State private var input = ""
     @State private var weather: WeatherNow?
@@ -50,6 +53,19 @@ struct SunAppView: View {
                             }
                         }
                         .strawCard()
+                        VStack(alignment: .leading, spacing: Space.s) {
+                            HStack {
+                                Label("Tipp für heute", systemImage: "sparkles").font(.headline.weight(.thin))
+                                Spacer()
+                                if adviceBusy { ProgressView() } else {
+                                    Button(advice == nil ? "Fragen · 2 E" : "Neu") { Task { await askAdvice(w) } }
+                                        .buttonStyle(.glass)
+                                }
+                            }
+                            if let advice { Text(advice).font(.callout).foregroundStyle(Brand.ink2) }
+                            else { Text("Die KI sagt dir, was du anziehen solltest und wann es draußen am schönsten ist.").font(.caption).foregroundStyle(Brand.ink3) }
+                        }
+                        .strawCard()
                     } else if let error {
                         Banner(kind: .error, text: error)
                     } else {
@@ -74,7 +90,17 @@ struct SunAppView: View {
 
     private func load() async {
         error = nil
+        advice = nil
         do { weather = try await WeatherService.load(city: city) } catch { self.error = error.localizedDescription }
+    }
+
+    private func askAdvice(_ w: WeatherNow) async {
+        adviceBusy = true
+        defer { adviceBusy = false }
+        let days = w.daily.prefix(2).map { "\($0.date): \(Int($0.min.rounded()))–\(Int($0.max.rounded())) °C, \(WeatherService.text($0.code))" }.joined(separator: "; ")
+        let text = "Ort: \(w.place). Jetzt: \(Int(w.temperature.rounded())) °C, \(WeatherService.text(w.code)), Wind \(Int(w.wind.rounded())) km/h. Vorhersage: \(days)."
+        do { advice = try await Assist.run(app: "sun", task: "advice", text: text, demo: app.isDemo)["text"].string }
+        catch { self.error = error.localizedDescription }
     }
 
     private func useLocation() async {
@@ -263,12 +289,21 @@ struct CanvasRepresentable: UIViewRepresentable {
 
 struct ConverterAppView: View {
     @Environment(\.kit) private var kit
+    @Environment(AppModel.self) private var app
     @State private var items: [PhotosPickerItem] = []
     @State private var images: [UIImage] = []
     @State private var format = "pdf"
-    @State private var output: URL?
+    @State private var maxSide = 0
+    @State private var quality = 0.85
+    @State private var outputs: [URL] = []
     @State private var pdfImport = false
+    @State private var mergeImport = false
+    @State private var pdfScale = 2.0
+    @State private var busy = false
     @State private var error: String?
+    @State private var info: String?
+
+    private let sizes: [(Int, String)] = [(0, "Original"), (3000, "3000 px"), (2048, "2048 px"), (1024, "1024 px"), (512, "512 px")]
 
     var body: some View {
         ZStack {
@@ -277,33 +312,80 @@ struct ConverterAppView: View {
                 VStack(alignment: .leading, spacing: Space.l) {
                     VStack(alignment: .leading, spacing: Space.m) {
                         Label("Bilder umwandeln", systemImage: "photo.on.rectangle.angled").font(.headline.weight(.thin))
-                        PhotosPicker(selection: $items, maxSelectionCount: 30, matching: .images) {
+                        PhotosPicker(selection: $items, maxSelectionCount: 50, matching: .images) {
                             Label(images.isEmpty ? "Bilder auswählen" : "\(images.count) Bilder ausgewählt", systemImage: "plus")
                         }
                         .buttonStyle(.glass)
+                        if !images.isEmpty {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 6) {
+                                    ForEach(Array(images.enumerated()), id: \.offset) { _, img in
+                                        Image(uiImage: img).resizable().scaledToFill().frame(width: 54, height: 54)
+                                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    }
+                                }
+                            }
+                        }
                         Picker("Ziel", selection: $format) {
                             Text("PDF").tag("pdf"); Text("JPEG").tag("jpg"); Text("PNG").tag("png"); Text("HEIC").tag("heic")
                         }
                         .pickerStyle(.segmented)
-                        Button("Umwandeln") { convert() }.buttonStyle(.glassProminent).tint(kit.accent).disabled(images.isEmpty)
+                        Picker("Größe (lange Seite)", selection: $maxSide) {
+                            ForEach(sizes, id: \.0) { Text($0.1).tag($0.0) }
+                        }
+                        if format == "jpg" || format == "heic" || format == "pdf" {
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack { Text("Qualität"); Spacer(); Text("\(Int(quality * 100)) %").monospacedDigit().foregroundStyle(Brand.ink2) }.font(.subheadline)
+                                Slider(value: $quality, in: 0.3...1, step: 0.05).tint(kit.accent)
+                            }
+                        }
+                        Button { Task { await convert() } } label: {
+                            HStack {
+                                if busy { ProgressView().tint(kit.onAccent) }
+                                Text(format == "pdf" ? "Als ein PDF speichern" : "Alle \(images.count) umwandeln")
+                            }
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.glassProminent).tint(kit.accent).disabled(images.isEmpty || busy)
                     }
                     .strawCard()
 
                     VStack(alignment: .leading, spacing: Space.m) {
-                        Label("PDF in Bilder zerlegen", systemImage: "doc.on.doc").font(.headline.weight(.thin))
-                        Button("PDF wählen") { pdfImport = true }.buttonStyle(.glass)
+                        Label("PDF-Werkzeuge", systemImage: "doc.on.doc").font(.headline.weight(.thin))
+                        HStack {
+                            Text("Bildschärfe").font(.subheadline)
+                            Picker("Bildschärfe", selection: $pdfScale) { Text("1×").tag(1.0); Text("2×").tag(2.0); Text("3×").tag(3.0) }.pickerStyle(.segmented)
+                        }
+                        HStack(spacing: Space.m) {
+                            Button { pdfImport = true } label: { Label("Seiten als Bilder", systemImage: "rectangle.split.3x1") }.buttonStyle(.glass)
+                            Button { mergeImport = true } label: { Label("PDFs zusammenfügen", systemImage: "doc.on.doc.fill") }.buttonStyle(.glass)
+                        }
                     }
                     .strawCard()
 
                     if let error { Banner(kind: .error, text: error) }
-                    if let output {
-                        HStack {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Brand.hotPink)
-                            Text(output.lastPathComponent).lineLimit(1)
-                            Spacer()
-                            ShareLink(item: output) { Label("Teilen", systemImage: "square.and.arrow.up") }
+                    if let info { Banner(kind: .success, text: info) }
+                    if !outputs.isEmpty {
+                        VStack(alignment: .leading, spacing: Space.s) {
+                            HStack {
+                                SectionLabel(text: "Ergebnis · \(outputs.count) \(outputs.count == 1 ? "Datei" : "Dateien")")
+                                Spacer()
+                                ShareLink(items: outputs) { Label("Alle teilen", systemImage: "square.and.arrow.up") }
+                                Button { Task { await saveToCloud() } } label: { Image(systemName: "icloud.and.arrow.up") }
+                                    .accessibilityLabel("In StrawCloud sichern")
+                                    .disabled(busy)
+                            }
+                            ForEach(outputs, id: \.self) { u in
+                                HStack {
+                                    Image(systemName: FileKind.symbol(for: u.lastPathComponent)).foregroundStyle(kit.accent)
+                                    Text(u.lastPathComponent).lineLimit(1)
+                                    Spacer()
+                                    Text(FileKind.size(Self.size(u))).font(.caption).foregroundStyle(Brand.ink3)
+                                    ShareLink(item: u) { Image(systemName: "square.and.arrow.up") }
+                                }
+                                .strawCard(padding: 12)
+                            }
                         }
-                        .strawCard(padding: 12)
                     }
                 }
                 .padding(Space.l)
@@ -320,37 +402,106 @@ struct ConverterAppView: View {
         .fileImporter(isPresented: $pdfImport, allowedContentTypes: [.pdf]) { r in
             if case .success(let url) = r { splitPDF(url) }
         }
+        .fileImporter(isPresented: $mergeImport, allowedContentTypes: [.pdf], allowsMultipleSelection: true) { r in
+            if case .success(let urls) = r { mergePDFs(urls) }
+        }
     }
 
-    private func convert() {
-        error = nil
-        let dir = FileManager.default.temporaryDirectory
+    private static func size(_ u: URL) -> Int? { (try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize }
+
+    private func outDir() -> URL {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("Converter-\(Int(Date().timeIntervalSince1970))", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    /// Verkleinert auf die lange Seite (0 = Original) und rendert neu (entfernt dabei auch die Drehung aus EXIF).
+    private func resized(_ img: UIImage) -> UIImage {
+        let side = max(img.size.width, img.size.height)
+        let target = maxSide > 0 && side > CGFloat(maxSide) ? CGFloat(maxSide) / side : 1
+        let size = CGSize(width: (img.size.width * target).rounded(), height: (img.size.height * target).rounded())
+        let f = UIGraphicsImageRendererFormat.default()
+        f.scale = 1
+        f.opaque = format == "jpg" || format == "pdf"
+        return UIGraphicsImageRenderer(size: size, format: f).image { _ in img.draw(in: CGRect(origin: .zero, size: size)) }
+    }
+
+    private func convert() async {
+        error = nil; info = nil; busy = true
+        defer { busy = false }
+        let dir = outDir()
+        let stamp = Int(Date().timeIntervalSince1970)
         if format == "pdf" {
             let doc = PDFDocument()
-            for (i, img) in images.enumerated() { if let p = PDFPage(image: img) { doc.insert(p, at: i) } }
-            let url = dir.appendingPathComponent("StrawMind-\(Int(Date().timeIntervalSince1970)).pdf")
-            output = doc.write(to: url) ? url : nil
-            if output == nil { error = "PDF konnte nicht erstellt werden." }
+            for (i, img) in images.enumerated() {
+                let small = resized(img)
+                guard let jpg = small.jpegData(compressionQuality: quality), let compact = UIImage(data: jpg), let p = PDFPage(image: compact) else { continue }
+                doc.insert(p, at: i)
+            }
+            let url = dir.appendingPathComponent("StrawMind-\(stamp).pdf")
+            if doc.write(to: url) { outputs = [url]; info = "PDF mit \(doc.pageCount) Seiten erstellt." } else { error = "PDF konnte nicht erstellt werden." }
             return
         }
-        // Mehrere Bilder: erstes Bild teilen, alle als ZIP wäre die Erweiterung
-        guard let img = images.first else { return }
-        let url = dir.appendingPathComponent("Bild-\(Int(Date().timeIntervalSince1970)).\(format)")
-        let data: Data?
-        switch format {
-        case "png": data = img.pngData()
-        case "heic": data = img.heicData()
-        default: data = img.jpegData(compressionQuality: 0.9)
+        var out: [URL] = []
+        for (i, img) in images.enumerated() {
+            let small = resized(img)
+            let data: Data?
+            switch format {
+            case "png": data = small.pngData()
+            case "heic": data = small.heicData()
+            default: data = small.jpegData(compressionQuality: quality)
+            }
+            let url = dir.appendingPathComponent(String(format: "Bild-%02d.%@", i + 1, format))
+            if let data, (try? data.write(to: url)) != nil { out.append(url) }
+            await Task.yield()
         }
-        if let data, (try? data.write(to: url)) != nil { output = url } else { error = "Umwandeln fehlgeschlagen." }
+        outputs = out
+        if out.count == images.count { info = "\(out.count) Bilder umgewandelt." } else { error = "\(images.count - out.count) Bilder konnten nicht umgewandelt werden." }
     }
 
     private func splitPDF(_ url: URL) {
+        error = nil; info = nil
         let ok = url.startAccessingSecurityScopedResource()
         defer { if ok { url.stopAccessingSecurityScopedResource() } }
-        guard let doc = PDFDocument(url: url), doc.pageCount > 0, let page = doc.page(at: 0) else { error = "PDF konnte nicht gelesen werden."; return }
-        let img = page.thumbnail(of: CGSize(width: 1600, height: 2200), for: .mediaBox)
-        let out = FileManager.default.temporaryDirectory.appendingPathComponent("Seite-1.png")
-        if let d = img.pngData(), (try? d.write(to: out)) != nil { output = out }
+        guard let doc = PDFDocument(url: url), doc.pageCount > 0 else { error = "PDF konnte nicht gelesen werden."; return }
+        let dir = outDir()
+        var out: [URL] = []
+        for i in 0..<min(doc.pageCount, 200) {
+            guard let page = doc.page(at: i) else { continue }
+            let box = page.bounds(for: .mediaBox)
+            let img = page.thumbnail(of: CGSize(width: box.width * pdfScale, height: box.height * pdfScale), for: .mediaBox)
+            let file = dir.appendingPathComponent(String(format: "Seite-%03d.png", i + 1))
+            if let d = img.pngData(), (try? d.write(to: file)) != nil { out.append(file) }
+        }
+        outputs = out
+        info = "\(out.count) von \(doc.pageCount) Seiten als Bilder gespeichert."
+    }
+
+    private func mergePDFs(_ urls: [URL]) {
+        error = nil; info = nil
+        let merged = PDFDocument()
+        for u in urls {
+            let ok = u.startAccessingSecurityScopedResource()
+            defer { if ok { u.stopAccessingSecurityScopedResource() } }
+            guard let doc = PDFDocument(url: u) else { continue }
+            for i in 0..<doc.pageCount { if let p = doc.page(at: i) { merged.insert(p, at: merged.pageCount) } }
+        }
+        guard merged.pageCount > 0 else { error = "Keine lesbaren PDFs gewählt."; return }
+        let out = outDir().appendingPathComponent("Zusammengefügt.pdf")
+        if merged.write(to: out) { outputs = [out]; info = "\(urls.count) PDFs mit zusammen \(merged.pageCount) Seiten zusammengefügt." } else { error = "PDF konnte nicht gespeichert werden." }
+    }
+
+    private func saveToCloud() async {
+        guard !app.isDemo else { info = "Demo: In StrawCloud gesichert."; return }
+        busy = true
+        defer { busy = false }
+        var saved = 0
+        for u in outputs {
+            guard let d = try? Data(contentsOf: u) else { continue }
+            let mime = UTType(filenameExtension: u.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+            do { _ = try await API.shared.upload(d, name: u.lastPathComponent, mime: mime, save: true, folder: "Converter"); saved += 1 }
+            catch { self.error = error.localizedDescription; break }
+        }
+        if saved > 0 { info = "\(saved) \(saved == 1 ? "Datei" : "Dateien") in StrawCloud (Ordner Converter) gesichert." }
     }
 }

@@ -86,6 +86,10 @@ final class ChatModel {
             messages = DemoData.conversation3
             title = "Sommerferien-Widget"
         }
+        if demo && chatId == "cm" {
+            messages = DemoData.musicConversation
+            title = "Song für den Sommer"
+        }
         if demo && chatId == "c1" {
             messages = DemoData.conversation2
             title = "Photosynthese einfach erklärt"

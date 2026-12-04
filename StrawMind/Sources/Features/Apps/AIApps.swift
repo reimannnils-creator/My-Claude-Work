@@ -58,7 +58,7 @@ struct TournamentAppView: View {
                         SectionLabel(text: "Rangliste (ELO)")
                         Chart(ratings) { r in
                             BarMark(x: .value("ELO", r.elo ?? 1000), y: .value("Modell", r.model))
-                                .foregroundStyle(kit.gradient)
+                                .foregroundStyle(LinearGradient(colors: [Brand.gold, Brand.orange, Brand.magenta], startPoint: .leading, endPoint: .trailing))
                                 .annotation(position: .trailing) { Text("\(Int(r.elo ?? 1000))").font(.caption2) }
                         }
                         .frame(height: CGFloat(ratings.count) * 36 + 20)
@@ -315,10 +315,17 @@ struct SurveyEditor: View {
     @State private var title = ""
     @State private var questions: [SurveyQuestion] = [SurveyQuestion(id: "q1", text: "", type: "single", options: ["", ""])]
     @State private var error: String?
+    @State private var topic = ""
+    @State private var aiBusy = false
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    AssistPromptBar(placeholder: "Thema, z. B. „Klassenfahrt 2027“ – die KI schlägt Fragen vor", text: $topic, busy: aiBusy) { Task { await suggest() } }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                } footer: { Text("KI-Helfer · 2 Einheiten. Du kannst danach alles ändern.") }
                 TextField("Titel der Umfrage", text: $title)
                 ForEach($questions) { $q in
                     Section {
@@ -354,6 +361,24 @@ struct SurveyEditor: View {
                 }
             }
         }
+    }
+
+    private func suggest() async {
+        guard !topic.trimmed.isEmpty else { return }
+        aiBusy = true
+        error = nil
+        defer { aiBusy = false }
+        do {
+            let d = try await Assist.run(app: "surveys", task: "questions", text: topic.trimmed, demo: app.isDemo)["data"]
+            let qs = d["questions"].array.enumerated().compactMap { i, q -> SurveyQuestion? in
+                guard let text = q["text"].string, !text.isEmpty else { return nil }
+                let type = ["single", "multi", "text"].contains(q["type"].string ?? "") ? q["type"].string! : "single"
+                return SurveyQuestion(id: "q\(i + 1)", text: text, type: type, options: type == "text" ? [] : q["options"].array.compactMap(\.string))
+            }
+            if !qs.isEmpty { questions = qs }
+            if title.trimmed.isEmpty { title = d["title"].string ?? topic.trimmed }
+            topic = ""
+        } catch { self.error = error.localizedDescription }
     }
 }
 

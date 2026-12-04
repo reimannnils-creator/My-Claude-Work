@@ -14,6 +14,7 @@ struct ResultCard: View {
         case "video": VideoCard(card: card)
         case "audio", "podcast": AudioCard(card: card)
         case "song": SongCard(card: card)
+        case "music": MusicCard(card: card)
         case "file": FileCard(card: card)
         case "model3d": FileCard(card: card.merged(["name": card["name"]]))
         case "qr": QRCard(card: card)

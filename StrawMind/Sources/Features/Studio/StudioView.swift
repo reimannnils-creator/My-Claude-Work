@@ -218,16 +218,26 @@ struct MediaSection: View {
     @State private var items: [MediaItem] = []
     @State private var filter = "alle"
     @State private var openImage: MediaItem?
+    @State private var query = ""
 
     private let filters: [(String, String)] = [("alle", "Alle"), ("image", "Bilder"), ("video", "Videos"), ("audio", "Sprache"), ("music", "Musik"), ("podcast", "Podcasts"), ("app", "Apps"), ("file", "Dateien")]
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.l) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(Brand.ink3)
+                TextField("Medien durchsuchen", text: $query).textInputAutocapitalization(.never)
+                if !query.isEmpty { Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Brand.ink3) }.buttonStyle(.plain) }
+            }
+            .padding(.horizontal, 14)
+            .frame(height: Pad.s(42))
+            .strawGlass(in: Capsule())
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(filters, id: \.0) { f in
+                        let count = f.0 == "alle" ? items.count : items.filter { $0.kind == f.0 }.count
                         Button { withAnimation(.snappy) { filter = f.0 } } label: {
-                            Text(f.1).font(.subheadline.weight(.thin)).padding(.horizontal, 12).padding(.vertical, 7)
+                            Text(count > 0 ? "\(f.1) \(count)" : f.1).font(.subheadline.weight(.thin)).padding(.horizontal, 12).padding(.vertical, 7)
                                 .foregroundStyle(filter == f.0 ? kit.onAccent : .primary)
                                 .background(filter == f.0 ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.fill), in: Capsule())
                         }
@@ -235,12 +245,17 @@ struct MediaSection: View {
                     }
                 }
             }
-            let shown = items.filter { filter == "alle" || $0.kind == filter }
+            let shown = items.filter { (filter == "alle" || $0.kind == filter) && (query.isEmpty || ($0.title ?? "").localizedCaseInsensitiveContains(query) || ($0.prompt ?? "").localizedCaseInsensitiveContains(query)) }
             if shown.isEmpty {
                 EmptyStateView(symbol: "photo.stack", title: "Noch nichts hier", text: "Bilder, Videos, Audio und Apps aus deinen Chats landen automatisch im Studio.")
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: Space.m)], spacing: Space.m) {
-                    ForEach(shown) { m in MediaTile(item: m) }
+                    ForEach(shown) { m in
+                        MediaTile(item: m) {
+                            items.removeAll { $0.id == m.id }
+                            if !app.isDemo { Task { _ = try? await API.shared.call("media/delete", ["id": m.id]) } }
+                        }
+                    }
                 }
             }
         }
@@ -254,6 +269,7 @@ struct MediaSection: View {
 struct MediaTile: View {
     @Environment(\.kit) private var kit
     var item: MediaItem
+    var onDelete: (() -> Void)? = nil
     @State private var open = false
 
     var body: some View {
@@ -274,7 +290,11 @@ struct MediaTile: View {
             }
         }
         .buttonStyle(.plain)
-        .sheet(isPresented: $open) { MediaDetail(item: item).environment(\.kit, kit) }
+        .sheet(isPresented: $open) { MediaDetail(item: item, onDelete: onDelete).environment(\.kit, kit) }
+        .contextMenu {
+            if let s = item.url, let u = URL(string: s), !s.isEmpty { ShareLink(item: u) { Label("Teilen", systemImage: "square.and.arrow.up") } }
+            if let onDelete { Button(role: .destructive, action: onDelete) { Label("Löschen", systemImage: "trash") } }
+        }
     }
 
     private var symbol: String {
@@ -293,7 +313,7 @@ struct MediaTile: View {
         switch item.kind {
         case "video": return [Brand.hotPink, Brand.berry]
         case "audio": return [Brand.candy, Brand.fuchsia]
-        case "music": return [Brand.rose, Brand.deepPink]
+        case "music": return [Brand.gold, Brand.orange]
         case "podcast": return [Brand.candy, Brand.rose]
         case "app": return [Brand.rose, Brand.deepPink]
         case "presentation": return [Brand.rose, Brand.hotPink]
@@ -305,6 +325,8 @@ struct MediaTile: View {
 struct MediaDetail: View {
     @Environment(\.dismiss) private var dismiss
     var item: MediaItem
+    var onDelete: (() -> Void)? = nil
+    @State private var confirm = false
 
     var body: some View {
         NavigationStack {
@@ -313,7 +335,8 @@ struct MediaDetail: View {
                     switch item.kind {
                     case "image": RemoteImage(url: item.url, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     case "video": VideoCard(card: .object(["title": .string(item.title ?? ""), "url": .string(item.url ?? "")]))
-                    case "audio", "podcast", "music": AudioCard(card: .object(["title": .string(item.title ?? ""), "url": .string(item.url ?? ""), "type": .string(item.kind ?? "audio")]))
+                    case "music": MusicCard(item: item)
+                    case "audio", "podcast": AudioCard(card: .object(["title": .string(item.title ?? ""), "url": .string(item.url ?? ""), "type": .string(item.kind ?? "audio")]))
                     case "app": AppCard(card: .object(["title": .string(item.title ?? ""), "url": .string(item.url ?? "")]))
                     default: SimpleCard(symbol: "doc", title: item.title ?? "Datei", text: item.kind ?? "")
                     }
@@ -331,6 +354,12 @@ struct MediaDetail: View {
                 if let s = item.url, let u = URL(string: s) {
                     ToolbarItem(placement: .primaryAction) { ShareLink(item: u) { Image(systemName: "square.and.arrow.up") } }
                 }
+                if onDelete != nil {
+                    ToolbarItem(placement: .destructiveAction) { Button(role: .destructive) { confirm = true } label: { Image(systemName: "trash") } }
+                }
+            }
+            .confirmationDialog("Medium löschen?", isPresented: $confirm, titleVisibility: .visible) {
+                Button("Löschen", role: .destructive) { onDelete?(); dismiss() }
             }
         }
     }

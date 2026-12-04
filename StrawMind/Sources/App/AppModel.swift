@@ -211,6 +211,9 @@ final class AppModel {
             tab = .apps
             openAppId = "widgetgen"
         case "settings": tab = .settings
+        case let d? where d.hasPrefix("app-"):
+            tab = .apps
+            openAppId = String(d.dropFirst(4))
         default: tab = .chat
         }
         if demo == "agentdetail" { openAgentId = DemoData.tasks.first?.id }
@@ -220,6 +223,7 @@ final class AppModel {
         case "chat2": chatId = "c1"
         case "chatwidget": chatId = "c3"
         case "adchat": chatId = "ad"
+        case "chatmusic": chatId = "cm"
         default: break
         }
     }

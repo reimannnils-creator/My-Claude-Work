@@ -1,6 +1,7 @@
 import SwiftUI
 import QuickLook
 import UniformTypeIdentifiers
+import Charts
 
 // MARK: - StrawNotes
 
@@ -10,11 +11,31 @@ struct NotesAppView: View {
     @State private var notes: [Note] = []
     @State private var editing: Note?
     @State private var query = ""
+    @State private var tag: String?
+
+    private var allTags: [String] { Array(Set(notes.flatMap { $0.tags ?? [] })).sorted() }
 
     var body: some View {
         ZStack {
             StyleBackground()
             ScrollView {
+                if !allTags.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach([nil] + allTags.map { Optional($0) }, id: \.self) { t in
+                                Button { withAnimation(.snappy) { tag = t } } label: {
+                                    Text(t.map { "#\($0)" } ?? "Alle").font(.subheadline.weight(.thin))
+                                        .padding(.horizontal, 12).padding(.vertical, 7)
+                                        .foregroundStyle(tag == t ? kit.onAccent : Brand.ink)
+                                        .background(tag == t ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.fill), in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.horizontal, Space.l)
+                    }
+                    .padding(.top, Space.s)
+                }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: Space.m)], spacing: Space.m) {
                     ForEach(shown) { n in
                         Button { editing = n } label: {
@@ -52,7 +73,7 @@ struct NotesAppView: View {
     }
 
     private var shown: [Note] {
-        notes.filter { query.isEmpty || ($0.title ?? "").localizedCaseInsensitiveContains(query) || ($0.body ?? "").localizedCaseInsensitiveContains(query) }
+        notes.filter { (tag == nil || ($0.tags ?? []).contains(tag!)) && (query.isEmpty || ($0.title ?? "").localizedCaseInsensitiveContains(query) || ($0.body ?? "").localizedCaseInsensitiveContains(query) || ($0.tags ?? []).contains { $0.localizedCaseInsensitiveContains(query) }) }
             .sorted { ($0.pinned == true ? 1 : 0, $0.updated_date ?? "") > ($1.pinned == true ? 1 : 0, $1.updated_date ?? "") }
     }
 
@@ -78,6 +99,9 @@ struct NoteEditor: View {
     @State var note: Note
     var onSave: () async -> Void
     @State private var tagText = ""
+    @State private var aiBusy = false
+    @State private var undo: Note?
+    @State private var aiError: String?
 
     var body: some View {
         NavigationStack {
@@ -85,6 +109,10 @@ struct NoteEditor: View {
                 TextField("Titel", text: Binding(get: { note.title ?? "" }, set: { note.title = $0 })).font(.headline.weight(.thin))
                 TextField("Notiz", text: Binding(get: { note.body ?? "" }, set: { note.body = $0 }), axis: .vertical).lineLimit(8...40)
                 TextField("Tags (mit Komma getrennt)", text: $tagText)
+                if let aiError { Banner(kind: .error, text: aiError) }
+                if let undo {
+                    Button { note = undo; self.undo = nil } label: { Label("KI-Änderung rückgängig", systemImage: "arrow.uturn.backward") }
+                }
                 Toggle("Anheften", isOn: Binding(get: { note.pinned ?? false }, set: { note.pinned = $0 }))
                 Picker("Farbe", selection: Binding(get: { note.color ?? "yellow" }, set: { note.color = $0 })) {
                     Text("Gelb").tag("yellow"); Text("Hellgelb").tag("green"); Text("Rosa").tag("pink"); Text("Flieder").tag("blue"); Text("Pink").tag("purple")
@@ -99,6 +127,10 @@ struct NoteEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
+                ToolbarItem(placement: .primaryAction) {
+                    AssistMenu(actions: Assist.notes, busy: aiBusy) { a in Task { await assist(a) } }
+                        .disabled((note.body ?? "").trimmed.isEmpty)
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Sichern") {
                         Task {
@@ -117,6 +149,25 @@ struct NoteEditor: View {
         }
         .onAppear { tagText = (note.tags ?? []).joined(separator: ", ") }
     }
+
+    private func assist(_ a: Assist.Action) async {
+        aiBusy = true
+        aiError = nil
+        defer { aiBusy = false }
+        let source = [note.title ?? "", note.body ?? ""].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        do {
+            let r = try await Assist.run(app: "notes", task: a.task, text: source, demo: app.isDemo)
+            guard let out = r["text"].string, !out.isEmpty else { return }
+            undo = note
+            let body = note.body ?? ""
+            switch a.task {
+            case "improve": note.body = out
+            case "title": note.title = out.replacingOccurrences(of: "\"", with: "")
+            case "continue": note.body = body + (body.hasSuffix("\n") ? "" : "\n") + out
+            default: note.body = body + "\n\n" + out
+            }
+        } catch { aiError = error.localizedDescription }
+    }
 }
 
 // MARK: - StrawDate
@@ -131,12 +182,18 @@ struct DateAppView: View {
     @State private var time = Date()
     @State private var allDay = false
     @State private var remind = true
+    @State private var note = ""
+    @State private var aiText = ""
+    @State private var aiBusy = false
+    @State private var aiError: String?
 
     var body: some View {
         ZStack {
             StyleBackground()
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.l) {
+                    AssistPromptBar(placeholder: "Termin in eigenen Worten, z. B. „Morgen 15 Uhr Zahnarzt“", text: $aiText, busy: aiBusy) { Task { await parse() } }
+                    if let aiError { Banner(kind: .error, text: aiError) }
                     DatePicker("Tag", selection: $day, displayedComponents: .date)
                         .datePickerStyle(.graphical)
                         .tint(kit.accent)
@@ -159,6 +216,28 @@ struct DateAppView: View {
                             Button(role: .destructive) { Task { _ = try? await API.shared.call("events/delete", ["id": e.id]); await load() } } label: { Label("Löschen", systemImage: "trash") }
                         }
                     }
+                    let upcoming = events.filter { $0.date > key(day) }.sorted { ($0.date, $0.time ?? "") < ($1.date, $1.time ?? "") }.prefix(5)
+                    if !upcoming.isEmpty {
+                        SectionLabel(text: "Danach")
+                        ForEach(Array(upcoming)) { e in
+                            Button { day = parseDay(e.date) ?? day } label: {
+                                HStack(spacing: Space.m) {
+                                    VStack(spacing: 0) {
+                                        Text(parseDay(e.date)?.formatted(.dateTime.day()) ?? "").font(.title3.weight(.thin))
+                                        Text(parseDay(e.date)?.formatted(.dateTime.month(.abbreviated)) ?? "").font(.caption2).foregroundStyle(Brand.ink3)
+                                    }
+                                    .frame(width: 44)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(e.title).font(.subheadline)
+                                        Text(e.all_day == true || (e.time ?? "").isEmpty ? "Ganztägig" : "\(e.time ?? "") Uhr").font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            .strawCard(padding: 10)
+                        }
+                    }
                 }
                 .padding(Space.l)
                 .readableWidth(640)
@@ -169,8 +248,10 @@ struct DateAppView: View {
             NavigationStack {
                 Form {
                     TextField("Titel", text: $title)
+                    DatePicker("Tag", selection: $day, displayedComponents: .date)
                     Toggle("Ganztägig", isOn: $allDay)
                     if !allDay { DatePicker("Uhrzeit", selection: $time, displayedComponents: .hourAndMinute) }
+                    TextField("Notiz (optional)", text: $note)
                     Toggle("Erinnern (Mitteilung)", isOn: $remind)
                 }
                 .navigationTitle("Neuer Termin")
@@ -179,13 +260,40 @@ struct DateAppView: View {
                     ToolbarItem(placement: .confirmationAction) { Button("Sichern") { Task { await add() } }.disabled(title.trimmed.isEmpty) }
                 }
             }
-            .presentationDetents([.medium])
+            .presentationDetents([.medium, .large])
         }
         .task { await load() }
     }
 
     private func key(_ d: Date) -> String {
         let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; return f.string(from: d)
+    }
+
+    private func parseDay(_ s: String) -> Date? {
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"; return f.date(from: s)
+    }
+
+    /// KI-Helfer: Termin aus freiem Text lesen, dann zur Kontrolle im Formular öffnen.
+    private func parse() async {
+        let text = aiText.trimmed
+        guard !text.isEmpty else { return }
+        aiBusy = true
+        aiError = nil
+        defer { aiBusy = false }
+        do {
+            let d = try await Assist.run(app: "date", task: "parse", text: text, demo: app.isDemo)["data"]
+            title = d["title"].string ?? text
+            if let ds = d["date"].string, let date = parseDay(ds) { day = date }
+            if let ts = d["time"].string, ts.count >= 4 {
+                let parts = ts.split(separator: ":").compactMap { Int($0) }
+                if parts.count == 2, let t = Calendar.current.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: day) { time = t; allDay = false }
+            } else {
+                allDay = true
+            }
+            note = d["note"].string ?? ""
+            aiText = ""
+            adding = true
+        } catch { aiError = error.localizedDescription }
     }
 
     private func load() async {
@@ -199,6 +307,7 @@ struct DateAppView: View {
         let tf = DateFormatter(); tf.dateFormat = "HH:mm"
         var body: [String: Any] = ["title": title.trimmed, "date": key(day)]
         if !allDay { body["time"] = tf.string(from: time) }
+        if !note.trimmed.isEmpty { body["note"] = note.trimmed }
         if !app.isDemo { _ = try? await API.shared.call("events/save", body) }
         if remind {
             let cal = Calendar.current
@@ -210,6 +319,7 @@ struct DateAppView: View {
             }
         }
         title = ""
+        note = ""
         adding = false
         await load()
     }
@@ -227,6 +337,19 @@ struct CloudAppView: View {
     @State private var preview: URL?
     @State private var busy = false
     @State private var error: String?
+    @State private var query = ""
+    @State private var folder: String?
+    @State private var sort = "neu"
+
+    private var folders: [String] { Array(Set(files.compactMap { $0.folder }.filter { !$0.isEmpty })).sorted() }
+    private var shown: [CloudFile] {
+        let f = files.filter { (folder == nil || $0.folder == folder) && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
+        switch sort {
+        case "name": return f.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        case "groesse": return f.sorted { ($0.size ?? 0) > ($1.size ?? 0) }
+        default: return f.sorted { ($0.created_date ?? "") > ($1.created_date ?? "") }
+        }
+    }
 
     var body: some View {
         ZStack {
@@ -244,9 +367,29 @@ struct CloudAppView: View {
                     }
                 }
                 if let error { Section { Banner(kind: .error, text: error) } }
-                Section("Dateien") {
-                    if files.isEmpty { Text("Noch keine Dateien.").foregroundStyle(.secondary) }
-                    ForEach(files) { f in
+                if !folders.isEmpty {
+                    Section {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach([nil] + folders.map { Optional($0) }, id: \.self) { f in
+                                    Button { withAnimation(.snappy) { folder = f } } label: {
+                                        Label(f ?? "Alle", systemImage: f == nil ? "tray.full" : "folder")
+                                            .font(.subheadline.weight(.thin))
+                                            .padding(.horizontal, 12).padding(.vertical, 7)
+                                            .foregroundStyle(folder == f ? kit.onAccent : Brand.ink)
+                                            .background(folder == f ? AnyShapeStyle(kit.gradient) : AnyShapeStyle(Brand.fill), in: Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                    }
+                }
+                Section("Dateien · \(shown.count)") {
+                    if shown.isEmpty { Text(files.isEmpty ? "Noch keine Dateien." : "Keine Treffer.").foregroundStyle(.secondary) }
+                    ForEach(shown) { f in
                         Button { Task { await open(f) } } label: {
                             HStack(spacing: Space.m) {
                                 Image(systemName: FileKind.symbol(for: f.name)).foregroundStyle(kit.accent).frame(width: 26)
@@ -265,7 +408,19 @@ struct CloudAppView: View {
             }
             .scrollContentBackground(.hidden)
         }
-        .toolbar { ToolbarItem(placement: .primaryAction) { Button { importing = true } label: { Image(systemName: "plus") } } }
+        .searchable(text: $query, prompt: "Dateien durchsuchen")
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Menu {
+                    Picker("Sortieren", selection: $sort) {
+                        Label("Neueste zuerst", systemImage: "clock").tag("neu")
+                        Label("Name", systemImage: "textformat").tag("name")
+                        Label("Größe", systemImage: "arrow.up.arrow.down").tag("groesse")
+                    }
+                } label: { Image(systemName: "arrow.up.arrow.down") }
+                Button { importing = true } label: { Image(systemName: "plus") }
+            }
+        }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { r in
             guard case .success(let urls) = r else { return }
             Task { for u in urls { await upload(u) }; await load() }
@@ -314,9 +469,18 @@ struct DocsAppView: View {
     @AppStorage("docs.name") private var name = "Dokument"
     @State private var preview = false
     @State private var saved: String?
+    @State private var aiBusy = false
+    @State private var undo: String?
+    @State private var aiError: String?
+    @State private var showWrite = false
+    @State private var writePrompt = ""
+    @State private var renaming = false
+
+    private var words: Int { text.split { $0.isWhitespace || $0.isNewline }.count }
 
     var body: some View {
         VStack(spacing: 0) {
+            if let aiError { Banner(kind: .error, text: aiError).padding(.horizontal, Space.l).onTapGesture { self.aiError = nil } }
             if preview {
                 ScrollView { MarkdownView(text: text).padding(Space.l).readableWidth() }
             } else {
@@ -336,6 +500,12 @@ struct DocsAppView: View {
                             .buttonStyle(.glass)
                     }
                     Spacer()
+                    if let undo {
+                        Button { text = undo; self.undo = nil } label: { Image(systemName: "arrow.uturn.backward") }
+                            .buttonStyle(.glass)
+                            .accessibilityLabel("KI-Änderung rückgängig")
+                    }
+                    Text("\(words) Wörter").font(.caption.monospacedDigit()).foregroundStyle(Brand.ink3)
                     Toggle(isOn: $preview) { Image(systemName: "eye") }.toggleStyle(.button).buttonStyle(.glass)
                 }
                 .padding(.horizontal, Space.l)
@@ -353,14 +523,52 @@ struct DocsAppView: View {
                         saved = "In StrawCloud gesichert"
                     }
                 } label: { Image(systemName: "icloud.and.arrow.up") }
-                Button {
-                    app.pendingPrompt = "Überarbeite meinen Text sprachlich und gib ihn als Word-Datei zurück:\n\n\(text)"
-                    app.tab = .chat
-                } label: { Image(systemName: "wand.and.stars") }
-                .accessibilityLabel("Mit KI überarbeiten")
+                Menu {
+                    Section("KI-Helfer · 2 Einheiten") {
+                        ForEach(Assist.docs) { a in
+                            Button { Task { await assist(a.task, text) } } label: { Label(a.title, systemImage: a.symbol) }
+                        }
+                        Button { showWrite = true } label: { Label("Neuen Text schreiben lassen …", systemImage: "square.and.pencil") }
+                    }
+                    Section {
+                        Button { renaming = true } label: { Label("Umbenennen", systemImage: "pencil") }
+                        Button {
+                            app.pendingPrompt = "Überarbeite meinen Text sprachlich und gib ihn als Word-Datei zurück:\n\n\(text)"
+                            app.tab = .chat
+                        } label: { Label("Im Chat als Word-Datei", systemImage: "bubble.left.and.text.bubble.right") }
+                    }
+                } label: {
+                    if aiBusy { ProgressView() } else { Image(systemName: "sparkles") }
+                }
+                .disabled(aiBusy)
+                .accessibilityLabel("KI-Helfer")
             }
         }
         .overlay(alignment: .top) { if let saved { Banner(kind: .success, text: saved).padding().onTapGesture { self.saved = nil } } }
+        .alert("Text schreiben lassen", isPresented: $showWrite) {
+            TextField("Worüber? z. B. Einladung zum Sommerfest", text: $writePrompt)
+            Button("Abbrechen", role: .cancel) {}
+            Button("Schreiben") { Task { await assist("write", writePrompt); writePrompt = "" } }
+        } message: { Text("Der Text ersetzt den aktuellen Inhalt (rückgängig möglich).") }
+        .alert("Dokument umbenennen", isPresented: $renaming) {
+            TextField("Name", text: $name)
+            Button("OK") {}
+        }
+    }
+
+    private func assist(_ task: String, _ input: String) async {
+        guard !input.trimmed.isEmpty else { return }
+        aiBusy = true
+        aiError = nil
+        defer { aiBusy = false }
+        do {
+            let r = try await Assist.run(app: "docs", task: task, text: input, demo: app.isDemo)
+            if let out = r["text"].string, !out.isEmpty {
+                undo = text
+                text = out
+                preview = false
+            }
+        } catch { aiError = error.localizedDescription }
     }
 }
 
@@ -368,10 +576,19 @@ struct DocsAppView: View {
 
 struct SheetsAppView: View {
     @Environment(\.kit) private var kit
+    @Environment(AppModel.self) private var app
     @AppStorage("sheets.data") private var stored = ""
     @State private var cells: [String: String] = [:]
     @State private var selected: String?
     @State private var edit = ""
+    @State private var aiBusy = false
+    @State private var aiError: String?
+    @State private var undo: [String: String]?
+    @State private var askTable = false
+    @State private var askFormula = false
+    @State private var aiPrompt = ""
+    @State private var showChart = false
+    @State private var importing = false
     private let cols = (0..<10).map { String(UnicodeScalar(65 + $0)!) }
     private let rows = Array(1...30)
 
@@ -386,6 +603,15 @@ struct SheetsAppView: View {
                 Button("OK", action: commit).buttonStyle(.glassProminent).tint(kit.accent)
             }
             .padding(Space.m)
+            if let aiError { Banner(kind: .error, text: aiError).padding(.horizontal, Space.m).onTapGesture { self.aiError = nil } }
+            if let undo {
+                HStack {
+                    Text("Tabelle von der KI eingefügt.").font(.caption).foregroundStyle(Brand.ink3)
+                    Spacer()
+                    Button("Rückgängig") { cells = undo; self.undo = nil; save() }.font(.caption)
+                }
+                .padding(.horizontal, Space.l)
+            }
             ScrollView([.horizontal, .vertical]) {
                 Grid(horizontalSpacing: 0, verticalSpacing: 0) {
                     GridRow {
@@ -414,13 +640,119 @@ struct SheetsAppView: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                if let file = FileLoader.writeTemp(csv(), name: "Tabelle.csv") {
-                    ShareLink(item: file) { Image(systemName: "square.and.arrow.up") }
-                }
-                Button(role: .destructive) { cells = [:]; save() } label: { Image(systemName: "trash") }
+                Menu {
+                    Section("KI-Helfer · 2 Einheiten") {
+                        Button { aiPrompt = ""; askTable = true } label: { Label("Tabelle aus Beschreibung …", systemImage: "tablecells.badge.ellipsis") }
+                        Button { aiPrompt = ""; askFormula = true } label: { Label("Formel für \(selected ?? "Zelle") …", systemImage: "function") }
+                            .disabled(selected == nil)
+                    }
+                } label: { if aiBusy { ProgressView() } else { Image(systemName: "sparkles") } }
+                .disabled(aiBusy)
+                Button { showChart = true } label: { Image(systemName: "chart.bar.xaxis") }
+                    .accessibilityLabel("Diagramm")
+                Menu {
+                    if let file = FileLoader.writeTemp(csv(), name: "Tabelle.csv") {
+                        ShareLink(item: file) { Label("Als CSV teilen", systemImage: "square.and.arrow.up") }
+                    }
+                    Button { importing = true } label: { Label("CSV importieren", systemImage: "square.and.arrow.down") }
+                    Button(role: .destructive) { undo = cells; cells = [:]; save() } label: { Label("Alles leeren", systemImage: "trash") }
+                } label: { Image(systemName: "ellipsis.circle") }
             }
         }
+        .alert("Tabelle beschreiben", isPresented: $askTable) {
+            TextField("z. B. Haushaltsbuch Jan–März mit Summe", text: $aiPrompt)
+            Button("Abbrechen", role: .cancel) {}
+            Button("Erstellen") { Task { await makeTable() } }
+        } message: { Text("Die KI füllt die Tabelle neu (rückgängig möglich).") }
+        .alert("Formel für \(selected ?? "")", isPresented: $askFormula) {
+            TextField("z. B. Durchschnitt von Spalte B", text: $aiPrompt)
+            Button("Abbrechen", role: .cancel) {}
+            Button("Vorschlagen") { Task { await makeFormula() } }
+        }
+        .sheet(isPresented: $showChart) { SheetChartView(series: chartSeries()).environment(\.kit, kit) }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.commaSeparatedText, .plainText, .text]) { r in
+            guard case .success(let url) = r else { return }
+            importCSV(url)
+        }
         .onAppear { cells = (try? JSONDecoder().decode([String: String].self, from: Data(stored.utf8))) ?? [:] }
+    }
+
+    private func tableText() -> String {
+        rows.compactMap { r in
+            let vals = cols.map { cells["\($0)\(r)"] ?? "" }
+            return vals.allSatisfy(\.isEmpty) ? nil : "Zeile \(r): " + zip(cols, vals).filter { !$0.1.isEmpty }.map { "\($0.0)\(r)=\($0.1)" }.joined(separator: ", ")
+        }.joined(separator: "\n")
+    }
+
+    private func makeTable() async {
+        let prompt = aiPrompt.trimmed
+        guard !prompt.isEmpty else { return }
+        aiBusy = true; aiError = nil
+        defer { aiBusy = false }
+        do {
+            let r = try await Assist.run(app: "sheets", task: "table", text: prompt, demo: app.isDemo)
+            let grid = r["data"]["rows"].array
+            guard !grid.isEmpty else { aiError = "Die KI hat keine Tabelle geliefert."; return }
+            undo = cells
+            var next: [String: String] = [:]
+            for (ri, row) in grid.prefix(rows.count).enumerated() {
+                for (ci, v) in row.array.prefix(cols.count).enumerated() {
+                    let val = v.string ?? v.double.map { $0 == $0.rounded() ? String(Int($0)) : String($0) } ?? ""
+                    if !val.isEmpty { next["\(cols[ci])\(ri + 1)"] = val }
+                }
+            }
+            cells = next
+            save()
+        } catch { aiError = error.localizedDescription }
+    }
+
+    private func makeFormula() async {
+        guard let target = selected, !aiPrompt.trimmed.isEmpty else { return }
+        aiBusy = true; aiError = nil
+        defer { aiBusy = false }
+        do {
+            let text = "Tabelle:\n\(tableText())\n\nZielzelle: \(target)\nAufgabe: \(aiPrompt.trimmed)\nTrenne mehrere Argumente mit Semikolon."
+            let r = try await Assist.run(app: "sheets", task: "formula", text: text, demo: app.isDemo)
+            if let f = r["data"]["formula"].string, f.hasPrefix("=") {
+                edit = f
+                cells[target] = f
+                save()
+            } else {
+                aiError = "Keine Formel erhalten."
+            }
+        } catch { aiError = error.localizedDescription }
+    }
+
+    private func importCSV(_ url: URL) {
+        let ok = url.startAccessingSecurityScopedResource()
+        defer { if ok { url.stopAccessingSecurityScopedResource() } }
+        guard let raw = try? String(contentsOf: url, encoding: .utf8) else { aiError = "Datei konnte nicht gelesen werden."; return }
+        let sep: Character = raw.contains(";") ? ";" : (raw.contains("\t") ? "\t" : ",")
+        undo = cells
+        var next: [String: String] = [:]
+        for (ri, line) in raw.split(whereSeparator: \.isNewline).prefix(rows.count).enumerated() {
+            for (ci, v) in line.split(separator: sep, omittingEmptySubsequences: false).prefix(cols.count).enumerated() {
+                let val = v.trimmingCharacters(in: CharacterSet(charactersIn: "\" "))
+                if !val.isEmpty { next["\(cols[ci])\(ri + 1)"] = val }
+            }
+        }
+        cells = next
+        save()
+    }
+
+    /// Zahlen-Spalten (Kopf in Zeile 1) gegen die Beschriftung in Spalte A.
+    private func chartSeries() -> [SheetChartView.Point] {
+        var out: [SheetChartView.Point] = []
+        for c in cols.dropFirst() {
+            let header = display("\(c)1")
+            for r in rows.dropFirst() {
+                let label = display("A\(r)")
+                guard !label.isEmpty, let v = Double(display("\(c)\(r)").replacingOccurrences(of: ",", with: ".")) else { continue }
+                if label.lowercased().hasPrefix("summe") || label.lowercased().hasPrefix("gesamt") { continue }
+                out.append(.init(label: label, series: header.isEmpty ? c : header, value: v, order: r))
+            }
+        }
+        return out
     }
 
     private func commit() {
@@ -446,6 +778,54 @@ struct SheetsAppView: View {
         rows.map { r in cols.map { c in display("\(c)\(r)").replacingOccurrences(of: ";", with: ",") }.joined(separator: ";") }
             .filter { !$0.replacingOccurrences(of: ";", with: "").isEmpty }
             .joined(separator: "\n")
+    }
+}
+
+/// Diagramm aus der Tabelle (Balken oder Linie, Farben aus dem Logo).
+struct SheetChartView: View {
+    struct Point: Identifiable, Hashable {
+        var label: String
+        var series: String
+        var value: Double
+        var order: Int
+        var id: String { "\(series)-\(order)" }
+    }
+    @Environment(\.dismiss) private var dismiss
+    var series: [Point]
+    @State private var line = false
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: Space.l) {
+                if series.isEmpty {
+                    EmptyStateView(symbol: "chart.bar", title: "Keine Zahlen", text: "Schreibe Beschriftungen in Spalte A und Zahlen in die Spalten daneben, Überschriften in Zeile 1.")
+                } else {
+                    Picker("Art", selection: $line) { Text("Balken").tag(false); Text("Linie").tag(true) }.pickerStyle(.segmented)
+                    Chart(series) { p in
+                        if line {
+                            LineMark(x: .value("Zeile", p.label), y: .value("Wert", p.value))
+                                .foregroundStyle(by: .value("Reihe", p.series))
+                                .interpolationMethod(.catmullRom)
+                            PointMark(x: .value("Zeile", p.label), y: .value("Wert", p.value))
+                                .foregroundStyle(by: .value("Reihe", p.series))
+                        } else {
+                            BarMark(x: .value("Zeile", p.label), y: .value("Wert", p.value))
+                                .foregroundStyle(by: .value("Reihe", p.series))
+                                .position(by: .value("Reihe", p.series))
+                                .cornerRadius(4)
+                        }
+                    }
+                    .chartForegroundStyleScale(range: Brand.chartColors)
+                    .frame(minHeight: 280)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(Space.l)
+            .navigationTitle("Diagramm")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 
