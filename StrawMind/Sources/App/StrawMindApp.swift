@@ -223,6 +223,7 @@ struct MainTabs: View {
         .sheet(isPresented: $app.showPaywall) {
             PaywallView()
                 .environment(\.kit, kit)
+                .presentationSizing(.page)
         }
         .fullScreenCover(isPresented: $app.showVoice) {
             VoiceModeView(model: VoiceSession.chatModel(for: app))
@@ -234,6 +235,11 @@ struct MainTabs: View {
             if new == .background, !app.activeAgents.isEmpty { AgentWatcher.scheduleRefresh() }
         }
         .task {
+            // Demo „paywall“: das Abo-Blatt erst nach dem ersten Bild öffnen (beim Start wird es sonst verschluckt).
+            if app.demo == "paywall" {
+                try? await Task.sleep(for: .milliseconds(800))
+                app.showPaywall = true
+            }
             // Laufende Agenten im Blick behalten, solange die App offen ist.
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(20))

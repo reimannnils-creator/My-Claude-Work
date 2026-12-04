@@ -585,7 +585,7 @@ struct VoiceModeView: View {
 }
 
 /// Der leuchtende Kreis: weiche Farbwolken aus den Markenfarben, die sich drehen und mit dem Pegel atmen.
-/// Nur Elfenbein, Lila, Rosa und Pink – kein Gelb neben Pink, damit beim Mischen kein Orange entsteht.
+/// Nur Hellrosa, Lila, Rosa und Pink – kein Gelb oder Elfenbein neben Pink, damit beim Mischen kein Orange entsteht.
 struct VoiceOrb: View {
     var state: VoiceState
     var level: Double
@@ -605,7 +605,7 @@ struct VoiceOrb: View {
                 blobs.addFilter(.blur(radius: r * 0.22))
                 let speed: Double = state == .thinking ? 1.6 : (state == .speaking ? 0.9 : 0.5)
                 let colors: [Color] = muted ? [Color.gray.opacity(0.35), Color.gray.opacity(0.2), Color.white, Color.gray.opacity(0.25)]
-                    : [Brand.ivory, Brand.lilac, Brand.rose.opacity(0.85), Brand.magenta.opacity(0.6)]
+                    : [Brand.blush, Brand.lilac, Brand.rose.opacity(0.85), Brand.magenta.opacity(0.6)]
                 for (i, color) in colors.enumerated() {
                     let a = t * speed + Double(i) * 1.57
                     let orbit = r * (0.30 + 0.06 * sin(t * 0.7 + Double(i)))
@@ -613,9 +613,8 @@ struct VoiceOrb: View {
                     let br = r * (0.52 + 0.10 * sin(t * 1.3 + Double(i) * 2))
                     blobs.fill(Path(ellipseIn: CGRect(x: p.x - br, y: p.y - br, width: br * 2, height: br * 2)), with: .color(color))
                 }
-                // Glanz oben links (wie Glas)
-                ctx.fill(Path(ellipseIn: CGRect(x: c.x - r * 0.62, y: c.y - r * 0.80, width: r * 0.9, height: r * 0.55)),
-                         with: .radialGradient(Gradient(colors: [Color.white.opacity(0.55), Color.white.opacity(0)]), center: CGPoint(x: c.x - r * 0.2, y: c.y - r * 0.55), startRadius: 0, endRadius: r * 0.5))
+                // Glanz oben links (wie Glas): weicher Verlauf ohne harte Kante
+                ctx.fill(Path(rect), with: .radialGradient(Gradient(colors: [Color.white.opacity(0.5), Color.white.opacity(0)]), center: CGPoint(x: c.x - r * 0.25, y: c.y - r * 0.45), startRadius: 0, endRadius: r * 0.6))
             }
         }
         .overlay(Circle().strokeBorder(Color.white.opacity(0.8), lineWidth: 1.5))

@@ -215,7 +215,6 @@ final class AppModel {
         }
         if demo == "agentdetail" { openAgentId = DemoData.tasks.first?.id }
         if demo == "chatimage" { pendingMode = "image" }
-        if demo == "paywall" { showPaywall = true }
         switch demo {
         case "chat": chatId = "c2"
         case "chat2": chatId = "c1"

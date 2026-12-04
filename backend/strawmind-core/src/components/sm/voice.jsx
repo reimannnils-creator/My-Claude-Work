@@ -250,7 +250,7 @@ export function VoiceMode({ session, tier, setTier, onClose, demoState = null })
   );
 }
 
-/** Leuchtender Kreis aus weichen Farbwolken (Elfenbein, Lila, Rosa, Pink – kein Gelb neben Pink), atmet mit dem Pegel. */
+/** Leuchtender Kreis aus weichen Farbwolken (Hellrosa, Lila, Rosa, Pink – kein Gelb oder Elfenbein neben Pink), atmet mit dem Pegel. */
 function Orb({ state, level, media, onTap }) {
   const cv = useRef(null);
   const wrap = useRef(null);
@@ -274,7 +274,7 @@ function Orb({ state, level, media, onTap }) {
       g.addColorStop(0, "#FFFDD5"); g.addColorStop(1, muted ? "#EDEDED" : "#FFC3E7");
       ctx.fillStyle = g; ctx.fillRect(0, 0, d, d);
       const speed = s === "thinking" ? 1.6 : s === "speaking" ? 0.9 : 0.5;
-      const cols = muted ? ["rgba(150,150,150,.35)", "rgba(200,200,200,.4)", "rgba(255,255,255,.7)", "rgba(170,170,170,.3)"] : ["rgba(255,253,213,.95)", "rgba(255,178,238,.9)", "rgba(255,105,197,.75)", "rgba(255,0,158,.55)"];
+      const cols = muted ? ["rgba(150,150,150,.35)", "rgba(200,200,200,.4)", "rgba(255,255,255,.7)", "rgba(170,170,170,.3)"] : ["rgba(255,195,231,.95)", "rgba(255,178,238,.9)", "rgba(255,105,197,.75)", "rgba(255,0,158,.55)"];
       cols.forEach((col, i) => {
         const a = (reduce ? 0 : t) * speed + i * 1.57;
         const orbit = r * (0.3 + 0.06 * Math.sin(t * 0.7 + i));
