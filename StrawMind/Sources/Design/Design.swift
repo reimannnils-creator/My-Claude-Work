@@ -35,23 +35,32 @@ enum Brand {
     static let line = Color.black.opacity(0.08)
     static let fill = Color.black.opacity(0.045)
 
-    /// Logo-Verlauf: Gelb über Elfenbein und Hellrosa nach Pink (kein Orange in der Mitte).
-    static let logoColors: [Color] = [yellow, ivory, blush, magenta]
+    // Warme Töne aus dem Original-Logo. Nur für Grafiken: Logo, Diagramme, Kacheln, Musik-Wellen –
+    // nie als Textfarbe und nie im Schein (Glow).
+    static let gold = Color(hex: 0xFFDA40)
+    static let orange = Color(hex: 0xFF9B31)
+    static let apricot = Color(hex: 0xFFE486)
+    static let peach = Color(hex: 0xFFB5A4)
+
+    /// Logo-Verlauf wie im Original: Gelb über Gold, Pfirsich und Rosa nach Pink.
+    static let logoColors: [Color] = [yellow, gold, peach, rose, magenta]
+    /// Diagrammfarben (Orange erlaubt).
+    static let chartColors: [Color] = [magenta, orange, gold, rose, berry, peach]
     /// Pinker Verlauf für Abzeichen (weiße Schrift gut lesbar).
     static let pinkColors: [Color] = [hotPink, magenta]
     /// Gelber Verlauf (nur Hellgelb).
     static let warmColors: [Color] = [lemon, lightYellow]
 
-    /// Kachel-Stile der Apps: abwechselnd Hellgelb, Hellrosa und Pink – Gelb und Pink werden nie gemischt.
+    /// Kachel-Stile der Apps: Hellgelb, Rosa, Pink und – wie im Logo – auch Gold und Orange.
     static let tiles: [TileStyle] = [
         TileStyle(colors: [lemon, lightYellow], symbol: ink),
         TileStyle(colors: [ivory, blush], symbol: berry),
         TileStyle(colors: [rose, magenta], symbol: .white),
-        TileStyle(colors: [lightYellow, ivory], symbol: ink),
+        TileStyle(colors: [gold, orange], symbol: .white),
         TileStyle(colors: [blush, lilac], symbol: berry),
         TileStyle(colors: [yellowLight, lemon], symbol: ink),
         TileStyle(colors: [candy, fuchsia], symbol: .white),
-        TileStyle(colors: [ivory, lightYellow], symbol: magenta),
+        TileStyle(colors: [apricot, peach], symbol: berry),
     ]
 }
 

@@ -4,6 +4,7 @@ import { checkLimit, record, requireFeature, unitCost } from "@/lib/server/plans
 import { WIDGET_GUIDE, normalizeSpec, saveWidget } from "@/lib/server/widgets.server";
 import { uploadPrivate, uploadPublic, markdownToDocx, rowsToXlsx, csvToRows, markdownTableToRows, markdownToHtml, mimeOf, extOf } from "@/lib/server/files.server";
 import { complete, parseArgs } from "@/lib/server/llm.server";
+import { generateMusic } from "@/lib/server/music.server";
 
 const S = (description, extra = {}) => ({ type: "string", description, ...extra });
 const N = (description, extra = {}) => ({ type: "number", description, ...extra });
@@ -191,31 +192,22 @@ export const TOOLS = {
   },
 
   compose_song: {
-    scope: ["chat"],
+    scope: ["chat", "agent"],
     label: "Komponiert einen Song",
-    description: "Komponiert einen kurzen Song: Melodie (Noten C3–E5 mit Länge in Schlägen) und Tempo, dazu gesprochener/gesungener Text. Die App spielt die Melodie mit einem Synthesizer zur Stimme.",
+    description: "Erzeugt einen echten Song als MP3 (Google Lyria): mit Gesang oder instrumental, 15–180 Sekunden. Beschreibe in style Genre, Instrumente, Tempo und Stimme (z. B. „Lo-Fi Hip-Hop, weiches Piano, 80 BPM, warme Frauenstimme“). Für Gesang schreibe lyrics in der Sprache des Nutzers, gegliedert mit [Verse], [Chorus] und optional [Bridge]; ohne lyrics schreibt StrawMind selbst einen Text. Dauert etwa eine Minute und kostet Einheiten.",
     parameters: obj({
       title: S("Songtitel"),
-      bpm: N("Tempo 60–140"),
-      notes: { type: "array", description: "Melodie, 16–48 Noten", items: obj({ note: S("Note, z. B. C4, F#4, Bb3 oder R für Pause"), beats: N("Länge in Schlägen, z. B. 0.5, 1, 2") }, ["note", "beats"]) },
-      lyrics: S("Songtext mit Strophe und Refrain"),
-      mood: S("Stimmung", { enum: ["happy", "sad", "epic", "calm"] }),
-    }, ["title", "bpm", "notes", "lyrics"]),
+      style: S("Genre, Instrumente, Tempo, Stimme"),
+      mood: S("Stimmung, z. B. fröhlich, ruhig, traurig, episch, verträumt"),
+      prompt: S("Thema oder Idee des Songs in einem Satz"),
+      lyrics: S("Songtext mit [Verse]/[Chorus] – leer lassen bei instrumental"),
+      instrumental: { type: "boolean", description: "true = ohne Gesang" },
+      duration: N("Länge in Sekunden, 15–180 (Standard 60)"),
+    }, ["title", "style"]),
     async run(a, t) {
-      requireFeature(t.ctx, "music", "Musik");
-      const units = unitCost(t.ctx, "music");
-      const d = await checkLimit(t.ctx, "music", units);
-      await record(t.ctx, "music", units, { ref: clip(a.title, 60) }, d);
-      const bpm = Math.min(140, Math.max(60, Number(a.bpm) || 90));
-      const notes = (a.notes || []).slice(0, 64).map((n) => ({ note: str(n.note, 4), beats: Math.min(4, Math.max(0.25, Number(n.beats) || 1)) }));
-      let url = null;
-      try {
-        const res = await t.ctx.sr.integrations.Core.GenerateSpeech({ text: str(a.lyrics, 2000), voice: a.mood === "epic" ? "storm" : "honey" });
-        url = res.url;
-      } catch { /* Melodie reicht notfalls */ }
-      const m = await saveMedia(t, "music", { title: a.title, prompt: clip(a.lyrics, 300), url: url || "", meta: { bpm, notes, mood: a.mood || "happy", lyrics: str(a.lyrics, 3000) } });
-      card(t, { type: "song", title: a.title, bpm, notes, lyrics: str(a.lyrics, 3000), mood: a.mood || "happy", voice_url: url, media_id: m?.id });
-      return { content: `Song „${a.title}“ erstellt (${notes.length} Noten, ${bpm} BPM).` };
+      const r = await generateMusic(t.ctx, a, { chatId: t.chatId || "", taskId: t.task?.id || "" });
+      card(t, { type: "music", url: r.url, title: r.title, style: r.style, mood: r.mood, lyrics: r.lyrics, instrumental: r.instrumental, duration: r.duration, media_id: r.media_id, units: r.units });
+      return { content: `Song „${r.title}“ erstellt (${r.instrumental ? "instrumental" : "mit Gesang"}, etwa ${r.duration} Sekunden): ${r.url}` };
     },
   },
 

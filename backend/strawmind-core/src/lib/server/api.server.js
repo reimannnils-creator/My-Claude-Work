@@ -10,9 +10,22 @@ import { designWidget, saveWidget, WIDGET_SIZES } from "@/lib/server/widgets.ser
 import { verifyJws, PRODUCTS, accountToken } from "@/lib/server/storekit.server";
 import { adminAction } from "@/lib/server/admin.server";
 import { refreshDoc } from "@/lib/server/cron.server";
+import { startMusic, maxMusicSeconds, MUSIC_STYLES, MUSIC_MOODS } from "@/lib/server/music.server";
+import { runAssist, ASSIST_TASKS } from "@/lib/server/assist.server";
 
 const LIST_FIELDS = (items, fields) => items.map((x) => Object.fromEntries(fields.map((f) => [f, x[f] ?? null])));
 const owns = (ctx, rec) => rec && (rec.owner_id === ctx.user.id || rec.created_by_id === ctx.user.id);
+
+/// Ein Song, der nach 6 Minuten noch „pending“ ist, gilt als fehlgeschlagen (Hintergrundlauf abgebrochen).
+async function expireMusic(ctx, m) {
+  const meta = m.meta || {};
+  if (meta.status !== "pending") return m;
+  const age = Date.now() - new Date(meta.started_at || m.created_date).getTime();
+  if (age < 6 * 60000) return m;
+  const next = { ...meta, status: "failed", error: "Die Erzeugung wurde abgebrochen. Es wurden keine Einheiten berechnet." };
+  await ctx.sr.entities.Media.update(m.id, { meta: next }).catch(() => {});
+  return { ...m, meta: next };
+}
 
 async function getOwned(ctx, entity, id) {
   const rec = await ctx.sr.entities[entity].get(id).catch(() => null);
@@ -755,6 +768,30 @@ async function route(ctx, a, b, request, origin) {
       const media = await sr.entities.Media.create({ kind: "image", owner_id: uid, title: clip(prompt, 60), prompt, url: res.url, mime: "image/png", meta: { aspect_ratio: ratio, source: "kurzbefehl" } }).catch(() => null);
       return { url: res.url, media_id: media?.id || null, units };
     }
+
+    // ---------------- StrawSound: Musik (Google Lyria über das Base44-KI-Gateway) ----------------
+    case "music/options": {
+      const allowed = ctx.unlimited || !!ctx.limits.music;
+      return { allowed, units: unitCost(ctx, "music"), max_seconds: allowed ? maxMusicSeconds(ctx) : 0, styles: MUSIC_STYLES, moods: MUSIC_MOODS, kids: !!ctx.user.kids_mode };
+    }
+    case "music/create": {
+      const r = await startMusic(ctx, b, (work) => { try { waitUntil(work); } catch { /* lokal */ } });
+      return { item: r.media, units: r.units };
+    }
+    case "music/status": {
+      const m = await getOwned(ctx, "Media", str(b.id, 40));
+      return { item: await expireMusic(ctx, m) };
+    }
+    case "music/list": {
+      const items = await ownedList(ctx, "Media", { kind: "music" }, "-created_date", int(b.limit, 60, 1, 200));
+      return { items: await Promise.all(items.map((m) => expireMusic(ctx, m))) };
+    }
+
+    // ---------------- KI-Helfer in den Apps ----------------
+    case "apps/assist_tasks":
+      return { tasks: ASSIST_TASKS, units: unitCost(ctx, "assist") };
+    case "apps/assist":
+      return await runAssist(ctx, b);
 
     default:
       throw new ApiError(404, `Unbekannte Aktion: ${a}`, "unknown_action");

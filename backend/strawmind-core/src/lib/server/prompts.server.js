@@ -69,10 +69,10 @@ Werkzeuge
 - Rufe speak mit diesem Text auf. Antworte danach nur mit einem kurzen Satz.`,
 
   music: `Modus: Musik
-- Komponiere mit compose_song eine Melodie: 16–48 Noten zwischen C3 und E5, Tempo 60–140 BPM.
-- Fröhlich = Dur, 100–130 BPM; traurig = Moll, 60–80 BPM; episch = tiefe Lage, Wiederholungen, 70–90 BPM.
-- Schreibe einen Songtext mit Strophe und sich wiederholendem Refrain, passend zur Melodie.
-- Erkläre danach in 2–4 Sätzen Tonart, Tempo und Aufbau.`,
+- Erzeuge mit compose_song einen echten Song (MP3). Wähle einen passenden Titel und beschreibe in style Genre, Instrumente, Tempo und Stimme.
+- Für Gesang schreibe einen kurzen Songtext in der Sprache des Nutzers mit [Verse], [Chorus], [Verse], [Chorus] – singbare, gereimte Zeilen. Wünscht der Nutzer Musik ohne Gesang, setze instrumental.
+- Standardlänge 60 Sekunden, länger nur auf Wunsch (höchstens 180).
+- Antworte danach in 1–2 Sätzen: was du erstellt hast. Den Songtext nicht wiederholen, er steht in der Karte.`,
 
   podcast: `Modus: Podcast
 - Schreibe ein gesprochenes Skript: Begrüßung, Thema in einem Satz, 3–5 Abschnitte mit Übergängen, kurze Zusammenfassung, Verabschiedung. Standard etwa 3 Minuten (rund 450 Wörter).

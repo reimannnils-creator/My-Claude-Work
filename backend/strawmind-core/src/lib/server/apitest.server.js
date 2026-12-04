@@ -118,6 +118,22 @@ export async function apiSelfTest(routeContext, origin) {
     r = await call("ratings");
     check("ratings", Array.isArray(r.json?.items), JSON.stringify(r.json));
 
+    // Musik und KI-Helfer: nur Prüfungen ohne Erzeugung (keine Songs, keine Modellaufrufe).
+    r = await call("music/options");
+    check("music/options", r.status === 200 && r.json?.allowed && r.json?.units >= 1 && r.json?.max_seconds === 180 && r.json?.styles?.length >= 6, JSON.stringify(r.json)?.slice(0, 200));
+    r = await call("music/create", { prompt: "", style: "", lyrics: "" });
+    check("music/create ohne Beschreibung → 400/412", [400, 412].includes(r.status), JSON.stringify(r.json)?.slice(0, 200));
+    r = await call("music/list", { limit: 5 });
+    check("music/list", Array.isArray(r.json?.items), JSON.stringify(r.json)?.slice(0, 200));
+    r = await call("units/costs");
+    check("units/costs enthält Song und KI-Helfer", r.json?.rows?.some((x) => /Song/.test(x.label) && x.units >= 50) && r.json?.rows?.some((x) => /KI-Helfer/.test(x.label)), JSON.stringify(r.json?.rows)?.slice(0, 300));
+    r = await call("apps/assist_tasks");
+    check("apps/assist_tasks", r.json?.tasks?.notes?.includes("summarize") && r.json?.tasks?.docs?.includes("improve") && r.json?.tasks?.sheets?.includes("table") && r.json?.tasks?.date?.includes("parse"), JSON.stringify(r.json)?.slice(0, 200));
+    r = await call("apps/assist", { app: "notes", task: "gibt-es-nicht", text: "x" });
+    check("apps/assist: unbekannte Aufgabe → 400", r.status === 400, JSON.stringify(r.json)?.slice(0, 200));
+    r = await call("apps/assist", { app: "notes", task: "summarize", text: "" });
+    check("apps/assist: leerer Text → 400/412", [400, 412].includes(r.status), JSON.stringify(r.json)?.slice(0, 200));
+
     r = await call("code/redeem", { code: "GIBT-ES-NICHT" });
     check("code/redeem: unbekannter Code → 404", r.status === 404, r.status);
     r = await call("store/verify", { jws: "a.b.c" });

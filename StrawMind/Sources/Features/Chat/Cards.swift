@@ -359,7 +359,7 @@ struct ChartCard: View {
                         .foregroundStyle(by: .value("Reihe", p.series))
                 }
             }
-            .chartForegroundStyleScale(range: [Brand.magenta, Brand.yellow, Brand.rose, Brand.berry, Brand.candy, Brand.lilac])
+            .chartForegroundStyleScale(range: Brand.chartColors)
             .frame(height: 220)
         }
     }

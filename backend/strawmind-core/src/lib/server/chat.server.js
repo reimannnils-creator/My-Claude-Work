@@ -32,6 +32,7 @@ function cardSummary(c) {
     case "video": return `[Video erzeugt: ${c.title}]`;
     case "audio": case "podcast": return `[Audio erzeugt: ${c.title}]`;
     case "song": return `[Song: ${c.title}]`;
+    case "music": return `[Song (MP3): ${c.title}${c.style ? ", " + c.style : ""}]`;
     case "file": return `[Datei: ${c.name}]`;
     case "app": return `[App: ${c.title}]`;
     case "agent": return `[Agent gestartet: ${c.title}]`;
@@ -159,7 +160,10 @@ export async function sendChat(ctx, input, origin) {
           const name = call.function.name;
           out.send("tool", { id: call.id, name, label: toolLabel(name), status: "running" });
           const before = tctx.cards.length;
-          const res = await runTool(call, tctx);
+          // Lange Werkzeuge (Musik, Video) halten die Verbindung mit einem Lebenszeichen offen.
+          const beat = setInterval(() => out.send("ping", { t: Date.now() }), 20000);
+          let res;
+          try { res = await runTool(call, tctx); } finally { clearInterval(beat); }
           for (const c of tctx.cards.slice(before)) out.send("card", { card: c });
           out.send("tool", { id: call.id, name, label: toolLabel(name), status: res.ok ? "done" : "error", note: res.ok ? null : clip(res.content, 200) });
           toolLog.push({ name, label: toolLabel(name), ok: res.ok });

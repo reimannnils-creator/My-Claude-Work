@@ -14,22 +14,22 @@ export const UNIT = { label: "Einheiten", short: "E", cent: 0.1, week_factor: 4 
 
 export const DEFAULT_PLANS = {
   free: {
-    label: "Free", units_day: 30, video: false, speech: false, music: false,
+    label: "Free", units_day: 30, video: false, speech: false, music: false, music_seconds: 0,
     apps: 0, widgets: 1, agent_active: 1, agent_max_steps: 60, cloud_mb: 50, file_mb: 5,
     pro_model: false, ultra_model: false, surveys: false,
   },
   plus: {
-    label: "Plus", units_day: 85, video: true, speech: true, music: false,
+    label: "Plus", units_day: 85, video: true, speech: true, music: true, music_seconds: 60,
     apps: 5, widgets: 5, agent_active: 3, agent_max_steps: 300, cloud_mb: 1024, file_mb: 25,
     pro_model: true, ultra_model: false, surveys: true,
   },
   pro: {
-    label: "Pro", units_day: 170, video: true, speech: true, music: true,
+    label: "Pro", units_day: 170, video: true, speech: true, music: true, music_seconds: 180,
     apps: 30, widgets: 20, agent_active: 10, agent_max_steps: 1500, cloud_mb: 5120, file_mb: 100,
     pro_model: true, ultra_model: true, surveys: true,
   },
   business: {
-    label: "Business", units_day: 490, video: true, speech: true, music: true,
+    label: "Business", units_day: 490, video: true, speech: true, music: true, music_seconds: 180,
     apps: 30, widgets: 100, agent_active: 25, agent_max_steps: 5000, cloud_mb: 20480, file_mb: 500,
     pro_model: true, ultra_model: true, surveys: true,
   },
@@ -50,7 +50,8 @@ export const DEFAULT_COSTS = {
   video_second: 60,     // Video: je Sekunde (4 s = 240, 8 s = 480)
   research: 10,         // Websuche mit Zusammenfassung
   speech: 8,            // Text vorlesen
-  music: 5,             // Song komponieren
+  music: 100,           // echter Song als MP3 (Google Lyria, je Song abgerechnet)
+  assist: 2,            // KI-Helfer in den Apps (schnelles Modell)
   podcast: 15,          // Podcast-Skript und Stimmen
   app_edit: 20,         // Web-App ändern (lange Ausgabe)
   slide_edit: 12,       // Folie überarbeiten
@@ -69,7 +70,7 @@ export const AGENT_STEP_COSTS = {
 /// Bezeichnungen für die Aufschlüsselung im Verbrauch.
 export const KIND_LABELS = {
   chat: "Chat", image: "Bilder", video: "Videos", research: "Recherchen", speech: "Vorlesen", music: "Musik", podcast: "Podcasts",
-  agent: "Agent", app_edit: "Apps", slide_edit: "Präsentationen", widget_html: "Widgets", ask: "Kurzbefehle", tournament: "KI-Turniere", delegate: "Hilfsagenten",
+  agent: "Agent", app_edit: "Apps", slide_edit: "Präsentationen", widget_html: "Widgets", ask: "Kurzbefehle", tournament: "KI-Turniere", delegate: "Hilfsagenten", assist: "KI-Helfer",
 };
 
 // Modelle, die der Agent nutzen darf (alle Gateway-Modelle außer Astra und Fable).
@@ -306,10 +307,11 @@ export function costTable(ctx) {
     { group: "Erstellen", label: "Bild", units: c.image },
     { group: "Erstellen", label: "Video (4 / 6 / 8 Sekunden)", units: c.video_second * 4, note: `${c.video_second * 4} / ${c.video_second * 6} / ${c.video_second * 8}` },
     { group: "Erstellen", label: "Vorlesen", units: c.speech },
-    { group: "Erstellen", label: "Song", units: c.music },
+    { group: "Erstellen", label: "Song (MP3, bis 1 bzw. 3 Minuten)", units: c.music },
     { group: "Erstellen", label: "Podcast", units: c.podcast },
     { group: "Erstellen", label: "Widget-HTML per KI", units: c.widget_html },
     { group: "Werkzeuge", label: "Websuche", units: c.research },
+    { group: "Werkzeuge", label: "KI-Helfer in den Apps", units: c.assist },
     { group: "Werkzeuge", label: "Web-App ändern", units: c.app_edit },
     { group: "Werkzeuge", label: "Folie überarbeiten", units: c.slide_edit },
     ...AGENT_MODELS.filter((m) => ["gemini_3_8_flash", "gpt_6_luna", "glm_5_2", "gpt_6_sol", "claude-sonnet-5", "claude_opus_5_5"].includes(m.id))
