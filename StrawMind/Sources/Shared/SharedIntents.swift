@@ -92,6 +92,21 @@ struct NewChatIntent: AppIntent {
     }
 }
 
+/// Startet den Vollbild-Sprachmodus („Hey Siri, mit StrawMind sprechen“).
+struct StartVoiceIntent: AppIntent {
+    static let title: LocalizedStringResource = "Mit StrawMind sprechen"
+    static let description = IntentDescription("Öffnet den Sprachmodus: einfach reden, StrawMind antwortet laut.")
+    static let openAppWhenRun = true
+
+    init() {}
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        DeepLink.open(URL(string: "strawmind://voice")!)
+        return .result()
+    }
+}
+
 #if canImport(ActivityKit)
 /// Live-Aktivität eines laufenden Agenten (Sperrbildschirm und Dynamic Island).
 struct AgentActivityAttributes: ActivityAttributes {

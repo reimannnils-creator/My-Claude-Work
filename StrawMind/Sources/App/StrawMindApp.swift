@@ -7,12 +7,13 @@ struct StrawMindApp: App {
 
     init() {
         // Nur Ultralight-Schrift – auch in den UIKit-Teilen (Navigationstitel, Segmente).
+        let pad = UIDevice.current.userInterfaceIdiom == .pad
         let nav = UINavigationBar.appearance()
-        nav.largeTitleTextAttributes = [.font: UIFont.systemFont(ofSize: 31, weight: .thin)]
-        nav.titleTextAttributes = [.font: UIFont.systemFont(ofSize: 16, weight: .thin)]
+        nav.largeTitleTextAttributes = [.font: UIFont.systemFont(ofSize: pad ? 38 : 31, weight: .thin)]
+        nav.titleTextAttributes = [.font: UIFont.systemFont(ofSize: pad ? 19 : 16, weight: .thin)]
         let seg = UISegmentedControl.appearance()
-        seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: 12, weight: .thin)], for: .normal)
-        seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: 12, weight: .thin)], for: .selected)
+        seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: pad ? 15 : 12, weight: .thin)], for: .normal)
+        seg.setTitleTextAttributes([.font: UIFont.systemFont(ofSize: pad ? 15 : 12, weight: .thin)], for: .selected)
     }
 
     var body: some Scene {
@@ -45,8 +46,9 @@ struct RootView: View {
             }
         }
         .environment(\.kit, .brand)
-        // Etwas kompakter: eine Stufe unter der Systemgröße (bleibt mit „Größerer Text“ skalierbar).
-        .environment(\.dynamicTypeSize, systemTypeSize.smaller(by: 1))
+        // iPhone etwas kompakter (eine Stufe unter der Systemgröße), iPad eine Stufe größer.
+        // Bleibt mit „Größerer Text“ skalierbar.
+        .environment(\.dynamicTypeSize, Pad.isPad ? systemTypeSize.larger(by: 1) : systemTypeSize.smaller(by: 1))
         .fontWeight(.thin)
         .tint(Brand.magenta)
         .preferredColorScheme(.light)
@@ -76,6 +78,8 @@ struct RootView: View {
             NavigationStack { UnitsView() }
         } else if app.demo == "shortcuts" {
             NavigationStack { ShortcutsInfoView() }
+        } else if app.demo == "voicedemo" {
+            VoiceModeView(model: ChatModel(demo: true), demoState: .speaking)
         } else if app.demo == "htmlpreview" {
             HTMLFullscreen(title: "vergleich.html", html: DemoData.html)
         } else if !app.onboardingDone {
@@ -95,6 +99,12 @@ extension DynamicTypeSize {
         let all = DynamicTypeSize.allCases
         guard let i = all.firstIndex(of: self) else { return self }
         return all[max(0, i - steps)]
+    }
+
+    func larger(by steps: Int) -> DynamicTypeSize {
+        let all = DynamicTypeSize.allCases
+        guard let i = all.firstIndex(of: self) else { return self }
+        return all[min(all.count - 1, i + steps)]
     }
 }
 
@@ -150,7 +160,7 @@ struct Wordmark: View {
     var size: CGFloat = 46
     var body: some View {
         Text("StrawMind")
-            .font(.system(size: size, weight: .thin))
+            .font(.system(size: Pad.s(size), weight: .thin))
             .tracking(-0.5)
             .foregroundStyle(Brand.ink)
             .accessibilityAddTraits(.isHeader)
@@ -185,44 +195,22 @@ struct BleedLogo: View {
 
 // MARK: - Haupt-Navigation
 
-/// Die Haupt-Navigation: vier Bereiche, darunter eine eigene Leiste aus Liquid Glass,
-/// genau so breit wie die Eingabeleiste. Bei offener Tastatur verschwindet sie.
+/// Die Haupt-Navigation. iPhone: vier Bereiche mit einer Leiste aus Liquid Glass darunter,
+/// genau so breit wie die Eingabeleiste (bei offener Tastatur ausgeblendet).
+/// iPad (breite Ansicht): feste Seitenleiste als eigener Bereich links (kein schwebendes Glas),
+/// darin Navigation, Verlauf und Konto; die Tab-Leiste entfällt.
 struct MainTabs: View {
     @Environment(AppModel.self) private var app
     @Environment(\.kit) private var kit
     @Environment(\.scenePhase) private var phase
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var visited: Set<AppTab> = []
     @State private var keyboard = false
 
     var body: some View {
         @Bindable var app = app
-        // Die Leiste liegt unter den Seiten (nicht darüber), damit Eingabeleisten und Listen nie verdeckt werden.
-        GeometryReader { geo in
-            VStack(spacing: 0) {
-                ZStack {
-                    ForEach(AppTab.allCases, id: \.self) { t in
-                        if visited.contains(t) || app.tab == t {
-                            page(t)
-                                .opacity(app.tab == t ? 1 : 0)
-                                .allowsHitTesting(app.tab == t)
-                                .accessibilityHidden(app.tab != t)
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if !keyboard {
-                    StrawTabBar(selection: $app.tab, badges: [
-                        .agent: app.activeAgents.filter { $0.state == .waiting }.count,
-                        .settings: app.unreadNotifications,
-                    ])
-                    .padding(.horizontal, Space.bar)
-                    .padding(.top, 2)
-                    // Mit Home-Indikator etwas tiefer, wie die System-Leiste.
-                    .padding(.bottom, geo.safeAreaInsets.bottom > 0 ? -12 : 6)
-                    .readableWidth()
-                    .transition(.opacity.combined(with: .move(edge: .bottom)))
-                }
-            }
+        Group {
+            if sizeClass == .regular { padLayout } else { phoneLayout }
         }
         .background(Color.white.ignoresSafeArea())
         .onChange(of: app.tab, initial: true) { _, t in visited.insert(t) }
@@ -234,6 +222,11 @@ struct MainTabs: View {
         }
         .sheet(isPresented: $app.showPaywall) {
             PaywallView()
+                .environment(\.kit, kit)
+        }
+        .fullScreenCover(isPresented: $app.showVoice) {
+            VoiceModeView(model: VoiceSession.chatModel(for: app))
+                .environment(app)
                 .environment(\.kit, kit)
         }
         .onChange(of: phase) { _, new in
@@ -249,6 +242,76 @@ struct MainTabs: View {
         }
     }
 
+    // MARK: iPhone
+
+    private var phoneLayout: some View {
+        @Bindable var app = app
+        // Die Leiste liegt unter den Seiten (nicht darüber), damit Eingabeleisten und Listen nie verdeckt werden.
+        return GeometryReader { geo in
+            VStack(spacing: 0) {
+                pages
+                if !keyboard {
+                    StrawTabBar(selection: $app.tab, badges: badges)
+                        .padding(.horizontal, Space.bar)
+                        .padding(.top, 2)
+                        // Mit Home-Indikator etwas tiefer, wie die System-Leiste.
+                        .padding(.bottom, geo.safeAreaInsets.bottom > 0 ? -12 : 6)
+                        .readableWidth()
+                        .transition(.opacity.combined(with: .move(edge: .bottom)))
+                }
+            }
+        }
+    }
+
+    // MARK: iPad
+
+    private var padLayout: some View {
+        HStack(spacing: 0) {
+            if app.sidebarVisible {
+                PadSidebar()
+                    .frame(width: Pad.sidebarWidth)
+                    .transition(.move(edge: .leading).combined(with: .opacity))
+                Rectangle().fill(Brand.line).frame(width: 1).ignoresSafeArea()
+            }
+            pages
+        }
+        .overlay(alignment: .topLeading) {
+            if !app.sidebarVisible {
+                Button { withAnimation(.smooth(duration: 0.3)) { app.sidebarVisible = true } } label: {
+                    Image(systemName: "sidebar.left")
+                        .font(.system(size: 20, weight: .light))
+                        .foregroundStyle(Brand.ink)
+                        .frame(width: 48, height: 48)
+                        .strawGlass(in: Circle(), interactive: true)
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 16)
+                .padding(.top, 4)
+                .accessibilityLabel("Seitenleiste einblenden")
+                .transition(.opacity)
+            }
+        }
+        .background { PadShortcuts() }
+    }
+
+    private var pages: some View {
+        ZStack {
+            ForEach(AppTab.allCases, id: \.self) { t in
+                if visited.contains(t) || app.tab == t {
+                    page(t)
+                        .opacity(app.tab == t ? 1 : 0)
+                        .allowsHitTesting(app.tab == t)
+                        .accessibilityHidden(app.tab != t)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var badges: [AppTab: Int] {
+        [.agent: app.activeAgents.filter { $0.state == .waiting }.count, .settings: app.unreadNotifications]
+    }
+
     @ViewBuilder
     private func page(_ t: AppTab) -> some View {
         switch t {
@@ -257,6 +320,27 @@ struct MainTabs: View {
         case .apps: AppsHomeView()
         case .settings: SettingsView()
         }
+    }
+}
+
+/// Tastaturkürzel fürs iPad mit Tastatur: ⌘N neuer Chat, ⌘1–4 Bereiche, ⌃⌘S Seitenleiste, ⌘⇧V Sprachmodus.
+struct PadShortcuts: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        ZStack {
+            Button("Neuer Chat") { app.newChat() }.keyboardShortcut("n", modifiers: .command)
+            Button("Chat") { app.tab = .chat }.keyboardShortcut("1", modifiers: .command)
+            Button("Agent") { app.tab = .agent }.keyboardShortcut("2", modifiers: .command)
+            Button("Apps") { app.tab = .apps }.keyboardShortcut("3", modifiers: .command)
+            Button("Einstellungen") { app.tab = .settings }.keyboardShortcut(",", modifiers: .command)
+            Button("Seitenleiste") { withAnimation(.smooth(duration: 0.3)) { app.sidebarVisible.toggle() } }
+                .keyboardShortcut("s", modifiers: [.command, .control])
+            Button("Sprachmodus") { app.showVoice = true }.keyboardShortcut("v", modifiers: [.command, .shift])
+        }
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

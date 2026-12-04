@@ -42,6 +42,14 @@ final class AppModel {
     var showPaywall = false
     var showHistory = false
     var openChatId: String?
+    /// Offener Chat (geteilt zwischen iPad-Seitenleiste und Chat-Seite); nil = neuer Chat.
+    var chatId: String?
+    /// Wechselt bei „Neuer Chat“, damit ein frischer Chat entsteht.
+    var chatKey = UUID()
+    /// iPad: Seitenleiste ein- oder ausgeblendet.
+    var sidebarVisible = true
+    /// iPad: Vollbild-Sprachmodus offen.
+    var showVoice = false
     var pendingPrompt: String?
     var pendingMode: String?
     /// App im Apps-Tab, die geöffnet werden soll (z. B. „widgetgen“).
@@ -85,6 +93,19 @@ final class AppModel {
     var hasConsent: Bool { user?.ai_consent_at != nil }
     var planLabel: String { account?.plan_label ?? "Free" }
     var isSignedIn: Bool { token != nil }
+
+    /// Neuen, leeren Chat öffnen.
+    func newChat() {
+        chatId = nil
+        chatKey = UUID()
+        tab = .chat
+    }
+
+    /// Bestimmten Chat öffnen.
+    func open(chat id: String) {
+        chatId = id
+        tab = .chat
+    }
 
     // MARK: Anmeldung
 
@@ -168,6 +189,9 @@ final class AppModel {
             openAppId = parts.first
         case "settings":
             tab = .settings
+        case "voice":
+            tab = .chat
+            showVoice = true
         case "agent":
             tab = .agent
             openAgentId = parts.first ?? "new"
@@ -192,5 +216,12 @@ final class AppModel {
         if demo == "agentdetail" { openAgentId = DemoData.tasks.first?.id }
         if demo == "chatimage" { pendingMode = "image" }
         if demo == "paywall" { showPaywall = true }
+        switch demo {
+        case "chat": chatId = "c2"
+        case "chat2": chatId = "c1"
+        case "chatwidget": chatId = "c3"
+        case "adchat": chatId = "ad"
+        default: break
+        }
     }
 }

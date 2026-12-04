@@ -1,45 +1,18 @@
 import SwiftUI
 
-/// Chat-Tab: auf dem iPad mit Seitenleiste (Verlauf), auf dem iPhone mit Verlauf als Blatt.
+/// Chat-Tab: Der offene Chat liegt im AppModel, damit die iPad-Seitenleiste ihn wechseln kann.
+/// Auf dem iPhone öffnet sich der Verlauf als Blatt.
 struct ChatRootView: View {
     @Environment(AppModel.self) private var app
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var selected: String?
-    @State private var chatKey = UUID()
 
     var body: some View {
-        Group {
-            if sizeClass == .regular {
-                NavigationSplitView {
-                    HistoryList(selected: $selected, onNew: newChat)
-                        .navigationTitle("Verlauf")
-                } detail: {
-                    NavigationStack {
-                        ChatScreen(chatId: selected, onNew: newChat)
-                            .id(selected ?? chatKey.uuidString)
-                    }
-                }
-            } else {
-                NavigationStack {
-                    ChatScreen(chatId: selected, onNew: newChat)
-                        .id(selected ?? chatKey.uuidString)
-                }
-            }
+        NavigationStack {
+            ChatScreen(chatId: app.chatId, onNew: { app.newChat() })
+                .id("\(app.chatId ?? "neu")|\(app.chatKey.uuidString)")
         }
         .onChange(of: app.openChatId) { _, id in
-            if let id { selected = id; app.openChatId = nil }
+            if let id { app.chatId = id; app.openChatId = nil }
         }
-        .onAppear {
-            if app.isDemo, app.demo == "chat" { selected = "c2" }
-            if app.isDemo, app.demo == "chat2" { selected = "c1" }
-            if app.isDemo, app.demo == "chatwidget" { selected = "c3" }
-            if app.isDemo, app.demo == "adchat" { selected = "ad" }
-        }
-    }
-
-    private func newChat() {
-        selected = nil
-        chatKey = UUID()
     }
 }
 
@@ -154,19 +127,19 @@ struct WelcomeBlock: View {
             Spacer(minLength: 0)
             VStack(spacing: 6) {
                 BrandLogoMark()
-                    .frame(width: 156)
+                    .frame(width: Pad.isPad ? 210 : 156)
                 if let badge {
                     Text(badge)
-                        .font(.system(size: 30, weight: .thin))
+                        .font(.system(size: Pad.s(30), weight: .thin))
                         .foregroundStyle(Brand.ink)
                 }
             }
             .padding(.bottom, Space.s)
             Text(title)
-                .font(.title2.weight(.thin))
+                .font(Pad.isPad ? .largeTitle.weight(.thin) : .title2.weight(.thin))
                 .multilineTextAlignment(.center)
             Text(subtitle)
-                .font(.body)
+                .font(Pad.isPad ? .title3 : .body)
                 .foregroundStyle(kit.secondaryText)
                 .multilineTextAlignment(.center)
             Spacer(minLength: 0)

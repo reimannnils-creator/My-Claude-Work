@@ -175,12 +175,13 @@ final class QuickActionSceneDelegate: NSObject, UIWindowSceneDelegate {
     }
 }
 
-/// Schnellaktionen auf dem App-Symbol: Neuer Chat, Bild erstellen, Agent starten, WidgetGen.
+/// Schnellaktionen auf dem App-Symbol: Neuer Chat, Sprachmodus, Bild erstellen, Agent starten, WidgetGen.
 @MainActor
 enum QuickActions {
     static func install() {
         UIApplication.shared.shortcutItems = [
             UIApplicationShortcutItem(type: "strawmind://chat", localizedTitle: "Neuer Chat", localizedSubtitle: nil, icon: UIApplicationShortcutIcon(systemImageName: "square.and.pencil")),
+            UIApplicationShortcutItem(type: "strawmind://voice", localizedTitle: "Sprachmodus", localizedSubtitle: "Einfach reden", icon: UIApplicationShortcutIcon(systemImageName: "waveform")),
             UIApplicationShortcutItem(type: "strawmind://chat?mode=image", localizedTitle: "Bild erstellen", localizedSubtitle: nil, icon: UIApplicationShortcutIcon(systemImageName: "photo")),
             UIApplicationShortcutItem(type: "strawmind://agent/new", localizedTitle: "Agent starten", localizedSubtitle: nil, icon: UIApplicationShortcutIcon(systemImageName: "wand.and.sparkles")),
             UIApplicationShortcutItem(type: "strawmind://apps/widgetgen", localizedTitle: "WidgetGen", localizedSubtitle: "Eigene Widgets", icon: UIApplicationShortcutIcon(systemImageName: "square.grid.3x3.square")),

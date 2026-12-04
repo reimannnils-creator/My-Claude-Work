@@ -181,6 +181,7 @@ struct PaywallView: View {
     private func card(_ plan: PlanInfo) -> some View {
         let product = store.product(plan: plan.id, yearly: yearly)
         let current = app.me?.account?.plan == plan.id
+        let recommended = plan.id == "pro"
         return VStack(alignment: .leading, spacing: Space.m) {
             HStack {
                 SymbolTile(symbol: plan.symbol, colors: plan.colors, size: 44)
@@ -213,11 +214,30 @@ struct PaywallView: View {
                 .disabled(store.purchasing != nil)
             }
         }
-        .strawCard()
-        .overlay {
-            if plan.id == "pro" {
-                RoundedRectangle(cornerRadius: kit.cardRadius, style: .continuous).strokeBorder(LinearGradient(colors: plan.colors, startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2)
+        .padding(Space.l)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: kit.cardRadius, style: .continuous)
+            if recommended {
+                shape.fill(Color.white).shadow(color: Brand.magenta.opacity(0.18), radius: 18, y: 6)
+            } else {
+                shape.fill(kit.cardFill)
             }
         }
+        .overlay(alignment: .top) {
+            if recommended {
+                // „Empfohlen“-Umrandung: Logo-Verlauf (Gelb über Elfenbein und Hellrosa nach Pink) mit Abzeichen auf der Kante.
+                RoundedRectangle(cornerRadius: kit.cardRadius, style: .continuous)
+                    .strokeBorder(LinearGradient(colors: Brand.logoColors, startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2.5)
+                Label("Empfohlen", systemImage: "sparkles")
+                    .font(.system(size: Pad.s(13), weight: .regular))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, Pad.s(12))
+                    .frame(height: Pad.s(26))
+                    .background(LinearGradient(colors: Brand.pinkColors, startPoint: .leading, endPoint: .trailing), in: Capsule())
+                    .offset(y: -Pad.s(13))
+                    .accessibilityLabel("Empfohlen")
+            }
+        }
+        .padding(.top, recommended ? Pad.s(13) : 0)
     }
 }

@@ -70,19 +70,20 @@ struct AppsHomeView: View {
         VStack(alignment: .leading, spacing: Space.m) {
             SectionLabel(text: title)
             GlassEffectContainer(spacing: 16) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 72, maximum: 110), spacing: Space.m)], spacing: Space.l) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: Pad.isPad ? 104 : 72, maximum: Pad.isPad ? 140 : 110), spacing: Space.m)], spacing: Pad.isPad ? Space.xl : Space.l) {
                     ForEach(Array(apps.enumerated()), id: \.element.id) { i, a in
                         NavigationLink(value: a) {
                             VStack(spacing: Space.s) {
-                                GlassAppTile(symbol: a.symbol, style: Brand.tiles[(i + offset * 3) % Brand.tiles.count])
+                                GlassAppTile(symbol: a.symbol, style: Brand.tiles[(i + offset * 3) % Brand.tiles.count], size: Pad.isPad ? 76 : 56)
                                 Text(a.title)
-                                    .font(.caption2.weight(.thin))
+                                    .font(Pad.isPad ? .footnote.weight(.thin) : .caption2.weight(.thin))
                                     .foregroundStyle(Brand.ink)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.center)
                             }
                         }
                         .buttonStyle(.plain)
+                        .hoverEffect(.lift)
                         .accessibilityHint(a.info)
                     }
                 }

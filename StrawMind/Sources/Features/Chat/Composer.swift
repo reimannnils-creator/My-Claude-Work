@@ -14,6 +14,7 @@ struct Composer: View {
     @State private var showFiles = false
     @State private var showCamera = false
     @State private var dictation = Dictation()
+    @State private var showVoice = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -59,6 +60,11 @@ struct Composer: View {
             photoItems = []
         }
         .onChange(of: dictation.transcript) { _, t in if !t.isEmpty { model.input = t } }
+        .fullScreenCover(isPresented: $showVoice) {
+            VoiceModeView(model: model)
+                .environment(app)
+                .environment(\.kit, kit)
+        }
         .sensoryFeedback(.impact(weight: .light), trigger: model.messages.count)
     }
 
@@ -105,12 +111,25 @@ struct Composer: View {
                 }
                 .accessibilityLabel("Senden")
         } else {
-            Button { Task { await dictation.toggle() } } label: {
-                CapsuleIcon(symbol: dictation.isRecording ? "waveform" : "mic", active: dictation.isRecording)
-                    .symbolEffect(.variableColor.iterative, isActive: dictation.isRecording)
+            HStack(spacing: 2) {
+                Button { Task { await dictation.toggle() } } label: {
+                    CapsuleIcon(symbol: dictation.isRecording ? "waveform" : "mic", active: dictation.isRecording)
+                        .symbolEffect(.variableColor.iterative, isActive: dictation.isRecording)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(dictation.isRecording ? "Diktat beenden" : "Diktieren")
+                if !dictation.isRecording {
+                    Button {
+                        if dictation.isRecording { dictation.stop() }
+                        showVoice = true
+                    } label: {
+                        CapsuleIcon(symbol: "waveform", filled: true)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Sprachmodus")
+                    .transition(.scale.combined(with: .opacity))
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(dictation.isRecording ? "Diktat beenden" : "Diktieren")
         }
     }
 
@@ -186,8 +205,8 @@ struct InputCapsule<Leading: View, Field: View, Trailing: View>: View {
             trailing
         }
         .padding(5)
-        .frame(minHeight: minHeight)
-        .strawGlass(in: RoundedRectangle(cornerRadius: minHeight / 2, style: .continuous))
+        .frame(minHeight: Pad.s(minHeight))
+        .strawGlass(in: RoundedRectangle(cornerRadius: Pad.s(minHeight) / 2, style: .continuous))
     }
 }
 
@@ -200,9 +219,9 @@ struct CapsuleIcon: View {
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: 16, weight: .light))
+            .font(.system(size: Pad.s(16), weight: .light))
             .foregroundStyle(filled ? .white : (active ? kit.accent : Brand.ink))
-            .frame(width: 36, height: 36)
+            .frame(width: Pad.s(36), height: Pad.s(36))
             .background(filled ? AnyShapeStyle(kit.action) : AnyShapeStyle(Color.clear), in: Circle())
             .contentShape(Circle())
     }
@@ -234,13 +253,13 @@ struct ModeRow: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: locked(m) ? "lock" : m.symbol)
-                    .font(.system(size: 10.5, weight: .regular))
+                    .font(.system(size: Pad.s(10.5), weight: .regular))
                 Text(m.title)
-                    .font(.system(size: 12.5, weight: on ? .regular : .light))
+                    .font(.system(size: Pad.s(12.5), weight: on ? .regular : .light))
             }
             .foregroundStyle(on ? Color.white : (locked(m) ? Brand.ink3 : Brand.ink))
-            .padding(.horizontal, 10)
-            .frame(height: 28)
+            .padding(.horizontal, Pad.s(10))
+            .frame(height: Pad.s(28))
             .background { if on { Capsule().fill(Brand.ink) } }
             .strawGlass(in: Capsule(), interactive: true)
         }
@@ -275,13 +294,13 @@ struct TierMenu: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Image(systemName: current.symbol).font(.system(size: 10, weight: .regular))
-                Text(current.shortLabel).font(.system(size: 12.5, weight: .light))
-                Image(systemName: "chevron.up.chevron.down").font(.system(size: 8, weight: .semibold)).opacity(0.6)
+                Image(systemName: current.symbol).font(.system(size: Pad.s(10), weight: .regular))
+                Text(current.shortLabel).font(.system(size: Pad.s(12.5), weight: .light))
+                Image(systemName: "chevron.up.chevron.down").font(.system(size: Pad.s(8), weight: .semibold)).opacity(0.6)
             }
             .foregroundStyle(Brand.ink)
-            .padding(.horizontal, 10)
-            .frame(height: 28)
+            .padding(.horizontal, Pad.s(10))
+            .frame(height: Pad.s(28))
             .strawGlass(in: Capsule(), interactive: true)
         }
         .accessibilityLabel("Modell: \(current.label)")

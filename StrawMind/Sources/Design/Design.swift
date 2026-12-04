@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - Markenfarben
 //
@@ -102,6 +103,18 @@ extension EnvironmentValues {
         get { self[StyleKitKey.self] }
         set { self[StyleKitKey.self] = newValue }
     }
+}
+
+// MARK: - iPad
+
+/// Auf dem iPad sind Knöpfe, Logo und feste Schriftgrößen etwas größer (Faktor 1,2).
+@MainActor
+enum Pad {
+    static let isPad = UIDevice.current.userInterfaceIdiom == .pad
+    /// Wert fürs iPad vergrößern (auf dem iPhone unverändert).
+    static func s(_ v: CGFloat) -> CGFloat { isPad ? (v * 1.2).rounded() : v }
+    /// Breite der festen Seitenleiste.
+    static let sidebarWidth: CGFloat = 340
 }
 
 // MARK: - Abstände

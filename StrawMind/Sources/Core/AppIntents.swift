@@ -201,6 +201,7 @@ struct StrawMindShortcuts: AppShortcutsProvider {
         AppShortcut(intent: OpenStrawMindIntent(), phrases: ["Öffne \(.applicationName)", "\(.applicationName) öffnen", "Öffne \(\.$section) in \(.applicationName)"], shortTitle: "Öffne StrawMind", systemImageName: "square.grid.2x2")
         AppShortcut(intent: StartAgentIntent(), phrases: ["Starte einen Agenten in \(.applicationName)", "\(.applicationName) Agent starten"], shortTitle: "Agent starten", systemImageName: "wand.and.sparkles")
         AppShortcut(intent: CreateImageIntent(), phrases: ["Erstelle ein Bild mit \(.applicationName)", "\(.applicationName) Bild erstellen"], shortTitle: "Bild erstellen", systemImageName: "photo")
+        AppShortcut(intent: StartVoiceIntent(), phrases: ["Mit \(.applicationName) sprechen", "\(.applicationName) Sprachmodus"], shortTitle: "Sprachmodus", systemImageName: "waveform")
         AppShortcut(intent: UnitsLeftIntent(), phrases: ["Wie viele Einheiten habe ich in \(.applicationName)", "\(.applicationName) Einheiten"], shortTitle: "Einheiten", systemImageName: "gauge.with.dots.needle.50percent")
     }
 }
