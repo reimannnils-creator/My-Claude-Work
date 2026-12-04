@@ -1,6 +1,9 @@
 name: StrawMind Web Screenshots
 # Fotografiert die Web-Version (live) in WebKit auf macOS – mit Apple-Systemschrift wie in Safari.
 on:
+  push:
+    branches: [ claude/strawmind-native ]
+    paths: [ '.github/web-shots/**', '.github/workflows/strawmind-web-shots.yml' ]
   workflow_dispatch:
     inputs:
       base:
@@ -24,7 +27,7 @@ jobs:
       - name: Fotos
         working-directory: .github/web-shots
         env:
-          BASE: ${{ github.event.inputs.base }}
+          BASE: ${{ github.event.inputs.base || 'https://straw-mind-core-59f7a383.base44.app' }}
         run: node shots.mjs
       - uses: actions/upload-artifact@v4
         if: always()
