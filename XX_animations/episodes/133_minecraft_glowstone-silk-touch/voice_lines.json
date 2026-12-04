@@ -1,0 +1,79 @@
+{
+ "k0": {
+  "text": "Glowstone! I want a lamp!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12faf1954437b67e60f021",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ee35789d7ab4e036413c06444f2d3e9b_speech-2026-12-04T17-39-59-957Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "3993ae35f27bdde7a69cb20c391a56521b6a1be53bf84865fe85eefd113fff0e",
+  "seconds": 1.28
+ },
+ "k1": {
+  "text": "He breaks glowstone. Again and again.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12faeca49418fcfc22c90a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/eb7da3ebce2c5162eda04e34f166c705_speech-2026-12-04T17-39-55-376Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "92454e9bf34c2908a89508547c6d5e5e950dc1ba996154268c57f8dfa675f405",
+  "seconds": 1.698
+ },
+ "k2": {
+  "text": "Where are my blocks?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12faeed17592dec295afdb",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0324ffb2c2f8bfb0dfebf6e8a247ec39_speech-2026-12-04T17-39-57-571Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "5cd67f4d158cb40d533cf744b96dafda026a31c0699d15920b5eec6d2931fd8f",
+  "seconds": 2.638
+ },
+ "k3": {
+  "text": "Glowstone drops only two to four dust. Silk Touch keeps the block.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12faf38e4bf6b157608f3b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7da063641c3f5e3c43985b5eac6f8db7_speech-2026-12-04T17-40-02-767Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "ee7d7128f8db914253d42e59049ea0ea5af4fbac040f327326eab7acfd64b4fe",
+  "seconds": 4.441
+ },
+ "k4": {
+  "text": "Hit like, and he gets Silk Touch.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12faf69376453dd331cf2c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bd3d86a6aeb7c3851d6f11781a959f5b_speech-2026-12-04T17-40-05-449Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "1c7f84a062e163238f37a53f5451c1a35bbf83763ea2cee3d8c8f688652803e3",
+  "seconds": 2.456
+ },
+ "k6": {
+  "text": "Now he can build a lamp! What should he build next? Comment below!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12faf99916f348d4ad88ef",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/320fdc3e81c9133e96330b6687a7e18e_speech-2026-12-04T17-40-08-288Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "477443b363372c18c333ae8e025a8258fc162020d201785414e21e3f15b1acff",
+  "seconds": 4.598
+ },
+ "k5": {
+  "text": "Ow! ...Thanks.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c50165a820aeb7b6a0b8b",
+  "copy_from": "episodes/126_minecraft_leaves-apple/audio/voice/k5.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8eb4816c721ab1ecc893d6ec0a4c71e6f58c379eef3b08b498451e8a27cbee7e",
+  "seconds": 1.437
+ }
+}

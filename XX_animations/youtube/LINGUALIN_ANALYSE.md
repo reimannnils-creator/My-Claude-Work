@@ -44,3 +44,15 @@ Alle Zahlen sind öffentliche Angaben der Kanalseite. Eigene Dateien: `youtube/l
 * Stimme/Ton: unklar, ob Sprecher oder nur Musik/Ton; die Untertitel sprechen für gesprochenen Text (englisch, ruhig). Ich konnte nichts hören.
 * Genaue Länge der einzelnen Einstellungen: nur aus dem Raster geschätzt.
 * Warum einzelne Videos explodieren (Empfehlungsalgorithmus): nicht beobachtbar, nur die Muster oben.
+
+## Umsetzung (Fr 04.12., Inhaber-Auftrag „Grafik mehr wie lingualin, qualitativ hochwertiger“)
+
+Neues Grafik-Paket `pipeline/neonkit.js` (lädt nach `engine.js` + `mathkit.js`): schwarzer Grund mit leichtem Vignette-/Sternen-/Gitter-Hintergrund, Neon-Linien aus mehreren additiven Strichen (Röhren-Look), Bloom (weichgezeichnete Viertel-Kopie zurück addiert), Hook-Frage oben (bleibt das ganze Video), Wort-für-Wort-Untertitel in 1–3-Wort-Gruppen (gesprochenes Wort neon), kleines `@xx_animations`-Wasserzeichen, Kurven-/Achsen-/Orb-Helfer. Schrift: Inter / JetBrains Mono. Stimme unverändert `storm` (Lingualin spricht nicht; Wort-für-Wort-Untertitel + ruhige Kurven ersetzen das Tempo der Schnitte).
+
+Sa 05.12. als Test (jeweils ein Motiv pro Video, Frage als Hook):
+* `129_math_zero-factorial` – „What does 0! = 1 really mean?“ (Format „What X really means?“)
+* `131_math_learning-curve` – „Why learning feels slower over time“ (Mathe als Metapher, y = ln(1 + x))
+* `130_math_function-sounds` – „If Math Functions had a Sound“ (Format-Idee, komplett eigene Umsetzung: Ton = Höhe der Kurve, gemessene Tonhöhe stimmt mit der Formel überein)
+
+Auswertung Sa 12.12.: Aufrufe/Likes nach 24 h und Abos pro Video gegen die alten Math-Shorts (122/123/127/128: 656–1.100 Aufrufe) und gegen die MC-Shorts des gleichen Tages (132/133) vergleichen. Wenn die Neon-Folgen im Median besser liegen, wird der Neon-Look für alle Math Bites übernommen (Titel dann ≤ 30 Zeichen testen).
+

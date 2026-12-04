@@ -75,7 +75,7 @@ FILES=(
   entity/piglin/piglin.png entity/bed/blue.png entity/end_portal.png environment/end_sky.png block/end_portal_frame_eye.png
   block/spawner.png block/bookshelf.png item/book.png item/golden_carrot.png item/cooked_chicken.png item/cookie.png item/pumpkin_pie.png item/baked_potato.png item/mushroom_stew.png item/carrot.png item/potato.png item/beetroot.png item/dried_kelp.png item/sweet_berries.png item/cake.png item/golden_axe.png
   block/bee_nest_front.png block/bee_nest_side.png block/bee_nest_top.png block/bee_nest_bottom.png item/iron_shovel.png item/diamond_shovel.png
-  item/netherite_chestplate.png item/diamond_chestplate.png item/iron_chestplate.png item/chainmail_chestplate.png item/golden_chestplate.png item/leather_chestplate.png block/bedrock.png block/oak_leaves.png item/apple.png item/stick.png item/golden_helmet.png
+  item/netherite_chestplate.png item/diamond_chestplate.png item/iron_chestplate.png item/chainmail_chestplate.png item/golden_chestplate.png item/leather_chestplate.png block/bedrock.png block/oak_leaves.png item/apple.png item/stick.png item/golden_helmet.png item/lapis_lazuli.png block/lapis_ore.png item/glowstone_dust.png
 )
 
 ok=0; fail=0

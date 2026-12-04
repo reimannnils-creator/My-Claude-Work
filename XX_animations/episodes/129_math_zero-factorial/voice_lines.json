@@ -1,0 +1,68 @@
+{
+ "a0": {
+  "text": "What does zero factorial really mean?",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12f886483dacc057b5bf1d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b1382a2e976d1fcf54516ec73e6ce6bd_speech-2026-12-04T17-29-40-999Z.mp3",
+  "file": "audio/voice/a0.mp3",
+  "sha256": "5f4b4b3f5ad2ca3d740b28a756472b2d6478b264fa7a8bf1e3a5ae98087ce0d8",
+  "seconds": 2.508
+ },
+ "a1": {
+  "text": "Factorial counts the ways to arrange things.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12f8889ba5b539fe6ca0de",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/40295e82fc138ce38e4b17d034a80a1d_speech-2026-12-04T17-29-43-702Z.mp3",
+  "file": "audio/voice/a1.mp3",
+  "sha256": "d0206d9cc4e152d29ecbb18d36e3c43b39166a087c898cc7686c0c19c9f49d47",
+  "seconds": 2.821
+ },
+ "a2": {
+  "text": "Three things can be arranged in six ways.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12f88b2a015524b14f076a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0988d40412e722108f5fc1958fcbc9b1_speech-2026-12-04T17-29-46-188Z.mp3",
+  "file": "audio/voice/a2.mp3",
+  "sha256": "391a437ac03f90aa29e417814336bff4fe4848b15cd37e33de3786103fb5219c",
+  "seconds": 2.873
+ },
+ "a3": {
+  "text": "Two things, two ways. One thing, one way.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12f88d9bb898c6dddf92bf",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c66dc4d85dd88c01d3f14c280336b968_speech-2026-12-04T17-29-48-581Z.mp3",
+  "file": "audio/voice/a3.mp3",
+  "sha256": "7cd193aeb45b23b7e5cc2e53755a170c1bdb295664d9848d0382dc73afaae6c3",
+  "seconds": 3.344
+ },
+ "a4": {
+  "text": "And nothing? There is exactly one way to arrange nothing: do nothing.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12f890ac02c1a4303bbcc0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/53b421ee2faad94feacba47f6cb17278_speech-2026-12-04T17-29-51-422Z.mp3",
+  "file": "audio/voice/a4.mp3",
+  "sha256": "63f834e11915626b1caf71599dd943d10a1e5cd4938162cae694a011bd728288",
+  "seconds": 5.93
+ },
+ "a5": {
+  "text": "So zero factorial is one.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12f892383d93f2735a0079",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9d827122efb5f990e04ca92b9f92b451_speech-2026-12-04T17-29-53-964Z.mp3",
+  "file": "audio/voice/a5.mp3",
+  "sha256": "193b97fdfbe7793729e70c60ac4cd991589ef719ecd6695e5532f311304e9ab7",
+  "seconds": 1.855
+ }
+}

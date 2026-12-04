@@ -1,0 +1,79 @@
+{
+ "k0": {
+  "text": "Lapis ore! Time to enchant!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12fadc3536ab81f83b7a21",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ab16acfeaf97c622dc0e31251400be19_speech-2026-12-04T17-39-39-544Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "3be8d6a6a1bd37d79052bc4670b00b9994a185ed765abbab1b77df4590794a9b",
+  "seconds": 1.855
+ },
+ "k1": {
+  "text": "He mines it with a wooden pickaxe. And mines. And mines.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12fadf243a94d761c78253",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a771704569ddfd6cb067fdbd4d6d84c9_speech-2026-12-04T17-39-42-175Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "b492a45245b3e2dd1d64a27bfe7d4d2dbb945eefe7fee5198c75a447acc8cf7b",
+  "seconds": 3.997
+ },
+ "k2": {
+  "text": "Where is my lapis?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12fae2d70b2380bad284f7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c34a9ff0b3ab3e6b7893bba1bd2ed59b_speech-2026-12-04T17-39-45-133Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "a21d4e8b021d30e464a09dd6784d4f626da44c86c9d8b259f8c29fe8c438fc38",
+  "seconds": 1.384
+ },
+ "k3": {
+  "text": "Lapis needs a stone pickaxe. Wood drops nothing.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12fae506ee69aeaad38e60",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/78e4d0adf15b6fbbf1d867e0045cc5e5_speech-2026-12-04T17-39-48-154Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "97bb4b024e5322e8ee8d955ea9b514b38d8395cec4dee9b1f4160e9654c45339",
+  "seconds": 3.37
+ },
+ "k4": {
+  "text": "Hit like, and he gets a stone pickaxe.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12fae787579f3ad871be39",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0123c33a1235fe85a5858a0c6c5af8c0_speech-2026-12-04T17-39-50-624Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "d3e18240625ab1d3cd6acafa51a13b66bf658c74eece6ce2f98893ac1f1b7383",
+  "seconds": 2.638
+ },
+ "k6": {
+  "text": "Four to nine lapis per ore! Did you enchant today? Comment below!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b12faeafd272d61528967e8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/6259fde690f370495c4ec22af3da47b9_speech-2026-12-04T17-39-53-116Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "51b87bcb9f6e4f3ae117333679ce05e5bada9fc15d645578afaa2bafa78db15a",
+  "seconds": 4.598
+ },
+ "k5": {
+  "text": "Ow! ...Thanks.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c50165a820aeb7b6a0b8b",
+  "copy_from": "episodes/126_minecraft_leaves-apple/audio/voice/k5.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8eb4816c721ab1ecc893d6ec0a4c71e6f58c379eef3b08b498451e8a27cbee7e",
+  "seconds": 1.437
+ }
+}
