@@ -264,7 +264,7 @@ function Orb({ state, level, media, onTap }) {
     const draw = (ms) => {
       const t = ms / 1000;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const d = c.clientWidth * dpr;
+      const d = Math.round((wrap.current?.clientWidth || 260) * dpr);
       if (c.width !== d) { c.width = d; c.height = d; }
       const r = d / 2;
       const s = stateRef.current;

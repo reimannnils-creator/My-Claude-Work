@@ -180,7 +180,7 @@ export function ChatPage({ chatId: initialId, sideOpen }) {
           <p>{me?.user?.kids_mode ? "Was möchtest du heute wissen?" : "Wie kann ich dir helfen?"}</p>
         </div>
       ) : (
-        <div className="sm-scroll" ref={listRef}>
+        <div className="sm-scroll fade-edges" ref={listRef}>
           <div className="msgs sm-readable">
             {s.messages.map((m, i) => (
               <Message key={m.id || i} m={m} last={i === s.messages.length - 1} onRegenerate={() => {

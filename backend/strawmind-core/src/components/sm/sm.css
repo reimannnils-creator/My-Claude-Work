@@ -37,6 +37,8 @@
 .sm-main { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; position: relative; }
 .sm-page { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
 .sm-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+/* Weicher Rand oben und unten wie der Scroll-Rand von iOS 26 (Inhalt läuft sanft aus statt hart abgeschnitten). */
+.fade-edges { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 18px), transparent 100%); }
 .sm-readable { width: 100%; max-width: 760px; margin: 0 auto; }
 .sm-wide { width: 100%; max-width: 980px; margin: 0 auto; }
 
@@ -335,9 +337,9 @@ button.row:hover { background: rgba(0, 0, 0, .025); }
 .voice .sm-glow { height: 380px; }
 .voice-top { position: relative; z-index: 2; width: 100%; max-width: 760px; display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; }
 .voice-stage { position: relative; z-index: 1; flex: 1; width: 100%; max-width: 760px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 24px; }
-.orb { width: min(62vw, 260px); aspect-ratio: 1; border-radius: 50%; position: relative; cursor: pointer; transition: transform .12s ease-out; box-shadow: 0 18px 60px rgba(255, 0, 158, .22); }
-@media (min-width: 760px) { .orb { width: 340px; } }
-.orb canvas { width: 100%; height: 100%; border-radius: 50%; display: block; }
+.orb { --orb: min(62vw, 260px); width: var(--orb); height: var(--orb); flex: none; border-radius: 50%; position: relative; cursor: pointer; transition: transform .12s ease-out; box-shadow: 0 18px 60px rgba(255, 0, 158, .22); }
+@media (min-width: 760px) { .orb { --orb: 340px; } }
+.orb canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; display: block; }
 .orb::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .85); pointer-events: none; }
 .caption { margin-top: 36px; min-height: 5.2em; max-width: 640px; text-align: center; font-size: calc(22px * var(--k)); font-weight: 200; line-height: 1.3; }
 .caption.dim { color: var(--ink2); }
