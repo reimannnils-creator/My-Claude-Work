@@ -4,8 +4,11 @@
 
 | Bereich | Inhalt |
 |---|---|
-| App | SwiftUI für iOS/iPadOS 26, Liquid Glass, nur SF Symbols (Apple-Icons), keine Fremdbibliotheken |
-| Design | weißer Grund, animierter Schein von oben (Hellgelb, Elfenbein, zartes Rosa), nur Markenfarben plus Weiß/Schwarz (`Design/Design.swift` → `Brand`), **kein Orange** (Gelb nur hell, Gelb und Pink nie direkt gemischt), nur dünne Schrift (Thin), eine Schriftstufe kleiner als das System (bleibt mit „Größerer Text“ skalierbar), Senden-Knöpfe schwarz statt pink |
+| App | SwiftUI für iOS/iPadOS 26, Liquid Glass, nur SF Symbols (Apple-Icons), keine Fremdbibliotheken. In der Web-Version eigene Linien-Symbole im gleichen Stil: Apple erlaubt SF Symbols nur in Apps für Apple-Geräte |
+| Design | weißer Grund, animierter Schein von oben (Hellgelb, Elfenbein, zartes Rosa), nur Markenfarben plus Weiß/Schwarz (`Design/Design.swift` → `Brand`), **kein Orange** (Gelb nur hell, Gelb und Pink nie direkt gemischt), nur dünne Schrift (Thin), auf dem iPhone eine Schriftstufe kleiner als das System, auf dem iPad eine Stufe größer (bleibt mit „Größerer Text“ skalierbar), Senden-Knöpfe schwarz statt pink |
+| iPad | **feste Seitenleiste als eigener Bereich** (hellgrau mit Trennlinie, keine schwebende Glasinsel): oben Logo, Schriftzug, Neuer Chat und Ausblenden; darunter Chat · Agent · Apps · Einstellungen · Sprachmodus, Verlauf mit Suche, Projekten und Rechtsklick-Menü, unten Konto mit Einheiten; keine Tab-Leiste. Knöpfe, Logo und feste Schriftgrößen ×1,2 (`Pad.s`), größere App-Kacheln, Zeiger-Effekte. Tastatur: ⌘N neuer Chat, ⌘1–3 Bereiche, ⌘, Einstellungen, ⌃⌘S Seitenleiste, ⇧⌘V Sprachmodus |
+| Sprachmodus | Vollbild: leuchtender Kreis (atmet mit der Stimme), Live-Untertitel, Mikrofon aus, Beenden, Text-Ansicht; erkennt Sprechpausen (1,3 s) selbst, Antwort im Stil „gesprochen“ (kurz, ohne Markdown), wird Satz für Satz vorgelesen, während sie noch entsteht (beste deutsche Stimme auf dem Gerät, kostenlos); unterbrechen durch Tippen auf den Kreis, mit Kopfhörern auch durch Dazwischenreden. Start: Knopf neben dem Mikrofon, iPad-Seitenleiste, Kurzbefehl „Mit StrawMind sprechen“, Schnellaktion am App-Symbol. Fragen und Antworten landen im Chat und kosten normale Chat-Einheiten |
+| Abo | „Mehr StrawMind“: Pro mit **„Empfohlen“-Umrandung** im Logo-Verlauf und Abzeichen auf der Kante; der aktive Plan zeigt „Aktiv“ |
 | Logo | `Shared/BrandLogo.swift` – exakt aus `tools/Logo_ohne_orange.svg` erzeugt (`python3 tools/svg_logo_to_swift.py tools/Logo_ohne_orange.svg Sources/Shared/BrandLogo.swift`); App-Icon umgefärbt mit `tools/icon_ohne_orange.py` |
 | Start | Start-Animation und Anmeldung im gleichen Aufbau: oben Schriftzug „StrawMind“, ganz unten das große Logo, links und rechts angeschnitten |
 | Anmeldung | oben E-Mail-Feld (Passwortfelder erscheinen nach der E-Mail), „Konto erstellen“, Apple/Google als kleine runde Knöpfe, unten „Ich habe schon ein Konto“ |
@@ -21,6 +24,7 @@
 | HTML | Vollbild-Vorschau für HTML-Dateien des Agenten und von der KI gebaute Apps (Schließen, Neu laden, Teilen, Knöpfe ausblenden) |
 | Mitteilungen | lokale Mitteilungen, wenn ein Agent fertig ist, eine Frage hat, pausiert oder stoppt; Tippen öffnet die Aufgabe; Hintergrund-Aktualisierung (`BGAppRefresh`) prüft auch bei geschlossener App; Schalter unter Einstellungen → Mitteilungen |
 | Widgets | „Eigenes Widget“ (aus WidgetGen, alle Größen), „Agent“ (klein, mittel, Sperrbildschirm) und „Frag StrawMind“ – nur in der Xcode-Version |
+| Web-Version | **https://straw-mind-core-59f7a383.base44.app/app** (Anmeldung) und **/demo** (ohne Anmeldung, Beispieldaten) – sieht aus wie die App, für Handy, iPad, Laptop und PC; gleiche Konten und Daten (dieselbe API `/api/v1`). Handy: Leiste unten; ab 760 px Breite feste Seitenleiste. Drin: Chat mit Streaming, Modi, Modellstufen, Anhängen, Diktieren und Sprachmodus, KI-Karten, Agent (starten, live verfolgen, Rückfragen beantworten, pausieren), Apps (WidgetGen mit Live-Vorschau, StrawNotes, StrawDate, StrawCloud, Medien, Meine Apps, Präsentationen, Umfragen, StrawQR; die übrigen öffnen die App oder den Chat), Einstellungen, Abo mit „Empfohlen“. Abos werden in der App abgeschlossen (Apple), gelten aber auch im Browser. Code: `backend/strawmind-core/src/components/sm/`, Routen `src/routes/_authed/app.jsx` und `src/routes/demo.jsx` |
 | Backend | Base44-App **StrawMind Core** (`6b0efd9faf93924559f7a383`), https://straw-mind-core-59f7a383.base44.app – die alte App „Strawbyte“ ist unverändert |
 
 ## Einheiten – Rechnung
@@ -53,7 +57,8 @@
 
 ## Demo-Modus (für Bildschirmfotos)
 Startargument: `-SMDemo <bildschirm>`
-Bildschirme: `launch onboarding login chatempty chatimage chat chat2 chatwidget agent agentdetail htmlpreview apps widgetgen widgetdetail widgets units shortcuts settings paywall`
+Bildschirme: `launch onboarding login chatempty chatimage chat chat2 chatwidget agent agentdetail htmlpreview apps widgetgen widgetdetail widgets units shortcuts settings paywall voicedemo`
+Web: `/demo#/chat/c1`, `/demo#/agent/t1`, `/demo#/apps/widgetgen`, `/demo?voice=speaking#/chat/ad`, `/demo?paywall=1` – Fotos aller Größen: Workflow `strawmind-web-shots.yml` (WebKit auf macOS, Apple-Systemschrift).
 
 ## Vor dem App-Store-Upload erledigen
 1. **Impressum:** echte ladungsfähige Anschrift eintragen – Admin-Bereich → Prompts, Modelle, Rechtliches → Impressum (überschreibt den Platzhalter).
