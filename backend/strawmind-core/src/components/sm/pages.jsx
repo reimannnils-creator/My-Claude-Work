@@ -176,16 +176,8 @@ function AgentDetail({ id, onBack }) {
             {files.map((f) => <button key={f.id || f.path} className="row" onClick={() => openFile(f)}><span className="ico"><Icon name="doc" size={16} /></span><span className="grow">{f.path}</span><span className="v" style={{ fontSize: ".85em" }}>v{f.version || 1}</span></button>)}
           </div></div>
         )}
-        <div className="group"><div className="group-title">Verlauf</div><div>
-          {[...events].reverse().slice(0, 60).map((e) => (
-            <div key={e.id} className="ev">
-              <span className={"ic" + (e.kind === "thought" ? " think" : e.kind === "tool" ? " tool" : "")}><Icon name={e.kind === "thought" ? "sparkle" : e.kind === "tool" ? "bolt" : e.kind === "plan" ? "note" : e.kind === "user" ? "person" : "check"} size={16} /></span>
-              <span style={{ minWidth: 0 }}><div className="t">{e.title}</div>{e.detail && e.kind !== "status" && <div className="d">{String(e.detail).slice(0, 400)}</div>}<div className="d" style={{ color: "var(--ink3)" }}>{ago(e.created_date)}</div></span>
-            </div>
-          ))}
-        </div></div>
         {error && <div className="banner" style={{ margin: 0 }}>{error}</div>}
-        <div className="capsule glass" style={{ position: "sticky", bottom: 10 }}>
+        <div className="capsule glass">
           <textarea rows={1} value={msg} onChange={(e) => setMsg(e.target.value)} placeholder="Nachricht an den Agenten …" onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }} />
           <button className="cbtn filled" onClick={() => send()} disabled={!msg.trim()} aria-label="Senden"><Icon name="arrowUp" stroke={2} /></button>
         </div>
@@ -195,6 +187,14 @@ function AgentDetail({ id, onBack }) {
           {active(task.status) && <button className="chip-btn" onClick={() => control("stop")}><Icon name="stop" size={15} />Beenden</button>}
           <button className="chip-btn" style={{ color: "var(--berry)" }} onClick={() => { if (window.confirm("Aufgabe löschen?")) control("delete"); }}><Icon name="trash" size={15} />Löschen</button>
         </div>
+        <div className="group"><div className="group-title">Verlauf</div><div>
+          {[...events].reverse().slice(0, 60).map((e) => (
+            <div key={e.id} className="ev">
+              <span className={"ic" + (e.kind === "thought" ? " think" : e.kind === "tool" ? " tool" : "")}><Icon name={e.kind === "thought" ? "sparkle" : e.kind === "tool" ? "bolt" : e.kind === "plan" ? "note" : e.kind === "user" ? "person" : "check"} size={16} /></span>
+              <span style={{ minWidth: 0 }}><div className="t">{e.title}</div>{e.detail && e.kind !== "status" && <div className="d">{String(e.detail).replace(/\*\*|__|`/g, "").slice(0, 400)}</div>}<div className="d" style={{ color: "var(--ink3)" }}>{ago(e.created_date)}</div></span>
+            </div>
+          ))}
+        </div></div>
       </div>
     </div>
   );

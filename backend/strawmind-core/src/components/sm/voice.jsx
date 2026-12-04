@@ -287,17 +287,19 @@ function Orb({ state, level, media, onTap }) {
       const hl = ctx.createRadialGradient(r * 0.62, r * 0.42, 0, r * 0.62, r * 0.42, r * 0.55);
       hl.addColorStop(0, "rgba(255,255,255,.6)"); hl.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = hl; ctx.fillRect(0, 0, d, d);
-      // Pegel: Mikrofon beim Zuhören, Wort-Impulse beim Sprechen
-      let lv = level.current;
+      // Pegel: Mikrofon beim Zuhören, sanftes Atmen plus Wort-Impulse beim Sprechen (immer zwischen 0 und 1).
+      let target = 0;
       const mm = media?.current;
       if (s === "listening" && mm) {
         mm.an.getByteTimeDomainData(mm.buf);
         let sum = 0;
         for (const b of mm.buf) { const v = (b - 128) / 128; sum += v * v; }
         const db = 20 * Math.log10(Math.max(Math.sqrt(sum / mm.buf.length), 1e-5));
-        lv = Math.min(1, Math.max(0, (db + 55) / 40));
+        target = Math.min(1, Math.max(0, (db + 55) / 40));
+      } else if (s === "speaking") {
+        target = 0.35 + 0.15 * Math.sin(t * 6);
       }
-      level.current = level.current * 0.85 + (s === "speaking" ? 0.05 : 0) + lv * 0.15;
+      level.current = Math.min(1, Math.max(0, level.current * 0.85 + target * 0.15));
       const k = s === "listening" || s === "speaking" ? 1 + level.current * 0.1 : 1;
       if (wrap.current) wrap.current.style.transform = `scale(${k.toFixed(3)})`;
       raf = requestAnimationFrame(draw);
