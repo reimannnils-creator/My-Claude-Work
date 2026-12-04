@@ -1,4 +1,4 @@
-// Bildschirmfotos der Web-Version (Lauf 2) (live, /demo) in Safari-Technik (WebKit) mit Apple-Systemschrift.
+// Bildschirmfotos der Web-Version (Lauf 3) (live, /demo) in Safari-Technik (WebKit) mit Apple-Systemschrift.
 import { webkit, devices } from "playwright";
 import { mkdirSync } from "node:fs";
 
