@@ -56,3 +56,6 @@ Sa 05.12. als Test (jeweils ein Motiv pro Video, Frage als Hook):
 
 Auswertung Sa 12.12.: Aufrufe/Likes nach 24 h und Abos pro Video gegen die alten Math-Shorts (122/123/127/128: 656–1.100 Aufrufe) und gegen die MC-Shorts des gleichen Tages (132/133) vergleichen. Wenn die Neon-Folgen im Median besser liegen, wird der Neon-Look für alle Math Bites übernommen (Titel dann ≤ 30 Zeichen testen).
 
+
+## Korrektur Sa 05.12. (Inhaber: „Mache keine komischen Neon-Pink-Blau-Shorts, aber im Stil mit mehr Aufwand“)
+Der Neon-Look (`neonkit.js`: Magenta/Türkis, Glühröhren, Bloom, violetter Hintergrund) gefällt nicht. Ersatz: `pipeline/cleankit.js` („Math Bites v2“): schwarz, weiß, Gold als einzige Akzentfarbe, Grün/Koralle nur für richtig/falsch; der Aufbau von lingualin (ein Motiv, Haken oben, Wort-für-Wort-Untertitel) bleibt, der Aufwand steckt in der Bewegung (Raster-Wellen, fliegende Punkte, Zähler, Ziffernströme, Balken, Funken, Kamera-Zoom). Neu gebaut im neuen Look: `136_math_birthday-paradox` und `137_math_zero-point-nine-repeating` (Sonntag 06.12.); 129–131 sind schon im Neon-Look veröffentlicht und bleiben so. Die Auswertung am Sa 12.12. vergleicht jetzt: Neon (129–131), alt (122/123/127/128) und neuer Look (136/137 + alles ab 07.12.).

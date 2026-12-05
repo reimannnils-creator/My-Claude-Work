@@ -28,10 +28,10 @@ Kanal @xx_animations: **502 Abonnenten**, 164.575 Aufrufe. Ziel: 660 Abos / 1 Mi
 | Sa 05.12. 16:30 | `131_math_learning-curve` (Neon-Look) |
 | Sa 05.12. 17:30 | `133_minecraft_glowstone-silk-touch` |
 | Sa 05.12. 18:30 | `130_math_function-sounds` (Neon-Look, ohne Sprecher) |
-| So 06.12. 15:00 | `136_math_birthday-paradox` (Neon-Look) |
+| So 06.12. 15:00 | `136_math_birthday-paradox` (neuer ruhiger Look, `cleankit.js`) |
 | So 06.12. 16:00 | `134_minecraft_milestone-500` |
 | So 06.12. 16:30 | `135_minecraft_diamond-stone-pickaxe` |
-| So 06.12. 17:30 | `137_math_zero-point-nine-repeating` (Neon-Look) |
+| So 06.12. 17:30 | `137_math_zero-point-nine-repeating` (neuer ruhiger Look, `cleankit.js`) |
 
 (Alter Stand 24.11. darunter nur noch als Historie.)
 

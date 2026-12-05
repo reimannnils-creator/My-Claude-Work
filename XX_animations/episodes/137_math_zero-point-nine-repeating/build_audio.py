@@ -1,5 +1,6 @@
-"""Episode 137 (neon style): is 0.999... = 1? 1/3 = 0.333..., times 3 gives 3/3 = 0.999... = 1; the gap 1 - 0.99..9 = 10^-n shrinks to 0.
-Voice storm, lines z0..z5.
+"""Episode 137 (clean look, v2): is 0.999... = 1? Scenes: two infinite decimals (0.999... vs 1.000...) -> a unit bar in thirds, 1/3 = 0.333...
+-> times 3: the digits flip 3 -> 9, the bar fills -> 3/3 = 1 -> the gap 1 - 0.99..9 = 10^-n shrinks to zero (dots merge, zeros stream, "= 0").
+Voice storm, lines z0..z5 (unchanged from the first version).
 """
 import pathlib
 import sys
@@ -31,10 +32,12 @@ def wp(cid, sub, end=False):
     return s0 + (s1 - s0) * i / len(TXT[cid])
 
 
-E = dict(q=0.3, eq=wp("z0", "equal"), r1=cues["z1"]["speech"][0] + 0.05, third=wp("z1", "zero point three"), x3=wp("z2", "Multiply"),
-         r2=wp("z2", "Three thirds"), nines=wp("z2", "zero point nine"), r3=wp("z3", "exactly"), one=wp("z3", "one", True) - 0.5,
-         line=cues["z4"]["speech"][0] - 0.2, gap0=wp("z4", "There is no gap"), gap1=wp("z4", "between"), diff=wp("z4", "The difference"), zero=wp("z4", "zero"),
-         cta=cues["z5"]["speech"][0] - 0.1)
+S = {k: cues[k]["speech"][0] for k in TXT}
+E = dict(a0=S["z0"] + 0.4, eq=wp("z0", "equal"), r2=S["z0"] + 1.4,
+         s1=S["z1"], cell1=S["z1"] + 0.15, d3=wp("z1", "zero point three"),
+         x3=wp("z2", "Multiply"), cell2=wp("z2", "Multiply") + 0.45, cell3=wp("z2", "Multiply") + 0.8, flipN=wp("z2", "Three thirds"), nines=wp("z2", "zero point nine"),
+         close=S["z3"] - 0.05, eqf=wp("z3", "exactly"),
+         line=S["z4"] - 0.1, gap0=S["z4"] + 0.15, diff=wp("z4", "The difference") - 0.1, zero=wp("z4", "zero") + 0.05, cta=S["z5"] - 0.1)
 A.write_timeline(HERE, cues, total, E)
 mx = A.Mixer(total)
 mx.add_voice(clips)
@@ -44,14 +47,27 @@ def sfx(x, t, g=1.0):
     mx.add_sfx(x, t, g * 0.3)
 
 
-sfx(A.sfx_ding(784, 1.0), 0.05, 0.5)
-for k in ("q", "eq", "r1", "x3", "r2", "r3", "diff"):
-    sfx(A.sfx_pop(), E[k], 0.4)
-# the gap shrinks: six ticks, each lower and quieter, then the two dots snap together
-for i in range(6):
-    sfx(A.sfx_tick(2400 - 280 * i), E["gap0"] + 0.34 * i, 0.5 - 0.05 * i)
-sfx(A.sfx_whoosh(0.5, 3000, 300, rising=False), E["gap0"] + 1.9, 0.25)
-sfx(A.sfx_sparkle(), E["zero"], 0.45); sfx(A.sfx_ding(1318.5, 1.6), E["zero"] + 0.1, 0.45); sfx(A.sfx_ding(1568, 1.4), E["one"], 0.3)
+sfx(A.sfx_ding(784, 1.0), 0.05, 0.45)
+for i in range(11):                                   # the nines stream in
+    sfx(A.sfx_tick(1500 + 35 * i), E["a0"] + i / 8, 0.1)
+sfx(A.sfx_pop(), E["eq"], 0.4)
+for i in range(7):                                    # the zeros of 1.000... (lower, softer)
+    sfx(A.sfx_tick(900), E["r2"] + 0.2 + i / 8, 0.07)
+sfx(A.sfx_pop(), E["cell1"], 0.35); sfx(A.sfx_ding(1046.5, 0.8), E["cell1"] + 0.05, 0.25)
+for i in range(11):                                   # the threes
+    sfx(A.sfx_tick(1300 + 30 * i), E["d3"] + i / 8, 0.09)
+sfx(A.sfx_pop(900, 300), E["x3"], 0.45)
+sfx(A.sfx_ding(1318.5, 0.8), E["cell2"], 0.28); sfx(A.sfx_ding(1568, 0.9), E["cell3"], 0.3)
+sfx(A.sfx_pop(), E["flipN"], 0.35)
+for i in range(11):                                   # the digits flip 3 -> 9 one after another
+    sfx(A.sfx_tick(1700 + 60 * i), E["nines"] + 0.07 * i, 0.13)
+sfx(A.sfx_whoosh(0.5, 400, 2500, rising=True), E["close"], 0.2)
+sfx(A.sfx_sparkle(), E["eqf"], 0.4); sfx(A.sfx_ding(1318.5, 1.4), E["eqf"] + 0.05, 0.4)
+for i in range(6):                                    # the gap shrinks: six ticks, each lower and quieter
+    sfx(A.sfx_tick(2400 - 280 * i), E["gap0"] + 0.3 * i, 0.5 - 0.05 * i)
+for i in range(8):
+    sfx(A.sfx_tick(800), E["diff"] + 0.12 * i, 0.06)
+sfx(A.sfx_sparkle(), E["zero"], 0.45); sfx(A.sfx_ding(1568, 1.4), E["zero"] + 0.05, 0.4)
 sfx(A.sfx_pop(900, 300), E["cta"], 0.4)
 music = A.music_math(total + 0.6, bpm=72, seed=137)
 music *= 0.022 / (np.sqrt((music ** 2).mean()) + 1e-9)

@@ -8,6 +8,7 @@ Die wichtigsten Punkte:
 * Antworten auf Deutsch; keine Rückfragen, Annahmen benennen.
 * Jede Idee als Short und als langes Video; täglich ein Short + ein langes Video, möglichst 15:00 Uhr (Europe/Berlin).
 * Longform: Titel <= 60 Zeichen, Titel als Satz in der Beschreibung, `#animation`/`#minecraftanimation`, genau 10 Tags, Thumbnail passt zum Titel.
+* **Mathe-Look (Inhaber 05.12.): keine Neon-Pink/Blau-Shorts mehr**, sondern `pipeline/cleankit.js` (schwarz, weiß, Gold; mehr Aufwand in der Bewegung), siehe `XX_animations/RULES.md` Abschnitt „Look der Mathe-Shorts“.
 * Entwicklungsbranch `claude/gifted-planck-jwuydv`; keine Schlüssel committen.
 * **Gesamtziel des Inhabers (30.11.): 660 Abonnenten und 1.000.000 Aufrufe bis 31.12.2026**, Plan und Kontrolle: `XX_animations/PLAN_BIS_SILVESTER.md`, `youtube/goal_tracker.py`.
 * **Ab Mo 07.12.2026 gilt `XX_animations/WEEKPLAN_2026-12-07.md`** (Plan für 07.–13.12.); davor `WEEKPLAN.md`. Hashtags: `XX_animations/youtube/HASHTAGS.md`.
