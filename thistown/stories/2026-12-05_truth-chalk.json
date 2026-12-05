@@ -1,0 +1,257 @@
+{
+ "id": "2026-12-05_truth-chalk",
+ "topic": "town-rule: the teacher's chalk only writes the truth",
+ "title": "In This Town, The Teacher's Chalk Only Writes The Truth",
+ "description": "In This Town, the teacher's chalk only writes the truth. I tried to explain why my homework was late. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 69,
+  "level": 0.23
+ },
+ "world": {
+  "location": "classroom",
+  "time": "day",
+  "weather": "clear",
+  "seed": 79,
+  "frontClear": true
+ },
+ "hook_text": "IN THIS TOWN...\nCHALK ONLY WRITES TRUTH",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "worried",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.6,
+    -3.2
+   ],
+   "yaw": 0.2
+  },
+  "teach": {
+   "preset": "teacher",
+   "name": "teach",
+   "face": "neutral",
+   "at": [
+    2.8,
+    -3.6
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [
+  {
+   "type": "note",
+   "id": "t1",
+   "at": [
+    0,
+    6.0,
+    -6.6
+   ],
+   "yaw": 0,
+   "scale": 2.0,
+   "opts": {
+    "text": "HE HAS NO DOG"
+   }
+  },
+  {
+   "type": "note",
+   "id": "t2",
+   "at": [
+    0,
+    6.0,
+    -6.6
+   ],
+   "yaw": 0,
+   "scale": 2.0,
+   "opts": {
+    "text": "AND PLAYED GAMES"
+   }
+  }
+ ],
+ "beats": [
+  {
+   "say": "In This Town, the teacher's chalk only writes the truth.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "t1",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "t2",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "My homework was late. I told her my dog ate it.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "teach"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "talk",
+     "dur": 1.6
+    },
+    {
+     "who": "teach",
+     "at": 1.2,
+     "face": "angry"
+    }
+   ]
+  },
+  {
+   "say": "The chalk floated up and wrote: he has no dog.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "teach"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "t1",
+     "at": 0.4,
+     "show": true
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "face": "shock"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "I said: fine, I forgot. The chalk wrote: and played games.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "sad"
+    },
+    {
+     "who": "t2",
+     "at": 1.2,
+     "show": true
+    }
+   ],
+   "sfx": [
+    {
+     "name": "record_scratch",
+     "at": 1.2
+    }
+   ]
+  },
+  {
+   "say": "She sighed and said: finally, someone honest.",
+   "shot": {
+    "cam": "close",
+    "on": "teach",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "teach",
+     "at": 0.4,
+     "face": "smile"
+    },
+    {
+     "who": "teach",
+     "at": 0.6,
+     "anim": "nod",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "say": "In This Town, the chalk wins. But honesty gets extra time.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "wink"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "thumbs",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.4
+  }
+ ]
+}

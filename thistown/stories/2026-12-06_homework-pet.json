@@ -1,0 +1,253 @@
+{
+ "id": "2026-12-06_homework-pet",
+ "topic": "town-rule: ignored homework turns into a pet",
+ "title": "In This Town, Homework You Ignore Turns Into A Pet",
+ "description": "In This Town, if you ignore your homework long enough, it turns into a pet. Mine is a very needy dog. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 78,
+  "level": 0.23
+ },
+ "world": {
+  "location": "school",
+  "time": "dawn",
+  "weather": "clear",
+  "seed": 88
+ },
+ "hook_text": "IN THIS TOWN...\nHOMEWORK BECOMES A PET",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "worried",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.4,
+    -9
+   ],
+   "yaw": 0.3
+  }
+ },
+ "props": [
+  {
+   "type": "dog",
+   "id": "hw",
+   "at": [
+    -0.4,
+    0,
+    -6.6
+   ],
+   "yaw": 0.2,
+   "scale": 0.8
+  },
+  {
+   "type": "note",
+   "id": "nt",
+   "at": [
+    -0.4,
+    4.6,
+    -6.6
+   ],
+   "yaw": 0,
+   "scale": 1.5,
+   "opts": {
+    "text": "2 + 2 = WOOF"
+   }
+  }
+ ],
+ "beats": [
+  {
+   "say": "In This Town, homework you ignore turns into a pet.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "hw",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "nt",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I ignored my math homework for exactly one week.",
+   "shot": {
+    "cam": "medium",
+    "on": "me",
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "shrug",
+     "dur": 1.4
+    }
+   ]
+  },
+  {
+   "say": "Monday morning, something scratched at my door.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "surprised"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "knock",
+     "at": 0.3
+    },
+    {
+     "name": "creak",
+     "at": 0.9
+    }
+   ]
+  },
+  {
+   "say": "A tiny dog made of numbers, wagging its pencil tail.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "hw"
+    ],
+    "az": 0,
+    "dist": 12
+   },
+   "do": [
+    {
+     "who": "hw",
+     "at": 0.2,
+     "show": true
+    },
+    {
+     "who": "nt",
+     "at": 0.2,
+     "show": true
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "shock"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "pop",
+     "at": 0.2
+    },
+    {
+     "name": "sparkle",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "It followed me to school. It chewed up my worksheet. Yes, really.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "hw"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "walk",
+     "dur": 1.6
+    },
+    {
+     "who": "me",
+     "at": 0.8,
+     "face": "grin"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 1.2
+    }
+   ]
+  },
+  {
+   "say": "In This Town, you can't avoid homework. You can only adopt it.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "wink"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "shrug",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.4
+  }
+ ]
+}

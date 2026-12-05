@@ -1,0 +1,216 @@
+{
+ "id": "2026-12-05_smile-crosswalk",
+ "topic": "town-rule: the crosswalk only turns green if you smile first",
+ "title": "In This Town, The Crosswalk Only Turns Green If You Smile First",
+ "description": "In This Town, the crosswalk only turns green when you smile. A real smile. I was having a bad morning. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 60,
+  "level": 0.23
+ },
+ "world": {
+  "location": "street",
+  "time": "day",
+  "weather": "clear",
+  "seed": 70
+ },
+ "hook_text": "IN THIS TOWN...\nCROSSWALKS WANT A SMILE",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "angry",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.6,
+    -7.4
+   ],
+   "yaw": 0.3
+  },
+  "dan": {
+   "preset": "cop",
+   "name": "dan",
+   "face": "neutral",
+   "at": [
+    3.2,
+    -7.4
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, the crosswalk only turns green if you smile first.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "angry"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I woke up grumpy. Spilled my cereal. Stepped in a puddle.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "dan"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "angry"
+    },
+    {
+     "who": "me",
+     "at": 0.8,
+     "anim": "facepalm",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "say": "The light stayed red. I tried a fake smile. Still red.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 1.2,
+     "face": "worried"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 1.4
+    }
+   ]
+  },
+  {
+   "say": "Officer Dan crossed his arms. He whispered: it knows.",
+   "shot": {
+    "cam": "close",
+    "on": "dan",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "dan",
+     "at": 0.2,
+     "face": "neutral"
+    },
+    {
+     "who": "dan",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "say": "So I thought about pizza. A real smile finally happened.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "dan"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.6,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.8,
+     "emote": "<3"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.7
+    },
+    {
+     "name": "sparkle",
+     "at": 0.9
+    }
+   ]
+  },
+  {
+   "say": "In This Town, even traffic lights need good vibes.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "wink"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "thumbs",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.4
+  }
+ ]
+}

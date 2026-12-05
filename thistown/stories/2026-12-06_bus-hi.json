@@ -1,0 +1,245 @@
+{
+ "id": "2026-12-06_bus-hi",
+ "topic": "town-rule: a bus only drives when every passenger says hi",
+ "title": "In This Town, The Bus Only Drives If Every Passenger Says Hi",
+ "description": "In This Town, the bus won't move until every passenger says hi to the driver. Ben forgot. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 75,
+  "level": 0.23
+ },
+ "world": {
+  "location": "street",
+  "time": "day",
+  "weather": "clear",
+  "seed": 85
+ },
+ "hook_text": "IN THIS TOWN...\nBUSES NEED A 'HI'",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "smile",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -3.6,
+    -7.4
+   ],
+   "yaw": 0.3
+  },
+  "ben": {
+   "preset": "ben",
+   "name": "ben",
+   "face": "worried",
+   "at": [
+    0.4,
+    -7.4
+   ],
+   "yaw": 0
+  },
+  "driver": {
+   "preset": "chef",
+   "name": "driver",
+   "face": "angry",
+   "acc": [],
+   "at": [
+    4.2,
+    -7.4
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, the bus only drives if every passenger says hi.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "wave",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I said hi. Mia said hi. Even the grandma said hi.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben",
+     "driver"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "wave",
+     "dur": 1.4
+    },
+    {
+     "who": "driver",
+     "at": 0.4,
+     "face": "neutral"
+    }
+   ]
+  },
+  {
+   "say": "Ben just stared at his phone. The bus did not move.",
+   "shot": {
+    "cam": "close",
+    "on": "ben",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "ben",
+     "at": 0.2,
+     "anim": "phone",
+     "dur": 2.0
+    }
+   ],
+   "sfx": [
+    {
+     "name": "heartbeat",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "Ten minutes later, the driver was still glaring. Ben mumbled: hey.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "ben",
+     "driver"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "driver",
+     "at": 0.2,
+     "face": "angry"
+    },
+    {
+     "who": "ben",
+     "at": 1.2,
+     "anim": "wave",
+     "dur": 1.0
+    },
+    {
+     "who": "ben",
+     "at": 1.0,
+     "face": "sad"
+    }
+   ]
+  },
+  {
+   "say": "The driver said: louder. Ben screamed: HI! Everyone clapped.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "ben",
+     "driver"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.4,
+     "anim": "cheer",
+     "dur": 1.4
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "cheer",
+     "dur": 1.4
+    },
+    {
+     "who": "driver",
+     "at": 0.6,
+     "face": "grin"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.5
+    },
+    {
+     "name": "horn",
+     "at": 1.2
+    }
+   ]
+  },
+  {
+   "say": "In This Town, politeness is the fuel.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "wink"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "thumbs",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.4
+  }
+ ]
+}

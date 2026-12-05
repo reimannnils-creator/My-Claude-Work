@@ -1,0 +1,275 @@
+{
+ "id": "2026-12-06_house-gary",
+ "topic": "town-rule: every house has a name and opinions",
+ "title": "In This Town, Every House Has A Name. Mine Is Gary.",
+ "description": "In This Town, every house has a name and an opinion. Mine is Gary, and he has a lot to say. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "lofi",
+  "seed": 72,
+  "level": 0.23
+ },
+ "world": {
+  "location": "suburb",
+  "time": "sunset",
+  "weather": "clear",
+  "seed": 82
+ },
+ "hook_text": "IN THIS TOWN...\nHOUSES HAVE OPINIONS",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "smirk",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.8,
+    -5.6
+   ],
+   "yaw": 0.3
+  }
+ },
+ "props": [
+  {
+   "type": "note",
+   "id": "g1",
+   "at": [
+    -2.8,
+    6.2,
+    -7.4
+   ],
+   "yaw": 0,
+   "scale": 1.8,
+   "opts": {
+    "text": "WIPE YOUR FEET"
+   }
+  },
+  {
+   "type": "note",
+   "id": "g2",
+   "at": [
+    -2.8,
+    6.2,
+    -7.4
+   ],
+   "yaw": 0,
+   "scale": 1.8,
+   "opts": {
+    "text": "AGAIN."
+   }
+  },
+  {
+   "type": "note",
+   "id": "g3",
+   "at": [
+    -2.8,
+    6.2,
+    -7.4
+   ],
+   "yaw": 0,
+   "scale": 1.8,
+   "opts": {
+    "text": "I'M WATCHING YOU"
+   }
+  }
+ ],
+ "beats": [
+  {
+   "say": "In This Town, every house has a name. Mine is Gary.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "g1",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "g2",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "g3",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I came home late. Gary was waiting. He was not happy.",
+   "shot": {
+    "cam": "medium",
+    "on": "me",
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "worried"
+    },
+    {
+     "who": "g1",
+     "at": 0.6,
+     "show": true
+    }
+   ],
+   "sfx": [
+    {
+     "name": "stinger",
+     "at": 0.6
+    }
+   ]
+  },
+  {
+   "say": "He said: wipe your feet. I said: I did. He said: again.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "shock"
+    },
+    {
+     "who": "g2",
+     "at": 0.9,
+     "show": true
+    },
+    {
+     "who": "g1",
+     "at": 0.9,
+     "hide": true
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 1.0
+    }
+   ]
+  },
+  {
+   "say": "Then he turned on the porch light. Like a spotlight. Just for me.",
+   "shot": {
+    "cam": "medium",
+    "on": "me",
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "scared"
+    },
+    {
+     "who": "g2",
+     "at": 0.3,
+     "hide": true
+    },
+    {
+     "who": "g3",
+     "at": 0.4,
+     "show": true
+    }
+   ],
+   "sfx": [
+    {
+     "name": "alarm",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "I apologized. The door opened by itself. Warm cookies inside.",
+   "shot": {
+    "cam": "wide",
+    "on": "me",
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "surprised"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "bow",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "sparkle",
+     "at": 1.0
+    }
+   ]
+  },
+  {
+   "say": "In This Town, houses aren't homes until they like you.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smile"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "nod",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.4
+  }
+ ]
+}

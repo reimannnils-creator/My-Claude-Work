@@ -1,0 +1,241 @@
+{
+ "id": "2026-12-05_phone-truth",
+ "topic": "town-rule: your phone tells you one honest answer a day",
+ "title": "In This Town, Your Phone Tells You One Honest Answer Per Day",
+ "description": "In This Town, your phone answers exactly one question honestly every day. I wasted mine. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "lofi",
+  "seed": 63,
+  "level": 0.23
+ },
+ "world": {
+  "location": "bedroom",
+  "time": "night",
+  "weather": "clear",
+  "seed": 73
+ },
+ "hook_text": "IN THIS TOWN...\nYOUR PHONE TELLS THE TRUTH",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "smirk",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -1.8,
+    1.2
+   ],
+   "yaw": 0.2
+  },
+  "mia": {
+   "preset": "mia",
+   "name": "mia",
+   "face": "grin",
+   "at": [
+    3,
+    1.2
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, your phone tells you one honest answer per day.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "mia",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "hold": {
+      "item": "phone",
+      "hand": "right",
+      "pos": [
+       0,
+       -0.2,
+       0.5
+      ],
+      "rot": [
+       0,
+       1.2,
+       0
+      ],
+      "scale": 1.4
+     }
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "My first question was important. Does my new haircut look good?",
+   "shot": {
+    "cam": "medium",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "phone",
+     "dur": 2.4
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "grin"
+    }
+   ]
+  },
+  {
+   "say": "The phone buzzed. One word. No.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "shock"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "shock",
+     "dur": 1.0
+    }
+   ],
+   "sfx": [
+    {
+     "name": "record_scratch",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "Mia walked in and laughed so hard she fell over.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "mia"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "mia",
+     "at": 0.1,
+     "show": true
+    },
+    {
+     "who": "mia",
+     "at": 0.3,
+     "anim": "laugh",
+     "dur": 1.8
+    },
+    {
+     "who": "me",
+     "at": 0.8,
+     "face": "sad"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "I got one more try. I asked: does Mia like me?",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "worried"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "heartbeat",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "The phone said: ask her yourself. I hate this town.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "mia"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "facepalm"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "facepalm",
+     "dur": 1.2
+    },
+    {
+     "who": "mia",
+     "at": 1.0,
+     "face": "wink"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.4
+  }
+ ]
+}
