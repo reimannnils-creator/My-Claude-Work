@@ -1,0 +1,68 @@
+{
+ "z0": {
+  "text": "Is zero point nine nine nine, repeating, equal to one?",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b14179ad9c7674977ba614a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/81d92908671e08082e5cc10e62a0fe2c_speech-2026-12-05T13-54-33-255Z.mp3",
+  "file": "audio/voice/z0.mp3",
+  "sha256": "2ff80e2d057b0634c392767ada7306bdde7e81ac07bab6067caf827ecbd23574",
+  "seconds": 3.84
+ },
+ "z1": {
+  "text": "One third is zero point three three three, repeating.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b14179c1cfbb4980a0fd769",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c8bcc52636cee3d7d83dfb3891ee5545_speech-2026-12-05T13-54-35-830Z.mp3",
+  "file": "audio/voice/z1.mp3",
+  "sha256": "152137a02d7306dd9925365fcd836d13b8dacb1d382a5c1918456a5c368aafaa",
+  "seconds": 3.527
+ },
+ "z2": {
+  "text": "Multiply by three. Three thirds is zero point nine nine nine, repeating.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b14179fdacc22b33bd0b963",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/377e6cd7afa2901d4f6a7575f7190f3d_speech-2026-12-05T13-54-38-436Z.mp3",
+  "file": "audio/voice/z2.mp3",
+  "sha256": "36a5d6c8dce6c0eae95561643e38cec55d4c37ae7dc0b9cf4c374740bc55cb9b",
+  "seconds": 6.034
+ },
+ "z3": {
+  "text": "But three thirds is exactly one.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1417a10f0ddd2ee764a12d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d9db94d77dfced6a55cdc96c7744ac04_speech-2026-12-05T13-54-40-924Z.mp3",
+  "file": "audio/voice/z3.mp3",
+  "sha256": "afa98c465edad4c66e3e480f2e3e082ceb38756c93476b402999eeffaa887d75",
+  "seconds": 2.456
+ },
+ "z4": {
+  "text": "There is no gap between them. The difference is zero.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1417a4fa0ba204cd840bff",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/31cf7d1b60dd1b28d5232779378de6ad_speech-2026-12-05T13-54-43-302Z.mp3",
+  "file": "audio/voice/z4.mp3",
+  "sha256": "9bb332950de796a101972c4923451f9b70391bda94e30451e050202000ec5ef3",
+  "seconds": 3.997
+ },
+ "z5": {
+  "text": "Did that convince you? Comment yes or no!",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1417a6386654bcdd5a2184",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/13587d80def2978ca084706e3e54920c_speech-2026-12-05T13-54-45-564Z.mp3",
+  "file": "audio/voice/z5.mp3",
+  "sha256": "087d4ba4bdf90b173d7732431fe543caa4ddb39c282dc80f92f3de88daee41cc",
+  "seconds": 2.508
+ }
+}

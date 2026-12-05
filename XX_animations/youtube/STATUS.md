@@ -1,6 +1,6 @@
-# Upload-Status (Stand Fr 04.12.2026 ca. 19 Uhr, aus Zernio)
+# Upload-Status (Stand Sa 05.12.2026 ca. 15 Uhr, aus Zernio)
 
-Kanal @xx_animations: **486 Abonnenten**, 161.704 Aufrufe. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. (`PLAN_BIS_SILVESTER.md`). Regel: `do this day` = ab jetzt immer nur der nächste Tag (Sa 05.12. ist fertig und eingeplant).
+Kanal @xx_animations: **502 Abonnenten**, 164.575 Aufrufe. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. (`PLAN_BIS_SILVESTER.md`). Regel: `do this day` = ab jetzt immer nur der nächste Tag (So 06.12. ist fertig und eingeplant).
 
 ## Eingeplant (Europe/Berlin)
 | Zeit | Folge |
@@ -28,6 +28,10 @@ Kanal @xx_animations: **486 Abonnenten**, 161.704 Aufrufe. Ziel: 660 Abos / 1 Mi
 | Sa 05.12. 16:30 | `131_math_learning-curve` (Neon-Look) |
 | Sa 05.12. 17:30 | `133_minecraft_glowstone-silk-touch` |
 | Sa 05.12. 18:30 | `130_math_function-sounds` (Neon-Look, ohne Sprecher) |
+| So 06.12. 15:00 | `136_math_birthday-paradox` (Neon-Look) |
+| So 06.12. 16:00 | `134_minecraft_milestone-500` |
+| So 06.12. 16:30 | `135_minecraft_diamond-stone-pickaxe` |
+| So 06.12. 17:30 | `137_math_zero-point-nine-repeating` (Neon-Look) |
 
 (Alter Stand 24.11. darunter nur noch als Historie.)
 
