@@ -8,11 +8,18 @@ import SwiftUI
 /// Beschreibung je Engine (Texte für Karten).
 enum EngineInfo {
     static func size(_ k: EngineKind) -> String {
-        switch k {
-        case .gemma3_1b: return "ca. 0,7 GB Download"
-        case .qwen3_0_6b: return "ca. 0,4 GB Download"
-        default: return ""
+        guard k.isLocalDownload else { return "" }
+        if k.downloadMB >= 1000 {
+            let gb = String(format: "%.1f", Double(k.downloadMB) / 1000).replacingOccurrences(of: ".", with: ",")
+            return "ca. \(gb) GB Download"
         }
+        return "ca. \(k.downloadMB) MB Download"
+    }
+
+    /// Hinweis, wenn das Gerät zu wenig Arbeitsspeicher hat.
+    static func tooBig(_ k: EngineKind) -> String {
+        let gb = Int(k.minRAMGB.rounded(.up))
+        return "Braucht etwa \(gb) GB Arbeitsspeicher oder mehr – auf diesem Gerät nicht verfügbar."
     }
 
     static func detail(_ k: EngineKind) -> String {
@@ -20,6 +27,14 @@ enum EngineInfo {
         case .apple: return "Läuft auf dem Gerät, ohne Download. Nur auf unterstützten Geräten mit iOS 26. Versteht nur Text."
         case .gemma3_1b: return "Läuft auf dem Gerät und ohne Netz. Versteht nur Text. Fotos liest dann die Texterkennung."
         case .qwen3_0_6b: return "Kleiner und schneller, läuft ohne Netz. Versteht nur Text, antwortet knapper."
+        case .llama3_2_1b: return "Metas kleines Modell: schnell, gut für kurze Hinweise. Läuft ohne Netz, nur Text."
+        case .qwen2_5_1_5b: return "Solides Deutsch bei wenig Platz. Läuft ohne Netz, nur Text."
+        case .qwen3_1_7b: return "Neuer als Qwen2.5, erklärt klarer als die 0,6B-Fassung. Läuft ohne Netz, nur Text."
+        case .llama3_2_3b: return "Spürbar klüger als die 1B-Fassung, braucht aber ein neueres iPhone. Läuft ohne Netz, nur Text."
+        case .qwen2_5_3b: return "Gutes Deutsch und saubere Erklärungen. Läuft ohne Netz, nur Text."
+        case .phi3_5_mini: return "Microsofts kompaktes Modell: stark bei Logik und Grammatik-Erklärungen. Läuft ohne Netz, nur Text."
+        case .qwen3_4b: return "Das beste Gleichgewicht aus Tempo und Qualität für iPhone Pro und iPad. Läuft ohne Netz, nur Text."
+        case .qwen3_8b: return "Das größte Modell, nur für iPads mit sehr viel Arbeitsspeicher. Läuft ohne Netz, nur Text."
         case .byok: return "Dein eigener Schlüssel (Claude, GPT, Gemini und mehr). Braucht Netz. Modelle mit Bild-Eingabe verstehen Fotos wirklich."
         }
     }
