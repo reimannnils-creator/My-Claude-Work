@@ -24,6 +24,11 @@ import SwiftUI
         .preferredColorScheme((Appearance(rawValue: appearanceRaw) ?? .system).scheme)
         .animation(.settle, value: store.onboarded)
         .onAppear { ScreenshotMode.prepare(store: store, router: router) }
+        // Widgets öffnen die App über bettervok://learn oder bettervok://practice
+        .onOpenURL { url in
+            guard url.scheme == "bettervok", let t = MainTab(rawValue: url.host ?? "") else { return }
+            router.tab = t
+        }
         .overlay {
             if showSplash {
                 SplashView().transition(.opacity).zIndex(10)
