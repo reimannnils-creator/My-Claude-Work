@@ -281,8 +281,10 @@ final class EngineStore: EngineProviding {
         if let chosen = engine(for: selected) { return chosen }
         if let apple = engine(for: .apple) { return apple }
         if let own = engine(for: .byok) { return own }
-        if let gemma = engine(for: .gemma3_1b) { return gemma }
-        if let qwen = engine(for: .qwen3_0_6b) { return qwen }
+        // geladene lokale Modelle: das größte zuerst (besser), dann die kleineren
+        for k in EngineKind.allCases.sorted(by: { $0.downloadMB > $1.downloadMB }) where k.isLocalDownload {
+            if let e = engine(for: k) { return e }
+        }
         return nil
     }
 
@@ -301,7 +303,7 @@ final class EngineStore: EngineProviding {
         if canUse(selected) { return true }
         if AppleIntelligence.isAvailable { return true }
         if canUse(.byok) { return true }
-        return canUse(.gemma3_1b) || canUse(.qwen3_0_6b)
+        return EngineKind.allCases.contains { $0.isLocalDownload && canUse($0) }
     }
 
     /// Ist ein Cloud-Modell mit Bildverständnis eingerichtet und gewählt?
@@ -316,8 +318,7 @@ final class EngineStore: EngineProviding {
         if canUse(selected) { kind = selected }
         else if AppleIntelligence.isAvailable { kind = .apple }
         else if canUse(.byok) { kind = .byok }
-        else if canUse(.gemma3_1b) { kind = .gemma3_1b }
-        else if canUse(.qwen3_0_6b) { kind = .qwen3_0_6b }
+        else if let k = EngineKind.allCases.sorted(by: { $0.downloadMB > $1.downloadMB }).first(where: { $0.isLocalDownload && canUse($0) }) { kind = k }
         else { return "keine KI" }
         if kind == .byok {
             let cfg = config(for: byokProvider)
@@ -330,7 +331,7 @@ final class EngineStore: EngineProviding {
         switch kind {
         case .apple:
             return AppleIntelligence.isAvailable
-        case .gemma3_1b, .qwen3_0_6b:
+        case .gemma3_1b, .qwen3_0_6b, .llama3_2_1b, .qwen2_5_1_5b, .qwen3_1_7b, .llama3_2_3b, .qwen2_5_3b, .phi3_5_mini, .qwen3_4b, .qwen3_8b:
             return state(of: kind) == .ready
         case .byok:
             let p = byokProvider
@@ -346,7 +347,7 @@ final class EngineStore: EngineProviding {
         switch kind {
         case .apple:
             return AppleIntelligence.makeEngine()
-        case .gemma3_1b, .qwen3_0_6b:
+        case .gemma3_1b, .qwen3_0_6b, .llama3_2_1b, .qwen2_5_1_5b, .qwen3_1_7b, .llama3_2_3b, .qwen2_5_3b, .phi3_5_mini, .qwen3_4b, .qwen3_8b:
             guard state(of: kind) == .ready else { return nil }
             return MLXEngine(kind: kind)
         case .byok:

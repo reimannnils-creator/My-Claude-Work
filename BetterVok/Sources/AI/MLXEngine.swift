@@ -82,11 +82,7 @@ actor MLXModelHub {
 
     /// Hugging-Face-ID des Modells, nil für nicht-lokale Engines.
     static func modelID(for kind: EngineKind) -> String? {
-        switch kind {
-        case .gemma3_1b: return "mlx-community/gemma-3-1b-it-qat-4bit"
-        case .qwen3_0_6b: return "mlx-community/Qwen3-0.6B-4bit"
-        case .apple, .byok: return nil
-        }
+        return kind.mlxRepo
     }
 
     /// Lädt das Modell (lädt es bei Bedarf erst herunter) oder liefert den gecachten Container.
@@ -186,7 +182,7 @@ enum MLXBridge {
                              maxTokens: Int,
                              onDelta: (@Sendable (String) -> Void)?) async throws -> String {
         let prepared = preparedMessages(messages, kind: kind)
-        let stripThink = (kind == .qwen3_0_6b)
+        let stripThink = kind.thinksByDefault
         let limit = max(8, maxTokens)
         let markers = stopMarkers
 
@@ -239,7 +235,7 @@ enum MLXBridge {
     /// "/no_think" an die letzte Nutzernachricht gehängt (kein Denkmodus).
     private static func preparedMessages(_ messages: [ChatMessage], kind: EngineKind) -> [[String: String]] {
         var list = messages
-        if kind == .qwen3_0_6b, let index = list.lastIndex(where: { $0.role == .user }) {
+        if kind.thinksByDefault, let index = list.lastIndex(where: { $0.role == .user }) {
             list[index].content += " /no_think"
         }
         return list.map { ["role": $0.role.rawValue, "content": $0.content] }
