@@ -4,7 +4,7 @@ name: Lotse Diagnose
 on:
   push:
     branches: [ lotse-app ]
-    paths: [ '.github/workflows/lotse-diag.yml' ]
+    paths: [ '.github/workflows/lotse-diag.yml', 'lotse/dev/ipa/embed_llama.sh', 'lotse/Lotse.swiftpm/**' ]
   workflow_dispatch:
 env:
   APP_DIR: lotse/Lotse.swiftpm
