@@ -11,6 +11,15 @@ enum EngineKind: String, Codable, CaseIterable, Identifiable {
     case apple        // Apple Intelligence (FoundationModels, iOS 26+, nur auf unterstützten Geräten)
     case gemma3_1b    // lokal, per MLX, ~0,7 GB Download (mlx-community/gemma-3-1b-it-qat-4bit)
     case qwen3_0_6b   // lokal, per MLX, ~0,4 GB Download (mlx-community/Qwen3-0.6B-4bit)
+    // 2.1: weitere Modelle zum Laden (alle als 4-Bit-Fassung der Gemeinschaft mlx-community, nur Text)
+    case llama3_2_1b  // ~0,7 GB
+    case qwen2_5_1_5b // ~0,8 GB
+    case qwen3_1_7b   // ~0,9 GB
+    case llama3_2_3b  // ~1,7 GB
+    case qwen2_5_3b   // ~1,7 GB
+    case phi3_5_mini  // ~2,1 GB
+    case qwen3_4b     // ~2,2 GB (Instruct 2507, ohne Denkmodus)
+    case qwen3_8b     // ~4,4 GB, nur für Geräte mit sehr viel Arbeitsspeicher (iPad Pro)
     case byok         // eigener API-Schlüssel (Anthropic / OpenAI / Gemini)
 
     var id: String { rawValue }
@@ -19,10 +28,72 @@ enum EngineKind: String, Codable, CaseIterable, Identifiable {
         case .apple: return "Apple Intelligence"
         case .gemma3_1b: return "Gemma 3 · 1B"
         case .qwen3_0_6b: return "Qwen3 · 0,6B"
+        case .llama3_2_1b: return "Llama 3.2 · 1B"
+        case .qwen2_5_1_5b: return "Qwen2.5 · 1,5B"
+        case .qwen3_1_7b: return "Qwen3 · 1,7B"
+        case .llama3_2_3b: return "Llama 3.2 · 3B"
+        case .qwen2_5_3b: return "Qwen2.5 · 3B"
+        case .phi3_5_mini: return "Phi-3.5 mini · 3,8B"
+        case .qwen3_4b: return "Qwen3 · 4B"
+        case .qwen3_8b: return "Qwen3 · 8B"
         case .byok: return "Eigener Schlüssel"
         }
     }
-    var isLocalDownload: Bool { self == .gemma3_1b || self == .qwen3_0_6b }
+    var isLocalDownload: Bool { mlxRepo != nil }
+
+    /// Hugging-Face-Adresse des Modells (mlx-community), nil für Engines ohne Download.
+    var mlxRepo: String? {
+        switch self {
+        case .gemma3_1b: return "mlx-community/gemma-3-1b-it-qat-4bit"
+        case .qwen3_0_6b: return "mlx-community/Qwen3-0.6B-4bit"
+        case .llama3_2_1b: return "mlx-community/Llama-3.2-1B-Instruct-4bit"
+        case .qwen2_5_1_5b: return "mlx-community/Qwen2.5-1.5B-Instruct-4bit"
+        case .qwen3_1_7b: return "mlx-community/Qwen3-1.7B-4bit"
+        case .llama3_2_3b: return "mlx-community/Llama-3.2-3B-Instruct-4bit"
+        case .qwen2_5_3b: return "mlx-community/Qwen2.5-3B-Instruct-4bit"
+        case .phi3_5_mini: return "mlx-community/Phi-3.5-mini-instruct-4bit"
+        case .qwen3_4b: return "mlx-community/Qwen3-4B-Instruct-2507-4bit"
+        case .qwen3_8b: return "mlx-community/Qwen3-8B-4bit"
+        case .apple, .byok: return nil
+        }
+    }
+
+    /// Download-Größe in Megabyte (laut Hugging Face, Dezember 2026).
+    var downloadMB: Int {
+        switch self {
+        case .gemma3_1b: return 736
+        case .qwen3_0_6b: return 400
+        case .llama3_2_1b: return 680
+        case .qwen2_5_1_5b: return 839
+        case .qwen3_1_7b: return 938
+        case .llama3_2_3b: return 1740
+        case .qwen2_5_3b: return 1667
+        case .phi3_5_mini: return 2052
+        case .qwen3_4b: return 2173
+        case .qwen3_8b: return 4410
+        case .apple, .byok: return 0
+        }
+    }
+
+    /// Arbeitsspeicher, ab dem das Modell sinnvoll läuft (Gigabyte). Darunter wird das Laden gesperrt, damit die App nicht abstürzt.
+    var minRAMGB: Double {
+        switch self {
+        case .gemma3_1b, .qwen3_0_6b, .llama3_2_1b, .qwen2_5_1_5b, .qwen3_1_7b: return 3.5
+        case .llama3_2_3b, .qwen2_5_3b: return 5.5
+        case .phi3_5_mini, .qwen3_4b: return 7.5
+        case .qwen3_8b: return 11.5
+        case .apple, .byok: return 0
+        }
+    }
+
+    /// Qwen3 mit Denkmodus (Antwort kommt hinter <think>…</think>): „/no_think“ anhängen und Denk-Text entfernen.
+    var thinksByDefault: Bool { self == .qwen3_0_6b || self == .qwen3_1_7b || self == .qwen3_8b }
+
+    /// Reicht der Arbeitsspeicher dieses Geräts für das Modell?
+    var fitsThisDevice: Bool {
+        guard isLocalDownload else { return true }
+        return Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824.0 >= minRAMGB
+    }
 }
 
 struct ChatMessage: Codable, Hashable {
