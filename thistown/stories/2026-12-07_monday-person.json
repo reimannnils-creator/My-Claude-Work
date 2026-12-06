@@ -1,0 +1,258 @@
+{
+ "id": "2026-12-07_monday-person",
+ "topic": "town-rule: every Monday walks around as a person",
+ "title": "In This Town, Every Monday Walks Around As A Person. Nobody Likes Him.",
+ "description": "In This Town, every Monday walks around as a person. He's grumpy, he's loud, and he ate my cereal. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 84,
+  "level": 0.23
+ },
+ "world": {
+  "location": "street",
+  "time": "day",
+  "weather": "clear",
+  "seed": 94
+ },
+ "hook_text": "IN THIS TOWN...\nMONDAY IS A PERSON",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "worried",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.8,
+    -7.4
+   ],
+   "yaw": 0.3
+  },
+  "monday": {
+   "preset": "punk",
+   "name": "monday",
+   "skin": "gray",
+   "shirt": "#555a66",
+   "pants": "#2c2c34",
+   "face": "angry",
+   "hair": {
+    "style": "messy",
+    "color": "gray"
+   },
+   "graphic": {
+    "type": "text",
+    "text": "MON",
+    "color": "#ffffff",
+    "size": 0.12
+   },
+   "at": [
+    3.2,
+    -7.4
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, every Monday walks around as a person. Nobody likes him.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "monday",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "Monday showed up at my door at six AM. With a terrible attitude.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "monday"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "monday",
+     "at": 0.2,
+     "show": true
+    },
+    {
+     "who": "monday",
+     "at": 0.3,
+     "face": "angry"
+    },
+    {
+     "who": "monday",
+     "at": 0.5,
+     "anim": "point",
+     "dur": 1.4
+    },
+    {
+     "who": "me",
+     "at": 0.8,
+     "face": "shock"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "stinger",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "He ate my cereal. Turned off my alarm. Told me: you're welcome.",
+   "shot": {
+    "cam": "close",
+    "on": "monday",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "monday",
+     "at": 0.3,
+     "face": "smirk"
+    },
+    {
+     "who": "monday",
+     "at": 0.8,
+     "anim": "shrug",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 1.6
+    }
+   ]
+  },
+  {
+   "say": "At school, he slowed down the clock. Math lasted five hours.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "monday"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "sad",
+     "dur": 2.0
+    },
+    {
+     "who": "monday",
+     "at": 0.3,
+     "anim": "laugh",
+     "dur": 1.6
+    }
+   ]
+  },
+  {
+   "say": "That night I said: Monday, you're awful. He teared up. He whispered: I know.",
+   "shot": {
+    "cam": "close",
+    "on": "monday",
+    "az": -6
+   },
+   "do": [
+    {
+     "who": "monday",
+     "at": 0.6,
+     "face": "cry"
+    },
+    {
+     "who": "monday",
+     "at": 0.6,
+     "anim": "cry",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "heartbeat",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "In This Town, even Mondays need a friend. Mine now brings pancakes.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "monday"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "monday",
+     "at": 0.3,
+     "face": "smile"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "cheer",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.4
+  }
+ ]
+}

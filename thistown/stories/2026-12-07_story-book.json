@@ -1,0 +1,243 @@
+{
+ "id": "2026-12-07_story-book",
+ "topic": "town-rule: bedtime stories read themselves if you fall asleep first",
+ "title": "In This Town, Never Fall Asleep Before The Bedtime Book Does",
+ "description": "In This Town, if you fall asleep during a bedtime story, the book keeps reading by itself. And rewrites the ending. Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "lofi",
+  "seed": 90,
+  "level": 0.23
+ },
+ "world": {
+  "location": "bedroom",
+  "time": "night",
+  "weather": "clear",
+  "seed": 100
+ },
+ "hook_text": "IN THIS TOWN...\nBOOKS READ THEMSELVES",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "worried",
+   "acc": [],
+   "at": [
+    -2,
+    1.2
+   ],
+   "yaw": 0.3
+  },
+  "kid": {
+   "preset": "kid",
+   "name": "kid",
+   "face": "smile",
+   "at": [
+    3,
+    1.2
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [
+  {
+   "type": "book",
+   "id": "bk",
+   "at": [
+    0.5,
+    3.6,
+    0.4
+   ],
+   "yaw": 0,
+   "scale": 1.6
+  }
+ ],
+ "beats": [
+  {
+   "say": "In This Town, if you fall asleep first, the bedtime story keeps reading itself.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "bk",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I was reading to my little brother. I was so sleepy.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "kid"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.8,
+     "face": "sleep"
+    },
+    {
+     "who": "kid",
+     "at": 0.2,
+     "face": "smile"
+    }
+   ]
+  },
+  {
+   "say": "I dozed off. The book kept going. In a spooky voice.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "sleep"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "sleep",
+     "dur": 2.0
+    },
+    {
+     "who": "bk",
+     "at": 0.4,
+     "show": true
+    }
+   ],
+   "sfx": [
+    {
+     "name": "creak",
+     "at": 0.5
+    },
+    {
+     "name": "stinger",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "It changed the ending. The dragon became a vegetarian.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "kid"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "kid",
+     "at": 0.3,
+     "face": "laugh"
+    },
+    {
+     "who": "kid",
+     "at": 0.5,
+     "anim": "cheer",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "I woke up. The book winked at me. I think it wants a raise.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "shock"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "shock",
+     "dur": 1.0
+    }
+   ],
+   "sfx": [
+    {
+     "name": "sparkle",
+     "at": 0.6
+    }
+   ]
+  },
+  {
+   "say": "In This Town, never fall asleep before the book does.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "wink"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "nod",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ],
+   "hold": 0.4
+  }
+ ]
+}
