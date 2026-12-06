@@ -7,7 +7,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.0"
+    MARKETING_VERSION: "2.1"
     CURRENT_PROJECT_VERSION: "1"
     DEVELOPMENT_TEAM: "${APPLE_TEAM_ID}"
     CODE_SIGN_STYLE: Automatic
@@ -21,6 +21,7 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+      - path: Shared
       - path: Resources
         buildPhase: resources
     dependencies:
@@ -28,6 +29,15 @@ targets:
         product: MLXLLM
       - package: MLXExamples
         product: MLXLMCommon
+      - target: BetterVokWidgets
+        embed: true
+    entitlements:
+      path: BetterVok.entitlements
+      properties:
+        # erste Gruppe = Standard (hier liegen die API-Schlüssel wie bisher), zweite = gemeinsam mit den Widgets
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.nilsreimann.bettervok
+          - $(AppIdentifierPrefix)com.nilsreimann.bettervok.shared
     info:
       path: Info.plist
       properties:
@@ -40,6 +50,9 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         CFBundleDevelopmentRegion: de
         CFBundleLocalizations: [de]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.nilsreimann.bettervok
+            CFBundleURLSchemes: [bettervok]
         NSCameraUsageDescription: "better/vok nutzt die Kamera, um Fotos von deinem Lernstoff (Vokabelliste, Heft, Buchseite) in einen Kurs zu verwandeln."
         NSMicrophoneUsageDescription: "better/vok nutzt das Mikrofon für den Sprachmodus und für Sprech-Aufgaben."
         NSSpeechRecognitionUsageDescription: "better/vok wandelt deine gesprochene Antwort in Text um, damit Piks sie bewerten kann."
@@ -54,3 +67,31 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
+  BetterVokWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Shared
+    entitlements:
+      path: Widgets.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.nilsreimann.bettervok.shared
+    info:
+      path: WidgetInfo.plist
+      properties:
+        CFBundleDisplayName: better/vok
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleDevelopmentRegion: de
+        CFBundleLocalizations: [de]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nilsreimann.bettervok.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
