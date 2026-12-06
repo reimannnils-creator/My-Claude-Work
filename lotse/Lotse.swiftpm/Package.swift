@@ -18,7 +18,7 @@ let package = Package(
             targets: ["AppModule"],
             bundleIdentifier: "com.nilsreimann.lotse",
             teamIdentifier: "",
-            displayVersion: "1.4",
+            displayVersion: "1.4.1",
             bundleVersion: "1",
             appIcon: .asset("AppIcon"),
             accentColor: .asset("AccentColor"),
@@ -62,7 +62,12 @@ let package = Package(
                 .product(name: "StableDiffusion", package: "ml-stable-diffusion"),
                 "llama"
             ],
-            path: "."
+            path: ".",
+            linkerSettings: [
+                // 1.4.1: llama.framework liegt im App-Paket unter Frameworks (dev/ipa/embed_llama.sh); dyld sucht dort.
+                // Ohne diesen Suchpfad und das eingebettete Framework stürzte 1.4 beim Start ab.
+                .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/Frameworks"])
+            ]
         )
     ]
 )
