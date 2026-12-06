@@ -1,5 +1,6 @@
 // ShortcutsIntents.swift – Bausteine für die Kurzbefehle-App (neu in 1.4.1):
-//   „Modell fragen“  – Frage an ein Offline-Modell, Apple Intelligence oder ein API-Modell, Antwort als Text.
+//   „Modell fragen“  – Frage an ein Offline-Modell, das Systemmodell oder ein API-Modell, Antwort als Text.
+//   ACHTUNG (Fehler 90626 beim Hochladen): In statischen App-Intent-Texten (Titel, Beschreibung, Parameter) darf das Wort „Apple“ nicht vorkommen.
 //   „Bild erzeugen“  – Bild mit Image Playground, einem lokalen Bildmodell oder einem Bild-Anbieter (API), Ergebnis als Datei.
 // Beide Bausteine erscheinen in der Kurzbefehle-App unter „Lotse“. Das Modell wird im Baustein ausgewählt.
 // Offline-Modelle brauchen die Grafikeinheit; dafür holt der Baustein Lotse kurz in den Vordergrund.
@@ -172,7 +173,7 @@ enum LotseIntentError: Error, CustomLocalizedStringResourceConvertible {
 struct AskLotseModelIntent: AppIntent {
     static let title: LocalizedStringResource = "Modell fragen"
     static let description = IntentDescription(
-        "Schickt eine Frage an ein Offline-Modell, Apple Intelligence oder ein API-Modell in Lotse und gibt die Antwort als Text zurück.",
+        "Schickt eine Frage an ein Offline-Modell, das Systemmodell des Geräts oder ein API-Modell in Lotse und gibt die Antwort als Text zurück.",
         categoryName: "Lotse"
     )
     /// Offline-Modelle brauchen die Grafikeinheit: dann holt der Baustein Lotse kurz in den Vordergrund.
@@ -225,7 +226,7 @@ struct AskLotseModelIntent: AppIntent {
 struct GenerateLotseImageIntent: AppIntent {
     static let title: LocalizedStringResource = "Bild erzeugen"
     static let description = IntentDescription(
-        "Erzeugt ein Bild mit Image Playground, einem lokalen Bildmodell oder einem Bild-Anbieter (API) und gibt es als Datei zurück. Das Bild landet auch in der Galerie von Lotse.",
+        "Erzeugt ein Bild mit dem Bildmodell des Geräts, einem lokalen Bildmodell oder einem Bild-Anbieter (API) und gibt es als Datei zurück. Das Bild landet auch in der Galerie von Lotse.",
         categoryName: "Lotse"
     )
     static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
