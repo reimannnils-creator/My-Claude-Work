@@ -36,7 +36,7 @@ for B in "$APP/$EXE" "$APP"/*.dylib; do
   fi
   for dep in $deps; do
     rel=${dep#@rpath/}
-    if [ -e "$APP/Frameworks/$rel" ]; then echo "ok    $(basename "$B"): $dep"; else echo "FEHLT $(basename "$B"): $dep"; bad=1; fi
+    if [ -e "$APP/Frameworks/$rel" ] || [ -e "$APP/$rel" ]; then echo "ok    $(basename "$B"): $dep"; else echo "FEHLT $(basename "$B"): $dep"; bad=1; fi
   done
   if ! otool -l "$B" | grep -q "path @executable_path/Frameworks "; then echo "FEHLT Suchpfad in $(basename "$B")"; bad=1; fi
   otool -l "$B" | grep -A2 LC_RPATH | grep "path " | sed 's/^ */    rpath: /'
