@@ -23,8 +23,9 @@ import SwiftUI
                 .bvFont(16, .bold).foregroundStyle(Theme.wolf)
 
             engineCard(.apple, available: engines.appleIntelligenceAvailable, unavailableNote: "Auf diesem Gerät nicht verfügbar.") { EmptyView() }
-            engineCard(.gemma3_1b, available: true, unavailableNote: "") { EngineDownloadControls(kind: .gemma3_1b) }
-            engineCard(.qwen3_0_6b, available: true, unavailableNote: "") { EngineDownloadControls(kind: .qwen3_0_6b) }
+            ForEach(EngineKind.allCases.filter { $0.isLocalDownload }) { k in
+                engineCard(k, available: k.fitsThisDevice, unavailableNote: EngineInfo.tooBig(k)) { EngineDownloadControls(kind: k) }
+            }
             engineCard(.byok, available: true, unavailableNote: "") { ByokEditor(compact: true) }
 
             Button {
