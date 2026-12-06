@@ -68,7 +68,7 @@ final class CourseBuilder: CourseBuilding {
 
         init(_ engine: LLMEngine) {
             switch engine.kind {
-            case .gemma3_1b, .qwen3_0_6b:
+            case .gemma3_1b, .qwen3_0_6b, .llama3_2_1b, .qwen2_5_1_5b, .qwen3_1_7b, .llama3_2_3b, .qwen2_5_3b, .phi3_5_mini, .qwen3_4b, .qwen3_8b:
                 small = true; chunkLines = 25; enrichMax = 24; enrichBatch = 6; timeout = 240; enrichInStructure = false
             case .apple:
                 small = true; chunkLines = 30; enrichMax = 48; enrichBatch = 8; timeout = 120; enrichInStructure = false

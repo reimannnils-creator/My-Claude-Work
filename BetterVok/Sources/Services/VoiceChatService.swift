@@ -1164,7 +1164,7 @@ final class VoiceChatService: ObservableObject, VoiceChatting {
         guard let e = engines.currentEngine() ?? engines.bestAvailableEngine() else { return nil }
         let seconds: Double
         switch e.kind {
-        case .gemma3_1b, .qwen3_0_6b: seconds = 90
+        case .gemma3_1b, .qwen3_0_6b, .llama3_2_1b, .qwen2_5_1_5b, .qwen3_1_7b, .llama3_2_3b, .qwen2_5_3b, .phi3_5_mini, .qwen3_4b, .qwen3_8b: seconds = 90
         case .apple: seconds = 45
         case .byok: seconds = 40
         }

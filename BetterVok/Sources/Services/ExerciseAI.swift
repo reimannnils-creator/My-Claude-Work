@@ -32,7 +32,7 @@ final class ExerciseAI: ObservableObject, ExerciseAIProviding {
     /// Zeitlimit je Engine: lokale Modelle brauchen länger.
     private func limit(for e: LLMEngine) -> Double {
         switch e.kind {
-        case .gemma3_1b, .qwen3_0_6b: return 90
+        case .gemma3_1b, .qwen3_0_6b, .llama3_2_1b, .qwen2_5_1_5b, .qwen3_1_7b, .llama3_2_3b, .qwen2_5_3b, .phi3_5_mini, .qwen3_4b, .qwen3_8b: return 90
         case .apple: return 45
         case .byok: return 40
         }
