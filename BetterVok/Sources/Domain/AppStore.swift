@@ -112,6 +112,7 @@ final class AppStore: ObservableObject, AppStoring {
         saveWork?.cancel()
         saveWork = nil
         if let data = StateFile.encode(state) { StateFile.write(data) }
+        WidgetBridge.publish(self)
     }
 
     func mutate(_ f: (inout AppState) -> Void) {
