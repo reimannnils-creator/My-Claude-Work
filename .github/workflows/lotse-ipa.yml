@@ -104,6 +104,8 @@ jobs:
           # Python-Laufzeit (Pyodide 0.27.8, nur Kern + Standardbibliothek) fest ins App-Paket legen.
           # Sie ist Teil der App und wird nie zur Laufzeit nachgeladen; der Export signiert sie mit.
           APPDIR=$(find "$RUNNER_TEMP/Lotse.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" | head -1)
+          # 1.4.1: llama.framework ins Paket legen (sonst Absturz beim Start) und signieren
+          bash "$GITHUB_WORKSPACE/lotse/dev/ipa/embed_llama.sh" "$APPDIR" ios-arm64 "$KC" "Apple Distribution"
           PY="$APPDIR/Python"; mkdir -p "$PY"
           while read -r f h; do
             curl -fsSL --retry 3 -o "$PY/$f" "https://cdn.jsdelivr.net/npm/pyodide@0.27.8/$f"
@@ -173,6 +175,7 @@ jobs:
             -archivePath "$RUNNER_TEMP/Lotse.xcarchive" -derivedDataPath "$RUNNER_TEMP/dd" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO archive 2>&1 | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" | head -100
           APP=$(find "$RUNNER_TEMP/Lotse.xcarchive/Products/Applications" -name "*.app" -maxdepth 1 | head -1)
+          bash "$GITHUB_WORKSPACE/lotse/dev/ipa/embed_llama.sh" "$APP" ios-arm64
           mkdir -p "$RUNNER_TEMP/pkg/Payload" "$RUNNER_TEMP/out"
           cp -R "$APP" "$RUNNER_TEMP/pkg/Payload/"
           (cd "$RUNNER_TEMP/pkg" && zip -qry "$RUNNER_TEMP/out/Lotse-${{ steps.p.outputs.build }}-unsigned.ipa" Payload)

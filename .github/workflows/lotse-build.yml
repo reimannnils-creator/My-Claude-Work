@@ -28,6 +28,8 @@ jobs:
           grep -c "warning:" /tmp/build.log || true
           grep "warning:" /tmp/build.log | grep -v "appintents" | sort -u | head -40 || true
           APP=$(find /tmp/dd/Build/Products -name "Lotse.app" -maxdepth 3 | head -1)
+          # 1.4.1: llama.framework einbetten (sonst stürzt die App beim Start ab)
+          bash "$GITHUB_WORKSPACE/lotse/dev/ipa/embed_llama.sh" "$APP" ios-arm64_x86_64-simulator
           echo "=== Info.plist (ATS)"; plutil -p "$APP/Info.plist" | grep -A 30 NSAppTransportSecurity | head -40 || echo "KEIN ATS-EINTRAG"
       - name: Screenshots
         if: ${{ !contains(github.event.head_commit.message, '[no-shots]') }}

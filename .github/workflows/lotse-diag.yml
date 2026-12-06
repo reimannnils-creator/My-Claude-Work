@@ -26,6 +26,10 @@ jobs:
           cd "$APP_DIR"
           set -o pipefail
           xcodebuild -scheme "$SCHEME" -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath /tmp/dd build CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" | sort -u | head -100
+      - name: llama.framework einbetten (Korrektur 1.4.1)
+        run: |
+          APP=$(find /tmp/dd/Build/Products -name "Lotse.app" -maxdepth 3 | head -1)
+          bash "$GITHUB_WORKSPACE/lotse/dev/ipa/embed_llama.sh" "$APP" ios-arm64_x86_64-simulator
       - name: Normal starten und Absturz mitschneiden
         run: |
           APP=$(find /tmp/dd/Build/Products -name "Lotse.app" -maxdepth 3 | head -1); echo "APP=$APP"
@@ -80,6 +84,7 @@ jobs:
         run: |
           mkdir -p /tmp/diag
           APP=$(find /tmp/L.xcarchive/Products/Applications -maxdepth 1 -name "*.app" | head -1)
+          bash "$GITHUB_WORKSPACE/lotse/dev/ipa/embed_llama.sh" "$APP" ios-arm64 | tee /tmp/diag/embed.txt
           { echo "APP=$APP"; ls -la "$APP"; echo "--- Frameworks"; ls -la "$APP/Frameworks" 2>&1; } | tee /tmp/diag/paket.txt
           EXE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$APP/Info.plist"); echo "EXE=$EXE" | tee -a /tmp/diag/paket.txt
           BIN="$APP/$EXE"
