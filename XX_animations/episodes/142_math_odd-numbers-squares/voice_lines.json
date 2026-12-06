@@ -1,0 +1,90 @@
+{
+ "a0": {
+  "text": "Add up the odd numbers. What do you get?",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1533315fdc818f3a2feb20",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/457da804b62a067a498e34c0d0e080d9_speech-2026-12-06T10-04-32-190Z.mp3",
+  "file": "audio/voice/a0.mp3",
+  "sha256": "92f2b87c279a1be0d91d0f0c3969e9bab439e1b4b03849bad5551b3d223686bb",
+  "seconds": 2.403
+ },
+ "a1": {
+  "text": "One plus three is four.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b153333371224adaab92bb2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fcb7977d541911e92655e740220236bf_speech-2026-12-06T10-04-34-295Z.mp3",
+  "file": "audio/voice/a1.mp3",
+  "sha256": "ea56319ba40f61813202053e262602252f2664c648327a09f3f47d0aeea67119",
+  "seconds": 1.698
+ },
+ "a2": {
+  "text": "Plus five is nine.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1533354d81d70a87a6e7a6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7fe8e0597bc198983d8d1af93f95d2e7_speech-2026-12-06T10-04-36-535Z.mp3",
+  "file": "audio/voice/a2.mp3",
+  "sha256": "cafbe099c2c0b09dcc4c58396337814ed8bc179cdfc38fbad888ac7447da88cb",
+  "seconds": 1.567
+ },
+ "a3": {
+  "text": "Plus seven is sixteen. Squares, every time!",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b15333709ea4dadc8c22bac",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/174f91c4f615fec7be59fe93b3ed24c8_speech-2026-12-06T10-04-38-949Z.mp3",
+  "file": "audio/voice/a3.mp3",
+  "sha256": "f51599f4032739c622d15f2901dd8e42ccaa29edeca75364dd25c3acc7984c43",
+  "seconds": 3.579
+ },
+ "a4": {
+  "text": "Each odd number wraps a new layer around the square.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b15333a534d3b9f6721d07d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/ecf88e86eda1c5155cfe313d11bd7810_speech-2026-12-06T10-04-41-261Z.mp3",
+  "file": "audio/voice/a4.mp3",
+  "sha256": "9d63cbdd9a3d9c1a8d331adeb51f9685c8eab386f48b376c6f3082a498310794",
+  "seconds": 3.527
+ },
+ "a5": {
+  "text": "Five layers make five times five. Twenty-five.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b15333cb62a18ca85bc1e62",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f01324a07faa5d92a2088900121ee163_speech-2026-12-06T10-04-43-624Z.mp3",
+  "file": "audio/voice/a5.mp3",
+  "sha256": "2dee7823b22f67bdc162d1b0de84f61bcf429c24f56bd6c15bff5593cbef2b33",
+  "seconds": 3.422
+ },
+ "a6": {
+  "text": "So ten odd numbers add up to exactly one hundred.",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b15333e464db0ad1042939e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f095fc65716e57c99636ede7ef3660b6_speech-2026-12-06T10-04-45-949Z.mp3",
+  "file": "audio/voice/a6.mp3",
+  "sha256": "bfa841a27a243e6a336b6d8af7433f0d63eb3419459205b9343829c0481639d8",
+  "seconds": 3.605
+ },
+ "a7": {
+  "text": "Did you know that? Comment below!",
+  "voice": "storm",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b153340dd59a3b3ba6c113d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f9448e93a9e6d1fa0dd5ac977bf003d2_speech-2026-12-06T10-04-48-110Z.mp3",
+  "file": "audio/voice/a7.mp3",
+  "sha256": "376616b75970287ee08a33144713438229bb0da4ec77351a9491847ed129ffb3",
+  "seconds": 2.325
+ }
+}

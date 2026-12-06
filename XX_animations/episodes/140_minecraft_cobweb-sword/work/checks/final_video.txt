@@ -1,0 +1,13 @@
+== 140_minecraft_cobweb-sword.mp4
+codec_name=h264
+width=1080
+height=1920
+r_frame_rate=30/1
+codec_name=aac
+r_frame_rate=0/0
+duration=22.733333
+size=3316408
+== loudness (target -14 LUFS, true peak <= -1.5 dBFS)
+    I:         -14.2 LUFS
+    LRA:         2.7 LU
+    Peak:       -1.8 dBFS

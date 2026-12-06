@@ -1,0 +1,68 @@
+{
+ "f0": {
+  "text": "Minecraft myths. True or false?",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1532034fd9669f57c73a91",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f614ccb0964ffba7b8b43147d3618e31_speech-2026-12-06T09-59-30-827Z.mp3",
+  "file": "audio/voice/f0.mp3",
+  "sha256": "a764302fde2fc78d10460823bb22cc1be5fb0269b5c06aff7826a29c8b030da1",
+  "seconds": 2.534
+ },
+ "f1": {
+  "text": "Cats scare away creepers. True!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b15320590903020c4dea24a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d81b366f7dc86b69c5ca98d506b33b6a_speech-2026-12-06T09-59-32-874Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "54299316bdf10fa62e5eeb447f40b2915406a1f031bc020848a8d6c9de37aa15",
+  "seconds": 2.743
+ },
+ "f2": {
+  "text": "You can place water in the Nether. False! It just evaporates.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1532079bb66b6bc2bb65e2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1c37af4945bce8428b5f263abb3d1e35_speech-2026-12-06T09-59-35-091Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "bdda6b211a372557ee0f2cc6ae4184234a57212e49d450e44d2038fb6fc1b3b3",
+  "seconds": 3.997
+ },
+ "f3": {
+  "text": "Piglins ignore you if you wear gold. True!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b15320ad0dd45a265bc967b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/eccc90497146ad40cccd5bb107bb2873_speech-2026-12-06T09-59-37-526Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "bbb4491415d86a38d25b9124dd8adea6c00b6a2e2992877c436cf51101b86f95",
+  "seconds": 2.769
+ },
+ "f4": {
+  "text": "A bed in the Nether is safe. False! It explodes.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b15320c7e93c800ab3f065f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c52315d98088232ecaae5f0f937ff1f0_speech-2026-12-06T09-59-39-673Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "523e133a35235f7ce0f2af390e8cb40341dd3b72a58309b179c033d2f5169db0",
+  "seconds": 4.206
+ },
+ "f5": {
+  "text": "How many did you get right? Comment your score!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b15320ebe9a41d26e53b050",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0953848969ea2c2d8aa64553430d4b07_speech-2026-12-06T09-59-41-889Z.mp3",
+  "file": "audio/voice/f5.mp3",
+  "sha256": "53e5f5381f9269cf950e3133874c5557ab138ab9bc4883fbd227ebff6a09fd3d",
+  "seconds": 2.769
+ }
+}

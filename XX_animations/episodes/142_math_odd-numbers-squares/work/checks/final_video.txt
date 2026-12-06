@@ -1,0 +1,13 @@
+== 142_math_odd-numbers-squares.mp4
+codec_name=h264
+width=1080
+height=1920
+r_frame_rate=30/1
+codec_name=aac
+r_frame_rate=0/0
+duration=26.500000
+size=4636248
+== loudness (target -14 LUFS, true peak <= -1.5 dBFS)
+    I:         -14.2 LUFS
+    LRA:         1.8 LU
+    Peak:       -1.9 dBFS

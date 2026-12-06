@@ -1,6 +1,6 @@
-# Upload-Status (Stand Sa 05.12.2026 ca. 15 Uhr, aus Zernio)
+# Upload-Status (Stand So 06.12.2026 ca. 11 Uhr, aus Zernio)
 
-Kanal @xx_animations: **502 Abonnenten**, 164.575 Aufrufe. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. (`PLAN_BIS_SILVESTER.md`). Regel: `do this day` = ab jetzt immer nur der nächste Tag (So 06.12. ist fertig und eingeplant).
+Kanal @xx_animations: **517 Abonnenten**, 174.238 Aufrufe. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. (`PLAN_BIS_SILVESTER.md`). Regel: `do this day` = ab jetzt immer nur der nächste Tag (Mo 07.12. ist fertig und eingeplant).
 
 ## Eingeplant (Europe/Berlin)
 | Zeit | Folge |
@@ -32,6 +32,12 @@ Kanal @xx_animations: **502 Abonnenten**, 164.575 Aufrufe. Ziel: 660 Abos / 1 Mi
 | So 06.12. 16:00 | `134_minecraft_milestone-500` |
 | So 06.12. 16:30 | `135_minecraft_diamond-stone-pickaxe` |
 | So 06.12. 17:30 | `137_math_zero-point-nine-repeating` (neuer ruhiger Look, `cleankit.js`) |
+| Mo 07.12. 15:00 | `142_math_odd-numbers-squares` (Mathe, `cleankit.js`) |
+| Mo 07.12. 16:00 | `139_minecraft_where-to-find-gold` (Kamerafahrt Y 32 bis Y −54) |
+| Mo 07.12. 16:30 | `138_minecraft_bedrock-creative` (POV, Hit-Slot) |
+| Mo 07.12. 17:30 | `143_math_x-squared-vs-two-to-x` (Mathe, `cleankit.js`) |
+| Mo 07.12. 18:30 | `140_minecraft_cobweb-sword` (POV) |
+| Mo 07.12. 19:30 | `141_minecraft_true-or-false-myths` (neues Quiz-Format) |
 
 (Alter Stand 24.11. darunter nur noch als Historie.)
 

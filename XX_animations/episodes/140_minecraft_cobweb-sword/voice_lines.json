@@ -1,0 +1,79 @@
+{
+ "k0": {
+  "text": "A cobweb! Easy. Let me clear it.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1531f5c79507bee6683594",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a895e226d0e688060cf69f9b4dd3fadc_speech-2026-12-06T09-59-16-346Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "f95bbde48741a06a4a14354f765647b8f2559cfcc7f510bf08dfcbe600e1f556",
+  "seconds": 2.09
+ },
+ "k1": {
+  "text": "He chops at it with a pickaxe. And chops. And chops.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1531f8a065e3a6840cfb99",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/97446177c3f0aa30484dae5d8db32347_speech-2026-12-06T09-59-19-059Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "ef5664c7d41d1237e1cf7e3aa3f8a51bd1f33446b7500106c3abba87beccbcf3",
+  "seconds": 3.709
+ },
+ "k2": {
+  "text": "Why is this so slow?!",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1531fad090fe9ba72519e7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9d5a9085f6b7c7dcfb54e85f77501ab7_speech-2026-12-06T09-59-21-404Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "f558be2637928f47125c644738fee11acb47167b37982a7dff13715c7beedd1e",
+  "seconds": 1.567
+ },
+ "k3": {
+  "text": "Cobwebs need a sword or shears. A pickaxe drops nothing.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1531fced1ba4c5cf1368cb",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cfca8a0361cd2f3636287e2227a1c9ee_speech-2026-12-06T09-59-23-663Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "eefa1a1dc4b5ac5dc0287249a84fca74ec7004d28e0c5d65602375421a8c56e0",
+  "seconds": 3.709
+ },
+ "k4": {
+  "text": "Hit like, and he gets a sword.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1531ff87368d35c8c4c6bc",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7028ec878a9c953a7d49a142b8dc89cf_speech-2026-12-06T09-59-25-918Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "cd0b59df4add97ad80de6a3de1b06ec6782c6faba7adbf4b73755a007873ba69",
+  "seconds": 2.09
+ },
+ "k6": {
+  "text": "Now it drops string! Did you know that? Comment below!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b153201b38c5ac7174636c1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0e86a67afe3820c22deb488e844ee7ae_speech-2026-12-06T09-59-28-579Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "19e4d8cc7953ba9fac8d35c37539cb6555c69b7a01b6f60daf378f21c62b8c44",
+  "seconds": 3.657
+ },
+ "k5": {
+  "text": "Ow! ...Thanks.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c50165a820aeb7b6a0b8b",
+  "copy_from": "episodes/126_minecraft_leaves-apple/audio/voice/k5.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8eb4816c721ab1ecc893d6ec0a4c71e6f58c379eef3b08b498451e8a27cbee7e",
+  "seconds": 1.437
+ }
+}
