@@ -57,12 +57,12 @@ jobs:
             printf '%s' "$P8" | base64 --decode > "$KEY"
           fi
           grep -q "BEGIN PRIVATE KEY" "$KEY" || { echo "FEHLER: P8KEY ist weder PEM-Text noch gültiges Base64."; exit 1; }
-          git show origin/lotse-app:lotse/dev/ipa/asc_sign.py > "$W/asc_sign.py"
+          cp "$GITHUB_WORKSPACE/tools/asc_sign_multi.py" "$W/asc_sign.py"
           export ASC_KEY_FILE="$KEY" ASC_KEY_ID="$KEY_ID" ASC_ISSUER_ID="$ISSUER"
           python3 -m venv "$W/venv" && "$W/venv/bin/pip" install -q pyjwt cryptography
-          "$W/venv/bin/python" "$W/asc_sign.py" prepare "$BUNDLE" "$W"
-          PROFILE_NAME=$(python3 -c "import json;print(json.load(open('$W/state.json'))['profile_name'])")
-          PROFILE_UUID=$(python3 -c "import json;print(json.load(open('$W/state.json'))['profile_uuid'])")
+          "$W/venv/bin/python" "$W/asc_sign.py" prepare "$W" "$BUNDLE" "$BUNDLE.widgets"
+          PROFILE_NAME=$(python3 -c "import json;print(json.load(open('$W/state.json'))['profiles'][0]['name'])")
+          PROFILE_NAME_WIDGET=$(python3 -c "import json;print(json.load(open('$W/state.json'))['profiles'][1]['name'])")
           KC="$W/build.keychain-db"; PW=$(uuidgen)
           security create-keychain -p "$PW" "$KC"
           security set-keychain-settings -lut 21600 "$KC"
@@ -74,11 +74,15 @@ jobs:
           security import "$W/dist.p12" -k "$KC" -P "$PW" -T /usr/bin/codesign -T /usr/bin/security >/dev/null
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$PW" "$KC" >/dev/null
           security find-identity -v -p codesigning "$KC" | sed -E 's/[0-9A-F]{40}/<id>/'
-          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
-            mkdir -p "$d"; cp "$W/profile.mobileprovision" "$d/$PROFILE_UUID.mobileprovision"
+          for i in 0 1; do
+            U=$(python3 -c "import json;print(json.load(open('$W/state.json'))['profiles'][$i]['uuid'])")
+            for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+              mkdir -p "$d"; cp "$W/profile-$i.mobileprovision" "$d/$U.mobileprovision"
+            done
           done
           echo "KC=$KC" >> "$GITHUB_ENV"
           echo "PROFILE_NAME=$PROFILE_NAME" >> "$GITHUB_ENV"
+          echo "PROFILE_NAME_WIDGET=$PROFILE_NAME_WIDGET" >> "$GITHUB_ENV"
           echo "APPLE_TEAM_ID=$TEAM" >> "$GITHUB_ENV"
           echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
           echo "KEY_ID=$KEY_ID" >> "$GITHUB_ENV"
@@ -92,10 +96,15 @@ jobs:
           import os
           s = open("project.yml").read()
           if os.environ.get("PROFILE_NAME"):
-              add = ('        CODE_SIGN_STYLE: Manual\n'
-                     '        CODE_SIGN_IDENTITY: "Apple Distribution"\n'
-                     '        PROVISIONING_PROFILE_SPECIFIER: "${PROFILE_NAME}"\n')
-              s = s.replace("        GENERATE_INFOPLIST_FILE: NO\n", "        GENERATE_INFOPLIST_FILE: NO\n" + add)
+              # je Ziel ein eigenes Profil: App und Widget-Erweiterung
+              def sign(var):
+                  return ('        CODE_SIGN_STYLE: Manual\n'
+                          '        CODE_SIGN_IDENTITY: "Apple Distribution"\n'
+                          '        PROVISIONING_PROFILE_SPECIFIER: "${%s}"\n' % var)
+              app = "        PRODUCT_BUNDLE_IDENTIFIER: com.nilsreimann.bettervok\n"
+              wid = "        PRODUCT_BUNDLE_IDENTIFIER: com.nilsreimann.bettervok.widgets\n"
+              assert app in s and wid in s, "Bundle-ID-Zeilen in project.yml nicht gefunden"
+              s = s.replace(app, app + sign("PROFILE_NAME")).replace(wid, wid + sign("PROFILE_NAME_WIDGET"))
               open("project.yml", "w").write(s)
           PY
           xcodegen generate
@@ -135,7 +144,7 @@ jobs:
           <key>teamID</key><string>$APPLE_TEAM_ID</string>
           <key>signingStyle</key><string>manual</string>
           <key>signingCertificate</key><string>Apple Distribution</string>
-          <key>provisioningProfiles</key><dict><key>$BUNDLE</key><string>$PROFILE_NAME</string></dict>
+          <key>provisioningProfiles</key><dict><key>$BUNDLE</key><string>$PROFILE_NAME</string><key>$BUNDLE.widgets</key><string>$PROFILE_NAME_WIDGET</string></dict>
           <key>manageAppVersionAndBuildNumber</key><false/>
           <key>uploadSymbols</key><true/>
           </dict></plist>
