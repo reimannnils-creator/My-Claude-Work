@@ -1,0 +1,57 @@
+{
+ "w0": {
+  "text": "He jumped off the highest mountain with one water bucket.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c176631f088a0fcb2c5f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0e4945bbf90edf8bdb338ed3074114d1_speech-2026-12-07T14-23-49-653Z.mp3",
+  "file": "audio/voice/w0.mp3",
+  "sha256": "4732382f09daa73a6acdd01be24155997cf895da719279dc895ffad75efaeb30",
+  "seconds": 2.873
+ },
+ "w1": {
+  "text": "Okay, okay, don't panic!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c1795a75120038d69277",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a253b7165a3c098dc11266657bec33c4_speech-2026-12-07T14-23-52-109Z.mp3",
+  "file": "audio/voice/w1.mp3",
+  "sha256": "224104e62881cafb741cf585a36b634cbc108b01ccdac48bf3c48bd8dc7489f1",
+  "seconds": 1.567
+ },
+ "w2": {
+  "text": "Water only works close to the ground. Too early, nothing happens. Too late, ouch.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c17caeb26962a9e79a65",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/635858d4675d396138a9d18a625fabb2_speech-2026-12-07T14-23-55-367Z.mp3",
+  "file": "audio/voice/w2.mp3",
+  "sha256": "475e1192fb997174a4968c5a21b75f4f058c90720faba95db4402d54d404a7fd",
+  "seconds": 6.087
+ },
+ "w3": {
+  "text": "Wait for it... wait for it...",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c17f3ec6bc0ea94891a0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5975d1366444983160f4455059486cb1_speech-2026-12-07T14-23-57-895Z.mp3",
+  "file": "audio/voice/w3.mp3",
+  "sha256": "3174c46f0e4fe6668321e2c17ead49de3c47170e2227368f7e36a14cab37dfff",
+  "seconds": 1.672
+ },
+ "w4": {
+  "text": "Will he make it? The likes decide. Reach the goal, and he lands in the water. If not... splat.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c18218a474d6b70cdb2b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/7bfb5b9cbab90c82481863e621cde979_speech-2026-12-07T14-24-01-424Z.mp3",
+  "file": "audio/voice/w4.mp3",
+  "sha256": "46d338d54f7680f1d31a0a2b6c7e6eb8ae916536469b8836101873502cacded7",
+  "seconds": 7.602
+ }
+}

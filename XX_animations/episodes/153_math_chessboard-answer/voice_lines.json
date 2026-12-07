@@ -1,0 +1,46 @@
+{
+ "d1": {
+  "text": "Yesterday's question: how many squares are on a chessboard?",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c59d3b2e0f2e3fb5e69b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d3920189f4a64d8076fb287aac2a9e0c_speech-2026-12-07T14-41-32-417Z.mp3",
+  "file": "audio/voice/d1.mp3",
+  "sha256": "48dcc1163a0483f2d3613386587ba8601c826e043f20bb4354962e7fc9454955",
+  "seconds": 3.762
+ },
+ "d2": {
+  "text": "Sixty-four small ones. Forty-nine of size two. Thirty-six of size three.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c5a00f34eeb960a3f073",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a439f7892027e28136da414d2c58cfd2_speech-2026-12-07T14-41-35-248Z.mp3",
+  "file": "audio/voice/d2.mp3",
+  "sha256": "c0613ad58f839522d6273cc8e7b10305aa01f6b9bc48e244c11df0705cfeb2ee",
+  "seconds": 5.695
+ },
+ "d3": {
+  "text": "And so on, down to one big square.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c5a21576756852bf540a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3f107ad4ef5a0a408daf2961879022dd_speech-2026-12-07T14-41-37-924Z.mp3",
+  "file": "audio/voice/d3.mp3",
+  "sha256": "ae3d35a3a04146d157125fc09bdd6cca27bd5fa3ce3eb10ece491413af12714e",
+  "seconds": 3.004
+ },
+ "d4": {
+  "text": "Add them all up: two hundred four! Did you guess right? Comment below!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c5a5a3b8f139dd950690",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f1d146d82ee11c08f4d5a07afe913478_speech-2026-12-07T14-41-40-519Z.mp3",
+  "file": "audio/voice/d4.mp3",
+  "sha256": "c68c066b65904d51cccb04fe0591390655a3bb5a9fee7070adea1f900cf0603a",
+  "seconds": 4.833
+ }
+}

@@ -759,5 +759,47 @@
   "scheduledFor": "2026-12-07T19:30:00",
   "visibility": "public",
   "at": "2026-12-06T10:13:29"
+ },
+ "144_math_monty-hall-stay-or-switch": {
+  "via": "zernio",
+  "postId": "6b16c4d3ae8631d7a8748cdc",
+  "scheduledFor": "2026-12-08T15:00:00",
+  "visibility": "public",
+  "at": "2026-12-07T14:38:13"
+ },
+ "145_minecraft_where-to-find-iron": {
+  "via": "zernio",
+  "postId": "6b16c4d6d854def67b970e29",
+  "scheduledFor": "2026-12-08T16:00:00",
+  "visibility": "public",
+  "at": "2026-12-07T14:38:16"
+ },
+ "146_minecraft_bedrock-nokia": {
+  "via": "zernio",
+  "postId": "6b16c4da4d206c566a99fc21",
+  "scheduledFor": "2026-12-08T16:30:00",
+  "visibility": "public",
+  "at": "2026-12-07T14:38:19"
+ },
+ "147_math_chessboard-squares": {
+  "via": "zernio",
+  "postId": "6b16c4e4d854def67b970e48",
+  "scheduledFor": "2026-12-08T17:30:00",
+  "visibility": "public",
+  "at": "2026-12-07T14:38:30"
+ },
+ "148_minecraft_water-bucket-fall": {
+  "via": "zernio",
+  "postId": "6b16c4e8ae8631d7a8748d27",
+  "scheduledFor": "2026-12-08T18:30:00",
+  "visibility": "public",
+  "at": "2026-12-07T14:38:33"
+ },
+ "149_minecraft_elytra-sub-goal": {
+  "via": "zernio",
+  "postId": "6b16c4eb4d206c566a99fc61",
+  "scheduledFor": "2026-12-08T19:30:00",
+  "visibility": "public",
+  "at": "2026-12-07T14:38:36"
  }
 }

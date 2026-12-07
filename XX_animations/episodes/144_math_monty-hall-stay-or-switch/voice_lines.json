@@ -1,0 +1,46 @@
+{
+ "m1": {
+  "text": "Three doors. Behind one is a car. Behind the others, goats.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c36d70460779e96f5399",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b37052a9a794a9eff4dfebc6642830cc_speech-2026-12-07T14-32-12-584Z.mp3",
+  "file": "audio/voice/m1.mp3",
+  "sha256": "d6b801224d7399750bcc3b25d9ff8840d67aa36d4e736c7687751b56aa287873",
+  "seconds": 5.669
+ },
+ "m2": {
+  "text": "You pick door one. The host knows where the car is, and opens door three. A goat!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c371b672e481fced58c7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/97aa50de2c88da2179d701f5545e2845_speech-2026-12-07T14-32-16-087Z.mp3",
+  "file": "audio/voice/m2.mp3",
+  "sha256": "5adb515ac26e6e5c6cf351a3ac6f18c30e494bfec8a2f168c3a370efcd14a134",
+  "seconds": 5.564
+ },
+ "m3": {
+  "text": "Now he asks: stay with door one, or switch to door two?",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c3743ed74fe1394c7d2c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1626cf26c06a03c8a0157a9841e11ee6_speech-2026-12-07T14-32-19-188Z.mp3",
+  "file": "audio/voice/m3.mp3",
+  "sha256": "90764b00af1cf4e78df3737343bc75514691a916430ff3fa6d0b5db970c5a3ac",
+  "seconds": 3.892
+ },
+ "m4": {
+  "text": "Comment your pick. The answer comes in the next video!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c378a56de38dc88c5f94",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cc73757afe6fd69330d6330b61b9effa_speech-2026-12-07T14-32-23-039Z.mp3",
+  "file": "audio/voice/m4.mp3",
+  "sha256": "c3676d6447885cd693f65ef66ea01e69506873999edb70cb2c6dbc4e5f14053b",
+  "seconds": 3.422
+ }
+}

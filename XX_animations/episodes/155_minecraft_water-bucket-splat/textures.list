@@ -1,0 +1,8 @@
+# name     path (relative to assets/minecraft/textures)
+grass      block/grass_block_top.png
+dirt       block/dirt.png
+stone      block/stone.png
+snow       block/snow.png
+water      block/water_still.png
+wbucket    item/water_bucket.png
+font       font/ascii.png

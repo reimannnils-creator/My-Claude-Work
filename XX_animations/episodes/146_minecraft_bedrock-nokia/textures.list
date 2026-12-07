@@ -1,0 +1,6 @@
+# name     path (relative to assets/minecraft/textures)
+deepslate  block/deepslate.png
+bedrock    block/bedrock.png
+tnt        block/tnt_side.png
+dpick      item/diamond_pickaxe.png
+font       font/ascii.png

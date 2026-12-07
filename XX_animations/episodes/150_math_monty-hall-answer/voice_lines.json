@@ -1,0 +1,57 @@
+{
+ "a1": {
+  "text": "Yesterday's question: stay, or switch? The answer: always switch!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c58dc362c862e721603c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b56e4e4a22d02ff52115b1399857de92_speech-2026-12-07T14-41-16-089Z.mp3",
+  "file": "audio/voice/a1.mp3",
+  "sha256": "2e83653b101274676073ef079ea98ecea92096aeb15a4bb7b9d37f6cd23de803",
+  "seconds": 6.87
+ },
+ "a2": {
+  "text": "Say the car is behind door one. Staying wins.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c590ba4a2f214034060d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/880c572adb50bfd60fc0f471c135f8da_speech-2026-12-07T14-41-19-187Z.mp3",
+  "file": "audio/voice/a2.mp3",
+  "sha256": "1ca216762b267efa42538f7a4e3f3542059f8d18389c5521069d11df9a178b68",
+  "seconds": 3.344
+ },
+ "a3": {
+  "text": "Say it is behind door two. The host opens door three. Switching wins.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c593c3cf3881f7349192",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/817b21136a5290eb63506ea54202d9d2_speech-2026-12-07T14-41-21-953Z.mp3",
+  "file": "audio/voice/a3.mp3",
+  "sha256": "6ed35ef792ed5d73642d4e200fd28e3e5ab5f33b534d2a30565ae888ea3db1c0",
+  "seconds": 5.277
+ },
+ "a4": {
+  "text": "Behind door three? He opens door two. Switching wins again.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c5960426a940ea536938",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9ecfbee13fde49aa78caf34884ce8ac6_speech-2026-12-07T14-41-25-386Z.mp3",
+  "file": "audio/voice/a4.mp3",
+  "sha256": "ca6e979cda0698014880282094dc1cb2132523daae0f3361de532788b91178b8",
+  "seconds": 4.624
+ },
+ "a5": {
+  "text": "Staying wins one time in three. Switching wins two times in three! Did you pick right? Comment below!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c59a405070102a2b6a16",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8e643dcb1ca1bda0f1da27a1ddd13577_speech-2026-12-07T14-41-29-406Z.mp3",
+  "file": "audio/voice/a5.mp3",
+  "sha256": "1333cbab7a694d58c12e4c67be4418fb5c25c311f0a380b8177c19b5ebb097dc",
+  "seconds": 8.202
+ }
+}

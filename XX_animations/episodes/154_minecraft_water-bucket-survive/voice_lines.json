@@ -1,0 +1,35 @@
+{
+ "s0": {
+  "text": "You reached the goal! So time starts again, and he can land in the water.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c50ee968ccbb250f5d6a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/80e051d3eed656bd9be72fb5fe62f1ec_speech-2026-12-07T14-39-08-976Z.mp3",
+  "file": "audio/voice/s0.mp3",
+  "sha256": "ac27378c1e6c161322b42a74f7ad6d59b516f58bda63f7af70d234dabaff94ae",
+  "seconds": 5.094
+ },
+ "s1": {
+  "text": "Now! Water bucket, go!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c5109fca794671a7d657",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4eb825a9f6748beca066d096543d2b84_speech-2026-12-07T14-39-11-752Z.mp3",
+  "file": "audio/voice/s1.mp3",
+  "sha256": "66df7c3457212c16748aa5e7f1f04d436fa09952e031c945352066c46358449a",
+  "seconds": 1.515
+ },
+ "s2": {
+  "text": "Splash! No damage at all, because water cancels the fall. Thank you for the likes!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c5133f032a4290e2d54f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d51a1326c13a413c4d907230a458ea46_speech-2026-12-07T14-39-14-962Z.mp3",
+  "file": "audio/voice/s2.mp3",
+  "sha256": "114604ac9727296901597ab0cb3ebda0faa57f93662390eb78be66f7d14cc0bb",
+  "seconds": 5.251
+ }
+}

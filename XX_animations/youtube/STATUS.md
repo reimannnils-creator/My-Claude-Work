@@ -1,6 +1,6 @@
-# Upload-Status (Stand So 06.12.2026 ca. 11 Uhr, aus Zernio)
+# Upload-Status (Stand Mo 07.12.2026 abends, aus Zernio)
 
-Kanal @xx_animations: **517 Abonnenten**, 174.238 Aufrufe. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. (`PLAN_BIS_SILVESTER.md`). Regel: `do this day` = ab jetzt immer nur der nächste Tag (Mo 07.12. ist fertig und eingeplant).
+Kanal @xx_animations: **530 Abonnenten**, 178.881 Aufrufe. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. (`PLAN_BIS_SILVESTER.md`). Regel: `do this day` = ab jetzt immer nur der nächste Tag (Di 08.12. ist fertig und eingeplant).
 
 ## Eingeplant (Europe/Berlin)
 | Zeit | Folge |
@@ -145,3 +145,11 @@ Doppelt geplante Posts (09, 10, 11, 12 waren schon am 01.11. veröffentlicht) f�
 
 ## Eingeplant (30.11.)
 Mo 30.11.: 19:00 `106_minecraft_glass`, 19:30 `108_math_1089-trick`, 20:00 `107_minecraft_ice`. Di 01.12.: 15:00 `109_math_8-div-2`, 16:30 `110_minecraft_tier-pickaxes`, 17:30 `111_math_which-bigger`.
+| Di 08.12. 15:00 | `144_math_monty-hall-stay-or-switch` (Mathe-Cliffhanger, Auflösung = 150) |
+| Di 08.12. 16:00 | `145_minecraft_where-to-find-iron` (Abstimmung Copper vs Emerald) |
+| Di 08.12. 16:30 | `146_minecraft_bedrock-nokia` (Abstimmung TNT vs Diamond Pickaxe, Hit-Slot) |
+| Di 08.12. 17:30 | `147_math_chessboard-squares` (Mathe-Cliffhanger, Auflösung = 153) |
+| Di 08.12. 18:30 | `148_minecraft_water-bucket-fall` (LIKE = LIFE, Ziel 25 Likes → 154 / 155) |
+| Di 08.12. 19:30 | `149_minecraft_elytra-sub-goal` (Abo-Ziel 550 → Special 156) |
+
+Vorproduziert, nicht hochgeladen (Regeln: `INTERAKTIV.md`): `150_math_monty-hall-answer`, `153_math_chessboard-answer`, `154_minecraft_water-bucket-survive`, `155_minecraft_water-bucket-splat`.
