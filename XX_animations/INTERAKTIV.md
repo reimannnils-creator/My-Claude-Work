@@ -39,8 +39,10 @@ Bauteile: `pipeline/interkit.js` (Karten, Banner, Symbole). Alle Folgen tragen o
 | 153 Schachbrett: Auflösung (204) | Antwort auf 147 | fertig, Mi 09.12. 17:30 vorgesehen |
 | 154 Wassereimer: überlebt | Like-Ziel erreicht | fertig, nur bei ≥ 25 Likes auf 148 |
 | 155 Wassereimer: Splat | Like-Ziel verfehlt | fertig, nur bei < 25 Likes auf 148 |
-| 151 Kupfer (Gewinner-Variante) / 157 Smaragd (Gewinner-Variante) | Antwort auf 145 | siehe `episodes/` (falls vorhanden); nach Zählung |
-| 152 Bedrock + TNT / 158 Bedrock + Diamantspitzhacke | Antwort auf 146 | siehe `episodes/` (falls vorhanden); nach Zählung |
-| 156 Elytra-Special | Belohnung für 550 Abos | siehe `episodes/` (falls vorhanden); **gesperrt bis 550** |
+| 151 Kupfer (Y 48, Oxidation) | Antwort auf 145, Variante COPPER | fertig, nur wenn COPPER die Abstimmung gewinnt; sonst folgt es 1-2 Tage nach 157 |
+| 157 Smaragd (nur Berge, je höher desto mehr) | Antwort auf 145, Variante EMERALD | fertig, nur wenn EMERALD gewinnt; sonst folgt es 1-2 Tage nach 151 |
+| 152 Bedrock + TNT (Explosionswiderstand) | Antwort auf 146, Variante TNT | fertig, nur wenn TNT gewinnt; sonst folgt es 1-2 Tage nach 158 |
+| 158 Bedrock + Diamantspitzhacke | Antwort auf 146, Variante DIAMOND PICKAXE | fertig, nur wenn DIAMOND PICKAXE gewinnt; sonst folgt es 1-2 Tage nach 152 |
+| 156 Elytra-Special (Flug durch 5 Ringe) | Belohnung für 550 Abos | fertig, **gesperrt bis 550 Abos**; dann nächster freier 16:30-Slot |
 
-Nummern ohne Ordner sind reserviert und werden beim nächsten Tageslauf gebaut.
+Alle Nummern 150-158 sind gebaut (Stand Mo 07.12.). Nummern ab 159 sind frei; neue Folgen der Kette beim Tageslauf bauen (Gewinner-Folge endet mit „Follow, and keep voting!“ oder einer neuen Abstimmung).

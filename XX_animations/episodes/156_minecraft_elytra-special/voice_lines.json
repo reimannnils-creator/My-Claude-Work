@@ -1,0 +1,57 @@
+{
+ "f0": {
+  "text": "Five hundred fifty subscribers! The elytra is unlocked.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c703288d70133ec6d7f8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3c31ce4341b7da2bd2a2fab5c400f79f_speech-2026-12-07T14-47-30-774Z.mp3",
+  "file": "audio/voice/f0.mp3",
+  "sha256": "d6edd1b4ecf3555b5d987c733e91665c4912442116dc115ce6afb99956052bd9",
+  "seconds": 3.605
+ },
+ "f1": {
+  "text": "Wings! Let's go!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c70609342e5357049b53",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b924cb9ceb25bd49abd3698ad75edef3_speech-2026-12-07T14-47-33-302Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "de2f27e5d5879585ab22185e10065c0dca24822a62ce0f8e1d8096b42071517a",
+  "seconds": 1.254
+ },
+ "f2": {
+  "text": "Jump, spread your wings, and glide. A firework rocket gives you a boost.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c7094ad5a4f43f48f889",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/05c1c4fe243a9a05b5da9de6dbb83520_speech-2026-12-07T14-47-36-199Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "005440107fa5a3c43e4d0f04448674483b1376bde41b1b2b4a6ac53d00f08d6d",
+  "seconds": 4.206
+ },
+ "f3": {
+  "text": "Through the rings! Whoa!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c70c21ce802be383667a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/42e5b45b06a7b2fd6e2ad34d0079914a_speech-2026-12-07T14-47-39-022Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "5800bf47cc95668f5fe932b3d6b3f2034d95f30f4a3b9831a3075313963c5406",
+  "seconds": 1.75
+ },
+ "f4": {
+  "text": "Thank you for subscribing! The next goal is six hundred.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c70f8f6c5b035f466641",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5c0a3aade903199d19bc25901e954c5a_speech-2026-12-07T14-47-42-132Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "31f8835f984e12a3fea2ddd4bf568a660a0e6c257f0222d8079dc869f831b968",
+  "seconds": 3.161
+ }
+}

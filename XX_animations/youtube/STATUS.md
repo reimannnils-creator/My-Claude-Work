@@ -152,4 +152,4 @@ Mo 30.11.: 19:00 `106_minecraft_glass`, 19:30 `108_math_1089-trick`, 20:00 `107_
 | Di 08.12. 18:30 | `148_minecraft_water-bucket-fall` (LIKE = LIFE, Ziel 25 Likes → 154 / 155) |
 | Di 08.12. 19:30 | `149_minecraft_elytra-sub-goal` (Abo-Ziel 550 → Special 156) |
 
-Vorproduziert, nicht hochgeladen (Regeln: `INTERAKTIV.md`): `150_math_monty-hall-answer`, `153_math_chessboard-answer`, `154_minecraft_water-bucket-survive`, `155_minecraft_water-bucket-splat`.
+Vorproduziert, nicht hochgeladen (Regeln: `INTERAKTIV.md`): `150_math_monty-hall-answer`, `153_math_chessboard-answer`, `154_minecraft_water-bucket-survive`, `155_minecraft_water-bucket-splat`, `151_minecraft_copper-level`, `157_minecraft_emerald-level`, `152_minecraft_bedrock-tnt`, `158_minecraft_bedrock-diamond-pickaxe`, `156_minecraft_elytra-special` (nur bei 550 Abos).

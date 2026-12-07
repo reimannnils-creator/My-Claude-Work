@@ -1,0 +1,6 @@
+# name     path (relative to assets/minecraft/textures)
+grass      block/grass_block_top.png
+stone      block/stone.png
+spyglass   item/spyglass.png
+elytra     item/elytra.png
+font       font/ascii.png
