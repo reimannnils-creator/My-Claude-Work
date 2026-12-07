@@ -1,0 +1,252 @@
+{
+ "id": "2026-12-08_mirror-out",
+ "topic": "town-rule: your reflection can leave the mirror for ten minutes",
+ "title": "In This Town, Your Reflection Can Leave The Mirror For Ten Minutes",
+ "description": "In This Town, your reflection can leave the mirror for ten minutes. Mine went straight to the pizza place. Comment A (party) or B (sleep)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "lofi",
+  "seed": 99,
+  "level": 0.23
+ },
+ "world": {
+  "location": "bedroom",
+  "time": "night",
+  "weather": "clear",
+  "seed": 109
+ },
+ "hook_text": "IN THIS TOWN...\nYOUR REFLECTION LEAVES",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "worried",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.2,
+    1.2
+   ],
+   "yaw": 0.3
+  },
+  "mirror": {
+   "preset": "me",
+   "name": "mirror",
+   "skin": "yellow",
+   "shirt": "#1f6fd0",
+   "face": "smirk",
+   "acc": [
+    "cap",
+    "sunglasses"
+   ],
+   "at": [
+    3,
+    1.2
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, your reflection can leave the mirror for ten minutes.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "mirror",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "Last night, mine stepped out. Winked at me. And walked to the door.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "mirror"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "mirror",
+     "at": 0.3,
+     "show": true
+    },
+    {
+     "who": "mirror",
+     "at": 0.5,
+     "face": "wink"
+    },
+    {
+     "who": "mirror",
+     "at": 0.6,
+     "anim": "wave",
+     "dur": 1.2
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "face": "shock"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "pop",
+     "at": 0.3
+    },
+    {
+     "name": "sparkle",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "I followed him. He went to the pizza place. And ordered for two.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "mirror"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "mirror",
+     "at": 0.4,
+     "anim": "cheer",
+     "dur": 1.4
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "surprised"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "He ate both slices. In front of me. Then said: you're welcome.",
+   "shot": {
+    "cam": "close",
+    "on": "mirror",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "mirror",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "mirror",
+     "at": 0.6,
+     "anim": "thumbs",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "Ten minutes passed. He jumped back into the mirror. Burping.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "facepalm"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "facepalm",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "What would your reflection do? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: party   B: sleep"
+  }
+ ]
+}

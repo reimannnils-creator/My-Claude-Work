@@ -1,0 +1,227 @@
+{
+ "id": "2026-12-09_memory-icecream",
+ "topic": "town-rule: every ice cream flavor is someone's memory",
+ "title": "In This Town, Every Ice Cream Flavor Is Someone's Memory",
+ "description": "In This Town, every ice cream flavor is a real memory. I picked the one labeled 'first snow'. Comment A (first snow) or B (summer night)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "lofi",
+  "seed": 114,
+  "level": 0.23
+ },
+ "world": {
+  "location": "street",
+  "time": "day",
+  "weather": "clear",
+  "seed": 124
+ },
+ "hook_text": "IN THIS TOWN...\nICE CREAM IS A MEMORY",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.8,
+    -7.4
+   ],
+   "yaw": 0.3
+  },
+  "vendor": {
+   "preset": "chef",
+   "name": "vendor",
+   "face": "smile",
+   "acc": [],
+   "at": [
+    3,
+    -7.4
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, every ice cream flavor is someone's memory.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "The vendor handed me a cone. The label said: first snow.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "vendor"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "vendor",
+     "at": 0.2,
+     "anim": "carry",
+     "dur": 1.6
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "face": "surprised"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "One lick. Suddenly I was five. Sledding. With my grandpa.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "laugh",
+     "dur": 1.6
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "emote": "<3"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "sparkle",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "I asked who donated it. The vendor smiled. He said: your grandpa.",
+   "shot": {
+    "cam": "close",
+    "on": "vendor",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "vendor",
+     "at": 0.3,
+     "face": "smile"
+    },
+    {
+     "who": "vendor",
+     "at": 0.6,
+     "anim": "nod",
+     "dur": 1.2
+    }
+   ]
+  },
+  {
+   "say": "I called him. We talked for an hour. About nothing.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "vendor"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "phone",
+     "dur": 2.4
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "smile"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": 1.4
+    }
+   ]
+  },
+  {
+   "say": "Which memory flavor? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: first snow   B: summer night"
+  }
+ ]
+}

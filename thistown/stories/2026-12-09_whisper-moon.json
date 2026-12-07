@@ -1,0 +1,269 @@
+{
+ "id": "2026-12-09_whisper-moon",
+ "topic": "town-rule: at night you must whisper or the moon gets loud",
+ "title": "In This Town, You Must Whisper At Night Or The Moon Gets Loud",
+ "description": "In This Town, you have to whisper at night or the moon gets loud. Ben forgot. Comment A (whisper) or B (risk it)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "mystery",
+  "seed": 111,
+  "level": 0.23
+ },
+ "world": {
+  "location": "street",
+  "time": "night",
+  "weather": "clear",
+  "seed": 121
+ },
+ "hook_text": "IN THIS TOWN...\nWHISPER AT NIGHT",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "worried",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.8,
+    -7.4
+   ],
+   "yaw": 0.3
+  },
+  "ben": {
+   "preset": "ben",
+   "name": "ben",
+   "face": "grin",
+   "at": [
+    3,
+    -7.4
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [
+  {
+   "type": "note",
+   "id": "m1",
+   "at": [
+    0,
+    9.0,
+    -9.0
+   ],
+   "yaw": 0,
+   "scale": 3.0,
+   "opts": {
+    "text": "SHHHHH!"
+   }
+  }
+ ],
+ "beats": [
+  {
+   "say": "In This Town, you must whisper at night. Or the moon gets loud.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "m1",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "We were walking home. Ben was telling a story. Very loudly.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.2,
+     "anim": "talk",
+     "dur": 2.0
+    },
+    {
+     "who": "ben",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "face": "worried"
+    }
+   ]
+  },
+  {
+   "say": "The moon turned its head. It looked angry. And enormous.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "scared"
+    },
+    {
+     "who": "m1",
+     "at": 0.5,
+     "show": true
+    }
+   ],
+   "sfx": [
+    {
+     "name": "stinger",
+     "at": 0.5
+    }
+   ],
+   "fx": [
+    {
+     "name": "shake",
+     "at": 0.6,
+     "dur": 0.4,
+     "amp": 0.3
+    }
+   ]
+  },
+  {
+   "say": "Then it yelled: QUIET! Every window in town shook.",
+   "shot": {
+    "cam": "close",
+    "on": "ben",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.2,
+     "face": "scared"
+    },
+    {
+     "who": "ben",
+     "at": 0.3,
+     "anim": "cower",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "boom",
+     "at": 0.2
+    }
+   ],
+   "fx": [
+    {
+     "name": "shake",
+     "at": 0.2,
+     "dur": 0.6,
+     "amp": 0.4
+    }
+   ]
+  },
+  {
+   "say": "Ben whispered the rest of the story. It was much better.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.4,
+     "face": "wink"
+    },
+    {
+     "who": "ben",
+     "at": 0.4,
+     "anim": "talk",
+     "dur": 1.6
+    },
+    {
+     "who": "me",
+     "at": 0.8,
+     "face": "laugh"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": 1.6
+    }
+   ]
+  },
+  {
+   "say": "Would you whisper or risk it? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: whisper   B: risk it"
+  }
+ ]
+}

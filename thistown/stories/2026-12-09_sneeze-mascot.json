@@ -1,0 +1,242 @@
+{
+ "id": "2026-12-09_sneeze-mascot",
+ "topic": "town-rule: the mascot is whoever sneezes first on mascot day",
+ "title": "In This Town, The Town Mascot Is Whoever Sneezes First",
+ "description": "In This Town, the mascot is whoever sneezes first on mascot day. Ben has allergies. Comment A (yes!) or B (no way)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 117,
+  "level": 0.23
+ },
+ "world": {
+  "location": "park",
+  "time": "day",
+  "weather": "clear",
+  "seed": 127
+ },
+ "hook_text": "IN THIS TOWN...\nSNEEZE = MASCOT",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.8,
+    3
+   ],
+   "yaw": 0.3
+  },
+  "ben": {
+   "preset": "ben",
+   "name": "ben",
+   "face": "worried",
+   "acc": [
+    "crown"
+   ],
+   "at": [
+    3,
+    3
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, the mascot is whoever sneezes first on mascot day.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "Everyone held their breath. Everyone except Ben, who had allergies.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "ben",
+     "at": 0.4,
+     "anim": "think",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "heartbeat",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "Achoo! He sneezed so loudly, a pigeon fainted.",
+   "shot": {
+    "cam": "close",
+    "on": "ben",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.3,
+     "face": "shock"
+    },
+    {
+     "who": "ben",
+     "at": 0.3,
+     "anim": "shock",
+     "dur": 1.0
+    }
+   ],
+   "sfx": [
+    {
+     "name": "boom",
+     "at": 0.4
+    },
+    {
+     "name": "laugh",
+     "at": 0.9
+    }
+   ],
+   "fx": [
+    {
+     "name": "shake",
+     "at": 0.4,
+     "dur": 0.3,
+     "amp": 0.3
+    }
+   ]
+  },
+  {
+   "say": "They gave him a big foam suit. He wore it with pride.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.3,
+     "anim": "flex",
+     "dur": 1.8
+    },
+    {
+     "who": "ben",
+     "at": 0.4,
+     "face": "grin"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "By Friday, he was selling his sneezes online. Ten dollars each.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "facepalm"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "facepalm",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "Would you be the mascot? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: yes!   B: no way"
+  }
+ ]
+}

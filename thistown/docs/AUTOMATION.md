@@ -25,6 +25,8 @@ tail -n 40 data/posts.jsonl
 Use the report: which hours / moods / topics get the most views per day. Make more of the winners, retire the losers, keep exploring.
 Do not repeat a topic from the last 14 days. If a story clearly flopped (very low views after 3 days), say why in `docs/LEARNINGS.md` (append 1-3 lines per run).
 
+- Interactive loop: at the start of a run call `python3 tools/engage.py report` (comments + A/B tallies, writes data/votes.json) and, if comments exist, `python3 tools/engage.py reply --send` once. If a vote has a clear winner (>=3 votes), make one of the day's four stories its sequel ("You voted ..."). About half of the stories end with the `ask={...}` vote beat (see CONTENT_GUIDE.md).
+
 ## 2. Posting slots
 ```bash
 python3 tools/slots.py plan --date $(date -u -d tomorrow +%F)     # 4 UTC slots for TOMORROW (explores untested hours first, later favours the best)

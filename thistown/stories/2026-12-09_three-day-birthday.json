@@ -1,0 +1,261 @@
+{
+ "id": "2026-12-09_three-day-birthday",
+ "topic": "town-rule: birthdays last three days if nobody forgets",
+ "title": "In This Town, Your Birthday Lasts Three Days. If Nobody Forgets.",
+ "description": "In This Town, your birthday lasts three days, but only if nobody forgets it. Day one went great. Comment A (1 day) or B (3 days)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 108,
+  "level": 0.23
+ },
+ "world": {
+  "location": "living_room",
+  "time": "day",
+  "weather": "clear",
+  "seed": 118
+ },
+ "hook_text": "IN THIS TOWN...\nBIRTHDAYS LAST 3 DAYS",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.6,
+    2.5
+   ],
+   "yaw": 0.3
+  },
+  "ben": {
+   "preset": "ben",
+   "name": "ben",
+   "face": "smirk",
+   "at": [
+    3,
+    2.5
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [
+  {
+   "type": "cake",
+   "id": "cake",
+   "at": [
+    0,
+    1.55,
+    0.6
+   ],
+   "yaw": 0,
+   "scale": 0.9
+  }
+ ],
+ "beats": [
+  {
+   "say": "In This Town, your birthday lasts three days. If nobody forgets it.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "cake",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "Day one was perfect. Cake. Presents. Confetti in the fridge.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "cake",
+     "at": 0.2,
+     "show": true
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "cheer",
+     "dur": 1.6
+    },
+    {
+     "who": "ben",
+     "at": 0.5,
+     "anim": "dance",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": 0.3
+    },
+    {
+     "name": "sparkle",
+     "at": 0.6
+    }
+   ]
+  },
+  {
+   "say": "Day two, Ben forgot. The cake turned into a salad.",
+   "shot": {
+    "cam": "close",
+    "on": "ben",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "cake",
+     "at": 0.5,
+     "hide": true
+    }
+   ],
+   "sfx": [
+    {
+     "name": "record_scratch",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "I looked at him. He looked at me. He ran to the store.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "angry"
+    },
+    {
+     "who": "ben",
+     "at": 0.7,
+     "anim": "run",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "whoosh",
+     "at": 0.7
+    }
+   ]
+  },
+  {
+   "say": "He came back with a giant gift. Day three was saved. Barely.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "cake",
+     "at": 0.2,
+     "show": true
+    },
+    {
+     "who": "ben",
+     "at": 0.4,
+     "anim": "cheer",
+     "dur": 1.4
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "laugh"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "Birthday for one day or three? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: 1 day   B: 3 days"
+  }
+ ]
+}

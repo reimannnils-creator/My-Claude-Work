@@ -19,7 +19,11 @@ def anim(who, a, at=0.3, dur=1.6): return {"who": who, "at": at, "anim": a, "dur
 def show(who, at=0.0): return {"who": who, "at": at, "show": True}
 def hide(who, at=0.0): return {"who": who, "at": at, "hide": True}
 
-def write(sid, rule, title, desc, location, time, cast, beats, props=None, weather="clear", mood="upbeat", seed=3, hook=None, tags=None, world_extra=None):
+def write(sid, rule, title, desc, location, time, cast, beats, props=None, weather="clear", mood="upbeat", seed=3, hook=None, tags=None, world_extra=None, ask=None):
+    if ask:  # interactive ending: question to the audience + on-screen A/B vote ({"say":..., "a":..., "b":...})
+        beats = list(beats) + [dict(beat(ask["say"], "close", "me", 8, do=[face("me", "grin", 0.3), anim("me", "point", 0.6, 1.2)], sfx=[{"name": "ding", "at": 0.3}], hold=0.3),
+                                    top="COMMENT A OR B\nA: %s   B: %s" % (ask["a"], ask["b"]))]
+        desc = desc + " Comment A (%s) or B (%s)!" % (ask["a"], ask["b"])
     story = {"id": sid, "topic": "town-rule: " + rule, "title": title, "description": desc + " Follow @animatedthistown for a new story from This Town every day!",
              "hashtags": tags or TAGS, "music": {"mood": mood, "seed": seed, "level": 0.23},
              "world": dict({"location": location, "time": time, "weather": weather, "seed": seed + 10}, **(world_extra or {})),

@@ -1,0 +1,277 @@
+{
+ "id": "2026-12-08_mood-doorbell",
+ "topic": "town-rule: every doorbell plays the mood of the person ringing",
+ "title": "In This Town, Every Doorbell Plays The Mood Of Whoever Rings It",
+ "description": "In This Town, every doorbell plays the mood of whoever rings it. Mine plays a very sad trombone. Comment A (party) or B (trombone)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 102,
+  "level": 0.23
+ },
+ "world": {
+  "location": "suburb",
+  "time": "day",
+  "weather": "clear",
+  "seed": 112
+ },
+ "hook_text": "IN THIS TOWN...\nDOORBELLS PLAY YOUR MOOD",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "sad",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.8,
+    -5.6
+   ],
+   "yaw": 0.3
+  },
+  "mia": {
+   "preset": "mia",
+   "name": "mia",
+   "face": "grin",
+   "at": [
+    3,
+    -5.6
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [
+  {
+   "type": "note",
+   "id": "n1",
+   "at": [
+    0,
+    6.4,
+    -7.4
+   ],
+   "yaw": 0,
+   "scale": 1.8,
+   "opts": {
+    "text": "♪ HAPPY PARADE ♪"
+   }
+  },
+  {
+   "type": "note",
+   "id": "n2",
+   "at": [
+    0,
+    6.4,
+    -7.4
+   ],
+   "yaw": 0,
+   "scale": 1.8,
+   "opts": {
+    "text": "♪ SAD TROMBONE ♪"
+   }
+  }
+ ],
+ "beats": [
+  {
+   "say": "In This Town, every doorbell plays the mood of whoever rings it.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "n1",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "n2",
+     "at": 0.0,
+     "hide": true
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "Mia rang it. Happy music. Birds. A tiny parade.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "mia"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "mia",
+     "at": 0.3,
+     "anim": "cheer",
+     "dur": 1.6
+    },
+    {
+     "who": "n1",
+     "at": 0.3,
+     "show": true
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": 0.3
+    },
+    {
+     "name": "ding",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "Then I rang it. A sad trombone. Slowly. In a minor key.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "n1",
+     "at": 0.1,
+     "hide": true
+    },
+    {
+     "who": "n2",
+     "at": 0.3,
+     "show": true
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "sad"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "fail",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "My whole street looked out their windows. Awkward.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "mia"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "cower",
+     "dur": 1.4
+    },
+    {
+     "who": "mia",
+     "at": 0.5,
+     "face": "worried"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 0.6
+    }
+   ]
+  },
+  {
+   "say": "Mia hugged me. The doorbell switched to violins. Dramatic ones.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "mia"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "mia",
+     "at": 0.2,
+     "anim": "pray",
+     "dur": 1.6
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "cry"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "sparkle",
+     "at": 0.6
+    }
+   ]
+  },
+  {
+   "say": "What would your doorbell play? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: party   B: trombone"
+  }
+ ]
+}

@@ -33,6 +33,13 @@ Language: English (narrator voice + captions + titles all English).
 5. **Loop line (last beat)**: callback to the town rule so the video restarts naturally ("...because in This Town, that's just how it works.").
 Narration: 8-16 words per beat, short sentences, concrete nouns, no filler ("so basically", "um"). Total 30-45 s.
 
+## Interactive: the "Town Vote" ending (use in about 2 of every 4 stories)
+End the story on a question the viewer answers in the comments: `write(..., ask={"say": "Would you be the mascot? Comment A or B.", "a": "YES", "b": "NO"})`
+(story_kit adds a final beat with the on-screen text `COMMENT A OR B / A: ... B: ...`, a "ding", the narrator pointing at the screen, and "Comment A (..) or B (..)!" in the description).
+Why: comments are the strongest non-view signal for Shorts and give us real feedback. Keep the two options short (1-3 words) and fun, never political.
+After upload: `python3 tools/engage.py report` counts A/B votes per story into `data/votes.json`; `python3 tools/engage.py reply --send` thanks every voter once (dry run without `--send`; `data/replied.json` prevents double replies).
+Use the result: the winner of a vote can become the setup of a follow-up story ("You voted A, so ...") - that is the "Town Vote" sequel.
+
 ## Tone and safety rules (hard rules)
 * Teen-friendly (PG): funny, spooky-light, wholesome, mystery, drama without cruelty. No gore, weapons violence, self-harm, drugs,
   sexual content, hate, bullying as entertainment, or real people/brands/places. No personal data.
