@@ -5,14 +5,15 @@ set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$HERE/../.."; export PATH=/opt/swift/usr/bin:$PATH
 S="$ROOT/BetterVok/Sources"; W=$(mktemp -d); B=$(mktemp -d)
 cp -r "$HERE/stubs" "$W/stubs"; (cd "$W/stubs"; rm -f *.swiftmodule *.swiftdoc *.swiftsourceinfo
-  for m in Combine CoreGraphics AVFoundation Speech UserNotifications UIKit NaturalLanguage Vision ImageIO Security; do
+  for m in Combine CoreGraphics AVFoundation Speech UserNotifications UIKit NaturalLanguage Vision ImageIO Security WidgetKit; do
     swiftc -parse-as-library -emit-module -emit-library -module-name $m $m.swift -I . -o lib$m.so -swift-version 5 2>&1 | grep error || true
   done)
 for d in Core Domain; do mkdir -p "$B/$d"; cp "$S/$d/"*.swift "$B/$d/"; done
+mkdir -p "$B/Shared"; cp "$S/../Shared/"*.swift "$B/Shared/" 2>/dev/null   # gemeinsam mit den Widgets (ab Version 2.1)
 cp "$S/Services/NotificationService.swift" "$B/"; cp "$HERE/compat.swift" "$B/"; cp "$HERE/logic/main.swift" "$B/main.swift"
 # v3: Foto-Analyse, Info-Tabelle, Lektionsplan (reine Logik)
 mkdir -p "$B/Svc"; for f in OCRConsensus PageAnalysis InfoTableBuilder OCRLayout CourseJSON PairParser LessonPlanner TaskCatalog; do [ -f "$S/Services/$f.swift" ] && cp "$S/Services/$f.swift" "$B/Svc/"; done
 (echo "import Foundation"; awk '/^struct ThinkTagFilter/{f=1} f{print} f&&/^}/{exit}' "$S/AI/ByokEngine.swift") > "$B/Svc/ThinkTagFilter.swift"
-swiftc -swift-version 5 -I "$W/stubs" -L "$W/stubs" -lCombine -lCoreGraphics -lAVFoundation -lSpeech -lUserNotifications -lUIKit -lNaturalLanguage -lVision -lImageIO -lSecurity \
-  -Xlinker -rpath -Xlinker "$W/stubs" "$B/main.swift" "$B/compat.swift" "$B/NotificationService.swift" "$B/Core/"*.swift "$B/Domain/"*.swift "$B/Svc/"*.swift -o "$B/logic_test"
+swiftc -swift-version 5 -I "$W/stubs" -L "$W/stubs" -lCombine -lCoreGraphics -lAVFoundation -lSpeech -lUserNotifications -lUIKit -lNaturalLanguage -lVision -lImageIO -lSecurity -lWidgetKit \
+  -Xlinker -rpath -Xlinker "$W/stubs" "$B/main.swift" "$B/compat.swift" "$B/NotificationService.swift" "$B/Core/"*.swift "$B/Domain/"*.swift "$B/Shared/"*.swift "$B/Svc/"*.swift -o "$B/logic_test"
 "$B/logic_test"; R=$?; rm -rf "$W" "$B"; exit $R

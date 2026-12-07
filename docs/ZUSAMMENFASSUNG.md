@@ -378,3 +378,28 @@ haben gültige Parameter (eigenes Prüfskript).
 - Belohnungen: Truhe (rütteln ×3, Sprung, Deckel am Scharnier, Landung, Licht), Münzhaufen geworfen, `StampIn`, Konfetti mit Luftwiderstand, Funkeln, Lichtstrahl (Wurf + Schwappen), Münze werfen, Gold-Glanz, Booster-Leiste gleichmäßig.
 - Figuren: Atmen ungleichmäßig + Kopf verzögert, Blinzeln 2–6 s, Hüpfer beim Stimmungswechsel; Startbild, Liga-Aufstieg (Medaillen-Drehung), Liga-Schweben, Pfad-Knoten-Feier, Knopf federt.
 - Vorschau: `tools/preview/anim_previews.py` (gleiche Formeln, `anim_curves.py`) → Abschnitt „Animationen“ der Übersichts-SVG; Prüfwerkzeug `tools/preview/anim_filmstrip.py` (Einzelbilder zu festen Zeiten).
+
+### 17.8 Figuren v9: 3D-Modelle statt Einzelzeichnungen (07.12.2026)
+Auftrag: Figuren so gebaut wie Duolingos Eule (viele übereinanderliegende, organische Vektorflächen, von vorn symmetrisch, von allen
+Seiten zeigbar, viele Ausdrücke und Animationen), aber mit unseren 10 Tieren, ihren Farben und Merkmalen – keine Eule, keine Kopie.
+1. **Ein 3D-Modell je Figur** (`tools/art/chars_v9.py`): Körper, Kopf, Ohren, Schnauze, Arme/Flügel, Füße, Schwanz, Stacheln, Panzer
+   sind weiche Körper (Superellipsen-Querschnitte). Augen, Maske, Bauch, Streifen, Schattierung liegen als „Abziehbilder“ auf der
+   Oberfläche. Farben stammen aus Nils' Vorlagen (`tools/art/vorlagen_nils/`).
+2. **Eigener Zeichner** (`tools/art/puppet3d.py`, nur numpy + shapely + scipy): dreht das Modell, schneidet Verdecktes weg, vereinigt je
+   Farbe zu einer Fläche und legt Bezier-Kurven durch den Umriss (Ecken bleiben Ecken). Ergebnis sind normale flache SVG-Ebenen in
+   Maler-Reihenfolge – kein 3D zur Laufzeit. Das Gesicht dreht sich etwas langsamer als der Kopf, damit beide Augen länger sichtbar sind
+   (Zeichentrick-Regel), Licht kommt immer von oben links (ein Schatten-Ton je Farbe).
+3. **Ausgabe je Figur:** 16 Ausdrücke von vorn mit Teile-Vertrag (idle, blink, happy, cheer, sad, think, sleep, zap, **neu:** proud, love,
+   laugh, wow, angry, wink, shy, wave) · 24 Rundum-Ansichten alle 15° (`-turn-00 … -23`, Feld 320×240) · 4 Posen aus anderen
+   Blickwinkeln (`-pose-jump/fly/run/peek`) · Sticker, Statue, Avatar. `piks-face`/`il-piks`/`avatar-10` zeigen den neuen Piks-Kopf.
+4. **App:** `MascotMood` hat 8 neue Stimmungen mit eigener Bewegung (Stolz: Brust schwillt; Verliebt: wiegen + Herzen steigen; Lachen:
+   schütteln; Staunen: Hüpfer; Sauer: zittern + stampfen; Zwinkern, Verlegen, Winken). Neu: `MascotTurnView` (fester Winkel),
+   `MascotTurntable` (mit dem Finger drehen, läuft aus, rastet auf 15° ein, dreht sich beim Figurenwechsel einmal), `MascotPoseView`.
+   Im Profil steht die Begleit-Figur jetzt auf dem Drehteller. Drehpunkte: `tools/art/rig_v9.json` → `MascotRig.swift`.
+5. **Neu erzeugen:** `python3 -I tools/art/chars_v9.py all OUT --pitch` (ca. 30 min auf 2 Kernen) →
+   `python3 -I tools/art/integrate_chars_v9.py OUT BetterVok/Resources/Art tools/art/rig_v9.json` →
+   `python3 -I tools/art/make_rig_swift.py BetterVok/Sources/Art/MascotRig.swift`.
+   Betrachter zum Anfassen (eine Offline-HTML, alle Winkel inkl. von oben/unten, alle Ausdrücke animiert):
+   `python3 -I tools/preview/figuren_viewer.py OUT figuren.html`. Übersichten: `docs/v6_bilder/figuren_v9_*.png`.
+6. **Grenzen:** Ansichten von oben/unten gibt es nur im Betrachter (nicht in der App, spart ca. 12 MB). Zwischen zwei Rundum-Bildern
+   wird nicht überblendet (15°-Schritte). Die bewegten Ausdrücke gibt es nur von vorn; gedreht steht die Figur still.

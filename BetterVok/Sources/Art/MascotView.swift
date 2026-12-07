@@ -1,16 +1,19 @@
 import SwiftUI
 
 // ============================================================================
-// Figuren v3: Piks (Igel), Flitz (blauer Vogel), Bär Waldpost, Prof. Fuchs. Alle 240×240, rund, ohne Umrisse.
-// Stimmungen = eigene SVG-Dateien (erzeugt von tools/art/characters_v3.py), alle mit denselben Ebenen-Namen:
-//   body · head · eyes · eyes-closed · pupils · brows · mo · mo-talk · arm-l · arm-r · feet · fx (+ spikes, ear, ear-l/r, wing-l/r, crest, tail, paper, glasses)
+// Figuren v9: 10 Tiere als 3D-Modelle (tools/art/puppet3d.py + chars_v9.py), daraus berechnete Vektorbilder 240×240, ohne Umrisse.
+// Stimmungen = eigene SVG-Dateien (Vorderansicht), alle mit denselben Ebenen-Namen:
+//   body · head · eyes · eyes-closed · pupils · mo · mo-talk · arm-l · arm-r · feet · fx (+ spikes, ear-l/r, wing-l/r, crest, tail, shell)
 // Bewegung entsteht hier, Teil für Teil: Atmen, Blinzeln (auch doppelt), Umherschauen, Ohrenzucken, Schwanzwedeln,
-// Winken, Flügelschlag, Hüpfen mit Stauchen, kleiner „Plopp“ beim Stimmungswechsel, Mund beim Sprechen, Kopfneigen beim Zuhören.
+// Winken, Flügelschlag, Hüpfen mit Stauchen, kleiner Hüpfer beim Stimmungswechsel, Mund beim Sprechen, Kopfneigen beim Zuhören.
 // Jede Figur hat eigene, nicht synchrone Zeiten. Bei „Bewegung reduzieren“ steht die Figur still.
+// Rundum-Ansichten (24 Blickwinkel je Figur): MascotTurnView / MascotTurntable am Ende der Datei.
 // ============================================================================
 
 enum MascotMood: String, CaseIterable {
     case idle, happy, cheer, sad, think, sleep, zap, blink
+    // v9: weitere Ausdrücke
+    case proud, love, laugh, wow, angry, wink, shy, wave
 }
 
 struct MascotPose {
@@ -188,6 +191,33 @@ enum MascotMotion {
                 let w = MascotMotion.wave(tg + 0.4, 2.8)
                 p.dy = CGFloat(-0.02 * h * w)
             }
+        case .proud:
+            // Brust raus: streckt sich einmal, dann ruhiges, stolzes Wippen
+            let k = Motion.spring(t, response: 0.5, damping: 0.5)
+            p.sy = CGFloat(1 + 0.03 * k + 0.008 * sin(tg * 2 * Double.pi / 1.8))
+            p.sx = CGFloat(1 - 0.012 * k)
+        case .love:
+            p.rotate = 3 * sin(tg * 2 * Double.pi / 1.7)
+            p.dy = CGFloat(-0.01 * h * MascotMotion.wave(tg, 1.7))
+        case .laugh:
+            // Lachen schüttelt den ganzen Körper
+            let w = abs(sin(tg * 2 * Double.pi / 0.34))
+            p.dy = CGFloat(-0.022 * h * w)
+            p.sy = CGFloat(1 - 0.02 * (1 - w))
+            p.rotate = 2.5 * sin(tg * 2 * Double.pi / 0.68)
+        case .wow:
+            if t < 0.42 { p = MascotMotion.hop(t, duration: 0.42, count: 1, height: height * 0.7) }
+        case .angry:
+            // bebt vor Ärger, stampft alle 1,2 s einmal auf
+            p.dx = CGFloat(Int(tg / 0.06) % 2 == 0 ? 0.8 : -0.8)
+            let u = tg.truncatingRemainder(dividingBy: 1.2)
+            if u < 0.24 { p.sy = CGFloat(1 - 0.05 * sin(Double.pi * u / 0.24)); p.sx = CGFloat(1 + 0.03 * sin(Double.pi * u / 0.24)) }
+        case .wink:
+            if t < 0.5 { p = MascotMotion.hop(t, duration: 0.5, count: 1, height: height * 0.5) }
+        case .shy:
+            p.rotate = 2.5 * sin(tg * 2 * Double.pi / 2.6)
+        case .wave:
+            p.rotate = 2 * sin(tg * 2 * Double.pi / 0.9)
         }
         if talking {
             let w = MascotMotion.wave(tg, 0.9)
@@ -208,7 +238,7 @@ enum MascotMotion {
     private func pivot(_ part: String) -> SVGOrigin { return .point(MascotRig.pivot(kind, part)) }
 
     private var eyesOpenMood: Bool {
-        switch mood { case .idle, .think, .sad, .zap: return true; default: return false }
+        switch mood { case .idle, .think, .sad, .zap, .happy, .proud, .wow, .angry, .shy, .wave: return true; default: return false }
     }
 
     private func partStates(t: Double, tg: Double) -> [String: SVGPartState] {
@@ -307,6 +337,19 @@ enum MascotMotion {
             r = -4 * MascotMotion.wave(tg, 0.7) * (MascotMotion.irregular(tg, seed: seed + 5, min: 2, max: 3.5).since < 1.4 ? 1 : 0)
         case .zap:
             l = (Int(tg / 0.06) % 2 == 0 ? 6 : -6); r = -l
+        case .wave:
+            r = -22 * sin(t * 2 * Double.pi / 0.46)
+            l = 3 * sin(tg * 1.3)
+        case .wink:
+            r = -10 * sin(t * 2 * Double.pi / 0.6) * (t < 1.8 ? 1 : 0.3)
+        case .proud:
+            l = 5 * sin(tg * 2 * Double.pi / 0.9); r = -l
+        case .laugh:
+            l = 7 * sin(tg * 2 * Double.pi / 0.34); r = -9 * sin(tg * 2 * Double.pi / 0.34 + 0.5)
+        case .angry:
+            l = (Int(tg / 0.08) % 2 == 0 ? 4 : -4); r = -l
+        case .love, .shy, .wow:
+            l = 2.5 * sin(tg * 1.6); r = -2.5 * sin(tg * 1.6 + 0.6)
         }
         if talking && mood != .cheer {
             let g = MascotMotion.irregular(tg, seed: seed + 29, min: 1.2, max: 2.6)
@@ -327,10 +370,11 @@ enum MascotMotion {
         let tw = MascotMotion.irregular(tg, seed: seed + 41, min: 3.5, max: 6.5)
         let twitch = tw.since < 0.36 ? MascotMotion.kf(tw.since / 0.36, [(0, 0), (0.3, -12), (0.65, 6), (1, 0)]) : 0
         let perk = listening ? -8.0 : 0
-        let joyful = mood == .happy || mood == .cheer
+        let joyful = mood == .happy || mood == .cheer || mood == .laugh || mood == .love
         switch kind {
         case .piks:
-            parts["ear"] = SVGPartState(rotate: twitch + perk, origin: pivot("ear"))
+            parts["ear-l"] = SVGPartState(rotate: twitch * 0.8 + perk * 0.6, origin: pivot("ear-l"))
+            parts["ear-r"] = SVGPartState(rotate: -0.6 * twitch - perk * 0.6, origin: pivot("ear-r"))
             // Stacheln: atmen mit, sträuben sich beim Blitz, wackeln vor Freude, liegen an, wenn er traurig ist
             var sc = 1 + 0.03 * MascotMotion.wave(tg, 3.1)
             var rot = 0.0
@@ -435,8 +479,131 @@ enum MascotMotion {
         case .think:
             let w = MascotMotion.wave(tg, 1.6)
             parts["fx"] = SVGPartState(dy: -3 * w)
+        case .love:
+            // Herzen steigen auf und verblassen
+            let u = tg.truncatingRemainder(dividingBy: 1.8) / 1.8
+            parts["fx"] = SVGPartState(dy: -12 * u, scaleX: 0.85 + 0.25 * u, scaleY: 0.85 + 0.25 * u, opacity: u < 0.15 ? u / 0.15 : (u > 0.7 ? (1 - u) / 0.3 : 1))
+        case .proud, .wow:
+            let w = MascotMotion.wave(tg, 0.9)
+            parts["fx"] = SVGPartState(scaleX: 0.9 + 0.2 * w, scaleY: 0.9 + 0.2 * w, opacity: 0.6 + 0.4 * w)
         default:
             break
+        }
+    }
+}
+
+// ============================================================================
+// Rundum-Ansicht: jede Figur gibt es aus 24 Blickwinkeln (alle 15°, aus dem 3D-Modell berechnet, Dateien <figur>-turn-00 … -23,
+// Feld 320×240 mit der Drehachse in der Mitte, gleicher Maßstab wie die Stimmungs-Dateien).
+// ============================================================================
+
+/// Figur aus einem festen Blickwinkel. 0 = von vorn, 90 = Front zeigt nach rechts, 180 = von hinten.
+@MainActor struct MascotTurnView: View {
+    var kind: CharacterKind = .piks
+    var angle: Double = 0
+    /// Breite einer normalen Figur (MascotView) – das Bild selbst ist 4/3 so breit, damit Schwanz und Ohren Platz haben.
+    var width: CGFloat = 160
+
+    static func frame(_ angle: Double) -> Int {
+        let a = (angle.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
+        return Int((a / 15).rounded()) % 24
+    }
+
+    var body: some View {
+        let i = MascotTurnView.frame(angle)
+        return SVGView(name: "\(kind.artPrefix)-turn-\(i < 10 ? "0" : "")\(i)", bleed: 0.1)
+            .frame(width: width * 4 / 3, height: width)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Ganzkörper-Pose aus einem anderen Blickwinkel (aus demselben 3D-Modell): Sprung, Flug, Lauf, Um-die-Ecke-Schauen.
+enum MascotPose: String, CaseIterable { case jump, fly, run, peek }
+
+@MainActor struct MascotPoseView: View {
+    var kind: CharacterKind = .piks
+    var pose: MascotPose = .jump
+    var width: CGFloat = 160
+
+    var body: some View {
+        SVGView(name: "\(kind.artPrefix)-pose-\(pose.rawValue)", bleed: 0.1)
+            .frame(width: width * 4 / 3, height: width)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Drehteller: Die Figur lebt wie gewohnt (MascotView), solange sie nach vorn schaut. Mit dem Finger zur Seite ziehen dreht sie
+/// (läuft nach dem Loslassen aus und rastet auf 15° ein); ändert sich `spin`, dreht sie sich einmal um sich selbst.
+@MainActor struct MascotTurntable: View {
+    var kind: CharacterKind = .piks
+    var mood: MascotMood = .idle
+    var width: CGFloat = 200
+    var spin: Int = 0
+
+    @State private var base: Double = 0            // Winkel in Ruhe
+    @State private var drag: Double = 0            // Zusatz während des Ziehens
+    @State private var animFrom: Double = 0
+    @State private var animTo: Double = 0
+    @State private var animDur: Double = 0.6
+    @State private var animStart: Date? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private func angle(_ now: Date) -> Double {
+        if let s = animStart {
+            let u = Motion.clamp01(now.timeIntervalSince(s) / animDur)
+            return animFrom + (animTo - animFrom) * Motion.easeOutCubic(u)
+        }
+        return base + drag
+    }
+
+    private func isFront(_ a: Double) -> Bool { return MascotTurnView.frame(a) == 0 }
+
+    var body: some View {
+        // Die Stimmungs-Dateien sind seitlich so verschoben, dass die Figur samt Schwanz mittig sitzt; die Drehachse liegt beim Drehpunkt "body".
+        let shift = (MascotRig.pivot(kind, "body").x - 120) / 240 * width
+        return TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: animStart == nil)) { tl in
+            let a = angle(tl.date)
+            ZStack {
+                if isFront(a) && animStart == nil {
+                    MascotView(kind: kind, mood: mood, width: width).offset(x: -shift)
+                } else {
+                    MascotTurnView(kind: kind, angle: a, width: width)
+                }
+            }
+            .frame(width: width, height: width)
+        }
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 6)
+            .onChanged { g in
+                if animStart != nil { animStart = nil }
+                drag = Double(g.translation.width) * 0.8
+            }
+            .onEnded { g in
+                let now = base + drag
+                let target = base + Double(g.predictedEndTranslation.width) * 0.8
+                base = now
+                drag = 0
+                run(from: now, to: (target / 15).rounded() * 15, duration: 0.7)
+            })
+        .onChange(of: spin) { _, _ in run(from: base + 360, to: base, duration: 1.3) }
+        .onChange(of: kind) { _, _ in run(from: 360, to: 0, duration: 1.3) }
+        .accessibilityElement()
+        .accessibilityLabel("\(kind.title), zum Drehen ziehen")
+        .accessibilityAddTraits(.isImage)
+    }
+
+    private func run(from: Double, to: Double, duration: Double) {
+        if reduceMotion { base = to; drag = 0; animStart = nil; return }
+        animFrom = from
+        animTo = to
+        animDur = duration
+        base = to
+        drag = 0
+        let started = Date()
+        animStart = started
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64((duration + 0.05) * 1_000_000_000))
+            if animStart == started { animStart = nil }
         }
     }
 }

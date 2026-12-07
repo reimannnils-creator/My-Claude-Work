@@ -1,7 +1,7 @@
 import CoreGraphics
 
 // ============================================================================
-// Drehpunkte der Figuren-Teile (viewBox 240×240). ERZEUGT von tools/art/chars_v8.py (Vorlagen Nils) + integrate_chars_v6.py + make_rig_swift.py, nicht von Hand ändern.
+// Drehpunkte der Figuren-Teile (viewBox 240×240). ERZEUGT von tools/art/chars_v9.py (3D-Modelle, puppet3d.py) + integrate_chars_v9.py + make_rig_swift.py, nicht von Hand ändern.
 // ============================================================================
 
 enum MascotRig {
@@ -9,120 +9,126 @@ enum MascotRig {
         switch kind {
         case .piks:
             switch part {
-            case "body": return CGPoint(x: 120, y: 264.2)
-            case "feet": return CGPoint(x: 120, y: 197.6)
-            case "head": return CGPoint(x: 191.4, y: 210.4)
-            case "pupils": return CGPoint(x: 193.2, y: 130.2)
+            case "arm-l": return CGPoint(x: 70.8, y: 162.4)
+            case "arm-r": return CGPoint(x: 169.2, y: 162.4)
+            case "body": return CGPoint(x: 120.0, y: 226.0)
+            case "ear-l": return CGPoint(x: 72.0, y: 74.8)
+            case "ear-r": return CGPoint(x: 168.0, y: 74.8)
+            case "feet": return CGPoint(x: 120.0, y: 226.0)
+            case "head": return CGPoint(x: 120.0, y: 158.8)
+            case "spikes": return CGPoint(x: 120.0, y: 132.4)
             default: return CGPoint(x: 120, y: 120)
             }
         case .flitz:
             switch part {
-            case "body": return CGPoint(x: 120, y: 243.6)
-            case "crest": return CGPoint(x: 120.0, y: 50.3)
-            case "feet": return CGPoint(x: 120, y: 199.4)
-            case "head": return CGPoint(x: 120.0, y: 147.2)
-            case "pupils": return CGPoint(x: 120.0, y: 109.7)
-            case "tail": return CGPoint(x: 112.8, y: 203.5)
-            case "wing-l": return CGPoint(x: 66.3, y: 134.2)
-            case "wing-r": return CGPoint(x: 173.7, y: 134.2)
+            case "body": return CGPoint(x: 120.0, y: 226.0)
+            case "crest": return CGPoint(x: 120.0, y: 48.8)
+            case "feet": return CGPoint(x: 120.0, y: 226.0)
+            case "head": return CGPoint(x: 120.0, y: 154.2)
+            case "spikes": return CGPoint(x: 120.0, y: 132.6)
+            case "tail": return CGPoint(x: 120.0, y: 202.1)
+            case "wing-l": return CGPoint(x: 67.3, y: 154.2)
+            case "wing-r": return CGPoint(x: 172.7, y: 154.2)
             default: return CGPoint(x: 120, y: 120)
             }
         case .baer:
             switch part {
-            case "arm-l": return CGPoint(x: 75.8, y: 149.3)
-            case "arm-r": return CGPoint(x: 165.3, y: 147.8)
-            case "body": return CGPoint(x: 120, y: 202.8)
-            case "ear-l": return CGPoint(x: 66.0, y: 78.8)
-            case "ear-r": return CGPoint(x: 174.0, y: 78.8)
-            case "feet": return CGPoint(x: 120, y: 208.4)
-            case "head": return CGPoint(x: 120.0, y: 136.8)
-            case "pupils": return CGPoint(x: 120.0, y: 90.0)
+            case "arm-l": return CGPoint(x: 70.8, y: 157.6)
+            case "arm-r": return CGPoint(x: 169.2, y: 157.6)
+            case "body": return CGPoint(x: 120.0, y: 226.0)
+            case "ear-l": return CGPoint(x: 73.2, y: 58.0)
+            case "ear-r": return CGPoint(x: 166.8, y: 58.0)
+            case "feet": return CGPoint(x: 120.0, y: 226.0)
+            case "head": return CGPoint(x: 120.0, y: 154.0)
+            case "spikes": return CGPoint(x: 120.0, y: 132.4)
             default: return CGPoint(x: 120, y: 120)
             }
         case .fuchs:
             switch part {
-            case "arm-l": return CGPoint(x: 76.7, y: 145.2)
-            case "arm-r": return CGPoint(x: 163.5, y: 144.6)
-            case "body": return CGPoint(x: 120, y: 201.6)
-            case "ear-l": return CGPoint(x: 76.6, y: 77.4)
-            case "ear-r": return CGPoint(x: 163.4, y: 77.4)
-            case "feet": return CGPoint(x: 120, y: 208.4)
-            case "head": return CGPoint(x: 120.0, y: 132.0)
-            case "pupils": return CGPoint(x: 120.0, y: 85.2)
-            case "tail": return CGPoint(x: 164.4, y: 195.2)
+            case "arm-l": return CGPoint(x: 59.5, y: 163.1)
+            case "arm-r": return CGPoint(x: 153.3, y: 163.1)
+            case "body": return CGPoint(x: 106.4, y: 226.0)
+            case "ear-l": return CGPoint(x: 65.3, y: 70.6)
+            case "ear-r": return CGPoint(x: 147.5, y: 70.6)
+            case "feet": return CGPoint(x: 106.4, y: 226.0)
+            case "head": return CGPoint(x: 106.4, y: 159.7)
+            case "spikes": return CGPoint(x: 106.4, y: 136.8)
+            case "tail": return CGPoint(x: 131.5, y: 207.7)
             default: return CGPoint(x: 120, y: 120)
             }
         case .nuss:
             switch part {
-            case "body": return CGPoint(x: 120, y: 205.2)
-            case "ear-l": return CGPoint(x: 73.7, y: 78.5)
-            case "ear-r": return CGPoint(x: 166.3, y: 78.5)
-            case "feet": return CGPoint(x: 120, y: 208.4)
-            case "head": return CGPoint(x: 120.0, y: 157.2)
-            case "pupils": return CGPoint(x: 120.0, y: 114.0)
-            case "tail": return CGPoint(x: 153.4, y: 199.8)
+            case "arm-l": return CGPoint(x: 63.0, y: 164.3)
+            case "arm-r": return CGPoint(x: 158.4, y: 164.3)
+            case "body": return CGPoint(x: 110.7, y: 226.0)
+            case "ear-l": return CGPoint(x: 70.0, y: 67.7)
+            case "ear-r": return CGPoint(x: 151.4, y: 67.7)
+            case "feet": return CGPoint(x: 110.7, y: 226.0)
+            case "head": return CGPoint(x: 110.7, y: 160.8)
+            case "spikes": return CGPoint(x: 110.7, y: 135.2)
+            case "tail": return CGPoint(x: 134.0, y: 214.4)
             default: return CGPoint(x: 120, y: 120)
             }
         case .bruno:
             switch part {
-            case "arm-l": return CGPoint(x: 77.6, y: 148.5)
-            case "arm-r": return CGPoint(x: 176.3, y: 158.8)
-            case "body": return CGPoint(x: 120, y: 202.8)
-            case "ear-l": return CGPoint(x: 64.8, y: 86.0)
-            case "ear-r": return CGPoint(x: 175.2, y: 86.0)
-            case "feet": return CGPoint(x: 120, y: 208.4)
-            case "head": return CGPoint(x: 120.0, y: 138.0)
-            case "pupils": return CGPoint(x: 120.0, y: 90.0)
-            case "tail": return CGPoint(x: 137.8, y: 207.0)
+            case "arm-l": return CGPoint(x: 70.8, y: 160.0)
+            case "arm-r": return CGPoint(x: 169.2, y: 160.0)
+            case "body": return CGPoint(x: 120.0, y: 226.0)
+            case "ear-l": return CGPoint(x: 69.6, y: 65.2)
+            case "ear-r": return CGPoint(x: 170.4, y: 65.2)
+            case "feet": return CGPoint(x: 120.0, y: 226.0)
+            case "head": return CGPoint(x: 120.0, y: 156.4)
+            case "spikes": return CGPoint(x: 120.0, y: 132.4)
+            case "tail": return CGPoint(x: 136.8, y: 215.2)
             default: return CGPoint(x: 120, y: 120)
             }
         case .otti:
             switch part {
-            case "arm-l": return CGPoint(x: 77.6, y: 148.5)
-            case "arm-r": return CGPoint(x: 162.4, y: 148.5)
-            case "body": return CGPoint(x: 120, y: 200.4)
-            case "ear-l": return CGPoint(x: 73.2, y: 66.8)
-            case "ear-r": return CGPoint(x: 166.8, y: 66.8)
-            case "feet": return CGPoint(x: 120, y: 208.4)
-            case "head": return CGPoint(x: 120.0, y: 135.6)
-            case "pupils": return CGPoint(x: 120.0, y: 86.4)
-            case "tail": return CGPoint(x: 151.6, y: 200.2)
+            case "arm-l": return CGPoint(x: 60.9, y: 157.6)
+            case "arm-r": return CGPoint(x: 159.3, y: 157.6)
+            case "body": return CGPoint(x: 110.1, y: 226.0)
+            case "ear-l": return CGPoint(x: 57.3, y: 67.6)
+            case "ear-r": return CGPoint(x: 162.9, y: 67.6)
+            case "feet": return CGPoint(x: 110.1, y: 226.0)
+            case "head": return CGPoint(x: 110.1, y: 154.0)
+            case "spikes": return CGPoint(x: 110.1, y: 132.4)
+            case "tail": return CGPoint(x: 129.3, y: 211.6)
             default: return CGPoint(x: 120, y: 120)
             }
         case .rocco:
             switch part {
-            case "arm-l": return CGPoint(x: 77.8, y: 147.4)
-            case "arm-r": return CGPoint(x: 162.2, y: 147.4)
-            case "body": return CGPoint(x: 120, y: 201.6)
-            case "ear-l": return CGPoint(x: 75.8, y: 67.0)
-            case "ear-r": return CGPoint(x: 164.2, y: 67.0)
-            case "feet": return CGPoint(x: 120, y: 208.4)
-            case "head": return CGPoint(x: 120.0, y: 136.8)
-            case "pupils": return CGPoint(x: 120.0, y: 94.8)
-            case "tail": return CGPoint(x: 164.5, y: 197.6)
+            case "arm-l": return CGPoint(x: 54.3, y: 165.3)
+            case "arm-r": return CGPoint(x: 144.9, y: 165.3)
+            case "body": return CGPoint(x: 99.6, y: 226.0)
+            case "ear-l": return CGPoint(x: 55.4, y: 78.1)
+            case "ear-r": return CGPoint(x: 143.8, y: 78.1)
+            case "feet": return CGPoint(x: 99.6, y: 226.0)
+            case "head": return CGPoint(x: 99.6, y: 162.0)
+            case "spikes": return CGPoint(x: 99.6, y: 139.9)
+            case "tail": return CGPoint(x: 126.1, y: 210.5)
             default: return CGPoint(x: 120, y: 120)
             }
         case .tilda:
             switch part {
-            case "arm-l": return CGPoint(x: 53.7, y: 141.2)
-            case "arm-r": return CGPoint(x: 186.3, y: 141.2)
-            case "body": return CGPoint(x: 120, y: 199.2)
-            case "feet": return CGPoint(x: 120, y: 208.4)
-            case "head": return CGPoint(x: 120.0, y: 151.2)
-            case "pupils": return CGPoint(x: 120.0, y: 126.0)
-            case "shell": return CGPoint(x: 120, y: 190)
+            case "arm-l": return CGPoint(x: 70.8, y: 162.4)
+            case "arm-r": return CGPoint(x: 169.2, y: 162.4)
+            case "body": return CGPoint(x: 120.0, y: 226.0)
+            case "feet": return CGPoint(x: 120.0, y: 226.0)
+            case "head": return CGPoint(x: 120.0, y: 156.4)
+            case "spikes": return CGPoint(x: 120.0, y: 132.4)
             default: return CGPoint(x: 120, y: 120)
             }
         case .hoppel:
             switch part {
-            case "arm-l": return CGPoint(x: 43.7, y: 134.2)
-            case "arm-r": return CGPoint(x: 196.3, y: 134.2)
-            case "body": return CGPoint(x: 120, y: 204.0)
-            case "ear-l": return CGPoint(x: 89.4, y: 90.4)
-            case "ear-r": return CGPoint(x: 151.8, y: 98.3)
-            case "feet": return CGPoint(x: 120, y: 208.4)
-            case "head": return CGPoint(x: 120.0, y: 152.4)
-            case "pupils": return CGPoint(x: 120.0, y: 112.8)
+            case "arm-l": return CGPoint(x: 79.2, y: 173.3)
+            case "arm-r": return CGPoint(x: 160.8, y: 173.3)
+            case "body": return CGPoint(x: 120.0, y: 226.0)
+            case "ear-l": return CGPoint(x: 96.1, y: 86.7)
+            case "ear-r": return CGPoint(x: 143.9, y: 86.7)
+            case "feet": return CGPoint(x: 120.0, y: 226.0)
+            case "head": return CGPoint(x: 120.0, y: 170.3)
+            case "spikes": return CGPoint(x: 120.0, y: 148.4)
+            case "tail": return CGPoint(x: 120.0, y: 206.1)
             default: return CGPoint(x: 120, y: 120)
             }
         }

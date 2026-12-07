@@ -14,7 +14,10 @@ PAD = 48
 INK, MUTED, LINE, BLUE = '#4B4B4B', '#9A9A9A', '#E5E5E5', '#1CB0F6'
 FONT = "'M PLUS Rounded 1c','Nunito','Avenir Next','Segoe UI',sans-serif"
 
-MOODS = ['idle', 'blink', 'happy', 'cheer', 'sad', 'think', 'sleep', 'zap', 'sticker', 'statue']
+MOODS = ['idle', 'blink', 'happy', 'cheer', 'sad', 'think', 'sleep', 'zap', 'proud', 'love', 'laugh', 'wow', 'angry', 'wink', 'shy', 'wave',
+         'sticker', 'statue']
+TURNS = ['turn-00', 'turn-02', 'turn-04', 'turn-06', 'turn-09', 'turn-12', 'turn-15', 'turn-18', 'turn-20', 'turn-22',
+         'pose-jump', 'pose-fly', 'pose-run', 'pose-peek']
 ANIMALS = [('piks', 'Piks (Igel)'), ('flitz', 'Flitz'), ('char-baer', 'Bär'), ('char-fuchs', 'Fuchs'), ('char-nuss', 'Nuss'),
            ('char-bruno', 'Bruno'), ('char-otti', 'Otti'), ('char-rocco', 'Rocco'), ('char-tilda', 'Tilda'), ('char-hoppel', 'Hoppel')]
 
@@ -133,19 +136,35 @@ def grid(names, y, size, title, note=None):
 
 
 def characters(y):
-    out = [text(PAD, y + 34, 'Figuren – 10 Tiere × 8 Stimmungen, Sticker, Statue', 30, INK, 800, 'start')]
+    out = [text(PAD, y + 34, 'Figuren v9 – 10 Tiere × 16 Ausdrücke, Sticker, Statue (aus 3D-Modellen, tools/art/chars_v9.py)', 30, INK, 800, 'start')]
     y += 64
-    size, labw = 190, 150
+    labw, gap = 150, 8
+    size = (W - 2 * PAD - labw - gap * (len(MOODS) - 1)) / len(MOODS)
     for i, m in enumerate(MOODS):
-        out.append(text(PAD + labw + i * (size + 14) + size / 2, y + 12, m, 16, INK, 800))
+        out.append(text(PAD + labw + i * (size + gap) + size / 2, y + 12, m, 15, INK, 800))
     y += 24
     for key, label in ANIMALS:
         out.append(text(PAD, y + size / 2 + 6, label, 20, INK, 800, 'start'))
         for i, m in enumerate(MOODS):
             n = f'{key}-{m}'
             if os.path.exists(os.path.join(ART, n + '.svg')):
-                out.append(embed(n, PAD + labw + i * (size + 14), y, size, size))
+                out.append(embed(n, PAD + labw + i * (size + gap), y, size, size))
         y += size + 10
+    y += 30
+    out.append(text(PAD, y + 34, 'Rundum-Ansichten (je Figur 24 Winkel alle 15°, hier 10 davon) und 4 Posen', 30, INK, 800, 'start'))
+    y += 64
+    tw = (W - 2 * PAD - labw - gap * (len(TURNS) - 1)) / len(TURNS)
+    for i, m in enumerate(TURNS):
+        lab = f"{int(m[5:]) * 15}°" if m.startswith('turn') else m[5:]
+        out.append(text(PAD + labw + i * (tw + gap) + tw / 2, y + 12, lab, 15, INK, 800))
+    y += 24
+    for key, label in ANIMALS:
+        out.append(text(PAD, y + tw * 0.375 + 6, label, 20, INK, 800, 'start'))
+        for i, m in enumerate(TURNS):
+            n = f'{key}-{m}'
+            if os.path.exists(os.path.join(ART, n + '.svg')):
+                out.append(embed(n, PAD + labw + i * (tw + gap), y, tw, tw * 0.75))
+        y += tw * 0.75 + 10
     y += 20
     out.append(f'<rect x="{PAD}" y="{y:.1f}" width="{W - 2 * PAD}" height="2" fill="{LINE}"/>')
     return ''.join(out), y + 20
@@ -197,12 +216,13 @@ def main():
     y = PAD
     total = len(files)
     body.append(text(PAD, y + 44, 'better/vok – alle Grafiken und Animationen', 46, INK, 900, 'start'))
-    body.append(text(PAD, y + 80, f'{total} SVG-Dateien aus BetterVok/Resources/Art · Stand 1.12.2026', 18, MUTED, 700, 'start'))
+    body.append(text(PAD, y + 80, f'{total} SVG-Dateien aus BetterVok/Resources/Art · Stand 7.12.2026', 18, MUTED, 700, 'start'))
     y += 110
     part, y = characters(y)
     body.append(part)
     for key, _ in ANIMALS:
         used.update(f'{key}-{m}' for m in MOODS)
+        used.update(f for f in files if f.startswith(key + '-turn-') or f.startswith(key + '-pose-'))
     avat = [f for f in files if f.startswith('avatar-')]
     for title, names in GROUPS:
         names = [n for n in names if n in files]

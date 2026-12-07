@@ -112,6 +112,15 @@ Abstand zufällig 2–6 s, manchmal doppelt.
 **Startbild (SplashView)** – Piks' Gesicht kommt von unten, holt aus, springt hoch, landet, blinzelt einmal;
 dann wächst die Wortmarke Buchstabe für Buchstabe.
 
+**Neue Stimmungen (v9)** – Stolz: Brust schwillt in 0,5 s an (Feder), Arme in die Hüfte, Sterne pulsieren. Verliebt: wiegt sich,
+Herzen steigen 1,8 s lang auf und verblassen. Lachen: Körper schüttelt im 0,34-s-Takt, Arme wippen gegengleich. Staunen: ein Hüpfer,
+Pupillen klein, Mund rund. Sauer: zittert, stampft alle 1,2 s. Zwinkern: ein kleiner Hüpfer, ein Arm tippt. Verlegen: wiegt langsam,
+Blick zur Seite. Winken: rechter Arm schwingt im 0,46-s-Takt, Körper geht leicht mit.
+
+**Drehteller (MascotTurntable)** – der Finger dreht die Figur 1:1 (0,8° je Punkt); nach dem Loslassen läuft sie mit der Wurf-
+Geschwindigkeit aus (0,7 s, bremst weich) und rastet auf 15° ein. Bei Figurenwechsel eine ganze Drehung in 1,3 s. Schaut sie wieder
+nach vorn, lebt sie weiter (atmen, blinzeln). Die 24 Ansichten stammen aus dem 3D-Modell, darum bleiben Form und Licht stimmig.
+
 ## Liga und Pfad
 
 **Aufstieg (LeaguePromotionView)** – Abzeichen dreht sich wie eine Medaille (Kippen um die senkrechte Achse) mehrmals,

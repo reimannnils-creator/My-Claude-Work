@@ -53,7 +53,8 @@ import SwiftUI
                     .frame(height: 170)
                     .overlay(alignment: .bottom) {
                         // Figur steht groß auf und wird unten von der Karte angeschnitten (Referenz 7351)
-                        MascotView(kind: store.profile.companion, mood: streak > 0 ? .happy : .idle, width: 220)
+                        // v9: zum Drehen zur Seite ziehen (24 Ansichten); beim Wechsel des Lernbegleiters dreht sich die Figur einmal
+                        MascotTurntable(kind: store.profile.companion, mood: streak > 0 ? .happy : .idle, width: 220)
                             .offset(y: 34)
                     }
                     .clipShape(RoundedRectangle(cornerRadius: Theme.rL, style: .continuous))
