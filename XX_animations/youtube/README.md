@@ -29,6 +29,7 @@ python zernio_upload.py thumbnail --only 66_longform_minecraft-numbers 67_longfo
 ```
 (Alternativ in YouTube Studio → Inhalte → Video → Vorschaubild hochladen, die Dateien liegen in `episodes/<Folge>/out/thumbnail.png`.)
 Statistiken (alle Videos, Likes, Kommentare, Abos): `python zernio_stats.py` (optional `--comments 5`, `--json`).
+Vollständige Kanal-Aufnahme (alle Videos mit Aufrufen, Likes, Kommentaren, Abo-Verlauf, Auswertung nach Format/Startzeit/Tag, Videos ohne Kommentar, offene Kommentare, Lager): `python3 channel_audit.py` (ca. 2 Minuten, schreibt `CHANNEL_INVENTORY.md` und `channel_inventory.csv`; `--no-comments` überspringt die Kommentarabfrage).
 Der Rest dieser Datei beschreibt den Weg über die Google-API (aufwendiger, nur wenn nötig).
 
 # YouTube-Upload per Google-API (Schritt für Schritt)

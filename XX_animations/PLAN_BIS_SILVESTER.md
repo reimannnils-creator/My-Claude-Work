@@ -41,4 +41,5 @@ Weicht der Ist-Stand ab, wird nur der Rest-Pfad neu gerechnet (`goal_tracker.py`
 ## 5. Wochen
 * **30.11.–06.12.:** `WEEKPLAN.md` (Ziel 520 Abos; Formate Tier-Liste und Duell testen).
 * **07.–13.12.:** `WEEKPLAN_2026-12-07.md` (angepasst auf 6 Shorts pro Tag, Ziel 570 Abos).
-* **14.–20.12.** und **21.–31.12.:** werden am So 13.12. bzw. So 20.12. nach dem Stand geschrieben (Treffer fortsetzen, Saisonthemen ab 21.12.).
+* **08.–31.12. (Tagesraster, Ampel-Regeln, Messpunkte, Inhaber-Aufgaben):** `PLAN_08-12_bis_31-12.md` (Stand 07.12., mit der vollständigen Kanal-Aufnahme `youtube/CHANNEL_INVENTORY.md`). Die Prognose dort ersetzt die Zeile „Aufrufe Soll“ der Tabelle oben: Basis ≈ 310.000, Schlechtfall ≈ 250.000 am 31.12.; die Million bleibt unter 5 % Chance.
+* **14.–20.12.** und **21.–31.12.:** werden am So 13.12. bzw. So 20.12. nach dem Stand fest geschrieben (Treffer fortsetzen, Saisonthemen ab 21.12.); das Raster steht schon im Plan.
