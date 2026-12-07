@@ -1,5 +1,5 @@
 """piks_quer.py – Piks als echter Igel: quer auf vier Füßen, von der Seite. Gleiches 3D-Verfahren wie chars_v9.py (puppet3d.py),
-gleiche Farben wie Piks. Jede Ebene wird genau EIN <path> (keine Kreise, Ellipsen oder Rechtecke), jede Ebene hat eine ID.
+gleiche Farben wie Piks. Kopf steckt im Stachelmantel (Stirn-Stacheln), Gesicht aus Fell, Fellbüschel am Mantelrand. Jede Ebene wird genau EIN <path> (keine Kreise, Ellipsen oder Rechtecke), jede Ebene hat eine ID.
 
 Aufruf: python3 -I tools/art/piks_quer.py OUTDIR      → piks-quer-rechts.svg, piks-quer-links.svg, piks-quer-schraeg.svg, piks-quer-laufen.svg
 """
@@ -10,6 +10,7 @@ from puppet3d import (Blob, Multi, Decal, Model, egg, limb, rot, ellipse, circle
                       layers_to_svg, bbox, transform_layers)
 
 HEAD, FUR, FEET, FEATURE = '#FFD9A8', '#F2BE86', '#E4A66C', '#C98F62'
+FACE, FACE_D, CHEEK, MASK, FUR_D = '#C98F62', '#A9734C', '#E4A66C', '#7A4630', '#E4A66C'
 SPIKE_BASE, TONES = '#8A5236', ['#A56644', '#8A5236', '#B5764F']
 INK, NOSE = '#132433', '#5A3524'
 
@@ -33,7 +34,7 @@ def model(step=0.0, blink=False):
                 shade=FEET, shade_thr=-0.25)
     L.append(body)
     # Stachelmantel: großer brauner Rücken, unten bleibt ein heller Streifen Bauchfell
-    mx, my, mz, mc = 63.0, 46.0, 96.0, np.array([0, 74.0, -12.0])
+    mx, my, mz, mc = 64.0, 48.0, 98.0, np.array([0, 76.0, -8.0])
     mantle = Blob('mantel', SPIKE_BASE, egg(2 * mz, 2 * mx, 2 * my, y0=-mz, peak=0.52, pt=2.3, pb=2.4), n=2.2, nu=60, nv=40,
                   pos=tuple(mc), R=rot(90, 0, 0), occluders=['body'], mode='over', shade='#7A4630', shade_thr=-0.25, cls='spikes')
     L.append(mantle)
@@ -45,7 +46,7 @@ def model(step=0.0, blink=False):
         r = math.sqrt(1 - yv * yv)
         ph = math.pi * (3 - math.sqrt(5)) * i
         d = np.array([r * math.cos(ph), yv, r * math.sin(ph)])
-        if d[1] < -0.32 or d[2] > 0.72 or (d[2] > 0.4 and d[1] < 0.35):
+        if d[1] < -0.32 or d[2] > 0.82 or (d[2] > 0.5 and d[1] < 0.42):
             continue
         p = mc + d * np.array([mx, my, mz])
         nrm = np.array([d[0] / mx, d[1] / my, d[2] / mz])
@@ -56,32 +57,55 @@ def model(step=0.0, blink=False):
         groups[int((yv + 1) * 7) % 3].append(Blob(f'st{i}', '#000', limb(ln, 9, 1.6, flat=0.6), nu=12, nv=8, pos=tuple(p - nrm * 9), R=align_y(nrm)))
     for k, parts in groups.items():
         L.append(Multi(f'stacheln{k + 1}', TONES[k], parts, occluders=['mantel', 'body'], mode='over', order=10 + k, cls='spikes'))
-    # Kopf vorn, leicht gesenkt; Gesicht hell
-    head = Blob('head', HEAD, egg(72, 70, 76, y0=-36, peak=0.48, pt=2.4, pb=2.2), n=2.3, nu=60, nv=40, pos=(0, 66, 82), R=rot(10, 0, 0),
-                occluders=['mantel', 'body'], mode='over', order=40, shade=FUR, shade_thr=-0.3, cls='face', group='head')
-    # Auge: großes weißes Oval, Pupille oben vorn, Glanzpunkt (Duolingo-Bauweise, eigene Form)
-    ez, ey = 9.0, 13.0
+    # Kopf: steckt mit Hinterkopf und Stirn im Stachelmantel (wird dort echt verdeckt), nur Gesicht und Schnauze schauen heraus.
+    # Fell statt Haut: brauner Fellton, dunklere Augenmaske, helle Wangen; kurze Fellbüschel am Rand zum Mantel.
+    head = Blob('head', FACE, egg(60, 64, 66, y0=-30, peak=0.5, pt=2.3, pb=2.2), n=2.25, nu=60, nv=40, pos=(0, 58, 80), R=rot(14, 0, 0),
+                occluders=['mantel'], order=40, shade=FACE_D, shade_thr=-0.25, cls='face', group='head')
+    head.decals.append(Decal('face', CHEEK, where(lambda c: np.minimum(-4 - c['y'] + 0.25 * c['z'], 40 + c['z']))))
+    ez, ey = 12.0, 10.0
+    head.decals.append(Decal('face', MASK, side(ellipse(ez + 1, ey - 1, 17, 15, -20))))
     if blink:
-        head.decals.append(Decal('eyes', INK, side(arc(ez, ey + 2, 10, 200, 340, 3.4))))
+        head.decals.append(Decal('eyes', INK, side(arc(ez, ey + 2, 9, 200, 340, 3.2))))
     else:
-        head.decals.append(Decal('eyes', '#FFFFFF', side(ellipse(ez, ey, 12.5, 16.5))))
-        head.decals.append(Decal('pupils', INK, side(ellipse(ez + 4.5, ey + 2.5, 6.2, 9.2))))
-        head.decals.append(Decal('pupils', '#FFFFFF', side(circle(ez + 6.5, ey + 6.5, 2.6))))
+        head.decals.append(Decal('eyes', '#FFFFFF', side(ellipse(ez, ey, 11, 14))))
+        head.decals.append(Decal('pupils', INK, side(ellipse(ez + 4, ey + 2, 5.6, 8.4))))
+        head.decals.append(Decal('pupils', '#FFFFFF', side(circle(ez + 5.8, ey + 5.6, 2.3))))
     L.append(head)
-    # Ohr: kleines rundes Ohr hinten oben am Kopf, Innenseite dunkler
+    # Stirn-Stacheln: eine Reihe kurzer Stacheln auf dem Kopf, nach hinten gekämmt, gehen in den Mantel über
+    fr = []
+    for i in range(9):
+        ang = -60 + 15 * i
+        x = 26 * math.sin(math.radians(ang))
+        p = np.array([x, 26 - 4 * abs(math.sin(math.radians(ang))), 6.0])
+        nrm = np.array([x / 60, 0.55, -1.0]); nrm /= np.linalg.norm(nrm)
+        fr.append(Blob(f'fs{i}', '#000', limb(24, 8, 1.6, flat=0.6), nu=12, nv=8, pos=tuple(p), R=align_y(nrm)))
+    L.append(Multi('stirn-stacheln', TONES[0], fr, parent=head, occluders=['head'], mode='over', order=20, cls='spikes', group='head'))
+    # Ohr: klein, rund, sitzt unter dem Mantelrand
     for sx in (-1, 1):
-        ear = Blob(f'ear-{"l" if sx < 0 else "r"}', FEET, egg(20, 20, 9, y0=0, peak=0.5), nu=24, nv=16, parent=head, pos=(sx * 22, 24, -12),
-                   R=rot(-10, sx * 70, 0), occluders=['head', 'mantel'], group='head', shade=FEATURE, shade_thr=-0.35)
-        ear.decals.append(Decal('ear', FEATURE, front(ellipse(0, 9, 5.5, 6))))
+        ear = Blob(f'ear-{"l" if sx < 0 else "r"}', FACE, egg(14, 15, 7, y0=0, peak=0.5), nu=24, nv=16, parent=head, pos=(sx * 24, 16, -6),
+                   R=rot(-10, sx * 70, 0), occluders=['head', 'mantel'], group='head', shade=FACE_D, shade_thr=-0.35)
+        ear.decals.append(Decal('ear', MASK, front(ellipse(0, 7, 4, 4.5))))
         L.append(ear)
-    # Schnauze: spitz zulaufend nach vorn-unten, Mund als Bogen an der Seite
-    snout = Blob('snout', HEAD, limb(30, 15, 7, flat=0.95), nu=36, nv=22, parent=head, pos=(0, -15, 24), R=rot(100, 0, 0),
-                 occluders=['head', 'mantel', 'body'], mode='over', order=2, cls='face', group='head', shade=FUR, shade_thr=-0.35)
-    snout.decals.append(Decal('mo', FEATURE, where(lambda c: np.minimum(seg(10.5, 6, 7.5, 19, 1.9)(c['z'], c['y']), np.abs(c['nx']) * 40))))
+    # Fellbüschel am Mantelrand (Wange und Flanke), damit nirgends nackte Haut sichtbar ist
+    tufts = []
+    rng = np.random.default_rng(7)
+    for i in range(22):
+        t = i / 21
+        z = 60 - 150 * t
+        y = 44 + 9 * math.sin(math.pi * t)
+        for sx in (-1, 1):
+            nrm = np.array([sx * 0.5, -0.8, -0.35]) + rng.normal(0, 0.15, 3); nrm /= np.linalg.norm(nrm)
+            ln = 9 + 5 * rng.random()
+            tufts.append(Blob(f'ft{i}{sx}', '#000', limb(ln, 5, 1.2, flat=0.7), nu=10, nv=6, pos=(sx * 44, y + rng.normal(0, 1.5), z + rng.normal(0, 2)), R=align_y(nrm)))
+    L.append(Multi('fell', FACE, tufts, occluders=['mantel'], mode='under', order=-5, cls='body'))
+    # Schnauze: spitz nach vorn-unten, Fell, dunkle Nase, Mund als Bogen an der Seite
+    snout = Blob('snout', CHEEK, limb(26, 12, 6.5, flat=0.95), nu=36, nv=22, parent=head, pos=(0, -14, 24), R=rot(100, 0, 0),
+                 occluders=['head'], mode='over', order=2, cls='face', group='head', shade=FACE_D, shade_thr=-0.35)
+    snout.decals.append(Decal('mo', MASK, where(lambda c: np.minimum(seg(9.5, 5, 7, 16, 1.7)(c['z'], c['y']), np.abs(c['nx']) * 40))))
     L.append(snout)
-    nose = Blob('nose', NOSE, egg(13, 14, 12, y0=-6.5, peak=0.55), nu=24, nv=14, parent=snout, pos=(0, 34, 0.5), R=rot(-90, 0, 0),
+    nose = Blob('nose', NOSE, egg(12, 13, 11, y0=-6, peak=0.55), nu=24, nv=14, parent=snout, pos=(0, 29, 0.5), R=rot(-90, 0, 0),
                 occluders=['snout', 'head'], mode='over', order=5, cls='face', group='head')
-    nose.decals.append(Decal('face', '#FFFFFF', where(lambda c: np.minimum(circle(-2, 2.5, 2.2)(c['z'], c['x'] * 0 + c['y']), c['ny'] * 40)), opacity=0.4))
+    nose.decals.append(Decal('face', '#FFFFFF', where(lambda c: np.minimum(circle(-2, 2.5, 2.0)(c['z'], c['y']), c['ny'] * 40)), opacity=0.4))
     L.append(nose)
     # Beine: kurze Stummel mit Pfoten; Kreuzgang beim Laufen
     for nm, sx, z, ph in (('bein-vl', -1, 52, 0), ('bein-vr', 1, 52, 1), ('bein-hl', -1, -50, 1), ('bein-hr', 1, -50, 0)):
