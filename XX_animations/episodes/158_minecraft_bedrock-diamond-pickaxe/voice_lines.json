@@ -1,0 +1,57 @@
+{
+ "d0": {
+  "text": "You voted for the diamond pickaxe! Now bedrock is in trouble.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c933250c722807b64728",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1c2138137cb6716c9ca18fab7a3df959_speech-2026-12-07T14-56-50-497Z.mp3",
+  "file": "audio/voice/d0.mp3",
+  "sha256": "be6b9d7253becf190d620a6e11726e469f5231b4bab1486e42407a48fff2acc0",
+  "seconds": 3.997
+ },
+ "d1": {
+  "text": "A diamond pickaxe! Nothing can stop me! Hyah!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c936122fa05f6b4764da",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/22d3289f6fad574e089ffcb11f49e026_speech-2026-12-07T14-56-53-287Z.mp3",
+  "file": "audio/voice/d1.mp3",
+  "sha256": "3d3e3f1dbaa1c5cc1d72cb53a3c8043947c921d7724792e0265651aae901ea08",
+  "seconds": 3.004
+ },
+ "d2": {
+  "text": "Still nothing. In survival, bedrock is unbreakable. Even with netherite.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c9399daf5c6b80232775",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a2363c643ba29a8846e58bba1b62aad6_speech-2026-12-07T14-56-56-001Z.mp3",
+  "file": "audio/voice/d2.mp3",
+  "sha256": "16e84457ff40bfffc5a9f1880b98104c49b1f5eb9a343c139939f940a16e84ae",
+  "seconds": 5.042
+ },
+ "d3": {
+  "text": "Well... at least it is shiny.",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c93b5d48731e6a617cd4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b840bf5e9e2e324c4c4c5a0bbdaf9b5f_speech-2026-12-07T14-56-58-568Z.mp3",
+  "file": "audio/voice/d3.mp3",
+  "sha256": "3b9ccf05cde6758c04ad4d4cbc4513568c7c09385dfc67d05024f04eb2283382",
+  "seconds": 2.116
+ },
+ "d4": {
+  "text": "You decide what comes next. Follow, and keep voting!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b16c71daff6b8ea1e0ef8c3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/34935e22ac43207c8b122f8d5c7ba9ac_speech-2026-12-07T14-47-56-191Z.mp3",
+  "file": "audio/voice/d4.mp3",
+  "sha256": "0f5216e10445d041cb04ff59454688c56ed2b3a043d41632d9c3ec0c9ae824a8",
+  "seconds": 3.474
+ }
+}
