@@ -191,11 +191,23 @@ enum AskContextFactory {
             }
         case "cz":
             if let cz = question.cloze {
-                (Text(cz.pre) + Text(" ＿＿＿ ").foregroundColor(Theme.blue).bold() + Text(cz.post))
-                    .bvFont(24, .heavy, relativeTo: .title2)
-                    .foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityLabel("\(cz.pre) Lücke \(cz.post)")
+                // Lücke live gefüllt: gewähltes Wort blau mit Unterstreichung, nach der Prüfung grün/rot
+                let picked = question.opts.first(where: { $0.id == draft.selected })?.text
+                let gapColor: Color = {
+                    guard locked, let f = feedback else { return Theme.blue }
+                    return f.kind == .correct || f.kind == .typo ? Theme.greenInk : Theme.redInk
+                }()
+                let gap: Text = picked == nil
+                    ? Text(" ＿＿＿ ").foregroundColor(Theme.blue).bold()
+                    : Text(" \(picked ?? "") ").foregroundColor(gapColor).bold().underline(true, color: Theme.hare)
+                StackedSentenceCard {
+                    (Text(cz.pre) + gap + Text(cz.post))
+                        .bvFont(24, .heavy, relativeTo: .title2)
+                        .foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .animation(.easeOut(duration: 0.18), value: picked)
+                        .accessibilityLabel("\(cz.pre) \(picked ?? "Lücke") \(cz.post)")
+                }
                 if let t = (c.card.ex ?? []).dropFirst().first, !t.isEmpty {
                     Text(t).bvFont(15, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
                 }
@@ -232,6 +244,31 @@ enum AskContextFactory {
         .buttonStyle(state.style)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityLabel(o.text + (isCorrect ? ", richtig" : (isWrongPick ? ", falsch" : "")))
+    }
+}
+
+/// Satz-Karte mit zwei schmaleren Karten dahinter (Foto: „die nächsten Sätze warten“).
+@MainActor struct StackedSentenceCard<Content: View>: View {
+    let content: () -> Content
+
+    init(@ViewBuilder content: @escaping () -> Content) { self.content = content }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        content()
+            .padding(.horizontal, 20).padding(.vertical, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(shape.fill(Theme.snow))
+            .overlay(shape.strokeBorder(Theme.swan, lineWidth: 2))
+            .background(alignment: .top) {
+                ZStack(alignment: .top) {
+                    shape.fill(Theme.snow).overlay(shape.strokeBorder(Theme.swan, lineWidth: 2))
+                        .padding(.horizontal, 30).offset(y: -12)
+                    shape.fill(Theme.snow).overlay(shape.strokeBorder(Theme.swan, lineWidth: 2))
+                        .padding(.horizontal, 15).offset(y: -6)
+                }
+            }
+            .padding(.top, 12)
     }
 }
 

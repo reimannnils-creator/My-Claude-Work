@@ -144,3 +144,38 @@ enum AnswerJudge {
         return .no
     }
 }
+
+/// Ein Wort des Ziels samt der Frage, ob die Spracherkennung es gehört hat (Anzeige: erkannt = blau).
+struct HeardWord: Equatable {
+    let word: String
+    let heard: Bool
+}
+
+extension AnswerJudge {
+    /// Welche Wörter des Ziels stehen im Transkript? Gleiche Wörter zählen, bei Wörtern ab 4 Buchstaben auch
+    /// fast gleiche (höchstens ein Viertel Abweichung). Bei mehreren erlaubten Lösungen gewinnt die mit den meisten Treffern.
+    static func heardWords(target: String, transcript: String) -> [HeardWord] {
+        let said = fold(norm(transcript)).components(separatedBy: " ").filter { !$0.isEmpty }
+        var best: [HeardWord] = []
+        var bestHits = -1
+        // Anzeige in Originalform (Groß-/Kleinschreibung, Satzzeichen), Klammerzusätze weg
+        let options = target.split(whereSeparator: { $0 == "/" || $0 == ";" }).map { TextClean.withoutBrackets(String($0)) }
+        for alt in options {
+            let shown = TextClean.display(alt).components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
+            if shown.isEmpty { continue }
+            let marks: [HeardWord] = shown.map { w in
+                let n = fold(norm(w))
+                if n.isEmpty { return HeardWord(word: w, heard: true) }   // reine Satzzeichen zählen mit
+                let hit = said.contains { x in
+                    if x == n { return true }
+                    let longest = max(x.utf16.count, n.utf16.count)
+                    return longest >= 4 && 1.0 - Double(lev(n, x)) / Double(longest) >= 0.75
+                }
+                return HeardWord(word: w, heard: hit)
+            }
+            let hits = marks.filter { $0.heard }.count
+            if hits > bestHits { bestHits = hits; best = marks }
+        }
+        return best
+    }
+}

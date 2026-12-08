@@ -38,16 +38,20 @@ import SwiftUI
         var nextTitle: String
     }
 
+    /// Sprechaufgabe richtig: wie im Original „Schön! Du hast gesagt:“ und darunter der Satz.
+    private var saidIt: Bool { return feedback.kind == .correct && question?.t == .speak }
+
     private var look: Look {
         let i = abs((question?.id.uuidString ?? "").hashValue) % Self.praise.count
+        let praiseHead = saidIt ? "Schön! Du hast gesagt:" : Self.praise[i]
         switch feedback.kind {
         case .correct:
             if comboStyle {
-                return Look(bg: Theme.comboBg, ink: Theme.comboInk, circle: Theme.comboBtn, glyph: "check", head: Self.praise[i],
+                return Look(bg: Theme.comboBg, ink: Theme.comboInk, circle: Theme.comboBtn, glyph: "check", head: praiseHead,
                             primary: .combo, outline: .outline(fill: Theme.comboBg, border: Theme.comboBorder, text: Color(hex: 0x019EDC)),
                             nextTitle: "Weiter")
             }
-            return Look(bg: Theme.greenL, ink: Theme.greenInk, circle: Theme.greenD, glyph: "check", head: Self.praise[i],
+            return Look(bg: Theme.greenL, ink: Theme.greenInk, circle: Theme.greenD, glyph: "check", head: praiseHead,
                         primary: .green, outline: .outline(fill: Theme.greenL, border: Theme.greenH, text: Theme.greenInk), nextTitle: "Weiter")
         case .typo:
             return Look(bg: Theme.greenL, ink: Theme.greenInk, circle: Theme.greenD, glyph: "check", head: "Achte auf Tippfehler",
@@ -132,6 +136,13 @@ import SwiftUI
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("Richtige Lösung: \(feedback.correctText)")
+                } else if saidIt, let c = card {
+                    HStack(spacing: 8) {
+                        Text(TextClean.display(c.card.a)).bvFont(19, .bold).foregroundStyle(l.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        SpeakerButton(text: c.card.a, lang: c.tts, size: 20)
+                    }
+                    .accessibilityElement(children: .combine)
                 } else if !feedback.line.isEmpty {
                     Text(feedback.line).bvFont(19, .bold).foregroundStyle(l.ink)
                         .fixedSize(horizontal: false, vertical: true)

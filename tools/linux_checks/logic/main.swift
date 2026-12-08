@@ -407,6 +407,19 @@ func runUnitTitles() {
     check(UnitTitle.shown("Gr\u{00FC}ne Tiere im Wald und auf der Wiese und \u{00FC}berall sonst im Land", index: 0).count <= 40, "Titel auf 40 Zeichen gekürzt")
 }
 
+func runHeardWords() {
+    print("22) Erkannte Wörter")
+    let a = AnswerJudge.heardWords(target: "He says that she went home.", transcript: "he said that she went home")
+    check(a.map { $0.word } == ["He", "says", "that", "she", "went", "home."], "Wörter bleiben in Originalform")
+    check(a.map { $0.heard } == [true, false, true, true, true, true], "„says“ nicht gehört, Rest schon (Satzzeichen egal)")
+    check(AnswerJudge.heardWords(target: "bread", transcript: "").allSatisfy { !$0.heard }, "leeres Transkript: nichts erkannt")
+    let b = AnswerJudge.heardWords(target: "bread / loaf", transcript: "a loaf please")
+    check(b.count == 1 && b[0].word == "loaf" && b[0].heard, "mehrere Lösungen: die mit Treffer gewinnt")
+    check(AnswerJudge.heardWords(target: "amicus", transcript: "Amicus")[0].heard, "Groß-/Kleinschreibung egal")
+    check(AnswerJudge.heardWords(target: "colour", transcript: "color")[0].heard, "fast gleich (ab 4 Buchstaben) zählt")
+    check(!AnswerJudge.heardWords(target: "cat", transcript: "car")[0].heard, "kurze Wörter müssen stimmen")
+}
+
 @MainActor func runMedals() {
     print("20) Monatsmedaillen")
     let s = AppStore(initialState: AppState(), persist: false)
@@ -425,5 +438,5 @@ func runUnitTitles() {
     check(m[1].title == "November", "Monatsname deutsch")
 }
 
-MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); runStreakMagic(); runText(); runMedals(); runUnitTitles(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
+MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); runStreakMagic(); runText(); runMedals(); runUnitTitles(); runHeardWords(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
 exit(fails == 0 ? 0 : 1)

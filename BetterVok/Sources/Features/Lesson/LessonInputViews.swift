@@ -281,6 +281,9 @@ private struct BankToken: Identifiable, Equatable {
             if locked, !draft.spoken.isEmpty, let cx = ctx {
                 let g = services.ai.gradeSpoken(transcript: draft.spoken, ctx: cx)
                 VStack(alignment: .leading, spacing: 6) {
+                    Text("Gehört wurde (blau):").bvFont(12, .heavy, relativeTo: .caption).foregroundStyle(Theme.wolf)
+                    HeardSentence(words: AnswerJudge.heardWords(target: c.card.a, transcript: draft.spoken))
+                        .padding(.bottom, 4)
                     Text("Aussprache: \(Int((g.score * 100).rounded())) % Übereinstimmung").bvFont(16, .heavy).foregroundStyle(Theme.ink)
                     BVProgressBar(value: g.score, tint: g.score >= 0.8 ? Theme.greenB : (g.score >= 0.5 ? Theme.gold : Theme.red), height: 10)
                     Text(g.feedback).bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
@@ -313,6 +316,35 @@ private struct BankToken: Identifiable, Equatable {
     }
 }
 
+
+/// Der Zielsatz Wort für Wort: gehörte Wörter blau, nicht gehörte rot mit Punkt-Unterstrich (nicht nur Farbe).
+@MainActor private struct HeardSentence: View {
+    let words: [HeardWord]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = 0
+
+    var body: some View {
+        FlowLayout(spacing: 7, lineSpacing: 6) {
+            ForEach(Array(words.enumerated()), id: \.offset) { i, w in
+                let on = reduceMotion || shown > i
+                Text(w.word).bvFont(22, .heavy, relativeTo: .title3)
+                    .foregroundStyle(on ? (w.heard ? Theme.blue : Theme.red) : Theme.hare)
+                    .underline(on && !w.heard, pattern: .dot, color: Theme.red)
+                    .scaleEffect(on ? 1 : 0.94)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(words.map { $0.heard ? $0.word : "\($0.word), nicht gehört" }.joined(separator: " "))
+        .task {
+            // die Wörter färben sich nacheinander (Foto: erkannte Wörter werden beim Sprechen blau)
+            guard !reduceMotion else { return }
+            for i in 1...max(1, words.count) {
+                try? await Task.sleep(nanoseconds: 110_000_000)
+                withAnimation(.easeOut(duration: 0.18)) { shown = i }
+            }
+        }
+    }
+}
 
 // MARK: - Hüpfen bei richtiger Antwort
 
