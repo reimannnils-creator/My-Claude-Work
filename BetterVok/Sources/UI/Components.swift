@@ -239,7 +239,7 @@ struct FlowLayout: Layout {
 
 /// Sprechblase mit Spitze (links oder unten).
 @MainActor struct SpeechBubble<Content: View>: View {
-    enum Tail { case left, bottom, none }
+    enum Tail { case left, right, bottom, none }
     var tail: Tail = .left
     var fill: Color = Theme.snow
     @ViewBuilder var content: () -> Content
@@ -249,7 +249,7 @@ struct FlowLayout: Layout {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .background(
-                ZStack(alignment: tail == .bottom ? .bottom : .leading) {
+                ZStack(alignment: tail == .bottom ? .bottom : (tail == .right ? .trailing : .leading)) {
                     // Spitze zuerst als Rand, dann die Blase mit 2 pt Rand, dann die Spitze als Füllung darüber
                     if tail == .left {
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
@@ -257,6 +257,12 @@ struct FlowLayout: Layout {
                             .frame(width: 19, height: 19)
                             .rotationEffect(.degrees(45))
                             .offset(x: -8, y: 0)
+                    } else if tail == .right {
+                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            .fill(Theme.swan)
+                            .frame(width: 19, height: 19)
+                            .rotationEffect(.degrees(45))
+                            .offset(x: 8, y: 0)
                     } else if tail == .bottom {
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
                             .fill(Theme.swan)
@@ -272,6 +278,12 @@ struct FlowLayout: Layout {
                             .frame(width: 15, height: 15)
                             .rotationEffect(.degrees(45))
                             .offset(x: -5.5, y: 0)
+                    } else if tail == .right {
+                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            .fill(fill)
+                            .frame(width: 15, height: 15)
+                            .rotationEffect(.degrees(45))
+                            .offset(x: 5.5, y: 0)
                     } else if tail == .bottom {
                         RoundedRectangle(cornerRadius: 3, style: .continuous)
                             .fill(fill)

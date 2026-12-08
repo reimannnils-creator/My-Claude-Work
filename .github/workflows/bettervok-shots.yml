@@ -62,7 +62,7 @@ jobs:
             xcrun simctl install "$UDID" "$APP"
             # Systembanner nach dem Hochfahren abwarten
             sleep 45
-            for t in learn practice league quests me; do
+            for t in learn practice league quests me gallery; do
               xcrun simctl terminate "$UDID" com.nilsreimann.bettervok 2>/dev/null || true
               xcrun simctl launch "$UDID" com.nilsreimann.bettervok -BVShot "$t"
               for try in 1 2 3; do

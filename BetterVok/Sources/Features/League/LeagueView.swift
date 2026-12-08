@@ -188,10 +188,10 @@ import SwiftUI
         let mc = meColors(place)
         return HStack(spacing: 14) {
             Group {
-                if place <= 3 { medal(place) }
+                if place <= 3 { RankMedal(place: place, size: 42) }
                 else { Text("\(place)").bvFont(17, .black).foregroundStyle(up ? Theme.greenInk : (down ? Theme.redD : Theme.label)) }
             }
-            .frame(width: 32)
+            .frame(width: 34)
             ArtIcon.avatar(r.avatar, 48)
             Text(displayName(r)).bvFont(19, .black).foregroundStyle(r.me ? mc.1 : Theme.eel).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 6)

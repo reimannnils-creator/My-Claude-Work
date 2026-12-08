@@ -27,6 +27,12 @@ import SwiftUI
     @State private var showWhy = false
     @State private var stampCombo: Int? = nil
     @State private var peekText: String? = nil
+
+    /// Figur des Fachs der aktuellen Aufgabe (lugt bei der Fehler-Runde herein).
+    private var peekKind: CharacterKind {
+        let cid = (session.current?.card ?? session.current?.cards.first)?.courseID ?? ""
+        return CharacterKind.forSubject(store.course(id: cid)?.subj ?? "")
+    }
     @State private var didPeekRetry = false
     @State private var cheerWord: String? = nil
 
@@ -48,8 +54,8 @@ import SwiftUI
                     .allowsHitTesting(false)
             }
             if let p = peekText {
-                PeekInView(text: p)
-                    .transition(.move(edge: .leading).combined(with: .opacity))
+                PeekInView(text: p, kind: peekKind)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
                     .zIndex(11)
                     .allowsHitTesting(false)
             }
@@ -118,7 +124,7 @@ import SwiftUI
             }
         }
         .sheet(isPresented: $confirmQuit) {
-            QuitLessonSheet(progress: session.progress, onStay: { confirmQuit = false }, onQuit: {
+            QuitLessonSheet(progress: session.progress, remaining: max(0, session.questions.count - session.index), onStay: { confirmQuit = false }, onQuit: {
                 confirmQuit = false
                 session.quit()
                 router.dismissCover()
@@ -172,14 +178,14 @@ import SwiftUI
                 }
                 .buttonStyle(PressableStyle(scale: 0.9))
                 .accessibilityLabel("Lektion schließen")
-                // Balken (gemessen): 17 pt, grün; ab 5 richtigen in Folge Verlauf mint → blau; „COMBO x27“ reitet über der Spitze
+                // Balken (gemessen): 17 pt, grün; ab 5 richtigen in Folge GOLD mit hellerer Spitze (Einzelbild 17/55); „COMBO x9“ steht goldfarben mittig über der Füllung
                 // Lichtstrahl aktiv: Balken lila (Referenz 7483); Combo hat Vorrang
                 // Letzte 10 %: der Balken wird golden (Referenz 7368/7369); Combo und Lichtstrahl haben Vorrang. Lichtband läuft immer mit.
                 let gold = session.progress >= 0.9 && session.combo < 5 && !store.boostActive
                 BVProgressBar(value: session.progress,
-                              tint: session.combo >= 5 ? Theme.comboA : (store.boostActive ? Color(hex: 0xCE82FF) : (gold ? Color(hex: 0xFFE56B) : Theme.green)),
+                              tint: session.combo >= 5 ? Color(hex: 0xFFC800) : (store.boostActive ? Color(hex: 0xCE82FF) : (gold ? Color(hex: 0xFFE56B) : Theme.green)),
                               height: 17,
-                              tint2: session.combo >= 5 ? Theme.comboB : (store.boostActive ? Theme.boostTop : (gold ? Color(hex: 0xFFC800) : nil)),
+                              tint2: session.combo >= 5 ? Color(hex: 0xFFE98A) : (store.boostActive ? Theme.boostTop : (gold ? Color(hex: 0xFFC800) : nil)),
                               hot: session.combo >= 5 || store.boostActive,
                               shimmer: true)
                     .overlay(alignment: .topLeading) {
@@ -187,10 +193,10 @@ import SwiftUI
                             if session.combo >= 2 {
                                 Text("COMBO x\(session.combo)").bvFont(13, .black, relativeTo: .caption2)
                                     .tracking(0.5)
-                                    .foregroundStyle(session.combo >= 5 ? Theme.blue : Theme.greenInk)
+                                    .foregroundStyle(session.combo >= 5 ? Theme.goldInk : Theme.greenInk)
                                     .contentTransition(.numericText(value: Double(session.combo)))
                                     .fixedSize()
-                                    .position(x: max(44, min(geo.size.width - 44, geo.size.width * CGFloat(Motion.clamp01(session.progress)))), y: -11)
+                                    .position(x: max(44, min(geo.size.width - 44, geo.size.width * CGFloat(Motion.clamp01(session.progress)) / 2)), y: -11)
                                     .transition(.scale(scale: 0.3, anchor: .bottom).combined(with: .opacity))
                             }
                         }
@@ -357,9 +363,12 @@ import SwiftUI
     }
 }
 
-/// Abbrechen-Frage als eigenes Blatt: trauriger Piks, ehrlicher Satz, großer „Weiterlernen“-Knopf, „Beenden“ als Text.
+/// Abbrechen-Frage als eigenes Blatt (Einzelbild 46): weinende Figur, „Warte, du brauchst nur noch N Minuten …“,
+/// blauer Knopf „WEITERLERNEN“, roter Text „AUFHÖREN“.
 @MainActor struct QuitLessonSheet: View {
     let progress: Double
+    /// Noch offene Aufgaben (je etwa 0,4 Minuten).
+    var remaining: Int = 0
     var onStay: () -> Void
     var onQuit: () -> Void
 
@@ -367,17 +376,21 @@ import SwiftUI
         VStack(spacing: 14) {
             MascotView(kind: .piks, mood: .sad, width: 168)
                 .padding(.top, 18)
-            Text("Warte, nicht gehen!").bvDisplay(26, relativeTo: .title2).foregroundStyle(Theme.ink)
-            Text(progress > 0.05
-                 ? "Du hast schon \(Int((progress * 100).rounded())) % dieser Lektion geschafft. Wenn du jetzt aufhörst, ist dieser Fortschritt weg."
-                 : "Wenn du jetzt aufhörst, zählt diese Lektion nicht.")
-                .bvFont(16, .bold).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
+            let minutes = max(1, Int((Double(max(1, remaining)) * 0.4).rounded(.up)))
+            Text("Warte, du brauchst nur noch \(minutes) \(minutes == 1 ? "Minute" : "Minuten"), um diese Lektion zu beenden!")
+                .bvDisplay(24, relativeTo: .title2).foregroundStyle(Theme.eel)
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 8)
+            Text(progress > 0.05
+                 ? "Dein Fortschritt von \(Int((progress * 100).rounded())) % geht sonst verloren."
+                 : "Sonst zählt diese Lektion nicht.")
+                .bvFont(15, .bold).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             ChunkyButton(tone: .blue, wide: true, action: onStay) { Text("Weiterlernen") }
                 .padding(.top, 6)
             Button(action: onQuit) {
-                Text("Lektion beenden").bvFont(16, .black).textCase(.uppercase).tracking(0.8)
+                Text("Aufhören").bvFont(16, .black).textCase(.uppercase).tracking(0.8)
                     .foregroundStyle(Theme.redInk)
                     .frame(maxWidth: .infinity, minHeight: 48)
             }

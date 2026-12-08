@@ -19,6 +19,8 @@ import SwiftUI
     @State private var sharePayload: SharePayload? = nil
     @State private var swoosh = false
     @State private var questGrow = false
+    /// Knöpfe erst nach der Einfall-Animation bedienbar (Einzelbild 40: erst gedimmt, dann volle Deckkraft).
+    @State private var buttonsReady = false
 
     private var accuracy: Int {
         return result.total > 0 ? Int((Double(result.correct) / Double(result.total) * 100).rounded()) : 0
@@ -52,6 +54,33 @@ import SwiftUI
         }
     }
 
+    /// Titelpaar wie im Vorbild: große Zeile + Satz darunter, die Farbe wechselt zwischen Blau und Gold.
+    private var copy: (title: String, sub: String, gold: Bool) {
+        if launch.mode == .focus { return ("Sprint geschafft", "", false) }
+        let tone = store.profile.tone
+        let seed = abs(result.xp &+ result.total &* 7 &+ result.correct &* 3)
+        let qs = launch.session.questions
+        let speakShare = qs.isEmpty ? 0 : Double(qs.filter { $0.t == .speak }.count) / Double(qs.count)
+        var pool: [(String, String)]
+        if speakShare >= 0.34 && accuracy >= 70 {
+            pool = [("Sprechkanone!", "Du hast laut und deutlich geübt.")]
+        } else if result.perfect {
+            pool = [("Eins mit Sternchen!", "Keine Fehler? Du bist eine ziemlich große Nummer."),
+                    ("Angeben erlaubt!", "0 Fehler? Du hast's wirklich drauf."),
+                    ("Fehlerfrei!", "Das war richtig stark.")]
+        } else if accuracy >= 80 {
+            pool = [("Punktejäger!", "Du hast \(result.xp) XP verdient!"),
+                    ("Starke Runde!", "Du wirst jeden Tag besser."),
+                    ("Genau so!", "\(result.correct) von \(result.total) richtig.")]
+        } else {
+            pool = [("Geschafft!", "Aus Fehlern wird Wissen."), ("Drangeblieben!", "Die schweren Wörter üben wir noch.")]
+        }
+        let pick = pool[seed % pool.count]
+        if tone == "sachlich" { return (headline, "", seed % 2 == 0) }
+        let sub = (tone == "witzig" || tone == "ermutigend") ? headline : pick.1
+        return (pick.0, sub == pick.0 ? "" : sub, seed % 2 == 0)
+    }
+
     private var newBadges: [BadgeDef] {
         return store.allBadges.filter { result.newBadgeIDs.contains($0.id) }
     }
@@ -74,11 +103,21 @@ import SwiftUI
                         }
                     }
                     .padding(.top, 20)
-                    Text(headline)
+                    let c = copy
+                    Text(c.title)
                         .bvFont(37, .black, relativeTo: .largeTitle).tracking(-0.9)
-                        .foregroundStyle(result.perfect ? Theme.blue : Theme.gold).multilineTextAlignment(.center)
+                        .foregroundStyle(c.gold ? Theme.gold : Theme.blue).multilineTextAlignment(.center)
                         .padding(.horizontal, Space.s)
-                    Text(launch.title).bvFont(24, .medium, relativeTo: .title3).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
+                        .scaleEffect(pop || reduceMotion ? 1 : 0.8)
+                        .opacity(pop || reduceMotion ? 1 : 0)
+                        .animation(.spring(response: 0.45, dampingFraction: 0.55).delay(0.2), value: pop)
+                    if !c.sub.isEmpty {
+                        Text(c.sub).bvFont(21, .bold, relativeTo: .title3).foregroundStyle(Theme.eel).multilineTextAlignment(.center)
+                            .padding(.horizontal, Space.m)
+                            .opacity(pop || reduceMotion ? 1 : 0)
+                            .animation(.easeOut(duration: 0.3).delay(0.5), value: pop)
+                    }
+                    Text(launch.title).bvFont(16, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
 
                     // Statistik-Karten wie im Original: 102 × 86 pt, Kopfband in Farbe, weißes Feld mit Rand, fallen nacheinander ein
                     HStack(spacing: 10) {
@@ -177,8 +216,9 @@ import SwiftUI
                 ChunkyButton(tone: .white, wide: true, action: { sharePayload = makePayload() }, label: { Text("Teilen") })
                 ChunkyButton(tone: .blue, wide: true, action: { proceed() }, label: { Text("XP abholen") })
             }
-            .opacity(pop || reduceMotion ? 1 : 0.1)
-            .animation(.easeOut(duration: 0.35).delay(1.6), value: pop)
+            .opacity(buttonsReady || reduceMotion ? 1 : 0.35)
+            .allowsHitTesting(buttonsReady || reduceMotion)
+            .animation(.easeOut(duration: 0.35), value: buttonsReady)
             .padding(.horizontal, 24).padding(.top, 16).padding(.bottom, 12)
             .frame(maxWidth: 824).frame(maxWidth: .infinity)
             .background(
@@ -194,6 +234,10 @@ import SwiftUI
             if !shown {
                 shown = true
                 services.feedback.play(result.perfect ? .levelUp : .win)
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: result.perfect && !reduceMotion && launch.mode != .focus ? 3_200_000_000 : 1_300_000_000)
+                    buttonsReady = true
+                }
                 if result.perfect && !reduceMotion && launch.mode != .focus {
                     // Fehlerfrei: erst das Band mit Piks quer durchs Bild, dann der Abschluss
                     swoosh = true
@@ -222,16 +266,16 @@ import SwiftUI
     /// Fällt nacheinander mit Überschwingen ein (1,15 → 1,0), danach ein heller Lichthof.
     /// Stufen wie im Vorbild: je besser, desto stärker das Wort.
     static func accuracyLabel(_ percent: Int) -> String {
-        if percent >= 95 { return "Genial" }
-        if percent >= 85 { return "Stark" }
-        if percent >= 70 { return "Gut" }
+        if percent >= 100 { return "Perfekt" }
+        if percent >= 90 { return "Genial" }
+        if percent >= 75 { return "Solide" }
         return "Weiter üben"
     }
 
     static func timeLabel(_ seconds: Int) -> String {
-        if seconds < 150 { return "Blitzartig" }
+        if seconds < 150 { return "Zügig" }
         if seconds < 240 { return "Flink" }
-        return "Zeit"
+        return "Gründlich"
     }
 
     private func statCard<C: View>(title: String, tint: Color, ink: Color, order: Int, @ViewBuilder _ value: () -> C) -> some View {

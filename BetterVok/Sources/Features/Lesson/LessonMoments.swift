@@ -12,6 +12,9 @@ import SwiftUI
 /// Piks holt kurz aus und huscht wieder hinaus (fertig bei 2,55 s; der Aufrufer nimmt die Ansicht bei 2,6 s weg).
 @MainActor struct PeekInView: View {
     let text: String
+    /// Figur des Fachs (Standard Piks). Sie lugt vom RECHTEN Rand herein (Einzelbild 43): Kopf zur Blase geneigt, Körper angeschnitten.
+    var kind: CharacterKind = .piks
+    var fromRight = true
     @State private var start = Date()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -39,26 +42,35 @@ import SwiftUI
                 let t = reduceMotion ? 1.6 : tl.date.timeIntervalSince(start)
                 let bub = Motion.spring(t - 0.75, response: 0.4, damping: 0.6) * (1 - Motion.easeInCubic(Motion.window(t, 2.12, 2.28)))
                 HStack(alignment: .center, spacing: 0) {
-                    MascotView(kind: .piks, mood: .think, width: 150, talking: bub > 0.6 && t < 2.1)
-                        .rotationEffect(.degrees(Self.tilt(t)), anchor: .bottomLeading)
-                        .offset(x: -42 + 150 * CGFloat(Self.slide(t)))
-                    // Referenz 7369: Blase Rand 2 pt, Spitze links, Text 19 pt normal
-                    SpeechBubble(tail: .left) {
+                    if fromRight { Spacer(minLength: 0) }
+                    if !fromRight { figure(t, bub) }
+                    // Blase: Rand 2 pt, Spitze zur Figur, Text 19 pt normal
+                    SpeechBubble(tail: fromRight ? .right : .left) {
                         Text(text).bvFont(19, .regular).foregroundStyle(Theme.eel)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .frame(maxWidth: 340, alignment: .leading)
-                    .scaleEffect(max(0.001, bub), anchor: .leading)
+                    .frame(maxWidth: 340, alignment: fromRight ? .trailing : .leading)
+                    .scaleEffect(max(0.001, bub), anchor: fromRight ? .trailing : .leading)
                     .opacity(Motion.clamp01(bub * 3))
-                    Spacer(minLength: 0)
+                    if fromRight { figure(t, bub) }
+                    if !fromRight { Spacer(minLength: 0) }
                 }
-                .frame(width: geo.size.width, height: geo.size.height, alignment: .leading)
+                .frame(width: geo.size.width, height: geo.size.height, alignment: fromRight ? .trailing : .leading)
                 .offset(y: -geo.size.height * 0.12)
             }
         }
         .onAppear { start = Date() }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Piks: \(text)")
+        .accessibilityLabel("\(kind.title): \(text)")
+    }
+
+    /// Die Figur; vom rechten Rand gespiegelt (blickt nach links zur Blase), Bewegung und Neigung ebenfalls gespiegelt.
+    private func figure(_ t: Double, _ bub: Double) -> some View {
+        let s: CGFloat = fromRight ? -1 : 1
+        return MascotView(kind: kind, mood: .think, width: 150, talking: bub > 0.6 && t < 2.1)
+            .scaleEffect(x: s, y: 1)
+            .rotationEffect(.degrees(Self.tilt(t) * Double(s)), anchor: fromRight ? .bottomTrailing : .bottomLeading)
+            .offset(x: s * (-42 + 150 * CGFloat(Self.slide(t))))
     }
 }
 

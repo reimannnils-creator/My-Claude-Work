@@ -9,7 +9,7 @@ import SwiftUI
     @StateObject private var router = AppRouter()
     @AppStorage(Appearance.storageKey) private var appearanceRaw = Appearance.system.rawValue
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var showSplash = ScreenshotMode.tab == nil   // Screenshot-Läufe ohne Startbild
+    @State private var showSplash = ScreenshotMode.tab == nil && !ScreenshotMode.gallery   // Screenshot-Läufe ohne Startbild
 
     var body: some View {
         Group {
@@ -28,6 +28,9 @@ import SwiftUI
         .onOpenURL { url in
             guard url.scheme == "bettervok", let t = MainTab(rawValue: url.host ?? "") else { return }
             router.tab = t
+        }
+        .overlay {
+            if ScreenshotMode.gallery { GalleryView().zIndex(20) }
         }
         .overlay {
             if showSplash {
