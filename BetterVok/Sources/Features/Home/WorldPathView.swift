@@ -480,8 +480,9 @@ struct ChunkyIconStyle: ButtonStyle {
                     if statue {
                         // noch nicht erreicht: kühles Flieder statt Grau, die Figur schläft (zzz)
                         MascotView(kind: kind, mood: .sleep, width: width)
-                            .saturation(0.3)
-                            .colorMultiply(Color(hex: 0xC9C5F2))
+                            .saturation(0.1)
+                            .brightness(0.06)
+                            .colorMultiply(Color(hex: 0xC2BCF5))
                             .opacity(0.94)
                             .overlay(alignment: .topTrailing) {
                                 VStack(alignment: .leading, spacing: -4) {

@@ -142,16 +142,9 @@ import SwiftUI
                             .frame(maxWidth: 420)
                     }
                     if launch.mode == .lesson || launch.mode == .test {
-                        HStack(spacing: Space.xs) {
-                            ArtIcon.il("mushroom", 30)
-                            Text("+\(result.perfect ? 2 : 1) \(result.perfect ? "Pilze" : "Pilz")").bvFont(17, .heavy).foregroundStyle(Theme.ink)
-                            Spacer()
-                            Text("\(store.pilze) gesamt").bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
-                        }
-                        .padding(Space.s)
-                        .frame(maxWidth: 420)
-                        .background(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous).fill(Theme.polar))
-                        .accessibilityElement(children: .combine)
+                        PilzBelohnung(count: result.perfect ? 2 : 1, total: store.pilze,
+                                      delay: result.perfect && !reduceMotion && launch.mode != .focus ? 2.3 : 0.7)
+                            .frame(maxWidth: 420)
                     }
                     if let c = store.lastLessonCoin, result.xp > 0 {
                         HStack(spacing: Space.xs) {

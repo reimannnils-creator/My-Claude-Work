@@ -315,6 +315,7 @@ extension View {
     /// Kleiner, flacher Schatten für schwebende Dinge (Blasen, Hinweise). Karten nutzen stattdessen Rand + Kante (bvCard).
     func liftSmall() -> some View {
         self
+            .compositingGroup()   // sonst bekommt jeder Text/jedes Symbol in der Karte einen eigenen Geister-Schatten
             .shadow(color: Theme.shadowBase.opacity(0.10), radius: 0, x: 0, y: 3)
             .shadow(color: Theme.shadowBase.opacity(0.08), radius: 6, x: 0, y: 4)
     }
@@ -322,6 +323,7 @@ extension View {
     /// Schatten für große schwebende Flächen (Popover, Sheets).
     func lift() -> some View {
         self
+            .compositingGroup()
             .shadow(color: Theme.shadowBase.opacity(0.10), radius: 0, x: 0, y: 4)
             .shadow(color: Theme.shadowBase.opacity(0.14), radius: 14, x: 0, y: 8)
     }

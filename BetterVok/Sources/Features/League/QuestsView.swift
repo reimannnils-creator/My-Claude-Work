@@ -94,6 +94,8 @@ import SwiftUI
                 if i < items.count - 1 { SoftDivider() }
             }
         }
+        .padding(Theme.border)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous))   // goldene Zeile endet bündig, keine runden Ecken mitten in der Liste
         .bvCard()
     }
 
@@ -117,6 +119,8 @@ import SwiftUI
                 }
             }
         }
+        .padding(Theme.border)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.rM, style: .continuous))
         .bvCard()
         .accessibilityElement(children: .contain)
     }
@@ -188,7 +192,7 @@ import SwiftUI
         }
         .padding(.horizontal, shine ? 16 : 4).padding(.vertical, shine ? 14 : 10)
         .frame(minHeight: 96)
-        .background { if shine { GoldShimmerCard() } }
+        .background { if shine { GoldShimmerCard(radius: 0) } }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(item.title). \(detail).")
     }

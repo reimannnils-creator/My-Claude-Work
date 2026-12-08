@@ -30,7 +30,7 @@ import SwiftUI
             router.tab = t
         }
         .overlay {
-            if ScreenshotMode.gallery { GalleryView().zIndex(20) }
+            if let page = ScreenshotMode.galleryPage { GalleryView(page: page).zIndex(20) }
         }
         .overlay {
             if showSplash {
