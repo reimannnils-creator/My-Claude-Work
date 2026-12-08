@@ -364,7 +364,6 @@ enum CourseJSON {
 
     /// Mehrfache Leerzeichen und Umbrüche zusammenfassen, Ränder kürzen.
     static func clean(_ s: String) -> String {
-        let parts = s.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
-        return parts.joined(separator: " ")
+        return TextClean.display(s)
     }
 }

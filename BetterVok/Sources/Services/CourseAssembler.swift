@@ -139,7 +139,7 @@ enum CourseAssembler {
                 else if let ex = pc.ex, !ex.isEmpty { card.ex = [ex, ""] }
                 if let m = pc.mnemonic, !m.isEmpty { card.mnemonic = m }
                 if finalKind == .qa && isFormulaLike(pc.a) { card.nt = true }
-                cards.append(card)
+                cards.append(CardPrep.prepared(card, subject: finalSubject, kind: finalKind))
             }
             units.append(CourseUnit(id: IDMaker.next(), title: u.title, cards: cards))
         }

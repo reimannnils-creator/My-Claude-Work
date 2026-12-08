@@ -206,10 +206,16 @@ final class LessonSession: ObservableObject, LessonRunning {
         questions = qs
     }
 
+    /// Eingabe säubern: unsichtbare und kaputte Zeichen weg; Latein ohne ä/ö/ü und Längenstriche.
+    static func typedAnswer(_ text: String, for c: EnrichedCard) -> String {
+        let clean = TextClean.typed(text)
+        return c.subjectID == "la" ? LatinText.input(clean) : clean
+    }
+
     /// Tippaufgabe oder Diktat.
     func submitTyped(_ text: String) {
         guard phase == .asking, let x = current, x.t == .type || x.t == .dictation, let c = x.card else { return }
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = Self.typedAnswer(text, for: c)
         if trimmed.isEmpty { return }
         lastAnswer = trimmed
         verdict(x, AnswerJudge.judge(c.card.a, trimmed), target: c.card.a)
@@ -218,7 +224,7 @@ final class LessonSession: ObservableObject, LessonRunning {
     /// Wie submitTyped, aber bei „falsch“ prüft zusätzlich die KI (Synonyme, Wortformen). Ohne KI identisch mit submitTyped.
     func submitTypedSemantic(_ text: String) async {
         guard phase == .asking, !isGrading, let x = current, x.t == .type || x.t == .dictation, let c = x.card else { return }
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = Self.typedAnswer(text, for: c)
         if trimmed.isEmpty { return }
         var r = AnswerJudge.judge(c.card.a, trimmed)
         if r == .no, let grader = semanticGrader, var context = makeContext(for: x) {

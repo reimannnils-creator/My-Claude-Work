@@ -224,6 +224,7 @@ struct EnrichedCard: Hashable {
     var labelB: String               // z. B. "Deutsch"
     var tts: String?                 // Sprachcode fürs Vorlesen
     var subjectName: String
+    var subjectID: String = ""       // Fach-ID (en, la, …), für fachspezifische Regeln (Latein ohne ä/ö/ü)
 }
 
 struct McOption: Hashable, Identifiable { var id: String; var text: String }

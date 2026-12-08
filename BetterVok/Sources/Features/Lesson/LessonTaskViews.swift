@@ -72,6 +72,7 @@ import SwiftUI
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             QuestionTitle(text: question.prompt)
+            TaskCompanion(question: question)
             if !question.subject.isEmpty {
                 TaskSubject(text: question.subject, lang: question.t == .trueFalse ? nil : question.card?.tts)
             }
@@ -114,6 +115,7 @@ import SwiftUI
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             QuestionTitle(text: question.prompt)
+            TaskCompanion(question: question)
             TaskSubject(text: question.subject)
             // Antwortzeile
             HStack(spacing: 6) {
@@ -176,6 +178,7 @@ import SwiftUI
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             QuestionTitle(text: question.prompt)
+            TaskCompanion(question: question)
             TaskSubject(text: question.subject, lang: question.t == .parts ? question.card?.tts : nil)
             if question.t == .explain {
                 ZStack(alignment: .topLeading) {
@@ -214,6 +217,7 @@ import SwiftUI
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             QuestionTitle(text: question.prompt)
+            TaskCompanion(question: question)
             VStack(spacing: 8) {
                 ForEach(Array(draft.built.enumerated()), id: \.offset) { i, item in
                     HStack(spacing: 10) {
@@ -270,6 +274,7 @@ import SwiftUI
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             QuestionTitle(text: question.prompt)
+            TaskCompanion(question: question)
             ForEach(Array(question.items.enumerated()), id: \.offset) { i, item in
                 HStack(spacing: 10) {
                     Text(item).bvFont(18, .heavy).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, alignment: .leading)

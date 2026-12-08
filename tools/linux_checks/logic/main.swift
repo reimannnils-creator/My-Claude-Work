@@ -351,5 +351,48 @@ func at(_ day: Int, _ hour: Int = 12, _ minute: Int = 0) -> Date {
     check(ChestRarity.mega.coinChance == 100, "Mega-Truhe hat immer eine Münze")
 }
 
-MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); runStreakMagic(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
+@MainActor func runText() {
+    print("19) Text säubern, Latein, Eingabe")
+    check(TextClean.display("\u{FB01}sch\u{00A0}\u{200B}test\u{FFFD}") == "fisch test", "Ligatur, Leerzeichen-Art, unsichtbares und „�“ weg")
+    check(TextClean.display("\u{2018}it\u{2019}s \u{201C}ok\u{201D} \u{2013} fine") == "'it's \"ok\" - fine", "gerade Anführungszeichen und Striche")
+    check(TextClean.display("\u{25A1}\u{2022}amicus\u{E000}") == "amicus", "Kästchen, Punkt, private Zeichen weg")
+    check(TextClean.display("\u{0301}abc  \u{0308}d") == "abc d", "lose Akzent-Zeichen ohne Buchstaben weg")
+    check(TextClean.display("Cafe\u{0301}") == "Caf\u{00E9}", "e + Akzent wird zu é (NFC)")
+    check(TextClean.display("\u{FF21}\u{FF22}\u{FF11}") == "AB1", "Vollbreite → normal")
+    check(!TextClean.hasOddCharacters("amicus") && TextClean.hasOddCharacters("a\u{FFFD}"), "Erkennung kaputter Zeichen")
+    check(TextClean.withoutBrackets("to go (went, gone)") == "to go", "Klammerzusatz weg")
+
+    check(LatinText.plain("\u{00C4}gypten p\u{00E4}r s\u{00F6}r \u{00FC}ber") == "Aegypten paer soer uber", "Latein: ä→ae, ö→oe, ü→u")
+    check(LatinText.plain("m\u{0101}ter am\u{014D}") == "mater amo", "Latein: Längenstriche weg")
+    check(LatinText.lemma("amicus, -i m.").lemma == "amicus", "Grundform: Endung und Geschlecht weg")
+    check(LatinText.lemma("puella (f.), -ae").lemma == "puella", "Grundform: Klammer und Endung weg")
+    check(LatinText.lemma("ab-sum").lemma == "absum", "Bindestrich im Wort zusammengezogen")
+    check(LatinText.lemma("-que").lemma == "que", "Endung allein: ohne Bindestrich")
+    let sf = LatinText.lemma("amare, amo, amavi, amatum")
+    check(sf.lemma == "amare" && sf.parts == ["amare", "amo", "amavi", "amatum"], "Stammformen erkannt, Grundform = erstes")
+    check(LatinText.mainMeaning("Freund; Gef\u{00E4}hrte") == "Freund", "Hauptbedeutung nach ;")
+    check(LatinText.mainMeaning("Erde / Land") == "Erde", "Hauptbedeutung nach /")
+    check(LatinText.mainMeaning("1. Freund, Gef\u{00E4}hrte (m.)") == "Freund", "Nummer, Komma und Klammer weg")
+    check(LatinText.mainMeaning("ver-treiben") == "vertreiben", "Silbentrennung zusammengezogen")
+    check(!LatinText.mainMeaning("sein - vorhanden sein").contains("-"), "kein Bindestrich in der Bedeutung")
+
+    let raw = Card(id: "c1", a: "\u{00E4}micus, -i m.", b: "Freund; Gef\u{00E4}hrte (Begleiter)")
+    let p = CardPrep.prepared(raw, subject: "la", kind: .vocab)
+    check(p.id == "c1" && p.a == "aemicus" && p.b == "Freund", "Karte Latein: a ohne ä, b nur Hauptbedeutung")
+    let q = CardPrep.prepared(Card(id: "c2", a: "to go (went, gone)", b: "gehen; fahren"), subject: "en", kind: .vocab)
+    check(q.a == "to go (went, gone)" && q.b == "gehen; fahren", "andere Fächer bleiben inhaltlich unverändert")
+
+    check(AnswerJudge.judge("to go (went, gone)", "to go") == .ok, "Klammerzusatz ist freiwillig")
+    check(AnswerJudge.judge("to go (went, gone)", "to go went gone") == .ok, "voller Text mit Klammerwörtern gilt auch")
+    check(AnswerJudge.judge("amicus", "\u{200B}amicus\u{00A0}") == .ok, "unsichtbare Zeichen in der Eingabe stören nicht")
+    check(AnswerJudge.judge("well-known", "well\u{2013}known") == .ok, "Gedankenstrich = Bindestrich")
+    check(AnswerJudge.judge("don't", "don\u{2019}t") == .ok, "Apostroph-Arten gleich")
+
+    let ec = EnrichedCard(card: p, unitID: "u", courseID: "k", kind: .vocab, labelA: "Latein", labelB: "Deutsch", tts: nil, subjectName: "Latein", subjectID: "la")
+    check(LessonSession.typedAnswer(" \u{00C4}micus\u{200B} ", for: ec) == "Aemicus", "Latein tippen: ä → ae, Leerraum und unsichtbares weg")
+    let en = EnrichedCard(card: q, unitID: "u", courseID: "k", kind: .vocab, labelA: "Englisch", labelB: "Deutsch", tts: "en-US", subjectName: "Englisch", subjectID: "en")
+    check(LessonSession.typedAnswer("na\u{00EF}ve", for: en) == "na\u{00EF}ve", "andere Sprachen behalten ï")
+}
+
+MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); runStreakMagic(); runText(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
 exit(fails == 0 ? 0 : 1)

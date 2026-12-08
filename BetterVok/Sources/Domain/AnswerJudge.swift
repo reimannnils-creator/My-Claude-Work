@@ -12,9 +12,9 @@ enum AnswerJudge {
     /// Zeichen, die norm() entfernt: „ “ ” " ' ’ ‘ . , ! ? ; : ( ) [ ] °
     private static let dropped: Set<Character> = ["„", "“", "”", "\"", "'", "’", "‘", ".", ",", "!", "?", ";", ":", "(", ")", "[", "]", "°"]
 
-    /// kleinschreiben, NFC, Satzzeichen weg, Leerraum zusammenfassen.
+    /// kleinschreiben, NFC, kaputte und unsichtbare Zeichen weg (TextClean), Satzzeichen weg, Leerraum zusammenfassen.
     static func norm(_ s: String) -> String {
-        let lowered = s.lowercased().precomposedStringWithCanonicalMapping
+        let lowered = TextClean.display(s).lowercased().precomposedStringWithCanonicalMapping
         var kept = ""
         for ch in lowered where !dropped.contains(ch) { kept.append(ch) }
         let parts = kept.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }
@@ -57,7 +57,16 @@ enum AnswerJudge {
             }
         }
         parts.append(cur)
-        return parts.map { norm($0) }.filter { !$0.isEmpty }
+        // Zusätze in Klammern sind freiwillig: „to go (went, gone)“ gilt auch als „to go“.
+        var out: [String] = []
+        for p in parts {
+            let full = norm(p)
+            if full.isEmpty { continue }
+            if !out.contains(full) { out.append(full) }
+            let bare = norm(TextClean.withoutBrackets(p))
+            if !bare.isEmpty && !out.contains(bare) { out.append(bare) }
+        }
+        return out
     }
 
     /// Levenshtein-Abstand über UTF-16-Einheiten (wie die String-Indizes in JS).

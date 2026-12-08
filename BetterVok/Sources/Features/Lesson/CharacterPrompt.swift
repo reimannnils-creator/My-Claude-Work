@@ -10,27 +10,38 @@ import SwiftUI
     var lang: String? = nil
     var courseID: String = ""
     var size: CGFloat = 30
+    var task: QuestionType? = nil      // zu welcher Aufgabe die Figur gehört (bestimmt Figur und Gesicht)
+    var dir: String = "ab"
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var services: AppServices
     @ObservedObject private var speech: SpeechService
 
-    init(text: String, lang: String? = nil, courseID: String = "", size: CGFloat = 30, speech: SpeechService) {
+    init(text: String, lang: String? = nil, courseID: String = "", size: CGFloat = 30, task: QuestionType? = nil, dir: String = "ab", speech: SpeechService) {
         self.text = text
         self.lang = lang
         self.courseID = courseID
         self.size = size
+        self.task = task
+        self.dir = dir
         self._speech = ObservedObject(wrappedValue: speech)
     }
 
-    private var kind: CharacterKind {
+    private var subjectKind: CharacterKind {
         CharacterKind.forSubject(store.course(id: courseID)?.subj ?? "")
     }
+
+    private var role: ExerciseRole? {
+        guard let t = task else { return nil }
+        return ExerciseRole.of(t, dir: dir, subject: subjectKind)
+    }
+
+    private var kind: CharacterKind { role?.kind ?? subjectKind }
 
     private var canSpeak: Bool { lang == nil ? false : speech.hasVoice(for: lang ?? "") }
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 4) {
-            MascotView(kind: kind, mood: .idle, width: kind == .piks ? 124 : 112, talking: speech.isSpeaking)
+            MascotView(kind: kind, mood: role?.mood ?? .idle, width: kind == .piks ? 124 : 112, talking: speech.isSpeaking)
                 .frame(width: kind == .piks ? 124 : 112)
             Button {
                 if canSpeak { speech.speak(text, lang: lang) }

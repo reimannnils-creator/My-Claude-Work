@@ -519,7 +519,7 @@ enum Options {
         case "fr": return Array("éèêàçùôîâë").map { String($0) }
         case "es": return Array("áéíóúñü¿¡").map { String($0) }
         case "it": return Array("àèéìòù").map { String($0) }
-        case "la": return Array("āēīōūăĕĭŏŭ").map { String($0) }
+        case "la": return []   // Latein wird ohne Längenstriche und ohne ä/ö/ü geschrieben
         default: return []
         }
     }

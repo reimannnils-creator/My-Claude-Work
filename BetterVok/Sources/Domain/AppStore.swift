@@ -508,7 +508,8 @@ final class AppStore: ObservableObject, AppStoring {
     func enrich(_ c: Card, course: Course, unit: CourseUnit) -> EnrichedCard {
         let lb = labels(subjectID: course.subj, kind: course.kind)
         let sb = subject(id: course.subj)
-        return EnrichedCard(card: c, unitID: unit.id, courseID: course.id, kind: course.kind, labelA: lb.a, labelB: lb.b, tts: sb.tts, subjectName: sb.name)
+        let prepared = CardPrep.prepared(c, subject: course.subj, kind: course.kind)
+        return EnrichedCard(card: prepared, unitID: unit.id, courseID: course.id, kind: course.kind, labelA: lb.a, labelB: lb.b, tts: sb.tts, subjectName: sb.name, subjectID: course.subj)
     }
 
     func courseCards(_ c: Course) -> [EnrichedCard] {

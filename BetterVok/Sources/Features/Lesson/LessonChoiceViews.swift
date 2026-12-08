@@ -71,10 +71,11 @@ enum AskContextFactory {
                     Spacer()
                     Text("\(index + 1) von \(question.cards.count)").bvFont(14, .heavy, relativeTo: .footnote).foregroundStyle(Theme.wolf)
                 }
+                let role = ExerciseRole.of(.intro, subject: CharacterKind.forSubject(store.course(id: c.courseID)?.subj ?? ""))
                 HStack(alignment: .center, spacing: 10) {
-                    MascotView(kind: .piks, mood: .happy, width: 88)
+                    MascotView(kind: role.kind, mood: role.mood, width: 88)
                     SpeechBubble(tail: .left) {
-                        Text("Schau dir das Wort an. Gleich übst du es.").bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.ink)
+                        Text(role.tip).bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.ink)
                     }
                 }
                 VStack(alignment: .leading, spacing: 12) {
@@ -179,14 +180,14 @@ enum AskContextFactory {
     private func prompt(_ c: EnrichedCard) -> some View {
         switch question.dir {
         case "hr":
-            HStack(spacing: 14) {
+            HStack(alignment: .bottom, spacing: 10) {
                 Button { services.speech.speak(c.card.a, lang: c.tts) } label: {
                     ArtIcon.ic("speaker", 44, tint: .white)
                         .frame(width: 104, height: 96)
                 }
                 .buttonStyle(TileButtonStyle(fill: Theme.blue, border: Theme.blue, lip: Theme.blueD, radius: Theme.rL))
                 .accessibilityLabel("Wort anhören")
-                Text("Tippe zum Anhören, dann wähle die Übersetzung.").bvFont(15, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
+                TaskCompanion(question: question, moves: true)
             }
         case "cz":
             if let cz = question.cloze {
@@ -200,9 +201,9 @@ enum AskContextFactory {
                 }
             }
         case "ba":
-            CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, speech: services.speech)
+            CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, task: .mc, dir: "ba", speech: services.speech)
         default:
-            CharacterPrompt(text: c.card.a, lang: c.tts, courseID: c.courseID, speech: services.speech)
+            CharacterPrompt(text: c.card.a, lang: c.tts, courseID: c.courseID, task: .mc, dir: question.dir, speech: services.speech)
         }
     }
 
@@ -252,6 +253,7 @@ enum AskContextFactory {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             QuestionTitle(text: "Finde die Paare")
+            TaskCompanion(question: question)
             HStack(alignment: .top, spacing: 12) {
                 VStack(spacing: 10) {
                     ForEach(question.cards, id: \.card.id) { c in

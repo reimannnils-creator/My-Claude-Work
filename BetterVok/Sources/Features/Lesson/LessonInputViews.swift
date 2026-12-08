@@ -41,9 +41,9 @@ import SwiftUI
                     }
                     .buttonStyle(TileButtonStyle(fill: Theme.blueL, border: Theme.blueB, radius: Theme.rM))
                 }
-                Text("Schreibe, was du hörst.").bvFont(15, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
+                TaskCompanion(question: question, moves: true)
             } else {
-                CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, speech: services.speech)
+                CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, task: .type, speech: services.speech)
             }
             BVField(placeholder: "Deine Antwort", text: $draft.typed, capitalization: .never, autocorrect: false, autoFocus: question.t == .type) {
                 if !locked { onSubmit() }
@@ -112,7 +112,7 @@ private struct BankToken: Identifiable, Equatable {
         let prompt = ex.count > 1 && !ex[1].isEmpty ? ex[1] : c.card.b
         return VStack(alignment: .leading, spacing: 16) {
             QuestionTitle(text: "Baue den Satz auf \(c.labelA)")
-            CharacterPrompt(text: prompt, lang: nil, courseID: c.courseID, size: 24, speech: services.speech)
+            CharacterPrompt(text: prompt, lang: nil, courseID: c.courseID, size: 24, task: .build, speech: services.speech)
 
             FlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(placed) { t in
@@ -226,7 +226,7 @@ private struct BankToken: Identifiable, Equatable {
     private func content(_ c: EnrichedCard) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             QuestionTitle(text: "Sag es auf \(c.labelA)")
-            CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, speech: services.speech)
+            CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, task: .speak, speech: services.speech)
             Text(dictation.isListening ? "Ich höre zu … nochmal tippen beendet die Aufnahme." : "Tippe auf den Knopf und sprich.")
                 .bvFont(17, .medium, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
 
