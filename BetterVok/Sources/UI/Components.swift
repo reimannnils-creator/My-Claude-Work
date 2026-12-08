@@ -101,6 +101,8 @@ struct FlowLayout: Layout {
     var sparkOnGrow = true
     /// „Heiß“ (Combo, Lichtstrahl): wandernde Schrägstreifen in der Füllung, farbiges Leuchten, pulsierender Lichtpunkt an der Spitze.
     var hot = false
+    /// Weiches Lichtband, das alle paar Sekunden von links nach rechts über die Füllung läuft (Referenz 7369: Goldbalken).
+    var shimmer = false
 
     @State private var sparkID = 0
     @State private var lastValue: Double = -1
@@ -126,6 +128,9 @@ struct FlowLayout: Layout {
                 }
                 .overlay {
                     if hot && !reduceMotion { MovingStripes().clipShape(Capsule()) }
+                }
+                .overlay {
+                    if shimmer && !hot && !reduceMotion && value > 0.02 { ShimmerBand().clipShape(Capsule()) }
                 }
                 .overlay(Capsule().fill(Color.white.opacity(flash)))
                 .frame(width: w)
@@ -183,6 +188,28 @@ struct FlowLayout: Layout {
         }
         .accessibilityElement()
         .accessibilityValue("\(Int(Motion.clamp01(value) * 100)) Prozent")
+    }
+}
+
+/// Lichtband mit weichen Kanten: läuft in 1,1 s über die Füllung, dann 2,6 s Pause.
+@MainActor private struct ShimmerBand: View {
+    var body: some View {
+        GeometryReader { geo in
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { tl in
+                let period = 3.7
+                let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period)
+                let u = Motion.easeInOutCubic(Motion.clamp01(t / 1.1))
+                let bw = max(24, geo.size.width * 0.26)
+                let x = -bw + (geo.size.width + 2 * bw) * CGFloat(u)
+                LinearGradient(colors: [Color.white.opacity(0), Color.white.opacity(0.46), Color.white.opacity(0)],
+                               startPoint: .leading, endPoint: .trailing)
+                    .frame(width: bw, height: geo.size.height * 1.5)
+                    .rotationEffect(.degrees(16))
+                    .position(x: x + bw / 2, y: geo.size.height / 2)
+                    .opacity(t < 1.1 ? 1 : 0)
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 

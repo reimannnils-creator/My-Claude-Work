@@ -43,7 +43,14 @@ import SwiftUI
                 }
                 TaskCompanion(question: question, moves: true)
             } else {
-                CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, task: .type, speech: services.speech)
+                // Einzelwort: Karte mit lugender Figur; Satz: Figur mit Sprechblase
+                if Self.isSingleWord(c.card.b) {
+                    let sk = CharacterKind.forSubject(subj)
+                    let role = ExerciseRole.of(.type, subject: sk)
+                    VocabPeekCard(text: c.card.b, kind: role.kind, mood: role.mood, subtitle: c.labelB)
+                } else {
+                    CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, task: .type, speech: services.speech)
+                }
             }
             BVField(placeholder: "Deine Antwort", text: $draft.typed, capitalization: .never, autocorrect: false, autoFocus: question.t == .type) {
                 if !locked { onSubmit() }
@@ -53,6 +60,12 @@ import SwiftUI
                 specialKeyBar(keys)
             }
         }
+    }
+
+    /// Ein Wort oder zwei kurze: das ist eine Karte, kein Satz.
+    static func isSingleWord(_ s: String) -> Bool {
+        let words = s.split(whereSeparator: { $0.isWhitespace })
+        return words.count <= 2 && s.count <= 24
     }
 
     private func specialKeyBar(_ keys: [String]) -> some View {
@@ -96,10 +109,13 @@ private struct BankToken: Identifiable, Equatable {
     let question: Question
     @ObservedObject var draft: AnswerDraft
     let locked: Bool
+    /// Antwort war richtig: die Kacheln hüpfen nacheinander von links nach rechts und werden grün.
+    var correct: Bool = false
     @EnvironmentObject private var services: AppServices
 
     @State private var bank: [BankToken] = []
     @State private var placed: [BankToken] = []
+    @State private var greenCount = 0
     @Namespace private var wordSpace
 
     var body: some View {
@@ -115,9 +131,10 @@ private struct BankToken: Identifiable, Equatable {
             CharacterPrompt(text: prompt, lang: nil, courseID: c.courseID, size: 24, task: .build, speech: services.speech)
 
             FlowLayout(spacing: 8, lineSpacing: 8) {
-                ForEach(placed) { t in
-                    chip(t.text, filled: true) { remove(t) }
+                ForEach(Array(placed.enumerated()), id: \.element.id) { i, t in
+                    chip(t.text, filled: true, green: i < greenCount) { remove(t) }
                         .matchedGeometryEffect(id: t.id, in: wordSpace)
+                        .modifier(HopOnCorrect(index: i, active: correct))
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 118, alignment: .topLeading)
@@ -154,20 +171,35 @@ private struct BankToken: Identifiable, Equatable {
             .padding(.top, 24)
         }
         .onAppear { if bank.isEmpty && placed.isEmpty { setup(c) } }
+        .onChange(of: correct) { _, on in
+            guard on else { return }
+            // Farbe läuft im gleichen Takt (70 ms je Kachel) wie das Hüpfen
+            Task { @MainActor in
+                for i in 0..<placed.count {
+                    greenCount = i + 1
+                    try? await Task.sleep(nanoseconds: 70_000_000)
+                }
+            }
+        }
     }
 
-    private func chip(_ text: String, filled: Bool, action: @escaping () -> Void) -> some View {
-        Button {
+    @ViewBuilder
+    private func chip(_ text: String, filled: Bool, green: Bool = false, action: @escaping () -> Void) -> some View {
+        let label = Button {
             if locked { return }
             services.feedback.play(.select)
             action()
         } label: {
-            Text(text).bvFont(19, .bold).foregroundStyle(locked ? Theme.hare : Theme.ink)
+            Text(text).bvFont(19, .bold).foregroundStyle(green ? Theme.greenInk : (locked ? Theme.hare : Theme.ink))
                 .padding(.horizontal, 12)
                 .frame(minHeight: 40)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(TileButtonStyle(radius: Theme.rS))
+        if green {
+            label.buttonStyle(TileButtonStyle(fill: Theme.greenL, border: Theme.greenB, lip: Theme.greenB, radius: Theme.rS))
+        } else {
+            label.buttonStyle(TileButtonStyle(radius: Theme.rS))
+        }
     }
 
     private func setup(_ c: EnrichedCard) {
@@ -278,5 +310,39 @@ private struct BankToken: Identifiable, Equatable {
                 self.error = DictationHints.message(for: error)
             }
         }
+    }
+}
+
+
+// MARK: - Hüpfen bei richtiger Antwort
+
+/// Eine Kachel hüpft: ducken, gestreckt hoch, fallen, beim Landen quetschen, ausfedern. `index` setzt den Versatz (70 ms je Kachel).
+@MainActor private struct HopOnCorrect: ViewModifier {
+    let index: Int
+    let active: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var sx: CGFloat = 1
+    @State private var sy: CGFloat = 1
+    @State private var dy: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(x: sx, y: sy, anchor: .bottom)
+            .offset(y: dy)
+            .onChange(of: active) { _, on in
+                guard on, !reduceMotion else { return }
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: UInt64(index) * 70_000_000)
+                    withAnimation(.easeIn(duration: 0.08)) { sx = 1.1; sy = 0.86 }
+                    try? await Task.sleep(nanoseconds: 80_000_000)
+                    withAnimation(.easeOut(duration: 0.16)) { sx = 0.92; sy = 1.14; dy = -16 }
+                    try? await Task.sleep(nanoseconds: 160_000_000)
+                    withAnimation(.easeIn(duration: 0.13)) { sx = 1.0; sy = 1.0; dy = 0 }
+                    try? await Task.sleep(nanoseconds: 130_000_000)
+                    withAnimation(.spring(response: 0.2, dampingFraction: 0.45)) { sx = 1.09; sy = 0.88 }
+                    try? await Task.sleep(nanoseconds: 90_000_000)
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { sx = 1.0; sy = 1.0 }
+                }
+            }
     }
 }

@@ -87,11 +87,11 @@ import SwiftUI
                                  ink: (store.lastLessonBoosted || store.lastLessonCoin != nil) ? Theme.purpleB : Theme.gold, order: 0) {
                             HStack(spacing: 5) { AcornView(size: 20); CountUpText(value: result.xp).bvFont(19, .black) }
                         }
-                        statCard(title: accuracy >= 95 ? "Genial" : (accuracy >= 80 ? "Gut" : "Treffer"), tint: Theme.green, ink: Theme.green, order: 1) {
+                        statCard(title: Self.accuracyLabel(accuracy), tint: Theme.green, ink: Theme.green, order: 1) {
                             Text("\(accuracy) %").bvFont(19, .black)
                         }
-                        statCard(title: result.durationSeconds < 150 ? "Blitzartig" : "Zeit", tint: result.durationSeconds < 150 ? Theme.mint : Theme.blue,
-                                 ink: result.durationSeconds < 150 ? Theme.mint : Theme.blue, order: 2) {
+                        statCard(title: Self.timeLabel(result.durationSeconds), tint: result.durationSeconds < 240 ? Theme.mint : Theme.blue,
+                                 ink: result.durationSeconds < 240 ? Theme.mint : Theme.blue, order: 2) {
                             Text(Fmt.time(seconds: result.durationSeconds)).bvFont(19, .black).monospacedDigit()
                         }
                     }
@@ -220,6 +220,20 @@ import SwiftUI
 
     /// Statistik-Karte (gemessen 102 × 86 pt): Kopfband in Farbe mit weißem Etikett, darin weißes Feld mit Farbrand und Wert.
     /// Fällt nacheinander mit Überschwingen ein (1,15 → 1,0), danach ein heller Lichthof.
+    /// Stufen wie im Vorbild: je besser, desto stärker das Wort.
+    static func accuracyLabel(_ percent: Int) -> String {
+        if percent >= 95 { return "Genial" }
+        if percent >= 85 { return "Stark" }
+        if percent >= 70 { return "Gut" }
+        return "Weiter üben"
+    }
+
+    static func timeLabel(_ seconds: Int) -> String {
+        if seconds < 150 { return "Blitzartig" }
+        if seconds < 240 { return "Flink" }
+        return "Zeit"
+    }
+
     private func statCard<C: View>(title: String, tint: Color, ink: Color, order: Int, @ViewBuilder _ value: () -> C) -> some View {
         VStack(spacing: 0) {
             Text(title.uppercased()).bvFont(11, .black, relativeTo: .caption2).foregroundStyle(.white).tracking(0.6)

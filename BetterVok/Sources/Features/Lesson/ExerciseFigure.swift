@@ -103,3 +103,49 @@ struct ExerciseRole: Equatable {
             .frame(width: width)
     }
 }
+
+/// Einzelwort-Karte (Referenz 7368): große Karte mit Stapelkanten dahinter, die Figur lugt über die Oberkante.
+/// Die Figur steht hinter der Karte, ihre untere Hälfte ist verdeckt.
+@MainActor struct VocabPeekCard: View {
+    let text: String
+    let kind: CharacterKind
+    var mood: MascotMood = .think
+    var subtitle: String? = nil
+    var figureWidth: CGFloat = 118
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var up = false
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            MascotView(kind: kind, mood: mood, width: figureWidth)
+                .frame(width: figureWidth)
+                .offset(y: up || reduceMotion ? 0 : 36)
+                .opacity(up || reduceMotion ? 1 : 0)
+            ZStack {
+                RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.swan)
+                    .padding(.horizontal, 22).offset(y: 12)
+                RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.swan)
+                    .padding(.horizontal, 11).offset(y: 6)
+                RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.snow)
+                    .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Theme.swan, lineWidth: 2))
+                VStack(spacing: 4) {
+                    Text(text).bvDisplay(34, relativeTo: .largeTitle)
+                        .foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center)
+                        .minimumScaleFactor(0.6)
+                    if let sub = subtitle, !sub.isEmpty {
+                        Text(sub).bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
+                    }
+                }
+                .padding(.horizontal, 18)
+            }
+            .frame(height: 112)
+            .padding(.top, figureWidth * 0.62)
+            .padding(.bottom, 14)
+        }
+        .frame(maxWidth: .infinity)
+        .onAppear { withAnimation(.spring(response: 0.55, dampingFraction: 0.62).delay(0.08)) { up = true } }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(text)
+    }
+}

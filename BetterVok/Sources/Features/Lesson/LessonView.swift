@@ -174,11 +174,14 @@ import SwiftUI
                 .accessibilityLabel("Lektion schließen")
                 // Balken (gemessen): 17 pt, grün; ab 5 richtigen in Folge Verlauf mint → blau; „COMBO x27“ reitet über der Spitze
                 // Lichtstrahl aktiv: Balken lila (Referenz 7483); Combo hat Vorrang
+                // Letzte 10 %: der Balken wird golden (Referenz 7368/7369); Combo und Lichtstrahl haben Vorrang. Lichtband läuft immer mit.
+                let gold = session.progress >= 0.9 && session.combo < 5 && !store.boostActive
                 BVProgressBar(value: session.progress,
-                              tint: session.combo >= 5 ? Theme.comboA : (store.boostActive ? Color(hex: 0xCE82FF) : Theme.green),
+                              tint: session.combo >= 5 ? Theme.comboA : (store.boostActive ? Color(hex: 0xCE82FF) : (gold ? Color(hex: 0xFFE56B) : Theme.green)),
                               height: 17,
-                              tint2: session.combo >= 5 ? Theme.comboB : (store.boostActive ? Theme.boostTop : nil),
-                              hot: session.combo >= 5 || store.boostActive)
+                              tint2: session.combo >= 5 ? Theme.comboB : (store.boostActive ? Theme.boostTop : (gold ? Color(hex: 0xFFC800) : nil)),
+                              hot: session.combo >= 5 || store.boostActive,
+                              shimmer: true)
                     .overlay(alignment: .topLeading) {
                         GeometryReader { geo in
                             if session.combo >= 2 {
@@ -232,7 +235,8 @@ import SwiftUI
         case .dictation:
             TypeQuestionView(question: q, draft: draft, locked: locked, onSubmit: { checkAnswer(q) })
         case .build:
-            BuildQuestionView(question: q, draft: draft, locked: locked)
+            BuildQuestionView(question: q, draft: draft, locked: locked,
+                              correct: session.feedback?.kind == .correct || session.feedback?.kind == .typo)
         case .match:
             MatchQuestionView(question: q, session: session)
         case .speak:
