@@ -1,10 +1,10 @@
-# Upload-Status (Stand Mo 07.12.2026 abends, aus Zernio)
+# Upload-Status (Stand Di 08.12.2026 abends, aus Zernio)
 
-Kanal @xx_animations: **530 Abonnenten**, 178.881 Aufrufe, 122 Videos. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. Regel: `do this day` = immer nur der nächste Tag (Di 08.12. ist fertig und eingeplant; Mi 09.12. entsteht am nächsten Tageslauf).
+Kanal @xx_animations: **536 Abonnenten**, 179.413 Aufrufe, 128 Videos. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. Regel: `do this day` = immer nur der nächste Tag (Mi 09.12. ist fertig und eingeplant; Do 10.12. entsteht am nächsten Tageslauf).
 
 Gesamte Video-Liste (alle 122 Videos mit Aufrufen, Likes, Kommentaren, Abo-Verlauf, Auswertung): **`CHANNEL_INVENTORY.md`** / `channel_inventory.csv`, neu erzeugen mit `python3 channel_audit.py`. Plan bis Silvester mit Messregeln: **`../PLAN_08-12_bis_31-12.md`**. Frühere Stände dieser Datei (Einzelpläne 23.–29.11., Liste der 50 ersten Videos) stehen in der Git-Historie.
 
-## Eingeplant (Europe/Berlin, per Zernio geprüft Mo 07.12. 18:10)
+## Eingeplant (Europe/Berlin, per Zernio geprüft Di 08.12. 19:40)
 | Zeit | Folge |
 |---|---|
 | Mo 07.12. 15:00 | `142_math_odd-numbers-squares` (cleankit) |
@@ -19,11 +19,17 @@ Gesamte Video-Liste (alle 122 Videos mit Aufrufen, Likes, Kommentaren, Abo-Verla
 | Di 08.12. 17:30 | `147_math_chessboard-squares` (Cliffhanger, Auflösung = 153) |
 | Di 08.12. 18:30 | `148_minecraft_water-bucket-fall` (LIKE = LIFE, Ziel 25 Likes → 154 / 155) |
 | Di 08.12. 19:30 | `149_minecraft_elytra-sub-goal` (Abo-Ziel 550 → Special 156) |
+| Mi 09.12. 15:00 | `150_math_monty-hall-answer` (Auflösung zu 144) |
+| Mi 09.12. 16:00 | `160_minecraft_where-to-find-lapis` |
+| Mi 09.12. 16:30 | `159_minecraft_debris-iron-pickaxe` (POV, Hit-Slot) |
+| Mi 09.12. 17:30 | `153_math_chessboard-answer` (Auflösung zu 147) |
+| Mi 09.12. 18:30 | `161_minecraft_ore-tier-list` |
+| Mi 09.12. 19:30 | `162_minecraft_myths-round-two` |
 
 (Das zweite Konto „ThisTown“ hat eigene geplante Posts in Zernio; sie gehören nicht zu diesem Kanal.)
 
 ## Vorproduziert, nicht hochgeladen (Regeln und Zähllogik: `../INTERAKTIV.md`)
-`150_math_monty-hall-answer` (Mi 09.12. 15:00), `153_math_chessboard-answer` (Mi 09.12. 17:30), `154_minecraft_water-bucket-survive` (nur bei ≥ 25 Likes auf 148), `155_minecraft_water-bucket-splat` (bei < 25), `151_minecraft_copper-level` / `157_minecraft_emerald-level` (Antwort auf 145), `152_minecraft_bedrock-tnt` / `158_minecraft_bedrock-diamond-pickaxe` (Antwort auf 146), `156_minecraft_elytra-special` (gesperrt bis 550 Abos). Weitere gerenderte, nicht hochgeladene Folgen (Lager, 43 Stück): `CHANNEL_INVENTORY.md` Abschnitt 7.
+`154_minecraft_water-bucket-survive` (nur bei ≥ 25 Likes auf 148), `155_minecraft_water-bucket-splat` (bei < 25), `151_minecraft_copper-level` / `157_minecraft_emerald-level` (Antwort auf 145), `152_minecraft_bedrock-tnt` / `158_minecraft_bedrock-diamond-pickaxe` (Antwort auf 146), `156_minecraft_elytra-special` (gesperrt bis 550 Abos). Weitere gerenderte, nicht hochgeladene Folgen (Lager, 43 Stück): `CHANNEL_INVENTORY.md` Abschnitt 7.
 
 ## Nebenprodukt (Super-Quality, ohne Stimme): NICHT hochladen, nur auf ausdrückliche Anweisung
 Folgen 77–84 (Bedwars / Speedrun, lang + Short). Bedwars-/Speedrun-Shorts in keiner Version hochladen (Anweisung des Inhabers vom 21.11.).
@@ -31,7 +37,7 @@ Folgen 77–84 (Bedwars / Speedrun, lang + Short). Bedwars-/Speedrun-Shorts in k
 ## Fehler zu beheben (nur der Inhaber kann löschen)
 * Doppelter Fishing-Post `6b01e70efa36008616e00c62` in Zernio/Studio löschen; doppelter „Bedwars phonk edit“ (23.11., 28 Aufrufe).
 * Zernio-Schlüssel erneuern (stand im Chat).
-* Einbruch der Aufrufe bei neuen Videos seit Sa 05.12. (Median 84 / 17): Diagnose im Plan, Abschnitt 3; der Inhaber prüft in Studio Impressionen (siehe Plan, Abschnitt 9).
+* Einbruch der Aufrufe bei den Videos vom 05./06.12. (Median 84 / 17) war vorübergehend: die 07.12.-Shorts liegen wieder bei Median ≈ 1.070 (Ampel Grün, Messung 08.12.). Ampel-Regeln im Plan, Abschnitt 3; Studio-Check (Impressionen) bleibt optional.
 
 ## Offene Kommentare
 60 ohne Antwort (Stand 07.12. 18:00), fast nur „Hi“, Emojis, Ein-Wort-Beiträge und Kommentare des zweiten Kontos; die 32 inhaltlichen alten Kommentare wurden am 07.12. beantwortet.

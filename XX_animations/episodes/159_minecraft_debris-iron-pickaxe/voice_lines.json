@@ -1,0 +1,79 @@
+{
+ "k0": {
+  "text": "Ancient debris! Netherite, here I come!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184ca387452bcf610f4b47",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8a252029151cec9546bf44240051d47b_speech-2026-12-08T18-29-53-911Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "d294d66e3d88e9b44a9005496fdadfa51235cf9dec2a9cab6dde2b5e1ff900fe",
+  "seconds": 2.351
+ },
+ "k1": {
+  "text": "He mines it with an iron pickaxe. And mines. And mines.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184ca680bccb401a4a18a3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d706ad4c817ca78e3af9ece3223242f6_speech-2026-12-08T18-29-57-578Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "9e5f6c99e19107182c26eafab56530b0c023727d53acc39166a3457190886396",
+  "seconds": 4.545
+ },
+ "k2": {
+  "text": "Where is my debris?!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184ca9a081f23761ecad06",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fc0a3859c01cb5a66565bab96ef62da0_speech-2026-12-08T18-29-59-986Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "c4d87d32a0c980d248f7a12903046c435062f23ca44345b99494e1a65ae5e2fc",
+  "seconds": 1.28
+ },
+ "k3": {
+  "text": "Ancient debris needs a diamond pickaxe. Iron drops nothing.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184cac752c9f2e413dec77",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/31814ea5d425e1ce8e0c77ac78920016_speech-2026-12-08T18-30-03-574Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "55d116c49e44c81711dae0c79a3dd2699eec59861d65c62fba832b7007f8b1b5",
+  "seconds": 3.709
+ },
+ "k4": {
+  "text": "Hit like, and he gets a diamond pickaxe.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184cb0653b3923c300325e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9927ccf32207dc4572ec91f0cd44947b_speech-2026-12-08T18-30-06-927Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "1c97413811370b538fe0dfa672320020ae19a0e75043aea8176f6086c062fb99",
+  "seconds": 2.691
+ },
+ "k6": {
+  "text": "Diamond or better! Which ore next: emerald or redstone? Comment below!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184cb4698f3784bc82ba69",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f4f27e68eadfcd4f0ad52cc35514e48f_speech-2026-12-08T18-30-10-546Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "2acf9fa4e733b36c73d2acd025f26447f195f2d6cf77346d92c1c7a905a914ce",
+  "seconds": 5.669
+ },
+ "k5": {
+  "text": "Ow! ...Thanks.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c50165a820aeb7b6a0b8b",
+  "copy_from": "episodes/126_minecraft_leaves-apple/audio/voice/k5.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8eb4816c721ab1ecc893d6ec0a4c71e6f58c379eef3b08b498451e8a27cbee7e",
+  "seconds": 1.437
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "g1": {
+  "text": "Where do you find lapis lazuli? Not at the surface.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184cb88631d37ba4b3c786",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/aa6488e1848e82f0e6553de267b27c39_speech-2026-12-08T18-30-14-768Z.mp3",
+  "file": "audio/voice/g1.mp3",
+  "sha256": "860d95326c063b0cfdfb360d61523b9c33500732f0b8e27ac70dc6aec449d35e",
+  "seconds": 3.004
+ },
+ "g2": {
+  "text": "At y sixty, there is barely any.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184cbbfe5965d828a7005b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/67d2352a90ab551afade6655f34b739e_speech-2026-12-08T18-30-18-228Z.mp3",
+  "file": "audio/voice/g2.mp3",
+  "sha256": "6bc1a4bd44b1a08fd76777f710485a8da36669c244af6bb00e2960153e8e80cc",
+  "seconds": 2.325
+ },
+ "g3": {
+  "text": "The best level is y zero.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184cbea8ee6c34149b93cd",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0389d851b37130b045adca5c48f67d0a_speech-2026-12-08T18-30-21-503Z.mp3",
+  "file": "audio/voice/g3.mp3",
+  "sha256": "c3db5409e57aace79dfb85052714fba5a20bf0743cb1b7f7d395fab5eeec85ad",
+  "seconds": 2.168
+ },
+ "g4": {
+  "text": "But below minus fifty-four, lava lakes wait. Be careful.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b153111101f372f47aa02c7",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/572fe1509f4a8b968c803b35595761af_speech-2026-12-06T09-55-28-679Z.mp3",
+  "file": "audio/voice/g4.mp3",
+  "sha256": "3331c3f824b0036c9446516c71805fa640a39bb3c9c6ef26d97ebab66956f255",
+  "seconds": 4.258
+ },
+ "g5": {
+  "text": "Strip mine right here. Follow for more.",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1531146bc927dda1717b34",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9ed357038d55b74bc5ff69b58f25a68c_speech-2026-12-06T09-55-31-019Z.mp3",
+  "file": "audio/voice/g5.mp3",
+  "sha256": "a8e487cac7cb8c58b579bc386dc67c63bc7a06a4a90e0bc62a29a0b2f3927703",
+  "seconds": 2.273
+ }
+}

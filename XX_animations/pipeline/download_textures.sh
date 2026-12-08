@@ -76,7 +76,7 @@ FILES=(
   block/spawner.png block/bookshelf.png item/book.png item/golden_carrot.png item/cooked_chicken.png item/cookie.png item/pumpkin_pie.png item/baked_potato.png item/mushroom_stew.png item/carrot.png item/potato.png item/beetroot.png item/dried_kelp.png item/sweet_berries.png item/cake.png item/golden_axe.png
   block/bee_nest_front.png block/bee_nest_side.png block/bee_nest_top.png block/bee_nest_bottom.png item/iron_shovel.png item/diamond_shovel.png
   item/netherite_chestplate.png item/diamond_chestplate.png item/iron_chestplate.png item/chainmail_chestplate.png item/golden_chestplate.png item/leather_chestplate.png block/bedrock.png block/oak_leaves.png item/apple.png item/stick.png item/golden_helmet.png item/lapis_lazuli.png block/lapis_ore.png item/glowstone_dust.png block/deepslate_gold_ore.png item/string.png item/water_bucket.png
-  block/emerald_ore.png block/deepslate_emerald_ore.png block/deepslate_copper_ore.png block/dripstone_block.png block/andesite.png block/granite.png block/tuff.png
+  block/emerald_ore.png item/porkchop.png item/rotten_flesh.png item/wheat.png item/milk_bucket.png item/golden_pickaxe.png block/deepslate_lapis_ore.png block/deepslate_emerald_ore.png block/deepslate_copper_ore.png block/dripstone_block.png block/andesite.png block/granite.png block/tuff.png
   item/elytra.png item/copper_ingot.png item/iron_leggings.png item/diamond_helmet.png item/diamond_leggings.png item/diamond_boots.png item/leather_helmet.png item/leather_leggings.png item/netherite_helmet.png item/spyglass.png item/shears.png block/copper_block.png block/exposed_copper.png block/weathered_copper.png block/oxidized_copper.png
 )
 

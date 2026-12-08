@@ -1,0 +1,79 @@
+{
+ "f0": {
+  "text": "Ranking every ore, from S to F.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184cc21b5251cfaae79703",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b54509021ce0257ea14295d0c260387e_speech-2026-12-08T18-30-25-129Z.mp3",
+  "file": "audio/voice/f0.mp3",
+  "sha256": "e599adc7f20cef8a90601815bc58799e53c7760b0b32f37dd935841be4ef4c71",
+  "seconds": 2.743
+ },
+ "f1": {
+  "text": "Diamond: the best tools and armor. S tier.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184cc6bbbb9368d9bf513a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/244dcbc20a3a57cae6f685de8562621d_speech-2026-12-08T18-30-29-041Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "f1f095cdc848e283841f79ad638ee19e05f662d9c335c35161dab8b3cd3e2c11",
+  "seconds": 4.258
+ },
+ "f2": {
+  "text": "Iron: tools, rails, and more. A tier.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184cc98e02a694caabf4de",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8656223b2567200b1a907edcd3becb80_speech-2026-12-08T18-30-32-498Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "a6a85623b0b031415ecf6ab50574e0aaf1f1274e54bd1fe03349764ee43b4aa6",
+  "seconds": 3.709
+ },
+ "f3": {
+  "text": "Redstone is B. Coal is C. Gold is D.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184ccd86a81b9670e6238a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c2122733c58c9395f4994f5f766a9b45_speech-2026-12-08T18-30-35-993Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "7e0c11e1fbc98422a1212948d48c1557ae4bc45f3d0af63dc999d06e686f0569",
+  "seconds": 4.023
+ },
+ "f4": {
+  "text": "Emerald: mostly just for trading. F tier!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184ccfea35c4111854a741",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c41a1283c0307e7db30bc232273fa6d6_speech-2026-12-08T18-30-38-995Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "70d54e5220538e467a63581ac0eef1e2ceaad5ff83c0df527df91101843bbf55",
+  "seconds": 3.344
+ },
+ "f5": {
+  "text": "But villagers love me!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184cd350d35332abcc2818",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a780851253b37c4feb41256134f3490d_speech-2026-12-08T18-30-41-689Z.mp3",
+  "file": "audio/voice/f5.mp3",
+  "sha256": "bfeaa36ad24a46233e245ce4463e89735e984d6e2d00d983b40dda789ad9f128",
+  "seconds": 1.437
+ },
+ "f6": {
+  "text": "Agree? Hit like. Which ore is S for you? Comment it, and subscribe for the next ranking!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184cd797055139872cee8b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/11e43819ecce6e9b3b13a34497d3e6d6_speech-2026-12-08T18-30-45-005Z.mp3",
+  "file": "audio/voice/f6.mp3",
+  "sha256": "8498abbc59a25a0bd1e38ebc9c86fdcd49bf4d9862db11b2dbe63c3e3a64368a",
+  "seconds": 6.922
+ }
+}

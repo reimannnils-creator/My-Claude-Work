@@ -1,0 +1,68 @@
+{
+ "f0": {
+  "text": "Minecraft myths, round two. True or false?",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184cd9c8765b3461b17154",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/11dfa650055d41d0ed82c9f189bee592_speech-2026-12-08T18-30-48-871Z.mp3",
+  "file": "audio/voice/f0.mp3",
+  "sha256": "412f868bb0e474402efa4fbf4c8e8897e175863816503eb3037e3ef9bcd9d4cb",
+  "seconds": 2.821
+ },
+ "f1": {
+  "text": "Lightning turns a pig into a zombified piglin. True!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184cddccee2f8c547b81c4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/569fe6b7f710f902df04bafcdefaf286_speech-2026-12-08T18-30-52-575Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "3c7801b96ea96f51e02119a9a34b8f920f68776943db09254898e1fbb48a2291",
+  "seconds": 3.84
+ },
+ "f2": {
+  "text": "Cows give more milk if you feed them wheat. False! Wheat only breeds them.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184ce03a496d90b06f0aba",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2e947c891e79484bb4718a41f76453f9_speech-2026-12-08T18-30-55-355Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "f7d3eab6427b2d06062e17b3db0b72608cfb667a48f84a9b9986fcabb8ca2a7c",
+  "seconds": 4.545
+ },
+ "f3": {
+  "text": "Gold tools mine faster than diamond tools. True! But they break fast.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184ce4f47da19bbffdf98c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/309bb8918f186b4724edb4c8d17d65a0_speech-2026-12-08T18-30-58-913Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "fc07629c5f6a8089d7a6d0d5b9c2d2539f2f59105d962c7e327b0972a0ed57cc",
+  "seconds": 4.545
+ },
+ "f4": {
+  "text": "You need a diamond pickaxe to mine iron. False! Stone is enough.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184ce81c898839bd42c825",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5f79369d502a1630cd8732bb28aa6137_speech-2026-12-08T18-31-02-749Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "cc79bed5455347f8e89b0d35728a3770efd7b48d95fc3ec896e08e810b312f9b",
+  "seconds": 4.31
+ },
+ "f5": {
+  "text": "How many did you get right? Comment your score!",
+  "voice": "spark",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b15320ebe9a41d26e53b050",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0953848969ea2c2d8aa64553430d4b07_speech-2026-12-06T09-59-41-889Z.mp3",
+  "file": "audio/voice/f5.mp3",
+  "sha256": "53e5f5381f9269cf950e3133874c5557ab138ab9bc4883fbd227ebff6a09fd3d",
+  "seconds": 2.769
+ }
+}

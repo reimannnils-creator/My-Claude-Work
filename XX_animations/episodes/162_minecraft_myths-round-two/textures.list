@@ -1,0 +1,11 @@
+# name     path (relative to assets/minecraft/textures)
+deepslate  block/deepslate.png
+porkchop   item/porkchop.png
+rotten     item/rotten_flesh.png
+wheat      item/wheat.png
+mbucket    item/milk_bucket.png
+gpick      item/golden_pickaxe.png
+dpick      item/diamond_pickaxe.png
+iore       block/iron_ore.png
+tnt        block/tnt_side.png
+font       font/ascii.png
