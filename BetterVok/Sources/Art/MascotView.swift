@@ -518,11 +518,11 @@ enum MascotMotion {
 }
 
 /// Ganzkörper-Pose aus einem anderen Blickwinkel (aus demselben 3D-Modell): Sprung, Flug, Lauf, Um-die-Ecke-Schauen.
-enum MascotPose: String, CaseIterable { case jump, fly, run, peek }
+enum MascotPoseKind: String, CaseIterable { case jump, fly, run, peek }
 
 @MainActor struct MascotPoseView: View {
     var kind: CharacterKind = .piks
-    var pose: MascotPose = .jump
+    var pose: MascotPoseKind = .jump
     var width: CGFloat = 160
 
     var body: some View {
