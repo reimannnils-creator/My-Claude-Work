@@ -21,6 +21,7 @@ struct WorldUnitGroup: Identifiable {
     var id: String { unit.id }
     var unit: CourseUnit
     var unitIndex: Int
+    var title: String
     var sectionTitle: String
     var sectionIndex: Int
     var themeIndex: Int
@@ -50,6 +51,8 @@ struct WorldUnitGroup: Identifiable {
     @State private var helperTalk: String? = nil
     @State private var helperMood: [String: MascotMood] = [:]
     @State private var didScroll = false
+    /// Kurzer Hinweis direkt an der Truhe (statt eines Toasts mitten im Banner).
+    @State private var chestHint: (id: String, text: String)? = nil
     /// Gerade erledigter Knoten (Referenz 7512): springt hoch, bekommt einen Glanzstrich, landet wieder.
     @State private var celebrateIndex: Int? = nil
     @State private var celebrateStart = Date.distantPast
@@ -58,6 +61,8 @@ struct WorldUnitGroup: Identifiable {
 
     static let pattern: [CGFloat] = [0, 45, 70, 45, 0, -45, -70, -45]
     static let rowH: CGFloat = 86
+    /// Zusätzlicher Platz über dem aktuellen Knoten für die START-Blase und den Ring (Knotenabstand dort ≈ 146 pt statt 86 pt).
+    static let hereExtra: CGFloat = 60
 
     private var groups: [WorldUnitGroup] {
         let secs = store.sections(of: course)
@@ -69,7 +74,9 @@ struct WorldUnitGroup: Identifiable {
             if out.last?.unitIndex != s.unitIndex {
                 let sec = secOf[s.unitIndex]
                 let theme = (WorldTheme.forCourseColor(course.color) + s.unitIndex) % n
-                out.append(WorldUnitGroup(unit: s.unit, unitIndex: s.unitIndex, sectionTitle: sec?.title ?? "", sectionIndex: (sec?.idx ?? 0) + 1,
+                out.append(WorldUnitGroup(unit: s.unit, unitIndex: s.unitIndex,
+                                          title: UnitTitle.shown(s.unit.title, index: s.unitIndex, latin: course.subj == "la"),
+                                          sectionTitle: sec?.title ?? "", sectionIndex: (sec?.idx ?? 0) + 1,
                                           themeIndex: theme, steps: []))
             }
             out[out.count - 1].steps.append(WorldStepItem(index: i, step: s))
@@ -97,7 +104,7 @@ struct WorldUnitGroup: Identifiable {
                                     ForEach(grp.steps) { item in
                                         row(item.step, index: item.index, grp: grp, width: width, amp: amp)
                                             .id(item.step.id)
-                                            .zIndex(popStepID == item.step.id ? 10 : 0)
+                                            .zIndex(popStepID == item.step.id || chestHint?.id == item.step.id ? 10 : 0)
                                     }
                                     Color.clear.frame(height: 40)
                                 } header: {
@@ -109,6 +116,11 @@ struct WorldUnitGroup: Identifiable {
                                     .padding(.top, 4)
                                     .padding(.bottom, 8)
                                     .background(Theme.paper)
+                                    .overlay(alignment: .bottom) {
+                                        // weicher Auslauf: der Weg wird unter dem Banner nicht mehr flach abgeschnitten
+                                        LinearGradient(colors: [Theme.paper, Theme.paper.opacity(0)], startPoint: .top, endPoint: .bottom)
+                                            .frame(height: 16).offset(y: 16).allowsHitTesting(false)
+                                    }
                                 }
                             }
                             addRow
@@ -193,19 +205,33 @@ struct WorldUnitGroup: Identifiable {
                                             removal: .scale(scale: 0.9, anchor: .top).combined(with: .opacity)))
             }
         }
-        .frame(width: width, height: Self.rowH)
+        .offset(y: isHere ? Self.hereExtra / 2 : 0)
+        .frame(width: width, height: isHere ? Self.rowH + Self.hereExtra : Self.rowH)
     }
 
     @ViewBuilder
     private func node(_ step: PathStep, isHere: Bool, theme: WorldTheme, celebrating: Bool = false) -> some View {
         if step.chest {
             let mode: ChestMode = step.open ? .open : (step.ready ? .ready : .off)
-            Button { popStepID = nil; onChest(step) } label: {
+            Button {
+                popStepID = nil
+                if step.open { hintChest(step.id, "Diese Truhe hast du schon geöffnet."); return }
+                if !step.ready { services.feedback.play(.wrong); hintChest(step.id, "Schaffe erst die Lektion davor."); return }
+                onChest(step)
+            } label: {
                 ChestView(rarity: step.rarity, mode: mode, width: 78, glow: step.ready && !step.open)
                     .frame(width: 84, height: 76)
                     .opacity(mode == .off ? 0.5 : 1)     // gesperrte Truhe als blasse Geister-Truhe (Referenz 7384)
             }
             .buttonStyle(PressableStyle(scale: 0.92))
+            .overlay(alignment: .top) {
+                if chestHint?.id == step.id, let h = chestHint {
+                    ChestHintBubble(text: h.text)
+                        .offset(y: -62)
+                        .transition(.scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
+                        .allowsHitTesting(false)
+                }
+            }
             .accessibilityLabel("\(step.rarity.title), \(step.unit.title), \(step.open ? "geöffnet" : (step.ready ? "bereit zum Öffnen" : "noch zu"))")
         } else {
             let look: NodeCoin.Look = step.test && (step.done || isHere) ? .gold : ((step.done || isHere) ? .unit : .locked)
@@ -265,7 +291,7 @@ struct WorldUnitGroup: Identifiable {
     @ViewBuilder
     private func helper(for step: PathStep, i: Int, x: CGFloat, grp: WorldUnitGroup, width: CGFloat) -> some View {
         let pos = grp.steps.firstIndex(where: { $0.index == i }) ?? 0
-        if pos == 1 && i != current && width > 330 {
+        if pos == helperPos(in: grp) && i != current && width > 330 {
             let kinds = CharacterKind.helpers(for: course.subj)
             let kind = kinds[grp.unitIndex % kinds.count]
             let side: CGFloat = x >= 0 ? -1 : 1
@@ -292,6 +318,12 @@ struct WorldUnitGroup: Identifiable {
             .accessibilityLabel(kind.title + (reached ? ", tippen für einen Tipp" : ", noch nicht erreicht"))
             .accessibilityAddTraits(.isButton)
         }
+    }
+
+    /// Zeile der Figur in der Einheit: die zweite; steht Piks dort oder daneben, zwei Zeilen unter Piks (kein Überlappen der Scheiben).
+    private func helperPos(in grp: WorldUnitGroup) -> Int {
+        guard let c = grp.steps.firstIndex(where: { $0.index == current }), abs(c - 1) <= 1 else { return 1 }
+        return c + 2 < grp.steps.count ? c + 2 : -1
     }
 
     private var addRow: some View {
@@ -321,6 +353,15 @@ struct WorldUnitGroup: Identifiable {
         }
         services.feedback.play(.select)
         withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { popStepID = popStepID == step.id ? nil : step.id }
+    }
+
+    private func hintChest(_ id: String, _ text: String) {
+        services.feedback.play(.tap)
+        withAnimation(.settle) { chestHint = (id, text) }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_400_000_000)
+            withAnimation(.settle) { if chestHint?.id == id { chestHint = nil } }
+        }
     }
 
     private func piksTapped() {
@@ -437,7 +478,18 @@ struct ChunkyIconStyle: ButtonStyle {
                 Ellipse().fill(Theme.swan).frame(width: width * 1.1, height: width * 0.36).offset(y: width * 0.12)
                 Group {
                     if statue {
-                        SVGView(name: "\(kind.artPrefix)-statue").frame(width: width, height: width)
+                        // noch nicht erreicht: kühles Flieder statt Grau, die Figur schläft (zzz)
+                        MascotView(kind: kind, mood: .sleep, width: width)
+                            .saturation(0.3)
+                            .colorMultiply(Color(hex: 0xC9C5F2))
+                            .opacity(0.94)
+                            .overlay(alignment: .topTrailing) {
+                                VStack(alignment: .leading, spacing: -4) {
+                                    Text("z").bvFont(13, .black).foregroundStyle(Color(hex: 0x9A94D8)).offset(x: 6)
+                                    Text("Z").bvFont(18, .black).foregroundStyle(Color(hex: 0x8A84CC))
+                                }
+                                .offset(x: 4, y: 4)
+                            }
                     } else {
                         MascotView(kind: kind, mood: mood, width: width, talking: talking)
                     }
@@ -502,7 +554,7 @@ struct SpeechBubbleShapeBG: View {
         HStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(label).bvFont(14, .black, relativeTo: .caption).foregroundStyle(.white.opacity(0.72)).tracking(0.8).lineLimit(1)
-                Text(group.unit.title).bvFont(19, .heavy, relativeTo: .title3).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
+                Text(group.title).bvFont(19, .heavy, relativeTo: .title3).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
             }
             .padding(.leading, 16).padding(.vertical, 12)
             Spacer(minLength: 8)
@@ -597,6 +649,27 @@ struct SpeechBubbleShapeBG: View {
     }
 }
 
+/// Kleine Blase über einer Truhe (weiß, Rand wie die START-Blase, Spitze nach unten).
+struct ChestHintBubble: View {
+    let text: String
+    var body: some View {
+        VStack(spacing: -2) {
+            Text(text)
+                .bvFont(14, .heavy, relativeTo: .footnote).foregroundStyle(Theme.ink)
+                .multilineTextAlignment(.center)
+                .frame(width: 150)
+                .padding(.horizontal, 12).padding(.vertical, 9)
+                .background(SpeechBubbleShapeBG())
+            ZStack(alignment: .top) {
+                Triangle().fill(Theme.swan).frame(width: 18, height: 10)
+                Triangle().fill(Theme.snow).frame(width: 13, height: 7)
+            }
+        }
+        .fixedSize()
+        .accessibilityHidden(true)
+    }
+}
+
 struct Triangle: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path()
@@ -628,7 +701,7 @@ struct Triangle: Shape {
         let btnFill: Color = boost ? Color(hex: 0xF5E4FF) : Color.white.mixed(with: theme.sc, by: 0.1)
         let btnLip: Color = boost ? Color(hex: 0xE1B4FF) : Color.white.mixed(with: theme.sc, by: 0.45)
         return VStack(alignment: .leading, spacing: 6) {
-            Text(step.unit.title).bvFont(19, .heavy, relativeTo: .title3).foregroundStyle(.white).lineLimit(2)
+            Text(UnitTitle.shown(step.unit.title, index: step.unitIndex, latin: store.currentCourse?.subj == "la")).bvFont(19, .heavy, relativeTo: .title3).foregroundStyle(.white).lineLimit(2)
             Text(sub).bvFont(15, .medium, relativeTo: .subheadline).foregroundStyle(.white.opacity(0.85))
             Button(action: onStart) {
                 HStack(spacing: 6) {

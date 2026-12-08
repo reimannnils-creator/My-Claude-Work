@@ -31,19 +31,20 @@ import SwiftUI
         HStack(spacing: 0) {
             leading
             if router.tab == .learn {
+                // Gleiche Lücken zwischen allen Werten, erster Wert links und letzter rechts bündig mit der Spalte (wie das Banner darunter).
                 Spacer(minLength: 6)
-                courseButton.frame(maxWidth: .infinity)
+                courseButton
+                Spacer(minLength: 6)
                 statButton("fire", icon: FlameTone.of(store).icon, value: store.streak, off: !store.learnedToday,
                            color: FlameTone.of(store).ink, label: "Serie: \(store.streak) Tage")
-                    .frame(maxWidth: .infinity)
+                Spacer(minLength: 6)
                 Button { router.push(.shop) } label: {
                     StatBadge(icon: "mushroom", value: Fmt.n(store.pilze), color: Theme.red, gray: false)
                 }
                 .buttonStyle(PressableStyle(scale: 0.94))
                 .accessibilityLabel("Pilze: \(store.pilze), Laden öffnen")
-                .frame(maxWidth: .infinity)
+                Spacer(minLength: 6)
                 statButton("heart", icon: "heart", value: store.hearts, off: store.hearts == 0, color: Theme.red, label: "Herzen: \(store.hearts)")
-                    .frame(maxWidth: .infinity)
             } else {
                 Spacer(minLength: 4)
                 HStack(spacing: 2) {

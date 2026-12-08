@@ -18,7 +18,7 @@ import SwiftUI
             return
         }
         let session = store.lessonForNode(unit: s.unit, node: s.k)
-        router.present(.lesson(LessonLaunch(session: session, title: s.unit.title, courseID: co.id, unitID: s.unit.id, node: s.k, mode: s.test ? .test : .lesson)))
+        router.present(.lesson(LessonLaunch(session: session, title: UnitTitle.shown(s.unit.title, index: s.unitIndex, latin: co.subj == "la"), courseID: co.id, unitID: s.unit.id, node: s.k, mode: s.test ? .test : .lesson)))
     }
 
     func startDue() {

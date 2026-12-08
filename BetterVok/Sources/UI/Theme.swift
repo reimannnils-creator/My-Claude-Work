@@ -404,7 +404,7 @@ struct WorldTheme {
                    bg: Theme.paper, path: Theme.swan, sun: Color(hex: 0xFFC800)),
         WorldTheme(sc: Color(hex: 0xCE82FF), scD: Color(hex: 0xA568CC), ink: Color(light: 0xA568CC, dark: 0xCE82FF),
                    bg: Theme.paper, path: Theme.swan, sun: Color(hex: 0xFFC800)),
-        WorldTheme(sc: Color(hex: 0x00CD9C), scD: Color(hex: 0x00A37D), ink: Color(light: 0x00A37D, dark: 0x00CD9C),
+        WorldTheme(sc: Color(hex: 0x00A07C), scD: Color(hex: 0x007F62), ink: Color(light: 0x00805F, dark: 0x00CD9C),   // dunkler als im Original: weiße Schrift auf dem Banner ≥ 3:1
                    bg: Theme.paper, path: Theme.swan, sun: Color(hex: 0xFFC800))
     ]
 

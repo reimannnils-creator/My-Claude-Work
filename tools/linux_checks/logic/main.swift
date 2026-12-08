@@ -394,6 +394,19 @@ func at(_ day: Int, _ hour: Int = 12, _ minute: Int = 0) -> Date {
     check(LessonSession.typedAnswer("na\u{00EF}ve", for: en) == "na\u{00EF}ve", "andere Sprachen behalten ï")
 }
 
+
+func runUnitTitles() {
+    print("21) Einheiten-Titel")
+    check(UnitTitle.shown("Wortschatz (1/3)", index: 0) == "Wortschatz \u{00B7} Teil 1", "(1/3) wird „· Teil 1“")
+    check(UnitTitle.shown("12 (2/3)", index: 4) == "Einheit 5 \u{00B7} Teil 2", "nackte Zahl + Teil → Einheit N · Teil n")
+    check(UnitTitle.shown("13", index: 12) == "Einheit 13", "nackte Zahl → Einheit N")
+    check(UnitTitle.shown("c\u{00FC}r\u{0103}re, c\u{0169}", index: 2, latin: true) == "Einheit 3", "Latein-Bruchstück → Einheit N")
+    check(UnitTitle.shown("Reisen & Unterwegs", index: 0) == "Reisen & Unterwegs", "saubere Titel bleiben")
+    check(UnitTitle.shown("\u{00DC}bungen mit \u{0103}", index: 0).hasPrefix("\u{00DC}bungen"), "deutsche Umlaute bleiben, fremde Akzente weg")
+    check(!UnitTitle.shown("Haus\u{200B}tier\u{FFFD}e \u{25A1}", index: 0).unicodeScalars.contains(where: { $0.value == 0xFFFD || $0.value == 0x25A1 || $0.value == 0x200B }), "keine komischen Zeichen")
+    check(UnitTitle.shown("Gr\u{00FC}ne Tiere im Wald und auf der Wiese und \u{00FC}berall sonst im Land", index: 0).count <= 40, "Titel auf 40 Zeichen gekürzt")
+}
+
 @MainActor func runMedals() {
     print("20) Monatsmedaillen")
     let s = AppStore(initialState: AppState(), persist: false)
@@ -412,5 +425,5 @@ func at(_ day: Int, _ hour: Int = 12, _ minute: Int = 0) -> Date {
     check(m[1].title == "November", "Monatsname deutsch")
 }
 
-MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); runStreakMagic(); runText(); runMedals(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
+MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); runStreakMagic(); runText(); runMedals(); runUnitTitles(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
 exit(fails == 0 ? 0 : 1)

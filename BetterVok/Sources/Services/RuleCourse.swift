@@ -141,7 +141,7 @@ enum RuleCourse {
             let parts = splitEvenly(s.cards)
             for (i, part) in parts.enumerated() {
                 var t = s.title
-                if parts.count > 1 { t = t.isEmpty ? "" : "\(t) (\(i + 1)/\(parts.count))" }
+                if parts.count > 1 { t = t.isEmpty ? "" : "\(t) · Teil \(i + 1)" }
                 result.append(CourseJSON.ParsedUnit(title: t, cards: part))
             }
         }

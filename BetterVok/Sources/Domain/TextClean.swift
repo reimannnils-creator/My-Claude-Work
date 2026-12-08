@@ -205,3 +205,55 @@ enum CardPrep {
         return x
     }
 }
+
+// ----------------------------------------------------------------------------
+
+/// Anzeigename einer Einheit: keine „(1/3)“, keine nackten Zahlen, keine Akzent-Reste, keine Bruchstücke aus der Vokabelliste.
+/// Reine Logik, läuft auch unter Linux.
+enum UnitTitle {
+
+    /// Nummer des Teils aus „Titel (2/3)“, sonst nil.
+    static func part(of raw: String) -> Int? {
+        guard let r = raw.range(of: "\\(\\s*(\\d+)\\s*/\\s*(\\d+)\\s*\\)\\s*$", options: .regularExpression) else { return nil }
+        let inner = raw[r].filter { $0.isNumber || $0 == "/" }
+        return Int(inner.split(separator: "/").first ?? "")
+    }
+
+    /// Nur deutsche Umlaute behalten, alle anderen Akzente auf den Grundbuchstaben zurückführen.
+    static func foldAccents(_ s: String) -> String {
+        var out = String.UnicodeScalarView()
+        var base: Unicode.Scalar? = nil
+        for u in s.decomposedStringWithCanonicalMapping.unicodeScalars {
+            if u.value >= 0x0300 && u.value <= 0x036F {
+                if u.value == 0x0308, let b = base, "aouAOU".unicodeScalars.contains(b) { out.append(u) }
+                continue
+            }
+            out.append(u)
+            base = u
+        }
+        return String(out).precomposedStringWithCanonicalMapping
+    }
+
+    private static let keepPunct: Set<Character> = [" ", "&", "'", ",", ".", ":", "-", "·", "/", "!", "?", "+", "(", ")"]
+
+    static func shown(_ raw: String, index: Int, latin: Bool = false) -> String {
+        let part = UnitTitle.part(of: TextClean.display(raw))
+        var t = TextClean.display(raw)
+        if let r = t.range(of: "\\(\\s*\\d+\\s*/\\s*\\d+\\s*\\)\\s*$", options: .regularExpression) { t.removeSubrange(r) }
+        t = latin ? LatinText.plain(t) : foldAccents(t)
+        t = String(t.filter { $0.isLetter || $0.isNumber || keepPunct.contains($0) })
+        t = t.components(separatedBy: .whitespaces).filter { !$0.isEmpty }.joined(separator: " ")
+        t = t.trimmingCharacters(in: CharacterSet(charactersIn: " ,;:-·/"))
+        let letters = t.filter { $0.isLetter }.count
+        let words = t.split(separator: " ").map(String.init)
+        let fragment = t.contains(",") && words.contains(where: { $0.filter { $0.isLetter }.count <= 2 })
+        if letters < 3 || fragment { t = "Einheit \(index + 1)" }
+        if t.count > 40 {
+            var cut = String(t.prefix(40))
+            if let sp = cut.lastIndex(of: " "), cut.distance(from: cut.startIndex, to: sp) > 16 { cut = String(cut[cut.startIndex..<sp]) }
+            t = cut.trimmingCharacters(in: CharacterSet(charactersIn: " ,;:-·/"))
+        }
+        if let n = part { t += " · Teil \(n)" }
+        return t
+    }
+}
