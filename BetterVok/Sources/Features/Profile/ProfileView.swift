@@ -21,6 +21,7 @@ import SwiftUI
                     WeekBarsView(bars: store.weekBars(), goal: store.profile.goal)
                         .padding(14).frame(maxWidth: .infinity).bvCard()
                 }
+                section("Monatsmedaillen") { MonthMedalsRow() }
                 coursesSection
                 section("XP-Münzen") { coinsSection }
                 section("Lernbegleiter") { cast }

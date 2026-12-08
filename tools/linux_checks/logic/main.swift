@@ -394,5 +394,23 @@ func at(_ day: Int, _ hour: Int = 12, _ minute: Int = 0) -> Date {
     check(LessonSession.typedAnswer("na\u{00EF}ve", for: en) == "na\u{00EF}ve", "andere Sprachen behalten ï")
 }
 
-MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); runStreakMagic(); runText(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
+@MainActor func runMedals() {
+    print("20) Monatsmedaillen")
+    let s = AppStore(initialState: AppState(), persist: false)
+    var comps = DateComponents(); comps.year = 2026; comps.month = 12; comps.day = 20; comps.hour = 12
+    let cal = CalendarKeys.cal
+    let dec20 = cal.date(from: comps)!
+    // November: 16 Lerntage (1.–16.), Dezember: 5 Lerntage (1.–5.)
+    for d in 1...16 { var c = DateComponents(); c.year = 2026; c.month = 11; c.day = d; c.hour = 12; let dd = cal.date(from: c)!; s.now = { dd }; _ = s.addXp(10) }
+    for d in 1...5 { var c = DateComponents(); c.year = 2026; c.month = 12; c.day = d; c.hour = 12; let dd = cal.date(from: c)!; s.now = { dd }; _ = s.addXp(10) }
+    s.now = { dec20 }
+    let m = s.monthMedals(count: 3)
+    check(m.count == 3 && m[0].id == "2026-12" && m[0].current && m[1].id == "2026-11" && m[2].id == "2026-10", "drei Monate, der laufende zuerst")
+    check(m[0].days == 5 && !m[0].earned, "Dezember: 5 Lerntage, noch keine Medaille")
+    check(m[1].days == 16 && m[1].earned, "November: 16 Lerntage, Medaille erreicht")
+    check(m[2].days == 0 && !m[2].earned, "Oktober: leer")
+    check(m[1].title == "November", "Monatsname deutsch")
+}
+
+MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); runStreakMagic(); runText(); runMedals(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
 exit(fails == 0 ? 0 : 1)
