@@ -401,5 +401,7 @@ Seiten zeigbar, viele Ausdrücke und Animationen), aber mit unseren 10 Tieren, i
    `python3 -I tools/art/make_rig_swift.py BetterVok/Sources/Art/MascotRig.swift`.
    Betrachter zum Anfassen (eine Offline-HTML, alle Winkel inkl. von oben/unten, alle Ausdrücke animiert):
    `python3 -I tools/preview/figuren_viewer.py OUT figuren.html`. Übersichten: `docs/v6_bilder/figuren_v9_*.png`.
+5b. **Einbau (08.12.):** `PiksQuerView` (Igel quer, zwei Schrittbilder + Wippen) läuft im „Willkommen zurück“-Bildschirm von links ins Bild,
+   bremst ab und winkt (Stimmung `wave`). Perfekte Lektion: Piks zeigt jetzt `proud` statt `cheer`. `MascotPoseView` ist vorbereitet, noch nicht eingebaut.
 6. **Grenzen:** Ansichten von oben/unten gibt es nur im Betrachter (nicht in der App, spart ca. 12 MB). Zwischen zwei Rundum-Bildern
    wird nicht überblendet (15°-Schritte). Die bewegten Ausdrücke gibt es nur von vorn; gedreht steht die Figur still.

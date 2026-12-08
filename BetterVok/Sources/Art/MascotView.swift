@@ -532,6 +532,27 @@ enum MascotPose: String, CaseIterable { case jump, fly, run, peek }
     }
 }
 
+/// Piks als Igel quer auf vier Füßen (von der Seite, Blick nach rechts; `faceLeft` spiegelt). Beim Gehen wechseln zwei Schrittbilder
+/// im Viertelsekundentakt, dazu wippt der Körper leicht. Dateien: piks-quer-rechts / -laufen (tools/art/piks_quer.py).
+@MainActor struct PiksQuerView: View {
+    var walking: Bool = false
+    var faceLeft: Bool = false
+    var width: CGFloat = 200
+
+    var body: some View {
+        TimelineView(.animation(paused: !walking)) { ctx in
+            let t = ctx.date.timeIntervalSinceReferenceDate
+            let step = walking && Int(t * 4) % 2 == 0
+            let bob = walking ? CGFloat(sin(t * 8 * Double.pi)) * width * 0.008 : 0
+            SVGView(name: step ? "piks-quer-laufen" : "piks-quer-rechts")
+                .frame(width: width, height: width * 300 / 420)
+                .scaleEffect(x: faceLeft ? -1 : 1, y: 1)
+                .offset(y: -abs(bob))
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 /// Drehteller: Die Figur lebt wie gewohnt (MascotView), solange sie nach vorn schaut. Mit dem Finger zur Seite ziehen dreht sie
 /// (läuft nach dem Loslassen aus und rastet auf 15° ein); ändert sich `spin`, dreht sie sich einmal um sich selbst.
 @MainActor struct MascotTurntable: View {

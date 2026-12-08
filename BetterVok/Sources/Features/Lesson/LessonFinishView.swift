@@ -63,7 +63,7 @@ import SwiftUI
                     // Piks feiert mit der Fach-Figur (Latein → Prof. Fuchs, Englisch → Otti …)
                     let buddy = CharacterKind.forSubject(store.course(id: launch.courseID ?? "")?.subj ?? "")
                     HStack(alignment: .bottom, spacing: -10) {
-                        MascotView(kind: .piks, mood: result.perfect ? .cheer : .happy, width: 190)
+                        MascotView(kind: .piks, mood: result.perfect ? .proud : .happy, width: 190)
                             .scaleEffect(pop || reduceMotion ? 1 : 0.7)
                             .opacity(pop || reduceMotion ? 1 : 0)
                         if buddy != .piks {

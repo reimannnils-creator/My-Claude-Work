@@ -27,9 +27,7 @@ import SwiftUI
             Theme.paper.ignoresSafeArea()
             VStack(spacing: Space.m) {
                 Spacer()
-                MascotView(kind: .piks, mood: .sad, width: 190)
-                    .scaleEffect(shown || reduceMotion ? 1 : 0.85)
-                    .opacity(shown || reduceMotion ? 1 : 0)
+                ComebackArrival(reduceMotion: reduceMotion)
                 Text("Schön, dass du wieder da bist").bvDisplay(30, relativeTo: .largeTitle).foregroundStyle(Theme.ink)
                     .multilineTextAlignment(.center)
                 Text(message).bvFont(17, .bold).foregroundStyle(Theme.wolf).multilineTextAlignment(.center).frame(maxWidth: 440)
@@ -52,6 +50,39 @@ import SwiftUI
         .onAppear {
             store.markComebackShown()
             withAnimation(.settle) { shown = true }
+        }
+    }
+}
+
+
+/// Piks kommt von links ins Bild gelaufen (quer auf vier Füßen), bremst ab und winkt dann (MascotView, Stimmung „wave“).
+@MainActor private struct ComebackArrival: View {
+    let reduceMotion: Bool
+    @State private var start = Date()
+    @State private var arrived = false
+
+    var body: some View {
+        TimelineView(.animation(paused: reduceMotion || arrived)) { ctx in
+            let t = reduceMotion ? 9 : ctx.date.timeIntervalSince(start)
+            let walk = Motion.easeOutCubic(t / 1.6)
+            let swap = Motion.window(t, 1.45, 1.75)
+            ZStack(alignment: .bottom) {
+                if swap < 1 {
+                    PiksQuerView(walking: t < 1.5, width: 210)
+                        .offset(x: CGFloat(-1 + walk) * 300)
+                        .opacity(1 - swap)
+                }
+                if swap > 0 {
+                    MascotView(kind: .piks, mood: .wave, width: 190)
+                        .opacity(swap)
+                }
+            }
+            .frame(height: 190)
+        }
+        .task {
+            guard !reduceMotion else { arrived = true; return }
+            try? await Task.sleep(nanoseconds: 1_900_000_000)
+            arrived = true
         }
     }
 }
