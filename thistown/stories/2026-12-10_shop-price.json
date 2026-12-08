@@ -1,0 +1,226 @@
+{
+ "id": "2026-12-10_shop-price",
+ "topic": "town-rule: prices in the shop change with your mood",
+ "title": "In This Town, Everything In The Shop Costs Less If You Laugh",
+ "description": "In This Town, everything in the shop costs less if you laugh. I tried to fake it. Comment A (laugh) or B (pay)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 120,
+  "level": 0.23
+ },
+ "world": {
+  "location": "shop_inside",
+  "time": "day",
+  "weather": "clear",
+  "seed": 130
+ },
+ "hook_text": "IN THIS TOWN...\nLAUGHING MAKES IT FREE",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "smirk",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -3,
+    -1.2
+   ],
+   "yaw": 0.3
+  },
+  "clerk": {
+   "preset": "mia",
+   "name": "clerk",
+   "face": "neutral",
+   "at": [
+    3,
+    -6.4
+   ],
+   "yaw": 0
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, everything in the shop costs less if you laugh.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I tried a fake laugh. Ha. Ha. Ha. The clerk didn't move.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "clerk"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "laugh",
+     "dur": 1.4
+    },
+    {
+     "who": "clerk",
+     "at": 0.3,
+     "face": "neutral"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "record_scratch",
+     "at": 1.0
+    }
+   ]
+  },
+  {
+   "say": "The price went up. Fake laughs cost extra.",
+   "shot": {
+    "cam": "close",
+    "on": "clerk",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "clerk",
+     "at": 0.3,
+     "face": "smirk"
+    },
+    {
+     "who": "clerk",
+     "at": 0.4,
+     "anim": "shrug",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "fail",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "Then I remembered a joke. A real one. I laughed so hard I cried.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "clerk"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "laugh",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "Everything was free. The clerk even gave me a bag. Laughing.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "cheer",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ]
+  },
+  {
+   "say": "Would you rather laugh or pay? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: laugh   B: pay"
+  }
+ ]
+}

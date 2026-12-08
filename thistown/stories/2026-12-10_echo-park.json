@@ -1,0 +1,231 @@
+{
+ "id": "2026-12-10_echo-park",
+ "topic": "town-rule: echoes answer with the truth",
+ "title": "In This Town, The Park Echo Answers With The Truth",
+ "description": "In This Town, the echo in the park answers with the truth. I asked it one question. Comment A (yes) or B (no way)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 114,
+  "level": 0.23
+ },
+ "world": {
+  "location": "park",
+  "time": "sunset",
+  "weather": "clear",
+  "seed": 124
+ },
+ "hook_text": "IN THIS TOWN...\nTHE ECHO TELLS THE TRUTH",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.8,
+    3
+   ],
+   "yaw": 0.3
+  },
+  "mia": {
+   "preset": "mia",
+   "name": "mia",
+   "face": "smile",
+   "at": [
+    2.8,
+    3
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, the echo in the park answers with the truth.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I shouted: am I good at singing? The echo said: no.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "mia"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "talk",
+     "dur": 1.4
+    },
+    {
+     "who": "me",
+     "at": 0.9,
+     "face": "shock"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 0.9
+    }
+   ]
+  },
+  {
+   "say": "Mia tried. She shouted: does he like me? The echo said: yes.",
+   "shot": {
+    "cam": "close",
+    "on": "mia",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "mia",
+     "at": 0.2,
+     "anim": "talk",
+     "dur": 1.4
+    },
+    {
+     "who": "mia",
+     "at": 0.9,
+     "face": "surprised"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.9
+    }
+   ]
+  },
+  {
+   "say": "She blushed. I blushed. The echo said: awkward.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "mia"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "mia",
+     "at": 0.3,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "cower",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "We ran home. The echo kept laughing. For an hour.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "facepalm"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "facepalm",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "Would you ask the echo something? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: yes   B: no way"
+  }
+ ]
+}

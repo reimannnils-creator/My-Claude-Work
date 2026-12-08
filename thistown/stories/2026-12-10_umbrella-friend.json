@@ -1,0 +1,226 @@
+{
+ "id": "2026-12-10_umbrella-friend",
+ "topic": "town-rule: an umbrella follows you only if you share it",
+ "title": "In This Town, Your Umbrella Only Follows You If You Share It",
+ "description": "In This Town, your umbrella only follows you if you share it. Mine followed Ben all day. Comment A (share) or B (keep)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "lofi",
+  "seed": 111,
+  "level": 0.23
+ },
+ "world": {
+  "location": "street",
+  "time": "day",
+  "weather": "clear",
+  "seed": 121
+ },
+ "hook_text": "IN THIS TOWN...\nUMBRELLAS CHOOSE SIDES",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "sad",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.6,
+    -7.4
+   ],
+   "yaw": 0.3
+  },
+  "ben": {
+   "preset": "ben",
+   "name": "ben",
+   "face": "smirk",
+   "at": [
+    3.2,
+    -7.4
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, your umbrella only follows you if you share it.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "It started raining. My umbrella floated over to Ben. Rude.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "shock"
+    },
+    {
+     "who": "ben",
+     "at": 0.4,
+     "anim": "cheer",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "whoosh",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "I got soaked. Ben stayed dry. He said: nice weather.",
+   "shot": {
+    "cam": "close",
+    "on": "ben",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "ben",
+     "at": 0.3,
+     "anim": "talk",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.9
+    }
+   ]
+  },
+  {
+   "say": "Then he felt bad. He shared it. The umbrella got bigger.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.3,
+     "anim": "wave",
+     "dur": 1.2
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "smile"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "sparkle",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "Now we walk everywhere together. Under one big umbrella.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "laugh",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ]
+  },
+  {
+   "say": "Share your umbrella or keep it? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: share   B: keep"
+  }
+ ]
+}

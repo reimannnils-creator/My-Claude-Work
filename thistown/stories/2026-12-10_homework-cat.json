@@ -1,0 +1,226 @@
+{
+ "id": "2026-12-10_homework-cat",
+ "topic": "town-rule: pets do your homework if you feed them",
+ "title": "In This Town, Your Cat Does Your Homework If You Feed It On Time",
+ "description": "In This Town, your cat does your homework if you feed it on time. I was ten minutes late. Comment A (yes) or B (no)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "lofi",
+  "seed": 117,
+  "level": 0.23
+ },
+ "world": {
+  "location": "bedroom",
+  "time": "night",
+  "weather": "clear",
+  "seed": 127
+ },
+ "hook_text": "IN THIS TOWN...\nCATS DO HOMEWORK",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "worried",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.2,
+    1.2
+   ],
+   "yaw": 0.3
+  },
+  "kid": {
+   "preset": "kid",
+   "name": "kid",
+   "face": "smirk",
+   "at": [
+    3,
+    1.2
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, your cat does your homework if you feed it on time.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I fed him ten minutes late. He stared at me. Judging.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "kid"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "worried"
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "cower",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 0.6
+    }
+   ]
+  },
+  {
+   "say": "He did my homework. Every answer was: meow.",
+   "shot": {
+    "cam": "close",
+    "on": "kid",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "kid",
+     "at": 0.3,
+     "anim": "talk",
+     "dur": 1.4
+    },
+    {
+     "who": "kid",
+     "at": 0.3,
+     "face": "grin"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.9
+    }
+   ]
+  },
+  {
+   "say": "The teacher gave me an A. For creativity. I'm not sure why.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "kid"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "cheer",
+     "dur": 1.4
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "shock"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "Now I feed him early. Every day. With fancy treats.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "thumbs",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "Would you trust a cat with your homework? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: yes   B: no"
+  }
+ ]
+}
