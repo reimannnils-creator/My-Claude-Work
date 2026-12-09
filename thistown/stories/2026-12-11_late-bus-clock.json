@@ -1,0 +1,237 @@
+{
+ "id": "2026-12-11_late-bus-clock",
+ "topic": "town-rule: the clock gives you ten extra minutes if you ask nicely",
+ "title": "In This Town, Every Clock Gives You Ten Extra Minutes If You Ask Nicely",
+ "description": "In This Town, every clock gives you ten extra minutes if you ask nicely. I was very late for school. Comment A (sleep) or B (snack)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 126,
+  "level": 0.23
+ },
+ "world": {
+  "location": "street",
+  "time": "day",
+  "weather": "clear",
+  "seed": 136
+ },
+ "hook_text": "IN THIS TOWN...\nCLOCKS GIVE YOU TIME",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "scared",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.6,
+    -7.4
+   ],
+   "yaw": 0.3
+  },
+  "dan": {
+   "preset": "cop",
+   "name": "dan",
+   "face": "neutral",
+   "at": [
+    3.2,
+    -7.4
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, every clock gives you ten extra minutes if you ask nicely.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I was late. Super late. I yelled at the town clock: give me time!",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "dan"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "scared",
+     "dur": 1.4
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "angry"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 0.9
+    }
+   ]
+  },
+  {
+   "say": "Nothing. The officer shook his head. He said: try please.",
+   "shot": {
+    "cam": "close",
+    "on": "dan",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "dan",
+     "at": 0.3,
+     "anim": "talk",
+     "dur": 1.4
+    },
+    {
+     "who": "dan",
+     "at": 0.3,
+     "face": "smirk"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "record_scratch",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "I said: please, dear clock. It went ding. Ten extra minutes.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "dan"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "bow",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "sparkle",
+     "at": 0.5
+    },
+    {
+     "name": "ding",
+     "at": 0.7
+    }
+   ],
+   "fx": [
+    {
+     "name": "flash",
+     "at": 0.5,
+     "dur": 0.3
+    }
+   ]
+  },
+  {
+   "say": "I made it to class. Early. The teacher fainted.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "cheer",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "What would you do with ten extra minutes? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: sleep   B: snack"
+  }
+ ]
+}

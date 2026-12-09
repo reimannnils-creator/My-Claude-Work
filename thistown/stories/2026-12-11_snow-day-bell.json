@@ -1,0 +1,227 @@
+{
+ "id": "2026-12-11_snow-day-bell",
+ "topic": "town-rule: the school bell rings snow days when the town is happy",
+ "title": "In This Town, School Is Cancelled Whenever The Whole Town Is Happy",
+ "description": "In This Town, school is cancelled whenever the whole town is happy at the same time. We tried everything. Comment A (snow) or B (sun)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 132,
+  "level": 0.23
+ },
+ "world": {
+  "location": "classroom",
+  "time": "day",
+  "weather": "clear",
+  "seed": 142
+ },
+ "hook_text": "IN THIS TOWN...\nHAPPY TOWN = NO SCHOOL",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.4,
+    -3.2
+   ],
+   "yaw": 0.2
+  },
+  "teacher": {
+   "preset": "teacher",
+   "name": "teacher",
+   "face": "neutral",
+   "at": [
+    2.8,
+    -3.6
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, school is cancelled whenever the whole town is happy at once.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "So we organized it. Everybody smiled. Everybody danced.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "teacher"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "dance",
+     "dur": 1.8
+    },
+    {
+     "who": "teacher",
+     "at": 0.3,
+     "face": "neutral"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "Almost there. Then Mr. Grumble sneezed. Meter dropped.",
+   "shot": {
+    "cam": "close",
+    "on": "teacher",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "teacher",
+     "at": 0.4,
+     "face": "angry"
+    },
+    {
+     "who": "teacher",
+     "at": 0.4,
+     "anim": "talk",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "fail",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "We gave him a cookie. He smiled. For one second.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "teacher"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "teacher",
+     "at": 0.5,
+     "face": "smile"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "anim": "cheer",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.6
+    }
+   ]
+  },
+  {
+   "say": "The bell rang. School cancelled. Mr. Grumble went home. Smiling.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "laugh",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ]
+  },
+  {
+   "say": "Snow day or sunny day? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: snow   B: sun"
+  }
+ ]
+}

@@ -1,0 +1,231 @@
+{
+ "id": "2026-12-11_toast-jump",
+ "topic": "town-rule: toast only pops up if you say good morning",
+ "title": "In This Town, Your Toaster Only Works If You Say Good Morning",
+ "description": "In This Town, your toaster only works if you say good morning. I'm not a morning person. Comment A (toast) or B (cereal)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 123,
+  "level": 0.23
+ },
+ "world": {
+  "location": "kitchen",
+  "time": "day",
+  "weather": "clear",
+  "seed": 133
+ },
+ "hook_text": "IN THIS TOWN...\nTOASTERS WANT MANNERS",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "angry",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.2,
+    -3.4
+   ],
+   "yaw": 0.3
+  },
+  "grandpa": {
+   "preset": "grandpa",
+   "name": "grandpa",
+   "face": "smile",
+   "at": [
+    2.8,
+    -3.4
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, your toaster only works if you say good morning.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I grumbled: morning. Nothing happened. The toaster stared at me.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "grandpa"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "angry"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "anim": "shrug",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "Grandpa said it sweetly. Toast flew out. Perfect. Golden.",
+   "shot": {
+    "cam": "close",
+    "on": "grandpa",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "grandpa",
+     "at": 0.4,
+     "anim": "cheer",
+     "dur": 1.4
+    },
+    {
+     "who": "grandpa",
+     "at": 0.3,
+     "face": "grin"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "pop",
+     "at": 0.5
+    },
+    {
+     "name": "success",
+     "at": 0.7
+    }
+   ]
+  },
+  {
+   "say": "I tried again. With a smile. The toaster gave me a thumbs up.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "grandpa"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "anim": "thumbs",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.6
+    }
+   ]
+  },
+  {
+   "say": "Now I'm the nicest guy in the morning. Because of toast.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "laugh",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.6
+    }
+   ]
+  },
+  {
+   "say": "Toast or cereal in this town? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: toast   B: cereal"
+  }
+ ]
+}

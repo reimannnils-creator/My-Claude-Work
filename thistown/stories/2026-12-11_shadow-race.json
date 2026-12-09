@@ -1,0 +1,226 @@
+{
+ "id": "2026-12-11_shadow-race",
+ "topic": "town-rule: your shadow races you home",
+ "title": "In This Town, Your Shadow Races You Home Every Night",
+ "description": "In This Town, your shadow races you home every night. Mine always wins. Comment A (yes) or B (no)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 129,
+  "level": 0.23
+ },
+ "world": {
+  "location": "park",
+  "time": "sunset",
+  "weather": "clear",
+  "seed": 139
+ },
+ "hook_text": "IN THIS TOWN...\nYOUR SHADOW RACES YOU",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.8,
+    3
+   ],
+   "yaw": 0.3
+  },
+  "mia": {
+   "preset": "mia",
+   "name": "mia",
+   "face": "smile",
+   "at": [
+    2.8,
+    3
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, your shadow races you home every night.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "Mine always wins. He doesn't even get tired. Show-off.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "mia"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "run",
+     "dur": 1.6
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "worried"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "whoosh",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "Mia's shadow is slower. Because she keeps stopping for snacks.",
+   "shot": {
+    "cam": "close",
+    "on": "mia",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "mia",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "mia",
+     "at": 0.4,
+     "anim": "shrug",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "Tonight I trained. Stretching. Running. Jumping. My shadow laughed.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "mia"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "jump",
+     "dur": 1.4
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "angry"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 0.9
+    }
+   ]
+  },
+  {
+   "say": "I lost again. By one second. Next time, I'm taking a shortcut.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "thumbs",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "Would you race your shadow? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: yes   B: no"
+  }
+ ]
+}
