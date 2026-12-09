@@ -93,6 +93,7 @@ enum Cover: Identifiable {
     case roleplay(String?)              // v3: Rollenspiel (Thema oder Auswahl)
     case leaguePromotion(LeagueResult)
     case share
+    case accuracy(Int, Int)             // Erfolgsquote nach der Lektion: Prozent, geübte Wörter
 
     var id: String {
         switch self {
@@ -110,6 +111,7 @@ enum Cover: Identifiable {
         case .roleplay(let t): return "roleplay-\(t ?? "")"
         case .leaguePromotion(let r): return "league-\(r.from)-\(r.to)-\(r.rank)"
         case .share: return "share"
+        case .accuracy(let p, let w): return "accuracy-\(p)-\(w)"
         }
     }
 }

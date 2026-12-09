@@ -41,6 +41,11 @@ MOODS = {
     'wink':  dict(eyes='wink', mouth='grin', arms=((14, 0), (126, 16)), tilt=-5),
     'shy':   dict(eyes='open', cut='happy', look=(-5, -3), mouth='smile', arms=((-26, 62), (-26, 62)), tilt=7),
     'wave':  dict(eyes='open', mouth='open', arms=((14, 0), (140, 12)), tilt=-3),
+    # v10 (Ausschnitte 7664–7702): kecker Blick, Staunen mit Händen an den Wangen, Schaumfinger-Jubel, Gold-Figur mit weit offenen Armen
+    'smug':  dict(eyes='open', cut='smug', look=(6, 1), mouth='smirk', arms=((58, 0), (98, 0)), tilt=-9),
+    'awe':   dict(eyes='open', pupil=1.1, look=(0, 3), mouth='owide', arms=((-10, 120), (-10, 120))),
+    'foam':  dict(eyes='open', look=(7, -5), mouth='open', arms=((26, 0), (154, 6)), tilt=-7, tuck=1, prop='foam'),
+    'glow':  dict(eyes='open', pupil=0.8, look=(0, 2), mouth='o', arms=((62, 0), (62, 0)), sparkle=1),
 }
 # Posen für Standbilder aus anderen Winkeln: lean = Drehung der ganzen Figur (rx, ry, rz), feet = Füße angezogen
 POSES = {
@@ -135,6 +140,12 @@ def mouth_decals(S, m, cx, cy, w, color_line, talk=True, front=front):
                   Decal('mo', TONGUE, front(I(ellipse(cx, cy - w * 0.52, w * 0.34, w * 0.26), ellipse(cx, cy - w * 0.10, w * 0.50, w * 0.50), half(0, -1, -(cy + w * 0.12)))))]
     if kind == 'smile':
         D.append(Decal('mo', color_line, front(arc(cx, cy + w * 0.55, w * 0.78, 232, 308, t))))
+    elif kind == 'smirk':          # schiefes Grinsen: Bogen nach rechts gekippt, kleine Zungenspitze am Ende
+        D.append(Decal('mo', color_line, front(arc(cx + w * 0.12, cy + w * 0.5, w * 0.78, 246, 330, t))))
+        D.append(Decal('mo', TONGUE, front(ellipse(cx + w * 0.44, cy - w * 0.06, w * 0.17, w * 0.12, -30))))
+    elif kind == 'owide':          # weit offener Mund (Staunen): hoher Oval mit Zunge
+        D.append(Decal('mo', MOUTH, front(ellipse(cx, cy - w * 0.12, w * 0.34, w * 0.44))))
+        D.append(Decal('mo', TONGUE, front(I(ellipse(cx, cy - w * 0.42, w * 0.24, w * 0.2), ellipse(cx, cy - w * 0.12, w * 0.34, w * 0.44)))))
     elif kind == 'frown':
         D.append(Decal('mo', color_line, front(arc(cx, cy - w * 0.95, w * 0.78, 58, 122, t))))
     elif kind == 'flat':
@@ -146,7 +157,7 @@ def mouth_decals(S, m, cx, cy, w, color_line, talk=True, front=front):
     elif kind == 'grin':
         D.append(Decal('mo', MOUTH, front(I(ellipse(cx, cy + w * 0.02, w * 0.62, w * 0.56), half(0, -1, -(cy + w * 0.14))))))
         D.append(Decal('mo', TONGUE, front(I(ellipse(cx, cy - w * 0.50, w * 0.40, w * 0.26), ellipse(cx, cy + w * 0.02, w * 0.62, w * 0.56), half(0, -1, -(cy + w * 0.14))))))
-    if talk and kind in ('smile', 'frown', 'flat'):
+    if talk and kind in ('smile', 'frown', 'flat', 'smirk'):
         for d in op():
             d.cls = 'mo-talk'
             D.append(d)
@@ -524,6 +535,8 @@ def fx_svg(mood, M, S):
         out = [F(_heart(ax, ay + 4, 9), PINK), F(_heart(bx + 2, by - 2, 6.5), PINK), F(_heart(ax + 8, ay + 40, 5), PINK)]
     elif mood == 'wow':
         out = [F(_star(ax, ay + 6, 8), FXBLUE), F(_star(bx, by + 8, 6), FXBLUE)]
+    elif mood == 'glow':
+        out = [F(_star(ax + 4, ay - 4, 11), '#FFFFFE'), F(_star(bx - 4, by + 40, 12), '#FFFFFE'), F(_star(ax + 8, ay + 88, 9), '#FFFFFE')]
     return '<g class="fx">' + ''.join(out) + '</g>' if out else ''
 
 

@@ -21,6 +21,8 @@ import SwiftUI
     @State private var questGrow = false
     /// Knöpfe erst nach der Einfall-Animation bedienbar (Einzelbild 40: erst gedimmt, dann volle Deckkraft).
     @State private var buttonsReady = false
+    /// „Lektion fertig“-Bild vor den Ergebnis-Karten (Referenz 7688).
+    @State private var splash = false
 
     private var accuracy: Int {
         return result.total > 0 ? Int((Double(result.correct) / Double(result.total) * 100).rounded()) : 0
@@ -203,6 +205,11 @@ import SwiftUI
                     .transition(.opacity)
                     .zIndex(20)
             }
+            if splash {
+                LessonDoneSplash()
+                    .transition(.opacity)
+                    .zIndex(30)
+            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             HStack(spacing: 16) {
@@ -221,36 +228,53 @@ import SwiftUI
                 }
                 .ignoresSafeArea(edges: .bottom)
             )
+            .opacity(splash ? 0 : 1)
         }
         .sheet(item: $sharePayload) { p in ShareCardSheet(payload: p) }
         .onAppear {
-            if !shown {
-                shown = true
-                services.feedback.play(result.perfect ? .levelUp : .win)
+            guard !shown else { return }
+            shown = true
+            // Erst das Jubelbild (Referenz 7688), danach fallen die Ergebnis-Karten ein. Fehlerfrei hat sein eigenes Band, Sprint und
+            // „Bewegung reduzieren“ überspringen das Bild.
+            if !result.perfect && !reduceMotion && launch.mode != .focus {
+                splash = true
+                services.feedback.play(.win)
                 Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: result.perfect && !reduceMotion && launch.mode != .focus ? 3_200_000_000 : 1_300_000_000)
-                    buttonsReady = true
+                    try? await Task.sleep(nanoseconds: 1_900_000_000)
+                    withAnimation(.easeOut(duration: 0.3)) { splash = false }
+                    begin(silent: true)
                 }
-                if result.perfect && !reduceMotion && launch.mode != .focus {
-                    // Fehlerfrei: erst das Band mit Piks quer durchs Bild, dann der Abschluss
-                    swoosh = true
-                    Task { @MainActor in
-                        try? await Task.sleep(nanoseconds: 1_900_000_000)
-                        withAnimation(.easeOut(duration: 0.35)) { swoosh = false }
-                        confetti += 1
-                        withAnimation(.settle) { pop = true }
-                    }
-                    return
-                }
+            } else {
+                begin(silent: false)
+            }
+        }
+    }
+
+    /// Start der Ergebnis-Folge (Ton, Konfetti, Karten).
+    private func begin(silent: Bool) {
+        if !silent { services.feedback.play(result.perfect ? .levelUp : .win) }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: result.perfect && !reduceMotion && launch.mode != .focus ? 3_200_000_000 : 1_300_000_000)
+            buttonsReady = true
+        }
+        if result.perfect && !reduceMotion && launch.mode != .focus {
+            // Fehlerfrei: erst das Band mit Piks quer durchs Bild, dann der Abschluss
+            swoosh = true
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 1_900_000_000)
+                withAnimation(.easeOut(duration: 0.35)) { swoosh = false }
                 confetti += 1
                 withAnimation(.settle) { pop = true }
-                // Fehlerfrei bekommt eine zweite Welle: große Momente dürfen groß sein.
-                if result.perfect && !reduceMotion {
-                    Task { @MainActor in
-                        try? await Task.sleep(nanoseconds: 750_000_000)
-                        confetti += 1
-                    }
-                }
+            }
+            return
+        }
+        confetti += 1
+        withAnimation(.settle) { pop = true }
+        // Fehlerfrei bekommt eine zweite Welle: große Momente dürfen groß sein.
+        if result.perfect && !reduceMotion {
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 750_000_000)
+                confetti += 1
             }
         }
     }
@@ -308,6 +332,8 @@ import SwiftUI
         var covers: [Cover] = []
         // Der Serien-Bildschirm zeigt bei einem Meilenstein selbst die Truhe (die XP sind in LessonSession.finish schon vergeben).
         // Früher kam sie hier ein zweites Mal: doppelte Truhe und doppelte XP.
+        // Gute Runde (≥ 90 %, mindestens 8 Aufgaben): Erfolgsquote-Bild wie Referenz 7646, vor der Serie
+        if (launch.mode == .lesson || launch.mode == .test) && accuracy >= 90 && result.total >= 8 { covers.append(.accuracy(accuracy, result.total)) }
         if result.streakUp { covers.append(.streak(store.streak)) }
         if let lr = store.leagueResult { covers.append(.leaguePromotion(lr)) }
         if covers.isEmpty { router.dismissCover() } else { router.presentSequence(covers) }

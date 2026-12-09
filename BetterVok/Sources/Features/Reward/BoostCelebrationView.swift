@@ -3,15 +3,16 @@ import SwiftUI
 // ============================================================================
 // Lichtstrahl-Feier (v6, Aufbau wie Referenz 7481, eigenes Symbol „Lichtglas“):
 // Lila-Verlauf #8554C7 → #7648BC → #5B33A7, aufsteigende Blasen (hellere Lila-Kreise mit Ring-Band und Glanzpunkt,
-// manche mit Blitz), mittig das Lichtglas, „× 1,5“ groß in Weiß, Satz mit hervorgehobener Minutenzahl in Gold,
-// weißer Knopf mit lila Lippe und lila Schrift unten rechts.
+// manche mit Blitz), mittig das Röhrchen (kein Ring mehr, Referenz 7691), „x 1,5“ schlicht in Weiß, Satz mit Minutenzahl in Gold,
+// weißer Knopf mit lila Lippe und lila Schrift unten rechts. Variante „Komm morgen wieder“ (Referenz 7706): rundes Glas + Schloss-Pille.
 // Ablauf (docs/ANIMATIONEN.md): 0,10 s das Gefäß wird hochgeworfen, überschlägt sich einmal, wird bei 0,62 s gefangen (Stauchen),
-// die Flüssigkeit schwappt nach (gedämpftes Pendeln) · 0,5 s goldener Zeitring zeichnet sich im Uhrzeigersinn · 0,9 s „× 1,5“ stempelt
-// · 1,2 s Satz gleitet hoch.
+// die Flüssigkeit schwappt nach (gedämpftes Pendeln) · 0,9 s „x 1,5“ stempelt · 1,2 s Satz gleitet hoch.
 // ============================================================================
 
 @MainActor struct BoostCelebrationView: View {
     let minutes: Int
+    /// nil = Lichtstrahl läuft sofort (Referenz 7691). Zahl = „Komm morgen wieder“ (Referenz 7706): rundes Glas, Schloss mit Wartezeit.
+    var lockedHours: Int? = nil
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var services: AppServices
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -24,39 +25,49 @@ import SwiftUI
             bubbles.ignoresSafeArea()
             VStack(spacing: 18) {
                 Spacer()
-                // Lichtglas im Zeit-Ring: der goldene Ring füllt sich auf die geschenkten Minuten (Vollkreis = 30 Min.)
+                // Glas: wird hochgeworfen, überschlägt sich, wird gefangen (Stauchen), die Flüssigkeit schwappt nach
                 TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { tl in
                     let t = reduceMotion ? 9 : tl.date.timeIntervalSince(born)
-                    let target = min(1, Double(minutes) / 30)
                     let fly = Motion.window(t, 0.1, 0.62)
                     let land = t >= 0.62 ? -0.18 * (1 - Motion.spring(t - 0.62, response: 0.3, damping: 0.4)) : (t > 0.1 ? 0.1 * (1 - fly) : 0)
                     let sq = Motion.squash(land)
                     let tl2 = max(0, t - 0.62)
                     let slosh = t < 0.62 ? 360 * Motion.easeInOutCubic(fly) : 9 * exp(-3 * tl2) * sin(2 * Double.pi * 1.6 * tl2) + 3 * Motion.noise(t * 0.6, 2)
                     let text = Motion.spring(t - 1.2, response: 0.5, damping: 0.78)
-                    VStack(spacing: 18) {
-                        ZStack {
-                            Circle().stroke(Color.white.opacity(0.18), lineWidth: 12)
-                            Circle().trim(from: 0, to: CGFloat(target * Motion.easeInOutCubic(Motion.window(t, 0.5, 1.6))))
-                                .stroke(Theme.gold, style: StrokeStyle(lineWidth: 12, lineCap: .round))
-                                .rotationEffect(.degrees(-90))
-                            ArtIcon.il(BoostArt.name(minutes: minutes), 132)
+                    let pill = Motion.spring(t - 0.95, response: 0.4, damping: 0.7)
+                    VStack(spacing: 14) {
+                        ZStack(alignment: .bottom) {
+                            ArtIcon.il(lockedHours == nil ? BoostArt.name(minutes: minutes) : "flask-15", lockedHours == nil ? 150 : 170)
                                 .scaleEffect(x: CGFloat(sq.x), y: CGFloat(sq.y), anchor: .bottom)
                                 .rotationEffect(.degrees(slosh), anchor: t < 0.62 ? .center : .bottom)
                                 .offset(y: -CGFloat(Motion.arc(fly, 90)))
                                 .opacity(t < 0.1 ? 0 : 1)
+                                .frame(maxWidth: .infinity)
+                            if let h = lockedHours {
+                                lockPill(hours: h)
+                                    .scaleEffect(CGFloat(max(0.01, pill)))
+                                    .opacity(Motion.clamp01(pill * 1.5))
+                                    .offset(y: 8)
+                            }
                         }
-                        .frame(width: 210, height: 210)
-                        StampIn(delay: 0.9) {
-                            StickerText(text: "× 1,5", size: 56, outline: Theme.boostBottom)
-                                .rotationEffect(.degrees(-4))
+                        .frame(height: lockedHours == nil ? 160 : 180)
+                        if lockedHours == nil {
+                            // „x 1,5“: schlichte weiße Zahl, ohne Aufkleber-Umriss (Referenz 7691)
+                            StampIn(delay: 0.9) {
+                                Text("x 1,5").bvFont(46, .black).foregroundStyle(.white)
+                            }
                         }
-                        .padding(.top, -26)
-                        (Text("Gut gemacht! In den nächsten ") + Text("\(minutes) Minuten").foregroundColor(Theme.gold) + Text(" zählen deine XP anderthalbfach."))
-                            .bvFont(22, .black).foregroundStyle(.white).multilineTextAlignment(.center)
-                            .frame(maxWidth: 480)
-                            .opacity(Motion.clamp01(text * 1.4))
-                            .offset(y: 16 * (1 - text))
+                        Group {
+                            if lockedHours == nil {
+                                Text("Gut gemacht! Verdiene in den nächsten ") + Text("\(minutes) Minuten").foregroundColor(Theme.gold) + Text(" zusätzliche XP.")
+                            } else {
+                                Text("Komm ") + Text("morgen").foregroundColor(Theme.gold) + Text(" wieder und nutze diesen Lichtstrahl!")
+                            }
+                        }
+                        .bvFont(20, .heavy).foregroundStyle(.white).multilineTextAlignment(.center)
+                        .frame(maxWidth: 520)
+                        .opacity(Motion.clamp01(text * 1.4))
+                        .offset(y: 16 * (1 - text))
                     }
                 }
                 Spacer()
@@ -81,6 +92,19 @@ import SwiftUI
             services.feedback.play(.boost)
         }
         .accessibilityElement(children: .contain)
+    }
+
+    /// Graue Schloss-Pille mit weißem Rand (Referenz 7706): „4 Std.“
+    private func lockPill(hours: Int) -> some View {
+        HStack(spacing: 5) {
+            Image(systemName: "lock.fill").font(.system(size: 12, weight: .black))
+            Text("\(hours) Std.").bvFont(14, .black, relativeTo: .footnote)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 11).padding(.vertical, 4)
+        .background(Capsule(style: .continuous).fill(Color(hex: 0x777777)))
+        .overlay(Capsule(style: .continuous).strokeBorder(Color.white.opacity(0.85), lineWidth: 2))
+        .accessibilityLabel("Gesperrt, noch \(hours) Stunden")
     }
 
     /// Aufsteigende Blasen: hellere Lila-Kreise (15–30 %), dickes helleres Ring-Band, Glanzpunkt oben rechts,

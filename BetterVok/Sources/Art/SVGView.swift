@@ -51,7 +51,7 @@ enum ArtMetrics {
     enum Kind {
         case il(String)      // 32×32, farbig
         case ic(String)      // 24×24, Linie in Tint
-        case tier(Int)       // 32×36 Liga-Emblem
+        case tier(Int)       // 120×148 Liga-Pokal (Lotus bzw. Diamant auf Podest)
         case avatar(Int)     // 32×32
         case raw(String)     // beliebiger Dateiname
     }
@@ -82,7 +82,7 @@ enum ArtMetrics {
     }
 
     var frameWidth: CGFloat {
-        if case .tier = kind { return size * 32.0 / 36.0 }
+        if case .tier = kind { return size * 120.0 / 148.0 }
         return size
     }
 
@@ -99,7 +99,7 @@ enum ArtNames {
     static let il: Set<String> = [
         "acorn", "bolt", "book", "calendar", "camera", "cards", "chest", "crown", "cup", "dice", "dumbbell", "fern", "flame", "flame-red", "flame-magic", "flower",
         "heart", "leaf", "lock", "mushroom", "piks", "profile", "signpost", "star", "stone", "talk", "tiles", "timer",
-        "mic", "masks", "gamepad", "table", "sparkle", "scan", "target", "home", "freeze", "jar", "boost", "xp", "flask-10", "flask-15", "coin-15", "coin-2", "coin-3", "coin-5"
+        "mic", "masks", "gamepad", "table", "sparkle", "scan", "target", "home", "freeze", "jar", "boost", "xp", "flask-10", "flask-15", "pilzhaufen", "coin-15", "coin-2", "coin-3", "coin-5"
     ]
 
     static func safeIL(_ n: String) -> String { return il.contains(n) ? n : "star" }

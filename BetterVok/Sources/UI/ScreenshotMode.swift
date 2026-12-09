@@ -18,7 +18,14 @@ enum ScreenshotMode {
         default: return nil
         }
     }
-    static var gallery: Bool { galleryPage != nil }
+    /// -BVShot crop-<name>: ein Bildschirm nach den Ausschnitten (CropGalleryView).
+    static var cropScreen: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-BVShot"), i + 1 < args.count else { return nil }
+        let v = args[i + 1]
+        return v.hasPrefix("crop-") ? String(v.dropFirst(5)) : nil
+    }
+    static var gallery: Bool { galleryPage != nil || cropScreen != nil }
 
     /// Gewünschter Tab, nil ohne -BVShot.
     static var tab: MainTab? {
@@ -129,5 +136,122 @@ enum ScreenshotMode {
         }
         head("Truhen-Hinweis")
         ChestHintBubble(text: "Diese Truhe hast du schon geöffnet.")
+    }
+}
+
+
+/// Bildschirme nach den Ausschnitten, einzeln im Simulator aufrufbar (-BVShot crop-boost usw.).
+@MainActor struct CropGalleryView: View {
+    let name: String
+
+    var body: some View {
+        Group {
+            switch name {
+            case "boost": BoostCelebrationView(minutes: 10)
+            case "boost2": BoostCelebrationView(minutes: 15, lockedHours: 4)
+            case "done": LessonDoneSplash()
+            case "pct": AccuracyResultView(percent: 98, words: 169)
+            case "gold": DoubleXPOfferView(xp: 120)
+            case "comet": CometProgressView()
+            case "bubble": bubblePage
+            case "group": MagicGroupScene().ignoresSafeArea()
+            case "streak": GroupStreakView()
+            case "small": smallPage
+            case "figures": figuresPage
+            case "trophies": trophiesPage
+            default: Color.black
+            }
+        }
+        .background(Theme.paper.ignoresSafeArea())
+    }
+
+    private var bubblePage: some View {
+        ZStack {
+            Color(hex: 0x131F24).ignoresSafeArea()
+            VStack(spacing: 40) {
+                MagicSpeechBubble().frame(maxWidth: 620)
+                MagicTile(size: 220).padding(30).background(Color.white)
+            }
+        }
+    }
+
+    private var smallPage: some View {
+        ScrollView {
+            VStack(spacing: 26) {
+                HStack(alignment: .center, spacing: 40) {
+                    VStack(spacing: -4) {
+                        ArtIcon.il("target", 150)
+                        Text("x200").bvDisplay(78, weight: .black).foregroundStyle(Color(hex: 0x54AAEA))
+                    }
+                    RankMedal(place: 1, size: 150)
+                }
+                HStack(alignment: .center, spacing: 30) {
+                    VStack(spacing: 6) {
+                        HStack(spacing: 14) {
+                            ArtIcon.il("leaf", 64)
+                            Text("29").bvDisplay(70, weight: .black).foregroundStyle(Theme.ink)
+                        }
+                        MascotView(kind: .piks, mood: .awe, width: 190)
+                    }
+                    ZStack(alignment: .bottom) {
+                        Capsule().fill(Color(hex: 0xEFEFEF)).frame(width: 210, height: 26).offset(y: -4)
+                        MascotView(kind: .piks, mood: .awe, width: 210)
+                    }
+                }
+                VStack(spacing: 14) {
+                    ForEach(Array([ChestRarity.wald, .selten, .episch, .mega].enumerated()), id: \.offset) { i, r in
+                        HStack(spacing: 14) {
+                            Text("4STD").bvFont(14, .black).foregroundStyle(Theme.orange).frame(width: 64)
+                            Capsule().fill(Theme.swan).frame(height: 14)
+                            ChestView(rarity: r, mode: i == 0 ? .ready : .closed, width: 56).frame(width: 60, height: 54)
+                        }
+                    }
+                }
+                .frame(maxWidth: 360)
+                HStack(spacing: 18) {
+                    ArtIcon(.raw("coin-node-star"), size: 96)
+                    ArtIcon(.raw("coin-node-book"), size: 96)
+                    ArtIcon(.raw("coin-node-off"), size: 96)
+                }
+                HStack(spacing: 22) {
+                    ArtIcon.il("flask-10", 110)
+                    ArtIcon.il("flask-15", 110)
+                    ArtIcon.il("jar", 110)
+                    ArtIcon.il("pilzhaufen", 130)
+                }
+            }
+            .padding(24)
+        }
+    }
+
+    private var trophiesPage: some View {
+        ScrollView {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 14)], spacing: 14) {
+                ForEach(0..<7, id: \.self) { i in ArtIcon.tier(i, 128) }
+            }
+            .padding(20)
+        }
+    }
+
+    private var figuresPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(CharacterKind.allCases) { k in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            MascotView(kind: k, mood: .smug, width: 92)
+                            MascotView(kind: k, mood: .awe, width: 92)
+                            MascotView(kind: k, mood: .glow, width: 92)
+                            MascotView(kind: k, mood: .foam, width: 92)
+                            MascotView(kind: k, mood: .glow, style: .gold, width: 92)
+                            MascotView(kind: k, mood: .cheer, style: .gold, width: 92)
+                            MascotView(kind: k, mood: .happy, style: .magic, width: 92)
+                            MascotView(kind: k, mood: .smug, style: .magic, width: 92)
+                        }
+                    }
+                }
+            }
+            .padding(12)
+        }
     }
 }

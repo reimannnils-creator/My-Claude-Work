@@ -14,6 +14,30 @@ enum MascotMood: String, CaseIterable {
     case idle, happy, cheer, sad, think, sleep, zap, blink
     // v9: weitere Ausdrücke
     case proud, love, laugh, wow, angry, wink, shy, wave
+    // v10 (nach den Ausschnitten): kecker Blick, Staunen mit Händen an den Wangen, Jubel mit Schaumfinger, Glühen (Funkelsterne)
+    case smug, awe, foam, glow
+}
+
+/// Farbvariante der Figur: normal, Gold (Angebots-Bildschirm) oder Zauber-Verlauf (Sprech-Blase, Booster-Seiten).
+/// Es gibt sie nur für einige Stimmungen – für alle anderen bleibt die normale Datei (kein fehlendes Bild).
+enum MascotStyle {
+    case normal, gold, magic
+
+    var suffix: String? {
+        switch self {
+        case .normal: return nil
+        case .gold: return "gold"
+        case .magic: return "magic"
+        }
+    }
+
+    func supports(_ m: MascotMood) -> Bool {
+        switch self {
+        case .normal: return true
+        case .gold: return m == .glow || m == .idle || m == .cheer || m == .wow
+        case .magic: return m == .idle || m == .wink || m == .happy || m == .cheer || m == .smug
+        }
+    }
 }
 
 struct MascotPose {
@@ -97,6 +121,7 @@ enum MascotMotion {
 @MainActor struct MascotView: View {
     var kind: CharacterKind = .piks
     var mood: MascotMood = .idle
+    var style: MascotStyle = .normal
     var width: CGFloat = 96
     var talking = false
     var listening = false
@@ -131,7 +156,9 @@ enum MascotMotion {
     // MARK: Datei je Figur und Stimmung
 
     private func fileName(_ m: MascotMood) -> String {
-        return "\(kind.artPrefix)-\(m.rawValue)"
+        let base = "\(kind.artPrefix)-\(m.rawValue)"
+        if let s = style.suffix, style.supports(m) { return base + "-" + s }
+        return base
     }
 
     private func figure(at date: Date?) -> some View {
@@ -139,7 +166,8 @@ enum MascotMotion {
         let tg = date.map { $0.timeIntervalSince(born) } ?? 0
         let moving = date != nil
         let pose = wholePose(t: t, tg: tg, moving: moving)
-        let parts = moving ? partStates(t: t, tg: tg) : [:]
+        // Der Schaumfinger-Jubel ist ein fertiger Aufkleber (Figur + Requisite in einem Stück): er bewegt sich nur als Ganzes.
+        let parts = (moving && mood != .foam) ? partStates(t: t, tg: tg) : [:]
         let anchor = UnitPoint(x: 0.5, y: 0.93)
         return SVGView(name: fileName(mood), parts: parts, bleed: 0.22)
             .scaleEffect(x: pose.sx, y: pose.sy, anchor: anchor)
@@ -218,6 +246,23 @@ enum MascotMotion {
             p.rotate = 2.5 * sin(tg * 2 * Double.pi / 2.6)
         case .wave:
             p.rotate = 2 * sin(tg * 2 * Double.pi / 0.9)
+        case .smug:
+            // lehnt sich schief zurück, wippt ganz leicht – „ich weiß es besser“
+            let k = Motion.spring(t, response: 0.5, damping: 0.6)
+            p.rotate = -2.5 * k + 0.8 * sin(tg * 2 * Double.pi / 2.4)
+            p.dx = CGFloat(0.012 * h * k)
+        case .awe:
+            // kleiner Hüpfer beim Staunen, danach staunendes Atmen
+            if t < 0.46 { p = MascotMotion.hop(t, duration: 0.46, count: 1, height: height * 0.55) }
+            else { p.sy = CGFloat(1 + 0.012 * MascotMotion.wave(tg, 2.2)) }
+        case .foam:
+            // Jubel-Hüpfer im Takt, der Finger wippt mit
+            let u = t.truncatingRemainder(dividingBy: 0.7)
+            p = MascotMotion.hop(u, duration: 0.5, count: 1, height: height * 0.45)
+            p.rotate = 3.5 * sin(t * 2 * Double.pi / 1.4)
+        case .glow:
+            // schwebt leicht, als würde sie leuchten
+            p.dy = CGFloat(-0.02 * h * MascotMotion.wave(tg, 2.6))
         }
         if talking {
             let w = MascotMotion.wave(tg, 0.9)
@@ -238,7 +283,7 @@ enum MascotMotion {
     private func pivot(_ part: String) -> SVGOrigin { return .point(MascotRig.pivot(kind, part)) }
 
     private var eyesOpenMood: Bool {
-        switch mood { case .idle, .think, .sad, .zap, .happy, .proud, .wow, .angry, .shy, .wave: return true; default: return false }
+        switch mood { case .idle, .think, .sad, .zap, .happy, .proud, .wow, .angry, .shy, .wave, .smug, .awe, .glow: return true; default: return false }
     }
 
     private func partStates(t: Double, tg: Double) -> [String: SVGPartState] {
@@ -348,8 +393,15 @@ enum MascotMotion {
             l = 7 * sin(tg * 2 * Double.pi / 0.34); r = -9 * sin(tg * 2 * Double.pi / 0.34 + 0.5)
         case .angry:
             l = (Int(tg / 0.08) % 2 == 0 ? 4 : -4); r = -l
-        case .love, .shy, .wow:
+        case .love, .shy, .wow, .glow:
             l = 2.5 * sin(tg * 1.6); r = -2.5 * sin(tg * 1.6 + 0.6)
+        case .smug:
+            l = 2 * sin(tg * 1.2); r = -2 * sin(tg * 1.2 + 0.9)
+        case .awe:
+            // Hände bleiben an den Wangen, nur ein feines Zittern
+            l = 1.5 * sin(tg * 5.2); r = -1.5 * sin(tg * 5.2 + 0.7)
+        case .foam:
+            break
         }
         if talking && mood != .cheer {
             let g = MascotMotion.irregular(tg, seed: seed + 29, min: 1.2, max: 2.6)
@@ -483,7 +535,7 @@ enum MascotMotion {
             // Herzen steigen auf und verblassen
             let u = tg.truncatingRemainder(dividingBy: 1.8) / 1.8
             parts["fx"] = SVGPartState(dy: -12 * u, scaleX: 0.85 + 0.25 * u, scaleY: 0.85 + 0.25 * u, opacity: u < 0.15 ? u / 0.15 : (u > 0.7 ? (1 - u) / 0.3 : 1))
-        case .proud, .wow:
+        case .proud, .wow, .glow:
             let w = MascotMotion.wave(tg, 0.9)
             parts["fx"] = SVGPartState(scaleX: 0.9 + 0.2 * w, scaleY: 0.9 + 0.2 * w, opacity: 0.6 + 0.4 * w)
         default:

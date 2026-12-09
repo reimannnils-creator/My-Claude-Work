@@ -698,9 +698,12 @@ struct Triangle: Shape {
         let coin = store.armedCoin
         let xp = Int((Double(baseXP) * (boost ? AppStore.boostFactor : 1) * (coin?.factor ?? 1)).rounded())
         let sub = (step.test ? "Test über die ganze Einheit" : "Lektion \(step.k + 1) von \(step.chunkCount)") + (step.done ? " · Wiederholung" : "")
-        let ink: Color = boost ? Theme.purple : theme.sc
-        let btnFill: Color = boost ? Color(hex: 0xF5E4FF) : Color.white.mixed(with: theme.sc, by: 0.1)
-        let btnLip: Color = boost ? Color(hex: 0xE1B4FF) : Color.white.mixed(with: theme.sc, by: 0.45)
+        // Lichtstrahl-Karte gemessen (Referenz 7692/7666): Verlauf #8869C6 → #6D4DB2, Knopf #F5EBFD mit Lippe #D9B5F9, Schrift #9069CD
+        let ink: Color = boost ? Color(hex: 0x9069CD) : theme.sc
+        let btnFill: Color = boost ? Color(hex: 0xF5EBFD) : Color.white.mixed(with: theme.sc, by: 0.1)
+        let btnLip: Color = boost ? Color(hex: 0xD9B5F9) : Color.white.mixed(with: theme.sc, by: 0.45)
+        let top = Color(hex: 0x8869C6)
+        let bottom = Color(hex: 0x6D4DB2)
         return VStack(alignment: .leading, spacing: 6) {
             Text(UnitTitle.shown(step.unit.title, index: step.unitIndex, latin: store.currentCourse?.subj == "la")).bvFont(19, .heavy, relativeTo: .title3).foregroundStyle(.white).lineLimit(2)
             Text(sub).bvFont(15, .medium, relativeTo: .subheadline).foregroundStyle(.white.opacity(0.85))
@@ -719,32 +722,45 @@ struct Triangle: Shape {
                 CoinPicker()
                     .padding(.top, 6)
             }
-            if boost {
-                TimelineView(.periodic(from: Date(), by: 1)) { _ in
-                    (Text("Noch ") + Text("\(max(1, store.boostSecondsLeft / 60)) Min.").bold() + Text(" ×1,5 XP"))
-                        .bvFont(15, .medium, relativeTo: .footnote).foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                }
-            }
             Button(action: onEdit) {
                 HStack(spacing: 6) {
                     ArtIcon.ic("pencil", 15, tint: .white)
-                    Text("Einheit bearbeiten").bvFont(14, .black, relativeTo: .footnote).foregroundStyle(.white.opacity(0.9))
+                    Text("Einheit bearbeiten").bvFont(14, .black, relativeTo: .footnote).foregroundStyle(.white.opacity(0.92))
                         .textCase(.uppercase).tracking(0.6)
                 }
-                .frame(maxWidth: .infinity, minHeight: 38)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .background {
+                // Zweitknopf (Referenz 7692 „KANN GERADE NICHT HÖREN“): dunklere Fläche mit feinem Rand und Lippe
+                if boost {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(hex: 0x5C3E9A)).offset(y: 3)
+                        RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(hex: 0x7456A8))
+                        RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color(hex: 0x5C3E9A), lineWidth: 2)
+                    }
+                    .padding(.bottom, 3)
+                }
+            }
+            .padding(.top, boost ? 6 : 0)
+            if boost {
+                TimelineView(.periodic(from: Date(), by: 1)) { _ in
+                    (Text("Noch ") + Text("\(max(1, store.boostSecondsLeft / 60)) Min.").bold() + Text(" zusätzliche XP"))
+                        .bvFont(15, .medium, relativeTo: .footnote).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 4)
+                }
+            }
         }
         .padding(.horizontal, 15).padding(.top, 15).padding(.bottom, 6)
         .background(
-            RoundedRectangle(cornerRadius: Theme.rL, style: .continuous)
-                .fill(boost ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0x9068CD), Color(hex: 0x734BB8)], startPoint: .top, endPoint: .bottom))
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(boost ? AnyShapeStyle(LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom))
                             : AnyShapeStyle(theme.sc))
         )
         .overlay(alignment: .top) {
-            Triangle().fill(boost ? Color(hex: 0x9068CD) : theme.sc)
+            Triangle().fill(boost ? top : theme.sc)
                 .frame(width: 26, height: 14)
                 .rotationEffect(.degrees(180))
                 .offset(x: arrowX, y: -13)

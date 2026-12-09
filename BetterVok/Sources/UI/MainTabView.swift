@@ -87,6 +87,7 @@ import SwiftUI
         case .roleplay(let t): RoleplayView(topic: t)
         case .leaguePromotion(let r): LeaguePromotionView(result: r).environment(\.colorScheme, .light)
         case .share: ShareCardView()
+        case .accuracy(let p, let w): AccuracyResultView(percent: p, words: w)
         }
     }
 
