@@ -20,10 +20,39 @@ struct BVWidgetSnapshot: Codable, Equatable {
     var today = ""
     var lastLearned = ""
     var written = Date(timeIntervalSince1970: 0)
+    // v7 (Supervok/Maxvok, schönere Widgets). Alte Spielstände ohne diese Felder bleiben lesbar (siehe init(from:)).
+    /// "free", "super" oder "max"
+    var plan = "free"
+    /// Lernbegleiter (piks, flitz, baer, fuchs, nuss, bruno, otti, rocco, tilda, hoppel)
+    var companion = "piks"
+    var pilze = 0
+    /// Flammenfarbe der Serie: orange, red, magic
+    var flame = "orange"
+    /// Tage ("yyyy-MM-dd") der letzten zwei Wochen, an denen gelernt wurde, und Tage, die der Winterschlaf gerettet hat
+    var learnedDays: [String] = []
+    var frozenDays: [String] = []
+    var freezes = 0
+
+    enum CodingKeys: String, CodingKey {
+        case hasData, name, streak, xpToday, goal, due, level, hearts, today, lastLearned, written
+        case plan, companion, pilze, flame, learnedDays, frozenDays, freezes
+    }
 
     static let empty = BVWidgetSnapshot()
-    static let sample = BVWidgetSnapshot(hasData: true, name: "Mia", streak: 12, xpToday: 14, goal: 20, due: 9, level: 4, hearts: 5,
-                                         today: "", lastLearned: "", written: Date())
+    static let sample: BVWidgetSnapshot = {
+        var s = BVWidgetSnapshot(hasData: true, name: "Mia", streak: 12, xpToday: 14, goal: 20, due: 9, level: 4, hearts: 5,
+                                 today: "", lastLearned: "", written: Date())
+        // Vorschau: Wochenreihe mit den letzten Tagen gelernt
+        let now = Date()
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone.current
+        s.today = BVWidgetSnapshot.key(now)
+        s.lastLearned = BVWidgetSnapshot.key(now)
+        s.learnedDays = (0..<5).compactMap { c.date(byAdding: .day, value: -$0, to: now) }.map { BVWidgetSnapshot.key($0) }
+        s.companion = "piks"
+        s.pilze = 42
+        return s
+    }()
 
     static func key(_ d: Date) -> String {
         var c = Calendar(identifier: .gregorian)
@@ -62,6 +91,115 @@ struct BVWidgetSnapshot: Codable, Equatable {
     func learnedToday(_ d: Date) -> Bool { xp(on: d) > 0 }
 
     var goalClamped: Int { max(1, goal) }
+
+    // MARK: Stufe, Flamme, Woche (v7)
+
+    var isSuper: Bool { return plan == "super" }
+    var isMax: Bool { return plan == "max" }
+    var unlimitedHearts: Bool { return plan == "super" || plan == "max" }
+
+    /// Bildname der Flamme (Widgets/Assets.xcassets): grau, solange heute noch nicht gelernt wurde; Eis nach einem Winterschlaf-Tag.
+    func flameImage(on d: Date) -> String {
+        let n = streak(on: d)
+        if n <= 0 { return "w-flame-off" }
+        if !learnedToday(d) {
+            var c = Calendar(identifier: .gregorian)
+            c.timeZone = TimeZone.current
+            if let y = c.date(byAdding: .day, value: -1, to: d), frozenDays.contains(BVWidgetSnapshot.key(y)) { return "w-flame-frost" }
+            return "w-flame-off"
+        }
+        switch flame {
+        case "red": return "w-flame-red"
+        case "magic": return "w-flame-magic"
+        default: return "w-flame-orange"
+        }
+    }
+
+    /// Stimmung des Begleiters: Ziel geschafft = jubelt, gelernt oder Serie läuft = froh, sonst traurig.
+    func companionMood(on d: Date) -> String {
+        if xp(on: d) >= goalClamped { return "cheer" }
+        if learnedToday(d) || streak(on: d) > 0 { return "happy" }
+        return "sad"
+    }
+
+    /// Bildname des Begleiters in einer Stimmung (happy, cheer, sad); unbekannte Begleiter fallen auf Piks zurück.
+    func companionImage(mood: String) -> String {
+        let known = ["piks", "flitz", "baer", "fuchs", "nuss", "bruno", "otti", "rocco", "tilda", "hoppel"]
+        let kind = known.contains(companion) ? companion : "piks"
+        return "w-\(kind)-\(mood)"
+    }
+
+    /// Bildname des Begleiters passend zum Tag (siehe companionMood).
+    func companionImage(on d: Date) -> String {
+        return companionImage(mood: companionMood(on: d))
+    }
+
+    enum DayState: Int { case missed, learned, frozen, open, future }
+
+    struct Day: Identifiable, Equatable {
+        var id: Int
+        var label: String
+        var state: DayState
+        var isToday: Bool
+    }
+
+    /// Mo bis So der Woche von `d`: gelernt, vom Winterschlaf gerettet, heute noch offen, kommend, verpasst.
+    func week(on d: Date) -> [Day] {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone.current
+        c.firstWeekday = 2
+        let start = c.startOfDay(for: d)
+        let wd = c.component(.weekday, from: start)          // 1 = Sonntag ... 7 = Samstag
+        let sinceMonday = (wd + 5) % 7                       // Mo = 0 ... So = 6
+        let monday = c.date(byAdding: .day, value: -sinceMonday, to: start) ?? start
+        let todayKey = BVWidgetSnapshot.key(d)
+        let labels = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+        var out: [Day] = []
+        for i in 0..<7 {
+            let day = c.date(byAdding: .day, value: i, to: monday) ?? monday
+            let k = BVWidgetSnapshot.key(day)
+            var st: DayState
+            if k == todayKey {
+                st = learnedToday(d) || learnedDays.contains(k) ? .learned : .open
+            } else if k > todayKey {
+                st = .future
+            } else if learnedDays.contains(k) {
+                st = .learned
+            } else if frozenDays.contains(k) {
+                st = .frozen
+            } else {
+                st = .missed
+            }
+            out.append(Day(id: i, label: labels[i], state: st, isToday: k == todayKey))
+        }
+        return out
+    }
+}
+
+extension BVWidgetSnapshot {
+    /// Alte Snapshots (vor Version 2.2) kennen die neuen Felder nicht; sie sollen trotzdem lesbar bleiben.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        hasData = (try? c.decode(Bool.self, forKey: .hasData)) ?? false
+        name = (try? c.decode(String.self, forKey: .name)) ?? ""
+        streak = (try? c.decode(Int.self, forKey: .streak)) ?? 0
+        xpToday = (try? c.decode(Int.self, forKey: .xpToday)) ?? 0
+        goal = (try? c.decode(Int.self, forKey: .goal)) ?? 20
+        due = (try? c.decode(Int.self, forKey: .due)) ?? 0
+        level = (try? c.decode(Int.self, forKey: .level)) ?? 1
+        hearts = (try? c.decode(Int.self, forKey: .hearts)) ?? 5
+        today = (try? c.decode(String.self, forKey: .today)) ?? ""
+        lastLearned = (try? c.decode(String.self, forKey: .lastLearned)) ?? ""
+        written = (try? c.decode(Date.self, forKey: .written)) ?? Date(timeIntervalSince1970: 0)
+        plan = (try? c.decode(String.self, forKey: .plan)) ?? "free"
+        companion = (try? c.decode(String.self, forKey: .companion)) ?? "piks"
+        pilze = (try? c.decode(Int.self, forKey: .pilze)) ?? 0
+        flame = (try? c.decode(String.self, forKey: .flame)) ?? "orange"
+        learnedDays = (try? c.decode([String].self, forKey: .learnedDays)) ?? []
+        frozenDays = (try? c.decode([String].self, forKey: .frozenDays)) ?? []
+        freezes = (try? c.decode(Int.self, forKey: .freezes)) ?? 0
+    }
 }
 
 enum BVWidgetStore {

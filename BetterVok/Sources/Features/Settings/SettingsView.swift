@@ -21,6 +21,7 @@ import SwiftUI
             profileGroup
             companionGroup
             appearanceGroup
+            planGroup
             SettingsGroup(title: "KI") {
                 NavRow(icon: "talk", title: "KI-Zentrale", detail: aiSummary) { router.push(.aiCenter) }
             }
@@ -63,6 +64,28 @@ import SwiftUI
     }
 
     // MARK: Gruppen
+
+    private var planGroup: some View {
+        SettingsGroup(title: "Supervok und Maxvok") {
+            NavRow(icon: store.plan == .maxVok ? "crown" : "sparkle", title: store.plan == .free ? "Supervok und Maxvok" : "Du hast \(store.plan.title)", detail: planDetail) {
+                router.present(.upgrade(store.plan == .superVok ? .maxVok : (store.plan == .maxVok ? .maxVok : .superVok)))
+            }
+            NavRow(icon: "star", title: "App-Symbol", detail: store.newIconToShow != nil ? "Neues Symbol frei" : "Piks, Supervok, Maxvok und Flammen") { router.push(.appIcons) }
+            if case .trial = store.planSource {
+                Button { store.endTrial() } label: {
+                    Text("Testzugang beenden").bvFont(17, .heavy).foregroundStyle(Theme.redInk).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    private var planDetail: String {
+        switch store.planSource {
+        case .none: return "Unbegrenzte Herzen, mehr Pilze, eigenes App-Symbol"
+        case .trial(let d): return "Testzugang, noch \(d) \(d == 1 ? "Tag" : "Tage")"
+        case .store: return store.plan == .superVok ? "Auf Maxvok wechseln" : "Alle Vorteile sind an"
+        }
+    }
 
     private var appearanceGroup: some View {
         SettingsGroup(title: "Darstellung") {

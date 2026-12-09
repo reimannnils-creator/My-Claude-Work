@@ -11,6 +11,10 @@ open class UIImpactFeedbackGenerator: UIFeedbackGenerator {
     public func impactOccurred(intensity: CGFloat) {}
 }
 open class UIApplication {
+    public static let shared = UIApplication()
+    public var supportsAlternateIcons: Bool { return false }
+    public var alternateIconName: String? { return nil }
+    public func setAlternateIconName(_ name: String?) async throws {}
     public static let willResignActiveNotification = Notification.Name("UIApplicationWillResignActiveNotification")
     public static let didEnterBackgroundNotification = Notification.Name("UIApplicationDidEnterBackgroundNotification")
     public static let didBecomeActiveNotification = Notification.Name("UIApplicationDidBecomeActiveNotification")

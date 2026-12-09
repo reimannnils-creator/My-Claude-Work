@@ -144,7 +144,7 @@ import SwiftUI
                             .frame(maxWidth: 420)
                     }
                     if launch.mode == .lesson || launch.mode == .test {
-                        PilzBelohnung(count: result.perfect ? 2 : 1, total: store.pilze,
+                        PilzBelohnung(count: store.lessonPilze(perfect: result.perfect), total: store.pilze,
                                       delay: result.perfect && !reduceMotion && launch.mode != .focus ? 2.3 : 0.7)
                             .frame(maxWidth: 420)
                     }

@@ -64,8 +64,8 @@ import SwiftUI
                 Spacer()
                 Text("Winterschlaf: \(AppStore.freezeCost) Pilze").bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.blueInk)
             }
-            if store.freezes >= AppStore.maxFreezes {
-                Text("Du hast schon \(AppStore.maxFreezes) Winterschlaf-Plätze belegt.").bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
+            if store.freezes >= store.freezeCap {
+                Text("Du hast schon \(store.freezeCap) Winterschlaf-Plätze belegt.").bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
             } else if store.canBuyFreeze {
                 ChunkyButton(tone: .blue, small: true, wide: true, action: {
                     if store.buyFreeze() { withAnimation(.settle) { bought = true } }

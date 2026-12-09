@@ -134,7 +134,7 @@ extension AppStore {
         mutate { $0.ex.pilze += n }
     }
 
-    var canBuyFreeze: Bool { return state.ex.freezes < AppStore.maxFreezes && state.ex.pilze >= AppStore.freezeCost }
+    var canBuyFreeze: Bool { return state.ex.freezes < freezeCap && state.ex.pilze >= AppStore.freezeCost }
 
     @discardableResult
     func buyFreeze() -> Bool {

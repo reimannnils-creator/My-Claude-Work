@@ -437,8 +437,8 @@ final class LessonSession: ObservableObject, LessonRunning {
         }
         xp = store.boostedXP(xp)       // Lichtstrahl: ×1,5, solange er läuft
         let up = xp > 0 ? store.addXp(xp) : false
-        // Pilze: eine Lektion 1, fehlerfrei 2 (nur echte Lektionen und Tests)
-        if (mode == .lesson || mode == .test) && counts { store.addPilze(perfect ? 2 : 1) }
+        // Pilze: eine Lektion 1, fehlerfrei 2, mal Stufenfaktor (Supervok ×2, Maxvok ×3); nur echte Lektionen und Tests
+        if (mode == .lesson || mode == .test) && counts { store.addPilze(store.lessonPilze(perfect: perfect)) }
 
         switch mode {
         case .lesson, .test:

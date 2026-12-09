@@ -43,6 +43,7 @@ enum Route: Hashable {
     case bulkPaste(String)              // Kurs-ID
     case dataTools
     case shop                           // v4: Pilz-Laden
+    case appIcons                       // v7: App-Symbole (Stufe und Serie)
 }
 
 /// Eine gestartete Lektion (Sitzung + Herkunft, damit nach dem Abschluss der Fortschritt stimmt).
@@ -94,6 +95,7 @@ enum Cover: Identifiable {
     case leaguePromotion(LeagueResult)
     case share
     case accuracy(Int, Int)             // Erfolgsquote nach der Lektion: Prozent, geübte Wörter
+    case upgrade(Plan)                  // v7: Supervok / Maxvok (Stufe, die zuerst gezeigt wird)
 
     var id: String {
         switch self {
@@ -112,6 +114,7 @@ enum Cover: Identifiable {
         case .leaguePromotion(let r): return "league-\(r.from)-\(r.to)-\(r.rank)"
         case .share: return "share"
         case .accuracy(let p, let w): return "accuracy-\(p)-\(w)"
+        case .upgrade(let p): return "upgrade-\(p.rawValue)"
         }
     }
 }

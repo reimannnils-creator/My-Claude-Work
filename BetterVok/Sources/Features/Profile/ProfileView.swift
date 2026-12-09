@@ -16,6 +16,7 @@ import SwiftUI
         return ScrollView {
             VStack(spacing: 34) {
                 head(lv: lv, streak: s)
+                PlanBanner()
                 section("Übersicht") { tiles(streak: s, got: got, total: badges.count) }
                 section("Diese Woche") {
                     WeekBarsView(bars: store.weekBars(), goal: store.profile.goal)
@@ -36,6 +37,7 @@ import SwiftUI
                 }
                 SettingsGroup {
                     NavRow(icon: "calendar", title: "Statistik", detail: "Zahlen zu deinem Lernen") { router.push(.statistics) }
+                    NavRow(icon: "star", title: "App-Symbol", detail: store.newIconToShow != nil ? "Neues Symbol frei" : "Piks, Supervok, Maxvok und Flammen") { router.push(.appIcons) }
                     NavRow(icon: "flame", title: "Serie teilen", detail: "Karte als Bild speichern oder senden") { router.present(.share) }
                     NavRow(icon: "book", title: "Kurse exportieren und importieren") { router.push(.dataTools) }
                 }

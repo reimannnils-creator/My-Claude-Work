@@ -17,10 +17,10 @@ import SwiftUI
                 balance
                 SectionLabel(text: "Serie schützen")
                 item(id: "freeze", icon: "il-freeze", kind: .tilda, title: "Winterschlaf",
-                     text: "Fängt einen verpassten Tag auf, damit die Serie weiterläuft. Du kannst \(AppStore.maxFreezes) auf Vorrat haben.",
-                     status: "\(store.freezes) von \(AppStore.maxFreezes) im Vorrat",
+                     text: "Fängt einen verpassten Tag auf, damit die Serie weiterläuft. Du kannst \(store.freezeCap) auf Vorrat haben.",
+                     status: "\(store.freezes) von \(store.freezeCap) im Vorrat",
                      price: AppStore.freezeCost, enabled: store.canBuyFreeze,
-                     blocked: store.freezes >= AppStore.maxFreezes ? "Vorrat voll" : nil) {
+                     blocked: store.freezes >= store.freezeCap ? "Vorrat voll" : nil) {
                     if store.buyFreeze() { done("freeze") } else { services.feedback.play(.wrong) }
                 }
                 SectionLabel(text: "Mehr XP")

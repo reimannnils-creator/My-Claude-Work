@@ -49,6 +49,16 @@ enum ScreenshotMode {
             _ = store.addXp(35)
             store.onboarded = true
         }
+        // Upgrade- und Symbol-Seiten: Stufe und Serie fest einstellen, damit jeder Lauf gleich aussieht
+        if let c = cropScreen, c.hasPrefix("upgrade") || c == "icons" {
+            store.endTrial()
+            store.mutate { $0.ex.trialsUsed = []; $0.ex.iconSeen = 0 }
+            if c == "upgrade-owned" { _ = store.startTrial(.superVok) }
+            if c == "icons" {
+                _ = store.startTrial(.maxVok)
+                store.mutate { $0.st.maxStreak = 120 }
+            }
+        }
         router.tab = tab
     }
 }
@@ -167,9 +177,26 @@ enum ScreenshotMode {
             case "small": smallPage
             case "figures": figuresPage
             case "trophies": trophiesPage
-            default: Color.black
+            case "upgrade-super": UpgradeView(initial: .superVok)
+            case "upgrade-max": UpgradeView(initial: .maxVok)
+            case "upgrade-owned": UpgradeView(initial: .superVok)
+            case "icons": AppIconsView()
+            default: extraScreen
             }
         }
+    }
+
+    /// Bildschirme, die es nur in Screenshot-Läufen mit Widget-Vorschau gibt (BV_WIDGET_PREVIEW).
+    @ViewBuilder private var extraScreen: some View {
+        #if BV_WIDGET_PREVIEW
+        if name.hasPrefix("widgets-") {
+            WidgetPreviewPage(plan: String(name.dropFirst(8)))
+        } else {
+            Color.black
+        }
+        #else
+        Color.black
+        #endif
     }
 
     private var bubblePage: some View {

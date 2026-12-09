@@ -58,6 +58,7 @@ import SwiftUI
         case .bulkPaste(let id): BulkPasteView(courseID: id)
         case .dataTools: DataToolsView()
         case .shop: ShopView()
+        case .appIcons: AppIconsView()
         }
     }
 
@@ -88,6 +89,7 @@ import SwiftUI
         case .leaguePromotion(let r): LeaguePromotionView(result: r).environment(\.colorScheme, .light)
         case .share: ShareCardView()
         case .accuracy(let p, let w): AccuracyResultView(percent: p, words: w)
+        case .upgrade(let p): UpgradeView(initial: p)
         }
     }
 

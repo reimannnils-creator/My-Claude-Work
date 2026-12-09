@@ -274,9 +274,11 @@ final class AppStore: ObservableObject, AppStoring {
         }
     }
 
-    var hearts: Int { return heartsSnapshot().hearts }
+    /// Supervok und Maxvok: Herzen sind unbegrenzt (immer voll, kein Nachladen).
+    var hearts: Int { return plan.unlimitedHearts ? AppStore.maxHearts : heartsSnapshot().hearts }
 
     var heartRefillSeconds: Int {
+        if plan.unlimitedHearts { return 0 }
         let s = heartsSnapshot()
         if s.hearts >= AppStore.maxHearts { return 0 }
         let at = s.hAt == 0 ? nowMs() : s.hAt
@@ -286,6 +288,7 @@ final class AppStore: ObservableObject, AppStoring {
 
     @discardableResult
     func loseHeart() -> Int {
+        if plan.unlimitedHearts { return AppStore.maxHearts }
         normalizeHearts()
         let t = nowMs()
         mutate { s in
@@ -1024,12 +1027,12 @@ final class AppStore: ObservableObject, AppStoring {
     /// Inhalte für Onboarding und Einstellungen (Namen: ContentStore).
     var contentStore: ContentStore { return content }
 
-    /// Chat-XP: +2 für eine richtige Antwort oder einen englischen Satz, höchstens 20 XP pro Tag (Prototyp: chatXp). Liefert die vergebenen XP.
+    /// Chat-XP: +2 für eine richtige Antwort oder einen englischen Satz, höchstens 20 XP pro Tag (Supervok 40, Maxvok 60; Prototyp: chatXp). Liefert die vergebenen XP.
     @discardableResult
     func awardChatXp() -> Int {
         let k = CalendarKeys.dayKey(0, now: now())
         let d = dayStats(k)
-        if d.cxp >= 20 { return 0 }
+        if d.cxp >= plan.chatXpCap { return 0 }
         mutate { s in
             var x = s.ds[k] ?? DayStats()
             x.cxp += 2

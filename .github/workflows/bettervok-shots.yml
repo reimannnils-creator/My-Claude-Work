@@ -24,6 +24,9 @@ jobs:
         run: |
           brew install xcodegen
           cd BetterVok
+          # Nur für Screenshots: Widget-Ansichten und -Bilder zusätzlich in die App einbinden (Bedingung BV_WIDGET_PREVIEW, siehe UI/WidgetPreview.swift)
+          perl -0pi -e 's|(      - path: Sources\n      - path: Shared\n)|$1      - path: Widgets/WidgetViews.swift\n      - path: Widgets/Assets.xcassets\n|' project.yml
+          grep -n "Widgets/WidgetViews.swift" project.yml
           xcodegen generate
       - name: Build-Zwischenstand laden (spart Bauzeit bei erneutem Lauf)
         uses: actions/cache@v4
@@ -37,7 +40,8 @@ jobs:
           cd BetterVok
           xcodebuild build -project BetterVok.xcodeproj -scheme BetterVok -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dds \
-            -skipMacroValidation -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO 2>&1 \
+            -skipMacroValidation -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO \
+            'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) BV_WIDGET_PREVIEW' 2>&1 \
             | tee /tmp/sim-build.log \
             | grep -E "error:|BUILD (SUCCEEDED|FAILED)|fatal" | sort -u | head -300
       - name: Screenshots aufnehmen
@@ -62,7 +66,7 @@ jobs:
             xcrun simctl install "$UDID" "$APP"
             # Systembanner nach dem Hochfahren abwarten
             sleep 45
-            for t in crop-popover crop-boost crop-boost2 crop-done crop-pct crop-gold crop-comet crop-bubble crop-group crop-streak crop-small; do
+            for t in crop-upgrade-super crop-upgrade-max crop-upgrade-owned crop-icons crop-widgets-free crop-widgets-super crop-widgets-max; do
               xcrun simctl terminate "$UDID" com.nilsreimann.bettervok 2>/dev/null || true
               xcrun simctl launch "$UDID" com.nilsreimann.bettervok -BVShot "$t"
               for try in 1 2 3; do

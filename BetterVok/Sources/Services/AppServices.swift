@@ -26,6 +26,8 @@ final class AppServices: ObservableObject {
     let builder: CourseBuilder
     let feedback: Feedback
     let notifications: NotificationService
+    let plans: PlanService
+    let icons: AppIconService
 
     private var cancellables = Set<AnyCancellable>()
 
@@ -40,6 +42,8 @@ final class AppServices: ObservableObject {
         let voice = VoiceChatService(store: store, engines: engines, speech: speech, dictation: dictation)
         let builder = CourseBuilder(engines: engines, store: store)
         let notifications = NotificationService()
+        let plans = PlanService(store: store)
+        let icons = AppIconService()
 
         self.store = store
         self.engines = engines
@@ -50,6 +54,8 @@ final class AppServices: ObservableObject {
         self.voice = voice
         self.builder = builder
         self.notifications = notifications
+        self.plans = plans
+        self.icons = icons
 
         // Fähigkeiten des Geräts für den Aufgaben-Bau
         store.ttsAvailable = { [weak speech] lang in speech?.hasVoice(for: lang) ?? false }
@@ -99,6 +105,13 @@ final class AppServices: ObservableObject {
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
         speech.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        // Preise, Kauf-Status und das gewählte App-Symbol ändern sich selten; Ansichten sollen dann neu zeichnen
+        plans.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        icons.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 

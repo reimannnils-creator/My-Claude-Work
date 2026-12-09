@@ -72,8 +72,14 @@ struct ExtraState: Codable, Equatable {
     var voiceMemory: [String]? = nil // v3: was die KI sich im Sprachmodus über das Lernen merkt (kurze Sätze)
     var coins: [String: Int] = [:]   // v6: XP-Münzen im Vorrat (Schlüssel = XPCoin.rawValue)
     var armedCoin: String? = nil     // v6: für die nächste Lektion eingesetzte Münze
+    var plan: String? = nil          // v7: zuletzt bekannte gekaufte Stufe aus dem App Store ("super", "max"); nil = Gratis
+    var trialPlan: String? = nil     // v7: Stufe des Testzugangs
+    var trialUntil: Double = 0       // v7: Ende des Testzugangs (ms seit 1970); 0 = keiner
+    var trialsUsed: [String] = []    // v7: Stufen, deren Testzugang schon benutzt wurde
+    var iconSeen: Int = 0            // v7: höchste Serie, für die „Neues App-Symbol“ schon gezeigt wurde
     init() {}
-    enum CodingKeys: String, CodingKey { case pilze, freezes, frozenDays, boostUntil, comebackDay, rescueDay, wishes, voiceMemory, coins, armedCoin }
+    enum CodingKeys: String, CodingKey { case pilze, freezes, frozenDays, boostUntil, comebackDay, rescueDay, wishes, voiceMemory, coins, armedCoin
+        case plan, trialPlan, trialUntil, trialsUsed, iconSeen }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         pilze = max(0, c.tol(.pilze, 0)); freezes = max(0, min(9, c.tol(.freezes, 0)))
@@ -84,6 +90,11 @@ struct ExtraState: Codable, Equatable {
         voiceMemory = try? c.decodeIfPresent([String].self, forKey: .voiceMemory)
         coins = (try? c.decodeIfPresent([String: Int].self, forKey: .coins)) ?? [:]
         armedCoin = try? c.decodeIfPresent(String.self, forKey: .armedCoin)
+        plan = try? c.decodeIfPresent(String.self, forKey: .plan)
+        trialPlan = try? c.decodeIfPresent(String.self, forKey: .trialPlan)
+        trialUntil = c.tol(.trialUntil, 0)
+        trialsUsed = c.tol(.trialsUsed, [])
+        iconSeen = max(0, c.tol(.iconSeen, 0))
     }
 }
 

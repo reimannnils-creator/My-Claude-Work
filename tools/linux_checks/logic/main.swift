@@ -438,5 +438,191 @@ func runHeardWords() {
     check(m[1].title == "November", "Monatsname deutsch")
 }
 
-MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); runStreakMagic(); runText(); runMedals(); runUnitTitles(); runHeardWords(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
+
+@MainActor func runPlans() {
+    print("23) Stufen: Gratis, Supervok, Maxvok")
+    var s = AppStore(initialState: AppState(), persist: false)
+    s.now = { at(1) }
+    check(s.plan == .free && s.planSource == .none, "neu: Gratis")
+    check(Plan.free < Plan.superVok && Plan.superVok < Plan.maxVok, "Reihenfolge Gratis < Super < Max")
+    check(Plan(rawValue: "super") == .superVok && Plan(rawValue: "max") == .maxVok && Plan(rawValue: "gold") == nil, "Namen im Spielstand")
+    // Herzen
+    check(s.hearts == 5, "Gratis: 5 Herzen")
+    _ = s.loseHeart(); _ = s.loseHeart()
+    check(s.hearts == 3, "Gratis: zwei Fehler, 3 Herzen")
+    // Testzugang
+    check(s.canStartTrial(.superVok) && s.canStartTrial(.maxVok) && !s.canStartTrial(.free), "Testzugang für Super und Max möglich, nicht für Gratis")
+    check(s.startTrial(.superVok), "Testzugang Supervok startet")
+    check(s.plan == .superVok, "Stufe jetzt Supervok")
+    if case .trial(let d) = s.planSource { check(d == 7, "7 Tage Testzugang") } else { check(false, "Quelle Testzugang") }
+    check(s.hearts == 5 && s.heartRefillSeconds == 0, "Supervok: Herzen immer voll, kein Nachladen")
+    check(s.loseHeart() == 5 && s.hearts == 5, "Supervok: Fehler kostet nichts")
+    s.now = { at(4, 12) }
+    if case .trial(let d) = s.planSource { check(d == 4, "nach 3 Tagen noch 4 Tage") } else { check(false, "Quelle Testzugang nach 3 Tagen") }
+    check(!s.canStartTrial(.superVok), "Supervok-Test nur einmal")
+    check(s.canStartTrial(.maxVok), "Maxvok-Test noch frei")
+    s.now = { at(9, 12) }       // 8 Tage nach dem Start
+    check(s.plan == .free && s.planSource == .none, "Testzugang abgelaufen: wieder Gratis")
+    check(s.hearts == 5, "nach 8 Tagen sind die Herzen längst nachgeladen (5)")
+    check(!s.canStartTrial(.superVok), "Supervok-Test bleibt verbraucht")
+    // Herzen bleiben beim Test unberührt: Fehler im Test kosten nichts, danach gilt der alte Stand
+    s = AppStore(initialState: AppState(), persist: false)
+    s.now = { at(1) }
+    _ = s.loseHeart(); _ = s.loseHeart()
+    _ = s.startTrial(.superVok); _ = s.loseHeart(); _ = s.loseHeart(); _ = s.loseHeart()
+    s.endTrial()
+    check(s.hearts == 3, "Fehler im Testzugang kosten nichts: danach wieder die 3 Herzen von vorher")
+    // Kauf
+    s.applyStorePlan(.superVok)
+    check(s.plan == .superVok && s.planSource == .store, "gekauft: Supervok, Quelle Store")
+    s.applyStorePlan(.maxVok)
+    check(s.plan == .maxVok, "gekauft: Maxvok")
+    s.applyStorePlan(.free)
+    check(s.plan == .free, "Abo beendet: Gratis")
+    // Test + Kauf: die höhere gewinnt
+    s = AppStore(initialState: AppState(), persist: false)
+    s.now = { at(1) }
+    s.applyStorePlan(.superVok)
+    check(s.startTrial(.maxVok) && s.plan == .maxVok, "Super gekauft, Maxvok-Test läuft: Max")
+    check(!s.canStartTrial(.superVok), "Supervok-Test bei gekauftem Super nicht nötig")
+    if case .trial = s.planSource {} else { check(false, "Quelle: Testzugang (höher als gekauft)") }
+    s.endTrial()
+    check(s.plan == .superVok && s.planSource == .store, "Test beendet: zurück auf gekauftes Super")
+    // Pilze, Winterschlaf, Chat-XP
+    s = AppStore(initialState: AppState(), persist: false)
+    s.now = { at(1) }
+    check(s.lessonPilze(perfect: false) == 1 && s.lessonPilze(perfect: true) == 2, "Gratis: Pilze 1 / fehlerfrei 2")
+    check(s.freezeCap == 2, "Gratis: Winterschlaf-Vorrat 2")
+    var chat = 0; for _ in 0..<30 { chat += s.awardChatXp() }
+    check(chat == 20, "Gratis: Chat-XP am Tag 20")
+    s = AppStore(initialState: AppState(), persist: false)
+    s.now = { at(1) }; s.applyStorePlan(.superVok)
+    check(s.lessonPilze(perfect: false) == 2 && s.lessonPilze(perfect: true) == 4, "Super: Pilze 2 / 4")
+    check(s.freezeCap == 5, "Super: Winterschlaf-Vorrat 5")
+    chat = 0; for _ in 0..<40 { chat += s.awardChatXp() }
+    check(chat == 40, "Super: Chat-XP am Tag 40")
+    s = AppStore(initialState: AppState(), persist: false)
+    s.now = { at(1) }; s.applyStorePlan(.maxVok)
+    check(s.lessonPilze(perfect: false) == 3 && s.lessonPilze(perfect: true) == 6, "Max: Pilze 3 / 6")
+    check(s.freezeCap == 9, "Max: Winterschlaf-Vorrat 9")
+    chat = 0; for _ in 0..<60 { chat += s.awardChatXp() }
+    check(chat == 60, "Max: Chat-XP am Tag 60")
+    s.addPilze(500)
+    for _ in 0..<9 { _ = s.buyFreeze() }
+    check(s.freezes == 9 && !s.canBuyFreeze, "Max: 9 Winterschlaf kaufbar, dann voll")
+    // Vorteile-Listen
+    check(Plan.superVok.newBenefits.count == 6 && Plan.maxVok.newBenefits.count == 5, "Vorteile: Super 6, Max 5 neue")
+    check(Plan.maxVok.allBenefits.count == 6 && Set(Plan.maxVok.allBenefits.map { $0.id }).count == 6, "Max zeigt 6 verschiedene Vorteile")
+    check(Plan.free.allBenefits.isEmpty, "Gratis hat keine Vorteils-Liste")
+    // alter Spielstand ohne Stufen-Felder
+    let old = "{\"v\":2,\"ob\":true,\"ex\":{\"pilze\":7,\"freezes\":1}}".data(using: .utf8)!
+    let dec = try? StateFile.makeDecoder().decode(AppState.self, from: old)
+    check(dec != nil && dec!.ex.pilze == 7 && dec!.ex.plan == nil && dec!.ex.trialUntil == 0 && dec!.ex.trialsUsed.isEmpty, "alter Spielstand lädt, Stufe = Gratis")
+    // Rundlauf der neuen Felder
+    var st = AppState(); st.ex.plan = "max"; st.ex.trialPlan = "super"; st.ex.trialUntil = 12345; st.ex.trialsUsed = ["super"]; st.ex.iconSeen = 100
+    if let d = StateFile.encode(st), let b = try? StateFile.makeDecoder().decode(AppState.self, from: d) {
+        check(b.ex.plan == "max" && b.ex.trialPlan == "super" && b.ex.trialUntil == 12345 && b.ex.trialsUsed == ["super"] && b.ex.iconSeen == 100, "Stufen-Felder überstehen Speichern und Laden")
+    } else { check(false, "Stufen-Felder speichern") }
+}
+
+@MainActor func runAppIcons() {
+    print("24) App-Symbole")
+    check(AppIconChoice.allCases.count == 7, "7 Symbole")
+    check(AppIconChoice.standard.assetName == nil && AppIconChoice.superVok.assetName == "IconSuper" && AppIconChoice.jahr.assetName == "IconStreak365", "Asset-Namen")
+    check(Set(AppIconChoice.allCases.compactMap { $0.assetName }).count == 6, "6 verschiedene Zusatz-Symbole")
+    check(AppIconChoice.from(assetName: nil) == .standard && AppIconChoice.from(assetName: "IconMax") == .maxVok && AppIconChoice.from(assetName: "Quatsch") == .standard, "Rückwärts: Name → Symbol")
+    check(AppIconChoice.standard.isUnlocked(plan: .free, bestStreak: 0), "Standard immer frei")
+    check(!AppIconChoice.superVok.isUnlocked(plan: .free, bestStreak: 999), "Supervok-Symbol: Serie hilft nicht")
+    check(AppIconChoice.superVok.isUnlocked(plan: .superVok, bestStreak: 0) && AppIconChoice.superVok.isUnlocked(plan: .maxVok, bestStreak: 0), "Supervok-Symbol: Super und Max")
+    check(!AppIconChoice.maxVok.isUnlocked(plan: .superVok, bestStreak: 0) && AppIconChoice.maxVok.isUnlocked(plan: .maxVok, bestStreak: 0), "Maxvok-Symbol nur Max")
+    check(!AppIconChoice.glut.isUnlocked(plan: .maxVok, bestStreak: 29) && AppIconChoice.glut.isUnlocked(plan: .free, bestStreak: 30), "Glut ab 30 Tagen, Stufe egal")
+    check(AppIconChoice.rotglut.isUnlocked(plan: .free, bestStreak: 100) && !AppIconChoice.rotglut.isUnlocked(plan: .free, bestStreak: 99), "Rotglut ab 100")
+    check(AppIconChoice.magie.isUnlocked(plan: .free, bestStreak: 200) && AppIconChoice.jahr.isUnlocked(plan: .free, bestStreak: 365) && !AppIconChoice.jahr.isUnlocked(plan: .free, bestStreak: 364), "Zauberfeuer 200, Jahresfeuer 365")
+    check(AppIconChoice.glut.lockText(plan: .free, bestStreak: 12) == "30 Tage Serie · noch 18", "Sperr-Text Serie")
+    check(AppIconChoice.maxVok.lockText(plan: .superVok, bestStreak: 0) == "Mit Maxvok" && AppIconChoice.glut.lockText(plan: .free, bestStreak: 30) == nil, "Sperr-Text Stufe, frei = kein Text")
+    check(AppIconChoice.newestStreakUnlock(bestStreak: 29) == nil && AppIconChoice.newestStreakUnlock(bestStreak: 120) == .rotglut && AppIconChoice.newestStreakUnlock(bestStreak: 400) == .jahr, "neuestes Flammen-Symbol")
+    let s = AppStore(initialState: AppState(), persist: false)
+    check(s.unlockedIcons() == [.standard], "neu: nur Standard frei")
+    s.applyStorePlan(.superVok)
+    check(s.unlockedIcons() == [.standard, .superVok], "Super: Standard + Supervok")
+    var st = AppState(); st.st.maxStreak = 105
+    let t = AppStore(initialState: st, persist: false)
+    check(t.unlockedIcons() == [.standard, .glut, .rotglut], "Serie 105: Glut und Rotglut")
+    check(t.newIconToShow == .rotglut, "Hinweis auf Rotglut fällig")
+    t.markIconSeen()
+    check(t.newIconToShow == nil, "Hinweis nur einmal")
+    var st2 = st; st2.st.maxStreak = 210
+    let u = AppStore(initialState: st2, persist: false)
+    u.markIconSeen()
+    check(u.newIconToShow == nil, "gesehen bei 200")
+}
+
+// 25) Widgets: Snapshot mit Stufe, Flamme, Begleiter und Wochenreihe; alte Snapshots bleiben lesbar
+@MainActor func runWidgets() {
+    print("25) Widgets")
+    // alter Snapshot (vor 2.2) ohne die neuen Felder
+    let old = "{\"hasData\":true,\"name\":\"Mia\",\"streak\":7,\"xpToday\":5,\"goal\":20,\"due\":3,\"level\":2,\"hearts\":4,\"today\":\"2026-11-10\",\"lastLearned\":\"2026-11-10\",\"written\":0}"
+    let dec = try? JSONDecoder().decode(BVWidgetSnapshot.self, from: Data(old.utf8))
+    check(dec != nil && dec!.streak == 7 && dec!.plan == "free" && dec!.companion == "piks" && dec!.learnedDays.isEmpty, "alter Snapshot lesbar, neue Felder mit Vorgabe")
+    let junk = try? JSONDecoder().decode(BVWidgetSnapshot.self, from: Data("{}".utf8))
+    check(junk != nil && junk!.hasData == false, "leeres JSON lesbar")
+
+    // Spielstand: 3 Tage gelernt (Mo 9., Di 10., Mi 11.), Winterschlaf am Do 12.? -> wir bauen: Mo, Di gelernt, Mi gerettet, Do heute
+    var st = AppState()
+    st.ob = true
+    var s = AppStore(initialState: st, persist: false)
+    s.now = { at(9) }   // 9. Nov 2026 = Montag
+    _ = s.addXp(10)
+    s.now = { at(10) }
+    _ = s.addXp(10)
+    s.now = { at(11) }
+    _ = s.addXp(10)
+    s.now = { at(12, 9) }
+    let snap = WidgetBridge.snapshot(s)
+    check(snap.hasData && snap.streak == 3 && snap.xpToday == 0, "Serie 3, heute noch 0 XP")
+    check(snap.learnedDays.contains("2026-11-09") && snap.learnedDays.contains("2026-11-11") && snap.learnedDays.count == 3, "gelernte Tage: Mo, Di, Mi")
+    check(snap.plan == "free" && snap.companion == "piks" && snap.flame == "orange", "Stufe, Begleiter, Flamme")
+    let w = snap.week(on: at(12, 9))
+    check(w.count == 7 && w[0].label == "Mo" && w[6].label == "So", "Woche Mo bis So")
+    check(w[0].state == .learned && w[1].state == .learned && w[2].state == .learned, "Mo, Di, Mi gelernt")
+    check(w[3].state == .open && w[3].isToday, "Do heute offen")
+    check(w[4].state == .future && w[6].state == .future, "Fr bis So kommend")
+    check(snap.flameImage(on: at(12, 9)) == "w-flame-off", "heute noch nicht gelernt: graue Flamme")
+    check(snap.companionImage(on: at(12, 9)) == "w-piks-happy", "Serie läuft: Piks froh")
+    // heute gelernt
+    s.now = { at(12, 10) }
+    _ = s.addXp(25)
+    let snap2 = WidgetBridge.snapshot(s)
+    check(snap2.streak == 4 && snap2.flameImage(on: at(12, 10)) == "w-flame-orange", "gelernt: Flamme in Farbe")
+    check(snap2.week(on: at(12, 10))[3].state == .learned, "Do jetzt gelernt")
+    check(snap2.companionMood(on: at(12, 10)) == "cheer" && snap2.companionImage(on: at(12, 10)) == "w-piks-cheer", "Ziel geschafft: Piks jubelt")
+    // nach Mitternacht (Fr, noch nichts gelernt): Do bleibt gelernt, Fr offen, Flamme grau, Serie lebt noch
+    check(snap2.week(on: at(13, 8))[3].state == .learned && snap2.week(on: at(13, 8))[4].state == .open, "Freitag früh: Do gelernt, Fr offen")
+    check(snap2.xp(on: at(13, 8)) == 0 && snap2.streak(on: at(13, 8)) == 4, "Freitag früh: XP 0, Serie 4")
+    // Sonntag und folgender Montag: neue Woche
+    let w2 = snap2.week(on: at(15, 12))
+    check(w2[6].isToday && w2[3].state == .learned, "Sonntag: heute = So, Do gelernt")
+    let w3 = snap2.week(on: at(16, 12))
+    check(w3[0].isToday && w3[3].state == .future, "Montag danach: neue Woche")
+    // Fehlender Winterschlaf-Tag und verpasster Tag
+    var x = snap2
+    x.frozenDays = ["2026-11-10"]; x.learnedDays = ["2026-11-09"]
+    let w4 = x.week(on: at(12, 10))
+    check(w4[1].state == .frozen && w4[2].state == .missed, "gerettet = frozen, sonst missed")
+    // Stufen
+    var m = snap2; m.plan = "max"
+    var p = snap2; p.plan = "super"
+    check(m.isMax && !m.isSuper && m.unlimitedHearts && p.isSuper && p.unlimitedHearts && !snap2.unlimitedHearts, "Stufen-Hilfen")
+    // unbekannter Begleiter
+    var u = snap2; u.companion = "xyz"
+    check(u.companionImage(on: at(12, 10)) == "w-piks-cheer", "unbekannter Begleiter: Piks")
+    var f = snap2; f.companion = "fuchs"
+    check(f.companionImage(on: at(12, 10)) == "w-fuchs-cheer", "Fuchs jubelt")
+    // Rundlauf
+    let data = try? JSONEncoder().encode(snap2)
+    let back = data.flatMap { try? JSONDecoder().decode(BVWidgetSnapshot.self, from: $0) }
+    check(back == snap2, "Snapshot Rundlauf")
+}
+
+MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); runStreakMagic(); runText(); runMedals(); runUnitTitles(); runHeardWords(); runPlans(); runAppIcons(); runWidgets(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
 exit(fails == 0 ? 0 : 1)

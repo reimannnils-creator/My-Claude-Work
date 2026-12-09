@@ -44,7 +44,9 @@ import SwiftUI
                 .buttonStyle(PressableStyle(scale: 0.94))
                 .accessibilityLabel("Pilze: \(store.pilze), Laden öffnen")
                 Spacer(minLength: 6)
-                statButton("heart", icon: "heart", value: store.hearts, off: store.hearts == 0, color: Theme.red, label: "Herzen: \(store.hearts)")
+                statButton("heart", icon: "heart", value: store.hearts, off: store.hearts == 0, color: Theme.red,
+                           label: store.plan.unlimitedHearts ? "Herzen: unbegrenzt" : "Herzen: \(store.hearts)",
+                           text: store.plan.unlimitedHearts ? "∞" : nil)
             } else {
                 Spacer(minLength: 4)
                 HStack(spacing: 2) {
@@ -104,11 +106,11 @@ import SwiftUI
         }
     }
 
-    private func statButton(_ key: String, icon: String, value: Int, off: Bool, color: Color, label: String) -> some View {
+    private func statButton(_ key: String, icon: String, value: Int, off: Bool, color: Color, label: String, text: String? = nil) -> some View {
         Button {
             router.sheet = .stat(key)
         } label: {
-            StatBadge(icon: icon, value: Fmt.n(value), color: color, gray: off)
+            StatBadge(icon: icon, value: text ?? Fmt.n(value), color: color, gray: off)
         }
         .buttonStyle(PressableStyle(scale: 0.94))
         .accessibilityLabel(label)
@@ -497,7 +499,7 @@ import SwiftUI
                 MascotView(kind: .piks, mood: store.freezes > 0 ? .sleep : .idle, width: 56)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Winterschlaf").bvFont(17, .heavy).foregroundStyle(Theme.blueInk)
-                    Text(store.freezes > 0 ? "\(store.freezes) von \(AppStore.maxFreezes) bereit. Er fängt einen verpassten Tag auf."
+                    Text(store.freezes > 0 ? "\(store.freezes) von \(store.freezeCap) bereit. Er fängt einen verpassten Tag auf."
                                            : "Fängt einen verpassten Tag auf. Kostet \(AppStore.freezeCost) Pilze.")
                         .bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
                 }
@@ -507,7 +509,7 @@ import SwiftUI
                 ArtIcon.il("mushroom", 24)
                 Text("\(store.pilze) \(store.pilze == 1 ? "Pilz" : "Pilze")").bvFont(16, .heavy).foregroundStyle(Theme.ink)
                 Spacer()
-                if store.freezes < AppStore.maxFreezes {
+                if store.freezes < store.freezeCap {
                     ChunkyButton(tone: .blue, small: true, action: { if store.buyFreeze() { services.feedback.play(.win) } else { services.feedback.play(.wrong) } },
                                  label: { Text("Holen") })
                         .disabled(!store.canBuyFreeze)
@@ -540,6 +542,25 @@ import SwiftUI
                     ArtIcon.il("heart", 38).saturation(i < store.hearts ? 1 : 0).opacity(i < store.hearts ? 1 : 0.35)
                 }
             }
+            if store.plan.unlimitedHearts {
+                unlimitedHearts
+            } else {
+                limitedHearts
+            }
+        }
+    }
+
+    /// Supervok und Maxvok: Herzen gehen nie aus.
+    private var unlimitedHearts: some View {
+        VStack(spacing: 12) {
+            Text("Unbegrenzt").bvDisplay(26).foregroundStyle(Theme.redInk)
+            Text("Mit \(store.plan.title) kosten Fehler keine Herzen. Lerne, so lange du willst.")
+                .bvFont(15, .bold, relativeTo: .subheadline).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
+        }
+    }
+
+    private var limitedHearts: some View {
+        VStack(spacing: 12) {
             Text("\(store.hearts) von 5").bvDisplay(26).foregroundStyle(Theme.redInk)
             if store.hearts < 5 {
                 TimelineView(.periodic(from: Date(), by: 1)) { _ in
@@ -559,6 +580,14 @@ import SwiftUI
                     }
                 }, label: { Text("Fehler üben, Herz zurückholen") })
             }
+            Button { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { router.present(.upgrade(.superVok)) } } label: {
+                HStack(spacing: 8) {
+                    ArtIcon.il("sparkle", 24)
+                    Text("Unbegrenzte Herzen mit Supervok").bvFont(15, .black).foregroundStyle(Theme.purpleInk)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(PressableStyle(scale: 0.98))
         }
     }
 }
