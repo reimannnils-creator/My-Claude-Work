@@ -67,8 +67,7 @@ import WidgetKit
             BVWidgetWord(a: "bellum", b: "Krieg", s: 1), BVWidgetWord(a: "puella", b: "Mädchen", s: 1),
             BVWidgetWord(a: "via", b: "Weg, Straße", s: 2), BVWidgetWord(a: "rex", b: "König", s: 2), BVWidgetWord(a: "aqua", b: "Wasser", s: 3)
         ]
-        var wordsSnap = words
-        wordsSnap.words = wordList
+        let wordsSnap = withWords(words, wordList)
         ScrollView {
             VStack(spacing: 16) {
                 if third {
@@ -102,6 +101,12 @@ import WidgetKit
             .frame(maxWidth: .infinity)
         }
         .background(Color(hex: 0xC9D9C0).ignoresSafeArea())
+    }
+
+    private func withWords(_ s: BVWidgetSnapshot, _ w: [BVWidgetWord]) -> BVWidgetSnapshot {
+        var x = s
+        x.words = w
+        return x
     }
 
     private func glowFramed<C: View>(_ s: BVWidgetSnapshot, _ w: CGFloat, _ h: CGFloat, @ViewBuilder _ c: @escaping () -> C) -> some View {
