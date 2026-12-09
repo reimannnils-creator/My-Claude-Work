@@ -74,6 +74,30 @@ enum TextClean {
         return false
     }
 
+    /// Aufzählungszeichen und Nummerierung am Anfang weg: „• genus“ → „genus“, „-Descendere“ → „Descendere“, „2) Haus“ → „Haus“.
+    /// Ein Bindestrich vor Kleinbuchstaben bleibt (das ist eine Endung wie „-ae“). Mit numbering: auch „2) “ / „3. “ am Anfang.
+    static func withoutBullet(_ s: String, numbering: Bool = false) -> String {
+        var t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        let marks: Set<Character> = ["•", "·", "▪", "▫", "‣", "◦", "●", "○", "■", "□", "*", "►", "▶", "→", "➤", "✓", "✔"]
+        var changed = true
+        while changed, let f = t.first {
+            changed = false
+            if marks.contains(f) {
+                t.removeFirst()
+                t = t.trimmingCharacters(in: .whitespaces)
+                changed = true
+            } else if f == "-" || f == "–" || f == "—" || f == "−" {
+                let rest = t.dropFirst()
+                if let n = rest.first, n.isWhitespace || (n.isUppercase && rest.filter({ $0.isLetter }).count >= 4) {
+                    t = String(rest).trimmingCharacters(in: .whitespaces)
+                    changed = true
+                }
+            }
+        }
+        if numbering, let r = t.range(of: "^\\(?\\d{1,2}[.)]\\s+", options: .regularExpression) { t.removeSubrange(r) }
+        return t
+    }
+
     /// Text ohne Klammerzusätze: „to go (went, gone)“ → „to go“.
     static func withoutBrackets(_ s: String) -> String {
         var out = ""
@@ -136,7 +160,7 @@ enum LatinText {
     /// Grundform (Stichwort) und, wenn es Stammformen sind, deren Liste.
     /// „amicus, -i m.“ → ("amicus", nil) · „amare, amo, amavi, amatum“ → ("amare", [amare, amo, amavi, amatum])
     static func lemma(_ a: String) -> (lemma: String, parts: [String]?) {
-        let base = TextClean.withoutBrackets(plain(a))
+        let base = TextClean.withoutBrackets(plain(TextClean.withoutBullet(a)))
         let segments = base.split(whereSeparator: { $0 == "," || $0 == ";" }).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         // Erstes Stück, das nicht mit „-“ beginnt (das sind Endungen wie „-ae“).
         let first = segments.first(where: { !$0.hasPrefix("-") }) ?? segments.first ?? base
@@ -177,8 +201,8 @@ enum CardPrep {
     /// Karte für die Lektion vorbereiten. Gleiche ID, nur der Text ist sauber.
     static func prepared(_ c: Card, subject: String, kind: CourseKind) -> Card {
         var x = c
-        x.a = TextClean.display(c.a)
-        x.b = TextClean.display(c.b)
+        x.a = TextClean.withoutBullet(TextClean.display(c.a))
+        x.b = TextClean.withoutBullet(TextClean.display(c.b))
         x.ex = c.ex?.map { TextClean.display($0) }
         x.mnemonic = c.mnemonic.map { TextClean.display($0) }
         x.pos = c.pos.map { TextClean.display($0) }

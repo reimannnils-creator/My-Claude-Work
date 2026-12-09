@@ -111,8 +111,8 @@ enum MaxPiksFrames {
     }
 }
 
-/// Bühne für den 3D-Piks: Glow, Figur und Spiegelung auf dem Boden.
-/// Wischen dreht die Figur (±36°) und der Glow geht mit dem Finger mit. Ohne Berührung schwenkt Piks langsam und der Glow kreist.
+/// Bühne für den 3D-Piks: starker Glow nur unten am Boden, Figur und Spiegelung.
+/// Wischen dreht die Figur (±36°) und der Glow wandert am Boden mit dem Finger mit. Ohne Berührung schwenkt Piks langsam und der Glow pendelt.
 /// Mit „Bewegung reduzieren“ steht alles still.
 @MainActor struct MaxHero: View {
     var piksWidth: CGFloat = 230
@@ -131,8 +131,7 @@ enum MaxPiksFrames {
             TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion && touch == nil)) { tl in
                 let s = state(at: tl.date)
                 ZStack(alignment: .top) {
-                    glowLayer(at: s.glow, in: geo.size)
-                    floorGlow(in: geo.size)
+                    bottomGlow(x: s.glow.x, boost: touch == nil ? 1.0 : 1.25, in: geo.size)
                     VStack(spacing: -piksWidth * 0.02) {
                         MaxPiksImage(yaw: s.yaw, width: piksWidth)
                         if reflection {
@@ -140,6 +139,7 @@ enum MaxPiksFrames {
                         }
                     }
                     .frame(width: geo.size.width)
+                    frontGlow(x: s.glow.x, boost: touch == nil ? 1.0 : 1.25, in: geo.size)
                 }
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
             }
@@ -181,34 +181,45 @@ enum MaxPiksFrames {
         return (yaw, CGPoint(x: gx, y: gy))
     }
 
-    /// Glow, der mit dem Finger geht. Gezeichnet mit Versatz statt Position, damit er über den Rand der Bühne hinaus leuchten darf.
-    private func glowLayer(at p: CGPoint, in size: CGSize) -> some View {
-        let cx = p.x * size.width
-        let cy = p.y * size.height
-        return ZStack(alignment: .topLeading) {
-            Circle()
-                .fill(RadialGradient(colors: [MaxPalette.cyan.opacity(0.55), MaxPalette.cyan.opacity(0.0)], center: .center, startRadius: 0, endRadius: glowSize * 0.5))
-                .frame(width: glowSize, height: glowSize)
-                .offset(x: cx - glowSize * 0.5, y: cy - glowSize * 0.5)
-                .blendMode(.plusLighter)
-            Circle()
-                .fill(RadialGradient(colors: [MaxPalette.violet.opacity(0.50), MaxPalette.violet.opacity(0.0)], center: .center, startRadius: 0, endRadius: glowSize * 0.4))
-                .frame(width: glowSize * 0.8, height: glowSize * 0.8)
-                .offset(x: cx - glowSize * 0.4 - glowSize * 0.16, y: cy - glowSize * 0.4 + glowSize * 0.08)
-                .blendMode(.plusLighter)
-        }
-        .frame(width: size.width, height: size.height, alignment: .topLeading)
+    /// Boden, auf dem Piks steht (Anteil der Bildhöhe der Figur).
+    private let floorLine: CGFloat = 0.90
+
+    /// Ein weicher, flach gedrückter Lichtfleck. Gezeichnet mit Versatz, damit er über den Rand der Bühne hinaus leuchten darf.
+    private func blob(_ color: Color, _ opacity: Double, width: CGFloat, height: CGFloat, cx: CGFloat, cy: CGFloat) -> some View {
+        Circle()
+            .fill(RadialGradient(colors: [color.opacity(opacity), color.opacity(opacity * 0.38), color.opacity(0.0)], center: .center, startRadius: 0, endRadius: width * 0.5))
+            .frame(width: width, height: width)
+            .scaleEffect(x: 1, y: height / width)
+            .offset(x: cx - width * 0.5, y: cy - width * 0.5)
+            .blendMode(.plusLighter)
     }
 
-    /// Weicher Lichtfleck auf dem Boden unter den Füßen: runder Verlauf, flach gedrückt, damit er keine harte Kante hat.
-    private func floorGlow(in size: CGSize) -> some View {
-        let d = piksWidth * 0.96
-        return Circle()
-            .fill(RadialGradient(colors: [MaxPalette.cyan.opacity(0.30), MaxPalette.cyan.opacity(0.0)], center: .center, startRadius: 0, endRadius: d * 0.5))
-            .frame(width: d, height: d)
-            .scaleEffect(x: 1, y: 0.18)
-            .offset(y: piksWidth * 0.90 - d * 0.5)
-            .blendMode(.plusLighter)
+    /// Sehr starker Glow am Boden hinter den Füßen (nichts oben, nichts hinter dem Kopf).
+    private func bottomGlow(x: CGFloat, boost: Double, in size: CGSize) -> some View {
+        let w = piksWidth
+        let pool = max(glowSize * 1.4, w * 1.9)
+        let cx = x * size.width
+        let fy = w * floorLine
+        return ZStack(alignment: .topLeading) {
+            blob(MaxPalette.cyan, min(1.0, 0.95 * boost), width: pool, height: pool * 0.36, cx: cx, cy: fy)
+            blob(MaxPalette.violet, min(1.0, 0.80 * boost), width: pool * 0.78, height: pool * 0.30, cx: cx - w * 0.34, cy: fy + w * 0.03)
+            blob(MaxPalette.green, min(1.0, 0.70 * boost), width: pool * 0.64, height: pool * 0.26, cx: cx + w * 0.38, cy: fy)
+            blob(Color.white, min(1.0, 0.70 * boost), width: w * 0.95, height: w * 0.20, cx: cx, cy: fy + w * 0.01)
+            // Schein, der an den Beinen hochsteigt
+            blob(MaxPalette.cyan, min(1.0, 0.55 * boost), width: w * 1.1, height: w * 0.80, cx: cx, cy: fy - w * 0.10)
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .allowsHitTesting(false)
+    }
+
+    /// Dünner Lichtschleier über den Füßen: das Licht fällt auch auf die Figur.
+    private func frontGlow(x: CGFloat, boost: Double, in size: CGSize) -> some View {
+        let w = piksWidth
+        return ZStack(alignment: .topLeading) {
+            blob(MaxPalette.cyan, min(1.0, 0.30 * boost), width: w * 1.2, height: w * 0.36, cx: x * size.width, cy: w * floorLine)
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .allowsHitTesting(false)
     }
 
     /// Gespiegelte Figur, nach unten ausgeblendet.
@@ -224,7 +235,7 @@ enum MaxPiksFrames {
 
 // MARK: - Schriftzüge
 
-/// Dicke Schrift mit Rand und Lippe (für „MAX“ und „SUPER“).
+/// Sehr dicke Schrift mit Rand und Lippe (für „MAX“ und „SUPER“): die Buchstaben werden zusätzlich aufgedickt.
 @MainActor struct OutlinedWord: View {
     let text: String
     let size: CGFloat
@@ -233,29 +244,32 @@ enum MaxPiksFrames {
     let lip: Color
 
     private var word: some View {
-        Text(text).bvFont(size, .black, relativeTo: .largeTitle).tracking(size * 0.02).fixedSize()
+        Text(text).bvFont(size, .black, relativeTo: .largeTitle).tracking(size * 0.05).fixedSize()
     }
 
     var body: some View {
-        let r = max(2.0, size * 0.085)
+        let fat = max(1.5, size * 0.055)            // so viel dicker werden die Striche
+        let r = max(2.5, size * 0.10) + fat         // Randbreite
         ZStack {
-            ring(lip, radius: r, dy: r * 1.5)
-            ring(outline, radius: r, dy: 0)
+            ring(AnyShapeStyle(lip), radius: r, dy: r * 1.45, steps: 16)
+            ring(AnyShapeStyle(outline), radius: r, dy: 0, steps: 16)
+            ring(AnyShapeStyle(fill), radius: fat, dy: 0, steps: 10)
             word.foregroundStyle(fill)
             word.foregroundStyle(
-                LinearGradient(colors: [Color.white.opacity(0.35), Color.white.opacity(0.0)], startPoint: .top, endPoint: .center)
+                LinearGradient(colors: [Color.white.opacity(0.38), Color.white.opacity(0.0)], startPoint: .top, endPoint: .center)
             )
         }
-        .padding(.bottom, r * 1.5)
+        .padding(.bottom, r * 1.45)
+        .padding(.horizontal, r)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(text)
     }
 
-    private func ring(_ color: Color, radius: CGFloat, dy: CGFloat) -> some View {
+    private func ring(_ style: AnyShapeStyle, radius: CGFloat, dy: CGFloat, steps: Int) -> some View {
         ZStack {
-            ForEach(0..<12, id: \.self) { i in
-                let a = Double(i) / 12.0 * 2.0 * Double.pi
-                word.foregroundStyle(color).offset(x: CGFloat(cos(a)) * radius, y: CGFloat(sin(a)) * radius + dy)
+            ForEach(0..<steps, id: \.self) { i in
+                let a = Double(i) / Double(steps) * 2.0 * Double.pi
+                word.foregroundStyle(style).offset(x: CGFloat(cos(a)) * radius, y: CGFloat(sin(a)) * radius + dy)
             }
         }
     }
@@ -343,7 +357,7 @@ enum MaxPiksFrames {
             HStack(alignment: .center, spacing: 6) {
                 VStack(alignment: .leading, spacing: 8) {
                     if isMax {
-                        MaxWordmark(size: 34)
+                        MaxWordmark(size: 40)
                     } else {
                         SuperWordmark(size: 26)
                     }
@@ -390,7 +404,7 @@ enum MaxPiksFrames {
                     Spacer(minLength: 0)
                     MaxHero(piksWidth: w, glowSize: w * 1.3, reflection: true)
                         .frame(width: geo.size.width, height: w * 1.45)
-                    MaxWordmark(size: 68)
+                    MaxWordmark(size: 88)
                         .padding(.top, 4)
                     Spacer(minLength: 0)
                     Spacer(minLength: 0)

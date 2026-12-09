@@ -121,36 +121,36 @@ SPIKES = make_spikes()
 
 
 def scene(p, want_mat=False):
-    """Abstand zur Szene. mat: 0 dunkel-chrom, 1 Gesicht/Bauch, 2 Auge, 3 Nase."""
+    """Abstand zur Szene. mat: 0 schwarzer Lack (der ganze Körper, EIN zusammenhängendes Mesh), 2 Auge, 3 Nase."""
     P = lambda *v: np.array(v, dtype=F)
-    torso = sd_ellipsoid(p, P(0, -0.46, 0.0), P(0.64, 0.70, 0.56))
+    # Rumpf und Kopf: ein runder Körper, vorn etwas voller (Bauch), alles weich ineinander
+    torso = sd_ellipsoid(p, P(0, -0.46, 0.06), P(0.66, 0.72, 0.62))
     dome = sd_ellipsoid(p, P(0, 0.22, -0.30), P(0.76, 0.84, 0.54))
-    dark = smin(torso, dome, 0.10)
-    for a, b in SPIKES:
-        dark = smin(dark, sd_round_cone(p, a, b, 0.135, 0.014), 0.04)
-    for sx in (-1, 1):
-        arm = sd_capsule(p, P(sx * 0.52, -0.12, 0.16), P(sx * 0.82, -0.56, 0.30), 0.14)
-        dark = smin(dark, arm, 0.10)
-        ear = sd_sphere(p, P(sx * 0.60, 0.98, 0.04), 0.19)
-        dark = smin(dark, ear, 0.07)
+    body = smin(torso, dome, 0.16)
     head = sd_ellipsoid(p, P(0, 0.58, 0.14), P(0.62, 0.52, 0.52))
     snout = sd_ellipsoid(p, P(0, 0.40, 0.58), P(0.20, 0.15, 0.17))
-    belly = sd_ellipsoid(p, P(0, -0.46, 0.30), P(0.42, 0.52, 0.34))
-    face = smin(head, snout, 0.12)
-    face = smin(face, belly, 0.05)
+    body = smin(body, smin(head, snout, 0.12), 0.14)
     for sx in (-1, 1):
-        hand = sd_sphere(p, P(sx * 0.86, -0.62, 0.34), 0.185)
-        foot = sd_ellipsoid(p, P(sx * 0.30, -1.10, 0.30), P(0.27, 0.13, 0.34))
-        face = smin(face, hand, 0.04)
-        face = smin(face, foot, 0.04)
+        # Arm mit Pfote: ein Strang, der aus dem Rumpf wächst
+        arm = sd_capsule(p, P(sx * 0.46, -0.10, 0.10), P(sx * 0.86, -0.56, 0.34), 0.17)
+        paw = sd_sphere(p, P(sx * 0.88, -0.60, 0.36), 0.20)
+        body = smin(body, smin(arm, paw, 0.12), 0.16)
+        # Bein mit Fuß
+        leg = sd_capsule(p, P(sx * 0.30, -0.80, 0.10), P(sx * 0.31, -1.06, 0.30), 0.22)
+        foot = sd_ellipsoid(p, P(sx * 0.31, -1.12, 0.32), P(0.28, 0.14, 0.36))
+        body = smin(body, smin(leg, foot, 0.10), 0.16)
+        ear = sd_sphere(p, P(sx * 0.60, 0.98, 0.04), 0.19)
+        body = smin(body, ear, 0.09)
+    for a, b in SPIKES:
+        body = smin(body, sd_round_cone(p, a, b, 0.135, 0.014), 0.05)
     eye_l = sd_sphere(p, P(-EYE_C[0], EYE_C[1], EYE_C[2]), EYE_R)
     eye_r = sd_sphere(p, P(EYE_C[0], EYE_C[1], EYE_C[2]), EYE_R)
     eyes = np.minimum(eye_l, eye_r)
     nose = sd_sphere(p, P(0, 0.47, 0.745), 0.085)
     if not want_mat:
-        return np.minimum(np.minimum(dark, face), np.minimum(eyes, nose))
-    stack = np.stack([dark, face, eyes, nose], axis=-1)
-    return stack.min(axis=-1), stack.argmin(axis=-1)
+        return np.minimum(body, np.minimum(eyes, nose))
+    stack = np.stack([body, eyes, nose], axis=-1)
+    return stack.min(axis=-1), np.array([0, 2, 3])[stack.argmin(axis=-1)]
 
 
 # ============================================================================ Umgebung und Licht
@@ -210,7 +210,7 @@ def shade(pm, nm, vm, mat, R):
     if dark.any():
         i = dark
         face = (mat[i] == 1)[..., None]
-        base = np.where(face, np.array([0.030, 0.038, 0.085], F), np.array([0.007, 0.009, 0.026], F))
+        base = np.where(face, np.array([0.030, 0.038, 0.085], F), np.array([0.016, 0.020, 0.052], F))
         f0 = F(0.045)
         F_ = (f0 + (1 - f0) * fres[i])[..., None]
         c = base + e[i] * F_ * F(0.55)

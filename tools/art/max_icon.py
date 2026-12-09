@@ -1,4 +1,4 @@
-"""max_icon.py – neues Maxvok-Symbol: 3D-Piks (max3d.py) als Porträt auf dunklem Grund mit farbigem Schein.
+"""max_icon.py – Maxvok-Symbol: 3D-Piks (max3d.py, eine Figur aus einem Mesh) auf Schwarz, sehr starker Glow nur unten.
 
 Schreibt:  BetterVok/Resources/Assets.xcassets/IconMax.appiconset/icon-1024.png
            BetterVok/Resources/Assets.xcassets/IconPreviews/prev-max.imageset/prev-max.png (384 px)
@@ -23,16 +23,21 @@ def blob(cx, cy, r, color, strength):
     return a[..., None] * np.array(color, np.float32)[None, None, :]
 
 
-def background():
+def ellipse_glow(cx, cy, rx, ry, color, strength, power=1.6):
+    """Flacher Lichtfleck (breiter als hoch), weich auslaufend."""
     ys, xs = np.mgrid[0:S, 0:S].astype(np.float32)
-    d = np.sqrt((xs - S * 0.5) ** 2 + (ys - S * 0.46) ** 2) / (S * 0.72)
-    t = np.clip(d, 0, 1)
-    c0 = np.array([0.075, 0.105, 0.20], np.float32)   # Mitte: tiefes Marineblau
-    c1 = np.array([0.008, 0.012, 0.030], np.float32)  # Rand: fast schwarz
-    img = c0[None, None, :] * (1 - t[..., None]) ** 1.3 + c1[None, None, :] * (1 - (1 - t[..., None]) ** 1.3)
-    img = img + blob(S * 0.86, S * 0.18, S * 0.46, (0.10, 0.80, 1.00), 0.34)   # Cyan oben rechts
-    img = img + blob(S * 0.10, S * 0.34, S * 0.46, (0.62, 0.24, 1.00), 0.34)   # Lila links
-    img = img + blob(S * 0.50, S * 1.02, S * 0.52, (0.14, 1.00, 0.56), 0.40)   # Grün unten
+    d = np.sqrt(((xs - cx) / rx) ** 2 + ((ys - cy) / ry) ** 2)
+    a = np.exp(-(d ** power) * 2.0) * strength
+    return a[..., None] * np.array(color, np.float32)[None, None, :]
+
+
+def background():
+    """Schwarz, Glow nur unten und dafür sehr stark: Cyan breit, Lila links, Grün rechts, weißer Kern am Boden."""
+    img = np.zeros((S, S, 3), np.float32) + np.array([0.012, 0.014, 0.026], np.float32)
+    img = img + ellipse_glow(S * 0.50, S * 1.00, S * 0.95, S * 0.46, (0.10, 0.82, 1.00), 1.05)
+    img = img + ellipse_glow(S * 0.08, S * 0.98, S * 0.55, S * 0.34, (0.60, 0.22, 1.00), 0.95)
+    img = img + ellipse_glow(S * 0.94, S * 0.98, S * 0.52, S * 0.32, (0.30, 1.00, 0.45), 0.85)
+    img = img + ellipse_glow(S * 0.50, S * 1.04, S * 0.46, S * 0.15, (1.0, 1.0, 1.0), 0.80)
     return np.clip(img, 0, 1)
 
 
@@ -42,10 +47,6 @@ def build(ss=2):
     fig = fig.astype(np.float32) / 255.0
     a = fig[..., 3:4]
     bg = background()
-    # Schein hinter der Figur (aus der Silhouette, weich)
-    sil = Image.fromarray((a[..., 0] * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(S * 0.035))
-    glow = np.asarray(sil, np.float32)[..., None] / 255.0
-    bg = np.clip(bg + glow * np.array([0.05, 0.33, 0.52], np.float32) * 0.9, 0, 1)
     out = bg * (1 - a) + fig[..., :3] * a
     # leichte Vignette
     ys, xs = np.mgrid[0:S, 0:S].astype(np.float32)

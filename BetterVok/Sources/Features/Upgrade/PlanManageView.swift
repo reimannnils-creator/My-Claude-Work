@@ -68,7 +68,7 @@ import SwiftUI
             if plan == .maxVok {
                 MaxHero(piksWidth: 220, glowSize: 320, reflection: true)
                     .frame(height: 220 * 1.38)
-                MaxWordmark(size: 46)
+                MaxWordmark(size: 60)
             } else {
                 SuperHero(size: 180)
                     .frame(height: 180)

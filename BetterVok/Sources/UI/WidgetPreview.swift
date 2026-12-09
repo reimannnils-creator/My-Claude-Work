@@ -7,6 +7,7 @@ import WidgetKit
 // in die App ein und setzt die Bedingung BV_WIDGET_PREVIEW). Zeigt die Widgets im Look der Stufen nebeneinander:
 //   -BVShot crop-widgets-free | crop-widgets-super | crop-widgets-max      (klein und mittel)
 //   -BVShot crop-widgets-free-b | crop-widgets-super-b | crop-widgets-max-b  (Sperrbildschirm und groß)
+//   -BVShot crop-widgets-free-c | crop-widgets-super-c | crop-widgets-max-c  (Zahl mit Glow, Ring, Woche, Wörter-Tabelle)
 // Fester Tag: Donnerstag, 10. Dezember 2026. Mo und Di gelernt, Mi vom Winterschlaf gerettet, Do gelernt.
 // ============================================================================
 
@@ -14,7 +15,8 @@ import WidgetKit
     let plan: String
 
     private var second: Bool { return plan.hasSuffix("-b") }
-    private var planKey: String { return second ? String(plan.dropLast(2)) : plan }
+    private var third: Bool { return plan.hasSuffix("-c") }
+    private var planKey: String { return (second || third) ? String(plan.dropLast(2)) : plan }
 
     private var cal: Calendar {
         var c = Calendar(identifier: .gregorian)
@@ -59,9 +61,30 @@ import WidgetKit
         let busy = snapshot(companion: companion, flame: "orange", streak: 12, xp: 14, due: 9)
         let done = snapshot(companion: companion, flame: "red", streak: 112, xp: 26, due: 0)
         let idle = snapshot(companion: companion, flame: "orange", streak: 12, xp: 0, due: 17)
+        let words = snapshot(companion: companion, flame: "orange", streak: 12, xp: 14, due: 9)
+        let wordList: [BVWidgetWord] = [
+            BVWidgetWord(a: "descendere", b: "hinabsteigen", s: 0), BVWidgetWord(a: "genus", b: "Art, Geschlecht", s: 0),
+            BVWidgetWord(a: "bellum", b: "Krieg", s: 1), BVWidgetWord(a: "puella", b: "Mädchen", s: 1),
+            BVWidgetWord(a: "via", b: "Weg, Straße", s: 2), BVWidgetWord(a: "rex", b: "König", s: 2), BVWidgetWord(a: "aqua", b: "Wasser", s: 3)
+        ]
+        var wordsSnap = words
+        wordsSnap.words = wordList
         ScrollView {
             VStack(spacing: 16) {
-                if second {
+                if third {
+                    HStack(spacing: 16) {
+                        glowFramed(busy, 170, 170) { BVStreakNumberView(entry: entry(busy)).environment(\.bvFamilyOverride, .systemSmall) }
+                        framed(busy, 170, 170) { BVRingView(entry: entry(busy)).environment(\.bvFamilyOverride, .systemSmall) }
+                    }
+                    HStack(spacing: 16) {
+                        glowFramed(done, 170, 170) { BVStreakNumberView(entry: entry(done)).environment(\.bvFamilyOverride, .systemSmall) }
+                        glowFramed(idle, 170, 170) { BVStreakNumberView(entry: entry(idle)).environment(\.bvFamilyOverride, .systemSmall) }
+                    }
+                    framed(busy, 364, 170) { BVRingView(entry: entry(busy)).environment(\.bvFamilyOverride, .systemMedium) }
+                    framed(busy, 364, 170) { BVWeekView(entry: entry(busy)).environment(\.bvFamilyOverride, .systemMedium) }
+                    framed(wordsSnap, 364, 170) { BVWordsView(entry: entry(wordsSnap)).environment(\.bvFamilyOverride, .systemMedium) }
+                    framed(wordsSnap, 364, 382) { BVWordsView(entry: entry(wordsSnap)).environment(\.bvFamilyOverride, .systemLarge) }
+                } else if second {
                     lockScreen(busy)
                     framed(done, 364, 382) { BVProgressView(entry: entry(done)).environment(\.bvFamilyOverride, .systemLarge) }
                     framed(idle, 364, 382) { BVProgressView(entry: entry(idle)).environment(\.bvFamilyOverride, .systemLarge) }
@@ -79,6 +102,10 @@ import WidgetKit
             .frame(maxWidth: .infinity)
         }
         .background(Color(hex: 0xC9D9C0).ignoresSafeArea())
+    }
+
+    private func glowFramed<C: View>(_ s: BVWidgetSnapshot, _ w: CGFloat, _ h: CGFloat, @ViewBuilder _ c: @escaping () -> C) -> some View {
+        return BVWidgetFrame(snap: s, width: w, height: h, glowDate: day(10), content: c)
     }
 
     private func framed<C: View>(_ s: BVWidgetSnapshot, _ w: CGFloat, _ h: CGFloat, @ViewBuilder _ c: @escaping () -> C) -> some View {

@@ -38,7 +38,32 @@ import WidgetKit
         let keys = (0..<14).map { CalendarKeys.dayKey(-$0, now: now) }
         s.learnedDays = keys.filter { (store.state.ds[$0]?.xp ?? 0) > 0 }
         s.frozenDays = keys.filter { store.state.ex.frozenDays.contains($0) }
+        s.words = words(store)
         return s
+    }
+
+    /// Bis zu 8 Wörter für das Tabellen-Widget: erst die schwachen (Fehler), dann die fälligen. Stärke aus der Wiederholungsbox.
+    private static func words(_ store: AppStore) -> [BVWidgetWord] {
+        func short(_ t: String) -> String {
+            let one = t.components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: " ")
+            return one.count > 34 ? String(one.prefix(33)) + "…" : one
+        }
+        var out: [BVWidgetWord] = []
+        var seen = Set<String>()
+        func add(_ c: EnrichedCard, weak: Bool) {
+            guard out.count < 8, !seen.contains(c.card.id) else { return }
+            seen.insert(c.card.id)
+            var strength = 0
+            if !weak, let e = store.state.srs[c.card.id] {
+                strength = e.box >= 4 ? 3 : (e.box >= 2 ? 2 : 1)
+            }
+            let a = short(c.card.a), b = short(c.card.b)
+            if a.isEmpty || b.isEmpty { return }
+            out.append(BVWidgetWord(a: a, b: b, s: strength))
+        }
+        for c in store.weakCards().prefix(8) { add(c, weak: true) }
+        for c in store.dueCards(limit: 8) { add(c, weak: false) }
+        return out
     }
 
     static func publish(_ store: AppStore) {

@@ -15,7 +15,9 @@ final class Feedback: Feedbacking {
     private var engine: AVAudioEngine?
     private var players: [AVAudioPlayerNode] = []
     private var nextPlayer = 0
-    private var buffers: [FeedbackEvent: AVAudioPCMBuffer] = [:]
+    /// Pro Ereignis eine oder mehrere Aufnahmen (sfx-correct, sfx-correct-2, …): jedes Mal eine andere, so klingt es nie gleich.
+    private var buffers: [FeedbackEvent: [AVAudioPCMBuffer]] = [:]
+    private var lastTake: [FeedbackEvent: Int] = [:]
     private var format: AVAudioFormat?
     private var failedToStart = false
     private var configObserver: NSObjectProtocol?
@@ -153,23 +155,36 @@ final class Feedback: Feedbacking {
     }
 
     private func buffer(for e: FeedbackEvent) -> AVAudioPCMBuffer? {
-        if let b = buffers[e] { return b }
+        if let list = buffers[e], !list.isEmpty { return pick(from: list, for: e) }
         guard let format = format else { return nil }
-        if let file = Self.loadFile(Self.fileName(e)) {
-            let converted = Self.convert(file, to: format)
-            if let b = converted { buffers[e] = b; return b }
+        var list: [AVAudioPCMBuffer] = []
+        let base = Self.fileName(e)
+        for name in [base, base + "-2", base + "-3", base + "-4"] {
+            if let file = Self.loadFile(name), let b = Self.convert(file, to: format) { list.append(b) }
         }
-        // Ersatz: einfacher Synthesizer (mono → beide Kanäle)
-        let samples = ToneSynth.samples(for: e, sampleRate: format.sampleRate)
-        if samples.isEmpty { return nil }
-        guard let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)) else { return nil }
-        buf.frameLength = AVAudioFrameCount(samples.count)
-        for ch in 0..<Int(format.channelCount) {
-            guard let channel = buf.floatChannelData?[ch] else { continue }
-            for i in 0..<samples.count { channel[i] = samples[i] }
+        if list.isEmpty {
+            // Ersatz: einfacher Synthesizer (mono → beide Kanäle)
+            let samples = ToneSynth.samples(for: e, sampleRate: format.sampleRate)
+            if samples.isEmpty { return nil }
+            guard let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)) else { return nil }
+            buf.frameLength = AVAudioFrameCount(samples.count)
+            for ch in 0..<Int(format.channelCount) {
+                guard let channel = buf.floatChannelData?[ch] else { continue }
+                for i in 0..<samples.count { channel[i] = samples[i] }
+            }
+            list = [buf]
         }
-        buffers[e] = buf
-        return buf
+        buffers[e] = list
+        return pick(from: list, for: e)
+    }
+
+    /// Nächste Aufnahme: zufällig, aber nie zweimal dieselbe hintereinander.
+    private func pick(from list: [AVAudioPCMBuffer], for e: FeedbackEvent) -> AVAudioPCMBuffer {
+        if list.count == 1 { return list[0] }
+        var i = Int.random(in: 0..<list.count)
+        if i == lastTake[e] { i = (i + 1) % list.count }
+        lastTake[e] = i
+        return list[i]
     }
 
     private static func loadFile(_ name: String) -> AVAudioPCMBuffer? {

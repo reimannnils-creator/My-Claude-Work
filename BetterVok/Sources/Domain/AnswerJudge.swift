@@ -45,6 +45,8 @@ enum AnswerJudge {
     }
 
     /// Mehrere erlaubte Lösungen, getrennt durch / oder ; (Prototyp: alts).
+    /// Dazu alles, was beim Tippen nicht verlangt sein soll: Aufzählungszeichen, Klammerzusätze („(m. Akk.)“),
+    /// Genus-Kürzel („genus, generis n“ → „genus“), jede Form einzeln („descendere, descendo“ → „descendere“ oder „descendo“).
     static func alts(_ s: String) -> [String] {
         var parts: [String] = []
         var cur = ""
@@ -57,14 +59,56 @@ enum AnswerJudge {
             }
         }
         parts.append(cur)
-        // Zusätze in Klammern sind freiwillig: „to go (went, gone)“ gilt auch als „to go“.
         var out: [String] = []
+        func add(_ raw: String) {
+            let n = norm(raw)
+            if !n.isEmpty && !out.contains(n) { out.append(n) }
+        }
         for p in parts {
-            let full = norm(p)
-            if full.isEmpty { continue }
-            if !out.contains(full) { out.append(full) }
-            let bare = norm(TextClean.withoutBrackets(p))
-            if !bare.isEmpty && !out.contains(bare) { out.append(bare) }
+            let clean = TextClean.withoutBullet(p, numbering: true)
+            add(clean)                                   // so, wie es dasteht (ohne Aufzählungszeichen)
+            let bare = TextClean.withoutBrackets(clean)
+            add(bare)                                    // Zusätze in Klammern sind freiwillig
+            for form in formVariants(bare) { add(form) }
+        }
+        return out
+    }
+
+    /// Kürzel, die hinter einer Form stehen und beim Tippen nicht verlangt werden (Genus, Fall, Zahl).
+    private static let gramTokens: Set<String> = [
+        "m", "f", "n", "c", "mf", "pl", "sg", "nom", "gen", "dat", "akk", "abl", "vok", "lok",
+        "mask", "fem", "neutr", "adj", "adv", "subst", "ind", "konj", "inf", "perf", "imp", "part", "refl", "trans", "intrans"
+    ]
+
+    private static func isGram(_ w: String) -> Bool {
+        let t = fold(w.lowercased()).trimmingCharacters(in: CharacterSet(charactersIn: ".,;:()+"))
+        return gramTokens.contains(t)
+    }
+
+    /// Teilformen eines Eintrags: „genus, generis n“ → [genus, generis, genus generis, …]. Ohne Komma: nur ohne Genus-Kürzel.
+    private static func formVariants(_ s: String) -> [String] {
+        var segs = s.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        // Endungen wie „-i“ / „-ae“ sind keine eigene Form.
+        segs = segs.map { TextClean.withoutBullet($0) }
+        func trimGram(_ seg: String) -> String {
+            var w = seg.components(separatedBy: " ").filter { !$0.isEmpty }
+            while w.count > 1, let l = w.last, isGram(l) { w.removeLast() }
+            return w.joined(separator: " ")
+        }
+        func hasLetters(_ t: String, atLeast: Int) -> Bool { t.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count >= atLeast }
+        var out: [String] = []
+        let trimmedAll = segs.map(trimGram)
+        for (i, seg) in trimmedAll.enumerated() {
+            if seg.hasPrefix("-") && i > 0 { continue }
+            if hasLetters(seg, atLeast: 2), !isGram(seg) { out.append(seg) }
+        }
+        if trimmedAll.count >= 2 {
+            var acc = ""
+            for seg in trimmedAll {
+                if seg.hasPrefix("-") { continue }
+                acc = acc.isEmpty ? seg : acc + " " + seg
+                if hasLetters(acc, atLeast: 2) { out.append(acc) }
+            }
         }
         return out
     }
@@ -88,21 +132,90 @@ enum AnswerJudge {
         return prev[n]
     }
 
+    /// Wie lev, aber zwei vertauschte Nachbarbuchstaben („teh“ statt „the“) zählen nur 1.
+    static func osa(_ a: String, _ b: String) -> Int {
+        let x = Array(a.utf16), y = Array(b.utf16)
+        let m = x.count, n = y.count
+        if m == 0 { return n }
+        if n == 0 { return m }
+        var d = [[Int]](repeating: [Int](repeating: 0, count: n + 1), count: m + 1)
+        for i in 0...m { d[i][0] = i }
+        for j in 0...n { d[0][j] = j }
+        for i in 1...m {
+            for j in 1...n {
+                let cost = (x[i - 1] == y[j - 1]) ? 0 : 1
+                d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost)
+                if i > 1, j > 1, x[i - 1] == y[j - 2], x[i - 2] == y[j - 1] {
+                    d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
+                }
+            }
+        }
+        return d[m][n]
+    }
+
+    /// Klang-Faltung für Rechtschreibfehler: c/k, ph/f, ae/oe/e, y/i, w/v, doppelte Buchstaben, th/t.
+    static func sound(_ s: String) -> String {
+        var t = fold(s)
+        for (from, to) in [("ph", "f"), ("ae", "e"), ("oe", "e"), ("ck", "k"), ("th", "t"), ("qu", "kv"), ("c", "k"), ("y", "i"), ("w", "v"), ("z", "s"), ("x", "ks")] {
+            t = t.replacingOccurrences(of: from, with: to)
+        }
+        var out = ""
+        var last: Character? = nil
+        for ch in t {
+            if ch == last, ch.isLetter { continue }
+            out.append(ch)
+            last = ch
+        }
+        return out
+    }
+
+    /// Erlaubter Abstand je Wortlänge: kurze Wörter müssen stimmen, lange dürfen mehr Fehler haben.
+    static func allowedTypos(_ len: Int) -> Int {
+        if len >= 13 { return 3 }
+        if len >= 8 { return 2 }
+        if len >= 5 { return 1 }
+        return 0
+    }
+
+    /// Fast richtig: Akzent, Tippfehler, Buchstabendreher, Klang-Schreibweise.
+    private static func isNear(_ fv: String, _ fx: String) -> Bool {
+        if fv == fx { return true }
+        let len = max(fv.utf16.count, fx.utf16.count)
+        // Vier Buchstaben: nur ein Dreher.
+        if len == 4, fv.utf16.count == fx.utf16.count, osa(fv, fx) == 1, lev(fv, fx) == 2 { return true }
+        let allowed = allowedTypos(min(fv.utf16.count, fx.utf16.count) >= 4 ? len : 0)
+        if allowed > 0, osa(fv, fx) <= allowed { return true }
+        let sv = sound(fv), sx = sound(fx)
+        if sv == sx, sv.utf16.count >= 3 { return true }
+        let sl = max(sv.utf16.count, sx.utf16.count)
+        let sa = allowedTypos(min(sv.utf16.count, sx.utf16.count) >= 4 ? sl : 0)
+        return sa > 0 && osa(sv, sx) <= sa
+    }
+
     // MARK: Urteil (Prototyp: judge)
 
     /// ok = richtig, typo = fast (Akzent/Tippfehler), no = falsch.
+    /// Aufzählungszeichen, Komma, Semikolon, Klammerzusätze und Genus-Kürzel braucht die Eingabe nicht,
+    /// jede Form des Eintrags allein gilt, und Rechtschreibfehler sind „fast richtig“.
     static func judge(_ target: String, _ input: String) -> Verdict {
-        let x = norm(input)
-        if x.isEmpty { return .no }
+        let cleaned = TextClean.withoutBullet(input, numbering: true)
+        var xs = [norm(cleaned)]
+        let bare = norm(TextClean.withoutBrackets(cleaned))
+        if !bare.isEmpty, !xs.contains(bare) { xs.append(bare) }
+        if xs[0].isEmpty { return .no }
         let t = alts(target)
-        let sx = stripArt(x)
-        if t.contains(x) || t.contains(where: { stripArt($0) == sx }) { return .ok }
-        let fx = fold(sx)
-        if t.contains(where: { fold(stripArt($0)) == fx }) { return .typo }
-        if t.contains(where: { v in
-            let fv = fold(stripArt(v))
-            return fv.utf16.count >= 5 && lev(fv, fx) <= 1
-        }) { return .typo }
+        for x in xs {
+            let sx = stripArt(x)
+            if t.contains(x) || t.contains(where: { stripArt($0) == sx }) { return .ok }
+        }
+        for x in xs {
+            let fx = fold(stripArt(x))
+            if t.contains(where: { fold(stripArt($0)) == fx }) { return .typo }
+        }
+        for x in xs {
+            let fx = fold(stripArt(x))
+            if t.contains(where: { isNear(fold(stripArt($0)), fx) }) { return .typo }
+        }
         return .no
     }
 

@@ -7,6 +7,14 @@ import Security
 // dafür ist kein App-Group-Eintrag im Entwicklerportal nötig. Die App schreibt nach jedem Speichern, das Widget liest.
 // ============================================================================
 
+/// Ein Wort für das Tabellen-Widget: Wort, Bedeutung und wie sicher es sitzt (0 = schwach … 3 = sitzt).
+struct BVWidgetWord: Codable, Equatable, Identifiable {
+    var a: String
+    var b: String
+    var s: Int
+    var id: String { return a + "|" + b }
+}
+
 struct BVWidgetSnapshot: Codable, Equatable {
     var hasData = false
     var name = ""
@@ -32,10 +40,12 @@ struct BVWidgetSnapshot: Codable, Equatable {
     var learnedDays: [String] = []
     var frozenDays: [String] = []
     var freezes = 0
+    /// Bis zu 8 Wörter für das Tabellen-Widget: erst die schwachen, dann die fälligen
+    var words: [BVWidgetWord] = []
 
     enum CodingKeys: String, CodingKey {
         case hasData, name, streak, xpToday, goal, due, level, hearts, today, lastLearned, written
-        case plan, companion, pilze, flame, learnedDays, frozenDays, freezes
+        case plan, companion, pilze, flame, learnedDays, frozenDays, freezes, words
     }
 
     static let empty = BVWidgetSnapshot()
@@ -51,6 +61,11 @@ struct BVWidgetSnapshot: Codable, Equatable {
         s.learnedDays = (0..<5).compactMap { c.date(byAdding: .day, value: -$0, to: now) }.map { BVWidgetSnapshot.key($0) }
         s.companion = "piks"
         s.pilze = 42
+        s.words = [
+            BVWidgetWord(a: "descendere", b: "hinabsteigen", s: 0), BVWidgetWord(a: "genus", b: "Art, Geschlecht", s: 1),
+            BVWidgetWord(a: "bellum", b: "Krieg", s: 1), BVWidgetWord(a: "puella", b: "Mädchen", s: 2),
+            BVWidgetWord(a: "via", b: "Weg, Straße", s: 2), BVWidgetWord(a: "rex", b: "König", s: 3)
+        ]
         return s
     }()
 
@@ -199,6 +214,7 @@ extension BVWidgetSnapshot {
         learnedDays = (try? c.decode([String].self, forKey: .learnedDays)) ?? []
         frozenDays = (try? c.decode([String].self, forKey: .frozenDays)) ?? []
         freezes = (try? c.decode(Int.self, forKey: .freezes)) ?? 0
+        words = (try? c.decode([BVWidgetWord].self, forKey: .words)) ?? []
     }
 }
 

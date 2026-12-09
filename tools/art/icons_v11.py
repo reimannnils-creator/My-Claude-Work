@@ -109,22 +109,45 @@ def doc(body, defs=''):
 FACE = read('piks-face.svg')
 
 
+def pool(cx, cy, rx, ry, color, op, gid):
+    """Weicher, flacher Lichtfleck (Ellipse mit Verlauf nach außen)."""
+    return (f'<radialGradient id="{gid}" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="{color}" stop-opacity="{op}"/>'
+            f'<stop offset="0.5" stop-color="{color}" stop-opacity="{op * 0.42:.3f}"/><stop offset="1" stop-color="{color}" stop-opacity="0"/></radialGradient>',
+            f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="url(#{gid})"/>')
+
+
 def icon_super():
-    """Supervok: Lichtung. Grün über Türkis zu Himmelblau, helle Strahlen, Piks in der Mitte, vier Funkelsterne."""
-    defs = ('<linearGradient id="bg" x1="0.1" y1="0" x2="0.9" y2="1">'
-            '<stop offset="0" stop-color="#46DB7E"/><stop offset="0.5" stop-color="#1BB98F"/><stop offset="1" stop-color="#1989CB"/></linearGradient>'
-            '<radialGradient id="halo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.42"/>'
-            '<stop offset="0.62" stop-color="#FFFFFF" stop-opacity="0.12"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>')
+    """Supervok: heller Grund, Schimmer hinten, Glow unten in Magenta und Blau (wie die Super-Widgets), Piks mit Farbring, Komet oben rechts."""
+    defs = ('<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EEF0FF"/></linearGradient>'
+            '<linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4FB8"/><stop offset="1" stop-color="#4D7CFF"/></linearGradient>'
+            '<linearGradient id="shim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>'
+            '<stop offset="0.5" stop-color="#FFFFFF" stop-opacity="1"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>'
+            '<linearGradient id="tail" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF4FB8" stop-opacity="1"/>'
+            '<stop offset="0.5" stop-color="#7B8CFF" stop-opacity="0.75"/><stop offset="1" stop-color="#4D7CFF" stop-opacity="0"/></linearGradient>'
+            '<filter id="blur" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="14"/></filter>'
+            '<filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="30"/></filter>')
+    d1, e1 = pool(512, 1010, 760, 330, '#FF4FB8', 0.80, 'g1')
+    d2, e2 = pool(120, 1000, 420, 260, '#4D7CFF', 0.70, 'g2')
+    d3, e3 = pool(930, 1000, 400, 240, '#FFB86B', 0.60, 'g3')
+    d4, e4 = pool(700, 150, 560, 420, '#FFFFFF', 1.0, 'g4')
+    defs += d1 + d2 + d3 + d4
     b = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
-    b += rays(512, 540, 14, '#FFFFFF', 0.10, rot=-90 + 360 / 28)
-    b += '<circle cx="512" cy="540" r="470" fill="url(#halo)"/>'
-    b += '<circle cx="512" cy="540" r="372" fill="#FFFFFF" fill-opacity="0.16"/>'
-    b += '<circle cx="512" cy="540" r="372" fill="none" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="12"/>'
-    b += place(FACE, 512, 552, 790)
-    b += spark(838, 214, 190, '#FFFFFF', 0.96, 0)
-    b += spark(196, 298, 96, '#FFF3B0', 0.95, 0)
-    b += spark(858, 768, 84, '#FFF3B0', 0.95, 0)
-    b += spark(150, 846, 116, '#FFFFFF', 0.92, 0)
+    b += e4
+    # Schimmer hinten: schräges Lichtband, weich gezeichnet
+    b += f'<g transform="rotate(24 600 300)"><rect x="470" y="-300" width="260" height="1500" fill="url(#shim)" opacity="0.95" filter="url(#blur)"/></g>'
+    # Komet oben rechts
+    b += '<g transform="rotate(-38 790 230)"><path d="M790 205 L150 90 L150 330 Z" fill="url(#tail)" filter="url(#blur)"/></g>'
+    b += e1 + e2 + e3
+    # Farbring und Piks
+    b += '<circle cx="512" cy="530" r="372" fill="#FFFFFF" fill-opacity="0.78"/>'
+    b += '<circle cx="512" cy="530" r="372" fill="none" stroke="url(#ring)" stroke-width="22"/>'
+    b += '<ellipse cx="512" cy="905" rx="300" ry="34" fill="#4D3BA8" fill-opacity="0.16" filter="url(#blur)"/>'
+    b += place(FACE, 512, 548, 790)
+    b += spark(838, 196, 200, '#FFFFFF', 1.0, 0)
+    b += spark(838, 196, 120, '#FF4FB8', 0.9, 0)
+    b += spark(176, 262, 96, '#7B8CFF', 0.95, 0)
+    b += spark(884, 760, 86, '#FF4FB8', 0.9, 0)
+    b += spark(150, 800, 112, '#4D7CFF', 0.9, 0)
     return doc(b, defs)
 
 
@@ -148,12 +171,12 @@ def icon_max():
     return doc(b, defs)
 
 
-# Serien-Symbole: (Zahl, Flammen-Datei, Hintergrund innen/außen, Glow, Zahl vorn, Zahl Schatten, Zusätze)
+# Serien-Symbole: Grund oben/unten, Glow (Mitte, Kern), Zahl vorn/Schatten. Glow sitzt unten (wie bei Max und den Widgets).
 STREAK = {
-    30: dict(name='glut', flame='il-flame.svg', bg=('#235F3D', '#0A2418'), glow='#FF9A1A', num='#FFD95A', shade='#A85F12'),
-    100: dict(name='rotglut', flame='il-flame-red.svg', bg=('#2B4A33', '#0C2017'), glow='#FF4B3A', num='#FF9A88', shade='#9A2A2A'),
-    200: dict(name='magie', flame='il-flame-magic.svg', bg=('#3A40A8', '#0D1044'), glow='#9A8CFF', num='#C9DEFF', shade='#3B45B8', stars=True),
-    365: dict(name='jahr', flame='GOLD', bg=('#245437', '#07190F'), glow='#FFC93A', num='#FFE79A', shade='#9A6208', stars=True, ring=True),
+    30: dict(name='glut', flame='il-flame.svg', top='#1C0F0A', bot='#5A2208', glow='#FF8A1E', core='#FFC84A', num='#FFE08A', shade='#B4600E', embers=True),
+    100: dict(name='rotglut', flame='il-flame-red.svg', top='#1A0A12', bot='#5E1220', glow='#FF3B4A', core='#FF9A7A', num='#FFB4A4', shade='#A12634', embers=True),
+    200: dict(name='magie', flame='il-flame-magic.svg', top='#0C0F3A', bot='#3B1A82', glow='#9A5CFF', core='#7EF0FF', num='#D8E4FF', shade='#4B3FC8', stars=True),
+    365: dict(name='jahr', flame='GOLD', top='#1A1206', bot='#6A4308', glow='#FFC93A', core='#FFF0B0', num='#FFEFA8', shade='#A66A08', stars=True, ring=True),
 }
 
 
@@ -164,26 +187,31 @@ def icon_streak(days):
         flame = gold(flame)
     if days == 200:
         flame = flame.replace('#2B2F9E', '#5156DC')       # Außenflamme heller, sonst verschwindet sie im Nachtblau
-    defs = (f'<radialGradient id="bg" cx="0.5" cy="0.42" r="0.78"><stop offset="0" stop-color="{c["bg"][0]}"/><stop offset="1" stop-color="{c["bg"][1]}"/></radialGradient>'
-            f'<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="{c["glow"]}" stop-opacity="0.60"/>'
-            f'<stop offset="0.55" stop-color="{c["glow"]}" stop-opacity="0.18"/><stop offset="1" stop-color="{c["glow"]}" stop-opacity="0"/></radialGradient>')
+    defs = (f'<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c["top"]}"/><stop offset="1" stop-color="{c["bot"]}"/></linearGradient>'
+            '<filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="16"/></filter>')
+    g1, e1 = pool(512, 1030, 820, 420, c['glow'], 0.95, 'g1')
+    g2, e2 = pool(512, 980, 520, 250, c['core'], 0.75, 'g2')
+    g3, e3 = pool(512, 400, 430, 430, c['glow'], 0.42, 'g3')
+    defs += g1 + g2 + g3
     b = f'<rect width="{S}" height="{S}" fill="url(#bg)"/>'
-    b += '<circle cx="512" cy="372" r="400" fill="url(#glow)"/>'
+    b += e3 + e1 + e2
     if c.get('ring'):
-        # Jahresfeuer: doppelter goldener Ring um die Flamme
-        b += '<circle cx="512" cy="372" r="326" fill="none" stroke="#FFC93A" stroke-width="16"/>'
-        b += '<circle cx="512" cy="372" r="296" fill="none" stroke="#FFE79A" stroke-opacity="0.5" stroke-width="5"/>'
-    b += place(flame, 512, 372, 520)
+        b += '<circle cx="512" cy="392" r="338" fill="none" stroke="#FFC93A" stroke-width="18"/>'
+        b += '<circle cx="512" cy="392" r="306" fill="none" stroke="#FFE79A" stroke-opacity="0.5" stroke-width="5"/>'
+    b += place(flame, 512, 388, 600)
+    if c.get('embers'):
+        for x, y, r, o in ((240, 700, 11, .9), (300, 560, 7, .8), (772, 640, 12, .9), (716, 500, 7, .75), (204, 430, 6, .6), (830, 380, 8, .65)):
+            b += f'<circle cx="{x}" cy="{y}" r="{r}" fill="{c["core"]}" fill-opacity="{o}"/>'
     # Zahl: Aufkleber-Schrift, flacher versetzter Schatten
-    fs = 262 if days < 100 else 232
-    for dy, col in ((12, c['shade']), (0, c['num'])):
-        b += (f'<text x="512" y="{896 + dy}" text-anchor="middle" font-family="BVFredoka" font-weight="700" font-size="{fs}" '
+    fs = 290 if days < 100 else 250
+    for dy, col in ((14, c['shade']), (0, c['num'])):
+        b += (f'<text x="512" y="{906 + dy}" text-anchor="middle" font-family="BVFredoka" font-weight="700" font-size="{fs}" '
               f'fill="{col}" letter-spacing="-4">{days}</text>')
     if c.get('stars'):
         b += spark(150, 170, 104, '#FFFFFF', 0.95)
         b += spark(884, 196, 140, '#FFFFFF', 0.95)
-        b += spark(884, 628, 76, '#FFFFFF', 0.85)
-        b += spark(140, 600, 62, '#FFFFFF', 0.8)
+        b += spark(900, 600, 70, '#FFFFFF', 0.85)
+        b += spark(130, 560, 62, '#FFFFFF', 0.8)
     return doc(b, defs)
 
 

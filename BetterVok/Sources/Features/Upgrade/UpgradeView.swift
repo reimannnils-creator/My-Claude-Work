@@ -88,11 +88,11 @@ import SwiftUI
             if isMax {
                 MaxHero(piksWidth: 270, glowSize: 380, reflection: true)
                     .frame(height: 270 * 1.40)
-                MaxWordmark(size: 60)
+                MaxWordmark(size: 78)
             } else {
                 SuperHero(size: 230)
                     .frame(height: 230)
-                SuperWordmark(size: 44)
+                SuperWordmark(size: 52)
             }
             Text(isMax ? "Alles aus Supervok. Dazu KI-Guthaben von uns und Werkzeuge für große Kurse." : "Lernen ohne Herzen und mit mehr Belohnung.")
                 .bvFont(17, .bold)

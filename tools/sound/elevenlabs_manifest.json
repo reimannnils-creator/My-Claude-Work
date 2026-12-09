@@ -1,0 +1,31 @@
+{
+  "quelle": "ElevenLabs Sound Effects v3 (eleven_text_to_sound_v3), erzeugt am 2026-12-09 über den ElevenLabs-Connector, Flow PctcGk0g68AMKCioNXSq",
+  "hinweis": "Je Prompt eine Erzeugung (zwei bei correct, wrong, select, tap, pilz). Nicht brauchbar: tap und select-a (fast stumm). Wegen Minutenlimit des Gratis-Tarifs fehlen: lose, pilz, whoosh, tick, quest, listen-off — dafür bleiben die bisherigen Klänge aus make_sounds.py.",
+  "klaenge": {
+    "sfx-tap":        {"max": 0.22, "datei": "select-b",    "prompt": "Tiny bright glass click, clean and crisp, very short, 0.2 seconds", "generation": "NkRCv06RWuVjHgS1YyHd"},
+    "sfx-pop":        {"max": 0.30, "datei": "pop-a",       "prompt": "Small round bubble pop, juicy and soft, very short", "generation": "FV1EZfJLSnAM7HeFesLw"},
+    "sfx-correct":    {"datei": "correct-a",   "prompt": "Cheerful two-note rising marimba chime, bright and friendly, short", "generation": "hjTgwNVSKoxWYttLq9bQ"},
+    "sfx-correct-2":  {"datei": "correct-b",   "prompt": "Cheerful two-note rising marimba chime, bright and friendly, short", "generation": "NAhSVQXETzKlRTkW2iZS"},
+    "sfx-wrong":      {"datei": "wrong-a",     "prompt": "Soft low rubber thud with a dull descending buzz, gentle, short", "generation": "0WtBstDLJ3EAhuD9JSEU"},
+    "sfx-wrong-2":    {"datei": "wrong-b",     "prompt": "Soft low rubber thud with a dull descending buzz, gentle, short", "generation": "g00GezzYywWkgFF6Cyvl"},
+    "sfx-combo":      {"datei": "combo-a",     "prompt": "Fast ascending glockenspiel sparkle arpeggio, energetic, one second", "generation": "GsfY5GE8lrrgR5LjBfrl"},
+    "sfx-lightning":  {"datei": "lightning-a", "prompt": "Electric zap with crackle and a sharp whip crack, short", "generation": "6rlZusEGLJuoz4wECrYn"},
+    "sfx-chest":      {"datei": "chest-a",     "prompt": "Wooden treasure chest creaking open, then a burst of coins and a shimmering chime", "generation": "gSjoASEInR4Y3XUrvKU0"},
+    "sfx-levelup":    {"datei": "levelup-a",   "prompt": "Triumphant rising fanfare of brass and bells, short, celebratory", "generation": "RvoDYRIYqZvnLq65kmRa"},
+    "sfx-heart":      {"datei": "heart-a",     "prompt": "Small glass heart cracking with a sad low wobble, short", "generation": "ow9QSXJ3i2tHUt7kwZzs"},
+    "sfx-streak":     {"datei": "streak-a",    "prompt": "Fire igniting with a warm whoosh and crackling swell, ending in a bright chime", "generation": "6XvRPF7l18uUxpkKcPQQ"},
+    "sfx-boost":      {"datei": "boost-a",     "prompt": "Rising turbo whoosh with a bright energetic sweep, short", "generation": "mbMOGR9yWSXqD9Quzmxz"},
+    "sfx-win":        {"datei": "win-a",       "prompt": "Short happy victory jingle with xylophone and bells, two seconds", "generation": "MrIJ9eE9BIFOSwDIAnnV"},
+    "sfx-unlock":     {"datei": "unlock-a",    "prompt": "Metal key turning in a lock, then a soft magical sparkle", "generation": "iX6zuIDum0xRSc5k9XgR"},
+    "sfx-listen-on":  {"datei": "listen-on-a", "prompt": "Soft rising two-tone electronic blip, gentle, short", "generation": "uP8Q5IHI0oNWBy2DlQx6"}
+  },
+  "noch_offen": {
+    "sfx-lose": "Gentle sad descending trombone slide, wah wah, short",
+    "sfx-pilz": "Cute bouncy boing with a tiny bell ping, short",
+    "sfx-whoosh": "Quick airy swish, soft, short",
+    "sfx-tick": "Single crisp dry clock tick, very short",
+    "sfx-quest": "Parchment scroll unrolling, then a warm harp flourish",
+    "sfx-listen-off": "Soft falling two-tone electronic blip, gentle, short",
+    "sfx-select": "Soft pluck on a wooden marimba bar, one note, very short"
+  }
+}

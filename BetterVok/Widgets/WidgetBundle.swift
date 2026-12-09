@@ -11,5 +11,9 @@ struct BetterVokWidgets: WidgetBundle {
     var body: some Widget {
         BVProgressWidget()
         BVReviewWidget()
+        BVStreakNumberWidget()
+        BVRingWidget()
+        BVWeekWidget()
+        BVWordsWidget()
     }
 }
