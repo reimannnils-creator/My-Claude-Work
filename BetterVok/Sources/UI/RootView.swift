@@ -31,7 +31,7 @@ import SwiftUI
         }
         .overlay {
             if let page = ScreenshotMode.galleryPage { GalleryView(page: page).zIndex(20) }
-            if let crop = ScreenshotMode.cropScreen { CropGalleryView(name: crop).zIndex(21) }
+            if let crop = ScreenshotMode.cropScreen { CropGalleryView(name: crop).environmentObject(router).zIndex(21) }
         }
         .overlay {
             if showSplash {

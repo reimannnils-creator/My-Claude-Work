@@ -219,7 +219,7 @@ import SwiftUI
     private func bottomBar(_ st: PlanStyle) -> some View {
         let tone = ChunkyTone.custom(base: Color.white, lip: st.lip, text: st.ink)
         return VStack(spacing: 8) {
-            if let m = services.plans.message {
+            if let m = services.plans.message, m != PlanService.notReady {
                 Text(m).bvFont(13, .bold, relativeTo: .footnote).foregroundStyle(Color.white).multilineTextAlignment(.center)
             }
             if owned {

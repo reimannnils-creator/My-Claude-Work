@@ -41,6 +41,8 @@ final class PlanService: ObservableObject {
     @Published private(set) var busy = false
     /// Letzte Meldung für die Oberfläche (Fehler oder Hinweis); nil = nichts.
     @Published var message: String? = nil
+    /// Meldung, solange der App Store die Abo-Kennungen nicht kennt (der Upgrade-Bildschirm zeigt sie schon im Hinweis unter dem Knopf).
+    static let notReady = "Der App Store kennt die Abos noch nicht."
 
     private weak var store: AppStore?
     private var listener: Task<Void, Never>? = nil
@@ -96,7 +98,7 @@ final class PlanService: ObservableObject {
             var map: [String: Product] = [:]
             for p in list { map[p.id] = p }
             products = map
-            if map.isEmpty { message = "Der App Store kennt die Abos noch nicht." }
+            if map.isEmpty { message = PlanService.notReady }
         } catch {
             message = "Die Preise konnten nicht geladen werden."
         }
