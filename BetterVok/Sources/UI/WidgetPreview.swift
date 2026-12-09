@@ -58,13 +58,13 @@ import WidgetKit
         ScrollView {
             VStack(spacing: 16) {
                 HStack(spacing: 16) {
-                    framed(busy, 170, 170) { BVProgressView(entry: entry(busy)).environment(\.widgetFamily, .systemSmall) }
-                    framed(busy, 170, 170) { BVReviewView(entry: entry(busy)).environment(\.widgetFamily, .systemSmall) }
+                    framed(busy, 170, 170) { BVProgressView(entry: entry(busy)).environment(\.bvFamilyOverride, .systemSmall) }
+                    framed(busy, 170, 170) { BVReviewView(entry: entry(busy)).environment(\.bvFamilyOverride, .systemSmall) }
                 }
-                framed(done, 364, 170) { BVProgressView(entry: entry(done)).environment(\.widgetFamily, .systemMedium) }
-                framed(idle, 364, 170) { BVProgressView(entry: entry(idle)).environment(\.widgetFamily, .systemMedium) }
-                framed(busy, 364, 170) { BVReviewView(entry: entry(busy)).environment(\.widgetFamily, .systemMedium) }
-                framed(done, 364, 382) { BVProgressView(entry: entry(done)).environment(\.widgetFamily, .systemLarge) }
+                framed(done, 364, 170) { BVProgressView(entry: entry(done)).environment(\.bvFamilyOverride, .systemMedium) }
+                framed(idle, 364, 170) { BVProgressView(entry: entry(idle)).environment(\.bvFamilyOverride, .systemMedium) }
+                framed(busy, 364, 170) { BVReviewView(entry: entry(busy)).environment(\.bvFamilyOverride, .systemMedium) }
+                framed(done, 364, 382) { BVProgressView(entry: entry(done)).environment(\.bvFamilyOverride, .systemLarge) }
                 lockScreen(busy)
             }
             .padding(.vertical, 16)
@@ -79,9 +79,9 @@ import WidgetKit
 
     private func lockScreen(_ s: BVWidgetSnapshot) -> some View {
         HStack(spacing: 18) {
-            BVProgressView(entry: entry(s)).environment(\.widgetFamily, .accessoryCircular).frame(width: 72, height: 72)
+            BVProgressView(entry: entry(s)).environment(\.bvFamilyOverride, .accessoryCircular).frame(width: 72, height: 72)
                 .background(Circle().fill(Color.white.opacity(0.18)))
-            BVProgressView(entry: entry(s)).environment(\.widgetFamily, .accessoryRectangular).frame(width: 160, height: 72)
+            BVProgressView(entry: entry(s)).environment(\.bvFamilyOverride, .accessoryRectangular).frame(width: 160, height: 72)
                 .padding(.horizontal, 8)
                 .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.18)))
         }

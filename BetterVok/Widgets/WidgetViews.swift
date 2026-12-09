@@ -12,6 +12,19 @@ import SwiftUI
 // Die Bilder stammen aus tools/art/icons_v11.py (build_widgets), nicht aus einem KI-Bildmodell.
 // ============================================================================
 
+// MARK: - Größe von außen vorgeben (nur für die Vorschau in der App; im echten Widget bleibt der Wert leer und das System entscheidet)
+
+private struct BVFamilyOverrideKey: EnvironmentKey {
+    static let defaultValue: WidgetFamily? = nil
+}
+
+extension EnvironmentValues {
+    var bvFamilyOverride: WidgetFamily? {
+        get { self[BVFamilyOverrideKey.self] }
+        set { self[BVFamilyOverrideKey.self] = newValue }
+    }
+}
+
 // MARK: - Farben
 
 private extension Color {
@@ -220,7 +233,9 @@ private struct WidgetGround: View {
 // MARK: - Widget „Serie & Tagesziel“
 
 struct BVProgressView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.bvFamilyOverride) private var forcedFamily
+    private var family: WidgetFamily { return forcedFamily ?? systemFamily }
     let entry: BVEntry
 
     private var s: BVWidgetSnapshot { entry.snap }
@@ -390,7 +405,9 @@ struct BVProgressWidget: Widget {
 // MARK: - Widget „Wörter üben“
 
 struct BVReviewView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var systemFamily
+    @Environment(\.bvFamilyOverride) private var forcedFamily
+    private var family: WidgetFamily { return forcedFamily ?? systemFamily }
     let entry: BVEntry
     private var s: BVWidgetSnapshot { entry.snap }
     private var look: Look { Look.of(s) }
