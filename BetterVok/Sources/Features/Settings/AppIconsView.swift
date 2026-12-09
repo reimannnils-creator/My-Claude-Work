@@ -64,7 +64,7 @@ import SwiftUI
     // MARK: Raster
 
     private func grid(_ items: [AppIconChoice]) -> some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
+        LazyVGrid(columns: columns, alignment: .center, spacing: 16) {
             ForEach(items) { c in tile(c) }
         }
     }

@@ -97,6 +97,7 @@ import WidgetKit
         .frame(width: 364)
         .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(hex: 0x1E2B24)))
         .foregroundStyle(Color.white)
+        .environment(\.colorScheme, .dark)   // Sperrbildschirm-Widgets sind hell auf dunkel
     }
 }
 #endif

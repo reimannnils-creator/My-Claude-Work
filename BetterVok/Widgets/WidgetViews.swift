@@ -327,14 +327,15 @@ struct BVProgressView: View {
                 Spacer(minLength: 0)
                 PlanChip(snap: s, look: look, size: 11)
             }
-            HStack(spacing: 14) {
-                Art(name: s.companionImage(on: entry.date)).frame(width: 118, height: 118)
-                VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                Art(name: s.companionImage(on: entry.date)).frame(width: 124, height: 124)
+                Spacer(minLength: 8)
+                VStack(alignment: .center, spacing: 0) {
                     Art(name: flame).frame(width: 66, height: 66)
                     Text("\(streak)").font(rounded(52, .black)).foregroundStyle(look.ink).lineLimit(1).minimumScaleFactor(0.5)
                     Text(streakText(streak)).font(rounded(14, .bold)).foregroundStyle(look.sub)
                 }
-                Spacer(minLength: 0)
+                Spacer(minLength: 8)
             }
             DayDots(days: week, look: look, size: 30, labels: true, spread: true)
             VStack(alignment: .leading, spacing: 5) {
