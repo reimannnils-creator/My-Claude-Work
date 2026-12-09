@@ -182,7 +182,7 @@ enum MaxPiksFrames {
     }
 
     /// Boden, auf dem Piks steht (Anteil der Bildhöhe der Figur).
-    private let floorLine: CGFloat = 0.90
+    private let floorLine: CGFloat = 0.91
 
     /// Ein weicher, flach gedrückter Lichtfleck. Gezeichnet mit Versatz, damit er über den Rand der Bühne hinaus leuchten darf.
     private func blob(_ color: Color, _ opacity: Double, width: CGFloat, height: CGFloat, cx: CGFloat, cy: CGFloat) -> some View {

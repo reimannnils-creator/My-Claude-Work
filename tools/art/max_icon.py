@@ -43,7 +43,7 @@ def background():
 
 def build(ss=2):
     max3d.LOOK["mode"] = "black"
-    fig = max3d.render(S, 0.0, 0.0, zoom=1.62, ss=ss, target=(0.0, 0.30, 0.0), cam_y=0.30)
+    fig = max3d.render(S, 0.0, 0.0, zoom=1.0, ss=ss, target=(0.0, -0.03, 0.0), cam_y=0.25)
     fig = fig.astype(np.float32) / 255.0
     a = fig[..., 3:4]
     bg = background()
