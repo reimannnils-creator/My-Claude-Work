@@ -12,17 +12,20 @@ import SwiftUI
     var size: CGFloat = 30
     var task: QuestionType? = nil      // zu welcher Aufgabe die Figur gehört (bestimmt Figur und Gesicht)
     var dir: String = "ab"
+    /// Figur, die der Kurs für diese Aufgabe vorgibt (Kurs-ZIP, Feld „character“); überstimmt die Standard-Figur.
+    var character: CharacterKind? = nil
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var services: AppServices
     @ObservedObject private var speech: SpeechService
 
-    init(text: String, lang: String? = nil, courseID: String = "", size: CGFloat = 30, task: QuestionType? = nil, dir: String = "ab", speech: SpeechService) {
+    init(text: String, lang: String? = nil, courseID: String = "", size: CGFloat = 30, task: QuestionType? = nil, dir: String = "ab", character: CharacterKind? = nil, speech: SpeechService) {
         self.text = text
         self.lang = lang
         self.courseID = courseID
         self.size = size
         self.task = task
         self.dir = dir
+        self.character = character
         self._speech = ObservedObject(wrappedValue: speech)
     }
 
@@ -35,7 +38,7 @@ import SwiftUI
         return ExerciseRole.of(t, dir: dir, subject: subjectKind)
     }
 
-    private var kind: CharacterKind { role?.kind ?? subjectKind }
+    private var kind: CharacterKind { character ?? role?.kind ?? subjectKind }
 
     private var canSpeak: Bool { lang == nil ? false : speech.hasVoice(for: lang ?? "") }
 

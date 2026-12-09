@@ -61,8 +61,11 @@ targets:
           NSAllowsLocalNetworking: true
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: false
+        # Adresse des Max-Servers (server/max-proxy). Leer lassen, bis er läuft: dann bleibt alles mit eigenem Schlüssel.
+        BVMaxCloudURL: "$(BV_MAX_CLOUD_URL)"
     settings:
       base:
+        BV_MAX_CLOUD_URL: ""
         PRODUCT_BUNDLE_IDENTIFIER: com.nilsreimann.bettervok
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Symbole für Supervok, Maxvok und die Serien-Flammen (AppIconChoice.assetName); Wechsel über AppIconService

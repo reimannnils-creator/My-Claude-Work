@@ -261,6 +261,7 @@ import SwiftUI
     }
 
     private func autoSpeakIfNeeded() {
+        if let q = session.current, let f = q.audioFile, services.speech.speakFile(f, fallback: "", lang: nil) { return }
         guard let q = session.current, let c = q.card ?? q.cards.first else { return }
         if q.t == .mc && q.dir == "hr" {
             services.speech.speak(c.card.a, lang: c.tts)

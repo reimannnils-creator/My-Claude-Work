@@ -20,6 +20,11 @@ struct LessonBuilder {
     var chance: () -> Double = { Double.random(in: 0..<1) }
     /// v3: fachgerechte Zusatzaufgaben und Länge 8–20 (nil = wie im Prototyp).
     var planner: LessonPlanner? = nil
+    /// v4: fertige Aufgaben aus einem Kurs-ZIP (Max). Karten nach ID, damit jede Aufgabe ihre Wörter findet.
+    var authoredTasks: [AuthoredTask] = []
+    var cardsByID: [String: EnrichedCard] = [:]
+    /// Schwäche-Gewicht je Karte (0 = keine), für die Auswahl der Kurs-Aufgaben.
+    var weakOf: (String) -> Double = { _ in 0 }
 
     init(poolFor: @escaping (EnrichedCard) -> [EnrichedCard], canHear: @escaping (EnrichedCard) -> Bool, micAvailable: Bool) {
         self.poolFor = poolFor
@@ -277,6 +282,14 @@ struct LessonBuilder {
         // v3: fachgerechte Aufgaben dazu, Länge 8–20 (nur echte Lektionen, Tests und Mini-Lektionen)
         if let p = planner, mode == .lesson || mode == .test || mode == .mini, let first = cards.first {
             out = p.compose(base: out, extras: p.extras(cards, pool: poolFor(first)))
+        }
+        // v4: Kurs-Aufgaben (mit Wort-Markierung) zuerst für schwache Wörter
+        if !authoredTasks.isEmpty, mode != .focus {
+            let qs = authoredTasks.compactMap { AuthoredTasks.question($0, cards: cardsByID, rnd: rnd) }
+            let share = (mode == .weak || mode == .refill || mode == .due || mode == .mini) ? 0.5 : 0.35
+            let extra = max(2, min(10, Int((Double(max(out.count, 8)) * share).rounded())))
+            out = AuthoredTasks.merge(base: out, authored: qs, lessonWords: Set(cards.map { $0.card.id }), weak: weakOf,
+                                      maxExtra: extra, cap: max(20, out.count), allowSpeak: micAvailable)
         }
         return out
     }

@@ -66,7 +66,7 @@ jobs:
             xcrun simctl install "$UDID" "$APP"
             # Systembanner nach dem Hochfahren abwarten
             sleep 45
-            for t in crop-upgrade-super crop-upgrade-max crop-upgrade-owned crop-icons crop-widgets-free crop-widgets-free-b crop-widgets-super crop-widgets-super-b crop-widgets-max crop-widgets-max-b; do
+            for t in crop-upgrade-super crop-upgrade-max crop-upgrade-owned crop-max-splash crop-max-manage crop-super-manage crop-ads crop-icons crop-widgets-free crop-widgets-free-b crop-widgets-super crop-widgets-super-b crop-widgets-max crop-widgets-max-b; do
               # Widgets nur auf dem iPhone (der iPad-Lauf braucht sie nicht und würde die Laufzeit sprengen)
               if [ "$P" = "ipad" ]; then case "$t" in crop-widgets-*) continue;; esac; fi
               xcrun simctl terminate "$UDID" com.nilsreimann.bettervok 2>/dev/null || true

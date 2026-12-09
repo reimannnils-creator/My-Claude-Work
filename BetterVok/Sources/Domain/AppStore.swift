@@ -872,6 +872,13 @@ final class AppStore: ObservableObject, AppStoring {
             var p = LessonPlanner(subject: c.subj, prefs: LessonPrefs.from(wishes: learnerWishes(for: c)), facts: c.info?.facts ?? [])
             p.cardsKind = c.kind
             b.planner = p
+            if let tasks = c.tasks, !tasks.isEmpty {
+                b.authoredTasks = tasks
+                var byID: [String: EnrichedCard] = [:]
+                for e in courseCards(c) { byID[e.card.id] = e }
+                b.cardsByID = byID
+                b.weakOf = { [unowned self] id in Double(self.weakWeight(cardID: id)) }
+            }
         }
         return b
     }

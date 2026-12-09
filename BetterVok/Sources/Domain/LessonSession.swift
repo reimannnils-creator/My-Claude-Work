@@ -390,6 +390,12 @@ final class LessonSession: ObservableObject, LessonRunning {
             }
         }
         if !x.retry { store.recordReview(cardID: c.card.id, correct: r != .no) }
+        // v4: Kurs-Aufgaben lehren mehrere Wörter, alle bekommen das Ergebnis
+        for w in x.words where w != c.card.id {
+            if r == .no { store.markWeak(cardID: w) }
+            else if !x.retry && !bad.contains(w) && store.weakWeight(cardID: w) > 0 { store.clearWeak(cardID: w) }
+            if !x.retry { store.recordReview(cardID: w, correct: r != .no) }
+        }
         hearts = store.hearts
 
         let kind: AnswerFeedback.Kind

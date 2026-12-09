@@ -50,6 +50,10 @@ final class DictationService: ObservableObject, Dictating {
     /// Wird aufgerufen, wenn die Aufnahme von selbst endet (Stille, Endergebnis, Fehler, Zeitlimit), nicht bei stop().
     var onFinished: ((String) -> Void)?
 
+    /// Aufnahme der letzten Runde (WAV), nur wenn die Max-Spracherkennung an ist. Wird bei der nächsten Aufnahme gelöscht.
+    private(set) var lastRecording: URL?
+    private var sink: WavSink?
+
     private var engine: AVAudioEngine?
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
@@ -68,6 +72,28 @@ final class DictationService: ObservableObject, Dictating {
                 guard let self = self, let raw = raw, AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
                 if self.running { self.finish(auto: true) }
             }
+        }
+    }
+
+    // MARK: Max-Spracherkennung (ElevenLabs Scribe über den Max-Server)
+
+    static let maxSTTKey = "bettervok.max.stt"
+
+    /// Max-Abo vorhanden und Schalter „Genauere Erkennung“ an (Standard: an)?
+    @MainActor static var wantsMaxRecording: Bool {
+        guard MaxCloud.shared.isReady else { return false }
+        return (UserDefaults.standard.object(forKey: maxSTTKey) as? Bool) ?? true
+    }
+
+    /// Schickt die letzte Aufnahme an den Max-Server und liefert den genaueren Text. nil = nicht möglich oder nichts verstanden.
+    /// Die Erkennung des Geräts läuft weiter wie bisher (offline, sofort); das hier verbessert nur das Ergebnis.
+    func refineWithMax(localeID: String) async -> String? {
+        guard let url = lastRecording, let data = try? Data(contentsOf: url), data.count > 4_000, data.count < 9_000_000 else { return nil }
+        do {
+            let text = try await MaxCloud.shared.transcribe(audio: data, contentType: "audio/wav", lang: localeID)
+            return text.isEmpty ? nil : text
+        } catch {
+            return nil
         }
     }
 
@@ -123,7 +149,10 @@ final class DictationService: ObservableObject, Dictating {
 
         generation += 1
         let mine = generation
-        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.makeTap(request: req) { [weak self] value in
+        if let old = lastRecording { try? FileManager.default.removeItem(at: old) }
+        lastRecording = nil
+        sink = Self.wantsMaxRecording ? WavSink(format: format) : nil
+        input.installTap(onBus: 0, bufferSize: 1024, format: format, block: Self.makeTap(request: req, sink: sink) { [weak self] value in
             Task { @MainActor in self?.pushLevel(value, generation: mine) }
         })
         audio.prepare()
@@ -196,6 +225,7 @@ final class DictationService: ObservableObject, Dictating {
         request?.endAudio()
         engine = nil
         request = nil
+        if let w = sink { w.close(); lastRecording = w.hasAudio ? w.url : nil; sink = nil }
         AudioSessionCoordinator.shared.endRecording()
     }
 
@@ -237,10 +267,12 @@ final class DictationService: ObservableObject, Dictating {
 
     /// Tap-Block: reicht Puffer an die Erkennung weiter und meldet etwa 20-mal pro Sekunde den Pegel (0...1).
     nonisolated private static func makeTap(request: SFSpeechAudioBufferRecognitionRequest,
+                                            sink: WavSink?,
                                             onLevel: @escaping @Sendable (Float) -> Void) -> AVAudioNodeTapBlock {
         var last = CFAbsoluteTimeGetCurrent()
         return { buffer, _ in
             request.append(buffer)
+            sink?.write(buffer)
             let now = CFAbsoluteTimeGetCurrent()
             if now - last < 0.05 { return }
             last = now
@@ -269,5 +301,42 @@ final class DictationService: ObservableObject, Dictating {
         let rms = sqrt(sum / Float(n))
         let db = 20 * log10(max(rms, 0.000_01))
         return max(0, min(1, (db + 50) / 50))
+    }
+}
+
+/// Schreibt die Aufnahme parallel zur Erkennung in eine WAV-Datei (16 Bit, höchstens ~45 Sekunden). Sicher für den Audio-Thread.
+final class WavSink: @unchecked Sendable {
+    let url: URL
+    private let lock = NSLock()
+    private var file: AVAudioFile?
+    private var frames: Int64 = 0
+    private let maxFrames: Int64
+    var hasAudio: Bool { lock.lock(); defer { lock.unlock() }; return frames > 0 }
+
+    init?(format: AVAudioFormat) {
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("max-stt-\(UUID().uuidString).wav")
+        let settings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatLinearPCM,
+            AVSampleRateKey: format.sampleRate,
+            AVNumberOfChannelsKey: Int(format.channelCount),
+            AVLinearPCMBitDepthKey: 16,
+            AVLinearPCMIsFloatKey: false,
+            AVLinearPCMIsBigEndianKey: false
+        ]
+        guard let f = try? AVAudioFile(forWriting: u, settings: settings, commonFormat: .pcmFormatFloat32, interleaved: false) else { return nil }
+        url = u
+        file = f
+        maxFrames = Int64(format.sampleRate * 45)
+    }
+
+    func write(_ buffer: AVAudioPCMBuffer) {
+        lock.lock(); defer { lock.unlock() }
+        guard let f = file, frames < maxFrames else { return }
+        if (try? f.write(from: buffer)) != nil { frames += Int64(buffer.frameLength) }
+    }
+
+    /// Schließt die Datei (schreibt den WAV-Kopf).
+    func close() {
+        lock.lock(); file = nil; lock.unlock()
     }
 }

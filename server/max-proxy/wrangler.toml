@@ -1,0 +1,13 @@
+# Cloudflare Workers: npx wrangler deploy
+# Schlüssel NICHT hier eintragen, sondern: npx wrangler secret put ANTHROPIC_API_KEY (ebenso OPENAI_API_KEY, ELEVENLABS_API_KEY)
+name = "bettervok-max"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[[kv_namespaces]]
+binding = "USAGE"
+id = "HIER_DIE_KV_ID"   # npx wrangler kv namespace create USAGE
+
+[vars]
+ALLOW_SANDBOX = "1"      # im Live-Betrieb auf "0"
+# ELEVEN_VOICES = '[{"id":"STIMMEN-ID","name":"Anna"}]'

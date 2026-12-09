@@ -10,6 +10,7 @@ final class EngineStore: EngineProviding {
     private enum Keys {
         static let selected = "bettervok.engine.selected"
         static let provider = "bettervok.byok.provider"
+        static let maxChoice = "bettervok.max.choice"
         /// Flag, das nach erfolgreichem Laden eines lokalen Modells gesetzt wird.
         static func modelReady(_ kind: EngineKind) -> String {
             return "bettervok.model.ready." + kind.rawValue
@@ -33,6 +34,10 @@ final class EngineStore: EngineProviding {
     }
 
     @Published private(set) var modelStates: [EngineKind: ModelState]
+
+    /// Max-Guthaben statt eigenem Schlüssel: Claude oder ChatGPT über den Max-Server. nil = eigener Schlüssel.
+    @Published private(set) var maxChoice: MaxModel? = nil
+    private var maxBag = Set<AnyCancellable>()
 
     @Published var byokProvider: BYOKProvider {
         didSet { defaults.set(byokProvider.rawValue, forKey: Keys.provider) }
@@ -76,6 +81,27 @@ final class EngineStore: EngineProviding {
         }
         self.keyPresence = presence
         self.overrides = stored
+        self.maxChoice = defaults.string(forKey: Keys.maxChoice).flatMap { MaxModel(rawValue: $0) }
+        // Token, Verbrauch oder Abo ändern sich im Hintergrund: die Oberfläche soll es mitbekommen.
+        MaxCloud.shared.objectWillChange.sink { [weak self] _ in
+            DispatchQueue.main.async { self?.objectWillChange.send() }
+        }.store(in: &maxBag)
+    }
+
+    // MARK: Max-Guthaben
+
+    /// Max-Guthaben ist gewählt UND wirklich nutzbar (echtes Max-Abo, Server eingerichtet).
+    var maxActive: Bool { return maxChoice != nil && MaxCloud.shared.isReady }
+
+    /// Nutzt das Max-Guthaben (Claude oder ChatGPT); nil schaltet zurück auf den eigenen Schlüssel.
+    func useMax(_ choice: MaxModel?) {
+        maxChoice = choice
+        if let c = choice {
+            defaults.set(c.rawValue, forKey: Keys.maxChoice)
+            selected = .byok
+        } else {
+            defaults.removeObject(forKey: Keys.maxChoice)
+        }
     }
 
     // MARK: EngineProviding: Apple
@@ -94,6 +120,7 @@ final class EngineStore: EngineProviding {
 
     /// Schlüssel für den gewählten Anbieter vorhanden (oder nicht nötig, z. B. Ollama).
     var hasByokKey: Bool {
+        if maxActive { return true }
         if !byokProvider.needsKey { return true }
         return keyPresence[byokProvider] ?? false
     }
@@ -158,6 +185,7 @@ final class EngineStore: EngineProviding {
 
     /// Baut die BYOK-Engine für einen Anbieter. nil, wenn Schlüssel, Adresse oder Modell fehlen.
     private func byokEngine(for provider: BYOKProvider) -> ByokEngine? {
+        if let m = maxChoice, let e = MaxCloud.shared.engine(m) { return e }
         let cfg = config(for: provider)
         let key = KeychainStore.read(account: provider.rawValue) ?? ""
         if provider.needsKey && key.isEmpty { return nil }
@@ -309,6 +337,7 @@ final class EngineStore: EngineProviding {
     /// Ist ein Cloud-Modell mit Bildverständnis eingerichtet und gewählt?
     var hasVision: Bool {
         guard selected == .byok, canUse(.byok) else { return false }
+        if maxActive { return true }
         return config(for: byokProvider).supportsVision
     }
 
@@ -321,6 +350,7 @@ final class EngineStore: EngineProviding {
         else if let k = EngineKind.allCases.sorted(by: { $0.downloadMB > $1.downloadMB }).first(where: { $0.isLocalDownload && canUse($0) }) { kind = k }
         else { return "keine KI" }
         if kind == .byok {
+            if maxActive, let m = maxChoice { return "Max · \(m.title)" }
             let cfg = config(for: byokProvider)
             return cfg.model.isEmpty ? byokProvider.title : "\(byokProvider.title) · \(cfg.model)"
         }
@@ -334,6 +364,7 @@ final class EngineStore: EngineProviding {
         case .gemma3_1b, .qwen3_0_6b, .llama3_2_1b, .qwen2_5_1_5b, .qwen3_1_7b, .llama3_2_3b, .qwen2_5_3b, .phi3_5_mini, .qwen3_4b, .qwen3_8b:
             return state(of: kind) == .ready
         case .byok:
+            if maxActive { return true }
             let p = byokProvider
             let cfg = config(for: p)
             if p.needsKey && !(keyPresence[p] ?? false) { return false }

@@ -17,6 +17,7 @@ import SwiftUI
                                    message: "Zum Üben brauche ich Wörter. Lade ein Foto hoch oder nimm einen Beispielkurs.",
                                    buttonTitle: "Kurs erstellen", action: { router.sheet = .createChoice })
                 } else {
+                    planAd
                     voiceCard
                     roleplayCard
                     weakCard
@@ -34,6 +35,19 @@ import SwiftUI
             .bvColumn(Theme.column)
         }
         .sheet(item: $rules) { g in GameRulesSheet(info: g) }
+    }
+
+    // MARK: Werbung (Supervok / Maxvok), schließbar, kommt nach 7 Tagen wieder
+
+    @AppStorage("bv.ad.practice.until") private var adUntil: Double = 0
+
+    @ViewBuilder private var planAd: some View {
+        if store.plan != .maxVok && Date().timeIntervalSince1970 > adUntil {
+            let target: Plan = store.plan == .free ? .superVok : .maxVok
+            PlanAdCard(target: target,
+                       onOpen: { router.present(.upgrade(target)) },
+                       onClose: { adUntil = Date().addingTimeInterval(7 * 86_400).timeIntervalSince1970 })
+        }
     }
 
     // MARK: Sprachmodus

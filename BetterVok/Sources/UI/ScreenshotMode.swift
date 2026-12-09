@@ -50,10 +50,11 @@ enum ScreenshotMode {
             store.onboarded = true
         }
         // Upgrade- und Symbol-Seiten: Stufe und Serie fest einstellen, damit jeder Lauf gleich aussieht
-        if let c = cropScreen, c.hasPrefix("upgrade") || c == "icons" {
+        if let c = cropScreen, c.hasPrefix("upgrade") || c == "icons" || c == "max-manage" || c == "super-manage" || c == "ads" {
             store.endTrial()
             store.mutate { $0.ex.trialsUsed = []; $0.ex.iconSeen = 0 }
-            if c == "upgrade-owned" { _ = store.startTrial(.superVok) }
+            if c == "upgrade-owned" || c == "super-manage" { _ = store.startTrial(.superVok) }
+            if c == "max-manage" { _ = store.startTrial(.maxVok) }
             if c == "icons" {
                 _ = store.startTrial(.maxVok)
                 store.mutate { $0.st.maxStreak = 120 }
@@ -181,6 +182,9 @@ enum ScreenshotMode {
             case "upgrade-max": UpgradeView(initial: .maxVok)
             case "upgrade-owned": UpgradeView(initial: .superVok)
             case "icons": AppIconsView()
+            case "max-splash": MaxSplashView()
+            case "max-manage", "super-manage": PlanManageView()
+            case "ads": adsPage
             default: extraScreen
             }
         }
@@ -197,6 +201,21 @@ enum ScreenshotMode {
         #else
         Color.black
         #endif
+    }
+
+    /// Werbe- und Stufenkarten (Profil, Üben): Super als Komet, Max als schwarze 3D-Karte.
+    private var adsPage: some View {
+        ScrollView {
+            VStack(spacing: 14) {
+                PlanAdCard(target: .superVok, onOpen: {}, onClose: {})
+                PlanAdCard(target: .maxVok, onOpen: {}, onClose: {})
+                PlanOwnCard(plan: .superVok, title: "Du hast Supervok", subtitle: "Alle Super-Vorteile sind an.", onOpen: {})
+                PlanOwnCard(plan: .maxVok, title: "Du hast Maxvok", subtitle: "Alle Vorteile sind an, auch das KI-Guthaben.", onOpen: {})
+            }
+            .padding(16)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+        }
     }
 
     private var bubblePage: some View {

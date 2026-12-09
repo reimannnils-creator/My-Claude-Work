@@ -51,6 +51,35 @@ final class SpeechService: NSObject, ObservableObject, SpeechSynthesizing, AVSpe
         startSpeaking(text, lang: lang)
     }
 
+    /// Spielt die Aufnahme einer Kurs-Aufgabe (Kurs-ZIP). false, wenn es sie nicht gibt: dann spricht der Aufrufer wie sonst.
+    @discardableResult
+    func speakFile(_ file: String, fallback: String, lang: String?) -> Bool {
+        guard let url = CourseAudio.shared.url(forFile: file) else { return false }
+        stopInternal()
+        if !holdsSession {
+            AudioSessionCoordinator.shared.beginPlayback()
+            holdsSession = true
+        }
+        isSpeaking = true
+        playFile(url, fallback: Self.speakable(fallback), lang: lang)
+        return true
+    }
+
+    /// Fertige Aufnahme abspielen; bei Fehlern (Datei defekt) die normale Stimme.
+    private func playFile(_ url: URL, fallback: String, lang: String?) {
+        do {
+            let player = try AVAudioPlayer(contentsOf: url)
+            player.delegate = self
+            player.enableRate = true
+            player.rate = Float(max(0.7, min(1.2, rate / 0.9)))
+            player.prepareToPlay()
+            audioPlayer = player
+            if !player.play() { if fallback.isEmpty { finishSpeaking() } else { speakDevice(fallback, lang: lang) } }
+        } catch {
+            if fallback.isEmpty { finishSpeaking() } else { speakDevice(fallback, lang: lang) }
+        }
+    }
+
     /// Spricht und wartet, bis fertig oder abgebrochen (für den Sprachmodus).
     func speakAndWait(_ text: String, lang: String?) async {
         if !startSpeaking(text, lang: lang) { return }
@@ -70,7 +99,10 @@ final class SpeechService: NSObject, ObservableObject, SpeechSynthesizing, AVSpe
             holdsSession = true
         }
         isSpeaking = true
-        if cloud.provider != .device && CloudVoice.hasKey(cloud.provider) {
+        if let own = CourseAudio.shared.url(forSpoken: cleaned) {
+            // Der Kurs bringt eine fertige Aufnahme mit (z. B. von ElevenLabs): die hat Vorrang vor jeder Stimme.
+            playFile(own, fallback: cleaned, lang: lang)
+        } else if cloud.provider != .device && CloudVoice.hasKey(cloud.provider) {
             speakCloud(cleaned, lang: lang)
         } else {
             speakDevice(cleaned, lang: lang)

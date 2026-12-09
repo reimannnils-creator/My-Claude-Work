@@ -44,6 +44,7 @@ enum Route: Hashable {
     case dataTools
     case shop                           // v4: Pilz-Laden
     case appIcons                       // v7: App-Symbole (Stufe und Serie)
+    case planManage                     // v8: Supervok / Maxvok verwalten
 }
 
 /// Eine gestartete Lektion (Sitzung + Herkunft, damit nach dem Abschluss der Fortschritt stimmt).

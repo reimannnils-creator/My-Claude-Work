@@ -189,7 +189,8 @@ def icon_streak(days):
 
 ICONS = [
     ('IconSuper', 'prev-super', icon_super),
-    ('IconMax', 'prev-max', icon_max),
+    # IconMax kommt seit Version 3 von max_icon.py (3D-Piks, schwarz); hier nicht mehr erzeugen:
+    # ('IconMax', 'prev-max', icon_max),
     ('IconStreak30', 'prev-streak30', lambda: icon_streak(30)),
     ('IconStreak100', 'prev-streak100', lambda: icon_streak(100)),
     ('IconStreak200', 'prev-streak200', lambda: icon_streak(200)),

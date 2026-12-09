@@ -213,9 +213,9 @@ enum AskContextFactory {
                 }
             }
         case "ba":
-            CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, task: .mc, dir: "ba", speech: services.speech)
+            CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, task: .mc, dir: "ba", character: question.character, speech: services.speech)
         default:
-            CharacterPrompt(text: c.card.a, lang: c.tts, courseID: c.courseID, task: .mc, dir: question.dir, speech: services.speech)
+            CharacterPrompt(text: c.card.a, lang: c.tts, courseID: c.courseID, task: .mc, dir: question.dir, character: question.character, speech: services.speech)
         }
     }
 

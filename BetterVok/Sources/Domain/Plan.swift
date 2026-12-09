@@ -11,6 +11,7 @@ import Foundation
 //   Chat-XP am Tag:  Gratis 20, Super 40, Max 60
 //   App-Symbole:     Super eins, Max eins (AppIconChoice)
 //   Widgets:         Super und Max haben eine eigene Farbwelt und ein Abzeichen
+//   Nur Max:         KI-Guthaben (Claude, ChatGPT, ElevenLabs über den Max-Server), Claude-Skill „Kursbauer“, Kurs-ZIP, Spracherkennung per Max
 // ============================================================================
 
 enum Plan: String, CaseIterable, Comparable, Identifiable {
@@ -91,11 +92,15 @@ enum Plan: String, CaseIterable, Comparable, Identifiable {
             ]
         case .maxVok:
             return [
+                PlanBenefit(id: "credit", icon: "boost", title: "KI-Guthaben inklusive", detail: "Claude, ChatGPT und ElevenLabs-Stimmen laufen über unser Guthaben. Kein eigener Schlüssel nötig."),
+                PlanBenefit(id: "kursbauer", icon: "book", title: "Claude-Skill „Kursbauer“", detail: "Claude baut damit große Kurse mit Sprachdateien. Jede Aufgabe markiert ihre Wörter, damit deine Schwächen früher wiederkommen."),
+                PlanBenefit(id: "zip", icon: "chest", title: "Kurse als ZIP importieren", detail: "Fertige Kurse mit Sprachdateien, Aufgaben und Figuren in einem Schritt einlesen und wieder ausgeben."),
+                PlanBenefit(id: "speech", icon: "mic", title: "Sprechen mit besserer Erkennung", detail: "Sprech-Aufgaben prüft die Max-Spracherkennung, auch bei seltenen Sprachen."),
                 PlanBenefit(id: "pilze", icon: "mushroom", title: "Dreifache Pilze", detail: "Jede Lektion bringt 3 Pilze, fehlerfrei 6."),
                 PlanBenefit(id: "freeze", icon: "freeze", title: "Winterschlaf bis \(Plan.maxVok.freezeCap)", detail: "Neun Schutztage auf Vorrat, auch für lange Ferien."),
                 PlanBenefit(id: "chat", icon: "talk", title: "Chat-XP bis \(Plan.maxVok.chatXpCap)", detail: "Reden, Rollenspiele und Fragen zählen am meisten."),
-                PlanBenefit(id: "icon", icon: "crown", title: "Gold-Symbol", detail: "Piks in Gold als App-Symbol, nur für Maxvok."),
-                PlanBenefit(id: "widget", icon: "sparkle", title: "Gold-Widgets", detail: "Widgets mit goldenem Rand und Max-Abzeichen.")
+                PlanBenefit(id: "icon", icon: "crown", title: "Schwarzes Max-Symbol", detail: "Piks in 3D auf Schwarz als App-Symbol, nur für Maxvok."),
+                PlanBenefit(id: "widget", icon: "sparkle", title: "Max-Widgets", detail: "Widgets mit Max-Rand und Abzeichen.")
             ]
         }
     }

@@ -154,10 +154,21 @@ final class PlanService: ObservableObject {
     /// Liest die laufenden Berechtigungen und gibt dem Spielstand die höchste gekaufte Stufe.
     func refreshEntitlements() async {
         var best: Plan = .free
+        // Signierte Transaktion des Max-Abos mit dem spätesten Ablauf: sie ist der Ausweis für das Max-Guthaben (MaxCloud).
+        var maxToken = ""
+        var maxExpiry = Date.distantPast
         for await result in StoreKit.Transaction.currentEntitlements {
             guard case .verified(let t) = result, t.revocationDate == nil else { continue }
-            if let e = PlanService.catalog.first(where: { $0.productID == t.productID }), e.plan > best { best = e.plan }
+            if let e = PlanService.catalog.first(where: { $0.productID == t.productID }) {
+                if e.plan > best { best = e.plan }
+                if e.plan == .maxVok, (t.expirationDate ?? Date.distantFuture) >= maxExpiry {
+                    maxExpiry = t.expirationDate ?? Date.distantFuture
+                    maxToken = result.jwsRepresentation
+                }
+            }
         }
         store?.applyStorePlan(best)
+        MaxCloud.shared.setToken(maxToken)
+        if !maxToken.isEmpty { await MaxCloud.shared.refreshUsage() }
     }
 }

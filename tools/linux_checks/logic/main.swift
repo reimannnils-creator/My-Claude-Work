@@ -511,8 +511,9 @@ func runHeardWords() {
     for _ in 0..<9 { _ = s.buyFreeze() }
     check(s.freezes == 9 && !s.canBuyFreeze, "Max: 9 Winterschlaf kaufbar, dann voll")
     // Vorteile-Listen
-    check(Plan.superVok.newBenefits.count == 6 && Plan.maxVok.newBenefits.count == 5, "Vorteile: Super 6, Max 5 neue")
-    check(Plan.maxVok.allBenefits.count == 6 && Set(Plan.maxVok.allBenefits.map { $0.id }).count == 6, "Max zeigt 6 verschiedene Vorteile")
+    check(Plan.superVok.newBenefits.count == 6 && Plan.maxVok.newBenefits.count == 9, "Vorteile: Super 6, Max 9 neue")
+    check(Plan.maxVok.allBenefits.count == 10 && Set(Plan.maxVok.allBenefits.map { $0.id }).count == 10, "Max zeigt 10 verschiedene Vorteile")
+    check(Plan.maxVok.newBenefits.allSatisfy { ["boost", "book", "chest", "mic", "mushroom", "freeze", "talk", "crown", "sparkle"].contains($0.icon) }, "Max-Vorteile nutzen vorhandene Symbole")
     check(Plan.free.allBenefits.isEmpty, "Gratis hat keine Vorteils-Liste")
     // alter Spielstand ohne Stufen-Felder
     let old = "{\"v\":2,\"ob\":true,\"ex\":{\"pilze\":7,\"freezes\":1}}".data(using: .utf8)!
@@ -624,5 +625,140 @@ func runHeardWords() {
     check(back == snap2, "Snapshot Rundlauf")
 }
 
-MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); runStreakMagic(); runText(); runMedals(); runUnitTitles(); runHeardWords(); runPlans(); runAppIcons(); runWidgets(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
+
+// ---------------------------------------------------------------- v4: Kurs-ZIP, ZIP-Leser, Aufgaben mit Wort-Markierung
+
+func zipBytes(_ name: String) -> [UInt8]? {
+    guard let dir = ProcessInfo.processInfo.environment["BV_ZIPS"], let d = FileManager.default.contents(atPath: dir + "/" + name) else { return nil }
+    return Array(d)
+}
+
+@MainActor func runCourseZip() {
+    print("v4) ZIP lesen: Entpacken gegen Python-ZIPs")
+    for lvl in [1, 6, 9] {
+        guard let b = zipBytes("gross\(lvl).zip") else { check(false, "gross\(lvl).zip vorhanden"); continue }
+        if let es = try? ZipReader.read(b), es.count == 1 {
+            let want = Int(String(data: FileManager.default.contents(atPath: ProcessInfo.processInfo.environment["BV_ZIPS"]! + "/gross.sha") ?? Data(), encoding: .utf8) ?? "0") ?? 0
+            check(es[0].data.count == want && es[0].name == "gross.txt", "Deflate Stufe \(lvl): \(want) Bytes, Prüfsumme stimmt")
+        } else { check(false, "Deflate Stufe \(lvl) lesbar") }
+    }
+    check((try? ZipReader.read(zipBytes("kein.zip") ?? [])) == nil, "Text ist kein ZIP")
+    do { _ = try ZipReader.read(zipBytes("traversal.zip") ?? []); check(false, "../ abgelehnt") } catch { check(true, "../ im Pfad wird abgelehnt") }
+    do { _ = try ZipReader.read(zipBytes("kaputt.zip") ?? []); check(false, "kaputte Prüfsumme erkannt") } catch { check(true, "kaputtes ZIP wird erkannt") }
+
+    print("v4) Kurs-ZIP lesen")
+    guard let kb = zipBytes("kurs.zip") else { check(false, "kurs.zip vorhanden"); return }
+    let r = CourseZip.read(kb)
+    check(r.error == nil && r.result != nil, "kurs.zip: Kurs gelesen")
+    guard let res = r.result else { print(r.error ?? ""); return }
+    let c = res.course
+    check(c.title == "Latein Lektion 12 – Test" && c.subj == "la" && c.color == "purple", "Titel, Fach, Farbe")
+    check(res.cardCount == 5, "5 Karten (leere b und doppelte ID übersprungen), ist \(res.cardCount)")
+    check(c.units.count == 2 && c.units[1].cards[0].audio == nil, "Einheit 2: Sprachdatei „fehlt.mp3“ wird nicht gesetzt")
+    check(res.warnings.contains(where: { $0.contains("fehlt.mp3") }), "Warnung: fehlende Sprachdatei")
+    check(res.warnings.contains(where: { $0.contains("doppelt") }), "Warnung: doppelte Karten-ID")
+    let amicus = c.units[0].cards[0]
+    check(amicus.audio == "w1.mp3" && amicus.exAudio == "w1-ex.mp3" && amicus.ex == ["Amicus venit.", "Der Freund kommt."], "Karte amicus: Sprachdateien und Beispiel")
+    check(amicus.id != "w1" && amicus.id.hasPrefix("c"), "Karten bekommen neue IDs")
+    check(c.units[0].cards[1].parts == ["amare", "amo", "amavi", "amatum"], "Stammformen")
+    check(c.units[0].cards[3].a == "Ärger" && c.units[0].cards[3].b == "Öl und Übung", "Umlaute bleiben")
+    check(res.audio.keys.sorted() == ["w1-ex.mp3", "w1.mp3", "w2.mp3"], "nur benutzte Sprachdateien bleiben: \(res.audio.keys.sorted())")
+    check(c.hasAudio == true, "hasAudio gesetzt")
+    let tasks = c.tasks ?? []
+    check(tasks.count == 9 && res.skippedTasks == 4, "9 gültige Aufgaben, 4 übersprungen (ist \(tasks.count)/\(res.skippedTasks))")
+    let t1 = tasks.first(where: { $0.id == "t1" })
+    check(t1?.words == [amicus.id] && t1?.character == "fuchs" && t1?.tip == "Denk an Amigo.", "t1: Wort-Markierung auf neue ID, Figur, Satz")
+    let t2 = tasks.first(where: { $0.id == "t2" })
+    check(t2?.words == [c.units[0].cards[1].id, c.units[0].cards[2].id], "t2: zwei Wörter")
+    check(res.warnings.contains(where: { $0.contains("t10") && $0.contains("nix") }), "Warnung: Wort „nix“ unbekannt")
+    check(res.warnings.contains(where: { $0.contains("t11") }), "Warnung: Art „zaubern“")
+    check(res.warnings.contains(where: { $0.contains("t12") }), "Warnung: Antwort nicht in Optionen")
+    check(res.warnings.contains(where: { $0.contains("t13") }), "Warnung: unbekannte Figur")
+    check(res.warnings.contains(where: { $0.contains("Wörter haben keine eigene Aufgabe") }), "Hinweis: Wörter ohne Aufgabe")
+    // Ordner-ZIP
+    let ro = zipBytes("kurs-ordner.zip").map { CourseZip.read($0) }
+    check(ro?.result?.cardCount == 5 && ro?.result?.audio.count == 1, "ZIP mit Ordner „Mein Kurs/“ wird gelesen")
+    check(CourseZip.read(zipBytes("ohne-json.zip") ?? []).error?.contains("course.json") == true, "ohne course.json: Fehlermeldung")
+    check(CourseZip.read(zipBytes("falsch.zip") ?? []).error?.contains("kein better/vok-Kurs") == true, "falsches Format: Fehlermeldung")
+    check(CourseZip.read(zipBytes("kein.zip") ?? []).error != nil, "Müll: Fehlermeldung")
+
+    print("v4) Beispielkurs des Kursbauer-Skills")
+    if let kz = zipBytes("kursbauer.zip") {
+        let kr = CourseZip.read(kz)
+        check(kr.error == nil && kr.result != nil, "kursbauer.zip: gelesen (\(kr.error ?? "ok"))")
+        if let kres = kr.result {
+            check(kres.cardCount == 12 && kres.taskCount == 15 && kres.skippedTasks == 0, "12 Karten, 15 Aufgaben, 0 übersprungen (ist \(kres.cardCount)/\(kres.taskCount)/\(kres.skippedTasks))")
+            check(Set((kres.course.tasks ?? []).map { $0.type }) == Set(AuthoredTasks.types).subtracting(["listen"]), "alle Aufgabenarten außer listen kommen vor")
+            check((kres.course.tasks ?? []).allSatisfy { !$0.words.isEmpty }, "jede Aufgabe hat Wort-Markierungen")
+            check(kres.course.subj == "la" && kres.course.units.count == 2, "Fach la, 2 Einheiten")
+        }
+    } else { check(false, "kursbauer.zip vorhanden") }
+
+    print("v4) Schreiben und wieder lesen")
+    let out = CourseZip.write(c, audio: res.audio)
+    if let dir = ProcessInfo.processInfo.environment["BV_OUT"] { FileManager.default.createFile(atPath: dir + "/aus-swift.zip", contents: Data(out)) }
+    let back = CourseZip.read(out)
+    check(back.error == nil && back.result?.cardCount == 5 && back.result?.taskCount == 9 && back.result?.audio.count == 3, "Rundlauf: 5 Karten, 9 Aufgaben, 3 Sprachdateien (\(back.error ?? "ok"))")
+    check(back.result?.skippedTasks == 0, "Rundlauf: keine übersprungenen Aufgaben")
+    check(back.result?.course.units[0].cards[0].exAudio == "w1-ex.mp3", "Rundlauf: Beispiel-Sprachdatei")
+
+    print("v4) Aufgaben in Fragen verwandeln")
+    var byID: [String: EnrichedCard] = [:]
+    for u in c.units { for card in u.cards { byID[card.id] = EnrichedCard(card: card, unitID: u.id, courseID: c.id, kind: .vocab, labelA: "Latein", labelB: "Deutsch", tts: "la-IT", subjectName: "Latein", subjectID: "la") } }
+    var step = 0
+    let rnd: (Int) -> Int = { n in step += 1; return n <= 1 ? 0 : step % n }
+    var qs: [String: Question] = [:]
+    for t in tasks { if let q = AuthoredTasks.question(t, cards: byID, rnd: rnd) { qs[t.id] = q } }
+    check(qs.count == 9, "alle 9 Aufgaben werden zu Fragen")
+    if let q = qs["t1"] {
+        check(q.t == .forms && q.opts.count == 3 && q.opts.contains(where: { $0.id == q.correctID && $0.text == "Freund" }), "t1: Auswahl mit richtiger Option")
+        check(q.character == .fuchs && q.tip == "Denk an Amigo." && q.audioFile == "w1.mp3" && q.words == [amicus.id] && q.authoredID == "t1", "t1: Figur, Satz, Sprachdatei, Wörter")
+    }
+    check(qs["t2"]?.t == .trueFalse && qs["t2"]?.correctID == "yes" && qs["t2"]?.words.count == 2, "t2: Stimmt das")
+    check(qs["t3"]?.t == .gender && qs["t4"]?.t == .parts && qs["t4"]?.answer == "amavi" && qs["t4"]?.character == .tilda, "t3 Genus, t4 Ergänzen mit Figur Tilda")
+    if let q = qs["t5"] { check(q.t == .order && q.answers == ["Amicus", "me", "amat"] && q.items != q.answers && Set(q.items) == Set(q.answers), "t5: Reihenfolge gemischt, Lösung gespeichert") }
+    if let q = qs["t6"] { check(q.t == .sort && q.items.count == 4 && q.groups == ["Nomen", "Adjektiv"] && zip(q.items, q.answers).allSatisfy { (i, g) in ["amicus": "Nomen", "servus": "Nomen", "bonus": "Adjektiv", "malus": "Adjektiv"][i] == g }, "t6: Sortieren, Gruppen passen zu Elementen") }
+    check(qs["t7"]?.t == .forms && qs["t7"]?.audioFile == "w1.mp3" && qs["t7"]?.prompt == "Was hörst du?", "t7: Hören mit Sprachdatei")
+    check(qs["t8"]?.t == .speak && qs["t8"]?.card?.card.a == "amicus", "t8: Sprechen")
+    check(qs["t9"]?.t == .numeric, "t9: Zahl")
+
+    print("v4) Mischen: schwache Wörter zuerst")
+    func base(_ n: Int) -> [Question] {
+        var l: [Question] = [Question(t: .intro, cards: Array(byID.values))]
+        let cs = Array(byID.values).sorted { $0.card.a < $1.card.a }
+        for i in 0..<n { l.append(Question(t: .mc, card: cs[i % cs.count], dir: "ab")) }
+        return l
+    }
+    let lessonWords = Set(byID.keys)
+    let weakID = c.units[0].cards[2].id   // bonus
+    let all = tasks.compactMap { AuthoredTasks.question($0, cards: byID, rnd: rnd) }
+    let merged = AuthoredTasks.merge(base: base(10), authored: all, lessonWords: lessonWords, weak: { $0 == weakID ? 3 : 0 }, maxExtra: 3, cap: 20, allowSpeak: true)
+    let authoredIn = merged.filter { $0.authoredID != nil }
+    check(authoredIn.count == 3, "maxExtra 3 → 3 Kurs-Aufgaben (ist \(authoredIn.count))")
+    let strong = Set(authoredIn.compactMap { $0.authoredID })
+    check(strong.contains("t2") && strong.contains("t6"), "beide Aufgaben mit dem schwachen Wort „bonus“ sind dabei (\(strong.sorted()))")
+    check(merged.first?.t == .intro, "Einführung bleibt vorn")
+    check(merged.count == 14 && merged.count <= 20, "Länge 11 + 3 = 14 (ist \(merged.count))")
+    let capped = AuthoredTasks.merge(base: base(18), authored: all, lessonWords: lessonWords, weak: { _ in 0 }, maxExtra: 6, cap: 20, allowSpeak: true)
+    check(capped.count == 20 && capped.filter { $0.authoredID != nil }.count == 6, "Deckel 20: allgemeine Aufgaben werden gekürzt, Kurs-Aufgaben bleiben (ist \(capped.count))")
+    let nospeak = AuthoredTasks.merge(base: base(6), authored: all, lessonWords: lessonWords, weak: { _ in 0 }, maxExtra: 20, cap: 40, allowSpeak: false)
+    check(!nospeak.contains(where: { $0.t == .speak }), "ohne Mikrofon keine Sprech-Aufgabe")
+    let other = AuthoredTasks.merge(base: base(6), authored: all, lessonWords: ["x"], weak: { _ in 0 }, maxExtra: 5, cap: 20, allowSpeak: true)
+    check(other.count == base(6).count, "Aufgaben ohne passendes Wort kommen nicht in die Lektion")
+
+    print("v4) Aufgaben im Store: alle Wörter bekommen das Ergebnis")
+    var st = AppStore(initialState: AppState(), persist: false)
+    st.addCourse(c, makeCurrent: true)
+    var b = st.lessonBuilder()
+    check(b.authoredTasks.count == 9 && b.cardsByID.count == 5, "lessonBuilder() trägt Aufgaben und Karten")
+    st.markWeak(cardID: weakID)
+    check(b.weakOf(weakID) >= 1, "weakOf liest die Schwäche aus dem Store")
+    b.planner = nil
+    let lesson = b.build(Array(byID.values), mode: .lesson)
+    check(lesson.contains(where: { $0.authoredID != nil }), "Lektion enthält Kurs-Aufgaben (\(lesson.filter { $0.authoredID != nil }.count) von \(lesson.count))")
+    let sprint = b.build(Array(byID.values), mode: .focus)
+    check(!sprint.contains(where: { $0.authoredID != nil }), "Sprint (focus) bleibt ohne Kurs-Aufgaben")
+}
+
+MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); runStreakMagic(); runText(); runMedals(); runUnitTitles(); runHeardWords(); runPlans(); runAppIcons(); runWidgets(); runCourseZip(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
 exit(fails == 0 ? 0 : 1)

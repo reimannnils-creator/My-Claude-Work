@@ -68,7 +68,11 @@ struct ExerciseRole: Equatable {
     private var role: ExerciseRole {
         let cid = (question.card ?? question.cards.first)?.courseID ?? ""
         let subject = CharacterKind.forSubject(store.course(id: cid)?.subj ?? "")
-        return ExerciseRole.of(question.t, dir: question.dir, subject: subject)
+        var r = ExerciseRole.of(question.t, dir: question.dir, subject: subject)
+        // Kurs-ZIP: Die Aufgabe kann ihre Figur und ihren eigenen Hinweis mitbringen.
+        if let c = question.character { r = ExerciseRole(kind: c, mood: r.mood, tip: r.tip) }
+        if let t = question.tip, !t.isEmpty { r = ExerciseRole(kind: r.kind, mood: r.mood, tip: t) }
+        return r
     }
 
     var body: some View {

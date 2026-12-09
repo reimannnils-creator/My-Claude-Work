@@ -1,0 +1,336 @@
+{
+ "format": "bettervok-kurs",
+ "version": 1,
+ "title": "Latein Lektion 12 (Beispiel)",
+ "subject": "la",
+ "kind": "vocab",
+ "color": "purple",
+ "units": [
+  {
+   "id": "u1",
+   "title": "Lektion 12: Menschen und Dinge",
+   "cards": [
+    {
+     "id": "w001",
+     "a": "amicus",
+     "b": "Freund",
+     "pos": "Nomen",
+     "gender": "m",
+     "forms": "amici",
+     "ex": [
+      "Amicus venit.",
+      "Der Freund kommt."
+     ]
+    },
+    {
+     "id": "w002",
+     "a": "amare",
+     "b": "lieben",
+     "pos": "Verb",
+     "parts": [
+      "amare",
+      "amo",
+      "amavi",
+      "amatum"
+     ]
+    },
+    {
+     "id": "w003",
+     "a": "bonus",
+     "b": "gut",
+     "pos": "Adjektiv"
+    },
+    {
+     "id": "w004",
+     "a": "puella",
+     "b": "Mädchen",
+     "pos": "Nomen",
+     "gender": "f",
+     "forms": "puellae"
+    },
+    {
+     "id": "w005",
+     "a": "servus",
+     "b": "Sklave",
+     "pos": "Nomen",
+     "gender": "m",
+     "forms": "servi"
+    },
+    {
+     "id": "w006",
+     "a": "laudare",
+     "b": "loben",
+     "pos": "Verb",
+     "parts": [
+      "laudare",
+      "laudo",
+      "laudavi",
+      "laudatum"
+     ]
+    },
+    {
+     "id": "w007",
+     "a": "donum",
+     "b": "Geschenk",
+     "pos": "Nomen",
+     "gender": "n",
+     "forms": "doni"
+    },
+    {
+     "id": "w008",
+     "a": "magnus",
+     "b": "groß",
+     "pos": "Adjektiv"
+    }
+   ]
+  },
+  {
+   "id": "u2",
+   "title": "Zahlen und Haus",
+   "cards": [
+    {
+     "id": "w009",
+     "a": "unus",
+     "b": "eins"
+    },
+    {
+     "id": "w010",
+     "a": "duo",
+     "b": "zwei"
+    },
+    {
+     "id": "w011",
+     "a": "tres",
+     "b": "drei"
+    },
+    {
+     "id": "w012",
+     "a": "villa",
+     "b": "Landhaus",
+     "pos": "Nomen",
+     "gender": "f",
+     "forms": "villae"
+    }
+   ]
+  }
+ ],
+ "tasks": [
+  {
+   "id": "t001",
+   "type": "choose",
+   "words": [
+    "w001"
+   ],
+   "prompt": "Was heißt amicus?",
+   "options": [
+    "Freund",
+    "Feind",
+    "Mann",
+    "Sklave"
+   ],
+   "answer": "Freund",
+   "character": "fuchs",
+   "level": 1,
+   "tip": "Denk an „Amigo“.",
+   "explanation": "amicus = Freund (Genitiv: amici)."
+  },
+  {
+   "id": "t002",
+   "type": "trueFalse",
+   "words": [
+    "w004"
+   ],
+   "statement": "puella heißt Mädchen.",
+   "yes": true,
+   "character": "bruno"
+  },
+  {
+   "id": "t003",
+   "type": "gender",
+   "words": [
+    "w007"
+   ],
+   "prompt": "Welches Genus hat donum?",
+   "options": [
+    "m",
+    "f",
+    "n"
+   ],
+   "answer": "n",
+   "character": "fuchs",
+   "explanation": "Wörter auf -um sind meist Neutra."
+  },
+  {
+   "id": "t004",
+   "type": "forms",
+   "words": [
+    "w005"
+   ],
+   "prompt": "Wähle den Genitiv Singular von servus.",
+   "subject": "servus",
+   "options": [
+    "servi",
+    "servo",
+    "servum"
+   ],
+   "answer": "servi",
+   "character": "fuchs",
+   "level": 2
+  },
+  {
+   "id": "t005",
+   "type": "oddOne",
+   "words": [
+    "w002",
+    "w006",
+    "w003"
+   ],
+   "prompt": "Was gehört nicht dazu?",
+   "options": [
+    "amare",
+    "laudare",
+    "bonus"
+   ],
+   "answer": "bonus",
+   "character": "rocco",
+   "explanation": "bonus ist ein Adjektiv, die anderen sind Verben."
+  },
+  {
+   "id": "t006",
+   "type": "write",
+   "words": [
+    "w008"
+   ],
+   "prompt": "Schreibe das lateinische Wort für „groß“.",
+   "answer": "magnus"
+  },
+  {
+   "id": "t007",
+   "type": "parts",
+   "words": [
+    "w006"
+   ],
+   "prompt": "Ergänze die Stammform.",
+   "subject": "laudare, laudo, ___, laudatum",
+   "answer": "laudavi",
+   "character": "tilda",
+   "level": 3
+  },
+  {
+   "id": "t008",
+   "type": "numeric",
+   "words": [
+    "w009",
+    "w010",
+    "w011"
+   ],
+   "prompt": "Wie viel ist duo + unus? Antworte mit einer Zahl.",
+   "answer": "3",
+   "character": "nuss"
+  },
+  {
+   "id": "t009",
+   "type": "explain",
+   "words": [
+    "w012"
+   ],
+   "prompt": "Erkläre in einem Satz, was eine villa ist.",
+   "answer": "Ein Landhaus oder Gut auf dem Land.",
+   "character": "bruno",
+   "level": 2
+  },
+  {
+   "id": "t010",
+   "type": "order",
+   "words": [
+    "w004",
+    "w001",
+    "w002"
+   ],
+   "prompt": "Das Mädchen liebt den Freund. Ordne den Satz.",
+   "items": [
+    "puella",
+    "amicum",
+    "amat"
+   ],
+   "character": "tilda"
+  },
+  {
+   "id": "t011",
+   "type": "sort",
+   "words": [
+    "w001",
+    "w003",
+    "w004",
+    "w008"
+   ],
+   "prompt": "Nomen oder Adjektiv?",
+   "groups": [
+    "Nomen",
+    "Adjektiv"
+   ],
+   "items": [
+    "amicus",
+    "bonus",
+    "puella",
+    "magnus"
+   ],
+   "itemGroups": [
+    "Nomen",
+    "Adjektiv",
+    "Nomen",
+    "Adjektiv"
+   ],
+   "character": "bruno"
+  },
+  {
+   "id": "t012",
+   "type": "speak",
+   "words": [
+    "w001"
+   ],
+   "prompt": "Sag das Wort laut.",
+   "character": "hoppel"
+  },
+  {
+   "id": "t013",
+   "type": "choose",
+   "words": [
+    "w005"
+   ],
+   "prompt": "Was heißt servus?",
+   "options": [
+    "Herr",
+    "Sklave",
+    "Soldat"
+   ],
+   "answer": "Sklave",
+   "character": "fuchs"
+  },
+  {
+   "id": "t014",
+   "type": "choose",
+   "words": [
+    "w007"
+   ],
+   "prompt": "Was ist ein donum?",
+   "options": [
+    "Geschenk",
+    "Haus",
+    "Tür",
+    "Fenster"
+   ],
+   "answer": "Geschenk",
+   "character": "fuchs"
+  },
+  {
+   "id": "t015",
+   "type": "write",
+   "words": [
+    "w012"
+   ],
+   "prompt": "Schreibe das lateinische Wort für „Landhaus“.",
+   "answer": "villa"
+  }
+ ]
+}

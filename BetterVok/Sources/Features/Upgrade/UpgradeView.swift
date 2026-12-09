@@ -1,10 +1,11 @@
 import SwiftUI
 
 // ============================================================================
-// Upgrade-Bildschirm (Vollbild) für Supervok und Maxvok, im Aufbau wie bei Duolingo Super und Max:
-// Verlauf in der Farbe der Stufe, oben Wechsel Supervok | Maxvok, Piks im Kreis, Vorteile, Vergleich mit Gratis,
-// zwei Preiskarten (12 Monate / 1 Monat) und unten ein weißer Knopf. Preise kommen vom App Store (PlanService).
-// Solange der App Store die Abos noch nicht kennt, gibt es den 7-Tage-Testzugang (rein lokal).
+// Upgrade-Bildschirm (Vollbild) für Supervok und Maxvok im dunklen Aufbau nach Duolingo Super und Max (UI/MaxStage.swift):
+//   Supervok  dunkelblau, Piks als Komet, pinker Knopf
+//   Maxvok    schwarz, Piks als 3D-Figur mit Spiegelung und mitgehendem Glow, „MAX“ grün zu cyan
+// Oben Wechsel Supervok | Maxvok, dann Vorteile, Vergleich mit Gratis, zwei Preiskarten (12 Monate / 1 Monat) und unten der Knopf.
+// Preise kommen vom App Store (PlanService). Solange der App Store die Abos noch nicht kennt, gibt es den 7-Tage-Testzugang (rein lokal).
 // ============================================================================
 
 @MainActor struct UpgradeView: View {
@@ -23,28 +24,28 @@ import SwiftUI
     private var owned: Bool { return store.plan >= shown }
 
     var body: some View {
-        let st = PlanStyle.of(shown)
+        let skin = PlanSkin.of(shown)
         ZStack {
-            st.gradient.ignoresSafeArea()
+            skin.gradient.ignoresSafeArea()
             VStack(spacing: 0) {
-                topBar(st)
+                topBar(skin)
                 ScrollView {
                     VStack(spacing: 18) {
-                        hero(st)
-                        benefitsCard(st)
-                        compareCard(st)
-                        if !owned { periodPicker(st) }
+                        hero(skin)
+                        benefitsCard(skin)
+                        compareCard(skin)
+                        if !owned { periodPicker(skin) }
                         Color.clear.frame(height: 4)
                     }
                     .padding(.horizontal, 16)
                     .frame(maxWidth: 560)
                     .frame(maxWidth: .infinity)
                 }
-                bottomBar(st)
+                bottomBar(skin)
             }
         }
         .animation(.easeOut(duration: 0.25), value: shown)
-        .environment(\.colorScheme, .light)
+        .environment(\.colorScheme, .dark)
         .onChange(of: store.plan) { old, new in
             if new > old { router.toast("Willkommen bei \(new.title)!") }
         }
@@ -52,8 +53,9 @@ import SwiftUI
 
     // MARK: Kopf
 
-    private func topBar(_ st: PlanStyle) -> some View {
-        HStack(spacing: 0) {
+    private func topBar(_ skin: PlanSkin) -> some View {
+        let onAccent = shown == .maxVok ? Color(hex: 0x03242A) : Color.white
+        return HStack(spacing: 0) {
             Button { router.dismissCover() } label: {
                 ArtIcon.ic("x", 22, tint: Color.white).frame(width: 48, height: 48).contentShape(Rectangle())
             }
@@ -65,10 +67,10 @@ import SwiftUI
                     Button { shown = p } label: {
                         Text(p.title)
                             .bvFont(15, .black)
-                            .foregroundStyle(shown == p ? st.ink : Color.white)
+                            .foregroundStyle(shown == p ? onAccent : Color.white)
                             .padding(.horizontal, 16)
                             .frame(minHeight: 38)
-                            .background(Capsule().fill(shown == p ? Color.white : Color.white.opacity(0.2)))
+                            .background(Capsule().fill(shown == p ? skin.accent : Color.white.opacity(0.12)))
                     }
                     .buttonStyle(PressableStyle(scale: 0.95))
                     .accessibilityAddTraits(shown == p ? .isSelected : [])
@@ -80,42 +82,42 @@ import SwiftUI
         .padding(.horizontal, 8)
     }
 
-    private func hero(_ st: PlanStyle) -> some View {
+    @ViewBuilder private func hero(_ skin: PlanSkin) -> some View {
         let isMax = shown == .maxVok
-        return VStack(spacing: 8) {
-            ZStack {
-                Circle().fill(Color.white.opacity(0.18)).frame(width: 206, height: 206)
-                Circle().strokeBorder(isMax ? st.spark : Color.white.opacity(0.55), lineWidth: isMax ? 8 : 4).frame(width: 206, height: 206)
-                MascotView(kind: .piks, mood: .cheer, style: isMax ? .gold : .normal, width: 150)
-                ArtIcon.il("sparkle", 34).offset(x: 92, y: -88)
-                ArtIcon.il("sparkle", 22).offset(x: -98, y: -50)
-                ArtIcon.il("sparkle", 26).offset(x: 90, y: 72)
+        VStack(spacing: 8) {
+            if isMax {
+                MaxHero(piksWidth: 240, glowSize: 360, reflection: true)
+                    .frame(height: 240 * 1.42)
+                MaxWordmark(size: 60)
+            } else {
+                SuperHero(size: 230)
+                    .frame(height: 230)
+                SuperWordmark(size: 44)
             }
-            .frame(height: 220)
-            Text(shown.title).bvSticker(42).foregroundStyle(Color.white)
-            Text(isMax ? "Alles aus Supervok. Nur mehr davon." : "Lernen ohne Herzen und mit mehr Belohnung.")
+            Text(isMax ? "Alles aus Supervok. Dazu KI-Guthaben von uns und Werkzeuge für große Kurse." : "Lernen ohne Herzen und mit mehr Belohnung.")
                 .bvFont(17, .bold)
-                .foregroundStyle(Color.white.opacity(0.95))
+                .foregroundStyle(skin.sub)
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, 2)
     }
 
     // MARK: Vorteile
 
-    private func benefitsCard(_ st: PlanStyle) -> some View {
+    private func benefitsCard(_ skin: PlanSkin) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             if shown == .maxVok {
                 Text("Alles aus Supervok, dazu:")
                     .bvFont(15, .black)
-                    .foregroundStyle(Theme.wolf)
+                    .foregroundStyle(skin.sub)
             }
             ForEach(shown.newBenefits) { b in
                 HStack(alignment: .top, spacing: 12) {
                     ArtIcon.il(b.icon, 34)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(b.title).bvFont(17, .heavy).foregroundStyle(Theme.ink)
-                        Text(b.detail).bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
+                        Text(b.title).bvFont(17, .heavy).foregroundStyle(skin.text)
+                        Text(b.detail).bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(skin.sub)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
@@ -123,7 +125,7 @@ import SwiftUI
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .bvCard(padding: 16)
+        .darkPanel(skin)
     }
 
     // MARK: Vergleich
@@ -141,74 +143,78 @@ import SwiftUI
             CompareRow(id: "freeze", title: "Winterschlaf", values: all.map { "\($0.freezeCap)" }),
             CompareRow(id: "pilze", title: "Pilze je Lektion", values: all.map { "x\($0.pilzFactor)" }),
             CompareRow(id: "chat", title: "Chat-XP am Tag", values: all.map { "\($0.chatXpCap)" }),
-            CompareRow(id: "icon", title: "Eigenes Symbol", values: all.map { $0 == .free ? "-" : "ja" })
+            CompareRow(id: "icon", title: "Eigenes Symbol", values: all.map { $0 == .free ? "-" : "ja" }),
+            CompareRow(id: "credit", title: "KI-Guthaben von uns", values: all.map { $0 == .maxVok ? "ja" : "-" }),
+            CompareRow(id: "skill", title: "Claude-Skill Kursbauer", values: all.map { $0 == .maxVok ? "ja" : "-" }),
+            CompareRow(id: "zip", title: "Kurs-ZIP", values: all.map { $0 == .maxVok ? "ja" : "-" })
         ]
     }
 
-    private func compareCard(_ st: PlanStyle) -> some View {
+    private func compareCard(_ skin: PlanSkin) -> some View {
         let cols: [Plan] = [.free, .superVok, .maxVok]
         return VStack(spacing: 0) {
             HStack(spacing: 0) {
-                Text("Vergleich").bvFont(15, .black).foregroundStyle(Theme.wolf)
+                Text("Vergleich").bvFont(15, .black).foregroundStyle(skin.sub)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 ForEach(cols) { p in
                     Text(p.title).bvFont(12, .black, relativeTo: .caption)
-                        .foregroundStyle(p == shown ? st.ink : Theme.label)
+                        .foregroundStyle(p == shown ? skin.accent : skin.sub)
                         .frame(width: 66)
                 }
             }
             .padding(.bottom, 8)
             ForEach(compareRows) { r in
                 HStack(spacing: 0) {
-                    Text(r.title).bvFont(15, .bold).foregroundStyle(Theme.ink)
+                    Text(r.title).bvFont(15, .bold).foregroundStyle(skin.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     ForEach(0..<3, id: \.self) { i in
                         Text(r.values[i])
                             .bvFont(16, cols[i] == shown ? .black : .bold)
-                            .foregroundStyle(cols[i] == shown ? st.ink : Theme.wolf)
+                            .foregroundStyle(cols[i] == shown ? skin.accent : skin.sub)
                             .frame(width: 66, height: 38)
-                            .background(cols[i] == shown ? st.ink.opacity(0.08) : Color.clear)
+                            .background(cols[i] == shown ? skin.accent.opacity(0.14) : Color.clear)
                     }
                 }
                 .frame(minHeight: 38)
             }
         }
         .frame(maxWidth: .infinity)
-        .bvCard(padding: 16)
+        .darkPanel(skin)
     }
 
     // MARK: Preise
 
-    private func periodPicker(_ st: PlanStyle) -> some View {
+    private func periodPicker(_ skin: PlanSkin) -> some View {
         HStack(spacing: 12) {
             ForEach([PlanService.Period.year, PlanService.Period.month]) { p in
-                periodCard(p, st)
+                periodCard(p, skin)
             }
         }
     }
 
-    private func periodCard(_ p: PlanService.Period, _ st: PlanStyle) -> some View {
+    private func periodCard(_ p: PlanService.Period, _ skin: PlanSkin) -> some View {
         let selected = period == p
         let price = services.plans.price(shown, p)
         let sub: String = p == .year ? (services.plans.perMonthOfYear(shown).map { "\($0) pro Monat" } ?? "") : "pro Monat"
         let shape = RoundedRectangle(cornerRadius: Theme.rM, style: .continuous)
+        let onAccent = shown == .maxVok ? Color(hex: 0x03242A) : Color.white
         return Button { period = p } label: {
             VStack(spacing: 4) {
                 if p == .year {
-                    Text("BESTER PREIS").bvFont(11, .black, relativeTo: .caption2).foregroundStyle(Color.white)
+                    Text("BESTER PREIS").bvFont(11, .black, relativeTo: .caption2).foregroundStyle(onAccent)
                         .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Capsule().fill(st.ink))
+                        .background(Capsule().fill(skin.accent))
                 } else {
                     Color.clear.frame(height: 20)
                 }
-                Text(p.title).bvFont(16, .black).foregroundStyle(Theme.ink)
-                Text(price ?? "Preis folgt").bvFont(20, .black).foregroundStyle(st.ink)
-                Text(sub).bvFont(13, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf).frame(minHeight: 17)
+                Text(p.title).bvFont(16, .black).foregroundStyle(skin.text)
+                Text(price ?? "Preis folgt").bvFont(20, .black).foregroundStyle(skin.accent)
+                Text(sub).bvFont(13, .bold, relativeTo: .footnote).foregroundStyle(skin.sub).frame(minHeight: 17)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)
-            .background(shape.fill(Color.white))
-            .overlay(shape.strokeBorder(selected ? st.ink : Color.clear, lineWidth: 3))
+            .background(shape.fill(skin.panel))
+            .overlay(shape.strokeBorder(selected ? skin.accent : skin.edge, lineWidth: selected ? 3 : 1.5))
         }
         .buttonStyle(PressableStyle(scale: 0.97))
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -216,21 +222,20 @@ import SwiftUI
 
     // MARK: Unten
 
-    private func bottomBar(_ st: PlanStyle) -> some View {
-        let tone = ChunkyTone.custom(base: Color.white, lip: st.lip, text: st.ink)
+    private func bottomBar(_ skin: PlanSkin) -> some View {
         return VStack(spacing: 8) {
             if let m = services.plans.message, m != PlanService.notReady {
                 Text(m).bvFont(13, .bold, relativeTo: .footnote).foregroundStyle(Color.white).multilineTextAlignment(.center)
             }
             if owned {
-                ownedBar(st, tone)
+                ownedBar(skin)
             } else {
-                buyBar(st, tone)
+                buyBar(skin)
             }
             Button {
                 Task { await services.plans.restore() }
             } label: {
-                Text("Käufe wiederherstellen").bvFont(13, .black, relativeTo: .footnote).foregroundStyle(Color.white.opacity(0.9))
+                Text("Käufe wiederherstellen").bvFont(13, .black, relativeTo: .footnote).foregroundStyle(skin.sub)
                     .frame(minHeight: 32)
             }
             .buttonStyle(PressableStyle(scale: 0.97))
@@ -238,7 +243,7 @@ import SwiftUI
             if !owned && services.plans.storeReady {
                 Text("Das Abo verlängert sich automatisch und lässt sich jederzeit in den Einstellungen deines Apple-Kontos beenden.")
                     .bvFont(11, .bold, relativeTo: .caption2)
-                    .foregroundStyle(Color.white.opacity(0.85))
+                    .foregroundStyle(skin.sub)
                     .multilineTextAlignment(.center)
             }
         }
@@ -249,13 +254,13 @@ import SwiftUI
         .frame(maxWidth: .infinity)
     }
 
-    @ViewBuilder private func ownedBar(_ st: PlanStyle, _ tone: ChunkyTone) -> some View {
+    @ViewBuilder private func ownedBar(_ skin: PlanSkin) -> some View {
         VStack(spacing: 8) {
             Text(ownedLine).bvFont(16, .black).foregroundStyle(Color.white).multilineTextAlignment(.center)
-            ChunkyButton(tone: tone, wide: true, action: {
+            ChunkyButton(tone: skin.button, wide: true, action: {
                 router.dismissCover()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { router.push(.appIcons) }
-            }, label: { Text("App-Symbol wählen") })
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { router.push(.planManage) }
+            }, label: { Text("\(store.plan.title) verwalten") })
         }
     }
 
@@ -265,12 +270,12 @@ import SwiftUI
         return "Du hast \(shown.title)."
     }
 
-    @ViewBuilder private func buyBar(_ st: PlanStyle, _ tone: ChunkyTone) -> some View {
+    @ViewBuilder private func buyBar(_ skin: PlanSkin) -> some View {
         let trial = store.canStartTrial(shown)
         VStack(spacing: 8) {
             if services.plans.storeReady {
                 let price = services.plans.price(shown, period) ?? ""
-                ChunkyButton(tone: tone, wide: true, action: {
+                ChunkyButton(tone: skin.button, wide: true, action: {
                     Task { await services.plans.purchase(shown, period) }
                 }, label: { Text(price.isEmpty ? "\(shown.title) holen" : "\(shown.title) holen · \(price)") })
                 .disabled(services.plans.busy)
@@ -283,12 +288,12 @@ import SwiftUI
                     .buttonStyle(PressableStyle(scale: 0.97))
                 }
             } else if trial {
-                ChunkyButton(tone: tone, wide: true, action: {
+                ChunkyButton(tone: skin.button, wide: true, action: {
                     _ = store.startTrial(shown)
                 }, label: { Text("\(AppStore.trialDays) Tage gratis testen") })
                 Text("Der App Store kennt die Abos noch nicht. Der Testzugang läuft nur auf diesem Gerät.")
                     .bvFont(11, .bold, relativeTo: .caption2)
-                    .foregroundStyle(Color.white.opacity(0.85))
+                    .foregroundStyle(skin.sub)
                     .multilineTextAlignment(.center)
             } else {
                 Text("Der App Store kennt die Abos noch nicht. Dein Testzugang für \(shown.title) wurde schon genutzt.")

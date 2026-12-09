@@ -59,6 +59,7 @@ import SwiftUI
         case .dataTools: DataToolsView()
         case .shop: ShopView()
         case .appIcons: AppIconsView()
+        case .planManage: PlanManageView()
         }
     }
 

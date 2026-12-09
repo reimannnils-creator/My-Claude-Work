@@ -115,6 +115,9 @@ final class AppServices: ObservableObject {
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 
+        // Fertige Sprachaufnahmen aus Kurs-ZIPs (Maxvok) finden
+        CourseAudio.shared.rebuild(store.courses)
+
         feedback.prepare()
     }
 }

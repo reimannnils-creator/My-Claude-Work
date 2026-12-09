@@ -20,6 +20,8 @@ import SwiftUI
 
             statusCard
 
+            MaxCreditCard()
+
             engineCard(.apple, available: engines.appleIntelligenceAvailable, note: "Auf diesem Gerät nicht verfügbar.") { EmptyView() }
             ForEach(EngineKind.allCases.filter { $0.isLocalDownload }) { k in
                 engineCard(k, available: k.fitsThisDevice, note: EngineInfo.tooBig(k)) { EngineDownloadControls(kind: k) }
@@ -43,7 +45,7 @@ import SwiftUI
             HStack(spacing: 10) {
                 ArtIcon.il("talk", 30)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(engines.selected == .byok ? "Eigener Schlüssel · \(engines.byokProvider.title)" : engines.selected.title)
+                    Text(engines.selected == .byok ? (engines.maxActive ? engines.activeEngineName : "Eigener Schlüssel · \(engines.byokProvider.title)") : engines.selected.title)
                         .bvFont(17, .heavy).foregroundStyle(Theme.ink)
                     Text(services.ai.isAIAvailable ? "Einsatzbereit" : "Nicht einsatzbereit: Piks nutzt einfache Regeln")
                         .bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(services.ai.isAIAvailable ? Theme.greenInk : Theme.redInk)

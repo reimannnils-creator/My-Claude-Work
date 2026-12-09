@@ -12,8 +12,12 @@ for d in Core Domain; do mkdir -p "$B/$d"; cp "$S/$d/"*.swift "$B/$d/"; done
 mkdir -p "$B/Shared"; cp "$S/../Shared/"*.swift "$B/Shared/" 2>/dev/null   # gemeinsam mit den Widgets (ab Version 2.1)
 cp "$S/Services/NotificationService.swift" "$B/"; cp "$HERE/compat.swift" "$B/"; cp "$HERE/logic/main.swift" "$B/main.swift"
 # v3: Foto-Analyse, Info-Tabelle, Lektionsplan (reine Logik)
-mkdir -p "$B/Svc"; for f in OCRConsensus PageAnalysis InfoTableBuilder OCRLayout CourseJSON PairParser LessonPlanner TaskCatalog; do [ -f "$S/Services/$f.swift" ] && cp "$S/Services/$f.swift" "$B/Svc/"; done
+mkdir -p "$B/Svc"; for f in OCRConsensus PageAnalysis InfoTableBuilder OCRLayout CourseJSON PairParser LessonPlanner TaskCatalog ZipArchive; do [ -f "$S/Services/$f.swift" ] && cp "$S/Services/$f.swift" "$B/Svc/"; done
+cp "$S/Features/Course/CourseZip.swift" "$B/Svc/"
 (echo "import Foundation"; awk '/^struct ThinkTagFilter/{f=1} f{print} f&&/^}/{exit}' "$S/AI/ByokEngine.swift") > "$B/Svc/ThinkTagFilter.swift"
 swiftc -swift-version 5 -I "$W/stubs" -L "$W/stubs" -lCombine -lCoreGraphics -lAVFoundation -lSpeech -lUserNotifications -lUIKit -lNaturalLanguage -lVision -lImageIO -lSecurity -lWidgetKit \
   -Xlinker -rpath -Xlinker "$W/stubs" "$B/main.swift" "$B/compat.swift" "$B/NotificationService.swift" "$B/Core/"*.swift "$B/Domain/"*.swift "$B/Shared/"*.swift "$B/Svc/"*.swift -o "$B/logic_test"
-"$B/logic_test"; R=$?; rm -rf "$W" "$B"; exit $R
+python3 "$HERE/logic/make_zips.py" "$B/zips" >/dev/null; mkdir -p "$B/out"; export BV_ZIPS="$B/zips" BV_OUT="$B/out"
+"$B/logic_test"; R=$?
+[ $R -eq 0 ] && python3 "$HERE/logic/verify_zip.py" "$B/out/aus-swift.zip" || R=1
+rm -rf "$W" "$B"; exit $R

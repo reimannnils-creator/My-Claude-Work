@@ -120,6 +120,9 @@ struct Card: Codable, Identifiable, Hashable {
     var gender: String? = nil        // m, f, n (bei Sprachen mit Genus)
     var forms: String? = nil         // z. B. Genitiv „amici“, Plural „mice“, Steigerung
     var parts: [String]? = nil       // Stammformen: amare, amo, amavi, amatum · go, went, gone
+    // v4 (Kurs-ZIP): vorgefertigte Sprachdateien (Dateiname im Audio-Ordner des Kurses), alle optional
+    var audio: String? = nil         // Wort gesprochen (z. B. von ElevenLabs)
+    var exAudio: String? = nil       // Beispielsatz gesprochen
 }
 
 // ---------------------------------------------------------------- Info-Tabelle (v3)
@@ -184,6 +187,8 @@ struct Course: Codable, Identifiable, Hashable {
     var aiMade: Bool = false         // aus Fotos/Text von der KI gebaut
     var info: InfoTable? = nil       // v3: Info-Tabelle aus der Foto-Analyse
     var wishes: [String]? = nil      // v3: Lernwünsche für diesen Kurs (aus dem Sprachmodus), z. B. „mehr Verben“
+    var tasks: [AuthoredTask]? = nil // v4: fertige Aufgaben aus einem Kurs-ZIP, jede mit den Wörtern, die sie lehrt
+    var hasAudio: Bool? = nil        // v4: der Kurs bringt Sprachdateien mit
 }
 
 /// Antwort auf „Besseres Gedächtnis importieren?“ + Profil (Prototyp: S.p).
@@ -266,6 +271,13 @@ struct Question: Identifiable, Hashable {
     var answers: [String] = []             // richtige Reihenfolge (order) oder Gruppe je Element (sort)
     var groups: [String] = []              // Gruppennamen (sort)
     var fromAI = false                     // von der KI gebaut
+    // v4: Aufgaben aus einem Kurs-ZIP
+    var words: [String] = []               // alle Karten-IDs, die diese Aufgabe lehrt (für Schwächen und Wiederholung)
+    var character: CharacterKind? = nil    // vom Kurs gewählte Figur
+    var tip: String = ""                   // Satz der Figur statt des Standard-Satzes
+    var audioFile: String? = nil           // Sprachdatei der Aufgabe
+    var explanation: String = ""           // Erklärung nach der Antwort
+    var authoredID: String? = nil          // ID der Aufgabe im Kurs
 }
 
 enum Verdict: String { case ok, typo, no }

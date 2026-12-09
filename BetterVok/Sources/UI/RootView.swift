@@ -35,12 +35,16 @@ import SwiftUI
         }
         .overlay {
             if showSplash {
-                SplashView().transition(.opacity).zIndex(10)
+                Group {
+                    if store.plan == .maxVok { MaxSplashView() } else { SplashView() }
+                }
+                .transition(.opacity).zIndex(10)
             }
         }
         .task {
             guard showSplash else { return }
-            try? await Task.sleep(nanoseconds: reduceMotion ? 600_000_000 : 1_500_000_000)
+            let maxLook = store.plan == .maxVok   // Maxvok: das schwarze 3D-Startbild bleibt etwas länger
+            try? await Task.sleep(nanoseconds: reduceMotion ? 600_000_000 : (maxLook ? 2_600_000_000 : 1_500_000_000))
             withAnimation(.settle) { showSplash = false }
         }
     }

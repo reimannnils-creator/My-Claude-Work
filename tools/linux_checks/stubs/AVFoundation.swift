@@ -74,8 +74,14 @@ open class AVAudioFormat: Equatable { public init?(standardFormatWithSampleRate 
 open class AVAudioBuffer { public var format: AVAudioFormat { AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)! } }
 public typealias AVAudioFramePosition = Int64
 public typealias AVAudioPacketCount = UInt32
+public let AVFormatIDKey = "AVFormatIDKey", AVSampleRateKey = "AVSampleRateKey", AVNumberOfChannelsKey = "AVNumberOfChannelsKey"
+public let AVLinearPCMBitDepthKey = "AVLinearPCMBitDepthKey", AVLinearPCMIsFloatKey = "AVLinearPCMIsFloatKey", AVLinearPCMIsBigEndianKey = "AVLinearPCMIsBigEndianKey"
+public let kAudioFormatLinearPCM: UInt32 = 0x6c70636d
+public enum AVAudioCommonFormat: UInt { case otherFormat = 0, pcmFormatFloat32, pcmFormatFloat64, pcmFormatInt16, pcmFormatInt32 }
 open class AVAudioFile {
     public init(forReading fileURL: URL) throws {}
+    public init(forWriting fileURL: URL, settings: [String: Any], commonFormat format: AVAudioCommonFormat, interleaved: Bool) throws {}
+    public func write(from buffer: AVAudioPCMBuffer) throws {}
     public var length: AVAudioFramePosition { 0 }
     public var processingFormat: AVAudioFormat { AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)! }
     public func read(into buffer: AVAudioPCMBuffer) throws {}

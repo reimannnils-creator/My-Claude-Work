@@ -49,7 +49,7 @@ import SwiftUI
                     let role = ExerciseRole.of(.type, subject: sk)
                     VocabPeekCard(text: c.card.b, kind: role.kind, mood: role.mood, subtitle: c.labelB)
                 } else {
-                    CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, task: .type, speech: services.speech)
+                    CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, task: .type, character: question.character, speech: services.speech)
                 }
             }
             BVField(placeholder: "Deine Antwort", text: $draft.typed, capitalization: .never, autocorrect: false, autoFocus: question.t == .type) {
@@ -128,7 +128,7 @@ private struct BankToken: Identifiable, Equatable {
         let prompt = ex.count > 1 && !ex[1].isEmpty ? ex[1] : c.card.b
         return VStack(alignment: .leading, spacing: 16) {
             QuestionTitle(text: "Baue den Satz auf \(c.labelA)")
-            CharacterPrompt(text: prompt, lang: nil, courseID: c.courseID, size: 24, task: .build, speech: services.speech)
+            CharacterPrompt(text: prompt, lang: nil, courseID: c.courseID, size: 24, task: .build, character: question.character, speech: services.speech)
 
             FlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(Array(placed.enumerated()), id: \.element.id) { i, t in
@@ -249,6 +249,7 @@ private struct BankToken: Identifiable, Equatable {
     let ctx: AskContext?
     @EnvironmentObject private var services: AppServices
     @State private var error: String? = nil
+    @State private var refined = false
 
     var body: some View {
         guard let c = question.card else { return AnyView(EmptyView()) }
@@ -258,7 +259,7 @@ private struct BankToken: Identifiable, Equatable {
     private func content(_ c: EnrichedCard) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             QuestionTitle(text: "Sag es auf \(c.labelA)")
-            CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, task: .speak, speech: services.speech)
+            CharacterPrompt(text: c.card.b, lang: nil, courseID: c.courseID, task: .speak, character: question.character, speech: services.speech)
             Text(dictation.isListening ? "Ich höre zu … nochmal tippen beendet die Aufnahme." : "Tippe auf den Knopf und sprich.")
                 .bvFont(17, .medium, relativeTo: .subheadline).foregroundStyle(Theme.wolf)
 
@@ -270,7 +271,7 @@ private struct BankToken: Identifiable, Equatable {
             let heard = dictation.isListening ? dictation.transcript : draft.spoken
             if !heard.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Verstanden").bvFont(12, .heavy, relativeTo: .caption).foregroundStyle(Theme.wolf)
+                    Text(refined && !dictation.isListening ? "Verstanden (ElevenLabs)" : "Verstanden").bvFont(12, .heavy, relativeTo: .caption).foregroundStyle(Theme.wolf)
                     Text(heard).bvFont(20, .heavy).foregroundStyle(Theme.eel)
                 }
                 .padding(14)
@@ -295,6 +296,27 @@ private struct BankToken: Identifiable, Equatable {
             }
         }
         .onDisappear { if dictation.isListening { _ = dictation.stop() } }
+        // Beendet sich die Aufnahme von selbst (Stille), muss der Text trotzdem in die Antwort: bisher ging er dabei verloren.
+        .onChange(of: dictation.isListening) { _, on in
+            if !on && !locked {
+                if !dictation.transcript.isEmpty { draft.spoken = dictation.transcript }
+                refineWithMax(c)
+            }
+        }
+        .onChange(of: dictation.transcript) { _, t in
+            if !dictation.isListening && !locked && !t.isEmpty && !refined { draft.spoken = t }
+        }
+    }
+
+    /// Max: die Aufnahme geht zusätzlich an ElevenLabs Scribe. Kommt der genauere Text rechtzeitig, ersetzt er den des Geräts.
+    private func refineWithMax(_ c: EnrichedCard) {
+        guard services.dictation.lastRecording != nil else { return }
+        let loc = c.tts ?? "en-GB"
+        Task {
+            guard let better = await services.dictation.refineWithMax(localeID: loc), !locked else { return }
+            refined = true
+            draft.spoken = better
+        }
     }
 
     private func toggle(_ c: EnrichedCard) {
@@ -302,6 +324,7 @@ private struct BankToken: Identifiable, Equatable {
             draft.spoken = dictation.stop()
             return
         }
+        refined = false
         error = nil
         guard dictation.isAvailable else { error = DictationHints.unavailable; return }
         Task {

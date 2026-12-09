@@ -10,7 +10,7 @@ import Foundation
 // ============================================================================
 
 enum CloudVoiceProvider: String, CaseIterable, Identifiable, Codable {
-    case device, openai, gemini, elevenlabs
+    case device, openai, gemini, elevenlabs, max
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -18,6 +18,7 @@ enum CloudVoiceProvider: String, CaseIterable, Identifiable, Codable {
         case .openai: return "OpenAI"
         case .gemini: return "Google Gemini"
         case .elevenlabs: return "ElevenLabs"
+        case .max: return "Max-Stimme (ElevenLabs, im Abo)"
         }
     }
     /// Stimmen zur Auswahl (Name, wie ihn der Anbieter erwartet).
@@ -27,6 +28,7 @@ enum CloudVoiceProvider: String, CaseIterable, Identifiable, Codable {
         case .openai: return ["coral", "nova", "shimmer", "sage", "alloy", "ash", "ballad", "echo", "fable", "onyx", "verse"]
         case .gemini: return ["Kore", "Puck", "Aoede", "Leda", "Charon", "Fenrir", "Zephyr", "Orus"]
         case .elevenlabs: return ["21m00Tcm4TlvDq8ikWAM"]
+        case .max: return []   // kommen vom Max-Server (MaxCloud.voices)
         }
     }
     var defaultVoice: String { return voices.first ?? "" }
@@ -37,6 +39,7 @@ enum CloudVoiceProvider: String, CaseIterable, Identifiable, Codable {
         case .openai: return BYOKProvider.openai.rawValue
         case .gemini: return BYOKProvider.gemini.rawValue
         case .elevenlabs: return "elevenlabs"
+        case .max: return ""
         }
     }
 }
@@ -71,8 +74,9 @@ enum CloudVoiceError: LocalizedError {
 
 enum CloudVoice {
 
-    static func hasKey(_ p: CloudVoiceProvider) -> Bool {
+    @MainActor static func hasKey(_ p: CloudVoiceProvider) -> Bool {
         if p == .device { return true }
+        if p == .max { return MaxCloud.shared.isReady }
         return !(KeychainStore.read(account: p.keyAccount) ?? "").isEmpty
     }
 
@@ -107,11 +111,19 @@ enum CloudVoice {
     static func audio(for text: String, lang: String?, settings: CloudVoiceSettings) async throws -> URL {
         let url = cacheURL(text: text, lang: lang, settings: settings)
         if FileManager.default.fileExists(atPath: url.path) { return url }
+        if settings.provider == .max {
+            // Max-Guthaben: der Server spricht mit ElevenLabs, die App hat keinen Schlüssel.
+            let data = try await MaxCloud.shared.speech(text: text, voice: settings.voice, lang: lang)
+            if data.count < 200 { throw CloudVoiceError.empty }
+            try data.write(to: url, options: .atomic)
+            trimCache()
+            return url
+        }
         guard let key = KeychainStore.read(account: settings.provider.keyAccount), !key.isEmpty else { throw CloudVoiceError.noKey }
         let voice = settings.voice.isEmpty ? settings.provider.defaultVoice : settings.voice
         let data: Data
         switch settings.provider {
-        case .device: throw CloudVoiceError.empty
+        case .device, .max: throw CloudVoiceError.empty
         case .openai: data = try await openAI(text, voice: voice, style: settings.style, key: key)
         case .gemini: data = try await gemini(text, voice: voice, key: key)
         case .elevenlabs: data = try await elevenLabs(text, voice: voice, key: key)

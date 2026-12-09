@@ -324,6 +324,8 @@ import SwiftUI
                             .padding(.horizontal, 14).frame(minHeight: 52)
                             .background(RoundedRectangle(cornerRadius: Theme.rS, style: .continuous).fill(Theme.polar))
                     }
+                } else if speech.cloud.provider == .max {
+                    MaxVoiceControls(speech: speech)
                 } else if !CloudVoice.hasKey(speech.cloud.provider) {
                     NoticeCard(style: .error, text: "Kein Schlüssel für \(speech.cloud.provider.title)",
                                detail: "Trag ihn unter KI-Modell → Eigener Schlüssel ein. Bis dahin spricht die Gerätestimme.")
@@ -331,7 +333,9 @@ import SwiftUI
                 if let err = speech.cloudError {
                     NoticeCard(style: .error, text: "Cloud-Stimme gerade nicht erreichbar", detail: err + " Die Gerätestimme springt ein.")
                 }
-                Text("Jeder Satz wird einmal geladen und dann auf dem Gerät gespeichert. Das kostet beim Anbieter wenige Cent pro hundert Sätze.")
+                Text(speech.cloud.provider == .max
+                     ? "Jeder Satz wird einmal geladen und dann auf dem Gerät gespeichert. Das Guthaben zählt nur beim ersten Mal."
+                     : "Jeder Satz wird einmal geladen und dann auf dem Gerät gespeichert. Das kostet beim Anbieter wenige Cent pro hundert Sätze.")
                     .bvFont(13, .semibold, relativeTo: .caption).foregroundStyle(Theme.wolf)
             }
             ChunkyButton(tone: .white, small: true, action: {
