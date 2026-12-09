@@ -71,7 +71,7 @@ struct ExerciseRole: Equatable {
         var r = ExerciseRole.of(question.t, dir: question.dir, subject: subject)
         // Kurs-ZIP: Die Aufgabe kann ihre Figur und ihren eigenen Hinweis mitbringen.
         if let c = question.character { r = ExerciseRole(kind: c, mood: r.mood, tip: r.tip) }
-        if let t = question.tip, !t.isEmpty { r = ExerciseRole(kind: r.kind, mood: r.mood, tip: t) }
+        if !question.tip.isEmpty { r = ExerciseRole(kind: r.kind, mood: r.mood, tip: question.tip) }
         return r
     }
 
