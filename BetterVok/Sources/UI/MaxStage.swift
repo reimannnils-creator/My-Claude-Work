@@ -124,7 +124,7 @@ enum MaxPiksFrames {
     @State private var dragX: CGFloat = 0
     @State private var releaseAt: Date = Date.distantPast
     @State private var releaseYaw: Double = 0
-    @State private var releaseGlow: CGPoint = CGPoint(x: 0.5, y: 0.42)
+    @State private var releaseGlow: CGPoint = CGPoint(x: 0.5, y: 0.48)
 
     var body: some View {
         GeometryReader { geo in
@@ -168,8 +168,8 @@ enum MaxPiksFrames {
         let t = date.timeIntervalSinceReferenceDate
         let idleYaw = reduceMotion ? 0.0 : sin(t * 0.8) * 0.6
         let idleGlow = reduceMotion
-            ? CGPoint(x: 0.5, y: 0.42)
-            : CGPoint(x: 0.5 + 0.30 * cos(t * 0.9), y: 0.42 + 0.14 * sin(t * 1.4))
+            ? CGPoint(x: 0.5, y: 0.48)
+            : CGPoint(x: 0.5 + 0.26 * cos(t * 0.9), y: 0.48 + 0.10 * sin(t * 1.4))
         if let p = touch {
             return (max(-1.0, min(1.0, Double(dragX / 120.0))), p)
         }
@@ -181,26 +181,33 @@ enum MaxPiksFrames {
         return (yaw, CGPoint(x: gx, y: gy))
     }
 
+    /// Glow, der mit dem Finger geht. Gezeichnet mit Versatz statt Position, damit er über den Rand der Bühne hinaus leuchten darf.
     private func glowLayer(at p: CGPoint, in size: CGSize) -> some View {
-        ZStack {
+        let cx = p.x * size.width
+        let cy = p.y * size.height
+        return ZStack(alignment: .topLeading) {
             Circle()
                 .fill(RadialGradient(colors: [MaxPalette.cyan.opacity(0.55), MaxPalette.cyan.opacity(0.0)], center: .center, startRadius: 0, endRadius: glowSize * 0.5))
                 .frame(width: glowSize, height: glowSize)
+                .offset(x: cx - glowSize * 0.5, y: cy - glowSize * 0.5)
+                .blendMode(.plusLighter)
             Circle()
-                .fill(RadialGradient(colors: [MaxPalette.violet.opacity(0.50), MaxPalette.violet.opacity(0.0)], center: .center, startRadius: 0, endRadius: glowSize * 0.42))
+                .fill(RadialGradient(colors: [MaxPalette.violet.opacity(0.50), MaxPalette.violet.opacity(0.0)], center: .center, startRadius: 0, endRadius: glowSize * 0.4))
                 .frame(width: glowSize * 0.8, height: glowSize * 0.8)
-                .offset(x: -glowSize * 0.16, y: glowSize * 0.08)
+                .offset(x: cx - glowSize * 0.4 - glowSize * 0.16, y: cy - glowSize * 0.4 + glowSize * 0.08)
+                .blendMode(.plusLighter)
         }
-        .position(x: p.x * size.width, y: p.y * size.height)
-        .blendMode(.plusLighter)
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
     }
 
-    /// Weicher Lichtfleck auf dem Boden unter den Füßen.
+    /// Weicher Lichtfleck auf dem Boden unter den Füßen: runder Verlauf, flach gedrückt, damit er keine harte Kante hat.
     private func floorGlow(in size: CGSize) -> some View {
-        Ellipse()
-            .fill(RadialGradient(colors: [MaxPalette.cyan.opacity(0.30), MaxPalette.cyan.opacity(0.0)], center: .center, startRadius: 0, endRadius: piksWidth * 0.5))
-            .frame(width: piksWidth * 1.1, height: piksWidth * 0.22)
-            .position(x: size.width / 2, y: piksWidth * 0.93)
+        let d = piksWidth * 0.96
+        return Circle()
+            .fill(RadialGradient(colors: [MaxPalette.cyan.opacity(0.30), MaxPalette.cyan.opacity(0.0)], center: .center, startRadius: 0, endRadius: d * 0.5))
+            .frame(width: d, height: d)
+            .scaleEffect(x: 1, y: 0.18)
+            .offset(y: piksWidth * 0.90 - d * 0.5)
             .blendMode(.plusLighter)
     }
 
@@ -292,8 +299,8 @@ enum MaxPiksFrames {
     var body: some View {
         ZStack {
             Circle()
-                .fill(RadialGradient(colors: [SuperPalette.magenta.opacity(0.42), SuperPalette.magenta.opacity(0.0)], center: .center, startRadius: 0, endRadius: size * 0.62))
-                .frame(width: size * 1.3, height: size * 1.3)
+                .fill(RadialGradient(colors: [SuperPalette.magenta.opacity(0.42), SuperPalette.magenta.opacity(0.0)], center: .center, startRadius: 0, endRadius: size * 0.5))
+                .frame(width: size, height: size)
             tail
             MascotView(kind: .piks, mood: .cheer, style: .normal, width: size * 0.64)
             ArtIcon.il("sparkle", size * 0.16).offset(x: size * 0.40, y: -size * 0.36)
@@ -308,15 +315,15 @@ enum MaxPiksFrames {
     private var tail: some View {
         ZStack {
             ForEach(0..<3, id: \.self) { i in
-                let w = size * (0.98 - 0.2 * CGFloat(i))
+                let w = size * (0.80 - 0.16 * CGFloat(i))
                 let h = size * (0.20 - 0.05 * CGFloat(i))
                 Capsule()
                     .fill(LinearGradient(colors: [SuperPalette.magenta, SuperPalette.blue.opacity(0.8), Color.clear], startPoint: .leading, endPoint: .trailing))
                     .frame(width: w, height: h)
-                    .offset(x: w * 0.40, y: (CGFloat(i) - 1.0) * h * 0.95)
+                    .offset(x: w * 0.38, y: (CGFloat(i) - 1.0) * h * 0.95)
             }
         }
-        .rotationEffect(.degrees(-38))
+        .rotationEffect(.degrees(-34))
         .blur(radius: 1.2)
     }
 }
@@ -355,6 +362,7 @@ enum MaxPiksFrames {
                 }
             }
             .darkPanel(skin, padding: 14)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.rL, style: .continuous))
             if let close = onClose {
                 Button(action: close) {
                     ArtIcon.ic("x", 16, tint: skin.sub).frame(width: 44, height: 44).contentShape(Rectangle())

@@ -66,8 +66,8 @@ import SwiftUI
     @ViewBuilder private func hero(_ skin: PlanSkin) -> some View {
         VStack(spacing: 6) {
             if plan == .maxVok {
-                MaxHero(piksWidth: 190, glowSize: 300, reflection: true)
-                    .frame(height: 190 * 1.4)
+                MaxHero(piksWidth: 220, glowSize: 320, reflection: true)
+                    .frame(height: 220 * 1.38)
                 MaxWordmark(size: 46)
             } else {
                 SuperHero(size: 180)

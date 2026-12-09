@@ -64,6 +64,7 @@ import SwiftUI
             }
         }
         .darkPanel(skin, padding: 14)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.rL, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 }

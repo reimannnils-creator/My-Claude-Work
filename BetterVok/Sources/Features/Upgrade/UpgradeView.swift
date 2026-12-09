@@ -86,8 +86,8 @@ import SwiftUI
         let isMax = shown == .maxVok
         VStack(spacing: 8) {
             if isMax {
-                MaxHero(piksWidth: 240, glowSize: 360, reflection: true)
-                    .frame(height: 240 * 1.42)
+                MaxHero(piksWidth: 270, glowSize: 380, reflection: true)
+                    .frame(height: 270 * 1.40)
                 MaxWordmark(size: 60)
             } else {
                 SuperHero(size: 230)
