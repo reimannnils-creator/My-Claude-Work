@@ -1,0 +1,79 @@
+{
+ "h0": {
+  "text": "Twenty-three people shake hands with everyone. How many handshakes?",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b190256314431e7cce55f83",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d7c88a6249e897224657f30c1222ad77_speech-2026-12-09T07-25-09-325Z.mp3",
+  "file": "audio/voice/h0.mp3",
+  "sha256": "4ba8bd457184f32ac708374b0ef0773a4295d57cdfe4b0e18ac25f80aab81031",
+  "seconds": 4.362
+ },
+ "h1": {
+  "text": "Three people: three handshakes.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b190259fb08b0bb8067998b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/140a0ba37f4ccb76026969e34f817c9f_speech-2026-12-09T07-25-12-434Z.mp3",
+  "file": "audio/voice/h1.mp3",
+  "sha256": "95ac389c90a5677a92b74d917137d68f04ee081635ed71a57d5b8f3b3d8ddb5f",
+  "seconds": 2.09
+ },
+ "h2": {
+  "text": "Four people: six. Five people: ten.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b19025c7df2854e5ed2935e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f868dad8a6e8fb43b180493162e0cb58_speech-2026-12-09T07-25-15-034Z.mp3",
+  "file": "audio/voice/h2.mp3",
+  "sha256": "b0eaac2608758580eb56f1ae1d49268d3da01eb55489f7ab34f1c077f59dc82d",
+  "seconds": 3.004
+ },
+ "h3": {
+  "text": "Everyone shakes with all the others, but every handshake is counted twice.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b19025f6c6fecbb64424304",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c6a43fd9478c359f66d500de27f7b28a_speech-2026-12-09T07-25-18-165Z.mp3",
+  "file": "audio/voice/h3.mp3",
+  "sha256": "14bc07de578b2fcab8851858c4a6368168f04bdad712976efbd277c34378a2ee",
+  "seconds": 5.094
+ },
+ "h4": {
+  "text": "So it is n times n minus one, divided by two.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1902613707e03f5dc7021b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/96298d90ee0310c3d7f5acd081b27a41_speech-2026-12-09T07-25-20-783Z.mp3",
+  "file": "audio/voice/h4.mp3",
+  "sha256": "7c956a8e2e82fb48a48182901376d9d882f8fd3c820e3be68dc30bec16d80a2a",
+  "seconds": 3.187
+ },
+ "h5": {
+  "text": "Twenty-three times twenty-two, divided by two. Two hundred fifty-three!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b190264b130e188f92fbe74",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/45b1b404d25fd0f747ebcc05be05bf57_speech-2026-12-09T07-25-23-485Z.mp3",
+  "file": "audio/voice/h5.mp3",
+  "sha256": "12bdbf23f9ccb5695a852e3df389b9899dac291c9f7f642d67e5c40fd7649d83",
+  "seconds": 5.512
+ },
+ "h6": {
+  "text": "How many handshakes for thirty people? Comment your answer!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b190267467e7eb3783f41e2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d840ee2bd3f867ba43204b2bdb27ffaa_speech-2026-12-09T07-25-26-417Z.mp3",
+  "file": "audio/voice/h6.mp3",
+  "sha256": "5c0f63ed6f8c7495b3c9246c74a1baa2de804219c86e3c717a6abc34f945e63b",
+  "seconds": 4.728
+ }
+}

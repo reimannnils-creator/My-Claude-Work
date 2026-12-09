@@ -1,6 +1,6 @@
-# Upload-Status (Stand Di 08.12.2026 abends, aus Zernio)
+# Upload-Status (Stand Mi 09.12.2026, aus Zernio)
 
-Kanal @xx_animations: **536 Abonnenten**, 179.413 Aufrufe, 128 Videos. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. Regel: `do this day` = immer nur der nächste Tag (Mi 09.12. ist fertig und eingeplant; Do 10.12. entsteht am nächsten Tageslauf).
+Kanal @xx_animations: **598 Abonnenten** (öffentliche Kanalseite; Zernio zeigt 536, veraltet), 179.413 Aufrufe, 128 Videos. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. Regel: `do this day` = immer nur der nächste Tag (Mi 09.12. ist fertig und eingeplant; Do 10.12. entsteht am nächsten Tageslauf).
 
 Gesamte Video-Liste (alle 122 Videos mit Aufrufen, Likes, Kommentaren, Abo-Verlauf, Auswertung): **`CHANNEL_INVENTORY.md`** / `channel_inventory.csv`, neu erzeugen mit `python3 channel_audit.py`. Plan bis Silvester mit Messregeln: **`../PLAN_08-12_bis_31-12.md`**. Frühere Stände dieser Datei (Einzelpläne 23.–29.11., Liste der 50 ersten Videos) stehen in der Git-Historie.
 
@@ -25,6 +25,13 @@ Gesamte Video-Liste (alle 122 Videos mit Aufrufen, Likes, Kommentaren, Abo-Verla
 | Mi 09.12. 17:30 | `153_math_chessboard-answer` (Auflösung zu 147) |
 | Mi 09.12. 18:30 | `161_minecraft_ore-tier-list` |
 | Mi 09.12. 19:30 | `162_minecraft_myths-round-two` |
+
+| Do 10.12. 15:00 | `163_math_times-eleven-trick` (cleankit, ×11) |
+| Do 10.12. 16:00 | `157_minecraft_emerald-level` (Sieger Abstimmung 145) |
+| Do 10.12. 16:30 | `156_minecraft_elytra-special` (550 Abos erreicht, Hit-Slot) |
+| Do 10.12. 17:30 | `164_math_handshakes` (cleankit, 23 Personen = 253) |
+| Do 10.12. 18:30 | `152_minecraft_bedrock-tnt` (Sieger Abstimmung 146) |
+| Do 10.12. 19:30 | `154_minecraft_water-bucket-survive` (Like-Ziel erreicht) |
 
 (Das zweite Konto „ThisTown“ hat eigene geplante Posts in Zernio; sie gehören nicht zu diesem Kanal.)
 

@@ -1,0 +1,79 @@
+{
+ "b0": {
+  "text": "Multiply by eleven in your head. Twenty-three times eleven.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1902426bb60300444d37b0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c4d693e03835483685506e108c2221bc_speech-2026-12-09T07-24-49-015Z.mp3",
+  "file": "audio/voice/b0.mp3",
+  "sha256": "6bfaccb11e851f966734fda04df5841c5d77d83831a55f666d3f6e418e6fdf31",
+  "seconds": 3.944
+ },
+ "b1": {
+  "text": "Split the digits: two and three.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b19024468c4d94f5fc69837",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/03552411a7716513d1d00b641805e0cc_speech-2026-12-09T07-24-51-823Z.mp3",
+  "file": "audio/voice/b1.mp3",
+  "sha256": "506590b5f479f8867fcf7123eb1474f2abb657f675d957716ce93ec15a7a4644",
+  "seconds": 2.403
+ },
+ "b2": {
+  "text": "Add them: two plus three is five.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1902477df2854e5ed2935b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/738b575b528c8fff37b3bb7b2a337005_speech-2026-12-09T07-24-54-102Z.mp3",
+  "file": "audio/voice/b2.mp3",
+  "sha256": "0bc97e3cb3bfef5f2fc0ce6cd9e775ac4f18a8e8c4ac1771faa39506ae379014",
+  "seconds": 2.952
+ },
+ "b3": {
+  "text": "Put the five in the middle. Two hundred fifty-three!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b19024a5755c8722611c191",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0fb01ecd42171d482d477a65efe575c0_speech-2026-12-09T07-24-57-157Z.mp3",
+  "file": "audio/voice/b3.mp3",
+  "sha256": "ca423d3647f6eb3e06fdc1d34643fe3a4bc578011bab975de9fa2d721f47e1a6",
+  "seconds": 3.291
+ },
+ "b4": {
+  "text": "Seventy-eight times eleven. Seven plus eight is fifteen.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b19024dfff721c3b6b031a0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8d3bd60bb74225839e0e8056b68935d6_speech-2026-12-09T07-25-00-307Z.mp3",
+  "file": "audio/voice/b4.mp3",
+  "sha256": "db00f01bdf34c7b5a254cbda7bc6b33a53697095d1074058b7b165c80e88a318",
+  "seconds": 3.944
+ },
+ "b5": {
+  "text": "Write the five, carry the one. Eight hundred fifty-eight!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b19024fa7fa4d581ba9616e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5165ee1ff0efa182b5d4a5f038e5ae17_speech-2026-12-09T07-25-02-642Z.mp3",
+  "file": "audio/voice/b5.mp3",
+  "sha256": "2453bed78a4d6692d42e4cc1969a1a59f1974cf5809eca2bbb445dcecb0c418e",
+  "seconds": 3.84
+ },
+ "b6": {
+  "text": "Now you try: forty-five times eleven? Comment your answer!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b190253274518879a63bb00",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/49080fcb11d2852c681ca6b7f82a98d6_speech-2026-12-09T07-25-06-576Z.mp3",
+  "file": "audio/voice/b6.mp3",
+  "sha256": "9c2ad53193e4a1153385663e29276737d2763f44c493ebd1b6d0970d5ecb4451",
+  "seconds": 4.18
+ }
+}
