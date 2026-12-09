@@ -35,7 +35,7 @@ struct Twinkle: View {
     }
 }
 
-/// Figur mit weißem Aufkleberand (Referenz 7674, 7688): Silhouette aus zehn versetzten, weiß gefärbten Kopien.
+/// Figur mit weißem Aufkleberand (Referenz 7674, 7688): Silhouette aus sechzehn versetzten, weiß gefärbten Kopien.
 @MainActor struct RimmedMascot: View {
     var kind: CharacterKind = .piks
     var mood: MascotMood = .idle
@@ -47,8 +47,8 @@ struct Twinkle: View {
 
     var body: some View {
         ZStack {
-            ForEach(0..<10, id: \.self) { i in
-                let a = Double(i) / 10 * 2 * Double.pi
+            ForEach(0..<16, id: \.self) { i in
+                let a = Double(i) / 16 * 2 * Double.pi
                 MascotView(kind: kind, mood: mood, style: style, width: width, animated: false, autoBlink: false)
                     .brightness(1)
                     .colorMultiply(rimColor)
@@ -500,27 +500,37 @@ struct BubbleTailShape: Shape {
 
     var body: some View {
         GeometryReader { g in
-            let w = g.size.width
-            let h = g.size.height
-            let s = min(w / 620, h / 440)
+            // Bildkasten im Seitenverhältnis der Vorlage (620 × 440), mittig; der Grund füllt alles
+            let bw = min(g.size.width, g.size.height * 620 / 440)
+            let bh = bw * 440 / 620
+            let s = bw / 620
             TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { tl in
                 let t = reduceMotion ? 9 : tl.date.timeIntervalSince(born)
                 ZStack {
                     LinearGradient(colors: [Color(hex: 0x273C84), Color(hex: 0x374497)], startPoint: .top, endPoint: .bottom)
-                    Path { p in
-                        p.move(to: CGPoint(x: w * 0.38, y: 0))
-                        p.addLine(to: CGPoint(x: w, y: 0))
-                        p.addLine(to: CGPoint(x: w, y: h * 0.56))
-                        p.closeSubpath()
+                    ZStack {
+                        // weiße Fläche rechts oben: Kante von (38 %, 0) nach (100 %, 56 %), über den Bildkasten hinaus verlängert
+                        Path { p in
+                            let a = CGPoint(x: bw * 0.38, y: 0)
+                            let dx = bw * 0.62
+                            let dy = bh * 0.56
+                            let lo = CGPoint(x: a.x - dx * 4, y: a.y - dy * 4)
+                            let hi = CGPoint(x: a.x + dx * 6, y: a.y + dy * 6)
+                            p.move(to: lo)
+                            p.addLine(to: hi)
+                            p.addLine(to: CGPoint(x: hi.x, y: lo.y))
+                            p.closeSubpath()
+                        }
+                        .fill(Color.white)
+                        Twinkle(size: 22 * s, color: .white, phase: 0).position(x: bw * 0.06, y: bh * 0.40)
+                        Twinkle(size: 22 * s, color: .white, phase: 1.3).position(x: bw * 0.69, y: bh * 0.17)
+                        Twinkle(size: 26 * s, color: Color(hex: 0x8F9BD6), phase: 2.2).position(x: bw * 0.27, y: bh * 0.85)
+                        figure(kind: .nuss, mood: .smug, width: 150 * s, x: 0.50, y: 0.27, t: t, delay: 0.25, tilt: -4, box: CGSize(width: bw, height: bh))
+                        figure(kind: .fuchs, mood: .happy, width: 215 * s, x: 0.24, y: 0.44, t: t, delay: 0.05, tilt: -3, box: CGSize(width: bw, height: bh))
+                        figure(kind: .flitz, mood: .wink, width: 175 * s, x: 0.42, y: 0.68, t: t, delay: 0.35, tilt: 5, box: CGSize(width: bw, height: bh))
+                        figure(kind: .piks, mood: .happy, width: 235 * s, x: 0.78, y: 0.52, t: t, delay: 0.15, tilt: 3, box: CGSize(width: bw, height: bh))
                     }
-                    .fill(Color.white)
-                    Twinkle(size: 22 * s, color: .white, phase: 0).position(x: w * 0.06, y: h * 0.40)
-                    Twinkle(size: 22 * s, color: .white, phase: 1.3).position(x: w * 0.69, y: h * 0.17)
-                    Twinkle(size: 26 * s, color: Color(hex: 0x8F9BD6), phase: 2.2).position(x: w * 0.27, y: h * 0.85)
-                    figure(kind: .nuss, mood: .smug, width: 150 * s, x: 0.50, y: 0.27, t: t, delay: 0.25, tilt: -4)
-                    figure(kind: .fuchs, mood: .cheer, width: 215 * s, x: 0.24, y: 0.44, t: t, delay: 0.05, tilt: -3)
-                    figure(kind: .flitz, mood: .wink, width: 175 * s, x: 0.42, y: 0.68, t: t, delay: 0.35, tilt: 5)
-                    figure(kind: .piks, mood: .happy, width: 235 * s, x: 0.78, y: 0.52, t: t, delay: 0.15, tilt: 3)
+                    .frame(width: bw, height: bh)
                 }
             }
         }
@@ -528,16 +538,14 @@ struct BubbleTailShape: Shape {
         .accessibilityHidden(true)
     }
 
-    private func figure(kind: CharacterKind, mood: MascotMood, width: CGFloat, x: CGFloat, y: CGFloat, t: Double, delay: Double, tilt: Double) -> some View {
-        GeometryReader { g in
-            let k = Motion.spring(t - delay, response: 0.55, damping: 0.6)
-            let drift = reduceMotion ? 0 : 5 * sin(t * 1.4 + delay * 9)
-            RimmedMascot(kind: kind, mood: mood, style: .magic, width: width, rim: max(3, width * 0.03), animated: false)
-                .scaleEffect(CGFloat(max(0.01, k)))
-                .rotationEffect(.degrees(tilt))
-                .offset(y: CGFloat(drift))
-                .position(x: g.size.width * x, y: g.size.height * y)
-        }
+    private func figure(kind: CharacterKind, mood: MascotMood, width: CGFloat, x: CGFloat, y: CGFloat, t: Double, delay: Double, tilt: Double, box: CGSize) -> some View {
+        let k = Motion.spring(t - delay, response: 0.55, damping: 0.6)
+        let drift = reduceMotion ? 0 : 5 * sin(t * 1.4 + delay * 9)
+        return RimmedMascot(kind: kind, mood: mood, style: .magic, width: width, rim: max(3, width * 0.03), animated: false)
+            .scaleEffect(CGFloat(max(0.01, k)))
+            .rotationEffect(.degrees(tilt))
+            .offset(y: CGFloat(drift))
+            .position(x: box.width * x, y: box.height * y)
     }
 }
 

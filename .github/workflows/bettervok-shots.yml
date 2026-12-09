@@ -62,7 +62,7 @@ jobs:
             xcrun simctl install "$UDID" "$APP"
             # Systembanner nach dem Hochfahren abwarten
             sleep 45
-            for t in learn practice league quests me gallery gallery2 crop-boost crop-boost2 crop-done crop-pct crop-gold crop-comet crop-bubble crop-group crop-streak crop-small crop-figures crop-trophies; do
+            for t in crop-popover crop-boost crop-boost2 crop-done crop-pct crop-gold crop-comet crop-bubble crop-group crop-streak crop-small; do
               xcrun simctl terminate "$UDID" com.nilsreimann.bettervok 2>/dev/null || true
               xcrun simctl launch "$UDID" com.nilsreimann.bettervok -BVShot "$t"
               for try in 1 2 3; do

@@ -64,8 +64,8 @@ import SwiftUI
                                 Text("Komm ") + Text("morgen").foregroundColor(Theme.gold) + Text(" wieder und nutze diesen Lichtstrahl!")
                             }
                         }
-                        .bvFont(20, .heavy).foregroundStyle(.white).multilineTextAlignment(.center)
-                        .frame(maxWidth: 520)
+                        .bvFont(19, .heavy).foregroundStyle(.white).multilineTextAlignment(.center)
+                        .frame(maxWidth: 680)
                         .opacity(Motion.clamp01(text * 1.4))
                         .offset(y: 16 * (1 - text))
                     }
@@ -128,22 +128,24 @@ import SwiftUI
                     let cy = y - r
                     let sway = 8 * sin(t * 0.5 + Double(i))
                     let rect = CGRect(x: x + sway - r, y: cy - r, width: 2 * r, height: 2 * r)
-                    let alpha = rng.range(0.15, 0.3)
+                    let alpha = rng.range(0.2, 0.36)
+                    // Scheibe, hellerer Randring, großer Glanzfleck oben rechts (Referenz 7691/7706)
                     ctx.fill(Path(ellipseIn: rect), with: .color(fillC.opacity(alpha)))
-                    ctx.stroke(Path(ellipseIn: rect.insetBy(dx: r * 0.07, dy: r * 0.07)), with: .color(ringC.opacity(alpha + 0.12)), lineWidth: r * 0.14)
-                    ctx.fill(Path(ellipseIn: CGRect(x: rect.midX + r * 0.36, y: rect.minY + r * 0.3, width: r * 0.2, height: r * 0.2)),
-                             with: .color(Color.white.opacity(alpha + 0.1)))
+                    ctx.stroke(Path(ellipseIn: rect.insetBy(dx: r * 0.05, dy: r * 0.05)), with: .color(ringC.opacity(alpha + 0.1)), lineWidth: r * 0.1)
+                    ctx.fill(Path(ellipseIn: CGRect(x: rect.midX + r * 0.18, y: rect.minY + r * 0.2, width: r * 0.36, height: r * 0.36)),
+                             with: .color(Color.white.opacity(alpha * 0.8)))
                     if i % 3 == 0 {
-                        let s = r * 0.5
+                        // Blitz: groß und gefüllt, leicht nach links gekippt
+                        let s = r * 0.95
                         var b = Path()
-                        b.move(to: CGPoint(x: rect.midX + s * 0.12, y: rect.midY - s * 0.5))
-                        b.addLine(to: CGPoint(x: rect.midX - s * 0.32, y: rect.midY + s * 0.08))
-                        b.addLine(to: CGPoint(x: rect.midX - s * 0.02, y: rect.midY + s * 0.08))
-                        b.addLine(to: CGPoint(x: rect.midX - s * 0.12, y: rect.midY + s * 0.5))
-                        b.addLine(to: CGPoint(x: rect.midX + s * 0.32, y: rect.midY - s * 0.08))
-                        b.addLine(to: CGPoint(x: rect.midX + s * 0.02, y: rect.midY - s * 0.08))
+                        b.move(to: CGPoint(x: rect.midX + s * 0.14, y: rect.midY - s * 0.5))
+                        b.addLine(to: CGPoint(x: rect.midX - s * 0.34, y: rect.midY + s * 0.1))
+                        b.addLine(to: CGPoint(x: rect.midX - s * 0.04, y: rect.midY + s * 0.1))
+                        b.addLine(to: CGPoint(x: rect.midX - s * 0.14, y: rect.midY + s * 0.5))
+                        b.addLine(to: CGPoint(x: rect.midX + s * 0.34, y: rect.midY - s * 0.1))
+                        b.addLine(to: CGPoint(x: rect.midX + s * 0.04, y: rect.midY - s * 0.1))
                         b.closeSubpath()
-                        ctx.fill(b, with: .color(boltC.opacity(min(1, alpha + 0.35))))
+                        ctx.fill(b, with: .color(boltC.opacity(min(1, alpha + 0.45))))
                     }
                 }
             }

@@ -145,8 +145,16 @@ enum ScreenshotMode {
     let name: String
 
     var body: some View {
+        ZStack {
+            Theme.paper.ignoresSafeArea()
+            screen
+        }
+    }
+
+    @ViewBuilder private var screen: some View {
         Group {
             switch name {
+            case "popover": PopoverPreview()
             case "boost": BoostCelebrationView(minutes: 10)
             case "boost2": BoostCelebrationView(minutes: 15, lockedHours: 4)
             case "done": LessonDoneSplash()
@@ -162,7 +170,6 @@ enum ScreenshotMode {
             default: Color.black
             }
         }
-        .background(Theme.paper.ignoresSafeArea())
     }
 
     private var bubblePage: some View {
@@ -253,5 +260,23 @@ enum ScreenshotMode {
             }
             .padding(12)
         }
+    }
+}
+
+
+/// Knoten-Pop-up mit laufendem Lichtstrahl (Referenz 7692/7666), für den Simulator-Vergleich.
+@MainActor private struct PopoverPreview: View {
+    @EnvironmentObject private var store: AppStore
+
+    var body: some View {
+        let unit = CourseUnit(id: "u", title: "Tausche dich über Reisen aus", cards: [])
+        let step = PathStep(id: "s", unit: unit, unitIndex: 0, k: 1, chunkCount: 5)
+        ZStack {
+            Color(hex: 0x131F24).ignoresSafeArea()
+            NodePopover(step: step, theme: WorldTheme.all[0], arrowX: 0, onStart: {}, onEdit: {})
+                .frame(width: 560)
+        }
+        .environment(\.colorScheme, .dark)
+        .onAppear { if !store.boostActive { store.startBoost(minutes: 9) } }
     }
 }
