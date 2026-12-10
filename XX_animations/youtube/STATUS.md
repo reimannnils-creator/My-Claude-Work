@@ -1,6 +1,6 @@
-# Upload-Status (Stand Mi 09.12.2026, aus Zernio)
+# Upload-Status (Stand Do 10.12.2026 abends, aus Zernio)
 
-Kanal @xx_animations: **598 Abonnenten** (öffentliche Kanalseite; Zernio zeigt 536, veraltet), 179.413 Aufrufe, 128 Videos. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. Regel: `do this day` = immer nur der nächste Tag (Mi 09.12. ist fertig und eingeplant; Do 10.12. entsteht am nächsten Tageslauf).
+Kanal @xx_animations: **699 Abonnenten** (öffentliche Kanalseite; Zernio zeigt 672, hinkt nach; Ziel 660 erreicht), 179.413 Aufrufe, 128 Videos. Ziel: 660 Abos / 1 Mio Aufrufe bis 31.12. Regel: `do this day` = immer nur der nächste Tag (Mi 09.12. ist fertig und eingeplant; Do 10.12. entsteht am nächsten Tageslauf).
 
 Gesamte Video-Liste (alle 122 Videos mit Aufrufen, Likes, Kommentaren, Abo-Verlauf, Auswertung): **`CHANNEL_INVENTORY.md`** / `channel_inventory.csv`, neu erzeugen mit `python3 channel_audit.py`. Plan bis Silvester mit Messregeln: **`../PLAN_08-12_bis_31-12.md`**. Frühere Stände dieser Datei (Einzelpläne 23.–29.11., Liste der 50 ersten Videos) stehen in der Git-Historie.
 
@@ -32,6 +32,13 @@ Gesamte Video-Liste (alle 122 Videos mit Aufrufen, Likes, Kommentaren, Abo-Verla
 | Do 10.12. 17:30 | `164_math_handshakes` (cleankit, 23 Personen = 253) |
 | Do 10.12. 18:30 | `152_minecraft_bedrock-tnt` (Sieger Abstimmung 146) |
 | Do 10.12. 19:30 | `154_minecraft_water-bucket-survive` (Like-Ziel erreicht) |
+
+| Fr 11.12. 15:00 | `165_math_zeno-half-sums` (cleankit, 1/2+1/4+… = 1) |
+| Fr 11.12. 16:00 | `167_minecraft_where-to-find-diamonds` (Y −59) |
+| Fr 11.12. 16:30 | `158_minecraft_bedrock-diamond-pickaxe` (Verlierer 146, Hit-Slot) |
+| Fr 11.12. 17:30 | `166_math_tower-of-hanoi` (cleankit) |
+| Fr 11.12. 18:30 | `151_minecraft_copper-level` (Verlierer 145) |
+| Fr 11.12. 19:30 | `168_minecraft_pickaxe-tier-list` |
 
 (Das zweite Konto „ThisTown“ hat eigene geplante Posts in Zernio; sie gehören nicht zu diesem Kanal.)
 

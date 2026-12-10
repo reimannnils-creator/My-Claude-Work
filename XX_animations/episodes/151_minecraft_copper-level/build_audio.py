@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE.parent.parent / "pipeline"))
 import audio_lib as A  # noqa: E402
 
 TXT = {
-    "q1": "You voted for copper! The best level is y forty-eight.",
+    "q1": "Here is the other option: copper! The best level is y forty-eight.",
     "q2": "A stone pickaxe is enough. And copper turns green over time!",
     "q3": "You decide what comes next. Follow, and keep voting!",
 }

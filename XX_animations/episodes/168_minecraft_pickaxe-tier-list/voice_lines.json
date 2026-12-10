@@ -1,0 +1,79 @@
+{
+ "f0": {
+  "text": "Ranking every pickaxe, from S to F.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b0a2a852aff765a0b61b2",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8eb77d674afca03a773912b4d86d0986_speech-2026-12-10T20-23-05-465Z.mp3",
+  "file": "audio/voice/f0.mp3",
+  "sha256": "8fa1b775c08932ac07409571ba29553e89abefafda8618af74e84bf7817ac7c6",
+  "seconds": 2.691
+ },
+ "f1": {
+  "text": "Netherite: the fastest and the toughest. S tier.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b0a2f9e3bdfbf36320550",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c55b8f9d07564b38bd5ca160e0d502e7_speech-2026-12-10T20-23-10-064Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "6a704ca932a21470aee623e187f53c37b5b06c1e3dfe87ed1e7dce110ee5458e",
+  "seconds": 4.362
+ },
+ "f2": {
+  "text": "Diamond: fast and strong. A tier.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b0a33cff9f03eb7da16b9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/894fb475c69c56891c838861f04d5fa0_speech-2026-12-10T20-23-14-760Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "d065463b487829a918c12018424df378a3860efad531fa48c3b39f8fce0de825",
+  "seconds": 3.709
+ },
+ "f3": {
+  "text": "Iron is B. Stone is C. Gold is D.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b0a369e565a044c51a8ab",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3daaab7a7c0589d5592378f9a8a82ace_speech-2026-12-10T20-23-17-807Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "f5a5c70ddff20e8bb1b7cbd40fb217e9279449bf480c056a7db5558d0149d2f6",
+  "seconds": 3.997
+ },
+ "f4": {
+  "text": "Wood: it breaks almost instantly. F tier!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b0a3967196ada3c8f3b3b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9f1d74b0692064d0025d6f77f8fb8229_speech-2026-12-10T20-23-20-591Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "9616e14708d045475bf5c16317ab90fdd95876ca8ba16dcb47d9bad9431bf050",
+  "seconds": 3.709
+ },
+ "f5": {
+  "text": "But I got you your first stone!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b0a3cac64b60d47ec5651",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0327ba3d07bf0641474daead77f9f53f_speech-2026-12-10T20-23-23-534Z.mp3",
+  "file": "audio/voice/f5.mp3",
+  "sha256": "d5551bae37da601cb56d51ecb5e4763f8973e2db62300c547f3f1cee0bc07121",
+  "seconds": 1.802
+ },
+ "f6": {
+  "text": "Agree? Hit like. Which pickaxe is S for you? Comment it, and subscribe for the next ranking!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b0a40a4e8e4dc32d12cba",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d66b716c89caeb66b269276cd0393fc1_speech-2026-12-10T20-23-26-979Z.mp3",
+  "file": "audio/voice/f6.mp3",
+  "sha256": "b98da168d094660e39889212d0b860fa806efd080290ca7a7ed0801c929456c0",
+  "seconds": 6.504
+ }
+}

@@ -63,7 +63,7 @@ function progress(t) {                                              // breaking 
   mcText('BREAKING: 0%', x, y - 32, { k: 4, color: '#ff6a5a', outline: true }); ctx.restore();
 }
 const CAPS = buildCaptions([
-  { cue: 'd0', text: 'You voted for the diamond pickaxe! Now bedrock is in trouble.' },
+  { cue: 'd0', text: 'Here is the other option: the diamond pickaxe! Now bedrock is in trouble.' },
   { cue: 'd2', text: 'Still nothing. In survival, bedrock is unbreakable. Even with netherite.' },
   { cue: 'd4', text: 'You decide what comes next. Follow, and keep voting!' },
 ]);
@@ -88,5 +88,5 @@ function draw(t) {
   ixTag(t);
   cta(t);
   drawCaptions(CAPS, t, { y: 1640, size: 72, maxW: 940, hi: '#FFE15A' });
-  ixPayoff(t, E.pay0, E.pay1, { kind: 'vote', line1: 'YOU VOTED', value: 'DIAMOND PICK', sub: 'MOST COMMENTS WON', y: 250 });
+  ixPayoff(t, E.pay0, E.pay1, { kind: 'vote', line1: 'THE OTHER OPTION', value: 'DIAMOND PICK', sub: 'COMES NOW', y: 250 });
 }

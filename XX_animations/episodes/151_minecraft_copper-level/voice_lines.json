@@ -1,14 +1,14 @@
 {
  "q1": {
-  "text": "You voted for copper! The best level is y forty-eight.",
+  "text": "Here is the other option: copper! The best level is y forty-eight.",
   "voice": "spark",
   "speed": 1,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b16c712176ff2f98afbcfc9",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bdb9458c9b1c022c0f8963ce873c8427_speech-2026-12-07T14-47-44-949Z.mp3",
+  "file_id": "6b1b0a66d5af3b52daf1e060",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1a4939c0ebaea2166fed88ad742b0492_speech-2026-12-10T20-24-04-216Z.mp3",
   "file": "audio/voice/q1.mp3",
-  "sha256": "1056838abfbe89dc3fb1521d55da55ad1f923754faf4f2ec716d3c76a8817c23",
-  "seconds": 3.709
+  "sha256": "bfb7d97962416a22d44b8252321ba3418382a8af159fb9d043d168b20be563fb",
+  "seconds": 4.624
  },
  "q2": {
   "text": "A stone pickaxe is enough. And copper turns green over time!",

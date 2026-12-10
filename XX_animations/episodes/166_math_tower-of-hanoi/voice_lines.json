@@ -1,0 +1,79 @@
+{
+ "t0": {
+  "text": "Tower of Hanoi: move all disks to the last peg. A big disk never goes on a small one.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b0929f0b3e64b0b241089",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c7b820f89641f091b0b5dda44da46f5f_speech-2026-12-10T20-18-47-769Z.mp3",
+  "file": "audio/voice/t0.mp3",
+  "sha256": "9fb9065e726ebdc805d44e7b9c42f4e5b191620d45ebf627e375442ead056a4f",
+  "seconds": 6.818
+ },
+ "t1": {
+  "text": "One disk: one move.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b092b7b3b9357169d878d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c7485e507d1f3680bd0e10e4a71ee1ee_speech-2026-12-10T20-18-50-612Z.mp3",
+  "file": "audio/voice/t1.mp3",
+  "sha256": "4f8bf19806cc2d6c0c1ea0eb261933c46501406443a830c6ab2295b3663fb8ac",
+  "seconds": 1.62
+ },
+ "t2": {
+  "text": "Two disks: three moves. Three disks: seven moves.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b092e2cbebb1fab0fe7a1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/376647b60d8bb20da4156e02ed695e0d_speech-2026-12-10T20-18-53-606Z.mp3",
+  "file": "audio/voice/t2.mp3",
+  "sha256": "863da8e05d03614c51882926fdb0894a84608e7731c4ae8e32a23a69cdf7c85f",
+  "seconds": 4.31
+ },
+ "t3": {
+  "text": "Every new disk doubles the moves, plus one.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b093111087ddcff518da8",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/54abfb16f34350755ea85328235ef268_speech-2026-12-10T20-18-56-075Z.mp3",
+  "file": "audio/voice/t3.mp3",
+  "sha256": "1bdb7af75604c14348ce31dfad9ddcf03aa49126f1ea8289ce493e5e11883b54",
+  "seconds": 3.291
+ },
+ "t4": {
+  "text": "So n disks need two to the n, minus one moves.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b09337fe6e7f82c3722f0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/662fd592e32ee3eeec1d5931a602502d_speech-2026-12-10T20-18-58-534Z.mp3",
+  "file": "audio/voice/t4.mp3",
+  "sha256": "9275c56c13de3d700e2d7492937cbea32227c86a4aac7fa3913147b420937953",
+  "seconds": 3.788
+ },
+ "t5": {
+  "text": "Sixty-four disks need eighteen quintillion moves. At one move per second, that is hundreds of billions of years.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b09381afbb634a1024666",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/bd8134d8e89700ea42648f410229ba1c_speech-2026-12-10T20-19-03-559Z.mp3",
+  "file": "audio/voice/t5.mp3",
+  "sha256": "5a83e1212aeb257c4a385af8f63e68a1286684c87917b17415c6af4d5a897d69",
+  "seconds": 7.837
+ },
+ "t6": {
+  "text": "How many moves for ten disks? Comment your number!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b093b32dff5711e7bd537",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a5e5f0d1959f8f8a821e244f62ce196a_speech-2026-12-10T20-19-06-553Z.mp3",
+  "file": "audio/voice/t6.mp3",
+  "sha256": "221e2ef92b248c2c815e21d025fd36f785808a7216ba0f7ed4f7f7d98a009ba8",
+  "seconds": 3.291
+ }
+}

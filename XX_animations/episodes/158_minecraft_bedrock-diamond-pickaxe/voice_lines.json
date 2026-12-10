@@ -1,14 +1,14 @@
 {
  "d0": {
-  "text": "You voted for the diamond pickaxe! Now bedrock is in trouble.",
+  "text": "Here is the other option: the diamond pickaxe! Now bedrock is in trouble.",
   "voice": "spark",
   "speed": 1,
   "model": "eleven_multilingual_v2",
-  "file_id": "6b16c933250c722807b64728",
-  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1c2138137cb6716c9ca18fab7a3df959_speech-2026-12-07T14-56-50-497Z.mp3",
+  "file_id": "6b1b0a6cba89cb2f28016e0e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/764ac9416dbc81c959a3787eb3fa24dc_speech-2026-12-10T20-24-09-950Z.mp3",
   "file": "audio/voice/d0.mp3",
-  "sha256": "be6b9d7253becf190d620a6e11726e469f5231b4bab1486e42407a48fff2acc0",
-  "seconds": 3.997
+  "sha256": "72f03efb7f5648b68e63bb38ff01ff2eb79ee0bbab8cc44bd1cead697960caf0",
+  "seconds": 4.624
  },
  "d1": {
   "text": "A diamond pickaxe! Nothing can stop me! Hyah!",

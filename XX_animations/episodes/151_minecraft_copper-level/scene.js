@@ -8,7 +8,7 @@ const yFeet = t => t < E.dig0 ? TOP : (t < E.a48 ? lerp(TOP, TY, ease.inOut(prog
 const speed = t => Math.abs(yFeet(t + .04) - yFeet(t - .04)) / .08;
 const SMAX = 8, stripX = t => t < E.strip0 ? 0 : Math.min(SMAX, Math.floor(prog(t, E.strip0 + .1, E.strip0 + 3.1) * (SMAX + 2)));
 const ORES = [3, 5, 7], oreT = k => E.strip0 + .1 + ORES[k] / (SMAX + 2) * 3;
-const CAPS = buildCaptions([{ cue: 'q1', text: 'You voted for copper! The best level is y forty-eight.' }, { cue: 'q2', text: 'A stone pickaxe is enough. And copper turns green over time!' }, { cue: 'q3', text: 'You decide what comes next. Follow, and keep voting!' }]);
+const CAPS = buildCaptions([{ cue: 'q1', text: 'Here is the other option: copper! The best level is y forty-eight.' }, { cue: 'q2', text: 'A stone pickaxe is enough. And copper turns green over time!' }, { cue: 'q3', text: 'You decide what comes next. Follow, and keep voting!' }]);
 function cell(t, x, y, B, sx, sy) {
   if (y > TOP) return;
   if (y === TOP) { ctx.drawImage(tex('snow', B), sx, sy, B + 1, B + 1); return; }
@@ -77,5 +77,5 @@ function draw(t) {
   cta(t);
   drawCaptions(CAPS, t, { y: 1720, size: 64, maxW: 940, hi: '#FFE15A' });
   ixTag(t);
-  ixPayoff(t, E.pay0, E.pay1, { kind: 'vote', line1: 'YOU VOTED', value: 'COPPER', sub: 'MOST COMMENTS WON', y: 250 });
+  ixPayoff(t, E.pay0, E.pay1, { kind: 'vote', line1: 'THE OTHER OPTION', value: 'COPPER', sub: 'COMES NOW', y: 250 });
 }
