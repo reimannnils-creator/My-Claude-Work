@@ -361,7 +361,7 @@ enum MaxPiksFrames {
                     } else {
                         SuperWordmark(size: 26)
                     }
-                    Text(isMax ? "KI-Guthaben von uns, Claude-Skill für große Kurse und ZIP-Kurse." : "Unbegrenzte Herzen, dreifach Pilze und eigenes App-Symbol.")
+                    Text(isMax ? "KI-Guthaben von uns, Claude-Skill für große Kurse und fertige Kurse zum Einlesen." : "Unbegrenzte Herzen, dreifach Pilze und eigenes App-Symbol.")
                         .bvFont(14, .bold, relativeTo: .footnote)
                         .foregroundStyle(skin.sub)
                         .fixedSize(horizontal: false, vertical: true)

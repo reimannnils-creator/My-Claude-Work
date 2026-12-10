@@ -94,7 +94,7 @@ enum Plan: String, CaseIterable, Comparable, Identifiable {
             return [
                 PlanBenefit(id: "credit", icon: "boost", title: "KI-Guthaben inklusive", detail: "Claude, ChatGPT und ElevenLabs-Stimmen laufen über unser Guthaben. Kein eigener Schlüssel nötig."),
                 PlanBenefit(id: "kursbauer", icon: "book", title: "Claude-Skill „Kursbauer“", detail: "Claude baut damit große Kurse mit Sprachdateien. Jede Aufgabe markiert ihre Wörter, damit deine Schwächen früher wiederkommen."),
-                PlanBenefit(id: "zip", icon: "chest", title: "Kurse als ZIP importieren", detail: "Fertige Kurse mit Sprachdateien, Aufgaben und Figuren in einem Schritt einlesen und wieder ausgeben."),
+                PlanBenefit(id: "zip", icon: "chest", title: "Ganze Kurse einlesen", detail: "Fertige Kurse mit Sprachdateien, Aufgaben und Figuren in einem Schritt einlesen und wieder ausgeben."),
                 PlanBenefit(id: "speech", icon: "mic", title: "Sprechen mit besserer Erkennung", detail: "Sprech-Aufgaben prüft die Max-Spracherkennung, auch bei seltenen Sprachen."),
                 PlanBenefit(id: "pilze", icon: "mushroom", title: "Dreifache Pilze", detail: "Jede Lektion bringt 3 Pilze, fehlerfrei 6."),
                 PlanBenefit(id: "freeze", icon: "freeze", title: "Winterschlaf bis \(Plan.maxVok.freezeCap)", detail: "Neun Schutztage auf Vorrat, auch für lange Ferien."),
@@ -128,6 +128,7 @@ enum PlanSource: Equatable {
     case none           // Gratis
     case trial(daysLeft: Int)
     case store          // gekauft (App Store)
+    case gift(daysLeft: Int?)   // per Code freigeschaltet (nil = für immer)
 }
 
 // ============================================================================
@@ -197,7 +198,8 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     }
 
     /// Frei, wenn die Stufe reicht oder die beste Serie je so lang war.
-    func isUnlocked(plan: Plan, bestStreak: Int) -> Bool {
+    func isUnlocked(plan: Plan, bestStreak: Int, granted: Set<String> = [], all: Bool = false) -> Bool {
+        if all || granted.contains(rawValue) { return true }
         switch unlock {
         case .always: return true
         case .plan(let p): return plan >= p
@@ -206,8 +208,8 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     }
 
     /// Warum es noch gesperrt ist (nil, wenn frei).
-    func lockText(plan: Plan, bestStreak: Int) -> String? {
-        if isUnlocked(plan: plan, bestStreak: bestStreak) { return nil }
+    func lockText(plan: Plan, bestStreak: Int, granted: Set<String> = [], all: Bool = false) -> String? {
+        if isUnlocked(plan: plan, bestStreak: bestStreak, granted: granted, all: all) { return nil }
         switch unlock {
         case .always: return nil
         case .plan(let p): return "Mit \(p.title)"

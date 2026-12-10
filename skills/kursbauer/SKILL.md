@@ -1,38 +1,42 @@
 ---
 name: kursbauer
-description: Baut große, fertige better/vok-Kurse als ZIP (Wörter, Aufgaben mit Wort-Markierung, Figuren, ElevenLabs-Sprachdateien). Nutzen bei /kursbauer, "baue einen Kurs für better/vok", Kurs-ZIP, Vokabelkurs mit Aufgaben.
+description: Baut better/vok-Kurse als .content.bettervok (nur Wortschatz mit allen Formen) oder .lesson.bettervok (ganzer Kurs mit Aufgaben, Figuren, ElevenLabs-Stimme). Nutzen bei /kursbauer, "baue einen Kurs für better/vok", Vokabelkurs, Lektion.
 ---
 
-# Kursbauer: Kurse für better/vok (Maxvok)
+# Kursbauer: Kurse für better/vok
 
-Ergebnis: eine `.zip`, die Nils in better/vok unter Einstellungen → Kurse austauschen → „Datei wählen“ importiert (braucht Maxvok).
-Inhalt der ZIP: `course.json` (Karten + Aufgaben) und `audio/` (Sprachdateien). Das ganze Format steht in `references/format.md`.
+Ergebnis: eine Datei, die Nils in better/vok unter Einstellungen → Kurse austauschen → „Datei wählen“ einliest.
+- `{kursname}.content.bettervok`: nur der Wortschatz (alle Formen je Wort). Die App baut daraus selbst Aufgaben zu jeder Form. Für alle Nutzer.
+- `{kursname}.lesson.bettervok`: ganzer Kurs mit Wortschatz, Aufgaben, festgelegten Figuren, Antworten, mp3-Stimme (Maxvok).
 
-## Was diesen Skill besonders macht
-1. **Jede Aufgabe sagt, welche Wörter sie lehrt** (`words` = Karten-IDs). Die App nimmt das für die Personalisierung: macht jemand eine Aufgabe falsch, werden ALLE ihre Wörter zur Schwäche und kommen früher wieder. Ohne `words` wird die Aufgabe nicht importiert.
-2. **Jede Aufgabe wählt ihre Figur** (`character`) und kann einen eigenen Satz der Figur mitbringen (`tip`).
-3. **Sprachdateien:** Wörter, Beispielsätze und Hör-Aufgaben bekommen fertige Aufnahmen, wenn ElevenLabs erreichbar ist.
+Beide sind umbenannte ZIP-Dateien. Das ganze Format steht in `references/format.md`, die Formen je Sprache in `scripts/lexicon.py`. **Lies `references/format.md`, bevor du baust.**
 
-## Ablauf (jeder Schritt ist ein Werkzeug-Aufruf, nichts davon ist Theorie)
-1. **Klären, was gebaut wird** (eine Frage, wenn es fehlt): Fach und Sprache (`subject`: la, en, fr, es, it, ma, de, bio …), Lektion/Thema, Umfang, Material (Vokabelliste, Foto, Buchseite). Inhalte kommen aus dem Material, das Nils liefert. Was nicht im Material steht und du nicht sicher weißt, markierst du in der Antwort als „bitte prüfen“, statt es zu erfinden.
-2. **Karten bauen** (`units` → `cards`): `a` = Begriff in der Lernsprache, `b` = Bedeutung. Stabile IDs: `w001`, `w002` … (nie ändern, wenn der Kurs später erweitert wird). Zusatzfelder nur, wenn sie stimmen: `pos`, `gender`, `forms`, `parts`, `ex` (Satz + Übersetzung), `mnemonic`.
-3. **Aufgaben bauen** (`tasks`): Faustregeln
-   - Jede Karte steckt in mindestens 2 Aufgaben verschiedener Art (z. B. choose + write + listen).
-   - Eine Aufgabe prüft EIN Ding. `words` nennt genau die Karten, die dafür gewusst sein müssen (meist 1, bei Sätzen und Gruppen 2–4).
-   - Falsche Antwortmöglichkeiten sind plausibel (gleiche Wortart, ähnliche Endung), nie albern und nie auch richtig.
-   - Mische die 13 Arten, nutze `level` 1–3 für leicht bis schwer, `explanation` für „Warum?“.
-   - Figur passend wählen: Fuchs Grammatik/Formen, Hoppel Hören/Aussprechen/Sprechen, Nuss Zahlen, Bruno Wissen/Erklären/Sortieren, Rocco „Was passt nicht?“, Tilda Reihenfolge/Buchstaben/Wiederholen, Otti Englisch, Bär Deutsch/Lesen, Flitz Tempo, Piks allgemein.
-4. **Prüfen:** `python3 scripts/validate_course.py <Ordner>`. Bei Fehlern erst beheben, dann weiter. Die Regeln sind dieselben wie in der App; was hier durchfällt, wird dort übersprungen.
-5. **Sprachdateien** (wenn ElevenLabs verfügbar ist, siehe unten): `python3 scripts/make_audio.py <Ordner>`. Es erzeugt nur, was fehlt.
-6. **Packen:** `python3 scripts/pack_course.py <Ordner> --out "<Kursname>.zip"` (prüft vorher noch einmal). Datei mit SendUserFile abliefern.
-7. **Antwort (kurz, deutsch):** Zahl der Karten, Aufgaben, Sprachdateien; was „bitte prüfen“ ist; so importiert er sie.
+## Regeln für den Wortschatz (wichtig)
+1. Ein Wort speichert **nur, was es gibt**: Wortart, Bedeutungen und je Sprache die Formen aus der Tabelle (Latein: nomSg, gender, gen · pres1, inf, perf1 · adj [m, f, n] …). Sonst nichts.
+2. **Gibt es eine Form nicht, lässt du das Feld weg.** Nie erfinden, nie raten, nie „–“ oder „keine“ eintragen. Was fehlt, wird nie abgefragt. Unsicher? In der Antwort als „bitte prüfen“ nennen und weglassen.
+3. **Kein Semikolon**, keine Aufzählungszeichen: jede Bedeutung ist ein eigener Listeneintrag, jede Form ein eigenes Feld.
+4. Sprachen: la, grc, en, es, fr, it, pt. Wissens-Kurse mit `term` + `meaning`.
+
+## Was diesen Skill besonders macht (nur .lesson)
+1. **Jede Aufgabe sagt, welche Wörter sie lehrt** (`words` = Wort-IDs). Falsch gelöst → alle ihre Wörter werden Schwächen und kommen früher wieder. Ohne `words` wird die Aufgabe nicht importiert.
+2. **Jede Aufgabe wählt ihre Figur** (`character`) und kann einen Satz der Figur mitbringen (`tip`).
+3. **Sprachdateien:** Wörter, Beispielsätze und Hör-Aufgaben bekommen mp3, wenn ElevenLabs erreichbar ist.
+
+## Ablauf (jeder Schritt ist ein Werkzeug-Aufruf)
+1. **Klären** (eine Frage, nur wenn es fehlt): Sprache/Fach, Lektion/Thema, Umfang, Material, und ob nur Wortschatz (`content`) oder ganzer Kurs (`lesson`). Inhalte kommen aus dem Material von Nils; was nicht drinsteht und du nicht sicher weißt: „bitte prüfen“.
+2. **Ordner anlegen:** `manifest.json`, `content.json`, bei `lesson` `lesson.json` und `audio/`. IDs `w001`, `w002` … (nie ändern, wenn der Kurs später wächst).
+3. **Aufgaben bauen** (nur lesson): Jede Form, die ein Wort hat, mindestens einmal abfragen; jedes Wort in mindestens 2 Aufgaben verschiedener Art. Eine Aufgabe prüft EIN Ding; `words` nennt genau die nötigen Wörter (meist 1, Sätze 2–4). Falsche Optionen plausibel (gleiche Wortart/Endung), nie auch richtig. 13 Arten mischen, `level` 1–3, `explanation` für „Warum?“. Figuren: Fuchs Grammatik/Formen, Hoppel Hören/Sprechen, Nuss Zahlen, Bruno Wissen/Erklären/Sortieren, Rocco „Was passt nicht?“, Tilda Reihenfolge/Wiederholen, Otti Englisch, Bär Deutsch/Lesen, Flitz Tempo, Piks allgemein. Bei Genus/Formen nicht nach Formen fragen, die das Wort nicht hat.
+4. **Prüfen:** `python3 scripts/validate_course.py <Ordner>` (gleiche Regeln wie die App). Fehler beheben.
+5. **Sprachdateien** (lesson, wenn ElevenLabs verfügbar, siehe unten): `python3 scripts/make_audio.py <Ordner>`.
+6. **Packen:** `python3 scripts/pack_course.py <Ordner> --out "<Kursname>"` → `<Kursname>.content.bettervok` bzw. `.lesson.bettervok`. Mit SendUserFile abliefern.
+7. **Antwort (kurz, deutsch):** Zahl der Wörter, Aufgaben, Sprachdateien; was „bitte prüfen“ ist; so wird eingelesen.
 
 ## ElevenLabs: nutzen, wenn verfügbar
-Verfügbar heißt: (a) die Umgebungsvariable `ELEVENLABS_API_KEY` ist gesetzt, oder (b) ElevenLabs-Werkzeuge (z. B. `creative_generate_speech`, `creative_list_voices`) sind in dieser Sitzung da. Dann erzeugst du die Sprachdateien. Sonst baust du das ZIP ohne `audio/` und sagst in einem Satz, warum (die App spricht dann mit der normalen Stimme).
-- Erfinde nie einen Schlüssel und rate keine Stimmen-ID: Stimme aus der Liste des Kontos oder von Nils nehmen.
-- Keine Probeläufe und keine Testgenerierungen. Erzeugt wird einmal, was der Kurs braucht (`make_audio.py --list` zählt vorher nur, ohne zu erzeugen).
-- Mit Werkzeugen statt Schlüssel: Texte aus `python3 scripts/make_audio.py <Ordner> --list` holen, je Text `creative_generate_speech` aufrufen, die Datei unter dem angegebenen Namen in `audio/` ablegen.
-- Dateinamen: `<kursname>-w001.mp3` für das Wort, `<kursname>-w001-ex.mp3` für den Beispielsatz, `<kursname>-t012.mp3` für Aufgaben. Das Wort wird in der Sprache von `a` gesprochen, nicht auf Deutsch.
+Verfügbar heißt: `ELEVENLABS_API_KEY` ist gesetzt, oder ElevenLabs-Werkzeuge (`creative_generate_speech`, `creative_list_voices`) sind da. Sonst `.lesson` ohne `audio/` bauen und in einem Satz sagen warum (die App spricht dann mit der normalen Stimme).
+- Nie einen Schlüssel erfinden, nie Stimmen-IDs raten: Stimme aus der Liste des Kontos oder von Nils.
+- Keine Probeläufe und Testgenerierungen. Erzeugt wird einmal, was der Kurs braucht (`make_audio.py <Ordner> --list` zählt vorher nur).
+- Ohne Schlüssel mit Werkzeugen: Texte aus `--list`, je Text `creative_generate_speech`, Datei unter dem angegebenen Namen in `audio/` ablegen und im Eintrag/ der Aufgabe `audio`/`exAudio` setzen.
+- Das Wort wird in der Sprache des Wortes gesprochen, nicht auf Deutsch.
 
-## Grenzen (App)
-Höchstens 5000 Karten und 2000 Aufgaben je ZIP, Sprachdateien mp3/m4a/wav/aac, ZIP bis 150 MB. Größere Kurse in mehrere ZIPs teilen (jede mit eigenem Titel). Alle IDs werden beim Import neu vergeben; Fortschritt anderer Kurse bleibt unberührt.
+## Grenzen
+5000 Wörter, 2000 Aufgaben, Sprachdateien mp3/m4a/wav/aac, bis 150 MB je Datei. Größere Kurse in mehrere Dateien teilen (jede mit eigenem Titel).

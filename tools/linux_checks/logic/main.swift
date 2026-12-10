@@ -671,6 +671,188 @@ func zipBytes(_ name: String) -> [UInt8]? {
     return Array(d)
 }
 
+
+// ---------------------------------------------------------------- Wortschatz-Format (.content / .lesson)
+@MainActor func runRanking() {
+    print("30) Rangliste, Rahmen, Codes, Admin")
+    // Rahmen-Regel
+    check(RankingRules.frame(rank: 1, count: 20) == .diamond && RankingRules.frame(rank: 2, count: 20) == .sapphire && RankingRules.frame(rank: 3, count: 20) == .emerald, "Platz 1/2/3: Diamant, Saphir, Smaragd")
+    check(RankingRules.frame(rank: 4, count: 20) == .gold && RankingRules.frame(rank: 15, count: 20) == .gold, "Platz 4 bis 15 von 20: Gold")
+    check(RankingRules.frame(rank: 16, count: 20) == nil && RankingRules.frame(rank: 20, count: 20) == nil, "die letzten 5 von 20: kein Rahmen")
+    check(RankingRules.frame(rank: 10, count: 10) == .gold && RankingRules.frame(rank: 6, count: 10) == .gold, "bis 10 Einträge: alle bekommen einen Rahmen")
+    check(RankingRules.frame(rank: 11, count: 11) == nil && RankingRules.frame(rank: 7, count: 11) == nil && RankingRules.frame(rank: 6, count: 11) == .gold, "11 Einträge: die letzten 5 (Platz 7 bis 11) ohne Rahmen")
+    check(RankingRules.frame(rank: 1, count: 1) == .diamond && RankingRules.frame(rank: 0, count: 5) == nil && RankingRules.frame(rank: 6, count: 5) == nil, "Randfälle")
+    // XP je Zeitraum (Stichtag: Mittwoch, 11. November 2026)
+    let now = at(11)
+    let days = [CalendarKeys.dayKey(0, now: now): 30, CalendarKeys.dayKey(-1, now: now): 20, CalendarKeys.dayKey(-2, now: now): 10, CalendarKeys.dayKey(-12, now: now): 100]
+    check(RankingRules.xp(.all, total: 999, days: days, now: now) == 999, "Gesamt = alle XP")
+    check(RankingRules.xp(.week, total: 999, days: days, now: now) == 60, "Woche zählt ab Montag (9. bis 11. November)")
+    check(RankingRules.xp(.week, total: 999, days: [CalendarKeys.dayKey(-3, now: now): 50, CalendarKeys.dayKey(0, now: now): 5], now: now) == 5, "Sonntag davor zählt nicht mehr zur Woche")
+    check(RankingRules.xp(.month, total: 999, days: days, now: now) == 60, "Monat zählt nur November (vor 12 Tagen war Oktober)")
+    // Codes
+    check(RedeemCode.clean("ABCD-efgh-1234-5678") == "abcdefgh12345678", "Code: Groß/Klein egal, Striche weg")
+    check(RedeemCode.clean("ab0cüö!d") == "abcd", "Code: keine 0, keine Umlaute, keine Zeichen")
+    check(RedeemCode.format("abcdefgh12345678") == "abcd-efgh-1234-5678", "Code: Striche automatisch")
+    check(RedeemCode.format("abcde") == "abcd-e" && RedeemCode.format("abcd") == "abcd", "Code: Striche nur zwischen Gruppen")
+    check(RedeemCode.clean("abcdefgh123456789zzz").count == 16, "Code: höchstens 16 Zeichen")
+    check(RedeemCode.isComplete("abcd-efgh-1234-5678") && !RedeemCode.isComplete("abcd-efgh"), "Code: vollständig erst bei 16")
+    // Belohnung vom Server
+    let r1 = RedeemReward.parse(["ok": true, "reward": ["gems": 5, "pilze": 10, "iconId": "glut", "plan": "max", "planDays": 30]])
+    check(r1 == RedeemReward(gems: 5, pilze: 10, iconID: "glut", plan: "max", planDays: 30), "Belohnung: alles gelesen")
+    check(RedeemReward.parse(["ok": false, "error": "invalid"]) == nil, "Belohnung: Fehler gibt nil")
+    check(RedeemReward.parse(["ok": true, "reward": ["plan": "gold", "pilze": -4]])?.plan == nil, "Belohnung: unbekannte Stufe wird ignoriert")
+    check(RedeemReward.parse(["ok": true, "reward": ["pilze": -4]])?.pilze == 0, "Belohnung: keine negativen Pilze")
+    check(RedeemReward.errorText("used").contains("zu oft") && RedeemReward.errorText("zzz").contains("später"), "Fehlertexte auf Deutsch")
+    for e in ["invalid", "expired", "used", "already", "rate", "x"] {
+        let t = RedeemReward.errorText(e).lowercased()
+        check(!t.contains("base44") && !t.contains("server") && !t.contains("json") && !t.contains("http"), "Fehlertext \(e) verrät keine Technik")
+    }
+    // Anwenden auf den Spielstand
+    var s = AppStore(initialState: AppState(), persist: false)
+    s.now = { at(1) }
+    let p0 = s.pilze
+    s.apply(RedeemReward(gems: 5, pilze: 10, iconID: "glut", plan: "max", planDays: 0))
+    check(s.pilze == p0 + 15, "Code: Gems und Pilze werden Pilze")
+    check(s.plan == .maxVok, "Code: Maxvok für immer")
+    if case .gift(let d) = s.planSource { check(d == nil, "Code: für immer = keine Restzeit") } else { check(false, "Quelle Geschenk") }
+    check(s.grantedIconSet.contains("glut"), "Code: Symbol freigeschaltet")
+    s.apply(RedeemReward(plan: "super", planDays: 7))
+    check(s.plan == .maxVok, "Super-Code senkt Max nicht")
+    var t = AppStore(initialState: AppState(), persist: false)
+    t.now = { at(1) }
+    t.apply(RedeemReward(plan: "super", planDays: 7))
+    check(t.plan == .superVok, "Code: Supervok 7 Tage")
+    if case .gift(let d) = t.planSource { check(d == 7, "Code: 7 Tage Restzeit") } else { check(false, "Quelle Geschenk 7") }
+    t.now = { at(5) }
+    if case .gift(let d) = t.planSource { check(d == 3, "nach 4 Tagen noch 3") } else { check(false, "Quelle Geschenk 3") }
+    t.now = { at(10) }
+    check(t.plan == .free, "Code-Zeit abgelaufen: Gratis")
+    t.apply(RedeemReward(plan: "super", planDays: 7)); t.apply(RedeemReward(plan: "super", planDays: 7))
+    check(t.plan == .superVok, "zweiter Code verlängert")
+    var u = AppStore(initialState: AppState(), persist: false)
+    check(u.deviceID.count >= 16 && u.deviceID == u.deviceID, "Gerätekennung vorhanden und stabil")
+    // Rahmenwahl
+    check(u.shownFrame == nil, "ohne Wahl kein Rahmen")
+    u.setFrame(.emerald, for: .week)
+    check(u.shownFrame == nil, "Rahmen da, aber keine Liste gewählt: nichts gezeigt")
+    u.frameScope = .week
+    check(u.shownFrame == .emerald, "gewählte Liste liefert den Rahmen")
+    u.setFrame(nil, for: .week)
+    check(u.shownFrame == nil, "Rahmen verloren: nichts gezeigt")
+    // Server-Antwort der Rangliste
+    let board = RankingRules.parseBoard(["ok": true, "total": 3, "entries": [
+        ["rank": 1, "name": "Mia", "avatar": 2, "xp": 900, "frame": "diamond", "me": false],
+        ["rank": 2, "name": "", "avatar": 1, "xp": 400, "frame": "zzz", "me": true],
+        ["name": "kaputt"]], "me": ["rank": 2, "name": "Ich", "avatar": 1, "xp": 400]])
+    check(board?.entries.count == 2 && board?.entries[0].frame == .diamond && board?.entries[1].frame == nil, "Rangliste: kaputte Zeilen weg, unbekannter Rahmen nil")
+    check(board?.entries[1].name == "Spieler" && board?.me?.rank == 2, "Rangliste: leerer Name, eigener Platz")
+    check(RedeemReward.parse(["ok": true, "reward": ["iconId": "streak30"]])?.iconID == "glut" && RedeemReward.parse(["ok": true, "reward": ["iconId": "max"]])?.iconID == "maxVok", "Symbol-Namen des Servers werden zugeordnet")
+    check(RedeemReward.parse(["ok": true, "reward": ["iconId": "streak365"]]).flatMap { $0.iconID.flatMap { AppIconChoice(rawValue: $0) } } == .jahr, "Symbol des Servers ist ein echtes App-Symbol")
+    let b2 = RankingRules.parseBoard(["ok": true, "total": 2, "entries": [["rank": 1, "name": "A", "avatar": "3", "xp": 9, "frame": "diamond", "me": false], ["rank": 2, "name": "Ich", "avatar": "5", "xp": 4, "frame": "sapphire", "me": false]], "me": ["rank": 2, "xp": 4, "frame": "sapphire"]])
+    check(b2?.entries[1].me == true && b2?.entries[1].avatar == 5 && b2?.me?.name == "Ich" && b2?.me?.frame == .sapphire, "Rangliste: eigene Zeile wird aus „me“ markiert, Avatar als Text")
+    let jan = CalendarKeys.cal.date(from: DateComponents(year: 2027, month: 1, day: 1, hour: 12))!
+    check(RankingRules.serverWeekKey(now: jan) == "2026-W53" && RankingRules.serverMonthKey(now: jan) == "2027-01", "Server-Schlüssel: 1.1.2027 = 2026-W53, 2027-01")
+    check(RankingRules.serverWeekKey(now: at(11)) == "2026-W46" && RankingRules.serverMonthKey(now: at(11)) == "2026-11", "Server-Schlüssel: 11.11.2026 = 2026-W46")
+    // Admin-Code: nur der Hash steht in der App
+    check(SHA256Lite.hex(Array("abc".utf8)) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "SHA-256 Testvektor abc")
+    check(SHA256Lite.hex([]) == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "SHA-256 Testvektor leer")
+    check(SHA256Lite.hex(Array(String(repeating: "a", count: 1000).utf8)) == "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3", "SHA-256 langer Text")
+    let sample = "Kx9-mQ3z-Vb7n-Lp2w-Tr5y-Hc8d-Fg4j"
+    let h = AdminAccess.hash(sample)
+    check(AdminAccess.verify(sample, expected: h) && AdminAccess.verify(sample.uppercased(), expected: h), "Admin: richtiger Code, Groß/Klein egal")
+    check(AdminAccess.verify("kx9mq3zvb7nlp2wtr5yhc8dfg4k", expected: h) == false, "Admin: falscher Code")
+    check(AdminAccess.verify("kurz", expected: AdminAccess.hash("kurz")) == false, "Admin: zu kurzer Code wird nie akzeptiert")
+    check(AdminAccess.verify("", expected: h) == false && AdminAccess.verify(sample) == false, "Admin: leer und Beispielcode gegen echten Hash abgelehnt")
+    check(AdminAccess.codeHash.count == 64 && !AdminAccess.codeHash.contains("bettervok"), "Admin: nur ein Hash in der App")
+}
+
+@MainActor func runLexicon() {
+    print("== Wortschatz-Format ==")
+    func lx(_ pos: String, _ meaning: [String]) -> Lexeme { Lexeme(pos: pos, meaning: meaning) }
+    // Latein: Nomen, Verb, Adjektiv, Adverb
+    var amicus = lx("noun", ["Freund"]); amicus.nomSg = "amicus"; amicus.gender = "m"; amicus.gen = "amici"
+    var amare = lx("verb", ["lieben"]); amare.pres1 = "amo"; amare.inf = "amare"; amare.perf1 = "amavi"
+    var pius = lx("adj", ["fromm"]); pius.adj = ["pius", "pia", "pium"]
+    var hodie = lx("adv", ["heute"]); hodie.word = "hodie"
+    var rex = lx("noun", ["König"]); rex.nomSg = "rex"; rex.gender = "m"; rex.gen = "regis"
+    var puella = lx("noun", ["Mädchen"]); puella.nomSg = "puella"; puella.gender = "f"; puella.gen = "puellae"
+    check(LexiconSpec.problem(amicus, id: "a", lang: "la") == nil, "Latein-Nomen gültig")
+    check(LexiconSpec.problem(hodie, id: "h", lang: "la") == nil, "Adverb ohne Formen gültig")
+    var bad = amicus; bad.meaning = ["Freund; Gefährte"]
+    check(LexiconSpec.problem(bad, id: "b", lang: "la") != nil, "Semikolon in Bedeutung wird abgelehnt")
+    var bad2 = amicus; bad2.gender = "x"
+    check(LexiconSpec.problem(bad2, id: "b2", lang: "la") != nil, "unbekanntes Genus wird abgelehnt")
+    var en = lx("noun", ["Haus"]); en.nomSg = "house"; en.gender = "m"
+    check(LexiconSpec.problem(en, id: "e", lang: "en") != nil, "Englisch kennt kein Genus")
+    // Felder: Adverb fragt nichts ab, Nomen ohne Genitiv fragt keinen Genitiv ab
+    check(LexiconSpec.fields(lang: "la", pos: "adv").isEmpty, "Adverb: keine Formfragen")
+    var noGen = amicus; noGen.gen = nil
+    check(LexiconSpec.fields(lang: "la", pos: "noun").compactMap { LexiconSpec.value(noGen, $0) } == ["m"], "fehlender Genitiv wird nicht abgefragt")
+    // Karten
+    let cardA = LexiconSpec.card(id: "c1", amare, lang: "la")
+    check(cardA.a == "amo" && cardA.parts == ["amo", "amare", "amavi"] && cardA.pos == "Verb", "Verb-Karte: amo, amare, amavi")
+    let cardP = LexiconSpec.card(id: "c2", pius, lang: "la")
+    check(cardP.a == "pius" && cardP.forms == "pius, pia, pium", "Adjektiv-Karte: pius, pia, pium")
+    // Aufgaben
+    let cards = [("c1", amare), ("c3", amicus), ("c4", rex), ("c5", puella), ("c6", hodie), ("c7", pius)].map { LexiconSpec.card(id: $0.0, $0.1, lang: "la") }
+    let tasks = LexiconTasks.make(cards: cards, lang: "la")
+    check(!tasks.contains(where: { $0.words == ["c6"] }), "Adverb bekommt keine Formaufgaben")
+    check(tasks.filter { $0.words == ["c3"] }.contains(where: { $0.type == "gender" }), "Genus-Aufgabe vorhanden")
+    check(tasks.filter { $0.words == ["c3"] && $0.id.contains("gen") && $0.type == "write" }.first?.answer == "amici", "Genitiv-Eintippen: amici")
+    check(tasks.filter { $0.words == ["c1"] && $0.id.contains("perf1") && $0.type == "write" }.first?.answer == "amavi", "Perfekt-Eintippen: amavi")
+    let allProblems = tasks.compactMap { AuthoredTasks.problem($0, cardIDs: Set(cards.map { $0.id })) }
+    check(allProblems.isEmpty, "alle erzeugten Aufgaben sind gültig \(allProblems.prefix(2))")
+    // falsche Antworten kommen nur aus gleichartigen Formen anderer Wörter
+    if let forms = tasks.first(where: { $0.type == "forms" && $0.id.contains("gen") }) {
+        check(Set(forms.options ?? []).isSubset(of: ["amici", "regis", "puellae"]), "Genitiv-Optionen stammen von anderen Nomen")
+    } else { check(false, "Genitiv-Auswahl fehlt") }
+    // Pack: schreiben und wieder lesen
+    var course = Course(id: "k1", title: "Latein Test", subj: "la", kind: .vocab, units: [CourseUnit(id: "u1", title: "L1", cards: cards)])
+    let content = CoursePack.write(course, kind: .content, audio: [:])
+    let rc = CoursePack.read(content, fileName: "Latein Test.content.bettervok")
+    check(rc.error == nil && rc.kind == .content, "content lesen: \(rc.error ?? "ok")")
+    check(rc.result?.cardCount == 6, "content: 6 Wörter")
+    let back = rc.result?.course.units.first?.cards ?? []
+    check(back.first(where: { $0.a == "amo" })?.lex?.perf1 == "amavi", "Formen bleiben beim Hin und Zurück")
+    check(back.first(where: { $0.a == "hodie" })?.lex?.gen == nil, "nichts erfunden: Adverb ohne Genitiv")
+    check((rc.result?.course.tasks?.count ?? 0) > 5, "content: Formaufgaben automatisch")
+    course.tasks = rc.result?.course.tasks
+    let lesson = CoursePack.write(course, kind: .lesson, audio: [:])
+    let rl = CoursePack.read(lesson, fileName: "Latein Test.lesson.bettervok")
+    check(rl.error == nil && rl.kind == .lesson, "lesson lesen: \(rl.error ?? "ok")")
+    check((rl.result?.course.tasks?.count ?? 0) == 0 || rl.result?.course.tasks?.contains(where: { $0.id.hasPrefix("lx-") }) == false, "lesson: eigene Aufgaben, keine automatischen")
+    check(CoursePack.fileName(title: "Latein: Lektion 12?", kind: .lesson) == "Latein Lektion 12.lesson.bettervok", "Dateiname")
+    check(CoursePack.read([1, 2, 3]).error != nil, "Müll: Fehlermeldung")
+    // eine echte Lektion mit eigener Aufgabe und Fehlern
+    let mf = "{\"format\":\"bettervok\",\"type\":\"lesson\",\"version\":1,\"title\":\"Mini\",\"language\":\"la\"}"
+    let ct = "{\"units\":[{\"title\":\"A\",\"entries\":[{\"id\":\"w1\",\"pos\":\"noun\",\"meaning\":[\"Freund\"],\"nomSg\":\"amicus\",\"gender\":\"m\",\"gen\":\"amici\"},{\"id\":\"w2\",\"pos\":\"noun\",\"meaning\":[\"a; b\"],\"nomSg\":\"x\"},{\"id\":\"w3\",\"pos\":\"adv\",\"meaning\":[\"heute\"],\"word\":\"hodie\"}]}]}"
+    let ls = "{\"tasks\":[{\"id\":\"t1\",\"type\":\"write\",\"words\":[\"w1\"],\"prompt\":\"Genitiv?\",\"answer\":\"amici\",\"character\":\"fuchs\",\"tip\":\"Denk an -i\"},{\"id\":\"t2\",\"type\":\"write\",\"words\":[\"w9\"],\"prompt\":\"?\",\"answer\":\"x\"}]}"
+    let z = ZipWriter.write([ZipEntry(name: "manifest.json", data: Array(mf.utf8)), ZipEntry(name: "content.json", data: Array(ct.utf8)), ZipEntry(name: "lesson.json", data: Array(ls.utf8))])
+    let rz = CoursePack.read(z, fileName: "mini.lesson.bettervok")
+    check(rz.error == nil, "Mini-Lektion lesen: \(rz.error ?? "ok")")
+    check(rz.result?.cardCount == 2, "ungültiges Wort (Semikolon) übersprungen")
+    check(rz.result?.course.tasks?.count == 1 && rz.result?.course.tasks?.first?.character == "fuchs", "Aufgabe mit Figur übernommen, Aufgabe mit fehlendem Wort übersprungen")
+    check(rz.result?.warnings.contains(where: { $0.contains("Semikolon") }) == true, "Warnung zum Semikolon")
+    // Sprachen: Spanisch, Englisch, Italienisch, Portugiesisch, Griechisch haben eigene Formen
+    check(LexiconSpec.fields(lang: "en", pos: "verb").map { $0.key } == ["past", "pp"], "Englisch Verb: past, pp")
+    check(LexiconSpec.fields(lang: "es", pos: "verb").map { $0.key } == ["pres1", "pret1", "pp"], "Spanisch Verb: 1. Pers., Pretérito, Partizip")
+    check(LexiconSpec.fields(lang: "grc", pos: "verb").map { $0.key } == ["inf", "aor1"], "Griechisch Verb: Infinitiv, Aorist")
+    check(LexiconSpec.languages.count == 7, "sieben Sprachen")
+    // Beispiel aus dem Skill (mit dem Python-Packer gebaut)
+    if let b = zipBytes("latein12.lesson.bettervok") {
+        let r = CoursePack.read(b, fileName: "latein12.lesson.bettervok")
+        check(r.error == nil && r.kind == .lesson, "Skill-Beispiel lesen: \(r.error ?? "ok")")
+        check(r.result?.cardCount == 12 && r.result?.taskCount == 15, "Skill-Beispiel: 12 Wörter, 15 Aufgaben (\(r.result?.cardCount ?? -1)/\(r.result?.taskCount ?? -1))")
+        let cs = r.result?.course.units.flatMap { $0.cards } ?? []
+        check(cs.first(where: { $0.a == "amo" })?.lex?.perf1 == "amavi", "Skill-Beispiel: amo → amavi")
+        check(cs.first(where: { $0.a == "bonus" })?.forms == "bonus, bona, bonum", "Skill-Beispiel: bonus, bona, bonum")
+        check(cs.first(where: { $0.a == "unus" })?.lex?.gen == nil, "Skill-Beispiel: Zahl ohne Genitiv")
+        check(r.result?.skippedTasks == 0, "Skill-Beispiel: keine Aufgabe übersprungen")
+        check(Set((r.result?.course.tasks ?? []).filter { !$0.id.hasPrefix("lx-") }.map { $0.type }) == Set(AuthoredTasks.types).subtracting(["listen"]), "Skill-Beispiel: alle Aufgabenarten außer listen")
+        check((r.result?.course.tasks ?? []).allSatisfy { !$0.words.isEmpty }, "Skill-Beispiel: jede Aufgabe markiert ihre Wörter")
+    } else { check(false, "latein12.lesson.bettervok vorhanden") }
+}
+
 @MainActor func runCourseZip() {
     print("v4) ZIP lesen: Entpacken gegen Python-ZIPs")
     for lvl in [1, 6, 9] {
@@ -716,21 +898,9 @@ func zipBytes(_ name: String) -> [UInt8]? {
     // Ordner-ZIP
     let ro = zipBytes("kurs-ordner.zip").map { CourseZip.read($0) }
     check(ro?.result?.cardCount == 5 && ro?.result?.audio.count == 1, "ZIP mit Ordner „Mein Kurs/“ wird gelesen")
-    check(CourseZip.read(zipBytes("ohne-json.zip") ?? []).error?.contains("course.json") == true, "ohne course.json: Fehlermeldung")
+    check(CourseZip.read(zipBytes("ohne-json.zip") ?? []).error?.contains("Kurs") == true, "ohne course.json: Fehlermeldung")
     check(CourseZip.read(zipBytes("falsch.zip") ?? []).error?.contains("kein better/vok-Kurs") == true, "falsches Format: Fehlermeldung")
     check(CourseZip.read(zipBytes("kein.zip") ?? []).error != nil, "Müll: Fehlermeldung")
-
-    print("v4) Beispielkurs des Kursbauer-Skills")
-    if let kz = zipBytes("kursbauer.zip") {
-        let kr = CourseZip.read(kz)
-        check(kr.error == nil && kr.result != nil, "kursbauer.zip: gelesen (\(kr.error ?? "ok"))")
-        if let kres = kr.result {
-            check(kres.cardCount == 12 && kres.taskCount == 15 && kres.skippedTasks == 0, "12 Karten, 15 Aufgaben, 0 übersprungen (ist \(kres.cardCount)/\(kres.taskCount)/\(kres.skippedTasks))")
-            check(Set((kres.course.tasks ?? []).map { $0.type }) == Set(AuthoredTasks.types).subtracting(["listen"]), "alle Aufgabenarten außer listen kommen vor")
-            check((kres.course.tasks ?? []).allSatisfy { !$0.words.isEmpty }, "jede Aufgabe hat Wort-Markierungen")
-            check(kres.course.subj == "la" && kres.course.units.count == 2, "Fach la, 2 Einheiten")
-        }
-    } else { check(false, "kursbauer.zip vorhanden") }
 
     print("v4) Schreiben und wieder lesen")
     let out = CourseZip.write(c, audio: res.audio)
@@ -798,5 +968,5 @@ func zipBytes(_ name: String) -> [UInt8]? {
     check(!sprint.contains(where: { $0.authoredID != nil }), "Sprint (focus) bleibt ohne Kurs-Aufgaben")
 }
 
-MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); runStreakMagic(); runText(); runMedals(); runUnitTitles(); runHeardWords(); runPlans(); runAppIcons(); runWidgets(); runCourseZip(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
+MainActor.assumeIsolated { runAll(); runNotifications(); runPhotoAnalysis(); runPlanner(); runV4(); runCoins(); runStreakMagic(); runText(); runMedals(); runUnitTitles(); runHeardWords(); runPlans(); runAppIcons(); runWidgets(); runCourseZip(); runLexicon(); runRanking(); print(fails == 0 ? "GESAMT OK" : "GESAMT FEHLER: \(fails)") }
 exit(fails == 0 ? 0 : 1)

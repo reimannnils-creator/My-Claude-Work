@@ -52,19 +52,19 @@ enum CourseZip {
     /// ZIP-Bytes → Kurs. Fehlermeldung (deutsch) statt Ergebnis, wenn nichts Brauchbares drin ist.
     static func read(_ bytes: [UInt8]) -> (result: CourseZipResult?, error: String?) {
         let entries: [ZipEntry]
-        do { entries = try ZipReader.read(bytes) } catch { return (nil, (error as? LocalizedError)?.errorDescription ?? "Die ZIP-Datei lässt sich nicht lesen.") }
+        do { entries = try ZipReader.read(bytes) } catch { return (nil, (error as? LocalizedError)?.errorDescription ?? "Die Datei lässt sich nicht lesen.") }
         // course.json: im Hauptordner oder in genau einem Unterordner (wenn das ZIP aus einem Ordner gepackt wurde)
         let jsonEntry = entries.first(where: { $0.name == "course.json" })
             ?? entries.first(where: { $0.name.hasSuffix("/course.json") && $0.name.split(separator: "/").count == 2 })
-        guard let je = jsonEntry else { return (nil, "Im ZIP fehlt die Datei course.json.") }
+        guard let je = jsonEntry else { return (nil, "In der Datei fehlt der Kurs.") }
         let prefix = String(je.name.dropLast("course.json".count))
         guard let obj = try? JSONSerialization.jsonObject(with: Data(je.data)) as? [String: Any] else {
-            return (nil, "course.json ist kein gültiges JSON.")
+            return (nil, "Der Kurs in der Datei ist nicht lesbar.")
         }
         return build(obj, entries: entries, prefix: prefix)
     }
 
-    private static func build(_ d: [String: Any], entries: [ZipEntry], prefix: String) -> (result: CourseZipResult?, error: String?) {
+    static func build(_ d: [String: Any], entries: [ZipEntry], prefix: String) -> (result: CourseZipResult?, error: String?) {
         var warnings: [String] = []
         if let f = str(d["format"]), f != formatName { return (nil, "Das ist kein better/vok-Kurs (format „\(f)“).") }
         guard let title = str(d["title"]) else { return (nil, "Dem Kurs fehlt der „title“.") }
@@ -82,7 +82,7 @@ enum CourseZip {
         func audioName(_ v: Any?, what: String) -> String? {
             guard let raw = str(v) else { return nil }
             let n = safeFileName(raw)
-            if audio[n] == nil { warnings.append("Sprachdatei „\(raw)“ (\(what)) fehlt im ZIP."); return nil }
+            if audio[n] == nil { warnings.append("Sprachdatei „\(raw)“ (\(what)) fehlt in der Datei."); return nil }
             return n
         }
 
@@ -102,7 +102,7 @@ enum CourseZip {
                 let oldID = str(c["id"]) ?? "u\(ui)c\(ci)"
                 if idMap[oldID] != nil { warnings.append("Karten-ID „\(oldID)“ kommt doppelt vor, die zweite Karte wurde übersprungen."); continue }
                 total += 1
-                if total > maxCards { return (nil, "Das sind mehr als \(maxCards) Karten. Teile den Kurs in mehrere ZIP-Dateien.") }
+                if total > maxCards { return (nil, "Das sind mehr als \(maxCards) Karten. Teile den Kurs in mehrere Dateien.") }
                 let newID = CourseZip.newID("c")
                 idMap[oldID] = newID
                 var card = Card(id: newID, a: a, b: b)
@@ -116,6 +116,10 @@ enum CourseZip {
                 card.gender = str(c["gender"])
                 card.forms = str(c["forms"])
                 card.parts = strList(c["parts"])
+                if let lx = c["lex"] as? [String: Any], JSONSerialization.isValidJSONObject(lx),
+                   let ld = try? JSONSerialization.data(withJSONObject: lx), let l = try? JSONDecoder().decode(Lexeme.self, from: ld) {
+                    card.lex = l
+                }
                 card.mnemonic = str(c["mnemonic"])
                 card.audio = audioName(c["audio"], what: "Wort „\(a)“")
                 card.exAudio = audioName(c["exAudio"], what: "Beispielsatz zu „\(a)“")
@@ -202,6 +206,7 @@ enum CourseZip {
                 m["gender"] = card.gender ?? ""
                 m["forms"] = card.forms ?? ""
                 m["parts"] = card.parts ?? []
+                if let l = card.lex, let ld = try? JSONEncoder().encode(l), let lo = try? JSONSerialization.jsonObject(with: ld) { m["lex"] = lo }
                 m["mnemonic"] = card.mnemonic ?? ""
                 if let a = card.audio, audio[a] != nil { m["audio"] = a; usedAudio.insert(a) }
                 if let a = card.exAudio, audio[a] != nil { m["exAudio"] = a; usedAudio.insert(a) }

@@ -105,7 +105,7 @@ import SwiftUI
             }
             SettingsGroup(title: "Anderes") {
                 NavRow(icon: "star", title: "Beispielkurs", detail: "Fertig gebaut, zum Ausprobieren") { showSamples = true }
-                NavRow(icon: "book", title: "Aus Datei importieren", detail: "JSON, CSV oder Anki-Text") { router.push(.dataTools) }
+                NavRow(icon: "book", title: "Aus Datei importieren", detail: "Wortschatz und ganze Kurse") { router.push(.dataTools) }
             }
         }
         .sheet(isPresented: $showSamples) {

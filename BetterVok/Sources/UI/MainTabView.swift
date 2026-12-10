@@ -60,6 +60,8 @@ import SwiftUI
         case .shop: ShopView()
         case .appIcons: AppIconsView()
         case .planManage: PlanManageView()
+        case .redeem: RedeemCodeView()
+        case .admin: AdminView()
         }
     }
 

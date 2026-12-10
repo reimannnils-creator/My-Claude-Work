@@ -207,7 +207,7 @@ enum CourseTransfer {
             }
             return finish(.json, title: p.title ?? fallbackTitle, subj: p.subject, kind: p.kind, groups: groups, skipped: 0)
         }
-        return (nil, "Das JSON passt nicht zu einem Kurs. Erwartet wird ein Export aus BetterVok.")
+        return (nil, "Die Datei passt nicht zu einem Kurs.")
     }
 
     // CSV

@@ -77,9 +77,3 @@ with zipfile.ZipFile(os.path.join(out, "falsch.zip"), "w") as z:
     z.writestr("course.json", json.dumps({"format": "anki", "title": "x", "units": []}))
 print("ok")
 
-# Beispielkurs des Claude-Skills „Kursbauer“: muss in der App ohne übersprungene Aufgaben ankommen
-import subprocess
-skill = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "skills", "kursbauer")
-if os.path.isdir(skill):
-    subprocess.run([sys.executable, os.path.join(skill, "scripts", "pack_course.py"), os.path.join(skill, "beispiel", "latein12"),
-                    "--out", os.path.join(out, "kursbauer.zip")], check=True, stdout=subprocess.DEVNULL)

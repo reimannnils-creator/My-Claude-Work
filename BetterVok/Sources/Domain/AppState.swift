@@ -77,9 +77,17 @@ struct ExtraState: Codable, Equatable {
     var trialUntil: Double = 0       // v7: Ende des Testzugangs (ms seit 1970); 0 = keiner
     var trialsUsed: [String] = []    // v7: Stufen, deren Testzugang schon benutzt wurde
     var iconSeen: Int = 0            // v7: höchste Serie, für die „Neues App-Symbol“ schon gezeigt wurde
+    var deviceID: String? = nil      // v8: zufällige Kennung dieses Geräts (ein Gerät ist ein Konto)
+    var grantPlans: [String: Double] = [:]   // v8: per Code freigeschaltete Stufen ("super"/"max" → Ende in ms seit 1970; sehr großer Wert = für immer)
+    var grantedIcons: [String] = []  // v8: per Code freigeschaltete App-Symbole (AppIconChoice.rawValue)
+    var frameScope: String? = nil    // v8: welcher Rahmen gezeigt wird ("all", "month", "week"); nil = keiner
+    var frames: [String: String] = [:]  // v8: zuletzt bekannte Rahmen je Rangliste (Scope → RankFrame)
+    var adminPlan: String? = nil     // v8: Admin: Stufe auf diesem Gerät erzwingen ("free", "super", "max"); nil = aus
+    var adminAllIcons = false        // v8: Admin: alle App-Symbole frei
     init() {}
     enum CodingKeys: String, CodingKey { case pilze, freezes, frozenDays, boostUntil, comebackDay, rescueDay, wishes, voiceMemory, coins, armedCoin
-        case plan, trialPlan, trialUntil, trialsUsed, iconSeen }
+        case plan, trialPlan, trialUntil, trialsUsed, iconSeen
+        case deviceID, grantPlans, grantedIcons, frameScope, frames, adminPlan, adminAllIcons }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         pilze = max(0, c.tol(.pilze, 0)); freezes = max(0, min(9, c.tol(.freezes, 0)))
@@ -95,6 +103,13 @@ struct ExtraState: Codable, Equatable {
         trialUntil = c.tol(.trialUntil, 0)
         trialsUsed = c.tol(.trialsUsed, [])
         iconSeen = max(0, c.tol(.iconSeen, 0))
+        deviceID = try? c.decodeIfPresent(String.self, forKey: .deviceID)
+        grantPlans = c.tol(.grantPlans, [:])
+        grantedIcons = c.tol(.grantedIcons, [])
+        frameScope = try? c.decodeIfPresent(String.self, forKey: .frameScope)
+        frames = c.tol(.frames, [:])
+        adminPlan = try? c.decodeIfPresent(String.self, forKey: .adminPlan)
+        adminAllIcons = c.tol(.adminAllIcons, false)
     }
 }
 

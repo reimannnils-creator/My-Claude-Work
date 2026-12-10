@@ -1,0 +1,28 @@
+{
+  "name": "Code",
+  "type": "object",
+  "properties": {
+    "code": { "type": "string", "description": "16 Zeichen a-z und 1-9, klein, ohne Bindestriche" },
+    "gems": { "type": "number", "default": 0 },
+    "pilze": { "type": "number", "default": 0 },
+    "iconId": {
+      "type": "string",
+      "default": "",
+      "description": "leer = kein Symbol; super, max, streak30, streak100, streak200, streak365"
+    },
+    "plan": { "type": "string", "enum": ["none", "super", "max"], "default": "none" },
+    "planDays": { "type": "number", "default": 0, "description": "0 = für immer, sonst Tage ab Einlösen" },
+    "maxRedemptions": { "type": "number", "default": 1 },
+    "redemptions": { "type": "number", "default": 0 },
+    "expiresAt": { "type": "string", "format": "date-time", "description": "optional" },
+    "note": { "type": "string" },
+    "active": { "type": "boolean", "default": true }
+  },
+  "required": ["code"],
+  "rls": {
+    "read": { "user_condition": { "role": "admin" } },
+    "create": { "user_condition": { "role": "admin" } },
+    "update": { "user_condition": { "role": "admin" } },
+    "delete": { "user_condition": { "role": "admin" } }
+  }
+}

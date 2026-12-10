@@ -1,0 +1,16 @@
+{
+  "name": "Redemption",
+  "type": "object",
+  "properties": {
+    "code": { "type": "string" },
+    "deviceId": { "type": "string" },
+    "redeemedAt": { "type": "string", "format": "date-time" }
+  },
+  "required": ["code", "deviceId"],
+  "rls": {
+    "read": { "user_condition": { "role": "admin" } },
+    "create": { "user_condition": { "role": "admin" } },
+    "update": { "user_condition": { "role": "admin" } },
+    "delete": { "user_condition": { "role": "admin" } }
+  }
+}

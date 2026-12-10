@@ -23,9 +23,9 @@ final class AppIconService: ObservableObject {
     }
 
     /// Setzt das Symbol. Gesperrte Symbole werden nicht gesetzt (die Oberfläche zeigt dann den Sperr-Text).
-    func set(_ choice: AppIconChoice, plan: Plan, bestStreak: Int) async {
+    func set(_ choice: AppIconChoice, plan: Plan, bestStreak: Int, granted: Set<String> = [], all: Bool = false) async {
         guard choice != current else { return }
-        guard choice.isUnlocked(plan: plan, bestStreak: bestStreak) else { return }
+        guard choice.isUnlocked(plan: plan, bestStreak: bestStreak, granted: granted, all: all) else { return }
         guard supported else {
             message = "Dieses Gerät kann das Symbol nicht wechseln."
             return
@@ -41,9 +41,9 @@ final class AppIconService: ObservableObject {
 
     /// Fällt die Stufe weg (Testzugang vorbei, Abo beendet), geht ein Supervok- oder Maxvok-Symbol zurück auf Piks.
     /// Flammen-Symbole bleiben, weil die beste Serie nie kleiner wird.
-    func reconcile(plan: Plan, bestStreak: Int) async {
+    func reconcile(plan: Plan, bestStreak: Int, granted: Set<String> = [], all: Bool = false) async {
         refresh()
-        guard !current.isUnlocked(plan: plan, bestStreak: bestStreak) else { return }
+        guard !current.isUnlocked(plan: plan, bestStreak: bestStreak, granted: granted, all: all) else { return }
         guard supported else { return }
         try? await UIApplication.shared.setAlternateIconName(nil)
         refresh()

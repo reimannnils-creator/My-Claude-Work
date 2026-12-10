@@ -31,8 +31,8 @@ import SwiftUI
                            detail: "Mit Maxvok bekommst du jeden Monat Guthaben für Claude, ChatGPT, Stimme und Spracherkennung.")
                 ChunkyButton(tone: .white, small: true, action: { router.present(.upgrade(.maxVok)) }, label: { Text("Maxvok ansehen") })
             } else if !cloud.isConfigured {
-                NoticeCard(style: .warn, text: "Der Max-Server ist noch nicht eingerichtet",
-                           detail: "Das Guthaben läuft über einen Server, den der Entwickler einrichtet (server/max-proxy). Bis dahin nutzt du deinen eigenen Schlüssel.")
+                NoticeCard(style: .info, text: "Das Max-Guthaben ist bald verfügbar",
+                           detail: "Bis dahin nutzt du deinen eigenen Schlüssel.")
             } else if cloud.token.isEmpty {
                 NoticeCard(style: .warn, text: "Dein Max-Abo ist noch nicht bestätigt",
                            detail: "Das Guthaben braucht ein echtes Abo vom App Store. Ein reiner Testzugang reicht dafür nicht. Tippe auf „Käufe wiederherstellen“.")
@@ -53,7 +53,7 @@ import SwiftUI
                 if let u = cloud.usage { usage(u, st) } else {
                     Text("Verbrauch wird geladen …").bvFont(13, .bold, relativeTo: .caption).foregroundStyle(Theme.wolf)
                 }
-                if let e = cloud.lastError { NoticeCard(style: .error, text: "Max-Server", detail: e) }
+                if let e = cloud.lastError { NoticeCard(style: .error, text: "Max-Guthaben", detail: e) }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -123,7 +123,7 @@ import SwiftUI
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if !cloud.isConfigured {
-                NoticeCard(style: .warn, text: "Der Max-Server ist noch nicht eingerichtet", detail: "Bis dahin spricht die Gerätestimme.")
+                NoticeCard(style: .info, text: "Das Max-Guthaben ist bald verfügbar", detail: "Bis dahin spricht die Gerätestimme.")
             } else if cloud.token.isEmpty {
                 NoticeCard(style: .warn, text: "Dafür braucht es ein Max-Abo", detail: "Unter KI-Zentrale → Dein Max-Guthaben siehst du, was fehlt. Bis dahin spricht die Gerätestimme.")
             } else if voices.count > 1 {

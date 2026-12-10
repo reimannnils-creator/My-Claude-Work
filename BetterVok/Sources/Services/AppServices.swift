@@ -28,6 +28,7 @@ final class AppServices: ObservableObject {
     let notifications: NotificationService
     let plans: PlanService
     let icons: AppIconService
+    let ranking: RankingService
 
     private var cancellables = Set<AnyCancellable>()
 
@@ -44,6 +45,7 @@ final class AppServices: ObservableObject {
         let notifications = NotificationService()
         let plans = PlanService(store: store)
         let icons = AppIconService()
+        let ranking = RankingService(store: store)
 
         self.store = store
         self.engines = engines
@@ -56,6 +58,7 @@ final class AppServices: ObservableObject {
         self.notifications = notifications
         self.plans = plans
         self.icons = icons
+        self.ranking = ranking
 
         // Fähigkeiten des Geräts für den Aufgaben-Bau
         store.ttsAvailable = { [weak speech] lang in speech?.hasVoice(for: lang) ?? false }
@@ -115,7 +118,18 @@ final class AppServices: ObservableObject {
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 
-        // Fertige Sprachaufnahmen aus Kurs-ZIPs (Maxvok) finden
+        ranking.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+        // Eigene XP an die Rangliste melden (höchstens einmal pro Minute, erst wenn sich die XP ändern)
+        store.$state
+            .map { $0.st.xp }
+            .removeDuplicates()
+            .debounce(for: 8, scheduler: DispatchQueue.main)
+            .sink { [weak ranking] _ in Task { @MainActor in await ranking?.sync() } }
+            .store(in: &cancellables)
+
+        // Fertige Sprachaufnahmen aus Kurs-Dateien (Maxvok) finden
         CourseAudio.shared.rebuild(store.courses)
 
         feedback.prepare()

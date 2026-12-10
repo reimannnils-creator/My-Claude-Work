@@ -176,7 +176,7 @@ STREAK = {
     30: dict(name='glut', flame='il-flame.svg', top='#1C0F0A', bot='#5A2208', glow='#FF8A1E', core='#FFC84A', num='#FFE08A', shade='#B4600E', embers=True),
     100: dict(name='rotglut', flame='il-flame-red.svg', top='#1A0A12', bot='#5E1220', glow='#FF3B4A', core='#FF9A7A', num='#FFB4A4', shade='#A12634', embers=True),
     200: dict(name='magie', flame='il-flame-magic.svg', top='#0C0F3A', bot='#3B1A82', glow='#9A5CFF', core='#7EF0FF', num='#D8E4FF', shade='#4B3FC8', stars=True),
-    365: dict(name='jahr', flame='GOLD', top='#1A1206', bot='#6A4308', glow='#FFC93A', core='#FFF0B0', num='#FFEFA8', shade='#A66A08', stars=True, ring=True),
+    365: dict(name='jahr', flame='GOLD', top='#1A1206', bot='#6A4308', glow='#FFC93A', core='#FFF0B0', num='#FFEFA8', shade='#A66A08', stars=True),
 }
 
 

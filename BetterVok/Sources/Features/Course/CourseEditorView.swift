@@ -94,7 +94,7 @@ import SwiftUI
 
         SettingsGroup(title: "Wörter") {
             NavRow(icon: "book", title: "Mehrere Wörter einfügen", detail: "Liste aus Text oder Zwischenablage") { router.push(.bulkPaste(c.id)) }
-            NavRow(icon: "star", title: "Exportieren", detail: "JSON, CSV oder Anki-Text") { router.push(.dataTools) }
+            NavRow(icon: "star", title: "Exportieren", detail: "Wortschatz und ganze Kurse") { router.push(.dataTools) }
         }
 
         Button { confirmDelete = true } label: {

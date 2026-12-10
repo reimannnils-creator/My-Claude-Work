@@ -79,11 +79,10 @@ import SwiftUI
 
     private func tiles(streak: Int, got: Int, total: Int) -> some View {
         let cols = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
-        let tierName = store.tiers.indices.contains(store.leagueTier) ? store.tiers[store.leagueTier].name : ""
         return LazyVGrid(columns: cols, spacing: 12) {
             tile(icon: AnyView(FlameView(size: 28, lit: streak > 0, sparks: false, tone: .of(streak: streak, run: store.cleanRun))), value: "\(streak)", label: streak == 1 ? "Tag Serie" : "Tage Serie") { router.sheet = .stat("fire") }
             tile(icon: AnyView(ArtIcon.il("xp", 28)), value: Fmt.n(store.xp), label: "XP gesamt") { router.sheet = .stat("xp") }
-            tile(icon: AnyView(ArtIcon.tier(store.leagueTier, 28)), value: tierName, label: "Liga (simuliert)") { router.tab = .league }
+            tile(icon: AnyView(ArtIcon.il("cup", 28)), value: "Rangliste", label: "Alle Geräte") { router.tab = .league }
             tile(icon: AnyView(ArtIcon.il("star", 28)), value: "\(got)/\(total)", label: "Abzeichen") { router.push(.badges) }
             tile(icon: AnyView(ArtIcon.il("book", 28)), value: Fmt.n(store.lessonsDone), label: store.lessonsDone == 1 ? "Lektion" : "Lektionen") { router.push(.statistics) }
             tile(icon: AnyView(ArtIcon.il("mushroom", 28)), value: Fmt.n(store.pilze), label: store.pilze == 1 ? "Pilz · Laden" : "Pilze · Laden") { router.push(.shop) }

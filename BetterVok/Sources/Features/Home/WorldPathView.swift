@@ -590,6 +590,15 @@ struct SpeechBubbleShapeBG: View {
 
 // MARK: - Ring, Start-Blase, Popover
 
+/// Ellipse, die oben beginnt und im Uhrzeigersinn läuft. Eine gedrehte Ellipse würde hochkant statt flach (Fehler: Bogen saß neben dem grauen Ring).
+struct TopEllipse: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.addArc(center: .zero, radius: 1, startAngle: .degrees(-90), endAngle: .degrees(270), clockwise: false)
+        return p.applying(CGAffineTransform(scaleX: rect.width / 2, y: rect.height / 2).concatenating(CGAffineTransform(translationX: rect.midX, y: rect.midY)))
+    }
+}
+
 /// Fortschrittsring um den aktuellen Knoten: grauer Ring 7 pt, Fortschritt in Einheitsfarbe.
 @MainActor struct CurrentRing: View {
     let unit: CourseUnit
@@ -605,16 +614,14 @@ struct SpeechBubbleShapeBG: View {
                 // Ein Abschnitt je Schritt der Einheit (Referenz 7384): geschafft = Einheitsfarbe, offen = grau, kleine Lücken dazwischen
                 let gap = min(0.022, 0.35 / Double(tot))
                 ForEach(0..<tot, id: \.self) { k in
-                    Ellipse()
+                    TopEllipse()
                         .trim(from: CGFloat(Double(k) / Double(tot) + gap), to: CGFloat(Double(k + 1) / Double(tot) - gap))
                         .stroke(k < n ? theme.sc : Theme.swan, style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
                 }
             } else {
-                Ellipse().stroke(Theme.swan, lineWidth: 7)
-                Ellipse().trim(from: 0, to: CGFloat(max(0.04, pr)))
+                TopEllipse().stroke(Theme.swan, lineWidth: 7)
+                TopEllipse().trim(from: 0, to: CGFloat(max(0.04, pr)))
                     .stroke(theme.sc, style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
             }
         }
         .frame(width: 96, height: 84)

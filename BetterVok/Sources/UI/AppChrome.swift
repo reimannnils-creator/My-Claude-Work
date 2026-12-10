@@ -187,7 +187,7 @@ import SwiftUI
 
     private func tabButton(_ t: MainTab) -> some View {
         let selected = router.tab == t
-        let hasDot = (t == .quests && store.claimable > 0) || (t == .league && store.leagueResult != nil)
+        let hasDot = t == .quests && store.claimable > 0
         return Button {
             if router.tab != t {
                 services.feedback.play(.tap)
@@ -201,13 +201,7 @@ import SwiftUI
                     .frame(width: 48, height: 48)
                     .scaleEffect(selected ? 1 : 0.6)
                     .opacity(selected ? 1 : 0)
-                Group {
-                    if t == .league {
-                        ArtIcon.tier(store.leagueTier, 34)
-                    } else {
-                        ArtIcon.il(t.icon, 34)
-                    }
-                }
+                ArtIcon.il(t.icon, 34)
                 .scaleEffect(selected ? 1.06 : 1)
             }
             .frame(maxWidth: .infinity)
@@ -471,6 +465,7 @@ import SwiftUI
                     .bvFont(15, .heavy, relativeTo: .subheadline).foregroundStyle(Theme.goldInk)
             }
             winterschlaf
+            IconQuickPicker(onAll: { dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { router.push(.appIcons) } })
         }
     }
 

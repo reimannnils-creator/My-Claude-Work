@@ -67,8 +67,8 @@ def spiky(p, c, r, amp, na, nb, power, lo=-1.2, hi=1.2):
 CAM_Z = 6.2
 LOOK = {"mode": "black"}
 GAMMA = 1.65
-EYE_C = (0.255, 0.62, 0.50)
-EYE_R = 0.205
+EYE_C = (0.225, 0.62, 0.55)
+EYE_R = 0.165
 
 
 def sd_round_cone(p, a, b, r1, r2):
@@ -98,7 +98,7 @@ def make_spikes():
     c = np.array([0.0, 0.22, -0.30], F)
     r = np.array([0.76, 0.84, 0.54], F)
     pts = []
-    n = 230
+    n = 420
     ga = math.pi * (3 - math.sqrt(5))
     for i in range(n):
         y = 1 - 2 * (i + 0.5) / n
@@ -106,18 +106,30 @@ def make_spikes():
         th = ga * i
         u = np.array([math.cos(th) * rad, y, math.sin(th) * rad], F)
         # nur Rücken und Scheitel: nicht vorn (z > 0.30), nicht unten
-        if u[2] > 0.20 or u[1] < -0.42:
+        if u[2] > 0.26 or u[1] < -0.40:
             continue
         pos = c + u * r
         g = norm(u / r)  # Ellipsoid-Normale
         # Stacheln neigen sich leicht nach oben/hinten
         d = norm(g + np.array([0, 0.45, -0.12], F))
-        ln = 0.36 + 0.08 * math.sin(i * 1.7)
+        ln = 0.30 + 0.07 * math.sin(i * 1.7)
         pts.append((pos - g * 0.06, pos + d * ln))
     return pts
 
 
-SPIKES = make_spikes()
+def make_crown():
+    """Stirnfransen: eine Reihe kurzer Stacheln quer über dem Kopf, rahmt das Gesicht wie bei einem echten Igel."""
+    pts = []
+    for k in range(15):
+        t = -1.0 + 2.0 * k / 14
+        ang = t * 1.05
+        base = np.array([math.sin(ang) * 0.60, 0.98 - 0.16 * t * t, 0.30 + 0.0 * t], F)
+        d = norm(np.array([math.sin(ang) * 0.55, 0.65, 0.62], F))
+        pts.append((base - d * 0.05, base + d * 0.26))
+    return pts
+
+
+SPIKES = make_spikes() + make_crown()
 
 
 def scene(p, want_mat=False):
@@ -128,7 +140,7 @@ def scene(p, want_mat=False):
     dome = sd_ellipsoid(p, P(0, 0.22, -0.30), P(0.76, 0.84, 0.54))
     body = smin(torso, dome, 0.16)
     head = sd_ellipsoid(p, P(0, 0.58, 0.14), P(0.62, 0.52, 0.52))
-    snout = sd_ellipsoid(p, P(0, 0.40, 0.58), P(0.20, 0.15, 0.17))
+    snout = sd_ellipsoid(p, P(0, 0.42, 0.72), P(0.19, 0.15, 0.30))
     body = smin(body, smin(head, snout, 0.12), 0.14)
     for sx in (-1, 1):
         # Arm mit Pfote: ein Strang, der aus dem Rumpf wächst
@@ -139,14 +151,14 @@ def scene(p, want_mat=False):
         leg = sd_capsule(p, P(sx * 0.30, -0.80, 0.10), P(sx * 0.31, -1.06, 0.30), 0.22)
         foot = sd_ellipsoid(p, P(sx * 0.31, -1.12, 0.32), P(0.28, 0.14, 0.36))
         body = smin(body, smin(leg, foot, 0.10), 0.16)
-        ear = sd_sphere(p, P(sx * 0.60, 0.98, 0.04), 0.19)
+        ear = sd_sphere(p, P(sx * 0.58, 0.96, 0.10), 0.15)
         body = smin(body, ear, 0.09)
     for a, b in SPIKES:
-        body = smin(body, sd_round_cone(p, a, b, 0.135, 0.014), 0.05)
+        body = smin(body, sd_round_cone(p, a, b, 0.115, 0.012), 0.045)
     eye_l = sd_sphere(p, P(-EYE_C[0], EYE_C[1], EYE_C[2]), EYE_R)
     eye_r = sd_sphere(p, P(EYE_C[0], EYE_C[1], EYE_C[2]), EYE_R)
     eyes = np.minimum(eye_l, eye_r)
-    nose = sd_sphere(p, P(0, 0.47, 0.745), 0.085)
+    nose = sd_sphere(p, P(0, 0.46, 1.0), 0.088)
     if not want_mat:
         return np.minimum(body, np.minimum(eyes, nose))
     stack = np.stack([body, eyes, nose], axis=-1)

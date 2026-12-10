@@ -30,10 +30,14 @@ import SwiftUI
             feedbackGroup
             focusGroup
             SettingsGroup(title: "Daten") {
-                NavRow(icon: "book", title: "Kurse exportieren und importieren", detail: "JSON, CSV oder Anki-Text") { router.push(.dataTools) }
+                NavRow(icon: "book", title: "Kurse exportieren und importieren", detail: "Wortschatz und ganze Kurse") { router.push(.dataTools) }
                 Button(role: .destructive) { confirmReset = true } label: {
                     Text("Alles zurücksetzen").bvFont(17, .heavy).foregroundStyle(Theme.redInk).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                 }
+            }
+            SettingsGroup(title: "Codes") {
+                NavRow(icon: "chest", title: "Code einlösen", detail: "Pilze, Symbole, Supervok oder Maxvok") { router.push(.redeem) }
+                NavRow(icon: "lock", title: "Admin", detail: "Geschützt mit einem Code") { router.push(.admin) }
             }
             aboutGroup
         }
@@ -84,6 +88,7 @@ import SwiftUI
         case .none: return "Unbegrenzte Herzen, mehr Pilze, eigenes App-Symbol"
         case .trial(let d): return "Testzugang, noch \(d) \(d == 1 ? "Tag" : "Tage")"
         case .store: return store.plan == .superVok ? "Auf Maxvok wechseln" : "Alle Vorteile sind an"
+        case .gift(let d): return d == nil ? "Für immer freigeschaltet" : "Freigeschaltet, noch \(d ?? 0) \((d ?? 0) == 1 ? "Tag" : "Tage")"
         }
     }
 
@@ -269,7 +274,7 @@ import SwiftUI
 
     private var aboutGroup: some View {
         SettingsGroup(title: "Über better/vok") {
-            Text("Alles läuft auf diesem Gerät. Daten, Kurse und Fortschritt verlassen es nur, wenn du einen KI-Anbieter mit eigenem Schlüssel wählst. Die Liga ist simuliert.")
+            Text("Kurse und Fortschritt bleiben auf diesem Gerät. Für die Rangliste werden nur dein Name, dein Bild und deine XP gesendet. Mit einem KI-Anbieter mit eigenem Schlüssel gehen die Texte der KI-Aufgaben an diesen Anbieter.")
                 .bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(Theme.wolf)
             Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")")
                 .bvFont(14, .heavy, relativeTo: .footnote).foregroundStyle(Theme.hare)

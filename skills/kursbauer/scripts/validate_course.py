@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Prüft einen Kurs-Ordner (course.json + audio/) mit denselben Regeln wie die better/vok-App.
+"""Prüft einen Kurs-Ordner (manifest.json, content.json, lesson.json, audio/) mit denselben Regeln wie die better/vok-App.
 
-Aufruf:  python3 validate_course.py <Ordner|course.json> [--json]
+Aufruf:  python3 validate_course.py <Ordner> [--json]
 Ausgabe: Fehler (Aufgabe/Karte würde in der App übersprungen), Hinweise, Zahlen. Exit 1 bei Fehlern.
 """
 import json
@@ -9,6 +9,9 @@ import os
 import re
 import sys
 import unicodedata
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lexicon  # noqa: E402
 
 TYPES = ["choose", "trueFalse", "gender", "forms", "oddOne", "listen", "write", "parts", "numeric", "explain", "order", "sort", "speak"]
 CHARS = ["piks", "flitz", "baer", "fuchs", "nuss", "bruno", "otti", "rocco", "tilda", "hoppel"]
@@ -125,56 +128,86 @@ def task_problem(t, card_ids):
     return None
 
 
+def load_json(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
 def validate(folder):
+    """Ordner mit manifest.json, content.json, (lesson.json) und audio/. Rückgabe: Fehler, Hinweise, Zahlen."""
     errors, notes = [], []
-    path = folder if folder.endswith(".json") else os.path.join(folder, "course.json")
-    base = os.path.dirname(path)
-    if not os.path.isfile(path):
-        return ["Es gibt keine course.json in " + folder], [], {}
+    folder = folder if os.path.isdir(folder) else os.path.dirname(folder)
+    mpath, cpath, lpath = (os.path.join(folder, n) for n in ("manifest.json", "content.json", "lesson.json"))
+    for p in (mpath, cpath):
+        if not os.path.isfile(p):
+            return ["Es gibt keine " + os.path.basename(p) + " in " + folder], [], {}
     try:
-        d = json.load(open(path, encoding="utf-8"))
+        m = load_json(mpath)
+        c = load_json(cpath)
+        lesson = load_json(lpath) if os.path.isfile(lpath) else {}
     except ValueError as e:
-        return [f"course.json ist kein gültiges JSON: {e}"], [], {}
-    if d.get("format") not in (None, "bettervok-kurs"):
-        errors.append(f"format ist „{d.get('format')}“, erwartet „bettervok-kurs“.")
-    if not clean(d.get("title")):
+        return [f"Eine JSON-Datei ist nicht gültig: {e}"], [], {}
+    if m.get("format") not in (None, "bettervok"):
+        errors.append(f"format ist „{m.get('format')}“, erwartet „bettervok“.")
+    typ = clean(m.get("type")) or ("lesson" if lesson else "content")
+    if typ not in ("content", "lesson"):
+        errors.append("type ist „content“ oder „lesson“.")
+    if not clean(m.get("title")):
         errors.append("Dem Kurs fehlt der „title“.")
-    units = d.get("units")
+    lang = clean(m.get("language")).lower()
+    is_lang = lang in lexicon.LANGUAGES
+    if not lang:
+        errors.append("manifest.json braucht „language“ (" + ", ".join(lexicon.LANGUAGES) + " oder ein Fach-Kürzel wie bio, ma, ge).")
+    units = c.get("units")
     if not isinstance(units, list) or not units:
-        errors.append("Der Kurs hat keine „units“.")
+        errors.append("content.json hat keine „units“.")
         return errors, notes, {}
 
-    audio_dir = os.path.join(base, "audio")
+    audio_dir = os.path.join(folder, "audio")
     audio_files = set(os.listdir(audio_dir)) if os.path.isdir(audio_dir) else set()
     for f in sorted(audio_files):
         if f.rsplit(".", 1)[-1].lower() not in AUDIO_EXT:
             notes.append(f"audio/{f}: wird übersprungen (nur mp3, m4a, wav, aac).")
+    if typ == "content" and audio_files:
+        notes.append("Eine .content-Datei enthält keine Sprachdateien. Für Sprache und Aufgaben type „lesson“ benutzen.")
 
-    ids, cards, used_audio = {}, 0, set()
+    ids, entries, used_audio = {}, 0, set()
+    missing_forms = {}
     for ui, u in enumerate(units):
-        for ci, c in enumerate(u.get("cards") or []):
-            a, b = clean(c.get("a")), clean(c.get("b"))
-            if not a or not b:
-                errors.append(f"Karte {ci + 1} in Einheit {ui + 1}: a oder b fehlt (wird übersprungen).")
+        for ei, e in enumerate(u.get("entries") or []):
+            e = dict(e)
+            if clean(e.get("term")) and e.get("pos") is None:
+                e["pos"], e["word"] = "other", clean(e["term"])
+            eid = clean(e.get("id")) or f"u{ui}e{ei}"
+            if eid in ids:
+                errors.append(f"Wort-ID „{eid}“ kommt doppelt vor (das zweite wird übersprungen).")
                 continue
-            cid = clean(c.get("id")) or f"u{ui}c{ci}"
-            if cid in ids:
-                errors.append(f"Karten-ID „{cid}“ kommt doppelt vor (die zweite Karte wird übersprungen).")
+            p = lexicon.problem(e, eid, lang if is_lang else "xx")
+            if p:
+                errors.append(p + " (wird übersprungen)")
                 continue
-            ids[cid] = a
-            cards += 1
+            ids[eid] = lexicon.headword(e, lang)
+            entries += 1
+            if is_lang:
+                for key, idx in lexicon.ASKED.get((lang, e["pos"]), []):
+                    if not lexicon.asked_value(e, key, idx):
+                        missing_forms[(e["pos"], key, idx)] = missing_forms.get((e["pos"], key, idx), 0) + 1
             for key in ("audio", "exAudio"):
-                if clean(c.get(key)):
-                    used_audio.add(clean(c[key]))
-                    if clean(c[key]) not in audio_files:
-                        notes.append(f"Karte {cid}: Sprachdatei „{c[key]}“ fehlt in audio/ (Karte bleibt, ohne Aufnahme).")
-    if cards > MAX_CARDS:
-        errors.append(f"Mehr als {MAX_CARDS} Karten: in mehrere ZIPs teilen.")
-    if cards == 0:
-        errors.append("Im Kurs gibt es keine gültigen Karten (jede braucht a und b).")
+                if clean(e.get(key)):
+                    used_audio.add(clean(e[key]))
+                    if clean(e[key]) not in audio_files:
+                        notes.append(f"Wort {eid}: Sprachdatei „{e[key]}“ fehlt in audio/ (das Wort bleibt, ohne Aufnahme).")
+    if entries > MAX_CARDS:
+        errors.append(f"Mehr als {MAX_CARDS} Wörter: in mehrere Kurse teilen.")
+    if entries == 0:
+        errors.append("Im Wortschatz gibt es keine gültigen Wörter.")
+    for (pos, key, idx), n in sorted(missing_forms.items(), key=lambda x: str(x)):
+        notes.append(f"{n} Wörter der Art „{pos}“ haben keine Form „{key}{'' if idx is None else '[' + str(idx) + ']'}“. Das ist in Ordnung, wenn es sie wirklich nicht gibt (sie wird dann nie abgefragt). Sonst ergänzen, nichts erfinden.")
 
-    tasks = d.get("tasks") or []
+    tasks = lesson.get("tasks") or []
     ok_tasks, covered, kinds = 0, set(), {}
+    if tasks and typ != "lesson":
+        errors.append("Aufgaben gehören in eine .lesson-Datei (manifest.json: type „lesson“).")
     if len(tasks) > MAX_TASKS:
         errors.append(f"Mehr als {MAX_TASKS} Aufgaben: der Rest würde ignoriert.")
     seen = set()
@@ -207,7 +240,7 @@ def validate(folder):
     unused = sorted(f for f in audio_files if f not in used_audio and f.rsplit('.', 1)[-1].lower() in AUDIO_EXT)
     if unused:
         notes.append(f"{len(unused)} Sprachdateien werden nirgends benutzt (werden nicht importiert).")
-    stats = {"karten": cards, "aufgaben_gueltig": ok_tasks, "aufgaben_gesamt": len(tasks), "sprachdateien": len(audio_files), "arten": kinds}
+    stats = {"typ": typ, "sprache": lang, "woerter": entries, "aufgaben_gueltig": ok_tasks, "aufgaben_gesamt": len(tasks), "sprachdateien": len(audio_files), "arten": kinds}
     return errors, notes, stats
 
 

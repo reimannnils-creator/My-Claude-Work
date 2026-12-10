@@ -76,7 +76,7 @@ final class MaxCloud: ObservableObject {
 
     var isConfigured: Bool { return !Self.baseURL.isEmpty }
     /// Server eingerichtet UND echtes Max-Abo vorhanden.
-    var isReady: Bool { return isConfigured && !token.isEmpty }
+    var isReady: Bool { return (isConfigured && !token.isEmpty) || AdminSettings.shared.hasAnyKey }
 
     func setToken(_ jws: String) {
         if token != jws { token = jws }
@@ -94,14 +94,19 @@ final class MaxCloud: ObservableObject {
 
     /// Engine für Claude oder ChatGPT mit dem Max-Guthaben. nil, wenn nicht bereit.
     func engine(_ m: MaxModel) -> ByokEngine? {
-        guard isReady else { return nil }
+        // Admin-Schlüssel dieses Geräts gehen vor: direkt zum Anbieter
+        if let key = AdminSettings.shared.key(m == .claude ? .anthropic : .openai) {
+            return ByokEngine(provider: m.provider, apiKey: key, baseURL: ByokDefaults.baseURL(for: m.provider),
+                              model: AdminSettings.shared.model(for: m) ?? ByokDefaults.defaultModel(for: m.provider), vision: true)
+        }
+        guard isConfigured, !token.isEmpty else { return nil }
         return ByokEngine(provider: m.provider, apiKey: token, baseURL: Self.baseURL + "/v1", model: m.logicalName, vision: true)
     }
 
     // MARK: Anfragen
 
     private func request(_ path: String, method: String = "GET", body: Data? = nil, contentType: String? = nil, query: [String: String] = [:], timeout: TimeInterval = 60) throws -> URLRequest {
-        guard isReady else { throw MaxCloudError.notReady }
+        guard isConfigured, !token.isEmpty else { throw MaxCloudError.notReady }
         var comps = URLComponents(string: Self.baseURL + path)
         if !query.isEmpty { comps?.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) } }
         guard let url = comps?.url else { throw MaxCloudError.notReady }
@@ -132,7 +137,7 @@ final class MaxCloud: ObservableObject {
 
     /// Verbrauch laden (für die Anzeige „Dein Guthaben“).
     func refreshUsage() async {
-        guard isReady else { return }
+        guard isConfigured, !token.isEmpty else { return }
         do {
             let d = try await perform(try request("/v1/usage"))
             if let u = MaxUsage.parse(d) { usage = u }
@@ -143,6 +148,13 @@ final class MaxCloud: ObservableObject {
 
     /// Text → MP3. voice = ElevenLabs-Stimmen-ID oder leer (der Server wählt zur Sprache eine passende).
     func speech(text: String, voice: String, lang: String?) async throws -> Data {
+        if let key = AdminSettings.shared.key(.elevenlabs) {
+            let v = AdminSettings.shared.voice.isEmpty ? voice : AdminSettings.shared.voice
+            guard !v.isEmpty else { throw MaxCloudError.notReady }
+            let out = try await CloudVoice.elevenLabs(text, voice: v, key: key)
+            if out.isEmpty { throw MaxCloudError.empty }
+            return out
+        }
         var body: [String: Any] = ["text": text]
         if !voice.isEmpty { body["voice"] = voice }
         if let l = lang, !l.isEmpty { body["lang"] = l }

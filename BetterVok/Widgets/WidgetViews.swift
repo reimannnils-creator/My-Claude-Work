@@ -269,11 +269,12 @@ private struct GlowBlob: View {
 
     var body: some View {
         GeometryReader { g in
+            // Breite als Anteil der Breite, Höhe als Anteil der Höhe: breite Widgets bekommen so keinen doppelt so hohen Glow
             let d = g.size.width * w
             Circle()
                 .fill(RadialGradient(colors: [color.opacity(opacity), color.opacity(opacity * 0.4), color.opacity(0.0)], center: .center, startRadius: 0, endRadius: d * 0.5))
                 .frame(width: d, height: d)
-                .scaleEffect(x: 1, y: h / w)
+                .scaleEffect(x: 1, y: g.size.height * h / d)
                 .position(x: g.size.width * x, y: g.size.height * y)
                 .blendMode(plus ? .plusLighter : .normal)
         }

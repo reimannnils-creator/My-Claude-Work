@@ -14,7 +14,6 @@ import SwiftUI
     @EnvironmentObject private var services: AppServices
     @EnvironmentObject private var router: AppRouter
     @State private var shown: Plan
-    @State private var period: PlanService.Period = .year
 
     init(initial: Plan) {
         self.initial = initial
@@ -34,7 +33,7 @@ import SwiftUI
                         hero(skin)
                         benefitsCard(skin)
                         compareCard(skin)
-                        if !owned { periodPicker(skin) }
+                        if !owned { soonCard(skin) }
                         Color.clear.frame(height: 4)
                     }
                     .padding(.horizontal, 16)
@@ -146,7 +145,7 @@ import SwiftUI
             CompareRow(id: "icon", title: "Eigenes Symbol", values: all.map { $0 == .free ? "-" : "ja" }),
             CompareRow(id: "credit", title: "KI-Guthaben von uns", values: all.map { $0 == .maxVok ? "ja" : "-" }),
             CompareRow(id: "skill", title: "Claude-Skill Kursbauer", values: all.map { $0 == .maxVok ? "ja" : "-" }),
-            CompareRow(id: "zip", title: "Kurs-ZIP", values: all.map { $0 == .maxVok ? "ja" : "-" })
+            CompareRow(id: "zip", title: "Ganze Kurse einlesen", values: all.map { $0 == .maxVok ? "ja" : "-" })
         ]
     }
 
@@ -182,42 +181,20 @@ import SwiftUI
         .darkPanel(skin)
     }
 
-    // MARK: Preise
+    // MARK: Bald verfügbar
 
-    private func periodPicker(_ skin: PlanSkin) -> some View {
-        HStack(spacing: 12) {
-            ForEach([PlanService.Period.year, PlanService.Period.month]) { p in
-                periodCard(p, skin)
-            }
-        }
-    }
-
-    private func periodCard(_ p: PlanService.Period, _ skin: PlanSkin) -> some View {
-        let selected = period == p
-        let price = services.plans.price(shown, p)
-        let sub: String = p == .year ? (services.plans.perMonthOfYear(shown).map { "\($0) pro Monat" } ?? "") : "pro Monat"
+    /// Keine Preise: Kaufen gibt es noch nicht, dort steht „Available soon“.
+    private func soonCard(_ skin: PlanSkin) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.rM, style: .continuous)
-        let onAccent = shown == .maxVok ? Color(hex: 0x03242A) : Color.white
-        return Button { period = p } label: {
-            VStack(spacing: 4) {
-                if p == .year {
-                    Text("BESTER PREIS").bvFont(11, .black, relativeTo: .caption2).foregroundStyle(onAccent)
-                        .padding(.horizontal, 8).padding(.vertical, 3)
-                        .background(Capsule().fill(skin.accent))
-                } else {
-                    Color.clear.frame(height: 20)
-                }
-                Text(p.title).bvFont(16, .black).foregroundStyle(skin.text)
-                Text(price ?? "Preis folgt").bvFont(20, .black).foregroundStyle(skin.accent)
-                Text(sub).bvFont(13, .bold, relativeTo: .footnote).foregroundStyle(skin.sub).frame(minHeight: 17)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(shape.fill(skin.panel))
-            .overlay(shape.strokeBorder(selected ? skin.accent : skin.edge, lineWidth: selected ? 3 : 1.5))
+        return VStack(spacing: 4) {
+            Text("Available soon").bvFont(24, .black).foregroundStyle(skin.accent)
+            Text("\(shown.title) kannst du bald kaufen.").bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(skin.sub)
         }
-        .buttonStyle(PressableStyle(scale: 0.97))
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 18)
+        .background(shape.fill(skin.panel))
+        .overlay(shape.strokeBorder(skin.accent, lineWidth: 2))
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Unten
@@ -240,12 +217,6 @@ import SwiftUI
             }
             .buttonStyle(PressableStyle(scale: 0.97))
             .disabled(services.plans.busy)
-            if !owned && services.plans.storeReady {
-                Text("Das Abo verlängert sich automatisch und lässt sich jederzeit in den Einstellungen deines Apple-Kontos beenden.")
-                    .bvFont(11, .bold, relativeTo: .caption2)
-                    .foregroundStyle(skin.sub)
-                    .multilineTextAlignment(.center)
-            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)
@@ -267,40 +238,26 @@ import SwiftUI
     private var ownedLine: String {
         if store.plan > shown { return "Du hast \(store.plan.title). Das schließt \(shown.title) ein." }
         if case .trial(let d) = store.planSource { return "Testzugang: noch \(d) \(d == 1 ? "Tag" : "Tage")" }
+        if case .gift(let d) = store.planSource { return d == nil ? "Du hast \(shown.title) für immer." : "Freigeschaltet: noch \(d ?? 0) \((d ?? 0) == 1 ? "Tag" : "Tage")" }
         return "Du hast \(shown.title)."
     }
 
     @ViewBuilder private func buyBar(_ skin: PlanSkin) -> some View {
         let trial = store.canStartTrial(shown)
         VStack(spacing: 8) {
-            if services.plans.storeReady {
-                let price = services.plans.price(shown, period) ?? ""
-                ChunkyButton(tone: skin.button, wide: true, action: {
-                    Task { await services.plans.purchase(shown, period) }
-                }, label: { Text(price.isEmpty ? "\(shown.title) holen" : "\(shown.title) holen · \(price)") })
-                .disabled(services.plans.busy)
-                if trial {
-                    Button {
-                        _ = store.startTrial(shown)
-                    } label: {
-                        Text("\(AppStore.trialDays) Tage testen").bvFont(15, .black).foregroundStyle(Color.white).frame(minHeight: 36)
-                    }
-                    .buttonStyle(PressableStyle(scale: 0.97))
-                }
-            } else if trial {
+            if trial {
                 ChunkyButton(tone: skin.button, wide: true, action: {
                     _ = store.startTrial(shown)
                 }, label: { Text("\(AppStore.trialDays) Tage gratis testen") })
-                Text("Der App Store kennt die Abos noch nicht. Der Testzugang läuft nur auf diesem Gerät.")
-                    .bvFont(11, .bold, relativeTo: .caption2)
-                    .foregroundStyle(skin.sub)
-                    .multilineTextAlignment(.center)
-            } else {
-                Text("Der App Store kennt die Abos noch nicht. Dein Testzugang für \(shown.title) wurde schon genutzt.")
-                    .bvFont(13, .bold, relativeTo: .footnote)
-                    .foregroundStyle(Color.white)
-                    .multilineTextAlignment(.center)
-                    .padding(.vertical, 8)
+            }
+            Text("Available soon")
+                .bvFont(17, .black).foregroundStyle(Color.white.opacity(0.85))
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Capsule().fill(Color.white.opacity(0.14)))
+                .accessibilityLabel("Available soon, kaufen geht bald")
+            if !trial {
+                Text("Dein Testzugang für \(shown.title) wurde schon genutzt.")
+                    .bvFont(13, .bold, relativeTo: .footnote).foregroundStyle(skin.sub).multilineTextAlignment(.center)
             }
         }
     }

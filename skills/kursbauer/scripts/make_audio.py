@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Erzeugt fehlende Sprachdateien für einen Kurs mit ElevenLabs und trägt sie in course.json ein.
+"""Erzeugt fehlende Sprachdateien für einen Kurs mit ElevenLabs und trägt sie in content.json und lesson.json ein.
 
 Aufruf:
   python3 make_audio.py <Ordner> --list                      # nur anzeigen, was erzeugt würde (kostet nichts)
   python3 make_audio.py <Ordner> --voice <Stimmen-ID>        # erzeugen (braucht ELEVENLABS_API_KEY)
 Optionen: --prefix <kurzname> (Dateinamen-Anfang, Standard: Ordnername), --model eleven_multilingual_v2
 
-Was gesprochen wird: das Wort `a` jeder Karte (audio), der Beispielsatz `ex[0]` (exAudio), und bei Aufgaben vom Typ listen der Text in
+Was gesprochen wird: das Wort jedes Eintrags in content.json (audio), der Beispielsatz `ex[0]` (exAudio), und bei Aufgaben vom Typ listen in lesson.json der Text in
 `speak` (falls angegeben) sonst `answer`. Nur, was noch keine Datei hat. Es gibt keinen Probelauf mit Erzeugung.
 Der Schlüssel kommt nur aus der Umgebung, er wird nirgends gespeichert. Ohne Schlüssel: Texte mit --list holen und die Dateien mit
 einem ElevenLabs-Werkzeug (z. B. creative_generate_speech) erzeugen, in audio/ unter dem angezeigten Namen ablegen.
@@ -18,30 +18,34 @@ import sys
 import urllib.error
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import lexicon  # noqa: E402
+
 
 def slug(s):
     s = re.sub(r"[^A-Za-z0-9_-]+", "-", s).strip("-").lower()
     return s[:30] or "kurs"
 
 
-def jobs(d, prefix, audio_dir):
+def jobs(c, lesson, prefix, audio_dir):
     out = []
-    for u in d.get("units", []):
-        for c in u.get("cards", []):
-            cid = str(c.get("id", "")).strip()
-            if not cid or not str(c.get("a", "")).strip():
+    for u in c.get("units", []):
+        for e in u.get("entries", []):
+            eid = str(e.get("id", "")).strip()
+            word = lexicon.headword(dict(e, pos=e.get("pos") or "other", word=e.get("word") or e.get("term")), "la" if e.get("pos") == "verb" else "xx")
+            if not eid or not word:
                 continue
-            if not c.get("audio") or not os.path.isfile(os.path.join(audio_dir, c["audio"])):
-                out.append({"kind": "card", "ref": c, "key": "audio", "name": f"{prefix}-{cid}.mp3", "text": str(c["a"]).strip()})
-            ex = c.get("ex")
+            if not e.get("audio") or not os.path.isfile(os.path.join(audio_dir, e["audio"])):
+                out.append({"ref": e, "key": "audio", "name": f"{prefix}-{eid}.mp3", "text": word, "file": "content"})
+            ex = e.get("ex")
             if isinstance(ex, list) and ex and str(ex[0]).strip():
-                if not c.get("exAudio") or not os.path.isfile(os.path.join(audio_dir, c["exAudio"])):
-                    out.append({"kind": "card", "ref": c, "key": "exAudio", "name": f"{prefix}-{cid}-ex.mp3", "text": str(ex[0]).strip()})
-    for t in d.get("tasks", []):
+                if not e.get("exAudio") or not os.path.isfile(os.path.join(audio_dir, e["exAudio"])):
+                    out.append({"ref": e, "key": "exAudio", "name": f"{prefix}-{eid}-ex.mp3", "text": str(ex[0]).strip(), "file": "content"})
+    for t in lesson.get("tasks", []):
         if t.get("type") == "listen":
             text = str(t.get("speak") or t.get("answer") or "").strip()
             if text and (not t.get("audio") or not os.path.isfile(os.path.join(audio_dir, t["audio"]))):
-                out.append({"kind": "task", "ref": t, "key": "audio", "name": f"{prefix}-{t['id']}.mp3", "text": text})
+                out.append({"ref": t, "key": "audio", "name": f"{prefix}-{t['id']}.mp3", "text": text, "file": "lesson"})
     return out
 
 
@@ -62,11 +66,12 @@ def main():
     if not args:
         sys.exit(__doc__)
     folder = args[0]
-    path = os.path.join(folder, "course.json")
-    d = json.load(open(path, encoding="utf-8"))
+    cpath, lpath = os.path.join(folder, "content.json"), os.path.join(folder, "lesson.json")
+    c = json.load(open(cpath, encoding="utf-8"))
+    lesson = json.load(open(lpath, encoding="utf-8")) if os.path.isfile(lpath) else {}
     prefix = slug(opt("--prefix", os.path.basename(os.path.abspath(folder))))
     audio_dir = os.path.join(folder, "audio")
-    todo = jobs(d, prefix, audio_dir)
+    todo = jobs(c, lesson, prefix, audio_dir)
     total = sum(len(j["text"]) for j in todo)
     if "--list" in sys.argv:
         for j in todo:
@@ -97,7 +102,9 @@ def main():
         open(os.path.join(audio_dir, j["name"]), "wb").write(data)
         j["ref"][j["key"]] = j["name"]
         done += 1
-        json.dump(d, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)   # nach jeder Datei sichern
+        json.dump(c, open(cpath, "w", encoding="utf-8"), ensure_ascii=False, indent=1)   # nach jeder Datei sichern
+        if lesson:
+            json.dump(lesson, open(lpath, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"{done} von {len(todo)} Sprachdateien erzeugt.")
 
 

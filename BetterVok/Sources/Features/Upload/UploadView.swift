@@ -126,7 +126,7 @@ struct UploadFile: Identifiable {
             .buttonStyle(PressableStyle())
             tile(icon: "clip", title: "Einfügen", detail: "Text aus der Zwischenablage") { pasteFromClipboard() }
             tile(icon: "mic", title: "Diktieren", detail: "Sprechen statt tippen") { showDictation = true }
-            tile(icon: "list", title: "Datei", detail: ".txt, .csv oder .json") { showFiles = true }
+            tile(icon: "list", title: "Datei", detail: "Wörterliste aus einer Datei") { showFiles = true }
         }
     }
 

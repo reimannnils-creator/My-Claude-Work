@@ -42,7 +42,7 @@ import SwiftUI
         .environment(\.colorScheme, .dark)
         .toolbar(.hidden, for: .navigationBar)
         .task {
-            await services.icons.reconcile(plan: store.plan, bestStreak: store.maxStreak)
+            await services.icons.reconcile(plan: store.plan, bestStreak: store.maxStreak, granted: store.grantedIconSet, all: store.adminAllIcons)
             if plan == .maxVok { await cloud.refreshUsage() }
         }
     }
@@ -92,7 +92,7 @@ import SwiftUI
                 ChunkyButton(tone: skin.button, small: true, wide: true, action: {
                     router.present(.upgrade(plan))
                 }, label: { Text("\(plan.title) behalten") })
-            case .none:
+            case .none, .gift:
                 EmptyView()
             }
         }
@@ -104,6 +104,7 @@ import SwiftUI
         switch store.planSource {
         case .trial(let d): return "Testzugang · noch \(d) \(d == 1 ? "Tag" : "Tage")"
         case .store: return "\(plan.title) ist aktiv"
+        case .gift(let d): return d == nil ? "\(plan.title) für immer" : "\(plan.title) · noch \(d ?? 0) \((d ?? 0) == 1 ? "Tag" : "Tage")"
         case .none: return "Kein Abo"
         }
     }
@@ -111,7 +112,8 @@ import SwiftUI
     private var statusDetail: String {
         switch store.planSource {
         case .trial: return "Der Testzugang läuft nur auf diesem Gerät. Er schaltet alle Vorteile frei, bis er endet."
-        case .store: return "Das Abo läuft über deinen Apple-Account. Dort kannst du es ändern oder beenden."
+        case .store: return "Das Abo läuft über den App Store. Dort kannst du es ändern oder beenden."
+        case .gift: return "Freigeschaltet mit einem Code. Alle Vorteile sind an."
         case .none: return "Du hast gerade kein Abo."
         }
     }
@@ -120,7 +122,7 @@ import SwiftUI
         let on = Binding<Bool>(
             get: { return services.icons.current == iconChoice },
             set: { v in
-                Task { await services.icons.set(v ? iconChoice : .standard, plan: store.plan, bestStreak: store.maxStreak) }
+                Task { await services.icons.set(v ? iconChoice : .standard, plan: store.plan, bestStreak: store.maxStreak, granted: store.grantedIconSet, all: store.adminAllIcons) }
             }
         )
         return VStack(alignment: .leading, spacing: 12) {
@@ -157,7 +159,7 @@ import SwiftUI
                 meter("Stimme (ElevenLabs)", u.ttsFraction, skin)
                 meter("Spracherkennung", u.sttFraction, skin)
             } else {
-                Text(cloud.isConfigured ? "Der Stand wird geladen, sobald dein Abo bestätigt ist." : "Der Max-Server ist noch nicht eingerichtet. Bis dahin nutzt du deinen eigenen Schlüssel.")
+                Text(cloud.isConfigured ? "Der Stand wird geladen, sobald dein Abo bestätigt ist." : "Das Max-Guthaben ist bald verfügbar. Bis dahin nutzt du deinen eigenen Schlüssel.")
                     .bvFont(14, .bold, relativeTo: .footnote).foregroundStyle(skin.sub).fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 10) {

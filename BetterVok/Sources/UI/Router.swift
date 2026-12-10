@@ -13,7 +13,7 @@ enum MainTab: String, CaseIterable, Identifiable {
         switch self {
         case .learn: return "Lernen"
         case .practice: return "Üben"
-        case .league: return "Liga"
+        case .league: return "Rangliste"
         case .quests: return "Aufgaben"
         case .me: return "Profil"
         }
@@ -45,6 +45,8 @@ enum Route: Hashable {
     case shop                           // v4: Pilz-Laden
     case appIcons                       // v7: App-Symbole (Stufe und Serie)
     case planManage                     // v8: Supervok / Maxvok verwalten
+    case redeem                         // Code einlösen
+    case admin                          // Admin-Bereich (mit Code geschützt)
 }
 
 /// Eine gestartete Lektion (Sitzung + Herkunft, damit nach dem Abschluss der Fortschritt stimmt).

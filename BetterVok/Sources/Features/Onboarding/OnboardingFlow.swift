@@ -118,7 +118,7 @@ import SwiftUI
                 .bvDisplay(34, relativeTo: .largeTitle)
                 .foregroundStyle(Theme.ink)
                 .multilineTextAlignment(.center)
-            Text("Fotografiere deine Vokabellisten und Merkzettel. Piks und seine Freunde aus dem Wald machen daraus einen Kurs mit Lektionen, Spielen, Rollenspielen, Serie und Liga.")
+            Text("Fotografiere deine Vokabellisten und Merkzettel. Piks und seine Freunde aus dem Wald machen daraus einen Kurs mit Lektionen, Spielen, Rollenspielen, Serie und Rangliste.")
                 .bvFont(17, .bold).foregroundStyle(Theme.wolf).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)

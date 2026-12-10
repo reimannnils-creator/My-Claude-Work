@@ -707,7 +707,7 @@ final class AppStore: ObservableObject, AppStoring {
 
     var leagueTier: Int { return max(0, min(content.tiers.count - 1, leagueNow.state.tier)) }
     var leagueXP: Int { return leagueNow.state.xp }
-    var leagueResult: LeagueResult? { return leagueNow.state.result?.asResult }
+    var leagueResult: LeagueResult? { return nil }   // Es gibt keine Ligen mehr: keine Auf- und Abstiegs-Auswertung
 
     func dismissLeagueResult() {
         ensureLeague()

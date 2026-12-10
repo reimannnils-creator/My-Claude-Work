@@ -1,0 +1,136 @@
+{
+ "units": [
+  {
+   "title": "Lektion 12: Menschen und Dinge",
+   "entries": [
+    {
+     "id": "w001",
+     "pos": "noun",
+     "nomSg": "amicus",
+     "gender": "m",
+     "gen": "amici",
+     "meaning": [
+      "Freund"
+     ],
+     "ex": [
+      "Amicus venit.",
+      "Der Freund kommt."
+     ]
+    },
+    {
+     "id": "w002",
+     "pos": "verb",
+     "pres1": "amo",
+     "inf": "amare",
+     "perf1": "amavi",
+     "meaning": [
+      "lieben"
+     ]
+    },
+    {
+     "id": "w003",
+     "pos": "adj",
+     "adj": [
+      "bonus",
+      "bona",
+      "bonum"
+     ],
+     "meaning": [
+      "gut"
+     ]
+    },
+    {
+     "id": "w004",
+     "pos": "noun",
+     "nomSg": "puella",
+     "gender": "f",
+     "gen": "puellae",
+     "meaning": [
+      "Mädchen"
+     ]
+    },
+    {
+     "id": "w005",
+     "pos": "noun",
+     "nomSg": "servus",
+     "gender": "m",
+     "gen": "servi",
+     "meaning": [
+      "Sklave"
+     ]
+    },
+    {
+     "id": "w006",
+     "pos": "verb",
+     "pres1": "laudo",
+     "inf": "laudare",
+     "perf1": "laudavi",
+     "meaning": [
+      "loben"
+     ]
+    },
+    {
+     "id": "w007",
+     "pos": "noun",
+     "nomSg": "donum",
+     "gender": "n",
+     "gen": "doni",
+     "meaning": [
+      "Geschenk"
+     ]
+    },
+    {
+     "id": "w008",
+     "pos": "adj",
+     "adj": [
+      "magnus",
+      "magna",
+      "magnum"
+     ],
+     "meaning": [
+      "groß"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Zahlen und Haus",
+   "entries": [
+    {
+     "id": "w009",
+     "pos": "num",
+     "word": "unus",
+     "meaning": [
+      "eins"
+     ]
+    },
+    {
+     "id": "w010",
+     "pos": "num",
+     "word": "duo",
+     "meaning": [
+      "zwei"
+     ]
+    },
+    {
+     "id": "w011",
+     "pos": "num",
+     "word": "tres",
+     "meaning": [
+      "drei"
+     ]
+    },
+    {
+     "id": "w012",
+     "pos": "noun",
+     "nomSg": "villa",
+     "gender": "f",
+     "gen": "villae",
+     "meaning": [
+      "Landhaus"
+     ]
+    }
+   ]
+  }
+ ]
+}

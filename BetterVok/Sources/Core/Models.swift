@@ -123,6 +123,8 @@ struct Card: Codable, Identifiable, Hashable {
     // v4 (Kurs-ZIP): vorgefertigte Sprachdateien (Dateiname im Audio-Ordner des Kurses), alle optional
     var audio: String? = nil         // Wort gesprochen (z. B. von ElevenLabs)
     var exAudio: String? = nil       // Beispielsatz gesprochen
+    // v5 (Wortschatz-Format): alle Formen des Wortes, die es gibt (siehe Lexeme). Fehlt ein Feld, wird es nie abgefragt.
+    var lex: Lexeme? = nil
 }
 
 // ---------------------------------------------------------------- Info-Tabelle (v3)
