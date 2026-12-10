@@ -4,6 +4,11 @@ name: better/vok Screenshots
 # Intel-Runner (macos-15-intel), weil macOS-arm64-Runner zurzeit keine Kapazität haben.
 on:
   workflow_dispatch:
+    inputs:
+      targets:
+        description: 'Ziele (leer = alle Ausschnitte), z. B. "learn" oder "crop-icons learn"; mit Ziel nur iPhone'
+        required: false
+        default: ''
   push:
     branches: [ claude/bettervok-v2 ]
     paths: [ 'BetterVok/**', '.github/workflows/bettervok-shots.yml' ]
@@ -45,6 +50,8 @@ jobs:
             | tee /tmp/sim-build.log \
             | grep -E "error:|BUILD (SUCCEEDED|FAILED)|fatal" | sort -u | head -300
       - name: Screenshots aufnehmen
+        env:
+          TARGETS: ${{ github.event.inputs.targets }}
         run: |
           APP=$(find /tmp/dds/Build/Products -maxdepth 2 -name "BetterVok.app" -path "*iphonesimulator*" | head -1)
           echo "App: $APP"
@@ -66,7 +73,7 @@ jobs:
             xcrun simctl install "$UDID" "$APP"
             # Systembanner nach dem Hochfahren abwarten
             sleep 45
-            for t in crop-upgrade-super crop-upgrade-max crop-upgrade-owned crop-max-splash crop-max-manage crop-super-manage crop-ads crop-icons crop-widgets-free crop-widgets-free-b crop-widgets-super crop-widgets-super-b crop-widgets-max crop-widgets-max-b crop-widgets-free-c crop-widgets-super-c crop-widgets-max-c; do
+            for t in ${TARGETS:-crop-upgrade-super crop-upgrade-max crop-upgrade-owned crop-max-splash crop-max-manage crop-super-manage crop-ads crop-icons crop-widgets-free crop-widgets-free-b crop-widgets-super crop-widgets-super-b crop-widgets-max crop-widgets-max-b crop-widgets-free-c crop-widgets-super-c crop-widgets-max-c}; do
               # Widgets nur auf dem iPhone (der iPad-Lauf braucht sie nicht und würde die Laufzeit sprengen)
               if [ "$P" = "ipad" ]; then case "$t" in crop-widgets-*) continue;; esac; fi
               xcrun simctl terminate "$UDID" com.nilsreimann.bettervok 2>/dev/null || true
@@ -84,7 +91,7 @@ jobs:
             xcrun simctl shutdown "$UDID" || true
           }
           shoot "$(udid 'iPhone 17 Pro Max' 'iPhone 16 Pro Max' 'iPhone 16 Plus')" iphone
-          shoot "$(udid 'iPad Pro 13-inch \(M5\)' 'iPad Pro 13-inch \(M4\)' 'iPad Air 13-inch \(M3\)' 'iPad Air 13-inch \(M2\)')" ipad
+          [ -n "$TARGETS" ] || shoot "$(udid 'iPad Pro 13-inch \(M5\)' 'iPad Pro 13-inch \(M4\)' 'iPad Air 13-inch \(M3\)' 'iPad Air 13-inch \(M2\)')" ipad
           ls -la shots
       - name: Screenshots bereitstellen
         if: always()
