@@ -1,0 +1,220 @@
+{
+ "id": "2026-12-12_book-gossip",
+ "topic": "town-rule: books whisper gossip when nobody is looking",
+ "title": "In This Town, Books Whisper Gossip When Nobody Is Looking",
+ "description": "In This Town, books whisper gossip when nobody is looking. I heard something about the dictionary. Comment A (yes) or B (no)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 144,
+  "level": 0.23
+ },
+ "world": {
+  "location": "classroom",
+  "time": "day",
+  "weather": "clear",
+  "seed": 154
+ },
+ "hook_text": "IN THIS TOWN...\nBOOKS GOSSIP",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "smirk",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.4,
+    -3.2
+   ],
+   "yaw": 0.2
+  },
+  "teacher": {
+   "preset": "teacher",
+   "name": "teacher",
+   "face": "neutral",
+   "at": [
+    2.8,
+    -3.6
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, books whisper gossip when nobody is looking.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I stayed very still. And listened. The math book whispered first.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "teacher"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "sneak",
+     "dur": 1.8
+    },
+    {
+     "who": "me",
+     "at": 0.7,
+     "face": "surprised"
+    }
+   ]
+  },
+  {
+   "say": "It said: the dictionary doesn't know what half its words mean.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "shock"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "emote": "!"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "gasp",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "The teacher walked in. All the books went silent. Fake innocent.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "teacher"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "teacher",
+     "at": 0.3,
+     "face": "worried"
+    },
+    {
+     "who": "teacher",
+     "at": 0.4,
+     "anim": "talk",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "record_scratch",
+     "at": 0.3
+    }
+   ]
+  },
+  {
+   "say": "I said nothing. But I'm never trusting an encyclopedia again.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "shrug",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "Would you listen to the books? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: yes   B: no"
+  }
+ ]
+}

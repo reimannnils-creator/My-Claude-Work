@@ -1,0 +1,225 @@
+{
+ "id": "2026-12-12_stairs-count",
+ "topic": "town-rule: the stairs count your steps and give a prize",
+ "title": "In This Town, The Stairs Count Your Steps And Give A Prize At One Hundred",
+ "description": "In This Town, the stairs count your steps and give a prize at one hundred. I kept losing count. Comment A (stairs) or B (elevator)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 141,
+  "level": 0.23
+ },
+ "world": {
+  "location": "suburb",
+  "time": "day",
+  "weather": "clear",
+  "seed": 151
+ },
+ "hook_text": "IN THIS TOWN...\nSTAIRS COUNT YOUR STEPS",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "worried",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.8,
+    -5.6
+   ],
+   "yaw": 0.3
+  },
+  "ben": {
+   "preset": "ben",
+   "name": "ben",
+   "face": "smirk",
+   "at": [
+    3,
+    -5.6
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, the stairs count your steps and give a prize at one hundred.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I climbed. Ninety-nine steps. Almost there. Then I sneezed.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "walk",
+     "dur": 1.6
+    },
+    {
+     "who": "me",
+     "at": 0.9,
+     "face": "shock"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "pop",
+     "at": 0.9
+    }
+   ]
+  },
+  {
+   "say": "The stairs said: back to zero. Ben laughed so hard he cried.",
+   "shot": {
+    "cam": "close",
+    "on": "ben",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.3,
+     "anim": "laugh",
+     "dur": 1.4
+    },
+    {
+     "who": "ben",
+     "at": 0.3,
+     "face": "laugh"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "fail",
+     "at": 0.3
+    },
+    {
+     "name": "laugh",
+     "at": 0.7
+    }
+   ]
+  },
+  {
+   "say": "I tried again. Slowly. Silently. Holding my nose.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "sneak",
+     "dur": 1.8
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "worried"
+    }
+   ]
+  },
+  {
+   "say": "One hundred. The prize was a trophy. It said: nice try.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "facepalm"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "facepalm",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "Stairs or elevator? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: stairs   B: elevator"
+  }
+ ]
+}

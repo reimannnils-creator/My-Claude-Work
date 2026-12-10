@@ -1,0 +1,231 @@
+{
+ "id": "2026-12-12_you-voted-laugh",
+ "topic": "town-rule: sequel: you voted laugh, the whole shop now laughs",
+ "title": "In This Town, You Voted Laugh. So The Whole Shop Started Laughing.",
+ "description": "In This Town, you voted laugh, so the whole shop started laughing. Free stuff for everyone. Thanks for voting! Comment A (dad) or B (silly)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 135,
+  "level": 0.23
+ },
+ "world": {
+  "location": "shop_inside",
+  "time": "day",
+  "weather": "clear",
+  "seed": 145
+ },
+ "hook_text": "IN THIS TOWN...\nYOU VOTED LAUGH",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -3,
+    -1.2
+   ],
+   "yaw": 0.3
+  },
+  "clerk": {
+   "preset": "mia",
+   "name": "clerk",
+   "face": "laugh",
+   "at": [
+    3,
+    -6.4
+   ],
+   "yaw": 0
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, you voted: laugh. So I came back to the shop.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "wave",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I told one joke. The clerk laughed. Then the customers laughed.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "clerk"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "talk",
+     "dur": 1.4
+    },
+    {
+     "who": "clerk",
+     "at": 0.6,
+     "anim": "laugh",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.7
+    }
+   ]
+  },
+  {
+   "say": "Soon the whole shop was laughing. Prices dropped. Again. And again.",
+   "shot": {
+    "cam": "wide",
+    "on": [
+     "me",
+     "clerk"
+    ],
+    "az": 0
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "laugh",
+     "dur": 1.6
+    },
+    {
+     "who": "clerk",
+     "at": 0.3,
+     "face": "laugh"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": 0.5
+    },
+    {
+     "name": "laugh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "Everything cost zero. The clerk paid me to stay.",
+   "shot": {
+    "cam": "close",
+    "on": "clerk",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "clerk",
+     "at": 0.3,
+     "anim": "cheer",
+     "dur": 1.4
+    },
+    {
+     "who": "clerk",
+     "at": 0.3,
+     "face": "grin"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "You made this happen. Thanks for voting, town.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "thumbs",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "sparkle",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "Next joke: dad joke or silly joke? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: dad   B: silly"
+  }
+ ]
+}
