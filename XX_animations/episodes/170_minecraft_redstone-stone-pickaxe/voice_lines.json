@@ -1,0 +1,79 @@
+{
+ "k0": {
+  "text": "Redstone! Time to build machines!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bca67c36a9b306a29e1",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/2e686e1e7c0485d4798eb9d8c9ef802b_speech-2026-12-11T06-44-25-365Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "2082b6dc9cf4c8828a9d6f6db78de4c882c74e1a1713fb3a6b323106e85b368d",
+  "seconds": 2.456
+ },
+ "k1": {
+  "text": "He mines it with a stone pickaxe. And mines. And mines.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bcd46643c4eb2c421c6",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fcd758ec35179c73d0ccb5e7719c03db_speech-2026-12-11T06-44-28-000Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "1b16834401903c0f64d56b9973e6d98ef907b6298873534c9920df8a529cb6ad",
+  "seconds": 4.31
+ },
+ "k2": {
+  "text": "Where is my redstone?!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bd03c669d63edc755ed",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/338308dcc917fef662f82125973ec173_speech-2026-12-11T06-44-30-931Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "63f830a5868818602d519b5d2e89545c3423939c57edde2b38680d47d044def7",
+  "seconds": 1.437
+ },
+ "k3": {
+  "text": "Redstone needs an iron pickaxe. Stone drops nothing.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bd3066eb873c61b78b5",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0aa1849dff47c1f9c5e97d97256b92e8_speech-2026-12-11T06-44-33-700Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "ab17c1a12690c50d8efb4f5ad016be145ae58c851fbe4fea3c65ccd607acacee",
+  "seconds": 3.291
+ },
+ "k4": {
+  "text": "Hit like, and he gets an iron pickaxe.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bd6c7f104fc819bdaf3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/afada53fd9e252f49055abd982f24b36_speech-2026-12-11T06-44-37-628Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "272796b89b45925cc18dad2a3c62b83fffb9a9167d13ea57819be278efcdbb66",
+  "seconds": 2.821
+ },
+ "k6": {
+  "text": "Iron or better! Which ore next: gold or lapis? Comment A or B!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bda7e5fc97d5f2bc2fd",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e404bb29bdf1f3be7cd1efc81fe54f20_speech-2026-12-11T06-44-41-626Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "99128cf21a6cae2876b6343d972d66c1fb3538ac5ea44c0b9c33de79430b3e6f",
+  "seconds": 5.982
+ },
+ "k5": {
+  "text": "Ow! ...Thanks.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c50165a820aeb7b6a0b8b",
+  "copy_from": "episodes/126_minecraft_leaves-apple/audio/voice/k5.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8eb4816c721ab1ecc893d6ec0a4c71e6f58c379eef3b08b498451e8a27cbee7e",
+  "seconds": 1.437
+ }
+}

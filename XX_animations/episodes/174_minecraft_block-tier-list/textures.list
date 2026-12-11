@@ -1,0 +1,9 @@
+# name     path (relative to assets/minecraft/textures)
+stone      block/stone.png
+nchest     block/stone_bricks.png
+dchest     block/oak_planks.png
+ichest     block/glass.png
+cchest     block/cobblestone.png
+gchest     block/dirt.png
+lchest     block/sand.png
+font       font/ascii.png

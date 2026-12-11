@@ -1,0 +1,79 @@
+{
+ "c0": {
+  "text": "How many pieces can you cut a pizza into with four straight cuts?",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c2001b3f0361caaafdd",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/a8af3886c22ad322dd66d88a58ab0822_speech-2026-12-11T06-45-51-307Z.mp3",
+  "file": "audio/voice/c0.mp3",
+  "sha256": "f125c6921717e9a4edfeca904a8ea8105c5a9bc95a7866049a7048937f46ebd5",
+  "seconds": 4.075
+ },
+ "c1": {
+  "text": "No cut: one piece. One cut: two pieces.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c24c78c6edf423d5f8b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d6730c8e061382148d269f8ac005575e_speech-2026-12-11T06-45-54-865Z.mp3",
+  "file": "audio/voice/c1.mp3",
+  "sha256": "778620498ac1f0d27bff3590930d2a863c78e2c7bcdce1254d8e5c0b9eb8b421",
+  "seconds": 3.762
+ },
+ "c2": {
+  "text": "Two cuts: four pieces. Three cuts: seven pieces.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c28ce82d17fdc22effa",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/8f14763025a694e06faf2dd4abd9307e_speech-2026-12-11T06-45-59-193Z.mp3",
+  "file": "audio/voice/c2.mp3",
+  "sha256": "9e3390d244ef57bfc715b9d282f4828397e0e9cda7313bad895df71e519b8775",
+  "seconds": 4.545
+ },
+ "c3": {
+  "text": "Each new cut crosses all the old ones, so it adds as many pieces as its number.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c2c0ca81b1e51f5f406",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/0d0de1c0deb68269e59ad941183b8d2a_speech-2026-12-11T06-46-02-999Z.mp3",
+  "file": "audio/voice/c3.mp3",
+  "sha256": "bc8ff99d823a9de3ce7d899e4e544115bbc4d51ffb46a8e095732e7f61c16106",
+  "seconds": 5.669
+ },
+ "c4": {
+  "text": "Four cuts: eleven pieces!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c2f0871b4a50084a06b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b7b876eefdd922767fdb30dd321bc266_speech-2026-12-11T06-46-06-026Z.mp3",
+  "file": "audio/voice/c4.mp3",
+  "sha256": "99824077ece3a15710d763e1efaf715072d833f54420f3c06a99c91b4c353701",
+  "seconds": 1.907
+ },
+ "c5": {
+  "text": "The formula is n times n plus one, divided by two, plus one.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c3284d8dd38a7f74013",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e09c572a73112b50258928eaaf5ae526_speech-2026-12-11T06-46-08-956Z.mp3",
+  "file": "audio/voice/c5.mp3",
+  "sha256": "d08c04e7c95640c80da7217a8de6e12ce4bd6bf4f21063b5c41dd9ea5c357971",
+  "seconds": 5.042
+ },
+ "c6": {
+  "text": "How many pieces with ten cuts? Comment your number!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9c363d626b2cec57076f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/cb15870dc2f5ffb63a9fb34b98562cc2_speech-2026-12-11T06-46-12-475Z.mp3",
+  "file": "audio/voice/c6.mp3",
+  "sha256": "991ff988f5dbcb8e10eb012520b1a61413b1b9dc6639cd9cc63cc56e37950195",
+  "seconds": 3.291
+ }
+}

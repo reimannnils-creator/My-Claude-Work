@@ -39,6 +39,12 @@ Gesamte Video-Liste (alle 122 Videos mit Aufrufen, Likes, Kommentaren, Abo-Verla
 | Fr 11.12. 17:30 | `166_math_tower-of-hanoi` (cleankit) |
 | Fr 11.12. 18:30 | `151_minecraft_copper-level` (Verlierer 145) |
 | Fr 11.12. 19:30 | `168_minecraft_pickaxe-tier-list` |
+| Sa 12.12. 15:00 | `171_math_perfect-numbers` (6 und 28, Hashtags #numbertheory #mathfun #didyouknow) |
+| Sa 12.12. 16:00 | `169_minecraft_myths-round-three` (#minecraftquiz #truefalse #gamingquiz) |
+| Sa 12.12. 16:30 | `170_minecraft_redstone-stone-pickaxe` (POV, #redstone #minecraftsurvival #minecraftbedrock) |
+| Sa 12.12. 17:30 | `172_math_lazy-caterer` (Pizza, 4 Schnitte = 11, #geometry #mathart #satisfying) |
+| Sa 12.12. 18:30 | `174_minecraft_block-tier-list` (#minecraftbuilding #minecraftbuilds #tierlist) |
+| Sa 12.12. 19:30 | `173_minecraft_gold-stone-pickaxe` (POV, #minecraftmining #minecraftpe #gaming) |
 
 (Das zweite Konto „ThisTown“ hat eigene geplante Posts in Zernio; sie gehören nicht zu diesem Kanal.)
 
