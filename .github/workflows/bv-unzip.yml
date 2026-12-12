@@ -19,6 +19,8 @@ jobs:
               if i.is_dir():
                   continue
               p = i.filename.replace(chr(92), '/')
+              if p.endswith('/'):
+                  continue
               os.makedirs(os.path.dirname(p) or '.', exist_ok=True)
               open(p, 'wb').write(z.read(i))
           PY
