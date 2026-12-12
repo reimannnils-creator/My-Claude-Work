@@ -1,0 +1,57 @@
+{
+ "r0": {
+  "text": "How long does money take to double?",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76b0c582517245599ab0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/21323a8ad169060f5abbf6e7ba62fab5_speech-2026-12-12T16-30-39-845Z.mp3",
+  "file": "audio/voice/r0.mp3",
+  "sha256": "03568e7f00e92f436fb50ada4dfc2720426a8b48bbda33e7c7fdae68438bf7ff",
+  "seconds": 2.351
+ },
+ "r1": {
+  "text": "Divide seventy-two by the interest rate.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76b350e1b113377c49d3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/fbaf9254ff3f25d596c3c295ce79cf63_speech-2026-12-12T16-30-42-429Z.mp3",
+  "file": "audio/voice/r1.mp3",
+  "sha256": "fd89dfd47c092581feb8f75df914e098c325471ac70c4a478f06dea79d552e89",
+  "seconds": 2.691
+ },
+ "r2": {
+  "text": "At six percent: seventy-two divided by six is twelve years.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76b62bac7f3a56509067",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/24f6fbacef1e6ac0400584efa6937ddd_speech-2026-12-12T16-30-45-165Z.mp3",
+  "file": "audio/voice/r2.mp3",
+  "sha256": "6285c686c3dde019b9169740ffc642b8ca5e8e3752193ea9feaa4a709fbe234f",
+  "seconds": 5.016
+ },
+ "r3": {
+  "text": "At nine percent: eight years. At twelve percent: six years.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76b9ff8ca58f576b4c18",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/68d4faa4b525f5f83a86f94810f64fcb_speech-2026-12-12T16-30-48-747Z.mp3",
+  "file": "audio/voice/r3.mp3",
+  "sha256": "3804645076978d950cf159d2ed29d1109a4f90bf0e2b82458ec8525c17db18ae",
+  "seconds": 4.833
+ },
+ "r4": {
+  "text": "How many years to double at eight percent? Comment your number!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76bc9ed63cfaa6dcc12f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b5d860b0c985152ca53aa6455a5a4110_speech-2026-12-12T16-30-51-670Z.mp3",
+  "file": "audio/voice/r4.mp3",
+  "sha256": "19bb784dd49319bae96fd5dec85d9e9e716087ef65a0cf34e07d6a2ed5011c37",
+  "seconds": 4.075
+ }
+}

@@ -45,6 +45,12 @@ Gesamte Video-Liste (alle 122 Videos mit Aufrufen, Likes, Kommentaren, Abo-Verla
 | Sa 12.12. 17:30 | `172_math_lazy-caterer` (Pizza, 4 Schnitte = 11, #geometry #mathart #satisfying) |
 | Sa 12.12. 18:30 | `174_minecraft_block-tier-list` (#minecraftbuilding #minecraftbuilds #tierlist) |
 | Sa 12.12. 19:30 | `173_minecraft_gold-stone-pickaxe` (POV, #minecraftmining #minecraftpe #gaming) |
+| So 13.12. 15:00 | `179_math_rule-of-72` |
+| So 13.12. 16:00 | `175_minecraft_myths-round-four` |
+| So 13.12. 16:30 | `176_minecraft_obsidian-iron-pickaxe` (POV) |
+| So 13.12. 17:30 | `180_math_fibonacci` |
+| So 13.12. 18:30 | `177_minecraft_emerald-wood-pickaxe` (POV) |
+| So 13.12. 19:30 | `178_minecraft_lapis-wood-pickaxe` (POV) |
 
 (Das zweite Konto „ThisTown“ hat eigene geplante Posts in Zernio; sie gehören nicht zu diesem Kanal.)
 

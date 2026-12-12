@@ -1,0 +1,79 @@
+{
+ "k0": {
+  "text": "Obsidian! I will build a portal!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d7668d2052520aed42038",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/5306ca65e6e9085672957cb3df204da2_speech-2026-12-12T16-29-27-103Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "70f524860cb4680f6a5a5724e70330e687416707f9533f99ae88ae28b2b97960",
+  "seconds": 1.933
+ },
+ "k2": {
+  "text": "Where is my obsidian?!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d766a9e85a7fdb346bed0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/61936dfa7cff3eb0226b44349b05147e_speech-2026-12-12T16-29-29-534Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "3d45b5ffb636bf07a02e94ea5cdde9f4e64225d2d31a0cad809078faa2fd28b3",
+  "seconds": 1.489
+ },
+ "k3": {
+  "text": "Obsidian needs a diamond pickaxe. Iron drops nothing.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d766db976c70206a46a8e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b9f806d48b2746183be247a9016d2ead_speech-2026-12-12T16-29-32-363Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "74556ee6320ddf79e8685580a2599370b71f81c5c4c0e09d00436c3fd1e72e0d",
+  "seconds": 3.657
+ },
+ "k6": {
+  "text": "Diamond or better! Which block next: ice or glass? Comment A or B!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76711ff317f2b801aa67",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c3cb422c8ecc0817be35b9b3e76735ea_speech-2026-12-12T16-29-36-176Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "d54bc80dd329e35ab7f2259d8e20c930a43f6632c170c28e495c15a16357a300",
+  "seconds": 6.922
+ },
+ "k1": {
+  "text": "He mines it with an iron pickaxe. And mines. And mines.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184ca680bccb401a4a18a3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d706ad4c817ca78e3af9ece3223242f6_speech-2026-12-08T18-29-57-578Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "9e5f6c99e19107182c26eafab56530b0c023727d53acc39166a3457190886396",
+  "seconds": 4.545
+ },
+ "k4": {
+  "text": "Hit like, and he gets a diamond pickaxe.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b184cb0653b3923c300325e",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9927ccf32207dc4572ec91f0cd44947b_speech-2026-12-08T18-30-06-927Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "1c97413811370b538fe0dfa672320020ae19a0e75043aea8176f6086c062fb99",
+  "seconds": 2.691
+ },
+ "k5": {
+  "text": "Ow! ...Thanks.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c50165a820aeb7b6a0b8b",
+  "copy_from": "episodes/126_minecraft_leaves-apple/audio/voice/k5.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8eb4816c721ab1ecc893d6ec0a4c71e6f58c379eef3b08b498451e8a27cbee7e",
+  "seconds": 1.437
+ }
+}

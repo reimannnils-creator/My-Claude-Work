@@ -1,0 +1,79 @@
+{
+ "k0": {
+  "text": "Emerald! Time to trade!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76743af1c56fa176b852",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c5644e7dcb305e5294b21752b55cf3af_speech-2026-12-12T16-29-39-105Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "5073bcffddb830466bfc730deb8d31a6200fde242ce811cf4479a0eed80df00c",
+  "seconds": 1.62
+ },
+ "k1": {
+  "text": "He mines it with a wooden pickaxe. And mines. And mines.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d7677b0ecff66c5d50dba",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1ec400b5c51a80932663c67137fe5076_speech-2026-12-12T16-29-41-917Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "f6c4e80ef03e61af49294cf0e2b0841ad3e407ec81648b724d5b63576957a247",
+  "seconds": 3.892
+ },
+ "k2": {
+  "text": "Where is my emerald?!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d767a5e040bc961b91edf",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/82f4c349ec75a1c3f85a305d01c99bd4_speech-2026-12-12T16-29-44-766Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "6bfec27591a3d16e34e7f3c10ded681f7e73286d7cacc617f2b5d016f750ded9",
+  "seconds": 1.384
+ },
+ "k3": {
+  "text": "Emerald needs an iron pickaxe. Wood drops nothing.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d767c0e35739978df68fa",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/af1491cb9f369e5cdf2d4eaf2f3b86e8_speech-2026-12-12T16-29-47-662Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "66f413228fd9e287053e34c93bb3c15541e2f37fdc8cdbe814cd350b12c83c3f",
+  "seconds": 3.161
+ },
+ "k4": {
+  "text": "Hit like, and he gets an iron pickaxe.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bd6c7f104fc819bdaf3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/afada53fd9e252f49055abd982f24b36_speech-2026-12-11T06-44-37-628Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "272796b89b45925cc18dad2a3c62b83fffb9a9167d13ea57819be278efcdbb66",
+  "seconds": 2.821
+ },
+ "k6": {
+  "text": "Iron or better! Which ore next: coal or copper? Comment A or B!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d767f05241feac8d8af1a",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/29f1255406feb6b72655024f5e6fb3f9_speech-2026-12-12T16-29-50-649Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "efb3a32d6da93bc91b97947a2d1f3a7d43d886be77e169bb571f0fae567395c4",
+  "seconds": 5.93
+ },
+ "k5": {
+  "text": "Ow! ...Thanks.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c50165a820aeb7b6a0b8b",
+  "copy_from": "episodes/126_minecraft_leaves-apple/audio/voice/k5.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8eb4816c721ab1ecc893d6ec0a4c71e6f58c379eef3b08b498451e8a27cbee7e",
+  "seconds": 1.437
+ }
+}

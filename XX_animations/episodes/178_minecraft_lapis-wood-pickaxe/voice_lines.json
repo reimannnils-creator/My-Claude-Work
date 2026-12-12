@@ -1,0 +1,79 @@
+{
+ "k0": {
+  "text": "Lapis! Time to enchant!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d768163fb4ae4e02d3184",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/b4ef806c5c6c39da46e82d198ade3600_speech-2026-12-12T16-29-53-050Z.mp3",
+  "file": "audio/voice/k0.mp3",
+  "sha256": "afb449aad57634a1c768fe83fd64c709edc23487e94786a488c0e84a7fdf45a6",
+  "seconds": 1.489
+ },
+ "k1": {
+  "text": "He mines it with a wooden pickaxe. And mines. And mines.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d7677b0ecff66c5d50dba",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1ec400b5c51a80932663c67137fe5076_speech-2026-12-12T16-29-41-917Z.mp3",
+  "file": "audio/voice/k1.mp3",
+  "sha256": "f6c4e80ef03e61af49294cf0e2b0841ad3e407ec81648b724d5b63576957a247",
+  "seconds": 3.892
+ },
+ "k2": {
+  "text": "Where is my lapis?!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d7684c5e6a77329eb45c0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e37022c6363bb5ad1418fb80f5b2fb2a_speech-2026-12-12T16-29-55-203Z.mp3",
+  "file": "audio/voice/k2.mp3",
+  "sha256": "20fa86cc737b6e0e2568a6de1286e0d8da3ce23889fdac70b7191749f0b99e60",
+  "seconds": 1.515
+ },
+ "k3": {
+  "text": "Lapis needs a stone pickaxe. Wood drops nothing.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d768799c920d8195ca6e3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/92722169149f18666ea848587ce173af_speech-2026-12-12T16-29-58-354Z.mp3",
+  "file": "audio/voice/k3.mp3",
+  "sha256": "ddf1a25b00864f73ba4d1ab98480fbdd891ff84a7d054b0a606868e7cd992ff9",
+  "seconds": 3.161
+ },
+ "k4": {
+  "text": "Hit like, and he gets a stone pickaxe.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d768adf36cab6c87d6b9f",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3f60da3d40eb730c1d3633795b34cdc3_speech-2026-12-12T16-30-01-013Z.mp3",
+  "file": "audio/voice/k4.mp3",
+  "sha256": "01dff2fc6e489aabd7b78d5abe5b30b08d47f7ff3399c5d9b51b35545f9ee616",
+  "seconds": 2.534
+ },
+ "k6": {
+  "text": "Stone or better! Which ore next: iron or gold? Comment A or B!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d768d1de71b62b75c9394",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/34281f648c203abc4c0b69575d0be1b1_speech-2026-12-12T16-30-04-189Z.mp3",
+  "file": "audio/voice/k6.mp3",
+  "sha256": "3774d04e1923b26e6e3523f68564f674ba13f2114c8e3fee037e372b4121936c",
+  "seconds": 5.982
+ },
+ "k5": {
+  "text": "Ow! ...Thanks.",
+  "voice": "honey",
+  "speed": 1.0,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b0c50165a820aeb7b6a0b8b",
+  "copy_from": "episodes/126_minecraft_leaves-apple/audio/voice/k5.mp3",
+  "file": "audio/voice/k5.mp3",
+  "sha256": "8eb4816c721ab1ecc893d6ec0a4c71e6f58c379eef3b08b498451e8a27cbee7e",
+  "seconds": 1.437
+ }
+}

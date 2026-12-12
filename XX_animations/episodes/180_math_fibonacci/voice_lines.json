@@ -1,0 +1,57 @@
+{
+ "b0": {
+  "text": "Fibonacci: add the last two numbers.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76c0eda42143b3e493e4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/02722af4d52b94669acba5060bcd3c3c_speech-2026-12-12T16-30-55-017Z.mp3",
+  "file": "audio/voice/b0.mp3",
+  "sha256": "f066bcac88540aec82c570da705082b73e0e000b29d8945d34f6f819d616b324",
+  "seconds": 3.056
+ },
+ "b1": {
+  "text": "One plus one is two. One plus two is three.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76c375912f45b315e206",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/1b508068304b4e269078067fc1cc42b4_speech-2026-12-12T16-30-58-091Z.mp3",
+  "file": "audio/voice/b1.mp3",
+  "sha256": "12345322a1a9390b3ed932b5af730d125d06fbe4e44f81979cb6f56d44e6f20d",
+  "seconds": 3.84
+ },
+ "b2": {
+  "text": "Two plus three is five. Three plus five is eight.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76c6789f1bea04a6b4e3",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/62c0750a4f679e7d79b4258cf7a1b885_speech-2026-12-12T16-31-00-805Z.mp3",
+  "file": "audio/voice/b2.mp3",
+  "sha256": "42f2ff8e227f55c535d911f03750621fdefebf1dd5e9f82910c33887093abe87",
+  "seconds": 4.31
+ },
+ "b3": {
+  "text": "Then thirteen, twenty-one, thirty-four.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76c9db2d4411d4b1fe69",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d77693a1bd66252f0b77bcd9ad5e3afd_speech-2026-12-12T16-31-03-927Z.mp3",
+  "file": "audio/voice/b3.mp3",
+  "sha256": "91da81756d3b8a2774797591aca0e94f0e71c7d69e6d893c9d451c2956338864",
+  "seconds": 3.291
+ },
+ "b4": {
+  "text": "What comes after thirty-four? Comment your number!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1d76ccc4ac354fd35dcf85",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/045c0faf3e6f100afc548771c812be4a_speech-2026-12-12T16-31-07-148Z.mp3",
+  "file": "audio/voice/b4.mp3",
+  "sha256": "3e02e79f5a4e55d81b25dd2a81d01c2a7ec5ac7eb8fd069925ef123b170ed3b5",
+  "seconds": 3.239
+ }
+}
