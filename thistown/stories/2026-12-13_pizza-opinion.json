@@ -1,0 +1,227 @@
+{
+ "id": "2026-12-13_pizza-opinion",
+ "topic": "town-rule: pizza has opinions about toppings",
+ "title": "In This Town, Pizza Has Strong Opinions About Its Toppings",
+ "description": "In This Town, pizza has strong opinions about its toppings. I tried pineapple. Comment A (yes) or B (never)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 153,
+  "level": 0.23
+ },
+ "world": {
+  "location": "kitchen",
+  "time": "day",
+  "weather": "clear",
+  "seed": 163
+ },
+ "hook_text": "IN THIS TOWN...\nPIZZA HAS OPINIONS",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.2,
+    -3.4
+   ],
+   "yaw": 0.3
+  },
+  "chef": {
+   "preset": "chef",
+   "name": "chef",
+   "face": "neutral",
+   "at": [
+    2.8,
+    -3.4
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, pizza has strong opinions about its toppings.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I put pineapple on it. The pizza slid off the plate. Offended.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "chef"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "shrug",
+     "dur": 1.2
+    },
+    {
+     "who": "chef",
+     "at": 0.5,
+     "face": "shock"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "record_scratch",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "The chef gasped. The pizza said: I'm calling my mother.",
+   "shot": {
+    "cam": "close",
+    "on": "chef",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "chef",
+     "at": 0.4,
+     "face": "angry"
+    },
+    {
+     "who": "chef",
+     "at": 0.4,
+     "anim": "talk",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "gasp",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "I apologized. Added extra cheese. The pizza forgave me. Barely.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "chef"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "bow",
+     "dur": 1.2
+    },
+    {
+     "who": "chef",
+     "at": 0.6,
+     "face": "smile"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "Now we're friends. But he still hates olives. Very loudly.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "laugh",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.6
+    }
+   ]
+  },
+  {
+   "say": "Pineapple on pizza? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: yes   B: never"
+  }
+ ]
+}

@@ -1,0 +1,221 @@
+{
+ "id": "2026-12-13_phone-sleeps",
+ "topic": "town-rule: phones go to sleep at nine and cannot be woken",
+ "title": "In This Town, Every Phone Goes To Sleep At Nine And Nothing Can Wake It",
+ "description": "In This Town, every phone goes to sleep at nine. Mine fell asleep mid call. Comment A (phone) or B (book)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "lofi",
+  "seed": 150,
+  "level": 0.23
+ },
+ "world": {
+  "location": "bedroom",
+  "time": "night",
+  "weather": "clear",
+  "seed": 160
+ },
+ "hook_text": "IN THIS TOWN...\nPHONES NEED SLEEP",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "worried",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.2,
+    1.2
+   ],
+   "yaw": 0.3
+  },
+  "kid": {
+   "preset": "kid",
+   "name": "kid",
+   "face": "smirk",
+   "at": [
+    3,
+    1.2
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, every phone goes to sleep at nine. And nothing can wake it.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "phone",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "At eight fifty-nine I was in the middle of a very important game.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "kid"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "anim": "phone",
+     "dur": 1.6
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    }
+   ]
+  },
+  {
+   "say": "At nine, my phone yawned. Stretched. And said: goodnight.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "shock"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "anim": "scared",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "I shook it. I begged it. My little brother laughed.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "kid"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "kid",
+     "at": 0.3,
+     "anim": "laugh",
+     "dur": 1.4
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "face": "cry"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.5
+    }
+   ]
+  },
+  {
+   "say": "So I read a book. For the first time. It was actually good.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "smile"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "nod",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.6
+    }
+   ]
+  },
+  {
+   "say": "Phone or book tonight? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: phone   B: book"
+  }
+ ]
+}
