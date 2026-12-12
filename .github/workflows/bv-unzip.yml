@@ -2,7 +2,7 @@ name: bv-unzip
 on:
   push:
     branches: [claude/bettervok-v2]
-    paths: ['bv-art.zip']
+    paths: ['bv-art.zip', '.github/workflows/bv-unzip.yml']
 permissions:
   contents: write
 jobs:
@@ -11,10 +11,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          unzip -o bv-art.zip -d .
+          test -f bv-art.zip || exit 0
+          python3 - <<'PY'
+          import zipfile, os
+          z = zipfile.ZipFile('bv-art.zip')
+          for i in z.infolist():
+              if i.is_dir():
+                  continue
+              p = i.filename.replace('\', '/')
+              os.makedirs(os.path.dirname(p) or '.', exist_ok=True)
+              open(p, 'wb').write(z.read(i))
+          PY
           git rm -q bv-art.zip
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add -A
           git commit -m "better/vok: Maskottchen-Grafiken aus bettervok-v2.zip [skip ci]"
+          git pull --rebase -q
           git push
