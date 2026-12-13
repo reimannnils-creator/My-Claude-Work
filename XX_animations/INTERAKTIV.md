@@ -46,3 +46,12 @@ Bauteile: `pipeline/interkit.js` (Karten, Banner, Symbole). Alle Folgen tragen o
 | 156 Elytra-Special (Flug durch 5 Ringe) | Belohnung für 550 Abos | fertig, **gesperrt bis 550 Abos**; dann nächster freier 16:30-Slot |
 
 Alle Nummern 150-158 sind gebaut (Stand Mo 07.12.). Nummern ab 159 sind frei; neue Folgen der Kette beim Tageslauf bauen (Gewinner-Folge endet mit „Follow, and keep voting!“ oder einer neuen Abstimmung).
+
+## Zuschauer-Turm (Inhaber 13.12.): jeder dritte Short
+Regel: **Jeder dritte Short** (zwei von sechs pro Tag, bei den Slots 3 und 6) ist ein „Zuschauer-Turm“-Short.
+* **Kommentatoren als Figuren:** Die Kommentatoren des Tages (aus `daily.py report`, Namen ohne Spam/leere Kommentare) erscheinen als Figuren im Turm. Der Danke-Satz im Video: „Danke an @Name und 36 weitere“ (erste 3–5 Namen, Rest als Zahl).
+* **Aufruf zum Mitmachen im Video selbst:** „Folge und kommentiere, um im nächsten Mal erwähnt zu werden.“ (Kommentar + Abo/Like = Chance auf die Nennung.)
+* **Abo-Blöcke abbauen:** Pro neuem Abo des Tages wird im Video **ein Block abgebaut** (der Turm schrumpft/wird abgebaut, Zähler läuft mit Funken bei jedem Zehner). Die Zahl kommt aus dem Tageszuwachs (öffentliche Kanalseite, Messung morgens vor/nach dem Tag) und wird beim Rendern eingesetzt.
+* **Mehr Likes und Kommentare bringen mehr:** Likes und Kommentare des Tages lösen zusätzliche Effekte aus (pro 10 Likes ein Bonus-Block/Beacon-Funken, pro 5 Kommentare eine weitere Figur im Turm). Immer interaktiv: Ziel für den nächsten Tag nennen („Noch X Likes, dann …“).
+* **Daten und Ehrlichkeit:** Zuwachs pro Video nur geschätzt (nach Aufrufen verteilt), als „geschätzt“ kennzeichnen. Namen nur aus öffentlichen Kommentaren, keine privaten Daten, nichts Beleidigendes einblenden.
+* **Umsetzung:** Szenen-Vorlage mit Parametern (Abo-Zahl, Likes, Kommentare, Namensliste) in `pipeline/interkit.js`; pro Tag nur ein Render und wenige neue Stimmzeilen (Zahlen). Protokoll in `youtube/WEEK_LOG.md`.
