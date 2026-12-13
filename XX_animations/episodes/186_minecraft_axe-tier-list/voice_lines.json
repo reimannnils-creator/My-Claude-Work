@@ -1,0 +1,79 @@
+{
+ "f0": {
+  "text": "Ranking every axe, from S to F.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1eb719ae0e2a7a4a708b9d",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9612e59251ae9684127dc583cebbc8ab_speech-2026-12-13T15-17-44-639Z.mp3",
+  "file": "audio/voice/f0.mp3",
+  "sha256": "97dcac82ddf05c611a4ec399a46f910c885a888e8b81b068954eab0bb3a01ce4",
+  "seconds": 2.403
+ },
+ "f5": {
+  "text": "But I built a house with it!",
+  "voice": "honey",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1eb71c1d853e383a144e28",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/f8bbe671a1844350a40763f0eb22f468_speech-2026-12-13T15-17-47-297Z.mp3",
+  "file": "audio/voice/f5.mp3",
+  "sha256": "d3daa9d33064e13b207f35a70602848e58cabc4b68761cca3475a11b3c7148a9",
+  "seconds": 1.437
+ },
+ "f6": {
+  "text": "Agree? Hit like. Which axe is S for you? Comment it, and subscribe for the next ranking!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1eb71fcb1b43f9b5dc3643",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3eadcf62d045df67dea5954adbc4409a_speech-2026-12-13T15-17-50-377Z.mp3",
+  "file": "audio/voice/f6.mp3",
+  "sha256": "06d16bafcda82e4086d808b8f95e7d5b31b0a5d7ebafeae6061de4966512bd3c",
+  "seconds": 7.053
+ },
+ "f1": {
+  "text": "Netherite: the fastest and the toughest. S tier.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b0a2f9e3bdfbf36320550",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/c55b8f9d07564b38bd5ca160e0d502e7_speech-2026-12-10T20-23-10-064Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "6a704ca932a21470aee623e187f53c37b5b06c1e3dfe87ed1e7dce110ee5458e",
+  "seconds": 4.362
+ },
+ "f2": {
+  "text": "Diamond: fast and strong. A tier.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b0a33cff9f03eb7da16b9",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/894fb475c69c56891c838861f04d5fa0_speech-2026-12-10T20-23-14-760Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "d065463b487829a918c12018424df378a3860efad531fa48c3b39f8fce0de825",
+  "seconds": 3.709
+ },
+ "f3": {
+  "text": "Iron is B. Stone is C. Gold is D.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b0a369e565a044c51a8ab",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/3daaab7a7c0589d5592378f9a8a82ace_speech-2026-12-10T20-23-17-807Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "f5a5c70ddff20e8bb1b7cbd40fb217e9279449bf480c056a7db5558d0149d2f6",
+  "seconds": 3.997
+ },
+ "f4": {
+  "text": "Wood: it breaks almost instantly. F tier!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b0a3967196ada3c8f3b3b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/9f1d74b0692064d0025d6f77f8fb8229_speech-2026-12-10T20-23-20-591Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "9616e14708d045475bf5c16317ab90fdd95876ca8ba16dcb47d9bad9431bf050",
+  "seconds": 3.709
+ }
+}

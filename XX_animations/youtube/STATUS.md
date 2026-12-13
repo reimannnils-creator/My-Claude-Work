@@ -51,6 +51,12 @@ Gesamte Video-Liste (alle 122 Videos mit Aufrufen, Likes, Kommentaren, Abo-Verla
 | So 13.12. 17:30 | `180_math_fibonacci` |
 | So 13.12. 18:30 | `177_minecraft_emerald-wood-pickaxe` (POV) |
 | So 13.12. 19:30 | `178_minecraft_lapis-wood-pickaxe` (POV) |
+| Mo 14.12. 15:00 | `181_math_twelve-not-perfect` (Auflösung 171) |
+| Mo 14.12. 16:00 | `185_minecraft_myths-round-five` |
+| Mo 14.12. 16:30 | `184_minecraft_diamond-gold-pickaxe` (POV) |
+| Mo 14.12. 17:30 | `182_math_pizza-ten-cuts` (Auflösung 172) |
+| Mo 14.12. 18:30 | `183_minecraft_iron-wood-pickaxe` (POV) |
+| Mo 14.12. 19:30 | `186_minecraft_axe-tier-list` |
 
 (Das zweite Konto „ThisTown“ hat eigene geplante Posts in Zernio; sie gehören nicht zu diesem Kanal.)
 

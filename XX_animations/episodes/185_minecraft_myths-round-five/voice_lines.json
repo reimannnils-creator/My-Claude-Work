@@ -1,0 +1,68 @@
+{
+ "f0": {
+  "text": "Minecraft myths, round five. True or false?",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1eb705f44abc5de6de2fc4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/eac6736227d2308fb4b861bd9ce87574_speech-2026-12-13T15-17-24-146Z.mp3",
+  "file": "audio/voice/f0.mp3",
+  "sha256": "4d1e5339bd53422de2959c5af5f91310458642fbbc2412e3800950d33f3b7b31",
+  "seconds": 3.788
+ },
+ "f1": {
+  "text": "Dolphins can lead you to buried treasure. True!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1eb70717bd77bdc8508943",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/084f46372789c6ffd028405469a638c8_speech-2026-12-13T15-17-26-751Z.mp3",
+  "file": "audio/voice/f1.mp3",
+  "sha256": "a80e96d0ab1af8a512d2cff3a185c0d1c42f826f23d87dd6d1aa089450f1e3f9",
+  "seconds": 2.769
+ },
+ "f2": {
+  "text": "Zombies burn in daylight even in water. False! Water protects them.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1eb70bae81987a11974b32",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/39e7742b3a47245a94cb654f077b9f51_speech-2026-12-13T15-17-29-690Z.mp3",
+  "file": "audio/voice/f2.mp3",
+  "sha256": "199619413ba36a3220c3c185ddbb30fa06bee416e71454aed62a86fefd48d7f0",
+  "seconds": 5.277
+ },
+ "f3": {
+  "text": "You can tame a cat with raw cod. True!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1eb70d0b3bfa75c2160034",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d5763a701472431e72d28f2437394223_speech-2026-12-13T15-17-32-471Z.mp3",
+  "file": "audio/voice/f3.mp3",
+  "sha256": "31032bf8d83e16f8f6b53523ecf9cae0cd527bd86d0014c5155145c679fdbe71",
+  "seconds": 3.109
+ },
+ "f4": {
+  "text": "Iron golems attack creepers. False! They ignore them.",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1eb710cf35d3ec55842af0",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/33cfc23677c9e5c843b724ebf968c699_speech-2026-12-13T15-17-34-979Z.mp3",
+  "file": "audio/voice/f4.mp3",
+  "sha256": "46fab05f14fec02c6b20a9409445dccd789d5d9c20987b252f86877fff92b0a3",
+  "seconds": 3.944
+ },
+ "f5": {
+  "text": "How many did you get right? Comment your score!",
+  "voice": "spark",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1b9bc79b58351ca1cca28b",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/49d4924e3e7093a6c341150343513ec7_speech-2026-12-11T06-44-22-526Z.mp3",
+  "file": "audio/voice/f5.mp3",
+  "sha256": "d71e00c248764f3274c36c0b94c1e2cca7f9cf4fb5ee040f8b9eae09c258ce76",
+  "seconds": 2.769
+ }
+}

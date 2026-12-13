@@ -1,0 +1,57 @@
+{
+ "c0": {
+  "text": "You asked: how many pizza pieces with ten cuts?",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1eb6c2dd008404da2546e4",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/d958968f8a5ccb8637df8b35bc4eb403_speech-2026-12-13T15-16-17-546Z.mp3",
+  "file": "audio/voice/c0.mp3",
+  "sha256": "6c1ba72ac415249802443d8aad192fc49450ebdb2ccee11fe4b0a47e1c4e3408",
+  "seconds": 3.709
+ },
+ "c1": {
+  "text": "Use n times n plus one, divided by two, plus one.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1eb6c5350435b278812615",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e2e03a757811d4bb45d27517d8eaa811_speech-2026-12-13T15-16-20-736Z.mp3",
+  "file": "audio/voice/c1.mp3",
+  "sha256": "2fc82f0a78ed679bafda09070e362d778add64b7bbe15dab7cfe7a39d40d2003",
+  "seconds": 3.944
+ },
+ "c2": {
+  "text": "Ten times eleven is one hundred ten. Half of that is fifty-five. Plus one is fifty-six!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1eb6c93dd71e0bba8f104c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/4715629aee474b1970b577311faa1bf9_speech-2026-12-13T15-16-23-917Z.mp3",
+  "file": "audio/voice/c2.mp3",
+  "sha256": "7dc1dc2aad95dd39b4500da78b9e28aee4e9913a790f25bbc1d2ddfa510e80ed",
+  "seconds": 7.236
+ },
+ "c3": {
+  "text": "Ten cuts: fifty-six pieces.",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1eb6cd23c3308b52978a24",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/e6cf6efe97ca91428863a915c95ff777_speech-2026-12-13T15-16-27-780Z.mp3",
+  "file": "audio/voice/c3.mp3",
+  "sha256": "264a8e8e88dc05626f5370559b379a380d41c8cddc465f7cdee7410a3324b1e7",
+  "seconds": 2.508
+ },
+ "c4": {
+  "text": "How many pieces with twenty cuts? Comment your number!",
+  "voice": "storm",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file_id": "6b1eb6cf2c58dc498b6bfa0c",
+  "url": "https://media.base44.com/files/public/6ad20e20be345b1574802da0/caffe204f3b62ea36ae9e8910b9b5385_speech-2026-12-13T15-16-30-582Z.mp3",
+  "file": "audio/voice/c4.mp3",
+  "sha256": "19e7c7bbc27c6974780bae6fdfede13abef6ebcb9f67c57745099195ed1dda5b",
+  "seconds": 3.422
+ }
+}
