@@ -1,0 +1,232 @@
+{
+ "id": "2026-12-14_birthday-shadow-cake",
+ "topic": "town-rule: your shadow gets a slice of cake too",
+ "title": "In This Town, Your Shadow Gets A Slice Of Every Birthday Cake",
+ "description": "In This Town, your shadow gets a slice of every birthday cake. Mine is greedy. Comment A (chocolate) or B (vanilla)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 162,
+  "level": 0.23
+ },
+ "world": {
+  "location": "living_room",
+  "time": "day",
+  "weather": "clear",
+  "seed": 172
+ },
+ "hook_text": "IN THIS TOWN...\nSHADOWS WANT CAKE",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.6,
+    2.5
+   ],
+   "yaw": 0.3
+  },
+  "ben": {
+   "preset": "ben",
+   "name": "ben",
+   "face": "smirk",
+   "at": [
+    3,
+    2.5
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, your shadow gets a slice of every birthday cake.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "Ben cut the cake. One slice for me. One for my shadow.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.3,
+     "anim": "cheer",
+     "dur": 1.4
+    },
+    {
+     "who": "me",
+     "at": 0.4,
+     "anim": "cheer",
+     "dur": 1.4
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "My shadow ate his slice. Then mine. Then Ben's.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "shock"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "anim": "scared",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "pop",
+     "at": 0.6
+    },
+    {
+     "name": "bruh",
+     "at": 1.0
+    }
+   ]
+  },
+  {
+   "say": "Ben tried to hide the rest. The shadow found it. Instantly.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 11
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.3,
+     "anim": "cower",
+     "dur": 1.4
+    },
+    {
+     "who": "ben",
+     "at": 0.3,
+     "face": "worried"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "We ordered a second cake. Just for the shadow. Peace.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "thumbs",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ]
+  },
+  {
+   "say": "Chocolate or vanilla cake? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: chocolate   B: vanilla"
+  }
+ ]
+}
