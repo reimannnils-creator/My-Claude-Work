@@ -1,0 +1,19 @@
+{
+  "_hinweis": "Ferien- und schulfreie Tage für Hamburg. Quellen: Suchergebnisse zu hamburg.de (Schulferien 2026 und 2027), kalenderpedia.de, travelbook.de und news.de, Stand 16.12.2026. hamburg.de selbst war aus dieser Umgebung nicht erreichbar. Unsichere Einträge sind mit 'unsicher' markiert. Bitte bei Bedarf gegen die offizielle Seite der Behörde für Schule und Berufsbildung prüfen und hier korrigieren.",
+  "ferien": [
+    {"name": "Frühjahrsferien 2026", "von": "2026-03-02", "bis": "2026-03-13"},
+    {"name": "Pfingstferien 2026 (unsicher)", "von": "2026-05-11", "bis": "2026-05-15"},
+    {"name": "Sommerferien 2026", "von": "2026-07-09", "bis": "2026-08-19"},
+    {"name": "Herbstferien 2026", "von": "2026-10-19", "bis": "2026-10-30"},
+    {"name": "Weihnachtsferien 2026/27", "von": "2026-12-21", "bis": "2027-01-01"},
+    {"name": "Frühjahrsferien 2027", "von": "2027-03-01", "bis": "2027-03-12"},
+    {"name": "Maiferien 2027 (unsicher, Quellen widersprechen sich)", "von": "2027-05-07", "bis": "2027-05-15"},
+    {"name": "Sommerferien 2027", "von": "2027-07-01", "bis": "2027-08-11"},
+    {"name": "Herbstferien 2027", "von": "2027-10-11", "bis": "2027-10-22"},
+    {"name": "Weihnachtsferien 2027/28 (unsicher, nur eine Quelle)", "von": "2027-12-20", "bis": "2027-12-31"}
+  ],
+  "schulfreie_tage": [
+    {"name": "Halbjahrespause 2026 (Schule frei)", "datum": "2026-01-30"},
+    {"name": "Halbjahrespause 2027 (Schule frei)", "datum": "2027-01-29"}
+  ]
+}
