@@ -81,6 +81,17 @@ class SchultagTest(unittest.TestCase):
         self.assertFalse(soll_abgefragt_werden(t("2027-02-10T20:05"), KAL)[0])
 
 
+class RasterTest(unittest.TestCase):
+    def test_rundet_auf_naechste_marke(self):
+        from zeitfenster import auf_raster
+        self.assertEqual(auf_raster(t("2027-02-08T20:31:40")), t("2027-02-08T20:30"))
+        self.assertEqual(auf_raster(t("2027-02-08T08:02")), t("2027-02-08T08:00"))
+        self.assertEqual(auf_raster(t("2027-02-08T08:03")), t("2027-02-08T08:05"))
+        self.assertEqual(auf_raster(t("2027-02-08T07:01")), t("2027-02-08T07:00"))
+        self.assertEqual(auf_raster(t("2027-02-08T20:36")), t("2027-02-08T20:35"))
+        self.assertEqual(auf_raster(t("2027-02-08T13:56")), t("2027-02-08T14:00"))
+
+
 class FerienTest(unittest.TestCase):
     def test_weihnachtsferien_machen_aus_dem_werktag_einen_freien_tag(self):
         # 2026-12-22 ist ein Dienstag in den Weihnachtsferien

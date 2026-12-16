@@ -99,6 +99,21 @@ def tagesplan(tag: date, kalender: Kalender) -> Tagesplan:
     return Tagesplan("schule", "Schultag", SCHULTAG_FENSTER)
 
 
+def auf_raster(zeit: datetime) -> datetime:
+    """Rundet auf die nächste 5-Minuten-Marke (Sekunden fallen weg).
+
+    Geplante Läufe starten oft einige Minuten nach dem Termin. Die Rundung fängt
+    das ab, ohne die Fensterprüfung zu lockern.
+    """
+    basis = zeit.replace(second=0, microsecond=0)
+    rest = basis.minute % RASTER_MINUTEN
+    if rest == 0:
+        return basis
+    if rest * 2 >= RASTER_MINUTEN:
+        return basis + timedelta(minutes=RASTER_MINUTEN - rest)
+    return basis - timedelta(minutes=rest)
+
+
 def _hm(zeit: tuple[int, int]) -> str:
     return f"{zeit[0]:02d}:{zeit[1]:02d}"
 

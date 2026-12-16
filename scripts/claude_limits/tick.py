@@ -19,7 +19,7 @@ import sys
 from datetime import datetime
 
 from probe import ProbeFehler, fuehre_probe_aus
-from zeitfenster import BERLIN, Kalender, soll_abgefragt_werden
+from zeitfenster import BERLIN, Kalender, auf_raster, soll_abgefragt_werden
 
 
 def _dezimal(wert: float) -> str:
@@ -50,6 +50,9 @@ def main(argv: list[str] | None = None) -> int:
     if jetzt.tzinfo is None:
         jetzt = jetzt.replace(tzinfo=BERLIN)
     jetzt = jetzt.astimezone(BERLIN)
+    if not args.jetzt:
+        # Geplanter Lauf: auf die nächste 5-Minuten-Marke runden, Messzeit bleibt unten erhalten.
+        jetzt = auf_raster(jetzt)
     zeit = f"{jetzt:%Y-%m-%d %H:%M}"
 
     kalender = Kalender.laden()
