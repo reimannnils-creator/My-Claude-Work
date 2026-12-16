@@ -1,9 +1,9 @@
 {
-  "aktualisiert": "2026-12-16 19:55:17 CET",
+  "aktualisiert": "2026-12-16 20:00:17 CET",
   "hinweis": "Auslastung in Prozent. Reset in Hamburg-Zeit. Nur Zeitfenster werden gemessen.",
   "letzte_messung": {
-    "zeit": "2026-12-16 19:55",
-    "gemessen_um": "2026-12-16 19:55",
+    "zeit": "2026-12-16 20:00",
+    "gemessen_um": "2026-12-16 20:00",
     "grund": "Schultag Mittwoch, Fenster 12:00–20:00",
     "fuenf_prozent": 24.0,
     "fuenf_reset": "2026-12-16 23:00",
@@ -203,6 +203,15 @@
     {
       "zeit": "2026-12-16 19:55",
       "gemessen_um": "2026-12-16 19:55",
+      "grund": "Schultag Mittwoch, Fenster 12:00–20:00",
+      "fuenf_prozent": 24.0,
+      "fuenf_reset": "2026-12-16 23:00",
+      "woche_prozent": 32.0,
+      "woche_reset": "2026-12-21 18:00"
+    },
+    {
+      "zeit": "2026-12-16 20:00",
+      "gemessen_um": "2026-12-16 20:00",
       "grund": "Schultag Mittwoch, Fenster 12:00–20:00",
       "fuenf_prozent": 24.0,
       "fuenf_reset": "2026-12-16 23:00",
