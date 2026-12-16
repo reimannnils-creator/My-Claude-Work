@@ -1,0 +1,18 @@
+{
+ "z0": {
+  "text": "Even? Halve it. Odd? Triple it, plus one.",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/z0.mp3",
+  "seconds": 2.74
+ },
+ "z1": {
+  "text": "Start with seven. How many steps to reach one? Comment your number!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/z1.mp3",
+  "seconds": 3.44
+ }
+}

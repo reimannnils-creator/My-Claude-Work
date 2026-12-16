@@ -1,0 +1,26 @@
+{
+ "f0": {
+  "text": "Myths, round six. True or false?",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/f0.mp3",
+  "seconds": 2.229
+ },
+ "f1": {
+  "text": "Endermen are hurt by water. True!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/f1.mp3",
+  "seconds": 2.136
+ },
+ "f2": {
+  "text": "Bats can be tamed. False!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/f2.mp3",
+  "seconds": 1.672
+ }
+}
