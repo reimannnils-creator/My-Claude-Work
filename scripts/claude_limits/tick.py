@@ -67,13 +67,16 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"status": "FEHLER", "zeit": zeit, "grund": str(fehler)[:300]}, ensure_ascii=False))
         return 1
 
+    # "zeit" ist der Planzeitpunkt (Fenster-Prüfung), "gemessen_um" die tatsächliche Messzeit.
+    gemessen = datetime.now(BERLIN)
     ausgabe = {
         "status": "OK",
         "zeit": zeit,
+        "gemessen_um": f"{gemessen:%Y-%m-%d %H:%M}",
         "grund": grund,
         "5_stunden": limits["fuenf_stunden"],
         "woche": limits["woche"],
-        "memory_zeile": erinnerungszeile(jetzt, grund, limits),
+        "memory_zeile": erinnerungszeile(gemessen, grund, limits),
     }
     print(json.dumps(ausgabe, ensure_ascii=False))
     return 0
