@@ -89,7 +89,8 @@ class RasterTest(unittest.TestCase):
         self.assertEqual(auf_raster(t("2027-02-08T08:03")), t("2027-02-08T08:05"))
         self.assertEqual(auf_raster(t("2027-02-08T07:01")), t("2027-02-08T07:00"))
         self.assertEqual(auf_raster(t("2027-02-08T20:36")), t("2027-02-08T20:35"))
-        self.assertEqual(auf_raster(t("2027-02-08T13:56")), t("2027-02-08T14:00"))
+        self.assertEqual(auf_raster(t("2027-02-08T13:56")), t("2027-02-08T13:55"))
+        self.assertEqual(auf_raster(t("2027-02-08T13:58")), t("2027-02-08T14:00"))
 
 
 class FerienTest(unittest.TestCase):
