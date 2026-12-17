@@ -1,0 +1,26 @@
+{
+ "f0": {
+  "text": "Myths, round seven. True or false?",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/f0.mp3",
+  "seconds": 2.183
+ },
+ "f1": {
+  "text": "Iron golems drop poppies. True!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/f1.mp3",
+  "seconds": 2.136
+ },
+ "f2": {
+  "text": "Spiders are always hostile. False!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/f2.mp3",
+  "seconds": 2.09
+ }
+}

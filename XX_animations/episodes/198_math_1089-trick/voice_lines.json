@@ -1,0 +1,18 @@
+{
+ "h0": {
+  "text": "Pick a three-digit number. Reverse it and subtract. Reverse and add.",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/h0.mp3",
+  "seconds": 4.18
+ },
+ "h1": {
+  "text": "Always one thousand eighty-nine! Comment your number!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/h1.mp3",
+  "seconds": 2.926
+ }
+}

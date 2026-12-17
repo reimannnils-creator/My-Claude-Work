@@ -1,0 +1,58 @@
+{
+ "k0": {
+  "text": "Diamonds! I am rich!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k0.mp3",
+  "seconds": 1.486
+ },
+ "k1": {
+  "text": "He mines, and mines, and mines.",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k1.mp3",
+  "seconds": 1.81
+ },
+ "k2": {
+  "text": "Where are my diamonds?!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k2.mp3",
+  "seconds": 1.44
+ },
+ "k3": {
+  "text": "Diamond needs an iron pickaxe. Wood drops nothing.",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k3.mp3",
+  "seconds": 3.019
+ },
+ "k4": {
+  "text": "Hit like, and he gets an iron pickaxe.",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k4.mp3",
+  "seconds": 2.322
+ },
+ "k5": {
+  "text": "Ow! Thanks.",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k5.mp3",
+  "seconds": 1.07
+ },
+ "k6": {
+  "text": "Which ore next: gold or lapis? Comment A or B!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k6.mp3",
+  "seconds": 2.926
+ }
+}
