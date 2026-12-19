@@ -1,0 +1,2593 @@
+{
+ "generated": "2026-12-19T19:52:11.219Z",
+ "count": 50,
+ "models": [
+  {
+   "id": "google/gemma-3-1b-it",
+   "name": "Gemma 3 1B",
+   "vendor": "Google",
+   "origin": "USA",
+   "class": "kompakt",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "gemma",
+   "gated": "manual",
+   "source": {
+    "origin_repo": "https://huggingface.co/google/gemma-3-1b-it",
+    "download_repo": "https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF",
+    "last_modified": "2025-03-12T10:30:05.000Z",
+    "sha": "f9c28bcd85737ffc5aef028638d3341d49869c27"
+   },
+   "files": [
+    {
+     "path": "gemma-3-1b-it-Q4_K_M.gguf",
+     "size": 806058240,
+     "sha256": "8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135",
+     "oid_git": "8e4ef4c4400d282149c3baaad288021eb01121ed",
+     "url": "https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [
+    {
+     "path": "gemma-3-1b-it-Q8_0.gguf",
+     "size": 1069306368,
+     "sha256": "b205840c5dcef55078e37d344677869a714ffd42a4ae448c48dcfb52e4bb10d5",
+     "oid_git": "aa5c3df8778fe8f47a7623b3e9f6b27f6b382017",
+     "url": "https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q8_0.gguf"
+    }
+   ],
+   "size_bytes": 806058240,
+   "size_gb": 0.81,
+   "ram_gb": 2,
+   "vram_gb_full_offload": 1.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:31.333Z"
+  },
+  {
+   "id": "meta-llama/Llama-3.2-1B-Instruct",
+   "name": "Llama 3.2 1B Instruct",
+   "vendor": "Meta",
+   "origin": "USA",
+   "class": "kompakt",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "llama3.2",
+   "gated": "manual",
+   "source": {
+    "origin_repo": "https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct",
+    "download_repo": "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF",
+    "last_modified": "2024-10-08T14:00:29.000Z",
+    "sha": "067b946cf014b7c697f3654f621d577a3e3afd1c"
+   },
+   "files": [
+    {
+     "path": "Llama-3.2-1B-Instruct-Q4_K_M.gguf",
+     "size": 807694464,
+     "sha256": "6f85a640a97cf2bf5b8e764087b1e83da0fdb51d7c9fab7d0fece9385611df83",
+     "oid_git": "ca7732416a22ac248814aadae1fb22505e475a92",
+     "url": "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [
+    {
+     "path": "Llama-3.2-1B-Instruct-Q8_0.gguf",
+     "size": 1321083008,
+     "sha256": "432f310a77f4650a88d0fd59ecdd7cebed8d684bafea53cbff0473542964f0c3",
+     "oid_git": "f7635420e39fb1506598e68c2b60342588020f93",
+     "url": "https://huggingface.co/bartowski/Llama-3.2-1B-Instruct-GGUF/resolve/main/Llama-3.2-1B-Instruct-Q8_0.gguf"
+    }
+   ],
+   "size_bytes": 807694464,
+   "size_gb": 0.81,
+   "ram_gb": 2,
+   "vram_gb_full_offload": 1.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:32.328Z"
+  },
+  {
+   "id": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+   "name": "SmolLM2 1.7B Instruct",
+   "vendor": "Hugging Face",
+   "origin": "USA/Frankreich",
+   "class": "kompakt",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct",
+    "download_repo": "https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF",
+    "last_modified": "2024-11-05T14:19:42.000Z",
+    "sha": "2d4a76a30b4af41ecd395c35725ac11688d4cfe4"
+   },
+   "files": [
+    {
+     "path": "smollm2-1.7b-instruct-q4_k_m.gguf",
+     "size": 1055609536,
+     "sha256": "decd2598bc2c8ed08c19adc3c8fdd461ee19ed5708679d1c54ef54a5a30d4f33",
+     "oid_git": "aabb5a0820f6d3591cf42ba1732c43de785c9f82",
+     "url": "https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct-GGUF/resolve/main/smollm2-1.7b-instruct-q4_k_m.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 1055609536,
+   "size_gb": 1.06,
+   "ram_gb": 2,
+   "vram_gb_full_offload": 2,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:32.897Z"
+  },
+  {
+   "id": "LiquidAI/LFM2.5-1.2B-Instruct",
+   "name": "LFM2.5 1.2B Instruct",
+   "vendor": "Liquid AI",
+   "origin": "USA",
+   "class": "kompakt",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "other (lfm1.0)",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct",
+    "download_repo": "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-GGUF",
+    "last_modified": "2026-09-22T20:41:54.000Z",
+    "sha": "8ed288026e23958ad9dfa92d53ed773a8eee7125"
+   },
+   "files": [
+    {
+     "path": "LFM2.5-1.2B-Instruct-Q4_K_M.gguf",
+     "size": 730895168,
+     "sha256": "b1b3de114215d9507409a662a501a631095a479a419584e8a2ded6304b19b4f5",
+     "oid_git": "98e92dac403a4753fe75d30990cdea453d38273e",
+     "url": "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-GGUF/resolve/main/LFM2.5-1.2B-Instruct-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [
+    {
+     "path": "LFM2.5-1.2B-Instruct-Q8_0.gguf",
+     "size": 1246253888,
+     "sha256": "f6b981dcb86917fa463f78a362320bd5e2dc45445df147287eedb85e5a30d26a",
+     "oid_git": "f35eb989e16aeb44729ca2904e7e9f1a98bf26c4",
+     "url": "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-GGUF/resolve/main/LFM2.5-1.2B-Instruct-Q8_0.gguf"
+    }
+   ],
+   "size_bytes": 730895168,
+   "size_gb": 0.73,
+   "ram_gb": 1.5,
+   "vram_gb_full_offload": 1.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:33.875Z"
+  },
+  {
+   "id": "tiiuae/Falcon-H1-0.5B-Instruct",
+   "name": "Falcon-H1 0.5B Instruct",
+   "vendor": "TII",
+   "origin": "VAE",
+   "class": "kompakt",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "other (falcon-llm-license)",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/tiiuae/Falcon-H1-0.5B-Instruct",
+    "download_repo": "https://huggingface.co/tiiuae/Falcon-H1-0.5B-Instruct-GGUF",
+    "last_modified": "2025-07-31T04:07:47.000Z",
+    "sha": "9bf0c2d4391cf4850aa62bfee1d8fe71afba8be2"
+   },
+   "files": [
+    {
+     "path": "Falcon-H1-0.5B-Instruct-Q4_K_M.gguf",
+     "size": 314806560,
+     "sha256": "138a37a94b9e313af4e22d4af46b8119b76a31afdd61cabbeae7010ae45d2ac6",
+     "oid_git": "a3f9cede6e19164551c0d044007ed37eeecc7237",
+     "url": "https://huggingface.co/tiiuae/Falcon-H1-0.5B-Instruct-GGUF/resolve/main/Falcon-H1-0.5B-Instruct-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [
+    {
+     "path": "Falcon-H1-0.5B-Instruct-Q8_0.gguf",
+     "size": 556316832,
+     "sha256": "93f36c2423ea5481c00a7aa5711c25558740bb7319be187619b70ed122719290",
+     "oid_git": "893b18a3659a24e1c85743b9abfbe6fe11e58269",
+     "url": "https://huggingface.co/tiiuae/Falcon-H1-0.5B-Instruct-GGUF/resolve/main/Falcon-H1-0.5B-Instruct-Q8_0.gguf"
+    }
+   ],
+   "size_bytes": 314806560,
+   "size_gb": 0.31,
+   "ram_gb": 1,
+   "vram_gb_full_offload": 1,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:34.852Z"
+  },
+  {
+   "id": "allenai/OLMo-2-0425-1B-Instruct",
+   "name": "OLMo 2 1B Instruct",
+   "vendor": "Allen Institute for AI",
+   "origin": "USA",
+   "class": "kompakt",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/allenai/OLMo-2-0425-1B-Instruct",
+    "download_repo": "https://huggingface.co/allenai/OLMo-2-0425-1B-Instruct-GGUF",
+    "last_modified": "2025-05-01T19:31:21.000Z",
+    "sha": "62f8c199538474c3e33ed5d7e0580abd66686a27"
+   },
+   "files": [
+    {
+     "path": "OLMo-2-0425-1B-Instruct-Q4_K_M.gguf",
+     "size": 935515296,
+     "sha256": "abd8187934a438fbf7cfff0a1de5b9d2793ce913f158794df1951dcba6c93cc6",
+     "oid_git": "4b524a2c47b8b4218694e9f668a3582f81bb6ea7",
+     "url": "https://huggingface.co/allenai/OLMo-2-0425-1B-Instruct-GGUF/resolve/main/OLMo-2-0425-1B-Instruct-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [
+    {
+     "path": "OLMo-2-0425-1B-Instruct-Q8_0.gguf",
+     "size": 1581667488,
+     "sha256": "4a180742923d27d2434e53062b21f508257a5ee15abda398a3db13385e33d6e6",
+     "oid_git": "abd6b603ef3796147dc168ea1ac1f68c13cbb0f3",
+     "url": "https://huggingface.co/allenai/OLMo-2-0425-1B-Instruct-GGUF/resolve/main/OLMo-2-0425-1B-Instruct-Q8_0.gguf"
+    }
+   ],
+   "size_bytes": 935515296,
+   "size_gb": 0.94,
+   "ram_gb": 2,
+   "vram_gb_full_offload": 2,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:35.883Z"
+  },
+  {
+   "id": "google/gemma-4-E2B-it",
+   "name": "Gemma 4 E2B",
+   "vendor": "Google",
+   "origin": "USA",
+   "class": "kompakt",
+   "modalities": [
+    "text",
+    "bild-ein"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/google/gemma-4-E2B-it",
+    "download_repo": "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF",
+    "last_modified": "2026-11-12T09:56:59.000Z",
+    "sha": "2a8538c2e2d4687953a86c422c7c623cfd022880"
+   },
+   "files": [
+    {
+     "path": "gemma-4-E2B-it-Q8_0.gguf",
+     "size": 4967491520,
+     "sha256": "c36d5e6be0d91124d8b995f5ad4e1ab0d307f6d95cdd08308820350dbd96ad15",
+     "oid_git": "250bb35e2823370b5e969cab4e9295e5d9355131",
+     "url": "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q8_0.gguf"
+    }
+   ],
+   "projector": {
+    "path": "mmproj-gemma-4-E2B-it-Q8_0.gguf",
+    "size": 557368096,
+    "sha256": "042cc2561806cd3b5cb5efb25cab76911e3100c43cc09d854904f921924b1429",
+    "oid_git": "af8547ed2fa4640f3e81cdda25a9059700d3bbf4",
+    "url": "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/mmproj-gemma-4-E2B-it-Q8_0.gguf"
+   },
+   "variants": [],
+   "size_bytes": 5524859616,
+   "size_gb": 5.52,
+   "ram_gb": 7,
+   "vram_gb_full_offload": 7,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "mmproj-gemma-4-E2B-it-Q8_0.gguf",
+    "size": 557368096,
+    "sha256": "042cc2561806cd3b5cb5efb25cab76911e3100c43cc09d854904f921924b1429",
+    "oid_git": "af8547ed2fa4640f3e81cdda25a9059700d3bbf4",
+    "url": "https://huggingface.co/ggml-org/gemma-4-E2B-it-GGUF/resolve/main/mmproj-gemma-4-E2B-it-Q8_0.gguf"
+   },
+   "verified_at": "2026-12-19T19:51:36.861Z"
+  },
+  {
+   "id": "google/gemma-4-E4B-it",
+   "name": "Gemma 4 E4B",
+   "vendor": "Google",
+   "origin": "USA",
+   "class": "text",
+   "modalities": [
+    "text",
+    "bild-ein"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/google/gemma-4-E4B-it",
+    "download_repo": "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF",
+    "last_modified": "2026-11-12T09:57:12.000Z",
+    "sha": "8903cb408c7df39cde2ed15fac397e6d7be92951"
+   },
+   "files": [
+    {
+     "path": "gemma-4-E4B-it-Q8_0.gguf",
+     "size": 8031237344,
+     "sha256": "49008e7cc7edadf154c8748904a89ee86eb6905d220aac568f6b7b92ca6aa0c6",
+     "oid_git": "b6de2f58ab1e852687fc35924a6e408f504bc857",
+     "url": "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q8_0.gguf"
+    }
+   ],
+   "projector": {
+    "path": "mmproj-gemma-4-E4B-it-Q8_0.gguf",
+    "size": 559874848,
+    "sha256": "9257f21a0f5358204b4a612cff83fad2e56412f4f607f0049331ce60c0cf9d34",
+    "oid_git": "e8f309e8f7c84ffe57c38c6476e2db2fabeee1d3",
+    "url": "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/mmproj-gemma-4-E4B-it-Q8_0.gguf"
+   },
+   "variants": [],
+   "size_bytes": 8591112192,
+   "size_gb": 8.59,
+   "ram_gb": 10.5,
+   "vram_gb_full_offload": 10,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "mmproj-gemma-4-E4B-it-Q8_0.gguf",
+    "size": 559874848,
+    "sha256": "9257f21a0f5358204b4a612cff83fad2e56412f4f607f0049331ce60c0cf9d34",
+    "oid_git": "e8f309e8f7c84ffe57c38c6476e2db2fabeee1d3",
+    "url": "https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/mmproj-gemma-4-E4B-it-Q8_0.gguf"
+   },
+   "verified_at": "2026-12-19T19:51:37.842Z"
+  },
+  {
+   "id": "google/gemma-4-26B-A4B-it",
+   "name": "Gemma 4 26B A4B (MoE)",
+   "vendor": "Google",
+   "origin": "USA",
+   "class": "text",
+   "modalities": [
+    "text",
+    "bild-ein"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/google/gemma-4-26B-A4B-it",
+    "download_repo": "https://huggingface.co/ggml-org/gemma-4-26B-A4B-it-GGUF",
+    "last_modified": "2026-11-12T09:56:35.000Z",
+    "sha": "1ca99aae748b4b01f609fa51eb23682ee5f00b85"
+   },
+   "files": [
+    {
+     "path": "gemma-4-26B-A4B-it-Q8_0.gguf",
+     "size": 26859860992,
+     "sha256": "b5108fd13147d1c866bb595295bc9d56f5fe744d7209f18421031d0cc47009c6",
+     "oid_git": "5ee691d9fe86c222d853b23e1e1e45cbdfeb100d",
+     "url": "https://huggingface.co/ggml-org/gemma-4-26B-A4B-it-GGUF/resolve/main/gemma-4-26B-A4B-it-Q8_0.gguf"
+    }
+   ],
+   "projector": {
+    "path": "mmproj-gemma-4-26B-A4B-it-Q8_0.gguf",
+    "size": 806408320,
+    "sha256": "cc4e855736da450bf1e162d8cccfe0ad685727d0c9e04ef7dd8d884f3121039b",
+    "oid_git": "ec8671579d6ef9d818383e152b15c05f50340060",
+    "url": "https://huggingface.co/ggml-org/gemma-4-26B-A4B-it-GGUF/resolve/main/mmproj-gemma-4-26B-A4B-it-Q8_0.gguf"
+   },
+   "variants": [],
+   "size_bytes": 27666269312,
+   "size_gb": 27.67,
+   "ram_gb": 32.5,
+   "vram_gb_full_offload": 31,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "mmproj-gemma-4-26B-A4B-it-Q8_0.gguf",
+    "size": 806408320,
+    "sha256": "cc4e855736da450bf1e162d8cccfe0ad685727d0c9e04ef7dd8d884f3121039b",
+    "oid_git": "ec8671579d6ef9d818383e152b15c05f50340060",
+    "url": "https://huggingface.co/ggml-org/gemma-4-26B-A4B-it-GGUF/resolve/main/mmproj-gemma-4-26B-A4B-it-Q8_0.gguf"
+   },
+   "verified_at": "2026-12-19T19:51:38.842Z"
+  },
+  {
+   "id": "mistralai/Ministral-3-3B-Instruct-2512",
+   "name": "Ministral 3 3B",
+   "vendor": "Mistral AI",
+   "origin": "Frankreich",
+   "class": "text",
+   "modalities": [
+    "text",
+    "bild-ein"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512",
+    "download_repo": "https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512-GGUF",
+    "last_modified": "2026-01-15T11:18:21.000Z",
+    "sha": "eb599d408350ea2bb60452cb86be7c7b2fc28227"
+   },
+   "files": [
+    {
+     "path": "Ministral-3-3B-Instruct-2512-Q4_K_M.gguf",
+     "size": 2147023008,
+     "sha256": "9ed150d4367e68df0ac8e1540f6ddc65b42d0ee26378329d1ecbca60f93fc5f8",
+     "oid_git": "5a8937c59c397427feed258fc0a5092cb3ba7851",
+     "url": "https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512-GGUF/resolve/main/Ministral-3-3B-Instruct-2512-Q4_K_M.gguf"
+    }
+   ],
+   "projector": {
+    "path": "Ministral-3-3B-Instruct-2512-BF16-mmproj.gguf",
+    "size": 841501856,
+    "sha256": "70ca26e41ecea9da997e2887462ad68b848fbf64da011ff4107bbe7353519ee0",
+    "oid_git": "0cc0d3e1cd82bf39c11a83057d97c9ef84c78881",
+    "url": "https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512-GGUF/resolve/main/Ministral-3-3B-Instruct-2512-BF16-mmproj.gguf"
+   },
+   "variants": [
+    {
+     "path": "Ministral-3-3B-Instruct-2512-Q8_0.gguf",
+     "size": 3652204704,
+     "sha256": "8c2b72eb5861304fcfd5e82f1eddd6efa4115737f4239fd216a028a8852413ef",
+     "oid_git": "9951a9029c25fda09cc2569e59071caab3485889",
+     "url": "https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512-GGUF/resolve/main/Ministral-3-3B-Instruct-2512-Q8_0.gguf"
+    }
+   ],
+   "size_bytes": 2988524864,
+   "size_gb": 2.99,
+   "ram_gb": 4.5,
+   "vram_gb_full_offload": 4,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "Ministral-3-3B-Instruct-2512-BF16-mmproj.gguf",
+    "size": 841501856,
+    "sha256": "70ca26e41ecea9da997e2887462ad68b848fbf64da011ff4107bbe7353519ee0",
+    "oid_git": "0cc0d3e1cd82bf39c11a83057d97c9ef84c78881",
+    "url": "https://huggingface.co/mistralai/Ministral-3-3B-Instruct-2512-GGUF/resolve/main/Ministral-3-3B-Instruct-2512-BF16-mmproj.gguf"
+   },
+   "verified_at": "2026-12-19T19:51:40.258Z"
+  },
+  {
+   "id": "mistralai/Ministral-3-8B-Instruct-2512",
+   "name": "Ministral 3 8B",
+   "vendor": "Mistral AI",
+   "origin": "Frankreich",
+   "class": "text",
+   "modalities": [
+    "text",
+    "bild-ein"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512",
+    "download_repo": "https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF",
+    "last_modified": "2026-01-15T11:18:05.000Z",
+    "sha": "0102285ad796bd99af90f58de616092e5630e970"
+   },
+   "files": [
+    {
+     "path": "Ministral-3-8B-Instruct-2512-Q4_K_M.gguf",
+     "size": 5198911904,
+     "sha256": "33e7a72cf5e6e2cfc2f2847075acc013d68bba023e35310cef86b5cf8fdca761",
+     "oid_git": "b8447b18980c14c91fd24370039a68bb18d85cb0",
+     "url": "https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF/resolve/main/Ministral-3-8B-Instruct-2512-Q4_K_M.gguf"
+    }
+   ],
+   "projector": {
+    "path": "Ministral-3-8B-Instruct-2512-BF16-mmproj.gguf",
+    "size": 858283168,
+    "sha256": "e799380f596d152ff4026a72d409ecc89c96cd437676804bc3f2ab3bd6b486ec",
+    "oid_git": "07746c9944396886c52b7bab47bf928bbb090c95",
+    "url": "https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF/resolve/main/Ministral-3-8B-Instruct-2512-BF16-mmproj.gguf"
+   },
+   "variants": [
+    {
+     "path": "Ministral-3-8B-Instruct-2512-Q8_0.gguf",
+     "size": 9029392800,
+     "sha256": "bd0ca58473b64618df4d08c1410cc25c910ca84e647833ebaf099e0fc0523b45",
+     "oid_git": "107b2f12f11a3a4eebab4135de0e15940f8da3e0",
+     "url": "https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF/resolve/main/Ministral-3-8B-Instruct-2512-Q8_0.gguf"
+    }
+   ],
+   "size_bytes": 6057195072,
+   "size_gb": 6.06,
+   "ram_gb": 8,
+   "vram_gb_full_offload": 7.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "Ministral-3-8B-Instruct-2512-BF16-mmproj.gguf",
+    "size": 858283168,
+    "sha256": "e799380f596d152ff4026a72d409ecc89c96cd437676804bc3f2ab3bd6b486ec",
+    "oid_git": "07746c9944396886c52b7bab47bf928bbb090c95",
+    "url": "https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF/resolve/main/Ministral-3-8B-Instruct-2512-BF16-mmproj.gguf"
+   },
+   "verified_at": "2026-12-19T19:51:41.665Z"
+  },
+  {
+   "id": "mistralai/Ministral-3-14B-Instruct-2512",
+   "name": "Ministral 3 14B",
+   "vendor": "Mistral AI",
+   "origin": "Frankreich",
+   "class": "text",
+   "modalities": [
+    "text",
+    "bild-ein"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/mistralai/Ministral-3-14B-Instruct-2512",
+    "download_repo": "https://huggingface.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF",
+    "last_modified": "2026-01-15T11:17:42.000Z",
+    "sha": "74fac473c43357d7fb2671713608183cc72496d0"
+   },
+   "files": [
+    {
+     "path": "Ministral-3-14B-Instruct-2512-Q4_K_M.gguf",
+     "size": 8239593024,
+     "sha256": "824e0f3373e69b84f2cae46fdcb9bd1ebc6ab3bfc7acc125d818b7b8178cc613",
+     "oid_git": "740ca57f3c55cda98e2a383c73d957f53e976f90",
+     "url": "https://huggingface.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF/resolve/main/Ministral-3-14B-Instruct-2512-Q4_K_M.gguf"
+    }
+   ],
+   "projector": {
+    "path": "Ministral-3-14B-Instruct-2512-BF16-mmproj.gguf",
+    "size": 879258784,
+    "sha256": "ab7616148b7081030fd38e410c9213ce8346a8b0588291c8ca279058e78cfae7",
+    "oid_git": "d17cfa77b080079962aca6b630e1217df5239f9f",
+    "url": "https://huggingface.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF/resolve/main/Ministral-3-14B-Instruct-2512-BF16-mmproj.gguf"
+   },
+   "variants": [
+    {
+     "path": "Ministral-3-14B-Instruct-2512-Q8_0.gguf",
+     "size": 14359836224,
+     "sha256": "8122acc8df446039d41dd9650dabb024d3c6b8dae6eff336d28ac2bddd3bbc13",
+     "oid_git": "cab07084eb19a1b8c256da1a02abb32c5de380fb",
+     "url": "https://huggingface.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF/resolve/main/Ministral-3-14B-Instruct-2512-Q8_0.gguf"
+    }
+   ],
+   "size_bytes": 9118851808,
+   "size_gb": 9.12,
+   "ram_gb": 11.5,
+   "vram_gb_full_offload": 11,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "Ministral-3-14B-Instruct-2512-BF16-mmproj.gguf",
+    "size": 879258784,
+    "sha256": "ab7616148b7081030fd38e410c9213ce8346a8b0588291c8ca279058e78cfae7",
+    "oid_git": "d17cfa77b080079962aca6b630e1217df5239f9f",
+    "url": "https://huggingface.co/mistralai/Ministral-3-14B-Instruct-2512-GGUF/resolve/main/Ministral-3-14B-Instruct-2512-BF16-mmproj.gguf"
+   },
+   "verified_at": "2026-12-19T19:51:43.079Z"
+  },
+  {
+   "id": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
+   "name": "Mistral Small 3.2 24B",
+   "vendor": "Mistral AI",
+   "origin": "Frankreich",
+   "class": "text",
+   "modalities": [
+    "text",
+    "bild-ein"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/mistralai/Mistral-Small-3.2-24B-Instruct-2506",
+    "download_repo": "https://huggingface.co/bartowski/mistralai_Mistral-Small-3.2-24B-Instruct-2506-GGUF",
+    "last_modified": "2025-12-19T18:44:58.000Z",
+    "sha": "b3592d09be469bedab6be51f577824b3b6b76ba1"
+   },
+   "files": [
+    {
+     "path": "mistralai_Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf",
+     "size": 14333915264,
+     "sha256": "80f5bda68f156f12650ca03a0a2dbfae06a215ac41caa773b8631a479f82415e",
+     "oid_git": "cf680b5248a889b76906f490cc1ee235a14442bd",
+     "url": "https://huggingface.co/bartowski/mistralai_Mistral-Small-3.2-24B-Instruct-2506-GGUF/resolve/main/mistralai_Mistral-Small-3.2-24B-Instruct-2506-Q4_K_M.gguf"
+    }
+   ],
+   "projector": {
+    "path": "mmproj-mistralai_Mistral-Small-3.2-24B-Instruct-2506-f16.gguf",
+    "size": 878054144,
+    "sha256": "e41cc0321dbd0d7e42cdada75862a5ed0b221263313b0f1b55b0b696dfec8647",
+    "oid_git": "5aab7413a5df8a1b295f636a776ea0742c6cf7ef",
+    "url": "https://huggingface.co/bartowski/mistralai_Mistral-Small-3.2-24B-Instruct-2506-GGUF/resolve/main/mmproj-mistralai_Mistral-Small-3.2-24B-Instruct-2506-f16.gguf"
+   },
+   "variants": [],
+   "size_bytes": 15211969408,
+   "size_gb": 15.21,
+   "ram_gb": 18.5,
+   "vram_gb_full_offload": 17.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "mmproj-mistralai_Mistral-Small-3.2-24B-Instruct-2506-f16.gguf",
+    "size": 878054144,
+    "sha256": "e41cc0321dbd0d7e42cdada75862a5ed0b221263313b0f1b55b0b696dfec8647",
+    "oid_git": "5aab7413a5df8a1b295f636a776ea0742c6cf7ef",
+    "url": "https://huggingface.co/bartowski/mistralai_Mistral-Small-3.2-24B-Instruct-2506-GGUF/resolve/main/mmproj-mistralai_Mistral-Small-3.2-24B-Instruct-2506-f16.gguf"
+   },
+   "verified_at": "2026-12-19T19:51:44.055Z"
+  },
+  {
+   "id": "meta-llama/Llama-3.1-8B-Instruct",
+   "name": "Llama 3.1 8B Instruct",
+   "vendor": "Meta",
+   "origin": "USA",
+   "class": "text",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "llama3.1",
+   "gated": "manual",
+   "source": {
+    "origin_repo": "https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct",
+    "download_repo": "https://huggingface.co/unsloth/Llama-3.1-8B-Instruct-GGUF",
+    "last_modified": "2025-05-09T20:23:11.000Z",
+    "sha": "600b0020115fd6b17f0752848fe7b5a1be686bcd"
+   },
+   "files": [
+    {
+     "path": "Llama-3.1-8B-Instruct-Q4_K_M.gguf",
+     "size": 4920739200,
+     "sha256": "b3bdbf23b47d7e6bb791c99b206deb169cd5a96362a9e3399028df2faacdc506",
+     "oid_git": "3f29c86eaf6eb0a793e44f4123edf08485e19a0b",
+     "url": "https://huggingface.co/unsloth/Llama-3.1-8B-Instruct-GGUF/resolve/main/Llama-3.1-8B-Instruct-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 4920739200,
+   "size_gb": 4.92,
+   "ram_gb": 6.5,
+   "vram_gb_full_offload": 6,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:44.625Z"
+  },
+  {
+   "id": "microsoft/Phi-4-mini-instruct",
+   "name": "Phi-4 mini",
+   "vendor": "Microsoft",
+   "origin": "USA",
+   "class": "text",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "mit",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/microsoft/Phi-4-mini-instruct",
+    "download_repo": "https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF",
+    "last_modified": "2025-02-28T15:56:14.000Z",
+    "sha": "7ff82c2aaa4dde30121698a973765f39be5288c0"
+   },
+   "files": [
+    {
+     "path": "microsoft_Phi-4-mini-instruct-Q4_K_M.gguf",
+     "size": 2491874688,
+     "sha256": "01999f17c39cc3074afae5e9c539bc82d45f2dd7faa3917c66cbef76fce8c0c2",
+     "oid_git": "4620e1647f692a2dc7136004a0cf1dee7c269e63",
+     "url": "https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF/resolve/main/microsoft_Phi-4-mini-instruct-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [
+    {
+     "path": "microsoft_Phi-4-mini-instruct-Q8_0.gguf",
+     "size": 4084611456,
+     "sha256": "a12f242c4ee379b9da91673e5d78b30bfacfe4fd86a0b2259d2ecad5d93cb6c7",
+     "oid_git": "75784b89113a8c0219261d29db460d936fd073eb",
+     "url": "https://huggingface.co/bartowski/microsoft_Phi-4-mini-instruct-GGUF/resolve/main/microsoft_Phi-4-mini-instruct-Q8_0.gguf"
+    }
+   ],
+   "size_bytes": 2491874688,
+   "size_gb": 2.49,
+   "ram_gb": 3.5,
+   "vram_gb_full_offload": 3.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:45.609Z"
+  },
+  {
+   "id": "microsoft/phi-4",
+   "name": "Phi-4 14B",
+   "vendor": "Microsoft",
+   "origin": "USA",
+   "class": "text",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "mit",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/microsoft/phi-4",
+    "download_repo": "https://huggingface.co/microsoft/phi-4-GGUF",
+    "last_modified": "2025-11-24T16:58:52.000Z",
+    "sha": "6edc2ef6664b739a8e11e62f2672ff6afe0c15ac"
+   },
+   "files": [
+    {
+     "path": "phi-4-Q8_0.gguf",
+     "size": 15580500160,
+     "sha256": "f68df5d3a22a01ea9ec547741f42ee7fedbf949bf42ef526fb1944fa0cfaa110",
+     "oid_git": "0ea6fd7344842d4f2a8f86dc66ac5a62eadea580",
+     "url": "https://huggingface.co/microsoft/phi-4-GGUF/resolve/main/phi-4-Q8_0.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 15580500160,
+   "size_gb": 15.58,
+   "ram_gb": 19,
+   "vram_gb_full_offload": 18,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:46.291Z"
+  },
+  {
+   "id": "ibm-granite/granite-4.2-3b",
+   "name": "Granite 4.2 3B",
+   "vendor": "IBM",
+   "origin": "USA",
+   "class": "text",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/ibm-granite/granite-4.2-3b",
+    "download_repo": "https://huggingface.co/ibm-granite/granite-4.2-3b-GGUF",
+    "last_modified": "2026-09-02T22:06:48.000Z",
+    "sha": "c40945d71cd90f249a56985e8155551a9188dc30"
+   },
+   "files": [
+    {
+     "path": "granite-4.2-3b-Q4_K_M.gguf",
+     "size": 2244011552,
+     "sha256": "e0406663965846ae22a403456eb826ccce5f450840491f71952f18a7cb78e7d5",
+     "oid_git": "76152e8b5ee8e6e8c67a1bfa17648c540c473418",
+     "url": "https://huggingface.co/ibm-granite/granite-4.2-3b-GGUF/resolve/main/granite-4.2-3b-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [
+    {
+     "path": "granite-4.2-3b-Q8_0.gguf",
+     "size": 3892651552,
+     "sha256": "fbe986738041418e26de9e123ba740cb654931f85bf572a71bd01f9e6b85e53d",
+     "oid_git": "0c8a706fd3fc28f5e17149fbec941da87a30dc1b",
+     "url": "https://huggingface.co/ibm-granite/granite-4.2-3b-GGUF/resolve/main/granite-4.2-3b-Q8_0.gguf"
+    }
+   ],
+   "size_bytes": 2244011552,
+   "size_gb": 2.24,
+   "ram_gb": 3.5,
+   "vram_gb_full_offload": 3,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:47.282Z"
+  },
+  {
+   "id": "ibm-granite/granite-4.2-8b",
+   "name": "Granite 4.2 8B",
+   "vendor": "IBM",
+   "origin": "USA",
+   "class": "text",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/ibm-granite/granite-4.2-8b",
+    "download_repo": "https://huggingface.co/ibm-granite/granite-4.2-8b-GGUF",
+    "last_modified": "2026-11-30T21:16:14.000Z",
+    "sha": "40810e10af3567962da08f06a982d795f4238bd5"
+   },
+   "files": [
+    {
+     "path": "granite-4.2-8b-Q4_K_M.gguf",
+     "size": 5347917952,
+     "sha256": "16a9369d0805f80b7377d25d87f937a90c05dc04ad79173a52001e42c9aab311",
+     "oid_git": "a3b47fa1287f5574d2948bda4020c211518f3acd",
+     "url": "https://huggingface.co/ibm-granite/granite-4.2-8b-GGUF/resolve/main/granite-4.2-8b-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [
+    {
+     "path": "granite-4.2-8b-Q8_0.gguf",
+     "size": 9345613952,
+     "sha256": "fb66ad5750680c77c76b9dc095961375f14fc88ba15fd5fc084ef6e6701bad77",
+     "oid_git": "19511a5cf104919e15553c7bdd2a52e6fa287c3a",
+     "url": "https://huggingface.co/ibm-granite/granite-4.2-8b-GGUF/resolve/main/granite-4.2-8b-Q8_0.gguf"
+    }
+   ],
+   "size_bytes": 5347917952,
+   "size_gb": 5.35,
+   "ram_gb": 7,
+   "vram_gb_full_offload": 6.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:48.261Z"
+  },
+  {
+   "id": "allenai/Olmo-3-7B-Instruct",
+   "name": "Olmo 3 7B Instruct",
+   "vendor": "Allen Institute for AI",
+   "origin": "USA",
+   "class": "text",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/allenai/Olmo-3-7B-Instruct",
+    "download_repo": "https://huggingface.co/bartowski/allenai_Olmo-3-7B-Instruct-GGUF",
+    "last_modified": "2025-11-21T15:48:21.000Z",
+    "sha": "0d00999146ae9606a15cf049858a2ccf46fe0706"
+   },
+   "files": [
+    {
+     "path": "allenai_Olmo-3-7B-Instruct-Q4_K_M.gguf",
+     "size": 4471601792,
+     "sha256": "f20a42d5d72d467c11aebd2de940389c4ad9511febf14957dbcfd3789bedf3bf",
+     "oid_git": "e1777f27ae644a0965263cabcc63a33b888baaa0",
+     "url": "https://huggingface.co/bartowski/allenai_Olmo-3-7B-Instruct-GGUF/resolve/main/allenai_Olmo-3-7B-Instruct-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 4471601792,
+   "size_gb": 4.47,
+   "ram_gb": 6,
+   "vram_gb_full_offload": 5.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:48.828Z"
+  },
+  {
+   "id": "HuggingFaceTB/SmolLM3-3B",
+   "name": "SmolLM3 3B",
+   "vendor": "Hugging Face",
+   "origin": "USA/Frankreich",
+   "class": "text",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/HuggingFaceTB/SmolLM3-3B",
+    "download_repo": "https://huggingface.co/ggml-org/SmolLM3-3B-GGUF",
+    "last_modified": "2025-07-08T23:36:47.000Z",
+    "sha": "4965cb60b150737b68a0408c36aeefb65078f894"
+   },
+   "files": [
+    {
+     "path": "SmolLM3-Q4_K_M.gguf",
+     "size": 1915305312,
+     "sha256": "8334b850b7bd46238c16b0c550df2138f0889bf433809008cc17a8b05761863e",
+     "oid_git": "b2767aa0a163fee52c40f6e763d3ec55c71d17df",
+     "url": "https://huggingface.co/ggml-org/SmolLM3-3B-GGUF/resolve/main/SmolLM3-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [
+    {
+     "path": "SmolLM3-Q8_0.gguf",
+     "size": 3275574624,
+     "sha256": "8aa8cc74656137174a1988d993b00828e65a86fd68773412b632a75aa1373248",
+     "oid_git": "2974b5471336895584cbdaf6c34bbd32069f8149",
+     "url": "https://huggingface.co/ggml-org/SmolLM3-3B-GGUF/resolve/main/SmolLM3-Q8_0.gguf"
+    }
+   ],
+   "size_bytes": 1915305312,
+   "size_gb": 1.92,
+   "ram_gb": 3,
+   "vram_gb_full_offload": 3,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:49.853Z"
+  },
+  {
+   "id": "openai/gpt-oss-20b",
+   "name": "gpt-oss 20B",
+   "vendor": "OpenAI",
+   "origin": "USA",
+   "class": "text",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/openai/gpt-oss-20b",
+    "download_repo": "https://huggingface.co/ggml-org/gpt-oss-20b-GGUF",
+    "last_modified": "2026-11-12T09:57:40.000Z",
+    "sha": "41e8a94d15d62070b36cf4553a0250717ecf46b8"
+   },
+   "files": [
+    {
+     "path": "gpt-oss-20b-MXFP4.gguf",
+     "size": 12109566624,
+     "sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901",
+     "oid_git": "deda3c25c5da45a23db1c5d52a49e6c509da659b",
+     "url": "https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/resolve/main/gpt-oss-20b-MXFP4.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 12109566624,
+   "size_gb": 12.11,
+   "ram_gb": 15,
+   "vram_gb_full_offload": 14,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:50.415Z"
+  },
+  {
+   "id": "nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+   "name": "Nemotron Nano 9B v2",
+   "vendor": "NVIDIA",
+   "origin": "USA",
+   "class": "text",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "other (nvidia-open-model-license)",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/nvidia/NVIDIA-Nemotron-Nano-9B-v2",
+    "download_repo": "https://huggingface.co/bartowski/nvidia_NVIDIA-Nemotron-Nano-9B-v2-GGUF",
+    "last_modified": "2025-08-29T14:53:51.000Z",
+    "sha": "b2daccafb3d123ea94653720a0db1f5db9c698ff"
+   },
+   "files": [
+    {
+     "path": "nvidia_NVIDIA-Nemotron-Nano-9B-v2-Q4_K_M.gguf",
+     "size": 6525629280,
+     "sha256": "be84528231457f766a35612386e2638d9af10beb10a9d8d23f0cc73c20818da7",
+     "oid_git": "5684354a1c2f162dac6a27f8402dd0a93cfd4c1a",
+     "url": "https://huggingface.co/bartowski/nvidia_NVIDIA-Nemotron-Nano-9B-v2-GGUF/resolve/main/nvidia_NVIDIA-Nemotron-Nano-9B-v2-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 6525629280,
+   "size_gb": 6.53,
+   "ram_gb": 8.5,
+   "vram_gb_full_offload": 8,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:51.034Z"
+  },
+  {
+   "id": "utter-project/EuroLLM-22B-Instruct-2512",
+   "name": "EuroLLM 22B Instruct",
+   "vendor": "UTTER-Konsortium",
+   "origin": "EU",
+   "class": "text",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": "auto",
+   "source": {
+    "origin_repo": "https://huggingface.co/utter-project/EuroLLM-22B-Instruct-2512",
+    "download_repo": "https://huggingface.co/bartowski/utter-project_EuroLLM-22B-Instruct-2512-GGUF",
+    "last_modified": "2025-12-16T03:20:24.000Z",
+    "sha": "1dbd312ffa10e83e5faa855e3727cbf4abc45f08"
+   },
+   "files": [
+    {
+     "path": "utter-project_EuroLLM-22B-Instruct-2512-Q4_K_M.gguf",
+     "size": 13658576160,
+     "sha256": "2a222374c4adacd55b55795e2f9dca42a2f100d5a2d5858442f928c4c8bdf5e7",
+     "oid_git": "ce2e62e0515cbad62e0946b67e7bc7dc4b689a5b",
+     "url": "https://huggingface.co/bartowski/utter-project_EuroLLM-22B-Instruct-2512-GGUF/resolve/main/utter-project_EuroLLM-22B-Instruct-2512-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 13658576160,
+   "size_gb": 13.66,
+   "ram_gb": 16.5,
+   "vram_gb_full_offload": 16,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:51.598Z"
+  },
+  {
+   "id": "mistralai/Devstral-Small-2-24B-Instruct-2512",
+   "name": "Devstral Small 2 24B",
+   "vendor": "Mistral AI",
+   "origin": "Frankreich",
+   "class": "coding",
+   "modalities": [
+    "text",
+    "code",
+    "bild-ein"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/mistralai/Devstral-Small-2-24B-Instruct-2512",
+    "download_repo": "https://huggingface.co/ggml-org/Devstral-Small-2-24B-Instruct-2512-GGUF",
+    "last_modified": "2025-12-18T15:46:07.000Z",
+    "sha": "f7fe27c29bbd52ba0073ccbfe7beefd4de35dd6d"
+   },
+   "files": [
+    {
+     "path": "Devstral-Small-2-24B-Instruct-2512-Q8_0.gguf",
+     "size": 25055308352,
+     "sha256": "3c191981f6d5f1273f98ed716ae4478c054ac99de3e218a9ad3117cd41f50759",
+     "oid_git": "6338d588e9e0a7cd86395fb5b5672e4467ad11e2",
+     "url": "https://huggingface.co/ggml-org/Devstral-Small-2-24B-Instruct-2512-GGUF/resolve/main/Devstral-Small-2-24B-Instruct-2512-Q8_0.gguf"
+    }
+   ],
+   "projector": {
+    "path": "mmproj-Devstral-Small-2-24B-Instruct-2512-F16.gguf",
+    "size": 878053888,
+    "sha256": "28e03dd787c1716748e4288c5bd45dbe2e87eca62222b9918fa882f9c9b610f2",
+    "oid_git": "343371d223c8c8fb90308439aee78fdee53486c7",
+    "url": "https://huggingface.co/ggml-org/Devstral-Small-2-24B-Instruct-2512-GGUF/resolve/main/mmproj-Devstral-Small-2-24B-Instruct-2512-F16.gguf"
+   },
+   "variants": [],
+   "size_bytes": 25933362240,
+   "size_gb": 25.93,
+   "ram_gb": 30.5,
+   "vram_gb_full_offload": 29.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "mmproj-Devstral-Small-2-24B-Instruct-2512-F16.gguf",
+    "size": 878053888,
+    "sha256": "28e03dd787c1716748e4288c5bd45dbe2e87eca62222b9918fa882f9c9b610f2",
+    "oid_git": "343371d223c8c8fb90308439aee78fdee53486c7",
+    "url": "https://huggingface.co/ggml-org/Devstral-Small-2-24B-Instruct-2512-GGUF/resolve/main/mmproj-Devstral-Small-2-24B-Instruct-2512-F16.gguf"
+   },
+   "verified_at": "2026-12-19T19:51:52.592Z"
+  },
+  {
+   "id": "mistralai/Codestral-22B-v0.1",
+   "name": "Codestral 22B v0.1",
+   "vendor": "Mistral AI",
+   "origin": "Frankreich",
+   "class": "coding",
+   "modalities": [
+    "text",
+    "code"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "other (mnpl)",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/mistralai/Codestral-22B-v0.1",
+    "download_repo": "https://huggingface.co/bartowski/Codestral-22B-v0.1-GGUF",
+    "last_modified": "2024-06-05T17:00:40.000Z",
+    "sha": "0e6abe14d6aeaf2c99d5dc9973205e8e38692d90"
+   },
+   "files": [
+    {
+     "path": "Codestral-22B-v0.1-Q4_K_M.gguf",
+     "size": 13341237600,
+     "sha256": "003e48ed892850b80994fcddca2bd6b833b092a4ef2db2853c33a3144245e06c",
+     "oid_git": "c047f95f997dd4ff45c7d3d17a49cd3e6342badb",
+     "url": "https://huggingface.co/bartowski/Codestral-22B-v0.1-GGUF/resolve/main/Codestral-22B-v0.1-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 13341237600,
+   "size_gb": 13.34,
+   "ram_gb": 16,
+   "vram_gb_full_offload": 15.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "Mistral Non-Production License: nur nicht-kommerzielle Nutzung.",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:53.147Z"
+  },
+  {
+   "id": "bigcode/starcoder2-15b-instruct-v0.1",
+   "name": "StarCoder2 15B Instruct",
+   "vendor": "BigCode (Hugging Face, ServiceNow)",
+   "origin": "International",
+   "class": "coding",
+   "modalities": [
+    "text",
+    "code"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "bigcode-openrail-m",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/bigcode/starcoder2-15b-instruct-v0.1",
+    "download_repo": "https://huggingface.co/bartowski/starcoder2-15b-instruct-v0.1-GGUF",
+    "last_modified": "2024-04-30T13:58:00.000Z",
+    "sha": "fe29b6f9fb6016d1b761a60a068c7206a90936ad"
+   },
+   "files": [
+    {
+     "path": "starcoder2-15b-instruct-v0.1-Q4_K_M.gguf",
+     "size": 9860188864,
+     "sha256": "4b8601ea66f93794d70ae54329508d4a7dc6ea83165ca54f99a159fb7a755d0b",
+     "oid_git": "1303c6412203dd53e3455fc6dfe9d55203acaef3",
+     "url": "https://huggingface.co/bartowski/starcoder2-15b-instruct-v0.1-GGUF/resolve/main/starcoder2-15b-instruct-v0.1-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 9860188864,
+   "size_gb": 9.86,
+   "ram_gb": 12,
+   "vram_gb_full_offload": 11.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:53.706Z"
+  },
+  {
+   "id": "HuggingFaceTB/SmolVLM-256M-Instruct",
+   "name": "SmolVLM 256M",
+   "vendor": "Hugging Face",
+   "origin": "USA/Frankreich",
+   "class": "vision",
+   "modalities": [
+    "text",
+    "bild-ein"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct",
+    "download_repo": "https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF",
+    "last_modified": "2025-04-30T11:11:37.000Z",
+    "sha": "b9e4379657e1450d04d02eec8e345667265b0a00"
+   },
+   "files": [
+    {
+     "path": "SmolVLM-256M-Instruct-Q8_0.gguf",
+     "size": 175054528,
+     "sha256": "2a31195d3769c0b0fd0a4906201666108834848db768af11de1d2cef7cd35e65",
+     "oid_git": "20da2c71b3530f722f1fc3397d4721a6b57d094e",
+     "url": "https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/main/SmolVLM-256M-Instruct-Q8_0.gguf"
+    }
+   ],
+   "projector": {
+    "path": "mmproj-SmolVLM-256M-Instruct-Q8_0.gguf",
+    "size": 103769856,
+    "sha256": "7e943f7c53f0382a6fc41b6ee0c2def63ba4fded9ab8ed039cc9e2ab905e0edd",
+    "oid_git": "caa4abb681a656ec021af443353b149ef9018a15",
+    "url": "https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/main/mmproj-SmolVLM-256M-Instruct-Q8_0.gguf"
+   },
+   "variants": [],
+   "size_bytes": 278824384,
+   "size_gb": 0.28,
+   "ram_gb": 1,
+   "vram_gb_full_offload": 1,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "mmproj-SmolVLM-256M-Instruct-Q8_0.gguf",
+    "size": 103769856,
+    "sha256": "7e943f7c53f0382a6fc41b6ee0c2def63ba4fded9ab8ed039cc9e2ab905e0edd",
+    "oid_git": "caa4abb681a656ec021af443353b149ef9018a15",
+    "url": "https://huggingface.co/ggml-org/SmolVLM-256M-Instruct-GGUF/resolve/main/mmproj-SmolVLM-256M-Instruct-Q8_0.gguf"
+   },
+   "verified_at": "2026-12-19T19:51:54.763Z"
+  },
+  {
+   "id": "HuggingFaceTB/SmolVLM-500M-Instruct",
+   "name": "SmolVLM 500M",
+   "vendor": "Hugging Face",
+   "origin": "USA/Frankreich",
+   "class": "vision",
+   "modalities": [
+    "text",
+    "bild-ein"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/HuggingFaceTB/SmolVLM-500M-Instruct",
+    "download_repo": "https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF",
+    "last_modified": "2025-04-30T11:12:14.000Z",
+    "sha": "72e986006ef53e37cdd3f6d4241c90b0f01df376"
+   },
+   "files": [
+    {
+     "path": "SmolVLM-500M-Instruct-Q8_0.gguf",
+     "size": 436806912,
+     "sha256": "9d4612de6a42214499e301494a3ecc2be0abdd9de44e663bda63f1152fad1bf4",
+     "oid_git": "f814739f69ae00aca65bdf5765e63d30b984b214",
+     "url": "https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/SmolVLM-500M-Instruct-Q8_0.gguf"
+    }
+   ],
+   "projector": {
+    "path": "mmproj-SmolVLM-500M-Instruct-Q8_0.gguf",
+    "size": 108783360,
+    "sha256": "d1eb8b6b23979205fdf63703ed10f788131a3f812c7b1f72e0119d5d81295150",
+    "oid_git": "3ababd5a5025957b891acf046b1ce6d4c9d1f3a4",
+    "url": "https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/mmproj-SmolVLM-500M-Instruct-Q8_0.gguf"
+   },
+   "variants": [],
+   "size_bytes": 545590272,
+   "size_gb": 0.55,
+   "ram_gb": 1.5,
+   "vram_gb_full_offload": 1.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "mmproj-SmolVLM-500M-Instruct-Q8_0.gguf",
+    "size": 108783360,
+    "sha256": "d1eb8b6b23979205fdf63703ed10f788131a3f812c7b1f72e0119d5d81295150",
+    "oid_git": "3ababd5a5025957b891acf046b1ce6d4c9d1f3a4",
+    "url": "https://huggingface.co/ggml-org/SmolVLM-500M-Instruct-GGUF/resolve/main/mmproj-SmolVLM-500M-Instruct-Q8_0.gguf"
+   },
+   "verified_at": "2026-12-19T19:51:55.742Z"
+  },
+  {
+   "id": "HuggingFaceTB/SmolVLM2-2.2B-Instruct",
+   "name": "SmolVLM2 2.2B (Bild und Video)",
+   "vendor": "Hugging Face",
+   "origin": "USA/Frankreich",
+   "class": "vision",
+   "modalities": [
+    "text",
+    "bild-ein",
+    "video-ein"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/HuggingFaceTB/SmolVLM2-2.2B-Instruct",
+    "download_repo": "https://huggingface.co/ggml-org/SmolVLM2-2.2B-Instruct-GGUF",
+    "last_modified": "2025-04-30T11:14:04.000Z",
+    "sha": "1bc3c9f74ceafd4c8d4411cc9cf188bba3798f91"
+   },
+   "files": [
+    {
+     "path": "SmolVLM2-2.2B-Instruct-Q4_K_M.gguf",
+     "size": 1112602656,
+     "sha256": "0cf76814555b8665149075b74ab6b5c1d428ea1d3d01c1918c12012e8d7c9f58",
+     "oid_git": "ee2bc4a423a58358f5586012a952ff691e658704",
+     "url": "https://huggingface.co/ggml-org/SmolVLM2-2.2B-Instruct-GGUF/resolve/main/SmolVLM2-2.2B-Instruct-Q4_K_M.gguf"
+    }
+   ],
+   "projector": {
+    "path": "mmproj-SmolVLM2-2.2B-Instruct-Q8_0.gguf",
+    "size": 592523200,
+    "sha256": "ae07ea1facd07dd3230c4483b63e8cda96c6944ad2481f33d531f79e892dd024",
+    "oid_git": "dc5a0b107ef82a4672a0f702073845c997605677",
+    "url": "https://huggingface.co/ggml-org/SmolVLM2-2.2B-Instruct-GGUF/resolve/main/mmproj-SmolVLM2-2.2B-Instruct-Q8_0.gguf"
+   },
+   "variants": [],
+   "size_bytes": 1705125856,
+   "size_gb": 1.71,
+   "ram_gb": 3,
+   "vram_gb_full_offload": 2.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "mmproj-SmolVLM2-2.2B-Instruct-Q8_0.gguf",
+    "size": 592523200,
+    "sha256": "ae07ea1facd07dd3230c4483b63e8cda96c6944ad2481f33d531f79e892dd024",
+    "oid_git": "dc5a0b107ef82a4672a0f702073845c997605677",
+    "url": "https://huggingface.co/ggml-org/SmolVLM2-2.2B-Instruct-GGUF/resolve/main/mmproj-SmolVLM2-2.2B-Instruct-Q8_0.gguf"
+   },
+   "verified_at": "2026-12-19T19:51:56.735Z"
+  },
+  {
+   "id": "ibm-granite/granite-vision-3.2-2b",
+   "name": "Granite Vision 3.2 2B",
+   "vendor": "IBM",
+   "origin": "USA",
+   "class": "vision",
+   "modalities": [
+    "text",
+    "bild-ein"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/ibm-granite/granite-vision-3.2-2b",
+    "download_repo": "https://huggingface.co/bartowski/ibm-granite_granite-vision-3.2-2b-GGUF",
+    "last_modified": "2025-02-26T21:30:46.000Z",
+    "sha": "7ab2ac4bcf0f3dc9dfad93aff771ab85ec3be665"
+   },
+   "files": [
+    {
+     "path": "ibm-granite_granite-vision-3.2-2b-Q4_K_M.gguf",
+     "size": 1545294816,
+     "sha256": "0332c254385172fde1cbf43a6a12303633921e42fa0837229c54c27ddc567ef6",
+     "oid_git": "21bad0f8c811b3b36d886049e20331bf2b77a392",
+     "url": "https://huggingface.co/bartowski/ibm-granite_granite-vision-3.2-2b-GGUF/resolve/main/ibm-granite_granite-vision-3.2-2b-Q4_K_M.gguf"
+    }
+   ],
+   "projector": {
+    "path": "mmproj-ibm-granite_granite-vision-3.2-2b-f16.gguf",
+    "size": 892544608,
+    "sha256": "4d464be24899cf8dc1862945432e0cef4366c4181fa38b14754cc9279b727608",
+    "oid_git": "92d5b3dc3ce529b9a61e9f37806dd4abb25eeed8",
+    "url": "https://huggingface.co/bartowski/ibm-granite_granite-vision-3.2-2b-GGUF/resolve/main/mmproj-ibm-granite_granite-vision-3.2-2b-f16.gguf"
+   },
+   "variants": [],
+   "size_bytes": 2437839424,
+   "size_gb": 2.44,
+   "ram_gb": 3.5,
+   "vram_gb_full_offload": 3.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "mmproj-ibm-granite_granite-vision-3.2-2b-f16.gguf",
+    "size": 892544608,
+    "sha256": "4d464be24899cf8dc1862945432e0cef4366c4181fa38b14754cc9279b727608",
+    "oid_git": "92d5b3dc3ce529b9a61e9f37806dd4abb25eeed8",
+    "url": "https://huggingface.co/bartowski/ibm-granite_granite-vision-3.2-2b-GGUF/resolve/main/mmproj-ibm-granite_granite-vision-3.2-2b-f16.gguf"
+   },
+   "verified_at": "2026-12-19T19:51:57.727Z"
+  },
+  {
+   "id": "google/gemma-3-4b-it",
+   "name": "Gemma 3 4B (Bild)",
+   "vendor": "Google",
+   "origin": "USA",
+   "class": "vision",
+   "modalities": [
+    "text",
+    "bild-ein"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "gemma",
+   "gated": "manual",
+   "source": {
+    "origin_repo": "https://huggingface.co/google/gemma-3-4b-it",
+    "download_repo": "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF",
+    "last_modified": "2025-05-21T15:38:43.000Z",
+    "sha": "d0976223747697cb51e056d85c532013931fe52e"
+   },
+   "files": [
+    {
+     "path": "gemma-3-4b-it-Q4_K_M.gguf",
+     "size": 2489757856,
+     "sha256": "882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863",
+     "oid_git": "1a2d4a39f9133a69a90ac6c66e72f459cf853b54",
+     "url": "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/main/gemma-3-4b-it-Q4_K_M.gguf"
+    }
+   ],
+   "projector": {
+    "path": "mmproj-model-f16.gguf",
+    "size": 851251104,
+    "sha256": "8c0fb064b019a6972856aaae2c7e4792858af3ca4561be2dbf649123ba6c40cb",
+    "oid_git": "3be244edec181fd09aea2df37f9a5c1e7cf001a9",
+    "url": "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/main/mmproj-model-f16.gguf"
+   },
+   "variants": [],
+   "size_bytes": 3341008960,
+   "size_gb": 3.34,
+   "ram_gb": 4.5,
+   "vram_gb_full_offload": 4.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "mmproj-model-f16.gguf",
+    "size": 851251104,
+    "sha256": "8c0fb064b019a6972856aaae2c7e4792858af3ca4561be2dbf649123ba6c40cb",
+    "oid_git": "3be244edec181fd09aea2df37f9a5c1e7cf001a9",
+    "url": "https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF/resolve/main/mmproj-model-f16.gguf"
+   },
+   "verified_at": "2026-12-19T19:51:58.740Z"
+  },
+  {
+   "id": "stabilityai/sd-turbo",
+   "name": "SD-Turbo",
+   "vendor": "Stability AI",
+   "origin": "Großbritannien",
+   "class": "bildgen",
+   "modalities": [
+    "bild-aus"
+   ],
+   "runtime": "stable-diffusion.cpp",
+   "integrated": true,
+   "license": "unbekannt",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/stabilityai/sd-turbo",
+    "download_repo": "https://huggingface.co/stabilityai/sd-turbo",
+    "last_modified": "2024-07-10T11:38:51.000Z",
+    "sha": "b261bac6fd2cf515557d5d0707481eafa0485ec2"
+   },
+   "files": [
+    {
+     "path": "sd_turbo.safetensors",
+     "size": 5214561328,
+     "sha256": "3f067a1b943cf162f2b8f8588f6cf5824bd5b4c7d1d88d87164b9ca123616549",
+     "oid_git": "da2bdcb97b529bca2608452b9ae6746dcdbe250d",
+     "url": "https://huggingface.co/stabilityai/sd-turbo/resolve/main/sd_turbo.safetensors"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 5214561328,
+   "size_gb": 5.21,
+   "ram_gb": 6.5,
+   "vram_gb_full_offload": 6.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "safetensors",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:59.304Z"
+  },
+  {
+   "id": "stabilityai/sdxl-turbo",
+   "name": "SDXL-Turbo",
+   "vendor": "Stability AI",
+   "origin": "Großbritannien",
+   "class": "bildgen",
+   "modalities": [
+    "bild-aus"
+   ],
+   "runtime": "stable-diffusion.cpp",
+   "integrated": true,
+   "license": "other (sai-nc-community)",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/stabilityai/sdxl-turbo",
+    "download_repo": "https://huggingface.co/stabilityai/sdxl-turbo",
+    "last_modified": "2024-07-10T11:33:43.000Z",
+    "sha": "71153311d3dbb46851df1931d3ca6e939de83304"
+   },
+   "files": [
+    {
+     "path": "sd_xl_turbo_1.0_fp16.safetensors",
+     "size": 6938081905,
+     "sha256": "e869ac7d6942cb327d68d5ed83a40447aadf20e0c3358d98b2cc9e270db0da26",
+     "oid_git": "bc5009cfdd6444d8d9f8557efca5b582054ec77d",
+     "url": "https://huggingface.co/stabilityai/sdxl-turbo/resolve/main/sd_xl_turbo_1.0_fp16.safetensors"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 6938081905,
+   "size_gb": 6.94,
+   "ram_gb": 8.5,
+   "vram_gb_full_offload": 8.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "safetensors",
+   "verified": true,
+   "verified_at": "2026-12-19T19:51:59.864Z"
+  },
+  {
+   "id": "stabilityai/stable-diffusion-3.5-medium",
+   "name": "Stable Diffusion 3.5 Medium",
+   "vendor": "Stability AI",
+   "origin": "Großbritannien",
+   "class": "bildgen",
+   "modalities": [
+    "bild-aus"
+   ],
+   "runtime": "stable-diffusion.cpp",
+   "integrated": true,
+   "license": "other (stabilityai-ai-community)",
+   "gated": "auto",
+   "source": {
+    "origin_repo": "https://huggingface.co/stabilityai/stable-diffusion-3.5-medium",
+    "download_repo": "https://huggingface.co/second-state/stable-diffusion-3.5-medium-GGUF",
+    "last_modified": "2024-11-23T12:26:40.000Z",
+    "sha": "58b78c305a43ddfcffe1ab54d7022995f61667ac"
+   },
+   "files": [
+    {
+     "path": "sd3.5_medium-Q4_0.gguf",
+     "size": 2079836768,
+     "sha256": "3bb8c5e9ab0a841117089ed4ed81d885bb85161df2a766b812f829bc55b31adf",
+     "oid_git": "534a70c2f17ae19cef415e395796e4f4de81ffa1",
+     "url": "https://huggingface.co/second-state/stable-diffusion-3.5-medium-GGUF/resolve/main/sd3.5_medium-Q4_0.gguf"
+    },
+    {
+     "path": "clip_g-Q8_0.gguf",
+     "size": 738543360,
+     "sha256": "0678985268cc46e8b61ae3671dc1909566b8d6d20a2a2e4b10c7402b59c7dd5a",
+     "oid_git": "5222727da40e685e3630e676ff87a17526805980",
+     "url": "https://huggingface.co/second-state/stable-diffusion-3.5-medium-GGUF/resolve/main/clip_g-Q8_0.gguf"
+    },
+    {
+     "path": "clip_l-Q8_0.gguf",
+     "size": 130864000,
+     "sha256": "482dfa677edb6499a689f1936f287351f3c104d5da9094d8c797da527a98323b",
+     "oid_git": "0209872a3068f300e213b43f9e8f2de0ff4d06b5",
+     "url": "https://huggingface.co/second-state/stable-diffusion-3.5-medium-GGUF/resolve/main/clip_l-Q8_0.gguf"
+    },
+    {
+     "path": "t5xxl-Q4_0.gguf",
+     "size": 2752841312,
+     "sha256": "987ba47c158b890c274f78fd35324419f50941e846a49789f0977e9fe9d97ab7",
+     "oid_git": "a1502660dfc1f8302d16e486d39967f9786cf2ca",
+     "url": "https://huggingface.co/second-state/stable-diffusion-3.5-medium-GGUF/resolve/main/t5xxl-Q4_0.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 5702085440,
+   "size_gb": 5.7,
+   "ram_gb": 7,
+   "vram_gb_full_offload": 7,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "Originalrepo erfordert Lizenz-Zustimmung; GGUF-Umwandlung von second-state ohne Gating. Stability Community License.",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:52:00.433Z"
+  },
+  {
+   "id": "black-forest-labs/FLUX.1-schnell",
+   "name": "FLUX.1 schnell",
+   "vendor": "Black Forest Labs",
+   "origin": "Deutschland",
+   "class": "bildgen",
+   "modalities": [
+    "bild-aus"
+   ],
+   "runtime": "stable-diffusion.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": "auto",
+   "source": {
+    "origin_repo": "https://huggingface.co/black-forest-labs/FLUX.1-schnell",
+    "download_repo": "https://huggingface.co/second-state/FLUX.1-schnell-GGUF",
+    "last_modified": "2024-09-25T08:17:17.000Z",
+    "sha": "8c45a2ba25e2d02bd34230989fb54983f39e44ec"
+   },
+   "files": [
+    {
+     "path": "flux1-schnell-Q4_0.gguf",
+     "size": 6688845536,
+     "sha256": "b338a7ab5c81600a54be46c4cf950edb3761a52ae163e419beafd250976fb566",
+     "oid_git": "9e0c482690a39a1f9634c45994273c531ae312d9",
+     "url": "https://huggingface.co/second-state/FLUX.1-schnell-GGUF/resolve/main/flux1-schnell-Q4_0.gguf"
+    },
+    {
+     "path": "ae-f16.gguf",
+     "size": 167656704,
+     "sha256": "1bed7b05318709e46a8cb9accc211168fc7f0b61ab594661860bbfe4d785cc46",
+     "oid_git": "34fa377b83378a8bbda4fed153052cbd0b7cdf7c",
+     "url": "https://huggingface.co/second-state/FLUX.1-schnell-GGUF/resolve/main/ae-f16.gguf"
+    },
+    {
+     "path": "clip_l-Q8_0.gguf",
+     "size": 130769600,
+     "sha256": "59cbe002c3e75d2b89d38787e81d12fb4e512fd76176884c470737ad87a1d309",
+     "oid_git": "6c26b7ed8715f07d604968c88b48a00e908d1f90",
+     "url": "https://huggingface.co/second-state/FLUX.1-schnell-GGUF/resolve/main/clip_l-Q8_0.gguf"
+    },
+    {
+     "path": "t5xxl-Q4_0.gguf",
+     "size": 2752841312,
+     "sha256": "098daa07ac5a926ebf2814a8e02ef1221eee53b8268db0d965ecb608603682de",
+     "oid_git": "0af69f4643686cb371afd81210d93840f85662b6",
+     "url": "https://huggingface.co/second-state/FLUX.1-schnell-GGUF/resolve/main/t5xxl-Q4_0.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 9740113152,
+   "size_gb": 9.74,
+   "ram_gb": 12,
+   "vram_gb_full_offload": 11.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:52:01.028Z"
+  },
+  {
+   "id": "stabilityai/stable-diffusion-xl-base-1.0",
+   "name": "Stable Diffusion XL 1.0",
+   "vendor": "Stability AI",
+   "origin": "Großbritannien",
+   "class": "bildgen",
+   "modalities": [
+    "bild-aus"
+   ],
+   "runtime": "stable-diffusion.cpp",
+   "integrated": true,
+   "license": "openrail++",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0",
+    "download_repo": "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0",
+    "last_modified": "2023-10-30T16:03:47.000Z",
+    "sha": "462165984030d82259a11f4367a4eed129e94a7b"
+   },
+   "files": [
+    {
+     "path": "sd_xl_base_1.0.safetensors",
+     "size": 6938078334,
+     "sha256": "31e35c80fc4829d14f90153f4c74cd59c90b779f6afe05a74cd6120b893f7e5b",
+     "oid_git": "a4e26e69370f72c43e5b5f53879919c86bcd6822",
+     "url": "https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0/resolve/main/sd_xl_base_1.0.safetensors"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 6938078334,
+   "size_gb": 6.94,
+   "ram_gb": 8.5,
+   "vram_gb_full_offload": 8.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "safetensors",
+   "verified": true,
+   "verified_at": "2026-12-19T19:52:01.597Z"
+  },
+  {
+   "id": "openai/whisper-base",
+   "name": "Whisper base",
+   "vendor": "OpenAI",
+   "origin": "USA",
+   "class": "audio",
+   "modalities": [
+    "audio-ein",
+    "transkription"
+   ],
+   "runtime": "whisper.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/openai/whisper-base",
+    "download_repo": "https://huggingface.co/ggerganov/whisper.cpp",
+    "last_modified": "2024-10-29T18:25:17.000Z",
+    "sha": "5359861c739e955e79d9a303bcbc70fb988958b1"
+   },
+   "files": [
+    {
+     "path": "ggml-base.bin",
+     "size": 147951465,
+     "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
+     "oid_git": "17993a254ac4e9db7642a261cf53af3dc446145c",
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 147951465,
+   "size_gb": 0.15,
+   "ram_gb": 1,
+   "vram_gb_full_offload": 1,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "bin",
+   "verified": true,
+   "verified_at": "2026-12-19T19:52:02.155Z"
+  },
+  {
+   "id": "openai/whisper-small",
+   "name": "Whisper small",
+   "vendor": "OpenAI",
+   "origin": "USA",
+   "class": "audio",
+   "modalities": [
+    "audio-ein",
+    "transkription"
+   ],
+   "runtime": "whisper.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/openai/whisper-small",
+    "download_repo": "https://huggingface.co/ggerganov/whisper.cpp",
+    "last_modified": "2024-10-29T18:25:17.000Z",
+    "sha": "5359861c739e955e79d9a303bcbc70fb988958b1"
+   },
+   "files": [
+    {
+     "path": "ggml-small.bin",
+     "size": 487601967,
+     "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b",
+     "oid_git": "bc4c4d96b528654fb067e2b243bdc438cfaf0072",
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 487601967,
+   "size_gb": 0.49,
+   "ram_gb": 1,
+   "vram_gb_full_offload": 1.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "bin",
+   "verified": true,
+   "verified_at": "2026-12-19T19:52:02.713Z"
+  },
+  {
+   "id": "openai/whisper-large-v3-turbo",
+   "name": "Whisper large-v3 turbo",
+   "vendor": "OpenAI",
+   "origin": "USA",
+   "class": "audio",
+   "modalities": [
+    "audio-ein",
+    "transkription"
+   ],
+   "runtime": "whisper.cpp",
+   "integrated": true,
+   "license": "mit",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/openai/whisper-large-v3-turbo",
+    "download_repo": "https://huggingface.co/ggerganov/whisper.cpp",
+    "last_modified": "2024-10-29T18:25:17.000Z",
+    "sha": "5359861c739e955e79d9a303bcbc70fb988958b1"
+   },
+   "files": [
+    {
+     "path": "ggml-large-v3-turbo-q5_0.bin",
+     "size": 574041195,
+     "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2",
+     "oid_git": "0e2474d5ec0361bb1726829aa83317ed4cbc3f18",
+     "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 574041195,
+   "size_gb": 0.57,
+   "ram_gb": 1.5,
+   "vram_gb_full_offload": 1.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "bin",
+   "verified": true,
+   "verified_at": "2026-12-19T19:52:03.277Z"
+  },
+  {
+   "id": "mistralai/Voxtral-Mini-3B-2507",
+   "name": "Voxtral Mini 3B",
+   "vendor": "Mistral AI",
+   "origin": "Frankreich",
+   "class": "audio",
+   "modalities": [
+    "text",
+    "audio-ein",
+    "transkription"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/mistralai/Voxtral-Mini-3B-2507",
+    "download_repo": "https://huggingface.co/ggml-org/Voxtral-Mini-3B-2507-GGUF",
+    "last_modified": "2025-07-24T21:17:52.000Z",
+    "sha": "20616573013f28229fff61de74359d3eeff61f6a"
+   },
+   "files": [
+    {
+     "path": "Voxtral-Mini-3B-2507-Q4_K_M.gguf",
+     "size": 2473001920,
+     "sha256": "4705be8ec22ca23d12632f4b4a3691faa95917d90a06d3cf3c3ec0e91958f1a8",
+     "oid_git": "6259e68a48ebdad80097f131124e01da9154e8b2",
+     "url": "https://huggingface.co/ggml-org/Voxtral-Mini-3B-2507-GGUF/resolve/main/Voxtral-Mini-3B-2507-Q4_K_M.gguf"
+    }
+   ],
+   "projector": {
+    "path": "mmproj-Voxtral-Mini-3B-2507-Q8_0.gguf",
+    "size": 715714080,
+    "sha256": "4f24c4ef3ce929d02ed9d1cfb050ae9a7365f057c0ddec0d489580982ebe0d02",
+    "oid_git": "112f1444a16179e4bc8ae6d75376b87ec4ddb894",
+    "url": "https://huggingface.co/ggml-org/Voxtral-Mini-3B-2507-GGUF/resolve/main/mmproj-Voxtral-Mini-3B-2507-Q8_0.gguf"
+   },
+   "variants": [],
+   "size_bytes": 3188716000,
+   "size_gb": 3.19,
+   "ram_gb": 4.5,
+   "vram_gb_full_offload": 4.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "mmproj-Voxtral-Mini-3B-2507-Q8_0.gguf",
+    "size": 715714080,
+    "sha256": "4f24c4ef3ce929d02ed9d1cfb050ae9a7365f057c0ddec0d489580982ebe0d02",
+    "oid_git": "112f1444a16179e4bc8ae6d75376b87ec4ddb894",
+    "url": "https://huggingface.co/ggml-org/Voxtral-Mini-3B-2507-GGUF/resolve/main/mmproj-Voxtral-Mini-3B-2507-Q8_0.gguf"
+   },
+   "verified_at": "2026-12-19T19:52:04.257Z"
+  },
+  {
+   "id": "rhasspy/piper-voices:de_DE-thorsten-high",
+   "name": "Piper Thorsten (Deutsch, hoch)",
+   "vendor": "Open Home Foundation (Piper)",
+   "origin": "International",
+   "class": "audio",
+   "modalities": [
+    "sprache-aus"
+   ],
+   "runtime": "piper",
+   "integrated": true,
+   "license": "mit",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/rhasspy/piper-voices",
+    "download_repo": "https://huggingface.co/rhasspy/piper-voices",
+    "last_modified": "2026-12-19T15:58:31.000Z",
+    "sha": "c6f97394e50f7b497d4c739188a49a0f1b532767"
+   },
+   "files": [
+    {
+     "path": "de/de_DE/thorsten/high/de_DE-thorsten-high.onnx",
+     "size": 113895201,
+     "sha256": "9df1c43c61149ef9b39e618e2b861fbe41e1fcea9390b2dac62e8761573ea4f1",
+     "oid_git": "a53f66a2ba288a220df0ffe542af83c96a0629ef",
+     "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx"
+    },
+    {
+     "path": "de/de_DE/thorsten/high/de_DE-thorsten-high.onnx.json",
+     "size": 4875,
+     "sha256": null,
+     "oid_git": "2329bd2dfa0c3d7aac10f25fb8fabf754a01ffcf",
+     "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx.json"
+    }
+   ],
+   "projector": null,
+   "variants": [
+    {
+     "path": "de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx",
+     "size": 63221984,
+     "sha256": "fd270eb3d1ebf91d763f8a0f949b1b1bebdfefaea18c3aaf8577dd34536e064f",
+     "oid_git": "83c795293566fa11356bcaeb5a14ed0ce37eb875",
+     "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx"
+    }
+   ],
+   "size_bytes": 113900076,
+   "size_gb": 0.11,
+   "ram_gb": 1,
+   "vram_gb_full_offload": 1,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "onnx",
+   "verified": true,
+   "verified_at": "2026-12-19T19:52:05.261Z"
+  },
+  {
+   "id": "nvidia/parakeet-tdt-0.6b-v3",
+   "name": "Parakeet TDT 0.6B v3 (25 EU-Sprachen)",
+   "vendor": "NVIDIA",
+   "origin": "USA",
+   "class": "audio",
+   "modalities": [
+    "audio-ein",
+    "transkription"
+   ],
+   "runtime": "sherpa-onnx",
+   "integrated": false,
+   "license": "cc-by-4.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3",
+    "download_repo": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3",
+    "last_modified": "2026-08-05T21:46:17.000Z",
+    "sha": "541d1f99c6b0c3cd0b11a95167540bb8edefd82b"
+   },
+   "files": [
+    {
+     "path": "parakeet-tdt-0.6b-v3.nemo",
+     "size": 2509332480,
+     "sha256": "3cbdc85877e668ca7b82d0d56770eb1fac76691f55d6b97545e8d61ca588d10d",
+     "oid_git": "ebab265de3051ef329df5cc4c97da8fdf2e3e4a2",
+     "url": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3/resolve/main/parakeet-tdt-0.6b-v3.nemo"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 2509332480,
+   "size_gb": 2.51,
+   "ram_gb": 3.5,
+   "vram_gb_full_offload": 3.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "nemo",
+   "verified": true,
+   "verified_at": "2026-12-19T19:52:05.829Z"
+  },
+  {
+   "id": "nvidia/canary-1b-v2",
+   "name": "Canary 1B v2 (ASR und Übersetzung)",
+   "vendor": "NVIDIA",
+   "origin": "USA",
+   "class": "audio",
+   "modalities": [
+    "audio-ein",
+    "transkription",
+    "übersetzung"
+   ],
+   "runtime": "sherpa-onnx",
+   "integrated": false,
+   "license": "cc-by-4.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/nvidia/canary-1b-v2",
+    "download_repo": "https://huggingface.co/nvidia/canary-1b-v2",
+    "last_modified": "2026-08-31T19:01:49.000Z",
+    "sha": "d455706339a6b32e1aa40f82c713a482a0c938e2"
+   },
+   "files": [
+    {
+     "path": "canary-1b-v2.nemo",
+     "size": 6358958080,
+     "sha256": "ae5ef1bf06812a95a1594a8f5f0ee9c51f35418e5ba96939fa6b98ab00431094",
+     "oid_git": "554d8f31b60dbf186399a1163f592f4c20158320",
+     "url": "https://huggingface.co/nvidia/canary-1b-v2/resolve/main/canary-1b-v2.nemo"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 6358958080,
+   "size_gb": 6.36,
+   "ram_gb": 8,
+   "vram_gb_full_offload": 7.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "nemo",
+   "verified": true,
+   "verified_at": "2026-12-19T19:52:06.402Z"
+  },
+  {
+   "id": "facebook/musicgen-small",
+   "name": "MusicGen small",
+   "vendor": "Meta",
+   "origin": "USA",
+   "class": "audio",
+   "modalities": [
+    "audio-aus",
+    "musik"
+   ],
+   "runtime": "transformers (Python)",
+   "integrated": false,
+   "license": "cc-by-nc-4.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/facebook/musicgen-small",
+    "download_repo": "https://huggingface.co/facebook/musicgen-small",
+    "last_modified": "2023-11-17T13:56:10.000Z",
+    "sha": "4c8334b02c6ec4e8664a91979669a501ec497792"
+   },
+   "files": [
+    {
+     "path": "model.safetensors",
+     "size": 2364427288,
+     "sha256": "1bdc99d43eb6c775967df24b65b0a9f847c0907e95664698d93b5a1c35f5090d",
+     "oid_git": "dfb614c441c3819b86f633f6347647c29b7dba6b",
+     "url": "https://huggingface.co/facebook/musicgen-small/resolve/main/model.safetensors"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 2364427288,
+   "size_gb": 2.36,
+   "ram_gb": 3.5,
+   "vram_gb_full_offload": 3.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "CC-BY-NC 4.0: nicht kommerziell.",
+   "format": "safetensors",
+   "verified": true,
+   "verified_at": "2026-12-19T19:52:06.963Z"
+  },
+  {
+   "id": "google/gemma-4-31B-it",
+   "name": "Gemma 4 31B",
+   "vendor": "Google",
+   "origin": "USA",
+   "class": "server",
+   "modalities": [
+    "text",
+    "bild-ein"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/google/gemma-4-31B-it",
+    "download_repo": "https://huggingface.co/ggml-org/gemma-4-31B-it-GGUF",
+    "last_modified": "2026-11-12T09:56:48.000Z",
+    "sha": "f39d380138390ea246513ff0f087352f3cfc3a1b"
+   },
+   "files": [
+    {
+     "path": "gemma-4-31B-it-Q8_0.gguf",
+     "size": 32635676896,
+     "sha256": "fcd52cebacb165a98df5abe6fb70dbf076835f4a06e064ffb33dd739b8835c9c",
+     "oid_git": "5de134fa6919dd8408c08348ccb7980b48aab41c",
+     "url": "https://huggingface.co/ggml-org/gemma-4-31B-it-GGUF/resolve/main/gemma-4-31B-it-Q8_0.gguf"
+    }
+   ],
+   "projector": {
+    "path": "mmproj-gemma-4-31B-it-Q8_0.gguf",
+    "size": 809541728,
+    "sha256": "8872f1dd7ba6a750a039c04b45812511f4ecf004e229420cea58c8049a970fb6",
+    "oid_git": "3feceb6b8cdf1e288725b4a33f59bb6fc692640c",
+    "url": "https://huggingface.co/ggml-org/gemma-4-31B-it-GGUF/resolve/main/mmproj-gemma-4-31B-it-Q8_0.gguf"
+   },
+   "variants": [],
+   "size_bytes": 33445218624,
+   "size_gb": 33.45,
+   "ram_gb": 39.5,
+   "vram_gb_full_offload": 37.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "mmproj-gemma-4-31B-it-Q8_0.gguf",
+    "size": 809541728,
+    "sha256": "8872f1dd7ba6a750a039c04b45812511f4ecf004e229420cea58c8049a970fb6",
+    "oid_git": "3feceb6b8cdf1e288725b4a33f59bb6fc692640c",
+    "url": "https://huggingface.co/ggml-org/gemma-4-31B-it-GGUF/resolve/main/mmproj-gemma-4-31B-it-Q8_0.gguf"
+   },
+   "verified_at": "2026-12-19T19:52:07.957Z"
+  },
+  {
+   "id": "allenai/Olmo-3.1-32B-Instruct",
+   "name": "Olmo 3.1 32B Instruct",
+   "vendor": "Allen Institute for AI",
+   "origin": "USA",
+   "class": "server",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/allenai/Olmo-3.1-32B-Instruct",
+    "download_repo": "https://huggingface.co/bartowski/allenai_Olmo-3.1-32B-Instruct-GGUF",
+    "last_modified": "2025-12-12T20:44:26.000Z",
+    "sha": "9333dd15d3493f228eccc9723f67cb6cdb77fb6d"
+   },
+   "files": [
+    {
+     "path": "allenai_Olmo-3.1-32B-Instruct-Q4_K_M.gguf",
+     "size": 19482035872,
+     "sha256": "437635de32ed770b1ac5d175f5245bbddcba6860ca70b16dea5fd8ca11c6bb3c",
+     "oid_git": "23960a20950bcbfaadb1cde5efec558664cbb836",
+     "url": "https://huggingface.co/bartowski/allenai_Olmo-3.1-32B-Instruct-GGUF/resolve/main/allenai_Olmo-3.1-32B-Instruct-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 19482035872,
+   "size_gb": 19.48,
+   "ram_gb": 23.5,
+   "vram_gb_full_offload": 22,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:52:08.518Z"
+  },
+  {
+   "id": "meta-llama/Llama-3.3-70B-Instruct",
+   "name": "Llama 3.3 70B Instruct",
+   "vendor": "Meta",
+   "origin": "USA",
+   "class": "server",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "llama3.3",
+   "gated": "manual",
+   "source": {
+    "origin_repo": "https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct",
+    "download_repo": "https://huggingface.co/bartowski/Llama-3.3-70B-Instruct-GGUF",
+    "last_modified": "2024-12-07T05:30:11.000Z",
+    "sha": "b6c5c9f176f3279204034e1d16d393105e95cb88"
+   },
+   "files": [
+    {
+     "path": "Llama-3.3-70B-Instruct-Q4_K_M.gguf",
+     "size": 42520398816,
+     "sha256": "32df3baccb556f9840059b2528b2dee4d3d516b24afdfb9d0c56ff5f63e3a664",
+     "oid_git": "1ce900e36a6cfd208e47d0df79f4b7bca5b71cea",
+     "url": "https://huggingface.co/bartowski/Llama-3.3-70B-Instruct-GGUF/resolve/main/Llama-3.3-70B-Instruct-Q4_K_M.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 42520398816,
+   "size_gb": 42.52,
+   "ram_gb": 49.5,
+   "vram_gb_full_offload": 47.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:52:09.076Z"
+  },
+  {
+   "id": "meta-llama/Llama-4-Scout-17B-16E-Instruct",
+   "name": "Llama 4 Scout 17B-16E",
+   "vendor": "Meta",
+   "origin": "USA",
+   "class": "server",
+   "modalities": [
+    "text",
+    "bild-ein"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "other (llama4)",
+   "gated": "manual",
+   "source": {
+    "origin_repo": "https://huggingface.co/meta-llama/Llama-4-Scout-17B-16E-Instruct",
+    "download_repo": "https://huggingface.co/ggml-org/Llama-4-Scout-17B-16E-Instruct-GGUF",
+    "last_modified": "2025-05-18T14:34:30.000Z",
+    "sha": "42675345da11ade9203a5187595da7b74d4ff2ac"
+   },
+   "files": [
+    {
+     "path": "Llama-4-Scout-17B-16E-Instruct-Q4_K_M-00001-of-00002.gguf",
+     "size": 49848377344,
+     "sha256": "e1a3539e1b4c205d7038cb276d92dc01709babc5c2eb8225bce3753ba64bbed7",
+     "oid_git": "81103ba7325c49c56d5c31a6e4a8ff67edf7f5d0",
+     "url": "https://huggingface.co/ggml-org/Llama-4-Scout-17B-16E-Instruct-GGUF/resolve/main/Llama-4-Scout-17B-16E-Instruct-Q4_K_M-00001-of-00002.gguf"
+    },
+    {
+     "path": "Llama-4-Scout-17B-16E-Instruct-Q4_K_M-00002-of-00002.gguf",
+     "size": 15511520608,
+     "sha256": "53d9a61b90e38330daa4bb07afe56aa3e74a3d3aa31d344c053ebbdcfe5d59fe",
+     "oid_git": "109819bb3847f13e52bb9c964326b699c50a974b",
+     "url": "https://huggingface.co/ggml-org/Llama-4-Scout-17B-16E-Instruct-GGUF/resolve/main/Llama-4-Scout-17B-16E-Instruct-Q4_K_M-00002-of-00002.gguf"
+    }
+   ],
+   "projector": {
+    "path": "mmproj-Llama-4-Scout-17B-16E-Instruct-f16.gguf",
+    "size": 1746780608,
+    "sha256": "a7eec12068ae70f993fbba6eb350c095727be20f7a6ecbe6e431940c1a8823fb",
+    "oid_git": "fa47d0c8eeec067393a8ba96d93b2c00db516dd0",
+    "url": "https://huggingface.co/ggml-org/Llama-4-Scout-17B-16E-Instruct-GGUF/resolve/main/mmproj-Llama-4-Scout-17B-16E-Instruct-f16.gguf"
+   },
+   "variants": [],
+   "size_bytes": 67106678560,
+   "size_gb": 67.11,
+   "ram_gb": 78,
+   "vram_gb_full_offload": 74.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": {
+    "path": "mmproj-Llama-4-Scout-17B-16E-Instruct-f16.gguf",
+    "size": 1746780608,
+    "sha256": "a7eec12068ae70f993fbba6eb350c095727be20f7a6ecbe6e431940c1a8823fb",
+    "oid_git": "fa47d0c8eeec067393a8ba96d93b2c00db516dd0",
+    "url": "https://huggingface.co/ggml-org/Llama-4-Scout-17B-16E-Instruct-GGUF/resolve/main/mmproj-Llama-4-Scout-17B-16E-Instruct-f16.gguf"
+   },
+   "verified_at": "2026-12-19T19:52:10.063Z"
+  },
+  {
+   "id": "openai/gpt-oss-120b",
+   "name": "gpt-oss 120B",
+   "vendor": "OpenAI",
+   "origin": "USA",
+   "class": "server",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "apache-2.0",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/openai/gpt-oss-120b",
+    "download_repo": "https://huggingface.co/ggml-org/gpt-oss-120b-GGUF",
+    "last_modified": "2026-11-12T09:57:35.000Z",
+    "sha": "f59990363fbbb67f01bce03e5e7bf0929e3e320b"
+   },
+   "files": [
+    {
+     "path": "gpt-oss-120b-MXFP4.gguf",
+     "size": 63387346208,
+     "sha256": "582bd40f6886200101f4c4ed9f25f3fe80cc14c86e9e2b37746cd8904a0c622d",
+     "oid_git": "1f041127be6ec5b9af7f427865c751d13c296469",
+     "url": "https://huggingface.co/ggml-org/gpt-oss-120b-GGUF/resolve/main/gpt-oss-120b-MXFP4.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 63387346208,
+   "size_gb": 63.39,
+   "ram_gb": 73.5,
+   "vram_gb_full_offload": 70.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:52:10.656Z"
+  },
+  {
+   "id": "mistralai/Mistral-Large-Instruct-2411",
+   "name": "Mistral Large 2411 (123B)",
+   "vendor": "Mistral AI",
+   "origin": "Frankreich",
+   "class": "server",
+   "modalities": [
+    "text"
+   ],
+   "runtime": "llama.cpp",
+   "integrated": true,
+   "license": "other (mrl)",
+   "gated": false,
+   "source": {
+    "origin_repo": "https://huggingface.co/mistralai/Mistral-Large-Instruct-2411",
+    "download_repo": "https://huggingface.co/bartowski/Mistral-Large-Instruct-2411-GGUF",
+    "last_modified": "2024-11-18T23:12:11.000Z",
+    "sha": "cc2729f0da879f162f8d2a7e74c7324bab6e51b7"
+   },
+   "files": [
+    {
+     "path": "Mistral-Large-Instruct-2411-Q4_K_M/Mistral-Large-Instruct-2411-Q4_K_M-00001-of-00002.gguf",
+     "size": 39899166016,
+     "sha256": "40b8eabf99bce44f4d6ad9a11364e9bdb4fb1e31911807d6a7103a3313711413",
+     "oid_git": "44b824746e8b8474e2cf2bfea28f9e5bd42b41ca",
+     "url": "https://huggingface.co/bartowski/Mistral-Large-Instruct-2411-GGUF/resolve/main/Mistral-Large-Instruct-2411-Q4_K_M/Mistral-Large-Instruct-2411-Q4_K_M-00001-of-00002.gguf"
+    },
+    {
+     "path": "Mistral-Large-Instruct-2411-Q4_K_M/Mistral-Large-Instruct-2411-Q4_K_M-00002-of-00002.gguf",
+     "size": 33320457408,
+     "sha256": "7f5531f1da74b00db61135c8b2c334a8c87eac4bcb99d8f487f0cd5024471200",
+     "oid_git": "ccee6b9db0b0e32b7a13bc52dbad99e5a145468b",
+     "url": "https://huggingface.co/bartowski/Mistral-Large-Instruct-2411-GGUF/resolve/main/Mistral-Large-Instruct-2411-Q4_K_M/Mistral-Large-Instruct-2411-Q4_K_M-00002-of-00002.gguf"
+    }
+   ],
+   "projector": null,
+   "variants": [],
+   "size_bytes": 73219623424,
+   "size_gb": 73.22,
+   "ram_gb": 85,
+   "vram_gb_full_offload": 81.5,
+   "platforms": [
+    "Windows",
+    "macOS",
+    "Linux"
+   ],
+   "note": "Mistral Research License: nur Forschung/nicht-kommerziell.",
+   "format": "gguf",
+   "verified": true,
+   "verified_at": "2026-12-19T19:52:11.219Z"
+  }
+ ]
+}
