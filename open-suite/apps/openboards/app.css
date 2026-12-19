@@ -1,0 +1,15 @@
+:root{--insp-w:250px}
+.board{padding:0!important;overflow:hidden}
+.board::before{display:none}
+#svg{width:100%;height:100%;display:block;color:light-dark(rgba(0,0,0,.16),rgba(255,255,255,.12));touch-action:none;user-select:none;outline:none}
+#svg[data-tool=hand]{cursor:grab}#svg[data-tool=pen],#svg[data-tool=marker],#svg[data-tool=lasso],#svg[data-tool=rect],#svg[data-tool=ellipse],#svg[data-tool=triangle],#svg[data-tool=line],#svg[data-tool=arrow]{cursor:crosshair}
+#svg[data-tool=eraser]{cursor:cell}#svg[data-tool=note],#svg[data-tool=text]{cursor:copy}
+#world g[data-id]{cursor:default}#svg[data-tool=select] #world g[data-id]{cursor:move}
+.sw{min-width:26px;padding:0}.sw i{width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px rgba(255,255,255,.7),0 0 0 2.5px rgba(0,0,0,.12)}
+.sw.on i{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
+.sw-row{display:flex;gap:6px;flex-wrap:wrap;margin:4px 4px 10px}
+.swb{width:28px;height:28px;border-radius:50%;border:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.grid3{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.grid3 .os-btn,.row2 .os-btn{background:var(--panel2);height:30px;font-size:12px;border-radius:10px}
+.row2{display:flex;gap:4px;margin:0 0 6px}
+.boardedit{position:fixed;z-index:80;border:2px solid var(--accent);border-radius:8px;padding:10px;resize:none;font-family:system-ui,sans-serif;outline:none;color:#1c1c1f;line-height:1.25}

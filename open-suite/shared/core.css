@@ -101,7 +101,9 @@ button{cursor:pointer}
 .os-main{position:fixed;inset:0;display:block}
 #work:has(.side.left) .os-tools{left:calc(var(--side-w) + var(--inset) * 2)}
 #work:has(.side:not(.left)) .os-tools{right:calc(var(--insp-w) + var(--inset) * 2)}
-#work:has(.side.left) .os-tools,#work:has(.side:not(.left)) .os-tools{max-width:none}
+#work:has(.side.left) .os-tools{max-width:calc(100vw - var(--side-w) - var(--inset) * 3)}
+#work:has(.side:not(.left)) .os-tools{max-width:calc(100vw - var(--insp-w) - var(--inset) * 3)}
+#work:has(.side.left):has(.side:not(.left)) .os-tools{max-width:calc(100vw - var(--side-w) - var(--insp-w) - var(--inset) * 4)}
 /* Inseln links/rechts */
 .side{position:fixed;z-index:20;top:calc(var(--inset) * 2 + var(--bar-h));bottom:var(--inset);width:var(--side-w);border-radius:var(--r-island);overflow:auto;padding:12px;right:var(--inset);overscroll-behavior:contain}
 .side:not(.left){width:var(--insp-w)}
@@ -128,7 +130,7 @@ button{cursor:pointer}
 .field input,.field select,.field textarea,.inp{height:var(--h-small);border:0;border-radius:var(--r-ctl);background:var(--panel2);padding:0 9px;width:100%;box-shadow:inset 0 0 0 .5px var(--line)}
 .field input[type=color]{padding:2px 3px}
 .field input[type=range]{background:none;box-shadow:none;padding:0;accent-color:var(--accent)}
-.field input[type=checkbox]{width:auto;height:auto;accent-color:var(--accent)}
+.field input[type=checkbox]{width:18px;height:18px;justify-self:start;background:none;box-shadow:none;padding:0;accent-color:var(--accent)}
 .inp:focus,.field input:focus,.field select:focus{outline:2px solid var(--accent);outline-offset:-1px}
 input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--accent)}
 
