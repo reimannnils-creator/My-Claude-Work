@@ -1,0 +1,227 @@
+{
+ "id": "2026-12-19_mailbox-favorite",
+ "topic": "town-rule: every mailbox has a favorite letter",
+ "title": "In This Town, Every Mailbox Has A Favorite Letter",
+ "description": "In This Town, every mailbox has a favorite letter. Mine loves the letter S. Comment A (S) or B (O)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 403,
+  "level": 0.23
+ },
+ "world": {
+  "location": "suburb",
+  "time": "day",
+  "weather": "clear",
+  "seed": 413
+ },
+ "hook_text": "IN THIS TOWN...\nMAILBOXES HAVE FAVORITES",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.6,
+    -5.6
+   ],
+   "yaw": 0.3
+  },
+  "dan": {
+   "preset": "cop",
+   "name": "dan",
+   "face": "neutral",
+   "at": [
+    3.2,
+    -5.6
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, every mailbox has a favorite letter.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I opened my mailbox. Only letters starting with S. Nothing else. Sandwich ads. Socks.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "dan"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "dan",
+     "at": 0.3,
+     "anim": "wave",
+     "dur": 1.4
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "surprised"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "sparkle",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "I asked why. It said: S is smooth. The rest are a bit pointy.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "shock"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "anim": "scared",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 0.9
+    }
+   ]
+  },
+  {
+   "say": "The officer's mailbox only likes O. He gets round things. Donuts. Mostly.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "dan"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "dan",
+     "at": 0.4,
+     "anim": "laugh",
+     "dur": 1.4
+    },
+    {
+     "who": "dan",
+     "at": 0.3,
+     "face": "grin"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "I wrote to the mailbox. Dear Sir. It sent me a gift. Sparkles.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "thumbs",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ]
+  },
+  {
+   "say": "Letter S or letter O? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: S   B: O"
+  }
+ ]
+}
