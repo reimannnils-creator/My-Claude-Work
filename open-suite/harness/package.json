@@ -12,9 +12,9 @@
     "web": "npm run prepare-web && node server/server.mjs",
     "desktop": "npm run prepare-web && electron .",
     "test": "node --test tests/*.test.mjs",
-    "dist:linux": "npm run prepare-web && electron-builder --linux AppImage tar.gz --x64",
-    "dist:win": "npm run prepare-web && electron-builder --win zip --x64",
-    "dist:mac": "npm run prepare-web && electron-builder --mac zip --arm64 --x64"
+    "dist:linux": "npm run prepare-web && electron-builder --linux AppImage tar.gz --x64 --publish never",
+    "dist:win": "npm run prepare-web && electron-builder --win zip --x64 --publish never",
+    "dist:mac": "npm run prepare-web && electron-builder --mac zip --arm64 --x64 --publish never"
   },
   "build": {
     "appId": "app.open.harness",
@@ -44,7 +44,8 @@
         "AppImage",
         "tar.gz"
       ],
-      "artifactName": "OpenHarness-${version}-linux-${arch}.${ext}"
+      "artifactName": "OpenHarness-${version}-linux-${arch}.${ext}",
+      "syncDesktopName": true
     },
     "win": {
       "icon": "web/shared/brand/openharness-icon.png",
@@ -62,7 +63,8 @@
       },
       "artifactName": "OpenHarness-${version}-macos-${arch}.${ext}"
     },
-    "npmRebuild": false
+    "npmRebuild": false,
+    "publish": null
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
@@ -74,5 +76,6 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2"
-  }
+  },
+  "desktopName": "openharness.desktop"
 }

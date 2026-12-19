@@ -2,7 +2,7 @@
 
 Wird nach jeder geprüften Etappe aktualisiert. Für alle Angaben gilt: geprüft heißt, in dieser Sitzung mit dem genannten Test tatsächlich ausgeführt.
 
-Letzte Aktualisierung: 19.12.2026, Etappe 2
+Letzte Aktualisierung: 20.12.2026, Etappen 3–6
 
 ## Etappe 1 · Recherche (abgeschlossen)
 
@@ -58,14 +58,148 @@ Gemeinsam sind:
 - **OpenSounds:** Export nur als WAV, MP3 nicht. Aufnahme braucht Mikrofonfreigabe, im Artefakt-Viewer ist sie gesperrt.
 - **OpenIcons:** Pfad-Boolesche Operationen sind als zusammengesetzter Pfad mit Evenodd umgesetzt, Vereinen und Schnittmenge noch nicht.
 
-## Etappe 3 · OpenHarness Web und Desktop
-In Arbeit.
+## Etappe 3 · OpenHarness Web und Desktop (geprüft)
 
-## Etappe 4 · Lokale Modelle
-Katalog geprüft (50/50). Downloads und Inferenz: in Arbeit.
+Code: `harness/` (Start- und Build-Befehle in `harness/README.md`).
 
-## Etappe 5 · OpenDive und Browserwerkzeuge
-Offen.
+**Automatische Tests:** `npm test`, 14/14 bestanden.
+- Systemprompt v1.0.0: versioniert; alle Platzhalter werden ersetzt; Werkzeuge mit Freigabestufe, Projektgrenzen und AGENTS.md sind enthalten.
+- Platzierung des Systemprompts je Adapter, geprüft mit einem nachgebildeten Netz:
+  - Anthropic über das offizielle SDK 1.23 als `system`-Parameter, mit adaptivem Denken, `fallbacks: "default"` samt Beta-Header und `eager_input_streaming`. Denkblöcke gehen unverändert zurück.
+  - OpenAI, Scaleway und lokal als erste `system`-Nachricht.
+  - Gemini als `systemInstruction`, inklusive Denk-Signaturen.
+  - Außerdem geprüft: Bilder, Werkzeugaufrufe und -ergebnisse, Ablehnung (`refusal`) und die Herkunftsregel in Modelllisten.
+- Agentenschleife gegen einen skriptgesteuerten Endpunkt:
+  - Lesen ohne Rückfrage; Ändern erst nach Freigabe, mit Diff. Ablehnen ändert nichts.
+  - Prüfpunkt und Zurücksetzen stellen die Datei wieder her.
+  - Shell läuft „für diesen Chat“ ohne Schlüssel in der Umgebung.
+  - „Nur planen“ sperrt Änderungen.
+  - Stopp beendet Stream und Lauf. Die Sitzung bleibt fortsetzbar, Wiederholen funktioniert, Pfade außerhalb des Projekts werden abgewiesen.
+
+**BYOK echt gegen die Anbieter (19.12.2026):** Jede Anfrage mit ungültigem Schlüssel kommt mit der echten Ablehnung des Anbieters zurück. Gültige Schlüssel lagen nicht vor, ein erfolgreicher Modellaufruf je Anbieter ist daher noch offen.
+
+| Anbieter | Antwort auf ungültigen Schlüssel |
+|---|---|
+| OpenAI | HTTP 401 |
+| Anthropic | 401 |
+| Google | 400 „API key not valid“ |
+| Scaleway | 403 |
+| ElevenLabs | 401 |
+
+- Desktop: `safeStorage`. `keys.json` enthält den Schlüssel nicht im Klartext, die Oberfläche zeigt nur „…1234“. Unter Linux ohne Schlüsselbund steht „verschleiert“ ausdrücklich dabei.
+- Web-Server: Schlüssel nur im Arbeitsspeicher, an ein HttpOnly-Cookie gebunden.
+
+**Oberflächentest in Chromium (Web-Server) und Electron unter Xvfb**
+- Leerer Chat: Begrüßung, quadratische Eingabeleiste mittig über `shared/brand/openharness-background.svg`.
+- Nach dem Senden gleitet dieselbe Leiste nach unten; Fokus, Entwurf und Anhang bleiben erhalten.
+- Antworten streamen, Stopp per Esc oder Knopf, Wiederholen.
+- Markdown mit Tabellen, Listen und Zitaten. Codeblöcke erscheinen als Kopierbox mit Sprachlabel, highlight.js-Hervorhebung und Kopierknopf; die Zwischenablage wurde geprüft. Nachrichten sind kopierbar.
+- Die Schriftwahl bleibt nach dem Neuladen erhalten. Verlauf öffnet sich wieder.
+- Werkzeugkarten mit Diff; Freigabekarte mit Vorschau.
+- Unten rechts „OpenCredits kommt bald“.
+
+**Echter Agentenlauf mit lokalem Modell:** Ministral 3 3B über llama-server mit Werkzeugaufrufen.
+- `read_file` lief, dann `edit_file` mit Freigabe und Diff. Die Datei war danach geändert.
+- Ein Lauf war falsch: Das kleine Modell behauptete einmal, die Datei fehle.
+
+## Etappe 4 · Lokale Modelle (geprüft)
+
+Katalog `harness/catalog/models.json`: 50 Modelle, alle Quellen am 19.12.2026 gegen Hugging Face geprüft.
+
+**Laufzeiten mit festgehaltener SHA-256:**
+- llama.cpp b13525 für Linux x64 (CPU und Vulkan), Windows x64 (CPU und Vulkan) und macOS arm64.
+- whisper.cpp über `@kutalia/whisper-node-addon` 1.1.0.
+- Piper über `sherpa-onnx-node` 1.13.8. Version 2.x hat die espeak-Ausgabe entfernt.
+
+**Echte Downloads und Inferenz.** Jeder Download wurde per SHA-256 geprüft.
+
+| Klasse | Modell | Ergebnis |
+|---|---|---|
+| Kompakt | Falcon-H1 0.5B | Antwort „Frankfurt“ (falsch, Qualitätsgrenze des Modells), 61 Token/s |
+| Kompakt | Llama 3.2 1B | „Paris.“, 33 Token/s |
+| Text und Bild | Ministral 3 3B | Bildtest „Rot“ (richtig), 9 Token/s |
+| Coding | StarCoder2 15B | korrekte `is_prime`-Funktion, 2,7 Token/s |
+| Bild-Eingabe | SmolVLM 256M | erkennt die rote Fläche |
+| Audio · Sprachausgabe | Piper Thorsten (de) | 3,4 s Sprache in 1,3 s |
+| Audio · Spracherkennung | Whisper base | Piper-Satz erkannt; „OpenHarness“ wurde zu „oben Hannes“ |
+
+- **Fortsetzen:** Download nach 2,5 s angehalten. Der Teilstand blieb erhalten, der Rest wurde nachgeladen, die Prüfsumme stimmte.
+- **Speicherprüfung:** Ein Download startet nur, wenn genug Platz frei ist (mit 5 % Puffer).
+- **Nicht getestet:**
+  - Bildgenerierung: Für stable-diffusion.cpp gibt es keine fertigen Pakete, und der Quellbau wurde hier vom Auto-Modus blockiert.
+  - Server-Klasse (über 19 GB): mehr Arbeitsspeicher nötig, als diese Testmaschine hat (15 GB).
+  - Parakeet, Canary und MusicGen sind im Katalog als „nicht integriert“ markiert.
+
+## Etappe 5 · OpenDive und Browserwerkzeuge (geprüft)
+
+**Praxistest 1:** Electron, Seite `tests/pages/shop.html`, Modellschritte skriptgesteuert.
+- `browser_open` lieferte den Barrierefreiheitsbaum mit Referenzen.
+- Der Knopf trägt nur ein Emoji, gefunden wurde er über `aria-label` „Preisliste anzeigen“ (e4).
+- `browser_click` führte zu `preise.html`.
+- `browser_script` wurde vor der Ausführung mit Code und Zweck angezeigt, freigegeben und isoliert ausgeführt, ohne Cookies.
+- `browser_export` schrieb `preise.csv` mit korrekt maskierten Werten (Komma, Anführungszeichen) sowie Quelle und Zeitpunkt.
+- Es entstand kein Bildschirmfoto. Alle vier Schritte erschienen als Werkzeugkarten mit Freigabe.
+
+**Praxistest 2:** Seite `tests/pages/farben.html`. Grün, Blau und Rot erscheinen nacheinander an Positionen, die die Reihenfolge nicht verraten.
+- Spracherkennung (whisper.cpp lokal): Die deutsche Frage „Welche Farbe ist als zweites erschienen?“ wurde wörtlich erkannt.
+- Änderungserkennung: grün bei t = 4,0 s, blau bei 7,0 s, rot bei 10,0 s, dazu 4 Schlüsselbilder.
+- Antwort von Ministral 3 3B lokal: „Blau“ (richtig).
+- Unterbrechung: Die Piper-Sprachausgabe brach 35 ms nach eingesprochenem „Stopp, das reicht. Danke.“ ab, der Satz wurde transkribiert.
+- Stopp: 0 laufende Spuren, Bildfolge gelöscht, Leiste ausgeblendet.
+- Die Systemton-Freigabe kommt als eigener Dialog. Unter Linux zeigt sie ehrlich „Systemton nicht verfügbar“.
+
+**Grenzen dieses Tests**
+- Xvfb hat kein Audiogerät. Die gesprochene Frage wurde deshalb als Sprachaufnahme in denselben Erkennungsweg wie das Mikrofon eingespeist.
+- Ohne Fenstermanager listet X11 keine Einzelfenster. Geteilt wurde der Bildschirm mit dem Browserfenster im Vordergrund.
+- Die Antwort brauchte auf 4 CPU-Kernen 302 s. Mit GPU oder einem Cloud-Modell geht es deutlich schneller.
+- Das kleine Modell hielt sich nicht an die Vorgabe, ohne Markdown zu antworten.
 
 ## Etappe 6 · Lieferung
-Offen.
+
+**Artefakte:** zwölf Apps und OpenHarness Web, jeweils mit eigener URL und Direkteinstieg. Sie sind privat für die Eigentümerin oder den Eigentümer, Freigabe über claude.ai.
+
+| App | URL |
+|---|---|
+| OpenPics | https://claude.ai/artifact/TWypjDShacZt8aMnTmqWh7 |
+| OpenVids | https://claude.ai/artifact/99sD2RcZH3uZUNXdtXkp8d |
+| OpenSounds | https://claude.ai/artifact/HkvAFbnQboByLnR76KFMoc |
+| OpenIcons | https://claude.ai/artifact/JhBGQG8mzDBYTWuSXcGsmi |
+| OpenDocs | https://claude.ai/artifact/3HJXMNQzDBqsXLub8uPB6D |
+| OpenSheets | https://claude.ai/artifact/Tosv8CaMHTftZ8o7mh5rW4 |
+| OpenSlides | https://claude.ai/artifact/9dEiRGZN3gka3xZ9vfnJJR |
+| OpenForms | https://claude.ai/artifact/7gL772ZcQDyd3zzgundGPS |
+| OpenSites | https://claude.ai/artifact/94DrQ553v4867kuCJC9Nfq |
+| OpenBoards | https://claude.ai/artifact/DSYmhdS5KxmkoK9KkvYxRo |
+| OpenNotes | https://claude.ai/artifact/5CstWbEMU2VSyRnTZeEKTS |
+| OpenGraphs | https://claude.ai/artifact/Y1x1MdLhKut5UEMMx1J35X |
+| OpenHarness Web | https://claude.ai/artifact/QQ6gbHzgVnHvRckxHWPDDr |
+
+- OpenHarness als Artefakt nutzt das eingebaute Claude (`sample`, mit Bildern) ohne Werkzeuge.
+- Volles BYOK, Werkzeuge und lokale Modelle gibt es im Desktop und mit `npm run web`.
+- Downloads laufen in den Artefakten über die Funktion `downloads`.
+
+**Desktop-Builds vom 20.12.2026** (electron-builder 26, Electron 45, nicht signiert):
+
+| Datei | Größe | SHA-256 |
+|---|---|---|
+| OpenHarness-1.0.0-linux-x86_64.AppImage | 176 MB | aefbc160…a08be8 |
+| OpenHarness-1.0.0-linux-x64.tar.gz | 169 MB | 6f37dd1b…7a6545 |
+| OpenHarness-1.0.0-windows-x64.zip | 231 MB | 10c3697c…a9cdfa |
+| OpenHarness-1.0.0-macos-arm64.zip | 166 MB | 2d755f44…9a1e34 |
+| OpenHarness-1.0.0-macos-x64.zip | 171 MB | 98900541…3834e3 |
+
+- **Linux-Paket echt getestet:** gestartet, dann Piper-Sprachausgabe, Whisper-Erkennung und Llama 3.2 1B über llama.cpp aus dem fertigen Paket.
+- **Windows und macOS:** auf Linux gebaut. Geprüft ist nur, dass die nativen Teile (whisper.cpp, sherpa-onnx) für win32-x64 und darwin-arm64/x64 im Paket liegen. Ein Start auf diesen Systemen steht aus.
+- **macOS Intel:** Für x64 bietet llama.cpp b13525 kein fertiges Paket. Lokale Textmodelle gehen dort nicht; BYOK, Whisper und Piper schon.
+
+**Projektstand:** Die SVG-Grafiken liegen jetzt in `Open-Projektstand/Marke/`:
+- `OpenHarness-Hintergrund.svg`
+- `OpenHarness-Logo.svg`
+- `OpenHarness-Logo-klein.svg`
+- `OpenHarness-App-Icon.png`
+
+Das ZIP wird daraus neu gepackt.
+
+**Offen:**
+- OpenVids-Echtzeitexport: Im Test unter Volllast entstand ein MP4 (VP9, 1920×1080), aber mit nur 65 Bildern für 2,8 s statt der Projektlänge. Der Export hängt an der Bildrate des Browsers. Ein bildgenauer Offline-Export über WebCodecs ist der nächste Schritt.
+- Bildgenerierung lokal: Für den Quellbau von stable-diffusion.cpp fehlt die Freigabe.
