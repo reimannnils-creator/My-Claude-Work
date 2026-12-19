@@ -122,16 +122,29 @@ def main():
     ap.add_argument("--max_frames", type=int, default=6400)
     ap.add_argument("--ema", type=float, default=0.999)
     ap.add_argument("--threads", type=int, default=4)
-    ap.add_argument("--bf16", type=int, default=1, help="bfloat16-Beschleunigung (AMX/AVX512-BF16), 0 = aus")
+    ap.add_argument("--bf16", type=int, default=-1, help="bfloat16 auf der CPU: 1 an, 0 aus, -1 automatisch (nur bei AMX/AVX512-BF16)")
+    ap.add_argument("--device", default="auto", help="auto, cpu oder cuda")
+    ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--init", default="", help="Start-Checkpoint (z. B. für Feinabstimmung)")
     a = ap.parse_args()
-    torch.set_num_threads(a.threads)
+    dev = ("cuda" if torch.cuda.is_available() else "cpu") if a.device == "auto" else a.device
+    if a.bf16 < 0:
+        try:
+            flags = open("/proc/cpuinfo").read()
+            a.bf16 = int("amx_bf16" in flags or "avx512_bf16" in flags)
+        except OSError:
+            a.bf16 = 0
+    if dev != "cpu":
+        a.bf16 = 0
+    else:
+        torch.set_num_threads(a.threads)
+    print("Gerät:", dev, "| bf16:", a.bf16, flush=True)
     torch.manual_seed(0)
     os.makedirs(a.out, exist_ok=True)
     ds = Data(a.data, a.max_frames)
     vds = Data(a.data, a.max_frames, val=True)
     cfg = Config(n_sym=N_SYMBOLS, mel_mean=ds.stats["mel_mean"], mel_std=ds.stats["mel_std"])
-    model = SprachKI(cfg)
+    model = SprachKI(cfg).to(dev)
     ema = copy.deepcopy(model).eval()
     for p in ema.parameters():
         p.requires_grad_(False)
@@ -164,7 +177,7 @@ def main():
         torch.manual_seed(1)
         with torch.no_grad():
             for b in range(len(vds)):
-                d, p, f, _ = ema.loss(*vds[b])
+                d, p, f, _ = ema.loss(*[t.to(dev) for t in vds[b]])
                 tot += np.array([d.item(), p.item(), f.item()])
         torch.manual_seed(step)
         return tot / len(vds)
@@ -178,8 +191,9 @@ def main():
     t_save = time.time()
     while not done:
         ds.reshuffle()
-        loader = torch.utils.data.DataLoader(ds, batch_size=None, shuffle=False, num_workers=1, prefetch_factor=4)
+        loader = torch.utils.data.DataLoader(ds, batch_size=None, shuffle=False, num_workers=a.workers, prefetch_factor=4)
         for batch in loader:
+            batch = [t.to(dev) for t in batch]
             for g in opt.param_groups:
                 g["lr"] = lr_at(step, a.steps, a.lr)
             with torch.autocast("cpu", dtype=torch.bfloat16, enabled=bool(a.bf16)):
