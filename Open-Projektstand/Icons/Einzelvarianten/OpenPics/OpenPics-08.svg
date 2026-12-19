@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenPics 08 – Ausschnitt</title>
+  <defs>
+    <clipPath id="photo"><rect x="23" y="26" width="148" height="139" rx="16" fill="#FF424E"/></clipPath>
+    <radialGradient id="rose" cx="57.04" cy="165" r="122.83999999999999" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF78A9" stop-opacity="1"/>
+      <stop offset="1" stop-color="#FF78A9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="23" y="26" width="148" height="139" rx="16" fill="#FF424E"/>
+  <g clip-path="url(#photo)">
+    <rect x="23" y="26" width="148" height="139" rx="0" fill="url(#rose)"/>
+    <g transform="translate(23 26) scale(1.2333 1.3900)">
+    <path d="M0 94 44 43q3-4 7 0l24 28 20-20q3-3 6 0l19 24v25H0Z" fill="#FFA5C2"/>
+    <circle cx="86" cy="28" r="8.5" fill="#FFFFFF"/>
+  </g>
+  </g>
+</svg>

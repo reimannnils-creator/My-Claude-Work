@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenNotes</title>
+  <defs>
+    <clipPath id="pad"><rect x="34" y="26" width="124" height="142" rx="13" fill="#F6B627"/></clipPath>
+  </defs>
+  <g clip-path="url(#pad)"><rect x="34" y="26" width="124" height="142" rx="13" fill="#F6B627"/><rect x="34" y="26" width="124" height="33" rx="0" fill="#C88509"/></g>
+  <rect x="57" y="17" width="11" height="28" rx="3.5" fill="#FFF0BE"/>
+  <rect x="116" y="17" width="11" height="28" rx="3.5" fill="#FFF0BE"/>
+  <rect x="56" y="79" width="80" height="9" rx="3" fill="#FFFFFF"/>
+  <rect x="56" y="100" width="72" height="9" rx="3" fill="#FFFFFF"/>
+  <rect x="56" y="121" width="43" height="9" rx="3" fill="#FFFFFF"/>
+  <rect x="127" y="149" width="16" height="6" rx="2" fill="#FFF0BE"/>
+</svg>

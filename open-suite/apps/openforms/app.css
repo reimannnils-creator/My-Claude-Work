@@ -1,0 +1,32 @@
+#fc{padding:20px 12px}
+.fwrap{max-width:760px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:12px}
+.card.head{border-top:7px solid var(--accent)}
+.card.q.on{border-left:4px solid var(--accent)}
+.ft{width:100%;font-size:26px;font-weight:650;border:0;border-bottom:1px solid transparent;background:none;padding:4px 0}
+.ft:focus,.qt:focus,.qh:focus,.fd:focus{border-bottom-color:var(--accent);outline:none}
+.fd{width:100%;border:0;background:none;resize:vertical;color:var(--mute);padding:4px 0}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.num{font-weight:700;color:var(--accent);width:20px}
+.qt{flex:1;font-size:16px;font-weight:600;border:0;border-bottom:1px solid var(--line);background:none;padding:6px 0}
+.qh{width:100%;border:0;border-bottom:1px solid transparent;background:none;color:var(--mute);margin:6px 0 4px 30px;width:calc(100% - 30px);font-size:13px}
+.opts{margin-left:30px}
+.opt{display:flex;gap:8px;align-items:center;margin:4px 0}
+.opt>input{flex:1;border:0;border-bottom:1px solid var(--line);background:none;padding:5px 0}
+.dot{width:14px;height:14px;border:2px solid var(--mute);border-radius:50%;flex:none}.dot.multi{border-radius:3px}.dot.dropdown{border-radius:2px;border-style:dotted}
+.foot{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;font-size:13px}
+.seg{display:flex;gap:2px}
+.fill h1{margin:0 0 4px}
+.fq{margin:20px 0}
+.ql{display:block;font-weight:600;margin-bottom:6px}
+.fq .inp{width:100%}
+.ch{display:block;margin:6px 0}
+.req,.err{color:var(--danger)}.err{font-size:13px;min-height:1px}
+.scale{display:flex;gap:6px;flex-wrap:wrap}.scale input{position:absolute;opacity:0}
+.scale span{display:inline-block;min-width:38px;text-align:center;padding:7px 10px;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.scale input:checked+span{background:var(--accent);color:#fff;border-color:var(--accent)}
+.scale input:focus-visible+span{outline:2px solid var(--accent)}
+.bar{display:grid;grid-template-columns:minmax(80px,30%) 1fr 34px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.bar div{background:var(--panel2);height:16px;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.big{font-size:34px;font-weight:700}
+.txt{padding-left:18px}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSheets</title>
+  <defs>
+    <clipPath id="front"><rect x="8" y="32" width="160" height="128" rx="15"/></clipPath>
+    <linearGradient id="cyan" x1="62" y1="88" x2="163" y2="88" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0EBC5F"/>
+      <stop offset=".95" stop-color="#78C9FF"/>
+    </linearGradient>
+    <filter id="softEdge" x="27" y="33" width="169" height="126" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
+  <rect x="64" y="45" width="120" height="102" rx="15" fill="#009954"/>
+  <g clip-path="url(#front)">
+    <path d="M8 32h160v128H8z" fill="#0EBC5F"/>
+    <rect x="40" y="45" width="144" height="102" rx="15" fill="url(#cyan)" filter="url(#softEdge)"/>
+  </g>
+  <rect x="42" y="46" width="12" height="76" rx="4.5" fill="#FFF"/>
+  <rect x="22" y="65" width="96" height="12" rx="4.5" fill="#FFF"/>
+</svg>

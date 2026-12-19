@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSheets</title>
+  <defs>
+    <clipPath id="grid"><rect x="8" y="32" width="160" height="128" rx="17" fill="#10B961"/></clipPath>
+    <radialGradient id="cyan" cx="171" cy="90" r="92" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#79CBEF"/><stop offset="1" stop-color="#79CBEF" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect x="47" y="45" width="135" height="102" rx="17" fill="#00894D"/>
+  <rect x="8" y="32" width="160" height="128" rx="17" fill="#10B961"/>
+  <g clip-path="url(#grid)"><rect x="8" y="32" width="160" height="128" rx="0" fill="url(#cyan)"/></g>
+  <rect x="43" y="47" width="11" height="74" rx="3.5" fill="#FFFFFF"/>
+  <rect x="26" y="66" width="96" height="11" rx="3.5" fill="#FFFFFF"/>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSheets 06 – Hochformat</title>
+  <defs>
+    <clipPath id="sheet"><rect x="33" y="20" width="119" height="152" rx="17" fill="#0EBC63"/></clipPath>
+    <radialGradient id="cyan" cx="149.62" cy="108.16" r="76.16" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#78C9F1" stop-opacity="1"/>
+      <stop offset="1" stop-color="#78C9F1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="44" y="32" width="118" height="130" rx="15" fill="#009954" transform="rotate(0 96 96)"/>
+  <rect x="33" y="20" width="119" height="152" rx="17" fill="#0EBC63"/>
+  <g clip-path="url(#sheet)">
+    <rect x="33" y="20" width="119" height="152" rx="0" fill="url(#cyan)"/>
+  </g>
+  <g transform="translate(33 20) scale(0.9917 1.6889)">
+    <path d="M20 30h80m-80 23h80M52 16v57" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

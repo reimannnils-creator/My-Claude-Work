@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenIcons</title>
+  <defs>
+    <clipPath id="square"><rect x="17" y="21" width="119" height="119" rx="18"/></clipPath>
+    <linearGradient id="squareBlue" x1="20" y1="30" x2="95" y2="119" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#66C0FF"/>
+      <stop offset="1" stop-color="#3186FF"/>
+    </linearGradient>
+    <linearGradient id="mixedViolet" x1="71" y1="60" x2="137" y2="132" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#AD91FE"/>
+      <stop offset="1" stop-color="#8265F2"/>
+    </linearGradient>
+  </defs>
+  <rect x="17" y="21" width="119" height="119" rx="18" fill="url(#squareBlue)"/>
+  <rect x="29" y="33" width="95" height="95" stroke="#D3EAFF" stroke-width="2.5"/>
+  <g fill="#FFF">
+    <rect x="24" y="28" width="10" height="10" rx="1.5"/>
+    <rect x="119" y="28" width="10" height="10" rx="1.5"/>
+    <rect x="24" y="123" width="10" height="10" rx="1.5"/>
+  </g>
+  <circle cx="117" cy="114" r="58" fill="#FF4350"/>
+  <circle cx="117" cy="114" r="58" fill="url(#mixedViolet)" clip-path="url(#square)"/>
+  <path d="m99 137 19-44 19 44m-31-15h24" stroke="#FFF" stroke-width="8"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSites</title>
+  <defs>
+    <clipPath id="window"><rect x="11" y="30" width="170" height="132" rx="17"/></clipPath>
+    <linearGradient id="page" x1="75" y1="78" x2="167" y2="160" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#428AF0"/>
+      <stop offset="1" stop-color="#64B5FA"/>
+    </linearGradient>
+    <linearGradient id="navigation" x1="17" y1="64" x2="47" y2="151" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#86B8FB"/>
+      <stop offset="1" stop-color="#A5D7FF"/>
+    </linearGradient>
+    <radialGradient id="corner" cx="30" cy="58" r="53" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A39CFF"/>
+      <stop offset="1" stop-color="#A39CFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g clip-path="url(#window)">
+    <path d="M11 68h170v94H11z" fill="url(#page)"/>
+    <path d="M11 68h53v94H11z" fill="url(#navigation)"/>
+    <path d="M11 30h170v38H11z" fill="#2B6CDF"/>
+    <path d="M11 30h170v38H11z" fill="url(#corner)"/>
+  </g>
+  <circle cx="33" cy="49" r="5" fill="#FFF"/>
+  <rect x="95" y="111" width="61" height="15" rx="5" fill="#FFF"/>
+</svg>

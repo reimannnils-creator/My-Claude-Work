@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenForms</title>
+  <rect x="20" y="24" width="42" height="42" rx="13" fill="#7974F7"/>
+  <rect x="67" y="24" width="107" height="42" rx="13" fill="#7974F7"/>
+  <circle cx="41.0" cy="45.0" r="9" fill="#FFFFFF"/>
+  <rect x="79" y="41.0" width="65" height="8" rx="3" fill="#FFFFFF"/>
+  <rect x="20" y="75" width="42" height="42" rx="13" fill="#5344D4"/>
+  <rect x="67" y="75" width="107" height="42" rx="13" fill="#5344D4"/>
+  <rect x="20" y="126" width="42" height="42" rx="13" fill="#B3B2FF"/>
+  <rect x="67" y="126" width="107" height="42" rx="13" fill="#B3B2FF"/>
+</svg>

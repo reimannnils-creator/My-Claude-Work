@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenIcons – Sammlung</title>
+  <defs>
+    <linearGradient id="leftPage" x1="24" y1="130" x2="87" y2="45" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#59B1FF"/>
+      <stop offset="1" stop-color="#4577FE"/>
+    </linearGradient>
+    <linearGradient id="rightPage" x1="107" y1="127" x2="164" y2="48" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7069F3"/>
+      <stop offset="1" stop-color="#A88EFF"/>
+    </linearGradient>
+  </defs>
+  <path d="M17 56a13 13 0 0 1 11-13l30-4c16-2 28 2 38 11v110c-11-8-22-11-38-9l-27 4a12 12 0 0 1-14-12Z" fill="url(#leftPage)"/>
+  <path d="M175 56a13 13 0 0 0-11-13l-30-4c-16-2-28 2-38 11v110c11-8 22-11 38-9l27 4a12 12 0 0 0 14-12Z" fill="url(#rightPage)"/>
+  <path d="M96 51v107c3-2 5-4 8-5V44z" fill="#554FE1" fill-opacity=".4"/>
+  <rect x="42" y="78" width="30" height="30" rx="7" stroke="#FFF" stroke-width="7"/>
+  <circle cx="136" cy="93" r="15" stroke="#FFF" stroke-width="7"/>
+</svg>

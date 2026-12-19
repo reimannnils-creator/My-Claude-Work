@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSites</title>
+  <defs>
+    <clipPath id="window"><rect x="13" y="30" width="166" height="132" rx="11" fill="#4E9DFA"/></clipPath>
+  </defs>
+  <g clip-path="url(#window)"><rect x="13" y="30" width="166" height="132" rx="11" fill="#4E9DFA"/><rect x="13" y="63" width="47" height="132" rx="0" fill="#9CD3FF"/><rect x="13" y="30" width="166" height="34" rx="0" fill="#286DDA"/></g>
+  <rect x="77" y="91" width="73" height="9" rx="3" fill="#E8F4FF"/>
+  <rect x="77" y="114" width="52" height="9" rx="3" fill="#E8F4FF"/>
+  <circle cx="37" cy="47" r="4" fill="#E8F4FF"/>
+  <circle cx="51" cy="47" r="4" fill="#E8F4FF"/>
+</svg>

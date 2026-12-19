@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenNotes</title>
+  <defs>
+    <linearGradient id="paper" x1="84" y1="47" x2="122" y2="171" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFCA35"/>
+      <stop offset=".66" stop-color="#FFCF3D"/>
+      <stop offset="1" stop-color="#FFE880"/>
+    </linearGradient>
+    <clipPath id="pad"><rect x="33" y="26" width="122" height="142" rx="15"/></clipPath>
+  </defs>
+  <rect x="43" y="37" width="116" height="139" rx="14" fill="#F0A522"/>
+  <g clip-path="url(#pad)">
+    <path d="M33 26h122v142H33z" fill="url(#paper)"/>
+    <path d="M33 26h122v30H33z" fill="#F4A91A"/>
+  </g>
+  <rect x="60" y="16" width="12" height="29" rx="4" fill="#FFF2AE"/>
+  <rect x="116" y="16" width="12" height="29" rx="4" fill="#FFF2AE"/>
+  <rect x="56" y="80" width="76" height="10" rx="3.5" fill="#FFF"/>
+  <rect x="56" y="101" width="76" height="10" rx="3.5" fill="#FFF"/>
+  <rect x="56" y="122" width="47" height="10" rx="3.5" fill="#FFF"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenBoards</title>
+  <rect x="14" y="27" width="48" height="138" rx="9" fill="#B9680B"/>
+  <rect x="25" y="43" width="26" height="9" rx="3" fill="#FFFFFF"/>
+  <rect x="25" y="60" width="26" height="9" rx="3" fill="#FFFFFF"/>
+  <rect x="72" y="27" width="48" height="138" rx="9" fill="#E9951A"/>
+  <rect x="83" y="43" width="26" height="9" rx="3" fill="#FFFFFF"/>
+  <rect x="83" y="60" width="26" height="9" rx="3" fill="#FFFFFF"/>
+  <rect x="130" y="27" width="48" height="138" rx="9" fill="#FFC95F"/>
+  <rect x="141" y="43" width="26" height="9" rx="3" fill="#FFFFFF"/>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenGraphs</title>
+  <defs>
+    <radialGradient id="light" cx="13" cy="37" r="83" gradientUnits="userSpaceOnUse">
+      <stop offset=".2" stop-color="#78C9FF"/>
+      <stop offset="1" stop-color="#78C9FF" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="panel"><rect x="12" y="26" width="160" height="136" rx="26"/></clipPath>
+  </defs>
+  <rect x="35" y="48" width="148" height="121" rx="23" fill="#009954"/>
+  <g clip-path="url(#panel)">
+    <path d="M12 26h160v136H12z" fill="#0EBC5F"/>
+    <path d="M12 26h160v136H12z" fill="url(#light)"/>
+  </g>
+  <rect x="45" y="105" width="22" height="28" rx="6" fill="#FFF"/>
+  <rect x="81" y="83" width="22" height="50" rx="6" fill="#FFF"/>
+  <rect x="117" y="55" width="22" height="78" rx="6" fill="#FFF"/>
+</svg>

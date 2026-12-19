@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSlides</title>
+  <rect x="23" y="29" width="151" height="132" rx="15" fill="#FFB466" transform="rotate(-6 96 96)"/>
+  <rect x="11" y="34" width="170" height="124" rx="13" fill="#FC811D"/>
+  <rect x="27" y="61" width="92" height="70" rx="3" fill="none" stroke="#FFFFFF" stroke-width="8"/>
+  <circle cx="145" cy="75" r="8" fill="#FFFFFF"/>
+  <rect x="136" y="94" width="27" height="6" rx="3" fill="#FFFFFF"/>
+  <rect x="136" y="108" width="20" height="6" rx="3" fill="#FFFFFF"/>
+</svg>

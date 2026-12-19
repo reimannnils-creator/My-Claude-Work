@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSounds</title>
+  <defs>
+    <linearGradient id="wave" x1="81" y1="37" x2="114" y2="113" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#78C9FF"/>
+      <stop offset=".8" stop-color="#00B8A0"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="75" width="24" height="42" rx="12" fill="#6CDBCE"/>
+  <rect x="47" y="53" width="24" height="86" rx="12" fill="#009B86"/>
+  <rect x="82" y="16" width="28" height="160" rx="14" fill="url(#wave)"/>
+  <rect x="121" y="53" width="24" height="86" rx="12" fill="#009B86"/>
+  <rect x="156" y="75" width="24" height="42" rx="12" fill="#6CDBCE"/>
+</svg>

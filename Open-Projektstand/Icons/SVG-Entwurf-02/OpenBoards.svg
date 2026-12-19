@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenBoards</title>
+  <defs>
+    <linearGradient id="frame" x1="13" y1="31" x2="154" y2="145" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6ED7CF"/>
+      <stop offset=".52" stop-color="#1BB7A7"/>
+      <stop offset="1" stop-color="#12A695"/>
+    </linearGradient>
+  </defs>
+  <rect x="14" y="33" width="164" height="121" rx="14" fill="#087E75"/>
+  <rect x="9" y="27" width="164" height="120" rx="15" fill="url(#frame)"/>
+  <rect x="19" y="37" width="144" height="100" rx="7" fill="#F6FFFE"/>
+  <path d="M37 102c15-30 30-42 43-34 10 6-1 27 9 29 6 1 11-2 16-7" stroke="#159D91" stroke-width="8" stroke-linecap="round"/>
+  <rect x="121" y="49" width="28" height="25" rx="3" fill="#FFCD5C" transform="rotate(8 135 61.5)"/>
+  <g transform="rotate(-35 147 133)">
+    <path d="M116 127h8v12h-8l-7-4a2 2 0 0 1 0-4z" fill="#087E75"/>
+    <rect x="123" y="125" width="59" height="16" rx="4" fill="#087E75"/>
+    <path d="M173 125h5a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4h-5z" fill="#55D6C1"/>
+  </g>
+</svg>

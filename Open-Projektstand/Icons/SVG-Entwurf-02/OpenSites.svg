@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSites</title>
+  <defs>
+    <clipPath id="window"><rect x="12" y="26" width="168" height="140" rx="19"/></clipPath>
+    <clipPath id="header"><path d="M12 26h168v44H12z"/></clipPath>
+    <filter id="softEdge" x="-9" y="13" width="84" height="90" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="6.4"/>
+    </filter>
+    <linearGradient id="corner" x1="40" y1="71" x2="68" y2="31" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A9A8FF"/>
+      <stop offset="1" stop-color="#336EF3"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#window)">
+    <path d="M12 26h168v140H12z" fill="#4FA0FF"/>
+    <path d="M12 70h50v76a20 20 0 0 1-20 20H12z" fill="#9DD2FF"/>
+    <path d="M12 26h168v44H12z" fill="#3186FF"/>
+    <g clip-path="url(#header)">
+      <path d="M4 20h58v68H4z" fill="url(#corner)" filter="url(#softEdge)"/>
+    </g>
+    <rect x="132" y="122" width="30" height="26" rx="9" fill="#FFF"/>
+  </g>
+</svg>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenNotes</title>
+  <defs>
+    <linearGradient id="note" x1="115" y1="96" x2="118" y2="170" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFBE00"/>
+      <stop offset="1" stop-color="#FFE921"/>
+    </linearGradient>
+  </defs>
+  <rect x="26" y="33" width="132" height="132" rx="25" transform="rotate(-9 92 99)" fill="#F6A100"/>
+  <path d="M48 20h96a27 27 0 0 1 27 27v63l-54 54H48a27 27 0 0 1-27-27V47a27 27 0 0 1 27-27Z" fill="url(#note)"/>
+  <path d="M117 164v-40a14 14 0 0 1 14-14h40l-54 54Z" fill="#FFF173"/>
+  <rect x="51" y="65" width="88" height="12" rx="6" fill="#FFF"/>
+  <rect x="51" y="93" width="52" height="12" rx="6" fill="#FFF"/>
+</svg>

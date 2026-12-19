@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenVids 01 – Zwei Ebenen</title>
+  <defs>
+    <clipPath id="front"><rect x="55" y="24" width="111" height="144" rx="22" fill="#7673FA"/></clipPath>
+    <radialGradient id="blueFade" cx="54" cy="100.32000000000001" r="97.68" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#65B6FF" stop-opacity="1"/>
+      <stop offset="1" stop-color="#65B6FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="25" y="40" width="113" height="112" rx="21" fill="#B8C0FF"/>
+  <rect x="55" y="24" width="111" height="144" rx="22" fill="#7673FA"/>
+  <g clip-path="url(#front)">
+    <rect x="55" y="24" width="111" height="144" rx="0" fill="url(#blueFade)"/>
+  </g>
+  <g transform="translate(112.5 96.0) scale(1)">
+    <path d="M-12-17q0-5 5-2l28 16q5 3 0 6L-7 19q-5 3-5-2Z" fill="#FFFFFF"/>
+  </g>
+</svg>

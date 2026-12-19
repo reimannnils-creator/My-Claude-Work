@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenIcons – Vektor</title>
+  <defs>
+    <radialGradient id="panel" cx="30" cy="145" r="143" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#75BAFF"/>
+      <stop offset=".55" stop-color="#558BF9"/>
+      <stop offset="1" stop-color="#7064EB"/>
+    </radialGradient>
+    <linearGradient id="lip" x1="81" y1="24" x2="153" y2="74" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9CA6FF"/>
+      <stop offset="1" stop-color="#B3A1FA"/>
+    </linearGradient>
+  </defs>
+  <path d="M45 25h99a23 23 0 0 1 23 23v99a20 20 0 0 1-20 20H45a22 22 0 0 1-22-22V47a22 22 0 0 1 22-22Z" fill="url(#panel)"/>
+  <path d="M101 25h43a23 23 0 0 1 23 23v35Z" fill="url(#lip)"/>
+  <path d="M53 125h25m35-60h27" stroke="#CDF0FF" stroke-width="4" stroke-linecap="round"/>
+  <path d="M55 125c67 0 18-60 84-60" stroke="#FFF" stroke-width="8" stroke-linecap="round"/>
+  <rect x="48" y="118" width="14" height="14" rx="3" fill="#FFF"/>
+  <rect x="132" y="58" width="14" height="14" rx="3" fill="#FFF"/>
+</svg>

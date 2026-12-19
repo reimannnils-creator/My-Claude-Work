@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSheets 10 – Markierter Bereich</title>
+  <defs>
+    <clipPath id="sheet"><rect x="11" y="34" width="166" height="124" rx="16" fill="#0EBC63"/></clipPath>
+    <radialGradient id="cyan" cx="173.68" cy="105.92" r="106.24000000000001" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#78C9F1" stop-opacity="1"/>
+      <stop offset="1" stop-color="#78C9F1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="29" y="47" width="143" height="108" rx="15" fill="#009954" transform="rotate(0 96 96)"/>
+  <rect x="11" y="34" width="166" height="124" rx="16" fill="#0EBC63"/>
+  <g clip-path="url(#sheet)">
+    <rect x="11" y="34" width="166" height="124" rx="0" fill="url(#cyan)"/>
+  </g>
+  <g transform="translate(11 34) scale(1.3833 1.3778)">
+    <path d="M18 29h84M46 15v58" stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="53" y="36" width="49" height="34" rx="4" fill="#DDF8F0"/>
+    <path d="M59 53h37" stroke="#51C6B9" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

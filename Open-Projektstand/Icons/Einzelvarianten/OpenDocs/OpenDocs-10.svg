@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenDocs 10 – Reiter</title>
+  <defs>
+    <clipPath id="paper"><path d="M52 15H126L159 48V162q0 17-17 17H52q-17 0-17-17V32q0-17 17-17Z" fill="#3186FF"/></clipPath>
+    <radialGradient id="blueViolet" cx="63" cy="176" r="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A9A8FF" stop-opacity="0.92"/>
+      <stop offset="1" stop-color="#A9A8FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="152" y="67" width="16" height="45" rx="6" fill="#79BCFF"/>
+  <path d="M52 15H126L159 48V162q0 17-17 17H52q-17 0-17-17V32q0-17 17-17Z" fill="#3186FF"/>
+  <g clip-path="url(#paper)">
+    <rect x="35" y="15" width="124" height="164" rx="0" fill="url(#blueViolet)"/>
+  </g>
+  <path d="M126 15v24q0 9 9 9h24Z" fill="#76BBFF"/>
+  <rect x="58" y="113" width="72" height="10" rx="3.5" fill="#FFFFFF"/>
+  <rect x="58" y="138" width="49" height="10" rx="3.5" fill="#FFFFFF"/>
+</svg>

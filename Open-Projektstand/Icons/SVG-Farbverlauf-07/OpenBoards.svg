@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenBoards</title>
+  <defs>
+    <linearGradient id="amber" x1="29" y1="76" x2="48" y2="163" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F1A21C"/>
+      <stop offset="1" stop-color="#FFBF46"/>
+    </linearGradient>
+    <linearGradient id="honey" x1="87" y1="58" x2="115" y2="155" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFBA35"/>
+      <stop offset="1" stop-color="#FFD66A"/>
+    </linearGradient>
+    <linearGradient id="lightGold" x1="145" y1="67" x2="164" y2="161" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD15E"/>
+      <stop offset="1" stop-color="#FFE499"/>
+    </linearGradient>
+  </defs>
+  <rect x="13" y="29" width="49" height="134" rx="11" fill="url(#amber)"/>
+  <rect x="71" y="29" width="49" height="134" rx="11" fill="url(#honey)"/>
+  <rect x="129" y="29" width="49" height="134" rx="11" fill="url(#lightGold)"/>
+  <path d="M25 51h25m33 0h25m33 0h25" stroke="#FFF" stroke-width="7" stroke-linecap="round"/>
+  <rect x="24" y="69" width="27" height="24" rx="5" fill="#FFF6E0"/>
+  <rect x="24" y="101" width="27" height="18" rx="5" fill="#FFE3A0"/>
+  <rect x="82" y="69" width="27" height="19" rx="5" fill="#FFF7E6"/>
+  <rect x="140" y="69" width="27" height="27" rx="5" fill="#FFFBED"/>
+</svg>

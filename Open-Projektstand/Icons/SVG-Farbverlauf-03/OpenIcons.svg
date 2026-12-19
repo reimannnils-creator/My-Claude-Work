@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenIcons</title>
+  <defs>
+    <linearGradient id="tile" x1="59" y1="150" x2="136" y2="63" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5B73FA"/>
+      <stop offset=".53" stop-color="#4288FA"/>
+      <stop offset="1" stop-color="#3D9DFF"/>
+    </linearGradient>
+    <radialGradient id="wash" cx="52" cy="159" r="89" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#AFADFF"/>
+      <stop offset="1" stop-color="#AFADFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="21" y="35" width="118" height="118" rx="16" fill="#FFC54E" transform="rotate(-13 80 94)"/>
+  <rect x="45" y="21" width="118" height="122" rx="16" fill="#ACAAFA" transform="rotate(9 104 82)"/>
+  <rect x="45" y="51" width="125" height="120" rx="17" fill="url(#tile)"/>
+  <rect x="45" y="51" width="125" height="120" rx="17" fill="url(#wash)"/>
+  <path d="m107 81 30 30-30 30-30-30z" stroke="#FFF" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="101" y="75" width="12" height="12" rx="2.5" fill="#FFF"/>
+  <rect x="131" y="105" width="12" height="12" rx="2.5" fill="#FFF"/>
+  <rect x="101" y="135" width="12" height="12" rx="2.5" fill="#FFF"/>
+  <rect x="71" y="105" width="12" height="12" rx="2.5" fill="#FFF"/>
+</svg>

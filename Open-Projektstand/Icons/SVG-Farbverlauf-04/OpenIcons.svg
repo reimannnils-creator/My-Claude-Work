@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenIcons – Formen</title>
+  <defs>
+    <clipPath id="square"><rect x="17" y="21" width="119" height="119" rx="20"/></clipPath>
+    <linearGradient id="blue" x1="20" y1="30" x2="95" y2="119" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#66C0FF"/>
+      <stop offset=".68" stop-color="#358EFF"/>
+      <stop offset="1" stop-color="#3079EF"/>
+    </linearGradient>
+    <linearGradient id="pink" x1="98" y1="68" x2="158" y2="165" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF86A5"/>
+      <stop offset="1" stop-color="#FF5D83"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="83" y1="69" x2="127" y2="136" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A29AFF"/>
+      <stop offset="1" stop-color="#7861EE"/>
+    </linearGradient>
+  </defs>
+  <rect x="17" y="21" width="119" height="119" rx="20" fill="url(#blue)"/>
+  <circle cx="117" cy="114" r="58" fill="url(#pink)"/>
+  <circle cx="117" cy="114" r="58" fill="url(#violet)" clip-path="url(#square)"/>
+</svg>

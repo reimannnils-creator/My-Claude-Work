@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenPics</title>
+  <defs>
+    <clipPath id="photo"><rect x="41" y="12" width="141" height="141" rx="25"/></clipPath>
+    <radialGradient id="pink" cx="73" cy="164" r="115" gradientUnits="userSpaceOnUse" gradientTransform="matrix(1 0 0 .76 0 39.36)">
+      <stop offset=".24" stop-color="#FF5C9B"/>
+      <stop offset="1" stop-color="#FF3B36" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="18" y="29" width="144" height="144" rx="23" fill="#FFA6C3" transform="rotate(-16 90 101)"/>
+  <g clip-path="url(#photo)">
+    <path d="M41 12h141v141H41z" fill="#FF3B36"/>
+    <path d="M41 12h141v141H41z" fill="url(#pink)"/>
+  </g>
+  <path d="m63 107 29-44c1.7-2.6 5.3-2.6 7 0l27 40c1.5 2.2 4.7 2.2 6.2-.1l10.2-15c1.5-2.2 4.8-2.2 6.2 0L161 107" stroke="#FFF" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

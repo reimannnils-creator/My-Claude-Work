@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenBoards</title>
+  <defs>
+    <linearGradient id="center" x1="85" y1="64" x2="118" y2="146" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F5A318"/><stop offset="1" stop-color="#FFD468"/></linearGradient>
+  </defs>
+  <rect x="16" y="29" width="164" height="137" rx="13" fill="#C5770C"/>
+  <rect x="11" y="25" width="170" height="134" rx="13" fill="#F5A318"/>
+  <rect x="18" y="38" width="156" height="114" rx="7" fill="#FFF4D9"/>
+  <rect x="24" y="49" width="42" height="95" rx="9" fill="#F3A51E"/>
+  <rect x="34" y="65" width="22" height="9" rx="3" fill="#FFFFFF"/>
+  <rect x="34" y="82" width="22" height="9" rx="3" fill="#FFFFFF"/>
+  <rect x="75" y="49" width="42" height="95" rx="9" fill="url(#center)"/>
+  <rect x="85" y="65" width="22" height="9" rx="3" fill="#FFFFFF"/>
+  <rect x="126" y="49" width="42" height="95" rx="9" fill="#FFD468"/>
+  <rect x="136" y="65" width="22" height="9" rx="3" fill="#FFFFFF"/>
+  <rect x="136" y="82" width="22" height="9" rx="3" fill="#FFFFFF"/>
+</svg>

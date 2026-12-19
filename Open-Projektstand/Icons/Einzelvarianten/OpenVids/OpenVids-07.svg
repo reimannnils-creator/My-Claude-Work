@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenVids 07 – Einzelclip</title>
+  <defs>
+    <clipPath id="front"><rect x="27" y="36" width="138" height="120" rx="21" fill="#7673FA"/></clipPath>
+    <radialGradient id="blueFade" cx="26" cy="99.6" r="121.44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#65B6FF" stop-opacity="1"/>
+      <stop offset="1" stop-color="#65B6FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="27" y="36" width="138" height="120" rx="21" fill="#7673FA"/>
+  <g clip-path="url(#front)">
+    <rect x="27" y="36" width="138" height="120" rx="0" fill="url(#blueFade)"/>
+  </g>
+  <rect x="42" y="53" width="7" height="86" rx="3.5" fill="#BAD4FF"/>
+  <g transform="translate(103.0 96.0) scale(1)">
+    <path d="M-12-17q0-5 5-2l28 16q5 3 0 6L-7 19q-5 3-5-2Z" fill="#FFFFFF"/>
+  </g>
+</svg>

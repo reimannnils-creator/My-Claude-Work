@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenVids 05 – Zeitleiste</title>
+  <defs>
+    <clipPath id="front"><rect x="49" y="23" width="114" height="145" rx="20" fill="#7673FA"/></clipPath>
+    <radialGradient id="blueFade" cx="48" cy="99.85000000000001" r="100.32000000000001" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#65B6FF" stop-opacity="1"/>
+      <stop offset="1" stop-color="#65B6FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="25" y="42" width="112" height="108" rx="16" fill="#B8C0FF"/>
+  <rect x="49" y="23" width="114" height="145" rx="20" fill="#7673FA"/>
+  <g clip-path="url(#front)">
+    <rect x="49" y="23" width="114" height="145" rx="0" fill="url(#blueFade)"/>
+  </g>
+  <rect x="65" y="143" width="82" height="6" rx="3" fill="#A8AAFF"/>
+  <rect x="65" y="143" width="42.18" height="6" rx="3" fill="#FFFFFF"/>
+  <g transform="translate(108.0 85.5) scale(1)">
+    <path d="M-12-17q0-5 5-2l28 16q5 3 0 6L-7 19q-5 3-5-2Z" fill="#FFFFFF"/>
+  </g>
+</svg>

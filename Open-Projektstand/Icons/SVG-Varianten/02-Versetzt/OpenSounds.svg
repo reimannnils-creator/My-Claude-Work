@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSounds</title>
+  <defs>
+    <linearGradient id="track" x1="28" y1="38" x2="151" y2="144" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#13ADAE"/><stop offset="1" stop-color="#007E83"/></linearGradient>
+  </defs>
+  <rect x="18" y="40" width="153" height="113" rx="15" fill="#71DCD8" transform="rotate(-10 95 96)"/>
+  <rect x="12" y="41" width="168" height="110" rx="14" fill="url(#track)"/>
+  <path d="M29 96h18l10-17 14 42 17-57 15 64 16-52 15 20h28" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

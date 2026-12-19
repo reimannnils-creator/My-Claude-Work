@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSlides</title>
+  <defs>
+    <linearGradient id="back" x1="52" y1="25" x2="150" y2="172" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFC285"/><stop offset="0.72" stop-color="#EA6120"/><stop offset="1" stop-color="#FF9991"/></linearGradient>
+    <clipPath id="slide"><rect x="11" y="34" width="170" height="124" rx="17" fill="#FF8626"/></clipPath>
+    <radialGradient id="paperLight" cx="166" cy="166" r="102" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFC285"/><stop offset="1" stop-color="#FFC285" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect x="20" y="22" width="152" height="148" rx="20" fill="url(#back)" transform="rotate(-9 96 96)"/>
+  <g clip-path="url(#slide)"><rect x="11" y="34" width="170" height="124" rx="17" fill="#FF8626"/><rect x="11" y="34" width="170" height="124" rx="0" fill="url(#paperLight)"/></g>
+  <rect x="26" y="61" width="94" height="70" rx="3" fill="none" stroke="#FFFFFF" stroke-width="8"/>
+  <circle cx="145" cy="75" r="8" fill="#FFFFFF"/>
+  <rect x="136" y="94" width="27" height="6" rx="3" fill="#FFFFFF"/>
+  <rect x="136" y="108" width="16" height="6" rx="3" fill="#FFFFFF"/>
+</svg>

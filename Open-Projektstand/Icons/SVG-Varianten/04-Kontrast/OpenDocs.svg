@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenDocs</title>
+  <path d="M47 10H101L158 67V169q0 13-13 13H47q-13 0-13-13V23q0-13 13-13Z" fill="#236FEC"/>
+  <path d="M101 10v48q0 9 9 9h48Z" fill="#72B3FF"/>
+  <rect x="57" y="106" width="76" height="10" rx="3" fill="#FFFFFF"/>
+  <rect x="57" y="130" width="48" height="10" rx="3" fill="#FFFFFF"/>
+  <rect x="57" y="155" width="32" height="7" rx="2.5" fill="#72B3FF"/>
+</svg>

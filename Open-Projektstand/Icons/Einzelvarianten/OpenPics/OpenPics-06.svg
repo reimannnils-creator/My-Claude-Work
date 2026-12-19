@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenPics 06 – Rücken rechts</title>
+  <defs>
+    <clipPath id="photo"><rect x="25" y="21" width="137" height="140" rx="18" fill="#FF424E"/></clipPath>
+    <radialGradient id="rose" cx="56.510000000000005" cy="161" r="113.71" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF78A9" stop-opacity="1"/>
+      <stop offset="1" stop-color="#FF78A9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="35" y="38" width="127" height="132" rx="16" fill="#FFA9C3" transform="rotate(11 96 96)"/>
+  <rect x="25" y="21" width="137" height="140" rx="18" fill="#FF424E"/>
+  <g clip-path="url(#photo)">
+    <rect x="25" y="21" width="137" height="140" rx="0" fill="url(#rose)"/>
+    <g transform="translate(25 21) scale(1.1417 1.4000)">
+    <path d="m14 73 22-25 16 15 27-27 26 34" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </g>
+</svg>

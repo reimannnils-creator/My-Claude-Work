@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenDocs 09 – Drei Zeilen</title>
+  <defs>
+    <clipPath id="paper"><path d="M48 11H109L158 60V167q0 14-14 14H48q-14 0-14-14V25q0-14 14-14Z" fill="#3186FF"/></clipPath>
+    <radialGradient id="blueViolet" cx="62" cy="178" r="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A9A8FF" stop-opacity="0.92"/>
+      <stop offset="1" stop-color="#A9A8FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M48 11H109L158 60V167q0 14-14 14H48q-14 0-14-14V25q0-14 14-14Z" fill="#3186FF"/>
+  <g clip-path="url(#paper)">
+    <rect x="34" y="11" width="124" height="170" rx="0" fill="url(#blueViolet)"/>
+  </g>
+  <path d="M109 11v40q0 9 9 9h40Z" fill="#76BBFF"/>
+  <rect x="57" y="100" width="73" height="10" rx="3.5" fill="#FFFFFF"/>
+  <rect x="57" y="123" width="65" height="8" rx="3.5" fill="#FFFFFF"/>
+  <rect x="57" y="146" width="43" height="8" rx="3.5" fill="#FFFFFF"/>
+</svg>

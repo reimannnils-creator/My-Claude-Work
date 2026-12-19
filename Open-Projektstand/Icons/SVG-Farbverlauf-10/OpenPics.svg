@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenPics 09 – Silhouette</title>
+  <defs>
+    <clipPath id="photo"><rect x="35" y="23" width="133" height="138" rx="17" fill="#FF424E"/></clipPath>
+    <radialGradient id="rose" cx="65.59" cy="161" r="110.39" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF78A9" stop-opacity="1"/>
+      <stop offset="1" stop-color="#FF78A9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="23" y="37" width="125" height="132" rx="16" fill="#FFA9C3" transform="rotate(-12 96 96)"/>
+  <rect x="35" y="23" width="133" height="138" rx="17" fill="#FF424E"/>
+  <g clip-path="url(#photo)">
+    <rect x="35" y="23" width="133" height="138" rx="0" fill="url(#rose)"/>
+    <g transform="translate(35 23) scale(1.1083 1.3800)">
+    <path d="M17 70 40 40q3-4 6 0l20 25 14-14q3-3 6 1l17 19q4 5-2 5H20q-7 0-3-6Z" fill="#FFFFFF"/>
+  </g>
+  </g>
+</svg>

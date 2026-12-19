@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenIcons</title>
+  <rect x="23" y="23" width="146" height="146" rx="13" fill="#2462CE"/>
+  <rect x="43" y="42" width="42" height="42" rx="7" fill="#81B9FF"/>
+  <circle cx="125" cy="63" r="21" fill="#FFD64D"/>
+  <path d="M58 110q5-7 10 0l17 30q4 8-5 8H46q-9 0-5-8Z" fill="#FF9BB0"/>
+  <rect x="109" y="109" width="32" height="32" rx="5" fill="#63DEAD" transform="rotate(45 125 125)"/>
+</svg>

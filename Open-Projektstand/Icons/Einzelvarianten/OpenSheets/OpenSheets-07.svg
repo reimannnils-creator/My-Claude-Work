@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSheets 07 – Spaltenkante</title>
+  <defs>
+    <clipPath id="sheet"><rect x="13" y="30" width="165" height="132" rx="16" fill="#0EBC63"/></clipPath>
+    <radialGradient id="cyan" cx="174.7" cy="106.55999999999999" r="105.60000000000001" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#78C9F1" stop-opacity="1"/>
+      <stop offset="1" stop-color="#78C9F1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="15" y="39" width="153" height="125" rx="15" fill="#009954" transform="rotate(7 96 96)"/>
+  <rect x="13" y="30" width="165" height="132" rx="16" fill="#0EBC63"/>
+  <g clip-path="url(#sheet)">
+    <rect x="13" y="30" width="52.800000000000004" height="132" rx="0" fill="#18C578"/>
+    <rect x="13" y="30" width="165" height="132" rx="0" fill="url(#cyan)"/>
+  </g>
+  <g transform="translate(13 30) scale(1.3750 1.4667)">
+    <path d="M28 17v56m0-45h67" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="46" y="48" width="37" height="8" rx="3" fill="#FFFFFF"/>
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenIcons</title>
+  <defs>
+    <linearGradient id="blueCorner" x1="24" y1="89" x2="63" y2="56" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A9A8FF"/>
+      <stop offset="1" stop-color="#3186FF"/>
+    </linearGradient>
+    <linearGradient id="warmEdge" x1="129" y1="158" x2="155" y2="129" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF9ABE"/>
+      <stop offset="1" stop-color="#FF3B36"/>
+    </linearGradient>
+  </defs>
+  <rect x="19" y="19" width="72" height="72" rx="18" fill="url(#blueCorner)"/>
+  <circle cx="137" cy="55" r="36" fill="#FFBE00"/>
+  <path d="M19 157a56 56 0 0 1 56-56h16v56a16 16 0 0 1-16 16H35a16 16 0 0 1-16-16Z" fill="#0EBC5F"/>
+  <path d="M129 107a9 9 0 0 1 16 0l27 51a10 10 0 0 1-9 15h-52a10 10 0 0 1-9-15l27-51Z" fill="url(#warmEdge)"/>
+</svg>

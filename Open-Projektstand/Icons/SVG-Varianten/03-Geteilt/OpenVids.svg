@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenVids</title>
+  <rect x="23" y="61" width="65" height="70" rx="11" fill="#E8EDFF"/>
+  <rect x="39" y="44" width="91" height="104" rx="14" fill="#B7C2FF"/>
+  <rect x="55" y="27" width="111" height="138" rx="15" fill="#7473FE"/>
+  <rect x="68" y="132" width="85" height="16" rx="4" fill="#4F48D5"/>
+  <rect x="75" y="138" width="30" height="4" rx="1" fill="#FFFFFF"/>
+  <path d="M95 69q0-4 4-2l30 17q5 3 0 6l-30 17q-4 2-4-2Z" fill="#FFFFFF"/>
+</svg>

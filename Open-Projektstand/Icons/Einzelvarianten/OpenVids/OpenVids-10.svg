@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenVids 10 – Clipschnitt</title>
+  <defs>
+    <clipPath id="front"><rect x="28" y="36" width="135" height="120" rx="17" fill="#7673FA"/></clipPath>
+    <radialGradient id="blueFade" cx="27" cy="99.6" r="118.8" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#65B6FF" stop-opacity="1"/>
+      <stop offset="1" stop-color="#65B6FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="34" y="43" width="141" height="121" rx="15" fill="#B8C0FF"/>
+  <rect x="28" y="36" width="135" height="120" rx="17" fill="#7673FA"/>
+  <g clip-path="url(#front)">
+    <rect x="28" y="36" width="135" height="120" rx="0" fill="url(#blueFade)"/>
+  </g>
+  <g clip-path="url(#front)">
+    <path d="M135 36h28v120h-28z" fill="#8F8CFB"/>
+    <path d="M135 50v12m0 68v12" stroke="#C2CBFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(88.5 96.0) scale(1)">
+    <path d="M-12-17q0-5 5-2l28 16q5 3 0 6L-7 19q-5 3-5-2Z" fill="#FFFFFF"/>
+  </g>
+</svg>

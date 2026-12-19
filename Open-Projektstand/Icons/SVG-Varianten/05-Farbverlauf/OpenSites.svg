@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSites</title>
+  <defs>
+    <clipPath id="window"><rect x="12" y="26" width="168" height="140" rx="17" fill="#4E9DFA"/></clipPath>
+    <radialGradient id="corner" cx="35" cy="58" r="52" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#A9A8FF"/><stop offset="1" stop-color="#A9A8FF" stop-opacity="0"/></radialGradient>
+    <clipPath id="header"><rect x="12" y="26" width="168" height="44" rx="0" fill="#FFFFFF"/></clipPath>
+  </defs>
+  <g clip-path="url(#window)"><rect x="12" y="26" width="168" height="140" rx="17" fill="#4E9DFA"/><rect x="12" y="70" width="50" height="140" rx="0" fill="#9CD3FF"/><rect x="12" y="26" width="168" height="44" rx="0" fill="#3186FF"/><g clip-path="url(#header)"><rect x="12" y="26" width="168" height="44" rx="0" fill="url(#corner)"/></g></g>
+  <rect x="135" y="121" width="25" height="20" rx="6" fill="#FFFFFF"/>
+</svg>

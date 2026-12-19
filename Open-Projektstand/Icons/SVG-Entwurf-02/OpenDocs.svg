@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenDocs</title>
+  <defs>
+    <clipPath id="page">
+      <path d="M52 8h48l56 56q4 4 4 10v90q0 20-20 20H52q-20 0-20-20V28q0-20 20-20Z"/>
+    </clipPath>
+    <linearGradient id="blue" x1="96" y1="59.28" x2="54.61" y2="171.34" gradientUnits="userSpaceOnUse">
+      <stop offset=".33" stop-color="#3186FF"/>
+      <stop offset="1" stop-color="#A9A8FF"/>
+    </linearGradient>
+    <filter id="softEdge" x="31" y="8" width="130" height="196" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+  </defs>
+  <g clip-path="url(#page)">
+    <path d="M32 8h128v176H32z" fill="#3186FF"/>
+    <path d="M43 20h106v172H43z" fill="url(#blue)" filter="url(#softEdge)"/>
+    <path d="M100 8v42a10 10 0 0 0 10 10h42L100 8Z" fill="#76BBFF"/>
+  </g>
+  <rect x="64" y="114" width="64" height="12" rx="4.5" fill="#FFF"/>
+  <rect x="64" y="143" width="48" height="12" rx="4.5" fill="#FFF"/>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSlides</title>
+  <defs>
+    <linearGradient id="rear" x1="83" y1="26" x2="154" y2="173" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFAD44"/>
+      <stop offset=".64" stop-color="#F86F15"/>
+      <stop offset="1" stop-color="#FF9BA0"/>
+    </linearGradient>
+    <linearGradient id="slide" x1="86" y1="42" x2="109" y2="165" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F87C11"/>
+      <stop offset=".60" stop-color="#FF891B"/>
+      <stop offset="1" stop-color="#FFAC4E"/>
+    </linearGradient>
+  </defs>
+  <rect x="21" y="22" width="150" height="148" rx="22" fill="url(#rear)" transform="rotate(-9 96 96)"/>
+  <rect x="12" y="32" width="168" height="128" rx="15" fill="url(#slide)"/>
+  <rect x="44" y="64" width="104" height="64" rx="1" stroke="#FFF" stroke-width="12"/>
+</svg>

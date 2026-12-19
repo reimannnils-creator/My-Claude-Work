@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSheets 09 – Kompaktes Kreuz</title>
+  <defs>
+    <clipPath id="sheet"><rect x="21" y="29" width="149" height="134" rx="16" fill="#0EBC63"/></clipPath>
+    <radialGradient id="cyan" cx="167.02" cy="106.72" r="95.36" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#78C9F1" stop-opacity="1"/>
+      <stop offset="1" stop-color="#78C9F1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="40" y="41" width="143" height="111" rx="15" fill="#009954" transform="rotate(0 96 96)"/>
+  <rect x="21" y="29" width="149" height="134" rx="16" fill="#0EBC63"/>
+  <g clip-path="url(#sheet)">
+    <rect x="21" y="29" width="149" height="134" rx="0" fill="url(#cyan)"/>
+  </g>
+  <g transform="translate(21 29) scale(1.2417 1.4889)">
+    <path d="M24 33h72M57 16v59" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="70" y="50" width="18" height="12" rx="3" fill="#D8FCF0"/>
+  </g>
+</svg>

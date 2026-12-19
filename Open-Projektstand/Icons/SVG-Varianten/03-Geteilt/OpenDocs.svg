@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenDocs</title>
+  <defs>
+    <clipPath id="paper"><path d="M44 14H113L158 59V167q0 11-11 11H44q-11 0-11-11V25q0-11 11-11Z" fill="#3186FF"/></clipPath>
+  </defs>
+  <g clip-path="url(#paper)"><path d="M44 14H113L158 59V167q0 11-11 11H44q-11 0-11-11V25q0-11 11-11Z" fill="#3186FF"/><path d="M33 95h125v83H33z" fill="#4A9AFC"/></g>
+  <path d="M113 14v36q0 9 9 9h36Z" fill="#7CBCFF"/>
+  <rect x="56" y="110" width="76" height="10" rx="3" fill="#FFFFFF"/>
+  <rect x="56" y="134" width="53" height="10" rx="3" fill="#FFFFFF"/>
+</svg>

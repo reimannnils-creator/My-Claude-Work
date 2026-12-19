@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenGraphs</title>
+  <defs>
+    <linearGradient id="chart" x1="17" y1="149" x2="165" y2="39" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1B77C4"/>
+      <stop offset=".56" stop-color="#119DB0"/>
+      <stop offset="1" stop-color="#24BEA0"/>
+    </linearGradient>
+    <clipPath id="plot"><rect x="12" y="30" width="168" height="132" rx="16"/></clipPath>
+    <linearGradient id="area" x1="101" y1="59" x2="101" y2="137" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9AF3DE" stop-opacity=".66"/>
+      <stop offset="1" stop-color="#9AF3DE" stop-opacity=".09"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#plot)">
+    <path d="M12 30h168v132H12z" fill="url(#chart)"/>
+    <path d="m51 117 29-34 25 12 42-38v79H51Z" fill="url(#area)"/>
+  </g>
+  <path d="M39 59v77h114" stroke="#B5F0E7" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m51 117 29-34 25 12 42-38" stroke="#FFF" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="80" cy="83" r="5.5" fill="#FFF"/>
+  <circle cx="105" cy="95" r="5.5" fill="#FFF"/>
+  <circle cx="147" cy="57" r="6.5" fill="#FFF"/>
+</svg>

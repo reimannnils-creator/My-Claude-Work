@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenDocs</title>
+  <defs>
+    <clipPath id="paper"><path d="M49 8H100L160 68V167q0 17-17 17H49q-17 0-17-17V25q0-17 17-17Z" fill="#3186FF"/></clipPath>
+    <radialGradient id="foldLight" cx="47" cy="183" r="118" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#A9A8FF"/><stop offset="1" stop-color="#A9A8FF" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g clip-path="url(#paper)"><path d="M49 8H100L160 68V167q0 17-17 17H49q-17 0-17-17V25q0-17 17-17Z" fill="#3186FF"/><rect x="32" y="8" width="128" height="176" rx="0" fill="url(#foldLight)"/></g>
+  <path d="M100 8v51q0 9 9 9h51Z" fill="#7CBCFF"/>
+  <rect x="61" y="115" width="68" height="10" rx="3" fill="#FFFFFF"/>
+  <rect x="61" y="139" width="48" height="10" rx="3" fill="#FFFFFF"/>
+</svg>

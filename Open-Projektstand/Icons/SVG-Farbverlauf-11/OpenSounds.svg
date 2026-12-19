@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSounds</title>
+  <defs>
+    <radialGradient id="tone" cx="156" cy="132" r="106" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#48D5D5"/>
+      <stop offset=".62" stop-color="#0CB5A9"/>
+      <stop offset="1" stop-color="#00978E"/>
+    </radialGradient>
+    <clipPath id="clip"><rect x="11" y="39" width="170" height="114" rx="17"/></clipPath>
+  </defs>
+  <rect x="11" y="39" width="170" height="114" rx="17" fill="url(#tone)"/>
+  <path d="M136 39h45v114h-45z" fill="#7DDFEA" fill-opacity=".29" clip-path="url(#clip)"/>
+  <path d="M27 96h17l8-12 12 28 14-50 14 67 15-49 10 26 9-10h39"
+        stroke="#FFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M136 39v17m0 80v17" stroke="#A7F1EB" stroke-width="6" clip-path="url(#clip)"/>
+</svg>

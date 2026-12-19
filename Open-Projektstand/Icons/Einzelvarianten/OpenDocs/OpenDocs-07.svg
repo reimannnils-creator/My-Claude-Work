@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenDocs 07 – Randspalte</title>
+  <defs>
+    <clipPath id="paper"><path d="M49 12H116L160 56V164q0 16-16 16H49q-16 0-16-16V28q0-16 16-16Z" fill="#3186FF"/></clipPath>
+    <radialGradient id="blueViolet" cx="61" cy="177" r="104" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A9A8FF" stop-opacity="0.92"/>
+      <stop offset="1" stop-color="#A9A8FF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M49 12H116L160 56V164q0 16-16 16H49q-16 0-16-16V28q0-16 16-16Z" fill="#3186FF"/>
+  <g clip-path="url(#paper)">
+    <rect x="33" y="12" width="127" height="168" rx="0" fill="url(#blueViolet)"/>
+  </g>
+  <g clip-path="url(#paper)">
+    <rect x="33" y="12" width="16" height="168" rx="0" fill="#76BBFF" opacity=".68"/>
+  </g>
+  <path d="M116 12v35q0 9 9 9h35Z" fill="#76BBFF"/>
+  <rect x="64" y="113" width="73" height="10" rx="3.5" fill="#FFFFFF"/>
+  <rect x="64" y="135" width="50" height="10" rx="3.5" fill="#FFFFFF"/>
+</svg>

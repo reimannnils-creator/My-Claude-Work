@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenForms</title>
+  <defs>
+    <linearGradient id="header" x1="68" y1="47" x2="148" y2="47" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#68AEFF"/><stop offset="1" stop-color="#7974F7"/></linearGradient>
+  </defs>
+  <rect x="20" y="24" width="44" height="44" rx="19" fill="#7974F7"/>
+  <rect x="69" y="24" width="105" height="44" rx="19" fill="url(#header)"/>
+  <circle cx="42.0" cy="46.0" r="9" fill="#FFFFFF"/>
+  <rect x="79" y="42.0" width="65" height="8" rx="3" fill="#FFFFFF"/>
+  <rect x="20" y="74" width="44" height="44" rx="19" fill="#5344D4"/>
+  <rect x="69" y="74" width="105" height="44" rx="19" fill="#5344D4"/>
+  <rect x="20" y="124" width="44" height="44" rx="19" fill="#B3B2FF"/>
+  <rect x="69" y="124" width="105" height="44" rx="19" fill="#B3B2FF"/>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenIcons</title>
+  <defs>
+    <linearGradient id="blue" x1="20" y1="30" x2="95" y2="119" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#66C0FF"/>
+      <stop offset=".68" stop-color="#358EFF"/>
+      <stop offset="1" stop-color="#3079EF"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="91" cy="82" r="52" gradientUnits="userSpaceOnUse"
+                    gradientTransform="translate(91 82) rotate(-33) scale(1 .73) translate(-91 -82)">
+      <stop stop-color="#FFD2E7"/>
+      <stop offset=".24" stop-color="#FFABC9"/>
+      <stop offset=".60" stop-color="#FF6999" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#FF6999" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="17" y="21" width="119" height="119" rx="20" fill="url(#blue)"/>
+  <circle cx="117" cy="114" r="58" fill="#FD424D"/>
+  <circle cx="117" cy="114" r="58" fill="url(#glow)"/>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSheets 02 – Kommentarzelle</title>
+  <defs>
+    <clipPath id="sheet"><rect x="14" y="33" width="162" height="125" rx="16" fill="#0EBC63"/></clipPath>
+    <radialGradient id="cyan" cx="172.76" cy="105.5" r="103.68" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#78C9F1" stop-opacity="1"/>
+      <stop offset="1" stop-color="#78C9F1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="17" y="43" width="162" height="117" rx="15" fill="#009954" transform="rotate(-6 96 96)"/>
+  <rect x="14" y="33" width="162" height="125" rx="16" fill="#0EBC63"/>
+  <g clip-path="url(#sheet)">
+    <rect x="14" y="33" width="162" height="125" rx="0" fill="url(#cyan)"/>
+  </g>
+  <g transform="translate(14 33) scale(1.3500 1.3889)">
+    <path d="M18 29h79M37 13v61" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="73" y="52" width="23" height="17" rx="4" fill="#DDF8F0"/>
+  </g>
+</svg>

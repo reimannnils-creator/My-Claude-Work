@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSheets 01 – Zwei Spalten</title>
+  <defs>
+    <clipPath id="sheet"><rect x="11" y="33" width="157" height="125" rx="16" fill="#0EBC63"/></clipPath>
+    <radialGradient id="cyan" cx="164.85999999999999" cy="105.5" r="100.48" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#78C9F1" stop-opacity="1"/>
+      <stop offset="1" stop-color="#78C9F1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="31" y="45" width="151" height="102" rx="15" fill="#009954" transform="rotate(0 96 96)"/>
+  <rect x="11" y="33" width="157" height="125" rx="16" fill="#0EBC63"/>
+  <g clip-path="url(#sheet)">
+    <rect x="11" y="33" width="157" height="125" rx="0" fill="url(#cyan)"/>
+  </g>
+  <g transform="translate(11 33) scale(1.3083 1.3889)">
+    <path d="M17 25h84M52 11v68" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

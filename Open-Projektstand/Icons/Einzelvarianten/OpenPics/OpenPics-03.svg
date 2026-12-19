@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenPics 03 – Hochformat</title>
+  <defs>
+    <clipPath id="photo"><rect x="36" y="18" width="123" height="153" rx="19" fill="#FF424E"/></clipPath>
+    <radialGradient id="rose" cx="64.29" cy="171" r="102.08999999999999" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF78A9" stop-opacity="1"/>
+      <stop offset="1" stop-color="#FF78A9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="33" y="24" width="126" height="147" rx="16" fill="#FFA9C3" transform="rotate(11 96 96)"/>
+  <rect x="36" y="18" width="123" height="153" rx="19" fill="#FF424E"/>
+  <g clip-path="url(#photo)">
+    <rect x="36" y="18" width="123" height="153" rx="0" fill="url(#rose)"/>
+    <g transform="translate(36 18) scale(1.0250 1.5300)">
+    <circle cx="77" cy="29" r="8" fill="#FFFFFF"/>
+    <path d="m16 74 28-28 21 21 9-9 24 24" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  </g>
+</svg>

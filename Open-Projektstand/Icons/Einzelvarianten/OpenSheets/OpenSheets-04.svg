@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" fill="none">
+  <title>OpenSheets 04 – Zeilenkopf</title>
+  <defs>
+    <clipPath id="sheet"><rect x="14" y="35" width="164" height="122" rx="16" fill="#0EBC63"/></clipPath>
+    <radialGradient id="cyan" cx="174.72" cy="105.75999999999999" r="104.96000000000001" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#78C9F1" stop-opacity="1"/>
+      <stop offset="1" stop-color="#78C9F1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="14" y="35" width="164" height="122" rx="16" fill="#0EBC63"/>
+  <g clip-path="url(#sheet)">
+    <rect x="14" y="35" width="164" height="46.36" rx="0" fill="#009954"/>
+    <rect x="14" y="35" width="164" height="122" rx="0" fill="url(#cyan)"/>
+  </g>
+  <g transform="translate(14 35) scale(1.3667 1.3556)">
+    <rect x="16" y="15" width="85" height="15" rx="4" fill="#BEF3EA"/>
+    <path d="M16 48h85m-85 20h70M42 41v35" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
