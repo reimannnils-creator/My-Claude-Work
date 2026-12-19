@@ -57,7 +57,7 @@ function mount(work, a) {
   });
   new ResizeObserver(fit).observe($('#wrap'));
 }
-function fit() { const w = $('#wrap'); if (!w) return; scale = Math.min((w.clientWidth - 48) / SW, (w.clientHeight - 140) / SH); scale = Math.max(.2, scale); stage.style.transform = `scale(${scale})`; stage.style.marginBottom = `${SH * scale - SH}px`; stage.style.marginRight = `${SW * scale - SW}px`; }
+function fit() { const w = $('#wrap'); if (!w) return; const cs = getComputedStyle(w); const iw = w.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ih = w.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom); scale = Math.min(iw / SW, (ih - 96) / SH); scale = Math.max(.2, scale); stage.style.transform = `scale(${scale})`; stage.style.marginBottom = `${SH * scale - SH}px`; stage.style.marginRight = `${SW * scale - SW}px`; }
 function elHTML(el, t) {
   const st = `left:${el.x}px;top:${el.y}px;width:${el.w}px;height:${el.h}px;`;
   if (el.type === 'text') return `<div class="el text" data-id="${el.id}" style="${st}font-size:${el.size}px;font-weight:${el.bold ? 700 : 400};color:${color(el.color)};text-align:${el.align}">${esc(el.text).replace(/\n/g, '<br>')}</div>`;

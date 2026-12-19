@@ -131,3 +131,75 @@ Status einer Funktion: verfügbar, angekündigt, experimentell oder unbekannt.
 **Electron und Web**
 - github.com/electron/electron, docs/api/session.md und desktop-capturer.md [V]
 - github.com/mdn/content zu getDisplayMedia [V]
+
+---
+
+## 6. Tiefenrecherche, Runde 2 (19.12.2026)
+
+Nach Rückmeldung des Auftraggebers haben die beiden Sonnet-Agenten weiter recherchiert. Die Volltexte stehen in `docs/recherche/`:
+
+| Datei | Inhalt | Umfang |
+|---|---|---|
+| `apple-glas-design.md` | Liquid Glass (HIG Materials, Toolbars, Sidebars, Scroll-Views), Konzentrizität, Typoskala, Bewegung, Fensteraufbau von Final Cut Pro, Logic Pro, Pixelmator Pro, Keynote und Freeform, Umsetzung im Web, Design-Tokens | ca. 5.900 Wörter |
+| `kreativ-shortcuts.md` | Final Cut Pro, Logic Pro, Pixelmator Pro und Keynote [V]; Photoshop, Premiere, Audition und Illustrator direkt von helpx.adobe.com [V-A]; Undo- und Exportwerte | ca. 7.500 Wörter |
+| `m365-word.md`, `m365-excel.md`, `m365-powerpoint.md`, `m365-forms.md`, `m365-whiteboard.md`, `m365-onenote.md`, `m365-diagramme.md`, `m365-sharepoint-sites.md`, `m365-clipchamp.md` | Funktionsinventar je Menüband mit Status, Quelle und Priorität P1–P3; offizielle Shortcut-Tabellen (Windows, macOS, Web); Undo; Formate; Barrierefreiheit; „Mehr als M365“ | ca. 950 Funktionszeilen, über 2.500 Shortcut-Zeilen |
+| `agenten-nachtrag.md` | OpenCode v2.6.4 nachverifiziert, Codex-Release-Notizen 0.179.0, Claude Code 2.1.353 | |
+| `laufzeiten.md` | Bezugswege und Plattformen der lokalen Laufzeiten | |
+
+### 6.1 Geprüfte Kernaussagen (eigene Stichproben)
+- **Clear-Glas:** Die HIG empfiehlt über hellem Inhalt eine dunkle Dimmschicht mit 35 % Deckkraft. Wörtlich bestätigt in `developer.apple.com/tutorials/data/design/human-interface-guidelines/materials.json`.
+- **Undo in Word, Excel und PowerPoint (Desktop):** Standard 100 Schritte, Registrywert `UndoHistory`, belegt von Sonnet A.
+- **Undo in Photoshop und Illustrator:**
+  - Photoshop: Standard 20, Maximum 1.000 Protokollobjekte [V-A].
+  - Illustrator: Standard 100 History-Zustände [V-A].
+- **Glas im Browser:** In Chromium/Electron funktioniert `backdrop-filter` mit SVG-Displacement. Safari zeichnet `backdrop-filter: url()` nicht. Eigener Prototyp im Scratchpad, Befund deckt sich mit Sonnet B.
+
+### 6.2 Produktentscheidungen aus Runde 2
+1. **Zwei Ebenen.**
+   - Unten liegt eine flache, ruhige Arbeitsfläche: Canvas, Timeline, Raster und Seite haben **kein Glas** (HIG: Glas nur in der Funktionsebene).
+   - Darüber schweben Inseln mit Abstand 10 px: Seitenleiste, Werkzeugleiste und Inspektor.
+   - Die Werkzeugleiste hat höchstens drei Capsule-Gruppen (Leading, Center, Trailing). Die getönte Primäraktion sitzt trailing.
+2. **Konzentrische Radien:** Fenster 28 px, Insel `max(28 − 10, 12)` = 18 px, innere Controls `max(18 − 8, 8)` = 10 px. Große Controls und Gruppen sind Capsules.
+3. **Glasstufen:**
+   - T0: opak, für „Transparenz reduzieren“ (In-App-Schalter, weil Safari die Medienabfrage nicht kennt).
+   - T1: Blur 16 bis 28 px mit Sättigung 180/160 % und Lichtkanten.
+   - T2: Glanzlicht folgt dem Zeiger.
+   - T3: SVG-Lichtbrechung, nur in Electron und Chromium, statisch, höchstens drei Flächen.
+4. **Kein Glas auf Glas.** Elemente innerhalb einer Insel bekommen nur Füllung.
+5. **Undo:** Standard 200 Schritte, in den Einstellungen bis 1.000 wählbar. Das ist mehr als der Desktop-Standard von Microsoft (100) und Photoshop (20). Verlaufsansicht mit benannten Schritten wie das Protokoll in Photoshop.
+6. **Shortcuts:** Die Suite übernimmt die belegten Microsoft-Kürzel für Docs, Sheets, Slides, Notes und Boards und die belegten Adobe- und Apple-Kürzel für Pics, Vids, Sounds und Icons. Abweichungen sind dokumentiert. Konflikte mit Browser-Kürzeln (Strg+N, Strg+W, Strg+T) lösen sich im Desktop-Build auf. Im Web gibt es Alt-Varianten.
+7. **Funktionsumfang:** Jede App setzt in dieser Lieferung die P1-Zeilen ihrer Recherche-Datei um, soweit sie im Browser ohne Server machbar sind. Den Stand je Zeile weist `docs/FUNKTIONSSTAND.md` aus.
+
+### 6.3 Codex nachverifiziert (learn.chatgpt.com, 19.12.2026)
+Diese Angaben ersetzen die [U]-Zellen der Codex-Spalte in Abschnitt 1. Details mit Quell-URLs stehen in `recherche/agenten-nachtrag.md` §2.
+
+**Plan-Modus und Kontext**
+- `/plan` startet den Plan-Modus, am Ende steht „clear context and implement“.
+- AGENTS.md ist hierarchisch, mit `AGENTS.override.md`. Das Limit `project_doc_max_bytes` liegt bei 32 KiB.
+
+**Freigaben und Sandbox**
+- Freigaben: `on-request`, `never`, `granular`. `untrusted` wurde entfernt.
+- In der Desktop-App gibt es „Approve for me“ (Auto-Review) und „Ask for approval“.
+- Sandbox: `read-only`, `workspace-write`, `danger-full-access`. Das Netz ist standardmäßig aus.
+- Plattform-Backends: Linux `bwrap` + `seccomp` (Landlock entfernt in 0.179.0), macOS Seatbelt, Windows MXC.
+
+**Erweiterungen**
+- Skills nach dem offenen Standard agentskills.io (`.agents/skills`). Die Startliste enthält nur Name und Ort, das Budget liegt bei 2 %.
+- Hooks mit 14 Ereignissen, darunter PreToolUse, PermissionRequest und PostToolUse.
+- MCP-Client über STDIO und Streamable HTTP mit OAuth. `codex mcp-server` wurde entfernt.
+
+**Sitzungen und Modelle**
+- Subagenten als TOML-Dateien. Worktrees über `/worktree`.
+- `codex resume` und `codex fork`.
+- `/model`, `/reasoning`, `/status` (Kontext und Limits).
+- Dateicheckpoints oder Rewind sind nicht belegt.
+
+**Browser und Computer Use**
+- Browser in Web, Desktop und Cloud, nicht in der CLI.
+- Computer Use in der Desktop-App (macOS, Windows).
+
+**Folgerungen für OpenHarness**
+1. Den Ordner `.agents/skills` zusätzlich lesen.
+2. Für AGENTS.md ebenfalls ein Limit von 32 KiB anzeigen.
+3. Die Skill-Liste im Systemprompt nur mit Name und Beschreibung führen und Inhalte erst bei Bedarf laden. Das ist bereits so geplant.
+4. Die Freigabe-Stufe „Auto-Review“ wird nicht übernommen, weil der Prüfer selbst ein Modell wäre. Das ist eine bewusste Entscheidung für nachvollziehbare manuelle Freigaben.

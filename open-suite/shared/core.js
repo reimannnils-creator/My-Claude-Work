@@ -189,6 +189,21 @@ export function menu(btn, items) { // items: [{label, kbd, run}|'-']
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 export const mod = e => isMac ? e.metaKey : e.ctrlKey;
 
+// ---------- Darstellung (Thema, Glasstufe, Undo-Tiefe) ----------
+export function prefs() { try { return JSON.parse(localStorage.getItem('open-suite:prefs') || '{}'); } catch { return {}; } }
+export function setPrefs(p) { const n = { ...prefs(), ...p }; try { localStorage.setItem('open-suite:prefs', JSON.stringify(n)); } catch {} applyPrefs(); return n; }
+const isChromium = !!window.chrome || /Chrome\/|Electron\//.test(navigator.userAgent);
+const isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+export function applyPrefs() {
+  const p = prefs(), r = document.documentElement;
+  if (p.theme === 'light' || p.theme === 'dark') r.dataset.theme = p.theme; else delete r.dataset.theme;
+  r.classList.toggle('solid', p.glass === 'solid');
+  r.classList.toggle('glass-force', p.glass === 'glass');
+  r.classList.toggle('lens', p.glass !== 'solid' && p.lens !== false && isChromium && !isSafari);
+}
+// T2: Glanzlicht folgt dem Zeiger (nur Position als CSS-Variable, kein Layout)
+addEventListener('pointermove', e => { const t = e.target.closest?.('.os-top,.os-tools,.side,.os-pop'); if (!t) return; const b = t.getBoundingClientRect(); t.style.setProperty('--gx', ((e.clientX - b.left) / b.width * 100).toFixed(1) + '%'); t.style.setProperty('--gy', ((e.clientY - b.top) / b.height * 100).toFixed(1) + '%'); }, { passive: true });
+
 // ---------- App-Rahmen ----------
 // cfg: { id, name, icon, accent, ext, empty(), sample(), mount(el, api), load(doc), get(), imports:[{label, accept, run(file)->doc|null}], exports:[{label, ext, run(doc, name)->Blob|string, mime}] }
 export function createApp(cfg) {
@@ -196,20 +211,23 @@ export function createApp(cfg) {
   document.title = cfg.name;
   const KEY = `open-suite:last:${cfg.id}`;
   const state = { rec: null, dirty: false, saving: null };
-  const hist = new History();
+  const hist = new History(prefs().undo || 200);
   document.body.innerHTML = `
-    <header class="os-top">
-      <div class="os-brand"><img src="${cfg.icon}" alt=""><span>${esc(cfg.name)}</span></div>
-      <input class="os-name" id="docname" aria-label="Dokumentname" value="">
-      <span class="os-state" id="docstate"></span>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="os-lens" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006 .02" numOctaves="1" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+    <header class="os-top" role="banner">
+      <div class="os-grp plain"><div class="os-brand"><img src="${cfg.icon}" alt=""><span>${esc(cfg.name)}</span></div>
+      <input class="os-name" id="docname" aria-label="Dokumentname" value=""><span class="os-state" id="docstate" role="status"></span></div>
       <div class="os-sp"></div>
-      <button class="os-btn icon" id="b-undo" title="Rückgängig (${isMac ? '⌘' : 'Strg'}+Z)" aria-label="Rückgängig">${ic('undo')}</button>
+      <div class="os-grp"><button class="os-btn icon" id="b-undo" title="Rückgängig (${isMac ? '⌘Z' : 'Strg+Z'})" aria-label="Rückgängig">${ic('undo')}</button>
       <button class="os-btn icon" id="b-redo" title="Wiederholen (${isMac ? '⌘⇧Z' : 'Strg+Y'})" aria-label="Wiederholen">${ic('redo')}</button>
-      <button class="os-btn" id="b-file">${ic('open', 'Datei')}</button>
+      <button class="os-btn icon" id="b-hist" title="Verlauf" aria-label="Verlauf">${ic('layers')}</button></div>
+      <div class="os-grp"><button class="os-btn" id="b-file">${ic('open', 'Datei')}</button>
       <button class="os-btn" id="b-import">${ic('up', 'Importieren')}</button>
+      <button class="os-btn icon" id="b-view" title="Darstellung" aria-label="Darstellung">${ic('sun')}</button></div>
       <button class="os-btn pri" id="b-export">${ic('down', 'Exportieren')}</button>
     </header>
-    <div id="work" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>`;
+    <div id="work"></div>`;
+  applyPrefs();
   const work = $('#work'), nameEl = $('#docname'), stEl = $('#docstate');
   const setState = t => stEl.textContent = t;
   hist.onchange = () => { $('#b-undo').disabled = !hist.canUndo; $('#b-redo').disabled = !hist.canRedo; };
@@ -263,10 +281,10 @@ export function createApp(cfg) {
   async function welcome() {
     document.body.dataset.doc = '';
     const list = await store.list(cfg.id);
-    work.innerHTML = `<div class="os-empty"><img src="${cfg.icon}" alt=""><h1>${esc(cfg.name)}</h1><p>${esc(cfg.tagline || '')}</p>
+    work.innerHTML = `<div class="home-wrap"><div class="os-empty"><img src="${cfg.icon}" alt=""><h1>${esc(cfg.name)}</h1><p>${esc(cfg.tagline || '')}</p>
       <div class="row"><button class="os-btn pri" id="w-new">${ic('new')} Leer beginnen</button><button class="os-btn" id="w-sample">${ic('star')} Beispiel öffnen</button><button class="os-btn" id="w-imp">${ic('up')} Datei importieren</button></div>
       ${list.length ? `<div class="os-recent"><h3 style="font-size:12px;color:var(--mute)">Zuletzt lokal gespeichert</h3>${list.slice(0, 6).map(m => `<button data-id="${esc(m.id)}"><span>${esc(m.name)}</span><small>${new Date(m.updated).toLocaleString('de-DE')}</small></button>`).join('')}</div>` : ''}
-      <p style="margin-top:18px;font-size:12px">Alles bleibt auf diesem Gerät. Kein Konto nötig.</p></div>`;
+      <p style="margin-top:22px;font-size:12px">Alles bleibt auf diesem Gerät. Kein Konto nötig.</p></div></div>`;
     $('#w-new').onclick = () => newDoc(false); $('#w-sample').onclick = () => newDoc(true); $('#w-imp').onclick = doImport;
     $$('.os-recent button').forEach(b => b.onclick = async () => { const r = await store.get(cfg.id, b.dataset.id); if (r) open(r); });
   }
@@ -308,10 +326,38 @@ export function createApp(cfg) {
   ]);
   menu($('#b-import'), cfg.imports.map(i => ({ label: i.label, run: async () => { const f = await pickFile(i.accept); if (f) importFile(f); } })));
   menu($('#b-export'), cfg.exports.map(x => ({ label: x.label, run: () => doExport(x) })));
+  menu($('#b-view'), [
+    { label: 'Erscheinungsbild: Automatisch', run: () => setPrefs({ theme: 'auto' }) },
+    { label: 'Erscheinungsbild: Hell', run: () => setPrefs({ theme: 'light' }) },
+    { label: 'Erscheinungsbild: Dunkel', run: () => setPrefs({ theme: 'dark' }) },
+    '-',
+    { label: 'Glas: Automatisch', run: () => setPrefs({ glass: 'auto' }) },
+    { label: 'Glas: Immer', run: () => setPrefs({ glass: 'glass' }) },
+    { label: 'Transparenz reduzieren', run: () => setPrefs({ glass: 'solid' }) },
+    { label: 'Lichtbrechung ein/aus', run: () => { const p = setPrefs({ lens: prefs().lens === false }); toast(p.lens === false ? 'Lichtbrechung aus' : 'Lichtbrechung an (nur Chromium/Electron)'); } },
+    '-',
+    { label: 'Rückgängig-Tiefe …', run: async () => { const v = await ask('Rückgängig-Tiefe', 'Schritte (20–1000)', String(prefs().undo || 200)); const n = Math.max(20, Math.min(1000, parseInt(v) || 200)); if (v != null) { setPrefs({ undo: n }); hist.limit = n; toast(`${n} Schritte`); } } },
+    { label: 'Tastenkürzel anzeigen', kbd: isMac ? '⌘/' : 'Strg+/', run: () => showKeys() },
+  ]);
+  function showKeys() {
+    const base = [['Speichern', isMac ? '⌘S' : 'Strg+S'], ['Öffnen', isMac ? '⌘O' : 'Strg+O'], ['Neu', isMac ? '⌥⌘N' : 'Alt+N'], ['Rückgängig', isMac ? '⌘Z' : 'Strg+Z'], ['Wiederholen', isMac ? '⇧⌘Z' : 'Strg+Y']];
+    const all = [...base, ...(cfg.keys || [])];
+    dialog({ title: `Tastenkürzel · ${cfg.name}`, body: `<table style="width:100%;border-collapse:collapse">${all.map(([a, k]) => `<tr><td style="padding:5px 0">${esc(a)}</td><td style="text-align:right"><kbd class="pill">${esc(k)}</kbd></td></tr>`).join('')}</table>` });
+  }
+  api.showKeys = showKeys;
+  $('#b-hist').onclick = () => {
+    const items = hist.u.map((e, i) => ({ i, label: e.label || 'Änderung' }));
+    const body = document.createElement('div'); body.className = 'os-list';
+    body.innerHTML = `<p class="mute">${hist.u.length} von höchstens ${hist.limit} Schritten. Ein Klick springt zurück an diese Stelle; Wiederholen bleibt möglich.</p>` + (items.length ? '' : '<p>Noch keine Änderungen.</p>');
+    const p = dialog({ title: 'Verlauf', body, actions: [{ label: 'Schließen', value: null }] });
+    items.reverse().forEach((it, k) => { const b = document.createElement('button'); b.innerHTML = `<span>${esc(it.label)}</span><small class="mute">${k === 0 ? 'zuletzt' : `−${k + 1}`}</small>`; b.onclick = () => { for (let n = 0; n <= k; n++) undo(); $('.os-dlg')?.remove(); toast(`${k + 1} Schritt(e) zurück`); }; body.appendChild(b); });
+    return p;
+  };
   nameEl.addEventListener('input', () => state.rec && markDirty());
   document.addEventListener('keydown', e => {
     const inField = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable;
-    if (mod(e) && e.key.toLowerCase() === 's') { e.preventDefault(); save().then(() => toast('Lokal gespeichert')); }
+    if (mod(e) && e.key === '/') { e.preventDefault(); showKeys(); }
+    else if (mod(e) && e.key.toLowerCase() === 's') { e.preventDefault(); save().then(() => toast('Lokal gespeichert')); }
     else if (mod(e) && e.key.toLowerCase() === 'o') { e.preventDefault(); openDialog(); }
     else if (e.altKey && e.key.toLowerCase() === 'n') { e.preventDefault(); newDoc(false); }
     else if (!inField || cfg.ownUndoInFields === false) {
