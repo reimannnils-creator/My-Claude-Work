@@ -34,3 +34,8 @@
 .md li.task{list-style:none;margin-left:-20px}
 .tag{color:var(--accent);font-weight:600}
 @media(max-width:900px){.side.left.pages{display:none}:root{--side-w:196px}}
+
+.notearea{flex-direction:column;gap:8px}.notearea .panes{flex:1}
+.backlinks{font-size:12px;color:var(--mute);padding:0 4px}.backlinks:empty{display:none}.backlinks a{color:var(--accent)}
+.md a.wiki{color:var(--accent);text-decoration:none;border-bottom:1px dashed}.md a.wiki.missing{color:var(--danger)}
+.md img{max-width:100%;border-radius:10px}
