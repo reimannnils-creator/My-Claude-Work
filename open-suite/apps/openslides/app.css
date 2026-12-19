@@ -19,3 +19,13 @@
 .pstage{width:960px;height:540px;position:relative;flex:none;overflow:hidden}
 .pstage .el{cursor:pointer}
 .pinfo{position:fixed;right:14px;bottom:10px;color:#888;font-size:12px}
+.imgwrap img{pointer-events:none}
+.stbl{width:100%;height:100%;border-collapse:collapse;font-family:system-ui}.stbl th{color:#fff;text-align:left;padding:4px 10px}.stbl td{border:1px solid #dddde3;padding:4px 10px;background:#fff;color:#1d1f24}.stbl tr:nth-child(odd) td{background:#f6f6f8}
+.present .pstage{position:absolute}
+.present.black::after,.present.white::after{content:"";position:fixed;inset:0;background:#000;z-index:3}.present.white::after{background:#fff}
+.pre-fade,.pre-fly,.pre-zoom,.pre-wipe{visibility:hidden}
+.present.presenter{background:#16171b;display:grid;grid-template-columns:1fr 34vw;gap:24px;padding:24px;align-items:start;justify-items:start;cursor:default}
+.presenter .pr-main{position:relative;width:62vw;aspect-ratio:16/9}.presenter .pr-main .pstage{transform-origin:0 0;left:0;top:0}
+.pr-side{color:#eee;display:flex;flex-direction:column;gap:14px;width:100%}.pr-time{font:700 40px var(--mono);color:#fff}
+.pr-nx{position:relative;overflow:hidden;border-radius:8px;outline:1px solid #444}.pr-nx .pstage{transform-origin:0 0;left:0;top:0}
+.pr-notes p{font-size:20px;line-height:1.45;color:#f1f1f1}.pr-side small{color:#999}.pr-ctl{color:#aaa;font-size:13px}
