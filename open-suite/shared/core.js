@@ -41,7 +41,7 @@ export const IC = {
   align: '<path d="M4 6h16M4 12h10M4 18h16"/>', alignc: '<path d="M4 6h16M7 12h10M4 18h16"/>', alignr: '<path d="M4 6h16M10 12h10M4 18h16"/>',
   h: '<path d="M6 4v16M18 4v16M6 12h12"/>', code: '<path d="m9 8-5 4 5 4M15 8l5 4-5 4"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>', star: '<path d="m12 3 2.8 6 6.2.6-4.7 4.2 1.4 6.2L12 17l-5.7 3 1.4-6.2L3 9.6 9.2 9z"/>',
-  wave: '<path d="M2 12h3l2-6 3 12 3-14 3 16 2-8h4"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  wave: '<path d="M2 12h3l2-6 3 12 3-14 3 16 2-8h4"/>', marker: '<path d="m9 15 7-7 3 3-7 7H9z"/><path d="M4 20h16" stroke-width="3"/>', gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
 };
 export const ic = (n, title) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>${title ? `<span class="os-hide-s">${esc(title)}</span>` : ''}`;
 
@@ -183,7 +183,8 @@ export function menu(btn, items) { // items: [{label, kbd, run}|'-']
     b.onclick = () => { pop.classList.remove('open'); it.run(); }; pop.appendChild(b);
   }
   wrap.appendChild(pop);
-  btn.addEventListener('click', e => { e.stopPropagation(); $$('.os-pop.open').forEach(p => p !== pop && p.classList.remove('open')); pop.classList.toggle('open'); });
+  btn.addEventListener('click', e => { e.stopPropagation(); $$('.os-pop.open').forEach(p => p !== pop && p.classList.remove('open')); pop.classList.toggle('open');
+    if (pop.classList.contains('open') && btn.closest('.os-tools')) { const r = btn.getBoundingClientRect(); Object.assign(pop.style, { position: 'fixed', top: r.bottom + 8 + 'px', left: Math.min(r.left, innerWidth - 250) + 'px', right: 'auto' }); } });
   document.addEventListener('click', () => pop.classList.remove('open'));
 }
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform);

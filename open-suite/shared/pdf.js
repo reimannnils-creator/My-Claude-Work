@@ -80,6 +80,7 @@ export function htmlToPdf(root, title) {
       else if (t === 'BLOCKQUOTE') pdf.text(txt, { indent: 16, color: [0.35, 0.35, 0.35] });
       else if (t === 'PRE') pdf.text(txt, { size: 9.5, indent: 8 });
       else if (t === 'TABLE') [...n.rows].forEach(r => pdf.text([...r.cells].map(c => c.innerText).join('  |  '), { size: 10, gap: 2 }));
+      else if (t === 'NAV') { pdf.text('Inhalt', { bold: true, gap: 2 }); [...n.querySelectorAll('a')].forEach(a => pdf.text(a.textContent, { indent: (+String(a.className).replace(/\D/g, '') || 1) * 10, gap: 1 })); pdf.rule(); }
       else if (t === 'HR') pdf.rule();
       else if (t === 'DIV' || t === 'SECTION') walk(n);
       else if (txt?.trim()) pdf.text(txt, { gap: 6 });

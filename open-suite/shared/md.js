@@ -86,8 +86,8 @@ export function htmlToMd(html) {
   }).filter(Boolean).join('\n\n');
   return blk(root) + '\n';
 }
-const OK = new Set('A ABBR B BLOCKQUOTE BR CODE DEL DIV EM H1 H2 H3 H4 H5 H6 HR I IMG LI OL P PRE S SPAN STRIKE STRONG SUB SUP TABLE TBODY TD TH THEAD TR U UL FONT INPUT'.split(' '));
-const ATTR = { A: ['href', 'title'], IMG: ['src', 'alt', 'width', 'height'], TD: ['colspan', 'rowspan'], TH: ['colspan', 'rowspan'], OL: ['start'], FONT: ['color'], INPUT: ['type', 'checked', 'disabled'], PRE: ['data-lang'] };
+const OK = new Set('A ABBR B BLOCKQUOTE BR CODE DEL DIV EM H1 H2 H3 H4 H5 H6 HR I IMG INS LI MARK NAV OL P PRE S SPAN STRIKE STRONG SUB SUP TABLE TBODY TD TH THEAD TR U UL FONT INPUT'.split(' '));
+const ATTR = { SPAN: ['class', 'data-cid'], SUP: ['class', 'data-text', 'contenteditable'], NAV: ['class', 'contenteditable'], HR: ['class', 'data-pb'], INS: ['data-t'], DEL: ['data-t'], A: ['href', 'title', 'data-toc', 'class'], IMG: ['src', 'alt', 'width', 'height'], TD: ['colspan', 'rowspan'], TH: ['colspan', 'rowspan'], OL: ['start'], FONT: ['color'], INPUT: ['type', 'checked', 'disabled'], PRE: ['data-lang'] };
 export function sanitize(html) {
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
   const walk = n => {
@@ -99,7 +99,7 @@ export function sanitize(html) {
       if (c.tagName === 'INPUT' && c.getAttribute('type') !== 'checkbox') { c.remove(); continue; }
       const keep = ATTR[c.tagName] || [];
       for (const a of [...c.attributes]) {
-        if (a.name === 'style') { const s = c.style; const ta = s.textAlign, col = s.color, fw = s.fontWeight, mw = s.maxWidth; c.removeAttribute('style'); if (ta) c.style.textAlign = ta; if (col) c.style.color = col; if (fw) c.style.fontWeight = fw; if (mw) c.style.maxWidth = mw; continue; }
+        if (a.name === 'style') { const s = c.style; const ta = s.textAlign, col = s.color, fw = s.fontWeight, mw = s.maxWidth, bg = s.backgroundColor, lh = s.lineHeight, ml = s.marginLeft; c.removeAttribute('style'); if (ta) c.style.textAlign = ta; if (col) c.style.color = col; if (fw) c.style.fontWeight = fw; if (mw) c.style.maxWidth = mw; if (bg) c.style.backgroundColor = bg; if (lh) c.style.lineHeight = lh; if (ml) c.style.marginLeft = ml; continue; }
         if (!keep.includes(a.name)) c.removeAttribute(a.name);
       }
       if (c.hasAttribute('href')) c.setAttribute('href', safeUrl(c.getAttribute('href')));
