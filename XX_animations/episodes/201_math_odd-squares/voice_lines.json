@@ -1,0 +1,18 @@
+{
+ "m0": {
+  "text": "Add odd numbers: one, three, five, seven. Always a square!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/m0.mp3",
+  "seconds": 3.483
+ },
+ "m1": {
+  "text": "One plus three, up to nineteen? Comment your answer!",
+  "voice": "carter-upbeat (ElevenLabs Q8PyoGWt5onSiaNyiaFX)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/m1.mp3",
+  "seconds": 3.111
+ }
+}
