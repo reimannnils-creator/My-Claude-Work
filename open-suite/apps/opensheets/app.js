@@ -308,10 +308,14 @@ export function parseCSV(text, delim) {
 const gridToCells = rows => { const cells = {}; rows.forEach((row, r) => row.forEach((v, c) => { if (v !== '' && r < 10000 && c < COLS) cells[ref(r, c)] = { v }; })); return cells; };
 function usedRange(sh) { let mr = -1, mc = -1; for (const k of Object.keys(sh.cells)) { const p = parseRef(k); mr = Math.max(mr, p.r); mc = Math.max(mc, p.c); } return { mr, mc }; }
 function toCSV(sh, delim = ';') { cache.clear(); const { mr, mc } = usedRange(sh); const lines = []; for (let r = 0; r <= mr; r++) { const row = []; for (let c = 0; c <= mc; c++) { const v = value(sh, r, c); let s = v instanceof FErr ? v.code : isNum(v) ? String(v).replace('.', delim === ';' ? ',' : '.') : String(v ?? ''); if (/[";\n,\t]/.test(s)) s = `"${s.replace(/"/g, '""')}"`; row.push(s); } lines.push(row.join(delim)); } return '\uFEFF' + lines.join('\r\n'); }
+// Formeln für OOXML: deutsche Namen → englisch, Semikolon → Komma, neue Funktionen mit _xlfn.-Präfix (wie Excel sie speichert)
+const XLFN = { FILTER: '_xlfn._xlws.FILTER', SORT: '_xlfn._xlws.SORT', UNIQUE: '_xlfn.UNIQUE', SEQUENCE: '_xlfn.SEQUENCE', XLOOKUP: '_xlfn.XLOOKUP', LET: '_xlfn.LET', IFS: '_xlfn.IFS', TEXTJOIN: '_xlfn.TEXTJOIN', CONCAT: '_xlfn.CONCAT', STDEV: 'STDEV' };
+function toOOXML(f) { if (f.includes(';')) f = f.split(/("(?:[^"]|"")*")/).map(x => x.startsWith('"') ? x : x.replace(/(\d),(\d)/g, '$1.$2')).join(''); let out = '', inStr = false; for (const part of f.split(/("(?:[^"]|"")*")/)) { if (part.startsWith('"')) { out += part; continue; } out += part.replace(/([A-Za-zÄÖÜäöü][\wÄÖÜäöü.]*)\s*\(/g, (m, n) => { const up = n.toUpperCase(); const en = ALIAS[up] || up; return (XLFN[en] || en) + '('; }).replace(/;/g, ','); } void inStr; return out; }
+const fromOOXML = f => f.replace(/_xlfn\.(_xlws\.)?/g, '');
 function toXlsx(bk) {
   cache.clear(); const ss = [], ssi = new Map(); const si = s => { if (!ssi.has(s)) { ssi.set(s, ss.length); ss.push(s); } return ssi.get(s); };
   const styles = [{}]; const styleIdx = f => { const key = JSON.stringify({ b: f?.b, i: f?.i, fmt: f?.fmt }); let i = styles.findIndex(s => JSON.stringify({ b: s.b, i: s.i, fmt: s.fmt }) === key); if (i < 0) { styles.push(f); i = styles.length - 1; } return i; };
-  const sheetsXml = bk.sheets.map(sh => { const { mr } = usedRange(sh); let rows = ''; for (let r = 0; r <= mr; r++) { let cs = ''; for (let c = 0; c < COLS; c++) { const cell = sh.cells[ref(r, c)]; if (!cell) continue; const v = value(sh, r, c); const s = cell.f ? ` s="${styleIdx(cell.f)}"` : ''; const fx = typeof cell.v === 'string' && cell.v.startsWith('=') ? `<f>${xml(cell.v.slice(1).replace(/;/g, ','))}</f>` : '';
+  const sheetsXml = bk.sheets.map(sh => { const { mr } = usedRange(sh); let rows = ''; for (let r = 0; r <= mr; r++) { let cs = ''; for (let c = 0; c < COLS; c++) { const cell = sh.cells[ref(r, c)]; if (!cell) continue; const v = value(sh, r, c); const s = cell.f ? ` s="${styleIdx(cell.f)}"` : ''; const fx = typeof cell.v === 'string' && cell.v.startsWith('=') ? `<f>${xml(toOOXML(cell.v.slice(1)))}</f>` : '';
         if (isNum(v)) cs += `<c r="${ref(r, c)}"${s}>${fx}<v>${v}</v></c>`; else if (typeof v === 'boolean') cs += `<c r="${ref(r, c)}"${s} t="b">${fx}<v>${+v}</v></c>`; else if (v instanceof FErr) cs += `<c r="${ref(r, c)}"${s} t="e">${fx}<v>#VALUE!</v></c>`; else if (fx) cs += `<c r="${ref(r, c)}"${s} t="str">${fx}<v>${xml(v)}</v></c>`; else if (v !== '') cs += `<c r="${ref(r, c)}"${s} t="s"><v>${si(String(v))}</v></c>`; }
         if (cs) rows += `<row r="${r + 1}">${cs}</row>`; }
       return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows}</sheetData></worksheet>`; });
@@ -338,7 +342,7 @@ async function fromXlsx(buf) {
     const cells = {};
     for (const c of P(x).getElementsByTagName('c')) {
       const r = c.getAttribute('r'), ty = c.getAttribute('t'); const f = c.getElementsByTagName('f')[0]?.textContent; const v = c.getElementsByTagName('v')[0]?.textContent; const is = c.getElementsByTagName('is')[0];
-      let val = f ? '=' + f.replace(/,/g, ';') : ty === 's' ? ss[+v] : ty === 'inlineStr' ? is?.textContent : ty === 'b' ? (v === '1' ? 'WAHR' : 'FALSCH') : v != null ? String(v).replace('.', ',') : '';
+      let val = f ? '=' + fromOOXML(f).replace(/,/g, ';') : ty === 's' ? ss[+v] : ty === 'inlineStr' ? is?.textContent : ty === 'b' ? (v === '1' ? 'WAHR' : 'FALSCH') : v != null ? String(v).replace('.', ',') : '';
       if (val !== '' && val != null && parseRef(r).c < COLS) cells[r] = { v: val };
     }
     sheets.push({ name: s.getAttribute('name'), cells });
