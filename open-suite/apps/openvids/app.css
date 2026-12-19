@@ -1,0 +1,20 @@
+:root{--side-w:250px;--insp-w:270px}
+#stage{display:flex;flex-direction:column;gap:10px;padding-bottom:calc(var(--inset) * 2)}
+.viewer{margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;flex:none}
+#vc{background:#000;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.22);display:block}
+.vbar{display:flex;align-items:center;gap:4px;background:var(--panel);border-radius:var(--capsule);padding:3px 10px;box-shadow:0 0 0 .5px var(--line)}
+.tc{font:600 14px var(--mono);padding:0 8px;font-variant-numeric:tabular-nums}
+.timeline{flex:1;min-height:200px;background:var(--panel);border-radius:16px;box-shadow:0 0 0 .5px var(--line);overflow:hidden;color:var(--ink)}
+#tl{display:block;touch-action:none}#tl[data-tool=blade]{cursor:crosshair}#tl[data-tool=trim]{cursor:ew-resize}
+.media{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.m{position:relative;border-radius:10px;overflow:hidden;background:var(--panel2);cursor:grab}
+.m img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#222}
+.m span{display:block;font-size:11px;padding:4px 6px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.m small{display:block;font-size:10px;color:var(--mute);padding:0 6px 5px}
+.mb{position:absolute;top:4px;right:4px;display:none;gap:2px}.m:hover .mb{display:flex}
+.mb .tb.mini{height:20px;min-width:20px;padding:0 4px;font-size:10px;background:rgba(0,0,0,.6);color:#fff;border-radius:6px}
+.add{width:100%;background:var(--panel2);height:32px;border-radius:10px}
+.tpl{display:grid;gap:4px}.tpl .os-btn{background:var(--panel2);height:30px;border-radius:10px;font-size:12px;justify-content:flex-start}
+.seg{display:flex;gap:2px;background:var(--panel2);border-radius:var(--capsule);padding:2px}.seg .tb{border-radius:var(--capsule);height:26px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}.g2 .os-btn{background:var(--panel2);height:30px;font-size:12px;border-radius:10px}
+.tb.mini{height:22px;min-width:22px;padding:0 4px;font-size:11px}
+.prog{height:8px;border-radius:4px;background:var(--panel2);overflow:hidden;margin:10px 0}.prog i{display:block;height:100%;width:0;background:var(--accent)}
