@@ -1,0 +1,66 @@
+{
+  "name": "openharness",
+  "productName": "OpenHarness",
+  "version": "1.0.0",
+  "description": "OpenHarness – lokale Agentenumgebung mit BYOK, lokalen Modellen und OpenDive",
+  "main": "desktop/main.cjs",
+  "type": "module",
+  "license": "UNLICENSED",
+  "author": "Open",
+  "scripts": {
+    "prepare-web": "node tools/prepare-web.mjs",
+    "web": "npm run prepare-web && node server/server.mjs",
+    "desktop": "npm run prepare-web && electron .",
+    "test": "node --test tests/*.test.mjs",
+    "dist:linux": "npm run prepare-web && electron-builder --linux AppImage tar.gz",
+    "dist:win": "npm run prepare-web && electron-builder --win zip",
+    "dist:mac": "npm run prepare-web && electron-builder --mac zip"
+  },
+  "build": {
+    "appId": "app.open.harness",
+    "productName": "OpenHarness",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "desktop/**",
+      "core/**",
+      "web/**",
+      "prompts/**",
+      "catalog/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "**/*.node"
+    ],
+    "linux": {
+      "category": "Development",
+      "icon": "web/shared/brand/openharness-icon.png"
+    },
+    "win": {
+      "icon": "web/shared/brand/openharness-icon.png",
+      "signAndEditExecutable": false
+    },
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "icon": "web/shared/brand/openharness-icon.png",
+      "identity": null,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "OpenDive hört nur während einer aktiven Sitzung zu.",
+        "NSAudioCaptureUsageDescription": "OpenDive kann den Systemton einer freigegebenen Quelle mithören, wenn Sie das erlauben.",
+        "NSCameraUsageDescription": "Nicht verwendet."
+      }
+    }
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@kutalia/whisper-node-addon": "^1.1.0",
+    "highlight.js": "^11.13.0",
+    "sherpa-onnx-node": "^1.13.8"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2"
+  }
+}

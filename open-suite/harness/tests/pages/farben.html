@@ -1,0 +1,9 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Farbfolge</title>
+<style>body{margin:0;background:#fff;height:100vh;font:20px system-ui}.q{position:absolute;width:220px;height:220px;opacity:0;transition:opacity .2s}
+#a{left:60px;top:120px;background:#2257d6}#b{left:360px;top:120px;background:#d62828}#c{left:660px;top:120px;background:#22a04a}</style></head>
+<body><p style="margin:20px">Beobachte die Reihenfolge.</p><div class="q" id="a"></div><div class="q" id="b"></div><div class="q" id="c"></div>
+<script>
+// Die Positionen verraten die Reihenfolge nicht: rechts (grün) zuerst, dann links (blau), dann Mitte (rot).
+const go = () => { setTimeout(() => c.style.opacity = 1, 3000); setTimeout(() => a.style.opacity = 1, 6000); setTimeout(() => b.style.opacity = 1, 9000); };
+addEventListener('message', e => { if (e.data === 'start') go(); }); if (location.hash === '#auto') go();
+</script></body></html>

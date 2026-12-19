@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OpenHarness</title>
+<meta name="description" content="OpenHarness – Agentenumgebung mit eigenen Schlüsseln, lokalen Modellen und OpenDive.">
+<link rel="icon" href="shared/brand/openharness-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+<script type="module" src="local.js"></script>
+<script type="module" src="dive.js"></script>
+</head>
+<body class="empty">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="oh-lens" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".008 .012" numOctaves="1" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/></filter>
+</svg>
+<div class="bg" aria-hidden="true"><img src="shared/brand/openharness-background.svg" alt=""></div>
+
+<aside class="rail glass" aria-label="Navigation">
+  <div class="brand"><img src="shared/brand/openharness-mark.svg" alt=""><span>OpenHarness</span><button class="ib" id="rail-toggle" title="Seitenleiste ein-/ausblenden (Strg+B)" aria-label="Seitenleiste umschalten"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button></div>
+  <button class="newchat" id="new-chat"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Neuer Chat<kbd>Strg N</kbd></button>
+  <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg><input id="search" type="search" placeholder="Chats durchsuchen" aria-label="Chats durchsuchen"></label>
+  <nav class="lists">
+    <section><h2>Projekte <button class="ib sm" id="add-project" title="Projektordner wählen" aria-label="Projekt hinzufügen"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button></h2><ul id="projects"></ul></section>
+    <section><h2>Chats</h2><ul id="chats"></ul></section>
+  </nav>
+  <div class="rail-foot">
+    <button class="settings-btn" id="open-settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Einstellungen</button>
+    <span class="hostbadge" id="host-badge"></span>
+  </div>
+</aside>
+
+<main id="main">
+  <header class="topbar">
+    <button class="ib" id="rail-open" title="Seitenleiste einblenden" aria-label="Seitenleiste einblenden"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button>
+    <div class="title" id="chat-title"></div>
+    <div class="sp"></div>
+    <button class="chip" id="mode-chip" title="Freigabemodus"></button>
+    <button class="chip" id="project-chip" title="Projektordner"></button>
+    <button class="chip model" id="model-chip" title="Modell wählen (Strg+M)"><span class="dot"></span><span id="model-label">Modell wählen</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></button>
+  </header>
+
+  <div class="scroller" id="scroller">
+    <div class="thread" id="thread" role="log" aria-live="polite"></div>
+  </div>
+
+  <section class="hero" id="hero">
+    <h1 id="welcome"></h1>
+    <p id="welcome-sub"></p>
+  </section>
+
+  <form class="composer glass" id="composer" autocomplete="off">
+    <div class="atts" id="atts"></div>
+    <textarea id="input" rows="1" placeholder="Schreib eine Nachricht …" aria-label="Nachricht"></textarea>
+    <div class="cbar">
+      <button type="button" class="ib" id="attach" title="Dateien anhängen" aria-label="Dateien anhängen"><svg viewBox="0 0 24 24"><path d="m20 11.5-8 8a5 5 0 0 1-7-7l8.5-8.5a3.4 3.4 0 0 1 4.8 4.8L9.8 17.3a1.7 1.7 0 0 1-2.4-2.4L15 7.3"/></svg></button>
+      <button type="button" class="chip sm" id="perm-chip" title="Freigabemodus wechseln (Umschalt+Tab)"></button>
+      <span class="hint" id="cbar-hint"></span>
+      <div class="sp"></div>
+      <span class="ctx" id="ctx-meter" title="Tokens dieses Chats"></span>
+      <button type="submit" class="send" id="send" title="Senden (Enter)" aria-label="Senden"><svg class="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><svg class="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button>
+    </div>
+    <input type="file" id="file" multiple hidden>
+  </form>
+
+  <div class="credits glass" id="credits" title="Guthaben für Modelle direkt in OpenHarness"><span class="cdot"></span>OpenCredits kommt bald</div>
+</main>
+
+<div class="drop" id="drop" hidden><div>Dateien hier ablegen</div></div>
+<div id="layer"></div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 764 578" width="764" height="578">
+  <title>OpenHarness</title>
+  <!-- Kleine Variante des Logos (Favicon, Seitenleiste, Taskleiste) ohne Körnung: dieselbe Form wie openharness-logo.svg,
+       silberner Lichtfall von oben links, Limette unten rechts, feine Silberkante für dunkle Flächen. -->
+  <defs>
+    <linearGradient id="f" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e4e7ea"/><stop offset=".28" stop-color="#8f949b"/><stop offset=".6" stop-color="#141517"/><stop offset="1" stop-color="#050505"/>
+    </linearGradient>
+    <radialGradient id="l" cx="1" cy="1" r=".62">
+      <stop offset="0" stop-color="#9fd630" stop-opacity=".95"/><stop offset=".55" stop-color="#9fd630" stop-opacity=".35"/><stop offset="1" stop-color="#9fd630" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g id="form">
+    <path d="M15 0H725Q740 0 740 15V538Q740 556 726 550L370 309 14 550Q0 556 0 538V15Q0 0 15 0Z" fill="url(#f)"/>
+    <path d="M15 0H725Q740 0 740 15V538Q740 556 726 550L370 309 14 550Q0 556 0 538V15Q0 0 15 0Z" fill="url(#l)"/>
+    <path d="M370 412 495 554H245Z" fill="url(#f)"/><path d="M370 412 495 554H245Z" fill="url(#l)"/>
+  </g>
+  <g fill="none" stroke="#cfd3d8" stroke-opacity=".45" stroke-width="10" stroke-linejoin="round">
+    <path d="M15 0H725Q740 0 740 15V538Q740 556 726 550L370 309 14 550Q0 556 0 538V15Q0 0 15 0Z"/><path d="M370 412 495 554H245Z"/>
+  </g>
+</svg>
