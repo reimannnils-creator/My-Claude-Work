@@ -1,0 +1,8 @@
+# Laufzeit (Sprechen + Klonen), läuft ohne PyTorch
+numpy
+onnxruntime
+phonemizer
+espeakng-loader
+soundfile
+scipy
+# nur für Training/Export zusätzlich: torch pyarrow onnx

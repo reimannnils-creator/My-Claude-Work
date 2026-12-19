@@ -1,0 +1,232 @@
+"""Training des Akustikmodells (CPU-tauglich, fortsetzbar).
+
+Aufruf: python -m sprachki.train --data <datenordner> --out <ckpt-ordner> --steps 30000 --hours 1.9
+"""
+import argparse
+import copy
+import json
+import math
+import os
+import random
+import time
+
+import numpy as np
+import torch
+
+from .model import Config, SprachKI
+from .text import N_SYMBOLS
+
+
+class Data(torch.utils.data.Dataset):
+    def __init__(self, root, max_frames=6400, emo_repeat=2, val=False, seed=0):
+        self.root = root
+        info = json.load(open(os.path.join(root, "info.json")))
+        self.speakers = info["speakers"]
+        self.stats = info["stats"]
+        sid = {s: i for i, s in enumerate(self.speakers)}
+        meta = [json.loads(l) for l in open(os.path.join(root, "meta.jsonl"))]
+        for m in meta:
+            m["sid"] = sid[m["spk"]]
+        rng = random.Random(1234)
+        rng.shuffle(meta)
+        self.val_items, self.items = meta[:96], meta[96:]
+        if val:
+            self.items = self.val_items
+        self.neutral = {}
+        for i, m in enumerate(self.items):
+            if m["emo"] == 0:
+                self.neutral.setdefault(m["sid"], []).append(i)
+        self.max_frames, self.emo_repeat, self.val = max_frames, emo_repeat, val
+        self.rng = random.Random(seed)
+        self.batches = []
+        self.reshuffle()
+
+    def reshuffle(self):
+        idx = []
+        for i, m in enumerate(self.items):
+            rep = 1 if (m["emo"] == 0 or self.val) else (self.emo_repeat + 1 if m["emo"] == 5 else self.emo_repeat)
+            idx += [i] * rep
+        if not self.val:
+            self.rng.shuffle(idx)
+        # in Blöcken nach Länge sortieren -> wenig Padding
+        batches = []
+        for s in range(0, len(idx), 2000):
+            chunk = sorted(idx[s:s + 2000], key=lambda i: self.items[i]["frames"])
+            cur, mx = [], 0
+            for i in chunk:
+                f = self.items[i]["frames"]
+                if cur and (max(mx, f) * (len(cur) + 1) > self.max_frames or len(cur) >= 32 or i in cur):
+                    batches.append(cur)
+                    cur, mx = [], 0
+                cur.append(i)
+                mx = max(mx, f)
+            if cur:
+                batches.append(cur)
+        if not self.val:
+            self.rng.shuffle(batches)
+        self.batches = batches
+
+    def __len__(self):
+        return len(self.batches)
+
+    def mel(self, i):
+        return np.load(os.path.join(self.root, "mels", self.items[i]["id"] + ".npy")).astype(np.float32)
+
+    def __getitem__(self, b):
+        ids = self.batches[b]
+        rng = np.random.default_rng(b if self.val else None)
+        toks, mels, refs, emo = [], [], [], []
+        for i in ids:
+            m = self.items[i]
+            toks.append(m["ids"])
+            mels.append(self.mel(i))
+            emo.append(m["emo"])
+            cand = self.neutral.get(m["sid"], [i])
+            j = cand[rng.integers(len(cand))]
+            if j == i and len(cand) > 1:
+                j = cand[rng.integers(len(cand))]
+            r = self.mel(j)
+            L = int(rng.integers(140, 330))
+            if r.shape[1] > L:
+                o = int(rng.integers(0, r.shape[1] - L + 1))
+                r = r[:, o:o + L]
+            refs.append(r)
+        B = len(ids)
+        x_len = torch.tensor([len(t) for t in toks])
+        y_len = torch.tensor([m.shape[1] for m in mels])
+        r_len = torch.tensor([r.shape[1] for r in refs])
+        tok = torch.zeros(B, int(x_len.max()), dtype=torch.long)
+        mel = torch.zeros(B, 100, int(y_len.max()))
+        ref = torch.zeros(B, 100, int(r_len.max()))
+        for k in range(B):
+            tok[k, : x_len[k]] = torch.tensor(toks[k])
+            mel[k, :, : y_len[k]] = torch.from_numpy(mels[k])
+            ref[k, :, : r_len[k]] = torch.from_numpy(refs[k])
+        return tok, x_len, mel, y_len, ref, r_len, torch.tensor(emo)
+
+
+def lr_at(step, total, base, warm=1000, floor=0.05):
+    if step < warm:
+        return base * (step + 1) / warm
+    p = min(1.0, (step - warm) / max(1, total - warm))
+    return base * (floor + (1 - floor) * 0.5 * (1 + math.cos(math.pi * p)))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--steps", type=int, default=30000)
+    ap.add_argument("--hours", type=float, default=1.9)
+    ap.add_argument("--lr", type=float, default=4e-4)
+    ap.add_argument("--max_frames", type=int, default=6400)
+    ap.add_argument("--ema", type=float, default=0.999)
+    ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--bf16", type=int, default=1, help="bfloat16-Beschleunigung (AMX/AVX512-BF16), 0 = aus")
+    ap.add_argument("--init", default="", help="Start-Checkpoint (z. B. für Feinabstimmung)")
+    a = ap.parse_args()
+    torch.set_num_threads(a.threads)
+    torch.manual_seed(0)
+    os.makedirs(a.out, exist_ok=True)
+    ds = Data(a.data, a.max_frames)
+    vds = Data(a.data, a.max_frames, val=True)
+    cfg = Config(n_sym=N_SYMBOLS, mel_mean=ds.stats["mel_mean"], mel_std=ds.stats["mel_std"])
+    model = SprachKI(cfg)
+    ema = copy.deepcopy(model).eval()
+    for p in ema.parameters():
+        p.requires_grad_(False)
+    opt = torch.optim.AdamW(model.parameters(), lr=a.lr, betas=(0.9, 0.99), weight_decay=0.01)
+    step = 0
+    last = os.path.join(a.out, "last.pt")
+    src = last if os.path.exists(last) else a.init
+    if src:
+        ck = torch.load(src, map_location="cpu")
+        model.load_state_dict(ck["model"])
+        ema.load_state_dict(ck["ema"])
+        if src == last:
+            opt.load_state_dict(ck["opt"])
+            step = ck["step"]
+        print("geladen:", src, "Schritt", step, flush=True)
+    ds.rng = random.Random(1000003 + step)  # jede Fortsetzung bekommt eine neue Reihenfolge
+    torch.manual_seed(step)
+    print("Parameter: %.2f Mio | %d Äußerungen | %d Sprecher | %d Batches/Epoche" % (
+        sum(p.numel() for p in model.parameters()) / 1e6, len(ds.items), len(ds.speakers), len(ds)), flush=True)
+
+    def save():
+        tmp = last + ".tmp"
+        torch.save({"model": model.state_dict(), "ema": ema.state_dict(), "opt": opt.state_dict(), "step": step,
+                    "cfg": cfg.to_dict(), "speakers": ds.speakers}, tmp)
+        os.replace(tmp, last)
+
+    def validate():
+        ema.eval()
+        tot = np.zeros(3)
+        torch.manual_seed(1)
+        with torch.no_grad():
+            for b in range(len(vds)):
+                d, p, f, _ = ema.loss(*vds[b])
+                tot += np.array([d.item(), p.item(), f.item()])
+        torch.manual_seed(step)
+        return tot / len(vds)
+
+    t0 = tw = time.time()
+    acc = np.zeros(3)
+    n = 0
+    model.train()
+    done = False
+    bad = 0
+    t_save = time.time()
+    while not done:
+        ds.reshuffle()
+        loader = torch.utils.data.DataLoader(ds, batch_size=None, shuffle=False, num_workers=1, prefetch_factor=4)
+        for batch in loader:
+            for g in opt.param_groups:
+                g["lr"] = lr_at(step, a.steps, a.lr)
+            with torch.autocast("cpu", dtype=torch.bfloat16, enabled=bool(a.bf16)):
+                d, p, f, _ = model.loss(*batch)
+            loss = d + p + f
+            opt.zero_grad(set_to_none=True)
+            if not torch.isfinite(loss):
+                bad += 1
+                print("  nicht-endlicher Verlust übersprungen (%d)" % bad, flush=True)
+                if bad > 50:
+                    raise RuntimeError("zu viele nicht-endliche Verluste")
+                continue
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            opt.step()
+            step += 1
+            decay = a.ema if a.init else min(a.ema, (1 + step) / (10 + step))
+            with torch.no_grad():
+                for pe, pm in zip(ema.parameters(), model.parameters()):
+                    pe.lerp_(pm, 1 - decay)
+            acc += np.array([d.item(), p.item(), f.item()])
+            n += 1
+            if step % 50 == 0:
+                el = time.time() - t0
+                print("Schritt %d | dur %.4f prior %.4f flow %.4f | lr %.2e | %.2f Schritte/s | %.0f min" % (
+                    step, *(acc / n), opt.param_groups[0]["lr"], n / (time.time() - tw), el / 60), flush=True)
+            if step % 500 != 0 and time.time() - t_save > 600:
+                save()
+                t_save = time.time()
+            if step % 5000 == 0:
+                save()
+                import shutil
+                shutil.copy(last, os.path.join(a.out, "schritt_%06d.pt" % step))
+            if step % 500 == 0:
+                save()
+                t_save = time.time()
+                v = validate()
+                print("  VAL Schritt %d | dur %.4f prior %.4f flow %.4f" % (step, *v), flush=True)
+                acc[:] = 0
+                n = 0
+                tw = time.time()
+            if step >= a.steps or (time.time() - t0) > a.hours * 3600:
+                done = True
+                break
+    save()
+    print("ENDE Schritt", step, flush=True)
+
+
+if __name__ == "__main__":
+    main()
