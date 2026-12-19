@@ -233,12 +233,14 @@ export function createApp(cfg) {
   hist.onchange = () => { $('#b-undo').disabled = !hist.canUndo; $('#b-redo').disabled = !hist.canRedo; };
   hist.onchange();
 
+  const snap = () => cfg.snapshot ? cfg.snapshot() : cfg.get();
+  const restore = x => cfg.restore ? cfg.restore(x) : cfg.load(x);
   const api = {
     hist, toast, dialog, download,
     // App meldet eine Änderung: vorher Schnappschuss für Undo
-    commit(label) { if (!state.rec) return; hist.push(state.before ?? cfg.get(), label); state.before = cfg.get(); markDirty(); },
+    commit(label) { if (!state.rec) return; hist.push(state.before ?? snap(), label); state.before = snap(); markDirty(); },
     // Für fortlaufende Eingaben (Tippen): Schnappschuss höchstens alle 800 ms
-    typing() { if (!state.rec) return; const now = Date.now(); if (!state.lastType || now - state.lastType > 800) { hist.push(state.before ?? cfg.get(), 'Eingabe'); } state.lastType = now; state.before = cfg.get(); markDirty(); },
+    typing() { if (!state.rec) return; const now = Date.now(); if (!state.lastType || now - state.lastType > 800) { hist.push(state.before ?? snap(), 'Eingabe'); } state.lastType = now; state.before = snap(); markDirty(); },
     get name() { return nameEl.value; },
     async save() { return save(); },
   };
@@ -252,7 +254,7 @@ export function createApp(cfg) {
   }
   async function open(rec) {
     state.rec = rec; nameEl.value = rec.name; hist.clear();
-    work.innerHTML = ''; cfg.mount(work, api); await cfg.load(clone(rec.data)); state.before = cfg.get();
+    work.innerHTML = ''; cfg.mount(work, api); await cfg.load(clone(rec.data)); state.before = snap();
     setState(rec.updated ? 'Geöffnet' : 'Neu'); try { localStorage.setItem(KEY, rec.id); } catch {}
     document.body.dataset.doc = '1';
   }
@@ -299,7 +301,7 @@ export function createApp(cfg) {
     try {
       const data = await im.run(f, state.rec ? cfg.get() : null);
       if (!data) return;
-      if (data.__merge && state.rec) { hist.push(state.before ?? cfg.get(), 'Import'); await cfg.load(data.doc); state.before = cfg.get(); markDirty(); toast(`Eingefügt: ${f.name}`); return; }
+      if (data.__merge && state.rec) { hist.push(state.before ?? snap(), 'Import'); await cfg.load(data.doc); state.before = snap(); markDirty(); toast(`Eingefügt: ${f.name}`); return; }
       const doc = data.__merge ? data.doc : data;
       const rec = { id: uid(), app: cfg.id, name: f.name.replace(/\.[^.]+$/, ''), data: doc, created: Date.now(), updated: 0 };
       await open(rec); await save(); toast(`Importiert: ${f.name}`);
@@ -311,8 +313,8 @@ export function createApp(cfg) {
     try { const out = await ex.run(cfg.get(), nameEl.value || 'Unbenannt'); if (out == null) return; await download(`${base(nameEl.value)}.${ex.ext}`, out, ex.mime); }
     catch (e) { console.error(e); dialog({ title: 'Export fehlgeschlagen', body: `<p>${esc(e.message || e)}</p>` }); }
   }
-  async function undo() { const s = hist.undo(cfg.get()); if (s) { await cfg.load(s); state.before = cfg.get(); markDirty(); } }
-  async function redo() { const s = hist.redo(cfg.get()); if (s) { await cfg.load(s); state.before = cfg.get(); markDirty(); } }
+  async function undo() { const s = hist.undo(snap()); if (s) { await restore(s); state.before = snap(); markDirty(); } }
+  async function redo() { const s = hist.redo(snap()); if (s) { await restore(s); state.before = snap(); markDirty(); } }
   api.undo = undo; api.redo = redo;
   $('#b-undo').onclick = undo; $('#b-redo').onclick = redo;
   menu($('#b-file'), [
