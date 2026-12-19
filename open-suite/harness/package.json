@@ -12,9 +12,9 @@
     "web": "npm run prepare-web && node server/server.mjs",
     "desktop": "npm run prepare-web && electron .",
     "test": "node --test tests/*.test.mjs",
-    "dist:linux": "npm run prepare-web && electron-builder --linux AppImage tar.gz",
-    "dist:win": "npm run prepare-web && electron-builder --win zip",
-    "dist:mac": "npm run prepare-web && electron-builder --mac zip"
+    "dist:linux": "npm run prepare-web && electron-builder --linux AppImage tar.gz --x64",
+    "dist:win": "npm run prepare-web && electron-builder --win zip --x64",
+    "dist:mac": "npm run prepare-web && electron-builder --mac zip --arm64 --x64"
   },
   "build": {
     "appId": "app.open.harness",
@@ -28,18 +28,28 @@
       "web/**",
       "prompts/**",
       "catalog/**",
-      "package.json"
+      "package.json",
+      "!**/tests/**"
     ],
     "asarUnpack": [
-      "**/*.node"
+      "**/*.node",
+      "core/*-worker.cjs",
+      "node_modules/@kutalia/**",
+      "node_modules/sherpa-onnx-*/**"
     ],
     "linux": {
       "category": "Development",
-      "icon": "web/shared/brand/openharness-icon.png"
+      "icon": "web/shared/brand/openharness-icon.png",
+      "target": [
+        "AppImage",
+        "tar.gz"
+      ],
+      "artifactName": "OpenHarness-${version}-linux-${arch}.${ext}"
     },
     "win": {
       "icon": "web/shared/brand/openharness-icon.png",
-      "signAndEditExecutable": false
+      "signAndEditExecutable": false,
+      "artifactName": "OpenHarness-${version}-windows-${arch}.${ext}"
     },
     "mac": {
       "category": "public.app-category.developer-tools",
@@ -49,8 +59,10 @@
         "NSMicrophoneUsageDescription": "OpenDive hört nur während einer aktiven Sitzung zu.",
         "NSAudioCaptureUsageDescription": "OpenDive kann den Systemton einer freigegebenen Quelle mithören, wenn Sie das erlauben.",
         "NSCameraUsageDescription": "Nicht verwendet."
-      }
-    }
+      },
+      "artifactName": "OpenHarness-${version}-macos-${arch}.${ext}"
+    },
+    "npmRebuild": false
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",

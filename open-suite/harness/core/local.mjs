@@ -118,6 +118,30 @@ export function whisperRun(model, pcm, lang) {
   });
 }
 
+// ---------- Piper im Kindprozess (bleibt für schnelle Folgeaufrufe offen) ----------
+let piperCp = null, piperSeq = 0; const piperWait = new Map();
+export function piperRun(voiceDir, text) {
+  if (!piperCp || piperCp.exitCode != null) {
+    const worker = path.join(path.dirname(fileURLToPath(import.meta.url)), 'piper-worker.cjs').replace('app.asar', 'app.asar.unpacked');
+    piperCp = fork(worker, [], { serialization: 'advanced', stdio: ['ignore', 'ignore', 'ignore', 'ipc'] });
+    piperCp.on('message', m => { const w = piperWait.get(m.id); if (!w) return; piperWait.delete(m.id); m.ok ? w.res({ samples: new Float32Array(new Uint8Array(m.samples).buffer), rate: m.rate }) : w.rej(new Error(m.error)); });
+    piperCp.on('exit', () => { for (const w of piperWait.values()) w.rej(new Error('Sprachausgabe beendet')); piperWait.clear(); });
+    piperCp.unref?.();
+  }
+  const id = ++piperSeq;
+  return new Promise((res, rej) => { piperWait.set(id, { res, rej }); piperCp.send({ id, dir: voiceDir, text, threads: Math.min(4, os.cpus().length) }); });
+}
+export function stopPiper() { try { piperCp?.kill(); } catch {} piperCp = null; }
+// PCM16/Float32-WAV lesen (mono oder Kanal 1)
+export function readWav(buf) {
+  let o = 12, fmt = null, data = null;
+  while (o + 8 <= buf.length) { const id = buf.toString('ascii', o, o + 4), n = buf.readUInt32LE(o + 4); if (id === 'fmt ') fmt = { tag: buf.readUInt16LE(o + 8), ch: buf.readUInt16LE(o + 10), rate: buf.readUInt32LE(o + 12), bits: buf.readUInt16LE(o + 22) }; if (id === 'data') { data = buf.subarray(o + 8, o + 8 + n); break; } o += 8 + n + (n & 1); }
+  if (!fmt || !data) throw new Error('Keine gültige WAV-Datei');
+  const step = fmt.bits / 8 * fmt.ch, n = Math.floor(data.length / step), out = new Float32Array(n);
+  for (let i = 0; i < n; i++) out[i] = fmt.bits === 16 ? data.readInt16LE(i * step) / 32768 : fmt.bits === 32 && fmt.tag === 3 ? data.readFloatLE(i * step) : 0;
+  return { samples: out, sampleRate: fmt.rate };
+}
+
 // ---------- Verwaltung ----------
 export async function createLocal({ dir, catalogFile, fetch: fetchImpl = globalThis.fetch }) {
   await fsp.mkdir(dir, { recursive: true });
@@ -142,7 +166,7 @@ export async function createLocal({ dir, catalogFile, fetch: fetchImpl = globalT
 
   async function ensureRuntime(name, emit) {
     if (name === 'whisper.cpp') { addonDir(); return { ok: true }; }
-    if (name === 'piper') { require('sherpa-onnx-node'); return { ok: true }; }
+    if (name === 'piper') { require.resolve('sherpa-onnx-node'); return { ok: true }; }
     const R = RUNTIMES[name]; if (!R) throw new Error(`Laufzeit ${name} ist nicht integriert.`);
     const key = plat() + (state.gpu && R.assets[plat() + '-vulkan'] ? '-vulkan' : '');
     const a = R.assets[key]; if (!a) throw new Error(`Für ${plat()} gibt es von ${name} ${R.version} kein fertiges Paket.`);
@@ -214,7 +238,7 @@ export async function createLocal({ dir, catalogFile, fetch: fetchImpl = globalT
     async cancel(id) { jobs.get(id)?.ac.abort(); return true; },
     async remove(id) {
       if (server?.id === id) await api.stop();
-      if (ttsId === id) { tts = null; ttsId = null; }
+      stopPiper();
       jobs.get(id)?.ac.abort();
       await fsp.rm(mdir(id), { recursive: true, force: true });
       delete state.models[id]; await save(); return true;
@@ -277,22 +301,15 @@ export async function createLocal({ dir, catalogFile, fetch: fetchImpl = globalT
     },
     async speak(id, text) {
       const st = state.models[id]; if (!st) throw new Error('Stimme nicht installiert');
-      if (ttsId !== id) {
-        const so = require('sherpa-onnx-node');
-        const d = path.join(mdir(id), 'vits-piper-de_DE-thorsten-high');
-        tts = new so.OfflineTts({ model: { vits: { model: path.join(d, 'de_DE-thorsten-high.onnx'), tokens: path.join(d, 'tokens.txt'), dataDir: path.join(d, 'espeak-ng-data') }, numThreads: Math.min(4, os.cpus().length), provider: 'cpu', debug: 0 }, maxNumSentences: 2 });
-        ttsId = id;
-      }
-      const a = tts.generate({ text, sid: 0, speed: 1.0 });
-      const wav = wavPCM16(a.samples, a.sampleRate);
+      const r = await piperRun(path.join(mdir(id), 'vits-piper-de_DE-thorsten-high'), text);
+      const wav = wavPCM16(r.samples, r.rate);
       const file = path.join(dir, 'tmp', `tts-${Date.now()}.wav`); await fsp.mkdir(path.dirname(file), { recursive: true }); await fsp.writeFile(file, wav);
-      return { wav, file, seconds: a.samples.length / a.sampleRate, samples: a.samples, rate: a.sampleRate };
+      return { wav, file, seconds: r.samples.length / r.rate, samples: r.samples, rate: r.rate };
     },
     async transcribe(id, wavFile, lang = 'de') {
       const st = state.models[id]; if (!st) throw new Error('Whisper-Modell nicht installiert');
       // auf 16 kHz mono bringen; Erkennung läuft in eigenem Prozess (Bibliothekspfad)
-      const so = require('sherpa-onnx-node');
-      const w = so.readWave(wavFile);
+      const w = readWav(await fsp.readFile(wavFile));
       const pcm = resample(w.samples, w.sampleRate, 16000);
       const r = await whisperRun(path.join(mdir(id), st.files[0].path), pcm, lang);
       const segs = r.transcription || r;
@@ -304,7 +321,7 @@ export async function createLocal({ dir, catalogFile, fetch: fetchImpl = globalT
   return {
     api, dir, base: () => server ? `http://127.0.0.1:${server.port}/v1` : null,
     caps: id => { const m = byId.get(id); return m ? { text: true, tools: m.class !== 'vision', vision: !!m.projector, thinking: false } : null; },
-    shutdown: () => { try { server?.proc.kill(); } catch {} for (const j of jobs.values()) j.ac.abort(); },
+    shutdown: () => { stopPiper(); try { server?.proc.kill(); } catch {} for (const j of jobs.values()) j.ac.abort(); },
     state: () => state,
   };
 }

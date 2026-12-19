@@ -129,11 +129,16 @@ class ArtifactHost {
           if (s.title === 'Neuer Chat' && req.text) s.title = req.text.slice(0, 60);
           s.updated = Date.now(); await IDB.put(s); ev({ t: 'user', message: um, title: s.title });
         }
-        const msgs = s.messages.map(m => ({ role: m.role, content: m.content.map(b => b.type === 'image' ? { type: 'image', source: { type: 'base64', media_type: b.mime, data: b.data } } : { type: 'text', text: b.text || '' }) }));
+        // sample: Nachrichten als Text, Bilder der letzten Nutzernachricht als Blobs; Anweisungen stehen im ersten Nutzerbeitrag
+        const msgs = s.messages.map((m, i) => ({ role: m.role, content: (i === 0 ? this.system() + '\n\n' : '') + m.content.filter(b => b.type === 'text').map(b => b.text).join('\n\n') || '(Bild)' }));
+        const lastImgs = [...s.messages].reverse().find(m => m.role === 'user')?.content.filter(b => b.type === 'image') || [];
+        const images = lastImgs.map(b => new Blob([Uint8Array.from(atob(b.data), c => c.charCodeAt(0))], { type: b.mime }));
         const msgId = rid(); let text = '';
         ev({ t: 'turn', n: 0, promptVersion: '1.0.0' });
-        const r = await this.claude.sample({ system: this.system(), messages: msgs, signal: ac.signal, onText: d => { text += d; ev({ t: 'text', d, msg: msgId }); } });
-        if (!text) { text = typeof r === 'string' ? r : (r?.text ?? r?.content?.map?.(c => c.text).join('') ?? ''); if (text) ev({ t: 'text', d: text, msg: msgId }); }
+        const opts = { signal: ac.signal, cache: false, onText: ({ text: whole }) => { if (whole && whole.startsWith(text) && whole !== 'Thinking...') { const d = whole.slice(text.length); text = whole; if (d) ev({ t: 'text', d, msg: msgId }); } } };
+        if (images.length) opts.images = images;
+        const r = await this.claude(msgs, opts);
+        if (r?.text && r.text !== text) { const d = r.text.startsWith(text) ? r.text.slice(text.length) : r.text; text = r.text; ev({ t: 'text', d, msg: msgId }); }
         const am = { id: msgId, role: 'assistant', content: [{ type: 'text', text }], provider: 'claude', model: 'claude', ts: Date.now() };
         s.messages.push(am); s.updated = Date.now(); await IDB.put(s);
         ev({ t: 'assistant', message: am }); ev({ t: 'done', stop: 'end' });
@@ -149,9 +154,8 @@ export async function connectHost() {
   if (location.protocol.startsWith('http')) {
     try { const r = await fetch('/api/info', { cache: 'no-store' }); if (r.ok && (r.headers.get('content-type') || '').includes('json')) return new ServerHost(); } catch {}
   }
-  if (window.claude) {
-    try { const c = await window.claude.use?.('sample'); if (c) return new ArtifactHost(c); } catch {}
-    if (window.claude.sample) return new ArtifactHost(window.claude);
+  if (window.claude?.use) {
+    try { const c = await Promise.race([window.claude.use('sample'), new Promise(r => setTimeout(() => r(null), 8000))]); if (c) return new ArtifactHost(c); } catch {}
   }
-  return new ArtifactHost({ sample: async () => { throw new Error('Kein Modellzugang: Bitte die Desktop-App oder den lokalen Server (npm run web) nutzen.'); } });
+  return new ArtifactHost(async () => { throw new Error('Kein Modellzugang in dieser Ansicht. Die Desktop-App oder der lokale Server (npm run web) arbeiten mit eigenen Schlüsseln und lokalen Modellen.'); });
 }

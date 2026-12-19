@@ -30,7 +30,7 @@ function init() {
   document.querySelector('main').append(bar);
   bar.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'stop') stop('Von dir beendet.'); if (b.dataset.a === 'pause') pause(!D.paused); });
   window.oh.on('dive:event', ev => { if (ev.t === 'stop-all' && D.active) stop('Alles angehalten.'); });
-  const setStatus = (s) => { D.status = s; bar.querySelector('.dv-st').textContent = { hört: 'Hört zu', erkennt: 'Erkennt Sprache …', denkt: 'Denkt nach …', spricht: 'Spricht (einfach reinreden unterbricht)', pause: 'Pausiert', aus: '' }[s] || s; bar.dataset.st = s; };
+  const setStatus = (s) => { D.status = s; (D.hist ||= []).push([Math.round(performance.now()), s]); bar.querySelector('.dv-st').textContent = { hört: 'Hört zu', erkennt: 'Erkennt Sprache …', denkt: 'Denkt nach …', spricht: 'Spricht (einfach reinreden unterbricht)', pause: 'Pausiert', aus: '' }[s] || s; bar.dataset.st = s; };
   const drawSources = () => { bar.querySelector('.dv-src').innerHTML = D.sources.map(s => `<span class="dv-s" title="${esc(s.detail || '')}">${esc(s.label)}</span>`).join(''); };
   const addLine = (who, text) => { D.transcript.push({ t: now(), who, text }); const tr = bar.querySelector('.dv-tr'); tr.append(h(`<div class="${who}"><b>${who === 'du' ? 'Du' : 'OpenDive'}</b> <small>${now().toFixed(1)} s</small> ${esc(text)}</div>`)); while (tr.children.length > 4) tr.firstChild.remove(); };
 
@@ -61,14 +61,17 @@ function init() {
     vstream.getVideoTracks()[0].addEventListener('ended', () => stop('Freigabe vom System beendet.'));
     D.sources = [{ label: 'Fenster: ' + src.name.slice(0, 40), kind: 'video', detail: src.name }];
     if (sys) D.sources.push(armed.audioSupported && vstream.getAudioTracks().length ? { label: 'Systemton', kind: 'system' } : { label: 'Systemton nicht verfügbar', kind: 'none', detail: 'Unter Linux kann Electron keinen Systemton aufnehmen.' });
-    if (mic) { await window.oh.invoke('dive:micAccess'); mstream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); D.sources.push({ label: 'Mikrofon', kind: 'mic', detail: mstream.getAudioTracks()[0].label }); }
+    if (mic) {
+      try { await window.oh.invoke('dive:micAccess'); mstream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } }); D.sources.push({ label: 'Mikrofon', kind: 'mic', detail: mstream.getAudioTracks()[0].label }); }
+      catch (e) { mstream = null; D.sources.push({ label: 'Mikrofon nicht verfügbar', kind: 'none', detail: e.message }); }
+    }
     video = document.createElement('video'); video.muted = true; video.srcObject = vstream; await video.play();
     D._cap = window.ImageCapture ? new ImageCapture(vstream.getVideoTracks()[0]) : null;
     D.active = true; D.paused = false; D.t0 = performance.now(); D.frames = []; D.events = []; D.transcript = []; prevGrid = null;
     bar.hidden = false; btn.classList.add('on'); drawSources(); bar.querySelector('.dv-tr').innerHTML = '';
     setStatus('hört');
     timer = setInterval(sample, 1000);
-    if (mic) startVAD();
+    startVAD();
     window.oh.invoke('dive:state', { active: true, sources: D.sources.map(s => s.label) });
     toast('OpenDive läuft. Frag einfach.');
   }
@@ -129,7 +132,6 @@ function init() {
   // ---------- Sprache: Pegel-VAD, Unterbrechen ----------
   function startVAD() {
     actx = new AudioContext({ sampleRate: 16000 });
-    const srcNode = actx.createMediaStreamSource(mstream);
     const proc = actx.createScriptProcessor(2048, 1, 1);
     let floor = 0.004, on = false, buf = [], quiet = 0, loud = 0;
     const feed = x => {
@@ -146,7 +148,7 @@ function init() {
     proc.onaudioprocess = e => feed(new Float32Array(e.inputBuffer.getChannelData(0)));
     // Testzugang: speist Samples in denselben Erkennungsweg wie das Mikrofon (16 kHz mono)
     D.injectPCM = pcm => { const all = new Float32Array(pcm.length + 16000); all.set(pcm); for (let i = 0; i < all.length; i += 2048) feed(all.subarray(i, i + 2048)); };
-    srcNode.connect(proc); proc.connect(actx.destination);
+    if (mstream) { actx.createMediaStreamSource(mstream).connect(proc); proc.connect(actx.destination); }
     D._vad = proc;
   }
   function interrupt() {
@@ -167,10 +169,22 @@ function init() {
     await answer(text, tq);
   }
   D.ask = (text) => answer(text, now());
+  // Fortlaufende Änderungen (Video, Animation) zu Abschnitten zusammenfassen, damit das Protokoll kurz bleibt
+  function compress(events) {
+    const out = []; let g = null;
+    const flush = () => { if (!g) return; out.push(g.n === 1 ? `- t=${g.a.toFixed(1)} s: ${g.text}` : `- t=${g.a.toFixed(1)}–${g.b.toFixed(1)} s: ${g.n} fortlaufende Änderungen, überwiegend ${[...g.colors].join('/')}, Bereiche ${[...g.where].slice(0, 4).join(', ')}`); g = null; };
+    for (const e of events) {
+      if (e.kind !== 'change') { flush(); out.push(`- t=${e.t.toFixed(1)} s: ${e.text}`); continue; }
+      if (g && e.t - g.b <= 1.6 && g.colors.has(e.color)) { g.b = e.t; g.n++; g.where.add(e.where); }
+      else { flush(); g = { a: e.t, b: e.t, n: 1, text: e.text, colors: new Set([e.color]), where: new Set([e.where]) }; }
+    }
+    flush();
+    return out.length > 24 ? [...out.slice(0, 4), `- … ${out.length - 20} weitere Abschnitte …`, ...out.slice(-16)] : out;
+  }
   async function answer(text, tq) {
     busy = true; setStatus('denkt');
     const { frames, events } = pickFrames(text, tq);
-    const log = events.map(e => `- t=${e.t.toFixed(1)} s: ${e.text}`).join('\n') || '- keine Änderungen erkannt';
+    const log = compress(events).join('\n') || '- keine Änderungen erkannt';
     const msg = `Gesprochene Frage bei t=${tq.toFixed(1)} s: „${text}“\n\nBeobachteter Ausschnitt: ${D.sources[0]?.detail || 'Fenster'}, Zeitraum 0–${now().toFixed(1)} s${D.paused ? ' (mit Pausen)' : ''}.\nÄnderungsereignisse in Reihenfolge:\n${log}\n\nAngehängt: ${frames.length} Schlüsselbilder in zeitlicher Reihenfolge (${frames.map((f, i) => `Bild ${i + 1}: t=${f.t.toFixed(1)} s`).join(', ')}).`;
     const atts = frames.map((f, i) => ({ name: `bild-${i + 1}-t${f.t.toFixed(1)}s.jpg`, mime: 'image/jpeg', data: f.data }));
     let out;
@@ -192,7 +206,7 @@ function init() {
       audioEl = new Audio(url); D.lastTts = r.engine;
       await audioEl.play();
       await new Promise(res => { audioEl.onended = res; audioEl.onpause = res; });
-    } catch (e) { toast('Sprachausgabe: ' + e.message, 5000); }
+    } catch (e) { D.ttsError = e.message; toast('Sprachausgabe: ' + e.message, 5000); }
     speaking = false; audioEl = null; if (D.active) setStatus(D.paused ? 'pause' : 'hört');
   }
   function pause(p) {
@@ -216,7 +230,7 @@ function init() {
     window.oh.invoke('dive:state', { active: false, sources: [] });
     if (was) toast('OpenDive beendet. ' + (reason || '') + ' Bildfolge gelöscht.');
   }
-  D.stop = stop; D.pause = pause;
+  D.stop = stop; D.pause = pause; D.say = speak;
   D.tracksLive = () => [vstream, mstream].filter(Boolean).flatMap(s => s.getTracks()).filter(t => t.readyState === 'live').length;
 }
 if (window.OH) init(); else document.addEventListener('oh:ready', init, { once: true });
