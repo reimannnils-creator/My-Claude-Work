@@ -211,7 +211,7 @@ export function createApp(cfg) {
   document.title = cfg.name;
   const KEY = `open-suite:last:${cfg.id}`;
   const state = { rec: null, dirty: false, saving: null };
-  const hist = new History(prefs().undo || 200);
+  const hist = new History(Math.min(prefs().undo || 200, cfg.undoLimit || 1000));
   document.body.innerHTML = `
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="os-lens" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006 .02" numOctaves="1" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
     <header class="os-top" role="banner">
@@ -250,17 +250,17 @@ export function createApp(cfg) {
     await store.put(state.rec); state.dirty = false; setState('Lokal gespeichert ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }));
     try { localStorage.setItem(KEY, state.rec.id); } catch {}
   }
-  function open(rec) {
+  async function open(rec) {
     state.rec = rec; nameEl.value = rec.name; hist.clear();
-    work.innerHTML = ''; cfg.mount(work, api); cfg.load(clone(rec.data)); state.before = cfg.get();
+    work.innerHTML = ''; cfg.mount(work, api); await cfg.load(clone(rec.data)); state.before = cfg.get();
     setState(rec.updated ? 'Geöffnet' : 'Neu'); try { localStorage.setItem(KEY, rec.id); } catch {}
     document.body.dataset.doc = '1';
   }
   async function newDoc(sample) {
     if (state.dirty) await save();
-    const data = sample ? cfg.sample() : cfg.empty();
+    const data = await (sample ? cfg.sample() : cfg.empty());
     const rec = { id: uid(), app: cfg.id, name: sample ? (cfg.sampleName || 'Beispiel') : 'Unbenannt', data, created: Date.now(), updated: 0 };
-    open(rec); await save();
+    await open(rec); await save();
   }
   async function openDialog() {
     const list = await store.list(cfg.id);
@@ -271,7 +271,7 @@ export function createApp(cfg) {
     for (const m of list) {
       const row = document.createElement('div'); row.style.display = 'flex'; row.style.gap = '4px';
       const b = document.createElement('button'); b.innerHTML = `<span>${esc(m.name)}</span><small style="color:var(--mute)">${new Date(m.updated).toLocaleString('de-DE')}</small>`;
-      b.onclick = async () => { pick = m.id; $('.os-dlg').remove(); const r = await store.get(cfg.id, m.id); if (r) open(r); };
+      b.onclick = async () => { pick = m.id; $('.os-dlg').remove(); const r = await store.get(cfg.id, m.id); if (r) await open(r); };
       const del = document.createElement('button'); del.className = 'del'; del.title = 'Löschen'; del.innerHTML = ic('trash');
       del.onclick = async () => { await store.del(cfg.id, m.id); row.remove(); toast('Gelöscht'); };
       row.append(b, del); body.appendChild(row);
@@ -286,7 +286,7 @@ export function createApp(cfg) {
       ${list.length ? `<div class="os-recent"><h3 style="font-size:12px;color:var(--mute)">Zuletzt lokal gespeichert</h3>${list.slice(0, 6).map(m => `<button data-id="${esc(m.id)}"><span>${esc(m.name)}</span><small>${new Date(m.updated).toLocaleString('de-DE')}</small></button>`).join('')}</div>` : ''}
       <p style="margin-top:22px;font-size:12px">Alles bleibt auf diesem Gerät. Kein Konto nötig.</p></div></div>`;
     $('#w-new').onclick = () => newDoc(false); $('#w-sample').onclick = () => newDoc(true); $('#w-imp').onclick = doImport;
-    $$('.os-recent button').forEach(b => b.onclick = async () => { const r = await store.get(cfg.id, b.dataset.id); if (r) open(r); });
+    $$('.os-recent button').forEach(b => b.onclick = async () => { const r = await store.get(cfg.id, b.dataset.id); if (r) await open(r); });
   }
   async function doImport() {
     const acc = cfg.imports.map(i => i.accept).join(',');
@@ -299,10 +299,10 @@ export function createApp(cfg) {
     try {
       const data = await im.run(f, state.rec ? cfg.get() : null);
       if (!data) return;
-      if (data.__merge && state.rec) { hist.push(cfg.get(), 'Import'); cfg.load(data.doc); state.before = cfg.get(); markDirty(); toast(`Eingefügt: ${f.name}`); return; }
+      if (data.__merge && state.rec) { hist.push(state.before ?? cfg.get(), 'Import'); await cfg.load(data.doc); state.before = cfg.get(); markDirty(); toast(`Eingefügt: ${f.name}`); return; }
       const doc = data.__merge ? data.doc : data;
       const rec = { id: uid(), app: cfg.id, name: f.name.replace(/\.[^.]+$/, ''), data: doc, created: Date.now(), updated: 0 };
-      open(rec); await save(); toast(`Importiert: ${f.name}`);
+      await open(rec); await save(); toast(`Importiert: ${f.name}`);
     } catch (e) { console.error(e); dialog({ title: 'Import fehlgeschlagen', body: `<p>${esc(f.name)}: ${esc(e.message || e)}</p>` }); }
   }
   async function doExport(ex) {
@@ -311,8 +311,8 @@ export function createApp(cfg) {
     try { const out = await ex.run(cfg.get(), nameEl.value || 'Unbenannt'); if (out == null) return; await download(`${base(nameEl.value)}.${ex.ext}`, out, ex.mime); }
     catch (e) { console.error(e); dialog({ title: 'Export fehlgeschlagen', body: `<p>${esc(e.message || e)}</p>` }); }
   }
-  function undo() { const s = hist.undo(cfg.get()); if (s) { cfg.load(s); state.before = cfg.get(); markDirty(); } }
-  function redo() { const s = hist.redo(cfg.get()); if (s) { cfg.load(s); state.before = cfg.get(); markDirty(); } }
+  async function undo() { const s = hist.undo(cfg.get()); if (s) { await cfg.load(s); state.before = cfg.get(); markDirty(); } }
+  async function redo() { const s = hist.redo(cfg.get()); if (s) { await cfg.load(s); state.before = cfg.get(); markDirty(); } }
   api.undo = undo; api.redo = redo;
   $('#b-undo').onclick = undo; $('#b-redo').onclick = redo;
   menu($('#b-file'), [
@@ -321,7 +321,7 @@ export function createApp(cfg) {
     { label: 'Lokal gespeicherte öffnen …', kbd: isMac ? '⌘O' : 'Strg+O', run: openDialog },
     '-',
     { label: 'Jetzt speichern', kbd: isMac ? '⌘S' : 'Strg+S', run: () => save().then(() => toast('Lokal gespeichert')) },
-    { label: 'Duplizieren', run: async () => { if (!state.rec) return; await save(); const r = { ...clone(state.rec), id: uid(), name: state.rec.name + ' (Kopie)', updated: 0 }; open(r); await save(); } },
+    { label: 'Duplizieren', run: async () => { if (!state.rec) return; await save(); const r = { ...clone(state.rec), id: uid(), name: state.rec.name + ' (Kopie)', updated: 0 }; await open(r); await save(); } },
     { label: 'Startseite', run: async () => { await save(); state.rec = null; welcome(); } },
   ]);
   menu($('#b-import'), cfg.imports.map(i => ({ label: i.label, run: async () => { const f = await pickFile(i.accept); if (f) importFile(f); } })));
@@ -375,7 +375,7 @@ export function createApp(cfg) {
     if (hash === 'beispiel' || hash === 'sample') return newDoc(true);
     if (hash === 'neu' || hash === 'new') return newDoc(false);
     const r = last && await store.get(cfg.id, last);
-    if (r && hash !== 'start') open(r); else welcome();
+    if (r && hash !== 'start') await open(r); else welcome();
   })();
   window.__openApp = { api, cfg, state, save, newDoc, importFile, exportAs: (ext) => doExport(cfg.exports.find(x => x.ext === ext)) };
   return api;
