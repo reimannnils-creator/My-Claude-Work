@@ -18,3 +18,17 @@
 .grid th{position:sticky}.grid th .rz{position:absolute;right:-3px;top:0;bottom:0;width:6px;cursor:col-resize;z-index:6}
 .grid tr.fzr td{background:var(--panel)}
 .grid .dd{float:right;color:var(--mute);font-weight:400;cursor:pointer;padding-left:4px}
+
+/* Menüband-Funktionen */
+.grid [data-hid]{display:none!important}
+.grid.nogrid td{border-color:transparent}
+.grid.nohead thead,.grid.nohead tbody th{display:none}
+.grid td[data-note]{position:relative}.grid td[data-note]::after{content:"";position:absolute;right:0;top:0;border:5px solid transparent;border-top-color:#ff3b30;border-right-color:#ff3b30}
+.grid td.prec{outline:2px dashed #ff8a3d;outline-offset:-2px}
+#gridwrap{position:fixed}
+.xchart{position:absolute;z-index:6;background:#fff;color:#222;border-radius:8px;box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 8px 28px rgba(0,0,0,.28);overflow:hidden}
+.xchart .xh{height:24px;display:flex;align-items:center;gap:4px;padding:0 6px;background:#f0f1f3;cursor:move;font:600 11px var(--font);color:#555}
+.xchart .xh span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xchart .xh button{border:0;background:none;color:#666;font:11px var(--font);padding:2px 6px;border-radius:4px;cursor:pointer}.xchart .xh button:hover{background:#dde}
+.xchart .xr{position:absolute;right:0;bottom:0;width:14px;height:14px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,#999 50% 56%,transparent 56% 70%,#999 70% 76%,transparent 76%)}
+.os-below.gone{display:none}

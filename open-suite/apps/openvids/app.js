@@ -3,9 +3,9 @@
 // Werkzeuge A (Auswahl), B (Klinge), T (Trimmen); ⌘B/Strg+B teilen, E anhängen, W einfügen, D überschreiben, Q verbinden, J/K/L, I/O, M,
 // N Einrasten, ⌘T Überblendung, Umschalt+Z einpassen; Inspektor: Lautstärke, Deckkraft, Position/Skalierung, Ken-Burns, Titeltext, Tempo;
 // Export in Echtzeit per MediaRecorder (MP4, wenn der Browser es kann, sonst WebM), Einzelbild PNG, Projekt als ZIP mit Medien.
-import { createApp, $, $$, esc, ic, uid, zip, unzip, readText, readBuf, toast, dialog, mod, isMac, clone } from '../../shared/core.js';
+import { createApp, $, $$, esc, ic, uid, zip, unzip, readText, readBuf, toast, dialog, mod, isMac, clone, pickFile, IC, B, M, S, NUM, CL, T } from '../../shared/core.js';
 
-let doc, api, vc, vg, els = new Map(), urls = new Map(), thumbs = new Map(), playhead = 0, playing = null, pxs = 60, scrollX = 0, selClip = null, tool = 'select', range = null, snapOn = true, jkl = 0;
+let doc, api, vc, vg, els = new Map(), urls = new Map(), thumbs = new Map(), playhead = 0, playing = null, pxs = 60, scrollX = 0, selClip = null, tool = 'select', range = null, snapOn = true, jkl = 0, loopOn = false, clipboard = null;
 const W = () => doc.res[0], H = () => doc.res[1], FPS = () => doc.fps || 30;
 const fmtT = s => { s = Math.max(0, s); const f = Math.floor((s % 1) * FPS()), m = Math.floor(s / 60), r = Math.floor(s % 60); return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}:${String(f).padStart(2, '0')}`; };
 const primary = () => doc.tracks.find(t => t.kind === 'primary');
@@ -22,27 +22,68 @@ async function makeThumb(id) { const a = doc.assets[id]; const c = document.crea
 function fitDraw(g, src, sw, sh, w, h, mode = 'cover') { const k = mode === 'cover' ? Math.max(w / sw, h / sh) : Math.min(w / sw, h / sh); g.drawImage(src, (w - sw * k) / 2, (h - sh * k) / 2, sw * k, sh * k); }
 // ---------- Bild zu Zeit t ----------
 function activeAt(t, kinds) { return doc.tracks.filter(tr => kinds.includes(tr.kind)).flatMap(tr => tr.clips.filter(c => t >= c.start && t < c.start + c.dur).map(c => ({ tr, c }))); }
-function drawClip(g, c, t, alpha = 1) {
+const PRESETS = { sw: 'grayscale(1)', sepia: 'sepia(.85)', kalt: 'hue-rotate(-12deg) saturate(1.1) brightness(1.03)', warm: 'sepia(.35) saturate(1.25) hue-rotate(-8deg)', kontrast: 'contrast(1.35) saturate(1.1)', verblasst: 'contrast(.8) brightness(1.1) saturate(.7)', invert: 'invert(1)', dramatisch: 'contrast(1.4) saturate(.75) brightness(.92)', lebendig: 'saturate(1.6) contrast(1.08)' };
+const filterStr = c => [PRESETS[c.filter] || '', c.bright ? `brightness(${1 + c.bright / 100})` : '', c.contrast ? `contrast(${1 + c.contrast / 100})` : '', c.sat ? `saturate(${1 + c.sat / 100})` : '', c.hue ? `hue-rotate(${c.hue}deg)` : '', c.blur ? `blur(${c.blur}px)` : ''].filter(Boolean).join(' ');
+function shapePath(g, c) { const w = c.w || 400, h = c.h || 240, x = -w / 2, y = -h / 2; g.beginPath();
+  switch (c.shape) {
+    case 'ellipse': case 'ring': g.ellipse(0, 0, w / 2, h / 2, 0, 0, 7); break;
+    case 'round': g.roundRect(x, y, w, h, Math.min(w, h) * .18); break;
+    case 'tri': g.moveTo(0, y); g.lineTo(w / 2, -y); g.lineTo(x, -y); g.closePath(); break;
+    case 'star': for (let i = 0; i < 10; i++) { const r = i % 2 ? .42 : 1, a = -Math.PI / 2 + i * Math.PI / 5; g.lineTo(Math.cos(a) * r * w / 2, Math.sin(a) * r * h / 2); } g.closePath(); break;
+    case 'heart': g.moveTo(0, h * .38); g.bezierCurveTo(-w * .62, -h * .05, -w * .3, -h * .55, 0, -h * .2); g.bezierCurveTo(w * .3, -h * .55, w * .62, -h * .05, 0, h * .38); g.closePath(); break;
+    case 'arrow': g.moveTo(x, -h * .18); g.lineTo(w * .12, -h * .18); g.lineTo(w * .12, y); g.lineTo(-x, 0); g.lineTo(w * .12, -y); g.lineTo(w * .12, h * .18); g.lineTo(x, h * .18); g.closePath(); break;
+    case 'check': g.moveTo(x, 0); g.lineTo(-w * .12, h * .35); g.lineTo(-x, y * .8); break;
+    case 'bubble': g.roundRect(x, y, w, h * .78, h * .16); g.moveTo(x + w * .18, y + h * .78); g.lineTo(x + w * .1, -y); g.lineTo(x + w * .36, y + h * .78); break;
+    default: g.rect(x, y, w, h);
+  } }
+function drawShape(g, c) { g.save(); g.translate(W() / 2, H() / 2); shapePath(g, c); const open = c.shape === 'check', ring = c.shape === 'ring', line = c.shape === 'check';
+  if (!open && !ring && c.fill !== false) { g.fillStyle = c.color || '#ffffff'; g.fill(); }
+  const sw = c.stroke || (open ? 28 : ring ? 16 : 0); if (sw) { g.lineWidth = sw; g.lineJoin = g.lineCap = 'round'; g.strokeStyle = (open || ring || c.fill === false) ? (c.color || '#ffffff') : (c.strokeColor || '#000000'); g.stroke(); } void line; g.restore(); }
+function drawTitle(g, c, local) {
+  const base = c.size || 96, fam = c.font || 'system-ui, sans-serif'; if (c.bg) { g.fillStyle = c.bg; g.fillRect(0, 0, W(), H()); }
+  let text = c.text || ''; if (c.upper) text = text.toUpperCase();
+  const an = c.anim || '', ad = c.animDur || .8, p = Math.min(1, local / ad), e = 1 - Math.pow(1 - p, 3); let dx = 0, dy = 0, sc = 1, al = 1;
+  if (an === 'up') { dy = (1 - e) * H() * .08; al = e; } else if (an === 'down') { dy = -(1 - e) * H() * .08; al = e; } else if (an === 'left') { dx = -(1 - e) * W() * .1; al = e; } else if (an === 'right') { dx = (1 - e) * W() * .1; al = e; } else if (an === 'zoom') { sc = .6 + .4 * e; al = e; } else if (an === 'fade') al = e;
+  else if (an === 'type') text = text.slice(0, Math.ceil(text.length * p));
+  const lines = text.split('\n'), lh = base * 1.1, total = lines.length * lh; const align = c.align || 'center'; const x = align === 'left' ? W() * .08 : align === 'right' ? W() * .92 : W() / 2;
+  let yc = H() * (c.pos ?? .5) + dy; if (an === 'roll') yc = H() + total / 2 - (local / c.dur) * (H() + total); const y0 = yc - (lines.length - 1) * base * .6;
+  g.save(); g.globalAlpha *= al; if (sc !== 1) { g.translate(W() / 2, H() / 2); g.scale(sc, sc); g.translate(-W() / 2, -H() / 2); } g.translate(dx, 0);
+  g.textAlign = align; g.textBaseline = 'middle'; try { g.letterSpacing = (c.spacing || 0) + 'px'; } catch {}
+  const fnt = i => `${c.italic ? 'italic ' : ''}${i ? 500 : (c.weight ?? 800)} ${base * (i ? .45 : 1)}px ${fam}`;
+  if (c.box) { let mw = 0; lines.forEach((l, i) => { g.font = fnt(i); mw = Math.max(mw, g.measureText(l).width); }); const bx = align === 'left' ? x - 24 : align === 'right' ? x - mw - 24 : x - mw / 2 - 24; g.fillStyle = c.box; g.beginPath(); g.roundRect(bx, y0 - lh * .6, mw + 48, (lines.length - 1) * lh + lh * 1.2, 12); g.fill(); }
+  g.fillStyle = c.color || '#fff'; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = (c.bg || c.box || c.shadow === false) ? 0 : 18;
+  lines.forEach((l, i) => { g.font = fnt(i); if (c.stroke > 0) { g.lineWidth = c.stroke * 2; g.lineJoin = 'round'; g.strokeStyle = c.strokeColor || '#000000'; g.strokeText(l, x, y0 + i * lh); } g.fillText(l, x, y0 + i * lh); });
+  g.restore(); }
+function drawClip(g, c, t, alpha = 1, tin = null) {
   const a = c.asset && doc.assets[c.asset]; const local = t - c.start; g.save(); g.globalAlpha = alpha * (c.opacity ?? 1);
   let fade = 1; if (c.fadeIn && local < c.fadeIn) fade = local / c.fadeIn; if (c.fadeOut && local > c.dur - c.fadeOut) fade = Math.min(fade, (c.dur - local) / c.fadeOut); g.globalAlpha *= Math.max(0, fade);
-  const sc = (c.scale ?? 1) * (c.kb ? 1 + .12 * (local / c.dur) : 1); g.translate(W() / 2 + (c.x || 0), H() / 2 + (c.y || 0)); g.scale(sc, sc); g.translate(-W() / 2, -H() / 2);
-  if (c.type === 'title') { if (c.bg) { g.fillStyle = c.bg; g.fillRect(0, 0, W(), H()); } g.fillStyle = c.color || '#fff'; g.textAlign = c.align || 'center'; g.textBaseline = 'middle'; g.font = `800 ${c.size || 96}px ${c.font || 'system-ui, sans-serif'}`; g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = c.bg ? 0 : 18; const lines = (c.text || '').split('\n'); const x = c.align === 'left' ? W() * .08 : W() / 2; const y0 = H() * (c.pos ?? .5) - (lines.length - 1) * (c.size || 96) * .6; lines.forEach((l, i) => { g.font = `${i ? 500 : 800} ${(c.size || 96) * (i ? .45 : 1)}px ${c.font || 'system-ui, sans-serif'}`; g.fillText(l, x, y0 + i * (c.size || 96) * 1.1); }); }
+  let sc = (c.scale ?? 1) * (c.kb ? 1 + .12 * (local / c.dur) : 1), ox = c.x || 0, oy = c.y || 0;
+  if (tin) { const p = tin.p; if (tin.type === 'slide') ox += (1 - p) * W(); else if (tin.type === 'slideup') oy += (1 - p) * H(); else if (tin.type === 'zoom') { sc *= .5 + .5 * p; g.globalAlpha *= p; } else if (tin.type === 'wipe') { g.beginPath(); g.rect(0, 0, W() * p, H()); g.clip(); } else if (tin.type === 'wipev') { g.beginPath(); g.rect(0, 0, W(), H() * p); g.clip(); } }
+  const f = filterStr(c); if (f) g.filter = f;
+  g.translate(W() / 2 + ox, H() / 2 + oy); if (c.rot) g.rotate(c.rot * Math.PI / 180); g.scale(sc * (c.flipH ? -1 : 1), sc * (c.flipV ? -1 : 1)); g.translate(-W() / 2, -H() / 2);
+  if (c.cl || c.cr || c.ct || c.cb) { g.beginPath(); g.rect(W() * (c.cl || 0) / 100, H() * (c.ct || 0) / 100, W() * (1 - ((c.cl || 0) + (c.cr || 0)) / 100), H() * (1 - ((c.ct || 0) + (c.cb || 0)) / 100)); g.clip(); }
+  if (c.type === 'title') drawTitle(g, c, local);
+  else if (c.type === 'shape') drawShape(g, c);
+  else if (c.type === 'color') { g.fillStyle = c.color || '#000'; g.fillRect(0, 0, W(), H()); }
   else if (a?.type === 'image') { const i = mediaEl(c.asset); if (i.complete && i.naturalWidth) fitDraw(g, i, i.naturalWidth, i.naturalHeight, W(), H(), c.fit || 'cover'); }
   else if (a?.type === 'video') { const v = mediaEl(c.asset); if (v.readyState >= 2) fitDraw(g, v, v.videoWidth, v.videoHeight, W(), H(), c.fit || 'cover'); }
   g.restore();
 }
-function render(t = playhead, g = vg) { if (!g) return; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, W(), H());
-  const prim = activeAt(t, ['primary']).sort((a, b) => a.c.start - b.c.start);
-  prim.forEach((p, i) => { let al = 1; if (i > 0 && prim.length > 1) { const tr = p.c.trans || 0; if (tr) al = Math.min(1, (t - p.c.start) / tr); } drawClip(g, p.c, t, al); });
-  activeAt(t, ['overlay']).forEach(p => drawClip(g, p.c, t)); }
+function render(t = playhead, g = vg, only = null) { if (!g) return; g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none'; g.fillStyle = doc.bg || '#000'; g.fillRect(0, 0, W(), H());
+  const prim = activeAt(t, ['primary']).filter(p => !p.tr.hidden).sort((a, b) => a.c.start - b.c.start); const prog = p => p.c.trans ? Math.min(1, (t - p.c.start) / p.c.trans) : 1;
+  prim.forEach((p, i) => { let al = 1, tin = null; const nx = prim[i + 1];
+    if (i > 0 && p.c.trans) { const ty = p.c.transType || 'fade', pr = prog(p); if (ty === 'fade') al = pr; else if (ty === 'dip') al = Math.max(0, pr * 2 - 1); else tin = { type: ty, p: pr }; }
+    if (nx && nx.c.trans && nx.c.transType === 'dip') al *= 1 - Math.min(1, prog(nx) * 2);
+    drawClip(g, p.c, t, al, tin); });
+  if (only !== 'primary') activeAt(t, ['overlay']).filter(p => !p.tr.hidden).forEach(p => drawClip(g, p.c, t)); }
 // Video-Elemente an die Zeit anpassen (Vorschau beim Scrubben)
 function syncMedia(t, play) { const act = activeAt(t, ['primary', 'overlay', 'audio']); const used = new Set();
-  for (const { tr, c } of act) { const a = c.asset && doc.assets[c.asset]; if (!a || a.type === 'image') continue; const el = mediaEl(c.asset); used.add(el); const want = c.in + (t - c.start) * (c.speed || 1); el.playbackRate = c.speed || 1; el.muted = !!tr.mute || (tr.kind !== 'audio' && c.muted); el.volume = Math.max(0, Math.min(1, (c.vol ?? 1) * (tr.vol ?? 1)));
+  for (const { tr, c } of act) { const a = c.asset && doc.assets[c.asset]; if (!a || a.type === 'image') continue; const el = mediaEl(c.asset); used.add(el); const want = c.in + (t - c.start) * (c.speed || 1); el.playbackRate = c.speed || 1; el.muted = !!tr.mute || !!c.muted; const lo = t - c.start; let fv = 1; if (c.fadeIn && lo < c.fadeIn) fv = lo / c.fadeIn; if (c.fadeOut && lo > c.dur - c.fadeOut) fv = Math.min(fv, (c.dur - lo) / c.fadeOut); el.volume = Math.max(0, Math.min(1, (c.vol ?? 1) * (tr.vol ?? 1) * Math.max(0, fv)));
     if (Math.abs(el.currentTime - want) > (play ? .25 : .04)) { try { el.currentTime = want; } catch {} } if (play && el.paused) el.play().catch(() => {}); if (!play && !el.paused) el.pause(); }
   for (const el of els.values()) if (!used.has(el) && el.pause && !el.paused) el.pause(); }
-function play() { if (playing) return stop(); const end = range ? range[1] : projLen(); if (playhead >= end - .01) playhead = range ? range[0] : 0; const t0 = performance.now(), p0 = playhead;
+function play() { if (playing) return stop(); const end = range ? range[1] : projLen(); if (playhead >= end - .01) playhead = range ? range[0] : 0; let t0 = performance.now(), p0 = playhead;
   playing = { raf: 0 }; $('#play').innerHTML = ic('pause');
-  const loop = () => { if (!playing) return; playhead = p0 + (performance.now() - t0) / 1000 * (jkl || 1); if (playhead >= end || playhead < 0) { playhead = Math.max(0, Math.min(end, playhead)); stop(); drawTL(); return; } syncMedia(playhead, true); render(); drawTL(); follow(); playing.raf = requestAnimationFrame(loop); }; loop(); }
+  const loop = () => { if (!playing) return; playhead = p0 + (performance.now() - t0) / 1000 * (jkl || 1); if (loopOn && playhead >= end) { p0 = range ? range[0] : 0; t0 = performance.now(); playhead = p0; } if (playhead >= end || playhead < 0) { playhead = Math.max(0, Math.min(end, playhead)); stop(); drawTL(); return; } syncMedia(playhead, true); render(); drawTL(); follow(); playing.raf = requestAnimationFrame(loop); }; loop(); }
 function stop() { if (!playing) return; cancelAnimationFrame(playing.raf); playing = null; jkl = 0; syncMedia(playhead, false); $('#play').innerHTML = ic('play'); }
 function seek(t) { playhead = Math.max(0, t); syncMedia(playhead, false); render(); drawTL(); setTimeout(() => { render(); }, 60); }
 function follow() { const w = $('#tlc').clientWidth - 90; const x = playhead * pxs - scrollX; if (x > w - 40 || x < 0) scrollX = Math.max(0, playhead * pxs - 120); }
@@ -91,8 +132,11 @@ function addTitle(o = { text: 'Titel', size: 120 }) { const tr = doc.tracks.find
 function addTransition() { const P = primary(); layout(); const i = P.clips.findIndex(c => Math.abs(c.start - playhead) < 1.2 || (selClip === c.id)); const target = i > 0 ? P.clips[i] : P.clips.find((c, k) => k > 0 && playhead < c.start + c.dur); if (!target) return toast('Zwischen zwei Clips der Hauptspur platzieren'); target.trans = target.trans ? 0 : Math.min(1, target.dur / 2); api.commit('Überblendung'); layout(); drawTL(); seek(playhead); toast(target.trans ? 'Überblendung 1 s' : 'Überblendung entfernt'); }
 function addMarker() { (doc.markers ||= []).push({ id: uid(), t: playhead }); api.commit('Marker'); drawTL(); }
 const find = id => { for (const tr of doc.tracks) { const i = tr.clips.findIndex(c => c.id === id); if (i >= 0) return { tr, i, c: tr.clips[i] }; } return {}; };
-function blade(all) { layout(); let n = 0; for (const tr of doc.tracks) { if (!all && selClip && !tr.clips.some(c => c.id === selClip) && tr.kind !== 'primary') continue; for (let i = 0; i < tr.clips.length; i++) { const c = tr.clips[i]; if (!all && tr.kind !== 'primary' && c.id !== selClip) continue; if (playhead > c.start + .04 && playhead < c.start + c.dur - .04) { const cut = playhead - c.start; const b = { ...clone(c), id: uid(), start: playhead, in: (c.in || 0) + cut * (c.speed || 1), dur: c.dur - cut, trans: 0, fadeIn: 0 }; c.dur = cut; c.fadeOut = 0; tr.clips.splice(i + 1, 0, b); n++; i++; } } if (!all && n) break; } if (!n) return toast('Am Abspielkopf liegt kein Clip'); api.commit(all ? 'Alle teilen' : 'Teilen'); layout(); drawTL(); }
-function delClip(ripple = true) { const { tr, i } = find(selClip); if (!tr) return; tr.clips.splice(i, 1); selClip = null; void ripple; api.commit('Löschen'); layout(); drawTL(); inspector(); seek(playhead); }
+function blade(all) { layout(); let n = 0; for (const tr of doc.tracks) { if (tr.locked) continue; if (!all && selClip && !tr.clips.some(c => c.id === selClip) && tr.kind !== 'primary') continue; for (let i = 0; i < tr.clips.length; i++) { const c = tr.clips[i]; if (!all && tr.kind !== 'primary' && c.id !== selClip) continue; if (playhead > c.start + .04 && playhead < c.start + c.dur - .04) { const cut = playhead - c.start; const b = { ...clone(c), id: uid(), start: playhead, in: (c.in || 0) + cut * (c.speed || 1), dur: c.dur - cut, trans: 0, fadeIn: 0 }; c.dur = cut; c.fadeOut = 0; tr.clips.splice(i + 1, 0, b); n++; i++; } } if (!all && n) break; } if (!n) return toast('Am Abspielkopf liegt kein Clip'); api.commit(all ? 'Alle teilen' : 'Teilen'); layout(); drawTL(); }
+function delClip(mode = 'plain') { const { tr, i, c } = find(selClip); if (!tr || tr.locked) return; layout(); tr.clips.splice(i, 1);
+  if (mode === 'ripple') { if (tr.kind !== 'primary') tr.clips.forEach(x => { if (x.start >= c.start + c.dur - .001) x.start = Math.max(0, x.start - c.dur); }); }
+  else if (mode === 'gap' && tr.kind === 'primary') tr.clips.splice(i, 0, { id: uid(), type: 'color', name: 'Lücke', color: '#000000', dur: c.dur, opacity: 1, scale: 1, x: 0, y: 0, trans: 0 });
+  selClip = null; api.commit(mode === 'ripple' ? 'Löschen, Lücke schließen' : mode === 'gap' ? 'Durch Lücke ersetzen' : 'Löschen'); layout(); drawTL(); inspector(); seek(playhead); }
 // ---------- Zeitleiste ----------
 const ROWS = () => [{ kind: 'overlay', h: 44, label: 'Titel / Bilder' }, { kind: 'primary', h: 64, label: 'Hauptspur' }, { kind: 'audio', h: 44, label: 'Audio' }];
 function drawTL() {
@@ -103,10 +147,10 @@ function drawTL() {
   let y = 28; const rowsY = {};
   for (const row of ROWS()) { rowsY[row.kind] = [y, row.h]; g.fillStyle = 'rgba(128,128,140,.08)'; g.fillRect(LX, y, w - LX, row.h); g.fillStyle = ink; g.fillText(row.label, 8, y + row.h / 2);
     const tr = doc.tracks.find(t => t.kind === row.kind);
-    for (const cl of tr.clips) { const x0 = X(cl.start), x1 = X(cl.start + cl.dur); if (x1 < LX || x0 > w) continue; const col = cl.type === 'title' ? '#7a5af8' : cl.type === 'audio' ? '#12a594' : cl.type === 'image' ? '#f08c00' : '#3b82f6';
+    for (const cl of tr.clips) { const x0 = X(cl.start), x1 = X(cl.start + cl.dur); if (x1 < LX || x0 > w) continue; const col = cl.type === 'shape' ? '#e5484d' : cl.type === 'color' ? '#6b7280' : cl.type === 'title' ? '#7a5af8' : cl.type === 'audio' ? '#12a594' : cl.type === 'image' ? '#f08c00' : '#3b82f6';
       g.save(); g.beginPath(); g.roundRect(Math.max(LX, x0), y + 3, Math.min(w, x1) - Math.max(LX, x0), row.h - 6, 7); g.clip(); g.fillStyle = col + 'cc'; g.fillRect(x0, y, x1 - x0, row.h);
       const th = cl.asset && thumbs.get(cl.asset); if (th && row.kind === 'primary') { const im = thumbImg(cl.asset, th); if (im.complete) for (let tx = x0; tx < x1; tx += 80) g.drawImage(im, tx, y + 3, 80, row.h - 6); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x0, y + 3, x1 - x0, row.h - 6); }
-      g.fillStyle = '#fff'; g.font = '600 11px system-ui'; g.fillText((cl.type === 'title' ? 'T  ' + (cl.text || '').split('\n')[0] : cl.name || '').slice(0, 40), Math.max(LX, x0) + 6, y + 12);
+      g.fillStyle = '#fff'; g.font = '600 11px system-ui'; g.fillText((cl.type === 'title' ? (cl.sub ? 'U  ' : 'T  ') + (cl.text || '').split('\n')[0] : cl.name || '').slice(0, 40), Math.max(LX, x0) + 6, y + 12);
       if (cl.trans) { g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(x0, y + row.h - 4); g.lineTo(x0 + cl.trans * pxs, y + 4); g.lineTo(x0 + cl.trans * pxs, y + row.h - 4); g.fill(); }
       g.restore(); if (cl.id === selClip) { g.strokeStyle = '#f2b705'; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x0, y + 3, x1 - x0, row.h - 6, 7); g.stroke(); } }
     y += row.h + 6; }
@@ -119,8 +163,8 @@ function thit(e) { const c = $('#tl'), r = c.getBoundingClientRect(); const x = 
 let drag = null;
 function tdown(e) { $('#tl').setPointerCapture(e.pointerId); const h = thit(e); stop();
   if (h.ruler || !h.clip) { seek(Math.max(0, h.time)); drag = { mode: 'scrub' }; if (!h.ruler) { selClip = null; inspector(); drawTL(); } return; }
-  if (tool === 'blade') { seek(h.time); selClip = h.clip.id; blade(); return; }
-  selClip = h.clip.id; inspector(); drawTL(); const edge = tool === 'trim' && !h.edge ? (h.time - h.clip.start < h.clip.dur / 2 ? 'l' : 'r') : h.edge;
+  if (tool === 'blade' && !h.track.locked) { seek(h.time); selClip = h.clip.id; blade(); return; }
+  selClip = h.clip.id; inspector(); drawTL(); if (h.track.locked) return; const edge = tool === 'trim' && !h.edge ? (h.time - h.clip.start < h.clip.dur / 2 ? 'l' : 'r') : h.edge;
   drag = { mode: edge || 'move', c: h.clip, tr: h.track, x0: e.clientX, o: { ...h.clip }, idx: h.track.clips.indexOf(h.clip), moved: false }; }
 addEventListener('pointermove', e => { if (!drag || !doc) return; const h = thit(e); const dt = (e.clientX - (drag.x0 ?? e.clientX)) / pxs;
   if (drag.mode === 'scrub') { seek(Math.max(0, h.time)); return; } drag.moved = true; const c = drag.c, a = c.asset && doc.assets[c.asset], maxDur = a && a.type !== 'image' ? (a.dur - (c.in || 0)) / (c.speed || 1) : 600;
@@ -131,25 +175,25 @@ addEventListener('pointermove', e => { if (!drag || !doc) return; const h = thit
   layout(); drawTL(); if (drag.mode !== 'move') seek(playhead); });
 addEventListener('pointerup', () => { if (!drag) return; const d = drag; drag = null; if (d.moved && d.mode !== 'scrub') { api.commit({ move: 'Verschieben', l: 'Trimmen', r: 'Trimmen' }[d.mode]); inspector(); seek(playhead); } });
 function inspector() {
-  const el = $('#insp'); if (!el || !doc) return; const { tr, c } = selClip ? find(selClip) : {}; const F = (l, h) => `<div class="field"><label>${l}</label>${h}</div>`;
+  api?.refreshRibbon?.(); const el = $('#insp'); if (!el || !doc) return; const { tr, c } = selClip ? find(selClip) : {}; const F = (l, h) => `<div class="field"><label>${l}</label>${h}</div>`;
   if (!c) { el.innerHTML = `<h3>Projekt</h3>${F('Bildrate', `<select id="fps"><option>24</option><option>25</option><option>30</option><option>60</option></select>`)}<p class="mute" style="margin:6px 4px">${Object.keys(doc.assets).length} Medien · ${primary().clips.length} Clips in der Hauptspur · Länge ${fmtT(projLen())}</p>
     <h3>So geht es</h3><p class="mute" style="margin:0 4px">Medien importieren, in die Hauptspur ziehen oder E/W/D/Q nutzen. Die Hauptspur ist magnetisch: Clips schließen Lücken von selbst. Titel und Bilder liegen darüber und bleiben frei positionierbar.</p>
     <h3>Tastatur</h3><p class="mute" style="margin:0 4px">Leertaste spielt · J/K/L rückwärts/stopp/vorwärts · ←/→ ein Bild · ; ' Schnittpunkte · I/O Bereich · ${isMac ? '⌘B' : 'Strg+B'} teilen · ${isMac ? '⇧⌘B' : 'Umschalt+Strg+B'} alle teilen · ${isMac ? '⌘T' : 'Strg+T'} Überblendung · M Marker · N Einrasten · Umschalt+Z einpassen · Entf löschen</p>`; $('#fps').value = String(FPS()); $('#fps').onchange = e => { doc.fps = +e.target.value; api.commit('Bildrate'); drawTL(); }; return; }
   const a = c.asset && doc.assets[c.asset];
-  el.innerHTML = `<h3>${c.type === 'title' ? 'Titel' : esc(a?.name || 'Clip')}</h3>${F('Dauer s', `<input type="number" step=".1" min=".1" id="cdur" value="${c.dur.toFixed(2)}">`)}${a && a.type !== 'image' ? F('Quelle ab s', `<input type="number" step=".1" min="0" id="cin" value="${(c.in || 0).toFixed(2)}">`) + F('Tempo', `<select id="csp"><option value="0.5">50 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option></select>`) : ''}
+  el.innerHTML = `<h3>${c.type === 'title' ? 'Titel' : esc(a?.name || c.name || 'Clip')}</h3>${F('Dauer s', `<input type="number" step=".1" min=".1" id="cdur" value="${c.dur.toFixed(2)}">`)}${a && a.type !== 'image' ? F('Quelle ab s', `<input type="number" step=".1" min="0" id="cin" value="${(c.in || 0).toFixed(2)}">`) + F('Tempo', `<select id="csp"><option value="0.25">25 %</option><option value="0.5">50 %</option><option value="1">100 %</option><option value="1.5">150 %</option><option value="2">200 %</option><option value="4">400 %</option></select>`) : ''}
     ${c.type === 'title' ? F('Text', `<textarea id="ttx" rows="3" class="inp" style="height:auto;padding:6px">${esc(c.text)}</textarea>`) + F('Größe', `<input type="range" id="tsz" min="24" max="260" value="${c.size}">`) + F('Farbe', `<input type="color" id="tcol" value="${c.color}">`) + F('Hintergrund', `<input type="color" id="tbg" value="${c.bg || '#000000'}"><button class="tb mini" id="tnobg">⌀</button>`) + F('Position', `<input type="range" id="tpos" min=".1" max=".95" step=".01" value="${c.pos ?? .5}">`) + F('Ausrichtung', `<select id="tal"><option value="center">Mitte</option><option value="left">Links</option></select>`) + F('Schrift', `<select id="tf"><option value="system-ui, sans-serif">System</option><option value="Georgia, serif">Serif</option><option value="Impact, sans-serif">Impact</option></select>`) : ''}
     ${a?.type !== 'audio' ? `<h3>Bild</h3>${F('Deckkraft', `<input type="range" id="cop" min="0" max="1" step=".01" value="${c.opacity ?? 1}">`)}${F('Skalierung', `<input type="range" id="csc" min=".1" max="3" step=".01" value="${c.scale ?? 1}">`)}${F('Position X', `<input type="number" id="cx" value="${Math.round(c.x || 0)}">`)}${F('Position Y', `<input type="number" id="cy" value="${Math.round(c.y || 0)}">`)}${F('Anpassen', `<select id="cfit"><option value="cover">Füllen</option><option value="contain">Einpassen</option></select>`)}${F('Ken-Burns', `<input type="checkbox" id="ckb" ${c.kb ? 'checked' : ''}>`)}` : ''}
     ${a && a.type !== 'image' ? `<h3>Ton</h3>${F('Lautstärke', `<input type="range" id="cvol" min="0" max="1" step=".01" value="${c.vol ?? 1}">`)}${F('Stumm', `<input type="checkbox" id="cmu" ${c.muted ? 'checked' : ''}>`)}` : ''}
     <h3>Blenden</h3>${F('Einblenden s', `<input type="number" step=".1" min="0" id="cfi" value="${c.fadeIn || 0}">`)}${F('Ausblenden s', `<input type="number" step=".1" min="0" id="cfo" value="${c.fadeOut || 0}">`)}${tr.kind === 'primary' ? F('Überblendung s', `<input type="number" step=".1" min="0" id="ctr" value="${c.trans || 0}">`) : ''}
     <div class="g2"><button class="os-btn" id="cdup">Duplizieren</button><button class="os-btn" id="cfr">Bild exportieren</button><button class="os-btn" id="cdel" style="color:var(--danger)">Löschen</button></div>`;
   const on = (id, f, lab, ev = 'onchange') => { const x = $(id, el); if (x) x[ev] = e => { f(e.target.type === 'checkbox' ? e.target.checked : e.target.value); if (ev === 'onchange') api.commit(lab); else api.typing(); layout(); drawTL(); seek(playhead); }; };
-  on('#cdur', v => c.dur = Math.max(.1, +v), 'Dauer'); on('#cin', v => c.in = Math.max(0, +v), 'Quelle'); on('#csp', v => { c.speed = +v; }, 'Tempo'); if ($('#csp', el)) $('#csp', el).value = String(c.speed || 1);
+  on('#cdur', v => c.dur = Math.max(.1, +v), 'Dauer'); on('#cin', v => c.in = Math.max(0, +v), 'Quelle'); on('#csp', v => setSpeed(+v), 'Tempo'); if ($('#csp', el)) $('#csp', el).value = String(c.speed || 1);
   on('#ttx', v => c.text = v, 'Text', 'oninput'); on('#tsz', v => c.size = +v, 'Größe', 'oninput'); on('#tcol', v => c.color = v, 'Farbe'); on('#tbg', v => c.bg = v, 'Hintergrund'); on('#tpos', v => c.pos = +v, 'Position', 'oninput'); on('#tal', v => c.align = v, 'Ausrichtung'); on('#tf', v => c.font = v, 'Schrift'); $('#tnobg', el)?.addEventListener('click', () => { c.bg = ''; api.commit('Hintergrund'); seek(playhead); });
   if ($('#tal', el)) { $('#tal', el).value = c.align || 'center'; $('#tf', el).value = c.font || 'system-ui, sans-serif'; } if ($('#cfit', el)) $('#cfit', el).value = c.fit || 'cover';
   on('#cop', v => c.opacity = +v, 'Deckkraft', 'oninput'); on('#csc', v => c.scale = +v, 'Skalierung', 'oninput'); on('#cx', v => c.x = +v, 'Position'); on('#cy', v => c.y = +v, 'Position'); on('#cfit', v => c.fit = v, 'Anpassen'); on('#ckb', v => c.kb = v, 'Ken-Burns');
   on('#cvol', v => c.vol = +v, 'Lautstärke', 'oninput'); on('#cmu', v => c.muted = v, 'Stumm'); on('#cfi', v => c.fadeIn = Math.max(0, +v), 'Einblenden'); on('#cfo', v => c.fadeOut = Math.max(0, +v), 'Ausblenden'); on('#ctr', v => c.trans = Math.max(0, Math.min(+v, c.dur / 2)), 'Überblendung');
   $('#cdup', el).onclick = () => { const n = { ...clone(c), id: uid(), start: c.start + c.dur }; tr.clips.splice(tr.clips.indexOf(c) + 1, 0, n); selClip = n.id; api.commit('Duplizieren'); layout(); drawTL(); inspector(); };
-  $('#cdel', el).onclick = () => delClip(); $('#cfr', el).onclick = () => vc.toBlob(b => api.download(`Bild-${fmtT(playhead).replace(/:/g, '-')}.png`, b), 'image/png');
+  $('#cdel', el).onclick = () => delClip('plain'); $('#cfr', el).onclick = () => vc.toBlob(b => api.download(`Bild-${fmtT(playhead).replace(/:/g, '-')}.png`, b), 'image/png');
 }
 function key(e) {
   if (!document.body.dataset.doc || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || $('.os-dlg')) return; const k = e.key, kl = k.toLowerCase();
@@ -165,7 +209,7 @@ function key(e) {
   if (kl === 'm') return addMarker(); if (kl === 'n') { snapOn = !snapOn; $('#bsnap').classList.toggle('on', snapOn); return toast(snapOn ? 'Einrasten an' : 'Einrasten aus'); }
   if (kl === 'a') return setTool('select'); if (kl === 'b') return setTool('blade'); if (kl === 't') return setTool('trim');
   if (['e', 'w', 'd', 'q'].includes(kl) && previewAsset) return placeAsset(previewAsset, { e: 'append', w: 'insert', d: 'overwrite', q: 'connect' }[kl]);
-  if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); return delClip(); }
+  if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); return delClip(e.shiftKey ? 'ripple' : 'plain'); }
 }
 // ---------- Export ----------
 async function exportVideo() {

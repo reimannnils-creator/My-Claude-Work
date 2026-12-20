@@ -185,7 +185,7 @@ export function menu(btn, items) { // items: [{label, kbd, run}|'-']
   }
   wrap.appendChild(pop);
   btn.addEventListener('click', e => { e.stopPropagation(); $$('.os-pop.open').forEach(p => p !== pop && p.classList.remove('open')); pop.classList.toggle('open');
-    if (pop.classList.contains('open') && btn.closest('.os-tools')) { const r = btn.getBoundingClientRect(); Object.assign(pop.style, { position: 'fixed', top: r.bottom + 8 + 'px', left: Math.min(r.left, innerWidth - 250) + 'px', right: 'auto' }); } });
+    if (pop.classList.contains('open') && btn.closest('.os-tools,.os-tabs')) { document.body.appendChild(pop); const r = btn.getBoundingClientRect(); Object.assign(pop.style, { position: 'fixed', top: r.bottom + 8 + 'px', left: Math.min(r.left, innerWidth - 250) + 'px', right: 'auto' }); } });
   document.addEventListener('click', () => pop.classList.remove('open'));
 }
 export const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -229,7 +229,7 @@ function ribbonBuild({ work, spec, cmds, onRefresh }) {
   const pick = (...sel) => sel.map(q => $(q, old || work)).filter(Boolean).map(n => (used.add(n), n));
   return { old, G, pick, finish(tabs) {
     const rib = document.createElement('div'); rib.className = 'os-tools os-rib'; rib.setAttribute('role', 'toolbar');
-    const tabbar = $('#tabs'); const keep = tabbar.querySelector('.file'); tabbar.replaceChildren(keep);
+    const tabbar = $('#ostabs'); const keep = tabbar.querySelector('.file'); tabbar.replaceChildren(keep);
     const sp = document.createElement('span'); sp.className = 'os-sp'; tabbar.appendChild(sp);
     const refreshers = [];
     const lab = (el, t) => { if (t) { el.title = el.title || t; el.setAttribute('aria-label', t); } };
@@ -237,8 +237,9 @@ function ribbonBuild({ work, spec, cmds, onRefresh }) {
       if (it instanceof Node) { return it; }
       if (it.k === 't') { const e = document.createElement('span'); e.className = 'rt'; e.textContent = it.text; return e; }
       if (it.k === 'b' || it.k === 'm') {
-        const e = document.createElement('button'); e.className = 'tb' + (it.k === 'm' ? ' hasm' : ''); e.type = 'button'; e.dataset.rl = it.label;
-        e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[it.icon] || IC.sparkle}</svg>${it.label ? `<span>${esc(it.label)}</span>` : ''}${it.k === 'm' ? `<svg class="car" viewBox="0 0 24 24" aria-hidden="true">${IC.caret}</svg>` : ''}`;
+        const e = document.createElement('button'); e.className = 'tb ' + (it.s ? 'sm' : 'lg') + (it.k === 'm' ? ' hasm' : ''); e.type = 'button'; e.dataset.rl = it.label;
+        const car = it.k === 'm' ? `<svg class="car" viewBox="0 0 24 24" aria-hidden="true">${IC.caret}</svg>` : '';
+        e.innerHTML = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[it.icon] || IC.sparkle}</svg>${it.label ? `<span>${esc(it.label)}${it.s ? car : ''}</span>` : ''}${it.s ? '' : car}`;
         lab(e, it.title || it.label);
         if (it.k === 'b') { e.onmousedown = ev => { if (it.keepFocus !== false) ev.preventDefault(); }; e.onclick = () => { it.run?.(); setTimeout(onRefresh, 30); }; cmds.push({ label: it.label, tab: tabId, run: () => it.run?.(), icon: it.icon }); if (it.on) refreshers.push(() => e.classList.toggle('on', !!it.on())); if (it.enabled) refreshers.push(() => { e.disabled = !it.enabled(); }); }
         else { e._menuItems = typeof it.items === 'function' ? it.items : () => it.items; if (Array.isArray(it.items)) it.items.forEach(m => m !== '-' && cmds.push({ label: `${it.label} › ${m.label}`, tab: tabId, run: m.run, icon: m.icon || it.icon })); }
@@ -251,7 +252,20 @@ function ribbonBuild({ work, spec, cmds, onRefresh }) {
     };
     tabs.forEach((t, ti) => {
       const pane = document.createElement('div'); pane.className = 'pane'; pane.dataset.tab = t.id; pane.hidden = true;
-      t.groups.filter(g => g && g.length).forEach((g, gi, arr) => { const gr = document.createElement('div'); gr.className = 'rg'; g.forEach(it => { const n = mk(it, t.id); gr.appendChild(n); if (n.tagName === 'BUTTON' && n._menuItems) { const items = n._menuItems; const btn = n; menuLazy(btn, items); } }); pane.appendChild(gr); if (gi < arr.length - 1) { const d = document.createElement('span'); d.className = 'sep'; pane.appendChild(d); } });
+      const grs = t.groups.filter(g => g && (Array.isArray(g) ? g.length : g.items?.length));
+      grs.forEach((g, gi) => {
+        const items = Array.isArray(g) ? g : g.items, label = g.label, rows = g.rows || 3;
+        const gr = document.createElement('div'); gr.className = 'rg'; const body = document.createElement('div'); body.className = 'rgi'; let stack = null;
+        for (const it of items) {
+          const small = it instanceof Node || it.k === 's' || it.k === 'n' || it.k === 'c' || it.k === 't' || it.s;
+          const n = mk(it, t.id);
+          if (small) { if (!stack) { stack = document.createElement('div'); stack.className = 'stack'; stack.style.setProperty('--rows', rows); body.appendChild(stack); } stack.appendChild(n); }
+          else { stack = null; body.appendChild(n); }
+          if (n.tagName === 'BUTTON' && n._menuItems) menuLazy(n, n._menuItems);
+        }
+        gr.appendChild(body); if (label) { const l = document.createElement('div'); l.className = 'rgl'; l.textContent = label; gr.appendChild(l); }
+        pane.appendChild(gr);
+      });
       rib.appendChild(pane);
       const tb = document.createElement('button'); tb.className = 'tab'; tb.type = 'button'; tb.textContent = t.id; tb.dataset.tab = t.id; tb.setAttribute('role', 'tab'); tabbar.appendChild(tb);
     });
@@ -259,9 +273,10 @@ function ribbonBuild({ work, spec, cmds, onRefresh }) {
     tabbar.onclick = e => { const b = e.target.closest('.tab'); if (b) show(b.dataset.tab); };
     rib.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { rib.scrollLeft += e.deltaY; } }, { passive: true });
     if (old) old.replaceWith(rib); else work.prepend(rib);
+    const below = tabs.below; $('.os-below', work)?.remove(); if (below?.length) { const bl = document.createElement('div'); bl.className = 'os-below'; below.forEach(n => bl.appendChild(n)); rib.after(bl); document.documentElement.style.setProperty('--below-h', '42px'); } else document.documentElement.style.setProperty('--below-h', '0px');
     const ids = tabs.map(t => t.id); let first = ids[0]; try { const s = sessionStorage.getItem('os:tab:' + (window.__openApp?.cfg.id || '')); if (ids.includes(s)) first = s; } catch {}
     show(first);
-    const left = oldGroups.flat().filter(n => !used.has(n)).length; if (left) console.info('[ribbon] nicht zugeordnete Elemente:', left);
+    const rest = oldGroups.flat().filter(n => !used.has(n)); $('.os-old', work)?.remove(); if (rest.length) { const keep = document.createElement('div'); keep.className = 'os-old'; keep.hidden = true; rest.forEach(n => keep.appendChild(n)); work.appendChild(keep); }
     return { refresh: () => refreshers.forEach(f => { try { f(); } catch {} }), show };
   } };
 }
@@ -270,7 +285,7 @@ function menuLazy(btn, itemsFn) {
   const wrap = document.createElement('div'); wrap.className = 'os-menu'; btn.replaceWith(wrap); wrap.appendChild(btn);
   const pop = document.createElement('div'); pop.className = 'os-pop'; pop.setAttribute('role', 'menu'); wrap.appendChild(pop);
   const fill = () => { pop.innerHTML = ''; for (const it of itemsFn()) { if (it === '-') { pop.appendChild(document.createElement('hr')); continue; } const b = document.createElement('button'); b.setAttribute('role', 'menuitem'); b.innerHTML = `<span>${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : ''}`; b.onclick = () => { pop.classList.remove('open'); it.run(); }; pop.appendChild(b); } };
-  btn.addEventListener('click', e => { e.stopPropagation(); $$('.os-pop.open').forEach(p => p !== pop && p.classList.remove('open')); fill(); pop.classList.toggle('open'); if (pop.classList.contains('open')) { const r = btn.getBoundingClientRect(); Object.assign(pop.style, { position: 'fixed', top: r.bottom + 6 + 'px', left: Math.max(8, Math.min(r.left, innerWidth - 260)) + 'px', right: 'auto', maxHeight: (innerHeight - r.bottom - 16) + 'px', overflowY: 'auto' }); } });
+  btn.addEventListener('click', e => { e.stopPropagation(); $$('.os-pop.open').forEach(p => p !== pop && p.classList.remove('open')); fill(); pop.classList.toggle('open'); if (pop.classList.contains('open')) { document.body.appendChild(pop); const r = btn.getBoundingClientRect(); Object.assign(pop.style, { position: 'fixed', top: r.bottom + 6 + 'px', left: Math.max(8, Math.min(r.left, innerWidth - 260)) + 'px', right: 'auto', maxHeight: (innerHeight - r.bottom - 16) + 'px', overflowY: 'auto' }); } });
   document.addEventListener('click', () => pop.classList.remove('open'));
 }
 
@@ -296,7 +311,7 @@ export function createApp(cfg) {
       <button class="os-btn icon" id="b-view" title="Darstellung" aria-label="Darstellung">${ic('sun')}</button></div>
       <button class="os-btn pri" id="b-export">${ic('share', 'Exportieren')}</button>
     </header>
-    <nav class="os-tabs" id="tabs" aria-label="Menüband"></nav>
+    <nav class="os-tabs" id="ostabs" aria-label="Menüband"></nav>
     <div id="work"></div>`;
   applyPrefs();
   const work = $('#work'), nameEl = $('#docname'), stEl = $('#docstate');
@@ -390,7 +405,7 @@ export function createApp(cfg) {
   $('#b-undo').onclick = undo; $('#b-redo').onclick = redo;
   // ---------- Datei-Menü (Registerkarte „Datei“) und Befehlssuche ----------
   const cmds = []; let rib = null;
-  const tabsEl = $('#tabs'); tabsEl.innerHTML = '<button class="tab file" id="b-file" type="button" aria-haspopup="menu">Datei</button>';
+  const tabsEl = $('#ostabs'); tabsEl.innerHTML = '<button class="tab file" id="b-file" type="button" aria-haspopup="menu">Datei</button>';
   const K = (a, b) => isMac ? a : b;
   function infoDialog() {
     const r = state.rec; if (!r) return toast('Kein Dokument geöffnet');

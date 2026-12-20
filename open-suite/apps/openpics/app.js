@@ -4,22 +4,29 @@
 // Zusammenfügen (Strg+E), Frei transformieren (Strg+T). Auswahl: alles (Strg+A), aufheben (Strg+D), umkehren (Umschalt+F7 / Umschalt+Strg+I),
 // füllen (Alt+Rücktaste), löschen. Anpassungen: Helligkeit/Kontrast, Belichtung, Sättigung/Dynamik, Farbton, Temperatur, Tonwerte, Weichzeichnen,
 // Schärfen, Schwarzweiß, Sepia, Umkehren, Rauschen. Bild-/Arbeitsflächengröße, Drehen, Spiegeln. Export PNG/JPEG/WebP mit Qualität und Größe.
-import { createApp, $, $$, esc, ic, uid, readText, readURL, toast, dialog, mod, isMac } from '../../shared/core.js';
+import { createApp, $, $$, esc, ic, uid, readText, readURL, toast, dialog, ask, mod, isMac, B, M, S, NUM, CL, T, IC } from '../../shared/core.js';
+import * as FX from './fx.js';
 
 let doc, api, view, vctx, ov, octx, zoom = 1, pan = { x: 0, y: 0 }, tool = 'brush', fg = '#1c1c1f', bg = '#ffffff', brush = { size: 24, hard: .8, opacity: 1 };
-const cv = new Map(), dirty = new Set(), urlCache = new Map(); let sel = null; // sel: Canvas-Maske (Alpha) in Dokumentgröße oder null
+const cv = new Map(), cvm = new Map(), mcache = new Map(), murl = new Map(), dirty = new Set(), urlCache = new Map(); let sel = null, optsEl = null, clip = null, lastSel = null, cropRatio = '', lastFx = null, maskEdit = false;
+const V = { grid: false, gridSize: 100, pixelGrid: true, rulers: false, guides: true, snap: true, quick: false, bounds: false }; // reine Darstellung, nicht im Dokument
+const docDefaults = d => ({ guides: [], ssel: null, ...d });
+// // sel: Canvas-Maske (Alpha) in Dokumentgröße oder null
 const L = () => doc.layers.find(l => l.id === doc.active) || doc.layers.at(-1);
-const BLEND = { 'source-over': 'Normal', multiply: 'Multiplizieren', screen: 'Negativ multiplizieren', overlay: 'Ineinanderkopieren', 'soft-light': 'Weiches Licht', 'hard-light': 'Hartes Licht', darken: 'Abdunkeln', lighten: 'Aufhellen', difference: 'Differenz', color: 'Farbe', luminosity: 'Luminanz' };
+const BLEND = { 'source-over': 'Normal', multiply: 'Multiplizieren', screen: 'Negativ multiplizieren', overlay: 'Ineinanderkopieren', 'soft-light': 'Weiches Licht', 'hard-light': 'Hartes Licht', darken: 'Abdunkeln', lighten: 'Aufhellen', difference: 'Differenz', color: 'Farbe', luminosity: 'Luminanz', 'color-dodge': 'Aufhellen (Abwedeln)', 'color-burn': 'Abdunkeln (Nachbelichten)', exclusion: 'Ausschluss', hue: 'Farbton', saturation: 'Sättigung', 'plus-lighter': 'Addieren' };
 const TOOLS = [['move', 'Verschieben', 'V', '<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>'], ['marquee', 'Auswahlrechteck', 'M', '<rect x="4" y="5" width="16" height="14" stroke-dasharray="3 2"/>'], ['ellmarq', 'Auswahlellipse', 'M', '<ellipse cx="12" cy="12" rx="8" ry="6" stroke-dasharray="3 2"/>'], ['lasso', 'Lasso', 'L', '<path d="M6 15c-3-5 2-10 8-9s7 6 2 8-9 1-10 1" stroke-dasharray="3 2"/><path d="M7 15c-1 2 0 4 2 4"/>'], ['wand', 'Zauberstab', 'W', '<path d="m4 20 11-11M15 4v3M19 8h-3M18 4l-2 2M12 7l1 1"/>'], ['crop', 'Zuschneiden', 'C', '<path d="M6 2v16h16M2 6h16v16"/>'], ['eyedrop', 'Pipette', 'I', '<path d="m14 4 6 6-9 9H5v-6z"/>'], ['brush', 'Pinsel', 'B', '<path d="M4 20c3 0 5-2 5-4l9-9-2-2-9 9c-2 0-3 2-3 6z"/>'], ['clone', 'Kopierstempel', 'S', '<path d="M8 4h8v5H8zM12 9v5M6 14h12v3H6zM4 20h16"/>'], ['eraser', 'Radiergummi', 'E', '<path d="m7 21-4-4L14 6l6 6-9 9zM9 21h12"/>'], ['fill', 'Füllen', 'G', '<path d="M5 12 12 5l7 7-7 7z"/><path d="M20 16s2 2 2 3a2 2 0 0 1-4 0c0-1 2-3 2-3"/>'], ['text', 'Text', 'T', '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>'], ['shape', 'Form', 'U', '<rect x="4" y="6" width="16" height="12" rx="2"/>'], ['hand', 'Hand', 'H', '<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2.5-4a1.5 1.5 0 0 1 2.5-1.6L8 13"/>'], ['zoom', 'Zoom', 'Z', '<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5M8 11h6M11 8v6"/>']];
+const EXTRA = [['gradient', 'Verlauf', 'Umschalt+G'], ['blurtool', 'Weichzeichner-Pinsel', 'R'], ['sharptool', 'Scharfzeichner-Pinsel', 'Umschalt+R'], ['dodge', 'Abwedler', 'O'], ['burn', 'Nachbelichter', 'Umschalt+O']];
+const ALLT = [...TOOLS, ...EXTRA], PAINT = ['brush', 'eraser', 'clone', 'blurtool', 'sharptool', 'dodge', 'burn'], RETOUCH = ['blurtool', 'sharptool', 'dodge', 'burn'];
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const ctxOf = l => cv.get(l.id).getContext('2d', { willReadFrequently: true });
-function touch(l) { dirty.add(l.id); urlCache.delete(l.id); }
+function touch(l) { dirty.add(l.id); urlCache.delete(l.id); murl.delete(l.id); mcache.delete(l.id); }
+function rendered(l) { const c = cv.get(l.id), m = cvm.get(l.id); if (!m || l.mon === false) return c; let r = mcache.get(l.id); if (!r) { r = mk(c.width, c.height); const g = r.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0); mcache.set(l.id, r); } return r; }
 // ---------- Darstellung ----------
 function composite(target = view, withChecker = true) {
   const g = target.getContext('2d'); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, target.width, target.height);
   if (target === view) { g.translate(target.width / 2 + pan.x, target.height / 2 + pan.y); g.scale(zoom, zoom); g.translate(-doc.w / 2, -doc.h / 2); g.imageSmoothingEnabled = zoom < 2; }
   if (withChecker) { g.fillStyle = g.createPattern(checker(), 'repeat'); g.fillRect(0, 0, doc.w, doc.h); }
-  for (const l of doc.layers) { if (!l.visible || !cv.get(l.id)) continue; g.globalAlpha = l.opacity; g.globalCompositeOperation = l.blend; g.drawImage(cv.get(l.id), l.x || 0, l.y || 0); }
+  for (const l of doc.layers) { if (!l.visible || !cv.get(l.id)) continue; g.globalAlpha = l.opacity; g.globalCompositeOperation = l.blend; g.drawImage(rendered(l), l.x || 0, l.y || 0); }
   g.restore(); if (target === view) drawOverlay();
 }
 let chk; function checker() { if (chk) return chk; chk = mk(16, 16); const g = chk.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 16, 16); g.fillStyle = '#e6e6ea'; g.fillRect(0, 0, 8, 8); g.fillRect(8, 8, 8, 8); return chk; }

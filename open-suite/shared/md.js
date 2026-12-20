@@ -99,7 +99,7 @@ export function sanitize(html) {
       if (c.tagName === 'INPUT' && c.getAttribute('type') !== 'checkbox') { c.remove(); continue; }
       const keep = ATTR[c.tagName] || [];
       for (const a of [...c.attributes]) {
-        if (a.name === 'style') { const s = c.style; const ta = s.textAlign, col = s.color, fw = s.fontWeight, mw = s.maxWidth, bg = s.backgroundColor, lh = s.lineHeight, ml = s.marginLeft; c.removeAttribute('style'); if (ta) c.style.textAlign = ta; if (col) c.style.color = col; if (fw) c.style.fontWeight = fw; if (mw) c.style.maxWidth = mw; if (bg) c.style.backgroundColor = bg; if (lh) c.style.lineHeight = lh; if (ml) c.style.marginLeft = ml; continue; }
+        if (a.name === 'style') { const s = c.style, keepP = ['text-align', 'color', 'font-weight', 'max-width', 'background-color', 'line-height', 'margin-left', 'margin-right', 'margin-top', 'margin-bottom', 'font-size', 'font-family', 'font-style', 'text-decoration', 'text-indent', 'letter-spacing', 'text-transform', 'vertical-align', 'width', 'height', 'padding', 'border', 'border-collapse', 'column-count', 'hyphens']; const kv = keepP.map(k => [k, s.getPropertyValue(k)]).filter(([, v]) => v && !/url\(|expression|javascript|@import/i.test(v)); c.removeAttribute('style'); for (const [k, v] of kv) c.style.setProperty(k, v); continue; }
         if (!keep.includes(a.name)) c.removeAttribute(a.name);
       }
       if (c.hasAttribute('href')) c.setAttribute('href', safeUrl(c.getAttribute('href')));

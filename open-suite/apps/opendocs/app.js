@@ -1,5 +1,5 @@
 // OpenDocs · Textdokumente mit Formatvorlagen, Navigation, Suchen/Ersetzen; Import DOCX/HTML/MD/TXT; Export DOCX/ODT/PDF/HTML/MD/TXT.
-import { createApp, $, $$, esc, ic, uid, menu, zip, unzip, xml, readText, readBuf, toast, dialog, mod, isMac } from '../../shared/core.js';
+import { createApp, B, M, S, NUM, CL, T, MI, ask, $, $$, esc, ic, uid, menu, zip, unzip, xml, readText, readBuf, toast, dialog, mod, isMac } from '../../shared/core.js';
 let meta = { header: '', footer: '', page: { size: 'A4', orient: 'p', margin: 25 }, comments: [], track: false, zoom: 1 };
 import { htmlToPdf } from '../../shared/pdf.js';
 import { mdToHtml, htmlToMd, sanitize } from '../../shared/md.js';
@@ -238,8 +238,120 @@ function toOdt(html, title) {
     { name: 'content.xml', data: `<?xml version="1.0" encoding="UTF-8"?><office:document-content ${ns} office:version="1.2"><office:automatic-styles><style:style style:name="B" style:family="text"><style:text-properties fo:font-weight="bold"/></style:style><style:style style:name="I" style:family="text"><style:text-properties fo:font-style="italic"/></style:style></office:automatic-styles><office:body><office:text>${body}</office:text></office:body></office:document-content>` }]);
 }
 
+function selStyle(prop, val) {
+  ed.focus(); const s = getSelection(); if (!s.rangeCount || s.isCollapsed) { toast('Erst Text markieren'); return; }
+  const r = s.getRangeAt(0); const span = document.createElement('span'); span.style.setProperty(prop, val);
+  try { span.appendChild(r.extractContents()); r.insertNode(span); s.removeAllRanges(); const nr = document.createRange(); nr.selectNodeContents(span); s.addRange(nr); } catch { return; }
+  api.commit(prop); refresh();
+}
+function blocksStyle(prop, val) { const bs = blocksInSel(); if (!bs.length) { toast('Cursor in einen Absatz setzen'); return; } bs.forEach(b => b.style.setProperty(prop, val)); api.commit(prop); }
+function changeCase(mode) {
+  ed.focus(); const s = getSelection(); if (!s.rangeCount || s.isCollapsed) { toast('Erst Text markieren'); return; }
+  const t = s.toString(); const f = { up: x => x.toUpperCase(), low: x => x.toLowerCase(), sent: x => x.toLowerCase().replace(/(^\s*|[.!?]\s+)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()), title: x => x.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()), toggle: x => [...x].map(c => c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase()).join('') }[mode];
+  document.execCommand('insertText', false, f(t)); api.commit('Groß-/Kleinschreibung'); refresh();
+}
+const q = cmd => { try { return document.queryCommandState(cmd); } catch { return false; } };
+const pageSet = (o) => { Object.assign(meta.page, o); applyPage(); api.commit('Seite'); };
+function insertHTML(h, label) { ed.focus(); document.execCommand('insertHTML', false, h); api.commit(label); refresh(); }
+function replaceAllDlg() { findReplace(); }
+function insertBox(kind) {
+  const t = { info: ['#e8f0fe', '#2f6fec', 'Hinweis'], warn: ['#fff4e0', '#d98200', 'Achtung'], ok: ['#e6f6ea', '#2e9b4b', 'Erledigt'] }[kind];
+  insertHTML(`<blockquote style="background-color:${t[0]};border:1px solid ${t[1]};padding:10px 14px"><b>${t[2]}:</b> Text hier eintragen.</blockquote><p><br></p>`, 'Kasten');
+}
+async function insertSymbolsFormula() {
+  const v = await dialog({ title: 'Formel einfügen', body: '<div class="field"><label>Ausdruck</label><input class="inp" id="fx" value="E = m·c²"></div><p class="mute">Als formatierte Zeile eingefügt (Hoch-/Tiefstellung mit ^ und _ , z. B. x^2, a_1).</p>', actions: [{ label: 'Abbrechen', value: null }, { label: 'Einfügen', pri: true, value: d => $('#fx', d).value }] });
+  if (!v) return; const h = esc(v).replace(/\^(\w+|\([^)]*\))/g, (m, a) => `<sup>${a.replace(/[()]/g, '')}</sup>`).replace(/_(\w+|\([^)]*\))/g, (m, a) => `<sub>${a.replace(/[()]/g, '')}</sub>`);
+  insertHTML(`<p style="text-align:center"><i>${h}</i></p>`, 'Formel');
+}
+async function insertBookmark() { const v = await ask('Lesezeichen', 'Name', ''); if (!v) return; insertHTML(`<a data-toc="${esc(v)}" class="bm" title="Lesezeichen: ${esc(v)}">⚑</a>`, 'Lesezeichen'); }
+function columns(n) { ed.style.columnCount = n > 1 ? n : ''; ed.style.columnGap = n > 1 ? '28px' : ''; meta.cols = n; api.commit('Spalten'); }
+function selectAll() { ed.focus(); document.execCommand('selectAll'); }
+function copyPlain() { const t = getSelection().toString(); navigator.clipboard?.writeText(t).then(() => toast('Als Text kopiert')); }
+async function pasteText() { try { const t = await navigator.clipboard.readText(); ed.focus(); document.execCommand('insertText', false, t); api.commit('Einfügen'); refresh(); } catch { toast('Zugriff auf die Zwischenablage nicht erlaubt: Strg+Umschalt+V verwenden'); } }
+function docStats() { wordCount(); }
+function sortSel() { const bs = blocksInSel().filter(b => /^(P|LI)$/.test(b.tagName)); if (bs.length < 2) { const li = getSelection().anchorNode?.parentElement?.closest('ul,ol'); if (li) { const items = [...li.children].sort((a, b) => a.textContent.localeCompare(b.textContent, 'de')); items.forEach(i => li.appendChild(i)); api.commit('Sortieren'); return; } toast('Mehrere Absätze oder eine Liste markieren'); return; } const sorted = [...bs].sort((a, b) => a.textContent.localeCompare(b.textContent, 'de')); const anchor = bs[0].previousSibling; sorted.forEach((b, i) => { bs[0].parentNode.insertBefore(b, bs[bs.length - 1].nextSibling); }); api.commit('Sortieren'); }
+function showMarks() { document.body.classList.toggle('marks'); api.refreshRibbon(); }
+function toggleTOCUpdate() { try { refresh(); toast('Verzeichnis aktualisiert'); } catch {} }
+function removeEmpty() { let n = 0; [...ed.children].forEach(b => { if (b.tagName === 'P' && !b.textContent.trim() && !b.querySelector('img,table,hr')) { b.remove(); n++; } }); api.commit('Leere Absätze entfernt'); toast(`${n} leere Absätze entfernt`); }
+function numberHeadings() { let a = 0, b = 0, c = 0; ed.querySelectorAll('h1,h2,h3').forEach(h => { h.textContent = h.textContent.replace(/^\d+(\.\d+)*\.?\s+/, ''); if (h.tagName === 'H1') { a++; b = c = 0; h.textContent = `${a}. ${h.textContent}`; } else if (h.tagName === 'H2') { b++; c = 0; h.textContent = `${a}.${b} ${h.textContent}`; } else { c++; h.textContent = `${a}.${b}.${c} ${h.textContent}`; } }); api.commit('Überschriften nummeriert'); refresh(); }
+let painter = null;
+function grow(d) { const s = getSelection(); if (!s.rangeCount || s.isCollapsed) return toast('Erst Text markieren'); const el = s.anchorNode.nodeType === 3 ? s.anchorNode.parentElement : s.anchorNode; const cur = parseFloat(getComputedStyle(el).fontSize) || 16; selStyle('font-size', Math.max(6, Math.min(120, Math.round(cur + d))) + 'px'); }
+function copyFormat() { const st = ['bold', 'italic', 'underline', 'strikeThrough'].filter(q); painter = { st, color: getComputedStyle(getSelection().anchorNode.parentElement || ed).color }; toast('Format aufgenommen: jetzt Text markieren'); ed.addEventListener('mouseup', function once() { ed.removeEventListener('mouseup', once); if (!painter) return; const sel = getSelection(); if (sel.isCollapsed) { painter = null; return; } ['bold', 'italic', 'underline', 'strikeThrough'].forEach(c => { if (q(c) !== painter.st.includes(c)) document.execCommand(c); }); document.execCommand('foreColor', false, painter.color); painter = null; api.commit('Format übertragen'); refresh(); }); }
+function listStyle(v) { const li = getSelection().anchorNode?.parentElement?.closest('ul,ol'); if (!li) { toast('Cursor in eine Liste setzen'); return; } li.style.listStyleType = v; api.commit('Listenformat'); }
+function shadeBlocks(c) { blocksStyle('background-color', c); }
+function borderBlocks(on) { const bs = blocksInSel(); if (!bs.length) return toast('Cursor in einen Absatz setzen'); bs.forEach(b => { b.style.border = on ? '1px solid #888' : ''; b.style.padding = on ? '6px 10px' : ''; }); api.commit('Rahmen'); }
+function dirBlocks(d) { const bs = blocksInSel(); bs.forEach(b => { b.dir = d; }); api.commit('Textrichtung'); }
+function colBreak() { insertHTML('<p style="break-after:column"><br></p>', 'Spaltenumbruch'); }
+function lineNums() { ed.classList.toggle('lnum'); api.commit('Zeilennummern'); }
+function toggleRuler() { $('#sheet').classList.toggle('ruler'); api.refreshRibbon(); }
+function toggleDark() { $('#sheet').classList.toggle('darkpage'); api.refreshRibbon(); }
+function cmtStep(d) { const cs = $$('.cm', ed); if (!cs.length) return toast('Keine Kommentare'); const cur = cs.findIndex(c => c.classList.contains('cur')); cs.forEach(c => c.classList.remove('cur')); const n = cs[(cur + d + cs.length) % cs.length]; n.classList.add('cur'); n.scrollIntoView({ block: 'center' }); navTab = 'cm'; $$('[data-nt]').forEach(x => x.classList.toggle('on', x.dataset.nt === 'cm')); refresh(); }
+function cmtDeleteAll() { const cs = $$('.cm', ed); cs.forEach(c => c.replaceWith(...c.childNodes)); meta.comments = []; api.commit('Kommentare gelöscht'); refresh(); toast(`${cs.length} Kommentar(e) gelöscht`); }
+function chgStep(d) { const cs = $$('ins,del', ed); if (!cs.length) return toast('Keine Änderungen'); const i = cs.findIndex(c => c.classList.contains('cur')); cs.forEach(c => c.classList.remove('cur')); const n = cs[(i + d + cs.length) % cs.length]; n.classList.add('cur'); n.scrollIntoView({ block: 'center' }); }
+function markup(v) { document.body.dataset.markup = v; }
+async function addSource() {
+  const v = await dialog({ title: 'Quelle hinzufügen', body: '<div class="field"><label>Autor</label><input class="inp" id="qa"></div><div class="field"><label>Titel</label><input class="inp" id="qt"></div><div class="field"><label>Jahr</label><input class="inp" id="qj" style="width:80px"></div>', actions: [{ label: 'Abbrechen', value: null }, { label: 'Einfügen', pri: true, value: d => ({ a: $('#qa', d).value.trim(), t: $('#qt', d).value.trim(), j: $('#qj', d).value.trim() }) }] });
+  if (!v || !v.a) return; (meta.sources ||= []).push(v); insertHTML(`<span>(${esc(v.a)}${v.j ? ', ' + esc(v.j) : ''})</span>`, 'Zitat');
+}
+function biblio() { const src = (meta.sources || []).slice().sort((a, b) => a.a.localeCompare(b.a, 'de')); if (!src.length) return toast('Noch keine Quellen: erst „Zitat einfügen“'); insertHTML(`<h2>Literaturverzeichnis</h2><ul>${src.map(x => `<li>${esc(x.a)}${x.j ? ` (${esc(x.j)})` : ''}: ${esc(x.t)}</li>`).join('')}</ul>`, 'Literaturverzeichnis'); }
+function showFootnotes() { $('#fns').scrollIntoView({ block: 'center' }); }
+function delTOC() { $$('nav.toc', ed).forEach(n => { n.innerHTML = ''; n.remove(); }); api.commit('Verzeichnis entfernt'); refresh(); }
+const SZ = ['8', '9', '10', '11', '12', '14', '16', '18', '20', '24', '28', '36', '48', '72'].map(x => [x + 'px', x]);
+const docsRibbon = (api2, G, pick) => {
+  const style = pick('#style'), font = pick('#font'), color = pick('#color'), lh = pick('#lh');
+  return [
+  { id: 'Start', groups: [
+    { label: 'Zwischenablage', rows: 3, items: [M('copy', 'Einfügen', [{ label: 'Einfügen', kbd: 'Strg+V', run: pasteText }, { label: 'Als Text einfügen', run: pasteText }]), B('cut', 'Ausschneiden', () => { ed.focus(); document.execCommand('cut'); api.commit('Ausschneiden'); }, { s: 1 }), B('copy', 'Kopieren', () => { ed.focus(); document.execCommand('copy'); toast('Kopiert'); }, { s: 1 }), B('marker', 'Format übertragen', copyFormat, { s: 1 })] },
+    { label: 'Schriftart', rows: 2, items: [...font, S('Größe', [['', 'Größe'], ...SZ], () => '', v => v && selStyle('font-size', v), { w: 66 }), B('text', 'A+', () => grow(2), { s: 1, title: 'Schrift vergrößern' }), B('text', 'A−', () => grow(-2), { s: 1, title: 'Schrift verkleinern' }), B('eraser', 'Formatierung löschen', () => exec('removeFormat'), { s: 1 }),
+      B('bold', '', () => exec('bold'), { s: 1, title: 'Fett (Strg+B)', on: () => q('bold') }), B('italic', '', () => exec('italic'), { s: 1, title: 'Kursiv (Strg+I)', on: () => q('italic') }), B('under', '', () => exec('underline'), { s: 1, title: 'Unterstrichen (Strg+U)', on: () => q('underline') }), B('strike', '', () => exec('strikeThrough'), { s: 1, title: 'Durchgestrichen', on: () => q('strikeThrough') }), B('text', 'x₂', () => exec('subscript'), { s: 1, title: 'Tiefgestellt', on: () => q('subscript') }), B('text', 'x²', () => exec('superscript'), { s: 1, title: 'Hochgestellt', on: () => q('superscript') }),
+      M('text', 'Aa', [{ label: 'GROSSBUCHSTABEN', run: () => changeCase('up') }, { label: 'kleinbuchstaben', run: () => changeCase('low') }, { label: 'Satzanfang', run: () => changeCase('sent') }, { label: 'Jedes Wort Groß', run: () => changeCase('title') }, { label: 'gROSS/kLEIN umkehren', run: () => changeCase('toggle') }], { s: 1, title: 'Groß-/Kleinschreibung' }), CL('Markierung', () => '#fff3a3', v => exec('hiliteColor', v)), CL('Schriftfarbe', () => '#1a1a1a', v => exec('foreColor', v))] },
+    { label: 'Absatz', rows: 2, items: [B('list', '', () => exec('insertUnorderedList'), { s: 1, title: 'Aufzählung', on: () => q('insertUnorderedList') }), B('olist', '', () => exec('insertOrderedList'), { s: 1, title: 'Nummerierung', on: () => q('insertOrderedList') }), S('Listenformat', [['', 'Listenformat'], ['disc', '• Punkt'], ['circle', '○ Kreis'], ['square', '■ Quadrat'], ['decimal', '1. 2. 3.'], ['lower-alpha', 'a. b. c.'], ['upper-roman', 'I. II. III.']], () => '', v => v && listStyle(v), { w: 100 }), B('align', '', () => exec('outdent'), { s: 1, title: 'Einzug verkleinern' }), B('alignr', '', () => exec('indent'), { s: 1, title: 'Einzug vergrößern' }),
+      B('align', '', () => exec('justifyLeft'), { s: 1, title: 'Linksbündig' }), B('alignc', '', () => exec('justifyCenter'), { s: 1, title: 'Zentriert' }), B('alignr', '', () => exec('justifyRight'), { s: 1, title: 'Rechtsbündig' }), B('align', '', () => exec('justifyFull'), { s: 1, title: 'Blocksatz' }), ...lh, M('text', 'Abstand', [{ label: 'Vor: 0', run: () => blocksStyle('margin-top', '0px') }, { label: 'Vor: 12 pt', run: () => blocksStyle('margin-top', '12px') }, { label: 'Nach: 0', run: () => blocksStyle('margin-bottom', '0px') }, { label: 'Nach: 12 pt', run: () => blocksStyle('margin-bottom', '12px') }], { s: 1 }), CL('Schattierung', () => '#ffffff', shadeBlocks), M('rect', 'Rahmen', [{ label: 'Rahmen um Absatz', run: () => borderBlocks(true) }, { label: 'Rahmen entfernen', run: () => borderBlocks(false) }], { s: 1 }), M('text', 'Richtung', [{ label: 'Links nach rechts', run: () => dirBlocks('ltr') }, { label: 'Rechts nach links', run: () => dirBlocks('rtl') }], { s: 1 }), B('quote', 'Zitat', () => exec('formatBlock', 'blockquote'), { s: 1 })] },
+    { label: 'Formatvorlagen', rows: 3, items: [...style, S('Erste Zeile', [['', 'Erste Zeile'], ['0px', 'Kein Einzug'], ['24px', '24 px'], ['48px', '48 px']], () => '', v => v !== '' && blocksStyle('text-indent', v), { w: 100 }), S('Zeichenabstand', [['', 'Zeichenabstand'], ['-.5px', 'Eng'], ['0px', 'Normal'], ['1px', 'Weit'], ['2px', 'Sehr weit']], () => '', v => v !== '' && selStyle('letter-spacing', v), { w: 118 })] },
+    { label: 'Bearbeiten', rows: 3, items: [B('search', 'Suchen', findReplace, { s: 1, title: 'Suchen (Strg+H)' }), B('search', 'Ersetzen', findReplace, { s: 1 }), M('grid', 'Markieren', [{ label: 'Alles markieren', kbd: 'Strg+A', run: selectAll }, { label: 'Absatz markieren', run: () => { const b = blocksInSel()[0]; if (b) { const r = document.createRange(); r.selectNodeContents(b); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } } }], { s: 1 }), B('list', 'Sortieren', sortSel, { s: 1 })] },
+  ] },
+  { id: 'Einfügen', groups: [
+    { label: 'Seiten', items: [B('page', 'Seitenumbruch', pageBreak), M('page', 'Umbrüche', [{ label: 'Seitenumbruch', run: pageBreak }, { label: 'Spaltenumbruch', run: colBreak }, { label: 'Zeilenumbruch', run: () => exec('insertLineBreak') }, { label: 'Trennlinie', run: () => exec('insertHorizontalRule') }])] },
+    { label: 'Tabellen', items: [M('table', 'Tabelle', [{ label: 'Tabelle einfügen …', run: addTable }, '-', { label: '2 × 2', run: () => insertHTML(tbl(2, 2), 'Tabelle') }, { label: '3 × 3', run: () => insertHTML(tbl(3, 3), 'Tabelle') }, { label: '4 × 6', run: () => insertHTML(tbl(4, 6), 'Tabelle') }])] },
+    { label: 'Illustrationen', items: [B('image', 'Bilder', addImage), B('pen', 'Formel', insertSymbolsFormula)] },
+    { label: 'Links', items: [B('link', 'Link', addLink, { title: 'Link (Strg+K)' }), B('star', 'Textmarke', insertBookmark)] },
+    { label: 'Inhaltsverzeichnis', items: [B('list', 'Inhaltsverzeichnis', insertTOC), B('clock', 'Aktualisieren', toggleTOCUpdate, { s: 1 }), B('trash', 'Entfernen', delTOC, { s: 1 })] },
+    { label: 'Kommentare', items: [B('comment', 'Neuer Kommentar', addComment, { title: 'Kommentar (Strg+Alt+M)' })] },
+    { label: 'Kopf- und Fußzeile', items: [B('page', 'Kopfzeile', () => $('#hdr').focus()), B('page', 'Fußzeile', () => $('#ftr').focus()), M('info', 'Seitenzahlen', [{ label: 'Seitenzahl in Fußzeile', run: () => { $('#ftr').innerText = ($('#ftr').innerText.replace(/ · Seite \{n\}$/, '') + ' · Seite {n}').trim(); meta.footer = $('#ftr').innerText; api.commit('Seitenzahl'); } }, { label: 'Seitenzahl entfernen', run: () => { $('#ftr').innerText = $('#ftr').innerText.replace(/ · Seite \{n\}$/, ''); meta.footer = $('#ftr').innerText; api.commit('Seitenzahl'); } }])] },
+    { label: 'Symbole', items: [B('sparkle', 'Symbol', specialChars), M('clock', 'Datum und Zeit', [{ label: 'Datum (kurz)', run: () => exec('insertText', new Date().toLocaleDateString('de-DE')) }, { label: 'Datum (lang)', run: () => exec('insertText', new Date().toLocaleDateString('de-DE', { dateStyle: 'full' })) }, { label: 'Uhrzeit', run: () => exec('insertText', new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })) }, { label: 'Datum und Uhrzeit', run: () => exec('insertText', new Date().toLocaleString('de-DE')) }])] },
+    { label: 'Bausteine', items: [M('comment', 'Kasten', [{ label: 'Hinweis (blau)', run: () => insertBox('info') }, { label: 'Achtung (orange)', run: () => insertBox('warn') }, { label: 'Erledigt (grün)', run: () => insertBox('ok') }]), B('code', 'Codeblock', () => exec('formatBlock', 'pre'))] },
+  ] },
+  { id: 'Layout', groups: [
+    { label: 'Seite einrichten', items: [M('page', 'Seitenränder', [{ label: 'Schmal (10 mm)', run: () => pageSet({ margin: 10 }) }, { label: 'Mittel (20 mm)', run: () => pageSet({ margin: 20 }) }, { label: 'Normal (25 mm)', run: () => pageSet({ margin: 25 }) }, { label: 'Breit (35 mm)', run: () => pageSet({ margin: 35 }) }, '-', { label: 'Benutzerdefiniert …', run: pageSetup }]), M('page', 'Ausrichtung', [{ label: 'Hochformat', run: () => pageSet({ orient: 'p' }) }, { label: 'Querformat', run: () => pageSet({ orient: 'l' }) }]), M('page', 'Format', [{ label: 'A4', run: () => pageSet({ size: 'A4' }) }, { label: 'A5', run: () => pageSet({ size: 'A5' }) }, { label: 'US Letter', run: () => pageSet({ size: 'Letter' }) }]), M('table', 'Spalten', [{ label: 'Eine', run: () => columns(1) }, { label: 'Zwei', run: () => columns(2) }, { label: 'Drei', run: () => columns(3) }]), M('page', 'Umbrüche', [{ label: 'Seitenumbruch', run: pageBreak }, { label: 'Spaltenumbruch', run: colBreak }]), B('list', 'Zeilennummern', lineNums, { on: () => ed.classList.contains('lnum') })] },
+    { label: 'Absatz', rows: 2, items: [NUM('Links (mm)', () => 0, v => blocksStyle('margin-left', v + 'mm'), 0, 100, 5, { w: 58 }), NUM('Rechts (mm)', () => 0, v => blocksStyle('margin-right', v + 'mm'), 0, 100, 5, { w: 58 }), NUM('Davor (pt)', () => 0, v => blocksStyle('margin-top', v + 'px'), 0, 96, 3, { w: 58 }), NUM('Danach (pt)', () => 8, v => blocksStyle('margin-bottom', v + 'px'), 0, 96, 3, { w: 58 })] },
+    { label: 'Seitenhintergrund', items: [CL('Seitenfarbe', () => '#ffffff', v => { $('#sheet').style.background = v; meta.bg = v; api.commit('Seitenfarbe'); }), B('text', 'Wasserzeichen', async () => { const t = await ask('Wasserzeichen', 'Text (leer = entfernen)', meta.wm || ''); if (t == null) return; meta.wm = t; $('#sheet').dataset.wm = t; api.commit('Wasserzeichen'); }), B('text', 'Silbentrennung', () => { ed.style.hyphens = ed.style.hyphens === 'auto' ? '' : 'auto'; ed.lang = 'de'; api.commit('Silbentrennung'); }, { on: () => ed.style.hyphens === 'auto' })] },
+  ] },
+  { id: 'Verweise', groups: [
+    { label: 'Inhaltsverzeichnis', rows: 3, items: [B('list', 'Inhaltsverzeichnis einfügen', insertTOC), B('clock', 'Verzeichnis aktualisieren', toggleTOCUpdate, { s: 1 }), B('trash', 'Verzeichnis entfernen', delTOC, { s: 1 }), B('list', 'Überschriften nummerieren', numberHeadings, { s: 1 })] },
+    { label: 'Fußnoten', rows: 3, items: [B('comment', 'Fußnote einfügen', addFootnote, { title: 'Fußnote (Alt+Strg+F)' }), B('eye', 'Fußnoten anzeigen', showFootnotes, { s: 1 })] },
+    { label: 'Zitate und Literaturverzeichnis', items: [B('quote', 'Zitat einfügen', addSource), B('list', 'Literaturverzeichnis', biblio)] },
+    { label: 'Textmarken', items: [B('star', 'Textmarke', insertBookmark)] },
+  ] },
+  { id: 'Überprüfen', groups: [
+    { label: 'Dokumentprüfung', items: [B('text', 'Rechtschreibung', () => { ed.spellcheck = !ed.spellcheck; toast(ed.spellcheck ? 'Rechtschreibprüfung an' : 'Rechtschreibprüfung aus'); }, { on: () => ed.spellcheck }), B('info', 'Wörter zählen', wordCount, { title: 'Wortanzahl (Strg+Umschalt+G)' }), S('Sprache', [['de', 'Deutsch'], ['en', 'Englisch'], ['fr', 'Französisch'], ['es', 'Spanisch'], ['it', 'Italienisch']], () => ed.lang || 'de', v => { ed.lang = v; ed.spellcheck = true; api.commit('Sprache'); }, { w: 100 })] },
+    { label: 'Barrierefreiheit', items: [B('eye', 'Barrierefreiheit prüfen', a11yCheck)] },
+    { label: 'Kommentare', rows: 3, items: [B('comment', 'Neuer Kommentar', addComment), B('back', 'Zurück', () => cmtStep(-1), { s: 1 }), B('front', 'Weiter', () => cmtStep(1), { s: 1 }), B('trash', 'Alle löschen', cmtDeleteAll, { s: 1 })] },
+    { label: 'Verfolgen', items: [B('check', 'Änderungen verfolgen', toggleTrack, { on: () => !!meta.track, title: 'Änderungen nachverfolgen (Strg+Umschalt+E)' }), S('Markup', [['all', 'Markup: alle'], ['none', 'Markup: keins'], ['orig', 'Original']], () => document.body.dataset.markup || 'all', markup, { w: 118 })] },
+    { label: 'Änderungen', rows: 3, items: [B('check', 'Alle annehmen', () => resolveAll(true), { s: 1 }), B('x', 'Alle ablehnen', () => resolveAll(false), { s: 1 }), B('back', 'Vorherige', () => chgStep(-1), { s: 1 }), B('front', 'Nächste', () => chgStep(1), { s: 1 })] },
+    { label: 'Bearbeiten', items: [B('search', 'Suchen', findReplace), B('trash', 'Leere Absätze löschen', removeEmpty)] },
+  ] },
+  { id: 'Ansicht', groups: [
+    { label: 'Dokumentansichten', items: [B('page', 'Seiten', () => document.body.classList.remove('readmode', 'focusmode'), { on: () => !document.body.classList.contains('readmode') && !document.body.classList.contains('focusmode') }), B('eye', 'Leseansicht', () => { document.body.classList.remove('focusmode'); document.body.classList.toggle('readmode'); }, { on: () => document.body.classList.contains('readmode') }), B('eye', 'Fokus', () => { document.body.classList.remove('readmode'); document.body.classList.toggle('focusmode'); }, { on: () => document.body.classList.contains('focusmode') })] },
+    { label: 'Zoom', items: [B('zoomin', 'Zoomen', () => setZoom(Math.min(3, (meta.zoom || 1) + .1))), S('Zoom', [['.5', '50 %'], ['.75', '75 %'], ['1', '100 %'], ['1.25', '125 %'], ['1.5', '150 %'], ['2', '200 %']], () => String(meta.zoom || 1), v => setZoom(+v), { w: 84 }), B('zoomout', 'Verkleinern', () => setZoom(Math.max(.4, (meta.zoom || 1) - .1)), { s: 1 })] },
+    { label: 'Anzeigen', items: [B('ruler', 'Lineal', toggleRuler, { on: () => $('#sheet')?.classList.contains('ruler') }), B('list', 'Navigation', () => $('#nav').classList.toggle('hide'), { on: () => !$('#nav').classList.contains('hide') }), B('page', 'Kopf- und Fußzeile', () => { $('#hdr').focus(); }), B('comment', 'Fußnoten', showFootnotes), B('eye', 'Formatierungszeichen', showMarks, { on: () => document.body.classList.contains('marks') })] },
+    { label: 'Dunkler Modus', items: [B('sun', 'Dunkle Seite', toggleDark, { on: () => $('#sheet')?.classList.contains('darkpage') })] },
+  ] },
+  ];
+};
+const tbl = (c, r) => `<table><tbody>${Array.from({ length: r }, (_, i) => `<tr>${Array.from({ length: c }, () => i ? '<td><br></td>' : '<th><br></th>').join('')}</tr>`).join('')}</tbody></table><p><br></p>`;
+
 createApp({
-  id: 'opendocs', name: 'OpenDocs', icon: '../../shared/icons/OpenDocs.svg', accent: '#2f6fec', sampleName: 'Projektnotiz Lagerumzug',
+  id: 'opendocs', ribbon: docsRibbon, name: 'OpenDocs', icon: '../../shared/icons/OpenDocs.svg', accent: '#2f6fec', sampleName: 'Projektnotiz Lagerumzug',
   tagline: 'Texte schreiben, gliedern und als DOCX, ODT oder PDF weitergeben.',
   empty: () => ({ html: '<h1><br></h1><p><br></p>', font: '' }), sample: () => ({ html: SAMPLE, font: '', meta: { header: 'Lager GmbH · Projektnotiz', footer: 'Vertraulich · Stand 19.12.2026', page: { size: 'A4', orient: 'p', margin: 25 }, comments: [{ id: 'c1', text: 'Bitte noch die Ansprechpartner ergänzen.', author: 'Lea', date: Date.now(), replies: [] }], track: false, zoom: 1 } }),
   mount, load(d) { ed.innerHTML = keepRich(d.html); ed.style.fontFamily = d.font || ''; $('#font').value = d.font || ''; meta = { header: '', footer: '', page: { size: 'A4', orient: 'p', margin: 25 }, comments: [], track: false, zoom: 1, ...(d.meta || {}) }; applyPage(); refresh(); }, get: () => ({ html: ed.innerHTML, font: ed.style.fontFamily.replace(/"/g, ''), meta }),
