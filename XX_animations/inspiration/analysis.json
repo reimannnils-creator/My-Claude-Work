@@ -1,0 +1,1697 @@
+{
+ "0TJPGaU8QO0": {
+  "dur": 24.8,
+  "lang": "en",
+  "speech_sec": 22.2,
+  "tempo": 129.19921875,
+  "topchroma": "E",
+  "shazam": null,
+  "loud_db": -15.699999809265137,
+  "tr": [
+   {
+    "t0": 0.0,
+    "t1": 5.6,
+    "text": "Imagine you have a rope. It's just long enough to wrap tightly around the entire Earth.",
+    "rms_db": -15.300000190734863,
+    "pitch_hz": 240,
+    "pitch_range": 157,
+    "wps": 2.8
+   },
+   {
+    "t0": 6.0,
+    "t1": 9.8,
+    "text": "There's no gap anywhere. Now make the rope one meter longer.",
+    "rms_db": -14.600000381469727,
+    "pitch_hz": 213,
+    "pitch_range": 190,
+    "wps": 2.9
+   },
+   {
+    "t0": 10.1,
+    "t1": 12.4,
+    "text": "Pick any point on it. Lift it straight up.",
+    "rms_db": -16.700000762939453,
+    "pitch_hz": 186,
+    "pitch_range": 127,
+    "wps": 3.9
+   },
+   {
+    "t0": 12.8,
+    "t1": 15.9,
+    "text": "You might think there's no way you could lift it more than one meter,",
+    "rms_db": -14.800000190734863,
+    "pitch_hz": 172,
+    "pitch_range": 135,
+    "wps": 4.4
+   },
+   {
+    "t0": 16.3,
+    "t1": 22.2,
+    "text": "but you can actually lift that point as high as 121.5 meters off the ground.",
+    "rms_db": -15.800000190734863,
+    "pitch_hz": 203,
+    "pitch_range": 134,
+    "wps": 2.7
+   },
+   {
+    "t0": 22.5,
+    "t1": 24.0,
+    "text": "That's completely wild.",
+    "rms_db": -15.300000190734863,
+    "pitch_hz": 244,
+    "pitch_range": 105,
+    "wps": 2.0
+   }
+  ]
+ },
+ "3RIw4bzBB3A": {
+  "dur": 9.0,
+  "lang": "en",
+  "speech_sec": 0,
+  "tempo": 135.99917763157896,
+  "topchroma": "E",
+  "shazam": {
+   "title": "Call It What You Like",
+   "artist": "Robbie Doherty"
+  },
+  "loud_db": -15.800000190734863,
+  "tr": []
+ },
+ "8qFMvTDkodA": {
+  "dur": 28.0,
+  "lang": "en",
+  "speech_sec": 24.4,
+  "tempo": 161.4990234375,
+  "topchroma": "A#",
+  "shazam": null,
+  "loud_db": -15.899999618530273,
+  "tr": [
+   {
+    "t0": 0.0,
+    "t1": 1.8,
+    "text": "What happens if we pour in some syrup?",
+    "rms_db": -15.399999618530273,
+    "pitch_hz": 261,
+    "pitch_range": 167,
+    "wps": 4.4
+   },
+   {
+    "t0": 2.1,
+    "t1": 6.0,
+    "text": "Obviously, the grape, the bottle cap, and the foam all float up,",
+    "rms_db": -15.600000381469727,
+    "pitch_hz": 230,
+    "pitch_range": 105,
+    "wps": 3.0
+   },
+   {
+    "t0": 6.2,
+    "t1": 7.7,
+    "text": "but the iron ball stays put.",
+    "rms_db": -16.600000381469727,
+    "pitch_hz": 162,
+    "pitch_range": 178,
+    "wps": 4.0
+   },
+   {
+    "t0": 8.0,
+    "t1": 9.0,
+    "text": "What if we add some water?",
+    "rms_db": -13.0,
+    "pitch_hz": 322,
+    "pitch_range": 176,
+    "wps": 6.1
+   },
+   {
+    "t0": 9.3,
+    "t1": 11.3,
+    "text": "The bottle cap and the foam rise again,",
+    "rms_db": -15.0,
+    "pitch_hz": 178,
+    "pitch_range": 140,
+    "wps": 4.0
+   },
+   {
+    "t0": 11.6,
+    "t1": 14.2,
+    "text": "but the grape stays right at the bottom of the water layer.",
+    "rms_db": -16.5,
+    "pitch_hz": 172,
+    "pitch_range": 163,
+    "wps": 4.6
+   },
+   {
+    "t0": 14.5,
+    "t1": 15.9,
+    "text": "What if we pour in some cooking oil?",
+    "rms_db": -13.800000190734863,
+    "pitch_hz": 304,
+    "pitch_range": 172,
+    "wps": 5.5
+   },
+   {
+    "t0": 16.2,
+    "t1": 17.8,
+    "text": "The foam floats up once again,",
+    "rms_db": -14.800000190734863,
+    "pitch_hz": 236,
+    "pitch_range": 182,
+    "wps": 3.7
+   },
+   {
+    "t0": 18.1,
+    "t1": 20.7,
+    "text": "but the bottle cap stays at the bottom of the oil layer.",
+    "rms_db": -16.0,
+    "pitch_hz": 179,
+    "pitch_range": 99,
+    "wps": 4.5
+   },
+   {
+    "t0": 20.9,
+    "t1": 21.6,
+    "text": "Pretty cool, huh?",
+    "rms_db": -11.600000381469727,
+    "pitch_hz": 391,
+    "pitch_range": 64,
+    "wps": 4.2
+   },
+   {
+    "t0": 22.0,
+    "t1": 25.2,
+    "text": "That's because objects sink in liquids less dense than they are,",
+    "rms_db": -16.399999618530273,
+    "pitch_hz": 197,
+    "pitch_range": 257,
+    "wps": 3.4
+   },
+   {
+    "t0": 25.5,
+    "t1": 27.6,
+    "text": "and float in liquids denser than they are.",
+    "rms_db": -17.200000762939453,
+    "pitch_hz": 154,
+    "pitch_range": 197,
+    "wps": 3.7
+   }
+  ]
+ },
+ "Axin633PYq4": {
+  "dur": 30.7,
+  "lang": "en",
+  "speech_sec": 27.9,
+  "tempo": 107.666015625,
+  "topchroma": "A#",
+  "shazam": null,
+  "loud_db": -15.600000381469727,
+  "tr": [
+   {
+    "t0": 0.0,
+    "t1": 3.9,
+    "text": "No matter how you wrap a chocolate ball, you'll always end up with wrinkles!",
+    "rms_db": -13.899999618530273,
+    "pitch_hz": 267,
+    "pitch_range": 326,
+    "wps": 3.6
+   },
+   {
+    "t0": 4.4,
+    "t1": 7.7,
+    "text": "So is there a perfect shape that solves this problem?",
+    "rms_db": -18.0,
+    "pitch_hz": 91,
+    "pitch_range": 244,
+    "wps": 3.0
+   },
+   {
+    "t0": 7.9,
+    "t1": 8.6,
+    "text": "Of course!",
+    "rms_db": -13.699999809265137,
+    "pitch_hz": 420,
+    "pitch_range": 105,
+    "wps": 3.0
+   },
+   {
+    "t0": 9.0,
+    "t1": 13.1,
+    "text": "Just take two identical disks and fit them together at right angles,",
+    "rms_db": -16.700000762939453,
+    "pitch_hz": 97,
+    "pitch_range": 303,
+    "wps": 2.9
+   },
+   {
+    "t0": 13.3,
+    "t1": 16.4,
+    "text": "so the edge of each passes through the center of the other.",
+    "rms_db": -16.899999618530273,
+    "pitch_hz": 93,
+    "pitch_range": 9,
+    "wps": 3.9
+   },
+   {
+    "t0": 16.6,
+    "t1": 19.5,
+    "text": "Then stretch a thin film tightly around them.",
+    "rms_db": -15.0,
+    "pitch_hz": 83,
+    "pitch_range": 18,
+    "wps": 2.7
+   },
+   {
+    "t0": 19.8,
+    "t1": 22.3,
+    "text": "Finally, use this shape to make a mold.",
+    "rms_db": -14.199999809265137,
+    "pitch_hz": 385,
+    "pitch_range": 159,
+    "wps": 3.2
+   },
+   {
+    "t0": 22.6,
+    "t1": 26.6,
+    "text": "Now the wrapper fits our chocolate perfectly, with no wrinkles at all!",
+    "rms_db": -14.600000381469727,
+    "pitch_hz": 292,
+    "pitch_range": 184,
+    "wps": 3.0
+   },
+   {
+    "t0": 26.6,
+    "t1": 30.0,
+    "text": "And yeah, we just invented a chocolate with a brand new shape!",
+    "rms_db": -14.899999618530273,
+    "pitch_hz": 275,
+    "pitch_range": 189,
+    "wps": 3.6
+   }
+  ]
+ },
+ "D4dW6OLGtgs": {
+  "dur": 10.3,
+  "lang": "en",
+  "speech_sec": 0,
+  "tempo": 161.4990234375,
+  "topchroma": "A#",
+  "shazam": {
+   "title": "You're Beautiful, But It's A Groan Tube Cover (Best Part)",
+   "artist": "ALSTER"
+  },
+  "loud_db": -17.0,
+  "tr": []
+ },
+ "LEI09ifaUW4": {
+  "dur": 36.8,
+  "lang": "en",
+  "speech_sec": 32.9,
+  "tempo": 123.046875,
+  "topchroma": "D",
+  "shazam": {
+   "title": "Coast Waves",
+   "artist": "Izo FrmDaWick"
+  },
+  "loud_db": -17.0,
+  "tr": [
+   {
+    "t0": 0.0,
+    "t1": 2.6,
+    "text": "We all know that 6 plus 6 equals 12.",
+    "rms_db": -17.0,
+    "pitch_hz": 277,
+    "pitch_range": 181,
+    "wps": 3.5
+   },
+   {
+    "t0": 2.9,
+    "t1": 7.0,
+    "text": "So two 6-inch pizzas should equal one 12-inch pizza, right?",
+    "rms_db": -17.600000381469727,
+    "pitch_hz": 224,
+    "pitch_range": 159,
+    "wps": 2.9
+   },
+   {
+    "t0": 7.4,
+    "t1": 10.5,
+    "text": "Now imagine the 12-inch pizza you ordered is sold out.",
+    "rms_db": -17.700000762939453,
+    "pitch_hz": 241,
+    "pitch_range": 200,
+    "wps": 3.6
+   },
+   {
+    "t0": 10.7,
+    "t1": 13.3,
+    "text": "So they offer you two 6-inch pizzas instead.",
+    "rms_db": -16.899999618530273,
+    "pitch_hz": 226,
+    "pitch_range": 179,
+    "wps": 3.5
+   },
+   {
+    "t0": 13.6,
+    "t1": 16.7,
+    "text": "And to make up for it, they throw in a third one for free.",
+    "rms_db": -15.100000381469727,
+    "pitch_hz": 298,
+    "pitch_range": 239,
+    "wps": 4.5
+   },
+   {
+    "t0": 17.1,
+    "t1": 18.4,
+    "text": "Sounds like a great deal.",
+    "rms_db": -15.800000190734863,
+    "pitch_hz": 305,
+    "pitch_range": 177,
+    "wps": 3.8
+   },
+   {
+    "t0": 18.8,
+    "t1": 22.2,
+    "text": "Wait, what if we rearrange these three 6-inch pizzas",
+    "rms_db": -17.600000381469727,
+    "pitch_hz": 220,
+    "pitch_range": 228,
+    "wps": 3.0
+   },
+   {
+    "t0": 22.2,
+    "t1": 25.3,
+    "text": "into a rectangle and the 12-inch pizza into another?",
+    "rms_db": -17.399999618530273,
+    "pitch_hz": 218,
+    "pitch_range": 295,
+    "wps": 3.2
+   },
+   {
+    "t0": 25.6,
+    "t1": 27.7,
+    "text": "It turns out one 12-inch pizza",
+    "rms_db": -16.200000762939453,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 3.4
+   },
+   {
+    "t0": 27.7,
+    "t1": 30.4,
+    "text": "is actually equal to four 6-inch pizzas.",
+    "rms_db": -18.200000762939453,
+    "pitch_hz": 314,
+    "pitch_range": 100,
+    "wps": 2.9
+   },
+   {
+    "t0": 30.9,
+    "t1": 32.8,
+    "text": "So even with that free pizza,",
+    "rms_db": -15.300000190734863,
+    "pitch_hz": 263,
+    "pitch_range": 198,
+    "wps": 3.1
+   },
+   {
+    "t0": 33.2,
+    "t1": 36.1,
+    "text": "you're still getting 25% less pizza.",
+    "rms_db": -16.0,
+    "pitch_hz": 345,
+    "pitch_range": 156,
+    "wps": 2.4
+   }
+  ]
+ },
+ "ViL06kxKAc4": {
+  "dur": 24.5,
+  "lang": "en",
+  "speech_sec": 18.7,
+  "tempo": 172.265625,
+  "topchroma": "G",
+  "shazam": null,
+  "loud_db": -18.5,
+  "tr": [
+   {
+    "t0": 0.0,
+    "t1": 1.9,
+    "text": "It's not letting me make a stone pickaxe.",
+    "rms_db": -19.799999237060547,
+    "pitch_hz": 155,
+    "pitch_range": 121,
+    "wps": 4.3
+   },
+   {
+    "t0": 1.9,
+    "t1": 3.7,
+    "text": "Uh, oh, you can't use stone.",
+    "rms_db": -19.799999237060547,
+    "pitch_hz": 97,
+    "pitch_range": 2,
+    "wps": 3.3
+   },
+   {
+    "t0": 4.4,
+    "t1": 5.8,
+    "text": "It's a stone pickaxe.",
+    "rms_db": -17.700000762939453,
+    "pitch_hz": 129,
+    "pitch_range": 33,
+    "wps": 3.0
+   },
+   {
+    "t0": 5.8,
+    "t1": 7.4,
+    "text": "Well, how do you have stone before cobblestone?",
+    "rms_db": -18.799999237060547,
+    "pitch_hz": 173,
+    "pitch_range": 80,
+    "wps": 4.9
+   },
+   {
+    "t0": 7.7,
+    "t1": 8.3,
+    "text": "What is cobble?",
+    "rms_db": -17.200000762939453,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 4.4
+   },
+   {
+    "t0": 8.6,
+    "t1": 9.6,
+    "text": "Oh, I found some cobblestone.",
+    "rms_db": -17.799999237060547,
+    "pitch_hz": 92,
+    "pitch_range": 19,
+    "wps": 5.0
+   },
+   {
+    "t0": 10.2,
+    "t1": 11.8,
+    "text": "Nope, that's mossy cobblestone.",
+    "rms_db": -19.100000381469727,
+    "pitch_hz": 113,
+    "pitch_range": 46,
+    "wps": 2.6
+   },
+   {
+    "t0": 11.9,
+    "t1": 13.6,
+    "text": "Well, I can't make a mossy stone pickaxe.",
+    "rms_db": -17.600000381469727,
+    "pitch_hz": 175,
+    "pitch_range": 55,
+    "wps": 4.7
+   },
+   {
+    "t0": 13.7,
+    "t1": 14.3,
+    "text": "What's wrong with that?",
+    "rms_db": -19.299999237060547,
+    "pitch_hz": 198,
+    "pitch_range": 22,
+    "wps": 6.7
+   },
+   {
+    "t0": 14.4,
+    "t1": 15.2,
+    "text": "Do you have any deep slate?",
+    "rms_db": -19.899999618530273,
+    "pitch_hz": 121,
+    "pitch_range": 80,
+    "wps": 7.9
+   },
+   {
+    "t0": 15.6,
+    "t1": 16.5,
+    "text": "What the heck is deep slate?",
+    "rms_db": -19.100000381469727,
+    "pitch_hz": 295,
+    "pitch_range": 112,
+    "wps": 6.7
+   },
+   {
+    "t0": 16.6,
+    "t1": 17.7,
+    "text": "Have you ever played this game?",
+    "rms_db": -15.0,
+    "pitch_hz": 270,
+    "pitch_range": 6,
+    "wps": 5.7
+   },
+   {
+    "t0": 17.8,
+    "t1": 18.0,
+    "text": "Whatever.",
+    "rms_db": -12.100000381469727,
+    "pitch_hz": 209,
+    "pitch_range": 21,
+    "wps": 5.0
+   },
+   {
+    "t0": 18.2,
+    "t1": 19.2,
+    "text": "Do you have any cobblestone?",
+    "rms_db": -15.899999618530273,
+    "pitch_hz": 209,
+    "pitch_range": 97,
+    "wps": 5.1
+   },
+   {
+    "t0": 19.4,
+    "t1": 20.8,
+    "text": "Do I have any cobblestone?",
+    "rms_db": -18.0,
+    "pitch_hz": 106,
+    "pitch_range": 26,
+    "wps": 3.6
+   },
+   {
+    "t0": 22.1,
+    "t1": 22.5,
+    "text": "Hello?",
+    "rms_db": -30.799999237060547,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 2.8
+   },
+   {
+    "t0": 22.9,
+    "t1": 23.2,
+    "text": "Oh.",
+    "rms_db": -15.399999618530273,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 4.2
+   },
+   {
+    "t0": 23.9,
+    "t1": 24.3,
+    "text": "Ah!",
+    "rms_db": -13.100000381469727,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 2.8
+   }
+  ]
+ },
+ "WJbndlvdIRM": {
+  "dur": 32.1,
+  "lang": "en",
+  "speech_sec": 28.7,
+  "tempo": 117.45383522727273,
+  "topchroma": "D#",
+  "shazam": null,
+  "loud_db": -16.5,
+  "tr": [
+   {
+    "t0": 0.0,
+    "t1": 2.0,
+    "text": "Animating your Minecraft ideas.",
+    "rms_db": -19.700000762939453,
+    "pitch_hz": 165,
+    "pitch_range": 66,
+    "wps": 2.0
+   },
+   {
+    "t0": 2.4,
+    "t1": 4.0,
+    "text": "Bees should place flowers on your head.",
+    "rms_db": -17.700000762939453,
+    "pitch_hz": 98,
+    "pitch_range": 23,
+    "wps": 4.5
+   },
+   {
+    "t0": 4.1,
+    "t1": 6.0,
+    "text": "Holding an emerald makes villagers follow you.",
+    "rms_db": -16.5,
+    "pitch_hz": 88,
+    "pitch_range": 14,
+    "wps": 3.8
+   },
+   {
+    "t0": 6.1,
+    "t1": 8.1,
+    "text": "Toast and wild berry jam!",
+    "rms_db": -12.600000381469727,
+    "pitch_hz": 316,
+    "pitch_range": 174,
+    "wps": 2.6
+   },
+   {
+    "t0": 8.4,
+    "t1": 10.0,
+    "text": "Being able to place banners on ceilings.",
+    "rms_db": -16.299999237060547,
+    "pitch_hz": 176,
+    "pitch_range": 115,
+    "wps": 4.2
+   },
+   {
+    "t0": 10.2,
+    "t1": 11.7,
+    "text": "Putting a spear in a dispenser",
+    "rms_db": -14.899999618530273,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 3.8
+   },
+   {
+    "t0": 11.7,
+    "t1": 13.8,
+    "text": "makes a spike trap thing that pokes out at you.",
+    "rms_db": -15.699999809265137,
+    "pitch_hz": 99,
+    "pitch_range": 35,
+    "wps": 4.9
+   },
+   {
+    "t0": 13.9,
+    "t1": 16.0,
+    "text": "Having villagers repair iron golems themselves.",
+    "rms_db": -15.800000190734863,
+    "pitch_hz": 137,
+    "pitch_range": 37,
+    "wps": 2.9
+   },
+   {
+    "t0": 16.3,
+    "t1": 18.1,
+    "text": "Can you please do milk armor?",
+    "rms_db": -16.0,
+    "pitch_hz": 211,
+    "pitch_range": 112,
+    "wps": 3.4
+   },
+   {
+    "t0": 18.3,
+    "t1": 18.9,
+    "text": "How, you know what?",
+    "rms_db": -17.899999618530273,
+    "pitch_hz": 267,
+    "pitch_range": 83,
+    "wps": 5.9
+   },
+   {
+    "t0": 19.1,
+    "t1": 22.2,
+    "text": "How about do a machine that burns milk armor?",
+    "rms_db": -13.399999618530273,
+    "pitch_hz": 77,
+    "pitch_range": 16,
+    "wps": 2.9
+   },
+   {
+    "t0": 22.4,
+    "t1": 25.4,
+    "text": "And lastly, what is your Minecraft idea?",
+    "rms_db": -17.600000381469727,
+    "pitch_hz": 80,
+    "pitch_range": 47,
+    "wps": 2.3
+   },
+   {
+    "t0": 25.9,
+    "t1": 27.9,
+    "text": "I don't, it's supposed to be your idea.",
+    "rms_db": -18.5,
+    "pitch_hz": 125,
+    "pitch_range": 37,
+    "wps": 4.0
+   },
+   {
+    "t0": 27.9,
+    "t1": 29.9,
+    "text": "I don't have any ideas!",
+    "rms_db": -19.299999237060547,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 2.5
+   },
+   {
+    "t0": 30.5,
+    "t1": 31.9,
+    "text": "Why don't I have any ideas?",
+    "rms_db": -24.5,
+    "pitch_hz": 297,
+    "pitch_range": 125,
+    "wps": 4.3
+   }
+  ]
+ },
+ "XnkDZ93O9c0": {
+  "dur": 20.9,
+  "lang": "en",
+  "speech_sec": 0,
+  "tempo": 60.09265988372093,
+  "topchroma": "E",
+  "shazam": {
+   "title": "No Time for Caution",
+   "artist": "Hans Zimmer"
+  },
+  "loud_db": -19.799999237060547,
+  "tr": []
+ },
+ "Y85K_v2bCq4": {
+  "dur": 16.3,
+  "lang": "en",
+  "speech_sec": 14.0,
+  "tempo": 107.666015625,
+  "topchroma": "A",
+  "shazam": null,
+  "loud_db": -17.399999618530273,
+  "tr": [
+   {
+    "t0": 1.1,
+    "t1": 5.6,
+    "text": "Yeah, I'm not getting that. Not even starting that one. Okay. Why are you just hiding in the leaves?",
+    "rms_db": -18.700000762939453,
+    "pitch_hz": 110,
+    "pitch_range": 143,
+    "wps": 4.2
+   },
+   {
+    "t0": 5.7,
+    "t1": 6.7,
+    "text": "Oh, my little staircase.",
+    "rms_db": -26.100000381469727,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 4.2
+   },
+   {
+    "t0": 7.1,
+    "t1": 7.7,
+    "text": "You're stupid.",
+    "rms_db": -25.799999237060547,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 3.2
+   },
+   {
+    "t0": 8.1,
+    "t1": 11.5,
+    "text": "These are just too pretty to chop down. That's the ugliest thing I've ever seen.",
+    "rms_db": -18.100000381469727,
+    "pitch_hz": 115,
+    "pitch_range": 70,
+    "wps": 4.5
+   },
+   {
+    "t0": 11.6,
+    "t1": 13.9,
+    "text": "No, are you trying to get away from me? Get away from me!",
+    "rms_db": -13.100000381469727,
+    "pitch_hz": 385,
+    "pitch_range": 129,
+    "wps": 5.7
+   },
+   {
+    "t0": 14.0,
+    "t1": 16.2,
+    "text": "This has got to be the most relaxing day, guys.",
+    "rms_db": -15.800000190734863,
+    "pitch_hz": 126,
+    "pitch_range": 48,
+    "wps": 4.5
+   }
+  ]
+ },
+ "YNmNtWJgPx8": {
+  "dur": 28.7,
+  "lang": "en",
+  "speech_sec": 24.8,
+  "tempo": 151.99908088235293,
+  "topchroma": "D#",
+  "shazam": null,
+  "loud_db": -18.600000381469727,
+  "tr": [
+   {
+    "t0": 0.0,
+    "t1": 1.9,
+    "text": "animating your Minecraft ideas.",
+    "rms_db": -21.100000381469727,
+    "pitch_hz": 167,
+    "pitch_range": 65,
+    "wps": 2.1
+   },
+   {
+    "t0": 2.2,
+    "t1": 5.0,
+    "text": "A sift sifter that sifts out sift items.",
+    "rms_db": -18.200000762939453,
+    "pitch_hz": 98,
+    "pitch_range": 67,
+    "wps": 2.9
+   },
+   {
+    "t0": 5.4,
+    "t1": 6.8,
+    "text": "Yeah, we're off to a great start.",
+    "rms_db": -18.600000381469727,
+    "pitch_hz": 78,
+    "pitch_range": 1,
+    "wps": 5.1
+   },
+   {
+    "t0": 7.0,
+    "t1": 9.2,
+    "text": "When left alone, the gloves will stack themselves",
+    "rms_db": -18.5,
+    "pitch_hz": 128,
+    "pitch_range": 7,
+    "wps": 3.6
+   },
+   {
+    "t0": 9.2,
+    "t1": 12.1,
+    "text": "into a tower, clouds that you can build skybasses on.",
+    "rms_db": -17.700000762939453,
+    "pitch_hz": 119,
+    "pitch_range": 60,
+    "wps": 3.4
+   },
+   {
+    "t0": 12.5,
+    "t1": 12.9,
+    "text": "Basses?",
+    "rms_db": -24.899999618530273,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 3.1
+   },
+   {
+    "t0": 13.4,
+    "t1": 14.8,
+    "text": "You guys gotta work on your spelling.",
+    "rms_db": -17.600000381469727,
+    "pitch_hz": 137,
+    "pitch_range": 123,
+    "wps": 4.8
+   },
+   {
+    "t0": 15.1,
+    "t1": 17.4,
+    "text": "The water in the sift dimension can break down items",
+    "rms_db": -17.600000381469727,
+    "pitch_hz": 133,
+    "pitch_range": 110,
+    "wps": 4.3
+   },
+   {
+    "t0": 17.4,
+    "t1": 18.9,
+    "text": "into their primary materials,",
+    "rms_db": -20.100000381469727,
+    "pitch_hz": 161,
+    "pitch_range": 46,
+    "wps": 2.8
+   },
+   {
+    "t0": 19.0,
+    "t1": 20.8,
+    "text": "which is totally copying Terraria,",
+    "rms_db": -17.5,
+    "pitch_hz": 99,
+    "pitch_range": 18,
+    "wps": 2.7
+   },
+   {
+    "t0": 20.9,
+    "t1": 22.5,
+    "text": "but would still be cool, pick up Bunny.",
+    "rms_db": -16.899999618530273,
+    "pitch_hz": 93,
+    "pitch_range": 39,
+    "wps": 4.9
+   },
+   {
+    "t0": 23.4,
+    "t1": 25.4,
+    "text": "Put me down right now, get your hands off me!",
+    "rms_db": -16.299999237060547,
+    "pitch_hz": 342,
+    "pitch_range": 53,
+    "wps": 4.9
+   },
+   {
+    "t0": 25.5,
+    "t1": 26.8,
+    "text": "Lastly, we gotta leave the sift.",
+    "rms_db": -17.700000762939453,
+    "pitch_hz": 238,
+    "pitch_range": 109,
+    "wps": 4.7
+   },
+   {
+    "t0": 26.9,
+    "t1": 28.2,
+    "text": "Thank you, this place is terrifying.",
+    "rms_db": -18.5,
+    "pitch_hz": 173,
+    "pitch_range": 71,
+    "wps": 4.6
+   }
+  ]
+ },
+ "Z6WRD6tfdGI": {
+  "dur": 33.0,
+  "lang": "en",
+  "speech_sec": 24.7,
+  "tempo": 135.99917763157896,
+  "topchroma": "D#",
+  "shazam": null,
+  "loud_db": -16.5,
+  "tr": [
+   {
+    "t0": 0.0,
+    "t1": 0.9,
+    "text": "Look, I made a meme!",
+    "rms_db": -14.199999809265137,
+    "pitch_hz": 266,
+    "pitch_range": 145,
+    "wps": 5.3
+   },
+   {
+    "t0": 1.3,
+    "t1": 1.7,
+    "text": "Ah!",
+    "rms_db": -17.0,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 2.5
+   },
+   {
+    "t0": 2.0,
+    "t1": 3.3,
+    "text": "You'll be Minecraft players!",
+    "rms_db": -14.600000381469727,
+    "pitch_hz": 212,
+    "pitch_range": 133,
+    "wps": 3.1
+   },
+   {
+    "t0": 3.6,
+    "t1": 4.7,
+    "text": "Look, I have Podzall!",
+    "rms_db": -16.600000381469727,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 3.6
+   },
+   {
+    "t0": 4.8,
+    "t1": 5.5,
+    "text": "Hey! Get over here!",
+    "rms_db": -17.600000381469727,
+    "pitch_hz": 357,
+    "pitch_range": 20,
+    "wps": 5.6
+   },
+   {
+    "t0": 5.5,
+    "t1": 6.8,
+    "text": "Whoa! Uh, moving on!",
+    "rms_db": -13.699999809265137,
+    "pitch_hz": 205,
+    "pitch_range": 125,
+    "wps": 3.2
+   },
+   {
+    "t0": 7.1,
+    "t1": 8.8,
+    "text": "Animating your Minecraft ideas!",
+    "rms_db": -17.399999618530273,
+    "pitch_hz": 166,
+    "pitch_range": 66,
+    "wps": 2.4
+   },
+   {
+    "t0": 9.2,
+    "t1": 10.5,
+    "text": "A clay carrot guy?",
+    "rms_db": -15.699999809265137,
+    "pitch_hz": 113,
+    "pitch_range": 98,
+    "wps": 3.1
+   },
+   {
+    "t0": 10.7,
+    "t1": 11.9,
+    "text": "That's an awesome idea!",
+    "rms_db": -14.5,
+    "pitch_hz": 77,
+    "pitch_range": 3,
+    "wps": 3.2
+   },
+   {
+    "t0": 12.4,
+    "t1": 13.2,
+    "text": "Did you write this?",
+    "rms_db": -14.199999809265137,
+    "pitch_hz": 318,
+    "pitch_range": 32,
+    "wps": 4.9
+   },
+   {
+    "t0": 13.7,
+    "t1": 14.7,
+    "text": "What the heck is milk art?",
+    "rms_db": -18.0,
+    "pitch_hz": 70,
+    "pitch_range": 1,
+    "wps": 5.8
+   },
+   {
+    "t0": 14.9,
+    "t1": 15.8,
+    "text": "Whoa! Whoa, okay!",
+    "rms_db": -11.100000381469727,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 3.3
+   },
+   {
+    "t0": 16.4,
+    "t1": 16.7,
+    "text": "Woo!",
+    "rms_db": -13.899999618530273,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 3.3
+   },
+   {
+    "t0": 17.2,
+    "t1": 18.1,
+    "text": "Podzall, Podzall, Podzall!",
+    "rms_db": -16.399999618530273,
+    "pitch_hz": 174,
+    "pitch_range": 95,
+    "wps": 3.3
+   },
+   {
+    "t0": 20.3,
+    "t1": 22.5,
+    "text": "This is so much easier than I-",
+    "rms_db": -17.899999618530273,
+    "pitch_hz": 73,
+    "pitch_range": 7,
+    "wps": 3.5
+   },
+   {
+    "t0": 22.5,
+    "t1": 23.5,
+    "text": "Oh, I'm out of Podzall.",
+    "rms_db": -20.600000381469727,
+    "pitch_hz": 101,
+    "pitch_range": 33,
+    "wps": 5.1
+   },
+   {
+    "t0": 23.6,
+    "t1": 25.1,
+    "text": "Okay, you're trapped! Just surrender!",
+    "rms_db": -15.199999809265137,
+    "pitch_hz": 225,
+    "pitch_range": 45,
+    "wps": 3.2
+   },
+   {
+    "t0": 25.4,
+    "t1": 26.9,
+    "text": "Okay, okay, okay! You can have your channel back!",
+    "rms_db": -13.699999809265137,
+    "pitch_hz": 252,
+    "pitch_range": 130,
+    "wps": 5.9
+   },
+   {
+    "t0": 27.0,
+    "t1": 28.7,
+    "text": "But can I at least just keep this short?",
+    "rms_db": -19.700000762939453,
+    "pitch_hz": 203,
+    "pitch_range": 56,
+    "wps": 5.4
+   },
+   {
+    "t0": 29.1,
+    "t1": 30.2,
+    "text": "What? Like, we end it here",
+    "rms_db": -20.100000381469727,
+    "pitch_hz": 183,
+    "pitch_range": 104,
+    "wps": 5.3
+   },
+   {
+    "t0": 30.2,
+    "t1": 31.7,
+    "text": "and you just let me loop it forever?",
+    "rms_db": -20.200000762939453,
+    "pitch_hz": 139,
+    "pitch_range": 43,
+    "wps": 5.3
+   },
+   {
+    "t0": 32.6,
+    "t1": 33.0,
+    "text": "Uh...",
+    "rms_db": -18.799999237060547,
+    "pitch_hz": 113,
+    "pitch_range": 2,
+    "wps": 2.5
+   }
+  ]
+ },
+ "fsU2Eryxg-s": {
+  "dur": 26.9,
+  "lang": "en",
+  "speech_sec": 0.7,
+  "tempo": 61.5234375,
+  "topchroma": "C",
+  "shazam": {
+   "title": "The Loser",
+   "artist": "Verzache"
+  },
+  "loud_db": -25.299999237060547,
+  "tr": [
+   {
+    "t0": 12.9,
+    "t1": 13.6,
+    "text": "Oh",
+    "rms_db": -36.20000076293945,
+    "pitch_hz": 229,
+    "pitch_range": 60,
+    "wps": 1.6
+   }
+  ]
+ },
+ "i5BoHOrms6Y": {
+  "dur": 33.6,
+  "lang": "en",
+  "speech_sec": 22.2,
+  "tempo": 151.99908088235293,
+  "topchroma": "D#",
+  "shazam": null,
+  "loud_db": -19.0,
+  "tr": [
+   {
+    "t0": 0.0,
+    "t1": 2.0,
+    "text": "Animating your Minecraft ideas.",
+    "rms_db": -20.700000762939453,
+    "pitch_hz": 137,
+    "pitch_range": 66,
+    "wps": 2.0
+   },
+   {
+    "t0": 2.3,
+    "t1": 3.5,
+    "text": "Different types of k-",
+    "rms_db": -20.200000762939453,
+    "pitch_hz": 91,
+    "pitch_range": 0,
+    "wps": 4.2
+   },
+   {
+    "t0": 4.6,
+    "t1": 5.1,
+    "text": "Uh...",
+    "rms_db": -32.70000076293945,
+    "pitch_hz": 91,
+    "pitch_range": 12,
+    "wps": 1.9
+   },
+   {
+    "t0": 5.1,
+    "t1": 6.1,
+    "text": "Different types of-",
+    "rms_db": -20.100000381469727,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 3.8
+   },
+   {
+    "t0": 6.1,
+    "t1": 6.8,
+    "text": "Uh...",
+    "rms_db": -24.0,
+    "pitch_hz": 101,
+    "pitch_range": 1,
+    "wps": 1.5
+   },
+   {
+    "t0": 6.8,
+    "t1": 7.4,
+    "text": "Let's go over here.",
+    "rms_db": -19.899999618530273,
+    "pitch_hz": 114,
+    "pitch_range": 52,
+    "wps": 6.9
+   },
+   {
+    "t0": 7.6,
+    "t1": 8.2,
+    "text": "Okay.",
+    "rms_db": -18.100000381469727,
+    "pitch_hz": 169,
+    "pitch_range": 13,
+    "wps": 1.9
+   },
+   {
+    "t0": 8.7,
+    "t1": 9.5,
+    "text": "Eggs break windows.",
+    "rms_db": -16.899999618530273,
+    "pitch_hz": 96,
+    "pitch_range": 6,
+    "wps": 3.6
+   },
+   {
+    "t0": 10.1,
+    "t1": 12.6,
+    "text": "Bobs with name tags should appear on the locator bar.",
+    "rms_db": -18.899999618530273,
+    "pitch_hz": 78,
+    "pitch_range": 5,
+    "wps": 4.0
+   },
+   {
+    "t0": 12.8,
+    "t1": 15.6,
+    "text": "You should be able to craft a flail using the heavy core and chains.",
+    "rms_db": -19.399999618530273,
+    "pitch_hz": 170,
+    "pitch_range": 149,
+    "wps": 5.1
+   },
+   {
+    "t0": 16.0,
+    "t1": 16.3,
+    "text": "No.",
+    "rms_db": -23.399999618530273,
+    "pitch_hz": 95,
+    "pitch_range": 10,
+    "wps": 3.8
+   },
+   {
+    "t0": 17.4,
+    "t1": 17.6,
+    "text": "No.",
+    "rms_db": -31.700000762939453,
+    "pitch_hz": 91,
+    "pitch_range": 2,
+    "wps": 3.8
+   },
+   {
+    "t0": 19.5,
+    "t1": 21.4,
+    "text": "Making forts with cushions.",
+    "rms_db": -18.600000381469727,
+    "pitch_hz": 78,
+    "pitch_range": 8,
+    "wps": 2.1
+   },
+   {
+    "t0": 21.6,
+    "t1": 22.5,
+    "text": "Weapon trims.",
+    "rms_db": -19.600000381469727,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 2.1
+   },
+   {
+    "t0": 22.7,
+    "t1": 25.4,
+    "text": "Tamed walls should be able to fetch stuff like arrows or tridents.",
+    "rms_db": -17.799999237060547,
+    "pitch_hz": 198,
+    "pitch_range": 54,
+    "wps": 4.3
+   },
+   {
+    "t0": 25.8,
+    "t1": 27.6,
+    "text": "And lastly, carrot armor.",
+    "rms_db": -16.600000381469727,
+    "pitch_hz": 251,
+    "pitch_range": 40,
+    "wps": 2.2
+   },
+   {
+    "t0": 27.9,
+    "t1": 29.0,
+    "text": "Now we're on the s-",
+    "rms_db": -16.200000762939453,
+    "pitch_hz": 77,
+    "pitch_range": 12,
+    "wps": 5.9
+   },
+   {
+    "t0": 29.0,
+    "t1": 29.6,
+    "text": "Whoa!",
+    "rms_db": -22.399999618530273,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 1.5
+   }
+  ]
+ },
+ "mrNZOCI0kIc": {
+  "dur": 37.4,
+  "lang": "en",
+  "speech_sec": 31.9,
+  "tempo": 112.34714673913044,
+  "topchroma": "D#",
+  "shazam": null,
+  "loud_db": -17.799999237060547,
+  "tr": [
+   {
+    "t0": 0.0,
+    "t1": 2.0,
+    "text": "Animating your Minecraft ideas.",
+    "rms_db": -17.700000762939453,
+    "pitch_hz": 138,
+    "pitch_range": 66,
+    "wps": 2.0
+   },
+   {
+    "t0": 2.4,
+    "t1": 4.7,
+    "text": "Baby villagers can have pillow flights with cushions.",
+    "rms_db": -17.0,
+    "pitch_hz": 125,
+    "pitch_range": 143,
+    "wps": 3.5
+   },
+   {
+    "t0": 4.9,
+    "t1": 6.2,
+    "text": "If you stay for too long in a desert,",
+    "rms_db": -18.100000381469727,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 7.1
+   },
+   {
+    "t0": 6.3,
+    "t1": 8.0,
+    "text": "you start having hallucinations from the heat.",
+    "rms_db": -18.700000762939453,
+    "pitch_hz": 125,
+    "pitch_range": 106,
+    "wps": 4.3
+   },
+   {
+    "t0": 8.3,
+    "t1": 9.3,
+    "text": "I know you're not real.",
+    "rms_db": -19.600000381469727,
+    "pitch_hz": 88,
+    "pitch_range": 52,
+    "wps": 4.9
+   },
+   {
+    "t0": 9.8,
+    "t1": 11.6,
+    "text": "Anti-creepers who can fill in the holes",
+    "rms_db": -17.100000381469727,
+    "pitch_hz": 163,
+    "pitch_range": 68,
+    "wps": 4.6
+   },
+   {
+    "t0": 11.6,
+    "t1": 12.5,
+    "text": "of the normal creepers.",
+    "rms_db": -17.0,
+    "pitch_hz": 95,
+    "pitch_range": 24,
+    "wps": 4.3
+   },
+   {
+    "t0": 13.0,
+    "t1": 14.4,
+    "text": "You cannot escape the milk armor.",
+    "rms_db": -17.5,
+    "pitch_hz": 110,
+    "pitch_range": 51,
+    "wps": 4.2
+   },
+   {
+    "t0": 14.7,
+    "t1": 15.4,
+    "text": "I can actually.",
+    "rms_db": -17.100000381469727,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 3.9
+   },
+   {
+    "t0": 15.7,
+    "t1": 16.2,
+    "text": "Look over here.",
+    "rms_db": -15.899999618530273,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 6.5
+   },
+   {
+    "t0": 16.4,
+    "t1": 17.8,
+    "text": "This is my milk armor pile",
+    "rms_db": -18.399999618530273,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 4.3
+   },
+   {
+    "t0": 17.8,
+    "t1": 19.8,
+    "text": "where I put every single milk armor comment.",
+    "rms_db": -16.5,
+    "pitch_hz": 163,
+    "pitch_range": 166,
+    "wps": 4.0
+   },
+   {
+    "t0": 20.0,
+    "t1": 22.2,
+    "text": "So good job you guys are making a big old pile.",
+    "rms_db": -17.200000762939453,
+    "pitch_hz": 100,
+    "pitch_range": 39,
+    "wps": 5.0
+   },
+   {
+    "t0": 22.9,
+    "t1": 24.8,
+    "text": "If you use different color combinations of wool,",
+    "rms_db": -16.899999618530273,
+    "pitch_hz": 167,
+    "pitch_range": 115,
+    "wps": 4.1
+   },
+   {
+    "t0": 24.9,
+    "t1": 26.2,
+    "text": "you can make new bed patterns.",
+    "rms_db": -18.100000381469727,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 4.8
+   },
+   {
+    "t0": 26.3,
+    "t1": 28.0,
+    "text": "So then they all don't need to be the same color.",
+    "rms_db": -16.700000762939453,
+    "pitch_hz": 165,
+    "pitch_range": 55,
+    "wps": 6.2
+   },
+   {
+    "t0": 28.2,
+    "t1": 29.6,
+    "text": "Also adding cushions on your bed",
+    "rms_db": -16.200000762939453,
+    "pitch_hz": 96,
+    "pitch_range": 32,
+    "wps": 4.2
+   },
+   {
+    "t0": 29.6,
+    "t1": 31.2,
+    "text": "and we'll make it comfier and restore some health.",
+    "rms_db": -19.399999618530273,
+    "pitch_hz": 79,
+    "pitch_range": 1,
+    "wps": 5.9
+   },
+   {
+    "t0": 31.4,
+    "t1": 33.8,
+    "text": "And lastly, does the milk armor have any ideas?",
+    "rms_db": -18.899999618530273,
+    "pitch_hz": 213,
+    "pitch_range": 121,
+    "wps": 3.8
+   },
+   {
+    "t0": 34.0,
+    "t1": 35.4,
+    "text": "Oh, that's a great question.",
+    "rms_db": -16.399999618530273,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 3.5
+   },
+   {
+    "t0": 35.6,
+    "t1": 36.6,
+    "text": "Why don't we go ask it?",
+    "rms_db": -17.399999618530273,
+    "pitch_hz": 162,
+    "pitch_range": 18,
+    "wps": 6.1
+   }
+  ]
+ },
+ "pm-X3LmerF4": {
+  "dur": 34.9,
+  "lang": "en",
+  "speech_sec": 27.9,
+  "tempo": 112.34714673913044,
+  "topchroma": "D#",
+  "shazam": null,
+  "loud_db": -17.5,
+  "tr": [
+   {
+    "t0": 0.0,
+    "t1": 1.9,
+    "text": "Animating your Minecraft ideas!",
+    "rms_db": -17.799999237060547,
+    "pitch_hz": 166,
+    "pitch_range": 66,
+    "wps": 2.1
+   },
+   {
+    "t0": 2.7,
+    "t1": 4.6,
+    "text": "Uh, I guess we got more room.",
+    "rms_db": -16.700000762939453,
+    "pitch_hz": 107,
+    "pitch_range": 100,
+    "wps": 3.6
+   },
+   {
+    "t0": 4.8,
+    "t1": 9.0,
+    "text": "Alright, first we got being able to attach a spyglass to a crossbow like a sniper.",
+    "rms_db": -16.299999237060547,
+    "pitch_hz": 98,
+    "pitch_range": 86,
+    "wps": 3.8
+   },
+   {
+    "t0": 10.3,
+    "t1": 13.2,
+    "text": "Copper armor slowly oxidizes the longer you wear it.",
+    "rms_db": -20.899999618530273,
+    "pitch_hz": 120,
+    "pitch_range": 50,
+    "wps": 3.1
+   },
+   {
+    "t0": 13.4,
+    "t1": 16.4,
+    "text": "When you lead a bunch of chickens together it should slow you down when you fall.",
+    "rms_db": -17.600000381469727,
+    "pitch_hz": 78,
+    "pitch_range": 13,
+    "wps": 5.3
+   },
+   {
+    "t0": 16.6,
+    "t1": 19.2,
+    "text": "You can use cushions as a hat and other players can sit on top.",
+    "rms_db": -18.600000381469727,
+    "pitch_hz": 205,
+    "pitch_range": 78,
+    "wps": 5.4
+   },
+   {
+    "t0": 19.8,
+    "t1": 20.5,
+    "text": "Dinosaur's, please!",
+    "rms_db": -13.199999809265137,
+    "pitch_hz": 342,
+    "pitch_range": 106,
+    "wps": 2.9
+   },
+   {
+    "t0": 20.9,
+    "t1": 23.0,
+    "text": "Enchantment for shields where they can carry attacks.",
+    "rms_db": -17.799999237060547,
+    "pitch_hz": 0,
+    "pitch_range": 0,
+    "wps": 3.9
+   },
+   {
+    "t0": 23.2,
+    "t1": 24.0,
+    "text": "Jump into the hole.",
+    "rms_db": -17.899999618530273,
+    "pitch_hz": 99,
+    "pitch_range": 38,
+    "wps": 4.9
+   },
+   {
+    "t0": 25.3,
+    "t1": 25.7,
+    "text": "No.",
+    "rms_db": -19.299999237060547,
+    "pitch_hz": 91,
+    "pitch_range": 17,
+    "wps": 2.5
+   },
+   {
+    "t0": 25.9,
+    "t1": 29.2,
+    "text": "Lastly, Mojang just announced they're making a new dimension called the Sift.",
+    "rms_db": -18.100000381469727,
+    "pitch_hz": 129,
+    "pitch_range": 82,
+    "wps": 3.7
+   },
+   {
+    "t0": 29.2,
+    "t1": 33.3,
+    "text": "So, how about you give me all your sift ideas and I'll sift through them!",
+    "rms_db": -17.700000762939453,
+    "pitch_hz": 133,
+    "pitch_range": 129,
+    "wps": 3.6
+   }
+  ]
+ },
+ "yFxdJ_n2Ja8": {
+  "dur": 14.2,
+  "lang": "en",
+  "speech_sec": 0,
+  "tempo": 129.19921875,
+  "topchroma": "G#",
+  "shazam": {
+   "title": "TRILLIUM HARDTEKK",
+   "artist": "S3RL & Bearn"
+  },
+  "loud_db": -9.899999618530273,
+  "tr": []
+ }
+}
