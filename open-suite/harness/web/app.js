@@ -42,7 +42,13 @@ matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyPref
 const S = { host: null, info: null, sessions: [], cur: null, run: null, running: false, atts: [], models: {}, filter: '', projectFilter: null, usage: { in: 0, out: 0 } };
 const drafts = JSON.parse(sessionStorage.getItem('oh:drafts') || '{}');
 
-function toast(msg, ms = 2600) { const t = h(`<div class="toast" role="status">${esc(msg)}</div>`); document.body.append(t); setTimeout(() => t.remove(), ms); }
+function toast(msg, ms = 3200, meta = 'Hinweis') {
+  const box = $('#toasts'); const el = h(`<div class="toast2" role="status"><span class="ti"><svg viewBox="0 0 11 11" shape-rendering="crispEdges"><g fill="#8e9199"><rect x="1" y="5" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="2" y="7" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="3" y="8" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/><rect x="5" y="7" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/></g><g fill="#9fd630"><rect x="4" y="9" width="1" height="1"/><rect x="5" y="8" width="1" height="1"/><rect x="6" y="7" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="9" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="10" y="2" width="1" height="1"/></g></svg></span><div><div class="tm"></div><div class="tmeta">${esc(meta)}<i></i>Gerade eben</div></div><button class="tx" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="tbar" style="--d:${ms}ms"></div></div>`);
+  el.querySelector('.tm').textContent = msg;
+  const close = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 320); };
+  el.querySelector('.tx').onclick = close; el.querySelector('.tbar').addEventListener('animationend', close);
+  box.append(el); while (box.children.length > 4) box.firstChild.remove();
+}
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; }
   catch { const ta = h('<textarea style="position:fixed;opacity:0"></textarea>'); ta.value = text; document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }
@@ -61,6 +67,7 @@ function renderMd(text, streaming = false) {
     },
   });
 }
+document.addEventListener('pointerdown', e => { if (!e.target.closest('.ddm')) $$('.ddm[data-open]').forEach(x => x.removeAttribute('data-open')); });
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-copy-code]'); if (!b) return;
   const code = b.closest('.code').querySelector('code').textContent;
@@ -255,6 +262,10 @@ function scrollEnd(force = false) {
   const sc = $('#scroller');
   if (force || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 160) sc.scrollTop = sc.scrollHeight;
 }
+const MENU_GLYPH = '<svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h10M5 17h14"/></svg>';
+function ddm(items, meta) {
+  return `<div class="actions ddm"><div class="ddm-bar"><button type="button" class="ddm-trigger" aria-haspopup="menu" aria-expanded="false" aria-label="Aktionen">${MENU_GLYPH}</button><div class="ddm-reveal"><ul class="ddm-menu" role="menu">${items.replace(/<button /g, '<li role="none"><button role="menuitem" ').replace(/<\/button>/g, '</button></li>')}</ul></div></div>${meta ? '<span class="meta"></span>' : ''}</div>`;
+}
 function userEl(m) {
   const imgs = m.content.filter(b => b.type === 'image');
   const files = m.content.filter(b => b.type === 'text' && b.attachment);
@@ -263,13 +274,13 @@ function userEl(m) {
     ${imgs.length ? `<div class="imgs">${imgs.map(b => `<img alt="${esc(b.name || 'Bild')}" src="data:${b.mime};base64,${b.data}">`).join('')}</div>` : ''}
     ${files.map(b => `<div class="filechip">${I.file}${esc(b.attachment)}</div>`).join('')}
     ${text ? `<div class="bubble"></div>` : ''}
-    <div class="actions"><button data-a="copy" title="Kopieren">${I.copy}<span>Kopieren</span></button>${S.info?.host !== 'artifact' || true ? `<button data-a="rewind" title="Bis vor diese Nachricht zurücksetzen und bearbeiten">${I.undo}<span>Bearbeiten</span></button>` : ''}</div></div>`);
+    ${ddm(`<button data-a="copy" title="Kopieren">${I.copy}<span>Kopieren</span></button><button data-a="rewind" title="Bis vor diese Nachricht zurücksetzen und bearbeiten">${I.undo}<span>Bearbeiten</span></button>`)}</div>`);
   if (text) el.querySelector('.bubble').textContent = text;
   el._text = text;
   return el;
 }
 function assistantEl(id) {
-  const el = h(`<div class="msg assistant" data-id="${id}"><div class="body"></div><div class="actions"><button data-a="copy" title="Antwort kopieren">${I.copy}<span>Kopieren</span></button><button data-a="retry" title="Neu erzeugen">${I.retry}<span>Wiederholen</span></button>${S.info?.features?.tts ? `<button data-a="speak" title="Vorlesen">${I.speak}<span>Vorlesen</span></button>` : ''}<span class="meta"></span></div></div>`);
+  const el = h(`<div class="msg assistant" data-id="${id}"><div class="body"></div>${ddm(`<button data-a="copy" title="Antwort kopieren">${I.copy}<span>Kopieren</span></button><button data-a="retry" title="Neu erzeugen">${I.retry}<span>Wiederholen</span></button>${S.info?.features?.tts ? `<button data-a="speak" title="Vorlesen">${I.speak}<span>Vorlesen</span></button>` : ''}`, true)}</div>`);
   const st = { el, body: el.querySelector('.body'), seg: null, segText: '', think: null, thinkText: '', text: '' };
   amsgs.set(id, st);
   return st;
@@ -350,6 +361,10 @@ function markLast() { $$('.msg.last', thread).forEach(e => e.classList.remove('l
 function meter() { const u = S.usage; $('#ctx-meter').textContent = u.in || u.out ? `${fmtTok(u.in)} ein · ${fmtTok(u.out)} aus` : ''; }
 
 thread.addEventListener('click', async e => {
+  const tr = e.target.closest('.ddm-trigger');
+  if (tr) { const d = tr.closest('.ddm'); const open = !d.hasAttribute('data-open'); $$('.ddm[data-open]', thread).forEach(x => { x.removeAttribute('data-open'); x.querySelector('.ddm-trigger').setAttribute('aria-expanded', 'false'); }); if (open) { d.setAttribute('data-open', ''); tr.setAttribute('aria-expanded', 'true'); } return; }
+  const it = e.target.closest('.ddm-menu button');
+  if (it) { const r = it.getBoundingClientRect(), sp = document.createElement('span'); sp.className = 'splash'; const x = e.detail ? e.clientX - r.left : r.width / 2, y = e.detail ? e.clientY - r.top : r.height / 2, dd = 2 * Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)); sp.style.cssText = `left:${x}px;top:${y}px;width:${dd}px;height:${dd}px`; sp.addEventListener('animationend', () => sp.remove()); it.append(sp); }
   const b = e.target.closest('.actions [data-a]'); if (!b) return;
   const msg = b.closest('.msg'); const a = b.dataset.a;
   if (a === 'copy') { const t = msg.classList.contains('user') ? msg._text : amsgs.get(msg.dataset.id)?.text || msg.innerText; if (await copy(t || '')) flash(b); }
@@ -423,6 +438,7 @@ function setEmpty(empty) {
   const r0 = c.getBoundingClientRect();
   const hadFocus = document.activeElement === input;
   document.body.classList.toggle('empty', empty);
+  autosize();
   const r1 = c.getBoundingClientRect();
   const dy = r0.top - r1.top, sy = r0.height / r1.height;
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches && Math.abs(dy) > 2) {
@@ -445,17 +461,35 @@ async function send() {
     input.value = ''; S.atts = []; drawAtts(); autosize(); delete drafts[S.cur?.id || 'neu']; sessionStorage.setItem('oh:drafts', JSON.stringify(drafts));
   });
 }
+let waitEl = null;
+function orb(cv) {
+  const N = 11, ctx = cv.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2); cv.width = cv.height = 44 * dpr; ctx.scale(dpr, dpr);
+  const PAL = ['#cfd3d8', '#8e9199', '#5d6069', '#9fd630', '#e4e6e9', '#6b6e75']; let t = 0, raf = 0;
+  const col = (ix, iy) => { const h = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453; return PAL[Math.floor((h - Math.floor(h)) * PAL.length)]; };
+  const O = [{ r: .62, s: 2.2, p: 0, w: .42 }, { r: .4, s: -1.7, p: 2.1, w: .36 }, { r: .8, s: 1.15, p: 4, w: .34 }];
+  const frame = () => { if (!cv.isConnected) return; t += .016; ctx.clearRect(0, 0, 44, 44); const half = (N - 1) / 2, cell = 44 * .74 / (N - 1) * .92;
+    for (let iy = 0; iy < N; iy++) for (let ix = 0; ix < N; ix++) { const nx = (ix - half) / half, ny = (iy - half) / half, d = Math.hypot(nx, ny); if (d > 1.12) continue;
+      let heat = 0; for (const o of O) { const a = t * o.s * 1.4 + o.p, dx = nx - Math.cos(a) * o.r, dy = ny - Math.sin(a) * o.r; heat += Math.exp(-(dx * dx + dy * dy) / (o.w * o.w)); }
+      const v = (.26 + .8 * Math.min(1, heat)) * (.35 + .65 * Math.exp(-d * d * 1.7)), on = Math.max(0, Math.min(1, (v - .5) / .04)); if (on <= 0) continue;
+      ctx.globalAlpha = on; ctx.fillStyle = col(ix, iy); ctx.fillRect(22 + (ix - half) * cell - cell / 2, 22 + (iy - half) * cell - cell / 2, cell, cell); }
+    ctx.globalAlpha = 1; raf = requestAnimationFrame(frame); };
+  frame();
+}
+function showWait(text = 'Denkt nach …') { hideWait(); waitEl = h(`<div class="wait"><canvas></canvas><span></span></div>`); waitEl.querySelector('span').textContent = text; thread.append(waitEl); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) orb(waitEl.querySelector('canvas')); scrollEnd(true); }
+function hideWait() { waitEl?.remove(); waitEl = null; }
 function startRun(extra, onStarted, onFinish) {
   setEmpty(false);
   setRunning(true);
   onStarted?.();
+  if (extra.retry) showWait();
   const req = { sessionId: S.cur?.id, provider: prefs.provider, model: prefs.model, project: S.cur?.messages?.length ? undefined : (S.info.settings.root || null), ...extra };
   let streamSt = null;
   S.run = S.host.run(req, ev => {
     if (ev.run) S.run.id = ev.run;
+    if (['text', 'thinking', 'tool_start', 'assistant', 'error', 'run_end', 'approval'].includes(ev.t)) hideWait();
     switch (ev.t) {
       case 'run_start': if (!S.cur || S.cur.id !== ev.session) { S.cur = { id: ev.session, title: ev.title, messages: [] }; } break;
-      case 'user': S.cur.messages.push(ev.message); thread.append(userEl(ev.message)); if (ev.title) { S.cur.title = ev.title; $('#chat-title').textContent = ev.title; } markLast(); scrollEnd(true); loadSessions(); break;
+      case 'user': S.cur.messages.push(ev.message); thread.append(userEl(ev.message)); showWait(); if (ev.title) { S.cur.title = ev.title; $('#chat-title').textContent = ev.title; } markLast(); scrollEnd(true); loadSessions(); break;
       case 'text': case 'thinking': case 'tool_start': case 'tool_input': {
         let st = amsgs.get(ev.msg);
         if (!st) { st = assistantEl(ev.msg); st.el.classList.add('streaming'); thread.append(st.el); streamSt = st; markLast(); }
@@ -599,6 +633,27 @@ const PANES = {
 };
 export function registerPane(key, fn) { PANES[key] = fn; }
 
+// ---------- Befehlspalette (Strg+P) ----------
+function palette() {
+  if ($('.palette')) return;
+  const cmds = [
+    ['Neuer Chat', 'Strg N', newChat], ['Modell wählen', 'Strg M', () => modelMenu($('#model-chip'))], ['Einstellungen', 'Strg ,', () => openSettings()],
+    ['Seitenleiste ein-/ausblenden', 'Strg B', () => toggleRail()], ...(S.info.features.fs ? [['Freigabemodus wechseln', 'Umschalt Tab', () => { const ks = Object.keys(MODES); setMode(ks[(ks.indexOf(S.info.settings.permMode) + 1) % ks.length]); }], ['Projektordner wählen …', '', addProject]] : []),
+    ['Schrift: System', '', () => savePrefs({ font: 'sans' })], ['Schrift: Serif', '', () => savePrefs({ font: 'serif' })], ['Schrift: Mono', '', () => savePrefs({ font: 'mono' })],
+    ['Erscheinungsbild: Dunkel', '', () => savePrefs({ theme: 'dark' })], ['Erscheinungsbild: Hell', '', () => savePrefs({ theme: 'light' })],
+    ['Letzte Antwort kopieren', 'Strg Umschalt C', () => { const t = [...amsgs.values()].at(-1)?.text; if (t) copy(t).then(() => toast('Antwort kopiert')); }],
+    ...S.sessions.slice(0, 8).map(x => ['Chat: ' + (x.title || 'Neuer Chat'), '', () => openSession(x.id)]),
+  ];
+  const box = h('<div class="palette"><input class="pin" placeholder="Befehl eingeben …" aria-label="Befehl"><div class="plist" role="listbox"></div></div>');
+  const m = modal(box); const list = box.querySelector('.plist'), inp = box.querySelector('input'); let sel = 0, shown = cmds;
+  const draw = () => { list.innerHTML = shown.map((c, i) => `<button class="${i === sel ? 'on' : ''}" data-i="${i}" role="option"><span>${esc(c[0])}</span><kbd>${esc(c[1])}</kbd></button>`).join('') || '<div class="empty-note">Keine Treffer.</div>'; list.querySelector('.on')?.scrollIntoView({ block: 'nearest' }); };
+  const run = i => { const c = shown[i]; if (!c) return; m.close(); setTimeout(c[2], 0); };
+  inp.oninput = () => { const q = inp.value.toLowerCase(); shown = cmds.filter(c => c[0].toLowerCase().includes(q)); sel = 0; draw(); };
+  inp.onkeydown = e => { if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, shown.length - 1); draw(); } else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); draw(); } else if (e.key === 'Enter') { e.preventDefault(); run(sel); } };
+  list.onclick = e => { const b = e.target.closest('[data-i]'); if (b) run(+b.dataset.i); };
+  draw(); setTimeout(() => inp.focus(), 0);
+}
+
 // ---------- Tastatur ----------
 addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.running && !$('.scrim')) { e.preventDefault(); stopRun(); return; }
@@ -607,6 +662,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'n' && !e.shiftKey) { e.preventDefault(); newChat(); }
   else if (k === 'b') { e.preventDefault(); toggleRail(); }
+  else if (k === 'p' && !e.shiftKey) { e.preventDefault(); palette(); }
   else if (k === 'm') { e.preventDefault(); modelMenu($('#model-chip')); }
   else if (k === ',') { e.preventDefault(); openSettings(); }
   else if (k === 'c' && e.shiftKey) { e.preventDefault(); const t = [...amsgs.values()].at(-1)?.text; if (t) copy(t).then(() => toast('Antwort kopiert')); }

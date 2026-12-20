@@ -9,6 +9,7 @@
 <link rel="icon" href="shared/brand/openharness-mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="app.css">
 <script type="module" src="app.js"></script>
+<script type="module" src="composer.js"></script>
 <script type="module" src="local.js"></script>
 <script type="module" src="dive.js"></script>
 </head>
@@ -47,25 +48,35 @@
   </div>
 
   <section class="hero" id="hero">
+    <div class="mark-slot"><img class="mark" id="hero-mark" src="shared/brand/openharness-mark.svg" alt=""></div>
     <h1 id="welcome"></h1>
     <p id="welcome-sub"></p>
   </section>
 
-  <form class="composer glass" id="composer" autocomplete="off">
+  <form class="composer" id="composer" autocomplete="off">
     <div class="atts" id="atts"></div>
-    <textarea id="input" rows="1" placeholder="Schreib eine Nachricht …" aria-label="Nachricht"></textarea>
-    <div class="cbar">
-      <button type="button" class="ib" id="attach" title="Dateien anhängen" aria-label="Dateien anhängen"><svg viewBox="0 0 24 24"><path d="m20 11.5-8 8a5 5 0 0 1-7-7l8.5-8.5a3.4 3.4 0 0 1 4.8 4.8L9.8 17.3a1.7 1.7 0 0 1-2.4-2.4L15 7.3"/></svg></button>
-      <button type="button" class="chip sm" id="perm-chip" title="Freigabemodus wechseln (Umschalt+Tab)"></button>
-      <span class="hint" id="cbar-hint"></span>
-      <div class="sp"></div>
-      <span class="ctx" id="ctx-meter" title="Tokens dieses Chats"></span>
-      <button type="submit" class="send" id="send" title="Senden (Enter)" aria-label="Senden"><svg class="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg><svg class="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button>
+    <div class="cwrap">
+      <canvas class="cborder" id="cborder" aria-hidden="true"></canvas>
+      <div class="ccard" id="ccard">
+        <textarea id="input" rows="1" placeholder="" aria-label="Nachricht"></textarea>
+        <div class="cbar">
+          <button type="button" class="plus" id="attach" title="Anhängen, Befehle, Skills" aria-label="Anhängen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button type="button" class="ctl" id="perm-chip" title="Freigabemodus wechseln (Umschalt+Tab)"></button>
+          <span class="sp"></span>
+          <span class="ctx" id="ctx-meter" title="Tokens dieses Chats"></span>
+          <button type="submit" class="send" id="send" title="Senden (Enter)" aria-label="Senden"><svg class="i-send" viewBox="0 0 24 24"><path d="M12 19.5V5M5.5 11.5 12 5l6.5 6.5"/></svg><svg class="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10"/></svg></button>
+        </div>
+      </div>
     </div>
+    <div class="cmeta"><button type="button" class="cm" id="model-chip2" tabindex="-1" hidden></button><span class="hint" id="cbar-hint"></span><span class="keys"><b>shift+tab</b> Modus <b>ctrl+p</b> Befehle <b>ctrl+m</b> Modell</span></div>
     <input type="file" id="file" multiple hidden>
   </form>
 
-  <div class="credits glass" id="credits" title="Guthaben für Modelle direkt in OpenHarness"><span class="cdot"></span>OpenCredits kommt bald</div>
+  <footer class="statusbar" id="statusbar"><span id="sb-mode"></span><span id="sb-where"></span><span class="sp"></span><span id="sb-run"></span><span id="sb-tok"></span><span id="sb-host"></span></footer>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <div class="credits" id="credits" title="Guthaben für Modelle direkt in OpenHarness"><span class="cdot"></span>OpenCredits kommt bald</div>
 </main>
 
 <div class="drop" id="drop" hidden><div>Dateien hier ablegen</div></div>
