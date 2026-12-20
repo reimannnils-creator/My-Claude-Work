@@ -4,6 +4,7 @@ import { mdToHtml } from './shared/md.js';
 import hljs from './vendor/hljs.js';
 import { FONTS, applyFont, DEFAULT_FONT, stack as fontStack } from './fonts.js';
 import * as Art from './artifacts.js';
+import { showToast } from './toast1.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -28,12 +29,21 @@ const I = {
 
 // ---------- Einstellungen der Oberfläche (dauerhaft) ----------
 const PREFS_KEY = 'oh:prefs';
-const prefs = Object.assign({ fontUi: DEFAULT_FONT, fontChat: DEFAULT_FONT, fontCode: DEFAULT_FONT, workMode: 'chat', size: 'm', theme: 'dark', glass: 'glass', name: '', provider: null, model: null }, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'));
+const prefs = Object.assign({ fontUi: DEFAULT_FONT, fontChat: DEFAULT_FONT, fontCode: DEFAULT_FONT, workMode: 'chat', scale: 100, accent: '', theme: 'dark', glass: 'glass', name: '', provider: null, model: null }, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'));
 const savePrefs = p => { Object.assign(prefs, p); localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); applyPrefs(); if (S?.info) updateChips(); };
+const fitNarrow = () => { const w = innerWidth / (Math.max(40, Math.min(300, +prefs.scale || 100)) / 100); document.documentElement.classList.toggle('narrow', w <= 820); document.documentElement.classList.toggle('narrow2', w <= 900); };
+addEventListener('resize', () => fitNarrow());
+const ACCENTS = [['#9fd630', 'Limette'], ['#4c8dff', 'Blau'], ['#2dd4bf', 'Türkis'], ['#a78bfa', 'Violett'], ['#f472b6', 'Rosa'], ['#fb923c', 'Orange'], ['#facc15', 'Gelb'], ['#f87171', 'Rot'], ['#cfd3d8', 'Silber']];
+const SCALES = [[50, 'Winzig'], [70, 'Sehr klein'], [85, 'Klein'], [100, 'Normal'], [125, 'Groß'], [160, 'Sehr groß'], [200, 'Riesig']];
+const lumOf = hex => { const n = parseInt(hex.slice(1), 16), f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(n >> 16 & 255) + .7152 * f(n >> 8 & 255) + .0722 * f(n & 255); };
 function applyPrefs() {
   const r = document.documentElement;
-  r.dataset.size = prefs.size; applyFont({ ui: prefs.fontUi, chat: prefs.fontChat, code: prefs.fontCode });
+  if (prefs.size) { prefs.scale = { s: 85, m: 100, l: 125, xl: 160 }[prefs.size] || 100; delete prefs.size; localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); }
+  r.dataset.size = 'm';
+  const sc = Math.max(40, Math.min(300, +prefs.scale || 100)); r.style.zoom = sc === 100 ? '' : String(sc / 100); r.style.setProperty('--ui-scale', String(sc / 100)); fitNarrow(); applyFont({ ui: prefs.fontUi, chat: prefs.fontChat, code: prefs.fontCode });
   r.dataset.theme = prefs.theme === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : prefs.theme;
+  if (/^#[0-9a-f]{6}$/i.test(prefs.accent || '')) { r.style.setProperty('--lime', prefs.accent); r.style.setProperty('--lime-ink', lumOf(prefs.accent) > .35 ? '#0b0f02' : '#ffffff'); }
+  else { r.style.removeProperty('--lime'); r.style.removeProperty('--lime-ink'); }
   r.classList.toggle('solid', prefs.glass === 'solid');
   r.classList.toggle('lens', prefs.glass === 'lens');
 }
@@ -44,13 +54,7 @@ matchMedia('(prefers-color-scheme: light)').addEventListener('change', applyPref
 const S = { host: null, info: null, sessions: [], cur: null, run: null, running: false, atts: [], models: {}, filter: '', projectFilter: null, usage: { in: 0, out: 0 } };
 const drafts = JSON.parse(sessionStorage.getItem('oh:drafts') || '{}');
 
-function toast(msg, ms = 3200, meta = 'Hinweis') {
-  const box = $('#toasts'); const el = h(`<div class="toast2" role="status"><span class="ti"><svg viewBox="0 0 11 11" shape-rendering="crispEdges"><g fill="#8e9199"><rect x="1" y="5" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="2" y="7" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="3" y="8" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/><rect x="5" y="7" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/></g><g fill="#9fd630"><rect x="4" y="9" width="1" height="1"/><rect x="5" y="8" width="1" height="1"/><rect x="6" y="7" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="9" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="10" y="2" width="1" height="1"/></g></svg></span><div><div class="tm"></div><div class="tmeta">${esc(meta)}<i></i>Gerade eben</div></div><button class="tx" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="tbar" style="--d:${ms}ms"></div></div>`);
-  el.querySelector('.tm').textContent = msg;
-  const close = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 320); };
-  el.querySelector('.tx').onclick = close; el.querySelector('.tbar').addEventListener('animationend', close);
-  box.append(el); while (box.children.length > 4) box.firstChild.remove();
-}
+function toast(msg, ms = 4000, meta = 'Hinweis') { showToast(msg, { ms, meta }); }
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); return true; }
   catch { const ta = h('<textarea style="position:fixed;opacity:0"></textarea>'); ta.value = text; document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }
@@ -162,7 +166,7 @@ function exportChat(s) {
 $('#rail-toggle').addEventListener('click', () => toggleRail());
 $('#rail-open').addEventListener('click', () => toggleRail(false));
 function toggleRail(hide = !document.body.classList.contains('rail-hidden')) { document.body.classList.toggle('rail-hidden', hide); localStorage.setItem('oh:rail', hide ? '1' : ''); }
-if (localStorage.getItem('oh:rail') || innerWidth < 820) document.body.classList.add('rail-hidden');
+if (localStorage.getItem('oh:rail') || document.documentElement.classList.contains('narrow')) document.body.classList.add('rail-hidden');
 
 // ---------- Popover & Dialoge ----------
 let openPop = null;
@@ -415,7 +419,7 @@ async function speak(text) {
 
 // ---------- Eingabeleiste ----------
 const input = $('#input');
-function autosize() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, innerHeight * .4) + 'px'; updateSend(); }
+function autosize() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, innerHeight / ((+prefs.scale || 100) / 100) * .4) + 'px'; updateSend(); }
 function updateSend() { $('#send').disabled = !S.running && !(input.value.trim() || S.atts.length); }
 input.addEventListener('input', () => { autosize(); drafts[S.cur?.id || 'neu'] = input.value; sessionStorage.setItem('oh:drafts', JSON.stringify(drafts)); });
 input.addEventListener('keydown', e => {
@@ -547,7 +551,7 @@ function startRun(extra, onStarted, onFinish) {
       case 'approval_done': { const c = $(`.approval[data-id="${ev.id}"]`); if (c) { c.classList.add('done'); c.querySelectorAll('button').forEach(b => b.disabled = true); c.querySelector('h4 span').textContent = ev.answer === 'deny' ? 'Abgelehnt' : ev.answer === 'always' ? 'Für diesen Chat erlaubt' : 'Erlaubt'; } break; }
       case 'tool_result': setCard(ev.id, { status: ev.is_error ? 'err' : 'ok', label: ev.is_error ? 'Fehler' : (ev.ms != null ? `fertig · ${ev.ms < 1000 ? ev.ms + ' ms' : (ev.ms / 1000).toFixed(1) + ' s'}` : 'fertig'), text: ev.text, diff: ev.diff }); scrollEnd(); break;
       case 'tool_results': S.cur.messages.push(ev.message); break;
-      case 'artifact': { const a = Art.ingest(ev.artifact); if (innerWidth > 900 || !$('#apanel.open')) Art.open(a.id); break; }
+      case 'artifact': { const a = Art.ingest(ev.artifact); Art.open(a.id); break; }
       case 'memory': memChip(ev); break;
       case 'todos': renderTodos(ev.todos); S.cur && (S.cur.todos = ev.todos); scrollEnd(); break;
       case 'compacted': (async () => { S.cur = await S.host.session(ev.session); renderSession(S.cur); toast(`Verlauf zusammengefasst (${ev.from} Nachrichten → Zusammenfassung).`); })(); break;
@@ -599,7 +603,7 @@ async function openSession(id) {
   if (s.provider && s.model && S.info.providers[s.provider]) savePrefs({ provider: s.provider, model: s.model });
   setEmpty(!s.messages.length); renderSession(s); renderRail(); updateChips();
   input.value = drafts[id] || ''; autosize(); input.focus();
-  if (innerWidth < 820) toggleRail(true);
+  if (document.documentElement.classList.contains('narrow')) toggleRail(true);
 }
 function newChat() {
   greet = null;
@@ -701,12 +705,20 @@ const PANES = {
       <div class="r"><div class="l"><b>Schrift der Oberfläche</b><small id="fp-ui" style="font-family:${fontStack(prefs.fontUi)}">Franz jagt im komplett verwahrlosten Taxi quer durch Bayern.</small></div>${fsel('fontUi', prefs.fontUi)}</div>
       <div class="r"><div class="l"><b>Schrift im Chat</b><small id="fp-chat" style="font-family:${fontStack(prefs.fontChat)}">Franz jagt im komplett verwahrlosten Taxi quer durch Bayern.</small></div>${fsel('fontChat', prefs.fontChat)}</div>
       <div class="r"><div class="l"><b>Schrift für Code</b><small id="fp-code" style="font-family:${fontStack(prefs.fontCode)}">const x = 42; // äöüß →</small></div>${fsel('fontCode', prefs.fontCode)}</div>
-      <div class="r"><div class="l"><b>Schriftgröße</b></div>${seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']], prefs.size)}</div>
-      <div class="r"><div class="l"><b>Erscheinungsbild</b></div>${seg('theme', [['dark', 'Dunkel'], ['light', 'Hell'], ['system', 'System']], prefs.theme)}</div>
+      <div class="r"><div class="l"><b>Erscheinungsbild</b><small>Hell, dunkel oder nach dem System.</small></div>${seg('theme', [['dark', 'Dunkel'], ['light', 'Hell'], ['system', 'System']], prefs.theme)}</div>
+      <div class="r col"><div class="l"><b>Akzentfarbe</b><small>Für Fokus, Auswahl, Markierungen und Schaltflächen.</small></div><div class="swatches" id="accents">${ACCENTS.map(([c, n]) => `<button type="button" class="sw${(prefs.accent || '').toLowerCase() === c ? ' on' : (!prefs.accent && c === '#9fd630' ? ' on' : '')}" data-c="${c}" style="--c:${c}" title="${n}" aria-label="${n}"></button>`).join('')}<label class="sw custom" title="Eigene Farbe"><input type="color" id="acc-custom" value="${/^#[0-9a-f]{6}$/i.test(prefs.accent || '') ? prefs.accent : '#9fd630'}" aria-label="Eigene Akzentfarbe"></label></div></div>
+      <div class="r col"><div class="l"><b>Größe der Oberfläche</b><small>Text und Steuerelemente zusammen, von sehr klein bis sehr groß (<span id="sc-val">${prefs.scale}</span> %).</small></div><div class="scalebox"><button type="button" class="btn" data-sc="-5" aria-label="Kleiner">−</button><input type="range" id="sc" min="50" max="250" step="5" value="${prefs.scale}" aria-label="Größe der Oberfläche"><button type="button" class="btn" data-sc="5" aria-label="Größer">+</button></div><div class="seg" id="sc-presets">${SCALES.map(([v, l]) => `<button data-v="${v}" class="${+prefs.scale === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="r"><div class="l"><b>Material</b><small>Lichtbrechung nur in Chromium/Electron.</small></div>${seg('glass', [['glass', 'Glas'], ['lens', 'Lichtbrechung'], ['solid', 'Kein Glas']], prefs.glass)}</div>
       <div class="r"><div class="l"><b>Dein Name</b><small>Für die Begrüßung, bleibt auf diesem Gerät.</small></div><input class="field" id="nm" value="${esc(prefs.name)}" placeholder="optional"></div></div>`);
     g.addEventListener('click', e => { const b = e.target.closest('.seg[data-pref] button'); if (!b) return; const k = b.parentElement.dataset.pref; savePrefs({ [k]: b.dataset.v }); b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
     g.addEventListener('change', e => { const k = e.target.dataset?.fpref; if (!k) return; savePrefs({ [k]: e.target.value }); const m = { fontUi: '#fp-ui', fontChat: '#fp-chat', fontCode: '#fp-code' }[k]; const el = g.querySelector(m); if (el) el.style.fontFamily = fontStack(e.target.value); });
+    const setScale = v => { v = Math.max(50, Math.min(250, Math.round(v / 5) * 5)); savePrefs({ scale: v }); g.querySelector('#sc').value = v; g.querySelector('#sc-val').textContent = v; g.querySelectorAll('#sc-presets button').forEach(x => x.classList.toggle('on', +x.dataset.v === v)); };
+    g.querySelector('#sc').oninput = e => setScale(+e.target.value);
+    g.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => setScale(+prefs.scale + +b.dataset.sc));
+    g.querySelector('#sc-presets').onclick = e => { const b = e.target.closest('[data-v]'); if (b) setScale(+b.dataset.v); };
+    const markAcc = c => g.querySelectorAll('#accents .sw[data-c]').forEach(x => x.classList.toggle('on', (c || '#9fd630').toLowerCase() === x.dataset.c));
+    g.querySelector('#accents').addEventListener('click', e => { const b = e.target.closest('.sw[data-c]'); if (!b) return; savePrefs({ accent: b.dataset.c === '#9fd630' ? '' : b.dataset.c }); markAcc(prefs.accent); });
+    g.querySelector('#acc-custom').oninput = e => { savePrefs({ accent: e.target.value }); markAcc(prefs.accent); };
     g.querySelector('#nm').oninput = e => { savePrefs({ name: e.target.value.trim() }); welcome(); };
     p.append(g);
   },

@@ -282,3 +282,10 @@ Auf Rückmeldung („ohne Ladeanimation oder unpassende Elemente, nicht so ein k
 - Die Exportdateien docx/xlsx/pptx/wav wurden mit python-docx, openpyxl, python-pptx und `wave` wieder eingelesen (Formeln, Formate, Bilder, Tabellen, Fixierung stimmen). In Word/Excel/PowerPoint selbst wurde nichts geöffnet.
 
 **Offen / nicht belegt:** Websuche nur mit Testdaten geprüft (nicht live); Desktop-Pakete nach diesen Änderungen nicht neu gebaut, Windows/macOS nie gestartet; `tests/suite-exports.cjs` nicht neu gelaufen; Hooks, Unteragenten-Werkzeug (`task`) und Planmodus mit eigener Freigabe-Ansicht sind nicht gebaut (Planmodus = Freigabemodus „Nur planen“); Junicode ist die ältere TypoPRO-Fassung (neuere nicht herunterladbar).
+
+## Runde 5 · Toast 1, Hell/Dunkel, Akzent, Größe, Suite-Logo (20.12.2026)
+- **Toast 1** nach Vorlage in OpenHarness (`web/toast1.js`): Karte, Pixel-Haken, Meta-Zeile, Pixel-Fortschrittsleiste auf Canvas (Raster 250×12 aus der Vorlage), pausiert beim Darüberfahren und bei Fokus, Schließen-Taste, Ein-/Ausblend-Animation; hell und dunkel über Variablen. Die Suite nutzt weiter ihren schlichten Toast.
+- **Einstellungen › Darstellung:** Erscheinungsbild (Dunkel/Hell/System), Akzentfarbe (9 Farben und freie Farbwahl; Standard Limette), Größe der Oberfläche von 50 % bis 250 % für Text und Steuerelemente zusammen (Regler, −/+, Voreinstellungen Winzig bis Riesig).
+- **Größe technisch:** CSS-`zoom` auf der Wurzel; Einheiten `vw`/`vh` und die Schmal-Ansicht rechnen den Zoom mit (Klasse `narrow`). Bei sehr großen Werten wird die Oberfläche eng (bei 200 % passen nur ca. 680 CSS-Pixel Breite und 430 Höhe in das Fenster, die Startgrafik wird oben angeschnitten).
+- **Heller Modus** komplett nachgezogen (Hintergrundgrafik invertiert, Eingabekarte, Karten, Codeblöcke, Diffs, Menüs, Seitenleiste, Artefakt-Panel). Geprüft per Screenshot im Chat, leer und in den Einstellungen; nicht jede Ansicht (z. B. Befehlspalette, OpenDive, Lokale Modelle) einzeln.
+- **Suite:** Logo in der Kopfzeile von 24 auf 38 px, mehr Abstand zu Dateiname und Status (`shared/studio.css`).
