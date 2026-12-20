@@ -109,6 +109,60 @@ class SprachKI:
         mag, c, s = self.voc.run(None, {"mel": mel.astype(np.float32)})
         return audio.istft(mag[0], c[0], s[0])
 
+    def strom(self, txt, stimme="Thorsten", emotion="neutral", staerke=1.0, tempo=1.0, schritte=8,
+              temperatur=0.5, seed=0, sprache="auto", erster=48, block=128, rand=32):
+        """Echtzeit-Ausgabe: liefert die Wellenform stückweise (Generator), damit der erste Ton
+        nach kurzer Zeit kommt. erster/block = Stückgröße in Rahmen (1 Rahmen = 10,7 ms)."""
+        e = text.EMO_ALIASES.get(str(emotion).lower())
+        if e is None:
+            raise KeyError("Unbekannte Emotion %r" % (emotion,))
+        emo_vec = self.emo[0] + float(staerke) * (self.emo[e] - self.emo[0])
+        g0 = self._voice(stimme) @ self.spk_w.T + self.spk_b + emo_vec
+        rng = np.random.default_rng(seed)
+        H = audio.HOP
+        for satz in text.split_sentences(txt):
+            lang = text.detect_lang(satz) if sprache == "auto" else sprache
+            if lang not in self.sprachen:
+                lang = self.sprachen[0]
+            g = (g0 + self.lang[self.sprachen.index(lang)])[None].astype(np.float32)
+            ids = text.to_ids(text.phonemize(satz, lang))
+            if not text.has_speech(ids):
+                continue
+            tok = np.array([ids], dtype=np.int64)
+            mu, logw = self.enc.run(None, {"tokens": tok, "g": g})
+            dur = np.clip(np.round(np.exp(logw[0]) * self.len_scale / tempo), 1, 80).astype(np.int64)
+            dur[tok[0] == 0] = np.minimum(dur[tok[0] == 0], 40)
+            mu_y = np.repeat(mu[0], dur, axis=0).T[None].astype(np.float32)
+            n = mu_y.shape[2]
+            z = (rng.standard_normal(mu_y.shape) * temperatur).astype(np.float32)
+            a, alt = 0, None
+            while a < n:
+                b = min(n, a + (erster if a == 0 else block))
+                if n - b < rand:
+                    b = n
+                lo, hi = max(0, a - rand), min(n, b + rand)
+                x, m = z[:, :, lo:hi].copy(), mu_y[:, :, lo:hi]
+                for i in range(int(schritte)):
+                    t = np.array([i / schritte], dtype=np.float32)
+                    x = x + self.dec.run(None, {"x": x, "mu": m, "t": t, "g": g})[0] / schritte
+                mag, c, s_ = self.voc.run(None, {"mel": (x * self.std + self.mean).astype(np.float32)})
+                w = audio.istft(mag[0], c[0], s_[0])
+                # 2 Rahmen Überlappung zum weichen Übergang
+                ue = 2 * H
+                st = (a - lo) * H
+                en = min(len(w), (b - lo) * H + (ue if b < n else 0))
+                seg = w[st:en].copy()
+                if alt is not None:
+                    k_ = min(ue, len(alt), len(seg))
+                    f = np.linspace(0, 1, k_, dtype=np.float32)
+                    seg[:k_] = alt[:k_] * (1 - f) + seg[:k_] * f
+                if b < n:
+                    alt = seg[-ue:]
+                    seg = seg[:-ue]
+                yield np.clip(seg, -1.0, 1.0)
+                a = b
+            yield np.zeros(int(0.25 * audio.SR), np.float32)
+
     def sprich(self, txt, stimme="Thorsten", emotion="neutral", staerke=1.0, tempo=1.0, schritte=16,
                temperatur=0.5, seed=0, pause=0.25, sprache="auto"):
         """Text -> float32-Wellenform (24 kHz). sprache: "de", "en" oder "auto" (je Satz erkannt)."""
