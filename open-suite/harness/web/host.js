@@ -1,6 +1,6 @@
 // Host-Abstraktion: dieselbe Oberfläche läuft im Desktop (Electron, window.oh), am lokalen Server (fetch/SSE)
 // und als Artefakt (window.claude, eingebautes Modell, Verlauf in IndexedDB, ohne Werkzeuge).
-import { TYPES, TYPE_IDS, validateArtifact } from './shared/artifacts.mjs';
+import { TYPES, TYPE_IDS, validateArtifact } from './shared/artifacts.js';
 
 class ServerHost {
   kind = 'server';

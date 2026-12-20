@@ -12,7 +12,7 @@ const cp = (a, b) => { fs.mkdirSync(path.dirname(b), { recursive: true }); fs.co
 
 for (const f of ['md.js', 'chartsvg.js', 'brand/openharness-mark.svg', 'brand/openharness-icon.png', 'brand/openharness-logo.svg', 'brand/openharness-background.svg', 'brand/openharness-logo-rauschen.png', 'brand/openharness-logo-start.png', 'brand/openharness-eule.png', 'brand/openharness-logo-zu-eule.webm']) cp(path.join(suite, 'shared', f), path.join(web, 'shared', f));
 
-cp(path.join(suite, 'harness', 'core', 'artifacts.mjs'), path.join(web, 'shared', 'artifacts.mjs'));
+cp(path.join(suite, 'harness', 'core', 'artifacts.mjs'), path.join(web, 'shared', 'artifacts.js'));
 
 const LANGS = ['javascript', 'typescript', 'python', 'bash', 'shell', 'json', 'xml', 'css', 'scss', 'markdown', 'yaml', 'ini', 'sql', 'java', 'kotlin', 'swift', 'go', 'rust', 'c', 'cpp', 'csharp', 'php', 'ruby', 'diff', 'dockerfile', 'powershell', 'lua', 'r', 'plaintext', 'makefile', 'graphql', 'dart', 'scala', 'perl', 'objectivec'];
 const entry = `import hljs from 'highlight.js/lib/core';\n` + LANGS.map((l, i) => `import l${i} from 'highlight.js/lib/languages/${l}';hljs.registerLanguage('${l}', l${i});`).join('\n') + `\nexport default hljs;\n`;
