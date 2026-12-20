@@ -22,8 +22,12 @@ export function startFake(port = 0) {
       if (/pythontest/i.test(said)) { call('python_run', { code: 'print(sum(range(101)))' }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
       if (/pythonlang/i.test(said)) { call('python_run', { code: Array(51).fill('x=1').join('\n') }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
       if (/merktest/i.test(said)) { call('memory', { action: 'write', name: 'Lieblingsfarbe', description: 'Mag Grün', type: 'user', body: 'Die Person mag die Farbe Grün.' }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
+      if (/todotest/i.test(said)) { call('todo_write', { todos: [{ content: 'Lesen', status: 'completed' }, { content: 'Schreiben', status: 'in_progress' }, { content: 'Testen', status: 'pending' }] }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
+      if (/todofehler/i.test(said)) { call('todo_write', { todos: [{ content: 'A', status: 'in_progress' }, { content: 'B', status: 'in_progress' }] }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
+      if (/bgtest/i.test(said)) { call('shell_start', { command: "node -e \"setInterval(()=>console.log('tick'),50)\"" }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
       if (/uploadtest/i.test(said)) { call('view_upload', { name: 'daten.csv' }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
     }
+    if (/Fasse unser bisheriges Gespräch/.test(said)) { await words('Ziel: Bericht erstellen. Erledigt: Artefakt angelegt. Offen: nichts.'); send({ choices: [{ delta: {}, finish_reason: 'stop' }] }); res.write('data: [DONE]\n\n'); return res.end(); }
     if (/browsertest/i.test(said) && last.role === 'tool') {
       const r = last.content;
       if (lastCall === 'browser_open') { const m = /\[(e\d+)\] button "Preisliste anzeigen"/.exec(r); if (m) call('browser_click', { ref: m[1] }); else await words('Knopf nicht gefunden.'); }

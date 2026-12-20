@@ -495,3 +495,60 @@ body.intro .mark{opacity:1}
 .composer,.composer:focus-within,.composer:focus{box-shadow:none!important;outline:0!important;border:0!important}
 /* Grüner Fokusrand nur um die Eingabekarte, nicht um die Steuerzeile darunter */
 .composer:focus-within .acb-input-wrap{box-shadow:0 0 0 1px color-mix(in srgb,var(--lime) 55%,transparent),0 0 18px color-mix(in srgb,var(--lime) 18%,transparent)}
+
+/* ---- Chat/Code-Schalter, Artefakt-Seitenleiste, Gedächtnis ---- */
+:root{--apw:min(46vw,720px)}
+.modeseg{height:28px;padding:2px;border-radius:var(--r-ctl);background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line)}
+.modeseg button{height:24px;padding:0 12px;border-radius:calc(var(--r-ctl) - 2px);font:12px var(--mono);color:var(--mute)}
+.modeseg button.on{background:var(--silver);color:#0b0b0c;box-shadow:none}
+.modeseg button:disabled{opacity:.35;cursor:not-allowed}
+main{transition:left .5s var(--spring),right .35s var(--spring)}
+body.apanel-open main{right:var(--apw)}
+#apanel{position:fixed;z-index:4;top:0;right:0;bottom:0;width:var(--apw);display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 94%,#000);border-left:1px solid var(--line2);transform:translateX(100%);visibility:hidden;transition:transform .35s var(--spring),visibility 0s .35s}
+#apanel.open{transform:none;visibility:visible;transition:transform .35s var(--spring)}
+#apanel header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+#apanel .ah{flex:1;min-width:0;display:flex;flex-direction:column}
+#apanel .atitle{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#apanel .ameta{color:var(--faint);font:11px var(--mono)}
+#apanel .aver{height:28px;padding:0 8px;border:0;border-radius:var(--r-ctl);background:var(--panel2);color:var(--ink2);font:12px var(--mono)}
+.atabs{display:flex;gap:2px;padding:6px 12px 0;border-bottom:1px solid var(--line)}
+.atabs button{height:30px;padding:0 12px;border:0;background:none;color:var(--mute);font:12px var(--mono);border-bottom:2px solid transparent}
+.atabs button.on{color:var(--ink);border-bottom-color:var(--lime)}
+.abody{flex:1;min-height:0;display:flex}
+.aframe{flex:1;border:0;width:100%;background:#161617}
+.asrc{flex:1;margin:0;padding:14px;overflow:auto;font:12px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink2)}
+.acard{display:flex;align-items:center;gap:12px;width:100%;max-width:460px;margin:8px 0;padding:10px 12px;border:0;border-radius:var(--r-ctl);background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line2);color:var(--ink);text-align:left}
+.acard:hover{background:var(--panel3)}
+.acard .ai{display:grid;place-items:center;width:34px;height:34px;border-radius:var(--r-ctl);background:var(--panel3);color:var(--lime)}
+.acard .ai svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.acard .at{flex:1;min-width:0;display:flex;flex-direction:column}
+.acard .at b{font-weight:560;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acard .at small{color:var(--mute);font:11px var(--mono)}
+.acard .ao{color:var(--mute);font:11px var(--mono)}
+@media (max-width:900px){:root{--apw:100vw}body.apanel-open main{right:0}#apanel{z-index:30}}
+.memchip{display:flex;align-items:center;gap:10px;margin:6px 0;padding:6px 10px;border-radius:var(--r-ctl);background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line);font-size:12.5px;color:var(--mute)}
+.memchip .mi{width:16px;height:16px;color:var(--lime);display:grid;place-items:center}.memchip .mi svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.memchip .mtx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.memchip b{color:var(--ink);font-weight:560;margin-right:4px}
+.memchip .btn{height:24px;padding:0 10px;font-size:11.5px}
+.memtools{display:flex;gap:8px;margin:14px 0 8px}.memtools input{flex:1}
+.memlist{display:flex;flex-direction:column;gap:2px}
+.mem{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:var(--r-ctl);background:var(--panel2)}
+.mem>div{flex:1;min-width:0;display:flex;flex-direction:column}.mem b{font-weight:560}.mem small{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mem .mt{display:inline-block;margin-left:8px;padding:0 6px;border-radius:4px;background:var(--panel3);color:var(--mute);font:10.5px var(--mono)}
+.memedit{position:static;width:min(520px,92vw);padding:18px;display:flex;flex-direction:column;gap:10px}.memedit h3{margin:0}.memedit label{display:flex;flex-direction:column;gap:5px;color:var(--mute);font-size:12px}
+.memedit textarea.field{height:auto;padding:8px 10px;resize:vertical;font:12.5px/1.5 var(--mono)}.memedit .row{display:flex;gap:8px;justify-content:flex-end}.memedit .err{color:var(--danger);min-height:1em;font-size:12px}
+body[data-work=chat] .cmeta #perm-chip{display:none}
+@media (min-width:821px){body.apanel-open:not(.empty) .composer{width:min(var(--thread-w),calc(100% - 48px))}}
+body.apanel-open .credits{display:none}
+.topbar>*{flex:none}.topbar .title{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.topbar .sp{flex:1 1 0;min-width:0}
+body.apanel-open #project-chip span{display:none}body.apanel-open #model-label{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.apanel-open .cmeta .keys{display:none}.cmeta .ctl{white-space:nowrap}
+.mem .mt{align-self:flex-start;margin:3px 0 2px 0}
+.todos{margin:10px 0;border-radius:var(--r-ctl);background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line);font-size:12.5px}
+.todos>summary{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 12px;cursor:pointer;list-style:none;color:var(--ink2)}
+.todos>summary::-webkit-details-marker{display:none}.todos>summary svg{width:14px;height:14px;fill:none;stroke:var(--lime);stroke-width:2}.todos small{margin-left:auto;color:var(--faint);font:11px var(--mono)}
+.todos ul{list-style:none;margin:0;padding:2px 12px 10px;display:flex;flex-direction:column;gap:4px}
+.todos li{display:flex;gap:9px;align-items:flex-start;color:var(--ink2)}
+.todos li i{flex:none;width:12px;height:12px;margin-top:3px;border-radius:3px;box-shadow:inset 0 0 0 1.5px var(--faint)}
+.todos li.in_progress i{box-shadow:inset 0 0 0 1.5px var(--lime);background:color-mix(in srgb,var(--lime) 35%,transparent)}
+.todos li.completed{color:var(--faint);text-decoration:line-through}.todos li.completed i{background:var(--lime);box-shadow:none}

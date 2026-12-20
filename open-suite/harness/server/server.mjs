@@ -35,7 +35,8 @@ function sess(req, res) {
 }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon' };
-const CSP = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src blob:; object-src 'none'; base-uri 'none'";
+const PREVIEW_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"; // abgeschotteter Artefakt-Rahmen (sandbox ohne same-origin), kein Netz
+const CSP = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'";
 
 async function body(req, max = 40 << 20) {
   const chunks = []; let n = 0;
@@ -63,7 +64,7 @@ const server = http.createServer(async (req, res) => {
       if (!f.startsWith(WEB + path.sep)) { res.writeHead(403).end(); return; }
       const data = await fs.readFile(f).catch(() => null);
       if (!data) { res.writeHead(404, { 'content-type': 'text/plain' }).end('Nicht gefunden'); return; }
-      res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'content-security-policy': CSP, 'cache-control': 'no-cache' });
+      res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'content-security-policy': url.pathname === '/preview.html' ? PREVIEW_CSP : CSP, 'cache-control': 'no-cache' });
       res.end(data); return;
     }
     // API: nur gleiche Herkunft, eigener Header gegen Cross-Site-Formulare
@@ -81,6 +82,7 @@ const server = http.createServer(async (req, res) => {
     let m;
     if (r === 'sessions' && req.method === 'POST') return json(res, 200, await harness.newSession(await body(req)));
     // Gedächtnis (nur dieser Rechner)
+    if (r === 'commands' && req.method === 'GET') return json(res, 200, { commands: await harness.commands() });
     if (r === 'memory' && req.method === 'GET') return json(res, 200, { notes: await harness.memory.list(), enabled: harness.settings.memory !== false });
     if (r === 'memory' && req.method === 'PUT') { const b = await body(req); try { return json(res, 200, await harness.memory.write(b)); } catch (e) { return json(res, 400, { error: e.message }); } }
     if (r === 'memory/clear' && req.method === 'POST') return json(res, 200, { removed: await harness.memory.clear() });

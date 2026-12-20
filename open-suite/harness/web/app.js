@@ -3,6 +3,7 @@ import { connectHost } from './host.js';
 import { mdToHtml } from './shared/md.js';
 import hljs from './vendor/hljs.js';
 import { FONTS, applyFont, DEFAULT_FONT, stack as fontStack } from './fonts.js';
+import * as Art from './artifacts.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -94,7 +95,7 @@ function welcome() {
   if (!greet) { const k = hr < 5 ? 'nacht' : hr < 11 ? 'morgen' : hr < 17 ? 'tag' : hr < 22 ? 'abend' : 'nacht'; greet = { t: Math.random() < .35 ? pick(GREET.immer) : pick(GREET[k]), s: Math.random(), s2: Math.random() }; }
   const name = prefs.name ? `, <em>${esc(prefs.name)}</em>` : '';
   $('#welcome').innerHTML = `${greet.t}${name}.`;
-  const proj = S.info?.settings?.root; const code = (S.workMode || prefs.workMode) === 'code';
+  const proj = S.info?.settings?.root; const code = curMode() === 'code' && S.info?.features?.fs;
   const subs = GREET_SUB[code ? 'code' : 'chat'];
   $('#welcome-sub').textContent = code && proj ? `Wir sind in ${proj.split(/[\\/]/).pop()}. ${subs[Math.floor(greet.s * subs.length)]}` : subs[Math.floor(greet.s2 * subs.length)];
 }
@@ -227,10 +228,14 @@ function updateChips() {
   const st = S.info?.settings || {};
   const fs = S.info?.features?.fs;
   $('#project-chip').innerHTML = `${I.folder}<span>${esc(st.root ? st.root.split(/[\\/]/).filter(Boolean).pop() : 'Kein Projekt')}</span>`;
-  $('#project-chip').hidden = !fs;
-  $('#mode-chip').hidden = true;
+  const code = curMode() === 'code' && fs;
+  $('#project-chip').hidden = !code;
+  $$('#mode-seg button').forEach(b => { b.classList.toggle('on', b.dataset.m === (code ? 'code' : 'chat')); if (b.dataset.m === 'code') b.disabled = !fs; });
+  document.body.dataset.work = code ? 'code' : 'chat';
+  if (code && st.root !== S._cmdRoot) { S._cmdRoot = st.root; loadCommands(); } else if (!code) S.commands = [];
   $('#perm-chip').innerHTML = `${I.shield}<span>${esc(MODES[st.permMode]?.[0] || 'Nachfragen')}</span>`;
   $('#perm-chip').hidden = !fs;
+  $('#input').placeholder = '';
   const p = prefs.provider, m = prefs.model;
   const prov = S.info?.providers?.[p];
   $('#model-label').textContent = m ? `${shortModel(m)}` : 'Modell wählen';
@@ -239,6 +244,13 @@ function updateChips() {
   $('#cbar-hint').textContent = m ? `${prov?.label || p}${p !== 'local' && p !== 'claude' ? ' · Inhalte gehen an den Anbieter' : ''}` : '';
   updateSend();
 }
+const curMode = () => S.cur?.workMode || prefs.workMode || 'chat';
+function setMode2(m, { silent } = {}) {
+  if (m === 'code' && !S.info?.features?.fs) { if (!silent) toast('Der Code-Modus braucht die Desktop-App oder den lokalen Server (npm run web).'); return; }
+  savePrefs({ workMode: m }); if (S.cur) S.cur.workMode = m;
+  updateChips(); welcome(); if (!silent) toast(m === 'code' ? 'Code-Modus: Dateien, Befehle und Git im Projektordner.' : 'Chat-Modus: Websuche, Python, Artefakte, Gedächtnis.');
+}
+$('#mode-seg').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b && b.dataset.m !== curMode()) setMode2(b.dataset.m); });
 const shortModel = id => String(id).replace(/^models\//, '');
 $('#project-chip').addEventListener('click', e => {
   const pr = projects(); const cur = S.info.settings.root;
@@ -329,6 +341,7 @@ function setCard(id, { status, label, text, diff, input }) {
   if (status) { el.classList.remove('run', 'ok', 'err', 'wait'); el.classList.add(status); el.querySelector('.st').innerHTML = (status === 'run' ? '<span class="sp"></span>' : status === 'ok' ? I.check : status === 'err' ? I.x : I.shield) + `<span class="sl">${esc(label || '')}</span>`; }
   const tb = el.querySelector('.tb');
   if (diff) { tb.querySelector('.dv')?.remove(); const d = h('<div class="dv"><div class="lbl">Diff</div></div>'); d.append(diffEl(diff)); tb.append(d); if (/^[+-][^+-]/m.test(diff)) el.open = true; }
+  if (text != null && el.querySelector('.tn')?.textContent === 'artifact' && status === 'ok') { const id = /Artefakt (?:erstellt|aktualisiert): (a[0-9a-f]+)/.exec(text)?.[1]; if (id) { el._acard?.remove(); el._acard = Art.card(id); el.after(el._acard); } }
   if (text != null) { tb.querySelector('.tr')?.remove(); const r = h('<div class="tr"><div class="lbl">Ergebnis</div><pre></pre></div>'); r.querySelector('pre').textContent = text.length > 20000 ? text.slice(0, 20000) + '\n…' : text; tb.append(r); }
 }
 function diffEl(diff) {
@@ -347,7 +360,7 @@ function finalizeAssistant(m) {
   for (const b of m.content) {
     if (b.type === 'thinking' && b.thinking) { ensureSeg(st, 'think').querySelector('.tk').textContent += b.thinking; }
     else if (b.type === 'text' && b.text) { const seg = ensureSeg(st, 'text'); st.segText = (st.segText ? st.segText + '\n\n' : '') + b.text; seg.innerHTML = renderMd(st.segText); all += (all ? '\n\n' : '') + b.text; }
-    else if (b.type === 'tool_use') { const c = keepCards.get(b.id); if (c) { st.body.append(c); st.seg = null; setCard(b.id, { input: b.input }); } else toolCard(b, st); }
+    else if (b.type === 'tool_use') { const c = keepCards.get(b.id); if (c) { st.body.append(c); if (c._acard) st.body.append(c._acard); st.seg = null; setCard(b.id, { input: b.input }); } else toolCard(b, st); }
   }
   st.text = all;
   st.el.classList.toggle('mid', m.content.some(b => b.type === 'tool_use'));
@@ -367,6 +380,7 @@ function renderSession(s) {
     if (m.role === 'user') { if (m.content.every(b => b.type === 'tool_result')) applyResults(m); else thread.append(userEl(m)); }
     else { finalizeAssistant(m); S.usage.in += m.usage?.in || 0; S.usage.out += m.usage?.out || 0; }
   }
+  if (s.todos?.length) renderTodos(s.todos);
   markLast(); meter();
   requestAnimationFrame(() => scrollEnd(true));
 }
@@ -464,9 +478,23 @@ function setEmpty(empty) {
 }
 
 // ---------- Lauf ----------
+const INIT_PROMPT = 'Lies das Projekt (Aufbau, Build-, Test- und Startbefehle, Konventionen) und lege im Projektordner eine Datei AGENTS.md an (oder ergänze sie), die einem künftigen Assistenten das Wichtigste knapp erklärt: Zweck, Verzeichnisse, Befehle, Stil- und Arbeitsregeln. Erfinde nichts, schreibe nur, was du im Projekt gefunden hast.';
+const needCode = f => () => { if (curMode() !== 'code') return toast('Das geht nur im Code-Modus (/code).'); if (!S.info.settings.root) return toast('Bitte zuerst einen Projektordner wählen.'); f(); };
+S.commands = [];
+async function loadCommands() { try { S.commands = (await S.host.commands()).commands || []; } catch { S.commands = []; } }
+const SLASH = {
+  '/init': needCode(() => { if (!S.running) { if (!prefs.model) return modelMenu($('#model-chip')); startRun({ text: INIT_PROMPT }); } }),
+  '/compact': () => { if (S.running) return toast('Erst anhalten (Esc).'); if (!S.cur?.messages?.length) return toast('Es gibt noch nichts zusammenzufassen.'); if (!prefs.model) return modelMenu($('#model-chip')); startRun({ compact: true }); },
+  '/chat': () => setMode2('chat'), '/code': () => setMode2('code'), '/neu': () => newChat(), '/gedaechtnis': () => openSettings('memory'), '/gedächtnis': () => openSettings('memory'), '/einstellungen': () => openSettings(),
+  '/artefakte': () => { const l = Art.list(); if (!l.length) return toast('In diesem Chat gibt es noch keine Artefakte.'); popover($('#send'), l.map(a => ({ label: a.title, desc: `${a.type} · Fassung ${a.versions.length}`, run: () => Art.open(a.id) }))); },
+  '/hilfe': () => toast('/chat · /code · /neu · /artefakte · /gedaechtnis · /compact · /init (Code) · /einstellungen' + (S.commands.length ? ' · ' + S.commands.map(c => '/' + c.name).join(' ') : ''), 9000),
+};
 async function send() {
   const text = input.value.trim();
   if (!text && !S.atts.length) return;
+  const sl = SLASH[text.toLowerCase()]; if (sl && !S.atts.length) { input.value = ''; autosize(); sl(); return; }
+  const cm = /^\/([\w-]{1,40})(?:\s+([\s\S]*))?$/.exec(text); const cmd = cm && curMode() === 'code' && S.commands.find(c => c.name === cm[1]);
+  if (cmd && prefs.model) { const t = cmd.template.includes('$ARGUMENTS') ? cmd.template.split('$ARGUMENTS').join(cm[2] || '') : cmd.template + (cm[2] ? '\n\n' + cm[2] : ''); return startRun({ text: t }, () => { input.value = ''; autosize(); }); }
   if (!prefs.model) { toast('Bitte zuerst ein Modell wählen.'); return modelMenu($('#model-chip')); }
   const prov = S.info.providers[prefs.provider];
   if (prov && !prov.hasKey) { toast(`Für ${prov.label} fehlt ein Schlüssel.`); return openSettings('keys'); }
@@ -496,7 +524,8 @@ function startRun(extra, onStarted, onFinish) {
   setRunning(true);
   onStarted?.();
   if (extra.retry) showWait();
-  const req = { sessionId: S.cur?.id, provider: prefs.provider, model: prefs.model, project: S.cur?.messages?.length ? undefined : (S.info.settings.root || null), ...extra };
+  const wm = curMode() === 'code' && S.info.features.fs ? 'code' : 'chat';
+  const req = { sessionId: S.cur?.id, provider: prefs.provider, model: prefs.model, workMode: wm, project: S.cur?.messages?.length ? undefined : (wm === 'code' ? (S.info.settings.root || null) : null), ...extra };
   let streamSt = null;
   S.run = S.host.run(req, ev => {
     if (ev.run) S.run.id = ev.run;
@@ -518,6 +547,10 @@ function startRun(extra, onStarted, onFinish) {
       case 'approval_done': { const c = $(`.approval[data-id="${ev.id}"]`); if (c) { c.classList.add('done'); c.querySelectorAll('button').forEach(b => b.disabled = true); c.querySelector('h4 span').textContent = ev.answer === 'deny' ? 'Abgelehnt' : ev.answer === 'always' ? 'Für diesen Chat erlaubt' : 'Erlaubt'; } break; }
       case 'tool_result': setCard(ev.id, { status: ev.is_error ? 'err' : 'ok', label: ev.is_error ? 'Fehler' : (ev.ms != null ? `fertig · ${ev.ms < 1000 ? ev.ms + ' ms' : (ev.ms / 1000).toFixed(1) + ' s'}` : 'fertig'), text: ev.text, diff: ev.diff }); scrollEnd(); break;
       case 'tool_results': S.cur.messages.push(ev.message); break;
+      case 'artifact': { const a = Art.ingest(ev.artifact); if (innerWidth > 900 || !$('#apanel.open')) Art.open(a.id); break; }
+      case 'memory': memChip(ev); break;
+      case 'todos': renderTodos(ev.todos); S.cur && (S.cur.todos = ev.todos); scrollEnd(); break;
+      case 'compacted': (async () => { S.cur = await S.host.session(ev.session); renderSession(S.cur); toast(`Verlauf zusammengefasst (${ev.from} Nachrichten → Zusammenfassung).`); })(); break;
       case 'notice': thread.append(h(`<div class="notice ${ev.level === 'warn' ? 'warn' : ''}">${esc(ev.text)}</div>`)); scrollEnd(); break;
       case 'error': { const n = h(`<div class="notice error" role="alert"><span>${esc(ev.message)}</span><button class="btn">Wiederholen</button></div>`); n.querySelector('button').onclick = () => { n.remove(); if (!S.running) startRun({ retry: true }); }; thread.append(n); scrollEnd(true); break; }
       case 'done': if (ev.stop === 'stopped') { const last = $$('.msg.assistant', thread).at(-1); (last || thread).append(h('<div class="stopped">Angehalten.</div>')); } if (ev.stop === 'max_tokens') thread.append(h('<div class="notice warn">Die Antwort hat die Längengrenze erreicht. Mit „Weiter“ fortsetzen.</div>')); break;
@@ -525,12 +558,27 @@ function startRun(extra, onStarted, onFinish) {
     }
   });
 }
+function renderTodos(list) {
+  let el = $('.todos', thread);
+  if (!list?.length) { el?.remove(); return; }
+  const done = list.filter(t => t.status === 'completed').length;
+  if (!el) el = h('<details class="todos" open><summary></summary><ul></ul></details>');
+  el.querySelector('summary').innerHTML = `${I.check}<span>Aufgaben</span><small>${done} von ${list.length} erledigt</small>`;
+  el.querySelector('ul').innerHTML = list.map(t => `<li class="${t.status}"><i></i><span>${esc(t.content)}</span></li>`).join('');
+  thread.append(el);
+}
+function memChip(ev) {
+  const lab = ev.action === 'remove' ? 'Gedächtnis: gelöscht' : ev.action === 'update' ? 'Gedächtnis: aktualisiert' : 'Gedächtnis: gespeichert';
+  const el = h(`<div class="memchip"><span class="mi">${I.check}</span><span class="mtx"><b>${esc(lab)}</b> ${esc(ev.name)}${ev.description ? ' · ' + esc(ev.description) : ''}</span>${ev.action === 'write' ? '<button class="btn" data-a="undo">Rückgängig</button>' : ''}<button class="btn" data-a="open">Verwalten</button></div>`);
+  el.onclick = async e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'open') openSettings('memory'); if (b.dataset.a === 'undo') { try { await S.host.memoryRemove(ev.name); el.querySelector('.mtx b').textContent = 'Gedächtnis: wieder gelöscht'; b.remove(); } catch (err) { toast(err.message); } } };
+  thread.append(el); scrollEnd();
+}
 function approvalCard(ev) {
   const what = ev.kind === 'exec' ? 'Befehl ausführen' : ev.kind === 'write' ? 'Datei ändern' : ev.kind === 'net' ? 'Netzwerkzugriff' : ev.kind === 'mcp' ? 'Externes Werkzeug (MCP)' : 'Aktion';
   const c = h(`<div class="approval" data-id="${ev.id}" role="group" aria-label="Freigabe"><h4>${I.shield}<span>${esc(what)}: ${esc(ev.name)}</span></h4><div class="pv"></div><div class="row"><button class="btn pri" data-ans="once">Einmal erlauben</button><button class="btn" data-ans="always">Für diesen Chat erlauben</button><button class="btn danger" data-ans="deny">Ablehnen</button></div></div>`);
   const pv = c.querySelector('.pv');
   if (ev.preview?.diff) pv.append(diffEl(ev.preview.diff));
-  else if (ev.preview?.command) { const p = h('<div class="code"><div class="ch"><span class="lang">shell</span></div><pre><code></code></pre></div>'); p.querySelector('code').textContent = ev.preview.command; pv.append(p); }
+  else if (ev.preview?.command) { const p = h(`<div class="code"><div class="ch"><span class="lang">${esc(ev.preview.lang || 'shell')}</span></div><pre><code></code></pre></div>`); p.querySelector('code').textContent = ev.preview.command; pv.append(p); }
   else if (ev.preview?.html) pv.innerHTML = ev.preview.html;
   else { const p = h('<pre style="margin:0;font:12px var(--mono);white-space:pre-wrap"></pre>'); p.textContent = JSON.stringify(ev.input, null, 2); pv.append(p); }
   c.addEventListener('click', e => { const b = e.target.closest('[data-ans]'); if (b) S.host.approve(ev.id, b.dataset.ans); });
@@ -545,7 +593,8 @@ function stopRun(all = true) { if (S.run) S.run.abort(all); }
 async function loadSessions() { try { S.sessions = await S.host.sessions(); } catch { S.sessions = []; } renderRail(); }
 async function openSession(id) {
   if (S.running) return toast('Erst anhalten (Esc).');
-  const s = await S.host.session(id); S.cur = s;
+  const s = await S.host.session(id); S.cur = s; Art.loadSession(s.artifacts);
+  if (s.workMode && (s.workMode === 'chat' || S.info.features.fs)) savePrefs({ workMode: s.workMode });
   $('#chat-title').textContent = s.title;
   if (s.provider && s.model && S.info.providers[s.provider]) savePrefs({ provider: s.provider, model: s.model });
   setEmpty(!s.messages.length); renderSession(s); renderRail(); updateChips();
@@ -555,7 +604,7 @@ async function openSession(id) {
 function newChat() {
   greet = null;
   if (S.running) return toast('Erst anhalten (Esc).');
-  S.cur = null; thread.innerHTML = ''; cards.clear(); amsgs.clear(); S.usage = { in: 0, out: 0 }; meter();
+  S.cur = null; Art.clear(); thread.innerHTML = ''; cards.clear(); amsgs.clear(); S.usage = { in: 0, out: 0 }; meter();
   $('#chat-title').textContent = ''; setEmpty(true); welcome(); renderRail();
   input.value = drafts.neu || ''; autosize(); input.focus();
 }
@@ -564,7 +613,7 @@ $('#new-chat').addEventListener('click', newChat);
 // ---------- Einstellungen ----------
 $('#open-settings').addEventListener('click', () => openSettings());
 const TABS = [
-  ['keys', 'Modelle & Schlüssel'], ['project', 'Projekt & Freigaben'], ['look', 'Darstellung'], ['local', 'Lokale Modelle'], ['dive', 'OpenDive'], ['prompt', 'Systemprompt'], ['about', 'Über & Tastatur'],
+  ['keys', 'Modelle & Schlüssel'], ['project', 'Projekt & Freigaben'], ['memory', 'Gedächtnis'], ['look', 'Darstellung'], ['local', 'Lokale Modelle'], ['dive', 'OpenDive'], ['prompt', 'Systemprompt'], ['about', 'Über & Tastatur'],
 ];
 let settingsTab = 'keys';
 export function openSettings(tab) {
@@ -621,6 +670,29 @@ const PANES = {
       p.append(h(`<p class="lead" style="margin-top:6px">Projektanweisungen aus AGENTS.md, CLAUDE.md und .openharness/OPENHARNESS.md werden geladen (bis 32 KiB je Datei). Skills liegen in .openharness/skills, .claude/skills oder .agents/skills; MCP-Server in .openharness/mcp.json. Jede Dateiänderung legt einen Prüfpunkt an; „Bearbeiten“ an einer Nachricht setzt Dateien und Verlauf dorthin zurück.</p>`));
     }
   },
+  async memory(p) {
+    const on = () => S.info.settings.memory !== false;
+    p.append(h(`<div><h3>Gedächtnis</h3><p class="lead">Dauerhafte Notizen über Chats hinweg: Vorlieben, Projektfakten, Anweisungen. Sie liegen als Textdateien auf diesem Gerät${S.info.host === 'server' ? ' (lokaler Server)' : S.info.host === 'desktop' ? '' : ''}, nie bei einem Anbieter außer als Teil der Anfrage an das gewählte Modell. Zugangsdaten werden abgelehnt.</p></div>`));
+    const g = h(`<div class="group"><div class="r"><div class="l"><b>Gedächtnis verwenden</b><small>Aus: das Modell sieht keine Notizen und kann keine anlegen.</small></div><div class="seg" id="mem-on"><button data-v="0" class="${!on() ? 'on' : ''}">Aus</button><button data-v="1" class="${on() ? 'on' : ''}">An</button></div></div></div>`);
+    p.append(g);
+    g.querySelector('#mem-on').onclick = async e => { const b = e.target.closest('[data-v]'); if (!b) return; S.info.settings = await S.host.saveSettings({ memory: b.dataset.v === '1' }); g.querySelectorAll('#mem-on button').forEach(x => x.classList.toggle('on', x === b)); };
+    const tools = h('<div class="memtools"><input class="field" type="search" placeholder="Notizen durchsuchen" aria-label="Notizen durchsuchen"><button class="btn" data-a="new">Neue Notiz</button><button class="btn danger" data-a="clear">Alles löschen</button></div>');
+    const box = h('<div class="memlist"></div>'); p.append(tools, box);
+    const TY = { user: 'Person', feedback: 'Arbeitsweise', project: 'Projekt', reference: 'Verweis' };
+    let notes = [];
+    const draw = () => { const q = tools.querySelector('input').value.toLowerCase(); const l = notes.filter(n => !q || `${n.name} ${n.description}`.toLowerCase().includes(q)); box.innerHTML = l.length ? l.map(n => `<div class="mem" data-n="${esc(n.name)}"><div><b>${esc(n.name)}</b><span class="mt">${esc(TY[n.type] || n.type)}</span><small>${esc(n.description || 'ohne Beschreibung')}</small></div><button class="btn" data-a="edit">Öffnen</button><button class="ib" data-a="del" aria-label="Löschen" title="Löschen">${I.x}</button></div>`).join('') : `<div class="empty-note">${notes.length ? 'Keine Treffer.' : 'Noch keine Notizen. Sag im Chat „merk dir …“, oder lege selbst eine an.'}</div>`; };
+    const load = async () => { try { notes = (await S.host.memoryList()).notes || []; } catch (e) { notes = []; box.innerHTML = `<div class="empty-note">${esc(e.message)}</div>`; return; } draw(); };
+    const edit = async name => {
+      const n = name ? await S.host.memoryRead(name) : { name: '', description: '', type: 'user', body: '' };
+      const f = h(`<form class="pop memedit"><h3>${name ? 'Notiz bearbeiten' : 'Neue Notiz'}</h3><label>Name<input class="field" name="name" value="${esc(n.name)}" ${name ? 'readonly' : ''} required maxlength="60"></label><label>Beschreibung (eine Zeile)<input class="field" name="description" value="${esc(n.description)}" maxlength="160"></label><label>Art<select class="field" name="type">${Object.entries(TY).map(([k, v]) => `<option value="${k}"${n.type === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label><label>Inhalt<textarea class="field" name="body" rows="8" maxlength="4000" required>${esc(n.body)}</textarea></label><div class="err" role="alert"></div><div class="row"><button type="button" class="btn" data-c>Abbrechen</button><button class="btn pri">Speichern</button></div></form>`);
+      const m = modal(f); f.querySelector('[data-c]').onclick = () => m.close();
+      f.onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(f)); try { await S.host.memoryWrite(d); m.close(); await load(); } catch (err) { f.querySelector('.err').textContent = err.message; } };
+    };
+    tools.querySelector('input').oninput = draw;
+    tools.addEventListener('click', async e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'new') edit(null); if (b.dataset.a === 'clear' && notes.length && await confirmDialog('Gedächtnis leeren?', `${notes.length} Notiz(en) werden gelöscht. Das lässt sich nicht rückgängig machen.`, 'Alles löschen')) { await S.host.memoryClear(); await load(); } });
+    box.addEventListener('click', async e => { const row = e.target.closest('.mem'); const b = e.target.closest('[data-a]'); if (!row || !b) return; const nm = row.dataset.n; if (b.dataset.a === 'edit') edit(nm); if (b.dataset.a === 'del' && await confirmDialog('Notiz löschen?', `„${nm}“ wird entfernt.`)) { await S.host.memoryRemove(nm); await load(); } });
+    await load();
+  },
   async look(p) {
     p.append(h('<div><h3>Darstellung</h3><p class="lead">Wird auf diesem Gerät gespeichert.</p></div>'));
     const fsel = (id, cur) => `<select class="field" data-fpref="${id}">${['mono', 'serif', 'sans'].map(k => `<optgroup label="${{ mono: 'Monospace', serif: 'Serif', sans: 'Sans' }[k]}">${FONTS.filter(f => f.kind === k).map(f => `<option value="${f.id}"${f.id === cur ? ' selected' : ''}>${esc(f.label)}</option>`).join('')}</optgroup>`).join('')}</select>`;
@@ -656,7 +728,7 @@ export function registerPane(key, fn) { PANES[key] = fn; }
 function palette() {
   if ($('.palette')) return;
   const cmds = [
-    ['Neuer Chat', 'Strg N', newChat], ['Modell wählen', 'Strg M', () => modelMenu($('#model-chip'))], ['Einstellungen', 'Strg ,', () => openSettings()],
+    ['Neuer Chat', 'Strg N', newChat], ['Modus: Chat', '/chat', () => setMode2('chat')], ['Modus: Code', '/code', () => setMode2('code')], ['Artefakte dieses Chats', '/artefakte', SLASH['/artefakte']], ['Gedächtnis verwalten', '/gedaechtnis', () => openSettings('memory')], ['Verlauf zusammenfassen', '/compact', SLASH['/compact']], ...(curMode() === 'code' ? [['Projekt einlesen (AGENTS.md)', '/init', SLASH['/init']], ...S.commands.map(c => ['/' + c.name + (c.description ? ' – ' + c.description : ''), '', () => { input.value = '/' + c.name + ' '; autosize(); input.focus(); }])] : []), ['Modell wählen', 'Strg M', () => modelMenu($('#model-chip'))], ['Einstellungen', 'Strg ,', () => openSettings()],
     ['Seitenleiste ein-/ausblenden', 'Strg B', () => toggleRail()], ...(S.info.features.fs ? [['Freigabemodus wechseln', 'Umschalt Tab', () => { const ks = Object.keys(MODES); setMode(ks[(ks.indexOf(S.info.settings.permMode) + 1) % ks.length]); }], ['Projektordner wählen …', '', addProject]] : []),
     ['Schrift: System', '', () => savePrefs({ font: 'sans' })], ['Schrift: Serif', '', () => savePrefs({ font: 'serif' })], ['Schrift: Mono', '', () => savePrefs({ font: 'mono' })],
     ['Erscheinungsbild: Dunkel', '', () => savePrefs({ theme: 'dark' })], ['Erscheinungsbild: Hell', '', () => savePrefs({ theme: 'light' })],
@@ -694,7 +766,7 @@ addEventListener('pointermove', e => { const c = $('#composer'); const r = c.get
   if (new URLSearchParams(location.search).get('mac')) document.documentElement.classList.add('mac');
   window.oh?.on?.('menu', a => a === 'new' ? newChat() : a === 'settings' ? openSettings() : 0);
   try { S.info = await S.host.info(); } catch (e) { toast('Verbindung fehlgeschlagen: ' + e.message, 8000); return; }
-  window.OH = { S, prefs, savePrefs, openSettings, registerPane, toast, h, esc, I, modal, popover, confirmDialog, stopRun,
+  window.OH = { S, Art, prefs, savePrefs, openSettings, registerPane, toast, h, esc, I, modal, popover, confirmDialog, stopRun,
     ask: (text, attachments = [], extra = {}) => new Promise((res, rej) => { if (S.running) return rej(new Error('Es läuft bereits eine Antwort.')); if (!prefs.model) return rej(new Error('Kein Modell gewählt.')); startRun({ text, attachments, ...extra }, null, (t, ev) => res(t)); }) };
   $('#host-badge').textContent = { desktop: 'Desktop · ' + S.info.platform, server: 'Web · lokaler Server', artifact: 'Web · Artefakt' }[S.info.host] || '';
   if (S.info.host === 'artifact' && !prefs.model) savePrefs({ provider: 'claude', model: 'claude' });

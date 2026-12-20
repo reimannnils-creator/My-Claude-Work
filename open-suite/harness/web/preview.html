@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>Vorschau</title>
+<!-- Abgeschottete Vorschau für Artefakte: läuft im iframe mit sandbox="allow-scripts" (eigene, leere Herkunft), ohne Netzzugriff (eigene CSP in server.mjs/main.cjs). -->
+<style>html,body{margin:0;background:#161617;color:#ececef;font:14px system-ui}</style>
+<script>
+addEventListener('message', function (e) {
+  if (e.source !== parent || !e.data || e.data.oh !== 'preview' || typeof e.data.html !== 'string') return;
+  document.open(); document.write(e.data.html); document.close();
+}, { once: true });
+</script></head><body></body></html>

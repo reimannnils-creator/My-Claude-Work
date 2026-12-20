@@ -17,12 +17,12 @@ const sseBody = events => new Response(new ReadableStream({ start(c) { for (cons
 function mock(respond) { const calls = []; const f = async (url, init) => { calls.push({ url: String(url), init, body: init?.body ? JSON.parse(init.body) : null, headers: new Headers(init?.headers) }); return respond(String(url)); }; f.calls = calls; return f; }
 
 test('Systemprompt: Vorlage versioniert, Platzhalter vollständig ersetzt, Laufzeitdaten enthalten', () => {
-  assert.equal(PROMPT_VERSION, '1.1.0');
+  assert.equal(PROMPT_VERSION, '1.2.0');
   assert.match(template(), /\{\{tools\}\}/);
   assert.doesNotMatch(SYSTEM, /\{\{|<!--/);
   assert.match(SYSTEM, /^Du bist OpenHarness/);
   assert.match(SYSTEM, /read_file: liest \[ohne Rückfrage\]/);
-  assert.match(SYSTEM, /<laufzeit version="1.1.0">/);
+  assert.match(SYSTEM, /<laufzeit version="1.2.0">/);
   assert.match(SYSTEM, /Kein Projektordner freigegeben/);
 });
 

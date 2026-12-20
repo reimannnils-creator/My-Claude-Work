@@ -261,3 +261,24 @@ Auf Rückmeldung („ohne Ladeanimation oder unpassende Elemente, nicht so ein k
 - **Suite (alle zwölf Apps):** keine Ladeanimation mehr beim Start und beim Export, keine Dropdown-Leiste in der Kopfzeile (wieder einfache Symbolgruppe), Toast wieder schlicht, Startseite ohne Hintergrundbild. Die Oberfläche bleibt die dunkle „Open Studio“-Optik.
 - **OpenHarness:** Wartezustand ist wieder eine Textzeile mit Blockcursor statt der Pixelkugel.
 - Die Abschnitte „Runde 3d“ oben beschreiben damit nur noch den OpenHarness-Hintergrund und die Chat-Eingabe als gültig; Toast, Ladeanimation und Dropdown in der Suite gelten als zurückgenommen.
+
+## Runde 4 · Menüband, Chat-/Code-Modus, Artefakte, Gedächtnis (20.12.2026)
+**Suite (alle zwölf Apps):** Tab-Leiste mit abhängiger Leiste darunter (Menüband) wie bei Word, Excel und PowerPoint im Web. Gemeinsame Engine in `shared/core.js` (Gruppen, große Schaltflächen, Auswahlfelder, Menüs, Formelleiste als Zusatzleiste, Befehlssuche mit Alt+Q, Datei-Menü mit Untermenüs). Details: `docs/RIBBON.md`.
+- Prüfung: jeder Befehl jeder App wird im Headless-Chromium angeklickt, Dialoge geschlossen, Fehler gezählt. Ergebnis: OpenDocs 132, OpenSheets 224, OpenNotes 82, OpenForms 81, OpenSites 78, OpenBoards 116, OpenSounds 101, OpenVids 81, OpenPics 102, OpenIcons 129, OpenGraphs 60 Befehle ohne Fehler; OpenSlides 149 Befehle, 8 Zeitüberschreitungen nur wegen der offenen Präsentationsansicht im Test. Das belegt „klickbar ohne Fehler“, nicht jede Wirkung.
+- Wirkung geprüft bei OpenSounds (6 Effekte → 6 neue Klänge) und OpenIcons (Pathfinder Vereinen: 4 Objekte → 1 Pfad).
+
+**OpenHarness – Arbeitsmodi (Systemprompt 1.2.0):**
+- **Chat:** Text, Websuche (`web_search`, `web_fetch` mit Schutz vor Zugriffen auf lokale/private Adressen), Python in einer virtuellen Umgebung (höchstens 50 Zeilen à 100 Zeichen, 10 s, 768 MB, Dateizugriff nur im Arbeitsordner, kein Netz), Uploads und Bilder ansehen, Artefakte, Gedächtnis.
+- **Code:** alles aus Chat plus Datei-, Git-, Shell-, Browser-, MCP- und Skill-Werkzeuge, dazu neu `todo_write` (Aufgabenliste mit Anzeige im Chat), `shell_start/shell_output/shell_stop` (Hintergrundprozesse, höchstens 4), eigene Befehlsvorlagen aus `.openharness/commands/*.md` (`$ARGUMENTS`), `/init` (AGENTS.md anlegen lassen) und `/compact` (Verlauf durch Zusammenfassung ersetzen). Umschalter Chat | Code in der Kopfzeile; der Modus gilt je Chat.
+- **Artefakte:** 22 feste Typen mit streng geprüften Inhaltsschemata (html, svg, markdown, code, csv, json, text, flow, calendar, contact, doc, sheet, slides, form, site, board, note, graph, pic, vid, sound, icon). Fehlermeldungen gehen auf Deutsch ans Modell zurück. Seitenleiste mit Vorschau im abgeschotteten Rahmen (eigene CSP, kein Netz), Quelle, Fassungen und Export (docx, xlsx, pptx, wav, png, svg, ics, vcf, zip u. a., alles lokal im Browser geschrieben).
+- **Gedächtnis:** Textnotizen auf dem Gerät, im Prompt als Index; Verwaltung in den Einstellungen (suchen, anlegen, bearbeiten, löschen, alles löschen, ein/aus); Zugangsdaten werden abgelehnt. Nach dem Speichern erscheint eine Karte mit „Rückgängig“.
+- **Artefakt-Ansicht (claude.ai):** das eingebaute Modell hat keine Werkzeugaufrufe. Artefakte und Gedächtnis laufen dort über Textblöcke (` ```artifact `, ` ```memory `), die mit denselben Prüfungen ausgewertet werden. Kein Code-Modus, kein Python, keine Websuche.
+- **Darstellung:** Seitenleiste eckig und fest, Logo mit Rauschen und Logo→Eule-Animation, Standardschrift JetBrains Mono (Junicode u. a. wählbar), zufällige Begrüßung, grüner Ring nur um die Eingabekarte.
+
+**Tests (diese Runde):**
+- `node --test tests/engine.test.mjs tests/adapters.test.mjs tests/chat.test.mjs`: 27 von 27 bestanden (u. a. Werkzeugsätze je Modus, alle 22 Typen gültig/ungültig, Python-Grenzen, Gedächtnis, Aufgabenliste, Hintergrundprozess, /compact, Befehlsvorlagen).
+- `tests/ui/artifacts-all.cjs`: alle 22 Typen im Browser gerendert und exportiert, keine JS-Fehler im Vorschaurahmen.
+- `tests/ui/chat-ui.cjs`: Karte, Seitenleiste, Export, Tabelle, Gedächtnis-Karte und -Verwaltung, Python, Moduswechsel (mit Testmodell).
+- Die Exportdateien docx/xlsx/pptx/wav wurden mit python-docx, openpyxl, python-pptx und `wave` wieder eingelesen (Formeln, Formate, Bilder, Tabellen, Fixierung stimmen). In Word/Excel/PowerPoint selbst wurde nichts geöffnet.
+
+**Offen / nicht belegt:** Websuche nur mit Testdaten geprüft (nicht live); Desktop-Pakete nach diesen Änderungen nicht neu gebaut, Windows/macOS nie gestartet; `tests/suite-exports.cjs` nicht neu gelaufen; Hooks, Unteragenten-Werkzeug (`task`) und Planmodus mit eigener Freigabe-Ansicht sind nicht gebaut (Planmodus = Freigabemodus „Nur planen“); Junicode ist die ältere TypoPRO-Fassung (neuere nicht herunterladbar).

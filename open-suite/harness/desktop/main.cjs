@@ -60,6 +60,7 @@ async function boot() {
   handle('keys:test', async (e, p, k) => { try { return await harness.test(p, keys, k); } catch (err) { return { ok: false, error: core.engine.redact(err.message) }; } });
   handle('models', async (e, p) => { try { return { models: await harness.models(p, keys) }; } catch (err) { return { models: [], error: core.engine.redact(err.message) }; } });
   handle('prompt', async (e, p, m) => { const r = await harness.promptFor({ provider: p, model: m, root: harness.settings.root }); return { system: r.system, version: core.sp.PROMPT_VERSION, tools: r.tools.map(t => t.name) }; });
+  handle('commands', async () => ({ commands: await harness.commands() }));
   handle('memory:list', async () => ({ notes: await harness.memory.list(), enabled: harness.settings.memory !== false }));
   handle('memory:read', (e, n) => harness.memory.read(n));
   handle('memory:write', (e, b) => harness.memory.write(b));
@@ -100,12 +101,13 @@ function createWindow() {
 
 app.whenReady().then(async () => {
   const CSP = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data: mediastream:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'";
+  const PREVIEW_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; base-uri 'none'; form-action 'none'";
   protocol.handle('oh', async req => {
     const u = new URL(req.url); const f = path.normalize(path.join(WEB, decodeURIComponent(u.pathname)));
     if (!f.startsWith(WEB)) return new Response('Verboten', { status: 403 });
     const r = await net.fetch(pathToFileURL(f).href).catch(() => null);
     if (!r || !r.ok) return new Response('Nicht gefunden', { status: 404 });
-    const h = new Headers(r.headers); h.set('content-security-policy', CSP);
+    const h = new Headers(r.headers); h.set('content-security-policy', u.pathname === '/preview.html' ? PREVIEW_CSP : CSP);
     if (f.endsWith('.js')) h.set('content-type', 'text/javascript; charset=utf-8');
     return new Response(r.body, { status: 200, headers: h });
   });

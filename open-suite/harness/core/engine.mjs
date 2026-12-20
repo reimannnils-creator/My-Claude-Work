@@ -5,10 +5,11 @@ import path from 'node:path';
 import os from 'node:os';
 import { chatStream, listModels, testKey, PROVIDERS, capsFor } from './providers.mjs';
 import { buildSystemPrompt, PROMPT_VERSION } from './systemprompt.mjs';
-import { TOOL_DEFS, runTool, projectInfo, projectContext, discoverSkills } from './tools.mjs';
+import { TOOL_DEFS, runTool, projectInfo, projectContext, discoverSkills, discoverCommands } from './tools.mjs';
 import { McpHub } from './mcp.mjs';
 import { Memory } from './memory.mjs';
 import { chatToolDefs } from './chat-tools.mjs';
+import { codeToolDefs } from './code-tools.mjs';
 import { TYPE_IDS } from './artifacts.mjs';
 
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-5);
@@ -36,6 +37,7 @@ export function validate(schema, input) {
   return null;
 }
 
+const COMPACT_PROMPT = 'Fasse unser bisheriges Gespräch so zusammen, dass du damit allein nahtlos weiterarbeiten kannst: Ziel der Person, getroffene Entscheidungen, erledigte und offene Schritte, wichtige Dateien, Befehle, Fehler und Zwischenergebnisse, Vorlieben der Person. Schreibe sachlich in der Sprache der Person, ohne Einleitung, höchstens 600 Wörter. Nutze keine Werkzeuge.';
 export class Harness {
   constructor({ dataDir, hostKind = 'server', extraTools = [], localBase, localCaps, mcp = true }) {
     this.localCaps = localCaps;
@@ -101,12 +103,14 @@ export class Harness {
     return testKey(provider, k);
   }
 
+  async commands(root = this.settings.root) { return (await discoverCommands(root)).map(c => ({ name: c.name, description: c.description, template: c.template })); }
+
   // ---------- Werkzeuge & Prompt ----------
   async toolset(root, workMode = root ? 'code' : 'chat') {
     const code = workMode === 'code';
     if (this.mcp && code && this._mcpRoot !== root) { await this.mcp.load(root); this._mcpRoot = root; }
     const chat = chatToolDefs().filter(t => !t.available || t.available(this));
-    let defs = code ? [...(root ? TOOL_DEFS.filter(t => t.name !== 'web_fetch') : []), ...chat] : [...chat];
+    let defs = code ? [...(root ? [...TOOL_DEFS.filter(t => t.name !== 'web_fetch'), ...codeToolDefs()] : []), ...chat] : [...chat];
     const skills = code ? await discoverSkills(root) : [];
     if (!skills.length) defs = defs.filter(t => t.name !== 'use_skill');
     defs = [...defs, ...this.extraTools.filter(t => !t.available || t.available(this)), ...(this.mcp && code ? this.mcp.defs() : [])];
@@ -157,17 +161,18 @@ export class Harness {
         s.messages = s.messages.slice(0, i + 1);
       } else {
         const content = [];
-        for (const a of req.attachments || []) {
+        if (req.compact) content.push({ type: 'text', text: COMPACT_PROMPT });
+        else for (const a of req.attachments || []) {
           if (a.mime?.startsWith('image/') && a.data) content.push({ type: 'image', mime: a.mime, data: a.data, name: a.name });
           else if (a.text != null) content.push({ type: 'text', text: `<anhang name="${a.name}">\n${a.text}\n</anhang>`, attachment: a.name });
         }
-        if (req.text) content.push({ type: 'text', text: req.text });
+        if (req.text && !req.compact) content.push({ type: 'text', text: req.text });
         if (!content.length) throw new Error('Leere Nachricht.');
         const um = { id: rid(), role: 'user', content, ts: Date.now() };
         s.messages.push(um);
         if (s.title === 'Neuer Chat' && req.text) s.title = req.text.replace(/\s+/g, ' ').slice(0, 60);
         await this.saveSession(s);
-        out({ t: 'user', message: um, title: s.title });
+        if (!req.compact) out({ t: 'user', message: um, title: s.title }); else out({ t: 'notice', text: 'Der bisherige Verlauf wird zusammengefasst …' });
       }
       const key = req.provider === 'local' ? null : await keys.get(req.provider);
       if (!key && req.provider !== 'local') throw new Error(`Für ${PROVIDERS[req.provider]?.label || req.provider} ist kein Schlüssel hinterlegt. Bitte in den Einstellungen unter „Modelle & Schlüssel“ eintragen.`);
@@ -178,13 +183,19 @@ export class Harness {
         out({ t: 'turn', n: turn, promptVersion: PROMPT_VERSION });
         const msgId = rid();
         const res = await chatStream({
-          provider: req.provider, key, model: req.model, system, tools, messages: this.visible(s.messages, caps),
+          provider: req.provider, key, model: req.model, system, tools: req.compact ? [] : tools, messages: this.visible(s.messages, caps),
           maxTokens: this.settings.maxTokens, effort: this.settings.effort, signal: ac.signal,
           base: req.provider === 'local' ? this.localBase() : undefined,
         }, ev => out({ ...ev, msg: msgId }));
         total.in += res.usage?.in || 0; total.out += res.usage?.out || 0;
         const am = { id: msgId, role: 'assistant', content: res.content, provider: req.provider, model: res.model, usage: res.usage, stop: res.stop, ts: Date.now() };
         s.messages.push(am); await this.saveSession(s);
+        if (req.compact) {
+          const sum = res.content.filter(b => b.type === 'text').map(b => b.text).join('\n').trim(); if (!sum) throw new Error('Die Zusammenfassung war leer, der Verlauf bleibt unverändert.');
+          const before = s.messages.length - 1;
+          s.messages = [{ id: rid(), role: 'user', content: [{ type: 'text', text: `[Zusammenfassung des bisherigen Verlaufs, ${before} Nachrichten]\n\n${sum}` }], ts: Date.now() }, { id: rid(), role: 'assistant', content: [{ type: 'text', text: 'Verstanden. Ich arbeite mit dieser Zusammenfassung weiter.' }], provider: req.provider, model: res.model, ts: Date.now() }];
+          s.checkpoints = []; await this.saveSession(s); out({ t: 'compacted', session: s.id, from: before }); out({ t: 'done', stop: 'end', usage: total }); break;
+        }
         out({ t: 'assistant', message: am });
         if (res.stop === 'pause') continue;
         if (res.stop !== 'tool_use') { out({ t: 'done', stop: res.stop, usage: total }); break; }
@@ -260,6 +271,7 @@ export class Harness {
       return { diff: unifiedDiff(before, after, input.path).diff };
     }
     if (def.name === 'shell') return { command: input.command, cwd: root };
+    if (def.name === 'python_run') return { command: input.code, lang: 'python' };
     return null;
   }
 

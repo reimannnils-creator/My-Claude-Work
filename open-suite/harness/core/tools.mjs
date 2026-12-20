@@ -73,7 +73,7 @@ async function walk(root, dir = root, out = [], max = 20000) {
   }
   return out;
 }
-function cleanEnv() {
+export function cleanEnv() {
   const env = {};
   for (const [k, v] of Object.entries(process.env)) if (!/(KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL|_AUTH)/i.test(k)) env[k] = v;
   env.OPENHARNESS = '1'; env.GIT_TERMINAL_PROMPT = '0';
@@ -226,6 +226,19 @@ export async function discoverSkills(root) {
         const desc = (t.match(/^description:\s*(.+)$/m) || [])[1] || t.split('\n').find(l => l.trim() && !l.startsWith('---') && !l.startsWith('#')) || '';
         if (!out.some(s => s.name === e.name)) out.push({ name: e.name, description: desc.trim().slice(0, 200), file, dir: d });
       } catch {}
+    }
+  }
+  return out;
+}
+// Eigene Befehlsvorlagen: .openharness/commands/*.md (oder .claude/commands), „$ARGUMENTS“ wird ersetzt.
+export async function discoverCommands(root) {
+  if (!root) return [];
+  const out = [];
+  for (const d of ['.openharness/commands', '.claude/commands', '.agents/commands']) {
+    let ents; try { ents = await fs.readdir(path.join(root, d), { withFileTypes: true }); } catch { continue; }
+    for (const e of ents) if (e.isFile() && e.name.endsWith('.md')) {
+      const name = e.name.slice(0, -3); if (!/^[\w-]{1,40}$/.test(name) || out.some(c => c.name === name)) continue;
+      try { const t = (await fs.readFile(path.join(root, d, e.name), 'utf8')).slice(0, 16000); const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(t); const desc = m ? (/^description:\s*(.+)$/m.exec(m[1]) || [])[1] || '' : ''; out.push({ name, description: desc.trim().slice(0, 140), template: (m ? m[2] : t).trim() }); } catch {}
     }
   }
   return out;

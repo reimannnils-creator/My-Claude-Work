@@ -23,7 +23,7 @@ test('Chat-Modus: nur Chat-Werkzeuge, keine Datei-/Shell-Werkzeuge, Prompt nennt
   for (const n of ['web_search', 'web_fetch', 'python_run', 'view_upload', 'artifact', 'memory']) assert.ok(names.includes(n), n);
   for (const n of ['shell', 'write_file', 'edit_file', 'read_file']) assert.ok(!names.includes(n), n);
   const sys = r.messages[0].content;
-  assert.match(sys, /Arbeitsmodus: Chat/); assert.match(sys, /höchstens 50 Zeilen mit höchstens 100 Zeichen/); assert.match(sys, /<laufzeit version="1\.1\.0">/);
+  assert.match(sys, /Arbeitsmodus: Chat/); assert.match(sys, /höchstens 50 Zeilen mit höchstens 100 Zeichen/); assert.match(sys, /<laufzeit version="1\.2\.0">/);
   for (const t of TYPE_IDS) assert.ok(sys.includes(t), t);
 });
 
@@ -82,6 +82,42 @@ test('Gedächtnis: schreiben über Werkzeug, Ereignis, Index im nächsten System
 test('view_upload liest Text-Anhänge des Chats', async () => {
   const evs = await go({ text: 'uploadtest', workMode: 'chat', attachments: [{ name: 'daten.csv', mime: 'text/csv', text: 'a;b\n1;2' }] });
   assert.match(evs.find(e => e.t === 'tool_result').text, /a;b\n1;2/);
+});
+
+test('Code-Modus: todo_write speichert die Liste im Chat und sendet ein Ereignis; zwei in_progress werden abgelehnt', async () => {
+  const evs = await go({ text: 'todotest', workMode: 'code' });
+  const t = evs.find(e => e.t === 'todos'); assert.equal(t.todos.length, 3); assert.equal(t.todos[1].status, 'in_progress');
+  const sid = evs.find(e => e.t === 'run_start').session; assert.equal((await H.getSession(sid)).todos.length, 3);
+  assert.ok(toolNames(fake.requests.at(-2)).includes('todo_write') || toolNames(fake.requests.at(-1)).includes('todo_write'));
+  const bad = await go({ text: 'todofehler', workMode: 'code' }); assert.match(bad.find(e => e.t === 'tool_result').text, /Höchstens eine Aufgabe/);
+  await go({ text: 'Hallo', workMode: 'chat' }); assert.ok(!toolNames(fake.requests.at(-1)).includes('todo_write') && !toolNames(fake.requests.at(-1)).includes('shell_start'));
+});
+
+test('Hintergrundprozess: starten, Ausgabe lesen, stoppen', async () => {
+  const evs = await go({ text: 'bgtest', workMode: 'code' });
+  const r = evs.find(e => e.t === 'tool_result').text; const id = /Gestartet als (bg\d+)/.exec(r)?.[1]; assert.ok(id, r);
+  const defs = (await H.toolset(proj, 'code')).defs; const get = n => defs.find(d => d.name === n);
+  await new Promise(r => setTimeout(r, 400));
+  const out = await get('shell_output').run({ id }, { root: proj }); assert.match(out, /läuft/); assert.match(out, /tick/);
+  assert.match(await get('shell_output').run({}, { root: proj }), new RegExp(id));
+  await get('shell_stop').run({ id }, { root: proj }); await new Promise(r => setTimeout(r, 400));
+  assert.match(await get('shell_output').run({ id }, { root: proj }), /beendet/);
+});
+
+test('/compact: Verlauf wird durch eine Zusammenfassung ersetzt, Artefakte und Aufgaben bleiben', async () => {
+  const first = await go({ text: 'artefakttest', workMode: 'chat' }); const sid = first.find(e => e.t === 'run_start').session;
+  await go({ sessionId: sid, text: 'noch etwas', workMode: 'chat' });
+  const before = (await H.getSession(sid)).messages.length; assert.ok(before > 4);
+  const evs = await go({ sessionId: sid, compact: true, workMode: 'chat' });
+  assert.ok(evs.some(e => e.t === 'compacted'), JSON.stringify(evs.map(e => e.t)));
+  const s = await H.getSession(sid); assert.equal(s.messages.length, 2); assert.match(s.messages[0].content[0].text, /Zusammenfassung des bisherigen Verlaufs/);
+  assert.equal(toolNames(fake.requests.at(-1)).length, 0); assert.ok(Object.keys(s.artifacts).length >= 1);
+});
+
+test('Eigene Befehlsvorlagen werden aus .openharness/commands gelesen', async () => {
+  await fs.mkdir(path.join(proj, '.openharness', 'commands'), { recursive: true });
+  await fs.writeFile(path.join(proj, '.openharness', 'commands', 'review.md'), '---\ndescription: Code prüfen\n---\nPrüfe $ARGUMENTS auf Fehler.');
+  const c = (await H.commands(proj)).find(x => x.name === 'review'); assert.equal(c.description, 'Code prüfen'); assert.match(c.template, /\$ARGUMENTS/);
 });
 
 test.after(() => { fake.close(); fake.srv.closeAllConnections?.(); });

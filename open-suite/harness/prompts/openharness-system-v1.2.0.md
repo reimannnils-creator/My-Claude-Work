@@ -1,4 +1,5 @@
-<!-- OpenHarness Runtime-Systemprompt · Version 1.1.0 · Stand 2026-12-20
+<!-- OpenHarness Runtime-Systemprompt · Version 1.2.0 · Stand 2026-12-20
+     1.2.0: Code-Modus: Aufgabenliste (todo_write), Hintergrundprozesse (shell_start/output/stop), eigene Befehlsvorlagen, /compact. Chat-Antworten in Artefakt-Ansicht per Textblock.
      1.1.0: Arbeitsmodi Chat/Code, Artefakte, Python-Grenzen, Websuche, Gedächtnis.
      Quelle: Open-Projektstand/OPENHARNESS-SYSTEMPROMPT.md (Ausgangsfassung), ergänzt um die Laufzeitblöcke.
      Platzhalter {{…}} füllt core/systemprompt.mjs bei jedem Lauf aus dem echten Host-Zustand.
