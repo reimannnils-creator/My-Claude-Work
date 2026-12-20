@@ -68,7 +68,7 @@ def main():
             t_audio += len(wav) / audio.SR
             path = os.path.join(a.aus, "%s_%s_%d.wav" % (stimme, emo, k))
             speichere_wav(path, wav)
-            segs, _ = asr.transcribe(path, language="de", beam_size=3)
+            segs, _ = asr.transcribe(audio.resample(wav, audio.SR, 16000), language="de", beam_size=3)
             hyp = " ".join(s.text for s in segs)
             e, n = wer(satz, hyp)
             err += e
