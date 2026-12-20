@@ -203,3 +203,31 @@ Das ZIP wird daraus neu gepackt.
 **Offen:**
 - OpenVids-Echtzeitexport: Im Test unter Volllast entstand ein MP4 (VP9, 1920×1080), aber mit nur 65 Bildern für 2,8 s statt der Projektlänge. Der Export hängt an der Bildrate des Browsers. Ein bildgenauer Offline-Export über WebCodecs ist der nächste Schritt.
 - Bildgenerierung lokal: Für den Quellbau von stable-diffusion.cpp fehlt die Freigabe.
+
+## Runde 3 · Überarbeitung nach Rückmeldung (20.12.2026)
+
+**Was sich geändert hat**
+- **Recherche (neu):** Echte Apple-Produktbilder (www.apple.com/creator-studio und App-Seiten) und das OpenCode-Video wurden geladen und angesehen, nicht nur beschrieben. Berichte: `docs/recherche/apple-creator-studio-runde3.md` (inkl. Abschnitt „B2 Visuelle Vermessung“), `agenten-runde3.md` (inkl. Abschnitt „F“), `umbauplan-runde3.md`.
+- **Suite-Oberfläche „Open Studio“** (`shared/studio.css`, alle zwölf Apps): dunkel als Standard, Titelleiste durchsichtig mit zweizeiligem Titel, Gruppen als schwebende Glas-Kapseln, Werkzeugleiste als Kapsel, Seitenpaneele als Glas-Inseln mit Listenzeilen statt Knopfrastern, kompakte Steuerelemente (13/11 pt), Pop-ups im macOS-Stil. Alle 12 Export-Tests laufen weiter durch.
+- **OpenHarness:**
+  - Neuer Hintergrund (SVG neu gebaut nach der Beschreibung: neun parallele Bänder im gedrehten Rechteck, weiche Lichtbögen oben Mitte und unten, feine auslaufende Linien, Vignette).
+  - Logo ohne Kontur.
+  - Eingabe eckig mit Rahmen-Shader aus „Chat inbox 1“ (Silber, Limette nur als Schimmer), Glas-Senden-Knopf, Tipp-Platzhalter, Pixelstaub beim Löschen.
+  - Startanimation (Partikel setzen das Logo zusammen), Dropdown-Leiste je Nachricht, Toast, Pixelkugel als Wartezustand, Statuszeile, Befehlspalette (Strg+P).
+  - Diff-Farben aus dem OpenCode-Video gemessen (#1f2d36 / #36202a).
+
+**Offen**
+- **Hintergrundgrafik:** Das Original liegt weiterhin nicht vor, die SVG ist ein Nachbau nach Beschreibung und nicht exakt.
+- **Apple-Maße:** Radien und Abstände sind aus verkleinerten Marketingbildern geschätzt (±30 % bei Radien), nicht am laufenden macOS gemessen.
+- **Funktionen:** Pages, Numbers, Freeform, Compressor und MainStage konnten nicht vermessen werden (keine Produktbilder). Dort gilt die Keynote-Ordnung als Näherung.
+- **Noch im alten Zustand:** Das Pixelraster-Ladeelement „Loading State 3“ ist bisher nur als Wartekugel im Chat umgesetzt, nicht in den Modell-Downloads. OpenDive und die Chat-Tests wurden mit dem neuen Aufbau nicht neu durchlaufen, nur das Linux-Paket wurde gestartet.
+
+**Desktop-Builds (neu, 20.12.2026):**
+
+| Datei | Größe | SHA-256 |
+|---|---|---|
+| OpenHarness-1.0.0-linux-x64.tar.gz | 169 MB | 0c90e696…d26c7f |
+| OpenHarness-1.0.0-linux-x86_64.AppImage | 176 MB | 73e8e408…4d8d8f |
+| OpenHarness-1.0.0-macos-arm64.zip | 166 MB | 83c7dd71…c4d241 |
+| OpenHarness-1.0.0-macos-x64.zip | 171 MB | 35e87e20…c5934e |
+| OpenHarness-1.0.0-windows-x64.zip | 231 MB | a8efffdb…9ff733 |

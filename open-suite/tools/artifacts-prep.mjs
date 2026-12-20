@@ -8,7 +8,7 @@ fs.rmSync(out, { recursive: true, force: true });
 for (const a of apps) {
   const d = path.join(out, a.id); fs.mkdirSync(path.join(d, 'shared', 'icons'), { recursive: true });
   for (const f of fs.readdirSync(path.join(suite, 'apps', a.id))) fs.writeFileSync(path.join(d, f), fs.readFileSync(path.join(suite, 'apps', a.id, f), 'utf8').replaceAll('../../shared/', './shared/'));
-  for (const f of ['core.js', 'core.css', 'md.js', 'pdf.js']) fs.copyFileSync(path.join(suite, 'shared', f), path.join(d, 'shared', f));
+  for (const f of ['core.js', 'core.css', 'studio.css', 'md.js', 'pdf.js']) fs.copyFileSync(path.join(suite, 'shared', f), path.join(d, 'shared', f));
   fs.copyFileSync(path.join(suite, 'shared', 'icons', a.icon + '.svg'), path.join(d, 'shared', 'icons', a.icon + '.svg'));
 }
 // OpenHarness Web als Artefakt (eingebautes Modell über sample)
