@@ -14,11 +14,11 @@ import numpy as np
 import torch
 
 from .model import Config, SprachKI
-from .text import N_SYMBOLS
+from .text import EMOTIONS, LANGS, N_SYMBOLS
 
 
 class Data(torch.utils.data.Dataset):
-    def __init__(self, root, max_frames=6400, emo_repeat=2, val=False, seed=0, max_dur=99.0):
+    def __init__(self, root, max_frames=6400, emo_repeat=2, val=False, seed=0, max_dur=99.0, hui_max=0):
         self.root = root
         info = json.load(open(os.path.join(root, "info.json")))
         self.speakers = info["speakers"]
@@ -29,6 +29,15 @@ class Data(torch.utils.data.Dataset):
             m["sid"] = sid[m["spk"]]
         rng = random.Random(1234)
         rng.shuffle(meta)
+        if hui_max:  # Deutsch-Anteil begrenzen: höchstens hui_max Sätze je HUI-Sprecher
+            cnt, keep = {}, []
+            for m in meta:
+                if m["id"].startswith("hui_"):
+                    cnt[m["spk"]] = cnt.get(m["spk"], 0) + 1
+                    if cnt[m["spk"]] > hui_max:
+                        continue
+                keep.append(m)
+            meta = keep
         self.val_items, self.items = meta[:96], meta[96:]
         self.items = [m for m in self.items if m["dur"] <= max_dur or m["emo"] != 0]
         if val:
@@ -77,12 +86,13 @@ class Data(torch.utils.data.Dataset):
     def __getitem__(self, b):
         ids = self.batches[b]
         rng = np.random.default_rng(b if self.val else None)
-        toks, mels, refs, emo = [], [], [], []
+        toks, mels, refs, emo, lang = [], [], [], [], []
         for i in ids:
             m = self.items[i]
             toks.append(m["ids"])
             mels.append(self.mel(i))
             emo.append(m["emo"])
+            lang.append(LANGS.index(m.get("lang", "de")))
             cand = self.neutral.get(m["sid"], [i])
             j = cand[rng.integers(len(cand))]
             if j == i and len(cand) > 1:
@@ -104,7 +114,7 @@ class Data(torch.utils.data.Dataset):
             tok[k, : x_len[k]] = torch.tensor(toks[k])
             mel[k, :, : y_len[k]] = torch.from_numpy(mels[k])
             ref[k, :, : r_len[k]] = torch.from_numpy(refs[k])
-        return tok, x_len, mel, y_len, ref, r_len, torch.tensor(emo)
+        return tok, x_len, mel, y_len, ref, r_len, torch.tensor(emo), torch.tensor(lang)
 
 
 def lr_at(step, total, base, warm=1000, floor=0.05):
@@ -128,6 +138,7 @@ def main():
     ap.add_argument("--schnell", type=int, default=0, help="1 = kleineres Modell (ca. 9 Mio. Parameter) für kurze Trainingszeit")
     ap.add_argument("--crop", type=int, default=256, help="Decoder-Ausschnitt in Rahmen")
     ap.add_argument("--max_dur", type=float, default=10.0, help="längere Sätze im Training auslassen")
+    ap.add_argument("--hui_max", type=int, default=0, help="höchstens so viele Sätze je deutschem HUI-Sprecher (0 = alle)")
     ap.add_argument("--device", default="auto", help="auto, cpu oder cuda")
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--init", default="", help="Start-Checkpoint (z. B. für Feinabstimmung)")
@@ -146,9 +157,9 @@ def main():
     print("Gerät:", dev, "| bf16:", a.bf16, flush=True)
     torch.manual_seed(0)
     os.makedirs(a.out, exist_ok=True)
-    ds = Data(a.data, a.max_frames, max_dur=a.max_dur)
-    vds = Data(a.data, a.max_frames, val=True)
-    cfg = Config(n_sym=N_SYMBOLS, mel_mean=ds.stats["mel_mean"], mel_std=ds.stats["mel_std"])
+    ds = Data(a.data, a.max_frames, max_dur=a.max_dur, hui_max=a.hui_max)
+    vds = Data(a.data, a.max_frames, val=True, hui_max=a.hui_max)
+    cfg = Config(n_sym=N_SYMBOLS, n_emo=len(EMOTIONS), n_lang=len(LANGS), mel_mean=ds.stats["mel_mean"], mel_std=ds.stats["mel_std"])
     if a.schnell:
         cfg.enc_layers, cfg.enc_ffn, cfg.dec_stages = 4, 512, 3
     if os.path.exists(os.path.join(a.out, "last.pt")):
@@ -163,8 +174,15 @@ def main():
     src = last if os.path.exists(last) else a.init
     if src:
         ck = torch.load(src, map_location="cpu")
-        model.load_state_dict(ck["model"])
-        ema.load_state_dict(ck["ema"])
+        if src == last:
+            model.load_state_dict(ck["model"])
+            ema.load_state_dict(ck["ema"])
+        else:  # Warmstart: nur Gewichte mit passender Form übernehmen
+            for net, key in ((model, "model"), (ema, "ema")):
+                own = net.state_dict()
+                ok = {k: v for k, v in ck[key].items() if k in own and own[k].shape == v.shape}
+                net.load_state_dict(ok, strict=False)
+            print("Warmstart: %d von %d Gewichten übernommen" % (len(ok), len(own)), flush=True)
         if src == last:
             opt.load_state_dict(ck["opt"])
             step = ck["step"]

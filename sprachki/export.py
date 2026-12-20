@@ -75,11 +75,12 @@ def calibrate(model, data, meta, n=150):
     for it in rng.sample(meta, n):
         mel = torch.from_numpy(np.load(os.path.join(data, "mels", it["id"] + ".npy")).astype(np.float32))[None]
         with torch.no_grad():
-            g = model.cond(model.spk_enc(model.norm(mel)), model.emo(torch.tensor([it["emo"]])))
+            lang = torch.tensor([text.LANGS.index(it.get("lang", "de"))])
+            g = model.cond(model.spk_enc(model.norm(mel)), model.emo(torch.tensor([it["emo"]])), lang)
             _, logw = model.enc(torch.tensor([it["ids"]]), g)
         pred.append(torch.exp(logw[0]).numpy())
         true.append(it["frames"])
-    best = min(np.arange(0.85, 1.4, 0.01), key=lambda s: abs(sum(np.clip(np.round(p * s), 1, 80).sum() for p in pred) - sum(true)))
+    best = min(np.arange(0.85, 1.6, 0.01), key=lambda s: abs(sum(np.clip(np.round(p * s), 1, 80).sum() for p in pred) - sum(true)))
     return round(float(best), 3)
 
 
@@ -127,8 +128,9 @@ def main():
     np.savez(os.path.join(a.out, "stimmen.npz"),
              names=np.array(names), vecs=np.stack(vecs),
              emo=model.emo.weight.detach().numpy(),
+             lang=(model.lang.weight.detach().numpy() if cfg.n_lang else np.zeros((1, cfg.d_cond), np.float32)),
              spk_w=model.spk_proj.weight.detach().numpy(), spk_b=model.spk_proj.bias.detach().numpy())
-    json.dump({"cfg": cfg.to_dict(), "symbols": text.SYMBOLS, "emotions": text.EMOTIONS, "step": ck["step"],
+    json.dump({"cfg": cfg.to_dict(), "symbols": text.SYMBOLS, "emotions": text.EMOTIONS, "languages": (text.LANGS if cfg.n_lang else ["de"]), "step": ck["step"],
                "voices": names}, open(os.path.join(a.out, "config.json"), "w"), ensure_ascii=False, indent=1)
     print("exportiert nach", a.out, {f: os.path.getsize(os.path.join(a.out, f)) // 1024 for f in os.listdir(a.out)})
 

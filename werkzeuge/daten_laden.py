@@ -1,7 +1,7 @@
 """Lädt alle Trainingsdaten und den Vocoder von Hugging Face (ca. 20 GB) in einen Arbeitsordner.
 
 Aufruf: python werkzeuge/daten_laden.py --ziel arbeit/
-Danach: python -m sprachki.prep --raw arbeit/raw --hui arbeit/hui/others_Clean.zip --out arbeit/data
+Danach: python -m sprachki.prep --raw arbeit/raw --hui arbeit/hui/others_Clean.zip --en arbeit/en --out arbeit/data
 """
 import argparse
 import os
@@ -13,6 +13,8 @@ DATEIEN += [("datasets/Thorsten-Voice/TV-44kHz-Full/resolve/main/TV-2021.06-Emot
              "raw/TV-2021.06-Emotional_train-%05d-of-00002.parquet" % i) for i in range(2)]
 DATEIEN += [("datasets/Thorsten-Voice/TV-44kHz-Full/resolve/main/TV-2021.02-Neutral/train-%05d-of-00015.parquet" % i,
              "raw/TV-2021.02-Neutral_train-%05d-of-00015.parquet" % i) for i in range(5)]
+DATEIEN += [("datasets/mythicinfinity/libritts_r/resolve/main/data/train.clean.100/train.clean.100-%05d-of-00018.parquet" % i,
+             "en/train.clean.100-%05d-of-00018.parquet" % i) for i in range(18)]
 DATEIEN += [("datasets/iqrabatool/hui-audio-corpus-german-other-dataset/resolve/main/others_Clean.zip", "hui/others_Clean.zip")]
 
 

@@ -17,6 +17,7 @@ def main():
     ap.add_argument("--tempo", type=float, default=1.0)
     ap.add_argument("--schritte", type=int, default=6, help="Qualitätsschritte (2-4 für sehr schwache Geräte)")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--sprache", default="auto", help="de, en oder auto")
     ap.add_argument("--klonen", metavar="WAV", help="Stimme aus Aufnahme klonen und unter --name speichern")
     ap.add_argument("--name", help="Name für die geklonte Stimme")
     ap.add_argument("--modell", default=DEFAULT_MODEL)
@@ -48,7 +49,7 @@ def _run(ap, a):
             return
         ap.error("Text fehlt")
     t0 = time.time()
-    wav = ki.sprich(txt, a.stimme, a.emotion, a.staerke, a.tempo, a.schritte, seed=a.seed)
+    wav = ki.sprich(txt, a.stimme, a.emotion, a.staerke, a.tempo, a.schritte, seed=a.seed, sprache=a.sprache)
     if not len(wav):
         raise ValueError("kein sprechbarer Text")
     speichere_wav(a.ausgabe, wav)

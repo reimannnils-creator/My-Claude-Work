@@ -22,6 +22,7 @@ def main():
     ap.add_argument("--name", required=True)
     ap.add_argument("--modell", required=True, help="exportiertes Modellverzeichnis")
     ap.add_argument("--schritte", type=int, default=300)
+    ap.add_argument("--sprache", default="de", help="de oder en")
     a = ap.parse_args()
     model, _ = load_model(a.ckpt)
     for p in model.parameters():
@@ -34,7 +35,7 @@ def main():
         wav = audio.trim_silence(audio.load_wav(w))
         wav = wav / (np.abs(wav).max() + 1e-6) * 0.9
         mel = torch.from_numpy(audio.log_mel(wav))
-        ids = text.to_ids(text.phonemize(open(t, encoding="utf8").read().strip()))
+        ids = text.to_ids(text.phonemize(open(t, encoding="utf8").read().strip(), a.sprache))
         if 1.15 * len(ids) <= mel.shape[1] <= 1000:
             items.append((torch.tensor(ids), mel))
     if not items:
@@ -48,7 +49,8 @@ def main():
         ids, mel = items[rng.integers(len(items))]
         spk = torch.nn.functional.normalize(v, dim=0)[None]
         d, p, f, _ = model.loss(ids[None], torch.tensor([len(ids)]), mel[None], torch.tensor([mel.shape[1]]),
-                                mel[None], torch.tensor([mel.shape[1]]), torch.tensor([0]), spk=spk)
+                                mel[None], torch.tensor([mel.shape[1]]), torch.tensor([0]),
+                                lang=torch.tensor([text.LANGS.index(a.sprache)]), spk=spk)
         opt.zero_grad()
         (d + p + f).backward()
         opt.step()

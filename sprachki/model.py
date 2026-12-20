@@ -19,6 +19,7 @@ import torch.nn.functional as F
 class Config:
     n_sym: int = 160
     n_emo: int = 8
+    n_lang: int = 0  # 0 = einsprachiges Modell ohne Sprach-Embedding
     n_mels: int = 100
     d_enc: int = 192
     enc_layers: int = 6
@@ -249,6 +250,9 @@ class SprachKI(nn.Module):
         self.emo = nn.Embedding(cfg.n_emo, cfg.d_cond)
         nn.init.normal_(self.emo.weight, 0.0, 0.1)
         self.spk_proj = nn.Linear(cfg.d_spk, cfg.d_cond)
+        if cfg.n_lang:
+            self.lang = nn.Embedding(cfg.n_lang, cfg.d_cond)
+            nn.init.normal_(self.lang.weight, 0.0, 0.1)
         self.spk_enc = SpeakerEncoder(cfg)
         self.enc = TextEncoder(cfg)
         self.dec = Decoder(cfg)
@@ -259,17 +263,20 @@ class SprachKI(nn.Module):
     def denorm(self, mel):
         return mel * self.cfg.mel_std + self.cfg.mel_mean
 
-    def cond(self, spk, emo_vec):
-        return self.spk_proj(spk) + emo_vec
+    def cond(self, spk, emo_vec, lang=None):
+        g = self.spk_proj(spk) + emo_vec
+        if self.cfg.n_lang and lang is not None:
+            g = g + self.lang(lang)
+        return g
 
-    def loss(self, tokens, x_len, mel, y_len, ref, ref_len, emo, crop=256, spk=None):
+    def loss(self, tokens, x_len, mel, y_len, ref, ref_len, emo, lang=None, crop=256, spk=None):
         """mel/ref roh (log-Mel). Liefert dur-, prior- und flow-Verlust."""
         c = self.cfg
         x_mask, y_mask = seq_mask(x_len, tokens.shape[1]), seq_mask(y_len, mel.shape[2])
         y = self.norm(mel) * y_mask[:, None, :]
         if spk is None:
             spk = self.spk_enc(self.norm(ref), seq_mask(ref_len, ref.shape[2]))
-        g = self.cond(spk, self.emo(emo))
+        g = self.cond(spk, self.emo(emo), lang)
         mu, logw = self.enc(tokens, g, x_mask)  # (B,Tx,M)
         mu, logw = mu.float(), logw.float()
         with torch.no_grad():
@@ -305,9 +312,9 @@ class SprachKI(nn.Module):
         return dur_loss, prior_loss, flow_loss, attn
 
     @torch.no_grad()
-    def synthesize(self, tokens, spk, emo_vec, steps=6, temperature=0.667, speed=1.0, seed=0):
+    def synthesize(self, tokens, spk, emo_vec, steps=6, temperature=0.667, speed=1.0, seed=0, lang=None):
         """Ein Satz: tokens (1,T) -> log-Mel (1,n_mels,frames)."""
-        g = self.cond(spk, emo_vec)
+        g = self.cond(spk, emo_vec, lang)
         mu, logw = self.enc(tokens, g)
         dur = torch.round(torch.exp(logw) * self.cfg.len_scale / speed).clamp(min=1, max=80).long()[0]
         dur[tokens[0] == 0] = torch.clamp(dur[tokens[0] == 0], max=40)

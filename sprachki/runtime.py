@@ -27,6 +27,8 @@ class SprachKI:
         z = np.load(os.path.join(model_dir, "stimmen.npz"))
         self.voices = {str(n): v for n, v in zip(z["names"], z["vecs"])}
         self.emo, self.spk_w, self.spk_b = z["emo"], z["spk_w"], z["spk_b"]
+        self.lang = z["lang"] if "lang" in z.files else np.zeros((1, self.emo.shape[1]), np.float32)
+        self.sprachen = self.cfg.get("languages", ["de"])
         self.mean, self.std = self.cfg["cfg"]["mel_mean"], self.cfg["cfg"]["mel_std"]
         self.len_scale = float(self.cfg["cfg"].get("len_scale", 1.0))
         self.builtin = set(self.voices)
@@ -90,8 +92,8 @@ class SprachKI:
         raise KeyError("Unbekannte Stimme %r. Verfügbar: %s" % (stimme, ", ".join(self.voices)))
 
     # ------------------------------------------------------------ Synthese
-    def _satz(self, satz, g, steps, temperatur, tempo, rng):
-        ids = text.to_ids(text.phonemize(satz))
+    def _satz(self, satz, g, steps, temperatur, tempo, rng, lang="de"):
+        ids = text.to_ids(text.phonemize(satz, lang))
         if not text.has_speech(ids):
             return np.zeros(0, np.float32)
         tok = np.array([ids], dtype=np.int64)
@@ -108,8 +110,8 @@ class SprachKI:
         return audio.istft(mag[0], c[0], s[0])
 
     def sprich(self, txt, stimme="Thorsten", emotion="neutral", staerke=1.0, tempo=1.0, schritte=6,
-               temperatur=0.667, seed=0, pause=0.25):
-        """Text -> float32-Wellenform (24 kHz)."""
+               temperatur=0.667, seed=0, pause=0.25, sprache="auto"):
+        """Text -> float32-Wellenform (24 kHz). sprache: "de", "en" oder "auto" (je Satz erkannt)."""
         if not tempo or tempo <= 0:
             raise ValueError("tempo muss größer als 0 sein")
         schritte = max(1, int(schritte))
@@ -117,11 +119,17 @@ class SprachKI:
         if e is None:
             raise KeyError("Unbekannte Emotion %r. Verfügbar: %s" % (emotion, ", ".join(text.EMOTIONS)))
         emo_vec = self.emo[0] + float(staerke) * (self.emo[e] - self.emo[0])
-        g = (self._voice(stimme) @ self.spk_w.T + self.spk_b + emo_vec)[None].astype(np.float32)
+        g0 = self._voice(stimme) @ self.spk_w.T + self.spk_b + emo_vec
+        if sprache not in ("auto", "de", "en"):
+            raise ValueError("sprache muss de, en oder auto sein")
         rng = np.random.default_rng(seed)
         parts = []
         for satz in text.split_sentences(txt):
-            w = self._satz(satz, g, int(schritte), temperatur, tempo, rng)
+            lang = text.detect_lang(satz) if sprache == "auto" else sprache
+            if lang not in self.sprachen:
+                lang = self.sprachen[0]
+            g = (g0 + self.lang[self.sprachen.index(lang)])[None].astype(np.float32)
+            w = self._satz(satz, g, int(schritte), temperatur, tempo, rng, lang)
             if len(w):
                 parts += [w, np.zeros(int(pause * audio.SR), np.float32)]
         if not parts:
