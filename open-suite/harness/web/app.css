@@ -473,3 +473,7 @@ body.empty .acb-input-card textarea{min-height:60px}
 .acb-frame{display:block!important;height:auto!important}
 .acb-root{min-height:0!important;display:block!important}
 .acb-glow{height:100%!important;mix-blend-mode:screen}
+
+/* Hintergrund: das Bild des Elements 1:1 (openharness-background.svg, unverändert), Position und Größe wie im Element */
+.bg{background:#0A0A0A url("shared/brand/openharness-background.svg") no-repeat 50% 100%/cover}
+.bg img,.acb-glow{display:none!important}
