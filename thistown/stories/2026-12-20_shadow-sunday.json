@@ -1,0 +1,227 @@
+{
+ "id": "2026-12-20_shadow-sunday",
+ "topic": "town-rule: your shadow takes sundays off",
+ "title": "In This Town, Your Shadow Takes Sundays Off",
+ "description": "In This Town, your shadow takes Sundays off. Mine went to the beach. Comment A (beach) or B (mountains)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 502,
+  "level": 0.23
+ },
+ "world": {
+  "location": "bedroom",
+  "time": "day",
+  "weather": "clear",
+  "seed": 512
+ },
+ "hook_text": "IN THIS TOWN...\nSHADOWS GET SUNDAYS",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.2,
+    1.2
+   ],
+   "yaw": 0.3
+  },
+  "shadow": {
+   "preset": "me",
+   "name": "shadow",
+   "face": "wink",
+   "at": [
+    3,
+    1.2
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, your shadow takes Sundays off.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I woke up on Sunday. My floor was bright. No shadow. Just a note: back Monday.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "shadow"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "shadow",
+     "at": 0.3,
+     "anim": "wave",
+     "dur": 1.4
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "surprised"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "sparkle",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "I walked outside alone. Every sunny spot felt weirdly empty.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "shock"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "anim": "scared",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 0.9
+    }
+   ]
+  },
+  {
+   "say": "Monday he came back. Sandy. With a tiny tan. And a souvenir.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "shadow"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "shadow",
+     "at": 0.4,
+     "anim": "laugh",
+     "dur": 1.4
+    },
+    {
+     "who": "shadow",
+     "at": 0.3,
+     "face": "grin"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "Now I send him postcards. He sends back a wave. Best shadow ever.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "thumbs",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ]
+  },
+  {
+   "say": "Beach or mountains? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: beach   B: mountains"
+  }
+ ]
+}

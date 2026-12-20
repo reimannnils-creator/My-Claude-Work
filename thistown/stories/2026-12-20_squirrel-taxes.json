@@ -1,0 +1,227 @@
+{
+ "id": "2026-12-20_squirrel-taxes",
+ "topic": "town-rule: squirrels collect taxes in acorns",
+ "title": "In This Town, Squirrels Collect Taxes In Acorns",
+ "description": "In This Town, squirrels collect taxes in acorns. I owe three. Comment A (acorns) or B (pinecones)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 501,
+  "level": 0.23
+ },
+ "world": {
+  "location": "park",
+  "time": "day",
+  "weather": "clear",
+  "seed": 511
+ },
+ "hook_text": "IN THIS TOWN...\nSQUIRRELS COLLECT TAXES",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.8,
+    3
+   ],
+   "yaw": 0.3
+  },
+  "ben": {
+   "preset": "ben",
+   "name": "ben",
+   "face": "smirk",
+   "at": [
+    2.8,
+    3
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, squirrels collect taxes in acorns.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "A squirrel stopped me. He had a tiny clipboard. He said: you owe three acorns.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.3,
+     "anim": "wave",
+     "dur": 1.4
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "surprised"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "sparkle",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "I had zero. He wrote it down. Very slowly. Very judgy.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "shock"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "anim": "scared",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 0.9
+    }
+   ]
+  },
+  {
+   "say": "Ben paid with a pinecone. The squirrel accepted. Pinecones are premium.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "ben"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "ben",
+     "at": 0.4,
+     "anim": "laugh",
+     "dur": 1.4
+    },
+    {
+     "who": "ben",
+     "at": 0.3,
+     "face": "grin"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "Now I carry acorns everywhere. Taxes are tough. But the squirrel waves.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "thumbs",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ]
+  },
+  {
+   "say": "Acorns or pinecones? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: acorns   B: pinecones"
+  }
+ ]
+}

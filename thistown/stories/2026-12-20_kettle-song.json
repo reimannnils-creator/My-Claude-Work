@@ -1,0 +1,227 @@
+{
+ "id": "2026-12-20_kettle-song",
+ "topic": "town-rule: the kettle whistles your favorite song",
+ "title": "In This Town, The Kettle Whistles Your Favorite Song",
+ "description": "In This Town, the kettle whistles your favorite song. Mine is terrible at it. Comment A (pop) or B (old)! Follow @animatedthistown for a new story from This Town every day!",
+ "hashtags": [
+  "shorts",
+  "thistown",
+  "story",
+  "roblox",
+  "robloxstory",
+  "storytime"
+ ],
+ "music": {
+  "mood": "upbeat",
+  "seed": 503,
+  "level": 0.23
+ },
+ "world": {
+  "location": "kitchen",
+  "time": "day",
+  "weather": "clear",
+  "seed": 513
+ },
+ "hook_text": "IN THIS TOWN...\nKETTLES WHISTLE SONGS",
+ "thumb_time": 1.0,
+ "cast": {
+  "me": {
+   "preset": "me",
+   "name": "me",
+   "face": "grin",
+   "acc": [
+    "cap"
+   ],
+   "at": [
+    -2.2,
+    -3.4
+   ],
+   "yaw": 0.3
+  },
+  "grandpa": {
+   "preset": "grandpa",
+   "name": "grandpa",
+   "face": "smile",
+   "at": [
+    2.8,
+    -3.4
+   ],
+   "yaw": -0.3
+  }
+ },
+ "props": [],
+ "beats": [
+  {
+   "say": "In This Town, the kettle whistles your favorite song.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.2,
+     "face": "smirk"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "think",
+     "dur": 1.6
+    }
+   ],
+   "sfx": [
+    {
+     "name": "riser",
+     "at": 0
+    }
+   ]
+  },
+  {
+   "say": "I boiled water. The kettle started whistling. It was supposed to be my song.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "grandpa"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "grandpa",
+     "at": 0.3,
+     "anim": "wave",
+     "dur": 1.4
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "surprised"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "sparkle",
+     "at": 0.4
+    }
+   ]
+  },
+  {
+   "say": "It sounded like a sad pigeon. Grandpa said: that's the high note.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 6
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.5,
+     "face": "shock"
+    },
+    {
+     "who": "me",
+     "at": 0.5,
+     "anim": "scared",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "bruh",
+     "at": 0.9
+    }
+   ]
+  },
+  {
+   "say": "He tried to help. He hummed along. Now two sad pigeons.",
+   "shot": {
+    "cam": "medium",
+    "on": [
+     "me",
+     "grandpa"
+    ],
+    "az": 0,
+    "dist": 10
+   },
+   "do": [
+    {
+     "who": "grandpa",
+     "at": 0.4,
+     "anim": "laugh",
+     "dur": 1.4
+    },
+    {
+     "who": "grandpa",
+     "at": 0.3,
+     "face": "grin"
+    }
+   ],
+   "sfx": [
+    {
+     "name": "laugh",
+     "at": 0.8
+    }
+   ]
+  },
+  {
+   "say": "The kettle practiced all week. Now it's actually good. I'm proud.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": -8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "laugh"
+    },
+    {
+     "who": "me",
+     "at": 0.3,
+     "anim": "thumbs",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "success",
+     "at": "60%"
+    }
+   ]
+  },
+  {
+   "say": "Pop song or old song? Comment A or B.",
+   "shot": {
+    "cam": "close",
+    "on": "me",
+    "az": 8
+   },
+   "do": [
+    {
+     "who": "me",
+     "at": 0.3,
+     "face": "grin"
+    },
+    {
+     "who": "me",
+     "at": 0.6,
+     "anim": "point",
+     "dur": 1.2
+    }
+   ],
+   "sfx": [
+    {
+     "name": "ding",
+     "at": 0.3
+    }
+   ],
+   "hold": 0.3,
+   "top": "COMMENT A OR B\nA: pop   B: old"
+  }
+ ]
+}
