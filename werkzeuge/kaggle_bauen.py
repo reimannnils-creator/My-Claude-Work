@@ -37,15 +37,33 @@ def run(cmd, log=None):
 run("nvidia-smi -L || true")
 run("df -h /kaggle/temp /kaggle/working 2>/dev/null | tail -2 || true")
 run(sys.executable + " -m pip install -q phonemizer espeakng-loader onnx onnxruntime soundfile faster-whisper onnxscript 2>&1 | tail -2")
-run(sys.executable + " werkzeuge/daten_laden.py --ziel %s 2>&1 | grep -v MB" % T)
-run(sys.executable + " -m sprachki.prep --raw %s/raw --hui %s/hui/others_Clean.zip --en %s/en --en_cap 60 --out %s/data 2>&1 | tail -3" % (T, T, T, T))
-os.remove(T + "/hui/others_Clean.zip")
+DS = glob.glob("/kaggle/input/**/start.pt", recursive=True)
+if DS:
+    # vorbereiteter privater Datensatz (Mel-Daten, Vocoder, Start-Checkpoint)
+    D = os.path.dirname(DS[0])
+    run("ls -la %s | head -20" % D)
+    tar = glob.glob(D + "/**/data.tar", recursive=True)
+    if tar:
+        run("tar -xf %s -C %s" % (tar[0], T))
+        DATA = T + "/data"
+    else:
+        DATA = os.path.dirname(glob.glob(D + "/**/meta.jsonl", recursive=True)[0])
+    VOC = glob.glob(D + "/**/vocos.bin", recursive=True)[0]
+    INIT = " --init " + DS[0]
+else:
+    run(sys.executable + " werkzeuge/daten_laden.py --ziel %s 2>&1 | grep -v MB" % T)
+    run(sys.executable + " -m sprachki.prep --raw %s/raw --hui %s/hui/others_Clean.zip --en %s/en --en_cap 60 --out %s/data 2>&1 | tail -3" % (T, T, T, T))
+    os.remove(T + "/hui/others_Clean.zip")
+    DATA, VOC, INIT = T + "/data", T + "/vocos/pytorch_model.bin", ""
 os.makedirs(W + "/ckpt", exist_ok=True)
-run(sys.executable + " -m sprachki.train --data %s/data --out %s/ckpt --steps @@STEPS@@ --hours @@HOURS@@ --max_frames @@FRAMES@@ --lr 5e-4 --ema 0.9995 --workers 3" % (T, W), log=W + "/train.log")
+run(sys.executable + " -m sprachki.train --data %s --out %s/ckpt --steps @@STEPS@@ --hours @@HOURS@@ --max_frames @@FRAMES@@ --lr 4e-4 --ema 0.9995 --workers 3 --hui_max 100%s" % (DATA, W, INIT), log=W + "/train.log")
 for z in glob.glob(W + "/ckpt/schritt_*.pt"):
     os.remove(z)
-run(sys.executable + " -m sprachki.export --ckpt %s/ckpt/last.pt --vocos %s/vocos/pytorch_model.bin --data %s/data --voices sprachki/stimmen.json --out %s/modell 2>&1 | grep -E 'len_scale|exportiert|Error|Traceback'" % (W, T, T, W))
-run(sys.executable + " werkzeuge/bewertung.py --modell %s/modell --aus %s/proben --n 4 2>&1 | grep -v -i warn | tail -20" % (W, W))
+try:
+    run(sys.executable + " -m sprachki.export --ckpt %s/ckpt/last.pt --vocos %s --data %s --voices sprachki/stimmen.json --out %s/modell 2>&1 | grep -E 'len_scale|exportiert|Error|Traceback'" % (W, VOC, DATA, W))
+    run(sys.executable + " werkzeuge/bewertung.py --modell %s/modell --aus %s/proben --n 2 2>&1 | grep -v -i warn | tail -20" % (W, W))
+except SystemExit as e:
+    print("Export/Bewertung fehlgeschlagen:", e)
 print("FERTIG")
 '''
 
