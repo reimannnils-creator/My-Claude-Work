@@ -477,3 +477,4 @@ body.empty .acb-input-card textarea{min-height:60px}
 /* Hintergrund: das Bild des Elements 1:1 (openharness-background.svg, unverändert), Position und Größe wie im Element */
 .bg{background:#0A0A0A url("shared/brand/openharness-background.svg") no-repeat 50% 100%/cover}
 .bg img,.acb-glow{display:none!important}
+.wait{padding:2px 0}.wait span::after{content:"";display:inline-block;width:.5em;height:1em;margin-left:6px;vertical-align:-.15em;background:var(--silver);animation:blink 1s steps(1) infinite}

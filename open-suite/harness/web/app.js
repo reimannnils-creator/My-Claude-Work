@@ -476,7 +476,7 @@ function orb(cv) {
     ctx.globalAlpha = 1; raf = requestAnimationFrame(frame); };
   frame();
 }
-function showWait(text = 'Denkt nach …') { hideWait(); waitEl = h(`<div class="wait"><canvas></canvas><span></span></div>`); waitEl.querySelector('span').textContent = text; thread.append(waitEl); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) orb(waitEl.querySelector('canvas')); scrollEnd(true); }
+function showWait(text = 'Denkt nach …') { hideWait(); waitEl = h(`<div class="wait"><span></span></div>`); waitEl.querySelector('span').textContent = text; thread.append(waitEl); scrollEnd(true); }
 function hideWait() { waitEl?.remove(); waitEl = null; }
 function startRun(extra, onStarted, onFinish) {
   setEmpty(false);

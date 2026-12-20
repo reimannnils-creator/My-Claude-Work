@@ -255,3 +255,9 @@ Builds (20.12.2026, neu):
   - **Dropdown Menu 3:** Datei, Importieren und Darstellung klappen als beschriftete Leiste auf.
   - **Startseite:** nutzt dasselbe Hintergrundbild.
 - Alle Export-Tests laufen durch, bis auf den echten Videoexport in OpenVids, der im Test wie bisher ausgenommen ist.
+
+## Runde 3e · Korrektur nach Rückmeldung (20.12.2026)
+Auf Rückmeldung („ohne Ladeanimation oder unpassende Elemente, nicht so ein komischer Screen, nicht so KI-Look“) zurückgenommen:
+- **Suite (alle zwölf Apps):** keine Ladeanimation mehr beim Start und beim Export, keine Dropdown-Leiste in der Kopfzeile (wieder einfache Symbolgruppe), Toast wieder schlicht, Startseite ohne Hintergrundbild. Die Oberfläche bleibt die dunkle „Open Studio“-Optik.
+- **OpenHarness:** Wartezustand ist wieder eine Textzeile mit Blockcursor statt der Pixelkugel.
+- Die Abschnitte „Runde 3d“ oben beschreiben damit nur noch den OpenHarness-Hintergrund und die Chat-Eingabe als gültig; Toast, Ladeanimation und Dropdown in der Suite gelten als zurückgenommen.
