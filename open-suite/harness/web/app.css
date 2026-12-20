@@ -478,3 +478,15 @@ body.empty .acb-input-card textarea{min-height:60px}
 .bg{background:#0A0A0A url("shared/brand/openharness-background.svg") no-repeat 50% 100%/cover}
 .bg img,.acb-glow{display:none!important}
 .wait{padding:2px 0}.wait span::after{content:"";display:inline-block;width:.5em;height:1em;margin-left:6px;vertical-align:-.15em;background:var(--silver);animation:blink 1s steps(1) infinite}
+
+/* Seitenleiste: eckig, fest am Rand, kein schwebendes Element */
+.rail{top:0;left:0;bottom:0;border-radius:0;background:#0d0d0d;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-right:1px solid var(--line);padding:12px 10px 8px}
+:root[data-theme=light] .rail{background:#f4f4f4;box-shadow:none}
+body.rail-hidden .rail{transform:translateX(-100%)}
+main{left:var(--rail-w)}
+body.rail-hidden main{left:0}
+.brand img.brandlogo{width:auto;height:22px;filter:none}
+.mark-slot{margin-bottom:18px}
+.mark{width:112px;height:auto;aspect-ratio:372/620;background:none;object-fit:contain}
+body.ready .mark,.mark.on{opacity:1}
+body.intro .mark{opacity:1}

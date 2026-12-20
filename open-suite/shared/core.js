@@ -205,6 +205,74 @@ export function applyPrefs() {
 // T2: Glanzlicht folgt dem Zeiger (nur Position als CSS-Variable, kein Layout)
 addEventListener('pointermove', e => { const t = e.target.closest?.('.os-top,.os-tools,.side,.os-pop'); if (!t) return; const b = t.getBoundingClientRect(); t.style.setProperty('--gx', ((e.clientX - b.left) / b.width * 100).toFixed(1) + '%'); t.style.setProperty('--gy', ((e.clientY - b.top) / b.height * 100).toFixed(1) + '%'); }, { passive: true });
 
+
+// ---------- Menüband (Registerkarten + Gruppenleiste darunter) ----------
+// App-Spezifikation: cfg.ribbon = (api, G) => [{ id:'Start', groups:[ G(0), G(1), [B(...), M(...)] ] }, ...]
+// G(i,…) liefert die vorhandenen Knoten der i-ten Gruppe der alten Werkzeugleiste (verschoben, nicht kopiert: IDs und Handler bleiben).
+const KW = [[/tabelle|raster/i, 'table'], [/bild|foto|grafik/i, 'image'], [/link|verkn/i, 'link'], [/kommentar|notiz/i, 'comment'], [/fett/i, 'bold'], [/kursiv/i, 'italic'], [/unterstr/i, 'under'], [/durchgestr/i, 'strike'], [/liste|aufz/i, 'list'], [/nummer/i, 'olist'], [/zitat/i, 'quote'], [/code|skript/i, 'code'], [/such|find|ersetz/i, 'search'], [/text/i, 'text'], [/diagramm|chart|säule|balken/i, 'chart'], [/form|rechteck/i, 'rect'], [/ellipse|kreis/i, 'ellipse'], [/linie|strich/i, 'line'], [/pfeil/i, 'arrow'], [/löschen|entfern/i, 'trash'], [/kopier|dupli/i, 'copy'], [/ausschn/i, 'cut'], [/sperr|schütz/i, 'lock'], [/anzeig|ansicht|vorschau|lesen/i, 'eye'], [/druck/i, 'print'], [/seite|umbruch|layout/i, 'page'], [/ebene|reihenfolge|anordn/i, 'layers'], [/vorn/i, 'front'], [/hinten/i, 'back'], [/stern|favorit/i, 'star'], [/audio|ton|stimme|mikro/i, 'mic'], [/welle|spur/i, 'wave'], [/zoom|größe|vergr/i, 'zoomin'], [/einstell|option|eigensch/i, 'sliders'], [/info|statistik|wort/i, 'info'], [/hilfe|über/i, 'help'], [/zeit|verlauf|datum/i, 'clock'], [/neu|hinzu|einfüg/i, 'plus'], [/exp|teilen|speichern/i, 'share'], [/import|öffnen/i, 'open'], [/rück/i, 'undo'], [/wieder/i, 'redo'], [/farbe|füll/i, 'fill'], [/stift|zeichn/i, 'pen'], [/radier/i, 'eraser'], [/zuschn|crop/i, 'crop'], [/ausricht|links/i, 'align'], [/zentr/i, 'alignc'], [/rechts/i, 'alignr'], [/gitter|raster/i, 'grid'], [/abspiel|start|präsent/i, 'play']];
+const autoIcon = l => { for (const [re, n] of KW) if (re.test(l)) return n; return 'sparkle'; };
+export const B = (icon, label, run, o = {}) => ({ k: 'b', icon: icon || autoIcon(label), label, run, ...o });
+export const M = (icon, label, items, o = {}) => ({ k: 'm', icon: icon || autoIcon(label), label, items, ...o });
+export const S = (label, opts, get, set, o = {}) => ({ k: 's', label, opts, get, set, ...o });
+export const NUM = (label, get, set, min, max, step = 1, o = {}) => ({ k: 'n', label, get, set, min, max, step, ...o });
+export const CL = (label, get, set, o = {}) => ({ k: 'c', label, get, set, ...o });
+export const T = text => ({ k: 't', text });
+// Menüeinträge eines vorhandenen menu()-Knopfs als Schaltflächen (z. B. alter „Einfügen ▾“-Knopf)
+export const MI = (items, o = {}) => (items || []).filter(i => i !== '-').map(i => B(i.icon, i.label, i.run, { title: i.kbd ? `${i.label} (${i.kbd})` : i.label, ...o }));
+
+function ribbonBuild({ work, spec, cmds, onRefresh }) {
+  const old = $('.os-tools', work); const oldGroups = [[]];
+  if (old) [...old.children].forEach(c => { if (c.classList.contains('sep')) { oldGroups.push([]); return; } if (c.tagName === 'SPAN' && /flex:\s*1/.test(c.getAttribute('style') || '')) return; oldGroups[oldGroups.length - 1].push(c); });
+  const used = new Set();
+  const G = (...ix) => ix.flatMap(i => { (oldGroups[i] || []).forEach(n => used.add(n)); return oldGroups[i] || []; });
+  const pick = (...sel) => sel.map(q => $(q, old || work)).filter(Boolean).map(n => (used.add(n), n));
+  return { old, G, pick, finish(tabs) {
+    const rib = document.createElement('div'); rib.className = 'os-tools os-rib'; rib.setAttribute('role', 'toolbar');
+    const tabbar = $('#tabs'); const keep = tabbar.querySelector('.file'); tabbar.replaceChildren(keep);
+    const sp = document.createElement('span'); sp.className = 'os-sp'; tabbar.appendChild(sp);
+    const refreshers = [];
+    const lab = (el, t) => { if (t) { el.title = el.title || t; el.setAttribute('aria-label', t); } };
+    const mk = (it, tabId) => {
+      if (it instanceof Node) { return it; }
+      if (it.k === 't') { const e = document.createElement('span'); e.className = 'rt'; e.textContent = it.text; return e; }
+      if (it.k === 'b' || it.k === 'm') {
+        const e = document.createElement('button'); e.className = 'tb' + (it.k === 'm' ? ' hasm' : ''); e.type = 'button'; e.dataset.rl = it.label;
+        e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[it.icon] || IC.sparkle}</svg>${it.label ? `<span>${esc(it.label)}</span>` : ''}${it.k === 'm' ? `<svg class="car" viewBox="0 0 24 24" aria-hidden="true">${IC.caret}</svg>` : ''}`;
+        lab(e, it.title || it.label);
+        if (it.k === 'b') { e.onmousedown = ev => { if (it.keepFocus !== false) ev.preventDefault(); }; e.onclick = () => { it.run?.(); setTimeout(onRefresh, 30); }; cmds.push({ label: it.label, tab: tabId, run: () => it.run?.(), icon: it.icon }); if (it.on) refreshers.push(() => e.classList.toggle('on', !!it.on())); if (it.enabled) refreshers.push(() => { e.disabled = !it.enabled(); }); }
+        else { e._menuItems = typeof it.items === 'function' ? it.items : () => it.items; if (Array.isArray(it.items)) it.items.forEach(m => m !== '-' && cmds.push({ label: `${it.label} › ${m.label}`, tab: tabId, run: m.run, icon: m.icon || it.icon })); }
+        return e;
+      }
+      if (it.k === 's') { const wrap = document.createElement('label'); wrap.className = 'rs'; const sel = document.createElement('select'); sel.className = 'inp'; if (it.w) sel.style.width = it.w + 'px'; lab(sel, it.label); sel.innerHTML = it.opts.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}">${esc(l)}</option>`; }).join(''); sel.onchange = () => { it.set(sel.value); setTimeout(onRefresh, 30); }; wrap.appendChild(sel); refreshers.push(() => { if (it.get && document.activeElement !== sel) sel.value = it.get() ?? sel.value; }); cmds.push({ label: it.label, tab: tabId, run: () => sel.focus(), icon: 'sliders' }); return wrap; }
+      if (it.k === 'n') { const wrap = document.createElement('label'); wrap.className = 'rs rn'; wrap.innerHTML = `<span>${esc(it.label)}</span>`; const inp = document.createElement('input'); inp.type = 'number'; inp.className = 'inp'; inp.min = it.min; inp.max = it.max; inp.step = it.step; inp.style.width = (it.w || 62) + 'px'; inp.onchange = () => { it.set(+inp.value); setTimeout(onRefresh, 30); }; wrap.appendChild(inp); refreshers.push(() => { if (document.activeElement !== inp) inp.value = it.get(); }); cmds.push({ label: it.label, tab: tabId, run: () => inp.focus(), icon: 'sliders' }); return wrap; }
+      if (it.k === 'c') { const wrap = document.createElement('label'); wrap.className = 'rs rc'; wrap.title = it.label; const inp = document.createElement('input'); inp.type = 'color'; inp.setAttribute('aria-label', it.label); inp.oninput = () => it.set(inp.value); wrap.append(inp, Object.assign(document.createElement('span'), { textContent: it.label })); refreshers.push(() => { const v = it.get?.(); if (v && /^#[0-9a-f]{6}$/i.test(v)) inp.value = v; }); cmds.push({ label: it.label, tab: tabId, run: () => inp.click(), icon: 'fill' }); return wrap; }
+      return document.createElement('span');
+    };
+    tabs.forEach((t, ti) => {
+      const pane = document.createElement('div'); pane.className = 'pane'; pane.dataset.tab = t.id; pane.hidden = true;
+      t.groups.filter(g => g && g.length).forEach((g, gi, arr) => { const gr = document.createElement('div'); gr.className = 'rg'; g.forEach(it => { const n = mk(it, t.id); gr.appendChild(n); if (n.tagName === 'BUTTON' && n._menuItems) { const items = n._menuItems; const btn = n; menuLazy(btn, items); } }); pane.appendChild(gr); if (gi < arr.length - 1) { const d = document.createElement('span'); d.className = 'sep'; pane.appendChild(d); } });
+      rib.appendChild(pane);
+      const tb = document.createElement('button'); tb.className = 'tab'; tb.type = 'button'; tb.textContent = t.id; tb.dataset.tab = t.id; tb.setAttribute('role', 'tab'); tabbar.appendChild(tb);
+    });
+    const show = id => { $$('.pane', rib).forEach(p => p.hidden = p.dataset.tab !== id); $$('.tab', tabbar).forEach(b => { const on = b.dataset.tab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }); try { sessionStorage.setItem('os:tab:' + (window.__openApp?.cfg.id || ''), id); } catch {} onRefresh(); };
+    tabbar.onclick = e => { const b = e.target.closest('.tab'); if (b) show(b.dataset.tab); };
+    rib.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { rib.scrollLeft += e.deltaY; } }, { passive: true });
+    if (old) old.replaceWith(rib); else work.prepend(rib);
+    const ids = tabs.map(t => t.id); let first = ids[0]; try { const s = sessionStorage.getItem('os:tab:' + (window.__openApp?.cfg.id || '')); if (ids.includes(s)) first = s; } catch {}
+    show(first);
+    const left = oldGroups.flat().filter(n => !used.has(n)).length; if (left) console.info('[ribbon] nicht zugeordnete Elemente:', left);
+    return { refresh: () => refreshers.forEach(f => { try { f(); } catch {} }), show };
+  } };
+}
+// Menü, dessen Einträge erst beim Öffnen berechnet werden
+function menuLazy(btn, itemsFn) {
+  const wrap = document.createElement('div'); wrap.className = 'os-menu'; btn.replaceWith(wrap); wrap.appendChild(btn);
+  const pop = document.createElement('div'); pop.className = 'os-pop'; pop.setAttribute('role', 'menu'); wrap.appendChild(pop);
+  const fill = () => { pop.innerHTML = ''; for (const it of itemsFn()) { if (it === '-') { pop.appendChild(document.createElement('hr')); continue; } const b = document.createElement('button'); b.setAttribute('role', 'menuitem'); b.innerHTML = `<span>${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : ''}`; b.onclick = () => { pop.classList.remove('open'); it.run(); }; pop.appendChild(b); } };
+  btn.addEventListener('click', e => { e.stopPropagation(); $$('.os-pop.open').forEach(p => p !== pop && p.classList.remove('open')); fill(); pop.classList.toggle('open'); if (pop.classList.contains('open')) { const r = btn.getBoundingClientRect(); Object.assign(pop.style, { position: 'fixed', top: r.bottom + 6 + 'px', left: Math.max(8, Math.min(r.left, innerWidth - 260)) + 'px', right: 'auto', maxHeight: (innerHeight - r.bottom - 16) + 'px', overflowY: 'auto' }); } });
+  document.addEventListener('click', () => pop.classList.remove('open'));
+}
+
 // ---------- App-Rahmen ----------
 // cfg: { id, name, icon, accent, ext, empty(), sample(), mount(el, api), load(doc), get(), imports:[{label, accept, run(file)->doc|null}], exports:[{label, ext, run(doc, name)->Blob|string, mime}] }
 export function createApp(cfg) {
@@ -216,17 +284,18 @@ export function createApp(cfg) {
   document.body.innerHTML = `
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="os-lens" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006 .02" numOctaves="1" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
     <header class="os-top" role="banner">
-      <div class="os-grp plain"><div class="os-brand" title="${esc(cfg.name)}"><img src="${cfg.icon}" alt="${esc(cfg.name)}"><span>${esc(cfg.name)}</span></div>
+      <div class="os-grp plain"><div class="os-brand" title="${esc(cfg.name)}"><img src="${cfg.icon}" alt="${esc(cfg.name)}"></div>
       <div class="os-title"><input class="os-name" id="docname" aria-label="Dokumentname" value=""><span class="os-state" id="docstate" role="status"></span></div></div>
+      <div class="os-sp"></div>
+      <div class="os-search" id="cmdbox"><svg viewBox="0 0 24 24" aria-hidden="true">${IC.search}</svg><input id="cmdq" type="search" placeholder="Suchen (Alt+Q)" aria-label="Befehle suchen" autocomplete="off" spellcheck="false"><div class="os-pop os-cmdres" id="cmdres" role="listbox"></div></div>
       <div class="os-sp"></div>
       <div class="os-grp"><button class="os-btn icon" id="b-undo" title="Rückgängig (${isMac ? '⌘Z' : 'Strg+Z'})" aria-label="Rückgängig">${ic('undo')}</button>
       <button class="os-btn icon" id="b-redo" title="Wiederholen (${isMac ? '⌘⇧Z' : 'Strg+Y'})" aria-label="Wiederholen">${ic('redo')}</button>
-      <button class="os-btn icon" id="b-hist" title="Verlauf" aria-label="Verlauf">${ic('layers')}</button></div>
-      <div class="os-grp"><button class="os-btn" id="b-file" title="Öffnen, Neu, Lokal speichern" aria-label="Datei">${ic('open', 'Datei')}</button>
-      <button class="os-btn" id="b-import" title="Importieren" aria-label="Importieren">${ic('up', 'Importieren')}</button>
+      <button class="os-btn icon" id="b-hist" title="Verlauf" aria-label="Verlauf">${ic('clock')}</button>
       <button class="os-btn icon" id="b-view" title="Darstellung" aria-label="Darstellung">${ic('sun')}</button></div>
-      <button class="os-btn pri" id="b-export">${ic('down', 'Exportieren')}</button>
+      <button class="os-btn pri" id="b-export">${ic('share', 'Exportieren')}</button>
     </header>
+    <nav class="os-tabs" id="tabs" aria-label="Menüband"></nav>
     <div id="work"></div>`;
   applyPrefs();
   const work = $('#work'), nameEl = $('#docname'), stEl = $('#docstate');
@@ -255,9 +324,9 @@ export function createApp(cfg) {
   }
   async function open(rec) {
     state.rec = rec; nameEl.value = rec.name; hist.clear();
-    work.innerHTML = ''; cfg.mount(work, api); await cfg.load(clone(rec.data)); state.before = snap();
+    work.innerHTML = ''; cfg.mount(work, api); await cfg.load(clone(rec.data)); state.before = snap(); mountRibbon();
     setState(rec.updated ? 'Geöffnet' : 'Neu'); try { localStorage.setItem(KEY, rec.id); } catch {}
-    document.body.dataset.doc = '1';
+    document.body.dataset.doc = '1'; rib?.refresh();
   }
   async function newDoc(sample) {
     if (state.dirty) await save();
@@ -318,16 +387,86 @@ export function createApp(cfg) {
   async function redo() { const s = hist.redo(snap()); if (s) { await restore(s); state.before = snap(); markDirty(); } }
   api.undo = undo; api.redo = redo;
   $('#b-undo').onclick = undo; $('#b-redo').onclick = redo;
-  menu($('#b-file'), [
-    { label: 'Neu (leer)', kbd: isMac ? '⌥⌘N' : 'Alt+N', run: () => newDoc(false) },
-    { label: 'Beispiel öffnen', run: () => newDoc(true) },
-    { label: 'Lokal gespeicherte öffnen …', kbd: isMac ? '⌘O' : 'Strg+O', run: openDialog },
+  // ---------- Datei-Menü (Registerkarte „Datei“) und Befehlssuche ----------
+  const cmds = []; let rib = null;
+  const tabsEl = $('#tabs'); tabsEl.innerHTML = '<button class="tab file" id="b-file" type="button" aria-haspopup="menu">Datei</button>';
+  const K = (a, b) => isMac ? a : b;
+  function infoDialog() {
+    const r = state.rec; if (!r) return toast('Kein Dokument geöffnet');
+    let size = 0; try { size = JSON.stringify(cfg.get()).length; } catch {}
+    const row = (a, b) => `<tr><td style="padding:5px 14px 5px 0;color:var(--mute)">${esc(a)}</td><td>${esc(b)}</td></tr>`;
+    dialog({ title: 'Informationen', body: `<table>${row('Name', nameEl.value)}${row('App', cfg.name)}${row('Dateiformat', '.' + (cfg.ext || 'json'))}${row('Erstellt', new Date(r.created).toLocaleString('de-DE'))}${row('Zuletzt gespeichert', r.updated ? new Date(r.updated).toLocaleString('de-DE') : '—')}${row('Größe (JSON)', (size / 1024).toFixed(1) + ' KB')}${row('Speicherort', 'Lokal in diesem Browser (IndexedDB), nichts wird gesendet')}${row('Rückgängig-Schritte', String(hist.u.length))}</table>` });
+  }
+  const dupLocal = async () => { if (!state.rec) return; await save(); const r = { ...clone(state.rec), id: uid(), name: state.rec.name + ' (Kopie)', updated: 0 }; await open(r); await save(); };
+  const fileItems = () => [
+    { label: 'Neu', icon: 'new', sub: [{ label: 'Leeres Dokument', kbd: K('⌥⌘N', 'Alt+N'), run: () => newDoc(false) }, { label: 'Beispiel öffnen', run: () => newDoc(true) }] },
+    { label: 'Öffnen', icon: 'open', sub: [{ label: 'Lokal gespeicherte …', kbd: K('⌘O', 'Strg+O'), run: openDialog }, { label: 'Datei importieren …', run: doImport }, '-', ...cfg.imports.map(i => ({ label: i.label, run: async () => { const f = await pickFile(i.accept); if (f) importFile(f); } }))] },
     '-',
-    { label: 'Jetzt speichern', kbd: isMac ? '⌘S' : 'Strg+S', run: () => save().then(() => toast('Lokal gespeichert')) },
-    { label: 'Duplizieren', run: async () => { if (!state.rec) return; await save(); const r = { ...clone(state.rec), id: uid(), name: state.rec.name + ' (Kopie)', updated: 0 }; await open(r); await save(); } },
-    { label: 'Startseite', run: async () => { await save(); state.rec = null; welcome(); } },
-  ]);
-  menu($('#b-import'), cfg.imports.map(i => ({ label: i.label, run: async () => { const f = await pickFile(i.accept); if (f) importFile(f); } })));
+    { label: 'Speichern', icon: 'save', kbd: K('⌘S', 'Strg+S'), run: () => save().then(() => toast('Lokal gespeichert')) },
+    { label: 'Kopie speichern', icon: 'dup', sub: [{ label: 'Lokal duplizieren', run: dupLocal }, '-', ...cfg.exports.map(x => ({ label: `Als ${x.label} herunterladen`, run: () => doExport(x) }))] },
+    { label: 'Exportieren', icon: 'share', sub: cfg.exports.map(x => ({ label: x.label, run: () => doExport(x) })) },
+    { label: 'Drucken', icon: 'print', kbd: K('⌘P', 'Strg+P'), run: () => print() },
+    '-',
+    { label: 'Umbenennen', icon: 'rename', run: () => { nameEl.focus(); nameEl.select(); } },
+    { label: 'Versionsverlauf', icon: 'clock', run: () => $('#b-hist').click() },
+    { label: 'Informationen', icon: 'info', run: infoDialog },
+    '-',
+    { label: 'Startseite', icon: 'page', run: async () => { await save(); state.rec = null; welcome(); } },
+    { label: 'Tastenkürzel', icon: 'key', kbd: K('⌘/', 'Strg+/'), run: () => showKeys() },
+  ];
+  const fileCmds = it => it === '-' ? [] : it.sub ? it.sub.filter(m => m !== '-').map(m => ({ label: `Datei › ${it.label} › ${m.label}`, tab: 'Datei', run: m.run, icon: it.icon })) : [{ label: `Datei › ${it.label}`, tab: 'Datei', run: it.run, icon: it.icon }];
+  let filePop = null, fileSub = null;
+  const closeFile = () => { filePop?.remove(); fileSub?.remove(); filePop = fileSub = null; $('#b-file').classList.remove('open'); };
+  $('#b-file').addEventListener('click', e => {
+    e.stopPropagation(); if (filePop) return closeFile();
+    $$('.os-pop.open').forEach(p => p.classList.remove('open'));
+    const pop = document.createElement('div'); pop.className = 'os-pop open os-file'; pop.setAttribute('role', 'menu');
+    const r = e.currentTarget.getBoundingClientRect(); Object.assign(pop.style, { position: 'fixed', top: r.bottom + 4 + 'px', left: Math.max(8, r.left - 6) + 'px', right: 'auto' });
+    pop.innerHTML = `<div class="fstate"><svg viewBox="0 0 24 24">${IC.check}</svg><span>${esc(stEl.textContent || 'Lokal gespeichert')}</span></div>`;
+    const closeSub = () => { fileSub?.remove(); fileSub = null; };
+    for (const it of fileItems()) {
+      if (it === '-') { pop.appendChild(document.createElement('hr')); continue; }
+      const b = document.createElement('button'); b.setAttribute('role', 'menuitem'); b.innerHTML = `<svg viewBox="0 0 24 24">${IC[it.icon] || ''}</svg><span>${esc(it.label)}</span>${it.kbd ? `<kbd>${esc(it.kbd)}</kbd>` : ''}${it.sub ? `<svg class="chv" viewBox="0 0 24 24">${IC.chev}</svg>` : ''}`;
+      const openSub = () => { closeSub(); if (!it.sub) return; const sub = document.createElement('div'); sub.className = 'os-pop open os-file sub'; const br = b.getBoundingClientRect(); Object.assign(sub.style, { position: 'fixed', top: br.top - 6 + 'px', left: br.right + 6 + 'px', right: 'auto' });
+        for (const m of it.sub) { if (m === '-') { sub.appendChild(document.createElement('hr')); continue; } const sb = document.createElement('button'); sb.setAttribute('role', 'menuitem'); sb.innerHTML = `<span>${esc(m.label)}</span>${m.kbd ? `<kbd>${esc(m.kbd)}</kbd>` : ''}`; sb.onclick = () => { closeFile(); m.run(); }; sub.appendChild(sb); }
+        document.body.appendChild(sub); fileSub = sub; };
+      b.onmouseenter = openSub; b.onclick = () => { if (it.sub) return openSub(); closeFile(); it.run(); };
+      pop.appendChild(b);
+    }
+    document.body.appendChild(pop); filePop = pop; e.currentTarget.classList.add('open');
+    const off = ev => { if (!ev.target.closest('.os-file') && ev.target.id !== 'b-file') { closeFile(); document.removeEventListener('pointerdown', off, true); } };
+    document.addEventListener('pointerdown', off, true);
+  });
+  const baseCmds = fileItems().flatMap(fileCmds);
+  // Befehlssuche (Alt+Q)
+  const q = $('#cmdq'), res = $('#cmdres'); let sel = 0, hits = [];
+  const draw = () => { res.innerHTML = hits.length ? hits.map((h, i) => `<button role="option" class="${i === sel ? 'on' : ''}" data-i="${i}"><svg viewBox="0 0 24 24">${IC[h.icon] || IC.sparkle}</svg><span>${esc(h.label)}</span><small>${esc(h.tab || '')}</small></button>`).join('') : '<p class="mute" style="padding:8px 10px;margin:0">Kein Befehl gefunden</p>'; res.classList.toggle('open', !!q.value.trim()); };
+  const find = () => { const t = q.value.trim().toLowerCase(); sel = 0; if (!t) { hits = []; return draw(); } const words = t.split(/\s+/); hits = cmds.map(c => ({ c, sc: words.every(w => c.label.toLowerCase().includes(w)) ? (c.label.toLowerCase().startsWith(t) ? 0 : c.label.toLowerCase().includes(t) ? 1 : 2) : 9 })).filter(x => x.sc < 9).sort((a, b) => a.sc - b.sc).slice(0, 9).map(x => x.c); draw(); };
+  const runCmd = h => { if (!h) return; q.value = ''; hits = []; draw(); try { h.run(); } catch (e) { console.error(e); } };
+  q.addEventListener('input', find);
+  q.addEventListener('keydown', e => { if (e.key === 'ArrowDown') { sel = Math.min(hits.length - 1, sel + 1); draw(); e.preventDefault(); } else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); draw(); e.preventDefault(); } else if (e.key === 'Enter') { runCmd(hits[sel]); e.preventDefault(); } else if (e.key === 'Escape') { q.value = ''; find(); q.blur(); } });
+  res.addEventListener('mousedown', e => { const b = e.target.closest('button'); if (b) { e.preventDefault(); runCmd(hits[+b.dataset.i]); } });
+  q.addEventListener('blur', () => setTimeout(() => res.classList.remove('open'), 120));
+  q.addEventListener('focus', find);
+  addEventListener('keydown', e => { if (e.altKey && e.key.toLowerCase() === 'q') { e.preventDefault(); q.focus(); q.select(); } });
+  // Menüband für das geöffnete Dokument
+  const common = () => ({
+    Ansicht: [[B('sun', 'Hell', () => setPrefs({ theme: 'light' }), { title: 'Erscheinungsbild: Hell', on: () => prefs().theme === 'light' }), B('sun', 'Dunkel', () => setPrefs({ theme: 'dark' }), { title: 'Erscheinungsbild: Dunkel', on: () => prefs().theme !== 'light' })], [S('Glas', [['auto', 'Glas: automatisch'], ['glass', 'Glas: immer'], ['solid', 'Transparenz reduzieren']], () => prefs().glass || 'auto', v => setPrefs({ glass: v }), { w: 150 })], [B('full', 'Vollbild', () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(), { on: () => !!document.fullscreenElement }), B('print', 'Drucken', () => print())]],
+    Hilfe: [[B('help', 'Hilfe', () => dialog({ title: `${cfg.name} · Hilfe`, body: `<p>${esc(cfg.tagline || '')}</p><p class="mute">Alles bleibt lokal auf diesem Gerät. Mit Alt+Q suchst du jeden Befehl, mit ${K('⌘/', 'Strg+/')} siehst du alle Tastenkürzel.</p>` })), B('key', 'Tastenkombinationen', () => showKeys()), B('search', 'Befehle suchen', () => { q.focus(); q.select(); })], [B('info', 'Informationen', infoDialog), B('clock', 'Versionsverlauf', () => $('#b-hist').click())]],
+  });
+  function mountRibbon() {
+    cmds.length = 0; cmds.push(...baseCmds);
+    const R = ribbonBuild({ work, cmds, onRefresh: () => rib?.refresh() });
+    const nOld = R.old ? [...R.old.children].filter(c => c.classList.contains('sep')).length + 1 : 0;
+    const tabs = cfg.ribbon ? cfg.ribbon(api, R.G, R.pick) : [{ id: 'Start', groups: Array.from({ length: nOld }, (_, i) => R.G(i)) }];
+    for (const [id, groups] of Object.entries(common())) { let t = tabs.find(x => x.id === id); if (!t) { t = { id, groups: [] }; tabs.push(t); } t.groups.push(...groups); }
+    const w = id => ({ Start: 0, Einfügen: 1, Ansicht: 98, Hilfe: 99 }[id] ?? 50);
+    tabs.sort((a, b) => w(a.id) - w(b.id));
+    rib = R.finish(tabs); api.ribbon = rib; rib.refresh();
+  }
+  api.refreshRibbon = () => rib?.refresh();
+  let rt; document.addEventListener('selectionchange', () => { clearTimeout(rt); rt = setTimeout(() => rib?.refresh(), 120); });
+  document.addEventListener('pointerup', () => { clearTimeout(rt); rt = setTimeout(() => rib?.refresh(), 120); });
   menu($('#b-export'), cfg.exports.map(x => ({ label: x.label, run: () => doExport(x) })));
   menu($('#b-view'), [
     { label: 'Erscheinungsbild: Automatisch', run: () => setPrefs({ theme: 'auto' }) },

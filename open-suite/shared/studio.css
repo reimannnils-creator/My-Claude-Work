@@ -115,3 +115,52 @@ input[type=range]{accent-color:var(--accent);height:16px}
 .tools-col .tb{width:40px!important;height:34px!important;border-radius:999px}
 
 .os-toast{border-radius:10px;font-size:12.5px}
+
+/* ===== Menüband: Titelzeile, Registerkarten, Gruppenleiste (wie PowerPoint im Web, Apple-Material) ===== */
+:root{--bar-h:78px;--tabs-h:34px;--tools-h:46px}
+.os-top{height:44px}
+.os-tabs{position:fixed;z-index:31;top:calc(var(--inset) + 44px);left:var(--inset);right:var(--inset);height:var(--tabs-h);display:flex;align-items:flex-end;gap:2px;padding:0 6px;overflow-x:auto;scrollbar-width:none}
+.os-tabs::-webkit-scrollbar{display:none}
+.os-tabs .tab{flex:none;height:30px;padding:0 12px;border:0;background:none;color:var(--mute);font:13px/16px var(--font);border-radius:7px 7px 0 0;position:relative;cursor:pointer}
+.os-tabs .tab:hover{color:var(--ink);background:var(--panel2)}
+.os-tabs .tab.on{color:var(--ink);font-weight:600}
+.os-tabs .tab.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:2px;border-radius:2px;background:var(--accent)}
+.os-tabs .tab.file{color:var(--ink);margin-right:6px;border-radius:8px 8px 0 0}
+.os-tabs .tab.file.open{background:var(--panel2)}
+body:not([data-doc="1"]) .os-tabs .tab:not(.file),body:not([data-doc="1"]) .os-search{display:none}
+.os-search{position:relative;flex:0 1 380px;height:30px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:9px;background:var(--g-fill);-webkit-backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat));backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat));box-shadow:inset 0 .5px 0 var(--g-edge-top),0 0 0 .5px var(--g-edge-out)}
+.os-search svg{width:15px;height:15px;stroke:var(--mute);fill:none;stroke-width:1.7;flex:none}
+.os-search input{flex:1;min-width:0;height:28px;border:0;background:none;color:var(--ink);font:13px var(--font);outline:0;box-shadow:none}
+.os-search:focus-within{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 70%,transparent)}
+.os-cmdres{display:none;position:absolute;top:34px;left:0;right:0;min-width:320px;padding:5px}
+.os-cmdres.open{display:block}
+.os-cmdres button{display:flex;align-items:center;gap:10px;width:100%;height:30px;padding:0 8px;border:0;background:none;color:var(--ink);font:13px var(--font);border-radius:6px;text-align:left}
+.os-cmdres button.on,.os-cmdres button:hover{background:color-mix(in srgb,var(--accent) 24%,transparent)}
+.os-cmdres svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;flex:none}
+.os-cmdres span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.os-cmdres small{color:var(--mute);font-size:11px}
+html #work .os-rib,html #work .os-tools.os-rib{left:var(--inset)!important;right:var(--inset)!important;width:auto!important;max-width:none!important;margin:0!important;border-radius:12px;padding:4px 8px;min-height:var(--tools-h);display:block;overflow-x:auto;overflow-y:hidden;white-space:nowrap}
+.os-rib .pane{display:flex;align-items:center;gap:2px;height:38px}
+.os-rib .pane[hidden]{display:none}
+.os-rib .rg{display:flex;align-items:center;gap:1px;flex:none}
+.os-rib .rg>*{flex:none}
+.os-rib .tb{border-radius:7px;gap:6px;padding:0 8px;height:30px;white-space:nowrap}
+.os-rib .tb span{font-size:12.5px}
+.os-rib .tb.hasm .car{width:11px;height:11px;margin-left:-2px;opacity:.7}
+.os-rib .tb:disabled{opacity:.35;pointer-events:none}
+.os-rib .sep{height:20px;margin:0 7px;flex:none}
+.os-rib .rs{display:inline-flex;align-items:center;gap:6px;margin:0 2px;color:var(--mute);font-size:11.5px}
+.os-rib .rs select,.os-rib .rs input{height:26px}
+.os-rib .rc input[type=color]{width:26px;height:26px;padding:0;border:0;background:none}
+.os-rib .rt{font-size:12px;color:var(--mute);padding:0 6px}
+.os-rib .tb svg{width:16px;height:16px}
+.side{top:calc(var(--inset) * 3 + var(--bar-h) + var(--tools-h))!important}
+.os-file{min-width:268px;max-height:calc(100vh - 90px);overflow:auto;z-index:80}
+.os-file button{display:flex;align-items:center;gap:11px;width:100%;height:32px}
+.os-file button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;flex:none;opacity:.85}
+.os-file button span{flex:1;text-align:left}
+.os-file button .chv{margin-left:auto;opacity:.6;width:13px;height:13px}
+.os-file kbd{margin-left:auto;opacity:.55;font:11px var(--font)}
+.os-file .fstate{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:4px;border-radius:8px;font-size:12.5px;font-weight:600;background:color-mix(in srgb,#34c759 18%,transparent);color:var(--ink)}
+.os-file .fstate svg{width:15px;height:15px;stroke:#34c759;fill:none;stroke-width:2}
+.os-top .os-brand{padding:0}
+.home-wrap{padding-top:calc(var(--inset) * 2 + 44px + var(--tabs-h))!important}

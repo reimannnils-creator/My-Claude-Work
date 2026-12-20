@@ -89,45 +89,21 @@ function boot() {
 
   // ---------- Startanimation ----------
   const mark = $('#hero-mark');
-  const SHAPE = ['M15 0H725Q740 0 740 15V538Q740 556 726 550L370 309 14 550Q0 556 0 538V15Q0 0 15 0Z', 'M370 412 495 554H245Z'];
+  // Startanimation: Original-Logo (mit Rauschen) wird zur Eule (OpenHarness-Logo-zu-Eule, 3,9 s). Danach bleibt die Eule stehen.
   function intro() {
-    if (reduce || !body.classList.contains('empty') || sessionStorage.getItem('oh:intro')) { body.classList.add('ready'); window.OH_startPlaceholder?.(); return; }
+    const done = () => { body.classList.remove('intro'); body.classList.add('ready'); setTimeout(() => window.OH_startPlaceholder?.(), 400); };
+    const toEnd = () => { try { mark.currentTime = Math.max(0, (mark.duration || 3.9) - .02); } catch {} };
+    const seen = sessionStorage.getItem('oh:intro');
+    if (reduce || !body.classList.contains('empty') || seen) { if (mark.readyState >= 1) toEnd(); else mark.addEventListener('loadedmetadata', toEnd, { once: true }); done(); return; }
     sessionStorage.setItem('oh:intro', '1');
     body.classList.add('intro');
-    const r = mark.getBoundingClientRect(), W = 740, H = 554, sc = r.width / W;
-    const pad = Math.max(innerWidth, innerHeight) * .5;
-    const cv = document.createElement('canvas'); cv.className = 'introcv'; const d = Math.min(devicePixelRatio || 1, 2);
-    cv.width = innerWidth * d; cv.height = innerHeight * d; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:50;pointer-events:none';
-    document.body.appendChild(cv); const c = cv.getContext('2d'); c.scale(d, d);
-    // Zielpunkte aus der Form abtasten
-    const o = document.createElement('canvas'); o.width = Math.ceil(r.width); o.height = Math.ceil(r.height); const oc = o.getContext('2d'); oc.scale(sc, sc);
-    oc.fill(new Path2D(SHAPE[0])); oc.fill(new Path2D(SHAPE[1]));
-    // Das kleine Dreieck bleibt ausgespart (V-Aussparung): Form 1 ist der Block mit V, Form 2 das Dreieck
-    const px = oc.getImageData(0, 0, o.width, o.height).data, step = Math.max(2, Math.round(r.width / 70)), P = [];
-    for (let y = 0; y < o.height; y += step) for (let x = 0; x < o.width; x += step) {
-      if (px[(y * o.width + x) * 4 + 3] < 128) continue;
-      const u = x / o.width, v = y / o.height;
-      const silver = Math.max(0, 1 - Math.hypot(u * 1.0, v * 1.15) * 1.25), lime = Math.max(0, 1 - Math.hypot((1 - u) * 1.1, (1 - v) * 1.0) * 1.6);
-      const keep = .1 + silver * .9 + lime * .8; if (Math.random() > keep) continue;
-      const ang = Math.random() * 6.283, dist = pad * (.4 + Math.random() * .9);
-      P.push({ tx: r.left + x, ty: r.top + y, sx: r.left + x + Math.cos(ang) * dist, sy: r.top + y + Math.sin(ang) * dist, silver, lime, delay: Math.random() * .35, s: 1.4 + Math.random() * 1.2 });
-    }
-    const T = 1700, t0 = performance.now();
-    const ease = t => 1 - Math.pow(1 - t, 4);
-    function f(now) {
-      const t = (now - t0) / T; c.clearRect(0, 0, innerWidth, innerHeight);
-      for (const p of P) {
-        const k = ease(Math.min(1, Math.max(0, (t - p.delay) / (1 - .35)))); const x = p.sx + (p.tx - p.sx) * k, y = p.sy + (p.ty - p.sy) * k;
-        const a = Math.min(1, k * 1.4) * (.25 + .75 * (p.silver + p.lime * .8));
-        c.fillStyle = p.lime > p.silver ? `rgba(159,214,48,${Math.min(1, a + .15)})` : `rgba(${196 + 50 * p.silver | 0},${200 + 45 * p.silver | 0},${206 + 40 * p.silver | 0},${a})`;
-        c.fillRect(x, y, p.s, p.s);
-      }
-      if (t < 1.05) requestAnimationFrame(f);
-      else { mark.classList.add('on'); cv.style.transition = 'opacity .5s'; cv.style.opacity = '0'; setTimeout(() => cv.remove(), 600); body.classList.remove('intro'); body.classList.add('ready'); setTimeout(() => window.OH_startPlaceholder?.(), 500); }
-    }
-    requestAnimationFrame(f);
+    let fin = false; const end = () => { if (fin) return; fin = true; done(); };
+    mark.addEventListener('ended', end, { once: true });
+    mark.addEventListener('timeupdate', () => { if (mark.duration && mark.currentTime > mark.duration * .8) end(); });
+    setTimeout(end, 6000);
+    mark.play().catch(() => { toEnd(); end(); });
   }
-  if (mark.complete) setTimeout(intro, 50); else mark.addEventListener('load', () => setTimeout(intro, 50));
+  intro();
 
   // ---------- Statuszeile ----------
   const sb = { mode: $('#sb-mode'), where: $('#sb-where'), run: $('#sb-run'), tok: $('#sb-tok'), host: $('#sb-host') };
