@@ -231,3 +231,18 @@ Das ZIP wird daraus neu gepackt.
 | OpenHarness-1.0.0-macos-arm64.zip | 166 MB | 83c7dd71…c4d241 |
 | OpenHarness-1.0.0-macos-x64.zip | 171 MB | 35e87e20…c5934e |
 | OpenHarness-1.0.0-windows-x64.zip | 231 MB | a8efffdb…9ff733 |
+
+## Runde 3c · Eingabeleiste exakt nach Vorlage (20.12.2026)
+- Die Eingabe in OpenHarness ist jetzt das mitgelieferte Element „Chat inbox 1“ mit unverändertem CSS und JS (`harness/web/acb.css`, `composer.js`). Geändert sind nur die Farben (Violett → Silber, Limette als Schimmer im Rahmen-Shader) und die deutschen Platzhalter. Bühne und Hintergrundbild des Elements wurden entfernt. Dateichips, Plus-Knopf, Glas-Senden-Knopf, Pixelstaub und Rahmen-Shader stammen 1:1 aus der Vorlage.
+- Das Hintergrundbild aus dem Element (Glühen mit Punktraster, bereits SVG) liegt zusätzlich im Startzustand unter dem Chat.
+- **Weiterhin offen:** Das Original-Hintergrundbild von OpenHarness (die diagonalen Bänder) ist nie als Datei oder Bild bei mir angekommen. Die SVG bleibt ein Nachbau nach Beschreibung.
+
+Builds (20.12.2026, neu):
+
+| Datei | Größe | SHA-256 |
+|---|---|---|
+| OpenHarness-1.0.0-linux-x64.tar.gz | 169 MB | ef87515d… |
+| OpenHarness-1.0.0-linux-x86_64.AppImage | 176 MB | 46f0bc1f… |
+| OpenHarness-1.0.0-macos-arm64.zip | 166 MB | 56abc34f… |
+| OpenHarness-1.0.0-macos-x64.zip | 171 MB | db14668e… |
+| OpenHarness-1.0.0-windows-x64.zip | 231 MB | 0b0deb91… |
