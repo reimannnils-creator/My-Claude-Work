@@ -15,7 +15,7 @@ def main():
     ap.add_argument("--emotion", default="neutral")
     ap.add_argument("--staerke", type=float, default=1.0, help="Emotionsstärke 0..1.5")
     ap.add_argument("--tempo", type=float, default=1.0)
-    ap.add_argument("--schritte", type=int, default=6, help="Qualitätsschritte (2-4 für sehr schwache Geräte)")
+    ap.add_argument("--schritte", type=int, default=16, help="Qualitätsschritte (16 Standard, 32 beste Qualität, 6 für sehr schwache Geräte)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--sprache", default="auto", help="de, en oder auto")
     ap.add_argument("--klonen", metavar="WAV", help="Stimme aus Aufnahme klonen und unter --name speichern")
