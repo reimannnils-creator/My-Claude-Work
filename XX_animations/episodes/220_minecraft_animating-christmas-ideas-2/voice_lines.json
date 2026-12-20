@@ -1,0 +1,58 @@
+{
+ "a0": {
+  "text": "Animating your Christmas Minecraft ideas, part two!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/a0.mp3",
+  "seconds": 3.004
+ },
+ "y1": {
+  "text": "Frost Walker should turn lava into candy canes.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/y1.mp3",
+  "seconds": 3.187
+ },
+ "y2": {
+  "text": "Santa Steve should climb down chimneys.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/y2.mp3",
+  "seconds": 2.273
+ },
+ "y3": {
+  "text": "Hot chocolate should give Speed Two.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/y3.mp3",
+  "seconds": 2.22
+ },
+ "y4": {
+  "text": "You should be able to make snow angels.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/y4.mp3",
+  "seconds": 2.325
+ },
+ "y5": {
+  "text": "Endermen should steal your presents.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/y5.mp3",
+  "seconds": 2.116
+ },
+ "z0": {
+  "text": "Want to see your idea? Drop it in the comments!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/z0.mp3",
+  "seconds": 2.926
+ }
+}
