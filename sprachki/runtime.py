@@ -110,7 +110,7 @@ class SprachKI:
         return audio.istft(mag[0], c[0], s[0])
 
     def sprich(self, txt, stimme="Thorsten", emotion="neutral", staerke=1.0, tempo=1.0, schritte=16,
-               temperatur=0.9, seed=0, pause=0.25, sprache="auto"):
+               temperatur=0.5, seed=0, pause=0.25, sprache="auto"):
         """Text -> float32-Wellenform (24 kHz). sprache: "de", "en" oder "auto" (je Satz erkannt)."""
         if not tempo or tempo <= 0:
             raise ValueError("tempo muss größer als 0 sein")
