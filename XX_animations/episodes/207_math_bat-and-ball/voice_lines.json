@@ -1,0 +1,18 @@
+{
+ "b0": {
+  "text": "A bat and a ball cost one dollar ten. The bat costs one dollar more.",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/b0.mp3",
+  "seconds": 6.635
+ },
+ "b1": {
+  "text": "How much is the ball? Comment your answer!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/b1.mp3",
+  "seconds": 2.743
+ }
+}

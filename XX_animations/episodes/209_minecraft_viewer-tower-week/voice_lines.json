@@ -1,0 +1,26 @@
+{
+ "u0": {
+  "text": "Viewer tower! Every new subscriber mines one block.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/u0.mp3",
+  "seconds": 4.023
+ },
+ "u1": {
+  "text": "One week. Three hundred seventy-six new subscribers!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/u1.mp3",
+  "seconds": 3.37
+ },
+ "u2": {
+  "text": "Follow and comment to be in the next tower.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/u2.mp3",
+  "seconds": 2.586
+ }
+}

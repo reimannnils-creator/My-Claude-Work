@@ -1,0 +1,26 @@
+{
+ "f0": {
+  "text": "Myths, round nine. True or false?",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/f0.mp3",
+  "seconds": 3.056
+ },
+ "f1": {
+  "text": "Netherite floats in lava. True!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/f1.mp3",
+  "seconds": 2.769
+ },
+ "f2": {
+  "text": "Wolves always attack players. False!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/f2.mp3",
+  "seconds": 3.004
+ }
+}
