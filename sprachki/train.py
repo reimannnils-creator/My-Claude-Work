@@ -38,6 +38,7 @@ class Data(torch.utils.data.Dataset):
             if m["emo"] == 0:
                 self.neutral.setdefault(m["sid"], []).append(i)
         self.max_frames, self.emo_repeat, self.val = max_frames, emo_repeat, val
+        self.max_bs = max(32, max_frames // 200)
         self.rng = random.Random(seed)
         self.batches = []
         self.reshuffle()
@@ -56,7 +57,7 @@ class Data(torch.utils.data.Dataset):
             cur, mx = [], 0
             for i in chunk:
                 f = self.items[i]["frames"]
-                if cur and (max(mx, f) * (len(cur) + 1) > self.max_frames or len(cur) >= 32 or i in cur):
+                if cur and (max(mx, f) * (len(cur) + 1) > self.max_frames or len(cur) >= self.max_bs or i in cur):
                     batches.append(cur)
                     cur, mx = [], 0
                 cur.append(i)

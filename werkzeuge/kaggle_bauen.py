@@ -1,0 +1,73 @@
+"""Baut ein eigenständiges Kaggle-Skript (kaggle_train.py), das den Code eingebettet enthält und
+auf einer Kaggle-GPU Daten lädt, trainiert, exportiert und bewertet.
+
+Aufruf: python werkzeuge/kaggle_bauen.py [--steps 60000] [--hours 6]
+"""
+import argparse
+import base64
+import io
+import os
+import zipfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VORLAGE = r'''
+import base64, io, os, subprocess, sys, zipfile, shutil, glob
+CODE = "@@CODE@@"
+W = "/kaggle/working"
+T = "/kaggle/temp/sprachki" if os.path.isdir("/kaggle") else os.path.abspath("arbeit")
+os.makedirs(T, exist_ok=True)
+zipfile.ZipFile(io.BytesIO(base64.b64decode(CODE))).extractall(T + "/code")
+os.chdir(T + "/code")
+
+def run(cmd, log=None):
+    print(">>", cmd, flush=True)
+    p = subprocess.Popen(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    f = open(log, "a") if log else None
+    for line in p.stdout:
+        if f:
+            f.write(line); f.flush()
+        if not log or "Schritt" in line and ("VAL" in line or "00 |" in line) or "ENDE" in line or "Gerät" in line or "Error" in line or "Traceback" in line:
+            print(line, end="", flush=True)
+    p.wait()
+    if p.returncode:
+        if log:
+            print(open(log).read()[-3000:])
+        raise SystemExit("Fehler bei: " + cmd)
+
+run("nvidia-smi -L || true")
+run("df -h /kaggle/temp /kaggle/working 2>/dev/null | tail -2 || true")
+run(sys.executable + " -m pip install -q phonemizer espeakng-loader onnx onnxruntime soundfile faster-whisper onnxscript 2>&1 | tail -2")
+run(sys.executable + " werkzeuge/daten_laden.py --ziel %s 2>&1 | grep -v MB" % T)
+run(sys.executable + " -m sprachki.prep --raw %s/raw --hui %s/hui/others_Clean.zip --out %s/data 2>&1 | tail -3" % (T, T, T))
+os.remove(T + "/hui/others_Clean.zip")
+os.makedirs(W + "/ckpt", exist_ok=True)
+run(sys.executable + " -m sprachki.train --data %s/data --out %s/ckpt --steps @@STEPS@@ --hours @@HOURS@@ --max_frames @@FRAMES@@ --lr 5e-4 --ema 0.9995 --workers 3" % (T, W), log=W + "/train.log")
+for z in glob.glob(W + "/ckpt/schritt_*.pt"):
+    os.remove(z)
+run(sys.executable + " -m sprachki.export --ckpt %s/ckpt/last.pt --vocos %s/vocos/pytorch_model.bin --data %s/data --voices sprachki/stimmen.json --out %s/modell 2>&1 | grep -E 'len_scale|exportiert|Error|Traceback'" % (W, T, T, W))
+run(sys.executable + " werkzeuge/bewertung.py --modell %s/modell --aus %s/proben --n 4 2>&1 | grep -v -i warn | tail -20" % (W, W))
+print("FERTIG")
+'''
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--steps", type=int, default=60000)
+    ap.add_argument("--hours", type=float, default=6.0)
+    ap.add_argument("--frames", type=int, default=16000)
+    ap.add_argument("--aus", default=os.path.join(ROOT, "kaggle_train.py"))
+    a = ap.parse_args()
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for d in ("sprachki", "werkzeuge"):
+            for f in sorted(os.listdir(os.path.join(ROOT, d))):
+                if f.endswith((".py", ".json")) and f != "kaggle_bauen.py":
+                    z.write(os.path.join(ROOT, d, f), d + "/" + f)
+    s = VORLAGE.replace("@@CODE@@", base64.b64encode(buf.getvalue()).decode()).replace("@@STEPS@@", str(a.steps))
+    s = s.replace("@@HOURS@@", str(a.hours)).replace("@@FRAMES@@", str(a.frames))
+    open(a.aus, "w").write(s.lstrip())
+    print(a.aus, len(s) // 1024, "KB")
+
+
+if __name__ == "__main__":
+    main()
