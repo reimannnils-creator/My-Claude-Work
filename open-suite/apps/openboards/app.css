@@ -13,3 +13,11 @@
 .grid3 .os-btn,.row2 .os-btn{background:var(--panel2);height:30px;font-size:12px;border-radius:10px}
 .row2{display:flex;gap:4px;margin:0 0 6px}
 .boardedit{position:fixed;z-index:80;border:2px solid var(--accent);border-radius:8px;padding:10px;resize:none;font-family:system-ui,sans-serif;outline:none;color:#1c1c1f;line-height:1.25}
+
+/* Menüband-Funktionen */
+#bc[data-bg=none] svg,#bc[data-bg=lines] svg,#bc[data-bg=grid] svg{background-image:none}
+#bc[data-bg=grid] svg{background-image:linear-gradient(rgba(128,128,128,.25) 1px,transparent 1px),linear-gradient(90deg,rgba(128,128,128,.25) 1px,transparent 1px);background-size:24px 24px}
+#bc[data-bg=lines] svg{background-image:linear-gradient(rgba(128,128,128,.28) 1px,transparent 1px);background-size:100% 28px}
+.btimer{position:fixed;right:18px;bottom:60px;z-index:60;display:flex;gap:8px;align-items:center;padding:8px 14px;border-radius:12px;background:var(--g-fill);box-shadow:0 0 0 .5px var(--g-edge-out),var(--g-shadow);font:600 22px var(--mono)}
+.btimer.done{background:#d33f49;color:#fff}.btimer button{border:0;background:none;color:inherit;font-size:18px;cursor:pointer}
+.side.hide{display:none}

@@ -39,3 +39,5 @@
 .fsec h2{margin:18px 0 0}.pager{margin-top:16px}
 .fbk{padding:8px 12px;border-radius:10px;margin:6px 0}.fbk.ok{background:light-dark(#ebfbee,#163a22)}.fbk.no{background:light-dark(#fff5f5,#3a1616)}
 .fb:empty{display:none}
+
+#fc.narrow .fwrap{max-width:var(--pw);margin-inline:auto}

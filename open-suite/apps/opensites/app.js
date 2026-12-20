@@ -3,7 +3,7 @@
 // Hero (bis 5 Elemente, Kacheln/Ebenen), Schnelllinks (Kompakt, Raster, Schaltflächen, Liste, Filmstreifen), Video, Einbetten, Schaltfläche,
 // Zitat, Kennzahlen, Trenner, Abstand, Kontakt. Design (Farben, Schrift, Kopfzeile), Vorschau Desktop/Tablet/Mobil, Entwurf/Veröffentlichen,
 // Export als HTML (eine Seite) oder ZIP (alle Seiten). Ohne Server und ohne Konto.
-import { createApp, $, $$, esc, ic, uid, zip, readText, readURL, pickFile, toast, dialog, clone } from '../../shared/core.js';
+import { B, M, S, NUM, CL, T, ask, createApp, $, $$, esc, ic, uid, zip, readText, readURL, pickFile, toast, dialog, clone } from '../../shared/core.js';
 import { sanitize } from '../../shared/md.js';
 
 let site, api, curPage, selPart = null, selSec = null, device = 'desktop';
@@ -170,7 +170,7 @@ async function addPage() {
   const v = await dialog({ title: 'Neue Seite', body: `<div class="field"><label>Titel</label><input id="np" value="Neue Seite"></div><div class="field"><label>Vorlage</label><select id="nt">${Object.keys(TEMPLATES).map(k => `<option>${k}</option>`).join('')}</select></div>`, actions: [{ label: 'Abbrechen', value: null }, { label: 'Erstellen', pri: true, value: d => [$('#np', d).value, $('#nt', d).value] }] });
   if (!v) return; const pg = { id: uid(), title: v[0] || 'Seite', subtitle: '', sections: TEMPLATES[v[1]](), draft: true, updated: Date.now() }; site.pages.push(pg); curPage = pg.id; selPart = selSec = null; api.commit('Seite'); render();
 }
-function exportFiles() { const files = site.pages.map(pg => { const { css, body } = pageHTML(pg, false); return { name: fileOf(pg), data: `<!DOCTYPE html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>${esc(pg.title)} · ${esc(site.name)}</title>\n<meta name="generator" content="OpenSites">\n<link rel="stylesheet" href="style.css">\n</head>\n<body>\n${body}\n</body>\n</html>\n`, css }; }); return [...files.map(({ name, data }) => ({ name, data })), { name: 'style.css', data: files[0].css }]; }
+function exportFiles() { const files = site.pages.map(pg => { const { css, body } = pageHTML(pg, false); return { name: fileOf(pg), data: `<!DOCTYPE html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>${esc(pg.title)} · ${esc(site.name)}</title>\n${pg.seoDesc ? `<meta name="description" content="${esc(pg.seoDesc)}">\n` : ''}<meta name="generator" content="OpenSites">\n<link rel="stylesheet" href="style.css">\n</head>\n<body>\n${body}\n</body>\n</html>\n`, css }; }); return [...files.map(({ name, data }) => ({ name, data })), { name: 'style.css', data: files[0].css }]; }
 async function publish() { site.pages.forEach(p => p.draft = false); site.published = Date.now(); api.commit('Veröffentlichen'); render(); await api.download(`${(site.name || 'website').replace(/[^\w-]+/g, '-')}.zip`, zip(exportFiles()), 'application/zip'); toast('Alle Seiten veröffentlicht und als ZIP exportiert'); }
 const SAMPLE = () => { const p1 = uid(), p2 = uid(); return { name: 'Café am Hafen', theme: { name: 'Hafen', header: '', accent: '' }, footer: '© 2026 Café am Hafen · Kaistraße 4 · Kiel', pages: [
   { id: p1, title: 'Willkommen am Wasser', subtitle: 'Frühstück, Kuchen und Kaffee mit Blick auf die Förde. Täglich ab 8 Uhr.', titleArea: { style: 'color' }, updated: Date.now(), sections: [
@@ -181,8 +181,68 @@ const SAMPLE = () => { const p1 = uid(), p2 = uid(); return { name: 'Café am Ha
   { id: p2, slug: 'karte', title: 'Speisekarte', subtitle: 'Alles hausgemacht. Allergene auf Nachfrage.', titleArea: { style: 'plain' }, updated: Date.now(), sections: [
     { id: uid(), layout: 'two', bg: '', cols: [[{ id: uid(), type: 'text', html: '<h2>Frühstück</h2><ul><li>Hafenfrühstück · 12,50 €</li><li>Porridge mit Beeren · 7,90 €</li><li>Rührei mit Krabben · 11,90 €</li></ul>' }], [{ id: uid(), type: 'text', html: '<h2>Kaffee</h2><ul><li>Espresso · 2,40 €</li><li>Cappuccino · 3,60 €</li><li>Filterkaffee · 3,20 €</li></ul>' }]] }] }] }; };
 
+// ---------- Menüband ----------
+const curSec = () => page().sections.find(x => x.id === selSec) || (selPart ? locate(selPart)?.s : null) || page().sections.at(-1);
+function addPartTo(type) { let s = curSec(); if (!s) { addSection('one', [[]]); s = page().sections.at(-1); } const p = newPart(type); (s.cols[0] || (s.cols[0] = [])).push(p); selPart = p.id; api.commit('Webpart'); markDraft(); render(); }
+function secDo(act) { const s = curSec(); if (!s) return toast('Zuerst einen Abschnitt anklicken'); secAction(s, act); }
+function secLayout(l) { const s = curSec(); if (!s) return toast('Zuerst einen Abschnitt anklicken'); setLayout(s, l); }
+function secBg(v) { const s = curSec(); if (!s) return toast('Zuerst einen Abschnitt anklicken'); s.bg = v; api.commit('Hintergrund'); markDraft(); render(); }
+function partDo(act) { const p = selPart && locate(selPart); if (!p) return toast('Zuerst einen Webpart anklicken'); const { c, i } = p; if (act === 'up' && i > 0) c.splice(i - 1, 0, c.splice(i, 1)[0]); else if (act === 'down' && i < c.length - 1) c.splice(i + 1, 0, c.splice(i, 1)[0]); else if (act === 'dup') { const n = { ...clone(c[i]), id: uid() }; c.splice(i + 1, 0, n); selPart = n.id; } else if (act === 'del') { c.splice(i, 1); selPart = null; } else if (act === 'copy') { site.__clip = clone(c[i]); toast('Webpart kopiert'); return; } else return; api.commit('Webpart'); markDraft(); render(); }
+function pageDo(act) { const pg = page(), a = site.pages, i = a.indexOf(pg); if (act === 'up' && i > 0) a.splice(i - 1, 0, a.splice(i, 1)[0]); else if (act === 'down' && i < a.length - 1) a.splice(i + 1, 0, a.splice(i, 1)[0]); else if (act === 'dup') { const c = clone(pg); c.id = uid(); c.title += ' (Kopie)'; c.slug = ''; c.sections.forEach(s => { s.id = uid(); s.cols.forEach(col => col.forEach(p => p.id = uid())); }); a.splice(i + 1, 0, c); curPage = c.id; } else if (act === 'del') { if (a.length < 2) return toast('Die letzte Seite bleibt'); a.splice(i, 1); curPage = a[Math.max(0, i - 1)].id; } else if (act === 'nav') pg.inNav = pg.inNav === false ? true : false; else return; api.commit('Seite'); render(); }
+async function askPage(k, title, label, site_ = false) { const o = site_ ? site : page(); const v = await ask(title, label, o[k] || ''); if (v != null) { o[k] = v; api.commit(title); markDraft(); render(); } }
+function seoCheck() { const out = []; site.pages.forEach(pg => { if (!pg.title || pg.title.length < 3) out.push(`${pg.title || '(ohne Titel)'}: Titel zu kurz`); if (pg.title && pg.title.length > 60) out.push(`${pg.title}: Titel länger als 60 Zeichen`); if (!pg.seoDesc) out.push(`${pg.title}: Meta-Beschreibung fehlt`); else if (pg.seoDesc.length > 160) out.push(`${pg.title}: Beschreibung länger als 160 Zeichen`); const h1 = (pg.sections.flatMap(s => s.cols.flat()).filter(p => p.type === 'text').map(p => (p.html.match(/<h1/g) || []).length).reduce((a, b) => a + b, 0)); if (h1 > 1) out.push(`${pg.title}: mehrere H1-Überschriften`); pg.sections.forEach(s => s.cols.flat().forEach(p => { if (p.type === 'image' && !p.alt) out.push(`${pg.title}: Bild ohne Alternativtext`); if (p.type === 'gallery') out.push(`${pg.title}: Galeriebilder bitte mit Alt-Text im Quelltext prüfen`); })); }); dialog({ title: 'SEO und Zugänglichkeit', body: out.length ? `<ul>${out.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>Keine Auffälligkeiten.</p>' }); }
+function contrastCheck() { const t = th(); const L = h => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; }; const cr = (a, b) => { const x = L(a), y = L(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }; const rows = [['Text auf Hintergrund', cr(t.ink, t.bg)], ['Weiß auf Akzent (Schaltflächen)', cr('#ffffff', t.accent)], ['Akzent auf Hintergrund (Links)', cr(t.accent, t.bg)]]; dialog({ title: 'Kontrastprüfung', body: `<table style="width:100%">${rows.map(([n, v]) => `<tr><td style="padding:4px 0">${n}</td><td style="text-align:right">${v.toFixed(1)}:1 ${v >= 4.5 ? '✓ AA' : v >= 3 ? '(nur große Schrift)' : '✗ zu niedrig'}</td></tr>`).join('')}</table>` }); }
+function outline() { const out = []; page().sections.forEach(s => s.cols.flat().forEach(p => { if (p.type === 'text') [...p.html.matchAll(/<(h[1-3])[^>]*>(.*?)<\/\1>/g)].forEach(m => out.push(`${'  '.repeat(+m[1][1] - 1)}${m[1].toUpperCase()}: ${m[2].replace(/<[^>]+>/g, '')}`)); })); dialog({ title: 'Überschriftenstruktur', body: `<pre style="white-space:pre-wrap;font:12px var(--mono)">${esc(out.join('\n') || 'Keine Überschriften im Text')}</pre>` }); }
+async function sitemap() { const base = await ask('Sitemap', 'Adresse der Website (https://…)', 'https://example.org/'); if (!base) return; const b = base.replace(/\/?$/, '/'); const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${site.pages.map(p => `  <url><loc>${b}${fileOf(p) === 'index.html' ? '' : fileOf(p)}</loc></url>`).join('\n')}\n</urlset>\n`; (await import('../../shared/core.js')).download('sitemap.xml', xml, 'application/xml'); }
+async function robots() { (await import('../../shared/core.js')).download('robots.txt', 'User-agent: *\nAllow: /\n', 'text/plain'); }
+function viewSource() { const { css, body } = pageHTML(page(), false); dialog({ title: 'Quelltext der Seite', body: `<textarea class="inp" readonly rows="16" style="height:auto;font:11px var(--mono)">${esc(body)}</textarea>` }); }
+function openPreview() { const { css, body } = pageHTML(page(), false); const w = window.open('', '_blank'); if (w) { w.document.write(`<!doctype html><meta charset="utf-8"><style>${css}</style>${body}`); w.document.close(); } else toast('Fenster wurde blockiert'); }
+let zoomS = 1; const setZoomS = z => { zoomS = z; $('#frame').style.zoom = z; };
+const SPACING = { eng: .8, normal: 1, weit: 1.25 };
+const sitesRibbon = (api2, G, pick) => {
+  const ps = pick('#pagesel');
+  return [
+  { id: 'Start', groups: [
+    { label: 'Seite', items: [...ps, B('plus', 'Neue Seite', addPage), B('copy', 'Duplizieren', () => pageDo('dup'), { s: 1 }), B('trash', 'Löschen', () => pageDo('del'), { s: 1 })] },
+    { label: 'Abschnitt', items: [B('layers', 'Abschnitt', () => addSection()), M('page', 'Layout', Object.entries(LAYOUT_NAMES).map(([k, l]) => ({ label: l, run: () => secLayout(k) }))), S('Hintergrund', [['', 'Kein Hintergrund'], ['soft', 'Dezent'], ['accent', 'Akzentfarbe']], () => curSec()?.bg || '', secBg, { w: 124 })] },
+    { label: 'Anordnen', rows: 3, items: [B('up', 'Abschnitt nach oben', () => secDo('up'), { s: 1 }), B('down', 'Abschnitt nach unten', () => secDo('down'), { s: 1 }), B('copy', 'Abschnitt duplizieren', () => secDo('dup'), { s: 1 }), B('trash', 'Abschnitt löschen', () => secDo('del'), { s: 1 }), B('up', 'Webpart nach oben', () => partDo('up'), { s: 1 }), B('down', 'Webpart nach unten', () => partDo('down'), { s: 1 })] },
+    { label: 'Webpart', rows: 3, items: [B('copy', 'Kopieren', () => partDo('copy'), { s: 1 }), B('copy', 'Duplizieren', () => partDo('dup'), { s: 1 }), B('trash', 'Löschen', () => partDo('del'), { s: 1 }), B('plus', 'Einfügen', () => secDo('paste'), { s: 1 })] },
+  ] },
+  { id: 'Einfügen', groups: [
+    { label: 'Text und Medien', items: [['text', 'Text', 'text'], ['image', 'Bild', 'image'], ['gallery', 'Galerie', 'grid'], ['video', 'Video', 'play'], ['embed', 'Einbetten', 'code']].map(([t, l, i]) => B(i, l, () => addPartTo(t))) },
+    { label: 'Navigation', items: [['hero', 'Hero', 'star'], ['links', 'Schnelllinks', 'link'], ['button', 'Schaltfläche', 'rect']].map(([t, l, i]) => B(i, l, () => addPartTo(t))) },
+    { label: 'Inhalt', items: [['quote', 'Zitat', 'quote'], ['stats', 'Kennzahlen', 'chart'], ['contact', 'Kontakt', 'comment'], ['divider', 'Trenner', 'hr'], ['spacer', 'Abstand', 'ruler']].map(([t, l, i]) => B(i, l, () => addPartTo(t))) },
+    { label: 'Abschnittsvorlagen', items: [M('layers', 'Abschnitt mit …', [['Hero und Text', () => addSection('full', [[newPart('hero')]])], ['Text + Bild', () => addSection('two', [[newPart('text')], [newPart('image')]])], ['Drei Kennzahlen', () => addSection('one', [[newPart('stats')]])], ['Zitat', () => addSection('one', [[newPart('quote')]])], ['Galerie', () => addSection('one', [[newPart('gallery')]])], ['Kontakt', () => addSection('two', [[newPart('text')], [newPart('contact')]])], ['Drei Spalten Text', () => addSection('three', [[newPart('text')], [newPart('text')], [newPart('text')]])]].map(([l, f]) => ({ label: l, run: f })))] },
+  ] },
+  { id: 'Design', groups: [
+    { label: 'Designs', items: [S('Design', Object.keys(THEMES).map(k => [k, k]), () => site.theme.name, v => { site.theme.name = v; site.theme.accent = ''; api.commit('Design'); render(); }, { w: 110 })] },
+    { label: 'Farben', items: [CL('Akzentfarbe', () => th().accent, v => { site.theme.accent = v; api.commit('Akzent'); render(); }), B('eraser', 'Akzent zurücksetzen', () => { site.theme.accent = ''; api.commit('Akzent'); render(); })] },
+    { label: 'Kopf- und Fußzeile', items: [S('Kopfzeile', [['', 'Links'], ['center', 'Zentriert'], ['dark', 'Dunkel']], () => site.theme.header || '', v => { site.theme.header = v; api.commit('Kopfzeile'); render(); }, { w: 104 }), B('text', 'Fußzeile', () => askPage('footer', 'Fußzeile', '© Jahr Name', true)), B('text', 'Website-Name', () => askPage('name', 'Website-Name', 'Name', true))] },
+    { label: 'Seitentitel', items: [S('Titelbereich', [['plain', 'Einfach'], ['image', 'Mit Bild'], ['hide', 'Ausblenden']], () => page().titleArea?.show === false ? 'hide' : page().titleArea?.style || 'plain', v => { const pg = page(); pg.titleArea ||= {}; pg.titleArea.show = v !== 'hide'; if (v !== 'hide') pg.titleArea.style = v; api.commit('Titelbereich'); markDraft(); render(); }, { w: 110 }), B('image', 'Titelbild', () => $('#ptimg')?.click())] },
+  ] },
+  { id: 'Seiten', groups: [
+    { label: 'Reihenfolge', rows: 3, items: [B('up', 'Seite nach oben', () => pageDo('up'), { s: 1 }), B('down', 'Seite nach unten', () => pageDo('down'), { s: 1 }), B('list', 'In Navigation', () => pageDo('nav'), { s: 1, on: () => page().inNav !== false })] },
+    { label: 'Seiteneinstellungen', items: [B('text', 'Titel', () => askPage('title', 'Seitentitel', 'Titel')), B('text', 'Untertitel', () => askPage('subtitle', 'Untertitel', 'Untertitel')), B('link', 'Dateiname', async () => { const v = await ask('Dateiname', 'Name ohne .html', page().slug || ''); if (v != null) { page().slug = v.replace(/[^\w-]/g, '-').toLowerCase(); api.commit('Dateiname'); markDraft(); render(); } })] },
+  ] },
+  { id: 'SEO', groups: [
+    { label: 'Suchmaschinen', items: [B('text', 'Meta-Beschreibung', () => askPage('seoDesc', 'Meta-Beschreibung', 'Beschreibung (bis 160 Zeichen)')), B('check', 'SEO-Prüfung', seoCheck), B('list', 'Überschriften', outline)] },
+    { label: 'Zugänglichkeit', items: [B('eye', 'Kontrastprüfung', contrastCheck)] },
+    { label: 'Dateien', items: [B('list', 'Sitemap', sitemap), B('text', 'robots.txt', robots)] },
+  ] },
+  { id: 'Ansicht', groups: [
+    { label: 'Gerät', items: [['desktop', 'Desktop'], ['tablet', 'Tablet'], ['mobile', 'Mobil']].map(([d, l]) => B('page', l, () => { device = d; render(); }, { on: () => device === d })) },
+    { label: 'Zoom', items: [B('zoomin', 'Zoomen', () => setZoomS(Math.min(1.5, zoomS + .1))), B('zoomout', 'Verkleinern', () => setZoomS(Math.max(.5, zoomS - .1))), B('search', '100 %', () => setZoomS(1))] },
+    { label: 'Anzeigen', items: [B('code', 'Quelltext', viewSource), B('eye', 'Vorschau im Fenster', openPreview), B('list', 'Eigenschaften', () => $('#pane').classList.toggle('hide'), { on: () => !$('#pane')?.classList.contains('hide') })] },
+  ] },
+  { id: 'Veröffentlichen', groups: [
+    { label: 'Exportieren', items: [B('up', 'Als ZIP', () => publish()), B('code', 'Einzelne HTML', () => window.__openApp.exportAs('html')), B('table', 'Projekt (JSON)', () => window.__openApp.exportAs('json'))] },
+    { label: 'Status', items: [B('check', 'Alle als veröffentlicht', () => { site.pages.forEach(p => p.draft = false); api.commit('Status'); render(); })] },
+  ] },
+  ];
+};
+
 createApp({
-  id: 'opensites', name: 'OpenSites', icon: '../../shared/icons/OpenSites.svg', accent: '#2f7de1', sampleName: 'Café am Hafen',
+  id: 'opensites', ribbon: sitesRibbon, name: 'OpenSites', icon: '../../shared/icons/OpenSites.svg', accent: '#2f7de1', sampleName: 'Café am Hafen',
   tagline: 'Websites aus Abschnitten und Bausteinen gestalten und als fertige Dateien veröffentlichen.',
   keys: [['Text fett / kursiv', 'Strg+B / Strg+I'], ['Bereich wählen', 'Klick'], ['Webpart einfügen', '„+“ in einer Spalte']],
   empty: () => ({ name: 'Meine Website', theme: { name: 'Hafen', header: '', accent: '' }, footer: '', pages: [{ id: uid(), title: 'Startseite', subtitle: '', titleArea: { style: 'plain' }, sections: [{ id: uid(), layout: 'one', bg: '', cols: [[newPart('text')]] }], draft: true }] }),

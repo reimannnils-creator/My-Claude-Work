@@ -1,5 +1,5 @@
 // OpenNotes · Notizbuch mit Abschnitten, Seiten und Unterseiten; Markdown mit Live-Vorschau, Aufgaben, Tags, Suche; Export MD/HTML/PDF/ZIP.
-import { createApp, $, $$, esc, ic, uid, zip, unzip, readText, readBuf, toast, mod, ask } from '../../shared/core.js';
+import { createApp, B, M, S, NUM, CL, T, dialog, $, $$, esc, ic, uid, zip, unzip, readText, readBuf, toast, mod, ask } from '../../shared/core.js';
 import { mdToHtml, htmlToMd } from '../../shared/md.js';
 import { htmlToPdf } from '../../shared/pdf.js';
 
@@ -82,8 +82,82 @@ const SAMPLE = () => { const s1 = uid(), s2 = uid(); const t = Date.now();
       { id: uid(), title: 'Rezept: Linsensuppe', created: t, updated: t, level: 0, body: '## Zutaten\n\n- 250 g rote Linsen\n- 1 Zwiebel, 2 Karotten\n- 1 l Gemüsebrühe\n- Kreuzkümmel, Zitrone\n\n## Zubereitung\n\nZwiebel und Karotten anschwitzen, Linsen und Brühe dazu, 20 Minuten köcheln, pürieren. Mit Zitrone abschmecken. #kochen' },
       { id: uid(), title: 'Bücher 2027', created: t, updated: t, level: 0, body: '- [ ] Ein Roman auf Englisch\n- [ ] Etwas über Geschichte\n- [ ] Ein Sachbuch über Gärten #lesen' }] }] }; };
 
+// ---------- Menüband ----------
+function lines(fn, label) { const t = $('#body'); if (t.disabled) return toast('Keine Seite geöffnet'); let s = t.value.lastIndexOf('\n', t.selectionStart - 1) + 1; let e = t.value.indexOf('\n', t.selectionEnd); if (e < 0) e = t.value.length; const seg = t.value.slice(s, e).split('\n').map(fn).join('\n'); t.setRangeText(seg, s, e, 'select'); t.focus(); t.dispatchEvent(new Event('input')); void label; }
+const heading = n => lines(l => '#'.repeat(n) + ' ' + l.replace(/^#{1,6}\s+/, ''));
+const clearHeading = () => lines(l => l.replace(/^#{1,6}\s+/, ''));
+const prefix = p => lines(l => l.startsWith(p) ? l.slice(p.length) : p + l.replace(/^(\s*[-*+] \[[ x]\] |\s*[-*+] |\s*\d+\. |> )/, ''));
+const numbering = () => { let n = 0; lines(l => l.trim() ? `${++n}. ${l.replace(/^\d+\.\s+/, '')}` : l); };
+const indent = d => lines(l => d > 0 ? '  ' + l : l.replace(/^ {1,2}/, ''));
+function toggleTask() { lines(l => /^(\s*[-*+] )\[ \]/.test(l) ? l.replace('[ ]', '[x]') : /^(\s*[-*+] )\[x\]/i.test(l) ? l.replace(/\[x\]/i, '[ ]') : l); }
+function mdTable(r, c) { const h = '| ' + Array.from({ length: c }, (_, i) => 'Spalte ' + (i + 1)).join(' | ') + ' |'; const sep = '| ' + Array(c).fill('---').join(' | ') + ' |'; const row = '| ' + Array(c).fill(' ').join(' | ') + ' |'; insert(`\n${h}\n${sep}\n${Array(r).fill(row).join('\n')}\n|`); }
+async function tableDlg() { const v = await dialog({ title: 'Tabelle einfügen', body: '<div class="field"><label>Zeilen</label><input class="inp" id="tr" type="number" value="3" min="1" max="30"></div><div class="field"><label>Spalten</label><input class="inp" id="tc" type="number" value="3" min="1" max="10"></div>', actions: [{ label: 'Abbrechen', value: null }, { label: 'Einfügen', pri: true, value: d => [+$('#tr', d).value || 3, +$('#tc', d).value || 3] }] }); if (v) mdTable(...v); }
+async function imageDlg() { const { pickFile, readURL } = await import('../../shared/core.js'); const f = await pickFile('image/*'); if (!f) return; const url = await shrink(await readURL(f)); insert(`\n![${f.name}](${url})\n|`); }
+async function linkDlg2() { const u = await ask('Link', 'Adresse (https://…)', 'https://'); if (u) insert(`[|](${u})`); }
+async function codeDlg() { const l = await ask('Codeblock', 'Sprache (z. B. js, py, sql; leer = keine)', ''); if (l == null) return; insert(`\n\`\`\`${l}\n|\n\`\`\`\n`); }
+const stamp = k => insert({ date: new Date().toLocaleDateString('de-DE'), time: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), dt: new Date().toLocaleString('de-DE') }[k] + '|');
+function insertToc() { const p = page(); if (!p) return; const h = [...p.body.matchAll(/^(#{1,3})\s+(.+)$/gm)]; if (!h.length) return toast('Keine Überschriften'); insert('\n**Inhalt**\n\n' + h.map(m => `${'  '.repeat(m[1].length - 1)}- ${m[2]}`).join('\n') + '\n|'); }
+const callout = (t) => insert(`\n> **${t}:** |\n`);
+function footnote() { const p = page(); if (!p) return; const n = (p.body.match(/\[\^\d+\]:/g) || []).length + 1; insert(`[^${n}]|`); p.body += `\n\n[^${n}]: Fußnote`; $('#body').value = p.body; api.typing(); renderView(); }
+function dupPage() { const p = page(); if (!p) return; const c = { ...JSON.parse(JSON.stringify(p)), id: uid(), title: p.title + ' (Kopie)', created: Date.now(), updated: Date.now() }; const s = sec(); s.pages.splice(s.pages.indexOf(p) + 1, 0, c); pageId = c.id; api.commit('Seite duplizieren'); render(); }
+function delPage() { const s = sec(), p = page(); if (!p) return; if (s.pages.length < 2 && nb.sections.length < 2) return toast('Die letzte Seite bleibt'); s.pages.splice(s.pages.indexOf(p), 1); if (!s.pages.length) { nb.sections.splice(nb.sections.indexOf(s), 1); secId = nb.sections[0].id; } pageId = sec().pages[0]?.id; api.commit('Seite löschen'); render(); }
+function movePage(d) { const s = sec(), p = page(); const i = s.pages.indexOf(p), j = i + d; if (!p || j < 0 || j >= s.pages.length) return; s.pages.splice(i, 1); s.pages.splice(j, 0, p); api.commit('Seite verschieben'); render(); }
+function levelPage(d) { const p = page(); if (!p) return; p.level = Math.max(0, Math.min(2, (p.level || 0) + d)); api.commit('Seitenebene'); renderPages(); }
+async function moveToSection() { const p = page(); if (!p) return; const names = nb.sections.map((s, i) => `${i + 1} = ${s.name}`).join(', '); const v = await ask('In Abschnitt verschieben', names, '1'); const i = (+v || 0) - 1; const t = nb.sections[i]; if (!t || t === sec()) return; sec().pages.splice(sec().pages.indexOf(p), 1); t.pages.push(p); if (!sec().pages.length && nb.sections.length > 1) { nb.sections.splice(nb.sections.indexOf(sec()), 1); } secId = t.id; api.commit('Seite verschoben'); render(); }
+async function renameSection() { const s = sec(); const n = await ask('Abschnitt umbenennen', 'Name', s.name); if (n) { s.name = n; api.commit('Abschnitt'); render(); } }
+function colorSection() { const s = sec(); s.color = COLORS[(COLORS.indexOf(s.color) + 1) % COLORS.length]; api.commit('Abschnittsfarbe'); render(); }
+function delSection() { if (nb.sections.length < 2) return toast('Der letzte Abschnitt bleibt'); const s = sec(); nb.sections.splice(nb.sections.indexOf(s), 1); secId = nb.sections[0].id; pageId = sec().pages[0]?.id; api.commit('Abschnitt löschen'); render(); }
+async function findInNotebook() { const q = await ask('Suchen', 'Text im ganzen Notizbuch', ''); if (!q) return; $('#q').value = q; $('#q').dispatchEvent(new Event('input')); }
+async function replaceDlg(all) { const v = await dialog({ title: 'Ersetzen', body: '<div class="field"><label>Suchen</label><input class="inp" id="a1"></div><div class="field"><label>Ersetzen durch</label><input class="inp" id="a2"></div>', actions: [{ label: 'Abbrechen', value: null }, { label: 'Ersetzen', pri: true, value: d => [$('#a1', d).value, $('#a2', d).value] }] }); if (!v || !v[0]) return; let n = 0; const pages = all ? nb.sections.flatMap(s => s.pages) : [page()]; pages.forEach(p => { if (!p) return; const k = p.body.split(v[0]).length - 1; if (k) { n += k; p.body = p.body.split(v[0]).join(v[1]); p.updated = Date.now(); } }); api.commit('Ersetzen'); render(); toast(`${n} Ersetzung(en)`); }
+function stats() { const p = page(); if (!p) return; const w = p.body.split(/\s+/).filter(Boolean).length; dialog({ title: 'Statistik', body: `<table style="width:100%">${[['Wörter', w], ['Zeichen', p.body.length], ['Zeilen', p.body.split('\n').length], ['Lesezeit', Math.max(1, Math.round(w / 200)) + ' Min.'], ['Aufgaben offen', (p.body.match(/- \[ \]/g) || []).length], ['Aufgaben erledigt', (p.body.match(/- \[x\]/gi) || []).length]].map(([a, b]) => `<tr><td style="padding:4px 0">${a}</td><td style="text-align:right">${b}</td></tr>`).join('')}</table>` }); }
+function taskOverview() { const rows = nb.sections.flatMap(s => s.pages.flatMap(p => [...p.body.matchAll(/^\s*[-*+] \[ \] (.+)$/gm)].map(m => `<p><b>${esc(s.name)} › ${esc(p.title)}</b><br>${esc(m[1])}</p>`))); dialog({ title: 'Offene Aufgaben', body: rows.join('') || '<p class="mute">Keine offenen Aufgaben</p>' }); }
+function tagOverview() { const all = {}; nb.sections.forEach(s => s.pages.forEach(p => tagsOf(p).forEach(t => (all[t] ||= []).push(p.title)))); dialog({ title: 'Tags', body: Object.entries(all).map(([t, ps]) => `<p><b>#${esc(t)}</b> (${ps.length}): ${ps.map(esc).join(', ')}</p>`).join('') || '<p class="mute">Keine Tags (mit #Name schreiben)</p>' }); }
+function sortPages(by) { const s = sec(); s.pages.sort((a, b) => by === 'title' ? a.title.localeCompare(b.title, 'de') : by === 'new' ? b.updated - a.updated : a.created - b.created); api.commit('Seiten sortieren'); render(); }
+let zoomN = 1;
+function setZoomN(z) { zoomN = z; $('#body').style.fontSize = 13 * z + 'px'; $('#view').style.fontSize = 15 * z + 'px'; }
+const notesRibbon = (api2, G, pick) => {
+  const pt = pick('#ptitle');
+  return [
+  { id: 'Start', groups: [
+    { label: 'Seitentitel', items: [...pt] },
+    { label: 'Schrift', rows: 2, items: [B('bold', '', () => insert('**|**'), { s: 1, title: 'Fett' }), B('italic', '', () => insert('*|*'), { s: 1, title: 'Kursiv' }), B('strike', '', () => insert('~~|~~'), { s: 1, title: 'Durchgestrichen' }), B('marker', '', () => insert('==|=='), { s: 1, title: 'Hervorheben' }), B('code', '', () => insert('`|`'), { s: 1, title: 'Code im Text' }), B('eraser', '', () => { const t = $('#body'); const s = t.value.slice(t.selectionStart, t.selectionEnd).replace(/(\*\*|__|\*|~~|==|`)/g, ''); t.setRangeText(s, t.selectionStart, t.selectionEnd, 'select'); t.dispatchEvent(new Event('input')); }, { s: 1, title: 'Auszeichnung entfernen' })] },
+    { label: 'Formatvorlagen', rows: 3, items: [B('text', 'Überschrift 1', () => heading(1), { s: 1 }), B('text', 'Überschrift 2', () => heading(2), { s: 1 }), B('text', 'Überschrift 3', () => heading(3), { s: 1 }), B('text', 'Absatz', clearHeading, { s: 1 })] },
+    { label: 'Absatz', rows: 2, items: [B('list', '', () => prefix('- '), { s: 1, title: 'Aufzählung' }), B('olist', '', numbering, { s: 1, title: 'Nummerierung' }), B('check', '', () => prefix('- [ ] '), { s: 1, title: 'Aufgabe' }), B('quote', '', () => prefix('> '), { s: 1, title: 'Zitat' }), B('align', '', () => indent(-1), { s: 1, title: 'Einzug verkleinern' }), B('alignr', '', () => indent(1), { s: 1, title: 'Einzug vergrößern' })] },
+    { label: 'Aufgaben', items: [B('check', 'Aufgabe umschalten', toggleTask), B('list', 'Offene Aufgaben', taskOverview)] },
+    { label: 'Seiten', items: [B('plus', 'Neue Seite', () => addPage(), { title: 'Neue Seite (Strg+N)' }), B('plus', 'Unterseite', () => addPage(true))] },
+  ] },
+  { id: 'Einfügen', groups: [
+    { label: 'Tabellen', items: [B('table', 'Tabelle', tableDlg)] },
+    { label: 'Dateien', items: [B('image', 'Bild', imageDlg)] },
+    { label: 'Links', items: [B('link', 'Link', linkDlg2), B('link', 'Seitenlink', () => insert('[[|]]'))] },
+    { label: 'Text', items: [B('code', 'Codeblock', codeDlg), B('hr', 'Linie', () => insert('\n---\n|')), B('comment', 'Fußnote', footnote), B('list', 'Inhaltsverzeichnis', insertToc)] },
+    { label: 'Zeit', items: [M('clock', 'Datum und Zeit', [{ label: 'Datum', run: () => stamp('date') }, { label: 'Uhrzeit', run: () => stamp('time') }, { label: 'Datum und Uhrzeit', run: () => stamp('dt') }])] },
+    { label: 'Hinweise', items: [M('comment', 'Hinweisbox', ['Hinweis', 'Tipp', 'Achtung', 'Wichtig'].map(t => ({ label: t, run: () => callout(t) })))] },
+    { label: 'Vorlagen', items: [B('page', 'Vorlage', templates), M('star', 'Tag', ['wichtig', 'idee', 'offen', 'erledigt', 'später'].map(t => ({ label: '#' + t, run: () => insert(`#${t} |`) })))] },
+  ] },
+  { id: 'Seite', groups: [
+    { label: 'Seite', rows: 3, items: [B('copy', 'Duplizieren', dupPage, { s: 1 }), B('trash', 'Löschen', delPage, { s: 1 }), B('text', 'Umbenennen', () => { $('#ptitle').focus(); $('#ptitle').select(); }, { s: 1 }), B('up', 'Nach oben', () => movePage(-1), { s: 1 }), B('down', 'Nach unten', () => movePage(1), { s: 1 }), B('alignr', 'Einrücken', () => levelPage(1), { s: 1 }), B('align', 'Ausrücken', () => levelPage(-1), { s: 1 }), B('open', 'In Abschnitt …', moveToSection, { s: 1 })] },
+    { label: 'Abschnitte', rows: 3, items: [B('plus', 'Neuer Abschnitt', () => $('#addsec').click(), { s: 1 }), B('text', 'Umbenennen', renameSection, { s: 1 }), B('fill', 'Farbe wechseln', colorSection, { s: 1 }), B('trash', 'Löschen', delSection, { s: 1 })] },
+    { label: 'Sortieren', items: [M('list', 'Seiten sortieren', [{ label: 'Nach Titel', run: () => sortPages('title') }, { label: 'Zuletzt geändert zuerst', run: () => sortPages('new') }, { label: 'Nach Erstellung', run: () => sortPages('old') }])] },
+  ] },
+  { id: 'Verlauf', groups: [
+    { label: 'Versionen', items: [B('clock', 'Seitenversionen', versions)] },
+  ] },
+  { id: 'Überprüfen', groups: [
+    { label: 'Suchen', items: [B('search', 'Notizbuch durchsuchen', findInNotebook), B('search', 'Ersetzen (Seite)', () => replaceDlg(false)), B('search', 'Ersetzen (alles)', () => replaceDlg(true))] },
+    { label: 'Überblick', items: [B('info', 'Statistik', stats), B('star', 'Tags', tagOverview), B('check', 'Aufgaben', taskOverview)] },
+    { label: 'Rechtschreibung', items: [B('text', 'Rechtschreibung', () => { const t = $('#body'); t.spellcheck = !t.spellcheck; toast(t.spellcheck ? 'Rechtschreibprüfung an' : 'Rechtschreibprüfung aus'); }, { on: () => $('#body')?.spellcheck })] },
+  ] },
+  { id: 'Ansicht', groups: [
+    { label: 'Ansichten', items: [['edit', 'Bearbeiten', 'pen'], ['split', 'Geteilt', 'page'], ['view', 'Lesen', 'eye']].map(([m, l, i]) => B(i, l, () => { mode = m; layout(); }, { on: () => mode === m })) },
+    { label: 'Anzeigen', items: [B('list', 'Abschnitte', () => $('.secs').classList.toggle('hide'), { on: () => !$('.secs')?.classList.contains('hide') }), B('page', 'Seitenliste', () => $('.pages').classList.toggle('hide'), { on: () => !$('.pages')?.classList.contains('hide') }), B('eye', 'Fokus', () => document.body.classList.toggle('focusmode'), { on: () => document.body.classList.contains('focusmode') })] },
+    { label: 'Zoom', items: [B('zoomin', 'Vergrößern', () => setZoomN(Math.min(2, zoomN + .1))), B('zoomout', 'Verkleinern', () => setZoomN(Math.max(.7, zoomN - .1))), B('search', '100 %', () => setZoomN(1))] },
+  ] },
+  ];
+};
+
 createApp({
-  id: 'opennotes', name: 'OpenNotes', icon: '../../shared/icons/OpenNotes.svg', accent: '#e2a300', sampleName: 'Mein Notizbuch',
+  id: 'opennotes', ribbon: notesRibbon, name: 'OpenNotes', icon: '../../shared/icons/OpenNotes.svg', accent: '#e2a300', sampleName: 'Mein Notizbuch',
   tagline: 'Gedanken, Listen und Besprechungen in Abschnitten und Seiten sammeln. Markdown, Aufgaben und Tags inklusive.',
   empty: () => { const p = { id: uid(), title: 'Erste Seite', body: '', created: Date.now(), updated: Date.now(), level: 0 }; return { sections: [{ id: uid(), name: 'Notizen', color: COLORS[0], pages: [p] }] }; },
   sample: SAMPLE, mount,

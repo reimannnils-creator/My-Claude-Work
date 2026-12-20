@@ -3,7 +3,7 @@
 // Wasserfall, Histogramm, KPI-Karte, Messuhr. Elemente: Titel, Achsentitel, Legende, Gitter, Datenbeschriftungen, Achsen (Min/Max/log/umkehren),
 // Trendlinien (linear, exponentiell, logarithmisch, polynomisch 2, Potenz, gleitender Durchschnitt) mit R²/Gleichung, Farbschemata, Zeilen/Spalten tauschen,
 // Empfehlungen und Warnungen, Sparklines. Export SVG/PNG/PDF/CSV/JSON.
-import { createApp, $, $$, esc, ic, unzip, readText, readBuf, toast } from '../../shared/core.js';
+import { createApp, B, M, S, NUM, CL, T, ask, dialog, $, $$, esc, ic, unzip, readText, readBuf, toast } from '../../shared/core.js';
 import { PDF } from '../../shared/pdf.js';
 
 const SCHEMES = { Open: ['#1677ff', '#13b8a6', '#f59f00', '#e8590c', '#7048e8', '#e64980', '#2f9e44', '#868e96'], Ruhig: ['#3b5b92', '#7aa6c2', '#c9d6df', '#f0b67f', '#d1495b', '#5c946e'], Kräftig: ['#e63946', '#1d3557', '#f4a261', '#2a9d8f', '#9b5de5', '#ffb703'], Grau: ['#212529', '#495057', '#868e96', '#adb5bd', '#ced4da'] };
@@ -156,7 +156,7 @@ function render() { $$('[data-type]').forEach(b => b.classList.toggle('on', b.da
 function drawChart() { const c = $('#chart'); if (!c || !doc) return; const w = Math.max(420, Math.min(1100, c.clientWidth || 900)); c.innerHTML = chartSVG(w, Math.round(w * .56)); svgEl = c.firstChild;
   const { tips, warn } = analyse(); $('#hints').innerHTML = (warn.length ? `<div class="hint warn">${warn.map(esc).join('<br>')}</div>` : '') + `<div class="hint"><b>Empfohlen:</b> ${tips.map(([t, why]) => `<button class="os-btn rec" data-rec="${t}">${TYPES[t]}</button><span class="mute">${esc(why)}</span>`).join(' ')}</div>`;
   $$('[data-rec]').forEach(b => b.onclick = () => { doc.opt.type = b.dataset.rec; if (b.dataset.rec === 'column' && series().ser.length > 1 && /Zusammensetzung/.test(b.nextSibling.textContent)) doc.opt.stack = 'stack'; api.commit('Empfehlung'); render(); }); }
-function spark(vals) { const v = vals.filter(isFinite); if (v.length < 2) return ''; const mn = Math.min(...v), mx = Math.max(...v); return `<svg viewBox="0 0 60 18" width="60" height="18"><path d="M${vals.map((y, i) => `${(i / (vals.length - 1) * 58 + 1).toFixed(1)} ${(17 - (num(y) - mn) / (mx - mn || 1) * 16).toFixed(1)}`).join('L')}" fill="none" stroke="var(--accent)" stroke-width="1.5"/></svg>`; }
+function spark(vals) { const v = vals.filter(isFinite); if (v.length < 2) return ''; const mn = Math.min(...v), mx = Math.max(...v); return `<svg viewBox="0 0 60 18" width="60" height="18"><path d="M${vals.map((y, i) => [i, num(y)]).filter(([, y]) => isFinite(y)).map(([i, y]) => `${(i / (vals.length - 1) * 58 + 1).toFixed(1)} ${(17 - (y - mn) / (mx - mn || 1) * 16).toFixed(1)}`).join('L')}" fill="none" stroke="var(--accent)" stroke-width="1.5"/></svg>`; }
 function renderData() {
   const r = doc.rows; const el = $('#data');
   el.innerHTML = `<h3>Daten <span class="mute">(${r.length - 1} Zeilen · ${r[0].length - 1} Reihen)</span></h3><div class="dt"><table><thead><tr>${r[0].map((h, j) => `<th><input data-r="0" data-c="${j}" value="${esc(h)}"></th>`).join('')}<th></th></tr></thead><tbody>${r.slice(1).map((row, i) => `<tr>${row.map((v, j) => `<td><input data-r="${i + 1}" data-c="${j}" value="${esc(v)}"${j ? ' inputmode="decimal"' : ''}></td>`).join('')}<td class="sp">${doc.opt.swap ? '' : spark(row.slice(1).map(num))}</td></tr>`).join('')}</tbody></table></div>
@@ -193,8 +193,61 @@ async function fromXlsx(buf) { const z = await unzip(buf); const dec = async n =
 const DEF = () => ({ type: 'column', stack: 'none', legend: 'bottom', labels: 'none', grid: true, markers: true, scheme: 'Open', gap: 40, trend: 'none', title: '', xtitle: '', ytitle: '', numfmt: '' });
 const SAMPLE = () => ({ rows: [['Monat', 'Online', 'Laden', 'Großhandel'], ['Jan', '12400', '8100', '5300'], ['Feb', '13900', '8600', '5100'], ['Mär', '15100', '9050', '6200'], ['Apr', '14300', '8800', '6900'], ['Mai', '16850', '9900', '7400'], ['Jun', '18200', '10400', '7100']], opt: { ...DEF(), title: 'Umsatz nach Kanal, 1. Halbjahr 2026', ytitle: 'Euro', numfmt: 'eur', trend: 'linear', showEq: true, stack: 'stack' } });
 
+// ---------- Menüband ----------
+const gO = k => doc.opt[k];
+const setO = (k, v, label = 'Format') => { if (v === '' || v === undefined) delete doc.opt[k]; else doc.opt[k] = v; api.commit(label); render(); };
+const exportAs = ext => window.__openApp?.exportAs(ext);
+async function askTxt(title, label, k) { const v = await ask(title, label, doc.opt[k] || ''); if (v != null) setO(k, v, title); }
+async function pasteData() { const v = await dialog({ title: 'Daten einfügen', body: '<p class="mute">Zeilen mit Tabulator, Semikolon oder Komma getrennt (aus Excel/Sheets kopieren). Erste Zeile = Kopf.</p><textarea class="inp" id="pd" rows="10" style="height:auto;font-family:var(--mono)"></textarea>', actions: [{ label: 'Abbrechen', value: null }, { label: 'Ersetzen', pri: true, value: d => $('#pd', d).value }] }); if (!v) return; pasteGrid(v, 0, 0, true); api.commit('Daten einfügen'); render(); }
+function addRow() { doc.rows.push(Array(doc.rows[0].length).fill('')); api.commit('Zeile hinzufügen'); render(); }
+function addCol() { doc.rows.forEach((r, i) => r.push(i ? '' : 'Reihe ' + r.length)); api.commit('Spalte hinzufügen'); render(); }
+function delRow() { if (doc.rows.length > 2) { doc.rows.pop(); api.commit('Zeile entfernen'); render(); } }
+function delCol() { if (doc.rows[0].length > 2) { doc.rows.forEach(r => r.pop()); api.commit('Spalte entfernen'); render(); } }
+function sortRows(dir) { const [h, ...b] = doc.rows; b.sort((x, y) => (num(x[1]) - num(y[1])) * dir || String(x[0]).localeCompare(String(y[0]), 'de')); doc.rows = [h, ...b]; api.commit('Sortieren'); render(); }
+function sortCats() { const [h, ...b] = doc.rows; b.sort((x, y) => String(x[0]).localeCompare(String(y[0]), 'de')); doc.rows = [h, ...b]; api.commit('Sortieren'); render(); }
+function addSumCol() { const [h, ...b] = doc.rows; h.push('Summe'); b.forEach(r => r.push(String(r.slice(1, -0 || undefined).map(num).filter(isFinite).reduce((a, c) => a + c, 0)))); api.commit('Summenspalte'); render(); }
+function addShareCol() { const [h, ...b] = doc.rows; const tot = b.reduce((a, r) => a + (num(r[1]) || 0), 0) || 1; h.push('Anteil'); b.forEach(r => r.push(String(Math.round((num(r[1]) || 0) / tot * 1000) / 10))); api.commit('Anteilsspalte'); render(); }
+function roundVals(d) { const [h, ...b] = doc.rows; b.forEach(r => { for (let i = 1; i < r.length; i++) if (isFinite(num(r[i]))) r[i] = String(Math.round(num(r[i]) * 10 ** d) / 10 ** d); }); api.commit('Runden'); render(); }
+function clearData() { doc.rows = [doc.rows[0], ...Array.from({ length: 4 }, () => Array(doc.rows[0].length).fill(''))]; api.commit('Daten leeren'); render(); }
+const TYPE_BTN = [['column', 'Säule', 'chart'], ['bar', 'Balken', 'chart'], ['line', 'Linie', 'wave'], ['area', 'Fläche', 'wave'], ['pie', 'Kreis', 'ellipse'], ['doughnut', 'Ring', 'ellipse'], ['scatter', 'Punkte', 'grid'], ['bubble', 'Blase', 'ellipse'], ['combo', 'Kombi', 'chart'], ['waterfall', 'Wasserfall', 'chart'], ['histogram', 'Histogramm', 'chart'], ['kpi', 'KPI-Karte', 'star'], ['gauge', 'Messuhr', 'ellipse']];
+const graphsRibbon = () => [
+  { id: 'Start', groups: [
+    { label: 'Diagrammtyp', items: TYPE_BTN.map(([k, l, i]) => B(i, l, () => { doc.opt.type = k; api.commit('Diagrammtyp'); render(); }, { on: () => doc.opt.type === k })) },
+    { label: 'Gestapelt', items: [S('Stapeln', [['none', 'Gruppiert'], ['stack', 'Gestapelt'], ['pct', '100 % gestapelt']], () => gO('stack') || 'none', v => setO('stack', v, 'Stapeln'), { w: 128 })] },
+    { label: 'Empfehlung', items: [M('sparkle', 'Empfohlen', () => analyse().tips.map(([t, why]) => ({ label: `${TYPES[t]}: ${why}`, run: () => { doc.opt.type = t; api.commit('Empfehlung'); render(); } })))] },
+  ] },
+  { id: 'Daten', groups: [
+    { label: 'Tabelle', items: [B('plus', 'Zeile', addRow, { s: 1 }), B('plus', 'Spalte', addCol, { s: 1 }), B('trash', 'Zeile entfernen', delRow, { s: 1 }), B('trash', 'Spalte entfernen', delCol, { s: 1 })] },
+    { label: 'Daten', items: [B('table', 'Daten einfügen', pasteData), B('eraser', 'Tabelle leeren', clearData), B('table', 'Zeilen/Spalten tauschen', () => setO('swap', !gO('swap'), 'Tauschen'), { on: () => !!gO('swap') })] },
+    { label: 'Sortieren', rows: 3, items: [B('list', 'Rubriken A–Z', sortCats, { s: 1 }), B('list', 'Werte aufsteigend', () => sortRows(1), { s: 1 }), B('list', 'Werte absteigend', () => sortRows(-1), { s: 1 })] },
+    { label: 'Berechnen', rows: 3, items: [B('plus', 'Summenspalte', addSumCol, { s: 1 }), B('plus', 'Anteilsspalte', addShareCol, { s: 1 }), M('sliders', 'Runden', [0, 1, 2].map(d => ({ label: `${d} Nachkommastellen`, run: () => roundVals(d) })), { s: 1 })] },
+  ] },
+  { id: 'Entwurf', groups: [
+    { label: 'Farben', items: [S('Farbschema', Object.keys(SCHEMES).map(k => [k, k]), () => gO('scheme') || 'Open', v => setO('scheme', v, 'Farben'), { w: 110 })] },
+    { label: 'Elemente', rows: 3, items: [B('grid', 'Gitternetz', () => setO('grid', !gO('grid'), 'Gitternetz'), { s: 1, on: () => !!gO('grid') }), B('ellipse', 'Marker', () => setO('markers', gO('markers') === false, 'Marker'), { s: 1, on: () => gO('markers') !== false }), S('Legende', [['bottom', 'Legende unten'], ['right', 'Legende rechts'], ['none', 'Keine Legende']], () => gO('legend') || 'bottom', v => setO('legend', v, 'Legende'), { w: 130 })] },
+    { label: 'Säulen', items: [NUM('Lücke %', () => +(gO('gap') ?? 40), v => setO('gap', String(Math.max(5, Math.min(90, v))), 'Lücke'), 5, 90, 5, { w: 58 }), S('Kreis lösen', [['', 'Kein Segment'], ...series().cats.map((c, i) => [String(i), c])], () => String(gO('explode') ?? ''), v => setO('explode', v, 'Kreis lösen'), { w: 110 })] },
+  ] },
+  { id: 'Beschriftungen', groups: [
+    { label: 'Titel', rows: 3, items: [B('text', 'Diagrammtitel', () => askTxt('Diagrammtitel', 'Titel', 'title'), { s: 1 }), B('text', 'Titel der X-Achse', () => askTxt('X-Achse', 'Titel', 'xtitle'), { s: 1 }), B('text', 'Titel der Y-Achse', () => askTxt('Y-Achse', 'Titel', 'ytitle'), { s: 1 })] },
+    { label: 'Datenbeschriftungen', items: [S('Beschriftung', [['none', 'Keine'], ['value', 'Wert'], ['pct', 'Prozent'], ['cat', 'Kategorie']], () => gO('labels') || 'none', v => setO('labels', v, 'Beschriftung'), { w: 100 }), S('Zahlenformat', [['', 'Standard'], ['eur', 'Euro'], ['pct', 'Prozent'], ['k', 'Tausend']], () => gO('numfmt') || '', v => setO('numfmt', v, 'Zahlenformat'), { w: 100 })] },
+    { label: 'Barrierefreiheit', items: [B('eye', 'Alternativtext', () => askTxt('Alternativtext', 'Kurzbeschreibung', 'alt'))] },
+  ] },
+  { id: 'Analyse', groups: [
+    { label: 'Werteachse', items: [B('text', 'Minimum', () => askTxt('Minimum der Werteachse', 'Zahl (leer = automatisch)', 'ymin')), B('text', 'Maximum', () => askTxt('Maximum der Werteachse', 'Zahl (leer = automatisch)', 'ymax')), B('chart', 'Logarithmisch', () => setO('log', !gO('log'), 'Logarithmisch'), { on: () => !!gO('log') }), B('arrow', 'Umkehren', () => setO('reverse', !gO('reverse'), 'Umkehren'), { on: () => !!gO('reverse') })] },
+    { label: 'Trendlinie', items: [S('Trendlinie', [['none', 'Keine'], ['linear', 'Linear'], ['exp', 'Exponentiell'], ['log', 'Logarithmisch'], ['poly', 'Polynomisch (2)'], ['pow', 'Potenz'], ['ma', 'Gleitender Durchschnitt']], () => gO('trend') || 'none', v => setO('trend', v, 'Trendlinie'), { w: 150 }), B('code', 'Gleichung, R²', () => setO('showEq', !gO('showEq'), 'Gleichung'), { on: () => !!gO('showEq') })] },
+    { label: 'Weitere', items: [NUM('Klassen', () => +(gO('bins') || 0), v => setO('bins', v ? String(v) : '', 'Klassen'), 0, 60, 1, { w: 58 }), B('star', 'Ziel (KPI)', () => askTxt('Ziel', 'Zielwert', 'target'))] },
+  ] },
+  { id: 'Export', groups: [
+    { label: 'Exportieren', items: [B('image', 'SVG', () => exportAs('svg')), B('image', 'PNG', () => exportAs('png')), B('page', 'PDF', () => exportAs('pdf')), B('table', 'CSV', () => exportAs('csv')), B('code', 'JSON', () => exportAs('json'))] },
+    { label: 'Kopieren', items: [B('copy', 'SVG kopieren', async () => { try { await navigator.clipboard.writeText(chartSVG(1200, 675, true)); toast('SVG in der Zwischenablage'); } catch { toast('Zwischenablage nicht erlaubt'); } })] },
+  ] },
+  { id: 'Ansicht', groups: [
+    { label: 'Bereiche', rows: 3, items: [B('table', 'Datenbereich', () => { $('#data').classList.toggle('hide'); }, { s: 1, on: () => !$('#data')?.classList.contains('hide') }), B('sliders', 'Formatbereich', () => { $('#fmt').classList.toggle('hide'); }, { s: 1, on: () => !$('#fmt')?.classList.contains('hide') }), B('eye', 'Empfehlungen', () => { $('#hints').classList.toggle('hide'); }, { s: 1, on: () => !$('#hints')?.classList.contains('hide') })] },
+  ] },
+];
+
 createApp({
-  id: 'opengraphs', name: 'OpenGraphs', icon: '../../shared/icons/OpenGraphs.svg', accent: '#1590c9', sampleName: 'Umsatz nach Kanal',
+  id: 'opengraphs', ribbon: graphsRibbon, name: 'OpenGraphs', icon: '../../shared/icons/OpenGraphs.svg', accent: '#1590c9', sampleName: 'Umsatz nach Kanal',
   tagline: 'Aus Zahlen klare Diagramme machen, mit Empfehlungen, Trendlinien und sauberem Export.',
   keys: [['Zelle darunter', 'Enter'], ['Tabelle einfügen', 'Strg+V in einer Zelle'], ['Diagrammtyp wechseln', 'Leiste oben']],
   empty: () => ({ rows: [['Kategorie', 'Reihe 1'], ['A', '10'], ['B', '20'], ['C', '15']], opt: DEF() }), sample: SAMPLE,

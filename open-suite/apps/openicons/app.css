@@ -13,3 +13,6 @@
 .field:has(input[type=color]) {grid-template-columns:88px 1fr auto}
 .al{display:flex;gap:2px;flex-wrap:wrap}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:8px}.g2 .os-btn{background:var(--panel2);height:30px;font-size:12px;border-radius:10px}
+
+#ed.outlineview #objs *{fill:none!important;stroke:#4c8dff!important;stroke-width:1px!important;vector-effect:non-scaling-stroke}
+.side.hide{display:none}

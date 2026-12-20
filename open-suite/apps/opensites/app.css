@@ -9,3 +9,5 @@
 .li input:nth-child(3),.li input:nth-child(4){grid-column:span 1}
 .pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .seg{display:flex;gap:2px;background:var(--panel2);border-radius:var(--capsule);padding:2px}.seg .tb{border-radius:var(--capsule);height:26px}
+
+.side.hide{display:none}

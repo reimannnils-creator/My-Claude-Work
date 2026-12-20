@@ -17,3 +17,7 @@
 .tb.mini{height:22px;min-width:22px;padding:0 4px;font-size:11px;color:var(--mute)}
 .lbtns{display:flex;gap:2px;justify-content:flex-end;margin-top:4px}
 .adj{display:grid;grid-template-columns:1fr 1fr;gap:4px}.adj .os-btn{background:var(--panel2);height:30px;font-size:12px;border-radius:10px;padding:0 6px}
+
+.side.hide{display:none}
+.os-rib .optsbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:620px;font-size:12px}
+.os-rib .optsbar .tname{font-size:12.5px}

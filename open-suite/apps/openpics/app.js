@@ -274,8 +274,98 @@ function serialize() { return { w: doc.w, h: doc.h, active: doc.active, tol: doc
 async function deserialize(d) { const canv = await Promise.all(d.layers.map(async l => { const c = mk(l.cw || d.w, l.ch || d.h); if (l.src) c.getContext('2d').drawImage(await loadImg(l.src), 0, 0); return c; })); d.layers.forEach((l, i) => { cv.set(l.id, canv[i]); urlCache.set(l.id, l.src); dirty.delete(l.id); }); doc = { w: d.w, h: d.h, active: d.active, tol: d.tol, contig: d.contig, tsize: d.tsize, layers: d.layers.map(({ src, cw, ch, ...l }) => l) }; }
 function sampleImage(w, h) { const c = mk(w, h), g = c.getContext('2d'); const sky = g.createLinearGradient(0, 0, 0, h * .62); sky.addColorStop(0, '#f6b27a'); sky.addColorStop(.55, '#f7d9b1'); sky.addColorStop(1, '#a9cfe3'); g.fillStyle = sky; g.fillRect(0, 0, w, h); g.fillStyle = '#ffe9b8'; g.beginPath(); g.arc(w * .68, h * .45, h * .09, 0, 7); g.fill(); const mt = (y, c1, amp, seed) => { g.fillStyle = c1; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 8) g.lineTo(x, y + Math.sin(x / w * 7 + seed) * amp + Math.sin(x / w * 19 + seed * 2) * amp * .35); g.lineTo(w, h); g.fill(); }; mt(h * .55, '#7d93a8', h * .06, 1); mt(h * .63, '#4f6b7d', h * .05, 3); const sea = g.createLinearGradient(0, h * .7, 0, h); sea.addColorStop(0, '#5f9fbf'); sea.addColorStop(1, '#2a5873'); g.fillStyle = sea; g.fillRect(0, h * .72, w, h * .28); g.fillStyle = 'rgba(255,233,184,.5)'; for (let i = 0; i < 26; i++) g.fillRect(w * .68 - 60 + Math.random() * 120, h * .74 + i * h * .009, 30 + Math.random() * 60, 2); return c; }
 const SAMPLE = async () => { const w = 1600, h = 1000; const bgL = { id: uid(), name: 'Foto', visible: true, opacity: 1, blend: 'source-over', locked: false, x: 0, y: 0 }; const t = { id: uid(), name: 'Titel', visible: true, opacity: 1, blend: 'source-over', locked: false, x: 0, y: 0 }; const tc = mk(w, h), tg = tc.getContext('2d'); tg.fillStyle = '#ffffff'; tg.font = '800 110px system-ui, sans-serif'; tg.textAlign = 'left'; tg.shadowColor = 'rgba(0,0,0,.25)'; tg.shadowBlur = 18; tg.fillText('Abendlicht', 90, 210); tg.font = '500 42px system-ui, sans-serif'; tg.fillText('Ostsee, Dezember 2026', 96, 278); return { w, h, active: t.id, layers: [{ ...bgL, src: sampleImage(w, h).toDataURL('image/png') }, { ...t, src: tc.toDataURL('image/png') }] }; };
+// ---------- Menüband ----------
+function fxApply(label, fn) { const l = guardLayer(); if (!l) return; maskedOp(l, (g, c) => { const im = g.getImageData(0, 0, c.width, c.height); fn(im.data, c.width, c.height); g.putImageData(im, 0, 0); }); api.commit(label); refresh(); }
+const hexRGB = h => FX.hex2rgb(h);
+async function numAsk(title, label, def) { const v = await ask(title, label, String(def)); const n = parseFloat(String(v ?? '').replace(',', '.')); return isFinite(n) ? n : null; }
+const F = {
+  emboss: async () => { const a = await numAsk('Prägen', 'Winkel in Grad (0–360)', 135); if (a != null) fxApply('Prägen', (d, w, h) => FX.emboss(d, w, h, a, 1)); },
+  edges: () => fxApply('Kanten', (d, w, h) => FX.sobel(d, w, h, false, 1)),
+  edgesInv: () => fxApply('Kanten (hell)', (d, w, h) => FX.sobel(d, w, h, true, 1)),
+  median: () => fxApply('Rauschen entfernen', (d, w, h) => FX.median3(d, w, h)),
+  vignette: () => fxApply('Vignette', (d, w, h) => FX.vignette(d, w, h, .6, .55, .5)),
+  vignetteL: () => fxApply('Helle Vignette', (d, w, h) => FX.vignette(d, w, h, -.5, .55, .5)),
+  swirl: () => fxApply('Wirbel', (d, w, h) => FX.warp(d, w, h, FX.swirlFn(w, h, 2.2))),
+  wave: () => fxApply('Welle', (d, w, h) => FX.warp(d, w, h, FX.waveFn(Math.max(4, w / 90), Math.max(30, h / 8)))),
+  pinch: () => fxApply('Einbuchtung', (d, w, h) => FX.warp(d, w, h, FX.pinchFn(w, h, .6))),
+  bulge: () => fxApply('Ausbeulung', (d, w, h) => FX.warp(d, w, h, FX.pinchFn(w, h, -.6))),
+  halftone: async () => { const s = await numAsk('Halbton', 'Rasterweite in Pixeln', 8); if (s) fxApply('Halbton', (d, w, h) => FX.halftone(d, w, h, s)); },
+  autoLevels: () => fxApply('Automatische Tonwerte', d => FX.autoLevels(d, false)),
+  autoColor: () => fxApply('Automatische Farbe', d => FX.autoLevels(d, true)),
+  gray: () => fxApply('Weißabgleich', d => FX.grayWorld(d)),
+  shadows: () => fxApply('Tiefen aufhellen', d => FX.shadowsHighlights(d, 50, 0)),
+  highlights: () => fxApply('Lichter abdunkeln', d => FX.shadowsHighlights(d, 0, 50)),
+  gmap: () => fxApply('Verlaufsumsetzung', d => FX.gradientMap(d, hexRGB(fg), hexRGB(bg))),
+  warm: () => fxApply('Wärmer', d => FX.colorBalance(d, { s: [10, 0, -10], m: [14, 0, -14], h: [10, 0, -10] }, true)),
+  cool: () => fxApply('Kühler', d => FX.colorBalance(d, { s: [-10, 0, 10], m: [-14, 0, 14], h: [-10, 0, 10] }, true)),
+  posterize: async () => { const n = await numAsk('Tontrennung', 'Stufen je Kanal (2–16)', 4); if (!n) return; const k = Math.max(2, Math.min(16, Math.round(n))); fxApply('Tontrennung', d => { for (let i = 0; i < d.length; i += 4) for (let j = 0; j < 3; j++) d[i + j] = Math.round(Math.round(d[i + j] / 255 * (k - 1)) / (k - 1) * 255); }); },
+  threshold: async () => { const t = await numAsk('Schwellenwert', 'Wert 0–255', 128); if (t == null) return; fxApply('Schwellenwert', d => { for (let i = 0; i < d.length; i += 4) { const v = .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2] >= t ? 255 : 0; d[i] = d[i + 1] = d[i + 2] = v; } }); },
+  pixelate: async () => { const s = await numAsk('Mosaik', 'Blockgröße in Pixeln', 12); if (!s) return; const B = Math.max(2, Math.round(s)); fxApply('Mosaik', (d, w, h) => { for (let y = 0; y < h; y += B) for (let x = 0; x < w; x += B) { let r = 0, g = 0, b = 0, a = 0, n = 0; for (let yy = y; yy < Math.min(h, y + B); yy++) for (let xx = x; xx < Math.min(w, x + B); xx++) { const i = (yy * w + xx) * 4; r += d[i]; g += d[i + 1]; b += d[i + 2]; a += d[i + 3]; n++; } r /= n; g /= n; b /= n; a /= n; for (let yy = y; yy < Math.min(h, y + B); yy++) for (let xx = x; xx < Math.min(w, x + B); xx++) { const i = (yy * w + xx) * 4; d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = a; } } }); },
+  grain: () => fxApply('Filmkorn', d => { for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - .5) * 40; d[i] = Math.max(0, Math.min(255, d[i] + n)); d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n)); d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n)); } }),
+  duotone: () => fxApply('Zweifarbig', d => FX.gradientMap(d, [20, 24, 60], [255, 210, 120])),
+  boost: () => fxApply('Klarheit', (d, w, h) => FX.convolve3(d, w, h, [0, -1, 0, -1, 5, -1, 0, -1, 0], 1, 0)),
+  boxblur: () => fxApply('Weichzeichnen (leicht)', (d, w, h) => FX.convolve3(d, w, h, [1, 1, 1, 1, 1, 1, 1, 1, 1], 9, 0)),
+};
+const curLayer = () => L() || {};
+const layerClick = id => () => $(id)?.click();
+function moveLayer(d) { const i = doc.layers.indexOf(L()), j = i + d; if (j < 0 || j >= doc.layers.length) return; doc.layers.splice(j, 0, doc.layers.splice(i, 1)[0]); api.commit('Ebene verschieben'); refresh(); }
+function fillLayer() { const l = guardLayer(); if (!l) return; const g = ctxOf(l); g.save(); g.fillStyle = fg; g.fillRect(0, 0, cv.get(l.id).width, cv.get(l.id).height); g.restore(); touch(l); api.commit('Ebene füllen'); refresh(); }
+function clearLayer() { const l = guardLayer(); if (!l) return; const c = cv.get(l.id); ctxOf(l).clearRect(0, 0, c.width, c.height); touch(l); api.commit('Ebene leeren'); refresh(); }
+function toggleLayerVis() { const l = L(); l.visible = !l.visible; api.commit('Sichtbarkeit'); refresh(); }
+function renameLayer() { ask('Ebene umbenennen', 'Name', L().name).then(n => { if (n) { L().name = n; api.commit('Umbenennen'); panel(); } }); }
+function newLayerFromCopy() { dupLayer(); }
+function swapColors() { [fg, bg] = [bg, fg]; $('#fg').value = fg; $('#bgc').value = bg; api.refreshRibbon(); }
+function resetColors() { fg = '#1c1c1f'; bg = '#ffffff'; $('#fg').value = fg; $('#bgc').value = bg; api.refreshRibbon(); }
+function viewFlag(k) { V[k] = !V[k]; composite(); drawOverlay(); api.refreshRibbon(); }
+const toolBtn = ([t, l, , svg]) => ({ k: 'b', icon: 'cursor', label: l, run: () => setTool(t), on: () => tool === t, s: 1, title: l });
+const picsRibbon = (api2, G, pick) => {
+  const old = $('#opts'); old.id = 'opts-old'; const host = document.createElement('div'); host.id = 'opts'; host.className = 'optsbar'; setTimeout(options, 0);
+  return [
+  { id: 'Start', groups: [
+    { label: 'Werkzeug', items: [B('brush', 'Pinsel', () => setTool('brush'), { on: () => tool === 'brush' }), B('eraser', 'Radierer', () => setTool('eraser'), { on: () => tool === 'eraser' }), B('copy', 'Stempel', () => setTool('clone'), { on: () => tool === 'clone' }), B('fill', 'Füllen', () => setTool('fill'), { on: () => tool === 'fill' }), B('text', 'Text', () => setTool('text'), { on: () => tool === 'text' }), B('cursor', 'Verschieben', () => setTool('move'), { on: () => tool === 'move' })] },
+    { label: 'Werkzeugoptionen', items: [host] },
+    { label: 'Farben', rows: 3, items: [CL('Vordergrund', () => fg, v => { fg = v; $('#fg').value = v; }), CL('Hintergrund', () => bg, v => { bg = v; $('#bgc').value = v; }), B('back', 'Tauschen', swapColors, { s: 1 }), B('eraser', 'Zurücksetzen', resetColors, { s: 1 })] },
+    { label: 'Pinsel', rows: 3, items: [NUM('Größe', () => brush.size, v => { brush.size = Math.max(1, Math.min(400, v)); options(); }, 1, 400, 2, { w: 62 }), NUM('Härte %', () => Math.round(brush.hard * 100), v => { brush.hard = Math.max(0, Math.min(1, v / 100)); options(); }, 0, 100, 10, { w: 62 }), NUM('Deckkraft %', () => Math.round(brush.opacity * 100), v => { brush.opacity = Math.max(.05, Math.min(1, v / 100)); options(); }, 5, 100, 5, { w: 62 })] },
+    { label: 'Retusche', items: [B('sliders', 'Weichzeichner-Pinsel', () => setTool('blurtool'), { on: () => tool === 'blurtool' }), B('sparkle', 'Scharfzeichner-Pinsel', () => setTool('sharptool'), { on: () => tool === 'sharptool' }), B('sun', 'Abwedler', () => setTool('dodge'), { on: () => tool === 'dodge' }), B('sun', 'Nachbelichter', () => setTool('burn'), { on: () => tool === 'burn' }), B('fill', 'Verlauf', () => setTool('gradient'), { on: () => tool === 'gradient' })] },
+  ] },
+  { id: 'Bild', groups: [
+    { label: 'Größe', items: [B('zoomin', 'Bildgröße …', () => imageOp('size')), B('crop', 'Arbeitsfläche …', () => imageOp('canvas')), B('crop', 'Zuschneiden', () => setTool('crop'), { on: () => tool === 'crop' }), B('crop', 'Rand trimmen', () => imageOp('trim'))] },
+    { label: 'Drehen und Spiegeln', rows: 3, items: [B('back', '90° links', () => imageOp('r-90'), { s: 1 }), B('front', '90° rechts', () => imageOp('r90'), { s: 1 }), B('arrow', 'Horizontal spiegeln', () => imageOp('fh'), { s: 1 }), B('arrow', 'Vertikal spiegeln', () => imageOp('fv'), { s: 1 })] },
+    { label: 'Ebenen', items: [B('layers', 'Auf eine Ebene reduzieren', () => imageOp('flat'))] },
+  ] },
+  { id: 'Ebene', groups: [
+    { label: 'Ebenen', rows: 3, items: [B('plus', 'Neue Ebene', layerClick('#lnew'), { s: 1 }), B('copy', 'Duplizieren', layerClick('#ldup'), { s: 1 }), B('trash', 'Löschen', layerClick('#ldel'), { s: 1 }), B('down', 'Nach unten zusammenfügen', layerClick('#lmerge'), { s: 1 }), B('lock', 'Sperren', layerClick('#llock'), { s: 1, on: () => !!curLayer().locked }), B('eye', 'Sichtbar', toggleLayerVis, { s: 1, on: () => curLayer().visible !== false })] },
+    { label: 'Eigenschaften', rows: 3, items: [S('Füllmethode', Object.entries(BLEND), () => curLayer().blend || 'source-over', v => { L().blend = v; api.commit('Füllmethode'); composite(); panel(); }, { w: 150 }), NUM('Deckkraft %', () => Math.round((curLayer().opacity ?? 1) * 100), v => { L().opacity = Math.max(0, Math.min(100, v)) / 100; api.commit('Deckkraft'); composite(); panel(); }, 0, 100, 5, { w: 62 }), B('text', 'Umbenennen', renameLayer, { s: 1 })] },
+    { label: 'Anordnen', rows: 3, items: [B('up', 'Nach oben', () => moveLayer(1), { s: 1 }), B('down', 'Nach unten', () => moveLayer(-1), { s: 1 })] },
+    { label: 'Inhalt', rows: 3, items: [B('fill', 'Mit Vordergrund füllen', fillLayer, { s: 1 }), B('eraser', 'Ebene leeren', clearLayer, { s: 1 }), B('cursor', 'Frei transformieren', startXform, { s: 1 })] },
+  ] },
+  { id: 'Auswahl', groups: [
+    { label: 'Werkzeuge', items: [B('rect', 'Rechteck', () => setTool('marquee'), { on: () => tool === 'marquee' }), B('ellipse', 'Ellipse', () => setTool('ellmarq'), { on: () => tool === 'ellmarq' }), B('pen', 'Lasso', () => setTool('lasso'), { on: () => tool === 'lasso' }), B('sparkle', 'Zauberstab', () => setTool('wand'), { on: () => tool === 'wand' })] },
+    { label: 'Auswahl', rows: 3, items: [B('grid', 'Alles auswählen', selectAll, { s: 1 }), B('x', 'Auswahl aufheben', deselect, { s: 1 }), B('arrow', 'Auswahl umkehren', invertSel, { s: 1 })] },
+    { label: 'Inhalt', rows: 3, items: [B('fill', 'Mit Vordergrund füllen', () => fillSel(fg), { s: 1 }), B('eraser', 'Inhalt löschen', clearSel, { s: 1 }), B('layers', 'In neue Ebene', selToLayer, { s: 1 })] },
+  ] },
+  { id: 'Anpassungen', groups: [
+    { label: 'Licht', rows: 3, items: ['Helligkeit/Kontrast', 'Belichtung', 'Tonwerte'].map(n => B('sun', n, () => adjust(n), { s: 1 })).concat([B('chart', 'Automatische Tonwerte', F.autoLevels, { s: 1 }), B('sun', 'Tiefen aufhellen', F.shadows, { s: 1 }), B('sun', 'Lichter abdunkeln', F.highlights, { s: 1 })]) },
+    { label: 'Farbe', rows: 3, items: ['Sättigung/Dynamik', 'Farbton', 'Temperatur'].map(n => B('fill', n, () => adjust(n), { s: 1 })).concat([B('fill', 'Automatische Farbe', F.autoColor, { s: 1 }), B('fill', 'Weißabgleich', F.gray, { s: 1 }), B('fill', 'Wärmer', F.warm, { s: 1 }), B('fill', 'Kühler', F.cool, { s: 1 })]) },
+    { label: 'Stil', rows: 3, items: ['Schwarzweiß', 'Sepia', 'Umkehren'].map(n => B('eye', n, () => adjust(n), { s: 1 })).concat([B('fill', 'Zweifarbig', F.duotone, { s: 1 }), B('fill', 'Verlaufsumsetzung', F.gmap, { s: 1 }), B('fill', 'Tontrennung', F.posterize, { s: 1 }), B('fill', 'Schwellenwert', F.threshold, { s: 1 })]) },
+  ] },
+  { id: 'Filter', groups: [
+    { label: 'Schärfe', rows: 3, items: [B('sparkle', 'Schärfen', () => adjust('Schärfen'), { s: 1 }), B('sparkle', 'Klarheit', F.boost, { s: 1 }), B('sliders', 'Weichzeichnen', () => adjust('Weichzeichnen'), { s: 1 }), B('sliders', 'Leicht weichzeichnen', F.boxblur, { s: 1 })] },
+    { label: 'Rauschen', rows: 3, items: [B('wave', 'Rauschen hinzufügen', () => adjust('Rauschen'), { s: 1 }), B('wave', 'Filmkorn', F.grain, { s: 1 }), B('eraser', 'Rauschen entfernen', F.median, { s: 1 })] },
+    { label: 'Stilisieren', rows: 3, items: [B('crop', 'Prägen …', F.emboss, { s: 1 }), B('pen', 'Kanten', F.edges, { s: 1 }), B('pen', 'Kanten (hell)', F.edgesInv, { s: 1 }), B('grid', 'Mosaik …', F.pixelate, { s: 1 }), B('grid', 'Halbton …', F.halftone, { s: 1 })] },
+    { label: 'Verzerren', rows: 3, items: [B('ellipse', 'Wirbel', F.swirl, { s: 1 }), B('wave', 'Welle', F.wave, { s: 1 }), B('ellipse', 'Einbuchtung', F.pinch, { s: 1 }), B('ellipse', 'Ausbeulung', F.bulge, { s: 1 })] },
+    { label: 'Licht', rows: 3, items: [B('sun', 'Vignette (dunkel)', F.vignette, { s: 1 }), B('sun', 'Vignette (hell)', F.vignetteL, { s: 1 })] },
+  ] },
+  { id: 'Ansicht', groups: [
+    { label: 'Zoom', items: [B('zoomin', 'Vergrößern', () => setZoom(zoom * 1.25)), B('zoomout', 'Verkleinern', () => setZoom(zoom / 1.25)), B('search', '100 %', () => setZoom(1)), B('grid', 'Einpassen', fit)] },
+    { label: 'Anzeigen', rows: 3, items: [B('grid', 'Raster', () => viewFlag('grid'), { s: 1, on: () => V.grid }), B('grid', 'Pixelraster', () => viewFlag('pixelGrid'), { s: 1, on: () => V.pixelGrid }), B('ruler', 'Lineale', () => viewFlag('rulers'), { s: 1, on: () => V.rulers }), B('line', 'Hilfslinien', () => viewFlag('guides'), { s: 1, on: () => V.guides }), B('grid', 'Einrasten', () => viewFlag('snap'), { s: 1, on: () => V.snap }), NUM('Rastergröße', () => V.gridSize, v => { V.gridSize = Math.max(2, v); composite(); drawOverlay(); }, 2, 1000, 10, { w: 62 })] },
+    { label: 'Bereiche', items: [B('layers', 'Ebenen', () => $('#panel').classList.toggle('hide'), { on: () => !$('#panel')?.classList.contains('hide') }), B('cursor', 'Werkzeugleiste', () => $('.tools-col').classList.toggle('hide'), { on: () => !$('.tools-col')?.classList.contains('hide') })] },
+  ] },
+  ];
+};
+
 createApp({
-  id: 'openpics', name: 'OpenPics', icon: '../../shared/icons/OpenPics.svg', accent: '#f03e5a', sampleName: 'Abendlicht', undoLimit: 60,
+  id: 'openpics', ribbon: picsRibbon, name: 'OpenPics', icon: '../../shared/icons/OpenPics.svg', accent: '#f03e5a', sampleName: 'Abendlicht', undoLimit: 60,
   tagline: 'Fotos bearbeiten und Bilder gestalten, mit Ebenen, Auswahl, Pinseln und Anpassungen.',
   keys: [['Verschieben / Auswahl', 'V / M (Umschalt+M Ellipse)'], ['Lasso / Zauberstab', 'L / W'], ['Zuschneiden / Pipette', 'C / I'], ['Pinsel / Kopierstempel / Radiergummi', 'B / S / E'], ['Füllen / Text / Form', 'G / T / U'], ['Hand / Zoom', 'H oder Leertaste / Z'], ['Pinselgröße / Härte', '[ ] / { }'], ['Deckkraft des Pinsels', '1 … 0'], ['Farben tauschen / Standard', 'X / D'], ['Frei transformieren', `${isMac ? '⌘' : 'Strg+'}T`], ['Ebene duplizieren / zusammenfügen', `${isMac ? '⌘J / ⌘E' : 'Strg+J / Strg+E'}`], ['Neue Ebene', `${isMac ? '⇧⌘N' : 'Umschalt+Strg+N'}`], ['Alles auswählen / aufheben', `${isMac ? '⌘A / ⌘D' : 'Strg+A / Strg+D'}`], ['Auswahl umkehren', 'Umschalt+F7'], ['Mit Vordergrund füllen', isMac ? '⌥⌫' : 'Alt+Rücktaste'], ['Schritt zurück', isMac ? '⌥⌘Z' : 'Strg+Alt+Z'], ['100 % / Einpassen', `${isMac ? '⌘1 / ⌘0' : 'Strg+1 / Strg+0'}`]],
   empty: () => { const l = { id: uid(), name: 'Hintergrund', visible: true, opacity: 1, blend: 'source-over', locked: false, x: 0, y: 0 }; const c = mk(1600, 1000); const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1600, 1000); return { w: 1600, h: 1000, active: l.id, layers: [{ ...l, src: c.toDataURL() }] }; },

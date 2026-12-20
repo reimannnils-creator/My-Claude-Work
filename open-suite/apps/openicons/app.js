@@ -3,7 +3,8 @@
 // Direktauswahl A (Ankerpunkte und Griffe), Buntstift N, Text T, Pipette I, Hand H; Füllung/Kontur/Verlauf/Deckkraft/Ecken/Drehung;
 // Gruppieren, zusammengesetzter Pfad (Strg+8), Sperren (Strg+2), Ausblenden (Strg+3), Anordnen, Ausrichten, Spiegeln, Duplizieren;
 // Import SVG; Export SVG (Dezimalstellen, Minify, Responsive), PNG in mehreren Größen, Projektdatei getrennt vom Export.
-import { createApp, $, $$, esc, ic, uid, zip, readText, toast, dialog, mod, clone, isMac } from '../../shared/core.js';
+import { B, M, S, NUM, CL, T, ask, createApp, $, $$, esc, ic, uid, zip, readText, toast, dialog, mod, clone, isMac } from '../../shared/core.js';
+import * as G from './geo.js';
 
 let doc, api, svg, sel = new Set(), tool = 'select', zoom = 1, pan = { x: 0, y: 0 }, penPath = null, directPt = null;
 const byId = id => doc.objs.find(o => o.id === id);
@@ -15,6 +16,7 @@ const r2 = v => Math.round(v * 100) / 100;
 function nodesD(nodes, closed) { if (!nodes.length) return ''; let d = `M${r2(nodes[0].x)} ${r2(nodes[0].y)}`; const seg = (a, b) => (a.ox != null || b.ix != null) ? `C${r2(a.ox ?? a.x)} ${r2(a.oy ?? a.y)} ${r2(b.ix ?? b.x)} ${r2(b.iy ?? b.y)} ${r2(b.x)} ${r2(b.y)}` : `L${r2(b.x)} ${r2(b.y)}`; for (let i = 1; i < nodes.length; i++) d += seg(nodes[i - 1], nodes[i]); if (closed && nodes.length > 2) d += seg(nodes.at(-1), nodes[0]) + 'Z'; return d; }
 function polyNodes(o) { const pts = []; const n = o.sides || 5, star = o.star; const cx = o.x + o.w / 2, cy = o.y + o.h / 2; const k = star ? n * 2 : n; for (let i = 0; i < k; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / k; const r = star && i % 2 ? (o.inner || .45) : 1; pts.push({ x: cx + Math.cos(a) * o.w / 2 * r, y: cy + Math.sin(a) * o.h / 2 * r }); } return pts; }
 function bboxOf(o) {
+  if (o.d) { const b = G.bboxOfD(o.d); const m = o.m || [1, 1, 0, 0]; return { x: b.x * m[0] + m[2], y: b.y * m[1] + m[3], w: b.w * m[0], h: b.h * m[1] }; }
   if (o.type === 'path') { const xs = o.nodes.flatMap(n => [n.x, n.ix ?? n.x, n.ox ?? n.x]), ys = o.nodes.flatMap(n => [n.y, n.iy ?? n.y, n.oy ?? n.y]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; }
   if (o.type === 'line') return { x: Math.min(o.x1, o.x2), y: Math.min(o.y1, o.y2), w: Math.abs(o.x2 - o.x1), h: Math.abs(o.y2 - o.y1) };
   if (o.type === 'group') { const bs = o.children.map(bboxOf); const x = Math.min(...bs.map(b => b.x)), y = Math.min(...bs.map(b => b.y)); return { x, y, w: Math.max(...bs.map(b => b.x + b.w)) - x, h: Math.max(...bs.map(b => b.y + b.h)) - y }; }
@@ -239,8 +241,109 @@ const SAMPLE = () => ({ w: 512, h: 512, bg: 'none', grid: 16, showGrid: true, sn
   { id: uid(), name: 'Pfeilspitze', type: 'path', closed: false, fill: 'none', stroke: '#1450d6', sw: 22, cap: 'round', opacity: 1, nodes: [{ x: 220, y: 264 }, { x: 256, y: 228 }, { x: 292, y: 264 }] },
 ] });
 
+// ---------- Menüband ----------
+const selObjs = () => [...sel].map(byId).filter(Boolean);
+function objRings(o) { if (o.type === 'text' || o.type === 'group') return null; if (o.d) { const rr = G.flattenD(o.d); const m = o.m || [1, 1, 0, 0]; return { rings: rr.map(r => ({ ...r, pts: r.pts.map(p => [p[0] * m[0] + m[2], p[1] * m[1] + m[3]]) })), rule: 'evenodd' }; } const p = toPathObj(o); if (!p.nodes) return null; return { rings: [{ pts: G.flattenNodes(p.nodes, p.closed !== false), closed: p.closed !== false }], rule: 'evenodd' }; }
+function putRings(rings, like) { const d = G.ringsToD(rings); const o = { id: uid(), type: 'path', d, m: [1, 1, 0, 0], fill: like.fill && like.fill !== 'none' ? like.fill : (doc.lastFill || '#1677ff'), stroke: like.stroke || '', sw: like.sw || 0, rule: 'evenodd' }; return o; }
+function pathfinder(op) {
+  const items = doc.objs.filter(o => sel.has(o.id)); if (items.length < 2) return toast('Mindestens zwei Formen auswählen'); const shp = items.map(objRings); if (shp.some(x => !x)) return toast('Text und Gruppen vorher in Pfade umwandeln');
+  let acc = shp[0]; for (let i = 1; i < shp.length; i++) acc = G.boolOp(acc, op === 'subtract' && i > 1 ? G.boolOp(shp[1], shp[i], 'union') : shp[i], op === 'subtract' && i > 1 ? 'subtract' : op);
+  if (op === 'subtract' && shp.length > 2) { let rest = shp[1]; for (let i = 2; i < shp.length; i++) rest = G.boolOp(rest, shp[i], 'union'); acc = G.boolOp(shp[0], rest, 'subtract'); }
+  if (!acc.rings.length) return toast('Ergebnis ist leer');
+  const o = putRings(acc.rings, items[0]); const idx = doc.objs.indexOf(items[0]); doc.objs = doc.objs.filter(x => !sel.has(x.id)); doc.objs.splice(Math.min(idx, doc.objs.length), 0, o); sel = new Set([o.id]); api.commit('Pathfinder'); render();
+}
+function ringsOp(label, fn) { const items = selObjs().filter(o => o.type !== 'group' && o.type !== 'text'); if (!items.length) return toast('Zuerst Formen auswählen'); const out = []; items.forEach(it => { const s = objRings(it); if (!s) return; const r = fn(s.rings, it); if (!r?.length) return; const n = putRings(r, label === 'Konturlinie' ? { fill: it.stroke || '#1c1c1f' } : it); out.push([it, n]); }); if (!out.length) return toast('Nichts zu tun'); out.forEach(([it, n]) => { if (label === 'Konturlinie') doc.objs.splice(doc.objs.indexOf(it) + 1, 0, n); else doc.objs[doc.objs.indexOf(it)] = n; }); sel = new Set(out.map(([, n]) => n.id)); api.commit(label); render(); }
+const offsetBy = d => ringsOp('Versatz', rs => G.offsetRings(rs, d));
+const outlineStroke = () => ringsOp('Konturlinie', (rs, it) => it.sw ? G.strokeToRings(rs, it.sw, it.cap || '', it.cap === 'round' ? 'round' : '') : null);
+const simplifyAll = tol => ringsOp('Vereinfachen', rs => rs.map(r => ({ ...r, pts: G.dp(r.pts, tol, r.closed !== false) })).filter(r => r.pts.length > 2));
+function pathNodesOp(label, fn) { const ps = selObjs().filter(o => o.type === 'path' && o.nodes); if (!ps.length) return toast('Einen Pfad mit Ankerpunkten auswählen (nicht importierte Pfade)'); ps.forEach(fn); api.commit(label); render(); }
+const closePath = on => pathNodesOp(on ? 'Pfad schließen' : 'Pfad öffnen', p => { p.closed = on; });
+const addPoints = () => pathNodesOp('Punkte hinzufügen', p => { p.nodes = G.addMidNodes(p.nodes, p.closed); });
+const smoothPath = () => pathNodesOp('Glätten', p => { const pts = p.nodes.map(n => [n.x, n.y]); p.nodes = G.smoothNodesFromPts(pts, p.closed); });
+const reversePath = () => pathNodesOp('Pfadrichtung umkehren', p => { p.nodes.reverse(); p.nodes.forEach(n => { [n.ix, n.ox] = [n.ox, n.ix]; [n.iy, n.oy] = [n.oy, n.iy]; }); });
+function addShapeG(kind) { const cx = doc.w / 2, cy = doc.h / 2, R = Math.min(doc.w, doc.h) * .3; const fill = doc.lastFill || '#1677ff'; let o;
+  if (kind === 'heart') o = { id: uid(), type: 'path', nodes: G.heartNodes(cx, cy, R * .9), closed: true, fill, stroke: '', sw: 0 };
+  else { const s = { hex: () => G.regular(cx, cy, R, 6), tri: () => G.regular(cx, cy, R, 3), penta: () => G.regular(cx, cy, R, 5), okta: () => G.regular(cx, cy, R, 8), gear: () => G.gear(cx, cy, R, 10), spiral: () => G.spiral(cx, cy, R, 3), wave: () => G.wave(cx - R, cy, R * 2, R * .3, 3), arrow: () => G.arrowShape(cx - R, cy - R * .6, R * 2, R * 1.2), bolt: () => G.bolt(cx - R * .6, cy - R, R * 1.2, R * 2) }[kind](); const d = G.ringsToD([{ pts: s.pts, closed: s.closed }]); o = { id: uid(), type: 'path', d, m: [1, 1, 0, 0], fill: s.closed ? fill : 'none', stroke: s.closed ? '' : fill, sw: s.closed ? 0 : 8, cap: 'round', rule: 'evenodd' }; }
+  doc.objs.push(o); sel = new Set([o.id]); api.commit('Form'); render(); }
+function addRect(rx) { const R = Math.min(doc.w, doc.h) * .5; const o = { id: uid(), type: 'rect', x: doc.w / 2 - R / 2, y: doc.h / 2 - R / 2, w: R, h: R, rx: rx || 0, fill: doc.lastFill || '#1677ff', stroke: '', sw: 0 }; doc.objs.push(o); sel = new Set([o.id]); api.commit('Form'); render(); }
+function setO(k, v, label = 'Format') { const os = selObjs().filter(o => !o.locked); if (!os.length) return toast('Zuerst ein Objekt auswählen'); os.forEach(o => { if (v === undefined || v === '') delete o[k]; else o[k] = v; }); api.commit(label); render(); }
+function colorAdj(opt, label) { const os = selObjs(); if (!os.length) return toast('Zuerst ein Objekt auswählen'); const walk = o => { if (o.type === 'group') o.children.forEach(walk); else { if (o.fill && o.fill !== 'none') o.fill = G.adjustHex(o.fill, opt); if (o.stroke) o.stroke = G.adjustHex(o.stroke, opt); if (o.grad) { o.grad.a = G.adjustHex(o.grad.a, opt); o.grad.b = G.adjustHex(o.grad.b, opt); } } }; os.forEach(walk); api.commit(label); render(); }
+function gradient(dir) { const os = selObjs().filter(o => o.type !== 'text'); if (!os.length) return toast('Zuerst ein Objekt auswählen'); os.forEach(o => { if (dir === 'none') delete o.grad; else o.grad = { dir, a: G.isHex(o.fill) ? o.fill : '#1677ff', b: G.isHex(o.fill) ? G.adjustHex(o.fill, { dl: -.25, dh: 30 }) : '#7048e8' }; }); api.commit('Verlauf'); render(); }
+function distribute(k) { align(k); }
+function selectAllO() { sel = new Set(doc.objs.map(o => o.id)); render(); }
+function invertSelO() { sel = new Set(doc.objs.filter(o => !sel.has(o.id)).map(o => o.id)); render(); }
+function lockSel(on) { selObjs().forEach(o => o.locked = on); api.commit(on ? 'Sperren' : 'Entsperren'); render(); }
+function hideSel(on) { selObjs().forEach(o => o.hidden = on); if (on) sel.clear(); api.commit(on ? 'Ausblenden' : 'Einblenden'); render(); }
+function showAllO() { doc.objs.forEach(o => delete o.hidden); api.commit('Alles einblenden'); render(); }
+function rotateSel(d) { selObjs().forEach(o => o.rot = ((o.rot || 0) + d) % 360); api.commit('Drehen'); render(); }
+function scaleSel(f) { selObjs().forEach(o => { const b = bboxOf(o); scaleObj(o, { x: b.x + b.w / 2, y: b.y + b.h / 2 }, f, f); }); api.commit('Skalieren'); render(); }
+function centerSel() { selObjs().forEach(o => { const b = bboxOf(o); translate(o, doc.w / 2 - (b.x + b.w / 2), doc.h / 2 - (b.y + b.h / 2)); }); api.commit('Zentrieren'); render(); }
+function fitSelToCanvas() { const os = selObjs(); if (!os.length) return; const bs = os.map(bboxOf); const x = Math.min(...bs.map(b => b.x)), y = Math.min(...bs.map(b => b.y)), X = Math.max(...bs.map(b => b.x + b.w)), Y = Math.max(...bs.map(b => b.y + b.h)); const k = Math.min((doc.w * .9) / (X - x || 1), (doc.h * .9) / (Y - y || 1)); os.forEach(o => scaleObj(o, { x, y }, k, k)); centerSel(); }
+function nudgeO(dx, dy) { selObjs().filter(o => !o.locked).forEach(o => translate(o, dx, dy)); api.commit('Verschieben'); render(); }
+function previewSizes() { const s = exportSVG({ responsive: true }); const u = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); dialog({ title: 'Pixelvorschau', body: `<div style="display:flex;gap:18px;align-items:flex-end;padding:12px;background:#fff;border-radius:8px">${[16, 24, 32, 48, 64, 128].map(n => `<figure style="margin:0;text-align:center;color:#555;font:11px system-ui"><img src="${u}" width="${n}" height="${n}" style="image-rendering:auto"><figcaption>${n}</figcaption></figure>`).join('')}</div><div style="display:flex;gap:18px;padding:12px;background:#1d1f24;border-radius:8px;margin-top:10px">${[16, 24, 32, 48].map(n => `<img src="${u}" width="${n}" height="${n}">`).join('')}</div>` }); }
+async function copySVG() { try { await navigator.clipboard.writeText(exportSVG({ responsive: true })); toast('SVG in der Zwischenablage'); } catch { toast('Zwischenablage nicht erlaubt'); } }
+async function copySelSVG() { const os = selObjs(); if (!os.length) return toast('Zuerst Objekte auswählen'); const g = []; const body = os.map(o => objSVG(o, 2, g, false)).join(''); const bs = os.map(bboxOf); const x = Math.min(...bs.map(b => b.x)), y = Math.min(...bs.map(b => b.y)), w = Math.max(...bs.map(b => b.x + b.w)) - x, h = Math.max(...bs.map(b => b.y + b.h)) - y; const svgT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r2(x)} ${r2(y)} ${r2(w)} ${r2(h)}">${g.length ? `<defs>${g.join('')}</defs>` : ''}${body}</svg>`; try { await navigator.clipboard.writeText(svgT); toast('Auswahl als SVG kopiert'); } catch { toast('Zwischenablage nicht erlaubt'); } }
+async function canvasSize() { const v = await dialog({ title: 'Zeichenfläche', body: `<div class="field"><label>Breite</label><input class="inp" id="cw" type="number" value="${doc.w}"></div><div class="field"><label>Höhe</label><input class="inp" id="ch" type="number" value="${doc.h}"></div><div class="field"><label>Raster</label><input class="inp" id="cg" type="number" value="${doc.grid}"></div>`, actions: [{ label: 'Abbrechen', value: null }, { label: 'OK', pri: true, value: d => [+$('#cw', d).value, +$('#ch', d).value, +$('#cg', d).value] }] }); if (!v) return; doc.w = Math.max(8, Math.min(4096, v[0] || doc.w)); doc.h = Math.max(8, Math.min(4096, v[1] || doc.h)); doc.grid = Math.max(1, v[2] || doc.grid); api.commit('Zeichenfläche'); render(); fit(); }
+function iconSize(w, h) { doc.w = w; doc.h = h; api.commit('Zeichenfläche'); render(); fit(); }
+let outlineView = false;
+const fontsI = [['system-ui, sans-serif', 'System'], ['Georgia, serif', 'Georgia'], ['Arial, sans-serif', 'Arial'], ['"Courier New", monospace', 'Courier'], ['Impact, sans-serif', 'Impact'], ['"Trebuchet MS", sans-serif', 'Trebuchet']];
+const iconsRibbon = (api2, G2, pick) => {
+  const O = () => selObjs()[0] || {};
+  return [
+  { id: 'Start', groups: [
+    { label: 'Werkzeuge', rows: 3, items: [...G2(0)] },
+    { label: 'Zwischenablage', rows: 3, items: [B('copy', 'Duplizieren', () => ops.dup(), { s: 1 }), B('trash', 'Löschen', () => ops.del(), { s: 1 }), B('grid', 'Alles auswählen', selectAllO, { s: 1 }), B('grid', 'Auswahl umkehren', invertSelO, { s: 1 })] },
+    { label: 'Anordnen', rows: 3, items: [B('front', 'Ganz nach vorn', () => ops.front(), { s: 1 }), B('back', 'Ganz nach hinten', () => ops.back(), { s: 1 }), B('front', 'Eine Ebene vor', () => ops.forward(), { s: 1 }), B('back', 'Eine Ebene zurück', () => ops.backward(), { s: 1 }), B('layers', 'Gruppieren', () => ops.group(), { s: 1 }), B('layers', 'Gruppierung aufheben', () => ops.ungroup(), { s: 1 })] },
+    { label: 'Transformieren', rows: 3, items: [B('arrow', 'Horizontal spiegeln', () => ops.flipH(), { s: 1 }), B('arrow', 'Vertikal spiegeln', () => ops.flipV(), { s: 1 }), B('back', '90° links', () => rotateSel(-90), { s: 1 }), B('front', '90° rechts', () => rotateSel(90), { s: 1 }), B('zoomin', 'Größer 10 %', () => scaleSel(1.1), { s: 1 }), B('zoomout', 'Kleiner 10 %', () => scaleSel(1 / 1.1), { s: 1 })] },
+  ] },
+  { id: 'Objekt', groups: [
+    { label: 'Ausrichten', rows: 3, items: [['l', 'Links'], ['c', 'Horizontal zentrieren'], ['r', 'Rechts'], ['t', 'Oben'], ['m', 'Vertikal zentrieren'], ['b', 'Unten']].map(([k, l]) => B('align', l, () => align(k), { s: 1 })) },
+    { label: 'Verteilen', rows: 3, items: [B('align', 'Horizontal verteilen', () => align('dh'), { s: 1 }), B('align', 'Vertikal verteilen', () => align('dv'), { s: 1 })] },
+    { label: 'Lage', rows: 3, items: [B('grid', 'Auf Fläche zentrieren', centerSel, { s: 1 }), B('crop', 'Einpassen', fitSelToCanvas, { s: 1 }), B('alignc', '1 px links', () => nudgeO(-1, 0), { s: 1 }), B('alignc', '1 px rechts', () => nudgeO(1, 0), { s: 1 }), B('alignc', '1 px hoch', () => nudgeO(0, -1), { s: 1 }), B('alignc', '1 px runter', () => nudgeO(0, 1), { s: 1 })] },
+    { label: 'Sichtbarkeit', rows: 3, items: [B('lock', 'Sperren', () => lockSel(true), { s: 1 }), B('lock', 'Entsperren', () => lockSel(false), { s: 1 }), B('eye', 'Ausblenden', () => hideSel(true), { s: 1 }), B('eye', 'Alles einblenden', showAllO, { s: 1 })] },
+    { label: 'Drehung', items: [NUM('Drehung °', () => O().rot || 0, v => setO('rot', v, 'Drehung'), -360, 360, 5, { w: 62 }), NUM('Deckkraft %', () => Math.round((O().opacity ?? 1) * 100), v => setO('opacity', Math.max(0, Math.min(1, v / 100)), 'Deckkraft'), 0, 100, 5, { w: 62 })] },
+  ] },
+  { id: 'Pfad', groups: [
+    { label: 'Pathfinder', rows: 3, items: [B('layers', 'Vereinen', () => pathfinder('union'), { s: 1 }), B('layers', 'Vorne abziehen', () => pathfinder('subtract'), { s: 1 }), B('layers', 'Schnittmenge', () => pathfinder('intersect'), { s: 1 }), B('layers', 'Ausschließen', () => pathfinder('exclude'), { s: 1 })] },
+    { label: 'Umwandeln', rows: 3, items: [B('pen', 'In Pfad umwandeln', () => ops.toPath(), { s: 1 }), B('plus', 'Zusammengesetzter Pfad', () => ops.compound(), { s: 1 }), B('fill', 'Kontur in Fläche', outlineStroke, { s: 1 }), B('fill', 'Kontur → Füllung (schnell)', () => ops.outline(), { s: 1 })] },
+    { label: 'Ändern', rows: 3, items: [M('sliders', 'Versatz', [-8, -4, -2, 2, 4, 8].map(d => ({ label: `${d > 0 ? '+' : ''}${d} px`, run: () => offsetBy(d) })), { s: 1 }), M('wave', 'Vereinfachen', [['Leicht', .5], ['Mittel', 1.5], ['Stark', 4]].map(([l, t]) => ({ label: l, run: () => simplifyAll(t) })), { s: 1 }), B('wave', 'Glätten', smoothPath, { s: 1 }), B('plus', 'Punkte hinzufügen', addPoints, { s: 1 }), B('back', 'Richtung umkehren', reversePath, { s: 1 })] },
+    { label: 'Pfad', rows: 3, items: [B('check', 'Schließen', () => closePath(true), { s: 1 }), B('x', 'Öffnen', () => closePath(false), { s: 1 })] },
+  ] },
+  { id: 'Formen', groups: [
+    { label: 'Grundformen', items: [B('rect', 'Quadrat', () => addRect(0)), B('rect', 'Abgerundet', () => addRect(Math.min(doc.w, doc.h) * .12)), B('arrow', 'Dreieck', () => addShapeG('tri')), B('star', 'Fünfeck', () => addShapeG('penta')), B('star', 'Sechseck', () => addShapeG('hex')), B('star', 'Achteck', () => addShapeG('okta'))] },
+    { label: 'Besondere Formen', items: [B('star', 'Herz', () => addShapeG('heart')), B('sliders', 'Zahnrad', () => addShapeG('gear')), B('arrow', 'Pfeil', () => addShapeG('arrow')), B('wave', 'Blitz', () => addShapeG('bolt')), B('wave', 'Welle', () => addShapeG('wave')), B('wave', 'Spirale', () => addShapeG('spiral'))] },
+  ] },
+  { id: 'Darstellung', groups: [
+    { label: 'Fläche und Kontur', rows: 3, items: [CL('Füllfarbe', () => G.isHex(O().fill) ? O().fill : '#1677ff', v => { doc.lastFill = v; setO('fill', v, 'Füllung'); }), B('x', 'Ohne Füllung', () => setO('fill', 'none', 'Füllung'), { s: 1 }), CL('Konturfarbe', () => G.isHex(O().stroke) ? O().stroke : '#1c1c1f', v => { setO('stroke', v, 'Kontur'); if (!O().sw) setO('sw', 2, 'Konturstärke'); }), B('x', 'Ohne Kontur', () => setO('stroke', '', 'Kontur'), { s: 1 }), NUM('Konturstärke', () => O().sw || 0, v => setO('sw', Math.max(0, v), 'Konturstärke'), 0, 64, 1, { w: 58 }), S('Enden', [['', 'Eckig'], ['round', 'Rund'], ['square', 'Quadratisch']], () => O().cap || '', v => setO('cap', v || undefined, 'Enden'), { w: 94 })] },
+    { label: 'Verlauf', items: [B('fill', 'Horizontal', () => gradient('h')), B('fill', 'Vertikal', () => gradient('v')), B('x', 'Kein Verlauf', () => gradient('none'))] },
+    { label: 'Farben anpassen', rows: 3, items: [B('sun', 'Heller', () => colorAdj({ dl: .08 }, 'Heller'), { s: 1 }), B('sun', 'Dunkler', () => colorAdj({ dl: -.08 }, 'Dunkler'), { s: 1 }), B('fill', 'Farbton +30°', () => colorAdj({ dh: 30 }, 'Farbton'), { s: 1 }), B('fill', 'Sättigung +', () => colorAdj({ ds: .1 }, 'Sättigung'), { s: 1 }), B('fill', 'Sättigung −', () => colorAdj({ ds: -.1 }, 'Sättigung'), { s: 1 }), B('fill', 'Invertieren', () => colorAdj({ invert: true }, 'Invertieren'), { s: 1 }), B('fill', 'Graustufen', () => colorAdj({ gray: true }, 'Graustufen'), { s: 1 })] },
+    { label: 'Ecken', items: [NUM('Ecken (Rechteck)', () => O().rx || 0, v => setO('rx', Math.max(0, v), 'Ecken'), 0, 300, 2, { w: 62 })] },
+  ] },
+  { id: 'Text', groups: [
+    { label: 'Schrift', rows: 3, items: [S('Schrift', fontsI, () => O().font || fontsI[0][0], v => setO('font', v, 'Schrift'), { w: 100 }), NUM('Größe', () => O().size || 32, v => setO('size', Math.max(4, v), 'Größe'), 4, 600, 4, { w: 62 }), S('Stärke', [['400', 'Normal'], ['600', 'Halbfett'], ['800', 'Fett']], () => String(O().weight || 600), v => setO('weight', +v, 'Stärke'), { w: 90 })] },
+    { label: 'Einfügen', items: [B('text', 'Text einfügen', () => setTool('text'))] },
+  ] },
+  { id: 'Fläche', groups: [
+    { label: 'Zeichenfläche', items: [B('sliders', 'Größe …', canvasSize), M('page', 'Vorgaben', [[16, 16], [24, 24], [32, 32], [48, 48], [64, 64], [128, 128], [256, 256], [512, 512], [1024, 1024]].map(([w, h]) => ({ label: `${w} × ${h}`, run: () => iconSize(w, h) })))] },
+    { label: 'Raster', items: [B('grid', 'Raster anzeigen', () => { doc.showGrid = !doc.showGrid; api.commit('Raster'); render(); }, { on: () => !!doc.showGrid }), B('grid', 'Einrasten', () => { doc.snap = !doc.snap; api.commit('Einrasten'); }, { on: () => !!doc.snap }), S('Rastergröße', [['1', '1 px'], ['2', '2 px'], ['4', '4 px'], ['8', '8 px'], ['16', '16 px'], ['32', '32 px']], () => String(doc.grid), v => { doc.grid = +v; api.commit('Rastergröße'); render(); }, { w: 84 })] },
+    { label: 'Hintergrund', items: [CL('Hintergrund', () => G.isHex(doc.bg) ? doc.bg : '#ffffff', v => { doc.bg = v; api.commit('Hintergrund'); render(); }), B('x', 'Transparent', () => { doc.bg = 'none'; api.commit('Hintergrund'); render(); })] },
+    { label: 'Vorschau', items: [B('eye', 'Pixelvorschau', previewSizes)] },
+  ] },
+  { id: 'Ansicht', groups: [
+    { label: 'Zoom', items: [B('zoomin', 'Vergrößern', () => setZoom(zoom * 1.25)), B('zoomout', 'Verkleinern', () => setZoom(zoom / 1.25)), B('search', '100 %', () => setZoom(1)), B('grid', 'Einpassen', fit), S('Zoom', [['.25', '25 %'], ['.5', '50 %'], ['1', '100 %'], ['2', '200 %'], ['4', '400 %'], ['8', '800 %']], () => String(zoom), v => setZoom(+v), { w: 84 })] },
+    { label: 'Darstellung', items: [B('eye', 'Gliederungsansicht', () => { outlineView = !outlineView; svg.classList.toggle('outlineview', outlineView); }, { on: () => outlineView })] },
+    { label: 'Bereiche', items: [B('layers', 'Ebenen', () => $('#layers').classList.toggle('hide'), { on: () => !$('#layers')?.classList.contains('hide') }), B('sliders', 'Eigenschaften', () => $('#insp').classList.toggle('hide'), { on: () => !$('#insp')?.classList.contains('hide') })] },
+  ] },
+  { id: 'Exportieren', groups: [
+    { label: 'Vektor', items: [B('image', 'SVG …', () => window.__openApp.exportAs('svg')), B('copy', 'SVG kopieren', copySVG), B('copy', 'Auswahl kopieren', copySelSVG)] },
+    { label: 'Raster', items: [B('image', 'PNG 512', () => window.__openApp.exportAs('png')), B('image', 'PNG-Satz (ZIP)', () => window.__openApp.exportAs('zip')), B('image', 'Windows-Symbol (ICO)', () => window.__openApp.exportAs('ico'))] },
+    { label: 'Projekt', items: [B('code', 'JSON', () => window.__openApp.exportAs('json'))] },
+  ] },
+  ];
+};
+
 createApp({
-  id: 'openicons', name: 'OpenIcons', icon: '../../shared/icons/OpenIcons.svg', accent: '#1677ff', sampleName: 'Cloud-Upload-Icon',
+  id: 'openicons', ribbon: iconsRibbon, name: 'OpenIcons', icon: '../../shared/icons/OpenIcons.svg', accent: '#1677ff', sampleName: 'Cloud-Upload-Icon',
   tagline: 'Icons und SVG-Grafiken zeichnen, mit Zeichenstift, Formen und sauberem SVG-Export.',
   keys: [['Auswahl / Direktauswahl', 'V / A'], ['Zeichenstift / Buntstift', 'P / N'], ['Rechteck / Ellipse / Polygon', 'M / L / Umschalt+L'], ['Liniensegment', '\\'], ['Text / Pipette / Hand', 'T / I / H'], ['Drehen 15°', 'R (Umschalt: zurück)'], ['Gruppieren / aufheben', `${isMac ? '⌘' : 'Strg+'}G / ${isMac ? '⇧⌘' : 'Umschalt+Strg+'}G`], ['Zusammengesetzter Pfad', `${isMac ? '⌘' : 'Strg+'}8`], ['Sperren / alle entsperren', `${isMac ? '⌘2 / ⌥⌘2' : 'Strg+2 / Alt+Strg+2'}`], ['Ausblenden / alle einblenden', `${isMac ? '⌘3 / ⌥⌘3' : 'Strg+3 / Alt+Strg+3'}`], ['Nach vorn / In den Vordergrund', `${isMac ? '⌘] / ⇧⌘]' : 'Strg+] / Umschalt+Strg+]'}`], ['Duplizieren', `${isMac ? '⌘' : 'Strg+'}D`], ['100 % / Einpassen', `${isMac ? '⌘1 / ⌘0' : 'Strg+1 / Strg+0'}`], ['Pfad beenden', 'Enter']],
   empty: () => ({ w: 512, h: 512, bg: 'none', grid: 16, showGrid: true, snap: true, objs: [] }), sample: SAMPLE,
@@ -253,6 +356,7 @@ createApp({
     { label: 'SVG mit Optionen …', ext: 'svg', mime: 'image/svg+xml', run: async () => { const o = await svgDialog(); return o ? exportSVG(o) : null; } },
     { label: 'PNG 512 px', ext: 'png', mime: 'image/png', run: () => toPNG(512) },
     { label: 'PNG-Satz 16–1024 px (.zip)', ext: 'zip', mime: 'application/zip', run: async () => { const files = []; for (const s of [16, 32, 48, 64, 128, 180, 192, 256, 512, 1024]) files.push({ name: `icon-${s}.png`, data: new Uint8Array(await (await toPNG(s)).arrayBuffer()) }); files.push({ name: 'icon.svg', data: exportSVG({ dec: 2, minify: true }) }); return zip(files); } },
+    { label: 'Windows-Symbol (.ico)', ext: 'ico', mime: 'image/x-icon', run: async () => { const sizes = [16, 24, 32, 48, 64, 128, 256]; const list = []; for (const n of sizes) { const b = await toPNG(n); list.push({ size: n, data: new Uint8Array(await b.arrayBuffer()) }); } return new Blob([G.icoFromPngs(list)], { type: 'image/x-icon' }); } },
     { label: 'OpenIcons-Projekt (.json)', ext: 'json', mime: 'application/json', run: d => JSON.stringify(d) },
   ],
 });

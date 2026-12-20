@@ -29,3 +29,8 @@
 .pr-side{color:#eee;display:flex;flex-direction:column;gap:14px;width:100%}.pr-time{font:700 40px var(--mono);color:#fff}
 .pr-nx{position:relative;overflow:hidden;border-radius:8px;outline:1px solid #444}.pr-nx .pstage{transform-origin:0 0;left:0;top:0}
 .pr-notes p{font-size:20px;line-height:1.45;color:#f1f1f1}.pr-side small{color:#999}.pr-ctl{color:#aaa;font-size:13px}
+
+/* Menüband-Funktionen */
+.stage.gridon::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(rgba(128,128,128,.28) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(128,128,128,.28) 1px,transparent 1px) 0 0/48px 48px}
+.stage.guideson::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:3;background:linear-gradient(#ea6a1c,#ea6a1c) 50% 0/1px 100% no-repeat,linear-gradient(#ea6a1c,#ea6a1c) 0 50%/100% 1px no-repeat}
+#list.wide{width:min(70vw,720px)}

@@ -17,3 +17,5 @@
 .dt td:not(.sp){min-width:0}
 .btns{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
 .btns .os-btn{background:var(--panel2);height:28px;font-size:12px;border-radius:9px;padding:0 9px}
+
+.side.hide{display:none}.canvas .hide{display:none}

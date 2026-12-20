@@ -2,7 +2,7 @@
 // Werkzeuge: Auswahl, Hand, Stift, Textmarker, Radierer, Lasso, Haftnotiz, Text, Formen, Linie, Pfeil/Verbinder, Bild.
 // Auswahl, Rahmen, Mehrfachauswahl, Verschieben, Skalieren, Hilfslinien, Gruppen, Ebenen, Sperren, Ausrichten/Verteilen,
 // Kontextmenü, Reaktionen, Vorlagen, Zoom/Pan, Export SVG/PNG/JSON.
-import { createApp, $, $$, esc, ic, uid, readText, readURL, pickFile, toast, mod, clone, isMac } from '../../shared/core.js';
+import { B, M, S, NUM, CL, T, ask, dialog, createApp, $, $$, esc, ic, uid, readText, readURL, pickFile, toast, mod, clone, isMac } from '../../shared/core.js';
 
 const NOTE = ['#fff4a3', '#ffd6a5', '#ffc2d1', '#cdeac0', '#b8e0ff', '#e0ccff'];
 const INK = ['#1c1c1f', '#e03131', '#1971c2', '#2f9e44', '#f08c00', '#9c36b5'];
@@ -213,12 +213,76 @@ function exportSVG(items = board.items) { const b = bbox(items.length ? items : 
 function exportPNG(items = board.items, scale = 2) { return new Promise((res, rej) => { const s = exportSVG(items); const m = /width="(\d+)" height="(\d+)"/.exec(s); const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = m[1] * scale; c.height = m[2] * scale; const g = c.getContext('2d'); g.scale(scale, scale); g.drawImage(im, 0, 0); c.toBlob(res, 'image/png'); }; im.onerror = rej; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s); }); }
 const SAMPLE = () => { const items = [...TPL['Brainstorming'](), ...TPL['Retrospektive']().map(i => ({ ...i, y: i.y + 720 }))]; const a = items.find(i => i.text === 'Foodtrucks'), b = items.find(i => i.text === 'Vegetarische Auswahl'); items.push({ id: uid(), type: 'arrow', x: 0, y: 0, w: 1, h: 1, color: '#e03131', sw: 3, from: a.id, to: b.id }); a.votes = 3; items.push({ id: uid(), type: 'ink', color: '#e03131', sw: 3, points: Array.from({ length: 40 }, (_, i) => [260 + Math.cos(i / 40 * 6.3) * 110, -120 + Math.sin(i / 40 * 6.3) * 75]) }); return { items, view: { x: 0, y: 0, z: .7 } }; };
 
+// ---------- Menüband ----------
+const ctr = () => toWorld(innerWidth / 2, innerHeight / 2 + 40);
+function putItem(it) { board.items.push(it); sel = new Set([it.id]); api.commit('Einfügen'); render(); }
+function putNote(fill = opts.note) { const c = ctr(); putItem(N(c.x - 85, c.y - 60, 'Notiz', fill)); }
+function putShape(type) { const c = ctr(); const base = { id: uid(), type, x: c.x - 90, y: c.y - 60, w: 180, h: 120, color: opts.color, sw: opts.width, fill: opts.fill || 'none', r: type === 'rect' ? 12 : 0 }; putItem(base); }
+function putText() { const c = ctr(); putItem(TX(c.x - 150, c.y - 20, 'Text', 24, 300)); }
+function putFrame() { const c = ctr(); const r = R(c.x - 300, c.y - 200, 600, 400, '#f8f9fa'); board.items.push(r); const t = TX(c.x - 290, c.y - 190, 'Rahmen', 18, 280); board.items.push(t); const g = uid(); r.group = g; t.group = g; sel = new Set([r.id]); api.commit('Rahmen'); render(); }
+function putTable(rows = 3, cols = 3) { const c = ctr(); const w = 140, h = 56; const g = uid(); const items = []; for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) { const it = { ...R(c.x - cols * w / 2 + k * w, c.y - rows * h / 2 + r * h, w, h, r === 0 ? '#e7f0ff' : '#ffffff'), r: 0, group: g }; items.push(it); } board.items.push(...items); sel = new Set(items.map(i => i.id)); api.commit('Tabelle'); render(); }
+function putArrow() { const c = ctr(); putItem({ id: uid(), type: 'arrow', x: c.x - 90, y: c.y, w: 180, h: 0, x2: c.x + 90, y2: c.y, color: opts.color, sw: opts.width }); }
+function putLine() { const c = ctr(); putItem({ id: uid(), type: 'line', x: c.x - 90, y: c.y, w: 180, h: 0, x2: c.x + 90, y2: c.y, color: opts.color, sw: opts.width }); }
+function selectAllB() { sel = new Set(board.items.map(i => i.id)); render(); }
+function invertSel() { sel = new Set(board.items.filter(i => !sel.has(i.id)).map(i => i.id)); render(); }
+function selectType(t) { sel = new Set(board.items.filter(i => i.type === t).map(i => i.id)); render(); toast(`${sel.size} Objekt(e) gewählt`); }
+function sameSizeB(k) { const s = selected().filter(i => !i.points && i.w); if (s.length < 2) return toast('Mindestens zwei Objekte auswählen'); const r0 = s[0]; s.forEach(i => { if (k !== 'h') i.w = r0.w; if (k !== 'w') i.h = r0.h; }); api.commit('Größe angleichen'); render(); }
+function nudgeB(dx, dy) { const s = selected().filter(i => !i.locked); if (!s.length) return toast('Nichts gewählt'); s.forEach(i => { if (i.points) i.points = i.points.map(([x, y]) => [x + dx, y + dy]); else { i.x += dx; i.y += dy; if (i.x2 !== undefined) { i.x2 += dx; i.y2 += dy; } } }); api.commit('Verschieben'); render(); }
+function fontStepB(d) { const s = selected().filter(i => i.size); if (!s.length) return toast('Text oder Notiz wählen'); s.forEach(i => i.size = Math.max(8, Math.min(120, i.size + d))); api.commit('Schriftgröße'); render(); }
+function setProp(k, v) { const s = selected().filter(i => !i.locked); if (!s.length) return toast('Nichts gewählt'); s.forEach(i => i[k] = v); api.commit('Format'); render(); }
+function setBg(m) { board.bgp = m; $('#bc').dataset.bg = m; api.commit('Hintergrund'); }
+async function timerDlg() { const v = await ask('Zeitgeber', 'Minuten', '5'); const m = parseFloat(v); if (!m) return; let left = Math.round(m * 60); const el = document.createElement('div'); el.className = 'btimer'; el.innerHTML = '<b></b><button title="Stopp">×</button>'; document.body.appendChild(el); const upd = () => el.firstChild.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`; upd(); const t = setInterval(() => { left--; upd(); if (left <= 0) { clearInterval(t); el.classList.add('done'); try { const a = new AudioContext(), o = a.createOscillator(); o.connect(a.destination); o.frequency.value = 880; o.start(); setTimeout(() => o.stop(), 600); } catch {} } }, 1000); el.querySelector('button').onclick = () => { clearInterval(t); el.remove(); }; }
+function presentFrames() { const fr = board.items.filter(i => i.type === 'rect' && i.group && board.items.some(t => t.group === i.group && t.type === 'text')); if (!fr.length) return toast('Keine Rahmen vorhanden (Einfügen › Rahmen)'); let k = 0; const go = () => { fitAll([fr[k % fr.length]]); toast(`Rahmen ${k % fr.length + 1} von ${fr.length}`); k++; }; go(); const h = e => { if (e.key === 'ArrowRight' || e.key === ' ') { go(); e.preventDefault(); } else if (e.key === 'Escape') { document.removeEventListener('keydown', h, true); toast('Präsentation beendet'); } }; document.addEventListener('keydown', h, true); }
+function clearBoard() { dialog({ title: 'Alles löschen?', body: '<p>Alle Objekte werden entfernt. Rückgängig ist möglich.</p>', actions: [{ label: 'Abbrechen', value: false }, { label: 'Alles löschen', pri: true, value: true }] }).then(ok => { if (ok) { board.items = []; sel.clear(); api.commit('Alles gelöscht'); render(); } }); }
+const boardsRibbon = (api2, G, pick) => {
+  const tools = G(0), sw = pick('#swatches', '#width');
+  const cur = () => selected()[0] || {};
+  return [
+  { id: 'Start', groups: [
+    { label: 'Zwischenablage', rows: 3, items: [B('copy', 'Kopieren', copy, { s: 1 }), B('copy', 'Einfügen', pasteInternal, { s: 1 }), B('copy', 'Duplizieren', () => dup(), { s: 1 }), B('trash', 'Löschen', del, { s: 1 })] },
+    { label: 'Werkzeuge', rows: 2, items: tools },
+    { label: 'Stift', rows: 2, items: [...sw, B('pen', 'Stift', () => setTool('pen'), { s: 1 }), B('marker', 'Marker', () => setTool('marker'), { s: 1 })] },
+    { label: 'Anordnen', rows: 3, items: [B('layers', 'Gruppieren', () => group(true), { s: 1 }), B('layers', 'Gruppierung aufheben', () => group(false), { s: 1 }), B('front', 'Nach vorn', () => order(true), { s: 1 }), B('back', 'Nach hinten', () => order(false), { s: 1 }), B('lock', 'Sperren', lock, { s: 1 }), M('align', 'Ausrichten', [['Links', 'l'], ['Horizontal zentrieren', 'c'], ['Rechts', 'r'], ['Oben', 't'], ['Vertikal zentrieren', 'm'], ['Unten', 'b'], ['Horizontal verteilen', 'dh'], ['Vertikal verteilen', 'dv']].map(([l, k]) => ({ label: l, run: () => align(k) })), { s: 1 })] },
+    { label: 'Auswahl', rows: 3, items: [B('grid', 'Alles', selectAllB, { s: 1 }), B('grid', 'Umkehren', invertSel, { s: 1 }), M('list', 'Nach Typ', [['note', 'Haftnotizen'], ['text', 'Texte'], ['rect', 'Rechtecke'], ['ellipse', 'Ellipsen'], ['image', 'Bilder'], ['ink', 'Zeichnungen']].map(([t, l]) => ({ label: l, run: () => selectType(t) })), { s: 1 })] },
+  ] },
+  { id: 'Einfügen', groups: [
+    { label: 'Notizen', items: [B('note', 'Haftnotiz', () => putNote()), M('fill', 'Notizfarbe', NOTE.map((c, i) => ({ label: ['Gelb', 'Orange', 'Rosa', 'Grün', 'Blau', 'Violett'][i], run: () => { opts.note = c; putNote(c); } })))] },
+    { label: 'Text', items: [B('text', 'Text', putText), B('hr', 'Rahmen', putFrame)] },
+    { label: 'Formen', items: [B('rect', 'Rechteck', () => putShape('rect')), B('ellipse', 'Ellipse', () => putShape('ellipse')), B('arrow', 'Dreieck', () => putShape('triangle')), B('arrow', 'Pfeil', putArrow), B('line', 'Linie', putLine)] },
+    { label: 'Tabellen', items: [M('table', 'Tabelle', [[2, 2], [3, 3], [4, 3], [5, 4]].map(([r, c]) => ({ label: `${r} × ${c}`, run: () => putTable(r, c) })))] },
+    { label: 'Medien', items: [B('image', 'Bild', () => setTool('image'))] },
+    { label: 'Moderation', items: [B('plus', 'Abstimmen +1', () => vote(1)), B('trash', 'Stimme −1', () => vote(-1)), B('clock', 'Zeitgeber', timerDlg)] },
+    { label: 'Vorlagen', items: [B('page', 'Vorlagen', templates)] },
+  ] },
+  { id: 'Zeichnen', groups: [
+    { label: 'Stifte', items: [B('pen', 'Stift', () => setTool('pen'), { on: () => tool === 'pen' }), B('marker', 'Textmarker', () => setTool('marker'), { on: () => tool === 'marker' }), B('eraser', 'Radierer', () => setTool('eraser'), { on: () => tool === 'eraser' }), B('crop', 'Lasso', () => setTool('lasso'), { on: () => tool === 'lasso' })] },
+    { label: 'Stärke', items: [S('Strichstärke', [['2', 'Fein'], ['3', 'Mittel'], ['6', 'Dick'], ['12', 'Breit'], ['20', 'Extra breit']], () => String(opts.width), v => { opts.width = +v; applyStyle({ sw: +v }); }, { w: 100 })] },
+    { label: 'Farbe', items: [CL('Stiftfarbe', () => opts.color, v => { opts.color = v; applyStyle({ color: v }); }), ...INK.map(c => B('fill', '', () => { opts.color = c; applyStyle({ color: c }); }, { s: 1, title: c }))] },
+  ] },
+  { id: 'Format', groups: [
+    { label: 'Füllung', items: [CL('Füllfarbe', () => cur().fill && cur().fill !== 'none' ? cur().fill : '#ffffff', v => applyStyle({ fill: v })), B('x', 'Ohne Füllung', () => applyStyle({ fill: 'none' }))] },
+    { label: 'Text', rows: 3, items: [B('text', 'A+', () => fontStepB(2), { s: 1 }), B('text', 'A−', () => fontStepB(-2), { s: 1 }), B('bold', 'Fett', () => setProp('bold', !cur().bold), { s: 1, on: () => !!cur().bold }), S('Größe', [['', 'Größe'], ...[12, 14, 16, 20, 24, 32, 48, 72].map(n => [String(n), String(n)])], () => '', v => v && applyStyle({ size: +v }), { w: 66 })] },
+    { label: 'Größe und Lage', rows: 3, items: [B('sliders', 'Gleiche Breite', () => sameSizeB('w'), { s: 1 }), B('sliders', 'Gleiche Höhe', () => sameSizeB('h'), { s: 1 }), B('sliders', 'Gleiche Größe', () => sameSizeB('both'), { s: 1 }), B('alignc', '10 px links', () => nudgeB(-10, 0), { s: 1 }), B('alignc', '10 px rechts', () => nudgeB(10, 0), { s: 1 }), B('alignc', '10 px hoch', () => nudgeB(0, -10), { s: 1 }), B('alignc', '10 px runter', () => nudgeB(0, 10), { s: 1 })] },
+  ] },
+  { id: 'Ansicht', groups: [
+    { label: 'Zoom', items: [B('zoomin', 'Vergrößern', () => zoomBy(1.2)), B('zoomout', 'Verkleinern', () => zoomBy(1 / 1.2)), B('search', '100 %', () => { view.z = 1; applyView(); }), B('grid', 'Alles zeigen', () => fitAll()), B('crop', 'Auswahl zeigen', () => sel.size ? fitAll(selected()) : toast('Nichts gewählt'))] },
+    { label: 'Hintergrund', items: [['dots', 'Punkte'], ['grid', 'Raster'], ['lines', 'Linien'], ['none', 'Leer']].map(([m, l]) => B('grid', l, () => setBg(m), { on: () => (board.bgp || 'dots') === m })) },
+    { label: 'Präsentieren', items: [B('play', 'Rahmen für Rahmen', presentFrames)] },
+    { label: 'Bereiche', items: [B('list', 'Eigenschaften', () => $('#props').classList.toggle('hide'), { on: () => !$('#props')?.classList.contains('hide') })] },
+  ] },
+  { id: 'Board', groups: [
+    { label: 'Aufräumen', items: [B('trash', 'Alles löschen', clearBoard)] },
+    { label: 'Exportieren', items: [B('image', 'SVG', () => window.__openApp.exportAs('svg')), B('image', 'PNG', () => window.__openApp.exportAs('png')), B('code', 'JSON', () => window.__openApp.exportAs('json')), B('copy', 'Auswahl als SVG kopieren', async () => { try { await navigator.clipboard.writeText(exportSVG(sel.size ? selected() : board.items)); toast('SVG kopiert'); } catch { toast('Zwischenablage nicht erlaubt'); } })] },
+  ] },
+  ];
+};
+
 createApp({
-  id: 'openboards', name: 'OpenBoards', icon: '../../shared/icons/OpenBoards.svg', accent: '#e8a400', sampleName: 'Sommerfest-Board',
+  id: 'openboards', ribbon: boardsRibbon, name: 'OpenBoards', icon: '../../shared/icons/OpenBoards.svg', accent: '#e8a400', sampleName: 'Sommerfest-Board',
   tagline: 'Ideen sammeln, skizzieren und ordnen auf einer unendlichen Tafel.',
   keys: [['Auswahl', 'V oder Alt+S'], ['Hand / verschieben', 'H oder Leertaste'], ['Stift', 'P'], ['Textmarker', 'M'], ['Radierer', 'E'], ['Lasso', 'L oder Alt+Q'], ['Haftnotiz', 'N'], ['Text', 'T'], ['Rechteck / Ellipse / Dreieck', 'R / O / D'], ['Pfeil, Verbinder', 'A'], ['Bild', 'I'], ['Zoom', 'Alt+Plus / Alt+Minus, Strg+Mausrad'], ['Alles zeigen', 'Umschalt+1'], ['Auswahl zeigen', 'Umschalt+2'], ['Gruppieren / lösen', `${isMac ? '⌘' : 'Strg+'}G / ${isMac ? '⇧⌘' : 'Umschalt+Strg+'}G`], ['Duplizieren', `${isMac ? '⌘' : 'Strg+'}D`], ['Sperren', `${isMac ? '⌘' : 'Strg+'}L`], ['Nach vorn / hinten', `${isMac ? '⌘' : 'Strg+'}] / [`]],
   empty: () => ({ items: [], view: { x: 0, y: 0, z: 1 } }), sample: SAMPLE,
-  mount, load(d) { board = d; if (d.view && !board.__viewed) view = { ...d.view }; [...sel].forEach(id => byId(id) || sel.delete(id)); applyView(); render(); }, get: () => ({ ...board, view }),
+  mount, load(d) { board = d; $('#bc')?.setAttribute('data-bg', d.bgp || 'dots'); if (d.view && !board.__viewed) view = { ...d.view }; [...sel].forEach(id => byId(id) || sel.delete(id)); applyView(); render(); }, get: () => ({ ...board, view }),
   imports: [
     { label: 'OpenBoards-Datei (.json)', accept: '.json', run: async f => { const d = JSON.parse(await readText(f)); if (!Array.isArray(d.items)) throw new Error('Keine OpenBoards-Datei'); return d; } },
     { label: 'Bild auf das Board', accept: 'image/*', run: async (f, cur) => { const src = await readURL(f); if (!cur) return { items: [{ id: uid(), type: 'image', x: -200, y: -150, w: 400, h: 300, src }], view: { x: 0, y: 0, z: 1 } }; placeImage(src); return null; } },
