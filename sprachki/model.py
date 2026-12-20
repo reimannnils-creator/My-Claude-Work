@@ -278,37 +278,42 @@ class SprachKI(nn.Module):
             spk = self.spk_enc(self.norm(ref), seq_mask(ref_len, ref.shape[2]))
         g = self.cond(spk, self.emo(emo), lang)
         mu, logw = self.enc(tokens, g, x_mask)  # (B,Tx,M)
-        mu, logw = mu.float(), logw.float()
-        with torch.no_grad():
-            # log N(y | mu, 1) je (Phonem, Rahmen)
-            mu2 = (mu ** 2).sum(-1)[:, :, None]
-            y2 = (y ** 2).sum(1)[:, None, :]
-            logp = -0.5 * (mu2 + y2) + mu @ y
-            amask = x_mask[:, :, None] & y_mask[:, None, :]
-            logp = logp.masked_fill(~amask, -1e9)
-            attn = torch.from_numpy(maximum_path(logp.cpu().numpy(), x_len.cpu().numpy(), y_len.cpu().numpy())).to(mu.device)
-        dur = attn.sum(-1)
-        dur_loss = (((logw - torch.log(dur.clamp(min=1e-8) + 1e-8).clamp(min=-3)) ** 2) * x_mask).sum() / x_mask.sum()
-        mu_y = (attn.transpose(1, 2) @ mu).transpose(1, 2)  # (B,M,Ty)
-        prior_loss = (0.5 * ((y - mu_y) ** 2) * y_mask[:, None, :]).sum() / (y_mask.sum() * c.n_mels)
-        # Ausschnitt für den Decoder
-        B, _, Ty = y.shape
-        if Ty > crop:
-            mx = (y_len - crop).clamp(min=0)
-            off = (torch.rand(B, device=y.device) * (mx + 1).float()).long()
-            ix = off[:, None] + torch.arange(crop, device=y.device)[None, :]
-            ixm = ix[:, None, :].expand(-1, c.n_mels, -1)
-            y_c, mu_c = y.gather(2, ixm), mu_y.gather(2, ixm)
-            m_c = y_mask.gather(1, ix)
-        else:
-            y_c, mu_c, m_c = y, mu_y, y_mask
-        t = torch.rand(B, device=y.device)
-        x0 = torch.randn_like(y_c)
-        tt = t[:, None, None]
-        xt = (1 - (1 - c.sigma_min) * tt) * x0 + tt * y_c
-        u = y_c - (1 - c.sigma_min) * x0
-        v = self.dec(xt, mu_c, t, g, m_c).float()
-        flow_loss = (((v - u) ** 2) * m_c[:, None, :]).sum() / (m_c.sum() * c.n_mels)
+        amp = getattr(self, "amp", None)  # (Gerätetyp, dtype) oder None; gesetzt vom Training
+        dt = tokens.device.type
+        with torch.autocast(dt, enabled=False):
+            mu, logw, g, y = mu.float(), logw.float(), g.float(), y.float()
+            with torch.no_grad():
+                # log N(y | mu, 1) je (Phonem, Rahmen)
+                mu2 = (mu ** 2).sum(-1)[:, :, None]
+                y2 = (y ** 2).sum(1)[:, None, :]
+                logp = -0.5 * (mu2 + y2) + mu @ y
+                amask = x_mask[:, :, None] & y_mask[:, None, :]
+                logp = logp.masked_fill(~amask, -1e9)
+                attn = torch.from_numpy(maximum_path(logp.cpu().numpy(), x_len.cpu().numpy(), y_len.cpu().numpy())).to(mu.device)
+            dur = attn.sum(-1)
+            dur_loss = (((logw - torch.log(dur.clamp(min=1e-8) + 1e-8).clamp(min=-3)) ** 2) * x_mask).sum() / x_mask.sum()
+            mu_y = (attn.transpose(1, 2) @ mu).transpose(1, 2)  # (B,M,Ty)
+            prior_loss = (0.5 * ((y - mu_y) ** 2) * y_mask[:, None, :]).sum() / (y_mask.sum() * c.n_mels)
+            # Ausschnitt für den Decoder
+            B, _, Ty = y.shape
+            if Ty > crop:
+                mx = (y_len - crop).clamp(min=0)
+                off = (torch.rand(B, device=y.device) * (mx + 1).float()).long()
+                ix = off[:, None] + torch.arange(crop, device=y.device)[None, :]
+                ixm = ix[:, None, :].expand(-1, c.n_mels, -1)
+                y_c, mu_c = y.gather(2, ixm), mu_y.gather(2, ixm)
+                m_c = y_mask.gather(1, ix)
+            else:
+                y_c, mu_c, m_c = y, mu_y, y_mask
+            t = torch.rand(B, device=y.device)
+            x0 = torch.randn_like(y_c)
+            tt = t[:, None, None]
+            xt = (1 - (1 - c.sigma_min) * tt) * x0 + tt * y_c
+            u = y_c - (1 - c.sigma_min) * x0
+            with torch.autocast(dt, dtype=amp, enabled=amp is not None):
+                v = self.dec(xt, mu_c, t, g, m_c)
+            v = v.float()
+            flow_loss = (((v - u) ** 2) * m_c[:, None, :]).sum() / (m_c.sum() * c.n_mels)
         return dur_loss, prior_loss, flow_loss, attn
 
     @torch.no_grad()

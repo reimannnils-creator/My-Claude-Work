@@ -141,6 +141,7 @@ def main():
     ap.add_argument("--hui_max", type=int, default=0, help="höchstens so viele Sätze je deutschem HUI-Sprecher (0 = alle)")
     ap.add_argument("--device", default="auto", help="auto, cpu oder cuda")
     ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--amp", type=int, default=-1, help="gemischte Genauigkeit auf der GPU: 1 an, 0 aus, -1 automatisch")
     ap.add_argument("--init", default="", help="Start-Checkpoint (z. B. für Feinabstimmung)")
     a = ap.parse_args()
     dev = ("cuda" if torch.cuda.is_available() else "cpu") if a.device == "auto" else a.device
@@ -209,6 +210,11 @@ def main():
         torch.manual_seed(step)
         return tot / len(vds)
 
+    amp_dt = torch.bfloat16 if (dev == "cpu" and a.bf16) else (torch.float16 if (dev != "cpu" and a.amp != 0) else None)
+    dev_type = "cpu" if dev == "cpu" else "cuda"
+    model.amp = amp_dt
+    scaler = torch.amp.GradScaler("cuda", enabled=(dev != "cpu" and amp_dt is not None))
+    print("gemischte Genauigkeit:", amp_dt, flush=True)
     t0 = tw = time.time()
     acc = np.zeros(3)
     n = 0
@@ -223,19 +229,26 @@ def main():
             batch = [t.to(dev) for t in batch]
             for g in opt.param_groups:
                 g["lr"] = lr_at(step, a.steps, a.lr)
-            with torch.autocast("cpu", dtype=torch.bfloat16, enabled=bool(a.bf16)):
+            with torch.autocast(dev_type, dtype=amp_dt, enabled=amp_dt is not None):
                 d, p, f, _ = model.loss(*batch, crop=a.crop)
             loss = d + p + f
             opt.zero_grad(set_to_none=True)
             if not torch.isfinite(loss):
                 bad += 1
                 print("  nicht-endlicher Verlust übersprungen (%d)" % bad, flush=True)
+                if bad > 20 and amp_dt is not None and dev != "cpu":
+                    print("  gemischte Genauigkeit abgeschaltet", flush=True)
+                    amp_dt = model.amp = None
+                    scaler = torch.amp.GradScaler("cuda", enabled=False)
+                    bad = 0
                 if bad > 50:
                     raise RuntimeError("zu viele nicht-endliche Verluste")
                 continue
-            loss.backward()
+            scaler.scale(loss).backward()
+            scaler.unscale_(opt)
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-            opt.step()
+            scaler.step(opt)
+            scaler.update()
             step += 1
             decay = a.ema if a.init else min(a.ema, (1 + step) / (10 + step))
             with torch.no_grad():

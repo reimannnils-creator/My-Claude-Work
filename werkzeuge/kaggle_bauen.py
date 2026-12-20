@@ -37,19 +37,15 @@ def run(cmd, log=None):
 run("nvidia-smi -L || true")
 run("df -h /kaggle/temp /kaggle/working 2>/dev/null | tail -2 || true")
 run(sys.executable + " -m pip install -q phonemizer espeakng-loader onnx onnxruntime soundfile faster-whisper onnxscript 2>&1 | tail -2")
-DS = glob.glob("/kaggle/input/**/start.pt", recursive=True)
-if DS:
-    # vorbereiteter privater Datensatz (Mel-Daten, Vocoder, Start-Checkpoint)
-    D = os.path.dirname(DS[0])
-    run("ls -la %s | head -20" % D)
-    tar = glob.glob(D + "/**/data.tar", recursive=True)
-    if tar:
-        run("tar -xf %s -C %s" % (tar[0], T))
-        DATA = T + "/data"
-    else:
-        DATA = os.path.dirname(glob.glob(D + "/**/meta.jsonl", recursive=True)[0])
-    VOC = glob.glob(D + "/**/vocos.bin", recursive=True)[0]
+DS = sorted(glob.glob("/kaggle/input/**/start.pt", recursive=True), key=lambda p: "sprachki-ckpt" not in p)
+META = glob.glob("/kaggle/input/**/meta.jsonl", recursive=True)
+if DS and META:
+    # vorbereitete private Datensätze (Mel-Daten, Vocoder, Start-Checkpoint; neuerer Stand in sprachki-ckpt)
+    run("ls -la /kaggle/input/* | head -30")
+    DATA = os.path.dirname(META[0])
+    VOC = glob.glob("/kaggle/input/**/vocos.bin", recursive=True)[0]
     INIT = " --init " + DS[0]
+    print("Start-Checkpoint:", DS[0], flush=True)
 else:
     run(sys.executable + " werkzeuge/daten_laden.py --ziel %s 2>&1 | grep -v MB" % T)
     run(sys.executable + " -m sprachki.prep --raw %s/raw --hui %s/hui/others_Clean.zip --en %s/en --en_cap 60 --out %s/data 2>&1 | tail -3" % (T, T, T, T))
