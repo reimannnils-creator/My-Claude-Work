@@ -18,7 +18,7 @@ from .text import N_SYMBOLS
 
 
 class Data(torch.utils.data.Dataset):
-    def __init__(self, root, max_frames=6400, emo_repeat=2, val=False, seed=0):
+    def __init__(self, root, max_frames=6400, emo_repeat=2, val=False, seed=0, max_dur=99.0):
         self.root = root
         info = json.load(open(os.path.join(root, "info.json")))
         self.speakers = info["speakers"]
@@ -30,6 +30,7 @@ class Data(torch.utils.data.Dataset):
         rng = random.Random(1234)
         rng.shuffle(meta)
         self.val_items, self.items = meta[:96], meta[96:]
+        self.items = [m for m in self.items if m["dur"] <= max_dur or m["emo"] != 0]
         if val:
             self.items = self.val_items
         self.neutral = {}
@@ -123,6 +124,9 @@ def main():
     ap.add_argument("--ema", type=float, default=0.999)
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--bf16", type=int, default=-1, help="bfloat16 auf der CPU: 1 an, 0 aus, -1 automatisch (nur bei AMX/AVX512-BF16)")
+    ap.add_argument("--schnell", type=int, default=0, help="1 = kleineres Modell (ca. 9 Mio. Parameter) für kurze Trainingszeit")
+    ap.add_argument("--crop", type=int, default=256, help="Decoder-Ausschnitt in Rahmen")
+    ap.add_argument("--max_dur", type=float, default=10.0, help="längere Sätze im Training auslassen")
     ap.add_argument("--device", default="auto", help="auto, cpu oder cuda")
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--init", default="", help="Start-Checkpoint (z. B. für Feinabstimmung)")
@@ -141,9 +145,13 @@ def main():
     print("Gerät:", dev, "| bf16:", a.bf16, flush=True)
     torch.manual_seed(0)
     os.makedirs(a.out, exist_ok=True)
-    ds = Data(a.data, a.max_frames)
+    ds = Data(a.data, a.max_frames, max_dur=a.max_dur)
     vds = Data(a.data, a.max_frames, val=True)
     cfg = Config(n_sym=N_SYMBOLS, mel_mean=ds.stats["mel_mean"], mel_std=ds.stats["mel_std"])
+    if a.schnell:
+        cfg.enc_layers, cfg.enc_ffn, cfg.dec_stages = 4, 512, 3
+    if os.path.exists(os.path.join(a.out, "last.pt")):
+        cfg = Config(**torch.load(os.path.join(a.out, "last.pt"), map_location="cpu")["cfg"])
     model = SprachKI(cfg).to(dev)
     ema = copy.deepcopy(model).eval()
     for p in ema.parameters():
@@ -197,7 +205,7 @@ def main():
             for g in opt.param_groups:
                 g["lr"] = lr_at(step, a.steps, a.lr)
             with torch.autocast("cpu", dtype=torch.bfloat16, enabled=bool(a.bf16)):
-                d, p, f, _ = model.loss(*batch)
+                d, p, f, _ = model.loss(*batch, crop=a.crop)
             loss = d + p + f
             opt.zero_grad(set_to_none=True)
             if not torch.isfinite(loss):
