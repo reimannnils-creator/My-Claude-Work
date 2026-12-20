@@ -80,19 +80,19 @@ function ideasShow(cfg) {
   };
   const intro = t => {
     const u = t, k = ease.outBack(prog(u, 0, .4));
-    ctx.fillStyle = '#bfe6ff'; ctx.fillRect(0, 0, W, H); IK.px(0, 1300, W, 700, '#7ed957'); IK.px(0, 1300, W, 30, '#5bbf3a');
+    if (cfg.introBg) cfg.introBg(t); else { ctx.fillStyle = '#bfe6ff'; ctx.fillRect(0, 0, W, H); IK.px(0, 1300, W, 700, '#7ed957'); IK.px(0, 1300, W, 30, '#5bbf3a'); }
     ctx.save(); ctx.translate(540, 400); ctx.scale(k, k);
     cfg.title.forEach((l, i) => mcText(l[0], 0, -140 + i * 150, { k: l[1], color: l[2], outline: true }));
     ctx.restore();
-    IK.shadow(540); IK.stick({ pose: { armF: [150 + Math.sin(t * 9) * 25, 20], armB: [-30, 20] }, face: { eyes: 'happy', mouth: 'big' }, y: 1254 - Math.abs(Math.sin(t * 5)) * 20 });
+    if (cfg.introAfter) cfg.introAfter(t); if (!cfg.introBg) IK.shadow(540); IK.stick(Object.assign({ pose: { armF: [150 + Math.sin(t * 9) * 25, 20], armB: [-30, 20] }, face: { eyes: 'happy', mouth: 'big' }, y: 1254 - Math.abs(Math.sin(t * 5)) * 20 }, cfg.introHero || {}));
   };
   const outro = (t, u) => {
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
+    if (cfg.outroBg) cfg.outroBg(t); else { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
     const k = ease.outBack(prog(u, 0, .35));
     ctx.save(); ctx.translate(540, 480); ctx.scale(k, k);
     cfg.outroLines.forEach((l, i) => mcText(l[0], 0, -120 + i * 140, { k: l[1], color: l[2], outline: true }));
     ctx.restore();
-    IK.shadow(540); IK.stick({ pose: { armF: [60, 90], armB: [-20, 20] }, face: { eyes: 'wide', mouth: 'o' }, y: 1254 });
+    if (!cfg.outroBg) IK.shadow(540); IK.stick(Object.assign({ pose: { armF: [60, 90], armB: [-20, 20] }, face: { eyes: 'wide', mouth: 'o' }, y: 1254 }, cfg.outroHero || {}));
     IK.bubble(540, 770, '?', 10, prog(u, 1.0, 1.3));
     followButton(t, TO + 1.2, 1500, cfg.followLabel || 'FOLLOW + COMMENT!');
   };
@@ -103,8 +103,7 @@ function ideasShow(cfg) {
     else {
       let i = 0; for (let k = 0; k < T.length; k++) if (t >= T[k]) i = k;
       const u = t - T[i], idea = cfg.ideas[i];
-      ctx.fillStyle = idea.bg || '#ffffff'; ctx.fillRect(0, 0, W, H);
-      if (idea.floor !== false) IK.px(0, 1352, W, 600, idea.floorCol || '#f1f1f1');
+      if (!idea.bg3d) { ctx.fillStyle = idea.bg || '#ffffff'; ctx.fillRect(0, 0, W, H); if (idea.floor !== false) IK.px(0, 1352, W, 600, idea.floorCol || '#f1f1f1'); }
       idea.gag(u, t, IK);
       card(u, i, idea);
     }
