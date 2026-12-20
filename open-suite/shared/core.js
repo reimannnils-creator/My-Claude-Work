@@ -153,56 +153,10 @@ export async function unzip(buf) {
 export const xml = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---------- UI-Helfer ----------
-const PIXCHECK = '<svg viewBox="0 0 11 11" shape-rendering="crispEdges"><g fill="#8e9199"><rect x="1" y="5" width="1" height="1"/><rect x="1" y="6" width="1" height="1"/><rect x="2" y="6" width="1" height="1"/><rect x="2" y="7" width="1" height="1"/><rect x="3" y="7" width="1" height="1"/><rect x="3" y="8" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/><rect x="5" y="7" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/></g><g fill="var(--accent)"><rect x="4" y="9" width="1" height="1"/><rect x="5" y="8" width="1" height="1"/><rect x="6" y="7" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/><rect x="7" y="5" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="9" y="3" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="10" y="2" width="1" height="1"/></g></svg>';
-// Element „Toast 1“: eckige Karte, Pixel-Haken, Meta-Zeile, Pixelleiste, die abläuft; pausiert beim Darüberfahren
-export function toast(msg, ms = 3200) {
-  let box = $('.os-toasts'); if (!box) { box = document.createElement('div'); box.className = 'os-toasts'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
-  const el = document.createElement('div'); el.className = 'os-t2'; el.setAttribute('role', 'status');
-  el.innerHTML = `<span class="ti">${PIXCHECK}</span><div><div class="tm"></div><div class="tmeta">Hinweis<i></i>Gerade eben</div></div><button class="tx" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div class="tbar" style="--d:${ms}ms"></div>`;
-  el.querySelector('.tm').textContent = msg;
-  const close = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 320); };
-  el.querySelector('.tx').onclick = close; el.querySelector('.tbar').addEventListener('animationend', close);
-  box.appendChild(el); while (box.children.length > 4) box.firstChild.remove();
-}
-// Element „Loading State 3“: Pixelkugel mit Prozentanzeige; bei 100 % zerstreut sich die Kugel, der Text erscheint buchstabenweise
-export function loader(label = 'Lädt', doneText = 'ist bereit') {
-  const ov = document.createElement('div'); ov.className = 'os-load'; ov.setAttribute('role', 'progressbar'); ov.setAttribute('aria-label', label);
-  ov.innerHTML = `<div class="lcard"><canvas class="orb" aria-hidden="true"></canvas><div class="lfoot"><p class="pct" aria-hidden="true"><span>0</span>%</p><p class="lt">${esc(label)}</p></div><p class="ldone" hidden></p></div>`;
-  document.body.appendChild(ov);
-  const cv = $('.orb', ov), ctx = cv.getContext('2d'), numEl = $('.pct span', ov), doneEl = $('.ldone', ov), card = $('.lcard', ov);
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const N = 11, ORB = .92, acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#9fd630';
-  const PAL = ['#cfd3d8', '#8e9199', '#5d6069', acc, '#e4e6e9', '#6b6e75', '#a8acb3', '#3f4147'];
-  const col = (ix, iy) => { const h = Math.sin(ix * 127.1 + iy * 311.7) * 43758.5453; return PAL[Math.floor((h - Math.floor(h)) * PAL.length)]; };
-  const O = [{ r: .62, s: 2.2, p: 0, w: .42 }, { r: .4, s: -1.7, p: 2.1, w: .36 }, { r: .8, s: 1.15, p: 4, w: .34 }];
-  let size = 0, dpr = 1, t = 0, scatter = 0, done = false, raf = 0, shown = -1, target = 0, closed = false, quick = false;
-  const fit = () => { size = cv.clientWidth || 260; dpr = Math.min(devicePixelRatio || 1, 3); cv.width = cv.height = Math.round(size * dpr); ctx.setTransform(cv.width / size, 0, 0, cv.width / size, 0, 0); };
-  const show = p => { const v = Math.round(Math.min(100, Math.max(0, p))); if (v === shown) return; shown = v; numEl.textContent = v; ov.setAttribute('aria-valuenow', v); if (v >= 100 && !done) { done = true; doneEl.hidden = false; card.dataset.st = 'done'; } };
-  const draw = () => {
-    const half = (N - 1) / 2, sp = size * .74 / (N - 1), cell = sp * ORB, c0 = size / 2; ctx.clearRect(0, 0, size, size);
-    const e = 1 - Math.pow(1 - scatter, 3), fade = 1 - scatter * scatter; if (fade <= 0) return;
-    for (let iy = 0; iy < N; iy++) for (let ix = 0; ix < N; ix++) {
-      const nx = (ix - half) / half, ny = (iy - half) / half, d = Math.hypot(nx, ny); if (d > 1.12) continue;
-      let heat = 0; for (const o of O) { const a = t * o.s * 1.4 + o.p, dx = nx - Math.cos(a) * o.r, dy = ny - Math.sin(a) * o.r; heat += Math.exp(-(dx * dx + dy * dy) / (o.w * o.w)); }
-      const v = Math.min(1, .26 + .8 * Math.min(1, heat)) * (.35 + .65 * Math.exp(-d * d * 1.7)), on = Math.max(0, Math.min(1, (v - .5) / .04)); if (on <= 0) continue;
-      let push = 1, side = cell; if (e > 0) { push = 1 + e * 1.4 * (1 + .4 * Math.sin(ix * 12.9898 + iy * 78.233)); side *= fade; }
-      ctx.globalAlpha = on * fade; ctx.fillStyle = col(ix, iy); const x = c0 + (ix - half) * cell * push - side / 2, y = c0 + (iy - half) * cell * push - side / 2; ctx.fillRect(Math.round(x * dpr) / dpr, Math.round(y * dpr) / dpr, side, side);
-    }
-    ctx.globalAlpha = 1;
-  };
-  fit(); const ro = new ResizeObserver(() => { fit(); draw(); }); ro.observe(cv);
-  let last = performance.now(), shownF = 0;
-  const frame = now => { if (closed) return; const dt = Math.min((now - last) / 1000, .05); last = now; t += dt; shownF += (target - shownF) * Math.min(1, dt * 5); show(done ? 100 : shownF >= 99.4 && target >= 100 ? 100 : shownF);
-    if (!reduce) { scatter = Math.max(0, Math.min(1, done ? scatter + dt / (quick ? .35 : 1.2) : scatter - dt / .4)); draw(); } raf = requestAnimationFrame(frame); };
-  raf = requestAnimationFrame(frame);
-  return {
-    set(p) { target = p; },
-    async finish(name, fast) {
-      quick = !!fast; target = 100; await new Promise(r => { const iv = setInterval(() => { if (done) { clearInterval(iv); r(); } }, 40); setTimeout(() => { clearInterval(iv); show(100); r(); }, fast ? 900 : 1800); });
-      const txt = `${name || ''} ${doneText}`.trim(); doneEl.textContent = ''; [...txt].forEach((chr, i) => { const sp = document.createElement('span'); sp.className = 'lch'; sp.textContent = chr === ' ' ? '\u00a0' : chr; sp.style.animationDelay = (.15 + i * .03).toFixed(3) + 's'; doneEl.appendChild(sp); });
-      await new Promise(r => setTimeout(r, reduce ? 200 : fast ? 450 : 900)); ov.classList.add('out'); await new Promise(r => setTimeout(r, 380)); closed = true; cancelAnimationFrame(raf); ro.disconnect(); ov.remove();
-    },
-  };
+let tt;
+export function toast(msg) {
+  let t = $('.os-toast'); if (!t) { t = document.createElement('div'); t.className = 'os-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600);
 }
 export function dialog({ title, body = '', actions = [{ label: 'OK', value: true, pri: true }] }) {
   return new Promise(res => {
@@ -268,11 +222,9 @@ export function createApp(cfg) {
       <div class="os-grp"><button class="os-btn icon" id="b-undo" title="Rückgängig (${isMac ? '⌘Z' : 'Strg+Z'})" aria-label="Rückgängig">${ic('undo')}</button>
       <button class="os-btn icon" id="b-redo" title="Wiederholen (${isMac ? '⌘⇧Z' : 'Strg+Y'})" aria-label="Wiederholen">${ic('redo')}</button>
       <button class="os-btn icon" id="b-hist" title="Verlauf" aria-label="Verlauf">${ic('layers')}</button></div>
-      <div class="os-grp ddm3" id="ddm3"><div class="d3bar"><div class="d3reveal"><ul class="d3menu" role="menu" aria-orientation="horizontal" aria-label="Datei und Darstellung">
-        <li role="none"><button class="os-btn d3i" id="b-file" role="menuitem" tabindex="-1" style="--c:#cfd3d8;--tint:#2d2f33" title="Öffnen, Neu, Lokal speichern" aria-label="Datei"><span class="d3ico">${ic('open')}</span><span class="d3l">Datei</span></button></li>
-        <li role="none"><button class="os-btn d3i" id="b-import" role="menuitem" tabindex="-1" style="--c:var(--accent);--tint:color-mix(in srgb,var(--accent) 22%,#1c1c1f)" title="Importieren" aria-label="Importieren"><span class="d3ico">${ic('up')}</span><span class="d3l">Importieren</span></button></li>
-        <li role="none"><button class="os-btn d3i" id="b-view" role="menuitem" tabindex="-1" style="--c:#e0b85a;--tint:#2d2819" title="Darstellung" aria-label="Darstellung"><span class="d3ico">${ic('sun')}</span><span class="d3l">Darstellung</span></button></li>
-      </ul></div><button class="d3trig" type="button" id="b-more" aria-haspopup="menu" aria-expanded="false" aria-label="Datei, Import, Darstellung"><span class="d3g d3g1"><svg viewBox="0 0 24 24"><path d="M4.2 6.6c4.8-.5 10.4-.6 15.6-.1"/><path d="M4.6 12.2c3.9-.4 8.7-.3 12.4.1"/><path d="M4 17.6c5.2-.4 10.8-.3 16 .2"/></svg></span><span class="d3g d3g2"><svg viewBox="0 0 24 24"><path d="M5.5 5.8c4.2 3.9 8.6 8.3 12.9 12.6"/><path d="M18.6 5.4c-4.3 4.5-8.6 8.8-13 13.1"/></svg></span></button></div></div>
+      <div class="os-grp"><button class="os-btn" id="b-file" title="Öffnen, Neu, Lokal speichern" aria-label="Datei">${ic('open', 'Datei')}</button>
+      <button class="os-btn" id="b-import" title="Importieren" aria-label="Importieren">${ic('up', 'Importieren')}</button>
+      <button class="os-btn icon" id="b-view" title="Darstellung" aria-label="Darstellung">${ic('sun')}</button></div>
       <button class="os-btn pri" id="b-export">${ic('down', 'Exportieren')}</button>
     </header>
     <div id="work"></div>`;
@@ -358,12 +310,9 @@ export function createApp(cfg) {
   }
   async function doExport(ex) {
     if (!state.rec) return toast('Kein Dokument geöffnet');
-    await save(); let LD = null;
-    try {
-      const out = await ex.run(cfg.get(), nameEl.value || 'Unbenannt'); if (out == null) return;
-      LD = loader('Exportiert'); LD.set(60);
-      await download(`${base(nameEl.value)}.${ex.ext}`, out, ex.mime); await LD.finish(base(nameEl.value) + '.' + ex.ext, true); toast(`Exportiert: ${base(nameEl.value)}.${ex.ext}`);
-    } catch (e) { console.error(e); LD?.finish('Export abgebrochen:', true).catch(() => {}); dialog({ title: 'Export fehlgeschlagen', body: `<p>${esc(e.message || e)}</p>` }); }
+    await save();
+    try { const out = await ex.run(cfg.get(), nameEl.value || 'Unbenannt'); if (out == null) return; await download(`${base(nameEl.value)}.${ex.ext}`, out, ex.mime); toast(`Exportiert: ${base(nameEl.value)}.${ex.ext}`); }
+    catch (e) { console.error(e); dialog({ title: 'Export fehlgeschlagen', body: `<p>${esc(e.message || e)}</p>` }); }
   }
   async function undo() { const s = hist.undo(snap()); if (s) { await restore(s); state.before = snap(); markDirty(); } }
   async function redo() { const s = hist.redo(snap()); if (s) { await restore(s); state.before = snap(); markDirty(); } }
@@ -407,11 +356,6 @@ export function createApp(cfg) {
     items.reverse().forEach((it, k) => { const b = document.createElement('button'); b.innerHTML = `<span>${esc(it.label)}</span><small class="mute">${k === 0 ? 'zuletzt' : `−${k + 1}`}</small>`; b.onclick = () => { for (let n = 0; n <= k; n++) undo(); $('.os-dlg')?.remove(); toast(`${k + 1} Schritt(e) zurück`); }; body.appendChild(b); });
     return p;
   };
-  { const dd = $('#ddm3'), tr = $('#b-more'); const setOpen = o => { dd.toggleAttribute('data-open', o); tr.setAttribute('aria-expanded', String(o)); };
-    tr.onclick = () => setOpen(!dd.hasAttribute('data-open'));
-    document.addEventListener('pointerdown', e => { if (dd.hasAttribute('data-open') && !dd.contains(e.target) && !e.target.closest('.os-pop')) setOpen(false); });
-    dd.addEventListener('click', e => { const b = e.target.closest('.d3i'); if (!b) return; const r = b.getBoundingClientRect(), sp = document.createElement('span'); sp.className = 'd3splash'; const x = e.detail ? e.clientX - r.left : r.width / 2, y = e.detail ? e.clientY - r.top : r.height / 2, d = 2 * Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y)); sp.style.cssText = `left:${x}px;top:${y}px;width:${d}px;height:${d}px`; sp.addEventListener('animationend', () => sp.remove()); b.appendChild(sp); });
-    addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); }); }
   nameEl.addEventListener('input', () => state.rec && markDirty());
   document.addEventListener('keydown', e => {
     const inField = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable;
@@ -429,15 +373,12 @@ export function createApp(cfg) {
   addEventListener('drop', e => { const f = e.dataTransfer?.files?.[0]; if (f && !e.defaultPrevented) { e.preventDefault(); importFile(f); } });
   addEventListener('beforeunload', () => { if (state.dirty) save(); });
   (async () => {
-    const L = loader('Lädt'); L.set(35); const t0 = performance.now();
     let last = null; try { last = localStorage.getItem(KEY); } catch {}
-    const endLoad = async () => { L.set(90); const wait = Math.max(0, 900 - (performance.now() - t0)); await new Promise(r => setTimeout(r, wait)); await L.finish(cfg.name); };
-    const fin = p => Promise.resolve(p).then(endLoad, endLoad);
+    const fin = p => Promise.resolve(p);
     const hash = location.hash.slice(1);
     if (hash === 'beispiel' || hash === 'sample') return fin(newDoc(true));
     if (hash === 'neu' || hash === 'new') return fin(newDoc(false));
     const r = last && await store.get(cfg.id, last);
-    L.set(70);
     if (r && hash !== 'start') await open(r); else await welcome();
     return fin();
   })();

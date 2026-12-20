@@ -246,3 +246,12 @@ Builds (20.12.2026, neu):
 | OpenHarness-1.0.0-macos-arm64.zip | 166 MB | 56abc34f… |
 | OpenHarness-1.0.0-macos-x64.zip | 171 MB | db14668e… |
 | OpenHarness-1.0.0-windows-x64.zip | 231 MB | 0b0deb91… |
+
+## Runde 3d · Elemente in allen Apps, Hintergrund 1:1 (20.12.2026)
+- **Hintergrund OpenHarness:** `shared/brand/openharness-background.svg` ist jetzt das Hintergrundbild aus dem Element „Chat inbox 1“, Byte für Byte aus der Datei entnommen (nur URL-Kodierung aufgelöst), mit Position und Größe wie im Element (`cover`, unten mittig). Der frühere Bänder-Entwurf liegt als `openharness-background-baender.svg` daneben.
+- **Alle zwölf Apps** nutzen jetzt die mitgelieferten Elemente:
+  - **Toast 1:** eckige Karte, Pixel-Haken, Pixelleiste, pausiert beim Darüberfahren.
+  - **Loading State 3:** Pixelkugel mit Prozentanzeige beim Start. Beim Export erscheint sie nach dem Erstellen der Datei kurz mit dem Dateinamen.
+  - **Dropdown Menu 3:** Datei, Importieren und Darstellung klappen als beschriftete Leiste auf.
+  - **Startseite:** nutzt dasselbe Hintergrundbild.
+- Alle Export-Tests laufen durch, bis auf den echten Videoexport in OpenVids, der im Test wie bisher ausgenommen ist.
