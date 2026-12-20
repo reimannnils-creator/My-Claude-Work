@@ -6,8 +6,9 @@ Liest das 5-Stunden-Limit und das Wochen-Limit des Kontos aus und zeigt, wann di
 
 | Tag | Fenster |
 |---|---|
-| Samstag, Sonntag | 07:00–20:30 |
-| Ferien, Feiertag, schulfreier Tag | 07:00–20:30 |
+| Samstag, Sonntag | 13:00–20:00 |
+| Weihnachtsferien | 13:00–20:00 |
+| Andere Ferien, Feiertag, schulfreier Tag | 07:00–20:30 |
 | Schultag Mo, Di, Do, Fr | 07:00–08:00 und 14:00–20:00 |
 | Schultag Mi | 07:00–08:00 und 12:00–20:00 |
 

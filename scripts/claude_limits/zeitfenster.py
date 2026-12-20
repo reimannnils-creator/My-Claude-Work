@@ -1,7 +1,8 @@
 """Zeitfenster-Logik: wann soll das Claude-Limit abgefragt werden?
 
 Regeln (Uhrzeit in Hamburg = Europe/Berlin):
-- Wochenende, Feiertag, Ferien oder schulfreier Tag: 07:00 bis 20:30 Uhr.
+- Wochenende und Weihnachtsferien: 13:00 bis 20:00 Uhr.
+- Sonstiger Feiertag, sonstige Ferien oder schulfreier Tag: 07:00 bis 20:30 Uhr.
 - Schultag (Mo, Di, Do, Fr): 07:00 bis 08:00 Uhr und 14:00 bis 20:00 Uhr.
 - Schultag Mittwoch: 07:00 bis 08:00 Uhr und 12:00 bis 20:00 Uhr.
 - Abfrage nur auf dem 5-Minuten-Raster (xx:00, xx:05, ...). Die Endzeit ist inklusive.
@@ -22,6 +23,7 @@ RASTER_MINUTEN = 5
 Fenster = tuple[tuple[int, int], tuple[int, int]]  # ((h, m), (h, m))
 
 FREI_FENSTER: list[Fenster] = [((7, 0), (20, 30))]
+WOCHENENDE_WEIHNACHT_FENSTER: list[Fenster] = [((13, 0), (20, 0))]
 SCHULTAG_FENSTER: list[Fenster] = [((7, 0), (8, 0)), ((14, 0), (20, 0))]
 MITTWOCH_FENSTER: list[Fenster] = [((7, 0), (8, 0)), ((12, 0), (20, 0))]
 
@@ -86,7 +88,10 @@ class Tagesplan:
 
 def tagesplan(tag: date, kalender: Kalender) -> Tagesplan:
     if tag.weekday() >= 5:
-        return Tagesplan("frei", "Wochenende", FREI_FENSTER)
+        return Tagesplan("frei", "Wochenende", WOCHENENDE_WEIHNACHT_FENSTER)
+    for von, bis, name in kalender.ferien:
+        if von <= tag <= bis and "Weihnachtsferien" in name:
+            return Tagesplan("frei", name, WOCHENENDE_WEIHNACHT_FENSTER)
     if tag in feiertage_hamburg(tag.year):
         return Tagesplan("frei", "Feiertag", FREI_FENSTER)
     if tag in kalender.schulfrei:

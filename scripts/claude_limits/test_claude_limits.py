@@ -36,16 +36,17 @@ class FeiertageTest(unittest.TestCase):
 
 
 class WochenendeTest(unittest.TestCase):
-    def test_samstag_von_07_bis_2030_ist_aktiv(self):
+    def test_samstag_von_13_bis_20_ist_aktiv(self):
         # 2026-12-19 ist ein Samstag
-        self.assertTrue(soll_abgefragt_werden(t("2026-12-19T07:00"), KAL)[0])
-        self.assertFalse(soll_abgefragt_werden(t("2026-12-19T12:33"), KAL)[0])  # nicht auf dem Raster
-        self.assertTrue(soll_abgefragt_werden(t("2026-12-19T12:30"), KAL)[0])
-        self.assertTrue(soll_abgefragt_werden(t("2026-12-19T20:30"), KAL)[0])
+        self.assertTrue(soll_abgefragt_werden(t("2026-12-19T13:00"), KAL)[0])
+        self.assertFalse(soll_abgefragt_werden(t("2026-12-19T13:03"), KAL)[0])  # nicht auf dem Raster
+        self.assertTrue(soll_abgefragt_werden(t("2026-12-19T16:30"), KAL)[0])
+        self.assertTrue(soll_abgefragt_werden(t("2026-12-19T20:00"), KAL)[0])
 
     def test_wochenende_grenzen(self):
-        self.assertFalse(soll_abgefragt_werden(t("2026-12-19T06:55"), KAL)[0])
-        self.assertFalse(soll_abgefragt_werden(t("2026-12-19T20:35"), KAL)[0])
+        self.assertFalse(soll_abgefragt_werden(t("2026-12-19T07:00"), KAL)[0])
+        self.assertFalse(soll_abgefragt_werden(t("2026-12-19T12:55"), KAL)[0])
+        self.assertFalse(soll_abgefragt_werden(t("2026-12-19T20:05"), KAL)[0])
         self.assertFalse(soll_abgefragt_werden(t("2026-12-20T21:00"), KAL)[0])  # Sonntag abends
 
     def test_nicht_auf_dem_raster(self):
@@ -95,12 +96,14 @@ class RasterTest(unittest.TestCase):
 
 class FerienTest(unittest.TestCase):
     def test_weihnachtsferien_machen_aus_dem_werktag_einen_freien_tag(self):
-        # 2026-12-22 ist ein Dienstag in den Weihnachtsferien
-        ja, grund = soll_abgefragt_werden(t("2026-12-22T09:00"), KAL)
+        # 2026-12-22 ist ein Dienstag in den Weihnachtsferien: 13:00–20:00 statt Schulfenster
+        ja, grund = soll_abgefragt_werden(t("2026-12-22T15:00"), KAL)
         self.assertTrue(ja)
         self.assertIn("Weihnachtsferien", grund)
-        self.assertTrue(soll_abgefragt_werden(t("2026-12-22T20:30"), KAL)[0])
-        self.assertFalse(soll_abgefragt_werden(t("2026-12-22T20:35"), KAL)[0])
+        self.assertFalse(soll_abgefragt_werden(t("2026-12-22T12:55"), KAL)[0])
+        self.assertTrue(soll_abgefragt_werden(t("2026-12-22T13:00"), KAL)[0])
+        self.assertTrue(soll_abgefragt_werden(t("2026-12-22T20:00"), KAL)[0])
+        self.assertFalse(soll_abgefragt_werden(t("2026-12-22T20:05"), KAL)[0])
 
     def test_erster_schultag_nach_den_ferien(self):
         # 2027-01-04 ist ein Montag, Ferien enden am 01.01.2027
