@@ -426,7 +426,8 @@ async function prepImage(f) {
   return { mime: 'image/jpeg', data, w, h: hh };
 }
 function drawAtts() {
-  $('#atts').innerHTML = S.atts.map((a, i) => `<div class="att">${a.data ? `<img alt="" src="data:${a.mime};base64,${a.data}">` : I.file}<span>${esc(a.name)}</span><button type="button" data-rm="${i}" aria-label="${esc(a.name)} entfernen">${I.x}</button></div>`).join('');
+  const X = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
+  $('#atts').innerHTML = S.atts.map((a, i) => `<span class="acb-file">${a.data ? `<img alt="" src="data:${a.mime};base64,${a.data}">` : ''}${esc(a.name)}<button type="button" data-rm="${i}" aria-label="${esc(a.name)} entfernen">${X}</button></span>`).join('');
   updateSend();
 }
 $('#atts').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { S.atts.splice(+b.dataset.rm, 1); drawAtts(); input.focus(); } });

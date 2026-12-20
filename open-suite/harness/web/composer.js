@@ -1,99 +1,91 @@
-// Eingabeleiste (eckig), Rahmen-Shader, getippter Platzhalter, Pixelstaub beim Löschen, Startanimation und Statuszeile.
-// Grundlage: das mitgelieferte Element „Chat inbox 1“, auf Schwarz/Silber mit Limette als Lichtkante umgefärbt.
+// Eingabe-Element „Chat inbox 1“: Rahmen-Shader, Pixelstaub beim Löschen, getippter Platzhalter, Zustand „hat Text“.
+// Logik unverändert aus dem Element übernommen; Farben auf OpenHarness-Silber umgestellt, Senden läuft über das Formular.
 const $ = s => document.querySelector(s);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function boot() {
-  const card = $('#ccard'), ta = $('#input'), wrap = $('.cwrap'), canvas = $('#cborder'), body = document.body;
-  if (!card || !ta) return;
-
-  // ---------- Rahmen-Shader (silbrig, Limette nur als schmale Lichtkante) ----------
-  (function shader() {
-    const gl = canvas.getContext('webgl'); if (!gl) return;
-    const fit = () => { const d = Math.min(devicePixelRatio || 1, 2); canvas.width = wrap.offsetWidth * d; canvas.height = wrap.offsetHeight * d; };
-    fit(); new ResizeObserver(fit).observe(wrap);
-    const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
-    const fs = `precision mediump float;uniform float u_t;uniform vec2 u_r;uniform float u_f;
-float h(vec2 p){p=fract(p*vec2(234.34,435.345));p+=dot(p,p+34.23);return fract(p.x*p.y);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-void main(){vec2 uv=gl_FragCoord.xy/u_r;float t=u_t*.40;
-float m=n(uv*3.+vec2(t*.6,t*.2))*.30+n(uv*7.-vec2(t*.4,t*.5))*.30+n(uv*14.+vec2(t*.2,t*.7))*.20+n(uv*2.-vec2(t*.1,t*.15))*.10;
-float diag=uv.x+uv.y;float sw=sin(diag*4.71-t*2.0)*.5+.5;m=mix(m,sw,.55);
-float sp=pow(max(0.,sw),10.)*.85;float hue=n(uv*2.+vec2(t*.2,t*.15));
-vec3 dk=mix(vec3(.05,.05,.055),vec3(.06,.065,.05),hue);
-vec3 st=mix(vec3(.38,.39,.41),vec3(.36,.41,.30),hue);
-vec3 sv=mix(vec3(.74,.75,.78),vec3(.78,.84,.62),hue);
-vec3 c=mix(dk,st,smoothstep(.22,.50,m));c=mix(c,sv,smoothstep(.46,.72,m));c=mix(c,vec3(1.),smoothstep(.66,.86,m)+sp);
-gl_FragColor=vec4(c,1.);}`;
-    const mk = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
-    const pr = gl.createProgram(); gl.attachShader(pr, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const ap = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
-    const uT = gl.getUniformLocation(pr, 'u_t'), uR = gl.getUniformLocation(pr, 'u_r'), uF = gl.getUniformLocation(pr, 'u_f');
-    let focus = 0, t0 = performance.now(), raf = 0;
-    const frame = ts => {
-      const target = document.activeElement === ta ? 1 : 0; focus += (target - focus) * .08;
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform1f(uT, reduce ? 3 : (ts - t0) / 1000); gl.uniform2f(uR, canvas.width, canvas.height); gl.uniform1f(uF, 1.);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      raf = reduce ? 0 : requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAnimationFrame(raf); else if (!reduce) raf = requestAnimationFrame(frame); });
-  })();
-
-  const comp = $('#composer'); const updText = () => comp.classList.toggle('acb-has-text', ta.value.trim() !== '' || !!document.querySelector('#atts .att')); ta.addEventListener('input', updText); new MutationObserver(updText).observe($('#atts'), { childList: true }); setInterval(updText, 300);
-  // ---------- Getippter Platzhalter ----------
-  const PHRASES = ['Woran arbeiten wir?', 'Frag etwas zu deinem Projekt …', 'Beschreibe, was sich ändern soll …', 'Lies hallo.js und erkläre mir die Datei'];
-  let pi = 0, pc = 0, erasing = false, ptimer = 0, focusedOnce = false;
-  const tick = () => {
-    if (document.activeElement === ta && focusedOnce || ta.value) { ta.placeholder = ''; return; }
-    const ph = PHRASES[pi];
-    if (!erasing) { pc++; ta.placeholder = ph.slice(0, pc); if (pc >= ph.length) { ptimer = setTimeout(() => { erasing = true; tick(); }, 2200); return; } ptimer = setTimeout(tick, 55); }
-    else { pc--; ta.placeholder = ph.slice(0, pc); if (pc <= 0) { erasing = false; pi = (pi + 1) % PHRASES.length; ptimer = setTimeout(tick, 500); return; } ptimer = setTimeout(tick, 28); }
-  };
-  ta.addEventListener('focus', () => { focusedOnce = true; clearTimeout(ptimer); ta.placeholder = ''; });
-  ta.addEventListener('blur', () => { if (!ta.value) { pc = 0; erasing = false; ptimer = setTimeout(tick, 600); } });
-  window.OH_startPlaceholder = () => { if (reduce) { ta.placeholder = PHRASES[0]; return; } clearTimeout(ptimer); pc = 0; erasing = false; ptimer = setTimeout(tick, 300); };
+  const root = $('#acbroot'), card = root.querySelector('[data-acb-card]'), ta = $('#input'), body = document.body, filesWrap = $('#atts');
+  if (!root || !ta) return;
 
   // ---------- Pixelstaub beim Löschen ----------
-  const vc = document.createElement('canvas'); vc.className = 'vapor'; vc.setAttribute('aria-hidden', 'true'); card.appendChild(vc);
-  const vx = vc.getContext('2d'); let parts = [], vraf = 0; const dpr = Math.min(devicePixelRatio || 1, 2);
-  const mirror = document.createElement('div'); mirror.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;white-space:pre-wrap;overflow-wrap:anywhere;top:0;left:0;box-sizing:border-box'; card.appendChild(mirror);
-  const sizeV = () => { const r = card.getBoundingClientRect(); vc.width = r.width * dpr; vc.height = r.height * dpr; vc.style.width = r.width + 'px'; vc.style.height = r.height + 'px'; };
-  sizeV(); new ResizeObserver(sizeV).observe(card);
-  function rectOf(before, through) {
-    const cs = getComputedStyle(ta), cr = card.getBoundingClientRect(), tr = ta.getBoundingClientRect();
-    mirror.style.font = cs.font; mirror.style.letterSpacing = cs.letterSpacing; mirror.style.lineHeight = cs.lineHeight;
-    mirror.style.width = ta.clientWidth + 'px'; mirror.style.padding = '0';
-    const at = txt => { mirror.textContent = txt; const m = document.createElement('span'); m.textContent = '\u200b'; mirror.appendChild(m); const r = m.getBoundingClientRect(), mr = mirror.getBoundingClientRect(); return { x: r.left - mr.left, y: r.top - mr.top, h: r.height }; };
-    const a = at(before), b = at(through);
-    return { x: tr.left - cr.left + a.x, w: Math.max(b.x - a.x, 3), y: tr.top - cr.top + a.y - ta.scrollTop, h: a.h };
+  const vaporFrame = root.querySelector('[data-acb-frame]'), vaporCanvas = document.createElement('canvas');
+  vaporCanvas.className = 'acb-vapor-canvas'; vaporCanvas.setAttribute('aria-hidden', 'true'); vaporFrame.appendChild(vaporCanvas);
+  const vaporCtx = vaporCanvas.getContext('2d'); let vaporParticles = [], vaporRaf = null; const vaporDpr = Math.min(window.devicePixelRatio || 1, 2);
+  function resizeVaporCanvas() { const r = vaporFrame.getBoundingClientRect(); vaporCanvas.width = Math.round(r.width * vaporDpr); vaporCanvas.height = Math.round(r.height * vaporDpr); vaporCanvas.style.width = r.width + 'px'; vaporCanvas.style.height = r.height + 'px'; }
+  resizeVaporCanvas(); addEventListener('resize', resizeVaporCanvas); new ResizeObserver(resizeVaporCanvas).observe(vaporFrame);
+  const vaporMirror = document.createElement('div');
+  (function () { const cs = getComputedStyle(ta); vaporMirror.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;white-space:pre-wrap;word-break:break-word;overflow:hidden;box-sizing:border-box;top:0;left:0;'; vaporMirror.style.font = cs.font; vaporMirror.style.lineHeight = cs.lineHeight; vaporMirror.style.letterSpacing = cs.letterSpacing; vaporMirror.style.padding = '14px 18px 0 24px'; card.appendChild(vaporMirror); })();
+  function getCharRect(textBefore, textThrough) {
+    const fr = vaporFrame.getBoundingClientRect(); vaporMirror.style.width = card.offsetWidth + 'px'; vaporMirror.textContent = textBefore;
+    const m1 = document.createElement('span'); m1.textContent = '\u200b'; vaporMirror.appendChild(m1); const r1 = m1.getBoundingClientRect();
+    vaporMirror.textContent = textThrough; const m2 = document.createElement('span'); m2.textContent = '\u200b'; vaporMirror.appendChild(m2); const r2 = m2.getBoundingClientRect();
+    return { leftX: r1.left - fr.left, rightX: r2.left - fr.left, centerY: r1.top - fr.top + r1.height / 2, lineH: r1.height };
   }
-  function spawn(ch, r) {
-    const cs = getComputedStyle(ta), o = document.createElement('canvas'); o.width = Math.ceil(r.w * dpr); o.height = Math.ceil(r.h * dpr);
-    const c = o.getContext('2d'); c.font = `${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize) * dpr}px ${cs.fontFamily}`; c.textBaseline = 'middle'; c.fillStyle = cs.color; c.fillText(ch, 0, o.height / 2);
-    const d = c.getImageData(0, 0, o.width, o.height).data, step = Math.ceil(dpr);
-    for (let y = 0; y < o.height; y += step) for (let x = 0; x < o.width; x += step) {
-      const i = (y * o.width + x) * 4; if (d[i + 3] < 20 || parts.length > 500) continue;
-      parts.push({ x: r.x + x / dpr, y: r.y + y / dpr, vx: (Math.random() - .5) * 2, vy: -(Math.random() * 1.6 + .3), a: d[i + 3] / 255 * .9, c: `${d[i]},${d[i + 1]},${d[i + 2]}` });
+  function spawnParticles(text, b) {
+    const cs = getComputedStyle(ta), fsPx = parseFloat(cs.fontSize), charW = Math.max(b.rightX - b.leftX, 2), charH = b.lineH;
+    const oc = document.createElement('canvas'); oc.width = Math.ceil(charW * vaporDpr); oc.height = Math.ceil(charH * vaporDpr);
+    const oct = oc.getContext('2d'); oct.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + (fsPx * vaporDpr) + 'px ' + cs.fontFamily; oct.textBaseline = 'middle'; oct.textAlign = 'left'; oct.fillStyle = cs.color || '#F4F4F6'; oct.fillText(text, 0, oc.height / 2);
+    const d = oct.getImageData(0, 0, oc.width, oc.height).data, step = Math.ceil(vaporDpr);
+    for (let py = 0; py < oc.height; py += step) for (let px = 0; px < oc.width; px += step) {
+      if (vaporParticles.length >= 600) break; const i = (py * oc.width + px) * 4; if (d[i + 3] < 15) continue;
+      vaporParticles.push({ x: b.leftX + px / vaporDpr, y: b.centerY - charH / 2 + py / vaporDpr, vx: (Math.random() - .5) * 2, vy: -(Math.random() * 1.8 + .3), op: (d[i + 3] / 255) * .85, r: d[i], g: d[i + 1], b: d[i + 2], sz: 1.5 });
     }
-    if (!vraf) vraf = requestAnimationFrame(vloop);
+    if (!vaporRaf) animateVapor();
   }
-  function vloop() {
-    vx.clearRect(0, 0, vc.width, vc.height); vx.save(); vx.scale(dpr, dpr); let live = false;
-    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.x += p.vx; p.y += p.vy; p.vy += .05; p.vx *= .95; p.a -= .03; if (p.a <= 0) { parts.splice(i, 1); continue; } live = true; vx.fillStyle = `rgba(${p.c},${p.a.toFixed(2)})`; vx.fillRect(p.x, p.y, 1.5, 1.5); }
-    vx.restore(); vraf = live ? requestAnimationFrame(vloop) : 0;
+  function animateVapor() {
+    vaporCtx.clearRect(0, 0, vaporCanvas.width, vaporCanvas.height); vaporCtx.save(); vaporCtx.scale(vaporDpr, vaporDpr); let live = false;
+    for (let i = vaporParticles.length - 1; i >= 0; i--) { const p = vaporParticles[i]; p.x += p.vx; p.y += p.vy; p.vy += .05; p.vx *= .95; p.op -= .03; if (p.op <= 0) { vaporParticles.splice(i, 1); continue; } live = true; vaporCtx.fillStyle = 'rgba(' + p.r + ',' + p.g + ',' + p.b + ',' + p.op.toFixed(3) + ')'; vaporCtx.fillRect(p.x, p.y, p.sz, p.sz); }
+    vaporCtx.restore(); vaporRaf = live ? requestAnimationFrame(animateVapor) : null;
   }
-  if (!reduce) ta.addEventListener('keydown', e => {
-    if (e.key !== 'Backspace' && e.key !== 'Delete') return;
-    const v = ta.value, s = ta.selectionStart, en = ta.selectionEnd; let before, del;
-    if (s !== en) { before = v.slice(0, s); del = v.slice(s, en); }
-    else if (e.key === 'Backspace' && s > 0) { del = v[s - 1]; before = v.slice(0, s - 1); }
-    else if (e.key === 'Delete' && s < v.length) { before = v.slice(0, s); del = v[s]; } else return;
-    if (!del || /^\s+$/.test(del) || del.length > 40) return;
-    spawn(del, rectOf(before, before + del));
+  ta.addEventListener('keydown', e => {
+    const key = e.key; if (key !== 'Backspace' && key !== 'Delete') return; const val = ta.value, sel = ta.selectionStart, selEnd = ta.selectionEnd; let before, deleted;
+    if (sel !== selEnd) { before = val.substring(0, sel); deleted = val.substring(sel, selEnd); }
+    else if (key === 'Backspace' && sel > 0) { deleted = val[sel - 1]; before = val.substring(0, sel - 1); }
+    else if (key === 'Delete' && sel < val.length) { before = val.substring(0, sel); deleted = val[sel]; } else return;
+    if (!deleted || /^\s+$/.test(deleted)) return;
+    spawnParticles(deleted, getCharRect(before, before + deleted));
   });
+
+  // ---------- Rahmen-Shader (Original, Farben: Silber mit Limetten-Schimmer) ----------
+  (function () {
+    const wrap = root.querySelector('.acb-input-wrap'); const bc = document.createElement('canvas'); bc.className = 'acb-border-canvas'; bc.setAttribute('aria-hidden', 'true'); wrap.insertBefore(bc, wrap.firstChild);
+    const gl = bc.getContext('webgl') || bc.getContext('experimental-webgl'); if (!gl) return;
+    function resizeBC() { const dpr = Math.min(window.devicePixelRatio || 1, 2); bc.width = wrap.offsetWidth * dpr; bc.height = wrap.offsetHeight * dpr; }
+    resizeBC(); addEventListener('resize', resizeBC); new ResizeObserver(resizeBC).observe(wrap);
+    const vs = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+    const fs = ['precision mediump float;', 'uniform float u_t;uniform vec2 u_r;',
+      'float h(vec2 p){p=fract(p*vec2(234.34,435.345));p+=dot(p,p+34.23);return fract(p.x*p.y);}',
+      'float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);', 'return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}',
+      'void main(){', 'vec2 uv=gl_FragCoord.xy/u_r;float t=u_t*.40;',
+      'float m=n(uv*3.+vec2(t*.6,t*.2))*.30+n(uv*7.-vec2(t*.4,t*.5))*.30', '       +n(uv*14.+vec2(t*.2,t*.7))*.20+n(uv*2.-vec2(t*.1,t*.15))*.10;',
+      'float diag=uv.x+uv.y;', 'float sw=sin(diag*4.71-t*2.0)*.5+.5;', 'm=mix(m,sw,.55);', 'float sp=pow(max(0.,sw),10.)*.85;', 'float hue=n(uv*2.+vec2(t*.2,t*.15));',
+      'vec3 dk=mix(vec3(.05,.05,.055),vec3(.06,.065,.05),hue);', 'vec3 st=mix(vec3(.38,.39,.41),vec3(.37,.41,.31),hue);', 'vec3 sv=mix(vec3(.74,.75,.78),vec3(.78,.83,.64),hue);', 'vec3 wh=vec3(1.,1.,1.);',
+      'vec3 c=mix(dk,st,smoothstep(.22,.50,m));', 'c=mix(c,sv,smoothstep(.46,.72,m));', 'c=mix(c,wh,smoothstep(.66,.86,m)+sp);', 'gl_FragColor=vec4(c,1.);}'].join('');
+    const mkS = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const prog = gl.createProgram(); gl.attachShader(prog, mkS(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, mkS(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog); gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const ap = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 0, 0);
+    const uT = gl.getUniformLocation(prog, 'u_t'), uR = gl.getUniformLocation(prog, 'u_r'); let t0 = null;
+    function draw(ts) { if (!t0) t0 = ts; const t = reduce ? 3 : (ts - t0) * .001; gl.viewport(0, 0, bc.width, bc.height); gl.uniform1f(uT, t); gl.uniform2f(uR, bc.width, bc.height); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); if (!reduce) requestAnimationFrame(draw); }
+    requestAnimationFrame(draw);
+  })();
+
+  // ---------- Höhe, „hat Text“, getippter Platzhalter ----------
+  const growTextarea = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 150) + 'px'; };
+  const updateSend = () => root.classList.toggle('acb-has-text', ta.value.trim() !== '' || !!filesWrap.querySelector('.acb-file'));
+  ta.addEventListener('input', () => { growTextarea(); updateSend(); });
+  new MutationObserver(updateSend).observe(filesWrap, { childList: true }); setInterval(updateSend, 250);
+  const PHRASES = ['Woran arbeiten wir?', 'Frag etwas zu deinem Projekt …', 'Beschreibe, was sich ändern soll …', 'Lies hallo.js und erkläre mir die Datei'];
+  let pi = 0, pc = 0, erasing = false, ptimer = 0, focused = false;
+  const PH_TYPE_MS = 65, PH_ERASE_MS = 35, PH_PAUSE_MS = 2000, PH_IDLE_MS = 600;
+  function phTick() {
+    if (focused || ta.value) return; const ph = PHRASES[pi];
+    if (!erasing) { pc++; ta.placeholder = ph.slice(0, pc); if (pc >= ph.length) { ptimer = setTimeout(() => { erasing = true; phTick(); }, PH_PAUSE_MS); return; } ptimer = setTimeout(phTick, PH_TYPE_MS); }
+    else { pc--; ta.placeholder = ph.slice(0, pc); if (pc <= 0) { erasing = false; pi = (pi + 1) % PHRASES.length; ptimer = setTimeout(phTick, PH_IDLE_MS); return; } ptimer = setTimeout(phTick, PH_ERASE_MS); }
+  }
+  ta.addEventListener('focus', () => { focused = true; clearTimeout(ptimer); ta.placeholder = ''; });
+  ta.addEventListener('blur', () => { focused = false; if (!ta.value) { pc = 0; erasing = false; ta.placeholder = ''; ptimer = setTimeout(phTick, 600); } });
+  window.OH_startPlaceholder = () => { if (reduce) { ta.placeholder = PHRASES[0]; return; } clearTimeout(ptimer); pc = 0; erasing = false; ptimer = setTimeout(phTick, 300); };
 
   // ---------- Startanimation ----------
   const mark = $('#hero-mark');

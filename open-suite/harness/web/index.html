@@ -8,7 +8,7 @@
 <meta name="description" content="OpenHarness – Agentenumgebung mit eigenen Schlüsseln, lokalen Modellen und OpenDive.">
 <link rel="icon" href="shared/brand/openharness-mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="app.css">
-<link rel="stylesheet" href="send.css">
+<link rel="stylesheet" href="acb.css">
 <script type="module" src="app.js"></script>
 <script type="module" src="composer.js"></script>
 <script type="module" src="local.js"></script>
@@ -18,7 +18,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <filter id="oh-lens" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".008 .012" numOctaves="1" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/></filter>
 </svg>
-<div class="bg" aria-hidden="true"><img src="shared/brand/openharness-background.svg" alt=""></div>
+<div class="bg" aria-hidden="true"><img src="shared/brand/openharness-background.svg" alt=""><div class="acb-glow"></div></div>
 
 <aside class="rail glass" aria-label="Navigation">
   <div class="brand"><img src="shared/brand/openharness-mark.svg" alt=""><span>OpenHarness</span><button class="ib" id="rail-toggle" title="Seitenleiste ein-/ausblenden (Strg+B)" aria-label="Seitenleiste umschalten"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button></div>
@@ -55,21 +55,36 @@
   </section>
 
   <form class="composer" id="composer" autocomplete="off">
-    <div class="atts" id="atts"></div>
-    <div class="cwrap">
-      <canvas class="cborder" id="cborder" aria-hidden="true"></canvas>
-      <div class="ccard" id="ccard">
-        <textarea id="input" rows="1" placeholder="" aria-label="Nachricht"></textarea>
-        <div class="cbar">
-          <button type="button" class="plus" id="attach" title="Anhängen, Befehle, Skills" aria-label="Anhängen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-          <button type="button" class="ctl" id="perm-chip" title="Freigabemodus wechseln (Umschalt+Tab)"></button>
-          <span class="sp"></span>
-          <span class="ctx" id="ctx-meter" title="Tokens dieses Chats"></span>
-          <div class="acb-glass-wrap"><button type="submit" class="acb-glass" id="send" title="Senden (Enter)" aria-label="Senden" data-acb-send><div class="acb-liquid" aria-hidden="true"><div class="acb-blob3"></div></div><span class="acb-glass-text"><svg class="i-send" viewBox="0 0 24 24"><line x1="12" y1="19.5" x2="12" y2="5"/><polyline points="5.5 11.5 12 5 18.5 11.5"/></svg><svg class="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10"/></svg></span></button><div class="acb-glass-shadow"></div></div>
+    <div class="acb-root" id="acbroot" data-acb>
+      <div class="acb-frame" data-acb-frame>
+        <div class="acb-composer">
+          <div class="acb-files" id="atts" data-acb-files></div>
+          <div class="acb-input-wrap">
+            <div class="acb-input-card" data-acb-card>
+              <textarea rows="1" placeholder="" aria-label="Nachricht" id="input" data-acb-textarea></textarea>
+              <div class="acb-input-row">
+                <div class="acb-input-tools">
+                  <button type="button" class="acb-plus-btn" id="attach" aria-label="Anhang hinzufügen" title="Anhänge" data-acb-clip>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  </button>
+                </div>
+                <div class="acb-glass-wrap">
+                  <button type="submit" class="acb-glass" id="send" aria-label="Senden" title="Senden (Enter)" data-acb-send>
+                    <div class="acb-liquid" aria-hidden="true"><div class="acb-blob3"></div></div>
+                    <span class="acb-glass-text">
+                      <svg class="i-send" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19.5" x2="12" y2="5"/><polyline points="5.5 11.5 12 5 18.5 11.5"/></svg>
+                      <svg class="i-stop" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10"/></svg>
+                    </span>
+                  </button>
+                  <div class="acb-glass-shadow"></div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-    <div class="cmeta"><button type="button" class="cm" id="model-chip2" tabindex="-1" hidden></button><span class="hint" id="cbar-hint"></span><span class="keys"><b>shift+tab</b> Modus <b>ctrl+p</b> Befehle <b>ctrl+m</b> Modell</span></div>
+    <div class="cmeta"><button type="button" class="ctl" id="perm-chip" title="Freigabemodus wechseln (Umschalt+Tab)"></button><span class="hint" id="cbar-hint"></span><span class="keys"><b>shift+tab</b> Modus <b>ctrl+p</b> Befehle <b>ctrl+m</b> Modell</span><span id="ctx-meter" hidden></span></div>
     <input type="file" id="file" multiple hidden>
   </form>
 
