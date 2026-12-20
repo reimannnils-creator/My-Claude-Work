@@ -289,3 +289,7 @@ Auf Rückmeldung („ohne Ladeanimation oder unpassende Elemente, nicht so ein k
 - **Größe technisch:** CSS-`zoom` auf der Wurzel; Einheiten `vw`/`vh` und die Schmal-Ansicht rechnen den Zoom mit (Klasse `narrow`). Bei sehr großen Werten wird die Oberfläche eng (bei 200 % passen nur ca. 680 CSS-Pixel Breite und 430 Höhe in das Fenster, die Startgrafik wird oben angeschnitten).
 - **Heller Modus** komplett nachgezogen (Hintergrundgrafik invertiert, Eingabekarte, Karten, Codeblöcke, Diffs, Menüs, Seitenleiste, Artefakt-Panel). Geprüft per Screenshot im Chat, leer und in den Einstellungen; nicht jede Ansicht (z. B. Befehlspalette, OpenDive, Lokale Modelle) einzeln.
 - **Suite:** Logo in der Kopfzeile von 24 auf 38 px, mehr Abstand zu Dateiname und Status (`shared/studio.css`).
+
+## Runde 6 · Logos je Modus, Begrüßung, Windows-Installer (20.12.2026)
+- Chat-Modus: Sechser-Logo (`openharness-logo-chat.png`, Weiß entfernt); Code-Modus: bisheriges Logo mit Eule-Animation. Begrüßungen je Modus ohne Namen („Was ist zu tun?“, „Lass uns loslegen.“ …).
+- **Windows-Installer** `OpenHarness-Setup-1.0.0-x64.exe` (NSIS, deutsch, pro Benutzer nach `%LOCALAPPDATA%\Programs\OpenHarness`, Verknüpfungen, Deinstallation, Nutzerdaten bleiben). Quelle `harness/installer/setup.nsi`, gebaut mit `makensis` unter Linux (electron-builder braucht dort Wine). Nicht signiert, auf Windows nicht gestartet.

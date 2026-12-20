@@ -14,7 +14,8 @@
     "test": "node --test tests/*.test.mjs",
     "dist:linux": "npm run prepare-web && electron-builder --linux AppImage tar.gz --x64 --publish never",
     "dist:win": "npm run prepare-web && electron-builder --win zip --x64 --publish never",
-    "dist:mac": "npm run prepare-web && electron-builder --mac zip --arm64 --x64 --publish never"
+    "dist:mac": "npm run prepare-web && electron-builder --mac zip --arm64 --x64 --publish never",
+    "dist:win-setup": "npm run prepare-web && electron-builder --win nsis --x64 --publish never"
   },
   "build": {
     "appId": "app.open.harness",
@@ -64,7 +65,17 @@
       "artifactName": "OpenHarness-${version}-macos-${arch}.${ext}"
     },
     "npmRebuild": false,
-    "publish": null
+    "publish": null,
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "OpenHarness",
+      "artifactName": "OpenHarness-Setup-${version}-${arch}.${ext}",
+      "language": "1031"
+    }
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
