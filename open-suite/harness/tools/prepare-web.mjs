@@ -10,7 +10,7 @@ const suite = path.resolve(here, '..', '..');
 const web = path.join(suite, 'harness', 'web');
 const cp = (a, b) => { fs.mkdirSync(path.dirname(b), { recursive: true }); fs.copyFileSync(a, b); };
 
-for (const f of ['md.js', 'chartsvg.js', 'brand/openharness-mark.svg', 'brand/openharness-icon.png', 'brand/openharness-logo.svg', 'brand/openharness-background.svg', 'brand/openharness-logo-rauschen.png', 'brand/openharness-logo-start.png', 'brand/openharness-eule.png', 'brand/openharness-logo-zu-eule.webm']) cp(path.join(suite, 'shared', f), path.join(web, 'shared', f));
+for (const f of ['md.js', 'chartsvg.js', 'brand/openharness-mark.svg', 'brand/openharness-icon.png', 'brand/openharness-logo.svg', 'brand/openharness-background.svg', 'brand/openharness-logo-rauschen.png', 'brand/openharness-logo-chat.png', 'brand/openharness-logo-start.png', 'brand/openharness-eule.png', 'brand/openharness-logo-zu-eule.webm']) cp(path.join(suite, 'shared', f), path.join(web, 'shared', f));
 
 cp(path.join(suite, 'harness', 'core', 'artifacts.mjs'), path.join(web, 'shared', 'artifacts.js'));
 

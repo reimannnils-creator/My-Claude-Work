@@ -616,3 +616,8 @@ html{min-height:100%}
 :root[data-theme=light] .acb-input-card textarea{caret-color:#111;color:#17181b}
 :root[data-theme=light] .acb-file{background:rgba(0,0,0,.06)}
 :root[data-theme=light] .acb-file button:hover{background:var(--acb-accent);color:#fff}
+
+/* ---- Logo je Modus: Chat = Sechser-Logo, Code = Logo mit Eule-Animation ---- */
+.mark.mark-chat{aspect-ratio:auto;width:112px;height:112px;object-fit:contain}
+body[data-work=code] .mark-chat,body:not([data-work=code]) #hero-mark{display:none}
+.brand img.brandlogo{height:26px}

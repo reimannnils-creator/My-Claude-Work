@@ -82,11 +82,8 @@ document.addEventListener('click', async e => {
 
 // ---------- Willkommen ----------
 const GREET = {
-  morgen: ['Guten Morgen', 'Morgen', 'Schönen guten Morgen', 'Frisch gestartet', 'Guten Start in den Tag', 'Ein ruhiger Morgen'],
-  tag: ['Guten Tag', 'Hallo', 'Schön, dass du da bist', 'Willkommen zurück', 'Servus', 'Moin', 'Da bist du ja', 'Gut, dich zu sehen'],
-  abend: ['Guten Abend', 'Schönen Abend', 'Schön, dass du noch vorbeischaust', 'Ruhiger Abend', 'Hallo, guten Abend', 'Feierabend in Sicht'],
-  nacht: ['Noch wach', 'Späte Stunde', 'Gute Nacht', 'Nachtschicht', 'Hallo, Nachteule'],
-  immer: ['Hallo', 'Hi', 'Grüß dich', 'Willkommen', 'Schön, dich zu sehen', 'Los geht’s', 'Bereit, wenn du es bist', 'Wie kann ich helfen'],
+  chat: ['Was ist zu tun?', 'Lass uns loslegen.', 'Womit fangen wir an?', 'Was steht an?', 'Woran arbeiten wir?', 'Was darf es sein?', 'Was beschäftigt dich?', 'Frag einfach los.', 'Was soll ich für dich klären?', 'Bereit, wenn du es bist.'],
+  code: ['Was ist zu tun?', 'Lass uns loslegen.', 'Was bauen wir?', 'Was soll passieren?', 'Welche Aufgabe ist dran?', 'Was ist kaputt?', 'Wo setzen wir an?', 'Auf ins Projekt.', 'Was kommt als Nächstes?', 'Zeig mir die Baustelle.'],
 };
 const GREET_SUB = {
   chat: ['Woran möchtest du heute arbeiten? Ich höre erst zu, schaue genau hin und sage dir ehrlich, was geht.', 'Frag, was dich beschäftigt. Ich schreibe Texte, suche im Netz, werte Dateien aus und rechne in Python.', 'Erzähl mir, was du vorhast. Ich kann Artefakte bauen, die du direkt weiterverwenden kannst.', 'Ein Gedanke, eine Datei, eine Frage: leg einfach los.', 'Lade etwas hoch oder beschreibe dein Problem. Ich sage dir offen, wenn ich etwas nicht weiß.', 'Gemeinsam sortieren wir das. Womit fangen wir an?'],
@@ -95,13 +92,11 @@ const GREET_SUB = {
 let greet = null;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 function welcome() {
-  const hr = new Date().getHours();
-  if (!greet) { const k = hr < 5 ? 'nacht' : hr < 11 ? 'morgen' : hr < 17 ? 'tag' : hr < 22 ? 'abend' : 'nacht'; greet = { t: Math.random() < .35 ? pick(GREET.immer) : pick(GREET[k]), s: Math.random(), s2: Math.random() }; }
-  const name = prefs.name ? `, <em>${esc(prefs.name)}</em>` : '';
-  $('#welcome').innerHTML = `${greet.t}${name}.`;
-  const proj = S.info?.settings?.root; const code = curMode() === 'code' && S.info?.features?.fs;
-  const subs = GREET_SUB[code ? 'code' : 'chat'];
-  $('#welcome-sub').textContent = code && proj ? `Wir sind in ${proj.split(/[\\/]/).pop()}. ${subs[Math.floor(greet.s * subs.length)]}` : subs[Math.floor(greet.s2 * subs.length)];
+  const code = curMode() === 'code' && S.info?.features?.fs; const k = code ? 'code' : 'chat';
+  greet ||= {}; if (!greet[k]) greet[k] = { t: pick(GREET[k]), s: Math.random(), s2: Math.random() };
+  const g = greet[k]; $('#welcome').textContent = g.t;
+  const proj = S.info?.settings?.root; const subs = GREET_SUB[k];
+  $('#welcome-sub').textContent = code && proj ? `Projekt: ${proj.split(/[\\/]/).pop()}. ${subs[Math.floor(g.s * subs.length)]}` : subs[Math.floor(g.s2 * subs.length)];
 }
 
 // ---------- Seitenleiste ----------
@@ -236,6 +231,7 @@ function updateChips() {
   $('#project-chip').hidden = !code;
   $$('#mode-seg button').forEach(b => { b.classList.toggle('on', b.dataset.m === (code ? 'code' : 'chat')); if (b.dataset.m === 'code') b.disabled = !fs; });
   document.body.dataset.work = code ? 'code' : 'chat';
+  const bl = $('.brandlogo'); if (bl) bl.src = code ? 'shared/brand/openharness-logo-rauschen.png' : 'shared/brand/openharness-logo-chat.png';
   if (code && st.root !== S._cmdRoot) { S._cmdRoot = st.root; loadCommands(); } else if (!code) S.commands = [];
   $('#perm-chip').innerHTML = `${I.shield}<span>${esc(MODES[st.permMode]?.[0] || 'Nachfragen')}</span>`;
   $('#perm-chip').hidden = !fs;
