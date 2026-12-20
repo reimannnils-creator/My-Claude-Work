@@ -7,6 +7,9 @@ import { chatStream, listModels, testKey, PROVIDERS, capsFor } from './providers
 import { buildSystemPrompt, PROMPT_VERSION } from './systemprompt.mjs';
 import { TOOL_DEFS, runTool, projectInfo, projectContext, discoverSkills } from './tools.mjs';
 import { McpHub } from './mcp.mjs';
+import { Memory } from './memory.mjs';
+import { chatToolDefs } from './chat-tools.mjs';
+import { TYPE_IDS } from './artifacts.mjs';
 
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-5);
 export const PERM_MODES = ['ask', 'edits', 'plan', 'full'];
@@ -36,13 +39,13 @@ export function validate(schema, input) {
 export class Harness {
   constructor({ dataDir, hostKind = 'server', extraTools = [], localBase, localCaps, mcp = true }) {
     this.localCaps = localCaps;
-    this.dataDir = dataDir; this.hostKind = hostKind; this.extraTools = extraTools;
+    this.dataDir = dataDir; this.hostKind = hostKind; this.extraTools = extraTools; this.memory = new Memory(path.join(dataDir, 'memory'));
     this.localBase = localBase || (() => this.settings.localBase || PROVIDERS.local.base);
     this.runs = new Map(); this.approvals = new Map();
     this.mcp = mcp ? new McpHub() : null;
     fss.mkdirSync(path.join(dataDir, 'sessions'), { recursive: true });
     try { this.settings = JSON.parse(fss.readFileSync(path.join(dataDir, 'settings.json'), 'utf8')); } catch { this.settings = {}; }
-    this.settings = { permMode: 'ask', network: false, effort: 'high', maxTokens: 32000, root: null, ...this.settings };
+    this.settings = { permMode: 'ask', network: true, memory: true, effort: 'high', maxTokens: 32000, root: null, ...this.settings };
     this._mcpRoot = undefined;
   }
   async saveSettings(patch = {}) {
@@ -99,28 +102,31 @@ export class Harness {
   }
 
   // ---------- Werkzeuge & Prompt ----------
-  async toolset(root) {
-    if (this.mcp && this._mcpRoot !== root) { await this.mcp.load(root); this._mcpRoot = root; }
-    let defs = root ? TOOL_DEFS.filter(t => t.name !== 'web_fetch' || this.settings.network) : [];
-    if (!root && this.settings.network) defs = TOOL_DEFS.filter(t => t.name === 'web_fetch');
-    const skills = await discoverSkills(root);
+  async toolset(root, workMode = root ? 'code' : 'chat') {
+    const code = workMode === 'code';
+    if (this.mcp && code && this._mcpRoot !== root) { await this.mcp.load(root); this._mcpRoot = root; }
+    const chat = chatToolDefs().filter(t => !t.available || t.available(this));
+    let defs = code ? [...(root ? TOOL_DEFS.filter(t => t.name !== 'web_fetch') : []), ...chat] : [...chat];
+    const skills = code ? await discoverSkills(root) : [];
     if (!skills.length) defs = defs.filter(t => t.name !== 'use_skill');
-    defs = [...defs, ...this.extraTools.filter(t => !t.available || t.available(this)), ...(this.mcp ? this.mcp.defs() : [])];
+    defs = [...defs, ...this.extraTools.filter(t => !t.available || t.available(this)), ...(this.mcp && code ? this.mcp.defs() : [])];
     return { defs, skills };
   }
-  async promptFor({ provider, model, root, mode = 'Chat', opendive }) {
-    const { defs, skills } = await this.toolset(root);
+  async promptFor({ provider, model, root, mode = 'Chat', opendive, workMode }) {
+    workMode = workMode || (root ? 'code' : 'chat');
+    const { defs, skills } = await this.toolset(root, workMode);
     const caps = (provider === 'local' && this.localCaps?.(model)) || capsFor(provider, model);
     const tools = caps.tools ? defs : [];
     const pm = this.settings.permMode;
     const project = await projectInfo(root);
-    const context = await projectContext(root);
+    const context = workMode === 'code' ? await projectContext(root) : [];
     if (skills.length) context.push({ file: 'Skills (Übersicht)', text: skills.map(s => `- ${s.name} (${s.dir}): ${s.description}`).join('\n') + '\nVolle Anleitung mit use_skill laden.' });
     const system = buildSystemPrompt({
       host: { server: 'OpenHarness Web (lokaler Server)', desktop: 'OpenHarness Desktop', artifact: 'OpenHarness Web (Artefakt)' }[this.hostKind] || this.hostKind,
       platform: `${os.platform()} ${os.arch()}`, model: { id: model, provider: PROVIDERS[provider]?.label || provider, route: provider === 'local' ? 'lokal auf diesem Gerät' : 'BYOK, Daten gehen an den Anbieter', caps },
       mode, project, tools: tools.map(t => ({ name: t.name, description: t.description, permission: decide(t.kind, pm) })),
-      permissions: { mode: pm, network: this.settings.network }, context, opendive,
+      permissions: { mode: pm, network: this.settings.network }, context, opendive, workMode,
+      artifactTypes: TYPE_IDS.join(', '), memory: this.settings.memory !== false ? await this.memory.index().catch(() => '') : '',
     });
     return { system, tools, skills, caps, project, context };
   }
@@ -142,7 +148,8 @@ export class Harness {
       out({ t: 'run_start', session: s.id, title: s.title });
       s.provider = req.provider; s.model = req.model;
       if (req.project !== undefined) s.project = req.project;
-      const root = s.project || null;
+      const workMode = req.workMode || s.workMode || (s.project ? 'code' : 'chat'); s.workMode = workMode;
+      const root = workMode === 'code' ? (s.project || null) : null;
       fixDangling(s);
       if (req.retry) { // letzte Antwort verwerfen, Nutzernachricht neu senden
         let i = s.messages.length - 1; while (i >= 0 && !(s.messages[i].role === 'user' && s.messages[i].content.some(b => b.type !== 'tool_result'))) i--;
@@ -167,7 +174,7 @@ export class Harness {
       const total = { in: 0, out: 0 };
       for (let turn = 0; turn < 200; turn++) {
         if (ac.signal.aborted) break;
-        const { system, tools, skills, caps } = await this.promptFor({ provider: req.provider, model: req.model, root, mode: req.mode, opendive: req.opendive });
+        const { system, tools, skills, caps } = await this.promptFor({ provider: req.provider, model: req.model, root, mode: req.mode, opendive: req.opendive, workMode });
         out({ t: 'turn', n: turn, promptVersion: PROMPT_VERSION });
         const msgId = rid();
         const res = await chatStream({

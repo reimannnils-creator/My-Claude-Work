@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-export const PROMPT_VERSION = '1.0.0';
+export const PROMPT_VERSION = '1.1.0';
 const here = path.dirname(fileURLToPath(import.meta.url));
 let TEMPLATE = null;
 export function template() {
@@ -12,6 +12,14 @@ export function template() {
   return TEMPLATE;
 }
 
+const MODE_TEXT = {
+  chat: (ctx) => `Arbeitsmodus: Chat. Du schreibst Text, suchst im Web (web_search, dann web_fetch zum Lesen; Quellen mit Adresse nennen), siehst hochgeladene Dateien und Bilder an (view_upload, Bilder siehst du direkt, wenn das Modell Bilder kann), rechnest und prüfst mit Python (python_run) und erstellst Artefakte (artifact). Du änderst keine Dateien auf dem Gerät und führst keine Shell-Befehle aus; dafür gibt es den Code-Modus.
+Python-Grenzen: höchstens 50 Zeilen mit höchstens 100 Zeichen je Zeile, 10 s Rechenzeit, 768 MB Speicher, nur Standardbibliothek, kein Netz, Zugriff nur auf den Arbeitsordner des Laufs (wird danach gelöscht), Ausgabe über print(). Wenn das nicht reicht, sag das offen und teile die Aufgabe.
+Artefakte: nur feste Typen mit festem Inhaltsschema: ${ctx.artifactTypes || 'siehe Werkzeug artifact'}. Der Inhalt muss dem Schema genau entsprechen; bei einer Fehlermeldung korrigierst du ihn. Schreibe im Chat nur eine kurze Beschreibung, nicht den Inhalt.
+Gedächtnis: Mit dem Werkzeug memory speicherst du Dauerhaftes (Vorlieben, Projektfakten), nie Zugangsdaten und nie Sensibles ohne Auftrag. Sag kurz, wenn du etwas gemerkt hast.`,
+  code: (ctx) => `Arbeitsmodus: Code. Du hast alle Werkzeuge des Chat-Modus (Websuche, Seitenabruf, Python, Uploads, Artefakte, Gedächtnis) und zusätzlich Datei-, Git-, Shell-, Browser- und MCP-Werkzeuge im freigegebenen Projektordner. Arbeite nach Plan: erst lesen, dann ändern, danach prüfen (Tests, Build) und berichten, was wirklich lief. Befehle laufen mit Zeitlimit; Freigaben je nach Freigabemodus. Python-Grenzen von python_run: 50 Zeilen à 100 Zeichen, 10 s, kein Netz; für größere Skripte nutze Dateien und die Shell.
+Artefakte (nur feste Typen): ${ctx.artifactTypes || 'siehe Werkzeug artifact'}. Gedächtnis: memory für Dauerhaftes, nie Zugangsdaten.`,
+};
 const LEVEL = { auto: 'ohne Rückfrage', ask: 'nur nach Freigabe im Dialog', deny: 'gesperrt' };
 
 /**
@@ -59,6 +67,8 @@ export function buildSystemPrompt(ctx, tpl = template()) {
     model: m.id || 'unbekannt', provider: m.provider || 'unbekannt', route: m.route || 'BYOK',
     capabilities: capList, mode: ctx.mode || 'Chat',
     project, tools, permissions, context, opendive,
+    workmode: (MODE_TEXT[ctx.workMode] || MODE_TEXT.chat)(ctx),
+    memory: ctx.memory ? `\n<gedaechtnis>\nGespeicherte Einträge (Name, Art, Beschreibung; Volltext mit memory read):\n${ctx.memory}\n</gedaechtnis>\n` : '',
   };
   return tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => vals[k] ?? '').replace(/\n{3,}/g, '\n\n').trim();
 }

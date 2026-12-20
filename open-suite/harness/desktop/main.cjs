@@ -60,6 +60,11 @@ async function boot() {
   handle('keys:test', async (e, p, k) => { try { return await harness.test(p, keys, k); } catch (err) { return { ok: false, error: core.engine.redact(err.message) }; } });
   handle('models', async (e, p) => { try { return { models: await harness.models(p, keys) }; } catch (err) { return { models: [], error: core.engine.redact(err.message) }; } });
   handle('prompt', async (e, p, m) => { const r = await harness.promptFor({ provider: p, model: m, root: harness.settings.root }); return { system: r.system, version: core.sp.PROMPT_VERSION, tools: r.tools.map(t => t.name) }; });
+  handle('memory:list', async () => ({ notes: await harness.memory.list(), enabled: harness.settings.memory !== false }));
+  handle('memory:read', (e, n) => harness.memory.read(n));
+  handle('memory:write', (e, b) => harness.memory.write(b));
+  handle('memory:remove', async (e, n) => ({ ok: await harness.memory.remove(n) }));
+  handle('memory:clear', async () => ({ removed: await harness.memory.clear() }));
   handle('sessions', () => harness.listSessions());
   handle('session', (e, id) => harness.getSession(id));
   handle('session:new', (e, p) => harness.newSession(p));

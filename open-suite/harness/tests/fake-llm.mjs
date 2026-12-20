@@ -15,6 +15,15 @@ export function startFake(port = 0) {
     const words = async (text, delay = 12) => { for (const w of text.match(/\S+\s*|\s+/g)) { if (res.destroyed) return; send({ choices: [{ delta: { content: w } }] }); await new Promise(r => setTimeout(r, delay)); } };
     const call = (name, args) => { send({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'call_' + Date.now(), function: { name, arguments: JSON.stringify(args) } }] }, finish_reason: 'tool_calls' }] }); };
     const lastCall = [...body.messages].reverse().find(m => m.role === 'assistant' && m.tool_calls)?.tool_calls?.[0]?.function?.name;
+    if (last.role !== 'tool') {
+      if (/artefakttest/i.test(said)) { call('artifact', { action: 'create', type: 'doc', title: 'Bericht', content: { blocks: [{ type: 'heading', level: 1, text: 'Titel' }, { type: 'paragraph', text: [{ t: 'Hallo ', b: true }, { t: 'Welt' }] }, { type: 'table', rows: [['A', 'B'], ['1', '2']] }] } }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
+      if (/artefaktfehler/i.test(said)) { call('artifact', { action: 'create', type: 'sheet', content: { sheets: [{ name: 'T', cells: { A0: 'x' } }] } }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
+      if (/sheettest/i.test(said)) { call('artifact', { action: 'create', type: 'sheet', title: 'Rechnung', content: { sheets: [{ name: 'Blatt1', cells: { A1: 'Preis', B1: '12', B2: '30', B3: '=SUMME(B1:B2)' } }] } }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
+      if (/pythontest/i.test(said)) { call('python_run', { code: 'print(sum(range(101)))' }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
+      if (/pythonlang/i.test(said)) { call('python_run', { code: Array(51).fill('x=1').join('\n') }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
+      if (/merktest/i.test(said)) { call('memory', { action: 'write', name: 'Lieblingsfarbe', description: 'Mag Grün', type: 'user', body: 'Die Person mag die Farbe Grün.' }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
+      if (/uploadtest/i.test(said)) { call('view_upload', { name: 'daten.csv' }); send({ choices: [] }); res.write('data: [DONE]\n\n'); return res.end(); }
+    }
     if (/browsertest/i.test(said) && last.role === 'tool') {
       const r = last.content;
       if (lastCall === 'browser_open') { const m = /\[(e\d+)\] button "Preisliste anzeigen"/.exec(r); if (m) call('browser_click', { ref: m[1] }); else await words('Knopf nicht gefunden.'); }

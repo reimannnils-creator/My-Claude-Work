@@ -22,6 +22,11 @@ class ServerHost {
   deleteSession(id) { return this.api('sessions/' + id, { method: 'DELETE', body: {} }); }
   rewind(id, msgId, files = true) { return this.api(`sessions/${id}/rewind`, { method: 'POST', body: { msgId, files } }); }
   approve(id, answer) { return this.api('approve', { method: 'POST', body: { id, answer } }); }
+  memoryList() { return this.api('memory'); }
+  memoryRead(n) { return this.api('memory/' + encodeURIComponent(n)); }
+  memoryWrite(b) { return this.api('memory', { method: 'PUT', body: b }); }
+  memoryRemove(n) { return this.api('memory/' + encodeURIComponent(n), { method: 'DELETE', body: {} }); }
+  memoryClear() { return this.api('memory/clear', { method: 'POST', body: {} }); }
   stop(run) { return this.api('stop', { method: 'POST', body: { run } }); }
   async tts(text, voice) { const r = await fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json', 'x-oh': '1' }, body: JSON.stringify({ text, voice }) }); if (!r.ok) throw new Error((await r.json()).error); return await r.blob(); }
   voices() { return this.api('voices'); }
@@ -62,6 +67,11 @@ class DesktopHost {
   deleteSession(id) { return this.b.invoke('session:delete', id); }
   rewind(id, msgId, files = true) { return this.b.invoke('session:rewind', id, msgId, files); }
   approve(id, a) { return this.b.invoke('approve', id, a); }
+  memoryList() { return this.b.invoke('memory:list'); }
+  memoryRead(n) { return this.b.invoke('memory:read', n); }
+  memoryWrite(b) { return this.b.invoke('memory:write', b); }
+  memoryRemove(n) { return this.b.invoke('memory:remove', n); }
+  memoryClear() { return this.b.invoke('memory:clear'); }
   stop(run, opts) { return this.b.invoke('stop', run, opts); }
   pickFolder() { return this.b.invoke('pick-folder'); }
   async tts(text, voice) { const buf = await this.b.invoke('tts', text, voice); return new Blob([buf], { type: 'audio/mpeg' }); }

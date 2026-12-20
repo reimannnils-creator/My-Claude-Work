@@ -490,3 +490,6 @@ body.rail-hidden main{left:0}
 .mark{width:112px;height:auto;aspect-ratio:372/620;background:none;object-fit:contain}
 body.ready .mark,.mark.on{opacity:1}
 body.intro .mark{opacity:1}
+
+/* Kein Fokusrahmen um die ganze Eingabe samt unterer Steuerzeile; nur die Karte trägt den Rand */
+.composer,.composer:focus-within,.composer:focus{box-shadow:none!important;outline:0!important;border:0!important}

@@ -2,6 +2,7 @@
 import { connectHost } from './host.js';
 import { mdToHtml } from './shared/md.js';
 import hljs from './vendor/hljs.js';
+import { FONTS, applyFont, DEFAULT_FONT, stack as fontStack } from './fonts.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -26,11 +27,11 @@ const I = {
 
 // ---------- Einstellungen der Oberfläche (dauerhaft) ----------
 const PREFS_KEY = 'oh:prefs';
-const prefs = Object.assign({ font: 'sans', size: 'm', theme: 'dark', glass: 'glass', name: '', provider: null, model: null }, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'));
+const prefs = Object.assign({ fontUi: DEFAULT_FONT, fontChat: DEFAULT_FONT, fontCode: DEFAULT_FONT, workMode: 'chat', size: 'm', theme: 'dark', glass: 'glass', name: '', provider: null, model: null }, JSON.parse(localStorage.getItem(PREFS_KEY) || '{}'));
 const savePrefs = p => { Object.assign(prefs, p); localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); applyPrefs(); if (S?.info) updateChips(); };
 function applyPrefs() {
   const r = document.documentElement;
-  r.dataset.font = prefs.font; r.dataset.size = prefs.size;
+  r.dataset.size = prefs.size; applyFont({ ui: prefs.fontUi, chat: prefs.fontChat, code: prefs.fontCode });
   r.dataset.theme = prefs.theme === 'system' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : prefs.theme;
   r.classList.toggle('solid', prefs.glass === 'solid');
   r.classList.toggle('lens', prefs.glass === 'lens');
@@ -75,15 +76,27 @@ document.addEventListener('click', async e => {
 });
 
 // ---------- Willkommen ----------
+const GREET = {
+  morgen: ['Guten Morgen', 'Morgen', 'Schönen guten Morgen', 'Frisch gestartet', 'Guten Start in den Tag', 'Ein ruhiger Morgen'],
+  tag: ['Guten Tag', 'Hallo', 'Schön, dass du da bist', 'Willkommen zurück', 'Servus', 'Moin', 'Da bist du ja', 'Gut, dich zu sehen'],
+  abend: ['Guten Abend', 'Schönen Abend', 'Schön, dass du noch vorbeischaust', 'Ruhiger Abend', 'Hallo, guten Abend', 'Feierabend in Sicht'],
+  nacht: ['Noch wach', 'Späte Stunde', 'Gute Nacht', 'Nachtschicht', 'Hallo, Nachteule'],
+  immer: ['Hallo', 'Hi', 'Grüß dich', 'Willkommen', 'Schön, dich zu sehen', 'Los geht’s', 'Bereit, wenn du es bist', 'Wie kann ich helfen'],
+};
+const GREET_SUB = {
+  chat: ['Woran möchtest du heute arbeiten? Ich höre erst zu, schaue genau hin und sage dir ehrlich, was geht.', 'Frag, was dich beschäftigt. Ich schreibe Texte, suche im Netz, werte Dateien aus und rechne in Python.', 'Erzähl mir, was du vorhast. Ich kann Artefakte bauen, die du direkt weiterverwenden kannst.', 'Ein Gedanke, eine Datei, eine Frage: leg einfach los.', 'Lade etwas hoch oder beschreibe dein Problem. Ich sage dir offen, wenn ich etwas nicht weiß.', 'Gemeinsam sortieren wir das. Womit fangen wir an?'],
+  code: ['Wir sind im Code-Modus. Ich lese zuerst das Projekt, bevor ich etwas ändere.', 'Beschreibe die Aufgabe. Ich plane, ändere Dateien mit deiner Freigabe und führe Befehle aus.', 'Zeig mir den Fehler oder das Ziel. Ich suche, teste und fasse zusammen, was ich getan habe.', 'Projekt offen, Werkzeuge bereit. Was soll passieren?'],
+};
+let greet = null;
+const pick = a => a[Math.floor(Math.random() * a.length)];
 function welcome() {
   const hr = new Date().getHours();
-  const g = hr < 5 ? 'Noch wach' : hr < 11 ? 'Guten Morgen' : hr < 17 ? 'Guten Tag' : hr < 22 ? 'Guten Abend' : 'Gute Nacht';
+  if (!greet) { const k = hr < 5 ? 'nacht' : hr < 11 ? 'morgen' : hr < 17 ? 'tag' : hr < 22 ? 'abend' : 'nacht'; greet = { t: Math.random() < .35 ? pick(GREET.immer) : pick(GREET[k]), s: Math.random(), s2: Math.random() }; }
   const name = prefs.name ? `, <em>${esc(prefs.name)}</em>` : '';
-  $('#welcome').innerHTML = `${g}${name}.`;
-  const proj = S.info?.settings?.root;
-  $('#welcome-sub').textContent = proj
-    ? `Wir sind in ${proj.split(/[\\/]/).pop()}. Erzähl mir, was du vorhast. Ich sehe mir zuerst an, was da ist, und frage, bevor ich etwas Wichtiges ändere.`
-    : 'Woran möchtest du heute arbeiten? Ich höre erst zu, schaue genau hin und sage dir ehrlich, was geht.';
+  $('#welcome').innerHTML = `${greet.t}${name}.`;
+  const proj = S.info?.settings?.root; const code = (S.workMode || prefs.workMode) === 'code';
+  const subs = GREET_SUB[code ? 'code' : 'chat'];
+  $('#welcome-sub').textContent = code && proj ? `Wir sind in ${proj.split(/[\\/]/).pop()}. ${subs[Math.floor(greet.s * subs.length)]}` : subs[Math.floor(greet.s2 * subs.length)];
 }
 
 // ---------- Seitenleiste ----------
@@ -540,6 +553,7 @@ async function openSession(id) {
   if (innerWidth < 820) toggleRail(true);
 }
 function newChat() {
+  greet = null;
   if (S.running) return toast('Erst anhalten (Esc).');
   S.cur = null; thread.innerHTML = ''; cards.clear(); amsgs.clear(); S.usage = { in: 0, out: 0 }; meter();
   $('#chat-title').textContent = ''; setEmpty(true); welcome(); renderRail();
@@ -609,14 +623,18 @@ const PANES = {
   },
   async look(p) {
     p.append(h('<div><h3>Darstellung</h3><p class="lead">Wird auf diesem Gerät gespeichert.</p></div>'));
+    const fsel = (id, cur) => `<select class="field" data-fpref="${id}">${['mono', 'serif', 'sans'].map(k => `<optgroup label="${{ mono: 'Monospace', serif: 'Serif', sans: 'Sans' }[k]}">${FONTS.filter(f => f.kind === k).map(f => `<option value="${f.id}"${f.id === cur ? ' selected' : ''}>${esc(f.label)}</option>`).join('')}</optgroup>`).join('')}</select>`;
     const seg = (id, opts, cur) => `<div class="seg" data-pref="${id}">${opts.map(([v, l]) => `<button data-v="${v}" class="${cur === v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>`;
     const g = h(`<div class="group">
-      <div class="r"><div class="l"><b>Schrift im Chat</b><small style="font-family:var(--font-chat)">Franz jagt im komplett verwahrlosten Taxi quer durch Bayern.</small></div>${seg('font', [['sans', 'System'], ['serif', 'Serif'], ['rounded', 'Gerundet'], ['mono', 'Mono']], prefs.font)}</div>
+      <div class="r"><div class="l"><b>Schrift der Oberfläche</b><small id="fp-ui" style="font-family:${fontStack(prefs.fontUi)}">Franz jagt im komplett verwahrlosten Taxi quer durch Bayern.</small></div>${fsel('fontUi', prefs.fontUi)}</div>
+      <div class="r"><div class="l"><b>Schrift im Chat</b><small id="fp-chat" style="font-family:${fontStack(prefs.fontChat)}">Franz jagt im komplett verwahrlosten Taxi quer durch Bayern.</small></div>${fsel('fontChat', prefs.fontChat)}</div>
+      <div class="r"><div class="l"><b>Schrift für Code</b><small id="fp-code" style="font-family:${fontStack(prefs.fontCode)}">const x = 42; // äöüß →</small></div>${fsel('fontCode', prefs.fontCode)}</div>
       <div class="r"><div class="l"><b>Schriftgröße</b></div>${seg('size', [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']], prefs.size)}</div>
       <div class="r"><div class="l"><b>Erscheinungsbild</b></div>${seg('theme', [['dark', 'Dunkel'], ['light', 'Hell'], ['system', 'System']], prefs.theme)}</div>
       <div class="r"><div class="l"><b>Material</b><small>Lichtbrechung nur in Chromium/Electron.</small></div>${seg('glass', [['glass', 'Glas'], ['lens', 'Lichtbrechung'], ['solid', 'Kein Glas']], prefs.glass)}</div>
       <div class="r"><div class="l"><b>Dein Name</b><small>Für die Begrüßung, bleibt auf diesem Gerät.</small></div><input class="field" id="nm" value="${esc(prefs.name)}" placeholder="optional"></div></div>`);
     g.addEventListener('click', e => { const b = e.target.closest('.seg[data-pref] button'); if (!b) return; const k = b.parentElement.dataset.pref; savePrefs({ [k]: b.dataset.v }); b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
+    g.addEventListener('change', e => { const k = e.target.dataset?.fpref; if (!k) return; savePrefs({ [k]: e.target.value }); const m = { fontUi: '#fp-ui', fontChat: '#fp-chat', fontCode: '#fp-code' }[k]; const el = g.querySelector(m); if (el) el.style.fontFamily = fontStack(e.target.value); });
     g.querySelector('#nm').oninput = e => { savePrefs({ name: e.target.value.trim() }); welcome(); };
     p.append(g);
   },

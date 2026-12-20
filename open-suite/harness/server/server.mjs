@@ -35,7 +35,7 @@ function sess(req, res) {
 }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.ico': 'image/x-icon' };
-const CSP = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'";
+const CSP = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src blob:; object-src 'none'; base-uri 'none'";
 
 async function body(req, max = 40 << 20) {
   const chunks = []; let n = 0;
@@ -78,8 +78,13 @@ const server = http.createServer(async (req, res) => {
     if (r === 'models') { try { return json(res, 200, { models: await harness.models(q.get('provider'), keys) }); } catch (e) { return json(res, 200, { models: [], error: redact(e.message) }); } }
     if (r === 'prompt') { const p = await harness.promptFor({ provider: q.get('provider'), model: q.get('model'), root: q.get('root') || harness.settings.root }); return json(res, 200, { system: p.system, version: PROMPT_VERSION, tools: p.tools.map(t => t.name), skills: p.skills, context: p.context.map(c => ({ file: c.file, size: c.size, truncated: c.truncated })) }); }
     if (r === 'sessions' && req.method === 'GET') return json(res, 200, await harness.listSessions());
-    if (r === 'sessions' && req.method === 'POST') return json(res, 200, await harness.newSession(await body(req)));
     let m;
+    if (r === 'sessions' && req.method === 'POST') return json(res, 200, await harness.newSession(await body(req)));
+    // Gedächtnis (nur dieser Rechner)
+    if (r === 'memory' && req.method === 'GET') return json(res, 200, { notes: await harness.memory.list(), enabled: harness.settings.memory !== false });
+    if (r === 'memory' && req.method === 'PUT') { const b = await body(req); try { return json(res, 200, await harness.memory.write(b)); } catch (e) { return json(res, 400, { error: e.message }); } }
+    if (r === 'memory/clear' && req.method === 'POST') return json(res, 200, { removed: await harness.memory.clear() });
+    if ((m = /^memory\/(.+)$/.exec(r))) { const nm = decodeURIComponent(m[1]); if (req.method === 'DELETE') return json(res, 200, { ok: await harness.memory.remove(nm) }); const n = await harness.memory.read(nm); return n ? json(res, 200, n) : json(res, 404, { error: 'Kein solcher Eintrag' }); }
     if ((m = /^sessions\/([a-z0-9]+)(?:\/(rename|rewind))?$/.exec(r))) {
       if (req.method === 'GET') return json(res, 200, await harness.getSession(m[1]));
       if (req.method === 'DELETE') { await harness.deleteSession(m[1]); return json(res, 200, { ok: true }); }
