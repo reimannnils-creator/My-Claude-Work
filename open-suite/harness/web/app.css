@@ -493,3 +493,5 @@ body.intro .mark{opacity:1}
 
 /* Kein Fokusrahmen um die ganze Eingabe samt unterer Steuerzeile; nur die Karte trägt den Rand */
 .composer,.composer:focus-within,.composer:focus{box-shadow:none!important;outline:0!important;border:0!important}
+/* Grüner Fokusrand nur um die Eingabekarte, nicht um die Steuerzeile darunter */
+.composer:focus-within .acb-input-wrap{box-shadow:0 0 0 1px color-mix(in srgb,var(--lime) 55%,transparent),0 0 18px color-mix(in srgb,var(--lime) 18%,transparent)}

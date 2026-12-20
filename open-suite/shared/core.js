@@ -276,7 +276,7 @@ function ribbonBuild({ work, spec, cmds, onRefresh }) {
     const below = tabs.below; $('.os-below', work)?.remove(); if (below?.length) { const bl = document.createElement('div'); bl.className = 'os-below'; below.forEach(n => bl.appendChild(n)); rib.after(bl); document.documentElement.style.setProperty('--below-h', '42px'); } else document.documentElement.style.setProperty('--below-h', '0px');
     const ids = tabs.map(t => t.id); let first = ids[0]; try { const s = sessionStorage.getItem('os:tab:' + (window.__openApp?.cfg.id || '')); if (ids.includes(s)) first = s; } catch {}
     show(first);
-    const rest = oldGroups.flat().filter(n => !used.has(n)); $('.os-old', work)?.remove(); if (rest.length) { const keep = document.createElement('div'); keep.className = 'os-old'; keep.hidden = true; rest.forEach(n => keep.appendChild(n)); work.appendChild(keep); }
+    const rest = oldGroups.flat().filter(n => !n.isConnected); $('.os-old', work)?.remove(); if (rest.length) { const keep = document.createElement('div'); keep.className = 'os-old'; keep.hidden = true; rest.forEach(n => keep.appendChild(n)); work.appendChild(keep); }
     return { refresh: () => refreshers.forEach(f => { try { f(); } catch {} }), show };
   } };
 }
