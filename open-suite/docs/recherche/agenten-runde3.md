@@ -162,3 +162,110 @@ Offen: Juni-Oktober konnte im Changelog nicht abgerufen werden (Seite zeigt nur 
 - Diff-Zeilenfarben: bei keinem Produkt als konkrete Werte in der offiziellen Doku gefunden; empfehlenswert, aus eigenem Farbschema abzuleiten (Zeilenhintergrund dezent getönt, Wort-Highlight stärker, Zeilennummernrand neutral).
 - OpenCode-Startbildschirm als Bild/Video (terminal-landscape-light) nicht auslesbar; nur Seitentext.
 - grok.com weiterhin nicht freigegeben.
+
+---
+# F VISUELLE VERMESSUNG (Stand 20.12.2026)
+Legende: [GEMESSEN] = Pixelwert aus echtem Frame/Bild per Skript; [GESCHÄTZT] = nach Augenmaß aus Bild; [DOKU] = aus offizieller Textdoku; [NICHT BELEGT] = keine Bildquelle erreichbar.
+Bildmaterial lokal (Scratchpad /tmp/claude-0/s/103877693479/scratchpad/agents2/): opencode/ (Hero-Video terminal-landscape-light 1344x840 + 13 Frames, Card-Hover Desktop/Terminal/Mobile 720x900 + je 10-13 Frames, og-Bild, Hintergrund-AVIFs), codex/ (Video-Poster der App, Wallpaper, OG), claude/ (leer: assets.claude.com, www.claude.com, cdn.openai.com und openai.com sind im Netz nicht freigegeben; code.claude.com liefert keine Desktop-Screenshots als Datei). Hinweis: Die Frames zeigen das Produkt in dunklem Terminal ("light" im Dateinamen = Seitenmodus, nicht Terminalfarbe).
+
+## F1 OpenCode (Terminal-TUI) - Quelle: opencode.ai Hero-Video 13.12.-20.12.2026 (Pfad /files/site/2026-11/media/heroes/terminal-landscape-light.1344.av1.2495c008.mp4), Version im Bild "2.2.5"
+Fensterfläche (Terminal, ohne Rahmenpolster): 940x528 px im 1344x840-Frame = 70 % Seitenbreite. Alle Prozent unten = Anteil der Terminalbreite 940 px.
+- **Farben [GEMESSEN]:** Seitenhintergrund #161616; Terminal #050505; Karten (Nutzernachricht, Diff-Block, Tool-Karte, Permission-Karte) #111111; Eingabefeld #1e1e1e; Button-/Hinweisleiste der Permission-Karte ca. #1a1a1a bis #1e1e1e (Auswahl-Pill "Allow once" blau-dunkel ca. #1f2d4a mit weißem Text [GESCHÄTZT]); Linke Akzentlinie Eingabe/Nutzernachricht #7c8ecf bis #91a7e2 (Indigo-Blau, 3 px); Linke Linie Permission-Karte dunkles Blaugrau #252e3a; Diff hinzugefügt Zeilenhintergrund #1f2d36 (dunkles Petrol, kein Grün!), "+"-Zeichen #b8d292 (hellgrün); Diff entfernt Zeilenhintergrund #36202a (dunkles Weinrot), "-" in Rot ca. #e06c75 [GESCHÄTZT]; Syntax: Schlüsselwörter kursiv violett ca. #b48ead..#a78bfa, Strings/Zahlen orange ca. #f0a35e, Typen gelb ca. #e5c07b, Bezeichner rosa/rot ca. #e06c75, Operatoren cyan ca. #56b6c2 [alle GESCHÄTZT]; "Build" blau #7b8fe0 [GESCHÄTZT]; Warn-Icon und laufender Befehl "bun test" orange #f0a35e [GESCHÄTZT]; Sekundärtext Grau #6e6e6e..#8a8a8a [GESCHÄTZT]; Primärtext #f5f5f5 [GESCHÄTZT].
+- **Typografie:** Monospace (serifenlos, DM-Mono-/Berkeley-artig, eigene "OpenCode font"), ca. 13 px bei 940 px Fensterbreite (1,4 %), Zeilenhöhe 18 px (1,9 % der Breite); keine Fettschrift außer Tabtitel und Hinweiskürzel ("shift+tab", "ctrl+p" hell/weiß, Beschriftung "agents", "commands" grau).
+- **Wortmarke [GEMESSEN/GESCHÄTZT]:** Pixelblock-Schrift "open" (grau #6b6b6b mit dunklen Innenflächen) + "code" (weiß #ffffff), Buchstaben aus quadratischen Blöcken, Breite 373 px = 39,7 % der Fensterbreite, Höhe ca. 55 px; sitzt auf ca. 42 % der Fensterhöhe, horizontal zentriert. "open" hat Einfärbung wie "Schatten" (Innenflächen der o, p, e, n dunkelgrau).
+- **Startzustand [GEMESSEN]:** Wortmarke -> darunter Eingabefeld, Breite 712 px = 75,7 % (links 12,3 %, rechts 12,3 %), Höhe 82 px; linke Akzentlinie 3 px #7c8ecf; Eingabetext "Add support for the " mit weißem Blockcursor; darunter in dem Feld Zeile "Build · Claude Opus 5.5 OpenCode" (Agent blau, Punkt grau, Modell weiß, Provider grau). Unter dem Feld Hinweiszeile: links "~/my-app:main" (grau), rechts "shift+tab agents  ctrl+p commands" (Kürzel weiß, Wort grau). Unten rechts im Fenster Version "2.2.5" grau, ca. 2,5 % vom Rand.
+- **Sitzungsansicht [GEMESSEN]:** Oben Tab-Leiste, 1 Zeile (Tab "SAVE10 discount support" fett, links Spinner-/Status-Icon (":·" animiert, bei Warnung "!"), rechts "+" für neuen Tab); Inhalt linksbündig mit 4,8 % Innenabstand (45 px), rechts 2,6 %; Karten sind Vollbreite-Blöcke (95,5 %) mit 3 px linker Linie (Nutzernachricht indigo, Tool-/Permission-Karte dunkles Blaugrau), vertikaler Abstand zwischen Karten ca. 1 Zeile (18-20 px). Assistentenantwort ohne Karte, direkt auf Terminalhintergrund; Zusammenfassung "→ Explored: 1 read" grau eine Zeile.
+- **Diff-Block [GEMESSEN]:** Karte #111111; Zeilennummer-Spalte (grau, rechtsbündig, 2 Ziffern) + Vorzeichen-Spalte (+/-) + Code; Zeilenhintergrund nur auf den geänderten Zeilen, Breite etwas schmaler als Karte (Einzug 4 % links, 4 % rechts); entfernte Zeile zeigt ALTE Zeilennummer, hinzugefügte die neue; ungeänderter Kontext ohne Hintergrund. Kein Kopfzeilen-Dateiname im Frame sichtbar.
+- **Freigabeblock [GEMESSEN]:** Karte mit Titel "△ Permission required" (orange Dreieck, weiß), darunter "$ bun test" in Mono, unten abgesetzte Leiste (Höhe 52 px = 5,5 %) mit drei Textbuttons: "Allow once" (ausgewählt: blaue Pill, weißer Text) / "Always allow" / "Reject"; rechts in der Leiste Hinweise "ctrl+f fullscreen   ⇆ select   enter confirm" (Kürzel weiß, Wort grau). Genau diese Reihenfolge = Fokus startet links.
+- **Laufende Tool-Zeile:** "⠇ bun test" orange mit Braille-Spinner (kein Kasten). Ergebnis später als eigene Karte: "$ bun test", Ausgabe grau, Testzeilen "5 pass / 0 fail".
+- **Statuszeile (Arbeitsphase) [GEMESSEN]:** links Fortschritts-Streifen aus kleinen Blöcken (Knight-Rider-artige Punktleiste blau) + "esc interrupt"; rechts "6.5K (3%)" grau + "ctrl+p commands". Im Ruhezustand links "~/my-app:main". Nach der Antwort Fußzeile der Nachricht: "Build · Claude Opus 5.5 · 6.5s · 154.7 tok/s" (Build blau, Rest grau).
+- **Wireframe (940x528):**
+```
+┌ ! SAVE10 discount support ──────────────────────── + ┐  Tab-Zeile
+│▌ Add support for the SAVE10 discount code            │  Nutzerblock (#111, Linie indigo)
+│  I'll start by exploring ...                         │  Antwort (ohne Karte)
+│  → Explored: 1 read                                  │
+│ ┌ 4  return items.reduce(...)                      ┐ │  Diff-Karte (#111)
+│ │ 7 + const DISCOUNTS ...   (Zeile petrol #1f2d36) │ │
+│ │ 8 - return subtotal(items) (Zeile weinrot #36202a)│ │
+│ └──────────────────────────────────────────────────┘ │
+│  ⠇ bun test                                          │  Tool läuft (orange)
+│▌△ Permission required                                │  Freigabekarte
+│▌$ bun test                                           │
+│▌[Allow once] Always allow  Reject  ctrl+f fullscreen ⇆ select enter confirm │
+│▌ _                                    (Eingabe #1e1e1e)                     │
+│▌ Build · Claude Opus 5.5 OpenCode                    │
+│ ⣿··· esc interrupt            6.5K (3%)  ctrl+p commands │  Statuszeile
+└───────────────────────────────────────────────────────┘
+```
+- **Eckigkeit:** Alle Karten und das Eingabefeld sind rechteckig, Radius 0, nur 3-px-Balken links. Das ist der Stil, den die Person als "eckig mit Balken links" meint.
+
+## F2 OpenCode Desktop-App - Quelle: opencode.ai Card-Hover/Loops (Video 720x900, perspektivisch geneigt) Dez 2026
+- **Farben [GEMESSEN]:** Fenster #121212, Seitenleiste #040404, Fond #161616, Nutzer-Blase #2c2c2c; Diff hinzugefügt: Zeilenhintergrund dunkles Grün (ca. #16301f [GESCHÄTZT]), Zeile mit linkem hellgrünen 2-px-Balken (Zeile 12 "start={4}"), entfernt: dunkles Rot (ca. #3a1a1e [GESCHÄTZT]); Zähler "+1 -0" grün/rot.
+- **Layout [GESCHÄTZT]:** schmale Seitenleiste links (ca. 6-8 % Breite im eingeklappten Zustand mit Raster-Icons der Projekte), Kopfzeile mit Projekt-Badge "A antarctica-site / Write the press kit copy ···" (Projektinitiale in grauem 18-px-Quadrat mit Radius ca. 4 px, Breadcrumb mit "/"), rechts oben Status-Ring. Hauptspalte: Nutzernachricht als rechtsbündige Blase (Radius ca. 12 px, #2c2c2c), Antwort als reiner Text links ohne Kasten (Sans-Serif, Inter-artig, 15 px), Dateiblock mit Kopf (React-Icon, "src/pages/trailer.tsx", "+1 -0", Auf/Zu-Chevron), Code in Mono mit Zeilennummern.
+- **Eingabe [GEMESSEN/GESCHÄTZT]:** abgerundetes Feld (Radius ca. 14 px, #1e1e1e), Platzhalter "Add follow-up, / for commands, @ for context...", Zeile darunter: links "+" und Modell "Claude Opus 5.5 ⌄", rechts weißer quadratischer Stop-Knopf mit schwarzem Quadrat (Radius ca. 8 px). Dritte Spalte: Browser-Vorschau mit Adressleiste ("http://localhost:5173/trailer", Zurück/Vor/Neuladen, Element-Wähler, "···").
+- **Wireframe:**
+```
+┌──┬───────────────────────────────┬──────────────────────┐
+│▦ │ [A] antarctica-site / Titel ··· ○│ ← → ⟳ localhost:5173 ⌖ ··· │
+│▦ │            (Nutzerblase) ▭▭▭  │  Vorschau der App     │
+│▦ │ Antwort-Text ...              │                       │
+│  │ ┌ src/pages/trailer.tsx +1 -0 ⌄┐│                       │
+│  │ │ 12 start={4} (grüner Balken) ││                       │
+│  │ ┌ Add follow-up, / @ ... ──────┐│                       │
+│  │ │ +  Claude Opus 5.5 ⌄    [■] ││                       │
+└──┴───────────────────────────────┴──────────────────────┘
+```
+
+## F3 Codex App (ChatGPT-Desktop/Codex) - Quelle: developers.openai.com/codex/app Video-Poster (Dez 2026, Modell-Texte GPT-5.4/5.5)
+- **Heller Modus [GEMESSEN/GESCHÄTZT]:** Hintergrund weiß (#ffffff), Text fast schwarz (#1a1a1a). Start: zentrierte Überschrift "What will you build?" bzw. "What should we work on?" (Sans-Serif ca. 36-40 px bei 1600 px Breite = 2,3-2,5 %, normales Gewicht). Darunter "Projekt-Pille" (Ordner-Icon + Name + Chevron, Hintergrund #f3f3f3, vollrund).
+- **Eingabe:** großes Feld, Breite 69 % (Poster 1: 1105 px von 1600) bzw. 94 % (Poster 3, breite Variante); Radius ca. 24 px (stark gerundet), 1 px feine Kontur #e5e5e5 + weicher Schatten; Text 17-20 px; darunter Zeile: "+" links, Berechtigungs-Auswahl "Full access ⌄" in orange-rot (#d9663a [GESCHÄTZT], mit Schild-Icon) bzw. "Custom ⌄" (grau, Zahnrad), rechts Modell "GPT-5.4 ⌄" / "5.5 Extra High ⌄", "Medium ⌄", Mikrofon-Icon, schwarzer runder Senden-Knopf (Pfeil nach oben, Durchmesser ca. 44 px = 2,8 %). Integrationen als Inline-Pillen im Text (Slack/Gmail/Google Calendar/Notion, Hintergrund helles Violett #efe9fb, Schrift Violett).
+- **Zusatzzeile unter Eingabe:** "+ Connect your favorite apps to Codex" grau, 15 px.
+- **Kopfleiste:** Ampel-Knöpfe, Seitenleiste-Toggle, Zurück/Vor, "New chat", "···"; rechts Konto-/Modus-Icon und Panel-Toggle.
+- **Ziehen/Ablegen:** beim Datei-Ziehen färbt sich das Feld hellblau, Pill "Hold shift to drop", grüner Plus-Kreis.
+- **Wireframe:**
+```
+┌ ●●● ▯ ← → ✎  New chat ···                              [▣⌄] [▯] ┐
+│                                                                  │
+│                      What will you build?                        │
+│                      ( 📁 work ⌄ )                               │
+│     ╭──────────────────────────────────────────────╮             │
+│     │ Can you check [Slack] [Gmail] ... |           │             │
+│     │ +  (⚠ Full access ⌄)        GPT-5.4 ⌄ Medium ⌄ 🎙 (↑)│      │
+│     ╰──────────────────────────────────────────────╯             │
+│     + Connect your favorite apps to Codex                         │
+└──────────────────────────────────────────────────────────────────┘
+```
+- **Codex CLI:** Bildmaterial nur OG-Karten (blauer Verlauf #2637b8..#4a43c6 mit weißer Typografie, Titel unten links ca. 10 % Höhe, ChatGPT-Wortmarke oben links, Logo oben rechts) - keine TUI-Screenshots erreichbar. TUI-Elemente nur aus Changelog [DOKU]: Rahmen um Composer, Statuszeile mit Boxen/Badges, Sidebars, Teiler mit Resize-Cursor, Command Center.
+
+## F4 Claude Code - [NICHT BELEGT durch Bild]; [DOKU] aus code.claude.com (Dez 2026)
+Keine Screenshot-Dateien erreichbar (Hosts assets.claude.com / www.claude.com gesperrt, Docs-Bilder liefern keinen Inhalt). Textbelegte Struktur:
+- **Desktop-Code-Tab:** Sessionliste links (Gruppieren/Sortieren/Archiv), Titelleiste mit Rail-Toggle, rechte Karten (Environment, Changes "+12 -1", Context, Background tasks), Prompt-Box zentriert mit Steuerzeile (Umgebung, Ordner, Worktree-Schalter, Modus, Modell, Kontext-Meter), graue Vorschlagszeile, Panes (Chat/Diff/Browser/Terminal/Files/Plan/Tasks) ziehbar. Freigaben als Inline-Karte mit 4 Aktionen. Quelle code.claude.com/docs/en/desktop.
+- **Terminal:** Eingabe fest unten, Footer links Modusanzeige (`⏸ manual mode on` grau ...), rechts eigene Statuszeile (JSON-Felder siehe Abschnitt B), Startbanner mit Maskottchen, `❯`-Zeiger in Listen, Spinner mit Verb, Queue über Spinner, Pill `⧉ name` für Artefakte. Diffs: Doku nennt nur "+/-"-Zeilen mit Syntaxfarben, kein Hex.
+- Farb-/Radiuswerte: [NICHT BELEGT]. Als Referenz für den Look gilt die Stil-Aussage: Claude Desktop ist hell/warm-neutral mit Serifen-Überschriften (bekannt aus claude.ai), hier nicht neu geprüft.
+
+## F5 Grok Build - [NICHT ERREICHBAR]
+x.ai/grok.com-Seiten nicht abrufbar; keine Bilder. Nur funktionale Angaben aus Abschnitt 4.
+
+## F6 Konkrete Übernahmewerte für OpenHarness (abgeleitet, [GESCHÄTZT]; Farben an eigenes Farbschema anpassen)
+- **Eckiges Eingabefeld:** Radius 0; Fläche eine Stufe heller als die Karten (Bildwerte #1e1e1e auf #050505/#111111, d. h. Stufen +0/+12/+25 Helligkeitsstufen); linke Balkenlinie 3 px in Akzentfarbe; darunter Zeile "Agent · Modell Provider" (Agent in Akzent, Rest grau/weiß); Hinweiszeile unter dem Feld: links Pfad:Branch grau, rechts "Kürzel(weiß) Beschriftung(grau)". Cursor als gefüllter Block.
+- **Diff:** Hinzugefügt = dunkler kühl-petrol Hintergrund (#1f2d36) statt Neon-Grün; entfernt = dunkles Weinrot (#36202a); Vorzeichen-Spalte mit Gutter; nur Änderungszeilen getönt; Nummer = alte Nummer bei "-".
+- **Freigabekarte:** Titel mit Warndreieck (orange) "Permission required"; Befehl in Monospace mit "$"; unten abgesetzte Aktionsleiste: [Allow once] (vorgewählt, blaue Pill) · Always allow · Reject; rechts Hinweise "ctrl+f fullscreen · ⇆ select · enter confirm". Linker Balken dunkles Blaugrau.
+- **Statuszeile:** Ruhe: Pfad:Branch | rechts Tokens (Prozent) + "ctrl+p commands"; Arbeit: Block-Fortschritt + "esc interrupt".
+- **Tabs:** eine Zeile oben, aktiver Tab fett mit Statusglyph, "+" rechts.
+- **Startanimation (Hero-Video-Ablauf):** Pixelwortmarke erscheint, Eingabe tippt "Add support for the SAVE10 discount code" selbst, Wechsel zur Sitzung (Frame 05), Diff-Karte baut sich auf (Frames 07-08), Freigabekarte erscheint (08-09), Ergebnis + Test grün (12-13). Dient als Vorlage für eine Startanimation.
+- **Apple-Anmutung:** Für die Office-/Suite-Seite eignen sich Codex-App-Werte (weiß, großer Radius 24 px, 1-px-Kontur + weicher Schatten, kreisrunder schwarzer Senden-Knopf, Pillen für Auswahl) - nicht das Terminal-Eckige.
+
+## F7 Funktionen, die in Abschnitten 1-5 fehlten (Dez 2026)
+- **Claude Code Slash-Befehle (docs/en/commands, 17 Auszüge): ** /access /add-dir /advisor /agents /artifacts /auto-mode-setup /autocompact /autofix-pr /background /batch /branch /btw /bug /cd /changelog /chrome /claude-api /clear /code-review /color /compact /config /context /copy /cost /debug /design /desktop /diff /doctor /effort /exit /export /fast /feedback /focus /fork /goal /help /hooks /ide /init /insights /install-github-app /install-slack-app /keybindings /list-agents /login /logout /loop /mcp /memory /mobile /model /motion /notifications /output-style /permissions /plan /plugin /powerup /pr-comments /privacy-settings /project /recap /reload-plugins /reload-skills /remote-control /remote-env /rename /restart /resume /review /rewind /run /sandbox /schedule /scroll-speed /security-review /ship /simplify /skill-doctor /skills /statusline /stats /status /stop /subtask /tags /tasks /team-onboarding /teleport /terminal-setup /theme /tui /ultrareview /update-config /upgrade /usage /usage-credits /verify /vim /voice /web-setup /whiteboard /workflows (aus der Befehlstabelle; vollständige Beschreibung in code.claude.com/docs/en/commands).
+- **Claude Code Hooks (35 Ereignisse, 5 Handlertypen command/http/mcp_tool/prompt/agent):** SessionStart/End, Setup, UserPromptSubmit/-Expansion, Stop/-Failure, Interrupt, PreToolUse, PermissionRequest/-Denied, PostToolUse/-Failure/-Batch, PreSkillShellCommand, SubagentStart/Stop, TaskCreated/Completed, TeammateIdle, PreCompact/PostCompact, PreModelSwitch/PostModelSwitch, Elicitation(+Result), InstructionsLoaded, ConfigChange, CwdChanged, DirectoryAdded, FileChanged, WorktreeCreate/Remove, Notification, MessageDisplay. UI: `/hooks` = schreibgeschützter Browser, Zeilen mit Quelle (User/Projekt/Lokal/Plugin/Session), Detailansicht mit Befehl und Fundstelle, letzter Eintrag "All events" (code.claude.com/docs/en/hooks).
+- **Claude Code Permissions-UI:** /permissions mit Tabs (u. a. Auto-Tab), Regeln, Löschbestätigung mit Default "No"; /sandbox; /fewer-permission-prompts; Modi manual/acceptEdits/plan/auto/dontAsk/bypass.
+- **Codex CLI-Unterbefehle (learn.chatgpt.com/docs/developer-commands, Dez 2026):** codex agents, app, app-server, archive/unarchive, completion, delete, doctor, exec, execpolicy, features, fork, login/logout, mcp, plugin (+ marketplace), queue, remote-control, resume, review, sandbox, update. Slash-Befehle belegt: /goal /persistent /plan /review /status /init /mcp /feedback /diff /agents /plugins /statusline /config (aus Changelog). Vollliste in der Doku nicht abgerufen.
+- **OpenCode:** Which-Key-Overlay, queued prompts (Undo/Delete), Diff-Viewer mit "mark reviewed", Sidebar/Pane-Fokus per Leader, Prompt-Stash (stash/pop/list, unbelegte Standardtasten), composer-Listen für Subagenten/Shells/Terminals (hoch/runter, Auswahl, Interrupt), Tab-Verlauf (ctrl+i), Quick-Switch <leader>1-9.
+- **Grok Build:** nicht erreichbar.
+
+## F8 Ehrliche Lücken dieser Runde
+- Claude-Code-Desktop/Terminal-Screenshots konnten nicht beschafft werden (Hosts gesperrt). Claude-Maße = Doku, nicht gemessen.
+- Codex-CLI-TUI-Screenshots fehlen; Codex-App nur aus Video-Postern (helles Theme, 1600 px).
+- OpenCode: Dark-/Light-Seitenvarianten der Heros waren nur als 3-6 KB-Hintergrund-AVIFs (nicht ausgewertet; ffmpeg dekodiert sie als Verlauf/Textur). Weitere Frames (Desktop-Hover) sind perspektivisch verzerrt, daher Prozentwerte dort nur grob.
+- Syntax-/Fehlerfarben sind visuell geschätzt, nur Flächenfarben sind gemessen.

@@ -245,3 +245,177 @@ Toolbar-Buttons: siehe Abschnitt 4 oben [Q20] (Layers-Button, Disclosure-Pfeil, 
 14. Tools-Sidebar-Muster aus Pixelmator (gruppierte Werkzeuge, Shift+Taste wechselt Variante) und Toolbar-Anpassung per Ctrl-Klick übernehmen.
 15. Umschaltbare rechte Seitenleiste mit kontextabhängigen Reitern (Format / Animate / Document) als gemeinsames Muster der Office-Apps; Format und Document als Toggle-Buttons rechts in der Toolbar.
 16. Anzeige-Optionen wie Apple: Toolbar "Icon and Text / Icon Only / Text Only"; Standard Icon Only.
+
+---
+
+# B2 Visuelle Vermessung (Stand 20.12.2026)
+
+## B2.0 Methode und Ehrlichkeit
+- Quellen: Produktbilder von www.apple.com (Creator Studio, Final Cut Pro, Logic Pro, Pixelmator Pro), je als `*_large.jpg` geladen nach `/tmp/claude-0/s/103877693479/scratchpad/apple2/<app>/` (287 Dateien). Eigene Ausschnitte (Zoom 2x–4x) in `.../apple2/crops/`. Ich habe die Bilder mit dem Read-Tool angesehen.
+- Bild-IDs (Kürzel): FCP-E = final-cut-pro/..highlights_edit (1260x680, Laptop-Screen ca. 592x374 px), MOT = final-cut-pro/..titles_modal_graphics_interface (1108x680, Motion-Screen ca. 730x440), PX-H = pixelmator-pro/..welcome_hero_endframe (1440x900, Mac-Fenster ca. 505x330 px, iPad ca. 395x300), PX-W = pixelmator-pro/..design_workspace (372x452, Fenster ca. 300x185 px), KN-H = creator-studio/..productivity_hero (1268x750), KN-C = ..productivity_clean_up (696x452), LG-D = logic-pro/..highlights_devices (1260x680, Mac-Screen ca. 410x135 px), LG-M = logic-pro/..mixing_mixer, LG-S = ..beat_making_sequencer (696x452).
+- GRENZEN: Es sind Marketingbilder von verkleinerten Bildschirmen (Fenster oft nur 300–600 px breit, Hero-Bilder teils unscharf). Verhältnisse sind auf etwa ±2–3 Prozentpunkte genau, Radien nur auf ±30 %, Schriftgrößen gar nicht messbar (nur Verhältnis zur Zeilenhöhe). Hex-Werte = Pixelproben (P) oder Augenschätzung (S). Wo nichts steht, ist nichts gemessen.
+- Bild-URLs: `https://www.apple.com/v/<app>/<ver>/images/overview/...` (Pfad im Ordner `urls.txt` je App).
+
+## B2.1 Wichtigste Befunde in einem Satz je App
+- Final Cut Pro und Motion (Bilder FCP-E, MOT): klassische flache, dunkle Pro-App-Oberfläche, KEIN Liquid Glass, keine schwebenden Inseln. Rechtwinklige Panels mit 1-px-Trennern, kleine Bedienelemente, dichte Symbolleiste.
+- Logic Pro (LG-D/M/S): mittelgraue (nicht schwarze) Oberfläche, Control Bar mit zentralem LCD, Fenster mit klassischer macOS-Titelleiste; kein Glas, eckige Bereiche mit sehr kleinen Radien.
+- Pixelmator Pro (PX-H, PX-W): EINZIGE echte Liquid-Glass-App. Seitenleisten sind frei schwebende, abgerundete Glas-Inseln mit Abstand zum Fensterrand; Canvas läuft darunter durch und färbt das Glas ein.
+- Keynote auf Mac/iPad (KN-H, KN-C): Symbolleiste aus losen Kapseln (Liquid Glass) statt durchgehender Leiste; Assistant als rechte Seitenleiste mit Vorschlags-Chips; lila Akzent für Creator-Studio-/KI-Funktionen.
+
+## B2.2 Final Cut Pro (Bild FCP-E, Skalierung 1 px Bild = ca. 1,7 px Mac-Pt auf 14"-Screen; hier 2x vergrößerter Ausschnitt)
+Fensteraufbau (Prozent der Fensterhöhe/-breite, gemessen am Bild FCP-E, Ausschnitt 592x374):
+- Titel-/Symbolleiste oben: Höhe ca. 7,5 % (28 von 374 px); Hintergrund #393939 (P).
+- Info-Zeile (z. B. "1080p HD 24p, Stereo" links, Projektname mittig mit kleinem Icon, "90 % ▾" und "View ▾" rechts): ca. 6 % hoch, #1F1F1F (P).
+- Obere Hälfte: Viewer (rechte 50 % der Breite, Videobild) und links ein Scopes-Panel (Vectorscope links, Waveform rechts, Kopfzeile "Rec. 709" und "View ▾"); Höhe ca. 44 % der Fensterhöhe. Viewer-Leiste darunter (#202020 P): links Werkzeugbuttons, Mitte "▶ 00:00 28:22" Timecode, rechts Vollbild-Pfeile.
+- Untere Hälfte: Timeline-Kopfzeile (Index-Button "Index" in Violett/Blau, Spurbuttons, Werkzeug-Pfeil, Projektname mit Chevron, "01:29:07", rechts Snapping-/Skimming-/Audio-Symbole) ca. 6 %, Zeitlineal #4A4A4A (P), Spuren auf #222224 (P).
+- Links in der Timeline: Index-Panel mit Suchfeld, Segment "Clips | Tags | Rollen" (aktiv: Rollen, Violett) und Rollenliste (Titles, Video, Dialogue, Music, Natural Sound) mit Farbquadraten und Symbolen; unten zwei Buttons "Edit Roles…" und "Hide Audio Lanes". Breite des Index-Panels ca. 21 % der Fensterbreite (248 von 1184 px im 2x-Ausschnitt), Hintergrund #2E2E2E (P).
+- Rechts: vertikales Audio-Meter (zwei grüne Balken L/R, Skala 6 … −∞ dB), ca. 8,6 % der Breite.
+- Clips: blaue Videoclips (S: ca. #3B5B94, Text weiß 7–8 px), grüne Audioclips (S: #2E8B45) mit Wellenform, violette Clips für Verbund-/Audio (S: #6B4FA3), Playhead weiß, vertikal.
+- Symbole: einfarbig hellgrau, 1,5-px-Linien, ohne Kapselhintergründe; Toolbar-Buttons oben links als kleine runde Icons (Mediathek, Download/Import, Schlüsselwörter, Hintergrundaufgaben), rechts Ansichts-Umschalter (3 Segmente), Inspector, Teilen.
+Wireframe (Verhältnisse in %):
+```
++----------------------------------------------------------------+ 
+| (o)(v)(k)(✓)                          [▦|▬|≡] [⇪]  7,5%        | #393939
+| 1080p 24p Stereo     Projektname ▾      90% ▾  View ▾   6%     | #1F1F1F
++---------------------------------+------------------------------+
+| Scopes: Vectorscope | Waveform  |         Viewer (Video)       | 44%
+| Rec.709        View▾            |                              |
++---------------------------------+------------------------------+
+| ▶ 00:00 28:22  (Viewer-Leiste)                      ⤢          | 
++----------------------------------------------------------------+
+| Index  ▸ ✎ ⌄ ↖   ‹ Projektname ▾ 1:29:07 ›   ≡ ✂ ♪ ... 6%     |
++----------+-----------------------------------------------+-----+
+| Suche    | Lineal 00:00:00 ... 00:01:20                  |meter|
+| Clips|Tags|Rollen | Titel-/Videoclips (blau)             | 8,6%|
+| Titles   | Storyline (blau, Primary)                     |     |
+| Video    | Dialog/Musik-Spuren (grün)                    |     |
+| Dialogue | ...                                           |     |
+| Edit Roles… Hide Audio Lanes                             |     |
++----------+-----------------------------------------------+-----+
+   21%                    ~70%
+```
+Ehrliche Aussage: die tatsächlichen Toolbar-Symbole sind im Bild <10 px groß; ich erkenne vier runde Icons links und vier rechts, kann sie aber nicht sicher benennen (Import, Keywords, Hintergrundaufgaben, Teilen sind aus der Dokumentation Q9/R11 ergänzt).
+
+## B2.3 Motion (Bild MOT, Ausschnitt ca. 730x440 px; 1 Bildpixel = ca. 1,8 Pt)
+- Toolbar oben (ca. 8 % hoch, #1E1E1E S): links Buttons "Library" und "Inspector" (mit Beschriftung unter dem Icon), "Project Pane" und "Import ▾"; Mitte "Add Object ▾", "Behaviors ▾", "Filters ▾"; rechts "Make Particles", "Replicate", "HUD", "Share". Icons mit kleiner Beschriftung darunter (Icon-und-Text-Modus).
+- Linke Spalte (Library/Inspector, ca. 22 % der Fensterbreite): Reiter "Library | Inspector" (aktiv violett unterstrichen), Vorschau-Miniatur mit Name oben ("ICELAND", Pin-Button), darunter Reiter "Properties | Behaviors | Filters | Text" (Text violett aktiv) und Unter-Reiter "Format | Appearance | Layout"; Regler mit Grauton, Checkboxen blau.
+- Mitte (ca. 26 %): Project Pane mit Reitern "Layers | Media | Audio"; Zeilenaufbau der Layers: [Checkbox blau] [Vorschaubild 22 px, rechteckig] [Disclosure-Dreieck] [Typ-Icon] [Name] ... [Symbole rechts]; Zeilenhöhe ca. 4,5 % der Fensterhöhe; ausgewählte Zeile: Vollfläche Blau-Violett (S: #4A4FA8).
+- Canvas rechts (ca. 52 %), darunter Canvas-Toolbar (Pfeil, 3D-Transform, Hand, Form, Pen, Text, Maske …, Zoom-Pfeile) und Timing-Toolbar (Transport, Timecode "00:00 2;10", Keyframe-Aufnahme rot), dann Timing Pane (Video Timeline, Spuren blau, Partikel violett).
+- Look: komplett flach, Panels rechtwinklig, keine Schwebe-Inseln, keine Glas-Effekte. Akzent: Violett/Indigo (S: #5B5BD6) für Aktivzustand.
+```
++-----------------------------------------------------------------------+
+| [Lib][Insp] [ProjPane][Import▾]   [AddObj▾][Behav▾][Filt▾]  [Particles][Repl][HUD][Share] 8%
++---------------+--------------------+----------------------------------+
+| Library|Inspector | Layers|Media|Audio |  Canvas (Bild + Titel)       |
+| Preview+Name  | ☑ ▾ ▣ Text         |                                  | 
+| Props|Behav|Filt|Text  ☑ ▾ ICELAND (blau markiert) |                    |
+| Format|Appearance|Layout  ...       +----------------------------------+
+| (Parameterliste)                    | Canvas-Toolbar  /  Timing-Toolbar |
+|                |                    | Timeline (blau/violett Balken)    |
++---------------+--------------------+----------------------------------+
+     22%               26%                        52%
+```
+
+## B2.4 Pixelmator Pro (Bilder PX-H, PX-W; hier lohnt die genaueste Messung)
+Mac-Fenster, Bild PX-H (Fenster ca. 505x330 px Bild; auf 1500x978 hochgerechnet 3x-Ausschnitt `crops/px_mac.png`):
+- Titelleiste/Toolbar: oberer Streifen ca. 4 % der Fensterhöhe (#1C1C1C P), enthält links Ampel-Buttons, dann Sidebar-Umschalter (Symbol "Seitenleiste" mit Chevron), Zoom-Schieberegler (rote Füllung, S) und Dokumenttitel "Purple Portrait" (fett) mit Unterzeile "Edited" (klein, grau, zentriert-links); rechts Farbpunkt (lila) und 4–5 Symbole (Remove Background, Teilen, Info …, ⋯).
+- Layers-Sidebar: freischwebende Glasinsel links, Breite ca. 15,5 % der Fensterbreite (232 von 1500 px im 3x-Ausschnitt), Höhe ca. 90 % (Oberkante 8 %, Unterkante ca. 98 %), Abstand zum Fensterrand ca. 0,7 % der Fensterbreite (10 px/1500), Eckradius ca. 1,1 % der Fensterbreite (S, ca. 16 px/1500 ≈ 8 pt bei 13"-Screen), Glasfarbe über dunklem Canvas #2B2B2D (P), mit leichter Violett-Tönung aus dem Bild (S).
+- Kopfzeile der Sidebar: Titel "Layers" (links, fett, klein), rechts "+" , Symbol "Ebenen-Layout" und "⋯"; darunter Zeile mit Blendmodus-Popup "Pass Through ⇕" (links, Kapsel-/Rounded-Rect) und "Opacity 100 %" mit rotem Schieberegler (rechts).
+- Ebenenzeile (Höhe ca. 4,1 % der Fensterhöhe, ca. 40 px im 3x-Ausschnitt): Disclosure-Pfeil (nur bei Gruppen), Vorschaubild quadratisch ca. 34 px (3,5 % der Fensterhöhe) mit abgerundeten Ecken, Name in Fett weiß (Größe ca. 12 px im 3x-Ausschnitt = 11 Pt), Unterzeile grau (Typ/Größe, z. B. "3825 × 543 px" bzw. "3 Layers"), ganz rechts rote Checkbox (rundes Quadrat, Füllung #F75A77 P, weißes Häkchen). Untergeordnete Ebenen sind eingerückt (ca. 3 % der Sidebarbreite je Stufe). Gruppen zeigen Ordnersymbol.
+- Fußzeile der Sidebar: Suchfeld in Kapselform ("Search", Lupe links) plus Filter-Button rechts.
+- Canvas läuft unter den Inseln durch (bis an die Fensterkanten); Dokumenttitel oben mittig.
+Workspace-Variante, Bild PX-W (Fenster ca. 300x185 px Bild):
+- Zwei Glasinseln: links Layers (ca. 15 % Breite), rechts Tool-Pane "Color Adjustments" (ca. 15 % Breite); beide mit ca. 0,5–0,8 % Abstand zu den Fensterrändern und ca. 1,5–2 % Eckradius der Fensterbreite (S). Glasfarbe wird vom Canvas getönt: bei hellblauem Canvas #86C4FD (P) zeigt die Insel #2B4D69 / #33526E (P), also ca. 55 % dunkel gemischt mit Canvas-Farbton. Das ist der entscheidende Effekt: Glas = Blur + dunkle Tönung + Canvas-Farbe, nicht ein fester Farbwert.
+- Oben mittig: schwebende Werkzeug-Kapsel (Tools-Palette) mit 20+ Symbolen in einer Reihe, aktives Werkzeug als helle Kreisfläche links (Auswahlkreis, ca. 4 % der Kapselhöhe größer), Kapselbreite ca. 52 % der Fensterbreite, Höhe ca. 4,5 % der Fensterhöhe, zentriert; die Kapsel überlappt die Toolbar-Linie.
+- Rechte Pane: Titelzeile "Color Adjustments" mit zwei kleinen Buttons rechts; darunter Vorgaben-Raster (4x2 kleine Miniaturen mit abgerundeten Ecken), ein gelber Vollbreite-Button ("Auto Enhance", S: #FFD60A), Abschnitte mit Titel links und Aktiv-Schalter rechts (rote Schalter, S #FF3B5C): Histogram, White Balance, Hue …; Regler mit farbigem Verlauf (Temperatur gelb–blau, Tint grün–magenta).
+- Layout-Presets (Bild PX-W unten): "Default, Photography, Design, Painting, Illustration" zeigen unterschiedliche Anordnung von Layers links, Tool-Pane rechts und Werkzeugleiste (oben/unten/seitlich).
+iPad-Fenster (Bild PX-H rechts, `crops/px_ipad.png`): schwebende Kapseln statt Leiste: oben links Rundbutton "<", Rundbutton (Dokument-Symbol) und "+" in einer Kapsel, danach Titel "Purple Portrait" mit Chevron; oben rechts Kapsel mit Rückgängig/Wiederholen/Teilen und separater Rundbutton "⋯". Werkzeugpalette: vertikale Kapsel am rechten Rand (ca. 3,5 % der Breite, ca. 55 % der Höhe) mit 10–11 Symbolen untereinander, aktives Werkzeug als weißer Kreis. Tool-Pane "Color Adjustments" als Glaskarte rechts (ca. 28 % der Breite, 78 % der Höhe, Eckradius ca. 3 % der Breite): Titel zentriert mit "⋯" links und "✕" rechts; Abschnitte als eigene Unterkarten mit Titel, Reset-/Wand-Symbol und roter Schalter rechts; Regler mit Verlaufsbahn und weißem Knauf.
+Wireframe Mac (Prozent Fensterbreite/-höhe, Bild PX-H/PX-W):
+```
++---------------------------------------------------------------------------+
+|(●●●)[▭▾] ──●── "Dokumentname"                       ● ▭ ⇪ ⓘ ⋯            4% | Toolbar
+|  +-------+        ┌──── Werkzeug-Kapsel (52% breit, 4,5% hoch) ────┐       |
+|  |Layers |        │ ➤ ◉ ✎ ⌫ ▭ ○ ⌖ …                              │  +-----+
+|  |+ ▭ ⋯  |        └───────────────────────────────────────────────┘  |Color|
+|  |Pass Through⇕ Opacity──●|                                           |Adj. |
+|  |▣ Name        ☑ rot|            CANVAS läuft durch                  |Pres.|
+|  |  Unterzeile       |            unter den Inseln                    |[Auto]|
+|  |▣ Name        ☑    |                                                |Histo|
+|  |(Search) (≡)       |                                                |WB … |
+|  +-------+                                                            +-----+
+     15,5%   Abstand 0,7%  Radius ~1,1-1,8%  Höhe ~90%         15,5%
++---------------------------------------------------------------------------+
+```
+Farben (P=Probe, S=Schätzung): Dunkelmodus-Insel #2B2B2D (P), Toolbar #1C1C1C (P), Checkbox/Schalter Rot #F75A77 (P), Auto-Enhance-Gelb ca. #FFD60A (S), iPad-Karte #303030 (P). Akzent Pixelmator Pro: Rot/Rosa (nicht Blau), mit Gelb für primäre KI-Aktion.
+Schrift: SF Pro (Rundung der Ziffern und das einstöckige "a" fehlt → SF Pro Text/Display, nicht erkennbar anders); Titel fett ca. 12–13 Pt, Unterzeile ca. 9–10 Pt (S).
+
+## B2.5 Logic Pro (Bilder LG-D, LG-M, LG-S; Screens nur 410–690 px breit, daher grob)
+- Titelleiste/Control Bar in EINER Zeile: links Ampel, Bibliothek-/Mixer-/Smart-Control-/Editor-Symbole (kleine graue Rounded-Rects ca. 25 px breit), danach Transport (Zurück, Vor, Stop, Play grün, Record rot, Cycle); Mitte: LCD-Anzeige als dunkles Rounded-Rect, ca. 25–27 % der Fensterbreite (Bild LG-S: 275 von 696 px sichtbarem Ausschnitt), zwei Zeilen (oben Takt/Beat/Division, z. B. "1 2 1 85", unten Zeit "01:00:00:18.10"), rechts Tempo 90.0000, Taktart 4/4 mit "/16" und "Keep Tempo", Tonart/"Cmaj", "No In / No Out"; rechts davon Master-Pegel (grün). Rechts außen Symbole für Listeneditoren/Notizen/Browser.
+- Hintergrund: Mittelgrau (P an LG-M: ca. #3A3A3C bis #2E2E30; S, die Fläche wirkt heller als FCP), Textfeld LCD fast schwarz (#1A1A1C S).
+- Zweite Zeile (Tracks-Toolbar): Menüs "Edit ▾ Functions ▾ View ▾", Mitte Werkzeug-Symbole, rechts Snap "Smart ▾", Drag "No Overlap ▾", Zoom-Symbole.
+- Tracks: links Spurkopf (Zeilenhöhe ca. 7–8 % der Fensterhöhe in LG-S, 4 Spuren sichtbar): Nummer, Icon (farbig, z. B. Cyan/Blau/Violett je Spurtyp), Name, Buttons M/S/R/I, Pegelregler grün, Panknopf rund. Regionen: abgerundete Ecken ca. 2 px, Farben nach Spurtyp (Türkis #37C5CE S, Blau #3E7BDB S, Violett #7E4FE0 S), kleine Region-Titelzeile oben mit Namen.
+- Step Sequencer (LG-S, unterer Teil): Zeilen pro Instrument (Kick 1, Kick 2, Snare 1, Clap 1, Hi-Hat 1) mit M/S-Buttons, Raster aus kleinen Rounded-Rect-Zellen: Magenta (#C13AD1 S) = Kick, Orange/Braun = Snare/Clap, Türkis = Hi-Hat; hellere Zelle = aktiv.
+- Mixer (LG-M): Channel-Strips nebeneinander mit Kopf (Gain Reduction, EQ-Kurve-Vorschau, Input, Audio FX-Slots (blaue/graue Slots), Sends, Output "St Out", Automation), unten Fader mit Pegelanzeige; Mastering-Assistant-Fenster schwebt darüber: Fenster mit Titelleiste "Stereo Out", linke Kachel "Character: Valve", Mitte EQ-Kurve in Gelb, rechts Drehregler (Loudness mit "Excite"-Button in Gelb) und Anzeigen True Peak/LUFS/Loudness Range; untere Leiste "Reanalyze", "Bypass", gelbes Akzent (#F5D90A S) und blaue Aktionsbuttons (#1E8CFF S).
+- Look: flach, keine Glaslayer, Oberfläche wie macOS-Pro-App, Akzentfarben für Funktionen (Grün Play, Rot Record).
+```
++--------------------------------------------------------------------------+
+|●●● [▤][🎚][◫][✎]  ◀◀ ▶▶ ■ ▶ ● ⟲   [  LCD 26%  | 90.0000 4/4 Cmaj ] ... |
+| Edit▾ Functions▾ View▾  ⟂ ✎ ...                 Snap: Smart▾ Drag▾ ⌕  |
++-----------+------------------------------------------------------------+
+| 1 ▣ Trap Door M S R I ──●──(◯)   | Region (cyan) | Region (cyan) | ...  |
+| 26 ▣ Analog Saw Punch ...          | Region (blau)                    |
+| 27 ▣ Computations Topper ...       | Region (Audio, violett Wellenform)|
+| 28 ▣ Rhythm Loop ...               |                                   |
++-----------+------------------------------------------------------------+
+| Step Sequencer / Mixer / Editor (unten, ca. 40 % Höhe)                  |
++--------------------------------------------------------------------------+
+```
+
+## B2.6 Keynote / iWork im Creator-Studio-Look (Bilder KN-H, KN-C; Pages/Numbers/Freeform liefert Apple auf der Creator-Studio-Seite NUR als Textkarten, kein eigenes Screenshot-Bild)
+Keynote iPad (KN-C 696x452, KN-H links):
+- Symbolleiste: keine durchgehende Leiste, sondern lose Liquid-Glass-Kapseln auf dem Inhalt (Hintergrund schwarzer Rahmen). Von links: runder Glas-Button Seitenleiste; runder Glas-Button "<" (Zurück); Titel "Saffron Production Film" mit Chevron als freier Text (kein Hintergrund); großer runder Play-Button (weiß gefüllt, dunkles Dreieck) in Kapsel; Kapsel 1 mit 5 Symbolen in Lila (Neue Folie, Tabelle, Text, Bild/Medien, Form o. Ä.; aktives/deaktiviertes Symbol blasser); Kapsel 2 mit 3 Symbolen (Kommentar-/Tabelle-Uhr-Symbol, Ebenen/Objekt-Symbol, Büroklammer); Kapsel 3 (Papierkorb/Notizen, Sprechblase "Assistant" aktiv mit blauer Pille #0A84FF S, Format-Pinsel); Kapsel 4 rechts (Rückgängig, Mitarbeiter, Teilen). Gruppenhöhe ca. 8 % der Bildhöhe (KN-H: 28 px von ca. 640 px iPad-Höhe, ~4,5 %), Kapsel-Zwischenraum ca. 8 px, Symbole 18–20 px, Gruppenpolster ca. 10 px.
+- Seitenleiste links: Folienleiste (Miniaturen mit Nummern 1–11), aktuelle Folie mit blauer Umrandung (#0A84FF S); auf iPad schwebend, ca. 9 % der Breite.
+- Rechts: "Assistant"-Seitenleiste ca. 28 % der Fensterbreite (KN-H iPad), Titel "Assistant" links, "⋯" und "✕" als kleine Rundbuttons rechts; Fließtext-Hinweis ("Let's get started. Try a suggestion or ask about your presentation. The assistant is in beta and will improve over time."), Vorschlags-Chips als abgerundete Pillen mit Hellgrau-Rand ("Write a compelling opening slide", "Give me a summary of this presentation", "Suggest ways to improve this presentation", "What can the assistant do?", "Teach me …"); unten Eingabezeile "Ask, create, or edit" mit "+" links, Mikrofon rechts, darunter "BETA"-Hinweis. Eckradius der Pillen = halbe Höhe (Kapsel).
+- Bildbearbeitungs-Sheet "Edit Image" (KN-H iPad Mitte): schwebende Karte mit Eckradius ca. 3 % der Breite, links runder Schließen-Button (✕), Kapsel mit Import-/Plus-Symbol, rechts blauer Vollbutton "Insert"; unten Reihe von Quadraten (Details, Background, Mood, Mash-up (aktiv), Style, View, +) und Eingabefeld "Describe image edits" mit lila Rahmen (KI-Akzent) und Hinweis "May create unexpected results."
+- Keynote Mac (KN-H rechts, `crops/kn_mac_top.png`): Symbolleiste als lose Kapseln: runder Play-Button; kleiner Button (Folien-Ansicht); Kapsel mit 5 Symbolen (Assistant-Sprechblase aktiv, Folie, Folie-plus, Bild, Medien); Kapsel mit 4 Symbolen (Table, Chart, Text, Shape); Kapsel "75 % ▾" (Zoom); Rundbuttons Kommentar und Teilen; Kapsel Format/Animate/Document. Leiste liegt auf dem Fensterhintergrund #202022 (P-ähnlich), Symbole hellgrau; im Titelbereich der Dokumentname "Investor Presentation 2…" mittig-links. Das Premium-Themenfenster ist ein modales Sheet: links Liste (All Themes, Recents, New, Basic, Premium (aktiv, hellgraue Auswahl), Creative, Business, Education, Personal, Dynamic) mit blauen Symbolen, rechts Raster aus Vorlagen mit Eckradius ca. 6 px, Unterzeile zentriert; unten "Cancel" / "Generate" (mit lila Funken-Symbol) / "Create" (blau, #0A84FF S); Sheet-Eckradius ca. 12 pt (S); Ampel-Buttons im Sheet farblos außer Rot/Grün (inaktiv).
+Wireframe (Keynote iPad, Verhältnisse S):
+```
+ (≡) (‹) Titel ▾ (▶)  [⊕ ▭+ ▤+ 🖼+ ⠿]  [⏱ ◰ 📎]   [🗑 💬● 🖌] [↶ 👥 ⇪]
+ +------+------------------------------------------------+----------------+
+ |Folien|                Folie (Canvas)                  | Assistant ⋯ ✕  |
+ |1..11 |                                                | Hinweistext    |
+ | 9%   |                  ~60%                          | (Pille)(Pille) |
+ |      |                                                | [Ask, create..🎤]|
+ +------+------------------------------------------------+----------------+
+                                                              ~28%
+```
+Farben (S): Fenster-/Seitenleistenhintergrund dunkel #1C1C1E–#202022 (P für iPad-Leiste ca. #1C1E1D), Glaskapseln #2C2C2E mit 60 % Deckkraft, Akzent iWork-Blau #0A84FF, KI/Creator-Studio-Akzent Lila ca. #B48CF0 (S).
+Pages/Numbers/Freeform: KEIN eigenes Screenshot im Creator-Studio-Marketing – gemeinsame Kacheln "productivity_hub / imagery / templates / slides / magic_fill" (372x452, Hochformat-Karten) zeigen nur Ausschnitte (Content-Hub-Karten im Raster; Bild mit Play-Pille zum Video; Vorlagenraster; Folien; Magic-Fill-Tabelle). Die Mac-UI dieser Apps wurde daher NICHT visuell vermessen. Als Näherung gilt dieselbe Kapsel-Symbolleiste wie Keynote (Beleg: gleiche Apple-Bauweise, KN-H).
+
+## B2.7 Funktionslisten Keynote / Pages / Numbers / Freeform (aus apple.com/creator-studio, support.apple.com/125029, Newsroom Januar und Juni 2026, vollständige Übernahme)
+Gemeinsam (Quellen: apple.com/creator-studio; Newsroom 13.01.2026):
+- KI-Assistenten in Keynote, Pages, Numbers: "Just ask to draft a document, build a spreadsheet, or design a slide effortlessly. You stay completely in control." (Beta; Vorschlags-Chips; Eingabefeld "Ask, create, or edit".)
+- Content Hub: Apple-kuratierte Fotos, Videos, Illustrationen, Grafiken, Hintergründe; verfügbar in Keynote, Pages, Numbers, Freeform, Final Cut Pro und Pixelmator Pro.
+- Bild-Erzeugung und -Bearbeitung (Modelle: Image Playground, OpenAI-Modelle laut Newsroom): Bilder, Illustrationen, Grafikelemente erstellen und remixen; im Keynote-Sheet "Edit Image" mit Details, Background, Mood, Mash-up, Style, View.
+- Super Resolution (Hochskalierung) und Auto Crop (Beschnittvorschläge) in Keynote, Pages, Numbers, Freeform, Final Cut Pro, Pixelmator Pro.
+- Premium-Vorlagen und -Themen (Keynote, Pages, Numbers), mehrere Layouts, volle Anpassbarkeit (z. B. Event-Poster, Storyboard-Decks); im Keynote-Themenfenster: All Themes, Recents, New, Basic, Premium, Creative, Business, Education, Personal, Dynamic; Buttons "Generate" und "Create".
+- Keynote Clean Up (Beta): korrigiert Layout, Typografie und Ausrichtung automatisch ("Clean Up Slide – What changed: Adjusted object size and placement").
+- Keynote (Beta, Newsroom): erster Entwurf aus Textgliederung, Sprechernotizen aus Folien.
+- Numbers Magic Fill: schlägt Zellinhalte vor oder erzeugt Formeln für leere Zellen anhand erkannter Muster.
+- Freeform: Premium-Inhalte laut Newsroom Januar "später 2026"; laut Newsroom Juni (OS 27): Shape-Generierung, Bilder in Pixelmator öffnen, Dark Mode, Ordner für Boards, Zeichnen am Mac.
+Neuerungen 2026 (Newsroom 16.06./30.06.2026, Q14): Keynote: neue Übergänge und Builds, jedes Bild in Pixelmator Pro öffnen und bearbeiten. Pages (iPhone/iPad): Auto-Hyphenate, Show Invisibles. Numbers: einzelne Blätter ausblenden oder farbig markieren, Bilder in Pixelmator öffnen. Pixelmator-Verknüpfung seit 4.3 über Content Hub.
+Bedingungen: Abo schaltet Funktionen frei; ohne Abo bleiben Dokumente bearbeitbar, neue Bezahlfunktionen nicht. Volle Funktion mit Apple-Intelligence-Geräten und macOS/iPadOS/iOS 27; Freeform braucht 26.4 oder neuer; Intelligenz-Nutzung mit Monatslimit, Zusatzpakete in einigen Ländern (support.apple.com/127888).
+
+## B2.8 Gestaltungs-Konsequenzen aus der Vermessung (ergänzt Abschnitt 10 und A8)
+1. Zwei Stilfamilien trennen: (a) "Pro-Werkzeug" (FCP, Motion, Logic): flach, eckig, Panels bündig, Trennlinien 1 px, kleine Icons; (b) "Apple-Neu" (Pixelmator, Keynote iPad/Mac): schwebende Glasinseln und Kapseln. Open-Apps sollten den Pixelmator-Pfad für Inselnavigation nutzen und den FCP-Pfad für Timeline-/Editor-Flächen.
+2. Sidebar-Insel: Breite 15–16 % der Fensterbreite, Abstand zum Rand etwa 0,5–0,8 % der Fensterbreite, Höhe ca. 90 %, Eckradius ca. 1–2 % der Fensterbreite (bei 1200 px Fenster: 12–24 px; S).
+3. Glasfarbe nicht fest: dunkle Tönung (ca. 55 %) + Blur + Canvas-Farbton; in Pixelmator-Dunkel ca. #2B2B2D, über blauem Canvas ca. #2B4D69.
+4. Ebenenzeile: Vorschau 34 px (≈3,5 % Fensterhöhe), Name fett 11–12 Pt, Unterzeile grau 9–10 Pt, rechts rote Sichtbarkeits-Checkbox (#F75A77), Zeilenhöhe ≈4 % der Fensterhöhe, Einrückung ≈3 % der Sidebarbreite pro Stufe.
+5. Symbolleiste als lose Kapseln (Keynote): Symbole 18–20 px, Kapselhöhe ≈ 2x Symbolgröße, Zwischenraum 8 px; Play bzw. primäre Aktion als weißer Vollkreis; aktive Funktion als gefüllte Farbkapsel (Assistant = Blau).
+6. Werkzeugpalette: Pixelmator Mac = horizontale Kapsel oben mittig (52 % Breite), iPad = vertikale Kapsel rechts; aktives Werkzeug als helle Vollkreisfläche.
+7. KI-Eingabe (Assistant): Kapselförmige Pillen für Vorschläge, Eingabezeile mit "+" links und Mikrofon rechts, Hinweis "BETA"; Lila-Rahmen für KI-Felder. Kein Neon-Verlauf.
+8. Farben je App (S): FCP/Motion neutral-grau + Indigo-Akzent; Logic mittelgrau + Grün/Rot Transport + Gelb (Mastering); Pixelmator dunkel + Rot/Rosa + Gelb (primäre KI-Aktion); Keynote dunkel + Blau (iWork) + Lila (Creator-Studio-KI).
+9. Nicht messbar aus den Bildern: exakte Schriftgrößen, Schattenparameter, Blur-Radien, Animationskurven. Dafür bleibt nur eigene Messung am laufenden macOS-26-System.
+
+## B2.9 Dateien zum Nachsehen
+Alle Rohbilder: `/tmp/claude-0/s/103877693479/scratchpad/apple2/{final-cut-pro,logic-pro,pixelmator-pro,creator-studio}/`; Ausschnitte: `.../apple2/crops/{fcp_screen,motion_screen,px_mac,px_ws,px_ipad,kn_mac_top,kn_ipad_top,logic_mac}.png`. Hinweis: Das ist ein flüchtiger Scratchpad-Ordner und kann bei Bereinigung verschwinden; für Dauerhaftes bitte in das Repo kopieren (Bilder gehören Apple, nur interne Referenz, nicht veröffentlichen).

@@ -121,13 +121,6 @@ body.empty .composer textarea{min-height:64px}
 .cbar{display:flex;align-items:center;gap:6px}
 .cbar .hint{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ctx{font:11px var(--mono);color:var(--faint)}
-.send{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:11px;background:var(--lime);color:var(--lime-ink);transition:transform .2s var(--spring),opacity .2s}
-.send:disabled{opacity:.35;cursor:default}
-.send:not(:disabled):active{transform:scale(.92)}
-.send svg{width:18px;height:18px;stroke-width:2.2}
-.send .i-stop{display:none;fill:currentColor;stroke:none}
-body.running .send{background:var(--ink);color:var(--bg)}
-body.running .send .i-send{display:none}body.running .send .i-stop{display:block}
 .atts{display:flex;flex-wrap:wrap;gap:6px}
 .atts:empty{display:none}
 .att{display:flex;align-items:center;gap:6px;height:30px;padding:0 4px 0 6px;border-radius:9px;background:var(--panel2);font-size:12px;max-width:220px}
@@ -399,11 +392,6 @@ body.empty .ccard textarea{min-height:56px}
 .ctl:hover{color:var(--ink);background:rgba(255,255,255,.1)}
 .ctl svg{width:13px;height:13px}
 .ctx{font:11px var(--mono);color:var(--faint)}
-.send{width:34px;height:34px;border-radius:0;background:var(--silver);color:#0b0b0c;margin-right:-4px;transition:transform .15s,background .15s}
-.send:not(:disabled):hover{background:#fff}
-.send:disabled{background:rgba(255,255,255,.1);color:var(--faint);opacity:1}
-body.running .send{background:#fff;color:#0b0b0c}
-.send svg{width:17px;height:17px;stroke-width:2}
 .cmeta{display:flex;align-items:center;gap:14px;margin-top:8px;font:11px var(--mono);color:var(--faint);min-height:16px}
 .cmeta .hint{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cmeta .keys b{font-weight:500;color:var(--mute);margin:0 4px 0 12px}.cmeta .keys b:first-child{margin-left:0}
@@ -490,3 +478,13 @@ body.running .send{background:#fff;color:#0b0b0c}
 .scrim:has(.palette){align-items:start}
 #ctx-meter{display:none}
 .mark{width:104px}
+
+.acb-glass .i-stop{display:none;fill:currentColor;stroke:none}
+body.running .acb-glass .i-send{display:none}body.running .acb-glass .i-stop{display:block}
+.acb-glass-text svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px}
+.cbar .acb-glass-wrap{margin-right:-4px}
+.cbar .acb-glass{width:38px;height:38px}
+.ccard{background:#1C1C1F}
+
+.diff .a{background:#1f2d36;color:#cfe3b4}.diff .d{background:#36202a;color:#f0bcc6}
+.diff{background:#111}

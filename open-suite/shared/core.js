@@ -197,7 +197,7 @@ const isChromium = !!window.chrome || /Chrome\/|Electron\//.test(navigator.userA
 const isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
 export function applyPrefs() {
   const p = prefs(), r = document.documentElement;
-  if (p.theme === 'light' || p.theme === 'dark') r.dataset.theme = p.theme; else delete r.dataset.theme;
+  r.dataset.theme = p.theme === 'light' ? 'light' : 'dark';
   r.classList.toggle('solid', p.glass === 'solid');
   r.classList.toggle('glass-force', p.glass === 'glass');
   r.classList.toggle('lens', p.glass !== 'solid' && p.lens !== false && isChromium && !isSafari);
@@ -216,14 +216,14 @@ export function createApp(cfg) {
   document.body.innerHTML = `
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="os-lens" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006 .02" numOctaves="1" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="18" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
     <header class="os-top" role="banner">
-      <div class="os-grp plain"><div class="os-brand"><img src="${cfg.icon}" alt=""><span>${esc(cfg.name)}</span></div>
-      <input class="os-name" id="docname" aria-label="Dokumentname" value=""><span class="os-state" id="docstate" role="status"></span></div>
+      <div class="os-grp plain"><div class="os-brand" title="${esc(cfg.name)}"><img src="${cfg.icon}" alt="${esc(cfg.name)}"><span>${esc(cfg.name)}</span></div>
+      <div class="os-title"><input class="os-name" id="docname" aria-label="Dokumentname" value=""><span class="os-state" id="docstate" role="status"></span></div></div>
       <div class="os-sp"></div>
       <div class="os-grp"><button class="os-btn icon" id="b-undo" title="Rückgängig (${isMac ? '⌘Z' : 'Strg+Z'})" aria-label="Rückgängig">${ic('undo')}</button>
       <button class="os-btn icon" id="b-redo" title="Wiederholen (${isMac ? '⌘⇧Z' : 'Strg+Y'})" aria-label="Wiederholen">${ic('redo')}</button>
       <button class="os-btn icon" id="b-hist" title="Verlauf" aria-label="Verlauf">${ic('layers')}</button></div>
-      <div class="os-grp"><button class="os-btn" id="b-file">${ic('open', 'Datei')}</button>
-      <button class="os-btn" id="b-import">${ic('up', 'Importieren')}</button>
+      <div class="os-grp"><button class="os-btn" id="b-file" title="Öffnen, Neu, Lokal speichern" aria-label="Datei">${ic('open', 'Datei')}</button>
+      <button class="os-btn" id="b-import" title="Importieren" aria-label="Importieren">${ic('up', 'Importieren')}</button>
       <button class="os-btn icon" id="b-view" title="Darstellung" aria-label="Darstellung">${ic('sun')}</button></div>
       <button class="os-btn pri" id="b-export">${ic('down', 'Exportieren')}</button>
     </header>

@@ -16,14 +16,14 @@ function boot() {
     const fs = `precision mediump float;uniform float u_t;uniform vec2 u_r;uniform float u_f;
 float h(vec2 p){p=fract(p*vec2(234.34,435.345));p+=dot(p,p+34.23);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-void main(){vec2 uv=gl_FragCoord.xy/u_r;float t=u_t*.35;
-float m=n(uv*vec2(6.,2.)+vec2(t*.6,t*.2))*.35+n(uv*vec2(14.,5.)-vec2(t*.4,t*.5))*.3+n(uv*3.+t*.1)*.2;
-float diag=uv.x*.9+uv.y*.4;float sw=sin(diag*5.2-t*2.)*.5+.5;m=mix(m,sw,.5);
-vec3 dk=vec3(.07,.07,.08);vec3 st=vec3(.30,.31,.33);vec3 sv=vec3(.72,.74,.78);
-vec3 c=mix(dk,st,smoothstep(.25,.52,m));c=mix(c,sv,smoothstep(.5,.78,m));
-float lime=smoothstep(.84,.98,sw)*smoothstep(.55,1.,uv.x)*(1.-uv.y)*.9;
-c=mix(c,vec3(.62,.84,.19),lime*u_f);
-c*=.55+.45*u_f;
+void main(){vec2 uv=gl_FragCoord.xy/u_r;float t=u_t*.40;
+float m=n(uv*3.+vec2(t*.6,t*.2))*.30+n(uv*7.-vec2(t*.4,t*.5))*.30+n(uv*14.+vec2(t*.2,t*.7))*.20+n(uv*2.-vec2(t*.1,t*.15))*.10;
+float diag=uv.x+uv.y;float sw=sin(diag*4.71-t*2.0)*.5+.5;m=mix(m,sw,.55);
+float sp=pow(max(0.,sw),10.)*.85;float hue=n(uv*2.+vec2(t*.2,t*.15));
+vec3 dk=mix(vec3(.05,.05,.055),vec3(.06,.065,.05),hue);
+vec3 st=mix(vec3(.38,.39,.41),vec3(.36,.41,.30),hue);
+vec3 sv=mix(vec3(.74,.75,.78),vec3(.78,.84,.62),hue);
+vec3 c=mix(dk,st,smoothstep(.22,.50,m));c=mix(c,sv,smoothstep(.46,.72,m));c=mix(c,vec3(1.),smoothstep(.66,.86,m)+sp);
 gl_FragColor=vec4(c,1.);}`;
     const mk = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
     const pr = gl.createProgram(); gl.attachShader(pr, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr); gl.useProgram(pr);
@@ -34,7 +34,7 @@ gl_FragColor=vec4(c,1.);}`;
     const frame = ts => {
       const target = document.activeElement === ta ? 1 : 0; focus += (target - focus) * .08;
       gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform1f(uT, reduce ? 3 : (ts - t0) / 1000); gl.uniform2f(uR, canvas.width, canvas.height); gl.uniform1f(uF, .35 + .65 * focus);
+      gl.uniform1f(uT, reduce ? 3 : (ts - t0) / 1000); gl.uniform2f(uR, canvas.width, canvas.height); gl.uniform1f(uF, 1.);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       raf = reduce ? 0 : requestAnimationFrame(frame);
     };
@@ -42,6 +42,7 @@ gl_FragColor=vec4(c,1.);}`;
     document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAnimationFrame(raf); else if (!reduce) raf = requestAnimationFrame(frame); });
   })();
 
+  const comp = $('#composer'); const updText = () => comp.classList.toggle('acb-has-text', ta.value.trim() !== '' || !!document.querySelector('#atts .att')); ta.addEventListener('input', updText); new MutationObserver(updText).observe($('#atts'), { childList: true }); setInterval(updText, 300);
   // ---------- Getippter Platzhalter ----------
   const PHRASES = ['Woran arbeiten wir?', 'Frag etwas zu deinem Projekt …', 'Beschreibe, was sich ändern soll …', 'Lies hallo.js und erkläre mir die Datei'];
   let pi = 0, pc = 0, erasing = false, ptimer = 0, focusedOnce = false;

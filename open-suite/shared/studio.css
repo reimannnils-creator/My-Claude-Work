@@ -1,0 +1,115 @@
+/* Open Studio · Oberfläche nach Apples Creator-Studio-Apps (Pixelmator Pro 4, Keynote, Final Cut Pro).
+   Gemessen an den Produktbildern von apple.com/creator-studio: dunkle Graphit-Fenster, schwebende Glas-Paneele über vollflächigem Inhalt,
+   kompakte Steuerelemente (13 pt / 11 pt), Symbolleiste aus einfarbigen Symbolen in Gruppen, Titel zweizeilig (Name, Status).
+   Wird nach core.css und app.css geladen. */
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;
+  --r-island:16px;--r-ctl:7px;--r-popover:12px;--r-sheet:18px;--inset:8px;
+  --h-mini:20px;--h-small:24px;--h-med:28px;--h-large:32px;--h-xl:40px;
+  --bar-h:44px;--tools-h:38px;--side-w:236px;--insp-w:256px;
+}
+:root,:root[data-theme=dark]{color-scheme:dark;
+  --ws:#161617;--ws2:#1d1d1f;--panel:#262628;--panel2:rgba(255,255,255,.07);
+  --line:rgba(255,255,255,.09);--ink:#f2f2f4;--mute:#9a9aa1;
+  --g-fill:rgba(44,44,47,.66);--g-blur:30px;--g-blur-l:40px;--g-sat:170%;
+  --g-edge-top:rgba(255,255,255,.16);--g-edge-bot:rgba(0,0,0,.4);--g-edge-out:rgba(255,255,255,.09);
+  --g-shadow:0 10px 30px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.4);
+  --solid:#2a2a2d;--edge-solid:rgba(255,255,255,.4)}
+:root[data-theme=light]{color-scheme:light;
+  --ws:#ececee;--ws2:#e4e4e7;--panel:#ffffff;--panel2:rgba(0,0,0,.055);
+  --line:rgba(0,0,0,.1);--ink:#1d1d1f;--mute:#6c6c72;
+  --g-fill:rgba(250,250,251,.72);--g-edge-top:rgba(255,255,255,.95);--g-edge-bot:rgba(0,0,0,.06);--g-edge-out:rgba(0,0,0,.09);
+  --g-shadow:0 8px 24px rgba(30,30,40,.14),0 1px 2px rgba(30,30,40,.08);
+  --solid:#f6f6f7;--edge-solid:rgba(0,0,0,.35)}
+body{font:13px/16px var(--font);letter-spacing:-.003em}
+
+/* Kopfleiste: Symbol, zweizeiliger Titel, Gruppen aus Symbolen */
+.os-top{height:var(--bar-h);padding:0 6px 0 10px;gap:4px;border-radius:14px}
+.os-top::before,.os-tools::before,.side::before,.os-pop::before{display:none}
+.os-grp{padding:2px;gap:0;border-radius:9px;background:none}
+.os-grp:not(.plain){background:var(--panel2)}
+.os-brand span{display:none}
+.os-brand{padding:0 8px 0 0}
+.os-brand img{width:24px;height:24px;filter:none}
+.os-title{display:flex;flex-direction:column;justify-content:center;min-width:0;line-height:15px}
+.os-name{height:18px;padding:0 4px;margin-left:-4px;font-size:13px;font-weight:600;width:min(300px,30vw);border-radius:5px;background:none;letter-spacing:-.005em}
+.os-name:hover{background:var(--panel2)}
+.os-state{padding:0;font-size:11px;line-height:13px;color:var(--mute)}
+.os-btn{height:var(--h-med);padding:0 8px;border-radius:var(--r-ctl);gap:6px;font-size:13px}
+.os-btn.icon{width:var(--h-med);padding:0}
+.os-btn:hover{background:var(--panel2)}
+.os-top .os-hide-s{display:none}
+.os-top .os-btn:not(.icon):not(.pri){width:var(--h-med);padding:0}
+.os-btn.pri{height:var(--h-med);padding:0 12px;border-radius:var(--r-ctl);font-size:12.5px;font-weight:600;box-shadow:none;background:var(--accent);color:#fff}
+.os-btn.pri:hover{background:color-mix(in srgb,var(--accent) 86%,#fff)}
+.os-btn svg,.tb svg{width:16px;height:16px;stroke-width:1.6}
+
+/* Werkzeugleiste: Rechteck mit kleinem Radius, nicht Kapsel */
+.os-tools{min-height:var(--tools-h);border-radius:12px;padding:3px 6px;gap:1px;top:calc(var(--inset) * 2 + var(--bar-h))}
+.tb{height:var(--h-med);min-width:var(--h-med);padding:0 7px;border-radius:var(--r-ctl);font-size:12.5px;color:var(--ink)}
+.tb svg{opacity:.9}
+.tb:hover{background:var(--panel2)}
+.tb.on{background:color-mix(in srgb,var(--accent) 24%,transparent);color:var(--ink);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--accent) 55%,transparent)}
+.os-tools .sep{height:18px;margin:0 5px}
+.os-tools .inp,.os-tools select{height:var(--h-small);border-radius:6px;font-size:12px}
+
+/* Seitenpaneele: Glas, Titel wie „Layers“ in Pixelmator Pro */
+.side{padding:10px 8px;top:calc(var(--inset) * 2 + var(--bar-h));border-radius:var(--r-island)}
+.side h3{font-size:12px;line-height:16px;font-weight:600;color:var(--ink);margin:14px 6px 6px;letter-spacing:0}
+.side h3:first-child{margin-top:4px}
+.canvas{padding-top:calc(var(--inset) * 3 + var(--bar-h) + var(--tools-h))}
+#work:not(:has(.os-tools)) .canvas{padding-top:calc(var(--inset) * 3 + var(--bar-h))}
+.status{height:26px;border-radius:9px;font-size:11px}
+
+/* Felder: kompakte Pop-up-Menüs und Eingaben */
+select,.field select,.inp,.field input:not([type=checkbox]):not([type=range]):not([type=color]),.field textarea{font:12px/16px var(--font);height:var(--h-small);border-radius:6px;background-color:var(--panel2);box-shadow:inset 0 0 0 .5px var(--line);border:0;color:var(--ink)}
+select,.field select{appearance:none;-webkit-appearance:none;padding:0 22px 0 8px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14' fill='none' stroke='%23999' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5.5 5 2.5l3 3M2 8.5l3 3 3-3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center}
+select option{background:var(--panel);color:var(--ink)}
+.field{grid-template-columns:78px 1fr;margin:5px 2px}
+.field label{font-size:11px}
+button{font-family:inherit}
+input[type=range]{accent-color:var(--accent);height:16px}
+
+/* Menüs und Dialoge */
+.os-pop{border-radius:var(--r-popover);padding:5px;min-width:220px}
+.os-pop button{height:var(--h-med);border-radius:6px;font-size:13px;padding:0 9px}
+.os-dlg>div{border-radius:var(--r-sheet);padding:20px}
+.os-dlg h2{font-size:15px;font-weight:600}
+.os-toast{border-radius:10px;font-size:12.5px}
+.os-empty .os-btn:not(.pri){height:var(--h-large);border-radius:8px}
+.os-btn.pri,.os-empty .os-btn.pri{height:var(--h-large);border-radius:8px}
+.home-wrap{background:var(--ws)}
+.os-recent button{border-radius:9px}
+.card{border-radius:12px}
+.pill{border-radius:6px}
+
+/* Nachbesserung: Exportieren mit Beschriftung, Gruppen enger, Fensterecken */
+.os-top .os-btn.pri .os-hide-s{display:inline}
+.os-top .os-btn.pri{margin-left:4px}
+.os-grp:not(.plain){margin-left:2px}
+.os-top .os-btn.icon:disabled{opacity:.3}
+.side{scrollbar-width:thin}
+.side button:not(.os-btn):not(.tb){font-family:inherit}
+/* Panel-Listen statt Knopfrastern (wie Pixelmator Pro) */
+.side .adj{grid-template-columns:1fr!important;gap:0!important}
+.side .os-btn:not(.icon):not(.pri){justify-content:flex-start;height:26px;font-size:12px;background:none!important;border-radius:6px;padding:0 8px}
+.side .os-btn:not(.icon):not(.pri):hover{background:var(--panel2)!important}
+.side .lbtns .os-btn{width:26px;padding:0;justify-content:center}
+.layer{border-radius:9px!important}
+.layer.on{background:color-mix(in srgb,var(--accent) 26%,transparent)!important}
+.os-tools select{max-width:112px}
+.os-tools .tb{padding:0 6px}
+
+/* Titelleiste wie Pixelmator Pro / Keynote: durchsichtig, Gruppen als schwebende Glas-Kapseln */
+.os-top{background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0 2px}
+.os-grp:not(.plain),.os-top .os-btn.pri{background:var(--g-fill);-webkit-backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat));backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat));box-shadow:inset 0 .5px 0 var(--g-edge-top),0 0 0 .5px var(--g-edge-out),var(--g-shadow);border-radius:999px;padding:2px 3px}
+.os-top .os-btn.pri{padding:0 14px;height:32px}
+.os-grp:not(.plain) .os-btn{border-radius:999px;height:28px}
+.os-top .os-btn.pri{background:var(--accent);box-shadow:inset 0 .5px 0 rgba(255,255,255,.3),var(--g-shadow)}
+.os-tools{border-radius:999px;padding:3px 8px;box-shadow:inset 0 .5px 0 var(--g-edge-top),0 0 0 .5px var(--g-edge-out),var(--g-shadow)}
+.tb{border-radius:999px}
+.tb.on{box-shadow:none;background:color-mix(in srgb,var(--accent) 30%,transparent)}
+.os-name{text-shadow:0 1px 8px var(--ws)}
+.canvas::before{height:calc(var(--inset) * 2 + var(--bar-h) + 40px);background:linear-gradient(var(--ws) 25%,transparent)}
+.tools-col{border-radius:26px!important;width:52px!important;padding:8px 5px!important}
+.tools-col .tb{width:40px!important;height:34px!important;border-radius:999px}

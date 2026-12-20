@@ -16,6 +16,7 @@ for (const a of apps) {
 <link rel="icon" href="../../shared/icons/${a.icon}.svg">
 <link rel="stylesheet" href="../../shared/core.css">
 ${css}
+<link rel="stylesheet" href="../../shared/studio.css">
 </head>
 <body>
 <p style="margin:auto;color:#888;font:14px system-ui">${a.name} wird geladen …</p>

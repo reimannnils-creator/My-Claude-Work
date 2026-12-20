@@ -1,4 +1,4 @@
-#fc{padding:20px 12px}
+#fc{padding:calc(var(--inset) * 3 + var(--bar-h) + var(--tools-h) + 12px) 12px 24px!important}
 .fwrap{max-width:760px;margin:0 auto}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:12px}
 .card.head{border-top:7px solid var(--accent)}

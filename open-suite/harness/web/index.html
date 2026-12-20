@@ -8,6 +8,7 @@
 <meta name="description" content="OpenHarness – Agentenumgebung mit eigenen Schlüsseln, lokalen Modellen und OpenDive.">
 <link rel="icon" href="shared/brand/openharness-mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="send.css">
 <script type="module" src="app.js"></script>
 <script type="module" src="composer.js"></script>
 <script type="module" src="local.js"></script>
@@ -64,7 +65,7 @@
           <button type="button" class="ctl" id="perm-chip" title="Freigabemodus wechseln (Umschalt+Tab)"></button>
           <span class="sp"></span>
           <span class="ctx" id="ctx-meter" title="Tokens dieses Chats"></span>
-          <button type="submit" class="send" id="send" title="Senden (Enter)" aria-label="Senden"><svg class="i-send" viewBox="0 0 24 24"><path d="M12 19.5V5M5.5 11.5 12 5l6.5 6.5"/></svg><svg class="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10"/></svg></button>
+          <div class="acb-glass-wrap"><button type="submit" class="acb-glass" id="send" title="Senden (Enter)" aria-label="Senden" data-acb-send><div class="acb-liquid" aria-hidden="true"><div class="acb-blob3"></div></div><span class="acb-glass-text"><svg class="i-send" viewBox="0 0 24 24"><line x1="12" y1="19.5" x2="12" y2="5"/><polyline points="5.5 11.5 12 5 18.5 11.5"/></svg><svg class="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10"/></svg></span></button><div class="acb-glass-shadow"></div></div>
         </div>
       </div>
     </div>
