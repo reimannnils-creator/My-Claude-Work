@@ -52,3 +52,11 @@ Pilot „Animating your Minecraft ideas pt. 1“ (Ideen aus unseren Kommentaren,
 - **Eigene Texturen** in `textures_own/` (`paint2.py`): auf Vanilla-Material/-Vorlagen gebaut (Wolle, Ender-Perle, Nether-Stern, Pilzsuppe, Fichtenlaub), Stern + Lebkuchenmann aus der ersten Fassung (`paint.py`).
 - **Folgen:** 221 „Animating your best Minecraft ideas #1“ (8 echte Kommentar-Ideen, ersetzt den Pilot 218 im Slot Mo 21.12. 19:30), 219/220 Christmas-Editionen (Karten „Christmas idea #n“, keine erfundenen Zuschauernamen) Di 22.12. 16:30 / Mi 23.12. 19:30.
 - **Replace-Tool:** `youtube/replace_media.py` tauscht das Video eines bereits geplanten Zernio-Posts.
+
+## 6. GarrettTheCarrot nochmal Bild für Bild (20.12. abends, 10 Videos x 30 Frames, je 10 pro Blatt)
+- **Ideen-Folgen sind überwiegend weißer Hintergrund**, die Kommentar-Karte bleibt die ganze Idee über oben stehen; Figur groß in der Mitte (≈40 % der Bildhöhe), Requisiten als freigestellte Pixel-Items/Mob-Cutouts; nur manche Ideen vor echtem Spiel-Hintergrund. Zackenstern-Schnitt zwischen den Ideen.
+- **Der Gag passiert der Figur selbst** (Küken tragen sie wie Ballons, Rüstung oxidiert grün, Speer-Falle trifft sie, Kissen-Turm aus Spielern) und die Reaktion (Gesicht wechselt alle ~1 s: Schadenfreude, Panik, Tränen, Brüllen) ist die Pointe. Dazu Nahaufnahmen mit riesigem Kopf.
+- **Running Gag** über Folgen (Milk Armor als Kommentar-Haufen) und **Ende** „What is your Minecraft idea?“ → Figur hat keine Idee, Panik, schrumpft/dreht sich weg.
+- **Meme-Shorts** (Trees/Cushions be like, Crafting): echtes Spiel-Footage mit Shader, Figur steht im Gelände, schnelle Kamerawechsel; Dialog-Skits mit zwei Figuren (orange/blau).
+- **Umgesetzt in 222:** weißer Hintergrund + Voxel-Welt gemischt, Mob-Cutouts (`VG.sprite`), Gesichts-Overlays (Ruß, Tränen, Schweiß, Feuer, Brauen), je Idee Idee-Zeile + Reaktionszeile (Hub gpt_4o_mini_tts ash mit Emotions-Anweisung), Ende „Drop your Christmas ideas in the comments for the next part!“ mit Panik-Figur.
+- **Plan:** 21.12. und 22.12. die nächsten Teile aus echten Kommentar-Ideen (Reminder gesetzt, Posts 6b27cf56… und 6b27cf59… werden mit `replace_media.py` getauscht).

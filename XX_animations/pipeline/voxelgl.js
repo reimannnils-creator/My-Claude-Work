@@ -110,12 +110,12 @@ VG.terrain = function (opts) {
 };
 // ---------------------------------------------------------------- entity parts (W3 style, texels) -> mesh
 VG.parts = function (parts, o = {}) {
-  const m = new VG.Mesh(), k = (o.scale ?? 1) / 16, ex = o.x ?? 0, ey = o.y ?? 0, ez = o.z ?? 0, cy = Math.cos(o.yaw ?? 0), sy = Math.sin(o.yaw ?? 0), light = o.light ?? 1;
+  const m = new VG.Mesh(), k = (o.scale ?? 1) / 16, KX = o.sx ?? 1, KY = o.sy ?? 1, ex = o.x ?? 0, ey = o.y ?? 0, ez = o.z ?? 0, cy = Math.cos(o.yaw ?? 0), sy = Math.sin(o.yaw ?? 0), light = o.light ?? 1;
   const place = (p, part) => {
     let [x, y, z] = p;
     if (part.swingX) { const { cy: c0, cz, a } = part.swingX, c = Math.cos(a), s = Math.sin(a), yy = y - c0, zz = z - cz; y = c0 + yy * c - zz * s; z = cz + yy * s + zz * c; }
     if (part.swingZ) { const { cx, cy: c0, a } = part.swingZ, c = Math.cos(a), s = Math.sin(a), xx = x - cx, yy = y - c0; x = cx + xx * c - yy * s; y = c0 + xx * s + yy * c; }
-    const X = x * k, Z = z * k; return [ex + X * cy + Z * sy, ey + y * k, ez - X * sy + Z * cy];
+    const X = x * k * KX, Z = z * k * KX; return [ex + X * cy + Z * sy, ey + y * k * KY, ez - X * sy + Z * cy];
   };
   for (const part of parts) {
     const { x0, y0, z0, w, h, d } = part, u = part.u || 0, v = part.v || 0;
@@ -143,4 +143,15 @@ VG.tree = function (x, z, height, type = 'oak', h = 5) {
   if (type === 'oak') { for (let dy = h - 3; dy <= h - 2; dy++) for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if ((dx || dz) && Math.abs(dx) + Math.abs(dz) < 4) L(dx, dy, dz); for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { L(dx, h - 1, dz); if (Math.abs(dx) + Math.abs(dz) < 2) L(dx, h, dz); } }
   else { const rows = [[2, h - 4], [2, h - 3], [1, h - 2], [1, h - 1], [0, h]]; for (const [r, dy] of rows) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if ((dx || dz || dy === h) && Math.abs(dx) + Math.abs(dz) <= r + (r === 2 ? 1 : 0)) L(dx, dy, dz); }
   return out;
+};
+
+// 2D cutout of a model (transparent background), drawn at screen (cx, baseY = feet) with height hpx; flip mirrors horizontally
+VG.sprite = function (parts, o = {}) {
+  const D = 14, fov = 16, vis = 2 * D * Math.tan(fov * Math.PI / 360), hb = o.hBlocks ?? 2.0, px = o.ppb ?? ((o.h ?? 600) / hb);   // px per block
+  VG.begin({ pos: [0, hb / 2 + (o.dy ?? 0), -D], yaw: 0, pitch: 0, fov }, undefined, [1000, 2000]);
+  VG.draw(VG.parts(parts, { x: 0, y: 0, z: 0, yaw: o.yaw ?? Math.PI, scale: o.scale ?? 1, sx: o.sx, sy: o.sy, tint: o.tint, light: o.light }));
+  const S = VG.RH / vis, k = px / S;                     // gl pixels per block = S ; screen scale k
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha *= o.alpha ?? 1;
+  ctx.translate(o.x, o.y); if (o.flip) ctx.scale(-1, 1); if (o.rot) ctx.rotate(o.rot);
+  const w = VG.RW * k, h = VG.RH * k; ctx.drawImage(VG.cv, 0, 0, VG.RW, VG.RH, -w / 2, -h / 2 - (hb / 2) * px, w, h); ctx.restore();
 };

@@ -1,0 +1,130 @@
+{
+ "a0": {
+  "text": "Animating your Minecraft ideas!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/a0.mp3",
+  "seconds": 2.712
+ },
+ "i1": {
+  "text": "Creepers should knock first.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i1.mp3",
+  "seconds": 3.0
+ },
+ "r1": {
+  "text": "At least he knocked.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/r1.mp3",
+  "seconds": 1.704
+ },
+ "i2": {
+  "text": "Endermen should say sorry when you look at them.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i2.mp3",
+  "seconds": 3.504
+ },
+ "r2": {
+  "text": "Aww. It's okay, buddy.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/r2.mp3",
+  "seconds": 2.856
+ },
+ "i3": {
+  "text": "Villagers should go on strike.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i3.mp3",
+  "seconds": 2.664
+ },
+ "r3": {
+  "text": "But I need bread!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/r3.mp3",
+  "seconds": 2.304
+ },
+ "i4": {
+  "text": "Torches should be hot.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i4.mp3",
+  "seconds": 3.216
+ },
+ "r4": {
+  "text": "Ow! Ow! Ow! Why is it hot?!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/r4.mp3",
+  "seconds": 4.656
+ },
+ "i5": {
+  "text": "Pigs should oink when you eat porkchops.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i5.mp3",
+  "seconds": 3.72
+ },
+ "r5": {
+  "text": "I'm sorry, Kevin.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/r5.mp3",
+  "seconds": 1.92
+ },
+ "i6": {
+  "text": "Snow golems should melt when you hug them.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i6.mp3",
+  "seconds": 3.312
+ },
+ "r6": {
+  "text": "I'm so sorry!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/r6.mp3",
+  "seconds": 1.8
+ },
+ "i7": {
+  "text": "Beds should have a snooze button.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i7.mp3",
+  "seconds": 3.168
+ },
+ "r7": {
+  "text": "Five more minutes.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/r7.mp3",
+  "seconds": 3.048
+ },
+ "z0": {
+  "text": "Drop your Christmas ideas in the comments for the next part!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/z0.mp3",
+  "seconds": 5.4
+ }
+}

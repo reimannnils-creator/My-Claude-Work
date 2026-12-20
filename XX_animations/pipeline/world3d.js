@@ -121,3 +121,13 @@ W3.sky = (t, top = '#6fb7ff', bottom = '#cfeaff', clouds = true) => {
   });
   ctx.restore();
 };
+
+W3.villager = (o = {}) => {
+  const img = IMG.villager, parts = [];
+  parts.push({ x0: -4, y0: 24, z0: -4, w: 8, h: 10, d: 8, u: 0, v: 0, img });
+  parts.push({ x0: -1, y0: 25, z0: 4, w: 2, h: 4, d: 2, u: 24, v: 0, img });
+  parts.push({ x0: -4, y0: 12, z0: -3, w: 8, h: 12, d: 6, u: 16, v: 20, img });
+  parts.push({ x0: -4.4, y0: 1, z0: -3.4, w: 8.8, h: 19, d: 6.8, u: 0, v: 38, img });
+  parts.push({ x0: -4, y0: 15, z0: 2.5, w: 8, h: 4, d: 4, u: 44, v: 22, img });
+  return parts;
+};

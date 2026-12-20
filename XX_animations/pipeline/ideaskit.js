@@ -54,7 +54,8 @@ IK.bob = (u, f = 6, a = 8) => Math.sin(u * f) * a;
 function ideasShow(cfg) {
   const C = TL.cues, ids = cfg.ideas.map(x => x.cue);
   const T = ids.map(id => C[id].speech[0] - .1), TO = C[cfg.outro].speech[0] - .1, TI = C[cfg.intro].speech[0];
-  const caps = buildCaptions([{ cue: cfg.intro, text: cfg.capsText[cfg.intro] }, ...ids.map(id => ({ cue: id, text: cfg.capsText[id] })), { cue: cfg.outro, text: cfg.capsText[cfg.outro] }]);
+  const reacts = cfg.ideas.filter(x => x.react).map(x => x.react);
+  const caps = buildCaptions([{ cue: cfg.intro, text: cfg.capsText[cfg.intro] }, ...cfg.ideas.flatMap(x => [{ cue: x.cue, text: cfg.capsText[x.cue] }, ...(x.react ? [{ cue: x.react, text: cfg.capsText[x.react], color: '#ffe14d' }] : [])]), { cue: cfg.outro, text: cfg.capsText[cfg.outro] }]);
   const star = (cx, cy, R, seed) => {
     const r = rng(seed), n = 22; ctx.fillStyle = '#000'; ctx.beginPath();
     for (let i = 0; i < n * 2; i++) { const a = i * Math.PI / n, rr = i % 2 ? R * (.38 + r() * .12) : R * (.9 + r() * .2); ctx[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
@@ -82,12 +83,13 @@ function ideasShow(cfg) {
     const u = t, k = ease.outBack(prog(u, 0, .4));
     if (cfg.introBg) cfg.introBg(t); else { ctx.fillStyle = '#bfe6ff'; ctx.fillRect(0, 0, W, H); IK.px(0, 1300, W, 700, '#7ed957'); IK.px(0, 1300, W, 30, '#5bbf3a'); }
     ctx.save(); ctx.translate(540, 400); ctx.scale(k, k);
-    cfg.title.forEach((l, i) => mcText(l[0], 0, -140 + i * 150, { k: l[1], color: l[2], outline: true }));
+    if (cfg.titleDraw) cfg.titleDraw(t, k); else cfg.title.forEach((l, i) => mcText(l[0], 0, -140 + i * 150, { k: l[1], color: l[2], outline: true }));
     ctx.restore();
     if (cfg.introAfter) cfg.introAfter(t); if (!cfg.introBg) IK.shadow(540); IK.stick(Object.assign({ pose: { armF: [150 + Math.sin(t * 9) * 25, 20], armB: [-30, 20] }, face: { eyes: 'happy', mouth: 'big' }, y: 1254 - Math.abs(Math.sin(t * 5)) * 20 }, cfg.introHero || {}));
   };
   const outro = (t, u) => {
     if (cfg.outroBg) cfg.outroBg(t); else { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
+    if (cfg.outroDraw) { cfg.outroDraw(t, u, TO); return; }
     const k = ease.outBack(prog(u, 0, .35));
     ctx.save(); ctx.translate(540, 480); ctx.scale(k, k);
     cfg.outroLines.forEach((l, i) => mcText(l[0], 0, -120 + i * 140, { k: l[1], color: l[2], outline: true }));
@@ -104,7 +106,7 @@ function ideasShow(cfg) {
       let i = 0; for (let k = 0; k < T.length; k++) if (t >= T[k]) i = k;
       const u = t - T[i], idea = cfg.ideas[i];
       if (!idea.bg3d) { ctx.fillStyle = idea.bg || '#ffffff'; ctx.fillRect(0, 0, W, H); if (idea.floor !== false) IK.px(0, 1352, W, 600, idea.floorCol || '#f1f1f1'); }
-      idea.gag(u, t, IK);
+      idea.gag(u, t, IK, idea.react ? C[idea.react].speech[0] - T[i] : 99);
       card(u, i, idea);
     }
     for (let k = 0; k < T.length; k++) burst(t, T[k], 11 + k);
