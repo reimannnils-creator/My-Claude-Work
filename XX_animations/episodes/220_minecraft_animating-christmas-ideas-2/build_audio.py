@@ -18,12 +18,12 @@ TXT = {
     "z0": "Want to see your idea? Drop it in the comments!",
 }
 SEQ = [{"id": "open", "pause": 0.15}]
-SEQ.append({"id": "a0", "voice": "voice/a0.mp3", "gap": 0.35})
-SEQ.append({"id": "y1", "voice": "voice/y1.mp3", "gap": 1.3})
-SEQ.append({"id": "y2", "voice": "voice/y2.mp3", "gap": 1.4})
-SEQ.append({"id": "y3", "voice": "voice/y3.mp3", "gap": 1.35})
-SEQ.append({"id": "y4", "voice": "voice/y4.mp3", "gap": 1.4})
-SEQ.append({"id": "y5", "voice": "voice/y5.mp3", "gap": 1.3})
+SEQ.append({"id": "a0", "voice": "voice/a0.mp3", "gap": 0.4})
+SEQ.append({"id": "y1", "voice": "voice/y1.mp3", "gap": 1.5})
+SEQ.append({"id": "y2", "voice": "voice/y2.mp3", "gap": 1.7})
+SEQ.append({"id": "y3", "voice": "voice/y3.mp3", "gap": 1.5})
+SEQ.append({"id": "y4", "voice": "voice/y4.mp3", "gap": 1.7})
+SEQ.append({"id": "y5", "voice": "voice/y5.mp3", "gap": 1.5})
 SEQ.append({"id": "z0", "voice": "voice/z0.mp3", "gap": 0})
 SEQ += [{"id": "end", "pause": 3.2}]
 cues, total, clips = A.build_timeline(HERE, SEQ)

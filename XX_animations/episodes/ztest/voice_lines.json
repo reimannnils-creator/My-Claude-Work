@@ -1,0 +1,58 @@
+{
+ "a0": {
+  "text": "Animating your Minecraft ideas!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/a0.mp3",
+  "seconds": 1.907
+ },
+ "i1": {
+  "text": "Diamond or lapis?",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i1.mp3",
+  "seconds": 1.567
+ },
+ "i2": {
+  "text": "L for lapis!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i2.mp3",
+  "seconds": 1.202
+ },
+ "i3": {
+  "text": "Team la peace!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i3.mp3",
+  "seconds": 1.202
+ },
+ "i4": {
+  "text": "A, B, C, D, E, F, G, H, I, J, K. Which letter?",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i4.mp3",
+  "seconds": 4.676
+ },
+ "i5": {
+  "text": "Me! Me! Meeeee!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i5.mp3",
+  "seconds": 1.855
+ },
+ "z0": {
+  "text": "Drop your ideas in the comments. Next up: the Christmas edition!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/z0.mp3",
+  "seconds": 4.833
+ }
+}

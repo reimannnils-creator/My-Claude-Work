@@ -1,11 +1,15 @@
-frame 0/848  0s
-frame 90/848  6s
-frame 180/848  12s
-frame 270/848  18s
-frame 360/848  25s
-frame 450/848  32s
-frame 540/848  40s
-frame 630/848  46s
-frame 720/848  52s
-frame 810/848  58s
-done -> /home/user/My-Claude-Work/XX_animations/episodes/220_minecraft_animating-christmas-ideas-2/out/220_minecraft_animating-christmas-ideas-2.mp4 (61s)
+[page] [.WebGL-0xe1c00371e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+frame 0/884  0s
+[page] [.WebGL-0xe1c00371e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0xe1c00371e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[page] [.WebGL-0xe1c00371e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+frame 90/884  7s
+frame 180/884  13s
+frame 270/884  20s
+frame 360/884  26s
+frame 450/884  32s
+frame 540/884  39s
+frame 630/884  45s
+frame 720/884  52s
+frame 810/884  58s
+done -> /home/user/My-Claude-Work/XX_animations/episodes/220_minecraft_animating-christmas-ideas-2/out/220_minecraft_animating-christmas-ideas-2.mp4 (66s)

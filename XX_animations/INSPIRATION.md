@@ -45,3 +45,10 @@ Quelle: alle 17 Videos als mp4 (608x1080) von GarrettTheCarrot (10, Minecraft) u
 
 ## 4. Nächste Schritte (Vorschlag, noch nichts umgesetzt)
 Pilot „Animating your Minecraft ideas pt. 1“ (Ideen aus unseren Kommentaren, 6–8 Ideen, 30 s), 1 Math-Short im Pizza-/Maßstab-Stil, Gesichter-Bibliothek erweitern, Tonmix dynamischer. Umsetzung nach Freigabe/Auftrag des Inhabers.
+
+## 5. Umsetzung (20.12.2026, nach Inhaber-Feedback)
+- **Echte Voxel-Welt statt Insel:** `pipeline/voxelgl.js` (WebGL, Perspektive, Gelände bis zum Horizont mit Nebel, Bäume, ohne Konturen, Pixel-Look durch halbe Auflösung + Nearest). Original-Mobs (Schneegolem mit Kürbis, Creeper, Schwein, Enderman) aus den Vanilla-Entity-Texturen (`pipeline/world3d.js`). Strichmännchen steht im Gelände (Projektion der Bodenposition, Schatten, Skalierung nach Tiefe).
+- **Format-Kit:** `pipeline/ideaskit.js` (Titelkarte, Kommentar-Karten, Zackenstern-Schnitt, Outro „Drop your ideas“).
+- **Eigene Texturen** in `textures_own/` (`paint2.py`): auf Vanilla-Material/-Vorlagen gebaut (Wolle, Ender-Perle, Nether-Stern, Pilzsuppe, Fichtenlaub), Stern + Lebkuchenmann aus der ersten Fassung (`paint.py`).
+- **Folgen:** 221 „Animating your best Minecraft ideas #1“ (8 echte Kommentar-Ideen, ersetzt den Pilot 218 im Slot Mo 21.12. 19:30), 219/220 Christmas-Editionen (Karten „Christmas idea #n“, keine erfundenen Zuschauernamen) Di 22.12. 16:30 / Mi 23.12. 19:30.
+- **Replace-Tool:** `youtube/replace_media.py` tauscht das Video eines bereits geplanten Zernio-Posts.

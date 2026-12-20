@@ -1,0 +1,82 @@
+{
+ "a0": {
+  "text": "Animating your best Minecraft ideas!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/a0.mp3",
+  "seconds": 2.403
+ },
+ "i1": {
+  "text": "Use creative mode and a netherite pickaxe!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i1.mp3",
+  "seconds": 2.769
+ },
+ "i2": {
+  "text": "Add a mod and use an orbital strike cannon!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i2.mp3",
+  "seconds": 2.586
+ },
+ "i3": {
+  "text": "TNT! A lot of TNT!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i3.mp3",
+  "seconds": 2.691
+ },
+ "i4": {
+  "text": "The fastest pickaxe is gold. But it's the weakest.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i4.mp3",
+  "seconds": 3.474
+ },
+ "i5": {
+  "text": "Bro... what about netherite?",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i5.mp3",
+  "seconds": 1.802
+ },
+ "i6": {
+  "text": "Why is iron B, and wood F, and gold better?",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i6.mp3",
+  "seconds": 2.952
+ },
+ "i7": {
+  "text": "Diamond or lapis?",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i7.mp3",
+  "seconds": 1.567
+ },
+ "i8": {
+  "text": "Copper wins, then emerald!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/i8.mp3",
+  "seconds": 2.116
+ },
+ "z0": {
+  "text": "Drop your ideas in the comments. Next up: the Christmas edition!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/z0.mp3",
+  "seconds": 4.833
+ }
+}
