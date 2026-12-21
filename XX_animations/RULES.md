@@ -85,3 +85,8 @@ Median der Aufrufe je Startzeit (Berlin): 16:30 > 16:00 ≈ 15:00 > 17:30 > 17:0
 * Jede Woche mehrere Folgen mit Mitmach-Mechanik (Details, Zählregeln, Folgen-Tabelle: `INTERAKTIV.md`): **Kommentar-Abstimmung** (`ixVote`), **LIKE = LIFE** (`ixLike`, Ziel 25), **Abo-Ziel** (`ixSub`, aktuell 550), **Mathe-Cliffhanger** (`ixcAsk` heute, Auflösung morgen mit `ixcBack`). Bauteile: `pipeline/interkit.js`.
 * Ehrlich bleiben: beide Ausgänge sind fertig produziert, veröffentlicht wird nur das echte Ergebnis (Zählzeitpunkt und Zahl ins `WEEK_LOG.md`). Keine KI-Erwähnung, kein Gewinnspiel-Versprechen.
 * Auf Wunsch viel vorproduzieren (Folgetage, Zweige), aber nur den **nächsten Tag** per Zernio einplanen; der Rest bleibt lokal bis Zählung oder Datum es erlauben.
+
+## Regeln vom 21.12.2026 (Inhaber, verbindlich)
+* **Nie auf Vorwürfe antworten** ("kopiert", "KI", "geklaut" usw.): Kommentar ignorieren. **Nie sagen, woher Inspiration kommt, nie erwähnen, dass wir KI sind oder andere Videos nachbauen** (weder in Antworten noch in Titeln, Beschreibungen oder Videos). Eigene Antworten dieser Art sofort löschen (`DELETE /inbox/comments/{video}?accountId=..&commentId=..`).
+* **Weniger Erzählerstimme.** Die Figur trägt das Video: deutlichere, sinnvolle Animation (Mimik, Pose, Reaktion passend zur Handlung), Geräusche und Mob-Laute **deutlich hörbar** (z. B. Oink, Creeper-Zischen, Knall, Lava-Zischen), nur kurze Zeilen; Ideen-Karten zeigen den Text, die Ansage nur wenn nötig.
+* **Viele Ideen in den Kommentaren = mehr Folgen:** bei vielen echten Ideen am nächsten Tag zwei Ideen-Folgen (oder gleich heute die nächste), damit genug Videos und Kommentare da sind. Nur echte Namen und Kommentartexte.
