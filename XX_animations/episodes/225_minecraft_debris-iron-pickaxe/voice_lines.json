@@ -1,0 +1,58 @@
+{
+ "k0": {
+  "text": "Ancient debris! Time to craft netherite!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k0.mp3",
+  "seconds": 2.873
+ },
+ "k1": {
+  "text": "He mines, and mines, and mines.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k1.mp3",
+  "seconds": 2.456
+ },
+ "k2": {
+  "text": "Where is my debris?!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k2.mp3",
+  "seconds": 1.437
+ },
+ "k3": {
+  "text": "Ancient debris needs a diamond pickaxe. Iron drops nothing.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k3.mp3",
+  "seconds": 3.788
+ },
+ "k4": {
+  "text": "Hit like, and he gets a diamond pickaxe.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k4.mp3",
+  "seconds": 2.691
+ },
+ "k5": {
+  "text": "Ow! Thanks.",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k5.mp3",
+  "seconds": 1.019
+ },
+ "k6": {
+  "text": "Ore ideas from you! Which ore next: lapis or coal? Comment A or B!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/k6.mp3",
+  "seconds": 6.531
+ }
+}

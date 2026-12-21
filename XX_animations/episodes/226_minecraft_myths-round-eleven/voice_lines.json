@@ -1,0 +1,26 @@
+{
+ "f0": {
+  "text": "Myths, round eleven. True or false?",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/f0.mp3",
+  "seconds": 2.351
+ },
+ "f1": {
+  "text": "Cats scare away creepers. True!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/f1.mp3",
+  "seconds": 2.638
+ },
+ "f2": {
+  "text": "Iron golems attack creepers. False!",
+  "voice": "spark (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/f2.mp3",
+  "seconds": 2.821
+ }
+}
