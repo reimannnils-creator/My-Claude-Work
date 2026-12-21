@@ -24,7 +24,9 @@ def run(cmd, log=None):
 run("nvidia-smi -L || true")
 run("df -h /kaggle/temp /kaggle/working 2>/dev/null | tail -2 || true")
 run(sys.executable + " -m pip install -q phonemizer espeakng-loader onnx onnxruntime soundfile faster-whisper onnxscript 2>&1 | tail -2")
-DS = sorted(glob.glob("/kaggle/input/**/start.pt", recursive=True), key=lambda p: "sprachki-ckpt" not in p)
+# Start-Checkpoint: bevorzugt das Ergebnis eines vorherigen Laufs (als Notebook-Quelle angehängt), neuester zuerst
+DS = sorted(glob.glob("/kaggle/input/**/ckpt/last.pt", recursive=True), key=os.path.getmtime, reverse=True)
+DS += sorted(glob.glob("/kaggle/input/**/start.pt", recursive=True), key=lambda p: "sprachki-ckpt" not in p)
 META = glob.glob("/kaggle/input/**/meta.jsonl", recursive=True)
 if DS and META:
     # vorbereitete private Datensätze (Mel-Daten, Vocoder, Start-Checkpoint; neuerer Stand in sprachki-ckpt)
