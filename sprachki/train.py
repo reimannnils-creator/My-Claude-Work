@@ -142,6 +142,7 @@ def main():
     ap.add_argument("--device", default="auto", help="auto, cpu oder cuda")
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--amp", type=int, default=-1, help="gemischte Genauigkeit auf der GPU: 1 an, 0 aus, -1 automatisch")
+    ap.add_argument("--cfg_drop", type=float, default=-1, help="Anteil ohne Text/Stimme am Decoder (-1 = wie im Checkpoint)")
     ap.add_argument("--init", default="", help="Start-Checkpoint (z. B. für Feinabstimmung)")
     a = ap.parse_args()
     dev = ("cuda" if torch.cuda.is_available() else "cpu") if a.device == "auto" else a.device
@@ -165,6 +166,14 @@ def main():
         cfg.enc_layers, cfg.enc_ffn, cfg.dec_stages = 4, 512, 3
     if os.path.exists(os.path.join(a.out, "last.pt")):
         cfg = Config(**torch.load(os.path.join(a.out, "last.pt"), map_location="cpu")["cfg"])
+    if a.init and not os.path.exists(os.path.join(a.out, "last.pt")):
+        try:
+            cfg.cfg_drop = float(torch.load(a.init, map_location="cpu")["cfg"].get("cfg_drop", 0.0))
+        except Exception:
+            pass
+    if a.cfg_drop >= 0:
+        cfg.cfg_drop = a.cfg_drop
+    print("cfg_drop:", cfg.cfg_drop, flush=True)
     model = SprachKI(cfg).to(dev)
     ema = copy.deepcopy(model).eval()
     for p in ema.parameters():

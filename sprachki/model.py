@@ -34,6 +34,7 @@ class Config:
     mel_mean: float = 0.0
     mel_std: float = 1.0
     len_scale: float = 1.0  # Kalibrierung der Sprechdauer (beim Export bestimmt)
+    cfg_drop: float = 0.0  # Anteil der Trainingsbeispiele ohne Text/Stimme am Decoder (ermöglicht Führung beim Sprechen)
 
     def to_dict(self):
         return asdict(self)
@@ -310,8 +311,13 @@ class SprachKI(nn.Module):
             tt = t[:, None, None]
             xt = (1 - (1 - c.sigma_min) * tt) * x0 + tt * y_c
             u = y_c - (1 - c.sigma_min) * x0
+            g_d = g
+            if self.training and c.cfg_drop > 0:
+                # einen Teil ohne Text und Stimme lernen lassen: Grundlage für die Führung (classifier-free guidance)
+                keep = (torch.rand(B, device=y.device) >= c.cfg_drop).float()
+                mu_c, g_d = mu_c * keep[:, None, None], g * keep[:, None]
             with torch.autocast(dt, dtype=amp, enabled=amp is not None):
-                v = self.dec(xt, mu_c, t, g, m_c)
+                v = self.dec(xt, mu_c, t, g_d, m_c)
             v = v.float()
             flow_loss = (((v - u) ** 2) * m_c[:, None, :]).sum() / (m_c.sum() * c.n_mels)
         return dur_loss, prior_loss, flow_loss, attn

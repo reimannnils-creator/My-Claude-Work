@@ -54,7 +54,7 @@ else:
     os.remove(T + "/hui/others_Clean.zip")
     DATA, VOC, INIT = T + "/data", T + "/vocos/pytorch_model.bin", ""
 os.makedirs(W + "/ckpt", exist_ok=True)
-run(sys.executable + " -m sprachki.train --data %s --out %s/ckpt --steps @@STEPS@@ --hours @@HOURS@@ --max_frames @@FRAMES@@ --lr 4e-4 --ema 0.9995 --workers 3 --hui_max 100%s" % (DATA, W, INIT), log=W + "/train.log")
+run(sys.executable + " -m sprachki.train --data %s --out %s/ckpt --steps @@STEPS@@ --hours @@HOURS@@ --max_frames @@FRAMES@@ --lr 4e-4 --ema 0.9995 --workers 3 --hui_max 100@@EXTRA@@%s" % (DATA, W, INIT), log=W + "/train.log")
 for z in glob.glob(W + "/ckpt/schritt_*.pt"):
     os.remove(z)
 try:
@@ -71,6 +71,7 @@ def main():
     ap.add_argument("--steps", type=int, default=60000)
     ap.add_argument("--hours", type=float, default=6.0)
     ap.add_argument("--frames", type=int, default=16000)
+    ap.add_argument("--extra", default="", help="zusätzliche Trainingsargumente, z. B. '--cfg_drop 0.15'")
     ap.add_argument("--aus", default=os.path.join(ROOT, "kaggle_train.py"))
     a = ap.parse_args()
     buf = io.BytesIO()
@@ -80,7 +81,7 @@ def main():
                 if f.endswith((".py", ".json")) and f != "kaggle_bauen.py":
                     z.write(os.path.join(ROOT, d, f), d + "/" + f)
     s = VORLAGE.replace("@@CODE@@", base64.b64encode(buf.getvalue()).decode()).replace("@@STEPS@@", str(a.steps))
-    s = s.replace("@@HOURS@@", str(a.hours)).replace("@@FRAMES@@", str(a.frames))
+    s = s.replace("@@HOURS@@", str(a.hours)).replace("@@FRAMES@@", str(a.frames)).replace("@@EXTRA@@", (" " + a.extra.strip()) if a.extra.strip() else "")
     open(a.aus, "w").write(s.lstrip())
     print(a.aus, len(s) // 1024, "KB")
 

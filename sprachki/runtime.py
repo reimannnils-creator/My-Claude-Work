@@ -111,6 +111,8 @@ class SprachKI:
         self.sprachen = self.cfg.get("languages", ["de"])
         self.mean, self.std = self.cfg["cfg"]["mel_mean"], self.cfg["cfg"]["mel_std"]
         self.len_scale = float(self.cfg["cfg"].get("len_scale", 1.0))
+        # Führung: nur bei dafür trainierten Modellen an (cfg_drop > 0); sonst 1.0 = aus
+        self.fuehrung = 1.6 if float(self.cfg["cfg"].get("cfg_drop", 0.0)) > 0 else 1.0
         self.builtin = set(self.voices)
         self.user_dir = os.path.join(model_dir, "eigene_stimmen")
         if os.path.isdir(self.user_dir):
@@ -200,6 +202,16 @@ class SprachKI:
         return (v / max(1e-8, float(np.linalg.norm(v)))).astype(np.float32)
 
     # ------------------------------------------------------------ Synthese
+    def _v(self, x, mu, t, g):
+        """Ein Decoderschritt; mit Führung > 1 wird die Richtung vom ungeführten Ergebnis weg verstärkt
+        (schärferes Klangbild, doppelte Rechenzeit). Nur sinnvoll, wenn das Modell dafür trainiert wurde."""
+        v = self.dec.run(None, {"x": x, "mu": mu, "t": t, "g": g})[0]
+        w = self.fuehrung
+        if w and abs(w - 1.0) > 1e-6:
+            vu = self.dec.run(None, {"x": x, "mu": np.zeros_like(mu), "t": t, "g": np.zeros_like(g)})[0]
+            v = vu + w * (v - vu)
+        return v
+
     def _satz(self, satz, g, steps, temperatur, tempo, rng, lang="de"):
         ids = text.to_ids(text.phonemize(satz, lang))
         if not text.has_speech(ids):
@@ -212,7 +224,7 @@ class SprachKI:
         x = (rng.standard_normal(mu_y.shape) * temperatur).astype(np.float32)
         for i in range(steps):
             t = np.array([i / steps], dtype=np.float32)
-            x = x + self.dec.run(None, {"x": x, "mu": mu_y, "t": t, "g": g})[0] / steps
+            x = x + self._v(x, mu_y, t, g) / steps
         mel = x * self.std + self.mean
         mag, c, s = self.voc.run(None, {"mel": mel.astype(np.float32)})
         return audio.istft(mag[0], c[0], s[0])
@@ -255,7 +267,7 @@ class SprachKI:
                 x, m = z[:, :, lo:hi].copy(), mu_y[:, :, lo:hi]
                 for i in range(int(schritte)):
                     t = np.array([i / schritte], dtype=np.float32)
-                    x = x + self.dec.run(None, {"x": x, "mu": m, "t": t, "g": g})[0] / schritte
+                    x = x + self._v(x, m, t, g) / schritte
                 mag, c, s_ = self.voc.run(None, {"mel": (x * self.std + self.mean).astype(np.float32)})
                 w = audio.istft(mag[0], c[0], s_[0])
                 # 2 Rahmen Überlappung zum weichen Übergang
@@ -304,7 +316,7 @@ class SprachKI:
         x = (rng.standard_normal(mu_y.shape) * temperatur).astype(np.float32)
         for i in range(steps):
             t_ = np.array([i / steps], dtype=np.float32)
-            x = x + self.dec.run(None, {"x": x, "mu": mu_y, "t": t_, "g": g})[0] / steps
+            x = x + self._v(x, mu_y, t_, g) / steps
         mag, c, s_ = self.voc.run(None, {"mel": (x * self.std + self.mean).astype(np.float32)})
         wav = audio.istft(mag[0], c[0], s_[0])
         if not np.any(hta):
