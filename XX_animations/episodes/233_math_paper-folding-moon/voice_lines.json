@@ -1,0 +1,18 @@
+{
+ "x0": {
+  "text": "Fold a sheet of paper in half, again and again. Each fold doubles the thickness. After ten folds it is already ten centimeters!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x0.mp3",
+  "seconds": 12.048
+ },
+ "x1": {
+  "text": "After forty-two folds it would reach the moon! Would you believe it? Comment yes or no!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x1.mp3",
+  "seconds": 7.92
+ }
+}

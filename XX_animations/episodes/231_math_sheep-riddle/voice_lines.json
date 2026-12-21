@@ -1,0 +1,18 @@
+{
+ "x0": {
+  "text": "A farmer has seventeen sheep. All but nine run away. How many are left?",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x0.mp3",
+  "seconds": 6.216
+ },
+ "x1": {
+  "text": "Nine! All but nine means nine stay. Did you fall for it? Comment!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x1.mp3",
+  "seconds": 5.712
+ }
+}

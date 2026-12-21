@@ -490,3 +490,21 @@ def master(raw_wav, out_wav, target=-14.0, true_peak=-2.0, lra=9):
     af = (f"{STEREO},loudnorm=I={target}:TP={true_peak}:LRA={lra}:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
           f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(raw_wav), "-af", af, "-ar", "44100", str(out_wav)], check=True)
+
+
+def music_file(path, dur, start=0.0, fade_in=1.0, fade_out=1.5):
+    """Load a music file (mp3/wav) as mono float32 at SR, loop with crossfade to `dur` seconds, fade in/out."""
+    import subprocess
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(start), "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, dtype=np.float32).copy()
+    n = int(dur * SR)
+    if len(x) < n:
+        xf = int(1.0 * SR); out = x.copy()
+        while len(out) < n:
+            a = out[-xf:] * np.linspace(1, 0, xf); b = x[:xf] * np.linspace(0, 1, xf)
+            out = np.concatenate([out[:-xf], a + b, x[xf:]])
+        x = out
+    x = x[:n]
+    fi, fo = int(fade_in * SR), int(fade_out * SR)
+    x[:fi] *= np.linspace(0, 1, fi); x[-fo:] *= np.linspace(1, 0, fo)
+    return x.astype(np.float32)

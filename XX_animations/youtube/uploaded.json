@@ -1364,5 +1364,33 @@
   "scheduledFor": "2026-12-21T18:30:00.000Z",
   "visibility": "public",
   "replaced": true
+ },
+ "231_math_sheep-riddle": {
+  "via": "zernio",
+  "postId": "6b2945976175d14ca1cee031",
+  "scheduledFor": "2026-12-21T20:30:00",
+  "visibility": "public",
+  "at": "2026-12-21T15:28:24"
+ },
+ "232_math_squares-ending-five": {
+  "via": "zernio",
+  "postId": "6b29459a5f772edecff7d5cb",
+  "scheduledFor": "2026-12-21T21:30:00",
+  "visibility": "public",
+  "at": "2026-12-21T15:28:26"
+ },
+ "233_math_paper-folding-moon": {
+  "via": "zernio",
+  "postId": "6b29459c981e5767b8eda776",
+  "scheduledFor": "2026-12-21T22:30:00",
+  "visibility": "public",
+  "at": "2026-12-21T15:28:28"
+ },
+ "301_longform_math-tricks-riddles": {
+  "via": "zernio",
+  "postId": "6b294729f02161409ac626f4",
+  "scheduledFor": "2026-12-21T20:00:00",
+  "visibility": "public",
+  "at": "2026-12-21T15:35:06"
  }
 }
