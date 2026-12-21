@@ -105,6 +105,22 @@ def job_expresso(args):
     return out
 
 
+def job_kokoro(args):
+    """Synthetische Trainingssprache aus werkzeuge/kokoro_daten.py (Apache-2.0-Modell), Englisch."""
+    import soundfile as sf
+    ordner, items = args
+    out = []
+    for it in items:
+        try:
+            wav, sr = sf.read(os.path.join(ordner, it["voice"], it["id"] + ".wav"), dtype="float32", always_2d=True)
+            res = _process(wav.mean(1), sr, it["text"], "en")
+        except Exception:
+            res = None
+        if res:
+            out.append(_save(it["id"], "k_" + it["voice"].split("_")[-1], 0, res, it["text"], "en"))
+    return out
+
+
 def job_hui(args):
     import soundfile as sf
     zpath, spk, items = args
@@ -128,6 +144,7 @@ def main():
     ap.add_argument("--expresso", default="", help="Ordner mit Expresso-Parquet-Dateien (Englisch, Stile)")
     ap.add_argument("--append", action="store_true", help="vorhandene meta.jsonl erweitern statt neu anlegen")
     ap.add_argument("--hui", default="")
+    ap.add_argument("--kokoro", default="", help="Ordner von werkzeuge/kokoro_daten.py (kokoro.jsonl + Wav-Dateien)")
     ap.add_argument("--en", default="", help="Ordner mit LibriTTS-R-Parquet-Dateien (Englisch)")
     ap.add_argument("--en_cap", type=int, default=12, help="Sätze je Sprecher und Parquet-Abschnitt")
     ap.add_argument("--out", required=True)
@@ -149,6 +166,10 @@ def main():
     if a.expresso:
         for p in sorted(glob.glob(os.path.join(a.expresso, "*.parquet"))):
             jobs_x += [(p, i) for i in range(pq.ParquetFile(p).metadata.num_row_groups)]
+    jobs_k = []
+    if a.kokoro:
+        its = [json.loads(l) for l in open(os.path.join(a.kokoro, "kokoro.jsonl"))]
+        jobs_k = [(a.kokoro, its[i:i + 40]) for i in range(0, len(its), 40)]
     jobs_h = []
     if a.hui:
         z = zipfile.ZipFile(a.hui)
@@ -189,6 +210,10 @@ def main():
             meta += res
             if i % 20 == 0:
                 print("en", i, len(jobs_e), len(meta), flush=True)
+        for i, res in enumerate(pool.imap_unordered(job_kokoro, jobs_k)):
+            meta += res
+            if i % 20 == 0:
+                print("kokoro", i, len(jobs_k), len(meta), flush=True)
         for i, res in enumerate(pool.imap_unordered(job_hui, jobs_h)):
             meta += res
             if i % 20 == 0:

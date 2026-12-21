@@ -60,7 +60,7 @@ def load_model(ckpt, use_ema=True):
 def voice_vector(model, data, items, n=40):
     vs = []
     for it in items[:n]:
-        mel = torch.from_numpy(np.load(os.path.join(data, "mels", it["id"] + ".npy")).astype(np.float32))[None]
+        mel = torch.from_numpy(np.load(os.path.join(it.get("root", data), "mels", it["id"] + ".npy")).astype(np.float32))[None]
         with torch.no_grad():
             vs.append(model.spk_enc(model.norm(mel))[0].numpy())
     v = np.mean(vs, 0)
@@ -73,7 +73,7 @@ def calibrate(model, data, meta, n=150):
     rng = random.Random(0)
     pred, true = [], []
     for it in rng.sample(meta, n):
-        mel = torch.from_numpy(np.load(os.path.join(data, "mels", it["id"] + ".npy")).astype(np.float32))[None]
+        mel = torch.from_numpy(np.load(os.path.join(it.get("root", data), "mels", it["id"] + ".npy")).astype(np.float32))[None]
         with torch.no_grad():
             lang = torch.tensor([text.LANGS.index(it.get("lang", "de"))])
             g = model.cond(model.spk_enc(model.norm(mel)), model.emo(torch.tensor([it["emo"]])), lang)
@@ -90,12 +90,18 @@ def main():
     ap.add_argument("--vocos", required=True)
     ap.add_argument("--data", required=True)
     ap.add_argument("--voices", required=True, help="JSON: {Anzeigename: Korpus-Sprecher}")
+    ap.add_argument("--extra", default="", help="Zusatzdaten-Ordner (Komma getrennt), z. B. Kokoro-Stimmen")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     model, ck = load_model(a.ckpt)
     cfg = model.cfg
     meta = [json.loads(l) for l in open(os.path.join(a.data, "meta.jsonl"))]
+    for d in [e for e in a.extra.split(",") if e]:
+        for l in open(os.path.join(d, "meta.jsonl")):
+            m = json.loads(l)
+            m["root"] = d
+            meta.append(m)
     voices = json.load(open(a.voices))
     known = {m["spk"] for m in meta}
     for name, spk in voices.items():

@@ -28,6 +28,18 @@ SAETZE = [
 ]
 
 
+SAETZE_EN = [
+    "Good morning, how did you sleep last night?",
+    "The train to London leaves from platform seven in ten minutes.",
+    "I saw a really exciting film at the cinema yesterday.",
+    "Could you please tell me where the nearest supermarket is?",
+    "Tomorrow will be sunny, but it may rain in the evening.",
+    "Scientists have developed a new way to store energy for a long time.",
+    "Please do not forget to lock the door when you leave.",
+    "We will meet at eight o'clock in front of the old town hall.",
+]
+
+
 def norm(s):
     s = s.lower().replace("ß", "ss")
     return re.sub(r"[^a-zäöü0-9 ]", "", s).split()
@@ -49,26 +61,29 @@ def main():
     ap.add_argument("--modell", required=True)
     ap.add_argument("--aus", required=True)
     ap.add_argument("--whisper", default="small")
-    ap.add_argument("--schritte", type=int, default=6)
+    ap.add_argument("--schritte", type=int, default=16)
+    ap.add_argument("--sprache", default="en", help="en oder de (Testsätze und Erkennung)")
     ap.add_argument("--n", type=int, default=4, help="Sätze je Stimme/Emotion")
     a = ap.parse_args()
     os.makedirs(a.aus, exist_ok=True)
     ki = SprachKI(a.modell)
     from faster_whisper import WhisperModel
     asr = WhisperModel(a.whisper, device="cpu", compute_type="int8", cpu_threads=2)
-    faelle = [(v, "neutral") for v in ki.stimmen()] + [("Thorsten", e) for e in ki.emotionen()[1:]]
+    saetze = SAETZE_EN if a.sprache == "en" else SAETZE
+    basis = "Alex" if "Alex" in ki.stimmen() else "Thorsten"
+    faelle = [(v, "neutral") for v in ki.stimmen()] + [(basis, e) for e in ki.emotionen()[1:]]
     res, t_syn, t_audio = {}, 0.0, 0.0
     for stimme, emo in faelle:
         err = tot = 0
         sims = []
-        for k, satz in enumerate(SAETZE[: a.n]):
+        for k, satz in enumerate(saetze[: a.n]):
             t0 = time.time()
-            wav = ki.sprich(satz, stimme, emo, schritte=a.schritte, seed=k)
+            wav = ki.sprich(satz, stimme, emo, schritte=a.schritte, seed=k, sprache=a.sprache)
             t_syn += time.time() - t0
             t_audio += len(wav) / audio.SR
             path = os.path.join(a.aus, "%s_%s_%d.wav" % (stimme, emo, k))
             speichere_wav(path, wav)
-            segs, _ = asr.transcribe(audio.resample(wav, audio.SR, 16000), language="de", beam_size=3)
+            segs, _ = asr.transcribe(audio.resample(wav, audio.SR, 16000), language=a.sprache, beam_size=3)
             hyp = " ".join(s.text for s in segs)
             e, n = wer(satz, hyp)
             err += e

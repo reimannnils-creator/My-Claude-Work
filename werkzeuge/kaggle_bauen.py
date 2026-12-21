@@ -40,14 +40,17 @@ run(sys.executable + " -m pip install -q phonemizer espeakng-loader onnx onnxrun
 # Start-Checkpoint: bevorzugt das Ergebnis eines vorherigen Laufs (als Notebook-Quelle angehängt), neuester zuerst
 DS = sorted(glob.glob("/kaggle/input/**/ckpt/last.pt", recursive=True), key=os.path.getmtime, reverse=True)
 DS += sorted(glob.glob("/kaggle/input/**/start.pt", recursive=True), key=lambda p: "sprachki-ckpt" not in p)
-META = glob.glob("/kaggle/input/**/meta.jsonl", recursive=True)
+META = glob.glob("/kaggle/input/sprachki-daten/**/meta.jsonl", recursive=True) or glob.glob("/kaggle/input/**/meta.jsonl", recursive=True)
+EXTRA = ",".join(os.path.dirname(p) for p in glob.glob("/kaggle/input/sprachki-kokoro/**/meta.jsonl", recursive=True))
 if DS and META:
     # vorbereitete private Datensätze (Mel-Daten, Vocoder, Start-Checkpoint; neuerer Stand in sprachki-ckpt)
     run("ls -la /kaggle/input/* | head -30")
     DATA = os.path.dirname(META[0])
     VOC = glob.glob("/kaggle/input/**/vocos.bin", recursive=True)[0]
     INIT = " --init " + DS[0]
-    print("Start-Checkpoint:", DS[0], flush=True)
+    if EXTRA:
+        INIT += " --extra " + EXTRA
+    print("Start-Checkpoint:", DS[0], "| Zusatzdaten:", EXTRA or "keine", flush=True)
 else:
     run(sys.executable + " werkzeuge/daten_laden.py --ziel %s 2>&1 | grep -v MB" % T)
     run(sys.executable + " -m sprachki.prep --raw %s/raw --hui %s/hui/others_Clean.zip --en %s/en --en_cap 60 --out %s/data 2>&1 | tail -3" % (T, T, T, T))
@@ -58,7 +61,7 @@ run(sys.executable + " -m sprachki.train --data %s --out %s/ckpt --steps @@STEPS
 for z in glob.glob(W + "/ckpt/schritt_*.pt"):
     os.remove(z)
 try:
-    run(sys.executable + " -m sprachki.export --ckpt %s/ckpt/last.pt --vocos %s --data %s --voices sprachki/stimmen.json --out %s/modell 2>&1 | grep -E 'len_scale|exportiert|Error|Traceback'" % (W, VOC, DATA, W))
+    run(sys.executable + " -m sprachki.export --ckpt %s/ckpt/last.pt --vocos %s --data %s --voices sprachki/stimmen.json%s --out %s/modell 2>&1 | grep -E 'len_scale|exportiert|Error|Traceback'" % (W, VOC, DATA, (" --extra " + EXTRA) if EXTRA else "", W))
     run(sys.executable + " werkzeuge/bewertung.py --modell %s/modell --aus %s/proben --n 2 2>&1 | grep -v -i warn | tail -20" % (W, W))
 except SystemExit as e:
     print("Export/Bewertung fehlgeschlagen:", e)

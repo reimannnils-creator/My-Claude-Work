@@ -18,15 +18,18 @@ from .text import EMOTIONS, LANGS, N_SYMBOLS
 
 
 class Data(torch.utils.data.Dataset):
-    def __init__(self, root, max_frames=6400, emo_repeat=2, val=False, seed=0, max_dur=99.0, hui_max=0):
+    def __init__(self, root, max_frames=6400, emo_repeat=2, val=False, seed=0, max_dur=99.0, hui_max=0, extra=(), extra_rep=1, lang="all"):
         self.root = root
         info = json.load(open(os.path.join(root, "info.json")))
         self.speakers = info["speakers"]
         self.stats = info["stats"]
         sid = {s: i for i, s in enumerate(self.speakers)}
         meta = [json.loads(l) for l in open(os.path.join(root, "meta.jsonl"))]
+        if lang != "all":  # z. B. nur Englisch trainieren
+            meta = [m for m in meta if m.get("lang", "de") == lang]
         for m in meta:
             m["sid"] = sid[m["spk"]]
+            m["root"] = root
         rng = random.Random(1234)
         rng.shuffle(meta)
         if hui_max:  # Deutsch-Anteil begrenzen: höchstens hui_max Sätze je HUI-Sprecher
@@ -39,6 +42,17 @@ class Data(torch.utils.data.Dataset):
                 keep.append(m)
             meta = keep
         self.val_items, self.items = meta[:96], meta[96:]
+        # Zusatzdaten (z. B. saubere synthetische Sprache von Kokoro): eigene Ordner mit meta.jsonl und mels/
+        for d in [e for e in extra if e]:
+            for l in open(os.path.join(d, "meta.jsonl")):
+                m = json.loads(l)
+                if lang != "all" and m.get("lang", "de") != lang:
+                    continue
+                if m["spk"] not in sid:
+                    sid[m["spk"]] = len(sid)
+                    self.speakers = list(self.speakers) + [m["spk"]]
+                m["sid"], m["root"], m["w"] = sid[m["spk"]], d, int(extra_rep)
+                self.items.append(m)
         self.items = [m for m in self.items if m["dur"] <= max_dur or m["emo"] != 0]
         if val:
             self.items = self.val_items
@@ -56,6 +70,7 @@ class Data(torch.utils.data.Dataset):
         idx = []
         for i, m in enumerate(self.items):
             rep = 1 if (m["emo"] == 0 or self.val) else (self.emo_repeat + 1 if m["emo"] == 5 else self.emo_repeat)
+            rep *= 1 if self.val else m.get("w", 1)
             idx += [i] * rep
         if not self.val:
             self.rng.shuffle(idx)
@@ -81,7 +96,7 @@ class Data(torch.utils.data.Dataset):
         return len(self.batches)
 
     def mel(self, i):
-        return np.load(os.path.join(self.root, "mels", self.items[i]["id"] + ".npy")).astype(np.float32)
+        return np.load(os.path.join(self.items[i].get("root", self.root), "mels", self.items[i]["id"] + ".npy")).astype(np.float32)
 
     def __getitem__(self, b):
         ids = self.batches[b]
@@ -143,6 +158,9 @@ def main():
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--amp", type=int, default=-1, help="gemischte Genauigkeit auf der GPU: 1 an, 0 aus, -1 automatisch")
     ap.add_argument("--cfg_drop", type=float, default=-1, help="Anteil ohne Text/Stimme am Decoder (-1 = wie im Checkpoint)")
+    ap.add_argument("--extra", default="", help="Zusatzdaten-Ordner (Komma getrennt), je mit meta.jsonl und mels/")
+    ap.add_argument("--extra_rep", type=int, default=1, help="Zusatzdaten so oft je Durchgang verwenden")
+    ap.add_argument("--lang", default="all", help="nur diese Sprache trainieren: en, de oder all")
     ap.add_argument("--init", default="", help="Start-Checkpoint (z. B. für Feinabstimmung)")
     a = ap.parse_args()
     dev = ("cuda" if torch.cuda.is_available() else "cpu") if a.device == "auto" else a.device
@@ -159,8 +177,9 @@ def main():
     print("Gerät:", dev, "| bf16:", a.bf16, flush=True)
     torch.manual_seed(0)
     os.makedirs(a.out, exist_ok=True)
-    ds = Data(a.data, a.max_frames, max_dur=a.max_dur, hui_max=a.hui_max)
-    vds = Data(a.data, a.max_frames, val=True, hui_max=a.hui_max)
+    kw = dict(hui_max=a.hui_max, extra=a.extra.split(","), extra_rep=a.extra_rep, lang=a.lang)
+    ds = Data(a.data, a.max_frames, max_dur=a.max_dur, **kw)
+    vds = Data(a.data, a.max_frames, val=True, **kw)
     cfg = Config(n_sym=N_SYMBOLS, n_emo=len(EMOTIONS), n_lang=len(LANGS), mel_mean=ds.stats["mel_mean"], mel_std=ds.stats["mel_std"])
     if a.schnell:
         cfg.enc_layers, cfg.enc_ffn, cfg.dec_stages = 4, 512, 3
