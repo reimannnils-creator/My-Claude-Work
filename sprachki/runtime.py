@@ -15,8 +15,10 @@ DEFAULT_MODEL = os.path.join(os.path.dirname(HERE), "modell")
 # Gemischte Stimmen: Punkt zwischen vorhandenen Stimmvektoren. "max" = männliche Erzählstimme für Videos.
 MISCHUNGEN = {
     # Recherche: etwa 120 Hz, 150-160 Wörter/min, 0,4 s Satzpause; auf Wunsch etwas höher (~124 Hz) und schneller
-    "max": {"name": "Max", "mix": {"Thorsten": 0.50, "Alex": 0.28, "Noah": 0.22}, "tempo": 0.82, "tempo_de": 1.02,
-            "pause": 0.4, "temperatur": 0.6},
+    "max": {"name": "Max", "mix": {"Thorsten": 0.50, "Alex": 0.28, "Noah": 0.22}, "tempo": 0.90, "tempo_de": 1.10,
+            "pause": 0.35, "temperatur": 0.7,
+            # Grundstimmung und Stimmung je Satzart (gilt nur, solange keine Emotion gewählt wurde)
+            "stil": {"": ("amuesiert", 0.35), "!": ("amuesiert", 0.8), "?": ("ueberrascht", 0.6)}},
 }
 # Marken im Text: [stimme=Noah] [tonhöhe=+2] [tempo=1.1] [emotion=traurig] [stärke=0.8] [pause=0.4] und [/] zum Zurücksetzen.
 # Nur diese Schlüssel gelten als Marke; andere eckige Klammern bleiben normaler Text.
@@ -349,7 +351,12 @@ class SprachKI:
             key = (str(e_["stimme"]) if isinstance(e_["stimme"], str) else id(e_["stimme"]), str(e_["emotion"]).lower(),
                    e_["staerke"])
             saetze = [x for x in teile.split(stueck) if x.strip()]
+            stil = self._vorgabe(e_["stimme"]).get("stil") if str(e_["emotion"]).lower() == "neutral" else None
             for j, satz in enumerate(saetze):
+                if stil:  # lebendige Voreinstellung: Stimmung nach Satzart
+                    em, stk = stil.get(satz.rstrip(_ZU)[-1:], stil[""])
+                    e_ = dict(e_, emotion=em, staerke=stk * e_["staerke"])
+                    key = (key[0], em, e_["staerke"])
                 # eigene Pause (Marke, Parameter oder Voreinstellung) gilt nach jedem Satz, sonst bis ~140 Zeichen bündeln
                 fest = e_["pause"] is not None or "pause" in self._vorgabe(e_["stimme"])
                 if not bloecke or bloecke[-1][0] != key or (bloecke[-1][3] and (fest or bloecke[-1][2] + len(satz) > 140)):
