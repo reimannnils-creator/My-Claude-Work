@@ -15,8 +15,8 @@ DEFAULT_MODEL = os.path.join(os.path.dirname(HERE), "modell")
 # Gemischte Stimmen: Punkt zwischen vorhandenen Stimmvektoren. "max" = männliche Erzählstimme für Videos.
 MISCHUNGEN = {
     # Recherche: etwa 120 Hz, 150-160 Wörter/min, 0,4 s Satzpause; auf Wunsch etwas höher (~124 Hz) und schneller
-    "max": {"name": "Max", "mix": {"Thorsten": 0.50, "Alex": 0.28, "Noah": 0.22}, "tempo": 0.90, "tempo_de": 1.10,
-            "pause": 0.35, "temperatur": 0.7,
+    "max": {"name": "Max", "mix": {"Alex": 0.70, "Noah": 0.20, "Thorsten": 0.10}, "tempo": 0.90, "tempo_de": 1.10,
+            "pause": 0.35, "temperatur": 0.5,
             # Grundstimmung und Stimmung je Satzart (gilt nur, solange keine Emotion gewählt wurde)
             "stil": {"": ("amuesiert", 0.35), "!": ("amuesiert", 0.8), "?": ("ueberrascht", 0.6)}},
 }
