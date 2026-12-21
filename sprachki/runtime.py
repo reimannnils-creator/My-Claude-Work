@@ -14,36 +14,63 @@ DEFAULT_MODEL = os.path.join(os.path.dirname(HERE), "modell")
 
 # Gemischte Stimmen: Punkt zwischen vorhandenen Stimmvektoren. "max" = männliche Erzählstimme für Videos.
 MISCHUNGEN = {
-    # Ziel laut Recherche: etwa 120 Hz mittlere Tonhöhe, 150-160 Wörter/min, 0,4 s Satzpause
-    "max": {"name": "Max", "mix": {"Thorsten": 0.52, "Alex": 0.28, "Noah": 0.20}, "tempo": 0.75, "tempo_de": 0.95, "pause": 0.4},
+    # Recherche: etwa 120 Hz, 150-160 Wörter/min, 0,4 s Satzpause; auf Wunsch etwas höher (~124 Hz) und schneller
+    "max": {"name": "Max", "mix": {"Thorsten": 0.50, "Alex": 0.28, "Noah": 0.22}, "tempo": 0.82, "tempo_de": 1.02,
+            "pause": 0.4, "temperatur": 0.6},
 }
-# Marken im Text: [stimme=Noah] [tonhöhe=+2] [tempo=1.1] [emotion=traurig] [stärke=0.8] [pause=0.4] und [/] zum Zurücksetzen
-_MARKE = re.compile(r"\[\s*(/|[a-zA-ZäöüÄÖÜß]+\s*=\s*[^\]]+?)\s*\]")
+# Marken im Text: [stimme=Noah] [tonhöhe=+2] [tempo=1.1] [emotion=traurig] [stärke=0.8] [pause=0.4] und [/] zum Zurücksetzen.
+# Nur diese Schlüssel gelten als Marke; andere eckige Klammern bleiben normaler Text.
 _SCHLUESSEL = {"stimme": "stimme", "voice": "stimme", "tonhöhe": "tonhoehe", "tonhoehe": "tonhoehe", "pitch": "tonhoehe",
                "tempo": "tempo", "emotion": "emotion", "stil": "emotion", "stärke": "staerke", "staerke": "staerke",
                "pause": "pause"}
+_MARKE = re.compile(r"\[\s*(/|(?:%s)\s*=\s*[^\]]+?)\s*\]" % "|".join(_SCHLUESSEL), re.IGNORECASE)
+_SATZENDE = (".", "!", "?", "…")
+_ZU = "\"')]»“’ "
+
+
+def _zahl(v, was):
+    try:
+        w = float(str(v).strip().replace(",", "."))
+    except ValueError:
+        raise ValueError("%s: Zahl erwartet, bekommen %r" % (was, v))
+    if not np.isfinite(w):
+        raise ValueError("%s: Zahl erwartet, bekommen %r" % (was, v))
+    return w
 
 
 def zerlege(txt, start):
-    """Teilt Text an Marken in Stücke [(text, einstellungen)]. start = Grundeinstellungen."""
+    """Teilt Text an Marken in Stücke [(text, einstellungen)]. start = Grundeinstellungen.
+    [pause=X] gilt für die folgenden Satzenden; steht die Marke direkt hinter einem Satzende, auch für dieses."""
     cur, out, pos = dict(start), [], 0
+
+    def dazu(t):
+        if not t.strip():
+            if out and t:
+                out[-1][0] += t  # Leerraum merken, damit Wörter nicht zusammenkleben
+            return
+        m = re.match(r"\s*[.!?…:;,]+[\"')\]»“’]*", t)
+        if m and out:  # Satzzeichen direkt nach einer Marke gehört zum Stück davor
+            out[-1][0] += m.group(0)
+            t = t[m.end():]
+            if not t.strip():
+                out[-1][0] += t
+                return
+        out.append([t, dict(cur)])
+
     for m in _MARKE.finditer(txt):
-        if txt[pos:m.start()].strip():
-            out.append((txt[pos:m.start()], dict(cur)))
+        dazu(txt[pos:m.start()])
         pos = m.end()
         inh = m.group(1)
         if inh == "/":
             cur = dict(start)
             continue
         k, _, v = inh.partition("=")
-        k = _SCHLUESSEL.get(k.strip().lower())
-        if k is None:
-            raise KeyError("Unbekannte Marke [%s]. Erlaubt: stimme, tonhöhe, tempo, emotion, stärke, pause, /" % inh)
-        v = v.strip()
-        cur[k] = v if k in ("stimme", "emotion") else float(v.replace(",", "."))
-    if txt[pos:].strip():
-        out.append((txt[pos:], dict(cur)))
-    return out
+        k = _SCHLUESSEL[k.strip().lower()]
+        cur[k] = v.strip() if k in ("stimme", "emotion") else _zahl(v, "Marke [%s]" % inh)
+        if k == "pause" and out and out[-1][0].rstrip(_ZU).endswith(_SATZENDE):
+            out[-1][1]["pause"] = cur[k]
+    dazu(txt[pos:])
+    return [(t, e) for t, e in out]
 
 
 def tonhoehe_aendern(wav, halbtoene):
@@ -86,7 +113,7 @@ class SprachKI:
         self.user_dir = os.path.join(model_dir, "eigene_stimmen")
         if os.path.isdir(self.user_dir):
             for f in sorted(os.listdir(self.user_dir)):
-                if f.endswith(".npy") and f[:-4] not in self.builtin:
+                if f.endswith(".npy") and f[:-4] not in self.builtin and f[:-4].lower() not in MISCHUNGEN:
                     self.voices[f[:-4]] = np.load(os.path.join(self.user_dir, f))
 
     # ------------------------------------------------------------ Stimmen
@@ -149,9 +176,19 @@ class SprachKI:
             mix = {}
             for teil in str(stimme).split("+"):
                 n, _, w = teil.partition(":")
-                mix[n.strip()] = float(w) if w.strip() else 1.0
+                w = _zahl(w, "Mischgewicht in %r" % (stimme,)) if w.strip() else 1.0
+                if w < 0:
+                    raise ValueError("Mischgewicht in %r darf nicht negativ sein" % (stimme,))
+                mix[n.strip()] = mix.get(n.strip(), 0.0) + w
             return self._mix(mix)
         raise KeyError("Unbekannte Stimme %r. Verfügbar: %s" % (stimme, ", ".join(self.stimmen())))
+
+    def _vorgabe(self, stimme):
+        """Tempo/Pause einer Voreinstellung wie "Max" (leer, wenn eine echte Stimme so heißt)."""
+        if not isinstance(stimme, str):
+            return {}
+        key = stimme.strip().lower()
+        return {} if key in {k.lower() for k in self.voices} else MISCHUNGEN.get(key, {})
 
     def _mix(self, mix):
         tot = sum(mix.values())
@@ -189,7 +226,8 @@ class SprachKI:
         g0 = self._voice(stimme) @ self.spk_w.T + self.spk_b + emo_vec
         rng = np.random.default_rng(seed)
         H = audio.HOP
-        txt = _MARKE.sub(" ", txt)  # Marken gelten nur in sprich()
+        txt = _MARKE.sub(" ", txt)  # Marken gelten nur in sprich(), hier werden sie überlesen
+        vor = self._vorgabe(stimme)
         for satz in text.split_sentences(txt):
             lang = text.detect_lang(satz) if sprache == "auto" else sprache
             if lang not in self.sprachen:
@@ -200,7 +238,8 @@ class SprachKI:
                 continue
             tok = np.array([ids], dtype=np.int64)
             mu, logw = self.enc.run(None, {"tokens": tok, "g": g})
-            dur = np.clip(np.round(np.exp(logw[0]) * self.len_scale / tempo), 1, 80).astype(np.int64)
+            tempo_s = tempo * vor.get("tempo_" + lang, vor.get("tempo", 1.0))
+            dur = np.clip(np.round(np.exp(logw[0]) * self.len_scale / tempo_s), 1, 80).astype(np.int64)
             dur[tok[0] == 0] = np.minimum(dur[tok[0] == 0], 40)
             mu_y = np.repeat(mu[0], dur, axis=0).T[None].astype(np.float32)
             n = mu_y.shape[2]
@@ -231,63 +270,145 @@ class SprachKI:
                     seg = seg[:-ue]
                 yield np.clip(seg, -1.0, 1.0)
                 a = b
-            yield np.zeros(int(0.25 * audio.SR), np.float32)
+            yield np.zeros(int(vor.get("pause", 0.25) * audio.SR), np.float32)
+
+    def _block(self, frag, g, steps, temperatur, rng, lang):
+        """Ein Sprechblock in einem Durchgang. frag = [(text, tempo, halbtoene)]; Tempo und Tonhöhe
+        wirken nur auf die Laute ihres Textstücks, die Satzmelodie bleibt zusammenhängend."""
+        leer = text.SYM2ID[" "]
+        ids, tp, ht = [], [], []
+        for t, tempo, h in frag:
+            neu_ = text.to_ids(text.phonemize(t, lang), add_blank=False)
+            if not neu_:
+                continue
+            if ids and ids[-1] != leer and neu_[0] != leer and (t[:1].isspace() or zuletzt[-1:].isspace()):
+                neu_ = [leer] + neu_
+            ids += neu_
+            tp += [tempo] * len(neu_)
+            ht += [h] * len(neu_)
+            zuletzt = t
+        if not text.has_speech(ids):
+            return np.zeros(0, np.float32)
+        n = len(ids)
+        tok = np.zeros((1, 2 * n + 1), np.int64)
+        tok[0, 1::2] = ids
+        tpa, hta = np.repeat(np.array(tp + tp[-1:], np.float64), 2)[:2 * n + 1], np.repeat(np.array(ht + ht[-1:]), 2)[:2 * n + 1]
+        r = 2.0 ** (hta / 12.0)
+        mu, logw = self.enc.run(None, {"tokens": tok, "g": g})
+        # höhere Tonhöhe = schnelleres Abspielen, also diese Laute entsprechend länger erzeugen
+        dur = np.clip(np.round(np.exp(logw[0]) * self.len_scale * r / tpa), 1, 80).astype(np.int64)
+        dur[tok[0] == 0] = np.minimum(dur[tok[0] == 0], 40)
+        mu_y = np.repeat(mu[0], dur, axis=0).T[None].astype(np.float32)
+        x = (rng.standard_normal(mu_y.shape) * temperatur).astype(np.float32)
+        for i in range(steps):
+            t_ = np.array([i / steps], dtype=np.float32)
+            x = x + self.dec.run(None, {"x": x, "mu": mu_y, "t": t_, "g": g})[0] / steps
+        mag, c, s_ = self.voc.run(None, {"mel": (x * self.std + self.mean).astype(np.float32)})
+        wav = audio.istft(mag[0], c[0], s_[0])
+        if not np.any(hta):
+            return wav
+        # Abschnitte gleicher Tonhöhe einzeln umtasten und weich aneinanderfügen
+        ende = np.cumsum(dur) * audio.HOP
+        fade, out, a, i0 = int(0.006 * audio.SR), [], 0, 0
+        for i in range(1, len(hta) + 1):
+            if i == len(hta) or hta[i] != hta[i0]:
+                b = len(wav) if i == len(hta) else int(ende[i - 1])
+                seg = tonhoehe_aendern(wav[a:min(len(wav), b + fade)], hta[i0])
+                if out and len(out[-1]) > fade and len(seg) > fade:
+                    f = np.linspace(0, 1, fade, dtype=np.float32)
+                    seg = seg.copy()
+                    seg[:fade] = out[-1][-fade:] * (1 - f) + seg[:fade] * f
+                    out[-1] = out[-1][:-fade]
+                out.append(seg)
+                a, i0 = b, i
+        return np.concatenate(out)
 
     def sprich(self, txt, stimme="Thorsten", emotion="neutral", staerke=1.0, tempo=1.0, schritte=16,
-               temperatur=0.5, seed=0, pause=0.25, sprache="auto", tonhoehe=0.0):
+               temperatur=None, seed=0, pause=None, sprache="auto", tonhoehe=0.0):
         """Text -> float32-Wellenform (24 kHz). sprache: "de", "en" oder "auto" (je Satz erkannt).
-        Im Text lassen sich Stimme, Tonhöhe (Halbtöne), Tempo, Emotion und Pause mitten im Satz umschalten:
-        "Das ist [tonhöhe=+2]wirklich[/] wichtig. [stimme=Noah]Und jetzt spricht Noah." """
-        if not tempo or tempo <= 0:
-            raise ValueError("tempo muss größer als 0 sein")
+        pause = Stille nach Sätzen in Sekunden (Vorgabe 0,25; bei Voreinstellungen wie "Max" deren Wert).
+        Im Text lassen sich Tonhöhe (Halbtöne), Tempo, Stimme, Emotion und Pause mitten im Satz umschalten:
+        "Das ist [tonhöhe=+2]wirklich[/] wichtig. [stimme=Noah]Und jetzt spricht Noah."
+        Tonhöhe und Tempo wechseln nahtlos im selben Satz; ein Stimm- oder Emotionswechsel wird als
+        eigenes Stück gesprochen und angefügt."""
         if sprache not in ("auto", "de", "en"):
             raise ValueError("sprache muss de, en oder auto sein")
         schritte = max(1, int(schritte))
-        start = {"stimme": stimme, "emotion": emotion, "staerke": staerke, "tempo": tempo, "pause": pause,
-                 "tonhoehe": tonhoehe}
+        start = {"stimme": stimme, "emotion": emotion, "staerke": _zahl(staerke, "staerke"),
+                 "tempo": _zahl(tempo, "tempo"), "pause": None if pause is None else _zahl(pause, "pause"),
+                 "tonhoehe": _zahl(tonhoehe, "tonhoehe")}
         rng = np.random.default_rng(seed)
-        parts, fade = [], int(0.008 * audio.SR)
+        teile = re.compile(r"(?<=[.!?…:;])\s+")
+        # 1) Blöcke bilden: gleiche Stimme/Emotion, zusammen höchstens ~140 Zeichen, Trennung nur an Satzgrenzen
+        bloecke = []  # [schluessel, [(text, einstellungen)], zeichen, satzende]
         for stueck, e_ in zerlege(txt, start):
-            e = text.EMO_ALIASES.get(str(e_["emotion"]).lower())
-            if e is None:
-                raise KeyError("Unbekannte Emotion %r. Verfügbar: %s" % (e_["emotion"], ", ".join(text.EMOTIONS)))
-            if e_["tempo"] <= 0:
+            if not e_["tempo"] > 0:
                 raise ValueError("tempo muss größer als 0 sein")
-            ht = float(np.clip(e_["tonhoehe"], -12, 12))
-            r = 2.0 ** (ht / 12.0)
-            emo_vec = self.emo[0] + float(e_["staerke"]) * (self.emo[e] - self.emo[0])
-            g0 = self._voice(e_["stimme"]) @ self.spk_w.T + self.spk_b + emo_vec
-            vor = MISCHUNGEN.get(str(e_["stimme"]).strip().lower(), {}) if isinstance(e_["stimme"], str) else {}
-            pause_s = max(float(e_["pause"]), vor.get("pause", 0.0))
-            saetze = text.split_sentences(stueck)
-            endet = stueck.rstrip().endswith((".", "!", "?", "…", ":", ";"))
-            for i, satz in enumerate(saetze):
-                lang = text.detect_lang(satz) if sprache == "auto" else sprache
-                if lang not in self.sprachen:
-                    lang = self.sprachen[0]
-                g = (g0 + self.lang[self.sprachen.index(lang)])[None].astype(np.float32)
-                tempo_s = e_["tempo"] * vor.get("tempo_" + lang, vor.get("tempo", 1.0))
-                # höhere Tonhöhe = schnelleres Abspielen, also vorher entsprechend langsamer erzeugen
-                w = tonhoehe_aendern(self._satz(satz, g, schritte, temperatur, tempo_s / r, rng, lang), ht)
-                if not len(w):
-                    continue
-                satzende = i < len(saetze) - 1 or endet
-                if parts and parts[-1][1] == 0 and len(parts[-1][0]) > fade and len(w) > fade:
-                    # Wechsel mitten im Satz: kurz überblenden statt Pause
-                    f = np.linspace(0, 1, fade, dtype=np.float32)
-                    alt = parts[-1][0]
-                    w = w.copy()
-                    w[:fade] = alt[-fade:] * (1 - f) + w[:fade] * f
-                    parts[-1] = (alt[:-fade], 0)
-                parts.append((w, pause_s if satzende else 0))
+            if e_["pause"] is not None and e_["pause"] < 0:
+                raise ValueError("pause darf nicht negativ sein")
+            key = (str(e_["stimme"]) if isinstance(e_["stimme"], str) else id(e_["stimme"]), str(e_["emotion"]).lower(),
+                   e_["staerke"])
+            saetze = [x for x in teile.split(stueck) if x.strip()]
+            for j, satz in enumerate(saetze):
+                # eigene Pause (Marke, Parameter oder Voreinstellung) gilt nach jedem Satz, sonst bis ~140 Zeichen bündeln
+                fest = e_["pause"] is not None or "pause" in self._vorgabe(e_["stimme"])
+                if not bloecke or bloecke[-1][0] != key or (bloecke[-1][3] and (fest or bloecke[-1][2] + len(satz) > 140)):
+                    bloecke.append([key, [], 0, False])
+                bloecke[-1][1].append(((" " if j else "") + satz, e_))
+                bloecke[-1][2] += len(satz) + 1
+                bloecke[-1][3] = j < len(saetze) - 1 or satz.rstrip(_ZU).endswith(_SATZENDE)
+        # 2) Blöcke sprechen
+        parts = []  # (wav, pause danach, satzende)
+        for key, frag, _, satzende in bloecke:
+            e0 = frag[0][1]
+            e = text.EMO_ALIASES.get(str(e0["emotion"]).lower())
+            if e is None:
+                raise KeyError("Unbekannte Emotion %r. Verfügbar: %s" % (e0["emotion"], ", ".join(text.EMOTIONS)))
+            vor = self._vorgabe(e0["stimme"])
+            emo_vec = self.emo[0] + float(e0["staerke"]) * (self.emo[e] - self.emo[0])
+            g0 = self._voice(e0["stimme"]) @ self.spk_w.T + self.spk_b + emo_vec
+            ganz = "".join(t for t, _ in frag)
+            lang = text.detect_lang(ganz) if sprache == "auto" else sprache
+            if lang not in self.sprachen:
+                lang = self.sprachen[0]
+            g = (g0 + self.lang[self.sprachen.index(lang)])[None].astype(np.float32)
+            vt = vor.get("tempo_" + lang, vor.get("tempo", 1.0))
+            w = self._block([(t, e_["tempo"] * vt, float(np.clip(e_["tonhoehe"], -12, 12))) for t, e_ in frag],
+                            g, schritte, vor.get("temperatur", 0.5) if temperatur is None else float(temperatur), rng, lang)
+            if not len(w):
+                continue
+            p = frag[-1][1]["pause"]
+            parts.append((w, float(vor.get("pause", 0.25) if p is None else p), satzende))
         if not parts:
             return np.zeros(0, np.float32)
-        out = []
-        for i, (w, p) in enumerate(parts):
+        out, fade = [], int(0.02 * audio.SR)
+        for i, (w, p, satzende) in enumerate(parts):
+            if out and not parts[i - 1][2]:
+                # Stimm-/Emotionswechsel mitten im Satz: Randstille kürzen und überblenden
+                alt, w = _stille_ab(out[-1], hinten=True), _stille_ab(w, hinten=False).copy()
+                if len(alt) > fade and len(w) > fade:
+                    f = np.linspace(0, 1, fade, dtype=np.float32)
+                    w[:fade] = alt[-fade:] * (1 - f) + w[:fade] * f
+                    alt = alt[:-fade]
+                out[-1] = alt
             out.append(w)
-            if p and i < len(parts) - 1:
+            if satzende and i < len(parts) - 1 and p > 0:
                 out.append(np.zeros(int(p * audio.SR), np.float32))
         return np.clip(np.concatenate(out), -1.0, 1.0)
+
+
+def _stille_ab(wav, hinten, rest=0.03):
+    """Kürzt Stille am Ende (hinten=True) oder Anfang auf einen kleinen Rest."""
+    fl = 256
+    if len(wav) < 4 * fl:
+        return wav
+    n = len(wav) // fl
+    rms = np.sqrt((wav[:n * fl].reshape(n, fl) ** 2).mean(1) + 1e-12)
+    laut = np.where(rms > max(1e-4, 0.03 * rms.max()))[0]
+    if not len(laut):
+        return wav
+    k = int(rest * audio.SR)
+    return wav[:min(len(wav), (laut[-1] + 1) * fl + k)] if hinten else wav[max(0, laut[0] * fl - k):]
 
 
 def speichere_wav(path, wav, sr=audio.SR):
