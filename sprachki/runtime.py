@@ -336,7 +336,7 @@ class SprachKI:
         if len(conds) > 1:  # Gewicht je Bedingung und Rahmen, weich überblendet (ca. 90 ms)
             fc = np.repeat(cdt, dur)
             win = np.exp(-0.5 * (np.arange(-12, 13) / 4.0) ** 2)
-            W = np.stack([np.convolve((fc == k).astype(np.float64), win, "same") for k in range(len(conds))])
+            W = np.stack([np.convolve(np.pad((fc == k).astype(np.float64), 12), win, "valid") for k in range(len(conds))])
             W = (W / np.maximum(W.sum(0, keepdims=True), 1e-9)).astype(np.float32)
         x = (rng.standard_normal(mu_y.shape) * temperatur).astype(np.float32)
         for i in range(steps):
@@ -397,11 +397,13 @@ class SprachKI:
             if e_["pause"] is not None and e_["pause"] < 0:
                 raise ValueError("pause darf nicht negativ sein")
             saetze = [x for x in teile.split(stueck) if x.strip()]
-            stil = self._vorgabe(e_["stimme"]).get("stil") if str(e_["emotion"]).lower() == "neutral" else None
+            basis = e_
+            stil = self._vorgabe(basis["stimme"]).get("stil") if str(basis["emotion"]).lower() == "neutral" else None
             for j, satz in enumerate(saetze):
-                if stil:  # lebendige Voreinstellung: Stimmung nach Satzart
+                e_ = basis
+                if stil:  # lebendige Voreinstellung: Stimmung nach Satzart (immer von der Basis aus)
                     em, stk = stil.get(satz.rstrip(_ZU)[-1:], stil[""])
-                    e_ = dict(e_, emotion=em, staerke=stk * e_["staerke"])
+                    e_ = dict(basis, emotion=em, staerke=stk * basis["staerke"])
                 # eigene Pause (Marke, Parameter oder Voreinstellung) gilt nach jedem Satz, sonst bis ~140 Zeichen bündeln
                 fest = e_["pause"] is not None or "pause" in self._vorgabe(e_["stimme"])
                 if not bloecke or (bloecke[-1][3] and (fest or bloecke[-1][2] + len(satz) > 140)):
