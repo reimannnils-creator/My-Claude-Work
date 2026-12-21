@@ -34,6 +34,7 @@ class Config:
     mel_mean: float = 0.0
     mel_std: float = 1.0
     len_scale: float = 1.0  # Kalibrierung der Sprechdauer (beim Export bestimmt)
+    distilliert: int = 0  # > 0: Decoder auf so viele Euler-Schritte destilliert (Führung eingebaut)
     cfg_drop: float = 0.0  # Anteil der Trainingsbeispiele ohne Text/Stimme am Decoder (ermöglicht Führung beim Sprechen)
 
     def to_dict(self):

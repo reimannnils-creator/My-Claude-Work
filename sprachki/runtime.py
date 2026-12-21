@@ -113,7 +113,10 @@ class SprachKI:
         self.len_scale = float(self.cfg["cfg"].get("len_scale", 1.0))
         # Führung: nur bei dafür trainierten Modellen an (cfg_drop > 0); sonst 1.0 = aus
         self.fuehrung = 1.5 if float(self.cfg["cfg"].get("cfg_drop", 0.0)) > 0 else 1.0
-        self.sampler, self.zeitplan = "mittelpunkt", "gleich"  # Mittelpunkt: bei gleicher Rechenzeit etwa doppelt so genau wie Euler
+        self.distilliert = int(self.cfg["cfg"].get("distilliert", 0))
+        if self.distilliert:  # destillierter Decoder: feste Schrittzahl, Euler, Führung ist eingebaut
+            self.fuehrung = 1.0
+        self.sampler, self.zeitplan = ("euler" if self.distilliert else "mittelpunkt"), "gleich"  # Mittelpunkt: bei gleicher Rechenzeit etwa doppelt so genau wie Euler
         self.builtin = set(self.voices)
         self.user_dir = os.path.join(model_dir, "eigene_stimmen")
         if os.path.isdir(self.user_dir):
@@ -389,7 +392,7 @@ class SprachKI:
         die Übergänge sind weich. textur = feine Körnung gegen einen glatten, metallischen Klang (0 bis ca. 0,4)."""
         if sprache not in ("auto", "de", "en"):
             raise ValueError("sprache muss de, en oder auto sein")
-        schritte = max(1, int(schritte))
+        schritte = self.distilliert or max(1, int(schritte))
         v0 = self._vorgabe(stimme)
         lebendig = v0.get("lebendig", 0.0) if lebendig is None else float(lebendig)
         ausdruck = v0.get("ausdruck", 1.0) if ausdruck is None else float(ausdruck)
