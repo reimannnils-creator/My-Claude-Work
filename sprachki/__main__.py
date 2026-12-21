@@ -11,7 +11,8 @@ def main():
     ap.add_argument("text", nargs="?", help="zu sprechender Text (oder --datei)")
     ap.add_argument("--datei", help="Textdatei statt Text")
     ap.add_argument("-o", "--ausgabe", default="ausgabe.wav")
-    ap.add_argument("--stimme", default="Thorsten")
+    ap.add_argument("--stimme", default="Thorsten", help='Name, "Max" (Erzählstimme) oder Mischung wie "Alex:0.6+Noah:0.4"')
+    ap.add_argument("--tonhoehe", type=float, default=0.0, help="Tonhöhe in Halbtönen (sinnvoll etwa -3 bis +3)")
     ap.add_argument("--emotion", default="neutral")
     ap.add_argument("--staerke", type=float, default=1.0, help="Emotionsstärke 0..1.5")
     ap.add_argument("--tempo", type=float, default=1.0)
@@ -49,7 +50,7 @@ def _run(ap, a):
             return
         ap.error("Text fehlt")
     t0 = time.time()
-    wav = ki.sprich(txt, a.stimme, a.emotion, a.staerke, a.tempo, a.schritte, seed=a.seed, sprache=a.sprache)
+    wav = ki.sprich(txt, a.stimme, a.emotion, a.staerke, a.tempo, a.schritte, seed=a.seed, sprache=a.sprache, tonhoehe=a.tonhoehe)
     if not len(wav):
         raise ValueError("kein sprechbarer Text")
     speichere_wav(a.ausgabe, wav)

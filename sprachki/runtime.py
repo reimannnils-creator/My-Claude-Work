@@ -1,6 +1,7 @@
 """Schlanke Laufzeit: nur numpy + onnxruntime (+ espeak-ng für die Aussprache). Kein PyTorch nötig."""
 import json
 import os
+import re
 import wave
 
 import numpy as np
@@ -9,6 +10,56 @@ from . import audio, text
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_MODEL = os.path.join(os.path.dirname(HERE), "modell")
+
+
+# Gemischte Stimmen: Punkt zwischen vorhandenen Stimmvektoren. "max" = männliche Erzählstimme für Videos.
+MISCHUNGEN = {
+    # Ziel laut Recherche: etwa 120 Hz mittlere Tonhöhe, 150-160 Wörter/min, 0,4 s Satzpause
+    "max": {"name": "Max", "mix": {"Thorsten": 0.52, "Alex": 0.28, "Noah": 0.20}, "tempo": 0.75, "tempo_de": 0.95, "pause": 0.4},
+}
+# Marken im Text: [stimme=Noah] [tonhöhe=+2] [tempo=1.1] [emotion=traurig] [stärke=0.8] [pause=0.4] und [/] zum Zurücksetzen
+_MARKE = re.compile(r"\[\s*(/|[a-zA-ZäöüÄÖÜß]+\s*=\s*[^\]]+?)\s*\]")
+_SCHLUESSEL = {"stimme": "stimme", "voice": "stimme", "tonhöhe": "tonhoehe", "tonhoehe": "tonhoehe", "pitch": "tonhoehe",
+               "tempo": "tempo", "emotion": "emotion", "stil": "emotion", "stärke": "staerke", "staerke": "staerke",
+               "pause": "pause"}
+
+
+def zerlege(txt, start):
+    """Teilt Text an Marken in Stücke [(text, einstellungen)]. start = Grundeinstellungen."""
+    cur, out, pos = dict(start), [], 0
+    for m in _MARKE.finditer(txt):
+        if txt[pos:m.start()].strip():
+            out.append((txt[pos:m.start()], dict(cur)))
+        pos = m.end()
+        inh = m.group(1)
+        if inh == "/":
+            cur = dict(start)
+            continue
+        k, _, v = inh.partition("=")
+        k = _SCHLUESSEL.get(k.strip().lower())
+        if k is None:
+            raise KeyError("Unbekannte Marke [%s]. Erlaubt: stimme, tonhöhe, tempo, emotion, stärke, pause, /" % inh)
+        v = v.strip()
+        cur[k] = v if k in ("stimme", "emotion") else float(v.replace(",", "."))
+    if txt[pos:].strip():
+        out.append((txt[pos:], dict(cur)))
+    return out
+
+
+def tonhoehe_aendern(wav, halbtoene):
+    """Verschiebt die Tonhöhe durch Umtasten. Die Länge ändert sich um den Faktor 2^(-h/12);
+    sprich() gleicht das über das Tempo aus. Die Klangfarbe verschiebt sich mit (sinnvoll bis etwa ±3)."""
+    if not halbtoene or len(wav) < 2:
+        return wav
+    r = 2.0 ** (float(halbtoene) / 12.0)
+    n = max(1, int(round(len(wav) / r)))
+    try:
+        from scipy.signal import resample_poly
+        from fractions import Fraction
+        f = Fraction(1.0 / r).limit_denominator(200)
+        return resample_poly(wav, f.numerator, f.denominator).astype(np.float32)
+    except ImportError:
+        return np.interp(np.arange(n) * r, np.arange(len(wav)), wav).astype(np.float32)
 
 
 class SprachKI:
@@ -40,7 +91,8 @@ class SprachKI:
 
     # ------------------------------------------------------------ Stimmen
     def stimmen(self):
-        return list(self.voices)
+        ok = [v["name"] for v in MISCHUNGEN.values() if all(n in self.voices for n in v["mix"])]
+        return list(self.voices) + [n for n in ok if n not in self.voices]
 
     def emotionen(self):
         return list(text.EMOTIONS)
@@ -53,7 +105,7 @@ class SprachKI:
             name = "".join(ch for ch in str(name) if ch.isalnum() or ch in " -_").strip()
             if not name:
                 raise ValueError("Ungültiger Name für die Stimme (erlaubt: Buchstaben, Ziffern, Leerzeichen, - und _)")
-            if name.lower() in {b.lower() for b in self.builtin}:
+            if name.lower() in {b.lower() for b in self.builtin} | set(MISCHUNGEN):
                 raise ValueError("Der Name %r gehört zu einer eingebauten Stimme - bitte anderen Namen wählen" % name)
         if self._spk is None:
             self._spk = self._ld(self._spk_path)
@@ -82,14 +134,31 @@ class SprachKI:
         return v
 
     def _voice(self, stimme):
+        """Name, Vektor, Voreinstellung (z. B. "Max") oder Mischung wie "Alex:0.6+Noah:0.4"."""
         if isinstance(stimme, np.ndarray):
             return stimme
         if stimme in self.voices:
             return self.voices[stimme]
         low = {k.lower(): k for k in self.voices}
-        if str(stimme).lower() in low:
-            return self.voices[low[str(stimme).lower()]]
-        raise KeyError("Unbekannte Stimme %r. Verfügbar: %s" % (stimme, ", ".join(self.voices)))
+        key = str(stimme).strip().lower()
+        if key in low:
+            return self.voices[low[key]]
+        if key in MISCHUNGEN:
+            return self._mix(MISCHUNGEN[key]["mix"])
+        if "+" in key:
+            mix = {}
+            for teil in str(stimme).split("+"):
+                n, _, w = teil.partition(":")
+                mix[n.strip()] = float(w) if w.strip() else 1.0
+            return self._mix(mix)
+        raise KeyError("Unbekannte Stimme %r. Verfügbar: %s" % (stimme, ", ".join(self.stimmen())))
+
+    def _mix(self, mix):
+        tot = sum(mix.values())
+        if tot <= 0:
+            raise ValueError("Mischgewichte müssen zusammen größer als 0 sein")
+        v = sum(self._voice(n) * (w / tot) for n, w in mix.items())
+        return (v / max(1e-8, float(np.linalg.norm(v)))).astype(np.float32)
 
     # ------------------------------------------------------------ Synthese
     def _satz(self, satz, g, steps, temperatur, tempo, rng, lang="de"):
@@ -120,6 +189,7 @@ class SprachKI:
         g0 = self._voice(stimme) @ self.spk_w.T + self.spk_b + emo_vec
         rng = np.random.default_rng(seed)
         H = audio.HOP
+        txt = _MARKE.sub(" ", txt)  # Marken gelten nur in sprich()
         for satz in text.split_sentences(txt):
             lang = text.detect_lang(satz) if sprache == "auto" else sprache
             if lang not in self.sprachen:
@@ -164,32 +234,60 @@ class SprachKI:
             yield np.zeros(int(0.25 * audio.SR), np.float32)
 
     def sprich(self, txt, stimme="Thorsten", emotion="neutral", staerke=1.0, tempo=1.0, schritte=16,
-               temperatur=0.5, seed=0, pause=0.25, sprache="auto"):
-        """Text -> float32-Wellenform (24 kHz). sprache: "de", "en" oder "auto" (je Satz erkannt)."""
+               temperatur=0.5, seed=0, pause=0.25, sprache="auto", tonhoehe=0.0):
+        """Text -> float32-Wellenform (24 kHz). sprache: "de", "en" oder "auto" (je Satz erkannt).
+        Im Text lassen sich Stimme, Tonhöhe (Halbtöne), Tempo, Emotion und Pause mitten im Satz umschalten:
+        "Das ist [tonhöhe=+2]wirklich[/] wichtig. [stimme=Noah]Und jetzt spricht Noah." """
         if not tempo or tempo <= 0:
             raise ValueError("tempo muss größer als 0 sein")
-        schritte = max(1, int(schritte))
-        e = text.EMO_ALIASES.get(str(emotion).lower())
-        if e is None:
-            raise KeyError("Unbekannte Emotion %r. Verfügbar: %s" % (emotion, ", ".join(text.EMOTIONS)))
-        emo_vec = self.emo[0] + float(staerke) * (self.emo[e] - self.emo[0])
-        g0 = self._voice(stimme) @ self.spk_w.T + self.spk_b + emo_vec
         if sprache not in ("auto", "de", "en"):
             raise ValueError("sprache muss de, en oder auto sein")
+        schritte = max(1, int(schritte))
+        start = {"stimme": stimme, "emotion": emotion, "staerke": staerke, "tempo": tempo, "pause": pause,
+                 "tonhoehe": tonhoehe}
         rng = np.random.default_rng(seed)
-        parts = []
-        for satz in text.split_sentences(txt):
-            lang = text.detect_lang(satz) if sprache == "auto" else sprache
-            if lang not in self.sprachen:
-                lang = self.sprachen[0]
-            g = (g0 + self.lang[self.sprachen.index(lang)])[None].astype(np.float32)
-            w = self._satz(satz, g, int(schritte), temperatur, tempo, rng, lang)
-            if len(w):
-                parts += [w, np.zeros(int(pause * audio.SR), np.float32)]
+        parts, fade = [], int(0.008 * audio.SR)
+        for stueck, e_ in zerlege(txt, start):
+            e = text.EMO_ALIASES.get(str(e_["emotion"]).lower())
+            if e is None:
+                raise KeyError("Unbekannte Emotion %r. Verfügbar: %s" % (e_["emotion"], ", ".join(text.EMOTIONS)))
+            if e_["tempo"] <= 0:
+                raise ValueError("tempo muss größer als 0 sein")
+            ht = float(np.clip(e_["tonhoehe"], -12, 12))
+            r = 2.0 ** (ht / 12.0)
+            emo_vec = self.emo[0] + float(e_["staerke"]) * (self.emo[e] - self.emo[0])
+            g0 = self._voice(e_["stimme"]) @ self.spk_w.T + self.spk_b + emo_vec
+            vor = MISCHUNGEN.get(str(e_["stimme"]).strip().lower(), {}) if isinstance(e_["stimme"], str) else {}
+            pause_s = max(float(e_["pause"]), vor.get("pause", 0.0))
+            saetze = text.split_sentences(stueck)
+            endet = stueck.rstrip().endswith((".", "!", "?", "…", ":", ";"))
+            for i, satz in enumerate(saetze):
+                lang = text.detect_lang(satz) if sprache == "auto" else sprache
+                if lang not in self.sprachen:
+                    lang = self.sprachen[0]
+                g = (g0 + self.lang[self.sprachen.index(lang)])[None].astype(np.float32)
+                tempo_s = e_["tempo"] * vor.get("tempo_" + lang, vor.get("tempo", 1.0))
+                # höhere Tonhöhe = schnelleres Abspielen, also vorher entsprechend langsamer erzeugen
+                w = tonhoehe_aendern(self._satz(satz, g, schritte, temperatur, tempo_s / r, rng, lang), ht)
+                if not len(w):
+                    continue
+                satzende = i < len(saetze) - 1 or endet
+                if parts and parts[-1][1] == 0 and len(parts[-1][0]) > fade and len(w) > fade:
+                    # Wechsel mitten im Satz: kurz überblenden statt Pause
+                    f = np.linspace(0, 1, fade, dtype=np.float32)
+                    alt = parts[-1][0]
+                    w = w.copy()
+                    w[:fade] = alt[-fade:] * (1 - f) + w[:fade] * f
+                    parts[-1] = (alt[:-fade], 0)
+                parts.append((w, pause_s if satzende else 0))
         if not parts:
             return np.zeros(0, np.float32)
-        wav = np.concatenate(parts[:-1])
-        return np.clip(wav, -1.0, 1.0)
+        out = []
+        for i, (w, p) in enumerate(parts):
+            out.append(w)
+            if p and i < len(parts) - 1:
+                out.append(np.zeros(int(p * audio.SR), np.float32))
+        return np.clip(np.concatenate(out), -1.0, 1.0)
 
 
 def speichere_wav(path, wav, sr=audio.SR):
