@@ -14,7 +14,8 @@ def main():
     ap.add_argument("--stimme", default="Thorsten", help='Name, "Max" (Erzählstimme) oder Mischung wie "Alex:0.6+Noah:0.4"')
     ap.add_argument("--lebendig", type=float, default=None, help="automatische Betonungen, 0 bis 1")
     ap.add_argument("--ausdruck", type=float, default=None, help="Emotionen verstärken (1 = normal, bis ca. 1,5)")
-    ap.add_argument("--textur", type=float, default=0.0, help="feine Körnung gegen glatten, metallischen Klang (0 bis ca. 0,4)")
+    ap.add_argument("--brillanz", default=None, help="Höhen anheben: auto (Standard), 0 = aus, oder Zahl bis ca. 0,5")
+    ap.add_argument("--textur", type=float, default=None, help="feine Körnung gegen glatten, metallischen Klang (0 bis ca. 0,4)")
     ap.add_argument("--tonhoehe", type=float, default=0.0, help="Tonhöhe in Halbtönen (sinnvoll etwa -3 bis +3)")
     ap.add_argument("--emotion", default="neutral")
     ap.add_argument("--staerke", type=float, default=1.0, help="Emotionsstärke 0..1.5")
@@ -53,7 +54,7 @@ def _run(ap, a):
             return
         ap.error("Text fehlt")
     t0 = time.time()
-    wav = ki.sprich(txt, a.stimme, a.emotion, a.staerke, a.tempo, a.schritte, seed=a.seed, sprache=a.sprache, tonhoehe=a.tonhoehe, textur=a.textur, lebendig=a.lebendig, ausdruck=a.ausdruck)
+    wav = ki.sprich(txt, a.stimme, a.emotion, a.staerke, a.tempo, a.schritte, seed=a.seed, sprache=a.sprache, tonhoehe=a.tonhoehe, textur=a.textur, brillanz=(a.brillanz if a.brillanz in (None, 'auto') else float(a.brillanz)), lebendig=a.lebendig, ausdruck=a.ausdruck)
     if not len(wav):
         raise ValueError("kein sprechbarer Text")
     speichere_wav(a.ausgabe, wav)

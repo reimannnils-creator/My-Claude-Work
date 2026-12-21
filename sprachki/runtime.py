@@ -12,12 +12,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_MODEL = os.path.join(os.path.dirname(HERE), "modell")
 
 
+TEXTUR = 0.15    # feine Körnung in den Höhen (vom Nutzer als am realistischsten gewählt)
+BRILLANZ = "auto"  # Höhenanhebung: "auto" gleicht die Neigung an Studioaufnahmen an, oder Zahl (log-Mel-Einheiten)
+
 # Gemischte Stimmen: Punkt zwischen vorhandenen Stimmvektoren. "max" = männliche Erzählstimme für Videos.
 MISCHUNGEN = {
     # Recherche: etwa 120 Hz, 150-160 Wörter/min, 0,4 s Satzpause; auf Wunsch etwas höher (~124 Hz) und schneller
     "max": {"name": "Max", "mix": {"Adam": 0.50, "Michael": 0.15, "Noah": 0.20, "Alex": 0.15}, "tempo": 1.2, "tempo_de": 1.3,
             "pause": 0.35, "temperatur": 0.6, "lebendig": 0.6, "ausdruck": 1.3,
             # Grundstimmung und Stimmung je Satzart (gilt nur, solange keine Emotion gewählt wurde)
+            "stil": {"": ("amuesiert", 0.35), "!": ("amuesiert", 0.8), "?": ("ueberrascht", 0.6)}},
+    # Weibliche Erzählstimme: Mischung aus Emma und Olivia (später mit Kokoro-Frauenstimmen im Modell)
+    "mia": {"name": "Mia", "mix": {"Emma": 0.5, "Olivia": 0.5}, "tempo": 1.15, "tempo_de": 1.2,
+            "pause": 0.35, "temperatur": 0.6, "lebendig": 0.6, "ausdruck": 1.3,
             "stil": {"": ("amuesiert", 0.35), "!": ("amuesiert", 0.8), "?": ("ueberrascht", 0.6)}},
 }
 # Marken im Text: [stimme=Noah] [tonhöhe=+2] [tempo=1.1] [emotion=traurig] [stärke=0.8] [pause=0.4] und [/] zum Zurücksetzen.
@@ -301,7 +308,7 @@ class SprachKI:
         g0 = self._voice(stimme) @ self.spk_w.T + self.spk_b + emo_vec
         return (g0 + self.lang[self.sprachen.index(lang)])[None].astype(np.float32)
 
-    def _block(self, frag, lang, steps, temperatur, rng, textur=0.0):
+    def _block(self, frag, lang, steps, temperatur, rng, textur=0.0, brillanz=0.0):
         """Ein Sprechblock in einem Durchgang. frag = [(text, tempo, halbtoene, (stimme, emotion, staerke))].
         Tempo, Tonhöhe, Emotion und Stimme wirken nur auf die Laute ihres Textstücks; die Satzmelodie bleibt
         zusammenhängend, Übergänge sind weich (Emotionen werden im Decoder Rahmen für Rahmen überblendet)."""
@@ -358,6 +365,14 @@ class SprachKI:
             return v
 
         x = integriere(vf, x, steps, self.sampler, self.zeitplan)
+        if brillanz:  # Höhen anheben: das Modell klingt sonst dumpf (zu steiler Abfall zu den hohen Frequenzen)
+            if brillanz == "auto":  # Ziel: Neigung wie bei echten Studioaufnahmen (gemessen ca. 0,4 bis 0,55)
+                m = x[0] * self.std + self.mean
+                lau = m[:, m.mean(0) > np.percentile(m.mean(0), 30)]
+                neig = float(lau[:20].mean() - lau[80:].mean()) if lau.shape[1] > 4 else 0.0
+                brillanz = float(np.clip((neig - 0.55) / 0.87, 0.0, 0.7))
+            ramp = np.clip((np.arange(x.shape[1]) - 30) / 70.0, 0, 1)[None, :, None]
+            x = x + (float(brillanz) * ramp / self.std).astype(np.float32)
         if textur > 0:  # feine Körnung in den Höhen (Hinweis: wirkt wie ein sanftes Rauschen oberhalb ca. 2 kHz)
             ramp = np.clip((np.arange(x.shape[1]) - 30) / 70.0, 0, 1)[None, :, None]
             x = x + (rng.standard_normal(x.shape) * float(textur) * ramp / self.std).astype(np.float32)
@@ -382,7 +397,7 @@ class SprachKI:
         return np.concatenate(out)
 
     def sprich(self, txt, stimme="Thorsten", emotion="neutral", staerke=1.0, tempo=1.0, schritte=16,
-               temperatur=None, seed=0, pause=None, sprache="auto", tonhoehe=0.0, textur=0.0, lebendig=None, ausdruck=None):
+               temperatur=None, seed=0, pause=None, sprache="auto", tonhoehe=0.0, textur=None, lebendig=None, ausdruck=None, brillanz=None):
         """Text -> float32-Wellenform (24 kHz). sprache: "de", "en" oder "auto" (je Satz erkannt).
         pause = Stille nach Sätzen in Sekunden (Vorgabe 0,25; bei Voreinstellungen wie "Max" deren Wert).
         Im Text lassen sich Tonhöhe (Halbtöne), Tempo, Stimme, Emotion und Pause mitten im Satz umschalten:
@@ -394,6 +409,8 @@ class SprachKI:
             raise ValueError("sprache muss de, en oder auto sein")
         schritte = self.distilliert or max(1, int(schritte))
         v0 = self._vorgabe(stimme)
+        textur = TEXTUR if textur is None else float(textur)
+        brillanz = BRILLANZ if brillanz is None else (brillanz if brillanz == "auto" else float(brillanz))
         lebendig = v0.get("lebendig", 0.0) if lebendig is None else float(lebendig)
         ausdruck = v0.get("ausdruck", 1.0) if ausdruck is None else float(ausdruck)
         if lebendig > 0 and not _MARKE.search(txt):
@@ -440,7 +457,7 @@ class SprachKI:
                 fr.append((t, e_["tempo"] * v_.get("tempo_" + lang, v_.get("tempo", 1.0)),
                            float(np.clip(e_["tonhoehe"], -12, 12)), (e_["stimme"], e_["emotion"], e_["staerke"])))
             w = self._block(fr, lang, schritte, vor.get("temperatur", 0.5) if temperatur is None else float(temperatur),
-                            rng, float(textur))
+                            rng, textur, brillanz)
             if not len(w):
                 continue
             p = frag[-1][1]["pause"]

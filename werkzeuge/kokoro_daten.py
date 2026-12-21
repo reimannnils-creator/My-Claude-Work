@@ -54,6 +54,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--stimme", action="append", required=True, help="name:anzahl, mehrfach")
     ap.add_argument("--procs", type=int, default=4)
+    ap.add_argument("--offset", type=int, default=0, help="so viele Sätze am Anfang überspringen (bereits verwendete)")
     ap.add_argument("--tempo", default="0.95,1.2", help="zufällige Sprechgeschwindigkeit von,bis")
     a = ap.parse_args()
     lo, hi = [float(x) for x in a.tempo.split(",")]
@@ -66,7 +67,7 @@ def main():
             texte.append(t)
     random.Random(7).shuffle(texte)
     print(len(texte), "verschiedene Sätze verfügbar", flush=True)
-    jobs, pos = [], 0
+    jobs, pos = [], a.offset
     for sv in a.stimme:
         v, n = sv.split(":")
         n = int(n)
