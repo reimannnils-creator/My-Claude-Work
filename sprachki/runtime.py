@@ -15,8 +15,8 @@ DEFAULT_MODEL = os.path.join(os.path.dirname(HERE), "modell")
 # Gemischte Stimmen: Punkt zwischen vorhandenen Stimmvektoren. "max" = männliche Erzählstimme für Videos.
 MISCHUNGEN = {
     # Recherche: etwa 120 Hz, 150-160 Wörter/min, 0,4 s Satzpause; auf Wunsch etwas höher (~124 Hz) und schneller
-    "max": {"name": "Max", "mix": {"Noah": 0.65, "Thorsten": 0.20, "Alex": 0.15}, "tempo": 1.0, "tempo_de": 1.15,
-            "pause": 0.35, "temperatur": 0.6,
+    "max": {"name": "Max", "mix": {"Michael": 0.35, "Adam": 0.25, "Noah": 0.25, "Alex": 0.15}, "tempo": 1.0, "tempo_de": 1.15,
+            "pause": 0.35, "temperatur": 0.6, "lebendig": 0.6, "ausdruck": 1.3,
             # Grundstimmung und Stimmung je Satzart (gilt nur, solange keine Emotion gewählt wurde)
             "stil": {"": ("amuesiert", 0.35), "!": ("amuesiert", 0.8), "?": ("ueberrascht", 0.6)}},
 }
@@ -112,7 +112,8 @@ class SprachKI:
         self.mean, self.std = self.cfg["cfg"]["mel_mean"], self.cfg["cfg"]["mel_std"]
         self.len_scale = float(self.cfg["cfg"].get("len_scale", 1.0))
         # Führung: nur bei dafür trainierten Modellen an (cfg_drop > 0); sonst 1.0 = aus
-        self.fuehrung = 1.6 if float(self.cfg["cfg"].get("cfg_drop", 0.0)) > 0 else 1.0
+        self.fuehrung = 1.5 if float(self.cfg["cfg"].get("cfg_drop", 0.0)) > 0 else 1.0
+        self.sampler, self.zeitplan = "mittelpunkt", "gleich"  # Mittelpunkt: bei gleicher Rechenzeit etwa doppelt so genau wie Euler
         self.builtin = set(self.voices)
         self.user_dir = os.path.join(model_dir, "eigene_stimmen")
         if os.path.isdir(self.user_dir):
@@ -122,7 +123,7 @@ class SprachKI:
 
     # ------------------------------------------------------------ Stimmen
     def stimmen(self):
-        ok = [v["name"] for v in MISCHUNGEN.values() if all(n in self.voices for n in v["mix"])]
+        ok = [v["name"] for v in MISCHUNGEN.values() if any(n in self.voices for n in v["mix"])]
         return list(self.voices) + [n for n in ok if n not in self.voices]
 
     def emotionen(self):
@@ -174,8 +175,11 @@ class SprachKI:
         key = str(stimme).strip().lower()
         if key in low:
             return self.voices[low[key]]
-        if key in MISCHUNGEN:
-            return self._mix(MISCHUNGEN[key]["mix"])
+        if key in MISCHUNGEN:  # fehlende Bestandteile (älteres Modell) werden übersprungen
+            mix = {n: w for n, w in MISCHUNGEN[key]["mix"].items() if n in self.voices}
+            if not mix:
+                raise KeyError("Voreinstellung %r: keine ihrer Stimmen im Modell" % stimme)
+            return self._mix(mix)
         if "+" in key:
             mix = {}
             for teil in str(stimme).split("+"):
@@ -339,16 +343,18 @@ class SprachKI:
             W = np.stack([np.convolve(np.pad((fc == k).astype(np.float64), 12), win, "valid") for k in range(len(conds))])
             W = (W / np.maximum(W.sum(0, keepdims=True), 1e-9)).astype(np.float32)
         x = (rng.standard_normal(mu_y.shape) * temperatur).astype(np.float32)
-        for i in range(steps):
-            t_ = np.array([i / steps], dtype=np.float32)
+
+        def vf(x_, t_):
+            tt = np.array([t_], dtype=np.float32)
             if W is None:
-                v = self._v(x, mu_y, t_, gs[0])
-            else:
-                v = 0.0
-                for k in range(len(conds)):
-                    if W[k].max() > 1e-3:
-                        v = v + self._v(x, mu_y, t_, gs[k]) * W[k][None, None, :]
-            x = x + v / steps
+                return self._v(x_, mu_y, tt, gs[0])
+            v = 0.0
+            for k in range(len(conds)):
+                if W[k].max() > 1e-3:
+                    v = v + self._v(x_, mu_y, tt, gs[k]) * W[k][None, None, :]
+            return v
+
+        x = integriere(vf, x, steps, self.sampler, self.zeitplan)
         if textur > 0:  # feine Körnung in den Höhen (Hinweis: wirkt wie ein sanftes Rauschen oberhalb ca. 2 kHz)
             ramp = np.clip((np.arange(x.shape[1]) - 30) / 70.0, 0, 1)[None, :, None]
             x = x + (rng.standard_normal(x.shape) * float(textur) * ramp / self.std).astype(np.float32)
@@ -373,7 +379,7 @@ class SprachKI:
         return np.concatenate(out)
 
     def sprich(self, txt, stimme="Thorsten", emotion="neutral", staerke=1.0, tempo=1.0, schritte=16,
-               temperatur=None, seed=0, pause=None, sprache="auto", tonhoehe=0.0, textur=0.0):
+               temperatur=None, seed=0, pause=None, sprache="auto", tonhoehe=0.0, textur=0.0, lebendig=None, ausdruck=None):
         """Text -> float32-Wellenform (24 kHz). sprache: "de", "en" oder "auto" (je Satz erkannt).
         pause = Stille nach Sätzen in Sekunden (Vorgabe 0,25; bei Voreinstellungen wie "Max" deren Wert).
         Im Text lassen sich Tonhöhe (Halbtöne), Tempo, Stimme, Emotion und Pause mitten im Satz umschalten:
@@ -384,7 +390,13 @@ class SprachKI:
         if sprache not in ("auto", "de", "en"):
             raise ValueError("sprache muss de, en oder auto sein")
         schritte = max(1, int(schritte))
-        start = {"stimme": stimme, "emotion": emotion, "staerke": _zahl(staerke, "staerke"),
+        v0 = self._vorgabe(stimme)
+        lebendig = v0.get("lebendig", 0.0) if lebendig is None else float(lebendig)
+        ausdruck = v0.get("ausdruck", 1.0) if ausdruck is None else float(ausdruck)
+        if lebendig > 0 and not _MARKE.search(txt):
+            txt = betone(txt, lebendig, seed)
+        staerke = _zahl(staerke, "staerke") * ausdruck  # Emotionen kräftiger (oder schwächer) machen
+        start = {"stimme": stimme, "emotion": emotion, "staerke": staerke,
                  "tempo": _zahl(tempo, "tempo"), "pause": None if pause is None else _zahl(pause, "pause"),
                  "tonhoehe": _zahl(tonhoehe, "tonhoehe")}
         rng = np.random.default_rng(seed)
@@ -446,7 +458,76 @@ class SprachKI:
             out.append(w)
             if satzende and i < len(parts) - 1 and p > 0:
                 out.append(np.zeros(int(p * audio.SR), np.float32))
-        return np.clip(np.concatenate(out), -1.0, 1.0)
+        wav = np.concatenate(out)
+        pk = float(np.abs(wav).max())
+        if pk > 0.97:  # Führung/Körnung können Spitzen erzeugen: leiser statt abgeschnitten
+            wav = wav * (0.97 / pk)
+        return wav.astype(np.float32)
+
+
+_STOP = set("""a an the and or but so if of to in on at by for with from as is are was were be been am it its this that these those
+i you he she we they me him her us them my your his our their not no do does did have has had will would can could should
+there here then than too very just also into over about up out what when where who how why which while because""".split())
+
+
+def betone(txt, lebendig, seed=0):
+    """Fügt automatisch kleine Betonungen ein (Tonhöhe und Tempo auf einzelnen Inhaltswörtern, Satzmelodie am Ende).
+    lebendig 0 = aus, 1 = deutlich. Nur für Text ohne eigene Marken."""
+    rng = np.random.default_rng(seed + 17)
+    wort = re.compile(r"[A-Za-zÄÖÜäöüß']+")
+    out, pos, zuletzt_bet = [], 0, -9
+    saetze = re.split(r"(?<=[.!?…])\s+", txt.strip())
+    for sa in saetze:
+        ms = list(wort.finditer(sa))
+        endzeichen = sa.rstrip()[-1:]
+        inhalt = [m for m in ms if m.group(0).lower() not in _STOP and len(m.group(0)) >= 4]
+        wahl = {}
+        for i, m in enumerate(inhalt):
+            if i - zuletzt_bet < 2 and i != 0:
+                continue
+            if rng.random() < 0.25 + 0.5 * lebendig:
+                wahl[m.start()] = (float(rng.choice([1.0, 1.5, 2.0])) * lebendig, 1.0 - 0.1 * lebendig)
+                zuletzt_bet = i
+        if ms:  # letztes Wort: Frage steigt, Aussage fällt
+            m = ms[-1]
+            wahl[m.start()] = ((1.5 if endzeichen == "?" else -1.0) * lebendig, 1.0 - 0.08 * lebendig)
+        res, p = "", 0
+        for m in ms:
+            if m.start() in wahl:
+                h, tp = wahl[m.start()]
+                res += sa[p:m.start()] + "[tonhöhe=%+.2f][tempo=%.2f]%s[/]" % (h, tp, m.group(0))
+                p = m.end()
+        out.append(res + sa[p:])
+    return " ".join(out)
+
+
+def zeitpunkte(n, zeitplan="gleich"):
+    """n+1 Zeitpunkte von 0 bis 1. "sway": mehr Schritte am Anfang, wo sich die Grobstruktur bildet."""
+    u = np.linspace(0.0, 1.0, n + 1)
+    if zeitplan == "sway":
+        u = u + (-1.0) * (np.cos(np.pi / 2 * u) - 1 + u)
+    return [float(v) for v in u]
+
+
+def integriere(vf, x, steps, sampler="euler", zeitplan="gleich"):
+    """Löst den Fluss von t=0 (Rauschen) bis t=1 (Mel). Mit steps Auswertungen des Netzes:
+    euler = steps Schritte; mittelpunkt/heun = steps/2 Schritte mit je 2 Auswertungen."""
+    if sampler == "euler":
+        ts = zeitpunkte(steps, zeitplan)
+        for i in range(steps):
+            x = (x + vf(x, ts[i]) * (ts[i + 1] - ts[i])).astype(np.float32)
+        return x
+    n = max(1, steps // 2)
+    ts = zeitpunkte(n, zeitplan)
+    for i in range(n):
+        h = ts[i + 1] - ts[i]
+        k1 = vf(x, ts[i])
+        if sampler == "mittelpunkt":
+            x = (x + vf((x + 0.5 * h * k1).astype(np.float32), ts[i] + 0.5 * h) * h).astype(np.float32)
+        else:  # heun
+            k2 = vf((x + h * k1).astype(np.float32), ts[i + 1])
+            x = (x + 0.5 * h * (k1 + k2)).astype(np.float32)
+    return x
 
 
 def _stille_ab(wav, hinten, rest=0.03):
