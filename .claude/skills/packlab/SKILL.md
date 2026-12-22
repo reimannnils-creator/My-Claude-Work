@@ -8,7 +8,7 @@ description: Prüft Minecraft-Bedrock-Add-ons und Texture Packs (.mcaddon/.mcpac
 1. Fehlt `~/.cache/packlab/vanilla` oder `~/.cache/packlab/bds`: `packlab/packlab setup --accept-eula`. Der Server braucht die Hosts `www.minecraft.net` und `net-secondary.web.minecraft-services.net`.
 2. `packlab/packlab test <pack> -o <ordner>` ausführen und **jedes Bild mit Read ansehen**, nicht nur den Exit-Code werten.
 3. Fehler beheben, erneut testen, bis Prüfung und Original-Log sauber sind. Danach erst ausliefern.
-4. Inhalte im Server wirklich auslösen: `--command "summon ns:mob 0 5 0"`, `--command "setblock 0 5 0 ns:block"`, `--command "structure load ns:name 0 5 0"`.
+4. `test` platziert im Server jeden Block, beschwört jede Entity und lädt jede Struktur. Weitere Abläufe mit `--command "function ns:start"` auslösen.
 5. Bewegung prüfen: `shot --state walk --at 0.25`, dann `--at 0.5`; Video: `film --move orbit`.
 6. PBR-Packs mit `--vv` bei `--time 0.1`, `0.24` und `0.5` ansehen.
 

@@ -1,5 +1,5 @@
 """packlab: check, load in the original server, take pictures and films of Bedrock add-ons."""
-import argparse, html, json, os, subprocess, sys, time
+import argparse, base64, html, json, os, subprocess, sys, time
 from pathlib import Path
 
 from . import api, checks, packs
@@ -16,7 +16,7 @@ def show(findings, limit=60):
 
 
 def show_log(r, limit=60):
-    print(f"Original-Server {r['version']}: {'geladen' if r['started'] else 'NICHT gestartet'}, {json.dumps(r['summary'].get('level', r['summary']), ensure_ascii=False)}")
+    print(f"Original-Server {r['version']}: {'geladen' if r['started'] else 'NICHT gestartet'}, {json.dumps(r['summary']['levels'], ensure_ascii=False)}")
     for e in [e for e in r["entries"] if e["level"] in ("error", "warning")][:limit]:
         print("  " + e["raw"].rstrip().replace("\n", "\n    "))
 
@@ -55,7 +55,7 @@ def report(path, s, chk, log, shots):
     e = html.escape
     rows = "".join(f"<tr class={f['level']}><td>{f['level']}<td>{e(f['source'])}<td>{e(f['file'])}{':' + str(f['line']) if f['line'] else ''}<td>{e(f['message'])}" for f in chk["findings"])
     raw = e("\n".join(x["raw"] for x in log["entries"])) if log else "Server-Lauf übersprungen"
-    pics = "".join(f"<figure><img src='{e(Path(x['out']).name)}' alt=''><figcaption>{e(x['name'])}{'<br>' + '<br>'.join(map(e, x.get('warnings', []))) if x.get('warnings') else ''}</figcaption></figure>" for x in shots if x["ok"])
+    pics = "".join(f"<figure><img src='data:image/png;base64,{base64.b64encode(Path(x['out']).read_bytes()).decode()}' alt=''><figcaption>{e(x['name'])}{'<br>' + '<br>'.join(map(e, x.get('warnings', []))) if x.get('warnings') else ''}</figcaption></figure>" for x in shots if x["ok"])
     path.write_text(f"<!doctype html><html lang=de><meta charset=utf-8><title>PackLab: {e(s.name)}</title><style>body{{font:15px/1.5 system-ui;margin:32px;background:#f4f1ea;color:#23272c}}h1,h2{{font-weight:650}}table{{border-collapse:collapse;width:100%}}td{{padding:5px 10px;border-bottom:1px solid #d8d2c4;vertical-align:top}}.error td:first-child{{color:#b3261e;font-weight:600}}.warning td:first-child{{color:#8a5a00}}pre{{background:#1d2126;color:#dfe3e8;padding:16px;overflow:auto;max-height:520px}}main{{display:flex;flex-wrap:wrap;gap:16px}}figure{{margin:0;width:420px}}img{{width:100%;display:block}}figcaption{{padding:6px 0;color:#59606a}}</style><h1>{e(s.name)}</h1><p>{chk['counts']['error']} Fehler, {chk['counts']['warning']} Warnungen, {chk['counts']['info']} Hinweise. Engine-Daten: {e(chk['engine'])}</p><h2>Bilder</h2><main>{pics}</main><h2>Prüfung</h2><table>{rows}</table><h2>Original-Content-Log</h2><pre>{raw}</pre>", "utf-8")
 
 
@@ -105,6 +105,7 @@ def main(argv=None):
     c = common(sub.add_parser("server", help="Original-Content-Log aus dem offiziellen Server"), False)
     c.add_argument("--seconds", type=float, default=12)
     c.add_argument("--command", action="append", default=[])
+    c.add_argument("--all", action="store_true", help="jeden Block, jede Entity und jede Struktur auslösen")
     c.add_argument("--json", action="store_true")
     common(sub.add_parser("scenes", help="automatische Szenen auflisten"), False)
     common(sub.add_parser("shot", help="Bilder")).add_argument("--at", type=float, help="Zeitpunkt in Sekunden")
@@ -137,7 +138,7 @@ def main(argv=None):
             print(json.dumps(r, ensure_ascii=False, indent=1)) if a.json else (print(r["counts"]), show(r["findings"]))
             return r["counts"]["error"] > 0
         elif a.cmd == "server":
-            r = api.server(s, a.seconds, a.command)
+            r = api.server(s, a.seconds, a.command, use_all=a.all)
             print(json.dumps(r, ensure_ascii=False, indent=1)) if a.json else show_log(r)
             return not r["ok"]
         else:
@@ -157,7 +158,8 @@ def main(argv=None):
                 show(chk["findings"])
                 if not a.no_server:
                     try:
-                        log = api.server(s, a.seconds, a.command)
+                        log = api.server(s, a.seconds, a.command, use_all=True)
+                        print(f"  {len(log['commands'])} Befehle ausgeführt (jeder Block, jede Entity, jede Struktur)")
                         show_log(log)
                         (out / "content-log.txt").write_text("\n".join(e["raw"] for e in log["entries"]), "utf-8")
                     except Exception as e:

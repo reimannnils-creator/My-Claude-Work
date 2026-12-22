@@ -1,5 +1,5 @@
 """Jobs shared by command line and web surface: check, server run, renders."""
-import json, subprocess, tempfile, threading
+import json, re, subprocess, tempfile, threading
 from pathlib import Path
 
 from . import checks, packs
@@ -14,13 +14,27 @@ def check(s):
     return {"counts": rep.counts(), "findings": rep, "engine": checks.engine_index()["version"]}
 
 
-def server(s, seconds=12, commands=(), accept_eula=False):
+def exercise(s):
+    """Console commands that really use every own block, entity and structure in the server."""
+    own = lambda key: [i for i, (n, _) in s.stack.catalog.get(key, {}).items() if not s.stack.layers["bp"][n].vanilla]
+    out = ["tickingarea add 0 0 0 47 0 47 packlab"]
+    out += [f"setblock {2 * (n % 20)} 1 {2 * (n // 20)} {b}" for n, b in enumerate(own("block")[:200])]
+    out += [f"summon {e} {2 + 3 * (n % 14)} 2 {24 + 3 * (n // 14)}" for n, e in enumerate(own("bp_entity")[:60])]
+    return out + [f"structure load {i} 0 40 0" for i in own("structure")[:30]]
+
+
+def server(s, seconds=12, commands=(), accept_eula=False, use_all=False):
     """Loads the packs in the official server and returns its original content log."""
     from . import bds
     if not bds.installed_dir():
         bds.install(accept_eula=accept_eula)
+    commands = (exercise(s) if use_all else []) + list(commands)
     with _server_lock:
-        return bds.run([p.root for p in s.packs if p.kind == "bp"], [p.root for p in s.packs if p.kind == "rp"], commands=commands, seconds=seconds)
+        r = bds.run([p.root for p in s.packs if p.kind == "bp"], [p.root for p in s.packs if p.kind == "rp"], commands=commands, seconds=seconds, command_delay=min(.5, 12 / max(1, len(commands))))
+    for e in r["entries"]:  # the raw text stays untouched, only the file column is derived
+        f = re.search(r"[\w\-./]+\.(?:json|js|lang|mcstructure|mcfunction|png|tga)\b", e["message"]) or re.search(r"[\w\-./]+\.(?:json|js|lang|mcstructure|mcfunction|png|tga)\b", e["raw"].split("] ", 2)[-1])
+        e["file"] = f[0] if f else ""
+    return {**r, "commands": commands}
 
 
 def render(app, s, jobs):
@@ -125,7 +139,7 @@ def handle(h, method, parts, q):
     if parts == ["check"] and method == "POST":
         return h.send(check(s))
     if parts == ["server"] and method == "POST":
-        r = server(s, seconds=min(120, float(body.get("seconds", 12))), commands=[str(c) for c in body.get("commands", [])], accept_eula=body.get("eula") is True)
+        r = server(s, seconds=min(120, float(body.get("seconds", 12))), commands=[str(c) for c in body.get("commands", [])], accept_eula=body.get("eula") is True, use_all=body.get("all", True))
         return h.send({k: v for k, v in r.items() if k not in ("raw_stdout",)})
     if parts == ["render"] and method == "POST":
         film = float(body.get("duration") or 0)
