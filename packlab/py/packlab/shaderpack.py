@@ -13,6 +13,8 @@ PRECIPITATION = ("NONE", "RAIN", "SNOW")
 FALLBACK = {"gbuffers_terrain_solid": "gbuffers_terrain", "gbuffers_terrain_cutout": "gbuffers_terrain", "gbuffers_terrain": "gbuffers_textured_lit", "gbuffers_water": "gbuffers_terrain", "gbuffers_block": "gbuffers_terrain", "gbuffers_block_translucent": "gbuffers_block", "gbuffers_entities": "gbuffers_textured_lit", "gbuffers_entities_translucent": "gbuffers_entities",
             "gbuffers_spidereyes": "gbuffers_textured", "gbuffers_hand": "gbuffers_textured_lit", "gbuffers_hand_water": "gbuffers_hand", "gbuffers_weather": "gbuffers_textured_lit", "gbuffers_particles": "gbuffers_textured_lit", "gbuffers_lightning": "gbuffers_entities", "gbuffers_skytextured": "gbuffers_textured", "gbuffers_skybasic": "gbuffers_basic", "gbuffers_clouds": "gbuffers_textured",
             "gbuffers_textured_lit": "gbuffers_textured", "gbuffers_textured": "gbuffers_basic", "shadow_solid": "shadow", "shadow_cutout": "shadow", "shadow_water": "shadow", "shadow_entities": "shadow", "shadow_block": "shadow"}
+MODERN = {"texture2D": "texture", "texture3D": "texture", "texture2DLod": "textureLod", "texture3DLod": "textureLod", "texture2DLodEXT": "textureLod", "texture2DGradARB": "textureGrad", "texture2DProj": "textureProj", "texelFetch2D": "texelFetch", "texelFetch3D": "texelFetch", "textureSize2D": "textureSize", "shadow2D(s, c)": "vec4(texture(s, c))", "shadow2DLod(s, c, l)": "vec4(textureLod(s, c, l))"}
+CORE = {"vaPosition": "gl_Vertex.xyz", "vaUV0": "gl_MultiTexCoord0.xy", "vaUV2": "ivec2(gl_MultiTexCoord1.xy)", "vaColor": "gl_Color", "vaNormal": "gl_Normal", "modelViewMatrix": "gl_ModelViewMatrix", "projectionMatrix": "gl_ProjectionMatrix", "normalMatrix": "gl_NormalMatrix", "textureMatrix": "gl_TextureMatrix[0]", "chunkOffset": "vec3(0.0)"}
 _OPTION = re.compile(r"^(\s*)(//\s*)?#define\s+(\w+)(?:\s+([^\s/]+))?\s*(?://\s*(.*))?$")
 _CONST = re.compile(r"^(\s*const\s+(?:int|float|bool)\s+(\w+)\s*=\s*)([^;]+)(;.*?//.*\[.*\].*)$")
 _TOKEN = re.compile(r"\s*(?:(\d+\.\d*|\.\d+|0[xX][0-9a-fA-F]+|\d+)[uUlLfF]*|(\w+)|(&&|\|\||==|!=|<=|>=|<<|>>|[-+*/%()<>!&|^~]))")
@@ -226,7 +228,7 @@ class ShaderPack:
             p = self.path(n, ext)
             if not p:
                 continue
-            src, defs = preprocess(self._head(self.expand(p)), self.defs)
+            src, defs = preprocess(self._head(self.expand(p), ext), self.defs)
             out["stages"][ext] = src
             c = {m[2]: self._const(m[3], defs) for m in re.finditer(r"const\s+(int|float|bool|vec[234]|ivec3|vec2)\s+(\w+)\s*=\s*([^;]+);", re.sub(r"/\*[^*]*?\*/", lambda m: m[0] if "Format" in m[0] else " ", src))}
             c |= {m[1]: m[2] for m in re.finditer(r"const\s+int\s+(\w+Format)\s*=\s*(\w+)\s*;", src)}
@@ -253,14 +255,19 @@ class ShaderPack:
         except (ValueError, SyntaxError):
             return v
 
-    def _head(self, src):
-        """Standard macros behind #version; extensions move to the top, where the language wants them."""
+    def _head(self, src, ext_=""):
+        """Standard macros behind #version; extensions move to the top, where the language wants them. Old texture functions get their modern names, as Iris does it."""
         m = re.search(r"^\s*#\s*version\s+(\d+)\s*(\w*)", src, re.M)
         ver = max(450, int(m[1])) if m else 450
         rest = src[m.end():] if m else src
         ext = "\n".join(dict.fromkeys(re.findall(r"^\s*#\s*extension[^\n]*", rest, re.M)))
         rest = re.sub(r"^\s*#\s*extension[^\n]*", "", rest, flags=re.M)
-        return f"#version {ver} compatibility\n{ext}\n" + "\n".join(f"#define {k} {v}" for k, v in self.defs.items()) + "\n" + rest
+        rest = re.sub(r"\btexture\b(?!\s*\()", "gtexture", rest)
+        words = dict(MODERN)
+        if ext_ == "vsh" and re.search(r"\b(va(Position|UV\d|Color|Normal)|modelViewMatrix|projectionMatrix)\b", rest):
+            rest = re.sub(rf"^\s*(in|attribute|uniform)\s+\w+\s+({'|'.join(CORE)})\s*(=[^;]*)?;", "", rest, flags=re.M)
+            words |= CORE
+        return f"#version {ver} compatibility\n{ext}\n" + "\n".join(f"#define {k} {v}" for k, v in (self.defs | words).items()) + "\n" + rest
 
     def ids(self, name):
         """block/entity/item.properties -> {game name: [(states, id)]}."""
