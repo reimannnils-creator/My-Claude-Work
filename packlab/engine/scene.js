@@ -9,12 +9,18 @@ import { easing } from './molang.js';
 import { readStructure } from './structure.js';
 import { environment } from './vv.js';
 import { Renderer } from './gl.js';
-import { sub, add, mulS, len } from './mat.js';
+import { sub, add, mulS, len, norm, cross, mul, trans, scale, rotZYX, point, dir } from './mat.js';
 
 const SHADE = n => { const a = n.map(Math.abs); return a[1] >= a[0] && a[1] >= a[2] ? (n[1] > 0 ? 1 : .5) : a[2] >= a[0] ? .8 : .6; }; // classic face shades
 const N6 = { up: [0, 1, 0], down: [0, -1, 0], north: [0, 0, -1], south: [0, 0, 1], east: [1, 0, 0], west: [-1, 0, 0] };
 function push(out, q, color, light, shade) { // quad -> 2 triangles; aC.a carries shade * ambient occlusion
   const v = q.p.map((p, i) => [...p, ...q.n, ...q.uv[i], color[0], color[1], color[2], shade[i], light[i][0], light[i][1]]); const o = shade[0] + shade[2] < shade[1] + shade[3] ? [3, 2, 1, 3, 1, 0] : [2, 1, 0, 3, 2, 0]; for (const i of o) out.push(...v[i]);
+}
+function extrude(t) { // sprite -> solid one texel thick, unit square, picture's left edge at x = 1
+  const W = t.w, H = Math.min(t.h, t.w), a = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : t.data[(y * t.w + x) * 4 + 3], q = [], d = 1 / 32, s = 1 / W, uv = (x, y) => [(x + .5) / W, (y + .5) / t.h];
+  q.push({ p: [[1, 1, -d], [0, 1, -d], [0, 0, -d], [1, 0, -d]], n: [0, 0, -1], uv: [[0, 0], [1, 0], [1, H / t.h], [0, H / t.h]] }, { p: [[0, 1, d], [1, 1, d], [1, 0, d], [0, 0, d]], n: [0, 0, 1], uv: [[1, 0], [0, 0], [0, H / t.h], [1, H / t.h]] });
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a(x, y) > 127) { const l = 1 - (x + 1) * s, r = 1 - x * s, T = 1 - y * s, b = T - s, c = Array(4).fill(uv(x, y)); if (a(x, y - 1) < 128) q.push({ p: [[l, T, -d], [r, T, -d], [r, T, d], [l, T, d]], n: [0, 1, 0], uv: c }); if (a(x, y + 1) < 128) q.push({ p: [[l, b, d], [r, b, d], [r, b, -d], [l, b, -d]], n: [0, -1, 0], uv: c }); if (a(x - 1, y) < 128) q.push({ p: [[r, T, d], [r, T, -d], [r, b, -d], [r, b, d]], n: [1, 0, 0], uv: c }); if (a(x + 1, y) < 128) q.push({ p: [[l, T, -d], [l, T, d], [l, b, d], [l, b, -d]], n: [-1, 0, 0], uv: c }); }
+  return q;
 }
 export class World { // blocks on an integer grid, with light flood fill
   constructor() { this.m = new Map(); }
@@ -36,7 +42,7 @@ export class Scene {
     if (spec.meadow) spec = { ...meadow(spec.meadow), ...spec };
     if (spec.first_person) { // the player's own view: arm, held things and everything a pack draws in front of the eye
       const c = spec.freeCamera || { pos: [.5, 1.62, .5], at: [.5, 1.62, 4.5] }, d = sub(c.at, c.pos), deg = 180 / Math.PI;
-      spec = { sky: true, ground: false, ...spec, freeCamera: { ...c, fov: spec.fov || 70 }, objects: [...(spec.objects || []), { entity: 'minecraft:player', state: 'first_person', pos: [c.pos[0], c.pos[1] - 1.62, c.pos[2]], yaw: Math.atan2(-d[0], d[2]) * deg, view: [Math.atan2(-d[1], Math.hypot(d[0], d[2])) * deg, Math.atan2(-d[0], d[2]) * deg] }] };
+      spec = { sky: true, ground: false, ...spec, freeCamera: { ...c, fov: spec.fov || (spec.flying ? 72.6 : 66), handFov: 70 }, objects: [...(spec.objects || []), { entity: 'minecraft:player', state: 'first_person', pos: [c.pos[0], c.pos[1] - 1.62, c.pos[2]], yaw: Math.atan2(-d[0], d[2]) * deg, view: [Math.atan2(-d[1], Math.hypot(d[0], d[2])) * deg, Math.atan2(-d[0], d[2]) * deg] }] }; // measured: docs/groessen.md
     }
     for (const m of [...(this.static || []), ...(this.dynamic || [])]) this.r.free(m); this.spec = spec; this.static = []; this.dynamic = []; this.ents = []; const w = this.world = new World(), put = [], S = this.stack;
     const cells = new Map(), block = (id, st, p, nbt) => { const name = id.replace('minecraft:', ''); if (/^(air|structure_void)$/.test(name)) return; cells.set(w.k(...p) + (cells.has(w.k(...p)) ? '+' : ''), { id, name, st: st || {}, p, nbt, full: name.includes(':') ? S.own('block').includes(id) : !shape(name, st || {}) || /shulker_box$/.test(name) }); };
@@ -64,6 +70,7 @@ export class Scene {
     await this.updateEntities(0); for (const e of this.ents) if (e.book === undefined && e.o.state !== 'first_person') { grow(e.lo); grow(e.hi); }
     if (lo[0] > hi[0]) { grow([0, 0, 0]); grow([1, 1, 1]); } frame(); if (this.ents.some(e => e.book !== undefined)) await this.updateEntities(0);
     if (spec.ground !== false) { const y = lo[1] - .002, R = this.radius * 5 + 4, c = this.center, mat = { key: 'ground', method: 0, tex: this.r.upload(groundTex()), mersC: [0, 0, .95, 0], nk: 0 }, v = [], P = [[c[0] - R, y, c[2] - R], [c[0] + R, y, c[2] - R], [c[0] + R, y, c[2] + R], [c[0] - R, y, c[2] + R]].map(p => [Math.round(p[0]), y, Math.round(p[2])]); push(v, { p: P, n: [0, 1, 0], uv: P.map(p => [p[0], p[2]]) }, [1, 1, 1], P.map(() => [0, 1]), [1, 1, 1, 1]); this.static.push(this.r.mesh(new Float32Array(v), mat, { two: true, noShadow: true })); }
+    if (spec.first_person && spec.held) await this.addHand(spec.held);
     if ((spec.mode || 'classic') === 'vv') this.env = await environment(S, spec.time ?? .1, spec.vv, spec.biome); this.t = 0; this.bodies = (spec.sky || spec.mode === 'vv') && !spec.flatBackground ? await this.sunMoon(spec) : null; return this;
   }
   /** Sun and moon of the sky with the pack's own pictures; both turn around the same axis. */
@@ -73,12 +80,21 @@ export class Scene {
   }
   options(o) { const s = this.spec; return { armor: s.armor, held: s.held, ...o, time: s.time ?? .1, mode: s.mode, settings: { ...this.stack.index.settings, ...s.settings } }; }
   async addEntity(o) { const e = await Entity.create(this.stack, this.blocks, o.entity, this.options(o)); if (e) { this.ents.push({ e, o, lo: [0, 0, 0], hi: [0, 0, 0] }); e.advance(1 / 30); } }
-  async addItem(o) { // sprite extruded by one texel, like a held item
+  async addItem(o) { // flat item as a small solid, like a held or dropped one
     const j = await this.stack.doc('item', o.item), ic = j?.['minecraft:item']?.components?.['minecraft:icon'], n = typeof ic === 'string' ? ic : ic?.textures?.default || ic?.texture || o.item.replace('minecraft:', ''), path = this.stack.itemTexture(n), t = path && await this.stack.rgba(path);
-    if (!t) { this.stack.warn(`Item "${o.item}": Icon "${n}" ist nicht auflösbar`); return; } const W = t.w, H = Math.min(t.h, t.w), a = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : t.data[(y * t.w + x) * 4 + 3], q = [], d = 1 / 32, s = 1 / W, uv = (x, y) => [(x + .5) / W, (y + .5) / t.h];
-    q.push({ p: [[1, 1, -d], [0, 1, -d], [0, 0, -d], [1, 0, -d]], n: [0, 0, -1], uv: [[0, 0], [1, 0], [1, H / t.h], [0, H / t.h]] }, { p: [[0, 1, d], [1, 1, d], [1, 0, d], [0, 0, d]], n: [0, 0, 1], uv: [[1, 0], [0, 0], [0, H / t.h], [1, H / t.h]] });
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a(x, y) > 127) { const l = 1 - (x + 1) * s, r = 1 - x * s, T = 1 - y * s, b = T - s, c = Array(4).fill(uv(x, y)); if (a(x, y - 1) < 128) q.push({ p: [[l, T, -d], [r, T, -d], [r, T, d], [l, T, d]], n: [0, 1, 0], uv: c }); if (a(x, y + 1) < 128) q.push({ p: [[l, b, d], [r, b, d], [r, b, -d], [l, b, -d]], n: [0, -1, 0], uv: c }); if (a(x - 1, y) < 128) q.push({ p: [[r, T, d], [r, T, -d], [r, b, -d], [r, b, d]], n: [1, 0, 0], uv: c }); if (a(x + 1, y) < 128) q.push({ p: [[l, T, -d], [l, T, d], [l, b, d], [l, b, -d]], n: [-1, 0, 0], uv: c }); }
-    this.ents.push({ item: q.map(f => ({ ...f, p: f.p.map(p => [p[0] - .5, p[1], p[2]]) })), path, o, lo: [0, 0, 0], hi: [0, 0, 0] });
+    if (!t) { this.stack.warn(`Item "${o.item}": Icon "${n}" ist nicht auflösbar`); return; }
+    this.ents.push({ item: extrude(t).map(f => ({ ...f, p: f.p.map(p => [p[0] - .5, p[1], p[2]]) })), path, o, lo: [0, 0, 0], hi: [0, 0, 0] });
+  }
+  /** Block or item in the right hand, fixed to the camera. Place and size are measured (docs/groessen.md). */
+  async addHand(id) {
+    if (!id.includes(':')) id = 'minecraft:' + id; const S = this.stack; if (S.cat.attachable[id] && !/_(helmet|chestplate|leggings|boots)$|elytra/.test(id)) { S.warn(`"${id}" hat ein eigenes Hand-Modell (Attachable); PackLab zeichnet es in der Ich-Ansicht nicht`); return; }
+    const { Items } = await import('./uiitems.js'), items = this.items ||= new Items(S), f = await items.flat(id), c = this.spec.freeCamera, z = norm(sub(c.at, c.pos)), x = norm(cross(z, [0, 1, 0])), y = cross(x, z);
+    const hand = mul(trans(.56, -.52, -.72), mul(rotZYX(0, 45, 0), scale(.4, .4, .4))), sprite = [rotZYX(0, -84.55, 0), rotZYX(0, 0, 24.69), scale(.68, .68, .68), trans(.5, -.5, -1 / 32), rotZYX(0, 180, 0)].reduce(mul, trans(.538, -.295, -.612)), M = f ? sprite : mul(hand, trans(-.5, -.5, -.5));
+    const world = v => add(c.pos, add(mulS(x, v[0]), add(mulS(y, v[1]), mulS(z, -v[2])))), turn = v => add(mulS(x, v[0]), add(mulS(y, v[1]), mulS(z, -v[2]))), out = new Map();
+    const put = (key, mat, q, tint, sh) => push((out.get(key) || out.set(key, { mat, v: [], two: q.two }).get(key)).v, { p: q.p.map(p => world(point(M, p))), n: turn(norm(dir(M, q.n))), uv: q.uv }, tint, Array(4).fill([0, 1]), [sh, sh, sh, sh]);
+    if (f) { const t = items.sprite(f.t, f.tint, f.mask), px = { w: t.w, h: t.h, data: t.canvas.getContext('2d').getImageData(0, 0, t.w, t.h).data }, mat = { key: 'hand', method: 3, tex: this.r.upload(px), mersC: [0, 0, .95, 0], nk: 0 }; for (const q of extrude(px)) put('hand', mat, q, [1, 1, 1], Math.abs(q.n[2]) > .5 ? .79 : q.n[0] < -.5 ? .95 : .75); }
+    else { const r = await this.blocks.resolve(id, {}, undefined); if (!r.quads.length) S.warn(`"${id}" lässt sich nicht in die Hand nehmen: weder Item noch Block gefunden`); for (const q of r.quads) { const mat = await this.r.material(S, q.mat); put(mat.key + (q.two ? 2 : ''), mat, q, q.mat.tint, q.n[1] > .5 ? 1 : .83); } }
+    for (const g of out.values()) this.static.push(this.r.mesh(new Float32Array(g.v), g.mat, { two: g.two, front: true, noShadow: true, center: c.pos }));
   }
   async updateEntities(t) {
     for (const m of this.dynamic) this.r.free(m); this.dynamic = [];

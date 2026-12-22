@@ -57,17 +57,19 @@ Zeichnet alle Bildschirme, die das Pack ändert, über Mojangs echten UI-Dateien
 |---|---|
 | `start hud inventar …` | nur diese Bildschirme, auch `namespace.element`. Alle Namen: `--list` (`*` = vom Pack geändert) |
 | `--device desktop`, `ipad`, `handy` | Plattform und Bildgröße, mehrfach möglich |
+| `--gui-modifier -2` | Regler „GUI-Größe“ im Spiel: 0, −1 oder −2. Denselben Wert nehmen wie auf dem eigenen Gerät |
+| `--profile classic`, `pocket` | UI-Profil. Ohne Angabe Classic für Desktop und iPad, Pocket fürs Handy |
 | `--hover b0`, `--pressed b0` | Zustand eines Elements: Name, Pfad-Ende oder `hotbar_items[0]` |
 | `--toggle meine_gruppe=1` | Seite einer Schalter-Gruppe, oder `--toggle schaltername` |
 | `--set 'title="nebel:Pegel 73 %"'` | ein Wert des Spielstands, ganze Datei mit `--state spielstand.json` |
 | `--set 'before="nebel:Pegel 73 %"'` | was vorher angezeigt wurde. So bleibt ein Wert stehen, den das Pack mit `visibility_changed` festhält |
 | `--under VDX.mcpack` | fremdes UI-Pack darunter, für Patches |
 | `--vv`, `--daytime 0.24`, `--setting name=wert` | Welt hinter dem HUD: Vibrant Visuals, Tageszeit, Pack-Einstellung |
-| `--gui-scale 3`, `--lang en_US`, `--at 0.5` | GUI-Größe, Sprache, Zeitpunkt für Animationen |
-| `--scene welt.json`, `--background "#405060"` | was hinter dem Bildschirm steht. Vorgabe: Panorama bei Menüs, sonst eine kleine Wiese. Mit eigener Spieler-Datei steht hinter dem HUD deren Ich-Sicht |
+| `--gui-scale 3`, `--lang en_US`, `--at 0.5` | feste GUI-Größe, Sprache, Zeitpunkt für Animationen |
+| `--scene welt.json`, `--background "#405060"` | was hinter dem Bildschirm steht. Vorgabe: Panorama bei Menüs, sonst eine kleine Wiese. Hinter dem HUD sieht man sie aus den Augen des Spielers, mit Arm oder gehaltenem Gegenstand |
 | `--tree` | alle sichtbaren Elemente mit Pfad, Position und Text |
 
-Spielstand: `gamemode, health, armor, hunger, air, xp, selected, hotbar, inventory, armor_items, offhand, container, title, subtitle, actionbar, before, toggles, chat, boss, scoreboard, effects, position, form, npc, pages, sign_text, offers, trades, furnace, brewing, globals, collections`. Item: `{"item": "minecraft:bow", "count": 1, "damage": 30}`. Unbekannte Bindings lassen sich mit `globals` und `collections` von Hand füllen.
+Spielstand: `gamemode, health, armor, hunger, air, xp, selected, hotbar, inventory, armor_items, offhand, container, title, subtitle, actionbar, before, toggles, chat, boss, scoreboard, effects, position, form, npc, pages, sign_text, offers, trades, furnace, brewing, globals, collections`. Item: `{"item": "minecraft:bow", "count": 1, "damage": 30}`. `"paper_doll": true` zeichnet die kleine Figur oben links. Ohne Angabe bleibt nur ihr Platz frei wie im Spiel, `false` entspricht der Einstellung „Figur ausblenden“. Unbekannte Bindings lassen sich mit `globals` und `collections` von Hand füllen.
 
 ### HUD mit Werten aus Skripten
 
@@ -94,7 +96,8 @@ In der Weboberfläche reagieren die Bildschirme auf Maus und Klick.
 | Geometrie, UV, Knochenrotation | gegen Mojangs Creator Tools verglichen |
 | Vanilla-Blöcke in Bauwerken | Maße, Richtungen, Türhälften, Treppenecken und Verbindungen von Zäunen, Mauern und Scheiben sind im offiziellen Server gemessen (`tests/test_shapes.py`). Truhen, Betten, Schilder, Banner, Köpfe und das Buch auf dem Zaubertisch nutzen Mojangs Modell-Texturen |
 | Animationen, Molang, Controller | nach Mojangs Dokumentation umgesetzt, nicht Bild für Bild mit dem Spiel verglichen |
-| Ich-Sicht | Kamera auf Augenhöhe, Sichtfeld 70. Der eigene Arm und alles, was das Pack vor das Auge setzt, wird gezeichnet, ein Gegenstand in der Hand nicht. Mit dem Spiel nicht verglichen |
+| Größen und Skalierung | GUI-Größe, Sichtfeld, Arm, Gegenstand in der Hand, Figur, Chat und Punktetafel sind an echten Bildschirmfotos gemessen ([docs/groessen.md](docs/groessen.md)). Vom iPad und Handy lag kein Foto vor |
+| Ich-Sicht | Arm, Block oder Item in der Hand und alles, was das Pack vor das Auge setzt. Gegenstände mit eigenem Hand-Modell (Attachable: Bogen, Schild, Dreizack …) fehlen, dann steht ein Hinweis dabei. Schwingen und Wippen der Hand fehlen |
 | Himmel | Farben, Sonne und Mond aus dem Pack. Sterne und Wolken fehlen, die Größe von Sonne und Mond ist geschätzt |
 | Vibrant Visuals | liest Licht-, Atmosphären-, Farb- und PBR-Dateien des Packs. Die Rechenformeln der Engine sind nicht öffentlich, Helligkeit und Farbstimmung sind deshalb eine Näherung |
 | Waagerechte Richtung von Endstäben, Kerzenanordnung | aus Erfahrung, im Server nicht messbar |
@@ -112,4 +115,4 @@ In der Weboberfläche reagieren die Bildschirme auf Maus und Klick.
 python3 -m unittest discover -s packlab/tests
 ```
 
-`test_shapes.py` startet den offiziellen Server und vergleicht 400 Blockzustände, ohne installierten Server wird er übersprungen. `test_ui.py` prüft den UI-Aufbau, `test_own_view.py` Ich-Sicht, Pack-Einstellungen und Himmel. Die Tests bauen sich ihre Demo-Packs „Nebelwerk“ selbst (`demo/`).
+`test_shapes.py` startet den offiziellen Server und vergleicht 400 Blockzustände, ohne installierten Server wird er übersprungen. `test_ui.py` prüft den UI-Aufbau, `test_own_view.py` Ich-Sicht, gemessene Größen, Pack-Einstellungen und Himmel. Die Tests bauen sich ihre Demo-Packs „Nebelwerk“ selbst (`demo/`).

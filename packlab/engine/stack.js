@@ -6,6 +6,10 @@ export function parseJSON(text) {
 export class Stack {
   constructor(base) { this.base = base; this.tex = new Map(); this.json = new Map(); this.warnings = new Set(); }
   warn(m) { this.warnings.add(m); }
+  notes() { // all queries one entity lacks make one line
+    const by = new Map(), out = []; for (const x of this.warnings) { const m = /^(\S+): (\S+) wird in der Vorschau als 0 gerechnet$/.exec(x); if (!m) out.push(x); else by.has(m[1]) ? by.get(m[1]).push(m[2]) : by.set(m[1], [m[2]]); }
+    return out.concat([...by].map(([id, l]) => `${id}: ${l.length === 1 ? l[0] + ' wird' : l.length + ' Abfragen werden'} in der Vorschau als 0 gerechnet${l.length === 1 ? '' : ` (${l.slice(0, 4).join(', ')}${l.length > 4 ? ' …' : ''})`}`));
+  }
   absent(what, name, entity) { if (!this.cat.inside?.[name]) this.warn(`${what} "${name}" fehlt (Entity "${entity}")`); } // names that Mojang's own files use too belong to the game
   async init() {
     this.index = await (await fetch(this.base + '/index')).json(); this.cat = this.index.catalog;

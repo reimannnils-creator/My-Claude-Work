@@ -43,11 +43,11 @@ export class Font {
     out.push(line); return out;
   }
   width(l) { return l.reduce((n, r) => n + r.adv, 0); } // with the gap after the last letter, so right-aligned text keeps one pixel of distance
-  measure(text, c, wrap) { if (text === '') return [0, LINE * this.scale(c)]; const k = this.scale(c), l = this.lines(text, wrap, k, !c?.get('hide_hyphen')), pad = Number(c?.get('line_padding')) || 0; return [Math.max(...l.map(x => this.width(x))) * k, l.length * LINE * k + (l.length - 1) * pad]; }
+  measure(text, c, wrap) { if (text === '') return [0, LINE * this.scale(c)]; const k = this.scale(c), l = this.lines(text, wrap, k, !c?.get('hide_hyphen')), pad = Number(c?.get('line_padding')) || 0; return [Math.max(...l.map(x => this.width(x))) * k, l.length * (LINE * k + pad)]; }
   // draws into ctx (device pixels); r in gui pixels, s = gui scale
   draw(ctx, text, r, s, { color = [1, 1, 1], shadow, align = 'left', scale = 1, pad = 0, hyphen = true, wrap = r.w, maxLines = 1e9, seed = 0 }) {
     let L = this.lines(text, wrap, scale, hyphen); if (L.length > maxLines) { L = L.slice(0, maxLines); const l = L[maxLines - 1], d = this.glyph('.'); while (l.length && this.width(l) + 6 > wrap / scale) l.pop(); for (let i = 0; i < 3; i++) l.push({ ...(l[0] || {}), ch: '.', g: d, adv: d.adv }); }
-    L.forEach((l, n) => { const w = this.width(l) * scale; let x = r.x + (align === 'center' ? (r.w - w) / 2 : align === 'right' ? r.w - w : 0); const y = r.y + n * (LINE * scale + pad) + scale;
+    L.forEach((l, n) => { const w = this.width(l) * scale; let x = r.x + (align === 'center' ? (r.w - w) / 2 : align === 'right' ? r.w - w : 0); const y = r.y + n * (LINE * scale + pad) + pad / 2 + scale; // every line carries its padding, half above and half below
       for (const q of l) { let g = q.g; if (q.ob && g.w) { const same = [...this.glyphs.values()].filter(o => o.adv === g.adv && o.w); g = same[(seed = (seed * 31 + 17) % 9973) % same.length] || g; } if (g.w) { const hex = q.col ? [0, 2, 4].map(i => parseInt(q.col.slice(i, i + 2), 16) / 255) : color, put = (dx, dy, c) => { this.stamp(ctx, g, (x + dx * scale) * s, (y + (dy + g.dy) * scale) * s, scale * s, c, q.it); if (q.bold) this.stamp(ctx, g, (x + (dx + 1) * scale) * s, (y + (dy + g.dy) * scale) * s, scale * s, c, q.it); }; if (shadow) put(1, 1, hex.map(v => v * .25)); put(0, 0, hex); } x += q.adv * scale; } });
   }
   stamp(ctx, g, x, y, s, color, italic) {

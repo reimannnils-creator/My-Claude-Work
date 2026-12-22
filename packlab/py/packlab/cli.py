@@ -85,7 +85,7 @@ def ui_jobs_for(s, a, out):
     if a.toggle:
         state["toggles"] = {**state.get("toggles", {}), **{n.partition("=")[0]: json.loads(n.partition("=")[2] or "true") for n in a.toggle}}
     size = [int(x) // 2 * 2 for x in a.size.lower().split("x")] if a.size else None
-    return api.ui_jobs(s, out, a.screens, a.device or ("desktop",), size, state, scale=a.gui_scale, lang=a.lang, time=a.at, scene=packs.load(a.scene) if a.scene else None, background=a.background, tree=a.tree or None, vv=a.vv or None, daytime=a.daytime, settings=pairs(a.setting, "--setting") or None)
+    return api.ui_jobs(s, out, a.screens, a.device or ("desktop",), size, state, scale=a.gui_scale, less=a.gui_modifier, profile=a.profile, lang=a.lang, time=a.at, scene=packs.load(a.scene) if a.scene else None, background=a.background, tree=a.tree or None, vv=a.vv or None, daytime=a.daytime, settings=pairs(a.setting, "--setting") or None)
 
 
 def show_ui(x, tree=False):
@@ -159,6 +159,7 @@ def main(argv=None):
         return c
     c = common(sub.add_parser("test", help="alles: prüfen, Original-Server, Bilder, Bericht"))
     c.add_argument("--no-server", action="store_true")
+    c.add_argument("--gui-modifier", type=int, choices=[0, -1, -2], help="Regler „GUI-Größe“ für die Bildschirme des UI-Packs")
     c.add_argument("--seconds", type=float, default=12)
     c.add_argument("--command", action="append", default=[], help="Konsolenbefehl für den Server, mehrfach möglich")
     common(sub.add_parser("check", help="nur prüfen"), False).add_argument("--json", action="store_true")
@@ -175,7 +176,9 @@ def main(argv=None):
     c.add_argument("--list", action="store_true", help="Bildschirme auflisten (* = vom Pack geändert)")
     c.add_argument("--device", action="append", choices=list(api.DEVICES), help="mehrfach möglich")
     c.add_argument("--size", help="Bildgröße, z. B. 2560x1440")
-    c.add_argument("--gui-scale", type=int, help="GUI-Größe statt der automatischen")
+    c.add_argument("--gui-modifier", type=int, choices=[0, -1, -2], help="Regler „GUI-Größe“ im Spiel: 0 größte, -1 oder -2 kleiner")
+    c.add_argument("--gui-scale", type=int, help="feste GUI-Größe statt der automatischen")
+    c.add_argument("--profile", choices=["classic", "pocket"], help="UI-Profil; ohne Angabe Classic für Desktop und iPad, Pocket fürs Handy")
     c.add_argument("--state", help="Spielstand als JSON: hotbar, health, title, chat, form …")
     c.add_argument("--set", action="append", default=[], metavar="NAME=WERT", help="einzelner Wert des Spielstands")
     c.add_argument("--hover", help="Element unter dem Mauszeiger: Name, Pfad-Ende oder sammlung[index]")
@@ -257,7 +260,7 @@ def main(argv=None):
                     raise
             if ui:
                 pick = sorted(ui, key=lambda n: (api.UI_FIRST + tuple(ui)).index(n))
-                jobs += api.ui_jobs(s, out, pick[:UI_MAX], ("desktop", "ipad"))
+                jobs += api.ui_jobs(s, out, pick[:UI_MAX], ("desktop", "ipad"), less=a.gui_modifier)
                 if len(pick) > UI_MAX:
                     print(f"  Das Pack ändert {len(pick)} Bildschirme, gezeigt werden {UI_MAX}. Weitere mit: packlab ui <pack> {' '.join(pick[UI_MAX:UI_MAX + 3])} …")
             shots = api.render(app, s, jobs)

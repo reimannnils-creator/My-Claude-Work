@@ -85,7 +85,7 @@ DEVICES = {"desktop": (1920, 1080), "ipad": (2360, 1640), "handy": (2400, 1080)}
 
 
 def ui_jobs(s, out, screens=None, devices=("desktop",), size=None, state=None, **opts):
-    """Render jobs for JSON-UI screens; without a list the ones the pack changes. opts: scale, lang, time, scene, background, tree."""
+    """Render jobs for JSON-UI screens; without a list the ones the pack changes. opts: scale, less (GUI modifier), profile, lang, time, scene, background, tree."""
     res = []
     for n in screens or ui_check(s)["screens"]:
         for d in devices:
@@ -98,7 +98,7 @@ def ui_jobs(s, out, screens=None, devices=("desktop",), size=None, state=None, *
 
 
 def ui_screens():
-    """Names of the screens that have sample data: {name: [desktop, touch]}."""
+    """Names of the screens that have sample data: {name: [Classic, Pocket]}."""
     r = subprocess.run(["node", "--input-type=module", "-e", f"import {{ SCREENS }} from {json.dumps((SHOOT.with_name('uidata.js')).as_uri())}; console.log(JSON.stringify(SCREENS))"], text=True, capture_output=True, timeout=30)
     return json.loads(r.stdout)
 

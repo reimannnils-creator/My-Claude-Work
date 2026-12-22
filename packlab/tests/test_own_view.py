@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "py"))
 from packlab import api, cli  # noqa: E402
 from packlab.web import App  # noqa: E402
-from PIL import Image  # noqa: E402
+from PIL import Image, ImageChops  # noqa: E402
 
 TMP = Path(tempfile.mkdtemp(prefix="packlab-sicht-"))
 PACK = TMP / "Nebelwerk Sicht"
@@ -80,8 +80,8 @@ class OwnView(unittest.TestCase):
         got = self.px[pic].getpixel((x, y))
         self.assertTrue(all(abs(a - b) <= tol for a, b in zip(got, want)), f"{pic} {x},{y}: {got} statt {want}")
 
-    def spot(self, dx, dy, h=360, w=640):  # FOV 70, everything 16 model pixels away; the meadow's camera looks down a little, the boards are wide enough for that
-        k = h / 2 / .70021 / 16
+    def spot(self, dx, dy, h=360, w=640):  # field of view 66 (standing), everything 16 model pixels away; the meadow's camera looks down a little, the boards are wide enough for that
+        k = h / 2 / .64941 / 16
         return round(w / 2 + dx * k), round(h / 2 - dy * k)
 
     def test_all_drawn(self):
@@ -132,6 +132,49 @@ class OwnView(unittest.TestCase):
         text = [x["message"] for x in f if x["level"] == "error"]
         self.assertTrue(any("animation.nebel.gibtsnicht" in t for t in text), text)
         self.assertFalse(any("player.base" in t or "manifest settings" in t for t in text), text)
+
+
+class Measured(unittest.TestCase):
+    """Sizes read off real screenshots (docs/groessen.md), drawn with Mojang's files alone."""
+    @classmethod
+    def setUpClass(cls):
+        empty = TMP / "leer"
+        empty.mkdir(parents=True, exist_ok=True)
+        (empty / "manifest.json").write_text(json.dumps({"format_version": 2, "header": {"name": "Nebelwerk leer", "description": "", "uuid": "5b0c2f3e-0000-4000-8000-0000000000a1", "version": [0, 0, 1], "min_engine_version": [1, 21, 0]}, "modules": [{"type": "resources", "uuid": "5b0c2f3e-0000-4000-8000-0000000000a2", "version": [0, 0, 1]}]}), "utf-8")
+        cls.app = App().start()
+        s = cls.app.add(empty)
+        base = {"hotbar": [], "gamemode": "creative"}
+        job = lambda name, size=(1000, 1000), **state: {**api.ui_jobs(s, TMP, ["hud"], ("desktop",), size, {**base, **state}, tree=True, background="#405060" if name in ("figur", "chat") else None)[0], "name": name, "out": str(TMP / f"m-{name}.png")}
+        cls.r = {x["name"]: x for x in api.render(cls.app, s, [
+            job("arm"), job("apfel", hotbar=[{"item": "minecraft:apple"}]), job("block", hotbar=[{"item": "minecraft:command_block"}]),
+            job("figur", (1486, 1091), paper_doll=True), job("chat", (2560, 1400), chat=["eins", "zwei"])])}
+        cls.px = {n: Image.open(x["out"]).convert("RGB") for n, x in cls.r.items() if x["ok"]}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.app.stop()
+
+    def test_nothing_is_blamed_on_the_pack(self):
+        for n, x in self.r.items():
+            self.assertTrue(x["ok"], (n, x.get("error")))
+            self.assertEqual(x["ui"]["problems"], [], n)
+
+    def differs(self, a, b, box):
+        return ImageChops.difference(self.px[a].crop(box), self.px[b].crop(box)).convert("L").point(lambda v: 255 * (v > 12)).getbbox()
+
+    def test_what_the_hand_holds_is_seen(self):  # arm, item and block reach in from the lower right and leave the rest of the view alone
+        for other in ("apfel", "block"):
+            x0, y0, x1, y1 = self.differs("arm", other, (0, 0, 1000, 880))
+            self.assertTrue(x0 > 560 and y0 > 380 and x1 > 990 and y1 > 870, (other, x0, y0, x1, y1))
+
+    def test_figure_in_the_corner(self):  # 15 units per block: 28 high; top left corner of its field at 15, 15; real picture: head 43, feet 129 at scale 3
+        im = self.px["figur"].crop((0, 0, 300, 149))
+        x0, y0, x1, y1 = ImageChops.difference(im, Image.new("RGB", im.size, (0x40, 0x50, 0x60))).getbbox()
+        self.assertTrue(abs(y0 - 45) <= 3 and abs(y1 - 129) <= 3 and abs((x0 + x1) / 2 - 67) <= 4, (x0, y0, x1, y1))
+
+    def test_chat_lines(self):  # starts 50 below the top, 11 per line
+        y = sorted({t[2][1] for t in self.r["chat"]["tree"] if t[0].endswith("chat_background")})
+        self.assertEqual(y, [50, 61])
 
 
 class Output(unittest.TestCase):

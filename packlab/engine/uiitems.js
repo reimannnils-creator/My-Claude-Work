@@ -19,10 +19,14 @@ export class Items {
   async icon(id, px, aux = 0) { // canvas of px x px device pixels, or a sprite with its own size
     const key = `${id}|${px}|${aux}`; if (!this.cache.has(key)) this.cache.set(key, this.make(id, px, aux)); return this.cache.get(key);
   }
-  async make(id, px) {
-    const n = id.replace('minecraft:', ''), S = this.stack; if (n === 'shield') return this.block({ block: null, entity: null, shield: true }, px); let p = await this.path(id); let tint = null;
+  /** Picture of a flat item {t, tint, mask}; null when it is drawn as a block. */
+  async flat(id) {
+    const n = id.replace('minecraft:', ''), S = this.stack; let p = await this.path(id), tint = null;
     if (!p && FLAT.test(n) && !/block$|stem$/.test(n)) { const B = this.blocks ||= new Blocks(S), r = await B.resolve('minecraft:' + n, {}, undefined), t = S.blocksJson['minecraft:' + n]?.carried_textures || S.blocksJson['minecraft:' + n]?.textures, q = typeof t === 'string' ? t : t?.side || t?.south || t?.up; const x = q && S.terrainTexture(q); p = x?.path; tint = r.quads.find(v => v.mat.tex === p)?.mat.tint; if (/glass_pane|bars$/.test(n)) { const u = typeof t === 'string' ? t : t?.north || t?.south || t?.down; p = S.terrainTexture(u)?.path || p; } }
-    if (p) { const t = await S.rgba(p); if (t) return this.sprite(t, /^leather_/.test(n) && !/horse/.test(n) ? LEATHER : tint, /^leather_/.test(n)); S.warn(`Item "${id}": Textur "${p}" fehlt`); }
+    if (!p) return null; const t = await S.rgba(p), skin = /^leather_/.test(n); if (!t) S.warn(`Item "${id}": Textur "${p}" fehlt`); return t && { t, tint: skin && !/horse/.test(n) ? LEATHER : tint, mask: skin };
+  }
+  async make(id, px) {
+    const n = id.replace('minecraft:', ''), S = this.stack; if (n === 'shield') return this.block({ block: null, entity: null, shield: true }, px); const f = await this.flat(id); if (f) return this.sprite(f.t, f.tint, f.mask);
     if (n.includes(':') ? S.own('block').includes(id) : S.blocksJson['minecraft:' + n] || shape(n, {})) return this.block({ block: id }, px); S.warn(`Item "${id}" hat kein Bild (weder Item-Textur noch Block)`); return null;
   }
   sprite(t, tint, mask) { const h = Math.min(t.h, t.w), c = new OffscreenCanvas(t.w, h), x = c.getContext('2d'), d = x.createImageData(t.w, h); d.data.set(t.data.subarray(0, t.w * h * 4)); if (tint) for (let i = 0; i < d.data.length; i += 4) { if (mask && d.data[i + 3] === 255 && Math.max(d.data[i], d.data[i + 1], d.data[i + 2]) - Math.min(d.data[i], d.data[i + 1], d.data[i + 2]) > 8) continue; for (let k = 0; k < 3; k++) d.data[i + k] *= tint[k]; if (mask) d.data[i + 3] = d.data[i + 3] ? 255 : 0; } x.putImageData(d, 0, 0); return { canvas: c, w: t.w, h }; }

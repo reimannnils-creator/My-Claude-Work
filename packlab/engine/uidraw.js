@@ -1,6 +1,6 @@
 // Draws a laid-out screen (ui.js) with the game's textures onto a 2D canvas, pixel exact at whole gui scales.
 import { Defs, Screen, truthy } from './ui.js';
-import { guiScale, gameData, SCREENS, ORE, MENU, durability, meadow } from './uidata.js';
+import { guiScale, platform, gameData, SCREENS, ORE, MENU, durability, meadow } from './uidata.js';
 import { Font } from './uifont.js';
 import { Items } from './uiitems.js';
 
@@ -13,9 +13,9 @@ export class UI {
   constructor(stack, base) { this.stack = stack; this.base = base; this.images = new Map(); this.tints = new Map(); }
   async open(lang = 'de_DE') { const get = async p => (await fetch(`${this.base}/${p}`)).json(), u = await get('ui'); this.defs = new Defs(u.files, u.globals); this.defs.notes.push(...(u.notes || [])); this.signs = signs(u); this.ids = await get('ids'); await this.language(lang); this.font = await new Font().open(this.stack, this.base); this.items = new Items(this.stack); this.own = {}; for (const id of this.stack.own('item')) { const c = (await this.stack.doc('item', id))?.['minecraft:item']?.components || {}, dn = c['minecraft:display_name']; this.own[id] = { name: typeof dn === 'string' ? dn : dn?.value, durability: c['minecraft:durability']?.max_durability }; } return this; }
   async language(l) { if (this.code !== l) { this.lang = await (await fetch(`${this.base}/lang/${l}`)).json(); this.code = l; this.words = signs(this.lang); } }
-  resolve(name, touch) { const s = SCREENS[name]; if (s) return s[touch && s[1] ? 1 : 0]; if (this.defs.get(name)) return name; for (const ns in this.defs.ns) if (this.defs.ns[ns][name]) return `${ns}.${name}`; throw new Error(`Bildschirm "${name}" gibt es nicht`); }
+  resolve(name, pocket) { const s = SCREENS[name]; if (s) return s[pocket && s[1] ? 1 : 0]; if (this.defs.get(name)) return name; for (const ns in this.defs.ns) if (this.defs.ns[ns][name]) return `${ns}.${name}`; throw new Error(`Bildschirm "${name}" gibt es nicht`); }
   async build(o, w, h) { // -> Screen with layout
-    const state = { ...o.state, platform: o.platform || o.state?.platform }, touch = /ipad|ios|handy|android|touch/i.test(state.platform || ''), s = o.scale || guiScale(w, h), ref = this.resolve(o.screen || 'hud', touch); if (/^chest\./.test(ref) && !state.container_title) state.container_title = { small: 'container.chest', large: 'container.chestDouble', ender: 'container.enderchest', shulker: 'container.shulkerBox', barrel: 'container.barrel' }[/\.(\w+?)_/.exec(ref)?.[1]];
+    const state = { ...o.state, platform: o.platform || o.state?.platform, profile: o.profile || o.state?.profile }, s = o.scale || guiScale(w, h, o.less), ref = this.resolve(o.screen || 'hud', platform(state.platform, state.profile).$pocket_screen); if (/^chest\./.test(ref) && !state.container_title) state.container_title = { small: 'container.chest', large: 'container.chestDouble', ender: 'container.enderchest', shulker: 'container.shulkerBox', barrel: 'container.barrel' }[/\.(\w+?)_/.exec(ref)?.[1]];
     const data = gameData({ screen: Object.keys(SCREENS).find(k => k === o.screen || SCREENS[k].includes(ref)), ...state }, { lang: this.lang, ids: this.ids, items: this.own }); data.time = o.time ?? o.t; await this.font.load(JSON.stringify([state.title, state.chat, state.form, state.actionbar, state.scoreboard, state.hotbar]) + (o.glyphs || '') + this.signs + this.words); this.s = s; this.w = w; this.h = h; const sc = this.screen = new Screen(this.defs, ref, data, this.font, [w / s, h / s]); if (!sc.root) throw new Error(`Bildschirm "${ref}" lässt sich nicht aufbauen`); sc.ref = ref; this.failed = new Set(); return sc;
   }
   async image(path) { // texture with its nine-slice data; canvas made on demand
@@ -51,7 +51,7 @@ export class UI {
   nine(ctx, cv, r, [l, t, R, b], kx, ky, img) { const fx = Math.min(1, r.w / Math.max(l + R, 1e-6)), fy = Math.min(1, r.h / Math.max(t + b, 1e-6)), X = [0, l * kx, img.w - R * kx, img.w], Y = [0, t * ky, img.h - b * ky, img.h], x = [r.x, r.x + l * fx, r.x + r.w - R * fx, r.x + r.w], y = [r.y, r.y + t * fy, r.y + r.h - b * fy, r.y + r.h]; for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { let w = X[i + 1] - X[i], h = Y[j + 1] - Y[j]; const d = this.R({ x: x[i], y: y[j], w: x[i + 1] - x[i], h: y[j + 1] - y[j] }); if (d[2] <= 0 || d[3] <= 0) continue; /* a middle without texels repeats the neighbouring one: 1x1 pictures with a slice of 1 are Mojang's solid fills */ const sx = w > 0 ? X[i] : (w = 1, Math.max(0, X[i] - 1)), sy = h > 0 ? Y[j] : (h = 1, Math.max(0, Y[j] - 1)); ctx.drawImage(cv, sx, sy, w, h, ...d); } }
   label(ctx, c, r) {
     const t = this.screen.text(c); if (t === '') return; let a = c.alpha; if (!c.enabled && typeof c.get('locked_alpha') === 'number') a = c.get('locked_alpha'); if (a <= 0) return; ctx.globalAlpha = Math.min(1, a); let col = colour(c.get('color')) || [1, 1, 1]; if (!c.enabled) col = colour(c.get('locked_color')) || col; if (col.length > 3) { ctx.globalAlpha *= col[3]; col = col.slice(0, 3); }
-    const from = c.p.anchor_from || 'left', al = c.get('text_alignment') || (/left/.test(from) ? 'left' : /right/.test(from) ? 'right' : 'center'), k = this.font.scale(c), pad = Number(c.get('line_padding')) || 0, n = Math.max(1, Math.floor((r.h + pad + .6) / (10 * k + pad))), ft = c.get('font_type'); if (ft && !/^(default|unicode|smooth|rune|\$.*)$/.test(ft)) this.note(`Schriftart "${ft}" liegt nicht vor, die Standardschrift springt ein`);
+    const from = c.p.anchor_from || 'left', own = [].concat(c.get('size') ?? 'default')[0], al = c.get('text_alignment') || (own === 'default' || /left/.test(from) ? 'left' : /right/.test(from) ? 'right' : 'center'), k = this.font.scale(c), pad = Number(c.get('line_padding')) || 0, n = Math.max(1, Math.floor((r.h + .6) / (10 * k + pad))), ft = c.get('font_type'); if (ft && !/^(default|unicode|smooth|rune|\$.*)$/.test(ft)) this.note(`Schriftart "${ft}" liegt nicht vor, die Standardschrift springt ein`);
     this.font.draw(ctx, t, r, this.s, { color: col, shadow: truthy(c.get('shadow')), align: al, scale: k, pad, hyphen: !c.get('hide_hyphen'), wrap: r.w, maxLines: n });
   }
   async tex(ctx, p, x, y, w, h, o = {}) { const i = await this.image(p); if (i) this.draw(ctx, p, i, { x, y, w, h }, { fill: true, ...o }); else this.note(`Textur fehlt: ${p}`); return i; }
@@ -74,7 +74,7 @@ export class UI {
       case 'panorama_renderer': return this.panorama(ctx, r);
       case 'live_player_renderer': return this.doll(ctx, r, { perBlock: r.h, head: r.y, yaw: 0 });
       case 'paper_doll_renderer': return this.doll(ctx, r, { perBlock: r.h / 2.15, head: r.y + r.h * .035, yaw: -(Number(c.get('starting_rotation')) || 0), pitch: -(Number(c.get('camera_tilt_degrees')) || 0) });
-      case 'hud_player_renderer': return S.paper_doll || S.sneaking ? this.doll(ctx, { x: r.x, y: r.y, w: 30, h: 45 }, { perBlock: 20, head: r.y + 4, yaw: 25 }) : undefined;
+      case 'hud_player_renderer': return S.paper_doll || S.sneaking ? this.doll(ctx, r, { perBlock: r.w, head: r.y - r.w / 8, yaw: -23 }) : undefined;
       case 'hover_text_renderer': { const t = String(c.bag['#hover_text'] ?? c.get('hover_text') ?? ''); if (t && t !== 'undefined') await this.tooltip(ctx, t, c, r); return; }
       case 'splash_text_renderer': return this.splash(ctx, r);
       case 'mob_effects_renderer': { let i = 0; for (const e of S.effects || []) { const id = String(e.id || e).replace('minecraft:', ''), x = r.x + r.w - 25 * (++i), y = r.y + 1; await this.tex(ctx, u + (e.ambient ? 'hud_mob_ambient_effect_background' : 'hud_mob_effect_background'), x, y, 24, 24); await this.tex(ctx, `${u}${id}_effect`, x + 3, y + 3, 18, 18); } return; }
@@ -97,7 +97,7 @@ export class UI {
     ctx.fillStyle = truthy(c.get('is_durability')) || !col ? `rgb(${[f(2), f(0), 0].join()})` : `rgb(${col.slice(0, 3).map(v => v * 255).join()})`; ctx.fillRect(...this.R({ ...r, w }));
   }
   async doll(ctx, r, { perBlock, head, yaw = 0, pitch = 0 }) {
-    if (!this.stack.cat.entity['minecraft:player']) return this.note('Spielerfigur: entity/player.entity.json fehlt'); const s = this.s, H = Math.ceil(perBlock * 2.6 * s), W = Math.ceil(perBlock * 2.2 * s), before = new Set(this.stack.warnings), i = await this.items.player(W, H, { yaw, pitch, perBlock: perBlock * s, centre: 1 }); for (const x of this.stack.warnings) if (!before.has(x) && /minecraft:player.*(als 0 gerechnet)|fehlt \(Entity "minecraft:player"\)/.test(x)) this.stack.warnings.delete(x); // what the standing figure lacks is no fault of the pack
+    if (!this.stack.cat.entity['minecraft:player']) return this.note('Spielerfigur: entity/player.entity.json fehlt'); const s = this.s, H = Math.ceil(perBlock * 2.6 * s), W = Math.ceil(perBlock * 2.2 * s), i = await calmly(this.stack, () => this.items.player(W, H, { yaw, pitch, perBlock: perBlock * s, centre: 1 }));
     ctx.drawImage(i.canvas, Math.round((r.x + r.w / 2) * s - W / 2), Math.round((head + perBlock) * s - H / 2));
   }
   async tooltip(ctx, text, c, r) {
@@ -112,19 +112,21 @@ export class UI {
       const t = F[f], px = Math.max(0, Math.min(t.w - 1.001, (u + 1) / 2 * t.w - .5)), py = Math.max(0, Math.min(t.h - 1.001, (v + 1) / 2 * t.h - .5)), x0 = px | 0, y0 = py | 0, fx = px - x0, fy = py - y0, A = (y0 * t.w + x0) * 4, B = A + 4, C = A + t.w * 4, D = C + 4, q = (j * W + i) * 4; for (let k = 0; k < 3; k++) o[q + k] = (t.data[A + k] * (1 - fx) + t.data[B + k] * fx) * (1 - fy) + (t.data[C + k] * (1 - fx) + t.data[D + k] * fx) * fy; o[q + 3] = 255; }
     const c = new OffscreenCanvas(W, H); c.getContext('2d').putImageData(im, 0, 0); ctx.drawImage(c, X, Y); this.pano = { key, c, at: [X, Y] };
   }
-  report(L) { const s = this.screen, own = [...this.stack.warnings]; const mine = p => { for (const c of L) if (c.path === p) return c.own > 0; return false; };
+  report(L) { const s = this.screen, own = this.stack.notes(); const mine = p => { for (const c of L) if (c.path === p) return c.own > 0; return false; };
     return { screen: s.ref, scale: this.s, size: [this.w / this.s, this.h / this.s], elements: s.count, drawn: this.drawn, font: this.font.source, unknown_chars: [...this.font.unknown].join(''), ore: ORE.test(s.ref), problems: [...new Set([...s.problems, ...this.failed, ...own])], missing: [...s.missing].map(([k, p]) => ({ name: k, at: p, own: mine(p) })), unknown_vars: [...s.unknownVars].map(([k, p]) => ({ name: k, at: p })) }; }
   tree() { const out = []; for (const c of this.screen.root.all()) if (c.on) out.push([c.path, c.type, c.rect && [c.rect.x, c.rect.y, c.rect.w, c.rect.h].map(v => +v.toFixed(2)), c.z, c.type === 'label' ? this.screen.text(c) : c.bag['#hover_text'] || this.path(c) || c.get('renderer') || undefined]); return out; }
 }
-/** The meadow; behind the HUD with what the pack draws in front of the player's eye, if it has its own player file. */
+/** What the drawn player itself lacks is no fault of the pack. */
+async function calmly(stack, run) { const before = new Set(stack.warnings), r = await run(); for (const x of stack.warnings) if (!before.has(x) && /minecraft:player.*als 0 gerechnet|fehlt \(Entity "minecraft:player"\)/.test(x)) stack.warnings.delete(x); return r; }
+/** The meadow; behind the HUD as the player sees it, with arm or held item and what a pack draws in front of the eye. */
 function ownView(scene, sc, o) {
-  const s = sc.data.S, w = { meadow: true, ...(o.vv ? { mode: 'vv' } : {}), ...(o.daytime !== undefined ? { time: o.daytime } : {}), settings: o.settings }; if (!/^hud\./.test(sc.ref) || !scene.stack.own('entity').includes('minecraft:player')) return w;
+  const s = sc.data.S, w = { meadow: true, ...(o.vv ? { mode: 'vv' } : {}), ...(o.daytime !== undefined ? { time: o.daytime } : {}), settings: o.settings }; if (!/^hud\./.test(sc.ref)) return w;
   return { ...w, first_person: true, armor: s.armor_items, held: s.hotbar?.[s.selected || 0]?.item };
 }
 /** One finished picture: world, panorama or colour behind the screen. The scene draws into its own canvas; behind is a cache kept by the caller. */
 export async function picture(scene, ui, o, w, h, behind = {}) {
   const sc = await ui.build(o, w, h), out = new OffscreenCanvas(w, h), x = out.getContext('2d', { willReadFrequently: true }), world = o.scene || (!o.background && !MENU.test(sc.ref) && ownView(scene, sc, o));
-  if (world) { const key = `${ui.base}|${w}x${h}|${JSON.stringify(world)}`, c = scene.canvas; if (key !== behind.key) { c.width = w; c.height = h; await scene.build(world); await scene.frame(world.t || 0); behind.img = await createImageBitmap(c); behind.key = key; } x.drawImage(behind.img, 0, 0); } else if (o.background) { x.fillStyle = o.background; x.fillRect(0, 0, w, h); }
+  if (world) { const key = `${ui.base}|${w}x${h}|${JSON.stringify(world)}`, c = scene.canvas; if (key !== behind.key) { c.width = w; c.height = h; const go = async () => { await scene.build(world); await scene.frame(world.t || 0); }; await (world.first_person && !scene.stack.own('entity').includes('minecraft:player') ? calmly(scene.stack, go) : go()); behind.img = await createImageBitmap(c); behind.key = key; } x.drawImage(behind.img, 0, 0); } else if (o.background) { x.fillStyle = o.background; x.fillRect(0, 0, w, h); }
   return { canvas: out, report: await ui.paint(x) };
 }
 export { SCREENS, durability };

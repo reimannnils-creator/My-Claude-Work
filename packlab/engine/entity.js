@@ -1,5 +1,6 @@
 // Client entities and attachables: Molang scripts, animations, controllers, render controllers.
 import { buildBones, boneMatrices } from './geometry.js';
+import { mul, trans, rotZYX } from './mat.js';
 import { compile, makeEnv, evaluate } from './molang.js';
 
 const glob = (p, name) => new RegExp('^' + p.toLowerCase().split('*').map(x => x.replace(/[^\w]/g, '\\$&')).join('.*') + '$').test(name);
@@ -7,6 +8,7 @@ export const STATES = { // named situations for previews
   idle: {}, walk: { modified_move_speed: .7, ground_speed: 2, is_moving: 1 }, run: { modified_move_speed: 1, ground_speed: 5.6, is_moving: 1, is_sprinting: 1 },
   first_person: {}, attack: { is_attacking: 1, has_target: 1, is_delayed_attacking: 1 }, sit: { is_sitting: 1 }, sleep: { is_sleeping: 1 }, swim: { is_in_water: 1, is_swimming: 1, is_on_ground: 0, modified_move_speed: .5, is_moving: 1 }, fly: { is_on_ground: 0, is_moving: 1, modified_move_speed: .6, is_gliding: 1 }, hurt: { hurt_time: 5, is_hurt: 1 }, sneak: { is_sneaking: 1 }, baby: { is_baby: 1 },
 };
+const EYE = 1.62 * 16 / .9375; // eye height in the player's model
 const ARMOR = ['leather', 'chainmail', 'iron', 'diamond', 'golden', 'elytra', 'turtle', 'netherite', 'copper']; // numbers of query.armor_texture_slot
 function method(mat, set) {
   if (set?.has('Blending')) return 'blend'; if (set?.has('ALPHA_TEST')) return 'alpha_test'; const m = (mat || '').toLowerCase();
@@ -112,6 +114,11 @@ export class Entity {
     return a.map((v, j) => v + (b[j] - v) * f);
   }
   /** Draw parts for the current time: [{quads:[{p,n,uv}], tex, method, color, overlay, uvAnim}] in blocks, front = -Z. */
+  /** First person: the arms hang on the view, whatever its tilt; bones of a pack outside the body stay with the model. */
+  follow(bones, ms) {
+    const p = this.opt.state === 'first_person' && this.opt.view?.[0]; if (!p) return ms; const by = new Map(bones.map(b => [b.key, b])), T = mul(mul(trans(0, EYE, 0), rotZYX(p, 0, 0)), trans(0, -EYE, 0));
+    return ms.map((m, i) => { for (let b = bones[i], n = 0; b && n < 64; b = by.get(b.parent), n++) if (b.key === 'body') return mul(T, m); return m; });
+  }
   parts() {
     const out = [], env = this.env, sc = this.d.scripts || {}, S = +evaluate(sc.scale ?? 1, env), sx = S * +evaluate(sc.scalex ?? sc.scaleX ?? 1, env), sy = S * +evaluate(sc.scaley ?? sc.scaleY ?? 1, env), sz = S * +evaluate(sc.scalez ?? sc.scaleZ ?? 1, env);
     for (const [rc, cond] of this.rcs) {
@@ -119,7 +126,7 @@ export class Entity {
       env.arrays = {}; for (const k of ['textures', 'geometries', 'materials']) for (const [n, v] of Object.entries(rc.arrays?.[k] || {})) env.arrays[n.toLowerCase()] = v;
       const gk = String(evaluate(rc.geometry || 'Geometry.default', env)).toLowerCase(), G = this.geos[gk]; if (!G) continue;
       const tk = String(evaluate(rc.textures?.[0] ?? 'Texture.default', env)).toLowerCase(), tex = this.tex[tk]; if (!tex) this.s.warn(`${this.id}: ${tk} ist nicht definiert`);
-      const ms = boneMatrices(G.bones, this.pose), groups = new Map(), col = o => o ? ['r', 'g', 'b', 'a'].map(k => +evaluate(o[k] ?? (k === 'a' ? 0 : 1), env)) : null;
+      const ms = this.follow(G.bones, boneMatrices(G.bones, this.pose)), groups = new Map(), col = o => o ? ['r', 'g', 'b', 'a'].map(k => +evaluate(o[k] ?? (k === 'a' ? 0 : 1), env)) : null;
       G.bones.forEach((b, i) => {
         let vis = true; for (const pv of rc.part_visibility || []) for (const [p, x] of Object.entries(pv)) if (glob(p, b.key)) vis = !!evaluate(x, env); if (!vis || !b.quads.length) return;
         let mk = 'material.default'; for (const mm of rc.materials || []) for (const [p, x] of Object.entries(mm)) if (glob(p, b.key)) mk = String(evaluate(x, env)).toLowerCase();
