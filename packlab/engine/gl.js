@@ -11,20 +11,21 @@ const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 vP; in vec3 vN; in vec2 vU; in vec4 vC; in vec2 vL; out vec4 o;
 uniform sampler2D uTex,uTex2,uMers,uNrm; uniform sampler2DShadow uShadow; uniform mat4 uSVP; uniform vec4 uUV,uUV2; uniform float uMix;
-uniform int uMode,uMethod,uHasMers,uHasNrm,uUnlit; uniform vec4 uMersC; uniform vec3 uEye,uDir,uSun,uAmb,uZen,uHor; uniform vec4 uOver; uniform float uSky,uDesat,uDay; uniform vec2 uTexel; uniform int uMask;
+uniform int uMode,uMethod,uHasMers,uHasNrm,uUnlit; uniform vec4 uMersC; uniform vec3 uEye,uDir,uSun,uAmb,uZen,uHor; uniform vec4 uOver; uniform float uSky,uDesat,uDay; uniform vec2 uTexel; uniform int uMask; uniform vec4 uFog; uniform vec2 uFogR;
 vec3 lin(vec3 c){ return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)); }
 float curve(float l){ return l/((1.-l)*3.+1.); }
 vec3 skyCol(vec3 d){ return mix(uHor,uZen,smoothstep(0.,.55,max(d.y,0.)))*uSky*mix(.35,1.,smoothstep(-.4,.05,d.y)); }
+vec3 haze(vec3 c,vec3 f){ return uFogR.y<=0.?c:mix(c,f,clamp((length(vP.xz-uEye.xz)-uFogR.x)/(uFogR.y-uFogR.x),0.,1.)); }
 float shadow(vec3 n){ vec4 q=uSVP*vec4(vP+n*.03,1.); vec3 s=q.xyz/q.w*.5+.5; if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.)))) return 1.; float r=0.; for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) r+=texture(uShadow,vec3(s.xy+vec2(x,y)/2048.*1.2,s.z-.0008)); return r/9.; }
 void main(){
   vec2 uv=vU*uUV.zw+uUV.xy; vec4 t=texture(uTex,uv); if(uMix>0.) t=mix(t,texture(uTex2,vU*uUV2.zw+uUV2.xy),uMix);
-  if((uMethod==1||uMethod==2||uMethod==3)&&t.a<.5) discard; if(uMethod==6&&t.a<.004) discard;
+  if((uMethod==1||uMethod==2||uMethod==3)&&t.a<.5) discard; if(uMethod>=6&&t.a<.004) discard;
   vec3 N=normalize(vN); if(!gl_FrontFacing&&uMethod!=0) N=-N;
-  vec3 base=t.rgb*(uMask==1?mix(vec3(1.),vC.rgb,t.a):vC.rgb); base=mix(base,uOver.rgb,uOver.a);
+  vec3 base=t.rgb*(uMask==1||uMethod==7?mix(vec3(1.),vC.rgb,t.a):vC.rgb); base=mix(base,uOver.rgb,uOver.a);
   float glow=uMethod==5?1.:uMethod==6?1.-t.a:0.; float alpha=uMethod==4?t.a*vC.a:1.;
   if(uUnlit==1){ o=vec4(uMode==1?lin(base):base,alpha); return; }
   if(uMode==0){ // classic: gamma space, fixed face shades, light level curve
-    float b=max(curve(vL.x),curve(vL.y)*uDay); b=max(b,.04); o=vec4(mix(base*vC.a*b,base,glow),alpha); if(uMethod==4) o.rgb=base*b; return; }
+    float b=max(curve(vL.x),curve(vL.y)*uDay); b=max(b,.04); o=vec4(mix(base*vC.a*b,base,glow),alpha); if(uMethod==4) o.rgb=base*b*(uFogR.y>0.?vC.a:1.); o.rgb=haze(o.rgb,uFog.rgb); return; }
   vec4 m=uHasMers>0?texture(uMers,uv):uMersC; float metal=m.r,emis=m.g,rough=clamp(m.b,.045,1.),sss=uHasMers==2?0.:m.a;
   if(uHasNrm>0){ vec3 dp1=dFdx(vP),dp2=dFdy(vP); vec2 du1=dFdx(vU),du2=dFdy(vU); vec3 p2=cross(dp2,N),p1=cross(N,dp1); vec3 T=p2*du1.x+p1*du2.x,B=p2*du1.y+p1*du2.y; float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20)); T*=k;B*=k; vec3 q;
     if(uHasNrm==1){ q=texture(uNrm,uv).xyz*2.-1.; q.y=-q.y; } else { float h=texture(uNrm,uv).r; q=vec3(h-texture(uNrm,uv+vec2(uTexel.x,0.)).r,h-texture(uNrm,uv+vec2(0.,uTexel.y)).r,.5); }
@@ -36,7 +37,7 @@ void main(){
   float ao=vC.a; vec3 R=reflect(-V,N),Fa=F0+(max(vec3(1.-rough),F0)-F0)*pow(1.-nv,5.);
   c+=(dif*(mix(skyCol(N),(uHor+uZen)*.5*uSky,.65)*.55+uAmb)+Fa*mix(skyCol(R),skyCol(N),rough)*.6)*ao*max(vL.y*vL.y,.02);
   c+=dif*vec3(1.,.72,.44)*vL.x*vL.x*1.1*ao;
-  vec3 ec=mix(alb,vec3(dot(alb,vec3(.2126,.7152,.0722))),uDesat); c=mix(c,ec*1.6,glow); c+=ec*emis*5.; o=vec4(c,alpha);
+  vec3 ec=mix(alb,vec3(dot(alb,vec3(.2126,.7152,.0722))),uDesat); c=mix(c,ec*1.6,glow); c+=ec*emis*5.; c=haze(c,skyCol(normalize(vP-uEye))); o=vec4(c,alpha);
 }`;
 const QUAD = `#version 300 es
 out vec2 u; void main(){ vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2); u=p; gl_Position=vec4(p*2.-1.,.99999,1.); }`;
@@ -57,7 +58,7 @@ void main(){ vec3 s=vec3(0.); ivec2 b=ivec2(gl_FragCoord.xy)*uSS; float avg=dot(
   for(int y=0;y<uSS;y++) for(int x=0;x<uSS;x++){ vec3 c=texelFetch(uHdr,b+ivec2(x,y),0).rgb;
     if(uMode==1){ c*=uExp*uWb; float l=dot(c,vec3(.2126,.7152,.0722)); int z=l>uHi*avg?1:l<uLo*avg?2:0; c=pow(clamp(tone(grade(c,z)),0.,1.),1./max(uM4[z],vec3(.05))); } s+=c; }
   o=vec4(s/float(uSS*uSS),1.); }`;
-const METHODS = { opaque: 0, alpha_test: 1, double_sided: 2, alpha_test_ss: 3, blend: 4, emissive: 5, emissive_alpha: 6 }, TONES = { reinhard: 1, reinhard_luma: 2, reinhard_luminance: 3, hable: 4, aces: 5, generic: 6 };
+const METHODS = { opaque: 0, alpha_test: 1, double_sided: 2, alpha_test_ss: 3, blend: 4, emissive: 5, emissive_alpha: 6, mask_color: 7 }, TONES = { reinhard: 1, reinhard_luma: 2, reinhard_luminance: 3, hable: 4, aces: 5, generic: 6 };
 
 function kelvin(k) { // white point tint relative to 6500 K
   const f = T => { const t = T / 100, r = t <= 66 ? 255 : 329.7 * (t - 60) ** -.1332, g = t <= 66 ? 99.47 * Math.log(t) - 161.12 : 288.12 * (t - 60) ** -.0755, b = t >= 66 ? 255 : t <= 19 ? 0 : 138.52 * Math.log(t - 10) - 305.04; return [r, g, b].map(v => (Math.min(255, Math.max(1, v)) / 255) ** 2.2); };
@@ -98,15 +99,15 @@ export class Renderer {
   frames(mat, t) { if (!mat.flip) return [[0, 0, 1, 1], null, 0]; const f = mat.flip, x = t * 20 / f.ticks, i = Math.floor(x), h = 1 / f.n, r = k => [0, f.frames[k % f.frames.length] * h, 1, h]; return [r(i), r(i + 1), f.blend ? x - i : 0]; }
   render(meshes, cam, o) {
     const g = this.g, W = this.canvas.width, H = this.canvas.height, ss = o.ssaa || 2, vv = o.mode === 'vv', E = o.env; this.target(W * ss, H * ss);
-    const eye = cam.pos, far = Math.max(200, o.radius * 12), view = lookAt(eye, cam.at, cam.up), VP = mul(persp(cam.fov || 60, W / H, .05, far), view), HVP = cam.handFov ? mul(persp(cam.handFov, W / H, .05, far), view) : VP; // the hand keeps its own field of view
+    const eye = cam.pos, far = o.far || Math.max(200, o.radius * 12), view = lookAt(eye, cam.at, cam.up), VP = mul(persp(cam.fov || 60, W / H, .05, far), view), HVP = cam.handFov ? mul(persp(cam.handFov, W / H, .05, far), view) : VP; // the hand keeps its own field of view
     let SVP = VP; g.enable(g.DEPTH_TEST); g.depthMask(true); g.depthFunc(g.LEQUAL);
     if (vv) { const d = norm(E.dir), R = o.radius * 1.15, up = Math.abs(d[1]) > .99 ? [0, 0, 1] : [0, 1, 0]; SVP = mul(ortho(R, .1, R * 4), lookAt(add(o.center, mulS(d, R * 2)), o.center, up)); g.bindFramebuffer(g.FRAMEBUFFER, this.sfb); g.viewport(0, 0, 2048, 2048); g.clear(g.DEPTH_BUFFER_BIT); g.disable(g.CULL_FACE); g.useProgram(this.depth.p); g.uniformMatrix4fv(this.depth.u.uVP, false, SVP); g.activeTexture(g.TEXTURE0); g.uniform1i(this.depth.u.uTex, 0);
-      for (const m of meshes) { if (m.noShadow || m.mat.method === 4) continue; g.bindTexture(g.TEXTURE_2D, m.mat.tex); g.uniform1f(this.depth.u.uCut, m.mat.method === 0 || m.mat.method === 5 ? -1 : .5); g.uniform4fv(this.depth.u.uUV, this.frames(m.mat, o.t)[0]); g.bindVertexArray(m.vao); g.drawArrays(g.TRIANGLES, 0, m.n); } }
+      for (const m of meshes) { if (m.noShadow || m.mat.method === 4) continue; g.bindTexture(g.TEXTURE_2D, m.mat.tex); g.uniform1f(this.depth.u.uCut, m.mat.method === 0 || m.mat.method === 5 ? -1 : m.mat.method >= 6 ? .004 : .5); g.uniform4fv(this.depth.u.uUV, this.frames(m.mat, o.t)[0]); g.bindVertexArray(m.vao); g.drawArrays(g.TRIANGLES, 0, m.n); } }
     g.bindFramebuffer(g.FRAMEBUFFER, this.fb); g.viewport(0, 0, W * ss, H * ss); g.clear(g.DEPTH_BUFFER_BIT); g.disable(g.BLEND); g.disable(g.CULL_FACE); g.depthMask(false); g.useProgram(this.sky.p); let u = this.sky.u; const sunC = vv ? mulS(E.light, Math.PI * Math.min(1.2, E.lux / 100)) : [0, 0, 0];
     g.uniform1i(u.uMode, vv && !o.flatBackground ? 1 : o.sky && !vv ? 2 : 0); g.uniform3fv(u.uBg, o.background || [.13, .14, .16]); if (o.sky && !vv) { g.uniformMatrix4fv(u.uInv, false, invert(VP)); g.uniform3fv(u.uEye, eye); g.uniform3fv(u.uZen, o.sky.zenith); g.uniform3fv(u.uHor, o.sky.horizon); g.uniform1f(u.uSky, o.dayLight ?? 1); } if (vv) { g.uniformMatrix4fv(u.uInv, false, invert(VP)); g.uniform3fv(u.uEye, eye); g.uniform3fv(u.uZen, E.zenith); g.uniform3fv(u.uHor, E.horizon); g.uniform3fv(u.uDir, E.dir); g.uniform3fv(u.uSun, sunC); g.uniform1f(u.uSky, E.sky); g.uniform1f(u.uMie, E.mie); g.uniform1f(u.uGlare, E.glare); }
     { const B = o.bodies || {}, on = (vv && !o.flatBackground) || !!o.sky; g.uniform1i(u.uSunT, 0); g.uniform1i(u.uMoonT, 1); [B.sun, B.moon].forEach((t, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, t || this.white); }); g.uniform3fv(u.uSunD, B.dir || [0, 1, 0]); g.uniform3fv(u.uOrb, B.axis || [0, 0, 1]); g.uniform2f(u.uBody, on && B.sun ? vv ? 2 : 1 : 0, on && B.moon ? 1 : 0); }
     g.bindVertexArray(this.empty); g.drawArrays(g.TRIANGLES, 0, 3); g.depthMask(true);
-    g.useProgram(this.main.p); u = this.main.u; g.uniformMatrix4fv(u.uVP, false, VP); g.uniform1i(u.uMode, vv ? 1 : 0); g.uniform3fv(u.uEye, eye); g.uniform1i(u.uTex, 0); g.uniform1i(u.uTex2, 1); g.uniform1i(u.uMers, 2); g.uniform1i(u.uNrm, 3); g.uniform1i(u.uShadow, 4); g.uniformMatrix4fv(u.uSVP, false, SVP); g.uniform1f(u.uDay, o.dayLight ?? 1);
+    g.useProgram(this.main.p); u = this.main.u; g.uniformMatrix4fv(u.uVP, false, VP); g.uniform1i(u.uMode, vv ? 1 : 0); g.uniform3fv(u.uEye, eye); g.uniform1i(u.uTex, 0); g.uniform1i(u.uTex2, 1); g.uniform1i(u.uMers, 2); g.uniform1i(u.uNrm, 3); g.uniform1i(u.uShadow, 4); g.uniformMatrix4fv(u.uSVP, false, SVP); g.uniform1f(u.uDay, o.dayLight ?? 1); g.uniform2f(u.uFogR, o.fog?.start || 0, o.fog?.end || 0); if (o.sky) g.uniform4fv(u.uFog, [...o.sky.horizon.map(v => v * (o.dayLight ?? 1)), 1]);
     if (vv) { g.uniform3fv(u.uDir, E.dir); g.uniform3fv(u.uSun, sunC); g.uniform3fv(u.uAmb, E.ambient); g.uniform3fv(u.uZen, E.zenith); g.uniform3fv(u.uHor, E.horizon); g.uniform1f(u.uSky, E.sky); g.uniform1f(u.uDesat, E.desat); }
     const bind = (n, t) => { g.activeTexture(g.TEXTURE0 + n); g.bindTexture(g.TEXTURE_2D, t); }; bind(4, this.sm);
     const dist = m => m.center ? len(sub(m.center, eye)) : 0, clear = m => m.mat.method === 4, list = [...meshes].sort((a, b) => !!a.front - !!b.front || (a.front ? 0 : clear(a) - clear(b) || (clear(a) ? dist(b) - dist(a) : 0)));

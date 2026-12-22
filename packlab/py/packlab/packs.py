@@ -178,6 +178,9 @@ CATALOG = {  # catalog key -> (pack kind, folder, how to read ids)
     "color_grading": ("rp", "color_grading/", lambda j: [j["minecraft:color_grading_settings"]["description"]["identifier"]]),
     "material": ("rp", "materials/", lambda j: [k.split(":")[0] for k in j["materials"] if k != "version"]),
     "client_biome": ("rp", "biomes/", lambda j: [j["minecraft:client_biome"]["description"]["identifier"]]),
+    "fog": ("rp", "fogs/", lambda j: [j["minecraft:fog_settings"]["description"]["identifier"]]),
+    "water": ("rp", "water/", lambda j: [j["minecraft:water_settings"]["description"]["identifier"]]),
+    "biome": ("bp", "biomes/", lambda j: [j["minecraft:biome"]["description"]["identifier"]]),
     "block": ("bp", "blocks/", lambda j: [j["minecraft:block"]["description"]["identifier"]]),
     "item": ("bp", "items/", lambda j: [j["minecraft:item"]["description"]["identifier"]]),
     "bp_entity": ("bp", "entities/", lambda j: [j["minecraft:entity"]["description"]["identifier"]]),
@@ -223,7 +226,7 @@ def _inside(pack, data):
 
 
 def _vanilla_scan(pack):
-    stamp = hashlib.sha1(f"{pack.root}{pack.version}{len(pack.files)}4".encode()).hexdigest()[:12]
+    stamp = hashlib.sha1(f"{pack.root}{pack.version}{len(pack.files)}5".encode()).hexdigest()[:12]
     cache = HOME / f"catalog-{pack.kind}-{stamp}.json"
     if cache.exists():
         return json.loads(cache.read_text())

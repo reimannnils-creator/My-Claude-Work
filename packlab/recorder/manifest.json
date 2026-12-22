@@ -1,0 +1,6 @@
+{
+  "format_version": 2,
+  "header": { "name": "PackLab Aufnahme", "description": "", "uuid": "0b8e3f0a-6a55-4a0e-9d43-6d1f0c4b7a10", "version": [1, 0, 0], "min_engine_version": [1, 21, 100] },
+  "modules": [{ "type": "script", "language": "javascript", "uuid": "0b8e3f0a-6a55-4a0e-9d43-6d1f0c4b7a11", "version": [1, 0, 0], "entry": "scripts/main.js" }],
+  "dependencies": [{ "module_name": "@minecraft/server", "version": "2.4.0" }]
+}

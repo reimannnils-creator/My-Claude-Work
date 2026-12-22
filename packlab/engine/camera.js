@@ -1,0 +1,40 @@
+// Camera moves for stills and films. ctx: {center, radius, warn, ground(x, z), roof(x, z), mob(name, t), size}
+import { easing } from './molang.js';
+import { add, sub, norm, cross } from './mat.js';
+
+const RAD = Math.PI / 180;
+export function cameraAt(spec, t, ctx) {
+  const c = spec.camera || {}, D = spec.duration || 6, C = typeof c.target === 'string' ? ctx.mob?.(c.target, t) || miss(ctx, c.target) : c.target || ctx.center, R = c.radius || ctx.radius, d = (c.distance || 1) * R / Math.sin((c.fov || 40) / 2 * RAD) * 1.08;
+  if (c.path) return pathCamera(c, t, C, ctx);
+  const f = Math.min(1, t / D), base = { at: C, fov: c.fov || 40 }, sph = (yaw, pitch, k = d) => { const y = yaw * RAD, p = pitch * RAD; return add(C, [-Math.sin(y) * Math.cos(p) * k, Math.sin(p) * k, -Math.cos(y) * Math.cos(p) * k]); }, free = at => ({ ...base, pos: lift(spec, ctx, t, at) });
+  switch (c.move) {
+    case 'orbit': return free(f => sph((c.yaw ?? 35) + 360 * f * (c.turns || 1), c.pitch ?? 22));
+    case 'push': return free(f => sph(c.yaw ?? 35, c.pitch ?? 18, d * (1.7 - .95 * easing('in_out_sine', f))));
+    case 'rise': return free(f => sph((c.yaw ?? 20) + 70 * f, 4 + 50 * easing('in_out_sine', f)));
+    case 'flyby': return { ...free(f => add(C, [(-1.6 + 3.2 * f) * R * 1.5, R * (.5 + .35 * Math.sin(f * Math.PI)), -R * 1.9])), fov: c.fov || 55 };
+    case 'follow': { if (typeof c.target !== 'string') { ctx.warn?.('Kamerafahrt "follow" braucht als Ziel ein Tier, z. B. "cow"'); break; } const y = ((c.yaw ?? 150) + (c.turns || .15) * 360 * f) * RAD, k = c.distance || 5; return { at: add(C, [0, .3, 0]), fov: c.fov || 55, pos: lift(spec, ctx, t, g => { const m = ctx.mob(c.target, g * D) || C; return add(m, [Math.sin(y) * k, k * Math.tan((c.pitch ?? 16) * RAD), -Math.cos(y) * k]); }) }; }
+  }
+  if (c.move && c.move !== 'follow') ctx.warn?.(`Unbekannte Kamerafahrt "${c.move}"`); return { ...base, pos: c.pos ? height(c.pos, ctx) : ctx.roof ? lift(spec, ctx, 0, () => sph(c.yaw ?? 35, c.pitch ?? 25)) : sph(c.yaw ?? 35, c.pitch ?? 25), at: look(c, C, t, ctx) || C, fov: c.fov || (c.pos && ctx.size ? 60 : 40) };
+}
+const miss = (ctx, n) => { ctx.warn?.(`Kameraziel "${n}" kommt in der Aufnahme nicht vor`); return ctx.center; };
+/** y may be written as "+2": two blocks above the ground at this place. */
+export function height(p, ctx) { if (typeof p[1] !== 'string') return p; const g = ctx.ground ? ctx.ground(p[0], p[2]) : 0; return [p[0], g + parseFloat(p[1]), p[2]]; }
+function look(o, C, t, ctx) { if (typeof o.at === 'string') { const m = ctx.mob?.(o.at, t); return m || miss(ctx, o.at); } return o.at ? height(o.at, ctx) : null; }
+/** A ready-made move over a landscape: the way is lifted smoothly over trees and roofs. */
+function lift(spec, ctx, t, at) {
+  const D = spec.duration || 6, f = Math.min(1, t / D); if (!ctx.roof) return at(f); const key = JSON.stringify(spec.camera), n = 96, w = 10; if (ctx._lift?.key !== key) { const need = Array.from({ length: n + 1 }, (_, i) => { const p = at(i / n); let h = -1e9; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) h = Math.max(h, ctx.roof(p[0] + a, p[2] + b)); return Math.max(0, h + 1.4 - p[1]); }), wide = need.map((_, i) => Math.max(...need.slice(Math.max(0, i - w), i + w + 1))); ctx._lift = { key, up: wide.map((_, i) => { const s = wide.slice(Math.max(0, i - w), i + w + 1); return s.reduce((a, b) => a + b, 0) / s.length; }) }; }
+  const x = f * n, i = Math.min(n - 1, Math.floor(x)), u = ctx._lift.up, p = at(f); return [p[0], p[1] + u[i] + (u[i + 1] - u[i]) * (x - i), p[2]];
+}
+function pathCamera(c, t, C, ctx) { // keyframes {t,pos,at|rot,fov,ease}; smooth curve through the points unless curve = "linear"
+  const k = [...c.path].sort((a, b) => a.t - b.t).map(o => ({ ...o, pos: height(o.pos, ctx) })), n = k.length; if (t >= k[n - 1].t || n < 2) return done(k[n - 1], k[n - 1].pos, see(k[n - 1])); let i = 0; while (i < n - 2 && t >= k[i + 1].t) i++;
+  const a = k[i], b = k[i + 1], x = Math.max(0, (t - a.t) / (b.t - a.t || 1)), f = b.ease ? easing(b.ease, x) : x, p = k[Math.max(0, i - 1)], q = k[Math.min(n - 1, i + 2)];
+  function see(o) { const v = look(o, C, t, ctx); if (v) return v; if (o.rot) { const [rx, ry] = o.rot.map(v => v * RAD); return add(o.pos, [-Math.sin(ry) * Math.cos(rx), -Math.sin(rx), Math.cos(ry) * Math.cos(rx)]); } return C; }
+  function done(o, pos, at, fov = o.fov) { return { pos, at, fov: fov || c.fov || 60 }; }
+  const mixv = (P, A, B, Q) => A.map((_, j) => c.curve === 'linear' ? A[j] + (B[j] - A[j]) * f : .5 * (2 * A[j] + (B[j] - P[j]) * f + (2 * P[j] - 5 * A[j] + 4 * B[j] - Q[j]) * f * f + (3 * A[j] - P[j] - 3 * B[j] + Q[j]) * f ** 3));
+  return done(a, mixv(p.pos, a.pos, b.pos, q.pos), mixv(see(p), see(a), see(b), see(q)), (a.fov || c.fov || 60) + ((b.fov || c.fov || 60) - (a.fov || c.fov || 60)) * f);
+}
+/** How far the picture may reach so that fog hides the rim of the set, over the whole film. rim: {x: [lo, hi], z: [lo, hi]} */
+export function sight(spec, ctx, rim, aspect) {
+  const D = spec.duration || 0; let far = 512; for (let i = 0, n = D ? 48 : 1; i < n; i++) { const c = spec.freeCamera || cameraAt(spec, D * i / Math.max(1, n - 1), ctx), z = norm(sub(c.at, c.pos)), x = norm(cross(z, [0, 1, 0])), y = cross(x, z), h = Math.tan((c.fov || 60) / 2 * RAD);
+    for (let a = -1; a <= 1; a += .25) for (const b of [-1, 0, .5]) { const d = z.map((v, j) => v + x[j] * a * h * aspect + y[j] * b * h), l = Math.hypot(d[0], d[2]); if (l < .2) continue; const u = [d[0] / l, d[2] / l], hit = (p, v, [lo, hi]) => v > 1e-6 ? (hi - p) / v : v < -1e-6 ? (lo - p) / v : 1e9; far = Math.min(far, Math.max(0, Math.min(hit(c.pos[0], u[0], rim.x), hit(c.pos[2], u[1], rim.z)))); } } return far;
+}

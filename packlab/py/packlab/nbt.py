@@ -119,7 +119,7 @@ def loads(data):
 STORAGE_VERSION = 10
 
 
-def write_level_dat(path, name, experiments, flat=True):
+def write_level_dat(path, name, experiments, flat=True, seed=1):
     """Write a sparse Bedrock level.dat; the server fills in missing tags."""
     flags = {e: Byte(1) for e in experiments}
     if experiments:
@@ -130,7 +130,7 @@ def write_level_dat(path, name, experiments, flat=True):
         "StorageVersion": Int(STORAGE_VERSION),
         "Generator": Int(2 if flat else 1),
         "GameType": Int(1),
-        "RandomSeed": Long(1),
+        "RandomSeed": Long(seed),
         "SpawnX": Int(0), "SpawnY": Int(32767), "SpawnZ": Int(0),
         "LastPlayed": Long(int(time.time())),
         "commandsEnabled": Byte(1),

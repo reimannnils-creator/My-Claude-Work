@@ -13,7 +13,8 @@ const ARMOR = ['leather', 'chainmail', 'iron', 'diamond', 'golden', 'elytra', 't
 function method(mat, set) {
   if (set?.has('Blending')) return 'blend'; if (set?.has('ALPHA_TEST')) return 'alpha_test'; const m = (mat || '').toLowerCase();
   if (/emissive_alpha/.test(m)) return 'emissive_alpha'; if (/emissive/.test(m)) return 'emissive'; if (/blend|ghost|translucent/.test(m)) return 'blend';
-  if (/alphatest|change_color|nocull|multitexture/.test(m)) return 'alpha_test'; return /^(entity|entity_static|opaque.*)$/.test(m) ? 'opaque' : 'alpha_test';
+  if (/change_color|^(sheep|wolf)$/.test(m)) return 'mask_color'; if (/alphatest|nocull|multitexture/.test(m)) return 'alpha_test'; if (/^(allay|vex|slime_outer|sulfur_cube_outer|breeze_wind|.*_beam.*|.*_layer|.*_invisible)$/.test(m)) return 'blend';
+  return /^(entity|entity_static|opaque.*)$/.test(m) ? 'opaque' : 'emissive_alpha'; // the game's own mob materials: only alpha 0 is a hole, low alpha glows (eyes of spiders and endermen)
 }
 const triple = v => Array.isArray(v) ? (v.length === 1 ? [v[0], v[0], v[0]] : v) : [v, v, v];
 
@@ -39,9 +40,9 @@ export class Entity {
       armor_texture_slot: kindOf, armor_damage_slot: i => opt.armor?.[i]?.damage || 0, has_armor_slot: i => +!!armor(i), get_default_bone_pivot: (b, i) => Object.values(e.geos)[0]?.bones.find(x => x.key === String(b).toLowerCase())?.pivot?.[i] * (i ? 1 : -1) || 0, is_local_player: +me, is_spectator: 0, has_any_family: () => 0, ...state, ...(fp ? { camera_rotation: i => opt.view?.[i ? 1 : 0] ?? 0 } : {}), ...(opt.query || {}) };
     e.env = makeEnv(q, opt.seed || 1); Object.assign(e.env.variable, { attack_time: opt.state === 'attack' ? 0 : 0, is_first_person: +fp, player_arm_height: 1, short_arm_offset_right: 0, short_arm_offset_left: 0, gliding_speed_value: 1, swim_amount: +(opt.state === 'swim') });
     e.anims = {}; for (const [k, v] of Object.entries(d.animations || {})) e.anims[k.toLowerCase()] = v;
-    for (const c of Array.isArray(d.animation_controllers) ? d.animation_controllers : []) for (const [k, v] of Object.entries(typeof c === 'string' ? { [c]: c } : c)) { e.anims[k.toLowerCase()] = v; if (!sc.animate) (e.autoCtl ||= []).push(k); }
+    for (const c of Array.isArray(d.animation_controllers) ? d.animation_controllers : []) for (const [k, v] of Object.entries(typeof c === 'string' ? { [c]: c } : c)) { e.anims[k.toLowerCase()] ??= v; (e.ctls ||= []).push(v); if (!sc.animate) (e.autoCtl ||= []).push(v); } // an animation may have the same short name
     e.animate = opt.animation ? [].concat(opt.animation) : sc.animate || e.autoCtl || [];
-    for (const v of Object.values(e.anims)) await e.load(v);
+    for (const v of [...Object.values(e.anims), ...(e.ctls || [])]) await e.load(v);
     if (opt.animation) for (const a of e.animate) if (!e.anims[a.toLowerCase()] && !await e.load(a)) stack.warn(`${id}: Animation "${a}" gibt es nicht`);
     e.geos = {}; for (const [k, v] of Object.entries(d.geometry || {})) { const g = await blocks.geometry(v); if (g) e.geos['geometry.' + k.toLowerCase()] = { g, bones: buildBones(g, m => stack.warn(`${v}: ${m}`)) }; else stack.absent('Geometrie', v, id); }
     e.tex = {}; for (const [k, v] of Object.entries(d.textures || {})) { e.tex['texture.' + k.toLowerCase()] = v; if (!await stack.rgba(v)) stack.warn(`Textur fehlt: ${v} (Entity "${id}")`); }
@@ -65,7 +66,7 @@ export class Entity {
   /** Advances in fixed steps so the result only depends on the target time. */
   advance(to, step = 1 / 30) { if (to < this.t) return; do { const dt = Math.min(step, to - this.t); this.t += dt; this.tick(dt); } while (this.t < to - 1e-6); }
   tick(dt) {
-    const q = this.env.query, t = this.t; q.life_time = t; q.anim_time = t; q.delta_time = dt; q.time_stamp = t * 20; q.modified_distance_moved = t * (q.ground_speed || 0); q.walk_distance = q.modified_distance_moved; q.frame_alpha = 0;
+    const q = this.env.query, t = this.t; q.life_time = t; q.anim_time = t; q.delta_time = dt; q.time_stamp = t * 20; q.modified_distance_moved = t * (q.ground_speed || 0); q.walk_distance = q.modified_distance_moved; q.frame_alpha = 0; this.opt.drive?.(q, t, dt, this.env.variable);
     if (this.opt.state === 'attack') this.env.variable.attack_time = (t * 2.5) % 1;
     this.env.temp = {}; script(this.d.scripts?.pre_animation, this.env);
     this.pose = {}; this.play(this.animate, 1, 'root', dt);
@@ -86,7 +87,7 @@ export class Entity {
     const st = S[c.s]; if (!st) return; c.t += dt; this.fin = c.fin;
     for (const tr of st.transitions || []) { const [to, cond] = Object.entries(tr)[0]; if (evaluate(cond, env) && S[to]) {
       for (const x of st.on_exit || []) if (!/^[/@]/.test(x)) evaluate(x, env);
-      c.from = c.s; c.blend = typeof st.blend_transition === 'number' ? st.blend_transition : 0; c.s = to; c.t = 0; c.n = (c.n || 0) + 1; for (const x of S[to].on_entry || []) if (!/^[/@]/.test(x)) evaluate(x, env); break; } }
+      c.from = c.s; c.blend = typeof st.blend_transition === 'number' ? st.blend_transition : 0; c.s = to; c.t = 0; c.n = (c.n || 0) + 1; if (this.opt.cue) { for (const e of S[to].sound_effects || []) this.opt.cue('sound', e, this.t); for (const e of S[to].particle_effects || []) this.opt.cue('particle', e, this.t); } for (const x of S[to].on_entry || []) if (!/^[/@]/.test(x)) evaluate(x, env); break; } }
     const cur = S[c.s]; for (const [v, d] of Object.entries(cur.variables || {})) { let x = +evaluate(d.input ?? 0, env); if (d.remap_curve) { const k = Object.entries(d.remap_curve).map(([a, b]) => [+a, b]).sort((a, b) => a[0] - b[0]); x = lerpKeys(k, x); } env.variable[v.toLowerCase()] = x; }
     const f = c.from && c.t < c.blend ? c.t / c.blend : 1;
     if (f < 1) this.play(S[c.from].animations || [], w * (1 - f), `${path}#${c.from}${c.n - 1}`, dt);
@@ -95,6 +96,7 @@ export class Entity {
   sample(m, w, key, dt) {
     const a = m.a, env = this.env, c = this.clock[key] ||= { t: 0, n: false }; if (a.anim_time_update !== undefined) { env.query.anim_time = c.t; c.t = +evaluate(a.anim_time_update, env); } else if (c.n) c.t += dt; c.n = true;
     let t = c.t, done = m.len > 0 && t >= m.len; if (m.len > 0) { if (a.loop === true) t %= m.len; else if (t > m.len) { if (a.loop === 'hold_on_last_frame') t = m.len; else return true; } }
+    if (this.opt.cue && w > .01) { const was = c.p ?? -1; c.p = t; for (const [kind, l] of [['sound', a.sound_effects], ['particle', a.particle_effects]]) for (const [k, v] of Object.entries(l || {})) { const x = +k; if (was <= t ? x > was && x <= t : x > was || x <= t) for (const e of [].concat(v)) this.opt.cue(kind, e, this.t); } }
     const old = env.query.anim_time; env.query.anim_time = t; if (a.blend_weight !== undefined) w *= +evaluate(a.blend_weight, env);
     for (const [b, ch] of m.bones) {
       let p = this.pose[b]; if (!p || a.override_previous_animation) p = this.pose[b] = { rot: [0, 0, 0], pos: [0, 0, 0], scale: [1, 1, 1] };

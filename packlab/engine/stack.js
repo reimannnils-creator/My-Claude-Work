@@ -21,10 +21,10 @@ export class Stack {
     this.flip = {}; for (const [, j] of flip) for (const f of Array.isArray(j) ? j : []) this.flip[f.atlas_tile] = f;
     return this;
   }
-  own(key) { const l = key === 'block' || key === 'item' || key === 'structure' || key === 'bp_entity' ? 'bp' : 'rp'; return Object.entries(this.cat[key] || {}).filter(([, [n]]) => !this.index.layers[l][n].vanilla).map(([id]) => id); }
+  own(key) { const l = key === 'block' || key === 'item' || key === 'structure' || key === 'bp_entity' || key === 'biome' ? 'bp' : 'rp'; return Object.entries(this.cat[key] || {}).filter(([, [n]]) => !this.index.layers[l][n].vanilla).map(([id]) => id); }
   async doc(key, id) {
     const e = this.cat[key]?.[id]; if (!e) return null;
-    const kind = ['block', 'item', 'bp_entity', 'structure'].includes(key) ? 'bp' : 'rp', u = `${this.base}/file/${kind}/${e[0]}/${e[1].split('/').map(encodeURIComponent).join('/')}`;
+    const kind = ['block', 'item', 'bp_entity', 'structure', 'biome'].includes(key) ? 'bp' : 'rp', u = `${this.base}/file/${kind}/${e[0]}/${e[1].split('/').map(encodeURIComponent).join('/')}`;
     if (!this.json.has(u)) this.json.set(u, fetch(u).then(async r => key === 'structure' ? new Uint8Array(await r.arrayBuffer()) : parseJSON(await r.text())));
     return this.json.get(u);
   }

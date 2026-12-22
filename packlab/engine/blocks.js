@@ -6,6 +6,7 @@ import { hex } from './stack.js';
 import { box, cross, near, oriented, shape } from './shapes.js';
 
 const ALIAS = { grass_block: 'grass', sea_lantern: 'seaLantern', iron_chain: 'chain', trip_wire: 'tripWire', piston_arm_collision: 'pistonArmCollision', sticky_piston_arm_collision: 'stickyPistonArmCollision', bubble_column: 'water', underwater_torch: 'torch', underwater_tnt: 'tnt' }; // ids that blocks.json still lists under their old name
+const dyeOf = n => /^(short_grass|tall_grass|large_fern|fern|bush)$/.test(n) ? 'grass' : /^((dark_)?oak|jungle|acacia|mangrove)_leaves$|^vine$/.test(n) ? 'foliage' : n === 'birch_leaves' ? 'birch' : n === 'spruce_leaves' ? 'evergreen' : ''; // colour map of a grey plant
 const LIGHT = { glowstone: 15, sea_lantern: 15, lava: 15, flowing_lava: 15, beacon: 15, conduit: 15, lit_redstone_lamp: 15, shroomlight: 15, lit_pumpkin: 15, respawn_anchor: 0, magma: 3, crying_obsidian: 10, lit_furnace: 13, lit_blast_furnace: 13, lit_smoker: 13, ender_chest: 7, enchanting_table: 7, glow_lichen: 7, sculk_catalyst: 6, end_rod: 14, end_portal: 15, torch: 14, copper_torch: 14, soul_torch: 10, redstone_torch: 7, lantern: 15, soul_lantern: 10, brown_mushroom: 1, firefly_bush: 2, cave_vines_body_with_berries: 14, cave_vines_head_with_berries: 14, sculk_sensor: 1 };
 export class Blocks {
   constructor(stack) { this.s = stack; this.memo = new Map(); this.geo = new Map(); }
@@ -35,11 +36,12 @@ export class Blocks {
     const pick = f => typeof t === 'string' ? t : t?.[f] ?? (['north', 'south', 'east', 'west'].includes(f) ? t?.side : null) ?? t?.side ?? t?.up;
     const extra = [], mats = {}, glow = /^(lit|powered)_/.test(name) || states.lit === true || states.lit === 1;
     for (const f of new Set(quads.map(q => q.mat))) {
-      if (f[0] === '%') { const [path, c, how] = f.slice(1).split('|'); mats[f] = await this.material({ path, tint: c }, how || 'alpha_test', id, path); continue; }
+      if (f[0] === '%') { const [path, c, how] = f.slice(1).split('|'); mats[f] = await this.material({ path, tint: c }, how || 'alpha_test', id, path); mats[f].actor = true; continue; }
       const [n, v] = f.split('#'), short = n[0] === '@' ? n.slice(1) : pick(n); let i = +(v || 0);
       if (form?.door) { const all = [this.s.terrain[short]?.textures].flat(), k = all.findIndex(x => String(x?.path || x).includes(`door_${name === 'wooden_door' ? 'wood' : name.replace('_door', '')}_`)); if (k > 0) i = k; } else if (/copper_bulb$/.test(name)) i = (glow ? 1 : 0) + (states.powered_bit ? 2 : 0);
       const m = mats[f] = await this.material(this.s.terrainTexture(short, i), blend ? 'blend' : seeThrough || !full ? 'alpha_test' : 'opaque', id, short);
-      if (/^(grass_block|short_grass|tall_grass|large_fern|fern|bush|.*(oak|jungle|acacia|mangrove)_leaves|vine)$/.test(name) && !/pale_oak/.test(name) && !(name === 'grass_block' && f === 'down')) m.tint = await this.biomeTint(/leaves|vine/.test(name) ? 'foliage' : 'grass'); if (/water$/.test(name) || (form?.tintWater && f === 'east')) m.tint = hex('#44AFF5'); if (/^bubble_column$/.test(name)) m.tint = hex('#44AFF5'); if (form?.tint) m.tint = form.tint; if (form?.dye) m.tint = await this.biomeTint(form.dye);
+      const dye = form?.dye || (name === 'grass_block' ? f !== 'down' && 'grass' : dyeOf(name)); if (dye) { m.dye = dye; m.tint = await this.biomeTint(dye); }
+      if (/water$|^bubble_column$/.test(name) || (form?.tintWater && f === 'east')) { m.dye = 'water'; m.tint = hex('#44AFF5'); } if (form?.tint) m.tint = form.tint;
     }
     const plant = name === 'flower_pot' && nbt?.PlantBlock?.name, small = plant && /cactus$/.test(plant) ? .25 : .75;
     if (plant && !/air$/.test(plant)) for (const q of (await this.resolve(plant, nbt.PlantBlock.states || {})).quads) extra.push({ ...q, face: 'mesh', p: q.p.map(([x, y, z]) => [.5 + (x - .5) * small, .25 + y * .75, .5 + (z - .5) * small]) });
@@ -78,7 +80,7 @@ export class Blocks {
     for (const f of new Set(quads.map(q => q.mat))) {
       const m = inst(f); if (!m) { this.s.warn(`Block "${id}": Fläche "${f}" hat keine Material-Instanz`); mats[f] = await this.material(null, 'opaque', id, f); continue; }
       const r = await this.material(this.s.terrainTexture(m.texture), METHOD[m.render_method || 'opaque'] || 'opaque', id, m.texture);
-      r.dim = m.face_dimming !== false; r.ao = m.ambient_occlusion !== false && m.ambient_occlusion !== 0; if (m.tint_method && m.tint_method !== 'none') r.tint = await this.biomeTint(/foliage/.test(m.tint_method) ? 'foliage' : 'grass'); mats[f] = r;
+      r.dim = m.face_dimming !== false; r.ao = m.ambient_occlusion !== false && m.ambient_occlusion !== 0; if (m.tint_method && m.tint_method !== 'none') { r.dye = { birch_foliage: 'birch', evergreen_foliage: 'evergreen', default_foliage: 'foliage', dry_foliage: 'dry_foliage', water: 'water' }[m.tint_method] || (/foliage/.test(m.tint_method) ? 'foliage' : 'grass'); r.tint = r.dye === 'water' ? hex('#44AFF5') : await this.biomeTint(r.dye); } mats[f] = r;
     }
     const le = c['minecraft:light_emission'];
     return { quads: quads.map(q => ({ ...q, mat: mats[q.mat] })), full, opaque: full && Object.values(mats).every(m => m.method === 'opaque'), light: typeof le === 'number' ? le : le?.emission || 0, ao: true };

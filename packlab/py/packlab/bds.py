@@ -146,7 +146,7 @@ def _load_json(path):
     return json.loads(text)
 
 
-def _build_instance(server, root, bp_dirs, rp_dirs, experiments):
+def _build_instance(server, root, bp_dirs, rp_dirs, experiments, seed=None):
     """Lay out a fresh server directory; big read-only content is symlinked."""
     linked = {"behavior_packs", "resource_packs", "definitions"}
     skipped = {"worlds", "development_behavior_packs", "development_resource_packs",
@@ -182,9 +182,10 @@ def _build_instance(server, root, bp_dirs, rp_dirs, experiments):
             except (OSError, ValueError, KeyError, TypeError) as error:
                 raise ValueError(f"Ungültige manifest.json in {source}: {error}") from error
         (world / f"world_{kind}_packs.json").write_text(json.dumps(refs, indent=2))
-    nbt.write_level_dat(world / "level.dat", LEVEL, list(experiments))
+    nbt.write_level_dat(world / "level.dat", LEVEL, list(experiments), flat=seed is None,
+                        seed=1 if seed is None else seed)
     (world / "levelname.txt").write_text(LEVEL)
-    _write_properties(root / "server.properties")
+    _write_properties(root / "server.properties", flat=seed is None)
 
 
 def _free_port(family):
@@ -193,7 +194,7 @@ def _free_port(family):
         return s.getsockname()[1]
 
 
-def _write_properties(path):
+def _write_properties(path, flat=True):
     props = {}
     if path.is_file():
         for line in path.read_text(errors="replace").splitlines():
@@ -206,7 +207,7 @@ def _write_properties(path):
     except OSError:
         port6 = port + 1
     props.update({
-        "server-name": "PackLab", "level-name": LEVEL, "level-type": "FLAT",
+        "server-name": "PackLab", "level-name": LEVEL, "level-type": "FLAT" if flat else "DEFAULT",
         "gamemode": "creative", "online-mode": "false", "allow-cheats": "true",
         "allow-list": "false", "max-players": "1", "view-distance": "5", "tick-distance": "4",
         "server-port": str(port), "server-portv6": str(port6),
@@ -240,8 +241,9 @@ def _merge(stdout_text, log_text):
 
 
 def run(bp_dirs, rp_dirs, commands=(), seconds=20, experiments=("gametest",), log_cb=None,
-        server_dir=None, startup_timeout=120, stop_timeout=20, command_delay=0.5, until=None):
-    """until: stop early as soon as this text appears in the output (at the latest after `seconds`)."""
+        server_dir=None, startup_timeout=120, stop_timeout=20, command_delay=0.5, until=None, seed=None, reply=None):
+    """until: stop early as soon as this text (or one of several) appears in the output (at the latest after `seconds`).
+    seed: real terrain instead of the flat test world. reply: line -> console command or None."""
     server = Path(server_dir) if server_dir else installed_dir()
     if server is None or not (server / BINARY).is_file():
         raise FileNotFoundError("Kein Bedrock-Server installiert. Bitte zuerst: "
@@ -256,7 +258,7 @@ def run(bp_dirs, rp_dirs, commands=(), seconds=20, experiments=("gametest",), lo
 
     with tempfile.TemporaryDirectory(prefix="packlab-bds-") as tmp:
         root = Path(tmp)
-        _build_instance(server, root, bp_dirs, rp_dirs, experiments)
+        _build_instance(server, root, bp_dirs, rp_dirs, experiments, seed)
         # Add-ons are untrusted: no inherited environment (secrets, proxies).
         env = {"PATH": "/usr/bin:/bin", "HOME": str(root), "TMPDIR": str(root),
                "LANG": "C.UTF-8", "LD_LIBRARY_PATH": str(root)}
@@ -281,10 +283,12 @@ def run(bp_dirs, rp_dirs, commands=(), seconds=20, experiments=("gametest",), lo
                             pass
                 elif len(lines) == _MAX_LINES:
                     lines.append("PackLab: Ausgabe zu lang, der Rest wurde verworfen.")
+                if reply and (answer := reply(line)):
+                    send(answer)
                 if "Server started." in line:
                     started.set()
                     wake.set()
-                if until and until in line:
+                if until and any(u in line for u in ([until] if isinstance(until, str) else until)):
                     finished.set()
             finished.set()
             wake.set()

@@ -71,6 +71,11 @@ class Session:
         shutil.rmtree(self.out, ignore_errors=True)
 
 
+class Httpd(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 512  # a render opens many connections at once; a short queue drops them and costs seconds
+
+
 class App:
     """Shared by the CLI (temporary server for rendering) and the web surface."""
 
@@ -81,8 +86,7 @@ class App:
         class H(Handler):
             pass
         H.app = app
-        self.httpd = ThreadingHTTPServer(("127.0.0.1", port), H)
-        self.httpd.daemon_threads = True
+        self.httpd = Httpd(("127.0.0.1", port), H)
         self.port = self.httpd.server_address[1]
         self.url = f"http://127.0.0.1:{self.port}"
 
@@ -105,6 +109,8 @@ class App:
 class Handler(BaseHTTPRequestHandler):
     app = None
     protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True  # small answers would wait 40 ms each otherwise
+    wbufsize = -1
 
     def log_message(self, *a):
         pass
