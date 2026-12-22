@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_MODEL = os.path.join(os.path.dirname(HERE), "modell")
 
 
-TEXTUR = 0.15    # feine Körnung in den Höhen (vom Nutzer als am realistischsten gewählt)
+TEXTUR = 0.25    # feine Körnung in den Höhen (vom Nutzer als am realistischsten gewählt)
 BRILLANZ = "auto"  # Höhenanhebung: "auto" gleicht die Neigung an Studioaufnahmen an, oder Zahl (log-Mel-Einheiten)
 
 # Gemischte Stimmen: Punkt zwischen vorhandenen Stimmvektoren. "max" = männliche Erzählstimme für Videos.
