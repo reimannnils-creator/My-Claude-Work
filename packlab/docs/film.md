@@ -54,7 +54,7 @@ Das Add-on ist bei `world` und `record` im Server geladen: Eigene Mobs, Blöcke,
 
 `"shader": {"pack": "name.zip", "profile": "ULTRA", "options": {"SHADOW_QUALITY": 3}}`. Complementary Reimagined kennt `POTATO`, `VERYLOW`, `LOW`, `MEDIUM`, `HIGH`, `VERYHIGH`, `ULTRA`, `COMPLEMENTARY`. Laden: `packlab setup --shader`.
 
-Complementary Reimagined ist von EminGT. Seine Lizenz erlaubt das Benutzen und Zeigen, nicht das Weitergeben. Der Shader bleibt deshalb im Cache. In Videos bitte nennen.
+Complementary Reimagined stammt von Complementary Development. Die Lizenz erlaubt das Benutzen und Zeigen, nicht das Weitergeben. Der Shader bleibt deshalb im Cache. In Videos bitte nennen.
 
 ## Kamera
 
