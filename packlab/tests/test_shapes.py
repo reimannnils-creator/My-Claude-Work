@@ -30,7 +30,7 @@ def jobs():
     every("cake", bite_counter=range(7))
     every("cocoa", direction=range(4), age=range(3))
     # not listed: blocks whose thin extras (saw blade, plants, flames) are missing from the engine's outline
-    for n in ("oak_shelf", "anvil", "chest", "lectern"):
+    for n in ("oak_shelf", "anvil", "chest", "lectern", "dried_ghast"):
         every(n, **card)
     every("torch", torch_facing_direction=("west", "east", "north", "south", "top"))
     for n in ("wall_sign", "hopper"):
@@ -44,7 +44,7 @@ def jobs():
     every("iron_chain", pillar_axis="xyz")
     every("tripwire_hook", direction=range(4))
     every("candle", candles=range(4))
-    for n in "stone_pressure_plate composter daylight_detector sniffer_egg heavy_core white_carpet farmland grass_path cactus flower_pot waterlily cauldron dragon_egg scaffolding azalea".split():
+    for n in "stone_pressure_plate composter daylight_detector sniffer_egg heavy_core white_carpet farmland grass_path cactus flower_pot waterlily cauldron dragon_egg scaffolding azalea glass_pane iron_bars".split():
         every(n)
     for c, o, h in itertools.product(CARDS, BOOL, BOOL):  # a door needs both halves
         q = {CARD: c, "open_bit": o, "door_hinge_bit": h}

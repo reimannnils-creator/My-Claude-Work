@@ -149,6 +149,10 @@ class Unpacking(unittest.TestCase):
         (TMP / "p.png").write_bytes(d[:33] + b"\0\0\0\4iCCPabcd\0\0\0\0" + d[33:])
         self.assertEqual(packs.texture_rgba(TMP / "p.png"), packs.texture_rgba(src))
 
+    def test_shape_rules(self):
+        r = subprocess.run(["node", str(ROOT / "tests/shapes_unit.mjs")], text=True, capture_output=True)
+        self.assertEqual((r.stdout, r.stderr), ("", ""))
+
     def test_tga_matches_reference(self):
         im = Image.open(DEMO / RP / "textures/entity/schlurf.png")
         for comp in (None, "tga_rle"):

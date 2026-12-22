@@ -1,7 +1,8 @@
 // Scene description (JSON) -> meshes; camera paths; one deterministic frame per time value.
 import { Stack } from './stack.js';
 import { Blocks } from './blocks.js';
-import { settle, shape } from './shapes.js';
+import { settle, shape, sway } from './shapes.js';
+import { tableBook } from './models.js';
 import { Entity, lerpKeys } from './entity.js';
 import { easing } from './molang.js';
 import { readStructure } from './structure.js';
@@ -32,29 +33,30 @@ export class Scene {
   async open(base) { this.stack = await new Stack(base).init(); this.blocks = new Blocks(this.stack); this.r.textures.clear(); this.r.mats?.clear(); return this; }
   async build(spec) {
     for (const m of [...(this.static || []), ...(this.dynamic || [])]) this.r.free(m); this.spec = spec; this.static = []; this.dynamic = []; this.ents = []; const w = this.world = new World(), put = [], S = this.stack;
-    const cells = new Map(), block = (id, st, p) => { const name = id.replace('minecraft:', ''); if (/^(air|structure_void)$/.test(name)) return; cells.set(w.k(...p) + (cells.has(w.k(...p)) ? '+' : ''), { id, name, st: st || {}, p, full: name.includes(':') ? S.own('block').includes(id) : !shape(name, st || {}) }); };
+    const cells = new Map(), block = (id, st, p, nbt) => { const name = id.replace('minecraft:', ''); if (/^(air|structure_void)$/.test(name)) return; cells.set(w.k(...p) + (cells.has(w.k(...p)) ? '+' : ''), { id, name, st: st || {}, p, nbt, full: name.includes(':') ? S.own('block').includes(id) : !shape(name, st || {}) || /shulker_box$/.test(name) }); };
     for (const o of spec.objects || []) {
       const p = o.pos || [0, 0, 0];
-      if (o.block) for (let x = 0; x < (o.repeat?.[0] || 1); x++) for (let y = 0; y < (o.repeat?.[1] || 1); y++) for (let z = 0; z < (o.repeat?.[2] || 1); z++) block(o.block, o.states, [p[0] + x, p[1] + y, p[2] + z]);
+      if (o.block) for (let x = 0; x < (o.repeat?.[0] || 1); x++) for (let y = 0; y < (o.repeat?.[1] || 1); y++) for (let z = 0; z < (o.repeat?.[2] || 1); z++) block(o.block, o.states, [p[0] + x, p[1] + y, p[2] + z], o.nbt || o.open !== undefined ? { ...o.nbt, open: +(o.open ?? 0) } : undefined);
       if (o.structure) { const raw = await S.doc('structure', o.structure); if (!raw) { S.warn(`Struktur "${o.structure}" fehlt`); continue; } const t = readStructure(raw);
-        for (let l = 0; l < t.layers.length; l++) for (let x = 0; x < t.size[0]; x++) for (let y = 0; y < t.size[1]; y++) for (let z = 0; z < t.size[2]; z++) { const i = t.at(x, y, z, l); if (i >= 0 && t.palette[i]) block(t.palette[i].id, t.palette[i].states, [p[0] + x, p[1] + y, p[2] + z]); }
-        for (const e of t.entities) if (S.cat.entity[e.id]) await this.addEntity({ entity: e.id, pos: add(e.pos, p), yaw: e.yaw }); }
+        for (let l = 0; l < t.layers.length; l++) for (let x = 0; x < t.size[0]; x++) for (let y = 0; y < t.size[1]; y++) for (let z = 0; z < t.size[2]; z++) { const i = t.at(x, y, z, l); if (i >= 0 && t.palette[i]) block(t.palette[i].id, t.palette[i].states, [p[0] + x, p[1] + y, p[2] + z], l ? undefined : t.nbt(x, y, z)); }
+        for (const e of t.entities) if (S.cat.entity[e.id]) await this.addEntity({ entity: e.id, pos: add(e.pos, p), yaw: e.yaw, query: e.query }); }
       if (o.entity) await this.addEntity(o); if (o.item) await this.addItem(o);
     }
     // the engine works out corners, connections and door halves from the neighbours; "states" of a single block stay as given
-    for (const { id, name, st, p } of cells.values()) { const at = (x, y, z) => cells.get(w.k(p[0] + x, p[1] + y, p[2] + z)), alone = !Object.values(N6).some(d => at(...d)), r = await this.blocks.resolve(id, alone ? st : settle(name, st, at)); if (r.quads.length || r.light) w.set(...p, r); if (r.quads.length) put.push([p, r]); }
+    for (const { id, name, st, p, nbt } of cells.values()) { const at = (x, y, z) => cells.get(w.k(p[0] + x, p[1] + y, p[2] + z)), alone = !Object.values(N6).some(d => at(...d)), r = await this.blocks.resolve(id, alone ? st : settle(name, st, at), nbt); if (r.book) this.ents.push({ book: nbt?.open ?? 1, o: { pos: p }, lo: p, hi: add(p, [1, 1, 1]) }); if (r.quads.length || r.light) w.set(...p, r); const o = !alone && r.quads.length && sway(name, ...p); if (r.quads.length) put.push([p, o ? { ...r, quads: r.quads.map(q => ({ ...q, p: q.p.map(v => add(v, o)) })) } : r]); }
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], grow = q => q.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); });
     for (const [p] of put) { grow(p); grow(p.map(v => v + 1)); } const L = this.lights = put.length ? w.light(lo.map(Math.floor), hi.map(Math.ceil)) : { b: () => 0, s: () => 15 }, groups = new Map();
     for (const [p, r] of put) for (const q of r.quads) {
       const n = N6[q.face]; let shade = q.mat.dim ? SHADE(q.n) : 1, sh = [shade, shade, shade, shade], c = n ? add(p, n) : p, outer = n && q.p.every(v => { const i = n.findIndex(Boolean); return Math.abs(v[i] - (n[i] > 0 ? 1 : 0)) < 1e-4; });
-      if (outer) { if (w.opaque(...c)) continue; const same = w.m.get(w.k(...c)); if (q.mat.method === 'blend' && same?.some(x => x.quads[0]?.mat.tex === q.mat.tex)) continue; } else c = p;
+      if (outer) { if (w.opaque(...c)) continue; const same = w.m.get(w.k(...c)); if ((q.mat.method === 'blend' || r.join) && same?.some(x => x.quads.some(y => y.mat.tex === q.mat.tex))) continue; } else c = p;
       let li = q.p.map(() => [Math.max(L.b(...c), r.light) / 15, L.s(...c) / 15]);
       if (outer && q.mat.ao && r.ao && !r.light) { const i = n.findIndex(Boolean), [j, k] = [0, 1, 2].filter(v => v !== i); sh = q.p.map((v, z) => { const e = [0, 0, 0], f = [0, 0, 0]; e[j] = v[j] > .5 ? 1 : -1; f[k] = v[k] > .5 ? 1 : -1; const a = w.opaque(...add(c, e)), b = w.opaque(...add(c, f)), d = a && b || w.opaque(...add(add(c, e), f)); const cells = [c, add(c, e), add(c, f), add(add(c, e), f)].filter((x, y) => !y || !w.opaque(...x)); li[z] = [Math.max(...cells.map(x => L.b(...x))) / 15, cells.reduce((s, x) => s + L.s(...x), 0) / cells.length / 15]; return shade * (1 - .2 * (a + b + d)); }); }
       const mat = await this.r.material(S, q.mat), key = mat.key + (q.two ? '2' : '') + (mat.method === 4 ? p : ''), g = groups.get(key) || groups.set(key, { mat, two: q.two, v: [], center: add(p, [.5, .5, .5]) }).get(key); push(g.v, { ...q, p: q.p.map(v => add(v, p)) }, q.mat.tint, li, sh);
     }
     for (const g of groups.values()) this.static.push(this.r.mesh(new Float32Array(g.v), g.mat, { two: g.two, center: g.center }));
-    await this.updateEntities(0); for (const e of this.ents) { grow(e.lo); grow(e.hi); }
-    if (lo[0] > hi[0]) { grow([0, 0, 0]); grow([1, 1, 1]); } this.lo = lo; this.hi = hi; this.center = mulS(add(lo, hi), .5); this.radius = Math.max(.6, len(sub(hi, lo)) / 2);
+    const frame = () => { this.lo = lo; this.hi = hi; this.center = mulS(add(lo, hi), .5); this.radius = Math.max(.6, len(sub(hi, lo)) / 2); }; if (lo[0] <= hi[0]) frame(); else { this.center = [0, .5, 0]; this.radius = 1; }
+    await this.updateEntities(0); for (const e of this.ents) if (e.book === undefined) { grow(e.lo); grow(e.hi); }
+    if (lo[0] > hi[0]) { grow([0, 0, 0]); grow([1, 1, 1]); } frame(); if (this.ents.some(e => e.book !== undefined)) await this.updateEntities(0);
     if (spec.ground !== false) { const y = lo[1] - .002, R = this.radius * 5 + 4, c = this.center, mat = { key: 'ground', method: 0, tex: this.r.upload(groundTex()), mersC: [0, 0, .95, 0], nk: 0 }, v = [], P = [[c[0] - R, y, c[2] - R], [c[0] + R, y, c[2] - R], [c[0] + R, y, c[2] + R], [c[0] - R, y, c[2] + R]].map(p => [Math.round(p[0]), y, Math.round(p[2])]); push(v, { p: P, n: [0, 1, 0], uv: P.map(p => [p[0], p[2]]) }, [1, 1, 1], P.map(() => [0, 1]), [1, 1, 1, 1]); this.static.push(this.r.mesh(new Float32Array(v), mat, { two: true, noShadow: true })); }
     if ((spec.mode || 'classic') === 'vv') this.env = await environment(S, spec.time ?? .1, spec.vv); this.t = 0; return this;
   }
@@ -68,7 +70,7 @@ export class Scene {
   }
   async updateEntities(t) {
     for (const m of this.dynamic) this.r.free(m); this.dynamic = [];
-    for (const x of this.ents) { let parts; if (x.e) { if (t < x.e.t - 1e-6) { x.e = await Entity.create(this.stack, this.blocks, x.o.entity, { ...x.o, time: this.spec.time ?? .1 }); } x.e.advance(Math.max(t, 1 / 30)); parts = x.e.parts(); } else parts = [{ quads: x.item, tex: x.path, method: 'alpha_test_ss' }];
+    for (const x of this.ents) { let parts; if (x.e) { if (t < x.e.t - 1e-6) { x.e = await Entity.create(this.stack, this.blocks, x.o.entity, { ...x.o, time: this.spec.time ?? .1 }); } x.e.advance(Math.max(t, 1 / 30)); parts = x.e.parts(); } else if (x.book !== undefined) { const c = (this.spec.freeCamera || this.camera(t)).pos, P = x.o.pos; parts = [{ quads: tableBook(Math.atan2(c[2] - P[2] - .5, c[0] - P[0] - .5) * 180 / Math.PI, x.book, t), tex: 'textures/entity/enchanting_table_book', method: 'alpha_test_ss' }]; } else parts = [{ quads: x.item, tex: x.path, method: 'alpha_test_ss' }];
       const a = (x.o.yaw || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), k = x.o.scale || 1, P = x.o.pos || [0, 0, 0], turn = v => [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c]; x.lo = [1e9, 1e9, 1e9]; x.hi = [-1e9, -1e9, -1e9]; const cell = P.map(Math.floor), l = this.lights ? [this.lights.b(...cell) / 15, this.lights.s(...cell) / 15] : [0, 1];
       for (const part of parts) { const v = []; for (const q of part.quads) { const p = q.p.map(w => add(mulS(turn(w), k), P)), n = turn(q.n); p.forEach(w => w.forEach((z, i) => { x.lo[i] = Math.min(x.lo[i], z); x.hi[i] = Math.max(x.hi[i], z); })); const sh = .62 + .38 * Math.max(0, n[1] * .75 + Math.abs(n[2]) * .35 + Math.abs(n[0]) * .12); push(v, { p, n, uv: q.uv }, part.color || [1, 1, 1], [l, l, l, l], [sh, sh, sh, sh]); }
         if (v.length) this.dynamic.push(this.r.mesh(new Float32Array(v), await this.r.material(this.stack, { tex: part.tex, method: part.method }), { overlay: part.overlay, uvAnim: part.uvAnim, center: P, two: part.method !== 'alpha_test_ss' })); } if (x.lo[0] > x.hi[0]) { x.lo = P; x.hi = add(P, [1, 1, 1]); } }
@@ -84,7 +86,7 @@ export class Scene {
       default: if (c.move) this.stack.warn(`Unbekannte Kamerafahrt "${c.move}"`); return { ...base, pos: c.pos || sph(c.yaw ?? 35, c.pitch ?? 25), at: c.at || C };
     }
   }
-  async frame(t = 0) { if (this.ents.some(x => x.e) && t !== this.t) await this.updateEntities(t); this.t = t; const s = this.spec, tod = s.time ?? .1, day = Math.max(.2, Math.min(1, Math.cos(tod * 2 * Math.PI) * 2 + .5)); this.r.render([...this.static, ...this.dynamic], s.freeCamera || this.camera(t), { mode: s.mode, env: this.env, t, ssaa: s.ssaa || 2, center: this.center, radius: this.radius, dayLight: day, background: s.background, exposure: s.exposure, flatBackground: s.flatBackground }); }
+  async frame(t = 0) { if (this.ents.some(x => x.e || x.book !== undefined) && t !== this.t) await this.updateEntities(t); this.t = t; const s = this.spec, tod = s.time ?? .1, day = Math.max(.2, Math.min(1, Math.cos(tod * 2 * Math.PI) * 2 + .5)); this.r.render([...this.static, ...this.dynamic], s.freeCamera || this.camera(t), { mode: s.mode, env: this.env, t, ssaa: s.ssaa || 2, center: this.center, radius: this.radius, dayLight: day, background: s.background, exposure: s.exposure, flatBackground: s.flatBackground }); }
 }
 function pathCamera(c, t, C) { // keyframes {t,pos,at|rot,fov,ease}; smooth curve through the points unless curve = "linear"
   const k = [...c.path].sort((a, b) => a.t - b.t), n = k.length; if (t >= k[n - 1].t || n < 2) return done(k[n - 1], k[n - 1].pos, look(k[n - 1])); let i = 0; while (i < n - 2 && t >= k[i + 1].t) i++;

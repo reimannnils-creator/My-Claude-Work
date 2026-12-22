@@ -18,7 +18,8 @@ export function readNBT(u8) {
 }
 export function readStructure(u8) {
   const n = readNBT(u8), [sx, sy, sz] = n.size, s = n.structure, pal = s.palette?.default || {};
-  return { size: [sx, sy, sz], palette: (pal.block_palette || []).map(b => ({ id: b.name, states: b.states || {} })), layers: s.block_indices || [[]],
-    entities: (s.entities || []).map(e => ({ id: e.identifier, pos: (e.Pos || [0, 0, 0]).map((v, i) => v - (n.structure_world_origin?.[i] || 0)), yaw: e.Rotation?.[0] || 0 })),
+  const extra = pal.block_position_data || {};
+  return { nbt: (x, y, z) => extra[x * sy * sz + y * sz + z]?.block_entity_data, size: [sx, sy, sz], palette: (pal.block_palette || []).map(b => ({ id: b.name, states: b.states || {} })), layers: s.block_indices || [[]],
+    entities: (s.entities || []).map(e => ({ id: e.identifier, pos: (e.Pos || [0, 0, 0]).map((v, i) => v - (n.structure_world_origin?.[i] || 0)), yaw: e.Rotation?.[0] || 0, query: { variant: e.Variant ?? 0, mark_variant: e.MarkVariant ?? 0, skin_id: e.SkinID ?? 0, is_baby: e.IsBaby ? 1 : 0, is_sitting: e.Sitting ? 1 : 0 } })),
     at(x, y, z, l = 0) { return x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz ? -1 : this.layers[l]?.[x * sy * sz + y * sz + z] ?? -1; } };
 }

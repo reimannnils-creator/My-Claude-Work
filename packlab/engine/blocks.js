@@ -5,7 +5,7 @@ import { mul, trans, rotZYX, scale, point, dir } from './mat.js';
 import { hex } from './stack.js';
 import { box, cross, near, oriented, shape } from './shapes.js';
 
-const ALIAS = { grass_block: 'grass', sea_lantern: 'seaLantern', iron_chain: 'chain', trip_wire: 'tripWire', underwater_torch: 'torch', underwater_tnt: 'tnt' }; // ids that blocks.json still lists under their old name
+const ALIAS = { grass_block: 'grass', sea_lantern: 'seaLantern', iron_chain: 'chain', trip_wire: 'tripWire', piston_arm_collision: 'pistonArmCollision', sticky_piston_arm_collision: 'stickyPistonArmCollision', bubble_column: 'water', underwater_torch: 'torch', underwater_tnt: 'tnt' }; // ids that blocks.json still lists under their old name
 const LIGHT = { glowstone: 15, sea_lantern: 15, lava: 15, flowing_lava: 15, beacon: 15, conduit: 15, lit_redstone_lamp: 15, shroomlight: 15, lit_pumpkin: 15, respawn_anchor: 0, magma: 3, crying_obsidian: 10, lit_furnace: 13, lit_blast_furnace: 13, lit_smoker: 13, ender_chest: 7, enchanting_table: 7, glow_lichen: 7, sculk_catalyst: 6, end_rod: 14, end_portal: 15, torch: 14, copper_torch: 14, soul_torch: 10, redstone_torch: 7, lantern: 15, soul_lantern: 10, brown_mushroom: 1, firefly_bush: 2, cave_vines_body_with_berries: 14, cave_vines_head_with_berries: 14, sculk_sensor: 1 };
 export class Blocks {
   constructor(stack) { this.s = stack; this.memo = new Map(); this.geo = new Map(); }
@@ -17,31 +17,35 @@ export class Blocks {
     })());
     return this.geo.get(id);
   }
-  resolve(id, states = {}) {
+  resolve(id, states = {}, nbt) {
     if (!id.includes(':')) id = 'minecraft:' + id;
-    const k = id + JSON.stringify(states); if (!this.memo.has(k)) this.memo.set(k, this._resolve(id, states)); return this.memo.get(k);
+    const k = id + JSON.stringify(states) + (nbt ? JSON.stringify(nbt) : ''); if (!this.memo.has(k)) this.memo.set(k, this._resolve(id, states, nbt)); return this.memo.get(k);
   }
-  async _resolve(id, states) {
-    const own = this.s.own('block').includes(id) && await this.s.doc('block', id);
-    if (own) return this.custom(id, own['minecraft:block'], states);
+  async _resolve(id, states, nbt) {
+    const own = await this.s.doc('block', id), named = this.s.own('block').includes(id);
+    if (own && (named || JSON.stringify(own).includes('"minecraft:geometry"'))) return this.custom(id, own['minecraft:block'], states);
     const name = id.replace('minecraft:', ''), hard = name.replace(/^hard_/, ''), bj = this.s.blocksJson[id] || this.s.blocksJson['minecraft:' + (ALIAS[name] || hard)];
     if (/^(air|structure_void|light_block.*|barrier)$/.test(name)) return { quads: [], opaque: false, light: +(name.match(/light_block_(\d+)/)?.[1] || 0) };
     if (!bj) { this.s.warn(`Block "${id}" ist unbekannt (nicht im Pack, nicht in Mojangs blocks.json)`); return this.missing(id); }
-    const form = shape(name, states), full = !form, t = bj.textures ?? bj.carried_textures; let quads = form ? form.q : box([0, 0, 0], [16, 16, 16]);
+    const form = shape(name, states, nbt), full = !form, t = bj.textures ?? bj.carried_textures; let quads = form?.geo ? await this.model(form) : form ? form.q : box([0, 0, 0], [16, 16, 16]);
     if (form?.approx) this.s.warn(`Block "${id}": Größe und Lage wie im Original, Textur nur angenähert`);
     if (full) { const o = oriented(name, states, t); if (o) { if (o.mats) quads = quads.map(q => ({ ...q, mat: o.mats[q.mat] ?? o.mats.all })); quads = o.turn(quads); } }
     if (full && (states.pillar_axis === 'x' || states.pillar_axis === 'z')) quads = pillar(quads, states.pillar_axis);
-    const seeThrough = /glass|leaves|ice$|slime|water|honey_block|spawner|web|^beacon$|grate$|^vault$|mangrove_roots/.test(name) && !/packed_ice|blue_ice/.test(name), blend = /stained_glass|tinted_glass|^ice$|slime|water|honey_block|^portal$/.test(name);
+    const seeThrough = /glass|leaves|ice$|slime|water|honey_block|spawner|web|^beacon$|grate$|^vault$|mangrove_roots/.test(name) && !/packed_ice|blue_ice/.test(name), blend = /stained_glass|tinted_glass|^ice$|slime|water|honey_block|^portal$|^bubble_column$/.test(name);
     const pick = f => typeof t === 'string' ? t : t?.[f] ?? (['north', 'south', 'east', 'west'].includes(f) ? t?.side : null) ?? t?.side ?? t?.up;
-    const mats = {}, glow = /^(lit|powered)_/.test(name) || states.lit === true || states.lit === 1;
+    const extra = [], mats = {}, glow = /^(lit|powered)_/.test(name) || states.lit === true || states.lit === 1;
     for (const f of new Set(quads.map(q => q.mat))) {
+      if (f[0] === '%') { const [path, c, how] = f.slice(1).split('|'); mats[f] = await this.material({ path, tint: c }, how || 'alpha_test', id, path); continue; }
       const [n, v] = f.split('#'), short = n[0] === '@' ? n.slice(1) : pick(n); let i = +(v || 0);
       if (form?.door) { const all = [this.s.terrain[short]?.textures].flat(), k = all.findIndex(x => String(x?.path || x).includes(`door_${name === 'wooden_door' ? 'wood' : name.replace('_door', '')}_`)); if (k > 0) i = k; } else if (/copper_bulb$/.test(name)) i = (glow ? 1 : 0) + (states.powered_bit ? 2 : 0);
       const m = mats[f] = await this.material(this.s.terrainTexture(short, i), blend ? 'blend' : seeThrough || !full ? 'alpha_test' : 'opaque', id, short);
-      if (/^(grass_block|short_grass|tall_grass|large_fern|fern|.*(oak|jungle|acacia|mangrove)_leaves|vine)$/.test(name) && !/pale_oak/.test(name) && !(name === 'grass_block' && f === 'down')) m.tint = await this.biomeTint(/leaves|vine/.test(name) ? 'foliage' : 'grass'); if (/water$/.test(name) || (form?.tintWater && f === 'east')) m.tint = hex('#44AFF5');
+      if (/^(grass_block|short_grass|tall_grass|large_fern|fern|bush|.*(oak|jungle|acacia|mangrove)_leaves|vine)$/.test(name) && !/pale_oak/.test(name) && !(name === 'grass_block' && f === 'down')) m.tint = await this.biomeTint(/leaves|vine/.test(name) ? 'foliage' : 'grass'); if (/water$/.test(name) || (form?.tintWater && f === 'east')) m.tint = hex('#44AFF5'); if (/^bubble_column$/.test(name)) m.tint = hex('#44AFF5'); if (form?.tint) m.tint = form.tint; if (form?.dye) m.tint = await this.biomeTint(form.dye);
     }
-    return { quads: quads.map(q => ({ ...q, mat: mats[q.mat] })), opaque: full && !seeThrough, full, light: form?.light ?? LIGHT[name] ?? (/froglight/.test(name) ? 15 : /copper_lantern$/.test(name) ? 15 : /copper_bulb$/.test(name) && glow ? (/oxidized/.test(name) ? 4 : /weathered/.test(name) ? 8 : /exposed/.test(name) ? 12 : 15) : 0), ao: true };
+    const plant = name === 'flower_pot' && nbt?.PlantBlock?.name, small = plant && /cactus$/.test(plant) ? .25 : .75;
+    if (plant && !/air$/.test(plant)) for (const q of (await this.resolve(plant, nbt.PlantBlock.states || {})).quads) extra.push({ ...q, face: 'mesh', p: q.p.map(([x, y, z]) => [.5 + (x - .5) * small, .25 + y * .75, .5 + (z - .5) * small]) });
+    return { quads: [...quads.map(q => ({ ...q, mat: mats[q.mat] })), ...extra], join: form?.join || /glass$/.test(name), book: form?.book, opaque: full && !seeThrough, full: full || !!form?.solid, light: form?.light ?? LIGHT[name] ?? (/froglight/.test(name) ? 15 : /copper_lantern$/.test(name) ? 15 : /copper_bulb$/.test(name) && glow ? (/oxidized/.test(name) ? 4 : /weathered/.test(name) ? 8 : /exposed/.test(name) ? 12 : 15) : 0), ao: true };
   }
+  async model({ geo, tex, turn }) { const g = await this.geometry(geo); if (!g) return []; const b = buildBones(g), m = boneMatrices(b), T = mul(trans(.5, 0, .5), mul(rotZYX(0, -turn, 0), scale(1 / 16, 1 / 16, 1 / 16))); return b.flatMap((k, i) => k.quads.map(q => ({ ...q, p: q.p.map(v => point(T, point(m[i], v))), n: dir(T, dir(m[i], q.n)), mat: '%' + tex, face: 'mesh' }))); }
   async biomeTint(map) { const t = await this.s.rgba(`textures/colormap/${map}`); if (!t) return [1, 1, 1]; const x = Math.floor(.2 * (t.w - 1)), y = Math.floor(.68 * (t.h - 1)), i = (y * t.w + x) * 4; return [0, 1, 2].map(k => t.data[i + k] / 255); }
   async material(tt, method, id, name) {
     if (!tt || !await this.s.rgba(tt.path)) { this.s.warn(tt ? `Textur fehlt: ${tt.path} (Block "${id}")` : `Textur-Kurzname "${name}" fehlt in terrain_texture.json (Block "${id}")`); return { tex: null, method: 'opaque', tint: [1, 1, 1], dim: true, ao: true }; }
