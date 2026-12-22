@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Startet PackLab. Beispiel: packlab/packlab test MeinAddon.mcaddon
+here="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
+PYTHONPATH="$here/py" exec python3 -m packlab.cli "$@"

@@ -1,0 +1,95 @@
+// Scene description (JSON) -> meshes; camera paths; one deterministic frame per time value.
+import { Stack } from './stack.js';
+import { Blocks } from './blocks.js';
+import { Entity, lerpKeys } from './entity.js';
+import { easing } from './molang.js';
+import { readStructure } from './structure.js';
+import { environment } from './vv.js';
+import { Renderer } from './gl.js';
+import { sub, add, mulS, len } from './mat.js';
+
+const SHADE = n => { const a = n.map(Math.abs); return a[1] >= a[0] && a[1] >= a[2] ? (n[1] > 0 ? 1 : .5) : a[2] >= a[0] ? .8 : .6; }; // classic face shades
+const N6 = { up: [0, 1, 0], down: [0, -1, 0], north: [0, 0, -1], south: [0, 0, 1], east: [1, 0, 0], west: [-1, 0, 0] };
+function push(out, q, color, light, shade) { // quad -> 2 triangles; aC.a carries shade * ambient occlusion
+  const v = q.p.map((p, i) => [...p, ...q.n, ...q.uv[i], color[0], color[1], color[2], shade[i], light[i][0], light[i][1]]); const o = shade[0] + shade[2] < shade[1] + shade[3] ? [3, 2, 1, 3, 1, 0] : [2, 1, 0, 3, 2, 0]; for (const i of o) out.push(...v[i]);
+}
+export class World { // blocks on an integer grid, with light flood fill
+  constructor() { this.m = new Map(); }
+  k(x, y, z) { return `${x},${y},${z}`; } set(x, y, z, r) { const k = this.k(x, y, z); (this.m.get(k) || this.m.set(k, []).get(k)).push(r); }
+  opaque(x, y, z) { return !!this.m.get(this.k(x, y, z))?.some(r => r.opaque); }
+  light(lo, hi) {
+    const pad = 2, a = lo.map(v => v - pad), s = hi.map((v, i) => v + pad - a[i] + 1), id = (x, y, z) => (x - a[0]) + s[0] * ((y - a[1]) + s[1] * (z - a[2])), inside = (x, y, z) => x >= a[0] && y >= a[1] && z >= a[2] && x < a[0] + s[0] && y < a[1] + s[1] && z < a[2] + s[2];
+    const n = s[0] * s[1] * s[2]; if (n > 6e6) return { b: () => 0, s: () => 15 }; const B = new Uint8Array(n), S = new Uint8Array(n), D = Object.values(N6);
+    const fill = (L, q) => { for (let i = 0; i < q.length; i++) { const [x, y, z] = q[i], l = L[id(x, y, z)]; if (l < 2) continue; for (const d of D) { const p = [x + d[0], y + d[1], z + d[2]]; if (inside(...p) && !this.opaque(...p) && L[id(...p)] < l - 1) { L[id(...p)] = l - 1; q.push(p); } } } };
+    const qb = [], qs = []; for (const [k, r] of this.m) { const l = Math.max(...r.map(v => v.light || 0)); if (l) { const p = k.split(',').map(Number); B[id(...p)] = l; qb.push(p); } }
+    for (let x = a[0]; x < a[0] + s[0]; x++) for (let z = a[2]; z < a[2] + s[2]; z++) for (let y = a[1] + s[1] - 1; y >= a[1] && !this.opaque(x, y, z); y--) { S[id(x, y, z)] = 15; qs.push([x, y, z]); }
+    fill(B, qb); fill(S, qs); return { b: (x, y, z) => inside(x, y, z) ? B[id(x, y, z)] : 0, s: (x, y, z) => inside(x, y, z) ? S[id(x, y, z)] : 15 };
+  }
+}
+export class Scene {
+  constructor(canvas) { this.canvas = canvas; this.r = new Renderer(canvas); }
+  async open(base) { this.stack = await new Stack(base).init(); this.blocks = new Blocks(this.stack); this.r.textures.clear(); this.r.mats?.clear(); return this; }
+  async build(spec) {
+    for (const m of [...(this.static || []), ...(this.dynamic || [])]) this.r.free(m); this.spec = spec; this.static = []; this.dynamic = []; this.ents = []; const w = this.world = new World(), put = [], S = this.stack;
+    const block = async (id, st, p) => { const r = await this.blocks.resolve(id, st); if (r.quads.length) { w.set(...p, r); put.push([p, r]); } };
+    for (const o of spec.objects || []) {
+      const p = o.pos || [0, 0, 0];
+      if (o.block) for (let x = 0; x < (o.repeat?.[0] || 1); x++) for (let y = 0; y < (o.repeat?.[1] || 1); y++) for (let z = 0; z < (o.repeat?.[2] || 1); z++) await block(o.block, o.states, [p[0] + x, p[1] + y, p[2] + z]);
+      if (o.structure) { const raw = await S.doc('structure', o.structure); if (!raw) { S.warn(`Struktur "${o.structure}" fehlt`); continue; } const t = readStructure(raw);
+        for (let l = 0; l < t.layers.length; l++) for (let x = 0; x < t.size[0]; x++) for (let y = 0; y < t.size[1]; y++) for (let z = 0; z < t.size[2]; z++) { const i = t.at(x, y, z, l); if (i >= 0 && t.palette[i]) await block(t.palette[i].id, t.palette[i].states, [p[0] + x, p[1] + y, p[2] + z]); }
+        for (const e of t.entities) if (S.cat.entity[e.id]) await this.addEntity({ entity: e.id, pos: add(e.pos, p), yaw: e.yaw }); }
+      if (o.entity) await this.addEntity(o); if (o.item) await this.addItem(o);
+    }
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], grow = q => q.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); });
+    for (const [p] of put) { grow(p); grow(p.map(v => v + 1)); } const L = this.lights = put.length ? w.light(lo.map(Math.floor), hi.map(Math.ceil)) : { b: () => 0, s: () => 15 }, groups = new Map();
+    for (const [p, r] of put) for (const q of r.quads) {
+      const n = N6[q.face]; let shade = q.mat.dim ? SHADE(q.n) : 1, sh = [shade, shade, shade, shade], c = n ? add(p, n) : p, outer = n && q.p.every(v => { const i = n.findIndex(Boolean); return Math.abs(v[i] - (n[i] > 0 ? 1 : 0)) < 1e-4; });
+      if (outer) { if (w.opaque(...c)) continue; const same = w.m.get(w.k(...c)); if (q.mat.method === 'blend' && same?.some(x => x.quads[0].mat.tex === q.mat.tex)) continue; } else c = p;
+      let li = q.p.map(() => [Math.max(L.b(...c), r.light) / 15, L.s(...c) / 15]);
+      if (outer && q.mat.ao && r.ao && !r.light) { const i = n.findIndex(Boolean), [j, k] = [0, 1, 2].filter(v => v !== i); sh = q.p.map((v, z) => { const e = [0, 0, 0], f = [0, 0, 0]; e[j] = v[j] > .5 ? 1 : -1; f[k] = v[k] > .5 ? 1 : -1; const a = w.opaque(...add(c, e)), b = w.opaque(...add(c, f)), d = a && b || w.opaque(...add(add(c, e), f)); const cells = [c, add(c, e), add(c, f), add(add(c, e), f)].filter((x, y) => !y || !w.opaque(...x)); li[z] = [Math.max(...cells.map(x => L.b(...x))) / 15, cells.reduce((s, x) => s + L.s(...x), 0) / cells.length / 15]; return shade * (1 - .2 * (a + b + d)); }); }
+      const mat = await this.r.material(S, q.mat), key = mat.key + (q.two ? '2' : '') + (mat.method === 4 ? p : ''), g = groups.get(key) || groups.set(key, { mat, two: q.two, v: [], center: add(p, [.5, .5, .5]) }).get(key); push(g.v, { ...q, p: q.p.map(v => add(v, p)) }, q.mat.tint, li, sh);
+    }
+    for (const g of groups.values()) this.static.push(this.r.mesh(new Float32Array(g.v), g.mat, { two: g.two, center: g.center }));
+    await this.updateEntities(0); for (const e of this.ents) { grow(e.lo); grow(e.hi); }
+    if (lo[0] > hi[0]) { grow([0, 0, 0]); grow([1, 1, 1]); } this.lo = lo; this.hi = hi; this.center = mulS(add(lo, hi), .5); this.radius = Math.max(.6, len(sub(hi, lo)) / 2);
+    if (spec.ground !== false) { const y = lo[1] - .002, R = this.radius * 5 + 4, c = this.center, mat = { key: 'ground', method: 0, tex: this.r.upload(groundTex()), mersC: [0, 0, .95, 0], nk: 0 }, v = [], P = [[c[0] - R, y, c[2] - R], [c[0] + R, y, c[2] - R], [c[0] + R, y, c[2] + R], [c[0] - R, y, c[2] + R]].map(p => [Math.round(p[0]), y, Math.round(p[2])]); push(v, { p: P, n: [0, 1, 0], uv: P.map(p => [p[0], p[2]]) }, [1, 1, 1], P.map(() => [0, 1]), [1, 1, 1, 1]); this.static.push(this.r.mesh(new Float32Array(v), mat, { two: true, noShadow: true })); }
+    if ((spec.mode || 'classic') === 'vv') this.env = await environment(S, spec.time ?? .1, spec.vv); this.t = 0; return this;
+  }
+  async addEntity(o) { const e = await Entity.create(this.stack, this.blocks, o.entity, { ...o, time: this.spec.time ?? .1 }); if (e) { this.ents.push({ e, o, lo: [0, 0, 0], hi: [0, 0, 0] }); e.advance(1 / 30); } }
+  async addItem(o) { // sprite extruded by one texel, like a held item
+    const j = await this.stack.doc('item', o.item), ic = j?.['minecraft:item']?.components?.['minecraft:icon'], n = typeof ic === 'string' ? ic : ic?.textures?.default || ic?.texture || o.item.replace('minecraft:', ''), path = this.stack.itemTexture(n), t = path && await this.stack.rgba(path);
+    if (!t) { this.stack.warn(`Item "${o.item}": Icon "${n}" ist nicht auflösbar`); return; } const W = t.w, H = Math.min(t.h, t.w), a = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : t.data[(y * t.w + x) * 4 + 3], q = [], d = 1 / 32, s = 1 / W, uv = (x, y) => [(x + .5) / W, (y + .5) / t.h];
+    q.push({ p: [[1, 1, -d], [0, 1, -d], [0, 0, -d], [1, 0, -d]], n: [0, 0, -1], uv: [[0, 0], [1, 0], [1, H / t.h], [0, H / t.h]] }, { p: [[0, 1, d], [1, 1, d], [1, 0, d], [0, 0, d]], n: [0, 0, 1], uv: [[1, 0], [0, 0], [0, H / t.h], [1, H / t.h]] });
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a(x, y) > 127) { const l = 1 - (x + 1) * s, r = 1 - x * s, T = 1 - y * s, b = T - s, c = Array(4).fill(uv(x, y)); if (a(x, y - 1) < 128) q.push({ p: [[l, T, -d], [r, T, -d], [r, T, d], [l, T, d]], n: [0, 1, 0], uv: c }); if (a(x, y + 1) < 128) q.push({ p: [[l, b, d], [r, b, d], [r, b, -d], [l, b, -d]], n: [0, -1, 0], uv: c }); if (a(x - 1, y) < 128) q.push({ p: [[r, T, d], [r, T, -d], [r, b, -d], [r, b, d]], n: [1, 0, 0], uv: c }); if (a(x + 1, y) < 128) q.push({ p: [[l, T, -d], [l, T, d], [l, b, d], [l, b, -d]], n: [-1, 0, 0], uv: c }); }
+    this.ents.push({ item: q.map(f => ({ ...f, p: f.p.map(p => [p[0] - .5, p[1], p[2]]) })), path, o, lo: [0, 0, 0], hi: [0, 0, 0] });
+  }
+  async updateEntities(t) {
+    for (const m of this.dynamic) this.r.free(m); this.dynamic = [];
+    for (const x of this.ents) { let parts; if (x.e) { if (t < x.e.t - 1e-6) { x.e = await Entity.create(this.stack, this.blocks, x.o.entity, { ...x.o, time: this.spec.time ?? .1 }); } x.e.advance(Math.max(t, 1 / 30)); parts = x.e.parts(); } else parts = [{ quads: x.item, tex: x.path, method: 'alpha_test_ss' }];
+      const a = (x.o.yaw || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), k = x.o.scale || 1, P = x.o.pos || [0, 0, 0], turn = v => [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c]; x.lo = [1e9, 1e9, 1e9]; x.hi = [-1e9, -1e9, -1e9]; const cell = P.map(Math.floor), l = this.lights ? [this.lights.b(...cell) / 15, this.lights.s(...cell) / 15] : [0, 1];
+      for (const part of parts) { const v = []; for (const q of part.quads) { const p = q.p.map(w => add(mulS(turn(w), k), P)), n = turn(q.n); p.forEach(w => w.forEach((z, i) => { x.lo[i] = Math.min(x.lo[i], z); x.hi[i] = Math.max(x.hi[i], z); })); const sh = .62 + .38 * Math.max(0, n[1] * .75 + Math.abs(n[2]) * .35 + Math.abs(n[0]) * .12); push(v, { p, n, uv: q.uv }, part.color || [1, 1, 1], [l, l, l, l], [sh, sh, sh, sh]); }
+        if (v.length) this.dynamic.push(this.r.mesh(new Float32Array(v), await this.r.material(this.stack, { tex: part.tex, method: part.method }), { overlay: part.overlay, uvAnim: part.uvAnim, center: P, two: part.method !== 'alpha_test_ss' })); } if (x.lo[0] > x.hi[0]) { x.lo = P; x.hi = add(P, [1, 1, 1]); } }
+  }
+  camera(t) {
+    const c = this.spec.camera || {}, C = c.target || this.center, R = this.radius, d = (c.distance || 1) * R / Math.sin((c.fov || 40) / 2 * Math.PI / 180) * 1.08, sph = (yaw, pitch, k = d) => { const y = yaw * Math.PI / 180, p = pitch * Math.PI / 180; return add(C, [-Math.sin(y) * Math.cos(p) * k, Math.sin(p) * k, -Math.cos(y) * Math.cos(p) * k]); };
+    if (c.path) return pathCamera(c, t, C); const f = Math.min(1, t / (this.spec.duration || 6)), base = { at: C, fov: c.fov || 40 };
+    switch (c.move) {
+      case 'orbit': return { ...base, pos: sph((c.yaw ?? 35) + 360 * f * (c.turns || 1), c.pitch ?? 22) };
+      case 'push': return { ...base, pos: sph(c.yaw ?? 35, c.pitch ?? 18, d * (1.7 - .95 * easing('in_out_sine', f))) };
+      case 'rise': return { ...base, pos: sph((c.yaw ?? 20) + 70 * f, 4 + 50 * easing('in_out_sine', f)) };
+      case 'flyby': return { at: add(C, [0, 0, 0]), fov: c.fov || 55, pos: add(C, [(-1.6 + 3.2 * f) * R * 1.5, R * (.5 + .35 * Math.sin(f * Math.PI)), -R * 1.9]) };
+      default: if (c.move) this.stack.warn(`Unbekannte Kamerafahrt "${c.move}"`); return { ...base, pos: c.pos || sph(c.yaw ?? 35, c.pitch ?? 25), at: c.at || C };
+    }
+  }
+  async frame(t = 0) { if (this.ents.some(x => x.e) && t !== this.t) await this.updateEntities(t); this.t = t; const s = this.spec, tod = s.time ?? .1, day = Math.max(.2, Math.min(1, Math.cos(tod * 2 * Math.PI) * 2 + .5)); this.r.render([...this.static, ...this.dynamic], s.freeCamera || this.camera(t), { mode: s.mode, env: this.env, t, ssaa: s.ssaa || 2, center: this.center, radius: this.radius, dayLight: day, background: s.background, exposure: s.exposure, flatBackground: s.flatBackground }); }
+}
+function pathCamera(c, t, C) { // keyframes {t,pos,at|rot,fov,ease}; smooth curve through the points unless curve = "linear"
+  const k = [...c.path].sort((a, b) => a.t - b.t), n = k.length; if (t >= k[n - 1].t || n < 2) return done(k[n - 1], k[n - 1].pos, look(k[n - 1])); let i = 0; while (i < n - 2 && t >= k[i + 1].t) i++;
+  const a = k[i], b = k[i + 1], x = Math.max(0, (t - a.t) / (b.t - a.t || 1)), f = b.ease ? easing(b.ease, x) : x, p = k[Math.max(0, i - 1)], q = k[Math.min(n - 1, i + 2)];
+  function look(o) { if (o.at) return o.at; if (o.rot) { const [rx, ry] = o.rot.map(v => v * Math.PI / 180); return add(o.pos, [-Math.sin(ry) * Math.cos(rx), -Math.sin(rx), Math.cos(ry) * Math.cos(rx)]); } return C; }
+  function done(o, pos, at, fov = o.fov) { return { pos, at, fov: fov || c.fov || 60 }; }
+  const mixv = (P, A, B, Q) => A.map((_, j) => c.curve === 'linear' ? A[j] + (B[j] - A[j]) * f : .5 * (2 * A[j] + (B[j] - P[j]) * f + (2 * P[j] - 5 * A[j] + 4 * B[j] - Q[j]) * f * f + (3 * A[j] - P[j] - 3 * B[j] + Q[j]) * f ** 3));
+  return done(a, mixv(p.pos, a.pos, b.pos, q.pos), mixv(look(p), look(a), look(b), look(q)), (a.fov || c.fov || 60) + ((b.fov || c.fov || 60) - (a.fov || c.fov || 60)) * f);
+}
+function groundTex() { const n = 16, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const e = i % n === 0 || i < n; d.set(e ? [92, 97, 104, 255] : [112, 117, 124, 255], i * 4); } return { w: n, h: n, data: d }; }
+export { lerpKeys };

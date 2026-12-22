@@ -1,0 +1,146 @@
+"""Jobs shared by command line and web surface: check, server run, renders."""
+import json, subprocess, tempfile, threading
+from pathlib import Path
+
+from . import checks, packs
+
+ROOT = Path(__file__).resolve().parents[2]
+SHOOT = ROOT / "engine/shoot.mjs"
+_server_lock = threading.Lock()
+
+
+def check(s):
+    rep = checks.run(s.stack, s.dir)
+    return {"counts": rep.counts(), "findings": rep, "engine": checks.engine_index()["version"]}
+
+
+def server(s, seconds=12, commands=(), accept_eula=False):
+    """Loads the packs in the official server and returns its original content log."""
+    from . import bds
+    if not bds.installed_dir():
+        bds.install(accept_eula=accept_eula)
+    with _server_lock:
+        return bds.run([p.root for p in s.packs if p.kind == "bp"], [p.root for p in s.packs if p.kind == "rp"], commands=commands, seconds=seconds)
+
+
+def render(app, s, jobs):
+    """jobs: [{name, spec, w, h, t? , duration?, fps?, out}]"""
+    r = subprocess.run(["node", str(SHOOT)], input=json.dumps({"url": app.url, "base": f"{app.url}/s/{s.id}", "jobs": jobs}), text=True, capture_output=True, timeout=1800)
+    out = [json.loads(x) for x in r.stdout.splitlines() if x.startswith("{")]
+    if len(out) < len(jobs):
+        raise packs.PackError("Render brach ab: " + r.stderr.strip()[-300:])
+    return out
+
+
+def auto_objects(s):
+    """What a pack adds, as named scenes: every block, entity, item and structure."""
+    own = lambda key, kind: [i for i, (n, _) in s.stack.catalog.get(key, {}).items() if not s.stack.layers[kind][n].vanilla]
+    scenes, x = {}, 0
+    row = []
+    for b in own("block", "bp"):
+        scenes[f"block-{b.split(':')[1]}"] = {"objects": [{"block": b}]}
+        row.append({"block": b, "pos": [-(len(row) % 8) * 2, 0, (len(row) // 8) * 2]})
+    if len(row) > 1:
+        scenes["bloecke-alle"] = {"objects": row, "camera": {"yaw": 20, "pitch": 28}}
+    for e in own("entity", "rp"):
+        scenes[f"entity-{e.split(':')[1]}"] = {"objects": [{"entity": e, "state": "idle"}]}
+        scenes[f"entity-{e.split(':')[1]}-laufen"] = {"objects": [{"entity": e, "state": "walk"}], "_t": 0.35}
+    for a in own("attachable", "rp"):
+        scenes[f"attachable-{a.split(':')[1]}"] = {"objects": [{"entity": a}]}
+    for i in own("item", "bp"):
+        scenes[f"item-{i.split(':')[1]}"] = {"objects": [{"item": i}], "camera": {"yaw": 20, "pitch": 8}}
+    for i in own("structure", "bp"):
+        scenes[f"struktur-{i.split(':')[1].replace('/', '-')}"] = {"objects": [{"structure": i}]}
+    if not row:  # pure texture pack: show the blocks whose textures it replaces
+        for n, b in enumerate(replaced_blocks(s.stack)[:64]):
+            row.append({"block": b, "pos": [-(n % 8) * 2, 0, (n // 8) * 2]})
+        if row:
+            scenes["ersetzte-bloecke"] = {"objects": row, "camera": {"yaw": 15, "pitch": 38}}
+    return scenes
+
+
+def replaced_blocks(stack):
+    own = {f.rsplit(".", 1)[0] for p in stack.own if p.kind == "rp" for f in p.files if f.startswith("textures/")}
+    terrain, blocks = {}, {}
+    for _, j in stack.merged("textures/terrain_texture.json"):
+        terrain.update(j.get("texture_data") or {})
+    for _, j in stack.merged("blocks.json"):
+        blocks.update(j)
+    hit = {n for n, v in terrain.items() if any(f'"{t}"' in json.dumps(v) for t in own)} if own else set()
+    names = lambda v: {v} if isinstance(v, str) else set(v.values()) if isinstance(v, dict) else set()
+    return sorted(b if ":" in b else f"minecraft:{b}" for b, v in blocks.items() if isinstance(v, dict) and names(v.get("textures")) & hit)
+
+
+def texture_sheet(s, out, cell=112):
+    """Contact sheet of every own texture, scaled with exact nearest-neighbour pixels."""
+    from PIL import Image, ImageDraw
+    files = [(p, f) for p in s.packs if p.kind == "rp" for f in p.files if f.startswith("textures/") and f.endswith(packs.TEX_EXT)][:240]
+    if not files:
+        return None
+    cols = min(10, len(files))
+    im = Image.new("RGB", (cols * cell, -(-len(files) // cols) * (cell + 16)), (33, 36, 41))
+    dr = ImageDraw.Draw(im)
+    for i, (p, f) in enumerate(files):
+        x, y = i % cols * cell, i // cols * (cell + 16)
+        try:
+            w, h, px = packs.texture_rgba(p.root / f)
+        except Exception:
+            continue
+        t, k = Image.frombytes("RGBA", (w, h), px), (cell - 12) / max(w, h)
+        size = (max(1, int(w * int(k))), max(1, int(h * int(k)))) if k >= 1 else (max(1, int(w * k)), max(1, int(h * k)))
+        t = t.resize(size, Image.NEAREST if k >= 1 else Image.BOX)
+        for cy in range(0, size[1], 8):
+            for cx in range(0, size[0], 8):
+                dr.rectangle((x + 6 + cx, y + 6 + cy, x + 5 + min(cx + 8, size[0]), y + 5 + min(cy + 8, size[1])), fill=(58, 62, 69) if (cx + cy) // 8 % 2 else (46, 49, 55))
+        im.paste(t, (x + 6, y + 6), t)
+        dr.text((x + 6, y + cell), f.rsplit("/", 1)[1].rsplit(".", 1)[0][:18], fill=(190, 195, 203))
+    im.save(out)
+    return out
+
+
+# --- HTTP ------------------------------------------------------------------------------------
+def handle(h, method, parts, q):
+    app = h.app
+    if parts == ["open"] and method == "POST":
+        n = int(h.headers.get("Content-Length") or 0)
+        if n > packs.LIMIT_BYTES:
+            raise packs.PackError("Datei zu groß")
+        with tempfile.NamedTemporaryFile(prefix="packlab-up-", suffix=".zip") as f:
+            while n > 0 and (b := h.rfile.read(min(n, 1 << 20))):
+                f.write(b)
+                n -= len(b)
+            f.flush()
+            s = app.add(f.name, name=q.get("name", "Pack"))
+        return h.send(_info(s))
+    if parts == ["sessions"]:  # packs already open, e.g. from the command line
+        return h.send([_info(s) for s in app.sessions.values()])
+    s = app.sessions.get(q.get("s", ""))
+    if not s:
+        return h.send({"error": "Sitzung unbekannt"}, code=404)
+    body = {}
+    if method == "POST":
+        body = json.loads(h.rfile.read(int(h.headers.get("Content-Length") or 0)) or b"{}")
+    if parts == ["scenes"]:
+        return h.send(auto_objects(s))
+    if parts == ["check"] and method == "POST":
+        return h.send(check(s))
+    if parts == ["server"] and method == "POST":
+        r = server(s, seconds=min(120, float(body.get("seconds", 12))), commands=[str(c) for c in body.get("commands", [])], accept_eula=body.get("eula") is True)
+        return h.send({k: v for k, v in r.items() if k not in ("raw_stdout",)})
+    if parts == ["render"] and method == "POST":
+        film = float(body.get("duration") or 0)
+        out = s.out / f"r{len(list(s.out.iterdir()))}.{'mp4' if film else 'png'}"
+        job = {"name": "web", "spec": body["spec"], "w": _even(body.get("w", 1280)), "h": _even(body.get("h", 720)), "t": float(body.get("t", 0)), "duration": min(film, 60), "fps": min(60, int(body.get("fps", 30))), "out": str(out)}
+        return h.send({**render(app, s, [job])[0], "out": out.name})
+    if parts[0] == "result" and len(parts) == 2 and (s.out / parts[1]).name == parts[1] and (s.out / parts[1]).is_file():
+        p = s.out / parts[1]
+        return h.send(p.read_bytes(), "video/mp4" if p.suffix == ".mp4" else "image/png")
+    h.send({"error": "Nicht gefunden"}, code=404)
+
+
+def _even(v):
+    return max(64, min(3840, int(v))) // 2 * 2
+
+
+def _info(s):
+    return {"id": s.id, "name": s.name, "packs": [p.info() for p in s.packs]}

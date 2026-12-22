@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>PackLab Render</title><canvas id="c"></canvas>
+<script type="module">
+import { Scene } from './scene.js';
+const c = document.getElementById('c'); let s;
+window.setup = async (base, spec, w, h) => { c.width = w; c.height = h; s = s && s.base === base ? s : Object.assign(await new Scene(c).open(base), { base }); s.stack.warnings.clear(); await s.build(spec); return { lo: s.lo, hi: s.hi }; };
+window.still = async t => { await s.frame(t); return c.toDataURL('image/png').slice(22); };
+window.raw = async t => { await s.frame(t); const g = s.r.g, b = new Uint8Array(c.width * c.height * 4); g.readPixels(0, 0, c.width, c.height, g.RGBA, g.UNSIGNED_BYTE, b); let o = ''; for (let i = 0; i < b.length; i += 32768) o += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(o); };
+window.warnings = () => [...s.stack.warnings]; window.gpu = () => { const g = s.r.g, e = g.getExtension('WEBGL_debug_renderer_info'); return g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER); };
+window.ready = true;
+</script>

@@ -1,0 +1,67 @@
+import { Scene } from '/engine/scene.js';
+import { STATES } from '/engine/entity.js';
+import { sub, add, mulS, len, norm } from '/engine/mat.js';
+const $ = i => document.getElementById(i), S = { data: { check: null, log: null }, tab: 'check', keys: [], t: 0, play: true };
+const api = async (p, body, q = '') => { const r = await fetch(`/api/${p}?s=${S.id || ''}${q}`, body === undefined ? {} : { method: 'POST', body: body instanceof Blob ? body : JSON.stringify(body) }), j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; };
+const li = (t, c) => { const e = document.createElement('li'); if (c) e.className = c; e.textContent = t; return e; };
+let scene; try { scene = new Scene($('c')); } catch (e) { $('empty').textContent = e.message; }
+$('state').append(...Object.keys(STATES).map(k => new Option({ idle: 'Ruhe', walk: 'Laufen', run: 'Rennen', attack: 'Angriff', sit: 'Sitzen', sleep: 'Schlafen', swim: 'Schwimmen', fly: 'Fliegen', hurt: 'Verletzt', sneak: 'Schleichen', baby: 'Jungtier' }[k] || k, k)));
+const clock = v => { const m = Math.round(((v * 24 + 12) % 24) * 60); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+
+async function open(info) {
+  S.id = info.id; $('pack').textContent = info.packs.map(p => `${p.name} (${p.kind.toUpperCase()})`).join('  ·  '); $('empty').textContent = 'Wird geladen …'; S.data = { check: null, log: null }; draw();
+  await scene.open(`/s/${S.id}`); S.scenes = await api('scenes'); $('scenes').replaceChildren(...Object.keys(S.scenes).map(k => { const l = document.createElement('li'), b = document.createElement('button'); b.textContent = k; b.onclick = () => pick(k); l.append(b); return l; }));
+  const first = Object.keys(S.scenes)[0]; if (first) await pick(first); else $('empty').textContent = 'Dieses Pack enthält nichts, das sich als Szene zeigen lässt.';
+  S.data.check = (await api('check', {})).findings; draw();
+}
+async function pick(k) { S.cur = k; for (const b of $('scenes').querySelectorAll('button')) b.setAttribute('aria-current', b.textContent === k); S.keys = []; keys(); await build(true); }
+function spec() { const s = structuredClone(S.scenes[S.cur]), st = $('state').value; delete s._t; s.mode = document.querySelector('[name=mode]:checked').value; s.time = +$('time').value; if (st !== 'idle') s.objects.forEach(o => { if (o.entity) o.state = st; }); return s; }
+let busy = Promise.resolve();
+function build(reset) { return busy = busy.then(async () => { if (!S.cur) return; await scene.build(spec()); $('empty').textContent = ''; S.t = 0; if (reset) { const c = scene.camera(0); setCam(c.pos, c.at, c.fov); } notes(); }).catch(e => { $('empty').textContent = e.message; }); }
+function notes() { $('notes').replaceChildren(...[...scene.stack.warnings].map(w => li(w))); }
+function setCam(pos, at, fov) { const d = sub(pos, at), r = len(d); S.cam = { at, fov, r, yaw: Math.atan2(d[0], d[2]), pitch: Math.asin(d[1] / r) }; }
+const pos = () => { const c = S.cam; return add(c.at, [Math.sin(c.yaw) * Math.cos(c.pitch) * c.r, Math.sin(c.pitch) * c.r, Math.cos(c.yaw) * Math.cos(c.pitch) * c.r]); };
+const path = () => ({ path: S.keys.map((k, i) => ({ ...k, t: i * +$('gap').value })) });
+
+let last = performance.now(), drawing = false;
+async function loop(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (S.cam && !drawing && scene.spec) { drawing = true; await (busy = busy.then(async () => { try {
+    if (S.play) S.t += dt; const b = $('view').getBoundingClientRect(), k = Math.min(2, devicePixelRatio), w = Math.max(64, Math.round(b.width * k)), h = Math.max(64, Math.round(b.height * k)); if ($('c').width !== w || $('c').height !== h) { $('c').width = w; $('c').height = h; }
+    let cam = { pos: pos(), at: S.cam.at, fov: S.cam.fov };
+    if (S.run !== undefined) { S.run += dt; scene.spec.camera = path(); const end = (S.keys.length - 1) * +$('gap').value; cam = scene.camera(Math.min(S.run, end)); if (S.run > end) { S.run = undefined; $('run').textContent = 'Abspielen'; } }
+    scene.spec.freeCamera = cam; scene.spec.ssaa = 1; await scene.frame(S.t); } catch (e) { $('empty').textContent = e.message; } })); drawing = false; }
+  requestAnimationFrame(loop);
+}
+if (scene) requestAnimationFrame(loop);
+
+const ptr = new Map(); let pinch = 0;
+$('c').onpointerdown = e => { $('c').setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; };
+$('c').onpointerup = $('c').onpointercancel = e => { ptr.delete(e.pointerId); pinch = 0; };
+$('c').onpointermove = e => { const p = ptr.get(e.pointerId); if (!p || !S.cam) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]); const c = S.cam;
+  if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) c.r *= pinch / d; pinch = d; return; }
+  if (e.shiftKey || e.buttons & 6) { const f = norm(sub(c.at, pos())), r = norm([-f[2], 0, f[0]]), k = c.r * .0016; c.at = add(add(c.at, mulS(r, -dx * k)), [0, dy * k, 0]); } else { c.yaw -= dx * .008; c.pitch = Math.max(-1.5, Math.min(1.5, c.pitch + dy * .008)); } };
+$('c').addEventListener('wheel', e => { e.preventDefault(); if (S.cam) S.cam.r *= Math.exp(e.deltaY * .001); }, { passive: false }); $('c').oncontextmenu = e => e.preventDefault();
+
+function keys() { $('keys').replaceChildren(...S.keys.map((k, i) => li(`${(i * +$('gap').value).toFixed(1)} s`))); $('run').disabled = S.keys.length < 2; }
+$('key').onclick = () => { if (!S.cam) return; S.keys.push({ pos: pos().map(v => +v.toFixed(3)), at: S.cam.at.map(v => +v.toFixed(3)), fov: S.cam.fov }); keys(); };
+$('clear').onclick = () => { S.keys = []; S.run = undefined; keys(); }; $('gap').onchange = keys;
+$('run').onclick = () => { S.run = S.run === undefined ? 0 : undefined; $('run').textContent = S.run === undefined ? 'Abspielen' : 'Stopp'; };
+$('play').onclick = () => { S.play = !S.play; $('play').textContent = S.play ? 'Pause' : 'Weiter'; $('play').setAttribute('aria-pressed', S.play); };
+async function job(btn, extra, name) { if (!S.cur) return; btn.disabled = true; $('job').textContent = 'Rendert …'; try { const s = spec(), move = $('move').value; s.camera = extra.duration ? (move ? { ...s.camera, move } : path()) : { pos: pos(), at: S.cam.at, fov: S.cam.fov }; const r = await api('render', { spec: s, w: 1920, h: 1080, t: S.t, ...extra }); if (!r.ok) throw new Error(r.error); const a = document.createElement('a'); a.href = `/api/result/${r.out}?s=${S.id}`; a.download = name; a.click(); $('job').textContent = 'Fertig'; } catch (e) { $('job').textContent = e.message; } btn.disabled = false; }
+$('png').onclick = e => job(e.target, {}, `${S.cur}.png`);
+$('mp4').onclick = e => { const own = !$('move').value; if (own && S.keys.length < 2) { $('job').textContent = 'Setze zuerst mindestens zwei Punkte'; return; } job(e.target, { duration: own ? (S.keys.length - 1) * +$('gap').value : 6, fps: 30 }, `${S.cur}.mp4`); };
+for (const r of document.querySelectorAll('[name=mode]')) r.onchange = () => build(); $('state').onchange = () => build(); $('time').oninput = () => { $('timeo').textContent = clock(+$('time').value); clearTimeout(S.tm); S.tm = setTimeout(() => build(), 120); }; $('timeo').textContent = clock(.1); keys();
+
+const lv = new Set(['error', 'warning']);
+function draw() {
+  const d = S.data[S.tab], q = $('q').value.toLowerCase(); $('t1').setAttribute('aria-selected', S.tab === 'check'); $('t2').setAttribute('aria-selected', S.tab === 'log'); $('serverbox').hidden = S.tab !== 'log'; if (!d) return $('log').replaceChildren(li(S.tab === 'log' ? 'Noch nicht im Server geladen.' : S.id ? 'Prüfung läuft …' : 'Öffne ein Pack, um es zu prüfen.'));
+  const rows = d.filter(f => (lv.has(f.level) || (f.level === 'verbose' && lv.has('info'))) && (!q || JSON.stringify(f).toLowerCase().includes(q))); $('log').replaceChildren(...rows.slice(0, 1500).map(f => { const e = li('', f.level); if (f.raw) { const p = document.createElement('pre'); p.textContent = f.raw; e.append(p); } else { const b = document.createElement('b'); b.textContent = [f.source, f.file && f.file + (f.line ? ':' + f.line : '')].filter(Boolean).join('  ·  '); e.append(b, f.message); } return e; }), ...(rows.length ? [] : [li(d.length ? 'Kein Eintrag passt zum Filter.' : 'Keine Beanstandungen.')]));
+}
+$('q').oninput = draw; $('t1').onclick = () => { S.tab = 'check'; draw(); }; $('t2').onclick = () => { S.tab = 'log'; draw(); };
+for (const b of document.querySelectorAll('[data-l]')) b.onclick = () => { const l = b.dataset.l; lv.has(l) ? lv.delete(l) : lv.add(l); b.setAttribute('aria-pressed', lv.has(l)); draw(); };
+$('srv').onclick = async e => { if (!S.id) return; e.target.disabled = true; $('log').replaceChildren(li('Server startet …')); try { const r = await api('server', { seconds: +$('secs').value, commands: $('cmd').value ? [$('cmd').value] : [], eula: $('eula').checked }); S.data.log = r.entries; draw(); } catch (x) { $('log').replaceChildren(li(x.message, 'error')); } e.target.disabled = false; };
+
+async function upload(f) { if (!f) return; $('empty').textContent = 'Wird entpackt …'; try { await open(await (async () => { const r = await fetch('/api/open?name=' + encodeURIComponent(f.name), { method: 'POST', body: f }), j = await r.json(); if (!r.ok) throw new Error(j.error); return j; })()); } catch (e) { $('empty').textContent = e.message; } }
+$('file').onchange = e => upload(e.target.files[0]); addEventListener('dragover', e => { e.preventDefault(); $('view').classList.add('drop'); }); addEventListener('dragleave', () => $('view').classList.remove('drop')); addEventListener('drop', e => { e.preventDefault(); $('view').classList.remove('drop'); upload(e.dataTransfer.files[0]); });
+draw(); fetch('/api/sessions').then(r => r.json()).then(l => l.length && open(l[l.length - 1])); window.lab = S;

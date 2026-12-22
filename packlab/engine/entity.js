@@ -1,0 +1,136 @@
+// Client entities and attachables: Molang scripts, animations, controllers, render controllers.
+import { buildBones, boneMatrices } from './geometry.js';
+import { compile, makeEnv, evaluate } from './molang.js';
+
+const glob = (p, name) => new RegExp('^' + p.toLowerCase().split('*').map(x => x.replace(/[^\w]/g, '\\$&')).join('.*') + '$').test(name);
+export const STATES = { // named situations for previews
+  idle: {}, walk: { modified_move_speed: .7, ground_speed: 2, is_moving: 1 }, run: { modified_move_speed: 1, ground_speed: 5.6, is_moving: 1, is_sprinting: 1 },
+  attack: { is_attacking: 1, has_target: 1, is_delayed_attacking: 1 }, sit: { is_sitting: 1 }, sleep: { is_sleeping: 1 }, swim: { is_in_water: 1, is_swimming: 1, is_on_ground: 0, modified_move_speed: .5, is_moving: 1 }, fly: { is_on_ground: 0, is_moving: 1, modified_move_speed: .6, is_gliding: 1 }, hurt: { hurt_time: 5, is_hurt: 1 }, sneak: { is_sneaking: 1 }, baby: { is_baby: 1 },
+};
+function method(mat) {
+  const m = (mat || '').toLowerCase();
+  if (/emissive_alpha/.test(m)) return 'emissive_alpha'; if (/emissive/.test(m)) return 'emissive'; if (/blend|ghost|translucent/.test(m)) return 'blend';
+  if (/alphatest|change_color|nocull|multitexture/.test(m)) return 'alpha_test'; return /^(entity|entity_static|opaque.*)$/.test(m) ? 'opaque' : 'alpha_test';
+}
+const triple = v => Array.isArray(v) ? (v.length === 1 ? [v[0], v[0], v[0]] : v) : [v, v, v];
+
+export class Entity {
+  constructor(stack, blocks) { this.s = stack; this.b = blocks; }
+  static async create(stack, blocks, id, opt = {}) {
+    const kind = stack.cat.entity[id] ? 'entity' : 'attachable', doc = await stack.doc(kind, id);
+    if (!doc) { stack.warn(`Entity "${id}" hat keine Client-Datei im Resource Pack`); return null; }
+    const e = new Entity(stack, blocks), d = (doc['minecraft:client_entity'] || doc['minecraft:attachable']).description, sc = d.scripts || {};
+    e.id = id; e.d = d; e.t = 0; e.opt = opt; e.pose = {}; e.clock = {}; e.ctrl = {}; e.meta = new Map();
+    const state = opt.state && !STATES[opt.state] ? (stack.warn(`Unbekannter Zustand "${opt.state}"`), {}) : STATES[opt.state || 'idle'], props = opt.properties || {};
+    const bp = stack.own('bp_entity').includes(id) ? (await stack.doc('bp_entity', id))['minecraft:entity'] : null, defs = {};
+    for (const [k, v] of Object.entries(bp?.description?.properties || {})) defs[k] = v.default ?? (v.type === 'enum' ? v.values?.[0] : v.range?.[0]) ?? 0;
+    const q = { is_on_ground: 1, is_alive: 1, health: 20, max_health: 20, is_moving: 0, modified_move_speed: 0, ground_speed: 0, variant: 0, mark_variant: 0, skin_id: 0, is_baby: 0, head_x_rotation: 0, head_y_rotation: 0, target_x_rotation: 0, target_y_rotation: 0, body_x_rotation: 0, body_y_rotation: 0, yaw_speed: 0, vertical_speed: 0, scale: 1, time_of_day: opt.time ?? 0, is_in_ui: 0, camera_rotation: () => 0, position: () => 0, position_delta: () => 0, has_target: 0, is_sleeping: 0, is_sitting: 0, is_sneaking: 0, is_in_water: 0, is_swimming: 0, is_hurt: 0, hurt_time: 0, distance_from_camera: 4,
+      property: n => { const v = props[n] ?? defs[n]; if (v === undefined) stack.warn(`${id}: q.property('${n}') ist im Behavior Pack nicht definiert`); return typeof v === 'boolean' ? +v : typeof v === 'string' && defs[n] === v ? evaluateProp(v, e.env) : v ?? 0; }, has_property: n => +(n in defs), any_animation_finished: () => +!!e.fin?.any, all_animations_finished: () => +!!e.fin?.all, is_item_name_any: () => 0, get_equipped_item_name: () => '', has_any_family: () => 0, ...state, ...(opt.query || {}) };
+    e.env = makeEnv(q, opt.seed || 1); Object.assign(e.env.variable, { attack_time: opt.state === 'attack' ? 0 : 0, is_first_person: 0, gliding_speed_value: 1, swim_amount: +(opt.state === 'swim') });
+    e.anims = {}; for (const [k, v] of Object.entries(d.animations || {})) e.anims[k.toLowerCase()] = v;
+    for (const c of Array.isArray(d.animation_controllers) ? d.animation_controllers : []) for (const [k, v] of Object.entries(typeof c === 'string' ? { [c]: c } : c)) { e.anims[k.toLowerCase()] = v; if (!sc.animate) (e.autoCtl ||= []).push(k); }
+    e.animate = opt.animation ? [].concat(opt.animation) : sc.animate || e.autoCtl || [];
+    for (const v of Object.values(e.anims)) await e.load(v);
+    if (opt.animation) for (const a of e.animate) if (!e.anims[a.toLowerCase()] && !await e.load(a)) stack.warn(`${id}: Animation "${a}" gibt es nicht`);
+    e.geos = {}; for (const [k, v] of Object.entries(d.geometry || {})) { const g = await blocks.geometry(v); if (g) e.geos['geometry.' + k.toLowerCase()] = { g, bones: buildBones(g, m => stack.warn(`${v}: ${m}`)) }; else stack.warn(`Geometrie "${v}" fehlt (Entity "${id}")`); }
+    e.tex = {}; for (const [k, v] of Object.entries(d.textures || {})) { e.tex['texture.' + k.toLowerCase()] = v; if (!await stack.rgba(v)) stack.warn(`Textur fehlt: ${v} (Entity "${id}")`); }
+    e.mats = {}; for (const [k, v] of Object.entries(d.materials || {})) e.mats['material.' + k.toLowerCase()] = v;
+    e.rcs = []; for (const r of d.render_controllers || []) { const [rid, cond] = typeof r === 'string' ? [r, 1] : Object.entries(r)[0], j = (await stack.doc('render_controller', rid))?.render_controllers?.[rid]; if (j) e.rcs.push([j, cond]); else stack.warn(`Render-Controller "${rid}" fehlt (Entity "${id}")`); }
+    for (const x of sc.initialize || []) evaluate(x, e.env);
+    if (opt.properties) Object.assign(e.env.variable, opt.variables);
+    return e;
+  }
+  async load(id) {
+    if (this.meta.has(id)) return this.meta.get(id);
+    const k = this.s.cat.animation[id] ? 'animation' : 'animation_controller', a = (await this.s.doc(k, id))?.[k + 's']?.[id];
+    if (!a) { this.s.warn(`Animation "${id}" fehlt (Entity "${this.id}")`); return null; }
+    const m = { kind: k, a, id }; this.meta.set(id, m);
+    if (k === 'animation') {
+      m.bones = Object.entries(a.bones || {}).map(([b, c]) => [b.toLowerCase(), Object.fromEntries(['rotation', 'position', 'scale'].filter(x => c[x] !== undefined).map(x => [x, channel(c[x])]))]);
+      const ends = m.bones.flatMap(([, c]) => Object.values(c).flatMap(x => x.keys ? x.keys.map(q => q.t) : [])); m.len = a.animation_length ?? Math.max(0, ...ends);
+    }
+    return m;
+  }
+  /** Advances in fixed steps so the result only depends on the target time. */
+  advance(to, step = 1 / 30) { if (to < this.t) return; do { const dt = Math.min(step, to - this.t); this.t += dt; this.tick(dt); } while (this.t < to - 1e-6); }
+  tick(dt) {
+    const q = this.env.query, t = this.t; q.life_time = t; q.anim_time = t; q.delta_time = dt; q.time_stamp = t * 20; q.modified_distance_moved = t * (q.ground_speed || 0); q.walk_distance = q.modified_distance_moved; q.frame_alpha = 0;
+    if (this.opt.state === 'attack') this.env.variable.attack_time = (t * 2.5) % 1;
+    this.env.temp = {}; for (const x of this.d.scripts?.pre_animation || []) evaluate(x, this.env);
+    this.pose = {}; this.play(this.animate, 1, 'root', dt);
+    for (const x of this.env.errors) this.s.warn(`${this.id}: ${x}`); for (const x of this.env.missing) this.s.warn(`${this.id}: ${x} wird in der Vorschau als 0 gerechnet`);
+  }
+  play(list, weight, path, dt, start = 0) {
+    const fin = [];
+    for (const x of list) {
+      const [n, expr] = typeof x === 'string' ? [x, 1] : Object.entries(x)[0], w = weight * +evaluate(expr, this.env), m = this.meta.get(this.anims[n.toLowerCase()] || n);
+      if (!m || !w) { if (m?.kind === 'animation') delete this.clock[path + '/' + n]; continue; }
+      if (m.kind === 'animation') fin.push(this.sample(m, w, path + '/' + n, dt)); else this.controller(m, w, path + '/' + n, dt);
+    }
+    return { any: fin.some(Boolean), all: fin.length > 0 && fin.every(Boolean) };
+  }
+  controller(m, w, path, dt) {
+    const S = m.a.states || {}, c = this.ctrl[path] ||= { s: m.a.initial_state || (S.default ? 'default' : Object.keys(S)[0]), t: 0, from: null, fresh: true }, env = this.env;
+    if (c.fresh) { c.fresh = false; for (const x of S[c.s]?.on_entry || []) if (!/^[/@]/.test(x)) evaluate(x, env); }
+    const st = S[c.s]; if (!st) return; c.t += dt; this.fin = c.fin;
+    for (const tr of st.transitions || []) { const [to, cond] = Object.entries(tr)[0]; if (evaluate(cond, env) && S[to]) {
+      for (const x of st.on_exit || []) if (!/^[/@]/.test(x)) evaluate(x, env);
+      c.from = c.s; c.blend = typeof st.blend_transition === 'number' ? st.blend_transition : 0; c.s = to; c.t = 0; c.n = (c.n || 0) + 1; for (const x of S[to].on_entry || []) if (!/^[/@]/.test(x)) evaluate(x, env); break; } }
+    const cur = S[c.s]; for (const [v, d] of Object.entries(cur.variables || {})) { let x = +evaluate(d.input ?? 0, env); if (d.remap_curve) { const k = Object.entries(d.remap_curve).map(([a, b]) => [+a, b]).sort((a, b) => a[0] - b[0]); x = lerpKeys(k, x); } env.variable[v.toLowerCase()] = x; }
+    const f = c.from && c.t < c.blend ? c.t / c.blend : 1;
+    if (f < 1) this.play(S[c.from].animations || [], w * (1 - f), `${path}#${c.from}${c.n - 1}`, dt);
+    c.fin = this.play(cur.animations || [], w * f, `${path}#${c.s}${c.n || 0}`, dt); this.fin = null;
+  }
+  sample(m, w, key, dt) {
+    const a = m.a, env = this.env, c = this.clock[key] ||= { t: 0, n: false }; if (a.anim_time_update !== undefined) { env.query.anim_time = c.t; c.t = +evaluate(a.anim_time_update, env); } else if (c.n) c.t += dt; c.n = true;
+    let t = c.t, done = m.len > 0 && t >= m.len; if (m.len > 0) { if (a.loop === true) t %= m.len; else if (t > m.len) { if (a.loop === 'hold_on_last_frame') t = m.len; else return true; } }
+    const old = env.query.anim_time; env.query.anim_time = t; if (a.blend_weight !== undefined) w *= +evaluate(a.blend_weight, env);
+    for (const [b, ch] of m.bones) {
+      let p = this.pose[b]; if (!p || a.override_previous_animation) p = this.pose[b] = { rot: [0, 0, 0], pos: [0, 0, 0], scale: [1, 1, 1] };
+      if (ch.rotation) { const v = this.at(ch.rotation, t, p.rot); p.rot = p.rot.map((x, i) => x + v[i] * w); }
+      if (ch.position) { const v = this.at(ch.position, t, p.pos); p.pos = p.pos.map((x, i) => x + v[i] * w); }
+      if (ch.scale) { const v = this.at(ch.scale, t, p.scale); p.scale = p.scale.map((x, i) => x * (1 + (v[i] - 1) * w)); }
+    }
+    env.query.anim_time = old; return done;
+  }
+  vec(fs, self) { return fs.map((f, i) => { this.env.self = self[i]; let v = 0; try { v = +f(this.env); } catch (x) { this.env.errors.add(x.message); } this.env.self = 0; return Number.isFinite(v) ? v : 0; }); }
+  at(c, t, self) {
+    if (c.f) return this.vec(c.f, self);
+    const k = c.keys; let i = 0; while (i < k.length && k[i].t <= t) i++;
+    if (!i) return this.vec(k[0].pre, self); if (i === k.length) return this.vec(k[i - 1].post, self);
+    const A = k[i - 1], B = k[i], f = (t - A.t) / (B.t - A.t), a = this.vec(A.post, self); if (A.mode === 'step') return a; const b = this.vec(B.pre, self);
+    if (A.mode === 'catmullrom' || B.mode === 'catmullrom') { const p = i > 1 ? this.vec(k[i - 2].post, self) : a, n = i + 1 < k.length ? this.vec(k[i + 1].pre, self) : b; return a.map((_, j) => cr(p[j], a[j], b[j], n[j], f)); }
+    return a.map((v, j) => v + (b[j] - v) * f);
+  }
+  /** Draw parts for the current time: [{quads:[{p,n,uv}], tex, method, color, overlay, uvAnim}] in blocks, front = -Z. */
+  parts() {
+    const out = [], env = this.env, sc = this.d.scripts || {}, S = +evaluate(sc.scale ?? 1, env), sx = S * +evaluate(sc.scalex ?? sc.scaleX ?? 1, env), sy = S * +evaluate(sc.scaley ?? sc.scaleY ?? 1, env), sz = S * +evaluate(sc.scalez ?? sc.scaleZ ?? 1, env);
+    for (const [rc, cond] of this.rcs) {
+      if (!evaluate(cond, env)) continue;
+      env.arrays = {}; for (const k of ['textures', 'geometries', 'materials']) for (const [n, v] of Object.entries(rc.arrays?.[k] || {})) env.arrays[n.toLowerCase()] = v;
+      const gk = String(evaluate(rc.geometry || 'Geometry.default', env)).toLowerCase(), G = this.geos[gk]; if (!G) continue;
+      const tk = String(evaluate(rc.textures?.[0] ?? 'Texture.default', env)).toLowerCase(), tex = this.tex[tk]; if (!tex) this.s.warn(`${this.id}: ${tk} ist nicht definiert`);
+      const ms = boneMatrices(G.bones, this.pose), groups = new Map(), col = o => o ? ['r', 'g', 'b', 'a'].map(k => +evaluate(o[k] ?? (k === 'a' ? 0 : 1), env)) : null;
+      G.bones.forEach((b, i) => {
+        let vis = true; for (const pv of rc.part_visibility || []) for (const [p, x] of Object.entries(pv)) if (glob(p, b.key)) vis = !!evaluate(x, env); if (!vis || !b.quads.length) return;
+        let mk = 'material.default'; for (const mm of rc.materials || []) for (const [p, x] of Object.entries(mm)) if (glob(p, b.key)) mk = String(evaluate(x, env)).toLowerCase();
+        const M = ms[i], l = groups.get(mk) || groups.set(mk, []).get(mk);
+        for (const q of b.quads) l.push({ p: q.p.map(v => [0, 1, 2].map(r => (M[r] * v[0] + M[4 + r] * v[1] + M[8 + r] * v[2] + M[12 + r]) / 16 * [sx, sy, sz][r])), n: nrm([0, 1, 2].map(r => M[r] * q.n[0] + M[4 + r] * q.n[1] + M[8 + r] * q.n[2])), uv: q.uv });
+      });
+      const ua = rc.uv_anim && { offset: rc.uv_anim.offset.map(x => +evaluate(x, env)), scale: rc.uv_anim.scale.map(x => +evaluate(x, env)) };
+      for (const [mk, quads] of groups) out.push({ quads, tex: tex || null, method: rc.ignore_lighting ? 'emissive' : method(this.mats[mk]), color: col(rc.color), overlay: col(rc.overlay_color), uvAnim: ua });
+    }
+    return out;
+  }
+}
+const nrm = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
+const cr = (p, a, b, n, t) => .5 * (2 * a + (b - p) * t + (2 * p - 5 * a + 4 * b - n) * t * t + (3 * a - p - 3 * b + n) * t * t * t);
+export const lerpKeys = (k, x) => { if (x <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (x <= k[i][0]) { const [a, A] = k[i - 1], [b, B] = k[i]; return A + (B - A) * (x - a) / (b - a || 1); } return k[k.length - 1][1]; };
+const evaluateProp = (v, env) => /[.()]/.test(v) ? evaluate(v, env) : v;
+function safe(x) { try { return compile(x); } catch (e) { return env => { env.errors.add(`${e.message} in: ${x}`); return 0; }; } }
+function channel(c) {
+  if (typeof c !== 'object' || Array.isArray(c)) return { f: triple(c).map(safe) };
+  if (c.vector) return { f: triple(c.vector).map(safe) };
+  const keys = Object.entries(c).filter(([k]) => !isNaN(parseFloat(k))).map(([k, v]) => { const o = v !== null && typeof v === 'object' && !Array.isArray(v); const post = triple(o ? v.post?.vector ?? v.post ?? v.vector ?? v.pre : v), pre = triple(o ? v.pre?.vector ?? v.pre ?? v.post ?? v.vector : v); return { t: parseFloat(k), pre: pre.map(safe), post: post.map(safe), mode: o ? v.lerp_mode || 'linear' : 'linear' }; }).sort((a, b) => a.t - b.t);
+  return keys.length ? { keys } : { f: [0, 0, 0].map(safe) };
+}

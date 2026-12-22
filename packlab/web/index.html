@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PackLab</title>
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<header>
+  <h1>PackLab</h1>
+  <p id="pack">Kein Pack geöffnet</p>
+  <label class="btn main">Pack öffnen<input type="file" id="file" accept=".mcaddon,.mcpack,.zip,.mcworld"></label>
+</header>
+<main>
+  <nav aria-label="Szenen"><h2>Szenen</h2><ul id="scenes"></ul><h2>Hinweise zur Szene</h2><ul id="notes"></ul></nav>
+  <section id="stage" aria-label="Vorschau">
+    <div id="view"><canvas id="c"></canvas><p id="empty">.mcaddon oder .mcpack hier ablegen</p></div>
+    <div class="bar">
+      <fieldset class="seg"><label><input type="radio" name="mode" value="classic" checked>Klassisch</label><label><input type="radio" name="mode" value="vv">Vibrant Visuals</label></fieldset>
+      <label>Tageszeit <input type="range" id="time" min="0" max="1" step="0.005" value="0.1"><output id="timeo"></output></label>
+      <label>Zustand <select id="state"></select></label>
+      <button id="play" aria-pressed="true">Pause</button>
+      <button id="png">Bild speichern</button>
+    </div>
+    <div class="bar film">
+      <strong>Kamerafahrt</strong>
+      <button id="key">Punkt setzen</button>
+      <ol id="keys"></ol>
+      <label>Abstand <input type="number" id="gap" value="2" min="0.2" max="20" step="0.2"> s</label>
+      <button id="run">Abspielen</button><button id="clear">Leeren</button>
+      <select id="move" aria-label="Fertige Fahrt"><option value="">Eigene Punkte</option><option value="orbit">Rundflug</option><option value="push">Heranfahren</option><option value="rise">Aufsteigen</option><option value="flyby">Vorbeiflug</option></select>
+      <button id="mp4" class="main">MP4 rendern</button><span id="job" role="status"></span>
+    </div>
+  </section>
+  <aside>
+    <div class="tabs" role="tablist"><button role="tab" id="t1" aria-selected="true">Prüfung</button><button role="tab" id="t2" aria-selected="false">Original-Log</button></div>
+    <div class="tools"><input type="search" id="q" placeholder="Filtern" aria-label="Filtern"><button data-l="error" aria-pressed="true">Fehler</button><button data-l="warning" aria-pressed="true">Warnungen</button><button data-l="info" aria-pressed="false">Hinweise</button></div>
+    <div id="serverbox" hidden><label>Laufzeit <input type="number" id="secs" value="12" min="3" max="120"> s</label><input id="cmd" placeholder="Konsolenbefehl, z. B. time set noon" aria-label="Konsolenbefehl"><label class="eula" id="eulabox"><input type="checkbox" id="eula"> <span>Minecraft-EULA und Datenschutzhinweis akzeptiert (nur beim ersten Laden nötig)</span></label><button id="srv" class="main">Im Original-Server laden</button></div>
+    <ul id="log"></ul>
+  </aside>
+</main>
+<script type="module" src="/web/app.js"></script>
+</body>
+</html>
