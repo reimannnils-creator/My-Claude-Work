@@ -508,3 +508,14 @@ def music_file(path, dur, start=0.0, fade_in=1.0, fade_out=1.5):
     fi, fo = int(fade_in * SR), int(fade_out * SR)
     x[:fi] *= np.linspace(0, 1, fi); x[-fo:] *= np.linspace(1, 0, fo)
     return x.astype(np.float32)
+
+
+def vanilla(event, idx=0, pitch=1.0, gain=1.0, maxdur=None):
+    """Original Minecraft sound (assets/minecraft/sounds via download_sounds.py) as mono float32 at SR."""
+    root = pathlib.Path(__file__).resolve().parent.parent / "assets" / "minecraft" / "sounds"
+    names = json.loads((root / "manifest.json").read_text())[event]
+    f = root / f"{names[idx % len(names)]}.ogg"
+    af = f"asetrate={int(SR * pitch)},aresample={SR}" if pitch != 1.0 else "anull"
+    cmd = ["ffmpeg", "-v", "error", "-i", str(f), "-af", af, "-f", "f32le", "-ac", "1", "-ar", str(SR), "-"]
+    x = np.frombuffer(subprocess.run(cmd, capture_output=True, check=True).stdout, dtype=np.float32).copy() * gain
+    return x[: int(maxdur * SR)] if maxdur else x

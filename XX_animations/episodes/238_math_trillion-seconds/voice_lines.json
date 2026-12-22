@@ -1,0 +1,18 @@
+{
+ "x0": {
+  "text": "One million seconds is only eleven days. One billion seconds is thirty-two years!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x0.mp3",
+  "seconds": 7.152
+ },
+ "x1": {
+  "text": "So how long is one trillion seconds? Guess and comment!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x1.mp3",
+  "seconds": 4.56
+ }
+}
