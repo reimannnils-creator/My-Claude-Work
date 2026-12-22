@@ -187,8 +187,14 @@ CATALOG = {  # catalog key -> (pack kind, folder, how to read ids)
 }
 
 
+def _engine(j):
+    """min_engine_version of a client entity or attachable: Mojang keeps several versions of the old mobs side by side."""
+    d = (j.get("minecraft:client_entity") or j.get("minecraft:attachable") or {}).get("description") or {}
+    return tuple(int(x) for x in re.findall(r"\d+", str(d.get("min_engine_version", "")))[:3])
+
+
 def _scan(pack):
-    out = {k: {} for k in [*CATALOG, "structure"]}
+    out, seen = {k: {} for k in [*CATALOG, "structure"]}, {}
     for f in pack.files:
         if pack.kind == "bp" and f.startswith("structures/") and f.endswith(".mcstructure"):
             parts = f[11:-12].split("/")
@@ -198,7 +204,13 @@ def _scan(pack):
         for key, (kind, folder, ids) in CATALOG.items():
             if kind == pack.kind and f.startswith(folder):
                 try:
-                    for i in ids(load(pack.root / f)):
+                    j = load(pack.root / f)
+                    for i in ids(j):
+                        if key in ("entity", "attachable"):  # the newest version the game may use wins, as in the game
+                            v = _engine(j)
+                            if v < seen.get((key, i), ()):
+                                continue
+                            seen[key, i] = v
                         out[key][i] = f
                 except Exception:
                     pass  # reported by the checks
@@ -226,7 +238,7 @@ def _inside(pack, data):
 
 
 def _vanilla_scan(pack):
-    stamp = hashlib.sha1(f"{pack.root}{pack.version}{len(pack.files)}5".encode()).hexdigest()[:12]
+    stamp = hashlib.sha1(f"{pack.root}{pack.version}{len(pack.files)}6".encode()).hexdigest()[:12]
     cache = HOME / f"catalog-{pack.kind}-{stamp}.json"
     if cache.exists():
         return json.loads(cache.read_text())

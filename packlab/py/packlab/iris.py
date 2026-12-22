@@ -14,6 +14,7 @@ OLD_NAMES = {"gcolor": 0, "gdepth": 1, "gnormal": 2, "composite": 3, "gaux1": 4,
 ATTR = {"mc_Entity": 10, "mc_midTexCoord": 11, "at_tangent": 12, "at_midBlock": 13, "mc_chunkFade": 14}
 VERTEX = np.dtype([("pos", "f4", 3), ("uv", "f4", 2), ("light", "f4", 2), ("color", "u1", 4), ("normal", "f4", 3), ("mid", "f4", 2), ("tangent", "f4", 4), ("ent", "f4", 2), ("block", "f4", 4)])
 QUAD = np.array([3, 2, 1, 3, 1, 0], np.uint32)
+CHUNK = 8  # blocks; smaller than the game's, so the far edge is round
 WARM = 16  # frames before the first picture, so that everything the pack gathers over time has settled
 gl = None
 
@@ -165,8 +166,6 @@ class World:
         if snowy:
             k = javamap.find(self.ids["block"], "minecraft:grass_block", {"snowy": True})
             ent[np.isin(mat, snowy), 0] = k
-        for i, (name, _) in enumerate(java):  # water inside of plants and fences
-            pass
         # atlas: tinted-by-mask textures become an untinted face plus a tinted one on top, as in the Java edition
         sprites, cut = [], []
         for i, m in enumerate(M):
@@ -211,6 +210,7 @@ class World:
             if not raw:
                 x = box[mat[sel], layer][:, None]
                 u = x[..., :2] + u * x[..., 2:]
+                u += (u.mean(1, keepdims=True) - u) * (4 / A.size)  # like the Java edition: corners stay a hair inside of their sprite, else single pixels read the neighbour and vanish
             if white:
                 c = c.copy()
                 c[..., :3] = 255
@@ -218,16 +218,22 @@ class World:
                 p, u, c, l, b, nrm = p[:, ::-1], u[:, ::-1], c[:, ::-1], l[:, ::-1], b[:, ::-1], -nrm
             return vertices(p, u, nrm, c, l, ent[sel], b)
         two = (flag & 1).astype(bool)
-        parts, self.layers, at = [], {}, 0
+        parts, self.layers, self.chunks, at = [], {}, {}, 0
         for key, sels in (("solid", [(plain & ~blend & ~actor & ~mask, 0, False), (mask & ~actor, 0, True)]), ("cutout", [(mask & ~actor, 1, False), (~plain & ~blend & ~actor, 0, False)]), ("water", [(blend & ~actor, 0, False)])):
-            start = at
+            start, own, where = at, [], []
             for sel, layer, white in sels:
                 for back in (False, True):
                     s = np.nonzero(sel & two if back else sel)[0]
                     if len(s):
-                        parts.append(make(s, layer, back, white))
+                        own.append(make(s, layer, back, white))
+                        where.append(cell[s][:, [0, 2]] // CHUNK)
                         at += len(s)
             self.layers[key] = (start, at - start)
+            if own:  # chunk after chunk, so that only what the camera can see has to be drawn
+                w = np.concatenate(where)
+                ids, back, n_ = np.unique(w, axis=0, return_inverse=True, return_counts=True)
+                parts.append(np.concatenate(own).reshape(-1, 4)[np.argsort(back.ravel(), kind="stable")].ravel())
+                self.chunks[key] = (ids * CHUNK, start + np.cumsum(n_) - n_, n_)
         self.things = []  # chests, beds and so on: own textures, own program
         for m in np.unique(mat[actor]) if actor.any() else []:
             for p in np.unique(pal[actor & (mat == m)]):
@@ -343,12 +349,32 @@ def SAMPLERS():
     return SAMPLERS.t
 
 
+def falling(atlas, snow):
+    """Bedrock keeps single drops and flakes (weather.png: eight of each, 4 pixels wide); the Java edition lets a picture of 64x256 pixels fall. Built from the drops of the pack."""
+    k = max(1, atlas.shape[1] // 32)
+    out, rnd = np.zeros((256 * k, 64 * k, 4), np.uint8), np.random.default_rng(7)
+    kinds = [atlas[(0 if snow else 5) * k:(3 if snow else 20) * k, i * 4 * k:(i * 4 + 4) * k] for i in range(8)]
+    kinds = [p for p in kinds if p.size and p[..., 3].any()]
+    for x in range(16) if kinds else ():
+        y = int(rnd.integers(0, 40))
+        end = y + 250
+        while y < end:
+            p = kinds[int(rnd.integers(len(kinds)))]
+            rows = (y * k + np.arange(p.shape[0])) % out.shape[0]
+            shift = int(rnd.integers(0, 2 if snow else 4))
+            old = out[rows, x * 4 * k:(x * 4 + 4) * k]
+            new = np.roll(p, shift * k, 1)
+            out[rows, x * 4 * k:(x * 4 + 4) * k] = np.where(new[..., 3:] >= old[..., 3:], new, old)
+            y += int(rnd.integers(5, 26)) if snow else int(rnd.integers(24, 90))
+    return out
+
+
 class Pipeline:
     def __init__(self, pack, world, w, h, spec=None):
         context()
         self.p, self.world, self.w, self.h, self.spec, self.notes = pack, world, w, h, spec or {}, pack.notes
         self.custom, self.count, self.elapsed, self.last, self.stage = CustomUniforms(pack), 0, 0.0, None, 0
-        self.made = {}
+        self.made, self.falling = {}, {}
         self.prog = {}
         names = [n for n in ("shadow", "gbuffers_skybasic", "gbuffers_skytextured", "gbuffers_terrain", "gbuffers_water", "gbuffers_block", "gbuffers_entities", "gbuffers_entities_translucent", "gbuffers_spidereyes", "gbuffers_lightning", "gbuffers_weather", "gbuffers_textured")]
         for n in names:
@@ -381,7 +407,7 @@ class Pipeline:
         gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, 0)
         for what, n in self.made.items():
             getattr(gl, "glDelete" + what)(len(n), np.array(n, np.uint32))
-        self.made = {}
+        self.made, self.falling = {}, {}
 
     def _compile(self, q):
         c = self.p.__dict__.setdefault("compiled", {})
@@ -693,6 +719,20 @@ class Pipeline:
     def draw(self, first, count):
         gl.glDrawElements(gl.GL_TRIANGLES, count * 6, gl.GL_UNSIGNED_INT, ctypes.c_void_p(first * 24))
 
+    def seen(self, key):
+        """Draw a layer of the terrain: the chunks in front of the camera up to the end of the fog."""
+        at, first, count = self.world.chunks[key]
+        d = np.maximum(np.maximum(at - self.cam[[0, 2]], self.cam[[0, 2]] - at - CHUNK), 0)
+        ok = np.hypot(d[:, 0], d[:, 1]) <= self.values["far"]
+        c = np.concatenate([np.stack([at[:, 0] + a * CHUNK, np.full(len(at), y), at[:, 1] + b * CHUNK, np.ones(len(at))], 1)[:, None] for a in (0, 1) for b in (0, 1) for y in (-1, self.world.j["size"][1] + 1)], 1)
+        p = c @ (self.values["gbufferProjection"] @ self.view @ translate(*-self.cam)).T
+        for k in (0, 1):
+            ok &= ~((p[..., k] > p[..., 3]).all(1) | (p[..., k] < -p[..., 3]).all(1))
+        ok &= ~(p[..., 3] < 0).all(1)
+        first, count = first[ok], count[ok]
+        if len(first):
+            gl.glMultiDrawElements(gl.GL_TRIANGLES, (count * 6).astype(np.int32), gl.GL_UNSIGNED_INT, (first * 24).astype(np.uint64), len(first))
+
     # ---- one frame ----
     def frame(self, i, dt, still=False):
         """Render exported frame i; dt = seconds since the last one. Returns nothing, see picture()."""
@@ -729,7 +769,7 @@ class Pipeline:
         for key, stage, ref in (("solid", "TERRAIN_SOLID", None), ("cutout", "TERRAIN_CUTOUT_MIPPED", .5)):
             if W.layers[key][1]:
                 self.gbuffer("gbuffers_terrain", stage, ref)
-                self.draw(*W.layers[key])
+                self.seen(key)
         self.mobs(draws, "solid")
         self.blocks()
         self.copy_depth(1)
@@ -1010,9 +1050,9 @@ class Pipeline:
         if not f.get("downfall"):
             return
         tex = "textures/environment/" + ("snow" if snow else "rain")
-        if not W.stack.texture(tex):
-            tex = "textures/environment/weather"
-        if not W.stack.texture(tex):
+        if tex not in self.falling:
+            self.falling[tex] = W.picture(tex) if W.stack.texture(tex) else falling(W.picture("textures/environment/weather"), snow) if W.stack.texture("textures/environment/weather") else None
+        if self.falling[tex] is None:
             return
         tops = self.__dict__.setdefault("tops", self._tops())
         cx, cy, cz = np.floor(self.cam).astype(int)
@@ -1044,7 +1084,7 @@ class Pipeline:
         g.glBufferData(g.GL_ARRAY_BUFFER, v.nbytes, v, g.GL_STREAM_DRAW)
         g.glBindVertexArray(self.svao)
         g.glDisable(g.GL_CULL_FACE)
-        self.gbuffer("gbuffers_weather", "RAIN_SNOW", .0001, True, self.skin(tex, W.picture(tex)), "entity")
+        self.gbuffer("gbuffers_weather", "RAIN_SNOW", .0001, True, self.skin(tex, self.falling[tex]), "entity")
         g.glDepthMask(self.p.properties.get("rain.depth") == "true")
         self.draw(0, n)
         g.glDepthMask(True)
