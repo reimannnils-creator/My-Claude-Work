@@ -1,0 +1,18 @@
+{
+ "x0": {
+  "text": "Shuffle a deck of cards. That exact order has probably never existed before, in the whole history of the world!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x0.mp3",
+  "seconds": 7.56
+ },
+ "x1": {
+  "text": "There are more ways to order fifty-two cards than atoms on Earth. Do you believe it? Comment yes or no!",
+  "voice": "storm (Claude Hub eleven_multilingual_v2)",
+  "speed": 1,
+  "model": "eleven_multilingual_v2",
+  "file": "audio/voice/x1.mp3",
+  "seconds": 9.312
+ }
+}
