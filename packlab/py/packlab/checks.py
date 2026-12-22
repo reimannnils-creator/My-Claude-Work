@@ -206,6 +206,7 @@ def _references(rep, st, parsed):
             near = next((x for p in st.own for x in p.files if x.lower().startswith(t.lower() + ".")), None)
             rep.add("error", "Verweis", f"{who}: Textur fehlt: {t}" + (f" (gemeint ist wohl {near}, Groß-/Kleinschreibung)" if near else ""), file)
 
+    known = None
     for (p, f), j in parsed.items():
         file, get = f"{p.root.name}/{f}", (lambda *k: _dig(j, *k))
         if f in ("textures/terrain_texture.json", "textures/item_texture.json"):
@@ -254,15 +255,19 @@ def _references(rep, st, parsed):
             for n in [ic] if isinstance(ic, str) else [ic["texture"]] if isinstance(ic, dict) and isinstance(ic.get("texture"), str) else (ic.get("textures") or {}).values() if isinstance(ic, dict) else []:
                 n in items or rep.add("error", "Verweis", f"Icon fehlt in item_texture.json: {n}", file)
         elif f == "sounds/sound_definitions.json":
-            for n, s in (j.get("sound_definitions") or j).items():
-                for x in s.get("sounds", []) if isinstance(s, dict) else []:
-                    x = x.get("name") if isinstance(x, dict) else x
-                    if x and not any(x + e in q.fileset for q in st.layers["rp"] for e in (".ogg", ".wav", ".fsb", ".mp3")) and not x.startswith("sounds/") is False and not (packs.VANILLA / "resource_pack/sounds").exists():
-                        rep.add("warning", "Verweis", f"{n}: Sound fehlt: {x}", file)
+            if known is None:  # Mojang's samples only hold some sound files, the definitions name all of them
+                known = {x for l in st.layers["rp"] if l.vanilla and "sounds/sound_definitions.json" in l.fileset for x in _sounds(packs.load(l.root / "sounds/sound_definitions.json"))}
+            files = {q.rsplit(".", 1)[0] for l in st.layers["rp"] for q in l.files if q.startswith("sounds/")}
+            for x in sorted(_sounds(j) - known - files):
+                rep.add("error", "Verweis", f"Sound-Datei fehlt: {x}", file)
     for i in cat.get("bp_entity", {}):
         n, f = cat["bp_entity"][i]
         if not st.layers["bp"][n].vanilla and not has("entity", i):
             rep.add("warning", "Verweis", f"Entity {i} hat keine Client-Datei und bleibt unsichtbar", f"{st.layers['bp'][n].root.name}/{f}")
+
+
+def _sounds(j):
+    return {x.get("name") if isinstance(x, dict) else x for s in (j.get("sound_definitions") or j).values() if isinstance(s, dict) for x in s.get("sounds") or []} - {None}
 
 
 def _dig(j, *keys):

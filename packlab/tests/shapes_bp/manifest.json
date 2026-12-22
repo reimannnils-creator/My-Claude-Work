@@ -1,0 +1,6 @@
+{
+  "format_version": 2,
+  "header": { "name": "PackLab Formmessung", "description": "Tastet Blockformen im offiziellen Server ab", "uuid": "5b1c2a7e-0c0f-4a53-9d1f-6a7f0f6f7c11", "version": [1, 0, 0], "min_engine_version": [1, 21, 80] },
+  "modules": [{ "type": "script", "language": "javascript", "entry": "scripts/main.js", "uuid": "c3d7f0a4-58b1-4d0e-8f0c-2f1f5b0a9e22", "version": [1, 0, 0] }],
+  "dependencies": [{ "module_name": "@minecraft/server", "version": "2.0.0" }]
+}

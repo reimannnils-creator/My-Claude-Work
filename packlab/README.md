@@ -39,9 +39,10 @@ Eigene Kamerafahrt (`--path`): `[{"t": 0, "pos": [8, 3, -8], "at": [0, 1, 0]}, {
 | Content-Log | original, aus Mojangs Server. Meldungen, die nur der Client schreibt (Texturen, Partikel, UI), fehlen dort |
 | Texturen, klassische Grafik | pixelgenau, durch Tests belegt |
 | Geometrie, UV, Knochenrotation | gegen Mojangs Creator Tools verglichen |
+| Vanilla-Blöcke in Bauwerken | Maße, Richtungen, Türhälften, Treppenecken und Verbindungen von Zäunen, Mauern und Scheiben sind im offiziellen Server gemessen (`tests/test_shapes.py`). Truhen, Betten, Schilder, Banner, Köpfe und wenige andere haben die richtige Größe, aber nur eine angenäherte Textur und werden gemeldet |
 | Animationen, Molang, Controller | nach Mojangs Dokumentation umgesetzt, nicht Bild für Bild mit dem Spiel verglichen |
 | Vibrant Visuals | liest Licht-, Atmosphären-, Farb- und PBR-Dateien des Packs. Die Rechenformeln der Engine sind nicht öffentlich, Helligkeit und Farbstimmung sind deshalb eine Näherung |
-| Sonderformen von Vanilla-Blöcken (Türen, Zäune mit Verbindung …) | vereinfacht, wird als Hinweis gemeldet |
+| Waagerechte Richtung von Endstäben, Kerzenanordnung | aus Erfahrung, im Server nicht messbar |
 | Partikel, kompilierte Shader (`.material.bin`), JSON-UI | werden nicht gezeichnet |
 
 ## Tests
@@ -50,4 +51,4 @@ Eigene Kamerafahrt (`--path`): `[{"t": 0, "pos": [8, 3, -8], "at": [0, 1, 0]}, {
 python3 -m unittest discover -s packlab/tests
 ```
 
-Die Tests bauen sich das Demo-Add-on „Nebelwerk“ selbst (`demo/make_demo.py`).
+`test_shapes.py` startet den offiziellen Server und vergleicht 400 Blockzustände, ohne installierten Server wird er übersprungen. Die übrigen Tests bauen sich das Demo-Add-on „Nebelwerk“ selbst (`demo/make_demo.py`).

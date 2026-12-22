@@ -307,7 +307,15 @@ def texture_rgba(path):
     path = Path(path)
     if path.suffix.lower() == ".tga":
         return _tga(path.read_bytes())
-    with Image.open(path) as im:
+    src = path
+    if path.read_bytes()[:4] == b"\x89PNG":  # the game ignores broken extra chunks (colour profiles and the like), so drop them
+        d, o, keep = path.read_bytes(), 8, b""
+        while o + 12 <= len(d):
+            n = struct.unpack_from(">I", d, o)[0] + 12
+            keep += d[o:o + n] if d[o + 4:o + 8] in (b"IHDR", b"PLTE", b"tRNS", b"IDAT", b"IEND") else b""
+            o += n
+        src = io.BytesIO(d[:8] + keep)
+    with Image.open(src) as im:
         if im.width * im.height > 67_000_000:
             raise PackError(f"Textur zu groß: {path.name}")
         im = im.convert("RGBA")

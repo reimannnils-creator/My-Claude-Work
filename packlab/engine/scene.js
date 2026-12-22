@@ -1,6 +1,7 @@
 // Scene description (JSON) -> meshes; camera paths; one deterministic frame per time value.
 import { Stack } from './stack.js';
 import { Blocks } from './blocks.js';
+import { settle, shape } from './shapes.js';
 import { Entity, lerpKeys } from './entity.js';
 import { easing } from './molang.js';
 import { readStructure } from './structure.js';
@@ -31,20 +32,22 @@ export class Scene {
   async open(base) { this.stack = await new Stack(base).init(); this.blocks = new Blocks(this.stack); this.r.textures.clear(); this.r.mats?.clear(); return this; }
   async build(spec) {
     for (const m of [...(this.static || []), ...(this.dynamic || [])]) this.r.free(m); this.spec = spec; this.static = []; this.dynamic = []; this.ents = []; const w = this.world = new World(), put = [], S = this.stack;
-    const block = async (id, st, p) => { const r = await this.blocks.resolve(id, st); if (r.quads.length) { w.set(...p, r); put.push([p, r]); } };
+    const cells = new Map(), block = (id, st, p) => { const name = id.replace('minecraft:', ''); if (/^(air|structure_void)$/.test(name)) return; cells.set(w.k(...p) + (cells.has(w.k(...p)) ? '+' : ''), { id, name, st: st || {}, p, full: name.includes(':') ? S.own('block').includes(id) : !shape(name, st || {}) }); };
     for (const o of spec.objects || []) {
       const p = o.pos || [0, 0, 0];
-      if (o.block) for (let x = 0; x < (o.repeat?.[0] || 1); x++) for (let y = 0; y < (o.repeat?.[1] || 1); y++) for (let z = 0; z < (o.repeat?.[2] || 1); z++) await block(o.block, o.states, [p[0] + x, p[1] + y, p[2] + z]);
+      if (o.block) for (let x = 0; x < (o.repeat?.[0] || 1); x++) for (let y = 0; y < (o.repeat?.[1] || 1); y++) for (let z = 0; z < (o.repeat?.[2] || 1); z++) block(o.block, o.states, [p[0] + x, p[1] + y, p[2] + z]);
       if (o.structure) { const raw = await S.doc('structure', o.structure); if (!raw) { S.warn(`Struktur "${o.structure}" fehlt`); continue; } const t = readStructure(raw);
-        for (let l = 0; l < t.layers.length; l++) for (let x = 0; x < t.size[0]; x++) for (let y = 0; y < t.size[1]; y++) for (let z = 0; z < t.size[2]; z++) { const i = t.at(x, y, z, l); if (i >= 0 && t.palette[i]) await block(t.palette[i].id, t.palette[i].states, [p[0] + x, p[1] + y, p[2] + z]); }
+        for (let l = 0; l < t.layers.length; l++) for (let x = 0; x < t.size[0]; x++) for (let y = 0; y < t.size[1]; y++) for (let z = 0; z < t.size[2]; z++) { const i = t.at(x, y, z, l); if (i >= 0 && t.palette[i]) block(t.palette[i].id, t.palette[i].states, [p[0] + x, p[1] + y, p[2] + z]); }
         for (const e of t.entities) if (S.cat.entity[e.id]) await this.addEntity({ entity: e.id, pos: add(e.pos, p), yaw: e.yaw }); }
       if (o.entity) await this.addEntity(o); if (o.item) await this.addItem(o);
     }
+    // the engine works out corners, connections and door halves from the neighbours; "states" of a single block stay as given
+    for (const { id, name, st, p } of cells.values()) { const at = (x, y, z) => cells.get(w.k(p[0] + x, p[1] + y, p[2] + z)), alone = !Object.values(N6).some(d => at(...d)), r = await this.blocks.resolve(id, alone ? st : settle(name, st, at)); if (r.quads.length || r.light) w.set(...p, r); if (r.quads.length) put.push([p, r]); }
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], grow = q => q.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); });
     for (const [p] of put) { grow(p); grow(p.map(v => v + 1)); } const L = this.lights = put.length ? w.light(lo.map(Math.floor), hi.map(Math.ceil)) : { b: () => 0, s: () => 15 }, groups = new Map();
     for (const [p, r] of put) for (const q of r.quads) {
       const n = N6[q.face]; let shade = q.mat.dim ? SHADE(q.n) : 1, sh = [shade, shade, shade, shade], c = n ? add(p, n) : p, outer = n && q.p.every(v => { const i = n.findIndex(Boolean); return Math.abs(v[i] - (n[i] > 0 ? 1 : 0)) < 1e-4; });
-      if (outer) { if (w.opaque(...c)) continue; const same = w.m.get(w.k(...c)); if (q.mat.method === 'blend' && same?.some(x => x.quads[0].mat.tex === q.mat.tex)) continue; } else c = p;
+      if (outer) { if (w.opaque(...c)) continue; const same = w.m.get(w.k(...c)); if (q.mat.method === 'blend' && same?.some(x => x.quads[0]?.mat.tex === q.mat.tex)) continue; } else c = p;
       let li = q.p.map(() => [Math.max(L.b(...c), r.light) / 15, L.s(...c) / 15]);
       if (outer && q.mat.ao && r.ao && !r.light) { const i = n.findIndex(Boolean), [j, k] = [0, 1, 2].filter(v => v !== i); sh = q.p.map((v, z) => { const e = [0, 0, 0], f = [0, 0, 0]; e[j] = v[j] > .5 ? 1 : -1; f[k] = v[k] > .5 ? 1 : -1; const a = w.opaque(...add(c, e)), b = w.opaque(...add(c, f)), d = a && b || w.opaque(...add(add(c, e), f)); const cells = [c, add(c, e), add(c, f), add(add(c, e), f)].filter((x, y) => !y || !w.opaque(...x)); li[z] = [Math.max(...cells.map(x => L.b(...x))) / 15, cells.reduce((s, x) => s + L.s(...x), 0) / cells.length / 15]; return shade * (1 - .2 * (a + b + d)); }); }
       const mat = await this.r.material(S, q.mat), key = mat.key + (q.two ? '2' : '') + (mat.method === 4 ? p : ''), g = groups.get(key) || groups.set(key, { mat, two: q.two, v: [], center: add(p, [.5, .5, .5]) }).get(key); push(g.v, { ...q, p: q.p.map(v => add(v, p)) }, q.mat.tint, li, sh);

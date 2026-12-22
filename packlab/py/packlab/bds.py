@@ -240,7 +240,8 @@ def _merge(stdout_text, log_text):
 
 
 def run(bp_dirs, rp_dirs, commands=(), seconds=20, experiments=("gametest",), log_cb=None,
-        server_dir=None, startup_timeout=120, stop_timeout=20, command_delay=0.5):
+        server_dir=None, startup_timeout=120, stop_timeout=20, command_delay=0.5, until=None):
+    """until: stop early as soon as this text appears in the output (at the latest after `seconds`)."""
     server = Path(server_dir) if server_dir else installed_dir()
     if server is None or not (server / BINARY).is_file():
         raise FileNotFoundError("Kein Bedrock-Server installiert. Bitte zuerst: "
@@ -250,6 +251,7 @@ def run(bp_dirs, rp_dirs, commands=(), seconds=20, experiments=("gametest",), lo
     isolated = can_isolate()
     lines, problems = [], []
     started = threading.Event()
+    finished = threading.Event()  # set when `until` was printed and on end of output
     wake = threading.Event()  # set on "Server started." and on end of output
 
     with tempfile.TemporaryDirectory(prefix="packlab-bds-") as tmp:
@@ -282,6 +284,9 @@ def run(bp_dirs, rp_dirs, commands=(), seconds=20, experiments=("gametest",), lo
                 if "Server started." in line:
                     started.set()
                     wake.set()
+                if until and until in line:
+                    finished.set()
+            finished.set()
             wake.set()
 
         def send(text):
@@ -298,6 +303,12 @@ def run(bp_dirs, rp_dirs, commands=(), seconds=20, experiments=("gametest",), lo
             except subprocess.TimeoutExpired:
                 return True
 
+        def linger():
+            if until is None:
+                return alive_after(seconds)
+            finished.wait(seconds)
+            return alive_after(0.2)
+
         reader = threading.Thread(target=read, daemon=True)
         reader.start()
         try:
@@ -309,7 +320,7 @@ def run(bp_dirs, rp_dirs, commands=(), seconds=20, experiments=("gametest",), lo
                         break
                     send(text.strip().removeprefix("/"))
                     running = alive_after(command_delay)
-                if running and alive_after(seconds):
+                if running and linger():
                     send("stop")
                     if alive_after(stop_timeout):
                         problems.append(("warning", "Server reagierte nicht auf 'stop' "

@@ -1,42 +1,12 @@
 // Block id + states -> quads (block units, 0..1) with resolved materials.
-import { FACES, parseGeometryFile, flattenGeometry, buildBones, boneMatrices } from './geometry.js';
+import { parseGeometryFile, flattenGeometry, buildBones, boneMatrices } from './geometry.js';
 import { evaluate, makeEnv } from './molang.js';
 import { mul, trans, rotZYX, scale, point, dir } from './mat.js';
 import { hex } from './stack.js';
+import { box, cross, near, oriented, shape } from './shapes.js';
 
-const DIRS = ['up', 'down', 'north', 'south', 'east', 'west'];
-export function box(a, b, faces = DIRS, uvFull = false) { // a,b in 1/16; uv follows the position like vanilla shapes
-  return faces.map(f => {
-    const F = FACES[f], p = F.slice(0, 4).map(k => [0, 1, 2].map(i => (k[i] ? b[i] : a[i]) / 16));
-    const uv = uvFull ? [[0, 0], [1, 0], [1, 1], [0, 1]] : p.map(([x, y, z]) => ({ north: [1 - x, 1 - y], south: [x, 1 - y], east: [1 - z, 1 - y], west: [z, 1 - y], up: [x, z], down: [x, 1 - z] })[f]);
-    return { p, n: F[4], uv, mat: f, face: f };
-  });
-}
-const cross = () => [0, 1].map(k => { // two diagonal planes, drawn from both sides
-  const a = .05, b = .95, A = k ? [a, b] : [a, a], B = k ? [b, a] : [b, b], s = Math.SQRT1_2;
-  return { p: [[A[0], 1, A[1]], [B[0], 1, B[1]], [B[0], 0, B[1]], [A[0], 0, A[1]]], n: k ? [s, 0, s] : [-s, 0, s], uv: [[0, 0], [1, 0], [1, 1], [0, 1]], mat: 'side', face: 'mesh', two: true };
-});
-const rotY = (qs, deg) => { const m = mul(mul(trans(.5, .5, .5), rotZYX(0, deg, 0)), trans(-.5, -.5, -.5)); return qs.map(q => ({ ...q, p: q.p.map(v => point(m, v)), n: dir(m, q.n), face: 'mesh' })); };
-const flipY = qs => qs.map(q => ({ ...q, p: q.p.map(([x, y, z]) => [x, 1 - y, z]).reverse(), uv: [...q.uv].reverse(), n: [q.n[0], -q.n[1], q.n[2]], mat: { up: 'down', down: 'up' }[q.mat] || q.mat, face: 'mesh' }));
-
-function vanillaShape(name, st) {
-  const top = st['minecraft:vertical_half'] === 'top' || st.top_slot_bit || st.upside_down_bit;
-  if (/double_slab$/.test(name)) return null;
-  if (/slab$/.test(name)) return box([0, top ? 8 : 0, 0], [16, top ? 16 : 8, 16]);
-  if (/_stairs$/.test(name)) { let q = [...box([0, 0, 0], [16, 8, 16]), ...box([8, 8, 0], [16, 16, 16])]; if (top) q = flipY(q); return rotY(q, [0, 180, 270, 90][st.weirdo_direction || 0]); }
-  if (/carpet$/.test(name)) return box([0, 0, 0], [16, 1, 16]);
-  if (name === 'snow_layer') return box([0, 0, 0], [16, 2 * ((st.height || 0) + 1), 16]);
-  if (name === 'farmland' || name === 'grass_path') return box([0, 0, 0], [16, 15, 16]);
-  if (/^(flowing_)?(water|lava)$/.test(name)) return box([0, 0, 0], [16, st.liquid_depth ? Math.max(2, 14 - 1.75 * (st.liquid_depth & 7)) : 14, 16]);
-  if (/_fence$/.test(name)) return box([6, 0, 6], [10, 16, 10]);
-  if (/_wall$/.test(name)) return box([4, 0, 4], [12, 16, 12]);
-  if (/(glass_pane|iron_bars)$/.test(name)) return [...box([7, 0, 0], [9, 16, 16]), ...box([0, 0, 7], [16, 16, 9])];
-  if (/torch$/.test(name)) return box([7, 0, 7], [9, 10, 9]);
-  if (/(sapling|_flower|dandelion|poppy|tulip|orchid|allium|azure_bluet|daisy|cornflower|lily_of_the_valley|short_grass|fern|deadbush|_mushroom|_roots|sprouts|web|reeds|wheat|_bush|seagrass|kelp|vine_plant|propagule|eyeblossom|wildflowers|short_dry_grass|tall_dry_grass|amethyst_cluster|_bud|coral)$/.test(name) && !/block/.test(name)) return cross();
-  return null;
-}
-const SIMPLE = /^(?!.*(_door|trapdoor|button|pressure_plate|_gate|ladder|rail|lantern|chain|_sign|banner|bed|chest|candle|head|skull|anvil|cauldron|hopper|lever|vine|repeater|comparator|end_rod|brewing|lectern|bell|grindstone|stonecutter|campfire|conduit|pot|cake|scaffolding|dripleaf|rod|enchanting_table|daylight|sensor|egg|pickle|cocoa|tripwire|frame|portal|decorated|azalea|shelf|statue|spike)).*$/;
-
+const ALIAS = { grass_block: 'grass', sea_lantern: 'seaLantern', iron_chain: 'chain', trip_wire: 'tripWire', underwater_torch: 'torch', underwater_tnt: 'tnt' }; // ids that blocks.json still lists under their old name
+const LIGHT = { glowstone: 15, sea_lantern: 15, lava: 15, flowing_lava: 15, beacon: 15, conduit: 15, lit_redstone_lamp: 15, shroomlight: 15, lit_pumpkin: 15, respawn_anchor: 0, magma: 3, crying_obsidian: 10, lit_furnace: 13, lit_blast_furnace: 13, lit_smoker: 13, ender_chest: 7, enchanting_table: 7, glow_lichen: 7, sculk_catalyst: 6, end_rod: 14, end_portal: 15, torch: 14, copper_torch: 14, soul_torch: 10, redstone_torch: 7, lantern: 15, soul_lantern: 10, brown_mushroom: 1, firefly_bush: 2, cave_vines_body_with_berries: 14, cave_vines_head_with_berries: 14, sculk_sensor: 1 };
 export class Blocks {
   constructor(stack) { this.s = stack; this.memo = new Map(); this.geo = new Map(); }
   async geometry(id) {
@@ -54,18 +24,23 @@ export class Blocks {
   async _resolve(id, states) {
     const own = this.s.own('block').includes(id) && await this.s.doc('block', id);
     if (own) return this.custom(id, own['minecraft:block'], states);
-    const name = id.replace('minecraft:', ''), bj = this.s.blocksJson[id];
-    if (name === 'air' || name === 'structure_void') return { quads: [], opaque: false, light: 0 };
+    const name = id.replace('minecraft:', ''), hard = name.replace(/^hard_/, ''), bj = this.s.blocksJson[id] || this.s.blocksJson['minecraft:' + (ALIAS[name] || hard)];
+    if (/^(air|structure_void|light_block.*|barrier)$/.test(name)) return { quads: [], opaque: false, light: +(name.match(/light_block_(\d+)/)?.[1] || 0) };
     if (!bj) { this.s.warn(`Block "${id}" ist unbekannt (nicht im Pack, nicht in Mojangs blocks.json)`); return this.missing(id); }
-    let quads = vanillaShape(name, states); const full = !quads;
-    if (full) { quads = box([0, 0, 0], [16, 16, 16]); if (!SIMPLE.test(name)) this.s.warn(`Block "${id}" hat eine Sonderform und wird ersatzweise als Würfel gezeichnet`); }
-    if (states.pillar_axis === 'x' || states.pillar_axis === 'z') quads = pillar(quads, states.pillar_axis);
-    const seeThrough = /glass|leaves|ice$|slime|water|honey_block|spawner|web/.test(name), t = bj.carried_textures && !bj.textures ? bj.carried_textures : bj.textures;
+    const form = shape(name, states), full = !form, t = bj.textures ?? bj.carried_textures; let quads = form ? form.q : box([0, 0, 0], [16, 16, 16]);
+    if (form?.approx) this.s.warn(`Block "${id}": Größe und Lage wie im Original, Textur nur angenähert`);
+    if (full) { const o = oriented(name, states, t); if (o) { if (o.mats) quads = quads.map(q => ({ ...q, mat: o.mats[q.mat] ?? o.mats.all })); quads = o.turn(quads); } }
+    if (full && (states.pillar_axis === 'x' || states.pillar_axis === 'z')) quads = pillar(quads, states.pillar_axis);
+    const seeThrough = /glass|leaves|ice$|slime|water|honey_block|spawner|web|^beacon$|grate$|^vault$|mangrove_roots/.test(name) && !/packed_ice|blue_ice/.test(name), blend = /stained_glass|tinted_glass|^ice$|slime|water|honey_block|^portal$/.test(name);
     const pick = f => typeof t === 'string' ? t : t?.[f] ?? (['north', 'south', 'east', 'west'].includes(f) ? t?.side : null) ?? t?.side ?? t?.up;
-    const mats = {}, blend = /stained_glass|^ice$|slime|water|honey_block/.test(name);
-    for (const f of new Set(quads.map(q => q.mat))) { const tt = this.s.terrainTexture(pick(f)); mats[f] = await this.material(tt, blend ? 'blend' : seeThrough || !full ? 'alpha_test' : 'opaque', id, pick(f)); if (/^(grass_block|short_grass|fern|.*(oak|jungle|acacia)_leaves|vine)$/.test(name) && !(name === 'grass_block' && f === 'down')) mats[f].tint = await this.biomeTint(/leaves|vine/.test(name) ? 'foliage' : 'grass'); if (name === 'water') mats[f].tint = hex('#44AFF5'); }
-    const light = { glowstone: 15, sea_lantern: 15, lava: 15, flowing_lava: 15, torch: 14, soul_torch: 10, shroomlight: 15, jack_o_lantern: 15, lit_pumpkin: 15, magma: 3, lantern: 15, end_rod: 14, crying_obsidian: 10 }[name] || (/froglight/.test(name) ? 15 : 0);
-    return { quads: quads.map(q => ({ ...q, mat: mats[q.mat] })), opaque: full && !seeThrough, light, ao: true };
+    const mats = {}, glow = /^(lit|powered)_/.test(name) || states.lit === true || states.lit === 1;
+    for (const f of new Set(quads.map(q => q.mat))) {
+      const [n, v] = f.split('#'), short = n[0] === '@' ? n.slice(1) : pick(n); let i = +(v || 0);
+      if (form?.door) { const all = [this.s.terrain[short]?.textures].flat(), k = all.findIndex(x => String(x?.path || x).includes(`door_${name === 'wooden_door' ? 'wood' : name.replace('_door', '')}_`)); if (k > 0) i = k; } else if (/copper_bulb$/.test(name)) i = (glow ? 1 : 0) + (states.powered_bit ? 2 : 0);
+      const m = mats[f] = await this.material(this.s.terrainTexture(short, i), blend ? 'blend' : seeThrough || !full ? 'alpha_test' : 'opaque', id, short);
+      if (/^(grass_block|short_grass|tall_grass|large_fern|fern|.*(oak|jungle|acacia|mangrove)_leaves|vine)$/.test(name) && !/pale_oak/.test(name) && !(name === 'grass_block' && f === 'down')) m.tint = await this.biomeTint(/leaves|vine/.test(name) ? 'foliage' : 'grass'); if (/water$/.test(name) || (form?.tintWater && f === 'east')) m.tint = hex('#44AFF5');
+    }
+    return { quads: quads.map(q => ({ ...q, mat: mats[q.mat] })), opaque: full && !seeThrough, full, light: form?.light ?? LIGHT[name] ?? (/froglight/.test(name) ? 15 : /copper_lantern$/.test(name) ? 15 : /copper_bulb$/.test(name) && glow ? (/oxidized/.test(name) ? 4 : /weathered/.test(name) ? 8 : /exposed/.test(name) ? 12 : 15) : 0), ao: true };
   }
   async biomeTint(map) { const t = await this.s.rgba(`textures/colormap/${map}`); if (!t) return [1, 1, 1]; const x = Math.floor(.2 * (t.w - 1)), y = Math.floor(.68 * (t.h - 1)), i = (y * t.w + x) * 4; return [0, 1, 2].map(k => t.data[i + k] / 255); }
   async material(tt, method, id, name) {
@@ -84,7 +59,7 @@ export class Blocks {
     const inst = f => { let m = mi[f] ?? mi['*']; for (let i = 0; typeof m === 'string' && i < 8; i++) m = mi[m]; return m; };
     let g = c['minecraft:geometry'], gid = typeof g === 'string' ? g : g?.identifier, quads, full = false;
     if (!gid || gid === 'minecraft:geometry.full_block') { quads = box([0, 0, 0], [16, 16, 16]); full = true; }
-    else if (gid === 'minecraft:geometry.cross') quads = cross().map(q => ({ ...q, mat: '*' }));
+    else if (gid === 'minecraft:geometry.cross') quads = cross('*');
     else {
       const geo = await this.geometry(gid); if (!geo) { this.s.warn(`Geometrie "${gid}" fehlt (Block "${id}")`); return this.missing(id); }
       const bones = buildBones(geo, m => this.s.warn(`${gid}: ${m}`)), ms = boneMatrices(bones), vis = g.bone_visibility || {};
@@ -102,11 +77,10 @@ export class Blocks {
       r.dim = m.face_dimming !== false; r.ao = m.ambient_occlusion !== false && m.ambient_occlusion !== 0; if (m.tint_method && m.tint_method !== 'none') r.tint = await this.biomeTint(/foliage/.test(m.tint_method) ? 'foliage' : 'grass'); mats[f] = r;
     }
     const le = c['minecraft:light_emission'];
-    return { quads: quads.map(q => ({ ...q, mat: mats[q.mat] })), opaque: full && Object.values(mats).every(m => m.method === 'opaque'), light: typeof le === 'number' ? le : le?.emission || 0, ao: true };
+    return { quads: quads.map(q => ({ ...q, mat: mats[q.mat] })), full, opaque: full && Object.values(mats).every(m => m.method === 'opaque'), light: typeof le === 'number' ? le : le?.emission || 0, ao: true };
   }
 }
 function pillar(quads, axis) { // log lying on its side: caps move, the bark turns by 90 degrees
   const caps = axis === 'x' ? { east: 'up', west: 'down' } : { south: 'up', north: 'down' }, turn = axis === 'x' ? ['north', 'south', 'up', 'down'] : ['east', 'west'];
   return quads.map(q => ({ ...q, mat: caps[q.mat] || 'side', uv: turn.includes(q.mat) ? [q.uv[3], q.uv[0], q.uv[1], q.uv[2]] : q.uv }));
 }
-function near(n) { let b = 'up', d = -2; for (const [k, F] of Object.entries(FACES)) { const v = F[4][0] * n[0] + F[4][1] * n[1] + F[4][2] * n[2]; if (v > d) { d = v; b = k; } } return b; }

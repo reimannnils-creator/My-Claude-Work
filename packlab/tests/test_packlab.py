@@ -96,6 +96,14 @@ class Checks(unittest.TestCase):
     def test_clean_pack_is_clean(self):
         self.assertEqual(self.report(lambda d: None).counts()["error"], 0)
 
+    def test_missing_sound_is_found(self):
+        def add(d):
+            (d / RP / "sounds").mkdir(exist_ok=True)
+            (d / RP / "sounds/da.ogg").write_bytes(b"OggS")
+            (d / RP / "sounds/sound_definitions.json").write_text(json.dumps({"format_version": "1.14.0", "sound_definitions": {"nw.a": {"sounds": ["sounds/da", {"name": "sounds/weg"}]}}}))
+        found = [f["message"] for f in self.report(add) if "Sound-Datei" in f["message"]]
+        self.assertEqual(found, ["Sound-Datei fehlt: sounds/weg"])
+
     def test_seeded_mistakes_are_found(self):
         def broken(d):
             (d / RP / "textures/entity/schlurf.png").rename(d / RP / "textures/entity/Schlurf.png")
@@ -134,6 +142,12 @@ class Unpacking(unittest.TestCase):
         d = packs.unpack(self.archive(("rp.mcpack", inner.read_bytes())))
         self.assertEqual([p.kind for p in packs.find_packs(d)], ["rp"])
         shutil.rmtree(d)
+
+    def test_png_with_broken_extra_chunk_is_read_like_in_the_game(self):
+        src = DEMO / RP / "textures/entity/schlurf.png"
+        d = src.read_bytes()
+        (TMP / "p.png").write_bytes(d[:33] + b"\0\0\0\4iCCPabcd\0\0\0\0" + d[33:])
+        self.assertEqual(packs.texture_rgba(TMP / "p.png"), packs.texture_rgba(src))
 
     def test_tga_matches_reference(self):
         im = Image.open(DEMO / RP / "textures/entity/schlurf.png")
