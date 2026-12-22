@@ -95,3 +95,9 @@ Median der Aufrufe je Startzeit (Berlin): 16:30 > 16:00 ≈ 15:00 > 17:30 > 17:0
 * **Hintergrundmusik:** eigene, räumlich klingende Instrumental-Tracks aus Claude Hub (`invoke_generate_music`, music_v2_5, 60 s, **120 Credits pro Track – sparsam**) liegen in `assets/music/` (lofi_think, sandbox_dream, comedy_bounce). Einbindung: `A.music_file(pfad, dauer, start)` in `build_audio.py` statt `music_math`. Nie erwähnen, woher die Musik kommt.
 * **Unterschiedliche Stimmen** je Format/Video (Hub gpt_4o_mini_tts: coral, onyx, sage, ash, …; eleven: spark, storm), mit `instructions` für Emotion.
 * **Longform aus Shorts:** `python3 pipeline/compile_long.py out.mp4 ep1 ep2 …` hängt fertige Shorts ohne Schnitt aneinander (1920x1080, Short mittig, Seiten = unscharfes, vergrößertes Duplikat); Kapitel-JSON daneben. Rhythmus: alle ~3 Tage ein Longform, jedes Mal ein anderes Thema (Test, was funktioniert). Thumbnail 1280x720 passend zum Titel.
+
+## Regeln vom 22.12.2026 (Inhaber, verbindlich, ersetzt ältere Antwort-Regeln)
+* **KEINE Kommentare mehr beantworten. Nie.** Kommentare nur lesen (Ideen, Wünsche). Gilt auch für `do this day`, WEEKPLAN und INTERAKTIV.
+* **Lava-Schloss** höchstens in jedem 2. Video (nur wenn „milk armor“ überhaupt vorkommt), dann **groß und in 3D**.
+* **Animation:** natürliches Laufen (Schrittzyklus, Knie, Gegenschwung der Arme, Füße rutschen nicht, kein seitliches Kippen/Hüpfen), weiche, natürliche Bewegungen.
+* **Videoqualität** hat Vorrang vor Menge: volle Auflösung, saubere Kanten.

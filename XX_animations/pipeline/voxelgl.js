@@ -1,12 +1,12 @@
 // voxelgl.js - tiny WebGL voxel renderer for the Minecraft episodes: a real perspective world (terrain to the horizon with fog,
-// trees, original mob models, no outlines), rendered at half resolution and scaled up with nearest-neighbour (blocky pixels).
+// trees, original mob models, no outlines), rendered at 1.5x resolution and scaled down (smooth edges, sharp blocks).
 // Needs engine.js + mckit.js (IMG, canvasOf, tint) and world3d.js (model part definitions in texels).
 // Units: 1 block = 1.0 world unit; entity parts are in texels (16 per block), y up, front = +z.  Camera looks along +z at yaw 0.
-const VG = { S: 1024, RW: 540, RH: 960, atlas: new Map(), ready: false, bufs: new Map() };
+const VG = { S: 1024, RW: 1620, RH: 2880, atlas: new Map(), ready: false, bufs: new Map() };
 VG.init = function (imgs) {
   if (VG.ready) return; VG.ready = true;
   const cv = VG.cv = document.createElement('canvas'); cv.width = VG.RW; cv.height = VG.RH;
-  const gl = VG.gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
+  const gl = VG.gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: true });
   if (!gl) throw new Error('no webgl');
   // atlas: shelf packing of all registered images
   const list = [...new Set(imgs)], ac = canvasOf(VG.S, VG.S), ag = ac.getContext('2d'); let x = 1, y = 1, rowH = 0;
@@ -67,7 +67,7 @@ VG.draw = function (mesh, key) {
   gl.enableVertexAttribArray(VG.loc.c); gl.vertexAttribPointer(VG.loc.c, 3, gl.FLOAT, false, st, 20);
   gl.drawArrays(gl.TRIANGLES, 0, b.n); if (!key) gl.deleteBuffer(b.b);
 };
-VG.blit = function () { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(VG.cv, 0, 0, W, H); ctx.restore(); };
+VG.blit = function () { ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(VG.cv, 0, 0, W, H); ctx.restore(); };
 // world point -> screen (1080x1920)
 VG.proj = function (x, y, z) {
   const m = VG.M, X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], Wc = m[3] * x + m[7] * y + m[11] * z + m[15];
@@ -151,7 +151,7 @@ VG.sprite = function (parts, o = {}) {
   VG.begin({ pos: [0, hb / 2 + (o.dy ?? 0), -D], yaw: 0, pitch: 0, fov }, undefined, [1000, 2000]);
   VG.draw(VG.parts(parts, { x: 0, y: 0, z: 0, yaw: o.yaw ?? Math.PI, scale: o.scale ?? 1, sx: o.sx, sy: o.sy, tint: o.tint, light: o.light }));
   const S = VG.RH / vis, k = px / S;                     // gl pixels per block = S ; screen scale k
-  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha *= o.alpha ?? 1;
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.globalAlpha *= o.alpha ?? 1;
   ctx.translate(o.x, o.y); if (o.flip) ctx.scale(-1, 1); if (o.rot) ctx.rotate(o.rot);
   const w = VG.RW * k, h = VG.RH * k; ctx.drawImage(VG.cv, 0, 0, VG.RW, VG.RH, -w / 2, -h / 2 - (hb / 2) * px, w, h); ctx.restore();
 };
