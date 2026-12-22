@@ -69,7 +69,7 @@ In der Weboberfläche reagieren die Bildschirme auf Maus und Klick.
 | Waagerechte Richtung von Endstäben, Kerzenanordnung | aus Erfahrung, im Server nicht messbar |
 | JSON-UI: Aufbau, Größen, Texturen | nach Mojangs UI-Dateien, bekannte Maße sind getestet (Inventar 176×166, Feld 18×18, Leiste 182×22) |
 | JSON-UI: Daten | das Spiel ist nicht offen, den Spielstand liefert PackLab. Fehlt ein Wert, steht das dabei |
-| JSON-UI: Schrift | Mojangs Schriftbilder, sofern `setup` sie laden konnte, sonst eine Ersatzschrift. Das Bild meldet, welche |
+| JSON-UI: Schrift | Mojangs Schriftbilder aus der offiziellen Java-Ausgabe, sofern `setup` sie laden konnte (`piston-meta.mojang.com` und `piston-data.mojang.com` müssen erreichbar sein), sonst eine gleich breite Ersatzschrift. Bedrocks eigene Schriftdatei veröffentlicht Mojang nicht |
 | Von der Engine gezeichnete UI-Teile | Items, Herzen, Rüstung, Hunger, Figur und Tooltip sind nachgebaut. Es fehlen: offenes Buch im Zaubertisch-Fenster, Bannervorschau, Pferd und NPC als Figur |
 | Bildschirme mit Ore UI | neue Spielversionen zeichnen einige Menüs nicht mehr mit JSON-UI, dort wirkt kein Pack |
 | Partikel, kompilierte Shader (`.material.bin`) | werden nicht gezeichnet |

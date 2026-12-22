@@ -1,10 +1,10 @@
 """JSON UI: interpreter rules, the demo UI pack as pictures, and mistakes that the check has to find."""
-import json, shutil, subprocess, sys, tempfile, unittest
+import base64, json, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "py"))
-from packlab import api, packs  # noqa: E402
+from packlab import api, fonts, packs  # noqa: E402
 from packlab.web import App  # noqa: E402
 from PIL import Image  # noqa: E402
 
@@ -24,6 +24,12 @@ def tearDownModule():
 class Rules(unittest.TestCase):
     def test_interpreter(self):
         r = subprocess.run(["node", str(ROOT / "tests/ui_unit.mjs")], input=json.dumps(packs.Stack([]).ui()), capture_output=True, text=True, timeout=120)
+        self.assertEqual((r.stdout + r.stderr).strip(), "")
+
+    @unittest.skipUnless(fonts.providers(), "Mojangs Schrift ist nicht geladen (packlab setup)")
+    def test_replacement_font_is_as_wide_as_the_real_one(self):
+        sheets = [{**p, "raw": base64.b64encode(fonts.sheet(p["file"])).decode()} for p in fonts.providers()]
+        r = subprocess.run(["node", str(ROOT / "tests/font_unit.mjs")], input=json.dumps(sheets), capture_output=True, text=True, timeout=60)
         self.assertEqual((r.stdout + r.stderr).strip(), "")
 
 
