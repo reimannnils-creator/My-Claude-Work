@@ -35,6 +35,11 @@ def record(stack, spec, seconds, own=(), log=None):
     size = [max(16, min(384, int(v) // 16 * 16)) for v in spec.get("size") or (112, 112)]
     if spec.get("weather", "clear") not in WEATHER:
         raise packs.PackError(f"Wetter unbekannt: {spec['weather']} (möglich: {', '.join(WEATHER)})")
+    full = lambda i: i if ":" in i else "minecraft:" + i
+    spec = {**spec, "mobs": [{**m, "type": full(m["type"])} for m in spec.get("mobs") or []]}
+    for k in ("biome", "structure"):
+        if spec.get(k):
+            spec[k] = full(re.sub(r"^(?:minecraft:)?village_\w+$", "village", spec[k]))  # Bedrock knows only one name for all villages
     ticks = max(1, round(seconds * TPS)) + 2
     cfg = {**{k: spec[k] for k in ("mobs", "commands", "spawning", "empty", "dimension", "y", "seed_mobs") if k in spec}, "size": size, "ticks": ticks, "warmup": round(spec.get("warmup", 3) * TPS), "clock": clock(spec.get("time", .1)),
            "weather": spec.get("weather", "clear"), "cues": [{"tick": round(c["t"] * TPS), "command": c["command"]} for c in spec.get("cues") or []], "properties": properties(stack)}
@@ -47,7 +52,7 @@ def record(stack, spec, seconds, own=(), log=None):
             return "scriptevent packlab:go " + json.dumps({"x": int(m[1]), "z": int(m[2])})
         if state["asked"] and re.search(r"could not (be )?(find|found|locate)|Unable to find|Syntax error|no valid structure", line, re.I):
             state["asked"] = False
-            raw["notes"].append("Ort nicht gefunden: " + line.split("] ", 1)[-1])
+            raw["notes"].append(f"Ort nicht gefunden ({spec.get('structure') or spec.get('biome')}), aufgenommen am Weltursprung. Anderer seed oder Name hilft: " + line.split("] ", 1)[-1])
             return "scriptevent packlab:go {}"
         if not (m := _FOR.search(line)):
             return None

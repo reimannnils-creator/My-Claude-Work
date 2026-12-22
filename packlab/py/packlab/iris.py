@@ -226,7 +226,7 @@ class World:
                     s = np.nonzero(sel & two if back else sel)[0]
                     if len(s):
                         parts.append(make(s, layer, back, white))
-                        at += len(s) * (1 if False else 1)
+                        at += len(s)
             self.layers[key] = (start, at - start)
         self.things = []  # chests, beds and so on: own textures, own program
         for m in np.unique(mat[actor]) if actor.any() else []:
@@ -348,7 +348,7 @@ class Pipeline:
         context()
         self.p, self.world, self.w, self.h, self.spec, self.notes = pack, world, w, h, spec or {}, pack.notes
         self.custom, self.count, self.elapsed, self.last, self.stage = CustomUniforms(pack), 0, 0.0, None, 0
-        g = gl
+        self.made = {}
         self.prog = {}
         names = [n for n in ("shadow", "gbuffers_skybasic", "gbuffers_skytextured", "gbuffers_terrain", "gbuffers_water", "gbuffers_block", "gbuffers_entities", "gbuffers_entities_translucent", "gbuffers_spidereyes", "gbuffers_lightning", "gbuffers_weather", "gbuffers_textured")]
         for n in names:
@@ -370,9 +370,24 @@ class Pipeline:
         self._targets()
         self._geometry()
 
+    def new(self, what):
+        n = int(getattr(gl, "glGen" + what)(1))
+        self.made.setdefault(what, []).append(n)
+        return n
+
+    def close(self):
+        """Gives buffers and pictures back; the pack keeps its programs for the next scene."""
+        gl.glBindVertexArray(0)
+        gl.glBindFramebuffer(gl.GL_FRAMEBUFFER, 0)
+        for what, n in self.made.items():
+            getattr(gl, "glDelete" + what)(len(n), np.array(n, np.uint32))
+        self.made = {}
+
     def _compile(self, q):
-        if q["name"] not in (c := self.__dict__.setdefault("_known", {})):
+        c = self.p.__dict__.setdefault("compiled", {})
+        if q["name"] not in c:
             c[q["name"]] = Program(q, self.notes)
+        c[q["name"]].seen = -1
         return c[q["name"]]
 
     def _passes(self, base):
@@ -392,7 +407,7 @@ class Pipeline:
     def _samplers(self):
         g = gl
         def make(mn, mg, wrap, compare=False, aniso=0):
-            s = g.glGenSamplers(1)
+            s = self.new("Samplers")
             for k, v in ((g.GL_TEXTURE_MIN_FILTER, mn), (g.GL_TEXTURE_MAG_FILTER, mg), (g.GL_TEXTURE_WRAP_S, wrap), (g.GL_TEXTURE_WRAP_T, wrap), (g.GL_TEXTURE_WRAP_R, wrap)):
                 g.glSamplerParameteri(s, k, v)
             if compare:
@@ -404,7 +419,7 @@ class Pipeline:
 
     def texture(self, px, mips=None):
         g = gl
-        t = g.glGenTextures(1)
+        t = self.new("Textures")
         g.glActiveTexture(g.GL_TEXTURE0)
         g.glBindTexture(g.GL_TEXTURE_2D, t)
         for l, p in enumerate(mips or [px]):
@@ -447,7 +462,7 @@ class Pipeline:
                 if inner is None or len(q) != 9:
                     self.notes.append(f"Shaderpack: Bild {k} wird nicht unterstützt")
                     continue
-                t = g.glGenTextures(1)
+                t = self.new("Textures")
                 g.glBindTexture(g.GL_TEXTURE_3D, t)
                 g.glTexStorage3D(g.GL_TEXTURE_3D, 1, inner, *dims)
                 whole = q[1].lower().endswith("integer")
@@ -485,7 +500,7 @@ class Pipeline:
 
     def _plane(self, inner, dims, mips):
         g = gl
-        t = g.glGenTextures(1)
+        t = self.new("Textures")
         g.glActiveTexture(g.GL_TEXTURE0)
         g.glBindTexture(g.GL_TEXTURE_2D, t)
         g.glTexStorage2D(g.GL_TEXTURE_2D, int(math.log2(max(dims))) + 1 if mips else 1, inner, *dims)
@@ -493,7 +508,7 @@ class Pipeline:
 
     def _geometry(self):
         g, v = gl, self.world.vertex
-        self.vbo, self.ibo, self.wibo, self.avbo = g.glGenBuffers(4)
+        self.vbo, self.ibo, self.wibo, self.avbo = (self.new("Buffers") for _ in range(4))
         g.glBindBuffer(g.GL_ARRAY_BUFFER, self.vbo)
         g.glBufferData(g.GL_ARRAY_BUFFER, max(v.nbytes, 4), v if len(v) else None, g.GL_STATIC_DRAW)
         most = max(self.world.quads, max([f["n"] for f in self.world.j["frames"]] or [0]), 4096)
@@ -501,11 +516,11 @@ class Pipeline:
         g.glBindBuffer(g.GL_ELEMENT_ARRAY_BUFFER, self.ibo)
         g.glBufferData(g.GL_ELEMENT_ARRAY_BUFFER, ix.nbytes, ix, g.GL_STATIC_DRAW)
         self.full = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], np.float32)
-        self.vao, self.avao, self.fvao, self.svao = g.glGenVertexArrays(4)
+        self.vao, self.avao, self.fvao, self.svao = (self.new("VertexArrays") for _ in range(4))
         self._layout(self.vao, self.vbo)
         self._layout(self.avao, self.avbo)
         g.glBindVertexArray(self.fvao)
-        fb = g.glGenBuffers(1)
+        fb = self.new("Buffers")
         g.glBindBuffer(g.GL_ARRAY_BUFFER, fb)
         g.glBufferData(g.GL_ARRAY_BUFFER, self.full.nbytes, self.full, g.GL_STATIC_DRAW)
         g.glEnableClientState(g.GL_VERTEX_ARRAY)
@@ -513,7 +528,7 @@ class Pipeline:
         g.glClientActiveTexture(g.GL_TEXTURE0)
         g.glEnableClientState(g.GL_TEXTURE_COORD_ARRAY)
         g.glTexCoordPointer(2, g.GL_FLOAT, 0, None)
-        self.sbo = g.glGenBuffers(1)
+        self.sbo = self.new("Buffers")
         self._layout(self.svao, self.sbo)
         g.glBindVertexArray(0)
 
@@ -540,7 +555,7 @@ class Pipeline:
     def fbo(self, colors, depth, dims):
         g, k = gl, (tuple(colors), depth)
         if k not in self.fbos:
-            f = g.glGenFramebuffers(1)
+            f = self.new("Framebuffers")
             g.glBindFramebuffer(g.GL_FRAMEBUFFER, f)
             for i, t in enumerate(colors):
                 g.glFramebufferTexture2D(g.GL_FRAMEBUFFER, g.GL_COLOR_ATTACHMENT0 + i, g.GL_TEXTURE_2D, t, 0)
@@ -756,7 +771,7 @@ class Pipeline:
         self.elapsed += dt
         self.cam = np.array(c["pos"], float) - W.shift
         self.view = look(c["pos"], c["at"], c.get("roll", 0))
-        time_ = S.get("time") if S.get("time") is not None else (S.get("take") or {}).get("time", .1)
+        time_ = f["time"] if "time" in f else S.get("time", .1)
         ticks = (time_ * 24000 + 6000 + (f["t"] * 20 if S.get("run_time", True) else 0)) % 24000
         sky, sun = sun_angle(ticks)
         shadow = sun if sun <= .5 else sun - .5

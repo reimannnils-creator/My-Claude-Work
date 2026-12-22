@@ -2,11 +2,19 @@
 <script type="module">
 import { Scene } from './scene.js';
 import { UI, picture } from './uidraw.js';
+import { Hud, hudAt, blend } from './hud.js';
 const c = document.getElementById('c'), behind = {}; let s;
 window.setup = async (base, spec, w, h) => { c.width = w; c.height = h; s = s && s.base === base ? s : Object.assign(await new Scene(c).open(base), { base }); s.stack.warnings.clear(); await s.build(spec); return { lo: s.lo, hi: s.hi }; };
-window.still = async t => { await s.frame(t); return c.toDataURL('image/png').slice(22); };
-window.raw = async t => { await s.frame(t); const g = s.r.g, b = new Uint8Array(c.width * c.height * 4); g.readPixels(0, 0, c.width, c.height, g.RGBA, g.UNSIGNED_BYTE, b); let o = ''; for (let i = 0; i < b.length; i += 32768) o += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(o); };
-window.warnings = () => s.stack.notes(); window.gpu = () => { const g = s.r.g, e = g.getExtension('WEBGL_debug_renderer_info'); return g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER); };
+const text = b => { let o = ''; for (let i = 0; i < b.length; i += 32768) o += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(o); }, png = async v => text(new Uint8Array(await (await v.convertToBlob({ type: 'image/png' })).arrayBuffer()));
+const interfaceOf = async (base, lang = 'de_DE') => { if (!s || s.base !== base) s = Object.assign(await new Scene(c).open(base), { base }); if (!s.ui) s.ui = await new UI(s.stack, base).open(lang); await s.ui.language(lang); return s.ui; };
+let hud = null, plan = null; // a HUD over the scene
+window.hud = async (base, h) => { hud = null; plan = h; if (h) hud = new Hud(await interfaceOf(base, h.lang), c.width, c.height); };
+async function pixels(t) { await s.frame(t); const g = s.r.g, w = c.width, h = c.height, b = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, b); if (hud) { const l = await hud.at(hudAt(plan, t, s.camera(t), s.spec.take?.center)); if (l) blend(b, l, w, h, true); } return b; }
+window.still = async t => { if (!hud) { await s.frame(t); return c.toDataURL('image/png').slice(22); } const b = await pixels(t), w = c.width, h = c.height, x = new OffscreenCanvas(w, h), g = x.getContext('2d'), im = g.createImageData(w, h); for (let y = 0; y < h; y++) im.data.set(b.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); g.putImageData(im, 0, 0); return png(x); };
+window.raw = async t => text(await pixels(t));
+// the layers alone, for pictures made elsewhere: [{black, white} as PNG, or the number of the last one while nothing changes]
+window.layers = async (base, h, w, H, cams, center) => { const u = await interfaceOf(base, h.lang), L = new Hud(u, w, H), out = [], at = []; let id = -1; for (const { t, cam } of cams) { const l = await L.at(hudAt(h, t, cam, center)); if (!l) { at.push(-1); continue; } if (l.id !== id) { id = l.id; out.push({ black: await png(l.black), white: await png(l.white) }); } at.push(out.length - 1); } return { layers: out, at, notes: [...L.notes] }; };
+window.warnings = () => [...s.stack.notes(), ...(hud?.notes || [])]; window.gpu = () => { const g = s.r.g, e = g.getExtension('WEBGL_debug_renderer_info'); return g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER); };
 // user interface: {screen, state, platform, scale, lang, time} over a 3D scene, a colour or nothing
 window.ui = async (base, o, w, h) => {
   if (!s || s.base !== base) s = Object.assign(await new Scene(c).open(base), { base }); s.stack.warnings.clear(); if (!s.ui) { s.ui = await new UI(s.stack, base).open(o.lang || 'de_DE'); } await s.ui.language(o.lang || 'de_DE');

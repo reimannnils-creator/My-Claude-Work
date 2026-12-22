@@ -525,8 +525,8 @@ def _limit(x, rate, top=0.95):
     return x
 
 
-def mix(events, camera, seconds, sounds, *, rate=48000, volume=1.0, seed=1):
-    """Events + camera(t) -> (position, right vector) become a stereo track [n, 2]."""
+def mix(events, camera, seconds, sounds, *, rate=48000, volume=1.0, seed=1, reach=1.0):
+    """Events + camera(t) -> (position, right vector) become a stereo track [n, 2]. reach 1 = the game's hearing distances, 2 = twice as far."""
     total, chunk = max(0, round(seconds * rate)), rate // 50
     out = np.zeros((total, 2), np.float32)
     grid = {}
@@ -570,7 +570,7 @@ def mix(events, camera, seconds, sounds, *, rate=48000, volume=1.0, seed=1):
             far = float(np.linalg.norm(d))
             side = float(d @ right) / far * min(1.0, far) if far > 1e-6 else 0.0
             angle = (max(-1.0, min(1.0, side * 0.95)) + 1) * math.pi / 4
-            g = amp * max(0.0, min(1.0, (high - far) / (high - low)))
+            g = amp * max(0.0, min(1.0, (high - far / reach) / (high - low)))
             gains[i] = g * math.cos(angle), g * math.sin(angle)
         xs, at = np.arange(first, last + 1) * chunk, np.arange(start, start + n)
         mono = data.mean(axis=1)

@@ -7,7 +7,7 @@ import { tableBook } from './models.js';
 import { Entity, lerpKeys } from './entity.js';
 import { readStructure } from './structure.js';
 import { environment } from './vv.js';
-import { cameraAt, sight } from './camera.js';
+import { cameraAt, dayAt, sight } from './camera.js';
 import { Terrain, meshes, unpack } from './terrain.js';
 import { Cast, placer } from './cast.js';
 import { Renderer } from './gl.js';
@@ -65,23 +65,24 @@ export class Scene {
     if (lo[0] > hi[0]) { grow([0, 0, 0]); grow([1, 1, 1]); } frame(); if (this.ents.some(e => e.book !== undefined)) await this.updateEntities(0);
     if (spec.ground !== false) { const y = lo[1] - .002, R = this.radius * 5 + 4, c = this.center, mat = { key: 'ground', method: 0, tex: this.r.upload(groundTex()), mersC: [0, 0, .95, 0], nk: 0 }, v = [], P = [[c[0] - R, y, c[2] - R], [c[0] + R, y, c[2] - R], [c[0] + R, y, c[2] + R], [c[0] - R, y, c[2] + R]].map(p => [Math.round(p[0]), y, Math.round(p[2])]); push(v, { p: P, n: [0, 1, 0], uv: P.map(p => [p[0], p[2]]) }, [1, 1, 1], P.map(() => [0, 1]), [1, 1, 1, 1]); this.static.push(this.r.mesh(new Float32Array(v), mat, { two: true, noShadow: true })); }
     if (spec.first_person && spec.held) await this.addHand(spec.held);
-    if ((spec.mode || 'classic') === 'vv') this.env = await environment(S, spec.time ?? .1, spec.vv, spec.biome); this.t = 0; this.bodies = (spec.sky || spec.mode === 'vv') && !spec.flatBackground ? await this.sunMoon(spec) : null; return this;
+    this.t = 0; this.biome = spec.biome; await this.daytime(0); return this;
   }
   /** A recorded world with its mobs; places count from the centre of the take, which stands on the ground. */
   async buildTake(spec) {
     const { terrain, cast, place, rim } = this.place = await stage(this.stack, this.blocks, spec, this.options({})); this.cast = cast; Object.assign(this.place, { warn: m => this.stack.warn(m) }); void terrain; const c = spec.take.center, o = spec.take.origin, d = sub(o, c);
     for (const g of meshes(terrain.quads)) { const v = g.v; for (let i = 0; i < v.length; i += 14) { v[i] += d[0]; v[i + 1] += d[1]; v[i + 2] += d[2]; } this.static.push(this.r.mesh(v, await this.r.material(this.stack, g.mat), { two: g.two, center: add(g.center, d) })); }
     this.center = [0, 1, 0]; this.radius = this.place.radius; for (const x of spec.objects || []) { if (x.entity) await this.addEntity(x); if (x.item) await this.addItem(x); }
-    if (spec.first_person && spec.held) await this.addHand(spec.held); if ((spec.mode || 'classic') === 'vv') this.env = await environment(this.stack, spec.time ?? spec.take.time ?? .1, spec.vv, spec.biome || terrain.biomeAt(c[0] - o[0], c[2] - o[2]).id);
-    const far = spec.fog === false ? 0 : spec.fog || Math.max(16, sight(spec, this.place, rim, this.canvas.width / this.canvas.height)); this.fog = far ? { end: far, start: far * .82 } : null; this.lights = { b: (x, y, z) => terrain.lightAt(sub([x, y, z], d))[0], s: (x, y, z) => terrain.lightAt(sub([x, y, z], d))[1] }; this.t = -1;
-    this.bodies = await this.sunMoon({ ...spec, sky: true }); return this;
+    if (spec.first_person && spec.held) await this.addHand(spec.held); this.biome = spec.biome || terrain.biomeAt(c[0] - o[0], c[2] - o[2]).id;
+    const far = spec.fog === false ? 0 : spec.fog || Math.max(16, sight(spec, this.place, rim, this.canvas.width / this.canvas.height)); this.fog = far ? { end: far, start: far * .82 } : null; this.lights = { b: (x, y, z) => terrain.lightAt(sub([x, y, z], d))[0], s: (x, y, z) => terrain.lightAt(sub([x, y, z], d))[1] }; this.t = -1; await this.daytime(0); return this;
   }
+  /** What the hour changes: light and sky of Vibrant Visuals, sun and moon. */
+  async daytime(t) { const s = this.spec, time = dayAt(s, t); if ((s.mode || 'classic') === 'vv') this.env = await environment(this.stack, time, s.vv, this.biome); this.bodies = (s.sky || s.take || s.mode === 'vv') && !s.flatBackground ? await this.sunMoon({ ...s, time, sky: true }) : null; }
   /** Sun and moon of the sky with the pack's own pictures; both turn around the same axis. */
   async sunMoon(spec) {
     const vv = spec.mode === 'vv', a = (spec.time ?? .1) * 2 * Math.PI, off = vv ? this.env.orbit : 0, pic = async (...n) => { for (const x of n) if (await this.stack.rgba(`textures/environment/${x}`)) return this.r.texture(this.stack, `textures/environment/${x}`); return null; };
     return { sun: await pic(...(vv ? ['sun_vv', 'sun'] : ['sun'])), moon: await pic('moon_phases'), dir: [-Math.sin(a), Math.cos(a) * Math.cos(off), Math.cos(a) * Math.sin(off)], axis: [0, -Math.sin(off), Math.cos(off)] };
   }
-  options(o) { const s = this.spec; return { armor: s.armor, held: s.held, ...o, time: s.time ?? .1, mode: s.mode, settings: { ...this.stack.index.settings, ...s.settings } }; }
+  options(o) { const s = this.spec; return { armor: s.armor, held: s.held, ...o, time: dayAt(s, 0), mode: s.mode, settings: { ...this.stack.index.settings, ...s.settings } }; }
   async addEntity(o) { const e = await Entity.create(this.stack, this.blocks, o.entity, this.options(o)); if (e) { this.ents.push({ e, o, lo: [0, 0, 0], hi: [0, 0, 0] }); e.advance(1 / 30); } }
   async addItem(o) { // flat item as a small solid, like a held or dropped one
     const j = await this.stack.doc('item', o.item), ic = j?.['minecraft:item']?.components?.['minecraft:icon'], n = typeof ic === 'string' ? ic : ic?.textures?.default || ic?.texture || o.item.replace('minecraft:', ''), path = this.stack.itemTexture(n), t = path && await this.stack.rgba(path);
@@ -101,7 +102,7 @@ export class Scene {
   }
   async updateEntities(t) {
     for (const m of this.dynamic) this.r.free(m); this.dynamic = [];
-    if (this.cast) { this.cast.eye = (this.spec.freeCamera || this.camera(t)).pos; for (const d of await this.cast.at(t)) { const { point: P, dir: N } = placer(d), l = this.lights, c = add(d.pos, [0, .5, 0]), L = [Math.max(l.b(...c), l.b(...d.pos)) / 15, Math.max(l.s(...c), l.s(...d.pos)) / 15];
+    if (this.cast) { this.cast.eye = (this.spec.freeCamera || this.camera(t)).pos; for (const d of await this.cast.at(t + (this.spec.from || 0))) { const { point: P, dir: N } = placer(d), l = this.lights, c = add(d.pos, [0, .5, 0]), L = [Math.max(l.b(...c), l.b(...d.pos)) / 15, Math.max(l.s(...c), l.s(...d.pos)) / 15];
       for (const part of d.parts) { const v = []; for (const q of part.quads) { const n = N(q.n), sh = .62 + .38 * Math.max(0, n[1] * .75 + Math.abs(n[2]) * .35 + Math.abs(n[0]) * .12); push(v, { p: q.p.map(P), n, uv: q.uv }, part.color || [1, 1, 1], [L, L, L, L], [sh, sh, sh, sh]); } if (v.length) this.dynamic.push(this.r.mesh(new Float32Array(v), part.tex ? await this.r.material(this.stack, { tex: part.tex, method: part.method, flip: part.flip, mask: part.mask }) : { key: 'white', method: METHOD_BLEND, tex: this.r.white, mersC: [0, 0, 1, 0], nk: 0 }, { overlay: part.overlay, unlit: part.unlit, noDepth: part.noDepth, uvAnim: part.uvAnim, center: d.pos, two: part.method !== 'alpha_test_ss', noShadow: part.glow === 'bolt' })); } } }
     for (const x of this.ents) { let parts; if (x.e) { if (t < x.e.t - 1e-6) { x.e = await Entity.create(this.stack, this.blocks, x.o.entity, this.options(x.o)); } x.e.advance(Math.max(t, 1 / 30)); parts = x.e.parts(); } else if (x.book !== undefined) { const c = (this.spec.freeCamera || this.camera(t)).pos, P = x.o.pos; parts = [{ quads: tableBook(Math.atan2(c[2] - P[2] - .5, c[0] - P[0] - .5) * 180 / Math.PI, x.book, t), tex: 'textures/entity/enchanting_table_book', method: 'alpha_test_ss' }]; } else parts = [{ quads: x.item, tex: x.path, method: 'alpha_test_ss' }];
       const a = (x.o.yaw || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), k = x.o.scale || 1, P = x.o.pos || [0, 0, 0], turn = v => [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c]; x.lo = [1e9, 1e9, 1e9]; x.hi = [-1e9, -1e9, -1e9]; const cell = P.map(Math.floor), l = this.lights ? [this.lights.b(...cell) / 15, this.lights.s(...cell) / 15] : [0, 1];
@@ -109,7 +110,7 @@ export class Scene {
         if (v.length) this.dynamic.push(this.r.mesh(new Float32Array(v), await this.r.material(this.stack, { tex: part.tex, method: part.method }), { overlay: part.overlay, unlit: part.unlit, noDepth: part.noDepth, front: x.o.state === 'first_person', noShadow: x.o.state === 'first_person', uvAnim: part.uvAnim, center: P, two: part.method !== 'alpha_test_ss' })); } if (x.lo[0] > x.hi[0]) { x.lo = P; x.hi = add(P, [1, 1, 1]); } }
   }
   camera(t) { return cameraAt(this.spec, t, this.place || { center: this.center, radius: this.radius, warn: m => this.stack.warn(m) }); }
-  async frame(t = 0) { if ((this.cast || this.ents.some(x => x.e || x.book !== undefined)) && t !== this.t) await this.updateEntities(t); this.t = t; const s = this.spec, tod = s.time ?? s.take?.time ?? .1, cam = s.freeCamera || this.camera(t), day = Math.max(.2, Math.min(1, Math.cos(tod * 2 * Math.PI) * 2 + .5)); this.r.render([...this.static, ...this.dynamic], cam, { mode: s.mode, env: this.env, t, ssaa: s.ssaa || 2, center: this.cast ? near(cam) : this.center, radius: this.cast ? 30 : this.radius, far: this.cast ? 1000 : 0, fog: this.fog, dayLight: day, background: s.background, bodies: this.bodies, sky: s.sky === true || (s.take && s.sky === undefined) ? { zenith: [.47, .655, 1], horizon: [.67, .824, 1] } : s.sky, exposure: s.exposure, flatBackground: s.flatBackground }); }
+  async frame(t = 0) { if ((this.cast || this.ents.some(x => x.e || x.book !== undefined)) && t !== this.t) await this.updateEntities(t); this.t = t; const s = this.spec; if (Array.isArray(s.time)) await this.daytime(t); const tod = dayAt(s, t), cam = s.freeCamera || this.camera(t), day = Math.max(.2, Math.min(1, Math.cos(tod * 2 * Math.PI) * 2 + .5)); this.r.render([...this.static, ...this.dynamic], cam, { mode: s.mode, env: this.env, t, ssaa: s.ssaa || 2, center: this.cast ? near(cam) : this.center, radius: this.cast ? 30 : this.radius, far: this.cast ? 1000 : 0, fog: this.fog, dayLight: day, background: s.background, bodies: this.bodies, sky: s.sky === true || (s.take && s.sky === undefined) ? { zenith: [.47, .655, 1], horizon: [.67, .824, 1] } : s.sky, exposure: s.exposure, flatBackground: s.flatBackground }); }
 }
 /** Objects of a scene -> single blocks and the entities and items beside them. */
 export async function gather(S, spec) {
@@ -127,7 +128,7 @@ const METHOD_BLEND = 4, near = c => add(c.pos, mulS(norm(sub(c.at, c.pos)), 18))
 export async function stage(stack, blocks, spec, opt = {}) {
   const take = spec.take, { size, origin: o, center: c } = take, d = sub(o, c), terrain = await new Terrain(stack, blocks, { size, origin: o, palette: take.palette, data: await unpack(take), biomes: take.biomes }, opt).build(), cast = await new Cast(stack, blocks, take, opt).open();
   const col = (x, z, solid) => { const X = Math.floor(x - d[0]), Z = Math.floor(z - d[2]); if (X < 0 || Z < 0 || X >= size[0] || Z >= size[2]) return -c[1] + o[1]; for (let y = size[1] - 1; y >= 0; y--) { const v = terrain.variantAt([X, y, Z]); if (v && (v.r?.opaque || v.block || v.fluid || (!solid && v.leaf) || (v.e.full && !v.leaf))) return y + 1 + d[1]; } return d[1]; };
-  return { terrain, cast, center: [0, 1, 0], radius: spec.camera?.radius || 10, size, rim: { x: [d[0], d[0] + size[0]], z: [d[2], d[2] + size[2]] }, ground: (x, z) => col(x, z, true), roof: (x, z) => col(x, z, false), mob: (n, t) => { const a = cast.find(n); if (!a) return null; const s = [0, 0, 0], k = 9; for (let i = 0; i < k; i++) { const p = a.spot(t + (i - 4) * .1); p.forEach((v, j) => { s[j] += v / k; }); } s[1] += .7; return s; } };
+  return { terrain, cast, center: [0, 1, 0], radius: spec.camera?.radius || 10, size, rim: { x: [d[0], d[0] + size[0]], z: [d[2], d[2] + size[2]] }, ground: (x, z) => col(x, z, true), roof: (x, z) => col(x, z, false), solid: p => { const v = terrain.variantAt(sub(p, d)); return !!v && !!(v.r?.opaque || v.block || v.leaf || v.e.full || /stairs|slab|fence|wall|door|path|farmland|glass|pane/.test(v.e.name)); }, mob: (n, t) => { const a = cast.find(n); if (!a) return null; t += spec.from || 0; const s = [0, 0, 0], k = 9; for (let i = 0; i < k; i++) { const p = a.spot(t + (i - 4) * .1); p.forEach((v, j) => { s[j] += v / k; }); } s[1] += .7; return s; } };
 }
 function groundTex() { const n = 16, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const e = i % n === 0 || i < n; d.set(e ? [92, 97, 104, 255] : [112, 117, 124, 255], i * 4); } return { w: n, h: n, data: d }; }
 export { lerpKeys };

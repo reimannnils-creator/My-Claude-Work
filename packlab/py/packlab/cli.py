@@ -40,40 +40,69 @@ def pairs(items, option):
     return res
 
 
+def wishes(a):
+    """Command line -> keys of a scene file."""
+    look = {}
+    if getattr(a, "shader", None) is not None or getattr(a, "shader_profile", None) or getattr(a, "shader_option", None):
+        look = {"look": "shader", "shader": {k: v for k, v in (("pack", a.shader or None), ("profile", a.shader_profile), ("options", pairs(a.shader_option or [], "--shader-option"))) if v}}
+    elif a.vv:
+        look = {"look": "vv"}
+    hud = getattr(a, "hud", None)
+    if hud is not None:
+        look["hud"] = hud if isinstance(hud, bool) else packs.load(hud)
+    for k in ("sound", "take"):
+        if getattr(a, k, None) is not None:
+            look[k] = str(Path(a.take).resolve()) if k == "take" else a.sound
+    return look
+
+
 def jobs_for(s, a, out):
-    size = [int(x) for x in a.size.lower().split("x")]
-    base = {"mode": "vv" if a.vv else "classic", "time": 0.1}
+    """[(name, jobs)]: one still or film each; several jobs are the shots of one film."""
+    is_film = a.cmd == "film"
+    say = lambda *x: print(*x, flush=True)
     if a.scene:
-        specs = {Path(a.scene).stem: packs.load(a.scene)}
+        specs, base = {Path(a.scene).stem: packs.load(a.scene)}, Path(a.scene).resolve().parent
+    elif getattr(a, "take", None):
+        specs, base = {Path(a.take).stem: {}}, None
     else:
-        specs = api.auto_objects(s)
+        specs, base = api.auto_objects(s), None
         if a.only:
             specs = {k: v for k, v in specs.items() if a.only in k}
     if not specs:
         raise packs.PackError("Nichts zu zeigen: keine passende Szene (siehe packlab scenes)")
     res = []
     for k, v in specs.items():
-        v = {**base, **v}
-        t = v.pop("_t", 0)
-        if a.time is not None:
-            v["time"] = a.time
+        v = dict(v)
+        t = v.pop("_t", v.pop("t", 0))
+        if "take" not in v and "world" not in v and not getattr(a, "take", None):
+            v.setdefault("time", 0.1)
+        over = {**wishes(a), "time": a.time, "biome": getattr(a, "biome", None), "size": a.size}
+        if not a.size:
+            over["size"] = v.get("size") or "1280x720"
         if a.setting:
-            v["settings"] = pairs(a.setting, "--setting")
-        if getattr(a, "biome", None):
-            v["biome"] = a.biome
+            over["settings"] = pairs(a.setting, "--setting")
+        if getattr(a, "state", None) and v.get("objects"):
+            over["objects"] = [{**o, "state": a.state} if "entity" in o else o for o in v["objects"]]
         cam = dict(v.get("camera") or {})
-        if getattr(a, "move", None):
-            cam = {**cam, "move": a.move}
-        if getattr(a, "path", None):
-            cam = {"path": packs.load(a.path)}
-        v["camera"] = cam
-        if getattr(a, "state", None):
-            v["objects"] = [{**o, "state": a.state} if "entity" in o else o for o in v["objects"]]
-        film = getattr(a, "seconds_film", None)
-        if film and cam.get("path"):
-            film = max(x["t"] for x in cam["path"])
-        res.append({"name": k, "spec": v, "w": size[0] // 2 * 2, "h": size[1] // 2 * 2, "t": getattr(a, "at", None) if getattr(a, "at", None) is not None else t, "duration": film or 0, "fps": getattr(a, "fps", 30), "out": str(out / f"{k}{'-vv' if a.vv and not film else ''}.{'mp4' if film else 'png'}")})
+        if is_film:
+            if a.path:
+                cam = {"path": packs.load(a.path)}
+            elif a.move or not (cam.get("move") or cam.get("path") or v.get("shots")):
+                cam = {**{x: y for x, y in cam.items() if x not in ("path", "pos")}, "move": a.move or "orbit"}
+            over.update(seconds=a.seconds_film, fps=a.fps)
+        elif getattr(a, "at", None) is not None:
+            t = a.at
+        look = over.get("look") or v.get("look") or ("shader" if v.get("shader") else "")
+        jobs = api.film.plan(s, k, {**v, "camera": cam, "t": t}, out / f"{k}{f'-{look}' if look in ('vv', 'shader') else ''}.{'mp4' if is_film else 'png'}", still=not is_film, base=base, say=say, **over)
+        res.append((k, jobs))
     return res
+
+
+def make(app, s, plans):
+    """Renders everything that jobs_for planned."""
+    single = [j[0] for _, j in plans if len(j) == 1]
+    done = {x["out"]: x for x in (api.render(app, s, single, lambda *x: print(*x, flush=True)) if single else [])}
+    return [done[j[0]["out"]] if len(j) == 1 else api.film.cut(app, s, j, j[0]["out"], lambda *x: print(*x, flush=True)) for _, j in plans]
 
 
 def ui_jobs_for(s, a, out):
@@ -127,6 +156,13 @@ def setup(a):
         print("Schrift: Mojangs Schriftbilder")
     except Exception as e:
         print("Schrift nicht geladen, UI-Bilder nutzen eine Ersatzschrift:", e)
+    if a.shader:
+        print("Shader: Complementary Reimagined von", api.film.COMPLEMENTARY, "liegt in", api.film.fetch_shader())
+        try:
+            from . import iris
+            iris.context()
+        except packs.PackError as e:
+            print(e)
     from . import bds
     if a.accept_eula or not bds.installed_dir():
         try:
@@ -142,13 +178,15 @@ def main(argv=None):
     c.add_argument("--exe", help="eigene Minecraft.Windows.exe: Bezeichner für die Prüfung auslesen")
     c.add_argument("--accept-eula", action="store_true", help="Minecraft-EULA und Datenschutzhinweis akzeptieren und den Server laden")
 
+    c.add_argument("--shader", action="store_true", help="den Java-Shader Complementary Reimagined vom Autor laden (bleibt auf diesem Rechner)")
+
     def common(c, render=True):
         c.add_argument("pack")
         c.add_argument("--subpack")
         c.add_argument("--under", action="append", metavar="PACK", help="Pack, das darunter liegt, z. B. ein fremdes UI-Pack (mehrfach, unterstes zuerst)")
         if render:
             c.add_argument("-o", "--out", default="packlab-out")
-            c.add_argument("--size", default="1280x720")
+            c.add_argument("--size", help="Bildgröße (Standard 1280x720)")
             c.add_argument("--vv", action="store_true", help="Vibrant Visuals (PBR) statt klassischer Grafik")
             c.add_argument("--time", type=float, help="Tageszeit: 0 Mittag, 0.25 Sonnenuntergang, 0.5 Mitternacht, 0.75 Sonnenaufgang (Standard 0.1)")
             c.add_argument("--biome", help="Licht, Himmel und Farben dieses Bioms, z. B. desert (nur Vibrant Visuals)")
@@ -169,7 +207,29 @@ def main(argv=None):
     c.add_argument("--all", action="store_true", help="jeden Block, jede Entity und jede Struktur auslösen")
     c.add_argument("--json", action="store_true")
     common(sub.add_parser("scenes", help="automatische Szenen auflisten"), False)
-    common(sub.add_parser("shot", help="Bilder")).add_argument("--at", type=float, help="Zeitpunkt in Sekunden")
+    c = common(sub.add_parser("record", help="Welt und Mobs im Original-Server aufnehmen"), False)
+    c.add_argument("-o", "--out", default="aufnahme.json")
+    c.add_argument("--seconds", type=float, default=12)
+    c.add_argument("--seed", type=int, default=1)
+    c.add_argument("--structure", help="an diesem Bauwerk, z. B. village")
+    c.add_argument("--biome", help="in diesem Biom, z. B. cherry_grove")
+    c.add_argument("--at", nargs=2, type=int, metavar=("X", "Z"), help="an dieser Stelle")
+    c.add_argument("--flat", action="store_true", help="flache Welt")
+    c.add_argument("--size", default="112x112", help="Breite und Tiefe in Blöcken (Standard 112x112)")
+    c.add_argument("--mob", action="append", default=[], metavar="ID[:ANZAHL]", help="Tier oder Monster dazustellen, auch eigene, z. B. cow:4 (mehrfach)")
+    c.add_argument("--time", type=float, default=.1)
+    c.add_argument("--weather", choices=api.film.take.WEATHER, default="clear")
+    c.add_argument("--command", action="append", default=[], help="Befehl beim Start; mit t=2.5 davor erst nach 2,5 s (mehrfach)")
+
+    def look(c):
+        c.add_argument("--take", help="Aufnahme aus packlab record")
+        c.add_argument("--shader", nargs="?", const="", metavar="PACK", help="Java-Shaderpack (Zip, Ordner oder Name); ohne Angabe Complementary Reimagined")
+        c.add_argument("--shader-profile", help="Qualität, z. B. HIGH oder ULTRA")
+        c.add_argument("--shader-option", action="append", metavar="NAME=WERT", help="Einstellung des Shaderpacks (mehrfach)")
+        c.add_argument("--hud", nargs="?", const=True, metavar="DATEI", help="HUD einblenden; JSON mit {state, platform, keys} für Inhalt und Zeiten")
+        c.add_argument("--no-hud", dest="hud", action="store_const", const=False, help="HUD aus")
+        return c
+    look(common(sub.add_parser("shot", help="Bilder"))).add_argument("--at", type=float, help="Zeitpunkt in Sekunden")
     c = common(sub.add_parser("ui", help="Bildschirme mit dem JSON-UI des Packs zeichnen"), False)
     c.add_argument("screens", nargs="*", help="z. B. start hud inventar oder namespace.element; ohne Angabe alle, die das Pack ändert")
     c.add_argument("-o", "--out", default="packlab-out")
@@ -192,11 +252,13 @@ def main(argv=None):
     c.add_argument("--daytime", type=float, help="Tageszeit der Welt dahinter: 0 Mittag, 0.25 Sonnenuntergang")
     c.add_argument("--setting", action="append", default=[], metavar="NAME=WERT", help="Pack-Einstellung aus dem Manifest (mehrfach)")
     c.add_argument("--tree", action="store_true", help="Elementbaum mit Positionen ausgeben")
-    c = common(sub.add_parser("film", help="Kamerafahrt als MP4"))
-    c.add_argument("--move", default="orbit", choices=["orbit", "push", "rise", "flyby"])
+    c = look(common(sub.add_parser("film", help="Kamerafahrt als MP4")))
+    c.add_argument("--move", choices=["orbit", "push", "rise", "flyby", "follow"], help="fertige Fahrt (Standard orbit)")
     c.add_argument("--path", help="eigene Fahrt: JSON-Liste aus {t, pos, at|rot, fov, ease}")
-    c.add_argument("--seconds", dest="seconds_film", type=float, default=6)
-    c.add_argument("--fps", type=int, default=30)
+    c.add_argument("--seconds", dest="seconds_film", type=float, help="Länge (Standard 6)")
+    c.add_argument("--fps", type=int, help="Bilder je Sekunde (Standard 30)")
+    c.add_argument("--sound", action="store_true", default=None, help="Ton an (Standard bei Aufnahmen)")
+    c.add_argument("--no-sound", dest="sound", action="store_false", help="stumm")
     c = sub.add_parser("web", help="Oberfläche im Browser")
     c.add_argument("--port", type=int, default=8137)
     c.add_argument("pack", nargs="?")
@@ -248,22 +310,36 @@ def main(argv=None):
             r = api.server(s, a.seconds, a.command, use_all=a.all)
             print(json.dumps(r, ensure_ascii=False, indent=1)) if a.json else show_log(r)
             return not r["ok"]
+        elif a.cmd == "record":
+            spec = {"seed": a.seed, "size": [int(x) for x in a.size.lower().split("x")], "time": a.time, "weather": a.weather, **{k: v for k, v in (("structure", a.structure), ("biome", a.biome), ("at", a.at), ("flat", a.flat)) if v}}
+            spec["mobs"] = [{"type": m[1], "count": int(m[2] or 1)} for x in a.mob if (m := re.match(r"((?:[\w.]+:)?[a-z_][\w.]*?)(?::(\d+))?$", x))]
+            for c in a.command:
+                m = re.match(r"t=([\d.]+)\s+(.*)$", c)
+                spec.setdefault("cues" if m else "commands", []).append({"t": float(m[1]), "command": m[2]} if m else c)
+            t = api.film.take.record(s.stack, spec, a.seconds, own=s.base + s.packs)
+            api.film.take.save(t, a.out)
+            kinds = {}
+            for x in t["cast"]:
+                kinds[x["type"].replace("minecraft:", "")] = kinds.get(x["type"].replace("minecraft:", ""), 0) + 1
+            print(f"✓ {a.out}: {t['ticks'] / t['tps']:.1f} s bei {t['center']}, " + (", ".join(f"{n}× {k}" for k, n in sorted(kinds.items())) or "keine Mobs"))
+            for n in [*t["notes"], *(e["raw"].rstrip() for e in t["entries"][:20])]:
+                print("    " + str(n))
         else:
             out = Path(a.out)
             out.mkdir(parents=True, exist_ok=True)
             ui = api.ui_check(s)["screens"] if a.cmd == "test" else []
-            jobs = []
+            jobs, plans = [], []
             try:
-                jobs = jobs_for(s, a, out)
+                plans = jobs_for(s, a, out)
             except packs.PackError:
                 if not ui:
                     raise
             if ui:
                 pick = sorted(ui, key=lambda n: (api.UI_FIRST + tuple(ui)).index(n))
-                jobs += api.ui_jobs(s, out, pick[:UI_MAX], ("desktop", "ipad"), less=a.gui_modifier)
+                jobs = api.ui_jobs(s, out, pick[:UI_MAX], ("desktop", "ipad"), less=a.gui_modifier)
                 if len(pick) > UI_MAX:
                     print(f"  Das Pack ändert {len(pick)} Bildschirme, gezeigt werden {UI_MAX}. Weitere mit: packlab ui <pack> {' '.join(pick[UI_MAX:UI_MAX + 3])} …")
-            shots = api.render(app, s, jobs)
+            shots = make(app, s, plans + [(j["name"], [j]) for j in jobs])
             for x in shots:
                 print(("✓ " + x["out"]) if x["ok"] else f"✗ {x['name']}: {x['error']}")
                 for w in x.get("warnings", []):

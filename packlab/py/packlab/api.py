@@ -2,7 +2,7 @@
 import json, re, subprocess, tempfile, threading
 from pathlib import Path
 
-from . import checks, packs
+from . import checks, film, packs
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOOT = ROOT / "engine/shoot.mjs"
@@ -71,13 +71,9 @@ def server(s, seconds=12, commands=(), accept_eula=False, use_all=False):
     return {**r, "commands": commands}
 
 
-def render(app, s, jobs):
-    """jobs: [{name, spec, w, h, t? , duration?, fps?, out}]"""
-    r = subprocess.run(["node", str(SHOOT)], input=json.dumps({"url": app.url, "base": f"{app.url}/s/{s.id}", "jobs": jobs}), text=True, capture_output=True, timeout=1800)
-    out = [json.loads(x) for x in r.stdout.splitlines() if x.startswith("{")]
-    if len(out) < len(jobs):
-        raise packs.PackError("Render brach ab: " + r.stderr.strip()[-300:])
-    return out
+def render(app, s, jobs, say=print):
+    """jobs: [{name, spec | ui, w, h, t?, duration?, fps?, hud?, sound?, shader?, out}]"""
+    return film.render(app, s, jobs, say)
 
 
 UI_FIRST = ("start", "hud", "inventar", "truhe", "pause", "chat")  # shown first when a pack changes many screens
