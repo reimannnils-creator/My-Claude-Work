@@ -1,5 +1,5 @@
 """Safe unpacking, pack stack (vanilla + own packs) and the identifier catalog."""
-import hashlib, io, json, os, re, shutil, struct, tempfile, zipfile
+import functools, hashlib, io, json, os, re, shutil, struct, tempfile, zipfile
 from pathlib import Path, PurePosixPath
 
 HOME = Path(os.environ.get("PACKLAB_HOME") or Path.home() / ".cache/packlab")
@@ -39,6 +39,24 @@ def loads(raw, notes=None):
 
 def load(path, notes=None):
     return loads(Path(path).read_bytes(), notes)
+
+
+_ui_cache = {}  # Mojang's 200 ui files are parsed once
+
+
+def _ui_json(pack, rel, notes):
+    f = pack.root / rel
+    key = (str(f), f.stat().st_mtime_ns)
+    if key in _ui_cache:
+        return _ui_cache[key]
+    try:
+        j = load(f)
+    except Exception as e:
+        notes.append(f"{rel}: kein gültiges JSON ({e})")
+        return None
+    if pack.vanilla:
+        _ui_cache[key] = j
+    return j
 
 
 # --- safe unpacking --------------------------------------------------------------------------
@@ -245,6 +263,50 @@ class Stack:
                     pass
         return out
 
+    def ui(self):
+        """JSON-UI files of every layer, lowest first: {files: [[layer, path, json]], globals, notes}."""
+        files, variables, notes, names = [], {}, [], []
+        for n, p in enumerate(self.layers["rp"]):
+            if "ui/_ui_defs.json" in p.fileset:
+                d = _ui_json(p, "ui/_ui_defs.json", notes)
+                for f in (d or {}).get("ui_defs") or []:
+                    if isinstance(f, str) and f not in names:
+                        names.append(f)
+                    if isinstance(f, str) and f not in p.fileset and not p.vanilla:
+                        notes.append(f"ui/_ui_defs.json nennt {f}, die Datei fehlt im Pack")
+            if "ui/_global_variables.json" in p.fileset:
+                variables.update(_ui_json(p, "ui/_global_variables.json", notes) or {})
+        for n, p in enumerate(self.layers["rp"]):
+            for f in names:
+                if f in p.fileset and isinstance(j := _ui_json(p, f, notes), dict):
+                    files.append([n, f, j])
+            if not p.vanilla:
+                notes += [f"{f} ist in keiner _ui_defs.json eingetragen und wird nicht geladen" for f in p.files if f.startswith("ui/") and f.endswith(".json") and f not in names and not f.rsplit("/", 1)[1].startswith("_")]
+        return {"files": files, "globals": variables, "notes": notes}
+
+    def slice(self, rel):
+        """JSON beside a UI texture (nineslice_size, base_size); the highest layer wins."""
+        f = re.sub(r"\.(png|tga|jpe?g)$", "", rel) + ".json"
+        for p in reversed(self.layers["rp"]):
+            if f in p.fileset:
+                try:
+                    return load(p.root / f)
+                except Exception:
+                    return {}
+        return {}
+
+    def lang(self, code):
+        """Texts of every layer; English fills the gaps like in the game."""
+        out = {}
+        for c in dict.fromkeys(("en_US", code)):
+            for p in self.layers["rp"]:
+                if f"texts/{c}.lang" in p.fileset:
+                    for line in (p.root / f"texts/{c}.lang").read_text("utf-8-sig", "replace").splitlines():
+                        k, eq, v = line.partition("=")
+                        if eq and not k.startswith("#"):
+                            out[k.strip()] = v.split("\t")[0].rstrip()
+        return out
+
     def index(self):
         return {"packs": [p.info() for p in self.own], "catalog": self.catalog,
                 "layers": {k: [{"vanilla": p.vanilla, "name": p.name, "files": [] if p.vanilla else p.files} for p in v] for k, v in self.layers.items()}}
@@ -299,6 +361,13 @@ def _tga(d):
     if not desc & 32:
         rows.reverse()
     return w, h, b"".join(b"".join(r) for r in rows)
+
+
+@functools.lru_cache(1)
+def item_ids():
+    """Numeric item ids of the game, as used in #item_id_aux."""
+    f = VANILLA / "metadata" / "vanilladata_modules" / "mojang-items.json"
+    return {i["name"]: i["raw_id"] for i in load(f)["data_items"]} if f.exists() else {}
 
 
 def texture_rgba(path):

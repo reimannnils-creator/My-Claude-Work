@@ -11,7 +11,25 @@ _server_lock = threading.Lock()
 
 def check(s):
     rep = checks.run(s.stack, s.dir)
+    for f in ui_check(s)["findings"]:
+        rep.add(f["level"], f["source"], f["message"], f["file"])
     return {"counts": rep.counts(), "findings": rep, "engine": checks.engine_index()["version"]}
+
+
+def ui_check(s):
+    """Screens a pack changes and faults in its JSON UI: {screens, findings}. Cached per session."""
+    if not hasattr(s, "ui_result"):
+        rp = [p for p in s.stack.layers["rp"] if not p.vanilla]
+        own = sorted({re.sub(r"\.(png|tga|jpe?g|json)$", "", f) for p in rp for f in p.files if f.startswith("textures/")})
+        if not rp or not (own or any(f.startswith("ui/") for p in rp for f in p.files)):
+            s.ui_result = {"screens": [], "findings": []}
+            return s.ui_result
+        tex = {re.sub(r"\.(png|tga|jpe?g)$", "", f) for p in s.stack.layers["rp"] for f in p.fileset if f.startswith("textures/") and not f.endswith(".json")}
+        glob = [k for p in rp if "ui/_global_variables.json" in p.fileset for k in packs.load(p.root / "ui/_global_variables.json")]
+        data = {"ui": s.stack.ui(), "lang": s.stack.lang("de_DE"), "textures": sorted(tex), "own": own, "own_globals": glob}
+        r = subprocess.run(["node", str(SHOOT.with_name("uicheck.mjs"))], input=json.dumps(data), text=True, capture_output=True, timeout=120)
+        s.ui_result = json.loads(r.stdout) if r.returncode == 0 else {"screens": [], "findings": [{"level": "warning", "source": "JSON-UI", "message": "Prüfung brach ab: " + r.stderr.strip()[-300:], "file": ""}]}
+    return s.ui_result
 
 
 def exercise(s):
@@ -44,6 +62,28 @@ def render(app, s, jobs):
     if len(out) < len(jobs):
         raise packs.PackError("Render brach ab: " + r.stderr.strip()[-300:])
     return out
+
+
+DEVICES = {"desktop": (1920, 1080), "ipad": (2360, 1640), "handy": (2400, 1080)}
+
+
+def ui_jobs(s, out, screens=None, devices=("desktop",), size=None, state=None, **opts):
+    """Render jobs for JSON-UI screens; without a list the ones the pack changes. opts: scale, lang, time, scene, background, tree."""
+    res = []
+    for n in screens or ui_check(s)["screens"]:
+        for d in devices:
+            if d not in DEVICES:
+                raise packs.PackError(f"Gerät unbekannt: {d} (möglich: {', '.join(DEVICES)})")
+            w, h = size or DEVICES[d]
+            res.append({"name": f"ui-{n.replace('.', '-')}" + ("" if d == "desktop" else f"-{d}"), "w": w, "h": h, "out": str(Path(out) / f"ui-{n.replace('.', '-')}{'' if d == 'desktop' else '-' + d}.png"),
+                        "ui": {"screen": n, "platform": d, "state": state or {}, **{k: v for k, v in opts.items() if v is not None}}})
+    return res
+
+
+def ui_screens():
+    """Names of the screens that have sample data: {name: [desktop, touch]}."""
+    r = subprocess.run(["node", "--input-type=module", "-e", f"import {{ SCREENS }} from {json.dumps((SHOOT.with_name('uidata.js')).as_uri())}; console.log(JSON.stringify(SCREENS))"], text=True, capture_output=True, timeout=30)
+    return json.loads(r.stdout)
 
 
 def auto_objects(s):

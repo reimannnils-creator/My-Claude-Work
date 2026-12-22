@@ -49,7 +49,7 @@ export class Blocks {
   async biomeTint(map) { const t = await this.s.rgba(`textures/colormap/${map}`); if (!t) return [1, 1, 1]; const x = Math.floor(.2 * (t.w - 1)), y = Math.floor(.68 * (t.h - 1)), i = (y * t.w + x) * 4; return [0, 1, 2].map(k => t.data[i + k] / 255); }
   async material(tt, method, id, name) {
     if (!tt || !await this.s.rgba(tt.path)) { this.s.warn(tt ? `Textur fehlt: ${tt.path} (Block "${id}")` : `Textur-Kurzname "${name}" fehlt in terrain_texture.json (Block "${id}")`); return { tex: null, method: 'opaque', tint: [1, 1, 1], dim: true, ao: true }; }
-    return { tex: tt.path, flip: tt.flip, method, tint: tt.tint ? hex(tt.tint) : [1, 1, 1], dim: true, ao: true };
+    return { tex: tt.path, flip: tt.flip, method, mask: !!tt.overlay, tint: tt.tint ? hex(tt.tint) : [1, 1, 1], dim: true, ao: true };
   }
   async missing(id) { const m = await this.material(null, 'opaque', id, id); return { quads: box([0, 0, 0], [16, 16, 16]).map(q => ({ ...q, mat: m })), opaque: true, light: 0, ao: true }; }
   async custom(id, def, states) {

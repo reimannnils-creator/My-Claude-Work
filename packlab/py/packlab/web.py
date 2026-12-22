@@ -3,7 +3,7 @@ import json, re, secrets, shutil, struct, tempfile, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import packs
+from . import fonts, packs
 
 ROOT = Path(__file__).resolve().parents[2]
 MIME = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".mp4": "video/mp4", ".svg": "image/svg+xml"}
@@ -165,6 +165,16 @@ class Handler(BaseHTTPRequestHandler):
         what, rel, st = parts[1], "/".join(parts[2:]), s.stack
         if what == "index":
             return self.send(st.index())
+        if what == "ui":
+            return self.send(st.ui())
+        if what == "lang":
+            return self.send(st.lang(re.sub(r"\W", "", rel) or "en_US"))
+        if what == "slice":  # nine-slice data beside a texture
+            return self.send(st.slice(rel))
+        if what == "ids":
+            return self.send(packs.item_ids())
+        if what == "font":
+            return self.send(fonts.sheet(rel), "application/octet-stream") if rel else self.send(fonts.providers())
         if what == "merged":
             return self.send(st.merged(rel))
         if what == "texset":

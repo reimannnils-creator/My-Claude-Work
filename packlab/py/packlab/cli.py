@@ -5,6 +5,7 @@ from pathlib import Path
 from . import api, checks, packs
 from .web import App
 
+UI_FIRST, UI_MAX = ("start", "hud", "inventar", "truhe", "pause", "chat"), 8  # screens the test shows when a pack changes many
 LV = {"error": "\033[31mFehler \033[0m", "warning": "\033[33mWarnung\033[0m", "info": "Hinweis"}
 
 
@@ -49,6 +50,39 @@ def jobs_for(s, a, out):
             film = max(x["t"] for x in cam["path"])
         res.append({"name": k, "spec": v, "w": size[0] // 2 * 2, "h": size[1] // 2 * 2, "t": getattr(a, "at", None) if getattr(a, "at", None) is not None else t, "duration": film or 0, "fps": getattr(a, "fps", 30), "out": str(out / f"{k}{'-vv' if a.vv and not film else ''}.{'mp4' if film else 'png'}")})
     return res
+
+
+def ui_jobs_for(s, a, out):
+    state = packs.load(a.state) if a.state else {}
+    for x in a.set:
+        k, eq, v = x.partition("=")
+        if not eq:
+            raise packs.PackError(f"--set braucht name=wert: {x}")
+        try:
+            state[k] = json.loads(v)
+        except ValueError:
+            state[k] = v
+    for k in ("hover", "pressed"):
+        if getattr(a, k):
+            state[k] = getattr(a, k)
+    if a.toggle:
+        state["toggles"] = {**state.get("toggles", {}), **{n.partition("=")[0]: json.loads(n.partition("=")[2] or "true") for n in a.toggle}}
+    size = [int(x) // 2 * 2 for x in a.size.lower().split("x")] if a.size else None
+    return api.ui_jobs(s, out, a.screens, a.device or ("desktop",), size, state, scale=a.gui_scale, lang=a.lang, time=a.at, scene=packs.load(a.scene) if a.scene else None, background=a.background, tree=a.tree or None)
+
+
+def show_ui(x, tree=False):
+    """What a UI picture could not show: faults of the pack first, then gaps of the preview."""
+    r = x.get("ui")
+    if not r:
+        return
+    own = sorted({m["name"] for m in r["missing"] if m.get("own")})
+    if own:
+        print("    ohne Spielstand-Wert: " + ", ".join(own))
+    if r.get("ore"):
+        print("    Diesen Bildschirm zeichnen neue Spielversionen mit Ore UI")
+    if tree:
+        print(json.dumps(x.get("tree"), ensure_ascii=False, indent=1))
 
 
 def report(path, s, chk, log, shots):
@@ -109,6 +143,23 @@ def main(argv=None):
     c.add_argument("--json", action="store_true")
     common(sub.add_parser("scenes", help="automatische Szenen auflisten"), False)
     common(sub.add_parser("shot", help="Bilder")).add_argument("--at", type=float, help="Zeitpunkt in Sekunden")
+    c = common(sub.add_parser("ui", help="Bildschirme mit dem JSON-UI des Packs zeichnen"), False)
+    c.add_argument("screens", nargs="*", help="z. B. start hud inventar oder namespace.element; ohne Angabe alle, die das Pack ändert")
+    c.add_argument("-o", "--out", default="packlab-out")
+    c.add_argument("--list", action="store_true", help="Bildschirme auflisten (* = vom Pack geändert)")
+    c.add_argument("--device", action="append", choices=list(api.DEVICES), help="mehrfach möglich")
+    c.add_argument("--size", help="Bildgröße, z. B. 2560x1440")
+    c.add_argument("--gui-scale", type=int, help="GUI-Größe statt der automatischen")
+    c.add_argument("--state", help="Spielstand als JSON: hotbar, health, title, chat, form …")
+    c.add_argument("--set", action="append", default=[], metavar="NAME=WERT", help="einzelner Wert des Spielstands")
+    c.add_argument("--hover", help="Element unter dem Mauszeiger: Name, Pfad-Ende oder sammlung[index]")
+    c.add_argument("--pressed", help="gedrücktes Element")
+    c.add_argument("--toggle", action="append", default=[], metavar="NAME[=WERT]", help="Schalter an, oder Gruppe=Index")
+    c.add_argument("--at", type=float, help="Zeitpunkt für Animationen in Sekunden")
+    c.add_argument("--lang", help="Sprache, z. B. en_US")
+    c.add_argument("--scene", help="3D-Szene dahinter als JSON")
+    c.add_argument("--background", help="Farbe dahinter, z. B. #405060")
+    c.add_argument("--tree", action="store_true", help="Elementbaum mit Positionen ausgeben")
     c = common(sub.add_parser("film", help="Kamerafahrt als MP4"))
     c.add_argument("--move", default="orbit", choices=["orbit", "push", "rise", "flyby"])
     c.add_argument("--path", help="eigene Fahrt: JSON-Liste aus {t, pos, at|rot, fov, ease}")
@@ -133,6 +184,25 @@ def main(argv=None):
         s = app.add(a.pack, subpack=a.subpack)
         if a.cmd == "scenes":
             print("\n".join(api.auto_objects(s)))
+        elif a.cmd == "ui" and a.list:
+            r = api.ui_check(s)
+            for n, refs in api.ui_screens().items():
+                print(f"{'*' if n in r['screens'] else ' '} {n:16}{refs[0]}")
+            print("\n".join("* " + n for n in r["screens"] if "." in n))
+        elif a.cmd == "ui":
+            out = Path(a.out)
+            out.mkdir(parents=True, exist_ok=True)
+            show(api.ui_check(s)["findings"])
+            jobs = ui_jobs_for(s, a, out)
+            if not jobs:
+                raise packs.PackError("Das Pack ändert keinen bekannten Bildschirm. Namen stehen in: packlab ui <pack> --list")
+            r = api.render(app, s, jobs)
+            for x in r:
+                print(("✓ " + x["out"]) if x["ok"] else f"✗ {x['name']}: {x['error']}")
+                for w in x.get("warnings", []):
+                    print("    " + w)
+                show_ui(x, a.tree)
+            return any(not x["ok"] for x in r) or any(f["level"] == "error" for f in api.ui_check(s)["findings"])
         elif a.cmd == "check":
             r = api.check(s)
             print(json.dumps(r, ensure_ascii=False, indent=1)) if a.json else (print(r["counts"]), show(r["findings"]))
@@ -144,7 +214,19 @@ def main(argv=None):
         else:
             out = Path(a.out)
             out.mkdir(parents=True, exist_ok=True)
-            shots = api.render(app, s, jobs_for(s, a, out))
+            ui = api.ui_check(s)["screens"] if a.cmd == "test" else []
+            jobs = []
+            try:
+                jobs = jobs_for(s, a, out)
+            except packs.PackError:
+                if not ui:
+                    raise
+            if ui:
+                pick = [n for n in UI_FIRST if n in ui] + [n for n in ui if n not in UI_FIRST]
+                jobs += api.ui_jobs(s, out, pick[:UI_MAX], ("desktop", "ipad"))
+                if len(pick) > UI_MAX:
+                    print(f"  Das Pack ändert {len(pick)} Bildschirme, gezeigt werden {UI_MAX}. Weitere mit: packlab ui <pack> {' '.join(pick[UI_MAX:UI_MAX + 3])} …")
+            shots = api.render(app, s, jobs)
             for x in shots:
                 print(("✓ " + x["out"]) if x["ok"] else f"✗ {x['name']}: {x['error']}")
                 for w in x.get("warnings", []):

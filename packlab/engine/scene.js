@@ -47,7 +47,7 @@ export class Scene {
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], grow = q => q.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); });
     for (const [p] of put) { grow(p); grow(p.map(v => v + 1)); } const L = this.lights = put.length ? w.light(lo.map(Math.floor), hi.map(Math.ceil)) : { b: () => 0, s: () => 15 }, groups = new Map();
     for (const [p, r] of put) for (const q of r.quads) {
-      const n = N6[q.face]; let shade = q.mat.dim ? SHADE(q.n) : 1, sh = [shade, shade, shade, shade], c = n ? add(p, n) : p, outer = n && q.p.every(v => { const i = n.findIndex(Boolean); return Math.abs(v[i] - (n[i] > 0 ? 1 : 0)) < 1e-4; });
+      const n = N6[q.face]; let shade = q.mat.dim ? SHADE(spec.icon ? [q.n[2], q.n[1], q.n[0]] : q.n) : 1, sh = [shade, shade, shade, shade], c = n ? add(p, n) : p, outer = n && q.p.every(v => { const i = n.findIndex(Boolean); return Math.abs(v[i] - (n[i] > 0 ? 1 : 0)) < 1e-4; });
       if (outer) { if (w.opaque(...c)) continue; const same = w.m.get(w.k(...c)); if ((q.mat.method === 'blend' || r.join) && same?.some(x => x.quads.some(y => y.mat.tex === q.mat.tex))) continue; } else c = p;
       let li = q.p.map(() => [Math.max(L.b(...c), r.light) / 15, L.s(...c) / 15]);
       if (outer && q.mat.ao && r.ao && !r.light) { const i = n.findIndex(Boolean), [j, k] = [0, 1, 2].filter(v => v !== i); sh = q.p.map((v, z) => { const e = [0, 0, 0], f = [0, 0, 0]; e[j] = v[j] > .5 ? 1 : -1; f[k] = v[k] > .5 ? 1 : -1; const a = w.opaque(...add(c, e)), b = w.opaque(...add(c, f)), d = a && b || w.opaque(...add(add(c, e), f)); const cells = [c, add(c, e), add(c, f), add(add(c, e), f)].filter((x, y) => !y || !w.opaque(...x)); li[z] = [Math.max(...cells.map(x => L.b(...x))) / 15, cells.reduce((s, x) => s + L.s(...x), 0) / cells.length / 15]; return shade * (1 - .2 * (a + b + d)); }); }
@@ -86,7 +86,7 @@ export class Scene {
       default: if (c.move) this.stack.warn(`Unbekannte Kamerafahrt "${c.move}"`); return { ...base, pos: c.pos || sph(c.yaw ?? 35, c.pitch ?? 25), at: c.at || C };
     }
   }
-  async frame(t = 0) { if (this.ents.some(x => x.e || x.book !== undefined) && t !== this.t) await this.updateEntities(t); this.t = t; const s = this.spec, tod = s.time ?? .1, day = Math.max(.2, Math.min(1, Math.cos(tod * 2 * Math.PI) * 2 + .5)); this.r.render([...this.static, ...this.dynamic], s.freeCamera || this.camera(t), { mode: s.mode, env: this.env, t, ssaa: s.ssaa || 2, center: this.center, radius: this.radius, dayLight: day, background: s.background, exposure: s.exposure, flatBackground: s.flatBackground }); }
+  async frame(t = 0) { if (this.ents.some(x => x.e || x.book !== undefined) && t !== this.t) await this.updateEntities(t); this.t = t; const s = this.spec, tod = s.time ?? .1, day = Math.max(.2, Math.min(1, Math.cos(tod * 2 * Math.PI) * 2 + .5)); this.r.render([...this.static, ...this.dynamic], s.freeCamera || this.camera(t), { mode: s.mode, env: this.env, t, ssaa: s.ssaa || 2, center: this.center, radius: this.radius, dayLight: day, background: s.background, sky: s.sky, exposure: s.exposure, flatBackground: s.flatBackground }); }
 }
 function pathCamera(c, t, C) { // keyframes {t,pos,at|rot,fov,ease}; smooth curve through the points unless curve = "linear"
   const k = [...c.path].sort((a, b) => a.t - b.t), n = k.length; if (t >= k[n - 1].t || n < 2) return done(k[n - 1], k[n - 1].pos, look(k[n - 1])); let i = 0; while (i < n - 2 && t >= k[i + 1].t) i++;

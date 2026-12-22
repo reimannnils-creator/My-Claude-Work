@@ -14,6 +14,11 @@ function method(mat) {
 }
 const triple = v => Array.isArray(v) ? (v.length === 1 ? [v[0], v[0], v[0]] : v) : [v, v, v];
 
+// The lines of a script list form one program: a block may open in one line and close in the next.
+function script(list, env) {
+  if (!list?.length) return; const L = [].concat(list).map(x => String(x).trim()), all = L.map(x => /[;{}]$/.test(x) ? x : x + ';').join(' ');
+  try { compile(all)(env); } catch { for (const x of L) evaluate(x, env); }
+}
 export class Entity {
   constructor(stack, blocks) { this.s = stack; this.b = blocks; }
   static async create(stack, blocks, id, opt = {}) {
@@ -37,7 +42,7 @@ export class Entity {
     e.tex = {}; for (const [k, v] of Object.entries(d.textures || {})) { e.tex['texture.' + k.toLowerCase()] = v; if (!await stack.rgba(v)) stack.warn(`Textur fehlt: ${v} (Entity "${id}")`); }
     e.mats = {}; for (const [k, v] of Object.entries(d.materials || {})) e.mats['material.' + k.toLowerCase()] = v;
     e.rcs = []; for (const r of d.render_controllers || []) { const [rid, cond] = typeof r === 'string' ? [r, 1] : Object.entries(r)[0], j = (await stack.doc('render_controller', rid))?.render_controllers?.[rid]; if (j) e.rcs.push([j, cond]); else stack.warn(`Render-Controller "${rid}" fehlt (Entity "${id}")`); }
-    for (const x of sc.initialize || []) evaluate(x, e.env);
+    script(sc.initialize, e.env);
     if (opt.properties) Object.assign(e.env.variable, opt.variables);
     return e;
   }
@@ -57,7 +62,7 @@ export class Entity {
   tick(dt) {
     const q = this.env.query, t = this.t; q.life_time = t; q.anim_time = t; q.delta_time = dt; q.time_stamp = t * 20; q.modified_distance_moved = t * (q.ground_speed || 0); q.walk_distance = q.modified_distance_moved; q.frame_alpha = 0;
     if (this.opt.state === 'attack') this.env.variable.attack_time = (t * 2.5) % 1;
-    this.env.temp = {}; for (const x of this.d.scripts?.pre_animation || []) evaluate(x, this.env);
+    this.env.temp = {}; script(this.d.scripts?.pre_animation, this.env);
     this.pose = {}; this.play(this.animate, 1, 'root', dt);
     for (const x of this.env.errors) this.s.warn(`${this.id}: ${x}`); for (const x of this.env.missing) this.s.warn(`${this.id}: ${x} wird in der Vorschau als 0 gerechnet`);
   }
