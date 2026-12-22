@@ -1,12 +1,11 @@
 // Draws a laid-out screen (ui.js) with the game's textures onto a 2D canvas, pixel exact at whole gui scales.
 import { Defs, Screen, truthy } from './ui.js';
-import { gameData, SCREENS, ORE, MENU, durability } from './uidata.js';
+import { guiScale, gameData, SCREENS, ORE, MENU, durability, meadow } from './uidata.js';
 import { Font } from './uifont.js';
 import { Items } from './uiitems.js';
 
 const NAMES = { white: [1, 1, 1], black: [0, 0, 0], red: [1, .33, .33], green: [.33, 1, .33], blue: [.33, .33, 1], yellow: [1, 1, .33], gray: [.5, .5, .5], grey: [.5, .5, .5], orange: [1, .66, 0], purple: [.66, 0, .66], cyan: [.33, 1, 1] };
 export const colour = v => { if (Array.isArray(v) && v.slice(0, 3).every(x => typeof x === 'number')) return v.length > 3 ? v.slice(0, 4) : v; if (typeof v === 'string') { const m = /^#?([0-9a-f]{6})$/i.exec(v); if (m) return [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16) / 255); return NAMES[v] || null; } return null; };
-export const guiScale = (w, h, touch) => Math.max(1, Math.min(Math.floor(w / 320), Math.floor(h / 240)) || 1);
 const SILENT = /^(debug_screen_renderer|camera_renderer|flying_item_renderer|editor_\w+|web_view_renderer|credits_renderer|vignette_renderer|hotbar_cooldown_renderer|horse_jump_renderer|dash_renderer|bundle_tooltip_renderer|progress_indicator_renderer|trial_time_renderer|animated_gif_renderer)$/; // nothing to see in a still picture
 
 export class UI {
@@ -105,13 +104,20 @@ export class UI {
   async splash(ctx, r) { const S = this.screen.data.state, l = (await (await fetch(`${this.base}/merged/splashes.json`)).json()).map(x => x[1].splashes).filter(Boolean).pop() || [], t = S.splash || l[(S.splash_index || 0) % (l.length || 1)]; if (!t) return this.note('Splash-Text: Das Pack hat keine splashes.json, das Spiel zeigt hier einen seiner eigenen Sprüche'); const w = this.font.measure(t, null, 1e9)[0], s = this.s, c = new OffscreenCanvas(Math.ceil((w + 2) * s * 2), Math.ceil(12 * s * 2)); const x = c.getContext('2d'); x.imageSmoothingEnabled = false; this.font.draw(x, t, { x: 0, y: 0, w: w + 1, h: 10 }, s * 2, { color: [1, 1, 0], shadow: true }); const k = Math.min(1.8, 100 / (w + 32) * 1.8) / 2; ctx.translate((r.x + r.w / 2) * s, (r.y + r.h / 2) * s); ctx.rotate(-20 * Math.PI / 180); ctx.scale(k, k); ctx.drawImage(c, -c.width / 2, -c.height / 2); }
   async book(ctx, r) { const i = await this.items.scene({ objects: [] }, { pos: [0, 0, -1], at: [0, 0, 0], fov: 30 }, 8, 8).catch(() => null); if (i) this.note('Das offene Buch im Zaubertisch-Fenster ist nicht nachgebaut'); }
   async panorama(ctx, r) { // cube of six pictures seen from inside
+    const st = this.screen.data.state, key = [...this.R(r), st.panorama_yaw, st.panorama_pitch].join(); if (this.pano?.key === key) return ctx.drawImage(this.pano.c, ...this.pano.at);
     const F = await Promise.all([0, 1, 2, 3, 4, 5].map(i => this.image(`textures/ui/panorama_${i}`))); if (F.some(f => !f)) return this.note('Panorama: nicht alle sechs Bilder sind da'); const [X, Y, W, H] = this.R(r), im = ctx.createImageData(W, H), o = im.data, S = this.screen.data.state, yaw = (S.panorama_yaw ?? 0) * Math.PI / 180, pit = (S.panorama_pitch ?? 0) * Math.PI / 180, tan = Math.tan(85 / 2 * Math.PI / 180), cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pit), sp = Math.sin(pit);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const a = (2 * (i + .5) / W - 1) * tan * W / H, b = (1 - 2 * (j + .5) / H) * tan, y = b * cp + sp, z0 = cp - b * sp, x = a * cy + z0 * sy, z = z0 * cy - a * sy, ax = Math.abs(x), ay = Math.abs(y), az = Math.abs(z); let f, u, v; if (ay >= ax && ay >= az) { f = y > 0 ? 4 : 5; u = x / ay; v = y > 0 ? z / ay : -z / ay; } else if (az >= ax) { f = z > 0 ? 0 : 2; u = z > 0 ? x / az : -x / az; v = -y / az; } else { f = x > 0 ? 1 : 3; u = x > 0 ? -z / ax : z / ax; v = -y / ax; }
       const t = F[f], px = Math.max(0, Math.min(t.w - 1.001, (u + 1) / 2 * t.w - .5)), py = Math.max(0, Math.min(t.h - 1.001, (v + 1) / 2 * t.h - .5)), x0 = px | 0, y0 = py | 0, fx = px - x0, fy = py - y0, A = (y0 * t.w + x0) * 4, B = A + 4, C = A + t.w * 4, D = C + 4, q = (j * W + i) * 4; for (let k = 0; k < 3; k++) o[q + k] = (t.data[A + k] * (1 - fx) + t.data[B + k] * fx) * (1 - fy) + (t.data[C + k] * (1 - fx) + t.data[D + k] * fx) * fy; o[q + 3] = 255; }
-    const c = new OffscreenCanvas(W, H); c.getContext('2d').putImageData(im, 0, 0); ctx.drawImage(c, X, Y);
+    const c = new OffscreenCanvas(W, H); c.getContext('2d').putImageData(im, 0, 0); ctx.drawImage(c, X, Y); this.pano = { key, c, at: [X, Y] };
   }
   report(L) { const s = this.screen, own = [...this.stack.warnings]; const mine = p => { for (const c of L) if (c.path === p) return c.own > 0; return false; };
     return { screen: s.ref, scale: this.s, size: [this.w / this.s, this.h / this.s], elements: s.count, drawn: this.drawn, font: this.font.source, unknown_chars: [...this.font.unknown].join(''), ore: ORE.test(s.ref), problems: [...new Set([...s.problems, ...this.failed, ...own])], missing: [...s.missing].map(([k, p]) => ({ name: k, at: p, own: mine(p) })), unknown_vars: [...s.unknownVars].map(([k, p]) => ({ name: k, at: p })) }; }
-  tree() { const out = []; for (const c of this.screen.root.all()) if (c.on) out.push([c.path, c.type, c.rect && [c.rect.x, c.rect.y, c.rect.w, c.rect.h].map(v => +v.toFixed(2)), c.z, c.type === 'label' ? this.screen.text(c) : this.path(c) || c.get('renderer') || undefined]); return out; }
+  tree() { const out = []; for (const c of this.screen.root.all()) if (c.on) out.push([c.path, c.type, c.rect && [c.rect.x, c.rect.y, c.rect.w, c.rect.h].map(v => +v.toFixed(2)), c.z, c.type === 'label' ? this.screen.text(c) : c.bag['#hover_text'] || this.path(c) || c.get('renderer') || undefined]); return out; }
+}
+/** One finished picture: world, panorama or colour behind the screen. The scene draws into its own canvas; behind is a cache kept by the caller. */
+export async function picture(scene, ui, o, w, h, behind = {}) {
+  const sc = await ui.build(o, w, h), out = new OffscreenCanvas(w, h), x = out.getContext('2d', { willReadFrequently: true }), world = o.scene || (!o.background && !MENU.test(sc.ref) && meadow());
+  if (world) { const key = `${ui.base}|${w}x${h}|${JSON.stringify(o.scene || 0)}`, c = scene.canvas; if (key !== behind.key) { c.width = w; c.height = h; await scene.build(world); await scene.frame(world.t || 0); behind.img = await createImageBitmap(c); behind.key = key; } x.drawImage(behind.img, 0, 0); } else if (o.background) { x.fillStyle = o.background; x.fillRect(0, 0, w, h); }
+  return { canvas: out, report: await ui.paint(x) };
 }
 export { SCREENS, durability };

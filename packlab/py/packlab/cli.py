@@ -1,11 +1,11 @@
 """packlab: check, load in the original server, take pictures and films of Bedrock add-ons."""
-import argparse, base64, html, json, os, subprocess, sys, time
+import argparse, base64, html, json, os, subprocess, sys, threading, time
 from pathlib import Path
 
 from . import api, checks, packs
 from .web import App
 
-UI_FIRST, UI_MAX = ("start", "hud", "inventar", "truhe", "pause", "chat"), 8  # screens the test shows when a pack changes many
+UI_MAX = 8  # screens the test shows when a pack changes many
 LV = {"error": "\033[31mFehler \033[0m", "warning": "\033[33mWarnung\033[0m", "info": "Hinweis"}
 
 
@@ -104,6 +104,12 @@ def setup(a):
     if a.exe:
         d = checks.index_engine(a.exe)
         print(f"Engine {d['version']}: {len(d['names'])} Bezeichner, {len(d['queries'])} Molang-Abfragen indexiert")
+    from . import fonts
+    try:
+        fonts.install()
+        print("Schrift: Mojangs Schriftbilder")
+    except Exception as e:
+        print("Schrift nicht geladen, UI-Bilder nutzen eine Ersatzschrift:", e)
     from . import bds
     if a.accept_eula or not bds.installed_dir():
         try:
@@ -192,7 +198,10 @@ def main(argv=None):
         elif a.cmd == "ui":
             out = Path(a.out)
             out.mkdir(parents=True, exist_ok=True)
-            show(api.ui_check(s)["findings"])
+            check = threading.Thread(target=api.ui_check, args=(s,))  # takes seconds, so the pictures do not wait for it
+            check.start()
+            if not a.screens:
+                check.join()
             jobs = ui_jobs_for(s, a, out)
             if not jobs:
                 raise packs.PackError("Das Pack ändert keinen bekannten Bildschirm. Namen stehen in: packlab ui <pack> --list")
@@ -202,6 +211,8 @@ def main(argv=None):
                 for w in x.get("warnings", []):
                     print("    " + w)
                 show_ui(x, a.tree)
+            check.join()
+            show(api.ui_check(s)["findings"])
             return any(not x["ok"] for x in r) or any(f["level"] == "error" for f in api.ui_check(s)["findings"])
         elif a.cmd == "check":
             r = api.check(s)
@@ -222,7 +233,7 @@ def main(argv=None):
                 if not ui:
                     raise
             if ui:
-                pick = [n for n in UI_FIRST if n in ui] + [n for n in ui if n not in UI_FIRST]
+                pick = sorted(ui, key=lambda n: (api.UI_FIRST + tuple(ui)).index(n))
                 jobs += api.ui_jobs(s, out, pick[:UI_MAX], ("desktop", "ipad"))
                 if len(pick) > UI_MAX:
                     print(f"  Das Pack ändert {len(pick)} Bildschirme, gezeigt werden {UI_MAX}. Weitere mit: packlab ui <pack> {' '.join(pick[UI_MAX:UI_MAX + 3])} …")

@@ -30,7 +30,7 @@ class Render(unittest.TestCase):
         side = {"objects": [{"block": "nebelwerk:nebelplatte"}], "ground": False, "freeCamera": {"pos": [.5, .5, -2], "at": [.5, .5, 0], "fov": 28.072486935852957}}
         walk = {"objects": [{"entity": "nebelwerk:schlurf", "state": "walk"}], "camera": {"move": "orbit"}, "duration": 1}
         j = lambda n, spec, w=160, h=160, **k: {"name": n, "spec": spec, "w": w, "h": h, "out": str(TMP / f"{n}.{'mp4' if k.get('duration') else 'png'}"), **k}
-        jobs = [j("top", top("nebelwerk:nebelplatte")), j("side", side), j("flip", top("nebelwerk:stroemung"), t=.4), j("a", walk, 320, 180, t=.5), j("b", walk, 320, 180, t=.5), j("c", walk, 320, 180, t=.9),
+        jobs = [j("top", top("nebelwerk:nebelplatte")), j("side", side), j("gras", {**side, "objects": [{"block": "minecraft:grass_block"}]}), j("flip", top("nebelwerk:stroemung"), t=.4), j("a", walk, 320, 180, t=.5), j("b", walk, 320, 180, t=.5), j("c", walk, 320, 180, t=.9),
                 j("vv", {**walk, "mode": "vv"}, 320, 180), j("night", {**walk, "mode": "vv", "time": .5}, 320, 180), j("film", walk, 320, 180, duration=1, fps=10)]
         cls.r = {x["name"]: x for x in api.render(cls.app, cls.s, jobs)}
 
@@ -59,6 +59,13 @@ class Render(unittest.TestCase):
 
     def test_side_face_has_exact_texels_times_face_shade(self):
         self.assertLessEqual(self.texels("side", "nebelplatte", .8), 1)
+
+    def test_grass_side_tints_only_the_grass(self):  # the texture's alpha marks what the biome colours
+        p = Image.open(TMP / "gras.png").convert("RGB")
+        r, g, _ = p.getpixel((80, 5))
+        self.assertGreater(g, r)
+        r, g, b = p.crop((0, 60, 160, 150)).resize((1, 1), Image.BOX).getpixel((0, 0))
+        self.assertTrue(r > g > b and r > 1.2 * g, (r, g, b))
 
     def test_flipbook_shows_the_right_frame(self):  # 4 ticks per frame, 0.4 s = 8 ticks = frame 2
         self.assertLessEqual(self.texels("flip", "stroemung", frame=2), 1)

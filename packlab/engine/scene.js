@@ -86,7 +86,7 @@ export class Scene {
       default: if (c.move) this.stack.warn(`Unbekannte Kamerafahrt "${c.move}"`); return { ...base, pos: c.pos || sph(c.yaw ?? 35, c.pitch ?? 25), at: c.at || C };
     }
   }
-  async frame(t = 0) { if (this.ents.some(x => x.e || x.book !== undefined) && t !== this.t) await this.updateEntities(t); this.t = t; const s = this.spec, tod = s.time ?? .1, day = Math.max(.2, Math.min(1, Math.cos(tod * 2 * Math.PI) * 2 + .5)); this.r.render([...this.static, ...this.dynamic], s.freeCamera || this.camera(t), { mode: s.mode, env: this.env, t, ssaa: s.ssaa || 2, center: this.center, radius: this.radius, dayLight: day, background: s.background, sky: s.sky, exposure: s.exposure, flatBackground: s.flatBackground }); }
+  async frame(t = 0) { if (this.ents.some(x => x.e || x.book !== undefined) && t !== this.t) await this.updateEntities(t); this.t = t; const s = this.spec, tod = s.time ?? .1, day = Math.max(.2, Math.min(1, Math.cos(tod * 2 * Math.PI) * 2 + .5)); this.r.render([...this.static, ...this.dynamic], s.freeCamera || this.camera(t), { mode: s.mode, env: this.env, t, ssaa: s.ssaa || 2, center: this.center, radius: this.radius, dayLight: day, background: s.background, sky: s.sky === true ? { zenith: [.47, .655, 1], horizon: [.67, .824, 1] } : s.sky, exposure: s.exposure, flatBackground: s.flatBackground }); }
 }
 function pathCamera(c, t, C) { // keyframes {t,pos,at|rot,fov,ease}; smooth curve through the points unless curve = "linear"
   const k = [...c.path].sort((a, b) => a.t - b.t), n = k.length; if (t >= k[n - 1].t || n < 2) return done(k[n - 1], k[n - 1].pos, look(k[n - 1])); let i = 0; while (i < n - 2 && t >= k[i + 1].t) i++;

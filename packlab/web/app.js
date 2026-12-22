@@ -1,5 +1,6 @@
 import { Scene } from '/engine/scene.js';
 import { STATES } from '/engine/entity.js';
+import { UI, picture } from '/engine/uidraw.js';
 import { sub, add, mulS, len, norm } from '/engine/mat.js';
 const $ = i => document.getElementById(i), S = { data: { check: null, log: null }, tab: 'check', keys: [], t: 0, play: true };
 const api = async (p, body, q = '') => { const r = await fetch(`/api/${p}?s=${S.id || ''}${q}`, body === undefined ? {} : { method: 'POST', body: body instanceof Blob ? body : JSON.stringify(body) }), j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; };
@@ -10,11 +11,30 @@ const clock = v => { const m = Math.round(((v * 24 + 12) % 24) * 60); return `${
 
 async function open(info) {
   S.id = info.id; $('pack').textContent = info.packs.map(p => `${p.name} (${p.kind.toUpperCase()})`).join('  ·  '); $('empty').textContent = 'Wird geladen …'; S.data = { check: null, log: null }; draw();
-  await scene.open(`/s/${S.id}`); S.scenes = await api('scenes'); $('scenes').replaceChildren(...Object.keys(S.scenes).map(k => { const l = document.createElement('li'), b = document.createElement('button'); b.textContent = k; b.onclick = () => pick(k); l.append(b); return l; }));
-  const first = Object.keys(S.scenes)[0]; if (first) await pick(first); else $('empty').textContent = 'Dieses Pack enthält nichts, das sich als Szene zeigen lässt.';
+  await scene.open(`/s/${S.id}`); S.scenes = await api('scenes'); $('scenes').replaceChildren(...Object.keys(S.scenes).map(k => entry(k, () => pick(k))));
+  S.ui = null; S.behind = {}; $('scenes').previousElementSibling.hidden = !Object.keys(S.scenes).length; $('uibox').hidden = true; const screens = await api('ui'); S.devices = screens.devices; $('screens').replaceChildren(...screens.changed.map(k => entry(k, () => pickUi(k)))); $('more').replaceChildren(...Object.keys(screens.all).filter(k => !screens.changed.includes(k)).map(k => entry(k, () => pickUi(k)))); $('morebox').open = !screens.changed.length; $('uibox').hidden = false;
+  const first = Object.keys(S.scenes)[0]; if (first) await pick(first); else if (screens.changed.length) await pickUi(screens.changed[0]); else $('empty').textContent = 'Dieses Pack enthält nichts, das sich als Szene zeigen lässt.';
   S.data.check = (await api('check', {})).findings; draw();
 }
-async function pick(k) { S.cur = k; for (const b of $('scenes').querySelectorAll('button')) b.setAttribute('aria-current', b.textContent === k); S.keys = []; keys(); await build(true); }
+const entry = (k, go) => { const l = document.createElement('li'), b = document.createElement('button'); b.textContent = k; b.onclick = go; l.append(b); return l; };
+const mark = (list, k) => { for (const b of document.querySelectorAll('.list button')) b.setAttribute('aria-current', b.closest(list) !== null && b.textContent === k); };
+const mode = ui => { S.screen = ui; $('u').hidden = $('uibar').hidden = !ui; $('viewbar').hidden = $('filmbar').hidden = !!ui; };
+
+// --- screens: drawn here with the same engine; the mouse really hovers, presses and switches
+async function pickUi(k) { mark('#uibox', k); if (S.screen !== k) S.mouse = { toggles: {} }; mode(k); S.behind = {}; $('u').width = 1; $('empty').textContent = 'Wird gezeichnet …'; await drawUi(); }
+function uiJob() { const m = S.mouse; let state; try { state = JSON.parse($('uistate').value || '{}'); $('uijob').textContent = ''; } catch (e) { $('uijob').textContent = 'Spielstand ist kein gültiges JSON'; state = {}; } const p = $('device').value; return { screen: S.screen, platform: p, scale: +$('gui').value || undefined, state: { ...state, ...(m.over ? { [m.down ? 'pressed' : 'hover']: m.over } : {}), pointer: m.at, toggles: { ...state.toggles, ...m.toggles } } }; }
+function drawUi() { S.again = true; return busy = busy.then(async () => { if (!S.again || !S.screen) return; S.again = false; try { if (!S.ui) { S.ui = await new UI(scene.stack, `/s/${S.id}`).open('de_DE'); } scene.stack.warnings.clear(); const o = uiJob(), [w, h] = S.devices[o.platform], r = await picture(scene, S.ui, o, w, h, S.behind), c = $('u'); c.width = w; c.height = h; c.getContext('2d').drawImage(r.canvas, 0, 0); $('empty').textContent = ''; S.drawn = S.screen;
+  const own = r.report.missing.filter(m => m.own).map(m => m.name); $('notes').replaceChildren(...[...r.report.problems, ...(own.length ? [`Ohne Wert im Spielstand: ${own.join(', ')}`] : []), ...(r.report.ore ? ['Neue Spielversionen zeichnen diesen Bildschirm mit Ore UI'] : [])].map(t => li(t))); } catch (e) { $('empty').textContent = ''; $('uijob').textContent = e.message; } }); }
+function hit(e) { // topmost control under the mouse
+  const c = $('u'), b = c.getBoundingClientRect(), k = Math.min(b.width / c.width, b.height / c.height), s = S.ui.s, x = (e.clientX - b.left - (b.width - c.width * k) / 2) / k / s, y = (e.clientY - b.top - (b.height - c.height * k) / 2) / k / s; let best = null; for (const q of S.ui.screen.root.all()) { const r = q.rect; if (q.on && r && /^(button|toggle|edit_box|slider_box|dropdown)$/.test(q.type) && x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h && (!best || q.z >= best.z)) best = q; } return [best, [x, y]]; }
+$('u').onpointermove = e => { if (!S.ui?.screen) return; const [c, at] = hit(e), p = c?.path; if (p !== S.mouse.over) { S.mouse.over = p; S.mouse.at = at; S.mouse.down = false; drawUi(); } };
+$('u').onpointerdown = e => { if (!S.ui?.screen) return; const [c, at] = hit(e); S.mouse.over = c?.path; S.mouse.at = at; S.mouse.down = !!c; if (c?.type === 'toggle' || c?.type === 'dropdown') { const group = c.p.radio_toggle_group && c.p.toggle_name; if (group) for (const q of S.ui.screen.root.all()) if (q.p.toggle_name === group) delete S.mouse.toggles[q.path]; S.mouse.toggles[c.path] = group ? true : !c.checked; } drawUi(); };
+$('u').onpointerup = () => { S.mouse.down = false; drawUi(); }; $('u').onpointerleave = () => { S.mouse.over = undefined; S.mouse.down = false; drawUi(); };
+$('device').onchange = () => { S.behind = {}; S.mouse = { toggles: {} }; drawUi(); }; $('gui').onchange = () => drawUi(); $('uistate').oninput = () => { clearTimeout(S.tm); S.tm = setTimeout(drawUi, 250); };
+$('uipng').onclick = async e => { e.target.disabled = true; $('uijob').textContent = 'Rendert …'; try { const [w, h] = S.devices[$('device').value], r = await api('render', { ui: uiJob(), w, h }); if (!r.ok) throw new Error(r.error); save(r.out, `${S.screen}.png`); $('uijob').textContent = 'Fertig'; } catch (x) { $('uijob').textContent = x.message; } e.target.disabled = false; };
+const save = (out, name) => { const a = document.createElement('a'); a.href = `/api/result/${out}?s=${S.id}`; a.download = name; a.click(); };
+
+async function pick(k) { mode(null); S.cur = k; mark('#scenes', k); S.keys = []; keys(); await build(true); }
 function spec() { const s = structuredClone(S.scenes[S.cur]), st = $('state').value; delete s._t; s.mode = document.querySelector('[name=mode]:checked').value; s.time = +$('time').value; if (st !== 'idle') s.objects.forEach(o => { if (o.entity) o.state = st; }); return s; }
 let busy = Promise.resolve();
 function build(reset) { return busy = busy.then(async () => { if (!S.cur) return; await scene.build(spec()); $('empty').textContent = ''; S.t = 0; if (reset) { const c = scene.camera(0); setCam(c.pos, c.at, c.fov); } notes(); }).catch(e => { $('empty').textContent = e.message; }); }
@@ -26,7 +46,7 @@ const path = () => ({ path: S.keys.map((k, i) => ({ ...k, t: i * +$('gap').value
 let last = performance.now(), drawing = false;
 async function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (S.cam && !drawing && scene.spec) { drawing = true; await (busy = busy.then(async () => { try {
+  if (S.cam && !drawing && scene.spec && !S.screen) { drawing = true; await (busy = busy.then(async () => { try {
     if (S.play) S.t += dt; const b = $('view').getBoundingClientRect(), k = Math.min(2, devicePixelRatio), w = Math.max(64, Math.round(b.width * k)), h = Math.max(64, Math.round(b.height * k)); if ($('c').width !== w || $('c').height !== h) { $('c').width = w; $('c').height = h; }
     let cam = { pos: pos(), at: S.cam.at, fov: S.cam.fov };
     if (S.run !== undefined) { S.run += dt; scene.spec.camera = path(); const end = (S.keys.length - 1) * +$('gap').value; cam = scene.camera(Math.min(S.run, end)); if (S.run > end) { S.run = undefined; $('run').textContent = 'Abspielen'; } }
@@ -48,7 +68,7 @@ $('key').onclick = () => { if (!S.cam) return; S.keys.push({ pos: pos().map(v =>
 $('clear').onclick = () => { S.keys = []; S.run = undefined; keys(); }; $('gap').onchange = keys;
 $('run').onclick = () => { S.run = S.run === undefined ? 0 : undefined; $('run').textContent = S.run === undefined ? 'Abspielen' : 'Stopp'; };
 $('play').onclick = () => { S.play = !S.play; $('play').textContent = S.play ? 'Pause' : 'Weiter'; $('play').setAttribute('aria-pressed', S.play); };
-async function job(btn, extra, name) { if (!S.cur) return; btn.disabled = true; $('job').textContent = 'Rendert …'; try { const s = spec(), move = $('move').value; s.camera = extra.duration ? (move ? { ...s.camera, move } : path()) : { pos: pos(), at: S.cam.at, fov: S.cam.fov }; const r = await api('render', { spec: s, w: 1920, h: 1080, t: S.t, ...extra }); if (!r.ok) throw new Error(r.error); const a = document.createElement('a'); a.href = `/api/result/${r.out}?s=${S.id}`; a.download = name; a.click(); $('job').textContent = 'Fertig'; } catch (e) { $('job').textContent = e.message; } btn.disabled = false; }
+async function job(btn, extra, name) { if (!S.cur) return; btn.disabled = true; $('job').textContent = 'Rendert …'; try { const s = spec(), move = $('move').value; s.camera = extra.duration ? (move ? { ...s.camera, move } : path()) : { pos: pos(), at: S.cam.at, fov: S.cam.fov }; const r = await api('render', { spec: s, w: 1920, h: 1080, t: S.t, ...extra }); if (!r.ok) throw new Error(r.error); save(r.out, name); $('job').textContent = 'Fertig'; } catch (e) { $('job').textContent = e.message; } btn.disabled = false; }
 $('png').onclick = e => job(e.target, {}, `${S.cur}.png`);
 $('mp4').onclick = e => { const own = !$('move').value; if (own && S.keys.length < 2) { $('job').textContent = 'Setze zuerst mindestens zwei Punkte'; return; } job(e.target, { duration: own ? (S.keys.length - 1) * +$('gap').value : 6, fps: 30 }, `${S.cur}.mp4`); };
 for (const r of document.querySelectorAll('[name=mode]')) r.onchange = () => build(); $('state').onchange = () => build(); $('time').oninput = () => { $('timeo').textContent = clock(+$('time').value); clearTimeout(S.tm); S.tm = setTimeout(() => build(), 120); }; $('timeo').textContent = clock(.1); keys();

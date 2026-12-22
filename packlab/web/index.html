@@ -13,17 +13,24 @@
   <label class="btn main">Pack öffnen<input type="file" id="file" accept=".mcaddon,.mcpack,.zip,.mcworld"></label>
 </header>
 <main>
-  <nav aria-label="Szenen"><h2>Szenen</h2><ul id="scenes"></ul><h2>Hinweise zur Szene</h2><ul id="notes"></ul></nav>
+  <nav aria-label="Szenen und Bildschirme"><h2>Szenen</h2><ul id="scenes" class="list"></ul><div id="uibox" hidden><h2>Bildschirme</h2><ul id="screens" class="list"></ul><details id="morebox"><summary>Weitere Bildschirme</summary><ul id="more" class="list"></ul></details></div><h2>Hinweise zur Szene</h2><ul id="notes"></ul></nav>
   <section id="stage" aria-label="Vorschau">
-    <div id="view"><canvas id="c"></canvas><p id="empty">.mcaddon oder .mcpack hier ablegen</p></div>
-    <div class="bar">
+    <div id="view"><canvas id="c"></canvas><canvas id="u" hidden></canvas><p id="empty">.mcaddon oder .mcpack hier ablegen</p></div>
+    <div class="bar" id="viewbar">
       <fieldset class="seg"><label><input type="radio" name="mode" value="classic" checked>Klassisch</label><label><input type="radio" name="mode" value="vv">Vibrant Visuals</label></fieldset>
       <label>Tageszeit <input type="range" id="time" min="0" max="1" step="0.005" value="0.1"><output id="timeo"></output></label>
       <label>Zustand <select id="state"></select></label>
       <button id="play" aria-pressed="true">Pause</button>
       <button id="png">Bild speichern</button>
     </div>
-    <div class="bar film">
+    <div class="bar" id="uibar" hidden>
+      <label>Gerät <select id="device"><option value="desktop">Desktop</option><option value="ipad">iPad</option><option value="handy">Handy</option></select></label>
+      <label>GUI-Größe <select id="gui"><option value="">Automatisch</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <button id="uipng">Bild speichern</button>
+      <details id="statebox"><summary>Spielstand</summary><textarea id="uistate" rows="6" spellcheck="false" aria-label="Spielstand als JSON">{ "health": 17, "gamemode": "survival", "title": "" }</textarea></details>
+      <span id="uijob" role="status"></span>
+    </div>
+    <div class="bar film" id="filmbar">
       <strong>Kamerafahrt</strong>
       <button id="key">Punkt setzen</button>
       <ol id="keys"></ol>

@@ -6,6 +6,7 @@ export const SCREENS = { // name: [desktop, touch, title]
   trichter: ['redstone.hopper_screen'], werfer: ['redstone.dispenser_screen'], spender: ['redstone.dropper_screen'], crafter: ['redstone.crafter_screen'], handel: ['trade2.trade_screen'], pferd: ['horse.horse_screen'], buch: ['book.book_screen'], schild: ['sign.sign_screen'], npc: ['npc_interact.npc_screen'],
   start: ['start.start_screen'], pause: ['pause.pause_screen'], tod: ['death.death_screen'], chat: ['chat.chat_screen'], formular: ['server_form.third_party_server_screen'], laden: ['progress.world_loading_progress_screen'], bett: ['bed.in_bed_screen'], effekte: ['mob_effect.mob_effect_screen'], toast: ['toast_screen.toast_screen'],
 };
+export const guiScale = (w, h) => Math.max(1, Math.min(Math.floor(w / 320), Math.floor(h / 240)) || 1); // largest whole step that leaves 320x240
 // Screens that current versions may draw with the newer Ore UI instead; a pack's JSON has no effect there.
 export const ORE = /^(death\.death_screen|play\.|settings\.screen_world_create|settings\.screen_world_edit)/;
 export const MENU = /^(start|play|settings|store|select_world|persona|portfolio|manifest_validation|credits|how_to_play|patch_notes)/; // drawn over the panorama, not over a world
@@ -125,5 +126,5 @@ export function meadow() {
   }
   for (const [x, z, t] of [[10, 15, 5], [-14, 20, 6], [3, 26, 5], [15, 25, 6], [-5, 34, 5], [21, 35, 5], [-22, 32, 6], [10, 38, 6]]) { const top = h(x, z) + t; // oak: two wide layers, two narrow ones
     for (let d = -2; d <= 1; d++) { const R = d < 0 ? 2 : 1; for (let i = -R; i <= R; i++) for (let k = -R; k <= R; k++) if (!(Math.abs(i) === R && Math.abs(k) === R && (d === 1 || rnd(x + i, z + k + d) > .5))) b('oak_leaves', x + i, top + d, z + k); } for (let k = 1; k <= t; k++) b('oak_log', x, h(x, z) + k, z); }
-  return { objects: [...cells.values()], ground: false, time: 0, sky: { zenith: [.47, .655, 1], horizon: [.67, .824, 1] }, freeCamera: { pos: [.5, 2.62, .5], at: [.2, 2.1, 12], fov: 60 } };
+  return { objects: [...cells.values()], ground: false, time: 0, sky: true, freeCamera: { pos: [.5, 2.62, .5], at: [.2, 2.1, 12], fov: 60 } };
 }

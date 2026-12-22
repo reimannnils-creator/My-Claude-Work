@@ -171,7 +171,7 @@ export class Screen {
       if (b.binding_type === 'collection_details') { const r = this.row(c, b.binding_collection_name); if (r) { set('#collection_name', r.name); set('#collection_index', r.index); } continue; }
       if (pass > 1 || typeof b.binding_name !== 'string') continue;
       const r = b.binding_type === 'collection' ? this.row(c, b.binding_collection_name) : null, near = !r && b.binding_type === undefined && c.coll ? this.near(c) : null, from = r ? this.entry(b.binding_collection_name || r.name, r) : near ? { ...this.data.globals, ...near } : this.data.globals, a = parse(b.binding_name); if (!a) continue;
-      const v = run(a, n => { const x = from?.[n] ?? (r ? this.data.defaults?.[n] : undefined); if (x === undefined && n[0] === '#') { const k = (r ? (b.binding_collection_name || r.name) + ' ' : '') + n; if (!this.missing.has(k)) this.missing.set(k, c.path); return resting(n); } return x; });
+      const v = run(a, n => { const x = from?.[n] ?? (r ? this.data.defaults?.[n] : undefined); if (x === undefined && n === '#toggle_state') return !!c.checked; if (x === undefined && n[0] === '#') { const k = (r ? (b.binding_collection_name || r.name) + ' ' : '') + n; if (!this.missing.has(k)) this.missing.set(k, c.path); return resting(n); } return x; });
       set(b.binding_name_override || b.binding_name, v);
     }
     return changed;

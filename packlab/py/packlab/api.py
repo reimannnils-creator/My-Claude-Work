@@ -64,6 +64,7 @@ def render(app, s, jobs):
     return out
 
 
+UI_FIRST = ("start", "hud", "inventar", "truhe", "pause", "chat")  # shown first when a pack changes many screens
 DEVICES = {"desktop": (1920, 1080), "ipad": (2360, 1640), "handy": (2400, 1080)}
 
 
@@ -176,6 +177,9 @@ def handle(h, method, parts, q):
         body = json.loads(h.rfile.read(int(h.headers.get("Content-Length") or 0)) or b"{}")
     if parts == ["scenes"]:
         return h.send(auto_objects(s))
+    if parts == ["ui"]:
+        found = ui_check(s)["screens"]
+        return h.send({"changed": sorted(found, key=lambda n: (UI_FIRST + tuple(found)).index(n)), "all": ui_screens(), "devices": DEVICES})
     if parts == ["check"] and method == "POST":
         return h.send(check(s))
     if parts == ["server"] and method == "POST":
@@ -184,7 +188,7 @@ def handle(h, method, parts, q):
     if parts == ["render"] and method == "POST":
         film = float(body.get("duration") or 0)
         out = s.out / f"r{len(list(s.out.iterdir()))}.{'mp4' if film else 'png'}"
-        job = {"name": "web", "spec": body["spec"], "w": _even(body.get("w", 1280)), "h": _even(body.get("h", 720)), "t": float(body.get("t", 0)), "duration": min(film, 60), "fps": min(60, int(body.get("fps", 30))), "out": str(out)}
+        job = {"name": "web", **({"ui": body["ui"]} if "ui" in body else {"spec": body["spec"]}), "w": _even(body.get("w", 1280)), "h": _even(body.get("h", 720)), "t": float(body.get("t", 0)), "duration": min(film, 60), "fps": min(60, int(body.get("fps", 30))), "out": str(out)}
         return h.send({**render(app, s, [job])[0], "out": out.name})
     if parts[0] == "result" and len(parts) == 2 and (s.out / parts[1]).name == parts[1] and (s.out / parts[1]).is_file():
         p = s.out / parts[1]
