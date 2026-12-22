@@ -1,5 +1,6 @@
 // Scene description (JSON) -> meshes; camera paths; one deterministic frame per time value.
 import { Stack } from './stack.js';
+import { meadow } from './uidata.js';
 import { Blocks } from './blocks.js';
 import { settle, shape, sway } from './shapes.js';
 import { tableBook } from './models.js';
@@ -32,6 +33,11 @@ export class Scene {
   constructor(canvas) { this.canvas = canvas; this.r = new Renderer(canvas); }
   async open(base) { this.stack = await new Stack(base).init(); this.blocks = new Blocks(this.stack); this.r.textures.clear(); this.r.mats?.clear(); return this; }
   async build(spec) {
+    if (spec.meadow) spec = { ...meadow(spec.meadow), ...spec };
+    if (spec.first_person) { // the player's own view: arm, held things and everything a pack draws in front of the eye
+      const c = spec.freeCamera || { pos: [.5, 1.62, .5], at: [.5, 1.62, 4.5] }, d = sub(c.at, c.pos), deg = 180 / Math.PI;
+      spec = { sky: true, ground: false, ...spec, freeCamera: { ...c, fov: spec.fov || 70 }, objects: [...(spec.objects || []), { entity: 'minecraft:player', state: 'first_person', pos: [c.pos[0], c.pos[1] - 1.62, c.pos[2]], yaw: Math.atan2(-d[0], d[2]) * deg, view: [Math.atan2(-d[1], Math.hypot(d[0], d[2])) * deg, Math.atan2(-d[0], d[2]) * deg] }] };
+    }
     for (const m of [...(this.static || []), ...(this.dynamic || [])]) this.r.free(m); this.spec = spec; this.static = []; this.dynamic = []; this.ents = []; const w = this.world = new World(), put = [], S = this.stack;
     const cells = new Map(), block = (id, st, p, nbt) => { const name = id.replace('minecraft:', ''); if (/^(air|structure_void)$/.test(name)) return; cells.set(w.k(...p) + (cells.has(w.k(...p)) ? '+' : ''), { id, name, st: st || {}, p, nbt, full: name.includes(':') ? S.own('block').includes(id) : !shape(name, st || {}) || /shulker_box$/.test(name) }); };
     for (const o of spec.objects || []) {
@@ -55,12 +61,18 @@ export class Scene {
     }
     for (const g of groups.values()) this.static.push(this.r.mesh(new Float32Array(g.v), g.mat, { two: g.two, center: g.center }));
     const frame = () => { this.lo = lo; this.hi = hi; this.center = mulS(add(lo, hi), .5); this.radius = Math.max(.6, len(sub(hi, lo)) / 2); }; if (lo[0] <= hi[0]) frame(); else { this.center = [0, .5, 0]; this.radius = 1; }
-    await this.updateEntities(0); for (const e of this.ents) if (e.book === undefined) { grow(e.lo); grow(e.hi); }
+    await this.updateEntities(0); for (const e of this.ents) if (e.book === undefined && e.o.state !== 'first_person') { grow(e.lo); grow(e.hi); }
     if (lo[0] > hi[0]) { grow([0, 0, 0]); grow([1, 1, 1]); } frame(); if (this.ents.some(e => e.book !== undefined)) await this.updateEntities(0);
     if (spec.ground !== false) { const y = lo[1] - .002, R = this.radius * 5 + 4, c = this.center, mat = { key: 'ground', method: 0, tex: this.r.upload(groundTex()), mersC: [0, 0, .95, 0], nk: 0 }, v = [], P = [[c[0] - R, y, c[2] - R], [c[0] + R, y, c[2] - R], [c[0] + R, y, c[2] + R], [c[0] - R, y, c[2] + R]].map(p => [Math.round(p[0]), y, Math.round(p[2])]); push(v, { p: P, n: [0, 1, 0], uv: P.map(p => [p[0], p[2]]) }, [1, 1, 1], P.map(() => [0, 1]), [1, 1, 1, 1]); this.static.push(this.r.mesh(new Float32Array(v), mat, { two: true, noShadow: true })); }
-    if ((spec.mode || 'classic') === 'vv') this.env = await environment(S, spec.time ?? .1, spec.vv); this.t = 0; return this;
+    if ((spec.mode || 'classic') === 'vv') this.env = await environment(S, spec.time ?? .1, spec.vv, spec.biome); this.t = 0; this.bodies = (spec.sky || spec.mode === 'vv') && !spec.flatBackground ? await this.sunMoon(spec) : null; return this;
   }
-  async addEntity(o) { const e = await Entity.create(this.stack, this.blocks, o.entity, { ...o, time: this.spec.time ?? .1 }); if (e) { this.ents.push({ e, o, lo: [0, 0, 0], hi: [0, 0, 0] }); e.advance(1 / 30); } }
+  /** Sun and moon of the sky with the pack's own pictures; both turn around the same axis. */
+  async sunMoon(spec) {
+    const vv = spec.mode === 'vv', a = (spec.time ?? .1) * 2 * Math.PI, off = vv ? this.env.orbit : 0, pic = async (...n) => { for (const x of n) if (await this.stack.rgba(`textures/environment/${x}`)) return this.r.texture(this.stack, `textures/environment/${x}`); return null; };
+    return { sun: await pic(...(vv ? ['sun_vv', 'sun'] : ['sun'])), moon: await pic('moon_phases'), dir: [-Math.sin(a), Math.cos(a) * Math.cos(off), Math.cos(a) * Math.sin(off)], axis: [0, -Math.sin(off), Math.cos(off)] };
+  }
+  options(o) { const s = this.spec; return { armor: s.armor, held: s.held, ...o, time: s.time ?? .1, mode: s.mode, settings: { ...this.stack.index.settings, ...s.settings } }; }
+  async addEntity(o) { const e = await Entity.create(this.stack, this.blocks, o.entity, this.options(o)); if (e) { this.ents.push({ e, o, lo: [0, 0, 0], hi: [0, 0, 0] }); e.advance(1 / 30); } }
   async addItem(o) { // sprite extruded by one texel, like a held item
     const j = await this.stack.doc('item', o.item), ic = j?.['minecraft:item']?.components?.['minecraft:icon'], n = typeof ic === 'string' ? ic : ic?.textures?.default || ic?.texture || o.item.replace('minecraft:', ''), path = this.stack.itemTexture(n), t = path && await this.stack.rgba(path);
     if (!t) { this.stack.warn(`Item "${o.item}": Icon "${n}" ist nicht auflösbar`); return; } const W = t.w, H = Math.min(t.h, t.w), a = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : t.data[(y * t.w + x) * 4 + 3], q = [], d = 1 / 32, s = 1 / W, uv = (x, y) => [(x + .5) / W, (y + .5) / t.h];
@@ -70,10 +82,10 @@ export class Scene {
   }
   async updateEntities(t) {
     for (const m of this.dynamic) this.r.free(m); this.dynamic = [];
-    for (const x of this.ents) { let parts; if (x.e) { if (t < x.e.t - 1e-6) { x.e = await Entity.create(this.stack, this.blocks, x.o.entity, { ...x.o, time: this.spec.time ?? .1 }); } x.e.advance(Math.max(t, 1 / 30)); parts = x.e.parts(); } else if (x.book !== undefined) { const c = (this.spec.freeCamera || this.camera(t)).pos, P = x.o.pos; parts = [{ quads: tableBook(Math.atan2(c[2] - P[2] - .5, c[0] - P[0] - .5) * 180 / Math.PI, x.book, t), tex: 'textures/entity/enchanting_table_book', method: 'alpha_test_ss' }]; } else parts = [{ quads: x.item, tex: x.path, method: 'alpha_test_ss' }];
+    for (const x of this.ents) { let parts; if (x.e) { if (t < x.e.t - 1e-6) { x.e = await Entity.create(this.stack, this.blocks, x.o.entity, this.options(x.o)); } x.e.advance(Math.max(t, 1 / 30)); parts = x.e.parts(); } else if (x.book !== undefined) { const c = (this.spec.freeCamera || this.camera(t)).pos, P = x.o.pos; parts = [{ quads: tableBook(Math.atan2(c[2] - P[2] - .5, c[0] - P[0] - .5) * 180 / Math.PI, x.book, t), tex: 'textures/entity/enchanting_table_book', method: 'alpha_test_ss' }]; } else parts = [{ quads: x.item, tex: x.path, method: 'alpha_test_ss' }];
       const a = (x.o.yaw || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), k = x.o.scale || 1, P = x.o.pos || [0, 0, 0], turn = v => [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c]; x.lo = [1e9, 1e9, 1e9]; x.hi = [-1e9, -1e9, -1e9]; const cell = P.map(Math.floor), l = this.lights ? [this.lights.b(...cell) / 15, this.lights.s(...cell) / 15] : [0, 1];
       for (const part of parts) { const v = []; for (const q of part.quads) { const p = q.p.map(w => add(mulS(turn(w), k), P)), n = turn(q.n); p.forEach(w => w.forEach((z, i) => { x.lo[i] = Math.min(x.lo[i], z); x.hi[i] = Math.max(x.hi[i], z); })); const sh = .62 + .38 * Math.max(0, n[1] * .75 + Math.abs(n[2]) * .35 + Math.abs(n[0]) * .12); push(v, { p, n, uv: q.uv }, part.color || [1, 1, 1], [l, l, l, l], [sh, sh, sh, sh]); }
-        if (v.length) this.dynamic.push(this.r.mesh(new Float32Array(v), await this.r.material(this.stack, { tex: part.tex, method: part.method }), { overlay: part.overlay, uvAnim: part.uvAnim, center: P, two: part.method !== 'alpha_test_ss' })); } if (x.lo[0] > x.hi[0]) { x.lo = P; x.hi = add(P, [1, 1, 1]); } }
+        if (v.length) this.dynamic.push(this.r.mesh(new Float32Array(v), await this.r.material(this.stack, { tex: part.tex, method: part.method }), { overlay: part.overlay, unlit: part.unlit, noDepth: part.noDepth, front: x.o.state === 'first_person', noShadow: x.o.state === 'first_person', uvAnim: part.uvAnim, center: P, two: part.method !== 'alpha_test_ss' })); } if (x.lo[0] > x.hi[0]) { x.lo = P; x.hi = add(P, [1, 1, 1]); } }
   }
   camera(t) {
     const c = this.spec.camera || {}, C = c.target || this.center, R = this.radius, d = (c.distance || 1) * R / Math.sin((c.fov || 40) / 2 * Math.PI / 180) * 1.08, sph = (yaw, pitch, k = d) => { const y = yaw * Math.PI / 180, p = pitch * Math.PI / 180; return add(C, [-Math.sin(y) * Math.cos(p) * k, Math.sin(p) * k, -Math.cos(y) * Math.cos(p) * k]); };
@@ -86,7 +98,7 @@ export class Scene {
       default: if (c.move) this.stack.warn(`Unbekannte Kamerafahrt "${c.move}"`); return { ...base, pos: c.pos || sph(c.yaw ?? 35, c.pitch ?? 25), at: c.at || C };
     }
   }
-  async frame(t = 0) { if (this.ents.some(x => x.e || x.book !== undefined) && t !== this.t) await this.updateEntities(t); this.t = t; const s = this.spec, tod = s.time ?? .1, day = Math.max(.2, Math.min(1, Math.cos(tod * 2 * Math.PI) * 2 + .5)); this.r.render([...this.static, ...this.dynamic], s.freeCamera || this.camera(t), { mode: s.mode, env: this.env, t, ssaa: s.ssaa || 2, center: this.center, radius: this.radius, dayLight: day, background: s.background, sky: s.sky === true ? { zenith: [.47, .655, 1], horizon: [.67, .824, 1] } : s.sky, exposure: s.exposure, flatBackground: s.flatBackground }); }
+  async frame(t = 0) { if (this.ents.some(x => x.e || x.book !== undefined) && t !== this.t) await this.updateEntities(t); this.t = t; const s = this.spec, tod = s.time ?? .1, day = Math.max(.2, Math.min(1, Math.cos(tod * 2 * Math.PI) * 2 + .5)); this.r.render([...this.static, ...this.dynamic], s.freeCamera || this.camera(t), { mode: s.mode, env: this.env, t, ssaa: s.ssaa || 2, center: this.center, radius: this.radius, dayLight: day, background: s.background, bodies: this.bodies, sky: s.sky === true ? { zenith: [.47, .655, 1], horizon: [.67, .824, 1] } : s.sky, exposure: s.exposure, flatBackground: s.flatBackground }); }
 }
 function pathCamera(c, t, C) { // keyframes {t,pos,at|rot,fov,ease}; smooth curve through the points unless curve = "linear"
   const k = [...c.path].sort((a, b) => a.t - b.t), n = k.length; if (t >= k[n - 1].t || n < 2) return done(k[n - 1], k[n - 1].pos, look(k[n - 1])); let i = 0; while (i < n - 2 && t >= k[i + 1].t) i++;

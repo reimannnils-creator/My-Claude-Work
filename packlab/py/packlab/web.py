@@ -50,7 +50,7 @@ def texture_set(stack, rel):
 
 
 class Session:
-    def __init__(self, source, subpack=None, name=None):
+    def __init__(self, source, subpack=None, name=None, under=()):
         self.id, self.source = secrets.token_hex(6), Path(source)
         self.name = name or self.source.name
         self.dir = packs.unpack(source)
@@ -58,11 +58,16 @@ class Session:
         if not self.packs:
             shutil.rmtree(self.dir, ignore_errors=True)
             raise packs.PackError("Kein Pack gefunden (manifest.json fehlt)")
-        self.stack = packs.Stack(self.packs, subpack=subpack)
+        self.below = [packs.unpack(u) for u in under]  # foreign packs the tested one is laid over
+        self.base = base = [p for d in self.below for p in packs.find_packs(d)]
+        for p in base:
+            p.under = True
+        self.stack = packs.Stack(base + self.packs, subpack=subpack)
         self.out = Path(tempfile.mkdtemp(prefix="packlab-out-"))
 
     def close(self):
-        shutil.rmtree(self.dir, ignore_errors=True)
+        for d in (self.dir, *self.below):
+            shutil.rmtree(d, ignore_errors=True)
         shutil.rmtree(self.out, ignore_errors=True)
 
 

@@ -6,6 +6,7 @@ export function parseJSON(text) {
 export class Stack {
   constructor(base) { this.base = base; this.tex = new Map(); this.json = new Map(); this.warnings = new Set(); }
   warn(m) { this.warnings.add(m); }
+  absent(what, name, entity) { if (!this.cat.inside?.[name]) this.warn(`${what} "${name}" fehlt (Entity "${entity}")`); } // names that Mojang's own files use too belong to the game
   async init() {
     this.index = await (await fetch(this.base + '/index')).json(); this.cat = this.index.catalog;
     const m = async f => (await (await fetch(`${this.base}/merged/${f}`)).json());
@@ -28,6 +29,13 @@ export class Stack {
       if (!r.ok) return null; const b = await r.arrayBuffer(), d = new DataView(b); return { w: d.getUint32(0, true), h: d.getUint32(4, true), data: new Uint8Array(b, 8) };
     }));
     return this.tex.get(path);
+  }
+  /** Material of a pack: the Mojang material it starts from and the switches that change how it is drawn. */
+  async material(name) {
+    const r = { base: name, set: new Set() }, chain = [];
+    for (let n = name, i = 0; i < 16; i++) { const j = await this.doc('material', n), k = Object.keys(j?.materials || {}).find(x => x.split(':')[0] === n); if (!k) { r.base = n; break; } chain.unshift(j.materials[k]); r.own = true; n = k.split(':')[1]; if (!n) { r.base = ''; break; } }
+    for (const m of chain) for (const k of ['states', 'defines']) { if (m[k]) for (const x of m[k]) r.set.add(x); for (const x of m['+' + k] || []) r.set.add(x); for (const x of m['-' + k] || []) { r.set.delete(x); r.set.add('-' + x); } }
+    return r;
   }
   async textureSet(path) { // PBR layers of a colour texture
     const r = await fetch(`${this.base}/texset/${path.split('/').map(encodeURIComponent).join('/')}`); const j = r.ok ? await r.json() : {}; return Object.keys(j).length ? j : null;

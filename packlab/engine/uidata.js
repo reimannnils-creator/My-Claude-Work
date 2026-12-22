@@ -76,7 +76,7 @@ export function gameData(state, { lang = {}, ids = {}, items = {} } = {}) {
   // --- forms of the script API (@minecraft/server-ui)
   if (S.form) form(S.form, G, C, F, lang);
   for (const [k, v] of Object.entries(S.globals || {})) G[k] = v; for (const [n, a] of Object.entries(S.collections || {})) C[n] = a; Object.assign(F, S.factories || {});
-  return { vars: { ...plat, ...S.vars }, globals: G, collections: C, factories: F, states: { ...Object.fromEntries([].concat(S.hover || []).map(k => [k, 'hover'])), ...Object.fromEntries([].concat(S.pressed || []).map(k => [k, 'pressed'])), ...S.states }, toggles: S.toggles || {}, scroll: typeof S.scroll === 'number' ? { '*': S.scroll } : S.scroll, pointer: S.pointer, lang, time: S.time, state: S, defaults: none };
+  return { S, vars: { ...plat, ...S.vars }, globals: G, collections: C, factories: F, states: { ...Object.fromEntries([].concat(S.hover || []).map(k => [k, 'hover'])), ...Object.fromEntries([].concat(S.pressed || []).map(k => [k, 'pressed'])), ...S.states }, toggles: S.toggles || {}, before: !(S.title || S.subtitle || S.actionbar || S.before) ? [] : ['', ...[].concat(S.before || [])].map(b => { const o = typeof b === 'string' ? { title: b } : b; return { '#hud_title_text_string': o.title || '', '#hud_subtitle_text_string': o.subtitle || '', '#hud_actionbar_text_string': o.actionbar || '', '#actionbar_text': o.actionbar || '', ...o.globals }; }), scroll: typeof S.scroll === 'number' ? { '*': S.scroll } : S.scroll, pointer: S.pointer, lang, time: S.time, state: S, defaults: none };
 }
 function screens(S, G, C, on, V, slot, lang) { // everything that belongs to one screen only
   const n = S.screen, tr = k => lang[k] || k;
@@ -116,7 +116,8 @@ function form(f, G, C, F) { // ActionForm {title, body, buttons: [{text, icon}]}
   C.custom_form = custom ? rows.map(x => { const n = x.options?.length || 1, lo = x.min || 0, hi = x.max ?? 1, v = x.value ?? 0, k = kind(x), t = x.text || x.label || '', step = k === 'step_slider', shown = step || k === 'dropdown' ? x.options?.[v] ?? '' : v; return { '#custom_text': t, '#custom_slider_text': `${t}: ${shown}`, '#custom_step_slider_text': `${t}: ${shown}`, '#custom_slider_text_value': String(shown), '#custom_tooltip_text': x.tooltip || '', '#custom_toggle_state': !!x.value, '#custom_slider_value': step ? (n > 1 ? v / (n - 1) : 0) : (v - lo) / (hi - lo || 1), '#custom_slider_steps': step ? n : (hi - lo) / (x.step || 1) + 1, '#custom_step_slider_value': n > 1 ? v / (n - 1) : 0, '#dropdown_option_text': shown, '#custom_dropdown_text': shown, '#custom_input_text': String(x.value ?? ''), '#custom_placeholder_text': x.placeholder || '', ...Object.fromEntries(['toggle', 'slider', 'step_slider', 'dropdown', 'input'].map(e => [`#custom_${e}_enabled`, !x.disabled])) }; }) : [];
 }
 // A small meadow that stands behind the HUD and container screens when no scene is given.
-export function meadow() {
+// It opens to the south; "west" and "east" turn it towards the setting and the rising sun and look a little higher.
+export function meadow(side) {
   const cells = new Map(), b = (block, x, y, z) => cells.set(`${x},${y},${z}`, { block: `minecraft:${block}`, pos: [x, y, z] }), rnd = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
   const h = (x, z) => Math.round(Math.max(0, 1.3 * Math.sin(x * .19 + 1.4) * Math.sin(z * .15 + .4) * Math.min(1, Math.max(0, (z - 11) / 8)) + Math.max(0, (z - 15) * .17))), pond = (x, z) => Math.hypot((x + 5) * .8, z - 11) < 4;
   for (let z = -2; z <= 44; z++) for (let x = -34; x <= 34; x++) {
@@ -126,5 +127,6 @@ export function meadow() {
   }
   for (const [x, z, t] of [[10, 15, 5], [-14, 20, 6], [3, 26, 5], [15, 25, 6], [-5, 34, 5], [21, 35, 5], [-22, 32, 6], [10, 38, 6]]) { const top = h(x, z) + t; // oak: two wide layers, two narrow ones
     for (let d = -2; d <= 1; d++) { const R = d < 0 ? 2 : 1; for (let i = -R; i <= R; i++) for (let k = -R; k <= R; k++) if (!(Math.abs(i) === R && Math.abs(k) === R && (d === 1 || rnd(x + i, z + k + d) > .5))) b('oak_leaves', x + i, top + d, z + k); } for (let k = 1; k <= t; k++) b('oak_log', x, h(x, z) + k, z); }
-  return { objects: [...cells.values()], ground: false, time: 0, sky: true, freeCamera: { pos: [.5, 2.62, .5], at: [.2, 2.1, 12], fov: 60 } };
+  const s = { objects: [...cells.values()], ground: false, time: 0, sky: true, freeCamera: { pos: [.5, 2.62, .5], at: [.2, 2.1, 12], fov: 60 } }; if (side !== 'west' && side !== 'east') return s;
+  const k = side === 'west' ? 1 : -1, turn = ([x, y, z]) => [-z * k, y, x * k]; for (const o of s.objects) o.pos = turn(o.pos); return { ...s, freeCamera: { pos: [.5, 2.62, .5], at: turn([-1.5, 4.6, 12]), fov: 70 } };
 }

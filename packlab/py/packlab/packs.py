@@ -127,7 +127,7 @@ def unpack(source, dest=None):
 # --- packs -----------------------------------------------------------------------------------
 class Pack:
     def __init__(self, root, vanilla=False):
-        self.root, self.vanilla = Path(root), vanilla
+        self.root, self.vanilla, self.under = Path(root), vanilla, False
         self.error = None
         try:
             self.manifest = load(self.root / "manifest.json")
@@ -176,6 +176,8 @@ CATALOG = {  # catalog key -> (pack kind, folder, how to read ids)
     "lighting": ("rp", "lighting/", lambda j: [j["minecraft:lighting_settings"]["description"]["identifier"]]),
     "atmospherics": ("rp", "atmospherics/", lambda j: [j["minecraft:atmosphere_settings"]["description"]["identifier"]]),
     "color_grading": ("rp", "color_grading/", lambda j: [j["minecraft:color_grading_settings"]["description"]["identifier"]]),
+    "material": ("rp", "materials/", lambda j: [k.split(":")[0] for k in j["materials"] if k != "version"]),
+    "client_biome": ("rp", "biomes/", lambda j: [j["minecraft:client_biome"]["description"]["identifier"]]),
     "block": ("bp", "blocks/", lambda j: [j["minecraft:block"]["description"]["identifier"]]),
     "item": ("bp", "items/", lambda j: [j["minecraft:item"]["description"]["identifier"]]),
     "bp_entity": ("bp", "entities/", lambda j: [j["minecraft:entity"]["description"]["identifier"]]),
@@ -188,7 +190,7 @@ def _scan(pack):
         if pack.kind == "bp" and f.startswith("structures/") and f.endswith(".mcstructure"):
             parts = f[11:-12].split("/")
             out["structure"][f"{parts[0]}:{'/'.join(parts[1:])}" if len(parts) > 1 else f"mystructure:{parts[0]}"] = f
-        if not f.endswith(".json"):
+        if not f.endswith((".json", ".material")):
             continue
         for key, (kind, folder, ids) in CATALOG.items():
             if kind == pack.kind and f.startswith(folder):
@@ -200,12 +202,33 @@ def _scan(pack):
     return out
 
 
+def _inside(pack, data):
+    """Animations, models and controllers that Mojang's own entity files name although no file has them: only the game knows them."""
+    out = set()
+    for f in pack.files:
+        if not f.startswith(("entity/", "attachables/")) or not f.endswith(".json"):
+            continue
+        try:
+            j = load(pack.root / f)
+            d = (j.get("minecraft:client_entity") or j["minecraft:attachable"])["description"]
+        except Exception:
+            continue
+        for x in d.get("render_controllers") or []:
+            out.update([x] if isinstance(x, str) else x)
+        for x in d.get("animation_controllers") or []:
+            out.update([x] if isinstance(x, str) else x.values())
+        for k in ("animations", "geometry"):
+            out.update(v for v in (d.get(k) or {}).values() if isinstance(v, str))
+    return sorted(n for n in out if not any(n in data[k] for k in ("animation", "animation_controller", "render_controller", "geometry")))
+
+
 def _vanilla_scan(pack):
-    stamp = hashlib.sha1(f"{pack.root}{pack.version}{len(pack.files)}2".encode()).hexdigest()[:12]
+    stamp = hashlib.sha1(f"{pack.root}{pack.version}{len(pack.files)}4".encode()).hexdigest()[:12]
     cache = HOME / f"catalog-{pack.kind}-{stamp}.json"
     if cache.exists():
         return json.loads(cache.read_text())
     data = _scan(pack)
+    data["inside"] = {n: "" for n in _inside(pack, data)}
     cache.write_text(json.dumps(data))
     return data
 
@@ -272,15 +295,15 @@ class Stack:
                 for f in (d or {}).get("ui_defs") or []:
                     if isinstance(f, str) and f not in names:
                         names.append(f)
-                    if isinstance(f, str) and f not in p.fileset and not p.vanilla:
+                    if isinstance(f, str) and f not in p.fileset and not p.vanilla and not p.under:
                         notes.append(f"ui/_ui_defs.json nennt {f}, die Datei fehlt im Pack")
             if "ui/_global_variables.json" in p.fileset:
                 variables.update(_ui_json(p, "ui/_global_variables.json", notes) or {})
         for n, p in enumerate(self.layers["rp"]):
             for f in names:
                 if f in p.fileset and isinstance(j := _ui_json(p, f, notes), dict):
-                    files.append([n, f, j])
-            if not p.vanilla:
+                    files.append([0 if p.under else n, f, j])  # layer 0: not checked, not "changed by the pack"
+            if not p.vanilla and not p.under:
                 notes += [f"{f} ist in keiner _ui_defs.json eingetragen und wird nicht geladen" for f in p.files if f.startswith("ui/") and f.endswith(".json") and f not in names and not f.rsplit("/", 1)[1].startswith("_")]
         return {"files": files, "globals": variables, "notes": notes}
 
@@ -304,11 +327,12 @@ class Stack:
                     for line in (p.root / f"texts/{c}.lang").read_text("utf-8-sig", "replace").splitlines():
                         k, eq, v = line.partition("=")
                         if eq and not k.startswith("#"):
-                            out[k.strip()] = v.split("\t")[0].rstrip()
+                            out[k.strip()] = v.split("\t")[0].rstrip().replace("\\n", "\n").replace("~LINEBREAK~", "\n")
         return out
 
     def index(self):
-        return {"packs": [p.info() for p in self.own], "catalog": self.catalog,
+        settings = {x["name"]: x.get("default") for p in self.own if isinstance(p.manifest, dict) for x in p.manifest.get("settings") or [] if isinstance(x, dict) and "name" in x}
+        return {"packs": [p.info() for p in self.own], "catalog": self.catalog, "settings": settings,
                 "layers": {k: [{"vanilla": p.vanilla, "name": p.name, "files": [] if p.vanilla else p.files} for p in v] for k, v in self.layers.items()}}
 
 

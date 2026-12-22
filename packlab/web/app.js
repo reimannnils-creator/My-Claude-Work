@@ -12,8 +12,9 @@ const clock = v => { const m = Math.round(((v * 24 + 12) % 24) * 60); return `${
 async function open(info) {
   S.id = info.id; $('pack').textContent = info.packs.map(p => `${p.name} (${p.kind.toUpperCase()})`).join('  ·  '); $('empty').textContent = 'Wird geladen …'; S.data = { check: null, log: null }; draw();
   await scene.open(`/s/${S.id}`); S.scenes = await api('scenes'); $('scenes').replaceChildren(...Object.keys(S.scenes).map(k => entry(k, () => pick(k))));
-  S.ui = null; S.behind = {}; $('scenes').previousElementSibling.hidden = !Object.keys(S.scenes).length; $('uibox').hidden = true; const screens = await api('ui'); S.devices = screens.devices; $('screens').replaceChildren(...screens.changed.map(k => entry(k, () => pickUi(k)))); $('more').replaceChildren(...Object.keys(screens.all).filter(k => !screens.changed.includes(k)).map(k => entry(k, () => pickUi(k)))); $('morebox').open = !screens.changed.length; $('uibox').hidden = false;
-  const first = Object.keys(S.scenes)[0]; if (first) await pick(first); else if (screens.changed.length) await pickUi(screens.changed[0]); else $('empty').textContent = 'Dieses Pack enthält nichts, das sich als Szene zeigen lässt.';
+  S.ui = null; S.behind = {}; S.kept = null; const first = Object.keys(S.scenes)[0], shown = first && pick(first); // the list of screens takes longer, nothing may jump back when it arrives
+  $('scenes').previousElementSibling.hidden = !Object.keys(S.scenes).length; $('uibox').hidden = true; const screens = await api('ui'); S.devices = screens.devices; $('screens').replaceChildren(...screens.changed.map(k => entry(k, () => pickUi(k)))); $('more').replaceChildren(...Object.keys(screens.all).filter(k => !screens.changed.includes(k)).map(k => entry(k, () => pickUi(k)))); $('morebox').open = !screens.changed.length; $('uibox').hidden = false;
+  if (first) await shown; else if (screens.changed.length) await pickUi(screens.changed[0]); else $('empty').textContent = 'Dieses Pack enthält nichts, das sich als Szene zeigen lässt.';
   S.data.check = (await api('check', {})).findings; draw();
 }
 const entry = (k, go) => { const l = document.createElement('li'), b = document.createElement('button'); b.textContent = k; b.onclick = go; l.append(b); return l; };
@@ -34,10 +35,11 @@ $('device').onchange = () => { S.behind = {}; S.mouse = { toggles: {} }; drawUi(
 $('uipng').onclick = async e => { e.target.disabled = true; $('uijob').textContent = 'Rendert …'; try { const [w, h] = S.devices[$('device').value], r = await api('render', { ui: uiJob(), w, h }); if (!r.ok) throw new Error(r.error); save(r.out, `${S.screen}.png`); $('uijob').textContent = 'Fertig'; } catch (x) { $('uijob').textContent = x.message; } e.target.disabled = false; };
 const save = (out, name) => { const a = document.createElement('a'); a.href = `/api/result/${out}?s=${S.id}`; a.download = name; a.click(); };
 
-async function pick(k) { mode(null); S.cur = k; mark('#scenes', k); S.keys = []; keys(); await build(true); }
-function spec() { const s = structuredClone(S.scenes[S.cur]), st = $('state').value; delete s._t; s.mode = document.querySelector('[name=mode]:checked').value; s.time = +$('time').value; if (st !== 'idle') s.objects.forEach(o => { if (o.entity) o.state = st; }); return s; }
+async function pick(k) { mode(null); S.cur = k; const o = S.scenes[k], now = { mode: document.querySelector('[name=mode]:checked').value, time: $('time').value }, own = o.mode || o.time !== undefined; if (own) S.kept ||= now; const set = own ? { ...S.kept, ...o } : S.kept; if (!own) S.kept = null; // a scene's own light lasts as long as the scene
+  if (set) { document.querySelector(`[name=mode][value=${set.mode}]`).checked = true; if (+set.time !== +now.time) { $('time').value = set.time; $('time').dispatchEvent(new Event('input')); } } mark('#scenes', k); S.keys = []; keys(); await build(true); }
+function spec() { const s = structuredClone(S.scenes[S.cur]), st = $('state').value; delete s._t; s.mode = document.querySelector('[name=mode]:checked').value; s.time = +$('time').value; if (st !== 'idle') s.objects?.forEach(o => { if (o.entity) o.state = st; }); return s; }
 let busy = Promise.resolve();
-function build(reset) { return busy = busy.then(async () => { if (!S.cur) return; await scene.build(spec()); $('empty').textContent = ''; S.t = 0; if (reset) { const c = scene.camera(0); setCam(c.pos, c.at, c.fov); } notes(); }).catch(e => { $('empty').textContent = e.message; }); }
+function build(reset) { return busy = busy.then(async () => { if (!S.cur) return; if (reset) $('empty').textContent = 'Wird geladen …'; await scene.build(spec()); $('empty').textContent = ''; S.t = 0; if (reset) { const c = scene.spec.freeCamera || scene.camera(0); setCam(c.pos, c.at, c.fov); } notes(); }).catch(e => { $('empty').textContent = e.message; }); }
 function notes() { $('notes').replaceChildren(...[...scene.stack.warnings].map(w => li(w))); }
 function setCam(pos, at, fov) { const d = sub(pos, at), r = len(d); S.cam = { at, fov, r, yaw: Math.atan2(d[0], d[2]), pitch: Math.asin(d[1] / r) }; }
 const pos = () => { const c = S.cam; return add(c.at, [Math.sin(c.yaw) * Math.cos(c.pitch) * c.r, Math.sin(c.pitch) * c.r, Math.cos(c.yaw) * Math.cos(c.pitch) * c.r]); };

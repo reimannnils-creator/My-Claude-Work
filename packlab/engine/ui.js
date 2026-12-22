@@ -68,10 +68,13 @@ export function run(a, get) {
   switch (a[0]) {
     case '=': return s ? text(x) === text(y) : num(x) === num(y); case '!=': return s ? text(x) !== text(y) : num(x) !== num(y);
     case '<': return num(x) < num(y); case '>': return num(x) > num(y); case '<=': return num(x) <= num(y); case '>=': return num(x) >= num(y);
-    case '+': return s ? text(x) + text(y) : num(x) + num(y); case '-': return s ? text(y) === '' ? text(x) : text(x).split(text(y)).join('') : num(x) - num(y); case '/': return num(y) ? num(x) / num(y) : 0;
+    case '+': return s ? text(x) + text(y) : num(x) + num(y); case '-': return !s || typeof y !== 'string' && /^-?\d+(\.\d+)?$/.test(x) ? num(x) - num(y) : text(y) === '' ? text(x) : first(text(x).split(text(y)).join(''));
+    case '/': { const a = num(x), b = num(y); return !b ? 0 : Number.isInteger(a) && Number.isInteger(b) ? Math.trunc(a / b) : a / b; } // whole numbers divide like in C++: packs build remainders with (n - n / 8 * 8)
     case '*': { const f = typeof x === 'string' && /^%\.(\d+)s$/.exec(x); return f ? cut(text(y), +f[1]) : num(x) * num(y); }
   }
 }
+// "120,71,-340" counts as its first number; packs that read the position text rely on it
+const first = s => /^-?\d+(,-?\d+)+$/.test(s) ? parseInt(s, 10) : s;
 const cut = (s, n) => { const b = new TextEncoder().encode(s); return b.length <= n ? s : new TextDecoder().decode(b.slice(0, n)).replace(/\uFFFD$/, ''); }; // %.4s counts bytes
 
 // --- variables --------------------------------------------------------------------------------
@@ -166,12 +169,14 @@ export class Screen {
       if (b.binding_condition === 'visibility_changed' && !(pass && c.on !== c.was)) continue;
       if (b.binding_type === 'view') {
         if (!pass) continue; const src = b.source_control_name ? this.link(c, b) : c, a = typeof b.source_property_name === 'string' && parse(b.source_property_name); if (!src || !a) { if (!a) this.problem(`${c.path}: Ausdruck nicht lesbar: ${b.source_property_name}`); continue; }
-        set(b.target_property_name || b.source_property_name, run(a, n => this.prop(src, n))); continue;
+        let v = run(a, n => this.prop(src, n)); if (typeof v === 'string' && a[0] === '+' && /^#\w+$/.test(v) && this.prop(src, v) !== undefined) v = this.prop(src, v); // a name put together at run time: lookup table in a property bag
+        set(b.target_property_name || b.source_property_name, v); continue;
       }
       if (b.binding_type === 'collection_details') { const r = this.row(c, b.binding_collection_name); if (r) { set('#collection_name', r.name); set('#collection_index', r.index); } continue; }
-      if (pass > 1 || typeof b.binding_name !== 'string') continue;
+      if (pass > 1 && b.binding_condition !== 'visibility_changed' || typeof b.binding_name !== 'string') continue;
       const r = b.binding_type === 'collection' ? this.row(c, b.binding_collection_name) : null, near = !r && b.binding_type === undefined && c.coll ? this.near(c) : null, from = r ? this.entry(b.binding_collection_name || r.name, r) : near ? { ...this.data.globals, ...near } : this.data.globals, a = parse(b.binding_name); if (!a) continue;
-      const v = run(a, n => { const x = from?.[n] ?? (r ? this.data.defaults?.[n] : undefined); if (x === undefined && n === '#toggle_state') return !!c.checked; if (x === undefined && n[0] === '#') { const k = (r ? (b.binding_collection_name || r.name) + ' ' : '') + n; if (!this.missing.has(k)) this.missing.set(k, c.path); return resting(n); } return x; });
+      const own = c.type === 'toggle' && (b.binding_name_override || b.binding_name) === '#toggle_state'; let real = false;
+      let v = run(a, n => { const x = from?.[n] ?? (r ? n === '#collection_index' ? r.index : this.data.defaults?.[n] : undefined); if (x !== undefined) real = true; if (x === undefined && n === '#toggle_state') return !!c.checked; if (x === undefined && n[0] === '#') { const k = (r ? (b.binding_collection_name || r.name) + ' ' : '') + n; if (!this.missing.has(k)) this.missing.set(k, c.path); return resting(n); } return x; }); if (own) real ? c.given = true : v = c.checked; // no state from the game: the toggle keeps its own
       set(b.binding_name_override || b.binding_name, v);
     }
     return changed;
@@ -181,16 +186,19 @@ export class Screen {
   link(c, b) { if (c.linked !== this.version) { c.linked = this.version; c.links = new Map(); } if (!c.links.has(b)) c.links.set(b, this.source(c, b)); return c.links.get(b); } // looked up again once the tree has changed
   source(c, b) { const n = b.source_control_name; if (c.name === n && !b.resolve_sibling_scope) return c; for (let p = c.parent; p; p = p.parent) { const k = p.kids.find(k => k.name === n && k !== c); if (k) return k; if (b.resolve_sibling_scope) break; if (p.name === n) return p; const d = p.find(n); if (d && d !== c) return d; } return c.find(n) || this.root?.find(n); }
   prop(c, n) { if (c.bag[n] !== undefined) return c.bag[n]; if (n === '#visible') return c.on; const v = c.p[n.slice(1)]; if (v !== undefined && !(typeof v === 'string' && v[0] === '#')) return v; return n === '#toggle_state' ? !!c.checked : undefined; }
-  settle() {
-    let list = []; this.toggles(); for (let pass = 1; pass < 240; pass++) {
+  settle() { // earlier states first: panels with visibility_changed keep what they saw then
+    this.toggles(); const now = this.data.globals, keeps = this.root.all().some(c => Array.isArray(c.p.bindings) && c.p.bindings.some(b => b?.binding_condition === 'visibility_changed')); for (const g of keeps && this.data.before || []) { this.data.globals = { ...now, ...g }; this.passes(); } this.data.globals = now; this.passes();
+    this.visible(this.root, true); this.layout(); for (let i = 0; i < 3 && this.rescale(); i++) { for (let q = 1; q < 6; q++) { this.visible(this.root, true); for (const c of this.root.all()) this.bind(c, q); } this.visible(this.root, true); this.layout(); }
+  }
+  passes() {
+    let list = []; for (let pass = 1; pass < 240; pass++) {
       let ch = this.visible(this.root, true); if (list.version !== this.version || pass < 3) { list = this.root.all(); if (pass > 1) list = list.filter(c => c.length !== undefined || c.type === 'grid' && c.p.grid_dimension_binding || Array.isArray(c.p.bindings) && c.p.bindings.some(b => isObj(b) && (b.binding_type === 'view' || b.binding_condition === 'visibility_changed'))); list.version = this.version; }
       for (const c of list) { if (this.bind(c, pass)) ch = true; if (c.type === 'grid' && c.p.grid_dimension_binding) { const d = c.bag[c.p.grid_dimension_binding]; if (Array.isArray(d) && String(d) !== String(c.dims)) { this.expand(c); ch = true; } } if (c.length !== undefined && c.length !== c.bag['#collection_length']) { this.expand(c); ch = true; } }
       if (!ch && pass > 2) break;
     }
-    this.visible(this.root, true); this.layout(); for (let i = 0; i < 3 && this.rescale(); i++) { for (let q = 1; q < 6; q++) { this.visible(this.root, true); for (const c of this.root.all()) this.bind(c, q); } this.visible(this.root, true); this.layout(); }
   }
   toggles() { // radio groups start with their default or first entry
-    const groups = {}; for (const c of this.root.all()) if (c.type === 'toggle' || c.type === 'dropdown') { const want = this.data.toggles?.[c.name] ?? this.data.toggles?.[c.path]; c.checked = want ?? (c.type === 'toggle' && truthy(c.bag['#toggle_state'] ?? c.p.toggle_default_state)); if (truthy(c.p.radio_toggle_group)) (groups[c.p.toggle_name] ||= []).push(c); c.bag['#toggle_state'] = c.checked; }
+    const groups = {}; for (const c of this.root.all()) if (c.type === 'toggle' || c.type === 'dropdown') { const want = this.data.toggles?.[c.name] ?? this.data.toggles?.[c.path]; c.checked = want ?? (c.type === 'toggle' && truthy(c.given ? c.bag['#toggle_state'] : c.p.toggle_default_state ?? c.bag['#toggle_state'])); if (truthy(c.p.radio_toggle_group)) (groups[c.p.toggle_name] ||= []).push(c); c.bag['#toggle_state'] = c.checked; }
     for (const [n, g] of Object.entries(groups)) { const pick = this.data.toggles?.[n], i = c => c.p.toggle_group_forced_index; let one = pick !== undefined ? g.find(c => i(c) === pick) : g.find(c => (this.data.toggles?.[c.name] ?? this.data.toggles?.[c.path]) === true) || g.find(c => c.checked); if (one) for (const c of g) { c.checked = c === one || (i(c) !== undefined && i(c) === i(one)); c.bag['#toggle_state'] = c.checked; } }
   }
   visible(c, up, state = true) {
@@ -251,7 +259,7 @@ export class Screen {
     else for (const k of on) this.place(k, r, c.z);
   }
   offset(c, P) {
-    let o = c.bag['#offset'] ?? c.p.offset; if (typeof o === 'string') o = [0, 0]; if (!Array.isArray(o)) o = [0, 0]; const save = c.memo; return [0, 1].map(a => { const v = typeof o[a] === 'string' && o[a][0] === '#' ? c.bag[o[a]] ?? 0 : o[a]; return typeof v === 'number' ? v : v === undefined ? 0 : this.measure(c, a, String(v).replace(/default/g, '0px')); });
+    let o = c.bag['#offset'] ?? c.p.offset; if (typeof o === 'string') o = [0, 0]; if (!Array.isArray(o)) o = [0, 0]; const save = c.memo, own = truthy(c.p.use_anchored_offset); return [0, 1].map(a => { const n = own ? c.bag['#anchored_offset_value_' + 'xy'[a]] : undefined; if (n !== undefined) return num(n); const v = typeof o[a] === 'string' && o[a][0] === '#' ? c.bag[o[a]] ?? 0 : o[a]; return typeof v === 'number' ? v : v === undefined ? 0 : this.measure(c, a, String(v).replace(/default/g, '0px')); });
   }
   up(c, n) { for (let k = c; k; k = k.parent) if (k.bag[n] !== undefined) return k.bag[n]; return this.data.globals?.[n]; } // screens made by a factory pass their values down
   text(c) { let t = c.bag['#text'] ?? c.p.text; if (typeof t === 'string' && t[0] === '#' && c.bag['#text'] === undefined) t = /^#\w+$/.test(t) ? this.up(c, t) ?? '' : t; t = text(t); return c.p.localize === false || c.p.localize === undefined && !this.data.lang?.[t] ? t : this.translate(t); }

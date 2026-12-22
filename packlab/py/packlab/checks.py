@@ -195,6 +195,8 @@ def _script(rep, p, f, tag):
 def _references(rep, st, parsed):
     cat = st.catalog
     has = lambda key, i: i in cat.get(key, {})
+    inside = lambda name: has("inside", name)  # Mojang's own files name it as well, only the game has it
+
     terrain, items = {}, {}
     for d, f in ((terrain, "textures/terrain_texture.json"), (items, "textures/item_texture.json")):
         for _, j in st.merged(f):
@@ -230,13 +232,13 @@ def _references(rep, st, parsed):
             for t in (d.get("textures") or {}).values():
                 tex(t, file, "Entity")
             for g in (d.get("geometry") or {}).values():
-                has("geometry", g) or rep.add("error", "Verweis", f"Geometrie fehlt: {g}", file)
+                has("geometry", g) or inside(g) or rep.add("error", "Verweis", f"Geometrie fehlt: {g}", file)
             short = d.get("animations") or {}
             for a in short.values():
-                has("animation", a) or has("animation_controller", a) or rep.add("error", "Verweis", f"Animation fehlt: {a}", file)
+                has("animation", a) or has("animation_controller", a) or inside(a) or rep.add("error", "Verweis", f"Animation fehlt: {a}", file)
             for r in d.get("render_controllers") or []:
                 r = r if isinstance(r, str) else next(iter(r))
-                has("render_controller", r) or rep.add("error", "Verweis", f"Render-Controller fehlt: {r}", file)
+                has("render_controller", r) or inside(r) or rep.add("error", "Verweis", f"Render-Controller fehlt: {r}", file)
             for a in (d.get("scripts") or {}).get("animate") or []:
                 a = a if isinstance(a, str) else next(iter(a))
                 a in short or rep.add("error", "Verweis", f"scripts.animate nutzt unbekannten Kurznamen: {a}", file)
@@ -276,10 +278,18 @@ def _dig(j, *keys):
     return j
 
 
-def creator_tools(rep, folder):
+# Creator Tools complains about forms that Mojang's own files use as well
+HARMLESS = [("warning", "a array is required", "texture_data"), ("warning", "metalness_emissive_roughness", "is of type number array"), ("warning", "max_distance': null", "sound_definitions")]
+
+
+def creator_tools(rep, folder, sounds=""):
     """Mojang's own validator (@minecraft/creator-tools)."""
     if not MCT.exists():
         return rep.add("info", "Creator Tools", "nicht installiert (packlab setup)")
+    try:
+        named = [s for s in packs.load(Path(folder) / "manifest.json").get("settings") or [] if isinstance(s, dict) and "name" in s]
+    except (OSError, ValueError, AttributeError):
+        named = []
     with tempfile.TemporaryDirectory() as d:
         env = {**os.environ, "NO_COLOR": "1"}
         r = subprocess.run(["node", str(MCT), "validate", "-i", str(folder), "-o", d, "--single", "--offline", "-q"], capture_output=True, text=True, timeout=300, env=env)
@@ -287,12 +297,16 @@ def creator_tools(rep, folder):
         if not files:
             return rep.add("warning", "Creator Tools", "Prüfung brach ab: " + (r.stderr or r.stdout)[-200:].strip())
         for f in files:
-            for row in csv.DictReader(f.open(encoding="utf-8")):
+            for row in csv.DictReader(f.read_text("utf-8").splitlines()):
                 t = (row.get("Type") or "").lower()
                 level = "error" if "error" in t else "warning" if "warn" in t else "info" if "recommend" in t else None
                 msg = " ".join(x for x in (row.get("Message"), row.get("Data")) if x)
-                if level == "warning" and "a array is required" in msg and "texture_data" in msg:
-                    continue  # Mojang's own files use the plain string form as well
+                if any(level == lv and all(w in msg for w in words) for lv, *words in HARMLESS):
+                    continue
+                if "manifest settings is missing or undefined default" in msg and named and all("default" in s for s in named):
+                    continue  # the tool takes "default": false or 0 for a missing one
+                if "Link to audio is not found" in msg and (m := re.search(r"to `([^`]+)`", msg)) and f'"{m[1]}"' in sounds:
+                    continue  # one of the game's own sounds
                 if level:
                     rep.add(level, "Creator Tools", msg[:400], (row.get("Path") or "").lstrip("/"))
 
@@ -347,7 +361,8 @@ def run(stack, folder, external=True):
     from concurrent.futures import ThreadPoolExecutor
     rep, extra = Report(), [Report(), Report()]
     with ThreadPoolExecutor(2) as ex:
-        jobs = [ex.submit(creator_tools, extra[0], folder), ex.submit(skill_checks, extra[1], folder)] if external else []
+        own = next((x.read_text("utf-8-sig", "replace") for p in stack.layers["rp"] if p.vanilla and (x := p.root / "sounds/sound_definitions.json").exists()), "")
+        jobs = [ex.submit(creator_tools, extra[0], folder, own), ex.submit(skill_checks, extra[1], folder)] if external else []
         parsed = _pack_checks(rep, stack, engine_index(), Schemas())
         _references(rep, stack, parsed)
         for j in jobs:

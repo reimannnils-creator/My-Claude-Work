@@ -10,7 +10,8 @@ description: Prüft Minecraft-Bedrock-Add-ons, Texture Packs und UI-Packs (JSON-
 3. Fehler beheben, erneut testen, bis Prüfung und Original-Log sauber sind. Danach erst ausliefern.
 4. `test` platziert im Server jeden Block, beschwört jede Entity und lädt jede Struktur. Weitere Abläufe mit `--command "function ns:start"` auslösen.
 5. Bewegung prüfen: `shot --state walk --at 0.25`, dann `--at 0.5`; Video: `film --move orbit`.
-6. PBR-Packs mit `--vv` bei `--time 0.1`, `0.24` und `0.5` ansehen.
+6. PBR-Packs mit `--vv` bei `--time 0.1`, `0.24` und `0.5` ansehen, Biome mit `--biome desert`. Hat das Pack Subpacks oder Manifest-Einstellungen: jede Variante mit `--subpack` und `--setting name=wert` prüfen. Szenen `ich-sicht` und `himmel-…` entstehen automatisch.
 7. UI-Packs: `packlab ui <pack> --device desktop --device ipad` und jedes Bild ansehen. Zustände einzeln prüfen: `--hover`, `--pressed`, `--toggle gruppe=1`, `--set 'title="marker:…"'`. Meldungen unter „JSON-UI“ (fehlende Vorlage, tote Button-ID, unbekanntes Binding, fehlende Textur) vor dem Ausliefern beheben. `--tree` zeigt, wo ein Element wirklich liegt.
+8. HUD, eigene Fenster und Menüs: jeden Zustand einzeln zeichnen, **Desktop und iPad**. Skriptwerte: `--set 'title="marker:…"'`, `actionbar`, `scoreboard`; gehaltene Werte: `--set 'before="marker:…"'`; Formulare: `formular --set 'form={"title": "marker:…", "buttons": […]}'`; Unterseiten: `--toggle gruppe=1`; Patches für fremde Packs: `--under Fremd.mcpack`. Auf dem iPad überlappt es zuerst: Leiste, Herzen und Hunger müssen frei bleiben. Rechnet das Pack mit Koordinaten: `--set 'position=[120,71,-340]'`, auch negative Werte.
 
 Grenzen ehrlich nennen, siehe Tabelle in `packlab/README.md`: Vibrant Visuals ist eine Näherung, Partikel und `.material.bin` werden nicht gezeichnet, bei UI-Bildern stammt der Spielstand von PackLab und Ore-UI-Menüs sind nicht änderbar, reine Client-Meldungen stehen nicht im Server-Log.

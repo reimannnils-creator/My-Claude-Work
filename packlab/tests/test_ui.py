@@ -9,12 +9,22 @@ from packlab.web import App  # noqa: E402
 from PIL import Image  # noqa: E402
 
 TMP = Path(tempfile.mkdtemp(prefix="packlab-ui-"))
-DEMO = TMP / "Nebelwerk UI"
+DEMO, HUD, BASE = TMP / "Nebelwerk UI", TMP / "Nebelwerk HUD", TMP / "Fremdes HUD"
 BRASS, FROST = (176, 132, 62), (153, 240, 219)
 
 
 def setUpModule():
     subprocess.run([sys.executable, str(ROOT / "demo/make_ui_demo.py"), str(DEMO)], check=True, stdout=subprocess.DEVNULL)
+    subprocess.run([sys.executable, str(ROOT / "demo/make_hud_demo.py"), str(HUD)], check=True, stdout=subprocess.DEVNULL)
+    ident = lambda n: {"uuid": f"7c1c1d6e-0000-4000-8000-00000000000{n}", "version": [1, 0, 0]}
+    for path, j in {  # a foreign HUD pack that swaps the whole content and only offers its hook
+        "manifest.json": {"format_version": 2, "header": {"name": "Fremdes HUD", "description": "", "min_engine_version": [1, 21, 0], **ident(1)}, "modules": [{"type": "resources", **ident(2)}]},
+        "ui/_ui_defs.json": {"ui_defs": ["fremd/hud.uidx"]},
+        "ui/hud_screen.json": {"namespace": "hud", "hud_screen": {"$screen_content": "fremd_hud.mitte"}, "test_factory": {"type": "panel"}},
+        "fremd/hud.uidx": {"namespace": "fremd_hud", "mitte": {"type": "panel", "controls": [{"kopf": {"type": "label", "text": "#gibt_es_nicht", "bindings": [{"binding_name": "#gibt_es_nicht"}]}}, {"zusatz@hud.test_factory": {}}]}},
+    }.items():
+        (BASE / path).parent.mkdir(parents=True, exist_ok=True)
+        (BASE / path).write_text(json.dumps(j), "utf-8")
 
 
 def tearDownModule():
@@ -110,6 +120,78 @@ class Pictures(unittest.TestCase):
         self.assertTrue(g > r and g > b, (r, g, b))
 
 
+class ScriptHud(unittest.TestCase):
+    """HUD values sent by scripts, own forms, subpacks and a patch laid over a foreign HUD pack."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app, cls.r = App().start(), {}
+        shop = {"title": "laden:Hafenladen", "body": "Was darf es sein?", "buttons": [{"text": "Brot", "icon": "textures/items/bread"}, {"text": "Schwert", "icon": f"aux:{packs.item_ids()['minecraft:diamond_sword'] * 65536}"}, {"text": "Tasche"}]}
+        data, bg = "nebelhud:073012Nebelhafen", {"background": "#405060", "tree": True}
+        plan = {(None, ()): [("werte", "hud", {"title": data, "actionbar": "mana:07Kraft 7", "scoreboard": {"title": "Ort", "rows": [["Runde: 2", 77]]}}), ("danach", "hud", {"before": data, "title": "Willkommen", "actionbar": "Tür auf"}), ("leer", "hud", {}),
+                               ("laden", "formular", {"form": shop, "hover": "form_buttons[1]"}), ("reise", "formular", None)],
+                ("ruhig", ()): [("ruhig", "hud", {"title": data})], (None, (BASE,)): [("fremd", "hud", {"title": data})]}
+        cls.sessions = {k: cls.app.add(HUD, subpack=k[0], under=k[1]) for k in plan}
+        for k, todo in plan.items():
+            jobs = [{**api.ui_jobs(cls.sessions[k], TMP, [screen], ("desktop",), None, state, **bg)[0], "name": n, "out": str(TMP / f"hud-{n}.png")} for n, screen, state in todo]
+            cls.r.update({x["name"]: x for x in api.render(cls.app, cls.sessions[k], jobs)})
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.app.stop()
+
+    def seen(self, pic):
+        return {t[4] for t in self.r[pic]["tree"] if t[1] == "label" and t[4]}
+
+    def test_no_faults(self):
+        for n, x in self.r.items():
+            self.assertTrue(x["ok"], x)
+            self.assertEqual(x["ui"]["problems"], [], n)
+        self.assertEqual(api.ui_check(self.sessions[None, ()])["findings"], [])
+
+    def test_title_channel(self):
+        self.assertTrue({"Nebelhafen", "73 %", "Stufe 12"} <= self.seen("werte"))
+        self.assertFalse(any("nebelhud:" in t for t in self.seen("werte")))
+        px = Image.open(self.r["werte"]["out"]).convert("RGB")  # bar 432 px wide from x = 48, 73 % = 315 px
+        bar = [x for x in range(48, 480) if px.getpixel((x, 150))[0] > 180]
+        self.assertEqual((bar[0], len(bar)), (48, 315))
+
+    def test_values_stay_when_another_title_is_shown(self):
+        self.assertTrue({"Nebelhafen", "Willkommen", "Tür auf"} <= self.seen("danach"))
+        self.assertNotIn("Willkommen", self.seen("leer"))
+        self.assertFalse(any("Stufe" in t for t in self.seen("leer")))
+
+    def test_action_bar_channel(self):
+        self.assertIn("§bKraft 7", self.seen("werte"))
+        self.assertTrue(any(t[4] == "textures/ui/nebelhud/mana_07" for t in self.r["werte"]["tree"]))
+        self.assertFalse(any("mana_" in str(t[4]) for t in self.r["danach"]["tree"]))
+
+    def test_sidebar_without_numbers(self):
+        self.assertIn("Runde: 2", self.seen("werte"))
+        self.assertNotIn("77", self.seen("werte"))
+
+    def test_form_marker(self):
+        self.assertTrue({"Hafenladen", "Brot", "Tasche"} <= self.seen("laden"))
+        self.assertNotIn("Startinsel", self.seen("laden"))
+        self.assertIn("Startinsel", self.seen("reise"))
+        self.assertEqual(sum(t[4] == "textures/ui/nebelhud/platz_maus" for t in self.r["laden"]["tree"]), 1)
+
+    def test_item_from_a_number(self):
+        slot = [t[2] for t in self.r["laden"]["tree"] if t[0].endswith("ding/item")]
+        self.assertEqual(len(slot), 1)
+        x, y, w, h = (round(v * 4) for v in slot[0])
+        px = Image.open(self.r["laden"]["out"]).convert("RGB").crop((x, y, x + w, y + h))
+        self.assertGreater(sum(b > 150 and g > 150 and r < 120 for r, g, b in zip(*[iter(px.tobytes())] * 3)), 200)  # diamond blue
+
+    def test_subpack_switch(self):
+        self.assertNotIn("Nebelhafen", self.seen("ruhig"))
+
+    def test_patch_over_a_foreign_pack(self):
+        self.assertIn("Nebelhafen", self.seen("fremd"))
+        self.assertFalse(any("desktop_hotbar" in t[0] for t in self.r["fremd"]["tree"]))
+        self.assertEqual(api.ui_check(self.sessions[None, (BASE,)])["findings"], [])  # faults of the foreign pack are not ours
+
+
 class Faults(unittest.TestCase):
     def report(self, change):
         d = Path(tempfile.mkdtemp(dir=TMP)) / "pack"
@@ -154,6 +236,42 @@ class Faults(unittest.TestCase):
         f = self.report(broken)["findings"]
         for level, text in (("warning", "button.gibtsnicht"), ("error", "nebelwerk_start.fehlt"), ("error", "textures/ui/nebelwerk/fehlt"), ("warning", "#gibtsnicht_im_spiel"), ("error", "(#a + )"), ("error", 'Ziel "gibtsnicht" nicht gefunden'), ("error", "ui/nebelwerk/weg.json"), ("error", "vergessen.json")):
             self.assertTrue(any(text in x["message"] and x["level"] == level for x in f), f"{text!r} fehlt in {[(x['level'], x['message']) for x in f]}")
+
+    def test_flat_texture_that_becomes_a_dot(self):
+        def lines(d):
+            Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(d / "textures/ui/nebelwerk/flach.png")
+            Image.new("RGBA", (4, 4), (255, 255, 255, 255)).save(d / "textures/ui/nebelwerk/flach_gut.png")
+            Image.new("RGBA", (4, 4)).save(d / "textures/ui/nebelwerk/durchsichtig.png")
+            (d / "textures/ui/nebelwerk/flach_gut.json").write_text('{"nineslice_size": 1, "base_size": [4, 4]}')
+            pic = lambda t, size, **k: {"type": "image", "texture": f"textures/ui/nebelwerk/{t}", "size": size, **k}
+            self.edit(d / "ui/nebelwerk/start.json", lambda j: j["inhalt"]["controls"].extend([{"strich": pic("flach", [100, 1])}, {"quadrat": pic("flach", [9, 9])}, {"gestreckt": pic("flach", [90, 2], keep_ratio=False)}, {"neunteilig": pic("flach_gut", [80, 1])}, {"nichts": pic("durchsichtig", [70, 1])}]))
+        f = [x for x in self.report(lines)["findings"] if "keep_ratio" in x["message"]]
+        self.assertEqual([x["file"] for x in f], ["textures/ui/nebelwerk/flach.png"])
+        self.assertIn("(Elemente: strich)", f[0]["message"])
+
+
+class Texts(unittest.TestCase):
+    def test_line_breaks_and_icons_of_a_language_file(self):
+        d = TMP / "Texte"
+        shutil.copytree(DEMO, d)
+        (d / "texts").mkdir(exist_ok=True)
+        with open(d / "texts/de_DE.lang", "a", encoding="utf-8") as f:
+            f.write("\nnebel.zwei=oben\\nunten~LINEBREAK~ende\t# Notiz\nnebel.icon=\ue5a3 x\n")
+        (d / "font").mkdir(exist_ok=True)
+        page = Image.new("RGBA", (256, 256))  # 16 x 16 icons; e5a3 is column 3, row 10
+        page.paste((250, 120, 20, 255), (48, 160, 64, 176))
+        page.save(d / "font/glyph_E5.png")
+        Faults.edit(d / "ui/nebelwerk/start.json", lambda j: j["inhalt"]["controls"].append({"zeichen": {"type": "label", "text": "nebel.icon", "localize": True, "anchor_from": "top_left", "anchor_to": "top_left", "offset": [8, 8], "layer": 90}}))
+        app = App().start()
+        try:
+            s = app.add(d)
+            self.assertEqual(s.stack.lang("de_DE")["nebel.zwei"], "oben\nunten\nende")
+            r = api.render(app, s, api.ui_jobs(s, TMP / "Texte", ["start"], ("desktop",), None, None, background="#405060"))[0]
+            self.assertTrue(r["ok"], r)
+            px = Image.open(r["out"]).convert("RGB").crop((32, 28, 80, 80))
+            self.assertGreater(sum(c == (250, 120, 20) for c in zip(*[iter(px.tobytes())] * 3)), 500)
+        finally:
+            app.stop()
 
 
 if __name__ == "__main__":

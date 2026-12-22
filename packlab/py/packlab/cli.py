@@ -1,5 +1,5 @@
 """packlab: check, load in the original server, take pictures and films of Bedrock add-ons."""
-import argparse, base64, html, json, os, subprocess, sys, threading, time
+import argparse, base64, html, json, os, re, subprocess, sys, threading, time
 from pathlib import Path
 
 from . import api, checks, packs
@@ -10,10 +10,14 @@ LV = {"error": "\033[31mFehler \033[0m", "warning": "\033[33mWarnung\033[0m", "i
 
 
 def show(findings, limit=60):
-    for f in findings[:limit]:
-        print(f"  {LV[f['level']]} {f['source']}: {f['message']}" + (f"  [{f['file']}{':' + str(f['line']) if f['line'] else ''}]" if f["file"] else ""))
-    if len(findings) > limit:
-        print(f"  … und {len(findings) - limit} weitere (vollständig im Bericht)")
+    groups = {}  # the same message for many files is one line; hints that only name another file as well
+    for f in findings:
+        groups.setdefault((f["level"], f["source"], re.sub(r"\S*[/.]\S+", "…", f["message"]) if f["level"] == "info" else f["message"]), []).append(f)
+    for (level, source, _), fs in list(groups.items())[:limit]:
+        f, message = fs[0], fs[0]["message"]
+        print(f"  {LV[level]} {source}: {message}" + (f"  [{f['file']}{':' + str(f['line']) if f['line'] else ''}{f' und {len(fs) - 1} weitere' if len(fs) > 1 else ''}]" if f["file"] else ""))
+    if len(groups) > limit:
+        print(f"  … und {len(groups) - limit} weitere (vollständig im Bericht)")
 
 
 def show_log(r, limit=60):
@@ -22,9 +26,23 @@ def show_log(r, limit=60):
         print("  " + e["raw"].rstrip().replace("\n", "\n    "))
 
 
+def pairs(items, option):
+    """["name=value"] -> {name: value}; values are JSON, anything else stays text."""
+    res = {}
+    for x in items:
+        k, eq, v = x.partition("=")
+        if not eq:
+            raise packs.PackError(f"{option} braucht name=wert: {x}")
+        try:
+            res[k] = json.loads(v)
+        except ValueError:
+            res[k] = v
+    return res
+
+
 def jobs_for(s, a, out):
     size = [int(x) for x in a.size.lower().split("x")]
-    base = {"mode": "vv" if a.vv else "classic", "time": a.time}
+    base = {"mode": "vv" if a.vv else "classic", "time": 0.1}
     if a.scene:
         specs = {Path(a.scene).stem: packs.load(a.scene)}
     else:
@@ -37,6 +55,12 @@ def jobs_for(s, a, out):
     for k, v in specs.items():
         v = {**base, **v}
         t = v.pop("_t", 0)
+        if a.time is not None:
+            v["time"] = a.time
+        if a.setting:
+            v["settings"] = pairs(a.setting, "--setting")
+        if getattr(a, "biome", None):
+            v["biome"] = a.biome
         cam = dict(v.get("camera") or {})
         if getattr(a, "move", None):
             cam = {**cam, "move": a.move}
@@ -54,21 +78,14 @@ def jobs_for(s, a, out):
 
 def ui_jobs_for(s, a, out):
     state = packs.load(a.state) if a.state else {}
-    for x in a.set:
-        k, eq, v = x.partition("=")
-        if not eq:
-            raise packs.PackError(f"--set braucht name=wert: {x}")
-        try:
-            state[k] = json.loads(v)
-        except ValueError:
-            state[k] = v
+    state.update(pairs(a.set, "--set"))
     for k in ("hover", "pressed"):
         if getattr(a, k):
             state[k] = getattr(a, k)
     if a.toggle:
         state["toggles"] = {**state.get("toggles", {}), **{n.partition("=")[0]: json.loads(n.partition("=")[2] or "true") for n in a.toggle}}
     size = [int(x) // 2 * 2 for x in a.size.lower().split("x")] if a.size else None
-    return api.ui_jobs(s, out, a.screens, a.device or ("desktop",), size, state, scale=a.gui_scale, lang=a.lang, time=a.at, scene=packs.load(a.scene) if a.scene else None, background=a.background, tree=a.tree or None)
+    return api.ui_jobs(s, out, a.screens, a.device or ("desktop",), size, state, scale=a.gui_scale, lang=a.lang, time=a.at, scene=packs.load(a.scene) if a.scene else None, background=a.background, tree=a.tree or None, vv=a.vv or None, daytime=a.daytime, settings=pairs(a.setting, "--setting") or None)
 
 
 def show_ui(x, tree=False):
@@ -128,12 +145,15 @@ def main(argv=None):
     def common(c, render=True):
         c.add_argument("pack")
         c.add_argument("--subpack")
+        c.add_argument("--under", action="append", metavar="PACK", help="Pack, das darunter liegt, z. B. ein fremdes UI-Pack (mehrfach, unterstes zuerst)")
         if render:
             c.add_argument("-o", "--out", default="packlab-out")
             c.add_argument("--size", default="1280x720")
             c.add_argument("--vv", action="store_true", help="Vibrant Visuals (PBR) statt klassischer Grafik")
-            c.add_argument("--time", type=float, default=0.1, help="Tageszeit: 0 Mittag, 0.25 Sonnenuntergang, 0.5 Mitternacht")
+            c.add_argument("--time", type=float, help="Tageszeit: 0 Mittag, 0.25 Sonnenuntergang, 0.5 Mitternacht, 0.75 Sonnenaufgang (Standard 0.1)")
+            c.add_argument("--biome", help="Licht, Himmel und Farben dieses Bioms, z. B. desert (nur Vibrant Visuals)")
             c.add_argument("--scene", help="eigene Szene als JSON")
+            c.add_argument("--setting", action="append", default=[], metavar="NAME=WERT", help="Pack-Einstellung aus dem Manifest, z. B. ns:uhr=false (mehrfach)")
             c.add_argument("--only", help="nur Szenen, deren Name das enthält")
             c.add_argument("--state", help="Entity-Zustand: idle, walk, run, attack, sit, swim, fly, sneak, baby …")
         return c
@@ -165,6 +185,9 @@ def main(argv=None):
     c.add_argument("--lang", help="Sprache, z. B. en_US")
     c.add_argument("--scene", help="3D-Szene dahinter als JSON")
     c.add_argument("--background", help="Farbe dahinter, z. B. #405060")
+    c.add_argument("--vv", action="store_true", help="Welt dahinter mit Vibrant Visuals")
+    c.add_argument("--daytime", type=float, help="Tageszeit der Welt dahinter: 0 Mittag, 0.25 Sonnenuntergang")
+    c.add_argument("--setting", action="append", default=[], metavar="NAME=WERT", help="Pack-Einstellung aus dem Manifest (mehrfach)")
     c.add_argument("--tree", action="store_true", help="Elementbaum mit Positionen ausgeben")
     c = common(sub.add_parser("film", help="Kamerafahrt als MP4"))
     c.add_argument("--move", default="orbit", choices=["orbit", "push", "rise", "flyby"])
@@ -187,7 +210,7 @@ def main(argv=None):
             print(f"PackLab läuft: {app.url}")
             while True:
                 time.sleep(3600)
-        s = app.add(a.pack, subpack=a.subpack)
+        s = app.add(a.pack, subpack=a.subpack, under=a.under or ())
         if a.cmd == "scenes":
             print("\n".join(api.auto_objects(s)))
         elif a.cmd == "ui" and a.list:

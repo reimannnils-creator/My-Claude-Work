@@ -14,7 +14,7 @@ export class Font {
   constructor() { this.glyphs = new Map(); this.sheets = []; this.unknown = new Set(); this.source = 'Ersatzschrift von PackLab (Breiten wie im Spiel)'; }
   async open(stack, base) {
     const own = await stack.rgba('font/default8'); if (own) { this.sheet(own, SHEET, 8, 7); this.source = 'font/default8.png aus dem Pack'; }
-    else { const r = await fetch(base + '/font').then(r => r.json()).catch(() => []); for (const p of r) { const b = await (await fetch(`${base}/font/${p.file}`)).arrayBuffer(), d = new DataView(b); this.sheet({ w: d.getUint32(0, true), h: d.getUint32(4, true), data: new Uint8Array(b, 8) }, p.chars, p.height || 8, p.ascent); } if (r.length) this.source = 'Schrift von Mojang (lokal geladen)'; }
+    { const r = await fetch(base + '/font').then(r => r.json()).catch(() => []); for (const p of r) { const b = await (await fetch(`${base}/font/${p.file}`)).arrayBuffer(), d = new DataView(b); this.sheet({ w: d.getUint32(0, true), h: d.getUint32(4, true), data: new Uint8Array(b, 8) }, p.chars, p.height || 8, p.ascent); } if (r.length && !own) this.source = 'Schrift von Mojang (lokal geladen)'; } // fills what the pack's sheet lacks
     this.stack = stack; this.pages = new Map(); return this;
   }
   sheet(img, chars, height, ascent) { // chars: string of 16 x n, or a list of rows

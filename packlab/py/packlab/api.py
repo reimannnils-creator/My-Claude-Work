@@ -16,17 +16,33 @@ def check(s):
     return {"counts": rep.counts(), "findings": rep, "engine": checks.engine_index()["version"]}
 
 
+def flat_textures(rp):
+    """Own textures of one single colour that have no nine-slice data; the UI check looks at how they are stretched."""
+    from PIL import Image
+    out = set()
+    for p in rp:
+        for f in p.files:
+            if f.startswith("textures/") and f.endswith(".png") and re.sub(r"\.png$", ".json", f) not in p.fileset:
+                try:
+                    with Image.open(p.root / f) as im:
+                        if max(im.size) <= 64 and (c := im.convert("RGBA").getcolors(1)) and c[0][1][3]:
+                            out.add(f[:-4])
+                except (OSError, ValueError):
+                    pass  # unreadable pictures are reported by the texture check
+    return sorted(out)
+
+
 def ui_check(s):
     """Screens a pack changes and faults in its JSON UI: {screens, findings}. Cached per session."""
     if not hasattr(s, "ui_result"):
-        rp = [p for p in s.stack.layers["rp"] if not p.vanilla]
+        rp = [p for p in s.stack.layers["rp"] if not p.vanilla and not p.under]
         own = sorted({re.sub(r"\.(png|tga|jpe?g|json)$", "", f) for p in rp for f in p.files if f.startswith("textures/")})
         if not rp or not (own or any(f.startswith("ui/") for p in rp for f in p.files)):
             s.ui_result = {"screens": [], "findings": []}
             return s.ui_result
         tex = {re.sub(r"\.(png|tga|jpe?g)$", "", f) for p in s.stack.layers["rp"] for f in p.fileset if f.startswith("textures/") and not f.endswith(".json")}
         glob = [k for p in rp if "ui/_global_variables.json" in p.fileset for k in packs.load(p.root / "ui/_global_variables.json")]
-        data = {"ui": s.stack.ui(), "lang": s.stack.lang("de_DE"), "textures": sorted(tex), "own": own, "own_globals": glob}
+        data = {"ui": s.stack.ui(), "lang": s.stack.lang("de_DE"), "textures": sorted(tex), "own": own, "own_globals": glob, "flat": flat_textures(rp)}
         r = subprocess.run(["node", str(SHOOT.with_name("uicheck.mjs"))], input=json.dumps(data), text=True, capture_output=True, timeout=120)
         s.ui_result = json.loads(r.stdout) if r.returncode == 0 else {"screens": [], "findings": [{"level": "warning", "source": "JSON-UI", "message": "Prüfung brach ab: " + r.stderr.strip()[-300:], "file": ""}]}
     return s.ui_result
@@ -48,7 +64,7 @@ def server(s, seconds=12, commands=(), accept_eula=False, use_all=False):
         bds.install(accept_eula=accept_eula)
     commands = (exercise(s) if use_all else []) + list(commands)
     with _server_lock:
-        r = bds.run([p.root for p in s.packs if p.kind == "bp"], [p.root for p in s.packs if p.kind == "rp"], commands=commands, seconds=seconds, command_delay=min(.5, 12 / max(1, len(commands))))
+        r = bds.run([p.root for p in s.base + s.packs if p.kind == "bp"], [p.root for p in s.base + s.packs if p.kind == "rp"], commands=commands, seconds=seconds, command_delay=min(.5, 12 / max(1, len(commands))))
     for e in r["entries"]:  # the raw text stays untouched, only the file column is derived
         f = re.search(r"[\w\-./]+\.(?:json|js|lang|mcstructure|mcfunction|png|tga)\b", e["message"]) or re.search(r"[\w\-./]+\.(?:json|js|lang|mcstructure|mcfunction|png|tga)\b", e["raw"].split("] ", 2)[-1])
         e["file"] = f[0] if f else ""
@@ -87,6 +103,9 @@ def ui_screens():
     return json.loads(r.stdout)
 
 
+ARMOR = [{"item": "minecraft:iron_helmet", "damage": 40}, {"item": "minecraft:diamond_chestplate", "damage": 100}, {"item": "minecraft:iron_leggings"}, {"item": "minecraft:leather_boots", "damage": 30}]
+
+
 def auto_objects(s):
     """What a pack adds, as named scenes: every block, entity, item and structure."""
     own = lambda key, kind: [i for i, (n, _) in s.stack.catalog.get(key, {}).items() if not s.stack.layers[kind][n].vanilla]
@@ -101,7 +120,7 @@ def auto_objects(s):
         scenes[f"entity-{e.split(':')[1]}"] = {"objects": [{"entity": e, "state": "idle"}]}
         scenes[f"entity-{e.split(':')[1]}-laufen"] = {"objects": [{"entity": e, "state": "walk"}], "_t": 0.35}
     for a in own("attachable", "rp"):
-        scenes[f"attachable-{a.split(':')[1]}"] = {"objects": [{"entity": a}]}
+        scenes[f"attachable-{a.split(':')[1]}"] = {"objects": [{"entity": a}], "camera": {"yaw": 62, "pitch": 16}}
     for i in own("item", "bp"):
         scenes[f"item-{i.split(':')[1]}"] = {"objects": [{"item": i}], "camera": {"yaw": 20, "pitch": 8}}
     for i in own("structure", "bp"):
@@ -110,7 +129,12 @@ def auto_objects(s):
         for n, b in enumerate(replaced_blocks(s.stack)[:64]):
             row.append({"block": b, "pos": [-(n % 8) * 2, 0, (n // 8) * 2]})
         if row:
-            scenes["ersetzte-bloecke"] = {"objects": row, "camera": {"yaw": 15, "pitch": 38}}
+            scenes["ersetzte-bloecke"] = {"objects": row, "camera": {"yaw": 15, "pitch": 38, "distance": 0.72 if len(row) > 16 else 1}}
+    if "minecraft:player" in own("entity", "rp"):  # what the pack draws in front of the player's eye
+        scenes["ich-sicht"] = {"meadow": True, "first_person": True, "armor": ARMOR}
+    if any(own(k, "rp") for k in ("atmospherics", "lighting", "color_grading")):  # Vibrant Visuals settings: the sky over a day
+        for n, side, t in (("tag", "west", 0), ("abend", "west", 0.225), ("nacht", "west", 0.5), ("morgen", "east", 0.775)):
+            scenes[f"himmel-{n}"] = {"meadow": side, "mode": "vv", "time": t}
     return scenes
 
 

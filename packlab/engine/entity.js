@@ -5,10 +5,11 @@ import { compile, makeEnv, evaluate } from './molang.js';
 const glob = (p, name) => new RegExp('^' + p.toLowerCase().split('*').map(x => x.replace(/[^\w]/g, '\\$&')).join('.*') + '$').test(name);
 export const STATES = { // named situations for previews
   idle: {}, walk: { modified_move_speed: .7, ground_speed: 2, is_moving: 1 }, run: { modified_move_speed: 1, ground_speed: 5.6, is_moving: 1, is_sprinting: 1 },
-  attack: { is_attacking: 1, has_target: 1, is_delayed_attacking: 1 }, sit: { is_sitting: 1 }, sleep: { is_sleeping: 1 }, swim: { is_in_water: 1, is_swimming: 1, is_on_ground: 0, modified_move_speed: .5, is_moving: 1 }, fly: { is_on_ground: 0, is_moving: 1, modified_move_speed: .6, is_gliding: 1 }, hurt: { hurt_time: 5, is_hurt: 1 }, sneak: { is_sneaking: 1 }, baby: { is_baby: 1 },
+  first_person: {}, attack: { is_attacking: 1, has_target: 1, is_delayed_attacking: 1 }, sit: { is_sitting: 1 }, sleep: { is_sleeping: 1 }, swim: { is_in_water: 1, is_swimming: 1, is_on_ground: 0, modified_move_speed: .5, is_moving: 1 }, fly: { is_on_ground: 0, is_moving: 1, modified_move_speed: .6, is_gliding: 1 }, hurt: { hurt_time: 5, is_hurt: 1 }, sneak: { is_sneaking: 1 }, baby: { is_baby: 1 },
 };
-function method(mat) {
-  const m = (mat || '').toLowerCase();
+const ARMOR = ['leather', 'chainmail', 'iron', 'diamond', 'golden', 'elytra', 'turtle', 'netherite', 'copper']; // numbers of query.armor_texture_slot
+function method(mat, set) {
+  if (set?.has('Blending')) return 'blend'; if (set?.has('ALPHA_TEST')) return 'alpha_test'; const m = (mat || '').toLowerCase();
   if (/emissive_alpha/.test(m)) return 'emissive_alpha'; if (/emissive/.test(m)) return 'emissive'; if (/blend|ghost|translucent/.test(m)) return 'blend';
   if (/alphatest|change_color|nocull|multitexture/.test(m)) return 'alpha_test'; return /^(entity|entity_static|opaque.*)$/.test(m) ? 'opaque' : 'alpha_test';
 }
@@ -26,22 +27,24 @@ export class Entity {
     if (!doc) { stack.warn(`Entity "${id}" hat keine Client-Datei im Resource Pack`); return null; }
     const e = new Entity(stack, blocks), d = (doc['minecraft:client_entity'] || doc['minecraft:attachable']).description, sc = d.scripts || {};
     e.id = id; e.d = d; e.t = 0; e.opt = opt; e.pose = {}; e.clock = {}; e.ctrl = {}; e.meta = new Map();
-    const state = opt.state && !STATES[opt.state] ? (stack.warn(`Unbekannter Zustand "${opt.state}"`), {}) : STATES[opt.state || 'idle'], props = opt.properties || {};
+    const state = opt.state && !STATES[opt.state] ? (stack.warn(`Unbekannter Zustand "${opt.state}"`), {}) : STATES[opt.state || 'idle'], props = opt.properties || {}, me = id === 'minecraft:player', fp = opt.state === 'first_person', set = opt.settings || {}, armor = i => opt.armor?.[i]?.item?.replace('minecraft:', ''), kindOf = i => armor(i) ? ARMOR.findIndex(k => armor(i).startsWith(k)) : -1;
     const bp = stack.cat.bp_entity[id] ? (await stack.doc('bp_entity', id))['minecraft:entity'] : null, defs = {};
     for (const [k, v] of Object.entries(bp?.description?.properties || {})) defs[k] = v.default ?? (v.type === 'enum' ? v.values?.[0] : v.range?.[0]) ?? 0;
     const has = (n, d = 0) => bp?.components?.['minecraft:' + n]?.value ?? d;
-    const q = { is_on_ground: 1, is_alive: 1, health: 20, max_health: 20, is_moving: 0, modified_move_speed: 0, ground_speed: 0, variant: has('variant'), mark_variant: has('mark_variant'), skin_id: has('skin_id'), is_baby: 0, head_x_rotation: 0, head_y_rotation: 0, target_x_rotation: 0, target_y_rotation: 0, body_x_rotation: 0, body_y_rotation: 0, yaw_speed: 0, vertical_speed: 0, scale: 1, time_of_day: opt.time ?? 0, is_in_ui: 0, camera_rotation: () => 0, position: () => 0, position_delta: () => 0, has_target: 0, is_sleeping: 0, is_sitting: 0, is_sneaking: 0, is_in_water: 0, is_swimming: 0, is_hurt: 0, hurt_time: 0, distance_from_camera: 4,
-      property: n => { const v = props[n] ?? defs[n]; if (v === undefined) stack.warn(`${id}: q.property('${n}') ist im Behavior Pack nicht definiert`); return typeof v === 'boolean' ? +v : typeof v === 'string' && defs[n] === v ? evaluateProp(v, e.env) : v ?? 0; }, has_property: n => +(n in defs), any_animation_finished: () => +!!e.fin?.any, all_animations_finished: () => +!!e.fin?.all, is_item_name_any: () => 0, get_equipped_item_name: () => '', has_any_family: () => 0, ...state, ...(opt.query || {}) };
-    e.env = makeEnv(q, opt.seed || 1); Object.assign(e.env.variable, { attack_time: opt.state === 'attack' ? 0 : 0, is_first_person: 0, gliding_speed_value: 1, swim_amount: +(opt.state === 'swim') });
+    const q = { is_on_ground: 1, is_alive: 1, health: 20, max_health: 20, is_moving: 0, modified_move_speed: 0, ground_speed: 0, variant: has('variant'), mark_variant: has('mark_variant'), skin_id: has('skin_id'), is_baby: 0, head_x_rotation: 0, head_y_rotation: 0, target_x_rotation: 0, target_y_rotation: 0, body_x_rotation: 0, body_y_rotation: 0, yaw_speed: 0, vertical_speed: 0, scale: 1, time_of_day: ((opt.time ?? 0) + .5) % 1, /* 0 = midnight, unlike the light files where 0 = noon */ is_in_ui: 0, camera_rotation: () => 0, position: () => 0, position_delta: () => 0, has_target: 0, is_sleeping: 0, is_sitting: 0, is_sneaking: 0, is_in_water: 0, is_swimming: 0, is_hurt: 0, hurt_time: 0, distance_from_camera: 4,
+      property: n => { const v = props[n] ?? defs[n]; if (v === undefined) stack.warn(`${id}: q.property('${n}') ist im Behavior Pack nicht definiert`); return typeof v === 'boolean' ? +v : typeof v === 'string' && defs[n] === v ? evaluateProp(v, e.env) : v ?? 0; }, has_property: n => +(n in defs), any_animation_finished: () => +!!e.fin?.any, all_animations_finished: () => +!!e.fin?.all, is_item_name_any: () => 0, get_equipped_item_name: h => h && h !== 'main_hand' ? '' : (opt.held || '').replace('minecraft:', ''),
+      is_pack_setting_enabled: n => +(set[n] === true), get_pack_setting: n => typeof set[n] === 'boolean' ? +set[n] : set[n] ?? 0, is_pack_setting_selected: (n, v) => +(set[n] === v), graphics_mode_is_any: (...m) => +m.includes(opt.mode === 'vv' ? 'deferred' : 'fancy'),
+      armor_texture_slot: kindOf, armor_damage_slot: i => opt.armor?.[i]?.damage || 0, has_armor_slot: i => +!!armor(i), get_default_bone_pivot: (b, i) => Object.values(e.geos)[0]?.bones.find(x => x.key === String(b).toLowerCase())?.pivot?.[i] * (i ? 1 : -1) || 0, is_local_player: +me, is_spectator: 0, has_any_family: () => 0, ...state, ...(fp ? { camera_rotation: i => opt.view?.[i ? 1 : 0] ?? 0 } : {}), ...(opt.query || {}) };
+    e.env = makeEnv(q, opt.seed || 1); Object.assign(e.env.variable, { attack_time: opt.state === 'attack' ? 0 : 0, is_first_person: +fp, player_arm_height: 1, short_arm_offset_right: 0, short_arm_offset_left: 0, gliding_speed_value: 1, swim_amount: +(opt.state === 'swim') });
     e.anims = {}; for (const [k, v] of Object.entries(d.animations || {})) e.anims[k.toLowerCase()] = v;
     for (const c of Array.isArray(d.animation_controllers) ? d.animation_controllers : []) for (const [k, v] of Object.entries(typeof c === 'string' ? { [c]: c } : c)) { e.anims[k.toLowerCase()] = v; if (!sc.animate) (e.autoCtl ||= []).push(k); }
     e.animate = opt.animation ? [].concat(opt.animation) : sc.animate || e.autoCtl || [];
     for (const v of Object.values(e.anims)) await e.load(v);
     if (opt.animation) for (const a of e.animate) if (!e.anims[a.toLowerCase()] && !await e.load(a)) stack.warn(`${id}: Animation "${a}" gibt es nicht`);
-    e.geos = {}; for (const [k, v] of Object.entries(d.geometry || {})) { const g = await blocks.geometry(v); if (g) e.geos['geometry.' + k.toLowerCase()] = { g, bones: buildBones(g, m => stack.warn(`${v}: ${m}`)) }; else stack.warn(`Geometrie "${v}" fehlt (Entity "${id}")`); }
+    e.geos = {}; for (const [k, v] of Object.entries(d.geometry || {})) { const g = await blocks.geometry(v); if (g) e.geos['geometry.' + k.toLowerCase()] = { g, bones: buildBones(g, m => stack.warn(`${v}: ${m}`)) }; else stack.absent('Geometrie', v, id); }
     e.tex = {}; for (const [k, v] of Object.entries(d.textures || {})) { e.tex['texture.' + k.toLowerCase()] = v; if (!await stack.rgba(v)) stack.warn(`Textur fehlt: ${v} (Entity "${id}")`); }
-    e.mats = {}; for (const [k, v] of Object.entries(d.materials || {})) e.mats['material.' + k.toLowerCase()] = v;
-    e.rcs = []; for (const r of d.render_controllers || []) { const [rid, cond] = typeof r === 'string' ? [r, 1] : Object.entries(r)[0], j = (await stack.doc('render_controller', rid))?.render_controllers?.[rid]; if (j) e.rcs.push([j, cond]); else stack.warn(`Render-Controller "${rid}" fehlt (Entity "${id}")`); }
+    e.mats = {}; for (const [k, v] of Object.entries(d.materials || {})) { const m = await stack.material(v); e.mats['material.' + k.toLowerCase()] = { method: method(m.base, m.set), noDepth: m.set.has('DisableDepthTest') }; if (m.own && opt.mode === 'vv') stack.warn(`${id}: Eigene Materialien (${v}) können mit Vibrant Visuals im Spiel anders aussehen oder fehlen`); }
+    e.rcs = []; for (const r of d.render_controllers || []) { const [rid, cond] = typeof r === 'string' ? [r, 1] : Object.entries(r)[0], j = (await stack.doc('render_controller', rid))?.render_controllers?.[rid]; if (j) e.rcs.push([j, cond]); else stack.absent('Render-Controller', rid, id); }
     script(sc.initialize, e.env);
     if (opt.properties) Object.assign(e.env.variable, opt.variables);
     return e;
@@ -49,7 +52,7 @@ export class Entity {
   async load(id) {
     if (this.meta.has(id)) return this.meta.get(id);
     const k = this.s.cat.animation[id] ? 'animation' : 'animation_controller', a = (await this.s.doc(k, id))?.[k + 's']?.[id];
-    if (!a) { this.s.warn(`Animation "${id}" fehlt (Entity "${this.id}")`); return null; }
+    if (!a) { this.s.absent('Animation', id, this.id); return null; }
     const m = { kind: k, a, id }; this.meta.set(id, m);
     if (k === 'animation') {
       m.bones = Object.entries(a.bones || {}).map(([b, c]) => [b.toLowerCase(), Object.fromEntries(['rotation', 'position', 'scale'].filter(x => c[x] !== undefined).map(x => [x, channel(c[x])]))]);
@@ -124,7 +127,7 @@ export class Entity {
         for (const q of b.quads) l.push({ p: q.p.map(v => [0, 1, 2].map(r => (M[r] * v[0] + M[4 + r] * v[1] + M[8 + r] * v[2] + M[12 + r]) / 16 * [sx, sy, sz][r])), n: nrm([0, 1, 2].map(r => M[r] * q.n[0] + M[4 + r] * q.n[1] + M[8 + r] * q.n[2])), uv: q.uv });
       });
       const ua = rc.uv_anim && { offset: rc.uv_anim.offset.map(x => +evaluate(x, env)), scale: rc.uv_anim.scale.map(x => +evaluate(x, env)) };
-      for (const [mk, quads] of groups) out.push({ quads, tex: tex || null, method: rc.ignore_lighting ? 'emissive' : method(this.mats[mk]), color: col(rc.color), overlay: col(rc.overlay_color), uvAnim: ua });
+      for (const [mk, quads] of groups) out.push({ quads, tex: tex || null, method: this.mats[mk]?.method || method(''), noDepth: this.mats[mk]?.noDepth, unlit: !!rc.ignore_lighting, color: col(rc.color), overlay: col(rc.overlay_color), uvAnim: ua });
     }
     return out;
   }

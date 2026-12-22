@@ -33,6 +33,18 @@ Eigene Szene (`--scene`): `{"objects": [{"structure": "ns:haus"}, {"entity": "ns
 
 Eigene Kamerafahrt (`--path`): `[{"t": 0, "pos": [8, 3, -8], "at": [0, 1, 0]}, {"t": 4, "pos": [-6, 5, -4], "at": [0, 1, 0], "fov": 40, "ease": "in_out_sine"}]`. Statt `at` geht `rot: [neigung, drehung]` wie bei `/camera`.
 
+Weitere Angaben einer Szene: `"meadow": true` (Wiese mit Himmel, `"west"` und `"east"` schauen zum Sonnenuntergang und Sonnenaufgang), `"first_person": true` mit `"armor"` und `"held"` (Blick des Spielers mit eigener Spieler-Datei), `"time"`, `"biome"`, `"settings"`.
+
+| Option von `shot` und `film` | Wirkung |
+|---|---|
+| `--subpack name` | ein Subpack des Packs |
+| `--under fremd.mcpack` | Pack, das darunter liegt, mehrfach möglich. Es wird mitgezeichnet, aber nicht geprüft |
+| `--setting ns:uhr=false` | Pack-Einstellung aus dem Manifest, sonst gilt deren `default` |
+| `--time 0.25` | Tageszeit: 0 Mittag, 0.25 Sonnenuntergang, 0.5 Mitternacht, 0.75 Sonnenaufgang (wie in den Vibrant-Visuals-Dateien). `query.time_of_day` wird daraus umgerechnet, dort ist 0 Mitternacht |
+| `--biome desert` | Licht, Himmel und Farben dieses Bioms (mit `--vv`) |
+
+Automatische Szenen gibt es auch für eine eigene Spieler-Datei (`ich-sicht`) und eigene Himmel (`himmel-tag`, `-abend`, `-nacht`, `-morgen`).
+
 ## UI-Packs (JSON-UI)
 
 ```bash
@@ -48,11 +60,28 @@ Zeichnet alle Bildschirme, die das Pack ändert, über Mojangs echten UI-Dateien
 | `--hover b0`, `--pressed b0` | Zustand eines Elements: Name, Pfad-Ende oder `hotbar_items[0]` |
 | `--toggle meine_gruppe=1` | Seite einer Schalter-Gruppe, oder `--toggle schaltername` |
 | `--set 'title="nebel:Pegel 73 %"'` | ein Wert des Spielstands, ganze Datei mit `--state spielstand.json` |
+| `--set 'before="nebel:Pegel 73 %"'` | was vorher angezeigt wurde. So bleibt ein Wert stehen, den das Pack mit `visibility_changed` festhält |
+| `--under VDX.mcpack` | fremdes UI-Pack darunter, für Patches |
+| `--vv`, `--daytime 0.24`, `--setting name=wert` | Welt hinter dem HUD: Vibrant Visuals, Tageszeit, Pack-Einstellung |
 | `--gui-scale 3`, `--lang en_US`, `--at 0.5` | GUI-Größe, Sprache, Zeitpunkt für Animationen |
-| `--scene welt.json`, `--background "#405060"` | was hinter dem Bildschirm steht. Vorgabe: Panorama bei Menüs, sonst eine kleine Wiese |
+| `--scene welt.json`, `--background "#405060"` | was hinter dem Bildschirm steht. Vorgabe: Panorama bei Menüs, sonst eine kleine Wiese. Mit eigener Spieler-Datei steht hinter dem HUD deren Ich-Sicht |
 | `--tree` | alle sichtbaren Elemente mit Pfad, Position und Text |
 
-Spielstand: `gamemode, health, armor, hunger, air, xp, selected, hotbar, inventory, armor_items, offhand, container, title, subtitle, actionbar, chat, boss, scoreboard, effects, position, form, npc, pages, sign_text, offers, trades, furnace, brewing, globals, collections`. Item: `{"item": "minecraft:bow", "count": 1, "damage": 30}`. Unbekannte Bindings lassen sich mit `globals` und `collections` von Hand füllen.
+Spielstand: `gamemode, health, armor, hunger, air, xp, selected, hotbar, inventory, armor_items, offhand, container, title, subtitle, actionbar, before, toggles, chat, boss, scoreboard, effects, position, form, npc, pages, sign_text, offers, trades, furnace, brewing, globals, collections`. Item: `{"item": "minecraft:bow", "count": 1, "damage": 30}`. Unbekannte Bindings lassen sich mit `globals` und `collections` von Hand füllen.
+
+### HUD mit Werten aus Skripten
+
+Skripte schicken Daten über Titel, Untertitel, Aktionsleiste oder Scoreboard, eigene Fenster erkennt das Pack am Formular-Titel. So sieht man jeden Zustand:
+
+```bash
+packlab/packlab ui MeinHUD.mcpack hud --set 'title="nebelhud:073012Nebelhafen"' --set 'scoreboard={"title": "Ort", "rows": [["Runde: 2", 77]]}'
+```
+
+```bash
+packlab/packlab ui MeinHUD.mcpack formular --set 'form={"title": "laden:Hafenladen", "body": "Was darf es sein?", "buttons": [{"text": "Brot", "icon": "textures/items/bread"}]}'
+```
+
+Ein Beispiel-Pack dafür baut `demo/make_hud_demo.py`.
 
 In der Weboberfläche reagieren die Bildschirme auf Maus und Klick.
 
@@ -65,12 +94,15 @@ In der Weboberfläche reagieren die Bildschirme auf Maus und Klick.
 | Geometrie, UV, Knochenrotation | gegen Mojangs Creator Tools verglichen |
 | Vanilla-Blöcke in Bauwerken | Maße, Richtungen, Türhälften, Treppenecken und Verbindungen von Zäunen, Mauern und Scheiben sind im offiziellen Server gemessen (`tests/test_shapes.py`). Truhen, Betten, Schilder, Banner, Köpfe und das Buch auf dem Zaubertisch nutzen Mojangs Modell-Texturen |
 | Animationen, Molang, Controller | nach Mojangs Dokumentation umgesetzt, nicht Bild für Bild mit dem Spiel verglichen |
+| Ich-Sicht | Kamera auf Augenhöhe, Sichtfeld 70. Der eigene Arm und alles, was das Pack vor das Auge setzt, wird gezeichnet, ein Gegenstand in der Hand nicht. Mit dem Spiel nicht verglichen |
+| Himmel | Farben, Sonne und Mond aus dem Pack. Sterne und Wolken fehlen, die Größe von Sonne und Mond ist geschätzt |
 | Vibrant Visuals | liest Licht-, Atmosphären-, Farb- und PBR-Dateien des Packs. Die Rechenformeln der Engine sind nicht öffentlich, Helligkeit und Farbstimmung sind deshalb eine Näherung |
 | Waagerechte Richtung von Endstäben, Kerzenanordnung | aus Erfahrung, im Server nicht messbar |
 | JSON-UI: Aufbau, Größen, Texturen | nach Mojangs UI-Dateien, bekannte Maße sind getestet (Inventar 176×166, Feld 18×18, Leiste 182×22) |
 | JSON-UI: Daten | das Spiel ist nicht offen, den Spielstand liefert PackLab. Fehlt ein Wert, steht das dabei |
+| JSON-UI: Rechnen | `Text - Text` entfernt, `'120,71,-340' - 0` ergibt die erste Zahl, ganze Zahlen teilen ohne Rest. Erschlossen aus Packs, die im Spiel laufen |
 | JSON-UI: Schrift | Mojangs Schriftbilder aus der offiziellen Java-Ausgabe, sofern `setup` sie laden konnte (`piston-meta.mojang.com` und `piston-data.mojang.com` müssen erreichbar sein), sonst eine gleich breite Ersatzschrift. Bedrocks eigene Schriftdatei veröffentlicht Mojang nicht |
-| Von der Engine gezeichnete UI-Teile | Items, Herzen, Rüstung, Hunger, Figur und Tooltip sind nachgebaut. Es fehlen: offenes Buch im Zaubertisch-Fenster, Bannervorschau, Pferd und NPC als Figur |
+| Von der Engine gezeichnete UI-Teile | Items, Herzen, Rüstung, Hunger, Figur und Tooltip sind nachgebaut. Es fehlen: Weltkarte (`3d_structure_renderer`), offenes Buch im Zaubertisch-Fenster, Bannervorschau, Pferd und NPC als Figur |
 | Bildschirme mit Ore UI | neue Spielversionen zeichnen einige Menüs nicht mehr mit JSON-UI, dort wirkt kein Pack |
 | Partikel, kompilierte Shader (`.material.bin`) | werden nicht gezeichnet |
 
@@ -80,4 +112,4 @@ In der Weboberfläche reagieren die Bildschirme auf Maus und Klick.
 python3 -m unittest discover -s packlab/tests
 ```
 
-`test_shapes.py` startet den offiziellen Server und vergleicht 400 Blockzustände, ohne installierten Server wird er übersprungen. `test_ui.py` prüft den UI-Aufbau. Die übrigen Tests bauen sich das Demo-Add-on „Nebelwerk“ selbst (`demo/make_demo.py`, `demo/make_ui_demo.py`).
+`test_shapes.py` startet den offiziellen Server und vergleicht 400 Blockzustände, ohne installierten Server wird er übersprungen. `test_ui.py` prüft den UI-Aufbau, `test_own_view.py` Ich-Sicht, Pack-Einstellungen und Himmel. Die Tests bauen sich ihre Demo-Packs „Nebelwerk“ selbst (`demo/`).
