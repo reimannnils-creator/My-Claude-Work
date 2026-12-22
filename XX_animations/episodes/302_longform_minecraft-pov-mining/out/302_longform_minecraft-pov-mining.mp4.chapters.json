@@ -1,0 +1,102 @@
+[
+ {
+  "start": 0.0,
+  "ep": "199_minecraft_diamond-wood-pickaxe",
+  "dur": 18.83
+ },
+ {
+  "start": 18.83,
+  "ep": "148_minecraft_water-bucket-fall",
+  "dur": 23.4
+ },
+ {
+  "start": 42.23,
+  "ep": "205_minecraft_gold-stone-pickaxe",
+  "dur": 18.93
+ },
+ {
+  "start": 61.17,
+  "ep": "211_minecraft_redstone-wood-pickaxe",
+  "dur": 22.0
+ },
+ {
+  "start": 83.17,
+  "ep": "124_minecraft_bedrock",
+  "dur": 23.63
+ },
+ {
+  "start": 106.8,
+  "ep": "214_minecraft_emerald-stone-pickaxe",
+  "dur": 22.23
+ },
+ {
+  "start": 129.03,
+  "ep": "183_minecraft_iron-wood-pickaxe",
+  "dur": 24.97
+ },
+ {
+  "start": 154.0,
+  "ep": "140_minecraft_cobweb-sword",
+  "dur": 22.73
+ },
+ {
+  "start": 176.73,
+  "ep": "216_minecraft_iron-gold-pickaxe",
+  "dur": 21.4
+ },
+ {
+  "start": 198.13,
+  "ep": "225_minecraft_debris-iron-pickaxe",
+  "dur": 25.3
+ },
+ {
+  "start": 223.43,
+  "ep": "184_minecraft_diamond-gold-pickaxe",
+  "dur": 25.33
+ },
+ {
+  "start": 248.77,
+  "ep": "191_minecraft_copper-wood-pickaxe",
+  "dur": 19.1
+ },
+ {
+  "start": 267.87,
+  "ep": "135_minecraft_diamond-stone-pickaxe",
+  "dur": 21.57
+ },
+ {
+  "start": 289.43,
+  "ep": "132_minecraft_lapis-stone-pickaxe",
+  "dur": 23.77
+ },
+ {
+  "start": 313.2,
+  "ep": "112_minecraft_ancient-debris",
+  "dur": 23.8
+ },
+ {
+  "start": 337.0,
+  "ep": "103_minecraft_iron-pickaxe-obsidian",
+  "dur": 21.2
+ },
+ {
+  "start": 358.2,
+  "ep": "114_minecraft_spawner",
+  "dur": 22.23
+ },
+ {
+  "start": 380.43,
+  "ep": "121_minecraft_gravel-flint",
+  "dur": 22.1
+ },
+ {
+  "start": 402.53,
+  "ep": "133_minecraft_glowstone-silk-touch",
+  "dur": 23.07
+ },
+ {
+  "start": 425.6,
+  "ep": "126_minecraft_leaves-apple",
+  "dur": 19.9
+ }
+]

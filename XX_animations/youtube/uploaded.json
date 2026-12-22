@@ -1441,5 +1441,12 @@
   "scheduledFor": "2026-12-23T18:30:00.000Z",
   "visibility": "public",
   "replaced": true
+ },
+ "302_longform_minecraft-pov-mining": {
+  "via": "zernio",
+  "postId": "6b2a7301512d3ebe3aad7ae8",
+  "scheduledFor": "2026-12-22T20:00:00",
+  "visibility": "public",
+  "at": "2026-12-22T12:54:28"
  }
 }
