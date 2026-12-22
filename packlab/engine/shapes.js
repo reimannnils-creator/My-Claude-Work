@@ -260,7 +260,7 @@ export function settle(name, st, at) {
     const ax = card(st) % 2 === 0 ? [1, 0] : [0, 1], me = at(0, 0, 0), same = i => { const o = at(ax[0] * i, 0, ax[1] * i); return o?.name === name && card(o.st) === card(st); }; let to = 0;
     if (me?.nbt?.pairx !== undefined && me.nbt.x !== undefined) { const d = [me.nbt.pairx - me.nbt.x, me.nbt.pairz - me.nbt.z]; to = d[0] * ax[0] + d[1] * ax[1]; if (Math.abs(to) !== 1 || !same(to)) to = 0; }
     else if (me?.nbt?.id === undefined) { let i = 0; while (same(-i - 1)) i++; to = i % 2 ? -1 : same(1) ? 1 : 0; }
-    if (!to) return st; if (to < 0) return { ...st, pair: 'second' }; return { ...st, pair: card(st) === 1 || card(st) === 2 ? 1 : -1 };
+    if (!to) return st; if (to < 0) return { ...st, pair: 'second' }; return { ...st, pair: card(st) > 1 ? 1 : -1 };
   }
   if (name === 'redstone_wire') {
     const links = {}, climbs = {}, lid = at(0, 1, 0)?.full, takes = o => o && /^(redstone_wire|(un)?powered_(repeater|comparator)|lever|.*_button|.*redstone_torch|redstone_block|.*pressure_plate|observer|target|daylight_detector.*|trapped_chest|lectern|tripwire_hook|.*lightning_rod|.*sculk_sensor)$/.test(o.name);
