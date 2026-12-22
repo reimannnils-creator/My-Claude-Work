@@ -180,6 +180,7 @@ CATALOG = {  # catalog key -> (pack kind, folder, how to read ids)
     "client_biome": ("rp", "biomes/", lambda j: [j["minecraft:client_biome"]["description"]["identifier"]]),
     "fog": ("rp", "fogs/", lambda j: [j["minecraft:fog_settings"]["description"]["identifier"]]),
     "water": ("rp", "water/", lambda j: [j["minecraft:water_settings"]["description"]["identifier"]]),
+    "cubemap": ("rp", "cubemaps/", lambda j: [j["minecraft:cubemap_settings"]["description"]["identifier"]]),
     "biome": ("bp", "biomes/", lambda j: [j["minecraft:biome"]["description"]["identifier"]]),
     "block": ("bp", "blocks/", lambda j: [j["minecraft:block"]["description"]["identifier"]]),
     "item": ("bp", "items/", lambda j: [j["minecraft:item"]["description"]["identifier"]]),
@@ -238,7 +239,7 @@ def _inside(pack, data):
 
 
 def _vanilla_scan(pack):
-    stamp = hashlib.sha1(f"{pack.root}{pack.version}{len(pack.files)}6".encode()).hexdigest()[:12]
+    stamp = hashlib.sha1(f"{pack.root}{pack.version}{len(pack.files)}7".encode()).hexdigest()[:12]
     cache = HOME / f"catalog-{pack.kind}-{stamp}.json"
     if cache.exists():
         return json.loads(cache.read_text())

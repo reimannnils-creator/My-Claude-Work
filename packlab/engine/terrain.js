@@ -125,6 +125,8 @@ export class Terrain {
     for (const [o, a, b, x0, z0, x1, z1, nx, ny, nz] of sides) { const j = i + o; if (same(j) || O[j]) continue; face(flow, [[x1, b, z1], [x0, a, z0], [x0, 0, z0], [x1, 0, z1]], [[0, (1 - b) / 2], [.5, (1 - a) / 2], [.5, .5], [0, .5]], [nx, ny, nz], j, k === 1); }
   }
   waterEntry() { if (this._w === undefined) { this._w = this.set.palette.findIndex(e => /^minecraft:(flowing_)?water$/.test(e.id)); if (this._w < 0) { this._w = this.set.palette.length; this.set.palette.push({ id: 'minecraft:water', states: { liquid_depth: 0 }, wet: 0 }); } } return this._w; }
+  /** Everything that shines: middle of its cell in set coordinates, level, block. */
+  lamps() { const { X, Y, Z, V, vars } = this, out = [], on = vars.map(v => (v.r?.light || 0) > 1); for (let x = 1; x < X - 1; x++) for (let z = 1; z < Z - 1; z++) for (let y = 1, i = (x * Z + z) * Y + 1; y < Y - 1; y++, i++) if (on[V[i]]) out.push({ p: [x - .5, y - .5, z - .5], level: vars[V[i]].r.light, id: vars[V[i]].e.id }); return out; }
   /** Light at a point of the set (set coordinates): [block, sky] 0..15; top of the solid ground below it. */
   lightAt(p) { const x = Math.floor(p[0]) + 1, y = Math.floor(p[1]) + 1, z = Math.floor(p[2]) + 1; if (x < 0 || z < 0 || x >= this.X || z >= this.Z || y >= this.Y) return [0, 15]; if (y < 0) return [0, 0]; const i = (x * this.Z + z) * this.Y + y; return [this.B[i], this.S[i]]; }
   variantAt(p) { const x = Math.floor(p[0]) + 1, y = Math.floor(p[1]) + 1, z = Math.floor(p[2]) + 1; return x < 0 || y < 0 || z < 0 || x >= this.X || y >= this.Y || z >= this.Z ? null : this.vars[this.V[(x * this.Z + z) * this.Y + y]]; }

@@ -4,9 +4,13 @@ import { add, sub, norm, cross } from './mat.js';
 
 const RAD = Math.PI / 180;
 export function cameraAt(spec, t, ctx) {
-  const c = spec.camera || {}, D = spec.duration || 6, C = typeof c.target === 'string' ? ctx.mob?.(c.target, t) || miss(ctx, c.target) : c.target || ctx.center, R = c.radius || ctx.radius, d = (c.distance || 1) * R / Math.sin((c.fov || 40) / 2 * RAD) * 1.08;
+  const c = view(spec, t, ctx), ok = [...c.pos, ...c.at, c.fov].every(Number.isFinite); if (ok) return c; ctx.warn?.('Kameraangabe ist unvollständig oder keine Zahl, Standardblick genommen'); return view({ ...spec, camera: {} }, t, ctx);
+}
+function view(spec, t, ctx) {
+  const c = spec.camera || {}, D = spec.duration || 6, C = typeof c.target === 'string' ? ctx.mob?.(c.target, t) || miss(ctx, c.target) : c.target || ctx.center, R = c.radius || ctx.radius, ranged = [c.yaw, c.pitch, c.distance].some(Array.isArray), go = (v, f) => Array.isArray(v) ? v[0] + (v[1] - v[0]) * f : v, d = (ranged ? 1 : c.distance || 1) * R / Math.sin((c.fov || 40) / 2 * RAD) * 1.08;
   if (c.path) return pathCamera(c, t, C, ctx);
   const f = Math.min(1, t / D), base = { at: C, fov: c.fov || 40 }, sph = (yaw, pitch, k = d) => { const y = yaw * RAD, p = pitch * RAD; return add(C, [-Math.sin(y) * Math.cos(p) * k, Math.sin(p) * k, -Math.cos(y) * Math.cos(p) * k]); }, free = at => ({ ...base, pos: lift(spec, ctx, t, at) });
+  if (ranged && !c.move) return free(f => { const e = easing('in_out_sine', f); return sph(go(c.yaw, e) ?? 35, go(c.pitch, e) ?? 25, d * (go(c.distance, e) || 1)); }); // "yaw": [20, 80] swings from one to the other
   switch (c.move) {
     case 'orbit': return free(f => sph((c.yaw ?? 35) + 360 * f * (c.turns || 1), c.pitch ?? 22));
     case 'push': return free(f => sph(c.yaw ?? 35, c.pitch ?? 18, d * (1.7 - .95 * easing('in_out_sine', f))));

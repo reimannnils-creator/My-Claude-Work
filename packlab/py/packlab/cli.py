@@ -87,7 +87,7 @@ def jobs_for(s, a, out):
         if is_film:
             if a.path:
                 cam = {"path": packs.load(a.path)}
-            elif a.move or not (cam.get("move") or cam.get("path") or v.get("shots")):
+            elif a.move or not (cam.get("move") or cam.get("path") or cam.get("pos") or v.get("shots") or any(isinstance(cam.get(k), list) for k in ("yaw", "pitch", "distance"))):
                 cam = {**{x: y for x, y in cam.items() if x not in ("path", "pos")}, "move": a.move or "orbit"}
             over.update(seconds=a.seconds_film, fps=a.fps)
         elif getattr(a, "at", None) is not None:

@@ -1,12 +1,13 @@
 // Scene description (JSON) -> meshes; camera paths; one deterministic frame per time value.
-import { Stack } from './stack.js';
+import { Stack, hex } from './stack.js';
 import { meadow } from './uidata.js';
 import { Blocks } from './blocks.js';
 import { settle, shape, sway } from './shapes.js';
 import { tableBook } from './models.js';
 import { Entity, lerpKeys } from './entity.js';
 import { readStructure } from './structure.js';
-import { environment } from './vv.js';
+import { environment, fogOf, globals } from './vv.js';
+import { falling } from './weather.js';
 import { cameraAt, dayAt, sight } from './camera.js';
 import { Terrain, meshes, unpack } from './terrain.js';
 import { Cast, placer } from './cast.js';
@@ -39,7 +40,7 @@ export class World { // blocks on an integer grid, with light flood fill
 }
 export class Scene {
   constructor(canvas) { this.canvas = canvas; this.r = new Renderer(canvas); }
-  async open(base) { this.stack = await new Stack(base).init(); this.blocks = new Blocks(this.stack); this.r.textures.clear(); this.r.mats?.clear(); return this; }
+  async open(base) { this.stack = await new Stack(base).init(); this.blocks = new Blocks(this.stack); this.r.textures.clear(); this.r.mats?.clear(); this.globals = await globals(this.stack); this.r.fallback = this.globals.fallback; this.cubeOf = undefined; return this; }
   async build(spec) {
     if (spec.meadow) spec = { ...meadow(spec.meadow), ...spec };
     if (spec.first_person) { // the player's own view: arm, held things and everything a pack draws in front of the eye
@@ -49,7 +50,7 @@ export class Scene {
     for (const m of [...(this.static || []), ...(this.dynamic || [])]) this.r.free(m); this.spec = spec; this.static = []; this.dynamic = []; this.ents = []; this.cast = this.place = this.fog = null; if (spec.take) return this.buildTake(spec); const w = this.world = new World(), put = [], S = this.stack;
     const cells = new Map(), all = await gather(S, spec); for (const c of all.cells) { const { id, name, st, p } = c; cells.set(w.k(...p) + (cells.has(w.k(...p)) ? '+' : ''), { ...c, full: name.includes(':') ? S.own('block').includes(id) : !shape(name, st) || /shulker_box$/.test(name) }); } for (const o of all.rest) o.entity ? await this.addEntity(o) : await this.addItem(o);
     // the engine works out corners, connections and door halves from the neighbours; "states" of a single block stay as given
-    for (const { id, name, st, p, nbt } of cells.values()) { const at = (x, y, z) => cells.get(w.k(p[0] + x, p[1] + y, p[2] + z)), alone = !Object.values(N6).some(d => at(...d)), r = await this.blocks.resolve(id, alone ? st : settle(name, st, at), nbt); if (r.book) this.ents.push({ book: nbt?.open ?? 1, o: { pos: p }, lo: p, hi: add(p, [1, 1, 1]) }); if (r.quads.length || r.light) w.set(...p, r); const o = !alone && r.quads.length && sway(name, ...p); if (r.quads.length) put.push([p, o ? { ...r, quads: r.quads.map(q => ({ ...q, p: q.p.map(v => add(v, o)) })) } : r]); }
+    for (const { id, name, st, p, nbt } of cells.values()) { const at = (x, y, z) => cells.get(w.k(p[0] + x, p[1] + y, p[2] + z)), alone = !Object.values(N6).some(d => at(...d)), wet = /^(flowing_)?(water|lava)$/.exec(name)?.[2]; let r = await this.blocks.resolve(id, alone ? st : settle(name, st, at), nbt); if (wet && at(0, 1, 0)?.name.endsWith(wet)) r = { ...r, quads: r.quads.map(q => ({ ...q, p: q.p.map(v => v[1] > 0 ? [v[0], 1, v[2]] : v) })) }; if (r.book) this.ents.push({ book: nbt?.open ?? 1, o: { pos: p }, lo: p, hi: add(p, [1, 1, 1]) }); if (r.quads.length || r.light) w.set(...p, r); const o = !alone && r.quads.length && sway(name, ...p); if (r.quads.length) put.push([p, o ? { ...r, quads: r.quads.map(q => ({ ...q, p: q.p.map(v => add(v, o)) })) } : r]); }
     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], grow = q => q.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); });
     for (const [p] of put) { grow(p); grow(p.map(v => v + 1)); } const L = this.lights = put.length ? w.light(lo.map(Math.floor), hi.map(Math.ceil)) : { b: () => 0, s: () => 15 }, groups = new Map();
     for (const [p, r] of put) for (const q of r.quads) {
@@ -61,7 +62,7 @@ export class Scene {
     }
     for (const g of groups.values()) this.static.push(this.r.mesh(new Float32Array(g.v), g.mat, { two: g.two, center: g.center }));
     const frame = () => { this.lo = lo; this.hi = hi; this.center = mulS(add(lo, hi), .5); this.radius = Math.max(.6, len(sub(hi, lo)) / 2); }; if (lo[0] <= hi[0]) frame(); else { this.center = [0, .5, 0]; this.radius = 1; }
-    await this.updateEntities(0); for (const e of this.ents) if (e.book === undefined && e.o.state !== 'first_person') { grow(e.lo); grow(e.hi); }
+    this.wetAt = (x, y, z) => /^minecraft:(flowing_)?water$/.test(cells.get(w.k(x, y, z))?.id || ''); if (spec.mode === 'vv') this.lamp([...w.m].flatMap(([k, r]) => r.filter(x => x.light > 1).map(x => ({ p: k.split(',').map(v => +v + .5), level: x.light, id: cells.get(k)?.id })))); await this.updateEntities(0); for (const e of this.ents) if (e.book === undefined && e.o.state !== 'first_person') { grow(e.lo); grow(e.hi); }
     if (lo[0] > hi[0]) { grow([0, 0, 0]); grow([1, 1, 1]); } frame(); if (this.ents.some(e => e.book !== undefined)) await this.updateEntities(0);
     if (spec.ground !== false) { const y = lo[1] - .002, R = this.radius * 5 + 4, c = this.center, mat = { key: 'ground', method: 0, tex: this.r.upload(groundTex()), mersC: [0, 0, .95, 0], nk: 0 }, v = [], P = [[c[0] - R, y, c[2] - R], [c[0] + R, y, c[2] - R], [c[0] + R, y, c[2] + R], [c[0] - R, y, c[2] + R]].map(p => [Math.round(p[0]), y, Math.round(p[2])]); push(v, { p: P, n: [0, 1, 0], uv: P.map(p => [p[0], p[2]]) }, [1, 1, 1], P.map(() => [0, 1]), [1, 1, 1, 1]); this.static.push(this.r.mesh(new Float32Array(v), mat, { two: true, noShadow: true })); }
     if (spec.first_person && spec.held) await this.addHand(spec.held);
@@ -71,12 +72,21 @@ export class Scene {
   async buildTake(spec) {
     const { terrain, cast, place, rim } = this.place = await stage(this.stack, this.blocks, spec, this.options({})); this.cast = cast; Object.assign(this.place, { warn: m => this.stack.warn(m) }); void terrain; const c = spec.take.center, o = spec.take.origin, d = sub(o, c);
     for (const g of meshes(terrain.quads)) { const v = g.v; for (let i = 0; i < v.length; i += 14) { v[i] += d[0]; v[i + 1] += d[1]; v[i + 2] += d[2]; } this.static.push(this.r.mesh(v, await this.r.material(this.stack, g.mat), { two: g.two, center: add(g.center, d) })); }
-    this.center = [0, 1, 0]; this.radius = this.place.radius; for (const x of spec.objects || []) { if (x.entity) await this.addEntity(x); if (x.item) await this.addItem(x); }
+    if (spec.mode === 'vv') this.lamp(terrain.lamps().map(l => ({ ...l, p: add(l.p, d) }))); this.center = [0, 1, 0]; this.radius = this.place.radius; for (const x of spec.objects || []) { if (x.entity) await this.addEntity(x); if (x.item) await this.addItem(x); }
     if (spec.first_person && spec.held) await this.addHand(spec.held); this.biome = spec.biome || terrain.biomeAt(c[0] - o[0], c[2] - o[2]).id;
     const far = spec.fog === false ? 0 : spec.fog || Math.max(16, sight(spec, this.place, rim, this.canvas.width / this.canvas.height)); this.fog = far ? { end: far, start: far * .82 } : null; this.lights = { b: (x, y, z) => terrain.lightAt(sub([x, y, z], d))[0], s: (x, y, z) => terrain.lightAt(sub([x, y, z], d))[1] }; this.t = -1; await this.daytime(0); return this;
   }
-  /** What the hour changes: light and sky of Vibrant Visuals, sun and moon. */
-  async daytime(t) { const s = this.spec, time = dayAt(s, t); if ((s.mode || 'classic') === 'vv') this.env = await environment(this.stack, time, s.vv, this.biome); this.bodies = (s.sky || s.take || s.mode === 'vv') && !s.flatBackground ? await this.sunMoon({ ...s, time, sky: true }) : null; }
+  lamp(list) { this.r.vv().setLamps(list, this.globals.lamps); }
+  /** What the hour changes: light, sky and fog, sun and moon. */
+  async daytime(t) {
+    const s = this.spec, S = this.stack, time = dayAt(s, t), open = (s.sky || s.take || s.mode === 'vv') && !s.flatBackground, id = this.biome && (this.biome.includes(':') ? this.biome : `minecraft:${this.biome}`), w = s.weather ?? s.take?.weather;
+    if (!this.air || this.airOf !== id) { this.airOf = id; const cl = (await S.doc('biome', id))?.['minecraft:biome']?.components?.['minecraft:climate'] || {}, c = (await S.doc('client_biome', id))?.['minecraft:client_biome']?.components || {}; this.air = { cold: (cl.temperature ?? .8) < .15, dry: id && cl.downfall === 0, sky: c['minecraft:sky_color']?.sky_color, air: await fogOf(S, id, 'air'), weather: await fogOf(S, id, 'weather'), water: await fogOf(S, id, 'water') }; }
+    this.weather = open && /rain|thunder|snow/.test(w || '') && !this.air.dry ? { kind: w === 'snow' || this.air.cold ? 'snow' : 'rain', storm: w === 'thunder' } : null;
+    if ((s.mode || 'classic') === 'vv') { const E = this.env = await environment(S, time, s.vv, this.biome, this.weather ? w === 'thunder' ? 'thunder' : 'rain' : ''), c = E.water.caustics?.texture; this.caustics = c && await S.rgba(c) ? await this.r.texture(S, c) : null; if (c && !this.caustics) S.warn(`Wasser "${E.ids.water}": Textur "${c}" fehlt`); }
+    this.bodies = open ? await this.sunMoon({ ...s, time, sky: true }) : null;
+    if (open && this.cubeOf === undefined) { const p = await Promise.all([0, 1, 2, 3, 4, 5].map(i => S.rgba(`textures/environment/overworld_cubemap/cubemap_${i}`))); this.cubeOf = p.every(Boolean) ? this.r.cube(p) : null; if (!this.cubeOf && p.some(Boolean)) S.warn('Himmelswürfel textures/environment/overworld_cubemap braucht alle sechs Bilder cubemap_0 bis cubemap_5'); }
+    this.cloudMap = open && (s.clouds ?? !!s.take) ? await S.rgba('textures/environment/clouds') : null; if (this.weather) await this.r.texture(S, 'textures/environment/weather');
+  }
   /** Sun and moon of the sky with the pack's own pictures; both turn around the same axis. */
   async sunMoon(spec) {
     const vv = spec.mode === 'vv', a = (spec.time ?? .1) * 2 * Math.PI, off = vv ? this.env.orbit : 0, pic = async (...n) => { for (const x of n) if (await this.stack.rgba(`textures/environment/${x}`)) return this.r.texture(this.stack, `textures/environment/${x}`); return null; };
@@ -103,14 +113,28 @@ export class Scene {
   async updateEntities(t) {
     for (const m of this.dynamic) this.r.free(m); this.dynamic = [];
     if (this.cast) { this.cast.eye = (this.spec.freeCamera || this.camera(t)).pos; for (const d of await this.cast.at(t + (this.spec.from || 0))) { const { point: P, dir: N } = placer(d), l = this.lights, c = add(d.pos, [0, .5, 0]), L = [Math.max(l.b(...c), l.b(...d.pos)) / 15, Math.max(l.s(...c), l.s(...d.pos)) / 15];
-      for (const part of d.parts) { const v = []; for (const q of part.quads) { const n = N(q.n), sh = .62 + .38 * Math.max(0, n[1] * .75 + Math.abs(n[2]) * .35 + Math.abs(n[0]) * .12); push(v, { p: q.p.map(P), n, uv: q.uv }, part.color || [1, 1, 1], [L, L, L, L], [sh, sh, sh, sh]); } if (v.length) this.dynamic.push(this.r.mesh(new Float32Array(v), part.tex ? await this.r.material(this.stack, { tex: part.tex, method: part.method, flip: part.flip, mask: part.mask }) : { key: 'white', method: METHOD_BLEND, tex: this.r.white, mersC: [0, 0, 1, 0], nk: 0 }, { overlay: part.overlay, unlit: part.unlit, noDepth: part.noDepth, uvAnim: part.uvAnim, center: d.pos, two: part.method !== 'alpha_test_ss', noShadow: part.glow === 'bolt' })); } } }
+      for (const part of d.parts) { const v = []; for (const q of part.quads) { const n = N(q.n), sh = .62 + .38 * Math.max(0, n[1] * .75 + Math.abs(n[2]) * .35 + Math.abs(n[0]) * .12); push(v, { p: q.p.map(P), n, uv: q.uv }, part.color || [1, 1, 1], [L, L, L, L], [sh, sh, sh, sh]); } if (v.length) this.dynamic.push(this.r.mesh(new Float32Array(v), part.tex ? await this.r.material(this.stack, { tex: part.tex, method: part.method, flip: part.flip, mask: part.mask }, d.id === 'minecraft:item' ? 'items' : 'actors') : { key: 'white', method: METHOD_BLEND, tex: this.r.white, mersC: [0, 0, 1, 0], nk: 0 }, { overlay: part.overlay, unlit: part.unlit, noDepth: part.noDepth, uvAnim: part.uvAnim, center: d.pos, two: part.method !== 'alpha_test_ss', noShadow: part.glow === 'bolt' })); } } }
     for (const x of this.ents) { let parts; if (x.e) { if (t < x.e.t - 1e-6) { x.e = await Entity.create(this.stack, this.blocks, x.o.entity, this.options(x.o)); } x.e.advance(Math.max(t, 1 / 30)); parts = x.e.parts(); } else if (x.book !== undefined) { const c = (this.spec.freeCamera || this.camera(t)).pos, P = x.o.pos; parts = [{ quads: tableBook(Math.atan2(c[2] - P[2] - .5, c[0] - P[0] - .5) * 180 / Math.PI, x.book, t), tex: 'textures/entity/enchanting_table_book', method: 'alpha_test_ss' }]; } else parts = [{ quads: x.item, tex: x.path, method: 'alpha_test_ss' }];
       const a = (x.o.yaw || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), k = x.o.scale || 1, P = x.o.pos || [0, 0, 0], turn = v => [v[0] * c - v[2] * s, v[1], v[0] * s + v[2] * c]; x.lo = [1e9, 1e9, 1e9]; x.hi = [-1e9, -1e9, -1e9]; const cell = P.map(Math.floor), l = this.lights ? [this.lights.b(...cell) / 15, this.lights.s(...cell) / 15] : [0, 1];
       for (const part of parts) { const v = []; for (const q of part.quads) { const p = q.p.map(w => add(mulS(turn(w), k), P)), n = turn(q.n); p.forEach(w => w.forEach((z, i) => { x.lo[i] = Math.min(x.lo[i], z); x.hi[i] = Math.max(x.hi[i], z); })); const sh = .62 + .38 * Math.max(0, n[1] * .75 + Math.abs(n[2]) * .35 + Math.abs(n[0]) * .12); push(v, { p, n, uv: q.uv }, part.color || [1, 1, 1], [l, l, l, l], [sh, sh, sh, sh]); }
-        if (v.length) this.dynamic.push(this.r.mesh(new Float32Array(v), await this.r.material(this.stack, { tex: part.tex, method: part.method }), { overlay: part.overlay, unlit: part.unlit, noDepth: part.noDepth, front: x.o.state === 'first_person', noShadow: x.o.state === 'first_person', uvAnim: part.uvAnim, center: P, two: part.method !== 'alpha_test_ss' })); } if (x.lo[0] > x.hi[0]) { x.lo = P; x.hi = add(P, [1, 1, 1]); } }
+        if (v.length) this.dynamic.push(this.r.mesh(new Float32Array(v), await this.r.material(this.stack, { tex: part.tex, method: part.method }, x.e ? 'actors' : 'items'), { overlay: part.overlay, unlit: part.unlit, noDepth: part.noDepth, front: x.o.state === 'first_person', noShadow: x.o.state === 'first_person', uvAnim: part.uvAnim, center: P, two: part.method !== 'alpha_test_ss' })); } if (x.lo[0] > x.hi[0]) { x.lo = P; x.hi = add(P, [1, 1, 1]); } }
   }
   camera(t) { return cameraAt(this.spec, t, this.place || { center: this.center, radius: this.radius, warn: m => this.stack.warn(m) }); }
-  async frame(t = 0) { if ((this.cast || this.ents.some(x => x.e || x.book !== undefined)) && t !== this.t) await this.updateEntities(t); this.t = t; const s = this.spec; if (Array.isArray(s.time)) await this.daytime(t); const tod = dayAt(s, t), cam = s.freeCamera || this.camera(t), day = Math.max(.2, Math.min(1, Math.cos(tod * 2 * Math.PI) * 2 + .5)); this.r.render([...this.static, ...this.dynamic], cam, { mode: s.mode, env: this.env, t, ssaa: s.ssaa || 2, center: this.cast ? near(cam) : this.center, radius: this.cast ? 30 : this.radius, far: this.cast ? 1000 : 0, fog: this.fog, dayLight: day, background: s.background, bodies: this.bodies, sky: s.sky === true || (s.take && s.sky === undefined) ? { zenith: [.47, .655, 1], horizon: [.67, .824, 1] } : s.sky, exposure: s.exposure, flatBackground: s.flatBackground }); }
+  async frame(t = 0) {
+    if ((this.cast || this.ents.some(x => x.e || x.book !== undefined)) && t !== this.t) await this.updateEntities(t); this.t = t; const s = this.spec, vv = s.mode === 'vv', take = s.take; if (Array.isArray(s.time)) await this.daytime(t);
+    const tod = dayAt(s, t), cam = s.freeCamera || this.camera(t), cos = Math.cos(tod * 2 * Math.PI), high = Math.max(0, Math.min(1, cos * 2 + .5)), W = this.weather, wet = W ? 1 : 0, gloom = 1 - wet * 5 / 16 - (W?.storm ? .2 : 0), day = Math.max(.2, Math.min(1, cos * 2 + .5) * gloom), L = this.lights;
+    const deep = this.surface(cam.pos), own = typeof s.sky === 'object' ? s.sky : null, open = own || s.sky === true || (take && s.sky === undefined); let sky = null, dawn = null, fog = this.fog;
+    if (open && !vv) { // colours of the biome, darker at night and under clouds of rain
+      const A = this.air, grey = (c, k) => { const g = (c[0] * .3 + c[1] * .59 + c[2] * .11) * .6; return c.map(v => v * (1 - k) + g * k); }, z = own?.zenith || (A.sky ? hex(A.sky) : [.47, .655, 1]), h = own?.horizon || A.air.dist?.color || [.67, .824, 1]; sky = { zenith: grey(z, wet * .75).map(v => v * high), horizon: grey(h, wet * .6).map((v, i) => v * (i < 2 ? high * .94 + .06 : high * .91 + .09)) };
+      if (Math.abs(cos) <= .4 && !wet && this.cubeOf === null) { const f = cos / .4 * .5 + .5; dawn = [f * .3 + .7, f * f * .7 + .2, .2, (1 - (1 - Math.sin(f * Math.PI)) * .99) ** 2 * .85]; }
+      if (deep !== null) { const w = A.water.dist || { start: 0, end: 60, color: [.27, .69, .96] }, k = .25 + .75 * day; sky.zenith = sky.horizon = w.color.map(v => v * k); dawn = null; fog = { start: w.start, end: w.end, color: sky.horizon }; } else if (wet && fog) { const d = A.weather.dist || { start: .23, end: .7 }, end = Math.max(90, fog.end); fog = { start: Math.min(fog.start, end * d.start), end: Math.min(fog.end, end * Math.max(d.end, .7)) }; }
+    }
+    const extra = []; if (W && L && !s.flatBackground && (!this.place || deep === null)) { const v = falling(W.kind, t, cam.pos, sub(cam.at, cam.pos), this.place?.roof || ((x, z) => { const X = Math.floor(x), Z = Math.floor(z); for (let y = Math.ceil(this.hi?.[1] ?? 0); y >= (this.lo?.[1] ?? 0); y--) if (this.world?.opaque(X, y, Z)) return y + 1; return this.lo?.[1] ?? 0; }), W.storm ? 1.25 : 1); if (v.length) extra.push(this.r.mesh(v, { key: 'rain', method: METHOD_BLEND, tex: await this.r.texture(this.stack, 'textures/environment/weather'), mersC: [0, 0, 1, 0], nk: 0 }, { sprite: true, two: true, noShadow: true })); }
+    const night = Math.max(0, Math.min(1, 1 - (cos * 2 + .25))), level = take ? take.center[1] : 64, clouds = this.cloudMap && { map: this.cloudMap, base: 192 - level, shift: ((take?.ticks0 || 0) / 20 + (s.from || 0) + t) * .6, center: take ? take.center : [0, 64, 0] }, ck = high * .9 + .1;
+    this.r.render([...this.static, ...this.dynamic, ...extra], cam, { mode: s.mode, env: this.env, globals: this.globals, t, ssaa: s.ssaa || 2, center: this.cast ? near(cam) : this.center, radius: this.cast ? 30 : this.radius, far: this.cast ? 1000 : 0, fog, dayLight: day, background: s.background, bodies: this.bodies, sky, dawn, cube: this.cubeOf || null, stars: open || (vv && !s.flatBackground) ? night * night * .5 * (1 - wet) : 0, clouds, cloudLight: ck * (wet ? .62 : 1), rain: wet, surface: deep, level, caustics: this.caustics, exposure: s.exposure, flatBackground: s.flatBackground }); for (const m of extra) this.r.free(m);
+  }
+  /** Height of the water above a point under water, else null. */
+  surface(p) { const k = this.spec.take, q = k ? sub(p, sub(k.origin, k.center)) : p, T = this.place?.terrain, in1 = y => T ? T.variantAt([q[0], y, q[2]])?.fluid === 1 : this.wetAt?.(Math.floor(q[0]), Math.floor(y), Math.floor(q[2])); if (!in1(q[1])) return null; let y = Math.floor(q[1]); while (in1(y + 1)) y++; return p[1] - q[1] + y + .89 > p[1] ? p[1] - q[1] + y + .89 : null; }
 }
 /** Objects of a scene -> single blocks and the entities and items beside them. */
 export async function gather(S, spec) {

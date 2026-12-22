@@ -13,7 +13,7 @@ export class Stack {
   absent(what, name, entity) { if (!this.cat.inside?.[name]) this.warn(`${what} "${name}" fehlt (Entity "${entity}")`); } // names that Mojang's own files use too belong to the game
   async init() {
     this.index = await (await fetch(this.base + '/index')).json(); this.cat = this.index.catalog;
-    const m = async f => (await (await fetch(`${this.base}/merged/${f}`)).json());
+    const m = f => this.merged(f);
     const [terrain, items, blocks, flip] = await Promise.all(['textures/terrain_texture.json', 'textures/item_texture.json', 'blocks.json', 'textures/flipbook_textures.json'].map(m));
     const data = l => Object.assign({}, ...l.map(([n, j]) => Object.fromEntries(Object.entries(j.texture_data || {}).map(([k, v]) => [k, { ...v, layer: n }]))));
     this.terrain = data(terrain); this.items = data(items);
@@ -21,6 +21,7 @@ export class Stack {
     this.flip = {}; for (const [, j] of flip) for (const f of Array.isArray(j) ? j : []) this.flip[f.atlas_tile] = f;
     return this;
   }
+  async merged(f) { return (await fetch(`${this.base}/merged/${f}`)).json(); }
   own(key) { const l = key === 'block' || key === 'item' || key === 'structure' || key === 'bp_entity' || key === 'biome' ? 'bp' : 'rp'; return Object.entries(this.cat[key] || {}).filter(([, [n]]) => !this.index.layers[l][n].vanilla).map(([id]) => id); }
   async doc(key, id) {
     const e = this.cat[key]?.[id]; if (!e) return null;
