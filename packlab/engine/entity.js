@@ -16,6 +16,8 @@ function method(mat, set) {
   if (/change_color|^(sheep|wolf)$/.test(m)) return 'mask_color'; if (/alphatest|nocull|multitexture/.test(m)) return 'alpha_test'; if (/^(allay|vex|slime_outer|sulfur_cube_outer|breeze_wind|.*_beam.*|.*_layer|.*_invisible)$/.test(m)) return 'blend';
   return /^(entity|entity_static|opaque.*)$/.test(m) ? 'opaque' : 'emissive_alpha'; // the game's own mob materials: only alpha 0 is a hole, low alpha glows (eyes of spiders and endermen)
 }
+const FLAT = [90, 0, 0], LYING = { 'geometry.cat': { body: FLAT, tail1: FLAT, tail2: FLAT }, 'geometry.ocelot.v1.8': { body: FLAT, tail1: FLAT, tail2: FLAT }, 'geometry.polarbear': { body: FLAT } }; // Mojang's published files of these three lost the resting tilt that the game has
+const REST = { rot: [0, 0, 0], pos: [0, 0, 0] };
 const triple = v => Array.isArray(v) ? (v.length === 1 ? [v[0], v[0], v[0]] : v) : [v, v, v];
 
 // The lines of a script list form one program: a block may open in one line and close in the next.
@@ -34,7 +36,7 @@ export class Entity {
     const bp = stack.cat.bp_entity[id] ? (await stack.doc('bp_entity', id))['minecraft:entity'] : null, defs = {};
     for (const [k, v] of Object.entries(bp?.description?.properties || {})) defs[k] = v.default ?? (v.type === 'enum' ? v.values?.[0] : v.range?.[0]) ?? 0;
     const has = (n, d = 0) => bp?.components?.['minecraft:' + n]?.value ?? d;
-    const q = { is_on_ground: 1, is_alive: 1, health: 20, max_health: 20, is_moving: 0, modified_move_speed: 0, ground_speed: 0, variant: has('variant'), mark_variant: has('mark_variant'), skin_id: has('skin_id'), is_baby: 0, head_x_rotation: 0, head_y_rotation: 0, target_x_rotation: 0, target_y_rotation: 0, body_x_rotation: 0, body_y_rotation: 0, yaw_speed: 0, vertical_speed: 0, scale: 1, time_of_day: ((opt.time ?? 0) + .5) % 1, /* 0 = midnight, unlike the light files where 0 = noon */ is_in_ui: 0, camera_rotation: () => 0, position: () => 0, position_delta: () => 0, has_target: 0, is_sleeping: 0, is_sitting: 0, is_sneaking: 0, is_in_water: 0, is_swimming: 0, is_hurt: 0, hurt_time: 0, distance_from_camera: 4,
+    const life = bp?.components?.['minecraft:health'], hp = [].concat(life?.max ?? life?.value?.range_max ?? life?.value ?? 20)[0], q = { is_on_ground: 1, is_alive: 1, health: hp, max_health: hp, is_moving: 0, modified_move_speed: 0, ground_speed: 0, variant: has('variant'), mark_variant: has('mark_variant'), skin_id: has('skin_id'), is_baby: 0, head_x_rotation: 0, head_y_rotation: 0, target_x_rotation: 0, target_y_rotation: 0, body_x_rotation: 0, body_y_rotation: 0, yaw_speed: 0, vertical_speed: 0, scale: 1, time_of_day: ((opt.time ?? 0) + .5) % 1, /* 0 = midnight, unlike the light files where 0 = noon */ is_in_ui: 0, camera_rotation: () => 0, position: () => 0, position_delta: () => 0, has_target: 0, is_sleeping: 0, is_sitting: 0, is_sneaking: 0, is_in_water: 0, is_swimming: 0, is_hurt: 0, hurt_time: 0, distance_from_camera: 4,
       property: n => { const v = props[n] ?? defs[n]; if (v === undefined) stack.warn(`${id}: q.property('${n}') ist im Behavior Pack nicht definiert`); return typeof v === 'boolean' ? +v : typeof v === 'string' && defs[n] === v ? evaluateProp(v, e.env) : v ?? 0; }, has_property: n => +(n in defs), any_animation_finished: () => +!!e.fin?.any, all_animations_finished: () => +!!e.fin?.all, is_item_name_any: () => 0, get_equipped_item_name: h => h && h !== 'main_hand' ? '' : (opt.held || '').replace('minecraft:', ''),
       is_pack_setting_enabled: n => +(set[n] === true), get_pack_setting: n => typeof set[n] === 'boolean' ? +set[n] : set[n] ?? 0, is_pack_setting_selected: (n, v) => +(set[n] === v), graphics_mode_is_any: (...m) => +m.includes(opt.mode === 'vv' ? 'deferred' : 'fancy'),
       armor_texture_slot: kindOf, armor_damage_slot: i => opt.armor?.[i]?.damage || 0, has_armor_slot: i => +!!armor(i), get_default_bone_pivot: (b, i) => Object.values(e.geos)[0]?.bones.find(x => x.key === String(b).toLowerCase())?.pivot?.[i] * (i ? 1 : -1) || 0, is_local_player: +me, is_spectator: 0, has_any_family: () => 0, ...state, ...(fp ? { camera_rotation: i => opt.view?.[i ? 1 : 0] ?? 0 } : {}), ...(opt.query || {}) };
@@ -44,10 +46,11 @@ export class Entity {
     e.animate = opt.animation ? [].concat(opt.animation) : sc.animate || e.autoCtl || [];
     for (const v of [...Object.values(e.anims), ...(e.ctls || [])]) await e.load(v);
     if (opt.animation) for (const a of e.animate) if (!e.anims[a.toLowerCase()] && !await e.load(a)) stack.warn(`${id}: Animation "${a}" gibt es nicht`);
-    e.geos = {}; for (const [k, v] of Object.entries(d.geometry || {})) { const g = await blocks.geometry(v); if (g) e.geos['geometry.' + k.toLowerCase()] = { g, bones: buildBones(g, m => stack.warn(`${v}: ${m}`)) }; else stack.absent('Geometrie', v, id); }
+    e.geos = {}; for (const [k, v] of Object.entries(d.geometry || {})) { const g = await blocks.geometry(v), lost = stack.cat.geometry[v]?.[0] === 0 && LYING[v]; if (lost) for (const b of g.bones) if (lost[b.name] && !b.rotation) b.bind_pose_rotation ??= lost[b.name]; if (g) e.geos['geometry.' + k.toLowerCase()] = { g, bones: buildBones(g, m => stack.warn(`${v}: ${m}`)) }; else stack.absent('Geometrie', v, id); }
+    e.rest = {}; for (const { g } of Object.values(e.geos)) { const by = new Map(g.bones.map(b => [(b.name || '').toLowerCase(), b])); for (const [k, b] of by) { const pv = b.pivot || [0, 0, 0], up = by.get((b.parent || '').toLowerCase())?.pivot || (b.parent ? [0, 0, 0] : [0, 24, 0]); e.rest[k] ||= { rot: b.rotation || [0, 0, 0], pos: pv.map((v, i) => v - up[i]) }; } } // what `this` stands for before any animation
     e.tex = {}; for (const [k, v] of Object.entries(d.textures || {})) { e.tex['texture.' + k.toLowerCase()] = v; if (!await stack.rgba(v)) stack.warn(`Textur fehlt: ${v} (Entity "${id}")`); }
-    e.mats = {}; for (const [k, v] of Object.entries(d.materials || {})) { const m = await stack.material(v); e.mats['material.' + k.toLowerCase()] = { method: method(m.base, m.set), noDepth: m.set.has('DisableDepthTest') }; if (m.own && opt.mode === 'vv') stack.warn(`${id}: Eigene Materialien (${v}) können mit Vibrant Visuals im Spiel anders aussehen oder fehlen`); }
-    e.rcs = []; for (const r of d.render_controllers || []) { const [rid, cond] = typeof r === 'string' ? [r, 1] : Object.entries(r)[0], j = (await stack.doc('render_controller', rid))?.render_controllers?.[rid]; if (j) e.rcs.push([j, cond]); else stack.absent('Render-Controller', rid, id); }
+    e.mats = {}; for (const [k, v] of Object.entries(d.materials || {})) { const m = await stack.material(v); e.mats['material.' + k.toLowerCase()] = { name: m.base, set: m.set, method: method(m.base, m.set), noDepth: m.set.has('DisableDepthTest') }; if (m.own && opt.mode === 'vv') stack.warn(`${id}: Eigene Materialien (${v}) können mit Vibrant Visuals im Spiel anders aussehen oder fehlen`); }
+    e.rcs = []; for (const r of d.render_controllers || []) { const [rid, cond] = typeof r === 'string' ? [r, 1] : Object.entries(r)[0], j = (await stack.doc('render_controller', rid))?.render_controllers?.[rid]; if (j) e.rcs.push([j, cond]); else { stack.absent('Render-Controller', rid, id); if (stack.cat.inside?.[rid] !== undefined) e.rcs.push([{ geometry: 'Geometry.default', materials: [{ '*': 'Material.default' }], textures: ['Texture.default'] }, cond]); } }
     script(sc.initialize, e.env);
     if (opt.properties) Object.assign(e.env.variable, opt.variables);
     return e;
@@ -100,8 +103,8 @@ export class Entity {
     const old = env.query.anim_time; env.query.anim_time = t; if (a.blend_weight !== undefined) w *= +evaluate(a.blend_weight, env);
     for (const [b, ch] of m.bones) {
       let p = this.pose[b]; if (!p || a.override_previous_animation) p = this.pose[b] = { rot: [0, 0, 0], pos: [0, 0, 0], scale: [1, 1, 1] };
-      if (ch.rotation) { const v = this.at(ch.rotation, t, p.rot); p.rot = p.rot.map((x, i) => x + v[i] * w); }
-      if (ch.position) { const v = this.at(ch.position, t, p.pos); p.pos = p.pos.map((x, i) => x + v[i] * w); }
+      const rest = this.rest[b] || REST; if (ch.rotation) { const v = this.at(ch.rotation, t, p.rot.map((x, i) => x + rest.rot[i])); p.rot = p.rot.map((x, i) => x + v[i] * w); }
+      if (ch.position) { const v = this.at(ch.position, t, p.pos.map((x, i) => x + rest.pos[i])); p.pos = p.pos.map((x, i) => x + v[i] * w); }
       if (ch.scale) { const v = this.at(ch.scale, t, p.scale); p.scale = p.scale.map((x, i) => x * (1 + (v[i] - 1) * w)); }
     }
     env.query.anim_time = old; return done;
@@ -128,7 +131,8 @@ export class Entity {
       env.arrays = {}; for (const k of ['textures', 'geometries', 'materials']) for (const [n, v] of Object.entries(rc.arrays?.[k] || {})) env.arrays[n.toLowerCase()] = v;
       const gk = String(evaluate(rc.geometry || 'Geometry.default', env)).toLowerCase(), G = this.geos[gk]; if (!G) continue;
       const tk = String(evaluate(rc.textures?.[0] ?? 'Texture.default', env)).toLowerCase(), tex = this.tex[tk]; if (!tex) this.s.warn(`${this.id}: ${tk} ist nicht definiert`);
-      const ms = this.follow(G.bones, boneMatrices(G.bones, this.pose)), groups = new Map(), col = o => o ? ['r', 'g', 'b', 'a'].map(k => +evaluate(o[k] ?? (k === 'a' ? 0 : 1), env)) : null;
+      const more = (rc.textures || []).slice(1).map(x => this.tex[String(evaluate(x, env)).toLowerCase()]).filter(Boolean);
+      const ms = this.follow(G.bones, boneMatrices(G.bones, this.pose)), groups = new Map(), col = (o, own) => { if (!o) return null; env.self = own; const c = ['r', 'g', 'b', 'a'].map(k => +evaluate(o[k] ?? (k === 'a' ? 0 : 1), env)); env.self = 0; return c; };
       G.bones.forEach((b, i) => {
         let vis = true; for (const pv of rc.part_visibility || []) for (const [p, x] of Object.entries(pv)) if (glob(p, b.key)) vis = !!evaluate(x, env); if (!vis || !b.quads.length) return;
         let mk = 'material.default'; for (const mm of rc.materials || []) for (const [p, x] of Object.entries(mm)) if (glob(p, b.key)) mk = String(evaluate(x, env)).toLowerCase();
@@ -136,7 +140,9 @@ export class Entity {
         for (const q of b.quads) l.push({ p: q.p.map(v => [0, 1, 2].map(r => (M[r] * v[0] + M[4 + r] * v[1] + M[8 + r] * v[2] + M[12 + r]) / 16 * [sx, sy, sz][r])), n: nrm([0, 1, 2].map(r => M[r] * q.n[0] + M[4 + r] * q.n[1] + M[8 + r] * q.n[2])), uv: q.uv });
       });
       const ua = rc.uv_anim && { offset: rc.uv_anim.offset.map(x => +evaluate(x, env)), scale: rc.uv_anim.scale.map(x => +evaluate(x, env)) };
-      for (const [mk, quads] of groups) out.push({ quads, tex: tex || null, method: this.mats[mk]?.method || method(''), noDepth: this.mats[mk]?.noDepth, unlit: !!rc.ignore_lighting, color: col(rc.color), overlay: col(rc.overlay_color), uvAnim: ua });
+      for (const [mk, quads] of groups) {
+        const M = this.mats[mk], how = !more.length || !tex || /enchant|glint|xp_bottle/.test(M?.name) ? '' : /masked/.test(M?.name) || M?.set.has('MASKED_MULTITEXTURE') ? 'masked:' : /^(horse|llama|tropicalfish)|multitexture/.test(M?.name) || M?.set.has('USE_MULTITEXTURE') ? 'layers:' : '', paint = how && /leather/.test(M.name);
+        const dye = paint && col(rc.color, 1); out.push({ quads, tex: how ? how + [tex, ...more].join('|') + (dye ? '#' + dye.slice(0, 3).map(v => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('') : '') : tex || null, method: this.mats[mk]?.method || method(''), noDepth: this.mats[mk]?.noDepth, unlit: !!rc.ignore_lighting, color: paint ? [1, 1, 1] : col(rc.color, 1), overlay: col(rc.overlay_color, 0), uvAnim: ua }); }
     }
     return out;
   }
@@ -147,6 +153,7 @@ export const lerpKeys = (k, x) => { if (x <= k[0][0]) return k[0][1]; for (let i
 const evaluateProp = (v, env) => /[.()]/.test(v) ? evaluate(v, env) : v;
 function safe(x) { try { return compile(x); } catch (e) { return env => { env.errors.add(`${e.message} in: ${x}`); return 0; }; } }
 function channel(c) {
+  if (Array.isArray(c) && c.length && c.every(x => x && typeof x === 'object' && !Array.isArray(x))) { const f = ['x', 'y', 'z'].map(k => c.filter(x => k in x).map(x => safe(x[k]))); return { f: f.map(l => e => l.reduce((s, g) => s + +g(e), 0)) }; } // turns one after the other, axis by axis
   if (typeof c !== 'object' || Array.isArray(c)) return { f: triple(c).map(safe) };
   if (c.vector) return { f: triple(c.vector).map(safe) };
   const keys = Object.entries(c).filter(([k]) => !isNaN(parseFloat(k))).map(([k, v]) => { const o = v !== null && typeof v === 'object' && !Array.isArray(v); const post = triple(o ? v.post?.vector ?? v.post ?? v.vector ?? v.pre : v), pre = triple(o ? v.pre?.vector ?? v.pre ?? v.post ?? v.vector : v); return { t: parseFloat(k), pre: pre.map(safe), post: post.map(safe), mode: o ? v.lerp_mode || 'linear' : 'linear' }; }).sort((a, b) => a.t - b.t);

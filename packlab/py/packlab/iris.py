@@ -128,9 +128,9 @@ class World:
     def picture(self, rel):
         """RGBA of a texture, checkerboard if it is missing."""
         if rel not in self.pics:
-            f = rel and self.stack.texture(rel)
+            f = rel and self.stack.picture(rel)
             if f:
-                w, h, b = packs.texture_rgba(f)
+                w, h, b = f
                 self.pics[rel] = np.frombuffer(b, np.uint8).reshape(h, w, 4)
             else:
                 p = np.full((16, 16, 4), (30, 26, 34, 255), np.uint8)

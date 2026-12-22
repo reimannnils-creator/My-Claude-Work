@@ -42,6 +42,7 @@ export class Stack {
     return r;
   }
   async textureSet(path) { // PBR layers of a colour texture
+    path = path.replace(/^(layers|masked):|[|#].*$/g, '');
     const r = await fetch(`${this.base}/texset/${path.split('/').map(encodeURIComponent).join('/')}`); const j = r.ok ? await r.json() : {}; return Object.keys(j).length ? j : null;
   }
   terrainTexture(name, variant = 0) {

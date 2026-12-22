@@ -260,7 +260,7 @@ class ShaderPack:
 
     def _head(self, src, ext_="", screen=False):
         """Standard macros behind #version; extensions move to the top, where the language wants them. Old texture functions get their modern names, as Iris does it."""
-        m = re.search(r"^\s*#\s*version\s+(\d+)\s*(\w*)", src, re.M)
+        m = re.search(r"^[ \t]*#[ \t]*version[ \t]+(\d+)[ \t]*(\w*)", src, re.M)
         ver = max(450, int(m[1])) if m else 450
         rest = src[m.end():] if m else src
         ext = "\n".join(dict.fromkeys(re.findall(r"^\s*#\s*extension[^\n]*", rest, re.M)))

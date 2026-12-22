@@ -13,7 +13,6 @@ SHADERS, TAKES = packs.HOME / "shaderpacks", packs.HOME / "takes"
 COMPLEMENTARY = "https://github.com/ComplementaryDevelopment/ComplementaryReimagined"
 ENCODE = ["-c:v", "libx264", "-crf", "14", "-preset", "fast", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
 RGB = "scale=in_range=full:out_range=tv:out_color_matrix=bt709"
-SEGMENT = 90  # frames exported at once for the shader renderer
 
 
 # ---- what a scene file may leave open ----

@@ -38,7 +38,7 @@ function boxUV([u, v], [x, y, z], mirror) {
 /** Returns bones [{name,parent,pivot,rot,quads:[{p:[4],n,uv:[4],mat}]}] in 1/16 block, world-handed. uv is normalised. */
 export function buildBones(geo, warn = () => {}) {
   return geo.bones.map(b => {
-    const pv = b.pivot || [0, 0, 0], r = b.rotation || b.bind_pose_rotation || [0, 0, 0], quads = [];
+    const pv = b.pivot || [0, 0, 0], r = b.rotation || [0, 0, 0], bind = b.bind_pose_rotation, quads = [];
     for (const c of b.cubes || []) {
       const s = c.size || [0, 0, 0], o = c.origin || [0, 0, 0], inf = c.inflate ?? b.inflate ?? 0;
       const lo = [-(o[0] + s[0]) - inf, o[1] - inf, o[2] - inf], sz = s.map(v => v + 2 * inf);
@@ -61,6 +61,7 @@ export function buildBones(geo, warn = () => {}) {
       }
     }
     if (b.poly_mesh) polyMesh(b.poly_mesh, geo, quads, warn);
+    if (bind) { const m = mul(mul(trans(-pv[0], pv[1], pv[2]), rotZYX(-bind[0], -bind[1], bind[2])), trans(pv[0], -pv[1], -pv[2])); for (const q of quads) { q.p = q.p.map(v => point(m, v)); q.n = dir(m, q.n); } } // turns the cubes only: child bones already stand where they belong
     if (b.texture_meshes) warn(`texture_meshes in Knochen "${b.name}" wird nicht gezeichnet`);
     return { name: b.name, key: (b.name || '').toLowerCase(), parent: b.parent?.toLowerCase(), pivot: [-pv[0], pv[1], pv[2]], rot: [-r[0], -r[1], r[2]], quads };
   });

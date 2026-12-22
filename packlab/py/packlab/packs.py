@@ -281,6 +281,33 @@ class Stack:
                 return self.layers[kind][n].root / rel
         return None
 
+    def picture(self, rel):
+        """(width, height, RGBA) of a texture or None. Mobs can wear several pictures at once: "layers:base|markings|armour#rrggbb" stacks them by alpha (the colour dyes what is nearly transparent in the last one, as on leather), "masked:base|top" cuts the base out where the top is black without alpha."""
+        if rel.startswith(("layers:", "masked:")):
+            import numpy as np
+            kind, _, names = rel.partition(":")
+            names, _, dye = names.partition("#")
+            got = [x for x in (self.picture(n) for n in names.split("|")) if x]
+            if not got:
+                return None
+            w, h = max(x[0] for x in got), max(x[1] for x in got)
+            pics = [np.frombuffer(b, np.uint8).reshape(b_h, b_w, 4)[np.arange(h) * b_h // h][:, np.arange(w) * b_w // w].astype(float) for b_w, b_h, b in got]
+            out = pics[0].copy()
+            for i, top in enumerate(pics[1:], 1):
+                a = top[..., 3:] / 255
+                if kind == "masked":
+                    out = np.where((a > 0) | (top[..., :3].sum(2, keepdims=True) == 0), top, out)
+                    continue
+                if dye and i == len(pics) - 1:
+                    skin = (a > 0) & (a < .1)
+                    top = np.where(skin, np.dstack([top[..., :3] * [int(dye[k:k + 2], 16) / 255 for k in (0, 2, 4)], np.full(a.shape, 255.)]), top)
+                    a = top[..., 3:] / 255
+                out[..., :3] += (top[..., :3] - out[..., :3]) * a
+                out[..., 3:] = np.maximum(out[..., 3:], top[..., 3:])
+            return w, h, out.round().astype(np.uint8).tobytes()
+        f = self.texture(rel)
+        return texture_rgba(f) if f else None
+
     def texture(self, rel):
         """Texture reference without extension -> file; the highest layer wins."""
         base = re.sub(r"\.(png|tga|jpe?g)$", "", rel)

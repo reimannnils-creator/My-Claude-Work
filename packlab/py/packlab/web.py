@@ -191,10 +191,10 @@ class Handler(BaseHTTPRequestHandler):
         if what == "texset":
             return self.send(texture_set(st, rel) or {})
         if what == "tex":
-            p = st.texture(rel)
+            p = st.picture(rel)
             if not p:
                 return self.send({"error": "fehlt"}, code=404)
-            w, h, px = packs.texture_rgba(p)
+            w, h, px = p
             return self.send(struct.pack("<II", w, h) + px, "application/octet-stream")
         if what == "file" and parts[2] in ("rp", "bp"):
             p = st.path(parts[2], "/".join(parts[4:]), int(parts[3]))
