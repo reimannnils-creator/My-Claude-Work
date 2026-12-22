@@ -53,6 +53,13 @@ sv('i3', 1.1, 'item.armor.equip_iron', 0, 0.8, 1.0)
 sv('i3', 1.6, 'block.amethyst_block.chime', 0, 1.0, 0.8)
 sv('i3', 3.0, 'block.anvil.land', 0, 1.0, 1.0)
 
+# walk-in footsteps and a whoosh on every change of place
+for _c in ("i1", "i2", "i3"):
+    for _i, _dt in enumerate((0.05, 0.27, 0.49, 0.71)):
+        sv(_c, _dt, "block.grass.step", _i, 1.0, 0.45)
+    sf(_c, -0.25, A.sfx_whoosh(0.3, 500, 2200, rising=True), 0.4)
+for _i, _dt in enumerate((0.1, 0.34, 0.58, 0.82)):
+    sv("z0", _dt, "block.grass.step", _i, 1.0, 0.4)
 music = A.music_file(str(HERE.parent.parent / "assets" / "music" / "comedy_bounce.mp3"), total + 0.6, start=10)
 music *= 0.02 / (np.sqrt((music ** 2).mean()) + 1e-9)
 mx.set_music(music, 1.0)

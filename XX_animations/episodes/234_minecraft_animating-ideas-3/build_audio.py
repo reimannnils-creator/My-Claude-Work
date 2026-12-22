@@ -70,6 +70,13 @@ sf('i3', 4.15, A.sfx_tick(2255), 0.5)
 sf('i3', 4.22, A.sfx_tick(2352), 0.5)
 sf('i3', 4.29, A.sfx_tick(2449), 0.5)
 
+# walk-in footsteps and a whoosh on every change of place
+for _c in ("i1", "i2", "i3"):
+    for _i, _dt in enumerate((0.05, 0.27, 0.49, 0.71)):
+        sv(_c, _dt, "block.grass.step", _i, 1.0, 0.45)
+    sf(_c, -0.25, A.sfx_whoosh(0.3, 500, 2200, rising=True), 0.4)
+for _i, _dt in enumerate((0.1, 0.34, 0.58, 0.82)):
+    sv("z0", _dt, "block.grass.step", _i, 1.0, 0.4)
 music = A.music_file(str(HERE.parent.parent / "assets" / "music" / "sandbox_dream.mp3"), total + 0.6, start=0)
 music *= 0.02 / (np.sqrt((music ** 2).mean()) + 1e-9)
 mx.set_music(music, 1.0)

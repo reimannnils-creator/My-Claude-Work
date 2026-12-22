@@ -1410,9 +1410,10 @@
  "234_minecraft_animating-ideas-3": {
   "via": "zernio",
   "postId": "6b2a32e3a271bc3cdaa64cc4",
-  "scheduledFor": "2026-12-23T16:30:00",
+  "scheduledFor": "2026-12-23T15:30:00.000Z",
   "visibility": "public",
-  "at": "2026-12-22T08:20:54"
+  "at": "2026-12-22T08:20:54",
+  "replaced": true
  },
  "238_math_trillion-seconds": {
   "via": "zernio",

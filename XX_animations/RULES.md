@@ -101,3 +101,7 @@ Median der Aufrufe je Startzeit (Berlin): 16:30 > 16:00 ≈ 15:00 > 17:30 > 17:0
 * **Lava-Schloss** höchstens in jedem 2. Video (nur wenn „milk armor“ überhaupt vorkommt), dann **groß und in 3D**.
 * **Animation:** natürliches Laufen (Schrittzyklus, Knie, Gegenschwung der Arme, Füße rutschen nicht, kein seitliches Kippen/Hüpfen), weiche, natürliche Bewegungen.
 * **Videoqualität** hat Vorrang vor Menge: volle Auflösung, saubere Kanten.
+
+## Look ab 22.12.2026 (vom Inhaber bestätigt: „Stil passt“)
+* Minecraft-Szenen in der **3D-Welt** (`pipeline/mcworld.js`: Schatten, Treppen, Stufen, gemischte Blöcke, Bäume, Büsche, Gras, Wolken), Bewegung mit `pipeline/motion.js`.
+* Ideen-Folgen: `pipeline/ideas3d.js` (Vorbild Folgen 234/235). Keine weißen Hintergründe mehr. Schloss-Vorbild: `episodes/demo_walk_castle` (nur bei „milk armor“, höchstens jedes 2. Video).
