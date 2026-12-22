@@ -100,6 +100,10 @@ class Pictures(unittest.TestCase):
         self.assertNotIn("Seite eins", t)
         self.assertTrue(any("§7Haltbarkeit: 1141 / 1561" in x for x in t), t)
 
+    def test_stack_count_ends_inside_its_slot(self):  # the gap after the last digit keeps it off the slot's border
+        counts = [e[2][2] for e in self.r["kiste"]["tree"] if e[0].endswith("item/stack_count_label") and e[4] == "64"]
+        self.assertEqual(set(counts), {12}, counts)
+
     def test_world_behind_the_hud(self):
         self.assertGreater(self.px["welt"].getpixel((960, 60))[2], 200)  # sky
         r, g, b = self.px["welt"].resize((1, 1), Image.BOX, (300, 850, 560, 1000)).getpixel((0, 0))

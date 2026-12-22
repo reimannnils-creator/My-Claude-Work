@@ -38,11 +38,11 @@ export class Font {
     const out = []; let col = null, bold = false, it = false, ob = false; const a = [...String(text)]; for (let i = 0; i < a.length; i++) { if (a[i] === '§' && i + 1 < a.length) { const k = a[++i].toLowerCase(); if (k === 'r') { col = null; bold = it = ob = false; } else if (k === 'l') bold = true; else if (k === 'o') it = true; else if (k === 'k') ob = true; else if (CODES[k]) col = CODES[k]; continue; } if (a[i] === '\r') continue; const g = a[i] === '\n' ? { adv: 0 } : this.glyph(a[i]); out.push({ ch: a[i], g, col, bold, it, ob, adv: g.adv + (bold && g.adv ? 1 : 0) }); } return out;
   }
   lines(text, wrap, k, hyphen = true) { // wrap in gui pixels
-    const max = wrap / k + 1.01, out = []; let line = [], w = 0, sp = -1; const end = () => { out.push(line); line = []; w = 0; sp = -1; };
+    const max = wrap / k + .01, out = []; let line = [], w = 0, sp = -1; const end = () => { out.push(line); line = []; w = 0; sp = -1; };
     for (const r of this.runs(text)) { if (r.ch === '\n') { end(); continue; } if (w + r.adv > max && line.length) { if (r.ch === ' ') { end(); continue; } if (sp >= 0) { const rest = line.splice(sp); rest.shift(); out.push(line); line = rest; w = rest.reduce((n, x) => n + x.adv, 0); sp = -1; } else { if (hyphen && line.length > 2) { const l = line.pop(); w -= l.adv; line.push({ ...l, ch: '-', g: this.glyph('-'), adv: this.glyph('-').adv }); end(); line.push(l); w = l.adv; } else end(); } } if (r.ch === ' ') sp = line.length; line.push(r); w += r.adv; }
     out.push(line); return out;
   }
-  width(l) { return Math.max(0, l.reduce((n, r) => n + r.adv, 0) - (l.length ? 1 : 0)); }
+  width(l) { return l.reduce((n, r) => n + r.adv, 0); } // with the gap after the last letter, so right-aligned text keeps one pixel of distance
   measure(text, c, wrap) { if (text === '') return [0, LINE * this.scale(c)]; const k = this.scale(c), l = this.lines(text, wrap, k, !c?.get('hide_hyphen')), pad = Number(c?.get('line_padding')) || 0; return [Math.max(...l.map(x => this.width(x))) * k, l.length * LINE * k + (l.length - 1) * pad]; }
   // draws into ctx (device pixels); r in gui pixels, s = gui scale
   draw(ctx, text, r, s, { color = [1, 1, 1], shadow, align = 'left', scale = 1, pad = 0, hyphen = true, wrap = r.w, maxLines = 1e9, seed = 0 }) {
