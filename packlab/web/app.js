@@ -19,7 +19,7 @@ async function open(info) {
 }
 const entry = (k, go) => { const l = document.createElement('li'), b = document.createElement('button'); b.textContent = k; b.onclick = go; l.append(b); return l; };
 const mark = (list, k) => { for (const b of document.querySelectorAll('.list button')) b.setAttribute('aria-current', b.closest(list) !== null && b.textContent === k); };
-const mode = ui => { S.screen = ui; $('u').hidden = $('uibar').hidden = !ui; $('viewbar').hidden = $('filmbar').hidden = !!ui; };
+const mode = ui => { S.screen = ui; $('u').hidden = $('uibar').hidden = !ui; $('viewbar').hidden = $('filmbar').hidden = $('outbar').hidden = !!ui; };
 
 // --- screens: drawn here with the same engine; the mouse really hovers, presses and switches
 async function pickUi(k) { mark('#uibox', k); if (S.screen !== k) S.mouse = { toggles: {} }; mode(k); S.behind = {}; $('u').width = 1; $('empty').textContent = 'Wird gezeichnet …'; await drawUi(); }
@@ -36,7 +36,7 @@ $('uipng').onclick = async e => { e.target.disabled = true; $('uijob').textConte
 const save = (out, name) => { const a = document.createElement('a'); a.href = `/api/result/${out}?s=${S.id}`; a.download = name; a.click(); };
 
 async function pick(k) { mode(null); S.cur = k; const o = S.scenes[k], now = { mode: document.querySelector('[name=mode]:checked').value, time: $('time').value }, own = o.mode || o.time !== undefined; if (own) S.kept ||= now; const set = own ? { ...S.kept, ...o } : S.kept; if (!own) S.kept = null; // a scene's own light lasts as long as the scene
-  if (set) { document.querySelector(`[name=mode][value=${set.mode}]`).checked = true; if (+set.time !== +now.time) { $('time').value = set.time; $('time').dispatchEvent(new Event('input')); } } mark('#scenes', k); S.keys = []; keys(); await build(true); }
+  if (set) { document.querySelector(`[name=mode][value=${set.mode}]`).checked = true; if (+set.time !== +now.time) { $('time').value = set.time; $('time').dispatchEvent(new Event('input')); } } mark('#scenes', k); S.keys = []; keys(); moves(); await build(true); }
 function spec() { const s = structuredClone(S.scenes[S.cur]), st = $('state').value; delete s._t; s.mode = document.querySelector('[name=mode]:checked').value; s.time = +$('time').value; if (st !== 'idle') s.objects?.forEach(o => { if (o.entity) o.state = st; }); return s; }
 let busy = Promise.resolve();
 function build(reset) { return busy = busy.then(async () => { if (!S.cur) return; if (reset) $('empty').textContent = 'Wird geladen …'; await scene.build(spec()); $('empty').textContent = ''; S.t = 0; if (reset) { const c = scene.spec.freeCamera || scene.camera(0); setCam(c.pos, c.at, c.fov); } notes(); }).catch(e => { $('empty').textContent = e.message; }); }
@@ -49,7 +49,7 @@ let last = performance.now(), drawing = false;
 async function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
   if (S.cam && !drawing && scene.spec && !S.screen) { drawing = true; await (busy = busy.then(async () => { try {
-    if (S.play) S.t += dt; const b = $('view').getBoundingClientRect(), k = Math.min(2, devicePixelRatio), w = Math.max(64, Math.round(b.width * k)), h = Math.max(64, Math.round(b.height * k)); if ($('c').width !== w || $('c').height !== h) { $('c').width = w; $('c').height = h; }
+    if (S.play) S.t += dt; const tk = scene.spec.take; if (tk && S.t > tk.ticks / tk.tps) S.t = 0; const b = $('view').getBoundingClientRect(), k = Math.min(2, devicePixelRatio), w = Math.max(64, Math.round(b.width * k)), h = Math.max(64, Math.round(b.height * k)); if ($('c').width !== w || $('c').height !== h) { $('c').width = w; $('c').height = h; }
     let cam = { pos: pos(), at: S.cam.at, fov: S.cam.fov };
     if (S.run !== undefined) { S.run += dt; scene.spec.camera = path(); const end = (S.keys.length - 1) * +$('gap').value; cam = scene.camera(Math.min(S.run, end)); if (S.run > end) { S.run = undefined; $('run').textContent = 'Abspielen'; } }
     scene.spec.freeCamera = cam; scene.spec.ssaa = 1; await scene.frame(S.t); } catch (e) { $('empty').textContent = e.message; } })); drawing = false; }
@@ -70,9 +70,17 @@ $('key').onclick = () => { if (!S.cam) return; S.keys.push({ pos: pos().map(v =>
 $('clear').onclick = () => { S.keys = []; S.run = undefined; keys(); }; $('gap').onchange = keys;
 $('run').onclick = () => { S.run = S.run === undefined ? 0 : undefined; $('run').textContent = S.run === undefined ? 'Abspielen' : 'Stopp'; };
 $('play').onclick = () => { S.play = !S.play; $('play').textContent = S.play ? 'Pause' : 'Weiter'; $('play').setAttribute('aria-pressed', S.play); };
-async function job(btn, extra, name) { if (!S.cur) return; btn.disabled = true; $('job').textContent = 'Rendert …'; try { const s = spec(), move = $('move').value; s.camera = extra.duration ? (move ? { ...s.camera, move } : path()) : { pos: pos(), at: S.cam.at, fov: S.cam.fov }; const r = await api('render', { spec: s, w: 1920, h: 1080, t: S.t, ...extra }); if (!r.ok) throw new Error(r.error); save(r.out, name); $('job').textContent = 'Fertig'; } catch (e) { $('job').textContent = e.message; } btn.disabled = false; }
+async function job(btn, extra, name) { if (!S.cur) return; btn.disabled = true; $('job').textContent = 'Rendert …'; try { const s = spec(), move = $('move').value; s.camera = extra.duration ? (move ? { ...s.camera, move, ...(move === 'follow' ? { target: $('who').value } : {}) } : path()) : { pos: pos(), at: S.cam.at, fov: S.cam.fov }; const [w, h] = $('size').value.split('x').map(Number), shader = $('look').value === 'shader'; const r = await api('render', { spec: s, w, h, t: S.t, hud: $('hud').checked, sound: $('snd').checked, ...(shader ? { shader: { profile: $('prof').value } } : {}), ...extra }); if (!r.ok) throw new Error(r.error); save(r.out, name); $('job').textContent = ['Fertig', ...(r.warnings || [])].join('  ·  '); } catch (e) { $('job').textContent = e.message; } btn.disabled = false; }
 $('png').onclick = e => job(e.target, {}, `${S.cur}.png`);
-$('mp4').onclick = e => { const own = !$('move').value; if (own && S.keys.length < 2) { $('job').textContent = 'Setze zuerst mindestens zwei Punkte'; return; } job(e.target, { duration: own ? (S.keys.length - 1) * +$('gap').value : 6, fps: 30 }, `${S.cur}.mp4`); };
+$('mp4').onclick = e => { const own = !$('move').value; if (own && S.keys.length < 2) { $('job').textContent = 'Setze zuerst mindestens zwei Punkte'; return; } job(e.target, { duration: own ? (S.keys.length - 1) * +$('gap').value : +$('len').value, fps: 30 }, `${S.cur}.mp4`); };
+function moves() { // what the chosen scene allows: only a take has mobs to follow, and it ends
+  const t = S.scenes[S.cur]?.take, kinds = [...new Set((t?.cast || []).map(c => c.type.replace('minecraft:', '')))]; $('who').replaceChildren(...kinds.map(k => new Option(k, k))); const f = $('move').querySelector('[value=follow]'); f.disabled = !kinds.length; if (f.disabled && f.selected) $('move').value = '';
+  $('len').max = t ? Math.floor(t.ticks / t.tps * 2) / 2 : 60; if (+$('len').value > +$('len').max) $('len').value = $('len').max; $('whobox').hidden = $('move').value !== 'follow'; $('lenbox').hidden = !$('move').value; $('profbox').hidden = $('look').value !== 'shader'; }
+$('move').onchange = $('look').onchange = moves;
+$('world').onsubmit = async e => { e.preventDefault(); if (!S.id) return; $('rec').disabled = true; $('recjob').textContent = 'Der Original-Server läuft, das dauert etwa eine Minute …'; try {
+  const [k, v] = $('place').value.split('='), mobs = $('mobs').value.trim().split(/[\s,]+/).filter(Boolean).map(x => { const m = /^(.*?)(?::(\d+))?$/.exec(x); return { type: m[1], count: +(m[2] || 1) }; }), base = `${$('place').selectedOptions[0].textContent.toLowerCase()}`;
+  const t = await api('record', { seconds: +$('tsecs').value, spec: { [k]: v || true, mobs, weather: $('weather').value, time: +$('time').value } }); let n = `welt-${base}`; for (let i = 2; S.scenes[n]; i++) n = `welt-${base}-${i}`;
+  S.scenes[n] = { take: t, time: t.time, weather: t.weather }; $('scenes').append(entry(n, () => pick(n))); $('scenes').previousElementSibling.hidden = false; $('recjob').textContent = [`Fertig: ${t.cast.length} Mobs`, ...t.notes].join('  ·  '); await pick(n); } catch (x) { $('recjob').textContent = x.message; } $('rec').disabled = false; };
 for (const r of document.querySelectorAll('[name=mode]')) r.onchange = () => build(); $('state').onchange = () => build(); $('time').oninput = () => { $('timeo').textContent = clock(+$('time').value); clearTimeout(S.tm); S.tm = setTimeout(() => build(), 120); }; $('timeo').textContent = clock(.1); keys();
 
 const lv = new Set(['error', 'warning']);

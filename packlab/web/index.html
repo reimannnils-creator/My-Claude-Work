@@ -13,7 +13,12 @@
   <label class="btn main">Pack öffnen<input type="file" id="file" accept=".mcaddon,.mcpack,.zip,.mcworld"></label>
 </header>
 <main>
-  <nav aria-label="Szenen und Bildschirme"><h2>Szenen</h2><ul id="scenes" class="list"></ul><div id="uibox" hidden><h2>Bildschirme</h2><ul id="screens" class="list"></ul><details id="morebox"><summary>Weitere Bildschirme</summary><ul id="more" class="list"></ul></details></div><h2>Hinweise zur Szene</h2><ul id="notes"></ul></nav>
+  <nav aria-label="Szenen und Bildschirme"><h2>Szenen</h2><ul id="scenes" class="list"></ul><details id="worldbox"><summary>Echte Welt aufnehmen</summary><form id="world">
+      <label>Ort <select id="place"><option value="structure=village">Dorf</option><option value="biome=cherry_grove">Kirschhain</option><option value="biome=forest">Wald</option><option value="biome=desert">Wüste</option><option value="biome=ice_plains">Eisebene</option><option value="biome=jungle">Dschungel</option><option value="biome=beach">Strand</option><option value="flat">Flache Welt</option></select></label>
+      <label>Mobs <input id="mobs" value="cow:3 sheep:3" placeholder="cow:3 mein:mob:2"></label>
+      <label>Wetter <select id="weather"><option value="clear">Klar</option><option value="rain">Regen</option><option value="thunder">Gewitter</option></select></label>
+      <label>Länge in Sekunden <input type="number" id="tsecs" value="10" min="2" max="60"></label>
+      <button id="rec">Aufnehmen</button><span id="recjob" role="status"></span></form></details><div id="uibox" hidden><h2>Bildschirme</h2><ul id="screens" class="list"></ul><details id="morebox"><summary>Weitere Bildschirme</summary><ul id="more" class="list"></ul></details></div><h2>Hinweise zur Szene</h2><ul id="notes"></ul></nav>
   <section id="stage" aria-label="Vorschau">
     <div id="view"><canvas id="c"></canvas><canvas id="u" hidden></canvas><p id="empty">.mcaddon oder .mcpack hier ablegen</p></div>
     <div class="bar" id="viewbar">
@@ -21,7 +26,6 @@
       <label>Tageszeit <input type="range" id="time" min="0" max="1" step="0.005" value="0.1"><output id="timeo"></output></label>
       <label>Zustand <select id="state"></select></label>
       <button id="play" aria-pressed="true">Pause</button>
-      <button id="png">Bild speichern</button>
     </div>
     <div class="bar" id="uibar" hidden>
       <label>Gerät <select id="device"><option value="desktop">Desktop</option><option value="ipad">iPad</option><option value="handy">Handy</option></select></label>
@@ -37,7 +41,18 @@
       <ol id="keys"></ol>
       <label>Abstand <input type="number" id="gap" value="2" min="0.2" max="20" step="0.2"> s</label>
       <button id="run">Abspielen</button><button id="clear">Leeren</button>
-      <select id="move" aria-label="Fertige Fahrt"><option value="">Eigene Punkte</option><option value="orbit">Rundflug</option><option value="push">Heranfahren</option><option value="rise">Aufsteigen</option><option value="flyby">Vorbeiflug</option></select>
+      <select id="move" aria-label="Fertige Fahrt"><option value="">Eigene Punkte</option><option value="orbit">Rundflug</option><option value="push">Heranfahren</option><option value="rise">Aufsteigen</option><option value="flyby">Vorbeiflug</option><option value="follow">Mob begleiten</option></select>
+      <label id="whobox" hidden>Mob <select id="who"></select></label>
+      <label id="lenbox" hidden>Länge <input type="number" id="len" value="6" min="0.5" max="60" step="0.5"> s</label>
+    </div>
+    <div class="bar" id="outbar">
+      <strong>Ausgabe</strong>
+      <label>Look <select id="look"><option value="">Wie Vorschau</option><option value="shader">Complementary Reimagined</option></select></label>
+      <label id="profbox" hidden>Qualität <select id="prof"><option>LOW</option><option>MEDIUM</option><option selected>HIGH</option><option>VERYHIGH</option><option>ULTRA</option><option>COMPLEMENTARY</option></select></label>
+      <label>Größe <select id="size"><option value="1280x720">1280 × 720</option><option value="1920x1080" selected>1920 × 1080</option><option value="2560x1440">2560 × 1440</option><option value="1080x1920">1080 × 1920 (hochkant)</option></select></label>
+      <label><input type="checkbox" id="hud"> HUD</label>
+      <label><input type="checkbox" id="snd" checked> Ton</label>
+      <button id="png">Bild speichern</button>
       <button id="mp4" class="main">MP4 rendern</button><span id="job" role="status"></span>
     </div>
   </section>

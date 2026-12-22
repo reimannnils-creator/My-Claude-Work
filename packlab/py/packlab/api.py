@@ -206,10 +206,20 @@ def handle(h, method, parts, q):
         r = server(s, seconds=min(120, float(body.get("seconds", 12))), commands=[str(c) for c in body.get("commands", [])], accept_eula=body.get("eula") is True, use_all=body.get("all", True))
         return h.send({k: v for k, v in r.items() if k not in ("raw_stdout",)})
     if parts == ["render"] and method == "POST":
-        film = float(body.get("duration") or 0)
-        out = s.out / f"r{len(list(s.out.iterdir()))}.{'mp4' if film else 'png'}"
-        job = {"name": "web", **({"ui": body["ui"]} if "ui" in body else {"spec": body["spec"]}), "w": _even(body.get("w", 1280)), "h": _even(body.get("h", 720)), "t": float(body.get("t", 0)), "duration": min(film, 60), "fps": min(60, int(body.get("fps", 30))), "out": str(out)}
-        return h.send({**render(app, s, [job])[0], "out": out.name})
+        length = float(body.get("duration") or 0)
+        out = s.out / f"r{len(list(s.out.iterdir()))}.{'mp4' if length else 'png'}"
+        w, h_ = _even(body.get("w", 1280)), _even(body.get("h", 720))
+        if "ui" in body:
+            jobs = [{"name": "web", "ui": body["ui"], "w": w, "h": h_, "t": float(body.get("t", 0)), "duration": min(length, 60), "fps": min(60, int(body.get("fps", 30))), "out": str(out)}]
+        else:
+            sh = body.get("shader")
+            jobs = film.plan(s, "web", {**body["spec"], "t": 0 if length else float(body.get("t", 0))}, out, still=not length, size=(w, h_), seconds=min(length, 60) or None, fps=min(60, int(body.get("fps", 30))), hud=body.get("hud") or None,
+                             sound=bool(body["sound"]) if "sound" in body else None, **({"look": "shader", "shader": {k: sh[k] for k in ("profile", "options") if k in sh}} if isinstance(sh, dict) else {}))
+        return h.send({**render(app, s, jobs)[0], "out": out.name})
+    if parts == ["record"] and method == "POST":
+        spec = {k: v for k, v in (body.get("spec") or {}).items() if k in ("seed", "at", "biome", "structure", "size", "mobs", "flat", "time", "weather")}
+        t = film.take.record(s.stack, spec, min(60, max(1, float(body.get("seconds", 10)))) + .5, own=s.base + s.packs)
+        return h.send({k: v for k, v in t.items() if k != "entries"})
     if parts[0] == "result" and len(parts) == 2 and (s.out / parts[1]).name == parts[1] and (s.out / parts[1]).is_file():
         p = s.out / parts[1]
         return h.send(p.read_bytes(), "video/mp4" if p.suffix == ".mp4" else "image/png")

@@ -1,16 +1,16 @@
 # PackLab
 
-Prüfstand für eigene Minecraft-Bedrock-Add-ons, Texture Packs und UI-Packs. Prüft ein Pack, lädt es in Mojangs offiziellem Server (originaler Content-Log) und macht Bilder und Kamerafahrten. Läuft ohne Grafikkarte: Gezeichnet wird mit WebGL 2 auf einem Software-Rasterizer (SwiftShader).
+Prüfstand für eigene Minecraft-Bedrock-Add-ons, Texture Packs und UI-Packs. Prüft ein Pack, lädt es in Mojangs offiziellem Server (originaler Content-Log) und macht 3D-Bilder und Filme: echte Welten, original bewegte Mobs, Ton, HUD an oder aus, klassisch, mit Vibrant Visuals oder mit einem Java-Shaderpack. Läuft ohne Grafikkarte: Gezeichnet wird mit WebGL 2 auf einem Software-Rasterizer (SwiftShader).
 
 PackLab ist ein eigenständiges Werkzeug, kein Nachbau von Minecraft und kein Produkt von Mojang oder Microsoft. Offizielle Dateien werden bei der Einrichtung direkt von Mojang geladen, liegen in `~/.cache/packlab` und gehören nicht in dieses Repo.
 
 ## Einrichten
 
 ```bash
-packlab/packlab setup --exe /pfad/zu/Minecraft.Windows.exe --accept-eula
+packlab/packlab setup --exe /pfad/zu/Minecraft.Windows.exe --accept-eula --shader
 ```
 
-`--exe` ist freiwillig und liest nur Bezeichner (Komponenten, Molang-Abfragen) aus der eigenen Spieldatei. `--accept-eula` bestätigt die [Minecraft-EULA](https://www.minecraft.net/eula) und lädt den Server. Benötigt werden Python 3 mit `pillow` und `jsonschema`, Node, Playwright mit Chromium und ffmpeg.
+`--exe` ist freiwillig und liest nur Bezeichner (Komponenten, Molang-Abfragen) aus der eigenen Spieldatei. `--accept-eula` bestätigt die [Minecraft-EULA](https://www.minecraft.net/eula) und lädt den Server. `--shader` lädt den Java-Shader Complementary Reimagined von seinem Autor. Benötigt werden Python 3 mit `pillow`, `numpy` und `jsonschema`, Node, Playwright mit Chromium und ffmpeg, für Java-Shader zusätzlich Mesa: `apt-get install -y libegl1 libegl-mesa0 libgl1 && pip install PyOpenGL`.
 
 ## Benutzen
 
@@ -24,7 +24,8 @@ packlab/packlab test MeinAddon.mcaddon -o ausgabe
 | `check` | nur Prüfung (`--json` für Skripte) |
 | `server` | nur Original-Content-Log, z. B. mit `--command "summon mein:mob 0 5 0"` |
 | `shot` | Bilder, z. B. `--only mob --state walk --at 0.5 --vv --time 0.25` |
-| `film` | MP4, z. B. `--move orbit` oder `--path fahrt.json --seconds 8 --fps 60` |
+| `film` | MP4 mit Ton, z. B. `--move orbit` oder `--scene drehbuch.json`. Alles dazu: [docs/film.md](docs/film.md) |
+| `record` | Welt und Mobs im Original-Server aufnehmen, z. B. `--structure village --mob cow:4 --seconds 10 -o dorf.json` |
 | `ui` | Bildschirme mit dem JSON-UI des Packs, siehe unten |
 | `scenes` | Namen der automatisch erkannten Szenen |
 | `web` | Oberfläche im Browser (nur lokal erreichbar) |
@@ -41,7 +42,11 @@ Weitere Angaben einer Szene: `"meadow": true` (Wiese mit Himmel, `"west"` und `"
 | `--under fremd.mcpack` | Pack, das darunter liegt, mehrfach möglich. Es wird mitgezeichnet, aber nicht geprüft |
 | `--setting ns:uhr=false` | Pack-Einstellung aus dem Manifest, sonst gilt deren `default` |
 | `--time 0.25` | Tageszeit: 0 Mittag, 0.25 Sonnenuntergang, 0.5 Mitternacht, 0.75 Sonnenaufgang (wie in den Vibrant-Visuals-Dateien). `query.time_of_day` wird daraus umgerechnet, dort ist 0 Mitternacht |
-| `--biome desert` | Licht, Himmel und Farben dieses Bioms (mit `--vv`) |
+| `--biome desert` | Licht, Himmel und Farben dieses Bioms |
+| `--take dorf.json` | in dieser Aufnahme statt in einer leeren Szene |
+| `--shader`, `--shader-profile HIGH`, `--shader-option NAME=1` | Java-Shaderpack: Complementary Reimagined, oder `--shader pack.zip` |
+| `--hud`, `--no-hud`, `--hud hud.json` | HUD einblenden |
+| `--sound`, `--no-sound` | Ton im Film |
 
 Automatische Szenen gibt es auch für eine eigene Spieler-Datei (`ich-sicht`) und eigene Himmel (`himmel-tag`, `-abend`, `-nacht`, `-morgen`).
 
@@ -85,7 +90,7 @@ packlab/packlab ui MeinHUD.mcpack formular --set 'form={"title": "laden:Hafenlad
 
 Ein Beispiel-Pack dafür baut `demo/make_hud_demo.py`.
 
-In der Weboberfläche reagieren die Bildschirme auf Maus und Klick.
+In der Weboberfläche reagieren die Bildschirme auf Maus und Klick. Dort lassen sich auch Welten aufnehmen und Filme mit Look, HUD und Ton rendern.
 
 ## Was exakt ist und was nicht
 
@@ -98,8 +103,10 @@ In der Weboberfläche reagieren die Bildschirme auf Maus und Klick.
 | Animationen, Molang, Controller | nach Mojangs Dokumentation umgesetzt, nicht Bild für Bild mit dem Spiel verglichen |
 | Größen und Skalierung | GUI-Größe, Sichtfeld, Arm, Gegenstand in der Hand, Figur, Chat und Punktetafel sind an echten Bildschirmfotos gemessen ([docs/groessen.md](docs/groessen.md)). Vom iPad und Handy lag kein Foto vor |
 | Ich-Sicht | Arm, Block oder Item in der Hand und alles, was das Pack vor das Auge setzt. Gegenstände mit eigenem Hand-Modell (Attachable: Bogen, Schild, Dreizack …) fehlen, dann steht ein Hinweis dabei. Schwingen und Wippen der Hand fehlen |
-| Himmel | Farben, Sonne und Mond aus dem Pack. Sterne und Wolken fehlen, die Größe von Sonne und Mond ist geschätzt |
-| Vibrant Visuals | liest Licht-, Atmosphären-, Farb- und PBR-Dateien des Packs. Die Rechenformeln der Engine sind nicht öffentlich, Helligkeit und Farbstimmung sind deshalb eine Näherung |
+| Himmel | Farben, Sonne, Mond, Wolken und eigene Himmelsbilder aus dem Pack. Die Größe von Sonne und Mond ist geschätzt, die Lage der einzelnen Sterne ist nicht die des Spiels |
+| Vibrant Visuals | liest alle Dateien des Packs (Licht, Atmosphäre, Farben, Wasser, Schatten, Nebel, Himmelswürfel, PBR). Der Shader des Spiels ist nicht öffentlich, das Bild ist deshalb eine an Microsofts Doku-Bildern geeichte Näherung |
+| Java-Shader | der Code des Shaderpacks läuft unverändert, Welt und Mobs kommen aus Bedrock |
+| Filme, Mobs und Ton | siehe [docs/film.md](docs/film.md) |
 | Waagerechte Richtung von Endstäben, Kerzenanordnung | aus Erfahrung, im Server nicht messbar |
 | JSON-UI: Aufbau, Größen, Texturen | nach Mojangs UI-Dateien, bekannte Maße sind getestet (Inventar 176×166, Feld 18×18, Leiste 182×22) |
 | JSON-UI: Daten | das Spiel ist nicht offen, den Spielstand liefert PackLab. Fehlt ein Wert, steht das dabei |
@@ -115,4 +122,4 @@ In der Weboberfläche reagieren die Bildschirme auf Maus und Klick.
 python3 -m unittest discover -s packlab/tests
 ```
 
-`test_shapes.py` startet den offiziellen Server und vergleicht 400 Blockzustände, ohne installierten Server wird er übersprungen. `test_ui.py` prüft den UI-Aufbau, `test_own_view.py` Ich-Sicht, gemessene Größen, Pack-Einstellungen und Himmel. Die Tests bauen sich ihre Demo-Packs „Nebelwerk“ selbst (`demo/`).
+`test_shapes.py` startet den offiziellen Server und vergleicht 400 Blockzustände, ohne installierten Server wird er übersprungen. `test_ui.py` prüft den UI-Aufbau, `test_own_view.py` Ich-Sicht, gemessene Größen, Pack-Einstellungen und Himmel, `test_vv.py` Vibrant Visuals und Wetter, `test_film.py` Kamera, Mobs, HUD, Schnitte und Java-Shader, `test_sound.py` den Ton. Die Tests bauen sich ihre Demo-Packs „Nebelwerk“ selbst (`demo/`).

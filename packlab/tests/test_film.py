@@ -1,5 +1,5 @@
 """Films: screenplay, camera, mobs from a take, HUD, sound and Java shader packs. Run: python3 -m unittest discover -s packlab/tests"""
-import base64, gzip, json, shutil, subprocess, sys, tempfile, unittest, zipfile
+import base64, gzip, json, shutil, subprocess, sys, tempfile, unittest, urllib.request, zipfile
 from pathlib import Path
 
 import numpy as np
@@ -98,9 +98,9 @@ class Pictures(unittest.TestCase):
         cls.r = {r["name"]: r for r in shoot([
             j("t0", {"take": t, **cam}), j("t1", {"take": t, **cam}, t=2), j("from", {"take": t, **cam, "from": 2}),
             j("hud", {"take": t, **cam}, hud={"state": {"health": 7}}), j("follow0", follow), j("follow1", follow, t=2),
-            j("vv", {"take": t, **cam, "mode": "vv"}),
+            j("vv", {"take": t, **cam, "mode": "vv"}), j("ohne", {"take": t}), j("ohne2", {"take": t, "camera": {}}),
             j("film", {"take": t, "camera": {"path": [{"t": 0, "pos": [0, "+2", -6], "at": "cow"}, {"t": 1, "pos": [3, "+3", -5], "at": "cow"}]}, "sounds": [{"t": .2, "sound": "mob.cow.say", "at": "cow"}]}, duration=1, fps=10, hud=True, sound=True)])}
-        cls.p = {n: pic(TMP / f"{n}.png") for n in ("t0", "t1", "from", "hud", "follow0", "follow1", "vv")}
+        cls.p = {n: pic(TMP / f"{n}.png") for n in ("t0", "t1", "from", "hud", "follow0", "follow1", "vv", "ohne", "ohne2")}
 
     def test_mobs_move_along_the_take(self):
         brown = lambda a: np.nonzero((a[..., 0] > a[..., 2] + 15) & (a[..., 0] > a[..., 1]))[1].mean()
@@ -114,6 +114,20 @@ class Pictures(unittest.TestCase):
             self.assertGreater(len(x), 1000, n)
             self.assertLess(abs(x.mean() - 160), 25, n)
             self.assertLess(abs(y.mean() - 90), 25, n)
+
+    def test_no_camera_at_all_is_the_usual_view(self):
+        np.testing.assert_array_equal(self.p["ohne"], self.p["ohne2"])
+
+    def test_web_surface(self):  # render and record as the page asks for them
+        s = APP.sessions[S.id]
+        ask = lambda what, body: json.loads(urllib.request.urlopen(urllib.request.Request(f"{APP.url}/api/{what}?s={s.id}", json.dumps(body).encode()), timeout=100).read())  # noqa: E731
+        r = ask("render", {"spec": {"take": small_take(), "mode": "vv", "camera": {"move": "orbit"}}, "w": 320, "h": 180, "duration": .5, "fps": 10, "hud": True, "sound": True, "t": 1})
+        self.assertTrue(r["ok"], r)
+        v, = probe(s.out / r["out"], "stream=width,nb_read_frames", "v")
+        self.assertEqual((v["width"], v["nb_read_frames"]), (320, "5"))
+        self.assertTrue(probe(s.out / r["out"], "stream=channels", "a"))
+        r = ask("render", {"spec": {"take": small_take()}, "w": 320, "h": 180, "hud": False, "sound": True})
+        self.assertTrue(r["ok"] and r["out"].endswith(".png"), r)
 
     def test_hud_only_adds(self):
         d = np.abs(self.p["hud"] - self.p["t0"]).sum(2) > 0
@@ -130,6 +144,36 @@ class Pictures(unittest.TestCase):
         self.assertGreater(self.r["film"]["sounds"], 0)
         raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(TMP / "film.mp4"), "-f", "f32le", "-"], capture_output=True).stdout
         self.assertGreater(np.abs(np.frombuffer(raw, "f4")).max(), .01)
+
+
+
+class OwnSounds(unittest.TestCase):
+    """An add-on's own mob: the beep hangs in its animation at .5 s and must be heard there, on the side where the mob stands."""
+    def test_animation_plays_its_sound(self):
+        root = TMP / "ton"
+
+        def put(n, d):
+            (root / n).parent.mkdir(parents=True, exist_ok=True)
+            (root / n).write_text(json.dumps(d))
+        put("manifest.json", {"format_version": 2, "header": {"name": "t", "uuid": "0b7c8f52-6a80-4b0a-9a55-6b8f5f0a1c01", "version": [1, 0, 0], "min_engine_version": [1, 21, 0]}, "modules": [{"type": "resources", "uuid": "0b7c8f52-6a80-4b0a-9a55-6b8f5f0a1c02", "version": [1, 0, 0]}]})
+        put("entity/gnom.entity.json", {"format_version": "1.10.0", "minecraft:client_entity": {"description": {"identifier": "t:gnom", "materials": {"default": "entity_alphatest"}, "textures": {"default": "textures/entity/gnom"}, "geometry": {"default": "geometry.gnom"},
+            "render_controllers": ["controller.render.default"], "animations": {"ruf": "animation.gnom.ruf"}, "sound_effects": {"hallo": "t.beep"}, "scripts": {"animate": ["ruf"]}}}})
+        put("animations/gnom.json", {"format_version": "1.8.0", "animations": {"animation.gnom.ruf": {"loop": "hold_on_last_frame", "animation_length": 1, "sound_effects": {"0.5": {"effect": "hallo"}}, "bones": {"leib": {"rotation": [0, 0, 0]}}}}})
+        put("models/entity/gnom.geo.json", {"format_version": "1.12.0", "minecraft:geometry": [{"description": {"identifier": "geometry.gnom", "texture_width": 16, "texture_height": 16}, "bones": [{"name": "leib", "pivot": [0, 0, 0], "cubes": [{"origin": [-4, 0, -4], "size": [8, 12, 8], "uv": [0, 0]}]}]}]})
+        put("sounds/sound_definitions.json", {"format_version": "1.20.20", "sound_definitions": {"t.beep": {"category": "neutral", "sounds": ["sounds/beep"]}}})
+        (root / "textures/entity").mkdir(parents=True)
+        Image.new("RGBA", (16, 16), (200, 60, 60, 255)).save(root / "textures/entity/gnom.png")
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=900:duration=0.2", "-ar", "22050", str(root / "sounds/beep.wav")], check=True)
+        s = APP.add(root)
+        r, = film.render(APP, s, [{"name": "ruf", "spec": {"objects": [{"entity": "t:gnom", "pos": [3, 0, 0]}], "camera": {"pos": [0, 1, 4], "at": [0, 1, 0], "fov": 90}}, "w": 160, "h": 90, "out": str(TMP / "ruf.mp4"), "duration": 1.5, "fps": 10, "sound": True}], say=lambda *_: None)
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["sounds"], 1)
+        raw = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", str(TMP / "ruf.mp4"), "-f", "f32le", "-ar", "48000", "-"], capture_output=True).stdout, "f4").reshape(-1, 2)
+        loud = lambda a, b: np.sqrt((raw[int(a * 48000):int(b * 48000)] ** 2).mean(0))  # noqa: E731
+        self.assertGreater(loud(.52, .68).max(), .01)
+        self.assertLess(loud(0, .45).max(), .001)
+        self.assertLess(loud(.9, 1.4).max(), .001)
+        self.assertGreater(loud(.52, .68)[1], loud(.52, .68)[0] * 1.3)  # it stands to the right
 
 
 class Mobs(unittest.TestCase):
