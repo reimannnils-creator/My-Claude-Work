@@ -288,7 +288,7 @@ def main():
                 el = time.time() - t0
                 print("Schritt %d | dur %.4f prior %.4f flow %.4f | lr %.2e | %.2f Schritte/s | %.0f min" % (
                     step, *(acc / n), opt.param_groups[0]["lr"], n / (time.time() - tw), el / 60), flush=True)
-            if step % 500 != 0 and time.time() - t_save > 600:
+            if step % 500 != 0 and time.time() - t_save > 300:
                 save()
                 t_save = time.time()
             if step % 5000 == 0:
