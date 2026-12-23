@@ -71,6 +71,22 @@ class Faces(unittest.TestCase):
             np.testing.assert_array_equal(up[:, k] // far.TILE, (up[:, k] + up[:, 6 + k] - 1) // far.TILE)
         self.assertEqual(len(sea), 0)
 
+    def test_a_deep_cave_ends_in_a_dark_wall(self):
+        cls = np.zeros((40, 12, 20), np.uint8)
+        cls[:, :, :12] = far.SOLID
+        cls[4:36, 5:7, 5:8] = far.AIR      # a tunnel with one open end
+        cls[2:4, 5:7, 5:] = far.AIR
+        block, keep = np.where(cls == far.SOLID, 1, 0).astype(np.uint16), np.ones((40, 12), bool)
+        a, b = far.surface(block, cls, 1, keep)[0], far.surface(block, cls, 1, keep, dark=7)[0]
+        wall = b[b[:, 3] == 7]
+        self.assertEqual((wall[:, 6] * wall[:, 7]).sum(), 2 * 3)   # as large as the tunnel
+        self.assertTrue((wall[:, 5] <= 2).all())
+        self.assertEqual((a[:, 6] * a[:, 7]).sum(), (b[:, 6] * b[:, 7]).sum() - 6)
+        own = np.zeros((40, 12), bool)     # the end of the tunnel lies in the finely drawn part
+        own[30:] = True
+        c = far.surface(block, cls, 1, ~own, own, dark=7)[0]
+        self.assertEqual((c[c[:, 3] == 7][:, 6:8].prod(1)).sum(), 2 * 2 * 3)
+
     def test_light_comes_from_above(self):
         solid = np.zeros((5, 5, 6), bool)
         solid[1:4, 1:4, 3] = True  # a roof

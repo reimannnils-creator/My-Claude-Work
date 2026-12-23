@@ -288,10 +288,11 @@ NORMALS = [(0, 1), (0, -1), (2, 1), (2, -1), (1, 1), (1, -1)]  # east west up do
 ALONG = [(1, 2), (1, 2), (0, 1), (0, 1), (0, 2), (0, 2)]       # axes a face grows along
 
 
-def surface(block, cls, step, keep, own=None, deep=3, shift=(0, 0)):
+def surface(block, cls, step, keep, own=None, deep=3, shift=(0, 0), dark=None):
     """Faces of a volume (x, z, y) that light reaches: rows x z y, block, direction, light, length, length.
 
-    keep: columns whose faces are wanted. own: columns drawn by somebody else; only their walls towards the outside are made here."""
+    keep: columns whose faces are wanted. own: columns drawn by somebody else; only their walls towards the outside are made here.
+    dark: block for the inside of caves. The rock no light reaches is not made, so a wall closes a cave where its light ends; without it one would see the sky through the hill."""
     solid, leaf, water = cls == SOLID, cls == LEAF, cls == WATER
     light = daylight(solid, leaf | water, step)
     full, out = solid | leaf, []
@@ -301,6 +302,8 @@ def surface(block, cls, step, keep, own=None, deep=3, shift=(0, 0)):
         for y in range(block.shape[2] - 2, -1, -1):
             cover[:, :, y] = np.where(water[:, :, y + 1], np.minimum(cover[:, :, y + 1] + 1, 250), 0)
     want = full & keep[:, :, None] & (cover * step < 14)
+    shut = ~full & ~water & (light == 0) & keep[:, :, None] if dark is not None else None
+    free = own[:, :, None] & ~full & ~water if own is not None else None
     rim = np.zeros(keep.shape, bool)
     for axis in (0, 1):
         for by in (1, -1):
@@ -320,8 +323,13 @@ def surface(block, cls, step, keep, own=None, deep=3, shift=(0, 0)):
             for k in range(deep):
                 top |= _shift(lit, 2, k, False) if k else lit
             face |= want & rim[:, :, None] & top & ~_shift(np.broadcast_to(keep[:, :, None], full.shape), axis, by, True)
+        if shut is not None:
+            wall = shut & ((there > 0) | _shift(free, axis, by, False) if own is not None and axis < 2 else there > 0)
+            face, look = face | wall, np.where(shut, dark, block)
+        else:
+            look = block
         x, z, y = np.nonzero(face)
-        rows = np.stack([x, z, y, block[x, z, y], np.full(len(x), d), np.maximum(there[x, z, y], 1) + 1 >> 1 << 1], 1).astype(np.int32)
+        rows = np.stack([x, z, y, look[x, z, y], np.full(len(x), d), np.maximum(there[x, z, y], 1) + 1 >> 1 << 1], 1).astype(np.int32)
         out.append(merge(rows, *ALONG[d], shift))
     top = water & ~_shift(water | full, 2, 1, False) & (_shift(light, 2, 1, 15) > 0) & keep[:, :, None]
     top &= np.logical_or.accumulate(top[:, :, ::-1], axis=2)[:, :, ::-1] & (np.cumsum(top[:, :, ::-1], axis=2)[:, :, ::-1] == 1)
@@ -355,7 +363,7 @@ def cut(world, origin, size, center, chunks=None):
     mid = [int(center[0]) // 16 * 16, int(center[-1]) // 16 * 16]
     steps = [(1, FINE), (2, MIDDLE), (4, reach)] if reach > MIDDLE else [(1, FINE), (2, reach)] if reach > FINE else [(1, reach)]
     steps = [(s, -(-half // 16) * 16) for s, half in steps]
-    snow = world.entry(_SNOW)
+    snow, stone = world.entry(_SNOW), world.entry(_STONE)
     chunkset, tops = {}, FLOOR + 16
     for c in world.chunks:
         x, z = c[0] * 16 - mid[0], c[1] * 16 - mid[1]
@@ -386,6 +394,8 @@ def cut(world, origin, size, center, chunks=None):
             C[w] = AIR
             under = _shift(w, 2, 1, False) & ((C == SOLID) | (C == LEAF))
             B[under], C[under] = snow, SOLID
+        w = C[:, :, 0] == AIR   # a chasm deeper than the lowest layer
+        B[:, :, 0][w], C[:, :, 0][w] = stone, SOLID
         full = (C == SOLID) | (C == LEAF)
         top = np.where(full.any(2), H - full[:, :, ::-1].argmax(2), 0) + FLOOR
         for (s, half), (VB, VC, VD) in zip(steps, vols):
@@ -417,7 +427,7 @@ def cut(world, origin, size, center, chunks=None):
             own = (X > box[0]) & (X < box[2]) & (Z > box[1]) & (Z < box[3])
             keep &= ~own
         inner = half
-        f, w, light = surface(np.where(VC == WATER, VD, VB), VC, s, keep, own, shift=(-(half + 16) // s,) * 2)
+        f, w, light = surface(np.where(VC == WATER, VD, VB), VC, s, keep, own, shift=(-(half + 16) // s,) * 2, dark=stone)
         for rows, to in ((f, faces), (w, seas)):
             rows = np.concatenate([rows, np.full((len(rows), 1), s, np.int32)], 1)
             rows[:, 0] = rows[:, 0] * s - half - 16
@@ -461,6 +471,7 @@ def cut(world, origin, size, center, chunks=None):
 
 
 _SNOW = b"\x0a\x00\x00\x08\x04\x00name\x0e\x00minecraft:snow\x0a\x06\x00states\x00\x00"
+_STONE = _SNOW.replace(b"\x0e\x00minecraft:snow", b"\x0f\x00minecraft:stone")
 
 
 def write(path, head, body):
@@ -469,7 +480,7 @@ def write(path, head, body):
     Path(path).write_bytes(struct.pack("<I", len(h)) + h + body)
 
 
-SHAPE = 2  # goes up when the file for the renderer changes
+SHAPE = 3  # goes up when the file for the renderer changes
 
 
 def prepare(take, chunks, own=(), say=print):
