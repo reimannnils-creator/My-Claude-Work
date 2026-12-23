@@ -20,6 +20,10 @@ export function tex(k, { smooth = false, repeat = false, mips = true } = {}) {
 /** Picture drawn by code: paint(ctx, w, h). */
 export const draw = (w, h, paint) => { const c = canvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingEnabled = false; paint(x, w, h); return c; };
 /** Grey picture times a colour (grass, leaves, leather). */
+/** Same picture in other colours: brightness runs through a list of colours from dark to light. */
+export const recolor = (k, ramp, { from = 0, to = 1 } = {}) => { const s = typeof k === 'string' ? img(k) : k, P = pixels(s).data, C = ramp.map(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16))); return draw(s.width, s.height, (x, w, h) => { const d = x.createImageData(w, h); for (let i = 0; i < P.length; i += 4) { const v = clamp(((P[i] * .3 + P[i + 1] * .59 + P[i + 2] * .11) / 255 - from) / (to - from)) * (C.length - 1), a = Math.min(C.length - 2, v | 0); for (let c = 0; c < 3; c++) d.data[i + c] = C[a][c] + (C[a + 1][c] - C[a][c]) * (v - a); d.data[i + 3] = P[i + 3]; } x.putImageData(d, 0, 0); }); };
+/** Only those pixels for which keep(r, g, b, x, y) holds. */
+export const only = (k, keep) => { const s = typeof k === 'string' ? img(k) : k, P = pixels(s).data; return draw(s.width, s.height, (x, w, h) => { const d = x.createImageData(w, h); for (let i = 0; i < P.length; i += 4) if (P[i + 3] && keep(P[i], P[i + 1], P[i + 2], i / 4 % w, i / 4 / w | 0)) d.data.set(P.subarray(i, i + 4), i); x.putImageData(d, 0, 0); }); };
 export const tinted = (k, color) => draw(img(k).width, img(k).height, (x, w, h) => { x.drawImage(img(k), 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = color; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'destination-in'; x.drawImage(img(k), 0, 0); });
 
 // --- geometry ---------------------------------------------------------------------------------

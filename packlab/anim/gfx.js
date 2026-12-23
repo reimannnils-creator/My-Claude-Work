@@ -48,7 +48,7 @@ uniform sampler2D map;
 uniform sampler2D back; uniform vec3 backTint;
 #endif
 in vec3 vN, vP, vC; in vec2 vUv; out vec4 o;
-uniform vec4 tint, flash; uniform float glow, cut, gloss, unlit, glint, lift, add; uniform vec3 glowTint;
+uniform vec4 tint, flash, clip; uniform float glow, cut, gloss, unlit, glint, lift, add; uniform vec3 glowTint;
 uniform int uPass, uPln; uniform vec3 uEye, uUp, uDn, uRim, uFog; uniform vec4 uJit, uFogD; uniform float uTexel, uTime; uniform vec4 uPl[${PL}]; uniform vec3 uPlc[${PL}]; uniform sampler2D uGlintMap;
 uniform mat4 uS0m, uS1m; uniform vec3 uS0c, uS1c, uS0d, uS1d; uniform vec4 uS0k, uS1k; uniform sampler2D uS0t, uS1t;
 float dark(sampler2D t, mat4 M, float bias, vec3 n) {
@@ -71,7 +71,7 @@ void main() {
   #else
   vec4 a = texture(map, vUv);
   #endif
-  a *= tint; a.rgb *= vC; if (a.a < cut) discard; if (uPass == 1) { o = vec4(1.); return; }
+  if (dot(vP, clip.xyz) > clip.w) discard; a *= tint; a.rgb *= vC; if (a.a < cut) discard; if (uPass == 1) { o = vec4(1.); return; }
   vec3 n = normalize(gl_FrontFacing ? vN : -vN), e = uEye - vP; float D = length(e); vec3 v = e / D, alb = mix(a.rgb, flash.rgb, flash.a);
   vec3 L = mix(uDn, uUp, n.y * .5 + .5) * (1. + lift) + sl(0, n, v) + sl(1, n, v);
   for (int i = 0; i < ${PL}; i++) { if (i >= uPln) break; vec3 q = uPl[i].xyz - vP; float r = dot(q, q), R = uPl[i].w; float f = clamp(1. - r / (R * R), 0., 1.); L += uPlc[i] * f * f / (r * .6 + .25) * (max(dot(n, q / sqrt(r + 1e-5)), 0.) * .85 + .15); }
@@ -85,14 +85,14 @@ const white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
 /** Material of everything in a scene. Colours are linear light; glow adds light of its own. */
 export function mat(o = {}) {
   const { map = white, back, backTint = [1, 1, 1], tint = [1, 1, 1], alpha = 1, cut = .5, glow = 0, glowTint = [1, 1, 1], gloss = 0, unlit = 0, glint = 0, lift = 0, flash = [1, 0, 0, 0], add = 0, side = THREE.FrontSide, array, vertexColors = false, depthTest = true } = o;
-  const see = o.blend || alpha < 1 || add > 0, u = { map: { value: map }, tint: { value: new THREE.Vector4(...tint.slice(0, 3), alpha) }, flash: { value: new THREE.Vector4(...flash) }, glow: { value: glow }, glowTint: { value: new THREE.Vector3(...glowTint) }, cut: { value: see ? .004 : cut }, gloss: { value: gloss }, unlit: { value: unlit }, glint: { value: glint }, lift: { value: lift }, add: { value: add }, uvBox: { value: new THREE.Vector4(0, 0, 1, 1) } };
+  const see = o.blend || alpha < 1 || add > 0, u = { map: { value: map || (array ? null : white) }, tint: { value: new THREE.Vector4(...tint.slice(0, 3), alpha) }, flash: { value: new THREE.Vector4(...flash) }, glow: { value: glow }, glowTint: { value: new THREE.Vector3(...glowTint) }, cut: { value: see ? .004 : cut }, gloss: { value: gloss }, unlit: { value: unlit }, glint: { value: glint }, lift: { value: lift }, add: { value: add }, uvBox: { value: new THREE.Vector4(0, 0, 1, 1) }, clip: { value: new THREE.Vector4(0, 0, 0, 1) } };
   if (back) { u.back = { value: back }; u.backTint = { value: new THREE.Vector3(...backTint) }; }
   const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...u, ...G }, defines: { ...(array && { ARR: 1 }), ...(back && { BACK: 1 }) }, side, vertexColors, transparent: !!see, depthWrite: o.depthWrite ?? !see, depthTest,
     blending: see ? THREE.CustomBlending : THREE.NoBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation });
   m.u = m.uniforms; return m;
 }
 /** Colour, alpha, flash ... of one material at run time. */
-export function setMat(m, { tint, alpha, flash, glow, glint, unlit, lift, glowTint } = {}) { const u = m.uniforms; if (tint) u.tint.value.set(...tint, u.tint.value.w); if (alpha !== undefined) u.tint.value.w = alpha; if (flash) u.flash.value.set(...flash); if (glowTint) u.glowTint.value.set(...glowTint); for (const [k, v] of Object.entries({ glow, glint, unlit, lift })) if (v !== undefined) u[k].value = v; return m; }
+export function setMat(m, { tint, alpha, flash, glow, glint, unlit, lift, glowTint, clip } = {}) { const u = m.uniforms; if (tint) u.tint.value.set(...tint, u.tint.value.w); if (alpha !== undefined) u.tint.value.w = alpha; if (flash) u.flash.value.set(...flash); if (clip) u.clip.value.set(...clip); if (glowTint) u.glowTint.value.set(...glowTint); for (const [k, v] of Object.entries({ glow, glint, unlit, lift })) if (v !== undefined) u[k].value = v; return m; }
 
 // --- full-screen passes -----------------------------------------------------------------------
 const TRI = new THREE.BufferGeometry(); TRI.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
@@ -100,14 +100,14 @@ const cam0 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 class Pass {
   constructor(frag, uniforms = {}, blend) {
     this.u = uniforms; const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms, depthTest: false, depthWrite: false, vertexShader: 'out vec2 uvs; void main(){ uvs = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'precision highp float; in vec2 uvs; out vec4 o;\n' + frag,
-      blending: blend ? THREE.CustomBlending : THREE.NoBlending, blendSrc: THREE.OneFactor, blendDst: blend === 'add' ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor, transparent: !!blend });
+      blending: blend ? THREE.CustomBlending : THREE.NoBlending, blendSrc: blend === 'erase' ? THREE.ZeroFactor : THREE.OneFactor, blendDst: blend === 'add' ? THREE.OneFactor : THREE.OneMinusSrcAlphaFactor, transparent: !!blend });
     const q = new THREE.Mesh(TRI, m); q.frustumCulled = false; this.scene = new THREE.Scene(); this.scene.add(q);
   }
   run(r, target) { r.setRenderTarget(target); r.render(this.scene, cam0); }
 }
 const U = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
 const POST = `
-uniform sampler2D tex, b0, b1, b2, b3, b4; uniform vec2 px; uniform vec3 bg, lo, hi, ghost; uniform float expo, bloom, tone, con, sat, vig, vigR, grain, seed, chroma, zoom, scan, edge, clear, gamma, aspect, halo; uniform vec4 fade, bend;
+uniform sampler2D tex, b0, b1, b2, b3, b4; uniform vec2 px; uniform vec3 bg, lo, hi, ghost; uniform float expo, bloom, tone, con, sat, vig, vigR, grain, seed, chroma, opac, zoom, scan, edge, clear, gamma, aspect, halo; uniform vec4 fade, bend; uniform vec2 luma;
 vec4 at(vec2 p) { return texture(tex, p); }
 vec3 aces(vec3 x) { x *= .72; return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.); }
 vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, 1e-6), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
@@ -126,13 +126,13 @@ void main() {
   float l = lum(col); col = mix(vec3(l), col, sat); col = pow(max(col, 0.), vec3(gamma)); col = (col - .18) * con + .18; col = max(col, 0.); col = col * mix(lo, hi, smoothstep(0., .6, lum(col)));
   col = srgb(clamp(col, 0., 1.));
   if (scan > 0.) col *= 1. - scan * (.5 + .5 * sin(gl_FragCoord.y * 1.5708)) * .5;
-  col += (rnd(gl_FragCoord.xy) - .5) * grain; col = mix(col, fade.rgb, fade.a); if (clear > 0.) al = mix(al, 1., fade.a * step(1.5, clear)); o = vec4(clamp(col, 0., 1.), al);
+  col += (rnd(gl_FragCoord.xy) - .5) * grain; col = mix(col, fade.rgb, fade.a); if (clear > 0.) al = mix(al, 1., fade.a * step(1.5, clear)); if (luma.y > 0.) al *= smoothstep(luma.x - luma.y, luma.x + luma.y, lum(col)); o = vec4(clamp(col, 0., 1.), al * opac);
 }`;
 const DOWN = `uniform sampler2D tex; uniform vec2 px; uniform float thr, knee; void main() { vec4 s = vec4(0.); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) s += texture(tex, uvs + vec2(x, y) * px) * (x == 0 ? 2. : 1.) * (y == 0 ? 2. : 1.); s /= 16.;
   if (thr >= 0.) { float l = max(s.r, max(s.g, s.b)); s.rgb *= smoothstep(thr, thr + knee, l); } o = s; }`;
 const BLUR = `uniform sampler2D tex; uniform vec2 dir; void main() { vec4 s = texture(tex, uvs) * .19648; s += (texture(tex, uvs + dir * 1.41176) + texture(tex, uvs - dir * 1.41176)) * .29690; s += (texture(tex, uvs + dir * 3.29412) + texture(tex, uvs - dir * 3.29412)) * .09447; s += (texture(tex, uvs + dir * 5.17647) + texture(tex, uvs - dir * 5.17647)) * .01038; o = s; }`;
 
-const CLEAN = () => ({ exposure: 1, bloom: .25, thr: .9, knee: .8, tone: 1, contrast: 1, sat: 1.08, gamma: 1, vig: .35, vigR: .35, grain: .012, chroma: 0, zoom: 0, scan: 0, edge: 0, bend: 0, halo: .9, cover: false, lo: [1, 1, 1], hi: [1, 1, 1], fade: [0, 0, 0, 0], bg: [0, 0, 0] });
+const CLEAN = () => ({ exposure: 1, bloom: .25, thr: .9, knee: .8, tone: 1, contrast: 1, sat: 1.08, gamma: 1, vig: .35, vigR: .35, grain: .012, chroma: 0, zoom: 0, scan: 0, edge: 0, bend: 0, halo: .9, opacity: 1, cover: false, lo: [1, 1, 1], hi: [1, 1, 1], fade: [0, 0, 0, 0], bg: [0, 0, 0], luma: [0, 0] });
 export class Stage {
   constructor(canvas, w, h) {
     this.w = w; this.h = h; this.r = new THREE.WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false, powerPreference: 'high-performance' });
@@ -143,16 +143,17 @@ export class Stage {
     this.T = T; this.sh = [0, 1].map(() => null); this.shCam = [new THREE.OrthographicCamera(), new THREE.PerspectiveCamera()];
     this.add = new Pass('uniform sampler2D tex; uniform float k; void main() { o = min(texture(tex, uvs), vec4(32.)) * k; }', U({ tex: null, k: 1 }), 'add');
     this.over = new Pass('uniform sampler2D tex; uniform float gain, alpha; void main() { vec4 c = texture(tex, uvs); o = vec4(c.rgb * c.a * gain, c.a) * alpha; }', U({ tex: null, gain: 1, alpha: 1 }), 'over');
+    this.erase = new Pass('uniform sampler2D tex; uniform float gain, alpha; void main() { o = vec4(texture(tex, uvs).a * alpha); }', U({ tex: null, gain: 1, alpha: 1 }), 'erase');
     this.down = new Pass(DOWN, U({ tex: null, px: new THREE.Vector2(), thr: -1, knee: 1 })); this.blur = new Pass(BLUR, U({ tex: null, dir: new THREE.Vector2() }));
-    this.fin = new Pass(POST, U({ tex: null, b0: null, b1: null, b2: null, b3: null, b4: null, px: new THREE.Vector2(), bg: V3(), lo: V3(), hi: V3(), ghost: V3(), expo: 1, bloom: 0, tone: 1, con: 1, sat: 1, vig: 0, vigR: .4, grain: 0, seed: 0, chroma: 0, zoom: 0, scan: 0, edge: 0, clear: 0, gamma: 1, aspect: w / h, halo: 1, fade: V4(), bend: V4() }));
+    this.fin = new Pass(POST, U({ tex: null, b0: null, b1: null, b2: null, b3: null, b4: null, px: new THREE.Vector2(), bg: V3(), lo: V3(), hi: V3(), ghost: V3(), expo: 1, bloom: 0, tone: 1, con: 1, sat: 1, vig: 0, vigR: .4, grain: 0, seed: 0, chroma: 0, zoom: 0, scan: 0, edge: 0, clear: 0, gamma: 1, aspect: w / h, halo: 1, opac: 1, fade: V4(), bend: V4(), luma: new THREE.Vector2() }));
     this.size(w, h);
   }
   size(w, h) {
     this.w = w; this.h = h; this.r.setSize(w, h, false); this.cam.aspect = w / h; for (const t of [this.one, this.acc, ...(this.mip || []).flat()]) t?.dispose(); const T = this.T;
     this.one = T(w, h, { depthBuffer: true }); this.acc = T(w, h); this.mip = [2, 4, 8, 16, 32].map(d => [0, 1].map(() => T(Math.max(2, w / d | 0), Math.max(2, h / d | 0))));
   }
-  /** 2D drawing over (or under) the 3D picture; draw(ctx, t) works in pixels of a 1920 wide sheet. */
-  layer(draw, { under = false, gain = 1, w = 1920 } = {}) { const l = { draw, under, gain, alpha: 1, on: true, W: w }; this.layers.push(l); return l; }
+  /** 2D drawing over (or under) the 3D picture; draw(ctx, t) works in pixels of a 1920 wide sheet. erase: what is drawn becomes a hole. */
+  layer(draw, { under = false, gain = 1, w = 1920, erase = false } = {}) { const l = { draw, under, gain, erase, alpha: 1, on: true, W: w }; this.layers.push(l); return l; }
   shadows(i, j) {
     const L = i ? this.spot : this.sun, k = S[i], c = this.shCam[i]; if (!L || L.off) { k.k.value.set(0, 0, 0, 0); return; }
     const n = L.map || this.shadowSize; if (this.sh[i]?.width !== n) { this.sh[i]?.dispose(); const t = this.sh[i] = new THREE.WebGLRenderTarget(n, n, { depthBuffer: true }); t.depthTexture = new THREE.DepthTexture(n, n); k.t.value = t.depthTexture; }
@@ -179,7 +180,7 @@ export class Stage {
       if (l.under !== under || !l.on || l.alpha <= 0) continue;
       if (!l.c || l.c.width !== this.w) { l.c = document.createElement('canvas'); l.c.width = this.w; l.c.height = this.h; l.x = l.c.getContext('2d', { willReadFrequently: false }); l.tex?.dispose(); l.tex = new THREE.CanvasTexture(l.c); l.tex.colorSpace = THREE.SRGBColorSpace; l.tex.generateMipmaps = false; l.tex.minFilter = THREE.LinearFilter; }
       const x = l.x, k = this.w / l.W; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none'; x.clearRect(0, 0, this.w, this.h); x.setTransform(k, 0, 0, k, 0, 0); x.imageSmoothingEnabled = false; l.draw(x, this.now, l.W, l.W * this.h / this.w); l.tex.needsUpdate = true;
-      this.over.u.tex.value = l.tex; this.over.u.gain.value = l.gain; this.over.u.alpha.value = l.alpha; this.over.run(this.r, this.one);
+      const P = l.erase ? this.erase : this.over; P.u.tex.value = l.tex; P.u.gain.value = l.gain; P.u.alpha.value = l.alpha; P.run(this.r, this.one);
     }
   }
   /** One finished frame at time t, as the mean of n samples across the open shutter. */
@@ -191,8 +192,8 @@ export class Stage {
   finish(t, fps) {
     const r = this.r, p = this.post, u = this.fin.u; let src = this.acc; const pass = (P, target) => P.run(r, target);
     if (p.bloom > 0) this.mip.forEach(([a, b], i) => { const d = this.down.u; d.tex.value = src.texture; d.px.value.set(1 / src.width, 1 / src.height); d.thr.value = i ? -1 : p.thr; d.knee.value = p.knee; pass(this.down, a); const q = this.blur.u; for (let k = 0; k < 2; k++) { q.tex.value = a.texture; q.dir.value.set(1 / a.width, 0); pass(this.blur, b); q.tex.value = b.texture; q.dir.value.set(0, 1 / a.height); pass(this.blur, a); } src = a; });
-    u.tex.value = this.acc.texture; this.mip.forEach(([a], i) => u['b' + i].value = a.texture); u.px.value.set(1 / this.w, 1 / this.h); u.bg.value.set(...p.bg); u.lo.value.set(...p.lo); u.hi.value.set(...p.hi); u.fade.value.set(...p.fade); u.bend.value.set(0, 0, 0, p.bend);
-    for (const [k, v] of Object.entries({ expo: p.exposure, bloom: p.bloom, tone: p.tone, con: p.contrast, sat: p.sat, vig: p.vig, vigR: p.vigR, grain: p.grain, seed: Math.round(t * fps) % 997, chroma: p.chroma, zoom: p.zoom, scan: p.scan, edge: p.edge, clear: this.clear ? p.cover ? 2 : 1 : 0, gamma: p.gamma, aspect: this.w / this.h, halo: p.halo })) u[k].value = v;
+    u.tex.value = this.acc.texture; this.mip.forEach(([a], i) => u['b' + i].value = a.texture); u.px.value.set(1 / this.w, 1 / this.h); u.bg.value.set(...p.bg); u.lo.value.set(...p.lo); u.hi.value.set(...p.hi); u.fade.value.set(...p.fade); u.luma.value.set(...p.luma); u.bend.value.set(0, 0, 0, p.bend);
+    for (const [k, v] of Object.entries({ expo: p.exposure, bloom: p.bloom, tone: p.tone, con: p.contrast, sat: p.sat, vig: p.vig, vigR: p.vigR, grain: p.grain, seed: Math.round(t * fps) % 997, chroma: p.chroma, zoom: p.zoom, scan: p.scan, edge: p.edge, clear: this.clear ? p.cover ? 2 : 1 : 0, gamma: p.gamma, aspect: this.w / this.h, halo: p.halo, opac: p.opacity })) u[k].value = v;
     r.setRenderTarget(null); r.clear(); pass(this.fin, null);
   }
 }

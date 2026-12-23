@@ -7,3 +7,10 @@ export const violet = () => skin({ face: '#c9a2ff', hair: '#8a56ff', top: '#8f5c
 export const red = () => skin({ face: '#d9d4d2', hair: '#5a5558', top: '#e8232c', sleeve: '#e02028', hands: '#f4f1ee', legs: '#24222a', shoes: '#f2f0ee', crown: '#ff2f36', trim: '#ffe9e4', seed: 8, noise: .03 });
 export const smile = { row: 4, h: 1, w: 1, x: [2, 5], white: '#123c3a', iris: '#123c3a', skin: '#e8fbf4', mouth: '#123c3a', brow: '#123c3a' };
 export const E = { mint: { row: 4.1, h: 1.25, my: .25, white: '#ffffff', iris: '#0d3b3a', skin: '#e8fbf4', mouth: '#0d3b3a', brow: '#bfeee0' }, violet: { row: 4, h: 1.5, white: '#ffffff', iris: '#3a0f7a', skin: '#c9a2ff', mouth: '#3a0f7a', brow: '#6a34d6' }, red: { row: 4, h: 1.5, white: '#ffffff', iris: '#d01822', skin: '#d9d4d2', mouth: '#2a1518', brow: '#2f2b2e' } };
+
+/** Kito, the hero of the longer pieces: orange hoodie, dark messy hair, big teal eyes. */
+export const kito = () => {
+  const s = skin({ face: '#e8b48c', hair: '#2c1d2b', top: '#f07a1c', sleeve: '#ee7418', hands: '#e8b48c', legs: '#2c3c66', shoes: '#f4f0ea', belt: '#c95a0e', trim: '#ffd9a8', seed: 21, noise: .045 }), x = s.getContext('2d'), f = (c, ...r) => { x.fillStyle = c; x.fillRect(...r); };
+  f('#2c1d2b', 32, 8, 32, 1); for (const [a, b] of [[33, 5], [35, 4], [38, 5], [40, 2], [42, 3], [44, 1], [46, 2], [47, 3], [48, 4], [50, 3], [53, 5], [56, 6], [58, 5], [60, 6], [62, 4]]) f('#38263a', a, 9, 1, b - 1); f('#2c1d2b', 40, 0, 8, 8); for (const [a, b] of [[41, 2], [44, 1], [46, 5], [42, 6]]) f('#4a3350', a, b, 2, 1); f('#fff4e4', 22, 20, 4, 1); f('#ffd9a8', 23, 21, 2, 1); f('#ffffff', 22, 21, 1, 4); f('#ffffff', 25, 21, 1, 3); f('#d4650f', 21, 27, 6, 1); f('#d4650f', 21, 28, 1, 3); f('#d4650f', 26, 28, 1, 3); f('#ffb35c', 34, 20, 4, 2); f('#c95a0e', 32, 21, 8, 1); f('#ffffff', 44, 27, 4, 1); f('#ffffff', 36, 59, 4, 1); f('#ffffff', 40, 27, 4, 1); f('#ffffff', 48, 27, 8, 1); f('#ffffff', 32, 59, 4, 1); f('#ffffff', 40, 59, 8, 1); return s;
+};
+E.kito = { row: 3, h: 2, white: '#ffffff', iris: '#0f8f98', skin: '#e8b48c', mouth: '#7a2f2a', brow: '#2c1d2b', my: 0 };
